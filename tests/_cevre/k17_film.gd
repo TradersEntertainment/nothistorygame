@@ -48,7 +48,7 @@ func _don(p: Vector3, sn := 0.8) -> void:
 		await get_tree().process_frame
 
 
-func _yuru(p: Vector3, sn := 60.0) -> bool:
+func _yuru(p: Vector3, sn := 60.0, yakin := 0.45) -> bool:
 	var g := bureau.to_global(p)
 	var once := player.global_position
 	var r := await _bekle(func() -> bool:
@@ -56,7 +56,7 @@ func _yuru(p: Vector3, sn := 60.0) -> bool:
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(-d.x, -d.z), 0.1)
 		player.camera.rotation.x = lerpf(player.camera.rotation.x, -0.12, 0.04)
 		_bas("move_forward", true)
-		return Vector2(d.x, d.z).length() < 0.45 or (g - once).dot(d) < 0.0, sn)
+		return Vector2(d.x, d.z).length() < yakin or (g - once).dot(d) < 0.0, sn)
 	_bas("move_forward", false)
 	return r
 
@@ -76,8 +76,9 @@ func _oyna() -> void:
 	await _don(st.global_position + Vector3(-0.5, -0.5, 0.3), 0.8)
 	await _cek("f01_izler_kapi")
 	await _sn(0.9)
-	await _yuru(Vector3(signf(st.position.x) * 0.75, 0, bureau.to_local(st.global_position).z), 12.0)
-	await _don(st.global_position + Vector3(0, 0.75, 0), 0.7)
+	await _yuru(Vector3(signf(st.position.x) * 0.2, 0, bureau.to_local(st.global_position).z), 8.0, 0.2)      # tam önüne, sonra bir adım yaklaş
+	await _yuru(Vector3(signf(st.position.x) * 0.95, 0, bureau.to_local(st.global_position).z), 4.0, 0.15)
+	await _don(st.global_position + Vector3(0, 0.85, 0), 0.7)
 	_bak("istem", await _bekle(func() -> bool: return player.focus_id == "door:1815" and bureau.prompt_for("door:1815") != "", 120.0), player.focus_id)
 	_bas("interact", true)
 	await _bekle(func() -> bool: return false, 0.1)
@@ -95,13 +96,14 @@ func _oyna() -> void:
 	await _sn(1.0)
 	await _cek("f90_donus")
 	await _sn(5.0)
-	await _don(bureau.to_global(Vector3(0.0, 0.0, -60.0)), 0.9)
 	await _cek("f91_islak_izler")
 	await _bekle(func() -> bool: return not hud.chain_busy(), 20.0)
-	await _don(st.global_position + Vector3(0, 0.35, 0), 1.0)
+	await _yuru(Vector3(signf(st.position.x) * 0.7, 0, bureau.to_local(st.global_position).z), 4.0, 0.15)
+	await _don(st.global_position + Vector3(0, 0.45, 0), 1.0)
 	await _sn(1.6)
 	await _cek("f92_kucuk_er")
-	await _yuru(Vector3(-0.2, 0, -45.0))
+	await _yuru(Vector3(0.0, 0, -66.0))      # önce halının ortası: açık kapı kanatlarına takılmadan
+	await _yuru(Vector3(0.0, 0, -45.0))
 	await _yuru(Vector3(0.2, 0, -34.0))
 	await _bekle(func() -> bool: return bureau.lift_open and nihat.position.distance_to(Bureau.NIHAT_PANEL_POS) < 0.7, 60.0)
 	await _yuru(Bureau.LIFT_IN)

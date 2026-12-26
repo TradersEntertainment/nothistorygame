@@ -169,6 +169,8 @@ func _load_bureau() -> void:
 	player.face(Vector3(0, 1.2, 4.3))
 	bureau.mufide.look_target = player
 	bureau.riza.look_target = player
+	# 1815 kapısının önündeki çamurlu izler: burada yalnız bakılır, izler durur; kimin olduğu Bölüm 17'de anlaşılır
+	load("res://scripts/uc_sekme_1815.gd").izleri_kur(bureau)
 
 
 func _load_garage() -> void:

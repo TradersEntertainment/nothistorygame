@@ -172,6 +172,8 @@ func _saha(once: Array) -> void:
 	await _cek("02b_nisan")
 	_bak("nihat namlunun onunde degil ya da kart gosteriyor", s.nihat.visible)
 	_bak("secim acildi", await _bekle(func() -> bool: return ch.hud._choice_box.visible, 60.0))
+	if gomulu:
+		await get_tree().create_timer(1.1).timeout      # yazılar okunsun
 	await _cek("02c_secim")
 	_bas(secim, true)
 	await _k(3)

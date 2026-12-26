@@ -33,6 +33,18 @@ static func kur(p_kok: Node3D, oran := 1.0, ayar := {}) -> ShaderMaterial:
 	return s.m
 
 
+## Yıkanır: çamur kalkar
+static func sil(p_kok: Node3D) -> void:
+	var s: Node = p_kok.get_node_or_null("CamurSivama")
+	if s == null:
+		return
+	for g in p_kok.find_children("*", "MeshInstance3D", true, false):
+		if (g as MeshInstance3D).material_overlay == s.m:
+			(g as MeshInstance3D).material_overlay = null
+	p_kok.remove_child(s)
+	s.free()
+
+
 static func _boy(k: Node3D) -> float:
 	var u := 0.0
 	for g: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):

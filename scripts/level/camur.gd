@@ -13,6 +13,7 @@ const AYAR := {
 	"gez": Rect2(-24.0, -26.0, 50.0, 52.0),         # çarpışmanın kurulduğu yer
 	"cignenmis": Vector3(0.0, 0.0, 26.0),           # x, z, yarıçap: burada ot kalmamış
 	"su": [], "tumsek": [], "sirt": [],             # sirt: {"z", "h", "en"}: uzaktaki uzun tepeler
+	"tekerlek": [], "ayak": 0.0,                    # tekerlek izi parçaları [x, z, x, z] (en çok 16) · çiğnenmiş yerde ayak izi yoğunluğu 0..1
 	"dalga": 0.05, "uzak_dalga": 0.7,              # yer yer engebe; 60 m ötesinde geniş dalgalanma (m)
 	"kuru_tur": "toprak",                           # kuruyunca çamurun yerine geçen yüzey
 	"kuruma": 0.45,                                 # bundan kuruysa zemin artık seker
@@ -228,6 +229,13 @@ func _ag() -> void:
 		sa.append(Vector4.ZERO)
 		sb.append(Vector4.ZERO)
 	_m.set_shader_parameter("su_a", sa)
+	var tk := PackedVector4Array()
+	for t: Array in a["tekerlek"]:
+		tk.append(Vector4(t[0], t[1], t[2], t[3]))
+	_m.set_shader_parameter("tek_n", mini(tk.size(), 16))
+	tk.resize(16)
+	_m.set_shader_parameter("tek", tk)
+	_m.set_shader_parameter("ayak", float(a["ayak"]))
 	_m.set_shader_parameter("su_b", sb)
 	am.surface_set_material(0, _m)
 	var mi := MeshInstance3D.new()

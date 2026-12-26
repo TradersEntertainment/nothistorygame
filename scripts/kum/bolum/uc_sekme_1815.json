@@ -7,10 +7,11 @@
 {"kimlik": "v0002", "kayit": "es_fr_kova", "konum": [1.350, 0.000, -0.500], "yaw": 30.000, "olcek": 1.000, "tohum": 8, "ayar": {}, "ad": "kova"},
 {"kimlik": "v0003", "kayit": "es_fr_yigin", "konum": [-2.200, 0.000, 1.200], "yaw": 8.000, "olcek": 1.000, "tohum": 9, "ayar": {}, "ad": "yigin"},
 {"kimlik": "v0004", "kayit": "es_fr_masa", "konum": [5.200, 0.000, 2.600], "yaw": -15.000, "olcek": 1.000, "tohum": 10, "ayar": {}, "ad": "masa"},
-{"kimlik": "v0005", "kayit": "es_fr_bayrak", "konum": [6.600, -0.250, 0.600], "yaw": 20.000, "olcek": 1.000, "tohum": 11, "ayar": {}, "ad": "bayrak"}
+{"kimlik": "v0005", "kayit": "es_fr_bayrak", "konum": [6.600, -0.250, 0.600], "yaw": 20.000, "olcek": 1.000, "tohum": 11, "ayar": {}, "ad": "bayrak"},
+{"kimlik": "v0006", "kayit": "es_fr_sandik", "konum": [4.000, 0.000, 3.700], "yaw": 62.000, "olcek": 1.000, "tohum": 12, "ayar": {}, "ad": "oturak"}
 ],
 "noktalar": [
-{"ad": "dusus", "tur": "baslangic", "konum": [-12.000, 0.000, 7.000], "yaw": 0.000},
+{"ad": "dusus", "tur": "baslangic", "konum": [-15.500, 0.000, 7.500], "yaw": 0.000},
 {"ad": "top", "tur": "bakis", "konum": [0.000, 0.000, 0.000], "yaw": 0.000},
 {"ad": "top_batik", "tur": "bakis", "konum": [0.350, 0.000, 4.900], "yaw": 0.000},
 {"ad": "sandalye", "tur": "bakis", "konum": [3.200, 0.000, 1.500], "yaw": 200.000},
@@ -18,9 +19,9 @@
 {"ad": "soult", "tur": "bakis", "konum": [5.000, 0.000, 0.100], "yaw": 215.000},
 {"ad": "drouot", "tur": "bakis", "konum": [6.100, 0.000, 0.900], "yaw": 235.000},
 {"ad": "kapi", "tur": "bakis", "konum": [3.000, 0.000, 14.000], "yaw": 180.000},
-{"ad": "hat", "tur": "bakis", "konum": [-12.500, 0.000, 0.000], "yaw": 0.000},
-{"ad": "cavus", "tur": "bakis", "konum": [-17.600, 0.000, 1.200], "yaw": 40.000},
-{"ad": "kol", "tur": "bakis", "konum": [-21.000, 0.000, 2.000], "yaw": 180.000},
+{"ad": "hat", "tur": "bakis", "konum": [-16.0, 0.0, 2.6], "yaw": 0.000},
+{"ad": "cavus", "tur": "bakis", "konum": [-18.45, 0.0, 3.8], "yaw": 40.000},
+{"ad": "kol", "tur": "bakis", "konum": [-24.000, 0.000, 3.000], "yaw": 180.000},
 {"ad": "batarya1", "tur": "bakis", "konum": [-37.000, 0.000, 1.000], "yaw": 0.000},
 {"ad": "batarya2", "tur": "bakis", "konum": [-28.000, 0.000, 0.000], "yaw": 0.000},
 {"ad": "batarya3", "tur": "bakis", "konum": [12.500, 0.000, -0.600], "yaw": 0.000},

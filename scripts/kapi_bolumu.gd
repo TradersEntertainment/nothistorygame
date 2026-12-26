@@ -28,6 +28,7 @@ const AYAR := {
 	"cekim": {},                              # kapi_cekim.gd ayarları
 	"mekan": "outdoor", "ambiyans": "", "muzik": "", "adim": "grass",
 	"ortu": Color("f6ead0"), "donus_sn": 0.7,
+	"donus_yer": null, "donus_bak": null,     # Vector3 (Büro'nun yereli): çıktığı ve o an baktığı yer; yoksa girdiği yer
 	"tekrar": true,                           # bölüm bittikten sonra kapı yeniden içeri çeker mi
 }
 ## Oyuncuda ve ekranda saklanıp aynen geri verilenler
@@ -251,6 +252,9 @@ func _uyandir(pl: Player) -> void:
 	pl.release_both()
 	pl.tarayici_gizle(false)
 	pl.global_transform = _s["yer"]
+	if a.get("donus_yer") is Vector3 and buro is Node3D:      # belirli yerde çıkar (Büro'nun yerelinde); yoksa girdiği yerde
+		var g := (buro as Node3D).to_global(a["donus_yer"])
+		pl.global_position = Vector3(g.x, (_s["yer"] as Transform3D).origin.y, g.z)
 	pl.velocity = Vector3.ZERO
 	var bak: Variant = a.get("donus_bak")
 	if bak is Vector3 and buro is Node3D:      # kapıdan çıkınca göreceği yer (Büro'nun yerelinde)
