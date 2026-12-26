@@ -1186,6 +1186,12 @@ func _w4_version() -> void:
 	if not GameState.autotest:
 		hud.set_objective(tr("UI_OBJ13_W4"), garage.panel_node, 1.2)
 	await _h("D13_W4_1")
+	# Halkalar oyuncu makineye varınca hızlanır (hedef "yaklaş" diyordu, yaklaşmak hiçbir şeyi değiştirmiyordu)
+	var bek := 0.0
+	while not GameState.autotest and bek < 15.0 and Vector2(player.global_position.x - garage.panel_node.global_position.x, player.global_position.z - garage.panel_node.global_position.z).length() > 2.2:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			bek += get_process_delta_time()
 	var tw := create_tween()
 	tw.tween_property(garage, "spin", 4.0, 2.0)
 	garage.machine_light.light_energy = 2.5
