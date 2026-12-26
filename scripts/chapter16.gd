@@ -267,7 +267,12 @@ func _process(delta: float) -> void:
 		hud.bark("SPK_SINERJI", "D16_S_CAT", 1.5)
 		Audio.sfx("cartoon_boing", -10.0, 0.8)     # kedinin pençesi
 		Audio.sfx("chicken", -2.0, 1.3)
-	var near_sack := p.distance_to(SACK) < 1.6
+	# Çuvala dalmak bölümü kaybettirir: yalnız çuvala bakarken (yandaki kütüğe bakan tavuğa da "Leblebiye dal" deniyordu)
+	var cy := SACK - p
+	cy.y = 0.0
+	var ileri := -player.global_basis.z
+	ileri.y = 0.0
+	var near_sack := cy.length() < 1.6 and (cy.length() < 0.6 or ileri.angle_to(cy) < 0.5)
 	var near_remote := p.distance_to(REMOTE) < 1.1
 	if near_sack:
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT16_SACK"))

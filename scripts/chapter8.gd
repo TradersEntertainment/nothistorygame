@@ -212,12 +212,13 @@ func _update_objective() -> void:
 			target = hud.spot("cemil")
 			th = 0.7
 		choices = []
+		lines.clear()          # listeyi Hikmet birazdan tezgâhta okur ("Liste şu:"): sokakta daha söylenmemişti
 	elif _all_parts():
 		head = tr("UI_OBJ8_PAY")
 		target = hud.spot("cemil")
 		choices = []
 		th = 0.7
-	hud.set_objective(head + "\n" + "   ".join(lines), target, th, choices)
+	hud.set_objective(head + ("" if lines.is_empty() else "\n" + "   ".join(lines)), target, th, choices)
 
 
 func _all_parts() -> bool:
@@ -927,8 +928,11 @@ func _ride() -> void:
 		player.frozen = false
 		hud.set_objective(tr("UI_OBJ8_BOARD"), Garage.PLATFORM_POS + Vector3(0, 0.4, 0), 0.5)
 		while _yatay(player.global_position, Garage.PLATFORM_POS) > 0.75:
+			_halka_cekil()
 			await get_tree().process_frame
 		hud.set_objective("")
+	garage.takildi = false
+	garage.occupied = true        # halkalar Hikmet'in çevresinde yatık döner (Bölüm 1'deki kalkış gibi)
 	player.frozen = true
 	player.gravity_on = false
 	var tw := create_tween()
@@ -961,6 +965,7 @@ func _take_gun() -> void:
 		player.frozen = false
 		while not (player.focus_id == "wallgun" and Input.is_action_just_pressed("interact")):
 			hud.set_prompt(tr("UI_PROMPT8_GUN") if player.focus_id == "wallgun" else "")
+			_halka_cekil()
 			await get_tree().process_frame
 		kutu.queue_free()
 		hud.set_prompt("")
@@ -987,6 +992,13 @@ func _take_gun() -> void:
 	await _h("D8_H_GUN_3")
 	if GameState.autotest:
 		player.global_position = Garage.PLATFORM_POS + Vector3(0, 0.05, 2.0)
+
+
+## Makinenin ardındaki çifteye giderken dönen halkalar gözün önünden geçip duvarı kapatıyordu: yaklaşınca diz boyuna iner
+func _halka_cekil() -> void:
+	var yakin := _yatay(player.global_position, Garage.PLATFORM_POS) < 1.8
+	garage.occupied = yakin
+	garage.takildi = yakin
 
 
 func _fail(reason: String) -> void:
