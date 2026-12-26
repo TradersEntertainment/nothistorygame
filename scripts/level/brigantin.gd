@@ -2,7 +2,7 @@ extends Node3D
 ## BRİGANTİN: iki direkli, Latin yelkenli küçük gemi; on iki kişilik tayfası işinin başında (yeke, iskota, kandilisa, halat, gözcü).
 ## Kurulum:  var g := Brigantin.kur(host, yer, {"sancak": […], "tayfa": {…}})      # suda salınır, çarpışması ve tayfası hazır
 ##           ya da parça parça: govde · carpisma · yelken · kisiler · gece_isleri (bölüm gemiyi kendi yürütüyorsa)
-## Ayarlar:  AYAR tablosu. İşler: yekede, iskotada, kandilisada, kangalda, rodada; birak(p) kişiyi işinden alır
+## Ayarlar:  AYAR tablosu. İşler: yekede, iskotada, kandilisada, kangalda, rodada; birak(p) kişiyi işinden alır; yelken_sar(yelkenler)
 
 const DON := preload("res://scripts/level/donanma.gd")
 const Gemi := preload("res://scripts/level/gemi.gd")
@@ -128,8 +128,23 @@ static func yelken(g: Node3D, ayar := {}) -> Array[Node3D]:
 		bez.name = "Bez"
 		sr.add_child(bez)
 		Gemi.latin(bez, a.lerp(b, 0.03) - Vector3(0, 0.05, 0), a.lerp(b, 0.97) - Vector3(0, 0.05, 0), Vector3(0.1, 2.65 - h * 0.7, b.z + 0.02 * h), Vector3(h * 0.09, 0, 0))
+		sr.set_meta("seren", [a, b])
 		l.append(sr)
 	return l
+
+
+## Yelkenler serene sarılır, seren biraz iner: yanaşırken ve bağlıyken. Döner: ön yelkenin toplanan köşesi (g yereli, halatın yeni ucu)
+static func yelken_sar(serenler: Array[Node3D], iner := 0.9) -> Vector3:
+	for sr in serenler:
+		if sr.has_node("Sarili"):
+			continue
+		var u: Array = sr.get_meta("seren")
+		var alt := Vector3(0, 0.12, 0)
+		(sr.get_node("Bez") as Node3D).visible = false
+		sr.position.y -= iner
+		Gemi.sarili(sr, (u[0] as Vector3).lerp(u[1], 0.04) - alt, (u[0] as Vector3).lerp(u[1], 0.96) - alt, 0.15, Color("d3c6a6")).name = "Sarili"
+	var on: Array = serenler[0].get_meta("seren")
+	return serenler[0].position + (on[0] as Vector3).lerp(on[1], 0.6)
 
 
 ## On iki kişi: kaptan ve on bir tayfa (AYAR "tayfa", "kaptan"). Model ve doku sabit: aynı ayar her yerde aynı adamları kurar.

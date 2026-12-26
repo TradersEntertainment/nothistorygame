@@ -13,6 +13,7 @@ const AYAR := {
 	"korkuluk": Vector2(0.8, 2.0),     # korkuluk ile yürüme yolu arasındaki basamak (en az, en çok)
 	"en_alcak": 5.0,                   # bundan alçak yere kimse konmaz (dünya y)
 	"geri": 0.35,                      # korkuluktan kaç metre içeride durur
+	"mazgal": 1.2,                     # yerinden sağa sola bu kadar kayıp korkuluğun en alçak yerine (mazgal boşluğuna) geçer: görünsün
 	"jest": "cheer", "ses": "war_cry", "ses_db": -15.0, "ses_ton": 1.08,
 }
 
@@ -44,6 +45,7 @@ func sevin(tur := 2, ara := 1.6) -> void:
 
 
 const ADIM := 0.25      # içeri tararken adım (m)
+const YAN := 0.3        # mazgal boşluğu ararken yana adım (m)
 
 func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
 	var boy := ((b - a) * Vector3(1, 0, 1)).length()
@@ -54,7 +56,12 @@ func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
 	var alan := AABB(a, Vector3.ZERO).expand(b).expand(a + ic * derin).expand(b + ic * derin)
 	# Her kişinin durduğu hat boyunca duvarın üst yüzünün yükseklikleri: üçgenlerin hatla kesiştiği parçalar yazılır
 	var kesit: Array = []
+	var yan := int(float(_a["mazgal"]) / YAN)      # her kişi için 2 × yan + 1 kesit
+	var hat: PackedFloat32Array = []               # kesitlerin çizgi boyunca yeri
 	for i in int(boy / ara) + 1:
+		for j in range(-yan, yan + 1):
+			hat.append(clampf(i * ara + j * YAN, 0.0, boy))
+	for i in hat.size():
 		var h := PackedFloat32Array()
 		h.resize(int(derin / ADIM) + 1)
 		h.fill(-INF)
@@ -74,17 +81,31 @@ func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
 				kose.append(Vector3((v - a).dot(yon), (v - a).dot(ic), v.y))
 			var u0 := minf(kose[0].x, minf(kose[1].x, kose[2].x))
 			var u1 := maxf(kose[0].x, maxf(kose[1].x, kose[2].x))
-			for i in range(maxi(0, ceili(u0 / ara)), mini(kesit.size() - 1, floori(u1 / ara)) + 1):
-				_kes(kesit[i], kose, i * ara)
+			var pay := yan * YAN
+			for i in range(maxi(0, ceili((u0 - pay) / ara)), mini(int(boy / ara), floori((u1 + pay) / ara)) + 1):
+				for j in 2 * yan + 1:
+					var n := i * (2 * yan + 1) + j
+					if hat[n] >= u0 and hat[n] <= u1:
+						_kes(kesit[n], kose, hat[n])
 	var bas: Vector2 = _a["korkuluk"]
 	var kim: Array = _a["kim"]
-	for i in kesit.size():
-		var h: PackedFloat32Array = kesit[i]
-		for k in range(1, h.size()):
-			if h[k] > float(_a["en_alcak"]) and h[k - 1] - h[k] > bas.x and h[k - 1] - h[k] < bas.y:
-				var yer := a + yon * (i * ara) + ic * (k * ADIM + float(_a["geri"]))
-				_koy(kim[kisiler.size() % kim.size()], Vector3(yer.x, h[k], yer.z), -ic)
-				break
+	for i in int(boy / ara) + 1:
+		var en := INF                      # en alçak korkuluk
+		var yer := Vector3.ZERO
+		for j in 2 * yan + 1:
+			var n := i * (2 * yan + 1) + j
+			var h: PackedFloat32Array = kesit[n]
+			for k in range(1, h.size()):
+				var basamak := h[k - 1] - h[k]
+				if h[k] > float(_a["en_alcak"]) and basamak > bas.x and basamak < bas.y:
+					var uzak := absf(j - yan) * 0.01      # eşitse yerinde kalan
+					if basamak + uzak < en:
+						en = basamak + uzak
+						yer = a + yon * hat[n] + ic * (k * ADIM + float(_a["geri"]))
+						yer.y = h[k]
+					break
+		if en < INF:
+			_koy(kim[kisiler.size() % kim.size()], yer, -ic)
 
 
 ## Üçgenin u hattını kestiği parçayı yükseklik dizisine işler (üstte kalan yazılır)

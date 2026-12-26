@@ -162,7 +162,6 @@ func _build() -> void:
 	_path = _yol()
 	_total = _length(_path)
 	galley = SeaBattle.war_galley(self, _path[0], yaw)
-	preload("res://scripts/level/mutfak.gd").kati(galley, Vector3(0.36, 3.2, 0.36), Vector3(0, DECK + 1.6, -3.0)).set_meta("wall", true)      # direk: içinden geçiliyordu, tespit de ardını görüyordu
 	# Tolga'nın oturduğu ve kanca attığı yerin (sancak tarafı) kürekçileri: kameranın dibinde durmasınlar.
 	# Koltuk z 4.0'da, pruvaya bakar: önündeki sancak kürekçileri (z -3.5 / -6.5) de göz hizasında kalıyordu.
 	var keep: Array = []
@@ -984,7 +983,13 @@ var _el_kanca: Node
 
 func _el_kancasi_kur() -> void:
 	_el_kanca = preload("res://scripts/player/el_atisi.gd").kur(player, func(m: Node3D) -> void:
-		SeaBattle.demir_kanca(m, 0.8)
+		var demir := StandardMaterial3D.new()      # elde yakından: koyu bordanın önünde seçilsin, kenarı ışısın
+		demir.albedo_color = Color("6e6e74")
+		demir.roughness = 0.5
+		demir.metallic = 0.25
+		demir.rim_enabled = true
+		demir.rim = 0.7
+		SeaBattle.demir_kanca(m, 0.8).material_override = demir
 		Stage.rope(m, Vector3(0, -0.16, 0), Vector3(0.06, -0.62, 0.1), 0.04, 0.012, Color("b89a6a")), {"sap": [Vector3(0, -0.07, 0), Vector3.UP]})
 
 
@@ -1039,7 +1044,7 @@ func _kova_bosalt() -> void:
 	if not is_instance_valid(k):
 		return
 	var agiz := k.global_position - carrack.global_basis.x.normalized() * 0.16
-	Props.cyl(k, 0.127, 0.012, Vector3(0, 0.128, 0), Color("2c1d12"), Vector3.ZERO, 18)      # boşaldı: modelin suyu görünmez, içi karanlık
+	preload("res://scripts/level/bos_kap.gd").kur(k, 0.134, 0.13)
 	var c := player.camera
 	for i in 3:
 		DON.su_savur(self, agiz + Vector3(0, -0.04 * i, 0), c.global_position + c.global_basis * Vector3([-0.12, 0.14, 0.0][i], [-0.1, -0.25, -0.5][i], -0.28), 0.5 + i * 0.12)
@@ -1149,7 +1154,8 @@ func _sultan() -> void:
 	cam = TespitCam.new(player, hud, target, "siege29o")
 	hud.add_child(cam)
 	cam.max_dist = 80.0
-	cam.cone_deg = 12.0
+	cam.cone_deg = 7.0
+	cam.yakin = 0.26      # 49 m'deki atlı karede nokta kalıyordu
 	cam.taken.connect(func(path: String): _photo = path)
 	var suda := -1.0           # makinenin açıldığı an: at suya girince (29'daki gibi; kumsaldaki kare de başarımı açıyordu)
 	while (not cam.done or t < suda + 2.0) and t < (14.0 if GameState.autotest else 40.0):

@@ -18,7 +18,8 @@ func _ready() -> void:
 		kusur.append("zincir %.2f %.2f %d" % [y0, y1, (z.get("yerler") as Array).size()])
 	var duvar := Node3D.new()
 	add_child(duvar)
-	for q: Array in [[Vector3(30, 8, 3), Vector3(0, 4, -21.5)], [Vector3(30, 1.1, 0.5), Vector3(0, 8.55, -20.25)]]:
+	for q: Array in [[Vector3(30, 8, 3), Vector3(0, 4, -21.5)], [Vector3(30, 1.0, 0.5), Vector3(0, 8.5, -20.25)],
+			[Vector3(3.2, 0.9, 0.5), Vector3(-1.4, 9.45, -20.25)]]:
 		var m := MeshInstance3D.new()
 		var b := BoxMesh.new()
 		b.size = q[0]
@@ -29,6 +30,9 @@ func _ready() -> void:
 	var l: Array = h.get("kisiler")
 	if l.size() != 7 or absf((l[0] as Node3D).global_position.y - 8.0) > 0.05 or absf((l[0] as Node3D).global_rotation.y) > 0.05:
 		kusur.append("duvar halkı %d %s" % [l.size(), (l[0] as Node3D).global_transform if not l.is_empty() else "yok"])
+	for p: Node3D in l:      # ortadaki yüksek dişin ardında kimse kalmaz: yanındaki boşluğa kayar
+		if absf(p.global_position.x + 1.4) < 1.0:
+			kusur.append("mazgal %s" % p.global_position)
 	h.call("sevin")
 	var gy: GDScript = load("res://scripts/level/gorus_yeri.gd")
 	var yer: Vector3 = gy.bul(Vector3(0, 0, 5), [Vector3(0, 0, -50)], [[Vector3.ZERO, 0.4]], [Vector3(0.2, 0, 5), Vector3(2, 0, 5), Vector3(1.2, 0, 5)])

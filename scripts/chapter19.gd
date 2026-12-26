@@ -65,6 +65,7 @@ var _surdaki_halk: Node3D      # zincirin başındaki surda nöbetçiler (duvar_
 var _volta: Node3D            # halatın çelikteki sarımı
 var _ip: MeshInstance3D        # elden (ya da babadan) yelkenin köşesine giden halat
 var _halat_al := false
+var _ip_uc := ISKOTA            # yelken halatının üst ucu
 var _yelken: Node3D
 var _dev_a := 0.0              # devriyenin dolaştığı yolun açısı
 var _dikkat := 0.0
@@ -1213,7 +1214,7 @@ const AcilirZincir := preload("res://scripts/level/acilir_zincir.gd")
 const DuvarHalki := preload("res://scripts/npc/duvar_halki.gd")
 const ZINCIR_Z := Vector2(26.0, 60.0)
 const SUR_HATTI := [Vector3(122.0, 0.0, 12.0), Vector3(85.0, 0.0, 12.0)]      # surun deniz yanında, ona koşut; sur sağda kalır
-const SUR_HALKI := {"ag": "*DenizSur*", "ara": 3.7, "kim": [
+const SUR_HALKI := {"ag": "*DenizSur*", "ara": 2.6, "kim": [
 	{"tip": "biz_muhafiz", "coat": Color("6a3a32"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "beard": true},
 	{"tip": "biz_muhafiz", "coat": Color("4a5a6a"), "pants": Color("3a3028"), "hat": "helm", "mustache": true},
 	{"tip": "biz_muhafiz", "coat": Color("7a5a3a"), "pants": Color("3a3028"), "hat": "helm", "beard": true}]}
@@ -1300,9 +1301,8 @@ func _rihtim() -> void:
 		p.look_target = walls.niko
 	Brigantin.kandilisada(ship, crew[2], -1.0)
 	Brigantin.kandilisada(ship, crew[3], 1.0)
-	for i in 2:      # yelkenler iner: boşalmış, serenleri alçakta
-		_yelkenler[i].position.y -= 1.1
-		(_yelkenler[i].get_node("Bez") as Node3D).scale.x = 0.35
+	Brigantin.kangalda(_tayfa_ek[5])      # iskota boşta: halatını kangallar
+	_ip_uc = Brigantin.yelken_sar(_yelkenler)      # yanaşan geminin yelkeni sarılı (ön yelken oyuncunun yarı ekranını kapatıyordu)
 	var hy := Vector3(bs * 1.3, DECK_Y + 0.6, 0.9)
 	Props.interactable(ship, "bagla", Vector3(0.8, 1.2, 0.9), hy)
 	var kangal := Node3D.new()
@@ -1453,7 +1453,7 @@ func _process(delta: float) -> void:
 		_volta.visible = not is_instance_valid(_sheet_rope)
 		if is_instance_valid(_sheet_rope):
 			el = ship.to_local(_sheet_rope.global_position)
-		Stage.rope_to(_ip, Stage.sag_points(el, ISKOTA, 0.02 if is_instance_valid(_sheet_rope) else 0.1, 6))
+		Stage.rope_to(_ip, Stage.sag_points(el, _ip_uc, 0.02 if is_instance_valid(_sheet_rope) else 0.1, 6))
 
 
 # ================================================================ bölüm sonu
