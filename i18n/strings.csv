@@ -10530,3 +10530,5 @@ UI_OBJ3_FILE2,Odandaki masadan dosyayı al,Take the file from the desk in your o
 UI_OBJ27_OGUT,"Kararsızlara öğüt ver: kalsınlar mı, gitsinler mi (%d/%d)",Advise the undecided: stay or leave (%d/%d)
 UI_OBJ27_MEYDAN,Kule meydanına çık: ahitname okunacak,Go up to the tower square: the charter will be read
 UI_OBJ6A_YOL,Seni otağa sokacak birini bul: %s,Find someone to get you into the Sultan's tent: %s
+UI_QTE0_KALKAN,Ok yağmuru! Ctrl basılı: kalkanı başına kaldır,Arrows overhead! Hold Ctrl: raise your shield
+UI_OBJ24O_BACK2,Tepsiyi Kadri'nin mutfağına geri götür,Take the tray back to Kadri's kitchen
