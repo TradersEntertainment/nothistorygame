@@ -499,7 +499,7 @@ func _tut(tus: int, on: bool) -> void:
 
 ## Fareyle bakar gibi: ekransız koşuda fare kilitlenmediği için bakış açısı doğrudan, insan hızıyla döner
 func _bak(nokta: Vector3, k := 0.2) -> void:
-	if pl.frozen or (pl.combat and pl.lock_target != null):
+	if not nokta.is_finite() or pl.frozen or (pl.combat and pl.lock_target != null):
 		return
 	var goz := pl.camera.global_position
 	var d := nokta - goz

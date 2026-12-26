@@ -130,5 +130,23 @@ func _isaret_yakin() -> void:
 	var ok := is_equal_approx(esya, 1.2) and is_equal_approx(insan, 4.0) and is_equal_approx(elle, 2.4)
 	kotu += 0 if ok else 1
 	print("ODAK işaret: eşya %.1f, kişi %.1f, elle %.1f %s" % [esya, insan, elle, "tamam" if ok else "KÖTÜ"])
+	m.set_target(Vector3.INF)
+	var yok: bool = m.target_position() == null
+	kotu += 0 if yok else 1
+	print("ODAK işaret: sonsuz yer = yer yok %s" % ("tamam" if yok else "KÖTÜ"))
 	m.queue_free()
 	kisi.queue_free()
+	# Çukurdaki oyuncu, yukarıdaki hedef: önce merdivenin dibi; yukarıdayken ve merdiven inilir değilken hedefin kendisi
+	var l := Ladder.new(4.6, 12.0)
+	add_child(l)
+	l.global_position = Vector3(5, -3.6, 5)
+	var hedef := Vector3(-3, 1.1, -3)
+	var cukur := ObjectiveMarker.merdiven_sec(Vector3(0, -3.6, 0), hedef, [l]) == l
+	var ustte := ObjectiveMarker.merdiven_sec(Vector3(0, 0, 0), hedef, [l]) == null
+	var inis0 := ObjectiveMarker.merdiven_sec(Vector3(0, 0.9, 0), Vector3(0, -2.6, 0), [l]) == null
+	l.inilir = true
+	var inis1 := ObjectiveMarker.merdiven_sec(Vector3(0, 0.9, 0), Vector3(0, -2.6, 0), [l]) == l
+	var m_ok := cukur and ustte and inis0 and inis1
+	kotu += 0 if m_ok else 1
+	print("ODAK merdivenle: çukurdan %s, üstte %s, inilmez %s, inilir %s %s" % [cukur, ustte, inis0, inis1, "tamam" if m_ok else "KÖTÜ"])
+	l.queue_free()

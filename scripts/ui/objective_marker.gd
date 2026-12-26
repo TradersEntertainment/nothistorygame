@@ -6,6 +6,7 @@ extends Control
 ## Hedef: Node3D (yerinden izlenir) ya da Vector3. Yakına gelince kaybolur: kişide 4 m, eşya ve yerde 1,2 m (kendi anlar).
 ## Kurulum: Hud kendi içinde kurar (hud.marker); bölüm hud.set_objective(yazı, hedef) der, yeter.
 ## Ayar: hide_near (elle uzaklık; HIDE_NEAR kalırsa kendi seçer) · metre · uzak_yazi · set_choices([[hedef, ad], …])
+## Yol: ObjectiveMarker.merdivenle(hedef) (merdiveni kendi bulur) · ObjectiveMarker.yol([kapı, dip, hedef]) (elle sıralı)
 ## Seçimli görevlerde (teklifler, iki yol) her seçenek kendi renginde ayrı bir işaret alır (`choices`): ekrandaysa renkli
 ## baklava ve adı, dışındaysa kenarda renkli ok; kenarda üst üste binenler yana kayar. Hepsi aynı anda görünür.
 
@@ -143,6 +144,50 @@ static func yol(noktalar: Array, yukseklik := 1.6) -> Callable:
 		return pts[d["i"]]
 
 
+## Hedef merdivenle varılan başka bir kattaysa işaret önce merdivenin dibini (inerken başını) gösterir; tutununca ve o kata
+## varınca hedefin kendisini. Merdiveni kendi bulur (Ladder, "ladder" grubu; inmek için `inilir` olmalı), bulamazsa düz hedeftir.
+## Kullanım: hud.set_objective(yazi, ObjectiveMarker.merdivenle(hedef)). Yalnız GİDİLECEK hedefe: nişan alınana, fotoğrafı
+## çekilene konmaz. (34o: çukurdaki oyuncuya işaret tahta duvarı gösteriyordu, merdiven öbür yandaydı)
+const MERDIVEN_UZAK := 20.0      # bundan uzaktaki merdiven aranmaz (m, yatay)
+const MERDIVEN_GOZ := 1.3        # işaret merdivenin dibinden (başından) bu kadar yukarıda durur
+
+static func merdivenle(hedef: Variant, yukseklik := 1.6) -> Callable:
+	return func() -> Variant:
+		var h = _pos_of(hedef, yukseklik)
+		var tr := Engine.get_main_loop() as SceneTree
+		var pl := tr.get_first_node_in_group("player") as Player if tr else null
+		if h == null or pl == null or pl.ladder != null:
+			return h
+		var l := merdiven_sec(pl.global_position, h, tr.get_nodes_in_group("ladder"))
+		if l == null:
+			return h
+		return (l.global_position if h.y > pl.global_position.y else l.point_at(l.height)) + Vector3(0, MERDIVEN_GOZ, 0)
+
+
+## `ayak` katından `hedef` (göz hizası) katına götüren en yakın merdiven; aynı kattaysa ya da öylesi yoksa null
+static func merdiven_sec(ayak: Vector3, hedef: Vector3, merdivenler: Array) -> Ladder:
+	var fark := hedef.y - (ayak.y + 1.5)
+	if absf(fark) < YOL_KAT:
+		return null
+	var sec: Ladder = null
+	var en := MERDIVEN_UZAK
+	for n: Node in merdivenler:
+		var l := n as Ladder
+		if l == null or not l.is_visible_in_tree() or (fark < 0.0 and not l.inilir):
+			continue
+		var dip := l.global_position
+		var bas := l.point_at(l.height)
+		var bu := dip if fark > 0.0 else bas
+		var obur := bas if fark > 0.0 else dip
+		if absf(bu.y - ayak.y) > 1.5 or absf(obur.y - (hedef.y - 1.0)) > 2.0:
+			continue
+		var d := Vector2(bu.x - ayak.x, bu.z - ayak.z).length()
+		if d < en:
+			en = d
+			sec = l
+	return sec
+
+
 static func _yol_sirasi(pts: Array, i: int, goz: Vector3) -> int:
 	var son := pts.size() - 1
 	var ayni := func(a: Vector3, b: Vector3) -> bool: return absf(a.y - b.y) < YOL_KAT
@@ -181,13 +226,13 @@ static func _pos_of(target: Variant, height: float) -> Variant:
 			return null
 		if r is Node3D:
 			return (r as Node3D).global_position + Vector3(0, height, 0) if is_instance_valid(r) and (r as Node3D).is_inside_tree() else null
-		return r
+		return null if r is Vector3 and not (r as Vector3).is_finite() else r
 	if target is Node3D:
 		if not is_instance_valid(target) or not (target as Node3D).is_inside_tree():
 			return null
 		return (target as Node3D).global_position + Vector3(0, height, 0)
-	if target is Vector3:
-		return target
+	if target is Vector3:      # Vector3.INF "yer yok" demek: sonsuz uzağa işaret ve harita noktası çiziliyordu (32o, 34o, 37o)
+		return target if (target as Vector3).is_finite() else null
 	return null
 
 
