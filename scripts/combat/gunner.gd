@@ -392,7 +392,9 @@ func _fire() -> void:
 	var shift := player.global_position - _aim_from
 	shift.y = 0.0
 	var perp := (shift - line.normalized() * shift.dot(line.normalized())).length() if line.length() > 0.1 else 0.0
-	if moved >= DODGE_DIST or perp >= SIDE_DIST or _blocked(at):
+	# Merdivende atılınmaz: yana sarkan kurtulur (uyarı da onu söyler)
+	var sarkti := player.ladder != null and absf(player.ladder_side) >= 0.3
+	if moved >= DODGE_DIST or perp >= SIDE_DIST or sarkti or _blocked(at):
 		dodged += 1
 		GameState.combat_add("dodged")
 		GameState.bump_stat("gunner_dodged")
@@ -538,6 +540,8 @@ class _Warn extends Control:
 		var tp := Vector2(c.x - w * 0.5, vs.y * 0.33)
 		# Düelloda yana atılma yok (A/D vuruş yönü): eski uyarı
 		var key := "UI_GUNNER_WARN_DUEL" if gunner._killcam() or gunner.get_tree().get_first_node_in_group("active_duel") else "UI_GUNNER_WARN"
+		if gunner.player.ladder != null:
+			key = "UI_GUNNER_WARN_LADDER"
 		var yazi := GameState.pad_text(tr(key))        # kolda "(A + L◀▶)"
 		draw_string_outline(font, tp, yazi, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 8, Color(0, 0, 0, 0.75 * pulse))
 		draw_string(font, tp, yazi, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1.0, 0.35, 0.2, 1.0))

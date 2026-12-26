@@ -884,15 +884,18 @@ func _wall_fight() -> void:
 
 const IMP_YER := Vector3(-3.0, Blachernae.WALK_Y, Blachernae.WALL_Z0 + 2.4)      # tespit karesindeki yeri
 
+## Dövüş sürerken durduğu yer: yolun iç kenarında, oyuncunun önü açık (mazgal nöbetçisinin ardında kalıp görünmüyordu)
+const IMP_DOVUS := IMP_YER + Vector3(-4.2, 0, -1.1)
+
 ## "İmparator sura çıkıyor!" dendiği an batı kulesinin kapısından çıkar, dövüşenlerin ardında meşalesiyle görünür (söz
 ## söyleniyor, kendisi ancak iki dövüş sonra geliyordu)
 func _imparator_belirir() -> void:
 	if emperor.visible:
 		return
-	emperor.position = IMP_YER + Vector3(-11.2, 0, 0)
+	emperor.position = IMP_YER + Vector3(-11.2, 0, -0.9)
 	emperor.visible = true
-	_imp_takimi(IMP_YER + Vector3(-5.6, 0, 0), true)
-	await Stage.approach(emperor, emperor.get_parent().to_global(IMP_YER + Vector3(-5.6, 0, 0)), 0.0, 1.2)
+	_imp_takimi(IMP_DOVUS, true)
+	await Stage.approach(emperor, emperor.get_parent().to_global(IMP_DOVUS), 0.0, 1.2)
 	_imp_canli()
 
 
@@ -918,7 +921,8 @@ func _imp_takimi(yer: Vector3, kapidan := false) -> void:
 			m.position = Vector3(CLIMB_X + 0.35 + [1.9, -1.9][k], Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.5)
 			m.face_toward(m.position + Vector3(0, 0, 5.0))
 			continue
-		var hedef: Vector3 = yer + [Vector3(1.4, 0, -1.15), Vector3(-1.4, 0, 0.9)][k]
+		# Dövüş sürerken ikisi de ardında: önündeki mızraklı onu örtüyordu
+		var hedef: Vector3 = yer + ([Vector3(-1.3, 0, -0.1), Vector3(-1.6, 0, 1.2)][k] if kapidan else [Vector3(1.4, 0, -1.15), Vector3(-1.4, 0, 0.9)][k])
 		for dz: float in [0.0, -0.8, -1.6]:      # mazgal önündeki nöbetçinin içinde durmaz
 			if not Unclip.crowded(m, hedef + Vector3(0, 0, dz), 0.8):
 				hedef.z += dz
@@ -953,7 +957,7 @@ func _imp_canli() -> void:
 			if _imp_dur or not is_inside_tree():
 				return
 		emperor.look_target = null
-		await Stage.walk_on_ground(emperor, IMP_YER + Vector3(-5.6 + 1.2 * yon, 0, 0), _sur_y, 0.9)
+		await Stage.walk_on_ground(emperor, IMP_DOVUS + Vector3(1.0 * yon, 0, 0), _sur_y, 0.9)
 		yon = -yon
 
 

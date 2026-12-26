@@ -10911,3 +10911,21 @@ LORE_22O_3_V2,"Savunucular kuleyi doğrudan yıkamayınca gece hendeğe barut f�
 UI_OBJ1P_WINDOW,Pencereden karşıdaki garaja bak,Look at the garage across the street
 UI_OBJ1P_BED,Yatağına dön: beş dakika daha,Back to bed: five more minutes
 UI_PROMPT_BED_LIE,E · Yat,E · Lie down
+UI_20O_ISI,Namlunun sıcağı · %d,Barrel heat · %d
+UI_20O_CATLAR,ÇATLAR,CRACKS
+UI_20O_KARSI,Surdaki top sana nişan aldı! Kızıl halkadan çık.,The gun on the wall is aiming at you! Leave the red ring.
+UI_20O_KARSI_SUS,Surdaki top yıkıntıyla birlikte düştü.,The gun on the wall went down with the rubble.
+UI_20O_KARSI_SUR,Surdaki top hâlâ ateş ediyor.,The gun on the wall is still firing.
+UI_OBJ20O_COOL2,Namlu kor gibi: ibre yeşile inene dek yağ dök,The barrel is red hot: pour oil until the needle is green
+UI_OBJ20O_DON,Urban'ın yanına dön,Go back to Urban
+UI_OBJ20O_GECE,Azaplarla ileri yürü: Urban sipere indi,Move up with the azaps: Urban is at the front
+UI_20O_MAZGAL_SUS,%d savunucu düştü: mazgallar sustu,%d defenders down: the battlements fell silent
+UI_20O_MAZGAL_AZ,%d savunucu düştü: oklar seyreldi,%d defenders down: fewer arrows now
+UI_20O_MAZGAL_DOLU,Kimse düşmedi: mazgallar ok yağdıracak,Nobody fell: the battlements will rain arrows
+UI_OBJ20O_GERI,Boru çaldı: molozdan inip ovaya çekil,The horn sounded: climb down and fall back to the plain
+UI_PROMPT20O_YARALI,[E] Yaralı azabı sırtla,[E] Carry the wounded azap
+UI_OBJ20O_YARALI,Yaralıyı ovaya taşı,Carry the wounded man to the plain
+UI_OBJ19_UFUK,"Tespit et: boş ufuk · adam, direk ve ada kareye girmesin","Record: the empty horizon · keep men, masts and islands out of the frame"
+UI_19_UFUK_KAPALI,Ufkun önünde bir şey var: açık denize dön,Something is in front of the horizon: turn to the open sea
+UI_35O_DURMA,"Durma, geri kayıyor!","Don't stop, it slips!"
+UI_GUNNER_WARN_LADDER,TÜFEKÇİ! A/D: yana sarkıl,GUNNER! A/D: swing aside
