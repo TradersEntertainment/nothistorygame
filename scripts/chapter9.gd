@@ -163,7 +163,8 @@ func _build_extras() -> void:
 	for m: Soldier in [hasan, huseyin]:
 		m.equip("spear")          # padişahın kapısındaki onur muhafızının eli boştu
 	Props.interactable(self, "guards", Vector3(4.6, 2.2, 1.4), GATE_POS + Vector3(0, gy + 1.1, 0))
-	_toren_kaftani(GATE_POS + Vector3(2.2, _ground_y(GATE_POS.z - 0.35), -0.35))      # Hüseyin'in yanı: gösterdiği kaftan kadrajda kalsın
+	# Hasan'ın arkasında, otağın önünde: kapıya bakınca kadrajda (Hüseyin'in yanındayken ekranın sağ kenarında kalıyordu)
+	_toren_kaftani(GATE_POS + Vector3(-2.35, _ground_y(GATE_POS.z - 1.4), -1.4))
 	# Ara Bölüm'ün havlusu: Tolga'nın pazarın girişinde fıçıya dayadığı yerde durur
 	if _byz and GameState.flags.get("ch8y_done", false):
 		var hv := Towel.DAYAK_AT
@@ -673,6 +674,7 @@ func _theodoros(auto: int) -> void:
 		return
 	if c == 0:
 		await _say("SPK_THEODOROS", "D9_THEO_YES")
+		player.show_prop("form", 1.8)      # eldeki eşya cebe iner (küpü tutan elle imza atıyordu)
 		player.hand_gesture("write")      # arşiv kaydına Tolga da imza atar
 		Audio.sfx("paper_tear", -16.0, 1.4)
 		await _wait(0.8)
@@ -1238,7 +1240,7 @@ func _toren_kaftani(p: Vector3) -> void:
 	_kaftan = Node3D.new()
 	_kaftan.name = "TorenKaftani"
 	_kaftan.position = p
-	_kaftan.rotation.y = -0.35
+	_kaftan.rotation.y = 0.4
 	add_child(_kaftan)
 	# Askılık: iki ayaklı dikme, üstünde kol sırığı
 	Mutfak.direkler(_kaftan, [[Vector3(-0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0, -0.05, 0.34), Vector3(0, 1.0, 0.0), 0.026],
@@ -1246,12 +1248,17 @@ func _toren_kaftani(p: Vector3) -> void:
 	var kr := preload("res://scripts/level/buro_koridor.gd")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color("cc2a30"), "sus": Color("e2b44c"), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
+	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color(0.56, 0.05, 0.055), "sus": Color(0.68, 0.42, 0.13), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Kaftan"
 	mi.mesh = st.commit()
-	mi.material_override = kr._kumas_mal()
+	# Kumaş malzemesi arka yüzü 0,35'e karartır; giysi ağının dışı ters sarılı olduğu için kaftan siyaha dönüyordu
+	var mal := kr._kumas_mal().duplicate() as ShaderMaterial
+	var sh := Shader.new()
+	sh.code = mal.shader.code.replace("if (!FRONT_FACING) c *= 0.35;", "")
+	mal.shader = sh
+	mi.material_override = mal
 	_kaftan.add_child(mi)
 	Mutfak.kati(self, Vector3(0.8, 1.8, 0.5), p + Vector3(0, 0.9, 0))
 
@@ -1368,6 +1375,7 @@ func _theo_imza() -> void:
 	if is_instance_valid(theodoros):
 		theodoros.emote("give")
 	await _wait(0.5)
+	player.show_prop("form", 2.0)      # yedi nüshadan biri Tolga'nın elinde; eldeki eşya cebe iner
 	player.hand_gesture("write")
 	Audio.sfx("paper_tear", -16.0, 1.4)
 
