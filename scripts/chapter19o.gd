@@ -905,7 +905,9 @@ func _process(delta: float) -> void:
 				brig_d = minf(brig_d + 3.0 * delta, MEET_BRIG - 14.0)
 				_speed = move_toward(_speed, 0.5, delta)
 				boat_d = minf(boat_d + _speed * delta, _total)
+			var yon := boat.global_rotation.y
 			_place(boat, _path, boat_d)
+			_kayikla_don(yon)
 			_place(ship, BRIG_PATH, brig_d)
 			_seat()
 		"meet":
@@ -954,9 +956,12 @@ func _process(delta: float) -> void:
 			elif phase == "enter":      # zincir kalkarken kayık süzülüp durur
 				_speed = move_toward(_speed, 0.0, delta * 0.8)
 				boat_d = minf(boat_d + _speed * delta, _total)
+			var yon := boat.global_rotation.y
 			_place(boat, _path, boat_d)
 			if phase == "don" and _don_t < 4.0:
 				boat.global_basis = Basis(_don_q.slerp(boat.global_basis.get_rotation_quaternion(), smoothstep(0.0, 4.0, _don_t)))
+			if phase != "shoot":
+				_kayikla_don(yon)
 			if _islak > 0.0:
 				boat.rotation.z += sin(_t * 6.0) * 0.09 * _islak / 2.2
 			_place(ship, _brig_yol, brig_d, true)
@@ -968,6 +973,13 @@ func _process(delta: float) -> void:
 			acik = false
 		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y - (3.6 if acik else 0.0), delta * 2.4)
 	_animate_oars()
+
+
+## Oturan Tolga kayıkla birlikte döner (kayık yarım daire dönerken bakış denizde kalıyor, pruva yandan çıkıyordu)
+func _kayikla_don(onceki: float) -> void:
+	var fark := wrapf(boat.global_rotation.y - onceki, -PI, PI)
+	if player.pinned and absf(fark) < 0.2:      # yol değişince kurulan kayık sıçrama sayılmaz
+		player.rotation.y += fark
 
 
 ## Kürekçiler (ve Tolga'nın küreği) ibreyle çeker; ibre kapalıyken kayık kovalamacada ağır ağır yürürse kendi

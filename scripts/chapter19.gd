@@ -28,7 +28,7 @@ const PATROL_AT := 0.57
 const ZINCIR_D := 35.0        # yolun zinciri kestiği yer (m)
 const HIZ := 3.6
 const ISKOTA := Vector3(0.1, 3.65, 1.96)      # ön yelkenin alt köşesi (geminin yereli): halat buraya bağlı
-const BABA := Vector3(-1.42, 1.62, 0.55)      # tutulmadan önce halatın bağlı olduğu küpeşte babası
+const BABA := Vector3(-1.64, 1.6, 0.55)       # tutulmadan önce halatın bağlı olduğu armadora çeliği (halat küpeştenin 30 cm berisinde, havada bitiyordu)
 const DECK_Y := 1.0
 const YANAS := 11.0            # devriyenin merkezi bu kadar yaklaşınca borda bordaya: yetişti
 const RIHTIM_X := 1.6          # x 1'deki babanın önü
@@ -60,6 +60,7 @@ var _t := 0.0
 var _v := 0.0                  # geminin o anki hızı (birden durmasın, birden kalkmasın)
 var _kapi: Node3D              # zincirin indirilen parçası
 var _kapi_y := 0.0
+var _volta: Node3D            # halatın çelikteki sarımı
 var _ip: MeshInstance3D        # elden (ya da babadan) yelkenin köşesine giden halat
 var _halat_al := false
 var _yelken: Node3D
@@ -461,8 +462,29 @@ func _build_ship() -> void:
 	crew.assign(k["crew"])
 	_tayfa_ek.assign(k["ek"])
 	_ip = Stage.rope(ship, BABA, ISKOTA, 0.1, 0.016)
+	_celik_kur()
 	Props.interactable(ship, "halat", Vector3(0.7, 1.3, 0.9), Vector3(-1.2, DECK_Y + 0.7, 0.5))
 	Vfx.wake(ship, 0.0, {"stern": Vector3(0, 0, 5.4), "bow": Vector3(0, 0, -6.8), "width": 3.0})
+
+
+## Küpeştenin içindeki armadora: çakılı kalasa geçme ağaç çelik, halat ona volta edilir, artanı kangal olup çelikten sarkar.
+## Oyuncu halatı alınca voltalar çözülür (çelik ile kangal kalır)
+func _celik_kur() -> void:
+	var y := BABA.y
+	Mutfak.kalaslar(ship, [[Vector3(0.12, 0.07, 0.62), Vector3(BABA.x - 0.02, y - 0.12, BABA.z), Color("5f442c")]])
+	Mutfak.direkler(ship, [[BABA - Vector3(0, 0.32, 0), BABA + Vector3(0, 0.12, 0), 0.02], [BABA + Vector3(0, 0.02, 0.2) - Vector3(0, 0.34, 0), BABA + Vector3(0, 0.12, 0.2), 0.02]], Color("7a5a38"), 31)
+	_volta = Node3D.new()
+	_volta.name = "Volta"
+	ship.add_child(_volta)
+	Stage.rope_wrap(_volta, BABA, 0.036, -0.06, 0.03, 2.5, 0.015)
+	Stage.rope_wrap(_volta, BABA, 0.036, -0.29, -0.18, 3.0, 0.015)
+	for k in 3:
+		var pts: Array = []
+		for i in 19:
+			var a := TAU * i / 18.0
+			pts.append(BABA + Vector3(0.045 + 0.012 * k, -0.2 - (0.17 + 0.012 * k) * (1.0 - cos(a)), 0.2 + sin(a) * (0.085 + 0.01 * k)))
+		var ru := Stage.rope(ship, pts[0], pts[1], 0.0, 0.015)
+		Stage.rope_to(ru, pts)
 
 
 func _build_patrol() -> void:
@@ -907,10 +929,10 @@ func _aegean() -> void:
 	ship.global_position = Vector3(0, 0, 0)
 	ship.rotation = Vector3.ZERO
 	player.pinned = false
-	captain.position = Vector3(1.1, DECK_Y, 3.8)      # devriyede oyuncunun dibine yürümüştü, orada kalıyordu
+	captain.position = Vector3(0.6, DECK_Y, 2.8)      # devriyede oyuncunun dibine yürümüştü, orada kalıyordu; iskota halatının berisinde (halat yüzünü kesiyordu)
 	captain.rotation.y = PI
 	_ege_yerlesim()
-	# Kaptanın 2.8 m önünde, direğin (z 2.2) görüşü kesmediği yanda: boş denizi 8.8 m öteden anlatıyordu (SAYDIST)
+	# Kaptanın 1.8 m önünde, direğin (z 2.2) görüşü kesmediği yanda: boş denizi 8.8 m öteden anlatıyordu (SAYDIST)
 	player.global_position = ship.to_global(Vector3(0.55, DECK_Y + 0.05, 1.0))
 	player.face(Vector3(0, 1.0, -200.0))
 	for key in ["UI_CH19_DAY_1", "UI_CH19_DAY_2", "UI_CH19_DAY_3"]:
@@ -1685,6 +1707,7 @@ func _process(delta: float) -> void:
 			ship.rotation.z = sin(_t * 0.8) * 0.03
 	if is_instance_valid(_ip):
 		var el := BABA
+		_volta.visible = not is_instance_valid(_sheet_rope)
 		if is_instance_valid(_sheet_rope):
 			el = ship.to_local(_sheet_rope.global_position)
 		Stage.rope_to(_ip, Stage.sag_points(el, ISKOTA, 0.02 if is_instance_valid(_sheet_rope) else 0.1, 6))
