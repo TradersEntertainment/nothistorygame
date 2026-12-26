@@ -774,8 +774,6 @@ func _asansore_yuru(lines: Array) -> void:
 		return
 	_yuruduk = true
 	player.frozen = false
-	# Koridorun dibindeki 1815 kapısı: isteğe bağlı uğrak (izler asansörün önünden oraya gider)
-	var ugrak: Node = load("res://scripts/uc_sekme_1815.gd").ugrak_kur(self, bureau, player, hud, nihat)
 	hud.set_objective(tr("UI_OBJ17_ASANSOR"), nihat, 1.9)
 	hud.say_chain(lines)
 	var oyuncu := func() -> float: return bureau.to_local(player.global_position).z
@@ -791,8 +789,7 @@ func _asansore_yuru(lines: Array) -> void:
 				await get_tree().process_frame
 	nihat.position = Bureau.NIHAT_PANEL_POS
 	nihat.look_target = player
-	ugrak.nobet()
-	while hud.chain_busy() or oyuncu.call() > Bureau.LIFT_Z + 5.0 or ugrak.suruyor():
+	while hud.chain_busy() or oyuncu.call() > Bureau.LIFT_Z + 5.0:
 		await get_tree().process_frame
 	hud.set_objective("")
 
