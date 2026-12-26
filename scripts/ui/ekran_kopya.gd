@@ -4,7 +4,10 @@ extends Node
 ## kenar yumuşatması değişince de siliniyor. Oyuncu bunu simsiyah "TOLGA" donma karesi (Bölüm 0), kapkara fes kenarı,
 ## siyah fotoğraf süzgeci ve zaman girdabı olarak görüyordu.
 ## Çare: etkin kameranın önüne üç kare boyunca iğne ucu kadar, saydam, ekranı okuyan bir dörtgen konur; sonra kalkar.
-## Fx (autoload) her yeni kamerada ve boy değişiminde kendisi çağırır; ekranı okuyan örtüler açılırken de çağırabilir.
+## Fx (autoload) kurar; görünümün boyu, kenar yumuşatması ya da 3B çizimin yeniden açılması yeni bir hazırlık ister.
+## 27 Aralık: yükleme ekranı ve açılış görüntüsü 3B çizimi kapatır (disable_3d). Üç kare o sırada sayılıp dörtgen hiç
+## çizilmeden kalkıyordu; Nihat görünmez olunca (Bölüm 7) ekran perde boyunca kapkara kalıyordu. Artık yalnız gerçekten
+## çizilen kareler sayılır.
 
 const KOD := """shader_type spatial;
 render_mode unshaded, depth_draw_never, shadows_disabled, fog_disabled, cull_disabled;
@@ -17,6 +20,7 @@ static var _malzeme: ShaderMaterial
 var _iz := 0          # hazırlanan görünümün boyu + kenar yumuşatması (değişince yeniden)
 var _dortgen: MeshInstance3D
 var _kalan := 0
+var _hazir_iz := 0    # duran dörtgenin hazırladığı görünüm
 
 
 func _ready() -> void:
@@ -37,12 +41,17 @@ func _process(_d: float) -> void:
 	var vp := get_viewport()
 	if vp == null or DisplayServer.get_name() == "headless":
 		return
+	if vp.disable_3d or not RenderingServer.render_loop_enabled:
+		_iz = 0                # 3B çizilmiyor: açılınca baştan (duran dörtgen o zaman çizilir, kare o zaman sayılır)
+		_kalan = KARE
+		return
 	if _dortgen != null:
 		if is_instance_valid(_dortgen) and _dortgen.is_inside_tree():
 			_kalan -= 1
 			if _kalan > 0:
 				return
 			_dortgen.queue_free()
+			_iz = _hazir_iz
 		else:
 			_iz = 0            # kamera üç kare dolmadan gitti: yeni kamerada baştan
 		_dortgen = null
@@ -54,7 +63,8 @@ func _process(_d: float) -> void:
 	if cam == null or not cam.is_visible_in_tree():
 		return
 	_iz = iz
-	_kalan = KARE
+	_hazir_iz = iz
+	_kalan = KARE + 1       # +1: dörtgen bu karede takılır, ilk çizimi bu karenin sonunda
 	_dortgen = MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.002, 0.002)
