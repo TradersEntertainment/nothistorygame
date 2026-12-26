@@ -6,7 +6,7 @@ extends Node3D
 ## Ayarlar:  AYAR tablosu. "kim": [{Person seçenekleri}, …] sırayla dağıtılır, her birinde "tip" (kadro modeli) verilebilir
 
 const AYAR := {
-	"kim": [{"pants": Color("3a3028"), "mustache": true}],
+	"kim": [{"tip": "biz_muhafiz", "pants": Color("3a3028"), "hat": "helm", "mustache": true}],
 	"ag": "*",                         # duvar ağlarının ad kalıbı
 	"ara": 3.7,                        # iki kişi arası (m)
 	"derin": 42.0,                     # çizgiden içeri kaç metre taranır
@@ -43,41 +43,65 @@ func sevin(tur := 2, ara := 1.6) -> void:
 			return
 
 
+const ADIM := 0.25      # içeri tararken adım (m)
+
 func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
-	var boy := (b - a) * Vector3(1, 0, 1)
-	var yon := boy.normalized()
+	var boy := ((b - a) * Vector3(1, 0, 1)).length()
+	var yon := ((b - a) * Vector3(1, 0, 1)).normalized()
 	var ic := yon.cross(Vector3.UP)      # a'dan b'ye bakanın sağı; duvar solda kalıyorsa a ile b'yi değiştir
 	var derin := float(_a["derin"])
+	var ara := float(_a["ara"])
 	var alan := AABB(a, Vector3.ZERO).expand(b).expand(a + ic * derin).expand(b + ic * derin)
-	var aglar: Array = []
+	# Her kişinin durduğu hat boyunca duvarın üst yüzünün yükseklikleri: üçgenlerin hatla kesiştiği parçalar yazılır
+	var kesit: Array = []
+	for i in int(boy / ara) + 1:
+		var h := PackedFloat32Array()
+		h.resize(int(derin / ADIM) + 1)
+		h.fill(-INF)
+		kesit.append(h)
 	for m: MeshInstance3D in duvar.find_children(String(_a["ag"]), "MeshInstance3D", true, false):
 		if m.mesh == null or not m.is_visible_in_tree():
 			continue
 		var k := m.global_transform * m.mesh.get_aabb()
 		if k.position.x > alan.end.x or k.end.x < alan.position.x or k.position.z > alan.end.z or k.end.z < alan.position.z:
 			continue
-		var ucgen := m.mesh.generate_triangle_mesh()
-		if ucgen:
-			aglar.append([m.global_transform, m.global_transform.affine_inverse(), ucgen])
+		var yuz := m.mesh.get_faces()
+		var x := m.global_transform
+		for t in range(0, yuz.size(), 3):
+			var kose: Array[Vector3] = []      # (hat boyunca, içeri, yükseklik)
+			for n in 3:
+				var v := x * yuz[t + n]
+				kose.append(Vector3((v - a).dot(yon), (v - a).dot(ic), v.y))
+			var u0 := minf(kose[0].x, minf(kose[1].x, kose[2].x))
+			var u1 := maxf(kose[0].x, maxf(kose[1].x, kose[2].x))
+			for i in range(maxi(0, ceili(u0 / ara)), mini(kesit.size() - 1, floori(u1 / ara)) + 1):
+				_kes(kesit[i], kose, i * ara)
 	var bas: Vector2 = _a["korkuluk"]
 	var kim: Array = _a["kim"]
-	for i in int(boy.length() / float(_a["ara"])) + 1:
-		var p := a + yon * (i * float(_a["ara"]))
-		var onceki := -INF
-		var d := 0.0
-		while d < derin:
-			var q := p + ic * d
-			var y := -INF
-			for g: Array in aglar:
-				var ters: Transform3D = g[1]
-				var r: Dictionary = (g[2] as TriangleMesh).intersect_ray(ters * Vector3(q.x, a.y + 80.0, q.z), (ters.basis * Vector3.DOWN).normalized())
-				if not r.is_empty():
-					y = maxf(y, ((g[0] as Transform3D) * (r["position"] as Vector3)).y)
-			if y > float(_a["en_alcak"]) and onceki - y > bas.x and onceki - y < bas.y:
-				_koy(kim[kisiler.size() % kim.size()], Vector3(q.x, y, q.z) + ic * float(_a["geri"]), -ic)
+	for i in kesit.size():
+		var h: PackedFloat32Array = kesit[i]
+		for k in range(1, h.size()):
+			if h[k] > float(_a["en_alcak"]) and h[k - 1] - h[k] > bas.x and h[k - 1] - h[k] < bas.y:
+				var yer := a + yon * (i * ara) + ic * (k * ADIM + float(_a["geri"]))
+				_koy(kim[kisiler.size() % kim.size()], Vector3(yer.x, h[k], yer.z), -ic)
 				break
-			onceki = y
-			d += 0.25
+
+
+## Üçgenin u hattını kestiği parçayı yükseklik dizisine işler (üstte kalan yazılır)
+static func _kes(h: PackedFloat32Array, kose: Array[Vector3], u: float) -> void:
+	var uc: Array[Vector2] = []
+	for n in 3:
+		var p := kose[n]
+		var q := kose[(n + 1) % 3]
+		if (p.x <= u) != (q.x <= u):
+			var o := (u - p.x) / (q.x - p.x)
+			uc.append(Vector2(lerpf(p.y, q.y, o), lerpf(p.z, q.z, o)))
+	if uc.size() < 2:
+		return
+	var s := uc[0] if uc[0].x <= uc[1].x else uc[1]
+	var e := uc[1] if uc[0].x <= uc[1].x else uc[0]
+	for k in range(maxi(0, ceili(s.x / ADIM)), mini(h.size() - 1, floori(e.x / ADIM)) + 1):
+		h[k] = maxf(h[k], lerpf(s.y, e.y, (k * ADIM - s.x) / maxf(e.x - s.x, 1e-5)))
 
 
 func _koy(kim: Dictionary, yer: Vector3, bakis: Vector3) -> void:

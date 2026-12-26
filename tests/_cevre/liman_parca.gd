@@ -1,0 +1,39 @@
+extends Node3D
+## Liman parçaları boş sahnede tek başına kurulur mu: brigantin, açılır zincir, duvar halkı, eldeki atışlık, açık görüş yeri
+
+func _ready() -> void:
+	var kusur: Array[String] = []
+	var g: Node3D = load("res://scripts/level/brigantin.gd").kur(self, Vector3(0, 0, 0), {"sancak": [Color("f4f1ea"), [], false], "ters_sarik": true})
+	if (g.get("tayfa")["crew"] as Array).size() != 5 or (g.get("yelkenler") as Array).size() != 2:
+		kusur.append("brigantin")
+	var z: Node = load("res://scripts/level/acilir_zincir.gd").kur(self, Vector3(40, 0, 0), Vector3(40, 0, 40), {"adim": 6.0})
+	z.call("ac")
+	await get_tree().create_timer(1.8).timeout
+	var y0: float = (z.get("govde") as Node3D).position.y
+	z.call("kapat")
+	await z.gerildi
+	await get_tree().create_timer(3.0).timeout
+	var y1: float = (z.get("govde") as Node3D).position.y
+	if y0 > -3.0 or absf(y1) > 0.05 or (z.get("yerler") as Array).size() != 6:
+		kusur.append("zincir %.2f %.2f %d" % [y0, y1, (z.get("yerler") as Array).size()])
+	var duvar := Node3D.new()
+	add_child(duvar)
+	for q: Array in [[Vector3(30, 8, 3), Vector3(0, 4, -21.5)], [Vector3(30, 1.1, 0.5), Vector3(0, 8.55, -20.25)]]:
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = q[0]
+		m.mesh = b
+		duvar.add_child(m)
+		m.position = q[1]
+	var h: Node3D = load("res://scripts/npc/duvar_halki.gd").kur(self, duvar, Vector3(12, 0, -10), Vector3(-12, 0, -10), {"ara": 4.0})
+	var l: Array = h.get("kisiler")
+	if l.size() != 7 or absf((l[0] as Node3D).global_position.y - 8.0) > 0.05 or absf((l[0] as Node3D).global_rotation.y) > 0.05:
+		kusur.append("duvar halkı %d %s" % [l.size(), (l[0] as Node3D).global_transform if not l.is_empty() else "yok"])
+	h.call("sevin")
+	var gy: GDScript = load("res://scripts/level/gorus_yeri.gd")
+	var yer: Vector3 = gy.bul(Vector3(0, 0, 5), [Vector3(0, 0, -50)], [[Vector3.ZERO, 0.4]], [Vector3(0.2, 0, 5), Vector3(2, 0, 5), Vector3(1.2, 0, 5)])
+	if yer != Vector3(1.2, 0, 5) or gy.bul(Vector3(3, 0, 5), [Vector3(3, 0, -50)], [[Vector3.ZERO, 0.4]], []) != Vector3.INF:
+		kusur.append("görüş %s" % yer)
+	await get_tree().create_timer(2.0).timeout
+	print("LIMANPARCA %s" % ("TAMAM" if kusur.is_empty() else "KUSUR " + " · ".join(kusur)))
+	get_tree().quit()

@@ -27,7 +27,8 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const DECK_Y := 0.75
 const BRIG_DECK := 1.0
 const DON := preload("res://scripts/level/donanma.gd")
-const B19 := preload("res://scripts/chapter19.gd")      # brigantin ve on iki adamı iki bölümde aynı
+const B19 := preload("res://scripts/chapter19.gd")      # kılık, zincir ve sur ayarları iki bölümde aynı
+const Brigantin := preload("res://scripts/level/brigantin.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 
 var walls: SeaWalls
@@ -264,16 +265,16 @@ class Tayfa extends Person:
 func _build_ship() -> void:
 	ship = Node3D.new()
 	add_child(ship)
-	B19.brig_govde(ship)
+	Brigantin.govde(ship)
 	Mutfak.kati(ship, Vector3(3.0, 0.08, 10.5), Vector3(0, BRIG_DECK - 0.03, -0.5)).remove_meta("no_climb")
-	_yelkenler = B19.brig_yelken(ship)
-	var k: Dictionary = B19.brig_kisiler(ship, Tayfa)
+	_yelkenler = Brigantin.yelken(ship)
+	var k: Dictionary = Brigantin.kisiler(ship, Tayfa, B19.KILIK)
 	captain = k["kaptan"]
 	brig_crew.assign(k["crew"])
 	brig_ek.assign(k["ek"])
 	for p: Tayfa in brig_crew + brig_ek:
 		p.sindi = _tayfa_sindi
-	B19.brig_gece(ship, brig_crew, brig_ek, boat)
+	Brigantin.gece_isleri(ship, brig_crew, brig_ek, boat)
 	# Reise cevap veren kaptan sancak yanında: iskeleden yanaşan devriyeden çizmesine kadar görünür, önündeki hat boş
 	captain.position = Vector3(1.0, BRIG_DECK, 0.6)
 	captain.rotation.y = -PI * 0.5
@@ -283,19 +284,19 @@ func _build_ship() -> void:
 ## Şafakta kaçarken: iskotada bir, kandilisada iki, halatta iki kişi ve yekeci ayakta (tüfeğin hedefi onlar); ötekiler küpeştenin
 ## ardına çökmüş, kaptan kıçta
 func _safak_isi() -> void:
-	B19.is_yeke(ship, brig_ek[4])
-	B19.is_iskota(ship, brig_ek[5])
-	B19.is_kandilisa(ship, brig_crew[3], 1.0)
-	B19.is_kandilisa(ship, brig_crew[2], -1.0)
-	B19.brig_birak(brig_crew[4])
+	Brigantin.yekede(ship, brig_ek[4])
+	Brigantin.iskotada(ship, brig_ek[5])
+	Brigantin.kandilisada(ship, brig_crew[3], 1.0)
+	Brigantin.kandilisada(ship, brig_crew[2], -1.0)
+	Brigantin.birak(brig_crew[4])
 	brig_crew[4].position = Vector3(-1.1, BRIG_DECK, 0.7)
 	brig_crew[4].rotation.y = 0.0
 	brig_crew[1].position = Vector3(1.1, BRIG_DECK, 0.3)
 	brig_crew[1].rotation.y = 0.0
-	B19.is_kangal(brig_crew[1])
+	Brigantin.kangalda(brig_crew[1])
 	var cok := {brig_crew[0]: Vector3(-1.05, 0, -4.0), brig_ek[0]: Vector3(0.95, 0, -4.2), brig_ek[1]: Vector3(-0.45, 0, -5.2), brig_ek[2]: Vector3(1.15, 0, -2.9), brig_ek[3]: Vector3(-1.15, 0, -2.8)}
 	for p: Person in cok:
-		B19.brig_birak(p)
+		Brigantin.birak(p)
 		p.position = (cok[p] as Vector3) + Vector3(0, BRIG_DECK, 0)
 		p.rotation.y = 0.0
 		p.set_activity("crouch")
@@ -306,7 +307,7 @@ func _safak_isi() -> void:
 
 func _tayfa_sindi(p: Person) -> void:
 	_sinen += 1
-	B19.brig_birak(p)
+	Brigantin.birak(p)
 	p.set_activity("crouch")
 	Olay.kiymik(self, ship.to_global(Vector3(signf(p.position.x) * 1.45, 1.75, p.position.z)), 0.7)
 	Audio.sfx_at("kick_metal", p, -8.0, 0.6)
