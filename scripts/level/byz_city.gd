@@ -2783,4 +2783,5 @@ func _yon_tabelasi(p: Vector3, yazi: String) -> void:
 			o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), p + Vector3(sx, y, 0.021)), [[0.016, 0.0], [0.012, 0.007], [0.0, 0.009]], Color("2e2a26"), 8)
 	o.golge(p, 0.0, 2.0, 0.3, 0.35, 0.2)
 	o.kur(_k)
-	Props.label(_k, yazi, p + Vector3(0, 1.9, 0.028), 30, Color("5a2a2a"), Vector3.ZERO, 2.2)
+	if preload("res://scripts/level/el_yazi.gd").yaz(_k, yazi, p + Vector3(0, 1.9, 0.028), 2.0, 0.24, Color("5a2a2a")) == null:
+		Props.label(_k, yazi, p + Vector3(0, 1.9, 0.028), 30, Color("5a2a2a"), Vector3.ZERO, 2.2)

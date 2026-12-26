@@ -781,7 +781,8 @@ func _build_tower_climb() -> void:
 	var MT := preload("res://scripts/level/mutfak.gd")      # iki direğe çakılı tahta levha (beyaz düz kutuydu)
 	MT.direkler(self, [[Vector3(ALLEY_X0 - 0.45, -0.1, -12.05), Vector3(ALLEY_X0 - 0.45, 2.75, -12.05), 0.055], [Vector3(ALLEY_X0 + 1.65, -0.1, -12.05), Vector3(ALLEY_X0 + 1.65, 2.75, -12.05), 0.055]], Color("6e5238"), 3)
 	MT.kalaslar(self, [[Vector3(2.4, 0.2, 0.04), Vector3(ALLEY_X0 + 0.6, 2.56, -11.98), Color("6a4a30")], [Vector3(2.4, 0.2, 0.04), Vector3(ALLEY_X0 + 0.6, 2.355, -11.98), Color("62442c")]])
-	Props.label(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.455, -11.955), 30, Color("ecdcb4"), Vector3.ZERO, 2.2)
+	if preload("res://scripts/level/el_yazi.gd").yaz(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.455, -11.955), 2.1, 0.22, Color("ecdcb4")) == null:
+		Props.label(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.455, -11.955), 30, Color("ecdcb4"), Vector3.ZERO, 2.2)
 	# Tepede tetik (gözetleme katı)
 	Props.trigger(self, t + Vector3(0, TW_TOP_Y + 1.0, 0), Vector3(6.6, 1.8, 6.6), func():
 		GameState.flags["climbed_galata"] = true
