@@ -24,6 +24,7 @@ extends Node3D
 ## kulenin dibine yuvarlanır (süreler aynı).
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Fitil := preload("res://scripts/level/fitil.gd")
+const Dok := preload("res://scripts/player/dok.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
@@ -677,7 +678,7 @@ func _kolonya() -> void:
 		else:
 			await Stage.walk_player(player, kapak, 1.05, kapak, 4.0)
 		player.show_prop("cologne", 3.6)
-		_sise_dok(kapak)
+		Dok.kur(player, kapak)
 		await hud.say("SPK_TOLGA", "D22_T_COLOGNE")
 		await hud.say("SPK_GIUST", "D22_G_COLOGNE")
 		if yerde:
@@ -685,34 +686,6 @@ func _kolonya() -> void:
 			_carry.visible = true
 			_kucakla()
 	player.frozen = false
-
-
-## Elindeki şişe fıçının kapağına eğilir, kolonya akar
-func _sise_dok(kapak: Vector3) -> void:
-	await get_tree().create_timer(0.9, false).timeout
-	var sise := player._prop_item as Node3D
-	if not is_instance_valid(sise):
-		return
-	var tw := sise.create_tween().set_parallel(true)
-	tw.tween_property(sise, "position", Vector3(0.05, -0.12, -0.46), 0.45).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sise, "rotation_degrees", Vector3(-14, 10, 118), 0.45).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-	Audio.sfx("splash", -20.0, 1.8)
-	var p := Vfx._drop_particles(self, 40, 0.010)
-	p.lifetime = 0.55
-	p.direction = Vector3.DOWN
-	p.spread = 4.0
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 0.6
-	p.gravity = Vector3(0, -9.8, 0)
-	p.global_position = sise.global_position + (kapak - sise.global_position) * 0.12
-	p.emitting = true
-	await get_tree().create_timer(1.7, false).timeout
-	p.emitting = false
-	if is_instance_valid(sise):
-		sise.create_tween().tween_property(sise, "rotation_degrees", Vector3(-10, 10, 5), 0.3)
-	await get_tree().create_timer(0.8, false).timeout
-	p.queue_free()
 
 
 ## Kulenin tepesinde iki okçu: gece işi boyunca surdakilere ve açıkta fıçı taşıyan Tolga'ya nişan alır (kule boş duruyordu,

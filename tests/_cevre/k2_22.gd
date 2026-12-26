@@ -74,8 +74,8 @@ func _oyna(yol: String) -> void:
 		for j in 7:
 			await bekle(0.6)
 			await al("dokuyor")
-			if j == 3:
-				await buyuk("sise")
+			if j in [1, 3]:
+				await buyuk("sise%d" % j)
 		while pl.frozen:
 			await get_tree().process_frame
 		await git(ch.CHUTE + Vector3(0.1, 0, -1.0), 0.3, 14.0)

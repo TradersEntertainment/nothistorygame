@@ -668,9 +668,10 @@ func _found() -> void:
 		await hud.say("SPK_GRANT", "D21_G_FOUND" if GameState.has_item("phone") else "D21_G_FOUND_NOPH")
 	else:
 		await _grant_arar()
-		grant.set_activity("crouch")          # kulağını yere koyar
-		await hud.say("SPK_GRANT", "D21_G_SELF")
+		grant.set_activity("crouch")          # çömelip yeri dinler, sonra doğrulup söyler (konuşan kişi çömelik kalmıyor)
+		await _w(1.6)
 		grant.set_activity("")
+		await hud.say("SPK_GRANT", "D21_G_SELF")
 	# Tespit karesi: dalgalanan kap
 	var best: Dictionary = bowls[0]
 	for bw in bowls:
@@ -726,6 +727,7 @@ func _grant_arar() -> void:
 		bowls.erase(en)
 	_grant_elinde(kalan)
 	var bas := grant.global_position
+	var p_son := mine
 	for i in kalan:
 		var son := i == kalan - 1
 		var p := mine if son else bas.lerp(mine, (i + 1.0) / kalan) + Vector3(0, 0, 1.1 if i % 2 == 0 else -1.1)
@@ -735,6 +737,7 @@ func _grant_arar() -> void:
 		await Stage.approach(grant, p, 0.6, 3.2)
 		await Stage.reach(grant, p + Vector3(0, 0.15, 0), 0.2)
 		_grant_elinde(kalan - i - 1)
+		p_son = p
 		var b := Node3D.new()
 		b.position = p
 		add_child(b)
@@ -743,7 +746,10 @@ func _grant_arar() -> void:
 		var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.17 if Mutfak.acik() else 0.119, 0), Color("c8e0f8"))
 		bowls.append({"node": b, "water": water, "ripple": ripple, "strength": 1.0 if son else clampf(1.0 - p.distance_to(mine) / 10.0, 0.0, 1.0)})
 		Audio.sfx("splash", -18.0, 1.6)
-	Stage.face(grant, mine)
+	if sur.eski_mi:
+		Stage.face(grant, mine)
+	else:
+		await _grant_gel(p_son, false)      # kabın yanına çekilir: arkasından gelen oyuncu kabı görür (bacaklarının ardında kalıyordu)
 	hud.set_objective("")
 
 
@@ -774,7 +780,7 @@ func _grant_elinde(n: int) -> void:
 
 ## Grant kabın yanına yürür (6 m öteden "kaba bak" diyordu, lağımı yerinden kıpırdamadan "buluyordu"). Fotoğrafı kapatmasın
 ## diye kabın oyuncuya göre yan tarafında durur.
-func _grant_gel(kap: Vector3) -> void:
+func _grant_gel(kap: Vector3, dondur := true) -> void:
 	if sur.eski_mi:
 		return
 	var to := kap - player.global_position
@@ -786,7 +792,7 @@ func _grant_gel(kap: Vector3) -> void:
 	player.frozen = false
 	await Stage.approach(grant, kap + yan * 1.15 + to * 0.25, 0.0, 3.0)
 	Stage.face(grant, kap)
-	player.frozen = true
+	player.frozen = dondur
 	hud.set_objective("")
 
 

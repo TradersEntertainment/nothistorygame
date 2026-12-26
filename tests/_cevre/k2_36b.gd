@@ -30,47 +30,6 @@ func _dovus() -> void:
 			await al("carpisma 3")
 
 ## Yanan kalkanın yüzündeki sert çapraz çizgi hangi ışıktan: tek tek kapatıp bakılır
-func _cizgi() -> void:
-	await bekle(0.6)
-	await buyuk("cizgi0")
-	var yon: Array = []
-	var nokta: Array = []
-	for n in ch.find_children("*", "Light3D", true, false):
-		if n is DirectionalLight3D:
-			yon.append(n)
-			print("K2 YON %s golge=%s uz=%.1f don=%s guc=%.2f" % [n.get_path(), n.shadow_enabled, n.directional_shadow_max_distance, n.rotation_degrees, n.light_energy])
-		elif n.is_visible_in_tree() and n.global_position.distance_to(pl.global_position) < 14.0:
-			nokta.append(n)
-			print("K2 NOKTA %s golge=%s menzil=%.1f guc=%.2f yer=%s" % [n.get_path(), n.shadow_enabled, n.get("omni_range") if "omni_range" in n else 0.0, n.light_energy, n.global_position])
-	for n in ch._mantlets[2].find_children("*", "GeometryInstance3D", true, false):
-		print("K2 AG %s %s" % [n.get_path(), n.is_visible_in_tree()])
-	var gy: Array = yon.map(func(l): return l.shadow_enabled)
-	for l in yon:
-		l.shadow_enabled = false
-	await bekle(0.2)
-	await buyuk("cizgi1_golgesiz")
-	for i in yon.size():
-		yon[i].shadow_enabled = gy[i]
-		yon[i].visible = false
-	await bekle(0.2)
-	await buyuk("cizgi2_aysiz")
-	for l in yon:
-		l.visible = true
-	for l in nokta:
-		l.visible = false
-	await bekle(0.2)
-	await buyuk("cizgi3_noktasiz")
-	for l in nokta:
-		l.visible = true
-	var hm: bool = pl.hand.visible
-	pl.camera.visible = false
-	await bekle(0.2)
-	await buyuk("cizgi4_elsiz")
-	pl.camera.visible = true
-	pl.hand.visible = hm
-	await bekle(0.2)
-
-
 func _oyna(yol: String) -> void:
 	ad = "k36_" + yol
 	kes = "home"
@@ -126,8 +85,9 @@ func _oyna(yol: String) -> void:
 		await e()
 		await bekle(0.25)
 		await al("yak %d" % i)
-		if yol == "sure" and i == 2:
-			await _cizgi()
+		if yol == "kurtar" and i == 2:
+			await bekle(0.5)
+			await buyuk("yanan")
 		if i != 1:
 			await bak(Vector3(ch.LANE_X - 1.0, ch.O.y + 1.0, ch.TRENCH_Z))
 			await al("isler")
@@ -186,6 +146,7 @@ func _oyna(yol: String) -> void:
 		await git(ch.leon.global_position, 1.2, 8.0)
 		await bak(ch.leon.global_position + Vector3(0, 0.3, 0))
 		await al("Leon istem")
+		await buyuk("leon_yerde")
 		await e()
 		for i in 3:
 			await bekle(0.4)
@@ -210,3 +171,6 @@ func _oyna(yol: String) -> void:
 	await al("iceride")
 	await bekle(2.5)
 	await al("iceride 2")
+	if is_instance_valid(ch._yarali):
+		await bak(ch._yarali.global_position + Vector3(0, 1.1, 0))
+		await buyuk("yarali")
