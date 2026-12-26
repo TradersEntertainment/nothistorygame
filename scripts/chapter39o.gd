@@ -214,12 +214,12 @@ func _demet_tak() -> void:
 	for k in 6:
 		var x := Transform3D(Basis(Vector3.BACK, PI * 0.5 if k % 2 == 0 else -PI * 0.5) * Basis(Vector3.UP, k * 1.1),
 			Vector3(0.05 if k % 2 == 0 else -0.05, 0.055 * (k / 3), (k % 3) * 0.062 - 0.062))
-		if EsyaModel.k38_el(m, "sancak_sarili", x) == null:
-			var s := Node3D.new()
-			s.transform = x
-			m.add_child(s)
-			Props.cyl(s, 0.012, 0.6, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 6)
-			Props.cyl(s, 0.03, 0.2, Vector3(0, 0.14, 0), Color("b3262d"), Vector3.ZERO, 8)
+		var s := Node3D.new()      # her sancak kendi düğümünde: aynı düğüme takılan model öncekinin yerine geçiyor, tek sancak kalıyordu
+		m.add_child(s)
+		s.transform = x
+		Props.cyl(s, 0.012, 0.6, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 6)
+		Props.cyl(s, 0.03, 0.2, Vector3(0, 0.14, 0), Color("b3262d"), Vector3.ZERO, 8)
+		EsyaModel.k38_el(s, "sancak_sarili")
 	Props.strip_outlines(m)
 
 
