@@ -339,6 +339,8 @@ func _auto_yol() -> void:
 	var t := 0.0
 	while not kapi.acik and t < 12.0:
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		t += get_process_delta_time()
 	if not kapi.acik:
 		printerr("AUTOTEST: otağ yolunun nöbeti yol vermedi")

@@ -830,6 +830,8 @@ func _rescue() -> void:
 	var cek := 0.0
 	while not _lost and _cekiliyor and cek < 5.0:
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		cek += get_process_delta_time()
 	player.frozen = true
 	# Süre bittiğinde suda kalan Tolga kayığa çekilir (yoksa donmuş halde batmaya devam eder); ikinci düşüşte kayık gider

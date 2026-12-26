@@ -333,3 +333,5 @@ func _kos(yer: Vector3, hiz: float) -> void:
 		kisi.global_position = np
 		kisi.global_rotation = Vector3(0, lerp_angle(kisi.global_rotation.y, atan2(to.x, to.z), clampf(dt * 9.0, 0.0, 1.0)), 0)
 		await get_tree().process_frame
+		while get_tree().paused:      # menü açıkken yürümez
+			await get_tree().process_frame

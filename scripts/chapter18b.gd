@@ -312,6 +312,8 @@ func _acilis() -> void:
 	var bakti := 0.0
 	while bakti < 1.2 and not hiz:
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		await _surdan_dustu(get_process_delta_time())
 		if not hud.chain_busy():      # sözler bitti: iş beklemez
 			break

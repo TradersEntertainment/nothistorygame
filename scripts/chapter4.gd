@@ -1834,6 +1834,8 @@ func _denge_ipucu() -> void:
 	var sag := 0.0
 	while phase in ["intro", "balance"] and _outcome == "" and (sol < 0.35 or sag < 0.35):
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		var x := Input.get_axis("move_left", "move_right")
 		sol += get_process_delta_time() if x < -0.3 else 0.0
 		sag += get_process_delta_time() if x > 0.3 else 0.0

@@ -814,7 +814,7 @@ func _show_persuade() -> void:
 	var p: int = PERCENT[clampi(_merak, 0, 3)]      # heyeti rezil eden eksiyle gelir: dizinin sonundan %100 okunuyordu
 	if _ilk_yuzde < 0:
 		_ilk_yuzde = p
-	hud.set_chase(tr("UI_CH12_PERSUADE") % p, p / 100.0, true, false)      # divan sahnesi: kovalamaca müziği çalmaz
+	hud.set_chase(tr("UI_CH12_PERSUADE") % p, p / 100.0, false, false)      # merak dolar: kovalamaca müziği ve kızarma yok
 
 
 # ================================================================ bölüm sonu

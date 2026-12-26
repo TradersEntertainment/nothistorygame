@@ -414,6 +414,8 @@ func _bot_dodge() -> void:
 		var w := 0.0
 		while w < bekle and state == "aim":
 			await get_tree().process_frame
+			if get_tree().paused:      # menüde süre işlemez
+				continue
 			if not is_instance_valid(player):
 				return
 			w += get_process_delta_time()

@@ -1519,6 +1519,8 @@ func _leon_dovus() -> void:
 	var t := 0.0
 	while t < 6.0 and is_instance_valid(_leon) and _ayaklanan(_leon) == null:
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		t += get_process_delta_time()
 	if not is_instance_valid(_leon):
 		return

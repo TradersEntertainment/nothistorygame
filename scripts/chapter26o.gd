@@ -1142,6 +1142,8 @@ func _hasan_dovus() -> void:
 	var t := 0.0
 	while t < 6.0 and is_instance_valid(hasan) and _ayaklanan(hasan) == null:
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		t += get_process_delta_time()
 	if not is_instance_valid(hasan):
 		return
@@ -1157,6 +1159,8 @@ func _hasan_birak() -> void:
 	var t := 0.0
 	while t < 3.0 and not hasan.visible:
 		await get_tree().process_frame
+		if get_tree().paused:      # menüde süre işlemez
+			continue
 		t += get_process_delta_time()
 	var d := _ayaklanan(hasan)
 	if not hasan.visible and d:

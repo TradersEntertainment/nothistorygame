@@ -239,6 +239,8 @@ func _duellocu(d: Duelist, y: Yarali) -> void:
 			d.body.rig.speed = 3.6
 		d.global_rotation.y = lerp_angle(d.global_rotation.y, atan2(to.x, to.z), clampf(dt * 9.0, 0.0, 1.0))
 		await get_tree().process_frame
+		while get_tree().paused:      # menü açıkken yürümez
+			await get_tree().process_frame
 	if _saglam(d, y):
 		if d.anim:
 			d.anim.stop_driving()

@@ -443,6 +443,8 @@ func _run() -> void:
 	Audio.music("byzantium_evening" if ResourceLoader.exists("res://assets/audio/music/byzantium_evening.ogg") else "tender")
 	await hud.card([[tr("UI_CH12B_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH12B_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
+	if not GameState.autotest and GameState.shots_dir == "":
+		preload("res://scripts/autoload/fare.gd").kilitle()      # imleç ekranda kalıyor, yürürken fareyle bakılamıyordu
 	player.gravity_on = false
 	player.global_position = WALL_TOP
 	player.face((Vector3(90.0, 8.0, -12.0) + OFS))

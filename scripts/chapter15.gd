@@ -1173,6 +1173,8 @@ func _recall_button() -> bool:
 		var dt := get_process_delta_time()
 		left -= dt
 		hud.set_chase(tr("UI_CH13_WINDOW") % ceili(left), left / window)
+		# Geri sayım: çok süre mavi, az süre turuncu, son saniyeler kırmızı (13'teki gibi; kovalama rengi tersini söylüyordu)
+		hud._chase_bar.color = Color("7cc8ff") if left / window > 0.5 else (Color("ffb13b") if left / window > 0.25 else Color("ff5a4a"))
 		if not clicked and (Input.is_action_pressed("red_button") or (GameState.autotest and left < window - 0.3)):
 			clicked = true
 			Audio.sfx("ui_select", -12.0, 0.8)       # düğmeye basılır (sessizdi)

@@ -320,6 +320,8 @@ func _azap_vur(st: Node3D, n: int, derinlik: float) -> void:
 		var ph0 := 1.0
 		while t < 2.6 and not Stage.fast():
 			await get_tree().process_frame
+			if get_tree().paused:      # menüde süre işlemez
+				continue
 			t += get_process_delta_time()
 			var ph := fmod(_azap.rig._t * 0.85, 1.0)      # "hammer" temposu; 0,86: tokmak kazığın başında
 			if ph0 < 0.86 and ph >= 0.86:
