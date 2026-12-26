@@ -4,7 +4,9 @@ extends Node3D
 ## Kurmak: var t = preload("res://scripts/npc/omuzda_insan.gd").kur(host, [öndeki, arkadaki], yatan, {ayar})
 ##   Üçü de host'un çocuğu olur. Yürütmek: her karede t.koy(orta, yaw); ya da ayarda "yol" ver, kendi gidip gelir.
 ##   Bırakmak: t.birak() (kollar iner, eller boşalır; yatanı sahne kaldırır).
-## Ayarları: AYAR tablosu (metre). "yol": [Vector3…] ve "hiz" (m/sn) verilirse kendi yürür.
+## Ayarları: AYAR tablosu (metre). "yol": [Vector3…] ve "hiz" (m/sn) verilirse kendi yürür; "zemin" (x, z) -> y (boşsa bölümünki).
+
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 
 const AYAR := {
 	"aralik": 0.5,       # taşıyanların ortadan uzaklığı
@@ -14,7 +16,10 @@ const AYAR := {
 	"tut": [[0.52, 1.57, 0.052], [0.57, 1.5, 0.045]],      # [yan, yükseklik, yarıçap]: öndekinin ve arkadakinin kavradığı yer
 	"yol": [],
 	"hiz": 0.9,
+	"zemin": Callable(),
 }
+## shoulder_load: kol yükü kavrar · no_turn: yönü yük verir, gövde adımın yönüne sapmaz · no_yield: yanındakine yol açıp yükten kaymaz
+const IMLER := ["shoulder_load", "no_turn", "no_yield"]
 const TUT_ON := 0.085      # tutamak omzun biraz önünde başlar: el omuzdan 0,2 m ileride kapanır
 const TUT_BOY := 0.3
 const DONUS := 1.6         # kendi yürürken dönüş hızı (rad/sn)
@@ -25,6 +30,7 @@ var yatan: Node3D
 var orta := Vector3.ZERO
 var yaw := 0.0
 var _tutamak: Array[MeshInstance3D] = []
+var _imler: Array = []
 var _yol_i := 0
 var _yol_yon := 1
 
@@ -47,8 +53,10 @@ func _kur(host: Node, tasiyanlar: Array, yatan_kisi: Node3D, p_ayar: Dictionary)
 			host.add_child(k)
 	for i in tasiyan.size():
 		var k: Node3D = tasiyan[i]
-		k.set_meta("shoulder_load", true)
-		k.set_meta("no_turn", true)      # yönü yük verir: yerinde dönerken gövde adımın yönüne sapmasın
+		for im: String in IMLER:
+			if not k.has_meta(im):
+				k.set_meta(im, true)
+				_imler.append([k, im])
 		k.get("rig").activity = "carry"
 		_tutamak.append(_tutamak_kur(float(ayar["tut"][i][2])))
 	yatan.call("set_activity", "lie")      # kaskatı, kolları yanında
@@ -80,9 +88,11 @@ func birak() -> void:
 	for t in _tutamak:
 		t.visible = false
 	for k: Node3D in tasiyan:
-		k.remove_meta("shoulder_load")
-		k.remove_meta("no_turn")
 		k.get("rig").activity = ""
+	for q: Array in _imler:      # yalnız kendi koyduğu imler
+		if is_instance_valid(q[0]):
+			(q[0] as Node).remove_meta(q[1])
+	_imler.clear()
 
 
 func _process(delta: float) -> void:
@@ -93,10 +103,15 @@ func _process(delta: float) -> void:
 		if _yol_i + _yol_yon < 0 or _yol_i + _yol_yon >= yol.size():
 			_yol_yon = -_yol_yon
 		_yol_i += _yol_yon
+		koy(orta, yaw)      # durakta da yerinde tutulur
 		return
 	var y := rotate_toward(yaw, atan2(d.x, d.z), DONUS * delta)
 	var adim := minf(d.length(), float(ayar["hiz"]) * delta) if absf(angle_difference(y, atan2(d.x, d.z))) < 0.5 else 0.0
-	koy(orta + d.normalized() * adim, y)
+	var p := orta + d.normalized() * adim
+	var f := YerSor.bic(ayar["zemin"])
+	if f.is_valid():
+		p.y = float(f.call(p.x, p.z))
+	koy(p, y)
 
 
 ## Görünmez tutamak: GDeri omuz yükünü yakındaki ağlardan arar ve insanı yük saymaz (merdiveni, sedye sırığını bulur). Yük
