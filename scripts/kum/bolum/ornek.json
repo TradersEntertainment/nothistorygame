@@ -856,6 +856,82 @@
    "ayar": {
     "tur": "ihlamur"
    }
+  },
+  {
+   "kimlik": "v0052",
+   "kayit": "asker_canli",
+   "konum": [
+    -12,
+    0.0,
+    -19.5
+   ],
+   "yaw": 90,
+   "olcek": 1.0,
+   "tohum": 51,
+   "ayar": {
+    "rol": "osm_nobetci",
+    "sakin": true,
+    "bakis": "",
+    "grup": "",
+    "gez": "yol_1"
+   }
+  },
+  {
+   "kimlik": "v0053",
+   "kayit": "asker_canli",
+   "konum": [
+    -10.4,
+    0.0,
+    -20.6
+   ],
+   "yaw": 90,
+   "olcek": 1.0,
+   "tohum": 53,
+   "ayar": {
+    "rol": "osm_nobetci",
+    "sakin": true,
+    "bakis": "",
+    "grup": "",
+    "gez": "yol_2"
+   }
+  },
+  {
+   "kimlik": "v0054",
+   "kayit": "asker_canli",
+   "konum": [
+    9,
+    0.0,
+    -17.5
+   ],
+   "yaw": 270,
+   "olcek": 1.0,
+   "tohum": 52,
+   "ayar": {
+    "rol": "osm_mizrakci",
+    "sakin": true,
+    "bakis": "",
+    "grup": "",
+    "gez": "yol_3"
+   }
+  },
+  {
+   "kimlik": "v0055",
+   "kayit": "asker_canli",
+   "konum": [
+    10.6,
+    0.0,
+    -16.4
+   ],
+   "yaw": 270,
+   "olcek": 1.0,
+   "tohum": 54,
+   "ayar": {
+    "rol": "osm_mizrakci",
+    "sakin": true,
+    "bakis": "",
+    "grup": "",
+    "gez": "yol_4"
+   }
   }
  ],
  "noktalar": [
@@ -916,6 +992,66 @@
     0,
     0,
     -31
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "yol_1",
+   "tur": "konusmaci",
+   "konum": [
+    11,
+    0,
+    -19.5
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "yol_2",
+   "tur": "konusmaci",
+   "konum": [
+    12.5,
+    0,
+    -20.6
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "yol_3",
+   "tur": "konusmaci",
+   "konum": [
+    -13,
+    0,
+    -17.5
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "yol_4",
+   "tur": "konusmaci",
+   "konum": [
+    -12,
+    0,
+    -16.4
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "goz_siper",
+   "tur": "bakis",
+   "konum": [
+    2,
+    0,
+    -11
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "goz_ova",
+   "tur": "bakis",
+   "konum": [
+    16,
+    0,
+    14
    ],
    "yaw": 0
   }

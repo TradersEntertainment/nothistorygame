@@ -5,6 +5,7 @@ extends Node3D
 ##   koddan: var b := preload("res://scripts/kum/bolum.gd").new(); b.senaryo_yolu = "res://…/ad.senaryo.json"; add_child(b)
 ## Senaryo: {"saha": "ad.json", "ad": "UI_…", "muzik": …, "ambiyans": …, "oyuncu": {"nokta": "baslangic", "fes": true},
 ##   "kisiler": {"asci": "SPK_KADRI"}, "gizli": ["varlık adı"…], "adimlar": [{"tur": …}, …]}   (yollar senaryo dosyasının yanından)
+##   "kareler": [["ad", "göz noktası", "bakılan nokta", bekleme sn]…]  pencereli bot koşusunda çekilecek bakışlar (kare=KLASÖR)
 ## Adımlar (TURLER). Hepsinde isteğe bağlı: "hedef": yazı anahtarı, "kayit": true (yenilince buradan başlar)
 ##   git    {nokta | tetik | varlik, yari}                    oyuncu oraya varınca biter
 ##   konus  {kisi, satirlar: [[konuşan, anahtar]…], yaklas}   yaklas (varsayılan true): önce yanına gidip E
@@ -15,7 +16,8 @@ extends Node3D
 ##   savas  {}                   belgedeki taburlar çarpışır, bitince geçer (KumSavas)
 ##   goster / gizle {varlik}     ses {ad, db}     kart {satirlar: [[anahtar, punto, renk]…], sn}
 ##   kod    {ad}                 ozel["ad"] Callable'ı beklenir: hazır adımların yetmediği yer
-##   bitir  {sonraki}            sonraki sahne yolu ya da başka bir senaryo; boşsa ana menü (denemede editör)
+##   bitir  {sonraki}            sonraki sahne (.tscn); boşsa ana menü (denemede editör)
+## Her bölümün KENDİ sahnesi olur: duraklat menüsündeki "Bölümün başına dön" o sahneyi yeniden açar. "ad" menüde bölüm adı olarak yazar.
 
 signal kapandi                  # deneme bitti ya da Esc (editöre dönüş)
 signal bitti
@@ -23,6 +25,7 @@ signal adim_basladi(no: int, adim: Dictionary)
 
 const TURLER := ["git", "konus", "al", "birak", "kullan", "bekle", "yuru", "gez", "dovus", "savas", "goster", "gizle", "ses", "kart", "kod", "bitir"]
 const KAYIT := "user://kum/bolum_kayit.cfg"
+const KAYIT_BOT := "user://kum/bolum_kayit_bot.cfg"
 const SAVAS := "res://scripts/kum/birlik_savas.gd"
 const YARI := 2.2
 
@@ -42,6 +45,10 @@ var _kayit_adim := 0
 var _kayit_yer := Vector3.INF
 var _kapaniyor := false
 var _eski_meta := {}
+var _bastan := false
+static var _cikan := ""         # az önce kapanan bölümün sahnesi: hemen aynısı açılırsa "başa dön"dür, kayıttan sürmez
+static var _bot_hata := false
+static var _bot_asama := 0      # bot üç kez açar: başa dön, kayıttan sürdür, bitir
 
 
 ## Esc'yi menüden önce yakalar (son çocuk: girdiyi ilk o görür)
@@ -74,6 +81,10 @@ func _ready() -> void:
 			senaryo_yolu = a.trim_prefix("senaryo=")
 	if senaryo_yolu != "":
 		senaryo = senaryo_oku(senaryo_yolu)
+	if String(senaryo.get("ad", "")) != "":
+		set_meta("baslik", String(senaryo["ad"]))
+	_bastan = not deneme and _cikan != "" and _cikan == scene_file_path
+	_cikan = ""
 	if belge == null:
 		belge = KumBelge.oku(_yol(String(senaryo.get("saha", senaryo_yolu.get_file().replace(".senaryo", "")))))
 	var sc := get_tree().current_scene if deneme else self
@@ -129,6 +140,19 @@ func _exit_tree() -> void:
 				sc.remove_meta(m)
 			else:
 				sc.set_meta(m, _eski_meta[m])
+	if not deneme and get_tree() and scene_file_path != "":
+		_cikan = scene_file_path
+		if not get_tree().root.child_entered_tree.is_connected(_giren):
+			get_tree().root.child_entered_tree.connect(_giren)
+
+
+## Kapanan bölümden sonra açılan ilk sahne: başkasıysa (ana menü) bölüme dönüş artık kayıttan sürer
+static func _giren(n: Node) -> void:
+	if n.scene_file_path == "":
+		return
+	if n.scene_file_path != _cikan:
+		_cikan = ""
+	(Engine.get_main_loop() as SceneTree).root.child_entered_tree.disconnect(_giren)
 
 
 # --- Denetim ----------------------------------------------------------------------------------------------------------
@@ -155,6 +179,8 @@ func dogrula() -> Array:
 		for r: String in a.get("rakipler", []):
 			if not adlar.has(r):
 				out.append("adım %d (%s): belgede '%s' yok" % [i, tur, r])
+		if tur == "bitir" and String(a.get("sonraki", "")) != "" and not (String(a["sonraki"]).ends_with(".tscn") and ResourceLoader.exists(_yol(String(a["sonraki"])))):
+			out.append("adım %d (bitir): sonraki sahne yok '%s'" % [i, a["sonraki"]])
 		var yazi: Array = []
 		for alan: String in ["hedef", "istem"]:
 			if a.has(alan):
@@ -182,6 +208,8 @@ func _calis() -> void:
 	if not is_inside_tree():
 		return
 	player.frozen = false
+	if GameState.autotest and not deneme and not await _bot_acilis():
+		return
 	if adimlar.is_empty():
 		hud.set_objective(tr("UI_KUM_OYNA_GEZ") if deneme else "")
 		if GameState.autotest:
@@ -191,6 +219,9 @@ func _calis() -> void:
 	var i := _kayit_adim
 	for g in i:
 		_hizli(adimlar[g])
+	if _tasinan_ad != "":               # kayıt, eşya eldeyken alınmış
+		_goster(_tasinan_ad, true)
+		_ele_al(kum.varlik_adli(_tasinan_ad), _tasinan_ad)
 	while i < adimlar.size():
 		adim = i
 		var a: Dictionary = adimlar[i]
@@ -209,6 +240,9 @@ func _calis() -> void:
 		i += 1
 		if bool(a.get("kayit", false)):
 			_kayit_yaz(i)
+			if GameState.autotest and not deneme and _bot_asama < 2 and scene_file_path != "":
+				_bot_yeniden_ac()
+				return
 		if String(a.get("tur", "")) == "bitir":
 			return
 	await _bitir({})
@@ -272,13 +306,18 @@ func _adim(a: Dictionary) -> bool:
 ## Kayıttan açılırken geçilmiş adımların kalıcı izi
 func _hizli(a: Dictionary) -> void:
 	match String(a.get("tur", "")):
-		"al", "gizle":
+		"al":
+			_tasinan_ad = String(a["varlik"])
+			_goster(_tasinan_ad, false)
+		"gizle":
 			_goster(String(a["varlik"]), false)
 		"goster":
 			_goster(String(a["varlik"]), true)
 		"birak":
-			if a.has("nokta") and not bool(a.get("tuket", false)) and _tasinan_ad != "":
-				pass
+			if not bool(a.get("tuket", a.has("varlik"))):
+				_goster(_tasinan_ad, true)
+				_yere_koy(_tasinan_ad, _birak_yeri(a))
+			_tasinan_ad = ""
 		"yuru":
 			var p := _kisi(a)
 			if p:
@@ -356,6 +395,7 @@ func _git(a: Dictionary, hedef: String) -> void:
 	var yari := float(a.get("yari", YARI))
 	if GameState.autotest:
 		await _bot_git(yer, 0.4)
+		await _kare("%02d_git" % adim)
 	while is_inside_tree() and not _kapaniyor and not gelen[0]:
 		if not a.has("tetik") or GameState.autotest:
 			var d := player.global_position - isaret.global_position
@@ -389,6 +429,7 @@ func _etkilesim(k: Node3D, istem: String, hedef: String, sure := 0.0, yalniz_yan
 	player.interacted.connect(bas)
 	if GameState.autotest:
 		await _bot_git(_merkez(k), maxf(boy.x, boy.z) * 0.5 + 0.7)
+		await _kare("%02d_%s" % [adim, id.get_slice(":", 1)])
 		player.interacted.emit(id)
 	var t := 0.0
 	var yazili := false
@@ -430,6 +471,8 @@ func _konus(a: Dictionary, hedef: String) -> void:
 	if p:
 		p.look_target = player
 		player.face(p.global_position + Vector3(0, 1.5, 0))
+	if GameState.autotest:
+		get_tree().create_timer(0.6, false).timeout.connect(_kare.bind("%02d_konus" % adim))
 	await hud.say_chain(a.get("satirlar", []))
 	if not is_inside_tree():
 		return
@@ -443,6 +486,13 @@ func _al(a: Dictionary, hedef: String) -> void:
 	var k := kum.varlik_adli(ad)
 	await _etkilesim(k, String(a.get("istem", "UI_KUM_OYNA_AL")), hedef)
 	if k == null or not is_inside_tree() or _kapaniyor:
+		return
+	_ele_al(k, ad)
+	Audio.sfx("land_pot", -10.0, 0.9)
+
+
+func _ele_al(k: Node3D, ad: String) -> void:
+	if k == null:
 		return
 	_tasinan = k
 	_tasinan_ad = ad
@@ -458,29 +508,67 @@ func _al(a: Dictionary, hedef: String) -> void:
 	var y := ab.position.y + ab.size.y * 0.45
 	player.hold_both(Vector3(ab.position.x, y, ab.get_center().z), Vector3(ab.end.x, y, ab.get_center().z), k)
 	player.speed_mult = 0.8
-	Audio.sfx("land_pot", -10.0, 0.9)
+
+
+func _birak_yeri(a: Dictionary) -> Node3D:
+	return kum.nokta_dugum(String(a["nokta"])) if a.has("nokta") else kum.varlik_adli(String(a.get("varlik", "")))
+
+
+## Eldekini bırakır: düğüm sahaya döner (yeri _yere_koy ya da _geri_koy verir)
+func _elden_birak() -> void:
+	if _tasinan == null:
+		return
+	player.release_both()
+	player.speed_mult = 1.0
+	_tasinan.get_parent().remove_child(_tasinan)
+	kum.get_node("Varliklar").add_child(_tasinan)
+	_tasinan = null
+	_tasinan_ad = ""
+
+
+## Varlık belgedeki boyuyla, verilen yerde yere (yamaca) oturur
+func _yere_koy(ad: String, yer: Node3D) -> void:
+	var k := kum.varlik_adli(ad)
+	var v := belge.varlik_adli(ad)
+	if k == null or v.is_empty() or yer == null:
+		return
+	k.transform = kum.yer({"kayit": v["kayit"], "konum": kum.to_local(yer.global_position) * Vector3(1, 0, 1), "yaw": rad_to_deg(yer.rotation.y), "olcek": v["olcek"]})
+	for c in k.find_children("*", "CollisionShape3D", true, false):
+		(c as CollisionShape3D).set_deferred("disabled", false)
+
+
+## Yenilgi: kayıttan sonra yapılanlar geri sarılır (alınan eşya yerine döner, beliren saklanır, yenilen rakip kalkar)
+func _geri_sar(a: Dictionary) -> void:
+	match String(a.get("tur", "")):
+		"al":
+			var ad := String(a["varlik"])
+			if _tasinan_ad == ad:
+				_elden_birak()
+			_goster(ad, true)
+			var k := kum.varlik_adli(ad)
+			if k:
+				k.transform = kum.yer(belge.varlik_adli(ad))
+		"goster":
+			_goster(String(a["varlik"]), false)
+		"gizle":
+			_goster(String(a["varlik"]), true)
+		"dovus":
+			for r: String in a.get("rakipler", []):
+				_goster(r, true)
 
 
 func _birak(a: Dictionary, hedef: String) -> void:
-	var yer: Node3D = kum.nokta_dugum(String(a["nokta"])) if a.has("nokta") else kum.varlik_adli(String(a.get("varlik", "")))
+	var yer := _birak_yeri(a)
 	await _etkilesim(yer, String(a.get("istem", "UI_KUM_OYNA_KULLAN")), hedef)
 	if yer == null or _tasinan == null or not is_inside_tree() or _kapaniyor:
 		return
-	var k := _tasinan
-	player.release_both()
-	player.speed_mult = 1.0
-	k.get_parent().remove_child(k)
-	kum.get_node("Varliklar").add_child(k)
+	var ad := _tasinan_ad
+	_elden_birak()
 	if bool(a.get("tuket", a.has("varlik"))):
-		k.visible = false
+		_goster(ad, false)
 	else:
-		var v := belge.varlik_adli(_tasinan_ad)
-		k.transform = kum.yer({"kayit": v["kayit"], "konum": kum.to_local(yer.global_position) * Vector3(1, 0, 1), "yaw": rad_to_deg(yer.rotation.y), "olcek": v["olcek"]})
-		for c in k.find_children("*", "CollisionShape3D", true, false):
-			(c as CollisionShape3D).set_deferred("disabled", false)
+		_yere_koy(ad, yer)
 	Audio.sfx("land_pot", -6.0, 0.8)
-	_tasinan = null
-	_tasinan_ad = ""
 
 
 ## Belgedeki askerler kılıç çeker (aynı yerde, aynı modelle). Yenilgi: false
@@ -508,6 +596,8 @@ func _dovus(a: Dictionary, hedef: String) -> bool:
 		tanim.append({"duelist": d})
 	if tanim.is_empty():
 		return true
+	if GameState.autotest:
+		get_tree().create_timer(1.5, false).timeout.connect(_kare.bind("%02d_dovus" % adim))
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, tanim, String(a.get("oyuncu_silahi", "kilij")), float(a.get("ustalik", 0.35)), float(a.get("sure", 90.0)),
 		{"allies": int(a.get("dost", 0)), "rally": 0.0})
 	if not is_inside_tree():
@@ -564,15 +654,8 @@ func _bitir(a: Dictionary) -> void:
 			return
 	if deneme:
 		kapat()
-	elif s.ends_with(".tscn"):
-		GameState.change_scene(s)
 	elif s != "":
-		senaryo_yolu = _yol(s)
-		var y := load("res://scripts/kum/bolum.gd").new() as Node3D
-		y.set("senaryo_yolu", senaryo_yolu)
-		var ust := get_parent()
-		queue_free()
-		ust.add_child.call_deferred(y)
+		GameState.change_scene(_yol(s))
 	else:
 		GameState.change_scene("res://scenes/main.tscn")
 
@@ -582,10 +665,13 @@ func _bitir(a: Dictionary) -> void:
 func _kayit_oku() -> void:
 	_kayit_adim = 0
 	_kayit_yer = player.global_position
-	if deneme or GameState.autotest or senaryo_yolu == "":
+	if deneme or senaryo_yolu == "":
+		return
+	if _bastan:
+		_kayit_sil()
 		return
 	var c := ConfigFile.new()
-	if c.load(KAYIT) == OK:
+	if c.load(_kayit_dosya()) == OK:
 		var b := senaryo_yolu.get_file()
 		_kayit_adim = clampi(int(c.get_value(b, "adim", 0)), 0, maxi((senaryo.get("adimlar", []) as Array).size() - 1, 0))
 		if _kayit_adim > 0:
@@ -596,23 +682,27 @@ func _kayit_oku() -> void:
 func _kayit_yaz(no: int) -> void:
 	_kayit_adim = no
 	_kayit_yer = player.global_position
-	if deneme or GameState.autotest or senaryo_yolu == "":
+	if deneme or senaryo_yolu == "":
 		return
 	DirAccess.make_dir_recursive_absolute(KAYIT.get_base_dir())
 	var c := ConfigFile.new()
-	c.load(KAYIT)
+	c.load(_kayit_dosya())
 	c.set_value(senaryo_yolu.get_file(), "adim", no)
 	c.set_value(senaryo_yolu.get_file(), "yer", _kayit_yer)
-	c.save(KAYIT)
+	c.save(_kayit_dosya())
+
+
+func _kayit_dosya() -> String:
+	return KAYIT_BOT if GameState.autotest else KAYIT
 
 
 func _kayit_sil() -> void:
-	if deneme or GameState.autotest or senaryo_yolu == "":
+	if deneme or senaryo_yolu == "":
 		return
 	var c := ConfigFile.new()
-	if c.load(KAYIT) == OK and c.has_section(senaryo_yolu.get_file()):
+	if c.load(_kayit_dosya()) == OK and c.has_section(senaryo_yolu.get_file()):
 		c.erase_section(senaryo_yolu.get_file())
-		c.save(KAYIT)
+		c.save(_kayit_dosya())
 
 
 ## Yenilgi: kararır, son kayıt noktasından yeniden
@@ -621,6 +711,9 @@ func _yeniden() -> void:
 	await hud.fade_to(1.0, 0.7)
 	if not is_inside_tree():
 		return
+	var adimlar: Array = senaryo.get("adimlar", [])
+	for i in range(adim, _kayit_adim - 1, -1):
+		_geri_sar(adimlar[i])
 	player.global_position = _kayit_yer
 	player.velocity = Vector3.ZERO
 	player.hp = Player.MAX_HP
@@ -642,6 +735,66 @@ func _bot_git(yer: Vector3, dur: float) -> void:
 	await get_tree().physics_frame
 
 
+## Açılışta: 0 = eski bot kaydı silinir; 1 = "başa dön" gerçekten baştan mı; 2 = kayıttan mı sürüyor. Olmadıysa hata yazar
+func _bot_acilis() -> bool:
+	match _bot_asama:
+		0:
+			_kayit_sil()
+			_kayit_adim = 0
+			await _bakislar()
+		1:
+			_bak(_bastan and _kayit_adim == 0 and GameState.kayitsiz_sahne() != "", "basa_don adim=%d" % _kayit_adim)
+		2:
+			_bak(not _bastan and _kayit_adim > 0, "kayittan_surdur adim=%d" % _kayit_adim)
+	return true
+
+
+## Senaryonun "kareler" listesi: oyuncu göz noktasında durur, bakar, çekilir
+func _bakislar() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for k: Array in senaryo.get("kareler", []):
+		await _bot_git(kum.nokta_dugum(String(k[1])).global_position, 0.0)
+		player.global_position = kum.nokta_dugum(String(k[1])).global_position + Vector3(0, 0.05, 0)
+		player.face(kum.nokta_dugum(String(k[2])).global_position + Vector3(0, 1.5, 0))
+		await get_tree().create_timer(float(k[3]) if k.size() > 3 else 0.5, false).timeout
+		await _kare("bakis_" + String(k[0]))
+
+
+func _bak(ok: bool, ad: String) -> void:
+	print("KUMBOLUM %s %s" % ["ok" if ok else "FAIL", ad])
+	if not ok:
+		hatalar.append(ad)
+		_bot_hata = true
+
+
+## 0 → duraklat menüsünün yolu (başa dön); 1 → ana menüden dönmüş gibi (kayıttan)
+func _bot_yeniden_ac() -> void:
+	_bot_asama += 1
+	print("KUMBOLUM yeniden_ac asama=%d" % _bot_asama)
+	if _bot_asama == 1:
+		GameState.restart_chapter()
+	else:
+		tree_exited.connect(func() -> void: _cikan = "", CONNECT_ONE_SHOT)
+		GameState.change_scene(scene_file_path, false)
+
+
+## Oyuncunun gözünden kare ("kare=KLASÖR" argümanıyla, pencereli koşuda)
+func _kare(ad: String) -> void:
+	var kl := ""
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("kare="):
+			kl = a.trim_prefix("kare=")
+	if kl == "" or DisplayServer.get_name() == "headless":
+		return
+	for i in 4:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return
+	DirAccess.make_dir_recursive_absolute(kl)
+	get_viewport().get_texture().get_image().save_png(kl.path_join(ad + ".png"))
+
+
 func _bot_gez() -> void:
 	for n: Dictionary in belge.noktalar:
 		await _bot_git(kum.nokta_dugum(String(n["ad"])).global_position, 0.5)
@@ -651,6 +804,7 @@ func _bot_gez() -> void:
 
 func _rapor(ok: bool) -> void:
 	Engine.time_scale = 1.0
+	ok = ok and not _bot_hata
 	var ad := senaryo_yolu.get_file().get_slice(".", 0) if senaryo_yolu != "" else "gezinti"
 	if deneme:
 		print("KUMBOLUM %s %s" % ["PASS" if ok else "FAIL", ad])

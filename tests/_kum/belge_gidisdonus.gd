@@ -114,6 +114,8 @@ func _calis() -> void:
 				"liste": [r.randf(), r.randi() % 9], "ic": {"z": -0.0, "a": r.randf_range(-1, 1)}}
 		rb.varlik_ekle(kk, Vector3(r.randf_range(-400, 400), r.randf_range(-0.0004, 0.0004), r.randf_range(-400, 400)),
 			r.randf_range(-720, 720), r.randf_range(0.5, 2.0), r.randi() % 100000, ay)
+		if bool(KumKatalog.kayit(kk).get("cizgi", false)):
+			(rb.varliklar.back() as Dictionary)["uc"] = Vector3(r.randf_range(-400, 400), 0, r.randf_range(-400, 400))
 	for i in 6:
 		rb.noktalar.append({"ad": "n%d \"tırnak\"" % i, "tur": KumBelge.NOKTA_TURLERI[i % 4], "konum": Vector3(r.randf(), r.randf(), r.randf()), "yaw": r.randf_range(0, 360)})
 	rb.tetikler.append({"ad": "t0", "konum": Vector3(r.randf(), 0, r.randf()), "boyut": Vector3(3.33333, 2.0, 1.0004), "yaw": -0.0001})

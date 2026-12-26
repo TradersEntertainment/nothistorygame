@@ -173,7 +173,7 @@ static func _tanimla() -> Array:
 		_r("agac", "Ağaç", "Tree", "bitki", "_kur_agac", Vector2(1.0, 1.0), "gövde silindiri",
 			{"sinif": "serpme", "ayarlar": {"tur": _sec(["servi", "cinar", "zeytin", "dut", "nar", "incir", "defne", "erguvan",
 				"badem", "kiraz", "ihlamur", "fistik_cami"], "servi")}, "lod": [0, 1, 2], "olcek_aralik": [0.6, 1.4],
-			"yerlesme": {"gomme": 0.25, "egim_sinir": 30.0},
+			"yerlesme": {"gomme": 0.3, "egim_sinir": 30.0},
 			"carpisma_not": "Yalnız gövde silindiri (taç çarpışmasız; oyundaki ağaçlarla aynı).",
 			"not": "BitkiKit.dugum. Tohum etkisiz (ağ türe göre sabit): çeşitlilik yaw ve ölçekle. Kök tabanı bilerek 0,25 m gömük (bitki kiti kuralı)."}),
 		_r("fici", "Fıçı", "Barrel", "esya", "_kur_esya", Vector2(0.8, 0.8), "Props.solid_model",

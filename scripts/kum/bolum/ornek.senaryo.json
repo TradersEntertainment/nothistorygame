@@ -1,5 +1,7 @@
 {
  "saha": "ornek.json",
+ "ad": "UI_KUM_ORNEK_AD",
+ "kareler": [["sur_1", "goz_siper", "sur_dibi", 9.0], ["sur_2", "goz_siper", "sur_dibi", 6.0], ["sur_3", "goz_siper", "sur_dibi", 6.0], ["ocak", "goz_ova", "ocak_basi", 1.0], ["ova", "baslangic", "ocak_basi", 1.0], ["dip", "siper_onu", "sur_dibi", 1.0]],
  "muzik": "battle_ottoman",
  "ambiyans": "amb_battle_o",
  "oyuncu": {"nokta": "baslangic", "fes": true},
