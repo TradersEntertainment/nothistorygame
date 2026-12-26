@@ -55,7 +55,7 @@ static func acik(tex: Texture2D) -> Node3D:
 			Props.label(y, "1453-T", Vector3(0, 0.116, 0.0032), 40, Color("a8242a"), Vector3.ZERO, 0.075)
 			if tex != null:
 				foto(y, tex, Vector3(0, 0.028, 0.0032), 0.118, 0.118, 3.0)
-			Props.box(y, Vector3(0.010, 0.036, 0.0016), Vector3(-0.02, 0.098, 0.0052), Color("9aa0a8"))      # ataş
+			Props.box(y, Vector3(0.010, 0.036, 0.0016), Vector3(0.050, 0.094, 0.0052), Color("9aa0a8"))      # ataş (dosya adını örtmez)
 			for k in 3:
 				Props.box(y, Vector3(0.15 - 0.03 * (k % 2), 0.0035, 0.0003), Vector3(-0.012, -0.066 - k * 0.018, 0.0027), Color("7d8088"))
 		else:

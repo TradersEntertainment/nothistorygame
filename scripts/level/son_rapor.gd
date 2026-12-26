@@ -67,7 +67,7 @@ static func yaprak(ust: Node3D, yer: Vector3, egim: float, olcu: Vector2) -> Lab
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	l.double_sided = false
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	l.position = Vector3(0, olcu.y * 0.45, 0.0012)
+	l.position = Vector3(-olcu.x * 0.44, olcu.y * 0.45, 0.0012)      # sola yaslı yazı merkezden başlayıp kâğıdın dışına taşıyordu
 	n.add_child(l)
 	return l
 
@@ -77,7 +77,7 @@ func kur(ust: Node3D) -> void:
 	Props.strip_outlines(self)
 	var b := _yazi(tr("UI_CH14_REPORT_HEAD"), Vector3(0, BOY * 0.5 - 0.012, 0.0011), 26, Color("6a2a2a"))
 	b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_metin = _yazi("", Vector3(0, BOY * 0.5 - BAS, 0.0011), HARF, Color("22201e"))
+	_metin = _yazi("", Vector3(-YAZI_EN * 0.5, BOY * 0.5 - BAS, 0.0011), HARF, Color("22201e"))      # sola yaslı yazı yerinden sağa akar
 	ust.add_child(self)
 	_yuk = BAS + 0.012
 	_daktiloda(_yuk)

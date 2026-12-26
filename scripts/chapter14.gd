@@ -702,11 +702,11 @@ func _an(sn: float) -> void:
 
 ## 14.1: dosya kapanır, kapsül onu yukarı götürür
 func _vaka_kapandi() -> void:
-	bureau.file_node.visible = true
-	await _turn_to(bureau.file_node.global_position + Vector3(0, 0.08, 0))
+	await _dosya_one()
 	Audio.sfx("stamp", -5.0)
 	Props.label(bureau.file_node, tr("UI_CH14_KAPANDI"), Vector3(0.0, 0.027, -0.03), 40, Color("a8242a"), Vector3(-90, 14, 0), 0.26)
 	await _an(1.3)
+	player._fov_to(1.0, 0.4)
 	bureau.file_node.visible = false
 	Audio.sfx("whoosh_fly", -12.0, 1.2)
 	var c := bureau.capsule
@@ -724,8 +724,7 @@ func _vaka_kapandi() -> void:
 
 ## 14.2: "Olay yaşanmamıştır": dosyanın adı silinir, geriye adsız bir dosya kalır
 func _vaka_yok() -> void:
-	bureau.file_node.visible = true
-	await _turn_to(bureau.file_node.global_position + Vector3(0, 0.08, 0))
+	await _dosya_one()
 	await _an(0.5)
 	Audio.sfx("cloth", -12.0, 1.5)
 	var tw := create_tween().set_parallel(true)
@@ -736,10 +735,29 @@ func _vaka_yok() -> void:
 	await _an(1.0)
 
 
+## Vaka dosyası masada daktilonun ardında kalıyordu: Nihat önüne çeker, bakış ona iner
+func _dosya_one() -> void:
+	var d := bureau.file_node
+	d.visible = true
+	var yer := Vector3(0.93, 0.845, 4.50)
+	if GameState.autotest and not GameState.pace:
+		d.position = yer
+		return
+	player._fov_to(0.62, 0.7)
+	player.hand_gesture("reach")
+	Audio.sfx("cloth", -14.0, 1.2)
+	var bas := d.position
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(u: float) -> void: d.position = bas.lerp(yer, u) + Vector3(0, 0.26 * sin(u * PI), 0), 0.0, 1.0, 0.7)      # daktilonun üstünden
+	_turn_to(bureau.to_global(yer) + Vector3(0, 0.04, 0))
+	await tw.finished
+
+
 ## 14.3: Saniye aday denetçi kartını masaya bırakır
 func _aday() -> void:
 	var yer := Vector3(0.92, 0.832, 4.38)
-	await _turn_to(yer)
+	player._fov_to(0.55, 0.7)
+	await _turn_to(yer + Vector3(0, 0.05, 0))
 	bureau.mufide.emote("lean")
 	await _an(0.4)
 	Audio.sfx("paper_tear", -12.0, 1.5)
