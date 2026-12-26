@@ -98,6 +98,7 @@ const YerKurali := preload("res://scripts/acikdunya/yer_kurali.gd")
 const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
 const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
 const Pesinden := preload("res://scripts/npc/pesinden.gd")
+const UzakHedef := preload("res://scripts/npc/uzak_hedef.gd")
 const Yoldas := preload("res://scripts/npc/yoldas.gd")
 const NOBET_Z := -31.6
 const OTAG_KAPI := -53.0      # otağın kapısındaki nöbet: bölüm burada, çavuşun geri çevirmesiyle biter (z -44,5'te, varmadan kapanıyordu)
@@ -123,6 +124,7 @@ func _ready() -> void:
 	add_child(hud)
 	player = Player.new()
 	add_child(player)
+	preload("res://scripts/player/sikisma.gd").kur(player)      # kaya ile direk arasında kilitli kalınıyordu (6: pazar)
 	player.interacted.connect(_on_interact)
 	player.item_handler = _on_item_used
 	player.focus_changed.connect(_on_focus)
@@ -532,15 +534,15 @@ func _otag_kapisi(route: String) -> void:
 	await _wait(3.6)
 
 
-## Yanındaki yere varıp [E] basana dek
-func _e_bekle(nokta: Callable, r: float, istem: String) -> void:
+## Yanındaki yere varıp [E] basana dek. İstem yalnız iş görüşteyken yazılır (arkası dönükken boşlukta çıkıyordu); boy: işin yerden yüksekliği
+func _e_bekle(nokta: Callable, r: float, istem: String, boy := 1.35) -> void:
 	if GameState.autotest:
 		if GameState.pace:
 			await Stage.walk_player(player, nokta.call(), minf(1.2, r - 0.4), Vector3.INF, 12.0)
 			if _hdist(nokta.call()) > r + 0.6:
 				printerr("AUTOTEST: işin yerine varılamadı: " + istem)
 		return
-	await preload("res://scripts/npc/uzak_hedef.gd").e_bekle(hud, player, nokta, r, tr(istem))
+	await UzakHedef.e_bekle(hud, player, nokta, r, tr(istem), {"gor": 60.0, "boy": boy})
 
 
 # ---------------------------------------------------------------- mutfak yolu: tepsi
@@ -586,11 +588,6 @@ func _tepsi_adim(delta: float) -> void:
 	if _dok_t > 0.12 and _dok_ara <= 0.0 and _dolu_kase() > 0:
 		_dok_ara = 1.4
 		_tas_dusur()
-	if _dolu_kase() == 0 and _hdist(day.kadri.global_position) < 2.4:
-		hud.set_prompt(tr("UI_PROMPT6_TAS_AL"))
-		if Input.is_action_just_pressed("interact"):
-			hud.set_prompt("")
-			_tas_doldur()
 
 
 func _tas_dusur() -> void:
@@ -622,6 +619,9 @@ func _tas_dusur() -> void:
 		day.kadri.face_toward(player.global_position)
 		day.kadri.emote("facepalm" if _dolu_kase() == 0 else "point")
 	_yol_hedefi()
+	if _dolu_kase() == 0 and await UzakHedef.e_bekle(hud, player, func() -> Vector3: return day.kadri.global_position, 2.4, tr("UI_PROMPT6_TAS_AL"),
+			{"gor": 60.0, "surer": func() -> bool: return is_instance_valid(_tepsi) and _dolu_kase() == 0}):
+		_tas_doldur()
 
 
 ## Kadri omuz silker, tasları yeniden dizer
@@ -656,7 +656,7 @@ func _urban_isi() -> void:
 	for i in _barut.size():
 		var t := _barut[i]
 		hud.set_objective(tr("UI_OBJ6A_BARUT_AL") % [i, _barut.size()], t, 0.7)
-		await _e_bekle(func() -> Vector3: return t.global_position, 1.8, "UI_PROMPT6_BARUT_AL")
+		await _e_bekle(func() -> Vector3: return t.global_position, 1.8, "UI_PROMPT6_BARUT_AL", 0.3)
 		player.duck(0.35, 0.5)
 		await _wait(0.3)
 		var gt := t.global_transform
@@ -667,7 +667,7 @@ func _urban_isi() -> void:
 		tw.tween_property(t, "rotation", Vector3(0.1, 0.3, 0), 0.4)
 		player.hold_both(Vector3(-0.17, -0.40, -0.52), Vector3(0.17, -0.40, -0.52))
 		hud.set_objective(tr("UI_OBJ6A_BARUT_KOY") % [i, _barut.size()], agiz, 0.0)
-		await _e_bekle(func() -> Vector3: return agiz, 2.4, "UI_PROMPT6_BARUT_KOY")
+		await _e_bekle(func() -> Vector3: return agiz, 2.4, "UI_PROMPT6_BARUT_KOY", 0.0)
 		player.face(agiz)
 		player.release_both()
 		player._prop_item = null

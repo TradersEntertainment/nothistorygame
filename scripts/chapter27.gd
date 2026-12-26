@@ -105,6 +105,7 @@ func _ready() -> void:
 	add_child(hud)
 	player = Player.new()
 	add_child(player)
+	preload("res://scripts/player/sikisma.gd").kur(player)      # kaya ile direk arasında kilitli kalınıyordu
 	player.interacted.connect(_on_interact)
 	player.focus_changed.connect(_on_focus)
 	hud.chain_done.connect(func():      # yolda söylenen söz bitince, bakılan kişinin istemi kendiliğinden gelir
