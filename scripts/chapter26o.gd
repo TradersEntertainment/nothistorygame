@@ -634,7 +634,7 @@ func _gun_wall() -> void:
 	var cb := AABB(Vector3(CLIMB_X - 32.0, LandWalls.OUTER_H - 1.5, LandWalls.INNER_Z0 - 3.0), Vector3(64.0, 11.5, 25.0))
 	if not sur.eski_mi:
 		cb = AABB(Vector3(CLIMB_X - 32.0, y - 1.5, sur.romanos()["ic_z0"] - 3.0), Vector3(64.0, 11.5, sur.dis_sur_z1() + 3.0 - (float(sur.romanos()["ic_z0"]) - 3.0)))
-	var atis := {"peek": peek, "limit": 28.0,
+	var atis := {"peek": peek, "mesale": true, "limit": 28.0,
 		"crowd_box": cb,
 		"objective": tr("UI_OBJ26O_GUN_K") % 4, "look": Vector3(CLIMB_X, y + 1.2, sur.dis_yol_z() if not sur.eski_mi else 15.3),
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D26O_T_GUN_GOOD" if isabet >= 2 else "D26O_T_GUN_BAD"]])}
@@ -784,6 +784,15 @@ func _wall_climb() -> void:
 			"name": "SPK_GENOESE", "look": {"coat": Color("8a8e96"), "pants": Color("3a2a22"), "hat": "helm",
 			"mustache": true, "beard": k == 0}})
 	player.face(east[0] + Vector3(0, 1.5, 0))
+	# "Gedikten çıktılar!": dalganın üçüncüsü (rally_foes) gedik yanından, Hasan'ın üstüne gelir (üçü de kuleden geliyordu)
+	var gedikten: Soldier = null
+	if not sur.eski_mi:
+		gedikten = Soldier.new(Color("8a8e96"), "stand", "helm")
+		gedikten.set_meta("no_talk", true)
+		gedikten.position = Vector3(CLIMB_X - 4.4, y, sur.dis_yol_ic_z() + 0.3)
+		add_child(gedikten)
+		gedikten.equip("sword_shield", Color("7a2a24"))
+		gedikten.face_toward(Vector3(CLIMB_X, y, zc))
 	while hud.chain_busy():
 		await get_tree().process_frame
 	# "Kuleden iki Cenevizli iniyor" biter, Hasan'ın "yerdeki kılıcı al" sözüyle kılıcın işareti birlikte çıkar (kılıç çoktan
@@ -816,6 +825,8 @@ func _wall_climb() -> void:
 	gunner_dodged += gn.dodged
 	gn.stop()
 	_duel_won = r["won"]
+	if is_instance_valid(gedikten) and gedikten.visible:
+		gedikten.queue_free()
 	player.frozen = true
 	await _hasan_birak()
 	if not _duel_won:      # "Hasan çoktan yukarıda": gerçekten kulenin tepesinde
@@ -1194,12 +1205,29 @@ func _hasan_yukari() -> void:
 				create_tween().tween_property(n, "scale", Vector3(0.6, 0.3, 0.6), 1.5)
 		create_tween().tween_property(fight.cauldrons[2]["light"], "light_energy", 0.7, 1.5)
 	hasan.set_activity("stand")
-	# İki adım önde, iç korkulukta: burnunun dibinde durup Cenevizlileri kapatıyordu
-	hasan.global_position = Person.clear_spot(get_tree(), Vector3(CLIMB_X + 1.3, y, sur.dis_yol_ic_z() + 0.15), hasan, 0.55)
+	# Bir adım geride, iç korkulukta: önde dururken yüzü ekranı doldurup gelen Cenevizlileri kapatıyordu. "Sırtımı kolla":
+	# dövüş başlayınca yanına geçer
+	hasan.global_position = Person.clear_spot(get_tree(), Vector3(CLIMB_X - 1.1, y, sur.dis_yol_ic_z() + 0.15), hasan, 0.55)
 	hasan.global_position.y = y
 	hasan.visible = true
-	hasan.equip("sword_shield", Color("b3262d"))
+	_hasan_kilic()
+	hasan.equip("shield", Color("b3262d"))
 	hasan.face_toward(Vector3(CLIMB_X + 6.0, y, sur.dis_yol_z()))
+
+
+## Hasan'ın eline kılıç: Person.equip kılıç bilmiyor ("sword_shield" yalnız Soldier'da var), eli boş duruyordu
+func _hasan_kilic() -> void:
+	var er: Node3D = hasan._elbow_r
+	if er == null or er.has_node("Kilic"):
+		return
+	hasan.set_meta("armed", true)
+	var m := Node3D.new()
+	m.name = "Kilic"
+	m.set_meta("esya_tur", "sword")
+	er.add_child(m)
+	m.position = Vector3(0, -0.28, 0.02)
+	m.rotation_degrees = Vector3(60, 0, 0)
+	Blades.kilij(m)
 
 
 ## "Yerdeki kılıcı al": kılıç gerçekten sur yolunda yatar, oyuncu E ile alır (elinde zaten vardı, yerde yoktu)
@@ -1301,16 +1329,7 @@ func _hasan_bakis() -> void:
 func _hasan_gider() -> void:
 	if sur.eski_mi or not is_instance_valid(hasan):
 		return
-	var er: Node3D = hasan.rig.elbow_r if hasan.rig else null
-	if er and er.get_node_or_null("Kilic") == null:
-		hasan.set_meta("armed", true)
-		var m := Node3D.new()
-		m.name = "Kilic"
-		m.set_meta("esya_tur", "sword")
-		er.add_child(m)
-		m.position = Vector3(0, -0.28, 0.02)
-		m.rotation_degrees = Vector3(60, 0, 0)
-		Blades.kilij(m)
+	_hasan_kilic()
 	hasan.set_meta("no_yield", true)
 	var yon := signf(BANNER_TOWER.x - CLIMB_X)
 	var z := sur.dis_yol_z()
@@ -1491,13 +1510,7 @@ func _process(delta: float) -> void:
 	_fx_t -= delta
 	if _fx_t <= 0.0:
 		_fx_t = randf_range(0.8, 2.0)
-		var fx := Vector3(randf_range(-14, 18), randf_range(2.0, 8.0), randf_range(14.0, 20.0))
-		if not sur.eski_mi:
-			# Eski koordinat (dış sur z 14–16, boy 8) yeni sette surun gövdesinin ve sur yolunun altına düşüyordu (patlama
-			# görünmüyor, sur yolu fıçılarını uyandırıyordu): aynı oranla dış surun ova yüzüne ve önüne
-			fx = Vector3(fx.x, lerpf(sur.teras_y(), sur.dis_yol_y(), fx.y / LandWalls.OUTER_H),
-				sur.dis_sur_z1() + 0.2 + maxf(0.0, fx.z - LandWalls.OUTER_Z1))
-		Vfx.explosion(walls, fx, randf_range(0.3, 0.6))
+		Gecit.gulle_duser(walls, sur, -14.0, 18.0, randf_range(0.4, 0.7))
 		Audio.sfx("explosion_small", -16.0, randf_range(0.8, 1.2))
 	if phase == "o2" and not player.frozen and not GameState.autotest:
 		if _vwarn >= 0.0:
