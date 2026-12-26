@@ -2006,7 +2006,8 @@ func _big_gun() -> void:
 		hud.bark("SPK_NIHAT", "D33O_N_PHOTO", 2.0)
 
 
-## Batış: gövdede delik (kalaslar dışarı açılır), su fışkırır; gemi 6 sn'de 25° yatar, direk iner, tayfa suya atlar,
+## Batış: gövdede delik (kalaslar dışarı açılır), su fışkırır; gemi 6 sn'de 25° yatar, burnu batar (kıyıdan yandan
+## görünür: yalnız yatınca direk dik duruyor gibiydi, karede "yatan direk" yoktu), direk iner, tayfa suya atlar,
 ## enkaz akıntıyla sürüklenir
 func _sink() -> void:
 	_ship_moving = false
@@ -2024,7 +2025,8 @@ func _sink() -> void:
 		tw.tween_property(pl, "position:y", 0.1, 0.8).set_ease(Tween.EASE_IN)
 	_splash(hole, 4.0)
 	var st := rizzo.create_tween()
-	st.tween_property(rizzo, "rotation:z", deg_to_rad(25.0), 6.0)
+	st.tween_property(rizzo, "rotation:z", deg_to_rad(25.0), 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	st.parallel().tween_property(rizzo, "rotation:x", deg_to_rad(-17.0), 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	st.parallel().tween_property(rizzo, "position:y", -3.5, 9.0)
 	for c: Person in rizzo.get_meta("crew", []):
 		if is_instance_valid(c):
