@@ -98,7 +98,8 @@ func _dongu() -> void:
 		if not acik or _mesgul:
 			await get_tree().create_timer(0.3, false).timeout
 			continue
-		await _doldur()
+		if not _dolu:      # hedef yokken dolu topu durmadan yeniden dolduruyorlardı
+			await _doldur()
 		if not _var():
 			return
 		var t := 0.0

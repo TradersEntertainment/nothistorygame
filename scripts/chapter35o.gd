@@ -167,9 +167,9 @@ func _build_people() -> void:
 		if k == 1:
 			ki.set_activity("hands_behind")
 		kurtarici.append(ki)
-	var kz := _gy(kiyi + Vector3(0.4, 0, -0.9))      # ipin bağlı olduğu kazık baştan beri orada
+	var kz := _gy(kiyi + Vector3(-0.35, 0, -1.25))      # ipin bağlı olduğu kazık baştan beri orada; çekilenin çıktığı yol açık
 	Mutfak.direkler(self, [[kz + Vector3(0, -0.2, 0), kz + Vector3(0.05, 0.95, 0), 0.07]], Color("6a4a2c"), 353)
-	Stage.rope_coil(self, _gy(kiyi + Vector3(-0.3, 0, -0.9)) + Vector3(0, 0.04, 0), 0.26, 3.0, 0.03)
+	Stage.rope_coil(self, _gy(kiyi + Vector3(-0.85, 0, -1.15)) + Vector3(0, 0.04, 0), 0.26, 3.0, 0.03)
 
 
 ## Akıntının düşeni getirdiği yerde kıyının üstü
@@ -1513,17 +1513,12 @@ func _cek_tick(dt: float) -> void:
 	elif _ip_elde:
 		player.global_position = player.global_position.lerp(yer, minf(1.0, dt * 6.0))
 		var son := clampf(1.0 - _son_cekis * 2.2, 0.0, 1.0)      # çekişte kollar geri gelir
-		# İki yumruk ipin doğrultusunda arka arkaya: ip yumrukların arasında kırılmaz, nereye bakılırsa bakılsın düz geçer
-		var dg := (player.camera.global_basis.inverse() * (h - player.camera.global_position)).normalized()
-		dg = Vector3(clampf(dg.x, -0.6, 0.6), clampf(dg.y, -0.5, 0.9), minf(dg.z, -0.3)).normalized()
-		var orta := Vector3(0.02, -0.225 - 0.02 * son, -0.56 + 0.12 * son)
-		var sol := orta + dg * 0.15
-		var sag := orta - dg * 0.11 + Vector3(0.03, 0, 0)
-		# Parmaklar ipi ekranda gittiği yöne göre sarar: ip kolun doğrultusundayken eksen bulunamıyor, avuç açık kalıyordu
-		var ek := Vector3(dg.x / -dg.z - sol.x / -sol.z, dg.y / -dg.z - sol.y / -sol.z, -0.35).normalized()
-		player.iki_tut(sol, ek, sag, ek)
+		# Fren ipindeki tutuş: sol yumruk önde, sağ yumruk geride, sırtları yukarıda (ipin doğrultusu kolunkiyle aynı olunca
+		# iki_tut eksen bulamıyor, avuç açık kalıyordu)
+		var sag := Vector3(0.12, -0.235 - 0.02 * son, -0.5 + 0.1 * son)
+		player.hold_both(Vector3(-0.1, -0.19 - 0.02 * son, -0.64 + 0.12 * son), sag)
 		var f := _fists()
-		var arka := player.camera.to_global(sag - dg * 0.3 + Vector3(0.08, -0.3, 0.05))
+		var arka := player.camera.to_global(sag + Vector3(0.16, -0.32, 0.1))
 		var pts: Array = Stage.sag_points(h, f[0], 0.02 + 0.1 * (1.0 - son), 8)
 		pts.append_array([f[1], arka])
 		_tube(_cek_ip, pts, 0.016)
@@ -1720,7 +1715,7 @@ func _mud() -> void:
 	hud.bark("SPK_URBAN", "D35O_U_FREE", 3.5)
 	# Teker çukurdan fırlar: çamur sıçrar, ip adamları sevinir
 	for k in 3:
-		Vfx.dust(self, _front_wheel() + Vector3(randf_range(-0.5, 0.5), 0.2, randf_range(-0.6, 0.4)), 1.0)
+		Vfx.dust(self, _front_wheel() + Vector3(randf_range(-0.5, 0.5), 0.2, randf_range(-0.6, 0.4)), 0.5)
 	Audio.sfx("splash", -4.0, 0.6)
 	Fx.trauma(0.35)
 	for i in level.men.size():
@@ -1975,7 +1970,7 @@ func _demet_ser(elden := Vector3.INF) -> void:
 		utw.tween_callback(func() -> void:
 			Audio.sfx("land_pot", -6.0, 0.6)
 			Audio.sfx("splash", -14.0, 0.6)
-			Vfx.splash(self, at, 0.35))
+			Vfx.dust(self, at, 0.35))      # çamur (beyaz su damlaları dalların üstünde duruyordu)
 	else:
 		Audio.sfx("land_pot", -6.0, 0.6)
 	if _bundles_set >= _bundles_needed:
