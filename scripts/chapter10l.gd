@@ -315,7 +315,9 @@ func _run() -> void:
 	await hud.card([[tr("UI_CH10L_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH10L_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 	# Dragan'ın iki adım gerisinden başla: yüzü kameranın dibinde durmasın
-	player.global_position = Vector3(-0.2, 0.1, 2.7)
+	# Kuyudan inen ışık hüzmesi ikisinin arasında kalmasın (Dragan hayalet gibi soluk görünüyordu): ikisi de tünelin ağzında
+	dragan.position = Vector3(0.5, 0, -1.25)
+	player.global_position = Vector3(-0.25, 0.1, 0.55)
 	player.face(dragan.global_position + Vector3(0, 1.4, 0))
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
@@ -380,7 +382,7 @@ func _update_objective() -> void:
 
 ## Mum (hava) çubuğu: doluyken dolu, azaldıkça boşalır (ters doluyordu)
 func _mum_goster() -> void:
-	hud.set_chase(tr("UI_CH10L_CANDLE"), clampf(_candle / CANDLE, 0.0, 1.0), false, false)
+	hud.set_chase(tr("UI_CH10L_CANDLE"), clampf(_candle / CANDLE, 0.0, 1.0), false)
 
 
 func _dragan_gelir(z: float) -> void:

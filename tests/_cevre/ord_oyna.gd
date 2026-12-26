@@ -138,6 +138,7 @@ func git(h: Vector3, sure := 25.0, kos := true, yakin := 0.6) -> bool:
 
 
 func bas(ad: String, s := 0.12) -> void:
+	await get_tree().process_frame      # kare() ardından hemen basılınca "just_pressed" okuyan iş tuşu görmüyor
 	Input.action_press(ad)
 	var e := InputEventAction.new()
 	e.action = ad
