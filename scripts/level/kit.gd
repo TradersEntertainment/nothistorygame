@@ -615,7 +615,7 @@ static func _sadelestir(root: Node3D, W: float, D: float, floors: int, FH: float
 				var q: Vector2 = p[j]
 				st.set_normal(Vector3(s, 0, 0))
 				st.set_uv(Vector2(q.x * D * 0.5, 0.48 - q.y * rise * 0.17))
-				st.add_vertex(Vector3(s * W * 0.5, top + q.y * rise, -D * 0.5 + q.x * D))
+				st.add_vertex(Vector3(s * (W * 0.5 - 0.02), top + q.y * rise, -D * 0.5 + q.x * D))
 	st.set_material(siva)
 	var al := MeshInstance3D.new()
 	al.name = "Alin"
