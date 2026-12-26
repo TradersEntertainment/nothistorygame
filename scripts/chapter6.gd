@@ -28,7 +28,8 @@ const MAX_MISTAKES := 3     # martıyı üç kez kaçıran izni kaybeder
 ## ipi, sur yolundaki su fıçısı, Giustiniani'nin sözleşme masası. Her tünekte sabır süresi (sn). Sıra repliklere bağlı:
 ## 3. uçuşta "Çamaşır ipine mi?" denir (ip 2. sıradaydı, söz ipten tabelaya giderken söyleniyordu). İpin z'si ByzCity'nin orta
 ## çamaşır ipiyle (_build_street, z 1,7) aynı olmalı: ip kaydırılınca martı 0,7 m yanında boşlukta duruyordu.
-const PERCHES := [Vector3(0, 2.9, -16.0), Vector3(-4.8, 2.5, -15.2), Vector3(8.5, 2.14, -18.5), Vector3(0.9, 5.25, 1.7),
+## İkincisi pazar gölgeliğinin ön kenarı: ortasındayken martıyı bez örtüyor, oyuncu görmediği kuşa atılıyordu
+const PERCHES := [Vector3(0, 2.9, -16.0), Vector3(-4.12, 2.57, -15.2), Vector3(8.5, 2.14, -18.5), Vector3(0.9, 5.25, 1.7),
 	Vector3(16.5, 1.27, -11.0), Vector3(24.6, 0.84, -12.4)]
 const PATIENCE := [16.0, 14.0, 16.0, 14.0, 14.0, 0.0]
 const REACH := 3.2
@@ -915,7 +916,7 @@ func _update_objective() -> void:
 	elif not _emperor_done:
 		hud.set_objective(tr("UI_OBJ6B_EMPEROR"), _npc_node("emperor"))
 	else:
-		hud.set_objective(tr("UI_OBJ6B_EXIT"), hud.spot("exit"), 0.2)
+		hud.set_objective(tr("UI_OBJ6B_KAPI"), hud.spot("exit"), 0.2)      # "beyaz bayrakla" diyordu: elinde bayrak yok, onu 8y'de Niko verir
 
 
 ## Bir karakterle konuş: eşya göster, yol sor ya da vazgeç. Otomatik testte seçim verilir.

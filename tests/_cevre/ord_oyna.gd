@@ -70,6 +70,7 @@ func yeni(bolum: String, sonuc := {}, bayrak := {}, canta: Array = []) -> void:
 		await get_tree().process_frame
 	GameState.flags.clear()
 	GameState.chapter_outcomes.clear()
+	GameState._snapshots.clear()      # aynı bölüm ikinci kez açılınca ilk açılışın durumuna dönüyordu
 	GameState.flags["fez"] = true
 	for k in sonuc:
 		GameState.chapter_outcomes[int(k)] = str(sonuc[k])
