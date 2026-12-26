@@ -1,6 +1,8 @@
 extends RefCounted
 ## Dönemin küreği: düz uzun dişbudak sap, tek parça meşe ağız, ucunda ve yanlarında dövme demir çarık. (Hazır "esya_kurek"
 ## modeli D saplı çelik bahçe küreğiydi: 19. yüzyıl işi.) Ağız altta, y 0'da; yüzü ±z. class_name YOK: preload ile kullanılır.
+## Kur: `kur(host, yer, yaw)` ayakta tek kürek · `dayali(host, yer, yaw)` duvara dayalı kürek + kazma · eldekiler: `give_tool("shovel"/"handspike")`.
+## Ayarlar: yaw ve egim (derece), boy (sap uzunluğu, m).
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 

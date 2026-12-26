@@ -1,0 +1,80 @@
+extends Node3D
+## Meşe takoz: yerde durur; oyuncu iki eliyle alıp tekerin önüne koyar, ya da bir adam kucağında getirir. Teker dayanınca araba durur.
+## Kur: `var t := Takoz.kur(self, yer, {"yaw": 35.0})`. Sonra `al(player)`, `koy(yer, egim, yaw)`, `birak(yer)`, `cek(yer)`; adam: `await Takoz.getir(kisi, hedef, ayar)`.
+## Ayarlar: yaw, yatis (derece), boy (ölçek). Kendisi kural bilmez: ne zaman alınacağına, tekerin nerede olduğuna çağıran karar verir.
+
+const TEKER_PAY := 0.38      # tekerin yere bastığı yer, takozun ortasına bu kadar kala durur
+const EL_YER := Vector3(0.0, -0.5, -0.62)      # taşırken kameraya göre
+
+var elde := false
+var _p: Player
+
+
+static func kur(host: Node3D, yer: Vector3, ayar := {}) -> Node3D:
+	var n: Node3D = load("res://scripts/level/takoz.gd").new()
+	n.name = "Takoz"
+	n.position = yer
+	n.rotation_degrees = Vector3(ayar.get("yatis", 8.0), ayar.get("yaw", 0.0), 0)
+	host.add_child(n)
+	EsyaModel.k38_el(n, "takoz", Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3.ONE * float(ayar.get("boy", 1.1))), Vector3(0, 0.125, 0)))
+	return n
+
+
+func al(p: Player) -> void:
+	elde = true
+	_p = p
+	reparent(p.camera)
+	create_tween().tween_property(self, "transform", Transform3D(Basis(Vector3.UP, PI * 0.5), EL_YER), 0.25)
+	p.avuclarla(EL_YER + Vector3(-0.24, 0, 0.02), EL_YER + Vector3(0.24, 0, 0.02))
+	p.speed_mult = 0.85
+	Audio.sfx("land_pot", -10.0, 0.7)
+
+
+func _elden(host: Node) -> void:
+	if elde:
+		elde = false
+		_p.release_both()
+		_p.speed_mult = 1.0
+	if get_parent() != host:
+		reparent(host)
+
+
+## Tekerin önüne: ince ucu -Z'ye (yaw 0) bakar, eğim yolun eğimi (radyan)
+func koy(host: Node, yer: Vector3, egim := 0.0, yaw := 0.0) -> void:
+	_elden(host)
+	var a := global_position
+	var y0 := rotation.y
+	create_tween().tween_method(func(k: float) -> void:
+		global_position = a.lerp(yer, k) + Vector3(0, 0.15 * sin(PI * k), 0)
+		rotation = Vector3(egim * k, lerp_angle(y0, yaw, k), 0), 0.0, 1.0, 0.3)
+	Audio.sfx("land_pot", -6.0, 0.7)
+
+
+func birak(host: Node, yer: Vector3) -> void:
+	_elden(host)
+	global_position = yer
+	rotation = Vector3(0, 0.5, 0)
+
+
+## Yük ipe geçince tekerin önünden çekilir
+func cek(yer: Vector3) -> void:
+	var tw := create_tween()
+	tw.tween_property(self, "global_position", yer, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "rotation", Vector3(0.1, rotation.y + 0.7, 0), 0.55)
+	Audio.sfx("wood_creak", -4.0, 1.2)
+
+
+## Adam kucağında yeni bir takozla `hedef()` yerine koşar (yer yürürken değişebilir). Döner: takoz (hâlâ adamın kucağında).
+## ayar: hiz, zemin(x, z) -> y
+static func getir(kisi: Node3D, hedef: Callable, ayar := {}) -> Node3D:
+	if kisi.has_method("set_activity"):
+		kisi.call("set_activity", "")
+	Stage.grip_release(kisi)
+	var n := kur(kisi, Vector3(0, 0.86, 0.36), {"yaw": 90.0, "yatis": 0.0})
+	Stage.grip_hold(kisi, n, [Vector3(0, 0.08, 0.2), Vector3(0, 0.08, -0.2)])
+	for k in 3:
+		var y: Vector3 = hedef.call()
+		if (kisi.global_position - y).slide(Vector3.UP).length() > 0.5:
+			await Stage.approach(kisi, y, 0.0, ayar.get("hiz", 3.0), Vector3.ZERO, ayar.get("zemin", Callable()))
+	Stage.grip_release(kisi)
+	return n
