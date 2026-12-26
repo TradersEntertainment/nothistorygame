@@ -535,6 +535,8 @@ func _siradaki() -> Array:
 		_sira = _sira.filter(func(s: Array) -> bool: return s[0] != "nerede")
 	if _have.has("antenna"):
 		_sira = _sira.filter(func(s: Array) -> bool: return s[2] != "D8_H_HIDDEN")      # "Anten paslanmış; yenisi lazım"
+	if not _sirada("ceza").is_empty():      # yakalandıktan sonra kasada: bekletilmez
+		return _sirada("ceza")
 	var alinan: Array = ["aldim", "SPK_HIKMET", _aldim[0]] if not _aldim.is_empty() else []
 	if not _sirada("liste").is_empty():
 		return _sirada("liste")
@@ -578,7 +580,7 @@ func _dukkan_sozu() -> void:
 		_suren = []
 		if phase != "store":
 			return
-		if _suren_kesildi and s[0] != "selam":
+		if _suren_kesildi and not s[0] in ["selam", "ceza"]:
 			if s[0] == "aldim":
 				_aldim.push_front(s[2])
 			else:
@@ -1006,7 +1008,9 @@ func _caught(agent: Person) -> void:
 	player.face(Vector3(0, 1.4, -8.0))
 	_kasayi_bosalt()
 	await hud.fade_to(0.0, 0.3)
-	await _h("D8_H_CAUGHT_%d" % _catches)
+	# "Kasadayım..." yürürken söylenir (oyuncu kendi sözü bitene dek donuk bekliyordu)
+	_sira = _sira.filter(func(s: Array) -> bool: return s[0] != "ceza")
+	_sira.push_front(["ceza", "SPK_HIKMET", "D8_H_CAUGHT_%d" % _catches])
 	_devriye()
 	_update_objective()
 	player.frozen = false
