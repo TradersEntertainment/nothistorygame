@@ -3223,6 +3223,9 @@ func _drag() -> void:
 		if not dedi and _sled.position.z > DRAG_FROM.z + 5.0 and not hud.chain_busy():      # çukurdaki kalaslar önünde görünürken
 			dedi = true
 			hud.bark("SPK_TOLGA", "D37O_T_DRAG", 3.0)
+		# Kalaslar geçildi, burası düzlük: son sözler ip çekilirken söylenir (çekiş bitince durup 12 sn dinleniyordu)
+		if not _son_soz and not GameState.autotest and _sled.position.z > DRAG_TO.z - 10.0 and not hud.chain_busy():
+			_son_sozler(t)
 	hud.set_prompt("")
 	hud.set_objective("")
 	if GameState.autotest:
@@ -3235,6 +3238,19 @@ func _drag() -> void:
 			sn.tween_property(pot[0], "scale", Vector3(0.05, 0.05, 0.05), 1.4)
 			sn.tween_callback((pot[0] as Node3D).queue_free)
 	_pots.clear()
+	_son_sozler(t)
+	await _soz_bitsin()
+	await get_tree().process_frame
+	while hud.chain_busy():
+		await get_tree().process_frame
+
+
+var _son_soz := false
+
+func _son_sozler(t: float) -> void:
+	if _son_soz:
+		return
+	_son_soz = true
 	if _hizir:
 		# Hızır'ın akıbeti: ip üç kez kaydıysa ya da çekiş uzadıysa (ateş birikintilerinde oyalanıldı) yetişmez
 		var fell := slips >= 3 or t >= 120.0
@@ -3242,10 +3258,6 @@ func _drag() -> void:
 		_soz([["SPK_AZAP", "D37O_HZ_FELL" if fell else "D37O_HZ_02"], ["SPK_AZAPBASI", "D37O_AB_06"]] + _gece_sonu())
 	else:
 		_soz([["SPK_AZAP", "D37O_AZ_02"], ["SPK_AZAPBASI", "D37O_AB_06"]] + _gece_sonu())
-	await _soz_bitsin()
-	await get_tree().process_frame
-	while hud.chain_busy():
-		await get_tree().process_frame
 
 
 ## Tolga'nın gece raporu. İki fıçı devrilip çıkışta yenilince "bir çizik bile almadı" denmez (yerde yatarken zaten söyledi)
