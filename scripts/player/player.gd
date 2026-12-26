@@ -1355,8 +1355,12 @@ func _sag_bos() -> bool:
 	if combat or ladder != null or floating or _balance != INF or _flail_t > 0.0 or _tarayici_elde() or (traversal != null and traversal.state != ""):
 		return false
 	var goster := is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _prop_item.get_parent() == camera and _prop_item.visible
-	# Bölüm 2: iki asker kolları iki yandan tutar, sağ bilek onun yumruğunda
-	var bos := rig != null and rig.palm != null and rig.grip == "open" and not (free_hold != Vector3.INF and GameState.current_chapter == 2)
+	# Sol el tutarken sağ el de işte: Bölüm 0'da ok demeti sağ avucun üstünde, Bölüm 2'de sağ bilek yakalayan askerin yumruğunda
+	if free_hold != Vector3.INF:
+		var sc := get_tree().current_scene
+		if sc != null and sc.scene_file_path.get_file() in ["chapter0.tscn", "chapter2.tscn"]:
+			return false
+	var bos := rig != null and rig.palm != null and rig.grip == "open"
 	if (_stow_n <= 0 or (not goster and free_hold == Vector3.INF)) and not bos:
 		return false
 	if rig != null and rig.socket != null:
