@@ -28,7 +28,7 @@ const SLOPE_Z0 := 40.0
 const SLOPE_Z1 := 110.0
 const SLOPE_DROP := 15.0
 const POST1 := Vector3(3.9, 0.0, 44.0)
-const POST2 := Vector3(3.9, 0.0, 50.0)
+const POST2 := Vector3(3.9, 0.0, 64.0)      # ilk kazıktan 20 m aşağıda (6 m arayla dikiliydi: ip niye taşınıyor belli değildi, top uzakta noktaydı)
 const CAMP := Vector3(0.0, 0.0, 138.0)
 const STAKES_Z := 150.0
 const GROVE := Vector3(22.0, 0.0, 160.0)
@@ -147,6 +147,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	sarsinti = move_toward(sarsinti, 0.0, delta * 1.5)
 	_konak_bak(delta)
 	# G30c: boyunduruklar öküzlerin boynunu izler (yatınca iner): zincir ve ok her karede onlara
 	_lay_chain()
@@ -168,9 +169,82 @@ func _process(delta: float) -> void:
 var _mola_t := 2.0
 
 
+## Köprüde arabanın yanında adama yer yok (döşeme 2,9 m, araba 2,5 m: adamlar tekerin içinden yürüyordu). İlk dört arabanın
+## sekiz adamı önden geçip karşıda yerini alır ("serbest"); son iki arabanın dört adamı ipi bırakıp en arkadan iter (arka_k)
+const ARKADAN := 8                    # men[8..11]
+var yol_ac := 0.0                     # 1: öndeki adamlar ipleriyle yana açılır (çalı demeti atılırken tekerin önü boş)
+var arka_k := 0.0                     # 0: yerlerinde, 1: son arabanın ardında
+
+
+## Adam konvoyla taşınmaz, yerini bölüm verir; ipi arabada toplanır
+func adam_ayir(i: int) -> void:
+	var m := men[i]
+	m.remove_meta("mola")
+	m.set_meta("serbest", true)
+	Stage.grip_release(m)
+	m.set_activity("")
+
+
+## Konvoydaki yerine döner; ipi yarım saniye sonra ele alır
+func adam_al(i: int) -> void:
+	var m := men[i]
+	if not m.has_meta("serbest"):
+		return
+	m.look_target = null
+	m.remove_meta("serbest")
+	m.set_activity("")
+	get_tree().create_timer(0.5, false).timeout.connect(func():
+		if is_instance_valid(m) and not m.has_meta("serbest") and not m.has_meta("mola") and i < _man_handles.size():
+			Stage.grip_hold(m, _man_handles[i], [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)]))
+
+
+## Son iki arabanın adamları geriye geçer (k 1) ya da yerlerine döner (k 0)
+func arkaya(k: float, sn := 0.0) -> void:
+	for i in range(ARKADAN, men.size()):
+		if k > 0.0:
+			Stage.grip_release(men[i])
+	if sn <= 0.0:
+		arka_k = k
+		update_convoy(convoy_s)
+	else:
+		create_tween().tween_property(self, "arka_k", k, sn)
+	if k <= 0.0:
+		for i in range(ARKADAN, mini(men.size(), 12)):
+			Stage.grip_hold(men[i], _man_handles[i], [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)])
+
+
+## Konvoy adamı olmayan biri (Urban) öndeki arabanın ipine girer: halkadan ellerine gelen kendi ipi olur (boş elle asılıyordu)
+func ip_ver(kisi: Person) -> void:
+	if men.has(kisi):
+		return
+	men.append(kisi)
+	_man_ropes.append(Stage.rope(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.022, Color("c8b080")))
+	var hd := Node3D.new()
+	add_child(hd)
+	_man_handles.append(hd)
+	_man_rope(men.size() - 1)
+	Stage.grip_hold(kisi, hd, [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)])
+
+
+func ip_al(kisi: Person) -> void:
+	var i := men.find(kisi)
+	if i < 12:
+		return
+	Stage.grip_release(kisi)
+	men.remove_at(i)
+	_man_ropes[i].queue_free()
+	_man_ropes.remove_at(i)
+	_man_handles[i].queue_free()
+	_man_handles.remove_at(i)
+
+
 ## i. adamın ipi ve tutamağı: halka (arabada) → sarkma → iki el → kalçadan yere → yerde uç
 func _man_rope(i: int) -> void:
 	var m := men[i]
+	var toplu := m.has_meta("serbest") or (i >= ARKADAN and i < 12 and arka_k > 0.0)
+	_man_ropes[i].visible = not toplu
+	if toplu:
+		return
 	var w := wagons[mini((i / 2) % 6, wagons.size() - 1)]
 	var side := signf(m.global_position.x - w.global_position.x)
 	if side == 0.0:
@@ -240,6 +314,8 @@ func mola(on: bool) -> void:
 	_mola_say += 1
 	for i in men.size():
 		var m := men[i]
+		if m.has_meta("serbest"):      # yerini bölüm veriyor
+			continue
 		if on:
 			m.set_meta("mola", true)
 			Stage.grip_release(m)
@@ -257,13 +333,15 @@ func mola(on: bool) -> void:
 			if say != _mola_say:
 				return
 			for i in mini(men.size(), _man_handles.size()):
+				if men[i].has_meta("serbest") or (i >= ARKADAN and arka_k > 0.0):
+					continue
 				Stage.grip_hold(men[i], _man_handles[i], [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)]))
 		return
 	# Azık: oturanların önünde kilim, testi, kâse, ekmek sepeti
 	_mola_n = Node3D.new()
 	add_child(_mola_n)
 	for i in men.size():
-		if (i / 2 + (i % 2) * 2) % 3 != 0:
+		if (i / 2 + (i % 2) * 2) % 3 != 0 or men[i].has_meta("serbest"):
 			continue
 		var m := men[i]
 		var on_ := m.global_transform.basis.z
@@ -530,7 +608,17 @@ func _bridge() -> void:
 					C_WOOD.lightened(0.08 + 0.035 * float((k * 3 + i) % 5))])
 		for sx: float in [-0.56, 0.56]:
 			dt.append([Vector3(0.13, 0.034, PLANK_LEN - 0.3), Vector3(sx, -0.034, 0), C_WOOD.darkened(0.15)])
-		Mutfak.kalaslar(p, dt)
+		# Oyuncunun omuzladığı tahta ("Tek") ile iki dülgerin getirdiği ötekiler ("Kalan") ayrı ağ: koca takım tek elde yok
+		# olup omuzda bir tahtaya, yuvada yine sekiz tahtaya dönüşüyordu
+		var tek := Node3D.new()
+		tek.name = "Tek"
+		p.add_child(tek)
+		Mutfak.kalaslar(tek, [dt[3]])
+		dt.remove_at(3)
+		var kalan := Node3D.new()
+		kalan.name = "Kalan"
+		p.add_child(kalan)
+		Mutfak.kalaslar(kalan, dt)
 		planks.append(p)
 	# bağ direklerini taşıyan boyuna sırık: sehpa başlıklarına oturur (direkler suyun üstünde boşlukta duruyordu)
 	for e: Array in [[-BEAM_Z - 0.1, -1.45], [-1.75, 4.95], [4.65, BEAM_Z + 0.1]]:
@@ -609,7 +697,7 @@ func _kiyi_ayagi(sz: float) -> void:
 func pile_nodes() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	for p in planks:
-		if p.visible and p.get_meta("slot", -1) < 0:
+		if p.visible and p.get_meta("slot", -1) < 0 and not p.has_meta("alindi"):
 			out.append(p)
 	return out
 
@@ -644,6 +732,8 @@ func set_plank(i: int, node: Node3D = null, solid := true) -> void:
 		planks[i] = node
 	var p := planks[i]
 	p.visible = true
+	p.remove_meta("alindi")
+	(p.get_node("Tek") as Node3D).visible = true
 	p.set_meta("slot", i)
 	p.position = Vector3(0, BEAM_Y + 0.05, PLANKS[i])
 	p.rotation = Vector3.ZERO
@@ -659,10 +749,9 @@ func set_plank(i: int, node: Node3D = null, solid := true) -> void:
 	# G30: gövde kalasın görünen ağının çocuğu (Unclip.standable: görünen yüzey). Kardeşken basılamaz sayılıyordu: öküzler
 	# (AyakHayvan) kalasın 10 cm içine, alttaki kirişe/iskele tahtasına iniyordu
 	var gorunen: Node = null
-	for c in p.get_children():
-		if c is GeometryInstance3D:
-			gorunen = c
-			break
+	for c in p.find_children("*", "GeometryInstance3D", true, false):
+		gorunen = c
+		break
 	(gorunen if gorunen else p).add_child(body)
 	p.set_meta("body", body)
 
@@ -833,10 +922,16 @@ func light_camp() -> void:
 		o.position = Vector3(sp.x, ground_y(sp.x, sp.z), sp.z)
 		o.rotation.y = PI
 		camp_oxen.append(o)
-	# Meşaleler yolun iki kenarında (ikisi yolun ortasına, arabayla öküzlerin arasına dikiliydi); ışıklı olanlar karşılıklı
+	# Meşaleler topun iki yanında, ikisi ağzın, ikisi kuyruğun hizasında ("meşale ışığında top" deniyordu, top karanlıktaydı:
+	# ışıklı olanlar 7 m ötede, öndeki boş arabanın yanındaydı). Ağız ile konak arasında direk yok
+	var tz := gun.position.z if gun != null and convoy_s > SLOPE_Z1 else CAMP.z - 18.0
 	for k in 4:
-		var mp := Vector3([-4.4, -4.7, 4.4, 4.7][k], 0, CAMP.z - [8.0, 12.0][k % 2])
-		Night.torch(self, Vector3(mp.x, ground_y(mp.x, mp.z), mp.z), 2.2, k % 2 == 0)
+		var mp := Vector3([-4.3, -4.5, 4.3, 4.5][k], 0, tz + [2.2, -3.6][k % 2])
+		var isik := Night.torch(self, Vector3(mp.x, ground_y(mp.x, mp.z), mp.z), 2.2, k % 2 == 0)
+		if isik:
+			isik.omni_range = 11.0
+			isik.light_energy = 2.6
+			isik.set_meta("base", isik.light_energy)
 
 
 func _horizon() -> void:
@@ -1523,14 +1618,46 @@ func _koprubasi() -> void:
 	Mutfak.direkler(self, [[yer.call(7.0, 22.8, 0.12), yer.call(8.9, 23.3, 0.12), 0.13], [yer.call(7.1, 23.1, 0.12), yer.call(8.8, 23.65, 0.12), 0.12], [yer.call(7.05, 22.98, 0.35), yer.call(8.85, 23.45, 0.35), 0.12]], Color("6b543a"), 3549)
 
 
+## Tek tek arabaların yoldan sapması: sıra → [x (m), y (m), yan yatış (rad), yön (rad)]. Teker dereye inince yalnız o araba yatar,
+## yokuşta yalnız son iki araba hendeğe kayar (bütün konvoy ve top yerinde 11 derece eğiliyordu)
+var kay := {}
+var sarsinti := 0.0                   # tümsek: 1'den 0'a söner, arabalar ve top zıplar
+
+
+## Bir arabanın sapması süreyle değişir
+func kaydir(sira: int, son: Array, sn: float, gecis := Tween.TRANS_QUAD) -> void:
+	var bas: Array = kay.get(sira, [0.0, 0.0, 0.0, 0.0])
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		kay[sira] = [lerpf(bas[0], son[0], k), lerpf(bas[1], son[1], k), lerpf(bas[2], son[2], k), lerpf(bas[3], son[3], k)]
+		update_convoy(convoy_s), 0.0, 1.0, sn).set_trans(gecis).set_ease(Tween.EASE_IN_OUT)
+
+
 ## Konvoyu yola oturt: s = öndeki arabanın önünün z'si. Her parça kendi z'sinde zemine oturur, arabalar eğime göre eğilir.
-func update_convoy(s: float, tilt := 0.0) -> void:
+func update_convoy(s: float) -> void:
 	convoy_s = s
 	for it: Dictionary in convoy:
 		var n: Node3D = it["n"]
+		if n.has_meta("serbest"):
+			continue
 		var z: float = s + float(it["d"])
 		var kind: String = it["kind"]
 		var x: float = it["x"] if kind != "man" else bridge_x(it["x"], z)
+		var sapma: Array = []
+		if kind == "wagon" and not kay.is_empty():
+			sapma = kay.get(wagons.find(n), [])
+			if not sapma.is_empty():
+				x += float(sapma[0])
+		elif kind == "man" and n != drover:
+			var mi := men.find(n)
+			if mi >= ARKADAN and arka_k > 0.0:
+				var u := smoothstep(0.0, 1.0, arka_k)
+				z = lerpf(z, s - 19.45 - float((mi - ARKADAN) / 2) * 1.0, u)
+				x = lerpf(x, signf(float(it["x"])) * 0.55, u)
+			elif mi < 4 and yol_ac > 0.0:
+				x += signf(x) * (1.5 if mi < 2 else 0.7) * smoothstep(0.0, 1.0, yol_ac)
+			elif not kay.is_empty() and kay.has(mi / 2) and signf(float(kay[mi / 2][0])) == signf(x):
+				x += float(kay[mi / 2][0]) * 1.1      # araba o yana kayınca adam da önünden kaçar
 		var y := road_y(x, z)
 		match kind:
 			"wagon", "gun":
@@ -1544,8 +1671,18 @@ func update_convoy(s: float, tilt := 0.0) -> void:
 					base += float(wagons[0].get_meta("kasa_ust", 1.075)) + 0.125 if not wagons.is_empty() else 1.2
 				elif n == wagons[0]:
 					base -= sink
+				var ti := 0.0
+				var yo := 0.0
+				if not sapma.is_empty():
+					base += float(sapma[1])
+					ti = float(sapma[2])
+					yo = float(sapma[3])
+				if sarsinti > 0.0:
+					var fz := _t * 34.0 + z * 1.7
+					base += sarsinti * (0.075 if kind == "wagon" else 0.045) * absf(sin(fz))
+					ti += sarsinti * (0.05 if kind == "wagon" else 0.022) * sin(fz * 0.6)
 				n.position = Vector3(x, base, z)
-				n.rotation = Vector3(pitch, 0, tilt)
+				n.rotation = Vector3(pitch, yo, ti)
 			"ox":
 				n.position = Vector3(x, y, z)
 				n.rotation = Vector3(0, 0, 0)
@@ -1578,6 +1715,8 @@ static var _tube_mat: StandardMaterial3D
 ## Yuvarlak kesitli, dış çizgisiz, yumuşak gölgeli ip ağı (10 köşe); burgu yalnız hafif sarmal ton farkı. Stage.rope'un
 ## şeritli/dış çizgili borusu kameraya yakın (fren ipi, volta, kangal) damalı karton cetvel gibi görünüyordu.
 static func tube_material() -> StandardMaterial3D:
+	if Stage.ROPE_DOKU:      # yakında da örgülü halat: düz boru gibi duruyordu, yanındaki adamların ipi örgülüydü
+		return Stage.rope_material()
 	if _tube_mat == null:
 		_tube_mat = StandardMaterial3D.new()
 		_tube_mat.vertex_color_use_as_albedo = true
@@ -1594,6 +1733,8 @@ static func tube_material() -> StandardMaterial3D:
 
 
 static func tube_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
+	if Stage.ROPE_DOKU:
+		return Stage.rope_mesh(pts, r, col)
 	# Kısa parçalara böl (köşelerde kırık görünmesin): her parça en çok 6 cm
 	var q: Array = [pts[0]]
 	for i in range(1, pts.size()):

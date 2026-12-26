@@ -377,15 +377,21 @@ func _acilis() -> void:
 		await get_tree().process_frame
 	# "Tut şu tokmağı": usta uzatır, Tolga alıp fıçının yanındaki sehpaya dayar. "Bak: fıçıların üstüne kalas": eliyle gösterir,
 	# oyuncu mazgaldan bakar. Barutu anlatmaya başlayınca seçim açılır (sözün bitmesi 25 sn bekleniyordu)
-	hud.soz_akisi([["SPK_DEFENDER", "D18B_G_01", _tokmak_uzat], ["SPK_TOLGA", "D18B_T_01", func() -> void: gunner.look_target = bridge_gun],
-		["SPK_DEFENDER", "D18B_G_02", func() -> void:
-			_barut_acik = true
-			gunner.look_target = player]], {"is": true})
-	if hiz:
+	# Tokmak söz sırasında uzanır: Nihat konuşurken alınıp sehpaya konuyor, "Tut şu tokmağı" on beş saniye sonra geliyordu.
+	# O arada oyuncu mazgaldan köprüye bakar (Nihat da onu anlatıyor)
+	gunner.look_target = player
+	var sozler := func() -> void:
 		await hud.soz_bitsin()
+		await hud.soz_akisi([["SPK_DEFENDER", "D18B_G_01", _tokmak_uzat], ["SPK_TOLGA", "D18B_T_01", func() -> void: gunner.look_target = bridge_gun],
+			["SPK_DEFENDER", "D18B_G_02", func() -> void:
+				_barut_acik = true
+				gunner.look_target = player]], {"is": true})
+	if hiz:
+		await sozler.call()
 		_tokmak_birak()
 		player.frozen = true
 		return
+	sozler.call()
 	var bakti := 0.0
 	var is_ad := ""
 	var aldi := false

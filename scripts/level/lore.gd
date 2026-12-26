@@ -174,6 +174,9 @@ func _pick_spots(count: int) -> Array[Vector3]:
 	var space := _player.get_world_3d().direct_space_state
 	var ex: Array[RID] = [(_player as CollisionObject3D).get_rid()]
 	var start := _player.global_position
+	# Sahne su yüzünü bildiriyorsa (var su_yuzu) suyun altındaki kumsala sayfa konmaz: 18'de sayfa denizin dibindeydi
+	var sahne := get_parent()
+	var su: float = sahne.su_yuzu if sahne != null and "su_yuzu" in sahne else -INF
 	var k0 := Vector2i(roundi(start.x / STEP), roundi(start.z / STEP))
 	var floor_y := {k0: start.y}
 	var nook := {}
@@ -205,7 +208,7 @@ func _pick_spots(count: int) -> Array[Vector3]:
 				blocked += 1
 				continue
 			var ny: float = (h.position as Vector3).y
-			if absf(ny - fy) > UP:
+			if absf(ny - fy) > UP or ny < su:
 				blocked += 1
 				continue
 			if Vector2(n.x - k0.x, n.y - k0.y).length() > 70.0:

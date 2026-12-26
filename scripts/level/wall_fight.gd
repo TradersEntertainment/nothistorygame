@@ -959,8 +959,8 @@ func _is_izle(delta: float) -> void:
 		if not is_instance_valid(p):
 			continue
 		if is_instance_valid(_is[p]["n"]):
-			(_is[p]["n"] as Node3D).visible = p.visible
-		if not p.visible or not _is[p].has("is") or p.has_meta("isci_yer"):
+			(_is[p]["n"] as Node3D).visible = p.visible and not p.get_parent() is Duelist
+		if not p.visible or p.get_parent() is Duelist or not _is[p].has("is") or p.has_meta("isci_yer"):
 			continue
 		# W22: savrulan ya da düşen işçinin işi yeniden kurulmaz (bölüm 0 patlaması: donma karesinden önce yere geri konuyordu)
 		if p.has_meta("no_audit") or (p.rig != null and p.rig.activity == "fall"):
@@ -1142,7 +1142,7 @@ func dodge(_eye: Vector3, _head: Vector3, _speaker: Node3D) -> void:
 		_dodge_builders(hud)
 	for c: Dictionary in crew:
 		var p: Node3D = c["node"]
-		if not is_instance_valid(p) or not p.visible:
+		if not is_instance_valid(p) or not p.visible or p.get_parent() is Duelist:      # dövüşe kalkan işçi: onu düello yürütür
 			continue
 		var ph: float = c["t"]
 		var n := 0
@@ -1179,7 +1179,7 @@ func _dodge_builders(hud: Node) -> void:
 		return
 	for b in builders:
 		var p: Node3D = b as Node3D if is_instance_valid(b) else null
-		if not is_instance_valid(p) or not p.visible:
+		if not is_instance_valid(p) or not p.visible or p.get_parent() is Duelist:      # dövüşe kalkan işçi: onu düello yürütür
 			continue
 		if hud.sightline_gap(p.global_position) >= 1.0:
 			continue
@@ -1212,7 +1212,7 @@ func _update_crew(delta: float) -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	for c: Dictionary in crew:
 		var p: Person = c["node"]
-		if not is_instance_valid(p) or not p.visible:
+		if not is_instance_valid(p) or not p.visible or p.get_parent() is Duelist:      # dövüşe kalkan işçi: onu düello yürütür
 			continue
 		if p.rig and p.rig.activity == "crouch":
 			continue          # top atışında çömelmiş: çömelik kaymaz

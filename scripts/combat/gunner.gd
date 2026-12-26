@@ -40,7 +40,6 @@ var _warn: _Warn
 var _rng := RandomNumberGenerator.new()
 var _gun: Node3D
 var _floor_sword: Node3D
-var _look_n := 0
 var _gidiyor := false
 static var total_dodged := 0      # bölüm boyunca (başarım ve karne)
 
@@ -57,8 +56,6 @@ static func spawn(scene: Node3D, at: Vector3, p: Player, h: Hud, first_wait := 4
 	g.global_position = at
 	g.look = p_look if not p_look.is_empty() else {"coat": coat, "pants": Color("3a2a22") if hat == "helm" else Color("e8e0d0"),
 		"hat": hat, "mustache": true, "skin": Color("d9a07a")}
-	# Düellocuya dönüşünce aynı yüz, saç ve zırh çıksın: Person görünüşü tohumdan ve aynı görünüşün sırasından gelir
-	g._look_n = int(Person._look_count.get(hash(str(g.look)), 0))
 	var body := Person.new(g.look)
 	body.set_meta("no_talk", true)
 	body.set_meta("no_chat", true)
@@ -246,15 +243,19 @@ func draw_sword(opts := {}) -> Duelist:
 	await get_tree().create_timer(0.15, false).timeout
 	if not is_instance_valid(b) or not is_instance_valid(par):
 		return null
-	Person._look_count[hash(str(look))] = _look_n
-	var d := StoryDuel.make(par, player, {"pos": b.global_position, "look": look, "blade": "spathion", "shield": false,
+	var d := StoryDuel.make(par, player, {"pos": b.global_position, "look": look, "govde": b, "blade": "spathion", "shield": false,
 		"name": opts.get("name", b.get_meta("spk", "SPK_DEFENDER")), "skill": opts.get("skill", 0.5), "hp": opts.get("hp", 70.0)},
 		float(opts.get("skill", 0.5)), false)
+	# Tüfekçinin kendi gövdesi dövüşür: göz önünde silinip yerine benzeri kurulmaz (scripts/combat/devir.gd)
+	var at := b.global_transform
+	preload("res://scripts/combat/devir.gd").al(d, b, par)
+	d.devir = {}                  # geri verilmez: tüfeğine dönmez
+	b.remove_meta("climber")
+	soldier = null
+	d.position = at.origin
 	par.add_child(d)
-	d.global_position = b.global_position
-	d.global_rotation = Vector3(0, b.global_rotation.y, 0)
-	b.visible = false
-	b.queue_free()
+	d.global_position = at.origin
+	d.global_rotation = Vector3(0, at.basis.get_euler().y, 0)
 	duelist = d
 	return d
 

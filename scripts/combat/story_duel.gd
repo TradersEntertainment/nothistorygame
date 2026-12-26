@@ -97,9 +97,10 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		for d in duel.alive_enemies():
 			d.hp = 0.0
 			if d.climbing():
-				d.visible = false
-				d.set_process(false)
-			_cekil(d, opts, leaving)
+				d.merdivenden_in()
+				leaving.append(d)
+			else:
+				_cekil(d, opts, leaving)
 		duel.stop()
 	hud.set_objective("")
 	Audio.intensity(maxi(prev_level, 1))
@@ -143,7 +144,8 @@ static func _cekil(d: Duelist, opts: Dictionary, leaving: Array) -> void:
 ## place false: sahneye konmaz (WaveRunner giriş noktasından koşturur ya da merdivenden tırmandırır).
 static func make(scene: Node3D, player: Player, sp: Dictionary, skill: float, place := true) -> Duelist:
 	var sk: float = clampf(float(sp.get("skill", skill)) + GameState.diff("foe_skill"), 0.1, 0.95)
-	var d := Duelist.new(sp["look"], sp.get("blade", "kilij"), sk, sp.get("shield", false))
+	var govde: Node3D = sp.get("govde")      # sahnedeki askerin kendi gövdesi (Gunner.draw_sword; Devir.al çağıranda)
+	var d := Duelist.new(sp["look"], sp.get("blade", "kilij"), sk, sp.get("shield", false), govde)
 	d.name_key = sp.get("name", "SPK_SOLDIER")
 	# Adı verilen rakip o konuşmacıdır: dalga başında "İmparator geldi!" diyen savunucu kartta kendisi görünür
 	if sp.has("name"):

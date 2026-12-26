@@ -42,6 +42,7 @@ var _niko_omuz_t := 0.0
 var _kid_elapsed := 0.0
 var _eclipse_again := false    # 4b.3'te bir ay erken görülen tutulma anıldı
 var meter: BalanceMeter
+const YAGMUR := preload("res://scripts/level/yagmur.gd")
 var rain: CPUParticles3D
 var splash: CPUParticles3D
 var hail: CPUParticles3D
@@ -494,6 +495,7 @@ func _storm(on: bool, hail_on := false) -> void:
 		# Sağanak: yoğun, uzun izli damlalar; yerde sıçrayan damlacıklar
 		rain = _particles(2800, Vector3(0.02, 1.1, 0.02), Color(0.78, 0.84, 0.95, 0.55), -40.0, 1.0)
 		rain.emission_box_extents = Vector3(16, 1, 16)
+		YAGMUR.giydir(rain, "damla", Color(0.80, 0.86, 0.95), -1.0, SHELTER)
 		hail = _particles(160, Vector3(0.06, 0.06, 0.06), Color("f4f6fa"), -30.0, 1.4)
 		splash = _particles(520, Vector3(0.035, 0.035, 0.035), Color(0.86, 0.9, 0.98, 0.6), -9.0, 0.28)
 		splash.position = Vector3(0, 0.03, 0)
@@ -502,6 +504,7 @@ func _storm(on: bool, hail_on := false) -> void:
 		splash.spread = 35.0
 		splash.initial_velocity_min = 0.9
 		splash.initial_velocity_max = 1.7
+		YAGMUR.giydir(splash, "sicrama", Color(0.86, 0.90, 0.97), -1.0, SHELTER)
 	rain.emitting = on
 	splash.emitting = on
 	hail.emitting = hail_on
@@ -831,8 +834,12 @@ func _process(delta: float) -> void:
 				if niko and absf(_gust) > 0.8:
 					_niko_steadied += 1
 					_niko_omuz_t = 2.4
-					if _niko_steadied == 1:
-						hud.bark("SPK_NIKO", "D24_NK_GUST", 2.2)
+			# Sözü omzu sırıktayken söyler; sırası gelip bitene dek omzunu çekmez
+			if niko and not _niko_soz and _niko_omuz_t > 0.0 and _uyari_soz == "":
+				_niko_soz = true
+				_uyari("SPK_NIKO", "D24_NK_GUST", 2.2)
+			if _uyari_soz == "D24_NK_GUST":
+				_niko_omuz_t = maxf(_niko_omuz_t, 0.6)
 			_ruzgar = lerpf(_ruzgar, _gust_yeni if _gust_geliyor else _gust, clampf(delta * 5.0, 0.0, 1.0))
 			meter.ruzgar = _ruzgar
 			if rain and rain.emitting:
@@ -843,7 +850,7 @@ func _process(delta: float) -> void:
 				_balance -= 0.55 * delta       # geride kalan sol arka uç aşağı çeker
 			if _geri_t > 4.0:
 				_geri_t = 1.3
-				hud.bark("SPK_MONK", "D24_M_STUMBLE", 2.0)
+				_uyari("SPK_MONK", "D24_M_STUMBLE", 2.0)
 			var input := Input.get_axis("move_left", "move_right")
 			if GameState.autotest:
 				input = -signf(_balance) * 0.9
@@ -864,7 +871,7 @@ func _process(delta: float) -> void:
 					it.tween_property(icon, "rotation:z", signf(_balance) * 0.22, 0.12).set_trans(Tween.TRANS_SINE)
 					it.tween_property(icon, "rotation:z", -signf(_balance) * 0.1, 0.25).set_trans(Tween.TRANS_SINE)
 					it.tween_property(icon, "rotation:z", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
-				hud.bark("SPK_MONK", "D24_M_STUMBLE", 2.0)
+				_uyari("SPK_MONK", "D24_M_STUMBLE", 2.0)
 			if _route >= SLIP_AT:
 				phase = "slip"
 			_lightning(delta)
@@ -899,6 +906,23 @@ func _su_ak(delta: float) -> void:
 	if _water_mat:
 		_water_mat.uv1_offset.y -= delta * 0.08      # su sokak boyunca akar
 		_water_mat.uv1_offset.x = sin(_t * 0.3) * 0.02
+
+
+var _uyari_soz := ""
+var _tokez_t := -9.0
+var _niko_soz := false
+
+
+## Yürürken gelen uyarı yol sohbetinin bitmesini beklemez, o anki satırın ardından söylenir. Biri beklerken yenisi istenmez;
+## tökezleme uyarısı 6 sn'de bir (sık tökezleyende üst üste birikmesin)
+func _uyari(kim: String, soz: String, sn: float) -> void:
+	if _uyari_soz != "" or (soz == "D24_M_STUMBLE" and _t - _tokez_t < 6.0):
+		return
+	_uyari_soz = soz
+	await hud.bark(kim, soz, sn, true)
+	_uyari_soz = ""
+	if soz == "D24_M_STUMBLE":
+		_tokez_t = _t
 
 
 ## Sel cadde boyunca akar: suyun içindeki oyuncuyu da sürükler, su yükseldikçe daha çok
@@ -1102,7 +1126,7 @@ func _ikona_kaldir() -> void:
 				soluk = 1.5
 				Audio.sfx("heave_shout", -9.0, 0.95)
 				player.shake(0.12)
-		else:
+		elif t <= 7.0:      # keşişler yüklenince artık inmez (hiç basmayan oyuncuda ikona hiç kalkmıyor, bölüm kilitleniyordu)
 			k -= dt * 0.3
 		if t > 7.0:
 			k += dt * 0.13
@@ -1606,6 +1630,9 @@ func _fog_day() -> void:
 		iz.visible = k > 0.8
 		iz.scale.y = lerpf(0.2, 6.4, clampf((k - 0.8) / 0.2, 0.0, 1.0))
 		iz.position.y = -iz.scale.y * 0.36
+	# Duvarda tırmanan oyuncu bitirene dek beklenir (dondurmak onu koparıp sokağa indiriyordu; nefes en çok 50 sn yeter)
+	while player.traversal and player.traversal.state != "":
+		await get_tree().process_frame
 	isik.call(0.0)
 	dome_light.visible = true
 	player.frozen = true
@@ -1682,7 +1709,11 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	if id == "kid" and phase == "kid" and not _kid_follow:
 		_kid_follow = true
-		_kid_iz = kid.global_position
+		# Yetişme sınırından tutulan el aynı anda "kayıyordu": iz oyuncuya kol boyu yakından başlar, çocuk kendi yerinden yürür
+		var ara := kid.global_position - player.global_position
+		ara.y = 0.0
+		_kid_iz = player.global_position + ara.limit_length(1.45)
+		_kid_iz.y = kid.global_position.y
 		hud.set_prompt("")
 		hud.bark("SPK_TOLGA", "D24_T_TAKE_KID", 2.5)
 

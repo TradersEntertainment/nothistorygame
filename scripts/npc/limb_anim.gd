@@ -107,6 +107,24 @@ func bind(r: Rig) -> void:
 		_body_y0 = rig.body.position.y
 
 
+## Klip, eklemlerin o anki duruşundan karışarak başlar (dövüşe kalkan asker oturduğu pozdan kalkar)
+func simdiden() -> void:
+	if rig == null or rig.body == null:
+		return
+	_body_y0 = 0.0
+	var b := rig.body.basis.orthonormalized()
+	_cur["sp"] = b * Vector3.UP
+	if rig.head:
+		_cur["hd"] = b * (rig.head.basis.orthonormalized() * Vector3.UP)
+	for a: Array in [["ua_r", "la_r", rig.arm_r, rig.elbow_r], ["ua_l", "la_l", rig.arm_l, rig.elbow_l],
+			["th_r", "ca_r", rig.leg_r, rig.knee_r], ["th_l", "ca_l", rig.leg_l, rig.knee_l]]:
+		if a[2] == null:
+			continue
+		var ust := b * (a[2] as Node3D).basis.orthonormalized()
+		_cur[a[0]] = ust * Vector3.DOWN
+		_cur[a[1]] = (ust * (a[3] as Node3D).basis.orthonormalized() if a[3] != null else ust) * Vector3.DOWN
+
+
 func play(name: String, p_speed := 1.0, p_loop := true, from := 0.0) -> void:
 	if name == clip and loop == p_loop and absf(speed - p_speed) < 0.001:
 		return

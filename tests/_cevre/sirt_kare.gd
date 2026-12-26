@@ -1,0 +1,91 @@
+extends Node
+## Sırt galerisi: kişiyi yandan ve arkadan, oyunun hazırladığı son biçimiyle çeker (sırt düz mü, kavisli mi). kapak.sh içinden:
+## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/sirt_kare.gd').new()|n.ch = ch|ch.get_tree().root.add_child(n)"
+## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] → kare/kapak/<et>.jpg
+var ch: Node
+var _a := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for s in OS.get_cmdline_user_args():
+		var i := s.find("=")
+		if s.begins_with("--") and i > 0:
+			_a[s.substr(2, i - 2)] = s.substr(i + 1)
+	var kim := String(_a.get("kim", "buro_sabri")).split(",")
+	var otur := String(_a.get("otur", "")).split(",", false)
+	var c := Camera3D.new()
+	c.near = 0.05
+	c.fov = 42.0
+	var pl: Node3D = ch.get("player") if ch else null
+	if pl and pl.get("camera"):
+		c.cull_mask = pl.camera.cull_mask
+		c.attributes = pl.camera.attributes
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.36, 0.38, 0.4)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(1.0, 0.94, 0.86)
+	env.ambient_light_energy = 0.5
+	var d := DirectionalLight3D.new()
+	d.rotation_degrees = Vector3(-38, 100, 0)
+	d.light_energy = 0.9
+	d.visible = false
+	add_child(d)
+	var kisiler: Array[Node3D] = []
+	var studyo: Array[Node3D] = []
+	for i in kim.size() + otur.size():
+		var ad := kim[i] if i < kim.size() else otur[i - kim.size()]
+		var bul: Node3D = null
+		if ch and ad in String(_a.get("yer", "")).split(",") and i < kim.size():
+			for n in ch.find_children("*", "Node3D", true, false):
+				if (n is Person or n is Soldier) and n.get_node_or_null("GDeri") and str(n.get_node("GDeri").ad) == ad:
+					bul = n
+					break
+		if bul == null:
+			bul = Person.new({})
+			bul.set_meta("gderi_model", ad)
+			add_child(bul)
+			bul.global_position = Vector3(i * 6.0, 400, 0)
+			studyo.append(bul)
+			if i >= kim.size():
+				bul.set_activity("sit")
+		kisiler.append(bul)
+	get_tree().root.add_child.call_deferred(c)
+	await get_tree().create_timer(5.0).timeout
+	var acl := String(_a.get("ac", "90;145;180")).split(";")
+	var W := int(_a.get("boy", "480"))
+	var o := Image.create(W * acl.size(), W * kisiler.size(), false, Image.FORMAT_RGB8)
+	c.current = true
+	for i in kisiler.size():
+		var k := kisiler[i]
+		for t in 60:      # model iş parçacığında kuruluyor
+			if k.get_node_or_null("GDeri") and k.get_node("GDeri").skel:
+				break
+			await get_tree().create_timer(0.25).timeout
+		var st := k in studyo
+		c.environment = env if st else null
+		d.visible = st
+		var on := k.global_basis.z
+		on.y = 0.0
+		on = on.normalized()
+		for j in acl.size():
+			var y := on.rotated(Vector3.UP, deg_to_rad(float(acl[j])))
+			var h := k.global_position + Vector3.UP * (1.12 if i < kim.size() else 0.8)
+			c.global_position = h + y * float(_a.get("uzak", "1.9")) + Vector3.UP * 0.12
+			c.look_at(h)
+			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
+				(e as CanvasLayer).visible = false
+			c.current = true
+			await get_tree().create_timer(0.4 if j == 0 else 0.15).timeout
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			var s := mini(im.get_width(), im.get_height())
+			im = im.get_region(Rect2i((im.get_width() - s) / 2, (im.get_height() - s) / 2, s, s))
+			im.convert(Image.FORMAT_RGB8)
+			im.resize(W, W, Image.INTERPOLATE_LANCZOS)
+			o.blit_rect(im, Rect2i(0, 0, W, W), Vector2i(j * W, i * W))
+	var yol := "C:/oyun/kare/kapak/%s.jpg" % str(_a.get("et", "sirt"))
+	o.save_jpg(yol, 0.93)
+	print("KAPAK sirt ", yol, " kisi=", kisiler.size(), " studyo=", studyo.size())
+	get_tree().quit()

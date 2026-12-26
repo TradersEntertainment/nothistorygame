@@ -718,6 +718,8 @@ func _push_drill() -> void:
 		var tries := 0
 		while not ok and tries < 4:
 			tries += 1
+			while not _on_head():      # merdivenin başında kimse yokken gönüllü tırmanmaz (oyuncu samana, halkaya inmiş olabilir)
+				await get_tree().process_frame
 			ok = await _climb_round(spd)
 			if not ok:
 				late += 1
@@ -730,11 +732,14 @@ func _push_drill() -> void:
 		if round_i == 0:
 			hud.set_objective("")
 			await hud.soz_bitsin()      # önce samandaki cevap versin
-			await hud.say("SPK_GIUST", "D42B_H_PUSH_OK" if ok else "D42B_H_FIN_SKIP")      # başaramayana "işte böyle" denmez
+			if ok:      # başaramayana "işte böyle" denmez; "geçelim" de denmez, çünkü ardından "bir kez daha" geliyor
+				await hud.say("SPK_GIUST", "D42B_H_PUSH_OK")
 			await hud.say("SPK_GIUST", "D42B_H_PUSH_TWO")
 			while not _kuruldu:
 				await get_tree().process_frame
 			hud.set_objective(GameState.tr_pad("UI_OBJ42_PUSH"), _head() + Vector3(0, 1.2, 0))
+		elif not ok:
+			hud.say_chain([["SPK_GIUST", "D42B_H_FIN_SKIP"]])
 	hud.set_objective("")
 	if GameState.autotest:
 		drill._teacher_home = yard.at(GIUST_AT)
@@ -751,6 +756,12 @@ func _on_head() -> bool:
 	var h := _head()
 	var p := player.global_position
 	return player.ladder == null and Vector2(p.x - h.x, p.z - h.z).length() < 1.6 and p.y > h.y - 0.6      # basamaktaki sayılmaz
+
+
+## Oyuncu iskelenin döşemesinde mi (merdivenin başından uzak uç da sayılır, yer ve basamak sayılmaz)
+func _iskelede() -> bool:
+	var p := yard.to_local(player.global_position)
+	return player.ladder == null and p.y > TrainingYard.TOWER_H - 0.6 and absf(p.x) < 3.1 and absf(p.z - TrainingYard.TOWER.z) < TrainingYard.TOWER_D * 0.5 + 0.2
 
 
 ## Bir tur: gönüllü merdivene tutunur, tırmanır. Tepeye varmadan itilirse true. Oyuncu merdivenin başında E basılı.
@@ -830,7 +841,8 @@ func _climb_round(speed: float) -> bool:
 	tw.tween_property(climber, "global_position", yard.at(yer), 0.45)
 	await tw.finished
 	climber.face_toward(player.global_position)
-	await _durt()
+	if _iskelede():      # inmiş oyuncuya dokunulmaz (iskelenin gövdesine çekiliyordu)
+		await _durt()
 	return false
 
 
@@ -850,6 +862,8 @@ func _durt() -> void:
 		kl.visible = true
 	var omuz := Stage.player_arm(player, climber.global_position.distance_to(player.camera.global_transform * Vector3(-0.3, 0, 0)) < climber.global_position.distance_to(player.camera.global_transform * Vector3(0.3, 0, 0)))
 	get_tree().create_timer(0.03 if GameState.autotest else 0.3, false).timeout.connect(func() -> void:
+		if not _iskelede() or player.global_position.distance_to(climber.global_position) > 2.4:      # bu arada uzaklaştı
+			return
 		player.shake(0.3)
 		Audio.sfx("kick_metal", -8.0, 1.2)
 		var it := player.global_position - climber.global_position
@@ -930,6 +944,7 @@ func _push() -> void:
 		await hud.soz_bitsin()
 		hud.say_chain([["SPK_VOLUNTEER", "D42B_P_HAY"]])
 	climber.global_rotation = Vector3(0, climber.global_rotation.y, 0)
+	climber.set_activity("")      # düşme duruşu biter: merdivene kolları havada çırpınarak, adım atmadan kayıyordu
 	climber.emote("laugh")
 	await get_tree().create_timer(1.0, false).timeout
 
@@ -1049,19 +1064,18 @@ func _talim_surer() -> void:
 	giust.look_target = null
 	drill._teacher_home = Vector3.INF
 	var orta := TrainingYard.RING + Vector3(0.6, 0, 0.9)
-	rakip = Duelist.new(Melee.look_of(siradaki), "spathion", 0.45, true)
+	rakip = Duelist.new({}, "spathion", 0.45, true, siradaki)      # balyadan kalkan gönüllünün kendisi (Devir)
 	rakip.practice = true
 	rakip.max_hp = 99999.0
 	rakip.hp = rakip.max_hp
 	rakip.damage = 0.0
 	rakip.set_meta("no_talk", true)
-	rakip.body.set_meta("gderi_tip", "biz_sivil")
-	siradaki.visible = false
-	siradaki.process_mode = Node.PROCESS_MODE_DISABLED
-	rakip.position = siradaki.global_position
+	var at := siradaki.global_transform
+	preload("res://scripts/combat/devir.gd").al(rakip, siradaki, self)
+	rakip.position = at.origin
 	add_child(rakip)
-	rakip.global_position = siradaki.global_position
-	rakip.rotation.y = siradaki.global_rotation.y
+	rakip.global_position = at.origin
+	rakip.rotation.y = at.basis.get_euler().y
 	rakip.rise_from("sit")
 	TrainingYard.woodify(rakip.sword)
 	leon.drill = false

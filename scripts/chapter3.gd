@@ -1820,6 +1820,7 @@ func _interrogation() -> void:
 		await _h("D3_H_END_34")
 		# Nihat çıkar (karartma: kapı, merdiven, ne varsa); Hikmet artık yalnızken telsize fısıldar
 		await hud.fade_to(1.0, 0.8)
+		await _fisilti_kadraji()
 		await _h("D3_H_END_34B_KIND" if kind_lie else "D3_H_END_34B")
 		_busy = false
 		return
@@ -2252,6 +2253,38 @@ func _lie_zoom(on: bool) -> void:
 			wob.tween_property(hikmet, "rotation:z", 0.04 * (1 if k % 2 == 0 else -1), 0.07)
 		wob.tween_property(hikmet, "rotation:z", 0.0, 0.07)
 		await tw.finished
+
+
+## 3.4'ün son sözü: Nihat gitti, ekran bir daha açılır; Hikmet telsize eğilmiş, yalnız (kapkara ekranda fısıldıyordu).
+## Kamera odadan bakar; bölüm sonu kararmayı kendisi yapar
+func _fisilti_kadraji() -> void:
+	if GameState.autotest or not is_instance_valid(_radio):
+		return
+	player.visible = false
+	hikmet.look_target = null
+	hikmet.face_toward(_radio.global_position)
+	var bas := hikmet.global_position + Vector3(0, 1.45, 0)
+	var on := _radio.global_position - hikmet.global_position
+	on.y = 0.0
+	on = on.normalized() if on.length() > 0.05 else hikmet.global_basis.z
+	var yer := bas + on * 1.7
+	var acik := -1.0
+	for a: float in [50.0, -50.0, 75.0, -75.0, 30.0, -30.0]:      # önü en açık yan
+		var q := bas + on.rotated(Vector3.UP, deg_to_rad(a)) * 1.9 + Vector3(0, 0.1, 0)
+		var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(bas, q, 1))
+		var u: float = 1.9 if h.is_empty() else bas.distance_to(h["position"]) - 0.25
+		if u > acik + 0.05:
+			acik = u
+			yer = bas + (q - bas).normalized() * u
+	var kam := Camera3D.new()
+	garage.add_child(kam)
+	kam.fov = 50.0
+	kam.global_position = yer
+	kam.look_at(bas.lerp(_radio.global_position, 0.25))
+	kam.current = true
+	hikmet.set_activity("lean_down")
+	await _wait(0.5)
+	await hud.fade_to(0.0, 0.6)
 
 
 ## El koyarken ya da mühürlerken makine direnir: kendi kendine döner, girdap açılır, 1453'ten bir tavuk ve bir ok

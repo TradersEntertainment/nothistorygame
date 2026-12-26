@@ -68,6 +68,7 @@ const PATH_TO_LIB := [Vector3(0.6, 0.3, 11.58), Vector3(0.6, 0.15, 11.42), Vecto
 const PATH_TO_AVLU := [LIB_AROUND, Vector3(14.6, 0.3, -0.5), Vector3(13.08, 0.3, 1.0), Vector3(12.92, 0.15, 1.0), Vector3(12.58, 0.15, 1.0),
 	Vector3(12.42, 0.0, 1.0), Vector3(6.5, 0.0, -3.8), Vector3(-5.0, 0.0, -3.8), Vector3(-10.0, 0.0, -3.2), EdirnePalace.MEHMED_AVLU]
 const SHELF_STAND := EdirnePalace.SHELF_STAND       # güney rafının önü (İskendernâme'ye uzanılır)
+const ASTRO_TOLGA := Vector3(17.6, 0.3, -0.35)       # oyuncu usturlabı buradan çevirir
 const ROD_STAND := Vector3(2.0, 0.3, 16.55)        # Gürânî değneğe uzanır
 const RADU_ARCH := Vector3(-15.6, 0.0, -8.4)       # Radu'nun ok attığı yer (güneydeki nişan tahtasına bakar)
 const RADU_TO_DOOR := [Vector3(-14.4, 0.0, -1.5), Vector3(-18.1, 0.0, -3.0)]   # Vlad'ın kuzeyinden rehine odasının kapısına
@@ -157,6 +158,78 @@ func _step_to(p: Person, target: Vector3, near := true) -> void:
 
 func _beat(s: float) -> void:
 	await get_tree().create_timer(0.05 if GameState.autotest else s, false).timeout
+
+
+## Söz oyuncu serbestken akar (ara bölümün altı buçuk dakikası neredeyse kıpırdamadan dinleniyordu): sıra ve ses aynı.
+## Yalnız derste oturuş, değnek anı, kısa devir teslimler ve seçimler donuk. Test botunda eski sıra.
+const SerbestSoz := preload("res://scripts/ui/serbest_soz.gd")
+
+func _serbest(kim: Node3D, sozler: Array, menzil := 5.5) -> void:
+	await SerbestSoz.soyle(self, kim, sozler, menzil)
+
+
+## Söz yokken de (biri yürürken, bir şey getirirken) oyuncu serbest
+func _birak() -> void:
+	if not GameState.autotest:
+		player.frozen = false
+		player.odak_yenile()
+
+
+## Oyuncu yerine kendisi gelir: uzaktaysa hedef gösterilir, yaklaşınca yerleşir
+func _gel(local: Vector3, hedef: String, look: Node3D = null, yakin := 1.3) -> void:
+	if not GameState.autotest:
+		var uzak := func() -> bool:
+			var d := player.global_position - _p(local)
+			return Vector2(d.x, d.z).length() > yakin
+		if uzak.call():
+			player.frozen = false
+			hud.set_objective(tr(hedef), _p(local) + Vector3(0, 1.0, 0))
+			while uzak.call():
+				await get_tree().process_frame
+			hud.set_objective("")
+		player.frozen = true
+	await _settle_player(local, look)
+
+
+## Elden ele geçecek şey için oyuncu kişinin yanında olsun (serbest sözde uzaklaşmış olabilir)
+func _yanina(kim: Person, spk: String, m := 2.6) -> void:
+	if GameState.autotest:
+		return
+	if player.global_position.distance_to(kim.global_position) > m:
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ_SOZ_BITMEDI") % tr(spk), kim, 1.9)
+		while player.global_position.distance_to(kim.global_position) > m:
+			await get_tree().process_frame
+		hud.set_objective("")
+	player.frozen = true
+
+
+## Oyuncunun işi: hedef gösterilir, oyuncu yanına gidip E'ye basar. Testte işin durulacak yerine konur.
+func _is_yap(ad: String, yer: Vector3, boy: Vector3, hedef: String, istem: String, dur: Vector3) -> void:
+	if GameState.autotest:
+		player.global_position = _p(dur) + Vector3(0, 0.05, 0)
+		await _wait(0.1)
+		return
+	var id := "ed_" + ad
+	var kutu := Props.interactable(palace, id, boy, yer)
+	var oldu := [false]
+	var odak := func(o: String) -> void: hud.set_prompt(tr(istem) if o == id else "")
+	var bas := func(o: String) -> void:
+		if o == id:
+			oldu[0] = true
+	player.focus_changed.connect(odak)
+	player.interacted.connect(bas)
+	player.frozen = false
+	hud.set_objective(tr(hedef), _p(yer))
+	player.odak_yenile()
+	while not oldu[0]:
+		await get_tree().process_frame
+	player.focus_changed.disconnect(odak)
+	player.interacted.disconnect(bas)
+	kutu.queue_free()
+	hud.set_prompt("")
+	hud.set_objective("")
+	player.frozen = true
 
 
 func _p(local: Vector3) -> Vector3:
@@ -634,8 +707,7 @@ func _arrive() -> void:
 	mehmed.face_toward(player.global_position)
 	mehmed.look_target = player
 	_look(mehmed)
-	await hud.say("SPK_SEHZADE", "D17E_M_01")
-	await hud.say("SPK_SEHZADE", "D17E_M_02")
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_01"], ["SPK_SEHZADE", "D17E_M_02"]])
 	var who := await _choose(["UI_C17E_WHO_HIZIR", "UI_C17E_WHO_TIME", "UI_C17E_WHO_GREEK"], WHO, "who")
 	GameState.flags["edirne_who"] = who
 	# Halil Paşa konuşma sürerken kapıdan çıkıp yürür (eskiden konuşma bitince 17 m'lik yolu donmuş oyuncu sessizce
@@ -643,25 +715,20 @@ func _arrive() -> void:
 	var halil_come := _walk_bg(halil, [Vector3(4.6, 0.0, -6.0), HALIL_POOL], 1.5)
 	for g in guards:
 		g.emote("bow")
+	var dusun := func() -> void: mehmed.emote("think")
+	var soz: Array = []
 	match who:
 		"hizir":
-			await hud.say("SPK_TOLGA", "D17E_T_HIZIR")
-			mehmed.emote("think")
-			await hud.say("SPK_SEHZADE", "D17E_M_HIZIR")
+			soz = [["SPK_TOLGA", "D17E_T_HIZIR"], ["SPK_SEHZADE", "D17E_M_HIZIR", dusun]]
 		"time":
-			await hud.say("SPK_TOLGA", "D17E_T_TIME")
-			mehmed.emote("think")
-			await hud.say("SPK_SEHZADE", "D17E_M_TIME")
-			await hud.say("SPK_TOLGA", "D17E_T_TIME_2")
-			mehmed.emote("nod")
-			await hud.say("SPK_SEHZADE", "D17E_M_TIME_2")
+			soz = [["SPK_TOLGA", "D17E_T_TIME"], ["SPK_SEHZADE", "D17E_M_TIME", dusun], ["SPK_TOLGA", "D17E_T_TIME_2"],
+				["SPK_SEHZADE", "D17E_M_TIME_2", func() -> void: mehmed.emote("nod")]]
 		_:
-			await hud.say("SPK_TOLGA", "D17E_T_GREEK")
-			await hud.say("SPK_SEHZADE", "D17E_M_GREEK")
-			await hud.say("SPK_TOLGA", "D17E_T_GREEK_2")
-			mehmed.emote("laugh")
-			await hud.say("SPK_SEHZADE", "D17E_M_GREEK_2")
-	await hud.say("SPK_SEHZADE", "D17E_M_NAME")
+			soz = [["SPK_TOLGA", "D17E_T_GREEK"], ["SPK_SEHZADE", "D17E_M_GREEK"], ["SPK_TOLGA", "D17E_T_GREEK_2"],
+				["SPK_SEHZADE", "D17E_M_GREEK_2", func() -> void: mehmed.emote("laugh")]]
+	soz.append(["SPK_SEHZADE", "D17E_M_NAME"])
+	await _serbest(mehmed, soz)
+	_birak()
 	# Kapıdan gelen Halil Paşa eğilir: tahtta çocuk, divanı yürüten vezir
 	await _until(halil_come, 10.0)
 	if not halil_come.done:
@@ -672,18 +739,14 @@ func _arrive() -> void:
 	halil.emote("bow")
 	await _snap("04_halil_bow", 0.25, halil, 1.2)
 	await _beat(0.5)
-	await hud.say("SPK_HALIL", "D17E_H_DIVAN")
-	mehmed.look_target = halil
-	await hud.say("SPK_SEHZADE", "D17E_M_DIVAN")
-	halil.emote("bow")
-	await hud.say("SPK_HALIL", "D17E_H_DIVAN_2")
-	halil.look_target = null
-	var back := _walk_bg(halil, [Vector3(4.6, 0.0, -6.0), GATE_IN], 1.3)
-	mehmed.look_target = player
-	await hud.say("SPK_SEHZADE", "D17E_M_COME")
+	await _serbest(mehmed, [["SPK_HALIL", "D17E_H_DIVAN"],
+		["SPK_SEHZADE", "D17E_M_DIVAN", func() -> void: mehmed.look_target = halil],
+		["SPK_HALIL", "D17E_H_DIVAN_2", func() -> void: halil.emote("bow")],
+		["SPK_SEHZADE", "D17E_M_COME", func() -> void:
+			_halil_suz()
+			mehmed.look_target = player]], 6.5)
 	mehmed.look_target = null
 	await _beat(0.3)
-	_hide_when(halil, back)
 	_snap("05_walk_ders", 0.7, mehmed, 0.8)
 	_snap("05_walk_step", 1.0, mehmed, 0.8)
 	await _go_together(mehmed, PATH_TO_DERS, EdirnePalace.TOLGA_DERS, "UI_OBJ17E_FOLLOW")
@@ -716,6 +779,33 @@ func _cift(ad: String, boy: Vector3, at: Vector3, yaw: float) -> Node3D:
 	m.position = at
 	m.rotation_degrees = Vector3(0, yaw, 0)
 	return m
+
+
+## Halil ayrılırken sırılsıklam yabancıyı baştan aşağı süzer; yarı yolda durup kapıdaki nöbetçilere onu gösterir, sonra
+## çekilir. Kaçıştaki baskın bunun sonucudur (altı metre ötedeki yabancıya hiç tepki vermiyor, sonra "casus!" diye geliyordu)
+func _halil_suz() -> void:
+	halil.look_target = player
+	await _wait(0.1 if GameState.autotest else 1.8)
+	if palace == null or not is_instance_valid(halil):
+		return
+	halil.look_target = null
+	await _walk(halil, [Vector3(4.6, 0.0, -6.0)], 1.5)
+	if palace == null or not is_instance_valid(halil):
+		return
+	for g in guards:
+		g.look_target = player
+	halil.look_target = player
+	await _wait(0.1 if GameState.autotest else 0.5)
+	halil.emote("point")
+	await _wait(0.1 if GameState.autotest else 1.6)
+	if palace == null or not is_instance_valid(halil):
+		return
+	halil.look_target = null
+	_hide_when(halil, _walk_bg(halil, [GATE_IN], 1.4))
+	await _wait(0.1 if GameState.autotest else 4.0)
+	for g in guards:
+		if is_instance_valid(g):
+			g.look_target = null
 
 
 ## Halil kapıya varınca görünmez olur (kütüphanede ve kaçışta yeniden gelir).
@@ -767,17 +857,15 @@ func _lesson() -> void:
 	mehmed.face_toward(gurani.global_position)
 	gurani.look_target = player
 	await _settle_player(EdirnePalace.TOLGA_DERS, gurani)
-	await hud.say("SPK_GURANI", "D17E_G_SHOES")
-	await hud.say("SPK_TOLGA", "D17E_T_SHOES")
+	await _serbest(gurani, [["SPK_GURANI", "D17E_G_SHOES"], ["SPK_TOLGA", "D17E_T_SHOES"]], 6.5)
 	# Gürânî kalkar, duvardaki değneği alır, postuna döner; şehzade bu arada değneğin hikâyesini anlatır
 	_rod_done = false
 	_fetch_rod()
 	mehmed.face_toward(player.global_position)
 	mehmed.look_target = player
-	await hud.say("SPK_SEHZADE", "D17E_M_ROD")
-	await hud.say("SPK_TOLGA", "D17E_T_ROD")
-	await hud.say("SPK_SEHZADE", "D17E_M_ROD_2")
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_ROD"], ["SPK_TOLGA", "D17E_T_ROD"], ["SPK_SEHZADE", "D17E_M_ROD_2"]], 5.0)
 	_cn()
+	_birak()
 	var t := 0.0
 	while not _rod_done and t < 12.0:
 		await get_tree().process_frame
@@ -787,10 +875,11 @@ func _lesson() -> void:
 	mehmed.look_target = null
 	mehmed.face_toward(gurani.global_position)
 	gurani.look_target = mehmed
-	await hud.say("SPK_GURANI", "D17E_G_01")
-	# İkisi de minderine oturur: şehzade kitabını rahlesine bırakıp bağdaş kurar, Tolga'nın göz hizası iner
+	await _serbest(gurani, [["SPK_GURANI", "D17E_G_01"]], 7.0)
+	# İkisi de minderine oturur: şehzade kitabını rahlesine bırakıp bağdaş kurar; Tolga minderine kendisi gelir, göz hizası iner
 	mehmed.untuck_free()
 	_minderde_otur(mehmed, 0.06)
+	await _gel(EdirnePalace.TOLGA_DERS, "UI_OBJ17E_MINDER", null, 0.9)
 	player.sit_view(true)
 	await _beat(0.5)
 	_turn_to(gurani)
@@ -983,26 +1072,29 @@ func _rod_qte() -> bool:
 # ================================================================ 3 İskender ve Kayser
 
 func _library() -> void:
-	# Şehzade raftan İskendernâme'yi alır, masaya döner, açar
+	# Şehzade güney rafını gösterir; İskendernâme'yi raftan oyuncu alır, masaya getirip verir
 	await _settle_player(EdirnePalace.TOLGA_LIB, mehmed)
-	await _walk(mehmed, [SHELF_STAND], 0.9)
+	mehmed.look_target = null
 	mehmed.face_toward(palace.shelf_book.global_position)
-	mehmed.reach_to(palace.shelf_book.global_position, 0.3)
-	# Kare el kitaba varınca (sabit 0,3 sn'de kollar aşağıdaydı: rafa uzanış okunmuyordu)
-	var tr_ := 0.0
-	while _shot.is_valid() and float(mehmed.get("_uzan_w")) < 0.97 and tr_ < 2.0:
-		await get_tree().process_frame
-		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
-			await get_tree().process_frame
-		tr_ += get_process_delta_time()
-	await _snap("11_shelf", 0.02, mehmed, 1.0)
-	await _wait(0.3 if GameState.autotest else 0.5)
+	mehmed.emote("point")
+	_turn(palace.shelf_book.global_position, 0.6)
+	await _wait(0.2 if GameState.autotest else 0.7)
+	await _is_yap("kitap", palace.shelf_book.position, Vector3(0.5, 0.4, 0.5), "UI_OBJ17E_KITAP", "UI_PROMPT17E_KITAP", SHELF_STAND)
+	player.reach_grab(palace.shelf_book.global_position)
+	await _snap("11_shelf", 0.02, palace.shelf_book, 0.0)
+	await _wait(0.3)
 	palace.shelf_book.visible = false
+	player.release_grab()
 	Audio.sfx("paper_tear", -16.0, 0.7)
-	mehmed.tuck(_closed_book())
-	await _walk(mehmed, [EdirnePalace.MEHMED_LIB], 0.9)
-	# Masada açar: koltuk altından ele, sayfalar açılır
-	mehmed.untuck_free()
+	var kapali := _closed_book()
+	player.hold_model(kapali)
+	kapali.position = Vector3(0.13, -0.2, -0.46)
+	kapali.rotation_degrees = Vector3(52, 0, 82)      # cildi oyuncuya dönük, elde
+	mehmed.look_target = player
+	await _is_yap("ver", EdirnePalace.MEHMED_LIB + Vector3(0, 0.75, 0), Vector3(1.0, 1.5, 1.0), "UI_OBJ17E_VER", "UI_PROMPT17E_VER", EdirnePalace.TOLGA_LIB)
+	await Handover.pass_to(palace, player, mehmed, _closed_book())
+	mehmed.release_item()
+	# Masada açar: sayfalar açılır
 	var book := Items.open_book("kirmizi")
 	mehmed.hold_item(book, true)
 	mehmed.face_toward(player.global_position)
@@ -1010,44 +1102,43 @@ func _library() -> void:
 	_turn_to(mehmed)
 	Items.flip_pages(book, 3)
 	await _snap("12_read", 0.3, mehmed, 0.8)
-	await hud.say("SPK_SEHZADE", "D17E_M_ISK")
-	await hud.say("SPK_TOLGA", "D17E_T_ISK")
-	await hud.say("SPK_SEHZADE", "D17E_M_ISK_2")
-	# Usturlap: şehzade pencerenin yanındaki askıya gider, halkalarını çevirir (Uluğ Bey'in göğü; ileride Ali Kuşçu)
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_ISK"], ["SPK_TOLGA", "D17E_T_ISK"], ["SPK_SEHZADE", "D17E_M_ISK_2"]])
+	# Usturlap: şehzade pencerenin yanındaki askıyı gösterir, halkalarını oyuncu çevirir (Uluğ Bey'in göğü; ileride Ali Kuşçu)
 	mehmed.release_item()
 	book.queue_free()
 	mehmed.look_target = null
+	_birak()
 	await _walk(mehmed, [EdirnePalace.ASTRO_SPOT], 0.9)
 	mehmed.face_toward(palace.astro.global_position)
 	mehmed.reach_to(palace.astro.global_position, 1.2)
+	await _is_yap("usturlap", palace.to_local(palace.astro.global_position), Vector3(0.8, 0.9, 0.8), "UI_OBJ17E_USTURLAP", "UI_PROMPT17E_CEVIR", ASTRO_TOLGA)
+	player.reach_grab(palace.astro.global_position)
 	_spin_astro()
 	_turn(palace.astro.global_position)
 	await _snap("13_astro", 0.5)
-	await hud.say("SPK_SEHZADE", "D17E_M_STARS")
-	await hud.say("SPK_TOLGA", "D17E_T_STARS")
-	mehmed.look_target = player
-	_turn_to(mehmed)
-	await hud.say("SPK_SEHZADE", "D17E_M_STARS_2")
+	await _wait(0.1 if GameState.autotest else 0.7)
+	player.release_grab()
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_STARS"], ["SPK_TOLGA", "D17E_T_STARS"],
+		["SPK_SEHZADE", "D17E_M_STARS_2", func() -> void: mehmed.look_target = player]])
+	_birak()
 	await hud.think("SPK_TOLGA", "D17E_T_STARS_2")
+	mehmed.look_target = null
 	await _walk(mehmed, [EdirnePalace.MEHMED_LIB], 0.9)
-	mehmed.face_toward(player.global_position)
-	await hud.say("SPK_SEHZADE", "D17E_M_KAYSER")
+	mehmed.look_target = player
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_KAYSER"]])
 	var cae := await _choose(["UI_C17E_CAE_VENI", "UI_C17E_CAE_SALAD", "UI_C17E_CAE_BRUTUS"], ["veni", "salad", "brutus"], "caesar")
 	GameState.flags["edirne_caesar"] = cae
 	match cae:
 		"veni":
-			await hud.say("SPK_TOLGA", "D17E_T_VENI")
-			mehmed.emote("think")
-			await hud.say("SPK_SEHZADE", "D17E_M_VENI")
+			await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_VENI"], ["SPK_SEHZADE", "D17E_M_VENI", func() -> void: mehmed.emote("think")]])
 		"salad":
-			await hud.say("SPK_TOLGA", "D17E_T_SALAD")
-			mehmed.emote("shrug")
-			await hud.say("SPK_SEHZADE", "D17E_M_SALAD")
+			await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_SALAD"], ["SPK_SEHZADE", "D17E_M_SALAD", func() -> void: mehmed.emote("shrug")]])
 			_cn()
 			hud.bark("SPK_NIHAT", "D17E_N_SALAD", 2.5)
 			await _wait(0.8)
 		_:
-			await hud.say("SPK_TOLGA", "D17E_T_BRUTUS")
+			await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_BRUTUS"]])
+			_birak()
 			# O an Halil Paşa yürüyerek köşkün önüne gelir; şehzade ona uzun uzun bakar
 			halil.visible = true
 			halil.position = Vector3(8.5, 0.0, 1.0)
@@ -1055,26 +1146,24 @@ func _library() -> void:
 			halil.face_toward(mehmed.global_position)
 			halil.emote("bow")
 			await _snap("19_brutus", 0.25, halil, 1.3)
-			await hud.say("SPK_HALIL", "D17E_H_LIB")
+			await _serbest(mehmed, [["SPK_HALIL", "D17E_H_LIB"]])
 			mehmed.look_target = halil
 			_turn_to(halil, 0.6)
 			await _beat(1.0)
-			await hud.say("SPK_SEHZADE", "D17E_M_BRUTUS")
-			await hud.say("SPK_HALIL", "D17E_H_BRUTUS")
-			await hud.say("SPK_SEHZADE", "D17E_M_BRUTUS_2")
+			await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_BRUTUS"], ["SPK_HALIL", "D17E_H_BRUTUS"], ["SPK_SEHZADE", "D17E_M_BRUTUS_2"]])
 			mehmed.look_target = player
-			_turn_to(mehmed)
 			var gone := _walk_bg(halil, [Vector3(8.5, 0.0, 1.0), Vector3(4.6, 0.0, -6.0), GATE_IN], 1.3)
 			_hide_when(halil, gone)
+			_birak()
 			await hud.think("SPK_TOLGA", "D17E_T_BRUTUS_2")
+	player.frozen = true
 	# Defter: şehzade masadaki defterini alıp Tolga'ya uzatır (tuğra denemeleri, surlu şehir, zincir)
 	await mehmed.reach_to(palace.notebook.global_position, 0.2)
 	palace.notebook.visible = false
 	mehmed.emote("offer")
 	player.show_prop("sehzade_notebook", 4.2)
 	await _snap("14_notebook", 0.45)
-	await hud.say("SPK_SEHZADE", "D17E_M_NOTE")
-	await hud.say("SPK_SEHZADE", "D17E_M_NOTE_2")
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_NOTE"], ["SPK_SEHZADE", "D17E_M_NOTE_2"]])
 	palace.notebook.visible = true
 	var keys := ["UI_C17E_FUT_TELL"]
 	var ids := ["told"]
@@ -1087,19 +1176,18 @@ func _library() -> void:
 	GameState.flags["edirne_future"] = fut
 	match fut:
 		"told":
-			await hud.say("SPK_TOLGA", "D17E_T_TELL")
-			await hud.say("SPK_SEHZADE", "D17E_M_TELL")
-			await hud.say("SPK_TOLGA", "D17E_T_TELL_2")
-			await hud.say("SPK_SEHZADE", "D17E_M_TELL_2")
+			await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_TELL"], ["SPK_SEHZADE", "D17E_M_TELL"], ["SPK_TOLGA", "D17E_T_TELL_2"], ["SPK_SEHZADE", "D17E_M_TELL_2"]])
 		"book":
 			player.drop_prop()             # 0.99.139: şehzadenin defteri iner, sonra tarih kitabı (defter önde kalıyordu)
+			await _yanina(mehmed, "SPK_SEHZADE")
 			player.show_prop("book", 1.0)
 			await hud.say("SPK_TOLGA", "D17E_T_BOOK")
 			var b := Items.build("book")
 			await Handover.pass_to(palace, player, mehmed, b, true)      # elden ele (kitap havada uçuyordu)
 			await _snap("15_book", 0.2, mehmed, 0.9)
 			await _beat(1.2)
-			await hud.say("SPK_SEHZADE", "D17E_M_BOOK")
+			await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_BOOK"]])
+			await _yanina(mehmed, "SPK_SEHZADE")
 			mehmed.release_item()
 			b.queue_free()
 			mehmed.reach_to(player.global_position + Vector3(0, 1.1, 0), 0.4)
@@ -1108,17 +1196,17 @@ func _library() -> void:
 			hud.bark("SPK_NIHAT", "D17E_N_BOOK", 3.0)
 			await _wait(1.0)
 		_:
+			_birak()
 			await hud.think("SPK_TOLGA", "D17E_T_SILENT")
-			mehmed.emote("nod")
-			await hud.say("SPK_SEHZADE", "D17E_M_SILENT")
+			await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_SILENT", func() -> void: mehmed.emote("nod")]])
 	# Çantadakiler: Rubik küpü (şehzade elinde çevirir, köşelerden çözer) ve selfie çubuğu (flaş, sonra karikatür)
 	if GameState.has_item("cube"):
-		await hud.say("SPK_SEHZADE", "D17E_M_CUBE")
-		player.show_prop("cube", 1.0)
-		await hud.say("SPK_TOLGA", "D17E_T_CUBE")
+		await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_CUBE"], ["SPK_TOLGA", "D17E_T_CUBE", func() -> void: player.show_prop("cube", 1.0)]])
+		await _yanina(mehmed, "SPK_SEHZADE")
 		var c := _cube(false)
 		await Handover.pass_to(palace, player, mehmed, c)
 		await _snap("16_cube", 4.4, mehmed, 0.9, 30.0)
+		_birak()
 		await _beat(1.6)
 		mehmed.release_item()
 		c.queue_free()
@@ -1126,17 +1214,15 @@ func _library() -> void:
 		mehmed.hold_item(solved)
 		await _snap("17_cube_solved", 0.3, mehmed, 0.9, 30.0)
 		Audio.sfx("ui_confirm", -10.0, 1.2)
-		await hud.say("SPK_SEHZADE", "D17E_M_CUBE_2")
+		await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_CUBE_2"]])
 		mehmed.release_item()
 		solved.queue_free()
-		await hud.say("SPK_TOLGA", "D17E_T_CUBE_2")
+		await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_CUBE_2"]])
 		GameState.note_use("cube", "cube_sehzade")
 		GameState.flags["cube_one_face"] = true      # Tolga cebinde yine çevirir, bir yüzü kalır (2026'daki küp öyle)
 		GameState.flags["edirne_cube"] = true
 	if GameState.has_item("selfie"):
-		await hud.say("SPK_TOLGA", "D17E_T_SELFIE")
-		player.show_prop("selfie_up", 2.2)
-		await hud.say("SPK_SEHZADE", "D17E_M_SELFIE")
+		await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_SELFIE"], ["SPK_SEHZADE", "D17E_M_SELFIE", func() -> void: player.show_prop("selfie_up", 2.2)]])
 		mehmed.emote("cheer")
 		await _beat(0.4)
 		Audio.sfx("camera", -2.0)
@@ -1144,15 +1230,16 @@ func _library() -> void:
 		await hud.fade_to(0.85, 0.05, Color.WHITE)
 		await hud.fade_to(0.0, 0.3, Color.WHITE)
 		mehmed.emote("write")
+		_birak()
 		await _beat(1.2)
-		await hud.say("SPK_SEHZADE", "D17E_M_SELFIE_2")
+		await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_SELFIE_2"]])
 		player.drop_prop()             # 0.99.139: selfie çubuğu iner, sonra defter (ikisi aynı anda ekrandaydı)
 		player.show_prop("sehzade_notebook_tolga", 2.6)
 		await _snap("18_selfie_note", 0.45)
 		await _beat(1.0)
 		GameState.note_use("selfie", "selfie_sehzade")
 		GameState.flags["edirne_selfie"] = true
-	await hud.say("SPK_SEHZADE", "D17E_M_TO_AVLU")
+	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_TO_AVLU"]])
 	mehmed.look_target = null
 	# Yolda anlatır: "arkadaşları" aslında rehine (eskiden "rehinelerimizi göstereyim" diyordu)
 	get_tree().create_timer(0.3 if GameState.autotest else 2.0, false).timeout.connect(func():
@@ -1224,35 +1311,29 @@ func _hostages() -> void:
 	bow.rotation_degrees = Vector3(0, 35, 90)
 	Blades.bow_parts(bow)
 	var run := _walk_bg(radu, [EdirnePalace.RADU_SPOT], 2.6)
-	await hud.say("SPK_SEHZADE", "D17E_M_AVLU")
+	await _serbest(vlad, [["SPK_SEHZADE", "D17E_M_AVLU"]], 6.5)
+	_birak()
 	await _until(run, 6.0)
 	radu.face_toward(player.global_position)
 	radu.look_target = player
 	radu.emote("wave")
-	await hud.say("SPK_RADU", "D17E_R_01")
-	mehmed.look_target = player
-	await hud.say("SPK_SEHZADE", "D17E_M_DRACUL")
-	player.shake(0.2)
-	await hud.say("SPK_TOLGA", "D17E_T_DRAC")
-	await hud.say("SPK_SEHZADE", "D17E_M_VAMP")
-	# Vlad ilk kez başını kaldırır
-	vlad.look_target = player
-	_turn_to(vlad)
-	await hud.say("SPK_VLAD", "D17E_V_01")
-	await hud.say("SPK_VLAD", "D17E_V_02")
-	mehmed.look_target = vlad
-	await hud.say("SPK_SEHZADE", "D17E_M_VLAD")
-	vlad.look_target = null       # yontmaya döner
-	await hud.say("SPK_VLAD", "D17E_V_03")
-	radu.emote("laugh")
-	await hud.say("SPK_RADU", "D17E_R_02")
-	await hud.say("SPK_RADU", "D17E_R_03")
-	vlad.look_target = radu
-	await hud.say("SPK_VLAD", "D17E_V_04")
+	await _serbest(vlad, [["SPK_RADU", "D17E_R_01"],
+		["SPK_SEHZADE", "D17E_M_DRACUL", func() -> void: mehmed.look_target = player],
+		["SPK_TOLGA", "D17E_T_DRAC", func() -> void: player.shake(0.2)],
+		["SPK_SEHZADE", "D17E_M_VAMP"],
+		["SPK_VLAD", "D17E_V_01", func() -> void: vlad.look_target = player],      # Vlad ilk kez başını kaldırır
+		["SPK_VLAD", "D17E_V_02"],
+		["SPK_SEHZADE", "D17E_M_VLAD", func() -> void: mehmed.look_target = vlad],
+		["SPK_VLAD", "D17E_V_03", func() -> void: vlad.look_target = null],        # yontmaya döner
+		["SPK_RADU", "D17E_R_02", func() -> void: radu.emote("laugh")],
+		["SPK_RADU", "D17E_R_03"],
+		["SPK_VLAD", "D17E_V_04", func() -> void: vlad.look_target = radu]], 6.5)
 	_vlad_brood()
 	vlad.look_target = player
 	mehmed.look_target = player
+	_birak()
 	await hud.think("SPK_TOLGA", "D17E_T_PANIC")
+	player.frozen = true
 	var v := await _choose(["UI_C17E_VLAD_KEBAB", "UI_C17E_VLAD_POLICY", "UI_C17E_VLAD_LEGEND", "UI_C17E_VLAD_NONE"],
 		["kebab", "policy", "legend", "none"], "vlad")
 	GameState.flags["edirne_vlad"] = v
@@ -1271,13 +1352,12 @@ func _hostages() -> void:
 				var tw := create_tween()
 				tw.tween_property(player, "global_position", player.global_position + away.normalized() * 0.7, 0.6).set_trans(Tween.TRANS_SINE)
 				await tw.finished
-			await hud.say("SPK_TOLGA", "D17E_T_NONE")
+			await _serbest(vlad, [["SPK_TOLGA", "D17E_T_NONE"]], 6.5)
 			vlad.look_target = null
 			vlad.set_activity("whittle")
+			_birak()
 			await _beat(1.4)
-			vlad.look_target = player
-			await hud.say("SPK_VLAD", "D17E_V_NONE")
-			await hud.say("SPK_TOLGA", "D17E_T_NONE_2")
+			await _serbest(vlad, [["SPK_VLAD", "D17E_V_NONE", func() -> void: vlad.look_target = player], ["SPK_TOLGA", "D17E_T_NONE_2"]], 6.5)
 			_vlad_brood()
 			await _snap("30_none", 0.4, vlad, 0.9)
 			await _beat(1.2)
@@ -1302,9 +1382,8 @@ func _vlad_up() -> void:
 ## mangalın ızgarasına dizer, ateş yanar; E basılı tutuldukça şişler döner, et kızarır (rengi çiğden kahveye), duman
 ## ve cızırtı artar. Sonra Vlad şişi alır, koklar, ısırır; Radu sevinir, şehzade tadar.
 func _kebab() -> void:
-	await hud.say("SPK_TOLGA", "D17E_T_KEB")
-	radu.emote("cheer")
-	await hud.say("SPK_RADU", "D17E_R_KEB")
+	await _serbest(vlad, [["SPK_TOLGA", "D17E_T_KEB"], ["SPK_RADU", "D17E_R_KEB", func() -> void: radu.emote("cheer")]], 6.5)
+	_birak()
 	radu.look_target = null
 	var fetch := _walk_bg(radu, RADU_TO_DOOR, 2.8)
 	# Vlad kalkar, yonttuğu dört sopayı bir demet hâlinde uzatır
@@ -1323,11 +1402,13 @@ func _kebab() -> void:
 		EsyaModel.k38_el(st, "kazik", Transform3D(Basis(Vector3.UP, k * 1.9), Vector3.ZERO))
 	vlad.hold_item(bundle, false, false)
 	await _snap("22_bundle", 0.3, vlad, 0.9)
-	await hud.say("SPK_VLAD", "D17E_V_KEB_0")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_KEB_0"]], 6.5)
+	await _yanina(vlad, "SPK_VLAD")
 	await vlad.reach_to(player.global_position + Vector3(0, 1.1, 0), 0.3)
 	vlad.release_item()
 	bundle.queue_free()
 	player.hand_gesture("reach")
+	_birak()
 	await _until(fetch, 8.0)
 	radu.visible = false             # matbaha girdi
 	await _beat(1.6)
@@ -1338,7 +1419,8 @@ func _kebab() -> void:
 	radu.face_toward(player.global_position)
 	radu.look_target = player
 	await _snap("23_tray", 0.25, radu, 0.8)
-	await hud.say("SPK_RADU", "D17E_R_KEB_BACK")
+	await _serbest(radu, [["SPK_RADU", "D17E_R_KEB_BACK"]], 6.5)
+	_birak()
 	# Sini kütüğün üstüne konur; Radu mangalın öbür yanına çekilir, Tolga mangalın başına geçer
 	if Person.YUK_ELLE:
 		# W19M onarım 2 (plan adım 16): Radu siniyi elleriyle koyar (Person.put_carry): kütüğün güneyinde, sininin konacağı
@@ -1354,7 +1436,7 @@ func _kebab() -> void:
 			tt.parallel().tween_property(tray, "global_rotation", Vector3.ZERO, 0.05 if GameState.autotest else 0.4)
 	# Kısa ve engelsiz bir çekiliş: Walker oyuncunun dibinde beklemesin diye doğrudan adımlarla
 	var aside := _walk_bg(radu, [RADU_WATCH], 1.4, true)
-	await _settle_player(COOK_SPOT, null)
+	await _gel(COOK_SPOT, "UI_OBJ17E_MANGAL")
 	await _turn(_p(EdirnePalace.BRAZIER + Vector3(0, 0.62, 0)))
 	await _until(aside, 4.0)
 	# (eskiden burada radu.face_toward(BRAZIER): look_target oyuncuyken anlık dönüp ~1 sn'de geri dönüyordu)
@@ -1402,14 +1484,14 @@ func _kebab() -> void:
 	await _step_to(vlad, mine.global_position)          # mangalın başına gelip alır (şiş 2,7 m uçuyordu)
 	await vlad.receive_item(held, mine.global_position, false, false)
 	_step_to(vlad, vlad_home, false)
+	_birak()
 	vlad.emote("sniff")
 	await _beat(1.0)
 	vlad.emote("eat")
 	Audio.sfx("chop", -18.0, 2.2)
 	await _snap("25_vlad_eat", 0.3, vlad, 1.0)
-	await hud.say("SPK_VLAD", "D17E_V_KEB")
-	radu.emote("cheer")
-	await hud.say("SPK_RADU", "D17E_R_KEB_2")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_KEB"], ["SPK_RADU", "D17E_R_KEB_2", func() -> void: radu.emote("cheer")]], 6.5)
+	_birak()
 	# Şehzade de bir şiş alır, tadar
 	var his := skewers[2].duplicate() as Node3D
 	skewers[2].visible = false
@@ -1419,10 +1501,7 @@ func _kebab() -> void:
 	await mehmed.receive_item(his, skewers[2].global_position, false, false)
 	_step_to(mehmed, mehmed_home, false)
 	mehmed.emote("eat")
-	await hud.say("SPK_SEHZADE", "D17E_M_KEB")
-	vlad.look_target = player
-	await hud.say("SPK_VLAD", "D17E_V_KEB_2")
-	await hud.say("SPK_TOLGA", "D17E_T_KEB_2")
+	await _serbest(vlad, [["SPK_SEHZADE", "D17E_M_KEB"], ["SPK_VLAD", "D17E_V_KEB_2", func() -> void: vlad.look_target = player], ["SPK_TOLGA", "D17E_T_KEB_2"]], 6.5)
 	smoke.emitting = false
 
 
@@ -1505,8 +1584,10 @@ func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMate
 ## Poliçe: Tolga poliçeyi uzatır (Vlad'ın eline geçer, okur); "kazık" dendiğinde Vlad sivri sopasını kaldırıp ona bakar;
 ## sonra poliçeyi kütüğe koyup mühür yüzüğünü basar.
 func _policy() -> void:
-	await hud.say("SPK_TOLGA", "D17E_T_POL")
+	await _serbest(vlad, [["SPK_TOLGA", "D17E_T_POL"]], 6.5)
+	_birak()
 	await _vlad_up()
+	await _yanina(vlad, "SPK_VLAD")
 	player.show_prop("policy", 1.4)
 	await _beat(1.0)
 	var paper := Node3D.new()
@@ -1515,8 +1596,7 @@ func _policy() -> void:
 	EsyaModel.k38_el(paper, "police", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
 	await Handover.pass_to(palace, player, vlad, paper, true)
 	await _snap("26_policy_read", 0.2, vlad, 1.0)
-	await hud.say("SPK_VLAD", "D17E_V_POL")
-	await hud.say("SPK_TOLGA", "D17E_T_POL_2")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL"], ["SPK_TOLGA", "D17E_T_POL_2"]], 6.5)
 	# Poliçe kütüğe; elde sivri sopa: ucuna uzun uzun bakar
 	vlad.release_item()
 	paper.queue_free()
@@ -1537,8 +1617,7 @@ func _policy() -> void:
 	vlad.hold_item(stake, false, false)
 	await _snap("27_stake", 0.3, vlad, 1.0)
 	await _beat(0.6)
-	await hud.say("SPK_VLAD", "D17E_V_POL_2")
-	await hud.say("SPK_TOLGA", "D17E_T_POL_3")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL_2"], ["SPK_TOLGA", "D17E_T_POL_3"]], 6.5)
 	vlad.release_item()
 	stake.queue_free()
 	# Mühür yüzüğü: Vlad kütüğün başında durup yüzüğü basar, kırmızı mühür kalır. Yüzünü Tolga'dan ÇEVİRMEZ:
@@ -1549,15 +1628,13 @@ func _policy() -> void:
 	await _wait(0.25)
 	Audio.sfx("stamp", -4.0, 0.9)
 	Props.ball(palace, 0.028, EdirnePalace.LOG + Vector3(0.14, 0.667, 0.05), Color("a8182a"), Vector3(1.0, 0.16, 0.9), 14)
-	await hud.say("SPK_VLAD", "D17E_V_POL_3")
-	mehmed.emote("facepalm")
-	await hud.say("SPK_SEHZADE", "D17E_M_POL")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL_3"], ["SPK_SEHZADE", "D17E_M_POL", func() -> void: mehmed.emote("facepalm")]], 6.5)
 
 
 ## Efsane: mangal yanar, Tolga ellerini ateşin önünde birleştirir; duvara kanat çırpan bir yarasa gölgesi düşer. Radu
 ## korkup ağabeyinin arkasına saklanır; Vlad gölgeye bakar, sonra not alır.
 func _legend() -> void:
-	await hud.say("SPK_TOLGA", "D17E_T_LEG")
+	await _serbest(vlad, [["SPK_TOLGA", "D17E_T_LEG"]], 6.5)
 	palace.light_brazier()
 	Audio.sfx("fire_crackle", -8.0)
 	player.hand_gesture("show")
@@ -1567,13 +1644,11 @@ func _legend() -> void:
 	_turn(bat.global_position.lerp(vlad.global_position + Vector3(0, 0.8, 0), 0.58), 0.6)
 	radu.emote("surprise")
 	await _snap("28_bat", 0.7)
-	await hud.say("SPK_RADU", "D17E_R_LEG_0")
+	await _serbest(vlad, [["SPK_RADU", "D17E_R_LEG_0"]], 6.5)
 	var hide := _walk_bg(radu, [EdirnePalace.VLAD_SPOT + Vector3(0.55, 0, 0.6)], 2.2)
 	vlad.look_target = bat
-	await hud.say("SPK_VLAD", "D17E_V_LEG")
-	_turn_to(vlad)
-	vlad.look_target = player
-	await hud.say("SPK_TOLGA", "D17E_T_LEG_2")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_LEG"], ["SPK_TOLGA", "D17E_T_LEG_2", func() -> void: vlad.look_target = player]], 6.5)
+	_birak()
 	await _until(hide, 4.0)
 	# Radu ağabeyinin arkasına çömelir (eskiden açık alanda dik duruyordu: "saklanmıyor")
 	radu.face_toward(vlad.global_position)
@@ -1589,11 +1664,11 @@ func _legend() -> void:
 		Props.box(palace, Vector3(0.006, 0.05, 0.004), EdirnePalace.LOG + Vector3(-0.12 + k * 0.05, 0.5, 0.245), Color("3a2a1a"),
 			Vector3(0, 0, -12 + k * 10))
 		await _beat(0.35)
-	await hud.say("SPK_VLAD", "D17E_V_LEG_2")
+	await _serbest(vlad, [["SPK_VLAD", "D17E_V_LEG_2"]], 6.5)
 	radu.look_target = vlad
 	radu.set_activity("")         # saklandığı yerden kalkar, sevinçle sıçrar
 	radu.emote("cheer")
-	await hud.say("SPK_RADU", "D17E_R_LEG")
+	await _serbest(vlad, [["SPK_RADU", "D17E_R_LEG"]], 6.5)
 
 
 ## Rehine odalarının duvarına düşen yarasa gölgesi: mangalın ışığında kanat çırpar (Tolga'nın el gölgesi).
@@ -1696,6 +1771,7 @@ func _bat_shadow() -> Node3D:
 
 func _escape() -> void:
 	# Halil Paşa ve muhafızlar kapıdan koşarak gelir; Halil parmağıyla gösterir
+	_birak()
 	halil.visible = true
 	halil.position = GATE_IN
 	# 0.99.140: muhafızlar Halil'in iki yanında, biraz geride (Tolga'nın bakış çizgisine dik): ikincisi tam arkasındaydı, kavuğu
@@ -1710,6 +1786,7 @@ func _escape() -> void:
 	await _walk(halil, [EdirnePalace.TOLGA_AVLU + Vector3(2.2, 0, -3.9)], 3.0)      # G32 çınarı (-8, -6): bir metre batıda
 	for r in runs:
 		await _until(r, 8.0)
+	player.frozen = true
 	halil.face_toward(player.global_position)
 	for g in guards:
 		g.face_toward(player.global_position)
@@ -1861,22 +1938,25 @@ func _aftermath() -> void:
 	hud.wet(3.5)
 	Audio.sfx("door_open", -6.0)
 	await bureau.open_lift()
-	await _wait(0.4)
-	await hud.fade_to(1.0, 0.2)
-	# 0.99.139: asansör kapısının 60 cm önünde (kapı kasası kadrajın sağ üçte birini kapatıyordu: havlu karesi)
-	player.global_position = bureau.to_global(Bureau.LIFT_OUT + Vector3(0.6, 0, 0)) + Vector3(0, 0.05, 0)
-	player.face(nihat.global_position + Vector3(0, 1.5, 0))
-	await hud.fade_to(0.0, 0.3)
+	if GameState.autotest:
+		await _wait(0.4)
+		await hud.fade_to(1.0, 0.2)
+		# 0.99.139: asansör kapısının 60 cm önünde (kapı kasası kadrajın sağ üçte birini kapatıyordu: havlu karesi)
+		player.global_position = bureau.to_global(Bureau.LIFT_OUT + Vector3(0.6, 0, 0)) + Vector3(0, 0.05, 0)
+		player.face(nihat.global_position + Vector3(0, 1.5, 0))
+		await hud.fade_to(0.0, 0.3)
+	_birak()      # kabinden kendi yürüyüp çıkar (kararmayla kapının önüne konuyordu)
 	# Damlar: sırılsıklam Tolga'nın ayağının dibine su damlar
 	for i in 3:
 		Audio.sfx("splash", -24.0, 2.6 + i * 0.2)
 		await _beat(0.25)
-	await hud.say("SPK_NIHAT", "D17E_N_BACK_1")
-	await hud.say("SPK_TOLGA", "D17E_T_BACK_1")
+	await _serbest(nihat, [["SPK_NIHAT", "D17E_N_BACK_1"], ["SPK_TOLGA", "D17E_T_BACK_1"]], 7.0)
+	await _yanina(nihat, "SPK_NIHAT", 2.4)
 	nihat.emote("offer2")
 	player.show_prop("towel", 2.2)
 	await _snap("33_towel", 1.3)      # Nihat uzatmayı bitirmiş, havlu Tolga'nın elinde (0,45 sn'de iki elin arasında yüzüyordu)
-	await hud.say("SPK_NIHAT", "D17E_N_TOWEL")
+	await _serbest(nihat, [["SPK_NIHAT", "D17E_N_TOWEL"]], 7.0)
+	_birak()
 	# Saniye masasından koşar
 	var mu := bureau.mufide
 	var mu_home := mu.position
@@ -1888,35 +1968,59 @@ func _aftermath() -> void:
 		await _bureau_walk(mu, pt, 3.0)
 	mu.face_toward(nihat.global_position)
 	await _snap("34_mufide", 0.7, mu, 1.4)      # yürüyüşten duruşa geçiş bitince (0,1 sn'de kollar salınımın açıklığındaydı)
-	await hud.say("SPK_MUFIDE", "D17E_MU_01")
-	await hud.say("SPK_NIHAT", "D17E_N_OFFICE")
+	await _serbest(nihat, [["SPK_MUFIDE", "D17E_MU_01"], ["SPK_NIHAT", "D17E_N_OFFICE"]], 7.0)
 	# Ofise: Vikipedi ekranında değişiklik farkı
-	await hud.fade_to(1.0, 0.4)
-	mu.position = mu_home
-	nihat.position = Bureau.NIHAT_OFFICE_POS
-	player.global_position = bureau.to_global(BOARD_VIEW) + Vector3(0, 0.05, 0)
 	var vlad_pick := String(GameState.flags.get("edirne_vlad", "none"))
-	var diff := wiki_diff(board, vlad_pick)
-	player.face(board.global_position)
-	await hud.fade_to(0.0, 0.5)
+	var diff: Node3D
+	if GameState.autotest:
+		await hud.fade_to(1.0, 0.4)
+		mu.position = mu_home
+		nihat.position = Bureau.NIHAT_OFFICE_POS
+		player.global_position = bureau.to_global(BOARD_VIEW) + Vector3(0, 0.05, 0)
+		diff = wiki_diff(board, vlad_pick)
+		player.face(board.global_position)
+		await hud.fade_to(0.0, 0.5)
+	else:
+		diff = wiki_diff(board, vlad_pick)
+		await _ofise_don(mu, mu_home)
 	Audio.sfx("typewriter_bell", -6.0)
-	await _wait(0.6 if GameState.autotest else 1.6)
-	nihat.look_target = player
+	nihat.look_target = board
+	await _wait(0.6 if GameState.autotest else 1.0)
 	nihat.emote("point")
-	await hud.say("SPK_NIHAT", "D17E_N_META")
-	await hud.say("SPK_TOLGA", "D17E_T_META")
-	await hud.say("SPK_NIHAT", "D17E_N_META_2")
-	for line: Array in WHAT_LINE.get(vlad_pick, WHAT_LINE["none"]):
-		await hud.say(line[0], line[1])
+	var soz: Array = [["SPK_NIHAT", "D17E_N_META", func() -> void: nihat.look_target = player], ["SPK_TOLGA", "D17E_T_META"], ["SPK_NIHAT", "D17E_N_META_2"]]
+	soz.append_array(WHAT_LINE.get(vlad_pick, WHAT_LINE["none"]))
 	# Düzeltme damgası: asıl tarih geri gelir, dipnot kalır
-	nihat.stamp()
-	Audio.sfx("stamp", -2.0)
-	await hud.say("SPK_NIHAT", "D17E_N_FIX")
+	soz.append(["SPK_NIHAT", "D17E_N_FIX", func() -> void:
+		nihat.stamp()
+		Audio.sfx("stamp", -2.0)])
+	await _serbest(nihat, soz, 8.0)
 	_wiki_fix(diff, vlad_pick)
 	await _wait(0.4)
 	await _snap("35_wiki_fixed", 0.2)
-	await hud.say("SPK_TOLGA", "D17E_T_FIX")
-	await hud.say("SPK_NIHAT", "D17E_N_FIX_2")
+	await _serbest(nihat, [["SPK_TOLGA", "D17E_T_FIX"], ["SPK_NIHAT", "D17E_N_FIX_2"]], 8.0)
+
+
+## "Ofisime. Hemen.": Nihat hızlı adımla ofisine yürür, oyuncu ardından gelir; Saniye de masasına döner (kararmayla konuyorlardı)
+func _ofise_don(mu: Person, mu_home: Vector3) -> void:
+	_birak()
+	hud.set_objective(tr("UI_OBJ17_DON"), nihat, 1.9)
+	_saniye_don(mu, mu_home)
+	nihat.look_target = null
+	for p: Vector3 in [Vector3(-0.9, 0, -30.5), Vector3(-0.7, 0, -25.0), Vector3(-0.7, 0, -17.0), Vector3(-0.7, 0, -9.0),
+			Vector3(-0.35, 0, -2.0), Vector3(0.0, 0, 0.3), Vector3(0.35, 0, 1.7), Bureau.NIHAT_OFFICE_POS]:
+		await Walker.go(nihat, bureau.to_global(p), 2.6).arrived
+	nihat.position = Bureau.NIHAT_OFFICE_POS
+	nihat.look_target = player
+	while bureau.to_local(player.global_position).z < 0.15 or player.global_position.distance_to(nihat.global_position) > 5.0:
+		await get_tree().process_frame
+	hud.set_objective("")
+	await _turn(board.global_position, 0.6)
+
+
+func _saniye_don(mu: Person, yer: Vector3) -> void:
+	await _wait(1.2)
+	for pt: Vector3 in [Vector3(0.7, 0, Bureau.LIFT_Z + 3.4), Vector3(1.4, 0, -27.6), Vector3(3.3, 0, -27.75), Vector3(5.4, 0, -27.75), yer]:
+		await _bureau_walk(mu, pt, 1.8)
 
 
 ## Büro'da yürüyüş (Saniye): Büro yerel noktasına Walker ile.

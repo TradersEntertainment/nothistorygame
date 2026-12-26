@@ -145,3 +145,24 @@ func seri(ad: String, adet: int, ara: float) -> void:
 	for i in adet:
 		await kare("%s%d" % [ad, i])
 		await bekle(ara)
+
+
+## Denetim karesi: kişiye 2,2 m yandan ve biraz yukarıdan ayrı kamerayla bakar (oturan, çömelen, kürek çekenin ayağı ve dizi)
+func yakin(kisi: Node3D, ad: String, uzak := 2.2) -> void:
+	if not is_instance_valid(kisi):
+		return
+	var c := Camera3D.new()
+	c.fov = 55.0
+	c.near = 0.03
+	ch.add_child(c)
+	var eski := pl.get_viewport().get_camera_3d()
+	for k in 2:
+		var yan := kisi.global_basis.x.normalized() * (1.0 if k == 0 else -1.0) + kisi.global_basis.z.normalized() * 0.7
+		c.global_position = kisi.global_position + yan.normalized() * uzak + Vector3(0, 1.35, 0)
+		c.look_at(kisi.global_position + Vector3(0, 0.45, 0))
+		c.current = true
+		await bekle(0.12)
+		await kare("yakin_%s%d" % [ad, k])
+	if is_instance_valid(eski):
+		eski.current = true
+	c.queue_free()

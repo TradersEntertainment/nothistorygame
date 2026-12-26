@@ -1767,7 +1767,9 @@ func _door_alcove(side: int, z: float, year: String, col: Color) -> void:
 	# Camlı vitrin (door_scenes.gd, buro_kapi) girintiyi doldurur: arkasındaki pencere, ışık, kaide ve levha görünmez, kurulmaz
 	var vitrin := ResourceLoader.exists("res://assets/models/buro_kapi/kasa.glb")
 	var floor_col := C_WALNUT.darkened(0.35) if vitrin else col.darkened(0.55)
-	Props.box(self, Vector3(1.0, 0.02, 1.04), Vector3(xm, 0.01, z), floor_col)
+	var taban := Props.box(self, Vector3(1.0, 0.02, 1.04), Vector3(xm, 0.01, z), floor_col)
+	if vitrin:      # eşiğin içi: düz renk değil, damarlı ahşap
+		Props.set_pattern(taban, C_WALNUT, "wood")
 	Props.box(self, Vector3(1.0, 0.04, 1.04), Vector3(xm, 2.36, z), col.darkened(0.7))
 	for sz: float in [-1.0, 1.0]:
 		Props.box(self, Vector3(1.0, 2.36, 0.04), Vector3(xm, 1.18, z + sz * 0.54), col.darkened(0.6))

@@ -10,6 +10,7 @@ extends Node
 ##   · Aynı anda oyuncuya en çok max_on_player rakip saldırır; ötekiler dostlarla çarpışır ya da halkada sırasını bekler.
 ## WaveRunner ve StoryDuel kurar; bölüm doğrudan da kullanabilir (giriş yolları, merdivenler).
 
+const Devir := preload("res://scripts/combat/devir.gd")
 var scene: Node3D
 var duel: Duel
 var player: Player
@@ -19,7 +20,7 @@ var allies: Array[Duelist] = []
 var max_on_player := 2
 var water_y := -INF               # güverte savaşında deniz: düşen suya gömülür
 var _t := 0.0
-## Ayaklanan askerler: {"d": Duelist, "src": kaynak asker (gizlendi), "home": Vector3, "act": String, "back": bool}
+## Ayaklanan askerler: {"d": Duelist, "src": kaynak asker (gövdesi d'nin içinde), "home": Vector3, "act": String, "back": bool}
 var _risen: Array = []
 var _cheer_t := 0.0
 var rallied_allies := 0
@@ -401,14 +402,71 @@ func arrive(d: Duelist, from: Vector3, dest: Vector3, via: Array = [], delay := 
 	pts.append(dest)
 	d.path = pts
 	d.run_speed = randf_range(3.9, 4.6)
-	if delay > 0.0:
+	if delay > 0.0 or Devir.yer_goruluyor(player, at):
 		d.visible = false
 		d.set_process(false)
 		var tw := d.create_tween()
-		tw.tween_interval(delay)
-		tw.tween_callback(func():
-			d.visible = true
-			d.set_process(true))
+		tw.tween_interval(maxf(delay, 0.05))
+		tw.tween_callback(_gorunmeden_cik.bind(d, 2.5))
+
+
+## Doğduğu yere bakılıyorsa bekler (en çok kalan sn): oyuncu başını çevirince çıkar, kadrajın ortasında belirmez
+func _gorunmeden_cik(d: Duelist, kalan: float) -> void:
+	if not is_instance_valid(d) or not d.is_inside_tree() or not d.alive():
+		return
+	if kalan > 0.0 and not GameState.autotest and Devir.yer_goruluyor(player, d.global_position):
+		var tw := d.create_tween()
+		tw.tween_interval(0.12)
+		tw.tween_callback(_gorunmeden_cik.bind(d, kalan - 0.12))
+		return
+	d.visible = true
+	d.set_process(true)
+
+
+## Oyuncunun görmediği giriş yeri: src görülmüyorsa kendisi; görülüyorsa çevresinde bir engelin ardı, moloz sırtının ötesi ya da kadrajın
+## yanı aranır (en yakını). Oyuncunun arkasında doğmaz: rakip kendi yanından gelir. Bulunamazsa src (arrive bakılmayan anı bekler).
+func gizli_giris(src: Vector3, dest: Vector3) -> Vector3:
+	var kok := src if src != Vector3.INF else dest
+	if src != Vector3.INF and not Devir.yer_goruluyor(player, src):
+		return src
+	var ileri := kok - player.global_position
+	ileri.y = 0.0
+	if ileri.length() < 0.5:
+		return src
+	ileri = ileri.normalized()
+	var yan := ileri.cross(Vector3.UP)
+	for r: float in [2.0, 3.5, 5.0, 7.0, 9.0, 12.0]:
+		for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.57, -1.57, 2.0, -2.0]:
+			var p := kok + (ileri * cos(a) + yan * sin(a)) * r
+			var op := p - player.global_position
+			op.y = 0.0
+			if op.length() < 6.0 or op.dot(ileri) < 0.0:
+				continue
+			var fy := Unclip.floor_y(player, p, 2.5, 4.5)
+			if is_nan(fy) or absf(fy - kok.y) > 0.8 * r + 0.6:
+				continue
+			p.y = fy
+			if Devir.yer_goruluyor(player, p) or Unclip.in_solid(player, p, 0.3) or Unclip.crowded(player, p, 0.6) or not _yol_acik(p, kok):
+				continue
+			return p
+	return src
+
+
+## p'den q'ya koşulur mu: 3 m'lik parçalarla gövde boyu geçer, basılacak zemin var, eğim koşulabilir
+func _yol_acik(p: Vector3, q: Vector3) -> bool:
+	var n := maxi(1, ceili(Vector2(q.x - p.x, q.z - p.z).length() / 3.0))
+	var once := p
+	for i in range(1, n + 1):
+		var s := p.lerp(q, float(i) / n)
+		if i < n:
+			var fy := Unclip.floor_y(player, s, 2.0, 3.0)
+			if is_nan(fy):
+				return false
+			s.y = fy
+		if absf(s.y - once.y) > 2.4 or not walkable(once, s):
+			return false
+		once = s
+	return true
 
 
 ## from çevresinde gövde sığan, altında görünen zemin olan boş bir yer (oyuncunun çevresinde değil: giriş noktasının).
@@ -528,7 +586,7 @@ func rally(center: Vector3, radius := 16.0, max_allies := 4, max_foes := 0, foe_
 			pending_foes += 1
 		var tw := create_tween()
 		tw.tween_interval(delay)
-		tw.tween_callback(_raise.bind(n, d))
+		tw.tween_callback(_raise_durunca.bind(n, d, Vector3.INF, 1.6))
 	if GameState.autotest:
 		print("RALLY scene=%s allies=%d foes=%d cands=%d" % [scene.scene_file_path.get_file(), rallied_allies, rallied_foes, cands.size()])
 	return out
@@ -546,7 +604,7 @@ func _eligible(n: Node, center: Vector3, radius: float) -> bool:
 		if anc is Assault or anc is CannonCrew or anc.has_meta("no_rally"):
 			return false
 		anc = anc.get_parent()
-	for m in ["spk", "speaker", "no_rally", "climber", "corpse", "airborne", "no_ground", "carried", "named"]:
+	for m in ["spk", "speaker", "no_rally", "climber", "corpse", "airborne", "no_ground", "carried", "named", "devir_donuyor"]:
 		if p.has_meta(m):
 			return false
 	if p is Person:
@@ -600,10 +658,7 @@ func _make_risen(n: Node3D, team: int, foe_skill: float) -> Duelist:
 	var byz := s == "byz"
 	var shield := byz or hash(n.name) % 2 == 0
 	var sk := clampf((0.42 if team == 0 else foe_skill) + GameState.diff("foe_skill") * (0.0 if team == 0 else 1.0), 0.1, 0.9)
-	var d := Duelist.new(look_of(n), "spathion" if byz else "kilij", sk, shield)
-	# Adı olan kişi (26o'da Hasan) dövüş gövdesinde de kendisi görünür (başka yüz ve giysiyle kuruluyordu)
-	if n.has_meta("dovus_spk"):
-		d.body.set_meta("spk", n.get_meta("dovus_spk"))
+	var d := Duelist.new({}, "spathion" if byz else "kilij", sk, shield, n)      # askerin kendi gövdesi (Devir)
 	d.team = team
 	d.name_key = "SPK_DEFENDER" if byz else ("SPK_AZAP" if str(n.get("hat")) in ["azap", "turban"] else "SPK_JANISSARY")
 	if team == 0:
@@ -616,6 +671,20 @@ func _make_risen(n: Node3D, team: int, foe_skill: float) -> Duelist:
 	return d
 
 
+## Yürüyen asker önce durur (en çok kalan sn beklenir), sonra gövdesi devralınır: yürüyüşünü süren betik dövüşen gövdeyi çekiştirmesin
+func _raise_durunca(n: Node3D, d: Duelist, son: Vector3, kalan: float) -> void:
+	if is_instance_valid(n) and n.is_inside_tree() and is_instance_valid(d):
+		var p := n.global_position
+		if son == Vector3.INF or (kalan > 0.0 and p.distance_to(son) > 0.02):
+			var tw := create_tween()
+			tw.tween_interval(0.08)
+			tw.tween_callback(_raise_durunca.bind(n, d, p, kalan - 0.08))
+			return
+	_raise(n, d)
+
+
+## n'yi dövüştürür. d onun gövdesiyle kurulduysa (Duelist.new(..., govde)) gövde devralınır: kimse gizlenmez, yeni kişi kurulmaz.
+## d'nin kendi gövdesi varsa (eski yol: 36b'nin seçtiği görünüş) n gizlenir, d onun yerine geçer.
 func _raise(n: Node3D, d: Duelist) -> void:
 	if is_instance_valid(d) and d.team == 1:
 		pending_foes = maxi(0, pending_foes - 1)
@@ -631,8 +700,15 @@ func _raise(n: Node3D, d: Duelist) -> void:
 	elif n is Soldier:
 		act = (n as Soldier).pose
 	var xf := n.global_transform
-	n.visible = false
-	n.process_mode = Node.PROCESS_MODE_DISABLED
+	if d.body == n:
+		Devir.al(d, n, scene)
+		# Adı olan kişi (26o'da Hasan) dövüşürken de o konuşmacıdır; işaret dövüşle kalkar
+		if n.has_meta("dovus_spk") and not n.has_meta("spk"):
+			n.set_meta("spk", n.get_meta("dovus_spk"))
+			d.devir["spk_gecici"] = true
+	else:
+		n.visible = false
+		n.process_mode = Node.PROCESS_MODE_DISABLED
 	d.position = xf.origin
 	scene.add_child(d)
 	d.global_position = xf.origin
@@ -678,14 +754,15 @@ func _tick_return(delta: float) -> void:
 			r["t"] = 0.0          # düşen oyuncuyu geriye çekiyor (Dusus): bitirince döner
 			continue
 		if d.path.is_empty() or float(r["t"]) > 6.0:
-			var n = r["src"]
+			# Yolda takılan asker göz önünde yerine sıçramaz: görülmüyorken yerine konur, görülüyorsa yürümeyi sürdürür
+			var uzak: bool = Vector2(d.global_position.x - r["home"].x, d.global_position.z - r["home"].z).length() > 1.5
+			if uzak and not d.devir.is_empty() and float(r["t"]) < 25.0 and Devir.goruluyor(d):
+				if d.path.is_empty():
+					var pts: Array[Vector3] = [r["home"]]
+					d.path = pts
+				continue
 			r["back"] = false
-			if n != null and is_instance_valid(n):
-				n.visible = true
-				n.process_mode = Node.PROCESS_MODE_INHERIT
-				if n.get("look_target") != null:
-					n.set("look_target", null)
-			d.queue_free()
+			_yerine(r, uzak)
 
 
 ## Bölüm sahneyi değiştirirken (ışınlama, kararma): dönüşü beklemeden herkes yerine.
@@ -696,11 +773,24 @@ func restore_now() -> void:
 		if n == null:
 			continue                  # yardıma gelen taze dost: dövüşten sonra nefeslenip kalır (konuşanın önünden çekilir)
 		if is_instance_valid(d) and d.alive():
-			if n != null and is_instance_valid(n):
-				n.visible = true
-				n.process_mode = Node.PROCESS_MODE_INHERIT
-			d.queue_free()
+			_yerine(r, true)
 	_risen.clear()
+
+
+## Ayaklanan asker yeniden kendi işinde. hemen: geçişsiz, eski yerinde
+func _yerine(r: Dictionary, hemen: bool) -> void:
+	var d: Duelist = r["d"]
+	var n = r["src"]
+	allies.erase(d)
+	foes.erase(d)
+	if not d.devir.is_empty():
+		Devir.birak(d, hemen)
+	elif n != null and is_instance_valid(n):
+		n.visible = true
+		n.process_mode = Node.PROCESS_MODE_INHERIT
+		if n.get("look_target") != null:
+			n.set("look_target", null)
+	d.queue_free()
 
 
 # ---------------------------------------------------------------- kuşatma merdivenleri

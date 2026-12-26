@@ -78,6 +78,7 @@ var _sayac := false                # atlıların süresi işliyor (konuşma biti
 var _donen := {}                   # geri dönen atlılar: sıra → kalan yol noktaları
 var _esir := false                 # Leon atlının terkisinde
 var _nal_t := 0.0
+const DEVIR := preload("res://scripts/combat/devir.gd")
 var _melee: Melee                  # süren çarpışmanın savaş katmanı
 var _dost_bekle: Array[Person] = []      # çarpışmaya katılacak, henüz ovaya inmemiş adamlar
 var _yer36 := {}                   # kişi → siperin önündeki yeri
@@ -1068,8 +1069,11 @@ func _giust_yerinde() -> void:
 			continue
 		var d = r["d"]
 		if is_instance_valid(d) and d.alive():
-			giust.global_position = Vector3(d.global_position.x, _walk_y(d.global_position), d.global_position.z)
-			giust.rotation = Vector3(0, d.global_rotation.y, 0)
+			var yer := Vector3(d.global_position.x, _walk_y(d.global_position), d.global_position.z)
+			var don: float = d.global_rotation.y
+			DEVIR.birak(d, true, false, true)
+			giust.global_position = yer
+			giust.rotation = Vector3(0, don, 0)
 			d.queue_free()
 		giust.visible = true
 		giust.process_mode = Node.PROCESS_MODE_INHERIT
@@ -1097,22 +1101,19 @@ func _dost_yokla(delta: float) -> void:
 			continue               # köprüde: ovaya inince katılır
 		_dost_bekle.erase(m)
 		_yurume_dur(m)
-		var d := Duelist.new(Melee.look_of(m), "spathion", 0.45, m == men[0])
+		var d := Duelist.new({}, "spathion", 0.45, m == men[0], m)      # aynı adam: kendi gövdesi (Devir)
 		d.name_key = "SPK_DEFENDER"
 		d.max_hp = 110.0 + DOST_CEKIL
 		d.hp = d.max_hp
 		d.damage = 16.0
 		d.team = 0
-		for k: String in ["gderi_tip", "gderi_tohum"]:      # aynı adam: modeli de aynı
-			if m.has_meta(k):
-				d.body.set_meta(k, m.get_meta(k))
 		if m == giust:
 			d.name_key = "SPK_GIUST"
-			d.body.set_meta("spk", "SPK_GIUST")
 		_melee._raise(m, d)
 		# Dövüşten sonra siperin önündeki yerine döner
-		m.global_position = _yerde(_yer36.get(m, m.global_position))
-		(_melee._risen.back() as Dictionary)["home"] = m.global_position
+		var ev := _yerde(_yer36.get(m, d.global_position))
+		DEVIR.yeni_yer(d, ev)
+		(_melee._risen.back() as Dictionary)["home"] = ev
 	for r: Dictionary in _melee._risen:
 		var d = r["d"]
 		if r["back"] or not is_instance_valid(d) or not d.alive() or d.hp > DOST_CEKIL:
@@ -1132,7 +1133,7 @@ func _dost_yokla(delta: float) -> void:
 	var bakan: Array[Person] = [giust]
 	bakan.append_array(men)
 	for p in bakan:
-		if not p.visible or _walking.has(p):
+		if not p.visible or _walking.has(p) or p.get_parent() is Duelist:
 			continue
 		var yakin := INF
 		var yon := Vector3.ZERO

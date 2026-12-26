@@ -555,7 +555,7 @@ func _start_assault() -> void:
 				assault.volley(Vector3(wx, sur.dis_yol_y(), sur.dis_yol_z()), 3.0, 12, true)
 			side += 1
 		if randf() < 0.02:
-			Vfx.explosion(walls, Vector3(randf_range(-12, 12), sur.teras_y() + 3.0, 24.0), 0.4)
+			Gecit.gulle_duser(walls, sur, -12.0, 12.0, 0.5)
 			Audio.sfx("explosion_small", -12.0)
 	_ok_bitti = true
 	_update_objective()
@@ -565,7 +565,7 @@ func _start_assault() -> void:
 		if carrying == "arrows":
 			_drop()
 	for i in 4:
-		Vfx.explosion(walls, Vector3(randf_range(-10, 10), sur.teras_y() + 2.0, 26.0 if sur.eski_mi else sur.hendek_z0() - 1.0), 0.6)
+		Gecit.gulle_duser(walls, sur, -10.0, 10.0, 0.7)
 		Audio.sfx("explosion_small", -6.0)
 		await get_tree().create_timer(0.35, false).timeout
 	await _gun_phase()
@@ -1045,7 +1045,7 @@ func _gun_phase() -> void:
 		runners.append({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("b3262d"), Color("7a5a3a")][i], "hat": "turban",
 			"path": path, "delay": i * 2.2})
 	player.face(look)
-	var atis := {"runners": runners, "ground": LandWalls.outside_y if sur.eski_mi else sur.dis_zemin_y,
+	var atis := {"runners": runners, "kosar_biter": true, "ground": LandWalls.outside_y if sur.eski_mi else sur.dis_zemin_y,
 		"objective": tr("UI_OBJ20_GUN") % 4, "look": look,
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D20_T_GUN_BAD"]])}
 	atis["hazir"] = await GunRange.hazirla(self, player, atis)      # koşanlar gizli kurulur

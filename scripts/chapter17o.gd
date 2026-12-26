@@ -617,8 +617,8 @@ func _run() -> void:
 		phase = "drill"
 		hud.say_chain(([["SPK_TOLGA", "D17O_T_SPOT"]] if shot == 0 else []) + [["SPK_TOPCU", "D17O_A_LOAD_%d" % (shot + 1)]])
 		gun_crew.objective_head = tr("UI_OBJ17O_GUN")
+		gun_crew.helped = false      # başlatmadan önce: ikinci atışta işaret ilk adım yerine nişan yerini gösteriyordu
 		drill.start(0.3 + shot * 0.15, 0.2)
-		gun_crew.helped = false
 		if shot == 1 and not GameState.autotest:
 			_barut_hazir()
 		# Fusta doldurma boyunca durmadan sokulur (20 sn'de gelip topun önünde oyuncuyu bekliyordu)
@@ -818,6 +818,7 @@ const KAYIK_ATIS := Vector3(9.5, 0.0, 18.0)
 ## Ateş çömleği yoktan patlamaz: karanlıktan küçük bir kayık sokulur, içindeki gemici yanan çömleği kaldırıp atar
 var _kayik_at: Person
 var _kayik_vardi := false
+var _kayik_comlek: Node3D
 var _haber := false
 
 func _kundakci_kur() -> void:
@@ -844,14 +845,11 @@ func _kundakci_kur() -> void:
 	for s: float in [-1.0, 1.0]:
 		ok.append([OarGrip.make_oar(g, Vector3(s * 0.72, 0.68, 0.66), s, 0.62, 1.7, 0.03, Vector2(0.45, 0.16), 0.12), "auto"])
 	OarGrip.attach(kur, ok)
-	var fn := Olay.comlek(self)      # yaklaşırken çömlek elinde yanar: karanlıkta önce bu ışık görülür
-	_elde(fn, at)
+	_kayik_comlek = Olay.comlek_tut(self, at)      # yaklaşırken çömlek elinde yanar: karanlıkta önce bu ışık görülür
 	_kayik_at = at
 	await _kayik_sur(g, Vector3(2.0, 0, 47.0), 5.2)
 	await _kayik_sur(g, KAYIK_ATIS, 5.2)
 	_kayik_vardi = true
-	if is_instance_valid(fn):
-		fn.queue_free()
 
 
 ## Oyuncu kayığı görünce haber verir: yan toplar ona döner, askerler kovalara önceden koşar (yalnız seyrediyordu)
@@ -862,7 +860,8 @@ func _haber_ver() -> void:
 	Stage.face(topcu, _kayik.global_position)
 	topcu.emote("point")
 	for y in _yan:
-		y.call("at_simdi", _kayik.global_position + Vector3(randf_range(-6.0, 6.0), 0.0, randf_range(3.0, 7.0)))
+		var sap := Vector3(randf_range(-6.0, 6.0), 0.0, randf_range(3.0, 7.0))
+		y.call("at_simdi", func() -> Vector3: return _kayik.global_position + sap if is_instance_valid(_kayik) and _kayik.is_inside_tree() else Vector3.INF)
 	_start_brigade()
 	hud.set_objective(tr("UI_OBJ17O_KOVAKOS"), BUCKETS + Vector3(0, 1.0, 0))
 
@@ -884,16 +883,10 @@ func _kundakci() -> void:
 	hud.set_prompt("")
 	if not is_instance_valid(at):
 		return
-	await Olay.comlek_at(self, at, FIRE_GALLEY + Vector3(-1.6, YANGIN_Y - 0.6, 0.2), 0.9, 3.6)
+	await Olay.comlek_at(self, at, FIRE_GALLEY + Vector3(-1.6, YANGIN_Y - 0.6, 0.2), 0.9, 3.6, _kayik_comlek)
 	if not _haber:
 		hud.set_objective("")
 	_kayik_kac(g)
-
-
-func _elde(n: Node3D, kisi: Node3D) -> void:
-	while is_instance_valid(n) and is_instance_valid(kisi):
-		n.global_position = Olay.iki_el(kisi) + Vector3(0, 0.05, 0)
-		await get_tree().process_frame
 
 
 func _kayik_sur(g: Node3D, yer: Vector3, hiz: float) -> void:
@@ -980,7 +973,7 @@ func _shot(n: int) -> void:
 			await get_tree().process_frame
 			if not get_tree().paused:
 				bt += get_process_delta_time()
-		await _yan[1].call("at_simdi", coco_boat.global_position + Vector3(0, 0.8, 0))
+		await _yan[1].call("at_simdi", func() -> Vector3: return coco_boat.global_position + Vector3(0, 0.8, 0))
 		hitp = coco_boat.global_position      # fusta o arada yol aldı
 	# Coco'nun fustası vurulur (tarih). Kimin topuyla olduğunu isabet belirler.
 	Olay.kiymik(self, hitp + Vector3(0, 0.6, 0), 1.8)      # taş gülle patlamaz: bordayı kırar, su fışkırır
@@ -994,6 +987,13 @@ func _shot(n: int) -> void:
 	fire.omni_range = 20.0
 	fire.position = Vector3(0, 2.0, 0)
 	coco_boat.add_child(fire)
+	# Alevin kendisi de görünür: 57 m'den batan gemi karanlıkta seçilmiyordu (yalnız ışığı vardı)
+	for k in 3:
+		var al := Flame.blaze(coco_boat, 0.4, 1.8 - 0.3 * k, Vector3(0.3 * (k - 1), 0.75, -1.4 + 1.5 * k))
+		get_tree().create_timer(4.4 + 0.5 * k, false).timeout.connect(func() -> void:
+			if is_instance_valid(al):
+				Vfx.steam(self, al.global_position, true, 3.0)
+				al.queue_free())
 	_coco_sunk = true
 	_kaciyor = true         # öteki iki gemi döner, karanlığa çekilir
 	_wreck_swimmers()
@@ -1464,6 +1464,7 @@ func _dawn() -> void:
 	await hud.card([[tr("UI_CH17O_DAWN"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	_safak(quick)      # gök, ekran karanlıkken ağarır
+	_safak_yerleri()
 	await hud.fade_to(0.0, 1.0)
 	player.frozen = false      # şafakta kıyı serbest (30 sn kilitli dinleniyordu)
 	await hud.soz_akisi([["SPK_TOPCU", "D17O_A_DAWN_SAVED" if quick else "D17O_A_DAWN"], ["SPK_TOLGA", "D17O_T_END"]])    # kurtulan kadırgaya "yandı" denmesin
@@ -1473,17 +1474,51 @@ func _dawn() -> void:
 		if GameState.autotest:
 			player.global_position = KADRI_AT + Vector3(-0.4, 0.05, -2.0)
 			player.face(kadri.global_position + Vector3(0, 1.5, 0))
-		else:
-			await _kadriye_git()
-		await hud.soz_akisi([["SPK_KADRI", "D17O_K_DAWN" if quick else "D17O_K_DAWN_BURNED"]], {"konusan": kadri, "menzil": 5.0})
+		var yaninda := GameState.autotest or await _kadriye_git()
+		await hud.soz_akisi([["SPK_KADRI", "D17O_K_DAWN" if quick else "D17O_K_DAWN_BURNED"]], {"konusan": kadri, "menzil": 5.0} if yaninda else {})
+		hud.set_objective("")
 	await hud.soz_akisi([["SPK_NIHAT", "D17_N_END_ANY"]])     # kalan kayıt sayısı tarafa ve yola göre değişir (Siege.ORDER)
 	player.frozen = true
 	_outcome = "17O.1" if quick else "17O.2"
 	Siege.record(17, _photo, "SIEGE_NOTE_17O_%s" % _outcome.split(".")[1])
 
 
-## Kadri'nin yanına oyuncu kendi yürür (kararıp yanında beliriyordu); oyalanırsa Kadri gelir
-func _kadriye_git() -> void:
+## Karanlıkta: gece boyu kova taşıyanlar kıyıda oturmuş dinlenir, Topçubaşı oyuncunun yanına gelmiştir (şafak sözü 5-15 m
+## geriden, görünmeyen birinden geliyordu); arkasında yanan kadırga görünür
+func _safak_yerleri() -> void:
+	if GameState.autotest:
+		return
+	var pp := player.global_position
+	for i in _chain.size():
+		var s := _chain[i]
+		if not is_instance_valid(s):
+			continue
+		var yer := Vector3(9.4 + i * 1.15, 0, -5.4 - (i % 2) * 1.1)
+		if Vector2(yer.x - pp.x, yer.z - pp.z).length() < 1.8:
+			yer.z -= 2.4
+		s.position = yer
+		s.rotation.y = 0.35 * float(i % 3 - 1)
+		s.look_target = null
+		s.rig.activity = "sit_ground"
+	var ali := Vector3.ZERO
+	if absf(pp.x - FIRE_GALLEY.x) < 1.4 and pp.z > -2.4:      # iskelede: gemiyle oyuncunun arasında, yana kaçık
+		var ileri := pp.z + 2.0 < 4.2
+		ali = Vector3(FIRE_GALLEY.x + (0.6 if pp.x < FIRE_GALLEY.x else -0.6), 0, pp.z + 2.0 if ileri else pp.z - 2.0)
+		ali.y = 0.5 * clampf((ali.z + 2.25) / 1.8, 0.0, 1.0)
+	else:
+		var d := ((FIRE_GALLEY - pp) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, 0.42)
+		ali = Vector3(pp.x + d.x * 2.2, 0, minf(pp.z + d.z * 2.2, -0.6))
+	topcu.remove_meta("stage_walk")
+	topcu.rig.activity = ""
+	topcu.global_position = ali
+	topcu.look_target = player
+	Stage.face(topcu, pp)
+	player.face((ali + Vector3(0, 1.5, 0)).lerp(FIRE_GALLEY + Vector3(0, 1.2, 0), 0.12))
+
+
+## Kadri'nin yanına oyuncu kendi yürür (kararıp yanında beliriyordu); oyalanırsa Kadri gelir. Döner: yanına vardı mı (dakika
+## dolduysa hedef durur, söz oyuncuyu beklemeden söylenir: hedef siliniyor, söz de hiç başlamıyordu)
+func _kadriye_git() -> bool:
 	var t := 0.0
 	var geldi := false
 	hud.set_objective(tr("UI_PROMPT_TALK_TO") % tr("SPK_KADRI"), kadri, 1.9)
@@ -1496,7 +1531,10 @@ func _kadriye_git() -> void:
 			geldi = true
 			kadri.emote("wave")
 			Stage.approach(kadri, player.global_position, 1.8, 2.0)
-	hud.set_objective("")
+	var vardi := player.global_position.distance_to(kadri.global_position) <= 2.7
+	if vardi:
+		hud.set_objective("")
+	return vardi
 
 
 func _alev_kapa() -> void:

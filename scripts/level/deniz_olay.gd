@@ -51,12 +51,18 @@ static func _don(kisi: Node3D, yer: Vector3, k: float) -> void:
 		kisi.global_rotation.y = lerp_angle(kisi.global_rotation.y, atan2(to.x, to.z), clampf(k, 0.0, 1.0))
 
 
-## Oyun zamanıyla (menüde duran) bir kare bekler; geçen süreyi verir
-static func _kare(host: Node) -> float:
-	await host.get_tree().process_frame
-	while host.is_inside_tree() and host.get_tree().paused:
-		await host.get_tree().process_frame
-	return host.get_process_delta_time() if host.is_inside_tree() else 0.0
+## Oyun zamanıyla (menüde duran) bir kare bekler; geçen süreyi verir. Sahne gittiyse -1: çağıran hemen döner
+## (statik işlev sahneyle durmaz; "Bölümü yeniden oyna"da silinmiş sahneye dokunuyordu)
+static func _kare(host: Variant) -> float:
+	if not is_instance_valid(host) or not (host as Node).is_inside_tree():
+		return -1.0
+	var agac := (host as Node).get_tree()
+	await agac.process_frame
+	while is_instance_valid(host) and (host as Node).is_inside_tree() and agac.paused:
+		await agac.process_frame
+	if not is_instance_valid(host) or not (host as Node).is_inside_tree():
+		return -1.0
+	return (host as Node).get_process_delta_time()
 
 
 ## Alevli çömlek (elde ve havada): ağzında alev, ışığı karanlıkta atanın yüzünü gösterir
@@ -75,22 +81,43 @@ static func comlek(host: Node3D) -> Node3D:
 	return pot
 
 
+## Kişi yanan çömleği karnının önünde iki yanından tutar (kayıkta yaklaşırken, sırasını beklerken). Döner: çömlek; atmak için
+## comlek_at(…, çömlek). Bırakmak: çömleği sil ve Stage.grip_release(kisi)
+static func comlek_tut(host: Node3D, kisi: Node3D) -> Node3D:
+	var pot := comlek(host)
+	var koy := func() -> void:
+		pot.global_transform = Transform3D(Basis(kisi.global_basis.get_rotation_quaternion()), kisi.global_transform * Vector3(0, 0.98, 0.4))
+	koy.call()
+	var tw := pot.create_tween().set_loops()      # tutuştan önce kurulur: el, çömleğin bu karedeki yerini sarar
+	tw.tween_method(func(_t: float) -> void:
+		if is_instance_valid(kisi) and not pot.has_meta("atiliyor"):
+			koy.call(), 0.0, 1.0, 1.0)
+	Stage.grip_hold(kisi, pot, [Vector3(-0.15, -0.03, 0), Vector3(0.15, -0.03, 0)])
+	return pot
+
+
 ## Kişi çömleği iki eliyle başının üstüne kaldırır (kaldir sn, gözle görülür), hedefe savurur. hedef: Vector3. Düşünce döner.
-static func comlek_at(host: Node3D, kisi: Node3D, hedef: Vector3, kaldir := 1.1, tepe := 4.0) -> void:
+## eldeki: comlek_tut'un çömleği (verilmezse yenisi yakılır)
+static func comlek_at(host: Node3D, kisi: Node3D, hedef: Vector3, kaldir := 1.1, tepe := 4.0, eldeki: Node3D = null) -> void:
 	if not is_instance_valid(kisi):
 		return
 	var hizli := Stage.fast()
-	var pot := comlek(host)
-	pot.global_position = iki_el(kisi)
+	var pot := eldeki if is_instance_valid(eldeki) else comlek(host)
+	pot.set_meta("atiliyor", true)
+	Stage.grip_release(kisi)
+	var bas := pot.global_position if pot == eldeki else iki_el(kisi)
+	pot.global_position = bas
 	is_ver(kisi, "throw_up")
 	var t := 0.0
 	while t < (0.05 if hizli else kaldir):
 		var d: float = await _kare(host)
+		if d < 0.0:
+			return
 		if not is_instance_valid(kisi) or not is_instance_valid(pot):
 			return
 		t += maxf(d, 0.0005)
 		_don(kisi, hedef, d * 7.0)
-		pot.global_position = iki_el(kisi) + Vector3(0, 0.12, 0)
+		pot.global_position = bas.lerp(iki_el(kisi) + Vector3(0, 0.12, 0), clampf(t / 0.3, 0.0, 1.0))
 	var a := pot.global_position
 	is_ver(kisi, "throw_down")
 	Audio.sfx_at("heave_shout", kisi, -8.0, 1.15)
@@ -107,6 +134,8 @@ static func _uc(host: Node3D, n: Node3D, a: Vector3, b: Vector3, sure: float, te
 	var t := 0.0
 	while t < sure:
 		var d: float = await _kare(host)
+		if d < 0.0:
+			return
 		if not is_instance_valid(n):
 			return
 		t += maxf(d, 0.0005)
@@ -130,6 +159,8 @@ static func kanca_at(host: Node3D, kisi: Node3D, ust: Vector3, cevir := 0.9, tep
 	var t := 0.0
 	while t < (0.05 if hizli else cevir):
 		var d: float = await _kare(host)
+		if d < 0.0:
+			return
 		if not is_instance_valid(kisi) or not is_instance_valid(kn) or not is_instance_valid(ip):
 			return
 		t += maxf(d, 0.0005)
@@ -146,6 +177,8 @@ static func kanca_at(host: Node3D, kisi: Node3D, ust: Vector3, cevir := 0.9, tep
 	t = 0.0
 	while t < sure:
 		var d: float = await _kare(host)
+		if d < 0.0:
+			return
 		if not is_instance_valid(kn) or not is_instance_valid(ip) or not is_instance_valid(kisi):
 			break
 		t += maxf(d, 0.0005)
@@ -187,6 +220,8 @@ static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, 
 	var iz := 0.0
 	while t < sure:
 		var d: float = await _kare(host)
+		if d < 0.0:
+			return
 		if not is_instance_valid(b):
 			return
 		t += maxf(d, 0.0005)

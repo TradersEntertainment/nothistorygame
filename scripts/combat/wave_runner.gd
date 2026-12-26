@@ -164,9 +164,9 @@ static func run(scene: Node3D, hud: Hud, player: Player, waves: Array, p_blade :
 		for d in duel.alive_enemies():
 			d.hp = 0.0
 			if d.climbing():
-				d.visible = false
-				d.set_process(false)
-			d.withdraw()
+				d.merdivenden_in()
+			else:
+				d.withdraw()
 			leaving.append(d)
 		# Sonraki dalga gelecekse kılıç elde kalır (keep_drawn); son dalgada ya da yenilgide kılıç kınına
 		if duel.active:
@@ -398,6 +398,9 @@ static func _enter(scene: Node3D, player: Player, melee: Melee, sp: Dictionary, 
 		src = (from as Array)[i % (from as Array).size()]
 	if src == Vector3.INF:
 		src = melee.auto_entry(dest)
+	# Giriş noktası oyuncunun gözü önündeyse rakip orada belirmez: yakındaki bir engelin ardından ya da kadrajın dışından koşar gelir
+	var ara := src
+	src = melee.gizli_giris(src, dest)
 	if src == Vector3.INF:
 		# Giriş yolu bulunamadı (dar yer): dövüş yerinde doğar
 		d.position = dest
@@ -414,6 +417,8 @@ static func _enter(scene: Node3D, player: Player, melee: Melee, sp: Dictionary, 
 		via = (via as Array)[i % (via as Array).size()]
 	var grp: int = w.get("group", int(w.get("max_active", 3)) + 2)
 	var sira := float(i) * float(w.get("stagger", 0.0)) if i < grp else 0.0      # takviye (düşenin yerine) beklemez
+	if ara != Vector3.INF and src != ara:
+		via = [ara] + (via as Array)
 	melee.arrive(d, src, dest, via, float(i % 4) * 0.35 + sira)
 	melee.add_foe(d)
 	return d

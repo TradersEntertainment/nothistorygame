@@ -348,7 +348,11 @@ func _house_phase() -> void:
 		if not _acilis_soz:
 			await hud.say_chain([["SPK_NIHAT", "D31O_N_01"], ["SPK_TOLGA", "D31O_T_01"]])
 		await hud.soz_bitsin()
-		# Tellal gür sesle bağırır: otuz metreden duyulur; çoktan geride kaldıysa seslenmez
+		# Tellal gür sesle bağırır: otuz metreden duyulur. Daha uzakta, karşıdan geliyorsa yaklaşması beklenir (ilk sözleri
+		# geçen oyuncuda ferman hiç söylenmiyordu); çoktan geride kaldıysa seslenmez
+		while is_instance_valid(player) and is_instance_valid(_tellal) and player.global_position.z > _tellal.global_position.z \
+				and _flat_d(player.global_position, _tellal.global_position) >= 34.0:
+			await get_tree().process_frame
 		if is_instance_valid(player) and is_instance_valid(_tellal) and _flat_d(player.global_position, _tellal.global_position) < 34.0:
 			await hud.say_chain([["SPK_HERALD", "D31O_HR_01"]])
 		acilis["bitti"] = true).call()
@@ -417,6 +421,7 @@ func _house_phase() -> void:
 		azap.face_toward(player.global_position)
 		# Molozu söken Kadri yanlarında (sözü otuz metre ötedeki kazanın başından geliyordu)
 		kadri.set_activity("")
+		Stage.grip_release(kadri)      # süre, çocuk ipten alınırken bittiyse kolları ona kilitli kalmasın
 		kadri.global_position = Vector3(3.1, 0.0, -77.6)
 		kadri.look_target = player
 		kadri.face_toward(player.global_position)
@@ -1402,6 +1407,8 @@ func _seyhe_yuru() -> void:
 
 
 ## İlk doğru işaret bulununca şeyh ve dervişler üç işaretin arasına, kazı yerine yürür
+var _seyh_w: Walker
+
 func _seyh_yuru() -> void:
 	if _seyh_yolda:
 		return
@@ -1417,6 +1424,8 @@ func _seyh_yuru() -> void:
 			p.face_toward(DIG)
 			continue
 		var w := Walker.go(p, to, 1.35 if i == 0 else 1.45)
+		if i == 0:
+			_seyh_w = w
 		w.arrived.connect(func() -> void:
 			if is_instance_valid(p):
 				p.face_toward(DIG))
@@ -1455,6 +1464,7 @@ func _eyup_phase() -> void:
 		await hud.soz_akisi([["SPK_AKSEMSEDDIN", "D31O_AK_01"]], {"konusan": aksem, "menzil": 9.0})
 	player.frozen = false
 	_isaret_acik = true
+	player.odak_yenile()      # söz biterken bir işarete bakıyorsa istemi hemen çıksın
 	hud.say_chain([["SPK_TOLGA", "D31O_T_03"]])
 	var left := SUN_TIME
 	var bot_t := 0.0
@@ -1496,8 +1506,17 @@ func _eyup_phase() -> void:
 		await Stage.walk_player(player, DIG + Vector3(1.6, 0, 0.8), 0.0, DIG + Vector3(0, 0.3, 0), 3.0)
 	else:
 		hud.set_objective(tr("UI_OBJ31O_YER"), DIG + Vector3(0, 1.0, 0))
-		while _flat_d(player.global_position, DIG) > 2.8 or _flat_d(aksem.global_position, DIG) > 3.0:
+		# Yolu kesilen şeyh (oyuncu önünde durdu, taşa takıldı) olduğu yerde kalıyor, bölüm ilerlemiyordu: yeniden yürür;
+		# oyuncu işaretin üstünde yirmi saniye beklediyse şeyh nerede olursa olsun kazı başlar
+		var bekledi := 0.0
+		while _flat_d(player.global_position, DIG) > 2.8 or (_flat_d(aksem.global_position, DIG) > 3.0 and bekledi < 20.0):
 			await get_tree().process_frame
+			if get_tree().paused:
+				continue
+			if _flat_d(player.global_position, DIG) <= 2.8:
+				bekledi += get_process_delta_time()
+			if not is_instance_valid(_seyh_w) and _flat_d(aksem.global_position, DIG) > 3.0:
+				_seyh_w = Walker.go(aksem, DIG + Vector3(-1.2, 0, 1.0), 1.35)
 	hud.set_objective("")
 	aksem.look_target = player
 	# Kazı: üç katman, her katmanda bir kök (Space ile kes)
@@ -2150,6 +2169,21 @@ func _saf_yeri(enine: float, geri: float) -> Vector3:
 	return Vector3(_nef_ip.x, 0, _nef_ip.z) + Vector3(cos(q), 0, sin(q)) * enine + Vector3(-sin(q), 0, cos(q)) * geri
 
 
+## Safa giden yol: ortadaki geçitten girilir, iki sıranın arasındaki boşluktan yürünür, yerine arkadan basılır (oturanların
+## içinden düz gidenler araya sıkışıp geçidin ortasına oturuyordu)
+func _sira_yolu(hedef: Vector3) -> Array:
+	var q := deg_to_rad(QIBLA_DEG)
+	var d := hedef - _nef_ip
+	var en := d.dot(Vector3(cos(q), 0, sin(q)))
+	var geri := d.dot(Vector3(-sin(q), 0, cos(q)))
+	if geri > 3.4:      # hasırların gerisindeki cemaat: yeri kapıdan düz görülerek seçildi
+		return [hedef]
+	var yol := [_saf_yeri(0, 7.2), _saf_yeri(0, geri + 1.12)]
+	if absf(en) > 0.5:
+		yol.append(_saf_yeri(en, geri + 1.12))
+	return yol + [hedef]
+
+
 ## Kapı dibinde çıkarılmış pabuçlar: sivri burunlu deri yemeni, çiftler hafif dağınık (tek çoklu ağ)
 func _pabuclar(yer: Array) -> void:
 	var st := SurfaceTool.new()
@@ -2253,7 +2287,7 @@ func _gelen(p: Person, hedef: Vector3, hiz: float) -> void:
 		yer = _gizli_dogus()
 	p.global_position = yer
 	p.visible = true
-	await _yuru_yol(p, _nef_yolu(yer, hedef) + [hedef], hiz)
+	await _yuru_yol(p, _nef_yolu(yer, hedef) + _sira_yolu(hedef), hiz)
 	if is_instance_valid(p):
 		_safa_otur(p, hedef)
 
@@ -2263,6 +2297,7 @@ func _safa_otur(p: Person, hedef: Vector3) -> void:
 	if not Unclip.in_solid(p, at) and not Unclip.crowded(p, at, 0.45):
 		p.global_position = at
 	p.look_target = null
+	p.set_meta("no_chat", true)      # safta yanındakiyle sohbete dönmez
 	p.rotation.y = PI - deg_to_rad(QIBLA_DEG)      # yüzü ipin gösterdiği yöne; kamette saflarla kalkar
 	if not _kamet:
 		p.set_meta("safta", true)
@@ -2307,7 +2342,8 @@ func _yardimci(p: Person, gec: float) -> void:
 		if i >= 0:
 			_mat_slots[i][3] = true
 			var c: Vector3 = _mat_slots[i][0]
-			await _yuru_yol(p, [_aya() + Vector3(4.6, 0, 15.4), Vector3(c.x, 0, c.z) + (_saf_yeri(0, 1.15) - _saf_yeri(0, 0))], 1.35)
+			var sy := _sira_yolu(Vector3(c.x, 0, c.z))
+			await _yuru_yol(p, [_aya() + Vector3(4.6, 0, 15.4)] + sy.slice(0, sy.size() - 1), 1.45)
 			if not is_instance_valid(p):
 				return
 		Stage.grip_release(p)
@@ -2335,7 +2371,7 @@ func _yardimci(p: Person, gec: float) -> void:
 		p.set_activity("")
 		var yer := _saf_yeri([6.4, 7.2][_yardimcilar.find(p) % 2], -0.2)
 		_rows.append(p)
-		await _yuru_yol(p, [_saf_yeri(6.8, 3.2), yer], 1.4)
+		await _yuru_yol(p, [_saf_yeri(6.8, 0.95), yer], 1.4)
 		if is_instance_valid(p):
 			_safa_otur(p, yer)
 
@@ -2344,9 +2380,14 @@ func _yardimci(p: Person, gec: float) -> void:
 func _duzelt(m: Node3D, i: int) -> void:
 	_mat_slots[i][3] = true
 	var c: Vector3 = _mat_slots[i][0]
+	while _derv_mesgul:      # bir önceki eğri hasır bitsin: iki yürüyüş dervişi ters yönlere çekiyordu
+		await get_tree().process_frame
+		if not is_instance_valid(m) or phase != "mats":
+			return
+	_derv_mesgul = true
 	dervish.look_target = null
-	await _yuru_yol(dervish, [Vector3(c.x, 0, c.z) + (_saf_yeri(0, -1.1) - _saf_yeri(0, 0))], 1.8)
-	if not is_instance_valid(dervish) or not is_instance_valid(m):
+	if not await _derv_yuru([Vector3(c.x, 0, c.z) + (_saf_yeri(0, -1.1) - _saf_yeri(0, 0))], 1.8) or not is_instance_valid(m) or phase != "mats":
+		_derv_mesgul = false
 		return
 	dervish.face_toward(c)
 	dervish.set_activity("lean_down")
@@ -2354,14 +2395,36 @@ func _duzelt(m: Node3D, i: int) -> void:
 	tw.tween_interval(0.35)
 	tw.tween_property(m, "rotation:y", deg_to_rad(-QIBLA_DEG), 0.8).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+	_derv_mesgul = false
 	if not is_instance_valid(dervish):
 		return
 	dervish.set_activity("")
 	if phase == "mats" and not bool(_mat_slots[i][2]):
 		_serildi(i)
-		await _yuru_yol(dervish, [_saf_yeri(-1.6, -3.4)], 1.5)
-		if is_instance_valid(dervish) and phase == "mats":
+		if await _derv_yuru([_saf_yeri(-1.6, -3.4)], 1.5) and phase == "mats":
 			dervish.look_target = player
+
+
+var _derv_is := 0
+var _derv_w: Walker
+var _derv_mesgul := false
+
+## Dervişin yürüyüşü: yenisi başlayınca eskisi bırakılır. Yolu kendisi bitirdiyse true
+func _derv_yuru(yol: Array, hiz: float) -> bool:
+	_derv_is += 1
+	var no := _derv_is
+	if is_instance_valid(_derv_w):
+		_derv_w.queue_free()
+	for d: Vector3 in yol:
+		if not is_instance_valid(dervish):
+			return false
+		var w := Walker.go(dervish, d, hiz)
+		_derv_w = w
+		while is_instance_valid(w) and not w.is_queued_for_deletion():
+			await get_tree().process_frame
+		if no != _derv_is:
+			return false
+	return is_instance_valid(dervish)
 
 
 ## Sultan ile yanındakiler: ön safın ortasında ayrılmış seccade, imam safın önünde, vezir Sultan'ın ardında. İmamın kim
@@ -2378,7 +2441,7 @@ func _alay_kur() -> void:
 		p.set_meta("no_talk", true)
 		p.set_meta("no_chat", true)
 		_stage.add_child(p)
-		p.global_position = _aya() + Vector3([0.0, -0.9, 0.8][_alay.size()], 0, [25.0, 24.2, 26.2][_alay.size()])
+		p.global_position = _aya() + Vector3([-2.6, -3.3, -2.0][_alay.size()], 0, [23.6, 24.4, 24.6][_alay.size()])      # kapıların arasındaki duvarın ardı
 		p.visible = false
 		_alay.append(p)
 	# Ayrılmış yer: tek kişilik seccade
@@ -2389,15 +2452,17 @@ func _alay_gelsin() -> void:
 	var yer: Array = [_saf_yeri(0, -0.2), _saf_yeri(0, -2.5), _saf_yeri(0, 1.55)]
 	for k in 3:
 		(func(p: Person, hedef: Vector3) -> void:
-			await get_tree().create_timer([0.0, 0.0, 0.6][k], false).timeout
+			await get_tree().create_timer([1.0, 0.0, 2.6][k], false).timeout
 			if not is_instance_valid(p):
 				return
 			p.visible = true
 			var ofs := Vector3([0.0, -0.75, 0.55][k], 0, 0)
 			var yol := [_aya() + Vector3(0, 0, 22.2) + ofs, _aya() + Vector3(0, 0, 15.0) + ofs, _saf_yeri(0, 7.0) + ofs * 0.3, _saf_yeri(0, 4.0)]
-			if k == 1:      # imam safların yanından öne geçer, Sultan'ın yerine basmaz
-				yol = [yol[0], yol[1], _saf_yeri(-0.2, 7.4), _saf_yeri(0, 1.2), _saf_yeri(0, -1.4)]
-			await _yuru_yol(p, yol + [hedef], [1.35, 1.6, 1.35][k])
+			if k < 2:      # imam ile Sultan safların sağ yanından öne geçer: orta geçit yerine giden cemaatin
+				yol = [yol[0], yol[1], _aya() + Vector3(5.5, 0, 8.6), _aya() + Vector3(7.4, 0, 3.6), _saf_yeri(6.8, -1.55), _saf_yeri(0.4, -1.55)]
+				if k == 1:
+					yol.pop_back()
+			await _yuru_yol(p, yol + [hedef], [1.6, 1.8, 1.6][k])
 			if not is_instance_valid(p):
 				return
 			if k == 1:      # hatip cemaate döner
@@ -2496,8 +2561,9 @@ func _mats_phase() -> void:
 		# Hasırı taşırken dinlenir. Derviş sözünü bitirince ipin ucuna, safların önüne yürür; oradan bakıp düzeltir
 		hud.soz_akisi([["SPK_DERVISH", "D31O_DV_02"], ["SPK_TOLGA", "D31O_T_05", func() -> void:
 			dervish.look_target = null
-			await _yuru_yol(dervish, [_saf_yeri(-2.9, 4.0), _saf_yeri(-3.0, -1.5), _saf_yeri(-1.6, -3.4)], 1.6)
-			if is_instance_valid(dervish) and phase == "mats":
+			if _derv_mesgul:      # oyuncu ilk hasırı eğri serdi bile: derviş onun başında
+				return
+			if await _derv_yuru([_saf_yeri(-2.9, 4.0), _saf_yeri(-3.0, -1.5), _saf_yeri(-1.6, -3.4)], 1.6) and phase == "mats":
 				dervish.look_target = player]])
 		for k in _yardimcilar.size():
 			_yardimci(_yardimcilar[k], 3.5 + k * 9.0)
@@ -2591,9 +2657,9 @@ func _mats_phase() -> void:
 		for ru: Node3D in _rulolar:
 			ru.visible = false
 		if not GameState.autotest:
-			for w in _stage.get_children():      # hasır düzeltmeye gidiyorsa yürüyüşü kesilir
-				if w is Walker and (w as Walker).person == dervish:
-					w.queue_free()
+			_derv_is += 1      # hasır düzeltmeye gidiyorsa yürüyüşü kesilir
+			if is_instance_valid(_derv_w):
+				_derv_w.queue_free()
 			dervish.set_activity("")
 			var on := -player.global_transform.basis.z
 			dervish.global_position = Person.clear_spot(get_tree(), player.global_position - Vector3(0, 0.05, 0) + Vector3(on.x, 0, on.z).normalized() * 2.2, dervish, 0.5, player.camera.global_position)
@@ -2612,7 +2678,7 @@ func _mats_phase() -> void:
 		if GameState.autotest:
 			dervish.global_position = dyer
 		else:
-			await _yuru_yol(dervish, [_saf_yeri(-6.6, 3.0), dyer] if dervish.global_position.distance_to(dyer) > 5.5 and dervish.global_position.z > a.z + 1.0 else [dyer], 1.6)
+			await _derv_yuru([_saf_yeri(-6.6, 3.0), dyer] if dervish.global_position.distance_to(dyer) > 5.5 and dervish.global_position.z > a.z + 1.0 else [dyer], 1.6)
 		if is_instance_valid(dervish):
 			_safa_otur(dervish, dyer)).call()
 	# Saflar dolar; Tespit (kamet öncesi)
@@ -2713,7 +2779,7 @@ func _mats_phase() -> void:
 	az.face_toward(rope_c)
 	# Hutbe, Sultan ve hatip yerlerine varınca (üç kişi yürürken okunmaz)
 	var bk := 0.0
-	while not GameState.autotest and bk < 14.0 and not (_alay[0].has_meta("safta") and _alay[1].has_meta("yerinde")):
+	while not GameState.autotest and bk < 20.0 and not (_alay[0].has_meta("safta") and _alay[1].has_meta("yerinde")):
 		await get_tree().process_frame
 		bk += get_process_delta_time()
 	_alay[1].set_activity("sohbet_el")
@@ -2728,6 +2794,7 @@ func _mats_phase() -> void:
 	for r in _rows:
 		if is_instance_valid(r) and (r as Person).has_meta("safta"):
 			(r as Person).set_activity("")
+			(r as Person).rotation.y = PI - q
 	if az.rig:      # yanındaki azap da saflarla kalkar
 		az.set_activity("")
 		az.rotation.y = PI - q
@@ -2858,6 +2925,9 @@ func _saf_kisi(k: int, c: Vector3, hazir := false) -> void:
 	pr.set_meta("no_talk", true)
 	_stage.add_child(pr)
 	var dst := Vector3(c.x, 0, c.z) + across * (-0.8 + k * 0.8)
+	var ic := (c - _nef_ip).dot(across)
+	if absf(ic) < 2.0:      # ortadaki geçide komşu hasır: Sultan ile imam geçsin diye içten yer bırakılır
+		dst = Vector3(c.x, 0, c.z) + across * signf(ic) * (-0.4 + k * 0.7)
 	if hazir:      # kararmada: yerinde oturuyor
 		pr.global_position = dst
 		_rows.append(pr)

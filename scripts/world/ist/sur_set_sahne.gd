@@ -21,7 +21,7 @@ var sur: SurSet
 var kesim_id := "mesoteikhion"
 ## Kurulum seçenekleri (SurOyun.kur'a): dolgu 0..1, kalas, poterna_acik
 var dolgu := 1.0
-var kalas := true
+var kalas := false      # 9 Nisan huruçunun köprüsü içeri alındı: hendeğin üstünde düşmana açık durmaz (36b ve 37o kendisi takar)
 var hendek_bolme := true      # false: hendeği iki uçta kesen taş bölmeler kurulmaz (SurOyun.kur)
 var poterna_acik := false
 ## TAŞIMA-8 (Bölüm 26): iç surda poterna (SurOyun.ic_poterna) ve Romanos yan diliminde açılır kanatlar (karar 11-A).
@@ -270,7 +270,7 @@ func _devral(p_sur: SurSet, ayar: Dictionary) -> void:
 	Audio.voice_space("outdoor")
 	sifirla()
 	dolgu = float(ayar.get("dolgu", 1.0))
-	kalas = bool(ayar.get("kalas", true))
+	kalas = bool(ayar.get("kalas", false))
 	poterna_acik = bool(ayar.get("poterna_acik", false))
 	var p: Dictionary = kesim["parca"]
 	if p.has("dolgu") and floorf(float(p["dolgu"].f) * 12.0 + 0.001) != floorf(dolgu * 12.0 + 0.001):

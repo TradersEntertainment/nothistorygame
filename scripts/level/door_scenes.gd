@@ -36,6 +36,7 @@ static func build(year: String, st: Node3D) -> void:
 			n.visible = kapi
 			if kapi:
 				n.material_override = _malzeme(KLASOR + ad + "_fon.jpg")
+				_gok_kapagi(n, KLASOR + ad + "_fon.jpg")
 		else:
 			n.material_override = m
 	st.add_child(d)
@@ -64,6 +65,58 @@ static func build(year: String, st: Node3D) -> void:
 		z.timeout.connect(_uyan.bind(st, p, 7.0 if kapi else 4.5))
 
 
+## Girintinin tavanı: fonun üst sırasındaki gök içeri doğru yumuşayarak sürer (yoksa göğün üstünde kahverengi tahta asılı duruyordu)
+const GOK := """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform sampler2D doku : source_color, filter_linear_mipmap, repeat_disable;
+void fragment() {
+	ALBEDO = textureLod(doku, UV, UV2.x).rgb;
+}
+"""
+
+
+static func _gok_kapagi(fon: MeshInstance3D, doku: String) -> void:
+	var a := fon.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var kutu := fon.mesh.get_aabb()
+	var orta := Vector3(kutu.get_center().x, kutu.end.y - 0.002, kutu.end.z)      # izleyici kenarının ortası
+	var u: Array[Array] = []
+	var tort := Vector2.ZERO
+	for i in v.size():
+		if v[i].y > kutu.end.y - 0.001:
+			u.append([atan2(kutu.end.z - v[i].z, v[i].x - orta.x), Vector3(v[i].x, orta.y, v[i].z), uv[i]])
+			tort += uv[i]
+	if u.size() < 3:
+		return
+	tort /= u.size()
+	u.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hal: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.10, 4.0), Vector2(0.30, 6.5), Vector2(1.0, 8.0)]      # içeri pay, bulanıklık
+	for i in u.size() - 1:
+		if (u[i][1] as Vector3).distance_to(u[i + 1][1]) < 0.0005:
+			continue
+		for j in hal.size() - 1:
+			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var q: Array = u[i + k.x]
+				var h := hal[j + k.y]
+				st.set_uv((q[2] as Vector2).lerp(tort, h.x))
+				st.set_uv2(Vector2(h.y, 0.0))
+				st.add_vertex((q[1] as Vector3).lerp(orta, h.x))
+	var sh := Shader.new()
+	sh.code = GOK
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	mt.set_shader_parameter("doku", load(doku))
+	var m := MeshInstance3D.new()
+	m.name = "gok_kapagi"
+	m.mesh = st.commit()
+	m.material_override = mt
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fon.add_child(m)
+
+
 static func _uyan(st: Node3D, p: AnimationPlayer, uzak: float) -> void:
 	var c := st.get_viewport().get_camera_3d()
 	var v := (st.global_position - c.global_position) if c else Vector3.INF
@@ -80,12 +133,16 @@ const SIRA: Array[String] = ["MÖ 2560", "MÖ 776", "MÖ 44", "1215", "1347", "1
 	"1815", "1903", "1914", "1945", "1969", "1989", "2026", "2150"]
 
 
+const CEVIZ := Color(0.97, 0.86, 0.75)      # ceviz: sıcak kahve (dokunun kendisi koridorun ışığında grileşiyordu)
+
+
 static func kanat_var() -> bool:
 	return ResourceLoader.exists(KLASOR + "kanat.glb") and ResourceLoader.exists(KLASOR + "pervaz.glb") and ResourceLoader.exists(KLASOR + "levha.jpg")
 
 
-static func _isikli(yol: String, pur: float, metal := 0.0) -> StandardMaterial3D:
+static func _isikli(yol: String, pur: float, metal := 0.0, renk := Color.WHITE) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	m.albedo_color = renk
 	m.albedo_texture = load(KLASOR + yol)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.roughness = pur
@@ -99,7 +156,7 @@ static func pervaz(kok: Node3D, side: int, yer: Vector3) -> void:
 	p.position = yer
 	p.rotation.y = PI if side > 0 else 0.0
 	for n: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
-		n.material_override = _isikli("pervaz_doku.jpg", 0.5)
+		n.material_override = _isikli("pervaz_doku.jpg", 0.5, 0.0, CEVIZ)
 	kok.add_child(p)
 
 
@@ -108,7 +165,7 @@ static func kanat(mentese: Node3D, year: String) -> void:
 	var k := (load(KLASOR + "kanat.glb") as PackedScene).instantiate() as Node3D
 	for p: AnimationPlayer in k.find_children("*", "AnimationPlayer", true, false):
 		p.queue_free()
-	var ahsap := _isikli("kanat_doku.jpg", 0.5)
+	var ahsap := _isikli("kanat_doku.jpg", 0.5, 0.0, CEVIZ)
 	var pirinc := _isikli("kanat_doku.jpg", 0.34, 0.45)
 	for n: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):
 		n.material_override = pirinc if n.name.begins_with("pirinc") else ahsap

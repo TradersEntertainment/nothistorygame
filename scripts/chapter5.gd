@@ -116,6 +116,7 @@ func _setup_garage() -> void:
 	garage.panel_screen.text = "14:53"
 	if GameState.flags.get("panel_cracked", false):
 		garage.panel_screen.modulate = Color("ff5a4a")
+		garage.panel_catlat()      # Bölüm 1'de tekmelenen cam burada da çatlak
 	# Tolga'nın götürdüğü eşyalar yok; kalanlar etkileşimsiz
 	garage.gidenler_rafta_yok()
 	var m := garage.get_node("Zamanator") as Node3D
@@ -543,8 +544,15 @@ var _sozler: Array = []
 var _soz_akiyor := false
 
 
-func _soz(satirlar: Array) -> void:
-	_sozler.append_array(satirlar)
+## one: o anda yapılan işin sözü. Sıranın sonuna değil başına girer, o anki satır bitince söylenir (söküm yönergesi yine önde kalır)
+func _soz(satirlar: Array, one := false) -> void:
+	if one:
+		_sozler = _sozler.filter(func(l: Array) -> bool: return l[1] != satirlar[0][1])      # aynı parça yeniden alınınca söz iki kez sıraya girmesin
+		var y := 1 if not _sozler.is_empty() and _sozler[0][1] == "D5_H_DISMANTLE2" else 0
+		for i in satirlar.size():
+			_sozler.insert(y + i, satirlar[i])
+	else:
+		_sozler.append_array(satirlar)
 	if _soz_akiyor:
 		return
 	_soz_akiyor = true
@@ -744,7 +752,7 @@ func _dismantle() -> void:
 		Props.interactable(_parts[id], id, Vector3(0.9, 0.6, 0.9), Vector3(0, 0.25, 0))
 	Props.interactable(_hatch, "hatch", Vector3(1.1, 0.5, 0.9), Vector3(0, 0.2, 0))
 	_done["dismantled"] = true
-	_soz([["SPK_HIKMET", "D5_H_DISMANTLE2", func() -> bool: return _hidden_parts == 0]])
+	_soz([["SPK_HIKMET", "D5_H_DISMANTLE2", func() -> bool: return _hidden_parts == 0]], true)      # ne yapılacağını söyler: açıklamalardan önce
 	_update_objective()
 	await _wait(0.4)
 	m.visible = false
@@ -813,13 +821,13 @@ func _pick_part(id: String) -> void:
 	hud.set_objective(tr("UI_OBJ5_CARRY") % tr(PART_NAMES[id]), hud.spot("hatch"), 0.4)
 
 
-## Parçanın sözü o parça eldeyken söylenir; sıra gelene dek elden çıktıysa söylenmez (panel eldeyken halka anlatılıyordu)
+var _son_parca := ""
+
+
+## Parçanın sözü sıranın başına girer; arkasından başka parça alındıysa ya da iş bittiyse söylenmez (panel eldeyken halka anlatılıyordu)
 func _parca_sozu(id: String) -> void:
-	while not GameState.autotest and (_soz_akiyor or hud.is_talking() or get_tree().paused):
-		await get_tree().process_frame
-		if not is_inside_tree() or _carrying != id:
-			return
-	hud.bark("SPK_HIKMET", "D5_H_PICK_" + id.trim_prefix("part:").to_upper(), 3.0)
+	_son_parca = id
+	_soz([["SPK_HIKMET", "D5_H_PICK_" + id.trim_prefix("part:").to_upper(), func() -> bool: return _son_parca == id and _hidden_parts < 3]], true)
 
 
 ## Kilimi Hikmet çeker, kapağı kendisi kaldırır (kilim kendi kendine kayıyor, parçalar kapalı tahtanın içinden geçiyordu)
@@ -1148,14 +1156,14 @@ func _bip(delta: float) -> void:
 		_bip_d = Node3D.new()
 		garage.add_child(_bip_d)
 		_bip_d.position = SPOT_YERI[_kumanda_yeri]
-	if _busy or hud.is_talking():
+	if _busy:
 		return
 	_bip_t -= delta
 	if _bip_t > 0.0:
 		return
 	var d := player.global_position.distance_to(_bip_d.global_position - Vector3(0, _bip_d.position.y, 0))
 	_bip_t = lerpf(0.45, 2.6, clampf((d - 0.8) / 5.5, 0.0, 1.0))
-	Audio.sfx_at("radio_beep", _bip_d, -4.0, 1.35)
+	Audio.sfx_at("radio_beep", _bip_d, -12.0 if hud.is_talking() else -4.0, 1.35)      # söz sürerken kısık: ipucu hiç susmaz
 
 
 func _search(id: String) -> void:
@@ -1188,6 +1196,7 @@ func _search(id: String) -> void:
 
 var _kapak_n: Node3D          # kurabiye kutusunun kapağı (menteşe arka kenarda)
 var _takvim_n: Node3D         # duvardaki 1977 takvimi (üst kenarından asılı)
+var _takvim_iz: MeshInstance3D
 var _terlik_n: Node3D
 
 
@@ -1224,6 +1233,20 @@ func _takvim_ayir() -> void:
 	_takvim_n.position = Vector3(-3.983, 2.065, 2.2)
 	garage.add_child(_takvim_n)
 	_ag_kes(af, _takvim_n, func(v: Vector3) -> bool: return v.x < -3.9 and v.z > 1.95 and v.y < 2.1)
+	# Altındaki duvar pişmiş gölgede simsiyahtı: yaprak kalkınca yıllardır güneş görmemiş, çevresinden açık boya görünür
+	var q := QuadMesh.new()
+	q.size = Vector2(0.475, 0.675)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("a87441")
+	_takvim_iz = MeshInstance3D.new()
+	_takvim_iz.mesh = q
+	_takvim_iz.material_override = m
+	_takvim_iz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_takvim_iz.position = Vector3(-3.984, 1.7175, 2.2)
+	_takvim_iz.rotation_degrees.y = 90.0
+	_takvim_iz.visible = false
+	garage.add_child(_takvim_iz)
 
 
 ## Ağın koşula uyan üçgenlerini hedef düğümün altına ayırır (dünyadaki yerleri değişmez)
@@ -1278,10 +1301,12 @@ func _kipirdat(id: String) -> void:
 				create_tween().tween_property(_kapak_n, "rotation_degrees:z", 112.0, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"spot:calendar":
 			if _takvim_n:
+				_takvim_iz.visible = true
 				var tw := create_tween()
 				tw.tween_property(_takvim_n, "rotation_degrees:z", 58.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 				tw.tween_interval(1.4)
 				tw.tween_property(_takvim_n, "rotation_degrees:z", 0.0, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+				tw.tween_callback(_takvim_iz.hide)
 		"spot:tv":
 			Vfx.dust(garage, Vector3(3.3, 2.3, -1.0), 0.3)
 			Audio.sfx("radio_static", -20.0, 1.4)
@@ -1340,7 +1365,7 @@ func _start_tuning() -> void:
 	if machine == "confiscated":
 		await _kumandayi_bagla()
 	player.reach_grab(Vector3(-3.3, 1.0, -0.35))
-	_soz([["SPK_HIKMET", "D5_H_TUNE"]])      # kadranı çevirirken söyler
+	_soz([["SPK_HIKMET", "D5_H_TUNE"]], true)      # kadranı çevirirken söyler (sıranın sonunda, frekans bulunduktan sonra geliyordu)
 	hud.set_objective("")
 	phase = "tune"
 	_tuner = RadioTuner.new()
@@ -1426,8 +1451,7 @@ func _tune_step(delta: float) -> void:
 
 ## Bölümün tek ciddi anı: Hikmet boş garajda telsize konuşur. Üç saniye sessizlik. Sonra mizah.
 func _confession() -> void:
-	await _soz_bitti()
-	phase = "confession"
+	phase = "confession"      # hemen: üçüncü yakalanmanın kapı baskını söz beklenirken itirafın içine giriyordu
 	player.frozen = true
 	hud.set_objective("")
 	hud.set_prompt("")
@@ -1450,6 +1474,7 @@ func _confession() -> void:
 	_telsizi_al()
 	player.free_look = true      # otururken başını çevirebilir
 	await hud.fade_to(0.0, 0.4)
+	await _soz_bitti()           # kalan sözler oturma hazırlığının üstünde akar (ayardan sonra 5-9 sn boş ekranda donuk bekleniyordu)
 	# Hikmet yalnız mandal basılıyken söze başlar: elini çekersen susar, sırada bekler
 	hud.konusurken_is = true
 	hud.set_objective(tr("UI_OBJ5_TALK"))
@@ -1618,6 +1643,10 @@ func _telefon_ac() -> void:
 	hud.set_prompt("")
 	hud.set_objective("")
 	var kadran := _telefon.global_position + Vector3(0, 0.09, 0)
+	# Telefonun başına yanaşır (bir metre öteden çeviriyordu)
+	var adim := create_tween()
+	adim.tween_property(player, "global_position", Vector3(-2.5, player.global_position.y, TELEFON.z + 0.06), _d(0.3))
+	await adim.finished
 	await Stage.oyuncu_don(player, kadran, 0.0 if GameState.autotest else 0.25)
 	var ahize := _telefon.get_node_or_null("Ahize") as Node3D
 	if ahize:
@@ -1627,8 +1656,10 @@ func _telefon_ac() -> void:
 	_ahize_boya()
 	await _wait(0.5)
 	if not GameState.autotest:
+		await _parmak_uzat()
 		for r: int in [7, 2, 9]:
 			await _cevir(r)
+		_parmak_cek()
 	player.frozen = false
 	_kordonda = true
 	await hud.soz_akisi([["SPK_HIKMET", "D5_H_CALL_1"], ["SPK_NIHAT", "D5_N_CALL_2"], ["SPK_HIKMET", "D5_H_CALL_3"], ["SPK_NIHAT", "D5_N_CALL_4"],
@@ -1686,14 +1717,64 @@ func _kadran_kur() -> void:
 	o.kur(_kadran)
 
 
-## Bir rakam: parmak kadranı çeker, kadran tıkırdayarak geri döner
-func _cevir(rakam: int) -> void:
-	var a := deg_to_rad(70.0 + rakam * 26.0)
-	player.hand_gesture("reach")
+## Kadran deliği (kadranın yerelinde): 1 sağ üstte, 0 sağ altta, durak saat üç yönünde
+func _delik(rakam: int) -> float:
+	return 0.6 + ((10 - rakam) % 10) * 0.52
+
+
+## Sağ elin işaret parmağının ucunu dünyadaki noktanın ekrandaki yerine götürür (w: 0 eski yer, 1 tam üstünde)
+func _parmak_koy(dunya: Vector3, w: float, ilk: Vector3) -> void:
+	var uc: Node3D = player.rig.fingers[0][1]
+	var u: Vector3 = player.camera.to_local(uc.to_global(Vector3(0, 0, -0.045)))
+	var h: Vector3 = player.camera.to_local(dunya)
+	h *= minf(1.0, 0.64 / h.length())      # kol bu kadar uzar; bakış doğrultusunda kaldığı için parmak yine deliğin üstünde görünür
+	player.hand.position = ilk.lerp(player.hand.position + h - u, w)
+
+
+## İşaret parmağı açık, öbürleri kapalı; el ilk rakamın deliğine uzanır
+func _parmak_uzat() -> void:
+	if player.rig == null or player.hand == null or not player.hand.visible:
+		return
+	if player._hand_tween and player._hand_tween.is_running():
+		player._hand_tween.kill()
+	player._hand_tween = create_tween()      # el bu sürede bölümün: yürüyüş salınımı karışmaz
+	player._hand_tween.tween_interval(60.0)
+	for i in 4:
+		(player.rig.fingers[i][0] as Node3D).rotation_degrees = Vector3(-14.0 if i == 0 else -66.0, 0, 0)
+		(player.rig.fingers[i][1] as Node3D).rotation_degrees = Vector3(-16.0 if i == 0 else -78.0, 0, 0)
+	var ilk: Vector3 = player.hand.position
+	var t := _delik(7)
 	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void: _parmak_koy(_kadran.to_global(Vector3(cos(t) * 0.041, 0.006, sin(t) * 0.041)), k, ilk), 0.0, 1.0, 0.32).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+func _parmak_cek() -> void:
+	if player.rig == null or player.hand == null:
+		return
+	if player._hand_tween and player._hand_tween.is_running():
+		player._hand_tween.kill()            # el kendiliğinden yerine iner (Player her karede yumuşatır)
+	player.rig.pose(player.rig.grip)
+
+
+## Bir rakam: parmak deliğe girer, kadranı durağa kadar çeker, bırakınca kadran tıkırdayarak geri döner
+func _cevir(rakam: int) -> void:
+	var t := _delik(rakam)
+	var a := fposmod(TAU + 0.09 - t, TAU)
 	var b0 := _kadran.transform.basis
-	tw.tween_method(func(k: float) -> void: _kadran.transform.basis = b0 * Basis(Vector3.UP, -a * k), 0.0, 1.0, 0.16 + rakam * 0.022).set_trans(Tween.TRANS_SINE)
-	tw.tween_method(func(k: float) -> void: _kadran.transform.basis = b0 * Basis(Vector3.UP, -a * (1.0 - k)), 0.0, 1.0, 0.18 + rakam * 0.045)
+	var delik := Vector3(cos(t) * 0.041, 0.006, sin(t) * 0.041)
+	var el := player.rig != null and player.hand != null and player.hand.visible
+	if el:
+		var ilk: Vector3 = player.hand.position
+		var g := create_tween()
+		g.tween_method(func(k: float) -> void: _parmak_koy(_kadran.to_global(delik), k, ilk), 0.0, 1.0, 0.13).set_trans(Tween.TRANS_SINE)
+		await g.finished
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		_kadran.transform.basis = b0 * Basis(Vector3.UP, -a * k)
+		if el:
+			_parmak_koy(_kadran.to_global(delik), 1.0, Vector3.ZERO), 0.0, 1.0, 0.16 + a * 0.07).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(k: float) -> void: _kadran.transform.basis = b0 * Basis(Vector3.UP, -a * (1.0 - k)), 0.0, 1.0, 0.14 + a * 0.085)
 	for i in rakam:
 		tw.parallel().tween_callback(func() -> void: Audio.sfx("timer_tick", -14.0, 1.5)).set_delay(0.045 * (i + 1))
 	await tw.finished

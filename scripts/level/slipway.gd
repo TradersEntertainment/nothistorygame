@@ -170,8 +170,9 @@ func shore_point() -> Vector3:
 	return end_point() + Vector3(14, 0, -4)
 
 
+## Zincir yolunun yönü gerçek zincire, ağza doğru: kıyı boyunca, 9-17 m açıktan (şehre doğru boş suya yüzülüyordu)
 func chain_point() -> Vector3:
-	return end_point() + Vector3(-34, 0, -30)
+	return end_point() + Vector3(-42, 0, -17)
 
 
 ## Haliç zinciri (dünyanın zinciri, ağızda): kuzey ucundan biraz açıkta, sahnenin yerel koordinatında. Zincir yolunu
@@ -2208,7 +2209,7 @@ func _build_obstacles() -> void:
 		[56.0, "rope", [0, 1, 2]],
 		[68.0, "log", [1, 2]],
 		[80.0, "block", [0]],
-		[92.0, "log", [0, 2]],
+		[92.0, "log", [0, 1]],      # [0, 2] idi: hiç kıpırdamayan oyuncu orta şeritte bundan geçip koşuyu bitiriyordu
 		[104.0, "rope", [0, 1, 2]],
 		[114.0, "block", [1]],
 	]
@@ -2698,7 +2699,8 @@ func _build_swim_scenery() -> void:
 	var end := end_point()
 	var start := swim_start()
 	var shore := shore_point()
-	var chain := chain_point()
+	var yolu := chain_point()                    # yüzme yolu: enkaz ve amfora bunun üstünde
+	var chain := end + Vector3(-34, 0, -30)      # sualtı süsü ve batık kadırga: yolun açığında, derinde
 	var bed_y := water_y - 4.4
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1204
@@ -2767,7 +2769,7 @@ func _build_swim_scenery() -> void:
 	for i in 26:
 		var p := wreck_at + Vector3(rng.randf_range(-7, 7), 0, rng.randf_range(-7, 7))
 		xf.append(_td(Vector3(p.x, bed_y + 0.2, p.z), Vector3(rng.randf_range(40, 90), rng.randf() * 360.0, 0)))
-	amphora_spot = start.lerp(chain, 0.38) + Vector3(1.5, 0, 0)
+	amphora_spot = start.lerp(yolu, 0.38) + Vector3(1.5, 0, 0)
 	amphora_spot.y = bed_y + 1.6
 	xf.append(_td(Vector3(amphora_spot.x, bed_y + 0.7, amphora_spot.z), Vector3(0, 30, 0), Vector3.ONE * 1.6))
 	Scenery.scatter(self, amph, xf)
@@ -2807,8 +2809,8 @@ func _build_swim_scenery() -> void:
 	for gp in [Vector3(-70, 0, -48), Vector3(-92, 0, -70), Vector3(-50, 0, -88), Vector3(30, 0, -64), Vector3(52, 0, -86)]:
 		_anchored_galley(end + gp, rng.randf_range(-40, 40))
 	# Yüzen enkaz: iki yolun üstünde, bazısı yolun tam ortasında
-	for spec in [[shore, 0.42, 1.2], [shore, 0.7, -1.4], [chain, 0.18, -1.6], [chain, 0.3, 1.4], [chain, 0.5, -0.8],
-			[chain, 0.72, 1.8], [chain, 0.86, -1.2]]:
+	for spec in [[shore, 0.42, 1.2], [shore, 0.7, -1.4], [yolu, 0.18, -1.6], [yolu, 0.3, 1.4], [yolu, 0.5, -0.8],
+			[yolu, 0.72, 1.8], [yolu, 0.86, -1.2]]:
 		var goal: Vector3 = spec[0]
 		var side := (goal - start).cross(Vector3.UP).normalized()
 		var p: Vector3 = start.lerp(goal, spec[1]) + side * float(spec[2])
@@ -2816,6 +2818,7 @@ func _build_swim_scenery() -> void:
 		node.position = Vector3(p.x, water_y + 0.05, p.z)
 		add_child(node)
 		if swim_debris.size() % 2 == 0:
+			node.set_meta("kutuk", true)      # "Kütük!" sözü yalnız buna çarpınca (fıçıya çarpan da kütük diyordu)
 			var lyaw := rng.randf() * 180.0
 			# Açık renkli kesik uçlar ve bir dal güdüğü: sualtından bakınca kütük düz koyu bir levha gibi görünüyordu (tur 3)
 			# G30d: dokulu kütüğün alnı halkalı (ayrı açık disk gerekmez)

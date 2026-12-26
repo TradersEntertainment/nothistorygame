@@ -460,6 +460,16 @@ func _swing_mallet() -> void:
 	tw.tween_property(_mallet, "rotation:x", 0.0, 0.25)
 
 
+var _iyi_soylendi := false
+
+## Tolga'nın kalıp sözü açılış konuşması bitince; kalıp kırılırken ya da çıkrığa yürürken yerindedir
+func _kalip_sozu() -> void:
+	if not GameState.autotest:
+		await hud.soz_bitsin()
+	if is_inside_tree() and phase == "break":
+		hud.bark("SPK_TOLGA", "D34O_T_02", 4.0)
+
+
 func _on_stroke(good: bool) -> void:
 	match phase:
 		"break":
@@ -470,16 +480,18 @@ func _on_stroke(good: bool) -> void:
 					level.break_clay(ch[0])
 				_hits += 1
 				player.shake(0.12)
-				if _hits == 1:
+				if not _iyi_soylendi and (GameState.autotest or not hud.chain_busy()):      # açılış sözü sürerken harcanmaz (bekleyip düşüyordu)
+					_iyi_soylendi = true
 					hud.bark("SPK_URBAN", "D34O_U_HIT_OK", 2.5)
 				if _hits == 4:
-					hud.bark("SPK_TOLGA", "D34O_T_02", 4.0)
+					_kalip_sozu()
 			else:
 				nicks += 1
 				level.add_nick(randf_range(-2.8, 2.8))
 				Audio.sfx("kick_metal", -4.0, 1.5)
 				player.shake(0.25)
-				hud.bark("SPK_URBAN", "D34O_U_HIT_BAD", 3.0)
+				if GameState.autotest or not hud.chain_busy():
+					hud.bark("SPK_URBAN", "D34O_U_HIT_BAD", 3.0)
 		"crank":
 			_crank_stroke(good)
 
@@ -501,26 +513,40 @@ var _gun_base_y := 0.0
 ## Tolga'nın iki eli çarkın kollarında: kol döndükçe onunla iner (sol) ve çıkar (sağ), sonra sıradaki kola geçer. Eskiden çark
 ## kendi dönüyor, Tolga'nın elinde kumanda duruyordu
 const EL_BAS := [0.86, 0.08]         # sol ve sağ elin yeni kola uzandığı açı (rad; 0 yukarı, artı sola): iki komşu kol
-const EL_YOL := 0.62                 # el kolu bu kadar götürür, sonra bırakır
+const EL_YOL := [0.62, 0.34]         # el kolu bu kadar götürür, sonra bırakır; iki el sırayla bırakır (ikisi birden havada kalmasın)
 ## Çıkrıkta duruş: çarkın önündeki basamakta, bakış yükselen namluya; çark altta kalır (oyuncu 40-90 sn kendi çarkına bakıyordu)
-const CARK_YER := Vector3(1.62, 0.2, 0.18)
+const CARK_YER := Vector3(1.6, 0.2, -0.08)      # iki el de kolların üstüne yetişir (sağ el erimin ucunda, kolun yanında havada kalıyordu)
 const CARK_BAK := Vector3(-0.743, -0.2, 0.669)
 var _el_k := [99, 99]
 var _el_p := [Vector3.INF, Vector3.INF]
+var _el_don := INF
 
 
 func _eller_carkta(dt: float) -> void:
 	var hub: Node3D = level.drums[0]
 	var don := hub.rotation.x
+	# El kameranın yerelinde yumuşatılarak gelir, çark da bu kareden sonra döner: dönen kolun 8 cm gerisinde, havada kalıyordu.
+	# Hedef o gecikme kadar önde verilir
+	var hiz := 0.0 if _el_don == INF or dt <= 0.0 else (don - _el_don) / dt
+	_el_don = don
+	var ondeki := clampf(hiz * dt / clampf(dt * 14.0, 0.05, 1.0), -0.35, 0.35)
 	for s in 2:
-		var a := wrapf(int(_el_k[s]) * PI * 0.25 + don - float(EL_BAS[s]), -PI, PI)
-		if int(_el_k[s]) == 99 or a > EL_YOL or a < -0.5:
-			_el_k[s] = roundi((float(EL_BAS[s]) + 0.12 - don) / (PI * 0.25))
-		var k := int(_el_k[s]) * PI * 0.25
-		var h := hub.to_global(Vector3(0.05, cos(k), sin(k)) * Vector3(1.0, 0.49, 0.49))
-		_el_p[s] = h if _el_p[s] == Vector3.INF else (_el_p[s] as Vector3).move_toward(h, dt * 4.5)
+		if int(_el_k[s]) == 99:
+			_el_k[s] = roundi((float(EL_BAS[s]) - don) / (PI * 0.25))
+		while int(_el_k[s]) * PI * 0.25 + don - float(EL_BAS[s]) > float(EL_YOL[s]):
+			_el_k[s] = int(_el_k[s]) - 1
+		while int(_el_k[s]) * PI * 0.25 + don - float(EL_BAS[s]) < float(EL_YOL[s]) - PI * 0.25 - 0.06:
+			_el_k[s] = int(_el_k[s]) + 1
+		var k := int(_el_k[s]) * PI * 0.25 + ondeki
+		var h := hub.to_global(Vector3(0.0, cos(k), sin(k)) * 0.49)
+		_el_p[s] = h if _el_p[s] == Vector3.INF else (_el_p[s] as Vector3).move_toward(h, dt * 7.0)
+	# Yumruğun içi kolun ekseninde: bilek değil avuç kolda, parmaklar kolun çevresinde
 	var cam := player.camera
-	player.hold_both(cam.to_local(_el_p[0]), cam.to_local(_el_p[1]))
+	var ek: Array[Vector3] = []
+	for s in 2:
+		var k := int(_el_k[s]) * PI * 0.25
+		ek.append((cam.global_basis.inverse() * (hub.global_basis * Vector3(0.0, cos(k), sin(k)))).normalized())
+	player.iki_tut(cam.to_local(_el_p[0]), ek[0], cam.to_local(_el_p[1]), ek[1])
 
 
 func _set_gun_lift() -> void:
@@ -810,6 +836,8 @@ func _onto_sled() -> void:
 	deck.set_meta("ball_through", true)
 	deck.get_child(0).visible = false
 	level.deck = true
+	if is_instance_valid(_isci_merdiven):      # kapanan çukurda işçi merdiveni de kalkar (kalasların içinden iniliyordu)
+		_isci_merdiven.queue_free()
 	var y_to := EdirneYard.SLED_Y + EdirneYard.BARREL_R
 	var gt := level.gun.create_tween()
 	gt.tween_property(level.gun, "position:y", y_to, 2.0).set_trans(Tween.TRANS_SINE)
@@ -1255,7 +1283,8 @@ func _roll_runaway(delta: float) -> void:
 	if d < 1.8:
 		# Ateşe çarptı: kıvılcım, işçiler kaçar
 		_runaway = false
-		Vfx.explosion(self, to + Vector3(0, 0.5, 0), 0.5)
+		Vfx.sparks(self, to + Vector3(0, 0.5, 0), 2.0)      # odunlar dağılır, köz saçılır (alev topu patlıyordu)
+		Vfx.dust(self, to + Vector3(0, 0.4, 0), 1.4)
 		Audio.sfx("land_thud", 0.0, 0.7)
 		for w: Person in _fire_men:
 			w.set_activity("")
@@ -1453,6 +1482,9 @@ func _nearest_folk() -> Array:
 	return [best, kizak]
 
 
+const SOY_MENZIL := 3.1      # halka seslenme uzaklığı
+
+
 func _crowd_tick(delta: float) -> void:
 	var prompt := ""
 	for f: Dictionary in _folk:
@@ -1463,6 +1495,14 @@ func _crowd_tick(delta: float) -> void:
 			# Alanda gezinir: yakın bir yere yürür (yürüyüş adımıyla), durup bakınır, yine yürür. Eskiden yavaş bir
 			# daire çizerek durmadan kayıyorlardı.
 			var h: Vector3 = f["home"]
+			var ara := (p.global_position - player.global_position) * Vector3(1, 0, 1)
+			if phase == "crowd" and ara.length() < SOY_MENZIL:
+				# Yanına gelinince durup oyuncuya döner; dibine girilirse bir adım geri çekilir (başörtüsü ekranı kaplıyordu)
+				p.rotation.y = lerp_angle(p.rotation.y, atan2(-ara.x, -ara.z), minf(1.0, delta * 6.0))
+				if ara.length() < 1.75:
+					p.position = _gy(p.position + ara.normalized() * minf(1.75 - ara.length(), 1.9 * delta))
+				prompt = "UI_PROMPT34O_SHOO"
+				continue
 			if not f.has("goal"):
 				f["goal"] = h
 				f["wait"] = randf_range(0.0, 2.0)
@@ -1480,8 +1520,6 @@ func _crowd_tick(delta: float) -> void:
 				else:
 					p.rotation.y = atan2(mv.x, mv.z)
 					p.position = _gy(p.position + mv.normalized() * step)
-			if p.global_position.distance_to(player.global_position) < 2.5:
-				prompt = "UI_PROMPT34O_SHOO"
 		else:
 			_kid_tick(f, delta)
 			if f["state"] == "slide" and float(f["s"]) > 0.55 and (f["sled"] as Node3D).global_position.distance_to(player.global_position) < 2.2:
@@ -1533,7 +1571,7 @@ func _try_shoo() -> void:
 		if f["state"] == "saved":
 			continue
 		var p: Person = f["p"]
-		if f["kind"] == "adult" and p.global_position.distance_to(player.global_position) < 2.5:
+		if f["kind"] == "adult" and p.global_position.distance_to(player.global_position) < SOY_MENZIL + 0.1:
 			_save(f)
 			return
 		if f["kind"] == "kid" and f["state"] == "climb" and p.global_position.distance_to(player.global_position) < 2.5:
@@ -1732,6 +1770,7 @@ func _test_shot() -> void:
 			fp.global_position = _gy(on)
 			_yuruyen.append({"p": fp, "yol": [yer], "hiz": 1.9})
 			var m := _muhafizlar.pop_front() as Person if not _muhafizlar.is_empty() else _muhafiz_yap(on)
+			_muhafizlar.erase(m)      # yeni kurulan listeye giriyor: sonraki kişiye de o veriliyordu
 			m.global_position = _gy(on + Vector3(0.75, 0, 0.2))
 			_yuruyen.append({"p": m, "yol": [yer + Vector3(0.75, 0, 0.9)], "hiz": 1.9})
 	for i in _muhafizlar.size():
@@ -1765,6 +1804,8 @@ func _test_shot() -> void:
 	player.global_position = _gy(Vector3(2.8 if GameState.autotest else -2.9, 0, -1.0 if GameState.autotest else -2.6)) + Vector3(0, 0.05, 0)      # topun Sultan yanı: gelişi namlunun arkasında kalıyordu
 	player.face(level.gun.global_position if GameState.autotest else EdirneYard.SULTAN_SPOT + Vector3(0, 1.6, 0))      # Sultan'ın gelişi görülür
 	urban.position = _gy(Vector3(-2.2, 0, -5.4))
+	urban.look_target = fatih      # gelen Sultan'a döner (Sultan ona seslenirken Tolga'ya bakıyordu)
+	Stage.face(urban, _gy(EdirneYard.SULTAN_SPOT))
 	# Atış hattında ve topun dibinde kimse kalmaz: ustalar ve tellal da ipin arkasında (ustabaşı namlunun önünde duruyordu)
 	var arka := [_workers[0], _workers[1], foreman, mason, _itici, herald, drummer]
 	for i in arka.size():
@@ -1828,7 +1869,10 @@ func _test_shot() -> void:
 	# Düşüş: toprak ve kar sütunu, krater
 	if at != Vector3.INF:
 		_dusus_tozu(at)
-		Vfx.explosion(self, at + Vector3(0, 1.0, 0), 1.6)
+		# Taş gülle patlamaz: kar ve kopan toprak bir kule gibi fışkırır, geri yağar (alev topu çıkıyordu)
+		for q: Array in [[44, Vector2(14.0, 27.0), 16.0, Vector2(0.35, 1.0)], [36, Vector2(7.0, 16.0), 42.0, Vector2(0.25, 0.7)]]:
+			Vfx._burst(self, at + Vector3(0, 0.4, 0), q[0], Vfx._kirik(3), Vfx._grad([Color("e8ecf0"), Color("7a6148"), Color("54402e")]),
+				3.4, q[1], q[2], Vector3(0, -10.5, 0), q[3])
 		preload("res://scripts/level/karadan_kit.gd").krater(self, at, 1.35, Color("5a4634"), 34)      # savrulmuş toprak halkası (düz kahverengi diskti)
 	await get_tree().create_timer(2.5, false).timeout
 	# "Kısa düştü" yalnız gerçekten kısa düşene; uzun ve yandan ıskada yönü ekrandaki ölçü söyler

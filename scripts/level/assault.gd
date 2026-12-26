@@ -31,6 +31,8 @@ var sur: SurSet = null
 var merdiven_kacin: Array = []
 ## İçeriden (Bizans yanından) bakılan bölüm: gediğe koşanlar sırtın ova yanında, ayrı yerlerde düşer ve yatık pozla yatar. Kapalıyken
 ## hepsi gediğin sırtında üst üste, koşu pozuyla devrilmiş kalıyordu (ayak tabanları oyuncuya dönük)
+## 29 Mayıs'ın ilk dalgası: koşanlar ve merdivendekiler azap ve başıbozuk (yeniçeriler son dalgada gelir; build()'den önce verilir)
+var ilk_dalga := false
 var icten := false
 var _ova: Node3D = self
 const UcanIz := preload("res://scripts/level/ucan_iz.gd")
@@ -522,6 +524,8 @@ func _wave_runners() -> void:
 	var n := int(140 * intensity) + 40
 	# Hücum eden: yeniçeri (krem, kırmızı; börk), azap (kahve; sarık), sipahi (lacivert; miğfer)
 	var coats := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68")]
+	if ilk_dalga:
+		coats = [Color("7a6448"), Color("8a5a3a"), Color("6a5a48"), Color("5a5448")]
 	var groups := {}
 	var idx := {}
 	var gedige := 0
@@ -586,7 +590,7 @@ func _wave_runners() -> void:
 	for key in groups:
 		var xs: Array = groups[key]
 		var set_mm: Array = []
-		var hat: String = RUN_HATS.get(key, "bork")
+		var hat: String = "turban" if ilk_dalga else RUN_HATS.get(key, "bork")
 		for pose in (RUN_POSES + ["dead"] if icten else RUN_POSES):
 			var om := Crowd.ottoman(Color(key), hat, "" if pose == "dead" else "spear", pose)
 			set_mm.append(Scenery.scatter(self, om, xs, [], Crowd.mat_for(om)))
@@ -878,7 +882,8 @@ func _ladders() -> void:
 		# Tırmananlar: iki-üç kişi, farklı yüksekliklerde
 		var boy := base.distance_to(top)
 		for k in 3:
-			var s := Soldier.new([Color("8a3a2e"), Color("3e4c68"), Color("6a5a48")][k], "stand", ["bork", "helmet", "turban"][k])
+			var s := Soldier.new([Color("7a6448") if ilk_dalga else Color("8a3a2e"), Color("8a5a3a") if ilk_dalga else Color("3e4c68"), Color("6a5a48")][k],
+				"stand", (["turban", "azap", "turban"] if ilk_dalga else ["bork", "helmet", "turban"])[k])
 			s.set_meta("no_talk", true)
 			s.set_meta("climber", true)      # merdivende (altında zemin olmaması doğal)
 			add_child(s)
@@ -1678,7 +1683,8 @@ func _ladder_team(x: float, z0: float) -> void:
 	Ladder.yatik(lad, 7.2, Color("8a6440"), 0.6, 0.48)
 	var men: Array = []
 	for k in 3:
-		var s := Soldier.new([Color("d8cfb8"), Color("6a5a48"), Color("8a3a2e")][k], "stand", ["bork", "turban", "bork"][k])
+		var s := Soldier.new([Color("7a6448") if ilk_dalga else Color("d8cfb8"), Color("6a5a48"), Color("8a3a2e")][k], "stand",
+			(["turban", "turban", "azap"] if ilk_dalga else ["bork", "turban", "bork"])[k])
 		s.set_meta("no_talk", true)
 		s.set_meta("shoulder_load", true)
 		root.add_child(s)

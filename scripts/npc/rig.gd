@@ -2016,7 +2016,7 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 		var par := _held.get_parent() as Node3D
 		if par != null:
 			# W19M onarım (Ö4): elden ele uzatan verenin kilidi (Person._uzat) eşyayı ön kola yatırmaz (dik kalır)
-			var dik: bool = lock - emote_govde <= 1 or (DIK_DEVIR and owner.get("_devir_veren") == true)
+			var dik: bool = lock - emote_govde <= 1 or _yudumda or (DIK_DEVIR and owner.get("_devir_veren") == true)
 			var dik_hiz := delta * 5.0
 			if DIK_SINIR:
 				var qa := held_dik_aci()
@@ -4744,6 +4744,7 @@ func _emote_yeni(kind: String) -> void:
 	if is_instance_valid(owner) and owner.is_inside_tree() and _em_aktif == 1 and _em_kol:
 		var dw := _emote_donus(_em_once, IRK_DON_EN if acik else 0.0)
 		await dw.finished
+	_yudumda = false      # dönüşte de dik kalsın: kilit sürerken kap ön kolla dönüp ters geliyordu
 	_em_aktif -= 1
 	lock -= 1
 	if not bos.is_empty():
@@ -5032,6 +5033,72 @@ static func _fxd_irk_o(t: float) -> float:
 	return 1.0 - pow(1.0 - t, 2.5)
 
 
+## YUDUM: kol sabit açılarla kalkıyordu; elindeki kap ağza değil başın yanına gidiyor ve yan yatıyordu (24o çorba kâsesi, 10z, 17o).
+## Artık kabın kenarı dudağa gelir, kap iniş bitene dek dik kalır. Kap bebeğin ön koluna bağlıdır: kol bebeğin ölçüsüyle çözülür,
+## modelin eli kabı kavramasından izler. Ağız, modelin dudak kemiği (yoksa baş kemiğinin önü)
+static var YUDUM_YENI := OS.has_environment("RIG_YUDUM1")
+var _yudumda := false
+var _yd_bas := Vector3.INF
+var _yd_kap := [Vector3.ZERO, 0.035, 0.09]      # kabın ortası (kabın yereli), yarıçapı, boyu
+
+func _yudum_olc(kap: Node3D) -> void:
+	_yd_bas = Vector3.INF
+	_yd_kap = [Vector3.ZERO, 0.035, 0.09]
+	if not is_instance_valid(kap) or not kap.is_inside_tree():
+		return
+	var ters := kap.global_transform.affine_inverse()
+	var kutu := AABB()
+	var ilk := true
+	for m: MeshInstance3D in kap.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh != null and m.is_visible_in_tree():
+			var k: AABB = (ters * m.global_transform) * m.get_aabb()
+			kutu = k if ilk else kutu.merge(k)
+			ilk = false
+	if not ilk:
+		var olc := kap.global_basis.get_scale().y
+		_yd_kap = [kutu.get_center(), clampf(minf(kutu.size.x, kutu.size.z) * 0.5 * olc, 0.02, 0.1), clampf(kutu.size.y * olc, 0.03, 0.2)]
+
+
+## [ağız, yüzün yönü] (dünya)
+func _agiz_yeri() -> Array:
+	var ileri := owner.global_basis.z.normalized()
+	var gd := owner.get_node_or_null("GDeri")
+	if gd != null and gd.has_method("giyili") and gd.giyili():
+		var sk := gd.get("skel") as Skeleton3D
+		var bi := sk.find_bone("Head") if sk else -1
+		if bi >= 0:
+			var bas := sk.global_transform * sk.get_bone_global_pose(bi).origin
+			var di := sk.find_bone("DudakAlt")
+			if di < 0:
+				return [bas + owner.global_basis * Vector3(0, -0.05, 0.11), ileri]
+			var ag := sk.global_transform * sk.get_bone_global_pose(di).origin
+			var y := (ag - bas) * Vector3(1, 0, 1)
+			return [ag, y.normalized() if y.length() > 0.03 else ileri]
+	return [head.global_position + owner.global_basis * Vector3(0, -0.06, 0.13), ileri]
+
+
+func _yudum(t: float, solda: bool, kap: Node3D) -> void:
+	var kol := arm_l if solda else arm_r
+	var dirsek := elbow_l if solda else elbow_r
+	if kol == null or dirsek == null or head == null or not owner.is_inside_tree():
+		return
+	_yudumda = true
+	if _yd_bas == Vector3.INF:
+		_yd_bas = _em_bebek_el(dirsek)
+		_yd_bas = owner.to_local(_yd_bas)
+	var ay := _agiz_yeri()
+	var hedef: Vector3 = (ay[0] as Vector3) + (ay[1] as Vector3) * (float(_yd_kap[1]) + 0.005) - Vector3(0, float(_yd_kap[2]) * 0.5 - 0.012, 0)
+	var dik := body.global_basis.orthonormalized()
+	var pay := Vector3.ZERO      # kabın ortası avuçtan ne kadar ötedeyse el o kadar geride kalır
+	kol.set_meta("uzan_kay", Vector3.ZERO)
+	for _i in 4:
+		var yer := _yd_bas.lerp(owner.to_local(hedef - pay), t) + Vector3(0, 0, 0.06 * sin(PI * t))
+		_el_uzan(kol, dirsek, yer, 1.0, 0.0)
+		if is_instance_valid(kap):
+			pay = (kap.global_position + dik * ((_yd_kap[0] as Vector3) * kap.global_basis.get_scale().y) - _em_bebek_el(dirsek)).limit_length(0.3)
+	head.rotation.x = lerpf(head.rotation.x, 0.06, t)
+
+
 func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 	var tek := _em_tek()
 	var K: Node3D = tek[0]
@@ -5044,6 +5111,23 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.tween_method(_hac, 0.0, 1.0, HAC_SN).set_trans(Tween.TRANS_LINEAR)
 			if head:
 				tw.parallel().tween_property(head, "rotation:x", 0.24, HAC_SN * 0.45).set_delay(HAC_SN * 0.2)
+		"sip", "sip_su" when YUDUM_YENI and head != null and arm_r != null and elbow_r != null and not elbow_r.has_meta("bos_kol"):
+			# Sağ eli dolu olan (7'nin mızraklı nöbetçileri) sol eliyle içer; elinde içilen kap olan ondan
+			var solda := elbow_l != null and arm_l != null and _held == null and _el_dolu(1) and not _el_dolu(0) \
+					and not elbow_r.get_children().any(func(c: Node) -> bool: return c.has_meta("icilen"))
+			var kap: Node3D = _hand_prop("su" if kind == "sip_su" else "cup", solda)
+			var bardak := kap
+			if kap == null:
+				kap = _held
+			for c in elbow_r.get_children():
+				if kap == null and c is Node3D and c.has_meta("icilen"):
+					kap = c
+			_yudum_olc(kap)
+			tw.tween_method(_yudum.bind(solda, kap), 0.0, 1.0, 0.5)
+			tw.tween_callback(Audio.sfx_at.bind("tea_sip", body, -10.0))
+			tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.75)
+			if bardak:
+				tw.tween_callback(_prop_kaldir.bind(bardak))
 		"cross_self":      # sağ eli dolu: yalnız başını eğer
 			if head:
 				tw.tween_property(head, "rotation:x", 0.28, 0.4)

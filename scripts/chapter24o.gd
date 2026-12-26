@@ -13,6 +13,7 @@ extends Node3D
 const YOL := preload("res://scripts/acikdunya/yol.gd")
 const FIRES := [Vector3(-12.0, 0.0, -2.0), Vector3(11.0, 0.0, -3.0), Vector3(-4.0, 0.0, 9.0)]
 const ECLIPSE_TIME := 75.0
+const YATISMA := ["calm", "moon_back"]      # son ateş de yatışsın: sözü bitince evre hemen değişiyor, iki asker ayakta kalıyordu
 const TENTS := [Vector3(-33.0, 0.0, -13.0), Vector3(-33.5, 0.0, -5.5), Vector3(-33.0, 0.0, 2.0)]   # ordugâhın batı kenarı, mutfak ambarları
 const HOLD_TIME := 2.2
 const Mutfak = preload("res://scripts/level/mutfak.gd")
@@ -74,6 +75,7 @@ var _iki_el := false              # iki el ipte
 
 var _gust: Array[float] = [0.0, 0.0, 0.0]
 var _storm_t := 0.0
+const YAGMUR := preload("res://scripts/level/yagmur.gd")
 var rain: CPUParticles3D
 var hail: CPUParticles3D
 var _photo := ""
@@ -248,6 +250,7 @@ func _build() -> void:
 		_rope_tur.append(turlar)
 		Props.interactable(self, "rope_%d" % i, Vector3(1.4, 1.6, 1.4), peg + Vector3(0, 0.6, 0))
 	rain = _particles(900, Vector3(0.01, 0.5, 0.01), Color(0.75, 0.82, 0.95, 0.55), -40.0, 1.0)
+	YAGMUR.giydir(rain, "damla")
 	hail = _particles(160, Vector3(0.06, 0.06, 0.06), Color("f4f6fa"), -30.0, 1.4)
 
 
@@ -347,7 +350,7 @@ func _run() -> void:
 		for k in 3:
 			await _kase_doldur()
 	var bos := 0.0
-	while hud.chain_busy() or (_kase_dolu < 3 and bos < 25.0):
+	while hud.chain_busy() or _doluyor or (_kase_dolu < 3 and bos < 25.0):
 		await get_tree().process_frame
 		if not hud.chain_busy() and not get_tree().paused:
 			bos += get_process_delta_time()
@@ -364,6 +367,10 @@ func _run() -> void:
 		player.face(moon.global_position)
 		moon.eclipse(true, 6.0)
 		_goge_bakanlar(true)
+	# Eksik kalan kâseleri, Tolga aya bakarken Kadri doldurur (fıçının üstünde boş tepsi duruyor, ele alınca kâseler beliriyordu)
+	_kase_dolu = 3
+	for b in _bowls:
+		b.visible = true
 	# Derviş öğüdünü Tolga'nın yanına gelip verir (13 m öteden "evlât" diyordu); ay kararırken yola çıkar
 	Stage.approach(dervish, player.global_position, 1.8, 1.3, Vector3.ZERO, _ground_y)
 	if moon and not kadri_fire and not GameState.autotest:
@@ -466,10 +473,26 @@ func _kase_doldur() -> void:
 	if _kase_dolu >= 3 or _doluyor:
 		return
 	_doluyor = true
-	player.hand_gesture("reach", 0.5)
-	Audio.sfx("splash", -20.0, 1.7)      # çorba kâseye dökülür
-	await get_tree().create_timer(0.7, false).timeout
 	var b := _bowls[_kase_dolu]
+	Audio.sfx("splash", -20.0, 1.7)      # çorba kâseye dolar
+	# Kâse kazana dalar, dolu çıkar, tepsideki yerine konur; Tolga'nın eli üstünde (tepside bir anda beliriyordu)
+	if not Handover.instant():
+		var son := b.position
+		var kz := tray.to_local(_gy(SERVIS + Vector3(0.72, 0, 0.12)) + Vector3(0, 0.56, 0))
+		var t := 0.0
+		while t < 1.0:
+			await get_tree().process_frame
+			if get_tree().paused:
+				continue
+			t += get_process_delta_time() / 1.05
+			var cik := smoothstep(0.30, 0.55, t)
+			var git := smoothstep(0.50, 0.95, t)
+			var yuk := maxf(kz.y + 0.42 * cik, 0.0)
+			b.position = Vector3(kz.x, yuk, kz.z).lerp(son, git) + Vector3(0, sin(git * PI) * 0.10, 0)
+			b.visible = t > 0.25
+			player.reach_grab(b.global_position + Vector3(0, 0.03, 0))
+		b.position = son
+		player.release_grab()
 	b.visible = true
 	_kase_dolu += 1
 	Audio.sfx("land_pot", -14.0, 1.3)
@@ -818,11 +841,11 @@ func _talk(i: int) -> void:
 ## Ateş yatışır: ikinci ateşte önce bir taş atılır, sonra ikisi de oturur, kâse elden ele geçer
 func _yatis(i: int, c: int) -> void:
 	await get_tree().create_timer(0.05 if Handover.instant() else (2.4 if c == 2 else 1.6), false).timeout      # önce güler ya da gösterir
-	if phase != "calm":
+	if phase not in YATISMA:
 		return
 	if i == 1 and not Handover.instant():
 		await _tas_at(groups[i][1])
-	if phase != "calm":
+	if phase not in YATISMA:
 		return
 	await _oturt(i)
 	if c != 3:
@@ -834,18 +857,18 @@ func _kase_dolasir(g: Array, _c: int) -> void:
 	var bir := g[0] as Person
 	var iki := g[1] as Person
 	await get_tree().create_timer(0.6, false).timeout
-	if phase != "calm" or not is_instance_valid(bir):
+	if phase not in YATISMA or not is_instance_valid(bir):
 		return
 	await bir.emote("sip")
 	await get_tree().create_timer(1.0, false).timeout
-	if phase != "calm" or not is_instance_valid(iki):
+	if phase not in YATISMA or not is_instance_valid(iki):
 		return
 	var kase := Node3D.new()
 	EsyaModel.k38_el(kase, "corba_kasesi")
 	_don(bir, iki.global_position)
 	bir.release_item()
 	await iki.receive_item(kase, bir.global_position + bir.global_transform.basis.z * 0.4 + Vector3(0, 0.75, 0))
-	while phase == "calm" and is_instance_valid(iki):
+	while phase in YATISMA and is_instance_valid(iki):
 		await iki.emote("sip")
 		await get_tree().create_timer(5.0, false).timeout
 

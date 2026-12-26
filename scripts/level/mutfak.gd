@@ -40,22 +40,63 @@ static func su_ficisi(parent: Node3D, pos: Vector3, r := 0.48, h := 1.02) -> voi
 	mi.material_override = Props.fici_mat()
 	mi.position = pos + Vector3(0, h * 0.5, 0)
 	parent.add_child(mi)
+	fici_suyu(parent, pos + Vector3(0, h - 0.02, 0), r * 0.86)
+
+
+## Fıçının suyu: koyu, kıpırtılı yüz; ağzın gölgesi kenarda koyulaşır, güneş yanında derinleşir (düz yeşil bir daireydi; 29'da denendi)
+static func fici_suyu(parent: Node3D, p: Vector3, r: float) -> MeshInstance3D:
+	const S := 28
+	const YOL := [0.0, 0.45, 0.7, 0.88, 1.0]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for h in YOL.size():
+		for k in S + 1:
+			var a := TAU * k / S
+			var golge := smoothstep(0.35, 1.0, float(YOL[h])) * (0.62 + 0.3 * cos(a - 0.7))
+			st.set_color(Color("3f5a5c").lerp(Color("0b1112"), clampf(golge, 0.0, 1.0)))
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(cos(a), sin(a)) * r * float(YOL[h]) * 1.6)
+			st.add_vertex(Vector3(cos(a), 0, sin(a)) * r * float(YOL[h]))
+	for h in YOL.size() - 1:
+		for k in S:
+			var q := h * (S + 1) + k
+			for i: int in [q, q + S + 1, q + 1, q + 1, q + S + 1, q + S + 2]:
+				st.add_index(i)
+	st.generate_tangents()
 	if _su_mat == null:
+		var nz := FastNoiseLite.new()
+		nz.frequency = 0.035
+		nz.fractal_octaves = 2
+		var doku := NoiseTexture2D.new()
+		doku.width = 128
+		doku.height = 128
+		doku.seamless = true
+		doku.as_normal_map = true
+		doku.bump_strength = 5.0
+		doku.noise = nz
 		_su_mat = StandardMaterial3D.new()
-		_su_mat.albedo_color = Color("26332e")
-		_su_mat.roughness = 0.2      # gündüz göğü olduğu gibi yansıtınca fıçının ağzında beyaz kapak gibi duruyordu
-		_su_mat.metallic_specular = 0.32
+		_su_mat.vertex_color_use_as_albedo = true
+		_su_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_su_mat.roughness = 0.14
+		_su_mat.metallic_specular = 0.45
+		_su_mat.normal_enabled = true
+		_su_mat.normal_scale = 0.5
+		_su_mat.normal_texture = doku
 	var su := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = r * 0.86
-	c.bottom_radius = r * 0.86
-	c.height = 0.004
-	c.radial_segments = 28
 	su.name = "Su"
-	su.mesh = c
-	su.material_override = _su_mat
-	su.position = pos + Vector3(0, h - 0.022, 0)
+	su.mesh = st.commit()
+	su.material_override = _su_mat.duplicate()
+	su.position = p
+	su.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(su)
+	var kipir := func() -> void:
+		su.create_tween().set_loops().tween_property(su.material_override, "uv1_offset", Vector3(1, 1, 0), 14.0).from(Vector3.ZERO)
+	if su.is_inside_tree():
+		kipir.call()
+	else:
+		su.tree_entered.connect(kipir, CONNECT_ONE_SHOT)
+	return su
+
 
 static var _su_mat: StandardMaterial3D
 

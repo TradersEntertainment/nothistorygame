@@ -26,6 +26,7 @@ func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(yer)
 	c.get_tree().root.add_child(self)
+	c.get_tree().process_frame.connect(_gec_adim)
 	var g := GDScript.new()
 	g.source_code = FileAccess.get_file_as_string(senaryo)
 	if g.reload() != OK:
@@ -37,6 +38,32 @@ func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
 	get_tree().quit()
 
 
+var gec_sn := 1.8        # replik en az bu kadar ekranda kalır, sonra geçilir
+var _gec_yazi := ""
+var _gec_bas := false
+
+
+## Repliği geçer. Basış karenin en başında olmalı: hud `await process_frame` ile yoklar, _process içindeki basışı görmüyordu
+func _gec_adim() -> void:
+	if _gec_bas:
+		_gec_bas = false
+		Input.action_release("advance")
+		return
+	var h := hud()
+	if not gec or h == null or not h.get("line_open") or get_tree().paused:
+		_gt = 0.0
+		return
+	var y := str(h.get("_sub_text").text)
+	if y != _gec_yazi:
+		_gec_yazi = y
+		_gt = 0.0
+	_gt += get_process_delta_time()
+	if _gt > gec_sn * Engine.time_scale:
+		_gt -= 0.25
+		_gec_bas = true
+		Input.action_press("advance")
+
+
 func hud() -> Node:
 	return ch.get("hud") if is_instance_valid(ch) else null
 
@@ -45,16 +72,7 @@ func _process(d: float) -> void:
 	if not is_instance_valid(pl) or not is_instance_valid(ch) or not pl.is_inside_tree():
 		return
 	t += d
-	_gt += d
 	var h := hud()
-	if gec and _gt > 0.3 and h and h.get("line_open"):
-		_gt = 0.0
-		Input.action_press("advance")
-		await get_tree().process_frame
-		await get_tree().process_frame
-		Input.action_release("advance")
-		if not is_instance_valid(pl) or not is_instance_valid(ch):
-			return
 	_yt += d
 	var hd := str(h.get("_hedef_ham")) if h else ""
 	var sz := ""

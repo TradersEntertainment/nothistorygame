@@ -1,5 +1,5 @@
 extends Node3D
-## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi]
+## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi|kamera|tufek|merdiven|devir]
 ## Düz bir alanda gerçek Player, Hud, Nisanci, DostTepki, Duel ve Melee. Satırlar: SAVUNMA …; sonuç SAVUNMADENE PASS/FAIL.
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
@@ -71,6 +71,8 @@ func _kos() -> void:
 		await _karsi()
 	if ne.is_empty() or "karsi" in ne or "kamera" in ne:
 		await _kamera()
+	if ne.is_empty() or "devir" in ne:
+		await _devir()
 	if ne.is_empty() or "tufek" in ne:
 		await _tufekci()
 	if ne.is_empty() or "merdiven" in ne:
@@ -537,3 +539,139 @@ func _kamera() -> void:
 			dipte.queue_free()
 		duel._end_killcam()
 		await _bosalt(k)
+
+
+# ---------------------------------------------------------------- gövde devri (scripts/combat/devir.gd)
+
+const Devir := preload("res://scripts/combat/devir.gd")
+var _iz := {}                      # kişi → [son yer, en büyük sıçrama, görünmediği kare]
+
+func _izle(kisiler: Array, sn: float, bitti := Callable()) -> float:
+	var t := 0.0
+	while t < sn:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		for k: Node3D in kisiler:
+			var e: Array = _iz.get(k, [k.global_position, 0.0, 0])
+			e[1] = maxf(e[1], k.global_position.distance_to(e[0]) - 6.0 * dt)
+			e[0] = k.global_position
+			e[2] += int(not k.is_visible_in_tree())
+			_iz[k] = e
+		if bitti.is_valid() and bitti.call():
+			break
+	return t
+
+
+## Dövüşe kalkan asker aynı düğüm olarak dövüşür, aynı düğüm olarak yerine döner: hiçbir karede gizlenmez, sıçramaz
+func _devir() -> void:
+	player.global_position = Vector3(0, 0.05, 0)
+	player.rotation = Vector3.ZERO
+	var kule := Node3D.new()
+	add_child(kule)
+	kule.position = Vector3(1, 0, -4)
+	kule.rotation.y = 0.7
+	var a := Garrison.man(kule, Vector3(-2.5, 0, 0), 0.4, 1, "spear_shield")
+	var b := Garrison.man(kule, Vector3(0, 0, -1.5), -0.3, 2, "", "hammer")
+	b.give_tool("hammer")
+	var c := Soldier.new(Color("7a2a24"), "stand", "helm")
+	c.position = Vector3(2.4, 0, 0)
+	kule.add_child(c)
+	c.equip("sword_shield")
+	await _bekle(1.0)
+	var kisi: Array = [a, b, c]
+	var ilk := {}
+	for k: Node3D in kisi:
+		var rg: Rig = k.get("rig")
+		var es := {}
+		for el: Node3D in [rg.elbow_r, rg.elbow_l]:
+			for e in el.get_children():
+				if e.has_meta("esya_tur") or e.has_meta("tool_kind") or e == rg.arm_shield:
+					es[e] = el
+		ilk[k] = {"t": k.transform, "ana": k.get_parent(), "is": k.get("activity" if k is Person else "pose"), "kilit": rg.lock,
+			"kalkan": rg.arm_shield, "esya": es}
+	var duel := Duel.new()
+	add_child(duel)
+	var m := Melee.of(self, duel, player, "spathion")
+	_iz.clear()
+	m.rally(player.global_position, 16.0, 3, 0)
+	await _izle(kisi, 2.2)
+	var dovusen := 0
+	for k: Node3D in kisi:
+		dovusen += int(k.get_parent() is Duelist and (k.get_parent() as Duelist).body == k)
+	_bak("devir: üç asker kendi gövdesiyle dövüşe kalktı", dovusen == 3, "%d/3" % dovusen)
+	var yerde := 0
+	for k: Node3D in kisi:
+		for e: Node3D in ilk[k]["esya"]:
+			yerde += int(is_instance_valid(e) and e.get_parent() == self)
+	_bak("devir: mızrak ve çekiç yere bırakıldı", yerde == 2, "%d" % yerde)
+	for r: Dictionary in m._risen:      # biraz uzaklaşırlar
+		r["d"].global_position += Vector3(0.8, 0, 0.8)
+	for k: Node3D in kisi:
+		_iz[k][0] = k.global_position
+	m.stand_down()
+	var sure: float = await _izle(kisi, 14.0, func() -> bool:
+		return kisi.all(func(k: Node3D) -> bool: return not k.get_parent() is Duelist and not k.has_meta("devir_donuyor")))
+	await _izle(kisi, 0.8)
+	for k: Node3D in kisi:
+		var o: Dictionary = ilk[k]
+		var rg: Rig = k.get("rig")
+		var ad := "%s" % ["mızraklı", "çekiçli", "Soldier"][kisi.find(k)]
+		_bak("devir: %s hiç gizlenmedi, sıçramadı" % ad, _iz[k][2] == 0 and _iz[k][1] < 0.25, "gizli=%d sicrama=%.2f" % [_iz[k][2], _iz[k][1]])
+		_bak("devir: %s eski yerinde, eski işinde" % ad, k.get_parent() == o["ana"] and k.position.distance_to((o["t"] as Transform3D).origin) < 0.05
+			and k.get("activity" if k is Person else "pose") == o["is"] and rg.lock == o["kilit"],
+			"uzak=%.2f is=%s kilit=%d/%d t=%.1f" % [k.position.distance_to((o["t"] as Transform3D).origin), k.get("activity" if k is Person else "pose"), rg.lock, o["kilit"], sure])
+		var es_ok := rg.arm_shield == o["kalkan"]
+		for e in o["esya"]:
+			es_ok = es_ok and is_instance_valid(e) and e.get_parent() == o["esya"][e] and e.visible
+		var fazla := 0
+		for el: Node3D in [rg.elbow_r, rg.elbow_l]:
+			for e in el.get_children():
+				fazla += int((e.has_meta("esya_tur") or e.has_meta("esya_kok")) and not o["esya"].has(e))
+		_bak("devir: %s kendi silahını geri aldı" % ad, es_ok and fazla == 0, "esya=%s fazla=%d" % [es_ok, fazla])
+	# Ölen dostun düellocusu silinince askerin başvurusu geçerli kalır, gövde gizli
+	m.rallied_allies = 0
+	m.rally(player.global_position, 16.0, 1, 0)
+	await _bekle(2.2)
+	var olen: Node3D = null
+	for k: Node3D in kisi:
+		if k.get_parent() is Duelist:
+			olen = k
+	_bak("devir: ikinci kez de kalkabiliyor", olen != null)
+	if olen != null:
+		var dd := olen.get_parent() as Duelist
+		dd._die()
+		await _bekle(2.5)
+		_bak("devir: ceset askerin kendisi", is_instance_valid(olen) and olen.has_meta("corpse") and olen.is_visible_in_tree())
+		dd.queue_free()
+		await _bekle(0.3)
+		_bak("devir: düellocu silinince asker silinmedi, gizli", is_instance_valid(olen) and not olen.visible and olen.get_parent() == ilk[olen]["ana"])
+	m.queue_free()
+	# Göz önündeki giriş noktası: rakip duvarın ardından gelir
+	var duvar := _kutu(Vector3(-3, 1.5, -11), Vector3(5, 3, 0.5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var m2 := Melee.of(self, duel, player, "spathion")
+	var src := Vector3(1.0, 0, -10)
+	_bak("giriş: deneme noktası görülüyor", Devir.yer_goruluyor(player, src))
+	var t0 := Time.get_ticks_usec()
+	var g := m2.gizli_giris(src, Vector3(0, 0, -4))
+	_bak("giriş: rakip görülmeyen yerden çıkar", g != src and not Devir.yer_goruluyor(player, g), "%s %.1f ms" % [g, (Time.get_ticks_usec() - t0) / 1000.0])
+	# Çekilen rakip göz önünde silinmez
+	var kac := Duelist.new({"coat": Color("7a2a24"), "hat": "turban"}, "kilij", 0.4, true)
+	add_child(kac)
+	kac.global_position = Vector3(0.5, 0, -4)
+	await _bekle(0.5)
+	kac.withdraw()
+	var gor := 0
+	var t := 0.0
+	while t < 25.0 and is_instance_valid(kac) and kac.visible:
+		gor = int(Devir.goruluyor(kac))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_bak("çekilen rakip görüşten çıkınca gizlendi", not kac.visible and gor == 0, "t=%.1f uzak=%.0f m son karede görülüyor=%d" % [t, kac.global_position.distance_to(player.global_position), gor])
+	kac.queue_free()
+	duvar.queue_free()
+	kule.queue_free()
+	duel.queue_free()
+	m2.queue_free()

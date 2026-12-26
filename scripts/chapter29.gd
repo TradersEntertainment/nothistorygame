@@ -79,7 +79,8 @@ var _atan: Person                    # ateş çömleklerini atan azap (yanaşmı
 var _kancaci: Array = []             # yanaşmış kadırgada kanca savuranlar (ilki _atan)
 var _ucan := 0                       # havadaki kancalar
 var _nis: Array = []                 # [Nisanci, hedef noktasını veren Callable]: iki yanın okçuları
-var _asili: Array = []               # küpeşteye asılı azaplar: {"p", "ca", "z", "k", "duck", "ip"}
+var _asili: Array = []               # küpeşteye asılı azaplar (en çok üç; dövüşe bunlar girer): {"p", "ca", "z", "k", "duck", "ip"}
+var _taslanan: Array = []            # dördüncüden sonrası: taşla düşürülür, dövüşe girmez
 var _cikan_n := 0
 var _taslar: Dictionary = {}         # taşçı -> elindeki taş
 var _kovaci: Array = []              # elinde kova bekleyen tayfa
@@ -221,7 +222,7 @@ func _fici_suyu(p: Vector3, r: float) -> void:
 			var a := TAU * k / S
 			var kiyi := smoothstep(0.35, 1.0, float(YOL[h]))
 			var golge := kiyi * (0.62 + 0.3 * cos(a - 0.7))
-			st.set_color(Color("3f5a5c").lerp(Color("0b1112"), clampf(golge, 0.0, 1.0)))
+			st.set_color(Color("2b4144").lerp(Color("080d0e"), clampf(golge, 0.0, 1.0)))
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(cos(a), sin(a)) * r * float(YOL[h]) * 1.6)
 			st.add_vertex(Vector3(cos(a), 0, sin(a)) * r * float(YOL[h]))
@@ -244,10 +245,10 @@ func _fici_suyu(p: Vector3, r: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.roughness = 0.14
-	m.metallic_specular = 0.45
+	m.roughness = 0.3      # parlakken göğü yansıtıp uzaktan beyaz kapak gibi duruyordu
+	m.metallic_specular = 0.22
 	m.normal_enabled = true
-	m.normal_scale = 0.5
+	m.normal_scale = 0.28
 	m.normal_texture = doku
 	var su := MeshInstance3D.new()
 	su.name = "FiciSuyu"
@@ -345,6 +346,7 @@ func _crew_jobs() -> void:
 			for k in 7:
 				var ust := k >= 5
 				tas.append([Vector3(p.position.x + (0.1 if ust else 0.0) + 0.21 * (k % 2), p.position.y + (0.13 if ust else 0.0), z + 0.52 + (0.12 + 0.2 * (k - 5) if ust else 0.19 * (k / 2)) + 0.03 * sin(k * 2.7)), 0.19 - 0.012 * (k % 3), false])
+			p.set_meta("tas_yeri", p.position)
 			_stone_loop(p)
 		elif ship2 and int(round((z + 5.6) / 2.9)) % 2 == 1:
 			# Halat: yandaki geminin iskele küpeştesinden bizim küpeştenin üstünden ellere, oradan güvertedeki babaya
@@ -396,7 +398,7 @@ func _stone_loop(p: Person) -> void:
 		Stage.grip_hold(p, p, [Vector3(-0.15, 1.1, 0.34), Vector3(0.15, 1.1, 0.34)], -1.0, 0.0, {"top": true})
 		_taslar[p] = st
 		await get_tree().create_timer(randf_range(4.0, 7.0), false).timeout
-		while phase == "duel" and is_instance_valid(p) and is_instance_valid(st):
+		while is_instance_valid(p) and is_instance_valid(st) and not p.has_meta("yardim") and (phase == "duel" or p.position.x > -2.2):
 			await get_tree().process_frame
 		if not is_instance_valid(p) or not is_instance_valid(st) or p.has_meta("yardim"):
 			return
@@ -404,8 +406,8 @@ func _stone_loop(p: Person) -> void:
 		Stage.grip_release(p)
 		var from := st.global_position
 		var hz := p.position.z + randf_range(-0.6, 0.6)
-		for az: Dictionary in _asili:
-			if absf(float(az["z"]) - p.position.z) < 3.2:
+		for az: Dictionary in _asili + _taslanan:
+			if absf(float(az["z"]) - p.position.z) < 3.2 and str(az.get("id", "")) != _focus:      # oyuncu ellerini sökerken başını sokmaz
 				hz = float(az["z"])
 				az["duck"] = 1.0               # taş başının üstünden geçer: siner
 				break
@@ -514,6 +516,7 @@ func _hooks_phase() -> void:
 	hud.set_prompt("")
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
+	_tasci_diz(false)
 	for az: Dictionary in _asili:
 		if is_instance_valid(az.get("kutu")):
 			az["kutu"].queue_free()
@@ -565,23 +568,51 @@ func _ipe_bak(n: Node3D, z: float) -> void:
 		var p := c as Person
 		if p != null and p.position.x < 0.0 and absf(p.position.z - z) < 1.9:
 			p.look_target = n
-			_yana_al(p, z)
+	_tasci_diz()
 
 
-## İpe gelen oyuncuya yer açar: küpeşte boyunca bir iki adım öteye (kolu ve taşı kadrajın üçte birini kapatıyordu)
-func _yana_al(p: Person, z: float) -> void:
-	if Stage.fast() or p.has_meta("yardim") or p.has_meta("stage_walk"):
+## Taşçılar takılı iplere ve asılı azaba gelen oyuncuya yer açar (kolu ve taşı kadrajın üçte birini kapatıyordu): küpeştede
+## bütün iplerden 1,9 m uzaktaki en yakın boşluğa geçer; iki ipin arasında kalan basamaktan güverteye iner. İp kesilince döner.
+func _tasci_diz(ipler := true) -> void:
+	if Stage.fast():
 		return
-	var yon := 1.0 if p.position.z > z else -1.0
-	var hz := clampf(z + yon * 2.15, -6.9, 6.4)
+	var ip: Array[float] = []
+	if ipler:
+		for id: String in _hooks:
+			ip.append(float(_hooks[id]["z"]))
+		for az: Dictionary in _asili + _taslanan:
+			ip.append(float(az["z"]))
+	var dolu: Array[float] = []
 	for c: Node in carrack.get_meta("crew"):
-		var o := c as Person
-		if o != null and o != p and o.position.x < 0.0 and (o.position.z - p.position.z) * yon > 0.0:
-			hz = minf(hz, o.position.z - 0.85) if yon > 0.0 else maxf(hz, o.position.z + 0.85)
-	if (hz - p.position.z) * yon < 0.15:
-		return
-	var yer := Vector3(p.position.x, 0, hz)
-	Stage.walk_on_ground(p, carrack.to_global(yer), _guverte_y, 1.7, carrack.to_global(yer + Vector3(-2, 0, 0)))
+		var p := c as Person
+		if p == null or not p.has_meta("tas_yeri") or p.has_meta("yardim"):
+			continue
+		var ev: Vector3 = p.get_meta("tas_yeri")
+		var yer := Vector3(-1.35, 0, ev.z)
+		for k in 25:
+			var z := ev.z + (0.2 * ceilf(k * 0.5)) * (1.0 if k % 2 == 1 else -1.0)
+			if z > -6.95 and z < 6.4 and ip.all(func(q: float) -> bool: return absf(q - z) > 1.9) and dolu.all(func(q: float) -> bool: return absf(q - z) > 0.85):
+				yer = Vector3(ev.x, 0, z)
+				break
+		dolu.append(yer.z)
+		if Vector2(p.position.x - yer.x, p.position.z - yer.z).length() > 0.25:
+			_kay(p, yer)
+
+
+func _kay(p: Person, yer: Vector3) -> void:
+	var eski = p.get_meta("kay") if p.has_meta("kay") else null
+	if eski is Tween and (eski as Tween).is_valid():
+		(eski as Tween).kill()
+	var a := p.position
+	var v := yer - a
+	v.y = 0.0
+	var tw := p.create_tween()
+	p.set_meta("kay", tw)
+	tw.tween_property(p, "rotation:y", p.rotation.y + wrapf(atan2(v.x, v.z) - p.rotation.y, -PI, PI), 0.2)
+	tw.tween_method(func(k: float):
+		var q := carrack.to_global(Vector3(lerpf(a.x, yer.x, k), 0, lerpf(a.z, yer.z, k)))
+		p.global_position = Vector3(q.x, _guverte_y(q.x, q.z), q.z), 0.0, 1.0, maxf(v.length() / 1.8, 0.2))
+	tw.tween_callback(func(): p.create_tween().tween_property(p, "rotation:y", p.rotation.y + wrapf(-PI * 0.5 - p.rotation.y, -PI, PI), 0.25))
 
 
 func _update_objective() -> void:
@@ -615,6 +646,7 @@ func _cut(id: String) -> void:
 	_hooks.erase(id)
 	cut += 1
 	Audio.sfx("pick_tap", -4.0, 0.8)
+	_tasci_diz()
 	SeaBattle.cut_hook(n, sea_y)       # kopan ip kadırgadan sarkar, kanca suya düşer (yayma P3; anında siliniyordu)
 	for c: Node in carrack.get_meta("crew"):
 		if c is Person and (c as Person).look_target == n:
@@ -660,6 +692,7 @@ func _it(id: String) -> void:
 			Audio.sfx("land_thud", -10.0, 1.5)
 			_dusur(az)
 			SeaBattle.cut_hook(az["ip"], sea_y)
+			_tasci_diz()
 			break
 	_hold = 0.0
 	hud.set_chase("", 0.0)
@@ -705,7 +738,7 @@ func _azap_cikar(z: float) -> Dictionary:
 
 
 func _azap_kos(delta: float) -> void:
-	var hepsi := _asili.duplicate()
+	var hepsi := _asili + _taslanan
 	for id in _hooks:
 		if _hooks[id].has("azap"):
 			hepsi.append(_hooks[id]["azap"])
@@ -714,6 +747,8 @@ func _azap_kos(delta: float) -> void:
 		if not is_instance_valid(ca):
 			continue
 		az["duck"] = move_toward(float(az["duck"]), 0.0, delta * 0.7)
+		if _focus != "" and str(az.get("id", "")) == _focus:      # oyuncu ellerini söküyor: elleri küpeştede kalır
+			az["duck"] = minf(float(az["duck"]), 0.18)
 		var sin_ := smoothstep(0.0, 0.5, float(az["duck"]))
 		ca.follow_frac(float(az["k_yol"]) - 0.22 * sin_)
 		# Tepede iki eli küpeştede, kendini çeker (0,2'nin üstünde el sallar: ClimbAnim.peek)
@@ -743,9 +778,9 @@ func _dusur(az: Dictionary) -> void:
 
 
 func _tasla_dusur(az: Dictionary) -> void:
-	_asili.append(az)               # taşçılar onu da görür
+	_taslanan.append(az)            # _asili'ye giremez: dövüş 3 yerine 4-5 kişiyle başlıyordu
 	await get_tree().create_timer(1.4, false).timeout
-	_asili.erase(az)
+	_taslanan.erase(az)
 	Audio.sfx("land_thud", -6.0, 1.3)
 	_dusur(az)
 	SeaBattle.cut_hook(az["ip"], sea_y)
@@ -787,8 +822,9 @@ func _board_fight() -> void:
 	phase = "duel_son"
 	child_entered_tree.disconnect(_esya_dustu)
 	child_entered_tree.disconnect(_dovuscu_geldi)
-	for ip: Node3D in ipler:
-		SeaBattle.cut_hook(ip, sea_y)       # boş kalan ipler kesilir (gemiyle birlikte havada gidiyordu)
+	for ip in ipler:
+		if is_instance_valid(ip):
+			SeaBattle.cut_hook(ip, sea_y)       # boş kalan ipler kesilir (gemiyle birlikte havada gidiyordu)
 	for c: Node in carrack.get_meta("crew"):
 		if is_instance_valid(c):
 			c.set("look_target", null)
@@ -818,15 +854,15 @@ func _dovuscu_geldi(n: Node) -> void:
 
 
 ## Tolga yere düştü, rakipler çekiliyor: ilkini tayfa yakalayıp denize uğurlar (D29_T_LOST), öbürleri küpeşteden kendi
-## kadırgalarına atlar. Dövüşçünün yerine aynı kılıkta bir kişi geçer (Duelist çekilirken kendi koşusunu oynatıyor).
+## kadırgalarına atlar. Dövüşçünün gövdesi serbest bir kişi olur (Duelist çekilirken kendi koşusunu oynatıyor).
 func _cekilen_azap(d: Duelist) -> void:
 	if d.team != 1 or not d.has_meta("withdrawn") or Stage.fast():
 		return
-	var p := Person.new((d.body.gderi_p as Dictionary).duplicate())
+	var p := preload("res://scripts/combat/devir.gd").serbest(d) as Person      # dövüşçünün kendi gövdesi: göz önünde kişi değişmez
+	if p == null:
+		return
 	for m: String in ["no_talk", "no_audit", "no_rally"]:
 		p.set_meta(m, true)
-	add_child(p)
-	p.global_transform = Transform3D(Basis(Vector3.UP, d.global_rotation.y), d.global_position)
 	d.visible = false
 	d.set_deferred("visible", false)
 	if _bekleyen.is_empty() and not has_meta("ugurlandi"):
@@ -861,7 +897,7 @@ func _denize_ugurla() -> void:
 	el = el.slice(0, 2)
 	for p: Person in el:
 		p.set_meta("yardim", true)         # taş işini bırakır
-		p.set_meta("ev", p.position)
+		p.set_meta("ev", p.get_meta("tas_yeri", p.position))
 		_tas_birak(p)
 	while not _bekleyen.is_empty():
 		var d: Node3D = _bekleyen.keys()[0]
@@ -1077,7 +1113,7 @@ func _fire_phase() -> void:
 		_atesten_cekil(at)
 	player.frozen = false
 	_update_objective()
-	# Tayfa da koşar: elinde kovayla bekleyen iki kişi birer kova döker (ateşi yine oyuncu söndürür); oyuncu oyalanırsa yakındaki
+	# Tayfa da koşar: kovalar ve ıslak süpürge ateşi tutar (söndüren oyuncudur); oyuncu oyalanırsa yakındaki
 	# taşçı bağırır, ateşler büyür. Süre, ateş sayısı ve iki kova kuralı aynı
 	_kaptan_goster(_deck(spots[1]))
 	_kova_kos()
@@ -1143,9 +1179,9 @@ func _atesten_cekil(at: Vector3) -> void:
 		var p := c as Person
 		if p == null or not p.visible or p.position.x > 0.0 or p.has_meta("ates_yani") or p.has_meta("yardim"):
 			continue
-		if Vector2(p.position.x - l.x, p.position.z - l.z).length() > 1.9:
+		if Vector2(p.position.x - l.x, p.position.z - l.z).length() > 2.3:
 			continue
-		p.set_meta("ates_yani", p.position)
+		p.set_meta("ates_yani", p.get_meta("tas_yeri", p.position))
 		p.set_meta("yardim", true)
 		_tas_birak(p)
 		var z := p.position.z + (1.25 if p.position.z > l.z else -1.25)
@@ -1188,20 +1224,33 @@ func _ates_buyur() -> void:
 
 ## Güverte yanarken tayfa boş durmaz: iki kovacı fıçıyla ateş arasında gidip gelir, ateşin yanından çekilen iki taşçının biri
 ## kova kapar, öbürü ıslak süpürgeyle alevi döver; halatçılar ateşe bakar. Ağır çalışır, ateşi yalnız tutarlar: söndüren yine
-## oyuncudur (denge aynı: iki kovacının yalnız birer kovası sayılır, ilki hemen, ikincisi 14 sn sonra, hiç dokunulmamış ateşe).
+## oyuncudur (denge aynı: kovaları söndürme sayısına girmez, üç ateş oyuncudan ikişer kova ister).
 func _kova_kos() -> void:
 	if Stage.fast():
 		return
 	for j in mini(2, _kovaci.size()):
 		_kova_turu(_kovaci[j], j)
-	var k := 0
+	# Ateşe en yakın iki taşçı taşı bırakır (öbürleri küpeşteyi tutar): biri süpürge, biri kova
+	var yakin: Array = []
 	for c: Node in carrack.get_meta("crew"):
-		if c.has_meta("ates_yani"):
-			if k == 0:
-				_supurge(c)
-			elif k == 1:
-				_kova_turu(c, 2)
-			k += 1
+		var p := c as Person
+		if p == null or not p.visible or not p.has_meta("tas_yeri") or (p.has_meta("yardim") and not p.has_meta("ates_yani")):
+			continue
+		var u := INF
+		for f: String in _fires:
+			u = minf(u, p.global_position.distance_to((_fires[f]["node"] as Node3D).global_position))
+		yakin.append([u - (10.0 if p.has_meta("ates_yani") else 0.0), p])
+	yakin.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for k in mini(2, yakin.size()):
+		var p: Person = yakin[k][1]
+		if not p.has_meta("ates_yani"):
+			p.set_meta("ates_yani", p.get_meta("tas_yeri"))
+			p.set_meta("yardim", true)
+			_tas_birak(p)
+		if k == 0:
+			_supurge(p)
+		else:
+			_kova_turu(p, 2)
 	if not _fires.is_empty():
 		for h: Dictionary in _halat:
 			if is_instance_valid(h["p"]):
@@ -1236,8 +1285,6 @@ func _kova_turu(p: Person, j: int) -> void:
 	var dolu := evli
 	var ev := p.global_position
 	var yon := p.rotation.y
-	var saydi := false
-	var gecen := _t
 	p.set_meta("isbasi", true)
 	p.set_meta("ev_yeri", ev)
 	p.set_meta("ev_yon", yon)
@@ -1260,8 +1307,9 @@ func _kova_turu(p: Person, j: int) -> void:
 			continue
 		var id := ""
 		for f: String in KOVA_SIRA[j]:
-			if _fires.has(f) and (id == "" or (int(_fires[f]["need"]) == 2 and int(_fires[id]["need"]) < 2)):
+			if _fires.has(f):
 				id = f
+				break
 		if id == "":
 			break
 		var at := (_fires[id]["node"] as Node3D).global_position
@@ -1275,11 +1323,7 @@ func _kova_turu(p: Person, j: int) -> void:
 		Vfx.splash(self, at + Vector3(0, 0.3, 0), 0.5)
 		Audio.sfx("splash", -10.0, 1.2)
 		if phase == "fire" and _fires.has(id):
-			if not saydi and evli and int(_fires[id]["need"]) == 2 and (j == 0 or _t - gecen > 14.0):
-				saydi = true
-				_ates_dok(id)
-			else:
-				_ates_tut(_fires[id]["node"], 0.82)
+			_ates_tut(_fires[id]["node"], 0.82)
 		await get_tree().create_timer(0.9, false).timeout
 	if not is_instance_valid(p):
 		return
@@ -1463,7 +1507,13 @@ class SultanCam extends TespitCam:
 				hud.tus.vizor = true
 
 	func _shoot() -> void:
-		if GameState.autotest or _cekilir():
+		if GameState.autotest:
+			super()
+		elif _cekilir():
+			# Kâğıda vizörün ortası düşer (at ve atlı kâğıtta nokta kalıyordu); kadraj hedefe oturur
+			if player.camera and is_instance_valid(target):
+				player.face(target.global_position + Vector3(0, 0.35, 0))
+				player.camera.fov *= 0.5
 			super()
 
 	## Bu kadar yakınlaştırmada fare de yavaşlar (yoksa bir piksellik oynayış Sultan'ı kadrajdan atıyor)
@@ -1886,7 +1936,7 @@ func _process(delta: float) -> void:
 				player.hand_gesture("reach")
 				for az: Dictionary in _asili:
 					if az.get("id", "") == _focus:
-						az["duck"] = 0.45          # her asılışta biraz sarkar
+						az["duck"] = 0.18          # her asılışta biraz sarkar
 			if _hold >= gerek:
 				if _hooks.has(_focus):
 					_cut(_focus)
@@ -1923,14 +1973,18 @@ func _bicak_kes() -> void:
 	var it: Node3D = player._prop_item
 	if not is_instance_valid(_bicak_kok) or not is_instance_valid(it):
 		return
-	_bicak_kok.rotation_degrees = Vector3(-72.0, 8.0, 0.0)
-	var ag := _bicak_kok.basis * Vector3.UP
-	# Ağzın ortası bakışta ipin üstüne gelir (kol boyunda; bıçak ekranın altında boşluğu kesiyordu)
+	# Ağız ipi enine keser: sap solda sol yumrukta, namlu sağa ve ileri; ağzın ortası bakışta ipin üstüne gelir (kol boyunda).
+	# Bıçak elle birlikte aşağıdan gelir
 	var cam := player.camera
+	var ag_k := Vector3(0.80, 0.30, -0.52).normalized()
+	var kes := (Vector3(0, -0.25, -1) - ag_k * Vector3(0, -0.25, -1).dot(ag_k)).normalized()
+	_bicak_kok.basis = it.global_basis.orthonormalized().inverse() * cam.global_basis.orthonormalized() * Basis(kes, ag_k, kes.cross(ag_k))
+	var ag := _bicak_kok.basis * Vector3.UP
 	var d := cam.to_local(_ip_yeri())
 	d = d.normalized() * clampf(d.length() - 0.03, 0.4, 0.66)
 	d = Vector3(clampf(d.x, -0.42, 0.24), clampf(d.y, -0.34, 0.12), d.z)
-	_bicak_kok.position = it.to_local(cam.to_global(d)) + ag * (sin(_hold * 24.0) * 0.04 - 0.1)
+	d += Vector3(-0.12, -0.32, 0.12) * (1.0 - smoothstep(0.0, 0.24, _hold))
+	_bicak_kok.position = it.to_local(cam.to_global(d)) + ag * (sin(_hold * 24.0) * 0.035 - 0.085)
 	it.set_meta("tutus_sap", [_bicak_kok.position - ag * 0.045, ag])
 
 

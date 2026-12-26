@@ -637,7 +637,7 @@ func _push(l: Dictionary) -> void:
 	_update_objective()
 
 
-func _kac(c: Soldier, hiz: float) -> void:
+func _kac(c: Node3D, hiz: float) -> void:
 	c.set_meta("no_turn", false)
 	c.remove_meta("shoulder_load")
 	if c.rig:
@@ -646,7 +646,7 @@ func _kac(c: Soldier, hiz: float) -> void:
 
 
 ## Merdiveni devrilen bölük yedeklerin hizasına döner, orada durup sura bakar (kaçarken ovanın ortasında yok oluyordu)
-func _ovaya_cekil(c: Soldier, hiz: float) -> void:
+func _ovaya_cekil(c: Node3D, hiz: float) -> void:
 	if not is_instance_valid(c):
 		return
 	var a := c.global_position
@@ -771,7 +771,7 @@ func _geri_in(c: Soldier) -> void:
 
 
 ## Korkuluğu aşar, sura dayalı kalan merdivenden basamak basamak iner, yedeklerin hizasına döner. Dönüş: sur yolundan çıktı
-func _merdivenden_in(c: Soldier, l: Dictionary) -> void:
+func _merdivenden_in(c: Node3D, l: Dictionary) -> void:
 	var lad: Ladder = l["node"]
 	c.look_target = null
 	c.set_meta("no_turn", false)
@@ -861,19 +861,17 @@ func _kapidan_cikar() -> Soldier:
 	return c
 
 
-## Yenilgide ayakta kalan rakip: yerini kendi askerimiz alır, iki savunucu üstüne yürür, o da geldiği yoldan kaçar
+## Yenilgide ayakta kalan rakip dövüşü bırakır: iki savunucu üstüne yürür, o da geldiği yoldan kaçar
 var _atilan := 0
 var _atilan_n := 0
 
 func _rakip_atilir(d: Duelist) -> void:
-	var gor: Dictionary = d.body.gderi_p
-	var c := Soldier.new(gor.get("coat", Color("b3262d")), "stand", gor.get("hat", "azap"))
+	var c := preload("res://scripts/combat/devir.gd").serbest(d)      # dövüşçünün kendi gövdesi: göz önünde kişi değişmez
+	if c == null:
+		return
 	c.set_meta("no_talk", true)
 	c.set_meta("no_ground", true)
-	c.position = d.global_position
-	add_child(c)
-	c.global_rotation = Vector3(0, d.global_rotation.y, 0)
-	c.equip("sword_shield" if d.get_meta("with_shield", false) else "sword")
+	c.call("equip", "sword_shield" if d.get_meta("with_shield", false) else "sword")
 	var i := _atilan_n
 	_atilan_n += 1
 	_atilan += 1

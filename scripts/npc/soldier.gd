@@ -537,6 +537,25 @@ func emote_tepede(kind: String, is_: Callable) -> void:
 
 
 ## Bir noktaya dön (yalnız yatay: karakter eğilmez; look_at karakteri öne/arkaya yatırıyordu).
+## Düellocunun gövdesi asker de olabilir (scripts/combat/devir.gd): Person'daki adlarıyla
+func set_activity(a: String) -> void:
+	if rig:
+		rig.activity = a
+
+
+## Öldü: gözleri kapanır ("DeadEyes": g_deri_yuz), konuşmaz, dönmez
+func dead_face() -> void:
+	if _head and not _head.has_node("DeadEyes"):
+		var x := Node3D.new()
+		x.name = "DeadEyes"
+		_head.add_child(x)
+		_eyes.visible = false
+	talking = false
+	chatting = false
+	look_target = null
+	set_process(false)
+
+
 func face_toward(p: Vector3) -> void:
 	var to := p - global_position
 	if Vector2(to.x, to.z).length() > 0.01:
