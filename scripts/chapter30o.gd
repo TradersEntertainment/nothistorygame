@@ -1660,18 +1660,17 @@ func _retreat() -> void:
 		phase = "retreat"
 		hud.set_objective(tr("UI_OBJ30O_WOUNDED"), wounded.global_position + Vector3(0, 1.0, 0))
 		player.odak_yenile()
-	var satir: Array = []
+	# Önce yaralı seslenir: iş onun sözüyle açılır. Paşa'nın emri ve Tolga'nın düşüş sözü yolda akar (yere inince on altı saniye
+	# hedefsiz dinleniyordu)
+	var satir: Array = [["SPK_SOLDIER", "D30O_S_WOUNDED", ac]]
 	if player.global_position.y > Blachernae.WALK_Y - 2.0:
 		await _flee_down()
-		# Ayağı yere değince yaralı yanı başında yatar, iş o an açılır; Tolga'nın ve Paşa'nın ("yaralıları bırakmayın!") sözü
-		# yolda akar (on altı saniye hedefsiz dinleniyordu)
-		satir.append(["SPK_TOLGA", _inis_sozu, ac])
 		satir.append(["SPK_ZAGANOS", "D30O_Z_RETREAT"])
+		satir.append(["SPK_TOLGA", _inis_sozu])
 	else:
 		await _retreat_fade()
 	_okcu_don()
 	player.frozen = false
-	satir.append(["SPK_SOLDIER", "D30O_S_WOUNDED"] if not satir.is_empty() else ["SPK_SOLDIER", "D30O_S_WOUNDED", ac])
 	if GameState.autotest:
 		await hud.say_chain(satir)
 		_ilk_sozler = true
