@@ -61,7 +61,7 @@ func yaylim(merkez: Vector3, adet: int, r := 5.0, oyuncu_yani := 0.0) -> int:
 			u = oyuncu_yani      # biri hep dibine: oku nereden yediği görülsün
 		var a := _rng.randf() * TAU
 		var q := merkez + Vector3(cos(a) * u, 0, sin(a) * u)
-		q.y = Assault.ground_y(q.x, q.z)
+		q.y = Nisanci.zemin_y(self, q, merkez.y)
 		if n.at_simdi(q):
 			k += 1
 	return k

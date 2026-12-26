@@ -70,6 +70,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("land_walls")      # zemini hesapla veren sahne (Nisanci.zemin_y); surun olmadığı yerde ışınla bulunur
 	Audio.voice_space("outdoor")
 	_gok_kur()
 	_build_ground()

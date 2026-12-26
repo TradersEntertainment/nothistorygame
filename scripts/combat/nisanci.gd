@@ -397,7 +397,7 @@ func _hedef_sec() -> bool:
 	if bos.y > 0.0:
 		var on := Vector3(sin(_ev_yaw), 0, cos(_ev_yaw))
 		_nokta = kisi.global_position + on * _rng.randf_range(bos.x, bos.y) + on.cross(Vector3.UP) * _rng.randf_range(-0.12, 0.12) * bos.y
-		_nokta.y = Assault.ground_y(_nokta.x, _nokta.z)
+		_nokta.y = zemin_y(kisi, _nokta, kisi.global_position.y)
 		_zorla = _nokta
 		_zorla_hasar = false
 		_kilitli = true
@@ -700,6 +700,15 @@ func _yer_y(p: Vector3, yedek: float) -> float:
 	return yedek if is_nan(y) else y
 
 
+## Bir noktanın zemini. Kara surları sahnesinde hesaptan (hendek, dolgu, moloz; çarpışması olmayan arazi de var), başka her
+## sahnede ışınla: parça hangi bölüme, hangi oyuna konursa konsun oradaki yere göre çalışır. yedek: altında yer yoksa
+static func zemin_y(ctx: Node3D, p: Vector3, yedek: float) -> float:
+	if SurSet.etkin != null or ctx.get_tree().get_first_node_in_group("land_walls") != null:
+		return Assault.ground_y(p.x, p.z)
+	var y := Unclip.floor_y(ctx, p, 1.2, 60.0)
+	return yedek if is_nan(y) else y
+
+
 ## Sur boyunca bir iki adım; yol boş değilse durur (spear_loop'taki kurallar)
 func _yer_degis() -> bool:
 	var p := kisi as Person
@@ -859,7 +868,7 @@ class Ucan extends Node3D:
 			ex.append(c.get_rid())
 		# Çarpışması olmayan arazide de yere saplanır
 		if v.y < 0.0:
-			var gy := Assault.ground_y(b.x, b.z)
+			var gy: float = N.zemin_y(self, b, -INF)
 			if b.y <= gy and a.y > gy - 0.6:
 				return {"position": Vector3(b.x, gy, b.z), "normal": Vector3.UP}
 		return {}
