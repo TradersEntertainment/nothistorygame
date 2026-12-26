@@ -257,6 +257,40 @@ func _kandil_kur() -> void:
 			_halkalar[h].append([y, mi.material_override, ozellik, deger])
 		day._gece_ek.erase(mi)
 		mi.queue_free()
+	_halka_ipi()
+
+
+## Otağı çeviren 36 fener ipsiz, direksiz havada duruyordu (sönükken gökte asılı beyaz bardaklar): fenerden fenere kendir ip,
+## dört fenerde bir direk. Direğin ayağı dışarıda, başı içeri yatık: nöbetçinin yolu (GUARD_R) boş kalır, kapının önü de
+func _halka_ipi() -> void:
+	var y := CampDay.height(OTAG.x, OTAG.z) + 4.4 + 0.24
+	var ip := CylinderMesh.new()
+	ip.top_radius = 0.013
+	ip.bottom_radius = 0.013
+	ip.height = 1.0
+	ip.radial_segments = 5
+	var parca: Array = []
+	var direk: Array = []
+	for k in 36:
+		var a := k * TAU / 36.0
+		var b := (k + 1) * TAU / 36.0
+		var p := Vector3(OTAG.x + sin(a) * 11.0, y, OTAG.z + cos(a) * 11.0)
+		var q := Vector3(OTAG.x + sin(b) * 11.0, y, OTAG.z + cos(b) * 11.0)
+		var orta := (p + q) * 0.5 - Vector3(0, 0.07, 0)      # iki fener arasında hafif sarkar
+		for uc: Array in [[p, orta], [orta, q]]:
+			var yon: Vector3 = (uc[1] as Vector3) - (uc[0] as Vector3)
+			var by := yon.normalized()
+			var bx := by.cross(Vector3.UP).normalized()
+			parca.append(Transform3D(Basis(bx, yon, bx.cross(by)), ((uc[0] as Vector3) + (uc[1] as Vector3)) * 0.5))
+		if k % 4 == 2:
+			var ayak := _gy(OTAG + Vector3(sin(a) * 11.75, 0, cos(a) * 11.75))
+			var bas := p + Vector3(sin(a), 0, cos(a)) * 0.05 + Vector3(0, 0.12, 0)
+			direk.append([ayak + Vector3(0, -0.2, 0), bas, 0.06])
+			var kati := Props.cyl(self, 0.07, 2.2, ayak.lerp(bas, 0.23), Color("6a4a30"), Vector3.ZERO, 5)
+			Props.make_solid(kati)
+			kati.visible = false
+	Scenery.scatter(self, ip, parca, [], Props.mat(Color("a08a5e"))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Mutfak.direkler(self, direk, Color("b08a5e"), 25)
 
 
 ## Emir ordugâha yayılır: otağdan meşaleli bir ulak koşar, kandiller halka halka yanar (iki kez yakalanan yamak da görür)
