@@ -100,7 +100,7 @@ var _c_re := RegEx.new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_e_re.compile("(^|[\\s(\\[])E($|[\\s)\\]·:])")
-	_c_re.compile("(^|[\\s(\\[])C($|[\\s)\\]·:!])")
+	_c_re.compile("(^|[\\s(\\[])(?:C|Ctrl|CTRL)($|[\\s)\\]·:!])")
 	if surucu:
 		return
 	var r: Node = load("res://tests/_cevre/kurcala.gd").new()

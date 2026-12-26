@@ -2353,11 +2353,17 @@ const _TUS_KALIP := [
 	["cloak", "Q", r"^Q(?= · (?:Zaman|Time))"],
 ]
 var _tus_res: Array = []
+var _c_ctrl: RegEx
 
 
 ## Klavyede tuşu değiştirilen eylemler yazıda yeni adıyla görünür. İki tuş yer değiştirdiyse (E ↔ R) biri ötekini
 ## ezmesin diye önce yer tutucu konur, adlar sonra yazılır.
+## Çömelme tuşunun iki bağı var (Ctrl, C), yazılar karışıktı: ekranda hep tek ad (Ctrl), atanınca onun adı.
 func _atanmis_tuslar(t: String) -> String:
+	if t.contains("C"):
+		if _c_ctrl == null:
+			_c_ctrl = RegEx.create_from_string(r"(?<=\()C(?=\))|(?<![^\s(])C(?= basılı| bırak| to let go)|(?<=[Hh]old )C(?=$|[\s):,.])")
+		t = _c_ctrl.sub(t, "Ctrl", true)
 	if (settings["keys"] as Dictionary).is_empty():
 		return t
 	if _tus_res.is_empty():
