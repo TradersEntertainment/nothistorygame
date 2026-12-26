@@ -92,6 +92,14 @@ func _kumas_katisi() -> void:
 		MUTFAK_K.kati(self, Vector3(2.0 * RADIUS * sin(da * 0.5) + 0.1, 5.0, 0.3), Vector3(sin(a) * r, 2.5, cos(a) * r), rad_to_deg(a))
 	# Kapının önündeki yer (OtagDisi'nin görünen zemini) de basılır
 	MUTFAK_K.kati(self, Vector3(60.0, 0.6, 40.0), Vector3(0, -0.3, RADIUS + 23.0))
+	# Otağın yanından arkaya geçilmez (kapıdan girmeden huzura varmış sayılıyor, bezin arkasında donuyordu); basılır yerin
+	# kenarından boşluğa da düşülmez
+	for s: float in [-1.0, 1.0]:
+		MUTFAK_K.kati(self, Vector3(8.0, 5.0, 0.3), Vector3(s * 6.1, 2.5, 9.6))
+		MUTFAK_K.kati(self, Vector3(0.3, 5.0, 2.8), Vector3(s * 10.0, 2.5, 10.9))
+		MUTFAK_K.kati(self, Vector3(20.2, 5.0, 0.3), Vector3(s * 20.0, 2.5, 12.2))
+		MUTFAK_K.kati(self, Vector3(0.3, 5.0, 40.0), Vector3(s * 29.8, 2.5, RADIUS + 23.0))
+	MUTFAK_K.kati(self, Vector3(60.0, 5.0, 0.3), Vector3(0, 2.5, RADIUS + 42.8))
 
 
 ## Girişten görünen dışarısı: ordugâh (OtagDisi); kapalıysa eski parlak levha
@@ -741,7 +749,10 @@ func huzura_yuru(pl: Player, hud: Hud) -> void:
 	hud.set_objective(tr("UI_OBJ12_YURU"), to_global(TOLGA_SPOT + Vector3(0, 0.1, 0)), 1.0)
 	pl.frozen = false
 	var fisildadi := false
-	while is_inside_tree() and to_local(pl.global_position).z > TOLGA_SPOT.z + 1.0:
+	while is_inside_tree():
+		var yer := to_local(pl.global_position)
+		if yer.z <= TOLGA_SPOT.z + 1.0 and Vector2(yer.x, yer.z).length() < RADIUS - 0.5:      # içeride ve hizada
+			break
 		await get_tree().process_frame
 		if not fisildadi and to_local(pl.global_position).z < 4.6:
 			fisildadi = true

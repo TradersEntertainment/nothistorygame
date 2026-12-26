@@ -527,6 +527,8 @@ func _kutuk_al() -> void:
 ## Kütük kızağın önüne kondu (oyuncu ya da azap): kızak yeniden çekilir
 func _kutuk_koy(bas := Transform3D.IDENTITY) -> void:
 	need_roller = false
+	if _on_rope:
+		hud.set_prompt("")
 	rollers_set += 1
 	_roller_in(_free_roller, bas)
 	_free_roller = null
@@ -952,14 +954,16 @@ func _haul_phase() -> void:
 			_set_haul(HAUL_TO)})
 	var bot := 0.0
 	var lose := GameState.autotest and GameState.autotest_variant == "lose"
+	if lose:      # oyuncunun yolu: halata asılı, kütük çıkınca da bir kez daha çeker (halatsız açılan çubuk sonu gizliyordu)
+		_halata_asil()
 	while haul_x < HAUL_TO - 0.01:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		var dt := get_process_delta_time()
 		if GameState.autotest:
-			# Bot: kütük gerekince ibreyi durdurur (çekmez), kütüğü arkadan alıp öne koyar. "lose": ilk seferde beklemeden çeker
-			meter.enabled = not (need_roller and not (lose and slips == 0))
+			# Bot: kütük gerekince ibreyi durdurur (çekmez), kütüğü arkadan alıp öne koyar. "lose": ilk seferde halatı bırakmaz, çeker
+			meter.enabled = _on_rope if lose and slips == 0 else not need_roller
 			bot -= dt
 			if bot <= 0.0 and need_roller and not meter.enabled:
 				bot = 0.5
@@ -1092,6 +1096,7 @@ func _halat_birak() -> void:
 	if not _on_rope:
 		return
 	_on_rope = false
+	hud.set_prompt("")
 	player.release_both()
 	player.stow_hands(false)
 	player.show_remote(false)
@@ -1121,6 +1126,9 @@ func _on_stroke(good: bool) -> void:
 	if phase != "haul":
 		return
 	_basis_n += 1
+	if not good and need_roller:      # davul sustu, vakit yok: uyarı yinelenir (çekiş sayılmaz)
+		meter.say(tr("UI_HAUL_ROLLER_OUT"), Color("ffb45a"), 2.0)
+		return
 	if not good:
 		meter.say(tr("UI_HAUL_EARLY") if meter.phase < RowMeter.WIN_A else tr("UI_HAUL_LATE"), Color("ff9a6a"))
 		_stagger_heave(0.25)
@@ -1152,6 +1160,7 @@ func _heave(good: bool, perfect := false) -> void:
 		Vfx.dust(self, sled.to_global(Vector3(4.6, 0.1, 0)), 1.4)
 		meter.say(tr("UI_HAUL_SLIP"), Color("ff5a4a"), 1.6)
 		hud.bark("SPK_URBAN", "D28O_U_SLIP", 3.0)
+		_halat_birak()      # kızak geri kayarken halat elden kurtulur: sıradaki iş kütük
 		return
 	var step := STEP * (1.3 if perfect else 1.0)
 	var to := minf(haul_x + step, HAUL_TO)
@@ -1187,7 +1196,10 @@ func _roller_out() -> void:
 	if _rollers.is_empty():
 		return
 	var r: Node3D = _rollers.pop_front()
-	_halat_birak()      # kütük arkadan çıktı: halatı bırakıp ona koşar
+	# Halat elde kalır: yürüyen bırakır, kütüğe koşar; dinlemeyip bir daha çeken kızağı kaydırır (28O.2). Halat elden
+	# kendiliğinden alınınca bu hatayı oyuncu yapamıyordu
+	if _on_rope:
+		hud.set_prompt(tr("UI_PROMPT28O_BIRAK"))
 	hud.bark("SPK_URBAN", "D28O_U_ROLLER", 3.0, true)      # kütük çıkarken bağırır (çıktıktan sonra söylüyordu)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(r, "position:x", -5.4, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

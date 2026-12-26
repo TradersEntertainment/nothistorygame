@@ -656,7 +656,8 @@ func _menu_planning() -> void:
 			break
 	GameState.flags["ch10z_menu"] = _menu
 	hud.set_objective("")
-	await _t("D10Z_T_MENU_DONE")
+	if GameState.autotest:
+		await _t("D10Z_T_MENU_DONE")      # oynarken kazana yürürken söylenir (_cooking)
 
 
 # ---------------------------------------------------------------- ocak
@@ -664,7 +665,7 @@ func _menu_planning() -> void:
 func _cooking() -> void:
 	var oyna := not GameState.autotest
 	if oyna:      # sözü oyuncu kazana yürürken sürer
-		hud.soz_akisi([["SPK_KADRI", "D10Z_K_STOVE"]], {"konusan": kadri, "menzil": 12.0})
+		hud.soz_akisi([["SPK_TOLGA", "D10Z_T_MENU_DONE"], ["SPK_KADRI", "D10Z_K_STOVE"]], {"konusan": kadri, "menzil": 12.0})
 		_ocak_alevi(1, false)
 	else:
 		await _k("D10Z_K_STOVE")

@@ -1649,7 +1649,16 @@ func _sonrasi(sozler: Array) -> void:
 			await _say(s[0], s[1])
 		return
 	player.frozen = false
-	await hud.soz_akisi(sozler, {"konusan": fatih, "menzil": 10.0})
+	hud.soz_akisi(sozler, {"konusan": fatih, "menzil": 10.0})
+	# Çukura, topun ardına giden oyuncuda söz susup bekliyor, geri dönmesini söyleyen bir şey kalmıyordu
+	var uzak := false
+	while is_inside_tree() and hud.chain_busy():
+		var u := _uzak(fatih.global_position)
+		if (u > 10.0 and not uzak) or (u < 8.5 and uzak):
+			uzak = not uzak
+			hud.set_objective(tr("UI_OBJ10B_FATIH") if uzak else "", fatih if uzak else null, 2.1)
+		await get_tree().process_frame
+	hud.set_objective("")
 	player.frozen = true
 
 

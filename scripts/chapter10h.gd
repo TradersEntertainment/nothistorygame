@@ -521,6 +521,36 @@ func _run() -> void:
 	await _end_chapter()
 
 
+## Heyetin yürüyüşü. Yoldas, önü kapanan kişiyi durduğu yerde "vardı" sayar: kapının ağzında duran oyuncunun yanından
+## geçemeyen Lütfi ya da elçi dışarıda kalıyor, onu bekleyen sahne hiç başlamıyordu. Varmadan duran, yolu açılınca yine yürür
+var _heyet := {}      # kişi → [Yoldas, noktalar, ayar, takıldığında oyuncunun yeri, ne zamandır takılı]
+
+func _heyet_yola(p: Person, noktalar: Array, ayar: Dictionary) -> void:
+	_heyet[p] = [Yoldas.onden(p, player, noktalar, ayar), noktalar, ayar, Vector3.INF, 0.0]
+
+
+func _heyet_it(dt: float, pay := 1.1) -> void:
+	for p: Person in _heyet:
+		var h: Array = _heyet[p]
+		var n: Array = h[1]
+		var son: Vector3 = n[-1]
+		var kalan := Vector2(p.global_position.x - son.x, p.global_position.z - son.z).length()
+		if kalan <= pay or not is_instance_valid(h[0]) or not h[0].bitti:
+			continue
+		if h[3] == Vector3.INF:
+			h[3] = player.global_position
+		h[4] = float(h[4]) + dt
+		if player.global_position.distance_to(h[3]) < 1.0 and float(h[4]) < 4.0:
+			continue
+		# En yakın noktadan sürer (geri dönmez)
+		var i := 0
+		for k in n.size():
+			if p.global_position.distance_to(n[k]) < p.global_position.distance_to(n[i]):
+				i = k
+		h[0].queue_free()
+		_heyet_yola(p, n.slice(i), h[2])
+
+
 ## Kapıdan şehre: Lütfi ile elçi önden yürür, oyuncu serbestçe yanlarında gider; söz yolda söylenir (26 saniye kilitliydi)
 func _kapidan_yuru() -> void:
 	lutfi.look_target = null
@@ -528,12 +558,13 @@ func _kapidan_yuru() -> void:
 		var p: Person = [lutfi, envoy][i]
 		var yan := Vector3(-1.35 + 2.7 * i, 0, 0.5 * i)      # iki yandan giderler: Lütfi'nin sırtı oyuncunun yolunu kapatıyordu
 		# Önden götürürler, geride kalanı beklerler (oyuncu onlardan hızlıydı: heyet arkada kalıyor, boş yolda tek başına yürüyordu)
-		Yoldas.onden(p, player, [YOL_1 + yan, YOL_2 + yan], {"hiz": 2.1, "hizli": 3.7})
+		_heyet_yola(p, [YOL_1 + yan, YOL_2 + yan], {"hiz": 2.1, "hizli": 3.7})
 	hud.say_chain([["SPK_LUTFI", "D10H_L_02"], ["SPK_TOLGA", "D10H_T_03"]])
 	hud.set_objective(tr("UI_OBJ10H_YURU"), YOL_2 + Vector3(0, 1.3, 0), 0.0)
 	player.frozen = false
 	while is_inside_tree():
 		await get_tree().process_frame
+		_heyet_it(get_process_delta_time())
 		if hud.chain_busy():
 			continue
 		if lutfi.global_position.distance_to(YOL_2) < 2.6 and player.global_position.distance_to(lutfi.global_position) < 4.5:
@@ -548,8 +579,25 @@ func _huzura_yuru() -> void:
 	hud.set_objective(tr("UI_OBJ10H_HUZUR"), c + Vector3(4.4, 0.1, 0.0), 1.0)
 	player.frozen = false
 	var girdi := false
+	var bek := 0.0
+	_heyet.clear()
 	while is_inside_tree():
 		await get_tree().process_frame
+		if girdi:
+			var dt := get_process_delta_time()
+			_heyet_it(dt)
+			var eksik: Array = [lutfi, envoy].filter(func(p: Person) -> bool: return p.global_position.x - c.x >= 2.4)
+			bek = bek + dt if _huzurda() and not eksik.is_empty() else 0.0
+			# Oyuncu huzurda, biri hâlâ yok: görünmüyorsa salonun içine alınır, oradan yürür; yine olmazsa yerine konur
+			for p: Person in eksik:
+				var z := -1.0 if p == lutfi else 1.0
+				if bek > 24.0:
+					_heyet[p][0].dur()
+					p.global_position = c + Vector3(1.4, 0, 1.1 * z)
+				elif bek > 8.0 and p.global_position.x - c.x > 9.0 and not _gorunur(p.global_position) and not _gorunur(c + Vector3(8.4, 0, 1.9 * z)):
+					_heyet[p][0].dur()
+					p.global_position = c + Vector3(8.4, 0, 1.9 * z)
+					_heyet_yola(p, _heyet[p][1], _heyet[p][2])
 		# İmparator heyeti, onlar önüne varırken karşılar: Tolga hâlâ yürüyordur (karşılama donuk dinleniyordu)
 		if girdi and not _karsilandi and lutfi.global_position.x - c.x < 2.6 and player.global_position.x - c.x < 9.0:
 			_karsilandi = true
@@ -558,7 +606,7 @@ func _huzura_yuru() -> void:
 			girdi = true
 			for p: Person in [lutfi, envoy]:
 				p.look_target = null
-				Yoldas.onden(p, player, [c + Vector3(1.4, 0, -1.1 if p == lutfi else 1.1)], {"hiz": 1.9, "hizli": 3.4})
+				_heyet_yola(p, [c + Vector3(1.4, 0, -1.1 if p == lutfi else 1.1)], {"hiz": 1.9, "hizli": 3.4})
 		if _karsilandi and not hud.chain_busy() and _huzurda() \
 				and lutfi.global_position.x - c.x < 2.4 and envoy.global_position.x - c.x < 2.4:
 			break
@@ -566,6 +614,10 @@ func _huzura_yuru() -> void:
 	hud.set_objective("")
 	_heyet_doner()
 	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
+
+
+func _gorunur(yer: Vector3) -> bool:
+	return player.camera.is_position_in_frustum(yer + Vector3(0, 1.2, 0)) or player.camera.is_position_in_frustum(yer + Vector3(0, 0.2, 0))
 
 
 var _karsilandi := false      # İmparator'un karşılama sözü salonda yürürken söylendi
@@ -611,6 +663,8 @@ func _huzur(sozler: Array, hedef := "UI_OBJ10H_AUDIENCE") -> void:
 			else:
 				hud.set_objective(tr(hedef) if hedef != "" else "")
 		await get_tree().process_frame
+	if uzak:      # söz o uzaktayken bitti: "İmparator'un önüne" yazısı huzurda da kalıyordu
+		hud.set_objective(tr(hedef) if hedef != "" else "")
 	player.frozen = true
 
 

@@ -89,6 +89,7 @@ func _process(_delta: float) -> void:
 			p.stop()
 	set_underwater(false)
 	ambience(scene.get_meta("ambience") if scene.has_meta("ambience") else _level_ambience(scene, CHAPTER_AMBIENCE.get(key, "")))
+	_ambience.volume_db = ROOM_DB if _ambience_name == "" else AMBIENCE_DB      # önceki sahne kısıp gittiyse (10b) aynı adlı ses kısık kalıyordu
 	# Sahne kendi zeminini seçebilir (ordugâhtan gelen bölümün Bizans dalı taşta yürür; çimen sesi çıkıyordu)
 	step_surface = scene.get_meta("steps") if scene.has_meta("steps") else CHAPTER_STEPS.get(key, "stone")
 	# Sahne kendi parçasını seçebilir (ör. Bölüm 4: ordugâh ya da Bizans surları)
