@@ -639,6 +639,7 @@ func _kick_cam(u: float) -> float:
 ## Bitirici darbe hazır mı: hedef sersemlemiş (savuşturma ya da tekmeyle) ya da yerde yatıyor, yakında ve önde
 ## E başka bir işte (sura dayalı merdiveni itmek): bitirici o basışta gelmez, yazısı da çıkmaz (Melee yazar)
 var e_iste := false
+var isaret := Vector3.INF      # itilecek merdiven kadrajın dışında: soluk ok (Melee yazar)
 
 
 func _finish_ready() -> bool:
@@ -995,6 +996,7 @@ var bot_idle := false
 ## Test botu tekme atmaz / vurmaz (talimin bitirici dersinde her adım kendi hamlesiyle denensin: kesiş dersinde
 ## karşılamadan sonra tekmeyle yere serip yerde bitiriyor, üç darbeyle sersemletip saplıyordu)
 var bot_no_kick := false
+var tekme_ipucu := true      # kol havadayken okun dışında yanıp sönen tekme tuşu; talimde tekme dersine kadar kapalı (Drill)
 var bot_no_attack := false
 func _bot() -> void:
 	if bot_idle:
@@ -1438,7 +1440,7 @@ func _draw() -> void:
 			# Kapanan halka: oka tam oturduğu an darbe iner; altına döndüğünde kalkan kalkarsa karşılama
 			_yay(p, lerpf(74.0, 25.0, prog), 0.0, TAU, Color(col, 0.35 + 0.6 * prog), 5.0 if _pencerede else 2.5)
 			# Kol havadayken tekme yere serer (talimde öğretilir): menzildeyse ve tekme hazırsa okun dışında tekme tuşu
-			if _kick_cd <= 0.0 and stamina >= KICK_COST and pstate == P.IDLE \
+			if tekme_ipucu and _kick_cd <= 0.0 and stamina >= KICK_COST and pstate == P.IDLE \
 					and target.global_position.distance_to(player.global_position) < KICK_REACH:
 				G.tus(self, font, c + dv * 176.0, GameState.pad_text("F"), 0.35 + 0.25 * sin(_now * 12.0))
 		if target and target.alive() and d == target.guard and target.state in [Duelist.St.IDLE, Duelist.St.RECOVER]:
@@ -1505,6 +1507,10 @@ func _draw() -> void:
 			var yl := cam.global_basis.inverse() * (y.global_position + Vector3(0, 1.2, 0) - cam.global_position)
 			var ya := atan2(yl.z, yl.x)
 			_chevron(c + Vector2(cos(ya), sin(ya)) * minf(c.x, c.y) * 0.85, ya, 30.0, Color(1.0, 0.82, 0.5, 0.4 + 0.25 * sin(_now * 5.0)), true)
+	if isaret != Vector3.INF and not killcam:
+		var ml := cam.global_basis.inverse() * (isaret - cam.global_position)
+		var ma := atan2(ml.z, ml.x)
+		_chevron(c + Vector2(cos(ma), sin(ma)) * minf(c.x, c.y) * 0.85, ma, 26.0, Color(0.49, 0.78, 1.0, 0.45 + 0.2 * sin(_now * 4.0)), true)
 	if _msg_t > 0.0:
 		# Yazı küçükten zıplayarak gelir, sönerken hafifçe yükselir
 		var zip := clampf((0.9 - _msg_t) / 0.1, 0.0, 1.0)

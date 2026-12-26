@@ -70,6 +70,8 @@ func _kos() -> void:
 	if ne.is_empty() or "karsi" in ne:
 		await _karsi()
 		await _kamera()
+	if ne.is_empty() or "merdiven" in ne:
+		await _merdiven()
 	print("SAVUNMADENE %s hata=%d" % ["PASS" if _hata == 0 else "FAIL", _hata])
 	get_tree().quit(0 if _hata == 0 else 1)
 
@@ -358,6 +360,43 @@ func _bosalt(k: Array) -> void:
 	(k[1] as Melee).queue_free()
 	(k[0] as Duel).queue_free()
 	await _bekle(0.4)
+
+
+## sn boyunca bakışı yon'a kilitler (oyuncu oraya bakıyor)
+func _bakarak(yon: Vector3, sn: float) -> void:
+	var t := 0.0
+	while t < sn:
+		player.face(player.global_position + yon * 10.0 + Vector3(0, 1.5, 0))
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
+## "Merdiveni it" yalnız merdiven önündeyken: arkadayken istem yok, E itmez, soluk ok yönü söyler
+func _merdiven() -> void:
+	var M := Vector3(-40, 0.05, 30)
+	var k: Array = await _kur(M, [Vector3(0, 0, -6)])
+	var duel: Duel = k[0]
+	var melee: Melee = k[1]
+	var lad := Ladder.new(9.0, 16.0)
+	add_child(lad)
+	lad.rotation.y = PI
+	lad.global_position += M + Vector3(0, 1.0, -1.8) - lad.point_at(8.7)
+	var l := melee.add_ladder(lad, M + Vector3(0, 0, -1.0))
+	(k[2][0] as Duelist).climb_in(l["base"], l["top"], l["land"])
+	await _bakarak(Vector3(0, 0, 1), 0.5)
+	_bak("merdiven arkadayken istem yok", not melee._ladder_prompt and not duel.e_iste and duel.isaret != Vector3.INF, "isaret=%s" % duel.isaret)
+	Input.action_press("interact")
+	await _bakarak(Vector3(0, 0, 1), 1.2)
+	Input.action_release("interact")
+	_bak("arkasi donukken E itmez", melee.pushed_ladders == 0)
+	await _bakarak(Vector3(0, 0, -1), 0.4)
+	_bak("merdiven ondeyken istem var", melee._ladder_prompt and duel.e_iste and duel.isaret == Vector3.INF)
+	Input.action_press("interact")
+	await _bakarak(Vector3(0, 0, -1), 1.2)
+	Input.action_release("interact")
+	_bak("onde E basili iter", melee.pushed_ladders == 1, str(melee.pushed_ladders))
+	await _bosalt(k)
+	lad.queue_free()
 
 
 ## Karşıda rakip var mı: duvarın ardındaki hedef olmaz, gösterge çıkmaz; dostlar hepsini tutsa da biri oyuncuya gelir;

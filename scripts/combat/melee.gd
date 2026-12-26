@@ -748,6 +748,12 @@ func _tick_ladders(delta: float) -> void:
 		if Vector2(pp.x - land.x, pp.z - land.z).length() < 2.2 and absf(pp.y - land.y) < 1.5 and not _climbers_on(l).is_empty():
 			near = l
 	var active := duel != null and duel.active and not near.is_empty()
+	# "Merdiveni it" yalnız merdiven bakışın önündeyken (45 derece); arkadaysa istem yok, soluk ok yönünü söyler
+	if duel != null:
+		duel.isaret = Vector3.INF
+	if active and not GameState.autotest and float(near["hold"]) <= 0.0 and not _merdiven_onde(near):
+		duel.isaret = near["top"]
+		active = false
 	if duel != null and not GameState.autotest:
 		duel.e_iste = active
 	if not active:
@@ -769,13 +775,19 @@ func _tick_ladders(delta: float) -> void:
 	if press:
 		near["hold"] = float(near["hold"]) + delta
 		if hud:
-			hud.set_chase(tr("UI_CH30_PUSH"), float(near["hold"]) / 0.8)
+			hud.set_chase(tr("UI_CH30_PUSH"), float(near["hold"]) / 0.8, false, false)      # dolan iş: kovalamaca müziği ve kızarma yok
 		if float(near["hold"]) >= 0.8:
 			push_ladder(near)
 	else:
-		near["hold"] = 0.0
-		if hud:
+		if hud and float(near["hold"]) > 0.0:      # yalnız kendi çubuğunu kapatır (her karede başkasının sayacını siliyordu)
 			hud.set_chase("", 0.0)
+		near["hold"] = 0.0
+
+
+func _merdiven_onde(l: Dictionary) -> bool:
+	var to: Vector3 = (l["top"] as Vector3) + (l["out"] as Vector3) * 0.5 - player.camera.global_position      # dibinde dururken de yön belli
+	var on := -player.camera.global_basis.z
+	return Vector2(on.x, on.z).normalized().dot(Vector2(to.x, to.z).normalized()) > 0.707
 
 
 ## Merdiveni it: tepesi dışa devrilir, üstündekiler düşer; dipte bekleyenler yeniden dayayana kadar bekler.
