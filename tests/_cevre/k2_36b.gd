@@ -29,6 +29,48 @@ func _dovus() -> void:
 		if u == 3.0:
 			await al("carpisma 3")
 
+## Yanan kalkanın yüzündeki sert çapraz çizgi hangi ışıktan: tek tek kapatıp bakılır
+func _cizgi() -> void:
+	await bekle(0.6)
+	await buyuk("cizgi0")
+	var yon: Array = []
+	var nokta: Array = []
+	for n in ch.find_children("*", "Light3D", true, false):
+		if n is DirectionalLight3D:
+			yon.append(n)
+			print("K2 YON %s golge=%s uz=%.1f don=%s guc=%.2f" % [n.get_path(), n.shadow_enabled, n.directional_shadow_max_distance, n.rotation_degrees, n.light_energy])
+		elif n.is_visible_in_tree() and n.global_position.distance_to(pl.global_position) < 14.0:
+			nokta.append(n)
+			print("K2 NOKTA %s golge=%s menzil=%.1f guc=%.2f yer=%s" % [n.get_path(), n.shadow_enabled, n.get("omni_range") if "omni_range" in n else 0.0, n.light_energy, n.global_position])
+	for n in ch._mantlets[2].find_children("*", "GeometryInstance3D", true, false):
+		print("K2 AG %s %s" % [n.get_path(), n.is_visible_in_tree()])
+	var gy: Array = yon.map(func(l): return l.shadow_enabled)
+	for l in yon:
+		l.shadow_enabled = false
+	await bekle(0.2)
+	await buyuk("cizgi1_golgesiz")
+	for i in yon.size():
+		yon[i].shadow_enabled = gy[i]
+		yon[i].visible = false
+	await bekle(0.2)
+	await buyuk("cizgi2_aysiz")
+	for l in yon:
+		l.visible = true
+	for l in nokta:
+		l.visible = false
+	await bekle(0.2)
+	await buyuk("cizgi3_noktasiz")
+	for l in nokta:
+		l.visible = true
+	var hm: bool = pl.hand.visible
+	pl.camera.visible = false
+	await bekle(0.2)
+	await buyuk("cizgi4_elsiz")
+	pl.camera.visible = true
+	pl.hand.visible = hm
+	await bekle(0.2)
+
+
 func _oyna(yol: String) -> void:
 	ad = "k36_" + yol
 	kes = "home"
@@ -84,6 +126,8 @@ func _oyna(yol: String) -> void:
 		await e()
 		await bekle(0.25)
 		await al("yak %d" % i)
+		if yol == "sure" and i == 2:
+			await _cizgi()
 		if i != 1:
 			await bak(Vector3(ch.LANE_X - 1.0, ch.O.y + 1.0, ch.TRENCH_Z))
 			await al("isler")
@@ -108,6 +152,9 @@ func _oyna(yol: String) -> void:
 	for i in 4:
 		await bekle(0.8)
 		await al("davul %d" % i)
+	# Yanan orta kalkanın çevresinden (düz yürüyünce arkasında takılıyordu)
+	await git(Vector3(ch.LANE_X + 3.6, 0, ch.MANTLETS[1].z + 0.6), 0.5, 12.0)
+	await git(Vector3(ch.LANE_X + 3.4, 0, ch.MANTLETS[1].z - 1.6), 0.5, 12.0)
 	if yol != "kurtar":
 		await git(ch._kopru_sonra(), 0.6, 20.0)
 		await bak(ch.leon.global_position + Vector3(0, 0.6, 0))
@@ -145,23 +192,8 @@ func _oyna(yol: String) -> void:
 			await al("kalkar %d" % i)
 		await bekle(0.6)
 		pl.face(ch._kopru_sonra() + Vector3(0, 1.3, 0))
-		# Omuz yerinin seçenekleri: [sol, ileri], el
-		var om: Dictionary = ch._omuz.a
-		var asil := [om["yer"][0], om["el"], om["dirsek"]]
-		var no := 0
-		for q: Array in [asil, [Vector2(0.48, 0.18), Vector3(-0.04, -0.20, -0.40), asil[2]], [Vector2(0.5, 0.12), Vector3(-0.12, -0.38, -0.38), asil[2], 1],
-				[Vector2(0.48, 0.16), Vector3(-0.04, -0.42, -0.36), Vector3(-0.3, 0.4, 0.1), 1]]:
-			om["ik"] = q.size() < 4
-			om["yer"][0] = q[0]
-			om["el"] = q[1]
-			om["dirsek"] = q[2]
-			await bekle(0.7)
-			await buyuk("omuz_s%d" % no)
-			no += 1
-		om["yer"][0] = asil[0]
-		om["el"] = asil[1]
-		om["dirsek"] = asil[2]
-		om["ik"] = true
+		await bekle(0.7)
+		await buyuk("omuz1")
 		ara = 1.4
 		await git(ch._kopru_sonra(), 0.5, 25.0)
 		await buyuk("omuz2")

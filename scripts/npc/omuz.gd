@@ -6,12 +6,13 @@ extends Node
 ##   doluyken durulacak yer), yer ([sol, ileri] m, öncelik sırasıyla), el (gözüne göre elinin yeri), dirsek (dirseğin yönü),
 ##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider)
 
-const AYAR := {"zemin": Callable(), "arka": Callable(), "yer": [Vector2(0.5, 0.12), Vector2(0.5, -0.1), Vector2(0.36, -0.42)],
-	"el": Vector3(-0.12, -0.17, -0.38), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true}
+const AYAR := {"zemin": Callable(), "arka": Callable(), "yer": [Vector2(0.48, 0.16), Vector2(0.5, -0.1), Vector2(0.36, -0.42)],
+	"el": Vector3(-0.02, -0.25, -0.37), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true}
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const ARKA := 1.2              # yan doluyken bu kadar geriden
 const TUTAR := 0.95            # bundan yakınken kolu omuzda
 const COKUS := 0.05            # yaralı bacağa basınca bu kadar çöker (m)
+const YAN_HIZ := 4.6           # yanına yetişirken (m/sn)
 const IZ_HIZ := 3.0            # izden gelirken (m/sn)
 const TAKILDI := 2.0           # izde bu kadar sn kıpırdamazsa öne alınır
 
@@ -152,8 +153,14 @@ func _yanda(delta: float, lp: Vector3, yan: Vector3) -> void:
 		_iz.pop_front()
 	_bekle = 0.0
 	yan += Vector3(player.velocity.x, 0, player.velocity.z) * 0.07      # yürürken geride kalmaz (izleme gecikmesi kadar)
+	var hizi := YAN_HIZ
+	var g := player.global_basis.inverse() * (lp - player.global_position)
+	if g.z < 0.1 and g.x > -0.2:      # oyuncu hızla döndü, kişi önünde ya da sağında kaldı: arkasından dolanıp yanına geçer (gözün önünü kapatıyordu)
+		yan = player.global_position + player.global_basis * Vector3(0.45 if g.z < -0.1 and g.x > 0.0 else -0.1, 0, 0.55)
+		yan.y = _zemin(Vector3(yan.x, player.global_position.y + 0.3, yan.z))
+		hizi = YAN_HIZ * 2.5
 	var u := yatay(lp, yan)
-	var ad := minf(u * (1.0 - exp(-14.0 * delta)), 4.6 * delta)
+	var ad := minf(u * (1.0 - exp(-14.0 * delta)), hizi * delta)
 	var q := lp + (Vector3(yan.x - lp.x, 0, yan.z - lp.z) / maxf(u, 0.001)) * ad
 	_y = yan.y if _y == INF else lerpf(_y, _zemin(Vector3(q.x, yan.y + 0.3, q.z)), 1.0 - exp(-16.0 * delta))
 	var hiz := Vector2(player.velocity.x, player.velocity.z).length()

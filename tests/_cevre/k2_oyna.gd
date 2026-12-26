@@ -169,12 +169,17 @@ func sec(i: int, en := 30.0) -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 
-## Vizörde E: deklanşör ayrı eylemle okunur (TusSahibi.deklansor)
+## Vizörde gerçek E tuşu: deklanşör ayrı eylemle okunur (TusSahibi.deklansor). action_press kare çizildikten sonra
+## çağrılınca o karenin basışı sayılıyor, vizör "yeni basıldı" görmüyordu: fotoğraf çekilmiyor, süre doluyordu
 func foto() -> void:
-	Input.action_press("tespit")
-	await get_tree().process_frame
-	await get_tree().process_frame
-	Input.action_release("tespit")
+	for b: bool in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_E
+		ev.keycode = KEY_E
+		ev.pressed = b
+		Input.parse_input_event(ev)
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 
 ## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu

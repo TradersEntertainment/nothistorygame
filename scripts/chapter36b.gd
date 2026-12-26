@@ -1688,6 +1688,9 @@ func _donus_hedefi() -> void:
 	var yol: Array = []
 	if player.global_position.distance_to(RETURN) > _kopru_once().distance_to(RETURN) + 0.5:
 		yol = [_kopru_sonra() + Vector3(0, 1.5, 0), _kopru_once() + Vector3(0, 1.5, 0)]
+	# Basamağın dibi de yolda: köprüden 8 m ötede olduğu için işaret geri dönüp köprünün öbür ucunu gösteriyordu
+	if _yatay(TOPLAN, RETURN) > 1.0 and player.global_position.y < RETURN.y - 1.0:
+		yol.append(TOPLAN + Vector3(0, 1.5, 0))
 	yol.append(RETURN + Vector3(0, 1.6, 0))
 	hud.set_objective(tr("UI_OBJ36_BACK"), ObjectiveMarker.yol(yol), 1.6, sec, tr("UI_OBJ36_POSTERN"))
 
@@ -2450,7 +2453,7 @@ func _back_inside() -> void:
 	await hud.fade_to(0.0, 0.8)
 	if _outcome == "36.1":
 		await hud.say("SPK_GIUST", "D36_G_ALL")
-		player.face(leon.global_position + Vector3(0, 1.0, 0))      # teşekkür eden Leon kadrajda olsun
+		Stage.oyuncu_don(player, leon.global_position + Vector3(0, 0.8, 0), 0.6)      # teşekkür eden Leon kadrajda olsun
 		leon.face_toward(player.global_position)      # oturduğu yerde Tolga'ya döner (sırtı dönük teşekkür ediyordu)
 		player.frozen = false      # içeride, güvende: kalan sözler gezerken
 		await hud.say_chain([["SPK_LEON", "D36_L_THANKS"]])
