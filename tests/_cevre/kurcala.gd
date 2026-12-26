@@ -521,6 +521,8 @@ func _davran(dt: float) -> void:
 		_yurume_birak()
 		return
 	var h: Variant = _hedef()
+	if h == null and beceri != null:
+		h = beceri.aranan()
 	if davranis in ["ters", "dolas", "dusman"]:
 		if davranis == "dusman":
 			var en := _dusman()
@@ -530,6 +532,7 @@ func _davran(dt: float) -> void:
 	if not h is Vector3:
 		if beceri != null and (hud.is_talking() or t - hedef_t < 8.0):      # işaret yokken konuşanı dinler, bekler
 			_yurume_birak()
+			beceri.ufuk(dt)
 			return
 		if t > dav_son or dav_yer.distance_to(pl.global_position) < 1.5:      # işaret yok: çevrede dolaşır
 			dav_son = t + 9.0

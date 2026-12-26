@@ -25,6 +25,7 @@ var kara_top := 0.0
 var yikildi := false
 var yer := Vector3.INF
 var goz := Vector3.INF
+var _sn := RegEx.create_from_string("\\d+ sn")
 var seri := 0
 var yol := 0.0
 var hud: Node
@@ -87,7 +88,8 @@ func _process(_d: float) -> void:
 	if yeni != hedef:
 		if b.sade(yeni) != b.sade(hedef):
 			son = minf(son, b.t - ara + 0.7)      # yazı yerine otursun, sonra kare
-		yaz("HEDEF", yeni if yeni != "" else "(yok)")
+		if _sn.sub(yeni, "", true) != _sn.sub(hedef, "", true):      # geri sayan saniye her sn yazılmaz
+			yaz("HEDEF", yeni if yeni != "" else "(yok)")
 		hedef = yeni
 	var i: String = h._prompt.text if h._prompt.visible else ""
 	if b.sade(i) != b.sade(istem) and i != "":

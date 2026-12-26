@@ -84,7 +84,60 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 		return true
 	if _uyari(qte):
 		return true
+	if _tirman(dt):
+		return true
 	return _olcer()
+
+
+## Tırmanış: işaret tepedeyse duvarın dibinde Space'e basar, sonra W ile çıkar; yorulmadan önce Space ile sıçrar.
+## Oyun tuşu söylemezse (istem yok) geç anlar ve bulgu yazılır.
+var _tir_t := -1.0
+var _tir_dene := 0
+func _tirman(dt: float) -> bool:
+	var tr: Traversal = b.pl.traversal
+	if tr == null or b.pl.frozen:
+		return false
+	if tr.state != "":
+		_tir_t = -1.0
+		b._tut(KEY_W, true)
+		return true
+	var h: Variant = b._hedef()
+	if not h is Vector3 or b.pl.ladder != null or not b.pl.is_on_floor():
+		return false
+	var d := Vector3(h.x - b.pl.global_position.x, 0, h.z - b.pl.global_position.z)
+	if h.y - b.pl.global_position.y < 2.4 or d.length() > 2.6 or not "tırman" in b.hud._objective.text.to_lower():
+		_tir_t = -1.0
+		return false
+	if _tir_t < 0.0:
+		_tir_t = b.t + b.rng.randf_range(1.5, 3.0)
+		_tir_dene = 0
+	var yazili: bool = "Space" in b.hud._prompt.text or "Boşluk" in b.hud._prompt.text
+	if b.t < _tir_t:      # önce duvara yürür (oyunun istemi böyle çıkar)
+		return false
+	if not yazili and _tir_dene == 0:
+		_tir_dene = 1
+		_tir_t = b.t + 5.0
+		b.yaz("NE_YAPACAGINI_ANLAMADI", "hedef 'tırman' diyor, hangi tuş olduğu ekranda yazmıyor", "tirman")
+		return false
+	# en yakın tutunulacak duvara döner
+	var en := Vector3.ZERO
+	var en_d := INF
+	for i in 16:
+		var y := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		if tr._wall(y, 1.1, 0.6).is_empty() and tr._wall(y, 0.45, 0.6).is_empty():
+			continue
+		var puan := y.angle_to(d.normalized()) if d.length() > 0.3 else 0.0
+		if puan < en_d:
+			en_d = puan
+			en = y
+	if en == Vector3.ZERO:
+		return false
+	b._yurume_birak()
+	b._bak(b.pl.camera.global_position + en * 2.0, clampf(dt * 8.0, 0.05, 0.5))
+	if (-b.pl.global_transform.basis.z).angle_to(en) < 0.3 and b.t > _tir_t:
+		_tir_t = b.t + 0.9
+		b.bas(KEY_SPACE)
+	return true
 
 
 # ---------------------------------------------------------------- dövüş
@@ -406,6 +459,8 @@ func soze_bak(dt: float) -> bool:
 	if u > 5.0 or (h is Vector3 and b.pl.global_position.distance_to(h) > 3.5):
 		return false
 	b._yurume_birak()
+	if u < 1.3 and not b.pl.frozen:      # burun buruna durmaz: bir adım geri çekilir
+		b._tut(KEY_S, true)
 	b._bak(k.global_position + Vector3(0, 1.62, 0), clampf(dt * 5.0, 0.02, 0.4))
 	return true
 
@@ -485,9 +540,68 @@ func ilerleme(istem: String, qte: String) -> void:
 func saskin(dt: float) -> bool:
 	if b.t > saskin_t:
 		return false
+	var il: Variant = ilginc()
+	if il is Vector3:
+		b._yuru(il, dt)
+		return true
 	if b.t > b.dav_son or b.dav_yer.distance_to(b.pl.global_position) < 1.5:
 		b.dav_son = b.t + 4.0
 		b.dav_yer = b.pl.global_position + Vector3(b.rng.randf_range(-6, 6), 0, b.rng.randf_range(-6, 6))
 		b.bas([KEY_E, KEY_F, KEY_SPACE, KEY_G][b.rng.randi() % 4], 0.3)
 	b._yuru(b.dav_yer, dt)
 	return true
+
+
+## İşaretsiz, tarifle aranan yer (39o: "kuyunun tam karşısı" …): oyuncu listeyi okur, gözüyle tanır, en yakınına gider
+var _ara_no := -1
+var _ara_t := 0.0
+func aranan() -> Variant:
+	var c: Node = b.ilk
+	if str(c.get("phase")) != "flags" or not c.get("_flagged") is Dictionary:
+		return ilginc() if b.hud._objective_box.visible and b.t - b.hedef_t > 5.0 and not b.hud.is_talking() else null
+	var en := -1
+	var uz := INF
+	for i: int in Petrion.LISTED:
+		var d: float = (c.city.door_pos(i) as Vector3).distance_to(b.pl.global_position)
+		if not c._flagged.has(i) and d < uz:
+			uz = d
+			en = i
+	if en != _ara_no:
+		_ara_no = en
+		_ara_t = b.t + b.rng.randf_range(2.5, 5.0)
+	if en < 0 or b.t < _ara_t:
+		return null
+	var k: Vector3 = c.city.door_pos(en)
+	return k + Vector3(-signf(k.x) * 0.9, 1.3, 0)
+
+
+## İşaret yokken: yakındaki E'li kişi ve eşyaya sırayla gidip bakar (istem çıkarsa _isler basar)
+var _bakilan := {}
+var _bakis_t := 0.0
+func ilginc() -> Variant:
+	var en: Node3D = null
+	var uz := 14.0
+	for n: Node in b.get_tree().get_nodes_in_group("interact_govde"):
+		var d := n as Node3D
+		if d == null or not d.is_visible_in_tree() or b.t < float(_bakilan.get(d.get_instance_id(), -1.0)):
+			continue
+		var u := d.global_position.distance_to(b.pl.global_position)
+		if u < uz:
+			uz = u
+			en = d
+	if en == null:
+		return null
+	if uz < 2.4:
+		_bakis_t += b.get_process_delta_time()
+		if _bakis_t > 2.5:      # baktı, denedi: 45 sn sonra yeniden uğrar
+			_bakis_t = 0.0
+			_bakilan[en.get_instance_id()] = b.t + 45.0
+	return en.global_position
+
+
+## Konuşanı görmüyorsa (telsiz) başı ufka döner; göğe ya da yere bakıp dinlemez
+func ufuk(dt: float) -> void:
+	var c: Camera3D = b.pl.camera
+	if absf(c.rotation.x) > 0.12:
+		var y: Vector3 = -b.pl.global_transform.basis.z
+		b._bak(c.global_position + y * 5.0 + Vector3(0, -0.2, 0), clampf(dt * 2.0, 0.01, 0.2))

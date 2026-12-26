@@ -70,6 +70,7 @@ func _init(player: Player) -> void:
 func physics(delta: float) -> bool:
 	_grab_cool = maxf(0.0, _grab_cool - delta)
 	_line_cool = maxf(0.0, _line_cool - delta)
+	_tirman_ogret(delta)
 	match state:
 		"mantle":
 			_hud_stamina()
@@ -84,6 +85,32 @@ func physics(delta: float) -> bool:
 	_regen(delta)
 	_hud_stamina()
 	return false
+
+
+## İşaret yukarıda, oyuncu altındaki duvarı itiyor ama çıkmıyor: hangi tuşla çıkılacağı yazılır, tutununca silinir
+## (39o: "Cumbaya tırman" tuşu söylemiyordu; oyuncu evin dibinde kiremit yiyip duruyordu)
+var _it_t := 0.0
+var _it_yazdi := false
+func _tirman_ogret(delta: float) -> void:
+	if state != "":
+		_it_yazdi = true
+	if _it_yazdi or GameState.autotest or p.frozen or not p.is_on_floor() or p.move_mode != "walk" or p.ladder != null:
+		return
+	var hud := _hud()
+	if hud == null or hud.marker == null:
+		return
+	var h: Variant = hud.marker.target_position()
+	var itiyor: bool = h is Vector3 and Input.is_action_pressed("move_forward") and p.horizontal_speed() < 0.6 \
+		and h.y - p.global_position.y > 2.4 and Vector2(h.x - p.global_position.x, h.z - p.global_position.z).length() < 4.0
+	_it_t = _it_t + delta if itiyor and (_it_t > 0.0 or wall_ahead()) else maxf(0.0, _it_t - delta * 0.5)
+	if _it_t > 0.9:
+		_it_yazdi = true
+		_it_t = 0.0
+		var bas := p.global_position
+		await hud.ogret(GameState.tr_pad("UI_CLIMB_KISA"), func() -> bool:
+			return not is_instance_valid(p) or state != "" or p.move_mode != "walk" or p.global_position.distance_to(bas) > 5.0)
+		if is_instance_valid(p) and state == "" and p.global_position.distance_to(bas) > 5.0:
+			_it_yazdi = false      # çıkmadan uzaklaştı: dönüp yine iterse yine yazılır
 
 
 ## Normal yürüyüşten sonra: iniş (yüksekten düşme, tente), oyun alanı sınırı, boşluğa düşme koruması.
@@ -469,7 +496,10 @@ func _keep_inside() -> void:
 		_last_inside = pos
 		_was_inside = true
 		return
-	if not _was_inside or (pos.y < ROOF_Y and state == ""):
+	if not _was_inside:
+		return
+	if pos.y < ROOF_Y and state == "":
+		_was_inside = false      # yerden yürüyerek çıktı: dışarıda zemin yükselince 20 m geri fırlatılıyordu (39o'nun bahçeleri)
 		return
 	p.global_position = Vector3(_last_inside.x, pos.y, _last_inside.z)
 	_onceki_yer = p.global_position
