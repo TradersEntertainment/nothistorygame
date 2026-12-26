@@ -9,7 +9,7 @@ const BEL := ["Waist", "Spine01"]              # bunun ve üstünün kemikleri y
 const LEGEN := ["Pelvis", "Hip"]
 const GOVDE := ["Spine01", "Waist", "Spine02"] # üst kola bağlı pelerin ucu buna bağlanır
 const ON_KOL := ["Forearm", "Hand", "Thumb", "Index", "Middle", "Ring", "Pinky"]      # bunlara bağlı köşeye hiç dokunulmaz (kabın ağzını tutan el)
-const GECIS := 0.10                            # ağzın üstünde sıkışmanın bittiği yükseklik payı (m)
+const HUNI := 1.0                              # ağzın üstünde giysiye kalan yer her metrede bu kadar açılır (1 = 45 derece; dik olunca kumaşta basamak oluyordu)
 const BAG_Y := Vector2(0.05, 0.25)             # ağzın üstünde: kumaş bunun altında leğene ve gövdeye, üstünde kendi kemiklerine bağlı (m)
 const PELERIN_R := Vector2(0.20, 0.28)         # kolun ekseninden uzaklık: altı yendir (kolla gider), üstü pelerindir (m)
 const YOKLA := 1.0                             # sn: model ağını değiştirirse (oturuş, gece) yeniden uygulanır
@@ -178,7 +178,6 @@ func _kirp(mi: MeshInstance3D, sk: Skeleton3D) -> Mesh:
 			asagi[k] = 1 if p.y < kesim else 0
 			var alcak := 1.0 - smoothstep(agiz + BAG_Y.x, agiz + BAG_Y.y, p.y)
 			var kol_pay := alcak * smoothstep(PELERIN_R.x, PELERIN_R.y, r) if ust_kol > 0.0 else 0.0
-			var sik := 1.0 - smoothstep(agiz, agiz + GECIS, p.y)
 			var degisti := false
 			if ust_kol * kol_pay > 0.001:
 				_aktar(bo, we, k, bpv, alt, 2, kol_pay, gov)
@@ -187,7 +186,7 @@ func _kirp(mi: MeshInstance3D, sk: Skeleton3D) -> Mesh:
 				_aktar(bo, we, k, bpv, alt, 1, alcak, legen)
 				degisti = true
 			var yatay := Vector2(p.x, p.z) - kayma
-			var en := yari / maxf(sik, 0.001)
+			var en := yari + maxf(p.y - agiz, 0.0) * HUNI
 			if yatay.length() > en:
 				yatay = yatay.limit_length(en) + kayma
 				p.x = yatay.x
