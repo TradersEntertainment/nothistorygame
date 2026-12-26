@@ -186,6 +186,7 @@ func _load_garage() -> void:
 		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
 	if GameState.flags.get("panel_cracked", false):
 		garage.panel_screen.modulate = Color("ff5a4a")
+		garage.panel_catlat()      # Bölüm 1'de tekmelenen cam burada da çatlak
 	garage.panel_screen.text = "14:53"
 	hikmet = Hikmet.new()
 	hikmet.position = Garage.HIKMET_POS
