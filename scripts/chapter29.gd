@@ -377,6 +377,7 @@ func _crew_jobs() -> void:
 			Stage.rope_to(r, pts)
 			Stage.rope_coil(carrack, coil, 0.24, 3.0, 0.024)
 			Stage.grip_hold(p, carrack, [hl, hr], -1.0, -0.12, {"r": 0.024})      # geriye yaslanıp çeker
+			p.set_meta("no_yield", true)      # yeri ipin yanı: kovasını dolduran tayfa itince elleri boşlukta kalıyordu
 			_halat.append({"r": r, "p": p, "far": far_pt, "rail": rail, "post": post_top})
 		else:
 			p.give_tool("bucket")
@@ -612,6 +613,9 @@ func _kay(p: Person, yer: Vector3) -> void:
 	p.set_meta("kay", tw)
 	tw.tween_property(p, "rotation:y", p.rotation.y + wrapf(atan2(v.x, v.z) - p.rotation.y, -PI, PI), 0.2)
 	tw.tween_method(func(k: float):
+		if Stage.dovuste(p):      # yolda dövüşe kalktı
+			tw.kill()
+			return
 		var q := carrack.to_global(Vector3(lerpf(a.x, yer.x, k), 0, lerpf(a.z, yer.z, k)))
 		p.global_position = Vector3(q.x, _guverte_y(q.x, q.z), q.z), 0.0, 1.0, maxf(v.length() / 1.8, 0.2))
 	tw.tween_callback(func(): p.create_tween().tween_property(p, "rotation:y", p.rotation.y + wrapf(-PI * 0.5 - p.rotation.y, -PI, PI), 0.25))
@@ -916,7 +920,7 @@ func _denize_ugurla() -> void:
 func _ev_don(p: Person) -> void:
 	p.set_activity("")
 	await Stage.walk_on_ground(p, carrack.to_global(p.get_meta("ev")), _guverte_y, 2.2)
-	if is_instance_valid(p):
+	if is_instance_valid(p) and not Stage.dovuste(p):
 		p.position = p.get_meta("ev")
 		p.rotation.y = -PI * 0.5
 		p.remove_meta("yardim")
@@ -1741,6 +1745,8 @@ func _halat_kes(id: String) -> void:
 	_halat_hedef()
 	Audio.sfx("pick_tap", -4.0, 0.8)
 	Stage.grip_release(h["p"])
+	if is_instance_valid(h["p"]):
+		(h["p"] as Person).remove_meta("no_yield")
 	if is_instance_valid(h["kutu"]):
 		h["kutu"].queue_free()
 	# Kopan ip yandaki geminin küpeştesinden sarkar; babada kısa bir ucu kalır
