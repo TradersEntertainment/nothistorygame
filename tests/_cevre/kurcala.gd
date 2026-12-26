@@ -120,6 +120,7 @@ func kos() -> void:
 			"--hiz": hiz = float(v)
 			"--tohum": tohum = int(v)
 			"--evre": evre = v
+			"--nan": nan_tam = true
 			"--kip": kip = v
 			"--uslu": uslu = true
 			"--kare": kare_yol = v
@@ -291,8 +292,38 @@ func _process(dt: float) -> void:
 		return
 	if beceri != null:
 		beceri.ses_saati(dt)
+	if not _saglam("oyun"):
+		return
 	_denetle(dt)
 	_oyna(dt)
+	_saglam("botun kendisi")
+
+
+## Bozuk yer bekçisi: oyuncunun, kamerasının ya da bir kişinin yeri sayı olmaktan çıkarsa (NaN, sonsuz) ilk kareyi yazar ve
+## koşuyu bitirir (34o: oyun sonsuz döngüde donup koşu yerini 25 dk tutuyordu). --nan: bütün sahneye her kare bakar
+var nan_tam := false
+func _saglam(kimden: String) -> bool:
+	var bozuk: Array = []
+	if not (pl.transform.is_finite() and pl.camera.transform.is_finite() and pl.velocity.is_finite()):
+		bozuk.append(pl)
+	for g: String in ["persons", "soldiers"]:
+		for n: Node in get_tree().get_nodes_in_group(g):
+			if n is Node3D and not (n as Node3D).transform.is_finite():
+				bozuk.append(n)
+	if bozuk.is_empty() and not nan_tam:
+		return true
+	for n: Node in get_tree().root.find_children("*", "Node3D", true, false):
+		if not (n as Node3D).transform.is_finite() and not n in bozuk:
+			bozuk.append(n)
+		if bozuk.size() > 12:
+			break
+	if bozuk.is_empty():
+		return true
+	print("KB %s NAN %.2f sn, kaynak %s, dt=%.5f hız ölçeği=%.3f evre=%s göz boyu=%s" % [bolum, t, kimden, get_process_delta_time(), Engine.time_scale, ilk.get("phase"), pl.eye_height])
+	for n: Node3D in bozuk:
+		print("KB %s NAN %s (%s) yer=%s dönüş=%s ölçek=%s" % [bolum, n.get_path(), n.get_script().resource_path.get_file() if n.get_script() else n.get_class(), n.position, n.rotation, n.scale])
+	_bitir("NAN")
+	return false
 
 
 # ---------------------------------------------------------------- oynayış
@@ -991,7 +1022,7 @@ func _kisi_havada(k: Node3D, p: Vector3, bilgi: String) -> void:
 			continue
 		bosluk = p.y - (c.position as Vector3).y
 		break
-	if bosluk < HAVADA_BOS or not _gorunur(k, p + Vector3(0, 1.2, 0)):
+	if bosluk < HAVADA_BOS or _merdivende(p) or not _gorunur(k, p + Vector3(0, 1.2, 0)):
 		havada.erase(id)
 		return
 	havada[id] = int(havada.get(id, 0)) + 1
@@ -1000,6 +1031,19 @@ func _kisi_havada(k: Node3D, p: Vector3, bilgi: String) -> void:
 		if ana is Duelist:
 			ek = " düellocu: durum=%d takım=%d yol=%d devir=%s" % [(ana as Duelist).state, (ana as Duelist).team, (ana as Duelist).path.size(), not (ana as Duelist).devir.is_empty()]
 		yaz("KISI_HAVADA", "altı %.1f m boş, %.0f m önde, yer=%s işaret=%s%s: %s" % [bosluk, p.distance_to(pl.global_position), p.snappedf(0.1), k.get_meta_list(), ek, bilgi], bilgi)
+
+
+## Merdivene yakın mı (tırmanan, inen): yatay uzaklığı merdivenin boyunca alınır, eğik merdivende de tutar
+func _merdivende(p: Vector3) -> bool:
+	for m in get_tree().get_nodes_in_group("ladder"):
+		var l := m as Ladder
+		if l == null or not l.is_inside_tree():
+			continue
+		var bas := l.global_position
+		var son := l.global_transform * (Basis(Vector3.RIGHT, deg_to_rad(-l.tilt)) * Vector3(0, l.height, 0))
+		if Geometry3D.get_closest_point_to_segment(p, bas, son).distance_to(p) < 1.2:
+			return true
+	return false
 
 
 ## Oyun sürerken eklenen ya da oynatılan eşya: hareket edip duran ama altında, yanında hiçbir şey olmayan havadadır
