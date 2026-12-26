@@ -1566,7 +1566,7 @@ func _mesale_dus(yan: Vector3) -> void:
 func _onden_git() -> void:
 	_yk_otur(true)
 	yakovos.look_target = player
-	while hud.chain_busy() or _cokus_soz:
+	while (hud.chain_busy() or _cokus_soz) and cis != null and phase == "quake":
 		await get_tree().process_frame
 	if cis == null or phase != "quake" or rescued:
 		return
