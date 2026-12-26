@@ -232,16 +232,26 @@ func _run() -> void:
 	hud.say_chain([["SPK_NIHAT", "D41O_N_01"]])
 	await drill.yaklas(turgut, 4.6, _karsila)
 	turgut.look_target = player
-	hud.set_objective("")
-	player.frozen = true
-	await drill.teacher_near()      # selamı halkanın kenarından değil, yanına gelip verir (5.5 m; SAYDIST)
-	await hud.say("SPK_AZAPBASI", "D41O_H_HELLO")
+	if GameState.autotest:
+		hud.set_objective("")
+		player.frozen = true
+		await drill.teacher_near()      # selamı halkanın kenarından değil, yanına gelip verir (5.5 m; SAYDIST)
+		await hud.say("SPK_AZAPBASI", "D41O_H_HELLO")
+	else:
+		# Nihat kulakta sözünü bitirirken ve Turgut selam verirken oyuncu serbest, sıradaki hedef belli (on beş saniye
+		# hedefsiz dikiliyordu)
+		hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), yard.at(Vector3(0.5, 0.0, 5.0)), 1.9)
+		await drill.teacher_near()
+		hud.say_chain([["SPK_AZAPBASI", "D41O_H_HELLO"]])
+		while hud.chain_busy() and hud.simdiki.get("anahtar", "") != "D41O_H_HELLO":
+			await get_tree().process_frame
+		await get_tree().create_timer(2.5, false).timeout
 	await _halkaya_yuru()
 	await drill.directions()
 	await drill.blocking()
 	await drill.parrying()
 	await drill.kicking()
-	await drill.finishing()
+	await drill.finishing(true)
 	await _ladder_drill()
 	var won := await drill.spar(GameState.autotest_variant == "lose")
 	_outcome = "41O.1" if won else "41O.2"
@@ -401,7 +411,7 @@ func _ladder_drill() -> void:
 	else:
 		player.frozen = false
 		hud.set_objective(tr("UI_OBJ_TALIM_MERDIVEN"), yard.at(yard.ladder_foot()), 1.2)
-		Stage.approach(turgut, yani, 0.0, 2.2)
+		_merdivene_yuru(yani)
 		_merdiven_anlat()
 		while player.ladder != yard.ladder and yard.to_local(player.global_position).distance_to(yard.ladder_foot()) > 2.4:
 			await get_tree().process_frame
@@ -464,6 +474,11 @@ func _ladder_drill() -> void:
 	await Stage.settle(turgut)
 
 
+func _merdivene_yuru(yani: Vector3) -> void:
+	await Stage.settle(turgut)
+	Stage.approach(turgut, yani, 0.0, 2.2)
+
+
 var _torba_olur := false      # "Yukarıdakiler sana kum torbası atacak" dendi: atarlar
 var _anlatildi := false
 var _su_sinir := SU_SINIR
@@ -471,6 +486,8 @@ var _su_sinir := SU_SINIR
 ## Torba ve su, sözünün söylendiği anda gelir (satırın ortasında geçiyorlar); söz geçilirse hemen. Oyuncu görünmez bir
 ## sınırda sözün bitmesini beklemez: torbalar merdiven boyunca Turgut konuşurken düşer
 func _merdiven_anlat() -> void:
+	while drill._anlatiyor:      # bitiricilerin son sözü yürürken sürer
+		await get_tree().process_frame
 	get_tree().create_timer(4.6, false).timeout.connect(func() -> void: _torba_olur = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_1"]])
 	_torba_olur = true

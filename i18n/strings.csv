@@ -10766,3 +10766,35 @@ UI_OBJ12B_SUN2,Mazgal aralığından batan güneşe bak,Look at the setting sun 
 UI_OBJ12B_TORCH1,"Hava kararıyor, gösterilen meşaleyi yak",It is getting dark: light the torch he points at
 UI_OBJ12B_TORCH2,Surun son meşalelerini yak · %d kaldı,Light the last torches on the wall · %d left
 UI_OBJ12B_LOOK,Mazgal aralığından ordugâha bak,Look at the camp through a gap in the wall
+UI_PROMPT6_ATIL,[E] Martıya atıl,[E] Lunge at the gull
+UI_PROMPT6_KIS,[E] Martıyı kışkışla,[E] Shoo the gull
+UI_OBJ6B_KAPI,Surların kapısından çık,Walk out through the gate
+UI_OBJ21O_DIREK,Tavanı destekle: istiften direk al (E) · %d/%d,Prop up the roof: take a beam from the stack (E) · %d/%d
+UI_CH21O_DUMAN,Duman arkanda · %d m,Smoke behind you · %d m
+UI_OBJ21O_MERDIVEN,Duman kuyuya doluyor: merdivene tırman (W),Smoke is filling the shaft: climb the ladder (W)
+UI_OBJ21O_MERDIVEN_PAD,Duman kuyuya doluyor: merdivene tırman (sol çubuk),Smoke is filling the shaft: climb the ladder (left stick)
+UI_OBJ21_TAKE,Grant'in su kaplarını al (E),Take Grant's water bowls (E)
+UI_PROMPT21_TAKE,[E] Kapları al,[E] Take the bowls
+UI_OBJ21_GRANT,Süre doldu: kapları Grant koyuyor. Ardından git,Time is up: Grant is setting the bowls. Follow him
+UI_CH21_DAWN,Saatler sonra · Grant'in adamları gece boyu kazdı,Hours later · Grant's men have dug all night
+UI_OBJ21_DOWN,Karşı lağıma in: kuyunun merdiveni (E),Go down to the countermine: the ladder in the pit (E)
+UI_OBJ21_LISTEN,"Kulağın toprakta: kıpırdama, dinle","Ear to the earth: don't move, listen"
+UI_OBJ21_SLOW,Ani hareket yapma: ağır ağır iki adım geri çekil,No sudden moves: slowly take two steps back
+UI_OBJ21_RUN,Kaç: Grant'e doğru koş,Run: get back to Grant
+UI_OBJ21_SEAL,Geride dur: adamlar kazı yüzünü çalıyla doldurup yakacak,Stay back: the men will pack the face with brushwood and burn it
+UI_OBJ21_MAP,Masadaki haritaya bak (E),Look at the map on the table (E)
+UI_PROMPT21_MAP,[E] Haritaya bak,[E] Look at the map
+UI_OBJ21_ASK,"Kasım'ın karşısına geç, sorguyu çevir (E)",Face Kasım and translate the questions (E)
+UI_PROMPT21_ASK,[E] Grant'in sorusunu çevir,[E] Translate Grant's question
+UI_OBJ21_MARK,Kasım'ın söylediği lağımları haritaya işaretle (E) · %d/%d,Mark the mines Kasım names on the map (E) · %d/%d
+UI_PROMPT21_MARK,[E] Lağımı haritaya çiz,[E] Draw the mine on the map
+UI_OBJ21_EXIT,Sorgu bitti: kapıdan çık (E),The questioning is over: leave by the door (E)
+UI_PROMPT21_EXIT,[E] Kapıdan çık,[E] Leave by the door
+UI_OBJ13_CARD0,Asır Bey'in yanına git: kart soracak,Go to Mr Asır: he will ask for a card
+UI_CH13_DOLUM,KUMANDA DOLUYOR,REMOTE CHARGING
+UI_OBJ13_FITIL,Topun arkasına geç: fitili yak,Go behind the cannon: light the fuse
+UI_PROMPT13_FITIL,[E] Fitilin başına geç,[E] Step up to the fuse
+UI_OBJ13_TAMIR,Tolga'nın elindeki kumandaya bak: Fatih'in tamiri,Look at the remote in Tolga's hand: Mehmed's repair
+UI_PROMPT13_TAMIR,[E] Kumandaya yakından bak,[E] Look closely at the remote
+UI_CH13_ALKIS,[E] ALKIŞLA: Hikmet cesaret bulsun,[E] CLAP: give Hikmet courage
+UI_CH13_TEMPO,[E] AYAĞINI VUR: davula uy,[E] STAMP YOUR FOOT: follow the drum

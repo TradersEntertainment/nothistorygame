@@ -447,7 +447,7 @@ var _sunu: Node3D
 func _sunu_kur() -> void:
 	_sunu = Node3D.new()
 	partner.add_child(_sunu)
-	_sunu.position = Vector3(0.1, 1.27, 0.44)
+	_sunu.position = Vector3(0.16, 1.12, 0.44)
 	var k := Node3D.new()
 	_sunu.add_child(k)
 	k.position = Vector3(-0.24, 0.03, 0.05)
@@ -467,12 +467,8 @@ func _sunu_kur() -> void:
 				top += q
 				say += 1
 	var tut := Vector3(0.05, 0.0, 0.02) if say == 0 else k.transform * (top / say)
-	# Kalkanı da o getirir: kayışından aynı elde, kılıcın altında (oyuncunun kolunda kendiliğinden beliriyordu)
-	var kl := Node3D.new()
-	_sunu.add_child(kl)
-	kl.position = tut + Vector3(0.05, -0.3, -0.04)
-	kl.scale = Vector3.ONE * 0.85
-	Blades.shield(kl, Color("7a2a24") if blade == "spathion" else Color("2f5a4a"))
+	# Kalkan da ondan gelir: kolundakini çıkarıp verir, kendine sehpadan yenisini alır (_kalkan_devri; elindeki kılıcın
+	# altında kimsenin tutmadığı ikinci bir kalkan havada duruyordu)
 	Stage.grip_hold(partner.body, _sunu, [tut])
 
 
@@ -495,6 +491,8 @@ func _kilic_ver() -> void:
 		Stage.grip_release(partner.body)
 		_sunu.queue_free()
 	partner.sword.visible = false
+	if not GameState.autotest:
+		_kalkan_devri(false)
 	Audio.sfx("cloth", -6.0, 0.9)
 	kilic_elde = true
 	if not GameState.autotest:
@@ -507,6 +505,18 @@ func _kilic_ver() -> void:
 	kilic_alindi.emit()
 
 
+## Arkadaşın kolundaki kalkan: oyuncuya verince kolu boşalır, sehpadan alınca oradaki eksilir
+func _kalkan_devri(aldi: bool) -> void:
+	if not is_instance_valid(partner.shield) or partner.shield.get_parent() == null:
+		return
+	(partner.shield.get_parent() as Node3D).visible = aldi
+	if aldi:
+		var raf := yard.find_child("RafKalkan0", true, false) as Node3D
+		if raf:
+			raf.visible = false
+		Audio.sfx_at("wood_creak", partner, -10.0, 1.2)
+
+
 ## Arkadaş kendi kılıcını sehpadan alıp talim yerine geçer
 func kendi_kilici() -> void:
 	if GameState.autotest:
@@ -516,6 +526,7 @@ func kendi_kilici() -> void:
 	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
 	await scene.get_tree().create_timer(0.4, false).timeout
 	partner.sword.visible = true
+	_kalkan_devri(true)
 	await Stage.approach(partner, yard.at(TrainingYard.PARTNER), 0.0, 1.7)
 	Stage.face(partner, yard.at(TrainingYard.DRILL_AT))
 
@@ -611,7 +622,9 @@ func _on_swung(dir: int, result: String, e: Duelist) -> void:
 				elif phase == "kick" and partner.state in [Duelist.St.STAGGER, Duelist.St.FLINCH]:
 					_kick_hit = true
 			"blocked":
-				if phase == "kick":
+				if _deniyor:
+					_kalkanda += 1
+				elif phase == "kick":
 					_bark_h("kick_hint")
 
 
@@ -748,7 +761,7 @@ func parrying() -> void:
 		if not ovdu:
 			hud.bark(teacher_spk, _key("h_parry_ok"), 2.2)
 	else:
-		await _anlat([[teacher_spk, "parry_soft"]])
+		await _anlat_yanda([[teacher_spk, "parry_soft"]])      # söz sürerken sıradaki ders başlar
 
 
 ## Bu saldırı karşılanmadan tutulduysa (kalkan erken kalktı) hoca "erken" der
@@ -853,12 +866,39 @@ func _bakisla_izle(kim: Node3D, sure: float) -> void:
 		player.camera.rotation.x = lerp_angle(c0, player.camera.rotation.x, u)
 
 
+## "Kalkanımın arkasına saklanacağım. Bakalım beni oradan nasıl çıkaracaksın": oyuncu o söz sürerken kılıcıyla dener, her
+## darbe kalkanda kalır; hoca tekmeyi ondan sonra gösterir (yirmi saniye hedefsiz dinleniyordu, tekmenin nedeni görülmüyordu)
+var _deniyor := false
+var _kalkanda := 0
+
+func _kalkani_dene() -> void:
+	if not duel.active:
+		await place_player(_partner_front(), partner)
+		_start_duel([partner] as Array[Duelist])
+	_deniyor = true
+	_kalkanda = 0
+	hud.set_objective(GameState.tr_pad("UI_DRILL_KICK_TRY"))
+	_anlat_yanda([[partner_spk, "p_kick"]])
+	var t := 0.0
+	while t < 12.0 and (t < 1.0 or _anlatiyor or (_kalkanda < 2 and t < 9.0)):
+		await scene.get_tree().process_frame
+		if scene.get_tree().paused:
+			continue
+		t += scene.get_process_delta_time()
+		partner.drill_guard = duel.aim
+	_deniyor = false
+	hud.set_objective("")
+	await _wait_idle()
+
+
 func kicking() -> void:
 	_set_phase("kick")
 	_prep_partner()
 	partner.drill_guard = Duelist.DIR_TOP
 	# Gösteri için düello durur: arkadaş yerine döner (place_player), hoca onun yanına geçer
 	await _wait_idle()
+	if not Stage.fast():
+		await _kalkani_dene()
 	if duel.active:
 		duel.stop()
 	# Gösteriyi bir adım geriden izler (ikisi birden kadraja girsin)
@@ -870,7 +910,7 @@ func kicking() -> void:
 		while _anlatiyor:
 			await scene.get_tree().process_frame
 		player.frozen = false
-		hud.say_chain([[partner_spk, _key("p_kick")], [teacher_spk, _key("h_kick_demo")]])
+		hud.say_chain([[teacher_spk, _key("h_kick_demo")]])
 	await _demo_kick()
 	await place_player(_partner_front(), partner)
 	_start_duel([partner] as Array[Duelist])
@@ -1017,7 +1057,8 @@ func _kesis_izle(p_before: int, b_before: int) -> void:
 		_bark_h("parry_early" if duel.blocks > b_before else "parry_late")
 
 
-func finishing() -> void:
+## son_yanda: hocanın son sözü beklenmez, bölüm sıradaki işe geçer (oyuncu yürürken dinler)
+func finishing(son_yanda := false) -> void:
 	_set_phase("finish")
 	_prep_partner()
 	partner.remove_meta("no_finish")
@@ -1101,10 +1142,22 @@ func finishing() -> void:
 	duel.bot_no_kick = false
 	duel.bot_no_attack = false
 	partner.set_meta("no_finish", true)
-	await _anlat([[teacher_spk, "fin_ok" if fin_done.size() >= 2 else "fin_soft"]])
+	var son := "fin_ok" if fin_done.size() >= 2 else "fin_soft"
+	if son_yanda and not Stage.fast():
+		_son_soz(son)
+	else:
+		await _anlat([[teacher_spk, son]])
 	if duel.active:
 		duel.stop()
 	partner.target = null          # ders dışında oyuncunun peşine takılmaz
+
+
+func _son_soz(k: String) -> void:
+	while _anlatiyor:
+		await scene.get_tree().process_frame
+	_anlatiyor = true
+	await hud.say_chain([[teacher_spk, _key("h_" + k)]])
+	_anlatiyor = false
 
 
 ## Bitirici adımları arasında arkadaş yerine, oyuncu karşısına (kararmayla; düello sürer). Arkadaş her yere serilişte

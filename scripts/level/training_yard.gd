@@ -241,6 +241,7 @@ func _props() -> void:
 	var sh_col := Color("66502f") if side == "O" else Color("7a2a24")
 	for k in 3:
 		var kn := Blades.shield(rk, sh_col.darkened(k * 0.08))
+		kn.name = "RafKalkan%d" % k      # talim arkadaşı kendine birini alır (drill.gd _kalkan_devri)
 		kn.position = Vector3(0.31, 0.3, -0.62 + k * 0.62)
 		kn.rotation_degrees = Vector3(-15, 90, 0)
 		EsyaModel.Kavrama.model_tak(kn, "shield_osm" if side == "O" else "shield_biz")
