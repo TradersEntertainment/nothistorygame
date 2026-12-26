@@ -424,7 +424,7 @@ func _run() -> void:
 			phase = "kaftan"
 			var kn := Props.interactable(lutfi, "kaftan", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
 			hud.set_objective(tr("UI_OBJ10H_KAFTAN"), lutfi, 1.2)
-			while phase == "kaftan" or hud.chain_busy():
+			while phase == "kaftan":      # istem görünürken E çalışır (söz bitene dek hiçbir şey yapmıyordu)
 				await get_tree().process_frame
 			kn.queue_free()
 			player.frozen = true
@@ -437,6 +437,7 @@ func _run() -> void:
 			await get_tree().process_frame
 			await player.outfit_view()
 			player.set("_outfit_pending", false)
+			await hud.soz_bitsin()
 	player.frozen = true
 	# G22: bölünmüş hub'da saray ~430 m içeride: "Bak, saray. Kaftanını düzelt." kapıda değil, kararmadan sonra avlunun
 	# kenarında çalar (repliğin çaldığı an değişti; metin ve ses aynı)
@@ -1056,7 +1057,7 @@ func _on_focus(id: String) -> void:
 
 
 func _on_interact(id: String) -> void:
-	if phase == "kaftan" and id == "kaftan" and not hud.chain_busy():
+	if phase == "kaftan" and id == "kaftan":
 		phase = "intro"
 		return
 	if _busy or phase != "free":

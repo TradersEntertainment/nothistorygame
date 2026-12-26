@@ -522,6 +522,8 @@ func _plays_edirne() -> bool:
 	return v in ["", "osm"] or v.begins_with("edirne")
 
 
+var _kagit_yeri: Node3D = null      # sözleşmenin alınacağı yer (Nihat'ın önü)
+
 ## Önsözün başı: Nihat'la tanışma ya da selam, Geçici Tanık Sözleşmesi, tespit kamerası.
 func _prologue_intro() -> void:
 	await hud.card([[tr(GameState.line_variant("UI_CH17_PRO")), 26, Color("f2e6c9")]], 2.0)
@@ -546,22 +548,30 @@ func _prologue_intro() -> void:
 		["SPK_NIHAT", "D17_N_03"],
 		["SPK_NIHAT", "D17_N_04", func():
 			nihat.hold_item(Handover.form_model(), false, false)
-			hud.set_objective(tr("UI_OBJ17_SOZLESME"), nihat, 1.9)],
+			hud.set_objective(tr("UI_OBJ17_SOZLESME"), nihat, 1.9)
+			if not GameState.autotest:      # hedef göründüğü an kâğıt alınabilir (yirmi saniye E çalışmıyordu)
+				_kagit_yeri = Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
+				phase = "sozlesme"
+				_on_focus(player.focus_id)],
 		["SPK_TOLGA", "D17_T_WINDOW"], ["SPK_NIHAT", "D17_N_BACK"]])
 	# Büro konuşması oyuncu serbestken dinlenir; seçimden önce yeniden donar ve Nihat'a döner
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ17_EKRAN"), wiki_board, 0.0)
 	hud.say_chain(lines)
+	if not GameState.autotest:
+		while _kagit_yeri == null or phase == "sozlesme":
+			await get_tree().process_frame
+		phase = "intro"
+		_kagit_yeri.queue_free()
+		hud.set_prompt("")
+		hud.set_objective("")
+		# Kâğıt şimdi Tolga'nın elinde: Nihat sözünü bitirirken okur, sonra imzalar
+		nihat.release_item()
+		await Handover.take_from(self, player, nihat, Handover.form_model(), "form", 90.0)
 	while hud.chain_busy():
 		await get_tree().process_frame
 	if not GameState.autotest:
-		var alan := Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
-		phase = "sozlesme"
-		while phase == "sozlesme":
-			await get_tree().process_frame
-		phase = "intro"
-		alan.queue_free()
-		hud.set_prompt("")
+		await _nihata_don()
 	hud.set_objective("")
 	player.frozen = true
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
@@ -575,15 +585,17 @@ func _prologue_intro() -> void:
 			await hud.say("SPK_NIHAT", "D17_N_POLICY")
 	# Sözleşme elden ele geçer, Tolga imzalar, Nihat damgalar (kâğıt hiç görünmüyordu, yalnız damga sesi vardı)
 	if not GameState.autotest:
-		nihat.release_item()
-		await Handover.take_from(self, player, nihat, Handover.form_model(), "form", 1.2)
 		player.hand_gesture("write")
 		Audio.sfx("paper_tear", -16.0, 1.4)
-		await get_tree().create_timer(0.6, false).timeout
+		await get_tree().create_timer(0.8, false).timeout
+		player.drop_prop()
+		await Handover.pass_to(self, player, nihat, Handover.form_model(), true)      # imzalı kâğıt Nihat'a döner, o damgalar
 	Audio.sfx("stamp", -4.0)
 	GameState.flags["siege_contract"] = true
 	player.frozen = false      # gerisi serbestken (seçimden sonra 43 sn donuk sürüyordu)
 	await hud.soz_akisi([["SPK_NIHAT", "D17_N_05"], ["SPK_TOLGA", "D17_T_05"], ["SPK_NIHAT", "D17_N_06"]], {"konusan": nihat, "menzil": 9.0})
+	if not GameState.autotest:
+		Handover.release(nihat)
 	# Kayıtlar Büro'nun tespit makinesiyle çekilir (telefon gerekmez): Nihat çekmeceden çıkarıp uzatır, ilk kare deneme
 	await _give_camera()
 

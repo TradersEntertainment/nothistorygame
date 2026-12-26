@@ -352,10 +352,11 @@ func _run() -> void:
 		urban.global_position = TOLGA_AT + Vector3(1.6, 0, -2.6)
 		player.face(urban.global_position + Vector3(0, 1.5, 0))
 		await hud.fade_to(0.0, 1.0)
-		hud.say_chain([["SPK_URBAN", "D10B_U_01"], ["SPK_TOLGA", "D10B_T_02"], ["SPK_URBAN", "D10B_U_03"]])
+		await _say("SPK_URBAN", "D10B_U_01")      # ilk söz yüz yüze; gerisi yürürken biter, ocağın başında beklenmez
+		hud.say_chain([["SPK_TOLGA", "D10B_T_02"], ["SPK_URBAN", "D10B_U_03"]])
 		hud.set_objective(tr("UI_OBJ10B_OCAK"), DOKUM_YERI, 0.3)
 		player.frozen = false
-		await _wait(2.4)
+		await _wait(0.8)
 		urban.look_target = null
 		Stage.approach(urban, FOUNDRY + Vector3(-1.8, 0, -0.2), 0.0, 1.5)
 		while is_inside_tree() and (hud.chain_busy() or _uzak(DOKUM_YERI) > 1.3):
