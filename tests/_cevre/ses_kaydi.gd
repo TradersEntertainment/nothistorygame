@@ -13,6 +13,7 @@ var cikti := ""
 var surucu := false
 var _kay := {}
 var _g: FileAccess
+var _once := {}
 
 
 func _ready() -> void:
@@ -59,7 +60,7 @@ func kos() -> void:
 		u.bus = yol
 		add_child(u)
 		u.play()
-	var once: Dictionary = Audio.sayac.duplicate()
+	_once = Audio.sayac.duplicate()
 	Audio.efekt_caldi.connect(func(ad: String, dosya: String, yer: Variant, db: float) -> void:
 		var kam := get_viewport().get_camera_3d()
 		var u := -1.0
@@ -71,19 +72,32 @@ func kos() -> void:
 		_g.store_line("SES %.2f %s %s %.1f %.1f" % [saat.get_playback_position(), ad, dosya, db, u]))
 	while Time.get_ticks_msec() < t0 + sn * 1000.0 and Time.get_ticks_msec() < SON_AN * 1000.0:
 		await get_tree().create_timer(0.25, true, false, true).timeout
+	_yaz()
+	get_tree().quit()
+
+
+## Bot bölümü erken bitirip oyunu kapatırsa eldeki kayıt yine yazılır.
+func _exit_tree() -> void:
+	if surucu:
+		_yaz()
+
+
+func _yaz() -> void:
+	if _kay.is_empty():
+		return
 	for ad: String in _kay:
 		var e: AudioEffectRecord = _kay[ad]
 		e.set_recording_active(false)
 		var k := e.get_recording()
 		if k != null:
 			k.save_to_wav(cikti + "_" + ad + ".wav")
+	_kay.clear()
 	var s := "SAYAC"
 	for k: String in Audio.sayac:
-		s += " %s=%d" % [k, int(Audio.sayac[k]) - int(once.get(k, 0))]
+		s += " %s=%d" % [k, int(Audio.sayac[k]) - int(_once.get(k, 0))]
 	_g.store_line(s)
 	_g.close()
 	print("SES_KAYDI bitti ", cikti, " ", s)
-	get_tree().quit()
 
 
 func _ugultu() -> AudioStreamWAV:

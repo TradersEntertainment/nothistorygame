@@ -1590,7 +1590,9 @@ func _replay_kick(holo: Node3D) -> void:
 	var k := garage.panel_node.global_position
 	var spot := _holo_yeri()
 	await _yavas_bak(spot + Vector3(0.3, 0.9, 0), 0.4)
-	holo.connect("kick_hit", func(): player.shake(0.3))
+	holo.connect("kick_hit", func():
+		player.shake(0.3)
+		Audio.sfx_at("kapi_demir", garage.panel_node, -7.0, 1.07))      # izin tekmesi: aynı panel, uzaktan gelir gibi
 	hud.bark("SPK_NIHAT", "D3_N_HOLO_TOLGA" if holo is Person else "D3_N_HOLO_HIKMET", 3.5)
 	for tur in 2:
 		if holo is Person:
