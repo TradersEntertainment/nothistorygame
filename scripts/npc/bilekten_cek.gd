@@ -80,7 +80,7 @@ func sur(dt: float, tut: bool, oran: float, itme := 0.0) -> void:
 	_bak(dt)
 
 
-## Kişi kenara çıkar: önce yükselir, göğsünü taşa atar, dizini basar. tut: oyuncu bileğini bırakmadan geri asılır
+## Kişi kenara çıkar: önce yükselir, göğsünü taşa atar, sonra ayağını basar. tut: oyuncu bileğini bırakmadan geri asılır
 func cikar(tut := true) -> void:
 	var sure: float = ayar["cikis_suresi"]
 	var s0 := kenar.affine_inverse() * (kisi.global_position + _omuz_ofs)
@@ -104,13 +104,13 @@ func cikar(tut := true) -> void:
 			_omuz_koy(kenar * omuz, dt)
 			_cik_yer = kenar.affine_inverse() * kisi.global_position
 		else:
-			# Diz at: önce ayak kenarın boyuna gelir, sonra gövde karaya geçer
+			# Ayağını kenara atar: önce yükselir, sonra karaya adım atıp durunca çöker
 			if kisi.activity != str(ayar["cikis_is"]):
 				kisi.set_activity(ayar["cikis_is"])
-				kisi.remove_meta("grip_lean")      # çömelmesi kendi klibinden (bu işaretle ayakta kalıyordu); eller yine temasta
+				kisi.remove_meta("grip_lean")      # yürüyüşü ve çömelmesi kendi klibinden; eller yine temasta
 			var son: Vector3 = ayar["cikis"]
-			var y := smoothstep(0.52, 0.8, u)
-			var z := smoothstep(0.6, 0.97, u)
+			var y := smoothstep(0.52, 0.86, u)
+			var z := smoothstep(0.62, 0.97, u)
 			kisi.global_position = kenar * Vector3(lerpf(_cik_yer.x, son.x, z), lerpf(_cik_yer.y, son.y, y), lerpf(_cik_yer.z, son.z, z))
 		if u > 0.62:      # ayağı taşa bastı
 			_iste = false
@@ -154,7 +154,7 @@ func _goz(boy: float, z: float, dt: float) -> void:
 func _bak(dt: float) -> void:
 	var c := oyuncu.camera
 	var to := kisi.global_position + _omuz_ofs + Vector3(0, 0.12, 0) - c.global_position
-	var k := clampf(dt * 5.0, 0.0, 1.0)
+	var k := clampf(dt * (5.0 if _cik < 0.0 else 9.0), 0.0, 1.0)      # kişi ayağa kalkarken yüzü kareden çıkmasın
 	var egim := atan2(to.y, maxf(0.05, Vector2(to.x, to.z).length())) - deg_to_rad(float(ayar["bakis"])) * smoothstep(0.0, 1.0, _yakin)
 	oyuncu.rotation.y = lerp_angle(oyuncu.rotation.y, atan2(-to.x, -to.z), k)
 	c.rotation.x = lerpf(c.rotation.x, clampf(egim, -1.32, 0.6), k)

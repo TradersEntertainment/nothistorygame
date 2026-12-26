@@ -392,7 +392,7 @@ var sokak: Node3D
 const REIS_DUMEN := Vector3(0.9, DECK, 7.4)       # reisin yeri: dümenin yanı, ekseninin sancağı (pruvadakiyle arasına direk girmesin)
 const REIS_KUREK := Vector3(0.15, DECK, -0.4)     # kürekte: sıraların arasında, Tolga'nın ve bütün kürekçilerin gözü önünde
 const KUREKCI := preload("res://scripts/player/kurekci.gd")
-const KUREK_YERI := Vector3(0, 0.05, -0.25)       # Tolga'nın küreği bir karış önde: sap ve iki eli karede görünsün
+const KurekYeri := preload("res://scripts/player/kurek_yeri.gd")
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
 
 
@@ -426,7 +426,7 @@ func _build_boat() -> void:
 		SeaBattle.add_rowers(galley, 1.0, odd, avoid, "turban")
 	SeaBattle.player_oar(galley, Vector3(1.0, DECK, 4.0))
 	for g: OarGrip in galley.get_meta("phantoms", []):
-		(g.oars[0]["node"] as Node3D).position += KUREK_YERI
+		KurekYeri.cevir(g, true)      # sap oturanın önünden geçer, ıskarmozun dikmesi küpeştede
 	SeaBattle.bos_kurekleri_bagla(galley)
 	# Güvertenin ışığı: direğe asılı kafesli fener ve kıçta reisin feneri (yüzler kaynaksız, dümdüz aydınlıktı). Gölgesiz;
 	# gün ağarınca söner (_dawn)
@@ -723,7 +723,8 @@ func _run() -> void:
 	player.pinned = true
 	# Kürekte iki el kürekte (sağ eldeki eşya cepte); ayakta el açık (29O ile aynı kural, _process)
 	_seat()
-	player.face(galley.to_global(Vector3(0.75, DECK + 0.3, 0.4)))      # reis, kürekçiler ve kendi sapı bir karede; sur arkada
+	for g: OarGrip in galley.get_meta("phantoms", []):
+		KurekYeri.bak(player, g, galley.to_global(REIS_KUREK), 0.0, 0.2)      # iki eli sapta, reis karşısında, sur arkada
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D38O_N_01")
