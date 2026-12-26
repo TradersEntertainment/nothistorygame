@@ -16,6 +16,9 @@ const Olay := preload("res://scripts/level/deniz_olay.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const LagimAgzi := preload("res://scripts/acikdunya/lagim_agzi.gd")
+const TekTween := preload("res://scripts/level/tek_tween.gd")
+const IsKandili := preload("res://scripts/level/is_kandili.gd")
+const OmuzYuku := preload("res://scripts/level/omuz_yuku.gd")
 const SEG := 2.5
 const HAZIR := 4                   # madencilerin günlerdir kazdığı yer: oyuncu gelince tünel 12,7 m (2,7 m'ydi, "günlerdir" deniyordu)
 const GOAL := 6
@@ -24,6 +27,10 @@ const ESCAPE_TIME := 14.0
 const MERDIVEN := Vector3(-0.69, 0.0, 3.52)      # kuyudaki merdivenin dibi (Lagim.kuyu, boy 4)
 const YUZEY_Y := 6.3               # kuyunun ağzı, ordugâhın zemini
 const DIREKLER := Vector3(0.88, 0.0, -10.1)      # dikme istifi: son hazır desteğin yanında
+const KANDIL_YER := Vector3(-0.76, 0.0, 0.85)      # kazı yüzüne göre: ekibin yerden yere taşıdığı kandil (yüz desteğe dek kapkaranlıktı)
+const KAZAN_YER := Vector3(0.70, 0.0, 0.95)       # kazan adam; yana dönük kazar: arkadan yalnız pelerini görünüyordu
+const KAZAN_YON := -0.62 * PI                     # resmi çekilirken: kazması ve yüzü görünür
+const KAZAN_YON_IS := -0.82 * PI                  # oyuncu yanında kazarken: kazması onun önüne gelmesin
 const RAID_AT := 3                 # yarı yolda yan duvardan karşı lağımcılar dalar
 
 var player: Player
@@ -43,6 +50,7 @@ var _photo := ""
 var cam: TespitCam
 var escaped := false
 var _lights: Array = []
+var _kandil: Node3D         # kazı yüzünün kandili
 var _kaz: Node3D            # kazılmış tünelin görünen ağları (2,2 m enli)
 var _t := 0.0
 var raided := false
@@ -198,6 +206,8 @@ func _build() -> void:
 	enemy.visible = false
 	enemy.set_meta("no_talk", true)
 	add_child(enemy)
+	_kandil = IsKandili.kur(self, _face_goal() + KANDIL_YER, {"yaw": -0.6, "titre": false})
+	_lights.append(_kandil.isik)
 	_place_crew()
 	dragan.position = Vector3(0.62, 0, 3.0)      # açılışta kuyuda, Paşa'nın yanında; iş anlatılınca kazıya yürür
 	dragan.rotation.y = PI
@@ -392,16 +402,18 @@ func _place_crew() -> void:
 	var fz := _face_goal().z
 	# Kazı ilerledikçe yürüyerek yeni yerlerine geçerler (her kazıda tek karede 2 m ileri sıçrıyorlardı)
 	var first := digger.position == Vector3.ZERO or Stage.fast()
-	for pr: Array in [[digger, Vector3(0.5, 0, fz + 1.0)], [dragan, Vector3(-0.8, 0, fz + 3.3)]]:
+	if is_instance_valid(_kandil):
+		_kandil.git(_face_goal() + KANDIL_YER, null if first or _kapatiyor else digger)
+	for pr: Array in [[digger, _face_goal() + KAZAN_YER], [dragan, Vector3(-0.8, 0, fz + 3.3)]]:
 		var n: Node3D = pr[0]
 		if n == digger and _kapatiyor:      # deliği kapatıyor: bitirince gelir
 			continue
 		if first:
 			n.position = pr[1]
 		else:
-			n.create_tween().tween_property(n, "position", pr[1], 1.2).set_trans(Tween.TRANS_SINE)
+			TekTween.yer(n, pr[1], 1.2)
 	if not _kapatiyor:
-		digger.rotation.y = PI
+		digger.rotation.y = KAZAN_YON if phase == "intro" else KAZAN_YON_IS
 	# Dragan kazanın bir adım gerisinde, duvar dibinde: kazı yüzüne gelen oyuncunun yüzüne yapışmasın
 	dragan.rotation.y = PI * 0.8
 
@@ -459,6 +471,7 @@ func _run() -> void:
 	await hud.soz_bitsin()      # Dragan işi anlatmayı bitirsin
 	# Kaz ve destekle
 	phase = "dig"
+	digger.create_tween().tween_property(digger, "rotation:y", KAZAN_YON_IS, 0.6)
 	_give_pick()
 	_update_objective()
 	if GameState.autotest:
@@ -542,6 +555,7 @@ func _dragan_diker() -> void:
 	if _dragan_yolda or _dikiyor or phase != "dig":
 		return
 	_dragan_yolda = true
+	TekTween.dur(dragan)
 	var donus := dragan.position
 	var acik := func() -> bool: return is_inside_tree() and phase == "dig" and is_instance_valid(_beam) and not _dikiyor
 	await Stage.approach(dragan, player.global_position, 0.95, 1.7)
@@ -559,7 +573,7 @@ func _dragan_diker() -> void:
 			_place_crew()
 		return
 	_beam_birak()
-	dragan.carry("plank")
+	OmuzYuku.ver(dragan, "direk")
 	Audio.sfx("cloth", -10.0, 0.9)
 	need_support = false      # kazı yüzü o dikerken de kazılabilir
 	_update_objective()
@@ -567,7 +581,7 @@ func _dragan_diker() -> void:
 	await Stage.approach(dragan, Vector3(0.45, dragan.position.y, yuz.z + 1.7), 0.0, 1.7)
 	if not is_inside_tree() or not is_instance_valid(dragan):
 		return
-	var omuz := dragan.drop_carry()
+	var omuz := OmuzYuku.al(dragan)
 	if omuz:
 		omuz.queue_free()
 	_dragan_yolda = false
@@ -610,6 +624,7 @@ func _auto_dig() -> void:
 func _raid() -> void:
 	raided = true
 	phase = "raid"
+	hud.kart_beklesin = true      # defter kartı dövüşün önüne açılmasın
 	hud.set_prompt("")
 	var fz := _face_goal().z
 	var hole := Vector3(-1.1, 1.0, fz + 2.2)
@@ -635,7 +650,7 @@ func _raid() -> void:
 	if duvar:
 		duvar.add_to_group("player_only")
 	# Kazıcı yüzün dibine siner (tek karede yok oluyordu)
-	digger.create_tween().tween_property(digger, "position", Vector3(0.62, 0, fz + 0.62), 0.6)
+	TekTween.yer(digger, Vector3(0.62, 0, fz + 0.62), 0.6)
 	digger.set_activity("crouch")
 	digger.look_target = player
 	await get_tree().create_timer(0.05 if Stage.fast() else 1.3, false).timeout
@@ -651,6 +666,7 @@ func _raid() -> void:
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [
 		{"specs": specs, "max_active": 1, "skill": 0.4, "limit": 50.0, "from": Vector3(-1.2, 0, fz + 2.2), "stagger": 1.2}], "kilij")
 	raid_won = r["won"]
+	hud.kart_beklesin = false
 	if is_instance_valid(duvar):
 		duvar.remove_from_group("player_only")
 	digger.set_activity("chop")
@@ -697,7 +713,7 @@ func _raid() -> void:
 ## metre önünde eli belinde dikiliyordu)
 func _dragan_siper(fz: float) -> void:
 	dragan.look_target = null
-	dragan.create_tween().tween_property(dragan, "position", Vector3(0.80, 0, fz + 4.4), 0.05 if Stage.fast() else 0.6).set_trans(Tween.TRANS_SINE)
+	TekTween.yer(dragan, Vector3(0.80, 0, fz + 4.4), 0.05 if Stage.fast() else 0.6)      # önce başlayan yürüyüş onu deliğin önüne geri çekiyordu
 	Stage.face(dragan, Vector3(-0.9, 0, fz + 2.2))
 	_siper = Node3D.new()
 	dragan.add_child(_siper)
@@ -744,6 +760,7 @@ func _gedik_kapat(p: Vector3) -> void:
 		_gedik_ort(p)
 		return
 	_kapatiyor = true
+	TekTween.dur(digger)
 	digger.set_activity("")
 	digger.look_target = null
 	await Stage.approach(digger, Vector3(-0.12, 0, p.z + 0.2), 0.0, 1.8)
@@ -801,7 +818,7 @@ func _temel_ve_su() -> void:
 		var z := -SEG * (4 + HAZIR) - 0.55 - r.randf() * 0.4
 		while z > z_uc:
 			var w := r.randf_range(0.48, 0.8)
-			bl.append([Vector3(1.09 + r.randf_range(-0.025, 0.025), 0.20 + sira * 0.37, z - w * 0.5), Vector3(0.30, 0.355, w - 0.02), r.randf_range(-1.0, 1.0), Color("a89c86").darkened(r.randf() * 0.22)])
+			bl.append([Vector3(1.09 + r.randf_range(-0.008, 0.008), 0.20 + sira * 0.37, z - w * 0.5), Vector3(0.30, 0.355, w - 0.02), r.randf_range(-0.4, 0.4), Color("a89c86").darkened(r.randf() * 0.22)])
 			z -= w
 	Moloz.blok(self, bl, "SurTemeli")
 	for n in get_children():
@@ -842,6 +859,7 @@ func _breach() -> void:
 	hud.set_prompt("")
 	digger.set_activity("")
 	digger.look_target = player
+	TekTween.dur(dragan)
 	# Dragan "dinle" der: duvar dibinden (6.8 m, sırtı dönük) değil, Tolga'nın yanına gelip (sahneleme raporu)
 	Stage.approach(dragan, player.global_position, 1.5, 1.4)
 	dragan.look_target = player
@@ -898,10 +916,10 @@ func _breach() -> void:
 	enemy.equip("lamp")                 # "elinde fener": yalnız ışık vardı, kandil görünmüyordu
 	# Kazan adam ve Dragan Tolga'nın arkasına çekilir: başları karşıdaki adamı kadrajda örtüyordu
 	# (üçü de geri sıçrar, tek karede yer değiştirmez)
-	var gs := create_tween().set_parallel()
 	var sn := 0.01 if Stage.fast() else 0.5
-	gs.tween_property(digger, "position", face.position + Vector3(0.55, 0, 3.4), sn)
-	gs.tween_property(dragan, "position", face.position + Vector3(-0.6, 0, 3.6), sn)
+	TekTween.yer(digger, face.position + Vector3(0.55, 0, 3.4), sn)
+	TekTween.yer(dragan, face.position + Vector3(-0.6, 0, 3.6), sn)
+	var gs := create_tween()
 	gs.tween_property(player, "global_position", face.global_position + Vector3(0.3, 0.05, 2.2), sn)
 	player.shake(0.4)
 	player.face(enemy.global_position + Vector3(0, 1.5, 0))
@@ -939,6 +957,9 @@ func _breach() -> void:
 ## duman kuyunun dibindedir): yavaş başlar, hızlanır. Ekranda saniye değil dumanın uzaklığı yazar; yakalayan dumandır.
 func _escape() -> void:
 	phase = "escape"
+	hud.kart_beklesin = true      # yolda alınan defter sayfası merdivenin önüne açılıyordu; yukarıda okunur
+	TekTween.dur(dragan)
+	TekTween.dur(digger)
 	var fz := face.position.z
 	_dz = fz - (3.7 if _leblebi else 2.8)
 	hud.soz_akisi([["SPK_MINER", "D21O_D_FIRE"]], {"is": true})      # koşarken bağırır (donup dinleniyordu)
@@ -1180,6 +1201,7 @@ func _tirman(kisi: Person, gizle: bool, hiz := 1.2) -> void:
 ## Tepede: Tolga kenara çekilip arkasına bakar; Dragan dumanın içinden çıkar
 func _tepede(cekildi: bool) -> void:
 	phase = "yukari"
+	hud.kart_beklesin = false
 	player.merdiven_yok = true
 	_ortam(YUZEY_Y + 1.0)
 	Vfx.smolder(_yuzey, Vector3(0.1, YUZEY_Y + 0.2, 2.0), 0.8, false, true)
