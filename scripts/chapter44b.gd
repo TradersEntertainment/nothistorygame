@@ -1426,7 +1426,7 @@ func _quake_tick(delta: float) -> void:
 		_current_t -= delta
 	if not _hen_seen and phase == "quake":
 		var he := CisternLevel.column(CisternLevel.HEN_EYE[0], CisternLevel.HEN_EYE[1])
-		if _flat(boat.global_position - he) < 6.5 and _soz_bos():
+		if _flat(boat.global_position - he) < 8.5 and _soz_bos():
 			_hen_seen = true
 			events.append("hen_eye")
 			hud.bark("SPK_TOLGA", "D44B_T_HENEYE", 4.0)

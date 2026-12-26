@@ -22,8 +22,8 @@ const SHAFT_R := 0.34
 ## Medusa sütunları (kuzeybatı köşe): [sütun i, sütun j, "side" | "inv"]
 const MEDUSA := [[1, 1, "side"], [2, 1, "inv"]]
 const MEDUSA_Y := 1.36          # başın (yüzün ortası) yüksekliği: bloğun tepesi su yüzünün 4 cm altında
-## Tavus gözü ("gözyaşı") sütunu: sarsıntı evresinin rotası (tonoz gözü sırası 2, batıya) bu sütunun 2,5 m yanından geçer
-const HEN_EYE := [9, 2]
+## Tavus gözü ("gözyaşı") sütunu
+const HEN_EYE := [4, 3]      # köşeye giden yolun üstünde: çöken gözü geçince önünden süzülünür ([9, 2] artık yolun dışındaydı)
 ## Uzak sis: sıralar karanlığa değil, sönük mavimsi griye gömülür (138 × 65 m derinliği okunur)
 const HAZE := Color("1a252c")
 const FOG_DENSITY := 0.03
