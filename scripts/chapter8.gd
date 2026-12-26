@@ -214,11 +214,10 @@ func _run() -> void:
 	await _end_chapter()
 
 
-## Sokak sözleri yerinde söylenir: minibüsün hizasında minibüs ve hoparlörü, vitrinin önünde dükkân, kapıdan girince pijama
-## (hepsi başta sıraya giriyordu: minibüsün lafı rafların arasında ediliyor, Cemil'in önünde 15 sn bekleniyordu).
-## Yeri geçen söz söylenmez
+## Sokak sözleri yerinde söylenir: yürümeye başlar başlamaz ilerideki minibüsün hoparlörü ve Hikmet'in cevabı, vitrinin önünde ya da
+## içeride dükkân ile pijama (hepsi başta sıraya giriyordu: Cemil'in önünde 15 sn bekleniyordu). Cemil'le konuşma başlayınca kesilir
 func _sokak_sozu() -> void:
-	var kalan: Array[String] = ["VAN", "V", "DUKKAN", "PIJAMA"]
+	var kalan: Array[String] = ["VAN", "DUKKAN", "PIJAMA"]
 	if "tape" in GameState.bag:
 		kalan.append("BANT")
 	while phase == "street" and not _busy and not kalan.is_empty():
@@ -228,11 +227,11 @@ func _sokak_sozu() -> void:
 		if GameState.autotest:
 			sira = kalan.duplicate()
 		elif iceri:
-			sira = ["PIJAMA", "BANT"]
+			sira = ["DUKKAN", "PIJAMA", "BANT"]
 		elif p.x > -3.4:
 			sira = ["DUKKAN", "BANT"]
-		elif p.x > -10.0:
-			sira = ["VAN", "V"]
+		else:
+			sira = ["VAN"]
 		var ad := ""
 		for a in sira:
 			if ad == "" and a in kalan:
@@ -244,10 +243,8 @@ func _sokak_sozu() -> void:
 			continue
 		kalan.erase(ad)
 		match ad:
-			"VAN":
-				await hud.soz_akisi([["SPK_HIKMET", "D8_H_VAN", Audio.sfx.bind("rumble", -16.0, 0.6)]])      # "motoru çalışıyor": rölanti
-			"V":
-				await hud.soz_akisi([["SPK_VAN", "D8_V_01"]])
+			"VAN":      # durmadan yürüyen oyuncu da ikisini duyar ("motoru çalışıyor": rölanti)
+				await hud.soz_akisi([["SPK_VAN", "D8_V_01"], ["SPK_HIKMET", "D8_H_VAN", Audio.sfx.bind("rumble", -16.0, 0.6)]])
 			"DUKKAN":
 				await hud.soz_akisi([["SPK_HIKMET", "D8_H_01"]])
 			"PIJAMA":
@@ -505,13 +502,39 @@ func _ajanlar_gelir() -> void:
 	elif sus == 0:
 		soz.append(["SPK_AGENT2", "D8_A2_UNKNOWN"])
 	soz.append(["SPK_HIKMET", "D8_H_AGENTS", _ajan_ac.bind(1)])
-	await hud.soz_akisi(soz)
-	# Söz yarıda bırakıldıysa (oyuncu Cemil'le konuştu, yakalandı) kalanlar şimdi açılır
-	_ajan_ac(0)
-	_ajan_ac(1)
-	_bant_ac()
+	await _giris_sozu(soz)
 	_ajan_hazir = true
 	_on_focus(player.focus_id)
+
+
+## Giriş sözleri: yakalanma ya da Cemil'le konuşma zinciri keserse kalan satırlar o iş bitince sürer (fener uyarısı ve 5. bölümün
+## sonucunu anlatan satır kayboluyordu). Ajanlar ve bant kesildiği anda açılır
+func _giris_sozu(soz: Array) -> void:
+	var zincir: Array = []
+	for i in soz.size():
+		var s: Array = soz[i]
+		zincir.append([s[0], s[1], _giris_satiri.bind(i + 1, s[2] if s.size() > 2 else Callable())])
+	_giris_i = 0
+	_giris_n = soz.size()
+	for tur in soz.size():
+		await hud.soz_akisi(zincir.slice(_giris_i))
+		_ajan_ac(0)
+		_ajan_ac(1)
+		_bant_ac()
+		while phase == "store" and _giris_i < _giris_n and (_busy or hud.chain_busy() or hud.line_open):
+			await get_tree().process_frame
+		if phase != "store" or _giris_i >= _giris_n:
+			return
+
+
+var _giris_i := 0                   # söylenmeye başlayan giriş satırı sayısı
+var _giris_n := 0
+
+
+func _giris_satiri(sira: int, is_: Callable) -> void:
+	_giris_i = sira
+	if is_.is_valid():
+		is_.call()
 
 
 ## Ajan k devriyeye başlar: görüşü ve saat onunla açılır
@@ -876,7 +899,10 @@ func _caught(agent: Person) -> void:
 	Stage.reach(agent, Stage.player_arm(player), 0.6)
 	if _catches >= MAX_CATCHES:
 		_sepete_el_koy(agent)
+	var giris := _giris_i
 	await _say(spk, key)
+	if GameState.autotest and _giris_i != giris:
+		_bot_kusur("ajanların giriş sözü yakalanmanın üstüne bindi")
 	if _catches >= MAX_CATCHES:
 		_busy = false
 		await _fail("caught")
@@ -1125,14 +1151,15 @@ func _phone(auto_pick := -1) -> void:
 	var ph := store.get_node_or_null("Phone") as Node3D
 	if ph:
 		player.face(ph.global_position)         # tezgâhtaki sabit hat (kamera kapıya bakıyordu)
+	await _tezgaha_koy()                   # sepet tezgâha: el karta ve ahizeye kalır (kart çıkınca sepet elsiz, havada kalıyordu)
 	await _h("D8_H_PHONE")
 	var c := await hud.choose(["UI_CH8_CALL", "UI_CH8_NO_CALL"], 0.0, auto_pick if auto_pick >= 0 else 1)
 	if c != 0:
+		await _sepet_al()
 		player.frozen = false
 		_busy = false
 		return
 	_called = true
-	await _tezgaha_koy()                   # sepet tezgâha: el telefona kalır
 	player.show_prop("card", 1.6)          # Nihat'ın kartvizitindeki numara
 	# Tezgâhtaki ahize kalkar, kulağa gider (el boştu, ahize tezgâhta duruyordu; kart elde olunca el hareketi de çıkmıyordu)
 	var hs := ph.get_node_or_null("Ahize") as Node3D if ph else null
@@ -1335,6 +1362,7 @@ func _e_bekle(id: String, istem: String, bot: Vector3, bak: Vector3, tik := Call
 		player.global_position = bot
 		player.face(bak)
 		await _bekle_sn(0.7)
+		await _bot_odak(id)
 		return
 	while not (player.focus_id == id and Input.is_action_just_pressed("interact")):
 		hud.set_prompt(istem if player.focus_id == id else "")
@@ -1344,16 +1372,27 @@ func _e_bekle(id: String, istem: String, bot: Vector3, bak: Vector3, tik := Call
 	hud.set_prompt("")
 
 
+## Bot, gerçek oyuncunun E'ye basacağı kutunun odak aldığını denetler: almazsa oyuncu orada sonsuza dek takılır
+func _bot_odak(id: String) -> void:
+	for i in 30:
+		if player.focus_id == id:
+			return
+		await get_tree().physics_frame
+	_bot_kusur("'%s' kutusu odak almıyor (odak: '%s')" % [id, player.focus_id])
+
+
+var _kusur := 0
+
+
+func _bot_kusur(ne: String) -> void:
+	_kusur += 1
+	printerr("AUTOTEST: ", ne)
+
+
 ## Sepetteki parçaları oyuncu kendi eliyle takar: kondansatör sol bobine, anten ve cam panele, bant sağ bobine. Her parça makinede
 ## kalır, yerine oturunca makine kıvılcım atar. "Yerine... yerine..." sözü ilk parçada başlar
 func _parcalari_tak() -> void:
 	var soz := "D8_H_G1" if "tape" in _needed else "D8_H_G1_NOTAPE"
-	if Stage.fast():
-		await _h(soz)
-		for id: String in _needed:
-			Sepet.bitir(id, garage)
-		await _sepet_birak(garage, Vector3(2.2, 0.0, -0.25), 0.4)
-		return
 	var panel_kutu := garage.panel_node.find_child("Interact_panel", false, false) as StaticBody3D
 	if panel_kutu:
 		panel_kutu.collision_layer = 0
@@ -1364,6 +1403,20 @@ func _parcalari_tak() -> void:
 		kutular[id] = Props.interactable(garage, "tak:" + id, b, Sepet.takma_yeri(id, garage))
 	var basladi := false
 	player.frozen = false
+	if Stage.fast():
+		for id: String in _needed:
+			var y := Sepet.takma_yeri(id, garage)
+			player.global_position = Vector3(y.x * 0.8, 0.05, y.z + 1.25)
+			player.face(y)
+			await _bot_odak("tak:" + id)
+			(kutular[id] as Node).queue_free()
+		await _h(soz)
+		for id: String in _needed:
+			Sepet.bitir(id, garage)
+		await _sepet_birak(garage, Vector3(2.2, 0.0, -0.25), 0.4)
+		if panel_kutu:
+			panel_kutu.collision_layer = 2
+		return
 	_takma_hedefi(takildi)
 	while takildi.size() < _needed.size():
 		var id := ""
@@ -1372,7 +1425,7 @@ func _parcalari_tak() -> void:
 				if id == "" and not takildi.has(q):
 					id = q
 			var y := Sepet.takma_yeri(id, garage)
-			await _e_bekle("", "", Vector3(y.x * 0.8, 0.05, y.z + 1.25), y)
+			await _e_bekle("tak:" + id, "", Vector3(y.x * 0.8, 0.05, y.z + 1.25), y)
 		else:
 			await get_tree().process_frame
 			if get_tree().paused:
@@ -1549,26 +1602,19 @@ func _take_gun() -> void:
 	await _don(_wall_gun.global_position, 0.4)
 	await _h("D8_H_GUN_1")
 	# Çifte arka duvarda, 5,5 m ötede: oyuncu yanına yürüyüp kendisi indirir (karartmayla önüne konuyordu)
-	if GameState.autotest:
-		player.global_position = Vector3(_wall_gun.global_position.x - 0.06, 0.05, -1.95)
-	else:
-		var kutu := Props.interactable(garage, "wallgun", Vector3(1.4, 0.7, 0.5), _wall_gun.position + Vector3(0.55, 0, 0.12))
-		hud.set_objective(tr("UI_OBJ8_GUN"), _wall_gun.to_global(Vector3(0, 0.55, 0.2)))
-		player.frozen = false
-		while not (player.focus_id == "wallgun" and Input.is_action_just_pressed("interact")):
-			hud.set_prompt(tr("UI_PROMPT8_GUN") if player.focus_id == "wallgun" else "")
-			_halka_cekil()
-			await get_tree().process_frame
-		kutu.queue_free()
-		hud.set_prompt("")
-		hud.set_objective("")
-		player.frozen = true
-		# Çifte sol sütunun ardındaki duvarda: sütunun soluna, duvarın dibine geçer (sütunun önünden alınca çifte içinden geçiyordu)
-		if not Stage.fast():
-			var adim := create_tween()
-			adim.tween_property(player, "global_position", Vector3(-2.02, player.global_position.y, -1.80), 0.55).set_trans(Tween.TRANS_SINE)
-			Audio.sfx("footstep_stone_1", -14.0)
-			await adim.finished
+	var kutu := Props.interactable(garage, "wallgun", Vector3(1.4, 0.7, 0.5), _wall_gun.position + Vector3(0.55, 0, 0.12))
+	hud.set_objective(tr("UI_OBJ8_GUN"), _wall_gun.to_global(Vector3(0, 0.55, 0.2)))
+	player.frozen = false
+	await _e_bekle("wallgun", tr("UI_PROMPT8_GUN"), Vector3(_wall_gun.global_position.x - 0.06, 0.05, -1.60), _wall_gun.to_global(Vector3(0, 0.45, 0)), _halka_cekil)
+	kutu.queue_free()
+	hud.set_objective("")
+	player.frozen = true
+	# Çifte sol sütunun ardındaki duvarda: sütunun soluna, duvarın dibine geçer (sütunun önünden alınca çifte içinden geçiyordu)
+	if not Stage.fast():
+		var adim := create_tween()
+		adim.tween_property(player, "global_position", Vector3(-2.02, player.global_position.y, -1.80), 0.55).set_trans(Tween.TRANS_SINE)
+		Audio.sfx("footstep_stone_1", -14.0)
+		await adim.finished
 	await _don(_wall_gun.to_global(Vector3(0, 0.45, 0)), 0.25)
 	# Hikmet uzanıp duvardan indirir (çifte kendi kendine süzülüyordu); boynundan tutar
 	player.reach_grab(_wall_gun.to_global(Vector3(0, 0.38, 0)))
@@ -1658,9 +1704,10 @@ func _fail(reason: String) -> void:
 func _auto() -> void:
 	await get_tree().process_frame
 	player.global_position = Vector3(0, 0.05, -2.0)
-	while phase != "store" or not _ajan_hazir:
-		await get_tree().process_frame
 	var v := GameState.autotest_variant
+	# Yakalanma, ajanların giriş sözleri akarken denenir: söz çakışması yalnız o anda çıkıyordu
+	while phase != "store" or not (_ajan_hazir or v == "caught" and _state.size() == 2 and _state[0]["aktif"]):
+		await get_tree().process_frame
 	if v in ["call", "rulefree"]:
 		await _phone(0)
 	if v == "tea":
@@ -1672,6 +1719,10 @@ func _auto() -> void:
 		for i in MAX_CATCHES:
 			if _agents.size() > 0:
 				await _caught(_agents[i % _agents.size()])
+			while i == 0 and not _ajan_hazir:      # kesilen giriş sözleri sürer
+				await get_tree().process_frame
+		if _giris_i < _giris_n:
+			_bot_kusur("ajanların giriş sözlerinin %d satırı söylenmedi" % (_giris_n - _giris_i))
 		return
 	if v == "late":
 		await _pick(_needed[0])
@@ -1776,9 +1827,10 @@ func _make_chart() -> Flowchart:
 
 # ================================================================ etkileşim
 
-## Cemil ve telefon: ajanlar yerleşene dek Cemil zaten anlatıyor (istem çıkmaz); parçalar tamamsa hep açık
+## Cemil: ajanlar yerleşene dek zaten anlatıyor (istem çıkmaz); kasaya "buyur" edilene ve parçaları tamamlayana hep açık.
+## Telefon ajanların giriş sözleri bitince açılır (basınca o sözlerin bitmesi donuk bekleniyordu)
 func _tezgah_acik() -> bool:
-	return _ajan_hazir or _all_parts()
+	return _ajan_hazir or _all_parts() or _catches > 0
 
 
 func _on_focus(id: String) -> void:
@@ -1788,7 +1840,7 @@ func _on_focus(id: String) -> void:
 	elif not _busy and phase == "store":      # tanışmadan önce camın arkasından telefon açılıyor, Cemil'le konuşuluyordu
 		if id == "cemil" and _tezgah_acik():
 			p = tr("UI_PROMPT3_TALK") % tr("SPK_CEMIL")
-		elif id == "phone" and _tezgah_acik():
+		elif id == "phone" and _ajan_hazir:
 			p = tr("UI_PROMPT8_PHONE")
 		elif id.begins_with("part:") and _alinabilir(id.trim_prefix("part:")):
 			p = tr("UI_PROMPT5_PICK") % tr(PART_KEYS[id.trim_prefix("part:")])
@@ -1803,7 +1855,7 @@ func _on_interact(id: String) -> void:
 		return
 	if id == "cemil" and _tezgah_acik():
 		_talk_cemil()
-	elif id == "phone" and _tezgah_acik():
+	elif id == "phone" and _ajan_hazir:
 		_phone()
 	elif id.begins_with("part:"):
 		_pick(id.trim_prefix("part:"))
@@ -1921,6 +1973,8 @@ func _autotest_report() -> void:
 		ok = false
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s" % [expected, _outcome])
+	if _kusur > 0:
+		ok = false
 	# Ajanlar devriyede, çay molasında hiçbir karede rafın, tezgâhın, masanın ya da duvarın içine girmez
 	if _through_solid > 0:
 		printerr("AUTOTEST: ajanlar %d karede bir engelin içindeydi" % _through_solid)

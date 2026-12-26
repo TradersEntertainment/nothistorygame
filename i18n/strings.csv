@@ -10908,3 +10908,6 @@ UI_OBJ37O_DUZEN,Düzgün yürüdünüz: surdakiler hazırlıksız,You marched in
 UI_OBJ37O_DAGIN,Kol dağınık geldi: surdakiler sizi bekliyor,The column came in ragged: the wall is waiting for you
 LORE_22O_1_V2,17-18 Mayıs gecesi Osmanlılar surların karşısına tek gecede ahşap bir kuşatma kulesi kurdu. Sabah kuleyi gören savunucuların şaşkınlığı kaynaklara geçti: bir gecede bu kadarını Bizanslılar bir ayda yapamazdı denildi.,On the night of 17-18 May the Ottomans raised a wooden siege tower opposite the walls in a single night. The defenders' astonishment the next morning made it into the sources: people said the Byzantines could not have built so much in a month.
 LORE_22O_3_V2,"Savunucular kuleyi doğrudan yıkamayınca gece hendeğe barut fıçıları yuvarlayıp ateşlediler. Kule patlamayla yıkıldı, içindeki askerlerin çoğu öldü. Osmanlılar sonraki günlerde kurulan diğer kuleleri de kaybetti.","Unable to bring the tower down directly, the defenders rolled barrels of gunpowder into the ditch at night and set them off. The tower collapsed in the blast and most of the men inside were killed. The Ottomans lost the other towers built in the following days as well."
+UI_OBJ1P_WINDOW,Pencereden karşıdaki garaja bak,Look at the garage across the street
+UI_OBJ1P_BED,Yatağına dön: beş dakika daha,Back to bed: five more minutes
+UI_PROMPT_BED_LIE,E · Yat,E · Lie down

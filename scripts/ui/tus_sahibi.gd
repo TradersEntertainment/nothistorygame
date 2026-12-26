@@ -33,6 +33,7 @@ var _kamera_son := false
 var _kamera_kare := -1           # E'nin gerçekten deklanşöre geçtiği kare
 var _e_re := RegEx.new()
 var _b_re := RegEx.new()
+var istem_donukta := false       # ekrandaki istem oyuncu donukken yazıldı: bölüm ondan iş bekliyor (odak istemi donukta yazılmaz)
 var _kisi_id := ""
 var _kisi_govde := 0
 var _kisi := false
@@ -42,6 +43,15 @@ func _init(h) -> void:
 	hud = h
 	_e_re.compile("(^|[\\s(\\[])E($|[\\s)\\]·:'’,])")
 	_b_re.compile("(^|[\\s(\\[])(Space|SPACE|Boşluk)($|[\\s)\\]·:'’,])")
+
+
+## Hud.set_prompt'tan: yeni istem yazılmadan hemen önce
+func istem_yazildi(yazi: String) -> void:
+	if yazi == hud._istem_ham:
+		return
+	if not is_instance_valid(_pl) or not _pl.is_inside_tree():
+		_pl = hud.get_tree().get_first_node_in_group("player") if hud.is_inside_tree() else null
+	istem_donukta = yazi != "" and _pl != null and _pl.frozen
 
 
 ## Altyazı ya da kart bir basışla geçildi
@@ -104,6 +114,8 @@ func _bak(simdi: int) -> Array:
 		if m.enabled:
 			ritim = true
 	var qte: String = hud._qte.text if hud._qte.visible else ""
+	if hud._qte_ham in [hud.tr("UI_CONTINUE"), hud.tr("UI_CONTINUE_PAD")]:
+		qte = ""                             # "E / Boşluk / Tık: devam" iş değil, sözü geçmenin ipucu (1): yazı E'yi sözden alıyordu
 	var kol := GameState.pad
 	# Oyuncu serbestken akan konuşmada Space yalnız zıplatır (aynı basış repliği de kesiyordu); E, Enter ve tık geçer
 	var b := KONUSMA
@@ -123,6 +135,9 @@ func _bak_e(donuk: bool, pay: bool, qte: String, b: int) -> Array:
 	# Kaçış, dövüş, mini oyun: kilit yok
 	if (_pl != null and _pl.combat) or (hud._chase_box.visible and not donuk) or hud.mini_oyun_acik():
 		return [IKISI, b if b == IS else IKISI, IS if _pl != null and _pl.combat else IKISI]
+	# Donukken elle iş (28o, 10b'de söz akarken E bekleyen adım): istem donukken yazıldıysa E işindir; söz Space ya da tıkla geçer
+	if donuk and not pay and istem_donukta and hud._prompt.text != "" and _e_var(hud._istem_ham):
+		return [IS, b, KONUSMA]
 	if pay or donuk:
 		return [KONUSMA, b, KONUSMA]
 	if _e_var(hud._istem_ham) and hud._prompt.text != "" and not _kisiye_bakiyor():

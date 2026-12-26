@@ -634,8 +634,7 @@ func _run() -> void:
 	player.frozen = false
 	_yolda = true
 	await hud.soz_akisi([["SPK_EMPEROR", "D12B_K_END"], ["SPK_EMPEROR", "D12B_K_WALK", func() -> void:
-		city.emperor.look_target = null
-		city.emperor.face_toward(sphrantzes.global_position)
+		city.emperor.look_target = sphrantzes      # "Gel, Yorgi": bakışı boş olan konuşan oyuncuya çevriliyordu
 		sphrantzes.look_target = city.emperor
 		sphrantzes.emote("nod")]])
 	_aksam_h = 0.9
@@ -807,6 +806,7 @@ func _ates_say() -> void:
 	hud.soz_akisi([["SPK_EMPEROR", "D12B_K_COUNT", func(): sphrantzes.emote("nod")], ["SPK_TOLGA", "D12B_T_COUNT"],
 		["SPK_EMPEROR", "D12B_K_COUNT2", func() -> void:
 			imp.look_target = null
+			imp.set_meta("no_face_player", true)      # ovaya bakar: bakışı boş olan konuşan oyuncuya çevriliyordu
 			imp.face_toward(Vector3(90.0, 12.0, imp.global_position.z))]], {"konusan": imp, "menzil": 7.0})
 	hud.marker.metre = false                 # ovadaki ateşler: "55 m" yazısı ordugâhı surun dibinde gösteriyordu
 	hud.set_objective(tr("UI_OBJ12B_FIRES") % 0, _aralik_nokta(_orta))
@@ -830,6 +830,8 @@ func _ates_say() -> void:
 			Audio.sfx("timer_tick", -26.0, 0.8)
 			hud.set_objective(tr("UI_OBJ12B_FIRES") % sayilan.size())
 			break
+	if imp.has_meta("no_face_player"):
+		imp.remove_meta("no_face_player")
 	player.frozen = true
 	_yolda = false
 	_kapi_tut(false)
@@ -1053,8 +1055,13 @@ func _mesaleci_kapiya() -> void:
 	var x := SurHub.ic_yol_x() + (0.8 if player.global_position.x < SurHub.ic_yol_x() else -0.5)      # oyuncunun durmadığı yandan
 	_yuru_kisi(_mesaleci, [Vector3(x, DOOR.y, YOL.z - 0.4), Vector3(x, DOOR.y, _torches[1].position.z - 2.6),
 		Vector3(_torches[1].position.x + 1.2, DOOR.y, _torches[1].position.z - 1.0)], 1.6, func() -> void:
-			_mesaleci.face_toward(_torches[1].position)
 			_mesaleci.look_target = player
+			var sonuk := _torches.filter(func(t: Node3D) -> bool: return not (t.get_node("Flame") as Node3D).visible)
+			if sonuk.is_empty():                 # oyuncu o yürürken hepsini yakmış
+				_mesaleci.emote("nod")
+				return
+			sonuk.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.distance_to(_mesaleci.position) < b.position.distance_to(_mesaleci.position))
+			_mesaleci.face_toward(sonuk[0].position)
 			_mesaleci.emote("point"))
 
 
@@ -1116,6 +1123,8 @@ var _verecek := false
 func _light_torches_yourself(tek := false) -> void:
 	var left: Array[Node3D] = []
 	for t in _torches:
+		if tek and t != _torches[0]:         # "gösterilen meşaleyi yak": iş yalnız işaretin gösterdiği meşaledir
+			continue
 		if not (t.get_node("Flame") as Node3D).visible:
 			left.append(t)
 	if left.is_empty():

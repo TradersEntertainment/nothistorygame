@@ -606,15 +606,27 @@ func _bedroom() -> void:
 	await _t("D1P_T_01")
 	await _h("D1P_H_02")
 	hud.set_qte("")
-	await _t("D1P_T_03")
-	await _h("D1P_H_04")
-	# "Sabah konuşsak olmaz mı?": gözler bu sözle kapanmaya başlar, oyuncu üç söz boyunca yumup açar (33 sn yalnız dinleniyordu)
+	# Telefon komodinde hoparlörde: Tolga kalkar, konuşma sürerken odada yürür, pencereden karşıdaki garaja bakar, "sabah konuşsak"
+	# deyince yatağa döner (oyunun ilk yarım dakikası yatakta donuk dinleniyordu)
+	_yatak_cam = null
+	await _yataktan_kalk(bed, cam)
+	hud.soz_akisi([["SPK_TOLGA", "D1P_T_03"], ["SPK_HIKMET", "D1P_H_04"], ["SPK_TOLGA", "D1P_T_05"], ["SPK_HIKMET", "D1P_H_06"]])
+	await _odada_gez(bed)
+	# "Beş dakika daha": yatağa uzanır, pencereye döner, gözlerini kapatır (ekran kararır)...
+	bas.look_at(bed.world(Bedroom.LIE_LOOK))
+	var goz := player.camera.global_transform
+	cam.global_transform = goz
+	cam.make_current()
+	hud.set_cinematic(true)
+	player.global_position = Garage.SPAWN_POS
+	var yat := create_tween()
+	yat.tween_method(func(k: float) -> void: cam.global_transform = goz.interpolate_with(bas.global_transform, k), 0.0, 1.0, 0.2 if fast else 1.1).set_trans(Tween.TRANS_SINE)
+	await yat.finished
+	_yatak_ac = Vector2.ZERO
+	_yatak_cam = cam
 	_goz_kapa()
-	await _t("D1P_T_05")
-	await _h("D1P_H_06")
+	await hud.soz_bitsin()
 	Audio.sfx("radio_beep", -12.0, 0.6)
-	# "Beş dakika daha": pencereye döner, gözler kapanır (ekran kararır)...
-	await look.call(bed.world(Bedroom.LIE_LOOK), 0.2 if fast else 0.9)
 	await _t("D1P_T_07")
 	_goz_son = true
 	while not _goz_kapandi:
@@ -634,16 +646,9 @@ func _bedroom() -> void:
 		shake.tween_property(cam, "rotation:z", 0.08 * (1.0 if k % 2 == 0 else -1.0) * (1.0 - k / 6.0), 0.04)
 	shake.tween_property(cam, "rotation:z", 0.0, 0.05)
 	await _h("D1P_H_08")
-	# Kalkar: kamera oyuncunun gözüne geçer; terliği alıp kapıya
-	player.global_position = bed.world(Bedroom.STAND)
-	player.face(bed.world(Bedroom.SLIPPER_REST))
-	var pc := player.camera.global_transform
-	var sit := create_tween()
-	sit.tween_property(cam, "global_transform", pc, 0.2 if fast else 0.9).set_trans(Tween.TRANS_SINE)
-	await sit.finished
-	player.camera.make_current()
+	# Kalkar: terliği alıp kapıya
+	await _yataktan_kalk(bed, cam)
 	bas.queue_free()
-	hud.set_cinematic(false)
 	player.show_sleeves(1.6)      # ayağa kalkınca kolun pijama olduğu görünsün
 	# Kontrol kalkar kalkmaz oyuncuda: Tolga söylenirken ("...kravatımı takayım") terliğe yürünür (eskiden bu söz de
 	# donuk beklenirdi; yatak odası 40 sn girdisizdi). Yürüme tuşları burada da görünür (ilk kez garajda, 90. sn'de çıkıyordu).
@@ -691,6 +696,76 @@ func _bedroom() -> void:
 	player.global_position = Garage.SPAWN_POS
 	bed.queue_free()
 	garage.visible = true
+
+
+## Yataktan kalkar: kamera yastıktan oyuncunun gözüne geçer
+func _yataktan_kalk(bed: Bedroom, cam: Camera3D) -> void:
+	player.global_position = bed.world(Bedroom.STAND)
+	player.face(bed.world(Bedroom.SLIPPER_REST))
+	var sit := create_tween()
+	sit.tween_property(cam, "global_transform", player.camera.global_transform, 0.2 if GameState.autotest else 0.9).set_trans(Tween.TRANS_SINE)
+	await sit.finished
+	player.camera.make_current()
+	hud.set_cinematic(false)
+
+
+## Telefon konuşması sürerken oyuncu odada serbesttir: önce pencereden karşıdaki garaja bakar, "Sabah konuşsak olmaz mı?" sözüyle
+## yatağa dönme işi açılır, E ile yatar
+func _odada_gez(bed: Bedroom) -> void:
+	var kutu := Props.interactable(bed, "bed_yat", Vector3(1.2, 0.7, 1.9), Vector3(-1.3, 0.45, -0.62))
+	var pencere := bed.world(Bedroom.WINDOW)
+	player.frozen = false
+	hud.show_controls(true, "UI_CONTROLS_CH1")
+	hud.set_objective(tr("UI_OBJ1P_WINDOW"), pencere + Vector3(0, 0.15, 0.1))
+	var bakti := false
+	var yatilir := false
+	while true:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		if GameState.autotest and not bakti:
+			player.global_position = bed.world(Vector3(Bedroom.WINDOW.x - 0.1, 0, -0.75))
+			player.face(pencere + Vector3(0, -0.25, 0))
+			await _wait_seconds(2.5)
+		var d := pencere - player.camera.global_position
+		if not bakti and Vector2(d.x, d.z).length() < 1.7 and (-player.camera.global_basis.z).angle_to(d) < 0.6:
+			bakti = true
+			if not yatilir:
+				hud.set_objective("")
+		if not yatilir and (not hud.chain_busy() or str(hud.simdiki.get("anahtar", "")) in ["D1P_T_05", "D1P_H_06"]):
+			yatilir = true
+			hud.set_objective(tr("UI_OBJ1P_BED"), bed.world(Bedroom.PILLOW), 0.35)
+		if not yatilir:
+			continue
+		if GameState.autotest:
+			await _bot_e("bed_yat", bed.world(Bedroom.STAND), bed.world(Vector3(-1.2, 0.5, -0.6)))
+			break
+		var orada := player.focus_id == "bed_yat"
+		hud.set_prompt(tr("UI_PROMPT_BED_LIE") if orada else "")
+		if orada and Input.is_action_just_pressed("interact"):
+			break
+	player.frozen = true
+	kutu.queue_free()
+	hud.set_prompt("")
+	hud.set_objective("")
+	hud.show_controls(false)
+
+
+## Bot, gerçek oyuncunun E'ye basacağı kutuya bakıp E'yi kullanır: kutu odak almazsa oyuncu orada sonsuza dek beklerdi
+var _kusur := 0
+
+
+func _bot_e(id: String, yer: Vector3, bak: Vector3) -> void:
+	player.global_position = yer
+	player.face(bak)
+	for i in 40:
+		await get_tree().physics_frame
+		if player.focus_id == id:
+			break
+	if player.focus_id != id:
+		_kusur += 1
+		printerr("AUTOTEST: '%s' kutusu odak almıyor (odak: '%s')" % [id, player.focus_id])
+	_on_interact(id)
 
 
 ## Yatarken baş yastıkta fareyle (kolda sağ çubukla) çevrilir: telefon konuşması 25 sn hiç oynanmadan izleniyordu
@@ -819,7 +894,9 @@ func _slipper_demo() -> void:
 	hud.show_controls(false)
 	hud.set_objective(tr("UI_OBJ1_GIVE"), hikmet, HIKMET_ISARET.y)
 	_on_focus(player.focus_id)
-	while not _terlik_verildi and not GameState.autotest:
+	if GameState.autotest:
+		await _bot_e("hikmet", hikmet.global_position + Vector3(0.3, 0, 1.3), hikmet.global_position + Vector3(0, 1.2, 0))
+	while not _terlik_verildi:
 		await get_tree().process_frame
 	phase = "lever"
 	hud.set_prompt("")
@@ -918,7 +995,9 @@ func _slipper_demo() -> void:
 	await _wait_seconds(0.4)
 	await _gorsun(slipper, 3.0)
 	hud.say_chain([["SPK_HIKMET", "D1_H_DEMO_2"]])
-	while not _ok_alindi and not GameState.autotest:
+	if GameState.autotest:
+		await _bot_e("ok_terlik", Vector3(inis.x + 0.7, 0.0, inis.z + 1.0), inis + Vector3(0, 0.25, 0))
+	while not _ok_alindi:
 		await get_tree().process_frame
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -951,14 +1030,19 @@ var _ayna_vakti := false
 func _aynaya_gec() -> void:
 	var hedefte := false
 	var vardi := false
+	if GameState.autotest:
+		await _bot_e("tezgah_terlik", garage.to_global(Vector3(-2.7, 0, -0.95)), garage.to_global(TERLIK_YERI))
 	while true:
 		if _terlik_birakildi and _ayna_vakti and not hedefte:
 			hedefte = true
 			hud.set_objective(tr("UI_OBJ1_MIRROR"), AYNA + Vector3(0, 1.75, 0))
+		if hedefte and GameState.autotest:
+			player.global_position = AYNA_ONU
+			player.face(AYNA + Vector3(0, 1.3, 0))
 		if hedefte and not vardi and Vector2(player.global_position.x - AYNA_ONU.x, player.global_position.z - AYNA_ONU.z).length() < 1.1:
 			vardi = true
 			hud.set_objective("")
-		if not hud.chain_busy() and (vardi or GameState.autotest):
+		if not hud.chain_busy() and vardi:
 			return
 		await get_tree().process_frame
 
@@ -2031,6 +2115,9 @@ func _autotest_report() -> void:
 	if _outcome == "1.2" and GameState.telsiz_bag != 3:
 		ok = false
 		printerr("AUTOTEST: Telsiz Bağı 3 olmalıydı, %d" % GameState.telsiz_bag)
+	if _kusur > 0 or not _terlik_verildi or not _ok_alindi or not _terlik_birakildi:
+		ok = false
+		printerr("AUTOTEST: terlik adımları eksik (verildi=%s, ok=%s, bırakıldı=%s, kusur=%d)" % [_terlik_verildi, _ok_alindi, _terlik_birakildi, _kusur])
 	if not _bed_slipper_taken:
 		ok = false
 		printerr("AUTOTEST: yatak odası sahnesi oynanmadı (terlik alınmadı)")
