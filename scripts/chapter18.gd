@@ -932,7 +932,7 @@ func _do_barrels() -> void:
 		_ikinci = built
 		_roll_barrel(s, b, end)
 	Audio.sfx("wood_creak", -8.0, 0.7)
-	Audio.sfx("land_thud", -12.0, 0.6)
+	Audio.sfx("fici", -17.5, 0.86)
 	step = "lash"
 	lashes = 0
 	if GameState.shots_dir == "":
@@ -1016,7 +1016,7 @@ func _roll_barrel(s: Node3D, b: Node3D, end: Vector3) -> void:
 	var tw := create_tween()
 	_roll_tws.append(tw)
 	tw.tween_property(carrier, "global_position", p0, 0.25).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): Audio.sfx("land_thud", -14.0, 0.8))
+	tw.tween_callback(func(): Audio.sfx("fici", -19.5, 0.93))
 	var dist := p0.distance_to(edge)
 	var push := minf(1.0, dist * 0.45)
 	var roll_to := func(t: float, a: Vector3, bb: Vector3) -> void:
@@ -1131,8 +1131,8 @@ func _cek_isle(delta: float) -> void:
 		_surukle -= delta * 0.52 * sin(u * PI)
 		player.hold_both(Vector3(-0.1, -0.3, -0.42 + 0.12 * sin(u * PI)), Vector3(0.12, -0.26, -0.58 + 0.16 * sin(u * PI)))
 		if int(_cek_t / 0.75) != int(t0 / 0.75):
-			Audio.sfx("cloth", -9.0, 0.7)
-			Audio.sfx("wood_creak", -14.0, 1.2)
+			Audio.sfx("ip_ger", 0.5, 0.90)
+			Audio.sfx("ip_ger", -5.0, 1.07)
 			Vfx.water_ring(self, b.global_position * Vector3(1, 0, 1), 0.0, 0.5, 1.6, 1.2, 0.4)
 	else:
 		_surukle = minf(1.0, _surukle + delta * 0.05)
@@ -1159,7 +1159,7 @@ func _cek_bitti() -> void:
 		_cek_halat = null
 	cekildi = true
 	step = "lash"
-	Audio.sfx("land_pot", -8.0, 0.8)
+	Audio.sfx("kalas", -2.0, 0.93)
 	usta.emote("nod")
 	_update_objective()
 	_istem_yenile()
@@ -1196,7 +1196,7 @@ func _tie() -> void:
 	elif built >= 2 and hasan and _canli():      # iki fıçı da suda, yol boş: usta son bağ atılırken uca gelir
 		_usta_uca()
 	if ok:
-		Audio.sfx("land_pot", -8.0, 1.3)
+		Audio.sfx("ip_sur", -4.0, 1.10)
 	else:
 		misses += 1
 		Audio.sfx("cartoon_boing", -10.0)
@@ -1215,8 +1215,8 @@ func _tie() -> void:
 		var tw := create_tween()
 		tw.tween_property(lash, "scale", Vector3(1.08, 1.0, 1.0), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(lash, "scale", Vector3.ONE, 0.12)
-		Audio.sfx("cloth", -9.0, 0.7)              # halat sürtünür, gerilir
-		Audio.sfx("wood_creak", -14.0, 1.4)
+		Audio.sfx("ip_sur", 0.0, 0.90)              # halat sürtünür, gerilir
+		Audio.sfx("ip_ger", -4.5, 1.14)
 		for sx: float in [-1.3, 1.3]:
 			var su: Vector3 = sections[built].global_position + Vector3(sx, 0, lash.position.z)
 			su.y = 0.0
@@ -1262,14 +1262,14 @@ func _offer_tape(lash: Node3D) -> void:
 		taped += 1
 		player.show_prop("tape", 1.8)
 		# Bant halata sarılır: gri şerit görünür, bölüm yavaşça doğrulur (anında ve görünmeden oluyordu)
-		Audio.sfx("paper_tear", -8.0, 0.8)
+		Audio.sfx("bant", 0.0, 0.93)
 		var straighten := create_tween()
 		straighten.tween_property(sections[built], "rotation:z", 0.0, 0.05 if (GameState.autotest and not GameState.pace) else 0.6)
 		if lash:
 			lash.rotation.y = 0.0
 			for bx: float in [-0.25, 0.0, 0.25]:
 				Props.cyl(lash, 0.078, 0.11, Vector3(bx, 0.63, 0), Color("b8b8b0"), Vector3(0, 0, 90), 14)      # halata sarılı bant (gerginin altında, görünmüyordu)
-		Audio.sfx("land_pot", -8.0, 1.3)
+		Audio.sfx("bant", -4.0, 1.10)
 		hud.bark("SPK_USTA", "D18_U_TAPE" if taped == 1 else "D18_U_TAPE_2", 3.0)
 		preload("res://scripts/ui/tutanak.gd").yaz("kopru", 0.8)
 	player.frozen = _g >= 0.0
@@ -1306,7 +1306,7 @@ func _do_planks(ustadan := false) -> void:
 			var ses := create_tween()
 			for i in range(0, xs.size(), 2):
 				ses.tween_interval(0.14)
-				ses.tween_callback(func(): Audio.sfx("pick_tap", -10.0, randf_range(0.8, 0.95)))      # kalas çakılır
+				ses.tween_callback(func(): Audio.sfx("cekic", -11.0, randf_range(0.93, 0.98)))      # kalas çakılır
 		elif p is Node3D:
 			var end: float = (p as Node3D).position.y
 			(p as Node3D).position.y = end + 0.7
@@ -1314,14 +1314,14 @@ func _do_planks(ustadan := false) -> void:
 			tw.tween_interval(k * 0.07)
 			tw.tween_property(p, "position:y", end, 0.18).set_ease(Tween.EASE_IN)
 			if k % 2 == 0:
-				tw.tween_callback(func(): Audio.sfx("pick_tap", -10.0, randf_range(0.8, 0.95)))   # kalas çakılır
+				tw.tween_callback(func(): Audio.sfx("cekic", -11.0, randf_range(0.93, 0.98)))   # kalas çakılır
 			k += 1
 	_doseme_bitti(s)
 
 
 func _doseme_bitti(s: Node3D) -> void:
 	_bas(s)
-	Audio.sfx("land_thud", -8.0, 1.1)
+	Audio.sfx("kalas", -13.0, 1.04)
 	if built < _kat.size():
 		_kat[_kat.size() - 1 - built].visible = false      # yığından bir kat eksildi
 	built += 1
@@ -1409,7 +1409,7 @@ func _usta_doser(s: Node3D, deck: Node3D) -> bool:
 			ev = e2
 		for i: int in g:
 			mm.set_instance_transform(i, xs[i])
-		Audio.sfx_at("pick_tap", usta, -4.0, randf_range(0.8, 0.95))
+		Audio.sfx_at("cekic", usta, -5.0, randf_range(0.93, 0.98))
 		Vfx.water_ring(self, s.global_position * Vector3(1, 0, 1), 0.0, 1.2, 2.4, 1.2, 0.25)
 	usta.drop_tools()
 	usta.set_activity("")
@@ -1779,19 +1779,7 @@ var _oyuk: Array = []
 func _sur_topcusu() -> void:
 	var y := 9.6
 	var z := World1453.BRIDGE_W
-	_sur_top = Node3D.new()
-	_sur_top.position = Vector3(-0.25, y, SUR_TOP_Z)
-	add_child(_sur_top)
-	Props.box(_sur_top, Vector3(0.9, 0.35, 1.8), Vector3(0, 0.3, 0.2), Color("5a3e26"))
-	for sx: float in [-0.5, 0.5]:
-		Props.cyl(_sur_top, 0.3, 0.1, Vector3(sx, 0.3, 0.6), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-	var pv := Node3D.new()
-	pv.name = "Pivot"
-	pv.position = Vector3(0, 0.7, 0.2)
-	_sur_top.add_child(pv)
-	Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, -0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
-	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
-	EsyaModel.top_kucuk(_sur_top, pv)
+	_sur_top = (load("res://scripts/combat/top_isi.gd") as GDScript).call("kucuk_top", self, Vector3(-0.25, y, SUR_TOP_Z), 0.0, false)
 	_topcu = Person.new({"coat": Color("7a2a24"), "pants": Color("3a2a22"), "hat": "helm", "beard": true, "mustache": true, "skin": Color("e0b08a")})
 	_topcu.set_meta("no_talk", true)
 	_topcu.position = Vector3(0.95, y, z + 1.3)
@@ -1884,7 +1872,7 @@ func _karsi_atis(yan: float, uzak: float, surukle := false, gecik := 0.9, gozdag
 	var agiz := SUR_TOPU
 	var su := Vector3(yan * uzak, 0.03, SHORE_Z + (11.0 if uzak > 5.5 else 6.5) + SEC_LEN * built)
 	Vfx.explosion(self, agiz, 0.45)
-	Audio.sfx("cannon", -11.0, 1.25)
+	Audio.sfx("top_orta", -0.5, 1.09)
 	if is_instance_valid(_sur_top):      # geri teper
 		var tz := SUR_TOP_Z
 		var tep := create_tween()
@@ -1903,7 +1891,7 @@ func _karsi_atis(yan: float, uzak: float, surukle := false, gecik := 0.9, gozdag
 	await tw.finished
 	g.queue_free()
 	DON.su_sutunu(self, su, 5.5)
-	Audio.sfx("splash", -3.0, 0.75)
+	Audio.sfx("sutun", 2.5, 0.91)
 	if gozdagi:
 		player.shake(0.15)
 		var sl := create_tween()
@@ -2105,7 +2093,7 @@ func _sali_getir() -> void:
 	if is_instance_valid(ip):
 		ip.queue_free()
 	Stage.grip_release(on)
-	Audio.sfx_at("land_thud", sections[SECTIONS], -2.0, 0.7)
+	Audio.sfx_at("tekne", sections[SECTIONS], -7.0, 0.90)
 	player.shake(0.12)
 	for i in _salci.size():      # köprü birleşti: topun yolundan korkuluğun dibine çekilirler
 		var w := _salci[i]
@@ -2190,7 +2178,7 @@ func _topu_it(end: Vector3) -> void:
 			if absf(yat) > 0.05:      # gevşek bağın üstünde silkinir
 				hiz *= 0.35
 				player.shake(0.2)
-				Audio.sfx_at("land_thud", cannon, -6.0, 0.8)
+				Audio.sfx_at("agir_otur", cannon, -5.5, 0.93)
 		var bk := 0.0 if git <= 0.0 else sin(git * 5.0) * 0.006
 		cannon.position = Vector3(0, (h0 + h1) * 0.5 + bk + (sections[n].position.y if n >= 0 else 0.0), z)
 		cannon.rotation.x = lerp_angle(cannon.rotation.x, -atan2(h1 - h0, 2.0), 1.0 - exp(-dt * 6.0))
@@ -2356,7 +2344,7 @@ func _top_sonrasi() -> void:
 	var it := create_tween()
 	it.tween_property(cannon, "position:z", cannon.position.z + 0.35, 1.9).set_trans(Tween.TRANS_SINE)
 	await it.finished
-	Audio.sfx_at("land_thud", cannon, -9.0, 0.9)
+	Audio.sfx_at("agir_otur", cannon, -8.5, 0.96)
 	await get_tree().create_timer(0.4, false).timeout
 	for w in kim:
 		Stage.grip_release(w)
