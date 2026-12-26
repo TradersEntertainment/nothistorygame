@@ -6,6 +6,10 @@ extends RefCounted
 ## elle: harfleri oyuncunun tuşları dizer; değilse kendiliğinden, harf başına `hiz` sn. karart: yazarken odanın karanlığı
 ## (14'te az: yazı daktilodaki kâğıtta da görünür, yazildi). Okuma payını hud verir
 static func yaz(hud: Hud, baslik: String, metin: String, elle := true, hiz := 0.03, karart := 0.6, yazildi := Callable()) -> void:
+	var hedef := hud._objective_box      # başlık hedef kutusunun üstüne biniyordu: yazı boyunca gizli
+	var hedef_acik := is_instance_valid(hedef) and hedef.visible
+	if hedef_acik:
+		hedef.visible = false
 	await hud.fade_to(karart, 0.4)      # daktilo ve kâğıdı seçilsin
 	var vs := hud.get_viewport().get_visible_rect().size
 	var b := hud._label(baslik, 24, Color("ffd070"))
@@ -35,4 +39,6 @@ static func yaz(hud: Hud, baslik: String, metin: String, elle := true, hiz := 0.
 			yazildi.call(son)
 		await hud.get_tree().process_frame
 	b.queue_free()
+	if hedef_acik and is_instance_valid(hedef) and hud._hedef_ham != "":
+		hedef.visible = true
 	await hud.fade_to(0.0, 0.4)

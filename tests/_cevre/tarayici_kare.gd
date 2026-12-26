@@ -205,6 +205,12 @@ func seyir(a: PackedStringArray) -> void:
 				pl.face(ch.tolga_npc.global_position + Vector3(0, 1.2, 0))
 			if kos_:
 				hd = null
+		if ad.begins_with("7"):
+			hd = yedi(ad)
+			if ch.phase == "done":
+				bitis += dt
+				if bitis > 1.5:
+					break
 		# Aynı hedefte söz de yokken 40 sn: yol takıldı, sıradakine geçilir
 		var im := "%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", hd, soz]
 		ayni = ayni + dt if im == iz and not hud.line_open else 0.0
@@ -232,6 +238,31 @@ func seyir(a: PackedStringArray) -> void:
 			son = t
 			await cek("%s_%02d_%03d" % [ad, no, int(t)])
 			no += 1
+
+
+## 7: sıradaki iş (tanık, iz, "gor": Tolga'yı uzaktan görmek, rapor). Dönüş: gidilecek yer
+const SIRA7 := {"7": ["kadri", "trace:kitchen", "gor", "report"], "7cay": ["guards", "trace:artillery", "gor", "report"], "7kayip": ["trace:otag", "report"],
+	"7cadir": ["trace:tent", "gor", "report"], "7pazar": ["trace:market", "gor", "report"], "7dis": ["trace:outside", "report"],
+	"7hucre": ["giustiniani", "trace:cell", "report"], "7taniktan": ["lutfi", "report"]}
+
+func yedi(ad: String) -> Variant:
+	if ch.phase != "free" or ch._busy:
+		return null
+	for i: String in SIRA7.get(ad, []):
+		if i.begins_with("trace:"):
+			if not ch._scanned.has(i.trim_prefix("trace:")):
+				return (ch._traces[i.trim_prefix("trace:")]["node"] as Node3D).global_position
+		elif i == "gor":
+			if not ch._goruldu:
+				if ch._iz_tut < 0.0:
+					var tl: Node3D = ch._tolga
+					git(ch._clear_view(tl.global_position, tl), tl.global_position + Vector3(0, 1.1, 0))
+				return null
+		elif i == "report":
+			return ch.door.global_position + Vector3(1.0, 0.55, -0.7)
+		elif not ch._talked.has(i):
+			return (ch._npc_node(i) as Node3D).global_position
+	return null
 
 
 func bitti11(_hd: Variant) -> bool:
@@ -329,6 +360,9 @@ func onbir() -> void:
 
 const SIC := "C:/oyun/kare/ajan/tarayici/sicil/"
 const SEC := {"14s": 1, "14f": 1, "14i": 1, "11birak": 1,
+	"7": ["LOC7_KITCHEN", "UI_CH7_SEND"], "7cay": ["UI_CH7_TEA", "LOC7_ARTILLERY", "UI_CH7_DELAY"], "7kayip": ["LOC7_OTAG"], "7cadir": ["LOC7_TENT", "UI_CH7_SEND"],
+	"7pazar": ["LOC7_MARKET", "UI_CH7_DELAY"], "7dis": ["LOC7_OUTSIDE", "UI_CH7_SEND"], "7hucre": ["LOC7_CELL", "UI_CH7_SEND"],
+	"7taniktan": ["UI_CH7_FORM", "LOC7_TENT", "UI_CH7_SEND"],
 	"11": ["UI_CH11_ARREST", "UI_CH11_T_HONEST", "UI_CH11_T_INSURANCE", "UI_CH11_T_RUN"],
 	"11kac": ["UI_CH11_ARREST", "UI_CH11_T_HONEST", "UI_CH11_T_RUN"]}      # seçimde ilki yerine alınan
 
@@ -349,7 +383,14 @@ const YOL := {
 	"11birak": ["11", {6: "6a.1", 7: "7.1"}, {"flying_legend": true}, "seyir:11birak:150:3"],
 	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:105:3"],
 	"11yok": ["11", {6: "6a.1", 7: "7.2", 10: "10Z.1"}, {}, "seyir:11yok:60:3"],
-	"7": ["7", {4: "4a.1", 6: "6a.1"}, {}, "seyir:7:120:4"],
+	"7": ["7", {4: "4a.1", 6: "6a.1"}, {"leblebi_given": true}, "seyir:7:190:3"],
+	"7cay": ["7", {4: "4a.2", 6: "6a.3"}, {"guards_break": true, "cannon_taped": true}, "seyir:7cay:210:3"],
+	"7kayip": ["7", {4: "4a.1", 6: "6a.1"}, {}, "seyir:7kayip:120:3"],
+	"7cadir": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7cadir:170:3"],
+	"7pazar": ["7", {4: "4a.1", 6: "6a.4"}, {"goat_caught": true, "has_kaftan": true}, "seyir:7pazar:170:3"],
+	"7dis": ["7", {4: "4b.1", 6: "6b.1"}, {}, "seyir:7dis:170:3"],
+	"7hucre": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7hucre:190:3"],
+	"7taniktan": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7taniktan:170:3"],
 	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
 	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:60:3"],
 	"13meclis": ["13", {8: "8.4", 12: "12.6"}, {}, "seyir:13meclis:40:3"],
@@ -370,7 +411,8 @@ func zincir(ad: String) -> void:
 	for k: int in y[1]:
 		GameState.chapter_outcomes[k] = y[1][k]
 	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate", "tolga_arrested", "nihat_seen", "dossier", "edirne_vlad", "nihat_rulefree", "hn_rel",
-			"nihat_dismissed", "hikmet_fate", "nihat_fate", "world_fixed", "niko_friend", "flying_legend"]:
+			"nihat_dismissed", "hikmet_fate", "nihat_fate", "world_fixed", "niko_friend", "flying_legend", "leblebi_given", "guards_break", "cannon_taped", "shown", "goat_caught", "has_kaftan", "ch7_tea", "ch7_form", "ch7_wall",
+			"ch7_delayed", "ch7_lie", "sadakat", "fez"]:
 		GameState.flags.erase(k)
 	for k: String in y[2]:
 		GameState.flags[k] = y[2][k]

@@ -17,6 +17,9 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Leke := preload("res://scripts/level/karadan_kit.gd")
 const RaporYaz := preload("res://scripts/level/rapor_yaz.gd")
 const SonRapor := preload("res://scripts/level/son_rapor.gd")
+const Saha := preload("res://scripts/level/saha_tolga.gd")
+const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
+const Iz := preload("res://scripts/level/zemin_iz.gd")
 const START_HOUR := 12.0
 const SUNSET := 17.0
 const TALK_COST := 0.5
@@ -49,6 +52,13 @@ var _truth := ""
 var _route := "A"
 var _takas := false                 # 6a.4'e pazardan değil Kadri'nin termos-kaftan takasıyla varıldı
 var _mahkum: Person                 # 6b.3: hücredeki Tolga
+var _tolga: Person                  # 7a: işinin başındaki Tolga (bölüm başından beri orada)
+var _goruldu := false               # Nihat onu (ya da kapıdan çıkan izini) kendi gözüyle gördü: geriye rapor kalır
+var _gor_t := 0.0
+var _gor_bekle := 0.0               # sıcak izden beri aranıyor (sn): uzarsa yeri işaretlenir
+var _is_sayac := 0
+var _is_t := 0.0
+var _oturak: StaticBody3D           # çay molasında Nihat'ın kütüğü
 var _traces: Dictionary = {}        # konum -> {"node", "kind": hot / warm / cold}
 var _scanned: Dictionary = {}
 var _talked: Dictionary = {}
@@ -86,11 +96,9 @@ func _ready() -> void:
 	IstBaglama.hazirla(7)                  # İstanbul v2: uçuş yeni şehirde (anahtar kapalıysa eski dünya)
 	if branch == "7a":
 		_route = {"6a.1": "A", "6a.2": "B", "6a.3": "C", "6a.4": "Y"}.get(ch6, GameState.flags.get("route", "A"))
-		# 6a.4'e pazar yerine Kadri'nin termos-kaftan takasıyla varıldıysa iz mutfaktadır (keçi/sigorta izleri yanlıştı);
-		# ama Tolga yamak olmadı: önlüklü ve fessiz değil, kaftanlı (kancada fes yok, tezgâhta termosu)
-		if _route == "Y" and GameState.flags.get("kaftan_src", "") == "kadri":
-			_route = "A"
-			_takas = true
+		# 6a.4'e pazar yerine Kadri'nin termos-kaftan takasıyla varıldıysa da kaftanlı Tolga pazardadır: Kadri "termosunu bıraktı,
+		# kaftanı aldı, gitti" diyor, tezgâhta termosu durur (sıcak iz mutfakta çıkıyor, herkes ayrı şey söylüyordu)
+		_takas = _route == "Y" and GameState.flags.get("kaftan_src", "") == "kadri"
 		_truth = ROUTE_LOC[_route]
 		_build_camp()
 		set_meta("ambience", "crowd_camp")      # açık ordugâh (bölüm tablosu Büro'nun floresan uğultusunu veriyordu)
@@ -164,6 +172,14 @@ func _apply_autotest_setup() -> void:
 func _process(_delta: float) -> void:
 	if hud == null or player == null:
 		return
+	if phase == "lost":      # keçinin başında: alet elde, ibre dipte, öter
+		Player.Tarayici.gosterge(hud, 1.0)
+		player.set_scanner(1.0)
+		_is_t -= _delta
+		if _is_t <= 0.0:
+			_is_t = 0.55
+			Audio.sfx("radio_beep", -17.0, 2.1)
+		return
 	if phase != "free":
 		hud.set_chase("", 0.0)
 		if player.tarayici and player.tarayici.isi:
@@ -173,14 +189,12 @@ func _process(_delta: float) -> void:
 		player.tarayici_ac(true)
 		player.tarayici.izler = _kalan_izler
 	_gecis_yokla()
+	_gozetle(_delta)
 	if _busy:
 		return               # tarama sürerken tarayıcı rengini _scan sürer (yakınlık rengi onu eziyordu)
 	var best := 999.0
-	for loc in _traces:
-		if _scanned.has(loc):
-			continue
-		var d := player.global_position.distance_to((_traces[loc]["node"] as Node3D).global_position)
-		best = minf(best, d)
+	for n: Node3D in _kalan_izler():
+		best = minf(best, player.global_position.distance_to(n.global_position))
 	var v := clampf(1.0 - best / 22.0, 0.0, 1.0)
 	if _iz_tut >= 0.0:
 		v = _iz_tut
@@ -198,8 +212,13 @@ func _iz_sozu(key: String) -> void:
 	_iz_tut = -1.0
 
 
+## Sıcak izden sonra alet öbür izleri değil Tolga'nın kendisini gösterir; görülünce susar
 func _kalan_izler() -> Array:
 	var l: Array = []
+	if _goruldu:
+		return l
+	if _scanned.has(_truth) and is_instance_valid(_tolga):
+		return [_tolga]
 	for loc: String in _traces:
 		if not _scanned.has(loc):
 			l.append(_traces[loc]["node"])
@@ -300,6 +319,11 @@ func _build_camp() -> void:
 		Props.cyl(self, 0.1, 0.16, g + Vector3(0.7, 0.46, 0.6), Color("b87a3a"), Vector3.ZERO, 8, 0.06)
 		for i in 3:
 			Props.cyl(self, 0.03, 0.06, g + Vector3(0.52 + i * 0.16, 0.41, 0.78), Color("c8603a"), Vector3.ZERO, 6, 0.024)
+	# Boş kütük: "Çay molası. Otur." Nihat buraya oturur
+	var ky := g + Vector3(0.5, 0, 1.75)
+	_oturak = Mutfak.kati(self, Vector3(0.44, 0.44, 0.44), ky + Vector3(0, 0.22, 0))
+	if GModel.koy(self, "edirne_kutuk_tabure", ky, 75.0, {"ayak": Vector2(0.5, 0.5), "boy": 0.45, "kat": "ahsap"}) == null:
+		Props.cyl(self, 0.24, 0.45, ky + Vector3(0, 0.225, 0), Color("7a5636"), Vector3.ZERO, 10)
 	Props.interactable(self, "guards", Vector3(3.0, 2.0, 1.6), g + Vector3(0.7, 1.0, 0))
 	# Nöbetçinin arkasında 4a'da yendiği eşya parlar (D7_HUSEYIN_FAN, _CUBE, _TAPE): küp, bantlı kalkan ya da termos.
 	# Yedek fesle geçildiyse yerde bir şey yok: fes Hüseyin'in başında
@@ -335,7 +359,14 @@ func _build_camp() -> void:
 	_trace("tent", CampDay.LUTFI_POS + Vector3(-2.6, 0, 1.8), _trace_look("tent"))
 	_trace("artillery", CampDay.URBAN_POS + Vector3(3.4, 0, 2.2), _trace_look("artillery"))
 	_trace("market", Vector3(1.5, 0, 10.5), "thread")
-	_trace("otag", Vector3(0.0, 0, -36.0), _trace_look("otag"))
+	_trace("otag", Vector3(0.0, 0, -28.4), _trace_look("otag"))
+	# Otağ yolu bugün de kapalı (Bölüm 6'nın nöbeti): iz nöbetçilerin önünde, onu taramaya izin var, geçmeye yok
+	var kapi := KapiNobeti.kur(day, player, {"yer": Vector3(0, 0, -31.6), "yon": Vector3.BACK, "ara": 1.5, "dur_m": 2.0})
+	kapi.soz = func(_kez: int, kim: Person) -> void:
+		if not _busy:
+			kim.emote("point")
+			hud.bark("SPK_JANISSARY", "CL_BARK_J_HALT", 3.0, true)
+	_tolga = Saha.kur(self, _truth, _tolga_kilik(), _item_suffix("tent", false) if _route == "B" else "")
 
 
 func _build_city() -> void:
@@ -363,6 +394,10 @@ func _build_city() -> void:
 	_trace("palace", ByzCity.EMPEROR_POS + Vector3(3.2, 0, 2.5), "wax")
 	_trace("cell", cz + Vector3(0.9, 0, 0), _trace_look("cell"))
 	_trace("outside", city.sur_global(ByzCity.EXIT_POS + Vector3(-2.4, 0, 1.4)), "flag")
+	if _truth == "outside":      # "İzler kapıdan çıkıyor": bezin yanından geçide giden ayak izleri
+		var ayak: Array = []
+		Iz.yuru(ayak, [Vector3(-4.6, 0, 0.5), Vector3(-0.3, 0, 0.25), Vector3(2.4, 0, -1.4), Vector3(6.5, 0, -1.4)], 0, 707, 1.0)
+		Iz.izler(_traces["outside"]["node"], ayak, Vector3(0.3, 0.8, -0.5).normalized(), func(_x: float, _z: float) -> float: return 0.0)
 	if _truth == "cell":
 		# Tolga bölüm boyunca hücrede (iz repliği "içeriden bir mırıltı" derken içeride kimse yoktu): dipte, sırtı parmaklığa
 		# dönük oturur. Uçan Nihat'a tanık sayılmaz: rapora dek "persons" kümesinin dışında
@@ -742,10 +777,18 @@ func _update_objective() -> void:
 	var ids: Array = []
 	for loc in _traces:
 		ids.append("trace:" + loc)
-	if _scanned.size() >= 1 or _hour >= SUNSET - 1.0:
-		ids.append("report")      # ilk izden sonra rapor kapısı da adıyla işaretli (sıcak izi erken bulan dönüş yolunu arıyordu)
+	var kapida := {"report": tr("UI_OBJ7_REPORT_SPOT")}
+	if _goruldu:      # iş belli: geriye rapor kaldı ("izleri bul" yazmaya devam ediyordu)
+		hud.set_objective(tr("UI_OBJ7_DON") % clock, null, 0.3, hud.spots(["report"], Callable(), kapida, 0.3))
+		return
+	if _scanned.has(_truth) and is_instance_valid(_tolga):
+		var iz_de: Array = [[func(): return _tolga if _gor_bekle > 40.0 and is_instance_valid(_tolga) else null, "", 1.9]]
+		hud.set_objective(tr("UI_OBJ7_GOR") % clock, null, 0.3, iz_de + hud.spots(["report"], Callable(), kapida, 0.3))
+		return
+	if _scanned.size() + _talked.size() >= 1 or _hour >= SUNSET - 1.0:
+		ids.append("report")      # ilk izden ya da ilk tanıktan sonra rapor kapısı da adıyla işaretli (dönüş yolu aranıyordu)
 	hud.set_objective(tr("UI_OBJ7") % [clock, _scanned.size()], null, 0.3, hud.spots(ids,
-		func(id): return _scanned.has(str(id).trim_prefix("trace:")), {"report": tr("UI_OBJ7_REPORT_SPOT")}, 0.3))
+		func(id): return _scanned.has(str(id).trim_prefix("trace:")), kapida, 0.3))
 
 
 ## Saat harcar. Güneş batarsa rapor zorunlu olur.
@@ -877,26 +920,149 @@ func _scan(loc: String) -> void:
 	while GameState.autotest and hud.chain_busy():
 		await get_tree().process_frame
 	await _spend(SCAN_COST)
+	if kind == "hot" and not _reporting and _outcome == "":
+		await _sicak_sonrasi(loc)
 
 
-## Hologram oradaki son işini yapar: mutfakta karıştırır, çadırda okur/koklar, topta sarar, pazarda mühürler,
-## zindanda iç çeker, kapıda bayrak sallar (her izde havaya mühür basıyordu).
+## Sıcak izden sonrası orada yaşanır: şehirde iz kapıdan çıkar ya da hücredeki görülür; ordugâhta Tolga aranır (_gozetle)
+func _sicak_sonrasi(loc: String) -> void:
+	if not loc in ["outside", "cell"]:
+		return
+	while _iz_tut >= 0.0:
+		await get_tree().process_frame
+	while _busy:
+		await get_tree().process_frame
+	if _reporting or phase != "free" or player.global_position.distance_to((_traces[loc]["node"] as Node3D).global_position) > 9.0:
+		return
+	_busy = true
+	if loc == "outside":
+		await _bak(city.sur_global(ByzCity.EXIT_POS + Vector3(2.0, 1.5, 0)))
+		await _n("D7_N_FOUND_OUT")
+	else:
+		player.frozen = true
+		await _hucre_gor(true)
+		player.frozen = false
+	_goruldu = true
+	_busy = false
+	_update_objective()
+
+
+## Hücredeki Tolga görülür. yerinde: göz önünde (kararma yok), dipten kalkıp parmaklığa yürür
+func _hucre_gor(yerinde: bool) -> void:
+	var m := _mahkum
+	m.add_to_group("persons")
+	var on := ByzCity.CELL_START + Vector3(-0.6, 0, 0.3)
+	if yerinde:
+		await _bak(m.global_position + Vector3(0, 0.8, 0))
+		_n("D7_N_FOUND_CELL")
+		if not Stage.fast():
+			m.set_activity("")
+			var tw := create_tween()
+			tw.tween_property(m, "rotation:y", PI * 0.5, 0.8).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(m, "position", on, 0.9)
+			await tw.finished
+			m.set_activity("sit_ground")
+		while hud.line_open or hud.chain_busy():
+			await get_tree().process_frame
+	else:
+		m.position = on
+		m.rotation.y = PI * 0.5            # parmaklığa (doğuya) dönük
+		player.face(m.global_position + Vector3(0, 0.8, 0))
+		await hud.fade_to(0.0, 0.6)
+		await _n("D7_N_FOUND_CELL")
+	m.position = on
+	m.rotation.y = PI * 0.5
+	m.talking = true
+	await _say("SPK_TOLGA", "D7_T_CELL" if GameState.chapter_outcomes.get(4, "") == "4b.3" else "D7_T_CELL_FIRST")
+	m.talking = false
+	await _n("D7_N_FOUND_CELL2")
+
+
+## 7a: Tolga'yı arayan göz. Sıcak izden sonra 17 m'den, izsiz arayan 9 m'den fark eder
+func _gozetle(delta: float) -> void:
+	if not is_instance_valid(_tolga):
+		return
+	_is_t -= delta
+	if _is_t <= 0.0:
+		_is_t = 5.0
+		_is_sayac += 1
+		Saha.isle(_tolga, _truth, _is_sayac)
+	var sicak := _scanned.has(_truth)
+	if sicak and not _goruldu:
+		_gor_bekle += delta
+	if _goruldu or _busy or _reporting or player.frozen or _iz_tut >= 0.0 or hud.is_choosing() or (player.powers and player.powers.flying) \
+			or not Saha.gorunur(player, _tolga, 17.0 if sicak else 9.0, _route == "B"):
+		_gor_t = 0.0
+		return
+	_gor_t += delta
+	if _gor_t < 0.35:
+		return
+	_gor_t = -0.6
+	# Çarpışmasız örtüler de (çadır bezi, tente) görüşü keser
+	if hud._mesh_between(get_tree().current_scene, player, _tolga, player.camera.global_position, _tolga.global_position + Vector3(0, 1.05 if _route == "B" else 1.45, 0)) == null:
+		_tolga_goruldu()
+
+
+## "Şüpheli tespit edildi. Uzaktan. Fark etmedi." Rapordan önce, oyuncu onu kendisi görünce
+func _tolga_goruldu() -> void:
+	_busy = true
+	_goruldu = true
+	player.frozen = true
+	hud.set_prompt("")
+	await _bak(_tolga.global_position + Vector3(0, 0.85 if _route == "B" else 1.15, 0))
+	await _tolga_seyret()
+	player.frozen = false
+	_busy = false
+	_update_objective()
+	hud.soz_akisi([["SPK_NIHAT", "D7_N_FOUND2"]])
+	while GameState.autotest and hud.chain_busy():
+		await get_tree().process_frame
+
+
+## Uzaktan ama yaklaştırılmış bakış; Tolga işini bırakmadan söylenir
+func _tolga_seyret() -> void:
+	var uz := maxf(player.global_position.distance_to(_tolga.global_position), 1.0)
+	player._fov_to(clampf(3.9 / uz, 0.3, 0.8), 1.0)      # kalabalıkta bir nokta kadardı, kimin bulunduğu seçilmiyordu
+	await _n("D7_N_FOUND")
+	# Mutfakta: leblebi ya da çakmak; hiçbiri gösterilmediyse sessizce işini yapar
+	if _route != "A" or _kanit("kitchen"):
+		_tolga.add_to_group("persons")      # portresi ve kadrajı kendisi olsun
+		_tolga.talking = true
+		await _say("SPK_TOLGA", "D7_T_FAR_" + _route + ("_FIRE" if _route == "A" and not GameState.flags.get("leblebi_given", false) else ""))
+		_tolga.talking = false
+		_tolga.remove_from_group("persons")
+	else:
+		await _wait(1.5)
+	player._fov_to(1.0, 0.6)
+
+
+## Baş yumuşakça döner (ışınlanır gibi çevriliyordu)
+func _bak(p: Vector3, sure := 0.55) -> void:
+	if Stage.fast():
+		player.face(p)
+		return
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(p)
+	var y1 := player.rotation.y
+	var x1 := player.camera.rotation.x
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(u: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, u)
+		player.camera.rotation.x = lerpf(x0, x1, u), 0.0, 1.0, sure)
+	await tw.finished
+
+
+## Hologram sözde anlatılanı yapar: leblebiyi döker, kitabı sallar, bandı dolar, poliçeyi gösterir, bayrağı sallar
+## (çay karıştırıyor, kâğıt okuyor, boş elle değnek savuruyordu). Hücrede form okur
 func _holo_act(holo: Person, loc: String) -> void:
-	await _wait(0.4)
-	if loc == "cell" or holo.has_meta("isi_var"):
-		return                  # elindeki işle meşgul (form okur, yıkadığı kâseye bakar, termos uzatır)
-	var kind: String = {"kitchen": "stir_cup", "tent": "read", "artillery": "swing", "market": "stamp", "cell": "sigh",
-		"outside": "wave"}.get(loc, "nod")
-	if loc == "tent" and _item_suffix("tent", false) == "_COLOGNE":
-		kind = "sniff"
-	for i in 2:
-		if not is_instance_valid(holo):
-			return
-		if kind == "stamp":
-			await holo.stamp()
-		else:
-			holo.emote(kind)
-			await _wait(1.4)
+	await _wait(0.45)
+	if not is_instance_valid(holo) or not holo.has_meta("hareket"):
+		return
+	Saha.oynat(holo, holo.get_meta("esya"), holo.get_meta("hareket"))
+	await _wait(3.0)
+	if is_instance_valid(holo) and loc == "kitchen":
+		holo.emote("wave")      # "Aşçıya el sallıyor"
 
 
 ## Tolga'nın bugünkü kılığı (hologram, uzaktaki, zindandaki): fes gerçek durumuyla; mutfakta önlük, kaftan yolunda kaftan
@@ -1041,18 +1207,20 @@ func _onluk_giydir(gd: Node3D, renk: Color) -> void:
 	o.skeleton = o.get_path_to(sk)
 
 
-## Hologramın elindeki iş: hücrede form okur, termos takasında termosu uzatır, eşya göstermeden yamak olduysa yıkadığı kâseye bakar
+## Hologramın elindeki iş (boyanmadan önce verilir: eşya da camgöbeği olur): hücrede form okur, eşya göstermeden yamak olduysa
+## yıkadığı kâseye bakar, öbürlerinde sözün anlattığı eşya (Saha.holo_isi)
 func _holo_eline(holo: Person, loc: String) -> void:
 	if loc == "cell":
 		holo.hold_item(_form_model(), true)
-	elif loc == "kitchen" and _takas:
-		holo.set_meta("isi_var", true)
-		var t := Node3D.new()
-		Mutfak.esya(t, "esya_termos", Vector3(0, -0.12, 0), Vector3(0.1, 0.3, 0.13))
-		holo.hold_item(t, false, false)
 	elif loc == "kitchen" and not _kanit(loc):
-		holo.set_meta("isi_var", true)
 		holo.hold_item(_kase_modeli(), false, true)      # yıkadığı kâseyi elinde evirip çevirir
+	else:
+		var i := Saha.holo_isi(loc, _item_suffix(loc, false), _kanit(loc))
+		if i.is_empty():
+			return
+		holo.hold_item(i[0], false, i[1] == "cevir")
+		holo.set_meta("esya", i[0])
+		holo.set_meta("hareket", i[1])
 
 
 ## Sıcak izin hologramı: Tolga'nın burada yaptığı son şey.
@@ -1089,7 +1257,7 @@ func _holo(loc: String) -> void:
 	player.face(spot + Vector3(0, 1.0, 0))
 	var holo_key := "D7_N_HOLO_%s" % loc.to_upper() + _item_suffix(loc, false)
 	_holo_act(holo, loc)
-	if _kanit(loc) and not _takas:
+	if _kanit(loc):
 		await _n(holo_key)       # replik olarak: bark'ken sıcak iz repliği uzun İngilizce anlatımı kesiyordu
 	else:
 		await _wait(3.2)         # anlatılan eşya gösterilmedi (ya da önlük yok): yalnız görüntü
@@ -1123,7 +1291,7 @@ func _talk(npc: String, auto_pick := -1) -> void:
 		"kadri":
 			await _say("SPK_KADRI", "D7_KADRI_HELLO")
 			await _n("D7_N_KADRI_ASK")
-			if _route == "A" and not _takas:
+			if _route == "A":
 				await _say("SPK_KADRI", "D7_KADRI_PROTECT")
 				await _n("D7_N_KADRI_FEZ")
 			else:
@@ -1273,19 +1441,19 @@ func _guards(auto_pick: int) -> void:
 	var pick := auto_pick if auto_pick >= 0 else 1
 	var c := await hud.choose(["UI_CH7_TEA", "UI_CH7_NO_TEA"], 8.0, pick)
 	if c == 0:
+		await _cay_otur()
+		await _n("D7_N_TEA")
 		# Nöbetçiler de çaylarını içer
 		for g in [hasan, huseyin]:
 			if g and is_instance_valid(g):
 				g.emote("sip")
-		player.hand_gesture("mouth")
 		Audio.sfx("tea_sip", -10.0)
-		await _n("D7_N_TEA")
 		_add_loyalty(-10)
 		GameState.flags["ch7_tea"] = true
 		await _say("SPK_HASAN", "D7_HASAN_TEA")
 		await _say("SPK_HUSEYIN", _huseyin_truth_key())
 		await _n("D7_N_TEA_DONE")
-		player.sit_view(false)
+		await _cay_kalk()
 		_hour += 0.5        # "1 saat": sohbet + mola
 		return
 	await _n("D7_N_NO_TEA")
@@ -1303,6 +1471,37 @@ func _guards(auto_pick: int) -> void:
 	else:
 		await _say("SPK_HASAN", "D7_HASAN_TRUTH_" + _route)
 		await _say("SPK_HUSEYIN", "D7_HUSEYIN_WHO")
+
+
+## "(Oturur)": boş kütüğe geçer, Hüseyin bardağını uzatır, Nihat içer (ayakta boş elini ağzına götürüyordu)
+func _cay_otur() -> void:
+	(_oturak.get_child(1) as CollisionShape3D).disabled = true
+	var yer := Vector3(_oturak.global_position.x, 0.02, _oturak.global_position.z)
+	yer.y = CampDay.height(yer.x, yer.z) + 0.02
+	player.velocity = Vector3.ZERO
+	player.sit_view(true)
+	if Stage.fast():
+		player.global_position = yer
+		player.face(huseyin.global_position + Vector3(0, 1.35, 0))
+		return
+	var tw := create_tween()
+	tw.tween_property(player, "global_position", yer, 0.7).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	await _bak(huseyin.global_position + Vector3(0, 1.3, 0), 0.4)
+	huseyin.emote("offer_cup")
+	await _wait(1.0)
+	player.show_prop("tea", 9.0)
+
+
+func _cay_kalk() -> void:
+	player.sit_view(false)
+	if not Stage.fast():
+		var tw := create_tween()
+		tw.tween_property(player, "global_position", player.global_position + Vector3(-0.1, 0.05, 0.75), 0.6).set_trans(Tween.TRANS_SINE)
+		await tw.finished
+	else:
+		player.global_position += Vector3(-0.1, 0.05, 0.75)
+	(_oturak.get_child(1) as CollisionShape3D).disabled = false
 
 
 func _lie_loc() -> String:
@@ -1365,11 +1564,12 @@ func _theodoros(auto_pick: int) -> void:
 
 
 func _giust() -> void:
-	await _say("SPK_GIUST", "D7_GIUST_HELLO")
-	await _n("D7_N_GIUST_ASK")
-	if _truth == "cell":
+	if _truth == "cell":      # Tolga ona hiç ulaşmadı: "bu da mı sigorta satıyor" demez
+		await _n("D7_N_GUARDS_ASK")
 		await _say("SPK_GIUST", "D7_GIUST_NO")
 		return
+	await _say("SPK_GIUST", "D7_GIUST_HELLO")
+	await _n("D7_N_GIUST_ASK")
 	await _say("SPK_GIUST", "D7_GIUST_TRUTH")
 	if GameState.flags.get("giustiniani_warned", false):
 		await _say("SPK_GIUST", "D7_GIUST_WARNED")
@@ -1462,6 +1662,7 @@ func _report() -> void:
 		_busy = false
 		return
 	var loc: String = locs[clampi(c, 0, locs.size() - 1)]
+	hud.set_objective("")
 	GameState.flags["ch7_report"] = loc
 	if loc == _truth:
 		await _found(loc)
@@ -1480,53 +1681,35 @@ func _auto_answer() -> String:
 	return _truth
 
 
-## Doğru yer: şüpheli uzaktan görülür (ya da iz şehirden çıkar).
+## Doğru yer, ama Nihat henüz kendi gözüyle görmedi (yeri tanıktan öğrendi): gidip uzaktan bakar. Gördüyse rapora geçilir.
 func _found(loc: String) -> void:
-	await hud.fade_to(1.0, 0.5)
-	var tolga: Person = null
+	if _goruldu and loc != "outside":
+		return
+	if not _goruldu:
+		await hud.fade_to(1.0, 0.5)
 	if loc == "outside":
-		hud.set_fade(0.0)
-		await _n("D7_N_FOUND_OUT")
+		if not _goruldu:      # kapının önü: yerde bez, geçitten çıkan ayak izleri
+			player.global_position = city.sur_global(ByzCity.EXIT_POS + Vector3(-5.6, 0.05, 1.0))
+			player.face(city.sur_global(ByzCity.EXIT_POS + Vector3(0.5, 1.2, 0.2)))
+			await city.alan_gecis(player.global_position)
+			await hud.fade_to(0.0, 0.6)
+			await _n("D7_N_FOUND_OUT")
 		await hud.budget_map(tr("UI_CH7_MAP"), tr("UI_CH7_MAP_FROM"), tr("UI_CH7_MAP_TO"), 3.0)
 		await _n("D7_N_BUDGET")
+		_goruldu = true
 		return
 	if loc == "cell":
 		player.global_position = (_traces["cell"]["node"] as Node3D).global_position + Vector3(0.8, 0.05, 0.6)
-		# Tolga hücrede, samanın üstünde bağdaş kurmuş: karanlıkta parmaklığa yaklaşıp dönmüş
-		var prisoner := _mahkum
-		prisoner.add_to_group("persons")
-		prisoner.position = ByzCity.CELL_START + Vector3(-0.6, 0, 0.3)
-		prisoner.rotation.y = PI * 0.5            # parmaklığa (doğuya) dönük
-		player.face(prisoner.global_position + Vector3(0, 0.8, 0))
-		await hud.fade_to(0.0, 0.6)
-		await _n("D7_N_FOUND_CELL")
-		prisoner.talking = true
-		await _say("SPK_TOLGA", "D7_T_CELL" if GameState.chapter_outcomes.get(4, "") == "4b.3" else "D7_T_CELL_FIRST")
-		prisoner.talking = false
-		await _n("D7_N_FOUND_CELL2")
+		await _hucre_gor(false)
+		_goruldu = true
 		return
-	var spot: Vector3 = {"kitchen": CampDay.KADRI_FRONT + Vector3(1.4, 0, 0.6), "tent": CampDay.LUTFI_POS + Vector3(-1.3, 0, 0.5),
-		"artillery": CampDay.URBAN_POS + Vector3(1.3, 0, 0.4), "market": Vector3(-1.5, 0, 12.5), "otag": Vector3(0, 0, -40.0)}.get(loc, Vector3.ZERO)
-	# Uzaktaki Tolga o anki kılığıyla: mutfak yolunda fes kancada asılı (fessiz)
-	tolga = Person.new(_tolga_kilik())
-	tolga.position = spot
-	add_child(tolga)
-	var view := _clear_view(spot, tolga)      # önünde aşçı ya da çadır olmayan bir açı (aşçı kadrajı kaplıyordu)
-	player.global_position = view
-	player.face(spot + Vector3(0, 1.1, 0))
-	tolga.rotation.y = atan2(view.x - spot.x, view.z - spot.z) + 1.3
+	var spot := _tolga.global_position
+	player.global_position = _clear_view(spot, _tolga)      # önünde aşçı ya da çadır olmayan bir açı (aşçı kadrajı kaplıyordu)
+	player.face(spot + Vector3(0, 0.85 if _route == "B" else 1.1, 0))
+	_goruldu = true
 	await hud.fade_to(0.0, 0.6)
-	player._fov_to(0.42, 1.0)      # uzaktan ama ona bakar: Tolga kalabalıkta bir nokta kadardı, kimin bulunduğu seçilmiyordu
-	await _n("D7_N_FOUND")
-	# Mutfakta: leblebi, çakmak ya da (takasta) kaftanlı sigortacı; hiçbiri gösterilmediyse sessizce işini yapar
-	if _takas or _route != "A" or _kanit("kitchen"):
-		tolga.talking = true
-		await _say("SPK_TOLGA", "D7_T_FAR_" + ("Y" if _takas else _route) + ("_FIRE" if _route == "A" and not _takas and not GameState.flags.get("leblebi_given", false) else ""))
-		tolga.talking = false
-	else:
-		await _wait(1.5)
+	await _tolga_seyret()
 	await _n("D7_N_FOUND2")
-	player._fov_to(1.0, 0.5)
 
 
 ## Uzaktan bakış noktası: hedef kişiyle arası boş (görünür bir katı ya da başka biri yok) ilk açı.
@@ -1568,16 +1751,22 @@ func _lost(loc: String) -> void:
 	var spot: Vector3 = (_traces[loc]["node"] as Node3D).global_position
 	player.global_position = spot + Vector3(2.2, 0.05, 2.2)
 	player.face(spot + Vector3(0, 0.5, 0))
-	if day:
+	if day:      # "Keçi beni süzüyor": iki adım sokulur, gözünü ayırmaz (put gibi duruyordu)
 		day.goat.chase = null
 		day.goat.position = spot
-		day.goat.set_process(false)
+		day.goat.follow = player
 	else:
 		var hen := Chicken.new()
 		hen.position = spot
 		add_child(hen)
 		await city.alan_gecis(spot)      # sur tarafı 450 m ötede: arazi çarpışması orada kurulsun
+	# "Tarayıcı ötüyor": alet elde kalır, ibresi hayvanın üstünde
+	phase = "lost"
+	player.tarayici_ac(true)
+	if player.tarayici:
+		player.tarayici.izler = func() -> Array: return [day.goat] if day else []
 	await hud.fade_to(0.0, 0.6)
+	player.frozen = false      # donukken konuşunca alet cebe giriyor
 	await _n("D7_N_LOST_GOAT" if day else "D7_N_LOST_HEN")
 	await _say("SPK_MUFIDE", "D7_M_LOST" if day else "D7_M_LOST_HEN")
 	GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 2
@@ -1586,9 +1775,14 @@ func _lost(loc: String) -> void:
 
 ## Rapor gönderilsin mi? Bekletmek empatik bir seçim: Sadakat < 35 ise Yönetmelik Duvarı.
 func _file_report() -> void:
-	await hud.fade_to(1.0, 0.5)
-	_daktilo_basina()
-	await hud.fade_to(0.0, 0.5)
+	hud.set_objective("")
+	if player.global_position.distance_to(door.global_position + Vector3(1.4, 0.05, -1.3)) > 2.5:      # başındaysa kararmaz
+		await hud.fade_to(1.0, 0.5)
+		_daktilo_basina()
+		if city:
+			await city.alan_gecis(player.global_position)
+		await hud.fade_to(0.0, 0.5)
+	player.frozen = true
 	var loc_name := tr("LOC7_" + _truth.to_upper())
 	await _raporu_yaz(tr(GameState.line_variant("UI_CH7_REPORT_TEXT")) % loc_name)     # fes kapalıysa "Fes: yok"
 	await _n("D7_N_SEND_Q" if _truth in CAMP_LOCS else "D7_N_SEND_Q_PLAIN")     # "mutlu görünüyordu" yalnız uzaktan görüldüyse
@@ -1596,6 +1790,7 @@ func _file_report() -> void:
 	var c := await hud.choose(["UI_CH7_SEND", "UI_CH7_DELAY"], 0.0, pick)
 	if c == 0:
 		_add_loyalty(5)
+		await _kagit_gider("gonder")
 		await _n("D7_N_SENT")
 		return
 	if _loyalty() < 35.0:
@@ -1603,17 +1798,66 @@ func _file_report() -> void:
 		if torn:
 			GameState.flags["ch7_wall"] = "torn"
 			GameState.flags["nihat_rulefree"] = true
+			_kagit_gider("yirt")
 			await _n("D7_N_WALL_TORN")
 			await _say("SPK_MUFIDE", "D7_M_WALL_TORN")
 		else:
 			GameState.flags["ch7_wall"] = "kept"
 			GameState.flags["sadakat"] = 50
 			hud.meters.set_loyalty(50.0)
+			_kagit_gider("gonder")
 			await _n("D7_N_WALL_KEPT")
 		return
 	_add_loyalty(-5)
 	GameState.flags["ch7_delayed"] = true
+	await _kagit_gider("cep")
 	await _n("D7_N_DELAYED")
+
+
+## Kararın görünen sonucu: gönderilen rapor daktilodan çekilip Büro kapısının altından içeri sürülür, bekletilen Nihat'ın cebine
+## girer, yırtılanın parçaları daktilonun dibine dökülür (hepsinde kâğıt makinede kalıyordu)
+func _kagit_gider(nasil: String) -> void:
+	if not is_instance_valid(_kagit):
+		return
+	var k := _kagit.get_parent() as Node3D
+	_kagit = null
+	if Stage.fast():
+		k.queue_free()
+		return
+	if nasil == "yirt":
+		k.queue_free()
+		var r := RandomNumberGenerator.new()
+		r.seed = 75
+		for i in 14:
+			var p := Props.box(door, Vector3(r.randf_range(0.05, 0.1), 0.002, r.randf_range(0.04, 0.09)), Vector3(1.4 + r.randf_range(-0.3, 0.3), 1.2, -0.75), Color("f6f1e2"), Vector3(0, r.randf() * 360.0, 0))
+			var tw0 := create_tween().set_parallel(true)
+			var son := Vector3(1.4 + r.randf_range(-0.75, 0.6), 0.012 + i * 0.0008, -0.85 + r.randf_range(-0.5, 0.3))
+			tw0.tween_property(p, "position:y", son.y, r.randf_range(0.7, 1.2)).set_trans(Tween.TRANS_SINE)
+			tw0.tween_property(p, "position:x", son.x, 0.9)
+			tw0.tween_property(p, "position:z", son.z, 0.9)
+		_bak(door.to_global(Vector3(1.4, 0.35, -0.7)), 0.8)
+		return
+	var bas := k.global_transform
+	var ust := Transform3D(bas.basis, bas.origin + Vector3(0, 0.24, 0) - door.global_transform.basis.z * 0.1)
+	Audio.sfx("paper_tear", -14.0, 1.3)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(u: float) -> void: k.global_transform = bas.interpolate_with(ust, u), 0.0, 1.0, 0.4)
+	if nasil == "cep":
+		var cep := Transform3D(player.camera.global_transform.basis.scaled(Vector3.ONE * 0.7), player.camera.global_transform * Vector3(0.16, -0.42, -0.34))
+		tw.tween_method(func(u: float) -> void: k.global_transform = ust.interpolate_with(cep, u), 0.0, 1.0, 0.7)
+		await tw.finished
+	else:
+		var olc := k.global_transform.basis.get_scale().x
+		var yat := Basis.from_euler(Vector3(deg_to_rad(-90), 0, 0)).scaled(Vector3.ONE * olc)
+		var esik := door.global_transform * Transform3D(yat, Vector3(0.12, 0.052, -0.42))
+		var ic := door.global_transform * Transform3D(yat, Vector3(0.12, 0.052, 0.02))
+		_bak(door.to_global(Vector3(0.4, 0.3, -0.3)), 0.7)
+		tw.tween_method(func(u: float) -> void: k.global_transform = ust.interpolate_with(esik, u), 0.0, 1.0, 0.8)
+		tw.tween_interval(0.15)
+		tw.tween_method(func(u: float) -> void: k.global_transform = esik.interpolate_with(ic, u), 0.0, 1.0, 0.45)
+		await tw.finished
+		Audio.sfx("paper_tear", -18.0, 1.7)
+	k.queue_free()
 
 
 ## ⏱ Yönetmelik Duvarı: dev bir yönetmelik metni; formu yırtmak için tuşa art arda bas.
@@ -1780,6 +2024,17 @@ func _auto_talk(npc: String, pick := -1) -> void:
 func _auto_scan(loc: String) -> void:
 	_auto_stand_near(_traces[loc]["node"])     # bot izin başına gider (uzaktan taranınca kadrajda iz ve hologram yoktu)
 	await _scan(loc)
+	if loc == _truth and is_instance_valid(_tolga) and _outcome == "" and not _reporting:
+		# Sıcak izden sonra Tolga'yı kendi gözüyle görür: açık bir açıya gider, bakar
+		player.global_position = _clear_view(_tolga.global_position, _tolga)
+		player.face(_tolga.global_position + Vector3(0, 1.0 if _route == "B" else 1.4, 0))
+		var son := Time.get_ticks_msec() + 9000
+		while not _goruldu and Time.get_ticks_msec() < son:
+			await get_tree().process_frame
+		if not _goruldu:
+			printerr("AUTOTEST: Tolga görülmedi (%s)" % _truth)
+		while _busy or hud.chain_busy():
+			await get_tree().process_frame
 
 
 func _auto() -> void:

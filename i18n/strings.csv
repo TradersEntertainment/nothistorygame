@@ -10623,3 +10623,41 @@ UI_OBJ17O_KAYIK2,Karanlıkta ateş taşıyan bir kayık: bak ve haber ver (E),A 
 UI_PROMPT17O_HABER,[E] Haber ver,[E] Raise the alarm
 UI_OBJ17O_KOVAKOS,Kovaların başına koş,Run to the buckets
 UI_OBJ_TALIM_HALKA,Talim halkasına gir,Step into the training ring
+UI_OBJ1_RING_WAIT,Halka hızlandı: yavaşlayınca yine it · %d/3,The ring is spinning: push again when it slows · %d/3
+UI_OBJ1_TV3,Televizyonda başka kanala da bak,Try the other channels on the TV too
+UI_OBJ5_STASH,Parçaları bodruma sakla (%d/3),Hide the pieces in the cellar (%d/3)
+UI_PROMPT5_DEAD,Telsiz ölü · önce yedek kumanda gerek,The radio is dead · it needs the spare remote first
+UI_OBJ5_RADIO2,Yedek kumandayı telsize bağla · Tolga'ya ulaş,Hook the spare remote up to the radio · Reach Tolga
+UI_PROMPT5_RADIO2,[E] Kumandayı telsize bağla,[E] Hook the remote up to the radio
+UI_OBJ5_PHONE,Tezgâhtaki telefona git · Nihat'ı ara,Go to the phone on the workbench · Call Nihat
+UI_PROMPT5_PHONE,[E] Ahizeyi kaldır,[E] Lift the receiver
+UI_PROMPT5_HOLD,[E] basılı tut: KONUŞ,[E] hold: TALK
+UI_OBJ7_GOR,"Tolga yakında: tarayıcıyı izle, onu kendin gör · Saat %s","Tolga is close: follow the scanner, see him yourself · Time %s"
+UI_OBJ7_DON,"Yeri belli: daktiloya dön, raporu yaz · Saat %s","Located: go back to the typewriter, write the report · Time %s"
+UI_OBJ28O_ROPE,Kızağın burnunda halata asıl (E): bölük seni bekliyor,Take the rope at the sled's nose (E): the crew is waiting for you
+UI_PROMPT28O_ROPE,E: halata asıl,E: take the rope
+UI_OBJ28O_DIK,"Gülle kazığı devirdi, yeniden dik (E) · %d/%d","The ball knocked a stake down, set it up again (E) · %d/%d"
+UI_PROMPT28O_DIK,E: kazığı yeniden dik,E: set the stake up again
+UI_PROMPT28O_VUR,E: vur (tokmak tepedeyken),E: strike (when the maul is at the top)
+UI_OBJ28O_CEKIL,Namlunun ağzından geriye çekil: Urban ateşliyor,Step back from the muzzle: Urban is about to fire
+UI_OBJ43O_MEYDAN,Nihat telsizde: meydandan otağa doğru yürü,Nihat is on the radio: walk across the square toward the Sultan's tent
+UI_OBJ43O_URBAN,Urban'ın peşinden otağa git: kutuyu Sultan'a götürüyor,Follow Urban to the tent: he is taking the box to the Sultan
+UI_OBJ43O_YANINDA,Sultan'ın yanında kal,Stay by the Sultan
+UI_OBJ43O_SUR,Sultan'ın eline yol göster: kuşu surların önüne uçur,Guide the Sultan's hand: fly the bird to the walls
+UI_OBJ43O_GEDIK,Lykos gediğine yaklaş ve kamerayı gediğe çevir,Close in on the Lykos breach and turn the camera to it
+UI_OBJ43O_SEHIR,Surun üstünden şehrin içine uç,Fly over the wall and into the city
+UI_OBJ43O_SANCAK,Sultan'a ordusunu göster: sancağın üstünden geç (%d/3),Show the Sultan his army: fly over the banner (%d/3)
+UI_OBJ43O_KAZANA,Kazanın başına koş: Sultan kuşuna bakmaya gidiyor,Run to the cauldron: the Sultan is going to look at his bird
+UI_OBJ39O_AL,Sancakları ve mühürlü kâğıdı çavuştan al,Take the banners and the sealed paper from the sergeant
+UI_PROMPT39O_AL,[E] Sancakları ve kâğıdı al,[E] Take the banners and the paper
+UI_CH39O_ROOF,Çatı,Roof
+UI_OBJ39O_ICERI,Kilisenin kapısına git: çavuşun sözünü içeridekilere çevir,Go to the church door: translate the sergeant's words for those inside
+UI_OBJ39O_DON,Çavuşla kiliseye dön: çok açılma,Go back to the church with the sergeant: don't get too far ahead
+UI_OBJ29_HALAT,Yandaki gemiye bağlı halatları kes (E basılı) · %d/%d,Cut the ropes tying us to the next ship (hold E) · %d/%d
+UI_PROMPT29_IT,E basılı: ellerini küpeşteden sök,Hold E: break his grip on the rail
+UI_CH29_IT,Elleri sökülüyor,Breaking his grip
+UI_OBJ33O_IN,Aşağı in: Sultan rıhtımda bekliyor,Go down: the Sultan is waiting on the quay
+UI_C33O_REFUSE4,Dört kalem yazıyorum. Şarap almıyorum.,I'm writing four items. No wine for me.
+UI_C33O_TAKE4,Şişeyi al.,Take the bottle.
+UI_OBJ33O_SAY,Yükü say: beyanda dört kalem · %d sn,Count the cargo: four items declared · %d s
+SIEGE_NOTE_33O_1S,"Kulenin son taşı ve uyarı atışı usulüne uygun. Gümrük beyanında bir satır eksik, çantamda bir şişe fazla. Venedik gemisi yine de durmadı. Hasar: tam. Kuşatma burada, bir gümrük kapısında başladı. — T.","The tower's last stone and the warning shot were by the book. The toll declaration is one line short and my bag is one bottle heavier. The Venetian ship still didn't stop. Damage: total. The siege began here, at a toll gate. — T."

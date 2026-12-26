@@ -17,6 +17,7 @@ extends Node3D
 const YururSoz := preload("res://scripts/level/yurur_soz.gd")
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Gece := preload("res://scripts/level/gece_takip.gd")
 const TOLGA_POS := Vector3(-4.0, 0.0, -43.0)
 const FIRE_POS := Vector3(-4.6, 0.0, -41.6)
 const KITCHEN_TOLGA := Vector3(-11.4, 0.0, -5.2)
@@ -128,6 +129,11 @@ func _loyalty() -> float:
 var _seek_range := 45.0     # tarayıcının menzili: başlangıç uzaklığından az olmaz (47 m'den başlayınca gösterge 0'dı)
 var _seek_t := 0.0
 var _seek_marked := false
+var _izler: Array = []      # Tolga'nın bıraktığı izler (gece_takip.gd): gösterge sırayla onlardan geçerek dolar
+var _iz_no := 0
+var _iz_bas := Vector3.ZERO
+var _yakin_t := 0.0         # Tolga'nın dibinde taramadan geçen süre
+var _hedef_dibi := false
 
 
 func _process(_delta: float) -> void:
@@ -135,28 +141,80 @@ func _process(_delta: float) -> void:
 		_tarayici_sur(_delta)
 	elif player and player.tarayici and player.tarayici.isi and not _taraniyor:      # Tolga bulundu: tarayıcı cebe, konuşurken eli boş
 		player.tarayici_ac(false)
+	if is_instance_valid(_sapka):
+		Gece.salla(_sapka, Time.get_ticks_msec() * 0.001, Vector2(player.velocity.x, player.velocity.z).length())
 
 
 ## Arama: gösterge ve tarayıcı. "kacis": Tolga koşarken gösterge düşer (11.5). "ara": iz kayboldu, hep boş gösterir (11.4)
 func _tarayici_sur(_delta: float) -> void:
 	var v := 0.0
-	if phase == "seek" or phase == "kacis" and tolga_npc.visible:
-		var d := player.global_position.distance_to(tolga_npc.global_position)
-		v = clampf(1.0 - d / _seek_range, 0.0, 1.0)
 	if phase == "seek":
-		# Tarayıcı yön göstermez: 45 sn'de bulunamadıysa hedef işareti de çıkar
-		_seek_t += _delta
-		if _seek_t > 45.0 and not _seek_marked and not _anlat:
-			_seek_marked = true
-			hud.set_objective(tr("UI_OBJ11"), tolga_npc, 1.9)
+		v = _iz_sur(_delta)
+	elif phase == "kacis" and tolga_npc.visible:
+		v = clampf(1.0 - player.global_position.distance_to(tolga_npc.global_position) / _seek_range, 0.0, 1.0)
 	Player.Tarayici.gosterge(hud, v)      # yeşilden kırmızıya; kovalamaca müziği çalmaz
 	var t := player.tarayici
 	if t and not t.isi:
 		player.tarayici_ac(true)
-		t.izler = func() -> Array: return [tolga_npc] if is_instance_valid(tolga_npc) and tolga_npc.visible else []
+		t.izler = func() -> Array:
+			if phase == "seek" and _iz_no < _izler.size():
+				return [_izler[_iz_no][0]]
+			return [tolga_npc] if is_instance_valid(tolga_npc) and tolga_npc.visible else []
 		if phase != "kacis":
 			t.tanit(hud)
+	if t and phase == "seek" and is_instance_valid(tolga_npc):      # ilk G yönü göstersin: Tolga 48 m ötedeyken dalga 30 m'de bitiyordu
+		t.menzil = maxf(30.0, player.global_position.distance_to(tolga_npc.global_position) * 1.1)
 	player.set_scanner(v)
+
+
+## Arama: gösterge kapıdan Tolga'ya giden izlerden geçerek dolar; ize varınca tarayıcı ne olduğunu yazar ve sıradakini gösterir.
+## İzleri atlayıp doğruca gelen de bulur. Dönüş: göstergenin değeri
+func _iz_sur(delta: float) -> float:
+	var ben := player.global_position
+	var son := tolga_npc.global_position
+	var d_tolga := ben.distance_to(son)
+	if _iz_no < _izler.size() and d_tolga < (_izler[-1][0] as Node3D).global_position.distance_to(son):
+		_iz_no = _izler.size()
+	if _iz_no < _izler.size():
+		var iz: Array = _izler[_iz_no]
+		var n: Node3D = iz[0]
+		if Vector2(ben.x - n.global_position.x, ben.z - n.global_position.z).length() < 2.0 and ben.y < n.global_position.y + 2.5:
+			_iz_no += 1
+			_iz_bas = n.global_position
+			_seek_t = 0.0
+			Audio.sfx("radio_beep", -12.0, 1.35)
+			if player.tarayici:
+				player.tarayici._parla(n, 0.0)
+				player.tarayici.tara_bitti(tr(iz[1]), tr(iz[2]), 3.2)
+			if _seek_marked:
+				_seek_marked = false
+				hud.set_objective(tr("UI_OBJ11"))
+	var hedef: Node3D = _izler[_iz_no][0] if _iz_no < _izler.size() else tolga_npc
+	var parca := maxf(1.0, _iz_bas.distance_to(hedef.global_position))
+	var v := (_iz_no + clampf(1.0 - ben.distance_to(hedef.global_position) / parca, 0.0, 1.0)) / (_izler.size() + 1.0)
+	# 25 sn'de sıradaki ize varılmadıysa hedef işareti de çıkar
+	_seek_t += delta
+	if _seek_t > 25.0 and not _seek_marked and not _hedef_dibi:
+		_seek_marked = true
+		hud.set_objective(tr("UI_OBJ11"), hedef, 1.9 if hedef == tolga_npc else 0.4)
+	# Dibinde: hedef taramaya döner (adını söyledikten sonra "aranan kişi bu mu?" diyordu). Taramadan 13 sn dikilirse Tolga onu fark eder
+	var dip := _iz_no >= _izler.size() and d_tolga < 6.5
+	if dip != _hedef_dibi and not _busy and not _taraniyor:
+		_hedef_dibi = dip
+		if dip:
+			hud.set_objective(tr("UI_OBJ11_SCAN") if _tara_gerek() else tr("UI_OBJ11"), tolga_npc, 1.9)
+		else:
+			hud.set_objective(tr("UI_OBJ11"))
+	_yakin_t = _yakin_t + delta if dip and d_tolga < 4.5 and not _anlat and not _taraniyor and not (player.powers and player.powers.cloaked) else 0.0
+	if _yakin_t > 13.0 and not GameState.autotest:
+		_confront()
+	return v
+
+
+## Yüzleşmeden önce tarayıcıyla doğrulanır mı: tanışıyorlarsa (10A.2, 10L.3) ya da görünmez yaklaşıp baskın veriyorsa hayır
+func _tara_gerek() -> bool:
+	return not GameState.autotest and not _taradi and not _ambush and not (player.powers and player.powers.cloaked) \
+			and not str(GameState.chapter_outcomes.get(10, "")) in ["10L.3", "10A.2"] and not GameState.flags.get("buried", false)
 
 
 ## Büyük Patlama'dan (10B.3) geriye: savrulmuş toprağın çukuru, yanık kalas kırıkları, tüten yer (10B'nin bıraktığı enkaz). Top
@@ -251,6 +309,12 @@ func _build() -> void:
 	glow.light_specular = 0.0      # kanadın üstünde beyaz top gibi parlıyordu
 	door.add_child(glow)
 	_kapi_cevresi()
+	Gece.pazar_kapat(day)
+	if tolga_npc:
+		var yer: Array = {KITCHEN_TOLGA: [Vector3(-1.5, 0, 2.6), Vector3(-5.3, 0, 0.6), Vector3(-8.3, 0, -2.7)],
+			TOLGA_POS: [Vector3(0.7, 0, -5.8), Vector3(0.3, 0, -18.5), Vector3(-1.2, 0, -31.5)],
+			CANNON_TOLGA: [Vector3(1.3, 0, -1.6), Vector3(2.4, 0, -7.0), Vector3(4.6, 0, -12.0)]}[_tolga_at]
+		_izler = Gece.izler(self, yer, _tolga_at, str(GameState.chapter_outcomes.get(6, "")).begins_with("6b"))
 
 
 ## Kapı boş bozkıra çakılmış gibiydi: eşiğin çevresinde itilmiş toprak, dışa yatmış ezik ot, aralıktan yere düşen ışık, gürültüye
@@ -309,6 +373,7 @@ func _kapi_cevresi() -> void:
 		p.look_at_from_position(k + (q[1] as Vector3), Vector3(k.x, 0, k.z - 0.1) if kisi.size() != 1 else k + Vector3(-2.7, 0, -0.1), Vector3.UP)
 		p.rotate_y(PI)
 		kisi.append(p)
+	_merakli = [kisi[1], kisi[2]]
 	(kisi[0] as Person).equip("lamp")
 	(kisi[1] as Person).set_activity("sohbet_el")
 	(kisi[2] as Person).set_activity("goge_siper")
@@ -333,17 +398,27 @@ func _run() -> void:
 	var legend: bool = GameState.flags.get("flying_legend", false)
 	# Şenlik ateşleri: tarihte 26 Mayıs gecesi; burada bir ay erken (Büro bunu anomali olarak kaydeder)
 	var lines: Array = [["SPK_NIHAT", "D11_N_ILLUM"], ["SPK_MUFIDE", "D11_M_ILLUM"], ["SPK_NIHAT", "D11_N_ILLUM_2"]]
-	# Bölüm 7'de görünürken uçtuysa ordugâh bu gece "fötr şapkalı cin"i konuşuyor
+	# Bölüm 7'de görünürken uçtuysa ordugâh bu gece "fötr şapkalı cin"i konuşuyor: kapıdaki iki meraklı, oyuncu daha yanlarındayken
+	# (kalabalıktan uzaklaştıktan sonra tek bir görünmez "Tanık" kendi sorusuna cevap veriyordu)
+	var soylenti: Array = []
 	if legend:
-		lines.append_array([["SPK_WITNESS", "D11_RUMOR_1"], ["SPK_WITNESS", "D11_RUMOR_2"], ["SPK_NIHAT", "D11_N_RUMOR"]])
+		soylenti = [["SPK_WITNESS", "D11_RUMOR_1"], ["SPK_WITNESS", "D11_RUMOR_2"], ["SPK_NIHAT", "D11_N_RUMOR"]]
+	if not GameState.autotest:      # kapıya dönüktü: bakış ordugâha, izin başladığı yana çevrilir
+		var ileri: Vector3 = (_izler[0][0] as Node3D).global_position if not _izler.is_empty() else Vector3(-4.0, 0.0, -4.0)
+		Stage.oyuncu_don(player, ileri + Vector3(0, 0.9, 0), 0.0 if legend else 1.1)
+		if legend:
+			player.face(door.position + Vector3(-2.5, 1.4, 0.2))
 	if not _found:
-		await _bos_ara(lines)
+		await _bos_ara(soylenti + lines)
 		await _lost()
 	else:
 		# Arama hemen başlar: ateşler, telsiz ve söylenti oyuncu yürürken konuşulur (35-50 sn donuktu). Görevi anlatan iki söz başta;
 		# Tolga'ya varınca kalan sözler, o tarayıcıyla doğrulanırken biter
-		lines = [["SPK_MUFIDE", "D11_M_FOUND"], ["SPK_NIHAT", "D11_N_FOUND"]] + lines
+		# Bölüm 7'de form yırtıldıysa rapor hiç gitmedi: "Raporunuz işleme alındı" denmez
+		var islendi: Array = [] if GameState.flags.get("ch7_wall", "") == "torn" else [["SPK_MUFIDE", "D11_M_FOUND"]]
+		lines = soylenti + islendi + [["SPK_NIHAT", "D11_N_FOUND"]] + lines
 		phase = "seek"
+		_iz_bas = player.global_position
 		_seek_range = maxf(45.0, player.global_position.distance_to(tolga_npc.global_position) * 1.15) if tolga_npc else 45.0
 		hud.set_objective(tr("UI_OBJ11"))
 		player.frozen = false
@@ -368,6 +443,8 @@ func _yolda_anlat(lines: Array, evre: String) -> void:
 	for l: Array in lines:
 		while _mirilti and phase == evre:      # Tolga'nın mırıltısı duyulurken bekler
 			await get_tree().process_frame
+		if str(l[1]).begins_with("D11_RUMOR"):
+			_fisilda(0 if str(l[1]).ends_with("1") else 1)
 		await hud.say_chain([l])
 	_anlat = false
 
@@ -387,7 +464,7 @@ func _bos_ara(lines: Array) -> void:
 		add_child(m)
 		isaret.append(m)
 	var secim: Array = isaret.map(func(m: Marker3D) -> Array: return [func(): return m if is_instance_valid(m) else null, "", 1.4])
-	hud.set_objective(tr("UI_OBJ11"), null, 1.4, secim)
+	hud.set_objective(tr("UI_OBJ11_ARA"), null, 1.4, secim)
 	player.frozen = false
 	_yolda_anlat(lines, "ara")
 	var t := 0.0
@@ -455,12 +532,9 @@ func _confront() -> void:
 	phase = "talk"
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
-	# Önce tarayıcı Tolga'ya tutulur; yolda başlayan sözler bu sırada biter (oyuncu donup bekliyor ya da sözler düşüyordu)
-	_tara_bekler = tolga_npc != null and not GameState.autotest
-	if _tara_bekler:
-		hud.set_objective(tr("UI_OBJ11_SCAN"), tolga_npc, 1.9)
-		_on_focus(player.focus_id)
-	while _anlat or _taraniyor:
+	hud.set_prompt("")
+	# Yolda başlayan sözler biter; Tolga bu sırada hâlâ ateşin başında oturur
+	while _anlat:
 		await get_tree().process_frame
 	var was_cloaked := player.powers != null and player.powers.cloaked
 	if player.powers:
@@ -471,7 +545,13 @@ func _confront() -> void:
 		player.face(tolga_npc.global_position + Vector3(0, 1.2, 0))
 	tolga_npc.look_target = player
 	tolga_npc.set_activity("")                 # denetçiyi görünce ayağa kalkar
-	# Konuşma donuk dinlenmez (40 sn'ydi): ateşin başında gezilir, bu sırada tarayıcı Tolga'ya tutulup kim olduğu doğrulanır
+	if _tolga_at == KITCHEN_TOLGA and day.kadri:      # Kadri iki adım ötede başını kaldırmadan doğruyordu
+		day.kadri.set_activity("")
+		day.kadri.look_target = tolga_npc
+	if not GameState.autotest:
+		player.face(tolga_npc.global_position + Vector3(0, 1.3, 0))
+		await get_tree().create_timer(0.8, false).timeout      # doğrulur, sonra adı söylenir
+	# Konuşma donuk dinlenmez (40 sn'ydi): ateşin başında gezilir
 	var satir: Array = []
 	# Tolga, denetçiyi uçarken gördüyse ya da denetçi görünmezken yanında belirdiyse: ilk tepki odur (iki söz konuştuktan sonra
 	# "AAH! Nereden çıktınız?!" diyordu)
@@ -509,9 +589,7 @@ func _confront() -> void:
 		satir.append(["SPK_TOLGA", "D11_T_04" if GameState.flags.get("goat_caught", false) else "D11_T_04_GOAT"])
 	satir.append(["SPK_NIHAT", "D11_N_05"])
 	await YururSoz.oyna(hud, player, satir, tolga_npc, 6.0)
-	while _taraniyor:
-		await get_tree().process_frame
-	_tara_bekler = false
+	await _formu_uzat()
 	hud.set_objective("")
 	hud.set_prompt("")
 	player.frozen = true
@@ -562,14 +640,17 @@ func _hikmet_interrupts() -> void:
 	if not GameState.autotest:      # oyuncu peşinden koşabilir, gösterge düşer (80 sn donuk dinleniyordu)
 		phase = "kacis"
 		player.frozen = false
+		hud.set_objective(tr("UI_OBJ11_KOS"), tolga_npc, 1.9)
 	h.emote("offer")                          # cebinden kendi kâğıdını çıkarır (eli boştu)
 	await _say("SPK_HIKMET", "D11_H_07")
 	await _tolga_gone()
 	if GameState.autotest:
 		player.face(_tolga_at + Vector3(0, 1.4, 0))
 	await _n("D11_N_H_08")
+	await _kart_bekle()
 	phase = "talk"
 	hud.set_chase("", 0.0)
+	hud.set_objective("")
 	player.frozen = true
 	# Kavga Hikmet ↔ Nihat ilişkisini bir kademe düşürür (yazılan "kilit" bayrağı hiçbir yerde okunmuyordu)
 	GameState.flags["hn_rel"] = maxi(-2, int(GameState.flags.get("hn_rel", 0)) - 1)
@@ -594,21 +675,32 @@ func _niko_interrupts() -> void:
 	add_child(hen)
 	Audio.sfx("chicken", -4.0, 1.2)        # fırlatılan tavuk çığlık atar (sessizdi)
 	niko.emote("swing")
+	# Yay çizip şapkaya konar ve orada kalır (oyuncunun o anki yerinin üstünde, boşlukta asılı kalıyordu)
+	var h0 := hen.global_position
+	hen.flapping = true
 	var tw := create_tween()
-	tw.tween_property(hen, "position", player.global_position + Vector3(0, 1.9, 0), 0.6 if not GameState.autotest else 0.05)
+	tw.tween_method(func(u: float) -> void:
+		if is_instance_valid(hen):
+			hen.global_position = h0.lerp(player.camera.global_transform * Vector3(0.03, 0.2, -0.4), u) + Vector3(0, sin(u * PI) * 0.5, 0),
+		0.0, 1.0, 0.7 if not GameState.autotest else 0.05)
 	await tw.finished
+	_sapka = Gece.sapkada(player.camera, hen)
+	Audio.sfx("cloth", -8.0, 1.2)
 	player.shake(0.4)
 	# Nihat tavukla uğraşırken Tolga kaçar
 	_tolga_flee()
 	if not GameState.autotest:      # şapkasında tavukla peşinden koşabilir (17 sn donuk dinleniyordu)
 		phase = "kacis"
 		player.frozen = false
+		hud.set_objective(tr("UI_OBJ11_KOS"), tolga_npc, 1.9)
 	await _n("D11_N_NK_02")
 	await _tolga_gone()
 	await _say("SPK_NIKO", "D11_NK_03")
 	await _n("D11_N_NK_04")
+	await _kart_bekle()
 	phase = "talk"
 	hud.set_chase("", 0.0)
+	hud.set_objective("")
 	player.frozen = true
 	_outcome = "11.6"
 
@@ -620,15 +712,125 @@ func _tolga_flee() -> void:
 	if GameState.autotest and not GameState.pace:
 		tolga_npc.visible = false
 		return
-	# Koşarak uzaklaşır: adım sesleri (gerçek hızda çekimde de görünür; testte anında kayboluyordu)
-	for k in 6:
-		get_tree().create_timer(k * 0.22, false).timeout.connect(Audio.sfx_at.bind("footstep_grass_%d" % (k % 4 + 1), tolga_npc, -6.0))
-	await tolga_npc.leave(player.global_position, 18.0, 0.75, true)
+	# Bir çadırın yanından arkasına koşar, orada gözden kaybolur (18 m ötede, otağın dibinde göz önünde siliniyordu). Yanından
+	# geçerken cebinden kartviziti düşer: yetişmeye çalışan onu bulur
+	tolga_npc.look_target = null
+	tolga_npc.talking = false
+	for k in 9:
+		get_tree().create_timer(k * 0.3, false).timeout.connect(Audio.sfx_at.bind("footstep_grass_%d" % (k % 4 + 1), tolga_npc, -6.0))
+	var yol := Gece.kacis(day.cadirlar, tolga_npc.global_position, player.global_position, [CampDay.OTAG_POS])
+	for i in yol.size():
+		await Stage.walk_on_ground(tolga_npc, yol[i], CampDay.height, 5.4)
+		if not is_instance_valid(tolga_npc) or phase == "done":
+			return
+		if i == 0:
+			_kart_dus(tolga_npc.global_position)
+	for k in 6:      # hâlâ görünüyorsa koşmayı sürdürür
+		if not _goruyor(tolga_npc.global_position + Vector3(0, 1.0, 0)):
+			break
+		var ote := tolga_npc.global_position + ((tolga_npc.global_position - player.global_position) * Vector3(1, 0, 1)).normalized() * 6.0
+		await Stage.walk_on_ground(tolga_npc, ote, CampDay.height, 5.4)
+		if not is_instance_valid(tolga_npc) or phase == "done":
+			return
+	tolga_npc.visible = false
+	if phase == "kacis" and is_instance_valid(_kart):
+		hud.set_objective(tr("UI_OBJ11_KART"), _kart, 0.4)
+
+
+func _goruyor(p: Vector3) -> bool:
+	var cam := player.camera
+	return cam.is_position_in_frustum(p) and cam.global_position.distance_to(p) < 45.0 and not Gece.ortulu(day.cadirlar, cam.global_position, p)
+
+
+var _kart: Node3D
+var _sapka: Node3D
+var _merakli: Array = []
+
+func _kart_dus(p: Vector3) -> void:
+	_kart = Node3D.new()
+	add_child(_kart)
+	_kart.global_position = Vector3(p.x, CampDay.height(p.x, p.z), p.z)
+	var k := Handover.card_model("sigorta")
+	k.scale = Vector3.ONE * 1.35
+	k.position = Vector3(0, 0.035, 0)
+	k.rotation = Vector3(0.2, 0.5, 0.1)
+	_kart.add_child(k)
+	Props.interactable(_kart, "kart", Vector3(1.0, 0.6, 1.0), Vector3(0, 0.25, 0))
+
+
+## Sözler bitince, karta doğru koşan oyuncu onu alabilsin (en çok 9 sn; uzaktaysa beklenmez)
+func _kart_bekle() -> void:
+	var t := 0.0
+	while not GameState.autotest and is_instance_valid(_kart) and t < 9.0 and player.global_position.distance_to(_kart.global_position) < 16.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	if _kart_alindi and not GameState.autotest:
+		await get_tree().create_timer(1.6, false).timeout
+
+
+var _kart_alindi := false
+
+func _kart_al() -> void:
+	_kart_alindi = true
+	_kart.queue_free()
+	_kart = null
+	hud.set_prompt("")
+	hud.set_objective("")
+	Audio.sfx("newspaper", -12.0, 1.5)
+	player.duck(0.3, 0.7)
+	player.show_prop("tolga_card", 3.0)
+
+
+## Görevin eşyası oyuna girer: form Tolga'ya uzatılır, bakar, boş geri verir ("Form Z-1453'ü doldurtun" deniyor, form 3 sn görünüyordu)
+var _form_bekler := false
+
+func _formu_uzat() -> void:
+	if GameState.autotest or tolga_npc == null:
+		return
+	_form_bekler = true
+	hud.set_objective(tr("UI_OBJ11_FORM"), tolga_npc, 1.5)
+	player.show_prop("form", 90.0)
+	_on_focus(player.focus_id)
+	var t := 0.0
+	while _form_bekler and t < 14.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	_form_bekler = false
+	hud.set_objective("")
+	hud.set_prompt("")
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	if player.global_position.distance_to(tolga_npc.global_position) > 1.7:
+		await Stage.walk_player(player, tolga_npc.global_position, 1.35, tolga_npc.global_position + Vector3(0, 1.4, 0), 4.0)
+	player.face(tolga_npc.global_position + Vector3(0, 1.35, 0))
+	var f := Handover.form_model()
+	await Handover.pass_to(self, player, tolga_npc, f, true)
+	await get_tree().create_timer(1.7, false).timeout
+	if not is_instance_valid(f):
+		f = Handover.form_model()
+	await Handover.take_from(self, player, tolga_npc, f, "form", 4.0)
+
+
+## Söylentiyi kapıdaki iki meraklı sırayla söyler: konuşanın işareti birinden öbürüne geçer
+func _fisilda(i: int) -> void:
+	for k in _merakli.size():
+		var p: Person = _merakli[k]
+		if not is_instance_valid(p):
+			continue
+		if k == i:
+			p.set_meta("spk", "SPK_WITNESS")
+			p.set_activity("sohbet_el")
+		else:
+			if p.has_meta("spk"):
+				p.remove_meta("spk")
+			p.set_activity("sohbet_dinle")
 
 
 func _tolga_gone() -> void:
 	var t := 0.0
-	while is_instance_valid(tolga_npc) and tolga_npc.visible and t < 4.0:
+	while is_instance_valid(tolga_npc) and tolga_npc.visible and t < 9.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -637,7 +839,8 @@ func _tolga_gone() -> void:
 
 ## ⏱ Nihat'ın kararı.
 func _nihat_decides() -> void:
-	player.show_prop("form", 3.0)            # "Elinde form": Z-1453 kadrajda (Nihat'ın eli boştu)
+	if GameState.autotest:
+		player.show_prop("form", 3.0)        # "Elinde form": Z-1453 kadrajda (oyunda _formu_uzat'tan geri alınan form)
 	await _n("D11_N_DECIDE")
 	var pick: int = {"arrest": 0, "escape": 0, "persuade": 0, "help": 2, "helpwall": 2}.get(GameState.autotest_variant, 1)
 	var c := await hud.choose(["UI_CH11_ARREST", "UI_CH11_RELEASE", "UI_CH11_HELP"], 10.0, pick)
@@ -697,8 +900,9 @@ func _switch_to_tolga() -> void:
 	var nihat_spot := player.global_position
 	nihat_npc = Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true,
 		"hair": Color("3a2a1e"), "skin": Color("ecb892")})
-	nihat_npc.position = Vector3(nihat_spot.x, 0, nihat_spot.z)
 	add_child(nihat_npc)
+	# Ateşin yanında durur, ateş ikisinin yanında kalır (oyuncunun yerine konunca alevlerin içinde beliriyordu)
+	nihat_npc.global_position = _nihat_yeri(nihat_spot)
 	tolga_npc.visible = false
 	player.hand_style = "tolga"
 	player.hand.queue_free()
@@ -709,6 +913,9 @@ func _switch_to_tolga() -> void:
 	player.global_position = _tolga_at + Vector3(0, 0.05, 0)
 	player.face(nihat_npc.global_position + Vector3(0, 1.5, 0))
 	nihat_npc.look_target = player
+	nihat_npc.face_toward(player.global_position)
+	if nihat_npc.rig:      # Z-1453 elinde kalır (elleri boştu, "(Formu indirir)" denince yoktan kâğıt çıkıyordu)
+		nihat_npc.rig.hold_item(Handover.form_model(), false, false)
 	hud.set_nihat_mode(false)
 	hud.set_fez(GameState.flags.get("fez", true))
 	hud.set_signal(GameState.telsiz_bag)
@@ -720,9 +927,66 @@ func _switch_to_tolga() -> void:
 
 func _tolga_released() -> void:
 	await _say("SPK_NIHAT", "D11_N_RELEASE" if _to_sultan() else "D11_N_RELEASE_ALT")
+	_nihat_gider()
 	await _t("D11_T_RELEASE")
+	await _uzaklassin()
 	GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 1
 	_outcome = "11.2"
+
+
+## Bırakan Nihat formu cebine koyup saha kapısına yürür; Tolga serbesttir (karar verilince ikisi de kıpırdamadan kararıyordu)
+func _nihat_gider() -> void:
+	if not is_instance_valid(nihat_npc):
+		return
+	Handover.release(nihat_npc)
+	if Stage.fast():
+		return
+	nihat_npc.look_target = null
+	player.frozen = false
+	Stage.walk_on_ground(nihat_npc, door.global_position + Vector3(0, 0, -1.2), CampDay.height, 1.5)
+
+
+func _uzaklassin() -> void:
+	var t := 0.0
+	while not Stage.fast() and t < 5.0 and nihat_npc.global_position.distance_to(player.global_position) < 11.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+
+
+## Yüzleşmede Nihat'ın yeri: Tolga'dan 1,9 m, ateşe en az 1,3 m, boş zeminde; oyuncunun bıraktığı yere en yakını
+func _nihat_yeri(eski: Vector3) -> Vector3:
+	var ates := _ates()
+	var yonu := ((ates - _tolga_at) * Vector3(1, 0, 1)).normalized() if ates != Vector3.INF else Vector3.FORWARD
+	var en := INF
+	var sec := Vector3(eski.x, CampDay.height(eski.x, eski.z), eski.z)
+	for k in range(-11, 12):
+		if absi(k) < 4:      # ateş arada kalmasın: en az 60° yanda
+			continue
+		var p := _tolga_at + yonu.rotated(Vector3.UP, k * PI / 12.0) * 1.9
+		p.y = CampDay.height(p.x, p.z)
+		var puan := p.distance_to(eski)
+		if ates != Vector3.INF and Vector2(p.x - ates.x, p.z - ates.z).length() < 1.3 or puan >= en or not _bos_mu(nihat_npc, p):
+			continue
+		en = puan
+		sec = p
+	return sec
+
+
+func _bos_mu(kim: Node3D, p: Vector3) -> bool:
+	if not Stage._acik_mi(kim, p):
+		return false
+	for l in day.lights:      # meşale ve ateş dibi
+		if is_instance_valid(l) and l is Node3D and Vector2(l.global_position.x - p.x, l.global_position.z - p.z).length() < 0.9:
+			return false
+	for q: Node3D in [day.kadri, day.urban, hikmet_npc]:
+		if is_instance_valid(q) and q.visible and q.global_position.distance_to(p) < 0.9:
+			return false
+	return true
+
+
+func _ates() -> Vector3:
+	return {KITCHEN_TOLGA: KITCHEN_TOLGA + KITCHEN_FIRE, TOLGA_POS: FIRE_POS, CANNON_TOLGA: CANNON_TOLGA + Vector3(-2.0, 0.0, 1.4)}.get(_tolga_at, Vector3.INF)
 
 
 func _tolga_helped() -> void:
@@ -767,6 +1031,7 @@ func _tolga_arrested() -> void:
 				keys.append("UI_CH11_T_" + opt.to_upper())
 				ids.append(opt)
 		var want: String = plan[mini(turn, plan.size() - 1)]
+		get_tree().process_frame.connect(_gosterge_acik, CONNECT_ONE_SHOT)
 		var c := await hud.choose(keys, 9.0, maxi(0, ids.find(want)))
 		if c < 0:
 			await _say("SPK_NIHAT", "D11_N_T_SILENT")
@@ -780,11 +1045,7 @@ func _tolga_arrested() -> void:
 				await _arrested()
 				return
 			"run":
-				# Tolga gerçekten koşar: Nihat'tan uzağa birkaç adım, adım sesleri; yakalanırsa omzundan tutulur
-				var away := player.global_position - nihat_npc.global_position
-				away.y = 0.0
-				away = away.normalized() if away.length() > 0.1 else -player.global_transform.basis.z
-				# Arkasını dönüp koşar (kamera Nihat'a dönük geri geri kayıyordu); yakalanacaksa Nihat bir adımda önüne geçer
+				# Oyuncu gerçekten koşar (_kos): ateşin yanından karanlığa. Yakalanacaksa Nihat iki saniye sonra önündedir
 				# Telefon varsa önce flaş: Nihat bir an kamaşır, gözünü kapatır (kaçış bir eşyaya bağlanır, şans +10)
 				if "phone" in GameState.bag and GameState.charge("phone") > 0:
 					player.hand_gesture("show")
@@ -794,21 +1055,7 @@ func _tolga_arrested() -> void:
 					_persuade = minf(100.0, _persuade + 10.0)
 					_show_persuade()
 					await Handover.wait(self, 0.5)
-				player.face(player.global_position + away * 6.0 + Vector3(0, 1.5, 0))
-				var fast := GameState.autotest and not GameState.pace
-				var dash := create_tween()
-				dash.tween_property(player, "global_position", player.global_position + away * (4.0 if _persuade >= 50.0 else 1.6),
-						0.05 if fast else 0.9)
-				if _persuade < 50.0:
-					var ahead := player.global_position + away * 2.6
-					ahead.y = nihat_npc.global_position.y
-					create_tween().tween_property(nihat_npc, "global_position", ahead, 0.05 if fast else 0.8)
-				for k in 4:
-					get_tree().create_timer(k * 0.2, false).timeout.connect(Audio.sfx.bind("footstep_grass_%d" % (k + 1), -8.0))
-				await _t("D11_T_RUN")
-				if _persuade < 50.0:
-					player.shake(0.35)
-				player.face(nihat_npc.global_position + Vector3(0, 1.5, 0))     # dönüp bakar (kaçarken arkasından bakan Nihat)
+				await _kos(_persuade >= 50.0)
 				if _persuade >= 50.0:
 					await _say("SPK_NIHAT", "D11_N_RUN_OK")
 					GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 1
@@ -819,6 +1066,7 @@ func _tolga_arrested() -> void:
 				return
 			"honest":
 				await _t("D11_T_HONEST")
+				_formu_indir()
 				await _say("SPK_NIHAT", "D11_N_HONEST")
 				_add_persuade(20.0)
 			"insurance":
@@ -829,18 +1077,25 @@ func _tolga_arrested() -> void:
 				var k := "D11_N_ITEM_" + pick.to_upper()
 				# Eşya elde gösterilir; leblebi, termos, kolonya Nihat'ın eline geçer (hiçbiri görünmüyordu)
 				if pick in ["chickpeas", "thermos", "cologne"]:
+					Handover.release(nihat_npc)      # bir el iki şey tutmaz: form iner, eşya bırakılınca geri çıkar
 					await Handover.pass_to(self, player, nihat_npc, Handover.item_model(pick))
 				else:
 					player.show_prop(pick, 2.4)
 					player.hand_gesture("show")
 				await _say("SPK_NIHAT", k if tr(k) != k else "D11_N_ITEM_ANY")
-				Handover.release(nihat_npc)
+				if pick in ["chickpeas", "thermos", "cologne"]:
+					Handover.release(nihat_npc)
+					if nihat_npc.rig:
+						nihat_npc.rig.hold_item(Handover.form_model(), false, false)
 				_add_persuade(15.0 if pick == "chickpeas" else 5.0)
 				if pick in ["chickpeas", "thermos", "cologne"]:
 					GameState.spend(pick, {"chickpeas": "nihat_leb_11", "thermos": "nihat_tea_11", "cologne": "nihat_cologne_11"}[pick])
 				Quests.menuden(hud, "nihat", pick)
 		if _persuade >= 70.0:
 			await _say("SPK_NIHAT", "D11_N_GIVE_UP")
+			hud.set_chase("", 0.0)
+			_nihat_gider()
+			await _uzaklassin()
 			GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 1
 			_outcome = "11.2"
 			hud.set_chase("", 0.0)
@@ -851,9 +1106,13 @@ func _tolga_arrested() -> void:
 
 func _arrested() -> void:
 	hud.set_chase("", 0.0)
-	# Kelepçe: iki metal tık, Tolga'nın elleri öne (sessizdi)
-	Audio.sfx("kick_metal", -12.0, 1.9)
-	get_tree().create_timer(0.35, false).timeout.connect(Audio.sfx.bind("kick_metal", -12.0, 2.1))
+	# Bilek formla bağlanır: kâğıt hışırtısı ve düğüm ("kelepçe yerine" denirken iki metal kelepçe sesi çalıyordu)
+	Audio.sfx("newspaper", -8.0, 1.25)
+	get_tree().create_timer(0.7, false).timeout.connect(Audio.sfx.bind("cloth", -8.0, 0.8))
+	if _tolga_at == KITCHEN_TOLGA and day.kadri:
+		day.kadri.look_target = player
+	if is_instance_valid(nihat_npc):
+		Handover.release(nihat_npc)
 	# Nihat yanına gelip bileğine uzanır (kendi yerinden bağlıyordu)
 	if is_instance_valid(nihat_npc) and nihat_npc.visible:
 		await Stage.approach(nihat_npc, player.global_position, 1.0, 1.8)
@@ -866,9 +1125,123 @@ func _arrested() -> void:
 	cuff.position = Vector3(0.13, -0.1, -0.36)       # altyazının üstünde, elin yanında (altyazının altında kalıyordu)
 	cuff.rotation = Vector3(0.9, 0.2, 0)
 	await _say("SPK_NIHAT", "D11_N_CUFF")
-	await _t("D11_T_CUFF")
+	await _kapiya_goturur()
 	GameState.flags["tolga_arrested"] = true
 	_outcome = "11.1"
+
+
+## Tutuklanan Tolga son sözünü saha kapısına yürürken söyler, ışıkta kararır ("Bekleme Salonu" deniyor, kapıya adım atılmıyordu)
+func _kapiya_goturur() -> void:
+	if Stage.fast() or not is_instance_valid(nihat_npc):
+		await _t("D11_T_CUFF")
+		return
+	await hud.fade_to(1.0, 0.35)
+	var k := door.global_position
+	player.global_position = Vector3(k.x + 0.35, CampDay.height(k.x + 0.35, k.z - 7.4) + 0.05, k.z - 7.4)
+	nihat_npc.look_target = null
+	nihat_npc.global_position = Vector3(k.x - 0.8, CampDay.height(k.x - 0.8, k.z - 6.6), k.z - 6.6)
+	player.face(k + Vector3(0, 1.3, 0))
+	hud.fade_to(0.0, 0.4)
+	Stage.walk_on_ground(nihat_npc, k + Vector3(-0.62, 0, -1.2), CampDay.height, 1.35)
+	player.move_mode = "script"
+	player.frozen = false
+	player.script_velocity = Vector3(0, 0, 1.35)
+	get_tree().create_timer(4.2, false).timeout.connect(func() -> void:
+		if is_instance_valid(player):
+			player.script_velocity = Vector3.ZERO)
+	await _t("D11_T_CUFF")
+	Audio.sfx("door_metal", -8.0)
+	player.script_velocity = Vector3.ZERO
+	player.move_mode = "walk"
+	player.frozen = true
+
+
+## Kaçış: oyuncu üç dört saniye gerçekten koşar (düz çizgide, tezgâhın içinden kaydırılıyordu). İkna 50'nin altındaysa Nihat
+## göz kırpınca önündedir ("Denetçiler koşmaz, zaten oradadır"); üstündeyse arkasından bakar, oyuncu geri dönmez
+func _kos(kurtulur: bool) -> void:
+	var bas := player.global_position
+	var yer := _kos_yeri()
+	if Stage.fast():
+		player.global_position = Vector3(yer.x, bas.y, yer.z)
+		await _t("D11_T_RUN")
+		return
+	var soz := [false]
+	var soyle := func() -> void:
+		await _t("D11_T_RUN")
+		soz[0] = true
+	soyle.call()
+	Handover.release(nihat_npc)
+	hud.set_objective(tr("UI_OBJ11_KAC"), yer + Vector3(0, 0.2, 0), 1.0)
+	await Stage.oyuncu_don(player, yer + Vector3(0, 1.4, 0), 0.35)
+	player.frozen = false
+	var t := 0.0
+	while t < (7.0 if kurtulur else 1.9):
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if kurtulur and t > 2.5 and player.global_position.distance_to(nihat_npc.global_position) > 10.0:
+			break
+	hud.set_objective("")
+	while not soz[0]:
+		await get_tree().process_frame
+	if kurtulur:
+		return
+	# Göz kırpma: karanlık açılınca Nihat bir adım önündedir, açık zeminde
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	await hud.fade_to(1.0, 0.09)
+	var on := (-player.global_transform.basis.z * Vector3(1, 0, 1)).normalized()
+	var p := player.global_position + on * 1.25
+	for k in [0, 1, -1, 2, -2, 3, -3, 4]:
+		var q := player.global_position + on.rotated(Vector3.UP, k * PI / 5.0) * 1.25
+		if _bos_mu(nihat_npc, q):
+			p = q
+			break
+	nihat_npc.global_position = Vector3(p.x, CampDay.height(p.x, p.z), p.z)
+	nihat_npc.face_toward(player.global_position)
+	nihat_npc.look_target = player
+	player.face(nihat_npc.global_position + Vector3(0, 1.5, 0))
+	player.shake(0.35)
+	await hud.fade_to(0.0, 0.12)
+
+
+## Kaçılacak yer: ateşin öbür yanı, 13 m ötede, Nihat'tan uzak ve yolu açık olan yön
+func _kos_yeri() -> Vector3:
+	var bas := player.global_position
+	var nihat := nihat_npc.global_position
+	var ters := ((bas - nihat) * Vector3(1, 0, 1)).normalized()
+	var en := -INF
+	var sec := bas + ters * 6.0
+	var uzay := get_world_3d().direct_space_state
+	for k in 16:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 16.0)
+		if d.dot(ters) < -0.3:      # Nihat'ın üstüne koşmaz
+			continue
+		var h := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(bas + Vector3(0, 0.6, 0), bas + d * 13.0 + Vector3(0, 0.6, 0), 1, [player.get_rid()]))
+		var uz := 13.0 if h.is_empty() else bas.distance_to(h["position"])
+		var ates := _ates()
+		if ates != Vector3.INF and Vector2(ates.x, ates.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(ates.x, ates.z), Vector2(bas.x, bas.z), Vector2(bas.x, bas.z) + Vector2(d.x, d.z) * 13.0)) < 0.9:
+			continue
+		var puan := uz + 2.5 * d.dot(ters)
+		if puan > en:
+			en = puan
+			sec = bas + d * minf(uz - 0.8, 12.0)
+	return sec
+
+
+## "(Formu indirir)": elindeki kâğıt iner; uzatma jesti oynamaz
+func _formu_indir() -> void:
+	var rg := nihat_npc.rig if is_instance_valid(nihat_npc) else null
+	if rg == null or rg._held == null or Stage.fast():
+		return
+	nihat_npc._busy = true
+	var tw := nihat_npc.create_tween().set_parallel(true)
+	tw.tween_property(rg.arm_r, "rotation", Vector3(-0.15, 0, -0.18), 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(rg.elbow_r, "rotation:x", -0.35, 0.7).set_trans(Tween.TRANS_SINE)
+	get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
+		if is_instance_valid(nihat_npc):
+			nihat_npc._busy = false)
 
 
 func _add_persuade(v: float) -> void:
@@ -883,7 +1256,39 @@ func _item_rank(id: String, held: String) -> int:
 
 
 func _show_persuade() -> void:
+	_esik_ciz()
 	hud.set_chase(tr("UI_CH11_PERSUADE") % int(_persuade), _persuade / 100.0, false, false)    # ikna göstergesi: dolması iyi (%60 üstünde kızarıyordu), müzik değişmez
+
+
+## Eşikler göstergede: 50'de kaçış, 70'te bırakma. Sonuç şans değil, oyuncu neye ulaşması gerektiğini görsün
+var _esikler: Array = []
+
+func _esik_ciz() -> void:
+	if not _esikler.is_empty():
+		return
+	var iz := hud._chase_track
+	iz.custom_minimum_size.y = 38.0
+	for e: Array in [[0.5, "UI_CH11_ESIK_KAC"], [0.7, "UI_CH11_ESIK_BIRAK"]]:
+		var x := 6.0 + 348.0 * float(e[0])
+		var c := ColorRect.new()
+		c.color = Color("f2e6c9")
+		c.position = Vector2(x - 1.0, 2.0)
+		c.size = Vector2(2.0, 16.0)
+		iz.add_child(c)
+		var l: Label = hud._label(tr(e[1]), 14, Color("f2e6c9"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.size = Vector2(90.0, 18.0)
+		l.position = Vector2(x - 45.0, 18.0)
+		hud._outline(l, 5)
+		iz.add_child(l)
+		_esikler.append_array([c, l])
+
+
+## Gösterge seçim yapılırken de açık kalır (tam karar anında gizleniyordu)
+func _gosterge_acik() -> void:
+	if hud._choice_box.visible:
+		hud._chase_box.visible = true
+		hud._place_choices.call_deferred()
 
 
 # ================================================================ bölüm sonu
@@ -972,25 +1377,36 @@ func _make_chart() -> Flowchart:
 # ================================================================ etkileşim
 
 func _on_focus(id: String) -> void:
-	hud.set_prompt(tr("UI_PROMPT3_SCAN") if id == "tolga" and _tara_bekler
-		else (tr("UI_PROMPT11_TOLGA") if id == "tolga" and phase == "seek" and not _busy else ""))
+	var s := ""
+	if id == "tolga" and _form_bekler:
+		s = tr("UI_PROMPT11_FORM")
+	elif id == "tolga" and phase == "seek" and not _busy and not _taraniyor:
+		s = tr("UI_PROMPT3_SCAN") if _tara_gerek() else tr("UI_PROMPT11_TOLGA")
+	elif id == "kart" and is_instance_valid(_kart):
+		s = tr("UI_PROMPT11_KART")
+	hud.set_prompt(s)
 
 
 func _on_interact(id: String) -> void:
-	if id == "tolga" and _tara_bekler:
-		_tolga_tara()
-	elif id == "tolga" and phase == "seek":
+	if id == "kart" and is_instance_valid(_kart):
+		_kart_al()
+	elif id == "tolga" and _form_bekler:
+		_form_bekler = false
+	elif id == "tolga" and phase == "seek" and not _busy and not _taraniyor:
+		if _tara_gerek():
+			await _tolga_tara()
 		_confront()
 
 
-## Aranan kişi bulununca tarayıcı son kez çıkar: adı ve yılı ekranda yazar, sonra cebe girer. Konuşma bu sırada sürer
-var _tara_bekler := false
+## Aranan kişi önce tarayıcıyla doğrulanır: adı ve yılı ekranda yazar; sonra Tolga döner, "Bay Tolga" o an söylenir
+var _taradi := false
 var _taraniyor := false
 
 func _tolga_tara() -> void:
-	_tara_bekler = false
+	_taradi = true
 	_taraniyor = true
 	hud.set_objective("")
+	hud.set_prompt("")
 	player.tarayici_ac(true)
 	var ta := player.tarayici
 	if ta:
@@ -1002,7 +1418,7 @@ func _tolga_tara() -> void:
 			await get_tree().create_timer(0.2, false).timeout
 		hud.set_prompt("")
 		ta.tara_bitti(tr("SPK_TOLGA"), tr("UI_CH11_SCAN_ALT"), 4.0)
-		await get_tree().create_timer(3.4, false).timeout
+		await get_tree().create_timer(2.2, false).timeout
 	_taraniyor = false
 
 
