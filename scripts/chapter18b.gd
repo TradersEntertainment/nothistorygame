@@ -213,20 +213,22 @@ func _build() -> void:
 	# Namlu muylu ekseninde (elle nişan): Pivot, ağzında Muzzle (-Z dışarı, köprüye doğru)
 	var pv := Node3D.new()
 	pv.name = "Pivot"
-	pv.position = Vector3(0, 0.7, 0.2)
+	pv.position = Vector3(0, 0.7, 0.2 - MUYLU_Z)      # tam muylunun ekseninde: namlu kalkıp inerken mil yuvasında kalır
 	gun.add_child(pv)
-	Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, -0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
-	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
+	Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, MUYLU_Z - 0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
+	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, MUYLU_Z - 1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
-	mz.position = Vector3(0, 0, -1.36)
+	mz.position = Vector3(0, 0, MUYLU_Z - 1.36)
 	pv.add_child(mz)
-	EsyaModel.top_kucuk(gun, pv)      # G28: yeni modeller açıkken kundak ve namlu modelle (nişan, ateş noktası aynı)
+	EsyaModel.top_kucuk(gun, pv)      # G28: yeni modeller açıkken namlu modelle (nişan, ateş noktası aynı)
+	if EsyaModel.acik():
+		_yatak_kur(pv)
 	for k in 3:
 		var gl := Node3D.new()
-		gl.position = Vector3([1.74, 2.02, 1.88][k], WALK_Y + 0.14, WALL_Z + [0.4, 0.42, 0.65][k])
+		gl.position = Vector3([1.8, 1.965, 1.88][k], WALK_Y + GULLE_R + 0.01, WALL_Z + [0.42, 0.42, 0.565][k])
 		add_child(gl)
-		EsyaModel.gulle(Props.ball(gl, 0.13, Vector3.ZERO, Color("8a8480"), Vector3.ONE, 8))
+		EsyaModel.gulle(Props.ball(gl, GULLE_R, Vector3.ZERO, Color("8a8480"), Vector3.ONE, 8))
 		_gulleler.append(gl)
 	# Barut fıçısı torbaların yanında ("Barut fıçısına git" deniyordu, ortada yalnız torba vardı)
 	if MU.esya(self, "esya_barut_fici", Vector3(-5.05, WALK_Y + 0.02, WALL_Z + 0.75), Vector3(0.62, 0.78, 0.62), 40.0) == null:
@@ -237,9 +239,9 @@ func _build() -> void:
 	kt.set_meta("no_climb", true)
 	_kati = CollisionShape3D.new()
 	var kb2 := BoxShape3D.new()
-	kb2.size = Vector3(0.8, 0.9, 1.9)
+	kb2.size = Vector3(0.8, 0.9, 2.1)
 	_kati.shape = kb2
-	_kati.position = Vector3(0, 0.45, 0.2)
+	_kati.position = Vector3(0, 0.45, 0.05)
 	_kati.disabled = true
 	kt.add_child(_kati)
 	gun.add_child(kt)
@@ -520,10 +522,11 @@ func _usta_barut(big: bool) -> void:
 	_barut_beden = Node3D.new()
 	gunner.add_child(_barut_beden)
 	_barut_beden.position = Vector3(0, 1.02, 0.36)
-	var b: Node3D = gun_crew._item_mesh("powder")
-	b.scale = Vector3.ONE * (1.3 if big else 0.78)
+	var b := _kese(big)
+	b.rotation.y = PI * 0.5      # göğsünde enine, iki elinde
 	_barut_beden.add_child(b)
-	Stage.grip_hold(gunner, _barut_beden, [Vector3(-0.13, 0, 0), Vector3(0.13, 0, 0)], -1.0, 0.05, {"top": true})
+	var el := 0.12 if big else 0.065
+	Stage.grip_hold(gunner, _barut_beden, [Vector3(-el, 0, 0), Vector3(el, 0, 0)], -1.0, 0.05, {"eksen": Vector3.RIGHT, "r": KESE_R})
 	await _usta_git(Vector3(-1.3, 0, WALL_Z - 1.0), gun_crew.muzzle.global_position, 2.3)
 	gun_crew.help_from = gunner.global_position + Vector3(0, 1.05, 0) + gunner.global_basis.z * 0.4
 
@@ -546,6 +549,218 @@ func _usta_adim(adim: String) -> void:
 func _top_koy(k: float, yon: float) -> void:
 	gun.position = TOP_ON.lerp(TOP_GERI, k)
 	gun.rotation.y = deg_to_rad(yon)
+
+
+# ---------------------------------------------------------------- top yatağı ve barut kesesi
+
+const MUYLU_Z := 0.475      # muylunun (taşıma mili) namlu modelindeki yeri
+const GULLE_R := 0.08       # namlu deliği 18 santim
+const KESE_R := 0.075       # kese deliğe girer
+
+var _takoz: Node3D
+
+
+## 1453'ün küçük topu ağaç yatakta: iki kızak kirişi, üstünde kalın yanaklar, muylu iki dayak arasındaki yuvada, iple bağlı;
+## kuyruğun altında takoz. Eskiden dört küçük tekerlekli gemi kundağı (sonraki yüzyıllar) ters konmuştu: yuvası arkada
+## boş duruyor, mil önünde havada kalıyordu.
+func _yatak_kur(pv: Node3D) -> void:
+	for c in gun.get_children():
+		if c != pv:
+			c.queue_free()
+	var mese := Color("5e4630")
+	var koyu := Color("4c3826")
+	var z := pv.position.z
+	var l: Array = []
+	for s: float in [-1.0, 1.0]:
+		l.append([Vector3(0.17, 0.2, 2.1), Vector3(s * 0.295, 0.1, -0.03), koyu, Vector3(0, s * 0.4, 0)])
+		l.append([Vector3(0.105, 0.25, 1.74), Vector3(s * 0.288, 0.32, -0.03), mese, Vector3(0, 0, s * 0.6)])
+		l.append([Vector3(0.1, 0.205, 1.4), Vector3(s * 0.287, 0.538, -0.1), mese.lightened(0.05), Vector3.ZERO])
+		# Muylu yuvası: önünde ve ardında dayak
+		l.append([Vector3(0.1, 0.14, 0.32), Vector3(s * 0.287, 0.709, z - 0.055 - 0.16), mese.darkened(0.06), Vector3(0, 0, 0)])
+		l.append([Vector3(0.1, 0.15, 0.4), Vector3(s * 0.287, 0.713, z + 0.055 + 0.2), mese, Vector3(0, 0, 0)])
+	for q: Array in [[-0.84, 0.0], [-0.1, 1.0], [0.72, -1.0]]:
+		l.append([Vector3(0.94, 0.12, 0.17), Vector3(0, 0.165, q[0]), koyu.lightened(0.04), Vector3(0, q[1], 0)])
+	l.append([Vector3(0.52, 0.12, 0.17), Vector3(0, 0.36, 0.78), koyu, Vector3.ZERO])
+	MU.kalaslar(gun, l)
+	# Mil yuvasına iple bağlı: ip milin üstünden geçer, yanağı sarar
+	for s: float in [-1.0, 1.0]:
+		var ip: Array = []
+		for t in 3:
+			var zz := z - 0.028 + t * 0.026
+			for n: Vector2 in [Vector2(0.224, 0.42), Vector2(0.222, 0.66), Vector2(0.236, 0.752), Vector2(0.287, 0.764), Vector2(0.342, 0.75), Vector2(0.353, 0.64), Vector2(0.353, 0.42),
+					Vector2(0.346, 0.212), Vector2(0.23, 0.212)]:
+				ip.append(Vector3(s * n.x, n.y, zz))
+		Stage.rope_to(Stage.rope(gun, Vector3.ZERO, Vector3.UP, 0.0, 0.012, Color("9a8052")), ip)
+	_takoz = Node3D.new()
+	gun.add_child(_takoz)
+	MU.kalaslar(_takoz, [[Vector3(0.19, 0.085, 0.5), Vector3(0, 0, 0), mese.lightened(0.1), Vector3.ZERO]])
+	_takoz_yerles()
+
+
+## Takozun ucu namlu kuyruğunun altında, gerisi arka kirişte: namlu kalkıp indikçe takoz da sürülür
+func _takoz_yerles() -> void:
+	if not is_instance_valid(_takoz):
+		return
+	var pv := gun.get_node("Pivot") as Node3D
+	var kuyruk := gun.to_local(pv.to_global(Vector3(0, -0.186, MUYLU_Z + 0.27)))
+	var uc := Vector3(0, kuyruk.y - 0.05, kuyruk.z)
+	var arka := Vector3(0, 0.468, 0.84)
+	_takoz.transform = Transform3D(Basis.looking_at((uc - arka).normalized(), Vector3.UP), uc + (arka - uc).normalized() * 0.2)
+
+
+func _namluya_bakiyor() -> bool:
+	var goz := player.camera.global_position
+	var on := -player.camera.global_basis.z
+	for geri: float in [-0.1, 0.35]:
+		if on.angle_to(gun_crew.muzzle.to_global(Vector3(0, 0, geri)) - goz) < deg_to_rad(24.0):
+			return true
+	return false
+
+
+## Kese ve tapa iki elde, göğsün önünde; ikisi de namlu deliğinin boyunda
+func _ele_yerles(h: Node3D) -> void:
+	h.set_meta("olcu", true)
+	player.free_hold = Vector3.INF
+	gun_crew._two_hands = true
+	if gun_crew.carrying == "wad":
+		h.scale = Vector3.ONE * 0.55
+		h.position = Vector3(0, -0.27, -0.56)
+		player.hold_both(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), h)
+		return
+	for c in h.get_children():
+		c.queue_free()
+	h.add_child(_kese(_buyuk))
+	h.position = Vector3(0, -0.25, -0.6)
+	h.rotation = Vector3(-0.12, 0.35, 0)
+	var u := 0.11 if _buyuk else 0.05
+	player.avuclarla(Vector3(-0.055, -0.06, u), Vector3(0.055, -0.06, -u), h)
+
+
+static var _kese_ag := {}
+static var _bez_mal: StandardMaterial3D
+
+## Barut kesesi: namlu deliğinden ince uzun bez kese, ağzı büzülüp iple bağlı (+Z'de). Çok barut iki kat uzun
+static func _kese(cok: bool) -> Node3D:
+	var boy := 0.5 if cok else 0.28
+	var k := Node3D.new()
+	k.name = "Kese"
+	if not _kese_ag.has(cok):
+		_kese_ag[cok] = _kese_agi(boy)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _kese_ag[cok]
+	mi.material_override = _bez()
+	k.add_child(mi)
+	var bz := boy * 0.5 - 0.075
+	var ip: Array = []
+	for i in 31:
+		var a := i / 30.0 * TAU * 2.5
+		ip.append(Vector3(cos(a) * 0.031, sin(a) * 0.031, bz - 0.006 + 0.012 * i / 30.0))
+	ip.append_array([Vector3(-0.05, -0.012, bz + 0.012), Vector3(-0.066, -0.05, bz + 0.004), Vector3(-0.069, -0.086, bz - 0.012)])
+	Stage.rope_to(Stage.rope(k, Vector3.ZERO, Vector3.UP, 0.0, 0.0042, Color("7a6038")), ip)
+	return k
+
+
+static func _kese_agi(boy: float) -> ArrayMesh:
+	const YAN := 32
+	var gr := FastNoiseLite.new()
+	gr.seed = 1453
+	gr.frequency = 1.0
+	var bz := boy - 0.075      # boğum (dipten)
+	var hal: Array = []        # [dipten uzaklık, yarıçap, büzgü]
+	for i in 9:
+		var a := i / 8.0 * PI * 0.5
+		hal.append([0.045 * (1.0 - cos(a)), KESE_R * maxf(sin(a), 0.02), 0.0])
+	var n := int(ceilf((bz - 0.045) / 0.016))
+	for i in range(1, n + 1):
+		var z := lerpf(0.045, bz, float(i) / n)
+		var d := smoothstep(bz - 0.075, bz, z)
+		hal.append([z, lerpf(KESE_R, 0.026, d * d * (3.0 - 2.0 * d) if d < 1.0 else 1.0), smoothstep(bz - 0.13, bz - 0.01, z)])
+	for q: Array in [[0.012, 0.03, 1.3], [0.03, 0.043, 1.6], [0.052, 0.052, 1.9], [0.07, 0.054, 2.1], [0.075, 0.048, 2.0], [0.062, 0.03, 1.4], [0.045, 0.004, 0.5]]:
+		hal.append([bz + q[0], q[1], q[2]])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for h in hal.size():
+		var z: float = hal[h][0]
+		var b: float = hal[h][2]
+		for j in YAN + 1:
+			var a := TAU * j / YAN
+			var yon := Vector3(cos(a), sin(a), 0)
+			var r: float = hal[h][1]
+			r *= 1.0 + 0.09 * b * cos(9.0 * a + 0.6 * sin(2.0 * a)) + 0.09 * gr.get_noise_3d(yon.x * 1.4, yon.y * 1.4, z * 9.0) + 0.03 * gr.get_noise_3d(yon.x * 5.0, yon.y * 5.0, z * 30.0)
+			var p := yon * r
+			p.y = maxf(p.y, -KESE_R * 0.86)      # elde ve yerde altı biraz yassı
+			# Barut tozu: boğumda, ağzında ve yer yer gövdesinde
+			var is_ := clampf(0.1 + 0.55 * smoothstep(0.5, 1.0, b) + 0.45 * gr.get_noise_3d(yon.x * 0.8 + 7.0, yon.y * 0.8, z * 3.0), 0.0, 0.75)
+			st.set_color(Color.WHITE.lerp(Color(0.34, 0.32, 0.31), is_))
+			st.set_uv(Vector2(a * KESE_R, z) * 22.0)
+			st.add_vertex(Vector3(p.x, p.y, z - boy * 0.5))
+	for h in hal.size() - 1:
+		for j in YAN:
+			var i0 := h * (YAN + 1) + j
+			for q: int in [i0, i0 + YAN + 1, i0 + 1, i0 + 1, i0 + YAN + 1, i0 + YAN + 2]:
+				st.add_index(q)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
+
+
+## Kaba dokunmuş keten: iplikleri dokuda (renk ve kabartma), kodda üretilir
+static func _bez() -> StandardMaterial3D:
+	if _bez_mal:
+		return _bez_mal
+	const B := 128
+	var im := Image.create(B, B, true, Image.FORMAT_RGB8)
+	var yk := Image.create(B, B, true, Image.FORMAT_RGB8)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 77
+	var en: Array = []
+	for i in 64:
+		en.append(rn.randf_range(-0.09, 0.09))
+	for y in B:
+		for x in B:
+			var ix := x / 8
+			var iy := y / 8
+			var ust: bool = (ix + iy) % 2 == 0
+			var t := absf(((y if ust else x) % 8) - 3.5) / 3.5      # ipliğin ortasına uzaklık
+			var e := absf(((x if ust else y) % 8) - 3.5) / 3.5
+			var h := (1.0 - t * t) * (1.0 - 0.35 * e * e)
+			var c: float = 0.74 + 0.2 * h + float(en[iy if ust else 32 + ix]) + rn.randf_range(-0.03, 0.03)
+			im.set_pixel(x, y, Color(0.86, 0.79, 0.64) * clampf(c, 0.0, 1.1))
+			yk.set_pixel(x, y, Color(h, h, h))
+	yk.bump_map_to_normal_map(2.2)
+	im.generate_mipmaps()
+	yk.generate_mipmaps(true)
+	_bez_mal = StandardMaterial3D.new()
+	_bez_mal.albedo_texture = ImageTexture.create_from_image(im)
+	_bez_mal.vertex_color_use_as_albedo = true
+	_bez_mal.vertex_color_is_srgb = true
+	_bez_mal.normal_enabled = true
+	_bez_mal.normal_texture = ImageTexture.create_from_image(yk)
+	_bez_mal.roughness = 0.95
+	_bez_mal.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _bez_mal
+
+
+## Fıçının yanı: doldurulmuş keseler iki öbek (kısası az, uzunu çok barut), altında kalas ızgara: barut nemli taşa değmez.
+## Eskiden ağzı açık un çuvalları gibi duruyordu
+func _barut_yeri(p: Vector3) -> void:
+	var y := Node3D.new()
+	add_child(y)
+	y.position = Vector3(p.x, WALK_Y + 0.02, p.z)
+	var l: Array = []
+	for s: float in [-0.42, 0.42]:
+		l.append([Vector3(0.07, 0.06, 0.72), Vector3(s, 0.03, 0.05), Color("4c3826"), Vector3.ZERO])
+	for i in 5:
+		l.append([Vector3(1.12, 0.03, 0.125), Vector3(0, 0.075, -0.24 + i * 0.145), Color("6a5034").lightened(0.03 * (i % 3)), Vector3(0, [0.6, -0.8, 0.3, 1.0, -0.5][i], 0)])
+	MU.kalaslar(y, l)
+	# Üçer kese: ikisi yan yana, biri üstlerindeki çukurda
+	for cok: bool in [false, true]:
+		var x := 0.27 if cok else -0.3
+		for i in 3:
+			var k := _kese(cok)
+			y.add_child(k)
+			k.position = Vector3(x + [-0.08, 0.08, 0.0][i], 0.09 + (0.066 if i < 2 else 0.196), 0.05 + [0.0, 0.02, -0.02][i])
+			k.rotation = Vector3(0, [0.03, -0.05, 0.08][i], [0.0, 0.7, 0.2][i] * 0.4)
 
 
 ## Topun arkasına geçince E: Tolga topu mazgala iter, ağzı dişlerin arasından çıkar, sonra nişan alır
@@ -628,7 +843,8 @@ func _setup_gun_crew() -> void:
 	gun_crew.aim_back = 2.6
 	gun_crew.supplies = {"powder": Vector3(-4.25, WALK_Y, WALL_Z + 0.4), "ball": Vector3(1.88, WALK_Y, WALL_Z + 0.5),
 		"wad": Vector3(3.0, WALK_Y, WALL_Z - 0.3), "rammer": Vector3(-2.95, WALK_Y, WALL_Z + 1.5)}
-	gun_crew.spawn = ["powder", "wad"]
+	gun_crew.spawn = ["wad"]
+	_barut_yeri(gun_crew.supplies["powder"])
 	gun_crew.target = func() -> Vector3: return bridge_gun.global_position + Vector3(0, 0.8, 0)
 	gun_crew.hit_radius = 2.6
 	gun_crew.tolerance = 10.0
@@ -641,7 +857,8 @@ func _setup_gun_crew() -> void:
 	gun_crew.on_ground = _dosemeye_dustu
 	gun_crew.tas_hedef = true      # dolu taş gülle: alevle patlamaz, kırılır
 	gun_crew.falya = Node3D.new()
-	gun_crew.falya.position = Vector3(0, 0.24, 0.3)
+	gun_crew.falya.position = Vector3(0, 0.24, MUYLU_Z + 0.3)
+	gun_crew.gulle_r = GULLE_R      # gülle namlunun deliğine girecek boyda (26 santimdi, delik 18)
 	gun_crew.pivot.add_child(gun_crew.falya)
 	gun_crew.on_help = _usta_adim
 	gun_crew.on_aim = _topu_sur
@@ -1279,10 +1496,13 @@ func _process(delta: float) -> void:
 		var yp := gun.to_local(player.global_position)
 		if not dolum or absf(yp.x) > 0.8 or absf(yp.z - 0.2) > 1.35:
 			_kati.set_deferred("disabled", not dolum)
-	# Eldeki torba seçilen barut kadar; topun yanındaki güllelerden biri eksilir
-	if gun_crew.carrying == "powder" and is_instance_valid(gun_crew._held) and not gun_crew._held.has_meta("olcu"):
-		gun_crew._held.set_meta("olcu", true)
-		gun_crew._held.scale = Vector3.ONE * (1.3 if _buyuk else 0.78)
+	_takoz_yerles()
+	# Namluya sürme yazısı yalnız namluya bakınca çıkar (yerdeki güllelere bakarken de çıkıyordu)
+	if not GameState.autotest:
+		gun_crew.load_radius = 2.4 if gun_crew.carrying == "" or _namluya_bakiyor() else 0.0
+	# Eldeki kese seçilen barut kadar; topun yanındaki güllelerden biri eksilir
+	if gun_crew.carrying in ["powder", "wad"] and is_instance_valid(gun_crew._held) and not gun_crew._held.has_meta("olcu"):
+		_ele_yerles(gun_crew._held)
 	if gun_crew.carrying == "ball" and is_instance_valid(gun_crew._held) and not gun_crew._held.has_meta("yigindan"):
 		gun_crew._held.set_meta("yigindan", true)
 		if not _gulleler.is_empty():

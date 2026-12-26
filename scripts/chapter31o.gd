@@ -395,9 +395,11 @@ func _house_phase() -> void:
 	player.frozen = false
 	var ok := await _house_loop()
 	player.eye_height = Player.EYE
+	player.release_both()
 	player.free_hold = Vector3.INF
 	player.disable_climb()
 	balance.visible = false
+	balance.place_bottom()
 	meter.enabled = false
 	hud.set_qte("")
 	hud.set_objective("")
@@ -438,6 +440,7 @@ func _house_phase() -> void:
 			Stage.walk_on_ground(azap, Vector3(6.7, ROOM_Y, -75.3), func(_x: float, _z: float) -> float: return ROOM_Y, 0.8)
 			await get_tree().create_timer(2.3, false).timeout
 		await hud.fade_to(1.0, 0.5)
+		_ip_kaldir()
 		while azap.has_meta("stage_walk"):
 			await get_tree().process_frame
 		# Azap topallayarak kirişten geçti (Tolga önden, onu bekleyerek)
@@ -556,25 +559,159 @@ var _ip_ile := false      # indirme başladığında elde ip var mıydı (yarıd
 
 ## İp çizgisi: ince silindiri iki nokta arasına her karede yerleştirir (y ekseni a→b doğrultusunda)
 ## Sarkıtma ipinin üç parçası: eşikten çocuğa, eşikten Tolga'nın eline, koltuk altındaki halka
-func _ip_kaldir(ip: MeshInstance3D) -> void:
-	if not is_instance_valid(ip):
+# ---------------------------------------------------------------- çocuğu iple indirme
+
+## İlmek koltuk altından dolanır: göğsün çevresi, Spine02 kemiğinin ekseninde (modelden ölçüldü; önden başlar, 15°'de bir).
+## Eskiden çocuğun boynu hizasında havada duran katı bir halkaydı.
+const ILMEK: Array[Vector3] = [Vector3(0.005, 0.037, -0.117), Vector3(-0.035, 0.038, -0.112), Vector3(-0.063, 0.038, -0.102),
+	Vector3(-0.088, 0.037, -0.091), Vector3(-0.112, 0.034, -0.069), Vector3(-0.130, 0.031, -0.043), Vector3(-0.145, 0.026, -0.005),
+	Vector3(-0.152, 0.024, 0.031), Vector3(-0.145, 0.024, 0.062), Vector3(-0.124, 0.024, 0.086), Vector3(-0.093, 0.023, 0.106),
+	Vector3(-0.050, 0.021, 0.119), Vector3(0.000, 0.019, 0.125), Vector3(0.042, 0.017, 0.122), Vector3(0.082, 0.014, 0.112),
+	Vector3(0.121, 0.011, 0.098), Vector3(0.147, 0.010, 0.080), Vector3(0.159, 0.008, 0.046), Vector3(0.155, 0.010, 0.004),
+	Vector3(0.140, 0.016, -0.041), Vector3(0.113, 0.024, -0.078), Vector3(0.076, 0.031, -0.105), Vector3(0.042, 0.034, -0.114)]
+const ILMEK_DUGUM := Vector3(-0.03, 0.045, -0.142)      # düğüm göğsün önünde
+const ILMEK_KEMIK := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)), Vector3(0.005, 0.985, 0.005))      # iskelet yoksa
+const PERVAZ_Y := ROOM_Y + 0.5
+
+var _ip: MeshInstance3D          # düğümden Tolga'nın ellerine çıkan ip
+var _ilmek: Node3D
+var _ip_r := 0.012
+var _sal := 0.0
+var _el_faz := 0.0
+var _cocuk_el: Array = [Vector3(0.03, 1.1, 0.19), Vector3(0.03, 1.24, 0.2)]      # çocuğun ipi tuttuğu yerler (kendi yerelinde)
+var _bacak_tw: Tween
+
+
+func _ip_bagla() -> void:
+	var renk := Color("a08a5a") if _ip_ile else Color("93402c")
+	_ip_r = 0.012 if _ip_ile else 0.018      # 39O.1: kuyunun ipi; 39O.2: burulmuş kuşak
+	_ip = Stage.rope(_stage, Vector3.ZERO, Vector3.UP, 0.0, _ip_r, renk)
+	_ilmek = Node3D.new()
+	child.add_child(_ilmek)
+	_ilmek.transform = _gogus()
+	var cev: Array = []
+	for n: Vector3 in ILMEK:
+		cev.append(n + Vector3(n.x, 0, n.z).normalized() * _ip_r)
+	# Düğümden çıkar, göğsü dolanır, düğüme döner; üstünde iki dar sarım
+	var tur: Array = [ILMEK_DUGUM]
+	tur.append_array(cev.slice(2))
+	tur.append(cev[0])
+	tur.append(ILMEK_DUGUM + Vector3(0.004, -0.004, 0.0))
+	Stage.rope_to(Stage.rope(_ilmek, Vector3.ZERO, Vector3.UP, 0.0, _ip_r, renk), tur)
+	var sarim: Array = []
+	for i in 25:
+		var a := i / 24.0 * TAU * 2.0
+		sarim.append(ILMEK_DUGUM + Vector3(cos(a) * _ip_r * 1.7, -_ip_r * 1.4 + _ip_r * 2.6 * i / 24.0, sin(a) * _ip_r * 1.7))
+	Stage.rope_to(Stage.rope(_ilmek, Vector3.ZERO, Vector3.UP, 0.0, _ip_r * 0.85, renk), sarim)
+	child.set_meta("no_ground", true)      # ayağı boşlukta: bacağı aşağıdaki salınımdan
+	Stage.grip_hold(child, child, _cocuk_el, -1.0, 0.0, {"r": _ip_r})
+	var rg := child.rig
+	if rg == null or Stage.fast():
 		return
-	for ad: String in ["ust", "bel"]:
-		var n: Variant = ip.get_meta(ad, null)
+	_bacak_tw = child.create_tween().set_loops()
+	_bacak_tw.tween_method(func(t: float) -> void:
+		for b: Array in [[rg.leg_l, rg.knee_l, -0.34, 0.62, 0.0], [rg.leg_r, rg.knee_r, -0.14, 0.42, 2.1]]:
+			if is_instance_valid(b[0]):
+				(b[0] as Node3D).rotation.x = float(b[2]) + 0.09 * sin(t + float(b[4]))
+			if is_instance_valid(b[1]):
+				(b[1] as Node3D).rotation.x = float(b[3]) + 0.12 * sin(t + float(b[4]) - 0.8), 0.0, TAU, 3.1)
+
+
+## Göğüs kemiğinin çocuğun yerelindeki yeri (ilmek gövdeyle birlikte oynar)
+func _gogus() -> Transform3D:
+	var sk: Skeleton3D = child.get_meta("ilmek_sk") if child.has_meta("ilmek_sk") and is_instance_valid(child.get_meta("ilmek_sk")) else null
+	if sk == null:
+		for s: Skeleton3D in child.find_children("*", "Skeleton3D", true, false):
+			if s.find_bone("Spine02") >= 0:
+				sk = s
+				child.set_meta("ilmek_sk", s)
+	if sk == null:
+		return ILMEK_KEMIK
+	var t := child.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Spine02"))
+	t.basis = t.basis.orthonormalized()
+	return t
+
+
+## Her kare: ip düğümden pervazın kenarına, oradan Tolga'nın iki yumruğuna gergin; eller sırayla ileri verip geri alır
+func _ip_tik(dt: float, salar: bool) -> void:
+	if not is_instance_valid(_ip):
+		return
+	var g := _gogus()
+	_ilmek.transform = g
+	var dugum := child.to_global(g * ILMEK_DUGUM)
+	if salar:
+		_el_faz += dt * 7.0
+	var kay := sin(_el_faz) * 0.045
+	var sol := Vector3(-0.03, -0.2, -0.62 - kay)
+	var sag := Vector3(0.06, -0.255, -0.42 + kay)
+	player.iki_tut(sol, sol - sag, sag, sol - sag)
+	var a := _yumruk(player.free_hand, sol)
+	var b := _yumruk(player.hand, sag)
+	var pts: Array = [dugum]
+	var ex := HX0 - 0.005 - _ip_r
+	if a.x > ex and dugum.x < ex:
+		var t := (a.x - ex) / (a.x - dugum.x)
+		if lerpf(a.y, dugum.y, t) < PERVAZ_Y + _ip_r:
+			pts.append(Vector3(ex, PERVAZ_Y + _ip_r, lerpf(a.z, dugum.z, t)))
+	pts.append_array([a, b, player.camera.to_global(sag + Vector3(0.1, -0.3, 0.16))])
+	var yon: Vector3 = child.global_transform.basis.inverse() * ((pts[1] as Vector3) - dugum).normalized()
+	var dl := child.to_local(dugum)
+	_cocuk_el[0] = dl + yon * 0.08
+	_cocuk_el[1] = dl + yon * 0.2
+	for i in pts.size():
+		pts[i] = _stage.to_local(pts[i])
+	Stage.rope_to(_ip, pts)
+
+
+## Yumruğun içi: el henüz görünmüyorsa gideceği yer
+func _yumruk(n: Node3D, p: Vector3) -> Vector3:
+	return n.global_transform * Player.YUMRUK if is_instance_valid(n) and n.is_visible_in_tree() else player.camera.to_global(p)
+
+
+## Çocuk Kadri'nin elinde: Tolga ipi bırakır, ip pencereden aşağı düşüp çocuğun ayakucuna yığılır (birden siliniyordu)
+func _ip_birak() -> void:
+	player.release_both()
+	Stage.grip_release(child)
+	if _bacak_tw:
+		_bacak_tw.kill()
+	if child.has_meta("no_ground"):
+		child.remove_meta("no_ground")
+	if not is_instance_valid(_ip) or Stage.fast():
+		return
+	var ilk: Array = Stage.sag_points(_stage.to_global((_ip.get_meta("rope_pts") as Array)[0]), Vector3(HX0 + 0.05, PERVAZ_Y + 0.12, WINDOW.z), 0.0, 14)
+	var tw := _ip.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(_ip) or not is_instance_valid(_ilmek):
+			return
+		var d := child.to_global(_ilmek.transform * ILMEK_DUGUM)
+		_ilmek.transform = _gogus()
+		var ps: Array = []
+		for i in ilk.size():
+			var u := float(i) / (ilk.size() - 1)
+			var p: Vector3 = ilk[i]
+			p.y -= 4.9 * t * t
+			p.x -= u * minf(t, 0.8) * 0.9
+			# Yerdeki yığın: düğümden sarkan uç, sonra ayakucunda iki halka
+			var yer := child.global_position + Vector3(0.42 + cos(u * 11.0) * 0.17, _ip_r, sin(u * 11.0) * 0.17)
+			var sark_y := lerpf(d.y, yer.y, minf(u * 3.0, 1.0))
+			if p.y <= sark_y:
+				p = Vector3(lerpf(d.x, yer.x, minf(u * 3.0, 1.0)), sark_y, lerpf(d.z, yer.z, minf(u * 3.0, 1.0)))
+			ps.append(_stage.to_local(p if i > 0 else d))
+		Stage.rope_to(_ip, ps), 0.0, 1.9, 1.9)
+
+
+func _ip_kaldir() -> void:
+	for n: Variant in [_ip, _ilmek]:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
-	ip.queue_free()
-
-
-func _rope_between(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
-	var d := b - a
-	var len := d.length()
-	if len < 0.05 or not is_instance_valid(m):
-		return
-	var dir := d / len
-	var up := Vector3.FORWARD if absf(dir.y) > 0.95 else Vector3.UP
-	var rot := Basis.looking_at(dir, up) * Basis(Vector3.RIGHT, -PI * 0.5)
-	m.transform = Transform3D(rot * Basis.from_scale(Vector3(1.0, len, 1.0)), (a + b) * 0.5)
+	_ip = null
+	_ilmek = null
+	if _bacak_tw:
+		_bacak_tw.kill()
+	if is_instance_valid(child):
+		Stage.grip_release(child)
+		if child.has_meta("no_ground"):
+			child.remove_meta("no_ground")
 
 
 func _petrion_memory() -> float:
@@ -1033,7 +1170,6 @@ func _house_loop() -> bool:
 	var sark := 0.0                # pencereden sarkma (0..1), başladığı yer, bakılan nokta
 	var sark_p := Vector3.ZERO
 	var bak_n := Vector3.ZERO
-	var rope_mi: MeshInstance3D = null      # pencereden çocuğa uzanan ip (39O.1: kuyu ipi; 39O.2: kuşak)
 	while house_left > 0.0 and player.hp > 0.0:
 		_ev_asama = stage
 		await get_tree().process_frame
@@ -1183,17 +1319,16 @@ func _house_loop() -> bool:
 					_arms_child(true)                     # kucakta: başı ve omzu alt kenarda, sol el altından tutar
 					child.global_position = player.global_position + (-player.global_transform.basis.z) * 0.5 + Vector3(0, 0.2, 0)
 			"lower":
-				balance.visible = true
+				if not balance.visible:
+					balance.visible = true
+					balance.label_text = ""            # ne yapılacağı hedefte yazılı: ikinci kez çocuğun yüzünün üstüne yazılıyordu
+					balance.place_bottom(516.0)        # çubuk da yüzünü örtüyordu: hedefin altına çıkar
 				_arms_child(false)
-				balance.label_text = _lower_obj()
 				hud.set_objective(_lower_obj(), kadri.global_position + Vector3(0, 1.6, 0))
 				child.visible = true
-				if rope_mi == null:
+				if _ip == null:
 					_ip_ile = _petrion_bonus > 0.0
-					var ipr := Color("a08a5a") if _ip_ile else Color("a8402a")
-					rope_mi = Props.cyl(_stage, 0.02, 1.0, Vector3.ZERO, ipr)
-					rope_mi.set_meta("ust", Props.cyl(_stage, 0.02, 1.0, Vector3.ZERO, ipr))
-					rope_mi.set_meta("bel", Props.ring(child, 0.135, 0.17, Vector3(0, 1.14, 0.0), ipr))
+					_ip_bagla()
 				var hold := Input.is_action_pressed("interact") or GameState.autotest
 				var input2 := Input.get_axis("move_left", "move_right")
 				if GameState.autotest:
@@ -1207,32 +1342,26 @@ func _house_loop() -> bool:
 					Audio.sfx("cloth", -4.0, 0.8)
 				if hold and not (_kadri_yolda and lower > 0.6):      # Kadri altına varmadan yere inmez
 					lower = minf(lower + dt / 6.0, 1.0)
-				child.global_position = Vector3(WINDOW.x - lerpf(0.55, 1.15, smoothstep(0.0, 1.0, lower)), lerpf(ROOM_Y + 0.6, 0.6, lower), WINDOW.z) + Vector3(0, 0, bal * 0.2)
-				sark = minf(sark + dt / 0.6, 1.0)
+				_sal = lerpf(_sal, bal, 1.0 - exp(-6.0 * dt))
+				# Pervazdan dışarı kayar, duvarın yanından iner; sona doğru Kadri molozdan öteye, kendine çeker
+				child.global_position = Vector3(HX0 - lerpf(0.26, 0.42, smoothstep(0.0, 0.25, lower)) - 0.73 * smoothstep(0.72, 1.0, lower), lerpf(ROOM_Y + 0.1, 0.6, lower), WINDOW.z + _sal * 0.2)
+				child.rotation = Vector3(0.03 * sin(house_left * 1.7) * (1.0 - lower), PI * 0.5, -_sal * 0.16)
+				sark = minf(sark + dt / 1.1, 1.0)
 				var sk := smoothstep(0.0, 1.0, sark)
 				player.global_position = sark_p.lerp(Vector3(HX0 + 0.24, ROOM_Y + 0.05, WINDOW.z), sk)
 				player.eye_height = lerpf(Player.EYE, 1.32, sk)
-				player.free_hold = Vector3(-0.1, -0.4, -0.42)      # ip elinde kayar
 				bak_n = bak_n.lerp(child.global_position + Vector3(0, lerpf(1.0, 1.25, lower), 0), 1.0 - exp(-7.0 * dt))
 				player.face(bak_n)
+				_ip_tik(dt, hold and lower < 1.0 and not (_kadri_yolda and lower > 0.6))
 				if lower > 0.6 and not _tuttum and not GameState.autotest:
 					_tuttum = true
 					hud.say_chain([["SPK_KADRI", "D31O_K_CATCH"]])
 				if lower > 0.82 and not kadri.has_meta("grip_tw") and not Stage.fast():
 					Stage.grip_hold(kadri, child, [Vector3(-0.17, 0.86, 0), Vector3(0.17, 0.86, 0)])
-				# İp koltuk altından dolanır, yüzünün önünden pencere eşiğine çıkar (tepesinden girip göğsünde bitiyordu)
-				child.rotation.y = PI * 0.5
-				var dugum := child.global_position + Vector3(0.17, 1.14, 0)
-				var esik := Vector3(HX0 - 0.06, ROOM_Y + 0.56, WINDOW.z)
-				if dugum.y > esik.y - 0.1:
-					esik = dugum
-				rope_mi.visible = esik.distance_to(dugum) > 0.06
-				_rope_between(rope_mi, esik, dugum)
-				_rope_between(rope_mi.get_meta("ust"), Vector3(HX0 + 0.55, ROOM_Y + 1.15, WINDOW.z), esik)
 				if lower >= 1.0:
-					_ip_kaldir(rope_mi)
-					rope_mi = null
+					_ip_birak()
 					balance.visible = false
+					child.rotation = Vector3(0, PI * 0.5, 0)
 					# Kadri çocuğu ipten alır, yanına indirir; oyuncu pencereden görür
 					var cto := kadri.global_position + Vector3(-0.6, 0, 0.35)      # G43: cadde yanına (ev yanında bacağı moloz taşının içindeydi)
 					cto.y = kadri.global_position.y
@@ -1240,6 +1369,7 @@ func _house_loop() -> bool:
 					if Stage.fast():
 						child.global_position = cto
 						child.remove_meta("no_audit")
+						_ip_kaldir()
 					else:
 						# İnerken havada: denetim muafiyeti yere değince kalkar (CI VISAUDIT float)
 						var ctw := create_tween()
@@ -1275,8 +1405,8 @@ func _house_loop() -> bool:
 				else:
 					_ember_drop(_koz_yeri(player.global_position))
 	# Yarıda kalan işin izi kalmasın: pencerede asılı ip, kirişi iten azabın havada kilitli kolu
-	if is_instance_valid(rope_mi):
-		rope_mi.create_tween().tween_callback(_ip_kaldir.bind(rope_mi)).set_delay(0.5)      # kararınca: çocuk hâlâ ucunda asılı
+	if is_instance_valid(_ip):
+		_ip.create_tween().tween_callback(_ip_kaldir).set_delay(0.5)      # kararınca: çocuk hâlâ ucunda asılı
 	if stage == "lift" and azap.rig:
 		azap.rig.lock = maxi(azap.rig.lock - 1, 0)
 	return false
