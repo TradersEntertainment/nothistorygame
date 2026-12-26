@@ -1187,7 +1187,15 @@ func _kayiga_bin() -> void:
 	Audio.sfx("land_thud", -8.0, 0.8)
 	Audio.sfx("splash", -16.0, 1.0)
 	boat.create_tween().tween_property(boat, "rotation:z", 0.0, 0.6).from(0.07)
-	player.face(genoa.global_position + Vector3(0, 3.0, 0))
+	_ileri_bak()
+
+
+## Kayıkta ilk bakış: gemi üstte, sapları tutan eller altta görünür
+func _ileri_bak() -> void:
+	var q := genoa.global_position
+	var goz := player.camera.global_position
+	q.y = goz.y - 0.16 * Vector2(q.x - goz.x, q.z - goz.z).length()
+	player.face(q)
 
 
 func _build_boat() -> void:
@@ -1376,7 +1384,7 @@ func _row() -> void:
 	var geri_t := 0.0           # kayadan itilip ayrılıyor
 	var bos := 0.0              # en son basıştan beri
 	var t := 0.0
-	player.face(target + Vector3(0, 3.0, 0))
+	_ileri_bak()
 	while boat.global_position.distance_to(Vector3(target.x, boat.global_position.y, target.z)) > 4.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -1403,7 +1411,8 @@ func _row() -> void:
 				speed *= 0.5
 			Audio.sfx("splash", -14.0, 1.2)
 		speed = maxf(2.0 if bos > 5.0 else 0.0, speed - dt * 0.7)
-		hud.set_objective(tr("UI_OBJ33O_ROW"), target + Vector3(0, 4.0, 0))
+		# İşaret direk boyunda: öndeki kürekçinin yüzünün üstüne düşüyordu
+		hud.set_objective(tr("UI_OBJ33O_ROW"), target + Vector3(0, 3.0 + 0.17 * boat.global_position.distance_to(target), 0))
 		var to := target - boat.global_position
 		to.y = 0.0
 		var dir := to.normalized()
@@ -1871,6 +1880,10 @@ func _ring_pos() -> Vector3:
 func _warn_shot() -> void:
 	phase = "warn"
 	await hud.fade_to(1.0, 0.8)
+	# Gemi silinmeden kıyıya alınır: karanlıkta güvertesiz kalıp denize düşüyor, "denizden çıkarıldı" sayılıyor,
+	# üstünden damlayan su yeni sahnede kameranın önünde görünüyordu
+	player.global_position = Bogaz.SMALL_GUN + Vector3(1.6, 0.05, -2.0)
+	player.velocity = Vector3.ZERO
 	if is_instance_valid(genoa):
 		genoa.queue_free()
 	if is_instance_valid(boat):
