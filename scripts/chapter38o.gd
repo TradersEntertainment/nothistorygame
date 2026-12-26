@@ -1945,11 +1945,12 @@ func _dawn() -> void:
 	if is_instance_valid(old_sailor):
 		old_sailor.face_toward(Vector3(-86.0, 3.0, WALL_Z + 32.0))
 		old_sailor.emote("point")
-	# Sancak sözleri açıkta söylenir (yaklaşınca sur örter), sonra rıhtıma kürek kesilir
+	# Sancak sözleri açıkta söylenir (yaklaşınca sur örter), "Hasan..." derken rıhtıma kürek kesilir: surdakilerin kaçışı
+	# da tekne daha açıktayken, mazgalların üstünden görülür
+	await hud.say_chain([["SPK_SAILOR2", "D38O_S2_02"], ["SPK_NIHAT", "D38O_N_02"]])
 	var yol := create_tween()
-	yol.tween_interval(7.0 if not GameState.autotest else 0.5)
-	yol.tween_method(_yanasma, 0.0, 1.0, 14.0 if not GameState.autotest else 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await hud.say_chain([["SPK_SAILOR2", "D38O_S2_02"], ["SPK_NIHAT", "D38O_N_02"], ["SPK_TOLGA", "D38O_T_03"]])
+	yol.tween_method(_yanasma, 0.0, 1.0, 13.0 if not GameState.autotest else 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await hud.say_chain([["SPK_TOLGA", "D38O_T_03"]])
 	hud.set_objective("")
 	# "Surdakiler kaçıyor!": tekne daha 15 m açıktayken (dipten bakınca siper herkesi örtüyordu); mazgalların arasından
 	# iki kuleye doğru koştukları görülür. "Kapı açıldı!": bakış kapıya
@@ -2352,7 +2353,7 @@ func _rescue() -> void:
 		if gripping:
 			# Adam iki kolunu Tolga'nın eline uzatır; el onun bileğinde (yumruk boşluğu sıkıyordu)
 			var bil := _uzat(swimmer)
-			_bak_yavas(bil + Vector3(0, 0.12, 0), dt * 5.0)
+			_bak_yavas(bil + Vector3(0, 0.03, 0), dt * 5.0)
 			if prog > 0.74 and not soyledi and bump > 2.2 and not GameState.autotest:
 				soyledi = true
 				hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])      # "Tuttum! Elini ver!": çekerken; "Tamam" rıhtımda
@@ -2406,18 +2407,21 @@ func _rescue() -> void:
 		_tekne_z(move_toward(galley.position.z, kiyi_z - ACIK, get_process_delta_time() * 1.2))
 		if u < 1.3:
 			swimmer.global_position = once.lerp(kenar, smoothstep(0.2, 1.3, u))
-			var bil := _uzat(swimmer)
+			var bil := _uzat(swimmer, u > 0.55)
 			if tolga_pulled:
 				player.reach_grab(bil)
+				_bak_yavas(bil.lerp(swimmer.global_position + Vector3(0, 1.3, 0), 0.5), get_process_delta_time() * 4.0)
 			player.global_position.z = lerpf(QUAY.position.y + 0.3, QUAY.position.y + 1.0, smoothstep(0.4, 1.3, u))
 		else:
 			if not cekti:
 				cekti = true
-				swimmer.rig.lock = maxi(0, swimmer.rig.lock - 1)
+				player.release_grab()
 				swimmer.set_activity("crouch")
 				_look_soft(rim + Vector3(0, 0.7, 0), 0.9)
 			var k := smoothstep(1.3, 2.2, u)
 			swimmer.global_position = kenar.lerp(rim, k) + Vector3(0, sin(k * PI) * 0.18, 0)
+			_kenara_yaslan(swimmer)      # iki eli rıhtımın taşında (kollarını iki yana açıp havada süzülüyordu)
+	swimmer.rig.lock = maxi(0, swimmer.rig.lock - 1)
 	player.release_grab()
 	swimmer.global_position = rim
 	swimmer.set_activity("sit_ground")      # "sit" sandalye boyudur: havada oturuyordu
@@ -2444,14 +2448,33 @@ func _bak_yavas(p: Vector3, k: float) -> void:
 
 
 ## Sudaki adamın iki eli oyuncunun yüzüne doğru uzanır; döner: bileğinin yeri (oyuncunun eli buraya gider)
-func _uzat(kim: Person) -> Vector3:
+## sol: sol eli rıhtımın kenarına dayanır (son çıkışta bir eli taşta, bir eli Tolga'da)
+func _uzat(kim: Person, sol := false) -> Vector3:
 	var omuz := kim.global_position + Vector3(0, 1.38, 0.08)
 	var yon := (player.camera.global_position - omuz).normalized()
 	var el := omuz + yon * 0.62
 	var yan := kim.global_transform.basis.x * 0.06
-	Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, el + yan, Vector3.DOWN)
+	if sol:
+		Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, _tas_ustu(kim.rig.arm_l), Vector3.DOWN)
+	else:
+		Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, el + yan, Vector3.DOWN)
 	Rig.reach(kim.rig.arm_r, kim.rig.elbow_r, el - yan, Vector3.DOWN)
+	# Oyuncunun eli hesaplanan yere değil, adamın ekranda görünen eline gider (yirmi santim üstünü tutuyordu)
+	var gd := kim.get_node_or_null("GDeri")
+	if gd != null and gd.has_method("el_cizilen") and gd.call("giyili"):
+		var c: Vector3 = gd.call("el_cizilen", "r")
+		if c != Vector3.INF and c.distance_to(omuz) < 1.0:
+			return c
 	return el
+
+
+func _tas_ustu(kol: Node3D) -> Vector3:
+	return Vector3(kol.global_position.x, QUAY_Y + 0.04, maxf(kol.global_position.z + 0.12, QUAY.position.y + 0.1))
+
+
+func _kenara_yaslan(kim: Person) -> void:
+	Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, _tas_ustu(kim.rig.arm_l), Vector3.DOWN)
+	Rig.reach(kim.rig.arm_r, kim.rig.elbow_r, _tas_ustu(kim.rig.arm_r), Vector3.DOWN)
 
 
 func _petrion() -> void:
