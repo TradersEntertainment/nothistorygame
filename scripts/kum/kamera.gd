@@ -18,6 +18,11 @@ var _goz_pitch := 0.0
 var _rts_kayit := {}
 var _surukle := false
 var _surukle_son := Vector2.ZERO
+var zemin := Callable()      # (x, z) → y: tepeli arazide göz yüksekliği, odak ve tıklama yeri (boşsa düz ova)
+
+
+func _zy(x: float, z: float) -> float:
+	return float(zemin.call(x, z)) if zemin.is_valid() else 0.0
 
 
 func _ready() -> void:
@@ -29,11 +34,13 @@ func _ready() -> void:
 
 func guncelle_konum() -> void:
 	if goz:
-		global_position = Vector3(global_position.x, GOZ_Y, global_position.z)
+		global_position = Vector3(global_position.x, _zy(global_position.x, global_position.z) + GOZ_Y, global_position.z)
 		basis = Basis.from_euler(Vector3(_goz_pitch, _goz_yaw, 0.0))
 		return
 	var yon := Vector3(sin(aci) * cos(EGIM), sin(EGIM), cos(aci) * cos(EGIM))
+	odak.y = _zy(odak.x, odak.z)
 	global_position = odak + yon * uzak
+	global_position.y = maxf(global_position.y, _zy(global_position.x, global_position.z) + 1.0)
 	look_at(odak, Vector3.UP)
 
 
@@ -119,7 +126,7 @@ func odakla(ab: AABB) -> void:
 func goz_ac(nokta: Vector3, yakala := true) -> void:
 	_rts_kayit = {"odak": odak, "uzak": uzak, "aci": aci}
 	goz = true
-	global_position = Vector3(nokta.x, GOZ_Y, nokta.z)
+	global_position = Vector3(nokta.x, _zy(nokta.x, nokta.z) + GOZ_Y, nokta.z)
 	_goz_yaw = aci           # RTS kameranın baktığı yöne (ikisi de -Z'ye bakar)
 	_goz_pitch = -0.05
 	if yakala and not GameState.autotest:
@@ -148,8 +155,26 @@ func goz_kapat() -> void:
 	guncelle_konum()
 
 
-## Ekran noktasından zemine (y = 0) ışın
+## Ekran noktasından zemine ışın (düz ovada y = 0 düzlemi; arazide adım adım, sonra ikiye bölerek)
 func zemin_noktasi(ekran: Vector2) -> Variant:
 	var o := project_ray_origin(ekran)
 	var d := project_ray_normal(ekran)
-	return Plane(Vector3.UP, 0.0).intersects_ray(o, d)
+	if not zemin.is_valid():
+		return Plane(Vector3.UP, 0.0).intersects_ray(o, d)
+	var onceki := 0.0
+	var t := 0.5
+	while t < 900.0:
+		var p := o + d * t
+		if p.y <= _zy(p.x, p.z):
+			for i in 14:
+				var m := (onceki + t) * 0.5
+				var q := o + d * m
+				if q.y <= _zy(q.x, q.z):
+					t = m
+				else:
+					onceki = m
+			var son := o + d * t
+			return Vector3(son.x, 0.0, son.z)
+		onceki = t
+		t += clampf((p.y - _zy(p.x, p.z)) * 0.5, 0.4, 12.0)
+	return null

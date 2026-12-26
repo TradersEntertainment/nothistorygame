@@ -32,7 +32,11 @@ const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 ## Kimlik göçü: kayıt adı değişirse eski ad buraya yazılır (belge okunurken uygulanır)
 const GOC := {"varil": "fici", "kosk_cadir": "cadir"}
 
-const KATEGORILER := ["yapi", "bitki", "esya", "canli", "savas"]
+const KATEGORILER := ["sur", "yapi", "asker", "kisi", "canli", "savas", "ates", "su", "bitki", "esya"]
+## Kayıt modülleri: tanim() -> Array, kur(g, kimlik, ayar, tohum, lod), arazi(kimlik, ayar, boy) -> {duz, oyuk}. Yeni tür
+## eklemek: scripts/kum/varlik_<ad>.gd yaz, adını buraya ekle. (load: modüller KumKatalog'u kullanır, döngü olmasın)
+const MODULLER := ["varlik_sur", "varlik_canli", "varlik_ates", "varlik_birlik", "varlik_model"]
+const Donem := preload("res://scripts/kum/donem.gd")
 
 static var _kayitlar: Array = []
 static var _dizin := {}
@@ -42,6 +46,10 @@ static var _simgeler := {}
 static func kayitlar() -> Array:
 	if _kayitlar.is_empty():
 		_kayitlar = _tanimla()
+		for m: String in MODULLER:
+			var gd := modul(m)
+			if gd != null:
+				_kayitlar.append_array(gd.call("tanim"))
 		for k: Dictionary in _kayitlar:
 			_dizin[String(k["kimlik"])] = k
 	return _kayitlar
@@ -50,6 +58,38 @@ static func kayitlar() -> Array:
 static func kayit(kimlik: String) -> Dictionary:
 	kayitlar()
 	return _dizin.get(kimlik, {})
+
+
+static func modul(ad_: String) -> GDScript:
+	var yol := "res://scripts/kum/%s.gd" % ad_
+	return load(yol) as GDScript if ResourceLoader.exists(yol) else null
+
+
+## Kayıt bu dönemde palette görünsün mü ("" = bütün dönemler). Etiketsiz kayıt ve "genel" her dönemindir
+static func donemde(k: Dictionary, donem: String) -> bool:
+	if donem == "":
+		return true
+	if k.has("model") and bool(k.get("kutuphane", false)):
+		return not Donem.suz([k["model"]], donem, "modeller").is_empty()
+	var d: Array = k.get("donem", [])
+	return d.is_empty() or d.has(donem) or d.has(Donem.GENEL)
+
+
+## Kaydın bu ayar ve boyla araziden istediği: düzlük ve oyuk (kökün yerelinde)
+static func arazi(kimlik: String, ayar: Dictionary, boy := 0.0) -> Dictionary:
+	var k := kayit(kimlik)
+	if k.has("modul"):
+		return modul(String(k["modul"])).call("arazi", kimlik, ayar_tam(kimlik, ayar), boy)
+	if String(k.get("kategori", "")) == "yapi":
+		return {"duz": [{"c": Vector2.ZERO, "yari": (k["ayak_izi"] as Vector2) * 0.5 + Vector2.ONE * 0.5, "pay": 5.0}]}
+	return {}
+
+
+## Çizgi boyunu kaydın adımına ve en kısa boyuna oturtur
+static func boy_oturt(kimlik: String, boy: float) -> float:
+	var k := kayit(kimlik)
+	var adim := float(k.get("cizgi_adim", 0.0))
+	return maxf(snappedf(boy, adim) if adim > 0.0 else boy, float(k.get("cizgi_min", 1.0)))
 
 
 static func var_mi(kimlik: String) -> bool:
@@ -91,6 +131,26 @@ static func _sec(secenek: Array, varsayilan: Variant) -> Dictionary:
 	return {"secenek": secenek, "varsayilan": varsayilan}
 
 
+## Sayı ayarı (kaydırma kutusu)
+static func _sayi(en_az: float, en_cok: float, adim: float, varsayilan: float) -> Dictionary:
+	return {"tur": "sayi", "en_az": en_az, "en_cok": en_cok, "adim": adim, "varsayilan": varsayilan}
+
+
+## Serbest yazı (grup adı gibi)
+static func _metin(varsayilan: String) -> Dictionary:
+	return {"tur": "metin", "varsayilan": varsayilan}
+
+
+## Belgedeki adlı nokta ya da adlı varlık ("" = yok)
+static func _ref(tur: String) -> Dictionary:
+	return {"tur": "ref", "ref": tur, "varsayilan": ""}
+
+
+## Uzun liste; editör dönem paketinin `alan` listesine göre süzer (kadro, roller)
+static func _liste(secenek: Array, varsayilan: Variant, alan: String) -> Dictionary:
+	return {"tur": "liste", "secenek": secenek, "varsayilan": varsayilan, "alan": alan}
+
+
 ## İlk 15 varlık (docs/_kum/VARLIK_ENVANTERI.md "D1 için ilk 15"). Sapmalar rapor.md'de.
 static func _tanimla() -> Array:
 	var ev_carp := "Çarpışma şehirdekiyle aynı (IstEvler.shapes): saçak taşması, baca ve çatı süsleri görsel kutuda, gövde/çatı şekillerinin dışında."
@@ -98,7 +158,7 @@ static func _tanimla() -> Array:
 	return [
 		_r("cadir", "Çadır", "Tent", "yapi", "_kur_cadir", Vector2(8.0, 5.5), "kutu (kumaş gövde, ipler hariç)",
 			{"ayarlar": {"tur": _sec(["buyuk", "pasa", "catma", "can", "koni"], "buyuk"),
-				"renk": _sec(["beyaz", "krem", "turuncu"], "beyaz")}, "olcek_aralik": [0.7, 1.4],
+				"renk": _sec(["beyaz", "krem", "turuncu"], "beyaz")}, "olcek_aralik": [0.7, 1.4], "donem": ["1453"],
 			"carpisma_not": "Gergi ipleri ve kazıklar görsel kutuda, çarpışmada yok (oyundaki çadırlar da öyle).",
 			"not": "OrdugahCadir.ekle (otağ/oba ile aynı malzeme, kumaş nefes alır). Ölçü _tur sx/sz."}),
 		_r("ev_sira", "Sıra ev", "Row house", "yapi", "_kur_ev", Vector2(6.0, 9.0), "IstEvler.shapes",
@@ -132,18 +192,18 @@ static func _tanimla() -> Array:
 			"lod": [0], "olcek_kilit": true,
 			"carpisma_not": "Kuyruk ve yele uçları çarpışmasız.", "not": "Oyunun binek atı Horse.new (canli_kit; kutu parça yok). Karma canlandırmayı içermez."}),
 		_r("merdiven", "Kuşatma merdiveni", "Siege ladder", "savas", "_kur_merdiven", Vector2(0.9, 6.0), "Ladder ince gövdesi",
-			{"ayarlar": {"boy": _sec([4.0, 6.0, 8.0], 6.0), "egim": _sec([90.0], 90.0)}, "lod": [0], "olcek_kilit": true,
+			{"ayarlar": {"boy": _sayi(3.0, 16.0, 0.1, 6.0), "egim": _sayi(8.0, 90.0, 1.0, 90.0)}, "lod": [0], "olcek_kilit": true, "yasla": true, "donem": ["1453"],
 			"yerlesme": {"egim_sinir": 8.0},
 			"carpisma_not": "Ladder'ın kendi ince gövdesi (basamak düzlemi); tırmanma Area3D'si seçimde/ölçümde sayılmaz.",
-			"not": "Bir yüzeye yaslanır. Düz ovada yaslanacak yüzey yok: egim 90 (yere yatık). Yaslanma D2'de yüzeyle."}),
-		_r("asker", "Asker", "Soldier", "canli", "_kur_asker", Vector2(0.6, 0.6), "kutu 0,5 × min(boy, 1,75) × 0,44",
-			{"ayarlar": {"taraf": _sec(["osmanli", "bizans"], "osmanli"), "silah": _sec(["spear", "sword", "bow"], "spear")},
-			"lod": [0, 1], "olcek_kilit": true,
+			"not": "Sura yakın konunca duvara yaslanır (boyu ve eğimi duvardan ölçülür). Açık yerde yere yatık durur (egim 90)."}),
+		_r("asker", "Asker (donuk)", "Soldier (frozen)", "asker", "_kur_asker", Vector2(0.6, 0.6), "kutu 0,5 × min(boy, 1,75) × 0,44",
+			{"ayarlar": {"taraf": _sec(["osmanli", "bizans"], "osmanli"), "silah": _sec(["spear", "sword", "bow"], "spear"), "model": _liste([""] + (load("res://scripts/kum/varlik_canli.gd").call("modeller") as Array), "", "kadro")},
+			"lod": [0, 1], "olcek_kilit": true, "donem": ["1453"],
 			"carpisma_not": "Crowd.place(solid) kutusu (oyundaki donmuş askerlerle aynı); mızrak ucu kutunun dışında.",
 			"not": "Crowd donmuş figür (pişmiş Soldier/Person). Kaftan rengi tohumdan."}),
 		_r("top", "Top", "Cannon", "savas", "_kur_top", Vector2(1.2, 2.6), "kundak + namlu kutusu",
 			{"lod": [0], "olcek_kilit": true,
-			"not": "arena.gd:349-362 görseli birebir (kundak, iki teker, Pivot, namlu, Muzzle). CannonCrew yok."}),
+			"not": "Boş top (kundak, Pivot, namlu, Muzzle). Mürettebatlısı: top_murettebat."}),
 	]
 
 
@@ -166,6 +226,8 @@ static func kur(host: Node, kimlik: String, ayar := {}, tohum := 0, olcek := 1.0
 	var a := ayar_tam(kimlik, ayar)
 	if bool(k.get("olcek_kilit", false)):
 		olcek = 1.0
+	if k.has("modul"):
+		modul(String(k["modul"])).call("kur", g, kimlik, a, tohum, lod)
 	match String(k["kurucu"]):
 		"_kur_cadir": _kur_cadir(g, kimlik, a, tohum, lod)
 		"_kur_ev": _kur_ev(g, kimlik, a, tohum, lod)
@@ -182,7 +244,10 @@ static func kur(host: Node, kimlik: String, ayar := {}, tohum := 0, olcek := 1.0
 		var ab := gorsel_aabb(kok, false)
 		if ab.size != Vector3.ZERO:
 			g.position.y += -float(yer.get("gomme", 0.0)) - ab.position.y
-	kok.set_meta("kum_aabb", gorsel_aabb(kok, false))
+	var kutu: AABB = g.get_meta("kum_kutu") if g.has_meta("kum_kutu") else gorsel_aabb(kok, false)
+	if not bool(yer.get("zemine_otur", true)) and kutu.position.y < -0.6 and not g.has_meta("kum_kutu"):      # temel seçim kutusuna girmez
+		kutu = AABB(Vector3(kutu.position.x, -0.6, kutu.position.z), Vector3(kutu.size.x, kutu.end.y + 0.6, kutu.size.z))
+	kok.set_meta("kum_aabb", kutu)
 	kok.set_meta("kum_kurma_ms", float(Time.get_ticks_usec() - t0) / 1000.0)
 	return kok
 
@@ -282,9 +347,16 @@ static func _sekil_aabb(s: Shape3D) -> AABB:
 ## Durağan ağacın karması: düğüm sınıfları (ağaç sırasıyla), yuvarlanmış yerel dönüşümler (yalnız Gorsel'in kendisi ve
 ## doğrudan çocukları: canlandırılan iç kemikler girmez), ağ kutuları, çarpışma şekilleri.
 static func karma(kok: Node3D) -> String:
+	return karma_metin(kok).md5_text()
+
+
+## Karmanın açık hâli: iki sahne farklı çıkarsa nerede ayrıldığı satır satır okunur
+static func karma_metin(kok: Node3D) -> String:
 	var s := PackedStringArray()
 	s.append(String(kok.get_meta("kum_kayit", "")))
 	s.append(_xf_s(kok.transform))
+	if bool(kayit(String(kok.get_meta("kum_kayit", ""))).get("canli", false)):      # yaşayan: duruşu her an değişir
+		return "\n".join(s)
 	var g := kok.get_node_or_null("Gorsel") as Node3D
 	if g:
 		s.append(_xf_s(g.transform))
@@ -299,7 +371,7 @@ static func karma(kok: Node3D) -> String:
 			s.append(_ab_s((n as MeshInstance3D).mesh.get_aabb()))
 		elif n is CollisionShape3D and (n as CollisionShape3D).shape:
 			s.append((n as CollisionShape3D).shape.get_class() + _ab_s(_sekil_aabb((n as CollisionShape3D).shape)))
-	return "\n".join(s).md5_text()
+	return "\n".join(s)
 
 
 static func _xf_s(xf: Transform3D) -> String:
@@ -458,15 +530,19 @@ static func _kur_merdiven(g: Node3D, _kimlik: String, a: Dictionary, _tohum: int
 	var l := Ladder.new(boy, egim)
 	l.name = "merdiven"
 	g.add_child(l)
-	# Ladder kendi ince gövdesini kurar (çarpışma); ovada yere yatık olduğu için merkez boyun yarısına kayar
-	l.position = Vector3(0, 0, boy * 0.5 * sin(deg_to_rad(egim)))
+	# Ladder kendi ince gövdesini kurar (çarpışma). Yere yatıkta merkez boyun yarısına kayar; yaslanmışta ayağı kökte
+	if egim >= 80.0:
+		l.position = Vector3(0, 0, boy * 0.5 * sin(deg_to_rad(egim)))
 
 
 static func _kur_asker(g: Node3D, _kimlik: String, a: Dictionary, tohum: int, lod: int) -> void:
 	var taraf := String(a.get("taraf", "osmanli"))
 	var silah := String(a.get("silah", "spear"))
 	var m: ArrayMesh
-	if taraf == "bizans":
+	var model := String(a.get("model", ""))
+	if model != "":      # kadrodan herhangi bir model (başka dönem, başka taraf): donuk figür olarak pişer
+		m = Crowd.ottoman(Crowd.OTT_COATS[posmod(tohum, Crowd.OTT_COATS.size())], "bork", silah, "", model)
+	elif taraf == "bizans":
 		m = Crowd.byzantine(Crowd.BYZ_COATS[posmod(tohum, Crowd.BYZ_COATS.size())], silah)
 	else:
 		m = Crowd.ottoman(Crowd.OTT_COATS[posmod(tohum, Crowd.OTT_COATS.size())], "bork", silah)
@@ -481,30 +557,9 @@ static func _kur_asker(g: Node3D, _kimlik: String, a: Dictionary, tohum: int, lo
 	_kutu(g, Vector3(0.5, h, 0.44), Vector3(0, h * 0.5, 0))
 
 
-## arena.gd:349-362 görseli birebir (kundak, iki teker, Pivot, namlu, Muzzle). Namlu -Z.
+## Boş top (oyunun küçük topu; namlu -Z)
 static func _kur_top(g: Node3D, _kimlik: String, _a: Dictionary, _tohum: int, _lod: int) -> void:
-	var t := Node3D.new()
-	t.name = "top"
-	g.add_child(t)
-	Props.box(t, Vector3(0.9, 0.35, 1.8), Vector3(0, 0.3, 0.2), Color("5a3e26"))
-	for sx: float in [-0.5, 0.5]:
-		Props.cyl(t, 0.3, 0.1, Vector3(sx, 0.3, 0.6), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-	var pv := Node3D.new()
-	pv.name = "Pivot"
-	pv.position = Vector3(0, 0.7, 0.2)
-	t.add_child(pv)
-	Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, -0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
-	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
-	var mz := Node3D.new()
-	mz.name = "Muzzle"
-	mz.position = Vector3(0, 0, -1.36)
-	pv.add_child(mz)
-	# Çarpışma: kundak + tekerler ve namlu
-	var body := StaticBody3D.new()
-	body.name = "Carpisma"
-	g.add_child(body)
-	_sekil(body, Vector3(1.1, 0.9, 1.8), Vector3(0, 0.45, 0.2))
-	_sekil(body, Vector3(0.5, 0.5, 1.9), Vector3(0, 0.7, -0.4))
+	modul("varlik_ates").call("top_yap", g, "kucuk")
 
 
 static func _kutu(g: Node3D, boyut: Vector3, merkez: Vector3) -> StaticBody3D:
@@ -527,9 +582,10 @@ static func _sekil(body: StaticBody3D, boyut: Vector3, merkez: Vector3) -> void:
 # --- Simge (önizlemeden; başsızda yok) ---------------------------------------------------------------------------------
 
 ## 128×128 simge: varlık kendi SubViewport'unda kurulur, tek kare çizilir. Başsız koşuda null (görüntü yok).
-static func simge(host: Node, kimlik: String) -> Texture2D:
-	if _simgeler.has(kimlik):
-		return _simgeler[kimlik]
+static func simge(host: Node, kimlik: String, ayar := {}) -> Texture2D:
+	var anahtar := kimlik + ("" if ayar.is_empty() else str(ayar))
+	if _simgeler.has(anahtar):
+		return _simgeler[anahtar]
 	if DisplayServer.get_name() == "headless":
 		return null
 	var vp := SubViewport.new()
@@ -550,8 +606,13 @@ static func simge(host: Node, kimlik: String) -> Texture2D:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	vp.add_child(we)
-	var kok := kur(vp, kimlik)
+	var a := ayar.duplicate()
+	if bool(kayit(kimlik).get("cizgi", false)):
+		a["_boy"] = boy_oturt(kimlik, 16.0)
+	var kok := kur(vp, kimlik, a)
 	var ab := gorsel_aabb(kok)
+	if ab.size.length() < 0.05 or bool(kayit(kimlik).get("canli", false)):      # ışık, duman, kişi: seçim kutusu
+		ab = kok.get_meta("kum_aabb", ab)
 	var cam := Camera3D.new()
 	cam.fov = 35.0
 	vp.add_child(cam)
@@ -565,6 +626,6 @@ static func simge(host: Node, kimlik: String) -> Texture2D:
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
 	var tx := ImageTexture.create_from_image(img)
-	_simgeler[kimlik] = tx
+	_simgeler[anahtar] = tx
 	vp.queue_free()
 	return tx

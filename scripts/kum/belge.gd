@@ -9,6 +9,12 @@ extends RefCounted
 ##    "tetikler": [{"ad": "kapi_onu", "konum": [x, y, z], "boyut": [x, y, z], "yaw": 0.000}],
 ##    "goc": {"eski_kayit": "yeni_kayit"}}
 ##
+## İsteğe bağlı alanlar (yalnız doluysa yazılır; eski belgeler bayt bayt aynı kalır):
+##   belge: "donem": "1453" (scripts/kum/donem), "zemin": {tur, yukseklik, tohum, siklik, yore} (KumArazi), "hava": {saat, hava, sis} (KumHava)
+##   varlık: "ad": senaryonun ve öteki varlıkların andığı ad; "uc": [x, y, z] çizgi varlığın öteki ucu (sur, siper, hendek)
+## konum.y ZEMİNİN ÜSTÜNDEKİ yüksekliktir (0 = yere basar): arazi değişince hiçbir şey havada ya da gömük kalmaz.
+## "set": sahnenin temeli (scripts/kum/veri/setler.json: ova, tepe, kiyi, vadi, bos…); "zemin" ve "hava" onu ezer.
+##
 ## Bayt kararlılığı: metin elle yazılır (JSON.stringify'a güvenilmez). Anahtar sırası yukarıdaki gibi sabit; "ayar" ve
 ## "goc" anahtarları alfabetik. Sayılar mm'ye yuvarlanır ("%.3f", -0.000 → 0.000); surum ve tohum tamsayı. yaw DERECE.
 ## Belge okunurken de yuvarlanır: bellekteki değer = yazılacak değer (editör yuvarlanmış değeri tutar).
@@ -27,6 +33,9 @@ var varliklar: Array = []      # [{kimlik, kayit, konum: Vector3, yaw, olcek, to
 var noktalar: Array = []       # [{ad, tur, konum: Vector3, yaw}]
 var tetikler: Array = []       # [{ad, konum: Vector3, boyut: Vector3, yaw}]
 var goc := {}
+var donem := ""
+var zemin := {}
+var hava := {}
 var hatalar: Array = []
 
 const NOKTA_TURLERI := ["baslangic", "konusmaci", "bakis", "dogma"]
@@ -58,6 +67,13 @@ static func coz(metin: String) -> KumBelge:
 	if b.surum != SURUM:
 		b._hata("desteklenmeyen sürüm %d" % b.surum)
 	b.set_ad = String(kd.get("set", "ova"))
+	b.donem = String(kd.get("donem", ""))
+	for alan: String in ["zemin", "hava"]:
+		var z: Variant = kd.get(alan, {})
+		if z is Dictionary:
+			b.set(alan, _ayar_yuv(z))
+		else:
+			b._hata("%s nesne değil" % alan)
 	var g: Variant = kd.get("goc", {})
 	if g is Dictionary:
 		for k: Variant in (g as Dictionary).keys():
@@ -74,6 +90,10 @@ static func coz(metin: String) -> KumBelge:
 		b.varliklar.append({"kimlik": String(vd.get("kimlik", "")), "kayit": kayit, "konum": _v3(vd.get("konum"), b, "konum"),
 			"yaw": _yuv(float(vd.get("yaw", 0.0))), "olcek": _yuv(float(vd.get("olcek", 1.0))), "tohum": int(vd.get("tohum", 0)),
 			"ayar": _ayar_yuv(ayar if ayar is Dictionary else {})})
+		if String(vd.get("ad", "")) != "":
+			(b.varliklar.back() as Dictionary)["ad"] = String(vd["ad"])
+		if vd.has("uc"):
+			(b.varliklar.back() as Dictionary)["uc"] = _v3(vd.get("uc"), b, "uc")
 	for v: Variant in _dizi(kd, "noktalar", b):
 		if v is Dictionary:
 			var vd := v as Dictionary
@@ -135,7 +155,14 @@ func dogrula() -> Array:
 			out.append("bilinmeyen kayit=%s kimlik=%s" % [v["kayit"], k])
 		if not (v["konum"] as Vector3).is_finite() or float(v["olcek"]) <= 0.0:
 			out.append("varlık %s: konum/ölçek geçersiz" % k)
+		if bool(KumKatalog.kayit(String(v["kayit"])).get("cizgi", false)) and not v.has("uc"):
+			out.append("varlık %s: çizgi kaydının öteki ucu (uc) yok" % k)
 	var adlar := {}
+	for v: Dictionary in varliklar:
+		if v.has("ad"):
+			if adlar.has(v["ad"]):
+				out.append("ad yinelenmiş: '%s'" % v["ad"])
+			adlar[v["ad"]] = true
 	for n: Dictionary in noktalar + tetikler:
 		var a := String(n["ad"])
 		if a == "" or adlar.has(a):
@@ -154,6 +181,12 @@ func metin() -> String:
 	s.append("{")
 	s.append("  \"surum\": %d," % SURUM)
 	s.append("  \"set\": %s," % JSON.stringify(set_ad))
+	if donem != "":
+		s.append("  \"donem\": %s," % JSON.stringify(donem))
+	if not zemin.is_empty():
+		s.append("  \"zemin\": %s," % _deger_s(zemin))
+	if not hava.is_empty():
+		s.append("  \"hava\": %s," % _deger_s(hava))
 	s.append("  \"varliklar\": [")
 	var satirlar := PackedStringArray()
 	for v: Dictionary in varliklar:
@@ -178,9 +211,14 @@ func metin() -> String:
 
 ## Tek varlığın kararlı metni (belgedeki satırı; editör değişiklik karşılaştırmasında kullanır)
 static func varlik_satir(v: Dictionary) -> String:
-	return "{\"kimlik\": %s, \"kayit\": %s, \"konum\": %s, \"yaw\": %s, \"olcek\": %s, \"tohum\": %d, \"ayar\": %s}" % [
+	var ek := ""
+	if String(v.get("ad", "")) != "":
+		ek += ", \"ad\": %s" % JSON.stringify(String(v["ad"]))
+	if v.has("uc"):
+		ek += ", \"uc\": %s" % _v3_s(v["uc"])
+	return "{\"kimlik\": %s, \"kayit\": %s, \"konum\": %s, \"yaw\": %s, \"olcek\": %s, \"tohum\": %d, \"ayar\": %s%s}" % [
 		JSON.stringify(String(v["kimlik"])), JSON.stringify(String(v["kayit"])), _v3_s(v["konum"]), _f(v["yaw"]),
-		_f(v["olcek"]), int(v["tohum"]), _deger_s(v["ayar"])]
+		_f(v["olcek"]), int(v["tohum"]), _deger_s(v["ayar"]), ek]
 
 
 static func _liste(s: PackedStringArray, satirlar: PackedStringArray) -> void:
@@ -217,6 +255,13 @@ func varlik_ekle(kayit: String, konum: Vector3, yaw := 0.0, olcek := 1.0, tohum 
 	varliklar.append({"kimlik": k, "kayit": kayit, "konum": yuv_v3(konum), "yaw": yuv_aci(yaw), "olcek": _yuv(olcek),
 		"tohum": tohum, "ayar": _ayar_yuv(ayar)})
 	return k
+
+
+func varlik_adli(ad: String) -> Dictionary:
+	for v: Dictionary in varliklar:
+		if String(v.get("ad", "")) == ad:
+			return v
+	return {}
 
 
 func varlik(kimlik: String) -> Dictionary:

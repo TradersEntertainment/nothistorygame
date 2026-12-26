@@ -7,12 +7,25 @@ extends RefCounted
 ## çıkınca yöre geri alınır. Sahneye eklenen WorldEnvironment/DirectionalLight3D'ye ortak görünüm (Look) kendiliğinden
 ## uygulanır (ertelenmiş: kare almadan önce en az 2 kare beklenir).
 
+## Ayarlar (kur'un ikinci bağımsız değişkeni; hepsi isteğe bağlı): "ortam": false → gök, güneş, WorldEnvironment eklenmez ve ortak
+## zemin paleti değişmez (başka bir sahnenin içine kurulurken: Büro); "sinir": Vector2(en, boy) → levha ve çarpışması yalnız bu
+## dikdörtgen (sınırsız düzlem yerine kutu); "yore", "ipucu": zemin görünüşü.
+
 const Zemin := preload("res://scripts/level/zemin.gd")
 const BOYUT := 900.0
 const IPUCU := Color("5f6e36")
 
 
-static func kur(sahne: Node3D) -> Dictionary:
+static func kur(sahne: Node3D, ayar := {}) -> Dictionary:
+	var out := {"gunes": null, "ortam": null, "zemin": null}
+	if ayar.get("ortam", true):
+		out.merge(gok(sahne), true)
+	out["zemin"] = levha(sahne, ayar)
+	return out
+
+
+## Gök ve güneş
+static func gok(sahne: Node3D) -> Dictionary:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
@@ -35,23 +48,35 @@ static func kur(sahne: Node3D) -> Dictionary:
 	gunes.shadow_enabled = true
 	gunes.directional_shadow_max_distance = 160.0
 	sahne.add_child(gunes)
-	# Ova: oyunun ortak zemin malzemesi (ordugâh yöresi); çarpışmalı (Unclip ve yere oturma buradan okur)
-	Zemin.yore("ordugah", sahne)
+	return {"gunes": gunes, "ortam": we}
+
+
+## Ova: oyunun ortak zemin malzemesi (ordugâh yöresi); çarpışmalı (Unclip ve yere oturma buradan okur)
+static func levha(sahne: Node3D, ayar := {}) -> StaticBody3D:
+	var yore := String(ayar.get("yore", "ordugah"))
+	var sinir: Vector2 = ayar.get("sinir", Vector2.ZERO)
+	if ayar.get("ortam", true):
+		Zemin.yore(yore, sahne)
 	var g := StaticBody3D.new()
 	g.name = "Ova"
 	var gm := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(BOYUT, BOYUT)
+	pm.size = sinir if sinir != Vector2.ZERO else Vector2(BOYUT, BOYUT)
 	pm.subdivide_width = 24
 	pm.subdivide_depth = 24
 	gm.mesh = pm
 	gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(gm)
 	# Köşe rengi olmayan levhada gölgelendirici ipucu rengiyle çalışır (yoksa beyaz: kum/çakıl tonuna kaçıyordu)
-	Zemin.kutu_zemin(gm, IPUCU, "ordugah", {"cignenme": 0.25})
+	Zemin.kutu_zemin(gm, ayar.get("ipucu", IPUCU), yore, {"cignenme": 0.25})
 	var cs := CollisionShape3D.new()
-	var ws := WorldBoundaryShape3D.new()
-	cs.shape = ws
+	if sinir != Vector2.ZERO:
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(sinir.x, 2.0, sinir.y)
+		cs.shape = bs
+		cs.position.y = -1.0
+	else:
+		cs.shape = WorldBoundaryShape3D.new()
 	g.add_child(cs)
 	sahne.add_child(g)
-	return {"gunes": gunes, "zemin": g, "ortam": we}
+	return g

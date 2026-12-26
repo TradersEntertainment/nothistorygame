@@ -1,0 +1,19 @@
+{
+ "saha": "ornek.json",
+ "muzik": "battle_ottoman",
+ "ambiyans": "amb_battle_o",
+ "oyuncu": {"nokta": "baslangic", "fes": true},
+ "kisiler": {"asci": "SPK_KADRI"},
+ "gizli": ["baskinci1", "baskinci2"],
+ "adimlar": [
+  {"tur": "konus", "kisi": "asci", "hedef": "UI_KUM_ORNEK_1", "satirlar": [["SPK_KADRI", "D24O_K_01"], ["SPK_KADRI", "D24O_K_MENU_2"]], "kayit": true},
+  {"tur": "al", "varlik": "odun", "hedef": "UI_KUM_ORNEK_2", "istem": "UI_KUM_OYNA_AL"},
+  {"tur": "birak", "varlik": "kazan", "hedef": "UI_OBJ10Z_ATES", "tuket": true, "kayit": true},
+  {"tur": "git", "tetik": "siper_agzi", "hedef": "UI_KUM_ORNEK_3"},
+  {"tur": "goster", "varlik": "baskinci1"},
+  {"tur": "goster", "varlik": "baskinci2"},
+  {"tur": "dovus", "rakipler": ["baskinci1", "baskinci2"], "ustalik": 0.3, "can": 70, "dost": 1, "kayit": true},
+  {"tur": "git", "varlik": "kazan", "yari": 3.0, "hedef": "UI_KUM_ORNEK_4"},
+  {"tur": "bitir"}
+ ]
+}

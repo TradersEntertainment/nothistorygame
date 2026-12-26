@@ -1,0 +1,34 @@
+{
+ "ad": {"tr": "1453 kuşatması", "en": "Siege of 1453"},
+ "yil": 1453,
+ "zemin": {"yore": "ordugah"},
+ "kadro": ["fatih", "aksemseddin", "asker_yeniceri*", "azap*", "balikci", "baltaoglu", "biz_*", "bizans_pecheli", "cavus", "ceneviz_*", "dervis", "deveci", "dragan", "edirneli_kadin", "firuz", "galata_*", "giustiniani*", "grant", "gurani", "halil*", "hamal*", "hasan", "huseyin", "imparator", "isidoros", "ismail_hamza", "kadri", "karaca_bey", "kasim", "latin_*", "leon", "lutfi", "macar_elci", "minotto", "niko*", "notaras", "novo_madenci", "ordu_pazarci", "osm_*", "osmanli_isci", "radu", "rizzo", "sehzade*", "sfrancis", "sipahi", "sorucu_aga", "tellal", "theodoros", "tolga*", "nihat*", "topcubasi", "tuccar", "ulak", "urban", "usta_mahmud", "venedik_*", "vezir*", "vlad*", "yakovos", "zaganos"],
+ "modeller": ["ordugah_*", "cadir_*", "asker_cadiri2", "otag*", "ev1_*", "ev2_*", "ev2k_*", "sur_*", "deniz_*", "galata_*", "biz_*", "blakherna_*", "silah_*", "lagim_*", "ortu_*", "tas_*", "saman_yigini2", "gulle_yigini*", "esya_*", "kagni2", "sancak*", "tug2", "sahi_top", "top_sahra", "urban_*", "kazan", "fici", "barut_fici", "sandik", "kayik", "kadirga", "karaka", "mancinik", "kusatma_kulesi", "siper", "kuyu", "cesme", "okuz_arabasi", "el_arabasi", "tezgah", "demirci", "degirmen", "ambar", "sundurma", "merdiven", "rulo_rafi2", "sedir2", "harita_masasi2", "duvar_kandili2", "cinar", "servi", "zeytin", "incir", "dut", "nar", "erguvan", "badem", "kiraz", "defne", "gul", "kis_agaci_*", "edirne_*"],
+ "taraflar": {
+  "osmanli": {"ad": {"tr": "Osmanlı", "en": "Ottoman"}, "renkler": ["#a8302a", "#2f6b3a", "#c9a23a"], "dusman": ["bizans"]},
+  "bizans": {"ad": {"tr": "Bizans", "en": "Byzantine"}, "renkler": ["#5a2a6a", "#c9a23a", "#7a2a24"], "dusman": ["osmanli"]}
+ },
+ "roller": {
+  "osm_mizrakci": {"ad": {"tr": "Osmanlı mızrakçı", "en": "Ottoman spearman"}, "taraf": "osmanli", "model": ["azap3a", "azap3b", "azap3c"], "silah": "spear", "dongu": "nobet"},
+  "osm_nobetci": {"ad": {"tr": "Yeniçeri nöbetçi", "en": "Janissary sentry"}, "taraf": "osmanli", "model": ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil"], "silah": "spear", "dongu": "nobet"},
+  "osm_okcu": {"ad": {"tr": "Osmanlı okçu", "en": "Ottoman archer"}, "taraf": "osmanli", "model": ["osm_okcu"], "silah": "bow", "dongu": "okcu"},
+  "osm_topcu": {"ad": {"tr": "Osmanlı topçu", "en": "Ottoman gunner"}, "taraf": "osmanli", "model": ["topcubasi", "azap", "azap2"], "silah": "", "alet": "rammer", "dongu": "bekle"},
+  "osm_kurekci": {"ad": {"tr": "Osmanlı kazıcı", "en": "Ottoman digger"}, "taraf": "osmanli", "model": ["osmanli_isci", "azap2", "hamal"], "silah": "", "is": "dig", "dongu": "is"},
+  "osm_kilicli": {"ad": {"tr": "Sipahi", "en": "Sipahi"}, "taraf": "osmanli", "model": ["sipahi"], "silah": "", "dongu": "bekle"},
+  "biz_mizrakci": {"ad": {"tr": "Bizans mızrakçı", "en": "Byzantine spearman"}, "taraf": "bizans", "model": ["biz_mizrakci", "biz_mizrakci2"], "silah": "spear", "dongu": "nobet"},
+  "biz_nobetci": {"ad": {"tr": "Bizans muhafız", "en": "Byzantine guard"}, "taraf": "bizans", "model": ["biz_muhafiz", "biz_muhafiz2"], "silah": "spear_shield", "dongu": "nobet"},
+  "biz_okcu": {"ad": {"tr": "Bizans okçu", "en": "Byzantine archer"}, "taraf": "bizans", "model": ["biz_okcu", "biz_okcu2"], "silah": "bow", "dongu": "okcu"},
+  "cen_mizrakci": {"ad": {"tr": "Ceneviz askeri", "en": "Genoese soldier"}, "taraf": "bizans", "model": ["ceneviz_asker"], "silah": "spear", "dongu": "nobet"}
+ },
+ "hazir": [
+  {"ad": {"tr": "Yeniçeri nöbetçi", "en": "Janissary sentry"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "osm_nobetci"}},
+  {"ad": {"tr": "Osmanlı okçu", "en": "Ottoman archer"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "osm_okcu"}},
+  {"ad": {"tr": "Osmanlı kazıcı", "en": "Ottoman digger"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "osm_kurekci"}},
+  {"ad": {"tr": "Bizans mızrakçı", "en": "Byzantine spearman"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "biz_mizrakci"}},
+  {"ad": {"tr": "Bizans okçu", "en": "Byzantine archer"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "biz_okcu"}},
+  {"ad": {"tr": "Rumeli obası", "en": "Rumelian camp"}, "kategori": "yapi", "kayit": "cadir_oba", "ayar": {"tur": "rumeli"}},
+  {"ad": {"tr": "Kara suru (çift, hendekli)", "en": "Land walls (double, moat)"}, "kategori": "sur", "kayit": "sur_kara", "ayar": {}},
+  {"ad": {"tr": "Kazan başındaki aşçı", "en": "Cook at the cauldron"}, "kategori": "kisi", "kayit": "is_yeri", "ayar": {"is": "stir_pot"}},
+  {"ad": {"tr": "Şahi top ve mürettebatı", "en": "Great gun and crew"}, "kategori": "savas", "kayit": "top_murettebat", "ayar": {"top": "buyuk"}}
+ ]
+}

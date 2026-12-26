@@ -10976,3 +10976,257 @@ UI_PROMPT_YAG_DOK,[E] Kaynar yağı dök,[E] Pour the boiling oil
 UI_BUR_LEAN,Eğilip bak (E),Lean in closer (E)
 UI_PROMPT_TESPIT_DUMAN,Duman dağılsın,Wait for the smoke to clear
 UI_CAM_DUMAN,DUMAN,SMOKE
+UI_KUM_ED_ARA,Ara…,Search…
+UI_KUM_ED_KAT_SUR,Sur ve siper,Walls and works
+UI_KUM_ED_KAT_ASKER,Asker,Soldiers
+UI_KUM_ED_KAT_KISI,Kişi,People
+UI_KUM_ED_KAT_ATES,Ateş ve ışık,Fire and light
+UI_KUM_ED_KAT_SU,Su,Water
+UI_KUM_ED_OYNAT,▶ Oynat (F6),▶ Play (F6)
+UI_KUM_ED_COKLU,%d varlık seçili,%d assets selected
+UI_KUM_ED_COGALT,Çoğalt (Ctrl+D),Duplicate (Ctrl+D)
+UI_KUM_ED_OTURT,Yere oturt (T),Drop to ground (T)
+UI_KUM_ED_AD_IPUCU,senaryodaki adı,name used by the script
+UI_KUM_ED_YUKSEKLIK,Yerden yükseklik (m),Height above ground (m)
+UI_KUM_ED_CIZGI_IPUCU,"İki uca tıkla, arası dolar · Shift: zincir · Esc bırakır","Click both ends, the gap fills · Shift: chain · Esc cancels"
+UI_KUM_ED_CIZGI_BOY,%s · %.1f m,%s · %.1f m
+UI_KUM_ED_DIZI_ADET,%d tane dizilecek,%d will be placed
+UI_KUM_ED_KIP_TEK,Tek,Single
+UI_KUM_ED_KIP_DIZI,Dizi,Row
+UI_KUM_ED_KIP_FIRCA,Fırça,Brush
+UI_KUM_ED_SAHNE,"Sahne: dönem, zemin, hava","Scene: era, ground, weather"
+UI_KUM_A_ADET,Adet,Count
+UI_KUM_A_ARALIK,Aralık (m),Spacing (m)
+UI_KUM_A_ATES,Ateş eder,Fires
+UI_KUM_A_BAKIS,Neye bakar,Looks at
+UI_KUM_A_BOY,Boy (m),Length (m)
+UI_KUM_A_BOYUT,Boyut,Size
+UI_KUM_A_CIZGIYE_DON,Çizgiye dönsün,Align to line
+UI_KUM_A_DERIN,Derinlik (m),Depth (m)
+UI_KUM_A_DERINLIK,Derinlik (m),Depth (m)
+UI_KUM_A_DON,Don,Coat
+UI_KUM_A_DONEM,Dönem,Era
+UI_KUM_A_EGIM,Eğim (derece),Tilt (degrees)
+UI_KUM_A_EN,En (m),Width (m)
+UI_KUM_A_ESYA,Elindeki,Holding
+UI_KUM_A_GEDIK,Gedik,Breach
+UI_KUM_A_GEZ,Nereye yürür,Walks to
+UI_KUM_A_GRUP,Konuşma grubu,Chat group
+UI_KUM_A_GUC,Güç,Strength
+UI_KUM_A_HAVA,Hava,Weather
+UI_KUM_A_HEDEF,Hedef,Target
+UI_KUM_A_HENDEK,Hendek,Ditch
+UI_KUM_A_IS,İşi,Activity
+UI_KUM_A_KAPI,Kapı,Gate
+UI_KUM_A_KAT,Kat,Floors
+UI_KUM_A_MENZIL,Menzil (m),Range (m)
+UI_KUM_A_MERDIVEN,Merdiven,Stairs
+UI_KUM_A_MODEL,Model,Model
+UI_KUM_A_ORTU,Örtü,Blanket
+UI_KUM_A_OTUR,Oturur,Sitting
+UI_KUM_A_RENK,Renk,Colour
+UI_KUM_A_ROL,Rol,Role
+UI_KUM_A_SAAT,Saat,Hour
+UI_KUM_A_SAKIN,Sakin,Calm
+UI_KUM_A_SIKLIK,Tepe genişliği (m),Hill width (m)
+UI_KUM_A_SILAH,Silah,Weapon
+UI_KUM_A_SIS,Sis,Fog
+UI_KUM_A_TARAF,Taraf,Side
+UI_KUM_A_TOHUM,Tohum,Seed
+UI_KUM_A_TOP,Top,Gun
+UI_KUM_A_TUR,Tür,Type
+UI_KUM_A_YARICAP,Yarıçap (m),Radius (m)
+UI_KUM_A_YUKSEKLIK,Yükseklik (m),Height (m)
+UI_KUM_A_DIS,Dış yüz,Outer face
+UI_KUM_A_SAYI,Asker sayısı,Soldiers
+UI_KUM_A_DUZEN,Düzen,Formation
+UI_KUM_A_EMIR,Emir,Order
+UI_KUM_A_OYUNCU,Oyuncu,Player
+UI_KUM_S_TRUE,Evet,Yes
+UI_KUM_S_FALSE,Hayır,No
+UI_KUM_S_BOS,(yok),(none)
+UI_KUM_S_ACIK,Açık,Clear / open
+UI_KUM_S_AL,Al,Bay red
+UI_KUM_S_BEYAZ,Beyaz,White
+UI_KUM_S_BIZANS,Bizans,Byzantine
+UI_KUM_S_OSMANLI,Osmanlı,Ottoman
+UI_KUM_S_BOW,Yay,Bow
+UI_KUM_S_SPEAR,Mızrak,Spear
+UI_KUM_S_SWORD,Kılıç,Sword
+UI_KUM_S_BUYUK,Büyük,Large
+UI_KUM_S_ORTA,Orta,Medium
+UI_KUM_S_KUCUK,Küçük,Small
+UI_KUM_S_DORU,Doru,Bay
+UI_KUM_S_KIR,Kır,Grey
+UI_KUM_S_YAGIZ,Yağız,Black
+UI_KUM_S_KAPALI,Kapalı,Closed
+UI_KUM_S_YOK,Yok,None
+UI_KUM_S_KAZAN,Kazan,Cauldron
+UI_KUM_S_KAMP,Kamp ateşi,Campfire
+UI_KUM_S_KAZIK,Kazık siper,Stakes
+UI_KUM_S_SEPET,Toprak sepeti,Gabions
+UI_KUM_S_ORME,Örme siper,Wattle screen
+UI_KUM_S_CIT,Çit,Fence
+UI_KUM_S_PERDE,Ahşap perde,Timber screen
+UI_KUM_S_STAUROMA,Kazıklı perde,Stockade
+UI_KUM_S_KIRMIZI,Kırmızı,Red
+UI_KUM_S_MAVI,Mavi,Blue
+UI_KUM_S_YESIL,Yeşil,Green
+UI_KUM_S_SARI,Sarı,Yellow
+UI_KUM_S_KREM,Krem,Cream
+UI_KUM_S_TURUNCU,Turuncu,Orange
+UI_KUM_S_GRI,Gri,Grey
+UI_KUM_S_SIYAH,Siyah,Black
+UI_KUM_S_SAG,Sağ,Right
+UI_KUM_S_SOL,Sol,Left
+UI_KUM_S_SICAK,Sıcak,Warm
+UI_KUM_S_SOGUK,Soğuk,Cool
+UI_KUM_S_INCE,İnce,Thin
+UI_KUM_S_KALIN,Kalın,Thick
+UI_KUM_S_DUZ,Düz ova,Flat plain
+UI_KUM_S_TEPELI,Tepeli,Hills
+UI_KUM_S_SIRT,Sırt,Ridge
+UI_KUM_S_VADI,Vadi,Valley
+UI_KUM_S_KIYI,Kıyı,Shore
+UI_KUM_S_BULUTLU,Bulutlu,Cloudy
+UI_KUM_S_SISLI,Sisli,Foggy
+UI_KUM_S_YAGMURLU,Yağmurlu,Rain
+UI_KUM_S_AT,Atlar,Horses
+UI_KUM_S_ODUN,Odun,Firewood
+UI_KUM_S_DINLENEN,Dinlenenler,Resting men
+UI_KUM_S_KAGNI,Kağnı,Ox cart
+UI_KUM_S_KATIR,Katır,Mules
+UI_KUM_S_ERZAK,Erzak,Supplies
+UI_KUM_S_KAYIK,Kayık,Rowboat
+UI_KUM_S_KADIRGA,Kadırga,Galley
+UI_KUM_S_KARAKA,Karaka,Carrack
+UI_KUM_S_YENICERI,Yeniçeri,Janissary
+UI_KUM_S_ANADOLU,Anadolu,Anatolian
+UI_KUM_S_RUMELI,Rumeli,Rumelian
+UI_KUM_S_ZAGANOS,Zağanos,Zaganos
+UI_KUM_S_BASIBOZUK,Başıbozuk,Irregulars
+UI_KUM_S_HIZMET,Hizmet,Service
+UI_KUM_S_MIZRAK,Mızrak,Spear
+UI_KUM_S_MIZRAK_KALKAN,Mızrak ve kalkan,Spear and shield
+UI_KUM_S_YAY,Yay,Bow
+UI_KUM_S_BALTA,Balta,Axe
+UI_KUM_S_BAYRAK,Bayrak,Flag
+UI_KUM_S_ASA,Asa,Staff
+UI_KUM_S_MESALE,Meşale,Torch
+UI_KUM_S_KANDIL,Kandil,Lamp
+UI_KUM_S_HAC,Haç,Cross
+UI_KUM_S_KAZMA,Kazma,Pick
+UI_KUM_S_SANDIK,Sandık,Crate
+UI_KUM_S_CUVAL,Çuval,Sack
+UI_KUM_S_TEPSI,Tepsi,Tray
+UI_KUM_S_FICI,Fıçı,Barrel
+UI_KUM_S_KALAS,Kalas,Plank
+UI_KUM_S_TOPRAK,Toprak sepeti,Earth basket
+UI_KUM_S_CEKIC,Çekiç,Hammer
+UI_KUM_S_TOKMAK,Tokmak,Mallet
+UI_KUM_S_KEPCE,Kepçe,Ladle
+UI_KUM_S_KUREK,Kürek,Shovel
+UI_KUM_S_SUPURGE,Süpürge,Broom
+UI_KUM_S_KOVA,Kova,Bucket
+UI_KUM_S_BICAK,Bıçak,Knife
+UI_KUM_S_HARBI,Harbi,Rammer
+UI_KUM_S_SAF,Saf,Line
+UI_KUM_S_KOL,Kol,Column
+UI_KUM_S_KARE,Kare,Square
+UI_KUM_S_DAGINIK,Dağınık,Loose
+UI_KUM_S_GENERAL,General yönetir,General commands
+UI_KUM_S_BEKLE,Bekle,Wait
+UI_KUM_S_TUT,Yerini tut,Hold
+UI_KUM_S_SERBEST,Serbest,At will
+UI_KUM_S_SALVO,Yaylım,Volley
+UI_KUM_S_DOST,Dost,Friend
+UI_KUM_S_DUSMAN,Düşman,Enemy
+UI_KUM_S_HANDS_BEHIND,Eller arkada,Hands behind
+UI_KUM_S_ARMS_FOLDED,Kollar bağlı,Arms folded
+UI_KUM_S_CLAP,Alkışlar,Claps
+UI_KUM_S_DOZE,Uyuklar,Dozes
+UI_KUM_S_SIT_GROUND,Yerde oturur,Sits on ground
+UI_KUM_S_STIR,Karıştırır,Stirs
+UI_KUM_S_HAMMER,Çekiçler,Hammers
+UI_KUM_S_WRITE,Yazar,Writes
+UI_KUM_S_PAINT,Boyar,Paints
+UI_KUM_S_WHITTLE,Yontar,Whittles
+UI_KUM_S_CHOP,Balta vurur,Chops
+UI_KUM_S_DIG,Kazar,Digs
+UI_KUM_S_SWEEP,Süpürür,Sweeps
+UI_KUM_S_SAW,Testereler,Saws
+UI_KUM_S_READ_GROUND,Yerde okur,Reads on ground
+UI_KUM_S_HOLD_PAPER,Kâğıt tutar,Holds a paper
+UI_KUM_S_BAGDAS,Bağdaş,Cross-legged
+UI_KUM_S_BAGDAS_YE,"Bağdaş, yer","Cross-legged, eats"
+UI_KUM_S_BAGDAS_BILE,"Bağdaş, kılıç biler","Cross-legged, hones"
+UI_KUM_S_BAGDAS_OK,"Bağdaş, ok yontar","Cross-legged, fletches"
+UI_KUM_S_BAGDAS_YAZ,"Bağdaş, yazar","Cross-legged, writes"
+UI_KUM_S_BAGDAS_EKMEK,"Bağdaş, ekmek böler","Cross-legged, breaks bread"
+UI_KUM_S_DIZ_USTU,Diz üstü,Kneels
+UI_KUM_S_ATES_UFLE,Ateşe üfler,Blows on fire
+UI_KUM_S_COMEL,Çömelir,Squats
+UI_KUM_S_TEK_DIZ,Tek diz,One knee
+UI_KUM_S_YAN_UZAN,Yan uzanır,Lies on side
+UI_KUM_S_SIRT_UZAN,Sırtüstü yatar,Lies on back
+UI_KUM_S_OTUR_KUTUK,Kütükte oturur,Sits on log
+UI_KUM_S_OTUR_SANDIK,Sandıkta oturur,Sits on crate
+UI_KUM_S_OTUR_EYER,Eyerde oturur,Sits on saddle
+UI_KUM_S_SIRT_DAYALI,Sırtını dayar,Leans back
+UI_KUM_S_KAZAN_KAR,Kazan karıştırır,Stirs cauldron
+UI_KUM_S_ODUN_AT,Odun atar,Feeds fire
+UI_KUM_S_YUK_KALDIR,Yük kaldırır,Lifts a load
+UI_KUM_S_SU_IC,Su içer,Drinks
+UI_KUM_S_AT_TIMAR,At tımar eder,Grooms a horse
+UI_KUM_S_OTUR_TABURE,Taburede oturur,Sits on stool
+UI_KUM_S_CAMASIR,Çamaşır yıkar,Washes clothes
+UI_KUM_S_BAGDAS_OLTA,Olta tutar,Fishes
+UI_KUM_S_TAS_KIR,Taş kırar,Breaks stone
+UI_KUM_S_HAMMER_LOG,Kütük çakar,Hammers a log
+UI_KUM_S_CHOP_LOG,Kütük yarar,Splits a log
+UI_KUM_S_SAW_LOG,Kütük biçer,Saws a log
+UI_KUM_S_STIR_POT,Kazan başında,At the cauldron
+UI_KUM_S_PAINT_WALL,Duvar boyar,Paints a wall
+UI_KUM_S_GREASE_LOG,Kızak yağlar,Greases a log
+UI_KUM_S_CARRY_SACK,Çuval taşır,Carries sack
+UI_KUM_S_CARRY_CRATE,Sandık taşır,Carries crate
+UI_KUM_S_CARRY_BASKET,Sepet taşır,Carries basket
+UI_KUM_S_CARRY_PLANK,Kalas taşır,Carries plank
+UI_KUM_S_CARRY_EARTH,Toprak taşır,Carries earth
+UI_KUM_S_CARRY_BARREL,Fıçı taşır,Carries barrel
+UI_KUM_S_LOG_PAIR,İki kişi kütük taşır,Two carry a log
+UI_KUM_S_DRINK,Su içer,Drinks
+UI_KUM_S_REPORT,Rapor verir,Reports
+UI_KUM_S_COIL_ROPE,Halat sarar,Coils rope
+UI_KUM_OYNA_BITTI,Bölüm bitti,Chapter complete
+UI_KUM_OYNA_GEZ,Sahada dolaş · Esc: editöre dön,Walk the field · Esc: back to the editor
+UI_KUM_OYNA_KULLAN,Kullan,Use
+UI_KUM_OYNA_AL,Al,Take
+UI_KUM_OYNA_KONUS,Konuş,Talk
+UI_K15_DOGRUL,W basılı: doğrul,Hold W: get up
+UI_K15_EGIL,E: eğil,E: duck
+UI_K15_H_NAP,Topun yanındaki Napolyon'a git,Walk to Napoleon by the gun
+UI_K15_KIMLIK,Büro kimliğini göster (E),Show your Bureau badge (E)
+UI_K15_H_IT,Topu çamurdan çıkar,Get the gun out of the mud
+UI_K15_TUT,Topa omuz ver (E),Put your shoulder to the gun (E)
+UI_K15_IT,E basılı: it!,Hold E: push!
+UI_K15_H_ILK,İlk gülleyi at,Fire the first ball
+UI_K15_H_SEK,Gülleyi üç kez sektir,Make the ball skip three times
+UI_K15_SEKME,SEKME %d/3,SKIP %d/3
+UI_K15_SAPLANDI,Saplandı: sekme yok,Stuck: no skips
+UI_K15_IP_GULLE,"Gülleyi yığından al, namluya koy",Take a ball from the pile and load it
+UI_K15_IP_SU,"Çamur gülleyi yutar, su sektirir","Mud swallows the ball, water skips it"
+UI_K15_IP_ALCAK,"Namluyu alçalt, su dolu tekerlek izlerine at",Lower the barrel and aim at the flooded wheel ruts
+UI_K15_IP_BAYRAK,Flamaların arasındaki suya nişan al,Aim at the water between the flags
+UI_K15_H_TOP,Topun başına dön,Go back to the gun
+UI_K15_H_ISLAK,Napolyon'a toprağın ıslak olduğunu göster,Show Napoleon that the ground is wet
+UI_K15_ISLAT,E basılı: barutu suya batır,Hold E: dip the powder in the water
+UI_K15_ISLANDI,Barut ıslandı,The powder is wet
+UI_K15_KURU,Kuru barut: gülle yine uzağa gitti,Dry powder: the ball flew far again
+UI_K15_IP_ISLAT,Barutu ıslat: ıslak barut zayıf atar,Wet the powder: wet powder fires weakly
+UI_K15_IP_ISLAT2,Torbayı topun solundaki birikintiye batır,Dip the bag in the puddle left of the gun
+UI_K15_H_KAPI,Büro kapısına dön,Go back to the Bureau door
+UI_KUM_ORNEK_1,Kadri'nin yanına git,Go to Kadri
+UI_KUM_ORNEK_2,İstifin yanındaki odunu al,Take the firewood by the stack
+UI_KUM_ORNEK_3,Baskın var: siperin ağzına koş,Raid: run to the gap in the trench
+UI_KUM_ORNEK_4,Kazanın başına dön,Go back to the cauldron
