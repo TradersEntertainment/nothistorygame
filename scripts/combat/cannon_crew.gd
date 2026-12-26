@@ -551,15 +551,16 @@ func _take(item: String) -> void:
 	if EsyaModel.acik() and item in ["ball", "rammer"]:
 		_two_hands = true
 		if item == "ball":
-			_held.position = Vector3(0.0, -0.25, -0.58)
 			if gulle_r > 0.0:      # büyük taş gülle kucakta: iki kol iki yanında
 				_held.position = Vector3(0.0, -0.3 - gulle_r * 0.75, -0.55 - gulle_r)
 				player.hold_both(Vector3(-gulle_r, 0.02, 0.06), Vector3(gulle_r, 0.02, 0.06), _held)
 			else:
-				player.iki_kolla(_held)      # iki avuç alttan (yumruk sırtları görünüyordu)
+				_iki_avuca(item)
 		else:
 			_held.position = Vector3(0.05, -0.22, -0.8)
 			player.hold_both(Vector3(0, -0.12, 0), Vector3(0, -0.47, 0), _held)
+	elif EsyaModel.acik() and not tutus.has(item):      # torba ve tapa sol elin kenarına dayanmış, havada duruyordu
+		_iki_avuca(item)
 	if tutus.has(item):
 		_two_hands = true
 		player.free_hold = Vector3.INF
@@ -570,6 +571,23 @@ func _take(item: String) -> void:
 			player.avuclarla(tutus[item][1], tutus[item][2], _held)
 	_update_marker()
 	alindi.emit(item)
+
+
+## Malzemenin eldeki yeri: adım → [kameranın yerelinde yer, dönüş, ölçek]; dolu torba ağzı yukarıda, iki yanından tutulur. Ölçek:
+## göze yakın duran torba ve tapa avuçları ve namluyu örtmesin
+const ELDE := {
+	"powder": [Vector3(0, -0.26, -0.58), Vector3(-PI * 0.5 + 0.14, 0, 0), 0.8],
+	"wad": [Vector3(0, -0.2, -0.55), Vector3.ZERO, 0.62],
+	"ball": [Vector3(0, -0.25, -0.58), Vector3.ZERO, 1.0],
+}
+
+func _iki_avuca(item: String) -> void:
+	_two_hands = true
+	player.free_hold = Vector3.INF
+	_held.position = ELDE[item][0]
+	_held.rotation = ELDE[item][1]
+	_held.scale = Vector3.ONE * float(ELDE[item][2])
+	player.iki_kolla(_held)
 
 
 ## G28: iki el tutuşunu bırakır (yalnız biz başlattıysak).
@@ -589,10 +607,10 @@ func _load() -> void:
 	_held = null
 	player.free_hold = Vector3.INF
 	# Eldeki nesne dünyaya geçer ve namluya kayar
-	var gp := n.global_position
+	var gt := n.global_transform
 	n.get_parent().remove_child(n)
 	get_parent().add_child(n)
-	n.global_position = gp
+	n.global_transform = gt
 	_surul(n, item)
 	_advance()
 	yuklendi.emit(item)
@@ -604,6 +622,12 @@ func _surul(n: Node3D, item: String) -> void:
 	var fwd := -muzzle.global_basis.z
 	var tw := create_tween()
 	tw.tween_property(n, "global_position", muzzle.global_position + fwd * 0.15, 0.35).set_trans(Tween.TRANS_SINE)
+	# Elde nasıl tutulursa tutulsun namluya boyuna girer: ağzı (+Z) dışarıda, dibi önde
+	var ata := n.get_parent() as Node3D
+	var don := Basis.looking_at(-fwd.normalized(), Vector3.UP if absf(fwd.normalized().y) < 0.95 else Vector3.RIGHT)
+	if ata:
+		don = ata.global_basis.orthonormalized().inverse() * don
+	tw.parallel().tween_property(n, "quaternion", don.get_rotation_quaternion(), 0.22).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(n, "global_position", muzzle.global_position - fwd * 0.9, 0.3)
 	tw.parallel().tween_property(n, "scale", Vector3.ONE * 0.6, 0.3)
 	tw.tween_callback(n.queue_free)

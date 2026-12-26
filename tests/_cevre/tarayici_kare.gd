@@ -35,6 +35,9 @@ func bek(s: float) -> void:
 
 
 func cek(ad: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		print("KAPAK (görüntüsüz) ", ad)
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(out + ad + ".jpg", 0.92)
 	print("KAPAK ", ad)
@@ -422,6 +425,8 @@ const YOL := {
 	"7hucre": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7hucre:190:3"],
 	"7acele": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7acele:110:4:0:acele"],
 	"7kazan": ["7", {4: "4a.1", 6: "6a.1"}, {}, "kazan"],
+	"18kese": ["18b", {17: "17.1"}, {}, "kese18"],
+	"10btorba": ["10b", {8: "8.1"}, {}, "torba10b"],
 	"13balkon": ["13", {8: "8.1", 12: "12.1"}, {}, "balkon"],
 	"13acele": ["13", {8: "8.1", 12: "12.1"}, {}, "seyir:13acele:75:3:0:acele"],
 	"7taniktan": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7taniktan:170:3"],
@@ -458,6 +463,73 @@ func kazan() -> void:
 			kam.look_at(bas)
 			await bek(2.5)
 			await cek("7kazan_%s_%s" % [loc, a[0]])
+
+
+## 10b: barut torbası (az, iki katı ve üstünde powerbank) kendi sahnesinde, topun önünde
+func torba10b() -> void:
+	await bek(7.0)
+	for p: int in [0, 2]:
+		ch._powder = p
+		pl.frozen = false
+		pl.face(ch.CANNON + Vector3(0, 1.4, 0))
+		var n: Node3D = ch._torba_eline()
+		await bek(1.6)
+		await cek("10btorba_%d" % p)
+		pl.release_both()
+		pl._prop_item = null
+		n.queue_free()
+		await bek(0.6)
+
+
+## 18b: az barut, tapa, gülle ve uzun kese oyuncunun elinde, sonra namluya girerken (torba boyuna mı giriyor)
+func kese18() -> void:
+	var s := 0.0
+	while (ch.gun_crew == null or ch.phase != "acilis") and s < 60.0:
+		await bek(0.5)
+		s += 0.5
+	await bek(3.0)
+	var cr: Node3D = ch.gun_crew
+	pl.show_remote(true)
+	for buyuk: bool in [false, true]:
+		var ek := "uzun" if buyuk else "az"
+		ch._buyuk = buyuk
+		ch._atis = 0
+		cr.helped = false
+		ch._top_koy(0.0, 0.0)
+		ch.drill.start(0.3, 0.18, 1.0 if buyuk else 0.72)
+		ch._top_koy(1.0, 0.0)
+		cr.yaw = 0.0
+		for esya: String in (["powder"] if buyuk else ["powder", "wad", "ball"]):
+			var agiz: Vector3 = cr.muzzle.global_position
+			pl.frozen = false
+			pl.global_position = Vector3(agiz.x - 1.25, ch.WALK_Y + 0.05, agiz.z + 0.25)
+			pl.face(ch.gunner.global_position + Vector3(0, 1.2, 0))
+			cr._take(esya)
+			await bek(1.6)
+			await cek("18kese_%s_%s_elde" % [ek, esya])
+			pl.face(agiz)
+			await bek(0.9)
+			await cek("18kese_%s_%s_namlu" % [ek, esya])
+			cr._load()
+			for i in 3:
+				await bek(0.17)
+				await cek("18kese_%s_%s_gir%d" % [ek, esya, i])
+			await bek(1.2)
+		ch.drill.stop()
+		await bek(0.6)
+	# Öbür bölümlerin topundaki malzeme (18b kendi kesesini kullanır)
+	for esya: String in ["powder", "wad"]:
+		var h: Node3D = cr._item_mesh(esya)
+		pl.camera.add_child(h)
+		h.position = CannonCrew.ELDE[esya][0]
+		h.rotation = CannonCrew.ELDE[esya][1]
+		h.scale = Vector3.ONE * float(CannonCrew.ELDE[esya][2])
+		pl.iki_kolla(h)
+		await bek(1.4)
+		await cek("18kese_ortak_%s" % esya)
+		pl.release_both()
+		h.queue_free()
+		await bek(0.6)
 
 
 ## 13'ün 1977 düğünü: balkondaki her komşunun yakın karesi (elleri korkulukta mı, kollar çapraz mı)
@@ -529,6 +601,10 @@ func zincir(ad: String) -> void:
 		await balkon()
 	elif (y[3] as String) == "kazan":
 		await kazan()
+	elif (y[3] as String) == "kese18":
+		await kese18()
+	elif (y[3] as String) == "torba10b":
+		await torba10b()
 	else:
 		await seyir((y[3] as String).split(":"))
 	print("ZINCIR %s bitti %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])

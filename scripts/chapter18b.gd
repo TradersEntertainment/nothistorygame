@@ -569,14 +569,22 @@ func _ele_yerles(h: Node3D) -> void:
 	if gun_crew.carrying == "wad":
 		h.scale = Vector3.ONE * 0.55
 		h.position = Vector3(0, -0.2, -0.54)
+		h.rotation = Vector3.ZERO
 		player.iki_kolla(h)
 		return
 	for c in h.get_children():
 		c.queue_free()
+	h.scale = Vector3.ONE
 	h.add_child(BarutKesesi.yap({"boy": KESE_BOY[_buyuk]}))
-	h.position = Vector3(0, -0.13, -0.6)
-	h.rotation = Vector3(-0.12, 0.1, 0)
-	player.iki_kolla(h, {"kutu": AABB(Vector3(-0.075, -0.075, -KESE_BOY[_buyuk] * 0.5), Vector3(0.15, 0.15, KESE_BOY[_buyuk]))})      # gövdesi; ip ucu sayılmaz
+	var tut := {"kutu": AABB(Vector3(-0.075, -0.075, -KESE_BOY[_buyuk] * 0.5), Vector3(0.15, 0.15, KESE_BOY[_buyuk]))}      # gövdesi; ip ucu sayılmaz
+	if _buyuk:      # uzun kese göğsün önünde enine: sol avuç dibinde, sağ avuç boğumunda (boyuna tutulunca ağzı sağ eli örtüyordu)
+		h.position = Vector3(-0.02, -0.2, -0.56)
+		h.rotation = Vector3(0, 1.33, 0)
+		tut["x"] = 0.09
+	else:
+		h.position = Vector3(0, -0.13, -0.6)
+		h.rotation = Vector3(-0.12, 0.1, 0)
+	player.iki_kolla(h, tut)
 
 
 ## Topun arkasına geçince E: Tolga topu mazgala iter, ağzı dişlerin arasından çıkar, sonra nişan alır

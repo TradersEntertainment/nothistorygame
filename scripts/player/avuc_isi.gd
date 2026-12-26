@@ -80,6 +80,7 @@ static func al(p: Player, it: Node3D) -> Node:
 	if eski != null and eski.esya == it and not eski._bitti:
 		return eski
 	if eski != null:
+		eski._alet(true)
 		eski.name = "AvucIsiEski"
 		eski.queue_free()
 	var n: Node = (load("res://scripts/player/avuc_isi.gd") as GDScript).new()
@@ -168,9 +169,10 @@ func _process(delta: float) -> void:
 		_bitti = true
 		var baska := oyuncu._both_r != Vector3.INF      # eller başka işe geçti: hemen bırak
 		if baska:
-			_sifirla()
+			_sifirla(true)
 			queue_free()
 			return
+		_alet(false)      # kumanda, tarayıcı: el yerine dönerken açık avucun üstünde yüzüyordu, dönünce görünür
 	_t += delta
 	_w = move_toward(_w, 0.0 if _bitti else 1.0, delta / GECIS)
 	if _bitti and _w <= 0.0:
@@ -184,14 +186,26 @@ func _process(delta: float) -> void:
 	if not _bitti:
 		var X := oyuncu.camera.global_transform.affine_inverse() * esya.global_transform
 		_son = _avuc_yeri(X, l, r) if kip == "avuc" else _yuk_yeri(X, l, r)
+	if _bitti:
+		r.pose(r.grip)      # parmaklar kendi tutuşuna döner (yük bırakılınca açık kalıyorlardı)
 	var k := smoothstep(0.0, 1.0, _w)
 	_koy(l, oyuncu.free_hand, _son[0], k)
 	_koy(r, oyuncu.hand, _son[1], k)
 
 
-func _sifirla() -> void:
+func _sifirla(baska := false) -> void:
+	_alet(true)
 	if is_instance_valid(oyuncu) and oyuncu.free_rig != null and oyuncu.free_rig.palm != null:
 		oyuncu.free_rig.palm.rotation = Vector3.ZERO
+		if not baska:
+			oyuncu.free_rig.curl(-15.0)
+			if oyuncu.rig != null and oyuncu.rig.palm != null:
+				oyuncu.rig.pose(oyuncu.rig.grip)
+
+
+func _alet(gorunsun: bool) -> void:
+	if is_instance_valid(oyuncu) and oyuncu.rig != null and oyuncu.rig.socket != null:
+		oyuncu.rig.socket.visible = gorunsun
 
 
 # ---------------------------------------------------------------- duruşlar (hepsi kameranın yerelinde)
