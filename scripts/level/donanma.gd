@@ -195,6 +195,7 @@ const KADIRGA_KS := [
 	{"z": 7.0, "w": 0.8, "top": 2.7, "bottom": 0.42},
 ]
 const KADIRGA_GUVERTE := 1.32
+const KADIRGA_SU := 0.53      # su çizgisi (yerelde): horn.gd _kadirga_xf gemiyi suyun 0,65 m altına 1,22 ölçekle koyar
 
 
 ## Demirli kadırga: güverte tahtaları, orta geçit, on çift oturak, içeri alınmış kürekler, sarılı yelken, çarmıh, kıçta
@@ -478,7 +479,19 @@ static func _parcala(kok: Node3D, yap: Callable) -> Array:
 
 ## Hazır gemi türleri (uzak filolar, limanlar): "osm" demirli kadırga, "osm2" öteki renk, "osm_yelken" yelkeni açık,
 ## "venedik_yelken", "koka" (haçlı kare yelkenli yüksek bordalı Ceneviz gemisi), "kayik", "kayik_kurek" (kürekleri suda)
+## "osm_suda", "osm2_suda": aynı kadırga, su çizgisinde köpüğüyle (karaya çekili duranda ek yok)
 static func gemiler(parent: Node3D, yerler: Array, tur: String) -> Node3D:
+	if tur.ends_with("_suda"):
+		var f := gemiler(parent, yerler, tur.trim_suffix("_suda"))
+		var izler := filo(f, yerler, func(g: Node3D) -> void:
+			var gv := LowPoly.hull(KADIRGA_KS, Color("3a2a1c"), Color("7e2420"), 1.78)      # yalnız ölçü için: "osm" gövdesinin aynı ağı
+			g.add_child(gv)
+			SuyaOtur.iz(g, INF, 0.2, KADIRGA_SU)
+			g.remove_child(gv)
+			gv.free(), "SuIzleri", "iz_kadirga")
+		for c: Node in izler.get_children():
+			(c as GeometryInstance3D).visibility_range_end = 320.0
+		return f
 	return filo(parent, yerler, func(g: Node3D) -> void: _tur(g, tur), "Gemi_" + tur, tur)
 
 

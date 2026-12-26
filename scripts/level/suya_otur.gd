@@ -9,6 +9,7 @@ const AYAR := {
 	"tur": "kayik", "yap": null,
 	"yon": 0.0, "olcek": 1.0,
 	"su_y": INF,          # denizin dünya y'si; INF: teknenin kendi kökü su düzeyindedir
+	"hat": 0.0,           # su_y INF iken su çizgisinin teknenin yerelindeki yüksekliği (kökü omurgada olan modelde > 0)
 	"en_az": 0.16,        # gövde yüksekliğinin suda kalması gereken en az payı; altındaysa tekne indirilir
 	"batik": 0.3,         # indirilince suda kalacak pay
 	"indir": true,        # false: yeri değişmez, yalnız uyarır (güvertesinde yürünen, iskeleye bağlı gemi)
@@ -87,7 +88,8 @@ static func kur(host: Node3D, yer: Vector3, ayar := {}) -> Node3D:
 static func otur(tekne: Node3D, ayar := {}) -> float:
 	var a := AYAR.merged(ayar, true)
 	var su := float(a["su_y"])
-	var o := olc(tekne, su)
+	var hat := float(a["hat"])
+	var o := olc(tekne, su, hat)
 	if o.is_empty():
 		return -1.0
 	var pay: float = o["pay"]
@@ -105,7 +107,7 @@ static func otur(tekne: Node3D, ayar := {}) -> float:
 			push_warning("SUYA_OTUR %s: gövdenin yalnız %%%d'i suda (en az %%%d)" % [tekne.name, roundi(pay * 100.0), roundi(float(a["en_az"]) * 100.0)])
 	tekne.set_meta("suda", pay)
 	if a["iz"]:
-		iz(tekne, su, float(a["dalga"]))
+		iz(tekne, su, float(a["dalga"]), hat)
 	if float(a["salinim"]) > 0.0:
 		salla(tekne, a)
 	if String(a["ses"]) != "":
@@ -117,12 +119,12 @@ static func otur(tekne: Node3D, ayar := {}) -> float:
 
 
 ## Gövdenin su çizgisine göre ölçüsü (tekne yerelinde): alt, ust, boy, pay
-static func olc(tekne: Node3D, su_y := INF) -> Dictionary:
+static func olc(tekne: Node3D, su_y := INF, hat := 0.0) -> Dictionary:
 	var gv := _govde(tekne)
 	if gv == null:
 		return {}
 	var k := gv.mesh.get_aabb()
-	var su := _su_yerel(tekne, su_y)
+	var su := _su_yerel(tekne, su_y, hat)
 	var alt := k.position.y + gv.position.y - su
 	var boy := maxf(k.size.y, 0.01)
 	return {"alt": alt, "ust": alt + boy, "boy": boy, "pay": clampf(-alt / boy, 0.0, 1.0)}
@@ -172,13 +174,13 @@ static func salla(g: Node3D, a := {}) -> void:
 
 
 ## Su çizgisi: gövdeyi saran koyu yansıma ve kırık köpük. su_y INF: teknenin kökü su düzeyindedir (örnekli filoda da doğru kalır)
-static func iz(tekne: Node3D, su_y := 0.0, dalga := 0.2) -> void:
+static func iz(tekne: Node3D, su_y := 0.0, dalga := 0.2, hat := 0.0) -> void:
 	if tekne.has_node("SuIzi"):
 		return
 	var gv := _govde(tekne)
 	if gv == null:
 		return
-	var su := _su_yerel(tekne, su_y) - gv.position.y
+	var su := _su_yerel(tekne, su_y, hat) - gv.position.y
 	var key := "%d|%.2f" % [gv.mesh.get_instance_id(), su]
 	if not _iz_ag.has(key):
 		_iz_ag[key] = _iz_agi(gv.mesh, su)
@@ -226,9 +228,9 @@ static func _govde(tekne: Node3D) -> MeshInstance3D:
 
 
 ## Suyun tekne yerelindeki yüksekliği. Ağaca girmemiş teknede kendi yeri dünya yeri sayılır
-static func _su_yerel(tekne: Node3D, su_y: float) -> float:
+static func _su_yerel(tekne: Node3D, su_y: float, hat := 0.0) -> float:
 	if not is_finite(su_y):
-		return 0.0
+		return hat
 	var t := tekne.global_transform if tekne.is_inside_tree() else tekne.transform
 	return (su_y - t.origin.y) / maxf(t.basis.get_scale().y, 0.001)
 

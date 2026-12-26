@@ -425,8 +425,8 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		var gx := -90.0 - i * 30.0 + rng.randf_range(-4.0, 4.0)
 		var gz := 12.0 + rng.randf_range(-1.5, 1.5)
 		kad[i % 2].append(_kadirga_xf(Vector3(gx, 0, gz), rng.randf_range(-0.08, 0.08)))
-	DON.gemiler(parent, kad[0], "osm")
-	DON.gemiler(parent, kad[1], "osm2")
+	DON.gemiler(parent, kad[0], "osm_suda")
+	DON.gemiler(parent, kad[1], "osm2_suda")
 	var kay: Array = []
 	for i in 10:
 		var bx := rng.randf_range(-70.0, 70.0)
@@ -545,7 +545,7 @@ static func galley(parent: Node3D, p: Vector3, yaw: float, lantern := false) -> 
 	var g := Node3D.new()
 	g.transform = _kadirga_xf(p, yaw)
 	parent.add_child(g)
-	DON.gemiler(g, [Transform3D.IDENTITY], "osm" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2")
+	DON.gemiler(g, [Transform3D.IDENTITY], "osm_suda" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2_suda")
 	if lantern:
 		for f: Array in FENERLER:
 			DON.fener(g, f[0], f[1])
@@ -567,7 +567,7 @@ static func demirli_filo(parent: Node3D, kad: Array, kay: Array) -> void:
 	for k: Array in kad:
 		var p: Vector3 = k[0]
 		var ob := 0 if p.x < orta else 1
-		var key := "%s|%d" % ["osm" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2", ob]
+		var key := "%s|%d" % ["osm_suda" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2_suda", ob]
 		if not govde.has(key):
 			govde[key] = []
 		(govde[key] as Array).append(_kadirga_xf(p, k[1]))

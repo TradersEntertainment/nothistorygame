@@ -24,6 +24,10 @@ func _ready() -> void:
 		DON._tur(g, tur)
 		g.position.y = -0.4
 		de("tur " + tur, float(SO.olc(g, 0.0)["alt"]) < -0.15, str(SO.olc(g, 0.0)))
+	var fl := DON.gemiler(self, [Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(60, -2.0, 0)), Transform3D(Basis(), Vector3(80, -2.0, 0))], "osm_suda")
+	var iz: MultiMeshInstance3D = fl.get_node("SuIzleri").get_child(0)
+	var kutu := iz.multimesh.mesh.get_aabb()
+	de("kadırga izi", absf(kutu.position.y - DON.KADIRGA_SU) < 0.01 and kutu.size.z > 10.0 and iz.multimesh.instance_count == 2, str(kutu))
 	# havada duran gövde
 	var ks := [{"z": -5.0, "w": 0.1, "top": 2.6, "bottom": 1.2}, {"z": -3.0, "w": 1.2, "top": 2.2, "bottom": 0.4}, {"z": 0.0, "w": 1.6, "top": 2.0, "bottom": 0.2},
 		{"z": 3.0, "w": 1.3, "top": 2.2, "bottom": 0.4}, {"z": 4.6, "w": 0.6, "top": 2.8, "bottom": 1.0}]
