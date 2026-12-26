@@ -738,24 +738,24 @@ func _build_tomruk(end: Vector3) -> void:
 	for sira in 3:
 		var x: float = TOMRUK_X[0] + sira * 0.9
 		while x < TOMRUK_X[1] - 2.0:
-			var ln := rng.randf_range(3.0, 4.6)
+			var ln := minf(rng.randf_range(3.0, 4.6), TOMRUK_X[1] - x)      # havuzun ucundan taşmaz: taşanın katısı yoktu, içinden yüzülüyordu
 			var r := rng.randf_range(0.21, 0.28)
 			var yer := Vector3(end.x + x + ln * 0.5, water_y - 0.08, end.z - 2.7 - sira * 0.58 + rng.randf_range(-0.05, 0.05))
 			var don := Vector3(90, 90.0 + rng.randf_range(-2.5, 2.5), 0)
 			if kutuk(kok, r, ln, yer, don) == null:
 				Props.cyl(kok, r, ln, yer, C_LOG, don, 8)
 			x += ln + rng.randf_range(0.1, 0.35)
-	# Kütükleri tutan iki bağlama kazığı ve halat
-	for k: float in [TOMRUK_X[0] - 0.3, TOMRUK_X[1] + 0.5]:
-		Props.cyl(kok, 0.13, 3.4, Vector3(end.x + k, water_y - 0.7, end.z - 4.3), C_LOG, Vector3(3, 0, -4), 8)
+	# Kütükleri tutan iki bağlama kazığı ve halat: sıranın iki ucunda, ortada (dış köşedeyken yüzenin yüzüne giriyordu); halat kütüklerin üstüne yatar
+	for k: float in [TOMRUK_X[0] - 0.3, TOMRUK_X[1] + 0.25]:
+		Props.cyl(kok, 0.13, 3.4, Vector3(end.x + k, water_y - 0.7, end.z - 3.3), C_LOG, Vector3(3, 0, -4), 8)
 	Props.bake_static(kok, kok.get_children())
-	Stage.rope(kok, Vector3(end.x + TOMRUK_X[0] - 0.3, water_y + 0.5, end.z - 4.3), Vector3(end.x + TOMRUK_X[1] + 0.5, water_y + 0.5, end.z - 4.3), 0.62, 0.025)
+	Stage.rope(kok, Vector3(end.x + TOMRUK_X[0] - 0.3, water_y + 0.5, end.z - 3.3), Vector3(end.x + TOMRUK_X[1] + 0.25, water_y + 0.5, end.z - 3.3), 0.36, 0.025)
 	var en: float = TOMRUK_X[1] - TOMRUK_X[0]
 	# Tomrukların dış kenarından dibe inen ağ (dalyan gibi): dalan da altına giremez. Katısı dibe dek: altına dalan yüzeye
 	# çıkamayıp orada kalıyordu
 	for k in 3:
 		Kit.balik_agi(kok, Vector3(end.x + TOMRUK_X[0] + en * k / 3.0, water_y - 0.12, end.z - 4.32), Vector3(end.x + TOMRUK_X[0] + en * (k + 1) / 3.0, water_y - 0.12, end.z - 4.32), 3.6, Color("7d7252"), 60 + k)
-	Props.solid(self, Vector3(en, 7.2, 2.0), Vector3(end.x + TOMRUK_X[0] + en * 0.5, water_y - 3.5, end.z - 3.3), Color.WHITE).get_child(0).visible = false
+	Props.solid(self, Vector3(en + 1.7, 7.2, 2.0), Vector3(end.x + TOMRUK_X[0] + en * 0.5 + 0.25, water_y - 3.5, end.z - 3.3), Color.WHITE).get_child(0).visible = false
 
 
 ## Kıyı karakolu: yakalanan oyuncunun önünde, askerlerin geldiği yönde (kızaktan uzağa, kıyı boyunca).
@@ -953,7 +953,7 @@ func _build_sides() -> void:
 			var xz := _side_xz(ts, side, td)
 			var tree := Node3D.new()
 			_cypress(tree, rng.randf_range(4.0, 8.0))
-			if _cepte(ts, side, td, 1.5) or xz.x > end_point().x + 23.0 and xz.x < end_point().x + 47.0 and xz.y < end_point().z + 13.0:
+			if _cepte(ts, side, td, 1.5) or _reserved(ts, side, td, 1.1) or xz.x > end_point().x + 23.0 and xz.x < end_point().x + 47.0 and xz.y < end_point().z + 13.0:
 				tree.free()      # kıyı nöbet yerinin seti
 				continue
 			_place_on_ground(tree, xz.x, xz.y)
@@ -961,6 +961,8 @@ func _build_sides() -> void:
 		for i in 6:
 			var cs2 := 10.0 + i * 20.0 + rng.randf_range(-4, 4)
 			var cd2 := rng.randf_range(8, 16)
+			if _reserved(cs2, side, cd2, 2.8):
+				cd2 += 3.6
 			var xz2 := _side_xz(cs2, side, cd2 + (3.0 if _cepte(cs2, side, cd2, 2.6) else 0.0))
 			var tent := Node3D.new()
 			_tent(tent, rng.randf() > 0.5)
@@ -2270,7 +2272,7 @@ func _build_obstacles() -> void:
 	# Koşu üç bölüm: düz kaçış (s < 42) · yağlı bölge (YAG lekeleri) · yol ayrımı (istif: solda kısa ve kütüklü, sağda cep)
 	var plan := [
 		[-9.0, "log", [1]],
-		[9.0, "cekilen", [0, 1]],
+		[CEKILEN_S, "cekilen", [0, 1]],
 		[HALAT_S[0], "rope", [0, 1, 2]],
 		[37.0, "log", [0, 1]],
 		[HALAT_S[1], "rope", [0, 1, 2]],
@@ -2319,6 +2321,7 @@ func _build_obstacles() -> void:
 	_kacanlar()
 
 
+const CEKILEN_S := 9.0             # yoldan çekilen kütük
 const HALAT_S := [26.0, 56.0]      # halat ekipleri (s≈23,5'teki ek yeri koşanı zıplatır: oraya konmaz)
 # Yol ayrımı: sağda yedek döşeme (cep); kızağın ortasını ve sağını kereste istifi kapatır
 const CEP_S0 := 86.0
@@ -2496,7 +2499,7 @@ func _tick_istif(bow: float) -> void:
 		var n: Node3D = l["n"]
 		var a: Vector3 = l["home"]
 		var yan := signf(a.x - 0.4 + randf_range(-0.6, 0.6)) if kacan == 0.0 else -signf(kacan)
-		var b := Vector3(yan * randf_range(5.6, 9.0), 0.45, a.z - randf_range(1.0, 7.0))
+		var b := Vector3(yan * randf_range(5.6, 7.4), 0.45, a.z - randf_range(1.0, 7.0))      # kaçışan takozcunun berisine düşer
 		var don := Vector3(randf_range(-1.5, 1.5), randf_range(-2.4, 2.4), yan * -4.0)
 		var yay := randf_range(1.3, 2.0)
 		var tw := n.create_tween()
@@ -3284,7 +3287,9 @@ func _reserved(s: float, side: int, dist: float, pad: float) -> bool:
 	for s0: float in OX_S:
 		rects.append(Rect2(s0 - 3.2, 3.0, 11.0, 3.4))          # öküzler, arkalarındaki kızak ve yürüdükleri yol
 	for os: float in HALAT_S:
-		rects.append(Rect2(os - 1.2, 0.0, 2.4, 4.4))           # halat ekibi
+		rects.append(Rect2(os - 1.2, 0.0, 3.4, 5.4))           # halat ekibi ve kangalı
+	if side < 0:
+		rects.append(Rect2(CEKILEN_S - 1.8, 0.0, 3.6, 8.4))    # kenara çekilen kütük ve geri geri çeken işçi (çadırın, selvinin içine giriyordu)
 	for s3: float in [19.0, 58.0, 97.0]:
 		rects.append(Rect2(s3 - 0.6, 1.5, 1.2, 1.1))           # yağcının geri sıçradığı yer
 	for s3: float in [32.0, 71.0, 110.0]:
@@ -4420,7 +4425,9 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 			_relax(sol)
 			Audio.sfx_at("zorlan", sol, -2.0)
 			sol.face_toward(ship.global_position)
-			var away: Vector3 = sp["home"] + Vector3(signf(world_to_x(sol.global_position)) * 2.2, 0, 0)
+			# İstifin yanındaki daha uzağa kaçar: savrulan kütükler üstünden geçiyordu
+			var kac := 4.8 if ss > float(ISTIF_S[0]) - 5.0 and ss < float(ISTIF_S[1]) + 9.0 else 2.2
+			var away: Vector3 = sp["home"] + Vector3(signf(world_to_x(sol.global_position)) * kac, 0, 0)
 			away.y = surface_h(away.x, away.z)
 			var from4 := sol.global_position
 			var tw4 := sol.create_tween()
@@ -4428,7 +4435,7 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 			tw4.tween_method(func(t: float):
 				if is_instance_valid(sol):
 					var q := from4.lerp(away, t)
-					sol.global_position = Vector3(q.x, surface_h(q.x, q.z), q.z), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+					sol.global_position = Vector3(q.x, surface_h(q.x, q.z), q.z), 0.0, 1.0, 0.7 if kac < 3.0 else 1.1).set_trans(Tween.TRANS_SINE)
 			if sol.rig:
 				sol.rig.emote("surprise")
 		elif sp.get("fled", false) and bow < ss - 30.0:
