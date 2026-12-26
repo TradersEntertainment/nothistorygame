@@ -1162,6 +1162,7 @@ func _boluk_adim(dt: float, t: float) -> bool:
 ## Geri çekilme borusu: Paşa'nın "Boru çaldı, geri!" sözünden önce duyulur (davul ve tıkırtı çalıyordu; 38o'daki boru)
 func _boru() -> void:
 	Audio.sfx("horn", -3.0)
+	walls.geri_cekil()      # yalnız bizim bölük değil: ova da döner (boru çalarken herkes sura koşuyordu)
 	await get_tree().create_timer(0.9, false).timeout
 
 

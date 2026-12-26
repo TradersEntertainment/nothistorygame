@@ -10698,3 +10698,8 @@ SIEGE_NOTE_18B_3,"Haliç'in iç ucunda fıçılar üstüne bir köprü kuruldu; 
 UI_OBJ35O_IP,İpin boş ucunu tut: ekiple birlikte çekeceksin,Take the free end of the rope: you will pull with the crew
 UI_PROMPT35O_IP,[E] İpi tut,[E] Take the rope
 UI_35O_TUT,Tut: sakinleşiyor,Hold: it is calming down
+UI_HINT4B_W,W: yürü · A / D: dengeni koru. İbre ortada kalsın.,W: walk · A / D: keep your balance. Hold the needle in the middle.
+UI_OBJ4B_HEN,Niko'nun attığı son tavuğa bak,Look at the last chicken Niko threw
+UI_OBJ4B_SKY,Göğe bak: ay kararıyor,Look up: the moon is going dark
+UI_OBJ4B_LIGHTON,Işığı Niko'ya tut,Shine the light on Niko
+UI_OBJ4B_CITY,Niko'yla sokakta yürü: şehrin içindesin,Walk up the street with Niko: you are inside the city

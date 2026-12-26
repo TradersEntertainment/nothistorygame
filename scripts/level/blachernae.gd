@@ -599,6 +599,7 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 	army.runners = 140
 	add_child(army)
 	army.build()
+	_ordu = army
 
 
 ## Tırmanışın düşme yüksekliği (m): on kişiden altısı yolda vurulup düşer, ötekiler tepeye varıp itilir
@@ -775,6 +776,16 @@ func _man(men: Array, xf: Transform3D) -> void:
 		men.append(xf)
 
 
+var _ordu: NightArmy
+var _cekiliyor := false
+
+## Hücum bitti (boru): ovadaki ordu geri döner, yandaki merdivenlerdekiler iner, ovaya yürür; yenisi başlamaz
+func geri_cekil() -> void:
+	_cekiliyor = true
+	if is_instance_valid(_ordu):
+		_ordu.geri_cekil()
+
+
 func _climber_pose(p: Person, act: String) -> void:
 	if p.rig and p.rig.activity != act:
 		p.rig.activity = act
@@ -811,7 +822,7 @@ func _update_climbers(delta: float) -> void:
 			_climber_pose(p, "fall" if p.position.y > 0.2 else "dead")
 			if p.position.y <= 0.15:
 				p.position.y = 0.15
-				if f > 3.0 and NightArmy._gorulmez(cam, p.global_position) and NightArmy._gorulmez(cam, lad.to_global(Vector3(0, 0, 2.2))):
+				if not _cekiliyor and f > 3.0 and NightArmy._gorulmez(cam, p.global_position) and NightArmy._gorulmez(cam, lad.to_global(Vector3(0, 0, 2.2))):
 					# Yeniden başlar (sahne dolgusu: merdiven hiç boşalmaz). Yalnız düştüğü yer de sıranın yeri de görünmezken: eskiden
 					# yerde yatan asker bakanın gözü önünde ayağa kalkıp sıraya ışınlanıyordu
 					c["fall"] = -1.0
@@ -819,12 +830,15 @@ func _update_climbers(delta: float) -> void:
 					c["dus"] = _dusus()
 					p.rotation.x = 0.0
 			continue
-		c["t"] = float(c["t"]) + float(c["speed"]) * delta
+		if _cekiliyor:      # basamakta iner, yerde yedeklerin hizasına (surdan ~36 m) dek yürür
+			c["t"] = maxf(float(c["t"]) - (1.3 if float(c["t"]) > 0.0 else 7.0) * delta, -85.0)
+		else:
+			c["t"] = float(c["t"]) + float(c["speed"]) * delta
 		var t: float = c["t"]
 		# Sırada ayakta bekler; merdivende el ve ayak sırayla (eskiden her durumda tek bir tırmanma pozunda donuktu:
 		# yerde, sırada bir ayağı havada, eğik duran asker)
 		_climber_pose(p, "" if t <= 0.0 else ("climb_a" if int(t / 0.42) % 2 == 0 else "climb_b"))
-		if t >= lad.height - 1.2:
+		if t >= lad.height - 1.2 and not _cekiliyor:
 			c["fall"] = 0.0            # tepede itilir (savunanlar)
 			continue
 		# Merdivende ortak tırmanma animasyonu (gövde merdivene paralel, eller/ayaklar basamakta); sırada ayakta bekler.
@@ -840,6 +854,8 @@ func _update_climbers(delta: float) -> void:
 			if ca:
 				ca.release(true, "")
 			p.position = lad.position + Vector3(0, 0, 1.0 - t * 0.4)
+			if _cekiliyor:
+				p.rotation.y = 0.0 if t > -84.0 else PI
 			p.position.y = maxf(p.position.y, lad.position.y)
-		if t > float(c["dus"]):
+		if t > float(c["dus"]) and not _cekiliyor:
 			c["fall"] = 0.0

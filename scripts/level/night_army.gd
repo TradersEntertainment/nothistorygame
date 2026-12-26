@@ -266,6 +266,17 @@ static func _gorulmez(kam: Camera3D, g: Vector3) -> bool:
 	return not (kam.is_position_in_frustum(q) or kam.is_position_in_frustum(q + yan) or kam.is_position_in_frustum(q - yan))
 
 
+## Hücum bitti (boru): koşanlar geri döner, çıktıkları yere varınca çömelip kalır; bir daha kimse sura koşmaz
+var _cekiliyor := false
+
+func geri_cekil() -> void:
+	_cekiliyor = true
+	for r: Array in _run:
+		r[5] = -1.0
+		if float(r[4]) > 0.0:
+			r[4] = minf(float(r[4]), rng.randf_range(0.1, 2.5))
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	var kam := get_viewport().get_camera_3d()
@@ -290,7 +301,7 @@ func _process(delta: float) -> void:
 				p = to
 				frame = 3
 				if hold <= 0.0:
-					if _gorulmez(kam, to_global(to)) and _gorulmez(kam, to_global(from + Vector3(0, float(ground.call(from.x, from.z)), 0))):
+					if not _cekiliyor and _gorulmez(kam, to_global(to)) and _gorulmez(kam, to_global(from + Vector3(0, float(ground.call(from.x, from.z)), 0))):
 						r[3] = 0.0
 					else:
 						r[5] = -1.0
@@ -301,14 +312,17 @@ func _process(delta: float) -> void:
 					r[4] = rng.randf_range(3.0, 9.0)
 				elif ph <= 0.0 and float(r[5]) < 0.0:
 					ph = 0.0
-					r[5] = 1.0
+					if not _cekiliyor:
+						r[5] = 1.0
 				r[3] = ph
 				p = from.lerp(to, ph)
 				var cyc := fmod(ph * length * 0.9 + float(i) * 0.37, 1.0)
 				frame = [0, 1, 2, 1][int(cyc * 4.0) % 4]
 				p.y += 0.05 * absf(sin(cyc * TAU))
+				if _cekiliyor and ph <= 0.0:
+					frame = 3
 			p.y += ground.call(p.x, p.z)
-			var yuz := atan2(to.x - from.x, to.z - from.z) + (PI if float(r[5]) < 0.0 else 0.0)
+			var yuz := atan2(to.x - from.x, to.z - from.z) + (PI if float(r[5]) < 0.0 and float(r[3]) > 0.0 else 0.0)
 			r[6] = rotate_toward(float(r[6]), yuz, 7.0 * delta)
 			var xf := Transform3D(Basis(Vector3.UP, float(r[6])), p)
 			(mms[frame] as MultiMesh).set_instance_transform(int(say[frame]), xf)

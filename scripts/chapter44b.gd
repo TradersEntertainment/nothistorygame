@@ -2028,7 +2028,7 @@ func _medusa() -> void:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			yb += get_process_delta_time()
-	_yk_kandil_eg(Vector3(mid.x + 0.12, CisternLevel.WATER_Y + 0.42, mid.z + 1.3))
+	_yk_kandil_eg()
 	var hizli := GameState.autotest and not GameState.pace
 	create_tween().tween_property(glow, "light_energy", 3.0, 0.05 if hizli else 1.2).set_delay(0.0 if hizli else 0.5)
 	if not hizli:
@@ -2040,6 +2040,8 @@ func _medusa() -> void:
 	while hud.chain_busy():
 		await get_tree().process_frame
 	hud.set_objective(GameState.tr_pad("UI_OBJ44_MEDUSA_B"), aim.global_position)
+	if not hizli:      # yakınlaşan kamera iki taşın arasındaki kayığa değil yüze bakar; son düzeltmeyi oyuncu yapar
+		await _turn_to(aim.global_position.lerp(look_mid, 0.25), 0.9)
 	player.frozen = false
 	# Tespit: telefonun kamerası yakınlaştırır (yüz kadrajın beşte biri kadar: göz, burun, ağız seçilir)
 	_zoom(MEDUSA_FOV, 0.6)
@@ -2111,16 +2113,18 @@ func _yk_koseye(mid: Vector3) -> void:
 		await tw.finished
 	yboat.rotation.y = PI
 	_yk_kalk()
-	yakovos.position = Vector3(0, 0.2, -1.05)
+	# Öndeki oturağa oturur: ayakları ağın üstünde, dizleri küpeştenin altında (pruvaya çömelince ayakları kayığın
+	# dibinden, dizleri bordadan dışarı çıkıyordu: gövde orada daralır)
+	yakovos.position = Vector3(-0.02, 0.2, -0.78)
 	yakovos.rotation = Vector3(0, PI, 0)
+	yakovos.set_activity("sit")
 	_yk_kosede = true
 
 
-## Pruvada çömelir, kandili suya uzatır
-func _yk_kandil_eg(p: Vector3) -> void:
+## Oturduğu yerden eğilir, kandili tutan kolunu küpeştenin üstünden suya uzatır (boş eli uzanıyor, kandil kucağında kalıyordu)
+func _yk_kandil_eg() -> void:
 	yakovos.look_target = null
-	yakovos.set_activity("crouch")
-	Stage.grip_hold(yakovos, null, [p], -1.0, 0.3)
+	Stage.grip_hold(yakovos, yboat, [Vector3(-0.66, 0.6, -1.16)], -1.0, 0.24)
 
 
 ## Gecikmeli bakış (replik sürerken ikinci başa döner); arada başka bir bakış başladıysa (seq değişti) yapılmaz
@@ -2474,13 +2478,15 @@ func _skiff(col: Color) -> Node3D:
 	var g := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _hull_mesh(col)
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 0.85
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if _govde_sh == null:
+		_govde_sh = Shader.new()
+		_govde_sh.code = GOVDE_KOD % CisternLevel.WATER_Y
+	var m := ShaderMaterial.new()
+	m.shader = _govde_sh
 	mi.material_override = m
 	mi.name = "Hull"
 	g.add_child(mi)
+	g.add_child(_su_izi())
 	# Dipteki su: gövdenin dibine uyan yassı elips (isabette yükselir)
 	var bilge := MeshInstance3D.new()
 	var bst := SurfaceTool.new()
@@ -2503,6 +2509,106 @@ func _skiff(col: Color) -> Node3D:
 	bilge.name = "Bilge"
 	g.add_child(bilge)
 	return g
+
+
+## Gövde tahtası: su çizgisinin üstü ıslak ve koyu, altı bulanık yeşile gömülür (duru suda omurga da aynı parlaklıkta
+## görünüyor, kayık havada asılı duruyordu)
+const GOVDE_KOD := """
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float d = %f - wp.y;
+	vec3 c = COLOR.rgb;
+	float islak = 1.0 - smoothstep(0.0, 0.07, -d);
+	c *= 1.0 - 0.5 * islak;
+	if (d > 0.0) { c = mix(c * vec3(0.5, 0.62, 0.55), vec3(0.018, 0.04, 0.034), smoothstep(0.0, 0.13, d)); }
+	ALBEDO = c;
+	ROUGHNESS = mix(0.85, 0.35, islak);
+	SPECULAR = 0.3;
+}
+"""
+static var _govde_sh: Shader
+static var _su_izi_sh: Shader
+static var _su_izi_mesh: ArrayMesh
+const SU_BOY := 0.12           # su yüzünün kayık yerelindeki yüksekliği
+
+
+## Kayığın su çizgisi: gövdeyi saran, dışa doğru sönen küçük halkalar; dibinde koyu temas gölgesi
+static func _su_izi() -> MeshInstance3D:
+	if _su_izi_sh == null:
+		_su_izi_sh = Shader.new()
+		_su_izi_sh.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+void fragment() {
+	float v = UV.y;
+	float dal = sin(v * 26.0 - TIME * 1.7 + sin(UV.x * 9.0 + TIME * 0.6) * 0.9);
+	float halka = smoothstep(0.55, 1.0, dal) * (1.0 - v) * (1.0 - v);
+	float kenar = 1.0 - smoothstep(0.0, 0.05, abs(v - 0.05));
+	float golge = 1.0 - smoothstep(0.0, 0.3, v);
+	float acik = clamp(halka * 0.75 + kenar * 0.8, 0.0, 1.0);
+	ALBEDO = mix(vec3(0.0), vec3(0.62, 0.68, 0.6), acik);
+	ALPHA = clamp(max(acik * 0.6, golge * 0.55), 0.0, 0.8);
+	ROUGHNESS = 0.2;
+	SPECULAR = 0.6;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+}
+"""
+		# Çevre: gövdenin su yüzündeki kesiti (pruvadan kıça sancak, kıçtan pruvaya iskele)
+		var cev: Array[Vector2] = []
+		for i in 25:
+			var z := lerpf(-1.46, 1.31, i / 24.0)
+			cev.append(Vector2(_kesit_yari(z, SU_BOY), z))
+		for i in range(23, 0, -1):
+			cev.append(Vector2(-cev[i].x, cev[i].y))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := cev.size()
+		for i in n + 1:
+			var c := cev[i % n]
+			var tg := (cev[(i + 1) % n] - cev[(i + n - 1) % n]).normalized()
+			var dis := Vector2(-tg.y, tg.x)
+			if dis.dot(c - Vector2(0, clampf(c.y, -1.0, 0.9))) < 0.0:
+				dis = -dis
+			for k in 2:
+				var q := c - dis * 0.02 if k == 0 else c + dis * 0.42
+				st.set_uv(Vector2(float(i) / n * 6.0, float(k)))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(q.x, 0.0, q.y))
+		for i in n:
+			for v: int in [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3]:
+				st.add_index(v)
+		_su_izi_mesh = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.name = "SuIzi"
+	mi.mesh = _su_izi_mesh
+	var m := ShaderMaterial.new()
+	m.shader = _su_izi_sh
+	m.render_priority = 1
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, SU_BOY + 0.012, 0)
+	return mi
+
+
+## Gövdenin z kesitinde, y yüksekliğindeki yarı genişliği (_hull_mesh'in kesiti)
+static func _kesit_yari(z: float, y: float) -> float:
+	var u := (z + 0.075) / 1.825
+	var w := 0.66 * pow(maxf(0.0, 1.0 - u * u), 0.55) + 0.03
+	var top := 0.6 + 0.14 * u * u
+	var bot := -0.05 + 0.42 * pow(absf(u), 3.0)
+	var c := 1.0 - (y - bot) / (top - bot)
+	return 0.0 if c >= 1.0 else w * sqrt(maxf(0.0, 1.0 - c * c))
+
+
+## Kayık baş kıç vurup yükselirken su çizgisi su yüzünde kalır
+func _su_izleri() -> void:
+	for b: Node3D in [boat, yboat]:
+		if is_instance_valid(b) and b.has_node("SuIzi"):
+			(b.get_node("SuIzi") as Node3D).global_transform = Transform3D(Basis(Vector3.UP, b.global_rotation.y),
+				Vector3(b.global_position.x, CisternLevel.WATER_Y + 0.012, b.global_position.z))
 
 
 static var _hulls := {}
@@ -2609,15 +2715,16 @@ static func _hull_mesh(col: Color) -> Mesh:
 		var rp: Vector3 = sec.call(0.05, sx, 0.0)
 		for dz: float in [-0.07, 0.07]:
 			_hcyl(st, Vector3(rp.x, rp.y + 0.03, dz + 0.05), 0.018, 0.14, Color("5a4028"), 6)
-	_hcyl(st, Vector3(0.18, 0.06, 1.35), 0.13, 0.24, Color("6a4a2c"), 10, 0.16)          # kova
-	_hcyl(st, Vector3(0.18, 0.3, 1.35), 0.165, 0.025, Color("3a3a3a"), 10)
+	# Kova ve ağ kaplamanın içinde: uçlarda gövde daralır, ikisi de dipten ve yandan dışarı çıkıyordu
+	_hcyl(st, Vector3(0.23, fy, 0.63), 0.1, 0.22, Color("6a4a2c"), 10, 0.125)          # kova
+	_hcyl(st, Vector3(0.23, fy + 0.22, 0.63), 0.13, 0.022, Color("3a3a3a"), 10)
 	# Ağ: pruvada yumru yığın (koyu kahve, düğüm lekeli)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	var nc := Vector3(0.0, 0.12, -1.25)
+	var nc := Vector3(0.0, fy + 0.005, -1.13)
 	for b in 7:
-		var o := nc + Vector3(rng.randf_range(-0.22, 0.22), rng.randf_range(0.0, 0.06), rng.randf_range(-0.2, 0.2))
-		_hcyl(st, o, rng.randf_range(0.12, 0.18), rng.randf_range(0.08, 0.14), Color("4a4030").lerp(Color("6a5a40"), rng.randf()), 8, 0.05)
+		var o := nc + Vector3(rng.randf_range(-0.1, 0.1), rng.randf_range(0.0, 0.04), rng.randf_range(-0.09, 0.09))
+		_hcyl(st, o, rng.randf_range(0.09, 0.13), rng.randf_range(0.06, 0.1), Color("4a4030").lerp(Color("6a5a40"), rng.randf()), 8, 0.05)
 	st.generate_normals()
 	var mesh := st.commit()
 	_hulls[key] = mesh
@@ -2701,6 +2808,10 @@ func _process(delta: float) -> void:
 				print("LIGHTS44 %d %s %s" % [n, phase, ",".join(names)])
 	if cis:
 		cis.set("focus", player.global_position)
+		_su_izleri()
+		if phase == "medusa" and fmod(_t, 1.7) < delta:      # duran kayıkların dibinden yayılan küçük halkalar
+			var hk: Node3D = yboat if fmod(_t, 3.4) < 1.7 else boat
+			cis.call("ring", hk.to_global(Vector3(0, 0, -1.2)), 1.5, 2.6)
 	_light_tick(delta)
 	if boat == null or not is_instance_valid(boat):
 		return

@@ -10,6 +10,7 @@ extends RefCounted
 ## Döner: {"won", "hits_taken", "parries", "kills", "time", "thrown"}.
 ## opts: "from" (rakiplerin koşarak geldiği giriş noktası/noktaları; yoksa kendiliğinden, dar yerde dövüş yerinde),
 ##       "via", "ladders" (WaveRunner'daki gibi), "rally" (alarm yarıçapı, varsayılan 14; 0 kapalı), "rally_foes",
+##       "cekil" (Callable(Duelist): yenilgide ayakta kalan rakibi bölüm çıkarır; yoksa kendisi geri çekilir),
 ##       "allies" (yardıma koşan dost sayısı, varsayılan 2: alarmla kalkanlar sayılır), "max_active" (oyuncuya aynı anda)
 static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade := "spathion", skill := 0.35, limit := 75.0,
 		opts := {}) -> Dictionary:
@@ -78,9 +79,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		# Yenildi: oyuncu yere düşer; rakipler zafer narasıyla geri çekilir (hikâye durmaz)
 		player.down()
 		for d in duel.alive_enemies():
-			d.hp = 0.0
-			d.withdraw()
-			leaving.append(d)
+			_cekil(d, opts, leaving)
 	if duel.active:
 		# Süre doldu: kalanlar geri çekilir (hikâye durmaz)
 		for d in duel.alive_enemies():
@@ -88,8 +87,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 			if d.climbing():
 				d.visible = false
 				d.set_process(false)
-			d.withdraw()
-			leaving.append(d)
+			_cekil(d, opts, leaving)
 		duel.stop()
 	hud.set_objective("")
 	Audio.intensity(maxi(prev_level, 1))
@@ -113,6 +111,20 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 	duel.queue_free()
 	WaveRunner._cleanup(melee)
 	return res
+
+
+## Ayakta kalan rakip dövüşten çıkar: "cekil" (Callable(Duelist)) verildiyse bölüm onu görünür biçimde çıkarır (rakibin
+## yerine kendi askerini koyar), yoksa kendisi geri çekilir
+static func _cekil(d: Duelist, opts: Dictionary, leaving: Array) -> void:
+	d.hp = 0.0
+	var yol: Callable = opts.get("cekil", Callable())
+	if yol.is_valid() and d.visible:
+		yol.call(d)
+		d.withdraw()
+		d.visible = false
+		return
+	d.withdraw()
+	leaving.append(d)
 
 
 ## Hikâye rakibi: 80 can, 18 hasar; boş bir yerde, oyuncuya dönük doğar.
