@@ -604,7 +604,7 @@ func _beam_birak() -> void:
 	if is_instance_valid(_pick):
 		_pick.visible = true
 		_pick_tut()
-	player.speed_mult = 1.0
+	player.hiz_al("direk")
 
 
 func _auto_dig() -> void:
@@ -1564,7 +1564,7 @@ func _on_interact(id: String) -> void:
 		player.free_eksen = Vector3.ZERO      # yumruk kazma sapının yönünde kalmasın (free_hold onu yalnız bırakılınca siler)
 		EsyaModel.k38_el(_beam, "direk", Transform3D(Basis.from_euler(Vector3(80, 25, 0) * PI / 180.0), Vector3.ZERO))      # G38: baltayla düzeltilmiş direk
 		_istiften_al()
-		player.speed_mult = 0.75
+		player.hiz_ver("direk", 0.75)
 		Carry.attach(player, _beam, {"weight": 0.8})
 		Audio.sfx("land_pot", -10.0, 0.8)
 		_update_objective()

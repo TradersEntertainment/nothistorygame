@@ -500,7 +500,7 @@ func _take_plank() -> void:
 	Props.box(_held_plank, Vector3(0.21, 0.01, 0.025), Vector3(0, 0.03, -0.5), Color("5a4024"))
 	Props.strip_outlines(_held_plank)
 	EsyaModel.k38(_held_plank, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez", "golge": false})      # G38
-	player.speed_mult = 0.75
+	player.hiz_ver("kalas", 0.75)
 	Audio.sfx("land_thud", -12.0, 1.4)
 
 
@@ -510,7 +510,7 @@ func _place_plank(s: int) -> void:
 	if is_instance_valid(_held_plank):
 		_held_plank.queue_free()
 	player.free_hold = Vector3.INF
-	player.speed_mult = 1.0
+	player.hiz_al("kalas")
 	_ghost.visible = false
 	_plank_state[s] = "set"
 	level.set_plank(s, nd, false)
@@ -542,7 +542,7 @@ func _drop_carried() -> void:
 	player.free_hold = Vector3.INF
 	if is_instance_valid(_held_plank):
 		_held_plank.queue_free()
-	player.speed_mult = 1.0
+	player.hiz_al("kalas")
 	if _carry_plank != null:
 		_carry_plank.visible = true
 		(_carry_plank.get_node("Tek") as Node3D).visible = true
@@ -1135,7 +1135,7 @@ func _fall_in() -> void:
 		if _carry and is_instance_valid(_held):
 			_held.visible = true
 			_demet_tut()
-			player.speed_mult = 0.7
+			player.hiz_ver("demet", 0.7)
 		meter.phase = 0.0
 		meter.enabled = olcer
 	elif phase != "bridge":
@@ -1930,7 +1930,7 @@ func _take_bundle() -> void:
 	Props.cyl(_held, 0.28, 1.2, Vector3.ZERO, Color("7a6a3a"), Vector3(0, 0, 80), 7)
 	Props.strip_outlines(_held)
 	EsyaModel.k38_el(_held, "cali_demeti", Transform3D(Basis(Vector3.BACK, deg_to_rad(86.0)) * Basis.from_scale(Vector3(0.95, 0.9, 0.95)), Vector3.ZERO))      # G38
-	player.speed_mult = 0.7
+	player.hiz_ver("demet", 0.7)
 	Audio.sfx("land_pot", -10.0, 0.8)
 
 
@@ -1946,7 +1946,7 @@ func _place_bundle() -> void:
 	var elden := _held.global_position
 	_held.queue_free()
 	player.release_both()
-	player.speed_mult = 1.0
+	player.hiz_al("demet")
 	_demet_ser(elden)
 
 
@@ -2303,7 +2303,7 @@ func _slope() -> void:
 		_held.queue_free()
 		_carry = false
 		player.release_both()
-		player.speed_mult = 1.0
+		player.hiz_al("demet")
 	await hud.fade_to(1.0, 0.6)
 	level.make_afternoon()
 	await hud.card([[tr("UI_CH35O_SLOPE"), 26, Color("f2e6c9")]], 2.0)
@@ -2654,6 +2654,8 @@ func _takoz_evresi(s: float) -> float:
 	adam.set_meta("serbest", true)
 	adam.set_activity("")
 	Stage.grip_release(adam)
+	if cagri and not gec:      # oyuncu adamdan önce koydu: adam getirdiği yedeği yere bırakır
+		Takoz.vazgec(adam, self, _gy(adam.global_position + Vector3(0.7, 0, 0)))
 	_takoz.koy(self, yere, yon)
 	while _son_teker().z < kz - Takoz.TEKER_PAY:
 		await get_tree().process_frame

@@ -1458,7 +1458,7 @@ func _drop() -> void:
 		_carry = null
 		player.free_hold = Vector3.INF
 		player.show_remote(true)
-	player.speed_mult = 1.0
+	player.hiz_al("kova")
 
 
 func _dawn() -> void:
@@ -1708,7 +1708,7 @@ func _on_interact(id: String) -> void:
 				_carry.position = Vector3(-0.3, -0.3, -0.8)
 				player.sol_tut(_carry.position, Vector3.RIGHT)
 			player.show_remote(false)      # boştaki sağ el havada yumruk duruyordu
-			player.speed_mult = 0.8
+			player.hiz_ver("kova", 0.8)
 			_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 			Audio.sfx("splash", -12.0, 1.2)
 			_update_fire_objective()

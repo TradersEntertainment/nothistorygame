@@ -20,6 +20,7 @@ const CRANK_TIME := 90.0
 const STEP_UP := 0.13
 const BALLS := 8
 const BALL_WAIT := 5.0
+const BALL_GELIS := 25.0      # oyuncu bu gülleye hiç yaklaşmazsa bekleme bu kadar sonra yine de işler
 const CROWD_TIME := 90.0
 const HIT_DIST := 25.0
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
@@ -244,13 +245,14 @@ func _acilis_sozu(u01: String) -> void:
 func _yuru(metin: String, yer: Vector3, r: float, istem := "", isaret := Vector3.INF, sinir := INF) -> void:
 	player.frozen = false
 	var im := isaret if isaret != Vector3.INF else yer + Vector3(0, 1.4, 0)
+	var hedef := ObjectiveMarker.merdivenle(im)      # çukurdayken önce merdiveni gösterir (tahta duvarı gösteriyordu)
 	var t := 0.0
 	while t < sinir:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
-		hud.set_objective(tr(metin), im)
+		hud.set_objective(tr(metin), hedef)
 		if GameState.autotest:
 			player.global_position = _gy(yer) + Vector3(0, 0.05, 0)
 			break
@@ -1179,13 +1181,16 @@ func _one_ball(i: int) -> void:
 	_ball_waiting = true
 	_ball_decision = ""
 	var wait := BALL_WAIT
+	var gelis := BALL_GELIS      # süre oyuncu gülleye varınca başlar (kaçan gülleden dönerken yenisi de kaçıyordu)
 	var bot_t := 0.0
 	while _ball_decision == "" and wait > 0.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		var dt := get_process_delta_time()
-		wait -= dt
+		gelis = 0.0 if _ball_yakin() else gelis - dt
+		if gelis <= 0.0:
+			wait -= dt
 		hud.set_objective(GameState.tr_pad("UI_OBJ34O_BALL") % [i + 1, BALLS], EdirneYard.RING + Vector3(0, 1.0, 0))
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT34O_ACCEPT") if _ball_yakin() else "")
 		if GameState.autotest:

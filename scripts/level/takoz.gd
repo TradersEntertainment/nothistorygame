@@ -68,8 +68,10 @@ func koy(host: Node, yer: Vector3, egim := 0.0, yaw := 0.0) -> void:
 
 func birak(host: Node, yer: Vector3) -> void:
 	_elden(host)
-	global_position = yer
-	rotation = Vector3(0, 0.5, 0)
+	var tw := create_tween().set_parallel()      # elden yere düşer (bir karede yere geçiyordu)
+	tw.tween_property(self, "global_position", yer, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "rotation", Vector3(0, 0.5, 0), 0.28)
+	tw.chain().tween_callback(func() -> void: Audio.sfx_at("land_pot", self, -4.0, 0.7))
 
 
 ## Yük ipe geçince tekerin önünden çekilir
@@ -92,5 +94,15 @@ static func getir(kisi: Node3D, hedef: Callable, ayar := {}) -> Node3D:
 		var y: Vector3 = hedef.call()
 		if (kisi.global_position - y).slide(Vector3.UP).length() > 0.5:
 			await Stage.approach(kisi, y, 0.0, ayar.get("hiz", 3.0), Vector3.ZERO, ayar.get("zemin", Callable()))
+		if n.get_parent() != kisi:      # vazgec() elinden aldı
+			return null
 	Stage.grip_release(kisi)
 	return n
+
+
+## Getiren adama artık gerek kalmadı (oyuncu yetişti): takozu ellerinden yere bırakır
+static func vazgec(kisi: Node3D, host: Node, yer: Vector3) -> void:
+	for n in kisi.get_children():
+		if n.has_method("birak") and n.has_method("kutu"):
+			Stage.grip_release(kisi)
+			n.call("birak", host, yer)
