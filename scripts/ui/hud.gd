@@ -2623,7 +2623,10 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		var hold := (GameState.voice_len(vs) if vs else maxf(dur, clampf(text_len * 0.045 + 0.8, 1.4, 8.0))) + line_gap(vs != null)
 		print("PACE say t=%.1f len=%.1f key=%s" % [_pace_now(), hold, text_key])
 		_pace_key = text_key
-		await get_tree().create_timer(hold, true, false, true).timeout
+		var gecen := 0.0      # bırakılan akan söz filmde de kesilir (zincir_birak): sonuna dek sürüyor, oyunda olmayan donma gösteriyordu
+		while gecen < hold and not (_zincir_kes and _from_chain):
+			await get_tree().process_frame
+			gecen += get_process_delta_time() / maxf(Engine.time_scale, 0.01)
 		_sub_box.visible = false
 		if _choice_box.visible:
 			_place_choices()

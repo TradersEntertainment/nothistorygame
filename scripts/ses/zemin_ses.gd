@@ -30,7 +30,12 @@ static func bul(kisi: Node3D, yer := Vector3.INF) -> String:
 	if kisi is CollisionObject3D:
 		q.exclude = [(kisi as CollisionObject3D).get_rid()]
 	var r := kisi.get_world_3d().direct_space_state.intersect_ray(q)
-	return Audio.step_surface if r.is_empty() else kati(r["collider"])
+	if r.is_empty():
+		_yaz("bosluk", Audio.step_surface)
+		return Audio.step_surface
+	var z := kati(r["collider"])
+	_yaz(String((r["collider"] as Node).get_parent().name) + "/" + String((r["collider"] as Node).name), z)
+	return z
 
 
 ## Katının zemini; bir kez bulunur, üstüne yazılır (adım başına ad taraması olmaz)
@@ -87,3 +92,16 @@ static func _bolgede(kisi: Node3D, p: Vector3) -> String:
 			en = boy.x * boy.z
 			z = b.get_meta("adim")
 	return z
+
+
+## Bot koşusunda basılan her yeni katı bir kez günlüğe düşer: "ADIM_ZEMIN <bölüm> <katı> → <zemin>". Yanlış zemin bölüm bölüm buradan ayıklanır
+static var _gorulen := {}
+static var _bot := -1
+
+static func _yaz(ad: String, z: String) -> void:
+	if _bot < 0:
+		_bot = 1 if "--autotest" in OS.get_cmdline_user_args() else 0
+	if _bot == 0 or _gorulen.size() > 120 or _gorulen.has(ad + z):
+		return
+	_gorulen[ad + z] = true
+	print("ADIM_ZEMIN %s %s → %s" % [Audio._scene_path.get_file().get_basename(), ad, z])

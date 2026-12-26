@@ -1275,17 +1275,17 @@ QUEST_CUBE_DONE,,SPK_TOLGA,,0,"Biri küpü çözdü, 1987'den beri ilk kez! Hikm
 QUEST_DIVER_DONE,,SPK_TOLGA,,0,"Batık bir kadırga gördüm. Kimseye söylemem, arkeologlar bulsun.",I saw a sunken galley. I won't tell anyone. Let the archaeologists find it.,oyun
 QUEST_ENGINEER_DONE,,SPK_TOLGA,,0,Bant tuttu! Hikmet Amca olsa gurur duyardı. Duyuyordur.,The tape held. Uncle Hikmet would be proud. He is.,oyun
 QUEST_ENVOY_DONE,,SPK_TOLGA,,0,Topçular işini biliyormuş. Elçi de faturasını.,The gunners knew their job. The envoy knew his invoice.,görev
-QUEST_FORMS_DONE,,SPK_TOLGA,,0,"On iki form, on iki imza. Asır Bey inanmayacak.","Twelve forms, twelve signatures. Asır Bey won't believe it.",görev
+QUEST_FORMS_DONE,,SPK_NIHAT,,0,"On iki form, on iki imza. Asır Bey inanmayacak.","Twelve forms, twelve signatures. Asır Bey won't believe it.",görev
 QUEST_FRIENDS_DONE,,SPK_TOLGA,,0,"İki orduda da arkadaşım var. Ya diplomasi bu, ya da başımı yaktım.",I have friends in both armies. That's either diplomacy or a very bad idea.,görev
 QUEST_GALATA_DONE,,SPK_TOLGA,,0,Kuleye bilet almadan çıktım ya! 2026'da bunun kuyruğu iki saat.,Climbed the tower without a ticket. In 2026 that queue is two hours.,görev
 QUEST_GOATHERD_DONE,,SPK_TOLGA,,0,Keçiyi yakaladım. Keçi beni yakaladı. Berabere.,I caught the goat. The goat caught me. Call it a draw.,görev
 QUEST_KITCHEN_DONE,,SPK_TOLGA,,0,Leblebi tavandan yağdı. Kadri hâlâ yüzüme bakmıyor.,Chickpeas rained from the ceiling. Kadri still won't look at me.,görev
 QUEST_LIGHTER_DONE,,SPK_TOLGA,,0,"Üç kişi çakmaktan korktu. Haklılar, ben de korkuyorum.",Three people were scared of the lighter. They're right. So am I.,görev
-QUEST_PERCH_DONE,,SPK_TOLGA,,0,"Üç çatı, üç damga. Denetim tamam, iniş iznini de kendim verdim.","Three rooftops, three stamps. Inspection complete; landing permission self-granted.",görev
+QUEST_PERCH_DONE,,SPK_NIHAT,,0,"Üç çatı, üç damga. Denetim tamam, iniş iznini de kendim verdim.","Three rooftops, three stamps. Inspection complete; landing permission self-granted.",görev
 QUEST_PHONE_DONE,,SPK_TOLGA,,0,"Üç Bizanslı telefona baktı, pil hâlâ yüzde bir. Bu telefon ölümsüz.",Three Byzantines looked at the phone. Still one percent. This phone is immortal.,görev
 QUEST_POWERBANK_DONE,,SPK_TOLGA,,0,Enerjiden anlayan iki kişi powerbank'e baktı. İkisi de 'içinde ne var' dedi. Valla ben de bilmiyorum.,Two experts looked at the power bank. Both asked what's inside. I don't know either.,görev
 QUEST_SELFIE_DONE,,SPK_TOLGA,,0,"Beş selfie, albüm tamam! Instagram yok ama olsun.","Five selfies. The album's done. No Instagram, but still.",görev
-QUEST_SEYYAH_DONE,,SPK_TOLGA,,0,Dokuzda dokuz. Evliya Çelebi'den önce seyahatname.,Nine out of nine. A travelogue before Evliya Çelebi.,görev
+QUEST_SEYYAH_DONE,,SPK_NIHAT,,0,Dokuzda dokuz. Evliya Çelebi'den önce seyahatname.,Nine out of nine. A travelogue before Evliya Çelebi.,görev
 QUEST_TAPE_DONE,,SPK_TOLGA,,0,Dört kişi koli bandıyla tanıştı. 1453 artık bantlı.,Four people have met duct tape. 1453 is now a stickier place.,görev
 QUEST_THERMOS_DONE,,SPK_TOLGA,,0,"Sultan da içti, İmparator da, hem de aynı termostan! Tarihçilerin haberi bile olmayacak.","The Sultan drank, and so did the Emperor. From the same thermos. Historians will never know.",görev
 REACT_AGA_BOOK,,SPK_AGA,,0,"""Bu kitapta bir devenin günde kaç okka su içtiği yazıyor mu? Yazmıyorsa işe yaramaz.""","""Does this book say how many measures of water a camel drinks a day? No? Useless.""",eşya
