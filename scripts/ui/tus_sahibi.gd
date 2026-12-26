@@ -33,6 +33,7 @@ var _kamera_son := false
 var _kamera_kare := -1           # E'nin gerçekten deklanşöre geçtiği kare
 var _e_re := RegEx.new()
 var _b_re := RegEx.new()
+var is_ms := -100000             # E ya da eşya tuşunun basılı olduğu son an
 var istem_donukta := false       # ekrandaki istem oyuncu donukken yazıldı: bölüm ondan iş bekliyor (odak istemi donukta yazılmaz)
 var _kisi_id := ""
 var _kisi_govde := 0
@@ -62,6 +63,8 @@ func gecti() -> void:
 
 func adim() -> void:
 	var simdi := Time.get_ticks_msec()
+	if Input.is_action_pressed("interact") or Input.is_action_pressed("use_item"):
+		is_ms = simdi
 	if Input.is_action_just_pressed("advance") and simdi - _son_ms < PAY_MS and simdi - _satir_ms < PAY_SINIR_MS:
 		_son_ms = simdi
 	var yeni := _bak(simdi)
