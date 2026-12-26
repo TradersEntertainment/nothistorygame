@@ -771,7 +771,7 @@ func _fly_hook(from: Vector3, to: Vector3, su := Vector3.INF, el := Callable()) 
 func _cut_later(h: Node3D, secs: float) -> void:
 	if Stage.fast():
 		await get_tree().create_timer(secs, false).timeout
-		if is_instance_valid(h):
+		if is_instance_valid(h) and not h.has_meta("kalsin"):      # Tolga'nın çıkacağı ip kesilmez (tırmanırken elinden siliniyordu)
 			_kes(h)
 		return
 	await get_tree().create_timer(maxf(secs - 3.0, 0.4), false).timeout
