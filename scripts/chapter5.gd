@@ -13,6 +13,10 @@ extends Node3D
 ##   --autotest[=call|confiscated|sealed|noradio]   (varsayılan: 5.1)
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
+const AgAyir := preload("res://scripts/level/ag_ayir.gd")
+const Branda := preload("res://scripts/level/branda.gd")
+const Civata := preload("res://scripts/level/civata.gd")
+const ElIsi := preload("res://scripts/player/el_isi.gd")
 const TUNE_TIME := 20.0   # +5 sn: frekans ayarı zor
 const BEAM_ANGLE := 12.5      # eskiden 16: garajın yarısını tarıyordu, ışıktan kaçmak çok zordu
 const SEEN_TIME := 0.9        # ışıkta bu kadar kalınca yakalanır (anında değil)
@@ -96,8 +100,6 @@ func _process(delta: float) -> void:
 	elif _light_t > 0.0:      # iş başlayınca ışık göstergesi ve kovalama müziği takılı kalmasın
 		_light_t = 0.0
 		hud.set_chase("", 0.0)
-	if _sokuyor:
-		_sokum_adim(delta)
 	if _itirafta:
 		_mandal_adim(delta)
 	if _kordonda:
@@ -608,9 +610,8 @@ func _check_beam() -> void:
 	# 1: tespit · 2: ışıkta durma yasağı · 3: "kapıyı çalacağız" ve gerçekten çalınır · sonra: pijama
 	hud.bark("SPK_VAN", "D5_V_%d" % ([1, 3, 4, 2][mini(_suspicion, 4) - 1]), 3.5, true)      # süren sözü beklemez: neden yakalandığı o an duyulur
 	if _sokuyor:      # telaşla anahtar kayar, elini çeker: o cıvataya baştan
-		if _civata != null:
-			_vida = 0
-		_isten_cekil()
+		if _is:
+			_is.elini_cek()
 		Audio.sfx("kick_metal", -10.0, 0.8)
 	if _carrying != "":
 		_drop_back()
@@ -821,27 +822,17 @@ func _drop_part() -> void:
 ## parça iki elle indirilir. Hikmet garajda yalnız: uzun parçanın bir ucu yere iner, öbür ucu sonra. Bırakılan parça olduğu yerde
 ## kalır; oyuncu yürüyüp ışıktan çekilir, dönünce kaldığı yerden sürer. Taşınan şey, sökülen parçanın kendisidir.
 var _sokuyor := false
-var _sokum_k := 0.0            # parçanın inişi (0..1)
-var _sokum_i := 0              # sıradaki iş
-var _vida := 0                 # gevşeyen tur
-var _vida_t := 9.0             # son çevirişten beri geçen süre
-var _isler: Array = []
-var _el_son: Array = []         # iki elin son noktası (kameranın yerelinde)
-var _basinda := false          # iki eli işte (yürüyünce bırakır)
-var _bos_t := 0.0              # E'ye basılmadan geçen süre
 var _ob: Dictionary = {}       # öbek adı -> düğüm
 var _ob_kok: Node3D
 var _ob_mal: ShaderMaterial    # gövdenin malzemesi (ışıklı oluklar güç kesilince söner)
 var _yay: Array = []           # [halka][çeyrek] -> düğüm
 var _yay_ilk: Array = []       # halkaların söküm başındaki duruşu
 var _bant: Array = []          # halka demetini saran koli bandı
-var _civata: Node3D
-var _anahtar: Node3D
 var _teller: Array = []
 var _kopuk := false
 var _ekran_yer := Vector3.ZERO
-var _branda: MeshInstance3D
-var _branda_h := PackedFloat32Array()
+var _branda: MeshInstance3D    # Branda
+var _is: Node                  # ElIsi: sökümün işleri
 var _celik: StandardMaterial3D
 var _acik := false
 var _kanat: Node3D
@@ -859,11 +850,15 @@ const ANTEN_P := Vector3(0, 2.65, -1.9)
 const SOL_P := Vector3(-1.385, 0.16, -1.9)
 const SAG_P := Vector3(1.385, 0.16, -1.9)
 const YAY_0 := 36.0             # halkaların ek yeri (derece): kelepçelere ve cıvatalara değmez, ağın dilimine denk
-const VIDA_TUR := 4             # bir cıvata kaç turda düşer
-const VIDA_ARA := 0.26          # anahtar geri gelene dek (sn)
-const BR_X := Vector2(-1.62, 1.04)
-const BR_Z := Vector2(-2.93, -0.42)
-const BR_N := Vector2i(54, 50)
+## Branda ve altındaki yığın (Branda tablosu): kaide, kiriş, yatan iki sütun; saatleri ve ışıklı tüpleri
+const BRANDA_ALAN := Rect2(-1.62, -2.93, 2.66, 2.51)
+const BRANDA_ALTI := [
+	{"kutu": Rect2(-1.14, -2.74, 2.28, 2.28), "y": 0.13, "kose": 1.61},
+	{"kutu": Rect2(-1.16, -2.68, 2.92, 0.26), "y": 0.34},
+	{"boru": [-1.39, 0.96], "z": -2.14, "y": 0.30, "r": 0.19}, {"kutu": Rect2(-1.39, -2.44, 2.35, 0.60), "y": 0.33},
+	{"kutu": Rect2(0.345, -2.31, 0.34, 0.34), "y": 0.53}, {"kutu": Rect2(-0.74, -2.01, 1.08, 0.17), "y": 0.55},
+	{"boru": [-1.37, 0.98], "z": -1.58, "y": 0.30, "r": 0.19}, {"kutu": Rect2(-1.37, -1.88, 2.35, 0.60), "y": 0.33},
+	{"kutu": Rect2(-1.125, -1.75, 0.34, 0.34), "y": 0.53}, {"kutu": Rect2(-0.74, -1.45, 1.08, 0.17), "y": 0.55}]
 
 
 func _dismantle() -> void:
@@ -873,25 +868,15 @@ func _dismantle() -> void:
 	_ag_hazirla()
 	_sokuyor = true
 	await _guc_kes()
-	_is_kur()
-	_sokum_k = 0.0
-	_sokum_i = 0
-	_vida = 0
+	_is = ElIsi.kur(garage, player, hud, _is_listesi(), {"kimlik": "machine", "kutu": _makine_kutu, "izin": func() -> bool: return not _busy,
+		"istem_civata": "UI_QTE5_BOLT", "istem_tut": "UI_QTE5_UNSCREW", "cubuk": "UI_QTE5_BAR"})
+	_is.adim.connect(_is_sesi)
+	_is.is_bitti.connect(_is_bitti)
 	if GameState.autotest:
-		for g: Dictionary in _isler:
-			(g["f"] as Callable).call(1.0)
-			_is_bitti(g)
-			_sokum_i += 1
-	else:
-		_is_basla()
-	while _sokum_i < _isler.size():
-		await get_tree().process_frame
+		_is.bitir()
+	await _is.hepsi()
 	_sokuyor = false
-	_isten_cekil()
-	hud.set_red_progress(0.0)
 	hud.set_prompt("")
-	if _makine_kutu:      # görünmez kutu parçaların önünü kapatıyordu
-		(_makine_kutu as CollisionObject3D).collision_layer = 0
 	for id in PARCA_YERI:      # öbeği kurulmayan parça da yerinde olsun
 		_parca_cikar(id)
 	for id in _parts:
@@ -982,10 +967,7 @@ func _ag_hazirla() -> void:
 	_ob_kok.name = "Sokum"
 	_ob_kok.visible = false
 	garage.add_child(_ob_kok)
-	_celik = StandardMaterial3D.new()
-	_celik.albedo_color = Color("7d848c")
-	_celik.metallic = 0.7
-	_celik.roughness = 0.42
+	_celik = Civata.celik()
 	_ob_mal = mk.material_override as ShaderMaterial
 	_ob_yap("taban", Transform3D.IDENTITY)
 	_ob_yap("aski", Transform3D.IDENTITY)
@@ -997,10 +979,10 @@ func _ag_hazirla() -> void:
 	var pt := garage.panel_node.transform
 	_ob_yap("govde", Transform3D.IDENTITY)
 	_ob_yap("masa", Transform3D(pb, pt * Vector3(0, 1.0, 0.0)))
-	var par := _ag_ayir(mk.mesh, _sinif_makine)
+	var par := AgAyir.ayir(mk.mesh, _sinif_makine)
 	for ad: String in par:
 		_ob_ag(ad, par[ad], mk)
-	par = _ag_ayir(pn.mesh, _sinif_panel)
+	par = AgAyir.ayir(pn.mesh, _sinif_panel)
 	# Ekranın menteşesi arka alt kenarında: panelin yerelinde ölçülür
 	var dip := Vector3(0, INF, INF)
 	if par.has("ekran"):
@@ -1038,7 +1020,7 @@ func _ag_hazirla() -> void:
 		var d := n.duplicate() as Node3D
 		(_ob[ad] as Node3D).add_child(d)
 		d.transform = _g_yer(_ob[ad]).affine_inverse() * _g_yer(n)
-	_branda_kur()
+	_branda = Branda.kur(garage, BRANDA_ALAN, BRANDA_ALTI)
 
 
 static func _sinif_makine(a: Vector3, b: Vector3, _c: Vector3) -> String:
@@ -1072,99 +1054,6 @@ static func _ceyrek(a: Vector3, b: Vector3, c: Vector3, yatik: bool) -> String:
 	return str(int(wrapf(rad_to_deg(atan2(-p.z if yatik else p.y, p.x)) - YAY_0, 0.0, 359.999) / 90.0))
 
 
-## Ağı birbirine değmeyen parçalarına ayırır ve öbeklere dağıtır. sinif(en küçük köşe, en büyük köşe, üçgenin ortası) -> öbek adı
-func _ag_ayir(ag: ArrayMesh, sinif: Callable) -> Dictionary:
-	var cik := {}
-	for y in ag.get_surface_count():
-		var d := ag.surface_get_arrays(y)
-		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
-		var ix: PackedInt32Array = d[Mesh.ARRAY_INDEX]
-		var no := PackedInt32Array()
-		no.resize(v.size())
-		var yer := {}
-		for i in v.size():      # aynı noktadaki köşeler tek köşe sayılır
-			var a := Vector3i((v[i] * 10000.0).round())
-			var n: int = yer.get(a, -1)
-			if n < 0:
-				n = yer.size()
-				yer[a] = n
-			no[i] = n
-		var ust := PackedInt32Array()
-		ust.resize(yer.size())
-		for i in ust.size():
-			ust[i] = i
-		for i in range(0, ix.size(), 3):
-			var a := no[ix[i]]
-			while ust[a] != a:
-				ust[a] = ust[ust[a]]
-				a = ust[a]
-			for j in 2:
-				var b := no[ix[i + 1 + j]]
-				while ust[b] != b:
-					ust[b] = ust[ust[b]]
-					b = ust[b]
-				if a != b:
-					ust[b] = a
-		var en_a := {}
-		var en_b := {}
-		for i in v.size():
-			var a := no[i]
-			while ust[a] != a:
-				a = ust[a]
-			no[i] = a
-			if en_a.has(a):
-				en_a[a] = (en_a[a] as Vector3).min(v[i])
-				en_b[a] = (en_b[a] as Vector3).max(v[i])
-			else:
-				en_a[a] = v[i]
-				en_b[a] = v[i]
-		var hazir := {}
-		var pay := {}      # öbek -> üçgen başları
-		for i in range(0, ix.size(), 3):
-			var k := no[ix[i]]
-			var ad: String = hazir.get(k, "")
-			if ad == "":
-				var a: Vector3 = en_a[k]
-				var b: Vector3 = en_b[k]
-				ad = sinif.call(a, b, (v[ix[i]] + v[ix[i + 1]] + v[ix[i + 2]]) / 3.0)
-				if a.distance_to(b) <= 1.0:
-					hazir[k] = ad
-			if not pay.has(ad):
-				pay[ad] = []
-			(pay[ad] as Array).append(i)
-		for ad: String in pay:
-			var yeni := PackedInt32Array()
-			yeni.resize(v.size())
-			yeni.fill(-1)
-			var sira := PackedInt32Array()
-			var ucgen := PackedInt32Array()
-			for t: int in pay[ad]:
-				for j in 3:
-					var e := ix[t + j]
-					if yeni[e] < 0:
-						yeni[e] = sira.size()
-						sira.append(e)
-					ucgen.append(yeni[e])
-			var dz := []
-			dz.resize(Mesh.ARRAY_MAX)
-			for s: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
-				if d[s] == null:
-					continue
-				var x: Variant = d[s]
-				var r: int = x.size() / v.size()
-				var z: Variant = x.duplicate()
-				z.resize(sira.size() * r)
-				for j in sira.size():
-					for c in r:
-						z[j * r + c] = x[sira[j] * r + c]
-				dz[s] = z
-			dz[Mesh.ARRAY_INDEX] = ucgen
-			if not cik.has(ad):
-				cik[ad] = ArrayMesh.new()
-			(cik[ad] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
-	return cik
-
-
 ## Üç halka, dörder yay; her yayın iki ucunda cıvatalı ek yeri (flanş). Düğüm halkaların ortasında
 func _yaylari_kur() -> void:
 	var h := _ob_yap("halka", Transform3D(Basis(), HALKA_C))
@@ -1185,7 +1074,7 @@ func _yaylari_kur() -> void:
 		var rn := Node3D.new()
 		h.add_child(rn)
 		rn.transform = _g_yer(h).affine_inverse() * _g_yer(kaynak)
-		var par := _ag_ayir(kaynak.mesh, _ceyrek.bind(j == 2))
+		var par := AgAyir.ayir(kaynak.mesh, _ceyrek.bind(j == 2))
 		var orta := [1.06, 0.90, 0.74][j] as float
 		fl.size = Vector3(0.104, 0.016, 0.078)
 		var yay := []
@@ -1279,14 +1168,12 @@ func _guc_kes() -> void:
 
 
 ## Her iş: kutu (bakılacak yer), dur (ayak), bak (göz), civata (yer, yön), sure (E ile indirme), f(k) parçanın yeri, el(k) iki elin yeri
-func _is_kur() -> void:
-	_isler = []
+func _is_listesi() -> Array:
 	if _ob_kok == null:
-		_isler = [{"f": func(_k: float) -> void: pass, "id": "", "kutu": [Vector3(0, 1.2, -1.6), Vector3(2.0, 2.4, 2.0)], "sure": 2.0,
-			"dur": func(_k: float) -> Vector3: return Vector3(0, 0, -0.2), "bak": func(_k: float) -> Vector3: return Vector3(0, 1.0, -1.6), "el": Callable(), "civata": null, "comel": 0.0}]
-		return
+		return [{"f": func(_k: float) -> void: pass, "id": "", "kutu": [Vector3(0, 1.2, -1.6), Vector3(2.0, 2.4, 2.0)], "sure": 2.0,
+			"dur": func(_k: float) -> Vector3: return Vector3(0, 0, -0.2), "bak": func(_k: float) -> Vector3: return Vector3(0, 1.0, -1.6), "comel": 0.0}]
 	var pt := garage.panel_node.transform
-	_isler = [
+	return [
 		{"ad": "halka", "id": "part:ring", "kutu": [Vector3(0, 1.3, -1.6), Vector3(2.0, 2.4, 1.6)], "sure": 2.6, "comel": 0.0, "f": _is_halka,
 			"civata": Transform3D(Basis(), HALKA_C + Vector3(cos(deg_to_rad(36.0)), sin(deg_to_rad(36.0)), 0) * 1.06 + Vector3(0, 0, 0.035)),
 			"dur": func(k: float) -> Vector3: return Vector3(lerpf(0.62, -0.1, smoothstep(0.1, 0.3, k)), 0, lerpf(-0.92, 0.42, smoothstep(0.18, 0.62, k))) + Vector3(-0.38, 0, 0.12) * smoothstep(0.88, 1.0, k),
@@ -1312,242 +1199,9 @@ func _is_kur() -> void:
 			"dur": func(k: float) -> Vector3: return (pt * Vector3(-0.02, 0, 0.72)).lerp(Vector3(0.72, 0, 0.62), smoothstep(0.52, 0.9, k)) * Vector3(1, 0, 1),
 			"egil": func(k: float) -> float: return 0.72 * smoothstep(0.52, 0.92, k),
 			"bak": func(_k: float) -> Vector3: return (_ob["masa"] as Node3D).transform * Vector3(0, 0.05, 0), "el": _pano_el},
-		{"ad": "branda", "id": "", "kutu": [Vector3(-0.2, 0.5, -1.9), Vector3(2.4, 1.4, 1.6)], "sure": 1.7, "comel": 0.35, "f": _branda_ser,
-			"civata": null,
+		{"ad": "branda", "id": "", "kutu": [Vector3(-0.2, 0.5, -1.9), Vector3(2.4, 1.4, 1.6)], "sure": 1.7, "comel": 0.35, "f": _branda.ser, "istem": "UI_QTE5_TARP",
 			"dur": func(k: float) -> Vector3: return Vector3(-0.2, 0, lerpf(-1.0, 0.28, smoothstep(0.1, 1.0, k))),
-			"bak": func(k: float) -> Vector3: return Vector3(-0.2, 0.25, _branda_on(k)), "el": _branda_el}]
-
-
-func _is_basla() -> void:
-	if _sokum_i >= _isler.size():
-		return
-	var g: Dictionary = _isler[_sokum_i]
-	_sokum_k = 0.0
-	_vida = 0
-	_vida_t = 9.0
-	_el_son.clear()
-	if _makine_kutu:      # bakılacak yer sıradaki parçaya taşınır (işaret de onunla)
-		var kb := _makine_kutu as StaticBody3D
-		kb.position = g["kutu"][0]
-		var bs := BoxShape3D.new()
-		bs.size = g["kutu"][1]
-		(kb.get_child(0) as CollisionShape3D).shape = bs
-	if g["civata"] == null:
-		_vida = VIDA_TUR
-	else:
-		_civata_kur(g["civata"])
-	if player:
-		player.odak_yenile()
-	_istem_yaz()
-
-
-## Altı köşe başlı cıvata (M16) ve üstünde kombine anahtar; sap oyuncunun sağ elinde
-func _civata_kur(yer: Transform3D) -> void:
-	_civata = Node3D.new()
-	_ob_kok.add_child(_civata)
-	_civata.transform = yer
-	var pul := func(ust: Node3D, r: float, h: float, z: float, kose: int) -> void:
-		var c := CylinderMesh.new()
-		c.top_radius = r
-		c.bottom_radius = r
-		c.height = h
-		c.radial_segments = kose
-		c.rings = 0
-		var mi := MeshInstance3D.new()
-		mi.mesh = c
-		mi.material_override = _celik
-		ust.add_child(mi)
-		mi.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0, 0, z))
-	pul.call(_civata, 0.0175, 0.013, 0.0085, 6)
-	pul.call(_civata, 0.022, 0.003, 0.0015, 20)
-	pul.call(_civata, 0.0085, 0.06, -0.03, 14)
-	_anahtar = Node3D.new()
-	_ob_kok.add_child(_anahtar)
-	var kr := StandardMaterial3D.new()
-	kr.albedo_color = Color("b9bfc6")
-	kr.metallic = 0.85
-	kr.roughness = 0.25
-	var parca := func(m: Mesh, t: Transform3D) -> void:
-		var mi := MeshInstance3D.new()
-		mi.mesh = m
-		mi.material_override = kr
-		_anahtar.add_child(mi)
-		mi.transform = t
-	var ts := TorusMesh.new()
-	ts.inner_radius = 0.0185
-	ts.outer_radius = 0.032
-	ts.rings = 28
-	ts.ring_segments = 10
-	parca.call(ts, Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO))
-	var sp := CapsuleMesh.new()
-	sp.radius = 0.0095
-	sp.height = 0.235
-	parca.call(sp, Transform3D(Basis.from_scale(Vector3(1, 1, 0.62)), Vector3(0, -0.142, 0)))
-	for s: float in [-1.0, 1.0]:      # açık ağız
-		var c := CapsuleMesh.new()
-		c.radius = 0.008
-		c.height = 0.046
-		parca.call(c, Transform3D(Basis(Vector3.BACK, s * 0.42) * Basis.from_scale(Vector3(1, 1, 0.8)), Vector3(s * 0.019, -0.276, 0)))
-	_anahtar_koy(0.0)
-
-
-func _anahtar_koy(tur: float) -> void:
-	if _civata == null or _anahtar == null:
-		return
-	var g: Transform3D = _isler[_sokum_i]["civata"]
-	var ileri := clampf(_vida_t / 0.17, 0.0, 1.0)
-	var geri := clampf((_vida_t - 0.17) / (VIDA_ARA - 0.17), 0.0, 1.0)
-	var ac := (1.0 - pow(1.0 - ileri, 2.0) - geri) * 1.0      # sola çevirir (gevşetme), geri gelir
-	if _vida_t > 5.0:
-		ac = 0.0
-	var don := (tur - 1.0 + ileri) if _vida_t < 5.0 and tur > 0.0 else tur
-	_civata.transform = g * Transform3D(Basis(Vector3.BACK, don * 1.0), Vector3(0, 0, don * 0.009))
-	_anahtar.transform = g * Transform3D(Basis(Vector3.BACK, 0.55 + ac), Vector3(0, 0, don * 0.009 + 0.0085))
-
-
-func _civata_dus() -> void:
-	if _anahtar:
-		_anahtar.queue_free()
-		_anahtar = null
-	if _civata == null:
-		return
-	var c := _civata
-	_civata = null
-	var ilk := c.position
-	var son := Vector3(ilk.x + randf_range(-0.12, 0.12), 0.02, ilk.z + 0.30)
-	var tw := c.create_tween()
-	var sn := sqrt(maxf(ilk.y, 0.1) * 2.0 / 9.8)
-	tw.tween_method(func(k: float) -> void:
-		c.position = Vector3(lerpf(ilk.x, son.x, k), lerpf(ilk.y, son.y, k * k), lerpf(ilk.z, son.z, k))
-		c.rotation = Vector3(k * 9.0, 0, k * 4.0), 0.0, 1.0, sn)
-	tw.tween_callback(func() -> void: Audio.sfx("land_pot", -16.0, 2.1))
-	tw.tween_method(func(k: float) -> void:
-		c.position = son + Vector3(0.10 * k, 0.09 * sin(PI * k), 0.12 * k)
-		c.rotation = Vector3(PI / 2.0, k * 7.0, 0), 0.0, 1.0, 0.24)
-	tw.tween_callback(func() -> void: Audio.sfx("land_pot", -21.0, 2.4))
-
-
-func _istem_yaz() -> void:
-	if not _sokuyor or _isler.is_empty() or _sokum_i >= _isler.size() or not (_basinda or player.focus_id == "machine"):
-		return
-	hud.set_prompt(_sokum_istemi())
-
-
-func _sokum_istemi() -> String:
-	if _isler.is_empty() or _sokum_i >= _isler.size():
-		return ""
-	if _isler[_sokum_i].get("ad", "") == "branda":
-		return GameState.tr_pad("UI_QTE5_TARP")
-	return GameState.tr_pad("UI_QTE5_BOLT" if _vida < VIDA_TUR and _isler[_sokum_i]["civata"] != null else "UI_QTE5_UNSCREW")
-
-
-func _yuruyor() -> bool:
-	return Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3
-
-
-func _isten_cekil() -> void:
-	if not _basinda:
-		return
-	_basinda = false
-	_el_son.clear()
-	player.release_both()
-	player.sit_view(false)
-
-
-func _sokum_adim(delta: float) -> void:
-	if GameState.autotest or _isler.is_empty() or _sokum_i >= _isler.size():
-		return
-	var g: Dictionary = _isler[_sokum_i]
-	var tut := Input.is_action_pressed("interact")
-	var yeni := Input.is_action_just_pressed("interact")
-	_vida_t += delta
-	_bos_t = 0.0 if tut else _bos_t + delta
-	if _basinda and (_busy or player.frozen or _yuruyor() or _bos_t > 2.5):
-		_isten_cekil()
-	elif not _basinda and not _busy and not player.frozen and tut and player.focus_id == "machine" and not _yuruyor():
-		_basinda = true
-		_vida_t = maxf(_vida_t, VIDA_ARA)
-	if not _basinda:
-		_anahtar_koy(_vida)
-		hud.set_red_progress(0.0)
-		return
-	_ise_dur(g, delta)
-	hud.set_red_progress((_sokum_i + 0.4 * float(_vida) / VIDA_TUR + 0.6 * _sokum_k) / _isler.size() + 0.01, tr("UI_QTE5_BAR"))
-	if _vida < VIDA_TUR and g["civata"] != null:
-		if (yeni and _vida_t >= VIDA_ARA) or (tut and _vida_t >= 0.85):
-			var ritim := yeni and _vida_t < 0.62      # anahtar geri gelir gelmez basıldı: iki tur
-			_vida = mini(VIDA_TUR, _vida + (2 if ritim else 1))
-			_vida_t = 0.0
-			Audio.sfx("kick_metal", -14.0 if ritim else -17.0, 1.75 + 0.12 * _vida if ritim else 1.35)
-			player.shake(0.05)
-		elif yeni:
-			Audio.sfx("kick_metal", -24.0, 2.4)      # erken: anahtar boşa kaydı
-		_anahtar_koy(_vida)
-		_istem_yaz()
-		return
-	if _civata != null:
-		_anahtar_koy(_vida)
-		if _vida_t < 0.24:
-			return
-		_civata_dus()
-		Audio.sfx("wood_creak", -8.0, 0.62)      # ağır demir gıcırdayıp ayrılır
-		Audio.sfx("door_metal", -17.0, 0.7)
-		_istem_yaz()
-	if not tut:
-		return
-	var once := _sokum_k
-	_sokum_k = minf(1.0, _sokum_k + delta / float(g["sure"]))
-	(g["f"] as Callable).call(_sokum_k)
-	_is_sesi(str(g.get("ad", "")), once, _sokum_k)
-	if _sokum_k >= 1.0:
-		_is_bitti(g)
-		_sokum_i += 1
-		if _sokum_i < _isler.size():
-			_is_basla()
-
-
-## Ayaklar işin başına kayar, göz parçayı izler (fareyi oynatan kendi bakar), iki el parçada
-func _ise_dur(g: Dictionary, delta: float) -> void:
-	var hedef: Vector3 = garage.global_transform * ((g["dur"] as Callable).call(_sokum_k) as Vector3)
-	var p := player.global_position
-	var yatay := Vector2(p.x, p.z).move_toward(Vector2(hedef.x, hedef.z), delta * 2.4)
-	player.global_position = Vector3(yatay.x, p.y, yatay.y)
-	player.velocity = Vector3(0, player.velocity.y, 0)
-	var bas := float(g["comel"]) if _vida < VIDA_TUR or g["civata"] == null else 0.0
-	if _vida >= VIDA_TUR and g.has("egil"):      # yere inen parçayla birlikte çömelir
-		bas = (g["egil"] as Callable).call(_sokum_k)
-	player.eye_height = lerpf(player.eye_height, player.eye_rest - bas, clampf(delta * 6.0, 0.0, 1.0))
-	var fare := Input.get_last_mouse_velocity().length() > 25.0 or Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)).length() > 0.25
-	if not fare:
-		var bak: Vector3 = (g["bak"] as Callable).call(_sokum_k)
-		if _civata != null:
-			bak = (g["civata"] as Transform3D).origin
-		var to := garage.global_transform * bak - player.camera.global_position
-		var w := clampf(delta * 4.5, 0.0, 1.0)
-		player.rotation.y = lerp_angle(player.rotation.y, atan2(-to.x, -to.z), w)
-		player.camera.rotation.x = lerpf(player.camera.rotation.x, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.2, 1.1), w)
-	var cam := player.camera
-	if _anahtar != null and _civata != null:
-		var a := _anahtar.global_transform
-		var kol := cam.global_basis.inverse() * a.basis.y
-		_el_ver(cam.to_local((_civata.global_position) + cam.global_basis * Vector3(-0.17, -0.05, 0.02)), Vector3.RIGHT, cam.to_local(a * Vector3(0, -0.20, 0)), kol, delta)
-	elif (g["el"] as Callable).is_valid():
-		var e: Array = (g["el"] as Callable).call(_sokum_k)
-		var t := garage.global_transform
-		var by := cam.global_basis.inverse()
-		_el_ver(cam.to_local(t * (e[0] as Vector3)), by * (e[2] as Vector3), cam.to_local(t * (e[1] as Vector3)), by * (e[2] as Vector3), delta)
-
-
-## Oyuncunun eli noktasına yumuşayarak gider (saniyede 14 kat): dönen anahtarın ve inen parçanın gerisinde kalıyordu. Noktanın
-## hızı kadar öne verilir, el sapın üstünde kalır. Kol boyundan öteye uzanmaz
-func _el_ver(l: Vector3, l_ek: Vector3, r: Vector3, r_ek: Vector3, delta: float) -> void:
-	l = l.limit_length(0.98)
-	r = r.limit_length(0.98)
-	var on := [Vector3.ZERO, Vector3.ZERO]
-	if _el_son.size() == 2 and delta > 0.0:
-		on = [((l - (_el_son[0] as Vector3)) / delta).limit_length(2.6) / 14.0, ((r - (_el_son[1] as Vector3)) / delta).limit_length(2.6) / 14.0]
-	_el_son = [l, r]
-	player.iki_tut(l + (on[0] as Vector3), l_ek, r + (on[1] as Vector3), r_ek)
+			"bak": func(k: float) -> Vector3: return Vector3(-0.2, 0.25, _branda.on(k)), "el": func(k: float) -> Array: return _branda.el(k, 0.09)}]
 
 
 func _is_bitti(g: Dictionary) -> void:
@@ -1806,144 +1460,6 @@ static func _cubuk(n: Node3D, a: Vector3, b: Vector3) -> void:
 
 
 # ---- branda
-
-## Arka duvarın dibinde duran rulo branda; sökülen kiriş ve sütunların üstüne çekilir: kalan yığın garajın hurdası gibi durur
-func _branda_kur() -> void:
-	_branda = MeshInstance3D.new()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("2b4a66")
-	m.roughness = 0.5
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var g := FastNoiseLite.new()
-	g.seed = 1453
-	g.frequency = 0.02
-	g.fractal_octaves = 4
-	var nt := NoiseTexture2D.new()
-	nt.noise = g
-	nt.seamless = true
-	nt.as_normal_map = true
-	nt.bump_strength = 3.0
-	m.normal_enabled = true
-	m.normal_texture = nt
-	m.normal_scale = 0.35
-	m.uv1_scale = Vector3(2.0, 2.0, 1.0)
-	var ig := FastNoiseLite.new()
-	ig.seed = 77
-	ig.frequency = 0.008
-	var it := NoiseTexture2D.new()
-	it.noise = ig
-	it.seamless = true
-	var rk := Gradient.new()
-	rk.set_color(0, Color(0.62, 0.62, 0.60))
-	rk.set_color(1, Color(1.1, 1.1, 1.06))
-	it.color_ramp = rk
-	m.albedo_texture = it
-	_branda.material_override = m
-	garage.add_child(_branda)
-	# Yığının yüksekliği: kaide, kiriş, iki sütun ve saatleri
-	_branda_h.resize(BR_N.x * BR_N.y)
-	for j in BR_N.y:
-		for i in BR_N.x:
-			var x := lerpf(BR_X.x, BR_X.y, i / float(BR_N.x - 1))
-			var z := lerpf(BR_Z.x, BR_Z.y, j / float(BR_N.y - 1))
-			var h := 0.015
-			var ax := absf(x)
-			var az := absf(z + 1.6)
-			if maxf(ax, az) < 1.14 and ax + az < 1.61:
-				h = 0.13
-			if absf(z + 2.55) < 0.13 and x > -1.16:
-				h = 0.34
-			for s: Array in [[-2.14, -1.39, 0.96, 0.515], [-1.58, -1.37, 0.98, -0.955]]:      # z, uçlar, saatin yeri
-				var u := absf(z - (s[0] as float))
-				if x > (s[1] as float) and x < (s[2] as float) and u < 0.19:
-					h = maxf(h, 0.30 + sqrt(0.0361 - u * u))
-				if absf(x - (s[3] as float)) < 0.17 and u < 0.17:
-					h = maxf(h, 0.53)
-				if x > (s[1] as float) and x < (s[2] as float) and u < 0.30:
-					h = maxf(h, 0.33)
-				if z - (s[0] as float) > 0.13 and z - (s[0] as float) < 0.30 and x > -0.74 and x < 0.34:      # ışıklı tüp
-					h = maxf(h, 0.55)
-			_branda_h[j * BR_N.x + i] = h
-	var ham := _branda_h.duplicate()
-	var dx := (BR_X.y - BR_X.x) / (BR_N.x - 1)
-	var dz := (BR_Z.y - BR_Z.x) / (BR_N.y - 1)
-	for tur in 2:      # bez tepelerden aşağı gerilir: eğim en çok 1,2
-		for jj in BR_N.y:
-			for ii in BR_N.x:
-				var j := jj if tur == 0 else BR_N.y - 1 - jj
-				var i := ii if tur == 0 else BR_N.x - 1 - ii
-				var h := _branda_h[j * BR_N.x + i]
-				for y: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1)]:
-					var a := i + (y.x if tur == 0 else -y.x)
-					var b := j + (y.y if tur == 0 else -y.y)
-					if a >= 0 and a < BR_N.x and b >= 0 and b < BR_N.y:
-						h = maxf(h, _branda_h[b * BR_N.x + a] - 1.2 * Vector2(y.x * dx, y.y * dz).length())
-				_branda_h[j * BR_N.x + i] = h
-	for tur in 2:      # yumuşar; altındakine girmez
-		var e := _branda_h.duplicate()
-		for j in range(1, BR_N.y - 1):
-			for i in range(1, BR_N.x - 1):
-				var o := j * BR_N.x + i
-				_branda_h[o] = maxf(ham[o] + 0.012, (e[o] * 2.0 + e[o - 1] + e[o + 1] + e[o - BR_N.x] + e[o + BR_N.x]) / 6.0)
-	for j in BR_N.y:      # kırışıklar: yere inen yerde belirgin
-		for i in BR_N.x:
-			var o := j * BR_N.x + i
-			var x := i * dx
-			var z := j * dz
-			_branda_h[o] += (0.5 + 0.5 * sin(x * 13.0 + sin(z * 5.0) * 1.6)) * 0.016 + (0.5 + 0.5 * sin(z * 17.0 + x * 7.0)) * 0.009
-	_branda_ser(0.0)
-
-
-func _branda_on(k: float) -> float:
-	return lerpf(BR_Z.x + 0.10, BR_Z.y, k)
-
-
-func _branda_ser(k: float) -> void:
-	if _branda == null:
-		return
-	var nx := BR_N.x
-	var nz := BR_N.y
-	var dz := (BR_Z.y - BR_Z.x) / (nz - 1)
-	var s := k * (nz - 1)
-	var s0 := mini(int(s), nz - 2)
-	var r0 := lerpf(0.095, 0.03, k)
-	var v := PackedVector3Array()
-	var uv := PackedVector2Array()
-	v.resize(nx * nz)
-	uv.resize(nx * nz)
-	for j in nz:
-		var acik := j <= s
-		var e := maxf(0.0, (j - s) * dz)
-		var ac := e / r0
-		var r := r0 * (1.0 - 0.5 * minf(1.0, ac / (TAU * 5.0)))
-		for i in nx:
-			var x := lerpf(BR_X.x, BR_X.y, i / float(nx - 1))
-			var o := j * nx + i
-			uv[o] = Vector2(i / float(nx - 1), j / float(nz - 1))
-			if acik:
-				v[o] = Vector3(x, _branda_h[o], BR_Z.x + j * dz)
-			else:
-				var h := lerpf(_branda_h[s0 * nx + i], _branda_h[(s0 + 1) * nx + i], s - s0) if k > 0.0 else 0.012
-				v[o] = Vector3(x, h + r0 - r * cos(ac), BR_Z.x + s * dz + r * sin(ac))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for o in v.size():
-		st.set_uv(uv[o])
-		st.add_vertex(v[o])
-	for j in nz - 1:
-		for i in nx - 1:
-			var a := j * nx + i
-			for q: int in [a, a + 1, a + nx, a + 1, a + nx + 1, a + nx]:
-				st.add_index(q)
-	st.generate_normals()
-	st.generate_tangents()
-	_branda.mesh = st.commit()
-
-
-func _branda_el(k: float) -> Array:
-	var z := _branda_on(k) + 0.03
-	return [Vector3(-0.42, 0.62, z), Vector3(0.02, 0.62, z), Vector3.RIGHT]
-
 
 var _held: Node3D
 
@@ -2734,14 +2250,14 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if _basinda:
+	if _is and _is.basinda:
 		id = "machine"
 	if not _busy:
 		if phase == "protect":
 			if id == "machine" and machine == "sealed" and not _done.has("seal"):
 				p = tr("UI_PROMPT5_SEAL")
 			elif id == "machine" and not _done.has("dismantled") and (machine == "free" or _done.has("seal")):
-				p = _sokum_istemi() if _sokuyor else tr("UI_PROMPT5_DISMANTLE")
+				p = (_is.istem() if _is else "") if _sokuyor else tr("UI_PROMPT5_DISMANTLE")
 			elif id.begins_with("part:") and _carrying == "":
 				p = tr("UI_PROMPT5_PICK") % tr(PART_NAMES[id])
 			elif id == "hatch":

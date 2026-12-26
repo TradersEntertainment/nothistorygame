@@ -18,7 +18,6 @@ const SLIP_AT := 0.72
 const KID_POS := Vector3(-0.6, 0.0, 6.5)      # caddenin ortası, saçaksız (kapı önünde, kuru sandığın üstündeydi); toplam yol yine ~16 m
 const SHELTER := Vector3(3.3, 0.0, 3.5)      # doğudaki evin (cephesi x 4.5) önünde
 const DOME_LIGHT := Vector3(-14.0, 31.0, -82.0)      # haçın (26,5 m) hemen üstü: 29,5 m'nin altını kubbenin kendisi örter
-const DOME_TOP := Vector3(-14.0, 22.5, -82.0)
 const KUBBE := Vector3(-14.0, 19.5, -82.0)     # dış kubbenin eteği (ByzCity.aya_exterior: yarıçap 11,1, basıklık 0,42)
 const KULE := Vector3(-26.5, 0.0, -69.5)       # güneybatıdaki rampa kulesi
 const TERAS_Y := 20.4                          # kulenin tepesindeki seyir düzlüğü
@@ -213,11 +212,8 @@ func _build() -> void:
 		for sz: float in [-1.5, 1.5]:
 			Props.cyl(self, 0.07, 2.4, SHELTER + Vector3(-0.95, 1.2, sz), Color("5a3e26"), Vector3.ZERO, 5)
 	# Kubbedeki ışık (25 Mayıs akşamı)
-	dome_light = Node3D.new()
-	dome_light.position = DOME_LIGHT
-	dome_light.visible = false
-	add_child(dome_light)
-	_isik_agi()
+	_isik = KubbeAlevi.kur(self, KUBBE, ISIK_AYAR)
+	dome_light = _isik.uc
 	meter = BalanceMeter.new()
 	meter.name = "Balance"
 	meter.show_keys = true
@@ -739,6 +735,8 @@ func _place_litter(k: float) -> void:
 	for b in bearers:
 		b.global_position = _tasiyici_yer(b)
 		b.global_rotation = Vector3(0, litter.rotation.y + PI, 0)      # gidiş yönüne bakar, sırık sağ omzunda
+	if k == 0.0 and niko:
+		_place_niko()      # 23'ten yürüyerek gelene de alayın yanında görünür (caddenin ortasında, sahnenin sıfırında dikiliyordu)
 	# Ardından yürüyen halk: yolun kendisinde, kendi sıralarında (sedyeye yapışık bir blok gibi virajda tezgâhlara girmesin)
 	var route_len := ROUTE_A.distance_to(ROUTE_B)
 	for c in crowd:
@@ -1631,17 +1629,15 @@ func _fog_day() -> void:
 		await get_tree().process_frame
 	var yukarida := player.global_position.y > 12.0
 	if yukarida:
-		_isik_son = Vector3(DOME_LIGHT.x, 28.4, DOME_LIGHT.z)      # yakından: haçın hemen üstü, kubbeyle aynı karede
+		_isik.son = ISIK_SON_CATI
 		_ova_atesleri()
-	_isik_yon = player.global_position - DOME_LIGHT
-	_isik_yon.y = 0.0
-	_isik_yon = _isik_yon.normalized()
-	_isik_yaz(0.0)
-	dome_light.visible = true
+	_isik.bakan = ((player.global_position - KUBBE) * Vector3(1, 0, 1)).normalized()
+	_isik.yuru(0.0)
+	_isik.visible = true
 	player.frozen = true
 	await Stage.oyuncu_don(player, KUBBE + Vector3(0, 0.9, 0) if yukarida else DOME_LIGHT, 0.0 if GameState.autotest else 1.0)
 	player.frozen = false
-	create_tween().tween_method(_isik_yaz, 0.0, 1.0, 11.0)
+	_isik.basla(ISIK_SURE)
 	if yukarida and not GameState.autotest:
 		var ev := city.get("_env") as Environment      # sis ışıkla açılır: şehrin ucu ve ordugâhın ateşleri seçilir
 		var st := create_tween()
@@ -1652,7 +1648,7 @@ func _fog_day() -> void:
 	_monk.talking = true
 	await hud.say("SPK_MONK", "D24_M_LIGHT")
 	_monk.talking = false
-	hud.set_objective(tr("UI_OBJ24_PHOTO"), _isik_son)
+	hud.set_objective(tr("UI_OBJ24_PHOTO"), KUBBE + _isik.son)
 	cam = TespitCam.new(player, hud, dome_light, "siege24")
 	hud.add_child(cam)
 	cam.max_dist = 160.0
@@ -1667,7 +1663,7 @@ func _fog_day() -> void:
 		var g := player.camera.is_position_in_frustum(dome_light.global_position)
 		if g != gorur:
 			gorur = g
-			hud.marker.set_target(null if g else _isik_son, 0.0)
+			hud.marker.set_target(null if g else KUBBE + _isik.son, 0.0)
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
@@ -1704,12 +1700,7 @@ func _meydan_halki() -> void:
 		p.global_position = Person.clear_spot(get_tree(), yer, p, 0.6)
 		p.global_position.y = FOG_START.y
 		p.rotation.y = atan2(KUBBE.x - p.global_position.x, KUBBE.z - p.global_position.z)
-	_halk_isik = OmniLight3D.new()
-	_halk_isik.light_color = Color("ff6a44")
-	_halk_isik.light_energy = 0.0
-	_halk_isik.omni_range = 22.0
-	_halk_isik.position = Vector3(-10.0, 11.0, -55.0)
-	add_child(_halk_isik)
+	_isik.ek_isik(HALK_ISIK - KUBBE)
 
 
 ## Kubbede ışık belirince avludaki herkes işini bırakıp ona döner, haç çıkarır
@@ -1735,189 +1726,13 @@ func _halk_isiga_bak() -> void:
 
 # ================================================================ kubbedeki ışık ve kulenin tepesi
 
-const ALEV_ORTAK := """
-float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float n3(vec3 x) {
-	vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-float alev(vec3 p) { return n3(p) * 0.6 + n3(p * 2.1 + 5.3) * 0.28 + n3(p * 4.3 + 1.7) * 0.12; }
-vec3 renk(float k) {
-	vec3 c = mix(vec3(0.42, 0.02, 0.015), vec3(0.93, 0.16, 0.04), smoothstep(0.0, 0.42, k));
-	c = mix(c, vec3(1.0, 0.50, 0.14), smoothstep(0.38, 0.74, k));
-	return mix(c, vec3(1.0, 0.88, 0.62), smoothstep(0.74, 1.0, k));
-}
-"""
-## Kurşunun üstünde yürüyen ışık: bant (0 etek, 1 tepe), önünde alev dilleri, ardında sönen kor
-const ISIK_ORTU := """shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_back, fog_disabled, shadows_disabled;
-uniform float bant = 0.0;
-uniform float guc = 0.0;
-uniform float kor = 0.0;
-varying vec3 v;
-""" + ALEV_ORTAK + """
-void vertex() { v = VERTEX; }
-void fragment() {
-	vec3 y = normalize(vec3(v.x, v.y / 0.424, v.z));      // basık kabuk: halkayla aynı yükselti ölçüsü
-	float el = asin(clamp(y.y, 0.0, 1.0)) / 1.5708;
-	vec3 q = vec3(y.x * 5.0, el * 6.5 - TIME * 0.85, y.z * 5.0);
-	float n = alev(q);
-	float d = el - bant;
-	float on = d > 0.0 ? smoothstep(0.05 + 0.42 * n * n, 0.0, d) : exp(d * mix(11.0, 5.0, n));
-	float iz = kor * step(d, 0.0) * (0.25 + 0.5 * n) * smoothstep(-1.7, 0.0, d);
-	float k = clamp(on * (0.55 + 0.75 * n) + iz * 0.5, 0.0, 1.0);
-	// kurşunun dikişleri ışığı keser: örtü kubbenin kendisi gibi okunur
-	float dikis = smoothstep(0.02, 0.10, abs(fract(atan(y.x, y.z) * 6.3662) - 0.5));
-	ALBEDO = renk(k) * mix(0.78, 1.0, dikis);
-	ALPHA = clamp(on * 1.15 + iz, 0.0, 0.94) * guc;
-}
-"""
-## Bandın üstünde yükselen alev halkası: yukarı çıktıkça daralır, tepede tek alevde toplanır
-const ISIK_HALKA := """shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
-uniform float bant = 0.0;
-uniform float guc = 0.0;
-uniform float boy = 2.0;
-varying vec3 w;
-varying float h;
-""" + ALEV_ORTAK + """
-void vertex() {
-	float e = bant * 1.5708;
-	float r = max(11.25 * cos(e), 0.55);
-	h = VERTEX.y;
-	vec3 p = vec3(VERTEX.x, 0.0, VERTEX.z) * (r + 0.22 * h * (1.0 - bant) - 0.35 * h * bant);
-	p.y = 4.70 * sin(e) - 0.12 + h * boy;
-	w = p;
-	VERTEX = p;
-}
-void fragment() {
-	float n = alev(vec3(w.x * 0.62, w.y * 0.55 - TIME * 1.9, w.z * 0.62));
-	float f = (1.0 - h) * 1.15 + (n - 0.5) * 2.1 - 0.42;
-	float a = smoothstep(0.0, 0.42, f) * smoothstep(0.0, 0.10, h);
-	ALBEDO = renk(clamp(f * 0.95, 0.0, 1.0));
-	ALPHA = a * 0.9 * guc;
-}
-"""
-## Kasnağın kırk penceresinden taşan ışık
-const ISIK_KASNAK := """shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_back, fog_disabled, shadows_disabled;
-uniform float guc = 0.0;
-varying vec3 v;
-""" + ALEV_ORTAK + """
-void vertex() { v = VERTEX; }
-void fragment() {
-	float u = abs(fract(atan(v.x, v.z) * 6.3662 + 0.5) - 0.5) * 1.77;
-	float y = v.y + 1.6;
-	float n = alev(vec3(v.x * 0.8, v.y * 0.9 - TIME * 1.3, v.z * 0.8));
-	float cam = smoothstep(0.34, 0.24, u) * smoothstep(0.80, 0.66, abs(y));
-	float hale = exp(-u * 2.4) * exp(-max(abs(y - 0.35) - 0.5, 0.0) * 1.7) * (0.35 + 0.65 * n);
-	ALBEDO = renk(clamp(cam * (0.62 + 0.5 * n) + hale * 0.45, 0.0, 1.0));
-	ALPHA = clamp(cam * 0.96 + hale * 0.75, 0.0, 1.0) * guc;
-}
-"""
-
-var _isik_m: Array[ShaderMaterial] = []      # örtü, halka, kasnak
-var _isik_yon := Vector3(0, 0, 1)            # kubbeden oyuncuya
-var _isik_son := DOME_LIGHT                  # ışığın vardığı yer
-var _isik_kubbe: Node3D
-var _isik_lamba: OmniLight3D
-var _halk_isik: OmniLight3D
-
-
-## Işığın parçaları: kubbeyi saran örtü, alev halkası, kasnak pencereleri (hepsi kubbenin ortasında, dome_light'ın çocuğu);
-## tepede toplanan öz, göğe uzanan ince sütun, çatıya ve yüzlere vuran lamba
-func _isik_agi() -> void:
-	_isik_kubbe = Node3D.new()
-	_isik_kubbe.top_level = true
-	_isik_kubbe.position = KUBBE
-	dome_light.add_child(_isik_kubbe)
-	var halka := SurfaceTool.new()
-	halka.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var serit := SurfaceTool.new()
-	serit.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 120
-	for i in n:
-		var a := Vector3(sin(TAU * i / n), 0, cos(TAU * i / n))
-		var b := Vector3(sin(TAU * (i + 1) / n), 0, cos(TAU * (i + 1) / n))
-		for j in 8:
-			var u0 := Vector3(0, j / 8.0, 0)
-			var u1 := Vector3(0, (j + 1) / 8.0, 0)
-			for q: Vector3 in [a + u0, b + u1, b + u0, a + u0, a + u1, b + u1]:
-				halka.add_vertex(q)
-		var y0 := Vector3(0, -3.15, 0)
-		var y1 := Vector3(0, -0.12, 0)
-		for q: Vector3 in [a * 11.3 + y0, b * 11.3 + y1, b * 11.3 + y0, a * 11.3 + y0, a * 11.3 + y1, b * 11.3 + y1]:
-			serit.add_vertex(q)
-	var AYA := preload("res://scripts/level/ayasofya.gd")
-	var aglar: Array = [AYA.shell_mesh(11.17, 0.424, 0.0, TAU, 0.0, PI * 0.5, 64, 20, true), halka.commit(), serit.commit()]
-	var kod: Array[String] = [ISIK_ORTU, ISIK_HALKA, ISIK_KASNAK]
-	for i in 3:
-		var sh := Shader.new()
-		sh.code = kod[i]
-		var m := ShaderMaterial.new()
-		m.shader = sh
-		m.render_priority = [1, 2, 1][i]
-		_isik_m.append(m)
-		var mi := MeshInstance3D.new()
-		mi.mesh = aglar[i]
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-13, -4, -13), Vector3(26, 18, 26))
-		_isik_kubbe.add_child(mi)
-	var hale := Flame.glow(dome_light, Vector3.ZERO, 30.0, 0.5, Color("ff6a4a"), Color("b81c14"))      # kubbeyi saran kızıl hale
-	hale.name = "Halo"
-	hale.top_level = true
-	hale.position = DOME_TOP
-	var oz := Flame.glow(dome_light, Vector3.ZERO, 4.6, 2.0, Color("ffe0bc"), Color("ff4a24"))
-	oz.name = "Oz"
-	var sutun := Flame.glow(dome_light, Vector3.ZERO, 1.0, 0.95, Color("ffc09a"), Color("ff4426"))      # göğe uzanan ince iz
-	sutun.name = "Sutun"
-	for m: MeshInstance3D in [hale, oz, sutun]:
-		_aksam_hale(m)
-	_isik_lamba = OmniLight3D.new()
-	_isik_lamba.light_color = Color("ff5a34")
-	_isik_lamba.omni_range = 42.0
-	_isik_lamba.omni_attenuation = 0.8
-	dome_light.add_child(_isik_lamba)
-
-
-## Flame'in haleleri gündüz söner (Flame.update_day); akşamın pembe göğü yarı gündüz sayılıyor, ışığın halesi ve ordugâh
-## ateşleri soluk kalıyordu. Kendi malzemesi olan hale sönmez
-func _aksam_hale(m: GeometryInstance3D) -> void:
-	var k := m.material_override.duplicate() as ShaderMaterial
-	k.set_shader_parameter("day", 0.0)
-	m.material_override = k
-
-
-## Işığın yürüyüşü (0..1): pencereler tutuşur, halka etekten tepeye çıkar, orada toplanır, haçın üstüne yükselir.
-## Sonunda da kubbede kor, tepede alev kalır (fotoğraf o sırada çekilir)
-func _isik_yaz(k: float) -> void:
-	var dogus := smoothstep(0.0, 0.12, k)
-	var bant := smoothstep(0.08, 0.76, k)
-	var topla := smoothstep(0.66, 0.82, k)
-	var yuksel := smoothstep(0.80, 1.0, k)
-	_isik_m[0].set_shader_parameter("bant", bant)
-	_isik_m[0].set_shader_parameter("guc", dogus * lerpf(1.0, 0.85, yuksel))
-	_isik_m[0].set_shader_parameter("kor", smoothstep(0.1, 0.5, k) * lerpf(0.75, 0.9, yuksel))
-	_isik_m[1].set_shader_parameter("bant", minf(bant, 0.985))
-	_isik_m[1].set_shader_parameter("guc", dogus)
-	_isik_m[1].set_shader_parameter("boy", lerpf(lerpf(0.4, 1.9, dogus), 4.4, topla))
-	_isik_m[2].set_shader_parameter("guc", dogus * lerpf(1.0, 0.6, bant))
-	var e := bant * PI * 0.5
-	var halkada := KUBBE + _isik_yon * 11.4 * cos(e) + Vector3(0, 4.7 * sin(e) + 0.8, 0)
-	dome_light.position = halkada.lerp(_isik_son, yuksel)
-	(dome_light.get_node("Oz") as Node3D).scale = Vector3.ONE * maxf(4.6 * topla, 0.01)
-	(dome_light.get_node("Halo") as Node3D).scale = Vector3.ONE * lerpf(6.0, 30.0, smoothstep(0.0, 0.5, k))
-	var sutun := dome_light.get_node("Sutun") as Node3D
-	sutun.visible = yuksel > 0.02
-	sutun.scale = Vector3(1.5, lerpf(2.0, 34.0, yuksel), 1.5)
-	sutun.position = Vector3(0, sutun.scale.y * 0.30, 0)
-	# Lamba alevin biraz üstünde: çatıya, korkuluğa, ellere ve yüzlere kızıllık vurur (korkuluğun altında kalıyordu); uzaklaştıkça güçlenir
-	_isik_lamba.position = Vector3(0, 2.4 * (1.0 - yuksel), 0)
-	_isik_lamba.light_energy = lerpf(6.0, 17.0, bant) * dogus
-	if _halk_isik:
-		_halk_isik.light_energy = 2.6 * dogus
+const KubbeAlevi := preload("res://scripts/level/kubbe_alevi.gd")
+## Işık (KubbeAlevi ayarı; yerler kubbenin eteğine göre): dış kubbenin ölçüsü, kırk pencereli kasnak, ışığın son durduğu yer
+const ISIK_AYAR := {"yari": 11.17, "basik": 0.424, "kasnak": {"pencere": 40, "yari": 11.3, "alt": -3.15, "ust": -0.12}, "son": DOME_LIGHT - KUBBE}
+const ISIK_SON_CATI := Vector3(0, 8.9, 0)      # çatıdan bakana: haçın hemen üstü, kubbeyle aynı karede
+const ISIK_SURE := 11.0
+const HALK_ISIK := Vector3(-10.0, 11.0, -55.0)      # meydandaki halkın üstüne düşen kızıllık
+var _isik: Node3D
 
 
 ## Rampa kulesinin tepesi. Ayasofya'nın dev payanda kuleleri kubbenin eteğine dek yükselir; oyunda bu kule 19 m'de kesikti,
@@ -2020,7 +1835,7 @@ func _ova_atesleri() -> void:
 		d.y = maxf(World1453.surface_h(d.x, d.z), 0.0) + 5.0
 		var b := rng.randf_range(5.0, 11.0)
 		xf.append(Transform3D(Basis.from_scale(Vector3(b, b, b)), ters * d))
-	_aksam_hale(Flame.scatter_glows(self, xf, 1.5, Color("ffe2a0"), Color("ff8a30")))
+	KubbeAlevi.sonmez(Flame.scatter_glows(self, xf, 1.5, Color("ffe2a0"), Color("ff8a30")))
 
 
 func _on_focus(id: String) -> void:
@@ -2157,9 +1972,9 @@ func _run_shots() -> void:
 	await get_tree().process_frame     # Look'un ertelenmiş ortam kurulumu bitsin (bkz. _fog_day)
 	_fog()
 	_evening()
-	_isik_yon = (FOG_START - DOME_LIGHT).normalized()
-	_isik_yaz(1.0)
-	dome_light.visible = true
+	_isik.bakan = ((FOG_START - KUBBE) * Vector3(1, 0, 1)).normalized()
+	_isik.yuru(1.0)
+	_isik.visible = true
 	player.pinned = false
 	_tasiyicilar(false)
 	player.global_position = FOG_START
