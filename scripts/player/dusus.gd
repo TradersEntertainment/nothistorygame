@@ -261,6 +261,8 @@ func _duellocu(d: Duelist, y: Yarali) -> void:
 			y.global_position += ad
 			yol += Vector2(ad.x, ad.z).length()
 			await get_tree().process_frame
+			while get_tree().paused:      # menü açıkken çekmez
+				await get_tree().process_frame
 	if is_instance_valid(d) and d.is_inside_tree():
 		if is_instance_valid(d.body):
 			d.body.remove_meta("geri_yuru")

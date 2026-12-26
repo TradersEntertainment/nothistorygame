@@ -269,7 +269,7 @@ func cek(yarali: Node) -> void:
 	# Yaralının başucu: kökten geriye
 	await _kos(y.global_position + g * 0.95, 3.4)
 	if not _iyi(y):
-		_tasiyor = false
+		await _eve(ev)
 		return
 	_yuz(-g)
 	_is("lean_down")
@@ -291,10 +291,12 @@ func cek(yarali: Node) -> void:
 			(kisi as Person).discount_move(ad)
 		yol += Vector2(ad.x, ad.z).length()
 		await get_tree().process_frame
+		while get_tree().paused:      # menü açıkken çekmez (oyuncu tek karede sıçrıyordu)
+			await get_tree().process_frame
 	if is_instance_valid(kisi):
 		kisi.remove_meta("geri_yuru")
 	if not _iyi(y):
-		_tasiyor = false
+		await _eve(ev)
 		return
 	_is("crouch")
 	(yarali as Node).emit_signal("tasindi", y)
@@ -305,7 +307,16 @@ func cek(yarali: Node) -> void:
 	_tasiyor = false
 
 
-func _iyi(y: Node3D) -> bool:
+## Yaralı artık yok (kurtarma süresi doldu): doğrulur, yerine döner (iki büklüm kalıyordu)
+func _eve(ev: Vector3) -> void:
+	if saglam():
+		_is("")
+		await _kos(ev, 2.2)
+	_tasiyor = false
+
+
+## y türsüz: silinmiş vekil türlü parametreye geçince çağrı hata verip cek() yarıda kalıyordu
+func _iyi(y) -> bool:
 	return saglam() and is_instance_valid(y) and y.is_inside_tree()
 
 

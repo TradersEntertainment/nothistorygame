@@ -180,6 +180,13 @@ func _anlat(satirlar: Array) -> void:
 	_anlatiyor = false
 
 
+## Hamle anlatım sürerken yapıldı: anlatılan iş bitti, kalan anlatım kesilir; arkadaşın ve hocanın tepkisi hemen gelir
+## ("Karnıma girdi!" arkadaş çoktan ayağa kalkmışken duyuluyordu)
+func _anlatim_bitti(yapildi: bool) -> void:
+	if yapildi and _anlatiyor and not Stage.fast():
+		hud.zincir_birak()
+
+
 ## Hoca anlatırken ders başlar (arkadaş vurur, yapılan sayılır): söz beklenmez, sonraki _anlat bunun bitmesini bekler.
 ## Sözler bitene dek karşıda dikilen arkadaşa bakılıyordu
 func _anlat_yanda(satirlar: Array) -> void:
@@ -956,6 +963,7 @@ func kicking() -> void:
 	hud.set_objective("")
 	if GameState.autotest:
 		print("DRILL kick ok=%s follow=%s kicks=%d t=%.1f" % [kick_ok, follow_ok, duel.kicks, t])
+	_anlatim_bitti(follow_ok)
 	await _wait_idle()
 	# 4b: kolu kalkmışken tekme yere serer
 	await _anlat([[partner_spk, "p_kick_ouch"], [teacher_spk, "kick_follow_ok"]] if follow_ok else [[teacher_spk, "kick_soft"]])
@@ -988,6 +996,7 @@ func kicking() -> void:
 	hud.set_objective("")
 	if GameState.autotest:
 		print("DRILL kick_down ok=%s tries=%d t=%.1f" % [need_down, tries, t])
+	_anlatim_bitti(need_down)
 	await scene.get_tree().create_timer(0.8, false).timeout
 	await _anlat([[teacher_spk, "kick_down_ok"], ["SPK_TOLGA", "t_kick_down"]] if need_down else [[teacher_spk, "kick_down_soft"]])
 	await _wait_idle()
@@ -1132,6 +1141,7 @@ func finishing(son_yanda := false) -> void:
 			finisher = kind
 		if GameState.autotest:
 			print("DRILL finisher step=%s kind=%s wrong=%d" % [step, kind, wrong])
+		_anlatim_bitti(kind != "")
 		await scene.get_tree().create_timer(0.6, false).timeout
 		if kind == "" or (kind != step and step != "slash"):
 			await _anlat([[teacher_spk, "fin_skip"]])      # başka hamleyle geçildi: ayakta saplanan "Yerdeyken de mi?" demesin (kesiş sözü hepsine uyar)
