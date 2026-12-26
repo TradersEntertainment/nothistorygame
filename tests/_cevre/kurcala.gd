@@ -4,6 +4,12 @@ extends Node
 ## bırakır. Gördüğü aksaklığı kendisi yazar. Hüküm vermez: "KB <bölüm> …" satırları okunup kareyle doğrulanır.
 ##   N=4000 SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kurcala.tscn --bolum=37o [--sure=222] [--tohum=1] [--hiz=3] [--yan=O] [--evre=stockade]
 ## --evre: bölümün kendi botu (autotest) o evreye kadar hızla oynar, sonra yönetim kurcalayana geçer (derin evreler için)
+## --uslu: yaramazlık yapmaz, hiçbir sözü geçmez: ilk kez oynayan, dinleyen oyuncunun temposu. Donuk süre ölçümü (KONUS):
+##   N=4000 SURE=240 FLOW_SURE=120 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kurcala.tscn --bolum=14 --hiz=1 --uslu --flowtrace
+## --kip=bos: hiçbir iş yapmaz (yalnız sözü, kartı geçer, seçim yapar) · --kip=ters: işi bırakıp hedeften uzaklaşır · --kip=erken: her
+## IsDurumu işini (scripts/level/is_durumu.gd) dünyada oyuncusuz bitirir, hedef hemen değişiyor mu bakar (IS ekibi)
+## Kip bulguları: BOS_SONUCSUZ (45 sn boş durdu, dünyada bir şey olmadı), ISSIZ_ILERLEDI (hedef oyuncusuz değişti; haklı olabilir),
+## ERKEN_KALDI (dünya bitti, hedef sürüyor), ERKEN_YOK (iş IsDurumu'na bağlı ama "erken" vermemiş)
 ## Bulgular: KARARMA, ISINLANDI, KISI_BELIRDI, KISI_KAYBOLDU, KISI_SICRADI, HAVADA, HEDEF60, HEDEF_GIZLI, E_ISLEMEDI, CIFT_TUS,
 ## KARANLIKTA_HASAR, KARANLIKTA_SES, DONUK, TAKILDI, DUSTU, COK_KARE (oyun durdu)
 
@@ -11,6 +17,11 @@ const YARAMAZ := ["bekle", "ters", "dolas", "dusman", "yarim"]
 const GORUS := 32.0
 
 var surucu := false
+var kip := ""
+var kip_sonuc := 0.0            # son görünen sonucun (IsDurumu kademesi, düşme, evre) anı
+var kip_yaz := false
+var kip_evre := ""
+var erken_is := {}              # IsDurumu düğümü -> [ilk görüldüğü an, bitirildiği an, o anki hedef, ad]
 var evre := ""                  # doluysa: buraya kadar bölümün kendi botu oynar
 var bolum := "37o"
 var sure := 222.0
@@ -43,6 +54,13 @@ var yan := 1.0
 var yan_t := 0.0
 var takil_yer := Vector3.ZERO
 var takil_t := 0.0
+var mer_yon := 0
+var foto := false
+var kare_yol := ""              # doluysa (ekranlı koşu: arac/kurcala_kare.sh) her bulguda ve fotoğrafta oyuncunun ekranı kaydedilir
+var kare_no := 0
+var vizor_gor := false
+var vardi_t := -1.0
+var son_yon := Vector3.FORWARD
 var takil_top := 0.0
 var kac_t := 0.0
 var kac_yon := Vector3.ZERO
@@ -65,6 +83,7 @@ var e_basis := -9.0             # son E basışı; o an vizör açık mıydı, h
 var e_vizor := false
 var e_soz := ""
 var bitti := false
+var uslu := false
 var _e_re := RegEx.new()
 var _c_re := RegEx.new()
 
@@ -92,16 +111,27 @@ func kos() -> void:
 			"--hiz": hiz = float(v)
 			"--tohum": tohum = int(v)
 			"--evre": evre = v
+			"--kip": kip = v
+			"--uslu": uslu = true
+			"--kare": kare_yol = v
+			"--eski":      # bölümün eski betiği (dosya yolu) bellekte onun yerine geçer: önce/sonra karşılaştırması
+				var b: GDScript = load("res://scripts/chapter%s.gd" % bolum)
+				b.source_code = FileAccess.get_file_as_string(v)
+				print("KB eski betik: ", error_string(b.reload()))
 			"--yan": GameState.flags["siege_side"] = v
 	rng.seed = tohum * 7919
-	sira = YARAMAZ.duplicate()
-	for i in tohum - 1:      # başka tohum başka yaramazlıkla başlar
+	sira = [] if uslu else YARAMAZ.duplicate()
+	for i in (0 if uslu else tohum - 1):      # başka tohum başka yaramazlıkla başlar
 		sira.append(sira.pop_front())
 	GameState.autotest = evre != ""
-	GameState.ensure_defaults_for(maxi(1, bolum.to_int()))
+	GameState.ensure_defaults_for(12 if bolum == "edirne" else maxi(1, bolum.to_int()))
+	GameState.skip_title = true      # 1: başlık ekranı değil, bölümün kendisi
+	if bolum == "edirne":
+		GameState.flags["bureau_jump"] = "edirne"      # Yaratıcı menüsünün kısayolu: tanışma ve sözleşme geçilir
 	get_tree().node_added.connect(_eklendi)
 	t0_ms = Time.get_ticks_msec()
-	GameState.change_scene("res://scenes/chapter%s.tscn" % bolum if bolum != "edirne" else "res://scenes/interlude_edirne.tscn", false)
+	# "edirne": Edirne Sarayı ayrı sahne değil, Bölüm 17'nin Büro önsözünün içinde oynanır
+	GameState.change_scene("res://scenes/chapter%s.tscn" % bolum if bolum != "edirne" else Siege.PROLOGUE, false)
 
 
 func yaz(tur: String, ayrinti: String, anahtar := "") -> void:
@@ -112,6 +142,19 @@ func yaz(tur: String, ayrinti: String, anahtar := "") -> void:
 		return
 	print("KB %s %.0f %s | %s | evre=%s bot=%s hedef=\"%s\" yer=%s" % [bolum, t, tur, ayrinti, ilk.get("phase") if is_instance_valid(ilk) else "?", davranis,
 		hedef_ad.left(46), pl.global_position.snappedf(0.1) if is_instance_valid(pl) else "-"])
+	_kare(tur)
+
+
+## Oyuncunun gördüğü ekran, arayüzüyle (görüntüsüz koşuda bir şey yapmaz)
+func _kare(ad: String) -> void:
+	if kare_yol == "" or DisplayServer.get_name() == "headless" or kare_no >= 40:
+		return
+	kare_no += 1
+	var yol := "%s/%s_%03d_%s.jpg" % [kare_yol, bolum, int(t), ad]
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.resize(1280, 720, Image.INTERPOLATE_LANCZOS)
+	im.save_jpg(yol, 0.88)
 
 
 func _bitir(neden: String) -> void:
@@ -240,10 +283,18 @@ func _oyna(dt: float) -> void:
 			bas(KEY_1 + rng.randi() % maxi(1, mini(3, hud._choice_box.get_child_count())))
 		return
 	sec_t = 0.0
-	if hud.line_open and t > gec_t:      # sözü okuyup geçer: sırayla E, Space, sol tık
+	if hud.line_open and t > gec_t and not uslu:      # sözü okuyup geçer: sırayla E, Space, sol tık
 		gec_t = t + rng.randf_range(1.6, 3.2)
 		if pl.frozen or rng.randf() < 0.3:
 			bas([KEY_E, KEY_SPACE, -1][rng.randi() % 3])
+	if kip == "bos" or kip == "ters":
+		if kip == "bos" or pl.frozen or pl.is_down:
+			_yurume_birak()
+		elif davranis != "ters" or t > dav_son:
+			_yaramazlik("ters", 14.0)
+		if kip == "ters" and not pl.frozen and not pl.is_down:
+			_yuru(dav_yer, dt)
+		return
 	_isler(istem, qte)
 	if pl.frozen or pl.is_down:
 		_yurume_birak()
@@ -260,6 +311,14 @@ func _isler(istem: String, qte: String) -> void:
 			bas(KEY_SPACE)
 			zipla_t = t
 			return
+	for m in hud.get_children():      # güç çubuğu: yeşilde E; denge ibresi: A/D ile ortada tutar
+		if m is KickMeter and m.visible and not tuslar.has(KEY_E):
+			if KickMeter.zone(m.value) == "sweet" and t > e_t:
+				bas(KEY_E)
+				e_t = t + 0.8
+			return
+		elif m is BalanceMeter and m.visible and absf(m.value) > 0.12:
+			bas(KEY_A if m.value > 0.0 else KEY_D, 0.12)
 	if _c_re.search(qte) != null:      # kalkan, çömelme
 		bas(KEY_C, 0.9)
 	var y := qte if _e_var(qte) or qte.containsn("space") or qte.containsn("boşluk") else istem
@@ -366,7 +425,7 @@ func _davran(dt: float) -> void:
 	if davranis != "normal" and t > dav_son:
 		davranis = "normal"
 		hedef_t = maxf(hedef_t, t - 20.0)      # yaramazlık hedefin süresine tam sayılmaz
-	if davranis == "normal" and hedef_ad != "" and t - hedef_t > 3.0 and not yapildi.has(hedef_ad) and not sira.is_empty():
+	if kip == "" and davranis == "normal" and hedef_ad != "" and t - hedef_t > 3.0 and not yapildi.has(hedef_ad) and not sira.is_empty():
 		yapildi[hedef_ad] = true      # her hedefte bir yaramazlık
 		var y: String = sira.pop_front()
 		sira.append(y)
@@ -397,17 +456,32 @@ func _yuru(h: Vector3, dt: float) -> void:
 	var p := pl.global_position
 	var d := h - p
 	d.y = 0.0
-	if pl.ladder != null:      # merdivende: yukarıdaysa W, aşağıdaysa S
-		_tut(KEY_W, h.y > p.y - 0.5)
-		_tut(KEY_S, h.y <= p.y - 0.5)
+	if pl.ladder != null:      # merdivende: binince yönünü seçer, inene dek değiştirmez (işaret çoğu kez merdivenin ortasında)
+		if mer_yon == 0:
+			mer_yon = 1 if h.y > p.y - 1.5 else -1
+		_tut(KEY_W, mer_yon > 0)
+		_tut(KEY_S, mer_yon < 0)
 		return
+	mer_yon = 0
 	birak(KEY_S)
-	if d.length() < 1.3:
-		_yurume_birak()
-		_bak(_odak(h), 0.25)
-		takil_t = 0.0
-		return
+	if d.length() < 1.3 and t >= kac_t:
+		if vardi_t < 0.0:
+			vardi_t = t
+		# Kapı, eşik gibi yer: E'lik bir şey yoksa durup beklemez, geldiği yönde içinden geçer
+		if t - vardi_t > 1.5 and pl.focus_id == "" and _odak(h) == h:
+			vardi_t = -1.0
+			kac_yon = son_yon
+			kac_t = t + 1.6
+		else:
+			_yurume_birak()
+			_bak(_odak(h), 0.25)
+			takil_t = 0.0
+			return
+	elif d.length() >= 1.3:
+		vardi_t = -1.0
 	var yon := d.normalized()
+	if t >= kac_t:
+		son_yon = yon
 	if t < kac_t:
 		yon = kac_yon
 	else:
@@ -515,6 +589,17 @@ func _denetle(dt: float) -> void:
 	else:
 		donuk_t = minf(donuk_t, 0.0) if donuk_t < 0.0 else 0.0
 	_hedef_denet()
+	if hud.tus.kamera and not vizor_gor:
+		print("KB %s %.0f VIZOR acildi, istem \"%s\"" % [bolum, t, hud.prompt_text()])
+		_kare("VIZOR")
+	vizor_gor = hud.tus.kamera
+	var fm: Variant = ilk.get("cam")      # fotoğraf gerçek E ile çekildi mi (vizör ile bölümün işi karışmasın)
+	if not foto and typeof(fm) == TYPE_OBJECT and is_instance_valid(fm) and fm is TespitCam and fm.done:
+		foto = true
+		print("KB %s %.0f FOTO cekildi, son E basışı %.1f sn önce, vizör %s" % [bolum, t, t - e_basis, e_vizor])
+		_kare("FOTO")
+	if kip != "":
+		_kip_denet()
 	kisi_t -= dt
 	if kisi_t <= 0.0:
 		kisi_t = 0.12
@@ -533,6 +618,46 @@ func _denetle(dt: float) -> void:
 		durum_t = 20.0
 		print("KB %s %.0f durum evre=%s yer=%s donuk=%s can=%.0f bot=%s hedef=\"%s\" istem=\"%s\" kare/sn=%d" % [bolum, t, ilk.get("phase"), yer.snappedf(0.1), pl.frozen, pl.hp,
 			davranis, hedef_ad.left(50), hud._prompt.text.left(30), Engine.get_frames_per_second()])
+
+
+func _kip_denet() -> void:
+	var ev := str(ilk.get("phase"))
+	if ev != kip_evre:
+		if kip_evre != "" and kip != "erken":
+			print("KB %s %.0f ISSIZ_ILERLEDI evre %s -> %s" % [bolum, t, kip_evre, ev])
+		kip_evre = ev
+		kip_sonuc = t
+		kip_yaz = false
+	if pl.frozen or pl.is_down or hud.is_faded() or hedef_ad == "":
+		kip_sonuc = t
+		kip_yaz = false
+	for n in get_tree().get_nodes_in_group("is_durumu"):
+		var no: int = n.get_instance_id()      # düğüm iş bitince silinir
+		if not erken_is.has(no):
+			erken_is[no] = [t, -1.0, "", str(n.get("ad"))]
+			n.connect("kademe", func(i: int) -> void:
+				kip_sonuc = t
+				kip_yaz = false
+				print("KB %s %.0f BOS_SONUC %s kademe %d" % [bolum, t, n.get("ad"), i]))
+		var e: Array = erken_is[no]
+		if kip == "erken" and e[1] < 0.0 and t - e[0] > 3.0 and not pl.frozen:
+			e[1] = t
+			e[2] = hedef_ad
+			if not n.call("erken_bitir"):
+				yaz("ERKEN_YOK", e[3])
+				e[1] = INF
+	for no in erken_is.keys():
+		var e: Array = erken_is[no]
+		if e[1] >= 0.0 and e[1] != INF:
+			if hedef_ad != e[2] or pl.frozen:
+				print("KB %s %.0f ERKEN_TAMAM %s: hedef %.1f sn sonra değişti" % [bolum, t, e[3], t - e[1]])
+				e[1] = INF
+			elif t - e[1] > 6.0:
+				yaz("ERKEN_KALDI", "%s: dünya 6 sn önce bitti, hedef sürüyor" % e[3], e[3])
+				e[1] = INF
+	if kip != "erken" and not kip_yaz and t - kip_sonuc > 45.0:
+		kip_yaz = true
+		yaz("BOS_SONUCSUZ", "45 sn iş yapılmadı, dünyada görünen sonuç yok", hedef_ad)
 
 
 func _hedef_denet() -> void:
