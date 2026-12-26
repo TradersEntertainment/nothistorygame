@@ -4,6 +4,7 @@ extends RefCounted
 ## Ayarlar: birliğin kendi ayar_tanimi()'ı + taraf. Taraf renkleri ve kime düşman olduğu dönem paketinden (donem/<ad>.json "taraflar") okunur.
 
 const YOL := "res://scripts/kum/birlik.gd"
+const HAZIRLANAN := "kum_hazirlanan"
 const Donem := preload("res://scripts/kum/donem.gd")
 ## Kaydın kendi verdikleri: palette görünmez
 const GIZLI := ["taraf", "taraf_veri", "ad", "tohum", "durgun", "yakin", "rol", "renk"]
@@ -58,5 +59,8 @@ static func kur(g: Node3D, _kimlik: String, a: Dictionary, tohum: int, _lod: int
 	ay["durgun"] = true
 	ay["kademeli"] = true             # figürler önbellekte yoksa kare kare hazırlanır (editör donmaz)
 	var n: Node3D = b.call("kur", g, ay)
+	if n != null and n.has_signal("hazir") and not bool(b.call("hazir_mi", ay)):
+		n.add_to_group(HAZIRLANAN)            # bölüm, görünüş yerine oturana dek açılmaz
+		n.connect("hazir", n.remove_from_group.bind(HAZIRLANAN), CONNECT_ONE_SHOT)
 	if n != null and n.has_method("yerel_kutu"):
 		g.set_meta("kum_kutu", n.call("yerel_kutu"))

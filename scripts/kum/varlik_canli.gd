@@ -91,6 +91,7 @@ static func kur(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: int) 
 	match kimlik:
 		"kisi":
 			var p := kisi_yap(g, String(a.get("model", "")), tohum)
+			p.set_meta("no_talk", true)      # konuşması senaryodan gelir; "yoldan geçen" sohbeti açılmaz
 			_is_ver(p, String(a.get("is", "")))
 			_esya_ver(p, String(a.get("esya", "")), tohum)
 		"asker_canli": _asker(g, a, tohum)

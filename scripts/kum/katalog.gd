@@ -259,7 +259,8 @@ const YARDIMCI := "kum_yardimci"
 static func _yardimci_mi(n: Node, kok: Node) -> bool:
 	var q := n
 	while q != null and q != kok:
-		if q.is_in_group(YARDIMCI) or q is Area3D:
+		# Görünürlük bekçisi (atın kendi eklediği, yalnız pencerede çalışır): ağaçta önce mi sonra mı kurulduğuna göre yeri değişir, sahnenin parçası değil
+		if q.is_in_group(YARDIMCI) or q is Area3D or q is VisibleOnScreenNotifier3D:
 			return true
 		q = q.get_parent()
 	return false

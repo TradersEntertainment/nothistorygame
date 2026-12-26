@@ -434,7 +434,9 @@
    "yaw": 196,
    "olcek": 1.0,
    "tohum": 1099,
-   "ayar": {}
+   "ayar": {
+    "tur": "ihlamur"
+   }
   },
   {
    "kimlik": "v0029",
@@ -447,7 +449,9 @@
    "yaw": 152,
    "olcek": 1.0,
    "tohum": 1136,
-   "ayar": {}
+   "ayar": {
+    "tur": "cinar"
+   }
   },
   {
    "kimlik": "v0030",
@@ -460,7 +464,9 @@
    "yaw": 11,
    "olcek": 1.0,
    "tohum": 1173,
-   "ayar": {}
+   "ayar": {
+    "tur": "ihlamur"
+   }
   },
   {
    "kimlik": "v0031",
@@ -473,7 +479,9 @@
    "yaw": 184,
    "olcek": 1.0,
    "tohum": 1210,
-   "ayar": {}
+   "ayar": {
+    "tur": "cinar"
+   }
   },
   {
    "kimlik": "v0032",
@@ -486,7 +494,9 @@
    "yaw": 212,
    "olcek": 1.0,
    "tohum": 1247,
-   "ayar": {}
+   "ayar": {
+    "tur": "ihlamur"
+   }
   },
   {
    "kimlik": "v0033",
@@ -499,7 +509,9 @@
    "yaw": 84,
    "olcek": 1.0,
    "tohum": 1284,
-   "ayar": {}
+   "ayar": {
+    "tur": "cinar"
+   }
   },
   {
    "kimlik": "v0034",
@@ -512,7 +524,9 @@
    "yaw": 74,
    "olcek": 1.0,
    "tohum": 1321,
-   "ayar": {}
+   "ayar": {
+    "tur": "ihlamur"
+   }
   },
   {
    "kimlik": "v0035",
@@ -525,7 +539,9 @@
    "yaw": 135,
    "olcek": 1.0,
    "tohum": 1358,
-   "ayar": {}
+   "ayar": {
+    "tur": "cinar"
+   }
   },
   {
    "kimlik": "v0036",
@@ -538,7 +554,9 @@
    "yaw": 33,
    "olcek": 1.0,
    "tohum": 1395,
-   "ayar": {}
+   "ayar": {
+    "tur": "ihlamur"
+   }
   },
   {
    "kimlik": "v0037",
@@ -551,7 +569,27 @@
    "yaw": 169,
    "olcek": 1.0,
    "tohum": 1432,
-   "ayar": {}
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0038",
+   "kayit": "tabur",
+   "konum": [
+    -34,
+    0.0,
+    -16
+   ],
+   "yaw": 180,
+   "olcek": 1.0,
+   "tohum": 815,
+   "ayar": {
+    "tur": "hat_piyade",
+    "taraf": "fransiz",
+    "sayi": 60,
+    "duzen": "saf"
+   }
   }
  ],
  "noktalar": [
@@ -602,6 +640,26 @@
     4,
     0,
     -6
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "tabur_onu",
+   "tur": "bakis",
+   "konum": [
+    -22,
+    0,
+    -24
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "tabur",
+   "tur": "bakis",
+   "konum": [
+    -34,
+    0,
+    -16
    ],
    "yaw": 0.0
   }

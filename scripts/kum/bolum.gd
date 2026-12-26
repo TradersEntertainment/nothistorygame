@@ -27,6 +27,7 @@ const TURLER := ["git", "konus", "al", "birak", "kullan", "bekle", "yuru", "gez"
 const KAYIT := "user://kum/bolum_kayit.cfg"
 const KAYIT_BOT := "user://kum/bolum_kayit_bot.cfg"
 const SAVAS := "res://scripts/kum/birlik_savas.gd"
+const HAZIRLANAN := "kum_hazirlanan"
 const YARI := 2.2
 
 @export var senaryo_yolu := ""
@@ -211,6 +212,9 @@ static func denetle(belge: KumBelge, senaryo: Dictionary, klasor: String) -> Arr
 func _calis() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	await _hazir_bekle()
+	if not is_inside_tree() or _kapaniyor:
+		return
 	var adimlar: Array = senaryo.get("adimlar", [])
 	_oyuncu_koy(_baslangic())
 	_kayit_oku()
@@ -644,6 +648,20 @@ func _dovus(a: Dictionary, hedef: String) -> bool:
 	return true
 
 
+## Kare kare hazırlanan varlıklar (tabur figürleri) yerine oturana dek bölüm adı kartta durur; önbellekteyse hiç beklemez
+func _hazir_bekle() -> void:
+	if get_tree().get_nodes_in_group(HAZIRLANAN).is_empty():
+		return
+	var ad := tr(String(senaryo.get("ad", "")))
+	if ad != "" and not GameState.autotest:
+		hud.card([[ad, 40, Color("f2e6c9")]], 0.1)
+	var t0 := Time.get_ticks_msec()
+	while is_inside_tree() and not _kapaniyor and Time.get_ticks_msec() - t0 < 60000 and not get_tree().get_nodes_in_group(HAZIRLANAN).is_empty():
+		await get_tree().process_frame
+	if is_inside_tree() and ad != "" and not GameState.autotest:
+		hud.clear_card()
+
+
 func _savas(a: Dictionary, hedef: String) -> void:
 	if not ResourceLoader.exists(SAVAS):
 		print("KUMREF savas parcasi yok")
@@ -654,12 +672,13 @@ func _savas(a: Dictionary, hedef: String) -> void:
 	var s: Node = gd.call("bul", kum)
 	gd.call("oynat", kum)
 	if GameState.autotest:
-		get_tree().create_timer(12.0, false).timeout.connect(_kare.bind("%02d_savas" % adim))
+		for sn: int in [6, 16, 30]:
+			get_tree().create_timer(sn, false).timeout.connect(_kare.bind("%02d_savas_%d" % [adim, sn]))
 	var st := {"kazanan": "", "bitti": false}
 	s.connect("bitti", func(k: String) -> void:
 		st["kazanan"] = k
 		st["bitti"] = true, CONNECT_ONE_SHOT)
-	var kalan := float(a.get("sure", 240.0)) if not GameState.autotest else minf(float(a.get("sure", 240.0)), 90.0)
+	var kalan := float(a.get("sure", 240.0)) if not GameState.autotest else minf(float(a.get("sure", 240.0)), 150.0)
 	while is_inside_tree() and not _kapaniyor and not st["bitti"] and kalan > 0.0:
 		await get_tree().process_frame
 		kalan -= get_process_delta_time()
@@ -668,6 +687,8 @@ func _savas(a: Dictionary, hedef: String) -> void:
 	if not st["bitti"]:
 		gd.call("durdur", kum)
 	print("KUMBOLUM savas bitti=%s kazanan=%s sayim=%s" % [st["bitti"], st["kazanan"], str(s.call("sayim")) if s.has_method("sayim") else ""])
+	if GameState.autotest:
+		_bak(st["bitti"], "savas_bitti kazanan=%s" % st["kazanan"])
 	if hedef != "" and is_inside_tree():
 		hud.set_objective("")
 
@@ -792,6 +813,7 @@ func _bot_acilis() -> bool:
 			_kayit_sil()
 			_kayit_adim = 0
 			await _bakislar()
+			_oyuncu_koy(_baslangic())
 		1:
 			_bak(_bastan and _kayit_adim == 0 and GameState.kayitsiz_sahne() != "", "basa_don adim=%d" % _kayit_adim)
 		2:

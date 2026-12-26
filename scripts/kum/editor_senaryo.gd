@@ -303,6 +303,7 @@ static func yaz_dosya(yol: String, s: Dictionary) -> int:
 	if (s.get("adimlar", []) as Array).is_empty() and not FileAccess.file_exists(sy):
 		return OK
 	s["saha"] = yol.get_file()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(sy.get_base_dir()))
 	var f := FileAccess.open(sy, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
