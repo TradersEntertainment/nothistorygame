@@ -22,6 +22,8 @@ const END_MIN := 450.0              # 07:30
 const MIN_PER_SEC := 1.0
 const CAUGHT_PENALTY := 10.0
 const MAX_CATCHES := 3
+const YANINA_SN := 3.0      # yakalanınca konuşan ajan en çok bu sürede yanına gelir (uzaktaysa adımını sıklaştırır); donuk bekleme uzamasın
+const YANINA_HIZ := Vector2(2.4, 4.4)
 const VIEW_DIST := 7.0
 const VIEW_ANGLE := 32.0
 const KASA_PAYI := 1.5       # tezgâhın önündeki müşteri suç işlemiyor: burada dikkat dolmaz ("Kasaya buyurun" denen yer)
@@ -744,7 +746,7 @@ func _spawn_agents(minibusten := false) -> void:
 		lens.add_child(cone)
 		_agents.append(a)
 		_lamps.append(lamp)
-		_state.append({"post": 0, "path": [], "wait": 0.0, "aware": 0.0, "gel": [], "aktif": false})
+		_state.append({"post": 0, "path": [], "wait": 0.0, "aware": 0.0, "gel": [], "gel_hiz": YANINA_HIZ.x, "aktif": false})
 	if GameState.autotest:
 		_check_routes()
 
@@ -828,7 +830,7 @@ func _patrol(delta: float) -> void:
 		if not st["aktif"]:
 			continue        # daha kapıda, sözünü söylüyor
 		if not (st["gel"] as Array).is_empty():
-			_walk(a, st["gel"], 2.4, delta)      # yakaladığı oyuncunun yanına (_caught)
+			_walk(a, st["gel"], st["gel_hiz"], delta)      # yakaladığı oyuncunun yanına (_caught)
 		elif st["wait"] > 0.0:
 			st["wait"] -= delta
 			if a.look_target == null:
@@ -967,9 +969,18 @@ func _caught(agent: Person) -> void:
 		else:
 			var st: Dictionary = _state[k]
 			agent.look_target = null      # yürürken yoluna bakar, varınca oyuncuya döner
+			var boy := _yatay(agent.global_position, yol[0])
+			for i in yol.size() - 1:
+				boy += _yatay(yol[i], yol[i + 1])
+			st["gel_hiz"] = clampf(boy / YANINA_SN, YANINA_HIZ.x, YANINA_HIZ.y)
 			st["gel"] = yol
+			var sn := 0.0
 			while is_instance_valid(agent) and not (st["gel"] as Array).is_empty():
 				await get_tree().process_frame
+				sn += get_process_delta_time()
+				if sn > YANINA_SN * 2.0:      # yolu kapandı: olduğu yerden konuşur, oyuncu beklemez
+					st["gel"] = []
+					break
 				# Gelen ajan gözle izlenir (kamera ilk gördüğü yöne bakıp kalıyordu, ajan kadraja yandan giriyordu)
 				if is_instance_valid(agent) and not HardwareStore.blocked(agent.global_position, player.global_position):
 					var y := _bakis_acisi(agent.global_position + Vector3(0, 1.5, 0))
