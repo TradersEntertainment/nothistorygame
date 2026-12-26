@@ -12,6 +12,9 @@ extends Node3D
 ##   --autotest[=fatih|late|next]   (varsayılan: 10G.1)
 
 const BELL_TIME := 20.0          # sahibinin kararı: koşturan süre (45 sn'de kimse koşmuyordu)
+const Serbest := preload("res://scripts/ui/serbest_soz.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Ofis := preload("res://scripts/level/ofis.gd")
 const SPEAKERS := {"fishmonger": "SPK_FISHMONGER", "wine": "SPK_WINE", "notary": "SPK_NOTARY", "double": "SPK_DOUBLE",
 	"captain": "SPK_CAPTAIN"}
 
@@ -54,6 +57,9 @@ func _ready() -> void:
 	for id in galata.npcs:
 		(galata.npcs[id] as Person).look_target = player
 	_tayfa()
+	_halat_kur()
+	_can_kur()
+	_kayikci_hazirla()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
@@ -72,12 +78,19 @@ func _apply_autotest_setup() -> void:
 
 ## Şarapçıyla pazarlıkta anlaşıldıysa fıçı iskeleye iner: kaptan yükü beklerken Tolga'ya birkaç saniye kazandırır
 func _sarap_payi() -> float:
-	if not (GameState.flags.get("alinan", {}) as Dictionary).has("wine"):
-		return 0.0
+	return 8.0 if (GameState.flags.get("alinan", {}) as Dictionary).has("wine") else 0.0
+
+
+## Fıçı, oyuncu noterle konuşurken denklerin yanına taşınır (çan çalınca gözünün önünden yok olup kaptanın bacaklarında beliriyordu)
+var _fici: Node3D
+
+func _sarap_tasi() -> void:
+	if _sarap_payi() <= 0.0:
+		return
 	for n in get_tree().get_nodes_in_group("alinan_mal"):
 		if n is Node3D and (n as Node3D).global_position.distance_to(player.global_position) > 5.0:
-			(n as Node3D).global_position = Galata.GANGWAY + Vector3(-1.5, 0.0, -0.9)
-	return 8.0
+			_fici = n
+			_fici.global_position = Vector3(13.6, 0.0, 0.2)
 
 
 func _process(delta: float) -> void:
@@ -86,10 +99,11 @@ func _process(delta: float) -> void:
 	if _bell >= 0.0 and phase == "free" and not _busy and not player.frozen:
 		_bell -= delta
 		_can_t -= delta
-		if _can_t <= 0.0:      # çan sıklaşarak çalar, kaptan iskelenin dibinden el eder
+		if _can_t <= 0.0:      # kaptan el eder, halat ve gövde gıcırdar. Çan arada çalmaz: "ikinci kez çalınca kalkıyoruz"
 			_can_t = 5.0 if _bell > 9.0 else 2.6
-			Audio.sfx("church_bell", -9.0, 1.08)
-			(galata.npcs["captain"] as Person).emote("wave")
+			var k: Person = galata.npcs["captain"]
+			Audio.sfx_at("wood_creak", k, -2.0, 0.85)
+			k.emote("wave")
 		hud.set_chase(tr("UI_CH10G_BELL") % maxi(0, int(ceil(_bell))), clampf(1.0 - _bell / BELL_TIME, 0.0, 1.0))
 		if _bell <= 0.0:
 			_bell = -1.0
@@ -107,14 +121,18 @@ func _process(delta: float) -> void:
 ## Rota: rıhtımdan açılır, demirli neflerin önünden Haliç'in ağzındaki burna; zincire varmadan ağırlaşıp durur (Bölüm 13:
 ## "Zincire kadar gitti, döndü"). Başı gidişine döner; güvertedeki oyuncu gemiyle taşınır, güvertenin dışına çıkamaz
 const DURAK_X := 146.0
+var _bagli := false             # halatlar çözülmeden gemi kımıldamaz
 func _rota_z(x: float) -> float:
-	return lerpf(7.0, 14.0, smoothstep(19.0, 60.0, x))
+	return lerpf(7.0, 11.0, smoothstep(19.0, 60.0, x))      # burnun önünden yakın geçer (kıyı z 6): Fatih'in yüzü seçilsin
 
 
 func _gemi_yuru(delta: float) -> void:
 	var s: Node3D = galata.ship
-	_yol_t += delta
-	var x := s.position.x + 3.4 * clampf(_yol_t / 3.0, 0.15, 1.0) * clampf((DURAK_X - s.position.x) / 14.0, 0.0, 1.0) * delta
+	if not _bagli:
+		_yol_t += delta
+	# Burnun önünde ağırlaşır: bakışma tam karşısında olur (32 m öteden başlıyor, selam 17 m'de veriliyordu)
+	var agir := lerpf(0.32, 1.0, clampf((absf(Galata.FATIH_POINT.x - player.global_position.x) - 4.0) / 14.0, 0.0, 1.0)) if _yolcu else 1.0
+	var x := s.position.x + (0.0 if _bagli else 3.4) * agir * clampf(_yol_t / 3.0, 0.15, 1.0) * clampf((DURAK_X - s.position.x) / 14.0, 0.0, 1.0) * delta
 	var lp := s.to_local(player.global_position)
 	var yaw := s.rotation.y
 	s.position = Vector3(x, Galata.WATER_Y, _rota_z(x))
@@ -145,6 +163,7 @@ func _run() -> void:
 	await hud.fade_to(0.0, 1.0)
 	if "chickpeas" in GameState.bag:
 		player.show_prop("chickpeas", 3.2)      # "Bahşiş olarak... leblebi": uzattığı elde görünür
+	_kayikci_istemez()
 	await _t("D10G_T_01" if "chickpeas" in GameState.bag else "D10G_T_01_CARD")
 	if GameState.autotest:
 		player.face(Vector3(0, 1.6, -6.0))
@@ -179,6 +198,10 @@ func _talk(id: String) -> void:
 	_busy = true
 	player.frozen = true
 	hud.set_prompt("")
+	if id == "captain" and _step >= 3 and hud.chain_busy():      # koşup vardı: noterin yarım kalan sözü bırakılır
+		hud.zincir_birak()
+		while hud.chain_busy():
+			await get_tree().process_frame
 	var p: Person = galata.npcs[id]
 	if not GameState.autotest:
 		await galata.tezgah_onu(player, p)
@@ -187,7 +210,7 @@ func _talk(id: String) -> void:
 	match id:
 		"fishmonger":
 			if _step == 0:
-				await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [[spk, "D10G_F_1"], ["SPK_TOLGA", "D10G_T_F_2"], [spk, "D10G_F_3"]])
+				await Serbest.soyle(self, p, [[spk, "D10G_F_1"], ["SPK_TOLGA", "D10G_T_F_2"], [spk, "D10G_F_3"]])
 				_step = 1
 			else:
 				await _say(spk, "D10G_F_AGAIN")
@@ -195,12 +218,17 @@ func _talk(id: String) -> void:
 			if _step == 1:
 				await _say(spk, "D10G_W_1")
 				var c := await hud.choose(["UI_CH10G_W_BUY", "UI_CH10G_W_INSURE", "UI_CH10G_W_ASK"], 0.0, 1)
+				if c == 1 and not Handover.instant():
+					p.look_target = _ficilar()      # "Fıçılarınızı": şarapçı dönüp fıçılarını gösterir
+					p.emote("point")
 				await _t("D10G_T_W_%d" % (maxi(c, 0) + 1))
+				p.look_target = player
 				if c == 0 and not Handover.instant():      # "parasını ödedin": kese şarapçının eline geçer
 					Audio.sfx("tea_stir", -12.0, 1.7)
 					await Handover.pass_to(self, player, p, load("res://scripts/ui/pazarlik_sonu.gd").call("_kese"))
 					Handover.release(p)
-				await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [[spk, "D10G_W_R%d" % (maxi(c, 0) + 1)], [spk, "D10G_W_2"]])
+					_kadeh_ver(p)
+				await Serbest.soyle(self, p, [[spk, "D10G_W_R%d" % (maxi(c, 0) + 1)], [spk, "D10G_W_2"]])
 				_step = 2
 			elif _step == 0:
 				await _say(spk, "D10G_W_EARLY")
@@ -208,43 +236,23 @@ func _talk(id: String) -> void:
 				await _say(spk, "D10G_W_AGAIN")
 		"notary":
 			if _step == 2:
-				if GameState.autotest:
-					player.show_prop("letter", 3.0)
-					await _say(spk, "D10G_N_1")
-					await _t("D10G_T_N_2")
-					await _say(spk, "D10G_N_3")
-					await _t("D10G_T_N_4")
-					_can_sozde()
-					await _say(spk, "D10G_N_5")
-				else:
-					# "(Mührü inceler)": mektup noterin eline geçer, "Venedik içindir" deyince geri verir; oyuncu bu sırada serbesttir.
-					# "Çan... (Çan çalar) ...şimdi çaldı. Koş": çan sözün ortasında duyulur, oyuncu söz bitmeden koşabilir
-					await Handover.pass_to(self, player, p, Handover.letter_model(), true)
-					player.frozen = false
-					await hud.soz_akisi([[spk, "D10G_N_1"], ["SPK_TOLGA", "D10G_T_N_2"], [spk, "D10G_N_3"]], {"konusan": p, "menzil": 4.5})
-					if player.global_position.distance_to(p.global_position) > 2.6:
-						await Stage.walk_player(player, p.global_position, 1.8, p.global_position + Vector3(0, 1.5, 0), 3.0)
-					player.frozen = true
-					await Handover.take_from(self, player, p, Handover.letter_model(), "letter", 1.4)
-					player.frozen = false
-					await hud.soz_akisi([["SPK_TOLGA", "D10G_T_N_4"]])
-					_can_sozde()
-					_step = 3
-					_update_objective()
-					await hud.soz_akisi([[spk, "D10G_N_5"]])
-				if not _can_caldi:
-					_can_caldi = true
-					Audio.sfx("church_bell", -4.0)
-				_step = 3
-				_bell = BELL_TIME + _sarap_payi()
-				_can_t = 4.0
+				if not GameState.autotest:
+					await _noter(p, spk)      # çan çalınca oyuncuyu kendi bırakır, sonrasına dokunulmaz
+					return
+				player.show_prop("letter", 3.0)
+				await _say(spk, "D10G_N_1")
+				await _t("D10G_T_N_2")
+				await _say(spk, "D10G_N_3")
+				await _t("D10G_T_N_4")
+				await _say(spk, "D10G_N_5")
+				_can_basla()
 			elif _step < 2:
 				await _say(spk, "D10G_N_EARLY")
 			else:
 				await _say(spk, "D10G_N_AGAIN")
 		"double":
 			if not _talked.has(id):
-				await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [[spk, "D10G_D_1"], ["SPK_TOLGA", "D10G_T_D_2"], [spk, "D10G_D_3"]])
+				await Serbest.soyle(self, p, [[spk, "D10G_D_1"], ["SPK_TOLGA", "D10G_T_D_2"], [spk, "D10G_D_3"]])
 			else:
 				await _say(spk, "D10G_D_AGAIN" if GameState.flags.get("has_kaftan", false) else "D10G_D_AGAIN_NOKAFTAN")
 		"captain":
@@ -260,20 +268,178 @@ func _talk(id: String) -> void:
 	_busy = false
 
 
-var _can_caldi := false
-func _can_sozde() -> void:
+## "(Mührü inceler)": mektup noterin eline geçer, "Venedik içindir" deyince geri verir; oyuncu bu sırada serbesttir.
+## "Çan... (Çan çalar) ...şimdi çaldı. Koş": hedef, sayaç ve kaptanla konuşma çanın çaldığı an başlar (hedef "koş" derken dokuz saniye
+## kaptanla konuşulamıyor, süre ondan sonra işliyordu)
+func _noter(p: Person, spk: String) -> void:
+	_sarap_tasi()
+	await Handover.pass_to(self, player, p, Handover.letter_model(), true)
+	player.frozen = false
+	await hud.soz_akisi([[spk, "D10G_N_1"], ["SPK_TOLGA", "D10G_T_N_2"], [spk, "D10G_N_3"]], {"konusan": p, "menzil": 4.5})
+	if player.global_position.distance_to(p.global_position) > 2.6:
+		await Stage.walk_player(player, p.global_position, 1.8, p.global_position + Vector3(0, 1.5, 0), 3.0)
+	player.frozen = true
+	await Handover.take_from(self, player, p, Handover.letter_model(), "letter", 1.4)
+	player.frozen = false
+	await hud.soz_akisi([["SPK_TOLGA", "D10G_T_N_4"]])
+	_talked["notary"] = true
+	hud.soz_akisi([[spk, "D10G_N_5"]])
 	await get_tree().process_frame
-	while hud.line_open and not _can_caldi:
+	while hud.line_open:
 		var d: Array = hud.ses_durum()
 		if float(d[2]) > 0.0 and float(d[1]) > float(d[2]) * 0.72:
-			_can_caldi = true
-			Audio.sfx("church_bell", -4.0)
+			break
 		await get_tree().process_frame
+	_can_basla()
+	_update_objective()
+	Lore.scatter(self, "10g")
+	_busy = false
+	player.odak_yenile()
 
 
-## Gemide üç denizci: başta gözcü, direğin dibinde halatçı, kıçta dümenci (gemi bomboş gidiyordu)
+func _can_basla() -> void:
+	_can_cal()
+	_step = 3
+	_bell = BELL_TIME + _sarap_payi()
+	_can_t = 4.0
+	if is_instance_valid(_fici) and not Stage.fast():      # kaptan gelen fıçıya bakar: yük daha alınacak
+		var k: Person = galata.npcs["captain"]
+		k.look_target = _fici
+		await get_tree().create_timer(5.0, false).timeout
+		if is_instance_valid(k):
+			k.look_target = player
+
+
+## İskele başındaki gemi çanı: ağaç direkte küçük tunç çan (kilise çanı yönsüz çalıyordu, iskelede çan yoktu)
+var _can: Node3D
+var _can_ses: AudioStreamPlayer3D
+
+func _can_kur() -> void:
+	var y := Vector3(14.5, 0, 0.78)
+	Mutfak.direkler(self, [[y, y + Vector3(0, 2.05, 0), 0.06], [y + Vector3(0, 1.93, 0.05), y + Vector3(0, 1.93, -0.42), 0.038], [y + Vector3(0, 1.62, 0.0), y + Vector3(0, 1.9, -0.24), 0.026]],
+		Color("5e4630"), 44)
+	Mutfak.kati(self, Vector3(0.16, 2.0, 0.16), y + Vector3(0, 1.0, 0))
+	_can = Node3D.new()
+	add_child(_can)
+	_can.position = y + Vector3(0, 1.88, -0.34)
+	var o := Ofis.new()
+	var tunc := Color("9a7436")
+	o.torna(Transform3D(Basis.IDENTITY, Vector3(0, -0.27, 0)), [[0.098, 0.0], [0.103, 0.010], [0.086, 0.040], [0.070, 0.095], [0.064, 0.150], [0.050, 0.185], [0.020, 0.200], [0.016, 0.235], [0.001, 0.240]], tunc, 26, "metal")
+	o.torna(Transform3D(Basis.IDENTITY, Vector3(0, -0.262, 0)), [[0.094, 0.0], [0.070, 0.05], [0.001, 0.06]], Color("2c2114"), 20)
+	o.boru(Vector3(0, -0.06, 0), Vector3(0.0, -0.285, 0), 0.007, Color("3a3632"), "metal", 7)
+	o.torna(Transform3D(Basis.IDENTITY, Vector3(0, -0.305, 0)), [[0.001, 0.0], [0.020, 0.010], [0.021, 0.024], [0.001, 0.034]], Color("3a3632"), 12, "metal")
+	o.kur(_can)
+	Stage.rope(_can, Vector3(0, -0.30, 0), Vector3(0.015, -0.62, 0.0), 0.0, 0.007, Color("a08256"))
+	_can_ses = AudioStreamPlayer3D.new()
+	_can_ses.stream = Audio._load(Audio.SFX_DIR + "church_bell.ogg", false)
+	_can_ses.pitch_scale = 1.35
+	_can_ses.unit_size = 14.0
+	_can_ses.max_distance = 140.0
+	_can_ses.bus = "SFX"
+	_can.add_child(_can_ses)
+
+
+func _can_cal() -> void:
+	_can_ses.play()
+	var tw := _can.create_tween()
+	for k in 5:
+		tw.tween_property(_can, "rotation:x", (0.34 - k * 0.07) * (1.0 if k % 2 == 0 else -1.0), 0.28).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_can, "rotation:x", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
+
+
+## Şarapçının fıçıları (tezgâhının solundaki yığın): bakış için
+func _ficilar() -> Node3D:
+	var n := get_node_or_null("FiciBakis") as Node3D
+	if n == null:
+		n = Node3D.new()
+		n.name = "FiciBakis"
+		add_child(n)
+		n.position = Galata.WINE + Vector3(-2.2, 0.9, -0.9)
+	return n
+
+
+## Parası ödenen kadeh gelir: şarapçının elinden Tolga'nın sol eline, bir yudumluk durur (kese veriliyor, karşılığı gelmiyordu)
+func _kadeh_ver(p: Person) -> void:
+	var kd := Node3D.new()
+	kd.name = "Kadeh"
+	var b: RefCounted = Mutfak.Boya.new()
+	Mutfak.kase(b, Vector3(0, -0.035, 0), 0.0, 0.82)
+	b.kur(kd, "Kase")
+	var sr := Props.cyl(kd, 0.060, 0.003, Vector3(0, 0.0, 0), Color("4a1018"), Vector3.ZERO, 18)
+	sr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Props.strip_outlines(kd)
+	p.rig.hold_item(kd, false, false)
+	await get_tree().create_timer(0.5, false).timeout
+	p._uzat(player.camera.global_transform * Vector3(-0.1, -0.2, -0.8), Person.DEVIR_UZAN)
+	await get_tree().create_timer(Person.DEVIR_UZAN, false).timeout
+	if not is_instance_valid(kd) or not is_instance_valid(p):
+		return
+	kd.reparent(player.camera)
+	p.rig.release_item()
+	if p._devir_veren:
+		p._el_karis_bas(Person.DEVIR_BIRAK)
+		p._uzat_birak(Person.DEVIR_BIRAK, true)
+	var yer := Vector3(-0.21, -0.16, -0.50)
+	var tw := kd.create_tween().set_parallel()
+	tw.tween_property(kd, "position", yer, 0.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(kd, "quaternion", Quaternion.IDENTITY, 0.4).set_trans(Tween.TRANS_SINE)
+	player.sol_tut(yer + Vector3(0, -0.01, 0), Vector3.UP)
+	await get_tree().create_timer(4.0, false).timeout
+	if is_instance_valid(kd):
+		kd.queue_free()
+	player.free_hold = Vector3.INF
+
+
+## Kayıkçı bahşişi istemez: küreği bırakmış, rıhtıma dönük oturur, başını iki yana sallar (Tolga ensesine konuşuyordu)
+var _kayikci: Person
+
+func _kayikci_hazirla() -> void:
+	for n in galata.find_children("*", "Node3D", true, false):
+		if n is Person and (n as Person).activity == "row":
+			_kayikci = n
+	if _kayikci == null:
+		return
+	var kayik := _kayikci.get_parent() as Node3D
+	var kurek: Array[Node3D] = []
+	for g in _kayikci.find_children("*", "", true, false) + kayik.get_children():
+		if g is OarGrip:
+			for e: Dictionary in (g as OarGrip).oars:
+				kurek.append(e["node"])
+			g.queue_free()
+	for k in kurek:
+		OarGrip.rest(k, Galata.WATER_Y)
+	_kayikci.set_activity("sit")
+	var d := Galata.SPAWN - (kayik.position + _kayikci.position)
+	_kayikci.rotation.y = atan2(d.x, d.z)
+	_kayikci.look_target = player
+
+
+func _kayikci_istemez() -> void:
+	if _kayikci == null or Stage.fast():
+		return
+	await get_tree().process_frame
+	while hud.line_open:      # "...leblebi kabul ediyor musunuz?" ile "Etmiyorsunuz" arasında
+		var d: Array = hud.ses_durum()
+		if float(d[2]) > 0.0 and float(d[1]) > float(d[2]) * 0.62:
+			break
+		await get_tree().process_frame
+	var rg := _kayikci.rig
+	if rg == null or rg.head == null:
+		return
+	rg.lock += 1
+	rg.emote_govde += 1
+	var y0 := rg.head.rotation.y
+	var tw := _kayikci.create_tween().set_trans(Tween.TRANS_SINE)
+	for a: float in [0.42, -0.42, 0.36, -0.30, 0.0]:
+		tw.tween_property(rg.head, "rotation:y", y0 + a, 0.24)
+	await tw.finished
+	rg.lock -= 1
+	rg.emote_govde -= 1
+
+
+## Gemide üç denizci: başta gözcü, direğin dibinde halatçı (elinde kangal), kıçta dümenci (yekede). İşsiz ayakta duruyorlardı
 func _tayfa() -> void:
-	for q: Array in [[Vector3(0.5, 2.41, -7.4), 2.6, "", "none"], [Vector3(-0.75, 2.41, 0.4), 1.2, "", "none"], [Vector3(0.55, 2.41, 5.4), PI, "", "none"]]:
+	for q: Array in [[Vector3(0.75, 2.41, -7.5), 2.6, "", "none"], [Vector3(0.95, 2.41, 0.4), -1.2, "", "none"], [Vector3(0.50, 2.41, 7.05), PI + 0.45, "", "none"]]:
 		var p := Person.new({"coat": [Color("3a5a6a"), Color("6a4a3a"), Color("4a5a3a")][_gemici.size()], "pants": Color("3a3a3a"), "hat": q[3], "mustache": _gemici.size() != 1})
 		p.set_meta("gderi_tip", "venedik_denizci")
 		p.set_meta("gderi_tohum", _gemici.size() * 7 + 1)
@@ -281,7 +447,58 @@ func _tayfa() -> void:
 		p.rotation.y = q[1]
 		galata.ship.add_child(p)
 		_gemici.append(p)
-	preload("res://scripts/level/mutfak.gd").kati(galata.ship, Vector3(0.44, 2.2, 0.44), Vector3(0, 3.5, -1.0))      # direk
+	Mutfak.kati(galata.ship, Vector3(0.44, 2.2, 0.44), Vector3(0, 3.5, -1.0))      # direk
+	# Yeke: dümen palasının başından güverteye uzanan kol; dümencinin iki eli üstünde
+	Mutfak.direkler(galata.ship, [[Vector3(0.0, 3.46, 9.1), Vector3(0.06, 3.38, 6.45), 0.042]], Color("6a4c30"), 12)
+	var d := _gemici[2]
+	Stage.grip_hold(d, galata.ship, [Vector3(0.063, 3.385, 6.62), Vector3(0.056, 3.395, 6.92)], -1.0, 0.0, {"eksen": Vector3(0.02, 0.03, 1.0), "r": 0.04})
+	_kangal(_gemici[1])
+
+
+## Denizcinin iki elinde kendir kangalı (17'deki gibi)
+func _kangal(g: Person) -> void:
+	var h := Node3D.new()
+	h.name = "Kangal"
+	h.position = Vector3(0, 1.02, 0.34)
+	h.rotation = Vector3(-0.35, 0, 0)
+	g.add_child(h)
+	if EsyaModel.k38_el(h, "halat_kangali") == null:
+		h.queue_free()
+		return
+	Stage.grip_hold(g, h, [Vector3(-0.186, 0.02, 0), Vector3(0.186, 0.02, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.028})
+
+
+## Gemiyi rıhtıma bağlayan iki halat: baştan x 32'deki, kıçtan x 8'deki babaya. [halat, gemideki uç, babadaki uç]
+var _halat: Array = []
+
+func _halat_kur() -> void:
+	for q: Array in [[Vector3(26.6, 1.80, 5.92), Vector3(32.0, 0.42, 0.9)], [Vector3(11.9, 1.92, 5.35), Vector3(8.0, 0.42, 0.9)]]:
+		_halat.append([Stage.rope(self, q[0], q[1], 0.32, 0.026), q[0], q[1]])
+		Stage.rope_wrap(self, (q[1] as Vector3) * Vector3(1, 0, 1), 0.215, 0.34, 0.48, 2.5)
+
+
+## Halatlar babadan kurtulur, ucu suya düşer, denizciler gemiye çeker
+func _halat_coz(sn: float) -> void:
+	Audio.sfx("wood_creak", -6.0, 0.8)
+	for i in 2:
+		var g := _gemici[0 if i == 0 else 1]
+		if i == 0:
+			g.set_activity("haul")
+	var cek := func(t: float) -> void:
+		for h: Array in _halat:
+			var a: Vector3 = h[1]
+			var b: Vector3 = h[2]
+			var u := a + Vector3(0, -0.9 * (1.0 - smoothstep(0.7, 1.0, t)), 0)
+			var p := b.lerp(u, smoothstep(0.12, 1.0, t))
+			p.y = minf(p.y, lerpf(b.y, Galata.WATER_Y + 0.05, smoothstep(0.0, 0.25, t)) + maxf(0.0, t - 0.55) * 4.5)
+			Stage.rope_to(h[0], Stage.sag_points(a, p, lerpf(0.32, 0.12, t), 8))
+	var tw := create_tween()
+	tw.tween_method(cek, 0.0, 1.0, sn)
+	get_tree().create_timer(sn * 0.2, false).timeout.connect(Audio.sfx.bind("splash", -12.0, 1.1))
+	await tw.finished
+	for h: Array in _halat:
+		(h[0] as Node3D).visible = false
+	_gemici[0].set_activity("")
 
 
 var _gemici: Array[Person] = []
@@ -300,11 +517,12 @@ func _gangway() -> void:
 	hud.set_objective("")      # "iskeleye koş" hedefi gemide ya da mektup sahnesinde kalmasın
 	var cap: String = SPEAKERS["captain"]
 	player.show_prop("letter", 3.0)      # "Çandarlı'nın mührü!": mektup Tolga'nın elinde
-	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, galata.npcs["captain"], [[cap, "D10G_C_1"], ["SPK_TOLGA", "D10G_T_C_2"], [cap, "D10G_C_3"]])
+	await Serbest.soyle(self, galata.npcs["captain"], [[cap, "D10G_C_1"], ["SPK_TOLGA", "D10G_T_C_2"], [cap, "D10G_C_3"]])
 	var pick := 1 if GameState.autotest_variant == "fatih" else 0
 	var c := await hud.choose(["UI_CH10G_BOARD", "UI_CH10G_TO_FATIH"], 10.0, pick)
 	if c < 0:      # süreli kararlar açıkken süre doldu: gemi beklemez (kendiliğinden biniliyordu)
 		phase = "missed"
+		player.frozen = GameState.autotest
 		await _kacti()
 		return
 	if c == 1:
@@ -323,64 +541,120 @@ func _missed() -> void:
 		await get_tree().process_frame
 	if phase != "free":
 		return
-	_busy = true
 	phase = "missed"
 	hud.set_objective("")         # "iskeleye koş" kalmıyordu
-	player.disable_climb()
-	player.frozen = true
 	await _kacti()
-	_busy = false
 
 
-## Gemi kaçar: kaptan iskeleden çıkar, tahta çekilir, gemi Haliç'in ağzına yol alır (23 m ötede denizin ortasında duruyordu)
+## Gemi kaçar: kaptan iskeleden çıkar, tahta çekilir, halatlar çözülür, gemi Haliç'in ağzına yol alır. Oyuncu serbesttir, rıhtıma
+## koşar; kaptanın sözü gemiyi gördüğünde gelir (olduğu yerde donuyor, gemi bir evin arkasındayken bağırılıyordu)
 func _kacti() -> void:
-	Audio.sfx("church_bell", -2.0)
-	player.face(galata.ship.global_position + Vector3(0, 3.0, 0))
+	_can_cal()
 	var k: Person = galata.npcs["captain"]
 	if Stage.fast():
+		player.face(galata.ship.global_position + Vector3(0, 3.0, 0))
 		_kaptan_gemide()
 		await _t("D10G_T_MISSED")
 	else:
-		k.look_target = null
-		var cik := func(_x: float, z: float) -> float: return lerpf(0.05, 1.84, clampf((z - 0.25) / 5.2, 0.0, 1.0)) if z < 5.5 else 1.25
+		var esik := Mutfak.kati(self, Vector3(1.6, 1.6, 0.3), Vector3(17.0, 0.8, 0.1))      # tahta çekilirken üstüne çıkılmasın
 		hud.say_chain([["SPK_TOLGA", "D10G_T_MISSED"]])
-		await Stage.approach(k, Galata.GANGWAY * Vector3(1, 0, 0) + Vector3(0, 0, 0.35), 0.0, 2.6)
-		await Stage.approach(k, Galata.GANGWAY * Vector3(1, 0, 0) + Vector3(0, 0, 6.4), 0.0, 2.8, Vector3.ZERO, cik)
-		while hud.chain_busy():
-			await get_tree().process_frame
-		_kaptan_gemide()
+		await _kaptan_biner(2.7)
+		await _halat_coz(1.6)
+		esik.queue_free()
 	galata.iskele_al(_d(1.8))
 	await _wait(1.0)
 	_yol_t = 0.0
 	_sailing = true
+	var t := 0.0
+	while not Stage.fast() and t < 13.0 and (hud.chain_busy() or not _gemi_gorunur()):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
 	await _say("SPK_CAPTAIN", "D10G_C_MISSED")
 	await _t("D10G_T_MISSED_2")
 	await _to_fatih()
 
 
+## Oyuncu gemiyi görüyor mu: bakışına yakın ve arada ev, duvar yok
+func _gemi_gorunur() -> bool:
+	var g := player.camera.global_position
+	var h: Vector3 = galata.ship.global_position + Vector3(0, 4.2, 0)
+	if rad_to_deg((-player.camera.global_basis.z).angle_to((h - g).normalized())) > 34.0:
+		return false
+	var v := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(g, h, 1, [player.get_rid()]))
+	return v.is_empty() or galata.ship.is_ancestor_of(v["collider"]) or (v["position"] as Vector3).distance_to(h) < 4.0
+
+
+## İskele tahtasının ve güvertenin yüksekliği
+static func _tahta_y(_x: float, z: float) -> float:
+	return lerpf(0.05, 1.84, clampf((z - 0.25) / 5.2, 0.0, 1.0)) if z < 5.5 else 1.25
+
+
+## Kaptan tahtadan gemiye çıkar, kıçtaki yerini alır
+var _kaptan_bindi := false
+
+func _kaptan_biner(hiz: float) -> void:
+	var k: Person = galata.npcs["captain"]
+	k.look_target = null
+	for q: Vector3 in [Vector3(17.0, 0, 0.35), Vector3(17.0, 0, 6.3), Vector3(15.6, 0, 6.3)]:
+		await Stage.approach(k, q, 0.0, hiz, Vector3.ZERO, _tahta_y)
+		if not is_instance_valid(k) or not is_inside_tree():
+			return
+	_kaptan_gemide()
+	_kaptan_bindi = true
+
+
+## Fatih'in durduğu burnun batısında açılır; mektubu oyuncu götürüp verir (üç metre önüne ışınlanıyor, el kendiliğinden uzanıyordu)
 func _to_fatih() -> void:
 	await hud.fade_to(1.0, 0.8)
 	_sailing = false
-	await hud.card([[tr("UI_CH10G_BACK"), 28, Color("f2e6c9")], [tr("UI_CH10G_BACK_SUB"), 18, Color(1, 1, 1, 0.75)]], 2.8)
+	player.disable_climb()
+	player.frozen = true
+	await hud.card([[tr("UI_CH10G_BURUN"), 28, Color("f2e6c9")], [tr("UI_CH10G_BACK_SUB"), 18, Color(1, 1, 1, 0.75)]], 2.8)
 	hud.clear_card()
-	# Mektup, Fatih'in durduğu burunda, Fatih görünür halde teslim edilir (konuşma kart üstünde okunmaz)
-	player.global_position = Galata.FATIH_POINT + Vector3(-3.2, 0.1, 0.0)
+	var f := galata.fatih
+	var once := Stage.fast()
+	var yer: Vector3 = Galata.FATIH_POINT + (Vector3(-3.2, 0.1, 0.0) if once else Vector3(-8.4, 1.2, -2.4))
+	if not once:
+		var z := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(yer + Vector3(0, 3, 0), yer + Vector3(0, -6, 0), 1, [player.get_rid()]))
+		if not z.is_empty():
+			yer.y = (z["position"] as Vector3).y + 0.05
+	player.global_position = yer
 	# Soldaki muhafız bir adım geri çekilir (Tolga ile Fatih'in arasında kalıyordu)
-	if not galata.fatih_guards.is_empty():
-		(galata.fatih_guards[0] as Node3D).position = Galata.FATIH_POINT + Vector3(-1.5, 0, -2.4)
-	galata.fatih.look_target = player
-	player.face(galata.fatih.global_position + Vector3(0, 1.6, 0))
+	var mh: Node3D = null if galata.fatih_guards.is_empty() else galata.fatih_guards[0]
+	if mh:
+		mh.position = Galata.FATIH_POINT + (Vector3(-1.5, 0, -2.4) if once else Vector3(-1.7, 0, 1.15))
+	f.look_target = player
+	player.face(f.global_position + Vector3(0, 1.6, 0))
 	await hud.fade_to(0.0, 0.8)
+	if not once:
+		phase = "sultan"
+		Props.interactable(f, "sultan", Vector3(1.6, 2.0, 1.6), Vector3(0, 1.0, 0))
+		hud.set_objective(tr("UI_OBJ10G_SULTAN"), f, 2.1)
+		player.frozen = false
+		var cikti := false
+		while phase == "sultan":
+			await get_tree().process_frame
+			if not cikti and mh and player.global_position.distance_to(f.global_position) < 6.0:
+				cikti = true      # muhafız bir adım öne çıkar
+				Stage.face(mh, player.global_position)
+				var tw := mh.create_tween()
+				tw.tween_property(mh, "position", mh.position + Vector3(-0.62, 0, -0.12), 0.7)
+		player.frozen = true
+		hud.set_objective("")
+		hud.set_prompt("")
+		await Stage.walk_player(player, f.global_position, 1.7, f.global_position + Vector3(0, 1.55, 0), 2.0)
 	# Mektup Tolga'nın elinden Fatih'e geçer; Fatih onu okur gibi tutar ("(Mektubu okur)": elde hiç görünmüyordu)
 	player.show_prop("letter", 1.2)
 	await get_tree().create_timer(0.05 if Handover.instant() else 1.0, false).timeout
 	# Elden ele: Fatih uzanır, yaprak Tolga'nın parmaklarındayken tutar (kâğıt havada uçuyordu)
-	await Handover.pass_to(self, player, galata.fatih, Handover.letter_model(), true)
-	galata.fatih.talking = true
+	await Handover.pass_to(self, player, f, Handover.letter_model(), true)
+	await _wait(3.0)      # "Uzun bir süre sonra": önce sessizce okur
+	f.talking = true
 	await hud.say("SPK_FATIH", "D10G_F_LETTER")
-	galata.fatih.talking = false
+	f.talking = false
 	await _t("D10G_T_LETTER")
-	galata.fatih.release_item()
+	f.release_item()
 	GameState.flags["letter_route"] = "fatih"
 	GameState.flags["ch12_candarli"] = true      # mektup burada teslim edildi; huzurda yeniden verilmez
 	GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) + 1
@@ -388,53 +662,95 @@ func _to_fatih() -> void:
 	_outcome = "10G.2"
 
 
-## Gemi kalkar. Haliç'in ağzında, burunda Fatih.
-func _sail() -> void:
-	player.frozen = true
-	await hud.fade_to(1.0, 0.5)
+## Gemiye biniş ve kalkış: oyuncu tahtadan kendisi çıkar, güverteye basınca halatlar çözülür, tahta çekilir, gemi yerinden kalkar
+## (kararıp yol alan geminin güvertesinde açılıyor, "Halatları çözün!" yoldayken söyleniyordu)
+func _bin() -> void:
+	var s := galata.ship
+	hud.set_objective(tr("UI_OBJ10G_GEMI"), Vector3(17.0, 2.9, 6.6))
+	player.frozen = false
+	_kaptan_biner(1.9)
+	while true:
+		await get_tree().process_frame
+		var lp := s.to_local(player.global_position)
+		if player.global_position.z > 5.8 and lp.y > 2.15 and absf(lp.x) < 1.8 and absf(lp.z) < 8.5:
+			break
+	hud.set_objective("")
 	player.gravity_on = false
-	galata.iskele_al()
-	_kaptan_gemide()
-	# Rıhtımdan açılmış, yolda: oyuncu kıçta, arkada kalan kuleye bakar
-	galata.ship.position = Vector3(32.0, Galata.WATER_Y, _rota_z(32.0))
-	galata.ship.rotation.y = -PI / 2.0
-	player.global_position = galata.ship.to_global(Vector3(0.3, 2.5, 1.6))
-	player.face(Galata.TOWER + Vector3(0, 16.0, 0))
-	_yol_t = 2.0
+	_bagli = true
 	_yolcu = true
 	_sailing = true
-	await hud.fade_to(0.0, 0.8)
-	Audio.sfx("church_bell", -6.0)
+	while not _kaptan_bindi:
+		await get_tree().process_frame
+	(galata.npcs["captain"] as Person).emote("point")
+	hud.say_chain([["SPK_CAPTAIN", "D10G_C_SAIL"]])
+	await _wait(0.7)
+	await _halat_coz(2.0)
+	_can_cal()      # "Çan ikinci kez çalınca kalkıyoruz"
+	await galata.iskele_al(1.6)
 	Audio.sfx("wood_creak", -6.0, 0.8)       # gemi iskeleden ayrılır: halat, gövde, dalga
 	Audio.sfx("splash", -10.0, 0.7)
+	_yol_t = 0.0
+	_bagli = false
+	while hud.chain_busy():
+		await get_tree().process_frame
+
+
+## Gemi kalkar. Haliç'in ağzında, burunda Fatih.
+func _sail() -> void:
+	var k: Person = galata.npcs["captain"]
 	if GameState.autotest:
+		player.frozen = true
+		await hud.fade_to(1.0, 0.5)
+		player.gravity_on = false
+		galata.iskele_al()
+		for h: Array in _halat:
+			(h[0] as Node3D).visible = false
+		_kaptan_gemide()
+		galata.ship.position = Vector3(32.0, Galata.WATER_Y, _rota_z(32.0))
+		player.global_position = galata.ship.to_global(Vector3(0.3, 2.5, 1.6))
+		_yol_t = 2.0
+		_yolcu = true
+		_sailing = true
+		await hud.fade_to(0.0, 0.8)
 		await _say("SPK_CAPTAIN", "D10G_C_SAIL")
 		await _t("D10G_T_SAIL")
 		galata.ship.position = Vector3(92.0, Galata.WATER_Y, _rota_z(92.0))
 	else:
+		await _bin()
 		# Oyuncu güvertede serbest: konuşma sürerken başa yürür, burnu oradan görür (on beş saniye kilitli bekliyordu)
-		hud.say_chain([["SPK_CAPTAIN", "D10G_C_SAIL"], ["SPK_TOLGA", "D10G_T_SAIL"]])
+		hud.say_chain([["SPK_TOLGA", "D10G_T_SAIL"]])
 		var bas := Node3D.new()
 		galata.ship.add_child(bas)
 		bas.position = Vector3(-0.3, 3.0, -7.4)
 		hud.set_objective(tr("UI_OBJ10G_BAS"), bas, 0.6)
-		player.frozen = false
-		while galata.ship.global_position.distance_to(Galata.FATIH_POINT) > 32.0 and galata.ship.global_position.x < Galata.FATIH_POINT.x - 4.0:
+		var varildi := false
+		while Galata.FATIH_POINT.x - player.global_position.x > 23.0:
 			await get_tree().process_frame
-		while hud.chain_busy() and galata.ship.global_position.x < Galata.FATIH_POINT.x - 8.0:
+			if not varildi and Vector2(player.global_position.x - bas.global_position.x, player.global_position.z - bas.global_position.z).length() < 1.6:
+				varildi = true
+				hud.set_objective("")      # başa geçildi: hedef biter (varınca silinmiyordu)
+		while hud.chain_busy() and Galata.FATIH_POINT.x - player.global_position.x > 12.0:
 			await get_tree().process_frame
 		hud.set_objective("")
 		player.frozen = true
 	galata.fatih.look_target = player
 	_bak_f = true
+	if not Stage.fast():
+		player._fov_to(0.42, 1.4)      # gözü ona takılır: yüzü ve selamı seçilsin (1080 satırın 85'i kadardı)
+		_kaptan_yanina(k)
 	await _t("D10G_T_FATIH_1")
-	await _wait(1.2)
-	await galata.fatih.rig.egil(0.18, _d(0.6), _d(0.6))
+	while not Stage.fast() and Galata.FATIH_POINT.x - player.global_position.x > 2.5:      # selam tam karşısından
+		await get_tree().process_frame
+	await _wait(0.5)
+	await galata.fatih.rig.egil(0.35, _d(0.8), _d(0.9))
+	if not Stage.fast():
+		player.duck(0.12, 0.7)      # "Tolga da eğer"
 	await _t("D10G_T_FATIH_2")
 	await _wait(0.8)
 	_bak_f = false
 	if not Stage.fast():
-		player.face(galata.npcs["captain"].global_position + Vector3(0, 1.5, 0))      # kaptan kıçta: söz arkadan geliyordu
+		player._fov_to(1.0, 0.8)
+		player.face(k.global_position + Vector3(0, 1.5, 0))      # kaptan yanına geldi: söz arkadan geliyordu
 	await _say("SPK_CAPTAIN", "D10G_C_VENICE")
 	if not Stage.fast():      # "(Küpeşteye eğilir)": yana döner, denize bakar
 		var yan: Vector3 = galata.ship.global_basis.x * (1.0 if galata.ship.to_local(player.global_position).x > 0.0 else -1.0)
@@ -442,13 +758,67 @@ func _sail() -> void:
 		player.duck(0.35, 3.0)
 	await _t("D10G_T_SEASICK")
 	if await _radio_ok():
+		var kr: Node3D = null if Stage.fast() else _kurek_uzat(k)
 		await hud.say("SPK_HIKMET", "D10G_H_RADIO")
+		if kr:
+			await _kurek_al(k, kr)
 		await _t("D10G_T_RADIO")
 	GameState.flags["world10"] = "W6"
 	GameState.paradox += 15
 	# Nihat Tolga'yı bu gece bulamaz: Bölüm 11 atlanır
 	GameState.chapter_outcomes[11] = "11.4"
 	_outcome = "10G.1"
+
+
+## Kaptan güvertede oyuncunun yanına yürür (gemi giderken: yerel). Direğin iskele yanından geçer
+func _kaptan_yanina(k: Person) -> void:
+	var lp := galata.ship.to_local(player.global_position)
+	var son := Vector3(clampf(lp.x - signf(lp.x + 0.01) * 0.75, -0.9, 0.9), 2.41, minf(lp.z + 1.25, 4.4))
+	k.look_target = null
+	var bas := k.position
+	for q: Vector3 in [Vector3(-0.72, 2.41, minf(son.z + 1.0, 3.4)), son]:
+		var d := q - bas
+		if d.length() < 0.2:
+			continue
+		var y := atan2(d.x, d.z)
+		var tw := k.create_tween()
+		tw.tween_property(k, "rotation:y", k.rotation.y + wrapf(y - k.rotation.y, -PI, PI), 0.25)
+		tw.parallel().tween_property(k, "position", q, d.length() / 1.25)
+		await tw.finished
+		if not is_instance_valid(k):
+			return
+		bas = q
+	k.look_target = player
+
+
+## "Kaptan bana kürek çektirmeye başladı": kaptan borda istifinden aldığı küreği iki eliyle uzatır, Tolga alır
+func _kurek_uzat(k: Person) -> Node3D:
+	var kr := Node3D.new()
+	kr.name = "Kurek"
+	k.add_child(kr)
+	if Mutfak.esya(kr, "esya_kayik_kuregi", Vector3(0, -0.03, 0), Vector3(0.17, 0.06, 2.2)) == null:
+		kr.queue_free()
+		return null
+	kr.position = Vector3(0, 1.08, 0.40)
+	kr.rotation = Vector3(0, PI * 0.5, 0) + Vector3(0, 0, 0.12)
+	Stage.grip_hold(k, kr, [Vector3(0, 0, -0.24), Vector3(0, 0, 0.24)], -1.0, 0.0, {"eksen": Vector3.BACK, "r": 0.022})
+	return kr
+
+
+func _kurek_al(k: Person, kr: Node3D) -> void:
+	player.face(k.global_position + Vector3(0, 1.3, 0))
+	await _wait(0.9)
+	Stage.grip_release(k)
+	k.emote("nod")
+	kr.reparent(player.camera)
+	var son := Transform3D(Basis.from_euler(Vector3(0.62, 0.52, 0.0)), Vector3(0.02, -0.33, -0.60))
+	var tw := kr.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(kr, "position", son.origin, 0.5)
+	tw.tween_property(kr, "quaternion", son.basis.get_rotation_quaternion(), 0.5)
+	await tw.finished
+	Audio.sfx("wood_creak", -10.0, 1.2)
+	var e := son.basis.z.normalized()
+	player.iki_tut(son.origin - e * 0.20, e, son.origin + e * 0.12, e)
 
 
 # ---------------------------------------------------------------- otomatik test
@@ -530,10 +900,15 @@ func _on_focus(id: String) -> void:
 	var p := ""
 	if not _busy and phase == "free" and SPEAKERS.has(id):
 		p = tr("UI_PROMPT3_TALK") % tr(SPEAKERS[id])
+	elif phase == "sultan" and id == "sultan":
+		p = tr("UI_PROMPT10G_VER")
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
+	if phase == "sultan" and id == "sultan":
+		phase = "teslim"
+		return
 	if _busy or phase != "free":
 		return
 	if SPEAKERS.has(id):
