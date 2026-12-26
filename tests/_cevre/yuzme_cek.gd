@@ -84,7 +84,7 @@ func _kos() -> void:
 				await _tek(d)
 			"halka":
 				_tus([])
-				lv.call("arrow_warning", _p.global_position - _p.global_transform.basis.z * 0.4, 1.1)
+				(load("res://scripts/combat/ok_ucusu.gd") as GDScript).call("halka", lv, _p.global_position - _p.global_transform.basis.z * 0.4, 1.1, {"su": lv.get("water_y")})
 				await _bek(0.12)
 				await _tek(d)
 			"batik", "iskele":

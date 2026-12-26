@@ -16,6 +16,7 @@ const SLOPE_DEG := 7.0
 const LENGTH := 130.0
 const WIDTH := 9.0
 const LANES := [-2.4, 0.0, 2.4]
+const UST := 36.0               # kızağın başı yokuş yukarı bu kadar uzun: koşu s -32'den LENGTH'e, 160 m
 
 const C_TRACK := Color("7a5b3c")
 const C_LOG := Color("8a6440")
@@ -212,10 +213,15 @@ func ground_h(x: float, z: float) -> float:
 		h += ax * 0.12 + hills + maxf(0.0, ax - 25.0) * 0.18
 	# Tek haritada: kenarlarda ve tepenin ardında dünyanın kuzey kıyı arazisine yumuşakça iner (sınırda uçurum olmasın)
 	if in_world:
-		var k := maxf(smoothstep(30.0, 100.0, ax), smoothstep(25.0, 150.0, z))
+		var k := maxf(smoothstep(30.0, 100.0, ax), smoothstep(25.0 + UST, 150.0, z))
 		if k > 0.0:
 			var w := _region * Vector3(x, 0.0, z)
 			h = lerpf(h, HornWorld.north_h(w.x, w.z, true) - _region.origin.y, k)
+	# Yol ayrımının cebi: kalas döşemenin altında arazi alçalır, otu ve toprağı döşemeyi delmez
+	if x > edge - 1.0 and x < CEP_X + 6.0:
+		var cs := -z / cos(deg_to_rad(SLOPE_DEG))
+		var ck := smoothstep(CEP_S0 - 6.0, CEP_S0 - 1.0, cs) * (1.0 - smoothstep(CEP_S1 + 1.0, CEP_S1 + 6.0, cs)) * (1.0 - smoothstep(CEP_X + 1.5, CEP_X + 6.0, x))
+		h = lerpf(h, minf(h, base - 0.45), ck)
 	# Kıyıya yaklaştıkça su seviyesine iner
 	var shore := clampf((z - end_z) / 6.0, 0.0, 1.0)
 	if z < end_z + 6.0:
@@ -327,9 +333,9 @@ func _build_slope() -> void:
 	# Kızak yolu (çarpışmalı): kalas döşeme. Döşemenin kendisi birleştirilmez (zemin denetimi görünür ağı olan gövdeyi arar)
 	var body := Props.solid(track, Vector3(WIDTH, 1.0, LENGTH + 6), Vector3(0, -0.5, -LENGTH / 2.0 + 2), C_TRACK)
 	Props.set_pattern(body, C_TRACK, "wood")
-	# Kızağın başı (s -32..-5): kadırga buradan, kütüklerin üstünden kalkar; kıçtaki fren halatlarının kazıkları burada.
+	# Kızağın başı (s -32 - UST..-5): kadırga buradan, kütüklerin üstünden kalkar; kıçtaki fren halatlarının kazıkları burada.
 	# Eskiden kızak s=-5'te bitiyordu: başlangıçta kadırga, iticileri ve tayfası toprağın 30 cm üstünde duruyordu
-	var head := Props.solid(track, Vector3(WIDTH, 1.0, 27.0), Vector3(0, -0.5, 18.5), C_TRACK)
+	var head := Props.solid(track, Vector3(WIDTH, 1.0, 27.0 + UST), Vector3(0, -0.5, 18.5 + UST * 0.5), C_TRACK)
 	Props.set_pattern(head, C_TRACK, "wood")
 	for b: StaticBody3D in [body, head]:
 		for c in b.get_children():
@@ -337,9 +343,14 @@ func _build_slope() -> void:
 				c.set_meta("no_bake", true)
 	# Yanlarda görünmez duvarlar: yalnız kovalamaca sürerken (yol_kapat); sonra yoldan yamaca, yamaçtan yola yürünür
 	for side in [-1, 1]:
-		var wall := Props.solid(track, Vector3(0.4, 3.0, LENGTH + 6), Vector3(side * (WIDTH / 2.0 + 0.2), 1.5, -LENGTH / 2.0 + 2), Color(0, 0, 0, 0))
-		wall.get_child(0).visible = false
-		_yan_duvar.append(wall)
+		# [s0, s1, x]: sağda yol ayrımının cebi kadar açıklık, duvar cebin dış kenarından dolaşır
+		var parca: Array = [[-32.0 - UST, LENGTH + 1.0, WIDTH / 2.0]]
+		if side > 0:
+			parca = [[-32.0 - UST, CEP_S0, WIDTH / 2.0], [CEP_S0, CEP_S1, CEP_X], [CEP_S1, LENGTH + 1.0, WIDTH / 2.0]]
+		for w: Array in parca:
+			var wall := Props.solid(track, Vector3(0.4, 3.0, w[1] - w[0]), Vector3(side * (w[2] + 0.2), 1.5, -(w[0] + w[1]) * 0.5), Color(0, 0, 0, 0))
+			wall.get_child(0).visible = false
+			_yan_duvar.append(wall)
 	yol_kapat(false)
 	# Süs: iki gruba toplanır ve tek ağa pişirilir (_bake_track). _track_gloss: yağdan parlayan kütükler ve yağ izi
 	# şeritleri; _track_deco: kirişler, takozlar, kazıklar, yeni/kırık kalaslar, rampa. Eskiden ~120 ayrı mesh (her biri
@@ -355,12 +366,13 @@ func _build_slope() -> void:
 	# Ray kirişleri: kütükler bunların üstüne enine yatar (iki iç ray + iki kenar kirişi), kızağın başından suya kadar
 	# (kızağın ucunda biter: rampa kısalınca 4 m'si suyun üstünde yatay sopalar gibi kalıyordu)
 	for rx: float in [-2.3, 2.3]:
-		Props.box(_track_deco, Vector3(0.34, 0.16, LENGTH + 33.0), Vector3(rx, 0.02, (32.0 - LENGTH - 1.0) / 2.0), beam_c.darkened(0.1))
-	for side in [-1, 1]:
-		Props.box(_track_deco, Vector3(0.3, 0.32, LENGTH + 33.0), Vector3(side * (WIDTH / 2.0 - 0.15), 0.16, (32.0 - LENGTH - 1.0) / 2.0), beam_c)
+		Props.box(_track_deco, Vector3(0.34, 0.16, LENGTH + 33.0 + UST), Vector3(rx, 0.02, (32.0 + UST - LENGTH - 1.0) / 2.0), beam_c.darkened(0.1))
+	for k: Array in [[-1, -32.0 - UST, LENGTH + 1.0], [1, -32.0 - UST, CEP_S0], [1, CEP_S1, LENGTH + 1.0]]:
+		Props.box(_track_deco, Vector3(0.3, 0.32, k[2] - k[1]), Vector3(k[0] * (WIDTH / 2.0 - 0.15), 0.16, -(k[1] + k[2]) * 0.5), beam_c)
+	_build_cep()
 	# Enine yağlı kütükler: kalın, yuvarlak, parlak; uçlarında açık kesit ve iki yanında takoz
 	# Oylama 2 ("gri boru gibi"): düz, gök yansıtan silindirler yerine budaklı, hafif eğri, damarlı tomruk (tek ağ)
-	var s := -31.0
+	var s := -31.0 - 2.6 * floorf(UST / 2.6)
 	var tomruk: Array = []
 	var yontma: bool = MUTFAK.acik()
 	while s < LENGTH:
@@ -409,8 +421,11 @@ func _build_slope() -> void:
 			Props.box(_track_deco, Vector3(rng.randf_range(1.2, 2.2), 0.03, 0.27), Vector3(px, 0.015, -ps), Color("9a7a4e"))
 	# Kenar kazıkları (halatla bağlı ikili kazık)
 	for side in [-1, 1]:
-		var k := 0.0
+		var k := -6.5 * floorf((UST + 26.0) / 6.5)
 		while k < LENGTH:
+			if side > 0 and k > CEP_S0 - 1.0 and k < CEP_S1 + 1.0:
+				k += 6.5
+				continue
 			Props.cyl(_track_deco, 0.09, 0.9, Vector3(side * (WIDTH / 2.0 + 0.05), 0.3, -k), Color("6b4a2e"), Vector3(0, 0, side * 6.0), 6)
 			Props.cyl(_track_deco, 0.1, 0.06, Vector3(side * (WIDTH / 2.0 + 0.05), 0.55, -k), Color("b89a6a"), Vector3.ZERO, 6)
 			k += 6.5
@@ -499,7 +514,7 @@ func _build_terrain() -> void:
 				c = c.darkened(0.12)
 			if y - z * _tan > 5.0:
 				c = c.lerp(Color("5f6238"), 0.35)
-			if z > 30.0:      # aşırma yolunun çiğnenmiş toprağı
+			if z > 30.0 + UST:      # aşırma yolunun çiğnenmiş toprağı
 				c = c.lerp(Color("8f6f4a"), 0.85 * (1.0 - smoothstep(2.2, 5.4, _asirma_uzak(x, z))))
 			if in_world and (absf(x) > KENAR or z > KENAR_ARKA):      # kuşak dünyanın çimen rengine döner
 				var w := _region * Vector3(x, 0.0, z)
@@ -577,6 +592,8 @@ func _build_asirma_yolu() -> void:
 		var t := (b - a) / boy
 		while ada < s + boy:
 			var p := a + t * (ada - s)
+			if p.y < 33.0 + UST:      # kızağın başı burayı kaplıyor
+				break
 			var yr := lerpf(2.6, 4.0, ada / top)      # dünyanın 5 m'lik kütüklerinden kızağın 8 m'liklerine
 			var n := Vector2(-t.y, t.x).rotated(rng.randf_range(-0.04, 0.04))
 			var u := p - n * yr
@@ -625,12 +642,15 @@ func _build_ground_detail() -> void:
 	var hf := func(x: float, z: float) -> float: return surface_h(x, z)
 	var dry := func(x: float, z: float) -> bool: return surface_h(x, z) > water_y + 0.35
 	var z0 := end_z + 7.0
-	var z1 := 31.0
+	var z1 := 31.0 + UST
 	var seed := 50
 	# İki yan tek alanda (her tür tek çoklu ağ): yol şeridi (kenardan 0,3-2,1 m) ve yamaçlar (2,1-29 m)
-	var band_keep := func(x: float, z: float) -> bool: return absf(x) > 4.75 and absf(x) < 6.6 and bool(dry.call(x, z))
+	var cepte := func(x: float, z: float) -> bool:      # yol ayrımının döşemesinde ot bitmez
+		var cs := -z / cos(deg_to_rad(SLOPE_DEG))
+		return x > 4.0 and x < CEP_X + 0.6 and cs > CEP_S0 - 0.6 and cs < CEP_S1 + 0.6
+	var band_keep := func(x: float, z: float) -> bool: return not cepte.call(x, z) and absf(x) > 4.75 and absf(x) < 6.6 and bool(dry.call(x, z))
 	# G30d (DÜZELTME 23): bağlı atların 1,2 m çevresine çalı/ot konmaz (ön bacaklar çalının içindeydi)
-	var slope_keep := func(x: float, z: float) -> bool: return absf(x) >= 6.6 and bool(dry.call(x, z)) and not _at_yakin(x, z)
+	var slope_keep := func(x: float, z: float) -> bool: return not cepte.call(x, z) and absf(x) >= 6.6 and bool(dry.call(x, z)) and not _at_yakin(x, z)
 	for kd: Array in [["mud", 0.9], ["footprint", 0.4], ["chips", 0.55], ["grease", 0.14], ["stone", 0.12]]:
 		Nature.ground_detail(self, Rect2(-6.6, z0, 13.2, z1 - z0), kd[0], kd[1] * 13.2 / 3.7, seed, hf, band_keep)
 		seed += 1
@@ -640,8 +660,8 @@ func _build_ground_detail() -> void:
 			_tall_detail.append(mi)
 		seed += 1
 	# Kızağın başının ardı (kadırga buradan kalktı): çiğnenmiş toprak ve talaş
-	Nature.ground_detail(self, Rect2(-4.8, 30.0, 9.6, 14.0), "mud", 0.5, seed, hf, dry)
-	Nature.ground_detail(self, Rect2(-4.8, 30.0, 9.6, 14.0), "chips", 0.6, seed + 1, hf, dry)
+	Nature.ground_detail(self, Rect2(-4.8, 31.0 + UST, 9.6, 14.0), "mud", 0.5, seed, hf, dry)
+	Nature.ground_detail(self, Rect2(-4.8, 31.0 + UST, 9.6, 14.0), "chips", 0.6, seed + 1, hf, dry)
 
 
 var _tall_detail: Array = []
@@ -702,6 +722,36 @@ func _build_shore() -> void:
 		Nature.ground_detail(self, sand_area, kd[0], kd[1], sd, beach, sandy.call(kd[2], kd[3]))
 		sd += 1
 	_build_guard_post(end)
+	_build_tomruk(end)
+
+
+const TOMRUK_X := [6.2, 31.5]      # tomruk havuzunun kızağın ucuna göre başı ve sonu
+
+## Tersanenin tomruk havuzu: kızağa girecek kütükler kıyı boyunca suda bağlı yüzer. Yüzen kumsala buradan çıkamaz, karakolun
+## ötesindeki açık kıyıya dolanır.
+func _build_tomruk(end: Vector3) -> void:
+	var kok := Node3D.new()
+	kok.name = "TomrukHavuzu"
+	add_child(kok)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2210
+	for sira in 3:
+		var x: float = TOMRUK_X[0] + sira * 0.9
+		while x < TOMRUK_X[1] - 2.0:
+			var ln := rng.randf_range(3.0, 4.6)
+			var r := rng.randf_range(0.21, 0.28)
+			var yer := Vector3(end.x + x + ln * 0.5, water_y - 0.08, end.z - 2.7 - sira * 0.58 + rng.randf_range(-0.05, 0.05))
+			var don := Vector3(90, 90.0 + rng.randf_range(-2.5, 2.5), 0)
+			if kutuk(kok, r, ln, yer, don) == null:
+				Props.cyl(kok, r, ln, yer, C_LOG, don, 8)
+			x += ln + rng.randf_range(0.1, 0.35)
+	# Kütükleri tutan iki bağlama kazığı ve halat
+	for k: float in [TOMRUK_X[0] - 0.3, TOMRUK_X[1] + 0.5]:
+		Props.cyl(kok, 0.13, 3.4, Vector3(end.x + k, water_y - 0.7, end.z - 4.3), C_LOG, Vector3(3, 0, -4), 8)
+	Props.bake_static(kok, kok.get_children())
+	Stage.rope(kok, Vector3(end.x + TOMRUK_X[0] - 0.3, water_y + 0.5, end.z - 4.3), Vector3(end.x + TOMRUK_X[1] + 0.5, water_y + 0.5, end.z - 4.3), 0.62, 0.025)
+	var en: float = TOMRUK_X[1] - TOMRUK_X[0]
+	Props.solid(self, Vector3(en, 1.8, 2.0), Vector3(end.x + TOMRUK_X[0] + en * 0.5, water_y - 0.8, end.z - 3.3), Color.WHITE).get_child(0).visible = false
 
 
 ## Kıyı karakolu: yakalanan oyuncunun önünde, askerlerin geldiği yönde (kızaktan uzağa, kıyı boyunca).
@@ -746,7 +796,7 @@ func _build_guard_post(end: Vector3) -> void:
 	MUTFAK.koz_yatagi(kor, 0.0, 0.3, 53)
 	# Çekili kayıklar (biri ters, biri yan yatık) ve kuruyan ağ
 	for k in 2:
-		var bp: Vector3 = otur.call(base + Vector3(4.0 + k * 3.2, 0, -1.4 + k * 0.6), -0.05)
+		var bp: Vector3 = otur.call(base + (Vector3(4.0, 0, 2.6) if k == 0 else Vector3(-6.6, 0, 2.4)), -0.05)      # kumsalın suya bakan şeridi koşulacak kadar boş
 		var hull := LowPoly.hull([
 			{"z": -2.6, "w": 0.05, "top": 0.75, "bottom": 0.35},
 			{"z": -1.6, "w": 0.6, "top": 0.55, "bottom": -0.05},
@@ -894,16 +944,20 @@ func _build_sides() -> void:
 	for side in [-1, 1]:
 		# Selviler (gruplar hâlinde)
 		for i in 26:
-			var xz := _side_xz(rng.randf_range(-5, LENGTH - 4), side, rng.randf_range(5, 40))
+			var ts := rng.randf_range(-5, LENGTH - 4)
+			var td := rng.randf_range(5, 40)
+			var xz := _side_xz(ts, side, td)
 			var tree := Node3D.new()
 			_cypress(tree, rng.randf_range(4.0, 8.0))
-			if xz.x > end_point().x + 23.0 and xz.x < end_point().x + 47.0 and xz.y < end_point().z + 13.0:
+			if _cepte(ts, side, td, 1.5) or xz.x > end_point().x + 23.0 and xz.x < end_point().x + 47.0 and xz.y < end_point().z + 13.0:
 				tree.free()      # kıyı nöbet yerinin seti
 				continue
 			_place_on_ground(tree, xz.x, xz.y)
 		# Çadırlar
 		for i in 6:
-			var xz2 := _side_xz(10.0 + i * 20.0 + rng.randf_range(-4, 4), side, rng.randf_range(8, 16))
+			var cs2 := 10.0 + i * 20.0 + rng.randf_range(-4, 4)
+			var cd2 := rng.randf_range(8, 16)
+			var xz2 := _side_xz(cs2, side, cd2 + (3.0 if _cepte(cs2, side, cd2, 2.6) else 0.0))
 			var tent := Node3D.new()
 			_tent(tent, rng.randf() > 0.5)
 			var ty := rng.randf_range(-20, 20)
@@ -935,6 +989,8 @@ func _build_sides() -> void:
 		for i in 9:
 			var s3 := 6.0 + i * 13.0
 			var coat: Color = [Color("b3262d"), Color("2f5fa8"), Color("3f7a3a"), Color("c98a3a")][i % 4]
+			if _cepte(s3, side, 1.0, 3.0):
+				continue      # yol ayrımının cebi: ırgat, yağcı, gözcü döşemenin üstüne kurulmaz
 			match i % 3:
 				0:
 					var xz3 := _side_xz(s3, side, 3.2)
@@ -1093,7 +1149,7 @@ var _mesale: Array = []                   # Night kaydı [alev, ışık, sırık
 
 ## Yol kenarı meşaleleri: ırgatların başında ve aralarında. Bölüm 2'de (sabah) sönük durur
 func _build_mesaleler() -> void:
-	for m: Array in [[4.2, -1], [4.2, 1], [43.2, -1], [43.2, 1], [82.2, -1], [82.2, 1], [23.0, 1], [64.0, -1], [100.5, 1], [121.0, -1]]:
+	for m: Array in [[4.2, -1], [4.2, 1], [43.2, -1], [43.2, 1], [82.2, -1], [82.2, 1], [23.0, 1], [64.0, -1], [121.0, 1], [121.0, -1], [-14.0, -1], [-14.0, 1]]:
 		var s := 0.0
 		var enb := -INF
 		for k in 13:      # yakındaki en boş yer
@@ -1177,9 +1233,10 @@ func _build_side_dressing() -> void:
 	var props := Node3D.new()     # işlerin nesneleri (kütük, fırça, kangal, kâğıt): tek ağa pişer
 	add_child(props)
 	var vig := 0
-	for side in [-1, 1]:
-		var s := 2.0
-		while s < LENGTH - 4.0:
+	for yer: Array in [[-1, 2.0, LENGTH - 4.0], [1, 2.0, LENGTH - 4.0], [-1, -UST - 4.0, 0.0], [1, -UST - 4.0, 0.0]]:
+		var side: int = yer[0]
+		var s: float = yer[1]
+		while s < float(yer[2]):
 			var dist := rng.randf_range(3.2, 12.0)
 			# Irgat kızağının yolu, öküz kızağı, halat ekipleri: küme oraya düşerse yamaçta biraz daha yukarı çıkar
 			if _reserved(s, side, dist, 1.8):
@@ -1634,7 +1691,11 @@ func _build_work_stations() -> void:
 	add_child(props)
 	var s := 9.0
 	var k := 0
-	while s < LENGTH - 6.0:
+	var son := LENGTH - 6.0
+	while s < son or son > 0.0:
+		if s >= son:      # aşağısı bitti: kızağın başında da birkaç iş yeri
+			s = -UST - 2.0
+			son = 0.0
 		var side := -1 if k % 2 == 0 else 1
 		var dist := rng.randf_range(1.0, 1.8)
 		var near_live := false
@@ -2198,20 +2259,20 @@ func stop_haul() -> void:
 # ---------------------------------------------------------------- engeller
 
 func _build_obstacles() -> void:
-	# kind: "rope" (zıpla), "log" (şeritleri kapatır), "block" (şeritte duran asker)
+	# kind: "rope" (iki yandan gergin halat, zıpla), "kutuk" (geçitteki alçak kütük, zıpla), "log" (şeritleri kapatır),
+	# "block" (yolda duran asker), "cekilen" (işçi kenara çeker, yol açılır), "istif" (yol ayrımı: ortayı ve sağı kapatan kereste)
+	# Koşu üç bölüm: düz kaçış (s < 42) · yağlı bölge (YAG lekeleri) · yol ayrımı (istif: solda kısa ve kütüklü, sağda cep)
 	var plan := [
-		# İlk halat 26 m'de (20'ydi: kontrol gelince 0,8 sn sonra ayağa takılıyordu; ilk tökezleme neredeyse kesindi).
-		# Başlangıç 14 m: şimdi 1,6 sn var. 24 m olmaz: kızağın s≈23,5'teki ek yeri oyuncuyu zıplatıyor. Sonraki ikisi
-		# aralığı korumak için kaydı.
-		[26.0, "rope", [0, 1, 2]],
+		[-9.0, "log", [1]],
+		[9.0, "cekilen", [0, 1]],
+		[HALAT_S[0], "rope", [0, 1, 2]],
 		[37.0, "log", [0, 1]],
-		[47.0, "block", [2]],
-		[56.0, "rope", [0, 1, 2]],
+		[HALAT_S[1], "rope", [0, 1, 2]],
 		[68.0, "log", [1, 2]],
 		[80.0, "block", [0]],
-		[92.0, "log", [0, 1]],      # [0, 2] idi: hiç kıpırdamayan oyuncu orta şeritte bundan geçip koşuyu bitiriyordu
-		[104.0, "rope", [0, 1, 2]],
-		[114.0, "block", [1]],
+		[ISTIF_S[0], "istif", []],
+		[98.0, "kutuk", []],
+		[105.0, "kutuk", []],
 	]
 	for p in plan:
 		var s: float = p[0]
@@ -2221,6 +2282,8 @@ func _build_obstacles() -> void:
 		track.add_child(node)
 		node.position = Vector3(0, 0, -s)
 		var o := {"s": s, "kind": kind, "lanes": lanes, "node": node, "resolved": false}
+		if kind in ["cekilen", "kutuk", "istif"]:
+			call("_kur_" + kind, o)
 		match kind:
 			"rope":
 				_rope_team(o)
@@ -2246,6 +2309,307 @@ func _build_obstacles() -> void:
 					var out := signf(LANES[l]) if LANES[l] != 0.0 else 1.0
 					_blockers.append({"sol": sol2, "o": o, "home": sol2.position, "out": out, "leapt": false, "grabbed": false})
 		obstacles.append(o)
+	_yag_dok()
+	_kacanlar()
+
+
+const HALAT_S := [26.0, 56.0]      # halat ekipleri (s≈23,5'teki ek yeri koşanı zıplatır: oraya konmaz)
+# Yol ayrımı: sağda yedek döşeme (cep); kızağın ortasını ve sağını kereste istifi kapatır
+const CEP_S0 := 86.0
+const CEP_S1 := 116.0
+const CEP_X := 10.4
+const ISTIF_S := [93.0, 109.4]
+const ISTIF_X := [-1.2, 4.7]
+## Dökülmüş iç yağı: [s, x, yarıçap]
+const YAG := [[44.5, -2.2, 1.7], [45.6, 0.9, 1.6], [51.6, 2.6, 1.6], [52.2, -0.6, 1.7], [61.6, 0.4, 1.6], [62.4, -2.6, 1.7],
+	[74.2, 0.2, 1.9], [75.4, 3.1, 1.3]]
+
+var _istif: Array = []           # [{n, home, xf, s, on}]
+var _cekilen: Array = []
+var _kopuk: MeshInstance3D
+var _kop_t := -1.0
+
+
+func _cepte(s: float, side: int, dist: float, pay: float) -> bool:
+	return side > 0 and s > CEP_S0 - pay and s < CEP_S1 + pay and dist < CEP_X - WIDTH / 2.0 + pay
+
+
+## Koşanın gidebildiği en sağ (yol ayrımında cep açılır, sonunda kızağa geri daralır)
+func sag_sinir(s: float) -> float:
+	var k := smoothstep(CEP_S0, CEP_S0 + 4.0, s) * (1.0 - smoothstep(CEP_S1 - 6.0, CEP_S1 - 1.0, s))
+	return lerpf(WIDTH / 2.0 - 0.45, CEP_X - 0.55, k)
+
+
+## Dökülmüş yağın üstünde mi (Kaygan parçasının "alan"ı)
+func yagda(p: Vector3) -> bool:
+	var s := world_to_s(p)
+	var x := world_to_x(p)
+	for y: Array in YAG:
+		if Vector2((x - float(y[1])) / float(y[2]), (s - float(y[0])) / (float(y[2]) * 1.15)).length() < 1.0:
+			return true
+	return false
+
+
+func _build_cep() -> void:
+	var ln := CEP_S1 - CEP_S0
+	var en := CEP_X - WIDTH / 2.0
+	var z := -(CEP_S0 + CEP_S1) * 0.5
+	var c := C_TRACK.lightened(0.07)
+	var d := Props.solid(track, Vector3(en, 1.0, ln), Vector3(WIDTH / 2.0 + en * 0.5, -0.5, z), c)
+	Props.set_pattern(d, c, "wood")
+	for m in d.get_children():
+		if m is MeshInstance3D:
+			m.set_meta("no_bake", true)
+	var kiris := Color("5f4329")
+	Props.box(_track_deco, Vector3(0.3, 0.32, ln), Vector3(CEP_X - 0.15, 0.16, z), kiris)
+	for s: float in [CEP_S0 + 0.15, CEP_S1 - 0.15]:
+		Props.box(_track_deco, Vector3(en, 0.32, 0.3), Vector3(WIDTH / 2.0 + en * 0.5, 0.16, -s), kiris)
+	var k := CEP_S0 + 1.0
+	var i := 0
+	while k < CEP_S1:
+		Props.cyl(_track_deco, 0.1, 2.4, Vector3(CEP_X - 0.02, -0.75, -k), Color("4e3a26"), Vector3.ZERO, 6)
+		# Yenilenmiş açık kalaslar: cep sonradan eklenmiş yedek döşeme
+		Props.box(_track_deco, Vector3(en - 0.5, 0.03, 0.27), Vector3(WIDTH / 2.0 + en * 0.5 - 0.1, 0.015, -k - 0.9), Color("9a7a4e") if i % 2 == 0 else Color("86683f"))
+		k += 2.4
+		i += 1
+
+
+## Dökülmüş yağ: sarı, yayvan, kenarı girintili leke ve topaklar; yanında devrilmiş kova
+func _yag_dok() -> void:
+	var kok := Node3D.new()
+	track.add_child(kok)
+	# Alt kat geniş ve ince, üst kat topaklanmış don yağı; kenarları yumuşak (tek düz levhaydı, beyaz kâğıt gibi duruyordu)
+	for kat in 2:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for j in YAG.size():
+			var y: Array = YAG[j]
+			var o := Vector2(y[1], -float(y[0]))
+			var r0 := float(y[2])
+			if kat == 0:
+				_feather(st, _leke(o, r0 * 0.82, j), r0 * 0.24, 0.78)
+				continue
+			for t in 4:
+				var u := TAU * t / 4.0 + j * 1.3
+				var q := o + Vector2(cos(u), sin(u)) * r0 * (0.28 + 0.2 * absf(sin(t * 2.7 + j)))
+				_feather(st, _leke(q, r0 * (0.16 + 0.05 * (t % 3)), j + t * 3), r0 * 0.13, 0.85)
+		var leke := MeshInstance3D.new()
+		leke.mesh = st.commit()
+		leke.position.y = 0.022 + 0.012 * kat
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.albedo_color = Color("a98b45") if kat == 0 else Color("cdb878")
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.14
+		m.metallic_specular = 0.75
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.render_priority = kat
+		leke.material_override = m
+		leke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		leke.set_meta("no_walk", true)
+		kok.add_child(leke)
+	for j in range(0, YAG.size(), 2):
+		var y: Array = YAG[j]
+		var kova := Node3D.new()
+		kok.add_child(kova)
+		kova.position = Vector3(float(y[1]) + signf(float(y[1]) + 0.01) * (float(y[2]) + 0.1), 0.23, 0.4 - float(y[0]))
+		kova.rotation = Vector3(PI * 0.5, 0.7 + j, 0.0)
+		MUTFAK.esya(kova, "esya/el/esya_yag_kovasi", Vector3.ZERO, Vector3(0.42, 0.42, 0.42), 0.0)
+
+
+## Girintili çıkıntılı leke halkası (yayılmış yağ)
+func _leke(o: Vector2, r: float, tohum: int) -> Array:
+	var h: Array = []
+	for a in 30:
+		var u := TAU * a / 30.0
+		var rr := r * (0.86 + 0.13 * sin(u * 3.0 + tohum) + 0.07 * sin(u * 7.0 + tohum * 2.1))
+		h.append(o + Vector2(cos(u) * rr, sin(u) * rr * 1.15))
+	return h
+
+
+## Kızağın üstünde çalışan işçiler: kaçan ve gemi görününce bağırıp kenara atlar (engel değil)
+func _kacanlar() -> void:
+	var renk := [Color("b3262d"), Color("c98a3a"), Color("3f7a3a"), Color("2f5fa8")]
+	var i := 0
+	for yer: Vector2 in [Vector2(-1.5, 2.9), Vector2(17.0, -3.0), Vector2(33.0, 3.2), Vector2(49.0, 0.6), Vector2(70.0, -3.1), Vector2(119.5, -2.6)]:
+		var sol := Soldier.new(renk[i % 4], "grease" if i % 2 == 0 else "stand", "bork" if i % 2 == 0 else "turban")
+		sol.set_meta("no_talk", true)
+		sol.set_meta("no_turn", true)
+		sol.position = Vector3(yer.y, 0.0, -yer.x)
+		track.add_child(sol)
+		_blockers.append({"sol": sol, "o": {"s": yer.x, "resolved": true}, "home": sol.position, "out": signf(yer.y), "leapt": false, "grabbed": true, "kacan": true})
+		i += 1
+
+
+## Geçitteki alçak kütük: istifin solundaki dar yolu enine keser
+func _kur_kutuk(o: Dictionary) -> void:
+	var x0 := -WIDTH / 2.0 + 0.2
+	o["x"] = [x0, ISTIF_X[0]]
+	var lg := Node3D.new()
+	(o["node"] as Node3D).add_child(lg)
+	lg.position = Vector3((x0 + ISTIF_X[0]) * 0.5, 0.44, 0)
+	# Kabuğu soyulmuş açık renk kütük: kızağın koyu taban kütüklerinden uzaktan ayrılır
+	var soyuk := Color("cfa468")
+	if kutuk(lg, 0.32, ISTIF_X[0] - x0, Vector3.ZERO, Vector3(0, 0, 90), soyuk) == null:
+		Props.cyl(lg, 0.32, ISTIF_X[0] - x0, Vector3.ZERO, soyuk, Vector3(0, 0, 90), 8)
+	_logs.append({"n": lg, "o": o, "home": lg.position, "to": -1.0, "kicked": false})
+
+
+## Kereste istifi: boyuna yatan kütükler, üç bölük, iki kat. Kadırga gelince savrulur (_tick_istif)
+func _kur_istif(o: Dictionary) -> void:
+	o["x"] = ISTIF_X
+	o["son"] = ISTIF_S[1]
+	var bolum := 4
+	var boy := (float(ISTIF_S[1]) - float(ISTIF_S[0])) / bolum
+	var r := 0.49
+	var n := int((float(ISTIF_X[1]) - float(ISTIF_X[0])) / (r * 2.0))
+	for b in bolum:
+		for kat in 2:
+			for i in n - kat:
+				var lg := Node3D.new()
+				track.add_child(lg)
+				lg.position = Vector3(float(ISTIF_X[0]) + r + (i + kat * 0.5) * r * 2.0, r + kat * r * 1.74, -(float(ISTIF_S[0]) + (b + 0.5) * boy) + 0.26 * sin(i * 2.3 + b * 1.9 + kat))
+				lg.rotation.y = 0.02 * sin(i * 4.7 + b * 2.9)
+				var ton := Color("a47a4c").lerp(Color("c79a62"), 0.5 + 0.5 * sin(i * 3.1 + b * 1.7 + kat))
+				var kr := r * (0.9 + 0.07 * sin(i * 5.3 + b * 3.7))
+				if kutuk(lg, kr, boy - 0.55, Vector3.ZERO, Vector3(90, 0, 0), ton) == null:
+					Props.cyl(lg, kr, boy - 0.55, Vector3.ZERO, ton, Vector3(90, 0, 0), 8)
+				_istif.append({"n": lg, "home": lg.position, "s": float(ISTIF_S[0]) + b * boy, "on": true, "tw": null})
+
+
+func _tick_istif(bow: float) -> void:
+	for l: Dictionary in _istif:
+		if not l["on"] or bow < float(l["s"]) - 1.5:
+			continue
+		l["on"] = false
+		var n: Node3D = l["n"]
+		var a: Vector3 = l["home"]
+		var yan := signf(a.x - 0.4 + randf_range(-0.6, 0.6))
+		var b := Vector3(yan * randf_range(5.6, 9.0), 0.45, a.z - randf_range(1.0, 7.0))
+		var don := Vector3(randf_range(-1.5, 1.5), randf_range(-2.4, 2.4), yan * -4.0)
+		var yay := randf_range(1.3, 2.0)
+		var tw := n.create_tween()
+		tw.tween_method(func(t: float) -> void:
+			n.position = a.lerp(b, t) + Vector3(0, sin(t * PI) * yay, 0)
+			n.rotation = don * t, 0.0, 1.0, randf_range(0.45, 0.75)).set_ease(Tween.EASE_OUT)
+		l["tw"] = tw
+		if randf() < 0.3:
+			Audio.sfx_at("land_thud", n, -2.0, randf_range(0.7, 1.1))
+			Vfx.dust_puff(self, n.global_position, 1.4)
+
+
+func _istif_kur_geri() -> void:
+	for l: Dictionary in _istif:
+		if l["tw"] is Tween and (l["tw"] as Tween).is_valid():
+			(l["tw"] as Tween).kill()
+		l["on"] = true
+		(l["n"] as Node3D).position = l["home"]
+		(l["n"] as Node3D).rotation = Vector3.ZERO
+
+
+## Yolu kapatan kütüğü kenardaki işçi halatla çeker, yol açılır (o["acik"])
+func _kur_cekilen(o: Dictionary) -> void:
+	var s: float = o["s"]
+	var lg := Node3D.new()
+	track.add_child(lg)
+	var ev := Vector3(-1.2, 0.42, -s)
+	lg.position = ev
+	if kutuk(lg, 0.4, 4.8, Vector3.ZERO, Vector3(0, 0, 90)) == null:
+		Props.cyl(lg, 0.4, 4.8, Vector3.ZERO, C_LOG, Vector3(0, 0, 90), 8)
+	var adam := Soldier.new(Color("c98a3a"), "haul", "bork")
+	adam.set_meta("no_talk", true)
+	adam.set_meta("no_turn", true)
+	adam.set_meta("no_unclip", true)
+	add_child(adam)
+	var ip := _rope_make(self, 0.04, Color("c9b48a"))
+	var c := {"o": o, "n": lg, "ev": ev, "adam": adam, "ip": ip, "t": 0.0, "on": false}
+	_cekilen.append(c)
+	_cekilen_yaz(c)
+
+
+## t: 0 kütük yolda … 1 kenarda
+func _cekilen_yaz(c: Dictionary) -> void:
+	var t: float = c["t"]
+	var s: float = c["o"]["s"]
+	var u := smoothstep(0.0, 1.0, t)
+	var lg: Node3D = c["n"]
+	lg.position = (c["ev"] as Vector3) + Vector3(-5.6 * u, 0.12 * sin(u * PI), 0.0)
+	var adam: Soldier = c["adam"]
+	var yer := _ground_at(s, -WIDTH / 2.0 - 3.2 - 3.4 * u)
+	var uc := track.to_global(lg.position + Vector3(-2.4, 0.1, 0))
+	var bel := yer + Vector3(0, Soldier.HALAT_Y, 0)
+	adam.global_position = yer
+	adam.rope = [uc.lerp(bel, 0.6), bel + Vector3(-Soldier.HALAT_SON, 0.05, 0)]
+	if Soldier.HALAT:
+		adam.global_position += Vector3(0, 0, Soldier.HALAT_YAN)
+		_halata_don(adam)
+	else:
+		adam.face_toward(Vector3(uc.x, yer.y, uc.z))
+	_rope_set(c["ip"], [uc, uc.lerp(bel, 0.6), bel + Vector3(-Soldier.HALAT_SON, 0.05, 0)])
+
+
+func _tick_cekilen(delta: float, cam_s: float) -> void:
+	for c: Dictionary in _cekilen:
+		var ds: float = float(c["o"]["s"]) - cam_s
+		if not c["on"] and ds < 22.0 and ds > -4.0:
+			c["on"] = true
+			Audio.sfx_at("heave_shout", c["adam"], -2.0)
+		if c["on"] and float(c["t"]) < 1.0:
+			c["t"] = minf(1.0, float(c["t"]) + delta / 2.2)
+			(c["adam"] as Soldier).heave = maxf((c["adam"] as Soldier).heave, 0.6)
+			_cekilen_yaz(c)
+			c["o"]["acik"] = float(c["t"]) > 0.55
+			if float(c["t"]) >= 1.0:
+				Audio.sfx_at("land_thud", c["n"], -4.0)
+
+
+func _cekilen_geri() -> void:
+	for c: Dictionary in _cekilen:
+		c["t"] = 0.0
+		c["on"] = false
+		c["o"]["acik"] = false
+		_cekilen_yaz(c)
+
+
+## Koşunun sonu: çekme halatı kopar, kırbaç gibi kaçanın yanından öne savrulur; kadırga yan döner
+func halat_kop() -> void:
+	if _kop_t >= 0.0:
+		return
+	_kop_t = 0.0
+	if _kopuk == null:
+		_kopuk = Stage.rope(track, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.055, Color("b89a6a"))
+	_kopuk.visible = true
+	Audio.sfx("whoosh_fly", -2.0, 0.8)
+	Audio.sfx("wood_creak", 0.0, 0.6)
+	if ship:
+		Audio.sfx_at("explosion_small", ship, -4.0, 1.7)
+
+
+func halat_sifirla() -> void:
+	_kop_t = -1.0
+	if _kopuk:
+		_kopuk.visible = false
+	if ship:
+		ship.rotation = Vector3.ZERO
+
+
+func _tick_kopuk(delta: float, bow: float) -> void:
+	if _kop_t < 0.0:
+		return
+	_kop_t += delta
+	var t := _kop_t
+	ship.rotation = Vector3(0.0, 0.13 * (1.0 - exp(-t * 1.6)) + 0.05 * sin(t * 4.2) * exp(-t * 0.7), 0.075 * sin(t * 3.1) * exp(-t * 0.5) - 0.05 * minf(t, 1.0))
+	if t > 1.6:
+		return
+	var u := clampf(t / 0.9, 0.0, 1.0)
+	var pts: Array = []
+	var kok := Vector3(2.3, lerpf(2.2, 1.2, u), -bow)
+	var ln := 6.0 + 24.0 * (1.0 - pow(1.0 - u, 2.0))
+	for i in 15:
+		var v := i / 14.0
+		var dalga := sin(v * 9.0 - t * 16.0) * v * (1.0 - u * 0.8)
+		pts.append(kok + Vector3(1.4 * v + dalga * 1.1, -kok.y * v * u + 0.1 * u + absf(dalga) * 1.3 + (1.0 - u) * 1.4 * v, -ln * v))
+	Stage.rope_to(_kopuk, pts)
 
 
 func reset_obstacles_after(s: float) -> void:
@@ -2267,11 +2631,14 @@ func reset_obstacles_after(s: float) -> void:
 	for b: Dictionary in _blockers:
 		if b["o"]["s"] > s:
 			b["leapt"] = false
-			b["grabbed"] = false
+			b["grabbed"] = b.get("kacan", false)
 			var sol: Soldier = b["sol"]
 			sol.position = b["home"]
 			sol.rotation = Vector3.ZERO
 			sol.remove_meta("airborne")
+	_istif_kur_geri()
+	_cekilen_geri()
+	halat_sifirla()
 	# Kenara sıçramış yağcılar da işlerinin başına döner (yoksa gemi ikinci gelişinde kıpırdamadan dikiliyorlardı)
 	for g: Dictionary in _greasers:
 		if float(g["s"]) > s and g["away"]:
@@ -2882,32 +3249,6 @@ func _anchored_galley(pos: Vector3, yaw: float) -> void:
 	_bob_nodes.append({"node": g, "base_y": g.position.y, "phase": pos.x * 0.1})
 
 
-## Ok uyarısı: suda kırmızımsı, daralan bir halka; ok, atan okçunun yayından gelir (arrow_shot).
-func arrow_warning(pos: Vector3, seconds: float) -> void:
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.95
-	tm.outer_radius = 1.1
-	tm.rings = 40
-	tm.ring_segments = 4
-	ring.mesh = tm
-	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1.0, 0.35, 0.25, 0.8)
-	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	# Halkanın içindeyken göze değen kenarı ekranı kırmızı bir levha gibi boydan boya kapatıyordu
-	rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	rm.distance_fade_min_distance = 0.35
-	rm.distance_fade_max_distance = 1.3
-	ring.material_override = rm
-	ring.position = Vector3(pos.x, water_y + 0.06, pos.z)
-	ring.scale = Vector3(1.4, 0.15, 1.4)
-	add_child(ring)
-	var tw := create_tween()
-	tw.tween_property(ring, "scale", Vector3(0.35, 0.15, 0.35), seconds)
-	tw.tween_callback(ring.queue_free)
-
-
 # ---------------------------------------------------------------- iş ekipleri (temas, tepki)
 # Eskiden yokuştaki herkes işini havaya yapıyordu: halat çekenlerin elleri boştaydı ve halat iki kazık arasında
 # çubuk gibi duruyordu, ırgat halatı hiçbir şeye bağlı değildi, öküzler koşumsuz bekliyordu, kadırgayı kimse itmiyordu,
@@ -2920,13 +3261,15 @@ func _reserved(s: float, side: int, dist: float, pad: float) -> bool:
 		rects.append(Rect2(s3 - 2.6, 0.6, 13.0, 5.2))          # ırgat güvertesi (çap 4,8) ve kızağın yolu
 	for s0: float in OX_S:
 		rects.append(Rect2(s0 - 3.2, 3.0, 11.0, 3.4))          # öküzler, arkalarındaki kızak ve yürüdükleri yol
-	for os: float in [26.0, 56.0, 104.0]:
+	for os: float in HALAT_S:
 		rects.append(Rect2(os - 1.2, 0.0, 2.4, 4.4))           # halat ekibi
 	for s3: float in [19.0, 58.0, 97.0]:
 		rects.append(Rect2(s3 - 0.6, 1.5, 1.2, 1.1))           # yağcının geri sıçradığı yer
 	for s3: float in [32.0, 71.0, 110.0]:
 		rects.append(Rect2(s3 - 1.1, 0.3, 2.2, 1.9))           # takoz çakan ve kütüğü (sandığın içinde duruyordu)
-	for b: Array in [[47.0, 1], [80.0, -1], [114.0, 1]]:
+	if side > 0:
+		rects.append(Rect2(CEP_S0 - 2.0, 0.0, CEP_S1 - CEP_S0 + 4.0, CEP_X - WIDTH / 2.0 + 1.0))      # yol ayrımının cebi
+	for b: Array in [[80.0, -1]]:
 		if int(b[1]) == side:
 			rects.append(Rect2(float(b[0]) - 1.2, 0.4, 2.4, 2.4))   # yoldan sıçrayan askerin indiği yer
 	for r: Rect2 in rects:
@@ -3176,6 +3519,8 @@ func _build_crews() -> void:
 	for side: int in [-1, 1]:
 		for i in 3:
 			var s0: float = OX_S[i]
+			if _cepte(s0, side, 3.0, 4.0):
+				continue
 			var team := Node3D.new()
 			team.set_meta("no_bake", true)
 			add_child(team)
@@ -3233,7 +3578,7 @@ func _build_crews() -> void:
 	# Kadırga kalkınca halat kazıktan çözülür: kıçtaki babadan sarkıp kızakta kısa bir uç olarak sürüklenir (eskiden
 	# kadırga indikçe yokuş boyunca 100 m'yi aşan, neye bağlı olduğu anlaşılmayan iki krem çizgi uzuyordu).
 	for sx: float in [-1.0, 1.0]:
-		var bol := Vector3(sx * 1.5, 0.0, 25.0)
+		var bol := Vector3(sx * 1.5, 0.0, 25.0 + UST)
 		var stake := Node3D.new()
 		track.add_child(stake)
 		Props.cyl(stake, 0.17, 1.2, bol + Vector3(0, 0.5, 0), Color("4a3422"), Vector3.ZERO, 8)
@@ -3241,22 +3586,22 @@ func _build_crews() -> void:
 		Props.bake_static(stake, stake.get_children())
 		var wrap := Stage.rope_wrap(track, bol, 0.2, 0.62, 0.86, 2.5, 0.036, rope_c, -PI * 0.5)
 		var a := bol + Vector3(0, 0.62, 0.2)
-		var b := Vector3(sx * 1.5, 0.95, 28.6)
+		var b := Vector3(sx * 1.5, 0.95, 28.6 + UST)
 		var p1 := a
 		if Soldier.HALAT:
-			p1 = Vector3(sx * 1.5, Soldier.HALAT_Y - 0.04, 26.4)
-			b = Vector3(sx * 1.5, Soldier.HALAT_Y + 0.04, 27.1 + Soldier.HALAT_SON)
+			p1 = Vector3(sx * 1.5, Soldier.HALAT_Y - 0.04, 26.4 + UST)
+			b = Vector3(sx * 1.5, Soldier.HALAT_Y + 0.04, 27.1 + UST + Soldier.HALAT_SON)
 		var sn := Soldier.new(Color("b3262d") if sx < 0.0 else Color("2f5fa8"), "haul", "bork")
 		sn.set_meta("no_talk", true)
 		sn.rope = [p1, b]
 		track.add_child(sn)
-		sn.position = Vector3(sx * 1.85, 0.0, 26.8)
+		sn.position = Vector3(sx * 1.85, 0.0, 26.8 + UST)
 		sn.rotation.y = PI + sx * 0.12
 		if Soldier.HALAT:
-			sn.position = Vector3(sx * (1.5 + Soldier.HALAT_YAN), 0.0, 27.1)
+			sn.position = Vector3(sx * (1.5 + Soldier.HALAT_YAN), 0.0, 27.1 + UST)
 			_halata_don(sn)
 		_snubbers.append(sn)
-		var coil := Vector3(sx * 1.6, 0.0, 29.4)
+		var coil := Vector3(sx * 1.6, 0.0, 29.4 + UST)
 		var coil_mi := Stage.rope_coil(track, coil, 0.32, 3.5, 0.036, rope_c)
 		var held := Stage.rope(track, a, b, 0.03, 0.036, rope_c, 6)
 		if p1 != a:
@@ -3894,7 +4239,7 @@ func _tick_ship(delta: float, ship_s: float) -> void:
 		elif sn.heave <= 0.0 and randf() < delta * 0.4:
 			sn.heave = 0.6
 	# Fren halatları: kadırga kızağın başındayken bağlı (babadan kazığa sarkık eğri); kalkınca çözülüp kıçtan sürüklenir
-	var attached := ship_s < -7.5
+	var attached := ship_s < -7.5 - UST
 	for br: Dictionary in _brakes:
 		if attached != bool(br["on"]):
 			br["on"] = attached
@@ -3919,6 +4264,9 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 	var bow := ship_s + 9.6
 	var stern := ship_s - 7.7
 	_tick_rollers(delta, cam_s, bow)
+	_tick_cekilen(delta, cam_s)
+	_tick_istif(bow)
+	_tick_kopuk(delta, bow)
 	# Su içen / alnını silen soluklananlar
 	for dr: Dictionary in _drinkers:
 		dr["t"] = float(dr["t"]) - delta
@@ -3975,6 +4323,13 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 		# Oyuncu başka şeritten yaklaşıyorsa (çarpışma yok: engeli aşıyor) asker 7 m kala görünür biçimde kızağın dışına,
 		# oyuncudan UZAK yana sıçrar; eskiden şeritte "ezilecek gibi" dikilip oyuncu hemen yanından geçiyordu. Aynı şeritten
 		# gelene dokunulmaz (tökezleme ve yakalama aynen: engelin kuralı).
+		if b.get("kacan", false):
+			# Kızağın üstünde çalışan işçi: gemiyi ve kaçanı görünce bağırıp kenara atlar
+			if not b["leapt"] and cam_s > float(o2["s"]) - 17.0:
+				b["leapt"] = true
+				Audio.sfx_at("heave_shout", sol, -6.0, randf_range(1.0, 1.2))
+				_leap_aside(b)
+			continue
 		if not b["leapt"] and cam and cam_s > float(o2["s"]) - 7.0 and cam_s < float(o2["s"]):
 			var dx: float = track.to_local(cam.global_position).x - (b["sol"] as Node3D).position.x
 			if absf(dx) > 1.4:
@@ -4166,38 +4521,6 @@ func wet_spot(pos: Vector3, size: Vector2, yaw := 0.0, seconds := 30.0) -> void:
 ## Islak ayak izi (ortak: Vfx.wet_mark).
 func wet_foot(pos: Vector3, yaw: float, left: bool, seconds := 40.0, normal := Vector3.UP) -> void:
 	Vfx.wet_mark(self, pos, yaw, left, seconds, 1.0, false, normal)
-
-
-## Okçunun yayından çıkan ok: kavis çizerek uçar, suya saplanınca sıçratır, bir süre suda kalıp batar.
-func arrow_shot(from: Vector3, to: Vector3, dur: float) -> void:
-	var a := MeshInstance3D.new()
-	a.mesh = Assault.arrow_mesh()
-	a.material_override = Crowd.material()
-	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(a)
-	var hit := Vector3(to.x, water_y + 0.05, to.z)
-	var apex := 1.2 + from.distance_to(hit) * 0.08
-	var at := func(t: float) -> Vector3:
-		return from.lerp(hit, t) + Vector3(0, apex * 4.0 * t * (1.0 - t), 0)
-	a.global_position = from
-	var tw := a.create_tween()
-	tw.tween_method(func(t: float):
-		if not is_instance_valid(a):
-			return
-		var p: Vector3 = at.call(t)
-		var q: Vector3 = at.call(minf(t + 0.02, 1.0)) if t < 0.98 else p + (p - at.call(t - 0.02))
-		a.global_position = p
-		if (q - p).length() > 0.001:
-			a.look_at(q, Vector3.UP if absf((q - p).normalized().y) < 0.98 else Vector3.RIGHT)
-			a.rotate_object_local(Vector3.UP, PI), 0.0, 1.0, dur)
-	tw.tween_callback(func():
-		splash(hit)
-		ripple(hit, 0.2, 1.6, 1.2, 0.6)
-		Audio.sfx_at("splash", a, -16.0)
-		a.global_position = hit + (hit - from).normalized() * 0.25 + Vector3(0, -0.15, 0))
-	tw.tween_interval(2.2)
-	tw.tween_property(a, "position:y", water_y - 1.2, 1.0)
-	tw.tween_callback(a.queue_free)
 
 
 ## Scenery._t, açıları derece olarak alır.
