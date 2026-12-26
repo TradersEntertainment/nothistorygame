@@ -92,12 +92,12 @@ static func kur(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: int) 
 			SurDoku.uygula(g, 1)          # oyundaki sur taşı: dünya konumundan çizilir, tekrar etmez
 		"kule":
 			var d := MSur.dims(k)
-			MSur.build_run(g, float(d["TW"]) + 1.2, k, lod, {"kuleler": [0.0], "kapi": [], "merdiven": false, "uc_kes": true, "tohum": tohum % 97})
+			MSur.build_run(g, float(d["TW"]) + 1.2, k, lod, {"kuleler": [0.0], "kapi": [], "merdiven": false, "uc_kes": true, "basamak_siper": true, "tohum": tohum % 97})
 			SurDoku.uygula(g, 1)
 		"kapi":
 			var L := _kapi_boy(k)
 			var x := L * 0.5 - float(MSur.dims(k)["TW"]) * 0.5 - 0.3
-			MSur.build_run(g, L, k, lod, {"kuleler": [-x, x], "kapi": [0.0], "kapali": String(a.get("kapi", "acik")) == "kapali", "merdiven": false, "uc_kes": true, "tohum": tohum % 97})
+			MSur.build_run(g, L, k, lod, {"kuleler": [-x, x], "kapi": [0.0], "kapali": String(a.get("kapi", "acik")) == "kapali", "merdiven": false, "uc_kes": true, "basamak_siper": true, "tohum": tohum % 97})
 			SurDoku.uygula(g, 1)
 		"sur_kara": _sur_kara(_orta(g, boy, ters), boy, k, a, tohum, lod)
 		"gedik":
@@ -135,7 +135,7 @@ static func _sur(g: Node3D, L: float, k: float, a: Dictionary, tohum: int, lod: 
 	var ka := n / 2
 	if String(a.get("kapi", "yok")) != "yok" and acik / n > MSur.GATE_W + tw + 1.0:
 		kapi.append((float(xs[ka]) + float(xs[ka + 1])) * 0.5)
-	var o := {"kuleler": xs, "kapi": kapi, "kapali": String(a.get("kapi", "yok")) == "kapali", "tohum": tohum % 97, "merdiven": false, "uc_kes": true}
+	var o := {"kuleler": xs, "kapi": kapi, "kapali": String(a.get("kapi", "yok")) == "kapali", "tohum": tohum % 97, "merdiven": false, "uc_kes": true, "basamak_siper": true}
 	if a.get("merdiven", true):
 		var basamak := int(ceil(float(d["H"]) / MSur.RISE)) * MSur.RUN
 		for i in n:

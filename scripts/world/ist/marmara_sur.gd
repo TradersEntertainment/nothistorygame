@@ -142,6 +142,8 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 		gap_x0 = float(st["x_top"]) - 3.0 * RUN - 0.8
 		gap_x1 = float(st["x_top"])
 	_parapets(root, d, x0, x1, xs, gap_x0, gap_x1, lod)
+	if opts.get("basamak_siper", false):
+		_basamak_siper(root, d, xs, x0, x1, lod)
 	# --- merdiven (şehir yüzü)
 	if stair_on:
 		_stair(root, d, st, lod)
@@ -621,6 +623,31 @@ static func _parapets(root: Node3D, d: Dictionary, x0: float, x1: float, xs: Arr
 				IstMk.V(root, Vector3(b2 - a2 + 0.1, 0.1, 0.55), Vector3((a2 + b2) * 0.5, H + 1.05, -T * 0.5 + 0.2), IstMk.STONE_DK)
 	if lod == 0 and merl.size() > 0 and not _yeni:
 		IstMk.MM(root, Vector3(0.95, 0.8, 0.52), merl, IstMk.STONE, "ashlar")
+
+
+## Kuleye çıkan basamakların deniz yüzü: korkuluk kuleye dek sürer, basamakla birlikte yükselir, her parçasında bir diş var
+## (opts "basamak_siper"; varsayılan kapalı: basamaktaki asker dışarıya açık kalıyordu)
+static func _basamak_siper(root: Node3D, d: Dictionary, xs: Array, x0: float, x1: float, lod: int) -> void:
+	var H: float = d["H"]
+	var T: float = d["T"]
+	var TW: float = d["TW"]
+	var boy: float = int(d["NST"]) * 0.5
+	var ph := 1.9 if lod == 0 else 1.4
+	var n := maxi(int(round(boy / 1.7)), 1)
+	for x: float in xs:
+		for sx: float in [-1.0, 1.0]:
+			var ayak := x + sx * (TW * 0.5 + boy)
+			if ayak < x0 or ayak > x1 or not IstMk._ic(ayak):
+				continue
+			for i in n:
+				var cx := ayak - sx * (i + 0.5) * boy / n
+				var h := maxf(ph, float(d["DH"]) * (i + 1.0) / n + 1.1)      # en üst basamakta bile göğüs hizası
+				_S(root, Vector3(boy / n, h, 0.5), Vector3(cx, H, T * 0.5 - 0.25), IstMk.STONE, "ashlar")
+				if _yeni:
+					var g := {"s": 1.0, "kz": T * 0.5, "PT": 0.5, "PH": h, "yol": H, "lod": lod}
+					DENIZ.korkuluk(root, cx - boy / n * 0.5, cx + boy / n * 0.5, g, [], "MarmaraKorkulukBasamak")
+					if lod <= 1:
+						DENIZ.disler(root, [cx], 0.95, 0.8, g, 2170 + i)
 
 
 static func _stair(root: Node3D, d: Dictionary, st: Dictionary, lod: int) -> void:
