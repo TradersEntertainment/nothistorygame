@@ -66,7 +66,7 @@ var kadri: Person
 var nihat: Person
 var muhafizlar: Array[Person] = []
 var _bakan: Array[Person] = []         # sancakların dibinde göğe bakan erler
-var _burcta: Array = []                # burçlardaki ve gedikteki uzak figürler
+var _sur_ek: Node3D                    # burçlardaki nöbetçiler ve yıkık gedik (dünya ekseninde)
 var _canta: Node3D
 var _urban_w: Walker
 var _urban_yolda := false
@@ -179,16 +179,26 @@ func _build() -> void:
 	cut = Camera3D.new()
 	cut.fov = 55.0
 	add_child(cut)
-	_burc_nobetcileri()
-	_gedigi_yik()
+	if day.world != null and SiegeField.yeni_kalem_on:
+		_sur_ek = Node3D.new()
+		_sur_ek.name = "SurEki43"
+		_sur_ek.set_meta("no_walk", true)
+		day.world.add_child(_sur_ek)
+		_burc_nobetcileri()
+		if WallRear.stockade_on(day.world):
+			_gedigi_yik()
+
+
+## Ordugâh bir sonraki bölüme devredilebiliyor (Emanet): bu bölümün sura eklediği orada kalmasın, ikinci oynayışta üst üste binmesin
+func _exit_tree() -> void:
+	if is_instance_valid(_sur_ek):
+		_sur_ek.queue_free()
 
 
 ## Kuşun gördüğü kesimde (Romanos Kapısı'nın iki yanı) her burçta iki üç adam: Sultan'ın saydığı bunlardır; burç tepeleri
 ## bomboştu. Uzaktan görülen pişmiş figürler (Crowd): iki tür, kuş alçalınca DroneDefense öbür sur figürleri gibi canlandırır.
 ## Mızraklı olanlar kuşa ok atan sayısını değiştirmez. Yerler dünya (SiegeField) ekseninde: +z ova.
 func _burc_nobetcileri() -> void:
-	if day.world == null or not SiegeField.yeni_kalem_on:
-		return
 	var tur := [{"side": "B", "coat": Garrison.COATS[0], "arm": "spear"}, {"side": "B", "coat": Garrison.COATS[5], "arm": "spear_shield"}]
 	var kim: Array = []
 	for sx: float in [1.0, -1.0]:
@@ -205,19 +215,14 @@ func _burc_nobetcileri() -> void:
 			var orta := Vector3(x, float(d["OTH"]), SiegeField.EskiSur.ZC + float(d["zo0"]) + (float(d["OT"]) + float(d["OTP"])) * 0.5)
 			for q: Vector3 in [Vector3(0.9, 0, 1.6), Vector3(-1.0, 0, 0.9)]:
 				kim.append([Transform3D(Basis(Vector3.UP, 0.35 * sin(x + q.x * 3.0)), orta + q), tur[(kim.size() + 1) % 2]])
-	_burcta = Crowd.place(day.world, kim)
+	Crowd.place(_sur_ek, kim)
 
 
 ## Lykos gediği: dünyanın barikatı düz kesilmiş duvarın arasında kutu gibi bir toprak setti, yukarıdan yama okunuyordu. Yıkılan sur
 ## iki uçta omuz omuza kırık kalır, molozu terasa ve hendek ağzına akar; setin toprağı engebeli, içine ağaç gövdeleri örülmüş,
 ## üstünde onaranlar. Yalnız görünüm (dünya ekseni; STOCKADE x 1…19, dış surun ova yüzü z ≈ 18,7)
 func _gedigi_yik() -> void:
-	if day.world == null or not SiegeField.yeni_kalem_on or not WallRear.stockade_on(day.world):
-		return
-	var kok := Node3D.new()
-	kok.name = "LykosGedigi"
-	kok.set_meta("no_walk", true)
-	day.world.add_child(kok)
+	var kok := _sur_ek
 	var a := WallRear.STOCKADE.x
 	var b := WallRear.STOCKADE.y
 	var orta := (a + b) * 0.5
@@ -307,7 +312,7 @@ func _gedigi_yik() -> void:
 	for l: Array in [[4.2, 17.0, 0.6, 0], [5.6, 17.3, -1.9, 0], [12.4, 16.9, 0.3, 0], [14.6, 17.2, 2.4, 0], [8.8, 17.4, 0.0, 1], [16.4, 17.3, 0.2, 1]]:
 		kim.append([Transform3D(Basis(Vector3.UP, float(l[2])), Vector3(float(l[0]), float(yuk.call(l[0], l[1])) - 0.04, float(l[1]))),
 			{"side": "B", "coat": Garrison.COATS[0], "arm": "spear"} if int(l[3]) == 1 else {"side": "C", "coat": Color("8a6a4a"), "hat": "none", "pose": "hammer", "tip": "biz_isci"}])
-	_burcta.append_array(Crowd.place(kok, kim))
+	Crowd.place(kok, kim)
 
 
 ## Görünmez Nihat: kendi biçiminde (fötrüyle) saydam bir hava titremesi, yalnız kenarları ışır. İç içe kapsül ve küreydi,

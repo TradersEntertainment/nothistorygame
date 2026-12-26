@@ -1375,7 +1375,7 @@ func _kagida_yaz(paper: Node3D) -> void:
 				var yol := PackedVector2Array()
 				for i in range(0, c.size(), 2):
 					yol.append(orta + Vector2(float(c[i]), float(c[i + 1])))
-				cek.call(yol, 0.0036, Color("b3201c") if hal == "ours" else MUREKKEP)
+				cek.call(yol, 0.0026, Color("b3201c") if hal == "ours" else MUREKKEP)
 	var mi := MeshInstance3D.new()
 	mi.name = "Murekkep"
 	mi.mesh = st.commit()
