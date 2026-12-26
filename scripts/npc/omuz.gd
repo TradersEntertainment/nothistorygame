@@ -4,16 +4,18 @@ extends Node
 ##   (const Omuz := preload("res://scripts/npc/omuz.gd"); oyuncunun taşındığı karşılığı: koluna_gir.gd)
 ## Ayarlar (hepsi isteğe bağlı): zemin (Callable(Vector3) -> y; verilmezse ışınla bulunur), arka (Callable() -> Vector3: yan
 ##   doluyken durulacak yer), yer ([sol, ileri] m, öncelik sırasıyla), el (gözüne göre elinin yeri), dirsek (dirseğin yönü),
-##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider)
+##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider), bilek (oyuncu sağ eliyle onun bileğini tutar)
 
 const AYAR := {"zemin": Callable(), "arka": Callable(), "yer": [Vector2(0.48, 0.16), Vector2(0.5, -0.1), Vector2(0.36, -0.42)],
-	"el": Vector3(-0.02, -0.25, -0.37), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true}
+	"el": Vector3(0.03, -0.27, -0.37), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true}
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const ARKA := 1.2              # yan doluyken bu kadar geriden
 const TUTAR := 0.95            # bundan yakınken kolu omuzda
 const COKUS := 0.05            # yaralı bacağa basınca bu kadar çöker (m)
 const YAN_HIZ := 4.6           # yanına yetişirken (m/sn)
 const IZ_HIZ := 3.0            # izden gelirken (m/sn)
+const BILEK_PAY := 0.3         # bilekten dirseğe bu kadar içeriden tutar
+const SOL_EL := Vector3(-0.45, -0.42, -0.3)      # oyuncunun sol eli yaralının belinde: kadrajın dışında
 const TAKILDI := 2.0           # izde bu kadar sn kıpırdamazsa öne alınır
 
 var player: Player
@@ -25,6 +27,7 @@ var _bekle := 0.0
 var _y := INF
 var _topal := 0.0
 var _kol: Tween
+var _bilekte := false
 
 
 static func kur(host: Node, oyuncu: Player, yarali: Person, ayar := {}) -> Node:
@@ -87,6 +90,7 @@ func birak() -> void:
 	if _kol != null and _kol.is_valid():
 		_kol.kill()
 	player.hiz_al("omuz")
+	_bilek_birak()
 	if is_instance_valid(kisi):
 		kisi._uzan_w = 0.0
 		kisi.remove_meta("no_block")
@@ -213,8 +217,38 @@ func _kol_sar() -> void:
 	kisi._uzan_sol = false
 	kisi._uzan_w = move_toward(kisi._uzan_w, 1.0 if yakin and a["ik"] else 0.0, 3.0 * get_process_delta_time())
 	if not yakin:
+		_bilek_birak()
 		return
+	if a["bilek"]:
+		_bilek_tut()
 	var b := player.global_transform
 	var el: Vector3 = b * ((a["el"] as Vector3) + Vector3(0, player.eye_height, 0))
 	kisi._uzan_hedef = el      # modelin eli tam oraya gider (bebeğin kol açısı modelde yirmi santim yukarı düşüyordu)
 	Rig.reach(kisi.rig.arm_r, kisi.rig.elbow_r, el, b.basis * (a["dirsek"] as Vector3))
+
+
+## Omzuna aldığı kolu bileğinden tutar: el, modelin gerçek ön kolunu izler. Kol kadrajdan çıkınca (yukarı, aşağı bakış) bırakır
+func _bilek_tut() -> void:
+	var gd = kisi.get_node_or_null("GDeri")
+	var sk: Skeleton3D = gd.skel if gd != null else null
+	if sk == null or player.camera == null or kisi._uzan_w < 0.9:
+		return
+	var el := sk.find_bone("R_Hand")
+	var on := sk.find_bone("R_Forearm")
+	if el < 0 or on < 0:
+		return
+	var c := player.camera
+	var e := c.to_local(sk.global_transform * sk.get_bone_global_pose(el).origin)
+	var d := c.to_local(sk.global_transform * sk.get_bone_global_pose(on).origin)
+	var p := e.lerp(d, BILEK_PAY)
+	if p.y < -0.44 or p.y > 0.06 or p.z > -0.26 or absf(p.x) > 0.45:
+		_bilek_birak()
+		return
+	_bilekte = true
+	player.iki_tut(SOL_EL, Vector3.ZERO, p, (e - d).normalized())
+
+
+func _bilek_birak() -> void:
+	if _bilekte:
+		_bilekte = false
+		player.release_both()

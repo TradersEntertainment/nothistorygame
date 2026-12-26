@@ -20,6 +20,7 @@ extends Node3D
 ## aynı). Ovadaki her şey (siper, mantolar, kazıcılar, Leon'un düştüğü yer, atlılar) eski koordinat + SurSet.ova_ofs + şeridin
 ## x kayması (eski LANE_X −24 → poternanın x'i): aralarındaki mesafeler AYNI. Süreler (RIDE_TIME 34, dalga sınırı 75) aynı.
 const Omuz := preload("res://scripts/npc/omuz.gd")
+const OkYarasi := preload("res://scripts/npc/ok_yarasi.gd")
 const Tutustur := preload("res://scripts/level/tutustur.gd")
 const LANE_X_E := -24.0
 const POSTERN := Vector3(LANE_X_E, 0.0, LandWalls.OUTER_Z1)     # dış surun ova yüzündeki gizli kapı (eski set)
@@ -90,7 +91,7 @@ var _dost_bekle: Array[Person] = []      # çarpışmaya katılacak, henüz ovay
 var _yer36 := {}                   # kişi → siperin önündeki yeri
 var _leon_ok: Node                 # Leon'un ok atışı (çarpışma boyunca)
 var _leon_tw: Tween                # Leon'un vurulacağı yere yürüyüşü
-var _oku: Node3D                   # Leon'un bacağındaki ok
+var _oku: Node                     # OkYarasi: Leon'un bacağındaki ok
 const NISANCI := preload("res://scripts/combat/nisanci.gd")
 const DOST := preload("res://scripts/combat/dost_tepki.gd")
 ## Alarmla sipere koşan iki azap okçu: Leon'u vuran ok bunlardan birinin yayından çıkar, geri çekilenlere de bunlar atar
@@ -1798,12 +1799,6 @@ func _leon_down(canli := false) -> void:
 		LEON_AT = Vector3(p0.x, LEON_AT.y, p0.z)      # yolu kesildiyse durduğu yerde vurulur
 	else:
 		canli = false
-	var yon := OK_YON.normalized()
-	_oku = MeshInstance3D.new()
-	(_oku as MeshInstance3D).mesh = Assault.arrow_mesh()
-	(_oku as MeshInstance3D).material_override = Crowd.material()
-	_oku.set_meta("transient", true)
-	var takili := Transform3D(Basis.looking_at(-yon, Vector3.UP), OK_YER - yon * 0.4)
 	var zemin := Assault.ground_y(LEON_AT.x, LEON_AT.z)
 	if canli:
 		var hedef: Vector3 = leon.global_transform * OK_YER
@@ -1811,17 +1806,18 @@ func _leon_down(canli := false) -> void:
 		var atildi: bool = await _leona_at(hedef)
 		for k: Dictionary in _azap_ok:
 			cikis = (k["p"] as Node3D).global_position + Vector3(0, 1.4, 0) if cikis.y > hedef.y + 3.0 else cikis
-		add_child(_oku)
-		_oku.visible = not atildi
-		var ot := _oku.create_tween()
+		var ucan := MeshInstance3D.new()
+		ucan.mesh = Assault.arrow_mesh()
+		ucan.material_override = Crowd.material()
+		ucan.visible = not atildi
+		add_child(ucan)
+		var ot := ucan.create_tween()
 		ot.tween_method(func(k: float) -> void:
 			var at := cikis.lerp(hedef, k) + Vector3(0, 1.6 * k * (1.0 - k), 0)
-			_oku.global_transform = Transform3D(Basis.looking_at(-(hedef - cikis).normalized(), Vector3.UP), at), 0.0, 1.0, 0.02 if atildi else 0.45)
+			ucan.global_transform = Transform3D(Basis.looking_at(-(hedef - cikis).normalized(), Vector3.UP), at), 0.0, 1.0, 0.02 if atildi else 0.45)
 		await ot.finished
-		_oku.visible = true
-		remove_child(_oku)
-		leon.add_child(_oku)
-		_oku.transform = takili
+		ucan.queue_free()
+		_oku = OkYarasi.kur(leon, "sag_bacak", leon.global_basis * OK_YON)
 		Audio.sfx_at("land_thud", leon, -4.0, 1.4)
 		Duel.blood(self, hedef, (cikis - hedef).normalized(), 0.45)
 		leon.look_target = null
@@ -1845,8 +1841,7 @@ func _leon_down(canli := false) -> void:
 		_yay_birak()
 		leon.set_activity("dead")
 		leon.rotation = Vector3(-PI * 0.5, 0.4, 0.0)
-		leon.add_child(_oku)
-		_oku.transform = takili
+		_oku = OkYarasi.kur(leon, "sag_bacak", leon.global_basis * OK_YON)
 	_leon_yerde = true
 	Props.interactable(self, "leon", Vector3(1.6, 1.4, 1.6), LEON_AT + Vector3(0, 0.6, 0))
 
@@ -2199,7 +2194,6 @@ func _yarala() -> void:
 	var ok := MeshInstance3D.new()
 	ok.mesh = Assault.arrow_mesh()
 	ok.material_override = Crowd.material()
-	ok.set_meta("transient", true)
 	add_child(ok)
 	var kol := m.rig.arm_l
 	var tw := ok.create_tween()
@@ -2208,11 +2202,10 @@ func _yarala() -> void:
 		var yon := (h - q).normalized()
 		ok.global_transform = Transform3D(Basis.looking_at(-yon, Vector3.UP), q.lerp(h, k) + Vector3(0, 1.5 * k * (1.0 - k), 0) - yon * 0.39), 0.0, 1.0, 0.6)
 	await tw.finished
+	ok.queue_free()
 	if not is_instance_valid(m) or phase != "retreat":
-		ok.queue_free()
 		return
-	ok.reparent(kol, true)
-	ok.scale = Vector3(1, 1, 0.6)
+	OkYarasi.kur(m, "sol_kol", kol.global_position - q, {"tut": true})
 	Audio.sfx_at("fall_scream", m, -11.0, 1.2)
 	Audio.sfx_at("land_thud", m, -7.0, 1.5)
 	Duel.blood(self, kol.global_position, (q - kol.global_position).normalized(), 0.35)
@@ -2224,15 +2217,6 @@ func _yarala() -> void:
 		yk.global_position = _yerde(m.global_position + m.global_transform.basis.x * -0.5 + Vector3(0, 0.4, 0)) + Vector3(0, 0.03, 0)
 		preload("res://scripts/level/mutfak.gd").coklu(yk, "silah/silah_spathion", [Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(Vector3(0.2, 0.92, 0.05)), Vector3.ZERO)], {"duz": true})
 		m.unequip("Kilic")
-	var tt := m.create_tween().set_loops()
-	tt.tween_method(func(_k: float) -> void:
-		var tut := m.rig.lock == 0
-		m._uzan_w = move_toward(m._uzan_w, 1.0 if tut else 0.0, 4.0 * get_process_delta_time())
-		if tut:
-			var yara := kol.global_transform * Vector3(0.0, -0.16, 0.07)
-			m._uzan_sol = false
-			m._uzan_hedef = yara      # model eli yaraya değer (bebeğin açısıyla yirmi santim açıkta kalıyordu; Leon'un omuz kolundaki kusur)
-			Rig.reach(m.rig.arm_r, m.rig.elbow_r, yara, Vector3.DOWN), 0.0, 1.0, 1.0)
 
 
 var _fall_t := 0.0
@@ -2514,7 +2498,7 @@ func _on_interact(id: String) -> void:
 	elif id == "leon" and phase == "retreat" and not _leon_follow and not _taken and leon.visible:
 		_leon_follow = true
 		if is_instance_valid(_oku):
-			_oku.scale = Vector3(1.0, 1.0, 0.5)      # kalkarken okun sapı kırılır (yürürken önünde boydan boya duruyordu)
+			_oku.kir()      # kalkarken okun sapı kırılır (yürürken önünde boydan boya duruyordu)
 		if _lhelp:
 			hud.zincir_birak()      # kaldırıldı: "Kalkamıyorum!" yarıda kalır (ayakta duran adam söylüyordu)
 		_omuz = Omuz.kur(self, player, leon, {"zemin": _walk_y, "arka": _leon_spot})
