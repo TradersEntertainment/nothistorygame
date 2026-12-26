@@ -22,7 +22,7 @@ const HUSEYIN_EV := Vector3(2.75, 0.0, GATE_Z - 0.4)
 ## Kuyruk: yolun solunda, Ağa'dan geriye tek sıra. Yürüyüş hattı (|x| < 1,3) açık
 const SIRA_X := -1.9
 const SIRA_ARA := 1.5
-const FATIH_POS := Vector3(0.0, 0.0, -54.35)
+const FATIH_POS := Vector3(0.0, 0.0, -55.72)      # otağın girişinde, perdenin ardında: kandil gölgesini perdeye vurur
 const TEPSI_POS := Vector3(-8.8, 0.0, -6.9)      # mutfağın doğu yanındaki fıçı: kapıdan gelenle arasına çadır direği ve gergi ipi girmez
 const MAX_TRIES := 3
 const Q_TIME := 9.0
@@ -127,6 +127,7 @@ func _process(delta: float) -> void:
 		dervish.look_target = null      # Tolga'ya dönmeye çalışınca dönüşü yarıda takılıyordu
 		dervish.rotation.y += delta * 2.4
 	_kapi_bekcisi(delta)
+	_tepsi_tut(delta)
 
 
 ## Sıra beklemeden kapıya yanaşana ikizler döner, Ağa'yı gösterir; Ağa bağırır
@@ -414,7 +415,7 @@ func _build_gate() -> void:
 	# dikiliyorlardı). Kapıdaki nöbetçiler de.
 	Crowd.idle_vary([cameleer, tailor, hasan, huseyin], {"every": Vector2(2.0, 5.0),
 		"emotes": ["nod", "arms_cross", "think", "sigh", "shrug", "lean"]})
-	# Otağın perdesinin önünde, saçağın gölgesinde: Fatih ve iki solağı (kapı açılana dek görünmez)
+	# Otağın girişinde, perdenin ardında Fatih (kapı açılana dek görünmez), perdenin önünde iki solağı
 	fatih = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true, "robe": Color("c8323a"),
 		"hair": Color("2a1e14"), "skin": Color("e0b08a")})
 	fatih.position = _at(FATIH_POS)
@@ -422,15 +423,20 @@ func _build_gate() -> void:
 	add_child(fatih)
 	for s: float in [-1.0, 1.0]:
 		var solak := Soldier.new(Color("c8323a") if s < 0 else Color("3a6b3a"), "stand", "bork")
-		solak.position = _at(FATIH_POS + Vector3(s * 1.9, 0, 0.35))
+		solak.position = _at(Vector3(s * 1.9, 0, -54.0))
 		add_child(solak)
 		solak.equip("spear")
 	# Otağın girişinde koyu perde: gölge onun önünde belirir
 	var cp := _at(CampDay.OTAG_POS + Vector3(0, 0, 7.05))
 	if yeni:      # iki kanat, pileli perde (düz kutu levhaydı); kornişi yaldızlı sırık
 		for s: float in [-1.0, 1.0]:
-			OtagHall.pileli(self, cp + Vector3(s * 1.28, 0, 0.02), cp + Vector3(s * 0.02, 0, 0.02), cp.y + 0.03, cp.y + 3.3, "otag_tavan", Color(0.62, 0.42, 0.42),
-				{"karo": 1.5, "dik": 2.2, "pile": 4.5, "derin": 0.06, "sark": 0.02, "aski": 6})
+			var k := Node3D.new()      # kanat dış kenarından toplanır (_perde_ac)
+			k.position = Vector3(cp.x + s * 1.28, 0, cp.z + 0.02)
+			add_child(k)
+			OtagHall.pileli(k, Vector3.ZERO, Vector3(-s * 1.27, 0, 0), cp.y + 0.03, cp.y + 3.3, "otag_tavan", Color(0.62, 0.42, 0.42),
+				{"karo": 1.5, "dik": 2.2, "pile": 4.5, "derin": 0.06, "sark": 0.02, "aski": 6}).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			_perdeler.append(k)
+		_giris_kur(cp)
 		preload("res://scripts/level/mutfak.gd").direkler(self, [[cp + Vector3(-1.45, 3.32, 0.03), cp + Vector3(1.45, 3.32, 0.03), 0.045]], Color("b8903a"), 3)
 	else:
 		Props.box(self, Vector3(2.4, 3.3, 0.06), cp + Vector3(0, 1.65, 0), Color("4a1418"))
@@ -1091,13 +1097,188 @@ func _aga_cekil() -> void:
 		Stage.face(aga, player.global_position)
 
 
-## Otağın perdesinin önünde, saçağın gölgesinde Fatih: kapı kapalıyken yerini alır, kanatlar açılınca görünür
+## Fatih perdenin ardında: kapı kapalıyken yerini alır, arkasındaki kandil gölgesini perdeye vurur. Yüzü ancak perde açılınca
+## görünür (gün ışığında bütün yüzüyle dikiliyor, "Perdenin önünde bir gölge" sözü boşa düşüyordu)
 func _golge_kur() -> void:
 	if fatih.visible:
 		return
 	fatih.visible = true
 	fatih.position = _at(FATIH_POS)
 	fatih.look_target = player
+	_golge_vur()
+
+
+var _perdeler: Array[Node3D] = []
+var _golge_mal: ShaderMaterial
+const GOLGE_LAMBA := 1.45      # kandilin perdeye uzaklığı (m): Fatih arada kalır, gölgesi perdede büyür
+const GOLGE_BOY := 3.5         # gölge resminin perdedeki eni ve boyu (m)
+
+## Kandilin gözünden Fatih'in karaltısı bir kez çekilir, perdenin kumaşına vurulur: gölge gerçek duruşundan gelir, kavuğu
+## yakındaki kandilden kocaman düşer
+func _golge_vur() -> void:
+	if _perdeler.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	await _bekle(0.9)      # duruşu otursun
+	if not is_instance_valid(fatih):
+		return
+	const KAT := 1 << 15
+	for v in fatih.find_children("*", "VisualInstance3D", true, false):
+		(v as VisualInstance3D).layers |= KAT
+	var vp := SubViewport.new()
+	vp.size = Vector2i(512, 512)
+	vp.transparent_bg = true
+	vp.positional_shadow_atlas_size = 0
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var cam := Camera3D.new()
+	cam.cull_mask = KAT
+	cam.environment = Environment.new()
+	cam.near = 0.05
+	cam.far = GOLGE_LAMBA + 0.3
+	cam.fov = rad_to_deg(2.0 * atan(GOLGE_BOY * 0.5 / GOLGE_LAMBA))
+	vp.add_child(cam)
+	add_child(vp)
+	var on: Vector3 = _perdeler[0].global_position
+	var y := _at(FATIH_POS).y + 1.12
+	cam.global_transform = Transform3D(Basis(Vector3.UP, PI), Vector3(fatih.global_position.x, y, on.z - GOLGE_LAMBA))
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, cull_disabled;
+uniform sampler2D iz : filter_linear, repeat_disable;
+uniform vec3 alan;
+uniform float guc = 0.0;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 u = vec2(0.5 - (wp.x - alan.x) / alan.z, 0.5 - (wp.y - alan.y) / alan.z);
+	float ti = sin(TIME * 2.3) * 0.6 + sin(TIME * 5.9) * 0.4;      // kandil titredikçe gölge de oynar
+	u = (u - vec2(0.5, 0.9)) * (1.0 - 0.012 * ti) + vec2(0.5 + 0.003 * sin(TIME * 1.7), 0.9);
+	float a = 0.0;
+	for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) a += texture(iz, clamp(u + vec2(float(i), float(j)) * 0.0045, vec2(0.0), vec2(1.0))).a;
+	a = smoothstep(0.08, 0.92, a / 25.0);
+	float h = smoothstep(1.75, 0.15, distance(wp.xy, vec2(alan.x, alan.y + 0.35))) * (0.94 + 0.06 * ti);
+	ALBEDO = mix(vec3(1.0, 0.52, 0.22), vec3(0.045, 0.012, 0.018), a);
+	ALPHA = guc * mix(0.30 * h, 0.84, a);
+}
+"""
+	_golge_mal = ShaderMaterial.new()
+	_golge_mal.shader = sh
+	_golge_mal.set_shader_parameter("iz", vp.get_texture())
+	_golge_mal.set_shader_parameter("alan", Vector3(fatih.global_position.x, y, GOLGE_BOY))
+	_golge_mal.set_shader_parameter("guc", 1.0)
+	for k in _perdeler:
+		for m in k.get_children():
+			(m as MeshInstance3D).material_overlay = _golge_mal
+
+
+## Söz bitince perde iki yana toplanır; "Yarın." denince yine kapanır
+func _perde_ac(ac: bool) -> void:
+	Audio.sfx("cloth", -5.0, 0.7 if ac else 0.8)
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	for k in _perdeler:
+		tw.tween_property(k, "scale", Vector3(0.30, 1.0, 1.9) if ac else Vector3.ONE, _s(1.3 if ac else 1.5))
+	if _golge_mal:
+		tw.tween_method(func(v: float) -> void: _golge_mal.set_shader_parameter("guc", v), 0.0 if not ac else 1.0, 1.0 if not ac else 0.0, _s(0.7)).set_delay(0.0 if ac else _s(0.8))
+
+
+func _s(sn: float) -> float:
+	return 0.05 if Stage.fast() else sn
+
+
+## Perdenin ardı: otağın kumaşında gerçek kapı boşluğu, içinde loş bir geçit (yan ve arka perdeler, halı, fener)
+func _giris_kur(cp: Vector3) -> void:
+	_otagi_kes(AABB(cp + Vector3(-1.16, -1.0, -3.6), Vector3(2.32, 4.14, 3.55)))
+	var ton := Color(0.36, 0.20, 0.20)
+	var o := {"karo": 1.5, "dik": 2.2, "pile": 3.0, "derin": 0.05, "sark": 0.02, "aski": 5}
+	for s: float in [-1.0, 1.0]:
+		OtagHall.pileli(self, cp + Vector3(s * 1.24, 0, -0.03), cp + Vector3(s * 1.24, 0, -2.6), cp.y, cp.y + 3.24, "otag_tavan", ton, o)
+	OtagHall.pileli(self, cp + Vector3(-1.28, 0, -2.55), cp + Vector3(1.28, 0, -2.55), cp.y, cp.y + 3.24, "otag_tavan", ton, o)
+	preload("res://scripts/level/mekan_doku.gd").zemin(self, cp + Vector3(0, 3.2, -1.3), Vector2(2.7, 2.7), "otag_tavan", ton, -1.0, 0.0, true)
+	preload("res://scripts/level/mutfak.gd").hali(self, cp + Vector3(0, 0.014, -1.35), 90.0, Vector2(2.3, 1.5))
+	GModel.koy(self, "otag_ici_fener", cp + Vector3(0.86, 0, -2.1), 0.0, {"uyum": "boy", "boy": 1.45, "kat": "metal"})
+	var l := OmniLight3D.new()
+	l.position = cp + Vector3(0.5, 1.55, -2.0)
+	l.light_color = Color("ffb060")
+	l.light_energy = 1.1
+	l.omni_range = 3.4
+	add_child(l)
+
+
+## Otağ modelinin kutu içinde kalan kumaşı kesilir (kenarları düz: üçgenler kutunun yüzlerinde bölünür)
+func _otagi_kes(k: AABB) -> void:
+	for mi: MeshInstance3D in day.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			continue
+		var kutu := mi.global_transform * mi.get_aabb()
+		if kutu.size.x < 11.0 or kutu.size.z < 11.0 or kutu.size.y < 5.0 or not kutu.intersects(k):
+			continue
+		var dz: Array = mi.mesh.surface_get_arrays(0)
+		var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+		var nor: PackedVector3Array = dz[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = dz[Mesh.ARRAY_TEX_UV]
+		var ix: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
+		if ix.is_empty() or uv.size() != ver.size() or nor.size() != ver.size():
+			continue
+		var g := mi.global_transform
+		var son := k.end
+		var yeni := PackedInt32Array()
+		var v2 := ver.duplicate()
+		var n2 := nor.duplicate()
+		var u2 := uv.duplicate()
+		for t in range(0, ix.size(), 3):
+			var p := [g * ver[ix[t]], g * ver[ix[t + 1]], g * ver[ix[t + 2]]]
+			var b := AABB(p[0], Vector3.ZERO).expand(p[1]).expand(p[2])
+			if not b.intersects(k):
+				yeni.append_array([ix[t], ix[t + 1], ix[t + 2]])
+				continue
+			var ic: Array = []      # [dünya yeri, köşe ağırlıkları]
+			for q in 3:
+				ic.append([p[q], Vector3(1.0 if q == 0 else 0.0, 1.0 if q == 1 else 0.0, 1.0 if q == 2 else 0.0)])
+			for d: Array in [[0, k.position.x, -1.0], [0, son.x, 1.0], [1, son.y, 1.0]]:
+				var dis := _bol(ic, d[0], d[1], d[2])
+				ic = _bol(ic, d[0], d[1], -float(d[2]))
+				for q in range(1, dis.size() - 1):
+					for e: Array in [dis[0], dis[q], dis[q + 1]]:
+						var w: Vector3 = e[1]
+						yeni.append(v2.size())
+						v2.append(ver[ix[t]] * w.x + ver[ix[t + 1]] * w.y + ver[ix[t + 2]] * w.z)
+						n2.append((nor[ix[t]] * w.x + nor[ix[t + 1]] * w.y + nor[ix[t + 2]] * w.z).normalized())
+						u2.append(uv[ix[t]] * w.x + uv[ix[t + 1]] * w.y + uv[ix[t + 2]] * w.z)
+				if ic.size() < 3:
+					break
+		var y: Array = []
+		y.resize(Mesh.ARRAY_MAX)
+		y[Mesh.ARRAY_VERTEX] = v2
+		y[Mesh.ARRAY_NORMAL] = n2
+		y[Mesh.ARRAY_TEX_UV] = u2
+		y[Mesh.ARRAY_INDEX] = yeni
+		var ag := ArrayMesh.new()
+		ag.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, y)
+		var um := mi.get_surface_override_material(0)
+		ag.surface_set_material(0, mi.mesh.surface_get_material(0))
+		mi.mesh = ag
+		mi.set_surface_override_material(0, um)
+		mi.set_meta("birlesik", true)      # kutusu boşluğu da kapsar: görüş denetimi üçgenlere bakar
+		_kesildi = true
+
+
+var _kesildi := false
+
+## Çokgenin e ekseninde c düzleminin yon yanında kalan parçası
+static func _bol(c: Array, e: int, d: float, yon: float) -> Array:
+	var o: Array = []
+	for i in c.size():
+		var a: Array = c[i]
+		var b: Array = c[(i + 1) % c.size()]
+		var ua := ((a[0] as Vector3)[e] - d) * yon
+		var ub := ((b[0] as Vector3)[e] - d) * yon
+		if ua >= 0.0:
+			o.append(a)
+		if (ua > 0.0 and ub < 0.0) or (ua < 0.0 and ub > 0.0):
+			var t := ua / (ua - ub)
+			o.append([(a[0] as Vector3).lerp(b[0], t), (a[1] as Vector3).lerp(b[1], t)])
+	return o
 
 
 ## Açık kapıdan oyuncu kendisi girer (kararıp perdenin önüne konuyordu). Hedef kapının çizgisi gerçekten geçilince biter
@@ -1250,14 +1431,109 @@ func _tepsi_al() -> void:
 	_tepsi_alindi = true
 	hud.set_prompt("")
 	hud.set_objective("")
-	var gt := _tepsi.global_transform
+	_tepsi_bas = _tepsi.global_transform
 	player.hold_model(_tepsi)
-	_tepsi.global_transform = gt
+	_tepsi.global_transform = _tepsi_bas
+	_tepsi_gel = 0.0
+	_tepsi_hiz = player.velocity
+	_tepsi_yon = player.camera.global_rotation.y
+	for k in _tepsi.get_children():
+		if String(k.name).begins_with("Kase"):
+			var c := _corbayi_ayir(k)
+			if c:
+				_corbalar.append(c)
 	Audio.sfx("cloth", -14.0)
-	var tw := create_tween()
-	tw.tween_property(_tepsi, "position", Vector3(0.0, -0.26, -0.5), 0.5).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(_tepsi, "rotation", Vector3(0.5, 0, 0), 0.5)
-	tw.parallel().tween_property(_tepsi, "scale", Vector3.ONE * 0.6, 0.5)
+
+
+var _tepsi_bas := Transform3D.IDENTITY
+var _tepsi_gel := -1.0        # 0-1: fıçıdan ele geliş
+var _tepsi_adim := 0.0
+var _tepsi_hiz := Vector3.ZERO
+var _tepsi_yon := 0.0
+var _corbalar: Array[Node3D] = []
+var _calka := Vector2.ZERO    # çorbanın tepsiye göre eğimi (rad): x öne-arkaya, y yana
+var _calka_v := Vector2.ZERO
+var _damla_t := 0.0
+
+## Tepsi yere paralel durur, iki el kenarında; yürüyünce, dönünce, durunca çorba çalkalanır, sert dönüşte kenardan damlar
+## (tepsi kameraya dönük, neredeyse dikti; kâseler dökülmüyor, tutan el görünmüyordu)
+func _tepsi_tut(delta: float) -> void:
+	if _tepsi_gel < 0.0 or not is_instance_valid(_tepsi) or _tepsi.get_parent() != player.camera or delta <= 0.0:
+		return
+	_tepsi_gel = minf(1.0, _tepsi_gel + delta / 0.55)
+	var c := player.camera
+	var y := c.global_rotation.y
+	var yaw := Basis(Vector3.UP, y)
+	var hiz := Vector2(player.velocity.x, player.velocity.z).length()
+	_tepsi_adim += delta * hiz * 2.5
+	# ivme ve dönüş çorbayı geride bırakır
+	var ivme := yaw.inverse() * ((player.velocity - _tepsi_hiz) / delta)
+	_tepsi_hiz = player.velocity
+	var donus := clampf(wrapf(y - _tepsi_yon, -PI, PI) / delta, -6.0, 6.0)
+	_tepsi_yon = y
+	var it := Vector2(clampf(-ivme.z, -14.0, 14.0) * 0.012, clampf(ivme.x, -14.0, 14.0) * 0.012 - donus * 0.035)
+	it += Vector2(sin(_tepsi_adim * 2.0), cos(_tepsi_adim)) * 0.030 * minf(hiz / 3.0, 1.4)
+	_calka_v += ((it - _calka) * 110.0 - _calka_v * 3.2) * delta
+	_calka = (_calka + _calka_v * delta).limit_length(0.17)
+	for k in _corbalar:
+		if is_instance_valid(k):
+			k.rotation = Vector3(_calka.x, 0.0, _calka.y)
+	var egim := Basis(Vector3.RIGHT, -0.20 * _calka.x) * Basis(Vector3.BACK, 0.014 * sin(_tepsi_adim) - 0.20 * _calka.y)
+	var h := Transform3D(yaw * egim, c.global_position + yaw * Vector3(0.006 * sin(_tepsi_adim), -0.262 + 0.008 * absf(cos(_tepsi_adim)), -0.56))
+	_tepsi.global_transform = _tepsi_bas.interpolate_with(h, smoothstep(0.0, 1.0, _tepsi_gel))
+	if _tepsi_gel > 0.4:
+		player.hold_both(Vector3(-0.245, 0.012, 0.03), Vector3(0.245, 0.012, 0.03), _tepsi)
+	_damla_t -= delta
+	if _calka.length() > 0.145 and _damla_t <= 0.0 and not _corbalar.is_empty():
+		_damla_t = 0.5
+		var k: Node3D = _corbalar[randi() % _corbalar.size()]
+		var yan := Vector3(-_calka.y, 0, _calka.x).normalized() * 0.08
+		Vfx.water_drops(self, k.global_transform.orthonormalized() * (yan + Vector3(0, 0.02, 0)), _gy(player.global_position.z) + 0.02, 3, 0.5, 0.006)
+		Audio.sfx("splash", -28.0, 1.9)
+
+
+## Kâse modelinin çorba yüzeyi kâseden ayrılır: kendi başına eğilip çalkalanır; kenarda açılan yere kâsenin iç yüzü konur
+func _corbayi_ayir(kase: Node3D) -> Node3D:
+	for mi: MeshInstance3D in kase.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			continue
+		var dz: Array = mi.mesh.surface_get_arrays(0)
+		var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
+		if ver.size() < 400 or ix.is_empty():
+			continue
+		var ic := PackedInt32Array()
+		var dis := PackedInt32Array()
+		for t in range(0, ix.size(), 3):
+			var corba := true
+			for q in 3:
+				var v := ver[ix[t + q]]
+				corba = corba and v.y > 0.0195 and v.y < 0.026 and Vector2(v.x, v.z).length() < 0.069
+			if corba:
+				ic.append_array([ix[t], ix[t + 1], ix[t + 2]])
+			else:
+				dis.append_array([ix[t], ix[t + 1], ix[t + 2]])
+		if ic.size() < 90:
+			continue
+		var mal: Material = mi.get_active_material(0)
+		var ust := MeshInstance3D.new()
+		for q: Array in [[mi, dis], [ust, ic]]:
+			dz[Mesh.ARRAY_INDEX] = q[1]
+			var ag := ArrayMesh.new()
+			ag.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
+			ag.surface_set_material(0, mal)
+			(q[0] as MeshInstance3D).mesh = ag
+		var n := Node3D.new()      # çorba yüzeyinin ortası
+		n.position = Vector3(0, 0.0222, 0)
+		mi.add_child(n)
+		n.add_child(ust)
+		ust.position = -n.position
+		ust.material_override = mi.material_override
+		var o: RefCounted = preload("res://scripts/level/ofis.gd").new()
+		o.torna(Transform3D.IDENTITY, [[0.071, 0.028], [0.066, 0.012], [0.052, 0.002], [0.0, 0.0]], Color("b98a4a"), 28)      # iç yüzdeki çorba izi
+		o.kur(mi)
+		return n
+	return null
 
 
 ## Üç deneme de başarısız: Kadri kalabalığı yarıp gelir, Tolga'yı mutfağa götürür; tepsiyi orada oyuncu alır (Bölüm 12'ye
@@ -1436,7 +1712,7 @@ func _inside() -> void:
 	# "İki arşın" yalnız terziden öğrenildiyse ya da sorulduysa bilinir
 	# "Yarın.": Fatih'in sözü Tolga'nın sorusuna cevap (sorusuz kalıyordu). Kapının ardında oyuncu serbesttir, perdeye yaklaşabilir
 	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, fatih, [["SPK_TOLGA", "D10O_T_INSIDE" if _know.has("kavuk") or _q3 == "kavuk" else "D10O_T_INSIDE_PLAIN"],
-		["SPK_TOLGA", "D10O_T_ASK_WHEN"], ["SPK_FATIH", "D10O_F_TOMORROW"], ["SPK_TOLGA", "D10O_T_END"]], 16.0)
+		["SPK_TOLGA", "D10O_T_ASK_WHEN", _perde_ac.bind(true)], ["SPK_FATIH", "D10O_F_TOMORROW"], ["SPK_TOLGA", "D10O_T_END", _perde_ac.bind(false)]], 16.0)
 
 
 # ---------------------------------------------------------------- otomatik test

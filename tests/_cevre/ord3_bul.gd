@@ -2,6 +2,46 @@ extends Node
 ## Bir kutunun içindeki görünen ağları yazar (başsız): bölüm x y z yarı-boy
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
+	if a[0] == "ag":      # ag <x y z> <yarı en, boy, yarı derinlik>: arşiv kitinin ağları, kutunun içindeki üçgenler
+		var K = load("res://scripts/world/ist/bizans_ic_kit.gd")
+		var m := Vector3(float(a[1]), float(a[2]), float(a[3]))
+		var y := Vector3(float(a[4]), float(a[5]), float(a[6]))
+		for ad: String in ["arsiv_oda", "arsiv_raf", "arsiv_sus", "arsiv_ipek"]:
+			if not K.var_mi(ad):
+				print("BUL yok ", ad)
+				continue
+			var ag: Mesh = load(K.KOK + ad + ".res")
+			for yz in ag.get_surface_count():
+				var dz: Array = ag.surface_get_arrays(yz)
+				var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+				var ix: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
+				var ic := 0
+				var kes := 0
+				var arka := 0
+				var ust := -INF
+				var alt := INF
+				var z0 := INF
+				var z1 := -INF
+				for t in range(0, ix.size(), 3):
+					var n := 0
+					for q in 3:
+						var v := ver[ix[t + q]] - m
+						n += int(absf(v.x) < y.x and v.y > -0.05 and v.y < y.y and absf(v.z) < y.z)
+					if n == 3:
+						ic += 1
+						for q in 3:
+							ust = maxf(ust, ver[ix[t + q]].y)
+							alt = minf(alt, ver[ix[t + q]].y)
+							z0 = minf(z0, ver[ix[t + q]].z)
+							z1 = maxf(z1, ver[ix[t + q]].z)
+						var nr := (ver[ix[t + 2]] - ver[ix[t]]).cross(ver[ix[t + 1]] - ver[ix[t]])
+						if nr.normalized().z < -0.9 and nr.length() > 0.02:
+							arka += 1
+					elif n > 0:
+						kes += 1
+				print("BUL AG ", ad, " yuzey=", yz, " ucgen=", ix.size() / 3, " ic=", ic, " kesisen=", kes, " arka=", arka, " y=", alt, "..", ust, " z=", z0, "..", z1, " bicim=", ag.surface_get_format(yz), " dolu=", range(dz.size()).filter(func(i): return dz[i] != null))
+		get_tree().quit()
+		return
 	GameState.chapter_outcomes[9] = "9.6"
 	var ch: Node = (load("res://scenes/chapter%s.tscn" % a[0]) as PackedScene).instantiate()
 	if a.size() > 1 and a[1] == "oyna":      # <bölüm> oyna <senaryo.gd> <hız>: senaryo başsız koşar, kareler yalnız günlüğe yazılır

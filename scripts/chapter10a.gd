@@ -102,6 +102,8 @@ func _ready() -> void:
 		Props.box(archive, Vector3(0.6, 0.02, 0.45), (spec[0] as Vector3) + Vector3(0, 1.12, -0.55), Color("efe6cf"), Vector3(-20, 0, 0))
 		_scribes.append(sc)
 	BizansIc.arsiv(archive, _pile, DOCS, _form_resmi, TABLE.y + 0.904)
+	if not Stage.fast():
+		_rafi_ayir()
 	_daginik_kur()
 	nihat = Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true,
 		"hair": Color("3a2a1e"), "skin": Color("ecb892")})
@@ -407,6 +409,9 @@ func _update_objective() -> void:
 			hud.set_objective(tr("UI_OBJ10A_TAVUGA"), _tavuk, 0.5)
 		else:
 			hud.set_objective("")
+		return
+	if _raf_devrik:
+		hud.set_objective(tr("UI_OBJ10A_RAF") % [_placed, DOCS.size()], archive.to_global(Vector3(0, 0.9, -6.9)), 0.0)
 		return
 	var line := tr("UI_OBJ10A") % [_placed, DOCS.size()]
 	if not _yerde.is_empty():
@@ -792,7 +797,7 @@ func _topla(g: int) -> void:
 		return
 	var y := _yigin[g]
 	y.set_meta("toplaniyor", true)
-	var no := 0 if (DAGINIK[g] as Vector3).x > 0.0 else 1
+	var no := 0 if y.position.x > 0.0 else 1
 	var k := _scribes[no]
 	if Stage.fast():
 		_yigin_kaldir(y)
@@ -804,7 +809,7 @@ func _topla(g: int) -> void:
 	k.set_activity("")
 	k.look_target = null
 	var ev: Vector3 = [TABLE + Vector3(3.2, 0, -1.6), TABLE + Vector3(-4.2, 0, -2.0)][no]
-	await Stage.approach(k, archive.to_global(DAGINIK[g]), 0.75, 1.5)
+	await Stage.approach(k, archive.to_global(y.position), 0.75, 1.5)
 	k.emote("bow")
 	await _wait(0.9)
 	_yigin_kaldir(y)
@@ -952,50 +957,81 @@ static func _rulo_model(boy: float, r := 0.026) -> Node3D:
 	return n
 
 
-## "O tavuk 1204'ten beri orada": dördüncü dosyanın gürültüsüne uyanır, raftan uçar, iki dosyayı yere devirir. Oyuncu onları
-## toplayıp yeniden dizer (altı kez aynı işti, hiçbir şey ters gitmiyordu)
+## "O tavuk 1204'ten beri orada": dördüncü dosyanın gürültüsüne uyanır, kanat çırptıkça mavi raf sallanır, sonra raf önüne
+## devrilir: üstündeki dosyalar ve tomarlar saçılır. Oyuncu geri sıçrar, hepsini görür; raf Theodoros'la kaldırılır, dosyalar
+## yeniden dizilir (yazı "Tavuk rafı devirdi" diyor, raf yerinde duruyordu)
 func _tavuk_devir() -> void:
 	_busy = true
 	hud.set_prompt("")
 	await _wait(0.5)
+	if not is_inside_tree():
+		return
 	Audio.sfx("chicken", -2.0)
 	theodoros.look_target = _tavuk
 	theodoros.emote("surprise")
 	for s in _scribes:
 		if not s.has_meta("tasiyor"):
 			s.look_target = _tavuk
-	var son := Vector3(2.7, 0.0, -6.4)
+	var gercek: bool = not Stage.fast() and is_instance_valid(_raf_pivot)
+	var bagli: Array = []      # rafla birlikte devrilen dosyalar: [ağ, eksene göre yeri]
+	for i in range(_rafta.size() - 1, -1, -1):
+		if _rafta[i]["renk"] != "blue":
+			continue
+		var d: MeshInstance3D = _rafta[i]["d"]
+		var k := bagli.size()
+		bagli.append([d, Transform3D(Basis.IDENTITY, RAF_EKSEN).affine_inverse() * d.transform])
+		_yerde.append({"d": d, "renk": "blue", "no": _yer_no, "yer": Vector3(-2.25 + k * 4.4, 0.07, -6.75 - k * 0.7), "dosya": int(_rafta[i]["dosya"]), "tavuk": true})
+		_yer_no += 1
+		_rafta.remove_at(i)
+		_placed -= 1
+		_on_shelf["blue"] = int(_on_shelf.get("blue", 1)) - 1
 	_tavuk.flapping = true
+	if gercek:
+		player.frozen = true
+		var p := archive.to_local(player.global_position)
+		if absf(p.x) < 2.6 and p.z < -5.6:      # rafın düşeceği yerden geri sıçrar
+			create_tween().tween_property(player, "global_position", archive.to_global(Vector3(clampf(p.x, -1.2, 1.2), p.y, -5.2)), 0.75).set_trans(Tween.TRANS_SINE)
+		var t := archive.to_local(theodoros.global_position)
+		if absf(t.x) < 2.4 and t.z < -5.6:
+			Stage.approach(theodoros, archive.to_global(Vector3(-3.1 if t.x < 0.0 else 3.1, 0, minf(t.z, -5.8))), 0.0, 2.6)
+		Stage.oyuncu_don(player, archive.to_global(Vector3(0, 2.75, -10.2)), 0.6, 2.2)
+		_raf_kit.mesh = _raf_kalan
+		_raf_pivot.visible = true
+		var once := 0.0
+		var sal := create_tween().set_trans(Tween.TRANS_SINE)
+		for q: Array in [[0.05, 0.24], [0.0, 0.22], [0.09, 0.26], [0.02, 0.24]]:
+			sal.tween_callback(func() -> void:
+				Audio.sfx_at("wood_creak", _raf_pivot, -2.0, randf_range(0.8, 1.0))
+				_toz(HEN_AT + Vector3(randf_range(-0.9, 0.4), 0.0, 0.3), 0.6))
+			sal.tween_method(_raf_yatir.bind(bagli), once, float(q[0]), float(q[1]))
+			once = q[0]
+		await sal.finished
+		if not is_inside_tree():
+			return
+	var son := Vector3(2.9, 0.0, -5.9)
 	var bas := _tavuk.position
+	Audio.sfx("chicken", -1.0, 1.1)
 	var tw := create_tween()
 	tw.tween_method(func(u: float):
 		if is_instance_valid(_tavuk):
-			_tavuk.position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.7, 0)
-			_tavuk.rotation.y = lerp_angle(0.4, atan2(son.x - bas.x, son.z - bas.z), u), 0.0, 1.0, _d(1.3))
+			_tavuk.position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.8, 0)
+			_tavuk.rotation.y = lerp_angle(0.4, atan2(son.x - bas.x, son.z - bas.z), u), 0.0, 1.0, _d(1.4))
 	_toz(bas + Vector3(0, 0.1, 0.3), 0.7)
-	# Önce mavi raftaki (tavuğun ayağının altındaki), sonra yanından geçtiği yeşil raftaki dosya düşer
-	for k in 2:
-		var renk: String = ["blue", "green"][k]
-		for i in range(_rafta.size() - 1, -1, -1):
-			if _rafta[i]["renk"] != renk:
-				continue
-			var d: MeshInstance3D = _rafta[i]["d"]
-			var no := int(_rafta[i]["dosya"])
-			_rafta.remove_at(i)
-			_placed -= 1
-			_on_shelf[renk] = int(_on_shelf.get(renk, 1)) - 1
-			var yer := (SHELVES[renk] as Vector3) + Vector3(-0.5 + k * 0.3, 0.07, 2.0)
-			var dt := d.create_tween()
-			dt.tween_interval(_d(0.25 + k * 0.5))
-			dt.tween_property(d, "position", d.position + Vector3(0, 0.05, 0.5), _d(0.16))
-			dt.tween_property(d, "position", yer, _d(0.4)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			dt.parallel().tween_property(d, "rotation", Vector3(0, 0.5 + k * 0.9, 0), _d(0.4))
-			dt.tween_callback(Audio.sfx.bind("land_thud", -12.0, 1.5))
-			dt.tween_callback(func(): _toz(yer, 0.4))
-			_yerde.append({"d": d, "renk": renk, "no": _yer_no, "yer": yer, "dosya": no, "tavuk": true})
-			_yer_no += 1
-			break
-	await _wait(1.7)
+	if gercek:
+		var dus := create_tween()
+		dus.tween_method(_raf_yatir.bind(bagli), 0.02, PI * 0.5, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		dus.tween_callback(_raf_carpti)
+		dus.tween_method(_raf_yatir.bind(bagli), PI * 0.5, PI * 0.5 - 0.035, 0.09)
+		dus.tween_method(_raf_yatir.bind(bagli), PI * 0.5 - 0.035, PI * 0.5, 0.10)
+		Stage.oyuncu_don(player, archive.to_global(Vector3(0, 0.7, -7.6)), 0.95)
+		await dus.finished
+		await _wait(0.9)
+	else:
+		for e: Dictionary in _yerde:
+			if e.get("tavuk", false):
+				(e["d"] as Node3D).position = e["yer"]
+				(e["d"] as Node3D).rotation = Vector3(0, 0.6, 0)
+		await _wait(1.7)
 	if not is_inside_tree():
 		return
 	for e: Dictionary in _yerde:
@@ -1004,14 +1040,245 @@ func _tavuk_devir() -> void:
 	if is_instance_valid(_tavuk):
 		_tavuk.flapping = false
 		_tavuk.position = son
-		_tavuk.yard = Rect2(1.6, -7.6, 3.0, 3.2)      # yerde gezinir: "Tavuk hariç"
+		_tavuk.yard = Rect2(1.9, -6.6, 3.0, 3.0)      # yerde gezinir: "Tavuk hariç"
 		_tavuk._catch_cd = 1.0e9
 	theodoros.look_target = player
 	for s in _scribes:
 		s.look_target = null
+	if gercek:
+		_raf_devrik = true
+		_raf_kati = Props.solid(archive, Vector3(3.2, 0.86, 3.4), Vector3(0, 0.43, -8.42), Color.WHITE)
+		_raf_kati.get_child(0).visible = false
+		_raf_alan = Props.interactable(archive, "raf_kaldir", Vector3(3.3, 1.3, 1.5), Vector3(0, 0.7, -6.9))
+		player.frozen = false
 	_busy = false
 	_update_objective()
 	_on_focus(player.focus_id)
+
+
+# ---------------------------------------------------------------- devrilen raf
+
+const RAF_EKSEN := Vector3(0.0, 0.0, -10.16)      # mavi rafın önünün dibi
+var _raf_kit: MeshInstance3D      # arşivin raf ağı (hepsi bir arada)
+var _raf_tam: Mesh
+var _raf_kalan: Mesh              # mavi raf çıkınca kalan
+var _raf_pivot: Node3D
+var _raf_devrik := false
+var _raf_kati: Node3D
+var _raf_alan: Node3D
+
+## Mavi rafın üçgenleri (üstündeki eski dosyalarla) ortak ağdan ayrılır; devrilene dek ortak ağ görünür
+func _rafi_ayir() -> void:
+	for mi: MeshInstance3D in archive.find_children("arsiv_raf*", "MeshInstance3D", true, false):
+		if not mi.mesh is ArrayMesh or mi.mesh.get_surface_count() != 1:
+			continue
+		var dz: Array = mi.mesh.surface_get_arrays(0)
+		var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
+		var yeni := PackedInt32Array()      # köşe → ayrılan ağdaki sırası
+		yeni.resize(ver.size())
+		yeni.fill(-1)
+		var al := PackedInt32Array()
+		for k in ver.size():
+			var v := ver[k]
+			if v.x < 1.75 and v.x > -1.75 and v.z < -9.98 and v.z > -11.22 and v.y < 3.9:
+				yeni[k] = al.size()
+				al.append(k)
+		if al.size() < 500:
+			continue
+		var raf := PackedInt32Array()
+		var kalan := PackedInt32Array()
+		for t in range(0, ix.size(), 3):
+			var k := yeni[ix[t]]
+			if k < 0:
+				kalan.append(ix[t])
+				kalan.append(ix[t + 1])
+				kalan.append(ix[t + 2])
+			else:
+				raf.append(k)
+				raf.append(yeni[ix[t + 1]])
+				raf.append(yeni[ix[t + 2]])
+		var bic: int = (mi.mesh as ArrayMesh).surface_get_format(0) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var rz: Array = []
+		rz.resize(Mesh.ARRAY_MAX)
+		for c in Mesh.ARRAY_MAX:
+			if dz[c] == null or c == Mesh.ARRAY_INDEX:
+				continue
+			var eski: Variant = dz[c]
+			var bol: int = eski.size() / ver.size()
+			var kop: Variant = eski.duplicate()
+			kop.resize(al.size() * bol)
+			for k in al.size():
+				for q in bol:
+					kop[k * bol + q] = eski[al[k] * bol + q]
+			rz[c] = kop
+		rz[Mesh.ARRAY_INDEX] = raf
+		dz[Mesh.ARRAY_INDEX] = kalan
+		var ra := ArrayMesh.new()
+		ra.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rz, [], {}, bic)
+		var ka := ArrayMesh.new()
+		ka.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz, [], {}, bic)
+		_raf_kit = mi
+		_raf_tam = mi.mesh
+		_raf_kalan = ka
+		_raf_pivot = Node3D.new()
+		_raf_pivot.name = "MaviRaf"
+		_raf_pivot.position = RAF_EKSEN
+		_raf_pivot.visible = false
+		archive.add_child(_raf_pivot)
+		var m := MeshInstance3D.new()
+		m.mesh = ra
+		m.material_override = mi.material_override
+		m.layers = mi.layers
+		m.cast_shadow = mi.cast_shadow
+		m.position = -RAF_EKSEN
+		m.set_meta("no_bake", true)
+		m.set_meta("birlik_yok", true)
+		_raf_pivot.add_child(m)
+		return
+
+
+## Raf önüne a kadar yatar; dosyalar yarı yola dek üstünde gelir, sonra kayıp saçılır
+func _raf_yatir(a: float, bagli: Array) -> void:
+	if not is_instance_valid(_raf_pivot):
+		return
+	_raf_pivot.rotation.x = a
+	for q: Array in bagli:
+		var d: MeshInstance3D = q[0]
+		if d.has_meta("saciliyor"):
+			continue
+		d.transform = _raf_pivot.transform * (q[1] as Transform3D)
+		if a < 0.75:
+			continue
+		d.set_meta("saciliyor", true)
+		var e: Dictionary = {}
+		for y: Dictionary in _yerde:
+			if y["d"] == d:
+				e = y
+		var yer: Vector3 = e["yer"]
+		var bas := d.position
+		var q0 := d.basis.get_rotation_quaternion()
+		var q1 := Quaternion.from_euler(Vector3(0, 0.6 + yer.x, 0))
+		var olc := d.scale
+		var tw := d.create_tween()
+		tw.tween_method(func(t: float) -> void:
+			d.position = bas.lerp(yer, t) + Vector3(0, 0.9 * t * (1.0 - t), 0)
+			d.basis = Basis(q0.slerp(q1, t)).scaled(olc), 0.0, 1.0, 0.62).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func() -> void:
+			Audio.sfx("land_thud", -10.0, 1.4)
+			_toz(yer, 0.45)
+			d.remove_meta("saciliyor"))
+
+
+## Raf yere çarpar: toz, gümbürtü; altından tomarlar yuvarlanır (sonra kâtipler toplar)
+func _raf_carpti() -> void:
+	Audio.sfx("land_thud", 0.0, 0.55)
+	Audio.sfx("cave_in", -9.0, 1.35)
+	Audio.sfx("wood_creak", -3.0, 0.6)
+	player.shake(0.7)
+	for q: Vector3 in [Vector3(-1.4, 0.2, -6.6), Vector3(0.0, 0.2, -6.4), Vector3(1.4, 0.2, -6.6), Vector3(-1.7, 0.2, -8.4), Vector3(1.7, 0.2, -8.4), Vector3(0, 0.9, -8.2)]:
+		_toz(q, 1.9)
+	theodoros.emote("surprise")
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1204
+	for g: Vector3 in [Vector3(-2.75, 0, -7.7), Vector3(2.6, 0, -7.9), Vector3(-0.3, 0, -5.95)]:
+		var y := Node3D.new()
+		y.position = g
+		y.set_meta("raf", true)
+		archive.add_child(y)
+		_yigin.append(y)
+		for i in 5:
+			var t := Node3D.new()
+			var ic := Node3D.new()
+			y.add_child(t)
+			t.add_child(ic)
+			var r := rn.randf_range(0.027, 0.036)
+			MK.coklu(ic, "esya/el/esya_harita_rulosu", [MK.direk(Vector3(-0.23, 0, 0), Vector3(0.23, 0, 0), r, rn.randf() * TAU)], {"ton": [Color(0.95, 0.88, 0.7), Color(0.86, 0.76, 0.56), Color(0.98, 0.93, 0.8)][i % 3]})
+			t.rotation.y = rn.randf_range(-0.9, 0.9) + (PI * 0.5 if absf(g.x) > 1.0 else 0.0)
+			var son := Vector3(rn.randf_range(-0.55, 0.55), r + 0.004, rn.randf_range(-0.38, 0.38) if absf(g.x) < 1.0 else rn.randf_range(-0.7, 0.7))
+			var bas := Vector3(clampf(g.x, -1.35, 1.35) + rn.randf_range(-0.3, 0.3), 0.12, -6.75 if absf(g.x) < 1.0 else g.z + son.z) - g
+			t.position = bas
+			var yol := bas.distance_to(son)
+			var tw := t.create_tween()
+			tw.tween_method(func(u: float) -> void:
+				t.position = Vector3(lerpf(bas.x, son.x, u), lerpf(bas.y, son.y, minf(1.0, u * 3.0)), lerpf(bas.z, son.z, u))
+				ic.rotation.x = u * yol / r, 0.0, 1.0, rn.randf_range(0.7, 1.3)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		_kagitlar(y, rn, 5, 0.7, 0.004)
+
+
+## Raf Theodoros'la birlikte üç asılışta kaldırılır: ucundan tutulur, diklendikçe altına girilip itilir
+func _raf_kaldir() -> void:
+	_busy = true
+	hud.set_prompt("")
+	hud.set_objective("")
+	player.frozen = true
+	_raf_alan.queue_free()
+	_raf_kati.queue_free()
+	if is_instance_valid(_held_doc):
+		_held_doc.visible = false
+	theodoros.look_target = null
+	Stage.approach(theodoros, archive.to_global(Vector3(-0.95, 0, -6.05)), 0.0, 1.9)
+	await Stage.walk_player(player, archive.to_global(Vector3(0.5, 0, -6.05)), 0.0, archive.to_global(Vector3(0.5, 0.45, -7.4)), 1.5)
+	await Stage.settle(theodoros)
+	if not is_inside_tree():
+		return
+	Stage.face(theodoros, archive.to_global(Vector3(-0.95, 0.6, -9.0)))
+	player.duck(0.55, 0.8)
+	await _wait(0.45)
+	var a := PI * 0.5
+	for h: Array in [[deg_to_rad(64.0), 0.85], [deg_to_rad(33.0), 0.95], [0.0, 1.05]]:
+		Audio.sfx("wood_creak", -4.0, randf_range(0.7, 0.85))
+		Audio.sfx("cloth", -10.0, 0.8)
+		var z := _raf_tut_yeri(h[0]).z + 0.55
+		Stage.approach(theodoros, archive.to_global(Vector3(-0.95, 0, z)), 0.0, 1.5)
+		Stage.reach(theodoros, archive.to_global(_raf_tut_yeri(h[0]) + Vector3(-0.95, 0, 0)), float(h[1]))
+		var tw := create_tween().set_trans(Tween.TRANS_SINE)
+		tw.tween_method(_raf_dikle, a, float(h[0]), float(h[1]))
+		await tw.finished
+		if not is_inside_tree():
+			return
+		a = h[0]
+		if a > 0.0:
+			await _wait(0.22)
+	player.release_both()
+	Audio.sfx("land_thud", -5.0, 0.7)
+	player.shake(0.2)
+	for x: float in [-1.2, 0.0, 1.2]:
+		_toz(Vector3(x, 0.1, -9.9), 0.8)
+	_raf_kit.mesh = _raf_tam
+	_raf_pivot.visible = false
+	_raf_devrik = false
+	if is_instance_valid(_held_doc):
+		_held_doc.visible = true
+	theodoros.look_target = player
+	theodoros.emote("nod")
+	for g in range(DAGINIK.size(), _yigin.size()):
+		_topla(g)
+	player.frozen = false
+	_busy = false
+	_update_objective()
+	player.odak_yenile()
+
+
+## Raf a kadar yatıkken elin tuttuğu yer (arşivin yerelinde, x 0): yatarken ucu, dikleşince omuz boyu
+func _raf_tut_yeri(a: float) -> Vector3:
+	return Transform3D(Basis(Vector3.RIGHT, a), RAF_EKSEN) * _raf_tut_yerel(a)
+
+
+static func _raf_tut_yerel(a: float) -> Vector3:
+	return Vector3(0, minf(3.46, 1.32 / maxf(0.05, cos(a))), lerpf(0.02, -0.40, smoothstep(0.9, 1.5, a)))
+
+
+func _raf_dikle(a: float) -> void:
+	if not is_instance_valid(_raf_pivot):
+		return
+	_raf_pivot.rotation.x = a
+	var y := _raf_tut_yerel(a)
+	var g := _raf_tut_yeri(a)
+	var p := archive.to_global(Vector3(0.5, 0, g.z + 0.62))
+	player.global_position = Vector3(p.x, player.global_position.y, p.z)
+	player.face(archive.to_global(Vector3(0.5, maxf(0.75, g.y), g.z - 0.25)))
+	player.hold_both(Vector3(0.5 - 0.24, y.y, y.z), Vector3(0.5 + 0.24, y.y, y.z), _raf_pivot)
 
 
 ## Yanlış raf: cilt rafın kenarına konur, durmaz, kayıp yere düşer; oyuncu eğilip yeniden alır
@@ -1654,7 +1921,9 @@ func _on_focus(id: String) -> void:
 					p = tr("UI_PROMPT10A_TOPLA") % _konu(int(e["dosya"]))
 		elif id == "table" and _el.size() < 2 and _alinan < DOCS.size():
 			p = tr("UI_PROMPT10A_TAKE" if _el.is_empty() else "UI_PROMPT10A_TAKE2")
-		elif id.begins_with("shelf_") and not _el.is_empty():      # rafın rengini levhası söyler; eli boşken istem yok
+		elif id == "raf_kaldir" and _raf_devrik:
+			p = tr("UI_PROMPT10A_RAF")
+		elif id.begins_with("shelf_") and not _el.is_empty() and not (_raf_devrik and id == "shelf_blue"):      # rafın rengini levhası söyler; eli boşken istem yok
 			p = tr("UI_PROMPT10A_KOY")
 	elif phase == "giris" and id == "table" and not _ip_cozuldu:
 		p = tr("UI_PROMPT10A_IP")
@@ -1683,7 +1952,10 @@ func _on_interact(id: String) -> void:
 		_yerden(int(id.trim_prefix("yerde_")))
 	elif id == "table":
 		_take()
-	elif id.begins_with("shelf_"):
+	elif id == "raf_kaldir":
+		if _raf_devrik:
+			await _raf_kaldir()
+	elif id.begins_with("shelf_") and not (_raf_devrik and id == "shelf_blue"):
 		await _place(id.trim_prefix("shelf_"))
 	_on_focus(player.focus_id)
 
