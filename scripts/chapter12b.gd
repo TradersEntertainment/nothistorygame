@@ -413,7 +413,7 @@ func _build_camp_view_yeni() -> void:
 		# Ocak ateşi: dizden bele alev (2,4-6 m'lik alevde çadırlar yanıyor gibiydi); uzakta seçilmesini parıltısı ve dumanı sağlar
 		var sz := 1.0 + clampf((p.x - dx - 66.0) / 214.0, 0.0, 1.1) * 0.9
 		Mutfak.ates_kume(fire, 0.0, 0.42 * sz, 0.85 * sz, 2.6)
-		Flame.glow(fire, Vector3(0, 0.5 * sz, 0), 3.2 * sz, 0.75)
+		Flame.glow(fire, Vector3(0, 0.5 * sz, 0), 3.8 * sz, 1.0)
 		fire.scale = Vector3.ONE * 0.01
 		_fires.append(fire)
 		if i % 5 == 0:
@@ -476,8 +476,8 @@ func _uzak_atesler(dx: float) -> void:
 		p.y = _oy(p.x, p.z)
 		var b := rng.randf_range(0.8, 1.35)
 		alev.append(Transform3D(Basis.from_scale(Vector3(0.55, 0.95, 0.55) * b), p))
-		hale.append(Transform3D(Basis.from_scale(Vector3.ONE * 3.4 * b), p + Vector3(0, 0.45 * b, 0)))
-	_uzak = [Flame.scatter_flames(self, alev, 1.6), Flame.scatter_glows(self, hale, 0.8)]
+		hale.append(Transform3D(Basis.from_scale(Vector3.ONE * 4.4 * b), p + Vector3(0, 0.45 * b, 0)))
+	_uzak = [Flame.scatter_flames(self, alev, 2.2), Flame.scatter_glows(self, hale, 1.1)]
 	_uzak_ates_say(0.0)
 
 
@@ -559,7 +559,8 @@ func _aksam_yuru(delta: float) -> void:
 	var u := _aksam_u
 	e.tonemap_exposure = lerpf(0.9, 0.68, u)
 	e.background_energy_multiplier = lerpf(1.0, 0.78, u)
-	e.ambient_light_energy = lerpf(0.42, 0.46, u)      # yüzler okunur kalır
+	# Güneş sönerken gölge de koyulaşır ama yüzler ve taş okunur kalır; çadırlar kararınca ateşler seçilir (0,46'da gündüz gibiydi)
+	e.ambient_light_energy = lerpf(0.34, 0.17, smoothstep(0.0, 0.7, u))
 	_uzak_ates_say(smoothstep(0.76, 1.0, u))
 	e.ambient_light_color = Color("c8a8a0").lerp(Color("8f92bc"), u)
 	e.fog_light_color = Color("b86a48").lerp(Color("5c4862"), u)
