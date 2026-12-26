@@ -518,6 +518,25 @@ static func kukla(sway: Node3D, ayak: Node3D) -> void:
 	teller(sway, l, r)
 
 
+## Muhafız sopasının mafsalı: kazığa geçen ağaç çivi, ensede dönen kol, başın üstünden öne uzanan parça (sopa onun ucuna iple
+## bağlı). Kök çivinin ekseninde, kolun boyu MAFSAL_KOL, sopanın ortası MAFSAL_ON kadar önde. Sopa başın üstünde boşlukta duruyordu
+const MAFSAL_KOL := 0.46
+const MAFSAL_ON := 0.34
+
+static func mafsal(k: Node3D) -> void:
+	var o := Ofis.new()
+	var ag := Color("6a4d31")
+	var ip := Color("9a835e")
+	o.boru(Vector3(0, 0, 0.24), Vector3(0, 0, -0.055), 0.022, Color("4e3823"), "mat", 10)
+	o.boru(Vector3(0, -0.07, 0), Vector3(0, MAFSAL_KOL + 0.05, 0), 0.027, ag, "mat", 10)
+	o.boru(Vector3(0, MAFSAL_KOL, -0.05), Vector3(0, MAFSAL_KOL, MAFSAL_ON + 0.05), 0.022, ag, "mat", 10)
+	for i in 4:      # kolla öne uzanan parçanın bağı, sopanın bağı
+		o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, MAFSAL_KOL, 0.030 + i * 0.013)), [[0.024, 0.0], [0.031, 0.003], [0.031, 0.010], [0.024, 0.013]], ip, 10)
+		o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, MAFSAL_KOL, MAFSAL_ON - 0.085 + i * 0.013)), [[0.024, 0.0], [0.031, 0.003], [0.031, 0.010], [0.024, 0.013]], ip, 10)
+		o.torna(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.026 - i * 0.013, MAFSAL_KOL, MAFSAL_ON)), [[0.031, 0.0], [0.040, 0.003], [0.040, 0.010], [0.031, 0.013]], ip, 12)
+	o.kur(k)
+
+
 ## Kuklanın muhafız sopası (mavi bezli, ucu demir halkalı): z boyunca 0,95 m
 static func sopa(k: Node3D) -> void:
 	var o := Ofis.new()

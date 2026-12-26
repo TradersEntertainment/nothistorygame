@@ -758,6 +758,7 @@ uniform float calm = 1.0;
 // Işık tutulan yerde su berraklaşır (kandil, Medusa köşesi): dipteki taşlar seçilsin
 uniform vec3 clear_pos = vec3(0.0, -999.0, 0.0);
 uniform float clear_r = 0.0;
+uniform sampler2D derinlik : hint_depth_texture, filter_nearest, repeat_disable;
 // Uzak parıltı çizgisi: yatay bakışta su, uzaktaki sönük sisi ve kıpırtılı ışığı yansıtır (ufukta açık bir şerit)
 uniform vec3 glint = vec3(0.0);
 varying vec3 wp;
@@ -780,6 +781,7 @@ void fragment() {
 	ALBEDO = mix(murk.rgb, deep.rgb, 0.5 + 0.5 * fres);
 	// Yukarıdan bakınca bulanık su (dipteki taşlar ışıkla seçilir), yatay bakışta yansıma (alttaki ters sütunlar) baskın
 	ALPHA = mix(0.62, 0.16, smoothstep(0.0, 0.85, fres));
+	vec3 dip = vec3(0.0);
 	if (clear_r > 0.0) {
 		float cd = length(wp.xz - clear_pos.xz);
 		ALPHA *= mix(0.55, 1.0, smoothstep(clear_r * 0.3, clear_r * 1.3, cd));
@@ -789,10 +791,22 @@ void fragment() {
 		kir *= 1.0 - smoothstep(clear_r * 0.9, clear_r * 1.4, cd);
 		ALBEDO = mix(ALBEDO, vec3(0.42, 0.5, 0.46), kir * 0.6);
 		ALPHA = max(ALPHA, kir * 0.2);
+		// Berrak suyun da kalınlığı var: ışık suda ne kadar yol aldıysa taş o kadar yeşile ve karanlığa gömülür; suyu yaran
+		// taşın, sütunun, kayığın çevresinde ince parlak su çizgisi (taş yüzler havada, kupkuru duruyor gibiydi)
+		vec4 dq = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, texture(derinlik, SCREEN_UV).x) * 2.0 - 1.0, 1.0);
+		float yol = max(0.0, length(dq.xyz / dq.w) - length(VERTEX));
+		float ic = 1.0 - smoothstep(clear_r * 0.8, clear_r * 1.25, cd);
+		float em = 1.0 - exp(-yol * 0.42);
+		ALBEDO = mix(ALBEDO, vec3(0.04, 0.115, 0.092), ic * em * 0.85);
+		ALPHA = mix(ALPHA, max(ALPHA, 0.14 + 0.66 * em), ic);
+		dip = vec3(0.006, 0.021, 0.017) * em * ic;
+		float kiyi = (1.0 - smoothstep(0.012, 0.05 + 0.03 * n2(p * 7.0 + vec2(t, -t)), yol)) * ic;
+		ALBEDO = mix(ALBEDO, vec3(0.5, 0.6, 0.55), kiyi * 0.6);
+		ALPHA = max(ALPHA, kiyi * 0.42);
 	}
 	float sparkle = pow(n2(p * 3.1 + vec2(t * 1.7, -t * 1.3)), 5.0) * 2.5;
 	float far = smoothstep(0.35, 0.95, fres);
-	EMISSION = glint * far * (0.55 + sparkle);
+	EMISSION = glint * far * (0.55 + sparkle) + dip;
 	ROUGHNESS = 0.06;
 	SPECULAR = 0.9;
 	METALLIC = 0.0;
@@ -2009,6 +2023,10 @@ float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 -
 void vertex() {
 	lp = VERTEX;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// Su yüzünden bakılan taş: dalgalanan yüzey görüntüyü hafifçe oynatır (derine indikçe çok)
+	float der = clamp((2.2 - wpos.y) * 1.4, 0.0, 1.0);
+	vec3 oy = vec3(sin(TIME * 1.15 + wpos.y * 6.5 + wpos.x * 2.6), 0.0, 0.6 * sin(TIME * 0.9 + wpos.y * 5.4 + wpos.z * 3.0)) * 0.013 * der;
+	VERTEX += transpose(mat3(MODEL_MATRIX)) * oy;
 }
 void fragment() {
 	// Köşe rengi: mermer tonu × oyuk kiri (CPU'da kabartmadan); üstüne aşınmış mermer bulutu ve ince damar
@@ -2027,6 +2045,14 @@ void fragment() {
 	band += 0.6 * (1.0 - smoothstep(0.0, 0.025, abs(wy - 1.94 - 0.02 * sin(wpos.z * 5.0))));
 	// Leke bandı yalnız yanlarda ve arkada belirgin (ön yüzde kabartmanın üstünden çatlak gibi geçiyordu)
 	col = mix(col, col * vec3(0.7, 0.68, 0.58), clamp(band, 0.0, 1.0) * mix(0.6, 0.15, step(0.5, lp.z / 0.6)));
+	// Dalgadan süzülen kandil ışığının ağı (yalnız ışık vurunca görünür); derinde su rengi
+	if (wy < 2.2) {
+		vec2 k = wpos.xz * 3.2 + vec2(wy * 2.1, wy * 1.3);
+		float g1 = 1.0 - abs(n2(k + vec2(TIME * 0.35, TIME * 0.22)) * 2.0 - 1.0);
+		float g2 = 1.0 - abs(n2(k * 1.7 - vec2(TIME * 0.28, -TIME * 0.31)) * 2.0 - 1.0);
+		col *= 0.86 + 0.75 * pow(g1 * g2, 4.0);
+		col = mix(col, col * vec3(0.66, 0.94, 0.84), clamp((2.2 - wy) * 0.9, 0.0, 0.8));
+	}
 	ALBEDO = col;
 	ROUGHNESS = 0.78 - 0.2 * mud;
 	SPECULAR = 0.28;

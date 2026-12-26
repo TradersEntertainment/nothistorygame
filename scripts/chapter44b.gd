@@ -2217,8 +2217,9 @@ func _yk_koseye(mid: Vector3) -> void:
 	_yk_kalk()
 	# Öndeki oturağa oturur: ayakları ağın üstünde, dizleri küpeştenin altında (pruvaya çömelince ayakları kayığın
 	# dibinden, dizleri bordadan dışarı çıkıyordu: gövde orada daralır)
-	yakovos.position = Vector3(-0.02, 0.2, -0.78)
-	yakovos.rotation = Vector3(0, PI, 0)
+	# Yarı yan: kolu öne, küpeştenin üstüne uzanır (yana açılan kol pelerinin ucunu bez gibi kayığın dışına çekiyordu)
+	yakovos.position = Vector3(0.1, 0.2, -0.76)
+	yakovos.rotation = Vector3(0, PI + 0.55, 0)
 	yakovos.set_activity("sit")
 	_yk_kosede = true
 
@@ -2226,7 +2227,7 @@ func _yk_koseye(mid: Vector3) -> void:
 ## Oturduğu yerden eğilir, kandili tutan kolunu küpeştenin üstünden suya uzatır (boş eli uzanıyor, kandil kucağında kalıyordu)
 func _yk_kandil_eg() -> void:
 	yakovos.look_target = null
-	Stage.grip_hold(yakovos, yboat, [Vector3(-0.66, 0.6, -1.16)], -1.0, 0.24)
+	Stage.grip_hold(yakovos, yboat, [Vector3(-0.62, 0.66, -1.16)], -1.0, 0.36)
 
 
 ## Gecikmeli bakış (replik sürerken ikinci başa döner); arada başka bir bakış başladıysa (seq değişti) yapılmaz

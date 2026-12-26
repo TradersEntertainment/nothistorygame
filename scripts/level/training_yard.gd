@@ -30,6 +30,8 @@ const HAY := Color("d8b860")
 var side := "O"
 var ladder: Ladder
 var kukla_root: Node3D           # kuklanın görüntüsü (Duelist'in gövdesi gizlidir; bu sallanır, devrilir)
+var _guard_kol: Node3D           # ensede dönen kol
+var _guard_tw: Tween
 var _guard_bar: Node3D           # kuklanın muhafız sopası (yönü gösterir)
 var sparrers: Array[Duelist] = []
 var _wobble := 0.0
@@ -356,9 +358,8 @@ func make_kukla(look_side: String) -> Duelist:
 		sv.name = "Sway"
 		kukla_root.add_child(sv)
 		Talim.kukla(sv, d)
-		_guard_bar = Node3D.new()
-		_guard_bar.position = Vector3(0, 1.4, 0.22)
-		sv.add_child(_guard_bar)
+		_sopa_kur(sv)
+		Talim.mafsal(_guard_kol)
 		Talim.sopa(_guard_bar)
 		set_guard_visual(Duelist.DIR_TOP)
 		return d
@@ -377,36 +378,41 @@ func make_kukla(look_side: String) -> Duelist:
 	for sx: float in [-0.06, 0.06]:
 		Props.ball(sway, 0.022, Vector3(sx, 1.75, 0.155), Color("2a2622"), Vector3.ONE, 6)
 	Props.box(sway, Vector3(0.12, 0.018, 0.02), Vector3(0, 1.67, 0.16), Color("2a2622"))       # kömürle bıyık
-	# Muhafız sopası: ön kolda, yönü drill_guard'a göre döner
-	_guard_bar = Node3D.new()
-	_guard_bar.position = Vector3(0, 1.4, 0.22)
-	sway.add_child(_guard_bar)
+	_sopa_kur(sway)
+	Props.cyl(_guard_kol, 0.026, Talim.MAFSAL_KOL + 0.1, Vector3(0, Talim.MAFSAL_KOL * 0.5, 0), WOOD_D, Vector3.ZERO, 6)
+	Props.cyl(_guard_kol, 0.022, Talim.MAFSAL_ON + 0.1, Vector3(0, Talim.MAFSAL_KOL, Talim.MAFSAL_ON * 0.5), WOOD_D, Vector3(90, 0, 0), 6)
 	Props.box(_guard_bar, Vector3(0.08, 0.08, 0.95), Vector3(0, 0, 0), Color("4a6a9a"))
 	Props.box(_guard_bar, Vector3(0.1, 0.1, 0.1), Vector3(0, 0, 0.5), Color("2a2622"))
 	set_guard_visual(Duelist.DIR_TOP)
 	return d
 
 
-## Kuklanın muhafız sopası: soldan gelene karşı sol (oyuncunun solu), sağ, ya da başın üstünde yatay
+## Muhafız sopası ensedeki çivide dönen kolun ucunda (Talim.mafsal): _guard_kol döner, sopa ona bağlı gelir
+func _sopa_kur(sway: Node3D) -> void:
+	_guard_kol = Node3D.new()
+	_guard_kol.name = "SopaKolu"
+	_guard_kol.position = Vector3(0, 1.53, -0.24)
+	sway.add_child(_guard_kol)
+	_guard_bar = Node3D.new()
+	_guard_bar.position = Vector3(0, Talim.MAFSAL_KOL, Talim.MAFSAL_ON)
+	_guard_bar.rotation_degrees = Vector3(0, 90, 0)
+	_guard_kol.add_child(_guard_bar)
+
+
+## Kuklanın muhafız sopası: soldan gelene karşı sol (oyuncunun solu), sağ, ya da başın üstünde yatay. Kukla oyuncuya dönük
+## (+z yereli ona bakar): oyuncunun solu yerel -x
 func set_guard_visual(dir: int) -> void:
-	if _guard_bar == null:
+	if _guard_kol == null:
 		return
-	var tw := _guard_bar.create_tween()
-	var rot := Vector3(0, 0, 0)
-	var pos := Vector3(0, 1.4, 0.22)
-	match dir:
-		Duelist.DIR_TOP:
-			rot = Vector3(0, 90, 0)
-			pos = Vector3(0, 1.98, 0.12)
-		Duelist.DIR_LEFT:
-			rot = Vector3(-80, 0, 0)
-			pos = Vector3(-0.36, 1.45, 0.15)     # kukla oyuncuya dönük (+z yereli ona bakar): oyuncunun solu yerel -x
-		Duelist.DIR_RIGHT:
-			rot = Vector3(-80, 0, 0)
-			pos = Vector3(0.36, 1.45, 0.15)
-	tw.set_parallel(true)
-	tw.tween_property(_guard_bar, "rotation_degrees", rot, 0.25).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(_guard_bar, "position", pos, 0.25).set_trans(Tween.TRANS_BACK)
+	var a := 0.0
+	if dir == Duelist.DIR_LEFT:
+		a = PI * 0.5
+	elif dir == Duelist.DIR_RIGHT:
+		a = -PI * 0.5
+	if _guard_tw:
+		_guard_tw.kill()
+	_guard_tw = _guard_kol.create_tween()
+	_guard_tw.tween_property(_guard_kol, "rotation:z", a, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Darbe yedi: kukla vuruşun yönüne sallanır (seken darbede az)
