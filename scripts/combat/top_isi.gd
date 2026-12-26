@@ -11,6 +11,7 @@ const PATH := "res://scripts/combat/top_isi.gd"
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 
 signal atildi(isabet: float)
 
@@ -246,7 +247,7 @@ func hedef() -> Vector3:
 
 
 func zemin(x: float, z: float) -> float:
-	var f: Callable = a["zemin"]
+	var f := YerSor.bic(a["zemin"])      # ayar, yoksa bölümün zemini
 	return float(f.call(x, z)) if f.is_valid() else top.global_position.y
 
 

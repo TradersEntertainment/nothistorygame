@@ -3,6 +3,7 @@ extends Node3D
 ## Kurulur: `await KazikCak.cak(player, kazik, 0.6)` (kazik: kökü ayağında, tepesi yerelde +Y'de duran Node3D; derinlik m)
 ## Ayarlar AYAR tablosunda. Taşımak için player/yuk_tasi.gd ("kazik"); erken inen vuruş az gömer ve kazığı yatırır.
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 const PATH := "res://scripts/player/kazik_cak.gd"
 const AYAR := {
 	"boy": 0.9,                      # kazığın kökünden tepesine (m)
@@ -27,7 +28,7 @@ static func cak(p: Player, kazik: Node3D, derinlik := 0.6, ayar := {}) -> void:
 
 
 func _zemin(p: Vector3) -> float:
-	var f: Callable = a["zemin"]
+	var f := YerSor.bic(a["zemin"])      # ayar, yoksa bölümün zemini
 	return float(f.call(p.x, p.z)) if f.is_valid() else player.global_position.y
 
 

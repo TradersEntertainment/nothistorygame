@@ -12,6 +12,7 @@ const PATH := "res://scripts/level/kizak_cekme.gd"
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const YukTasi := preload("res://scripts/player/yuk_tasi.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 
 signal ilerledi(metre: float)      # iyi bir çekişten sonra (şimdiye kadarki yol)
 signal kutuk_cikti
@@ -184,7 +185,7 @@ func yerde(ileri: float, yan := 0.0, yuk := 0.0) -> Vector3:
 
 
 func zemin(x: float, z: float) -> float:
-	var f: Callable = a["zemin"]
+	var f := YerSor.bic(a["zemin"])      # ayar, yoksa bölümün zemini
 	if f.is_valid():
 		return float(f.call(x, z))
 	var k := Vector2i(roundi(x * 4.0), roundi(z * 4.0))
