@@ -860,7 +860,9 @@ func _collapse() -> void:
 	player.shake(1.0)
 	Audio.sfx("cave_in", -2.0)          # tavan çöker (top sesi çalıyordu)
 	player.frozen = true
-	if not Stage.fast():      # sarsıntıyla yarım adım geriler
+	if Stage.fast():      # bot kazı yüzüne yürümez: çöküş oyundaki yerinde denensin
+		player.global_position = Vector3(0.0, player.global_position.y, _face.position.z + 1.95)
+	else:      # sarsıntıyla yarım adım geriler
 		create_tween().tween_property(player, "global_position", Vector3(0.0, player.global_position.y, _face.position.z + 1.95), 0.35).set_trans(Tween.TRANS_SINE)
 		await _wait(0.36)
 	Vfx.dust(self, player.global_position + Vector3(0, 2.0, -1.6), 0.6)     # kameranın dibinde kocaman toz topları olmasın
@@ -959,6 +961,27 @@ func _nihat_kazar(kim: Person, hole: Vector3, delik: ShaderMaterial) -> void:
 		await _wait(0.75)
 
 
+## Deliğin üçgenleri ağdan da çıkar (yukarıdaki fenerin ışığı ve bakış delikten geçsin); kenarı malzeme kodu yuvarlar
+func _agdan_kes(g: MeshInstance3D, h: Vector3) -> void:
+	if not g.mesh is ArrayMesh or g.mesh.get_surface_count() != 1:
+		return
+	var dz: Array = g.mesh.surface_get_arrays(0)
+	var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+	var eski: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
+	var yeni := PackedInt32Array()
+	for k in range(0, eski.size(), 3):
+		var o: Vector3 = g.global_transform * ((ver[eski[k]] + ver[eski[k + 1]] + ver[eski[k + 2]]) / 3.0)
+		if o.y < 1.8 or Vector2(o.x - h.x, o.z - h.z).length() > 0.52:
+			yeni.append_array([eski[k], eski[k + 1], eski[k + 2]])
+	if yeni.size() == eski.size():
+		return
+	dz[Mesh.ARRAY_INDEX] = yeni
+	var ag := ArrayMesh.new()
+	ag.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
+	g.mesh = ag
+	g.set_meta("birlesik", true)      # kutusu deliği de kapsar: görüş denetimi üçgenlere bakar
+
+
 ## Tavanda, h'nin üstünde kazılmış delik: tavanın toprağı o yerde kesilir, üstünde akşam göğüne çıkan dar kuyu; arka yanında
 ## Nihat'ın çömeldiği çıkıntı. Döner: tavanın malzemesi (gedik.w: yarıçap)
 func _delik_ac(h: Vector3) -> ShaderMaterial:
@@ -976,6 +999,7 @@ func _delik_ac(h: Vector3) -> ShaderMaterial:
 		for g: MeshInstance3D in _tunnel.find_children("*", "MeshInstance3D", true, false):
 			if g.material_override == ortak:
 				g.material_override = m
+				_agdan_kes(g, h)
 		var yer := func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var r := 0.66 + 0.75 * maxf(0.0, -sin(a)) * smoothstep(0.2, 0.36, v) * lerpf(1.0, 0.55, smoothstep(0.5, 1.0, v)) + 0.10 * smoothstep(0.3, 0.6, v)
