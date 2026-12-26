@@ -22,6 +22,8 @@ const GATE_Z := -49.0
 const AGA_POS := Vector3(0.0, 0.0, -47.7)
 const START := Vector3(0.3, 0.0, -33.5)
 const CAMEL_POS := Vector3(-4.35, 0.0, -44.0)
+const ICERI_CIZGI := 1.75      # kapıdan bu kadar (m) geçen içeri girmiş sayılır; işaret 1,5 m daha içeride: işarete varan hep çizgiyi geçmiştir
+const ICERI_ISARET := 3.25
 const HASAN_EV := Vector3(-2.75, 0.0, GATE_Z - 0.4)
 const HUSEYIN_EV := Vector3(2.75, 0.0, GATE_Z - 0.4)
 ## Kuyruk: yolun solunda, Ağa'dan geriye tek sıra. Yürüyüş hattı (|x| < 1,3) açık
@@ -746,7 +748,7 @@ func _sabirsiz() -> void:
 	while no == _sabir_no and is_inside_tree() and is_instance_valid(aga):
 		aga.emote(["arms_cross", "sigh", "lean"][i % 3])
 		if i % 2 == 0:
-			Audio.sfx_at("land_thud", aga, -16.0, 1.5)
+			Audio.sfx_at("inis", aga, -18.5, 1.18)
 		i += 1
 		await _bekle(3.6)
 
@@ -903,7 +905,7 @@ func _tasin(son: Vector3) -> void:
 	await tw.finished
 	player.gravity_on = true
 	player.shake(0.2)
-	Audio.sfx("land_thud", -20.0, 1.2)
+	Audio.sfx("inis", -23.5, 1.07)
 	for g: Soldier in [hasan, huseyin]:
 		Stage.grip_release(g)
 		g.emote("nod")
@@ -975,14 +977,14 @@ func _kapidan_gir() -> void:
 	if GameState.autotest:
 		await Stage.walk_player(player, ic, 0.0, fatih.global_position + Vector3(0, 1.5, 0), 3.0)
 		return
-	hud.set_objective(tr("UI_OBJ10O_ICERI"), ic + Vector3(0, 0.2, 0), 1.4)
+	hud.set_objective(tr("UI_OBJ10O_ICERI"), _at(Vector3(0, 0, GATE_Z - ICERI_ISARET)) + Vector3(0, 0.2, 0), 1.4)
 	player.frozen = false
 	while player.global_position.z > GATE_Z + 2.3 or absf(player.global_position.x) > 2.4:
 		await get_tree().process_frame
 	await _aranir()
-	hud.set_objective(tr("UI_OBJ10O_ICERI"), ic + Vector3(0, 0.2, 0), 1.4)
+	hud.set_objective(tr("UI_OBJ10O_ICERI"), _at(Vector3(0, 0, GATE_Z - ICERI_ISARET)) + Vector3(0, 0.2, 0), 1.4)
 	player.frozen = false
-	while player.global_position.z > GATE_Z - 1.75 or absf(player.global_position.x) > 5.0:
+	while player.global_position.z > GATE_Z - ICERI_CIZGI or absf(player.global_position.x) > 5.0:
 		await get_tree().process_frame
 	player.frozen = true
 	hud.set_objective("")
@@ -1189,7 +1191,7 @@ func _twins_bump() -> void:
 	tw.tween_property(hasan, "global_position", a0.lerp(mid, 0.88), 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(huseyin, "global_position", b0.lerp(mid, 0.88), 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
-	Audio.sfx("kick_metal", -12.0, 0.8)
+	Audio.sfx("darbe", -11.5, 0.93)
 	for g: Soldier in [hasan, huseyin]:
 		g.set_meta("no_turn", true)      # sekerken arkasını dönmez
 		g.emote("surprise")
@@ -1289,7 +1291,7 @@ func _ceremony() -> void:
 
 
 func _open_gate() -> void:
-	Audio.sfx("wood_creak", -6.0, 0.9)        # ağır kapı kanatları
+	Audio.sfx("kapi_ahsap", 1.0, 0.96)        # ağır kapı kanatları
 	var tw := create_tween().set_parallel(true)
 	# Kanatlar avluya, içeri açılır: kapının önünde duran kimseyi süpürmez
 	tw.tween_property(_gate_l, "rotation:y", 1.5, 1.5 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_SINE)
