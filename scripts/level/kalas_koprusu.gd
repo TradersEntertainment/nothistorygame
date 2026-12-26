@@ -137,7 +137,7 @@ func _kisi() -> Node3D:
 
 
 func _yer(x: float, z: float) -> float:
-	var f: Callable = ayar["zemin"]
+	var f: Callable = preload("res://scripts/level/yer_sor.gd").bic(ayar["zemin"])
 	return float(f.call(x, z)) if f.is_valid() else global_position.y
 
 
@@ -289,6 +289,13 @@ func _don(k: Node3D, dt: float, aci := 0.0) -> void:
 	k.global_rotation.y = lerp_angle(k.global_rotation.y, atan2(d.x, d.z), clampf(dt * 8.0, 0.0, 1.0))
 
 
+## Önde duran öndeki yeri alır: listedeki sıra tersse kalas inerken baştakiyle sondaki yer değiştirip birbirinin içinden geçiyordu
+func _sirala(kisi: Array) -> Array:
+	var l := kisi.filter(func(k) -> bool: return is_instance_valid(k))
+	l.sort_custom(func(a: Node3D, b: Node3D) -> bool: return to_local(a.global_position).z < to_local(b.global_position).z)
+	return l
+
+
 func _basina(p: Vector3) -> Vector3:
 	return Vector3(p.x, _yer(p.x, p.z), p.z)
 
@@ -307,6 +314,7 @@ func ekip(kisi: Array, izin := Callable(), bekle := Callable()) -> void:
 
 
 func _getir(kisi: Array, t0: Node3D, bekle: Callable) -> void:
+	kisi = _sirala(kisi)
 	for i in kisi.size():
 		var y := t0.global_position + global_basis * Vector3(EKIP_YAN + 0.02, 0, EKIP_ARA[i])
 		Stage.walk_on_ground(kisi[i], y, _yer, HIZ_GELIS, t0.global_position + global_basis * Vector3(0, 0.3, EKIP_ARA[i]))
@@ -395,7 +403,7 @@ func _gotur(n: Node3D, kisi: Array, hedef: Vector3, sure: float) -> void:
 
 ## Kalas yere iner, kıyıdan sürülür: dizinin bütünü bir kalas boyu ileri gider
 func sur(n: Node3D, kisi: Array) -> void:
-	kisi = kisi.slice(0, EKIP_ARA.size())
+	kisi = _sirala(kisi.slice(0, EKIP_ARA.size()))
 	mesgul = true
 	var r := _siradaki()
 	var boy := float(ayar["boy"])
@@ -433,7 +441,7 @@ func sur(n: Node3D, kisi: Array) -> void:
 	dosenen += 1
 	Vfx.dust(get_parent(), _dosek.to_global((dizi[0] as Node3D).position + Vector3(0, 0.1, 0.4 - boy * 0.5)), 0.5)
 	Vfx.dust(get_parent(), to_global(Vector3(0, 0.1, _yaka())), 0.4)
-	Audio.sfx_at("land_thud", n, -2.0)
+	Audio.sfx_at("kalas", n, -7.0)
 	for k: Node3D in kisi:
 		YereIt.birak(k)
 		_yurut(k, "")

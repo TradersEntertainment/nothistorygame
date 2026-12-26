@@ -907,7 +907,7 @@ func _yoklama() -> void:
 			DostTepki.tehdit(get_tree(), Vector3(p.x + randf_range(-2.5, 2.5), p.y, p.z + randf_range(-3.0, 1.0)), "ok"))
 	await get_tree().create_timer(1.9, false).timeout
 	if player.kalkan.yukari:
-		Audio.sfx("pick_tap", -6.0, 1.6)
+		Audio.sfx("ok_tahta", -6.5, 1.21)
 		player.shake(0.15)
 	elif Vector2(player.global_position.x - p.x, player.global_position.z - p.z).length() < 3.0:
 		player.hurt(6.0, Vector3(p.x, _sur_ust_y(), _sur_dis_z()), true)
@@ -942,7 +942,7 @@ func _give_cymbal() -> void:
 		EsyaModel.k38_el(hand, "zil", _zil_yer(sx))      # G38
 	Props.strip_outlines(_cymbal)
 	_zil_tut(false)
-	Audio.sfx("kick_metal", -10.0, 1.6)
+	Audio.sfx("zil", -8.5, 1.21)
 
 
 ## Gerçek zilin yeri: çukur yüzler birbirine bakar, kubbe ve kayış dışarıda ve biraz bize dönük; kayış dik (yumruk sarar)
@@ -1079,7 +1079,7 @@ func _march() -> void:
 						player.hurt(20.0, Vector3(p.x, _sur_ust_y(), _sur_dis_z()))
 						player.stagger(0.5)
 					else:
-						Audio.sfx("pick_tap", -6.0, 1.6)      # oklar hasıra saplanır
+						Audio.sfx("ok_tahta", -6.5, 1.21)      # oklar hasıra saplanır
 						_stick_arrows()
 		if t > 120.0:
 			break
@@ -1123,7 +1123,7 @@ func _strike(good: bool) -> void:
 		else:
 			tw.tween_property(_cymbal, "scale", Vector3(0.45, 1.0, 1.0), 0.05)
 			tw.tween_property(_cymbal, "scale", Vector3.ONE, 0.12)
-	Audio.sfx("kick_metal", -6.0 if good else -12.0, 1.8 if good else 1.1)
+	Audio.sfx("zil", -4.5 if good else -10.5, lerpf(1.0, 1.8 if good else 1.1, 0.35))
 	Audio.sfx("drum_boom", -8.0, 1.0)
 	if good:
 		Vfx.dust(self, player.global_position + Vector3(0, 1.3, -0.8), 0.15)
@@ -1235,7 +1235,7 @@ func _plank_phase() -> void:
 	_soz([["SPK_TOLGA", "D37O_T_PLANK"]])
 	# Kalastan geç: A/D dengede tutar; ibre kenara giderse düşülür. Düşen hendekten tırmanır.
 	_kx = _kopru.yol_x() if _ekip_var else 0.0
-	hud.set_objective(tr("UI_OBJ37O_CROSS"), Vector3(PLANK_X, _far_y() + 1.0, FAR_Z))
+	hud.set_objective(tr("UI_OBJ37O_CROSS"), Vector3(PLANK_X, _far_y() + 1.0, FAR_Z - 1.5))      # iş FAR_Z + 0,2'de biter: işaret çizginin ötesinde
 	player.enable_climb([Rect2(-32.0, 14.0, 64.0, 98.0)])
 	balance.show_keys = true
 	var gust := 0.0
@@ -1274,7 +1274,7 @@ func _plank_phase() -> void:
 				ok_yan = -1.0 if randf() < 0.5 else 1.0
 				ok_var = 0.55
 				assault.volley(Vector3(p.x + ok_yan * 0.8, 0.0, p.z - 0.9), 0.35, 3, false, 0.8)
-				Audio.sfx("whoosh_fly", -8.0, 1.3)
+				Audio.sfx("ok_gec", -3.5, 1.10)
 			if ok_var > 0.0:
 				ok_var -= dt
 				if ok_var <= 0.0:
@@ -1299,7 +1299,7 @@ func _plank_phase() -> void:
 				var yan := signf(_bal)
 				player.global_position.x = PLANK_X + yan * 1.2
 				_bal = 0.0
-				Audio.sfx("land_thud", -2.0, 0.7)
+				Audio.sfx("inis", -6.5, 0.90)
 				hud.bark("SPK_AZAPBASI", "D37O_AB_FALL", 3.0)
 				await get_tree().create_timer(1.0, false).timeout
 				player.hurt(20.0, Vector3.INF, true)
@@ -1598,14 +1598,14 @@ func _dibinde_dur(dt: float) -> void:
 	_it_t = 1.6
 	kim.call("face_toward", p)
 	kim.call("set_activity", "thrust_b")
-	Audio.sfx("whoosh_fly", -6.0, 0.8)
+	Audio.sfx("iska", -4.5, 0.93)
 	get_tree().create_timer(0.7, false).timeout.connect(func():
 		if is_instance_valid(kim) and kim.get("activity") == "thrust_b":
 			kim.call("set_activity", ""))
 	await get_tree().create_timer(0.22, false).timeout
 	if player.is_down or player.frozen or phase != "stockade":
 		return
-	Audio.sfx("kick_metal", -4.0, 0.8)
+	Audio.sfx("kilic_kalkan", -3.5, 0.93)
 	Fx.trauma(0.4)
 	if not player.kalkan.yukari:
 		player.hurt(8.0, kim.global_position + Vector3(0, 1.4, 0), true)
@@ -2048,7 +2048,7 @@ func _silah_al(k: int) -> void:
 	await get_tree().create_timer(0.45, false).timeout
 	if is_instance_valid(y):
 		y.queue_free()
-	Audio.sfx_at("kick_metal", w, -14.0, 1.5)
+	Audio.sfx_at("zirh", w, -12.5, 1.18)
 	w.equip("sword_shield")
 	await get_tree().create_timer(0.25, false).timeout
 	if is_instance_valid(w) and w.rig:
@@ -2074,7 +2074,7 @@ func _kilic_uzat() -> void:
 	if is_instance_valid(_tkilic):
 		_tkilic.queue_free()
 	player.hand_gesture("throw")
-	Audio.sfx("sword_clash", -14.0, 1.6)
+	Audio.sfx("kilic_cek", -8.0, 1.21)
 	get_tree().create_timer(0.6 if not GameState.autotest else 0.05, false).timeout.connect(func():
 		if is_instance_valid(turgut):
 			turgut.remove_meta("veriyor")
@@ -2203,7 +2203,7 @@ func _throw_hook() -> void:
 		tw.tween_interval(1.6)
 		tw.tween_callback(_clear_hook)
 	else:
-		Audio.sfx("kick_metal", -6.0, 1.4)       # "klank": kanca çembere takıldı
+		Audio.sfx("kanca", -4.5, 1.14)       # "klank": kanca çembere takıldı
 		Vfx.dust(self, at, 0.2)
 
 
@@ -2470,7 +2470,7 @@ func _heave(good: bool) -> void:
 		if is_instance_valid(_baltaci) and not _baltaci.has_meta("stage_walk"):
 			_balta_vur(true)
 		else:
-			Audio.sfx("cloth", -8.0, 1.3)      # ip gevşer: boşa giden çekiş de duyulur
+			Audio.sfx("ip_sur", -1.0, 1.10)      # ip gevşer: boşa giden çekiş de duyulur
 		return
 	_pull += 1
 	# Azaplar oyuncuyla birlikte geriye yaslanır; her biri kendi gecikmesiyle (aynı fazda değil)
@@ -2519,7 +2519,7 @@ func _topple(i: int) -> void:
 		b.rotation.y = yan * k, 0.0, 1.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		Vfx.dust(self, to, 1.4)
-		Audio.sfx("land_thud", -2.0, 0.6)
+		Audio.sfx("fici", -7.5, 0.86)
 		# Kapağı açılır, toprak dökülür
 		_toprak_dok(to.x + (0.0 if sur.eski_mi else signf(yan) * 0.45), to.z + 1.1, 0.85 if sur.eski_mi else 0.7, 7 + i))
 	_orgu_goc(i)
@@ -2564,13 +2564,13 @@ func _orgu_goc(i: int) -> void:
 	var tw := n.create_tween()
 	tw.tween_interval(0.3)
 	tw.tween_callback(func():
-		Audio.sfx("wood_creak", -2.0, 0.7)
+		Audio.sfx("tahta_kir", 4.0, 0.90)
 		Vfx.dust(self, n.position + Vector3(0, 0.8, 0.3), 1.6))
 	tw.tween_property(n, "rotation:x", PI * 0.5 + _yamac_egimi(n.global_position), 0.75).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(n, "rotation:y", randf_range(-0.12, 0.12), 0.75)
 	tw.tween_callback(func():
 		Vfx.dust(self, n.position + Vector3(0, 0.1, 1.0), 1.2)
-		Audio.sfx("land_thud", -3.0, 0.85)
+		Audio.sfx("tahta_kir", -8.5, 0.95)
 		Fx.trauma(0.25))
 	if i < _orgu_toprak.size():
 		var tt := _orgu_toprak[i].create_tween()
@@ -2664,7 +2664,7 @@ func _tas_dustu(yer: Vector3, n: Node) -> void:
 	if is_instance_valid(_tas_gol):
 		_tas_gol.queue_free()
 	Vfx.dust(self, yer, 0.8)
-	Audio.sfx("land_thud", -4.0, 1.0)
+	Audio.sfx("tas", -9.0)
 	for k in 4:
 		var c := EsyaModel.tas(self, 0.09, yer + Vector3(0, 0.12, 0))
 		var ct := c.create_tween()
@@ -2991,7 +2991,7 @@ func _takviye(kazandi: bool) -> void:
 		Stage.walk_on_ground(giust, Vector3(g.x, 0, BARREL_Z - 1.55), _ic_y, 2.2, player.global_position)
 	await get_tree().create_timer(2.3 if not GameState.autotest else 0.4, false).timeout
 	# Kalkan duvarı bir adım yürür: gedikteki oyuncu geri itilir, bölük yüzü düşmanda geriler
-	Audio.sfx("kick_metal", -3.0, 0.75)
+	Audio.sfx("kalkan_darbe", -2.5, 0.91)
 	Fx.trauma(0.35)
 	_vurulan_dusur()
 	if player.global_position.z < BARREL_Z + 1.4 and not GameState.autotest:
@@ -3277,14 +3277,14 @@ func _drag() -> void:
 				_slipping = -1.0
 				_slip_t = randf_range(5.0, 7.0)
 				hud.set_prompt("")
-				Audio.sfx("cloth", -8.0, 1.2)
+				Audio.sfx("bez", -1.0, 1.07)
 			elif _slipping > 1.0:
 				_slipping = -1.0
 				_slip_t = randf_range(5.0, 7.0)
 				slips += 1
 				hud.set_prompt("")
 				kay = 2.0
-				Audio.sfx("cloth", -4.0, 0.7)
+				Audio.sfx("bez", 3.5, 0.90)
 		if kay > 0.0:      # kızak yamaçtan geri kayar (bir karede 2 m sıçrıyor, oyuncuyu da çekiyordu)
 			var g := minf(kay, dt * 4.0)
 			kay -= g
@@ -3475,7 +3475,7 @@ func _throw_pot(at: Vector3) -> void:
 		pot.queue_free()
 		if is_instance_valid(mark):
 			mark.queue_free()
-		Audio.sfx("explosion_small", -6.0, 1.1)
+		Audio.sfx_at("tutus", a1, -2.0, 0.95, 6.0, 60.0)
 		for k in 5:
 			var sh := Props.ball(self, 0.08, at + Vector3(0, 0.3, 0), Color("8a5a3a"), Vector3.ONE, 4)
 			var st := sh.create_tween()
@@ -3653,7 +3653,7 @@ func _on_interact(id: String) -> void:
 				tw.tween_callback(func():
 					Vfx.dust(self, Vector3(PLANK_X, 0.1, FAR_Z), 0.6)
 					Vfx.dust(self, Vector3(PLANK_X, 0.1, EDGE_Z), 0.6)
-					Audio.sfx("land_thud", -2.0, 0.8))
+					Audio.sfx("kalas", -7.5, 0.93))
 				_plank_down = true
 				for i in 3:
 					squad[i].position = Vector3(PLANK_X + [-1.4, 1.4, 2.4][i], 0.0, EDGE_Z + 1.6 + i * 0.6)
