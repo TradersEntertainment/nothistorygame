@@ -29,6 +29,7 @@ var _ib_hedef := 0.8
 var _ritim_son := 9.0
 var _ritim_hedef := 0.5
 var _ritim_bas := false
+var ritim_var := false
 var _npc := {}
 # ilerleme
 var _iz := ""
@@ -317,8 +318,10 @@ func _uyari(qte: String) -> bool:
 func _olcer() -> bool:
 	var ham: String = b.hud._objective.text if b.hud._objective_box.visible else ""
 	var baska := ham.contains("(E)") and not ham.containsn("space")      # hedef başka iş istiyor (28o: önce kütük): ritme basmaz
+	ritim_var = false
 	for m in b.get_tree().get_nodes_in_group("ritim_olcer"):
 		if m.enabled and not m.bekle and not baska:
+			ritim_var = true
 			if _vakti(m.phase, 0.81, 0.05):
 				b.bas(KEY_SPACE)
 				b.zipla_t = b.t
@@ -387,6 +390,19 @@ func soze_bak(dt: float) -> bool:
 	return true
 
 
+## Ritim işi sürüyor (Space): işaret 9 m'den yakınsa yerinden kıpırdamaz, oraya bakar
+func ritimde(dt: float) -> bool:
+	if not ritim_var:
+		return false
+	var h: Variant = b._hedef()
+	if h is Vector3 and b.pl.global_position.distance_to(h) > 9.0:
+		return false
+	b._yurume_birak()
+	if h is Vector3 and b.pl.global_position.distance_to(h) > 1.5:
+		b._bak(h, clampf(dt * 3.0, 0.02, 0.3))
+	return true
+
+
 ## Yeni istem görününce en çok 1,2 sn durur (tepki süresi ve basış)
 func istem_bekle(istem: String) -> bool:
 	if istem != _bekle_ad:
@@ -398,13 +414,18 @@ func istem_bekle(istem: String) -> bool:
 ## Hedefin dibinde: 5 sn istem çıkmazsa bulgu yazar ve geriler. Doğru dönerse gerileme başlar
 func dibinde(h: Vector3) -> bool:
 	geri = false
-	if b.hud._prompt.visible or b.hud.line_open or b.tuslar.has(KEY_E):
+	if b.hud._prompt.visible or b.tuslar.has(KEY_E):
 		_dip_t = -1.0
 		return false
 	if _dip_t < 0.0 or _dip_h.distance_to(h) > 1.5:
 		_dip_t = b.t
 		_dip_h = h
-	if b.t - _dip_t < 5.0:
+	var d: Vector3 = b._odak(h) - b.pl.global_position
+	if Vector2(d.x, d.z).length() < 0.75 and b.t - _dip_t > 1.0:      # tam üstünde duruyor: bir adım geriler (bulgu değil)
+		_dip_t = -1.0
+		geri = true
+		return true
+	if b.t - _dip_t < 5.0 or b.hud.line_open:
 		return false
 	_dip_t = -1.0
 	b.yaz("DIBINDE_ISTEM_YOK", "hedefin dibinde 5 sn duruldu, istem çıkmadı, ne yapılacağı yazmıyor", b.hedef_ad)

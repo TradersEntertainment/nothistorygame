@@ -354,7 +354,7 @@ func _oyna(dt: float) -> void:
 	if _dovus():
 		return
 	if beceri != null:
-		if beceri.saskin(dt) or beceri.soze_bak(dt):
+		if beceri.saskin(dt) or beceri.ritimde(dt) or beceri.soze_bak(dt):
 			return
 		if istem != "" and beceri.istem_bekle(istem):      # istemi gören durur, basar; yanından geçip gitmez
 			_yurume_birak()
