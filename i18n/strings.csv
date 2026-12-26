@@ -10887,10 +10887,10 @@ UI_OBJ23_DINLE2,Dinle: İmparator cevap veriyor,Listen: the Emperor is answering
 UI_OBJ23_DINLE3,Dinle: elçi sana alçak sesle bir şey söylüyor,Listen: the envoy has a quiet word for you
 UI_OBJ23_PHOTO2,Kapıya doğru geri çekil: İmparator'la elçiyi aynı kareye al,Step back towards the door: get the Emperor and the envoy in one frame
 UI_23_KAPI,Görüşme bitmeden salondan çıkılmaz,No one leaves the hall before the audience is over
-UI_C23_1_T,"Şehri verirse ona Mora, halka can ve mal. Kılıçla alınırsa söz yok.","If he yields: the Morea for him, life and goods for the people. By the sword, no promises."
+UI_C23_1_T,"Verirse ona Mora, halka can ve mal. Zorla alınırsa söz yok.","If he yields: Morea, life and goods. By force: no promises."
 UI_C23_1_S,"Sultan şehri çok beğenmiş, biraz ısrarcı.",The Sultan likes the city very much. He is a little insistent.
 UI_C23_1_A,"Şehri verirse ona Mora, şehre de yangın poliçesi.","If he yields: the Morea for him, and a fire policy for the city."
-UI_C23_2_T,"Vergi olur, toprak konuşulur. Şehir verilmez; ölmeyi göze almışlar.","Tribute, yes; land, they will talk. Not the city: they would rather die."
+UI_C23_2_T,"Vergi olur, toprak konuşulur. Şehir verilmez, ölseler de.","Tribute yes, land perhaps. The city never: they'd die first."
 UI_C23_2_S,"İmparator düşünecek, biraz zaman istiyor.",The Emperor will think about it. He needs a little time.
 UI_C23_2_A,"Şehir verilmez, ama yarı yarıya bir orta yol bulunur.","Not the city, but half and half: a middle way can be found."
 UI_C23_3_T,"Bu son teklifmiş, Sultan kararlı.",This is the last offer. The Sultan is resolved.
@@ -11325,3 +11325,81 @@ UI_K15_DEGDIR,Fitili değdir (E),Touch it off (E)
 UI_K15_DOSYA,DOSYA 1815-N · BEKLEMEDE. İlk topu kim attı? [kaynak belirtilmeli],FILE 1815-N · PENDING. Who fired the first shot? [citation needed]
 UI_OBJ44B_CIK,W'yi basılı tut: kuyudan kilere tırman,Hold W: climb the well to the cellar
 UI_OBJ44B_CIK_PAD,Sol çubuğu ileri it: kuyudan kilere tırman,Push the left stick up: climb the well to the cellar
+SPK_FR_CAVUS,Fransız Çavuş,French Sergeant
+SPK_FR_ER,Fransız Er,French Private
+K16_01,"Nihat Bey, bu kapının arkasında küçücük askerler var! Maket mi bunlar?","Mr Nihat, there are tiny little soldiers behind this door! Is it a model village?"
+K16_02,"18 Haziran 1815, Waterloo. Maket değil. Lütfen eğilmeyin, Tolga Bey.","18 June 1815. Waterloo. It is not a model. Please don't lean, Mr Tolga."
+K16_03,"Eğilmiyorum, bakıyorum. Aa, bu sizin salondaki Napolyon değil mi? Aa, a-aaah!","I'm not leaning, I'm looking. Hang on, isn't that the Napoleon from your waiting room? Whoa, whoa, aaah!"
+K16_04,Tuttum sizi. ... Şapkamı da tutayım.,Got you. ... And my hat.
+K16_05,Nihat Bey... çamur yuttum. 1815 çamuru.,Mr Nihat... I've swallowed mud. 1815 mud.
+K16_06,Tükürün. Tarihî eser.,Spit it out. It's a historical artefact.
+K16_07,Siz niye ayaktasınız?,How come you're still standing?
+K16_08,"Yönetmelik. Denetçi düşmez, iner.",Regulations. An inspector doesn't fall. He arrives.
+K16_09,Kıpırdamayın! Kimsiniz siz?,Don't move! Who are you?
+K16_10,"Durun, ateş etmeyin! Sigortacıyım ben, sigortacı!","Wait, wait, don't shoot! I'm in insurance! Insurance!"
+K16_11,Sigortacı mı? Kimin askeri o?,Insurance? Whose army is that?
+K16_12,Kimsenin! Başınıza bir şey gelirse parasını veriyoruz!,"Nobody's! If something happens to you, we pay out!"
+K16_13,Çavuşum... başımıza ne gelecekmiş ki?,Sergeant... what's going to happen to us?
+K16_14,Nihat Bey... bunlar bilmiyor.,Mr Nihat... they don't know.
+K16_15,Biz de söylemeyeceğiz.,And we're not telling them.
+K16_16,"Denetçi Nihat Zamanoğlu, Zaman Bürosu. Rutin bir denetim. Tüfekler bakımlı mı, çavuş?","Inspector Nihat Zamanoğlu, the Time Bureau. A routine inspection. Are those muskets properly maintained, Sergeant?"
+K16_17,Bakımlı tabii! Nişan al!,Of course they are! Take aim!
+K16_18,"Nihat Bey, sözleşmede ölmek var mıydı?","Mr Nihat, was dying in the contract?"
+K16_19,Büro personeli ölmez. Madde 9. Geç kalır.,Bureau staff do not die. Article 9. They run late.
+K16_20,Ne kadar geç?,How late?
+K16_21,Bu mesafeden... epey.,At this range... quite.
+K16_22A,Ceketimi buruşturuyorsunuz.,You're creasing my jacket.
+K16_22B,"İlk ay bizden! Bakın, ilk ay bizden!","First month's free! Look, the first month's on us!"
+K16_22C,Eğilme! Dik dur da vuralım!,No ducking! Stand up straight and be shot!
+K16_23,Ateş!,Fire!
+K16_24,"Gece yağmur yağdı, çavuşum.","It rained last night, Sergeant."
+K16_25,"Sekiz tüfek, yedi arıza. Sekizincisi de tartışılır.","Eight muskets, seven faults. The eighth is debatable."
+K16_26,"Yürüyün! İmparator karar versin! Tüfeklere bakmayın, yürüyün!","Move! Let the Emperor decide! Don't look at the muskets, just move!"
+K16_27,"Yaşıyorum! Nihat Bey, yaşıyorum!","I'm alive! Mr Nihat, I'm alive!"
+K16_28,Görüyorum. Geç kalmadınız.,So I see. You're not running late.
+K16_29,"Sigortacı, ayağım dünden beri ıslak. O da giriyor mu?","Insurance man, my foot's been wet since yesterday. Does that count?"
+K16_30,Islak ayak pakette yok. Ama sana bir çift çorap yazarım.,Wet feet aren't in the package. But I'll put you down for a pair of socks.
+K16_31,"Yazmayın, Tolga Bey.","You will not, Mr Tolga."
+K16_32,Kim bunlar?,Who are these two?
+K16_33,"Biri denetçi, İmparatorum. Öbürü ölene para veriyormuş.","One's an inspector, Sire. The other one pays people for dying."
+K16_34,Kolları var mı? Güzel. Şu topu çamurdan çıkarsınlar.,Have they got arms? Good. They can get that gun out of the mud.
+K16_35,"Denetçi tarihî eşyaya dokunamaz. Geçici tanık dokunabilir. Buyurun, Tolga Bey.","An inspector may not touch historical objects. A temporary witness may. After you, Mr Tolga."
+K16_36,Sözleşmede top itmek yoktu!,There was nothing in the contract about pushing cannons!
+K16_37,"Kırk ikinci sayfa, dipnot. 'Ve benzeri işler.'","Page forty-two, footnote. 'And similar duties.'"
+K16_38,Bir el atsanız?,Fancy giving me a hand?
+K16_39,Not tutuyorum.,I'm taking notes.
+K16_40,"Gülle sekerse yer kuru, saldırırım. Saplanırsa beklerim. Üç sekme isterim.","If the ball bounces, the ground is dry and I attack. If it sticks, I wait. I want three bounces."
+K16_41,"Saplandı! İyi mi bu, kötü mü?",It's stuck! Is that good or bad?
+K16_42,Kayıtlara uygun. Demek ki iyi.,"It matches the records. So, good."
+K16_43,Şile'de taş sektirirdim ben. Alçaktan atacaksın.,I used to skip stones back in Şile. You've got to throw it low.
+K16_44,Suya mı atsam?,What if I aim for the water?
+K16_45,"Suya atmayın, Tolga Bey.","Do not aim for the water, Mr Tolga."
+K16_46,Sekiyor işte!,See? It's bouncing!
+K16_47,Üç sekme! Demek kurumuş. Saldırı başlasın!,"Three bounces! It's dry, then. Begin the attack!"
+K16_48,"Suda sekti, Majesteleri. Su genellikle ıslaktır.","It bounced off water, Your Majesty. Water tends to be wet."
+K16_49,"Kuru dedim! Bir daha atın, yakından göstereyim. Namluyu ben çeviririm.","I said dry! Fire again, I'll show you up close. I'll turn the barrel myself."
+K16_50,Kayıtlarda saldırı on bir buçukta. Saat daha on buçuk. Bu sapma size ait.,The records say the attack starts at half past eleven. It's only half past ten. This deviation is yours.
+K16_51,"Müşteri üç sekme istedi, üç sekme verdim!","The client asked for three bounces, so I gave him three bounces!"
+K16_52,Düzeltin.,Fix it.
+K16_53,Sekizinci tüfek 'pıf' demişti ya... Barut ıslaktı!,"That eighth musket went 'pfft', remember? The powder was wet!"
+K16_54,"Nihat Bey, şapkanızı tutun.","Mr Nihat, hold on to your hat."
+K16_55,Ben bir şey görmedim. Şapkamı tutuyorum.,I saw nothing. I'm holding my hat.
+K16_56,Toprak... ıslak. Bekleriz.,The ground... is wet. We wait.
+K16_57,Bir saat var. Beklemek de iştir. Saati siz kurun.,We have an hour. Waiting is work too. You wind the watch.
+K16_58,Sigortacı... Sabah söylemedin. Başımıza ne gelecek?,"Insurance man... You didn't say, this morning. What's going to happen to us?"
+K16_59,"... Top sesi duyunca eğil. Çavuş ne derse desin, eğil. Olur mu?","... When you hear the cannon, duck. Whatever the sergeant says, you duck. All right?"
+K16_60,Olur. Çorabı da unutma.,All right. Don't forget the socks.
+K16_61,"Söylemeyecektik, Tolga Bey.","We weren't going to tell them, Mr Tolga."
+K16_62,Bir şey söylemedim ki. Eğil dedim.,I didn't tell him anything. I said duck.
+K16_63,... Duymadım.,... I didn't hear it.
+K16_64,"Kurudu. İlk top sizin, sigortacı bey.","It has dried. The first shot is yours, insurance man."
+K16_65,On bir buçuk. Kayıtlara uygun.,Half past eleven. It matches the records.
+K16_66,"Kalk, bizim top o!","Get up, that one was ours!"
+K16_67,"Olsun, çavuşum.","Still counts, Sergeant."
+K16_68,Nihat Bey... Bu izler bizimmiş!,Mr Nihat... those footprints were ours!
+K16_69,Kırk yıldır bu izler için tutanak tutuyorum.,Forty years I've been filing reports on those footprints.
+K16_70,Dosya 1815-T. İlk topu kim attı? Kaynak belirtilmeli.,File 1815-T. Who fired the first shot? A source must be cited.
+K16_71,Ben attım!,I did!
+K16_72,Karesi var mı?,Do you have a picture?
+K16_73,Elimde fitil vardı.,My hands were full. I was holding the fuse.
+K16_74,Güvenilir kaynak değil.,Not a reliable source.

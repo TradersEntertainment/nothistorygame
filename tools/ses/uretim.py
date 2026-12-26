@@ -7,15 +7,19 @@ from diyalog import *
 _E="" if DIL=="tr" else "_"+DIL; HAM=f"D:/oyun_gecici/ses_ham{_E}/"; GUN=f"C:/oyun/ses/ham{_E}.jsonl"; os.makedirs(HAM,exist_ok=True); KIL=threading.Lock()
 # Haritadaki yanlis konusmacilar (oyun kodundan dogrulandi)
 KIM={**{k:"SPK_EMPEROR" for k in HAR if re.match(r"D12B_K_DONE_(GEDIK|OMUZ|UYARI|NOBET|SON_1)",k)},"D6_URBAN_POWERBANK_T":"SPK_TOLGA","CL_BARK_HALT":"SPK_CITY_GUARD","CL_BARK_CURFEW":"SPK_CITY_GUARD",
- "D18_HA_01":"SPK_HASAN","D18_HA_01_NOFEZ":"SPK_HASAN","D18_N_01":"SPK_NIHAT","D18_N_01_CAPTIVE":"SPK_NIHAT",**{k:"SPK_AGENT2" for k in HAR if k.startswith("D8_A_CAUGHT_2") and k!="D8_A_CAUGHT_2_EMPTY"}}
+ "QUEST_FORMS_DONE":"SPK_NIHAT","QUEST_SEYYAH_DONE":"SPK_NIHAT","QUEST_PERCH_DONE":"SPK_NIHAT","D18_HA_01":"SPK_HASAN","D18_HA_01_NOFEZ":"SPK_HASAN","D18_N_01":"SPK_NIHAT","D18_N_01_CAPTIVE":"SPK_NIHAT",**{k:"SPK_AGENT2" for k in HAR if k.startswith("D8_A_CAUGHT_2") and k!="D8_A_CAUGHT_2_EMPTY"}}
 for _k,_s in KIM.items(): HAR[_k]["konusmaci"]=_s
 def okunur(m):      # yaziyla sozun farki: %14 -> yuzde on dort, MO -> milattan once
-    if DIL=="en": m=re.sub(r"(\d)\s?%",r"\1 percent",m); return m.replace("±0","plus or minus zero")
+    if DIL=="en": m=re.sub(r"(\d)\s?%",r"\1 percent",m); m=re.sub(r"\b(\d+)/(\d+)\b",r"\1 of \2",m); return m.replace("±0","plus or minus zero")
     m=re.sub(r"%\s?(\d+)",r"yüzde \1",m); m=re.sub(r"\bMÖ\b","milattan önce",m); m=re.sub(r"\bMS\b","milattan sonra",m); m=m.replace("±0 sn","artı eksi sıfır saniye"); return re.sub(r"\bQ2\b","ikinci çeyrek",m)
 Y={}
 for f in sorted(glob.glob("C:/oyun/ses/metin/y[1-9].json")):
     for d in json.load(open(f,encoding="utf-8")): Y[d["k"]]=d
-def soz(k): return Y.get(k,{}).get(DIL) or HAR[k][DIL]
+YE={}      # Ingilizce sozlerin dogallasan hali (metin/ye1-6.json); okunusta y*.json'un "en" alanindan once gelir
+if DIL=="en":
+    for f in sorted(glob.glob("C:/oyun/ses/metin/ye[1-9].json")):
+        for d in json.load(open(f,encoding="utf-8")): YE[d["k"]]=d["en"]
+def soz(k): return YE.get(k) or Y.get(k,{}).get(DIL) or HAR[k][DIL]
 def harfle(m): return m if DIL=="en" else VG.tr_respell(VG.tr_rakamsiz(VG.tr_caps(m)),"eleven_v3")
 SESLI=re.compile(r"\w"); MES={r["anahtar"]:r["mesafe"] for r in csv.DictReader(open("C:/oyun/ses/MESAFE.csv",encoding="utf-8"))}
 def ton(k):      # uzaktan seslenen seslenir, fisildayan fisildar (yazarin yonergesi baska olsa da)
