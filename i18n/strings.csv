@@ -10944,3 +10944,5 @@ UI_PROMPT41O_SEHPA,E: tahta kılıcı bırak,E: put the wooden sword back
 UI_OBJ33O_BEKLE,Bekle: öndeki işçi merdivende,Wait: the workman ahead is on the ladder
 UI_OBJ10G_KUREK,Kaptan kürek uzatıyor: al,The captain is handing you an oar: take it
 UI_PROMPT10G_KUREK,[E] Küreği al,[E] Take the oar
+UI_OBJ30O_SURUN,Merdivene sürün (W): bölük oradan inecek,Crawl to the ladder (W): the company will come down there
+UI_OBJ30O_TUTUN,Basamağa tutun: kalkmayı dene,Grab a rung: try to get up

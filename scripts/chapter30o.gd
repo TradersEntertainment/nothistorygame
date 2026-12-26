@@ -845,6 +845,8 @@ func _wall_fight() -> void:
 	await Stage.approach(emperor, emperor.get_parent().to_global(eto), 0.0, 1.5)
 	if fell or GameState.autotest:
 		player.face(emperor.global_position + Vector3(0, 1.6, 0))
+	if fell:      # mazgaldan dışarı eğilip aşağı bakar: dişlerin ardında yalnız başı seçiliyordu
+		create_tween().tween_property(emperor, "rotation:x", 0.42, 0.05 if Stage.fast() else 0.8).set_trans(Tween.TRANS_SINE)
 	var target := Node3D.new()
 	emperor.add_child(target)
 	target.position = Vector3(0, 1.6, 0)
@@ -876,9 +878,12 @@ func _wall_fight() -> void:
 	hud.set_objective("")
 	if fell:      # yerde yatarken: İmparator seslenince yukarısı dolar, söz beklenmez
 		if not Stage.fast():      # gözünü ondan ayırmaz: konuşurken seçilsin (karanlık surda otuz piksellik bir gölgeydi)
-			player._fov_to(0.5, 1.2)
-			Stage.oyuncu_don(player, emperor.global_position + Vector3(0, 1.3, 0), 1.0)
-		hud.say_chain([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01", _takviye]])
+			player._fov_to(0.6, 1.0)
+			_yakin_bakis = true
+			Stage.oyuncu_don(player, emperor.global_position + Vector3(0, 1.3, 0), 0.8)
+			_kalk_olur = true
+			hud.set_objective(tr("UI_OBJ30O_SURUN"), ladder.point_at(1.0))
+		hud.soz_akisi([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01", _takviye]], {"is": true})      # E kalkmanındır
 		while _takviye_hal == 0:
 			await get_tree().process_frame
 		return
@@ -1219,6 +1224,7 @@ func _surdan_at(rakipler: Array) -> void:
 			if Vector2(g.global_position.x - yer.x, g.global_position.z - yer.z).length() < 0.5:
 				break
 			g.path.assign([yer])
+			_cevre_ac(g)
 			_goz_cevir(g.global_position + Vector3(0, 1.4, 0), clampf(get_process_delta_time() * 7.0, 0.0, 1.0))
 		if is_instance_valid(g):
 			g.path.clear()
@@ -1230,6 +1236,7 @@ func _surdan_at(rakipler: Array) -> void:
 				await get_tree().process_frame
 				if not get_tree().paused:
 					t += get_process_delta_time()
+					_cevre_ac(g)
 					_goz_cevir(g.global_position + Vector3(0, 1.4, 0), clampf(get_process_delta_time() * 10.0, 0.0, 1.0))
 			Audio.sfx("land_thud", -2.0, 0.9)
 			Audio.sfx("kick_metal", -8.0, 0.8)
@@ -1248,6 +1255,25 @@ func _surdan_at(rakipler: Array) -> void:
 	hud.say_chain([["SPK_TOLGA", "D30O_T_LOST_TOWER" if kulede else "D30O_T_LOST"]])
 
 
+## Diz çöken oyuncunun burnunun dibindekiler (yanındaki azaplar) bir adım açılır: kameraya yirmi santimdeki kol kadrajın üçte
+## birini kapatıyor, tekmeyi atan görünmüyordu
+func _cevre_ac(g: Node3D) -> void:
+	var c := player.global_position
+	var adim := 3.4 * get_process_delta_time()
+	for n in get_tree().get_nodes_in_group("persons"):
+		var k := n as Node3D
+		if k == null or k == g or not k.is_visible_in_tree() or absf(k.global_position.y - c.y) > 1.5:
+			continue
+		var a := k.global_position - c
+		a.y = 0.0
+		if a.length() > 1.3:
+			continue
+		var yon := a.normalized() if a.length() > 0.05 else Vector3.LEFT
+		if is_instance_valid(g) and yon.dot((g.global_position - c).normalized()) > 0.6:      # tekmecinin önünden de çekilir
+			yon = yon.cross(Vector3.UP)
+		k.global_position += Vector3(yon.x * adim, 0, 0 if absf(yon.x) > 0.4 else -adim)
+
+
 ## Bakış bir noktaya döner (k: bu karedeki pay)
 func _goz_cevir(q: Vector3, k: float) -> void:
 	var to := q - player.camera.global_position
@@ -1263,7 +1289,7 @@ func _fall_off(lost := true, atan: Node3D = null) -> void:
 	var p := player.global_position
 	var on_tower := p.y > Blachernae.WALK_Y + 3.0
 	var face_z := Blachernae.WALL_Z1 + (8.0 + 0.6 if on_tower else 0.6)
-	var land := BUSH
+	var land := BUSH + Vector3(0, 0, -0.75)      # çalının sur yanındaki dalları: ortasına inince gözü çalının koyu çekirdeği kapatıyordu
 	# Önce dış kenara savrulur (mazgalın üstünden), sonra düşer
 	var edge := Vector3(lerpf(p.x, land.x, 0.3), p.y + 0.8, face_z)
 	var bak := atan.global_position + Vector3(0, 1.4, 0) if is_instance_valid(atan) else Vector3(p.x, p.y + 1.4, p.z - 1.5)
@@ -2300,8 +2326,12 @@ func _lie_injured() -> void:
 	player.frozen = true
 	player.free_look = true
 	# Çalıdan sur tarafına yuvarlanmış: yerden bakarken çalının dalları görüşü kapatmasın
-	var p := player.global_position + Vector3(0, 0, -1.5)
+	var p := player.global_position + Vector3(0, 0, -0.75)
 	player.global_position = Vector3(p.x, Blachernae.slope_y(p.z) + 0.05, p.z)
+	_yat_yeri = player.global_position
+	if not GameState.autotest:
+		_yerde()
+		_yer_bolugu()
 	player.hurt(25.0, Vector3.INF, true)
 	Fx.edge(Color("ff2a1a"), 0.7, 1.4)
 	Audio.stinger("hurt", -4.0)
@@ -2333,8 +2363,168 @@ func _mesale_isigi() -> void:
 func _ovaya_bak(p: Vector3) -> void:
 	if Stage.fast():
 		return
+	_yakin_bakis = false
 	player._fov_to(1.0, 0.8)
-	await Stage.oyuncu_don(player, p, 1.0)
+	if _yer_t - _yer_son > 1.5:      # sürünürken bakışı elinden alınmaz
+		await Stage.oyuncu_don(player, p, 1.0)
+
+
+# ---------------------------------------------------------------- yerde: sürünme, kalkma denemesi, el uzatan azap
+
+const YER_YOL := 3.2                 # yattığı yerden en çok bu kadar sürünür
+var _yat_yeri := Vector3.INF
+var _yer_surer := false
+var _yer_t := 0.0
+var _yer_son := -9.0                 # son sürünme ya da deneme
+var _kalk_olur := false              # E kalkmanın (tespit karesi bitince)
+var _yakin_bakis := false
+var _deneme := 0
+var _deniyor := false
+var _yer_adam: Array[Soldier] = []
+
+
+## Bacağı kırık kâtip dirseklerinin üstünde sürünür (W, baktığı yöne), E ile kalkmayı dener. Merdivenin dibine varınca basamağa
+## tutunarak doğrulur. Eskiden bir dakikadan uzun süre boş gökyüzüne bakılıyordu
+func _yerde() -> void:
+	_yer_surer = true
+	var bas := _yat_yeri
+	var dip := ladder.point_at(0.0)
+	var f := 0.0
+	var vardi := false
+	while _yer_surer and is_inside_tree():
+		await get_tree().process_frame
+		if get_tree().paused or player.is_down:
+			continue
+		var dt := get_process_delta_time()
+		_yer_t += dt
+		if _deniyor:
+			continue
+		var ileri := Input.get_axis("move_back", "move_forward")
+		if absf(ileri) > 0.1:
+			if _yakin_bakis:
+				_yakin_bakis = false
+				player._fov_to(1.0, 0.4)
+			_yer_son = _yer_t
+			var f0 := f
+			f += dt / 1.5
+			var yon := -player.global_transform.basis.z * signf(ileri)
+			yon.y = 0.0
+			var q := player.global_position + yon.normalized() * (0.34 + 0.34 * sin(f * TAU)) * dt * (1.0 if ileri > 0.0 else 0.5)
+			var cali := Vector2(q.x - BUSH.x, q.z - BUSH.z).length()
+			if Vector2(q.x - bas.x, q.z - bas.z).length() < YER_YOL and Vector2(q.x - dip.x, q.z - dip.z).length() > 1.35 \
+					and q.z > Blachernae.WALL_Z1 + 0.9 and (cali > 1.35 or cali > Vector2(player.global_position.x - BUSH.x, player.global_position.z - BUSH.z).length()):
+				player.move_and_collide(Vector3(q.x - player.global_position.x, 0, q.z - player.global_position.z))
+				player.global_position.y = Blachernae.zemin_y(player.global_position.x, player.global_position.z) + 0.05
+			player.eye_height = 0.4 + 0.07 * maxf(0.0, sin(f * TAU))
+			if int(f) != int(f0):      # her çekişte: kumaş sesi, arada bir bacağın sızısı
+				Audio.sfx("cloth", -9.0, 0.7)
+				if int(f) % 3 == 0:
+					Fx.edge(Color("ff2a1a"), 0.35, 0.7)
+		var yakin := Vector2(player.global_position.x - dip.x, player.global_position.z - dip.z).length() < 1.75
+		if _kalk_olur:
+			if yakin and not vardi:
+				vardi = true
+				hud.set_objective(tr("UI_OBJ30O_TUTUN"), ladder.point_at(1.2))
+			hud.set_prompt(tr("UI_PROMPT30O_RISE"))
+			if Input.is_action_just_pressed("interact"):
+				hud.set_prompt("")
+				_yer_son = _yer_t
+				_deniyor = true
+				await _kalkmayi_dene(yakin)
+				_deniyor = false
+				_yer_son = _yer_t
+				_deneme += 1
+
+
+## İki azap merdivene koşar, tırmanır; boru çalınca kayarak iner. İlki yanından geçer, ikincisi durup el uzatır; dibine ok
+## saplanınca vazgeçer, koşar ("Adamları bırakmayın, dedi. Herkes gitti.")
+func _yer_bolugu() -> void:
+	var zemin := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)
+	var dip := ladder.point_at(0.0) + ladder.front_dir() * 0.5
+	for k in 2:
+		var s := Soldier.new([Color("6a4a3a"), Color("2f5fa8")][k], "stand", "azap")
+		s.set_meta("no_talk", true)
+		s.set_meta("climber", true)
+		add_child(s)
+		var x := CLIMB_X - 5.0 - 1.4 * k
+		var z := Blachernae.WALL_Z1 + 9.0 + 3.5 * k
+		s.global_position = Vector3(x, Blachernae.zemin_y(x, z), z)
+		_yer_adam.append(s)
+	for k in 2:
+		var s := _yer_adam[k]
+		(func() -> void:
+			await Stage.walk_on_ground(s, Vector3(dip.x, 0, dip.z), zemin, 3.4)
+			if not is_instance_valid(s) or _takviye_hal >= 3:
+				return
+			_on_ladder(s, 1.55)
+			var tw := s.create_tween()
+			var ust := 8.0 - 2.4 * k
+			tw.tween_method(func(t: float) -> void: _on_ladder(s, t), 1.55, ust, (ust - 1.55) / 1.25)
+			s.set_meta("tirmanis", tw)).call()
+
+
+func _yer_bolugu_iner() -> void:
+	if GameState.autotest:
+		return
+	_okcu_don()      # sur yeniden onların; yatan oyuncuya nişan almazlar (Nisanci: donuk oyuncu hedef olmaz)
+	for k in [1, 0]:      # alttaki önce
+		var s := _yer_adam[k] if k < _yer_adam.size() else null
+		if not is_instance_valid(s):
+			continue
+		if s.has_meta("tirmanis") and (s.get_meta("tirmanis") as Tween).is_valid():
+			(s.get_meta("tirmanis") as Tween).kill()
+		_yer_iner(s, k == 0)
+		await get_tree().create_timer(1.5, false).timeout
+
+
+func _yer_iner(s: Soldier, uzatan: bool) -> void:
+	var ca: Node = CLIMB.of(s)
+	if ca:
+		ca.sliding = true
+		Audio.sfx_at("whoosh_fly", s, -4.0)
+		var t0: float = ca.at_m() + 1.55
+		var tw := s.create_tween()
+		tw.tween_method(func(t: float) -> void: _on_ladder(s, t), t0, 1.0, maxf(0.3, (t0 - 1.0) / 6.5)).set_ease(Tween.EASE_IN)
+		await tw.finished
+		ca = CLIMB.of(s)
+		if ca:
+			ca.release(true, "")
+		Audio.sfx_at("land_thud", s, -6.0)
+		Vfx.dust(self, s.global_position, 0.35)
+	var son := Vector3(CLIMB_X - 9.0 + (4.0 if uzatan else 0.0), 0.0, SAFE_Z + 8.0)
+	var zemin := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)
+	var o := player.global_position
+	if uzatan:
+		# Yanına gelir, eğilip elini uzatır
+		var yan := s.global_position - o
+		yan.y = 0.0
+		var yer := o + (yan.normalized() if yan.length() > 0.2 else Vector3.LEFT) * 1.15
+		await Stage.walk_on_ground(s, Vector3(yer.x, 0, yer.z), zemin, 3.0, o)
+		if not is_instance_valid(s):
+			return
+		s.look_target = player
+		if _yer_t - _yer_son > 1.5 and not _deniyor:
+			Stage.oyuncu_don(player, s.global_position + Vector3(0, 1.2, 0), 0.6)
+		# Mazgallara dönen okçulardan biri ikisinin yanına atar: ok saplanınca elini çeker
+		var ok := o + (yer - o).normalized() * 0.6 + (yer - o).cross(Vector3.UP).normalized() * 0.9
+		ok.y = Blachernae.zemin_y(ok.x, ok.z)
+		var sn := 1.4
+		for e: Array in _okcular:
+			if bool((e[1] as Node).call("at_simdi", ok)):
+				sn = float((e[1] as Node).call("varis_sn", ok))
+				break
+		Stage.reach(s, Stage.player_arm(player), sn + 0.2)
+		await get_tree().create_timer(sn, false).timeout
+		player.shake(0.15)
+		await get_tree().create_timer(0.45, false).timeout
+		if not is_instance_valid(s):
+			return
+		s.look_target = null
+	else:
+		# Oyuncunun ayak ucundan geçer, bakmaz
+		await Stage.walk_on_ground(s, Vector3(o.x - 1.6, 0, o.z + 1.2), zemin, 4.2)
+	if is_instance_valid(s):
+		await _run_off(s, son, 4.4)
 
 
 func _left_behind() -> void:
@@ -2346,15 +2536,16 @@ func _left_behind() -> void:
 		_acilis_sira = 4
 		# Çalının yanından görülen yer (tam arkada dallar örtüyordu)
 		Stage.walk_on_ground(zaganos, player.global_position + Vector3(-8.0, 0, 7.0), zemin, 3.6, player.global_position)
-		hud.say_chain([["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void:
+		hud.soz_akisi([["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void:
 			while hud.chain_busy() and hud.simdiki.get("anahtar", "") != "D30O_Z_URBAN":      # İmparator'un sözü bitince
 				await get_tree().process_frame
-			_ovaya_bak(zaganos.global_position + Vector3(0, 1.5, 0))]])
+			_ovaya_bak(zaganos.global_position + Vector3(0, 1.5, 0))]], {"is": true})
 	await _reinforce()
 	await hud.soz_bitsin()
 	_ovaya_bak(player.global_position + Vector3(-9.0, 1.2, 9.0))
 	_takviye_hal = 3
 	_start_rout(false, [player.global_position])
+	_yer_bolugu_iner()
 	await _boru()
 	# Boru çalınca o da kalkıp kaçmayı dener: istem hemen gelir, herkes yanından koşarken bacağı tutmaz (kalkma denemesi
 	# yirmi saniye söz dinledikten sonra geliyordu). "Hücum püskürtüldü" borunun ardından söylenir, bacağa cevap gibi durmaz
@@ -2363,22 +2554,19 @@ func _left_behind() -> void:
 		get_tree().create_timer(2.6, false).timeout.connect(func() -> void: Stage.walk_on_ground(zaganos, pasa_ev, zemin, 3.4))
 	var bitti := [false]
 	_puskurtuldu(bitti)
-	hud.set_prompt(tr("UI_PROMPT30O_RISE"))
-	var deneme := 0
 	var bos := 0.0
-	while not bitti[0] or (deneme == 0 and bos < 6.0):
+	while not bitti[0] or _deniyor or (_deneme == 0 and bos < 6.0):      # kalkma denemesi _yerde'de
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		if bitti[0]:
 			bos += get_process_delta_time()
-		if deneme < 3 and (Input.is_action_just_pressed("interact") or (GameState.autotest and deneme == 0)):
-			deneme += 1
-			hud.set_prompt("")
-			await _kalkmayi_dene()
-			if deneme < 3 and not bitti[0]:
-				hud.set_prompt(tr("UI_PROMPT30O_RISE"))
+		if GameState.autotest and _deneme == 0:
+			_deneme = 1
+			await _kalkmayi_dene(false)
+	_kalk_olur = false
 	hud.set_prompt("")
+	hud.set_objective("")
 	await hud.say("SPK_TOLGA", "D30O_T_LEG")
 	await hud.say("SPK_TOLGA", "D30O_T_LEFT")
 
@@ -2389,13 +2577,25 @@ func _puskurtuldu(bitti: Array) -> void:
 	bitti[0] = true
 
 
-## Doğrulmaya çalışır, bacak tutmaz, geri düşer
-func _kalkmayi_dene() -> void:
+## Doğrulmaya çalışır, bacak tutmaz, geri düşer. Önce dirseğinin, sonra dizinin üstüne kalkıp çevresini görür (bakış serbest);
+## merdivenin dibindeyse basamağa tutunup neredeyse ayağa kalkar
+func _kalkmayi_dene(basamak: bool) -> void:
 	if not GameState.autotest:
+		var boy: float = 1.35 if basamak else [0.8, 1.05, 0.9][_deneme % 3]
 		var tw := create_tween()
-		tw.tween_property(player, "eye_height", 0.95, 0.5).set_ease(Tween.EASE_OUT)
+		if basamak:
+			player.reach_grab(ladder.point_at(1.5))
+			Audio.sfx("wood_creak", -8.0, 0.9)
+		else:
+			Audio.sfx("cloth", -8.0, 0.8)
+		tw.tween_property(player, "eye_height", boy, 0.8 if basamak else 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(1.1)
 		tw.tween_property(player, "eye_height", 0.4, 0.3).set_ease(Tween.EASE_IN)
 		await tw.finished
+		if basamak:
+			player.release_grab()
+			player.flail(0.4)
+		Audio.sfx("land_thud", -8.0, 1.1)
 	Fx.edge(Color("ff2a1a"), 0.85, 1.0)
 	Audio.stinger("hurt", -4.0)
 	player.shake(0.4)
@@ -2408,6 +2608,13 @@ func _captured() -> void:
 	await hud.fade_to(1.0, 0.6)
 	await hud.card([[tr("UI_CH30O_CAPTIVE"), 24, Color("f2e6c9")]], 2.4)
 	hud.clear_card()
+	_yer_surer = false
+	player.eye_height = 0.4
+	if _yat_yeri != Vector3.INF:      # sürünüp merdivene vardıysa: Grant duvarın içinde durmasın
+		player.global_position = _yat_yeri
+	for a in _yer_adam:
+		if is_instance_valid(a):
+			a.visible = false
 	emperor.visible = false      # kararmada (oyuncu ona bakarken bir karede siliniyordu)
 	for m in _imp_muhafiz:
 		m.visible = false
