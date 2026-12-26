@@ -714,7 +714,7 @@ func _iki_nihat() -> void:
 	hud.set_objective("")
 	if T != "T2":
 		_free_walk(false)
-		await _don(_eski_nihat.global_position + Vector3(0.0, 1.05, 0.4), 0.6)      # başları ekranın ortasındaki yazının üstünde kalır
+		await _don(_eski_nihat.global_position + Vector3(0.0, 0.1, 0.4), 0.6)      # bakış ayak hizasına iner: başları ekranın ortasındaki yazının üstünde kalır
 	var nu := _nihat_person()
 	nu.position = g + Vector3(-11.1, 0, -5.0)
 	nu.set_meta("no_yield", true)
