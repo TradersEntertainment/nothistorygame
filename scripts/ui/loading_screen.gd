@@ -420,7 +420,8 @@ class _Olcer extends Node:
 			return
 		_sayac += 1
 		if _sayac == 5:
-			LoadingScreen._olcum_yaz(_sc)
+			if is_instance_valid(_sc):      # bolum acilir acilmaz baska sahneye gecilmisse olculecek sahne kalmadi
+				LoadingScreen._olcum_yaz(_sc)
 			if DisplayServer.get_name() == "headless":
 				queue_free()
 				return
