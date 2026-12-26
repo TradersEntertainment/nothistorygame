@@ -2275,13 +2275,24 @@ func _lie_injured() -> void:
 
 ## Boru çalar, bölük çekilir; yerdeki kâtibi kimse görmez. Kalkmayı dener, bacak tutmaz.
 func _left_behind() -> void:
+	# Surun üstü dolarken Paşa düşen kâtibi görür: "Hafiftir, düşse de kalkar" (açılışta sırası gelmediyse). Kalkar sanıp
+	# geçer; boru çalınca kimsenin dönüp bakmaması bundandır
+	var zemin := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)
+	var pasa_ev := zaganos.position
+	if _acilis_sira < 4:
+		_acilis_sira = 4
+		Stage.walk_on_ground(zaganos, player.global_position + Vector3(-3.2, 0, 11.0), zemin, 3.6, player.global_position)
+		hud.say_chain([["SPK_ZAGANOS", "D30O_Z_URBAN"]])
 	await _reinforce()
+	await hud.soz_bitsin()
 	_takviye_hal = 3
 	_start_rout(false, [player.global_position])
 	await _boru()
 	# Boru çalınca o da kalkıp kaçmayı dener: istem hemen gelir, herkes yanından koşarken bacağı tutmaz (kalkma denemesi
 	# yirmi saniye söz dinledikten sonra geliyordu). "Hücum püskürtüldü" borunun ardından söylenir, bacağa cevap gibi durmaz
 	hud.bark("SPK_ZAGANOS", "D30O_Z_RETREAT", 4.5)
+	if zaganos.position.distance_to(pasa_ev) > 1.0:
+		get_tree().create_timer(2.6, false).timeout.connect(func() -> void: Stage.walk_on_ground(zaganos, pasa_ev, zemin, 3.4))
 	var bitti := [false]
 	_puskurtuldu(bitti)
 	hud.set_prompt(tr("UI_PROMPT30O_RISE"))
