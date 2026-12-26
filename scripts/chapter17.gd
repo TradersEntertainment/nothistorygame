@@ -522,7 +522,7 @@ func _plays_edirne() -> bool:
 	return v in ["", "osm"] or v.begins_with("edirne")
 
 
-var _kagit_yeri: Node3D = null      # sözleşmenin alınacağı yer (Nihat'ın önü)
+var _kagit_yeri: Node3D = null      # sözleşmenin, sonra tespit makinesinin alınacağı yer (Nihat'ın önü)
 
 ## Önsözün başı: Nihat'la tanışma ya da selam, Geçici Tanık Sözleşmesi, tespit kamerası.
 func _prologue_intro() -> void:
@@ -1441,6 +1441,8 @@ func _on_stroke(good: bool) -> void:
 func _on_focus(id: String) -> void:
 	if phase == "sozlesme":
 		hud.set_prompt(tr("UI_PROMPT17_SOZLESME") if id == "sozlesme" else "")
+	elif phase == "makine":
+		hud.set_prompt(tr("UI_PROMPT17_MAKINE") if id == "makine" else "")
 	elif id.begins_with("swim_"):
 		hud.set_prompt(tr("UI_PROMPT17_PULL"))
 	elif phase == "rescue":
@@ -1451,6 +1453,9 @@ func _on_interact(id: String) -> void:
 	if phase == "sozlesme":
 		if id == "sozlesme":
 			phase = "imza"
+	elif phase == "makine":
+		if id == "makine":
+			phase = "alindi"
 	elif id.begins_with("swim_"):
 		_pull(int(id.trim_prefix("swim_")))
 
@@ -1523,9 +1528,18 @@ func _give_camera() -> void:
 	# Tanıtım oyuncu serbestken; makineyi almaya oyuncu gelir
 	if not GameState.autotest:
 		player.frozen = false
-		hud.set_objective(tr("UI_OBJ17_MAKINE"), nihat, 1.9)
-		await hud.soz_akisi([["SPK_NIHAT", "D17_N_CAM_1"], ["SPK_TOLGA", "D17_T_CAM_1"], ["SPK_NIHAT", "D17_N_CAM_2"]], {"konusan": nihat, "menzil": 9.0})
-		await _nihata_don()
+		phase = "tanitim"
+		hud.soz_akisi([["SPK_NIHAT", "D17_N_CAM_1"], ["SPK_TOLGA", "D17_T_CAM_1"], ["SPK_NIHAT", "D17_N_CAM_2", func():
+			phase = "makine"      # "Buyurun": hedef göründüğü an E ile alınır (söz bitince kendiliğinden veriliyordu)
+			_kagit_yeri = Props.interactable(nihat, "makine", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
+			hud.set_objective(tr("UI_OBJ17_MAKINE"), nihat, 1.9)
+			_on_focus(player.focus_id)]], {"konusan": nihat, "menzil": 9.0})
+		while phase in ["tanitim", "makine"]:
+			await get_tree().process_frame
+		phase = "intro"
+		_kagit_yeri.queue_free()
+		hud.set_prompt("")
+		hud.set_objective("")
 		player.frozen = true
 		player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	# Makine elde, Nihat masadan Tolga'nın önüne yürür (makine 2,3 m havada uçuyordu)
@@ -1551,6 +1565,9 @@ func _give_camera() -> void:
 	player.camera_hold(true, cam)
 	await get_tree().create_timer(0.1 if GameState.autotest else 0.7, false).timeout
 	player.frozen = false
+	if not GameState.autotest:
+		await hud.soz_bitsin()
+		await _nihata_don()
 	hud.soz_akisi([["SPK_NIHAT", "D17_N_CAM_3"]])      # "Bana doğrultun": söylenirken makine elde, denenir
 	if GameState.autotest:
 		await hud.soz_bitsin()
