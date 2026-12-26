@@ -291,6 +291,7 @@ func _yaklas() -> void:
 		await get_tree().process_frame
 	player.frozen = true
 	await _walk_in(YAKIN)
+	_look_at_speaker(hall.fatih)      # yere bakarken durduysa söz boyunca halıyı görüyordu
 	_hedef()
 
 
@@ -1286,7 +1287,7 @@ func _book_rummage() -> void:
 	book.set_meta("tur", "book")          # iki el iki kenarında (Player, SagTut)
 	book.set_meta("tut_kip", "kalin")
 	player.hold_model(book)               # eldeki eşya cebe girer (bir el iki şey tutmaz)
-	book.position = Vector3(0.03, -0.3, -0.5)
+	book.position = Vector3(0.0, -0.26, -0.52)      # iki kenarındaki eller de görünsün
 	book.rotation = Vector3(1.05, 0.0, 0.0)
 	book.scale = Vector3.ONE * 0.9
 	player.hand_gesture("show")

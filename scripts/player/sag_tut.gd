@@ -10,6 +10,7 @@ extends RefCounted
 
 const OMUZ := Vector3(0.2, -0.45, 0.12)
 const KAGIT_PARMAK := [[-62, -26], [-66, -24], [-70, -24], [-74, -24]]
+const KUCUK_KART := 0.04             # yarım boyu bundan kısa yaprak (kartvizit, izin kâğıdı)
 const EN_BUK := 0.98                 # bileğin en çok bükülmesi (radyan): öne uzanan sap avuçta çapraz durur
 
 ## thumb: başparmak; o, d, n (avuç uzayı): parmakların iç yüzünden geçen yaprağın noktası, içeri yönü, bakana dönük yüzü; at: sapın ekseni
@@ -27,7 +28,7 @@ const TUT := {
 		"kalinsap": {"fingers": [[-56, -29], [-50, -29], [-50, -29], [-86, -29]], "thumb": [-30, 30, -60, -50], "at": Vector3(0, -0.045, -0.058)},
 	},
 	"kol_hikmet": {
-		"kagit": {"thumb": [-70, -10, -45, -45], "o": Vector3(-0.019, -0.06, -0.086), "d": Vector3(0.053, -0.935, 0.351), "n": Vector3(-0, 0.351, 0.936)},
+		"kagit": {"parmak": [[-62, -26], [-62, -24], [-54, -20], [-44, -16]], "thumb": [-95, -30, -20, -20], "o": Vector3(-0.019, -0.06, -0.086), "d": Vector3(0.053, -0.935, 0.351), "n": Vector3(-0, 0.351, 0.936)},
 		"kalin": {"thumb": [30, -60, 0, 0], "o": Vector3(-0.019, -0.06, -0.086), "d": Vector3(0.053, -0.935, 0.351), "n": Vector3(-0, 0.351, 0.936)},
 		"sap": {"fingers": [[-56, -110], [-50, -65], [-74, -74], [-86, -110]], "thumb": [-60, 20, -60, 0], "at": Vector3(0, -0.049, -0.078)},
 		"kalinsap": {"fingers": [[-50, -110], [-50, -38], [-56, -38], [-98, -29]], "thumb": [-60, 20, -60, 0], "at": Vector3(0, -0.058, -0.078)},
@@ -55,7 +56,7 @@ const KAVRA := ["tape", "cube", "phone", "powerbank", "chickpeas", "cologne", "t
 ## Saplı eşyanın tutulan yeri: [nokta, eksen] (eşyanın yerelinde; eksen başparmak ucuna)
 const SAP := {
 	"torch": [Vector3(0, -0.16, 0), Vector3.UP], "hammer": [Vector3(0, -0.13, 0), Vector3.UP], "knife": [Vector3(0, -0.045, 0), Vector3.UP],
-	"ladle": [Vector3(0, -0.12, 0.19), Vector3(0, 0.342, -0.94)], "screwdriver": [Vector3(0, -0.034, 0.073), Vector3(0, 0.423, -0.906)],
+	"ladle": [Vector3(0, -0.087, 0.1), Vector3(0, 0.342, -0.94)], "screwdriver": [Vector3(0, -0.034, 0.073), Vector3(0, 0.423, -0.906)],
 	"tea": [Vector3(0, 0.0, 0), Vector3.UP], "powder": [Vector3(0, 0.085, 0), Vector3.UP],
 }
 
@@ -103,6 +104,8 @@ static func poz(kol: String, k: String) -> Dictionary:
 	if k == "alt":
 		d["fingers"] = [[-14, -20], [-12, -20], [-14, -20], [-18, -22]]
 		d["thumb"] = [-30, 5, -10, -10]
+	if t.has("parmak"):      # yaprağın arkasında kalan parmaklar (kola özel)
+		d["fingers"] = t["parmak"]
 	if t.has("fingers"):
 		d["fingers"] = t["fingers"]
 		d["spread"] = [0, 0, 0, 0]
@@ -150,9 +153,10 @@ static func yer(kol: String, it: Node3D, k: String) -> Array:
 			var en := b.size[a] * olc[a] * 0.5
 			var boy := b.size[e] * olc[e] * 0.5
 			var kal := b.size[ni] * olc[ni] * 0.5
-			var yk: float = it.get_meta("tut_yer", -0.2 if boy < en * 1.2 else -0.4)
+			# Küçük kart sağ alt köşesinden (el yarısını örtüyordu); yüzük, rozet parmak uçlarında
+			var yk: float = it.get_meta("tut_yer", -0.9 if boy < KUCUK_KART else (-0.2 if boy < en * 1.2 else -0.4))
 			var kenar := c + u * en + v * boy * yk - n * (minf(kal, 0.003) if k == "kagit" else minf(kal, 0.011))
-			var ic := 0.027 if en > 0.03 else 0.012
+			var ic := 0.027 if boy >= KUCUK_KART and en > 0.03 else (0.016 if en > 0.03 else 0.003)
 			var A := Basis(_dik(-u + v * 0.3, n), Vector3.ZERO, n)
 			A.y = A.z.cross(A.x)
 			var H := Basis(t["d"], (t["n"] as Vector3).cross(t["d"]), t["n"])

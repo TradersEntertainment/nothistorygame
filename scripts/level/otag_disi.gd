@@ -2,6 +2,7 @@ class_name OtagDisi
 extends Node3D
 ## Otağın kapısından görünen ordugâh (OtagHall, giriş +Z): düz, parlayan levhanın yerine oyunun kendi çadırları, tuğları,
 ## toprağı ve ufku. Işığı yalnız kendi katmanını (KATMAN) aydınlatır; otağın içi aynı kalır.
+## Dışarı çıkılabilir: otağın dış bezi, yanlarda ve arkada toprak; dışarıdaki oyuncunun eli güneş alır (KATMAN).
 ## GDERI_OTAGDISI0=1: eski levha.
 const KATMAN := 1 << 15
 const ACI := Vector3(-42, 150, 0)      # güneş (gündüz ordugâhıyla aynı)
@@ -11,6 +12,10 @@ const DOLGU := 0.3
 const GOK_UFUK := Color(0.60, 0.72, 0.80)
 const GOK_TEPE := Color(0.10, 0.27, 0.56)
 const Z0 := 9.15               # eşik: iç zeminin bittiği yer
+const YAN_YER := [[Vector2(105, 110), Vector2(62.4, -45.85)], [Vector2(105, 110), Vector2(-62.4, -45.85)], [Vector2(20, 92), Vector2(0, -55.9)]]      # [boy, orta (x, z)]
+const DIS_BEZ := {"r": 9.09, "kapi": 0.205, "ust": 5.0, "tepe": 9.06, "tepe_r": 0.68, "duvar": "otag_kumas", "cati": "otag_tavan",
+	"ton": Color(0.92, 0.82, 0.8)}
+const IsikKatman := preload("res://scripts/level/isik_katman.gd")
 ## [x, z, yarıçap, renk, bant]: yolun iki yanında sıralar; öndekiler kapı açıklığını kapatmaz
 const CADIR := [
 	[-6.2, 21.0, 1.9, 0, 0], [6.6, 23.0, 1.9, 1, 1], [-7.6, 29.5, 2.0, 2, 2], [6.0, 32.0, 1.8, 0, 3],
@@ -28,9 +33,26 @@ var _golge_mat: ShaderMaterial
 var _isiklar: Array = []           # [ışık, gündüz gücü, gündüz rengi]
 var _saat_t := 0.0
 var _pay := 1.0
+var _el_t := 0.0
+var _el_disarida := false
+
+
+## Oyuncu eşiğin dışındaysa kameraya bağlı elleri ve eşyası da gün ışığını alır (dışarıda kolu simsiyahtı)
+func _el_isigi() -> void:
+	var o := get_tree().get_first_node_in_group("player") as Player
+	if o == null or o.camera == null:
+		return
+	var dis := to_local(o.global_position).z > Z0
+	if dis or _el_disarida:
+		IsikKatman.ver(o.camera, KATMAN, dis)
+	_el_disarida = dis
 
 
 func _process(delta: float) -> void:
+	_el_t -= delta
+	if _el_t <= 0.0:
+		_el_t = 0.2
+		_el_isigi()
 	_saat_t -= delta
 	if _saat_t > 0.0:
 		return
@@ -72,6 +94,16 @@ func _ready() -> void:
 	yer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(yer)
 	load("res://scripts/level/zemin.gd").kutu_zemin(yer, Color("6e5638"), "kusatma")
+	for yy: Array in YAN_YER:      # otağın yanı ve arkası: dışarı çıkan toprağın kesildiğini, altta göğü görüyordu
+		var yan := MeshInstance3D.new()
+		var ym := PlaneMesh.new()
+		ym.size = yy[0]
+		yan.mesh = ym
+		yan.position = Vector3(yy[1].x, 0.008, yy[1].y)
+		yan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(yan)
+		load("res://scripts/level/zemin.gd").kutu_zemin(yan, Color("6e5638"), "kusatma")
+	_dis_bez()
 	var golge: Array = [[Vector2(0, -0.4), 9.2, 9.0, 5.4]]      # otağın kendisi: eşiğin önü gölgede
 	for c: Array in CADIR:
 		var t := Night.tent(self, Vector3(c[0], 0.0, c[1]), c[2], RENK[c[3]], BANT[c[4]])
@@ -98,6 +130,11 @@ func _ready() -> void:
 		Props.ball(self, 30.0, Vector3(sin(a) * r, -1.0, cos(a) * r), Color("77805c").lerp(Color("8f9a8c"), rng.randf()),
 			Vector3(1.4, rng.randf_range(0.16, 0.3), 0.7), 28)
 	_agaclar(rng)
+	for i in 13:      # otağın arkasında kalan ufuk
+		var a := lerpf(1.6, TAU - 1.6, i / 12.0) + rng.randf_range(-0.05, 0.05)
+		var r := rng.randf_range(96.0, 116.0)
+		Props.ball(self, 30.0, Vector3(sin(a) * r, -1.0, cos(a) * r), Color("77805c").lerp(Color("8f9a8c"), rng.randf()),
+			Vector3(1.5, rng.randf_range(0.18, 0.3), 1.5), 20)
 	_golgeler(golge)
 	_isik(ACI, Color("ffe9c7"), GUNES)
 	_isik(Vector3(-60, -20, 0), Color("bcd4ee"), DOLGU)
@@ -105,6 +142,16 @@ func _ready() -> void:
 	for n in find_children("*", "VisualInstance3D", true, false):
 		if n is GeometryInstance3D:
 			(n as GeometryInstance3D).layers = KATMAN
+
+
+## Otağın dış yüzü: iç perdenin sırtı dışarıdan simsiyah görünüyordu. Yalnız KATMAN'da: içeriden görünmez, içeriyi aydınlatmaz
+func _dis_bez() -> void:
+	if not MekanDoku.var_mi(DIS_BEZ["duvar"]) or not MekanDoku.var_mi(DIS_BEZ["cati"]):
+		return
+	for m: MeshInstance3D in [MekanDoku.halka(self, DIS_BEZ["r"], 0.0, DIS_BEZ["ust"], 40, DIS_BEZ["duvar"], DIS_BEZ["ton"], DIS_BEZ["kapi"], TAU - float(DIS_BEZ["kapi"])),
+			MekanDoku.koni(self, float(DIS_BEZ["r"]) + 0.25, DIS_BEZ["tepe_r"], float(DIS_BEZ["ust"]) - 0.03, DIS_BEZ["tepe"], 32, DIS_BEZ["cati"], DIS_BEZ["ton"])]:
+		if m != null:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Ordugâhın arkasında seyrek ağaç kümeleri (kapının gördüğü yelpazede, yakın katman: siluetleri göğe düşer)

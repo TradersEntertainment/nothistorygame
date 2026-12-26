@@ -5,6 +5,7 @@ extends Node3D
 ##   await preload("res://scripts/level/mutfak_arasi.gd").oyna(self, hall)
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const IsikKatman := preload("res://scripts/level/isik_katman.gd")
 const SOGAN := 5
 const YER := Vector3(-5.6, 0, 15.0)
 
@@ -77,26 +78,22 @@ func _halka(p: Vector3, n: int) -> void:
 			[Vector2(hr * 0.45, 0.0), Vector2(hr, 0.0), Vector2(hr * 1.02, 0.006), Vector2(hr * 0.8, 0.0085), Vector2(hr * 0.62, 0.006), Vector2(hr * 0.45, 0.0075)],
 			func(t: float, _a: float, g: float) -> Color: return Color("c9c0a4").lerp(Color("8f8650"), clampf(0.5 * float(t < 0.35) + g * 0.4, 0.0, 1.0)), 16)
 	b.kur(self, "Dogranan")
-	_isikla(self, true)
+	_isikla(self)
 
 
-## Otağın dışındaki gün ışığı yalnız OtagDisi katmanını aydınlatır: tezgâh, Kadri ve oyuncunun elleri o katmana da girer
-func _isikla(kok: Node, on: bool) -> void:
-	for n in kok.find_children("*", "VisualInstance3D", true, false):
-		if n is GeometryInstance3D:
-			var g := n as GeometryInstance3D
-			g.layers = g.layers | OtagDisi.KATMAN if on else g.layers & ~OtagDisi.KATMAN
+## Otağın dışındaki gün ışığı yalnız OtagDisi katmanını aydınlatır: tezgâh, Kadri ve bıçak o katmana da girer (ellerini OtagDisi alır)
+func _isikla(kok: Node) -> void:
+	IsikKatman.ver(kok, OtagDisi.KATMAN)
 
 
 func _oyna() -> void:
 	player.global_position = to_global(Vector3(0.1, 0.05, -0.85))
 	player.face(to_global(Vector3(0, 1.15, 0.75)))
 	await get_tree().create_timer(0.6, false).timeout      # kişinin modeli gelsin
-	_isikla(self, true)
-	_isikla(player.camera, true)
+	_isikla(self)
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.6)
-	_isikla(self, true)
+	_isikla(self)
 	player.focus_changed.connect(_odak)
 	player.interacted.connect(_is)
 	player.frozen = false
@@ -115,7 +112,6 @@ func _oyna() -> void:
 	player.interacted.disconnect(_is)
 	hud.set_prompt("")
 	hud.set_objective("")
-	_isikla(player.camera, false)
 
 
 func _hedef() -> void:
@@ -140,7 +136,7 @@ func _is(id: String) -> void:
 	Props.strip_outlines(_bicak)
 	player.camera.add_child(_bicak)
 	_bicak.set_meta("transient", true)
-	_isikla(_bicak, true)
+	_isikla(_bicak)
 	var tut := func(v: float) -> void:
 		if is_instance_valid(_bicak):
 			_bicak.position = Vector3(-0.1, lerpf(-0.36, -0.25, v), -0.5)
