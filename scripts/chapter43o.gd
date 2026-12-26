@@ -25,6 +25,7 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      # Tolga'nın çadırının önü
 const YOL := preload("res://scripts/acikdunya/yol.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
 const FATIH_AT := Vector3(-1.4, 0.0, -50.6)
@@ -65,6 +66,7 @@ var kadri: Person
 var nihat: Person
 var muhafizlar: Array[Person] = []
 var _bakan: Array[Person] = []         # sancakların dibinde göğe bakan erler
+var _burcta: Array = []                # burçlardaki ve gedikteki uzak figürler
 var _canta: Node3D
 var _urban_w: Walker
 var _urban_yolda := false
@@ -177,6 +179,135 @@ func _build() -> void:
 	cut = Camera3D.new()
 	cut.fov = 55.0
 	add_child(cut)
+	_burc_nobetcileri()
+	_gedigi_yik()
+
+
+## Kuşun gördüğü kesimde (Romanos Kapısı'nın iki yanı) her burçta iki üç adam: Sultan'ın saydığı bunlardır; burç tepeleri
+## bomboştu. Uzaktan görülen pişmiş figürler (Crowd): iki tür, kuş alçalınca DroneDefense öbür sur figürleri gibi canlandırır.
+## Mızraklı olanlar kuşa ok atan sayısını değiştirmez. Yerler dünya (SiegeField) ekseninde: +z ova.
+func _burc_nobetcileri() -> void:
+	if day.world == null or not SiegeField.yeni_kalem_on:
+		return
+	var tur := [{"side": "B", "coat": Garrison.COATS[0], "arm": "spear"}, {"side": "B", "coat": Garrison.COATS[5], "arm": "spear_shield"}]
+	var kim: Array = []
+	for sx: float in [1.0, -1.0]:
+		for k in 5:
+			var y: Variant = SiegeField.EskiSur.sancak_yeri(sx, k)
+			if y == null or absf((y as Vector3).x - 28.0) > 170.0:
+				continue
+			var no := kim.size()
+			for q: Vector3 in [Vector3(1.7, 0, 3.6), Vector3(-1.6, 0, 3.7), Vector3(-3.1, 0, 0.6)].slice(0, 2 + (k + int(sx > 0.0)) % 2):
+				kim.append([Transform3D(Basis(Vector3.UP, -q.x * 0.22 + 0.3 * sin(no * 2.3 + q.x)), (y as Vector3) + q), tur[kim.size() % 2]])
+	var d := IstSurlar.dims(1.0)      # dış surun alçak burçları: ikişer adam
+	for x: float in SiegeField.EskiSur.dis_kuleler():
+		if absf(x - 28.0) < 130.0:
+			var orta := Vector3(x, float(d["OTH"]), SiegeField.EskiSur.ZC + float(d["zo0"]) + (float(d["OT"]) + float(d["OTP"])) * 0.5)
+			for q: Vector3 in [Vector3(0.9, 0, 1.6), Vector3(-1.0, 0, 0.9)]:
+				kim.append([Transform3D(Basis(Vector3.UP, 0.35 * sin(x + q.x * 3.0)), orta + q), tur[(kim.size() + 1) % 2]])
+	_burcta = Crowd.place(day.world, kim)
+
+
+## Lykos gediği: dünyanın barikatı düz kesilmiş duvarın arasında kutu gibi bir toprak setti, yukarıdan yama okunuyordu. Yıkılan sur
+## iki uçta omuz omuza kırık kalır, molozu terasa ve hendek ağzına akar; setin toprağı engebeli, içine ağaç gövdeleri örülmüş,
+## üstünde onaranlar. Yalnız görünüm (dünya ekseni; STOCKADE x 1…19, dış surun ova yüzü z ≈ 18,7)
+func _gedigi_yik() -> void:
+	if day.world == null or not SiegeField.yeni_kalem_on or not WallRear.stockade_on(day.world):
+		return
+	var kok := Node3D.new()
+	kok.name = "LykosGedigi"
+	kok.set_meta("no_walk", true)
+	day.world.add_child(kok)
+	var a := WallRear.STOCKADE.x
+	var b := WallRear.STOCKADE.y
+	var orta := (a + b) * 0.5
+	var nz := FastNoiseLite.new()
+	nz.seed = 1453
+	nz.frequency = 0.16
+	var yuk := func(x: float, z: float) -> float:
+		var t := absf(x - orta) / ((b - a) * 0.5)
+		var tepe := 4.55 + 3.0 * pow(minf(t, 1.0), 6.0) + 0.55 * nz.get_noise_2d(x * 1.6, 3.0)
+		var h := tepe
+		if z > 18.9:      # ova yanı: döküntü yamacı
+			h = lerpf(tepe, -0.3, pow(clampf((z - 18.9) / (4.6 + 0.9 * nz.get_noise_1d(x * 2.0)), 0.0, 1.0), 0.8))
+		elif z < 16.4:      # peribolos yanı: setin arka kenarı
+			h = lerpf(3.6, tepe, clampf((z - 15.7) / 0.7, 0.0, 1.0))
+		h += 0.42 * nz.get_noise_2d(x * 3.1, z * 3.1)
+		return lerpf(h, -0.4, smoothstep(1.0, 1.35, t))      # iki yanda surun dibine söner
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const NX := 44
+	const NZ := 16
+	var x0 := a - 3.2
+	var dx := (b - a + 6.4) / NX
+	for j in NZ + 1:
+		for i in NX + 1:
+			var x := x0 + dx * i
+			var z := lerpf(15.7, 24.4, float(j) / NZ)
+			st.add_vertex(Vector3(x, float(yuk.call(x, z)), z))
+	for j in NZ:
+		for i in NX:
+			var q := j * (NX + 1) + i
+			for v: int in [q, q + 1, q + NX + 1, q + 1, q + NX + 2, q + NX + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Toprak_Gedik"
+	mi.mesh = st.commit()
+	mi.material_override = Moloz.toprak_mat(Color("6a5438"))
+	kok.add_child(mi)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2905
+	# Kırık omuzlar: surdan kopmuş örgü parçaları iki uçta basamak basamak, birkaçı yamaçta
+	var parca: Array = []
+	for uc: float in [-1.0, 1.0]:
+		var kx := a if uc < 0.0 else b
+		for k in 9:
+			var x := kx - uc * (0.35 + 0.42 * k)
+			var z := [18.3, 17.0, 19.4][k % 3] as float
+			parca.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.35, 0.1), rng.randf_range(-0.5, 0.5), -uc * rng.randf_range(0.05, 0.5))) * Basis.from_scale(Vector3.ONE * rng.randf_range(1.0, 1.35)),
+				Vector3(x, float(yuk.call(x, z)) + 0.25, z)))
+	for k in 9:
+		var x := rng.randf_range(a + 0.5, b - 0.5)
+		var z := rng.randf_range(20.6, 23.6)
+		parca.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.9, 0.3), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))), Vector3(x, float(yuk.call(x, z)) + 0.15, z)))
+	Moloz.parcalar(kok, parca)
+	var tas: Array = []
+	for k in 150:
+		var x := rng.randf_range(a - 1.6, b + 1.6)
+		var z := 19.4 + 5.6 * sqrt(rng.randf())
+		tas.append([Vector3(x, maxf(float(yuk.call(x, z)), 0.0), z), rng.randf_range(0.28, 0.85), k % 6 == 0])
+	Moloz.serp(kok, tas, rng, "Tas_Gedik")
+	# Toprağa örülen ağaç gövdeleri: uçları ovaya bakar, birkaçı yamaca uzunlamasına yatırılmış
+	var govde := preload("res://scripts/level/kutuk.gd").kur(kok, [[Vector3(0, -1.5, 0), Vector3(0, 1.5, 0), 0.17]], 7)
+	govde.visible = false
+	var xf: Array[Transform3D] = []
+	for k in 11:
+		var x := a + 1.6 + (b - a - 3.2) * k / 10.0 + rng.randf_range(-0.3, 0.3)
+		var z := [20.3, 21.2][k % 2] as float
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.25, 0.25)) * Basis(Vector3.RIGHT, PI * 0.5 + 0.12), Vector3(x, float(yuk.call(x, z)) - 0.1, z - 0.75)))
+	for k in 5:
+		var x := a + 2.5 + (b - a - 5.0) * k / 4.0
+		var z := [19.9, 21.9][k % 2] as float
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.2, 0.2)) * Basis(Vector3.BACK, PI * 0.5 + rng.randf_range(-0.1, 0.1)), Vector3(x, float(yuk.call(x, z)) + 0.1, z)))
+	for k in govde.mesh.get_surface_count():
+		govde.mesh.surface_set_material(k, govde.get_surface_override_material(k))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = govde.mesh
+	mm.instance_count = xf.size()
+	for k in xf.size():
+		mm.set_instance_transform(k, xf[k])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "GedikAgaclari"
+	mmi.multimesh = mm
+	kok.add_child(mmi)
+	# Setin üstünde onaranlar ve iki nöbetçi
+	var kim: Array = []
+	for l: Array in [[4.2, 17.0, 0.6, 0], [5.6, 17.3, -1.9, 0], [12.4, 16.9, 0.3, 0], [14.6, 17.2, 2.4, 0], [8.8, 17.4, 0.0, 1], [16.4, 17.3, 0.2, 1]]:
+		kim.append([Transform3D(Basis(Vector3.UP, float(l[2])), Vector3(float(l[0]), float(yuk.call(l[0], l[1])) - 0.04, float(l[1]))),
+			{"side": "B", "coat": Garrison.COATS[0], "arm": "spear"} if int(l[3]) == 1 else {"side": "C", "coat": Color("8a6a4a"), "hat": "none", "pose": "hammer", "tip": "biz_isci"}])
+	_burcta.append_array(Crowd.place(kok, kim))
 
 
 ## Görünmez Nihat: kendi biçiminde (fötrüyle) saydam bir hava titremesi, yalnız kenarları ışır. İç içe kapsül ve küreydi,
