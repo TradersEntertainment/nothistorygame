@@ -2313,9 +2313,9 @@ func _slope() -> void:
 		level.men[i].set_activity("")
 		level.adam_al(i)
 	level.update_convoy(s)
-	player.global_position = _gy(ThraceRoad.POST1 + Vector3(0.8, 0, -1.2)) + Vector3(0, 0.05, 0)
+	player.global_position = _gy(ThraceRoad.POST1 + TUT_YER) + Vector3(0, 0.05, 0)
 	player.face(_gy(Vector3(0, 0, 70)) + Vector3(0, 1.0, 0))
-	urban.global_position = _gy(Vector3(6.4, 0, 46.5))
+	urban.global_position = _gy(Vector3(4.2, 0, 51.5))
 	_brake_rope = Stage.rope(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.022, Color("c8b080"))
 	_brake_near = _tube_node(Color("c8b080"))
 	_brake_coil = _tube_node(Color("c8b080"))
@@ -2440,11 +2440,11 @@ func _slope() -> void:
 			hud.set_prompt(tr("UI_PROMPT35O_POST") if near else "")
 			var bot_go := GameState.autotest and transfer_t > (8.0 if _variant() == "slip" else 2.5)
 			if bot_go:
-				player.global_position = _gy(ThraceRoad.POST2 + Vector3(0.8, 0, -1.0)) + Vector3(0, 0.05, 0)
+				player.global_position = _gy(ThraceRoad.POST2 + TUT_YER) + Vector3(0, 0.05, 0)
 				near = true
 			if (near and Input.is_action_just_pressed("interact")) or bot_go or transfer_t > AKTAR_T + 7.0:
 				_post = 2
-				_tut_p = _gy(ThraceRoad.POST2 + Vector3(0.8, 0, -1.0)) + Vector3(0, 0.05, 0)
+				_tut_p = _gy(ThraceRoad.POST2 + TUT_YER) + Vector3(0, 0.05, 0)
 				kazik_t = 0.0
 				_tasiyor = false
 				_usta_birak()
@@ -2527,6 +2527,7 @@ var _urban_ipte := false
 const S_FREN := 119.0           # son araba yokuşun dibinde: fren biter, konvoy düze kendi iner
 const S_TAKOZ := 101.5          # ikinci kazıkta ipin boyu biter; arka teker üçüncü kazığa yaklaşmıştır
 const DAY_T := 1.6
+const TUT_YER := Vector3(-0.9, 0.0, -1.15)      # kazığın yol yanı: öbür yanda kazık arabanın ve gergin ipin önünü kapatıyordu
 var _day_t := -1.0              # ipin kaymaya başlamasından beri geçen süre
 var _day_basti := false
 var _day_k := 0.0               # bacağın kazığa uzanması 0..1
@@ -2763,7 +2764,7 @@ func _takoz_evresi(s: float) -> float:
 	# Urban ipi üçüncü kazığa getirir
 	_usta_geldi = false
 	_usta_getir()
-	var tut := _gy(ThraceRoad.POST3 + Vector3(1.6, 0, -2.4)) + Vector3(0, 0.05, 0)
+	var tut := _gy(ThraceRoad.POST3 + Vector3(-1.3, 0, -2.3)) + Vector3(0, 0.05, 0)
 	t = 0.0
 	while true:
 		await get_tree().process_frame
@@ -2850,10 +2851,10 @@ func _usta_getir() -> void:
 	_brake_lay(false, false)
 	Stage.grip_hold(urban, _usta_tut, [Vector3(0.14, 0, 0), Vector3(-0.14, 0, 0)])
 	var gz := func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y
-	await Stage.approach(urban, _gy(ThraceRoad.POST3 + Vector3(0.29, 0, -1.19)), 0.0, 4.2, Vector3.ZERO, gz)
+	await Stage.approach(urban, _gy(ThraceRoad.POST3 + Vector3(-0.2, 0, -1.21)), 0.0, 4.2, Vector3.ZERO, gz)
 	Stage.grip_release(urban)
 	_post = 3
-	_brake_coil.global_position = _gy(ThraceRoad.POST3 + Vector3(1.0, 0, -1.7))
+	_brake_coil.global_position = _gy(ThraceRoad.POST3 + Vector3(-0.7, 0, -2.0))
 	_usta_kavra("tek")
 	Audio.sfx("ship_haul", -6.0, 1.1)
 	_usta_geldi = true
@@ -2908,7 +2909,7 @@ var _karaca_durur := false     # sohbet bitene dek Urban'ın karşısında bekle
 var _urktu := false
 var _at: Horse
 var _at_z := 0.0
-var _at_dur := 51.5            # atın durduğu yer: Urban'ın karşısı, kazık başında kilitli oyuncunun görüşünde
+var _at_dur := 54.0            # atın durduğu yer: Urban'ın karşısı, kazık başında kilitli oyuncunun görüşünde
 var _at_v := 0.0
 
 
@@ -2929,7 +2930,7 @@ func _karaca() -> void:
 	var son := _yokus_t + 3.0
 	for soz: Array in KARACA_SOZ:
 		son += GameState.voice_len(hud.voice_stream(soz[1]))
-	_at_dur = 51.5 if son < 26.5 and _post == 1 else _gy([ThraceRoad.POST2, ThraceRoad.POST2, ThraceRoad.POST3][_post - 1]).z + 7.0
+	_at_dur = 54.0 if son < 26.5 and _post == 1 else _gy([ThraceRoad.POST2, ThraceRoad.POST2, ThraceRoad.POST3][_post - 1]).z + 7.0
 	_karaca_soz = false
 	_karaca_no += 1
 	_at_adim(0.0)
