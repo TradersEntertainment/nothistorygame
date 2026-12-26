@@ -18,7 +18,7 @@ func kos(ch: Node, pl: Player) -> void:
 	var son := 0.0
 	var tufek := -1.0
 	var cekildi := false
-	while t < 150.0 and kl.size() < 12:
+	while t < 150.0 and kl.size() < 5:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt

@@ -20,8 +20,9 @@ func kos(ch: Node, pl: Player) -> void:
 	var wc: Node = null
 	var once := 0
 	var dusen: Node3D = null
-	var ayakta: Array = []
-	while t < 150.0 and kl.size() < 15:
+	var okcu: Node3D = null
+	var gor := 0.0
+	while t < 150.0 and kl.size() < 21:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
@@ -38,25 +39,28 @@ func kos(ch: Node, pl: Player) -> void:
 						wc = c
 				for n: Node in get_tree().get_nodes_in_group("dost_tepki"):
 					var k := n.get("kisi") as Node3D
+					if is_instance_valid(k) and k.global_position.distance_to(pl.global_position) < 4.0:
+						okcu = k
 					if is_instance_valid(k):
 						print("S22D dost uzak=%.1f vurulabilir=%s isli=%s saglam=%s yer=%s" % [k.global_position.distance_to(pl.global_position), n.get("vurulabilir"), n.get("isli"), n.call("saglam"), k.global_position])
 			continue
-		ayakta = get_tree().get_nodes_in_group("dost_tepki").filter(func(n: Node) -> bool: return bool(n.call("saglam")))
 		if wc != null and int(wc.get("dusen_dost")) > once:
 			once = int(wc.get("dusen_dost"))
-			var bek := 0.0
-			while dusen == null and bek < 4.0:
-				await get_tree().process_frame
-				bek += get_process_delta_time()
-				for n: Node in ayakta:
-					if is_instance_valid(n) and not bool(n.call("saglam")):
-						dusen = n.get("kisi")
-			print("S22D DUSTU kisi=%s yer=%s t=%.1f" % [dusen, dusen.global_position if dusen else Vector3.ZERO, t - tufek])
+			print("S22D ok atildi t=%.1f" % (t - tufek))
+		if is_instance_valid(okcu) and dusen == null and okcu.has_meta("yigilma"):
+			dusen = okcu
+			son = t - 9.0
+			print("S22D DUSTU yer=%s t=%.1f" % [dusen.global_position, t - tufek])
 		if dusen != null:
-			pl.face(dusen.global_position + Vector3(0, 0.6, 0))
-		if t - son > (0.7 if dusen != null else 3.0):
+			gor += dt
+			if gor > 3.0:      # önce oyuncunun kendi bakışı (sura), sonra yatan adama dönülür
+				pl.face((dusen.get("rig") as Rig).body.global_position)
+		if t - son > ((0.35 if gor < 2.0 else 1.5) if dusen != null else (4.0 if once == 0 else 0.6)):
 			son = t
-			await _al("t=%.1f dusen=%s" % [t - tufek, dusen != null])
+			await _al("t=%.1f dusen=%s govde=%s is=%s" % [t - tufek, dusen != null, (okcu.get("rig") as Rig).body.global_position if is_instance_valid(okcu) else null,
+				(okcu.get("rig") as Rig).activity if is_instance_valid(okcu) else ""])
+		if gor > 8.0:
+			break
 		if t - tufek > 40.0:
 			break
 	if not kl.is_empty() and kl[0] != null:

@@ -1285,13 +1285,13 @@ func _kuleye() -> void:
 		Audio.sfx("wood_creak", -8.0, 1.1)
 
 
-## Kulenin tepesinde Tolga yalnız değil: bir yeniçeri okçusu sağında sura atar. Tolga tüfekle boş durursa önce o seslenir, sonra
+## Kulenin tepesinde Tolga yalnız değil: bir yeniçeri okçusu solunda sura atar. Tolga tüfekle boş durursa önce o seslenir, sonra
 ## surdan gelen ok onu düşürür (WallCrowd.katilim; en yakın vurulabilir dost 25 m'de, arkadaydı: boş durmanın sonucu görülmüyordu)
 func _kule_okcusu() -> Person:
 	var ar := Person.new({"coat": Color("3a6b3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": false, "skin": Color("d9a07a"), "n": 52})
 	ar.set_meta("gderi_tip", "osm_asker")
 	ar.set_meta("no_talk", true)
-	ar.position = TOWER + Vector3(1.7, 13.5, -2.0)
+	ar.position = TOWER + Vector3(-1.45, 13.5, -2.05)      # sağ ön direk ve sancak onu örtüyordu: sol ön açık
 	ar.rotation.y = PI
 	add_child(ar)
 	ar.equip("bow")
