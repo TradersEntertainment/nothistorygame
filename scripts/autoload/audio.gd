@@ -295,8 +295,8 @@ func held() -> bool:
 	return not _held.is_empty()
 
 
-## Tek seferlik efekt. Ayak sesi gibi varyasyonlu olanlar için ad "_1".."_4" olmadan verilir.
-var _sfx_tek := {}      # ad → tek dosyası var mı (yoksa _1.._4); her çağrıda diske sorulmaz
+## Tek seferlik efekt. Ayak sesi gibi varyasyonlu olanlar için ad "_1".."_8" olmadan verilir.
+var _sfx_tek := {}      # ad → tek dosyası var mı (yoksa _1, _2, …); her çağrıda diske sorulmaz
 
 
 func sfx(name: String, volume_db := -6.0, pitch := 1.0) -> void:
@@ -304,7 +304,7 @@ func sfx(name: String, volume_db := -6.0, pitch := 1.0) -> void:
 	if not _sfx_tek.has(name):
 		_sfx_tek[name] = ResourceLoader.exists(path)
 	if not _sfx_tek[name]:
-		path = SFX_DIR + "%s_%d.ogg" % [name, randi_range(1, 4)]
+		path = SFX_DIR + "%s_%d.ogg" % [name, _cesit(name)]
 	var s := _load(path, false)
 	if s == null:
 		return
@@ -315,6 +315,23 @@ func sfx(name: String, volume_db := -6.0, pitch := 1.0) -> void:
 			p.pitch_scale = pitch
 			p.play()
 			return
+
+
+## Çeşitli sesin sıradaki numarası: kaç dosyası varsa o kadar, aynısı arka arkaya gelmez
+var _cesit_n := {}      # ad → [adet, son numara]
+
+func _cesit(name: String) -> int:
+	if not _cesit_n.has(name):
+		var n := 1
+		while ResourceLoader.exists(SFX_DIR + "%s_%d.ogg" % [name, n + 1]):
+			n += 1
+		_cesit_n[name] = [n, 0]
+	var c: Array = _cesit_n[name]
+	var i := randi_range(1, c[0])
+	if i == c[1]:
+		i = i % int(c[0]) + 1
+	c[1] = i
+	return i
 
 
 ## Konumlu döngü (yangın çıtırtısı): düğüme bağlı çalar, düğümle birlikte gider. Döndürülen çaların sesi kısılıp
@@ -355,32 +372,22 @@ func sfx_at(name: String, at: Node3D, volume_db := -6.0, pitch := 1.0) -> void:
 	p.play()
 
 
-func step(who := "") -> void:
-	# Sel (Bölüm 24): herkesin adımı suda şapırdar (kuru taş adımı çalıyordu)
-	if step_surface == "water":
-		sfx("splash", -24.0 + randf_range(-1.5, 0.5), randf_range(1.35, 1.7))
-		return
-	# Tolga terlikle gezer: sert zeminde hafif "şıp"; çimde terlik duyulmaz, çim sesi daha kısık
-	if who == "tolga":
-		if step_surface == "grass":
-			sfx("footstep_grass", -20.0, randf_range(0.95, 1.1))
-		else:
-			sfx("footstep_slipper", (-23.0 if step_surface == "stone" else -21.0) + randf_range(-1.5, 0.5), randf_range(0.88, 1.0))
-		return
-	# Tavuk (Bölüm 16, Sinerji): küçük, hızlı, tırnaklı tıpırtı (insan çim adımı gibi duyuluyordu)
+## Adım: zemin ayağın altından okunur (scripts/ses/zemin_ses.gd), çarpan kişinin ayağındakinden gelir. "Çim" örneği tiz bir çınlamaydı ve
+## öbür zeminlerden 10 dB yüksekti (ordugâhta herkes "çın çın" yürüyordu): bütün zeminler yeni kayıtla, kulağa eşit düzeyde.
+const ZeminSes := preload("res://scripts/ses/zemin_ses.gd")
+const TERLIKLI := ["chapter1", "chapter2"]      # Tolga ilk iki bölümde terlikle; sonra bağcıklı ayakkabı (halk da öyle der)
+
+func step(who := "", kisi: Node3D = null) -> void:
+	var z := step_surface if kisi == null else ZeminSes.bul(kisi)
+	var db: float = ZeminSes.ZEMIN.get(z, -13.0) + randf_range(-1.5, 0.8)
+	# Tavuk (Bölüm 16, Sinerji): küçük, hızlı, tırnaklı tıpırtı (insan adımı gibi duyuluyordu)
 	if who == "chicken":
-		sfx("footstep_soft", -25.0 + randf_range(-1.5, 0.5), randf_range(1.7, 1.95))
+		sfx("footstep_" + z, db - 9.0, randf_range(1.75, 1.95))
 		return
-	# Hikmet (pijama) de terlikle gezer
-	if who == "hikmet":
-		sfx("footstep_slipper", -22.0 + randf_range(-1.5, 0.5), randf_range(0.85, 0.95))
-		return
-	# Taş/kaldırım (Nihat ve diğerleri): alçak geçiren süzgeçten geçmiş yumuşak deri taban; eski taş örneği
-	# keskin bir tık gibiydi ve şehirde herkesin adımı "çın çın" duyuluyordu
-	if step_surface == "stone":
-		sfx("footstep_soft", -19.0 + randf_range(-1.5, 0.5), randf_range(0.9, 1.05))
-		return
-	sfx("footstep_" + step_surface, -16.0, randf_range(0.9, 1.1))
+	sfx("footstep_" + z, db - (2.0 if who in ["tolga", "hikmet"] else 0.0), randf_range(0.95, 1.05))
+	# Terlik: sert zeminde topuğun hafif "şıp"ı adımın üstüne biner
+	if z in ["stone", "wood", "office"] and (who == "hikmet" or (who == "tolga" and _scene_path.get_file().get_basename() in TERLIKLI)):
+		sfx("footstep_slipper", -25.0 + randf_range(-1.5, 0.5), randf_range(0.88, 1.0))
 
 
 # ---------------------------------------------------------------- mekân akustiği
