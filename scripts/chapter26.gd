@@ -3314,6 +3314,7 @@ func _dd(sec: float) -> float:
 ## Öğleden sonra: Ayasofya. Fatih girer; taşa zarar veren bir askeri durdurur. Son kare.
 func _aya() -> void:
 	await _entry()
+	hud.set_objective("")      # "Alayı izle" Ayasofya'da da duruyordu
 	phase = "aya"
 	if assault:
 		assault.queue_free()
