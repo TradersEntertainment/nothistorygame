@@ -15,7 +15,6 @@ extends Node3D
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const PencereIsik := preload("res://scripts/level/pencere_isik.gd")
 const YururSoz := preload("res://scripts/level/yurur_soz.gd")
-const CK := preload("res://scripts/world/ist/canli_kit.gd")
 const TIME := 90.0
 const START := Vector3(-11.0, 0.0, 10.0)
 const REMOTE := Vector3(11.0, 0.0, -7.0)
@@ -30,14 +29,10 @@ const KUMANDA_YOLU: Array[Vector3] = [Vector3(2.4, 0, 1.75), Vector3(5.0, 0, -1.
 const DUGME_SURE := 4.2      # ikinci gagada takılan düğmenin yeniden çıkışı
 const KEDI_YERI := Vector3(10.1, 0.0, -6.25)      # kumandanın önünde oturur
 const KEDI_KACIS := Vector3(8.7, 0.0, -1.0)
-## Omuzda taşıma: iki muhafızın ortaya uzaklığı, Tolga'nın omuz çizgisine yan kayması ve gövde ekseninin yüksekliği
-const CARRY_GAP := 0.5
-const CARRY_SIDE := 0.42
-const CARRY_Y := 1.58
-const TOPUK := 0.84       # Tolga'nın topukları ortanın bu kadar önünde: baldırı Hasan'ın, kürek kemiği Hüseyin'in omzunda
-## Taşıyanın yükü kavradığı yer, taşıyana göre: [yan, yükseklik, yarıçap]. Hasan dıştaki bileği, Hüseyin dıştaki kolu tutar
-var _tut_yer := [[0.52, 1.57, 0.052], [0.66, 1.55, 0.05]]
-var _tutamak: Array[MeshInstance3D] = []
+const KEDI_H := 0.36                     # tombul
+const KEDI_BOYA := Color(1.0, 0.76, 0.52)      # kendi tekiri, turuncuya çalar
+const OMUZDA := preload("res://scripts/npc/omuzda_insan.gd")      # ölçüler parçanın AYAR tablosunda
+var _yuk: Node3D
 
 var day: CampDay
 var player: Player
@@ -156,38 +151,20 @@ func _build() -> void:
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
 	add_child(hasan)
 	add_child(huseyin)
-	# Arka arkaya yürürler, Tolga ikisinin sağ omzunda: sağ el yükü tutar (Rig "carry" + omuz yükü)
-	for g: Soldier in [hasan, huseyin]:
-		g.set_meta("shoulder_load", true)
-		g.set_meta("no_turn", true)      # yönü yük verir: yerinde dönerken gövde adımın yönüne sapmasın
-		g.rig.activity = "carry"
-		_tutamak.append(_tutamak_kur(_tut_yer[_tutamak.size()][2]))
 	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	add_child(tolga_npc)
-	# Sırt üstü, kaskatı (hasta sanılıyor): yürümez, kolları yanında
-	tolga_npc.set_activity("lie")
-	tolga_npc.rig.lock += 1
+	# Arka arkaya yürürler; Tolga sırt üstü, kaskatı (hasta sanılıyor)
+	_yuk = OMUZDA.kur(self, [hasan, huseyin], tolga_npc)
 	# İki kapıdaki iki kişi: yamak ve çadırın eri. Hasta yaklaşınca kollarıyla öbür kapıyı gösterirler
 	_kapici = [_kapici_kur({"coat": Color("d8cdb4"), "pants": Color("6a5a48"), "hat": "turban", "mustache": true}, Vector3(0.05, 0, -1.25), UC[1], "hamal2"),
 		_kapici_kur({"coat": Color("8a5a34"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true}, Vector3(1.06, 0, 9.45), UC[0])]
-	# Kedi: turuncu, tombul, kararlı. CANLI (kalite notu 32): canli_kit kedisi; bacakları, kuyruğu ve başı ayrı oynar (donuk
-	# bir kedi yerde kayıyordu). Dururken oturan gerçek model (cat.gd'deki ikili)
+	# Kedi: turuncu, tombul, kararlı. Oturan ve yürüyen hâli aynı kedinin gerçek modelleri (kedi_ikili.gd): geçişte boy, renk ve
+	# yüz değişmez (yürüyen gövde yordamsaldı: tavuğun yarım metre önünde üçgen başlı, yüzsüz bir yığın)
 	cat = Node3D.new()
 	add_child(cat)
-	var kk: Dictionary = CK.dugum("kedi", {"renk": Color("e08a3a"), "H": 0.34, "lod": 0, "birlestir": ["kulak"], "golge": false})
-	_kedi_kit = kk["root"]
-	_kedi_p = kk["p"]
-	cat.add_child(_kedi_kit)
-	_kedi_otur = preload("res://scripts/npc/kucuk_hayvan.gd").kedi_dugum(0.36, Color("a8541c"))
-	if _kedi_otur:
-		# Ortak kedi boyası güneşte patlıyor (neon sarı-yeşil): burada kendi tekir dokusu, turuncuya çalan düz boyayla
-		var km := StandardMaterial3D.new()
-		km.albedo_texture = ((_kedi_otur as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("doku")
-		km.albedo_color = Color(1.0, 0.76, 0.52)
-		km.roughness = 0.95
-		km.metallic_specular = 0.15
-		(_kedi_otur as MeshInstance3D).material_override = km
-		cat.add_child(_kedi_otur)
+	_kedi = preload("res://scripts/npc/kedi_ikili.gd").yeni(KEDI_H, Color.TRANSPARENT, true, KEDI_BOYA)
+	if _kedi:
+		cat.add_child(_kedi)
 	cat.position = KEDI_YERI
 	_yaw = atan2(UC[1].x - UC[0].x, UC[1].z - UC[0].z)
 	_koy()
@@ -316,37 +293,7 @@ func _donus_yolu() -> void:
 
 ## Askerler ile yük: ikisi birlikte, ortadaki Tolga'yla döner
 func _koy() -> void:
-	var fwd := Vector3(sin(_yaw), 0, cos(_yaw))
-	var side := Vector3(cos(_yaw), 0, -sin(_yaw))      # askerin yerel +X'i: yükün durduğu omuz
-	hasan.position = _mid + fwd * CARRY_GAP
-	huseyin.position = _mid - fwd * CARRY_GAP
-	hasan.rotation.y = _yaw
-	huseyin.rotation.y = _yaw
-	# Ayaklar önde, baş arkada; yüzü göğe; sırtı iki omzun üstünde
-	var up := -fwd
-	var face := Vector3.UP
-	tolga_npc.transform = Transform3D(Basis(up.cross(face), up, face), _mid + fwd * TOPUK + side * CARRY_SIDE + Vector3(0, CARRY_Y, 0))
-	for i in _tutamak.size():
-		var g: Tasiyan = [hasan, huseyin][i]
-		_tutamak[i].transform = Transform3D(Basis(side, fwd, side.cross(fwd)), g.position + fwd * 0.085 + side * float(_tut_yer[i][0]) + Vector3(0, float(_tut_yer[i][1]), 0))
-
-
-## Görünmez tutamak: GDeri omuz yükünü yakındaki ağlardan arar ve insanı yük saymaz (merdiven, sedye sırığı bulur). Yük burada
-## Tolga olduğundan el boşta kalıyor, kol başın arkasına bükülüyor, yeni içi boş bir boruya dönüyordu. Çizilmez, gölge atmaz
-func _tutamak_kur(r: float) -> MeshInstance3D:
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = 0.3
-	c.radial_segments = 8
-	c.rings = 1
-	var m := MeshInstance3D.new()
-	m.name = "Tutamak"
-	m.mesh = c
-	m.layers = 0
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(m)
-	return m
+	_yuk.koy(_mid, _yaw)
 
 
 ## Yakındaki ya da ötüşe dönmüş askerin başı tavuğu izler (tavuğu ancak yakalarken görüyorlardı)
@@ -515,11 +462,13 @@ func _yem_ciz() -> void:
 		var t := _yem_mm.get_instance_transform(i)
 		t.origin.y = _tane_y(Vector2(t.origin.x, t.origin.z).length())
 		_yem_mm.set_instance_transform(i, t)
-	_yem_tepe.scale = Vector3(0.19, 0.066 * maxf(0.02, 1.0 - _yedi * 2.2), 0.19)
+	var k := maxf(0.0, 1.0 - _yedi * 3.0)      # tümsek ilk lokmalarda erir: taneler seyrelince düz, çıplak bir daire görünüyordu
+	_yem_tepe.visible = k > 0.0
+	_yem_tepe.scale = Vector3(0.19 * sqrt(k) + 0.001, 0.066 * k + 0.001, 0.19 * sqrt(k) + 0.001)
 
 
 func _tane_y(d: float) -> float:
-	return 0.011 + 0.074 * maxf(0.0, 1.0 - _yedi * 1.7) * sqrt(maxf(0.0, 1.0 - pow(d / 0.215, 2.0)))
+	return 0.011 + 0.074 * maxf(0.0, 1.0 - _yedi * 3.0) * sqrt(maxf(0.0, 1.0 - pow(d / 0.215, 2.0)))
 
 
 ## Leblebiye dalmak: E basılı tutuldukça yer, bırakan vazgeçer, bitiren pencereyi kaçırır
@@ -667,13 +616,10 @@ func _process(delta: float) -> void:
 
 # ================================================================ kedi
 
-var _kedi_kit: Node3D
-var _kedi_p := {}
-var _kedi_otur: Node3D
+var _kedi: Node3D             # kedi_ikili.gd: oturan + yürüyen gövde
 ## otur (yerinde), kovala, sin (pençeden önce), atla, cekil, bekci (düğmenin önünde), kac
 var _kedi_hal := "otur"
 var _kedi_t := 0.0
-var _kedi_adim := 0.0
 var _kedi_urk := 0
 var _kedi_urk_t := 0.0
 var _bekci_aci := 0.0
@@ -723,7 +669,8 @@ func _kedi_isi(delta: float) -> void:
 			elif serbest and uz < 3.4 and _yatay(p, REMOTE) < 6.0:
 				_kedi_gec("kovala")
 		"kovala":
-			hedef = Vector3(p.x, 0, p.z)
+			# Önünde durur: uzun bir karede tavuğun içine giriyordu (kamera kedinin göğsünde kalıyordu)
+			hedef = Vector3(p.x, 0, p.z) + (cat.position - Vector3(p.x, 0, p.z)).normalized() * 0.78 if uz > 0.78 else cat.position
 			hiz = 2.3
 			if not serbest or _yatay(p, REMOTE) > 6.0 or uz > 4.5:
 				_kedi_gec("otur")
@@ -776,42 +723,22 @@ func _kedi_isi(delta: float) -> void:
 	_kedi_oynat(delta, v, otur)
 
 
-## Bacak, kuyruk ve baş: adım yolun uzunluğundan; sinerken gövde alçalır, kuyruk ucu titrer
-func _kedi_oynat(delta: float, v: float, otur: bool) -> void:
-	var o := otur and _kedi_otur != null
-	_kedi_kit.visible = not o
-	if _kedi_otur:
-		_kedi_otur.visible = o
-	if o:
+## Yürüyüş hızdan gelir (kedi_ayakta.gd: ayak kaymaz); sinerken gövde alçalır, kuyruk ucu titrer; başı tavuğu izler
+func _kedi_oynat(_delta: float, v: float, otur: bool) -> void:
+	if _kedi == null:
 		return
-	_kedi_adim = fposmod(_kedi_adim + v * delta * TAU / 0.52, TAU)
-	var w := clampf(v / 1.2, 0.0, 1.0)
-	var a := sin(_kedi_adim) * lerpf(0.0, 0.62, w)
-	var sin_ := _kedi_hal == "sin"
-	var k := clampf(delta * 14.0, 0.0, 1.0)
-	_kedi_kit.position.y = lerpf(_kedi_kit.position.y, -0.07 if sin_ else 0.0, k)
-	for i in 4:
-		var s := 1.0 if i in [0, 3] else -1.0
-		var b: Node3D = _kedi_p.get("b%d" % i)
-		var d: Node3D = _kedi_p.get("d%d" % i)
-		var bx := a * s
-		var dx := maxf(0.0, -a * s) * (1.2 if i < 2 else -0.7)
-		if sin_:
-			bx = -0.75 if i < 2 else 0.55
-			dx = 1.3 if i < 2 else -1.0
-		elif _kedi_hal == "atla" and i == 0:
-			bx = -1.5      # pençe
-			dx = -0.3
-		if b:
-			b.rotation.x = lerpf(b.rotation.x, bx, k)
-		if d:
-			d.rotation.x = lerpf(d.rotation.x, dx, k)
-	var ku: Node3D = _kedi_p.get("kuyruk")
-	if ku:
-		ku.rotation.z = sin(_t * (16.0 if sin_ else 5.0)) * (0.22 if sin_ else 0.35)
-	var bo: Node3D = _kedi_p.get("boyun")
-	if bo:
-		bo.rotation.x = lerpf(bo.rotation.x, 0.45 if sin_ else 0.0, k)
+	_kedi.otursun = otur
+	var a: Node3D = _kedi.ayakta
+	a.hiz = v
+	a.comel = 1.0 if _kedi_hal == "sin" else 0.0
+	a.sicra = 1.0 if _kedi_hal == "atla" else 0.0
+	a.pence = a.sicra
+	# Yüzü tavuğun gözüne döner (sinerken yalnız alnı görünüyordu)
+	if _kedi_hal == "kac":
+		a.bak = 0.0
+		a.egil = 0.0
+	else:
+		a.bakis(player.camera.global_position, 0.9)
 
 
 func _pence() -> void:
@@ -819,7 +746,7 @@ func _pence() -> void:
 	var p := player.global_position
 	var d := Vector3(p.x - cat.position.x, 0, p.z - cat.position.z)
 	var bas := cat.position
-	var son := bas + d.normalized() * maxf(0.0, d.length() - 0.52)
+	var son := bas + d.normalized() * maxf(-0.3, d.length() - 0.62)      # yüzü ve pençesi kadrajda kalır
 	_don(cat.position + Vector3(0, 0.22, 0), 0.14)      # neyin vurduğu görülsün
 	await _ucus(0.2, func(k: float) -> void: cat.position = bas.lerp(son, k) + Vector3(0, sin(k * PI) * 0.22, 0))
 	cat.position.y = 0.0
@@ -850,7 +777,8 @@ func _kedi_urkut() -> void:
 			_kedi_gec("kac", 8.0)
 			hud.set_objective(tr("UI_OBJ16_IKI"), REMOTE + Vector3(0, 0.6, 0))
 		else:
-			create_tween().tween_property(_kedi_kit, "position:z", 0.0, 0.25).from(-0.12)      # geri sıçrar gibi irkilir
+			if _kedi:
+				create_tween().tween_property(_kedi, "position:z", 0.0, 0.25).from(-0.12)      # geri sıçrar gibi irkilir
 			_kedi_gec("bekci")
 	elif _kedi_hal == "sin" or _kedi_urk >= 2:
 		_kedi_urk = 0
@@ -1265,17 +1193,11 @@ func _win() -> void:
 	await hud.fade_to(0.9, 0.2, Color.WHITE)
 	Audio.sfx("machine_jump", 0.0)
 	tolga_npc.visible = false
-	for t in _tutamak:
-		t.visible = false
 	remote.visible = false                    # kumanda da Tolga'yla gitti
 	_girdap.visible = false
 	_girdap.set_process(false)
 	_huzme.visible = false
-	for g: Tasiyan in [hasan, huseyin]:
-		# Omuzdaki yük gitti: taşıma pozu çözülür (boş omza tutunuyorlardı)
-		g.remove_meta("shoulder_load")
-		g.remove_meta("no_turn")
-		g.rig.activity = ""
+	_yuk.birak()
 	# Sinerji de gitti: kamera artık tavuk gözü değil, olanı uzaktan gören biri
 	if _beak:
 		_beak.visible = false

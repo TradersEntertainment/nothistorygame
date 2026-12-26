@@ -1,5 +1,5 @@
 extends Node3D
-## GERÇEK KÖPEK, KEÇİ VE EŞEK: hazır yürüyüş klipleri bozuk olduğundan (hayvan_model.gd GİT/KAL: "gövde yumağa dönüyor") oyunda yordamsal,
+## GERÇEK KÖPEK, KEÇİ, EŞEK (VE KEDİ: kedi_ayakta.gd): hazır yürüyüş klipleri bozuk olduğundan (hayvan_model.gd GİT/KAL: "gövde yumağa dönüyor") oyunda yordamsal,
 ## fareye benzeyen gövdeler geziyordu. Burada modelin yalnız ağı alınır; kemik ağırlığı köşenin yerinden verilir (gövde, baş, kuyruk,
 ## dört bacak × iki parça), yürüyüş hızdan hesaplanır: çapraz bacaklar birlikte, adım boyu yola eşit, ayak kaymaz.
 ## Ölçüler modelin kendi biriminde (gövde boyu 1): arac/kadro ölçümünden. Ağ tür başına bir kez kurulur, paylaşılır.
@@ -18,6 +18,8 @@ const VERI := {
 		"on": Vector2(0.24, 0.36), "ar": Vector2(0.26, 0.40), "duz": -0.3, "ort": Vector3(0.121, 0.083, 0.055), "parlak": 1.2, "boyasiz": true,
 		"us": [Vector3(-0.028, 0.42, 0.223), Vector3(0.021, 0.42, 0.215), Vector3(-0.045, 0.42, -0.203), Vector3(0.026, 0.42, -0.273)],
 		"al": [Vector3(-0.04, 0.17, 0.221), Vector3(0.031, 0.17, 0.208), Vector3(-0.062, 0.2, -0.263), Vector3(0.038, 0.2, -0.315)]},
+	# Kedi: ayakta hâli kendi iskeletiyle gelir (kedi_ayakta.gd). "sirt" oturan kedinin ölçüsüyle aynı (1 / KEDI_BOY): başları eş
+	"kedi": {"sirt": 0.68966, "betik": "res://scripts/npc/kedi_ayakta.gd", "yol": "res://assets/models/g/hayvan/kedi_ayakta.glb"},
 }
 enum {GOVDE, BAS, KUYRUK, UST, ALT = 7}
 const KOD := """shader_type spatial;
@@ -36,6 +38,7 @@ static var _doku := {}
 static var _malz := {}
 static var _golge: Shader
 
+const BAKIS_EN := 1.9         # bundan yandaki noktaya başını çevirmez (rad)
 var hiz := 0.0                # m/sn, sahibi yazar
 var bak := 0.0                # başın yana dönüşü (rad; 0 düz)
 var egil := 0.0               # başın eğilmesi (rad)
@@ -51,13 +54,18 @@ static func hazir(p_tur: String) -> bool:
 	if not _ag.has(p_tur):
 		_ag[p_tur] = null
 		var yol := "res://assets/models/g/hayvan/%s.glb" % p_tur
+		if VERI.has(p_tur):
+			yol = VERI[p_tur].get("yol", yol)
 		if VERI.has(p_tur) and Cesit.hazir(yol) and not OS.has_environment("DORTAYAK0"):
-			_kur(p_tur, yol)
+			if VERI[p_tur].has("betik"):
+				(load(VERI[p_tur]["betik"]) as GDScript).ayakta_kur(yol)
+			else:
+				_kur(p_tur, yol)
 	return _ag[p_tur] != null
 
 
 static func yeni(p_tur: String, H: float, renk := Color.TRANSPARENT) -> Node3D:
-	var n: Node3D = (load("res://scripts/npc/dort_ayak.gd") as GDScript).new()
+	var n: Node3D = (load(VERI[p_tur].get("betik", "res://scripts/npc/dort_ayak.gd")) as GDScript).new()
 	n.tur = p_tur
 	n.olcek = H / float(VERI[p_tur]["sirt"])
 	n._govde_kur(renk)
@@ -121,6 +129,24 @@ func ayak_z() -> Vector2:
 	return Vector2(0.26, -0.26) * olcek
 
 
+## Yüzünü bir noktaya (genel konum) çevirir; başın o anki yerinden ölçer (sinerken, atlarken de tutar). Arkada kalana bakmaz: false
+func bakis(nokta: Vector3, en := 1.1) -> bool:
+	var y := to_local(nokta)
+	var a := atan2(y.x, y.z)
+	if absf(a) > BAKIS_EN:
+		bak = 0.0
+		egil = 0.0
+		return false
+	var b := to_local(_sk.global_transform * _sk.get_bone_global_pose(_bas_no()).origin) + Vector3(0, 0.08 * olcek, 0)
+	bak = clampf(a, -en, en)
+	egil = clampf(-atan2(y.y - b.y, maxf(Vector2(y.x - b.x, y.z - b.z).length(), 0.15)), -0.65, 0.65)
+	return true
+
+
+func _bas_no() -> int:
+	return BAS
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -128,7 +154,7 @@ func _process(delta: float) -> void:
 	_g = move_toward(_g, clampf(hiz / 0.35, 0.0, 1.0), delta * 5.0)
 	var A := lerpf(0.3, 0.6, clampf(hiz / 2.4, 0.0, 1.0))
 	_evre = fposmod(_evre + hiz * delta / (2.0 * sin(A) * 0.42 * olcek) * PI, TAU)
-	var dur := 1.0 - _g
+	var dur := (1.0 - _g) * (1.0 if bak == 0.0 and egil == 0.0 else 0.2)      # birine bakarken dalıp gitmez
 	var v: Dictionary = VERI[tur]
 	# Dururken ağır ağır çevresine bakar, ara sıra yeri koklar
 	var bx := bak + dur * (sin(_t * 0.31) * 0.35 + sin(_t * 0.83) * 0.12)

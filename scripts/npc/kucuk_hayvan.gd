@@ -58,8 +58,9 @@ static func _kedi_boya(p: Color, renk: Color) -> Color:
 	return Color(minf(lerpf(c.r * 1.25, h.r * k + e, tuy), 0.7), minf(lerpf(c.g * 1.25, h.g * k + e, tuy), 0.7), minf(lerpf(c.b * 1.25, h.b * k + e, tuy), 0.7)).linear_to_srgb()
 
 
-static func _kedi_renk(uv: PackedVector2Array, renk: Color) -> PackedColorArray:
-	var im := _goruntu("kedi", _kedi[1])
+static func _kedi_renk(uv: PackedVector2Array, renk: Color, im: Image = null) -> PackedColorArray:
+	if im == null:
+		im = _goruntu("kedi", _kedi[1])
 	var out := PackedColorArray()
 	for t: Vector2 in uv:
 		out.append(_kedi_boya(im.get_pixel(int(fposmod(t.x, 1.0) * (im.get_width() - 1)), int(fposmod(t.y, 1.0) * (im.get_height() - 1))), renk))
@@ -74,23 +75,34 @@ static func _kedi_yer(H: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, -KEDI_YON).scaled(Vector3.ONE * H * KEDI_BOY), Vector3(0, H * KEDI_BOY * 0.499, 0))
 
 
+## Yürüyen kedinin (kedi_ayakta.gd) pişmiş ikizi için köşe rengi
+static func ayakta_ikiz(renk: Color) -> PackedColorArray:
+	return _kedi_renk((DortAyak._ag["kedi"] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV], renk, _goruntu("kedi_ayakta", DortAyak._doku["kedi"]))
+
+
+## Kedinin ortak boyası: oturan ve yürüyen gövde aynı gölgelendiriciyle (geçişte renk değişmez)
+static func kedi_malz(doku: Texture2D, renk: Color) -> ShaderMaterial:
+	if _kedi_golge == null:
+		_kedi_golge = Shader.new()
+		_kedi_golge.code = KEDI_KOD
+	var ka := [doku.get_rid(), renk]
+	if not _kedi_malz.has(ka):
+		var m := ShaderMaterial.new()
+		m.shader = _kedi_golge
+		m.set_shader_parameter("doku", doku)
+		m.set_shader_parameter("renk", renk)
+		_kedi_malz[ka] = m
+	return _kedi_malz[ka]
+
+
 ## Yakında görülen oturan kedi (dokulu); yüzü +z, ayak y = 0. Model yoksa null
 static func kedi_dugum(H: float, renk: Color) -> MeshInstance3D:
 	if OS.has_environment("KUCUKHAYVAN0") or not _kedi_kur():
 		return null
-	if _kedi_golge == null:
-		_kedi_golge = Shader.new()
-		_kedi_golge.code = KEDI_KOD
-	if not _kedi_malz.has(renk):
-		var m := ShaderMaterial.new()
-		m.shader = _kedi_golge
-		m.set_shader_parameter("doku", _kedi[1])
-		m.set_shader_parameter("renk", renk)
-		_kedi_malz[renk] = m
 	var mi := MeshInstance3D.new()
 	mi.name = "KediOturan"
 	mi.mesh = _kedi[0]
-	mi.material_override = _kedi_malz[renk]
+	mi.material_override = kedi_malz(_kedi[1], renk)
 	mi.transform = _kedi_yer(H)
 	mi.set_meta("birlik_yok", true)
 	mi.set_meta("pisen_renk", _kedi_ikiz.bind(renk))
