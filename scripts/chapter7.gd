@@ -15,6 +15,7 @@ extends Node3D
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Leke := preload("res://scripts/level/karadan_kit.gd")
+const RaporYaz := preload("res://scripts/level/rapor_yaz.gd")
 const START_HOUR := 12.0
 const SUNSET := 17.0
 const TALK_COST := 0.5
@@ -164,8 +165,12 @@ func _process(_delta: float) -> void:
 		return
 	if phase != "free":
 		hud.set_chase("", 0.0)
-		player.set_scanner(0.0)
+		if player.tarayici and player.tarayici.isi:
+			player.tarayici_ac(false)
 		return
+	if player.tarayici and not player.tarayici.isi:      # sahada iz ararken elde, raporda ve sonunda cepte
+		player.tarayici_ac(true)
+		player.tarayici.izler = _kalan_izler
 	_gecis_yokla()
 	if _busy:
 		return               # tarama sürerken tarayıcı rengini _scan sürer (yakınlık rengi onu eziyordu)
@@ -176,8 +181,22 @@ func _process(_delta: float) -> void:
 		var d := player.global_position.distance_to((_traces[loc]["node"] as Node3D).global_position)
 		best = minf(best, d)
 	var v := clampf(1.0 - best / 22.0, 0.0, 1.0)
-	hud.set_chase(tr("UI_SCANNER"), v, true, false)     # tarayıcı göstergesi: kovalamaca müziği açmaz (bütün bölüm çalıyordu)
+	Player.Tarayici.gosterge(hud, v)     # yeşilden kırmızıya; kovalamaca müziği açmaz (bütün bölüm çalıyordu)
 	player.set_scanner(v)
+
+
+func _kalan_izler() -> Array:
+	var l: Array = []
+	for loc: String in _traces:
+		if not _scanned.has(loc):
+			l.append(_traces[loc]["node"])
+	return l
+
+
+## Taranan şeyin ekranda yazan adı (_trace'in görünüşü)
+const IZ_AD := {"shells": "UI_CLUE3_SHELLS", "tape": "UI_CLUE3_TAPE", "page": "UI_IZ_PAGE", "soot": "UI_IZ_SOOT", "thread": "UI_IZ_THREAD",
+	"ink": "UI_IZ_INK", "wax": "UI_IZ_WAX", "stain": "UI_IZ_STAIN", "tea": "UI_IZ_TEA", "dish": "UI_IZ_DISH", "button": "UI_IZ_BUTTON",
+	"tassel": "UI_IZ_TASSEL", "sticker": "UI_IZ_STICKER", "phone": "UI_IZ_PHONE", "card": "UI_IZ_CARD", "flag": "UI_IZ_FLAG", "feather": "UI_IZ_FEATHER"}
 
 
 ## Oyuncu geçiş yerinde mi: istem player.zone_focus ile (bakılan yere bağlı değil)
@@ -562,8 +581,6 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 			_bez(n, Vector2(0.06, 0.06), 0.004, Color("c8323a"), 15.0, 0.4)       # küpün çıkartması
 		"phone":
 			Leke.leke(n, Vector3(0, 0.005, 0), Vector2(0.14, 0.24), Color(0.16, 0.13, 0.11, 0.8), deg_to_rad(20.0))  # tozda telefon izi
-			var glow := Props.box(n, Vector3(0.05, 0.003, 0.05), Vector3(0.12, 0.006, 0.05), Color("8ad8ff"))
-			glow.material_override = Props.mat(Color("8ad8ff"), 1.5, false, "", false)
 		"card":
 			# Kartvizit (gerçeğinden büyük: seçilsin)
 			Mutfak.esya(n, "esya/el/esya_kart_sigorta", Vector3(0, 0.004, 0), Vector3(0.18, 0.006, 0.11), 35.0, {"e": Mutfak.YATIK})
@@ -578,7 +595,7 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 	var marker := Props.ring(kok, 0.24, 0.3, Vector3(0, 0.02, 0), Color("6ff2c8"), Vector3.ZERO, 1.5)
 	marker.name = "Marker"
 	Props.interactable(kok, "trace:" + loc, Vector3(1.2, 0.8, 1.2), Vector3(0, 0.4, 0))
-	_traces[loc] = {"node": kok, "kind": _iz_turu(loc)}
+	_traces[loc] = {"node": kok, "kind": _iz_turu(loc), "look": look}
 
 
 ## Boş toprak kâse (yıkanmış)
@@ -688,6 +705,8 @@ func _run() -> void:
 	phase = "free"
 	Lore.scatter(self, "7")
 	player.frozen = false
+	if player.tarayici:
+		player.tarayici.tanit(hud)
 	_update_objective()
 	hud.say_chain([["SPK_MUFIDE", "D7_M_BRIEF"], ["SPK_NIHAT", "D7_N_BRIEF"], ["SPK_MUFIDE", "D7_M_BUDGET"],
 		["SPK_NIHAT", "D7_N_SCANNER"]])
@@ -789,10 +808,14 @@ func _scan(loc: String) -> void:
 	player.frozen = true
 	var node: Node3D = _traces[loc]["node"]
 	player.face(node.global_position + Vector3(0, 0.1, 0))
-	player.hand_gesture("reach", 1.0)       # tarayıcı ize uzatılır
+	var ta := player.tarayici
+	if ta:
+		player.tarayici_ac(true)
+		ta.tara_basla(node)
 	for i in 5:
 		hud.set_prompt(tr("UI_SCANNING") + " " + "▮".repeat(i + 1) + "▯".repeat(4 - i))
-		player.set_scanner(float(i) / 4.0)
+		if is_instance_valid(ta):
+			ta.tara_ilerle((i + 1) / 5.0)
 		Audio.sfx("radio_beep", -20.0, 1.5 + i * 0.12)      # tarayıcı her adımda öter (sessizdi)
 		await _wait(0.2)
 	hud.set_prompt("")
@@ -801,23 +824,28 @@ func _scan(loc: String) -> void:
 	if marker:
 		marker.queue_free()
 	var kind: String = _traces[loc]["kind"]
+	if is_instance_valid(ta):
+		ta.tara_bitti(tr("UI_IZ_FEATHER" if kind == "cold" else IZ_AD.get(_traces[loc]["look"], "UI_TARA_DIP")), tr({"hot": "UI_TARA_SICAK", "warm": "UI_TARA_ILIK"}.get(kind, "UI_TARA_SOGUK")))
+	player.frozen = kind == "hot"      # sıcak izde hologram izlenecek; ötekilerde söz yürürken duyulur (her izde 12 sn donuktu)
 	# Soğuk iz: Tolga buraya hiç gelmedi; ona ait kanıtı anlatan özel replik okunmaz
 	if kind != "cold" and _kanit(loc):
 		await _n(_trace_key(loc))
 		if loc == "outside" and GameState.flags.get("letter_opened", false):
 			await _n("D7_N_TRACE_PALACE")   # "Kırık bir mühür. Kırmızı balmumu..."
+	var son := "D7_N_WARM"
 	match kind:
 		"hot":
 			await _holo(loc)
-			await _n("D7_N_HOT")
-		"warm":
-			await _n("D7_N_WARM")
-		_:
+			son = "D7_N_HOT"
+		"cold":
 			await _sogut(node)
-			await _n("D7_N_COLD")
+			son = "D7_N_COLD"
 	Lore.scatter(self, "7")
 	player.frozen = false
 	_busy = false
+	hud.say_chain([["SPK_NIHAT", son]])
+	while GameState.autotest and hud.chain_busy():
+		await get_tree().process_frame
 	await _spend(SCAN_COST)
 
 
@@ -1335,6 +1363,14 @@ func _on_eavesdrop(node: Node3D) -> void:
 		# "Söylemeyelim" yalnız saklayacak olana: Tolga'nın dostu olmayan doğruyu zaten kendi söylüyor
 		if npc == "guards" and GameState.chapter_outcomes.get(4, "") != "4a.2" or npc == "niko" and not GameState.flags.get("niko_friend", false):
 			return
+		# Başka söz sürerken beklenir (sırada bayatlayıp düşüyor ama duyulmuş sayılıyordu); bu arada uzaklaşılırsa sonra yine söylenir
+		while phase == "free" and player.powers.cloaked and (hud.street_busy() or _busy):
+			await get_tree().process_frame
+		if not is_instance_valid(node) or phase != "free" or not player.powers.cloaked or _talked.has(npc) or _eaves.has(npc) \
+				or node.global_position.distance_to(player.global_position) > 4.5:
+			if is_instance_valid(node):
+				player.powers._near.erase(node.get_instance_id())
+			return
 		_eaves[npc] = true
 		var loc := _truth.to_upper()
 		match npc:
@@ -1522,10 +1558,7 @@ func _file_report() -> void:
 	_daktilo_basina()
 	await hud.fade_to(0.0, 0.5)
 	var loc_name := tr("LOC7_" + _truth.to_upper())
-	await hud.card([[tr("UI_CH7_REPORT_HEAD"), 24, Color("f2e6c9")]], 0.1)
-	await hud.typewriter(tr(GameState.line_variant("UI_CH7_REPORT_TEXT")) % loc_name, 0.03)     # fes kapalıysa "Fes: yok"
-	await _wait(1.2)
-	hud.clear_card()
+	await RaporYaz.yaz(hud, tr("UI_CH7_REPORT_HEAD"), tr(GameState.line_variant("UI_CH7_REPORT_TEXT")) % loc_name, false)     # fes kapalıysa "Fes: yok"
 	await _n("D7_N_SEND_Q" if _truth in CAMP_LOCS else "D7_N_SEND_Q_PLAIN")     # "mutlu görünüyordu" yalnız uzaktan görüldüyse
 	var pick := 1 if GameState.autotest_variant in ["wall", "wallkeep"] else 0
 	var c := await hud.choose(["UI_CH7_SEND", "UI_CH7_DELAY"], 0.0, pick)
