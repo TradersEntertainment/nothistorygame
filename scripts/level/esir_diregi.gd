@@ -174,5 +174,5 @@ func _process(delta: float) -> void:
 	var y := kisi.global_basis.inverse() * (kam.global_position - h.global_position)
 	var b := Vector3(clampf(-atan2(y.y, Vector2(y.x, y.z).length()), -0.35, 0.3), clampf(atan2(y.x, y.z), -BAS_YAN, BAS_YAN), 0.0)
 	if kisi.talking:
-		b += Vector3(sin(_t * 5.2) * 0.05, sin(_t * 1.3) * 0.05, 0.0)
+		b += kisi.rig.konus_bas_payi(delta)
 	h.rotation = h.rotation.lerp(b, 1.0 - exp(-4.0 * delta))

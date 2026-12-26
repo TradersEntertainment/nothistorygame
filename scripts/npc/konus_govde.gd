@@ -1,0 +1,736 @@
+extends RefCounted
+## CANLI GÖVDE (ortak parça): konuşan, bekleyen ve yürüyen kişinin gövdesi, omzu, kalçası ve başı donuk durmaz. Bütün ayarlar aşağıdaki
+## tablolarda; Person/Soldier olan herkese GDeri ve Rig üzerinden kendiliğinden uygulanır (bölüm ya da dönem koşulu yazılmaz).
+## Kullanım: GDeri kişi başına bir Govde kurar (klibin gövdesi bebek katmanında da görünür). Başka oyunda yalnız tablolar değişir.
+
+## ---- 1) KLİP GÖVDESİ -------------------------------------------------------------------------------------------------
+## Bebek katmanında (konuşma, eldeki eşya, silah) bel, omurga ve köprücük dinlenme pozuna çivileniyordu: kollar oynuyor, gövde kütük
+## gibi duruyordu. Klibin o karedeki gövdesi artık orada da görünür. Sapma ikiye ayrılır: klibin ORTALAMASI (duruş; iki omza aynı
+## payla, sınırsız: tek yanlı pay omzu eğri bırakıyordu) ve SALINIMI (canlılık; paylı ve sınırlı). GDERI_KLIPGOVDE0=1: eskisi
+static var KLIP_GOVDE := not OS.has_environment("GDERI_KLIPGOVDE0")
+## [omurga, omuz ortalaması, eli boş omzun salınımı, eşyalı omzun salınımı]
+## (ilk ikisi eşit: omurga eksik, köprücük tam uygulanınca klibin birbirini götüren iki yatması omzu eğri bırakıyordu)
+const PAY_KONUS := [0.85, 0.85, 1.0, 0.3]
+const PAY_ESYA := [0.6, 0.6, 0.8, 0.3]
+const PAY_OKU := [0.3, 0.3, 0.3, 0.3]
+const PAY_KALKAN := [0.35, 0.35, 0.8, 0.3]
+## Gövdesi klipten gelebilen etkinlikler; listede olmayan iş, oturma, çömelme, yatma, binicilik ve taşıma hiç almaz
+const AKT := ["", "arms_folded", "hands_behind", "hand_in_coat", "goge_bak", "sohbet_el", "sohbet_iki_el", "goge_isaret"]
+const YOK_IM := ["climber", "corpse", "no_ground", "airborne", "yigilma", "grip_lean", "shoulder_load", "geri_yuru"]
+const SURE := 0.45             # sn, payın açılıp kapanması
+const KILIT_TUT := 2.5         # sn, kısa tepkide önceki pay korunur; uzun kilitte söner
+const UZAK := 2                # GDeri._seyrek bundan büyükse (yaklaşık 22 m) kapalı
+const DON_EN := 0.14           # rad, salınımın dikey dönüşü
+const EGIL_EN := 0.30          # rad, salınımın eğilmesi; jestin gövde payıyla toplamı da bunu aşmaz
+const ERIM := Vector2(0.95, 1.0)      # eşyayı tutan kol erimine yaklaşınca omurga payı 1'den 0'a iner (kol uzamasın)
+const KEM := ["Waist", "Spine01", "Spine02"]
+const DUZEY := 0.8             # klibin ortalamasında bir omuz öbüründen alçaksa farkın köprücüklerle giderilen payı (eğri omuz)
+
+
+## Klip başına ortalama sapma [bel, alt omurga, üst omurga, sol köprücük, sağ köprücük] (köprücük göğse göre). GDeri._olc_anim çağırır:
+## iskelette klibin bir örneği var, top biriktirilir
+static func ornek(g, top: Array) -> void:
+	var o := _oku(g)
+	if o.is_empty():
+		return
+	if top.is_empty():
+		for q: Quaternion in o:
+			top.append([q, Vector4(q.x, q.y, q.z, q.w)])
+		return
+	for i in 5:
+		var q: Quaternion = o[i]
+		if q.dot(top[i][0]) < 0.0:
+			q = -q
+		top[i][1] += Vector4(q.x, q.y, q.z, q.w)
+
+
+static func ortala(g, top: Array) -> Array:
+	var o: Array = []
+	for t: Array in top:
+		var v: Vector4 = t[1]
+		o.append(Quaternion(v.x, v.y, v.z, v.w).normalized())
+	o.append_array([o[3], o[4]])      # 5, 6: düzlenmiş köprücük duruşu; salınım ham ortalamadan (3, 4) ölçülür
+	_duzle(g, o)
+	return o
+
+
+## Ortalama duruşta köprücükleri göğse göre düzler (biri iner, öbürü kalkar): klipte göğsün yatışını karşılıyorlardı, o yatışın
+## ortalaması bebek katmanında silindiği için (KALCA_YOL) tek başına kalıp omzu eğri bırakıyorlardı
+static func _duzle(g, o: Array) -> void:
+	var kem := kemik(g)
+	if kem.is_empty() or o.size() < 7:
+		return
+	var yan: Vector3 = (g._qbs.inverse() * Vector3.RIGHT).normalized()
+	var yuk: Vector3 = (g._qbs.inverse() * Vector3.UP).normalized()
+	var u: Array = []       # [omuz ucunun göğse göre yeri, köprücükten omuza] (göğüs dinlenme yönünde)
+	for k in [3, 4]:
+		var kr: Vector3 = (g._grest[kem[k]] as Transform3D).origin
+		var kol: int = g._b["L_Upperarm" if k == 3 else "R_Upperarm"]
+		var v: Vector3 = (o[k] as Quaternion) * ((g._grest[kol] as Transform3D).origin - kr)
+		u.append([kr + v, v])
+	var fark := ((u[0][0] as Vector3) - (u[1][0] as Vector3)).dot(yuk)
+	var en := absf((u[0][1] as Vector3).dot(yan)) + absf((u[1][1] as Vector3).dot(yan))
+	if en < 0.0001:
+		return
+	var a := clampf(fark * DUZEY / en, -0.10, 0.10)
+	for k in [3, 4]:
+		var eks := yuk.cross((u[k - 3][1] as Vector3).normalized()).normalized()      # +: omuz iner
+		o[k + 2] = (Quaternion(eks, a if k == 3 else -a) * (o[k] as Quaternion)).normalized()
+
+
+## Beş kemiğin sırası (g._kg_i) ve dinlenme dönüşünün tersi (g._kg_dq); iskelet beklenen kurulumda değilse boş
+static func kemik(g) -> PackedInt32Array:
+	if g._kg_bak:
+		return g._kg_i
+	g._kg_bak = true
+	var sk: Skeleton3D = g.skel
+	var l := PackedInt32Array()
+	for nm: String in KEM + ["L_Clavicle", "R_Clavicle"]:
+		l.append(sk.find_bone(nm))
+	if l.has(-1) or sk.get_bone_parent(l[1]) != l[0] or sk.get_bone_parent(l[2]) != l[1] or sk.get_bone_parent(l[3]) != l[2] or sk.get_bone_parent(l[4]) != l[2]:
+		return g._kg_i
+	for i in l:
+		g._kg_dq.append(Quaternion((g._grest[i] as Transform3D).basis.orthonormalized()).inverse())
+	g._kg_i = l
+	return l
+
+
+## İskeletin şu anki pozundan beş sapma (iskelet uzayı; dinlenmeden dönüş)
+static func _oku(g) -> Array:
+	var sk: Skeleton3D = g.skel
+	var kem := kemik(g)
+	if kem.is_empty():
+		return []
+	var q := Quaternion.IDENTITY
+	var i := sk.get_bone_parent(kem[0])
+	while i >= 0:
+		q = sk.get_bone_pose_rotation(i) * q
+		i = sk.get_bone_parent(i)
+	var o: Array = []
+	for k in 3:
+		q = q * sk.get_bone_pose_rotation(kem[k])
+		o.append((q * (g._kg_dq[k] as Quaternion)).normalized())
+	var gogus: Quaternion = (o[2] as Quaternion).inverse()
+	for k in [3, 4]:
+		o.append((gogus * q * sk.get_bone_pose_rotation(kem[k]) * (g._kg_dq[k] as Quaternion)).normalized())
+	return o
+
+
+## Yumuşak sınır: küçük açıda aynen, sınıra yaklaşırken yavaşlar (klip sınıra yapışıp donmaz)
+static func _yum(a: float, en: float) -> float:
+	return en * tanh(a / en)
+
+
+## Dönüşü dikey eksen çevresindeki dönme ile eğilmeye ayırıp ikisini de sınırlar
+static func sinirla(q: Quaternion, yuk: Vector3) -> Quaternion:
+	if q.w < 0.0:
+		q = -q
+	var p := yuk * Vector3(q.x, q.y, q.z).dot(yuk)
+	var tw := Quaternion(p.x, p.y, p.z, q.w)
+	tw = tw.normalized() if tw.length() > 0.001 else Quaternion.IDENTITY
+	var sw := q * tw.inverse()
+	if sw.w < 0.0:
+		sw = -sw
+	var a := 2.0 * atan2(Vector3(tw.x, tw.y, tw.z).dot(yuk), tw.w)
+	var e := sw.get_angle()
+	if e > 0.0001:
+		sw = Quaternion.IDENTITY.slerp(sw, _yum(e, EGIL_EN) / e)
+	return sw * Quaternion(yuk, _yum(a, DON_EN))
+
+
+var g                                  # GDeri
+var pay := Vector4.ZERO                # omurga, omuz ortalaması, "l" omzu, "r" omzu
+var _bas := Vector4.ZERO
+var _hed := Vector4.ZERO
+var _t := 1.0
+var _kilit := 0.0
+var _erim := 1.0
+var _an := "?"
+var _ort0: Array = []
+var ort: Array = []                    # çalan klibin ortalaması (klip geçişiyle birlikte karışır); ortala()'nın düzeni
+var ham: Array = []                    # klibin düzeltilmemiş gövdesi
+var _duz: Array = [Quaternion.IDENTITY, Quaternion.IDENTITY, Quaternion.IDENTITY]      # düzeltmeler (denge, doğal duruş, klip eğimi)
+var egim := 0.0                        # üst omurgada uygulanan salınım (rad)
+var ilk := true
+
+
+func _init(gd) -> void:
+	g = gd
+
+
+func canli() -> bool:
+	return pay != Vector4.ZERO or _hed != Vector4.ZERO
+
+
+## Kişinin bu karedeki payı
+func _hedef(dt: float) -> Vector4:
+	var rig = g.rig
+	var kisi = g.kisi
+	if g._wa <= 0.0 or g._seyrek > UZAK or (g._dis_t > 0.0 and not g._zorla):
+		return Vector4.ZERO
+	if not rig.activity in AKT or rig.shield_up > 0 or rig.beam_arm or rig.tuck_l or not rig._durus.is_empty() or g._halat_var():
+		return Vector4.ZERO
+	for m: String in YOK_IM:
+		if kisi.has_meta(m):
+			return Vector4.ZERO
+	var odak = kisi.get("work_focus")
+	if odak != null and int(odak) > 0:
+		return Vector4.ZERO
+	# Bir şey gösterenin (hold_item) kendi kilidi gövdeyi durdurmaz; elden ele verirken durur
+	var gost: bool = is_instance_valid(rig._held) and not rig._held_read and not rig._held.has_meta("devir_q") \
+		and not rig._held.has_meta("gd_devir") and kisi.get("_devir_veren") != true
+	if rig.lock - rig.emote_govde - int(gost) > 0:
+		_kilit += dt
+		return _hed if _kilit < KILIT_TUT else Vector4.ZERO
+	_kilit = 0.0
+	var l: bool = rig._holding[0] or rig.arm_shield != null
+	var r: bool = rig._holding[1]
+	var p: Array = PAY_KONUS
+	if rig._held_read:
+		p = PAY_OKU
+	elif rig.arm_shield != null:
+		p = PAY_KALKAN
+	elif l or r or kisi.has_meta("armed"):
+		p = PAY_ESYA
+	var bos: float = PAY_KONUS[2] if kisi.get("talking") == true or kisi.get("chatting") == true else p[2]
+	return Vector4(p[0], p[1], p[3] if l else bos, p[3] if r else bos)
+
+
+## Saf klip katmanı: gövde bütünüyle klibin, bebek katmanına girerken pay oradan başlar
+func klipte() -> void:
+	pay = Vector4.ONE
+	_hed = Vector4.ONE
+	_bas = Vector4.ONE
+	_t = 1.0
+	_erim = 1.0
+	ilk = false
+
+
+func ilerle(dt: float) -> void:
+	var h := _hedef(dt)
+	if not h.is_equal_approx(_hed):
+		_bas = pay
+		_hed = h
+		_t = 0.0
+	if ilk or g._zorla:
+		_t = 1.0
+		ilk = false
+	_t = minf(_t + dt / SURE, 1.0)
+	pay = _bas.lerp(_hed, smoothstep(0.0, 1.0, _t)) if _t < 1.0 else _hed
+	var e := 0.0
+	for z: Dictionary in g._zincir:
+		if z["tur"] == "kol":
+			e = maxf(e, float(z.get("kg_e", 0.0)))
+	_erim = move_toward(_erim, 1.0 - smoothstep(ERIM.x, ERIM.y, e), dt / 0.8)
+
+
+## Klip bu karede iskelete yazıldı, düzeltmeler henüz yok
+func oku_ham() -> void:
+	var o: Array = _oku(g)
+	if o.is_empty():
+		return
+	ham = o
+	var an: String = g._anim
+	var tab = g._hip_ort.get("@gvd_" + an, [])
+	if (tab as Array).size() < 7:
+		tab = ham + [ham[3], ham[4]]
+	if ort.is_empty():
+		ort = (tab as Array).duplicate()
+		_ort0 = ort.duplicate()
+		_an = an
+	if an != _an:
+		_ort0 = ort.duplicate()
+		_an = an
+	var k: float = 1.0 if g._ho_s <= 0.0 else clampf(g._ho_t / g._ho_s, 0.0, 1.0)
+	for i in 7:
+		ort[i] = (_ort0[i] as Quaternion).slerp(tab[i], k)
+
+
+## Düzeltmeler de yazıldı: ham gövdeden farkları
+func oku_duz() -> void:
+	var o: Array = _oku(g)
+	if o.is_empty() or ham.is_empty():
+		return
+	for i in 3:
+		_duz[i] = ((o[i] as Quaternion) * (ham[i] as Quaternion).inverse()).normalized()
+
+
+## k'inci omurga kemiğinin dinlenmeden dönüşü (iskelet uzayı)
+func omurga(k: int, yuk: Vector3) -> Quaternion:
+	if ham.is_empty():
+		return Quaternion.IDENTITY
+	var p := pay.x * _erim
+	var s := sinirla((ham[k] as Quaternion) * (ort[k] as Quaternion).inverse(), yuk)
+	if k == 2:
+		egim = s.get_angle() * p
+	return Quaternion.IDENTITY.slerp(_duz[k], p) * Quaternion.IDENTITY.slerp(s, p) * Quaternion.IDENTITY.slerp(ort[k], p)
+
+
+## Köprücüğün göğse göre dönüşü (yan: "l"/"r" bebeğin kolu; k: 3 ya da 4, kemiğin sırası)
+func omuz(k: int, yan: String, yuk: Vector3) -> Quaternion:
+	if ham.is_empty():
+		return Quaternion.IDENTITY
+	var s := sinirla((ham[k] as Quaternion) * (ort[k] as Quaternion).inverse(), yuk)
+	return Quaternion.IDENTITY.slerp(s, pay.z if yan == "l" else pay.w) * Quaternion.IDENTITY.slerp(ort[k + 2], pay.y)
+
+
+## ---- 3) AĞIRLIK KLİPTEN ----------------------------------------------------------------------------------------------
+## Boşta klibinde kalça yatayda kilitli, üstüne gövdeden habersiz yavaş bir sinüs ekleniyordu: kalça ile gövde ayrı şeyler yapıyordu.
+## Kalçanın yan yolu artık çalan klibin kendi yolu (ayak ortasına göre, -1..1'e ölçeklenmiş); ayak evleri, dizler ve kayma genliği
+## (GDeri.DOGAL_SAL) aynı. Gövdenin yana yatışından yalnız klibin ORTALAMASI çıkarılır, salınımı kalır. GDERI_KALCAYOL0=1: eskisi
+static var KALCA_YOL := not OS.has_environment("GDERI_KALCAYOL0")
+const YAN_PAY := 0.5                    # ağırlığın kişinin kendi yanında duran payı
+const YOL_PAY := 0.8                    # klip yolunun payı
+const YOL_HIZ := 2.0                    # 1/sn, kaymanın en çok hızı (0,046 m x 2 = 9 cm/sn)
+const YAT_EN := 0.06                    # rad, omuz çizgisinin yana yatması yumuşak olarak burada durur (klip + ağırlık birlikte)
+const YOL_ERI := 1.0                    # sn, klip değişince farkın erimesi
+const ROL_PAY := 0.5                    # GDeri.DOGAL_ROL çarpanı (gövdenin yatışı artık klipten de geliyor)
+
+
+## Klibin bir örneği: kalçanın iki ayağın ortasına göre yan yeri ve omuzların yana yatışı (model birimi, rad)
+static func yol_ornek(g, top: Array) -> void:
+	var sk: Skeleton3D = g.skel
+	var yan: Vector3 = (g._qbs.inverse() * Vector3.RIGHT).normalized()
+	var yuk: Vector3 = (g._qbs.inverse() * Vector3.UP).normalized()
+	var hip := sk.get_bone_global_pose(g._hip_i).origin
+	var a := (sk.get_bone_global_pose(g._b["L_Foot"]).origin + sk.get_bone_global_pose(g._b["R_Foot"]).origin) * 0.5
+	var om := (sk.get_bone_global_pose(g._b["L_Upperarm"]).origin + sk.get_bone_global_pose(g._b["R_Upperarm"]).origin) * 0.5 - hip
+	top.append(Vector2((hip - a).dot(yan), atan2(om.dot(yan), maxf(om.dot(yuk), 0.01))))
+
+
+## [yol -1..1, yatışın ortalamadan sapması, yarı genişlik (model birimi)]
+static func yol_bitir(top: Array) -> Array:
+	var s := PackedFloat32Array()
+	var ort := 0.0
+	for v: Vector2 in top:
+		s.append(v.x)
+		ort += v.y / top.size()
+	s.sort()
+	var p5 := s[int(s.size() * 0.05)]
+	var p95 := s[int((s.size() - 1) * 0.95)]
+	var yari := maxf((p95 - p5) * 0.5, 0.0001)
+	var yol := PackedFloat32Array()
+	var yat := PackedFloat32Array()
+	for v: Vector2 in top:
+		yol.append(clampf((v.x - (p5 + p95) * 0.5) / yari, -1.2, 1.2))
+		yat.append(v.y - ort)
+	return [yol, yat, yari]
+
+
+## Tablodan u (0-1) yerindeki değer; örnekler arası eğri (hız kırılmaz)
+static func yol_al(t: PackedFloat32Array, u: float, dongu := false) -> float:
+	var n := t.size()
+	var x := clampf(u, 0.0, 1.0) * n
+	var i := mini(int(x), n - 1)
+	if dongu:
+		return cubic_interpolate(t[i], t[(i + 1) % n], t[(i + n - 1) % n], t[(i + 2) % n], minf(x - i, 1.0))
+	return cubic_interpolate(t[i], t[mini(i + 1, n - 1)], t[maxi(i - 1, 0)], t[mini(i + 2, n - 1)], minf(x - i, 1.0))
+
+
+## ---- 7) YÜRÜYÜŞ VE NEFES ---------------------------------------------------------------------------------------------
+## Herkes aynı adımla, aynı kol salınımıyla ve kalçası düz çizgide yürüyordu. Kalça artık basan ayağın üstüne geçer (klibin kendi
+## yolu, YURU_SAL'a tamamlanır); adım boyu ve kol salınımı kişiye özgü (kimliğinden, sabit). Nefeste omuzlar da kalkar. Taşıyan, eli
+## bağlı, silahlı (saf) ve halat çekende huy yok. GDERI_YURUHUY0=1: eskisi
+static var YURU_HUY := not OS.has_environment("GDERI_YURUHUY0")
+const YURU_SAL := 0.022                 # m, kalçanın yana gidişi (yarı genlik)
+const HUY_ADIM := 0.07
+const HUY_KOL := 0.25
+const HUY_KOL_ES := 0.10                # iki kol arasındaki fark
+const NEFES_OMUZ := 0.05                # rad, nefes alınca köprücük
+const NEFES_GOGUS := 0.034              # rad, göğsün açılması (GDeri.CAN_NEFES yerine)
+const NEFES_UZAK := 2                   # GDeri._seyrek bundan büyükse yok (yaklaşık 22 m)
+
+
+## Kişinin sabit yürüyüş huyu: (adım çarpanı, "l" kolu, "r" kolu)
+static func huy(g) -> Vector3:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(["huy", str(g.kisi.name), g.ad])
+	var kol := 1.0 + r.randf_range(-HUY_KOL, HUY_KOL)
+	var es := r.randf_range(-HUY_KOL_ES, HUY_KOL_ES) * 0.5
+	return Vector3(1.0 + r.randf_range(-HUY_ADIM, HUY_ADIM), kol * (1.0 + es), kol * (1.0 - es))
+
+
+## ---- 6) OMUZ VE GÖVDE JESTE KATILIR ----------------------------------------------------------------------------------
+## Jest yapan yalnız koldu; gövde ona geç ve belli belirsiz katılıyor, omuz hiç kalkmıyordu. Gövde artık koldan önce döner, anlatan omuz
+## kalkıp öne gelir, vurguda gövde öne kapanır; el vurgudan önce kalkar ve hecede iner. RIG_OMUZ0=1: eskisi
+static var OMUZ := not OS.has_environment("RIG_OMUZ0")
+const VURUS_GUC := 0.14                 # rad, dirsekte (tek büyüyen genlik)
+const VURUS_ON := Vector2(0.30, 0.12)   # sn, el hecenin bu kadar önünde kalkmaya başlar, tepeye varır; dip hecede
+const VURUS_DIP := -0.35                # dipte el çıkış yerinin bu kadar altında (genliğin payı)
+const VURUS_SON := 0.25                 # sn, dipten yerine dönüş
+const VURUS_ES := Vector2(0.25, 0.11)   # boştaki kolun dirsek ve omuz payı
+const JG_ILERI := 0.3                   # sn, gövde jestin bu kadar ilerisine bakar (iki yayın gecikmesi kadar: koldan ~0,1 sn önce)
+const JG_W := 7.0                       # 1/sn, yavaş payın yayı
+const JG_HIZ := 12.0                    # 1/sn, GDeri'deki gövde yayı
+const JG_VUR_ILERI := 0.16              # sn, o yayın vurgudaki gecikmesi
+const JG_DON := 0.16                    # rad, anlatan omuza dönme
+const JG_KAPAN := 0.55                  # vuruş genliğinin gövdeye öne kapanma payı
+const JG_OMUZ := Vector2(0.05, 0.06)    # rad, anlatan omuz yukarı ve öne
+const JG_YAT := 0.01                    # rad, anlatan yana yatma
+const JG_OMUZ_VUR := 0.04               # rad, vurguda ek kalkış
+const JG_OMUZ_ES := -0.02               # rad, öbür omuz
+
+
+## Vuruşun el yolu (d: heceden bu yana sn): önce kalkar, hecede dibe iner, yerine döner
+static func vurus(d: float) -> float:
+	if d <= -VURUS_ON.x or d >= VURUS_SON:
+		return 0.0
+	if d < -VURUS_ON.y:
+		return smoothstep(-VURUS_ON.x, -VURUS_ON.y, d)
+	if d < 0.0:
+		return lerpf(1.0, VURUS_DIP, smoothstep(-VURUS_ON.y, 0.0, d))
+	return lerpf(VURUS_DIP, 0.0, smoothstep(0.0, VURUS_SON, d))
+
+
+## Jestin gövde payı. hr/hl: JG_ILERI sonraki jestte o kolun payı (0-1), vr/vl: vurgu (0-1), nefes: (dönme, yatma) canlılığı
+class Jest extends RefCounted:
+	var s := Vector2.ZERO               # (r, l) süzülmüş pay
+	var _v := Vector2.ZERO
+	var _kare := -9
+
+	func adim(rig, dt: float, h: Vector2, vur: Vector2, nefes: Vector2, guc: float, esya: Vector2) -> void:
+		var k := Engine.get_process_frames()
+		if k - _kare > 2:
+			s = Vector2.ZERO
+			_v = Vector2.ZERO
+		_kare = k
+		var x := s - h
+		var c := _v + x * JG_W
+		var e := exp(-JG_W * dt)
+		s = h + (x + c * dt) * e
+		_v = (_v - c * (JG_W * dt)) * e
+		var v := Vector2(vur.x * clampf(s.x, 0.0, 1.0), vur.y * clampf(s.y, 0.0, 1.0))
+		rig.gk = Vector3(0.01 + 0.035 * maxf(s.x, s.y) + JG_KAPAN * VURUS_GUC * maxf(v.x, v.y), JG_DON * (s.y - s.x) + nefes.x,
+				JG_YAT * (s.x - s.y) + nefes.y) * guc
+		rig.gk_omuz = Vector4((JG_OMUZ.x * s.y + JG_OMUZ_VUR * v.y + JG_OMUZ_ES * s.x) * esya.y, JG_OMUZ.y * s.y * esya.y,
+				(JG_OMUZ.x * s.x + JG_OMUZ_VUR * v.x + JG_OMUZ_ES * s.y) * esya.x, JG_OMUZ.y * s.x * esya.x) * guc
+		rig.gk_hiz = JG_HIZ
+
+
+## ---- 8) JEST SÖZÜN TÜRÜNDEN ------------------------------------------------------------------------------------------
+## Her cümlede aynı "iki el bel önünde" pozu tutuluyordu. Jest artık öbeğin türüne bağlı ve çoğu cümlede tek elle: soru (avuç
+## karşıdakine açılır, söz bitince bir an cevabı bekler), işaret ("bu", "şurada": el yönü gösterir), ret ("hayır", "değil": avuç aşağı,
+## yana süpürür), sayı (parmakla sayar), ben (göğse; Rig 6). Tutulan el donmaz, küçük küçük yer değiştirir. RIG_JESTTUR0=1: eskisi
+static var JEST_TUR := not OS.has_environment("RIG_JESTTUR0")
+static var JEST_ZORLA := int(OS.get_environment("RIG_JESTZORLA")) if OS.has_environment("RIG_JESTZORLA") else -1      # tanı: hep bu poz
+const TUR_RET := ["hayır", "yok", "olmaz", "değil", "asla", "sakın", "istemem", "olmadı", "değilim", "yasak", "no", "not", "never", "nothing",
+	"don't", "can't", "won't", "isn't"]
+const TUR_ISARET := ["bu", "şu", "burası", "şurası", "orası", "burada", "şurada", "orada", "buraya", "şuraya", "oraya", "buradan", "şuradan",
+	"oradan", "işte", "bunu", "şunu", "bunlar", "şunlar", "this", "that", "there", "here", "these", "those"]
+const TUR_SAYI := ["iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "yirmi", "otuz", "kırk", "elli", "yüz", "bin", "birinci",
+	"ikinci", "üçüncü", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "twenty", "first", "second", "third"]
+const TUR_POZ := {"soru": {"r": 11, "l": 12}, "isaret": {"r": 13, "l": 14}, "ret": {"r": 15, "l": 16}, "sayi": {"r": 5, "l": 7}}
+const TUR_BICIM := {"soru": 0, "isaret": 3, "ret": 0, "sayi": 2}
+## Rig.JEST_MODEL'e eklenen pozlar (11-16, aynı düzen) ve elleri
+const POZ_EK := [
+	[-0.22, 0.08, -0.06, 0.04, -1.75, -0.35, -0.4, 0.0, 1.0, 0.1],      # 11 sağ avuç yukarı ve karşıya açık (soru)
+	[-0.06, 0.04, 0.0, 0.12, -0.35, -2.1, 0.0, -0.35, 0.1, 1.0],        # 12 sol
+	[-0.3, 0.16, -0.06, 0.04, -1.15, -0.35, -0.1, 0.0, 0.4, 0.1],       # 13 sağ el yana ve öne açılıp yönü gösterir
+	[-0.06, 0.04, -0.25, 0.15, -0.35, -1.25, 0.0, -0.1, 0.1, 0.4],      # 14 sol
+	[-0.05, 0.08, -0.06, 0.04, -1.75, -0.35, -0.45, 0.0, -0.6, 0.1],    # 15 sağ avuç karşıya, yana süpürür (ret)
+	[-0.06, 0.04, 0.05, 0.1, -0.35, -2.1, 0.0, -0.45, 0.1, -0.6],       # 16 sol
+]
+const POZ_EK_EL := ["r", "l", "r", "l", "r", "l"]
+const GOSTER := [0.12, 0.16, 0.2, -0.38]   # öbür elinde bir şey gösterirken anlatan kol: öne, yana, dirsek, dışa burulma (rad); el eşyanın arkasında kalmasın
+const GOSTER_DIRSEK := -1.5
+const EL_TAVAN := 2.05                   # rad, üst kol ile ön kolun aşağıdan toplam kalkışı; üstünde parmaklar çeneye geliyor
+const EL_TAVAN_SOL := 0.3                # Rig'in sol dirseği modelde az bükülür
+const RET_YOL := 0.4                    # rad, süpürmenin yarı yolu (üst kolun burulması)
+const IKI_PAY := 0.35                   # iki elle anlatma olasılığının çarpanı
+const ES_GEC := Vector2(0.15, 0.45)     # sn, iki elli jestte öbür el bu kadar geç kalkar ve erken iner
+const TUT_SORU := Vector2(0.9, 1.5)     # sn, sorudan sonra el havada cevabı bekler
+const TUT_SON := Vector2(0.25, 0.6)     # sn, öbür sözlerden sonra
+const GEZ_SN := Vector2(0.45, 0.9)      # sn, tutulan elin yer değiştirme aralığı
+const GEZ := Vector3(0.05, 0.15, 0.14)  # rad, omuz, dirsek, burulma
+const VURUS_ILK := 1.0                  # jestteki ilk vuruş; sonrakiler
+const VURUS_SONRA := 0.5
+## Dinleyenin başı: bakış konuşandayken küçük yana yatış ve kıpırtılar
+const DINLE_SN := Vector2(1.4, 3.2)
+const DINLE := Vector3(0.045, 0.05, 0.075)      # rad: eğilme, dönme, yatma
+
+
+## Öbeğin türü ve o sözcüğün son hecesi: ks sözcük -> [hece sayısı, son hece], ad sözcük -> yazısı
+static func soz_turu(ks: Dictionary, ad: Dictionary, nk: String, ben: bool) -> Array:
+	var isr := -1
+	var say := -1
+	for w in ks:
+		var s := String(ad.get(w, "")).split("'")[0] if not String(ad.get(w, "")) in TUR_RET else String(ad.get(w, ""))
+		if s in TUR_RET and nk != "?":
+			return ["ret", int(ks[w][1])]
+		if isr < 0 and s in TUR_ISARET:
+			isr = int(ks[w][1])
+		if say < 0 and (s in TUR_SAYI or s.is_valid_int()):
+			say = int(ks[w][1])
+	if ben:
+		return ["", -1]
+	if isr >= 0:
+		return ["isaret", isr]
+	if nk == "?":
+		return ["soru", -1]
+	if say >= 0:
+		return ["sayi", say]
+	return ["", -1]
+
+
+## ---- 2) KONUŞMA BAŞI -------------------------------------------------------------------------------------------------
+## Konuşan herkesin başı aynı üç sinüsle sallanıyordu (söz bitince de, vurgudan habersiz). Artık baş sözü izler: sesin vurgulu hecesinde
+## kısa bir öne iniş, öbek başında kalkış, sonunda iniş, soruda kalkık kalış, öbekten öbeğe yana yatış; bakışın çoğu dinleyende, öbek
+## başında kısa kaçışlar. Söz bitince durur. Sesi olmayan söz (sohbet, seslenme) kişiye özgü yapay öbeklerle oynar. RIG_KONUSBAS0=1: eskisi
+static var KONUS_BAS := not OS.has_environment("RIG_KONUSBAS0")
+const VURGU := Vector2(0.08, 0.14)      # rad, en zayıf ve en güçlü vurguda öne iniş
+const VURGU_ARA := 0.35                 # sn, iki vurgu arası en az
+const VURGU_IN := 0.10                  # sn, iniş (dip tam hecede)
+const VURGU_DON := 0.25                 # sn, dönüş
+const ONAY_IN := 0.16                   # sn, dinleyenin baş sallaması
+const ONAY_DON := 0.30
+const ONAY_BAYAT := 0.3                 # sn, bu kadar geciken onay oynatılmaz
+const OBEK_BAS := -0.05                 # rad, öbek başında kalkış
+const OBEK_SON := 0.06                  # rad, öbek sonunda iniş
+const OBEK_YAT := Vector2(0.05, 0.10)   # rad, yana yatış
+const OBEK_ARA := 0.16                  # sn, sesin bu kadar sustuğu yer yeni öbektir
+const KACIS_SN := Vector2(0.6, 1.4)
+const KACIS := Vector2(0.25, 0.40)      # rad
+const KACIS_ILK := 0.75                 # ilk öbekte kaçış olasılığı
+const KACIS_SONRA := 0.45
+const BAS_W := 9.0                      # 1/sn, bakışın yayı
+const BAS_OKU := 0.3                    # okuyan ya da elindekine bakan
+const BAS_OTUR := 0.8
+const BAS_UZAK := 22.0                  # m, ötesinde yalnız bakış
+const YATAN := ["sleep", "lie", "doze", "swim", "fall"]
+
+
+class Bas extends RefCounted:
+	var _zayif: WeakRef                 # Rig de bunu tutuyor (_kb): sıkı tutulsa kişi silinince ikisi de bellekte kalır
+	var rg:                             # Rig
+		get: return _zayif.get_ref() if _zayif else null
+	var don := Vector3.ZERO             # başın gövdeye göre dönüşü (bakış + öbek); head.rotation buraya oturur
+	var ek := Vector3.ZERO              # yalnız öbek payı (kendi bakışını kuran yerler bunu ekler)
+	var suruyor := false                # söz bitti ama son iniş kalkış sürüyor
+	var kare := -1
+	var _v := Vector3.ZERO
+	var _son := Vector3.INF             # yaz()'ın son yazdığı
+	var _t := 0.0
+	var _konus := false
+	var _t0 := 0.0                      # planın sıfırı
+	var _obek: Array = []               # [baş, son, yana yatış, kaçış (yaw, pitch), kaçışın sonu, soru]
+	var _tepe: Array = []               # [an, güç 0-1]
+	var _yapay := true                  # plan bitince yenisi kurulur
+	var _onay: Array = []               # süren baş sallamalar [başladığı an, güç]
+	var _yan := 1.0
+	var _uzak := false
+	var _uzak_t := 0.0
+	var _dinler := not OS.has_environment("RIG_JESTTUR0")
+	var _din := Vector3.ZERO            # dinleyenin baş kıpırtısı, hızı, hedefi
+	var _din_v := Vector3.ZERO
+	var _din_h := Vector3.ZERO
+	var _din_t := 0.0
+	var _r := RandomNumberGenerator.new()
+
+	func _init(r) -> void:
+		_zayif = weakref(r)
+		var o = r.owner
+		_r.seed = hash([str(o.name), Vector3i((o.position * 10.0).round())]) if o != null else 1
+		_yan = 1.0 if _r.randf() < 0.5 else -1.0
+
+	## Rig satırın sesini çözdü: bas/son/duraklar/tepeler satır saatinde (sn). ses boşsa öbekler süreye yayılır
+	## (gec: satır açılalı geçen süre; ses çözümü birkaç kare gecikebilir)
+	func satir(metin: String, bas: float, son: float, ses: Array, gec := 0.0) -> void:
+		_t0 = _t - gec
+		_yapay = false
+		_obek.clear()
+		_tepe.clear()
+		var soru := metin.strip_edges().ends_with("?")
+		if ses.is_empty():
+			_uydur(bas, son)
+		else:
+			var a := bas
+			for d: Array in ses[2]:
+				if float(d[1]) - float(d[0]) >= OBEK_ARA and float(d[0]) - a >= 0.35 and float(d[1]) < son:
+					_ekle(a, float(d[0]))
+					a = float(d[1])
+			_ekle(a, son)
+			var en := -1e9
+			var az := 1e9
+			for p: Array in ses[3]:
+				en = maxf(en, float(p[1]))
+				az = minf(az, float(p[1]))
+			for p: Array in ses[3]:
+				var g := (float(p[1]) - az) / maxf(en - az, 3.0) if ses[3].size() > 1 else 0.7
+				if not _tepe.is_empty() and float(p[0]) - float(_tepe[-1][0]) < VURGU_ARA:
+					if g > float(_tepe[-1][1]):
+						_tepe[-1] = [float(p[0]), g]
+				else:
+					_tepe.append([float(p[0]), g])
+		if soru and not _obek.is_empty():
+			_obek[-1][5] = true
+
+	func _ekle(a: float, b: float) -> void:
+		var ilk := _obek.is_empty()
+		_yan = -_yan if _r.randf() < 0.75 else _yan
+		var kac := Vector2.ZERO
+		if _r.randf() < (KACIS_ILK if ilk else KACIS_SONRA):
+			kac = Vector2(_r.randf_range(KACIS.x, KACIS.y) * (1.0 if _r.randf() < 0.5 else -1.0), _r.randf_range(-0.08, 0.10))
+		_obek.append([a, b, _yan * _r.randf_range(OBEK_YAT.x, OBEK_YAT.y), kac, a + _r.randf_range(KACIS_SN.x, KACIS_SN.y), false])
+
+	func _uydur(bas: float, son: float) -> void:
+		var a := bas
+		while a < son - 0.3:
+			var b := minf(a + _r.randf_range(1.2, 2.4), son)
+			if son - b < 0.6:
+				b = son
+			_ekle(a, b)
+			var p := a + _r.randf_range(0.2, 0.5)
+			while p < b - 0.15:
+				_tepe.append([p, _r.randf()])
+				p += _r.randf_range(0.5, 1.1)
+			a = b + _r.randf_range(0.2, 0.5)
+
+	## Konuşanın baktığı yer: sahnenin verdiği nokta (bak_yer), yoksa look_target, yoksa yakındaki oyuncu; yoksa önü
+	func _bakis() -> Vector3:
+		var o = rg.owner
+		var h: Node3D = rg.head
+		if o == null or not o.is_inside_tree():
+			return Vector3.ZERO
+		var yer := Vector3.INF
+		var en := 2.0
+		if rg.stare_t > 0.0 and rg.bak_yer != Vector3.INF:
+			yer = rg.bak_yer
+		else:
+			var lt = o.get("look_target")
+			if lt is Node3D and is_instance_valid(lt) and lt.is_inside_tree():
+				yer = _goz(lt)
+			else:
+				var pl = rg._player_ref
+				if pl != null and is_instance_valid(pl) and pl.is_inside_tree() and pl.global_position.distance_to(o.global_position) < 5.0:
+					yer = _goz(pl)
+					en = 0.7      # başkasına dönük konuşan, yandaki oyuncuya bakmaz
+		if yer == Vector3.INF:
+			return Vector3.ZERO
+		var d: Vector3 = o.global_transform.basis.inverse() * (yer - h.global_position)
+		var f := Vector2(d.x, d.z).length()
+		var y := atan2(d.x, d.z)
+		if f < 0.2 or absf(y) > en:
+			return Vector3.ZERO
+		return Vector3(clampf(-atan2(d.y, f), -0.35, 0.3), clampf(y, -0.9, 0.9), 0.0)
+
+	static func _goz(n: Node3D) -> Vector3:
+		var k = n.get("camera")
+		if k is Node3D:
+			return (k as Node3D).global_position
+		var r = n.get("rig")
+		if r != null and r.get("head") is Node3D:
+			return (r.head as Node3D).global_position
+		return n.global_position + (Vector3(0, 1.6, 0) if n is CharacterBody3D else Vector3.ZERO)
+
+	static func _darbe(u: float, gir: float, cik: float) -> float:
+		if u <= -gir or u >= cik:
+			return 0.0
+		return smoothstep(-gir, 0.0, u) if u < 0.0 else 1.0 - smoothstep(0.0, cik, u)
+
+	## Başa yazılacak dönüş. Araya başkası (tepki, sahne betiği) yazdıysa yay onun bıraktığı yerden sürer
+	func yaz(simdi: Vector3) -> Vector3:
+		if _son != Vector3.INF and simdi.distance_to(_son) > 0.03:
+			don = simdi
+			_v = Vector3.ZERO
+		_son = don
+		return don
+
+	func adim(dt: float, konus: bool) -> void:
+		kare = Engine.get_process_frames()
+		_t += dt
+		var h: Node3D = rg.head
+		var o = rg.owner
+		_uzak_t -= dt
+		if _uzak_t <= 0.0 and o != null and o.is_inside_tree():
+			_uzak_t = 0.5
+			var kam: Camera3D = o.get_viewport().get_camera_3d()
+			_uzak = kam != null and kam.global_position.distance_to(o.global_position) > BAS_UZAK
+		var ag := 1.0
+		var yatik: bool = rg.activity in YATAN or (o != null and (absf(o.rotation.x) > 0.6 or absf(o.rotation.z) > 0.6))
+		if yatik or _uzak:
+			ag = 0.0
+		elif rg._held_read:
+			ag = BAS_OKU
+		elif rg.activity in rg.SEATED:
+			ag = BAS_OTUR
+		# Onaylar: gecikmesi dolan başlar; bayatlayan, yatan, uzaktaki ve kilitli kişide oynatılmadan silinir
+		for i in range(rg._onaylar.size() - 1, -1, -1):
+			var on: Array = rg._onaylar[i]
+			on[0] = float(on[0]) - dt
+			if float(on[0]) <= 0.0:
+				if ag > 0.0 and rg.lock - rg.emote_govde <= 0 and float(on[0]) > -ONAY_BAYAT:
+					_onay.append([_t + ONAY_IN, float(on[1])])
+				rg._onaylar.remove_at(i)
+		var v := 0.0
+		var bas_x := 0.0
+		if konus:
+			if not _konus:
+				don = h.rotation
+				_v = Vector3.ZERO
+				_son = Vector3.INF
+				if _yapay or _obek.is_empty() or _t - _t0 > float(_obek[-1][1]) + 0.5:
+					_yapay = true
+					_t0 = _t
+					_obek.clear()
+					_tepe.clear()
+			if _yapay and (_obek.is_empty() or _t - _t0 > float(_obek[-1][1]) + 0.3):
+				_t0 = _t
+				_obek.clear()
+				_tepe.clear()
+				_uydur(0.1, _r.randf_range(3.0, 6.0))
+			var lt := _t - _t0
+			var hed := Vector3.ZERO
+			var kac := Vector2.ZERO
+			for b: Array in _obek:
+				if lt >= float(b[0]) - 0.12 and lt < float(b[1]) + 0.1:
+					var u := clampf((lt - float(b[0])) / maxf(float(b[1]) - float(b[0]), 0.1), 0.0, 1.0)
+					hed = Vector3(lerpf(OBEK_BAS, OBEK_BAS if b[5] else OBEK_SON, u), 0.0, float(b[2]))
+					if lt < float(b[4]):
+						kac = b[3]
+					break
+			for p: Array in _tepe:
+				var d := _darbe(lt - float(p[0]), VURGU_IN, VURGU_DON)
+				if d > v:
+					v = d
+					bas_x = d * lerpf(VURGU.x, VURGU.y, float(p[1]))
+			ek = Vector3(hed.x + kac.y, kac.x, hed.z) * ag
+			var bak := _bakis() if not yatik else Vector3.ZERO
+			if rg._held_read:
+				bak = Vector3(0.2, bak.y * 0.3, 0.0)
+			var tam := bak + ek
+			tam.y = clampf(tam.y, -1.0, 1.0)
+			# Kritik sönümlü yay (tam çözüm)
+			var x := don - tam
+			var c := _v + x * BAS_W
+			var e := exp(-BAS_W * dt)
+			don = tam + (x + c * dt) * e
+			_v = (_v - c * (BAS_W * dt)) * e
+		else:
+			ek = Vector3.ZERO
+			if _konus:
+				_yapay = true
+				_obek.clear()
+				_tepe.clear()
+		_konus = konus
+		_din_t -= dt
+		if konus or rg.stare_t <= 0.0 or not _dinler:
+			_din_h = Vector3.ZERO
+			_din_t = 0.0
+		elif _din_t <= 0.0:
+			_din_t = _r.randf_range(DINLE_SN.x, DINLE_SN.y)
+			_din_h = Vector3(_r.randf_range(-0.6, 1.0) * DINLE.x, _r.randf_range(-1.0, 1.0) * DINLE.y, _r.randf_range(0.3, 1.0) * DINLE.z * (1.0 if _r.randf() < 0.5 else -1.0))
+		var dx := _din - _din_h
+		var dc := _din_v + dx * 5.0
+		var de := exp(-5.0 * dt)
+		_din = _din_h + (dx + dc * dt) * de
+		_din_v = (_din_v - dc * (5.0 * dt)) * de
+		var onx := 0.0
+		for i in range(_onay.size() - 1, -1, -1):
+			var u := _t - float(_onay[i][0])
+			if u >= ONAY_DON:
+				_onay.remove_at(i)
+			else:
+				onx += _darbe(u, ONAY_IN, ONAY_DON) * float(_onay[i][1])
+		rg.vurgu = v * minf(ag * 4.0, 1.0)
+		rg.bas_ek = Vector3((bas_x + onx) * ag, 0.0, 0.0) + _din * ag
+		suruyor = konus or not _onay.is_empty() or not rg._onaylar.is_empty() or _din.length() > 0.002

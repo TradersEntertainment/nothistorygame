@@ -366,6 +366,9 @@ static func _hedef(rg: Rig, ad: String, t: float, talking: bool, delta := 0.016)
 ## Baş: ara sıra çevresine bakar (Rig'in bakınma zamanlayıcısıyla); konuşurken hafif başını sallar
 static func _bakis(rg: Rig, t: float, talking: bool, delta := 0.016) -> Vector3:
 	if talking:
+		if rg._kb != null and Rig.KonusGovde.KONUS_BAS:
+			# Gövdesi dik olan (oturan, çömelen) dinleyene bakar; yatanda yalnız sözün payı
+			return rg._kb.don if rg.body == null or absf(rg.body.rotation.x) + absf(rg.body.rotation.z) < 0.5 else rg._kb.ek
 		return Vector3(sin(t * 5.2) * 0.06, sin(t * 1.3) * 0.12, 0)
 	rg._look_t -= delta
 	if rg._look_t <= 0.0:

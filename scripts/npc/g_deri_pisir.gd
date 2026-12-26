@@ -55,6 +55,7 @@ static func tuz() -> String:
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_kadro_1453.gd", "res://scripts/npc/g_deri_pisir.gd",
+				"res://scripts/npc/konus_govde.gd", "res://scripts/npc/klip_duzelt.gd",
 				"res://scripts/npc/kavrama.gd", "res://scripts/npc/kol_kalkan.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd",
 				"res://scripts/npc/g_deri_durus.gd", "res://scripts/npc/g_deri_durus_veri.gd", "res://scripts/npc/g_deri_kucak.gd"]:
 			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
@@ -153,7 +154,7 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 				verts.append(p)
 				norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
 				var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
-				cols.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
+				cols.append(ton if ka < 237 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
 				if uv.size() <= k:
 					uvs.append(byz)
 				elif ortu:
