@@ -305,12 +305,17 @@ func _nobet_yeri() -> void:
 	var kr := preload("res://scripts/level/buro_koridor.gd")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color("cc2a30"), "sus": Color("e2b44c"), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
+	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color(0.56, 0.05, 0.055), "sus": Color(0.68, 0.42, 0.13), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Kaftan"
 	mi.mesh = st.commit()
-	mi.material_override = kr._kumas_mal()
+	# Kumaş malzemesi arka yüzü karartır; giysi ağının dışı ters sarılı: kaftan siyaha dönüyordu (9'daki gibi)
+	var mal := kr._kumas_mal().duplicate() as ShaderMaterial
+	var sh := Shader.new()
+	sh.code = mal.shader.code.replace("if (!FRONT_FACING) c *= 0.35;", "")
+	mal.shader = sh
+	mi.material_override = mal
 	k.add_child(mi)
 	MK.kati(self, Vector3(0.8, 1.8, 0.5), k.position + Vector3(0, 0.9, 0))
 
@@ -426,7 +431,7 @@ func _build_gate() -> void:
 		solak.position = _at(Vector3(s * 1.9, 0, -54.0))
 		add_child(solak)
 		solak.equip("spear")
-	# Otağın girişinde koyu perde: gölge onun önünde belirir
+	# Otağın girişinde koyu perde: gölge ona arkadan vurur
 	var cp := _at(CampDay.OTAG_POS + Vector3(0, 0, 7.05))
 	if yeni:      # iki kanat, pileli perde (düz kutu levhaydı); kornişi yaldızlı sırık
 		for s: float in [-1.0, 1.0]:
