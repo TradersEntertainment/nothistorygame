@@ -858,6 +858,9 @@ func _wall_fight() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 40.0
 	cam.cone_deg = 12.0
+	if fell:      # on iki metre yukarıdaki adam karede nokta kalıyordu
+		cam.yakin = 0.4
+		_mesale_isigi()
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
@@ -872,6 +875,9 @@ func _wall_fight() -> void:
 		g.active = false
 	hud.set_objective("")
 	if fell:      # yerde yatarken: İmparator seslenince yukarısı dolar, söz beklenmez
+		if not Stage.fast():      # gözünü ondan ayırmaz: konuşurken seçilsin (karanlık surda otuz piksellik bir gölgeydi)
+			player._fov_to(0.5, 1.2)
+			Stage.oyuncu_don(player, emperor.global_position + Vector3(0, 1.3, 0), 1.0)
 		hud.say_chain([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01", _takviye]])
 		while _takviye_hal == 0:
 			await get_tree().process_frame
@@ -2307,6 +2313,30 @@ func _lie_injured() -> void:
 
 
 ## Boru çalar, bölük çekilir; yerdeki kâtibi kimse görmez. Kalkmayı dener, bacak tutmaz.
+## İmparator'un meşalesi yüzünü ve iki yanındaki dişleri aydınlatır (aşağıdan bakınca)
+func _mesale_isigi() -> void:
+	var uc := emperor.find_child("TorchTip", true, false) as Node3D
+	if uc == null or uc.has_node("Isik"):
+		return
+	var l := OmniLight3D.new()
+	l.name = "Isik"
+	l.light_color = Color("ffa048")
+	l.light_energy = 2.2
+	l.omni_range = 5.0
+	l.shadow_enabled = false
+	uc.add_child(l)
+	l.position = Vector3(0, 0.15, 0.25)
+
+
+## Yatarken bakış: İmparator sözünü bitirince görüş açılır, baş ovaya döner. Seslenen Paşa ve boruyla geri koşan bölük
+## görünür (elli saniye boyunca hep aynı karanlık duvara bakılıyordu); fare serbest
+func _ovaya_bak(p: Vector3) -> void:
+	if Stage.fast():
+		return
+	player._fov_to(1.0, 0.8)
+	await Stage.oyuncu_don(player, p, 1.0)
+
+
 func _left_behind() -> void:
 	# Surun üstü dolarken Paşa düşen kâtibi görür: "Hafiftir, düşse de kalkar" (açılışta sırası gelmediyse). Kalkar sanıp
 	# geçer; boru çalınca kimsenin dönüp bakmaması bundandır
@@ -2314,10 +2344,15 @@ func _left_behind() -> void:
 	var pasa_ev := zaganos.position
 	if _acilis_sira < 4:
 		_acilis_sira = 4
-		Stage.walk_on_ground(zaganos, player.global_position + Vector3(-3.2, 0, 11.0), zemin, 3.6, player.global_position)
-		hud.say_chain([["SPK_ZAGANOS", "D30O_Z_URBAN"]])
+		# Çalının yanından görülen yer (tam arkada dallar örtüyordu)
+		Stage.walk_on_ground(zaganos, player.global_position + Vector3(-8.0, 0, 7.0), zemin, 3.6, player.global_position)
+		hud.say_chain([["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void:
+			while hud.chain_busy() and hud.simdiki.get("anahtar", "") != "D30O_Z_URBAN":      # İmparator'un sözü bitince
+				await get_tree().process_frame
+			_ovaya_bak(zaganos.global_position + Vector3(0, 1.5, 0))]])
 	await _reinforce()
 	await hud.soz_bitsin()
+	_ovaya_bak(player.global_position + Vector3(-9.0, 1.2, 9.0))
 	_takviye_hal = 3
 	_start_rout(false, [player.global_position])
 	await _boru()
