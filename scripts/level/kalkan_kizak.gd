@@ -4,12 +4,14 @@ extends Node3D
 ## Kurulum: const Kizak := preload("res://scripts/level/kalkan_kizak.gd")
 ##   var k := Kizak.kur(self, yer); k.yatir(kisi); her karede k.cek(hedef, dt); ipin ucu k.halka_yeri()
 ## Ayarlar: VARSAYILAN tablosu. Çekiş yönü +z ("yon" ile döner); yatanın başı çekiş yönünde, ayakları arkada sürünür.
+## Başka kalkan: "model" adı ve MODELLER'e bir satır ölçü (ya da "olcu" ayarı). Ölçüsü bilinmeyen model bükülmeden, düz konur.
 
 const Kit := preload("res://scripts/level/karadan_kit.gd")
 const VARSAYILAN := {
 	"yon": 0.0,                                 # derece
 	"olcek": 1.6,                               # sırtta taşınan kalkana göre
 	"model": "silah/silah_kalkan_osm2",
+	"olcu": {},                                 # MODELLER'de olmayan modelin ölçüsü (aynı alanlar)
 	"renk": Color("c8a868"), "astar": Color("5c3a28"), "demir": Color("4a4a50"),
 	"iz": Color(0.24, 0.18, 0.12, 0.6),         # topraktaki sürükleme izi; saydamlık 0: iz yok
 	"zemin": Callable(),                        # (x, z) -> y; boşsa kurulduğu yükseklik
@@ -17,14 +19,17 @@ const VARSAYILAN := {
 }
 const HALKA := Vector3(0, 0.215, 0.82)          # öndeki kenar
 const YATAN := Vector3(0, 0.285, -1.15)         # sırtı çanağın içinde (dirsekleri astara gömülmez), başı kenarın berisinde
-# Kalkan ağının ölçüsü (yarıçap 0,42 m): eğik duran yüzün dikmesi, kutunun ortası, göbeğin ortasının derinliği (yarıçap oranı)
-const YARICAP := 0.42
-const DIKME := Vector3(0, 0.1736, 0.9848)
-const ORTA := Vector3(0, 0.014, 0.079)
-const ORTA_H := 0.517
+const YARICAP := 0.42                           # sırtta taşınan yuvarlak kalkan (m); model bu kutuya oturtulur
+## Modelin ağından ölçülür: dikme (duran yüzün dikmesi), orta (kutunun ortası), orta_h (o noktanın kalınlıktaki yeri);
+## ic ve dis: astarın ve dış kubbenin [kenardaki, ortada eklenen] derinliği. Hepsi yarıçap oranı; 0 kayış yüzü, 1 göbeğin ucu
+const MODELLER := {
+	"silah/silah_kalkan_osm2": {"dikme": Vector3(0, 0.1736, 0.9848), "orta": Vector3(0, 0.014, 0.079), "orta_h": 0.517,
+		"ic": Vector2(0.30, 0.20), "dis": Vector2(0.35, 0.23)},
+}
 
 var ayar := {}
 var _iz_yeri := Vector3.INF
+var _olcu := {}
 
 
 static func kur(host: Node, yer: Vector3, secim := {}) -> Node3D:
@@ -96,7 +101,9 @@ func _hazirla() -> void:
 	k.scale = Vector3.ONE * float(ayar["olcek"])
 	add_child(k)
 	kalkan(k, ayar)
-	_canak(k)
+	_olcu = MODELLER.get(ayar["model"], ayar["olcu"])
+	if not _olcu.is_empty():
+		_canak(k)
 	var halka := MeshInstance3D.new()
 	var hm := TorusMesh.new()
 	hm.inner_radius = 0.026
@@ -108,17 +115,17 @@ func _hazirla() -> void:
 	add_child(halka)
 
 
-static func _ic(u: float) -> float:
-	return 0.30 + 0.20 * (1.0 - u * u)
-
-
-static func _dis(u: float) -> float:
-	return 0.35 + 0.23 * (1.0 - u * u)
+func _derin(ad: String, u: float) -> float:
+	var v: Vector2 = _olcu[ad]
+	return v.x + v.y * (1.0 - u * u)
 
 
 ## Kalkanın ağı yük taşıyacak biçime getirilir: sivri göbek kubbeye, içteki kayışlar iç yüze bastırılır; içi deri kaplı çanak
 ## olur. Ağ yalnız bu kopyada değişir. h: kalınlık (0 kayış yüzü … 1 göbeğin ucu), u: ortadan uzaklık; ikisi de yarıçap oranı
 func _canak(k: Node3D) -> void:
+	var dikme: Vector3 = _olcu["dikme"]
+	var orta: Vector3 = _olcu["orta"]
+	var orta_h: float = _olcu["orta_h"]
 	for n in k.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
@@ -132,13 +139,13 @@ func _canak(k: Node3D) -> void:
 				continue
 			var vv: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
 			for i in vv.size():
-				var p := T * vv[i] - ORTA
-				var h := p.dot(DIKME)
-				var yan := p - DIKME * h
+				var p := T * vv[i] - orta
+				var h := p.dot(dikme)
+				var yan := p - dikme * h
 				var u := yan.length() / YARICAP
 				if u < 0.86:
-					h = clampf(h / YARICAP + ORTA_H, _ic(u), _dis(u))
-					vv[i] = Ti * (ORTA + yan + DIKME * (h - ORTA_H) * YARICAP)
+					h = clampf(h / YARICAP + orta_h, _derin("ic", u), _derin("dis", u))
+					vv[i] = Ti * (orta + yan + dikme * (h - orta_h) * YARICAP)
 			d[Mesh.ARRAY_VERTEX] = vv
 			yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
 			yeni.surface_set_material(yeni.get_surface_count() - 1, mi.get_active_material(si))
@@ -147,15 +154,15 @@ func _canak(k: Node3D) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var t1 := Vector3.RIGHT
-	var t2 := DIKME.cross(t1)
+	var t2 := dikme.cross(t1)
 	for j in 9:
 		var u := 0.93 * j / 8.0
 		for i in 37:
 			var a := TAU * i / 36.0
 			var y := t1 * cos(a) + t2 * sin(a)
-			st.set_normal((-DIKME - y * 0.5 * u).normalized())
+			st.set_normal((-dikme - y * 0.5 * u).normalized())
 			st.set_uv(Vector2(cos(a), sin(a)) * u * 0.8)
-			st.add_vertex(ORTA + y * u * YARICAP + DIKME * (_ic(u) - ORTA_H - 0.014 - 0.035 * u * u) * YARICAP)
+			st.add_vertex(orta + y * u * YARICAP + dikme * (_derin("ic", u) - orta_h - 0.014 - 0.035 * u * u) * YARICAP)
 	for j in 8:
 		for i in 36:
 			var q := j * 37 + i
