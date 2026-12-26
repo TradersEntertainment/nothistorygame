@@ -3,6 +3,7 @@ extends Node3D
 ## pencerenin moru ve turuncusu yalnız pencereye dönük yüzde, bel üstünde ince bir kenar (sarkıtın en çok dörtte biri),
 ## halıdan dönen kırmızımsı dolgu, her ayağın altında temas gölgesi ve sarkıttan uzağa uzanan yumuşak gölge (duran eşyanın
 ## gölgesi pişmiş; kişinin gerçek zamanlı gölgesi bıçak gibi kesildiğinden soluk bırakılır, asıl koyuyu bu taşır).
+const ElDolgu := preload("res://scripts/player/el_dolgu.gd")
 const KATMAN := 1 << 16
 const KISI := 0xFFFFFFFF ^ KATMAN
 const ALAN := Rect2(-3.0, 0.0, 6.0, 6.0)      # odanın zemini (x, z)
@@ -40,6 +41,7 @@ var _el := {}      # Nihat -> elin masadaki payı (0..1)
 var _sh: Shader
 var _ortam := -1.0      # büronun kendi ortam ışığı (oda içinde kısılır)
 var _yazdim := -1.0
+var _dolgu: Node
 
 
 func kur(yeni: Array) -> void:
@@ -191,6 +193,13 @@ func _ortam_kis() -> void:
 	var k := smoothstep(-1.0, 0.3, y.z) if absf(y.x) < 3.2 and y.z < 6.2 and absf(y.y - 1.5) < 2.0 else 0.0
 	_yazdim = _ortam * lerpf(1.0, ORTAM, k)
 	e.ambient_light_energy = _yazdim
+	# Ortam kısılınca oyuncunun uzattığı kol ve elindeki telefon simsiyah kalıyordu: yalnız ele düşen küçük dolgu
+	if not is_instance_valid(_dolgu):
+		var o := get_tree().get_first_node_in_group("player") as Player
+		if o == null or o.camera == null:
+			return
+		_dolgu = ElDolgu.kur(o)
+	_dolgu.set("pay", k)
 
 
 ## Nihat odasında, masasının ucunda boş dururken bir elini damganın üstünde tutar (iki kolu yanda asılı duruyordu). Kişinin kendi
