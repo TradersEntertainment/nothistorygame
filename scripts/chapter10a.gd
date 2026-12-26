@@ -404,7 +404,7 @@ func _run() -> void:
 			var goz := player.camera.global_position
 			if (_tavuk.global_position + Vector3(0, 0.2, 0) - goz).normalized().dot(-player.camera.global_transform.basis.z) > 0.975:
 				_tavuga_bakti = true
-				Audio.sfx("chicken", -8.0)
+				Audio.sfx_at("chicken", _tavuk, -4.0)
 				_update_objective()
 		await get_tree().process_frame
 	while _busy:

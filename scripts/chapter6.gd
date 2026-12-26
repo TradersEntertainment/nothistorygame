@@ -1222,7 +1222,7 @@ func _favor(id: String) -> void:
 			GameState.flags["goat_caught"] = true
 			player.face(day.goat.global_position + Vector3(0, 0.5, 0))
 			await player.reach_grab(day.goat.global_position + Vector3(0, 0.75, 0.3))     # boynuzundan tutar
-			Audio.sfx("goat", -6.0)
+			Audio.sfx_at("goat", day.goat, -5.0)
 			player.shake(0.15)
 			if not GameState.autotest:
 				player.release_grab()
@@ -1621,7 +1621,7 @@ func _gull_chase() -> void:
 	var hand := player.global_position + Vector3(0, 1.3, 0) - player.global_transform.basis.z * 0.5
 	player.face(gull.global_position)
 	player.show_prop("guest_pass", 3.0)     # izin elde; martı elden kapar
-	Audio.sfx("marti", 0.0, 1.31)
+	Audio.sfx_at("marti", gull, 4.0, 1.31)
 	await gull.fly_to(hand, 12.0)
 	player.drop_prop()
 	gull.paper.visible = true
@@ -1982,7 +1982,7 @@ func _gull_caught(at_table: bool) -> void:
 	hud.set_objective("")      # izin yerden alınana dek yazı yok ("kançılaryadan çık" görünüyordu); _permit_done yenisini yazar
 	Audio.music("byzantium")   # kovalamaca müziği masadaki konuşma boyunca sürüyordu
 	var pp := gull.drop_paper(player.global_position.y, at_table)
-	Audio.sfx("marti", 0.0, 1.35)
+	Audio.sfx_at("marti", gull, 4.0, 1.35)
 	_gull_leave(Vector3(-40, 30, -60) if city.saray_kok == null else gull.global_position + Vector3(-40, 28, -46))
 	if is_instance_valid(pp):
 		player.face(pp.global_position)                    # düşen izne bakılır (kamera gökyüzünde kalıyordu)

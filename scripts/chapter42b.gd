@@ -985,7 +985,7 @@ func _push() -> void:
 		p.y += sin(u * PI) * 0.8 - u * 0.2
 		climber.global_position = p, 0.0, 1.0, 0.7)
 	await fall.finished
-	Audio.sfx("dus_govde", -11.5, 0.96)
+	Audio.sfx_at("dus_govde", hay, -7.0, 0.96)
 	Vfx.dust(self, hay + Vector3(0, 0.2, 0), 0.5)
 	climber.global_rotation = Vector3(-1.4, climber.global_rotation.y, 0)
 	if tw.is_running():

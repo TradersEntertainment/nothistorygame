@@ -449,7 +449,7 @@ func _hammer_support(i: int, once := 0) -> void:
 		await _cak(cerceve, z)
 	for k in (2 if Stage.fast() else 0):
 		await Handover.wait(self, 0.45)
-		Audio.sfx("tokmak", -9.5, lerpf(1.0, 0.7 + k * 0.1, 0.35))
+		Audio.sfx_at("tokmak", _tunnel.global_transform * Vector3(0.0, 1.5, z), -5.0, lerpf(1.0, 0.7 + k * 0.1, 0.35))
 		Vfx.dust(self, _tunnel.global_transform * Vector3(0.0, 2.2, z), 0.2)
 		await Handover.wait(self, 0.25)
 	dragan.set_activity("")

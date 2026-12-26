@@ -1215,7 +1215,7 @@ func _axe_swing() -> void:
 		var ot := s.create_tween()
 		ot.tween_property(s, "global_position:x", x0 - 0.3, 0.12).set_ease(Tween.EASE_IN)
 		ot.tween_property(s, "global_position:x", x0, 0.4)
-		Audio.sfx("balta", -13.5, randf_range(1.07, 1.14))
+		Audio.sfx_at("balta", s, -9.0, randf_range(1.07, 1.14))
 		return
 	if s.rig:
 		s.rig.lock += 1

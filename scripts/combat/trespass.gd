@@ -174,7 +174,7 @@ func _yakindan_cik(p: Vector3) -> bool:
 				var hy := Unclip.floor_y(player, h, 1.2, 2.0)
 				g.global_position = c if is_nan(hy) or Unclip.in_solid(player, Vector3(h.x, hy + 0.9, h.z), 0.3) else Vector3(h.x, hy, h.z)
 				g.visible = true
-			Audio.sfx("bagir", 1.0)
+			Audio.sfx_at("bagir", c, 5.0)
 			return true
 	return false
 

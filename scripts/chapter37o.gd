@@ -2871,7 +2871,7 @@ func _yuklen() -> void:
 	var g := _gecit()
 	var tepe := Vector3(g.x, _floor_y(g.x, BARREL_Z - 0.2), BARREL_Z - 0.2)
 	var etek := Vector3(g.x, _floor_y(g.x, BARREL_Z + 6.9), BARREL_Z + 6.9)      # molozun yanı dik: önünden çıkılır
-	Audio.sfx("war_cry", -1.0, 0.95)
+	Audio.sfx_at("war_cry", turgut, 3.0, 0.95)
 	turgut.emote("cheer")
 	var bol: Array = [squad[3], squad[4], squad[5], _haulers[0], _haulers[1], _haulers[2], turgut]
 	for k in bol.size():

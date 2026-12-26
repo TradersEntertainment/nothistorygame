@@ -1050,7 +1050,7 @@ func _set_stone() -> void:
 			(c as Node3D).visible = false
 	Props.box(self, Vector3(1.3, 0.06, 1.0), target + Vector3(0, 0.0, 0), Color("b8b0a0"))      # taşan harç
 	for u in _masons_top:
-		Audio.sfx("cekic", -7.0, 0.96)
+		Audio.sfx_at("cekic", u, -3.0, 0.96)
 	# Boş kanca geri döner
 	var a0: float = level.arm.rotation.y
 	var kanca := st.global_position + Vector3(0, 0.9, 0)

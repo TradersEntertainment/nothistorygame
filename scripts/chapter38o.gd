@@ -1302,7 +1302,7 @@ func _ladder_phase() -> void:
 				ftw.tween_property(cl, "global_position", galley.to_global(Vector3(randf_range(-1, 1), DECK, -7.0)), 0.45) \
 					.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 				ftw.tween_callback(cl.set_activity.bind(""))
-			Audio.sfx("fall_scream", -10.0, 1.1)
+			Audio.sfx_at("fall_scream", galley.to_global(Vector3(0, DECK, -7.0)), -5.0, 1.1)
 			await get_tree().create_timer(1.2, false).timeout
 			_crew_remount(climbers)
 		# Çatal: mazgaldan uzanır, merdivenin tepesini iter; 1,5 sn içinde Space = bastır

@@ -346,7 +346,7 @@ func _dikme_tak() -> void:
 			return
 		for i in [4, 5]:
 			(d.get_child(i) as Node3D).visible = true
-		Audio.sfx("tokmak", -9.5, 0.91)
+		Audio.sfx_at("tokmak", digger, -6.0, 0.91)
 		Vfx.dust(self, Vector3(0.7, 1.9, son.origin.z), 0.4)
 		_doseme_ac(HAZIR + dug)
 	if Stage.fast():
@@ -784,7 +784,7 @@ func _gedik_kapat(p: Vector3) -> void:
 		var tw := n.create_tween()
 		tw.tween_method(func(t: float) -> void: n.transform = yerde.interpolate_with(yer, t), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE)
 		await get_tree().create_timer(0.6, false).timeout
-		Audio.sfx("tokmak", -10.5, lerpf(1.0, 0.75 + 0.05 * k, 0.35))
+		Audio.sfx_at("tokmak", digger, -7.0, lerpf(1.0, 0.75 + 0.05 * k, 0.35))
 		digger.emote("swing")
 		await get_tree().create_timer(0.55, false).timeout
 	_kapatiyor = false

@@ -744,7 +744,7 @@ func _slip() -> void:
 		_front = maxf(_rear, _front - 0.5)
 	_set_gun_lift()
 	Fx.trauma(0.4)
-	Audio.sfx("zincir", -2.0, 0.86)
+	Audio.sfx_at("zincir", level.gun, 1.0, 0.86)
 	Vfx.dust(self, level.gun.global_position + Vector3(0, -0.5, 0), 1.0)
 	for w: Person in _workers:
 		if w.has_meta("yurur"):      # merdivende ya da yolda: o anki yere geri konursa döşemeye gömülüyor

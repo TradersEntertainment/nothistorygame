@@ -1603,7 +1603,7 @@ var _sinerji_ah
 
 func _tavuk_ucar(c: Chicken, hedef: Vector3, sn: float) -> void:
 	c.flapping = true
-	Audio.sfx("kanat", -9.0, 1.18)
+	Audio.sfx_at("kanat", c, -5.0, 1.18)
 	var a := c.global_position
 	var tw := create_tween()
 	tw.tween_method(func(f: float) -> void:

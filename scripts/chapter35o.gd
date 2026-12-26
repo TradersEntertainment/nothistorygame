@@ -1760,7 +1760,7 @@ func _okuz_coktu() -> void:
 			_okuz = o
 	_okuz.lie(true)
 	_okuz.bellow()
-	Audio.sfx("dus_govde", -7.5, 0.86)
+	Audio.sfx_at("dus_govde", _okuz, -3.0, 0.86)
 	Vfx.dust(self, _okuz.global_position, 0.8)
 
 

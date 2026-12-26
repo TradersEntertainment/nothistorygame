@@ -1302,7 +1302,7 @@ func _okcu_kendi_alir() -> void:
 		return
 	gec_kaldi = mini(gec_kaldi + 1, 2)
 	var yer := kim.global_position
-	Audio.sfx("zorlan", -6.0, 1.04)
+	Audio.sfx_at("zorlan", kim, -2.0, 1.04)
 	await Stage.approach(kim, WELL + Vector3(0.3, 0, 1.5), 0.3, 3.0, Vector3.ZERO, _rubble_y)
 	if phase != "wave1":
 		return
