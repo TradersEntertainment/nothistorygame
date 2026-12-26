@@ -90,9 +90,51 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 		return true
 	if _arkana_bak(istem, dt):
 		return true
+	if _merdiven_bak(dt):
+		return true
 	if _tirman(dt):
 		return true
 	return _olcer()
+
+
+## Merdivenin tepesine yaklaşırken bir kez karşıya, bir kez kendi ellerine bakar; çıkmayı bırakmaz. Film iki anı da kaydeder
+const MER_TEPE := 1.8             # tepeye bu kadar kala başlar (m)
+const MER_BAKIS := [["karşıya", 0.0], ["ellerine", -0.75]]      # ne, kamera eğimi
+const MER_SURE := 1.3
+var _mer_l: Node3D
+var _mer_i := 9
+var _mer_t := 0.0
+var _mer_kare := false
+func _merdiven_bak(dt: float) -> bool:
+	var l: Ladder = b.pl.ladder
+	if l == null or b.pl.frozen or b.mer_yon <= 0:
+		if l == null:
+			_mer_l = null
+		return false
+	if l != _mer_l:
+		if b.pl._ladder_t < l.height - MER_TEPE:
+			return false
+		_mer_l = l
+		_mer_i = 0
+		_mer_t = b.t
+		_mer_kare = false
+	if _mer_i >= MER_BAKIS.size():
+		return false
+	b._tut(KEY_W, true)
+	var on: Vector3 = l.point_at(l.height) - b.pl.camera.global_position
+	var k := clampf(dt * 6.0, 0.02, 0.4)
+	b.pl.rotation.y = lerp_angle(b.pl.rotation.y, atan2(l.global_basis.z.x, l.global_basis.z.z) if Vector2(on.x, on.z).length() < 0.6 else atan2(-on.x, -on.z), k)
+	b.pl.camera.rotation.x = lerpf(b.pl.camera.rotation.x, MER_BAKIS[_mer_i][1], k)
+	if not _mer_kare and b.t - _mer_t > MER_SURE * 0.7:
+		_mer_kare = true
+		if b.film != null:
+			b.film.yaz("BAKIS", "merdivenin tepesinde %s bakıyor" % MER_BAKIS[_mer_i][0])
+			b.film._cek()
+	if b.t - _mer_t > MER_SURE:
+		_mer_i += 1
+		_mer_t = b.t
+		_mer_kare = false
+	return true
 
 
 ## Bir yükü ardından çekerken (hedefte "ipinden çek" yazar) yedi saniye sonra bir kez durup yüke bakar; film o anı kaydeder

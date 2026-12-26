@@ -2,10 +2,17 @@ extends Node
 ## Oyuncu filmi (arac/oyuncu_film.sh): kurcalayan bot --uslu --hiz=1 ile gerçek tuşlarla oynarken ekranı her `ara` saniyede
 ## ve her hedef değişiminde kaydeder; film.txt'ye zaman çizelgesi yazar: HEDEF, ISTEM, UYARI, REPLIK, TUS, SECIM, CAN, KARARMA,
 ## DONUK (oyuncunun elinden alınan süre), YIKILDI/KALKTI, ISINLANMA, EVRE, ANLAMADI, BULGU, SON.
+## Hızlı anlarda SIK saniyede bir çeker: oyuncu merdivendeyken ve her dövüşün ilk SIK_DOVUS saniyesinde.
 
 const TUS_AD := {KEY_E: "E", KEY_SPACE: "Boşluk", KEY_C: "C", KEY_F: "F", KEY_R: "R", KEY_G: "G", -1: "sol tık", -2: "sağ tık",
 	KEY_1: "1", KEY_2: "2", KEY_3: "3", KEY_ESCAPE: "Esc"}
 
+const SIK := 1.0
+const SIK_DOVUS := 5.0
+const DOVUS_ARA := 6.0        # bu kadar dövüşsüz geçince sonraki dövüş yenisi sayılır (sn)
+
+var _dov_bas := -99.0
+var _dov_son := -99.0
 var b
 var kl := ""
 var ara := 4.0
@@ -151,9 +158,17 @@ func _process(_d: float) -> void:
 	if seri > 0:      # göz önünde sıçrama: art arda üç kare daha
 		seri -= 1
 		_cek()
-	elif b.t - son >= ara:
+	elif b.t - son >= (minf(SIK, ara) if _hizli_an(p) else ara):
 		son = b.t
 		_cek()
+
+
+func _hizli_an(p: Player) -> bool:
+	if p.combat or not get_tree().get_nodes_in_group("active_duel").is_empty():
+		if b.t - _dov_son > DOVUS_ARA:
+			_dov_bas = b.t
+		_dov_son = b.t
+	return p.ladder != null or b.t - _dov_bas < SIK_DOVUS
 
 
 func _cek() -> void:
