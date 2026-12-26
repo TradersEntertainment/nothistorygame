@@ -393,6 +393,12 @@ func _dragan_gelir(z: float) -> void:
 func _kaz_basili(delta: float) -> void:
 	if phase != "free" or GameState.autotest or hud == null:
 		return
+	if _sus > 0.0:
+		_sus_bekle(delta)
+		return
+	if _progress >= 3 and _sus_no != _progress and _kazi > DIG_TIME * 0.5 and not _busy:
+		_karsi_ses()
+		return
 	if not _busy and not player.frozen and player.focus_id == "face" and Input.is_action_pressed("interact"):
 		var once := _kazi
 		_kazi += delta
@@ -414,6 +420,46 @@ func _kaz_basili(delta: float) -> void:
 			_pick_dur()
 			if not _busy:
 				_mum_goster()
+
+
+## Surların altında (son üç kazı) karşı taraf da kazıyor: tıkırtı gelince kazma susmalı. Vurmayı sürdüren sarsıntıyla tavandan
+## toprak döker, mum hava yitirir; her kazıda bekleyiş uzar
+var _sus := 0.0
+var _sus_no := -1
+var _sus_vurus := 0.0
+var _sus_tik := 0.0
+
+func _karsi_ses() -> void:
+	_sus_no = _progress
+	_sus = [2.0, 2.6, 3.4][clampi(_progress - 3, 0, 2)]
+	_sus_vurus = 0.0
+	_sus_tik = 0.0
+	_pick_dur()
+	hud.set_objective(tr("UI_OBJ10L_SUS"))
+	dragan.look_target = _face
+
+
+func _sus_bekle(delta: float) -> void:
+	_sus -= delta
+	_sus_tik -= delta
+	if _sus_tik <= 0.0:
+		_sus_tik = 0.42
+		Audio.sfx("pick_tap", -15.0, randf_range(0.6, 0.68))
+	if Input.is_action_pressed("interact") and player.focus_id == "face" and _sus_vurus >= 0.0:
+		_sus_vurus += delta
+		if _sus_vurus > 0.7:
+			_sus_vurus = -1.0      # bir kez
+			_candle -= 0.5
+			_mum_boyu()
+			player.shake(0.3)
+			Audio.sfx("cave_in", -12.0, 1.4)
+			Vfx.dust(self, _face.global_position + Vector3(0, 2.0, 0.7), 0.35)
+			if Lagim.acik():
+				Lagim.kesek(self, _face.global_position + Vector3(0.2, 1.9, 0.6), 7)
+	if _sus <= 0.0:
+		_sus = 0.0
+		dragan.look_target = player
+		_update_objective()
 
 
 func _pick_dur() -> void:
