@@ -818,7 +818,7 @@ func _kalkan_al() -> void:
 	# Zile kadar boş beklenmez: surun okçuları bölüğü yoklar, alınan kalkan hemen işe yarar
 	var bekle := 0.8
 	while not _zil_hazir:
-		hud.set_objective(tr("UI_OBJ37O_YOKLAMA"))
+		hud.set_objective(tr("UI_OBJ37O_YOKLAMA2"))
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
@@ -830,7 +830,7 @@ func _kalkan_al() -> void:
 
 ## Surdan bir avuç ok: uyarı, iki saniyelik uçuş; kalkan kalkıksa hasıra saplanır, değilse sıyırır
 func _yoklama() -> void:
-	hud.set_qte(tr("UI_OBJ37O_SHIELD3"))
+	hud.set_qte(tr("UI_OBJ37O_SHIELD4"))
 	var p := player.global_position
 	assault.volley(Vector3(p.x, 0.0, p.z), 3.6, 14, false, 2.0)
 	for k in 2:
@@ -990,7 +990,7 @@ func _march() -> void:
 				next_volley -= dt
 				if next_volley <= 0.0:
 					warn = 0.0
-					hud.set_qte(tr("UI_OBJ37O_SHIELD3"))      # kalkan havadayken zil sayılmaz: "ritmi bırakma" demesin
+					hud.set_qte(tr("UI_OBJ37O_SHIELD4"))      # kalkan havadayken zil sayılmaz: "ritmi bırakma" demesin
 					hud.bark("SPK_SOLDIER", "D37O_S_VOLLEY", 2.0)
 					if beats_done < 10:
 						hud.bark("SPK_AZAPBASI", "D37O_AB_SHIELD", 2.5)

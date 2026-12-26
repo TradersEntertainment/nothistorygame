@@ -10703,3 +10703,8 @@ UI_OBJ4B_HEN,Niko'nun attığı son tavuğa bak,Look at the last chicken Niko th
 UI_OBJ4B_SKY,Göğe bak: ay kararıyor,Look up: the moon is going dark
 UI_OBJ4B_LIGHTON,Işığı Niko'ya tut,Shine the light on Niko
 UI_OBJ4B_CITY,Niko'yla sokakta yürü: şehrin içindesin,Walk up the street with Niko: you are inside the city
+UI_OBJ37O_SHIELD4,Ok geliyor! Kalkan (Ctrl basılı),Arrows! Shield (hold Ctrl)
+UI_OBJ37O_YOKLAMA2,Zil gelene dek oklara kalkan tut (Ctrl basılı),Until the cymbals come hold your shield up (hold Ctrl)
+UI_OBJ12B_BACK,İmparator'un yanına dön,Go back to the Emperor
+UI_OBJ12B_FIRES,Ovadaki ateşleri gözünle say · %d,Count the fires on the plain · %d
+UI_CH12_ESIK,asıl soru,key question
