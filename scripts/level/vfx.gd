@@ -255,12 +255,22 @@ static func _alev_parcacik(ad: String) -> QuadMesh:
 ## Kırık taş parçacığı (kutu değil: moloz.gd'nin yontma taş ağı, birim boy); boyu parçacık ölçeği verir
 static var _kirik_ag := {}
 static func _kirik(i: int) -> Mesh:
-	if not _kirik_ag.has(i):
+	const MOL := preload("res://scripts/level/moloz.gd")
+	# Molozun taş dokusu bölümde kuruluysa uçan parça da onu giyer (düz gri çokyüzlü yüzün önünden geçiyordu); değilse düz renk
+	var dokulu := MOL._kirik_m is BaseMaterial3D
+	var ad := i + (10 if dokulu else 0)
+	if not _kirik_ag.has(ad):
 		# yontma taş ağı havada küp gibi okunuyordu: köşeleri kopmuş, biçimsiz parça
-		var g := (preload("res://scripts/level/moloz.gd").kiriklar()[i % 3] as ArrayMesh).duplicate() as ArrayMesh
-		g.surface_set_material(0, _mat(Color.WHITE))
-		_kirik_ag[i] = g
-	return _kirik_ag[i]
+		var g := (MOL.kiriklar()[i % 3] as ArrayMesh).duplicate() as ArrayMesh
+		var m: BaseMaterial3D = MOL._kirik_m.duplicate() if dokulu else _mat(Color.WHITE)
+		if dokulu:
+			m.albedo_color = Color(0.72, 0.7, 0.67)      # gece duvardan parlak durmasın
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER      # kameraya değen parça ekranı kapatmaz
+		m.distance_fade_min_distance = 0.4
+		m.distance_fade_max_distance = 1.0
+		g.surface_set_material(0, m)
+		_kirik_ag[ad] = g
+	return _kirik_ag[ad]
 
 
 ## Uçan güllenin ardında kısa, dağılan duman izi (düğümle birlikte gider)
@@ -371,7 +381,7 @@ void fragment() {
 	ALBEDO = t.rgb;
 	NORMAL_MAP = texture(ndoku, UV).rgb;
 	ROUGHNESS = 1.0;
-	ALPHA = t.a * smoothstep(zemin, zemin + erime, wy);
+	ALPHA = t.a * smoothstep(zemin, zemin + erime, wy) * smoothstep(0.5, 1.7, length(VERTEX));      // kameraya değen toz ekranı kapatmaz
 }
 """
 	var s := ShaderMaterial.new()

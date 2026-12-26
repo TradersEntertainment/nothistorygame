@@ -113,8 +113,12 @@ static func kiriklar() -> Array:
 
 
 ## Molozun taş dokusu (gözenek, kalem izi, leke); doku taşın kendisine bağlı, taşınan yığında kaymaz
+static var _kirik_m: Material      # bir kez kurulduysa hazır (uçan parça patlama anında doku ürettirmez: vfx.gd _kirik)
+
 static func kirik_mat() -> Material:
-	return load("res://scripts/level/karadan_kit.gd").yontma_mat(true)
+	if _kirik_m == null:
+		_kirik_m = load("res://scripts/level/karadan_kit.gd").yontma_mat(true)
+	return _kirik_m
 
 
 static func tas_mat() -> StandardMaterial3D:
