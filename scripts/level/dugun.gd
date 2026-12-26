@@ -591,8 +591,8 @@ static func sandalye(ata: Node3D, p: Vector3, yaw: float) -> void:
 	o.kur(ata)
 
 
-## Balkondan balkona çamaşır ipi: tel, mandallı çamaşırlar
-static func camasir(ata: Node3D, a: Vector3, b: Vector3, r: RandomNumberGenerator, adet := 9) -> void:
+## Balkondan balkona çamaşır ipi: tel, mandallı çamaşırlar. bos: ipin başında boş bırakılan pay (0-1), toplayan orada durur
+static func camasir(ata: Node3D, a: Vector3, b: Vector3, r: RandomNumberGenerator, adet := 9, bos := 0.0) -> void:
 	var o := Ofis.new()
 	var s := SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -607,6 +607,8 @@ static func camasir(ata: Node3D, a: Vector3, b: Vector3, r: RandomNumberGenerato
 		var h := 0.45 + r.randf() * 0.4
 		var c: Color = [Color("f0ece2"), Color("b8ccd8"), Color("d8a8a0"), Color("e8dcb0"), Color("a8b8a0")][r.randi() % 5]
 		var ag := r.randf() * 4.0
+		if bos > 0.0 and (p - a).dot(yon) - w * 0.5 < a.distance_to(b) * bos:
+			continue
 		for yk in 5:
 			for xk in 6:
 				var v: Array = []

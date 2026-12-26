@@ -156,7 +156,7 @@ func _garage_version() -> void:
 	await hud.fade_to(0.0, 1.0)
 	await _is_yap(garage.panel_node, Vector3(0.9, 1.3, 0.9), Vector3(0, 1.1, 0), "UI_OBJ13_PANEL", "UI_PROMPT13_PANEL",
 		[["SPK_HIKMET", "D13_H_01"], ["SPK_HIKMET", "D13_H_TUNE"], ["SPK_HIKMET", "D13_H_02"]], null, true, true)      # amacı anlatan söz önce: çabuk davranan da duysun
-	_don(garage.panel_node.global_position + Vector3(0, 1.2, 0), 0.3)
+	Stage.oyuncu_don(player, garage.panel_node.global_position + Vector3(0, 1.2, 0), 0.3)
 	await _open_window()
 	await _tolga_moment()
 
@@ -261,7 +261,7 @@ func _open_window() -> void:
 	await _h("D13_H_TUNED" if ok else "D13_H_WRONG")
 	var kol: Node3D = garage.lever if garage else _ev_kol
 	if kol:
-		_don(kol.global_position + Vector3(0, 0.25, 0), 0.35)
+		Stage.oyuncu_don(player, kol.global_position + Vector3(0, 0.25, 0), 0.35)
 	if GameState.autotest:
 		await _h("D13_H_LEVER")
 	else:
@@ -275,9 +275,9 @@ func _open_window() -> void:
 	hud.konusurken_is = false
 	await hud.soz_bitsin()
 	if garage:
-		_don(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), 0.6)
+		Stage.oyuncu_don(player, Garage.PLATFORM_POS + Vector3(0, 1.3, 0), 0.6)
 	elif is_instance_valid(_evidence):
-		_don(_evidence.global_position + Vector3(0, 1.3 * Delil.OLCEK, 0), 0.6)
+		Stage.oyuncu_don(player, _evidence.global_position + Vector3(0, 1.3 * Delil.OLCEK, 0), 0.6)
 	Audio.sfx("kick_metal", -10.0, 0.7)          # kol yerine oturur (kol, makine ve pencere sessizdi)
 	if garage:
 		var tw := create_tween()
@@ -525,31 +525,18 @@ func _sakin_dugme() -> void:
 	Audio.sfx("radio_beep", -6.0)
 
 
-## Bakışı yumuşak çevirir
-func _don(p: Vector3, sure := 0.5) -> void:
-	if GameState.autotest and not GameState.pace:
-		player.face(p)
-		return
-	var to := p - player.global_position
-	var yaw := atan2(-to.x, -to.z)
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(yaw - player.rotation.y, -PI, PI), sure)
-	tw.tween_property(player.camera, "rotation:x", atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), sure)
-	await tw.finished
-
-
 ## "Makineyi de raftan geri getirdim. Üç etiket hâlâ üstünde." derken ikisi de makineye bakar (oyuncu kepenge bakıyordu)
 func _etiket_sozu() -> Array:
 	return [func() -> void:
 			if is_instance_valid(garage):
 				var n := garage.panel_node
 				hikmet_npc.look_target = n
-				_don(n.global_position + Vector3(-0.45, 0.95, 0.0), 0.7),
+				Stage.oyuncu_don(player, n.global_position + Vector3(-0.45, 0.95, 0.0), 0.7),
 		["SPK_HIKMET", "D13_H_BACK_DEPOT"],
 		func() -> void:
 			if is_instance_valid(hikmet_npc):
 				hikmet_npc.look_target = player
-				_don(hikmet_npc.global_position + Vector3(0, 1.4, 0), 0.6)]
+				Stage.oyuncu_don(player, hikmet_npc.global_position + Vector3(0, 1.4, 0), 0.6)]
 
 
 func _return_scene() -> void:
@@ -614,7 +601,7 @@ func _wrong_year_scene() -> void:
 	_halay_speed = 0.07
 	for d in _halay:
 		d.rig.halay_bpm = 88.0
-	await _don(_girl.global_position + Vector3(0, 1.3, 0), 0.7)
+	await Stage.oyuncu_don(player, _girl.global_position + Vector3(0, 1.3, 0), 0.7)
 	_izle = young      # kıza yürüyüşünü, mendili alışını, halaya girişini oyuncu görür (kamera boş tabureye bakıyordu)
 	var meet := _girl.global_position + (young.global_position - _girl.global_position).normalized() * 0.8
 	meet.y = 0.0
@@ -944,10 +931,12 @@ func _balkon_is(el: Node, side: Node3D, nb: Person, by: Vector3, no: int, alkis:
 			el.dayan(nb, "sag", xf * Vector3(x - 0.34, by.y + 1.008, 0.955), dis, 0.75)      # çay sol elinde
 			nb.hold_item(Handover.tea_glass(), false, false)
 		3:
-			nb.position = Vector3(x + 0.1, by.y, 0.42)
+			# İpin topladığı yarısı boş, kendisi orada: yüzü çarşafın arkasında kalıyor, sepet çarşafın içinden çıkıyordu
+			nb.position = Vector3(x - 0.5, by.y, 0.42)
+			nb.rotation.y = 0.35
 			var cr := RandomNumberGenerator.new()
 			cr.seed = 77 + no
-			Dugun.camasir(side, Vector3(x - 1.16, by.y + 1.86, 0.90), Vector3(x + 1.16, by.y + 1.86, 0.90), cr, 4)
+			Dugun.camasir(side, Vector3(x - 1.16, by.y + 1.86, 0.90), Vector3(x + 1.16, by.y + 1.86, 0.90), cr, 5, 0.45)
 			nb.carry("basket")
 		_:
 			nb.position = Vector3(x, by.y, 0.55)
@@ -1143,7 +1132,7 @@ func _build_wedding() -> Person:
 	# Köşede taburesinde oturan genç Hikmet; halayın kenarında ona bakan sarı elbiseli kız
 	Dugun.iskemle(wedding, Vector3(-4.2, 0, 4.4), PI * 0.75)
 	var young := Person.new({"coat": Color("7fa7d6"), "pants": Color("3a3a48"), "glasses": true, "hair": Color("1a1410"), "skin": Color("e8b894")})
-	young.set_meta("gderi_tip", "hikmet_genc")      # G25b: kadro modeli tipi
+	young.set_meta("gderi_model", "hikmet_genc")      # "gderi_tip" yetmez: "spk" önce okunur, 2026'nın yaşlı Hikmet'i otururdu
 	young.set_meta("spk", "SPK_HIKMET")      # konuşan bu kişi (altyazı kartında 2026'nın yaşlı Hikmet'i, telsiz cızırtısıyla çıkıyordu)
 	young.position = Vector3(-4.2, 0.0, 4.4)
 	young.rotation.y = PI * 0.75
@@ -1197,7 +1186,7 @@ func _depot_version() -> void:
 	else:
 		await _is_yap(bureau.riza, Vector3(1.0, 1.9, 1.0), Vector3(0, 1.0, 0), "UI_OBJ13_CARD", "UI_PROMPT13_CARD",
 			[["SPK_HIKMET", "D13_H_DEPOT_1"], ["SPK_RIZA", "D13_R_CARD"]], null, false)      # kart istenince gösterilir
-		await _don(bureau.riza.global_position + Vector3(0, 1.3, 0), 0.35)
+		await Stage.oyuncu_don(player, bureau.riza.global_position + Vector3(0, 1.3, 0), 0.35)
 		_kart_cikar(foto)                   # "(Kartı uzatır)": fotoğraflı kart elde
 		await _h("D13_H_CARD")
 		await _kart_ver(foto)               # Asır'ın eline geçer; o okur
@@ -1206,12 +1195,12 @@ func _depot_version() -> void:
 		Delil.kapi_ac(kapi)                 # "Geçin": geçiş kapısı açılır (kartın dünyada hiçbir sonucu yoktu)
 	var pn := _ev_ekran.get_parent() as Node3D
 	if not GameState.autotest:      # önce açılan kapı, sonra "İşte orada. Makinem": söz lobiye bakarken geçiyordu
-		await _don(Vector3(Delil.KAPI_X, 1.1, (Delil.KAPI_KUZEY + Delil.KAPI_GUNEY) * 0.5), 0.5)
+		await Stage.oyuncu_don(player, Vector3(Delil.KAPI_X, 1.1, (Delil.KAPI_KUZEY + Delil.KAPI_GUNEY) * 0.5), 0.5)
 		await _wait(0.5)
-		_don(_ev_ekran.global_position + Vector3(0, 0.25, 0), 0.6)
+		Stage.oyuncu_don(player, _ev_ekran.global_position + Vector3(0, 0.25, 0), 0.6)
 	await _is_yap(pn, Vector3(1.5, 1.7, 1.5) , Vector3(0, 0.8, 0.1), "UI_OBJ13_RAF", "UI_PROMPT13_RAF",
 		[["SPK_HIKMET", "D13_H_FOUND"], ["SPK_HIKMET", "D13_H_TUNE_DEPOT_FIXED" if _fixed_remote() else "D13_H_TUNE_DEPOT"]], null, true, true)
-	_don(_ev_ekran.global_position, 0.35)
+	Stage.oyuncu_don(player, _ev_ekran.global_position, 0.35)
 	await _open_window()
 	Yagmurluk.portre(hud, false)
 	await _tolga_moment()
@@ -1529,9 +1518,9 @@ func _return_alone() -> void:
 	await _gezerek([["SPK_TOLGA", "D13_T_ALONE_1"], func() -> void:
 			if "thermos" in GameState.bag:
 				player.show_prop("tea", 2.2)                # "çay soğumuş": termostan sıcağını koyar, bir yudum
-			_don(radyo.global_position, 0.9),
+			Stage.oyuncu_don(player, radyo.global_position, 0.9),
 		["SPK_TOLGA", "D13_T_ALONE_2"]])
-	_don(Vector3(-2.2, 0.7, -0.9), 1.0)      # son bakış: boş sandalye
+	Stage.oyuncu_don(player, Vector3(-2.2, 0.7, -0.9), 1.0)      # son bakış: boş sandalye
 	await _wait(1.6)
 
 
