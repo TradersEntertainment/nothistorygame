@@ -1289,7 +1289,7 @@ func _set_towel(up: bool) -> void:
 	if not up:
 		_lowered += 1
 	_pose_towel(up)
-	Audio.sfx("cloth", -12.0, 1.1 if up else 0.9)
+	Audio.sfx("bez", -4.5, lerpf(1.0, 1.1 if up else 0.9, 0.35))
 
 
 ## Havlu bırakılır: sırık eller üstündeyken ekranın altına iner, sonra eller bırakır, eşya cepten çıkar.
@@ -1308,7 +1308,7 @@ func _drop_towel() -> void:
 		player.stow_hands(false)
 		player.show_remote(true)
 		p.queue_free())
-	Audio.sfx("cloth", -12.0, 0.8)
+	Audio.sfx("bez", -3.5, 0.93)
 
 
 ## Rüzgâr: ölü bölgede ara ara esip sırığı yana yatırır. Karşı yana adım atan (A / D) doğrultur. Yatık kalan havlu
@@ -1340,7 +1340,7 @@ func _ruzgar_tick(delta: float) -> void:
 			_esinti_no += 1
 			_esinti = 1.0 if _esinti_no % 2 == 1 else -1.0
 			_esinti_t = 2.7
-			Audio.sfx("whoosh_fly", -9.0, 0.5)
+			Audio.sfx("esinti", -11.0, 0.82)
 			Towel.set_sway(_pole, 0.13)
 	if acik:
 		var g := Input.get_axis("move_left", "move_right")
@@ -1469,7 +1469,7 @@ func _scare_sinerji() -> void:
 	if not is_instance_valid(sinerji):
 		return
 	sinerji.flapping = true
-	Audio.sfx_at("chicken", sinerji, -8.0)
+	Audio.sfx_at("tavuk_urk", sinerji, -0.5)
 	await _wait(1.2)
 	if is_instance_valid(sinerji):
 		sinerji.flapping = false
@@ -1554,7 +1554,7 @@ func _havluyu_del(src: Vector3) -> void:
 	if is_instance_valid(_pole):
 		_delik = mini(_delik + 1, Towel.DELIK_YER.size())
 		Towel.delik_ac(_pole, _delik)
-		Audio.sfx("paper_tear", -4.0, 0.7)
+		Audio.sfx("yirt", 4.5, 0.90)
 		_yatik = clampf(_yatik + (0.4 if _yatik >= 0.0 else -0.4), -0.7, 0.7)
 		player.shake(0.4)
 	_shoot_arrow(bez, son)
@@ -1642,7 +1642,7 @@ func _shoot_arrow(from: Vector3, to: Vector3, saplan := true) -> void:
 	# Okun ucu yerel +Z'de: ok gidiş yönüne bakar; saplanınca ucu toprağın içinde
 	a.global_transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), from)
 	var rest := to - dir * 0.28
-	Audio.sfx("whoosh_fly", -10.0, 1.3)
+	Audio.sfx("ok_gec", -5.5, 1.10)
 	if Stage.fast():
 		a.global_position = rest
 	else:
@@ -1661,7 +1661,7 @@ func _shoot_arrow(from: Vector3, to: Vector3, saplan := true) -> void:
 	if not saplan:
 		a.queue_free()
 		return
-	Audio.sfx("land_thud", -14.0, 1.6)
+	Audio.sfx("ok_yer", -18.0, 1.21)
 	_dust(to)
 	# Saplanan ok titrer, sonra durur
 	var r0 := a.rotation.x
@@ -1690,6 +1690,7 @@ func _dust(at: Vector3) -> void:
 	p.initial_velocity_min = 0.4
 	p.initial_velocity_max = 1.0
 	p.gravity = Vector3(0, -1.2, 0)
+	p.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	add_child(p)
 	p.global_position = at + Vector3(0, 0.05, 0)
 	p.emitting = true
@@ -1820,7 +1821,7 @@ func _take_towel() -> void:
 	add_child(pole)
 	pole.global_transform = gt
 	var dest := player.camera.global_transform * Transform3D(Basis.from_euler(POLE_UP_ROT * PI / 180.0), POLE_UP_POS)
-	Audio.sfx("cloth", -10.0, 1.1)
+	Audio.sfx("bez", -2.5, 1.04)
 	var tw := create_tween()
 	tw.tween_property(pole, "global_transform", dest, 0.45).set_trans(Tween.TRANS_SINE)
 	player.hand_gesture("reach", 0.5)
@@ -1964,7 +1965,7 @@ func _open_gate() -> void:
 	Stage.grip_hold(guard, _bar, el, -1.0, 0.1,
 			{"r": 0.1, "normal": Vector3.UP, "kay": Vector3(0, 0, 0.1)})
 	await _wait(0.35)
-	Audio.sfx("wood_creak", -8.0, 1.2)
+	Audio.sfx("surgu", 0.5, 1.07)
 	var lift := create_tween()
 	lift.tween_property(_bar, "position", BAR_AT + Vector3(0, 0.3, -0.25), _d(0.4)).set_trans(Tween.TRANS_SINE)
 	await lift.finished
@@ -2002,7 +2003,7 @@ func _open_gate() -> void:
 		guard.remove_meta("no_turn")
 		guard.remove_meta("walk_back")
 	Stage.grip_release(guard)
-	Audio.sfx("land_thud", -12.0, 0.8)
+	Audio.sfx("kapi_kapan", -17.5, 0.93)
 	# Sol kanadın tutamağına yürür (kanada dönük), iki elle kendine çeker, kanat savrulurken önünden çekilip yerine döner.
 	# Toplam süre özgün sahneyle (GUARD_AT'a yürüyüş + kanat açma) aynı: yürüyüş, çekme ve çekilme hepsi tek zincirde.
 	if not Stage.fast():      # sağ kanadı Niko çeker (kendi kendine açılıyordu)
@@ -2041,7 +2042,7 @@ func _pull_leaves() -> void:
 	if rg:
 		rg.lock += 1
 	Audio.sfx("door_open", -6.0, 0.8)
-	Audio.sfx("wood_creak", -10.0, 0.7)
+	Audio.sfx("kapi_ahsap", -4.0, 0.90)
 	if Stage.fast():
 		# Hızlı testte kare sıçraması: nöbetçi kanadın içinden "geçmesin" diye önce yerine, sonra kanatlar açılır
 		var g0 := Vector3(GUARD_AT.x, _gy(GUARD_AT.x, GUARD_AT.z), GUARD_AT.z)
@@ -2223,7 +2224,7 @@ func _oyuncu_sallar() -> void:
 		if absf(aci) > 20.0 and int(signf(aci)) != son:
 			son = int(signf(aci))
 			sayi += 1
-			Audio.sfx("cloth", -7.0, 1.1 + 0.05 * sayi)
+			Audio.sfx("bez", 0.5, lerpf(1.0, 1.1 + 0.05 * sayi, 0.35))
 	hud.set_prompt("")
 	if t >= 9.0:
 		await _wave_towel(1.5)
@@ -2243,7 +2244,7 @@ func _wave_towel(secs: float) -> void:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		tw.tween_property(_pole, "rotation_degrees", POLE_UP_ROT + Vector3(0, 0, side * 16.0), 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_pole, "rotation_degrees", POLE_UP_ROT, 0.3)
-	Audio.sfx("cloth", -10.0, 1.2)
+	Audio.sfx("bez", -3.0, 1.07)
 	await tw.finished
 	Towel.set_sway(_pole, 0.07, 3.2)
 
@@ -2551,7 +2552,7 @@ func _havluyu_dayar() -> void:
 	player.stow_hands(false)
 	player.speed_mult = 1.0
 	p.reparent(self)
-	Audio.sfx("cloth", -8.0, 0.9)
+	Audio.sfx("bez", 0.0, 0.96)
 	Towel.set_sway(p, 0.015)
 	if Stage.fast():
 		p.global_transform = hedef
@@ -2560,7 +2561,7 @@ func _havluyu_dayar() -> void:
 	var tw := create_tween()
 	tw.tween_property(p, "global_transform", hedef, 0.7).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	Audio.sfx("land_thud", -18.0, 1.6)
+	Audio.sfx("bez", -22.0, 1.21)
 	await _wait(1.3)
 
 

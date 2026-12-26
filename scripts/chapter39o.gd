@@ -249,7 +249,7 @@ func _sancaklari_al() -> void:
 		tw.tween_method(func(u: float) -> void:
 			var son := player.camera.global_transform * Transform3D(Basis.from_euler(Vector3(-0.44, 0, 0)) * Basis(Vector3.BACK, PI * 0.5), DEMET_YER + Vector3(0.03, 0.09, 0.02))
 			m.global_transform = bas.interpolate_with(son, u), 0.0, 1.0, 0.5)
-		Audio.sfx("cloth", -8.0, 1.0)
+		Audio.sfx("bez", 0.0)
 		await tw.finished
 		m.queue_free()
 	phase = "flags"
@@ -723,9 +723,9 @@ func _plant_mine(idx: int) -> void:
 	pt.tween_property(pole, "global_position", Vector3(dp.x - signf(dp.x) * 0.15, 2.4, dp.z + 0.7), 0.05 if Handover.instant() else 0.45).set_trans(Tween.TRANS_SINE)
 	pt.tween_callback(pole.queue_free)
 	# 1 sn: direği kapı halkasına geçirip iki avuçla sıkıştırır
-	Audio.sfx("pick_tap", -6.0, 1.2)
+	Audio.sfx("esya_koy", -6.5, 1.07)
 	await get_tree().create_timer(0.5, false).timeout
-	Audio.sfx("pick_tap", -6.0, 1.0)
+	Audio.sfx("esya_koy", -6.5)
 	await get_tree().create_timer(0.5, false).timeout
 	flags_done += 1
 	_plant_flag(idx, Color("b3262d"))
@@ -899,7 +899,7 @@ func _church_door() -> void:
 		if door_hp <= 0.0 and not door_broke:
 			door_broke = true
 			city.set_door_damage(3)
-			Audio.sfx("cave_in", -8.0, 1.3)
+			Audio.sfx("tahta_kir", -10.5, 1.10)
 			Fx.trauma(0.25)
 			Vfx.dust(self, Vector3(-Petrion.HALF, 1.2, Petrion.CHURCH_Z), 1.2)
 			# Papaz eşiğe geçer, tayfalar önünde durur; gürültüyü duyan çavuş kendisi koşar (yolu tutan çavuşa dokunulmaz)
@@ -1080,7 +1080,7 @@ func _nobet_itisir(dt: float, kapida: bool) -> void:
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(t):
 			t.emote("shrug")
-		Audio.sfx("land_thud", -14.0, 1.3))
+		Audio.sfx("darbe", -18.5, 1.10))
 	tw.tween_property(g, "global_position", yer, 0.28).set_ease(Tween.EASE_OUT)
 
 
@@ -1121,7 +1121,7 @@ func _kapi_aralansin() -> void:
 	if door_broke:
 		return
 	for k in 3:
-		Audio.sfx_at("pick_tap", priest, -6.0, 0.55)
+		Audio.sfx_at("kapi_tik", priest, -6.5, 0.84)
 		await get_tree().create_timer(0.02 if Stage.fast() else 0.28, false).timeout
 	for p in _esik:
 		p.visible = true
@@ -1174,7 +1174,7 @@ func _balta_birak(s: Person, yer: Vector3) -> void:
 	var ax := Items.tool_model("axe")
 	add_child(ax)
 	ax.global_transform = Transform3D(Basis(Vector3.UP, 0.7 + yer.x) * Basis(Vector3.BACK, PI * 0.5), yer)
-	Audio.sfx("land_pot", -14.0, 0.8)
+	Audio.sfx("kalas", -8.0, 0.93)
 
 
 ## Dallanma v3: 38o'nun izi. Rıhtımla teknenin arasına düşen tayfa (aynı ceket, börk, bıyık) bu kapıda. Tolga onu
@@ -1215,7 +1215,7 @@ func _axe_swing() -> void:
 		var ot := s.create_tween()
 		ot.tween_property(s, "global_position:x", x0 - 0.3, 0.12).set_ease(Tween.EASE_IN)
 		ot.tween_property(s, "global_position:x", x0, 0.4)
-		Audio.sfx("land_thud", -9.0, randf_range(1.2, 1.4))
+		Audio.sfx("balta", -13.5, randf_range(1.07, 1.14))
 		return
 	if s.rig:
 		s.rig.lock += 1
@@ -1454,7 +1454,7 @@ func _kovaci(p: Person, k: int) -> void:
 		Vfx.splash(self, Vector3(Petrion.FIRE_HOUSE.x + 0.5, 0.7, ev.z), 0.8)
 		Vfx.steam(self, Vector3(Petrion.FIRE_HOUSE.x + 0.4, 0.6, ev.z), true, 1.5)
 		if p.global_position.distance_to(player.global_position) < 18.0:
-			Audio.sfx("splash", -14.0, randf_range(0.9, 1.15))
+			Audio.sfx("dok", -8.5)
 		await get_tree().create_timer(0.8, false).timeout
 	if is_instance_valid(p):
 		p.drop_tools()
@@ -1482,7 +1482,7 @@ func _ipten_in() -> void:
 	tw.parallel().tween_method(don, 0.0, 1.0, 0.02 if Stage.fast() else 0.9)
 	tw.tween_property(player, "global_position", Vector3(dis.x, 0.05, dis.z), 0.02 if Stage.fast() else 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.parallel().tween_method(don, 1.0, 1.0, 0.02 if Stage.fast() else 1.7)
-	Audio.sfx("cloth", -6.0, 0.9)
+	Audio.sfx("ip_sur", 2.0, 0.96)
 	await tw.finished
 	Audio.sfx("footstep_stone_2", -4.0, 0.9)
 	Fx.trauma(0.12)
@@ -1662,7 +1662,7 @@ func _merdiven_getir(kim: Person) -> void:
 		yuk.queue_free()
 	var tw := m.create_tween()
 	tw.tween_property(m, "rotation:x", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): Audio.sfx_at("land_thud", m, -4.0, 1.1))
+	tw.tween_callback(func(): Audio.sfx_at("merdiven", m, -9.0, 1.04))
 
 
 var _merdiven_var := false            # merdiven evin önüne geldi: çatı süresi işler
@@ -1714,7 +1714,7 @@ func _nobetci_yangin() -> void:
 	add_child(_yerde_mizrak)
 	_yerde_mizrak.transform = Transform3D(Basis(Vector3.UP, 0.3) * Basis(Vector3.RIGHT, PI * 0.5), g.global_position + Vector3(0.45, 0.03, -0.9))
 	Blades.mizrak(_yerde_mizrak, -0.4, 2.6, 0.022)
-	Audio.sfx_at("pick_tap", g, -6.0, 0.8)
+	Audio.sfx_at("kalas", g, -7.0, 0.93)
 	_kovaci(g, 2)
 
 
@@ -1786,7 +1786,7 @@ func _cati_coker() -> void:
 		kt.tween_property(t, "position", yer, 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		kt.parallel().tween_property(t, "rotation", Vector3(TAU, t.rotation.y + 1.0, 0.12), 0.95)
 		if k % 3 == 0:
-			kt.tween_callback(func() -> void: Audio.sfx_at("pick_tap", t, -4.0, randf_range(0.6, 0.8)))
+			kt.tween_callback(func() -> void: Audio.sfx_at("tas", t, -4.5, randf_range(0.86, 0.93)))
 
 
 func _fire() -> void:
@@ -1991,7 +1991,7 @@ func _fire() -> void:
 		var icerideydi := smoke_in
 		phase = "talk"      # kovacılar durur
 		_cati_coker()
-		Audio.sfx("land_thud", 0.0, 0.5)
+		Audio.sfx("cokme", -5.5, 0.82)
 		Fx.trauma(0.8)
 		player.release_both()
 		# Evin nöbetçisi (yoksa sıradaki bir yeniçeri) kapıya koşar, seslenir (replik onsuz gelmesin)
@@ -2100,7 +2100,7 @@ func _drop_tile(at: Vector3) -> void:
 	if _tile_n <= 3:      # sonra yalnız kopan kiremidin sesi (aynı söz yirmi kez duyuluyordu)
 		hud.bark("SPK_SAILOR", "D39O_S_TILE", 1.4)
 	else:
-		Audio.sfx("pick_tap", -5.0, 1.35)
+		Audio.sfx("comlek", -5.5, 1.12)
 	# Düşeceği yerde yumuşak gölge (kapkara diskti)
 	var g := MeshInstance3D.new()
 	g.mesh = Nature.detail_mesh("ash")
@@ -2121,7 +2121,7 @@ func _drop_tile(at: Vector3) -> void:
 	if is_instance_valid(g):
 		g.queue_free()
 	Vfx.dust(self, Vector3(at.x, 0.1, at.z), 0.4)
-	Audio.sfx("pick_tap", -4.0, 0.7)
+	Audio.sfx("comlek", -4.5, 0.90)
 	if is_instance_valid(tile):
 		tile.queue_free()
 	if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() < 0.7 and phase == "fire":

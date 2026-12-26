@@ -1928,7 +1928,7 @@ func _regulation_wall() -> bool:
 	hud.set_qte("")
 	var torn := presses >= WALL_PRESSES
 	if torn:
-		Audio.sfx("paper_tear", -4.0, 0.8)      # form ikiye ayrılır
+		Audio.sfx("kagit_yirt", 4.0, 0.93)      # form ikiye ayrılır
 		# "Kâğıt parçaları yere dökülüyor": iki yarım dönerek ekranın altına düşer
 		var fall := create_tween().set_parallel(true)
 		fall.tween_property(_wall_form_l, "position:y", _wall_form_l.position.y + 600.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

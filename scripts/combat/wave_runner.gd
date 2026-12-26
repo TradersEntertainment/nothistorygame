@@ -230,13 +230,13 @@ static func _is_tak(scene: Node3D, hud: Hud, player: Player, melee: Melee, vurus
 			[BOS_GERI, func() -> void: _hat_geri(melee, player)],
 			[BOS_DUSER, func() -> void: _dost_duser(melee, player)]],
 		"tekrar": BOS_TEKRAR,
-		"toparlan": func() -> void: _dost_seslen(melee, player, "war_cry")})
+		"toparlan": func() -> void: _dost_seslen(melee, player, "bagir")})
 
 
-static func _dost_seslen(melee: Melee, player: Player, ses := "heave_shout") -> void:
+static func _dost_seslen(melee: Melee, player: Player, ses := "zorlan") -> void:
 	var y := IsDurumu.yakindan(melee._live(melee.allies), player)
 	if not y.is_empty():
-		Audio.sfx_at(ses, y[0], 0.0, randf_range(0.95, 1.08))
+		Audio.sfx_at(ses, y[0], 6.0 if ses != "crowd_gasp" else 0.0, randf_range(0.95, 1.08))
 
 
 ## Hat geriler: dostlar rakiplerin ağırlığından geriye koşar (zemini ve yolu olan yere), rakipler boşalan yere yürür

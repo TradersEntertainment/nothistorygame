@@ -687,7 +687,7 @@ func _ok_indi(id: int, bana: bool) -> void:
 		(u.get("model") as Node3D).reparent(galley)
 		if not bool(u.get("_bitti")):
 			u.call("_sil", 14.0)
-		NISANCI.ses_at(galley, "pick_tap", -5.0, randf_range(1.2, 1.5))
+		NISANCI.ses_at(galley, "ok_tahta", -5.5)
 	else:
 		var at := Vector3(u.global_position.x, 0.0, u.global_position.z)
 		Vfx.water_ring(self, at, 0.0, 0.05, 0.5, 0.8, 0.5)
@@ -873,7 +873,7 @@ func _row(giris: Array) -> void:
 				if beats_good % 6 == 0:
 					hud.bark("SPK_PATROL", "D38O_R_ROW_OK", 2.0)
 			else:
-				Audio.sfx("kick_metal", -14.0, 0.7)       # kürekler çarpışır
+				Audio.sfx("tahta_kilic", -13.5, 0.90)       # kürekler çarpışır
 				galley.rotation.z = 0.05
 				hud.bark("SPK_PATROL", "D38O_R_ROW_BAD", 2.0)
 			hud.set_objective(_fmt("UI_OBJ38O_ROW2", beats_good), Vector3(-6.0, 6.0, WALL_Z))
@@ -1114,7 +1114,7 @@ func _carpis(cl: Person, g: WallGuard) -> void:
 			it.tween_callback(func(): g.soldier._arm_r.rotation.x = 0.0)
 		await get_tree().create_timer(0.4, false).timeout
 		if is_instance_valid(cl):
-			Audio.sfx_at("sword_clash", cl, -3.0, randf_range(0.9, 1.15))
+			Audio.sfx_at("kilic", cl, 4.0)
 		await get_tree().create_timer(randf_range(0.9, 1.9), false).timeout
 
 
@@ -1228,7 +1228,7 @@ func _ladder_phase() -> void:
 	await _merdiveni_kaldir(3.0 if not GameState.autotest else 1.2)
 	ladder.rotation.x = 0.0
 	ladder.position = foot
-	Audio.sfx("land_thud", -1.0, 0.8)
+	Audio.sfx("merdiven", -6.5, 0.93)
 	Fx.trauma(0.25)
 	# Ayak halatı: merdivenin sol dikmesinin dibinden güvertedeki halkaya (yayma P3: havada duran çubuktu)
 	Stage.rope(galley, Vector3(-0.38, DECK + 0.28, -9.42), Vector3(-0.75, DECK + 0.04, -8.5), 0.04, 0.022)
@@ -1290,7 +1290,7 @@ func _ladder_phase() -> void:
 			# Merdiven kayar: tırmanan iki tayfa güverteye düşer
 			ladder_slips += 1
 			_bal = 0.0
-			Audio.sfx("land_thud", -2.0, 0.7)
+			Audio.sfx("inis", -6.5, 0.90)
 			hud.bark("SPK_SAILOR", "D38O_S_BRACE_BAD", 2.5)
 			Fx.trauma(0.4)
 			# Düşüş göz önünde: merdivenden güverteye kayarlar (eskiden güverteye ışınlanıyorlardı)
@@ -1438,7 +1438,7 @@ func _fork_visual(on: bool) -> void:
 			if _catalci.rig:
 				_catalci.rig.activity = "throw_up"
 			Stage.grip_hold(_catalci, _fork, [Vector3(0, 0, 0.12), Vector3(0, 0, -0.42)], -1.0, 0.0, {"eksen": Vector3.BACK, "r": 0.055})
-			NISANCI.ses_at(_catalci, "heave_shout", -3.0, 1.0)
+			NISANCI.ses_at(_catalci, "zorlan", 3.0)
 		var tw := _fork.create_tween()
 		tw.tween_property(_fork, "global_position", _fork.global_position - back, 1.0).set_trans(Tween.TRANS_SINE)
 	elif is_instance_valid(_fork):
@@ -1470,8 +1470,8 @@ func _start_deck_fire() -> void:
 		if _catalci.rig:
 			_catalci.rig.activity = "throw_up"
 		Stage.grip_hold(_catalci, kap, [Vector3(-0.17, 0, 0), Vector3(0.17, 0, 0)], -1.0, 0.0, {"top": true})
-		NISANCI.ses_at(_catalci, "war_cry", -2.0, 1.05)
-	NISANCI.ses_at(kap, "fuse_burn", -2.0, 0.8)
+		NISANCI.ses_at(_catalci, "bagir", 4.5)
+	NISANCI.ses_at(kap, "fitil", 2.5)
 	await get_tree().create_timer(1.1, false).timeout
 	if is_instance_valid(_catalci):
 		Stage.grip_release(_catalci)
@@ -1487,7 +1487,7 @@ func _start_deck_fire() -> void:
 	kap.queue_free()
 	if is_instance_valid(_catalci) and _catalci.rig:
 		_catalci.rig.activity = "lean_down"
-	Audio.sfx("explosion_small", -4.0, 1.1)
+	Audio.sfx_at("tutus", at, 0.0, 0.9, 6.0, 60.0)
 	Fx.trauma(0.3)
 	for k in 3:
 		_fires.append(Vfx.fire(galley, Vector3(-0.6 + k * 0.6, DECK, -3.0 + randf_range(-0.4, 0.4)), 0.7))
@@ -1587,7 +1587,7 @@ func _kovayla_sondur(yanan: Array) -> void:
 		kim.face_toward(at + Vector3(0, 1.0, 0))
 		if kim.rig:
 			kim.rig.activity = "throw_down"
-		Audio.sfx_at("splash", kim, 0.0, 1.3)
+		Audio.sfx_at("sondur", kim, 5.0, 1.10)
 		Vfx.water_drops(self, at + Vector3(0, 0.6, 0), 0.0, 10, 1.6, 0.03)
 		Vfx.steam(self, at + Vector3(0, 0.4, 0), false, 2.5)
 		await get_tree().create_timer(0.6, false).timeout
@@ -1869,7 +1869,7 @@ func _drop_stone() -> void:
 		if man.rig:
 			man.rig.activity = "throw_up"
 		Stage.grip_hold(man, stone, [Vector3(-0.2, -0.05, 0), Vector3(0.2, -0.05, 0)], -1.0, 0.0, {"top": true})
-		NISANCI.ses_at(man, "heave_shout", -2.0, 0.95)
+		NISANCI.ses_at(man, "zorlan", 4.0)
 	await get_tree().create_timer(0.75, false).timeout
 	if man:
 		Stage.grip_release(man)
@@ -1903,7 +1903,7 @@ func _drop_stone() -> void:
 		tw2.tween_property(stone, "global_position", su, 0.55).set_ease(Tween.EASE_IN)
 		tw2.tween_callback(func():
 			Vfx.water_entry(self, su, 0.0, 0.8)
-			Audio.sfx("splash", -4.0, 0.8)
+			Audio.sfx_at("sutun", su, 2.5, 0.93)
 			stone.queue_free())
 
 
@@ -2083,7 +2083,7 @@ func _break_oar(side: int) -> void:
 	r.set_activity("sit")
 	galley.set_meta("rowers", rws)
 	_broken += 1
-	Audio.sfx("chop", -4.0, 0.8)          # kürek çatırdar
+	Audio.sfx("tahta_kir", -3.5, 0.93)          # kürek çatırdar
 
 
 ## HIZ: gizlenen kürekçi öğlene (_crew_back) dek işlenmez
@@ -2212,8 +2212,8 @@ func _rope_phase() -> void:
 			snaps += 1
 			tension = 0.0
 			prog = 0.0
-			Audio.sfx("wood_creak", -2.0, 0.6)
-			Audio.sfx("land_thud", -2.0, 0.6)
+			Audio.sfx("ip_kop", 2.5, 0.86)
+			Audio.sfx("agir_otur", -1.5, 0.86)
 			Fx.trauma(0.5)
 			hud.bark("SPK_PATROL", "D38O_R_SNAP", 3.0)
 			var tw := galley.create_tween()
@@ -2224,7 +2224,7 @@ func _rope_phase() -> void:
 			_wraps += 1
 			# Halat babanın beline sarılır (dik duran üç halkaydı: babanın içinden geçiyorlardı)
 			Stage.rope_wrap(self, BOLLARD, 0.2, 0.24 + _wraps * 0.066, 0.24 + (_wraps + 1) * 0.066, 1.15, 0.026, Color("b89a6a"), _wraps * 0.9)
-			Audio.sfx("cloth", -6.0, 0.8)
+			Audio.sfx("ip_sur", 2.5, 0.93)
 			if _wraps < 3:
 				hud.bark("SPK_SAILOR2", "D38O_S2_WRAP", 1.8)
 		# İp babadan iki yumruğa: gergin olunca düz, gevşekken sarkık; çekince eller geri gelir
@@ -2237,7 +2237,7 @@ func _rope_phase() -> void:
 	while _wraps < 3:
 		_wraps += 1
 		Stage.rope_wrap(self, BOLLARD, 0.2, 0.24 + _wraps * 0.066, 0.24 + (_wraps + 1) * 0.066, 1.15, 0.026, Color("b89a6a"), _wraps * 0.9)
-		Audio.sfx("cloth", -6.0, 0.8)
+		Audio.sfx("ip_sur", 2.5, 0.93)
 		await get_tree().create_timer(0.4, false).timeout
 	# Sarıldı: eller bırakır, elden kalan uç babanın dibinden kangala
 	player.release_both()
@@ -2335,7 +2335,7 @@ func _rescue() -> void:
 	await ftw.finished
 	swimmer.rotation = Vector3.ZERO      # rıhtıma (+z) dönük: oyuncuya bakar
 	swimmer.set_activity("swim")
-	Audio.sfx("splash", -2.0, 0.9)
+	Audio.sfx("dalis", 3.5, 0.96)
 	Vfx.water_entry(self, water_at, 0.0, 1.0)      # sıçrama, halka, damla (toz bulutu çıkıyordu; yayma P3)
 	# Tolga kenara koşup diz çöker: iki metre geride ayaktayken adam rıhtım kenarının ardında kalıyordu
 	var diz := create_tween().set_parallel(true)
@@ -2660,7 +2660,7 @@ func _chase() -> void:
 			shots += 1
 			var muzzle := ships[1].to_global(Vector3(0, SeaBattle.CARRACK_DECK + 1.0, 9.0))
 			Vfx.gun_blast(self, muzzle, 1.0, Vector3.INF, true)      # öğle vakti: gecenin kara dumanı çıkıyordu
-			Audio.sfx("cannon", -6.0, 1.1)
+			Audio.sfx_at("top", muzzle, -2.0)
 			# Pruva +x'e bakar: sağ +z, sol −z. Halka teknenin önündeki yolda (z sabit), sola/sağa kırınca tekne ondan ayrılır.
 			ring_side = -1 if randf() < 0.5 else 1
 			ring_t = 0.0
@@ -2696,7 +2696,7 @@ func _chase() -> void:
 				# Gülle suya: sıçrama, iki halka, damla (yayma P3: ateş topu ve toz bulutuydu)
 				Vfx.water_entry(self, at, 0.0, 1.6)
 				Vfx.water_drops(self, at, 0.0, 10, 4.0, 0.04)
-				Audio.sfx("splash", 0.0, 0.6)
+				Audio.sfx_at("sutun", at, 2.5, 0.86)
 				if hit:
 					splashes += 1
 					_break_oar(ring_side)

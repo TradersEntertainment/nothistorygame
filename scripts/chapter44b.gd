@@ -420,7 +420,7 @@ func _kuyuya_bak() -> void:
 	tw.tween_property(c, "rotation:x", -1.02, 0.7)
 	tw.tween_property(c, "position:z", c.position.z - 0.28, 0.7)
 	await tw.finished
-	Audio.sfx("pick_tap", -18.0, 1.3)
+	Audio.sfx("tas_kucuk", -18.5, 1.10)
 	await get_tree().create_timer(1.25, false).timeout
 	Audio.sfx("splash", -17.0, 0.7)
 	await get_tree().create_timer(0.9, false).timeout
@@ -491,7 +491,7 @@ func _bos_ipi_cek() -> void:
 	player.face(WELL + Vector3(0.1, 1.15, 0))
 	for i in 3:
 		player.reach_grab(WELL + Vector3(0.1, 1.4, 0))
-		Audio.sfx("wood_creak", -9.0, 1.0 - 0.08 * i)
+		Audio.sfx("ip_ger", -1.0, lerpf(1.0, 1.0 - 0.08 * i, 0.35))
 		await get_tree().create_timer(0.55, false).timeout
 		player.release_grab()
 		if i == 2:
@@ -504,7 +504,7 @@ func _bos_ipi_cek() -> void:
 	await get_tree().create_timer(2.6, false).timeout      # ucu göz hizasında: kova yok
 	var tw2 := create_tween()
 	tw2.tween_method(_ip_boyu, 1.12, 0.08, 0.7).set_ease(Tween.EASE_IN)
-	Audio.sfx("cloth", -12.0, 0.8)
+	Audio.sfx("ip_sur", -3.5, 0.93)
 	await tw2.finished
 	_kuyu_mesgul = false
 
@@ -521,7 +521,7 @@ func _ipi_dene() -> void:
 	var mak := _yard_well.get_node_or_null("Makara") as Node3D
 	await get_tree().create_timer(0.35, false).timeout
 	for i in 2:
-		Audio.sfx("wood_creak", -7.0, 0.85 - 0.12 * i)
+		Audio.sfx("ip_ger", 0.5, lerpf(1.0, 0.85 - 0.12 * i, 0.35))
 		player.shake(0.06)
 		if mak != null:
 			var tw := create_tween().set_trans(Tween.TRANS_SINE)
@@ -619,7 +619,7 @@ func _descend() -> void:
 	_ip_elde = true
 	_ip_tut(kopma)
 	await hud.fade_to(0.0, 0.5)
-	Audio.sfx("wood_creak", -8.0, 0.8)
+	Audio.sfx("ip_ger", -1.0, 0.93)
 	if elle:
 		await _ipten_in(crown + 3.7 - player.eye_height, crown - 1.1 - player.eye_height)
 	elif GameState.pace:
@@ -645,7 +645,7 @@ func _descend() -> void:
 			await tw2.finished
 	else:
 		await hud.say("SPK_TOLGA", "D44B_T_DOWN")
-	Audio.sfx("paper_tear", -4.0, 0.5)          # ipin lifleri kopar
+	Audio.sfx("ip_kop", 2.5, 0.82)          # ipin lifleri kopar
 	_ip_elde = false
 	player.free_hold = Vector3.INF
 	var itw := inis_ip.create_tween()
@@ -659,7 +659,7 @@ func _descend() -> void:
 	# dev, bulanık levhalar gibi kalıyordu (denetim 3, k05/k07); şimdi 4,6 m ötede, gövde ve su çizgisi okunur
 	fall.parallel().tween_property(player, "global_position:z", fw.z + 1.4, 0.05 if GameState.autotest else 0.75)
 	await fall.finished
-	Audio.sfx("splash", -2.0, 0.8)
+	Audio.sfx("dalis", 3.5, 0.93)
 	_set_ambient(0.0)
 	cis.call("beam_visible", fw_well, true)
 	cis.call("ring", fw + Vector3(1.2, 0, 1.8), 1.6, 1.8)          # halkalar düşülen yerin (1,4 m güneyde) çevresinde
@@ -707,7 +707,7 @@ func _ipten_in(y0: float, y1: float) -> void:
 		gicir -= dt * (1.0 if _inis_u > once and basili else 0.45)
 		if gicir <= 0.0:
 			gicir = 0.9
-			Audio.sfx("wood_creak", -13.0, randf_range(0.65, 0.9))
+			Audio.sfx("ip_ger", -6.0, randf_range(0.88, 0.96))
 		if _inis_u > 0.45 and not genis:      # ağız genişler, tonozun karanlığı açılır
 			genis = true
 			create_tween().tween_method(_set_ambient, 0.0, 0.38, 3.0)
@@ -922,7 +922,7 @@ func _ipi_coz() -> void:
 	hud.set_objective("")
 	bag.queue_free()
 	player.reach_grab(boat.to_global(IP_YERI))
-	Audio.sfx("cloth", -8.0, 0.8)
+	Audio.sfx("ip_sur", 0.5, 0.93)
 	if not GameState.autotest or GameState.pace:
 		await get_tree().create_timer(0.7, false).timeout
 	player.release_grab()
@@ -1073,7 +1073,7 @@ func _ev_fish() -> void:
 ## Olay 2: uzaktan ilk top; tonoz inler, öndeki gözlerden toz süzülür, damlalar
 func _ev_far_shot() -> void:
 	events.append("far_shot")
-	Audio.sfx("cannon", -26.0, 0.5)
+	Audio.sfx("top_uzak", -17.5, 0.82)
 	await get_tree().create_timer(0.6, false).timeout
 	Audio.sfx("rumble", -12.0, 0.7)
 	player.shake(0.07)
@@ -1372,7 +1372,7 @@ func _yanas() -> void:
 		yboat.global_position = Vector3(q.x, yboat.global_position.y, q.z)
 		yboat.rotation.y = lerpf(a0, a1, minf(1.0, k * 1.3)), 0.0, 1.0, 0.05 if GameState.autotest else clampf(_flat(yer - y0) * 0.75, 1.2, 3.0)).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	Audio.sfx("land_thud", -20.0, 1.5)      # bordalar değer
+	Audio.sfx("tekne", -23.5, 1.18)      # bordalar değer
 
 
 ## Yakovos kuyudan sarkan kovayı ipinden çeker: kova suya dalar, içinde bir balıkla çıkar; balık onun kayığına
@@ -1405,7 +1405,7 @@ func _kova_cek(ip: Dictionary) -> void:
 	tw.tween_interval(0.05 if hizli else 0.5)
 	tw.tween_method(kaydir, y0, CisternLevel.WATER_Y - 0.2, 0.05 if hizli else 1.4).set_trans(Tween.TRANS_SINE)      # "Kova iner"
 	tw.tween_callback(func() -> void:
-		Audio.sfx("splash", -12.0, 1.1)
+		Audio.sfx("doldur", -6.5, 1.04)
 		cis.call("ring", kv.global_position, 0.9, 1.4)
 		balik.visible = true)
 	tw.tween_interval(0.05 if hizli else 1.3)      # "balık kovaya girer"
@@ -1531,7 +1531,7 @@ func _kandil_yak() -> void:
 		_yk_kandil.add_child(l)
 	_yk_kandil.visible = true
 	_yuz_isigi(Color("ffb870"), 0.85)
-	Audio.sfx("fuse_burn", -20.0, 1.4)
+	Audio.sfx("tutus", -18.5, 1.14)
 
 
 ## Sarsıntı: yukarıda kuşatma; her top atışında tavan inler, dalga kayığı yana iter, tonozdan parçalar düşer (önce toz
@@ -1624,7 +1624,7 @@ func _ornek_tas() -> void:
 
 ## Meşale sırığından kopar, dönerek suya düşer ve söner
 func _mesale_dus(yan: Vector3) -> void:
-	Audio.sfx("wood_creak", -4.0, 1.3)
+	Audio.sfx("tahta_kir", 4.5, 1.10)
 	var h := yboat.global_position + yan * 1.0 - yboat.global_transform.basis.z * 1.2
 	var hizli := GameState.autotest and not GameState.pace
 	var tw := create_tween()
@@ -1635,7 +1635,7 @@ func _mesale_dus(yan: Vector3) -> void:
 	_yuz_isigi(Color("a8bccc"), 0.45)
 	if cis == null:
 		return
-	Audio.sfx("splash", -6.0, 1.3)
+	Audio.sfx("sondur", -1.0, 1.10)
 	cis.call("ring", h, 1.0, 1.4)
 
 
@@ -1706,9 +1706,9 @@ func _glance(point: Vector3, secs: float) -> void:
 ## Top atışı: uzak gümbürtü, tavanın inlemesi, dalga (kayık yana itilir ve yalpalar), toz; bir parça düşer. Tek
 ## atışlar küçük parçayı kayığın önüne (kaçılmalı), çiftler büyük parçayı yanına (2–3 m; isabet etmez, sallar) atar.
 func _cannon_shot() -> void:
-	Audio.sfx("cannon", -18.0, 0.55)
+	Audio.sfx("top_uzak", -9.5, 0.84)
 	Audio.sfx("rumble", -7.0, 0.85)
-	Audio.sfx("wood_creak", -10.0, 0.45)      # tonozun inlemesi
+	Audio.sfx("gumbur", 1.5, 0.81)      # tonozun inlemesi
 	player.shake(0.16)
 	var f := _fwd()
 	var side := Vector3(-f.z, 0, f.x) * (1.0 if randf() < 0.5 else -1.0)
@@ -1808,7 +1808,7 @@ func _collapse(cbx: int, cbz: int) -> void:
 	var hz := CisternLevel.SZ * 0.5
 	var sr := CisternLevel.SHAFT_R
 	# Uyarı: tonoz çatırdar, gözün her yanından toz, fener titrer
-	Audio.sfx("wood_creak", -4.0, 0.35)
+	Audio.sfx("gumbur", 2.5, 0.77)
 	Audio.sfx("rumble", -2.0, 0.6)
 	player.shake(0.3)
 	_flicker = FLICKER_SECS
@@ -1838,8 +1838,8 @@ func _collapse(cbx: int, cbz: int) -> void:
 	_fall_slab(nw + Vector3(sr, 0, 0), ne - Vector3(sr, 0, 0), Color("7a4a30"))
 	_fall_slab(sw + Vector3(sr, 0, 0), se - Vector3(sr, 0, 0), Color("8a5a3a"))
 	_fall_drum(c + Vector3(-hx + 0.6, 0, hz * 0.2))
-	Audio.sfx("cannon", -6.0, 0.4)
-	Audio.sfx("splash", 0.0, 0.6)
+	Audio.sfx_at("cokme", c, 0.0, 0.85, 12.0, 160.0)
+	Audio.sfx_at("sutun", c, 2.5, 0.86)
 	player.shake(0.45)
 	_roll = 0.12
 	_current = (p_flat(boat.global_position) - Vector3(c.x, 0, c.z)).normalized() * CURRENT_SPEED
@@ -2126,7 +2126,7 @@ func _medusa() -> void:
 		await get_tree().create_timer(1.0, false).timeout
 	cis.call("clear_water", mid + Vector3(0, 0, 0.4), 4.4)
 	cis.call("silt_clear", 0.05 if hizli else 2.2)
-	Audio.sfx("splash", -20.0, 0.6)
+	Audio.sfx("kurek", -15.0, 0.86)
 	player.free_look = false
 	await _turn_to(look_mid, 1.6)
 	while GameState.autotest and hud.chain_busy():
@@ -2282,7 +2282,7 @@ func _climb() -> void:
 		Stage.grip_hold(yakovos, null, [Vector3(goal.x + 0.3, CisternLevel.WATER_Y + 1.45, goal.z - 0.68)], 1.7, 0.22)
 		await get_tree().create_timer(0.7, false).timeout
 		create_tween().tween_property(_kuyu_cekme, "position", ucu - Vector3(0, 0.3, 0), 0.25)
-		Audio.sfx("wood_creak", -10.0, 1.1)
+		Audio.sfx("ip_ger", -1.5, 1.04)
 	cis.call("ladder_down", 0.0 if cabuk else 1.2)
 	if not cabuk:
 		await get_tree().create_timer(1.2, false).timeout
@@ -2553,7 +2553,7 @@ func _ipi_coz_isi() -> void:
 	Stage.oyuncu_don(player, bag, 0.3, 0.3)
 	player.reach_grab(bag)
 	for i in 2:
-		Audio.sfx("wood_creak", -9.0, 1.1 + 0.15 * i)
+		Audio.sfx("ip_sur", -1.0, lerpf(1.0, 1.1 + 0.15 * i, 0.35))
 		await get_tree().create_timer(0.05 if hizli else 0.45, false).timeout
 	_makara_ipsiz()
 	player.release_grab()
@@ -3189,7 +3189,7 @@ func _row_tick(delta: float) -> void:
 		if _boat_speed > 0.6 and _t - _carpma_t > 0.9:
 			_carpma_t = _t
 			bumps += 1
-			Audio.sfx("land_thud", -10.0, 1.4)
+			Audio.sfx("tekne", -14.0, 1.14)
 			cis.call("ring", p + fwd * 1.6, 0.6, 1.0)
 			player.shake(0.08)
 		# Kafadan çarpan durur, sıyıran yavaşlar (her değişte beşte bire iniyordu: kayık sütuna yapışıp kalıyordu)
@@ -3254,7 +3254,7 @@ func _toggle_light() -> void:
 			_lighter_l.visible = true
 			_fill.visible = true
 			_fill.light_energy = 0.18
-			Audio.sfx("fuse_burn", -16.0, 1.6)
+			Audio.sfx("tutus", -15.0, 1.21)
 		_:
 			# Kumandanın ekranı: soluk mavi, kısa menzil
 			light_on = true
@@ -3403,7 +3403,7 @@ func _battery_label(show: bool) -> void:
 
 ## Top atışının sarsıntısı: uzak gümbürtü, kamera sarsılır, tavandan toz ve damla
 func _tremor(power: float) -> void:
-	Audio.sfx("cannon", -18.0, 0.6)
+	Audio.sfx("top_uzak", -9.0, 0.86)
 	await get_tree().create_timer(0.35, false).timeout
 	Audio.sfx("rumble", -6.0 + power * 4.0, 0.9)
 	player.shake(0.12 + 0.25 * power)
@@ -3526,7 +3526,7 @@ func _brick_fall(b: Dictionary) -> void:
 	get_tree().create_timer(dur - 0.05, false).timeout.connect(func():
 		if cis == null:
 			return
-		Audio.sfx("splash", -1.0 if big else -7.0, 0.75 if big else 0.95)
+		Audio.sfx_at("sutun" if big else "sicrama", at, 2.5 if big else -3.0)
 		cis.call("ring", at, 2.6 if big else 1.4, 1.7)
 		_splash_column(at, 2.4 if big else 1.3)
 		_droplets(at, big)
@@ -3774,7 +3774,7 @@ func _hit() -> void:
 	_agir_t = HIT_SLOW_SECS
 	_roll = 0.14
 	player.shake(0.4)
-	Audio.sfx("land_thud", -3.0, 0.9)
+	Audio.sfx("tekne", -8.0, 0.96)
 	Audio.sfx("splash", -6.0, 1.4)
 	_bilge = mini(_bilge + 1, 3)
 	if _bilge_mesh:

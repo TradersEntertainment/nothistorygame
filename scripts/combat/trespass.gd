@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 ## Uyarı ve savunucuların çıkışı: verilen yerden ya da oyuncunun girdiği yerin içerisinden (katı olmayan, zemini olan)
 func _alarm(p: Vector3) -> void:
 	hud.set_qte(tr("UI_TRESPASS_WARN"))
-	Audio.sfx("war_cry", -8.0, 1.15)
+	Audio.sfx("bagir", -1.0, 1.05)
 	var base := guards_from
 	if base != Vector3.INF:      # verilen çıkış yeri yeni surda bir kulenin içine düşebiliyor: orada kapalı kalıp hiç gelmiyorlardı
 		var by := Unclip.floor_y(player, base, 1.5, 3.0)
@@ -174,7 +174,7 @@ func _yakindan_cik(p: Vector3) -> bool:
 				var hy := Unclip.floor_y(player, h, 1.2, 2.0)
 				g.global_position = c if is_nan(hy) or Unclip.in_solid(player, Vector3(h.x, hy + 0.9, h.z), 0.3) else Vector3(h.x, hy, h.z)
 				g.visible = true
-			Audio.sfx("war_cry", -6.0, 1.05)
+			Audio.sfx("bagir", 1.0)
 			return true
 	return false
 
@@ -197,8 +197,8 @@ func _catch() -> void:
 	_busy = true
 	caught += 1
 	hud.set_qte("")
-	Audio.sfx("kick_metal", -2.0, 0.8)
-	Audio.sfx("land_thud", -2.0, 0.7)
+	Audio.sfx("kilic_kalkan", -1.5, 0.93)
+	Audio.sfx("darbe", -7.5, 0.90)
 	Fx.trauma(0.6)
 	player.frozen = true
 	if GameState.autotest:
@@ -239,7 +239,7 @@ func _it(yer: Vector3) -> void:
 	await tw.finished
 	player.global_position = yer
 	player.velocity = Vector3.ZERO
-	Audio.sfx("land_thud", -4.0, 0.9)
+	Audio.sfx("inis", -8.0, 0.96)
 	player.hurt(12.0, Vector3.INF, true)
 	player.frozen = false
 	hud.set_qte(tr("UI_TRESPASS_CAUGHT"))

@@ -739,7 +739,7 @@ func _toprak_dinle() -> bool:
 			vur -= dt
 			if vur <= 0.0:
 				vur = 0.62
-				Audio.sfx_at("pick_tap", kaynak, lerpf(-14.0, 0.0, maxf(don, 0.0)), 0.5)
+				Audio.sfx_at("kazma_uzak", kaynak, lerpf(-14.0, 0.0, maxf(don, 0.0)) + 5.5, 0.82)
 			bulundu = bulundu + dt if don > 0.93 else maxf(0.0, bulundu - dt)
 	kaynak.queue_free()
 	hud.set_qte("")

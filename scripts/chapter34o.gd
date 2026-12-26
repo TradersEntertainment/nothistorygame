@@ -324,7 +324,7 @@ func _isci_kir() -> void:
 		await get_tree().create_timer(0.9, false).timeout
 	if phase == "break" and is_instance_valid(level.clay[en]):
 		level.break_clay(en)
-		Audio.sfx_at("land_thud", w, -4.0, 1.2)
+		Audio.sfx_at("comlek", w, -8.5, 1.07)
 
 
 ## Kil kırılınca işçiler merdivenden çıkar, namlunun iki yanında bekler (top üstlerinden kalkıyordu)
@@ -490,7 +490,7 @@ func _on_stroke(good: bool) -> void:
 			else:
 				nicks += 1
 				level.add_nick(randf_range(-2.8, 2.8))
-				Audio.sfx("kick_metal", -4.0, 1.5)
+				Audio.sfx("orsu", -2.5, 1.18)
 				player.shake(0.25)
 				if GameState.autotest or not hud.chain_busy():
 					hud.bark("SPK_URBAN", "D34O_U_HIT_BAD", 3.0)
@@ -613,7 +613,7 @@ func _crank() -> void:
 			meter.bekle = true
 			_front = maxf(0.0, _front - 0.36)
 			_set_gun_lift()
-			Audio.sfx("kick_metal", -1.0, 0.7)
+			Audio.sfx("cark", -0.5, 0.90)
 			Vfx.dust(self, level.gun.global_position + Vector3(0, -0.4, 0), 0.8)
 			Fx.trauma(0.3)
 			for w: Person in _workers:
@@ -631,7 +631,7 @@ func _crank() -> void:
 				_set_gun_lift()
 				if not bosaldi:
 					bosaldi = true
-					Audio.sfx("ship_haul", -4.0, 1.5)
+					Audio.sfx("cark", 5.5, 1.18)
 			if _front >= _rear - 0.04:
 				_tut = false
 				meter.bekle = false
@@ -672,7 +672,7 @@ func _crank() -> void:
 				_rear = maxf(0.0, _rear - 0.5)
 				var hub: Node3D = level.drums[0]
 				hub.create_tween().tween_property(hub, "rotation:x", hub.rotation.x - PI * 3.0, 0.5)
-				Audio.sfx("ship_haul", -2.0, 1.6)
+				Audio.sfx("cark", 6.5, 1.21)
 				hud.bark("SPK_URBAN", "D34O_U_PAWL", 3.0)
 				_set_gun_lift()
 		# "bad" botu çıkrığı bir kez boşa kaçırır (ustabaşının zarına bırakılınca kayma bazen hiç olmuyordu)
@@ -738,7 +738,7 @@ func _turn(side: int) -> void:
 		foreman.set_activity("row")
 	var hub: Node3D = level.drums[side]
 	hub.create_tween().tween_property(hub, "rotation:x", hub.rotation.x + PI * (0.25 if side == 0 else 0.5), 0.35)      # Tolga'nın eli kolla birlikte döner
-	Audio.sfx("ship_haul", -14.0, 1.0 + side * 0.2)
+	Audio.sfx("cark", -5.5, lerpf(1.0, 1.0 + side * 0.2, 0.35))
 	_set_gun_lift()
 
 
@@ -759,7 +759,7 @@ func _drop_pawl() -> void:
 		var tw := pw.create_tween()
 		tw.tween_property(pw, "rotation:x", 0.1, 0.12)
 		tw.tween_property(pw, "rotation:x", -0.6, 0.3)
-	Audio.sfx("land_pot", -12.0, 1.8)
+	Audio.sfx("demir_kucuk", -10.0, 1.28)
 
 
 func _slip() -> void:
@@ -772,7 +772,7 @@ func _slip() -> void:
 		_front = maxf(_rear, _front - 0.5)
 	_set_gun_lift()
 	Fx.trauma(0.4)
-	Audio.sfx("kick_metal", -2.0, 0.6)
+	Audio.sfx("zincir", -2.0, 0.86)
 	Vfx.dust(self, level.gun.global_position + Vector3(0, -0.5, 0), 1.0)
 	for w: Person in _workers:
 		if w.has_meta("yurur"):      # merdivende ya da yolda: o anki yere geri konursa döşemeye gömülüyor
@@ -846,7 +846,7 @@ func _onto_sled() -> void:
 	gt.parallel().tween_property(level.gun, "rotation", Vector3(0, PI, 0), 2.0)
 	gt.tween_property(level.sled, "position:y", -0.02, 0.15)
 	gt.tween_callback(func():
-		Audio.sfx("land_thud", -2.0, 0.6)
+		Audio.sfx("agir_otur", -1.5, 0.86)
 		Fx.trauma(0.2))
 	while gt.is_running():
 		level.update_chains()
@@ -889,7 +889,7 @@ func _doseme_dos() -> void:
 				m.position = Vector3(0.8, 0.6, 0)
 				m.create_tween().tween_property(m, "position", Vector3.ZERO, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await get_tree().create_timer(0.34, false).timeout
-		Audio.sfx("land_pot", -4.0, 0.7 + s * 0.06)
+		Audio.sfx("kalas", 2.5, lerpf(1.0, 0.7 + s * 0.06, 0.35))
 		Vfx.dust(self, Vector3(1.6, 0.1, 0), 0.4)
 		for k in 2:
 			_workers[k].set_activity("")
@@ -907,7 +907,7 @@ func _kizak_cek() -> void:
 		for k in 2:
 			_workers[k].set_activity("haul")
 			ipler.append(Stage.rope(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.022))
-	Audio.sfx("ship_haul", -4.0, 0.8)
+	Audio.sfx("surukle", 4.0, 0.93)
 	var bas: Vector3 = level.sled.position
 	var st := create_tween()
 	st.tween_method(func(u: float):
@@ -917,7 +917,7 @@ func _kizak_cek() -> void:
 			var b := _workers[k].global_position + Vector3(-0.42, 1.0, 0)
 			Stage.rope_to(ipler[k], Stage.sag_points(a, b, 0.05, 6)), 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE)
 	await st.finished
-	Audio.sfx("land_thud", -8.0, 0.8)
+	Audio.sfx("agir_otur", -7.5, 0.93)
 	for ip: Node in ipler:
 		ip.queue_free()
 	for w in _workers:
@@ -1133,7 +1133,7 @@ func _gulle_sal(i: int) -> void:
 	var bot := level.chute_bot() + Vector3(0, r - 0.32, 0)
 	n.global_position = top
 	_itici.reach_to(top, 0.5)
-	Audio.sfx_at("ship_haul", n, -4.0, 0.7)
+	Audio.sfx_at("surukle", n, 3.5, 0.90)
 	var sure := 2.6 if Stage.fast() else 4.2
 	var tw := n.create_tween()
 	# Kaçacak olan (dördüncü) yavaşlamadan gelir
@@ -1172,7 +1172,7 @@ func _one_ball(i: int) -> void:
 	var tw: Tween = _sonraki["tw"]
 	if tw.is_running():
 		await tw.finished
-	Audio.sfx_at("land_thud", _ball, 0.0, 0.8)
+	Audio.sfx_at("agir_otur", _ball, 0.5, 0.93)
 	# Dördüncü gülle: takozu atlar
 	if i == 3:
 		await _runaway_ball()
@@ -1234,7 +1234,7 @@ func _one_ball(i: int) -> void:
 			await _yuvarla(_ball, [Vector3(x0, y0, -0.45), yer.call(-24.95, -0.5), yer.call(-24.8, 2.4), yer.call(-25.2, 5.3), _kabul_yeri(r, true)], 2.0, r)
 		else:
 			await _yuvarla(_ball, [Vector3(x0, y0 + 0.02, 0.45), Vector3(x0, y0, 0.98), yer.call(x0, 3.05), _kabul_yeri(r, false)], 1.6, r)
-		Audio.sfx_at("land_thud", _ball, -2.0, 0.9)
+		Audio.sfx_at("agir_otur", _ball, -1.5, 0.96)
 	else:
 		if big_ball:
 			# Neden geri gittiği görünür: çembere dayanır, geçmez
@@ -1267,7 +1267,7 @@ func _runaway_ball() -> void:
 	var ziplat := _ball.create_tween()
 	ziplat.tween_method(func(k: float): _ball.global_position = b0.lerp(b1, k) + Vector3(0, sin(k * PI) * 0.35, 0), 0.0, 1.0, 0.6)
 	await ziplat.finished
-	Audio.sfx_at("land_thud", _ball, 2.0, 0.7)
+	Audio.sfx_at("gulle_yer", _ball, 2.5, 0.90)
 	Vfx.dust(self, b1, 0.6)
 	if not _kacis_soz:      # her kaçan güllede aynı söz yineleniyordu
 		_kacis_soz = true
@@ -1329,7 +1329,7 @@ func _roll_runaway(delta: float) -> void:
 		_runaway = false
 		Vfx.sparks(self, to + Vector3(0, 0.5, 0), 2.0)      # odunlar dağılır, köz saçılır (alev topu patlıyordu)
 		Vfx.dust(self, to + Vector3(0, 0.4, 0), 1.4)
-		Audio.sfx("land_thud", 0.0, 0.7)
+		Audio.sfx("kalas", -5.5, 0.90)
 		for w: Person in _fire_men:
 			w.set_activity("")
 			var away := (w.position - to).normalized() * 4.0
@@ -1368,7 +1368,7 @@ func _try_chock() -> void:
 		await ctw.finished
 	ck.global_position = ck_to
 	Vfx.dust(self, p, 0.7)
-	Audio.sfx("land_thud", -2.0, 1.1)
+	Audio.sfx("kalas", -7.0, 1.04)
 	player.shake(0.3)
 	hud.bark("SPK_MASON", "D34O_M_STOP", 3.0)
 	# Gülle ve takoz durduğu yerde kalır; ateştekiler el sallar (gülle o an yok oluyordu)
@@ -1626,7 +1626,7 @@ func _try_shoo() -> void:
 			var sled: Node3D = f["sled"]
 			sled.create_tween().tween_property(sled, "rotation:y", sled.rotation.y + 1.4, 0.4)
 			Vfx.dust(self, sled.global_position, 0.6)
-			Audio.sfx("land_thud", -10.0, 1.4)
+			Audio.sfx("agir_otur", -8.0, 1.14)
 			_save(f)
 			return
 
@@ -2017,7 +2017,7 @@ func _parca_kop(p: Vector3) -> void:
 	tw.tween_property(t, "global_position", yer, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(t, "rotation", Vector3(2.1, 0.8, 1.2), 0.5)
 	tw.tween_callback(func():
-		Audio.sfx("land_thud", -4.0, 1.2)
+		Audio.sfx("tas", -8.5, 1.07)
 		Vfx.dust(self, yer, 0.5))
 
 
@@ -2198,7 +2198,7 @@ func _misfire() -> void:
 		if GameState.autotest:
 			player.global_position = _gy(th + Vector3(1.2, 0, 0)) + Vector3(0, 0.05, 0)
 	hud.set_prompt("")
-	Audio.sfx("land_pot", -10.0, 1.4)
+	Audio.sfx("demir_kucuk", -6.5, 1.14)
 	hud.set_objective(tr("UI_OBJ34O_KOS"), Vector3(0, 1.0, EdirneYard.ROPE_Z - 2.0))
 	# "Ben yakıyorum!": Urban falyanın başına gelir (ikinci atışta topun yanında kimse yoktu)
 	Stage.approach(urban, yanina, 0.0, 2.2, Vector3.ZERO, gz)
@@ -2249,7 +2249,7 @@ func _hang_tick(delta: float) -> void:
 			sparks += 1
 			print("HANG_SPARK %d" % sparks) if GameState.autotest else null
 			Vfx.explosion(self, th + Vector3(0, 0.4, 0), 0.4)
-			Audio.sfx("cannon", -12.0, 1.8)
+			Audio.sfx_at("patlama_kucuk", th, -6.5, 1.28)
 			player.hurt(25.0, th)
 			var away := Vector3(p.x - th.x, 0, p.z - th.z).normalized()
 			player.global_position = _gy(p + away * 3.5) + Vector3(0, 0.05, 0)

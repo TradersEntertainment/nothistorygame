@@ -356,7 +356,7 @@ func _sepet_al() -> void:
 	if Stage.fast():
 		_sepet.transform = son
 		return
-	Audio.sfx("pick_tap", -14.0, 1.5)
+	Audio.sfx("al", -14.5, 1.18)
 	await _tasi(_sepet, son, 0.5)
 
 
@@ -432,7 +432,7 @@ func _ajanlar_gelir() -> void:
 		await get_tree().process_frame
 	if phase != "store":
 		return
-	Audio.sfx("door_open", -8.0)
+	Audio.sfx("kapi_oda", 0.0)
 	store.arka_isik(0.5, Stage.fast())
 	for k in 2:
 		if k < _agents.size() and is_instance_valid(_agents[k]):
@@ -1004,7 +1004,7 @@ func _sepete_el_koy(agent: Person) -> void:
 	_elden_cikar()
 	_sepet.reparent(agent)
 	var son := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.31, 0.50, 0.05))
-	Audio.sfx("pick_tap", -12.0, 1.4)
+	Audio.sfx("al", -12.5, 1.14)
 	await _tasi(_sepet, son, 0.6)
 
 
@@ -1072,7 +1072,7 @@ func _sepete_koy(id: String) -> void:
 	SagUzan.uzan(player, n.global_position)
 	await _bekle_sn(0.26)
 	store.part_nodes.erase(id)
-	Audio.sfx("pick_tap", -10.0, 1.2)
+	Audio.sfx("esya_koy", -10.5, 1.07)
 	store.bare_part(n)
 	n.reparent(_sepet)
 	await _ucur(n, Sepet.yer(id), _sepet.transform.affine_inverse() * Vector3(0.08, -0.12, -0.50), 0.6)
@@ -1560,11 +1560,11 @@ func _tak(id: String) -> void:
 		return
 	SagUzan.uzan(player, garage.to_global(yer))
 	n.reparent(garage)
-	Audio.sfx("pick_tap", -12.0, 1.2)
+	Audio.sfx("esya_koy", -12.5, 1.07)
 	await _ucur(n, Sepet.takili(id, garage), garage.to_local(player.camera.to_global(Vector3(0.10, -0.14, -0.52))), 0.55)
 	if id == "tape":
 		# Rulo sütunun çevresinde iki tur döner, sargı arkasında kalır
-		Audio.sfx("tape_rip", -8.0)
+		Audio.sfx("bant", -3.0)
 		var t0 := n.transform
 		var m := Sepet.SUTUN_SAG
 		var tw := create_tween()
@@ -1579,7 +1579,7 @@ func _tak(id: String) -> void:
 		n.name = "Rulo"
 	elif id == "glass":         # cam çerçevesine oturdu: karton köşeleri çıktı
 		n.queue_free()
-	Audio.sfx("kick_metal", -14.0, 1.6)
+	Audio.sfx("demir_kucuk", -12.5, 1.21)
 	garage._arc(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), yer + Vector3(0, 0.12, -0.10))
 	garage.machine_light.light_energy = minf(1.5, garage.machine_light.light_energy + 0.25)
 
@@ -1735,7 +1735,7 @@ func _terlik_al(yon: Vector3, el: Vector3) -> void:
 	_terlik.global_transform = gt
 	_terlik.set_meta("tutus_sap", [Vector3(0, 0.03, 0.10), Vector3(1, 0, 0)])      # iki topuğu birden kavrar
 	player.iki_tut(Vector3(-0.28, -0.26, -0.50), Vector3.RIGHT, el, yon)
-	Audio.sfx("pick_tap", -12.0)
+	Audio.sfx("al", -12.5)
 	# Burunlar yukarı, üstleri oyuncuya
 	_tasi(_terlik, Transform3D(Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, deg_to_rad(74.0)), Vector3(-0.29, -0.17, -0.54)), 0.5)
 	hud.soz_akisi([["SPK_HIKMET", "D8_H_GUN_3"]])

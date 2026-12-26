@@ -677,7 +677,7 @@ func _kusan() -> void:
 				continue
 			player.reach_grab(n.global_position + Vector3(0, 0.6, 0))
 			await get_tree().create_timer(0.28, false).timeout
-			Audio.sfx("sword_clash" if ad == "Kilic" else "cloth", -16.0 if ad == "Kilic" else -10.0, 1.3)
+			Audio.sfx("kilic_cek" if ad == "Kilic" else "kumas", -10.0 if ad == "Kilic" else -3.5, 1.1)
 			var tw := n.create_tween().set_parallel()
 			tw.tween_property(n, "global_position", player.camera.global_transform * Vector3(0.45 if ad == "Kilic" else -0.5, -0.75, -0.3), 0.35).set_trans(Tween.TRANS_SINE)
 			await tw.finished
@@ -1050,7 +1050,7 @@ func _kazici_kacar(dg: Person, i: int) -> void:
 	var at := alet.create_tween().set_parallel()
 	at.tween_property(alet, "global_position", yer + Vector3(0, 0.06, 0), 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	at.tween_property(alet, "rotation:x", 0.0, 0.32)
-	at.chain().tween_callback(func() -> void: Audio.sfx_at("land_thud", alet, -14.0, 1.5))
+	at.chain().tween_callback(func() -> void: Audio.sfx_at("kalas", alet, -18.0, 1.18))
 	await get_tree().create_timer(0.1 + 0.13 * ((i * 2) % 5), false).timeout
 	if not is_instance_valid(dg):
 		return
@@ -1161,7 +1161,7 @@ func _dost_yokla(delta: float) -> void:
 		var p: Person = [men[2], men[3], men[4]][randi() % 3]
 		if p.visible and not _walking.has(p):
 			p.emote("cheer" if randf() < 0.5 else "point")
-			Audio.sfx_at("heave_shout", p, -9.0, randf_range(0.95, 1.12))
+			Audio.sfx_at("bagir", p, -3.0)
 
 
 var _nara_t := 2.0
@@ -1288,7 +1288,7 @@ func _kufe_devir(m: Person, kf: Node3D) -> void:
 	await get_tree().create_timer(0.38, false).timeout
 	if not is_instance_valid(kf):
 		return
-	Audio.sfx_at("land_thud", kf, -7.0, 0.9)
+	Audio.sfx_at("cuval", kf, -12.5, 0.96)
 	var tw := kf.create_tween()
 	tw.tween_property(kf, "rotation:x", PI * 0.5, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
@@ -1443,7 +1443,7 @@ func _kilic_ceker(p: Person) -> void:
 	_mesaleci = null           # işine gidebilir (_ise_yuru)
 	if is_instance_valid(p) and p in [men[1], men[3]]:
 		preload("res://scripts/level/battle_extras.gd").kilic_ver(p)
-		Audio.sfx_at("sword_clash", p, -20.0, 1.5)
+		Audio.sfx_at("kilic_cek", p, -14.0, 1.18)
 
 
 ## Meşale elden yok olmaz: yere atılır, yerde yanmayı sürdürür
@@ -1742,7 +1742,7 @@ func _leona_at(hedef: Vector3) -> bool:
 	n.call("surdur")
 	if not bool(n.call("at_simdi", hedef)):
 		return false
-	NISANCI.ses_at(sec["p"], "war_cry", -4.0, 1.1)
+	NISANCI.ses_at(sec["p"], "bagir", 3.0, 1.03)
 	var cikti := [false]
 	n.connect("atti", func(_y: Vector3) -> void: cikti[0] = true, CONNECT_ONE_SHOT)
 	var t := 0.0
@@ -1817,7 +1817,7 @@ func _leon_down(canli := false) -> void:
 		await ot.finished
 		ucan.queue_free()
 		_oku = OkYarasi.kur(leon, "sag_bacak", leon.global_basis * OK_YON)
-		Audio.sfx_at("land_thud", leon, -4.0, 1.4)
+		Audio.sfx_at("darbe", leon, -8.0, 1.14)
 		Duel.blood(self, hedef, (cikis - hedef).normalized(), 0.45)
 		leon.look_target = null
 		leon.set_meta("no_yield", true)
@@ -1833,7 +1833,7 @@ func _leon_down(canli := false) -> void:
 		dt.tween_property(leon, "rotation", Vector3(-PI * 0.5, yaw, 0.0), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		dt.tween_property(leon, "global_position:y", zemin + 0.13, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await dt.finished
-		Audio.sfx_at("land_thud", leon, 0.0, 0.8)
+		Audio.sfx_at("dus_govde", leon, -5.5, 0.93)
 		Vfx.dust(self, leon.global_position + Vector3(0, 0.1, 0), 0.5)
 	else:
 		leon.global_position = Vector3(LEON_AT.x, zemin + 0.13, LEON_AT.z)
@@ -2029,7 +2029,7 @@ func _akinci_kopar() -> void:
 	if _akin == 0:
 		if _ride_t > 4.0 and _ride_t < RIDE_TIME - 8.0 and player.global_position.z < _kopru_sonra().z + AKIN_YER:
 			_akin = 1
-			NISANCI.ses_at(h, "war_cry", -2.0, 1.0)
+			NISANCI.ses_at(h, "bagir", 4.5)
 	elif _akin == 1 and h.position.z - float(_at_plan(AKINCI, _ride_t)[0]) < 1.0 and player.global_position.z < _kopru_sonra().z + 1.0:
 		_akin = 2
 		_yaylim([AKINCI], AKIN_OK)
@@ -2115,7 +2115,7 @@ func _ok_dusur(q: Vector3, hedef: Vector3, gecik: float) -> void:
 	var tw := a.create_tween()
 	tw.tween_interval(maxf(0.01, gecik))
 	if randf() < 0.35:
-		tw.tween_callback(func() -> void: Audio.sfx("whoosh_fly", -13.0, randf_range(1.15, 1.45)))
+		tw.tween_callback(func() -> void: Audio.sfx("ok_gec", -8.5, randf_range(1.05, 1.16)))
 	tw.tween_method(func(t: float) -> void:
 		a.visible = true
 		var yon: Vector3 = ((yer.call(minf(1.0, t + 0.02)) as Vector3) - (yer.call(maxf(0.0, t - 0.02)) as Vector3)).normalized()
@@ -2124,7 +2124,7 @@ func _ok_dusur(q: Vector3, hedef: Vector3, gecik: float) -> void:
 	tw.tween_callback(func() -> void:
 		Vfx.dust(self, hedef, 0.3)
 		if hedef.distance_to(player.global_position) < 5.0:
-			Audio.sfx_at("land_thud", a, -11.0, 1.8))
+			Audio.sfx_at("ok_yer", a, -14.5, 1.28))
 	tw.tween_interval(20.0)
 	tw.tween_callback(a.queue_free)
 
@@ -2206,7 +2206,7 @@ func _yarala() -> void:
 		return
 	OkYarasi.kur(m, "sol_kol", kol.global_position - q, {"tut": true})
 	Audio.sfx_at("fall_scream", m, -11.0, 1.2)
-	Audio.sfx_at("land_thud", m, -7.0, 1.5)
+	Audio.sfx_at("darbe", m, -11.0, 1.18)
 	Duel.blood(self, kol.global_position, (q - kol.global_position).normalized(), 0.35)
 	_yarali = m
 	var kl := m.rig.elbow_r.get_node_or_null("Kilic") as Node3D
@@ -2343,7 +2343,7 @@ func _leon_taken() -> void:
 	if h == null:
 		leon.visible = false
 		return
-	Audio.sfx_at("cloth", leon, -4.0)
+	Audio.sfx_at("bez", leon, 3.5)
 	var a := leon.global_transform
 	var tw := leon.create_tween()
 	tw.tween_method(func(k: float) -> void:

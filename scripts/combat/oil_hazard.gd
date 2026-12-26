@@ -58,7 +58,7 @@ func trigger() -> bool:
 	_hurt = false
 	hud.set_qte(tr("UI_QTE_OIL_K"))      # tek satır: ikinci satırı altyazının altında kalıyordu
 	Audio.stinger("warn", -2.0)
-	Audio.sfx("fuse_burn", -6.0, 0.5)
+	Audio.sfx("cizir", -0.5, 0.82)
 	if is_instance_valid(pourer):
 		_lift_pot()
 		return true
@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 			hits += 1
 			player.hurt(hasar, ladder.point_at(ladder.height))
 			Fx.edge(Color("ff8a1a"), 0.9, 1.0)
-			Audio.sfx("fuse_burn", -2.0, 0.9)
+			Audio.sfx("yag", 2.0, 0.96)
 	if _t > WARN + HIT_TO + 0.3:
 		active = false
 		_stow_pot()
@@ -127,7 +127,7 @@ func _lift_pot() -> void:
 	_pot.rotation = Vector3.ZERO
 	_pot.create_tween().tween_property(_pot, "position", Vector3(0, 1.74, 0.42), 0.5).set_trans(Tween.TRANS_SINE)
 	Stage.grip_hold(pourer, _pot, [Vector3(-0.32, 0, 0), Vector3(0.32, 0, 0)], -1.0, 0.06, {"eksen": Vector3.RIGHT, "r": 0.02})
-	Audio.sfx("fuse_burn", -8.0, 0.6)
+	Audio.sfx("cizir", -3.0, 0.86)
 
 
 ## Kap devrilir: ağzı merdivene döner

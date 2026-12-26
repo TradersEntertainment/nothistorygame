@@ -361,7 +361,7 @@ func _kukla_dik() -> void:
 	await get_tree().create_timer(0.6, false).timeout
 	if phase != "walk":
 		return
-	Audio.sfx("cloth", -8.0, 0.7)
+	Audio.sfx("bez", 1.0, 0.90)
 	yard.kukla_raise(1.2)
 	hizir.create_tween().tween_property(hizir.anim, "lean", 0.0, 0.9)
 	await get_tree().create_timer(0.4, false).timeout
@@ -372,7 +372,7 @@ func _kukla_dik() -> void:
 	await get_tree().create_timer(0.95, false).timeout
 	if phase != "walk":
 		return
-	Audio.sfx_at("land_thud", sw, -10.0)      # kazık yerine oturdu
+	Audio.sfx_at("tokmak", sw, -15.0)      # kazık yerine oturdu
 	await get_tree().create_timer(0.35, false).timeout
 	if phase != "walk":
 		return
@@ -577,7 +577,7 @@ func _drop_bag() -> void:
 	EsyaModel.k38_el(bag, "kum_torbasi")
 	bag.global_position = bag_man.global_position + Vector3(0, 2.08, 0.2)
 	Stage.grip_hold(bag_man, bag, [Vector3(-0.17, -0.05, 0), Vector3(0.17, -0.05, 0)], -1.0, 0.0, {"top": true})      # G38: torba iki elinde
-	Audio.sfx("cloth", -8.0, 0.8)
+	Audio.sfx("cuval", 0.5, 0.93)
 	await get_tree().create_timer(0.5, false).timeout
 	Stage.grip_release(bag_man)
 	if bag_man.rig:
@@ -593,7 +593,7 @@ func _drop_bag() -> void:
 	var hit := player.ladder == l and player._ladder_t - y1 > TORBA_PAY * TIRMAN_HIZ
 	if hit:
 		bag_hits += 1
-		Audio.sfx("land_thud", -2.0, 1.1)
+		Audio.sfx("cuval", -7.0, 1.04)
 		Vfx.dust(self, bag.global_position, 0.5)
 		player.shake(0.5)
 		player.flail(0.7)          # merdivenden düşerken kollar savrulur
@@ -612,13 +612,13 @@ func _drop_bag() -> void:
 	if not hit:
 		# Basamağa çarpıp dışarı seker, duranın arkasından yere iner (gövdesinin içinden geçiyordu)
 		if y1 + 2.3 < l.height:
-			Audio.sfx("land_thud", -8.0, 1.2)
+			Audio.sfx("cuval", -12.5, 1.07)
 		tw2.tween_property(bag, "global_position", at + dis * 0.95 + Vector3(0, 0.1, 0), 0.12).set_ease(Tween.EASE_OUT)
 	# Düştüğü yerde kalır (dört saniye sonra yok oluyordu); üst üste binmesinler diye her biri başka yana
 	var yana: Vector3 = Vector3(dis.z, 0, -dis.x) * float([0.15, -0.55, 0.7, -1.05, 1.2][(bags - 1) % 5])
 	tw2.tween_property(bag, "global_position", l.global_position + dis * (1.3 if hit else 2.2) + yana + Vector3(0, 0.12, 0), 0.45).set_ease(Tween.EASE_IN)
 	tw2.parallel().tween_property(bag, "rotation", Vector3(0, 0.6 * bags, 0), 0.45)
-	tw2.tween_callback(func(): Audio.sfx_at("land_thud", bag, -10.0))
+	tw2.tween_callback(func(): Audio.sfx_at("cuval", bag, -15.0))
 
 
 ## Turgut'un övgüsü ve azarı olaya bağlıdır: süren satır iki buçuk saniyede bitmezse söylenmez (on saniye geç geliyordu).
@@ -675,7 +675,7 @@ func _pour() -> void:
 	_water = "pour"
 	var tip := _pot.create_tween()
 	tip.tween_property(_pot, "rotation:x", 1.9, 0.25)
-	Audio.sfx("splash", -6.0, 1.3)
+	Audio.sfx("dok", -1.0, 1.10)
 	# Su: kabın ağzından merdivenin önüne yay çizip düşer, düşerken açılır (dümdüz mavi bir çubuktu)
 	var stream := Node3D.new()
 	add_child(stream)
@@ -724,7 +724,7 @@ func _pour() -> void:
 	if wet:
 		water_hits += 1
 		hud.wet(2.5)
-		Audio.sfx("splash", -2.0, 1.0)
+		Audio.sfx("dok", 3.5)
 		_tepki("D41O_H_LADDER_WET", 2.8, true)
 	elif player.ladder == l:      # boş merdivene dökülen su için övülmez
 		_tepki("D41O_H_LADDER_DRY", 2.2, true)
@@ -831,7 +831,7 @@ func _sehpaya_koy() -> void:
 	player.reach_grab(yer.global_position + Vector3(0, 0.1, 0))
 	await get_tree().create_timer(0.3, false).timeout
 	drill.raf_kilici(RAF_YERI, true)
-	Audio.sfx("wood_creak", -8.0, 1.2)
+	Audio.sfx("gicir_ince", 0.5, 1.07)
 	await get_tree().create_timer(0.35, false).timeout
 	player.release_grab()
 	_kilic_kondu = true

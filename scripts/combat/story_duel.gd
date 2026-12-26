@@ -37,7 +37,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 	duel.start(player, list, p_blade)
 	duel.gelene_bak()
 	if list.size() > 1 or not list[0].path.is_empty():
-		Audio.sfx("war_cry", -4.0, randf_range(0.95, 1.05))
+		Audio.sfx("bagir", 2.5)
 	# Müzik göğüs göğüse çarpışma yoğunluğuna çıkar, sonra önceki seviyeye döner
 	var prev_level := Audio.intensity_level()
 	Audio.intensity(3)

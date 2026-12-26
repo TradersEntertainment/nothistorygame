@@ -60,7 +60,7 @@ func _process(delta: float) -> void:
 func _poke(dir: Vector3) -> void:
 	_cool = _rng.randf_range(1.3, 1.9)
 	pokes += 1
-	Audio.sfx("whoosh_fly", -8.0, 1.3)
+	Audio.sfx("iska", -3.5, 1.10)
 	var tw := soldier.create_tween()
 	tw.tween_property(soldier, "position", Vector3(0, 0, 0.45), 0.14).set_ease(Tween.EASE_OUT)
 	if soldier._arm_r:
@@ -69,7 +69,7 @@ func _poke(dir: Vector3) -> void:
 	if is_instance_valid(player) and player.global_position.distance_to(global_position) < REACH + 0.5 and not player.is_down and not player.frozen:
 		player.hurt(damage, global_position + Vector3(0, 1.4, 0))
 		player.stagger(0.35)
-		Audio.sfx("land_thud", -6.0, 1.2)
+		Audio.sfx("darbe", -10.5, 1.07)
 		# İtilir: sur yolunda adamın önünden geri
 		var push := dir * 0.7
 		var col := player.move_and_collide(push, true)

@@ -711,7 +711,7 @@ func _seal() -> void:
 	await _wait(0.8)
 	for a in [-35.0, 35.0]:
 		player.hand_gesture("reach")
-		Audio.sfx("paper_tear", -8.0, 0.8)
+		Audio.sfx("bant", 0.0, 0.93)
 		Props.box(m, Vector3(2.35, 0.1, 0.02), Vector3(0, 1.25, 1.15), Garage.C_TAPE, Vector3(0, 0, a + 5.0))
 		await _wait(0.7)
 	GameState.flags["seal_bypassed"] = true
@@ -731,7 +731,7 @@ func _pick_part(id: String) -> void:
 	player.hand_gesture("reach")
 	(_parts[id] as Node3D).visible = false
 	_show_carried(id)
-	Audio.sfx("land_pot", -14.0, 1.4)
+	Audio.sfx("al", -10.5, 1.14)
 	_disable_interact(_parts[id])
 	hud.set_prompt("")
 	_parca_sozu(id)
@@ -772,7 +772,7 @@ func _kapak_kapat() -> void:
 		var tw := create_tween()
 		tw.tween_property(_kanat, "rotation_degrees:z", 0.0, _d(0.4)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
-		Audio.sfx("land_thud", -6.0, 1.1)
+		Audio.sfx("kapi_kapan", -11.0, 1.04)
 		Vfx.dust(garage, _hatch.global_position + Vector3(0, 0.1, 0), 0.6)
 		player.shake(0.15)
 	player.hand_gesture("reach")
@@ -1229,53 +1229,53 @@ func _is_sesi(ad: String, a: float, b: float) -> void:
 	match ad:
 		"halka":
 			if gec.call(0.17):
-				Audio.sfx("sword_clash", -16.0, 0.6)      # üç halka birbirine oturur
+				Audio.sfx("demir_kucuk", -8.5, 0.86)      # üç halka birbirine oturur
 			if gec.call(0.3):
 				Audio.sfx("wood_creak", -10.0, 0.7)
 			if gec.call(0.59):
-				Audio.sfx("land_pot", -4.0, 0.55)
+				Audio.sfx("sandik", 2.5, 0.84)
 				Vfx.dust(garage, garage.to_global(Vector3(0, 0.12, -0.3)), 0.14)
 				player.shake(0.12)
 			for e: float in [0.78, 0.86, 0.93]:
 				if gec.call(e):
-					Audio.sfx("kick_metal", -11.0, 1.0 + e * 0.4)
+					Audio.sfx("demir_kucuk", -10.0, lerpf(1.0, 1.0 + e * 0.4, 0.35))
 			if gec.call(0.965):
-				Audio.sfx("paper_tear", -7.0, 0.8)
+				Audio.sfx("bant", 1.0, 0.93)
 		"kopru":
 			if gec.call(0.12) or gec.call(0.34):
 				Audio.sfx("wood_creak", -8.0, 0.58)
 			if gec.call(0.49):
-				Audio.sfx("land_pot", -5.0, 0.6)
+				Audio.sfx("sandik", 2.0, 0.86)
 				Vfx.dust(garage, garage.to_global(Vector3(-0.4, 0.14, -1.4)), 0.12)
 				player.shake(0.1)
 			if gec.call(0.60):
 				Audio.sfx("kick_metal", -12.0, 1.5)
 			if gec.call(0.72):
-				Audio.sfx("land_pot", -8.0, 0.9)
+				Audio.sfx("sandik", -2.5, 0.96)
 			if gec.call(0.985):
-				Audio.sfx("land_thud", -4.0, 0.8)
+				Audio.sfx("sandik", -9.5, 0.93)
 				Audio.sfx("kick_metal", -9.0, 0.6)
 				player.shake(0.14)
 		"sol", "sag":
 			if gec.call(0.2):
 				Audio.sfx("wood_creak", -9.0, 0.66)
 			if gec.call(0.97):
-				Audio.sfx("land_thud", -4.0, 0.9)
+				Audio.sfx("sandik", -9.5, 0.96)
 				Audio.sfx("kick_metal", -9.0, 0.75)
 				Vfx.dust(garage, garage.to_global(Vector3(0, 0.14, -1.7)), 0.14)
 				player.shake(0.14)
 		"masa":
 			if gec.call(0.26):
-				Audio.sfx("paper_tear", -6.0, 1.3)
+				Audio.sfx("bant", 0.0, 1.10)
 				Audio.sfx("kick_metal", -14.0, 1.9)
 				Vfx.sparks(garage, garage.to_global(garage.panel_node.transform * Vector3(0.05, 1.12, 0.02)), 0.45)
 			if gec.call(0.48):
 				Audio.sfx("door_metal", -14.0, 1.4)
 			if gec.call(0.98):
-				Audio.sfx("land_pot", -8.0, 0.7)
+				Audio.sfx("sandik", -1.5, 0.90)
 		"branda":
 			if gec.call(0.03) or gec.call(0.42):
-				Audio.sfx("cloth", -5.0, 0.7)
+				Audio.sfx("bez", 3.5, 0.90)
 
 
 # ---- parçaların yolu (hepsi yalnız k'ye bağlı: bırakılınca orada kalır)
@@ -1533,7 +1533,7 @@ func _drop_into_hatch(id: String) -> void:
 		tw.tween_property(yuk, "transform", _tasima(id)[3], _d(0.26)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(p, "global_position", _hatch.global_position + Vector3(0, -1.15, 0), _d(0.45)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func():
-		Audio.sfx("land_thud", -6.0)
+		Audio.sfx("sandik", -11.0)
 		Audio.sfx("land_pot", -8.0, 0.7)
 		Vfx.dust(garage, _hatch.global_position + Vector3(0, 0.15, 0), 0.3)
 		p.queue_free())

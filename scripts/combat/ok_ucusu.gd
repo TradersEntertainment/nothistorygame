@@ -16,8 +16,8 @@ const AYAR := {
 	"halka_renk": Color(1.0, 0.35, 0.25, 0.8),
 	"su": INF,                   # su yüzünün kotu: verilirse ok suya girer, kabarcık bırakıp batar
 	"dalis": 1.3,                # suda gittiği yol (m)
-	"ses": "whoosh_fly", "ses_db": -9.0, "ses_sans": 1.0,
-	"vur_ses": "pick_tap", "vur_db": -5.0,
+	"ses": "ok_gec", "ses_db": -5.0, "ses_sans": 1.0,
+	"vur_ses": "ok_yer", "vur_db": -5.0,
 	"toz": 0.3,
 	"vurdu": Callable(),         # (yer: Vector3): ok değdiği anda
 }
@@ -50,7 +50,7 @@ static func at(host: Node3D, kaynak: Variant, hedef: Vector3, p_ayar := {}) -> N
 	tw.tween_callback(func() -> void:
 		yol["q"] = _yer(kaynak, hedef)
 		if randf() < float(a["ses_sans"]):
-			Audio.sfx_at(a["ses"], ok, float(a["ses_db"]), randf_range(1.1, 1.4)))
+			Audio.sfx_at(a["ses"], ok, float(a["ses_db"])))
 	var tepe: float = a["yay"]
 	if tepe < 0.0:
 		tepe = clampf(ilk.distance_to(hedef) * 0.07, 0.5, 3.0)
@@ -66,7 +66,7 @@ static func at(host: Node3D, kaynak: Variant, hedef: Vector3, p_ayar := {}) -> N
 		if su == INF:
 			if float(a["toz"]) > 0.0:
 				Vfx.dust(host, hedef, float(a["toz"]))
-			Audio.sfx_at(a["vur_ses"], ok, float(a["vur_db"]), 1.8)
+			Audio.sfx_at(a["vur_ses"], ok, float(a["vur_db"]))
 		else:
 			Vfx.water_drops(host, hedef, su, 10, 2.6)
 			Vfx.water_ring(host, hedef, su, 0.2, 1.5, 1.1, 0.6)

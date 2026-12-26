@@ -346,7 +346,7 @@ func _kutuyu_koy() -> void:
 		tw.tween_property(k, "global_transform", _canta.global_transform.translated_local(Vector3(0, 0.105, 0)), 0.9).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.3)
 	await tw.finished
-	Audio.sfx("chop", -16.0)
+	Audio.sfx("esya_koy", -14.5)
 	if k != null:
 		k.queue_free()
 	if _kutu_geldi:
@@ -575,7 +575,7 @@ func _tolga_flies() -> void:
 	hud.set_objective("")
 	await _nihat_yaklas()      # ekran kararmadan önce nedeni görünür: havadaki titreşim kuşa gelir, elini uzatır
 	drone.cover_lens(true)
-	Audio.sfx("cloth", -6.0)
+	Audio.sfx("bez", 2.0)
 	await get_tree().create_timer(0.6, false).timeout
 	hud.set_objective("")
 	await hud.say("SPK_FATIH", "D43O_F_DARK")
@@ -1036,7 +1036,7 @@ func _erimis_parca() -> Node3D:
 ## Urban kepçeyi kazana daldırır, erimiş çarkı çıkarır, eline alıp Sultan'a gösterir; kepçe kazanda kalır
 func _urban_kepce() -> void:
 	urban.face_toward(_gy(CAULDRON))
-	Audio.sfx("splash", -14.0)
+	Audio.sfx("doldur", -8.5)
 	var cikan := _erimis_parca()
 	await KepceDaldir.cikar(_kepce, urban, cikan)
 	_parca = _erimis_parca()
@@ -1063,7 +1063,7 @@ func _urban_birak() -> void:
 	tw.tween_method(func(u: float) -> void: p.global_position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.35, 0), 0.0, 1.0, 0.5)
 	await tw.finished
 	p.queue_free()
-	Audio.sfx("splash", -16.0)
+	Audio.sfx("doldur", -10.5)
 
 
 func _end_talk() -> void:
@@ -1281,7 +1281,7 @@ func _chained() -> void:
 		cuffs.position = Vector3(0, -0.33, -0.6)
 		player.show_remote(true)
 		player.iki_tut(Vector3(-0.12, -0.31, -0.68), Vector3.UP, Vector3(0.12, -0.31, -0.68), Vector3.UP)
-	Audio.sfx("chop", -8.0)
+	Audio.sfx("demir_kucuk", -6.5)
 	await get_tree().create_timer(1.4, false).timeout
 	await hud.fade_to(1.0, 1.0)
 	day.make_night()          # birkaç saat sonra: gece (gündüz ışığında zincir sahnesi olmasın)
@@ -1303,7 +1303,7 @@ func _chained() -> void:
 		player.release_both()
 		player.show_remote(el_vardi)
 	cuffs.queue_free()
-	Audio.sfx("chop", -10.0)
+	Audio.sfx("demir_kucuk", -8.5)
 	for k in 6:
 		Props.box(self, Vector3(0.07, 0.025, 0.03), spot + Vector3(-0.2 + k * 0.07, 0.02, 0.6), Color("4a4846"), Vector3(0, k * 40.0, 0))
 	_ghost_at(spot + Vector3(0.9, 0, 0.6))

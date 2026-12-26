@@ -501,7 +501,7 @@ func _take_plank() -> void:
 	Props.strip_outlines(_held_plank)
 	EsyaModel.k38(_held_plank, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez", "golge": false})      # G38
 	player.hiz_ver("kalas", 0.75)
-	Audio.sfx("land_thud", -12.0, 1.4)
+	Audio.sfx("kalas", -16.0, 1.14)
 
 
 func _place_plank(s: int) -> void:
@@ -532,7 +532,7 @@ func _place_plank(s: int) -> void:
 		if absf(pp.z - float(ThraceRoad.PLANKS[s])) < ThraceRoad.PLANK_LEN * 0.5 + 0.4 and absf(pp.x) < 1.8 and pp.y < ThraceRoad.BEAM_Y + 0.11:
 			player.global_position.y = ThraceRoad.BEAM_Y + 0.12
 		Vfx.dust(self, nd.global_position, 0.3)
-		Audio.sfx("land_thud", -6.0, 1.2))
+		Audio.sfx("kalas", -10.5, 1.07))
 	if GameState.autotest:
 		print("PLANK set %d" % s)
 
@@ -685,7 +685,7 @@ func _tahta_diz(nd: Node3D) -> void:
 			b.origin = Vector3(a.origin.x, 0.2 + 0.07 * i, -1.35)
 			mm.multimesh.set_instance_transform(i, Transform3D(a.basis, b.origin.lerp(a.origin, k) + Vector3(0, 0.12 * sin(k * PI), 0))), 0.0, 1.45, 1.45)
 	for i in 4:
-		get_tree().create_timer(0.3 + i * 0.32, false).timeout.connect(func(): Audio.sfx("land_thud", -15.0, 1.5 + i * 0.05))
+		get_tree().create_timer(0.3 + i * 0.32, false).timeout.connect(func(): Audio.sfx("kalas", -19.0, lerpf(1.0, 1.5 + i * 0.05, 0.35)))
 
 
 ## Köprü bitince: yolda kalan takımlar yerine oturur, taşıyıcıların omzu boşalır
@@ -744,7 +744,7 @@ func _lash_tick(i: int, dt: float) -> void:
 		_plank_state[i] = "tight"
 		level.lash_rings(i, 2, false)
 		hud.set_red_progress(0.0)
-		Audio.sfx("land_pot", -10.0, 1.2)
+		Audio.sfx("ip_sur", -5.5, 1.07)
 		# Usta ilk bağda ve sonuncuda konuşur (her bağda aynı söz yorardı)
 		_lash_said += 1
 		if _lash_said == 1 or _plank_state.count("tight") == 6:
@@ -815,7 +815,7 @@ func _tick_logs(dt: float, yeni := true) -> void:
 		n.rotation.y = lerp_angle(n.rotation.y, 0.0, dt * 2.0)
 		if not lg["warned"] and n.position.x > -26.0:
 			lg["warned"] = true
-			Audio.sfx("splash", -8.0, 0.7)
+			Audio.sfx("dalis", -2.5, 0.90)
 			if yeni and not _log_said:
 				_log_said = true
 				hud.bark("SPK_DULGER", "D35O_D_LOG", 2.5)
@@ -855,7 +855,7 @@ func _kutuk_vurdu(lg: Dictionary) -> void:
 	var n: Node3D = lg["n"]
 	n.rotation.y = 0.9
 	Vfx.water_entry(self, Vector3(-1.6, ThraceRoad.WATER_Y, n.position.z), ThraceRoad.WATER_Y, 1.4)
-	Audio.sfx("land_thud", 1.0, 0.55)
+	Audio.sfx("agir_otur", 1.5, 0.84)
 	Audio.sfx("wood_creak", 0.0, 0.6)
 	Fx.trauma(0.55)
 	if player.global_position.y > ThraceRoad.BEAM_Y - 0.4 and absf(player.global_position.z) < ThraceRoad.BEAM_Z:
@@ -1088,7 +1088,7 @@ func _fall_in() -> void:
 		if t > 6.0 and t - fdt <= 6.0:      # tutunmadı: akıntı sürükler, taşa çarpar; ipi attıkları yerde bedenine dolarlar
 			player.hurt(minf(8.0, maxf(0.0, player.hp - 5.0)), Vector3.INF, true)
 			player.shake(0.5)
-			Audio.sfx("land_thud", -8.0, 0.8)
+			Audio.sfx("inis", -12.0, 0.93)
 		if t > 8.0:
 			break
 	if el_gizli:
@@ -1268,7 +1268,7 @@ func _crossing() -> void:
 			if loose >= 2:
 				await _bridge_breaks(kotu)
 			elif loose == 1:
-				Audio.sfx("ship_haul", -2.0, 0.7)
+				Audio.sfx("gicir", 2.5, 0.90)
 				hud.bark("SPK_DULGER", "D35O_D_CREAK", 3.5)
 	level.update_convoy(S_MUD)
 	player.free_look = false
@@ -1386,14 +1386,14 @@ func _bridge_breaks(bad: int) -> void:
 	var rest_pos: Vector3 = p.position
 	var ac := 0.6
 	_bak(Vector3(1.0, 0.2, pz), 0.5)
-	Audio.sfx("wood_creak", 0.0, 0.7)
+	Audio.sfx("tahta_kir", 6.0, 0.90)
 	var tw := p.create_tween().set_parallel(true)
 	tw.tween_property(p, "rotation:z", -ac, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(p, "position", rest_pos + Vector3(-1.45 + 1.45 * cos(ac), -1.45 * sin(ac), 0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	level.kaydir(0, [0.12, -0.27, -0.28, 0.07], 0.42, Tween.TRANS_BACK)
 	get_tree().create_timer(0.32, false).timeout.connect(func():
-		Audio.sfx("splash", 2.0, 0.8)
-		Audio.sfx("land_thud", 0.0, 0.6)
+		Audio.sfx("dalis", 7.5, 0.93)
+		Audio.sfx("tahta_kir", -5.5, 0.86)
 		Vfx.water_entry(self, Vector3(1.5, ThraceRoad.WATER_Y, pz), ThraceRoad.WATER_Y, 1.7)
 		level.sarsinti = 0.8
 		Fx.trauma(0.5))
@@ -1418,10 +1418,10 @@ func _bridge_breaks(bad: int) -> void:
 	var fix := p.create_tween().set_parallel(true)
 	fix.tween_property(p, "rotation", rest_rot, 0.7)
 	fix.tween_property(p, "position", rest_pos, 0.7)
-	Audio.sfx("ship_haul", -4.0, 1.2)
+	Audio.sfx("gicir", 2.5, 1.07)
 	await fix.finished
 	level.lash_rings(bad, 2, false)
-	Audio.sfx("land_pot", -8.0, 1.2)
+	Audio.sfx("ip_sur", -3.5, 1.07)
 	level.kay.clear()
 	if pm:
 		pm.remove_meta("pole_tgt")
@@ -1473,7 +1473,7 @@ func _ip_tut() -> void:
 	if GameState.autotest:
 		return
 	player.pinned = true
-	Audio.sfx("cloth", -10.0, 0.9)
+	Audio.sfx("ip_sur", -2.0, 0.96)
 	_bak(_front_wheel() + Vector3(0, 0.75, 0), 0.6, true)      # yerdeki uçtan başını kaldırır: çekerken yere bakılıyordu
 
 
@@ -1719,7 +1719,7 @@ func _mud() -> void:
 	# Teker çukurdan fırlar: çamur sıçrar, ip adamları sevinir
 	for k in 3:
 		Vfx.dust(self, _front_wheel() + Vector3(randf_range(-0.5, 0.5), 0.2, randf_range(-0.6, 0.4)), 0.5)
-	Audio.sfx("splash", -4.0, 0.6)
+	Audio.sfx("camur", 1.5, 0.86)
 	Fx.trauma(0.35)
 	for i in level.men.size():
 		if i % 3 == 0:
@@ -1760,7 +1760,7 @@ func _okuz_coktu() -> void:
 			_okuz = o
 	_okuz.lie(true)
 	_okuz.bellow()
-	Audio.sfx("land_thud", -2.0, 0.6)
+	Audio.sfx("dus_govde", -7.5, 0.86)
 	Vfx.dust(self, _okuz.global_position, 0.8)
 
 
@@ -1809,7 +1809,7 @@ func _agizda(dt: float) -> void:
 		_row = maxf(9.0, _row - dt * 0.22)
 		_row_g = minf(_row_g, _row)
 		if fmod(_son_cekis, 1.0) < dt:
-			Audio.sfx("wood_creak", -10.0, 0.7)
+			Audio.sfx("ip_ger", -3.5, 0.90)
 
 
 ## Tekerlerin battığı yer: dingil ağırlığı çamuru iki yana ve tekerin önüne sıkıp kabartır, ortada ıslak iz kalır. Araba
@@ -1931,7 +1931,7 @@ func _take_bundle() -> void:
 	Props.strip_outlines(_held)
 	EsyaModel.k38_el(_held, "cali_demeti", Transform3D(Basis(Vector3.BACK, deg_to_rad(86.0)) * Basis.from_scale(Vector3(0.95, 0.9, 0.95)), Vector3.ZERO))      # G38
 	player.hiz_ver("demet", 0.7)
-	Audio.sfx("land_pot", -10.0, 0.8)
+	Audio.sfx("al", -4.0, 0.93)
 
 
 ## Demet iki avucun üstünde, kucakta (sol yumruk üstüne konmuştu, sağ el boş havadaydı)
@@ -1971,11 +1971,11 @@ func _demet_ser(elden := Vector3.INF) -> void:
 		var utw := yer.create_tween()
 		utw.tween_method(func(k: float) -> void: yer.position = kalk * (1.0 - k) + Vector3(0, 0.45 * sin(PI * k), 0), 0.0, 1.0, 0.38)
 		utw.tween_callback(func() -> void:
-			Audio.sfx("land_pot", -6.0, 0.6)
-			Audio.sfx("splash", -14.0, 0.6)
+			Audio.sfx("cuval", 1.0, 0.86)
+			Audio.sfx("camur", -8.5, 0.86)
 			Vfx.dust(self, at, 0.35))      # çamur (beyaz su damlaları dalların üstünde duruyordu)
 	else:
-		Audio.sfx("land_pot", -6.0, 0.6)
+		Audio.sfx("cuval", 1.0, 0.86)
 	if _bundles_set >= _bundles_needed:
 		level.sink = maxf(0.15, level.sink - 0.2)
 		_batik0 = level.sink
@@ -2008,7 +2008,7 @@ func _heave(good: bool) -> void:
 		slips += 1
 		print("SLIP %d" % slips) if GameState.autotest else null
 		_row = maxf(0.0, _row - 1.0)
-		Audio.sfx("land_thud", -6.0, 0.6)
+		Audio.sfx("agir_otur", -5.5, 0.86)
 		# Halatı koparan üçüncü çekişte yalnız "HALAT! Yana!": "Zamansız çektin" sözünün (3,6 sn) ardına düşüyor, 0,8 sn'lik
 		# kaçma süresi çoktan bitmiş oluyordu
 		if _tension < 2:
@@ -2024,7 +2024,7 @@ func _heave(good: bool) -> void:
 			_ip_birak()
 			hud.set_qte(tr("UI_HINT35O_SNAP"))
 			hud.bark("SPK_URBAN", "D35O_U_SNAP", 2.0, true)
-			Audio.sfx("wood_creak", 2.0, 1.5)
+			Audio.sfx("ip_kop", 2.5, 1.18)
 			get_tree().create_timer(0.95, false).timeout.connect(func():
 				Audio.sfx("kick_metal", 0.0, 0.5)
 				Audio.sfx("whoosh_fly", -2.0, 0.8))
@@ -2085,7 +2085,7 @@ func _cekis(step: float) -> void:
 		if randf() < 0.3:
 			o.bellow()
 	Vfx.dust(self, _front_wheel(), 0.5)
-	Audio.sfx("ship_haul", -6.0, 0.9)
+	Audio.sfx("surukle", 2.5, 0.96)
 	if int(_row / 1.5) == 2:
 		hud.bark("SPK_URBAN", "D35O_U_HEAVE", 3.0)
 
@@ -2403,7 +2403,7 @@ func _slope() -> void:
 			balance.value += 0.28
 			# Tümsek görünür: arabalar ve top sarsılır, tekerlerden toz kalkar (yalnız kısık bir ses vardı)
 			level.sarsinti = 1.0
-			Audio.sfx("land_thud", -7.0, 0.7)
+			Audio.sfx("agir_otur", -6.5, 0.90)
 			Audio.sfx("wood_creak", -8.0, 0.8)
 			for k in 3:
 				Vfx.dust(self, level.wagons[k * 2].global_position + Vector3(randf_range(-1.0, 1.0), 0.15, 0.4), 0.8)
@@ -2417,7 +2417,7 @@ func _slope() -> void:
 		if _post == 2 and transfer_t < 0.0 and not _cukur and kazik_t > 1.5 and s > S_TAKOZ - 6.0:
 			_cukur = true
 			level.sarsinti = 1.0
-			Audio.sfx("land_thud", -2.0, 0.6)
+			Audio.sfx("agir_otur", -1.5, 0.86)
 			Vfx.dust(self, _son_teker(), 1.0)
 			_ip_kayar()
 		# İpin boyu bitti: takoz, sonra üçüncü kazık
@@ -2667,7 +2667,7 @@ func _takoz_evresi(s: float) -> float:
 		_brake_lay(false, false)
 	level.sarsinti = 1.0
 	Fx.trauma(0.25)
-	Audio.sfx("land_thud", 0.0, 0.6)
+	Audio.sfx("agir_otur", 0.5, 0.86)
 	Audio.sfx("wood_creak", -2.0, 0.7)
 	Vfx.dust(self, yere, 0.6)
 	for k in level.oxen.size():
@@ -2912,9 +2912,9 @@ func _spook() -> void:
 	tw.tween_property(self, "_sahlan", 0.55, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.22)
 	tw.tween_property(self, "_sahlan", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	Audio.sfx("goat", -7.0, 0.62)
+	Audio.sfx("at", 3.0, 0.87)
 	get_tree().create_timer(1.0, false).timeout.connect(func():
-		Audio.sfx("land_thud", -4.0, 0.9)
+		Audio.sfx("nal_soft", -5.5, 0.96)
 		if is_instance_valid(_at):
 			Vfx.dust(self, _at.global_position + _at.global_transform.basis.z * 0.9, 0.7))
 	await get_tree().create_timer(0.55, false).timeout
@@ -2922,7 +2922,7 @@ func _spook() -> void:
 		return
 	for o: Ox in level.oxen:
 		o.bellow()
-	Audio.sfx("goat", -5.0, 0.36)
+	Audio.sfx("okuz", 5.5, 0.78)
 	level.sarsinti = 1.0
 	await get_tree().create_timer(0.35, false).timeout
 	if phase == "slope":
@@ -2945,7 +2945,7 @@ func _slide(s: float) -> void:
 		_karaca_no += 1      # yoldaki Karaca Bey'in bekleyen sözleri ve atın ürkmesi bunun üstüne binmesin
 		_kayma_sozu()
 	else:
-		Audio.sfx("ship_haul", -4.0, 0.7)
+		Audio.sfx("surukle", 3.5, 0.90)
 		for k in level.oxen.size():
 			if k % 3 == 0:
 				level.oxen[k].bellow()
@@ -2958,7 +2958,7 @@ func _slide(s: float) -> void:
 			Vfx.dust(self, level.wagons[5 if k % 2 == 0 else 4].global_position + Vector3(-0.8, 0.2, randf_range(-0.8, 0.8)), 1.1))
 	get_tree().create_timer(0.6, false).timeout.connect(func():
 		level.sarsinti = 1.0
-		Audio.sfx("land_thud", 0.0, 0.55)
+		Audio.sfx("agir_otur", 0.5, 0.84)
 		Audio.sfx("wood_creak", 0.0, 0.6))
 	for m: Person in level.men:
 		m.set_activity("lean")

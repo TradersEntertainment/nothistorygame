@@ -897,7 +897,7 @@ func _durt() -> void:
 		if not _iskelede() or player.global_position.distance_to(climber.global_position) > 2.4:      # bu arada uzaklaştı
 			return
 		player.shake(0.3)
-		Audio.sfx("kick_metal", -8.0, 1.2)
+		Audio.sfx("tahta_kilic", -7.0, 1.07)
 		var it := player.global_position - climber.global_position
 		it.y = 0.0
 		var h := yard.to_local(player.global_position + it.normalized() * 0.4)
@@ -921,7 +921,7 @@ func _oynat() -> void:
 		await get_tree().process_frame
 		_iten(1.0, get_process_delta_time())      # eller merdivenle gider, onunla geri gelir
 	Itme.birak(player)
-	Audio.sfx_at("land_thud", l, -8.0)
+	Audio.sfx_at("merdiven", l, -13.0)
 	Vfx.dust(self, l.point_at(l.height), 0.15)
 
 
@@ -985,12 +985,12 @@ func _push() -> void:
 		p.y += sin(u * PI) * 0.8 - u * 0.2
 		climber.global_position = p, 0.0, 1.0, 0.7)
 	await fall.finished
-	Audio.sfx("land_thud", -6.0, 0.9)
+	Audio.sfx("dus_govde", -11.5, 0.96)
 	Vfx.dust(self, hay + Vector3(0, 0.2, 0), 0.5)
 	climber.global_rotation = Vector3(-1.4, climber.global_rotation.y, 0)
 	if tw.is_running():
 		await tw.finished
-	Audio.sfx_at("land_thud", l, 0.0)
+	Audio.sfx_at("merdiven", l, -5.0)
 	await get_tree().create_timer(0.8, false).timeout
 	if ilk:      # "Samana inşallah" bitene dek samanda yatar, sonra kalkıp cevap verir (söz, adam kalktıktan sonra bitiyordu)
 		await hud.soz_bitsin()
@@ -1046,7 +1046,7 @@ func _kur_yeniden() -> void:
 		var sx := 0.25 if i == 0 else -0.25
 		Stage.grip_hold(kisiler[i], tut, [Vector3(sx, -0.14, 0), Vector3(sx, 0.2, 0)])
 	await kt.finished
-	Audio.sfx_at("land_thud", l, -6.0)
+	Audio.sfx_at("merdiven", l, -11.0)
 	Vfx.dust(self, l.point_at(l.height), 0.25)
 	for k: Person in kisiler:
 		Stage.grip_release(k)

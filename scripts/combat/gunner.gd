@@ -222,7 +222,7 @@ func draw_sword(opts := {}) -> Duelist:
 	var par := get_parent() as Node3D
 	if b == null or not is_instance_valid(b) or par == null:
 		return null
-	Audio.sfx("whoosh_fly", -10.0, 1.4)
+	Audio.sfx("kilic_cek", -5.5, 1.14)
 	if is_instance_valid(_gun):
 		var gx := _gun.global_transform
 		_gun.get_parent().remove_child(_gun)
@@ -232,7 +232,7 @@ func draw_sword(opts := {}) -> Duelist:
 		var tw := _gun.create_tween().set_parallel()
 		tw.tween_property(_gun, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(_gun, "global_rotation", Vector3(0, b.global_rotation.y + 1.3, PI * 0.5), 0.35)
-		tw.finished.connect(func(): Audio.sfx("pick_tap", -6.0, 0.6))
+		tw.finished.connect(func(): Audio.sfx("demir", -6.5, 0.86))
 	# Duruşu bırakır, eğilip yerdeki kılıcı alır
 	b._body.rotation.y = 0.0
 	b._head.rotation.y = 0.0
@@ -241,7 +241,7 @@ func draw_sword(opts := {}) -> Duelist:
 	await get_tree().create_timer(0.55, false).timeout
 	if is_instance_valid(_floor_sword):
 		_floor_sword.visible = false
-	Audio.sfx("sword_clash", -14.0, 1.7)
+	Audio.sfx("kilic_cek", -8.5, 1.24)
 	b.set_activity("")
 	await get_tree().create_timer(0.15, false).timeout
 	if not is_instance_valid(b) or not is_instance_valid(par):
@@ -407,7 +407,7 @@ func _fire() -> void:
 		GameState.bump_stat("gunner_dodged")
 		total_dodged += 1
 		Vfx.dust(get_parent() as Node3D, _aim_from + Vector3(0, 0.1, 0), 0.3)
-		Audio.sfx("pick_tap", -8.0, 2.2)          # kurşun taşa
+		Audio.sfx("kursun", -8.0, 1.42)          # kurşun taşa
 		return
 	hits += 1
 	if GameState.autotest:

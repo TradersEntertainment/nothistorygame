@@ -369,7 +369,7 @@ func _scaffold() -> void:
 					var ct := climber.create_tween()
 					ct.tween_property(climber, "position", Vector3(-6.2, Bogaz.DECK2_Y, -20.0), 0.45).set_ease(Tween.EASE_IN)
 					ct.tween_callback(func():
-						Audio.sfx("land_thud", -4.0, 0.9)
+						Audio.sfx("inis", -8.0, 0.96)
 						Vfx.dust(self, climber.global_position, 0.4))
 					ct.tween_interval(0.75)
 					ct.tween_callback(func(): climber.set_activity(""))
@@ -463,8 +463,8 @@ func _bak_yumusak(nokta: Vector3) -> void:
 
 
 func _break_ladder() -> void:
-	Audio.sfx("wood_creak", 0.0, 0.6)
-	Audio.sfx("land_thud", -4.0, 1.2)
+	Audio.sfx("tahta_kir", 5.0, 0.86)
+	Audio.sfx("kalas", -8.5, 1.07)
 	var lad: Node3D = level.ladder2
 	var parts := lad.get_children()
 	for i in parts.size():
@@ -540,7 +540,7 @@ func _raise_ladder() -> void:
 	tw.parallel().tween_property(climber, "position", base + Vector3(1.15, 0, 0.7), 1.5 * k)
 	await tw.finished
 	_merdiven_kati(true)
-	Audio.sfx_at("land_thud", _yeni_mer, -4.0, 1.3)
+	Audio.sfx_at("merdiven", _yeni_mer, -8.5, 1.10)
 	Vfx.dust(self, Vector3(base.x, Bogaz.WALK_Y, top_z), 0.3)
 	climber.set_activity("")
 	_yardimci.set_activity("")
@@ -588,7 +588,7 @@ func _drop_tool(at: Vector3) -> void:
 		Fx.trauma(0.4)
 		player.global_position = Vector3(-6.0, Bogaz.DECK2_Y + 0.1, -21.0)
 	Vfx.dust(self, bucket.global_position, 0.4)
-	Audio.sfx("land_pot", -6.0, 1.0)
+	Audio.sfx("sandik", -0.5)
 	var bt := bucket.create_tween()
 	bt.tween_property(bucket, "position:y", Bogaz.QUAY_Y + 0.2, 0.5)
 	bt.tween_interval(4.0)
@@ -739,7 +739,7 @@ func _crane() -> void:
 			(level.get_node("Drum") as Node3D).rotation.x -= dt * 11.0
 			if dusus <= 0.0:
 				omega += 0.8      # kısa kalan ip gerilir, taş savrulur
-				Audio.sfx("kick_metal", -3.0, 0.7)
+				Audio.sfx("ip_ger", -2.0, 0.90)
 				Fx.trauma(0.2)
 		elif lift < 1.0:
 			lift = minf(lift + dt * (0.225 if lift < 0.72 else 0.1), 1.0)      # yine 6 sn; gizli kalan kısmı çabuk geçer
@@ -816,7 +816,7 @@ func _crane() -> void:
 				drop_once = false
 				left -= 6.0
 				omega -= signf(theta) * 2.0
-				Audio.sfx("land_thud", -2.0, 1.1)
+				Audio.sfx("tas", -6.5, 1.04)
 				Fx.trauma(0.3)
 				Vfx.dust(self, _stone.global_position, 0.6)
 				for k in 3:
@@ -1044,13 +1044,13 @@ func _set_stone() -> void:
 		var bv := o + Vector3(0, 0.2, 0) - player.camera.global_position
 		player.camera.rotation.x = lerpf(player.camera.rotation.x, clampf(atan2(bv.y, Vector2(bv.x, bv.z).length()), -0.62, 0.1), 0.12), 0.0, 1.0, 0.1 if hizli else 2.0)
 	await tw.finished
-	Audio.sfx("land_thud", -8.0, 0.9)
+	Audio.sfx("agir_otur", -7.5, 0.96)
 	for c in st.get_children():
 		if not (c as Node).has_meta("stone"):
 			(c as Node3D).visible = false
 	Props.box(self, Vector3(1.3, 0.06, 1.0), target + Vector3(0, 0.0, 0), Color("b8b0a0"))      # taşan harç
 	for u in _masons_top:
-		Audio.sfx("pick_tap", -6.0, 0.9)
+		Audio.sfx("cekic", -7.0, 0.96)
 	# Boş kanca geri döner
 	var a0: float = level.arm.rotation.y
 	var kanca := st.global_position + Vector3(0, 0.9, 0)
@@ -1283,7 +1283,7 @@ func _row() -> void:
 					rock_good += 1
 			else:
 				speed *= 0.5
-			Audio.sfx("splash", -14.0, 1.2)
+			Audio.sfx("kurek", -9.0, 1.07)
 		speed = maxf(2.0 if bos > 5.0 else 0.0, speed - dt * 0.7)
 		# İşaret direk boyunda: öndeki kürekçinin yüzünün üstüne düşüyordu
 		hud.set_objective(tr("UI_OBJ33O_ROW"), target + Vector3(0, 3.0 + 0.17 * boat.global_position.distance_to(target), 0))
@@ -1300,7 +1300,7 @@ func _row() -> void:
 			rock_good = 0
 			hud.set_qte(tr("UI_HINT33O_ROCKS"))
 			hud.bark("SPK_ROWER", "D33O_R_ROCKS", 2.5, true)
-			Audio.sfx("whoosh_fly", -8.0, 0.6)
+			Audio.sfx("esinti", -8.5, 0.86)
 		if rocks:
 			hiz = kv.normalized() * (2.5 - 0.7 * rock_good)
 			if rock_good >= 2:
@@ -1314,7 +1314,7 @@ func _row() -> void:
 				speed = 0.0
 				left -= 10.0
 				hud.set_qte("")
-				Audio.sfx("land_thud", 0.0, 0.7)
+				Audio.sfx("tekne", -5.0, 0.90)
 				Audio.sfx("wood_creak", 0.0, 0.7)
 				Fx.trauma(0.6)
 				Vfx.water_drops(self, bp + kv.normalized() * 2.4, 0.0, 14, 3.2)
@@ -1333,7 +1333,7 @@ func _row() -> void:
 		if left <= 0.0:
 			# Firuz surdan boş barut atar: uyandırma
 			hud.bark("SPK_FIRUZ", "D33O_FZ_LATE", 3.0)
-			Audio.sfx("cannon", -6.0, 1.2)
+			Audio.sfx("top_orta", 4.0, 1.07)
 			left = ROW_TIME
 		if t > 240.0:
 			boat.global_position = Vector3(target.x, boat.global_position.y, target.z)
@@ -1429,8 +1429,8 @@ func _board() -> void:
 				water_falls += 1
 				wf_once = false
 				hud.set_qte("")
-				Audio.sfx("land_thud", -2.0, 0.9)
-				Audio.sfx("splash", -10.0, 1.1)
+				Audio.sfx("tekne", -7.0, 0.96)
+				Audio.sfx("dalis", -4.5, 1.04)
 				Fx.trauma(0.4)
 				player.release_both()
 				# Düşüş görünür: gövde merdivenden kopar, kayığın dibine iner (kararıp kayıkta beliriyordu)
@@ -1440,7 +1440,7 @@ func _board() -> void:
 					var b := boat.to_global(otur + Vector3(0, 0.12, 0))      # kayığın tahtasında ayakta
 					player.global_position = Vector3(lerpf(dusus.x, b.x, k), lerpf(dusus.y, b.y, k * k), lerpf(dusus.z, b.z, k)), 0.0, 1.0, 0.05 if GameState.autotest else clampf(sqrt(maxf(0.1, dusus.y - boat.global_position.y - 0.6) * 0.2) + 0.15, 0.3, 1.0))
 				await dt_w.finished
-				Audio.sfx("land_thud", 0.0, 0.8)
+				Audio.sfx("dus_govde", -5.5, 0.93)
 				player.shake(0.4)
 				genoa.rotation.z = 0.0
 				_ladder_side.rotation.x = 0.0
@@ -1480,7 +1480,7 @@ func _board() -> void:
 	await asma.finished
 	player.release_both()
 	player.stow_hands(false)
-	Audio.sfx("land_thud", -10.0, 0.9)
+	Audio.sfx("inis", -14.0, 0.96)
 	player.face(genoese.global_position + Vector3(0, 1.5, 0))
 	player.pinned = false
 
@@ -1862,7 +1862,7 @@ func _ikinci_top() -> void:
 
 
 func _splash(at: Vector3, h: float) -> void:
-	Audio.sfx("splash", 0.0, 0.7)
+	Audio.sfx_at("sutun", at, 2.5, 0.90)
 	Vfx.water_entry(self, at, 0.0, clampf(h * 0.4, 1.0, 2.4))      # dibinde köpük, halka, damla (yayma P3)
 	# fışkırıp dağılan su (düz, parlak bir silindirdi)
 	preload("res://scripts/level/donanma.gd").su_sutunu(self, Vector3(at.x, 0.0, at.z), h * 1.35)
@@ -2021,7 +2021,7 @@ func _big_gun() -> void:
 func _sink() -> void:
 	_ship_moving = false
 	Fx.trauma(0.6)
-	Audio.sfx("explosion_big", -4.0, 0.8)
+	Audio.sfx("tahta_kir", -3.0, 0.93)
 	var hole := rizzo.to_global(Vector3(-SeaBattle.RAIL_X, 2.0, 0.0))
 	for k in 8:
 		var pl := Node3D.new()      # kırık borda kalası
@@ -2049,7 +2049,7 @@ func _sink() -> void:
 					var jt := c.create_tween()
 					jt.tween_property(c, "global_position", c.global_position + Vector3(randf_range(-2, 2), -c.global_position.y - 0.4, randf_range(-6, -3)), 0.9)
 					jt.tween_callback(func():
-						Audio.sfx("splash", -8.0, 1.2)
+						Audio.sfx("dalis", -3.0, 1.07)
 						if is_instance_valid(c):
 							Vfx.water_entry(self, c.global_position, 0.0, 1.0))      # suya atlayan tayfa (yayma P3)
 					c.set_activity("swim"))
@@ -2171,7 +2171,7 @@ func _coast() -> void:
 		if not hizli:
 			ht.tween_interval(0.05 + i * 0.55)
 		ht.tween_method(func(k: float): c.global_position = at0.lerp(at1, k) + Vector3(0, sin(k * PI) * 0.45, 0), 0.0, 1.0, 0.75 if not hizli else 0.05)
-		ht.tween_callback(func(): Audio.sfx_at("land_thud", c, -8.0, 1.1))
+		ht.tween_callback(func(): Audio.sfx_at("inis", c, -11.5, 1.04))
 		_gotur(c, 0.3 * (i % 2), (3.4 + i * 0.9) if not hizli else 0.4)
 		_gotur(s, 1.3 + 0.2 * (i % 2), (3.6 + i * 2.2) if not hizli else 0.4)
 	for i in oncekiler.size():      # yerdekiler kalkar, ardlarına katılır
@@ -2222,7 +2222,7 @@ func _fish_out() -> void:
 	var was_frozen := player.frozen
 	player.frozen = true
 	player.pinned = true
-	Audio.sfx("splash", 0.0, 0.9)
+	Audio.sfx("dalis", 5.5, 0.96)
 	# Oyuncunun kendi düşüşü: kameranın içine köpük küresi değil, çevresinde su hizasında halka ve 1,2 m ötede damla (yayma P3)
 	var wp := Vector3(player.global_position.x, 0.0, player.global_position.z)
 	Vfx.water_ring(self, wp, 0.0, 0.5, 2.4, 1.2, 0.55)
@@ -2278,8 +2278,8 @@ func _sudan_cik() -> void:
 	kenar.global_position = Vector3(yol[1].x, (Bogaz.QUAY_Y if not gemide else yol[1].y) + 0.03, -0.55) if not gemide else yol[1]
 	if not gemide:
 		player.hold_both(Vector3(-0.24, 0, 0), Vector3(0.24, 0, 0), kenar)
-	Audio.sfx("splash", -8.0, 1.2)
-	Audio.sfx("cloth", -8.0, 0.8)
+	Audio.sfx("dok", -3.0, 1.07)
+	Audio.sfx("bez", 0.5, 0.93)
 	var cek := create_tween()
 	cek.tween_property(player, "global_position", yol[1], 0.8 if not gemide else 1.8).set_trans(Tween.TRANS_SINE)
 	cek.tween_property(player, "global_position", yol[2], 0.4).set_trans(Tween.TRANS_SINE)
@@ -2287,7 +2287,7 @@ func _sudan_cik() -> void:
 	cek.tween_property(player, "global_position", yol[3], 0.35).set_trans(Tween.TRANS_SINE)
 	await cek.finished
 	kenar.queue_free()
-	Audio.sfx("land_thud", -10.0, 0.9)
+	Audio.sfx("inis", -14.0, 0.96)
 
 
 func _on_focus(id: String) -> void:
@@ -2324,7 +2324,7 @@ func _on_interact(id: String) -> void:
 					t2.tween_property(c, "position", y0 + Vector3(-0.15, 0.0, 1.12), 0.35).set_ease(Tween.EASE_IN)
 			n2.get_node("Crate").visible = true
 			hidden_found = true
-			Audio.sfx("door_open", -8.0, 1.3)
+			Audio.sfx("sandik", 1.0, 1.10)
 		_on_focus(id)      # istem hemen yenilenir ("yükü gözle" yazısı "balyayı kaldır"a ancak bakış kayınca dönüyordu)
 
 
