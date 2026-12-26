@@ -1468,6 +1468,7 @@ static func _cubuk(n: Node3D, a: Vector3, b: Vector3) -> void:
 # ---- branda
 
 var _held: Node3D
+var _yuk_tw: Tween      # parçanın ele geliş hareketi
 
 
 ## Taşınan parçanın iki eldeki duruşu: [parçanın yeri (kameranın yerelinde), sol el, sağ el, kapaktan geçerkenki yeri]
@@ -1500,13 +1501,17 @@ func _show_carried(id: String) -> void:
 	if GameState.autotest:
 		yuk.transform = d[0]
 	else:
-		yuk.create_tween().tween_property(yuk, "transform", d[0], 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_yuk_tw = yuk.create_tween()
+		_yuk_tw.tween_property(yuk, "transform", d[0], 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	player.hold_both(d[1], d[2])
 
 
 ## Eldeki parça verilen düğüme geçer, eller boşalır
 func _yuk_ver(yeni_yer: Node3D) -> Node3D:
 	player.release_both()
+	if _yuk_tw:      # ele gelirken bırakılan parçayı hareket zeminin altına çekiyordu
+		_yuk_tw.kill()
+		_yuk_tw = null
 	if _held == null or not is_instance_valid(_held):
 		return null
 	var yuk := _held.get_node_or_null("Yuk") as Node3D

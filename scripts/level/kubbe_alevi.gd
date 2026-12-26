@@ -8,7 +8,6 @@ extends Node3D
 ##   ek [{yer, guc, menzil}] (uzaktaki kalabalığa düşen kızıllık; yer eteğe göre)
 
 const Flame := preload("res://scripts/level/flame.gd")
-const Kabuk := preload("res://scripts/level/ayasofya.gd")
 
 const ORTAK := """
 float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -143,6 +142,22 @@ func ek_isik(yer: Vector3, guc := 2.6, menzil := 22.0) -> void:
 	_ek.append([l, guc])
 
 
+## Basık yarım küre, dış yüzü görünür (hiçbir mekânın dosyasına bağlı değil: parça tek başına taşınır)
+func _kabuk(dilim: int, kat: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in dilim:
+		for j in kat:
+			var q: Array[Vector3] = []
+			for c: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+				var a := TAU * c.x / dilim
+				var e := PI * 0.5 * c.y / kat
+				q.append(Vector3(cos(e) * sin(a), sin(e) * basik, cos(e) * cos(a)) * yari)
+			for s: int in [0, 2, 1, 0, 3, 2]:
+				st.add_vertex(q[s])
+	return st.commit()
+
+
 func _kat(ad: String, kod: String, ag: Mesh, sira: int, degerler: Dictionary) -> void:
 	var sh := Shader.new()
 	sh.code = kod
@@ -180,7 +195,7 @@ func _yap(kasnak: Dictionary, menzil: float) -> void:
 				halka.add_vertex(q)
 		for q: Vector3 in [a * kr + y0, b * kr + y1, b * kr + y0, a * kr + y0, a * kr + y1, b * kr + y1]:
 			serit.add_vertex(q)
-	_kat("ortu", ORTU, Kabuk.shell_mesh(yari, basik, 0.0, TAU, 0.0, PI * 0.5, 64, 20, true), 1, {"basik": basik})
+	_kat("ortu", ORTU, _kabuk(64, 20), 1, {"basik": basik})
 	_kat("halka", HALKA, halka.commit(), 2, {"yari": yari * 1.007, "yuk": yari * basik * 0.992})
 	if not kasnak.is_empty():
 		_kat("kasnak", KASNAK, serit.commit(), 1, {"pencere": float(kasnak.get("pencere", 40)), "yari": kr, "orta": (y0.y + y1.y) * 0.5 + 0.035})
