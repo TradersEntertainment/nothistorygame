@@ -1370,6 +1370,7 @@ func set_stamina(v: float, on: bool, tired: bool) -> void:
 func set_underwater(on: bool) -> void:
 	_underwater.visible = on
 	Audio.set_underwater(on)
+	(load("res://scripts/player/yuzme.gd") as GDScript).call("sis", self, on)      # suyun altı bulanık
 
 
 ## "Bütçe yetmedi" haritası: ok çizilir, Hikmet yorum yapar.
@@ -2173,10 +2174,29 @@ signal chain_done
 
 
 func say_chain(lines: Array) -> void:
+	await soz_akisi(lines)
+
+
+## say_chain'in tarifli hâli: söz oyuncu serbestken akar, sıra ve ses aynıdır. satırlar: [[konuşan, anahtar], [konuşan, anahtar, Callable]]
+## (Callable satır başlarken çağrılır: el hareketi, bir yere vurma). opts:
+##   "konusan": Node3D, "menzil": 9.0   oyuncu ondan bu kadar uzaklaştıysa SIRADAKİ satır bekler, dönünce sürer (söz kaybolmaz)
+##   "bekle": Callable -> bool          true döndükçe sıradaki satır bekler (yoldas durup oyuncuyu beklerken: func(): return y.bekliyor)
+##   "is": true                         söz akarken oyuncunun E'si işindir, sözü geçmez (ekranda [E] istemi olmayan iş)
+## Bölüm akışı söz bitmeden ilerlemesin: `await hud.soz_akisi(...)` ya da sonradan `await hud.soz_bitsin()`.
+func soz_akisi(lines: Array, opts := {}) -> void:
 	_chain_running += 1
+	var is_once := konusurken_is
+	if opts.get("is", false):
+		konusurken_is = true
 	for l: Array in lines:
+		while not GameState.autotest and not _zincir_kes and _soz_beklesin(opts):
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 		if _zincir_kes:
 			break
+		if l.size() > 2 and (l[2] as Callable).is_valid():
+			(l[2] as Callable).call()
 		# Konuşanın ağzı oynasın (bölümlerin _h/_t yardımcılarındaki gibi)
 		var who := find_speaker(l[0])
 		var mouth := who != null and is_instance_valid(who) and "talking" in who
@@ -2185,10 +2205,35 @@ func say_chain(lines: Array) -> void:
 		await say(l[0], l[1], true)
 		if mouth and is_instance_valid(who):
 			who.set("talking", false)
+	if opts.get("is", false):
+		konusurken_is = is_once
 	_chain_running -= 1
 	if _chain_running == 0:
 		_zincir_kes = false
 	chain_done.emit()
+
+
+## Ana sahnenin bir repliği zincirin bitmesini bekliyor: uzaklaşan oyuncu artık beklenmez (yoksa ikisi de beklerdi)
+var _zincir_beklenen := 0
+
+
+func _soz_beklesin(opts: Dictionary) -> bool:
+	if _zincir_beklenen > 0:
+		return false
+	var b: Callable = opts.get("bekle", Callable())
+	if b.is_valid() and bool(b.call()):
+		return true
+	var k = opts.get("konusan")
+	if not is_instance_valid(k):
+		return false
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	return pl != null and pl.global_position.distance_to((k as Node3D).global_position) > float(opts.get("menzil", 9.0))
+
+
+## Akan söz (ve açık replik) bitene dek bekler: bölümün akışı bundan sonra ilerler
+func soz_bitsin() -> void:
+	while is_inside_tree() and (_chain_running > 0 or line_open):
+		await get_tree().process_frame
 
 
 ## Yürürken süren konuşma bırakılır: oyuncu birine yanaşıp onunla konuşmaya başladı (kişinin önünde sözün bitmesini
@@ -2243,8 +2288,10 @@ func ses_durum() -> Array:
 
 func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	if not _from_chain:
+		_zincir_beklenen += 1
 		while _chain_running > 0:
 			await get_tree().process_frame
+		_zincir_beklenen -= 1
 	# Başka bir replik açıksa (beklenmeden başlatılmış ya da ayrı bir akıştan) o bitene dek sırada bekler: üstüne binip
 	# sesini kesiyor, altyazısını karıştırıyordu (ses denetimi: 20'de Giustiniani, 39O'da kasabalı). En çok 30 sn.
 	var queued := 0.0
