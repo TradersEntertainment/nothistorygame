@@ -62,7 +62,7 @@ var fatih: Person
 var zaganos: Person
 var urban: Person
 var kadri: Person
-var nihat: Node3D
+var nihat: Person
 var muhafizlar: Array[Person] = []
 var _bakan: Array[Person] = []         # sancakların dibinde göğe bakan erler
 var _canta: Node3D
@@ -70,7 +70,6 @@ var _urban_w: Walker
 var _urban_yolda := false
 var _kutu_geldi := false
 var _golge_mat: ShaderMaterial
-var _golge_kisi: Person
 var _golge_tw: Tween
 var cam: TespitCam
 var cut: Camera3D
@@ -180,35 +179,36 @@ func _build() -> void:
 	add_child(cut)
 
 
-## Görünmez Nihat: kendi biçiminde (fötrüyle) bir hava titremesi; ardındaki görüntüyü kırar, kenarları ışır. İç içe kapsül ve
-## küreydi, dronun gözünün önünde cam şişe gibi duruyordu.
-func _ghost() -> Node3D:
-	var g := Node3D.new()
+## Görünmez Nihat: kendi biçiminde (fötrüyle) saydam bir hava titremesi, yalnız kenarları ışır. İç içe kapsül ve küreydi,
+## dronun gözünün önünde cam şişe gibi duruyordu.
+func _ghost() -> Person:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_always, shadows_disabled;
-uniform sampler2D ekran : hint_screen_texture, filter_linear, repeat_disable;
+render_mode unshaded, blend_mix, cull_back, depth_draw_always, shadows_disabled, fog_disabled;
 uniform float strength = 0.55;
 void fragment() {
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
 	float dalga = 0.75 + 0.25 * sin(TIME * 6.0 + VERTEX.y * 11.0);
-	vec3 arka = textureLod(ekran, SCREEN_UV - NORMAL.xy * 0.045 * dalga, 0.0).rgb;
-	ALBEDO = mix(arka * 1.06, vec3(0.85, 0.95, 1.0), clamp(f * strength * dalga, 0.0, 0.9));
-	ALPHA = 1.0;
+	float k = clamp(f * strength * dalga * 1.5, 0.0, 1.0);
+	ALBEDO = mix(vec3(0.10, 0.15, 0.20), vec3(0.85, 0.95, 1.0), k);
+	ALPHA = mix(0.20 * dalga, 0.95, k);
 }"""
 	_golge_mat = ShaderMaterial.new()
 	_golge_mat.shader = sh
-	_golge_kisi = Person.new((PortraitLooks.LOOKS["SPK_NIHAT"] as Dictionary).duplicate())
-	for m in ["no_chat", "no_talk", "no_audit", "no_yield", "no_block", "no_ground", "no_unclip", "airborne"]:
-		_golge_kisi.set_meta(m, true)
-	_golge_kisi.rotation.y = PI      # kök -z'ye bakar (look_at), kişi +z'ye
-	g.add_child(_golge_kisi)
+	var g := Person.new((PortraitLooks.LOOKS["SPK_NIHAT"] as Dictionary).duplicate())
+	for m in ["no_chat", "no_talk", "no_audit", "no_yield", "no_block", "no_ground", "no_unclip", "airborne", "geri_yuru"]:
+		g.set_meta(m, true)
 	return g
+
+
+func _golge_bak(p: Vector3) -> void:
+	var d := p - nihat.global_position
+	nihat.rotation = Vector3(0, atan2(d.x, d.z), 0)
 
 
 ## Model sonradan giyildiği için her görünüşte yeniden boyanır
 func _golge_boya() -> void:
-	for c in _golge_kisi.find_children("*", "GeometryInstance3D", true, false):
+	for c in nihat.find_children("*", "GeometryInstance3D", true, false):
 		var gi := c as GeometryInstance3D
 		if gi.material_override != _golge_mat:
 			gi.material_override = _golge_mat
@@ -217,8 +217,7 @@ func _golge_boya() -> void:
 
 ## Elini öne (ya da verilen yere) uzatır
 func _golge_uzan(sn: float, yer := Vector3.INF) -> void:
-	var h := yer if yer != Vector3.INF else nihat.global_transform * Vector3(0.12, 1.45, -0.75)
-	Stage.reach(_golge_kisi, h, sn)
+	Stage.reach(nihat, yer if yer != Vector3.INF else nihat.global_transform * Vector3(-0.12, 1.45, 0.75), sn)
 
 
 ## Son uçuşta üstünden geçilen birliklerin sancağı ve dibinde bir er (kuş gelince göğü gösterir)
@@ -902,6 +901,7 @@ func _kazana_yuru() -> void:
 ## Kuşa bakmaya herkes kazanın başına gelir; oyuncu da kendi koşar. F_SOUP ve U_SOUP kazanın başında söylenir (Urban kuşu
 ## 45 m öteden görmeden anlatıyordu)
 func _kazan_basina() -> void:
+	_hold_remote(false)      # kuş çorbada: kumanda cebe girer, el boş yumruk kalmaz
 	var l: Array[Person] = [fatih, zaganos, urban, muhafizlar[0], muhafizlar[1]]
 	if GameState.autotest:
 		player.global_position = _gy(Vector3(-18.3, 0, -7.5)) + Vector3(0, 0.05, 0)
@@ -939,44 +939,57 @@ func _kazan_basina() -> void:
 
 
 var _kepce: Node3D
+var _parca: Node3D
 
 
-## Urban kepçeyi kazana daldırır, kuşun erimiş çarkını çıkarıp gösterir
+## Erimiş motor ve bükülmüş kol
+func _erimis_parca() -> Node3D:
+	var pc := Node3D.new()
+	var o := preload("res://scripts/level/ofis.gd").new()
+	var is_ := Color("1d1a17")
+	o.torna(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3.ZERO), [[0.0, 0.0], [0.040, 0.003], [0.043, 0.023], [0.031, 0.050], [0.0, 0.054]], is_, 14, "parlak")
+	o.boru(Vector3(0.0, 0.030, 0.0), Vector3(0.08, 0.075, 0.03), 0.012, is_.lightened(0.08), "mat", 8)
+	o.boru(Vector3(0.08, 0.075, 0.03), Vector3(0.19, 0.05, 0.08), 0.010, is_.lightened(0.08), "mat", 8)
+	o.kur(pc)
+	return pc
+
+
+## Urban kepçeyi kazana daldırır, erimiş çarkı çıkarır, eline alıp Sultan'a gösterir; kepçe kazanda kalır
 func _urban_kepce() -> void:
 	urban.face_toward(_gy(CAULDRON))
 	_kepce = urban.give_tool("ladle", {"aim": _gy(CAULDRON) + Vector3(-0.1, 1.2, 0.0), "aim_world": true})
 	if _kepce == null:
 		return
-	await get_tree().create_timer(0.1 if GameState.autotest else 1.3, false).timeout
+	await get_tree().create_timer(0.1 if GameState.autotest else 1.5, false).timeout
 	Audio.sfx("splash", -14.0)
-	# Erimiş motor ve bükülmüş kol: kepçenin çukurunda
-	var pc := Node3D.new()
-	_kepce.add_child(pc)
-	pc.position = Vector3(0.0, 0.03, float(_kepce.get_meta("len", 0.62)))
-	var o := preload("res://scripts/level/ofis.gd").new()
-	var is_ := Color("1d1a17")
-	o.torna(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3.ZERO), [[0.0, 0.0], [0.024, 0.002], [0.026, 0.014], [0.019, 0.030], [0.0, 0.033]], is_, 12, "parlak")
-	o.boru(Vector3(0.0, 0.018, 0.0), Vector3(0.05, 0.045, 0.02), 0.008, is_.lightened(0.08), "mat", 8)
-	o.boru(Vector3(0.05, 0.045, 0.02), Vector3(0.115, 0.03, 0.05), 0.007, is_.lightened(0.08), "mat", 8)
-	o.kur(pc)
-	urban.set_activity("")
-	_kepce.remove_meta("tool_aim_world")
-	_kepce.set_meta("tool_aim", Vector3(0.12, 1.32, 0.95))
+	var kalan := _kepce.duplicate() as Node3D
+	add_child(kalan)
+	kalan.global_transform = _kepce.global_transform
+	kalan.create_tween().tween_property(kalan, "global_position:y", kalan.global_position.y - 0.12, 0.3)
+	urban.set_activity("")      # elindeki alet bununla bırakılır
+	_parca = _erimis_parca()
+	urban.hold_item(_parca, false, false)
 	urban.face_toward(fatih.global_position.lerp(player.global_position, 0.35))
-	await get_tree().create_timer(0.1 if GameState.autotest else 0.5, false).timeout
+	await get_tree().create_timer(0.1 if GameState.autotest else 0.6, false).timeout
 
 
 ## Parçayı kazana geri bırakır (kalanı Nihat çıkaracak: D43O_N_END_SOUP)
 func _urban_birak() -> void:
 	urban.face_toward(_gy(CAULDRON))
-	if not is_instance_valid(_kepce):
+	if not is_instance_valid(_parca):
 		return
-	_kepce.set_meta("tool_aim", _gy(CAULDRON) + Vector3(-0.1, 1.2, 0.0))
-	_kepce.set_meta("tool_aim_world", true)
-	await get_tree().create_timer(0.7, false).timeout
-	if is_instance_valid(_kepce):
-		_kepce.queue_free()
-		Audio.sfx("splash", -16.0)
+	await get_tree().create_timer(0.05 if GameState.autotest else 0.5, false).timeout
+	var bas := _parca.global_position if is_instance_valid(_parca) else urban.global_position + Vector3(0, 1.2, 0)
+	urban.release_item()
+	var p := _erimis_parca()
+	add_child(p)
+	p.global_position = bas
+	var son := _gy(CAULDRON) + Vector3(-0.1, 1.0, 0.0)
+	var tw := p.create_tween()
+	tw.tween_method(func(u: float) -> void: p.global_position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.35, 0), 0.0, 1.0, 0.5)
+	await tw.finished
+	p.queue_free()
+	Audio.sfx("splash", -16.0)
 
 
 func _end_talk() -> void:
@@ -1374,7 +1387,7 @@ func _spin(angle: float, secs: float) -> void:
 
 func _ghost_at(p: Vector3, secs := 3.5, ground := true) -> void:
 	nihat.global_position = Vector3(p.x, CampDay.height(p.x, p.z) if ground else p.y, p.z)
-	nihat.look_at(Vector3(player.global_position.x, nihat.global_position.y, player.global_position.z) + Vector3(0.001, 0, 0), Vector3.UP)
+	_golge_bak(player.global_position)
 	nihat.visible = true
 	_golge_boya()
 	if _golge_tw:
@@ -1401,7 +1414,7 @@ func _nihat_yaklas() -> void:
 		var ileri := -c.basis.z
 		var o := c.origin + ileri * lerpf(3.8, 0.95, smoothstep(0.35, 1.25, t))
 		nihat.global_position = o - Vector3(0, 1.42, 0)
-		nihat.look_at(Vector3(c.origin.x, nihat.global_position.y, c.origin.z) + Vector3(0.001, 0, 0), Vector3.UP)
+		_golge_bak(c.origin)
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
