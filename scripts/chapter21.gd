@@ -1127,8 +1127,14 @@ func _tunnel_fight(dondu: bool) -> void:
 		_lagim_yuru(jan, [TUN + Vector3(0.4, 0, KOL_Z + 1.6), TUN + Vector3(0.45, 0, -TUN_LEN - 2.0)], 3.3)
 	var soz: Array = [] if dondu else [["SPK_TOLGA", "D21_T_SHOUT"]]
 	hud.say_chain(soz + [["SPK_NOVOMINER", "D21_M_SHOUT"], ["SPK_JANISSARY", "D21_J_ATTACK", kos]])
+	var vardi := GameState.autotest
 	while hud.chain_busy():
 		await get_tree().process_frame
+		if not vardi and player.global_position.z > TUN.z - TUN_LEN + 7.2:
+			# Grant'in yanına vardı: dönüp gediğe bakar (8 sn boş tünel ağzına bakıyor, arbede arkasında geçiyordu)
+			vardi = true
+			hud.set_objective("")
+			_goster(_face.global_position + Vector3(0, 1.2, 0), 0.6)
 	# "Yere yat!": oyuncu kendi yatar (eskiden kendiliğinden çöküyordu). Yatmayanı patlama yere serer, yüzü ise bulanır.
 	hud.say_chain([["SPK_GRANT", "D21_G_POT"]])
 	_goster(_face.global_position + Vector3(0, 1.2, 0), 0.5)
