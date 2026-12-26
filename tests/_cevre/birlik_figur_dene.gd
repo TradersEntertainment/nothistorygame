@@ -138,15 +138,23 @@ func _sagla(f, ad: String) -> void:
 			if i == int(q[1]) - 1:
 				for p in al:
 					boylar = Vector2(minf(boylar.x, p.y), maxf(boylar.y, p.y))
-			var ea := INF
-			for p in al:
-				ea = minf(ea, p.y)
-			yer_en = Vector2(minf(yer_en.x, ea), maxf(yer_en.y, ea))
+			if i == 0 or i == int(q[1]) / 2 or i == int(q[1]) - 1:
+				# Yere basış bütün gövde köşelerinden (seyrek örnek en alçağı kaçırıyor)
+				var ea := INF
+				for v in kose.size():
+					if int(ke[v * 4]) < f.govde:
+						var y := 0.0
+						for j in 4:
+							if ag[v * 4 + j] > 0.0:
+								var m := o + int(ke[v * 4 + j]) * 12 + 4
+								y += (d[m] * kose[v].x + d[m + 1] * kose[v].y + d[m + 2] * kose[v].z + d[m + 3]) * ag[v * 4 + j]
+						ea = minf(ea, y)
+				yer_en = Vector2(minf(yer_en.x, ea), maxf(yer_en.y, ea))
 			for p in al:
 				if p.y < 0.12:
 					ayak = Vector2(minf(ayak.x, p.z), maxf(ayak.y, p.z))
 		liste += "%s:%d/%.2fs/%.2f%s " % [k, q[1], q[3], en, (" (" + nerede + ")") if en > 0.35 else ""]
-		if yer_en.y > 0.09 or yer_en.x < -0.05:
+		if yer_en.y > 0.06 or yer_en.x < -0.05:
 			liste += "[yer %.2f..%.2f] " % [yer_en.x, yer_en.y]
 			if not atli:
 				kusur.append("%s %s yere basmiyor %.2f..%.2f" % [ad, k, yer_en.x, yer_en.y])

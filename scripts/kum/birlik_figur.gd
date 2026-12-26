@@ -16,7 +16,7 @@ const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 const Isik := preload("res://scripts/level/isik.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const Talim := preload("res://scripts/kum/birlik_talim.gd")
-const SURUM := 8
+const SURUM := 10
 const FPS := 12.0
 const BOY_EN_AZ := 0.95
 const BOY_PAY := 0.1
@@ -42,7 +42,7 @@ const TEMEL := {
 	"dur": {"tur": "rig", "n": 61, "d": true, "isin": 2.0},
 	"yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.45},
 	"kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6},
-	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6},
+	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6, "n": 15},
 	"comel": {"tur": "poz", "sn": 1.6, "n": 20, "p": [[0.0, DUZ], [0.14, COMUK], [0.86, COMUK], [1.0, DUZ]]},
 	"irkil": {"tur": "poz", "sn": 0.6, "n": 9, "p": [[0.0, DUZ], [0.28, IRK], [0.55, IRK], [1.0, DUZ]]},
 	"sevin": {"tur": "poz", "sn": 1.1, "n": 14, "d": true, "p": [[0.0, COS_B], [0.35, COS_A], [0.6, COS_A], [1.0, COS_B]]},
@@ -258,7 +258,8 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	if bol:
 		p.remove_from_group("persons")      # birkaç kare sahnede kalır: kimse onu kişi saymasın
 		await tree.process_frame
-	var parca := _parcalar(s)
+	s["bol"] = bol
+	var parca: Parca = await _parcalar(s)
 	var tarif: Dictionary = TEMEL.duplicate()
 	tarif.merge(TAKIM[takim(silah)], true)
 	if tanim.has("dur_sn"):
@@ -280,7 +281,7 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 			talim.yap("nisan", 0.0)
 			talim._process(0.0)
 			agiz = p.global_transform.affine_inverse() * (talim.agiz() as Vector3)
-		var r := _klip(s, parca, t)
+		var r: Array = await _klip(s, parca, t)
 		var vs := 0.45
 		if t["tur"] == "ual":
 			vs = LimbAnim.hit_time(str(t["k"])) / maxf(LimbAnim.length(str(t["k"])), 0.01)
@@ -304,6 +305,29 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	return ham
 
 
+## Kare payı: kademeli pişirmede bir karede en çok birkaç ms çalışılır
+const PAY_US := 5000
+
+static func _nefes(s: Dictionary) -> void:
+	if Time.get_ticks_usec() - int(s.get("t0", 0)) > PAY_US:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		s["t0"] = Time.get_ticks_usec()
+
+
+## Köşe işleri: kademeli pişirmede ayrı iş parçacığında (ağ ve doku dizileri önceden ana iş parçacığında alınmış olur)
+static func _yurut(isler: Array[Callable], bol: bool) -> void:
+	var hepsi := func() -> void:
+		for i: Callable in isler:
+			i.call()
+	if not bol:
+		hepsi.call()
+		return
+	var no := WorkerThreadPool.add_task(hepsi)
+	while not WorkerThreadPool.is_task_completed(no):
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	WorkerThreadPool.wait_for_task_completion(no)
+
+
 ## Kemikler: [modelin deri bağları…, eşya ağları…]; köşeler bir kez
 static func _parcalar(s: Dictionary) -> Parca:
 	var p: Person = s["p"]
@@ -314,21 +338,23 @@ static func _parcalar(s: Dictionary) -> Parca:
 	var byz := GDeriPisir.beyaz_uv(str(g.ad))
 	var ton := GDeriPisir.ton_rengi(p)
 	var o := Parca.new()
+	var isler: Array[Callable] = []
 	for c in g.model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null or mi.has_meta("kucak_ortusu"):
 			continue
-		_derili(o, mi, skel, func(u: Vector2) -> Vector2: return Vector2(u.x, (ust_ + u.y * float(GDeriPisir.DOKU)) / boy_), ton)
-	o.son = o.v.size()
+		_derili(o, isler, mi, skel, func(u: Vector2) -> Vector2: return Vector2(u.x, (ust_ + u.y * float(GDeriPisir.DOKU)) / boy_), ton)
 	o.beyaz = byz
 	var dm := GDeriPisir.malzeme(str(g.ad)) as BaseMaterial3D
-	if dm != null and dm.albedo_texture != null:
-		o.doku = dm.albedo_texture.get_image()
-		if o.doku != null:
-			o.doku = o.doku.duplicate()
-			if o.doku.is_compressed():
-				o.doku.decompress()
-			o.doku.resize(maxi(1, o.doku.get_width() / 2), maxi(1, o.doku.get_height() / 2), Image.INTERPOLATE_BILINEAR)
+	var dim: Image = dm.albedo_texture.get_image() if dm != null and dm.albedo_texture != null else null
+	isler.append(func() -> void:
+		o.son = o.v.size()
+		if dim != null:
+			var im: Image = dim.duplicate()
+			if im.is_compressed():
+				im.decompress()
+			im.resize(maxi(1, im.get_width() / 2), maxi(1, im.get_height() / 2), Image.INTERPOLATE_BILINEAR)
+			o.doku = im)
 	# Elindekiler: her ağ kendi kemiği
 	for c in p.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
@@ -336,17 +362,33 @@ static func _parcalar(s: Dictionary) -> Parca:
 			continue
 		if mi.mesh == null or g.model.is_ancestor_of(mi) or (not mi.is_visible_in_tree() and not _talim_parcasi(mi, s)):
 			continue
-		var no: int = o.bag.size() + o.esya.size()
-		var once: int = o.n.size()
+		var yuzler: Array[Callable] = []
 		for si in mi.mesh.get_surface_count():
-			_esya_yuzey(o, mi, si, no, byz)
-		if o.n.size() > once:
-			o.esya.append(mi)
+			_esya_yuzey(o, yuzler, mi, si, byz)
+		isler.append(func() -> void:
+			var once: int = o.n.size()
+			for y: Callable in yuzler:
+				y.call()
+			if o.n.size() > once:
+				o.esya.append(mi))
+	isler.append(_taban_sec.bind(o))
+	await _yurut(isler, s["bol"])
 	return o
 
 
+## Yere oturtmada bakılan köşeler: yalnız çizilenlerden (dizinde geçmeyen artık köşe kişiyi havada bırakıyordu)
+static func _taban_sec(o: Parca) -> void:
+	var gv := {}
+	for k in o.i:
+		if k < o.son:
+			gv[k] = true
+	var l := gv.keys()
+	for j in range(0, l.size(), maxi(1, l.size() / 900)):
+		o.taban.append(l[j])
+
+
 ## Derili ağın köşeleri; uv: doku yerini çevirir, ton: köşe rengi (alfa işaretleri korunur)
-static func _derili(o: Parca, mi: MeshInstance3D, skel: Skeleton3D, uvc: Callable, ton: Color) -> void:
+static func _derili(o: Parca, isler: Array[Callable], mi: MeshInstance3D, skel: Skeleton3D, uvc: Callable, ton: Color) -> void:
 	var b0: int = o.bag.size()
 	for b in mi.skin.get_bind_count():
 		var bi := mi.skin.get_bind_bone(b)
@@ -357,74 +399,105 @@ static func _derili(o: Parca, mi: MeshInstance3D, skel: Skeleton3D, uvc: Callabl
 		var arr := mi.mesh.surface_get_arrays(si)
 		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
 			continue
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
-		var kc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
-		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
-		var bpv := bo.size() / maxi(v.size(), 1)
-		var taban: int = o.n.size()
-		for k in v.size():
-			o.v.append(v[k])
-			o.n.append(nr[k] if nr.size() > k else Vector3.UP)
-			var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
-			o.c.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))
-			o.u.append(uvc.call(uv[k] if uv.size() > k else Vector2.ZERO))
-			# En ağır 4 kemik
-			var ag := []
-			for j in bpv:
-				if we[k * bpv + j] > 0.0:
-					ag.append([we[k * bpv + j], bo[k * bpv + j] + b0])
-			if ag.size() > 4:
-				ag.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
-				ag.resize(4)
-			var top := 0.0
-			for a: Array in ag:
-				top += a[0]
-			for j in 4:
-				o.b.append(float(ag[j][1]) if j < ag.size() else 0.0)
-				o.w.append(float(ag[j][0]) / top if j < ag.size() and top > 0.0 else 0.0)
-		for k in ix:
-			o.i.append(taban + k)
+		isler.append(_deri_isle.bind(o, arr, b0, uvc, ton))
+
+
+static func _deri_isle(o: Parca, arr: Array, b0: int, uvc: Callable, ton: Color) -> void:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var kc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+	var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var bpv := bo.size() / maxi(v.size(), 1)
+	var taban: int = o.n.size()
+	for k in v.size():
+		o.v.append(v[k])
+		o.n.append(nr[k] if nr.size() > k else Vector3.UP)
+		var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
+		o.c.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))
+		o.u.append(uvc.call(uv[k] if uv.size() > k else Vector2.ZERO))
+		# En ağır 4 kemik
+		var ag := []
+		for j in bpv:
+			if we[k * bpv + j] > 0.0:
+				ag.append([we[k * bpv + j], bo[k * bpv + j] + b0])
+		if ag.size() > 4:
+			ag.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			ag.resize(4)
+		var top := 0.0
+		for a: Array in ag:
+			top += a[0]
+		for j in 4:
+			o.b.append(float(ag[j][1]) if j < ag.size() else 0.0)
+			o.w.append(float(ag[j][0]) / top if j < ag.size() and top > 0.0 else 0.0)
+	for k in ix:
+		o.i.append(taban + k)
 
 
 static func _talim_parcasi(mi: MeshInstance3D, s: Dictionary) -> bool:
 	return s["talim"] != null and s["talim"]._harbi != null and s["talim"]._harbi.is_ancestor_of(mi)
 
 
-static func _esya_yuzey(o: Parca, mi: MeshInstance3D, si: int, no: int, byz: Vector2) -> void:
+static func _esya_yuzey(o: Parca, isler: Array[Callable], mi: MeshInstance3D, si: int, byz: Vector2) -> void:
 	var arr := mi.mesh.surface_get_arrays(si)
 	if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
 		return
 	var mt := mi.get_active_material(si) as BaseMaterial3D
 	if mt != null and (mt.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or mt.albedo_color.a < 0.99):
 		return
+	var srgb: bool = mt == null or mt.vertex_color_is_srgb
+	var kose_renk: bool = mt == null or mt.vertex_color_use_as_albedo
+	var taban := mt.albedo_color if mt != null else Color(0.6, 0.6, 0.6)
+	var im: Image = mt.albedo_texture.get_image() if mt != null and mt.albedo_texture != null and arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array else null
+	isler.append(_esya_isle.bind(o, arr, im, taban, kose_renk, srgb, byz))
+
+
+static func _esya_isle(o: Parca, arr: Array, im: Image, taban: Color, kose_renk: bool, srgb: bool, byz: Vector2) -> void:
+	var no: int = o.bag.size() + o.esya.size()
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 	var vc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
 	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
 	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 	# Eşyanın dokusu köşelere işlenir (tek malzeme, tek çizim)
-	var im: Image = null
-	if mt != null and mt.albedo_texture != null and not uv.is_empty():
-		im = mt.albedo_texture.get_image()
-		if im != null:
-			im = im.duplicate()
-			if im.is_compressed():
-				im.decompress()
-			im.resize(256, 256, Image.INTERPOLATE_BILINEAR)
-	var taban := mt.albedo_color if mt != null else Color(0.6, 0.6, 0.6)
+	if im != null:
+		im = im.duplicate()
+		if im.is_compressed():
+			im.decompress()
+		im.resize(256, 256, Image.INTERPOLATE_BILINEAR)
+	# Köşenin rengi çevresindeki üçgenlerin doku ortalamasıdır (tek piksel alınınca az köşeli mızrak sapında elin kararttığı yer
+	# bütün sapa yayılıyordu)
+	var top := PackedVector3Array()
+	var say := PackedInt32Array()
+	if im != null:
+		top.resize(v.size())
+		say.resize(v.size())
+		var ince := 5 if ix.size() < 6000 else 2      # üçgen başına örnek: ince(ince+1)/2
+		for t in range(0, ix.size() - 2, 3):
+			var ua := uv[ix[t]]
+			var ub := uv[ix[t + 1]]
+			var uc := uv[ix[t + 2]]
+			for a in ince:
+				for b in ince - a:
+					var ka := (a + 0.34) / ince
+					var kb := (b + 0.33) / ince
+					var q := ua * ka + ub * kb + uc * (1.0 - ka - kb)
+					var px := im.get_pixel(clampi(int(fposmod(q.x, 1.0) * 256.0), 0, 255), clampi(int(fposmod(q.y, 1.0) * 256.0), 0, 255)).srgb_to_linear()
+					for j in 3:
+						top[ix[t + j]] += Vector3(px.r, px.g, px.b)
+						say[ix[t + j]] += 1
 	var bas: int = o.n.size()
 	for k in v.size():
 		o.v.append(v[k])
 		o.n.append(nr[k] if nr.size() > k else Vector3.UP)
 		var c := taban.srgb_to_linear()
 		if im != null:
-			c *= im.get_pixel(clampi(int(fposmod(uv[k].x, 1.0) * 256.0), 0, 255), clampi(int(fposmod(uv[k].y, 1.0) * 256.0), 0, 255)).srgb_to_linear()
-		elif vc.size() > k and (mt == null or mt.vertex_color_use_as_albedo):
-			c *= vc[k].srgb_to_linear() if mt == null or mt.vertex_color_is_srgb else vc[k]
+			var or_ := top[k] / maxf(say[k], 1.0)
+			c *= Color(or_.x, or_.y, or_.z)
+		elif vc.size() > k and kose_renk:
+			c *= vc[k].srgb_to_linear() if srgb else vc[k]
 		o.c.append(Color(c.r, c.g, c.b, 1.0))
 		o.u.append(byz)
 		o.b.append_array(PackedFloat32Array([no, 0, 0, 0]))
@@ -468,15 +541,6 @@ static func _taban(parca: Parca, mats: Array[Transform3D]) -> float:
 	var V := parca.v
 	var B := parca.b
 	var W := parca.w
-	if parca.taban.is_empty():
-		# Yalnız çizilen köşeler (dizinde geçmeyen artık köşe kişiyi havada bırakıyordu)
-		var gv := {}
-		for k in parca.i:
-			if k < parca.son:
-				gv[k] = true
-		var l := gv.keys()
-		for j in range(0, l.size(), maxi(1, l.size() / 900)):
-			parca.taban.append(l[j])
 	var lo := INF
 	for k in parca.taban:
 		var y := 0.0
@@ -554,8 +618,9 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 	if bol:
 		p.remove_from_group("persons")
 		await tree.process_frame
-	var bp := _parcalar(s)
-	var ap := _parca_at(hm)
+	s["bol"] = bol
+	var bp: Parca = await _parcalar(s)
+	var ap: Parca = await _parca_at(hm, bol)
 	var klipler := {}
 	var bs: Array[PackedFloat32Array] = []
 	var asat: Array[PackedFloat32Array] = []
@@ -563,7 +628,7 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 		var t: Dictionary = ATLI[ad]
 		if bol:
 			await tree.process_frame
-		var r := _klip_atli(s, h, bp, ap, t)
+		var r: Array = await _klip_atli(s, h, bp, ap, t)
 		klipler[ad] = [bs.size(), (r[0] as Array).size(), bool(t.get("d", false)), r[2], r[3], 0.45]
 		bs.append_array(r[0])
 		asat.append_array(r[1])
@@ -587,13 +652,16 @@ static func _paket(aglar: Array, satirlar: Array[PackedFloat32Array]) -> Diction
 	return {"aglar": aglar, "gen": gen, "boy": satirlar.size(), "piksel": im.get_data()}
 
 
-static func _parca_at(hm: HayvanModel) -> Parca:
+static func _parca_at(hm: HayvanModel, bol: bool) -> Parca:
 	var o := Parca.new()
+	var isler: Array[Callable] = []
 	for c in hm.model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh != null and mi.skin != null:
-			_derili(o, mi, hm.skel, func(u: Vector2) -> Vector2: return u, Color.WHITE)
-	o.son = o.v.size()
+			_derili(o, isler, mi, hm.skel, func(u: Vector2) -> Vector2: return u, Color.WHITE)
+	isler.append(func() -> void: o.son = o.v.size())
+	isler.append(_taban_sec.bind(o))
+	await _yurut(isler, bol)
 	return o
 
 
@@ -659,6 +727,8 @@ static func _klip_atli(s: Dictionary, h: Horse, bp: Parca, ap: Parca, t: Diction
 			(s["gonder"] as Array).append(kt)
 		o1.append(_yazi(m1, lo))
 		o2.append(_yazi(m2, lo))
+		if s["bol"]:
+			await _nefes(s)
 	if ek > 0:
 		_dikis(o2, n, ek)
 		_dikis(o1, n, ek, s)
@@ -711,6 +781,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				if talim != null and t.has("talim"):
 					talim._process(dt)
 				out.append(_satir(s, parca))
+				if s["bol"]:
+					await _nefes(s)
 			_dikis(out, n, ek, s)
 			if talim != null:
 				talim.yuruyor = false
@@ -724,6 +796,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				for _a in (8 if i == 0 else 4):
 					la._process(0.2)
 				out.append(_satir(s, parca))
+				if s["bol"]:
+					await _nefes(s)
 			if dongu:
 				out[n - 1] = out[0]
 			yol = float(t.get("hiz", 0.0)) * sn
@@ -740,6 +814,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				for _a in 3:
 					r.update(5.0, false, false)
 				out.append(_satir(s, parca))
+				if s["bol"]:
+					await _nefes(s)
 			r.poz_ek = []
 			r.activity = ""
 			p.rotation = Vector3.ZERO
@@ -759,6 +835,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				if yay:
 					yay.rotation.x = lerpf(yay.rotation.x, 1.45 if r.activity != "" else 0.0, 0.42)
 				out.append(_satir(s, parca))
+				if s["bol"]:
+					await _nefes(s)
 			r.activity = ""
 		"hamle":
 			r.lock = 0
@@ -771,6 +849,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 					mh.yaz(p, sp, float(t.get("egim", 0.02)))
 					r.update(0.3, false, false)
 				out.append(_satir(s, parca))
+				if s["bol"]:
+					await _nefes(s)
 			mh.k = 0.0
 			mh.yaz(p, sp, 0.0)
 			MizrakHamle.birak(p, sp)
@@ -803,6 +883,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				if t.has("tetik") and i == 1:
 					talim.ates("ates")
 				out.append(_satir(s, parca))
+				if s["bol"]:
+					await _nefes(s)
 			if ek > 0:
 				_dikis(out, n, ek, s)
 	return [out, sn, yol]
@@ -932,13 +1014,15 @@ static func _aglar(parca: Parca, ilk: PackedFloat32Array) -> Array:
 	for l in UCGEN.size():
 		var pay := mini(es.size() / 3, int(ESYA_UCGEN[l]))
 		var hd := maxi(200, int(UCGEN[l]) - pay)
-		var g := _yakin(dikisli, hd)
+		var g := _yakin(dikisli, hd, dv)
 		var boya := false
 		if l >= 2 and not dikissiz.is_empty() and g.size() > hd * 3 * 1.4:
 			# Doku adaları dikişten birleşince karışır (mozaik): uzakta renk dokudan köşeye işlenir
-			g = _yakin(dikissiz, hd)
-			boya = true
-		out.append(_sikistir(parca, g, _yakin(esya, pay), boya))
+			var g2 := _yakin(dikissiz, hd, dv)
+			if g2.size() < g.size() * 0.8:
+				g = g2
+				boya = true
+		out.append(_sikistir(parca, g, _yakin(esya, pay, dv), boya))
 	return out
 
 
@@ -953,14 +1037,34 @@ static func _lodlar(arr: Array, ix: PackedInt32Array, dikisli: bool) -> Array:
 	return o
 
 
-## Hedef üçgene en yakın (oranca) basamak; hedefin yarısından seyreği alınmaz
-static func _yakin(l: Array, hd: int) -> PackedInt32Array:
+## Boyun dörtte birlik kuşaklarında yüzey alanı (sadeleşen ağda bacak ya da gövde eksilmiş mi)
+static func _kusak(v: PackedVector3Array, ix: PackedInt32Array, alt: float, boy: float) -> Vector4:
+	var a := Vector4.ZERO
+	for t in range(0, ix.size() - 2, 3):
+		var p := v[ix[t]]
+		var q := v[ix[t + 1]]
+		var r := v[ix[t + 2]]
+		a[clampi(int(((p.y + q.y + r.y) / 3.0 - alt) / boy * 4.0), 0, 3)] += (q - p).cross(r - p).length()
+	return a
+
+
+## Hedef üçgene en yakın (oranca) basamak; hedefin yarısından seyreği ve bir kuşağında yüzeyin yarısı eksileni alınmaz
+static func _yakin(l: Array, hd: int, v: PackedVector3Array) -> PackedInt32Array:
 	if l.is_empty():
 		return PackedInt32Array()
 	var iyi: PackedInt32Array = l[0]
 	var en := INF
+	var alt := INF
+	var ust := -INF
+	for k in iyi:
+		alt = minf(alt, v[k].y)
+		ust = maxf(ust, v[k].y)
+	var tam := _kusak(v, iyi, alt, maxf(ust - alt, 0.01))
 	for ix: PackedInt32Array in l:
 		var t := float(ix.size()) / 3.0
+		var ku := _kusak(v, ix, alt, maxf(ust - alt, 0.01))
+		if ku.x < tam.x * 0.5 or ku.y < tam.y * 0.5 or ku.z < tam.z * 0.5 or ku.w < tam.w * 0.5:
+			continue
 		if t < hd * 0.5:
 			continue
 		var u := absf(log(maxf(t, 1.0) / maxf(hd, 1.0)))
