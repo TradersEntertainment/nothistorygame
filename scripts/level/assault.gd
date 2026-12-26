@@ -671,12 +671,15 @@ static func _poly_len(path: Array) -> float:
 	return l
 
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 ## Surun önündeki arazinin yüksekliği (LandWalls ve SiegeField'in kesiti): karşı duvardan hendeğe atlar (dibi -3),
 ## iç yamaçtan çıkar, korkuluğun (z 18.8–19.6, 1.4 m) üstünden atlar, sur dibindeki sete (y 0) varır. Gediğin önünde
 ## korkuluk yıkıktır: molozun dış basamaklarına ve hendeğe dökülen dile (LandWalls.tongue_y) basar.
 ## Eskiden hendeğin üstünde yer seviyesinde yürüyor, hendek duvarının ve korkuluğun içinden geçiyorlardı; karşı
 ## duvarın içinden eğik iniyorlardı.
 static func ground_y(x: float, z: float) -> float:
+	if YerSor.zemin.is_valid():      # surdan başka bir arazi: bölüm kendi zeminini verdi
+		return float(YerSor.zemin.call(x, z))
 	if SurSet.etkin != null and not SurSet.etkin.eski_mi:
 		return SurSet.etkin.zemin_y(x, z)
 	return _ground_y_eski(x, z)

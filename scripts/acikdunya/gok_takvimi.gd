@@ -9,6 +9,37 @@ extends RefCounted
 const ENLEM := 41.01
 const BOYLAM := 28.97
 const DT_SN := 250.0            # 1453'te yer saati ile düzgün saat arasındaki fark (sn)
+
+## Başka yer, başka yıl: yer_ayarla(self, 50.68, 4.41, {"yil": 1815, "gregoryen": true, "dt_sn": 12.0}). Gök hesabı aynen çalışır.
+## Kuran düğüm ağaçtan çıkınca yukarıdaki değerlere döner.
+static var yer_enlem := ENLEM
+static var yer_boylam := BOYLAM
+static var yer_dt := DT_SN
+static var satir_yili := 1453          # BOLUM satırlarının yılı (satırda dördüncü sayı varsa o)
+static var gregoryen := false          # BOLUM satırlarının takvimi (1582'den sonra batıda Gregoryen)
+static var _sahip := 0
+
+
+static func yer_ayarla(sahip: Node, p_enlem: float, p_boylam: float, ek := {}) -> void:
+	yer_enlem = p_enlem
+	yer_boylam = p_boylam
+	yer_dt = float(ek.get("dt_sn", DT_SN))
+	satir_yili = int(ek.get("yil", 1453))
+	gregoryen = bool(ek.get("gregoryen", false))
+	_db.clear()
+	_sahip = sahip.get_instance_id()
+	sahip.tree_exiting.connect(_yer_birak.bind(_sahip), CONNECT_ONE_SHOT)
+
+
+static func _yer_birak(kim: int) -> void:
+	if kim == _sahip:
+		yer_enlem = ENLEM
+		yer_boylam = BOYLAM
+		yer_dt = DT_SN
+		satir_yili = 1453
+		gregoryen = false
+		_db.clear()
+		_sahip = 0
 const AY_AD := ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
 ## Bölümün AÇILIŞ günü ve saati: kartında yazan (UI_CH*_SUB) ve kurduğu ışık. Söz saate, güneşin yüksekliğiyle çevrildi: 29 (güneş 34°,
@@ -54,6 +85,34 @@ static func gun(g: int, ay: int, yil := 1453) -> int:
 	return g + (153 * m + 2) / 5 + 365 * y + y / 4 - 32083
 
 
+## Gregoryen takvimindeki günün sıra sayısı (15 Ekim 1582'den sonrası; 18 Haziran 1815 → 2384143)
+static func gun_gregoryen(g: int, ay: int, p_yil: int) -> int:
+	@warning_ignore("integer_division")
+	var a := (14 - ay) / 12
+	var y := p_yil + 4800 - a
+	var m := ay + 12 * a - 3
+	@warning_ignore("integer_division")
+	return g + (153 * m + 2) / 5 + 365 * y + y / 4 - y / 100 + y / 400 - 32045
+
+
+## Sıra sayısı → [gün, ay, yıl] (Gregoryen takvimi)
+@warning_ignore("integer_division")
+static func tarih_gregoryen(j: int) -> Array:
+	var a := j + 32044
+	var b := (4 * a + 3) / 146097
+	var c := a - 146097 * b / 4
+	var d := (4 * c + 3) / 1461
+	var e := c - 1461 * d / 4
+	var m := (5 * e + 2) / 153
+	return [e - (153 * m + 2) / 5 + 1, m + 3 - 12 * (m / 10), 100 * b + d - 4800 + m / 10]
+
+
+## Bölüm satırının [gün, ay, saat, yıl?] takvim günü: yerin takvimiyle
+static func satir_gunu(v: Array) -> int:
+	var y: int = v[3] if v.size() > 3 else satir_yili
+	return gun_gregoryen(v[0], v[1], y) if gregoryen else gun(v[0], v[1], y)
+
+
 ## Sıra sayısı → [gün, ay, yıl] (Jülyen takvimi)
 @warning_ignore("integer_division")
 static func tarih(j: int) -> Array:
@@ -65,7 +124,7 @@ static func tarih(j: int) -> Array:
 
 
 static func tarih_yazi(j: int) -> String:
-	var t := tarih(j)
+	var t := tarih_gregoryen(j) if gregoryen else tarih(j)
 	return "%d %s %d" % [t[0], AY_AD[t[1]], t[2]]
 
 
@@ -81,19 +140,19 @@ static func satir(b: String, son := false) -> Array:
 ## Bölümün [takvim günü, saati]; bilinmiyorsa []. son: bölümün bittiği an
 static func bolum_vakti(b: String, son := false) -> Array:
 	var v := satir(b, son)
-	return [gun(v[0], v[1]), float(v[2])] if not v.is_empty() else []
+	return [satir_gunu(v), float(v[2])] if not v.is_empty() else []
 
 
 # ------------------------------------------------------------------ gök
 
 static func _jc(j: int, saat: float) -> float:      # Jülyen yüzyılı (evrensel saat)
-	return (float(j) - 2451545.5 + (saat - BOYLAM / 15.0) / 24.0) / 36525.0
+	return (float(j) - 2451545.5 + (saat - yer_boylam / 15.0) / 24.0) / 36525.0
 
 
 ## Yerin yıldız saati (derece)
 static func yildiz_saati(j: int, saat: float) -> float:
-	var d := float(j) - 2451545.5 + (saat - BOYLAM / 15.0) / 24.0
-	return fposmod(280.46061837 + 360.98564736629 * d + BOYLAM, 360.0)
+	var d := float(j) - 2451545.5 + (saat - yer_boylam / 15.0) / 24.0
+	return fposmod(280.46061837 + 360.98564736629 * d + yer_boylam, 360.0)
 
 
 ## Yıldız küresi: ekvator takımından (x ilkbahar noktası, z gök kutbu) dünyaya (kuzey −Z, doğu +X, yukarı +Y)
@@ -103,7 +162,7 @@ static func dondur(j: int, saat: float) -> Basis:
 
 static func _dondur(ys: float) -> Basis:
 	var t := deg_to_rad(ys)
-	var f := deg_to_rad(ENLEM)
+	var f := deg_to_rad(yer_enlem)
 	var sf := sin(f)
 	var cf := cos(f)
 	# sütunlar: ekvatorun üç ekseninin (doğu, yukarı, −kuzey) karşılığı
@@ -148,7 +207,7 @@ static func _ay(t: float) -> Vector3:
 ## dünya yönü) — tutulma yokken uzaktadır. tutulma: gölgeye giren çap payı (0 yok, 1 tam)
 static func gok(j: int, saat: float) -> Dictionary:
 	var t := _jc(j, saat)
-	var td := t + DT_SN / 86400.0 / 36525.0
+	var td := t + yer_dt / 86400.0 / 36525.0
 	var eg := deg_to_rad(23.439291 - 0.0130042 * t)
 	var gu := _gunes(td)
 	var ay := _ay(td)

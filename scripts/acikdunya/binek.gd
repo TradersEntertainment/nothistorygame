@@ -984,9 +984,13 @@ func _zemin(d: float) -> void:
 			_saglam = s
 
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
+## Su mu: bu ata verilen su_sor > bölümün suyu (level/yer_sor.gd) > 1453'ün suyu
 func _su(p: Vector3) -> bool:
 	if su_sor.is_valid():
 		return bool(su_sor.call(p))
+	if YerSor.su.is_valid():
+		return bool(YerSor.su.call(p))
 	return Audio.step_surface != "water" and _dunya_su(p)
 
 

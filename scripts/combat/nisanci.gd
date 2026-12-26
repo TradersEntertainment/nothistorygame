@@ -700,10 +700,11 @@ func _yer_y(p: Vector3, yedek: float) -> float:
 	return yedek if is_nan(y) else y
 
 
-## Bir noktanın zemini. Kara surları sahnesinde hesaptan (hendek, dolgu, moloz; çarpışması olmayan arazi de var), başka her
+const YerSor := preload("res://scripts/level/yer_sor.gd")
+## Bir noktanın zemini. Bölüm kendi zeminini verdiyse o (level/yer_sor.gd). Kara surları sahnesinde hesaptan (hendek, dolgu, moloz; çarpışması olmayan arazi de var), başka her
 ## sahnede ışınla: parça hangi bölüme, hangi oyuna konursa konsun oradaki yere göre çalışır. yedek: altında yer yoksa
 static func zemin_y(ctx: Node3D, p: Vector3, yedek: float) -> float:
-	if SurSet.etkin != null or ctx.get_tree().get_first_node_in_group("land_walls") != null:
+	if YerSor.zemin.is_valid() or SurSet.etkin != null or ctx.get_tree().get_first_node_in_group("land_walls") != null:
 		return Assault.ground_y(p.x, p.z)
 	var y := Unclip.floor_y(ctx, p, 1.2, 60.0)
 	return yedek if is_nan(y) else y
