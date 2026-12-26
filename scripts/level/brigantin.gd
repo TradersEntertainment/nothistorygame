@@ -121,6 +121,7 @@ static func carpisma(g: Node3D) -> void:
 	var boy := kic - bas
 	var deck := Props.solid(g, Vector3(en, 0.2, boy + 0.3), Vector3(0, y - 0.1, orta), Color("a8845a"))
 	deck.get_child(0).visible = false
+	deck.set_meta("adim", "wood")
 	# Üstü görünen tahta güverteyle aynı yükseklikte: görünen zeminin çarpışmasıdır. İşaretsizken Unclip.floor_y
 	# bunu zemin saymıyor, yana çekilen tayfayı küpeşte üstüne koyuyordu (CI 0.99.140, 19: VISAUDIT float).
 	deck.set_meta("ground", true)

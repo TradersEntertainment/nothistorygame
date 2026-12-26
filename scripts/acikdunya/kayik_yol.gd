@@ -370,7 +370,9 @@ static func iskele_kur(parent: Node3D, o: Ortam, ad: String, kiyi: Vector3, yon:
 	for i in n:
 		kz.append(lerpf(-boy * 0.5 + 0.35, boy * 0.5 - 0.3, float(i) / (n - 1)))
 	DON.iskele(kok, Vector3.ZERO, en, boy, kz, absi(ad.hash()) % 40)
-	Mutfak.kati(kok, Vector3(en, 0.3, boy), Vector3(0, -0.15, 0)).set_meta("ground", true)
+	var kt := Mutfak.kati(kok, Vector3(en, 0.3, boy), Vector3(0, -0.15, 0))
+	kt.set_meta("ground", true)
+	kt.set_meta("adim", "wood")
 	var yaw := kok.global_rotation.y + PI      # burnu açığa
 	for sx: float in [1.0, -1.0]:
 		var kazik := Vector3(sx * (en * 0.5 + 0.02), 0.16, float(kz[n - 1]))

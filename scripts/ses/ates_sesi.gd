@@ -83,15 +83,17 @@ func _tara() -> void:
 
 func _yak(d: Node3D, yer: Vector3, boy: float) -> void:
 	var k := d.get_instance_id()
+	var db := minf(float(AYAR["db"]) + float(AYAR["db_boy"]) * log(maxf(boy, 0.1)) / log(10.0), float(AYAR["db_ust"]))
 	if not _calan.has(k):
 		var t := Node3D.new()
 		add_child(t)
-		var p: AudioStreamPlayer3D = Audio.loop_at("yangin" if boy >= float(AYAR["buyuk"]) else "ates", t, float(AYAR["sus"]))
+		var p: AudioStreamPlayer3D = Audio.loop_at("yangin" if boy >= float(AYAR["buyuk"]) else "ates", t, db)
 		if p == null:
 			t.queue_free()
 			return
+		p.volume_db = float(AYAR["sus"])      # yumuşak girer
 		p.remove_from_group("ates_dongu")      # bu parçanın kendi sesi; elle kurulan döngü sayılmaz
 		p.pitch_scale = clampf(1.12 - 0.08 * boy, 0.86, 1.1)
 		_calan[k] = [t, p, 0.0, d]
 	(_calan[k][0] as Node3D).global_position = yer
-	_calan[k][2] = minf(float(AYAR["db"]) + float(AYAR["db_boy"]) * log(maxf(boy, 0.1)) / log(10.0), float(AYAR["db_ust"]))
+	_calan[k][2] = db

@@ -60,6 +60,7 @@ func at(local: Vector3) -> Vector3:
 func _ground() -> void:
 	# Meydanın kum zemini: çevreden biraz yüksek, katı (eğimli ovada ya da kaldırımda düz talim alanı)
 	var g := Props.solid(self, Vector3(24.0, 0.3, 28.0), Vector3(0, -0.13, -1.0), SAND)
+	g.set_meta("adim", "sand")
 	if Talim.acik():
 		(g.get_child(0) as Node3D).visible = false
 		Talim.zemin(self, Vector2(12.0, 14.0), Vector3(0, 0, -1.0), RING)

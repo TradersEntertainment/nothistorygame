@@ -157,6 +157,7 @@ static func build_kynegion(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	# kum zemin
 	var sand := Props.solid(c.root, Vector3(rx * 1.35, 0.1, rz * 1.35), Vector3(0, 0.05, 0), Color.WHITE)
 	Props.set_pattern(sand, Color("cdb88a"), "flagstone")
+	sand.set_meta("adim", "sand")
 	# güney yarı: kademeli oturma sıraları; her parça tam bitişik yamuk prizma (dışbükey), parçalar köşe paylaşır: aralık yok
 	var ring_step := 0.12
 	for t in tiers:

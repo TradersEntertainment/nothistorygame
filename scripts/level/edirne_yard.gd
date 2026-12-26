@@ -292,6 +292,7 @@ func _height_body(x0: float, x1: float, z0: float, z1: float, step: float) -> vo
 	cs.shape = hm
 	cs.scale = Vector3.ONE * step
 	body.position = Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
+	body.set_meta("adim", "soft")      # dökümhane avlusu: çiğnenmiş toprak
 	body.add_child(cs)
 	add_child(body)
 

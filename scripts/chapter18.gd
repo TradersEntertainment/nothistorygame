@@ -128,6 +128,7 @@ func _build() -> void:
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + World1453.BRIDGE_W + 3.0)], false)
 	var ground := Props.solid(self, Vector3(120, 1.0, 40), Vector3(0, -0.2, SHORE_Z - 20.0), Color.WHITE)
 	ground.get_child(0).visible = false
+	ground.set_meta("adim", "sand")
 	# ASCI 44: şev suya doğru YÜKSELİYORDU (kıyıyla arasında ince bir su şeridi kalıyordu); kıyı düzünden suya iner, 2,9 m'de su altına girer
 	# (düz levhaydı) kıvrımlı kenarlı, suya doğru ıslanan kumsal; kenarda gelip giden köpük
 	var kum := Node3D.new()

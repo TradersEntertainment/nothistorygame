@@ -409,7 +409,7 @@ func _office_life(of: Ofis, o: Vector3) -> void:
 func _build_office() -> void:
 	var o := OFFICE
 	# ASCI 44: oda ve eşya düz kutulardı. Karo halı, asma tavan (gömme panel ışık), doğramalı pencere, gerçek ofis mobilyası (ofis.gd)
-	Props.solid(self, Vector3(20, 0.2, 16), o + Vector3(0, -0.1, 0), Color("6a7280"))
+	Props.solid(self, Vector3(20, 0.2, 16), o + Vector3(0, -0.1, 0), Color("6a7280")).set_meta("adim", "carpet")      # karo halı
 	Ofis.hali(self, o, 20.0, 16.0)
 	Props.box(self, Vector3(20, 0.2, 16), o + Vector3(0, 3.32, 0), Color("e8e8e4"))
 	Ofis.tavan(self, o + Vector3(0, 3.21, 0), 20.0, 16.0)

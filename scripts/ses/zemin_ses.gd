@@ -14,6 +14,7 @@ const ADLAR := [
 	["rubble", ["moloz", "rubble", "gedik", "yikinti", "breach"]],
 	["sand", ["kumsal", "sahil", "kiyizemin", "beach", "shore"]],
 	["mud", ["camur", "mud", "balcik"]],
+	["soft", ["toprak", "hendekrampa"]],
 	["stone", ["kaldirim", "tasyol", "avlu", "sur_", "suryolu", "wall", "tower", "kule", "burc", "saray", "kilise", "ayasofya", "rihtim", "quay", "basamak", "stair"]],
 ]
 ## Malzemenin deseni ya da doku adı → zemin ("" : karar verme)
@@ -67,8 +68,17 @@ static func kati(n: Node) -> String:
 		k = k.get_parent()
 	if z == VARSAYILAN:
 		z = ""
+	if z == "" and not Audio.step_surface in DOGAL and _arazi_mi(n):
+		z = "grass"      # adı ve malzemesi olmayan yükseklik haritası her zaman açık arazidir (taş adımı çalıyordu)
 	n.set_meta("_adim", z)
 	return z if z != "" else Audio.step_surface
+
+
+static func _arazi_mi(n: Node) -> bool:
+	for c in n.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape is HeightMapShape3D:
+			return true
+	return false
 
 
 ## Katının görünen yüzeyi neyse o: kutunun kendi ağı, arazinin üst düğümü ya da Props.make_solid'in eşyası

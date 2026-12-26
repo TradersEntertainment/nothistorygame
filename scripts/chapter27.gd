@@ -533,6 +533,7 @@ func _build_ceremony() -> void:
 	var floor := Props.solid(extra, Vector3(24.0, 0.4, 22.0), CER + Vector3(0, -0.2, 4.0), Color(0, 0, 0, 0))
 	floor.get_child(0).visible = false
 	floor.set_meta("ground", true)
+	floor.set_meta("adim", "soft")
 	# Öğle güneşi: alçak ikindi ışığında evlerin gölgesi masanın ve paşanın üstündeydi, güneş boş kule duvarına vuruyordu
 	for n in galata.get_children():
 		if n is DirectionalLight3D:

@@ -39,7 +39,10 @@ const CHAPTER_AMBIENCE := {"chapter32o": "crowd_camp", "chapter34o": "crowd_camp
 ## Ayak sesi zemini: ordugâh çimen, Büro ve kançılarya ahşap, gerisi taş
 const CHAPTER_STEPS := {"chapter4": "grass", "chapter6": "grass", "chapter7": "grass", "chapter9": "grass", "chapter10": "grass", "chapter10b": "grass", "chapter10z": "grass", "chapter16": "grass",
 	"chapter11": "grass", "chapter3": "office", "chapter10a": "wood", "chapter14": "wood", "chapter12": "wood", "chapter17": "office", "chapter19o": "wood", "chapter22o": "grass", "chapter24o": "grass", "chapter17o": "grass", "chapter18": "wood",
-	"chapter41o": "soft", "chapter42b": "soft"}      # talim meydanları sıkıştırılmış kum
+	"chapter41o": "soft", "chapter42b": "soft",
+	# Açık arazi, toprak altı ve gemi: adı ve malzemesi olmayan katı burada taş değil (ADIM_ZEMIN taraması, 27 Aralık)
+	"chapter8y": "grass", "chapter43o": "grass", "chapter32o": "grass", "chapter10l": "soft", "chapter20o": "soft", "chapter21": "soft", "chapter21o": "soft", "chapter28o": "soft",
+	"chapter33o": "soft", "chapter34o": "soft", "chapter35o": "soft", "chapter36b": "soft", "chapter37o": "soft", "chapter19": "wood", "chapter29": "wood", "chapter29o": "wood"}      # talim meydanları sıkıştırılmış kum
 const MUSIC_DB := -14.0
 const AMBIENCE_DB := -20.0
 
@@ -516,6 +519,7 @@ func loop_at(name: String, at: Node3D, volume_db := -8.0) -> AudioStreamPlayer3D
 	if name in ["yangin", "ates"]:
 		p.add_to_group("ates_dongu")      # ates_sesi.gd aynı ateşi ikinci kez çalmaz
 	p.play(randf() * s.get_length())      # yan yana iki ateş aynı anda aynı çıtırtıyı çalmasın
+	efekt_caldi.emit(name, name, at, volume_db)      # film ve kayıt günlüğünde döngü de görünsün
 	return p
 
 

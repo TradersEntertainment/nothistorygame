@@ -1010,6 +1010,7 @@ func _scaffold() -> void:
 	# 2. kat döşemesi
 	var deck := Props.solid(self, Vector3(12.4, 0.2, z1 - z0), Vector3(-4.0, DECK2_Y - 0.1, (z0 + z1) * 0.5), Color.WHITE)
 	(deck.get_child(0) as Node3D).visible = false
+	deck.set_meta("adim", "wood")
 	deck.set_meta("ground", true)      # görünen döşemeyle aynı yükseklik (Unclip.standable)
 	# Döşeme: yan yana dizilmiş, uçları denk gelmeyen kalaslar; altında üç taşıyıcı sırık (tek parça turuncu levhaydı)
 	var dos: Array = []

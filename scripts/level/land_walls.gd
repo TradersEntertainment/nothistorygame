@@ -1494,6 +1494,7 @@ func _great_gun_model() -> Node3D:
 		Props.set_pattern(dos, Color("7a6a50"), "cobble")
 	else:
 		dos.get_child(0).visible = false
+		dos.set_meta("adim", "soft")
 		var kr := RandomNumberGenerator.new()
 		kr.seed = 1453
 		for i in 17:

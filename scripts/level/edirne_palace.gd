@@ -78,6 +78,7 @@ const C_MARBLE := Color("eeeae0")
 const C_LEAD := Color("6e7884")
 
 const Zemin := preload("res://scripts/level/zemin.gd")
+const ZeminSes := preload("res://scripts/ses/zemin_ses.gd")
 const EdirneDoku := preload("res://scripts/level/edirne_doku.gd")
 
 ## G32: alanların modelleri (hep ya da hiç: biri eksikse alan eski kalemle kurulur)
@@ -246,6 +247,7 @@ func _ground() -> void:
 	# Bahçe: çimen, katı zemin
 	var lawn := Props.solid(self, Vector3(WALL_X * 2.0, 0.2, WALL_Z1 - WALL_Z0), Vector3(0, -0.1, (WALL_Z0 + WALL_Z1) * 0.5), C_LAWN)
 	lawn.get_child(0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lawn.set_meta("adim", "grass")
 	# Yollar: havuzdan dört yöne taş döşeme
 	for p: Array in [[Vector3(0, 0.005, 8.0), Vector3(2.0, 0.02, 9.0)], [Vector3(0, 0.005, -11.0), Vector3(2.0, 0.02, 15.0)],
 			[Vector3(8.5, 0.005, 1.0), Vector3(11.0, 0.02, 2.0)], [Vector3(-8.5, 0.005, -1.0), Vector3(11.0, 0.02, 2.0)],
@@ -1203,6 +1205,7 @@ func _zemin() -> void:
 	# sayılıyordu (Unclip.standable): yerde yürüyen (Walker.ground) avluda basacak zemin bulamıyor, havuz kenarından inen
 	# şehzade 0,3 m yükseklikten yavaşça süzülüyordu (CI 0.99.140, 17 osm: VISAUDIT float walking)
 	lawn.set_meta("ground", true)
+	lawn.set_meta("adim", "grass")      # sarayın çimi; taş yollar aşağıda kendi bölgesi
 	var cim := MeshInstance3D.new()
 	cim.name = "BahceCimi"
 	var cp := PlaneMesh.new()
@@ -1227,6 +1230,7 @@ func _zemin() -> void:
 		var c: Vector3 = p[0]
 		var s: Vector3 = p[1]
 		taslar.append(Rect2(c.x - s.x * 0.5, c.z - s.z * 0.5, s.x, s.z))
+		ZeminSes.bolge(self, "stone", c, Vector3(s.x, 0.6, s.z))
 		if s.x > s.z:      # taşların arası ve kenarı: basılmış toprak
 			_asin_cizgi(Vector2(c.x - s.x * 0.5, c.z), Vector2(c.x + s.x * 0.5, c.z), s.z + 0.3, Zemin.YOL, 1.0)
 		else:

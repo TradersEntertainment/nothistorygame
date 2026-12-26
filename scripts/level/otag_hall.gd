@@ -91,7 +91,7 @@ func _kumas_katisi() -> void:
 		var r := RADIUS * cos(da * 0.5) + 0.12
 		MUTFAK_K.kati(self, Vector3(2.0 * RADIUS * sin(da * 0.5) + 0.1, 5.0, 0.3), Vector3(sin(a) * r, 2.5, cos(a) * r), rad_to_deg(a))
 	# Kapının önündeki yer (OtagDisi'nin görünen zemini) de basılır
-	MUTFAK_K.kati(self, Vector3(60.0, 0.6, 40.0), Vector3(0, -0.3, RADIUS + 23.0))
+	MUTFAK_K.kati(self, Vector3(60.0, 0.6, 40.0), Vector3(0, -0.3, RADIUS + 23.0)).set_meta("adim", "grass")
 	# Otağın yanından arkaya geçilmez (kapıdan girmeden huzura varmış sayılıyor, bezin arkasında donuyordu); basılır yerin
 	# kenarından boşluğa da düşülmez
 	for s: float in [-1.0, 1.0]:
@@ -474,10 +474,12 @@ static func pileli(parent: Node3D, a: Vector3, b: Vector3, y0: float, y1: float,
 func _floor_dokulu() -> void:
 	var fz := Props.solid(self, Vector3(RADIUS * 2 + 2, 0.1, RADIUS * 2 + 4), Vector3(0, -0.05, 1), Color("5a3a24"))
 	fz.get_child(0).visible = false
+	fz.set_meta("adim", "wood")
 	MekanDoku.zemin(self, Vector3(0, 0.001, 1), Vector2(RADIUS * 2 + 2, RADIUS * 2 + 4), "ahsap_doseme", Color(1.15, 1.05, 0.95))
 	var rugs := [[Vector3(0, 0.012, 0.5), Vector2(9.0, 5.0)], [Vector3(-4.6, 0.014, 0), Vector2(5.0, 2.8)], [Vector3(4.6, 0.014, 0), Vector2(5.0, 2.8)]]
 	for r: Array in rugs:
 		var sz: Vector2 = r[1]
+		preload("res://scripts/ses/zemin_ses.gd").bolge(self, "carpet", r[0], Vector3(sz.x, 0.6, sz.y))
 		MekanDoku.kilim(self, (r[0] as Vector3) * Vector3(1, 0, 1) + Vector3(0, 0.002, 0), sz, 90.0)      # bordürü dört kenarda, uçları saçaklı
 
 
