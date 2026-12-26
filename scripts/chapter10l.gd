@@ -1692,7 +1692,7 @@ func _sus_bekle(delta: float) -> void:
 			_mum_boyu()
 			player.shake(0.3)
 			Audio.sfx("cave_in", -12.0, 1.4)
-			Vfx.dust(self, _face.global_position + Vector3(0, 2.0, 0.7), 0.35)
+			_toz(_face.global_position + Vector3(0, 2.0, 0.6), 1.6)
 			if Lagim.acik():
 				_kesek(_face.global_position + Vector3(0.2, 1.9, 0.6), 7)
 	if _sus <= 0.0:
@@ -1831,7 +1831,7 @@ func _kisa_soyle() -> void:
 func _dig() -> void:
 	Audio.sfx("kick_metal", -8.0, 0.6)
 	player.shake(0.25)
-	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.5)
+	_toz(_face.global_position + Vector3(0, 1.1, 0.15), 2.2)      # top top toz öbeği bu yakınlıkta patlamış mısır gibi duruyordu
 	if Lagim.acik():
 		_kesek(_face.global_position + Vector3(0, 1.3, 0.15))
 	_bolum_ac()
@@ -2113,7 +2113,7 @@ func _breakthrough() -> void:
 			var c := Lagim.topak(self, Vector3(randf_range(0.2, 0.42), randf_range(0.15, 0.3), randf_range(0.2, 0.4)), _face.global_position + Vector3(randf_range(-0.9, 0.9), randf_range(0.4, 2.0), 0.1), randf() * 0.25)
 			var ct := create_tween().set_parallel()
 			ct.tween_property(c, "global_position", Vector3(signf(c.global_position.x) * randf_range(0.55, 1.1), 0.08, _face.global_position.z + randf_range(-0.3, 1.2)), randf_range(0.35, 0.6)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, -0.6), 0.5)      # toz duvarın ötesinde (kamerayı kapatıyordu)
+	_toz(_face.global_position + Vector3(0, 1.2, -0.6), 2.6)      # toz duvarın ötesinde (kamerayı kapatıyordu)
 	_drop_pick()
 	_face.visible = false
 	_face.position.y = -20.0
