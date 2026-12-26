@@ -5,7 +5,7 @@ extends Node3D
 ##   koddan: var b := preload("res://scripts/kum/bolum.gd").new(); b.senaryo_yolu = "res://…/ad.senaryo.json"; add_child(b)
 ## Senaryo: {"saha": "ad.json", "ad": "UI_…", "muzik": …, "ambiyans": …, "oyuncu": {"nokta": "baslangic", "fes": true},
 ##   "kisiler": {"asci": "SPK_KADRI"}, "gizli": ["varlık adı"…], "adimlar": [{"tur": …}, …]}   (yollar senaryo dosyasının yanından)
-##   "kareler": [["ad", "göz noktası", "bakılan nokta", bekleme sn]…]  pencereli bot koşusunda çekilecek bakışlar (kare=KLASÖR)
+##   "kareler": [["ad", "göz noktası", "bakılan nokta ya da varlık adı", bekleme sn]…]  pencereli bot koşusunda çekilecek bakışlar (kare=KLASÖR)
 ## Adımlar (TURLER). Hepsinde isteğe bağlı: "hedef": yazı anahtarı, "kayit": true (yenilince buradan başlar)
 ##   git    {nokta | tetik | varlik, yari}                    oyuncu oraya varınca biter
 ##   konus  {kisi, satirlar: [[konuşan, anahtar]…], yaklas}   yaklas (varsayılan true): önce yanına gidip E

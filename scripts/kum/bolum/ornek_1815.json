@@ -662,6 +662,26 @@
     -16
    ],
    "yaw": 0.0
+  },
+  {
+   "ad": "napolyon_onu",
+   "tur": "bakis",
+   "konum": [
+    3.8,
+    0,
+    -7.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "napolyon_yani",
+   "tur": "bakis",
+   "konum": [
+    4.7,
+    0,
+    -2.5
+   ],
+   "yaw": 0.0
   }
  ],
  "tetikler": []
