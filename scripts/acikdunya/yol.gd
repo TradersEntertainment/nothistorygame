@@ -57,6 +57,7 @@ var _geri := {}                # karttan sonra geri konacak yer
 var _donuk := false
 var _bas := Transform3D.IDENTITY      # yolun başı (Yolun başına dön)
 var _saglam := Vector3.INF
+var _engeller: Array = []         # "engel": görevin başında duran büyük eşyanın görünmez katısı (yalnız yoldayken)
 var _yer_yok := false            # yeni bölümde ayağın altı daha katılaşmadı: örtü kapalı, oyuncu yerinde durur
 var _hava := 0.0
 var _govde: Node3D             # durağın E alanı (yol_durak kendi alanını kurmadıysa)
@@ -281,8 +282,16 @@ static func durum_yukle(d: Dictionary) -> void:
 
 # ------------------------------------------------------------------ GameState'in çağırdıkları
 
+## Yeni sahnenin zemini uyanılacak yerden başlayarak katılaşsın (örtü onu bekliyor). Olağan geçişte boş kalır
+static func _zemin_once(yol: String) -> void:
+	var s: Dictionary = TABLO.kimlik(_yuklenen) if _yuklenen != "" else (_d._s if is_instance_valid(_d) and _d._evre in [Evre.M_SERBEST, Evre.ORTU] else {})
+	var bu := not s.is_empty() and _ad(yol) == String(s.get("n", ""))
+	load("res://scripts/world/world_walk.gd").ilk_yer = s["cikis"]["yer"] if bu else Vector3.INF
+
+
 ## Sahne gerçekten değişiyor (change_scene kapıyı geçti)
 static func degisiyor(yol: String) -> void:
+	_zemin_once(yol)
 	var yuk := _yuklenen
 	_yuklenen = ""
 	GameState.son_sonuc = {}      # bölüm yeniden oynanırsa eski sonucu sayılmasın
@@ -433,6 +442,7 @@ func _sifirla() -> void:
 	_bekci = null
 	_geri = {}
 	_govde = null
+	_engel_kaldir()
 	_istem = ""
 	_mesgul = false
 	_erken = false
@@ -667,6 +677,9 @@ func _process(dt: float) -> void:
 
 
 func _m_adim(dt: float) -> void:
+	if not is_instance_valid(_m) and not _mesgul:      # yoldayken menüye dönüldü ya da başka bölüm açıldı: yol biter (kaydı durur)
+		_sifirla()
+		return
 	if not _gecerli(_m) or _mesgul:
 		return
 	_tasi_kurtar(dt)
@@ -857,16 +870,18 @@ func _kuruldu(n: Node) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var bas_t := Time.get_ticks_msec()
+	var kare0 := Engine.get_process_frames()
 	while _n == n and _gecerli(n) and not _yer_oldu(n) and Time.get_ticks_msec() - bas_t < YER_BEKLE:
 		if _yatay(_pl.global_position, _bas.origin) < 2.0:
 			_pl.global_position = _bas.origin
 			_pl.velocity = Vector3.ZERO
 		await get_tree().physics_frame
 	_yer_yok = false
+	load("res://scripts/world/world_walk.gd").ilk_yer = Vector3.INF
 	for w: Node in get_tree().get_nodes_in_group("world_walk"):      # örtü açılıyor: kalanı yürüyeni takmadan sürer
 		if w.get("butce") == ORTU_MS:
 			w.set("butce", load("res://scripts/world/world_walk.gd").BUDGET_MS)
-	print("YOL_YER %s bekledi_ms=%d" % [_s.get("id", ""), Time.get_ticks_msec() - bas_t])
+	print("YOL_YER %s bekledi_ms=%d kare=%d" % [_s.get("id", ""), Time.get_ticks_msec() - bas_t, Engine.get_process_frames() - kare0])
 	if _n != n or not _gecerli(n):
 		return
 	var c: Vector3 = _s["cikis"]["yer"]
@@ -885,6 +900,10 @@ func _kuruldu(n: Node) -> void:
 		for c2: Array in _s.get("hazirla", []):      # bölümün kart sonrası dizdikleri (alay, sedye) oyuncu yoldayken de yerinde dursun
 			if n.has_method(String(c2[0])):
 				n.callv(String(c2[0]), c2.slice(1))
+		for k: Array in _s.get("engel", []):
+			var kt := Props.solid(n, k[1], k[0], Color.WHITE)
+			kt.get_child(0).visible = false
+			_engeller.append(kt)
 		_hedef_koy()
 
 
@@ -898,8 +917,21 @@ func _yer_oldu(n: Node) -> bool:
 	if not suren:
 		return true
 	var c: Vector3 = _s["cikis"]["yer"]
+	var uzay := _pl.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(c + Vector3(0, 2.5, 0), c - Vector3(0, 14.0, 0), 1, [_pl.get_rid()])
-	return not _pl.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	if not uzay.intersect_ray(q).is_empty():
+		return true
+	# Satırda y verilmemişse zemin 2,5 m'den yüksekte olabilir (ışın altından başlıyor, bütün dünyanın bitmesi bekleniyordu):
+	# yukarıdan bakılır, yalnız dünyanın katılaşan zemini sayılır (dam, çadır, ağaç değil)
+	q.from = c + Vector3(0, 60.0, 0)
+	for i in 6:
+		var h := uzay.intersect_ray(q)
+		if h.is_empty():
+			return false
+		if String((h["collider"] as Node).name).begins_with("WalkSolids"):
+			return true
+		q.exclude = q.exclude + [h["rid"]]
+	return false
 
 
 ## Örtü bunu bekler (ortulu_gecis._varis_adim)
@@ -908,6 +940,9 @@ static func yer_hazir() -> bool:
 
 
 func _n_adim(dt: float) -> void:
+	if not is_instance_valid(_n) and not GameState.changing:
+		_sifirla()
+		return
 	if not _gecerli(_n):
 		return
 	_tasi_kurtar(dt)
@@ -916,14 +951,24 @@ func _n_adim(dt: float) -> void:
 	_hedef_tazele(dt)
 	var v: Dictionary = _s["varis"]
 	if is_instance_valid(_at) and _pl.pinned:      # görevin yerine atla girilmez: at yavaşlar, oyuncu iner, son adımları yürür
-		if _at.binili() and _yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) + 7.0:
+		var birak: Dictionary = v.get("in", {})      # dar iş alanı: at girişte bırakılır
+		if _at.binili() and (_yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) + 7.0 \
+				or (not birak.is_empty() and _yatay(_pl.global_position, birak["yer"]) < float(birak.get("r", 6.0)))):
 			_at.in_()
 		return
 	if _yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) and absf(_pl.global_position.y - (v["yer"] as Vector3).y) < 3.0:
 		_varis()
 
 
+func _engel_kaldir() -> void:
+	for k: Variant in _engeller:
+		if is_instance_valid(k):
+			(k as Node).queue_free()
+	_engeller.clear()
+
+
 func _varis() -> void:
+	_engel_kaldir()
 	var hud := _hud
 	var n := _n
 	_fark_yaz()
@@ -1091,7 +1136,12 @@ func _icerik(on: bool) -> void:
 			if on and y.has_signal("bitti") and not y.is_connected("bitti", _kazanc):
 				y.connect("bitti", _kazanc)
 	if on and "karsilasma" in ic and ResourceLoader.exists("res://scripts/acikdunya/karsilasma.gd"):
-		_kars = load("res://scripts/acikdunya/karsilasma.gd").kur(_hud, _s.get("karsilasma", {}))
+		var ka: Dictionary = (_s.get("karsilasma", {}) as Dictionary).duplicate()
+		var hy := (_m if _evre == Evre.M_SERBEST else _n).get_node_or_null("HalicYolu")
+		if hy != null:
+			ka["aday"] = Callable(hy, "olay_yerleri")
+			ka["uzak"] = 120.0
+		_kars = load("res://scripts/acikdunya/karsilasma.gd").kur(_hud, ka)
 		_kars.call("ac", true)
 		for sig: String in ["bitti", "odul"]:
 			if _kars.has_signal(sig):
@@ -1153,12 +1203,16 @@ func _iz_ac(on: bool) -> void:
 	kok.add_child(_tarif)
 	_tarif.call("baslat", _hud)
 	_tarif.call("taraf", String(_s.get("taraf", "osmanli")))
+	if _evre == Evre.N_YOLU:
+		for k: String in _s.get("kapi", []):      # N'nin kendi kurduğu geçit (18'in köprü başı): ağda kapalı durur, iz yanından dolaşıyordu
+			_tarif.call("kapi", k, true)
 	_tarif.call("hedef_ver", _s["durak" if _evre == Evre.M_SERBEST else "varis"]["yer"], 5.0)
 
 
 # ------------------------------------------------------------------ yer
 
-func _gecerli(sahne: Node) -> bool:
+## Tipsiz: silinmiş sahne tipli parametreye giremez, her karede hata basıyordu
+func _gecerli(sahne: Variant) -> bool:
 	return is_instance_valid(sahne) and sahne.is_inside_tree() and is_instance_valid(_pl) and _pl.is_inside_tree() and is_instance_valid(_hud)
 
 

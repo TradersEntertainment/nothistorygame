@@ -219,6 +219,9 @@ func _draw_view() -> void:
 	if tex:
 		var tr_rect := Rect2(_to_view(Vector2.ZERO), Vector2(MapView.W, MapView.H) * _scale())
 		v.draw_texture_rect(tex, tr_rect, false)
+		var ust := MapView.sokaklar()
+		if not ust.is_empty():
+			v.draw_texture_rect(ust[0], Rect2(_to_view(ust[1].position), ust[1].size * _scale()), false)
 		v.draw_rect(tr_rect, Color(INK, 0.8), false, 2.0)
 	var k := clampf(_zoom / 2.0, 0.8, 1.5)
 	# Bölge adları

@@ -130,6 +130,46 @@ static func texture() -> Texture2D:
 	return _tex
 
 
+## Yeni şehrin sokakları, evleri, bostanları: haritanın üstüne binen saydam resim ve haritadaki yeri (piksel): [Texture2D, Rect2].
+## Kaynağı şehrin 2 m'lik doluluk ızgarası (IstSokak.occ): ekranda kurulan sokak neredeyse haritada da orada. Arka planda bir
+## kez boyanır; hazır değilse ya da yeni şehir yoksa [].
+const USTU := {1: Color(0.95, 0.91, 0.80, 0.95), 2: Color(0.62, 0.44, 0.33, 0.9), 3: Color(0.45, 0.36, 0.29, 0.55), 5: Color(0.66, 0.69, 0.47, 0.7),
+	6: Color(0.83, 0.70, 0.55, 0.6)}
+static var _ustu: ImageTexture
+static var _ustu_no := 0             # hangi sokak düzeninin resmi
+static var _ustu_is: Array = []      # [görev, kutu, düzenin kimliği]
+
+static func sokaklar() -> Array:
+	if not v2:
+		return []
+	var s: IstSokak = IstSehir.sokak
+	if s == null or s.streets.is_empty() or s.nx <= 0 or s.occ.size() != s.nx * s.nz:
+		return []
+	var no := s.get_instance_id()
+	if not _ustu_is.is_empty() and WorkerThreadPool.is_task_completed(_ustu_is[0]):
+		WorkerThreadPool.wait_for_task_completion(_ustu_is[0])
+		_ustu = ImageTexture.create_from_image(_ustu_is[1][0])
+		_ustu_no = _ustu_is[2]
+		_ustu_is = []
+	if _ustu_no == no:
+		return [_ustu, Rect2(world_pixel(Vector2(s.x0, s.z0)), Vector2(s.nx, s.nz) * (IstSokak.G / MPP))]
+	if _ustu_is.is_empty():
+		var kutu: Array = []
+		_ustu_is = [WorkerThreadPool.add_task(_ustu_boya.bind(s.occ, s.nx, s.nz, kutu), false, "harita_sokak"), kutu, no]
+	return []
+
+
+static func _ustu_boya(occ: PackedByteArray, nx: int, nz: int, kutu: Array) -> void:
+	var renk := PackedInt64Array()
+	for k in 256:
+		renk.append((USTU.get(k, Color(0.76, 0.60, 0.47, 0.0)) as Color).to_abgr32())      # boş hücre: kenarı karartmayan saydam toprak
+	var d := PackedByteArray()
+	d.resize(occ.size() * 4)
+	for i in occ.size():
+		d.encode_u32(i * 4, renk[occ[i]])
+	kutu.append(Image.create_from_data(nx, nz, false, Image.FORMAT_RGBA8, d))
+
+
 ## Dünya (x, z) → haritanın pikseli
 static func world_pixel(p: Vector2) -> Vector2:
 	if _kuzey_eksi_z():

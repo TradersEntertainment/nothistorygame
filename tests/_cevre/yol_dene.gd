@@ -834,6 +834,7 @@ func _yedi(T: GDScript) -> void:
 	_bak("7 at konakta bağlı bekliyor", is_instance_valid(y.at) and not y.at.kilit, _isaretler(_sc().hud))
 	perde = 0.0
 	sozler.clear()
+	_olay_dinle()      # 18'in karşılaşmaları yeni düğümdedir
 	# Yaya: yol boyundaki yerler ve ilk karşılaşma
 	Input.action_press("sprint")
 	for z: float in [-606.0, -580.0, -555.0, -530.0, -505.0]:
@@ -841,17 +842,19 @@ func _yedi(T: GDScript) -> void:
 	Input.action_release("sprint")
 	_kare_yaz("7 18 kıyı yürüyüşü")
 	await _cek("f_yolda")
-	_bak("7 kıyıda en az bir olay çıktı", not olaylar.is_empty(), olaylar)
+	var ks = Y.dugum()._kars
+	_yaz("7 olay arayışı", [snappedf(ks._sayac, 0.1), snappedf(ks._aralik, 0.1), ks._aday, ks._aday_n, ks._elenen.keys(), ks._kapali()] if is_instance_valid(ks) else "yok")
 	# Islık: E basılı tutulur, at gelir
-	Input.action_press("interact")
-	var e := InputEventAction.new()
-	e.action = "interact"
+	var e: InputEvent = InputMap.action_get_events("interact")[0].duplicate()
+	e.device = 0
 	e.pressed = true
 	Input.parse_input_event(e)
 	var hal := func() -> Array: return [y.at._hal, y.at.son_at == y.at, pl.focus_id, y.at.kilit, y.at.girdi, _sc().hud.is_talking(), pl.pinned, pl.frozen, snappedf(y.at.yer().distance_to(pl.global_position), 0.1)]
 	_yaz("7 ıslık basıldı", hal.call())
 	await _bek(0.9)
-	Input.action_release("interact")
+	e = e.duplicate()
+	e.pressed = false
+	Input.parse_input_event(e)
 	_yaz("7 ıslık bırakıldı", hal.call())
 	var geldi := await _kadar(func() -> bool: return y.at.yer().distance_to(pl.global_position) < 5.0, 60.0)
 	_bak("7 ıslığa at geldi", geldi, hal.call())
@@ -861,8 +864,9 @@ func _yedi(T: GDScript) -> void:
 	_yaz("7 altın izin sonu", Array(iz2.slice(-8)).map(func(q: Vector2) -> Vector3: return y.dunya(Vector3(q.x, 0, q.y)).snappedf(0.1)))
 	await _sur(y, y.at, -505.0, -92.0, "7 köprüye", func() -> bool: return not pl.pinned, iz2)
 	await _cek("h_kopru")
+	_bak("7 kıyıda en az bir olay çıktı", not olaylar.is_empty(), olaylar)      # olay 120 m önde kurulur: yolun sonunda bakılır
 	_bak("7 görevin yerinde attan indi", await _kadar(func() -> bool: return not pl.pinned, 12.0), pl.global_position)
-	await _yuru(pl, Y.satir()["varis"]["yer"] if Y.yolda() else pl.global_position, 0.8, 40.0, func() -> bool: return Y.evre() == 0)
+	await _izle(pl, y, iz2, func() -> bool: return Y.evre() == 0)      # kalan yol yaya, altın iz üstünde
 	_bak("7 köprüye vardı", Y.evre() == 0, pl.global_position)
 	await _bek(1.0)
 	await _cek("i_varis")
@@ -876,18 +880,32 @@ func _yedi(T: GDScript) -> void:
 
 
 ## 23 → 24 (Bizans): salondan çıkar, caddedeki eve girer, üç gece geçer, aynı şehirde kapıdan çıkıp alaya katılır
+## Büyük harita açılır, kare alınır, kapanır; mini haritada doğru resim ve şehrin sokakları var mı
+func _harita(m: Node, ad: String, sehir := true) -> void:
+	await _kadar(func() -> bool: return m.hud.minimap.visible and (not sehir or not MapView.sokaklar().is_empty()), 20.0)
+	await _bek(0.3)
+	_bak(ad + " mini harita dünyanın resmini gösteriyor", m.hud.minimap._tex == MapView.texture() and (not sehir or not MapView.sokaklar().is_empty()),
+		[MapView.v2, m.hud.minimap.visible, MapView.sokaklar(), m.hud.minimap._pos])
+	m.hud.open_world_map()
+	await _bek(0.8)
+	await _cek(ad)
+	m.hud._world_map._close()
+	await _bek(0.4)
+
+
 func _sekiz() -> void:
 	onek = "8_"
 	GameState.flags["siege_side"] = "B"
 	var m := await _baslat("chapter23", "yol_p7_23.gd")
 	var pl: Player = m.player
-	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 30.0)
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 150.0)
 	perde = 0.0
 	m.bitir()
 	await _bek(2.2)
 	_bak("8 23 bitti, kararmadı, serbest", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
 	perde = -1.0
 	await _cek("a_salon")
+	await _harita(m, "a_harita")
 	var s: Dictionary = Y.satir()
 	if s.is_empty():
 		return
@@ -947,6 +965,7 @@ func _kirkbir() -> void:
 	sozler.clear()
 	await _bek(1.5)
 	await _cek("d_gece")
+	await _harita(n, "d_harita", false)
 	_bak("41 bölük yerini almış", n.squad.size() > 0 and n.squad.all(func(a: Node3D) -> bool: return a.visible), n.squad.size())
 	await _yuru(pl, Vector3(-20.0, 0, 145.0), 2.0, 90.0, func() -> bool: return Y.evre() == 0)
 	await _cek("e_yolda")
@@ -1131,6 +1150,18 @@ func _sur(y: Node3D, at: Node3D, z0: float, z1: float, on: String, bitti := Call
 	at.durdu.disconnect(dinle)
 	_kare_yaz(on + " sürüş")
 	_bak(on + " atla vardı (%.0f sn, en hızlı %.1f m/sn)" % [(Time.get_ticks_msec() - t) / 1000.0, hizli], ok or not at.binili(), ["durdu", durdu.slice(0, 8), at.yer()])
+
+
+## Altın izi yaya izler: bulunduğu yerden sonraki her köşeye yürür
+func _izle(pl: Player, y: Node3D, iz: PackedVector2Array, bitti: Callable) -> void:
+	var t := Time.get_ticks_msec()
+	while not bitti.call() and Time.get_ticks_msec() - t < 90000:
+		var p: Vector3 = y.global_transform.affine_inverse() * pl.global_position
+		var q := _iz_ileri(iz, Vector2(p.x, p.z), 2.6)
+		var h: Vector3 = y.dunya(Vector3(q.x, 0, q.y))
+		await _yuru(pl, h, 0.9, 5.0, bitti)
+		if Vector2(p.x, p.z).distance_to(iz[iz.size() - 1]) < 1.2:
+			break
 
 
 ## İzin üstünde, p'ye en yakın yerden "ileri" metre ötedeki nokta

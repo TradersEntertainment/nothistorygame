@@ -10,6 +10,8 @@ extends Node3D
 ##   bulunur) · gizli (gizlilik bölümünde kapalı; verilmezse bölüm oynanırken true, yolda false) · ag (yol_agi.gd örneği) ·
 ##   zemin Callable(Vector3) → float · yasak Callable(Vector3) → bool · yasam (CityLife) · su_y · sik Vector2(40, 90) ·
 ##   ilk Vector2 (yolun ilk olayı; kısa yolda 40 saniye yürünmüyor, hiç olay çıkmıyordu) ·
+##   aday Callable(yer, ileri, yakin, uzak) → [Vector3…] yolun üstünden denenecek noktalar (dar yolda rastgele nokta yola düşmüyordu) ·
+##   uzak (en çok kaç m ötede kurulur; açık yolda hazırlanırken koşan oyuncu 58 m'nin içine girip olayı düşürmesin) ·
 ##   odul_ver Callable(ad, tur, miktar)
 ## Karşılık: "akce" kese (flags["kese"], yan_is.gd ile aynı) · "ikram" bir avuç leblebi, çanta doluysa akçe · "gonul" Tarih Defteri'nden sayfa.
 ## Kayıt: GameState.flags["karsilasma"] {gorulen, son, kac}; oyuncunun fark etmediği olay görülmüş sayılmaz.
@@ -434,11 +436,18 @@ func gorunur(p: Vector3, boy := 1.5) -> bool:
 	return _isin(cam.global_position, p + Vector3(0, boy, 0)).is_empty() or _isin(cam.global_position, p + Vector3(0, 0.5, 0)).is_empty()
 
 
+func _uzak() -> float:
+	return float(ayar.get("uzak", UZAK))
+
+
 func _adaylar() -> Array:
 	var gp := _pl.global_position
 	var v := Vector3(_pl.velocity.x, 0, _pl.velocity.z)
 	var ileri := v.normalized() if v.length() > 0.8 else -_pl.global_transform.basis.z
 	var out: Array = []
+	var ek: Callable = ayar.get("aday", Callable())
+	if ek.is_valid():
+		out = ek.call(gp, ileri, YAKIN + 4.0, _uzak())
 	var ag = ayar.get("ag")
 	for k in 3:
 		var yon := ileri.rotated(Vector3.UP, randf_range(-0.7, 0.7))
@@ -487,7 +496,7 @@ func _yer_bul(t: Dictionary, gizli := true) -> Dictionary:
 		_liste = _adaylar()
 	var q: Vector3 = _liste.pop_front()
 	var m := Vector2(q.x - _pl.global_position.x, q.z - _pl.global_position.z).length()
-	if m < YAKIN or m > UZAK + 6.0:
+	if m < YAKIN or m > _uzak() + 6.0:
 		return {}
 	var p := _uygun_yer(q, float(t["r"]))
 	if not p.is_finite() or (gizli and m < ACIK_UZAK and gorunur(p)):
@@ -667,9 +676,9 @@ func _kalkar_mi(o: RefCounted) -> void:
 		o.yuru += 0.25
 	if not o.fark and (m < 16.0 or m < FARK and gorunur(en.global_position)):
 		_farket(o)
-	if m <= (BIRAK_BITMIS if o.bitti else (BIRAK if o.yakin or o.yuru > YENI_SURE else BIRAK_YENI)):
+	if m <= (BIRAK_BITMIS if o.bitti else (BIRAK if o.yakin or o.yuru > YENI_SURE else maxf(BIRAK_YENI, _uzak() + 20.0))):
 		return
-	if m < BIRAK_KESIN:
+	if m < maxf(BIRAK_KESIN, _uzak() + 27.0):
 		for n: Node3D in ler:
 			gor = gor or gorunur(n.global_position)
 		gor = gor or gorunur(o.kok.global_position, 0.8)

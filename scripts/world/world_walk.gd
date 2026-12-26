@@ -88,6 +88,7 @@ func _build() -> void:
 	var t0 := Time.get_ticks_msec()
 	var list: Array = []
 	_collect(world, list)
+	var topla := Time.get_ticks_msec() - t0
 	# Önce arazi: yer, üstündeki evlerden ve surlardan önce katılaşır (18'in kıyısında uyanan oyuncu boşluğa düşüyordu)
 	# ve en yakını en önce: oyuncunun bastığı parça ilk karelerde katı olur, örtü boşuna beklemez
 	var arazi := list.filter(func(n: Node) -> bool: return n.has_meta("terrain"))
@@ -98,6 +99,9 @@ func _build() -> void:
 		for n: Node in arazi:
 			uz[n] = _yatay_uzak(n, g)
 		arazi.sort_custom(func(a: Node, b: Node) -> bool: return uz[a] < uz[b])
+	if ilk_yer != Vector3.INF:      # örtü bunu bekliyor: süre nereye gidiyor (YOL_YER satırıyla birlikte okunur)
+		print("WORLDWALK ilk_yer topla_ms=%d parca=%d arazi=%d yakin=%s" % [topla, list.size(), arazi.size(), arazi.slice(0, 4).map(func(n: Node) -> Array:
+			return [String(n.name), snappedf(_yatay_uzak(n, ilk_yer), 0.1), (n as MeshInstance3D).mesh.get_faces().size() / 3 if n is MeshInstance3D else 0])])
 	list = arazi + list.filter(func(n: Node) -> bool: return not n.has_meta("terrain"))
 	var inv := world.global_transform.affine_inverse()
 	var tick := Time.get_ticks_msec()

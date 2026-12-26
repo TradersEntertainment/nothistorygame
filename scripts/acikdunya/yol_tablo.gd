@@ -7,7 +7,8 @@ extends RefCounted
 ##   "durak" {"tur": "cadir"|"ates"|"kapi"|"tekne"|"buro"|"kisi"|"yok", "yer": Vector3, "yon": yaw, "r": 2.2}   yerler DÜNYA konumu
 ##       "yon": çadırda kapının baktığı yön, kapıda (ev) içeri bakış, ateşte oturanın baktığı yön
 ##   "emanet" "camp" (dünya ayakta) | "" (tam kurulum) · "cikis" {"yer", "yon"} N'de uyandığı yer
-##   "varis" {"yer", "r": 3.0, "kart": "varis"|"cikis"}   "cikis": başlık hemen yazar, bölümün kendi yürüyüşü oynanır
+##   "varis" {"yer", "r": 3.0, "kart": "varis"|"cikis", "in": {"yer", "r": 6.0}}   "in": at burada bırakılır, kalanı yürünür (atın
+##       sığmadığı iş alanı); yoksa görevin 7 m önünde inilir · "cikis": başlık hemen yazar, bölümün kendi yürüyüşü oynanır
 ##   "kip" "yaya" · "icerik" ["yan_is", "karsilasma"] · "yazi_m", "yazi_n" hedef yazısının anahtarı ("A|B": A tabloya girene
 ##   dek B), "yazi_bas" (kart "cikis"ken: bölüm kendi hedefini açana dek duran yazı) · "yer_kurali" {} aranan Tolga'nın yolunda (yer_kurali.gd ops) · "ek" {} ortulu_gecis'e
 ##   "hazirla" [["_islev", değer…]] N'nin kart sonrası çağırdığı kurucular: yoldaki oyuncu görevin yerini hazır görür
