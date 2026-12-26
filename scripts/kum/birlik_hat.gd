@@ -6,7 +6,9 @@ extends Node3D
 ## ayar: tur "hat_piyade" · sayi 8 · aralik 0.95 · saf 1 (arka arkaya) · islak 0..1 (ateş almama oranı) · sonuc [her er için "ates" | "ciliz" |
 ##   "cit"; yoksa islak'tan çekilir] · dalga 0.45 (iki er arası sn; 0: birden) · sira "soldan" | "sagdan" (erlerin KENDİ solu) · tohum ·
 ##   doldur_sn 7 · ruzgar [x,y,z] · oyuncuya_bak true (boştaki er yakındaki oyuncuya göz atar) · sungu (süngü takılı mı; yoksa tür verisindeki)
-## Adımlar: tut() hazir() nisan() ates() bosalt() doldur(); hepsi beklenebilir (await). Sinyaller: komut(ad), atti(i, sonuc, agiz, yon), bitti(sayim)
+## izle = oyuncu: namlular (nişanda ve süngüde) onun her hareketini izler, herkes kendi gecikmesiyle; null: sabit hedef
+## ayir(i) → {"kisi", "talim"}: er saftan çıkar (refakat, haberci), katil(q): yerine döner · damla(sn): namlulardan su damlar
+## Adımlar: tut() hazir() sungu() nisan() ates() bosalt() doldur(); hepsi beklenebilir (await). Sinyaller: komut(ad), atti(i, sonuc, agiz, yon), bitti(sayim)
 ## Kuru barutta KURU_CIT kadarı yine ateş almaz (çakmaklı tüfeğin olağan tutukluğu); "sonuc" verilirse zar atılmaz.
 
 const Veri := preload("res://scripts/kum/birlik_veri.gd")
@@ -29,6 +31,9 @@ var sayim := {"ates": 0, "ciliz": 0, "cit": 0}
 var _rng := RandomNumberGenerator.new()
 var _sonuc: Array[String] = []
 var _goz_t := 0.0
+var izle: Node3D                    # namluların izlediği kişi
+var _izle_h: Array[Vector3] = []    # her erin o anki nişan noktası
+var _izle_a: Array[float] = []      # her erin duruş yönü (izleme bitince buraya döner)
 var _sus := 0                       # süren adımın numarası: yeni komut eskisini bırakır
 
 
@@ -111,6 +116,8 @@ func _gec(t: Node, ad: String, sn: float, bekle: float, no: int) -> void:
 	if bekle > 0.0:
 		await _sn(bekle)
 	if is_instance_valid(t) and no == _sus:
+		if ad in ["sungu", "nisan"]:
+			t.kisi.look_target = null      # başka yere bakan er silahını da oraya çevirmesin
 		t.yap(ad, sn)
 
 
@@ -130,6 +137,105 @@ func nisan() -> void:
 	for i in talimler.size():
 		talimler[i].hedef = h + bx * (erler[i].position.x * 0.9)      # hat paralel nişan alır, tek noktaya toplanmaz
 	await _hepsi("nisan", 0.5, 0.25)
+
+
+## Tüfekler kalçada, süngüler karşıdakinde: "dur" ihtarı
+func sungu() -> void:
+	await _hepsi("sungu", 0.38, 0.3)
+
+
+const IZLE_YAY := 0.22             # hat tek noktaya toplanmaz: yan aralığın bu kadarı nişana eklenir
+const IZLE_HIZ := Vector2(2.6, 5.5)      # erden ere: izlemenin çabukluğu
+const IZLE_DON := 0.6              # rad: gövde bundan çok dönmez
+
+
+## Namlular izle'yi izler: nişan noktası ve gövde, herkeste ayrı gecikmeyle
+func _izle_tik(delta: float) -> void:
+	var on := is_instance_valid(izle) and izle.is_inside_tree() and durum in ["sungu", "nisan", "ates"]
+	if not on and _izle_h.is_empty():
+		return
+	if _izle_h.size() != erler.size():
+		_izle_h.clear()
+		_izle_a.clear()
+		for i in erler.size():
+			_izle_h.append(global_transform * Vector3(erler[i].position.x, 1.2, 12.0))
+			_izle_a.append(erler[i].rotation.y)
+	var h := Vector3.ZERO
+	if on:
+		h = izle.global_position + Vector3(0, maxf(0.2, float(izle.get("eye_height")) - 0.42) if "eye_height" in izle else 1.15, 0)
+	var bitti_ := not on
+	for i in erler.size():
+		var hiz := lerpf(IZLE_HIZ.x, IZLE_HIZ.y, float((i * 37) % 10) / 9.0)
+		var a := _izle_a[i]
+		if on:
+			_izle_h[i] = _izle_h[i].lerp(h + global_basis.x.normalized() * (erler[i].position.x * IZLE_YAY), 1.0 - exp(-hiz * delta))
+			talimler[i].hedef = _izle_h[i]
+			talimler[i].izle = move_toward(talimler[i].izle, 0.9, delta * 2.5)
+			var y := to_local(_izle_h[i]) - erler[i].position
+			a += clampf(angle_difference(a, atan2(y.x, y.z)), -IZLE_DON, IZLE_DON)
+		erler[i].rotation.y = lerp_angle(erler[i].rotation.y, a, 1.0 - exp(-hiz * delta))
+		if absf(angle_difference(erler[i].rotation.y, a)) > 0.02:
+			bitti_ = false
+		if not on:
+			talimler[i].izle = move_toward(talimler[i].izle, 0.0, delta * 2.5)
+	if bitti_:
+		for t in talimler:
+			t.izle = 0.0
+		_izle_h.clear()
+		_izle_a.clear()
+
+
+## Bir er saftan çıkar: kişi ve talimi çağıranındır (yeri dünyada aynı kalır, ebeveyni safınki olur)
+func ayir(i: int) -> Dictionary:
+	var q := {"kisi": erler[i], "talim": talimler[i], "yer": erler[i].transform, "sira": i}
+	if i < _izle_a.size():
+		_izle_a.remove_at(i)
+		_izle_h.remove_at(i)
+	erler.remove_at(i)
+	talimler.remove_at(i)
+	if i < _sonuc.size():
+		_sonuc.remove_at(i)
+	erlerden_cik(q["kisi"])
+	return q
+
+
+func erlerden_cik(p: Person) -> void:
+	p.reparent(get_parent(), true)
+
+
+## ayir'ın verdiği er safa döner. yurut false: hemen yerindedir; true: yürüyüp girer (beklenebilir)
+func katil(q: Dictionary, yurut := false) -> void:
+	var p: Person = q["kisi"]
+	if yurut and is_instance_valid(p):
+		q["talim"].yuru(true)
+		var w := Walker.go(p, global_transform * (q["yer"] as Transform3D).origin, 1.5)
+		w.ground = true
+		await w.arrived
+	if not is_instance_valid(p) or not is_inside_tree():
+		return
+	q["talim"].yuru(false)
+	p.reparent(self, true)
+	p.transform = q["yer"]
+	var i := mini(int(q["sira"]), erler.size())
+	erler.insert(i, p)
+	talimler.insert(i, q["talim"])
+	_izle_h.clear()
+	_izle_a.clear()
+	yere_otur()
+	q["talim"].yap(durum if durum in ["tut", "hazir", "nisan", "sungu"] else "tut", 0.6)
+
+
+## Islak saf: ara ara her namludan su damlar
+func damla(sn: float) -> void:
+	for i in talimler.size():
+		if _rng.randf() < 0.7:
+			_damlat(talimler[i], _rng.randf_range(0.0, sn * 0.5), sn * 0.5)
+
+
+func _damlat(t: Node, bekle: float, sn: float) -> void:
+	await _sn(bekle)
+	if is_instance_valid(t):
+		Efekt.su(self, t.agiz, t.yon, sn)
 
 
 ## Dalga (ya da birden) ateş. Beklenirse son er de atınca döner
@@ -199,10 +305,11 @@ func _tek(i: int, bekle: float, no: int) -> void:
 	t.yap("bak", _rng.randf_range(0.5, 0.75))
 	for j in [i - 1, i + 1]:
 		if j >= 0 and j < talimler.size() and talimler[j].faz == "bak" and _rng.randf() < 0.6:
-			_goz_at(talimler[j], erler[i], _rng.randf_range(0.7, 1.4))
+			goz(talimler[j], erler[i], _rng.randf_range(0.7, 1.4))
 
 
-func _goz_at(t: Node, kime: Node3D, sn: float) -> void:
+## Saftaki er başını birine çevirir, gövdesi ve tüfeği yerinde kalır
+func goz(t: Node, kime: Node3D, sn: float) -> void:
 	t.bakis = kime.global_position + Vector3(0, 1.45, 0)
 	await _sn(sn)
 	if is_instance_valid(t):
@@ -263,6 +370,7 @@ func yaylim() -> Dictionary:
 
 
 func _process(delta: float) -> void:
+	_izle_tik(delta)
 	# Boşta: yakındaki oyuncuya ya da yanındakine göz atar
 	_goz_t -= delta
 	if _goz_t > 0.0 or durum != "tut" or talimler.is_empty():
@@ -273,6 +381,6 @@ func _process(delta: float) -> void:
 		return
 	var o := get_tree().get_first_node_in_group("player") as Node3D
 	if o != null and bool(ayar.get("oyuncuya_bak", true)) and o.global_position.distance_to(erler[i].global_position) < GOZ_UZAK and _rng.randf() < 0.6:
-		_goz_at(talimler[i], o, _rng.randf_range(1.2, 2.6))
+		goz(talimler[i], o, _rng.randf_range(1.2, 2.6))
 	elif talimler.size() > 1:
-		_goz_at(talimler[i], erler[i - 1 if i > 0 else 1], _rng.randf_range(0.9, 2.2))
+		goz(talimler[i], erler[i - 1 if i > 0 else 1], _rng.randf_range(0.9, 2.2))

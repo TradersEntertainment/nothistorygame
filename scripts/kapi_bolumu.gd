@@ -20,6 +20,7 @@ const AYAR := {
 	"ortam": Callable(),                      # () -> Environment; yoksa bölümünki kalır
 	"istem": "UI_BUR_LEAN",
 	"izin": Callable(),                       # () -> bool: kapı şimdi içeri çekebilir mi (konuşma sürerken, sayaç işlerken bölüm karar verir)
+	"once": Callable(),                       # () beklenir: içeri çekilmeden önceki konuşma ve hareket (oyuncu kapının önünde)
 	"mesgul": Callable(),                     # (on: bool): bölümün kendi işlerini durdurması (süre sayacı gibi)
 	"yakin": 14.0,                            # m: oyuncu kapıya bu kadar yaklaşınca modeller arkada yüklenir
 	"modeller": [],                           # GModel adları
@@ -78,7 +79,15 @@ func hazir() -> bool:
 	return not iz.is_valid() or bool(iz.call())
 
 
+var _hazirdi := false
+
+
 func _process(delta: float) -> void:
+	var hz := hazir()
+	if hz != _hazirdi:                 # kapının başında bekleyen oyuncu istemi o an görsün
+		_hazirdi = hz
+		if buro.has_method("kapi_tazele"):
+			buro.call("kapi_tazele", String(a["yil"]))
 	_bak_t -= delta
 	if _bak_t > 0.0 or iceride or _yuklendi:
 		return
@@ -124,6 +133,11 @@ func gir() -> void:
 	_mesgul(true)
 	var pl := oyuncu()
 	_sakla(pl)                     # çekim başlamadan önceki yer ve hedef: dönüşte buraya
+	var on_is: Callable = a["once"]
+	if on_is.is_valid():
+		await on_is.call()
+		if not is_inside_tree():
+			return
 	var ortuk := [false]
 	var c := DoorScenes_.ice_cek(self, String(a["yil"]), func() -> void: ortuk[0] = true, (a["cekim"] as Dictionary).merged({"geri": false}, true))
 	while is_instance_valid(c) and not ortuk[0]:
@@ -179,9 +193,9 @@ func don(sonuc := {}) -> void:
 	oynandi += 1
 	iceride = false
 	cikildi.emit(sonuc)
+	await hud.fade_to(0.0, float(a["donus_sn"]), a["ortu"])      # örtü açılmadan yürümez: ileri tuşu basılı kalan oyuncu körlemesine 0,8 m gidiyordu
 	pl.frozen = false
 	_mesgul(false)
-	await hud.fade_to(0.0, float(a["donus_sn"]), a["ortu"])
 
 
 func _mesgul(on: bool) -> void:

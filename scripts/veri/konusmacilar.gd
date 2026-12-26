@@ -26,6 +26,8 @@ const KISI := {
 	"SPK_HATICE": {"gorunus": {"coat": Color("7a5a6a"), "pants": Color("3a2a30"), "hair": Color("6a5a50"), "hat": "bun", "glasses": true, "skirt": true, "skin": Color("e8b894")}},
 	"SPK_NURAN": {"gorunus": {"coat": Color("8a3a4a"), "pants": Color("3a2a30"), "hair": Color("1f1a1a"), "skirt": true, "skin": Color("d8a888")}},
 	"SPK_NAPOLEON": {"renk": Color("9ab4f0"), "ses": 138.0, "gorunus": {"coat": Color("24365e"), "pants": Color("efe9dc"), "hat": "bicorne", "hair": Color("2a2018"), "hair_style": "short", "skin": Color("e8c0a0")}},
+	"SPK_FR_CAVUS": {"renk": Color("e8a07a"), "ses": 118.0, "gorunus": {"coat": Color("24365e"), "pants": Color("efe9dc"), "hat": "bicorne", "mustache": true, "hair": Color("3a2a1e"), "hair_style": "short", "skin": Color("e0a882")}},
+	"SPK_FR_ER": {"renk": Color("b8d0a0"), "ses": 176.0, "gorunus": {"coat": Color("24365e"), "pants": Color("efe9dc"), "hat": "none", "hair": Color("6a4a30"), "hair_style": "short", "skin": Color("ecc0a0")}},
 	"SPK_CLEOPATRA": {"gorunus": {"coat": Color("efe6d0"), "pants": Color("efe6d0"), "skirt": true, "hat": "uraeus", "hair": Color("121010"), "hair_style": "long", "skin": Color("c98e6a")}},
 	"SPK_CAESAR": {"gorunus": {"coat": Color("efe9dc"), "pants": Color("efe9dc"), "robe": Color("efe9dc"), "hat": "laurel", "hair": Color("8a8478"), "hair_style": "receding", "skin": Color("e0a882")}},
 	"SPK_LEONARDO": {"gorunus": {"coat": Color("5a2030"), "pants": Color("3a1a20"), "robe": Color("5a2030"), "hat": "soft_beret", "hair": Color("e6e2da"), "hair_style": "long", "beard": true, "mustache": true, "skin": Color("e8b894")}},

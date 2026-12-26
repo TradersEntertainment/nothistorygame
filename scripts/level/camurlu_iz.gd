@@ -4,7 +4,8 @@ extends MultiMeshInstance3D
 ##   var iz := CamurluIz.kur(host, [Vector3(…), Vector3(…)], {"islak": 0.0});  iz.islak = 1.0   # kurumuş → yeni basılmış
 ## Yol ebeveynin yerelinde, döşemenin üstünde (y). Burunlar yolun gidiş yönüne bakar. Adımlar düzgün cetvel gibi değildir (tohum).
 
-const AYAR := {"adim": 0.70, "aralik": 0.105, "islak": 0.0, "son": 0.30, "tohum": 1815, "zemin": Callable(), "kuru": Color(0.50, 0.40, 0.28), "yas": Color(0.13, 0.085, 0.05)}
+## Ayar "taban": "kundura" (deri, ayrı topuk) | "spor" (tek parça, enine dişli lastik taban)
+const AYAR := {"taban": "kundura", "adim": 0.70, "aralik": 0.105, "islak": 0.0, "son": 0.30, "tohum": 1815, "zemin": Callable(), "kuru": Color(0.50, 0.40, 0.28), "yas": Color(0.13, 0.085, 0.05)}
 
 var a := {}
 var islak := 0.0:
@@ -15,7 +16,7 @@ var islak := 0.0:
 			_m.roughness = lerpf(0.95, 0.6, islak)
 			_m.metallic_specular = lerpf(0.10, 0.16, islak)
 var _m: StandardMaterial3D
-static var _taban: ArrayMesh
+static var _taban := {}
 
 
 static func kur(ebeveyn: Node3D, yol: Array, ayar := {}) -> MultiMeshInstance3D:
@@ -42,7 +43,7 @@ func _yap(yol: Array) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.mesh = _ayakkabi()
+	mm.mesh = _ayakkabi(String(a["taban"]))
 	mm.instance_count = maxi(n, 0)
 	for i in n:
 		var s := (i + 0.5) * float(a["adim"]) + rng.randf_range(-0.04, 0.04)
@@ -67,12 +68,24 @@ func _yap(yol: Array) -> void:
 	islak = float(a["islak"])
 
 
-## Deri ayakkabı tabanı, sağ ayak, burun +Z: taban ve ayrı topuk; 29 cm
-static func _ayakkabi() -> ArrayMesh:
-	if _taban:
-		return _taban
+## Taban, sağ ayak, burun +Z; 29 cm. Kundura: taban ve ayrı topuk. Spor: enine dişler, aralarında çamur basmayan oluklar
+static func _ayakkabi(tur := "kundura") -> ArrayMesh:
+	if _taban.has(tur):
+		return _taban[tur]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if tur == "spor":
+		# [z ortası, sol x, sağ x, yarı kalınlık]: burundan topuğa dişler; ortadaki dişler kemerde daralır
+		for d: Array in [[0.128, -0.022, 0.024, 0.010], [0.102, -0.038, 0.037, 0.009], [0.077, -0.044, 0.045, 0.009], [0.052, -0.045, 0.049, 0.009],
+				[0.027, -0.042, 0.048, 0.009], [0.002, -0.036, 0.043, 0.008], [-0.021, -0.031, 0.036, 0.007], [-0.045, -0.032, 0.033, 0.008],
+				[-0.070, -0.036, 0.036, 0.009], [-0.095, -0.037, 0.038, 0.009], [-0.121, -0.030, 0.031, 0.011]]:
+			var on_: Array[Vector2] = []
+			for q: Vector2 in [Vector2(d[1], -1), Vector2(lerpf(d[1], d[2], 0.5), -1.5), Vector2(d[2], -1), Vector2(d[2], 1), Vector2(lerpf(d[1], d[2], 0.5), 0.5), Vector2(d[1], 1)]:
+				on_.append(Vector2(q.x, float(d[0]) + q.y * float(d[3])))
+			Vfx._soft_poly(st, Vector2((float(d[1]) + float(d[2])) * 0.5, float(d[0]) - 0.002), on_, 0.8)
+		st.generate_normals()
+		_taban[tur] = st.commit()
+		return _taban[tur]
 	var on: Array[Vector2] = [Vector2(-0.027, -0.028), Vector2(0.030, -0.030), Vector2(0.041, 0.005), Vector2(0.049, 0.045), Vector2(0.047, 0.085),
 		Vector2(0.034, 0.120), Vector2(0.008, 0.143), Vector2(-0.018, 0.138), Vector2(-0.037, 0.110), Vector2(-0.044, 0.070), Vector2(-0.038, 0.020)]
 	var topuk: Array[Vector2] = [Vector2(-0.031, -0.066), Vector2(0.031, -0.068), Vector2(0.034, -0.100), Vector2(0.026, -0.130), Vector2(0.0, -0.143),
@@ -80,5 +93,5 @@ static func _ayakkabi() -> ArrayMesh:
 	Vfx._soft_poly(st, Vector2(0.004, 0.06), on, 0.86)
 	Vfx._soft_poly(st, Vector2(0.0, -0.102), topuk, 0.84)
 	st.generate_normals()
-	_taban = st.commit()
-	return _taban
+	_taban[tur] = st.commit()
+	return _taban[tur]

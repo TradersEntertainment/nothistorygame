@@ -9,6 +9,8 @@ var kb: Node
 var s: Node
 var hata := 0
 var kare := ""
+var gomulu := false               # Bölüm 17'nin içinden (k17_film.gd): yalnız saha oynanır, dönüşte saha_bitti
+signal saha_bitti
 
 
 func _ready() -> void:
@@ -93,9 +95,15 @@ func _git(p: Vector3, bak: Vector3) -> void:
 
 
 func _kos() -> void:
+	preload("res://tests/_cevre/k16_taslak.gd").yukle()
 	if ch == null:
 		ch = _bos_sahne()
 	pl = ch.player
+	if gomulu:
+		kb = ch.get_node("KapiBolumu")
+		s = kb.saha
+		await _saha([pl.global_position, ch.hud._hedef_ham, ch.bureau.env_node.environment, ch.bureau.visible])
+		return
 	await get_tree().create_timer(1.0).timeout
 	Engine.time_scale = 1.0 if kare != "" else 3.0
 	kb = ch.get_node_or_null("KapiBolumu")
@@ -134,32 +142,87 @@ func _kos() -> void:
 	if s.atla == "islak":
 		await _son_yari(once)
 		return
+	await _saha(once)
+
+
+func _saha(once: Array) -> void:
 	if not await _an("dogrul"):
 		return _son()
-	_bak("buro uyudu", not ch.bureau.visible and ch.bureau.process_mode == PROCESS_MODE_DISABLED and ch._busy)
-	_bak("ortam", ch.bureau.env_node.environment != once[2])
+	_bak("buro uyudu", not ch.bureau.visible and ch.bureau.process_mode == PROCESS_MODE_DISABLED)
+	_bak("ortam", gomulu or ch.bureau.env_node.environment != once[2])
 	_tara()
 	if "--tara" in OS.get_cmdline_user_args():
 		return _son()
 	await _k(20)
 	await _cek("01_camurda")
 	_bas("move_forward", true)
-	await _an("hat")
+	await get_tree().create_timer(3.0).timeout
+	await _cek("01b_dizde")
+	_bak("dizde bekliyor", pl.eye_height > 0.7 and pl.eye_height < 1.4, "%.2f" % pl.eye_height)
+	await _bekle(func() -> bool: return s.hat.durum == "sungu", 40.0)
+	await get_tree().create_timer(0.35).timeout
+	await _cek("01c_sunguler")
+	await _an("hat", 40.0)
 	_bas("move_forward", false)
-	await get_tree().create_timer(1.6).timeout
+	await get_tree().create_timer(1.0).timeout
 	await _cek("02_hat")
-	await get_tree().create_timer(1.5).timeout
+	_bak("namlular izliyor", s.hat.talimler[3].izle > 0.5, "%.2f" % s.hat.talimler[3].izle)
+	await _bekle(func() -> bool: return s.hat.durum == "nisan", 60.0)
+	await get_tree().create_timer(2.5).timeout
+	await _cek("02b_nisan")
+	_bak("nihat namlunun onunde degil ya da kart gosteriyor", s.nihat.visible)
+	_bak("secim acildi", await _bekle(func() -> bool: return ch.hud._choice_box.visible, 60.0))
+	await _cek("02c_secim")
+	_bas(secim, true)
+	await _k(3)
+	_bas(secim, false)
+	await get_tree().create_timer(1.6).timeout
+	await _cek("02d_karsilik")
+	await _bekle(func() -> bool: return s.hat.durum == "ates", 30.0)
+	await get_tree().create_timer(1.6).timeout
 	await _cek("03_ates")
-	if not await _an("kimlik"):
+	_bak("sekiz tufek", await _bekle(func() -> bool: return s.hat.sayim["cit"] == 7 and s.hat.sayim["ciliz"] == 1, 15.0), str(s.hat.sayim))
+	if not await _an("yol", 60.0):
+		return _son()
+	await _izle_cavus()
+	if not await _an("kimlik", 60.0):
 		return _son()
 	_bak("camurda yavas", pl.hiz() < 0.95, "%.2f %s" % [pl.hiz(), s.camur.altta()])
 	_bak("goz yuksekligi", absf(pl.eye_height - pl.eye_rest) < 0.5, "%.2f" % pl.eye_height)
-	var n: Vector3 = s.nap.global_position
-	await _git(n + Vector3(-1.4, 0, 1.6), n + Vector3(0, 0.8, 0))
+	if gomulu:
+		await _git(pl.global_position.lerp(s.nap.global_position, 0.22) * Vector3(1, 0, 1), s.nap.global_position + Vector3(0, 1.1, 0))
+	pl.face(s.nap.global_position + Vector3(0, 1.1, 0))
+	await get_tree().create_timer(1.5).timeout
 	await _cek("04_napolyon")
-	_bak("napolyon odak", pl.focus_id == "k15_nap", pl.focus_id)
-	await _e()
+	_bak("nihat yaninda", s.nihat.global_position.distance_to(pl.global_position) < 4.0, "%.1f" % s.nihat.global_position.distance_to(pl.global_position))
 	await _orta(once)
+
+
+## Çavuşun peşinden kendi ayağıyla yürür
+var secim := "choice_3"
+
+func _izle_cavus() -> void:
+	var t := 0.0
+	var kare_t := 0.0
+	var no := 0
+	while s.an == "yol" and t < 70.0:
+		var d := get_process_delta_time()
+		t += d
+		kare_t += d
+		var v: Vector3 = s.cavus.global_position - pl.global_position
+		var uz := Vector2(v.x, v.z).length()
+		if s.refakat != null and is_instance_valid(s.refakat) and s.refakat.bitti:
+			v = s.nap.global_position - pl.global_position
+			uz = Vector2(v.x, v.z).length() - 1.5
+		pl.rotation.y = lerp_angle(pl.rotation.y, atan2(-v.x, -v.z), 0.12)
+		_bas("move_forward", uz > 2.3)
+		if kare_t > 4.0 and no < 4:
+			kare_t = 0.0
+			no += 1
+			await _cek("03b_yol%d" % no)
+			print("K15 YOL nihat=%.1f er=%.1f cavus=%.1f" % [s.nihat.global_position.distance_to(pl.global_position), s.er.global_position.distance_to(pl.global_position), uz])
+		await get_tree().process_frame
+	_bas("move_forward", false)
 
 
 func _orta(once: Array) -> void:
@@ -226,10 +289,12 @@ func _bekleyis(once: Array) -> void:
 	_bas("interact", true)
 	await get_tree().create_timer(3.0).timeout
 	await _cek("21_saat_kur")
-	await get_tree().create_timer(3.5).timeout
-	await _cek("22_saat_kur2")
+	_bak("er yanina oturdu", await _bekle(func() -> bool: return s.er.activity == "otur_sandik", 30.0))
+	await get_tree().create_timer(5.0).timeout
+	await _cek("22_er_yaninda")
 	_bak("zemin kuruyor", s.camur.islak < 0.7, "%.2f" % s.camur.islak)
-	var g := await _an("ilktop", 12.0)
+	var g := await _an("ilktop", 90.0)
+	_bak("er safta", s.er in s.hat.erler)
 	_bas("interact", false)
 	if not g:
 		return _son()
@@ -248,9 +313,13 @@ func _bekleyis(once: Array) -> void:
 	await _cek("25_falya")
 	await get_tree().create_timer(1.6).timeout
 	await _cek("26_ilk_top")
+	_bak("er egildi", s.er.activity == "crouch", s.er.activity)
 	await _bekle(func() -> bool: return s.crew.state == "idle", 20.0)
 	await get_tree().create_timer(1.6).timeout
-	await _cek("27_batarya")
+	await _cek("27_er_egik")
+	await _bekle(func() -> bool: return s.er.activity == "", 30.0)
+	await get_tree().create_timer(1.6).timeout
+	await _cek("27b_batarya")
 	_bak("kuru toprakta sekti", s.son > 0, str(s.son))
 	if not await _an("kapi", 40.0):
 		return _son()
@@ -264,6 +333,8 @@ func _bekleyis(once: Array) -> void:
 	_bas("move_forward", true)
 	_bak("donus", await _bekle(func() -> bool: return not kb.iceride, 25.0), str(kb.son_sonuc))
 	_bas("move_forward", false)
+	if gomulu:
+		return _son()
 	await get_tree().create_timer(1.5).timeout
 	await _cek("16_buroda")
 	if kb.kapi_yeri():
@@ -422,11 +493,14 @@ func _bos_sahne() -> Node:
 	yer.add_child(cs)
 	b.bureau.add_child(yer)
 	b.player.global_position = Vector3(0, 0.1, 0)
-	load("res://scripts/uc_sekme_1815.gd").kapiya_bagla(b, b.bureau, {"mesgul": func(on: bool) -> void: b._busy = on})
+	preload("res://scripts/kapi_bolumu.gd").kur(b, b.bureau, load("res://scripts/uc_sekme_1815.gd").kapi_ayari({"mesgul": func(on: bool) -> void: b._busy = on}))
 	return b
 
 
 func _son() -> void:
+	if gomulu:
+		saha_bitti.emit()
+		return
 	Engine.time_scale = 1.0
 	print("K15 BITTI hata=%d" % hata)
 	get_tree().quit()

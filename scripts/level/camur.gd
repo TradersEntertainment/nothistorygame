@@ -303,17 +303,8 @@ func _exit_tree() -> void:
 
 # ---------------------------------------------------------------- çamur sıvama
 
-const SIVAMA := preload("res://scripts/level/camur_sivama.gdshader")
+const SIVAMA := preload("res://scripts/level/camur_sivama.gd")
 
-## Kişiye ya da eşyaya çamur sıçratır (ikinci geçiş; altındaki doku durur). Dönen malzemenin "oran" ve "kuru"su sonradan oynatılabilir
-static func sivan(kok: Node3D, oran := 1.0) -> ShaderMaterial:
-	var m: ShaderMaterial = kok.get_meta("camur_sivama") if kok.has_meta("camur_sivama") else null
-	if m == null:
-		m = ShaderMaterial.new()
-		m.shader = SIVAMA
-		m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
-		kok.set_meta("camur_sivama", m)
-	for g in kok.find_children("*", "MeshInstance3D", true, false):
-		(g as MeshInstance3D).material_overlay = m
-	m.set_shader_parameter("oran", oran)
-	return m
+## Kişiye ya da eşyaya çamur sıçratır (altındaki doku durur; ayar: camur_sivama.gd). Dönen malzemenin "oran" ve "kuru"su sonradan oynatılabilir
+static func sivan(kok: Node3D, oran := 1.0, ayar := {}) -> ShaderMaterial:
+	return SIVAMA.kur(kok, oran, ayar)

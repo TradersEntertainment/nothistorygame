@@ -34,6 +34,7 @@ var tanim := {}
 var bekleme := "capraz"           # "tut" denince alınan duruş (kişiden kişiye)
 var faz := ""
 var hedef := Vector3.INF          # nişan alınan nokta (dünya); yoksa dümdüz ileri
+var izle := 0.0                   # 0..1: omuzda değilken de (süngü) namlu hedefe döner
 var bakis := Vector3.INF          # başın baktığı nokta (dünya); yoksa işine bakar
 var doldurma := 0.0               # 0..1: doldurmanın neresinde
 var sure_doldur := 7.0
@@ -151,6 +152,12 @@ func _kilit(ac: bool) -> void:
 		r.lock = maxi(0, r.lock + (1 if ac else -1))
 
 
+## Yürüyecek ya da çömelecek: gövde ve bacaklar Rig'e geçer, talim yalnız tüfeği, kolları ve başı tutar. false: geri alır
+func yuru(ac: bool) -> void:
+	yuruyor = ac
+	_kilit(not ac)
+
+
 ## Duruşa geç: "tut" | "hazir" | "nisan" | "bak" | "bosalt" | "doldur" (ya da POZ'daki ad). sn: geçiş süresi
 func yap(ad: String, sn := 0.45) -> void:
 	faz = ad
@@ -254,6 +261,10 @@ func _uygula() -> void:
 		var h := (hedef - (om[0] as Vector3)).normalized()
 		if h.dot(kx.basis.z.normalized()) > 0.55:
 			bz = bz.slerp(h, omuz).normalized() if bz.dot(h) < 0.9999 else h
+	elif izle > 0.01 and hedef != Vector3.INF:
+		var hs := (hedef - kx * (Vector3((_an["dip"] as Vector3).x * s, (_an["dip"] as Vector3).y, (_an["dip"] as Vector3).z) * olc)).normalized()
+		if hs.dot(kx.basis.z.normalized()) > 0.55 and bz.dot(hs) < 0.9999:
+			bz = bz.slerp(hs, izle * (1.0 - omuz)).normalized()
 	bz = (bz + kx.basis.y.normalized() * (tep * 0.09) + kx.basis.x.normalized() * (yalpa * 0.006 * omuz) + kx.basis.y.normalized() * (nefes * 0.35 * omuz)).normalized()
 	if _salla > 0.0:
 		bz = (bz + kx.basis.z.normalized() * sin(_saat * 19.0) * 0.09).normalized()

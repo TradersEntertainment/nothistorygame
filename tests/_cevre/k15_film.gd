@@ -1,40 +1,6 @@
 extends "res://tests/_cevre/k15_akis.gd"
 ## 1815 kapısının filmi: akış denemesinin aynısı, ama oyuncu ışınlanmaz; dönerek bakar, tuşla yürür, namluyu eliyle kurar gibi kurar.
-## Onay bekleyen sözler C:/oyun/ses/taslak'tan, yalnız bu koşuda. Kayıt: bash C:/oyun/arac/k15_film.sh
-const SES := "C:/oyun/ses/taslak/"
-const SOZLER := {
-	"dustu": ["K15T_DUSTU", "Ben sadece bakıyordum."],
-	"karsila": ["K15T_KARSILA", "Denetçi mi? Güzel. Önce şu topu çamurdan çıkarın."],
-	"kural": ["K15T_KURAL", "Gülle sekerse toprak kurudur, saldırırım. Saplanırsa beklerim. Bana üç sekme lazım."],
-	"sekti": ["K15T_SEKTI", "Sekti! Demek kurumuş. Saldırı başlasın!"],
-	"suda": ["K15T_SUDA", "Suda sekti, Majesteleri. Su genellikle ıslaktır."],
-	"yakindan": ["K15T_YAKINDAN", "Bir daha atın, yakından bakacağım. Namluyu ben çeviririm; topçu subayıydım."],
-	"sapma": ["K15T_SAPMA", "Kayıtlarda saldırı on bir buçukta. Saat daha on buçuk. Bu sapma... bana ait."],
-	"islak": ["K15T_ISLAK", "Toprak... ıslak. Bekleriz."],
-	"drouot": ["K15T_DROUOT", "Beklemeyi ben önerdim derim. Kim hatırlayacak?"],
-	"kurudu": ["K15T_KURUDU", "Kurudu. İlk top sizin, denetçi bey."],
-	"kayit": ["K15T_KAYIT", "On bir buçuk. Kayıtlara uygun."],
-	"izler": ["K15T_IZLER", "Bu izler benimmiş."]}
-var _tut: Array = []
-
-
-func _ready() -> void:
-	kare = "" if DisplayServer.get_name() == "headless" else "film"      # filmde zaman gerçek hızında aksın (kare alınmaz)
-	var ceviri := Translation.new()
-	ceviri.locale = "tr"
-	var t := {}
-	for ad: String in SOZLER:
-		var k: String = SOZLER[ad][0]
-		ceviri.add_message(k, SOZLER[ad][1])
-		var a := AudioStreamMP3.load_from_file(SES + k + ".mp3")
-		if a:
-			a.take_over_path("res://assets/audio/voice/tr/%s.mp3" % k)
-			_tut.append(a)
-		t[ad] = k
-	ceviri.add_message("SPK_DROUOT", "General Drouot")
-	TranslationServer.add_translation(ceviri)
-	load("res://scripts/uc_sekme_1815.gd").TASLAK = t
-	super()
+## Bölüm 17'nin içinden k17_film.gd kurar. kare boş değilse seçilmiş anlar kaydedilir (film alınmaz).
 
 
 func _sn2(t: float) -> void:
@@ -54,6 +20,8 @@ func _bekle(f: Callable, sn := 25.0) -> bool:
 
 func _cek(ad: String) -> void:
 	print("K15 FILM kare=%d %s" % [Engine.get_process_frames(), ad])
+	if kare != "":
+		await super(ad)
 
 
 func _cekilme() -> void:
@@ -139,26 +107,6 @@ func _git(p: Vector3, bak: Vector3) -> void:
 		await get_tree().process_frame
 	pl.face(bak)
 	await _k(4)
-
-
-## Koridor: önce asansörün önündeki izler, sonra izleri sürerek 1815 kapısı
-func _izler(ad: String, st: Node3D) -> void:
-	print("K15 FILM kare=%d %s" % [Engine.get_process_frames(), ad])
-	if ad.begins_with("17"):
-		pl.global_position = Vector3(st.global_position.x * 0.1, 0.1, st.global_position.z + 3.2)
-		pl.face(st.global_position + Vector3(-0.6, -0.6, 0.4))
-		await _sn2(0.8)
-		await ch.hud.say("SPK_NIHAT", "K15T_IZLER")
-		await _sn2(1.5)
-		return
-	pl.global_position = Vector3(-0.6, 0.1, -46.0)
-	pl.face(Vector3(0.4, 0.0, -51.0))
-	await _sn2(2.0)
-	pl.frozen = false
-	await _git(Vector3(st.global_position.x * 0.15, 0.1, st.global_position.z + 3.0), st.global_position + Vector3(-0.6, -0.6, 0.4))
-	await _sn2(1.6)
-	await _don(st.global_position + Vector3(0, 0.2, 0), 0.8)
-	await _sn2(0.8)
 
 
 func _nisan(yaw: float, elev: float, ad: String) -> void:
