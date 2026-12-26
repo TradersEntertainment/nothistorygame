@@ -508,6 +508,7 @@ func _hold_ladle() -> void:
 	# Aynı tahta kaşık: sap elde, kâse yukarıda, oyuğu oyuncuya
 	EsyaModel.k38_el(l, "tahta_kasik", Transform3D(Basis(Vector3.RIGHT, PI) * Basis(Vector3.UP, PI), Vector3(0, 0.02, 0)))
 	Props.strip_outlines(l)
+	l.set_meta("tutus_sap", [Vector3(0, 0.05, 0), Vector3.UP])      # sağ yumruk sapı sarar (SagTut)
 	player.hold_model(l)
 	l.position = Vector3(0.2, -0.36, -0.55)      # sağ altta, küçük (ekranın sağını kaplıyordu)
 	l.rotation = Vector3(0.4, 0, -0.3)
