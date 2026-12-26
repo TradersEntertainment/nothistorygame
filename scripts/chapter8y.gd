@@ -2483,6 +2483,7 @@ func _hasan_lead() -> void:
 	_hasan_walking = true
 	hasan.look_target = null
 	huseyin.look_target = null
+	_pazar_sozu()
 	for q: Vector3 in [Vector3(-4.6, 0, 117.0), Vector3(-3.4, 0, 124.0), MARKET_AT]:
 		# Oyuncu öne geçtiyse dolaşmaz, doğruca yerine gelir
 		if q != MARKET_AT and player.global_position.z > hasan.global_position.z:
@@ -2491,9 +2492,21 @@ func _hasan_lead() -> void:
 		await Stage.walk_on_ground(hasan, q, Callable(self, "_gy"), 2.8)
 	Stage.face(hasan, MARKET_AT + Vector3(0, 0, -6.0))
 	hasan.look_target = player
-	# Çadırların hizasında, pazar daha ileride: eliyle gösterir (tezgâhların dibinde "pazar ileride" diyordu)
-	while is_inside_tree() and not GameState.autotest and player.global_position.distance_to(hasan.global_position) > 7.0 and player.global_position.z < END_Z:
+	_hasan_vardi = true
+
+
+var _hasan_vardi := false
+
+
+## Hasan çadırların hizasında, pazar daha ilerideyken eliyle gösterir. Onu beklemeyip düz yürüyene söz yolda, arkasından
+## gelir (tezgâhların dibinde donup "pazar ileride"yi dinliyordu)
+func _pazar_sozu() -> void:
+	var bot := GameState.autotest
+	while is_inside_tree() and not (_hasan_vardi and (bot or player.global_position.distance_to(hasan.global_position) <= 7.0)) \
+			and (bot or player.global_position.z < MARKET_AT.z - 4.0):
 		await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	await hud.soz_bitsin()
 	hud.set_objective(tr("UI_OBJ8Y_MARKET"), _yer(END_AT.x, END_AT.z + 1.0))
 	hud.soz_akisi([["SPK_HASAN", "D8Y_HASAN_MARKET", _pazari_goster]])
@@ -2501,6 +2514,8 @@ func _hasan_lead() -> void:
 
 
 func _pazari_goster() -> void:
+	if not _hasan_vardi:
+		return      # daha yürüyor: sözü yürürken söyler
 	var im := Node3D.new()
 	add_child(im)
 	im.position = _yer(1.0, 146.0, 1.4)
