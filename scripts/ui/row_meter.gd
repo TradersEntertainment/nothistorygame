@@ -22,7 +22,7 @@ var _flash := 0.0
 var _flash_good := true
 var _flash_x := 0.0
 var _pressed_this := false
-## Basışın sesi ("" sessiz: kızak çekmede kürek şapırtısı yok); gürültü çubukları (kürek) gösterilsin mi
+## Basışın sesi. Kürekte "splash"; KARADAKİ ritim işinde "" verilir (işin kendi sesi çalar, kürek şapırtısı ve gürültü çubuğu yok)
 var sound := "splash"
 var show_noise := true
 ## İbrenin üstünde kısa yazı (iyi/erken/geç geri bildirimi), rengiyle; caption_t saniye görünür
@@ -136,7 +136,7 @@ func _draw() -> void:
 		var dolu := i < streak
 		var son := dolu and i == streak - 1
 		G.elmas(self, Vector2(18 + i * 19, 0), 5.0 + (4.0 * _flash if son and _flash_good else 0.0), G.ALTIN if dolu else Color(0.35, 0.3, 0.24, 0.8))
-	if not show_noise:
+	if not show_noise or sound == "":      # gürültü küreğin su sesidir: karadaki ritim işinde (balya, sandık, halat) gösterilmez
 		return
 	# Gürültü: sağda dalga çubukları
 	for i in 5:
