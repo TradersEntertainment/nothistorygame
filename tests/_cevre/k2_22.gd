@@ -65,7 +65,13 @@ func _oyna(yol: String) -> void:
 		while ch.phase == "barrels" and t < 60.0:
 			await get_tree().process_frame
 			t += get_process_delta_time()
-		await bekle(16.0)
+		ara = 0.0
+		for j in 16:
+			await bekle(0.6)
+			await al("adam fici")
+		await buyuk("adam")
+		await foto()
+		await bekle(2.0)
 		return
 	var plan := {"isabet": [0.55, 0.55], "karisik": [0.2, 1.0, 0.2]}[yol] as Array
 	var i := 0
@@ -96,6 +102,11 @@ func _oyna(yol: String) -> void:
 	pl.face(ch.TOWER + Vector3(0, 6, 0))
 	await al("yanan 2")
 	await buyuk("yanan")
+	if yol == "karisik":
+		for j in 14:
+			await bekle(0.5)
+			await al("adam fici")
+		await buyuk("adam")
 	await foto()
 	await bekle(2.0)
 	await al("foto")

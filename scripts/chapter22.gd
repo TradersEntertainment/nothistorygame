@@ -1121,6 +1121,10 @@ func _roll(result: String) -> Array:
 	var tw := create_tween()
 	tw.tween_method(_yuvarla.bind(b, don, [b.global_position, uc], yari), 0.0, 1.0, OLUK_SN).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_method(_firla.bind(b, don, uc, mid, yari), 0.0, 0.5 if result == "late" else 1.0, UCUS_SN * (0.5 if result == "late" else 1.0))
+	# Oluğun ucu düşen fıçıyı bir an örter: fitilin ışığı yamaca vurur, göz onu ışıktan izler
+	var isik := create_tween().set_parallel(true)
+	isik.tween_property(fl, "omni_range", 14.0, 0.3).set_delay(OLUK_SN - 0.1)
+	isik.tween_property(fl, "light_energy", maxf(fl.light_energy, 3.4), 0.3).set_delay(OLUK_SN - 0.1)
 	if result == "late":
 		await tw.finished
 		Vfx.explosion(self, b.global_position, 0.7)      # yamacın üstünde, oluğun hemen ötesinde: görülür
