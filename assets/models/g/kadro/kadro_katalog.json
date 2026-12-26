@@ -4952,5 +4952,69 @@
    "sol": true
   },
   "beden": "asker"
+ },
+ "fr_piyade2": {
+  "dosya": "res://assets/models/g/kadro/fr_piyade2.glb",
+  "rol": "asker",
+  "tarif": "French line infantryman, Waterloo, 18 June 1815, second face: beige-grey greatcoat, shako in black oilcloth cover with a red pompon, whitened buff cross belts, cartridge box, short sabre, cowhide knapsack with a rolled blanket, muddy off-white trousers, dark brown hair and moustache",
+  "ucgen": 22724,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4756460,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_piyade3": {
+  "dosya": "res://assets/models/g/kadro/fr_piyade3.glb",
+  "rol": "asker",
+  "tarif": "French line infantryman, Waterloo, 18 June 1815, third face: young conscript with a few days of beard, dark grey-blue greatcoat, shako in black oilcloth cover with a red pompon, whitened buff cross belts, cartridge box, short sabre, cowhide knapsack with a rolled blanket, muddy off-white trousers",
+  "ucgen": 22871,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4750748,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
  }
 }
