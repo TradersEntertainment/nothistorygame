@@ -2778,7 +2778,83 @@ func face_toward(p: Vector3) -> void:
 		global_rotation = Vector3(0, atan2(to.x, to.z), 0)
 
 
-## Oyuncudan uzaklaşarak yürüyüp gider (bacaklar tween hızından kendiliğinden yürür). hide: sonunda görünmez olur.
+## leave(hide) yolunun sonu: kişi göz önünde silinmez. Görülüyorsa aynı adımla yürümeyi sürdürür (duvarda yana döner), köşeyi
+## dönünce, uzaklaşınca ya da oyuncu başka yana bakınca gizlenir. Sahne betiği yerini değiştirirse karışmaz
+func _gozden_cik(dir: Vector3, hiz: float) -> void:
+	if GameState.autotest or not _goruluyor():
+		visible = false
+		return
+	var zeminli := not is_nan(Unclip.floor_y(self, global_position, 0.6, 0.6))
+	var d := {"t": 0.0, "yon": dir, "yer": global_position, "bak": 0.0, "dur": false, "bitti": false}
+	var adim := func(t: float) -> void:
+		var dt: float = t - float(d["t"])
+		d["t"] = t
+		if d["bitti"]:
+			return
+		if not visible or global_position.distance_to(d["yer"]) > 0.5:
+			d["bitti"] = true
+			return
+		d["bak"] = float(d["bak"]) - dt
+		if float(d["bak"]) <= 0.0:
+			d["bak"] = 0.2
+			if not _goruluyor():
+				visible = false
+				return
+			d["dur"] = true
+			var sira: Array = [d["yon"]]
+			for a: float in [0.0, 35.0, -35.0, 70.0, -70.0, 100.0, -100.0]:
+				sira.append(dir.rotated(Vector3.UP, deg_to_rad(a)))
+			var g := global_position + Vector3(0, 1.0, 0)
+			for y: Vector3 in sira:
+				var engel := false
+				for alt: float in [0.0, 0.55]:      # göğüs ve diz üstü (alçak çit)
+					var a0 := g - Vector3(0, alt, 0)
+					engel = engel or not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a0, a0 + y * 1.0, 1)).is_empty()
+				if engel:
+					continue
+				if zeminli and is_nan(Unclip.floor_y(self, global_position + y * 0.6, 0.8, 0.8)):
+					continue
+				d["yon"] = y
+				d["dur"] = false
+				break
+		if d["dur"]:
+			return
+		var yon: Vector3 = d["yon"]
+		var q := global_position + yon * hiz * dt
+		if zeminli:
+			var fy := Unclip.floor_y(self, q, 0.6, 0.6)
+			if is_nan(fy):
+				return
+			q.y = fy
+		global_position = q
+		global_rotation.y = lerp_angle(global_rotation.y, atan2(yon.x, yon.z), minf(1.0, dt * 6.0))
+		d["yer"] = q
+	var tw := create_tween()
+	tw.tween_method(adim, 0.0, 25.0, 25.0)
+	tw.tween_callback(func() -> void:
+		if not d["bitti"]:
+			visible = false)
+
+
+## Oyuncunun kamerası bu kişiyi görüyor mu (kadraj, 40 m, arada duvar)
+func _goruluyor() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not is_visible_in_tree():
+		return false
+	var h := get_tree().get_first_node_in_group("hud") as Hud
+	if (h != null and h.is_faded()) or cam.global_position.distance_to(global_position) > 40.0:
+		return false
+	var space := get_world_3d().direct_space_state
+	for y: float in [0.3, 1.1, 1.65]:
+		var p := global_position + Vector3(0, y, 0)
+		if cam.is_position_in_frustum(p):
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, p, 1))
+			if hit.is_empty() or p.distance_to(hit["position"]) < 0.5:
+				return true
+	return false
+
+
+## Oyuncudan uzaklaşarak yürüyüp gider (bacaklar tween hızından kendiliğinden yürür). hide: görüşten çıkınca görünmez olur.
 ## Yolda bir duvar varsa daha kısa yürür.
 func leave(away_from: Vector3, dist := 5.0, secs := 3.0, hide := false) -> void:
 	if not is_inside_tree():
@@ -2816,5 +2892,5 @@ func leave(away_from: Vector3, dist := 5.0, secs := 3.0, hide := false) -> void:
 			global_position = q
 		tw.tween_method(adim, 0.0, 1.0, secs * maxf(dist, 0.5) / 5.0)
 	if hide:
-		tw.tween_callback(func(): visible = false)
+		tw.tween_callback(_gozden_cik.bind(dir, 5.0 / maxf(secs, 0.5)))
 	await tw.finished

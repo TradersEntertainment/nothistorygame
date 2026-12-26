@@ -42,6 +42,7 @@ var _yeni_t := 1.0
 var _kat_yaz := false
 var _kat_son := ""
 var _nisanda := false      # görüş daraltılmış: tüfek, yay ya da makine gözde
+var metre := true          # bölüm kapatabilir: ufuktaki yön işaretinde uzaklık yazmaz (2: zincir)
 var uzak_yazi := true      # bölüm kapatabilir: top nişanında "görev geride" yazmaz (34o)
 
 
@@ -289,6 +290,10 @@ func _kutulardan_kac(hud: Hud) -> void:
 					s.x = k.end.x
 				else:
 					s.y = k.end.y
+		if hud._sub_box and hud._sub_box.visible:      # yürürken akan sözde kutunun üstüne çıkar
+			var z := hud._sub_box.get_global_rect().grow(22.0)
+			if z.has_point(s):
+				s.y = z.position.y - 10.0
 		it["screen"] = s
 		if it["ana"]:
 			_screen = s
@@ -349,7 +354,7 @@ func _draw_item(it: Dictionary) -> void:
 		draw_colored_polygon(dia, c)
 	var dist: float = it["dist"]
 	var txt := "%d m" % int(round(dist))
-	if it.get("gok", false):      # aya yürünmez: uzaklık ve "görev geride" yazmaz, yalnız işaret (ve varsa adı)
+	if it.get("gok", false) or not metre:      # aya yürünmez: uzaklık ve "görev geride" yazmaz, yalnız işaret (ve varsa adı)
 		txt = it["label"]
 		if txt == "":
 			return
@@ -368,7 +373,9 @@ func _draw_item(it: Dictionary) -> void:
 	var w := yazi_w + (22.0 if kt != 0 else 0.0)      # başka kattaki hedefte yazının yanında ▼/▲ ("29 m ▼")
 	var tp := sc + Vector2(-w / 2.0, 36.0)
 	if it["arrow"]:
-		tp = sc - Vector2.from_angle(ang) * 40.0 + Vector2(-w / 2.0, 6.0)
+		# Yazı oka binmesin: içeri doğru, yazının o yöndeki yarı boyu kadar açılır (yan kenarda "28 m" okun üstündeydi)
+		var ic := -Vector2.from_angle(ang)
+		tp = sc + ic * (26.0 + absf(ic.x) * w * 0.5 + absf(ic.y) * fs * 0.5) + Vector2(-w / 2.0, fs * 0.36)
 	# Yazı ekranın kenarında kesilmesin (kenara yapışan okta uzun "görev geride" ipucu)
 	var vw := get_viewport_rect().size.x
 	tp.x = clampf(tp.x, 12.0, vw - w - 12.0)
