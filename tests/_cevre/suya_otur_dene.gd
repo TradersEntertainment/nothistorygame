@@ -28,6 +28,8 @@ func _ready() -> void:
 	var iz: MultiMeshInstance3D = fl.get_node("SuIzleri").get_child(0)
 	var kutu := iz.multimesh.mesh.get_aabb()
 	de("kadırga izi", absf(kutu.position.y - DON.KADIRGA_SU) < 0.01 and kutu.size.z > 10.0 and iz.multimesh.instance_count == 2, str(kutu))
+	var kd := SO.kur(self, Vector3(100, -2.0, 0), {"tur": "osm"})
+	de("tek satır kadırga", absf(float(SO.denetle(kd, -2.0)[0][1]) + DON.KADIRGA_SU) < 0.1, str(SO.denetle(kd, -2.0)))
 	# havada duran gövde
 	var ks := [{"z": -5.0, "w": 0.1, "top": 2.6, "bottom": 1.2}, {"z": -3.0, "w": 1.2, "top": 2.2, "bottom": 0.4}, {"z": 0.0, "w": 1.6, "top": 2.0, "bottom": 0.2},
 		{"z": 3.0, "w": 1.3, "top": 2.2, "bottom": 0.4}, {"z": 4.6, "w": 0.6, "top": 2.8, "bottom": 1.0}]

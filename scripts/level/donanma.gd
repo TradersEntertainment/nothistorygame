@@ -196,6 +196,7 @@ const KADIRGA_KS := [
 ]
 const KADIRGA_GUVERTE := 1.32
 const KADIRGA_SU := 0.53      # su çizgisi (yerelde): horn.gd _kadirga_xf gemiyi suyun 0,65 m altına 1,22 ölçekle koyar
+const SU_HATTI := {"osm": KADIRGA_SU, "osm2": KADIRGA_SU, "osm_yelken": KADIRGA_SU, "venedik_yelken": KADIRGA_SU}      # kökü omurgada olan türler (suya_otur.gd okur)
 
 
 ## Demirli kadırga: güverte tahtaları, orta geçit, on çift oturak, içeri alınmış kürekler, sarılı yelken, çarmıh, kıçta

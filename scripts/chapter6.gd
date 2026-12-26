@@ -277,6 +277,7 @@ func _yol_nobeti() -> void:
 	kapi2 = KapiNobeti.kur(day, player, {"yer": Vector3(0, CampDay.height(0.0, OTAG_KAPI), OTAG_KAPI), "yon": Vector3.BACK, "ara": 1.35})
 	_cavus = Person.new({"coat": Color("2f5a46"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": true, "skin": Color("d9a47a")})
 	_cavus.set_meta("spk", "SPK_CAVUS")
+	_cavus.set_meta("gderi_model", "cavus")      # genel konuşan sayılıyor, sarığından da model çıkmıyordu: eski kutu bebek kalıyordu
 	_cavus.set_meta("no_talk", true)
 	_cavus.set_meta("no_chat", true)
 	_cavus.position = Vector3(2.9, CampDay.height(2.9, OTAG_KAPI + 0.5), OTAG_KAPI + 0.5)

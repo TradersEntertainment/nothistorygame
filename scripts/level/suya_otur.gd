@@ -7,6 +7,7 @@ extends Node
 
 const AYAR := {
 	"tur": "kayik", "yap": null,
+	"kaynak": "res://scripts/level/donanma.gd",      # hazır türleri kuran dosya: static _tur(kök, ad). Başka çağın gemileri için kendi dosyanı ver
 	"yon": 0.0, "olcek": 1.0,
 	"su_y": INF,          # denizin dünya y'si; INF: teknenin kendi kökü su düzeyindedir
 	"hat": 0.0,           # su_y INF iken su çizgisinin teknenin yerelindeki yüksekliği (kökü omurgada olan modelde > 0)
@@ -76,7 +77,12 @@ static func kur(host: Node3D, yer: Vector3, ayar := {}) -> Node3D:
 	if a["yap"] is Callable:
 		(a["yap"] as Callable).call(g)
 	else:
-		load("res://scripts/level/donanma.gd")._tur(g, String(a["tur"]))
+		var k: GDScript = load(String(a["kaynak"]))
+		k._tur(g, String(a["tur"]))
+		var hat := float((k.get_script_constant_map().get("SU_HATTI", {}) as Dictionary).get(a["tur"], 0.0))
+		if hat > 0.0:      # modelin kökü omurgada: su çizgisi köke iner, az su çeken tekne daha çok batırılmaz
+			_indir(g, hat)
+			a["en_az"] = minf(float(a["en_az"]), 0.05)
 	a["su_y"] = INF
 	otur(g, a)
 	if a["kati"]:
@@ -99,9 +105,7 @@ static func otur(tekne: Node3D, ayar := {}) -> float:
 			if is_finite(su):
 				tekne.position.y -= dy * tekne.scale.y
 			else:      # kökü su çizgisi sayılan tekne: kök yerinde kalır, içindekiler iner
-				for c in tekne.get_children():
-					if c is Node3D:
-						(c as Node3D).position.y -= dy
+				_indir(tekne, dy)
 			pay = float(a["batik"])
 		else:
 			push_warning("SUYA_OTUR %s: gövdenin yalnız %%%d'i suda (en az %%%d)" % [tekne.name, roundi(pay * 100.0), roundi(float(a["en_az"]) * 100.0)])
@@ -218,6 +222,12 @@ static func denetle(kok: Node, su_y: float) -> Array:
 			son.append([str(m.get_parent().get_path()), snappedf(k.position.y - su_y, 0.01), snappedf(clampf((su_y - k.position.y) / maxf(k.size.y, 0.01), 0.0, 1.0), 0.01)])
 	son.sort_custom(func(x: Array, y: Array) -> bool: return x[1] > y[1])
 	return son
+
+
+static func _indir(tekne: Node3D, dy: float) -> void:
+	for c in tekne.get_children():
+		if c is Node3D:
+			(c as Node3D).position.y -= dy
 
 
 static func _govde(tekne: Node3D) -> MeshInstance3D:

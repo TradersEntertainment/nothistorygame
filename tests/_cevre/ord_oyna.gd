@@ -143,7 +143,8 @@ func git(h: Vector3, sure := 25.0, kos := true, yakin := 0.6) -> bool:
 
 func bas(ad: String, s := 0.12) -> void:
 	await get_tree().process_frame      # kare() ardından hemen basılınca "just_pressed" okuyan iş tuşu görmüyor
-	Input.action_press(ad)
+	# Yalnız olay: gerçek tuş gibi sonraki karenin başında işlenir. Input.action_press karenin ortasında basıyor, o kare sırası geçmiş
+	# "just_pressed" bekleyicisi (UzakHedef.e_bekle) basışı hiç görmüyordu
 	var e := InputEventAction.new()
 	e.action = ad
 	e.pressed = true
