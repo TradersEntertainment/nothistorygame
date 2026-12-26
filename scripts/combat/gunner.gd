@@ -12,6 +12,7 @@ extends Node3D
 ##   var g := Gunner.spawn(sahne, konum, player, hud)   ·   g.stop()   ·   var d: Duelist = await g.draw_sword()
 ## Otomatik testte bot uyarı gelince yana adım atar (=lose varyantlarında atmaz).
 
+const Alev := preload("res://scripts/level/namlu_alevi.gd")
 const G := preload("res://scripts/ui/gosterge.gd")
 const WAIT_MIN := 7.0
 const WAIT_MAX := 11.0
@@ -36,7 +37,7 @@ var hits := 0
 var _t := 0.0
 var _aim_from := Vector3.ZERO
 var _fuse: OmniLight3D
-var _spark: MeshInstance3D
+var _spark: Node3D
 var _warn: _Warn
 var _rng := RandomNumberGenerator.new()
 var _gun: Node3D
@@ -295,11 +296,14 @@ func _build_fuse() -> void:
 	_fuse.light_energy = 0.0
 	add_child(_fuse)
 	_fuse.position = Vector3(0.15, 1.45, 0.6)
-	_spark = preload("res://scripts/level/flame.gd").tongue(self, _fuse.position - Vector3(0, 0.03, 0), 0.09, 0.16, 2.2)      # fitil alevi (turuncu toptu)
+	_spark = Alev.kor(self, _fuse.position, 0.007)      # horozdaki fitilin koru (namlunun ucunda mum alevi gibi duruyordu)
 	_spark.visible = false
 
 
+## Namlunun ağzı: tüfeğin kendisinden (gövde dönünce, tüfek kalkınca ağız da oynar)
 func _muzzle() -> Vector3:
+	if is_instance_valid(_gun) and _gun.is_inside_tree():
+		return _gun.global_transform * Vector3(0, 0.03, -0.115 + 1.15)
 	return soldier.global_position + soldier.global_transform.basis * Vector3(0.15, 1.39, 1.16)
 
 
@@ -315,8 +319,11 @@ func _process(delta: float) -> void:
 		state = "done"
 		_dive_arm(false)
 		return
-	_fuse.global_position = _muzzle()
-	_spark.global_position = _fuse.global_position
+	var kf := _gun.get_node_or_null("Fitil") as Node3D if is_instance_valid(_gun) else null
+	_spark.global_position = kf.global_position if kf else _muzzle()
+	_fuse.global_position = _spark.global_position + Vector3(0, 0.06, 0)
+	if _spark.visible:      # nişanda üfleyip parlatır: oyuncu kızıl noktayı uzaktan da görür
+		Alev.kor_guc(_spark, 5.0 + 1.5 * sin(Time.get_ticks_msec() * 0.03))
 	# Oyuncu kıpırdayamazken (replik, bitirici kamerası) tüfekçi ateş etmez: nişanı tutar, oyuncu çözülünce kısa bir payla
 	# ateşler. Savunmasız oyuncuyu vurmak haksızdı; testte de kaçma botu o arada kımıldayamıyordu (26o'da ara sıra 0/2).
 	# Dibine gelen oyuncu: kılıca davranır (testte en az bir atıştan sonra: tüfekçi sayıları ölçülsün)

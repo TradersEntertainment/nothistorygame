@@ -1456,8 +1456,7 @@ func _liturgy() -> void:
 		var a := k * TAU / 9.0
 		var cp := stand + Vector3(sin(a) * 0.35, 1.15, cos(a) * 0.35)
 		Props.cyl(self, 0.012, 0.2, cp, Color("f4ecd0"), Vector3.ZERO, 5)
-		var fl := Props.ball(self, 0.02, cp + Vector3(0, 0.12, 0), Color("ffc860"), Vector3(1, 1.6, 1), 5, 3.0)
-		fl.material_override = Props.mat(Color("ffc860"), 3.0, false, "", false)
+		Flame.mum(self, cp + Vector3(0, 0.098, 0), 0.055)
 	var cl := OmniLight3D.new()
 	cl.position = stand + Vector3(0, 1.5, 0)
 	cl.light_color = Color("ffc070")

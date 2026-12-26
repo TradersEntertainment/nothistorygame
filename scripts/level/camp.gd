@@ -543,8 +543,8 @@ func _build_camp() -> void:
 			Flame.tongue(self, sp, 1.5, 2.4, 1.2)
 			Flame.glow(self, sp + Vector3(0, 1.0, 0), 7.0, 0.5)
 			continue
-		var fl := Props.ball(self, 0.45 if sur else 0.6, Vector3(x + 5.5, 14.6 if sur else 16.0 + (i % 3), wall_z + (7.0 if sur else -7.2)), Color("ffb040"), Vector3.ONE, 4, 3.0)
-		fl.material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
+		Flame.tongue(self, Vector3(x + 5.5, 15.2 + (i % 3), wall_z - 7.2), 1.2, 2.0, 1.2)
+		Flame.glow(self, Vector3(x + 5.5, 16.0 + (i % 3), wall_z - 7.2), 6.0, 0.5)
 
 
 ## Oylama 1 ("iki nöbetçi aynı pozda, kolları sarkık, manken gibi"): Hasan kollarını kavuşturur, Hüseyin elleri arkasında

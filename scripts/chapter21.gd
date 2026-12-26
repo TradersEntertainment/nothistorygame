@@ -251,8 +251,7 @@ func _build_tunnel() -> void:
 		var sx := signf(cp.x - t.x)
 		Props.box(self, Vector3(0.22, 0.03, 0.12), Vector3(t.x + sx * 1.0, cp.y - 0.105, cp.z), Color("5a3e26"))
 		Props.box(self, Vector3(0.03, 0.1, 0.08), Vector3(t.x + sx * 1.085, cp.y - 0.17, cp.z), Color("5a3e26"))
-		var fl := Props.ball(self, 0.03, cp + Vector3(0, 0.12, 0), Color("ffc860"), Vector3(1, 1.6, 1), 5, 3.0)
-		fl.material_override = Props.mat(Color("ffc860"), 3.0, false, "", false)
+		Flame.mum(self, cp + Vector3(0, 0.075, 0), 0.085)
 		var l := OmniLight3D.new()
 		l.position = cp + Vector3(0, 0.3, 0)
 		l.light_color = Color("ffb060")
@@ -1233,8 +1232,7 @@ func _build_capture_room() -> void:
 	lamp.omni_range = 7.0
 	add_child(lamp)
 	if not kaz:
-		var fl := Props.ball(self, 0.035, c + Vector3(1.9, 0.95, 0.3), Color("ffd070"), Vector3(1, 2, 1), 6, 3.0)
-		fl.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
+		Flame.mum(self, c + Vector3(1.9, 0.9, 0.3), 0.1)
 		Props.ball(self, 0.08, c + Vector3(1.9, 0.87, 0.3), Color("a0603a"), Vector3(1.0, 0.55, 1.25), 8)
 	# Lağımcıbaşı direğe bağlı oturur (eller arkada)
 	kasim = Person.new({"coat": Color("4a5a3a"), "pants": Color("3a3028"), "hat": "turban", "beard": true, "mustache": true,

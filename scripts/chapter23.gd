@@ -153,8 +153,7 @@ func _build() -> void:
 			Props.cyl(self, 0.04, 1.6, Vector3(cp.x, 0.85, cp.z), Color("c49a45"), Vector3.ZERO, 8)
 			Props.cyl(self, 0.12, 0.05, Vector3(cp.x, 1.66, cp.z), Color("c49a45"), Vector3.ZERO, 10)
 			Props.cyl(self, 0.035, 0.22, Vector3(cp.x, 1.8, cp.z), Color("f4eed8"), Vector3.ZERO, 8)
-			var fl := Props.ball(self, 0.04, Vector3(cp.x, 1.95, cp.z), Color("ffc050"), Vector3(1, 1.8, 1), 6, 3.0)
-			fl.material_override = Props.mat(Color("ffc050"), 3.0, false, "", false)
+			Flame.mum(self, Vector3(cp.x, 1.905, cp.z), 0.11)
 	# Kabul töreni: heyetin geçtiği yolun iki yanında mızrak-kalkanlı muhafız sırası (içe bakar), arkalarında
 	# saray erkânı; mangala masasının önü boş
 	# Yeni salonda sıra, sütunların önünde ve göz ortalarında (sütunun ardında yarım kalıyordu)

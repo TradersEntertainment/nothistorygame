@@ -105,6 +105,18 @@ static func add(parent: Node3D, pos: Vector3, w := 0.5, h := 0.9, glow_size := -
 	return f
 
 
+## Mum ya da kandil alevi: dibi fitilin ucunda (parlak küçük toplar alev sanılıyordu). boy: alevin metresi
+static func mum(parent: Node3D, dip: Vector3, boy := 0.07) -> Node3D:
+	var f := Node3D.new()
+	f.position = dip
+	parent.add_child(f)
+	_inst(f, flame_mesh(), mat("flame", 1.6), Vector3.ZERO, Vector3(boy * 0.46, boy, boy * 0.46))
+	_inst(f, flame_mesh(), mat("flame", 1.3, Color("fffbe0"), Color("ffb040")), Vector3(0, boy * 0.05, 0), Vector3(boy * 0.24, boy * 0.58, boy * 0.24))
+	_inst(f, glow_mesh(), mat("glow", 0.5, Color("ffd890"), Color("ff7a20")), Vector3(0, boy * 0.45, 0), Vector3.ONE * boy * 4.5)
+	f.set_meta("flame", true)
+	return f
+
+
 ## Eski "alev konisi"nin yerine (Props.cyl ile aynı ölçüler: yarıçap, boy, gövdenin ortası): o boyda alev ve halesi
 static func blaze(parent: Node3D, radius: float, height: float, center: Vector3) -> Node3D:
 	return add(parent, center - Vector3(0, height * 0.5, 0), radius * 2.2, height * 1.3, maxf(radius * 2.0, height) * 1.6)

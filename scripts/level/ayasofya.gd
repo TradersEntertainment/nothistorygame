@@ -824,7 +824,7 @@ static func _templon_ambo(root: Node3D) -> void:
 	for k in 9:
 		var mp := pk + Vector3(1.0 + (k % 3 - 1) * 0.18, 1.0, (k / 3 - 1) * 0.18)
 		Props.cyl(root, 0.015, 0.2, mp, Color("f4ecd8"), Vector3.ZERO, 5)
-		Props.ball(root, 0.025, mp + Vector3(0, 0.13, 0), Color("ffb040"), Vector3(1, 1.8, 1), 5).material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
+		Flame.mum(root, mp + Vector3(0, 0.098, 0), 0.065)
 	var cl := OmniLight3D.new()
 	cl.position = mk + Vector3(0, 1.6, 0)
 	cl.light_color = Color("ffb060")
@@ -835,7 +835,7 @@ static func _templon_ambo(root: Node3D) -> void:
 
 ## Polykandela: zincirlerle kubbeden sarkan büyük halkalar, her birinde yağ kandilleri.
 static func _lamps(root: Node3D) -> void:
-	var flame := Props.mat(Color("ffc860"), 4.0, false, "", false)
+	var alevler: Array = []
 	var spots := [Vector3(0, 4.8, 3.5), Vector3(-5.5, 4.8, -3.0), Vector3(5.5, 4.8, -3.0), Vector3(-5.5, 4.8, 6.0), Vector3(5.5, 4.8, 6.0),
 		Vector3(-13.5, 3.8, -8.0), Vector3(13.5, 3.8, -8.0), Vector3(13.5, 3.8, 8.0)]
 	for i in spots.size():
@@ -858,7 +858,8 @@ static func _lamps(root: Node3D) -> void:
 			var a := TAU * k / n
 			var lp := p + Vector3(sin(a) * rr, 0.08, cos(a) * rr)
 			Props.cyl(root, 0.05, 0.1, lp, Color(0.9, 0.95, 1.0, 0.5), Vector3.ZERO, 6, 0.07)
-			Props.ball(root, 0.03, lp + Vector3(0, 0.08, 0), Color("ffc860"), Vector3(1, 1.8, 1), 4).material_override = flame
+			alevler.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.045, 0.1, 0.045)), lp + Vector3(0, 0.03, 0)))
+	Flame.scatter_flames(root, alevler)
 	for p in [Vector3(0, 7.0, 3.0), Vector3(0, 7.0, -7.0), Vector3(-13.5, 4.0, 0), Vector3(13.5, 4.0, 0)]:
 		var l := OmniLight3D.new()
 		l.position = p

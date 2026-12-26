@@ -5,17 +5,20 @@ extends RefCounted
 ##   const Alev := preload("res://scripts/level/namlu_alevi.gd")
 ##   Alev.namlu(dünya, ağız_yeri, ileri)          # boy: huzmenin metresi
 ##   Alev.tava(silah, tavanın_yerel_yeri)         # ağızotu parlaması
+##   var k := Alev.kor(silah, fitil_ucu)          # için için yanan fitil ucu; Alev.kor_guc(k, 2.0) parlatır
 
 const OZ := Color(1.0, 0.97, 0.82, 1.0)
 const SARI := Color(1.0, 0.8, 0.34, 0.95)
 const TURUNCU := Color(1.0, 0.46, 0.1, 0.55)
 const UC := Color(0.9, 0.2, 0.04, 0.0)
+const Flame := preload("res://scripts/level/flame.gd")
 const TUR := 4            # hazır biçim sayısı: art arda iki atış aynı görünmez
 
 static var _yildiz: Array[ArrayMesh] = []
 static var _huzme: Array[ArrayMesh] = []
 static var _mat: StandardMaterial3D
 static var _sira := 0
+static var _kor: SphereMesh
 
 
 static func namlu(dunya: Node3D, yer: Vector3, ileri: Vector3, boy := 0.55, sure := 0.085) -> void:
@@ -172,3 +175,41 @@ static func _ag(V: PackedVector3Array, C: PackedColorArray, I: PackedInt32Array)
 	a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_INDEX] = I
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return m
+
+
+## Fitil koru: için için yanan ip ucunun kızıl noktası ve küçük halesi (sarı top ya da mum alevi değil). r: korun
+## yarıçapı (m). Döner: kök düğüm; kor_guc(kök, g) parlatır (0: sönük, 1: dinlenme, 2: üflenmiş, 6: uzaktan görünen uyarı)
+static func kor(host: Node3D, yer: Vector3, r := 0.0045) -> Node3D:
+	var k := Node3D.new()
+	k.name = "Kor"
+	host.add_child(k)
+	k.position = yer
+	var t := MeshInstance3D.new()
+	t.mesh = _kor_ag()
+	t.scale = Vector3(1.0, 1.0, 1.5) * r
+	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	k.add_child(t)
+	var h := Flame.glow(k, Vector3.ZERO, r * 11.0, 0.55, Color("ff8a3c"), Color("ff3c0c"))
+	h.name = "Hale"
+	k.set_meta("r", r)
+	return k
+
+
+static func kor_guc(k: Node3D, g: float) -> void:
+	var h := k.get_node_or_null("Hale") as Node3D
+	if h:
+		h.scale = Vector3.ONE * float(k.get_meta("r", 0.0045)) * (5.0 + 6.0 * maxf(g, 0.0))
+
+
+static func _kor_ag() -> SphereMesh:
+	if _kor == null:
+		_kor = SphereMesh.new()
+		_kor.radius = 1.0
+		_kor.height = 2.0
+		_kor.radial_segments = 10
+		_kor.rings = 5
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.36, 0.1)
+		_kor.material = m
+	return _kor

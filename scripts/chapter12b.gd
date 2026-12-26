@@ -340,10 +340,7 @@ func _build_camp_view() -> void:
 		fire.position = p
 		add_child(fire)
 		var sz := 1.0 + (x - 66.0) / 214.0 * 1.6        # uzaktakiler de seçilsin
-		var fl := Props.ball(fire, 0.7 * sz, Vector3(0, 0.7 * sz, 0), Color("ffa040"), Vector3(1.0, 1.7, 1.0), 6, 5.0)
-		fl.material_override = Props.mat(Color("ffa040"), 5.0, false, "", false)
-		var core := Props.ball(fire, 0.4 * sz, Vector3(0, 0.55 * sz, 0), Color("fff0a0"), Vector3(1.0, 1.5, 1.0), 6, 6.0)
-		core.material_override = Props.mat(Color("fff0a0"), 6.0, false, "", false)
+		Flame.sonmez(Flame.add(fire, Vector3.ZERO, 1.5 * sz, 2.3 * sz).get_child(2) as GeometryInstance3D)      # parlak iki toptu
 		fire.scale = Vector3.ONE * 0.01       # akşam yaklaştıkça birer birer yanar (_light_fires)
 		_fires.append(fire)
 		if i % 5 == 0:

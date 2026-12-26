@@ -74,8 +74,8 @@ static func tufek(g: Node3D, dip := -0.325) -> void:
 	Props.ball(g, 0.025, Vector3(0.05, 0.08, dip + 0.205), Color("ff8a30")).name = "Fitil"
 	if EsyaModel.k38(g, "esya_fitilli_tufek", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Fitil"]}) != null:
 		var ft := g.get_node("Fitil") as Node3D
-		ft.scale = Vector3.ONE * 0.35                   # fitilin közü horozun ağzında (ilkelde 5 cm'lik top)
-		ft.position = Vector3(0.012, 0.1, dip + 0.44)
+		ft.scale = Vector3.ONE * 0.2                    # fitilin közü ipin ucunda (4 cm yukarıda, havada bir topçuktu)
+		ft.position = Vector3(0.004, 0.058, dip + 0.437)
 	g.set_meta("tufek", [dip, dip + 0.24, dip + 0.66])
 
 

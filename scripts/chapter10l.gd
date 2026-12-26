@@ -2435,7 +2435,7 @@ func _spread(leb := false) -> void:
 	flame.omni_range = 3.0
 	flame.position = at + Vector3(0, 0.22, -0.05)
 	add_child(flame)
-	Props.ball(self, 0.015, at + Vector3(0, 0.17, -0.05), Color("ffd27a"), Vector3(1, 1.6, 1), 6, 3.0)
+	Flame.mum(self, at + Vector3(0, 0.146, -0.05), 0.055)
 
 
 ## Kişi parçayı elinde getirir, eğilip yerine bırakır

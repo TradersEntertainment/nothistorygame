@@ -23,6 +23,7 @@ const T_BALL := 0.75
 const MUZ := Vector3(0, 0.035, -0.68)
 ## Model tüfekte namlunun ağzı (ölçüldü: modelin z −0,70 kesitinin ortası; prosedürel namlunun ekseninden 3,8 cm aşağıda).
 ## Boynuzun ucu, gülle, harbi ve ağız ateşi gerçek ağza gelir.
+const KOR_MODEL := Vector3(-0.03, 0.03, -0.14)      # modelin fitil ipinin ucu (horoza göre)
 const MUZ_MODEL := Vector3(0.006, -0.003, -0.69)
 var _muz := MUZ
 const HL_REST := Vector3(0, -0.04, -0.2)
@@ -50,7 +51,7 @@ var _hand_back := false          # atış başında el açıktıysa bitince yeni
 var _vm: Node3D                   # görünen tüfek (kamera çocuğu)
 var _muzzle: Node3D
 var _rod: Node3D
-var _match: MeshInstance3D
+var _match: Node3D
 var _hand_l: Node3D
 var _hand_r: Node3D
 var _horn: Node3D
@@ -132,7 +133,7 @@ func _build() -> void:
 	_vm.add_child(serp)
 	Props.box(serp, Vector3(0.012, 0.012, 0.09), Vector3(0, 0.03, -0.035), iron, Vector3(-40, 0, 0))
 	Props.box(serp, Vector3(0.012, 0.07, 0.012), Vector3(0, -0.03, 0.01), iron)
-	_match = Props.ball(serp, 0.009, Vector3(0, 0.065, -0.07), Color("ff9030"), Vector3.ONE, 6, 1.4)
+	_match = Alev.kor(serp, Vector3(0, 0.065, -0.07))      # sarı bir toptu
 	var smoke := CPUParticles3D.new()
 	smoke.position = _match.position
 	smoke.amount = 6
@@ -161,9 +162,11 @@ func _build() -> void:
 		if EsyaModel.degistir(_vm, "esya_fitilli_tufek", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "keep": ["Serpentine"],
 				"golge": false}) != null:
 			for c in serp.get_children():
-				if c is MeshInstance3D and c != _match:
+				if c is MeshInstance3D:
 					(c as MeshInstance3D).visible = false
 			_muz = MUZ_MODEL
+			_match.position = KOR_MODEL
+			smoke.position = KOR_MODEL
 	# Eller: sol el namlunun altında, sağ el kundakta; doldururken sol el boynuzu ve gülleyi getirir, sağ el harbiyi
 	# tutar. Kollar (kol yeni) dirsekten ele uzanır.
 	_hand_l = Node3D.new()
@@ -295,7 +298,7 @@ func _process(delta: float) -> void:
 	_vm.rotation = _vm.rotation.lerp(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)), follow)
 	_load_anim(delta)
 	if _match:
-		_match.scale = Vector3.ONE * (0.85 + 0.25 * sin(_t * 9.0))
+		Alev.kor_guc(_match, 1.0 + 0.35 * sin(_t * 2.3) + 0.15 * sin(_t * 7.1) + (0.9 if state == "fire" else 0.0))
 	match state:
 		"ram":
 			ram_phase = fmod(ram_phase + delta * 0.9, 1.0)

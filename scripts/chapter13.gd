@@ -1462,7 +1462,8 @@ func _fitil_sopasi() -> Node3D:
 	for k in 6:
 		Props.ring(n, 0.012, 0.018, Vector3(0, 1.12 + k * 0.016, 0), Color("b8a478"), Vector3(0, 0, 8.0 if k % 2 == 0 else -8.0))
 	Props.cyl(n, 0.007, 0.09, Vector3(0, 1.335, 0), Color("b8a478"), Vector3(0, 0, 6), 6)
-	Props.ball(n, 0.012, Vector3(-0.005, 1.385, 0), Color("ff7a28"), Vector3.ONE, 8, 3.0)
+	var kor_parca := preload("res://scripts/level/namlu_alevi.gd")
+	kor_parca.kor_guc(kor_parca.kor(n, Vector3(-0.005, 1.385, 0), 0.008), 2.0)
 	var l := OmniLight3D.new()
 	l.position = Vector3(0, 1.40, 0)
 	l.light_color = Color("ffa050")
