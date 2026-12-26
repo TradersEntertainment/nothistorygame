@@ -368,7 +368,8 @@ func _build_paths() -> void:
 		if end == Vector3.ZERO and not is_nan(ys[3]):
 			end = Vector3(CITY_RAMP_X, ys[3], WALL_Z + 38.0)
 		break
-	_sokak(space)
+	sokak = SOKAK.kur(self, Transform3D(Basis(), Vector3(GATE_X, QUAY_Y, WALL_Z + 4.0)),
+		{"tohum": 3838, "kisiler": KENTLI, "haric": [player.get_rid()] if player else []})
 	if end == Vector3.ZERO:
 		return
 	var r2 := Props.ramp(self, Vector3(CITY_RAMP_X, WALK_Y + 0.02, WALL_Z + 1.6), end + Vector3(0, 0.05, 0.5), 2.4, Color.WHITE)
@@ -377,170 +378,14 @@ func _build_paths() -> void:
 	city_ramp_end = end
 
 
-## Deniz kapısının ardındaki basamaklı sokak (Petrion, Fener yamacı: gerçekte de merdivenli dar sokaklar). Açılan kapıdan çıplak
-## toprak yamaç görünüyordu. Yükseklikler dünyanın zemininden ışınla alınır; evler şehrin kendi ev modelleri, altları taş temel.
-const SOKAK_HW := 1.7
-const SOKAK_SON := WALL_Z + 14.8      # köşe: sokak burada iki yana döner, karşısında ev
-var _sokak_yol: Array = []            # kapıdan köşeye basamak üstleri (kaçan kentliler ve karaya çıkan tayfa)
-var _kentli: Array = []
-
-
-func _sokak(space: PhysicsDirectSpaceState3D) -> void:
-	var yer := func(x: float, z: float) -> float:
-		var q := PhysicsRayQueryParameters3D.create(Vector3(x, WALK_Y + 40.0, z), Vector3(x, -20.0, z))
-		if player:
-			q.exclude = [player.get_rid()]
-		var hit := space.intersect_ray(q)
-		return (hit["position"] as Vector3).y if not hit.is_empty() else NAN
-	for i in 60:
-		if not is_nan(yer.call(GATE_X, WALL_Z + 5.0)) and not is_nan(yer.call(GATE_X, SOKAK_SON)):
-			break
-		await get_tree().create_timer(0.25, false).timeout
-	if is_nan(yer.call(GATE_X, WALL_Z + 5.0)) or is_nan(yer.call(GATE_X, SOKAK_SON)):
-		return
-	var tas := Color("a79a80")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3838
-	var t0 := Time.get_ticks_msec()
-	var en_uzun := 0                  # en uzun tek adım (ms): iş karelere bölünür, kürek çekerken takılma olmasın
-	# Basamaklar: zeminin en yüksek yerinin hemen üstünde, hiç inmez
-	var liste: Array = []
-	var once := QUAY_Y
-	var z := WALL_Z + 4.0
-	_sokak_yol = [Vector3(GATE_X, QUAY_Y, WALL_Z + 3.8)]
-	var ayak := Vector3(GATE_X, QUAY_Y, WALL_Z + 3.9)
-	while z < SOKAK_SON + 1.2:
-		var son := z >= SOKAK_SON
-		var en := 0.42 if not son else 1.3
-		var ust := once
-		for x: float in [-SOKAK_HW + 0.1, 0.0, SOKAK_HW - 0.1]:
-			ust = maxf(ust, float(yer.call(GATE_X + x, z + (en if not son else 0.8))) + 0.05)
-		ust = minf(ust, once + 0.5)
-		var x0 := -SOKAK_HW if not son else -7.0
-		var x1 := SOKAK_HW if not son else 7.0
-		while x0 < x1 - 0.3:
-			var w := minf(rng.randf_range(0.95, 1.5), x1 - x0)
-			if x1 - x0 - w < 0.45:
-				w = x1 - x0
-			liste.append([Vector3(GATE_X + x0 + w * 0.5, ust - 0.7, z + en * 0.5 + 0.02), Vector3(w - 0.012, 0.7, en + 0.05), 0.0,
-				tas.darkened(rng.randf_range(0.0, 0.16))])
-			x0 += w
-		var yeni := Vector3(GATE_X, ust, z + en * 0.5)
-		if yeni.z - ayak.z > 1.9 or son:
-			gizli_rampa(ayak, yeni, SOKAK_HW * 2.0)
-			ayak = yeni
-			_sokak_yol.append(yeni)
-		once = ust
-		z += en
-	preload("res://scripts/level/kir_esya.gd").basamak(self, liste, 3839)
-	gizli_rampa(Vector3(GATE_X - 7.0, once, SOKAK_SON + 0.65), Vector3(GATE_X + 7.0, once, SOKAK_SON + 0.65), 1.3)
-	print("SOKAK basamak=%d yol=%s ms=%d" % [liste.size(), str(_sokak_yol), Time.get_ticks_msec() - t0])
-	# Evler: iki yanda ikişer, köşenin karşısında bir
-	var eski_v2 := IstSehir.v2
-	IstSehir.v2 = true
-	var iki: Array = IstEvler.ornekler(2, 5.0, 5.0, 9.0)
-	var tek: Array = IstEvler.ornekler(1, 5.0, 5.0, 9.0)
-	for liste_ev: Array in [iki, tek]:
-		liste_ev.sort_custom(func(a: int, b: int) -> bool:
-			return int(IstEvModel.adaylar(a, "sira").is_empty()) < int(IstEvModel.adaylar(b, "sira").is_empty()))
-	IstSehir.v2 = eski_v2
-	var z1 := WALL_Z + 4.5
-	var evler: Array = [[iki[0], GATE_X - SOKAK_HW - 0.05, z1 + 2.5, 90.0], [iki[1], GATE_X + SOKAK_HW + 0.05, z1 + 2.5, -90.0],
-			[tek[0], GATE_X - SOKAK_HW - 0.05, z1 + 7.6, 90.0], [iki[2 % iki.size()], GATE_X + SOKAK_HW + 0.05, z1 + 7.6, -90.0],
-			[iki[3 % iki.size()], GATE_X, SOKAK_SON + 1.35, 180.0]]
-	# Modeller iş parçacığında yüklenir, hazır olunca kurulur
-	var adlar: Array = []
-	for e: Array in evler:
-		var a := IstEvModel.sec(int(e[0]), "sira", Vector3(float(e[1]), 0, float(e[2])) - Basis(Vector3.UP, deg_to_rad(float(e[3]))).z * (IstEvler.dims(int(e[0])).z * 0.5))
-		if a != "" and not a.contains("@"):
-			adlar.append(a.get_slice("#", 0))
-	GModel.on_yukle(adlar)
-	while not GModel.hazir_mi(adlar):
-		await get_tree().process_frame
-	for e: Array in evler:
-		var t1 := Time.get_ticks_msec()
-		IstSehir.v2 = true
-		_sokak_evi(int(e[0]), Vector3(float(e[1]), 0, float(e[2])), float(e[3]), yer)
-		IstSehir.v2 = eski_v2
-		en_uzun = maxi(en_uzun, Time.get_ticks_msec() - t1)
-		await get_tree().process_frame
-	# Kaçan kentliler: kapı kapalıyken basamakların dibinde beklerler, kapı açılınca yukarı koşarlar
-	for k in 4:
-		var t: Dictionary = [{"coat": Color("5a4a3a"), "pants": Color("3a3028"), "beard": true, "hat": "none", "hair": Color("3a2c20")},
-			{"coat": Color("7a4438"), "pants": Color("4a3a34"), "skirt": true, "hat": "scarf", "scarf": Color("d8ccb0")},
-			{"coat": Color("4a5a48"), "pants": Color("302a26"), "hat": "none", "hair": Color("8a8078"), "mustache": true},
-			{"coat": Color("3e4a62"), "pants": Color("34303a"), "skirt": true, "hat": "scarf", "scarf": Color("a89a84")}][k]
-		var kisi := Person.new(t)
-		add_child(kisi)
-		var i0 := clampi([1, 1, 2, 3][k], 0, _sokak_yol.size() - 1)
-		kisi.global_position = (_sokak_yol[i0] as Vector3) + Vector3([-0.7, 0.65, -0.2, 0.8][k], 0, 0)
-		kisi.set_meta("sokak_i", i0)
-		kisi.hide()
-		kisi.process_mode = Node.PROCESS_MODE_DISABLED
-		_kentli.append(kisi)
-		await get_tree().process_frame
-	print("SOKAK bitti ev=%s en_uzun=%d ms" % [str(adlar), en_uzun])
-
-
-func gizli_rampa(a: Vector3, b: Vector3, en: float) -> void:
-	load("res://scripts/world/ist/deniz_set.gd").gizle(Props.ramp(self, a, b, en, Color.WHITE), true)
-
-
-## Ön yüzünün ortası `on`da duran ev: kapısı basamakla aynı hizada, altı yamaca gömülü taş temel
-func _sokak_evi(v: int, on: Vector3, yon: float, yer: Callable) -> void:
-	var o := IstEvler.dims(v)
-	var ba := Basis(Vector3.UP, deg_to_rad(yon))
-	var orta := on - ba.z * (o.z * 0.5)
-	var alt := INF
-	var ust := -INF
-	for k: float in [-0.5, 0.0, 0.5]:
-		var p := on + ba.x * (o.x * k)
-		var h := float(yer.call(p.x - ba.z.x * 0.3, p.z - ba.z.z * 0.3))
-		if not is_nan(h):
-			alt = minf(alt, h)
-			ust = maxf(ust, h)
-	if alt == INF:
-		return
-	var taban := lerpf(alt, ust, 0.6) + 0.15
-	var yeri := Vector3(orta.x, taban, orta.z)
-	var ad := IstEvModel.sec(v, "sira", yeri)
-	var ev: Node3D = null
-	if ad != "" and not ad.contains("@"):
-		var ham := ad.get_slice("#", 0)
-		ev = GModel.koy(self, ham, yeri, yon, IstEvModel.hedef(ham))
-	if ev == null:
-		var mi := MeshInstance3D.new()
-		mi.mesh = IstEvler.mesh(v, "sira", 0)
-		add_child(mi)
-		mi.global_transform = Transform3D(ba, yeri)
-	var temel := Node3D.new()
-	temel.name = "SokakTemel"
-	add_child(temel)
-	temel.global_transform = Transform3D(ba, yeri)
-	var dip := alt - taban - 1.0
-	load("res://scripts/world/ist/deniz_set.gd").govde(temel, -o.x * 0.5 - 0.04, o.x * 0.5 + 0.04, {"zf": o.z * 0.5 + 0.06, "s": 1.0,
-		"T": o.z + 0.1, "H": 0.01, "dip": dip, "su": dip - 0.4, "kaide": 0.0, "lod": 0, "tohum": 3840 + int(on.z)})
-	var kutu := Props.solid(self, Vector3(o.x, o.y - dip, o.z), yeri + Vector3(0, (o.y + dip) * 0.5, 0), Color.WHITE)
-	kutu.rotation.y = deg_to_rad(yon)
-	load("res://scripts/world/ist/deniz_set.gd").gizle(kutu)
-
-
-## Kapı açılırken: kentliler basamaklardan yukarı kaçar, köşeden iki yana dağılır
-func _kentliler_kacar() -> void:
-	for k in _kentli.size():
-		var kisi: Person = _kentli[k]
-		if not is_instance_valid(kisi):
-			continue
-		kisi.show()
-		kisi.process_mode = Node.PROCESS_MODE_INHERIT
-		var yan := kisi.global_position.x - GATE_X
-		var yol: Array = []
-		for i in range(int(kisi.get_meta("sokak_i")) + 1, _sokak_yol.size()):
-			yol.append((_sokak_yol[i] as Vector3) + Vector3(yan, 0, 0))
-		if not yol.is_empty():
-			var kose: Vector3 = _sokak_yol[-1]
-			yol.append(Vector3(GATE_X + (6.4 if yan > 0.0 else -6.4), kose.y, SOKAK_SON + 0.65))
-		_kac(kisi, yol)
+## Deniz kapısının ardındaki sokak (Petrion yamacı gerçekte de merdivenli dar sokaktı): açılan kapıdan çıplak toprak görünüyordu
+const KENTLI := [
+	{"coat": Color("5a4a3a"), "pants": Color("3a3028"), "beard": true, "hat": "none", "hair": Color("3a2c20")},
+	{"coat": Color("7a4438"), "pants": Color("4a3a34"), "skirt": true, "hat": "scarf", "scarf": Color("d8ccb0")},
+	{"coat": Color("4a5a48"), "pants": Color("302a26"), "hat": "none", "hair": Color("8a8078"), "mustache": true},
+	{"coat": Color("3e4a62"), "pants": Color("34303a"), "skirt": true, "hat": "scarf", "scarf": Color("a89a84")}]
+const SOKAK := preload("res://scripts/level/basamakli_sokak.gd")
+var sokak: Node3D
 
 
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
@@ -2143,7 +1988,8 @@ func _dawn() -> void:
 			tw.tween_callback(n.hide)
 	await get_tree().create_timer(1.9, false).timeout
 	_look_soft(Vector3(GATE_X, QUAY_Y + 1.6, WALL_Z - 1.5), 0.8)
-	_kentliler_kacar()
+	if is_instance_valid(sokak):
+		sokak.kac()
 	var gt := create_tween().set_parallel()
 	gt.tween_property(gate_l, "rotation:y", deg_to_rad(-80.0), 1.4)      # içeri (şehre) açılır: rıhtımdaki görüşü kapatmasın
 	gt.tween_property(gate_r, "rotation:y", deg_to_rad(80.0), 1.4)
@@ -2182,13 +2028,9 @@ func _dawn() -> void:
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, WALL_Z), (WALL_Z - lane) / 2.2)
 		# Sokağı çıkar, köşede gözden kaybolur (kapının altında birden yok oluyordu)
 		var bas := Vector3(gx, QUAY_Y, WALL_Z)
-		for sy: Vector3 in _sokak_yol:
-			var q := sy + Vector3(gx - GATE_X, 0, 0)
+		for q: Vector3 in (sokak.yol((gx - GATE_X) + (0.01 if i % 2 == 0 else -0.01)) if is_instance_valid(sokak) else []):
 			tw.tween_property(r, "global_position", q, maxf(0.1, bas.distance_to(q) / 2.2))
 			bas = q
-		if not _sokak_yol.is_empty():
-			var kose := Vector3(GATE_X + (6.4 if i % 2 == 0 else -6.4), bas.y, SOKAK_SON + 0.65)
-			tw.tween_property(r, "global_position", kose, bas.distance_to(kose) / 2.2)
 		tw.tween_callback(_kurekci_sakla.bind(r))
 		r.set_meta("karaya", tw)
 	galley.set_meta("rowers", [])

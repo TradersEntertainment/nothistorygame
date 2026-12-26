@@ -23,36 +23,6 @@ const YIKILAN := Vector3(-26.2, 0.0, -15.8)       # fırtınanın başında göz
 const RUZGAR := Vector3(0.24, 0.0, 0.97)          # uçan bez şehre, surlara (+z) doğru gider ("Bizim çadır Bizans'a uçuyor!")
 const TEPSI_EL := Vector3(0.0, -0.58, -0.74)      # yürürken; konuşurken bele iner (askerin yüzünü örtüyordu)
 const TEPSI_BEL := Vector3(0.0, -0.88, -0.5)
-## Rüzgârda çırpınan çadır bezi: çadırın kendi dokusu, ortası dalgalanır; etek ve tepe bağlı kalır
-const BEZ_GOLGE := """shader_type spatial;
-render_mode cull_disabled, diffuse_lambert;
-uniform sampler2D doku : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D kabart : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform float kabart_var = 0.0;
-uniform vec4 renk : source_color = vec4(1.0);
-uniform vec3 uv_k = vec3(1.0);
-uniform vec3 uv_o = vec3(0.0);
-uniform vec3 orta = vec3(0.0);      // çadırın dibi ve dikey yönü (ağın yereli): çadır uçarken de onunla döner
-uniform vec3 yukari = vec3(0.0, 1.0, 0.0);
-uniform float siddet = 1.0;
-void vertex() {
-	UV = UV * uv_k.xy + uv_o.xy;
-	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 c = (MODEL_MATRIX * vec4(orta, 1.0)).xyz;
-	vec3 u = mat3(MODEL_MATRIX) * yukari;
-	float h = dot(w - c, u);
-	float b = smoothstep(0.05, 0.6, h) * (1.0 - smoothstep(2.4, 3.1, h));
-	float d = sin(dot(w, vec3(2.6, 1.3, 1.9)) - TIME * 10.0) * 0.6 + sin(dot(w, vec3(-1.4, 4.1, 3.3)) - TIME * 17.0) * 0.35;
-	// Direkten dışa itilir: her yüz kendi yönüne itilince bezin içi dışını deliyor, dikişler açılıyordu
-	vec3 dis = w - c - u * h;
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * (dis / max(length(dis), 0.05) * (d * 0.075 * siddet * b));
-}
-void fragment() {
-	ALBEDO = (texture(doku, UV) * renk).rgb;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.1;
-	if (kabart_var > 0.5) { NORMAL_MAP = texture(kabart, UV).rgb; }
-}"""
 const STORM_TIME := 40.0
 
 var day: CampDay
@@ -109,7 +79,8 @@ var _doluyor := false
 var _tepsi_alindi := false
 var _tasi: Carry
 var _yikilan: Node3D
-var _bez := {}                               # çadır → [bez malzemeleri]
+const RUZGAR_BEZI := preload("res://scripts/level/cadir_ruzgar.gd")
+var _bez := {}                               # çadır → rüzgâr parçası (çırpınma, devrilme, uçma)
 var _kadri_ilk := []                         # [yeri, yönü, işi]: fırtınadan sonra tezgâhına döner
 
 
@@ -992,9 +963,9 @@ func _firtina_kisileri() -> void:
 	# Devrilen, komşu birliğin yeşil çadırıdır, içinde bizim erzak yok: "Hepsi ayakta! Kazanlar kuru!" yerde yatan mutfak
 	# çadırının yanında söyleniyordu
 	_yikilan = Night.tent(self, _gy(YIKILAN), 1.55, Color("8fa07a"), Color("2f5a3a"))
-	_bez_kur(_yikilan)
+	_bez[_yikilan] = RUZGAR_BEZI.kur(_yikilan, {"yon": RUZGAR, "zemin": _gy})
 	for t: Node3D in tents:
-		_bez_kur(t)
+		_bez[t] = RUZGAR_BEZI.kur(t, {"yon": RUZGAR, "zemin": _gy})
 		_erzak(t.position)
 	for i in groups.size():
 		for s: Person in groups[i]:
@@ -1016,79 +987,10 @@ func _firtina_kisileri() -> void:
 		_yardim_ip[i] = Stage.rope(self, to_local(ust), to_local(el), 0.05, 0.03, Color("c09a68"))
 
 
-## Çadırın bez yüzeylerine rüzgâr malzemesi (kendi dokusu ve rengiyle)
-func _bez_kur(t: Node3D) -> void:
-	var o: Array = []
-	for n in t.find_children("*", "MeshInstance3D", true, false):
-		var mi := n as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		var yeni := {}
-		for y in mi.mesh.get_surface_count():
-			var m := mi.get_active_material(y) as BaseMaterial3D
-			if m == null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.uv1_triplanar:
-				continue
-			var sm := ShaderMaterial.new()
-			sm.shader = _bez_sh()
-			sm.set_shader_parameter("doku", m.albedo_texture)
-			sm.set_shader_parameter("renk", m.albedo_color)
-			sm.set_shader_parameter("uv_k", m.uv1_scale)
-			sm.set_shader_parameter("uv_o", m.uv1_offset)
-			if m.normal_enabled and m.normal_texture:
-				sm.set_shader_parameter("kabart", m.normal_texture)
-				sm.set_shader_parameter("kabart_var", 1.0)
-			sm.set_shader_parameter("orta", mi.to_local(t.global_position))
-			sm.set_shader_parameter("yukari", mi.global_basis.inverse() * t.global_basis.y.normalized())
-			yeni[y] = sm
-		if yeni.size() != mi.mesh.get_surface_count():
-			continue
-		mi.material_override = null
-		for y: int in yeni:
-			mi.set_surface_override_material(y, yeni[y])
-			o.append(yeni[y])
-		mi.extra_cull_margin = 0.6
-	_bez[t] = o
-
-
-static var _bez_golge: Shader
-
-static func _bez_sh() -> Shader:
-	if _bez_golge == null:
-		_bez_golge = Shader.new()
-		_bez_golge.code = BEZ_GOLGE
-	return _bez_golge
-
-
-func _bez_siddet(t: Node3D, v: float) -> void:
-	for m: ShaderMaterial in _bez.get(t, []):
-		m.set_shader_parameter("siddet", v)
-
-
 func _erzak(p: Vector3) -> void:
 	Mutfak.fici(self, _gy(p + Vector3(-0.45, 0, -0.4)), p.x * 40.0, 0.9)
 	Mutfak.cuval(self, _gy(p + Vector3(0.35, 0, -0.3)), Vector3(0.55, 0.7, 0.5), 20.0)
 	Mutfak.cuval(self, _gy(p + Vector3(0.0, 0, 0.45)), Vector3(0.6, 0.55, 0.5), 75.0)
-
-
-func _govdesiz(t: Node3D) -> void:
-	for b in t.find_children("*", "StaticBody3D", true, false):
-		(b as StaticBody3D).collision_layer = 0
-
-
-## Direği kırılan çadır rüzgâr yönüne yatar, çöker; bezi yerde çırpınmayı sürdürür
-func _cadir_devril(t: Node3D) -> void:
-	_govdesiz(t)
-	_bez_siddet(t, 1.7)
-	Audio.sfx_at("wood_creak", t, 0.0, 0.7)
-	var b0 := t.basis
-	var p0 := t.position
-	var eks := Vector3.UP.cross(RUZGAR).normalized()
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		var e := k * k
-		t.basis = Basis(eks, 0.62 * sin(PI * k) + 0.1 * k) * b0 * Basis.from_scale(Vector3(1.0 + 0.18 * e, 1.0 - 0.76 * e, 1.0 + 0.18 * e))
-		t.position = _gy(p0 + RUZGAR * 2.5 * e), 0.0, 1.0, 1.5)
-	tw.tween_callback(Audio.sfx_at.bind("land_thud", t, 0.0, 0.7))
 
 
 ## Ateş başındakilerin kalanı fırtınada koşuşturur: ikisi devrilen çadırın bezine asılır, öbürleri çuval kaçırır
@@ -1169,7 +1071,7 @@ func _storm() -> void:
 	Lore.scatter(self, "24o")
 	await hud.fade_to(0.0, 0.8)
 	day.kadri.emote("point")
-	get_tree().create_timer(0.5, false).timeout.connect(_cadir_devril.bind(_yikilan))
+	get_tree().create_timer(0.5, false).timeout.connect(_bez[_yikilan].devril)
 	hud.soz_akisi([["SPK_KADRI", "D24O_K_STORM"]], {"konusan": day.kadri, "menzil": 40.0, "is": true})      # E ipin işi: sözü geçmesin
 	player.frozen = false
 	_storm_t = STORM_TIME + 3.0
@@ -1199,9 +1101,9 @@ func _storm() -> void:
 	var lost := tent_state.count(-1)
 	# Rüzgâr diner: bezler durulur, ipi tutanlar doğrulur; Kadri konuşurken ortalıkta gezilir
 	for t: Node3D in tents:
-		_bez_siddet(t, 0.25)
+		_bez[t].siddet(0.25)
 	if is_instance_valid(_yikilan):
-		_bez_siddet(_yikilan, 0.4)
+		_bez[_yikilan].siddet(0.4)
 	for g: Array in groups:
 		for s: Person in g:
 			if s.visible:
@@ -1358,7 +1260,7 @@ func _tie(i: int) -> void:
 		return
 	tent_state[i] = 1
 	_gust[i] = 0.0
-	_bez_siddet(tents[i], 0.45)
+	_bez[tents[i]].siddet(0.45)
 	_rope(i, 1.0)
 	_rope_knot[i].visible = true
 	for tr_: Node3D in _rope_tur[i]:
@@ -1377,27 +1279,10 @@ func _tie(i: int) -> void:
 func _fly(i: int) -> void:
 	tent_state[i] = -1
 	var t := tents[i]
-	# İp kopar, bez şişip rüzgâra yatar, sonra döne döne yükselip surlara doğru gider: göz hizasının az üstünde kalır, 5 sn'den
-	# uzun izlenir (bir saniyede tepeden kaçıp görüşten çıkıyordu); altındaki erzak yağmurda kalır
-	_govdesiz(t)
-	_bez_siddet(t, 2.2)
-	Stage.rope(t, t.to_local(_rope_top[i]), t.to_local(_rope_top[i] + Vector3(0.35, -1.5, 0.2)), 0.12, 0.022, Color("c09a68"))      # kopan ipin ucu bezde sallanır
-	var p0 := t.position
-	var b0 := t.basis
-	var eks := Vector3.UP.cross(RUZGAR).normalized()
-	const ORTA := Vector3(0, 1.4, 0)
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		var sn := k * UCUS
-		var sis := smoothstep(0.0, 0.8, sn) * (1.0 - smoothstep(1.2, 2.4, sn))
-		var r := Basis(Vector3.UP, 4.4 * k) * Basis(eks, 0.55 * smoothstep(0.1, 1.0, sn) + 1.9 * k + 0.16 * sin(sn * 4.0))
-		t.basis = r * b0 * Basis.from_scale(Vector3(1.0 + 0.10 * sis, 1.0 + 0.16 * sis, 1.0 + 0.10 * sis))
-		t.position = p0 + ORTA - r * ORTA + RUZGAR * 70.0 * pow(k, 1.7) + Vector3(0, 13.0 * (1.0 - (1.0 - k) * (1.0 - k)), 0), 0.0, 1.0, UCUS)
-	tw.tween_callback(t.hide)
+	# İp kopar, bez şişip rüzgâra yatar, döne döne yükselip surlara doğru gider; altındaki erzak yağmurda kalır
+	_bez[t].ucur(_rope_top[i])
 	_rope_taut[i].visible = false
 	_rope_loose[i].visible = false
-	Audio.sfx_at("paper_tear", t, 0.0, 0.5)
-	Audio.sfx("whoosh_fly", -4.0, 0.7)
 	hud.bark("SPK_KADRI", "D24O_K_FLY", 2.5)
 	if _yardim_ip[i]:
 		(_yardim_ip[i] as Node3D).visible = false
@@ -1407,8 +1292,6 @@ func _fly(i: int) -> void:
 	_update_objective()
 	_on_focus(player.focus_id)
 
-
-const UCUS := 9.0      # uçan çadırın gözden kaybolması (sn)
 
 ## Kadri, ipi kaçıran asker ve yakında duranlar başını çevirip uçan çadırı izler
 func _ucana_bak(t: Node3D, elinden: Person) -> void:
@@ -1422,17 +1305,7 @@ func _ucana_bak(t: Node3D, elinden: Person) -> void:
 		var p := n as Person
 		if p != null and p != k and p.visible and p.activity == "" and p.look_target == null and _yat(p.global_position, t.global_position) < 22.0 and bakan.size() < 8:
 			bakan.append(p)
-	for p: Person in bakan:
-		p.look_target = t
-	if elinden:
-		elinden.emote("point")
-	await get_tree().create_timer(0.7, false).timeout
-	if is_instance_valid(k) and phase == "storm":
-		k.emote("point")
-	await get_tree().create_timer(4.6, false).timeout
-	for p: Person in bakan:
-		if is_instance_valid(p) and p.look_target == t:
-			p.look_target = player if p == k else null
+	RUZGAR_BEZI.baksinlar(bakan, t, 5.3, [elinden, k], {k: player})
 
 
 ## Açık dünya yolu bu sonuçla oyuncuyu bu sabahta serbest bırakacaksa sabah boyanmış gece olmaz: meşaleler söner, dünya gündüze
@@ -1523,7 +1396,7 @@ func _process(delta: float) -> void:
 			if tent_state[i] == 0:
 				_loose_rope_pts(i, sin(_t * 3.5 + i * 2.0) * 1.6)
 				_gust[i] += delta / 9.0
-				_bez_siddet(t, 0.8 + 1.4 * clampf(_gust[i], 0.0, 1.0))
+				_bez[t].siddet(0.8 + 1.4 * clampf(_gust[i], 0.0, 1.0))
 				t.rotation.z = sin(_t * 6.0 + i) * 0.06 * (1.0 + clampf(_gust[i], 0.0, 1.0) * 2.0)
 				worst = maxf(worst, _gust[i])
 				if _gust[i] >= 1.0:
