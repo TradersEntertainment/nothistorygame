@@ -83,10 +83,10 @@ func _ready() -> void:
 func _otag_bak() -> void:
 	var c: Node3D = (load("res://scenes/chapter10.tscn") as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(c)
-	while c.get("player") == null or c.get("hud") == null or (c.get("_perdeler") as Array).size() < 2:
+	while c.get("player") == null or c.get("hud") == null or c.get("_perde") == null:
 		await get_tree().process_frame
 	await get_tree().process_frame
-	print("OTAG kesildi=", c._kesildi)
+	print("OTAG kesildi=", c._perde.kesilen)
 	var bolge := AABB(Vector3(-7, -1.5, -63), Vector3(14, 9, 12.5))
 	var ad := {}
 	var kanat := []
@@ -121,12 +121,12 @@ func _otag_bak() -> void:
 		n.add_child(st)
 		st.global_transform = g
 		ad[st.get_instance_id()] = [n, String(n.get_path()).contains("GModel_otag3")]
-		if n.get_parent() in c._perdeler:
+		if n.get_parent() in c._perde.kanatlar:
 			kanat.append([n, st])
 	var uzay := c.get_world_3d().direct_space_state
 	var gozler := [Vector3(0, 1.6, -50), Vector3(3, 1.6, -50.5), Vector3(-3, 1.6, -50.5), Vector3(5, 1.6, -52), Vector3(-5, 1.6, -52), Vector3(0, 1.6, -53.6), Vector3(1.6, 1.6, -53.2), Vector3(-1.6, 1.6, -53.2)]
 	for acik in [false, true]:
-		for k: Node3D in c._perdeler:
+		for k: Node3D in c._perde.kanatlar:
 			k.scale = Vector3(0.30, 1, 1.9) if acik else Vector3.ONE
 		for q: Array in kanat:
 			(q[1] as Node3D).global_transform = (q[0] as Node3D).global_transform
