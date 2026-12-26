@@ -469,16 +469,13 @@ static func kesek(parent: Node3D, p: Vector3, adet := 9) -> void:
 		return
 	var kap := Node3D.new()
 	parent.add_child(kap)
-	var ag := Moloz.taslar()
+	var mal: Array = [mat_topak(0.05), mat_topak(0.21), mat_topak(0.37)]
 	for k in adet:
 		var m := MeshInstance3D.new()
-		m.mesh = ag[k % ag.size()]
-		var mm := StandardMaterial3D.new()
-		mm.albedo_color = Color("866545").lerp(Color("9a7a54"), randf())
-		mm.roughness = 1.0
-		m.material_override = mm
-		var b := randf_range(0.04, 0.13)
-		m.scale = Vector3(b, b * 0.8, b * 0.9)
+		m.mesh = Nature.rock(k % 5)      # düz boyalı küptü
+		m.material_override = mal[k % 3]
+		var b := randf_range(0.05, 0.15) * (1.0 if k % 3 else 0.6)
+		m.basis = Basis.from_euler(Vector3(randf(), randf(), randf()) * TAU).scaled(Vector3(b, b * 0.8, b * 0.9))
 		m.position = p + Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), 0.0)
 		kap.add_child(m)
 		var hedef := Vector3(p.x + randf_range(-0.7, 0.7), b * 0.35, p.z + randf_range(0.35, 1.3))

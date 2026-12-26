@@ -1349,7 +1349,7 @@ func _build_artillery() -> void:
 		fit.name = "Fitil"
 		fit.position = Vector3(0.1, fy + 0.2, -3.0)
 		fit.mesh = Stage.rope_mesh([Vector3(-0.1, -0.2, 0.1), Vector3(-0.085, -0.1, 0.085), Vector3(-0.03, 0.0, 0.04), Vector3(0.0, 0.08, -0.01),
-			Vector3(0.05, 0.13, -0.06), Vector3(0.12, 0.12, -0.09), Vector3(0.17, 0.06, -0.1)], 0.014, Color("94794c"))
+			Vector3(0.05, 0.13, -0.06), Vector3(0.12, 0.12, -0.09), Vector3(0.17, 0.06, -0.1)], 0.014, Color("6e5836"))
 		cannon.add_child(fit)
 	else:
 		_top_eski()

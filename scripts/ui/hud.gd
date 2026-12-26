@@ -4214,6 +4214,8 @@ func _choice_style(bg: Color, tuslu := false, kenar := Color(0.79, 0.64, 0.29, 0
 	var s := G.kutu(bg, kenar, 9, 2 if kenar.a > 0.9 else 1)
 	s.content_margin_left = 62 if tuslu else 14
 	s.content_margin_right = 14
+	s.content_margin_top = 9      # iki satıra kırılan seçenek kutunun kenarına değiyordu
+	s.content_margin_bottom = 9
 	return s
 
 
