@@ -1776,12 +1776,12 @@ func _iskele(sx: float, fz: float) -> void:
 		dk.append([Vector3(sx - 1.95, 4.93, fz + dz + 0.1), Vector3(sx + 1.95, 4.93, fz + dz + 0.1), 0.06])
 	dk.append([Vector3(sx - 1.7, 0.5, fz + 0.12), Vector3(sx + 1.7, 4.6, fz + 0.12), 0.045])
 	dk.append([Vector3(sx - 1.75, 2.62, fz + 0.28), Vector3(sx + 1.75, 2.62, fz + 0.28), 0.05])
-	Mutfak.direkler(_stage, dk, Color("7a5c3e"), 31)
+	var iskele := Mutfak.direkler(_stage, dk, Color("7a5c3e"), 31)
 	var kl: Array = []
 	for k in 8:
 		kl.append([Vector3(3.72 + r.randf_range(-0.1, 0.16), 0.065, 0.225), Vector3(sx + r.randf_range(-0.05, 0.05), 5.265, fz + 0.13 + k * 0.248), Color("8f6d49").darkened(r.randf() * 0.25), Vector3(0, r.randf_range(-0.8, 0.8), 0)])
 	Mutfak.kalaslar(_stage, kl)
-	IpSargi.kur(_stage, sr, {"r": 0.086, "ip": 0.015, "sarim": 6})
+	IpSargi.kur(_stage, sr, {"r": 0.085, "ip": 0.015, "sarim": 6, "govde": iskele})
 
 
 ## Şerefe: çatının kenarından taşan kalas döşeme, altında kirişler, önünde korkuluk (üç dikme bağ noktaları); gövde aynı
@@ -1812,7 +1812,7 @@ func _serefe(pc: Vector3) -> void:
 		dk.append([pc + Vector3(sx * 1.2, -0.2, 1.66), pc + Vector3(sx * 1.2, -1.75, 0.12), 0.06])
 	for sx: float in [-1.0, 1.0]:
 		dk.append([pc + Vector3(sx * 1.42, 0.0, 1.75), pc + Vector3(sx * 1.42, 1.25, 1.75), 0.05])
-	Mutfak.direkler(_stage, dk, Color("7a5c3e"), 32)
+	_serefe_direk = Mutfak.direkler(_stage, dk, Color("7a5c3e"), 32)
 
 
 # ================================================================ 3. şerefe iskelesi (1 Haziran sabahı)
@@ -2070,7 +2070,7 @@ func _scaffold_phase() -> void:
 							_rings.clear()      # biten bağ kalır (sonraki düğüm kayınca o da siliniyordu)
 							Audio.sfx("cloth", -6.0, 0.85)      # düğüm sıkılır
 							hud.bark("SPK_SOLDIER", "D31O_CARP_KNOT_OK", 2.0)
-							IpSargi.dugum(_stage, lp + Vector3(0, BAG_Y, 0), BAG.merged({"on": Vector3.FORWARD}))
+							IpSargi.dugum(_stage, lp + Vector3(0, BAG_Y, 0), BAG.merged({"on": Vector3.FORWARD, "govde": _serefe_direk}))
 						else:
 							lash_misses += 1
 							Audio.sfx("cloth", -8.0, 1.45)      # halat kayar
@@ -2148,15 +2148,17 @@ var _rings: Array = []
 
 const BAG := {"r": 0.062, "kiris": Vector3(0.035, 0, 0), "sarim": 4}      # dikme ile alt korkuluğun düğüm yeri
 const BAG_Y := 0.62                    # alt korkuluğun döşemeden yüksekliği
+var _serefe_direk: MeshInstance3D
 
 
 ## Dikme korkuluğa bağlanır: kirişin altında bant, üstünde bant, sonra köşeden köşeye çapraz
 func _wrap_ring(lp: Vector3, n: int) -> void:
 	var yer := lp + Vector3(0, BAG_Y, 0)
+	var ayar := BAG.merged({"govde": _serefe_direk})
 	match n:
-		1: _rings.append(IpSargi.kur(_stage, yer - Vector3(0, 0.077, 0), BAG))
-		2: _rings.append(IpSargi.kur(_stage, yer + Vector3(0, 0.077, 0), BAG))
-		_: _rings.append(IpSargi.capraz(_stage, yer, BAG))
+		1: _rings.append(IpSargi.kur(_stage, yer - Vector3(0, 0.077, 0), ayar))
+		2: _rings.append(IpSargi.kur(_stage, yer + Vector3(0, 0.077, 0), ayar))
+		_: _rings.append(IpSargi.capraz(_stage, yer, ayar))
 
 
 # ================================================================ 4. hasır ve saf (1 Haziran öğle)
