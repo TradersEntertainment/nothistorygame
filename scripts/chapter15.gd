@@ -457,7 +457,10 @@ func _scene_garage() -> void:
 				hikmet.rig.hold_item(_kartpostal(), true, false)   # arkasını okuduğu kartpostal elinde
 			elif key == "D15_G_W8":
 				hikmet.rig.hold_item(_buro_karti(), true, false)
-		await hud.say("SPK_HIKMET", key)
+		if T in ["T1", "T4"]:
+			await _gezerken("SPK_HIKMET", key)      # Tolga evde: Hikmet'i dinlerken garajda gezer (açılış donuktu)
+		else:
+			await hud.say("SPK_HIKMET", key)
 		if hikmet:
 			hikmet.talking = false
 			if key in ["D15_G_W6", "D15_G_W8"]:
@@ -582,7 +585,10 @@ func _scene_nihat() -> void:
 	if muf:
 		muf.talking = true
 		muf.emote("point")                 # "(Masa boş. Rozet masada.)": masayı gösterir
-	await hud.say("SPK_NIHAT" if N != "N4" else "SPK_MUFIDE", key)
+	if T in ["T1", "T4"]:
+		await _gezerken("SPK_NIHAT" if N != "N4" else "SPK_MUFIDE", key)
+	else:
+		await hud.say("SPK_NIHAT" if N != "N4" else "SPK_MUFIDE", key)
 	if nihat:
 		nihat.talking = false
 	if muf:
@@ -590,10 +596,20 @@ func _scene_nihat() -> void:
 	if T == "T3" and nihat:
 		# Masaya yeni bir dosya düşer: aynı fes, başka bir yıl
 		var fp := Vector3(0.05, 0.83, 3.98)
-		Esya.dosya(bureau, fp + Vector3(0, -0.008, 0), -8.0)
-		Props.label(bureau, "VAKA 1977-T", fp + Vector3(0, 0.012, 0.04), 30, Color("3a2a18"), Vector3(-90, 180 - 8, 0), 0.3)
-		Props.label(bureau, "HALAY", fp + Vector3(0, 0.013, -0.06), 34, Color("c8262f"), Vector3(-90, 180 + 10, 0), 0.2)
+		var yeni := Node3D.new()
+		bureau.add_child(yeni)
+		yeni.position = fp + Vector3(0, 0.55, 0)
+		Esya.dosya(yeni, Vector3(0, -0.008, 0), -8.0)
+		Props.label(yeni, "VAKA 1977-T", Vector3(0, 0.012, 0.04), 30, Color("3a2a18"), Vector3(-90, 180 - 8, 0), 0.3)
+		Props.label(yeni, "HALAY", Vector3(0, 0.013, -0.06), 34, Color("c8262f"), Vector3(-90, 180 + 10, 0), 0.2)
+		await _don(fp + Vector3(0, 0.15, 0), 0.35)
+		yeni.rotation.x = 0.16
+		var dus := create_tween().set_parallel()
+		dus.tween_property(yeni, "position", fp, 0.03 if GameState.autotest else 0.33).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		dus.tween_property(yeni, "rotation:x", 0.0, 0.03 if GameState.autotest else 0.33)
+		await dus.finished
 		Audio.sfx("paper_tear", -16.0, 1.6)
+		nihat.look_target = null
 		nihat.talking = true
 		await hud.say("SPK_NIHAT", "D15_N_T3")
 		nihat.talking = false
@@ -1187,28 +1203,35 @@ const RECALL_WINDOW := 5.0          # kırmızı düğme penceresi (sn); Hikmet 
 ## Garaj (T3): servis geldi gitti, evlât yok. Hikmet duvardaki düğün fotoğrafında kendini (halayın başında) ve
 ## kuyruktaki fesliyi görür; kalkar, frekansı 1977'ye ayarlar (oynanır: A/D, E) ve telsizden seslenir.
 func _garage_1977(hikmet: Hikmet) -> void:
-	hikmet.talking = true
 	hikmet.emote("stir_cup")
-	await hud.say("SPK_HIKMET", "D15_G_T3_1")
-	_cam(Vector3(-1.9, 0.0, -1.25), PHOTO)
-	await _wait(0.6)
-	await hud.say("SPK_HIKMET", "D15_G_T3_2")
-	await hud.say("SPK_HIKMET", "D15_G_T3_3")
-	hikmet.talking = false
-	# Kalkar, panelin başına geçer (platformun önünden dolaşarak)
-	_cam(Garage.SPAWN_POS + Vector3(0.4, 0.0, 0.4), Garage.PLATFORM_POS + Vector3(0.4, 1.1, 0.4))
+	# Sözler sürerken gezilir; Hikmet fotoğraftan söz edince bakış bir kez ona döner
+	player.gravity_on = true
+	_free_walk(true)
+	hud.soz_akisi([["SPK_HIKMET", "D15_G_T3_1"], ["SPK_HIKMET", "D15_G_T3_2", func() -> void: _bak_yurur(PHOTO)], ["SPK_HIKMET", "D15_G_T3_3"]])
+	await hud.soz_bitsin()
+	# Kalkar, panelin başına geçer (platformun önünden dolaşarak); panik yok derken yürür
 	hikmet.rig.activity = ""
 	var front := garage.panel_node.global_position + garage.panel_node.global_transform.basis.z * 0.6
 	front.y = 0.0
+	hud.soz_akisi([["SPK_HIKMET", "D15_G_T3_4"]])
 	for p: Vector3 in [Vector3(0.0, 0.0, 0.3), front]:
 		hikmet.face_toward(p)
-		var tw := create_tween()
-		tw.tween_property(hikmet, "position", p, 0.05 if GameState.autotest else hikmet.position.distance_to(p) / 1.3)
-		await tw.finished
+		if GameState.autotest:
+			hikmet.position = p
+			continue
+		while hikmet.position.distance_to(p) > 0.03 and is_inside_tree():
+			await get_tree().process_frame
+			var d := p - hikmet.position
+			var o := player.global_position - hikmet.global_position
+			o.y = 0.0
+			if o.length() < 0.75 and o.dot(d) > 0.0:
+				continue      # önünde duran oyuncunun içinden geçmez
+			hikmet.position += d.normalized() * minf(d.length(), 1.3 * get_process_delta_time())
 	hikmet.face_toward(garage.panel_node.global_position)
-	hikmet.talking = true
-	await hud.say("SPK_HIKMET", "D15_G_T3_4")
-	hikmet.talking = false
+	await hud.soz_bitsin()
+	_free_walk(false)
+	player.gravity_on = false
+	await _don(garage.panel_node.global_position + Vector3(0, 1.1, 0))
 	_tuned = await _tune_1977()
 	garage.panel_screen.text = "1977"
 	if _tuned:
@@ -1860,6 +1883,22 @@ func _free_walk(on: bool) -> void:
 	player.frozen = not on
 	if on and not GameState.autotest and GameState.shots_dir == "":
 		preload("res://scripts/autoload/fare.gd").kilitle()
+
+
+## Söz sürerken oyuncu gezer; söz bitince durur
+func _gezerken(kim: String, key: String) -> void:
+	player.gravity_on = true
+	_free_walk(true)
+	hud.soz_akisi([[kim, key]])
+	await hud.soz_bitsin()
+	_free_walk(false)
+	player.gravity_on = false
+
+
+## Yürüyen oyuncunun bakışını bir kez çevirir
+func _bak_yurur(p: Vector3) -> void:
+	if not GameState.autotest:
+		_don(p, 0.7)
 
 
 ## E ile etkileşim bekler (ipucu yazısıyla). Testte oyuncu durması gereken yere konur.

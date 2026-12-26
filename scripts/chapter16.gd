@@ -351,7 +351,7 @@ var _huzme: MeshInstance3D    # düğmenin üstünde ince kırmızı parıltı: 
 
 const HUZME_KOD := """
 shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 uniform float guc = 1.0;
 varying float uzak;
 void vertex() {
@@ -359,13 +359,12 @@ void vertex() {
 	vec3 z = normalize(vec3(CAMERA_POSITION_WORLD.x - k.x, 0.0, CAMERA_POSITION_WORLD.z - k.z) + vec3(0.0001));
 	vec3 x = cross(vec3(0.0, 1.0, 0.0), z);
 	uzak = distance(CAMERA_POSITION_WORLD, k);
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(k + x * VERTEX.x + vec3(0.0, VERTEX.y, 0.0), 1.0)).xyz;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(k + x * VERTEX.x * clamp(uzak / 11.0, 1.0, 2.4) + vec3(0.0, VERTEX.y, 0.0), 1.0)).xyz;
 }
 void fragment() {
 	float yan = 1.0 - abs(UV.x - 0.5) * 2.0;
-	float k = pow(yan, 2.0) * smoothstep(0.0, 0.85, UV.y) * guc * smoothstep(2.5, 9.0, uzak);
-	ALBEDO = vec3(1.0, 0.16, 0.12) * k;
-	ALPHA = clamp(k, 0.0, 1.0);
+	ALBEDO = mix(vec3(1.0, 0.10, 0.07), vec3(1.0, 0.55, 0.42), pow(yan, 5.0));
+	ALPHA = clamp(pow(yan, 1.6) * smoothstep(0.0, 0.8, UV.y) * guc * smoothstep(2.5, 8.0, uzak), 0.0, 0.85);
 }
 """
 
@@ -375,9 +374,9 @@ func _pencere_kur() -> void:
 	_girdap.boy = 1.9
 	add_child(_girdap)
 	_girdap.position = REMOTE + Vector3(0, 0.95, 0)
-	_girdap.guc = 0.2
+	_girdap.guc = 0.46      # parlaklık karesiyle büyür: 0,2 hiç görünmüyordu
 	var q := QuadMesh.new()
-	q.size = Vector2(0.26, 1.7)
+	q.size = Vector2(0.2, 2.6)
 	_huzme = MeshInstance3D.new()
 	_huzme.mesh = q
 	var sh := Shader.new()
@@ -386,8 +385,8 @@ func _pencere_kur() -> void:
 	m.shader = sh
 	_huzme.material_override = m
 	_huzme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_huzme.position = REMOTE + Vector3(0, 0.95, 0.05)
-	_huzme.custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 2, 2))
+	_huzme.position = REMOTE + Vector3(0, 1.4, 0.05)
+	_huzme.custom_aabb = AABB(Vector3(-1, -1.4, -1), Vector3(2, 2.8, 2))
 	add_child(_huzme)
 
 
@@ -951,7 +950,7 @@ func _gaga_bir() -> void:
 	_lutfi_t = 3.0
 	_hal = "bak"
 	_hal_t = 2.0
-	_girdap_ac(0.34)
+	_girdap_ac(0.6)
 	var y := player.global_position - REMOTE
 	_bekci_aci = atan2(y.x, y.z)
 	_kedi_urk = 0
@@ -964,7 +963,7 @@ func _gaga_iki() -> void:
 	Audio.sfx_at("radio_beep", remote, 0.0, 0.8)
 	_dugme_ic = DUGME_SURE
 	_lutfi_t = 5.0
-	_girdap_ac(0.5)
+	_girdap_ac(0.75)
 	_kumandaya_gel()
 	hud.set_objective(tr("UI_OBJ16_GEL"), REMOTE + Vector3(0, 0.6, 0))
 	_muhafiz_sozu()
@@ -1000,10 +999,15 @@ func _respawn() -> void:
 	var alt := kok + on * 0.52 + bos * 0.34
 	var bas := player.global_position
 	bas.y = 0.0
-	# Yerde ayağının dibine doğru kaçışır
-	var kos := 0.02 if Stage.fast() else clampf(_yatay(bas, alt) / 3.4, 0.12, 0.45)
+	# Yerde ayağının dibine doğru kaçışır; bacakların içinden değil çevresinden (kamera kaftanın içine giriyordu)
+	var r0 := maxf(0.62, _yatay(bas, kok))
+	var a0 := atan2(bas.x - kok.x, bas.z - kok.z)
+	var r1 := _yatay(alt, kok)
+	var a1 := wrapf(atan2(alt.x - kok.x, alt.z - kok.z) - a0, -PI, PI)
+	var kos := 0.02 if Stage.fast() else clampf((absf(a1) * 0.7 + absf(r0 - r1)) / 3.4, 0.12, 0.6)
 	await _ucus(kos, func(k: float) -> void:
-		player.global_position = bas.lerp(alt, k) + Vector3(0, absf(sin(k * 9.0)) * 0.05, 0)
+		var r := lerpf(r0, r1, k)
+		player.global_position = Vector3(kok.x + sin(a0 + a1 * k) * r, absf(sin(k * 9.0)) * 0.05, kok.z + cos(a0 + a1 * k) * r)
 		g._uzan_hedef = alt + Vector3(0, 0.75, 0)
 		g._uzan_w = smoothstep(0.0, 1.0, k) * 0.7
 		_bak_adim(yuz.call(), get_process_delta_time(), 10.0))
@@ -1328,6 +1332,8 @@ func _garage_epilogue() -> void:
 	garage.spin = 1.0
 	garage.panel_screen.text = "----"
 	garage.gidenler_rafta_yok()
+	if GameState.chapter_outcomes.get(8, "") == "8.3":
+		preload("res://scripts/level/delil_rafi.gd").garaja(garage)      # "Üç etiket hâlâ üstünde"
 	Audio.music("garage", 1.0)
 	Audio.ambience("fluorescent")
 	Audio.step_surface = "stone"
@@ -1354,7 +1360,10 @@ func _garage_epilogue() -> void:
 	var ayak := Vector3(0.72, 0.0, 1.5)
 	var soz: Array = [["SPK_HIKMET", "D13_H_BACK_1" if GameState.flags.get("has_kaftan", false) else "D13_H_BACK_1_NOKAFTAN"]]
 	if GameState.chapter_outcomes.get(8, "") == "8.3":
-		soz.append(["SPK_HIKMET", "D13_H_BACK_DEPOT"])      # makineye el konmuştu: garaja nasıl döndüğü (13'teki gibi)
+		soz.append_array([func() -> void:
+				hk.look_target = garage.panel_node
+				_don(garage.panel_node.global_position + Vector3(-0.45, 0.95, 0.0), 0.7),
+			["SPK_HIKMET", "D13_H_BACK_DEPOT"]])      # makineye el konmuştu: garaja nasıl döndüğü (13'teki gibi)
 	soz.append_array([
 		func() -> void:
 			# Bir tavuk yürüyüp Hikmet'in ayağının dibinde durur: ikisi de ona bakar
