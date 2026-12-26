@@ -67,29 +67,44 @@ func kadar(f: Callable, en := 60.0) -> bool:
 	return false
 
 
-## Tuşla yürür (duvardan geçmez). Varınca true; takılırsa ya da süre dolarsa false
+## Tuşla yürür (duvardan geçmez). Önü kapanınca oyuncu gibi yana döner, engelin yanından dolanır. Varınca true
 func git(h: Vector3, sure := 25.0, kos := true, yakin := 0.6) -> bool:
 	var u := 0.0
 	var tak := 0.0
 	var son := pl.global_position
+	var sap := 0.0          # yoldan sapma açısı ve kalan süresi
+	var sap_t := 0.0
+	var kac := 0
+	var yan := 1.0
 	while u < sure:
 		var d := Vector2(h.x - pl.global_position.x, h.z - pl.global_position.z)
 		if d.length() < yakin:
 			break
-		pl.face(Vector3(h.x, pl.global_position.y + 1.55, h.z))
+		var yon := Vector3(d.x, 0, d.y).normalized().rotated(Vector3.UP, sap if sap_t > 0.0 else 0.0)
+		pl.face(Vector3(pl.global_position.x, pl.global_position.y + 1.55, pl.global_position.z) + yon * 4.0)
 		Input.action_press("move_forward")
 		if kos:
 			Input.action_press("sprint")
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		u += dt
-		tak = tak + dt if pl.global_position.distance_to(son) < 0.3 * dt else 0.0
+		sap_t -= dt
+		tak = tak + dt if pl.global_position.distance_to(son) < 0.5 * dt else 0.0
 		son = pl.global_position
-		if tak > 2.5:
-			print("DO TAKILDI %s -> %s donuk=%s" % [pl.global_position, h, pl.frozen])
-			break
+		if tak > 0.35:
+			tak = 0.0
+			kac += 1
+			if kac > 14:
+				print("DO TAKILDI %s -> %s donuk=%s" % [pl.global_position, h, pl.frozen])
+				break
+			if kac % 3 == 0:
+				yan = -yan
+			sap = yan * deg_to_rad(55.0 + 22.0 * (kac % 3))
+			sap_t = 0.55 + 0.12 * kac
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
+	if kac > 0:
+		print("DO DOLANDI %d kez -> %s kalan=%.1f" % [kac, h.snapped(Vector3.ONE * 0.1), Vector2(h.x - pl.global_position.x, h.z - pl.global_position.z).length()])
 	return Vector2(h.x - pl.global_position.x, h.z - pl.global_position.z).length() < yakin + 0.2
 
 

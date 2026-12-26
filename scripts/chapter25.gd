@@ -75,6 +75,7 @@ const HALKA := [30.0, 62.0, 100.0]
 const HALKA_AN := [0.5, 3.0, 5.8, 8.8]
 var _halkalar: Array = [[], [], [], []]      # halka → [[düğüm, asıl malzeme, özellik, değer]…]
 var _yandi := false
+var _atesler: Array[Vector3] = []             # yerdeki ateşler: fotoğraf yeri bunların dibine düşmez
 ## Meclisin gölgeleri (otağın arka bezi): kim konuşuyor (0 Halil, 1 Sultan, 2 Zağanos)
 const GOLGE_SIRA := {"SPK_HALIL": 0, "SPK_FATIH": 1, "SPK_ZAGANOS": 2}
 var _perde: ShaderMaterial
@@ -238,6 +239,8 @@ func _kandil_kur() -> void:
 		var grup: Array = [[], [], [], []]
 		for x: Transform3D in mi.get_meta("xforms", []):
 			var u := Vector2(x.origin.x - OTAG.x, x.origin.z - OTAG.z).length()
+			if alev and x.origin.y - CampDay.height(x.origin.x, x.origin.z) < 1.2:
+				_atesler.append(x.origin)
 			grup[0 if u < HALKA[0] else (1 if u < HALKA[1] else (2 if u < HALKA[2] else 3))].append(x)
 		var ozellik := "shader_parameter/energy" if alev else "emission_energy_multiplier"
 		var deger := float(mi.material_override.get(ozellik))
@@ -381,9 +384,15 @@ func _place_guards(delta: float) -> void:
 		var yon := a if durdu else a + PI * 0.5
 		var d := yer - g.position
 		d.y = 0.0
-		if delta > 0.0 and d.length() > 0.5:      # yolundan ayrılan nöbetçi halkasına yürüyerek döner
-			yer = _gy(g.position + d.normalized() * minf(d.length(), 3.2 * delta))
-			yon = atan2(d.x, d.z)
+		if delta > 0.0 and d.length() > 0.5:      # yolundan ayrılan nöbetçi halkasına otağın çevresinden yürür (düz çizgi bezin içinden geçiyordu)
+			var c := g.position - OTAG
+			var r0 := Vector2(c.x, c.z).length()
+			var a0 := atan2(c.x, c.z)
+			var adim := 3.2 * delta
+			var r1 := move_toward(r0, GUARD_R, adim * 0.7)
+			var a1 := a0 + clampf(angle_difference(a0, a), -adim / maxf(r1, 5.0), adim / maxf(r1, 5.0))
+			yer = _gy(OTAG + Vector3(sin(a1) * r1, 0, cos(a1) * r1))
+			yon = atan2(yer.x - g.position.x, yer.z - g.position.z)
 		g.position = yer
 		g.rotation.y = yon if delta <= 0.0 else lerp_angle(g.rotation.y, yon, minf(1.0, delta * 8.0))
 
@@ -660,7 +669,7 @@ func _yaninda(gd: Node3D) -> void:
 	while _goturuluyor and is_instance_valid(gd):
 		var dt := get_process_delta_time()
 		var b := player.global_transform.basis
-		var h := player.global_position + b.x * 0.8 - b.z * 0.25
+		var h := player.global_position - b.x * 0.85 - b.z * 0.25      # Tolga'nın solunda: meşale dış elinde kalır (ekranı kaplıyordu)
 		var d := h - gd.global_position
 		d.y = 0.0
 		if not get_tree().paused:
@@ -709,7 +718,7 @@ func _caught_once() -> void:
 	if gd:
 		player.face(gd.global_position + Vector3(0, 1.6, 0))
 		await Stage.approach(gd, player.global_position, 1.0, 2.4)
-		await Stage.reach(gd, Stage.player_arm(player), 0.5)
+		await Stage.reach(gd, Stage.player_arm(player, true), 0.5, true)      # boş eliyle: meşale tutan eli uzanıyor, meşale yüzünü örtüyordu
 	if gd and not Stage.fast():
 		await _kolundan_gotur(gd)
 	else:
@@ -770,7 +779,7 @@ func _lights() -> void:
 	target.global_position = Vector3(0.0, 4.0, 20.0)
 	Lore.scatter(self, "25")
 	player.frozen = false
-	var yan_yer := _gy(OTAG + Vector3(15.0, 0, 4.5)) + Vector3(0, 1.4, 0)
+	var yan_yer := _kare_yeri(target.global_position) + Vector3(0, 1.4, 0)
 	if GameState.autotest:
 		player.global_position = yan_yer + Vector3(0, -1.35, 0)
 		player.face(target.global_position)
@@ -807,12 +816,60 @@ func _lights() -> void:
 	await hud.say("SPK_TOLGA", "D25_T_LIGHTS")
 
 
+## Fotoğraf yeri: otağın sağ önünde, ateşlerden uzak, önünde çadır olmayan yer (seçilen yerde dev bir alev vizörü dolduruyordu)
+func _kare_yeri(hedef: Vector3) -> Vector3:
+	for l: Node3D in day.lights:
+		var y := l.global_position
+		if y.y - CampDay.height(y.x, y.z) < 1.2:
+			_atesler.append(y)
+	var iyi := _gy(OTAG + Vector3(15.0, 0, 4.5))
+	var puan := INF
+	var sf := get_world_3d().direct_space_state
+	for gx in range(9, 27):
+		for gz in range(0, 24):
+			var p := _gy(OTAG + Vector3(gx, 0, gz))
+			var u := Vector2(p.x - OTAG.x - 13.0, p.z - OTAG.z - 11.0).length()
+			if u >= puan or Vector2(p.x - OTAG.x, p.z - OTAG.z).length() < 11.0 or _onunde_ates(p, hedef) or not _yer_bos(p):
+				continue
+			var kapida := false
+			for a: float in [0.0, 0.55, TAU - 0.35]:      # kapı nöbetçisi ile nöbete dönen devriyelerin yeri
+				kapida = kapida or p.distance_to(OTAG + Vector3(sin(a), 0, cos(a)) * GUARD_R) < 9.5
+			if kapida:
+				continue
+			var goz := p + Vector3(0, 1.6, 0)
+			var kapali := false
+			for yan: float in [-0.16, 0.0, 0.16]:
+				var isin := PhysicsRayQueryParameters3D.create(goz, goz + (hedef - goz).normalized().rotated(Vector3.UP, yan) * 19.0, 1)
+				isin.exclude = [player.get_rid()]
+				kapali = kapali or not sf.intersect_ray(isin).is_empty()
+			if not kapali:
+				puan = u
+				iyi = p
+	print("KARE yeri=%s puan=%.1f ates=%d" % [(iyi - OTAG).snapped(Vector3.ONE * 0.1), puan, _atesler.size()])
+	return iyi
+
+
+## p'nin dibinde ya da hedefe bakınca önünde ateş var mı
+func _onunde_ates(p: Vector3, hedef: Vector3) -> bool:
+	var yon := Vector2(hedef.x - p.x, hedef.z - p.z).normalized()
+	for a in _atesler:
+		var f := Vector2(a.x - p.x, a.z - p.z)
+		if f.length() < 4.5 or (f.length() < 13.0 and f.dot(yon) > 0.0 and absf(f.cross(yon)) < 2.2 + f.length() * 0.12):
+			return true
+	return false
+
+
 ## Otağın yanı ya da önü, nöbetçilerin en az 8,5 m uzağı (arkadan yalnız çadır bezi görünür)
 func _fotograf_yeri() -> bool:
 	if player.global_position.z < OTAG.z - 1.0:
 		return false
 	for g: Node3D in ([door_guard] as Array) + guards:
 		if g.global_position.distance_to(player.global_position) < 8.5:
+			return false
+	var c := player.camera
+	for a in _atesler:      # alevin dibinde, ateşe bakarken makine çıkmaz
+		var f := a + Vector3(0, 0.6, 0) - c.global_position
+		if f.length() < 4.0 and f.normalized().dot(-c.global_transform.basis.z) > 0.6:
 			return false
 	return true
 
@@ -970,6 +1027,47 @@ func _ordugaha_bakiyor(hedef: Vector3) -> bool:
 
 ## "Mazgaldan karşı ordugâha bak" oyuncu gerçekten bakınca kapanır; sözler o sırada akar
 var _gordu := false
+var _bot_bakti := false        # bot mazgala konup baktı (açı ve taş denetimi oyuncununkiyle aynı)
+var _bakis_kapali := false     # mazgaldan bakınca ordugâh görünmedi: oyuncu burada kalırdı
+
+func _bot_mazgalda(yer: Vector3, hedef: Vector3) -> void:
+	player.global_position = yer
+	for i in 4:
+		player.face(hedef)
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	_bakis_kapali = not _ordugaha_bakiyor(hedef)
+	_bot_bakti = true
+
+
+## Gedikteki tahtadan (iki yanı açık) ya da başka yerden şehir yanına düşen oyuncu, son bastığı sur yoluna alınır: aşağıdan
+## mazgala bakılamaz, merdiven 50 m ötede kalır, iş orada kilitleniyordu
+var _surda := false
+
+func _sur_yolu_bekcisi() -> void:
+	_surda = true
+	var son := player.global_position
+	var once := son
+	var t := 0.0
+	while _surda and is_inside_tree():
+		await get_tree().physics_frame
+		if get_tree().paused or not _surda:
+			continue
+		var p := player.global_position
+		t += get_physics_process_delta_time()
+		if t > 0.5 and player.is_on_floor() and absf(p.y - sur.dis_yol_y()) < 0.4 and (sur.eski_mi or sur.dis_yol_bos(p.x)):
+			t = 0.0
+			once = son
+			son = p
+		if p.y < sur.dis_yol_y() - 2.0:
+			await hud.fade_to(1.0, 0.25)
+			if not _surda:
+				return
+			player.velocity = Vector3.ZERO
+			player.global_position = Vector3(sur.dis_yol_x(once.x), sur.dis_yol_y() + 0.05, sur.dis_yol_z())
+			await get_tree().physics_frame
+			await hud.fade_to(0.0, 0.4)
+
 
 func _bakisi_bekle(hedef: Vector3) -> void:
 	var t := 0.0
@@ -978,13 +1076,13 @@ func _bakisi_bekle(hedef: Vector3) -> void:
 		if get_tree().paused:
 			continue
 		t = t + get_process_delta_time() if _ordugaha_bakiyor(hedef) else 0.0
-		if t > 0.4 or GameState.autotest:
+		if t > 0.4 or (GameState.autotest and _bot_bakti):
 			_gordu = true
 			hud.set_objective("")
 
 
-## Kayıt almadan gidilecek yer: sur yolunun kule merdivenine dayandığı uç
-func _kule_ucu() -> Vector3:
+## Kayıt almadan gidilecek yer: sur yolunun solunda, mazgaldan 26 m ötesi (orada kule yok)
+func _uzak_uc() -> Vector3:
 	var x := sur.dis_yol_x(YOL_OYUNCU_X - YOL_GERI)
 	while x > YOL_OYUNCU_X - 26.0 and sur.dis_yol_bos(x - 0.5):
 		x -= 0.5
@@ -1012,6 +1110,10 @@ func _walls_night() -> void:
 	player.frozen = false
 	var karsi := Vector3(0.0, 8.0, 330.0) + sur.ova_ofs()
 	hud.set_objective(tr("UI_OBJ25B_LOOK"), Vector3(kx, y0 + 1.4, sur.dis_yol_on_z()))
+	if not sur.eski_mi:
+		_sur_yolu_bekcisi()
+	if GameState.autotest:
+		await _bot_mazgalda(Vector3(kx, y0, sur.dis_yol_on_z()), karsi)
 	_bakisi_bekle(karsi)
 	await hud.say_chain([["SPK_NIHAT", "D25B_N_1"]])
 	var bekle := 0.0
@@ -1039,8 +1141,8 @@ func _walls_night() -> void:
 	target.global_position = karsi
 	Lore.scatter(self, "25")
 	player.frozen = false
-	var kule := _kule_ucu() if not sur.eski_mi else Vector3(YOL_OYUNCU_X - 14.0, y0 + 1.2, z0)
-	hud.set_objective(tr("UI_OBJ25B_PHOTO"), target.global_position, 1.6, [[kule, tr("UI_OBJ25B_KULE")]])
+	var kule := _uzak_uc() if not sur.eski_mi else Vector3(YOL_OYUNCU_X - 14.0, y0 + 1.2, z0)
+	hud.set_objective(tr("UI_OBJ25B_PHOTO"), target.global_position, 1.6, [[kule, tr("UI_OBJ25B_UZAK")]])
 	cam = TespitCam.new(player, hud, target, "siege25")
 	hud.add_child(cam)
 	cam.max_dist = 600.0
@@ -1049,7 +1151,7 @@ func _walls_night() -> void:
 	var skip: bool = GameState.autotest and GameState.autotest_variant == "caught"
 	if not skip:
 		cam.start()
-	# Süre sınırı yok (ışıklar bütün gece yanar): kaydetmek istemeyen kuleye yürür, sonuç 25.2
+	# Süre sınırı yok (ışıklar bütün gece yanar): kaydetmek istemeyen yolda uzaklaşır, sonuç 25.2
 	var t := 0.0
 	while not cam.done and not skip and t < (3.0 if GameState.autotest else INF):
 		await get_tree().process_frame
@@ -1242,6 +1344,8 @@ func _handoff() -> void:
 
 ## 28 Mayıs akşamı, Ayasofya: son ayin. Rum ve Latin birlikte. İmparator helallik ister.
 func _liturgy() -> void:
+	player.frozen = true      # perde ve kart sürerken karanlıkta yürünüyor, yerine dönüş noktası kayıyordu
+	_surda = false
 	await hud.fade_to(1.0, 1.0)
 	if tray:
 		tray.queue_free()
@@ -1321,7 +1425,7 @@ func _liturgy() -> void:
 	await hud.fade_to(0.0, 1.5)
 	Audio.sfx("church_bell", -8.0, 0.7)
 	player.frozen = false                 # Nihat anlatırken Ayasofya'da yürünür; İmparator girince durulur
-	var giris := player.global_position
+	var giris := AYA + yer + Vector3(0, 0.05, 0)
 	await hud.say_chain([["SPK_NIHAT", "D25_N_AYA"], ["SPK_TOLGA", "D25_T_AYA"]])
 	player.frozen = true
 	# Cemaatin arasındaki yerine döner; İmparator'un geçeceği orta yol ve duracağı yer boş kalır
@@ -1383,6 +1487,7 @@ func _liturgy() -> void:
 	hud.set_objective("")
 	hud.set_prompt("")
 	if candle_lit:      # mumun başında bir an durulur (Marco yoksa tek karede geçiyordu)
+		hud.bark("SPK_TOLGA", "D25_T_CANDLE", 3.0)      # Nihat'ın sözü bitmiştir (söz sürerken söylenince siliniyordu)
 		await get_tree().create_timer(3.0, false).timeout
 		player.frozen = true      # mumu diken el oyuncuyu serbest bırakmıştı
 	if marco and candle_lit:
@@ -1539,7 +1644,6 @@ func _on_interact(id: String) -> void:
 			candle_lit = true
 			hud.set_prompt("")
 			_mum_yak()
-			hud.bark("SPK_TOLGA", "D25_T_CANDLE", 3.0)
 
 
 ## Tolga ince mumu elinde yanındaki muma eğer, fitil tutuşur, kuma diker (el bir an uzanıyor, yanan mum beliriyordu)
@@ -1696,6 +1800,9 @@ func _autotest_report() -> void:
 	# Tezkireyle iki kez görülen yamak bir kez sayılır, meclisin sonunu duyar
 	if v == "osm_tez" and not (tez_shown and caught == 1 and _heard_all):
 		printerr("AUTOTEST: tezkire=%s yakalanma=%d duydu=%s" % [tez_shown, caught, _heard_all])
+		ok = false
+	if _bakis_kapali:
+		printerr("AUTOTEST: mazgaldan bakınca ordugâh görünmüyor (oyuncu ilk işte kalır)")
 		ok = false
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s)" % [expected, _outcome, not page.is_empty()])

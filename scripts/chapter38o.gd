@@ -832,7 +832,7 @@ func _row(giris: Array) -> void:
 	_kurek_sozu(giris)
 	var t := 0.0
 	var total := ROW_FROM.distance_to(ROW_TO)
-	while _row_d < total - 0.05 and t < 210.0:
+	while _row_d < total - 0.05 and (t < 210.0 or not GameState.autotest):      # oyuncu yalnız varınca çıkar (merdiven açık suda kalkabiliyordu)
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -863,7 +863,7 @@ func _row(giris: Array) -> void:
 		if hud.chain_busy():
 			# Reis konuşurken ağır ağır, ama hız yine vuruşa bağlı: iyi çeken belirgin hızlanır
 			var iyi := clampf((meter.speed_factor() - 0.35) / 0.65, 0.0, 1.0)
-			target = minf(target, (lerpf(0.4, 0.85, iyi) if _row_d < ROW_SOZ else lerpf(0.08, 0.2, iyi)) if _giris_soz else 1.3)
+			target = minf(target, (lerpf(0.4, 0.85, iyi) if _row_d < ROW_SOZ else lerpf(0.08, 0.2, iyi)) if _giris_soz and t < 120.0 else 1.3)
 		_row_speed = move_toward(_row_speed, target, dt * 1.2)
 		_row_d = minf(_row_d + _row_speed * dt, total)
 		galley.position = ROW_FROM.lerp(ROW_TO, _row_d / total) + Vector3(0, sin(_t * 1.3) * 0.05, 0)
@@ -1649,7 +1649,8 @@ func _climb() -> void:
 				_drop_stone()
 			# Yarıda tetiklenince koşan oyuncu yağ inmeden tepeye varıyordu
 			if stone_done and not _stone_falling and player._ladder_t > ladder.height * 0.4:
-				if oil.trigger() and not hud.chain_busy():      # reis konuşurken bekleyen uyarı surun üstünde bayat söyleniyordu (ekranda KAYNAR YAĞ yazıyor)
+				if oil.trigger():      # reisin sözü sürüyorsa bağırış onu keser: uyarı anında duyulur (hızlı tırmanan hiç duymuyordu)
+					hud.zincir_birak()
 					hud.bark("SPK_SAILOR", "D38O_S_OIL", 2.0, true)
 			player.ladder_no_top = _stone_falling or oil.active
 			# Tepeye varırken çatalcı ile kazancı sur yolundan kaçar
@@ -2907,6 +2908,9 @@ func _autotest_report() -> void:
 	else:
 		ok = ok and forks_braced == 0 and not fire_ok and not tolga_pulled
 	# 20 Nisan'ın izi: kancası tutana yaşlı tayfa merdivende yardım eder, sonra yerine döner
+	if _t11_yedek > 0 or _row_d < ROW_FROM.distance_to(ROW_TO) - 0.1:      # oyuncu orada kalırdı
+		printerr("AUTOTEST: merdiven yedek=%d kürek yolu=%.1f/%.1f" % [_t11_yedek, _row_d, ROW_FROM.distance_to(ROW_TO)])
+		ok = false
 	ok = ok and _helper == (v == "hooks_ok") and is_equal_approx(_swell_k, 0.5 if v == "hooks_ok" else 1.0)
 	if _helper:
 		ok = ok and old_sailor.activity != "carry"
