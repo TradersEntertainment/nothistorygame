@@ -5880,3 +5880,79 @@ D44B_T_DROP,44,SPK_TOLGA,,0,Elimden kaydı! Işık gitti... Yakovos! Kandilini g
 D44B_T_FOUND,44,SPK_TOLGA,,0,"Buldum, kayığın dibindeymiş. Islak ama çalışıyor. Nefes al, Tolga.","Found it, in the bottom of the boat. Wet, but working. Breathe, Tolga.",kod
 D25_E_CISTERN_1,25,SPK_EUDOKIA,[whispers],1,Tolga. Cin bu sabah kovama iki balık koymuş. Kimseye söylemedim.,Tolga. This morning the djinn put two fish in my bucket. I told no one.,kod
 D25_E_CISTERN_2,25,SPK_EUDOKIA,[whispers],1,Saraylı tercüman bu; bodrumumuzda saray var dedi. Dua edelim de aklı yerine gelsin.,That's the palace interpreter. Said there's a palace in our cellars. Let's pray his wits come back.,kod
+K16_01,chapter17,SPK_TOLGA,"curious, delighted",0,"Nihat Bey, bu kapının arkasında küçücük askerler var! Maket mi bunlar?","Mr Nihat, there are tiny little soldiers behind this door! Is it a model village?",kod
+K16_02,chapter17,SPK_NIHAT,"dry, calm",0,"18 Haziran 1815, Waterloo. Maket değil. Lütfen eğilmeyin, Tolga Bey.","18 June 1815. Waterloo. It is not a model. Please don't lean, Mr Tolga.",kod
+K16_03,chapter17,SPK_TOLGA,"fascinated, then yelping in panic",0,"Eğilmiyorum, bakıyorum. Aa, bu sizin salondaki Napolyon değil mi? Aa, a-aaah!","I'm not leaning, I'm looking. Hang on, isn't that the Napoleon from your waiting room? Whoa, whoa, aaah!",kod
+K16_04,chapter17,SPK_NIHAT,"calm, unbothered",0,Tuttum sizi. ... Şapkamı da tutayım.,Got you. ... And my hat.,kod
+K16_05,chapter17,SPK_TOLGA,"groaning, spitting",0,Nihat Bey... çamur yuttum. 1815 çamuru.,Mr Nihat... I've swallowed mud. 1815 mud.,kod
+K16_06,chapter17,SPK_NIHAT,deadpan,0,Tükürün. Tarihî eser.,Spit it out. It's a historical artefact.,kod
+K16_07,chapter17,SPK_TOLGA,confused,0,Siz niye ayaktasınız?,How come you're still standing?,kod
+K16_08,chapter17,SPK_NIHAT,matter-of-fact,0,"Yönetmelik. Denetçi düşmez, iner.",Regulations. An inspector doesn't fall. He arrives.,kod
+K16_09,chapter17,SPK_FR_CAVUS,"shouting, threatening",0,Kıpırdamayın! Kimsiniz siz?,Don't move! Who are you?,kod
+K16_10,chapter17,SPK_TOLGA,"panicking, very fast",0,"Durun, ateş etmeyin! Sigortacıyım ben, sigortacı!","Wait, wait, don't shoot! I'm in insurance! Insurance!",kod
+K16_11,chapter17,SPK_FR_CAVUS,"baffled, gruff",0,Sigortacı mı? Kimin askeri o?,Insurance? Whose army is that?,kod
+K16_12,chapter17,SPK_TOLGA,panicking,0,Kimsenin! Başınıza bir şey gelirse parasını veriyoruz!,"Nobody's! If something happens to you, we pay out!",kod
+K16_13,chapter17,SPK_FR_ER,"innocent, worried",0,Çavuşum... başımıza ne gelecekmiş ki?,Sergeant... what's going to happen to us?,kod
+K16_14,chapter17,SPK_TOLGA,"whispers, horrified",0,Nihat Bey... bunlar bilmiyor.,Mr Nihat... they don't know.,kod
+K16_15,chapter17,SPK_NIHAT,"whispers, flat",0,Biz de söylemeyeceğiz.,And we're not telling them.,kod
+K16_16,chapter17,SPK_NIHAT,"composed, official",0,"Denetçi Nihat Zamanoğlu, Zaman Bürosu. Rutin bir denetim. Tüfekler bakımlı mı, çavuş?","Inspector Nihat Zamanoğlu, the Time Bureau. A routine inspection. Are those muskets properly maintained, Sergeant?",kod
+K16_17,chapter17,SPK_FR_CAVUS,"offended, shouting",0,Bakımlı tabii! Nişan al!,Of course they are! Take aim!,kod
+K16_18,chapter17,SPK_TOLGA,terrified,0,"Nihat Bey, sözleşmede ölmek var mıydı?","Mr Nihat, was dying in the contract?",kod
+K16_19,chapter17,SPK_NIHAT,"calm, bureaucratic",0,Büro personeli ölmez. Madde 9. Geç kalır.,Bureau staff do not die. Article 9. They run late.,kod
+K16_20,chapter17,SPK_TOLGA,tiny voice,0,Ne kadar geç?,How late?,kod
+K16_21,chapter17,SPK_NIHAT,"considering, dry",0,Bu mesafeden... epey.,At this range... quite.,kod
+K16_22A,chapter17,SPK_NIHAT,mildly annoyed,0,Ceketimi buruşturuyorsunuz.,You're creasing my jacket.,kod
+K16_22B,chapter17,SPK_TOLGA,"desperate salesman, shouting",0,"İlk ay bizden! Bakın, ilk ay bizden!","First month's free! Look, the first month's on us!",kod
+K16_22C,chapter17,SPK_FR_CAVUS,outraged,0,Eğilme! Dik dur da vuralım!,No ducking! Stand up straight and be shot!,kod
+K16_23,chapter17,SPK_FR_CAVUS,shouting a command,0,Ateş!,Fire!,kod
+K16_24,chapter17,SPK_FR_ER,"embarrassed, quiet",0,"Gece yağmur yağdı, çavuşum.","It rained last night, Sergeant.",kod
+K16_25,chapter17,SPK_NIHAT,"dictating a note, dry",0,"Sekiz tüfek, yedi arıza. Sekizincisi de tartışılır.","Eight muskets, seven faults. The eighth is debatable.",kod
+K16_26,chapter17,SPK_FR_CAVUS,"embarrassed, shouting to cover it",0,"Yürüyün! İmparator karar versin! Tüfeklere bakmayın, yürüyün!","Move! Let the Emperor decide! Don't look at the muskets, just move!",kod
+K16_27,chapter17,SPK_TOLGA,"relieved, breathless, laughing",0,"Yaşıyorum! Nihat Bey, yaşıyorum!","I'm alive! Mr Nihat, I'm alive!",kod
+K16_28,chapter17,SPK_NIHAT,dry,0,Görüyorum. Geç kalmadınız.,So I see. You're not running late.,kod
+K16_29,chapter17,SPK_FR_ER,"innocent, hopeful",0,"Sigortacı, ayağım dünden beri ıslak. O da giriyor mu?","Insurance man, my foot's been wet since yesterday. Does that count?",kod
+K16_30,chapter17,SPK_TOLGA,"friendly, businesslike",0,Islak ayak pakette yok. Ama sana bir çift çorap yazarım.,Wet feet aren't in the package. But I'll put you down for a pair of socks.,kod
+K16_31,chapter17,SPK_NIHAT,"immediately, flat",0,"Yazmayın, Tolga Bey.","You will not, Mr Tolga.",kod
+K16_32,chapter17,SPK_NAPOLEON,"haughty, impatient",0,Kim bunlar?,Who are these two?,kod
+K16_33,chapter17,SPK_FR_CAVUS,reporting nervously,0,"Biri denetçi, İmparatorum. Öbürü ölene para veriyormuş.","One's an inspector, Sire. The other one pays people for dying.",kod
+K16_34,chapter17,SPK_NAPOLEON,"quick, decisive",0,Kolları var mı? Güzel. Şu topu çamurdan çıkarsınlar.,Have they got arms? Good. They can get that gun out of the mud.,kod
+K16_35,chapter17,SPK_NIHAT,"official, quietly pleased",0,"Denetçi tarihî eşyaya dokunamaz. Geçici tanık dokunabilir. Buyurun, Tolga Bey.","An inspector may not touch historical objects. A temporary witness may. After you, Mr Tolga.",kod
+K16_36,chapter17,SPK_TOLGA,"straining, protesting",0,Sözleşmede top itmek yoktu!,There was nothing in the contract about pushing cannons!,kod
+K16_37,chapter17,SPK_NIHAT,"reading from the contract, dry",0,"Kırk ikinci sayfa, dipnot. 'Ve benzeri işler.'","Page forty-two, footnote. 'And similar duties.'",kod
+K16_38,chapter17,SPK_TOLGA,"straining, out of breath",0,Bir el atsanız?,Fancy giving me a hand?,kod
+K16_39,chapter17,SPK_NIHAT,flat,0,Not tutuyorum.,I'm taking notes.,kod
+K16_40,chapter17,SPK_NAPOLEON,"lecturing, commanding",0,"Gülle sekerse yer kuru, saldırırım. Saplanırsa beklerim. Üç sekme isterim.","If the ball bounces, the ground is dry and I attack. If it sticks, I wait. I want three bounces.",kod
+K16_41,chapter17,SPK_TOLGA,uncertain,0,"Saplandı! İyi mi bu, kötü mü?",It's stuck! Is that good or bad?,kod
+K16_42,chapter17,SPK_NIHAT,dry,0,Kayıtlara uygun. Demek ki iyi.,"It matches the records. So, good.",kod
+K16_43,chapter17,SPK_TOLGA,"nostalgic, confident",0,Şile'de taş sektirirdim ben. Alçaktan atacaksın.,I used to skip stones back in Şile. You've got to throw it low.,kod
+K16_44,chapter17,SPK_TOLGA,"thinking aloud, cheeky",0,Suya mı atsam?,What if I aim for the water?,kod
+K16_45,chapter17,SPK_NIHAT,immediately,0,"Suya atmayın, Tolga Bey.","Do not aim for the water, Mr Tolga.",kod
+K16_46,chapter17,SPK_TOLGA,thrilled,0,Sekiyor işte!,See? It's bouncing!,kod
+K16_47,chapter17,SPK_NAPOLEON,"triumphant, shouting",0,Üç sekme! Demek kurumuş. Saldırı başlasın!,"Three bounces! It's dry, then. Begin the attack!",kod
+K16_48,chapter17,SPK_NIHAT,"dry, bureaucratic",0,"Suda sekti, Majesteleri. Su genellikle ıslaktır.","It bounced off water, Your Majesty. Water tends to be wet.",kod
+K16_49,chapter17,SPK_NAPOLEON,"stubborn, proud",0,"Kuru dedim! Bir daha atın, yakından göstereyim. Namluyu ben çeviririm.","I said dry! Fire again, I'll show you up close. I'll turn the barrel myself.",kod
+K16_50,chapter17,SPK_NIHAT,"quiet, serious",0,Kayıtlarda saldırı on bir buçukta. Saat daha on buçuk. Bu sapma size ait.,The records say the attack starts at half past eleven. It's only half past ten. This deviation is yours.,kod
+K16_51,chapter17,SPK_TOLGA,"defensive, fast",0,"Müşteri üç sekme istedi, üç sekme verdim!","The client asked for three bounces, so I gave him three bounces!",kod
+K16_52,chapter17,SPK_NIHAT,flat,0,Düzeltin.,Fix it.,kod
+K16_53,chapter17,SPK_TOLGA,sudden idea,0,Sekizinci tüfek 'pıf' demişti ya... Barut ıslaktı!,"That eighth musket went 'pfft', remember? The powder was wet!",kod
+K16_54,chapter17,SPK_TOLGA,"mischievous, low",0,"Nihat Bey, şapkanızı tutun.","Mr Nihat, hold on to your hat.",kod
+K16_55,chapter17,SPK_NIHAT,"looking away, deadpan",0,Ben bir şey görmedim. Şapkamı tutuyorum.,I saw nothing. I'm holding my hat.,kod
+K16_56,chapter17,SPK_NAPOLEON,"stunned, very slow, covered in mud",0,Toprak... ıslak. Bekleriz.,The ground... is wet. We wait.,kod
+K16_57,chapter17,SPK_NIHAT,calm,0,Bir saat var. Beklemek de iştir. Saati siz kurun.,We have an hour. Waiting is work too. You wind the watch.,kod
+K16_58,chapter17,SPK_FR_ER,"quiet, serious, a little scared",0,Sigortacı... Sabah söylemedin. Başımıza ne gelecek?,"Insurance man... You didn't say, this morning. What's going to happen to us?",kod
+K16_59,chapter17,SPK_TOLGA,"long hesitation, soft, serious",0,"... Top sesi duyunca eğil. Çavuş ne derse desin, eğil. Olur mu?","... When you hear the cannon, duck. Whatever the sergeant says, you duck. All right?",kod
+K16_60,chapter17,SPK_FR_ER,"soft, trusting",0,Olur. Çorabı da unutma.,All right. Don't forget the socks.,kod
+K16_61,chapter17,SPK_NIHAT,low voice,0,"Söylemeyecektik, Tolga Bey.","We weren't going to tell them, Mr Tolga.",kod
+K16_62,chapter17,SPK_TOLGA,quietly,0,Bir şey söylemedim ki. Eğil dedim.,I didn't tell him anything. I said duck.,kod
+K16_63,chapter17,SPK_NIHAT,"after a pause, softly",0,... Duymadım.,... I didn't hear it.,kod
+K16_64,chapter17,SPK_NAPOLEON,"calm, grand",0,"Kurudu. İlk top sizin, sigortacı bey.","It has dried. The first shot is yours, insurance man.",kod
+K16_65,chapter17,SPK_NIHAT,dry,0,On bir buçuk. Kayıtlara uygun.,Half past eleven. It matches the records.,kod
+K16_66,chapter17,SPK_FR_CAVUS,"shouting, exasperated",0,"Kalk, bizim top o!","Get up, that one was ours!",kod
+K16_67,chapter17,SPK_FR_ER,"cheerful, stubborn",0,"Olsun, çavuşum.","Still counts, Sergeant.",kod
+K16_68,chapter17,SPK_TOLGA,slow realization,0,Nihat Bey... Bu izler bizimmiş!,Mr Nihat... those footprints were ours!,kod
+K16_69,chapter17,SPK_NIHAT,"weary, deadpan",0,Kırk yıldır bu izler için tutanak tutuyorum.,Forty years I've been filing reports on those footprints.,kod
+K16_70,chapter17,SPK_NIHAT,dictating a file,0,Dosya 1815-T. İlk topu kim attı? Kaynak belirtilmeli.,File 1815-T. Who fired the first shot? A source must be cited.,kod
+K16_71,chapter17,SPK_TOLGA,proud,0,Ben attım!,I did!,kod
+K16_72,chapter17,SPK_NIHAT,dry,0,Karesi var mı?,Do you have a picture?,kod
+K16_73,chapter17,SPK_TOLGA,deflated,0,Elimde fitil vardı.,My hands were full. I was holding the fuse.,kod
+K16_74,chapter17,SPK_NIHAT,"final, flat",0,Güvenilir kaynak değil.,Not a reliable source.,kod
