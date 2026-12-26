@@ -69,8 +69,7 @@ var _kovala_v := 0.0
 var _yanas := false           # kayık brigantine kürekle sokuluyor
 var _siya := 0.0              # kürekler suda tutuluyor (geri tuşu)
 var _islak := 0.0             # gülle dibine düştü: kayık yalpalar
-var _kapi: Node3D
-var _kapi_y := 0.0
+var _kapi: Node                          # zincirin inip kalkan parçası (acilir_zincir.gd)
 var sur_gulle := 0
 var sur_yedi := 0
 var _brig_yol: Array = BRIG_PATH
@@ -94,9 +93,7 @@ var _don_t := 0.0
 var _izle := false                       # final: Tolga ayağa kalkıp zincire bakar
 var _izle_k := 0.0
 var _izle_yan := -1.0
-var _kapi_acik := false
-var _kapi_gergin := 0.0                  # kalkan zincir gerilince bir an sudan çıkar
-var _surdakiler: Array[Person] = []
+var _surdakiler: Node3D                  # zincirin başındaki surda nöbetçiler
 
 
 func _ready() -> void:
@@ -413,8 +410,7 @@ func _run() -> void:
 	_seat()
 	player.face(reis.global_position + Vector3(0, 1.4, 0))
 	_capture_mouse()
-	_kapi = SeaBattle.zincir_kapisi(walls, 26.0, 60.0)
-	_kapi_y = _kapi.position.y if _kapi else 0.0
+	_kapi = B19.zincir_kur(self, walls)
 	await hud.fade_to(0.0, 1.0)
 	# Kürek baştan elde: zincirin dışında devriye. Sözler çekerken duyulur (ilk kürek 36 sn sonra geliyordu)
 	phase = "row"
@@ -603,7 +599,7 @@ func _chase() -> void:
 	boat_d = 18.0
 	brig_d = 250.0
 	_safak_isi()
-	_surdakiler_kur()
+	_surdakiler = B19.surdakiler(self, walls)
 	for i in fleet.size():
 		fleet[i].visible = true
 		_fd[i] = boat_d - 6.0 - i * 4.0
@@ -860,17 +856,13 @@ func _kaptan_keser() -> void:
 # ---------------------------------------------------------------- final: zincir iner, brigantin aradan geçer, zincir ardından kalkar
 
 ## Zincir gerilince gemidekiler ve surdakiler bağırır, reis yüzünü kapatır
-func _sevinc(yer: Array) -> void:
-	B19.zincir_gerilir(self, yer)
+func _sevinc() -> void:
 	captain.activity = ""
 	for q: Person in [captain] + brig_crew + brig_ek:
 		if is_instance_valid(q) and not q.has_meta("gun_down"):
 			q.emote("cheer")
-	Audio.sfx("war_cry", -15.0, 1.08)
+	_surdakiler.call("sevin", 3, 1.5)
 	for tur in 3:
-		for q in _surdakiler:
-			if is_instance_valid(q):
-				q.get_tree().create_timer(randf_range(0.0, 0.5), false).timeout.connect(q.emote.bind("cheer"))
 		if tur == 1:
 			Audio.sfx("heave_shout", -15.0, 1.12)
 			reis.look_target = null
@@ -880,41 +872,17 @@ func _sevinc(yer: Array) -> void:
 			return
 
 
-## Zincirin iki yanındaki surda nöbetçiler: gemi içeri girince sevinirler
-func _surdakiler_kur() -> void:
-	var sp := get_world_3d().direct_space_state
-	for i in 7:
-		var x := 92.0 + i * 4.6
-		var yer := Vector3.INF
-		for z: float in [-1.0, -1.8, -2.6, -3.4]:
-			var u := walls.to_global(Vector3(x, 45.0, z))
-			var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(u, u + Vector3(0, -38.0, 0)))
-			if not r.is_empty() and (r["normal"] as Vector3).y > 0.85 and (yer == Vector3.INF or (r["position"] as Vector3).y < yer.y - 0.3):
-				yer = r["position"]
-		if yer == Vector3.INF:
-			continue
-		var n := Person.new({"coat": [Color("6a3a32"), Color("4a5a6a"), Color("7a5a3a")][i % 3], "pants": Color("3a3028"), "hat": "helm", "mustache": true, "beard": i % 2 == 0})
-		n.set_meta("gderi_tip", "biz_muhafiz")
-		n.set_meta("no_talk", true)
-		n.set_meta("no_chat", true)
-		add_child(n)
-		n.global_position = yer
-		_surdakiler.append(n)
-	print("ZINCIR surdaki=%d %s" % [_surdakiler.size(), _surdakiler[0].global_position if not _surdakiler.is_empty() else Vector3.ZERO])
-
-
 ## Dokuz on saniyelik an: kayık zincire dönük süzülür, Tolga ayağa kalkar; zincir gürültüyle iner, brigantin dolu yelkenle aradan geçer,
 ## zincir ardından kalkıp gerilir. (Gemi iki kürekçi ile reisin sırtının ardında kayboluyor, hedef yazısı da siliniyordu)
 func _zincir_finali() -> void:
 	phase = "enter"
-	var yer: Array = B19.zincir_yerleri(walls)
 	var orta := walls.to_global(Vector3(104.0, 0.0, 43.0))
 	_izle_yan = 1.0 if boat.to_local(orta).x >= 0.0 else -1.0
 	_izle = true
 	hud.set_objective(tr("UI_OBJ19O_ZINCIR"), orta + Vector3(0, 1.0, 0), 0.0)
 	_yelken_doldur()
-	_kapi_acik = true
-	B19.zincir_yurur(self, yer)
+	if _kapi:
+		_kapi.call("ac")
 	var fov := player.camera.fov
 	if not Stage.fast():
 		create_tween().tween_property(player.camera, "fov", fov * 0.74, 1.6).set_trans(Tween.TRANS_SINE)
@@ -941,11 +909,11 @@ func _zincir_finali() -> void:
 			kap += dt
 			if kap > 1.7 and not gergin:
 				gergin = true
-				_sevinc(yer)
+				_sevinc()
 		elif brig_d < ZINCIR_D - 8.0:      # kıçı zinciri geçti
 			kap = 0.0
-			_kapi_acik = false
-			B19.zincir_yurur(self, yer)
+			if _kapi:
+				_kapi.call("kapat")
 	hud.set_objective("")
 	if not Stage.fast():
 		create_tween().tween_property(player.camera, "fov", fov, 0.8).set_trans(Tween.TRANS_SINE)
@@ -1083,8 +1051,8 @@ func _process(delta: float) -> void:
 			_izle_k = move_toward(_izle_k, 1.0 if _izle else 0.0, delta / 0.9)
 			_seat()
 	if _kapi:
-		var acik := _kapi_acik if phase in ["enter", "don"] else absf(brig_d - ZINCIR_D) < 24.0 and brig_d > 1.0 and phase in ["watch", "meet"]
-		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y + _kapi_gergin - (3.6 if acik else 0.0), delta * 2.6)
+		if not phase in ["enter", "don"]:
+			_kapi.set("acik", absf(brig_d - ZINCIR_D) < 24.0 and brig_d > 1.0 and phase in ["watch", "meet"])
 	_animate_oars()
 
 

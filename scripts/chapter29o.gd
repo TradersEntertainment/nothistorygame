@@ -162,6 +162,7 @@ func _build() -> void:
 	_path = _yol()
 	_total = _length(_path)
 	galley = SeaBattle.war_galley(self, _path[0], yaw)
+	preload("res://scripts/level/mutfak.gd").kati(galley, Vector3(0.36, 3.2, 0.36), Vector3(0, DECK + 1.6, -3.0)).set_meta("wall", true)      # direk: içinden geçiliyordu, tespit de ardını görüyordu
 	# Tolga'nın oturduğu ve kanca attığı yerin (sancak tarafı) kürekçileri: kameranın dibinde durmasınlar.
 	# Koltuk z 4.0'da, pruvaya bakar: önündeki sancak kürekçileri (z -3.5 / -6.5) de göz hizasında kalıyordu.
 	var keep: Array = []
@@ -561,7 +562,6 @@ func _kupesteye() -> void:
 ## yenisi atılır.
 func _hooks_phase() -> void:
 	phase = "hooks"
-	player.tuck_hand(true)      # telsiz cepte: elde atılacak kanca var
 	_el_kancasi_kur()
 	player.frozen = false
 	for n: Node in _tascilar:
@@ -976,29 +976,16 @@ func _climb() -> void:
 	hud.set_objective("")
 	hud.set_prompt("")
 	if is_instance_valid(_el_kanca):
-		_el_kanca.queue_free()
-	player.tuck_hand(false)
+		_el_kanca.call("birak")
 
 
 ## Sıradaki kanca Tolga'nın sağ elinde: sapından tutar, ip parçası aşağı sarkar; atınca elinden çıkar, az sonra yenisini alır
-var _el_kanca: Node3D
+var _el_kanca: Node
 
 func _el_kancasi_kur() -> void:
-	_el_kanca = Node3D.new()
-	_el_kanca.name = "ElKancasi"
-	player.camera.add_child(_el_kanca)
-	SeaBattle.demir_kanca(_el_kanca, 0.8)
-	Stage.rope(_el_kanca, Vector3(0, -0.16, 0), Vector3(0.05, -0.62, 0.12), 0.04, 0.012, Color("b89a6a"))
-	_el_kanca.visible = false
-
-
-func _el_kancasi() -> void:
-	if not is_instance_valid(_el_kanca):
-		return
-	var el: Node3D = player.rig.socket if player.rig else null
-	_el_kanca.visible = el != null and el.is_visible_in_tree() and phase in ["hooks", "fell"] and _hook_cd < 0.35 and not player.pinned
-	if _el_kanca.visible:
-		_el_kanca.global_transform = Transform3D(player.camera.global_basis * Basis.from_euler(Vector3(-0.35, 0.3, 0.2)), el.global_position)
+	_el_kanca = preload("res://scripts/player/el_atisi.gd").kur(player, func(m: Node3D) -> void:
+		SeaBattle.demir_kanca(m, 0.8)
+		Stage.rope(m, Vector3(0, -0.16, 0), Vector3(0.06, -0.62, 0.1), 0.04, 0.012, Color("b89a6a")), {"sap": [Vector3(0, -0.07, 0), Vector3.UP]})
 
 
 ## Kovacı: baltacılardan biri baltasını bırakıp kovayı küpeşteye dayar, ipin üstünde bekler
@@ -1052,6 +1039,7 @@ func _kova_bosalt() -> void:
 	if not is_instance_valid(k):
 		return
 	var agiz := k.global_position - carrack.global_basis.x.normalized() * 0.16
+	Props.cyl(k, 0.127, 0.012, Vector3(0, 0.128, 0), Color("2c1d12"), Vector3.ZERO, 18)      # boşaldı: modelin suyu görünmez, içi karanlık
 	var c := player.camera
 	for i in 3:
 		DON.su_savur(self, agiz + Vector3(0, -0.04 * i, 0), c.global_position + c.global_basis * Vector3([-0.12, 0.14, 0.0][i], [-0.1, -0.25, -0.5][i], -0.28), 0.5 + i * 0.12)
@@ -1147,6 +1135,10 @@ func _sultan() -> void:
 	else:
 		_bak(sultan.global_position + Vector3(0, 1.8, 0), 0.7)
 	hud.soz_akisi([["SPK_BALTA", "D29O_B_SHORE"]])
+	if not Stage.fast():
+		var yer := _sultan_yeri()
+		if yer != Vector3.INF:
+			await _guvertede_yuru(yer, sultan.global_position + Vector3(0, 1.8, 0))
 	var target := Node3D.new()
 	sultan.add_child(target)
 	target.position = Vector3(0, 1.6, 0)
@@ -1181,6 +1173,24 @@ func _sultan() -> void:
 		GameState.bump_stat("horse_sea", 1, true)
 	hud.set_objective("")
 	await hud.soz_akisi([["SPK_TOLGA", "D29O_T_SULTAN"], ["SPK_NIHAT", "D29O_N_SULTAN"]])
+
+
+## Sultan'ın direk, tente direği ya da ayaktaki biri örtmeden görüldüğü en yakın yer (kadırganın yereli). Durulan yer açıksa INF
+## (direk tam önünde kalıyordu, tespit karesinde yalnız direk vardı)
+func _sultan_yeri() -> Vector3:
+	var su := galley.to_local(SeaBattle.SULTAN_TO + Vector3(0, 0, SeaBattle.world_shift))
+	var kum := galley.to_local(sultan.global_position)
+	var engel: Array = [[Vector3(0, 0, -3.0), 0.45]]      # direk
+	for x: float in [-1.25, 1.25]:
+		for z: float in [5.95, 8.85]:      # tentenin ayakları
+			engel.append([Vector3(x, 0, z), 0.25])
+	for p: Person in ([balta] as Array[Person]) + _azap:
+		engel.append([galley.to_local(p.global_position), 0.5])
+	var aday: Array = []
+	for x: float in [-1.2, 1.2]:
+		for z: float in [-2.0, -1.2, -0.4, 0.4, 1.2, 2.0]:
+			aday.append(Vector3(x, DECK + 0.05, z))
+	return preload("res://scripts/level/gorus_yeri.gd").bul(galley.to_local(player.global_position), [su, kum], engel, aday)
 
 
 ## 5. Güvertedeki tayfaya tüfek
@@ -1288,7 +1298,8 @@ func _bak(nokta: Vector3, sn: float) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_kadirgalar(delta)
-	_el_kancasi()
+	if is_instance_valid(_el_kanca):      # atılınca el iner, soğuma bitmeden yeni kancayla kalkar
+		_el_kanca.set("hazir", phase in ["hooks", "fell"] and _hook_cd < 0.55 and not player.pinned)
 	if _giris >= 0.0 and _giris < GIRIS_T:
 		_giris = minf(_giris + delta, GIRIS_T)
 		_gemiler(_giris)

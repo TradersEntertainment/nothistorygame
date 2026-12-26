@@ -58,9 +58,8 @@ var cam: TespitCam
 var horizon: Node3D
 var _t := 0.0
 var _v := 0.0                  # geminin o anki hızı (birden durmasın, birden kalkmasın)
-var _kapi: Node3D              # zincirin indirilen parçası
-var _kapi_y := 0.0
-var _kapi_gergin := 0.0      # kalkan zincir gerilince bir an sudan çıkar
+var _kapi: Node                # zincirin indirilen parçası (acilir_zincir.gd)
+var _surdaki_halk: Node3D      # zincirin başındaki surda nöbetçiler (duvar_halki.gd)
 var _volta: Node3D            # halatın çelikteki sarımı
 var _ip: MeshInstance3D        # elden (ya da babadan) yelkenin köşesine giden halat
 var _halat_al := false
@@ -602,8 +601,7 @@ func _run() -> void:
 
 ## Zincirin geçilecek parçası ayrı düğüme alınır: gemi yaklaşınca suya iner, arkasından kapanır
 func _kapi_kur() -> void:
-	_kapi = SeaBattle.zincir_kapisi(walls, 26.0, 60.0)
-	_kapi_y = _kapi.position.y if _kapi else 0.0
+	_kapi = zincir_kur(self, walls)
 
 
 ## Bölümün gecesi 3 Mayıs: ay ince hilaldi ve sabaha karşı doğdu; gökte dolunay durmaz (24o tutulması 22 Mayıs'ta). Işık aynı kalır
@@ -1388,6 +1386,7 @@ func _return() -> void:
 			(c as SkyBody).visible = true
 	_ok_siperi()
 	_kacis_yerlesim()
+	_surdaki_halk = surdakiler(self, walls)
 	_okcu.equip("bow")
 	_okcu_n = Nisanci.tak(_okcu, player, {"silah": "yay", "pay": 0.0, "yurur": false, "menzil": 90.0})
 	_okcu_n.connect("dustu", _ok_dustu)
@@ -1435,7 +1434,7 @@ func _kovala_kur() -> void:
 	patrol.visible = true
 	_dev_kip = ""
 	var geri := (ship.global_basis.z * Vector3(1, 0, 1)).normalized()
-	patrol.global_position = ship.global_position + geri * (34.0 - 2.0 * _suspicion + 5.0 * _deneme) + Vector3(0, 0, 6.0)
+	patrol.global_position = ship.global_position + geri * (34.0 - 2.0 * _suspicion + 5.0 * _deneme) + geri.cross(Vector3.UP) * 7.5
 	patrol.rotation.y = ship.rotation.y
 	player.face(ship.to_global(Vector3(0, 3.0, -30.0)))
 
@@ -1450,8 +1449,9 @@ func _kacis_yerlesim() -> void:
 	captain.position = Vector3(1.05, DECK_Y, 3.7)
 	captain.rotation.y = 0.15
 	captain.look_target = null
-	var yer := {crew[0]: [Vector3(-0.8, 0, -4.2), PI], crew[1]: [Vector3(1.15, 0, -3.3), 0.1], crew[4]: [Vector3(1.2, 0, -0.35), 0.0],
-		_tayfa_ek[0]: [Vector3(-1.15, 0, -3.0), 0.0], _tayfa_ek[1]: [Vector3(0.45, 0, -5.0), PI], _tayfa_ek[2]: [Vector3(-1.2, 0, 2.2), 0.1], _tayfa_ek[3]: [Vector3(-1.15, 0, 3.3), 0.0]}
+	var yer := {crew[0]: [Vector3(-0.8, 0, -4.2), PI], crew[1]: [Vector3(1.15, 0, -3.3), 0.1], crew[4]: [Vector3(1.2, 0, -0.75), 0.0],
+		_tayfa_ek[0]: [Vector3(-1.15, 0, -3.0), 0.0], _tayfa_ek[1]: [Vector3(0.45, 0, -5.0), PI], _tayfa_ek[2]: [Vector3(1.22, 0, 0.75), 0.0], _tayfa_ek[3]: [Vector3(0.15, 0, -3.9), 0.0]}
+	# İskele kıçı boş: halat başından dönüp bakan oyuncu kovalayan kayığı ve okçuyu orada görür (iki tayfa tam önlerinde duruyordu)
 	for p: Person in yer:
 		brig_birak(p)
 		p.position = (yer[p][0] as Vector3) + Vector3(0, DECK_Y, 0)
@@ -1502,58 +1502,42 @@ func _yetisti() -> void:
 	_kovala_kur()
 
 
-## Zincirin inip kalkan parçasındaki (SeaWalls yereli z 26-60) kütüklerin su yüzündeki yerleri (dünya)
-static func zincir_yerleri(walls: SeaWalls) -> Array:
-	var l: Array = []
+## Zincirin inip kalkan parçası (SeaWalls yereli z) ve başındaki surda duranlar: 19 ile 19o aynı ayarı kullanır
+const AcilirZincir := preload("res://scripts/level/acilir_zincir.gd")
+const DuvarHalki := preload("res://scripts/npc/duvar_halki.gd")
+const ZINCIR_Z := Vector2(26.0, 60.0)
+const SUR_HATTI := [Vector3(122.0, 0.0, 12.0), Vector3(85.0, 0.0, 12.0)]      # surun deniz yanında, ona koşut; sur sağda kalır
+const SUR_HALKI := {"ag": "*DenizSur*", "ara": 3.7, "kim": [
+	{"tip": "biz_muhafiz", "coat": Color("6a3a32"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "beard": true},
+	{"tip": "biz_muhafiz", "coat": Color("4a5a6a"), "pants": Color("3a3028"), "hat": "helm", "mustache": true},
+	{"tip": "biz_muhafiz", "coat": Color("7a5a3a"), "pants": Color("3a3028"), "hat": "helm", "beard": true}]}
+
+static func zincir_kur(host: Node3D, w: SeaWalls) -> Node:
+	var govde := SeaBattle.zincir_kapisi(w, ZINCIR_Z.x, ZINCIR_Z.y)
+	if govde == null:
+		return null
 	var a: Vector3 = World1453.LANDMARKS["chain_s"]
 	var b: Vector3 = World1453.LANDMARKS["chain_n"]
 	var yer := World1453.region("horn_chain").affine_inverse()
 	var n := int(a.distance_to(b) / 6.0)
+	var l: Array = []
 	for k in n:
 		var p := yer * a.lerp(b, (k + 0.5) / n)
-		if p.z > 26.0 and p.z < 60.0:
-			l.append(walls.to_global(Vector3(p.x, 0.0, p.z)))
-	return l
+		if p.z > ZINCIR_Z.x and p.z < ZINCIR_Z.y:
+			l.append(w.to_global(Vector3(p.x, 0.0, p.z)))
+	return AcilirZincir.kur(host, a, b, {"govde": govde, "yerler": l})
 
 
-## Baklalar babadan boşanır ya da toplanır: demir gürültüsü, her kütüğün yerinde kalkan su ve halka
-static func zincir_yurur(host: Node3D, yer: Array) -> void:
-	Audio.sfx("wood_creak", -4.0, 0.55)
-	for i in yer.size():
-		var p: Vector3 = yer[i]
-		Audio.sfx("kick_metal", -7.0, randf_range(0.42, 0.6))
-		if i % 2 == 0:
-			Audio.sfx("splash", -9.0, randf_range(0.7, 0.9))
-		DON.su_sutunu(host, p, 1.7)
-		Vfx.water_ring(host, p, 0.02, 0.8, 5.0, 2.4, 0.7)
-		await host.get_tree().create_timer(0.02 if Stage.fast() else 0.2, false).timeout
-		if not is_instance_valid(host) or not host.is_inside_tree():
-			return
-
-
-## Zincir gerildi: bir an sudan çıkar (host'un _kapi_gergin'i), baklalardan su boşalır
-static func zincir_gerilir(host: Node3D, yer: Array) -> void:
-	Audio.sfx("kick_metal", -1.0, 0.4)
-	Audio.sfx("wood_creak", -2.0, 0.7)
-	var tw := host.create_tween()
-	tw.tween_property(host, "_kapi_gergin", 0.75, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(0.5)
-	tw.tween_property(host, "_kapi_gergin", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
-	var boyu := Vector3(0, 0, 1)
-	if yer.size() > 1:
-		boyu = ((yer[1] as Vector3) - (yer[0] as Vector3)).normalized()
-	for p: Vector3 in yer:
-		for k: float in [-1.6, 0.2, 1.9]:
-			DON.su_savur(host, p + boyu * k + Vector3(0, 0.95, 0), p + boyu * (k + 0.3) + Vector3(-0.35, 0.0, 0), 0.55)
-		Vfx.water_ring(host, p, 0.02, 0.6, 3.6, 1.8, 0.6)
+static func surdakiler(host: Node3D, w: SeaWalls) -> Node3D:
+	return DuvarHalki.kur(host, w.world, SUR_HATTI[0], SUR_HATTI[1], SUR_HALKI)
 
 
 ## Zincir gemi geçince arkasından kalkar, devriye önünde kalır. Kaçışın bittiği yer görünsün: bakış kıça döner, tayfa sevinir
 ## (oyuncunun yüzü pruvadaydı, 2,6 sn sonra ekran kararıyordu)
 func _zincir_kapandi() -> void:
 	phase = "kapandi"
-	var yer := zincir_yerleri(walls)
-	zincir_yurur(self, yer)
+	if _kapi:
+		_kapi.call("kapat")
 	hud.set_chase("", 0.0)
 	_okcu_n.call("dur")
 	_drop_sheet()
@@ -1568,8 +1552,7 @@ func _zincir_kapandi() -> void:
 			d.queue_free()
 		p.set_activity("")
 	await get_tree().create_timer(0.1 if Stage.fast() else 1.9, false).timeout
-	zincir_gerilir(self, yer)
-	Audio.sfx("war_cry", -15.0, 1.08)
+	_surdaki_halk.call("sevin")
 	patrol_reis.emote("facepalm")
 	for p: Person in [captain, crew[1], crew[4], _tayfa_ek[2], _tayfa_ek[3]]:
 		p.emote("cheer")
@@ -1701,7 +1684,8 @@ func _kovala(dt: float) -> void:
 	# Yelken doluyken ara gözle açılır, çırpınınca kapanır (kayık her durumda daha hızlıydı, sonra gemiyle aynı hıza geçip orada
 	# kalıyordu: ne iyi tutan arayı açıyor ne bırakan yakalanıyordu). Zincirin önünde durur
 	var geri := (ship.global_basis.z * Vector3(1, 0, 1)).normalized()
-	var arka := ship.global_position + geri * 8.0 + geri.cross(Vector3.UP) * 3.2
+	# Uzakken iskele kıç omuzluğunda gelir: dümencinin ardında kalmaz
+	var arka := ship.global_position + geri * 8.0 + geri.cross(Vector3.UP) * (3.2 + clampf((_ara - 14.0) * 0.25, 0.0, 4.5))
 	var hiz := 3.9 if _slow_t > 0.0 else 3.3
 	if ship.global_position.x > 92.0 and patrol.global_position.x > 88.0:
 		hiz = 0.0
@@ -1723,7 +1707,9 @@ func _process(delta: float) -> void:
 		var acik := _d > ZINCIR_D - 24.0 and _d < ZINCIR_D + 12.0 and phase != "intro"
 		if phase in ["donus", "kapandi"]:
 			acik = _d < ZINCIR_D + 24.0 and phase == "donus"
-		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y + _kapi_gergin - (3.6 if acik else 0.0), delta * 2.4)
+		if acik and phase == "donus" and not _kapi.get("acik"):      # gece sessizce indirilir; şafakta gürültüyle açılır
+			_kapi.call("ac")
+		_kapi.set("acik", acik)
 	match phase:
 		"intro", "sail", "sail2", "patrol", "donus", "kapandi":
 			_slow_t = maxf(0.0, _slow_t - delta)
