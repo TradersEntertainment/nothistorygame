@@ -270,8 +270,8 @@ func _konusuyor() -> bool:
 	return h != null and (h.line_open or h.is_choosing() or h.chain_busy())
 
 
-const CEP_YER := Vector3(0.06, -0.55, 0.12)
-const CEP_DON := Vector3(-35, 0, 0)
+const CEP_YER := Vector3(0.05, -0.55, 0.04)
+const CEP_DON := Vector3(16, 0, 0)      # ön kol da aşağıda kalır: ters yatınca dirsek kameraya giriyor, el uzanırken kol ekranı kapatıyordu
 const KALK_YER := Vector3(-0.045, 0.060, 0.085)      # taranan iz ekranın ortasında, aletin solunda görünür kalır
 const KALK_DON := Vector3(20, 7, 0)      # ekran göze döner
 

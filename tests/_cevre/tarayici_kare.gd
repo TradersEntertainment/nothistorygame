@@ -1,0 +1,257 @@
+extends Node
+## Tarayıcı kareleri, oyuncunun kamerasından. kapak.sh --kod='load("res://tests/_cevre/tarayici_kare.gd").new().kos(ch, pl, "is")'
+var ch: Node
+var pl: Node
+var out := "C:/oyun/kare/ajan/tarayici/"
+
+
+func kos(c: Node, p: Node, is_: String) -> void:
+	ch = c
+	pl = p
+	c.get_tree().root.add_child(self)
+	DirAccess.make_dir_recursive_absolute(out)
+	if is_.begins_with("zincir"):
+		for ad in is_.split(":").slice(1):
+			await zincir(ad)
+	elif is_.begins_with("seyir"):
+		await seyir(is_.split(":"))
+	else:
+		await call(is_)
+	print("TARAYICI KARE bitti")
+	get_tree().quit()
+
+
+func bek(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func cek(ad: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(out + ad + ".jpg", 0.92)
+	print("KAPAK ", ad)
+
+
+## 7: ekran dört hâlde (uzak, yakın, dalga, taranıyor, bulundu)
+func ekran() -> void:
+	var t: Node = pl.tarayici
+	ch.phase = "test"
+	pl.frozen = false
+	pl.show_remote(true)
+	pl.tarayici_ac(true)
+	await bek(1.5)
+	ch.set_process(false)
+	for a: Array in [["yok", 0.0], ["orta", 0.45], ["dip", 0.97]]:
+		t.yakin = a[1]
+		await bek(1.3)
+		await cek("ekran_" + a[0])
+	t.izler = func(): return [ch._traces[ch._traces.keys()[0]]["node"]]
+	t.dalga()
+	await bek(0.35)
+	await cek("ekran_dalga1")
+	await bek(0.45)
+	await cek("ekran_dalga2")
+	await bek(1.5)
+	t.tara_basla()
+	t.tara_ilerle(0.6)
+	await bek(0.8)
+	await cek("ekran_tara")
+	t.tara_bitti("Mürekkep lekesi", tr("UI_TARA_SICAK"))
+	await bek(0.6)
+	await cek("ekran_bulundu")
+	pl.tarayici_ac(false)
+	await bek(1.2)
+	await cek("ekran_cep")
+	pl.hand_gesture("reach")
+	await bek(0.14)
+	await cek("ekran_cep_uzan")
+
+
+func git(x: Vector3, b: Vector3) -> void:
+	pl.global_position = x
+	pl.velocity = Vector3.ZERO
+	pl.face(b)
+
+
+func bas(eylem: String) -> void:
+	var e := InputEventAction.new()
+	e.action = eylem
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	var u := InputEventAction.new()
+	u.action = eylem
+	Input.parse_input_event(u)
+
+
+## 3: Büro'da cep, garajda ilk ele alış, G ile dalga, E ile tarama
+func garaj() -> void:
+	var s := 0.0
+	while pl.frozen and s < 40.0:
+		await bek(0.5)
+		s += 0.5
+	await bek(0.5)
+	await cek("3_buro_cep")
+	ch._load_garage()
+	ch.hud.set_fez(true)
+	ch.phase = "garage"
+	ch.hud.marker.hide_near = 1.0
+	await bek(1.0)
+	git(Vector3(0.6, 0.05, 2.3), Vector3(-0.8, 0.5, -1.0))
+	pl.frozen = false
+	ch._tarayici_cikar()
+	ch._trace_objective()
+	await bek(1.6)
+	await cek("3_ilk")
+	await bas("use_item")
+	await bek(0.12)
+	await cek("3_dalga1")
+	await bek(0.2)
+	await cek("3_dalga2")
+	await bek(0.5)
+	await cek("3_dalga3")
+	await bek(2.5)
+	var n: Node3D = ch._clue_nodes["clue:shells"]
+	git(n.global_position + Vector3(1.1, 0.05, 0.9), n.global_position)
+	await bek(1.2)
+	await cek("3_yakin")
+	ch._scan("clue:shells")
+	await bek(0.7)
+	await cek("3_tara")
+	await bek(1.3)
+	await cek("3_ad")
+	await bek(3.0)
+	await cek("3_ad2")
+	ch._interrogation()
+	await bek(3.5)
+	await cek("3_sorgu")
+
+
+## Bölümü kendi akışıyla oynar, oyuncunun kamerasından her `ara` saniyede kare alır: "seyir:<ad>:<sure>:<ara>[:<basla>][:yanlis|kacir]".
+## Basılı tutma istemlerine 1 sn sonra basar, frekansı bulur (yanlis: bulmaz), serbest kalınca hedefe gidip E'ye basar, seçimde ilkini alır.
+func seyir(a: PackedStringArray) -> void:
+	var ad := a[1]
+	var sure := float(a[2])
+	var ara := float(a[3])
+	var basla := float(a[4]) if a.size() > 4 else 0.0
+	var tarz := a[5] if a.size() > 5 else ""
+	var t := 0.0
+	var son := -99.0
+	var qt := 0.0
+	var no := 0
+	var gitti := 0.0
+	var bitis := 0.0
+	while t < sure:
+		await get_tree().process_frame
+		if not is_instance_valid(ch) or not is_instance_valid(pl):
+			break
+		var dt := minf(get_process_delta_time(), 0.2)
+		t += dt
+		if ad.begins_with("13") and String(ch._outcome) != "":      # bölüm bitti: son karelerden sonra sıradaki yola
+			bitis += dt
+			if bitis > 7.0:
+				break
+		var hud: Node = ch.hud
+		var tut := false
+		for c in hud.get_children():
+			if c is RadioTuner and tarz != "yanlis":
+				c.freq = c.target
+				tut = true
+		var q: Label = hud._qte
+		qt = qt + dt if q.visible else 0.0
+		var kirmizi := q.visible and q.text.contains("[R]")
+		if q.visible and qt > 1.2 and not (kirmizi and tarz == "kacir"):
+			if kirmizi:
+				Input.action_press("red_button")
+			else:
+				tut = true
+		else:
+			Input.action_release("red_button")
+		if hud._choice_box.visible and hud._choice_box.get_child_count() > 0 and fmod(t, 2.0) < dt:
+			hud._choice_made.emit(0)
+		if not pl.frozen and is_instance_valid(hud.marker) and is_instance_valid(hud.marker.get("target")):
+			gitti += dt
+			if gitti > 3.0:
+				var h: Node3D = hud.marker.get("target")
+				git(Vector3(h.global_position.x, 0.05, h.global_position.z) + Vector3(0.0, 0, 0.9), h.global_position + Vector3(0, 0.7, 0))
+				await bek(0.3)
+				await cek("%s_odak" % ad)
+				await bas("interact")
+				gitti = 0.0
+		if tut:
+			Input.action_press("interact")
+		else:
+			Input.action_release("interact")
+		if t >= basla and t - son >= ara:
+			son = t
+			await cek("%s_%02d_%03d" % [ad, no, int(t)])
+			no += 1
+
+
+## 11: gece ordugâh. Arama başlayınca alet elde, dalga, Tolga'ya yaklaşma; büyük patlamada çukur; iz yoksa üç ateş
+func onbir() -> void:
+	var s := 0.0
+	while not ch.phase in ["seek", "ara"] and s < 240.0:
+		await bek(0.5)
+		s += 0.5
+	await bek(2.0)
+	await cek("11_bas")
+	await bas("use_item")
+	await bek(0.35)
+	await cek("11_dalga")
+	await bek(4.0)
+	var tl: Node3D = ch.tolga_npc
+	if is_instance_valid(tl) and tl.visible:
+		var g := tl.global_position
+		for u: float in [16.0, 7.0]:
+			git(g + Vector3(u * 0.8, 0.6, u * 0.6), g + Vector3(0, 1.2, 0))
+			await bek(1.4)
+			await cek("11_tolga_%d" % int(u))
+	if ch.day.cannon and not ch.day.cannon.visible:
+		var c: Vector3 = ch.day.cannon.global_position
+		git(c + Vector3(-6.0, 0.4, 4.5), c)
+		await bek(1.0)
+		await cek("11_cukur")
+	if ch.phase == "ara":
+		for p: Vector3 in [Vector3(-4.0, 0, 9.0), Vector3(-12.0, 0, -2.0), Vector3(11.0, 0, -3.0)]:
+			git(p + Vector3(5.6, 0.5, 2.0), p + Vector3(0, 0.6, 0))
+			await bek(1.2)
+			await cek("11_ates_%d" % int(p.x))
+			git(p + Vector3(2.5, 0.3, 1.0), p)
+			await bek(0.6)
+		await bek(6.0)
+		await cek("11_yok_son")
+
+
+## Tek açılışta birkaç yol: [bölüm, sonuçlar, bayraklar, seyir ayarı]
+const YOL := {
+	"14": ["14", {13: "13.3"}, {"tolga_fate": "T3"}, "seyir:14:110:3.5"],
+	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
+	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:60:3"],
+	"13meclis": ["13", {8: "8.4", 12: "12.6"}, {}, "seyir:13meclis:40:3"],
+	"13dugun": ["13", {8: "8.2", 12: "12.1"}, {}, "seyir:13dugun:170:3:38:yanlis"],
+	"13sehir": ["13", {8: "8.1", 12: "12.1"}, {"cur_scene": "chapter12b", "late_window": true}, "seyir:13sehir:75:3:24:kacir"],
+	"13patlama": ["13", {8: "8.1", 10: "10B.3"}, {"big_bang": true}, "seyir:13patlama:60:3:24:kacir"],
+	"13galata": ["13", {8: "8.4", 10: "10G.1"}, {"cur_scene": "chapter10g"}, "seyir:13galata:90:3"],
+}
+
+
+func zincir(ad: String) -> void:
+	var y: Array = YOL[ad]
+	if is_instance_valid(ch):
+		ch.queue_free()
+		await bek(0.5)
+	GameState.chapter_outcomes.clear()
+	for k: int in y[1]:
+		GameState.chapter_outcomes[k] = y[1][k]
+	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate"]:
+		GameState.flags.erase(k)
+	for k: String in y[2]:
+		GameState.flags[k] = y[2][k]
+	var t0 := Time.get_ticks_msec()
+	ch = (load("res://scenes/chapter%s.tscn" % y[0]) as PackedScene).instantiate()
+	get_tree().root.add_child(ch)
+	await get_tree().process_frame
+	pl = ch.player
+	print("ZINCIR %s kuruldu %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])
+	await seyir((y[3] as String).split(":"))
+	print("ZINCIR %s bitti %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])

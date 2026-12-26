@@ -89,6 +89,8 @@ func _process(delta: float) -> void:
 		var l := _alarm_lights[i]
 		if is_instance_valid(l):
 			l.light_energy = 6.0 if fmod(Time.get_ticks_msec() / 1000.0 + i * 0.3, 0.9) < 0.45 else 0.6
+	if phase == "garage" and player and player.tarayici and player.tarayici.isi:
+		player.set_scanner(_iz_yakin())
 	# Delil karartma: Hikmet süpürürken yakalanırsa bırakır
 	_sab_cd = maxf(0.0, _sab_cd - delta)
 	if _sab_uyari_t >= 0.0:
@@ -277,7 +279,7 @@ func _trace_objective() -> void:
 	# anlaşılmıyordu)
 	var clues := hud.spots(["clue:shells", "clue:fez", "clue:tape"], func(id): return _clues.has(id) or _lost.has(id),
 		{"clue:shells": tr("UI_CLUE3_SHELLS"), "clue:fez": tr("UI_CLUE3_FEZ"), "clue:tape": tr("UI_CLUE3_TAPE")}, 0.4)
-	hud.set_objective(tr("UI_OBJ3_TRACE") % _clues.size(), hud.spot("hikmet"), 0.9, clues, tr("SPK_HIKMET"))
+	hud.set_objective(tr("UI_TARA_DENE") % Player.Tarayici.tus() if _deneme else tr("UI_OBJ3_TRACE") % _clues.size(), hud.spot("hikmet"), 0.9, clues, tr("SPK_HIKMET"))
 
 
 func _step(id: String, handler: Callable) -> void:
@@ -516,43 +518,44 @@ func _arrival() -> void:
 	hikmet.look_target = player
 
 
-## Tarama efekti: tarayıcıdan ipucuna ışın, ipucunun çevresinde dönen yeşil halka, yukarı aşağı gezen tarama çizgisi.
-func _scan_fx(node: Node3D) -> Node3D:
-	var fx := Node3D.new()
-	garage.add_child(fx)
-	fx.global_position = node.global_position
-	var green := Color("3aff9a")
-	var ring := Props.ring(fx, 0.28, 0.32, Vector3(0, 0.02, 0), green, Vector3.ZERO, 3.0)
-	ring.material_override = Props.mat(green, 3.0, false, "", false)
-	var line := Props.box(fx, Vector3(0.7, 0.012, 0.7), Vector3.ZERO, Color(0.23, 1.0, 0.6, 0.35))
-	line.material_override = Props.mat(Color(0.23, 1.0, 0.6, 0.35), 2.0, true, "", false)
-	var beam := Props.box(fx, Vector3(0.012, 0.012, 1.0), Vector3.ZERO, Color(0.23, 1.0, 0.6, 0.6))
-	beam.material_override = Props.mat(Color(0.23, 1.0, 0.6, 0.6), 3.0, true, "", false)
-	beam.name = "Beam"
-	var l := OmniLight3D.new()
-	l.light_color = green
-	l.light_energy = 1.2
-	l.omni_range = 1.4
-	l.position = Vector3(0, 0.3, 0)
-	fx.add_child(l)
-	var tw := fx.create_tween().set_loops()
-	tw.tween_property(line, "position:y", 0.45, 0.35).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(line, "position:y", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
-	var tr2 := fx.create_tween().set_loops()
-	tr2.tween_property(ring, "scale", Vector3.ONE * 1.25, 0.3)
-	tr2.tween_property(ring, "scale", Vector3.ONE, 0.3)
-	return fx
+## Tarayıcı ilk kez iş görür: cepten çıkar, adı ve işi bir kartta yazar, hedef satırı ilk dalgayı denetir
+var _deneme := false
 
-
-func _scan_beam(fx: Node3D) -> void:
-	var beam := fx.get_node_or_null("Beam") as Node3D
-	if beam == null or player.hand == null:
+func _tarayici_cikar() -> void:
+	player.tarayici_ac(true)
+	var t := player.tarayici
+	if t == null or GameState.autotest:
 		return
-	var from := player.hand.global_position + player.camera.global_transform.basis * Vector3(0.0, 0.02, -0.12)
-	var to := fx.global_position + Vector3(0, 0.12, 0)
-	beam.global_position = (from + to) * 0.5
-	beam.look_at(to, Vector3.UP)
-	beam.scale = Vector3(1, 1, from.distance_to(to))
+	t.izler = _kalan_izler
+	t.tanit(hud)
+	_deneme = true
+	var s := 0.0
+	while phase == "garage" and t.dalga_oldu == 0 and _clues.is_empty() and s < 25.0:
+		await get_tree().process_frame
+		if not is_instance_valid(t):
+			return
+		if not get_tree().paused:
+			s += get_process_delta_time()
+	_deneme = false
+	if phase == "garage" and _clues.size() + _lost.size() < 3:
+		_trace_objective()
+
+
+func _kalan_izler() -> Array:
+	var l: Array = []
+	for id: String in _clue_nodes:
+		if not (_clues.has(id) or _lost.has(id)):
+			l.append(_clue_nodes[id])
+	return l
+
+
+## En yakın kalan ize yakınlık (0 uzak .. 1 dibinde): garaj küçük, ölçek 5,5 m
+func _iz_yakin() -> float:
+	var en := INF
+	for n: Node3D in _kalan_izler():
+		en = minf(en, Vector2(n.global_position.x - player.global_position.x, n.global_position.z - player.global_position.z).length())
+	return 0.0 if en == INF else clampf(1.0 - (en - 0.9) / 4.6, 0.0, 1.0)
+
 
 func _garage_intro() -> void:
 	player.frozen = true
@@ -563,6 +566,7 @@ func _garage_intro() -> void:
 	player.frozen = false
 	# Garaj 8×6 m, ipuçları 3-4 m ötede: 4 m'lik gizleme mesafesinde yalnız Hikmet'in altın işareti görünüyordu
 	hud.marker.hide_near = 1.0
+	_tarayici_cikar()
 	hud.say_chain([["SPK_HIKMET", "D3_H_19"], ["SPK_NIHAT", "D3_N_20"], ["SPK_HIKMET", "D3_H_21"], ["SPK_HIKMET", "D3_H_22"]])
 	_trace_objective()
 	# Hikmet çay koymaya tezgâha gider: bu sırada iz taranabilir
@@ -1323,28 +1327,21 @@ func _scan(id: String) -> void:
 	player.frozen = true
 	var node: Node3D = _clue_nodes[id]
 	player.face(node.global_position + Vector3(0, 0.1, 0))
-	var fx := _scan_fx(node)
-	player.set_scanner(1.0)
+	var t := player.tarayici
+	if t:
+		player.tarayici_ac(true)
+		t.tara_basla(node)
 	for i in 5:
 		hud.set_prompt(tr("UI_SCANNING") + " " + "▮".repeat(i + 1) + "▯".repeat(4 - i))
 		Audio.sfx("radio_beep", -16.0, 1.0 + i * 0.12)
-		var t := 0.0
-		while t < 0.2:
-			_scan_beam(fx)
-			await get_tree().process_frame
-			if not get_tree().paused:
-				t += get_process_delta_time()
+		if is_instance_valid(t):
+			t.tara_ilerle((i + 1) / 5.0)
+		await _wait(0.24)
 	hud.set_prompt("")
-	# Bulundu: kısa bir parlama ve çıt sesi
+	# Bulundu: çıt sesi; izin adı tarayıcının ekranında yazar
 	Audio.sfx("typewriter_bell", -10.0)
-	# Kısa, küçük bir parlama: ipucunun kendisini örtmesin (eskiden 1,2 m'lik beyaz küreye büyüyordu)
-	var glow := Props.ball(garage, 0.08, node.global_position + Vector3(0, 0.1, 0), Color("aaffcc"), Vector3.ONE, 10, 1.5)
-	glow.material_override = Props.mat(Color(0.67, 1.0, 0.8, 0.35), 1.5, true, "", false)
-	var gt := create_tween()
-	gt.tween_property(glow, "scale", Vector3.ONE * 2.0, 0.3)
-	gt.tween_callback(glow.queue_free)
-	fx.queue_free()
-	player.set_scanner(0.0)
+	if is_instance_valid(t):
+		t.tara_bitti(tr({"clue:shells": "UI_CLUE3_SHELLS", "clue:fez": "UI_CLUE3_FEZ", "clue:tape": "UI_CLUE3_TAPE"}[id]))
 	_clues[id] = true
 	var marker := node.get_node_or_null("Marker")
 	if marker:
@@ -1359,6 +1356,8 @@ func _scan(id: String) -> void:
 			await _n("D3_N_TAPE")
 			await _replay_kick()
 	_trace_objective()
+	if _clues.size() + _lost.size() == 3:
+		player.tarayici_ac(false)      # aranacak iz kalmadı: tarayıcı cebe
 	if _clues.size() == 3:
 		GameState.flags["ch3_trace"] = true
 		_sab_stop(true)
@@ -1532,6 +1531,7 @@ func _interrogation() -> void:
 	_sab_stop()
 	_busy = true
 	phase = "interro"
+	player.tarayici_ac(false)
 	if player.powers:
 		player.powers.set_flying(false)
 		player.powers.set_cloak(false)
@@ -1817,6 +1817,7 @@ func _sabotage() -> void:
 			var yeter := son and _partial_trace()
 			if son:
 				_sab_stop(true)
+				player.tarayici_ac(false)
 			# Uyarının sesi bitsin: o sürerken atılan "tertemiz oldu", ardındaki repliğe yol verip sırada bayatlıyor, hiç duyulmuyordu
 			_kayip_soz = true
 			while phase == "garage" and (get_tree().paused or hud._voice.playing):      # menüde duran ses bitmiş sayılmaz
