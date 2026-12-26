@@ -872,6 +872,10 @@ func tezgah_onu(player: Player, p: Person) -> void:
 		var d := player.global_position - satici
 		if d.z * yuz > 1.3 and absf(d.x) > 0.5:
 			await Stage.walk_player(player, satici + Vector3(signf(d.x) * 0.35, 0, 2.5 * yuz), 0.0, p.global_position + Vector3(0, 1.5, 0), 2.0)
+		elif absf(d.x) > 1.4 and absf(d.z) <= 1.3:      # yandan geldi: arka direk tam yüzünün önünde; direği dolanıp tezgâhın önüne geçer
+			var bak := p.global_position + Vector3(0, 1.5, 0)
+			await Stage.walk_player(player, satici + Vector3(signf(d.x) * 2.1, 0, 2.5 * yuz), 0.0, bak, 1.6)
+			await Stage.walk_player(player, satici + Vector3(signf(d.x) * 0.35, 0, 2.5 * yuz), 0.0, bak, 1.6)
 		return
 
 
