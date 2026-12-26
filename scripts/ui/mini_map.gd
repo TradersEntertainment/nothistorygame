@@ -108,7 +108,9 @@ func _process(delta: float) -> void:
 	var uv := MapView.world_pixel(_pos) / Vector2(MapView.W, MapView.H)
 	_mat.set_shader_parameter("center_uv", uv)
 	_mat.set_shader_parameter("angle", _heading)
-	_mat.set_shader_parameter("night", 1.0 if bool(_field.get("night_build")) else 0.0)
+	# Bölüm içinde saat değişince disk de değişir (20o gecesinde sarı, 22o gündüzünde gri kalıyordu)
+	var kip = _field.get("kip")
+	_mat.set_shader_parameter("night", 1.0 if (kip == "night" if kip is String and kip != "" else bool(_field.get("night_build"))) else 0.0)
 	_obj_t -= delta
 	if _obj_t <= 0.0:
 		_obj_t = 0.2

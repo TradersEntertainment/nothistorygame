@@ -41,6 +41,7 @@ func _ready() -> void:
 var _yeni_t := 1.0
 var _kat_yaz := false
 var _kat_son := ""
+var _nisanda := false      # görüş daraltılmış: tüfek, yay ya da makine gözde
 
 
 func set_target(t: Variant, h := 1.6) -> void:
@@ -206,6 +207,7 @@ func _update() -> bool:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return false
+	_nisanda = cam.fov < float(GameState.settings.get("fov", 72.0)) * 0.93
 	var main := _item(cam, _world_pos(), GOLD, main_label if not choices.is_empty() else "")
 	if main:
 		_items.append(main)
@@ -353,8 +355,12 @@ func _draw_item(it: Dictionary) -> void:
 	elif it["label"] != "":
 		txt = "%s · %s" % [it["label"], txt]
 	# Her yer yürünür: görevden çok uzaklaşan oyuncuya yön hatırlatması (ceza yok)
-	elif dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
+	# Hedef kadrajdaysa yazılmaz: oyuncu zaten ona bakıyor, uzun yazı nişangâhın üstüne biniyordu (34o: 382 m'deki direk)
+	elif it["arrow"] and dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
 		txt += "  · " + tr("UI_MARKER_FAR")
+	# Nişan alırken (makine kalkık, tüfek ya da yay gözde) işaretin üstüne bakılıyorsa yazı da çekilir
+	if not it["arrow"] and _nisanda and sc.distance_to(get_viewport_rect().size * 0.5) < 90.0:
+		return
 	var fs := 18 if it["label"] == "" else 16
 	var yazi_w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var kt: int = it.get("kat", 0)
