@@ -84,7 +84,11 @@ static func _sahne(ad: String) -> PackedScene:
 	var ps: PackedScene = _ps.get(ad)
 	if ps == null:
 		var t0 := Time.get_ticks_usec()
-		ps = ResourceLoader.load_threaded_get(dosya(ad)) if _istek.has(ad) else load(dosya(ad))
+		# Önden istenen yükleme bir kez alınır: istek silinmeyince süpürge (bellek.gd) kaydı bıraktıktan sonra aynı istek yeniden
+		# soruluyor, boş dönüyor ve eşya sonraki bölümde görünmüyordu
+		ps = ResourceLoader.load_threaded_get(dosya(ad)) if _istek.erase(ad) else null
+		if ps == null:
+			ps = load(dosya(ad))
 		_ps[ad] = ps
 		yukleme_us += Time.get_ticks_usec() - t0
 	return ps

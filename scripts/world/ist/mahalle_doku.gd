@@ -1318,6 +1318,9 @@ func _carp_adim() -> bool:
 var _prof := {"n": 0, "ust16": 0, "ust33": 0, "en_ms": 0.0}
 
 func _exit_tree() -> void:
+	if _zemin_is >= 0:      # okuma sürerken bölüm değişti: iş bu düğüme yazıyor, düğüm silinmeden bitmeli
+		WorkerThreadPool.wait_for_task_completion(_zemin_is)
+		_zemin_is = -1
 	print("ISTPROF mahalle_doku ", _prof)
 	if _is_acik.has("tmp"):
 		(_is_acik["tmp"] as Node).free()
