@@ -296,6 +296,15 @@ func _ortu_kur() -> void:
 	_ortu = Node3D.new()
 	_ortu.name = "GedikEsigi"
 	add_child(_ortu)
+	var kok := _ortu
+	for i in 2:      # yıkılan parçanın çarpışması kalksın: zemin ışınla ölçülür
+		await get_tree().physics_frame
+	if not is_instance_valid(kok) or kok.is_queued_for_deletion():
+		return
+	var zemin := func(x: float, z: float) -> float:
+		var y0 := sur.on_rubble(Vector3(x, 0, z)).y
+		var y1 := Unclip.floor_y(self, Vector3(x, y0, z), 1.2, 2.5)
+		return y0 if is_nan(y1) else maxf(y0, y1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 313
 	var nz := FastNoiseLite.new()
@@ -316,7 +325,7 @@ func _ortu_kur() -> void:
 				var x := yan * lerpf(ORTU_IC, hw, u)
 				var z := lerpf(za, zb, v)
 				var kenar := minf(1.0, minf(v, 1.0 - v) * 5.0) * minf(1.0, u * 4.0)      # kenarları yere dalar
-				var y := sur.on_rubble(Vector3(x, 0, z)).y + lerpf(-0.12, 0.05 + ORTU_YUKSEK * u * u + 0.07 * nz.get_noise_2d(x * 3.0, z * 3.0), kenar)
+				var y: float = float(zemin.call(x, z)) + lerpf(-0.12, 0.05 + ORTU_YUKSEK * u * u + 0.07 * nz.get_noise_2d(x * 3.0, z * 3.0), kenar)
 				st.set_color(Color.WHITE)
 				st.add_vertex(Vector3(x, y, z))
 	for k in 2:
@@ -333,14 +342,14 @@ func _ortu_kur() -> void:
 	mi.mesh = st.commit()
 	mi.material_override = Moloz.toprak_mat(IstSurlar.C_STONE.darkened(0.12))
 	mi.set_meta("no_walk", true)
-	_ortu.add_child(mi)
+	kok.add_child(mi)
 	var ts: Array = []
 	for i in ORTU_TAS:
 		var u := pow(rng.randf(), 0.6)
 		var x := lerpf(ORTU_IC, hw, u) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var z := rng.randf_range(za + 0.2, zb)
-		ts.append([Vector3(x, sur.on_rubble(Vector3(x, 0, z)).y + ORTU_YUKSEK * u * u * 0.8, z), 0.07 + 0.34 * pow(rng.randf(), 2.2) * (0.5 + u), rng.randf() < 0.35])
-	Moloz.serp(_ortu, ts, rng, "Tas_Esik", Color(0.76, 0.68, 0.58))
+		ts.append([Vector3(x, float(zemin.call(x, z)) + ORTU_YUKSEK * u * u * 0.8, z), 0.07 + 0.34 * pow(rng.randf(), 2.2) * (0.5 + u), rng.randf() < 0.35])
+	Moloz.serp(kok, ts, rng, "Tas_Esik", Color(0.76, 0.68, 0.58))
 
 
 ## Kopan taşlar: surdan ovaya savrulur, sur dibine düşüp kalır

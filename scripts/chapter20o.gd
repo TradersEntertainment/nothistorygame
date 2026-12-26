@@ -872,8 +872,7 @@ func _evening() -> void:
 			await get_tree().process_frame
 		hud.set_objective("")
 		await hud.soz_bitsin()
-		while _dip.aliniyor:
-			await get_tree().process_frame
+		await _dip.bitsin()
 		player.frozen = true
 	_outcome = "20O.1" if opened else "20O.2"
 	# 32o'da Topçubaşı Ali büyük topu anar: iki çatlaksa o gün susar, şeritliyse şeridiyle konuşur
@@ -959,6 +958,7 @@ func _assault() -> void:
 			await get_tree().process_frame
 		hud.set_objective("")
 		await hud.soz_bitsin()
+		await _dip.bitsin()
 		hud.soz_akisi([["SPK_URBAN", "D20O_U_GUN"]], {"is": true})
 		player.frozen = true
 		await get_tree().create_timer(1.0, false).timeout

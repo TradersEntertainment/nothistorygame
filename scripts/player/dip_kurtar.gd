@@ -2,7 +2,8 @@ extends Node
 ## DİPTEN KURTARMA: çıkışı olmayan bir yere (hendek, çukur, iskelenin altı) düşen oyuncu orada kalmaz; ekran kısa süre
 ## kararır, oyuncu güvenli yerde, işine dönük kalkar. Her karede kendi bakar; bölümün akışı beklemez.
 ##   var dip := preload("res://scripts/player/dip_kurtar.gd").kur(self, player, hud, {"dip_y": -6.0, "yer": Vector3(0, 0, 48)})
-##   dip.yer = tepe          ·   dip.bak = usta          ·   dip.acik = false          ·   while dip.aliniyor: …
+##   dip.yer = tepe          ·   dip.bak = usta          ·   dip.acik = false
+##   await dip.bitsin()      # bölüm oyuncuyu dondurmadan ÖNCE çağırır: kararma sürerken dondurursa açılışta donma çözülürdü
 ## Ayarlar: "dip_y" (float: bunun altı dip) ya da "dipte" (Callable(Vector3) -> bool: şekli karışık çukur), "yer" (Vector3 ya da
 ## Callable -> Vector3: kalkacağı yer), "bak" (Vector3, Node3D ya da Callable -> Vector3: kalkınca baktığı), "evre" (Callable: kararırken
 ## değeri değişirse bölüm başka işe geçmiştir, oyuncuya dokunulmaz).
@@ -39,6 +40,12 @@ func _process(_delta: float) -> void:
 	var p := oyuncu.global_position
 	if p.y < dip_y or (dipte.is_valid() and bool(dipte.call(p))):
 		_al()
+
+
+## Süren kurtarma bitene dek bekler (yoksa hemen döner)
+func bitsin() -> void:
+	while aliniyor and is_inside_tree():
+		await get_tree().process_frame
 
 
 func _al() -> void:

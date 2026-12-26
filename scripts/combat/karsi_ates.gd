@@ -4,6 +4,9 @@ extends Node3D
 ## Oyuncu ya halkadan çıkar (sepetlerin ardı güvenli) ya da işini bitirip vuruşu göze alır. Her inişte mevzinin bir parçası uçar.
 ##   var k := KarsiAtes.kur(bolum, player, hud, sur_er, {"zemin": Callable, "sepet": MultiMeshInstance3D, "yazi": "…"})
 ##   k.ac(5.0)      # 5 sn sonra ilk gülle, sonra ara (sn) aralıkla   ·   k.kapa()
+## Başka bölümde: sur_er yerine null verip "at": func(yer: Vector3, sn: float) (gülleyi kim, hangi ağızdan atıyorsa) yeter.
+## Ayarlar: "zemin" (yoksa ışınla bulunur), "sepet" (yoksa siper ışınla sorulur, parça uçmaz), "kirinti" (kalasların koptuğu yerel
+## kutu; boyu sıfırsa kalas uçmaz), "ara", "ucus", "r", "hasar", "yazi", "bagli".
 ## Oyuncu yerinden oynayamıyorsa (nişanda, konuşmada) gülle yanına düşer. Yere sermez: canı en az EN_AZ_CAN kalır.
 
 const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
@@ -15,7 +18,9 @@ var bolum: Node3D
 var player: Player
 var hud: Hud
 var sur_er: Node3D
-var zemin: Callable
+var at: Callable                    # (yer, sn): gülleyi atan; boşsa sur_er.gulle
+var zemin: Callable                 # (x, z) -> y; boşsa ışın
+var kirinti := AABB(Vector3(-3.0, 1.6, -6.2), Vector3(6.0, 1.6, 0.0))      # sepetin yerelinde siperliğin kalasları
 var sepet: MultiMeshInstance3D      # iki yandaki toprak sepetleri: vurulan sepet uçar
 var ara := Vector2(5.5, 7.5)
 var ucus := 2.5                     # namludan yere (sn): kaçacak süre
@@ -69,8 +74,11 @@ func ates() -> void:
 	var q := player.global_position
 	if sabit:
 		q += Vector3(6.0 if no % 2 == 0 else -6.0, 0, -2.0)
-	q.y = zemin.call(q.x, q.z)
-	sur_er.gulle(q, ucus)
+	q.y = _yer_y(q)
+	if at.is_valid():
+		at.call(q, ucus)
+	else:
+		sur_er.gulle(q, ucus)
 	Audio.sfx("cannon", -12.0, 1.3)
 	var h := SavasAlani.isaret(bolum, q, r)
 	_perde(h)
@@ -122,11 +130,20 @@ func _perde(h: Node3D) -> void:
 	h.add_child(mi)
 
 
-## Sepet duvarının ardında mı: gözden iniş yerine giden ışını sepet kesiyor
+## Zeminin yüksekliği: bölüm vermediyse ışınla (bulunmazsa oyuncunun ayağı)
+func _yer_y(p: Vector3) -> float:
+	if zemin.is_valid():
+		return float(zemin.call(p.x, p.z))
+	var y := Unclip.floor_y(self, p, 3.0, 12.0)
+	return player.global_position.y if is_nan(y) else y
+
+
+## Sepet duvarının ardında mı: gözden iniş yerine giden ışını sepet kesiyor. Sepet verilmediyse iniş yeriyle göğüs arasına ışın atılır
 func siperde(yer: Vector3) -> bool:
-	if sepet == null:
-		return false
 	var p := player.global_position
+	if sepet == null:
+		var isin := PhysicsRayQueryParameters3D.create(yer + Vector3(0, 0.5, 0), p + Vector3(0, 1.1, 0), 1, [player.get_rid()])
+		return not get_world_3d().direct_space_state.intersect_ray(isin).is_empty()
 	for t: Transform3D in sepet.get_meta("xforms", []):
 		var s := sepet.global_transform * t.origin
 		if Vector2(p.x - s.x, p.z - s.z).length() < 1.9 and p.z > s.z and yer.z < p.z + 0.4:
@@ -157,10 +174,10 @@ func _parca_ucur(no: int) -> void:
 			var yan := signf(t.origin.x)
 			GulleIzi.toprak(bolum, s.global_position, 0.8, false)
 			_ucur(s, Vector3(yan * randf_range(1.0, 2.6), randf_range(3.6, 5.0), randf_range(2.6, 4.4)), Vector3(1.0, 0.2, -yan * 0.6).normalized(), 0.55)
-	for k in 3:
+	for k in 3 if sepet != null and kirinti.size != Vector3.ZERO else 0:
 		var n := Node3D.new()
 		bolum.add_child(n)
-		n.global_position = g * Vector3(randf_range(-3.0, 3.0), randf_range(1.6, 3.2), -6.2)
+		n.global_position = g * (kirinti.position + kirinti.size * Vector3(randf(), randf(), randf()))
 		var boy := randf_range(0.7, 1.7)
 		Mutfak.kalaslar(n, [[Mutfak.kalas_xf(Vector3(boy, 0.2, 0.09), Vector3.ZERO), Color("6a4e32").darkened(0.1 * k)]])
 		_ucur(n, Vector3(randf_range(-3.0, 3.0), randf_range(3.0, 6.5), randf_range(1.0, 6.0)), Vector3(randf(), randf(), randf() + 0.2).normalized(), 0.08)
@@ -181,7 +198,7 @@ func _ucur(n: Node3D, v: Vector3, eks: Vector3, yuk: float) -> void:
 		hiz.y -= 9.8 * dt
 		n.global_position += hiz * dt
 		n.rotate(eks, don * dt)
-		var y: float = float(zemin.call(n.global_position.x, n.global_position.z)) + yuk
+		var y := _yer_y(n.global_position) + yuk
 		if n.global_position.y <= y and hiz.y < 0.0:
 			n.global_position.y = y
 			if hiz.y > -2.5:
