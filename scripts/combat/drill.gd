@@ -1283,7 +1283,12 @@ func spar(lose := false) -> bool:
 	partner.practice = true
 	# Serbest talimde bitirici de olur: sersemleyen arkadaşa E talimi hemen kazandırır (yere serilir, kalkar)
 	partner.remove_meta("no_finish")
-	await _anlat([[teacher_spk, "spar_1"], [partner_spk, "p_spar"]] if Stage.fast() else [[partner_spk, "p_spar"]])
+	if Stage.fast():
+		await _anlat([[teacher_spk, "spar_1"], [partner_spk, "p_spar"]])
+	else:
+		while _anlatiyor:
+			await scene.get_tree().process_frame
+		_anlat_yanda([[partner_spk, "p_spar"]])      # sözünü kılıcını kaldırırken söyler (on bir saniye karşı karşıya dinleniyordu)
 	_start_duel([partner] as Array[Duelist])
 	duel.bot_idle = lose
 	spar_hits = 0
