@@ -130,7 +130,8 @@ func _build() -> void:
 	if Lagim.acik():
 		_gizle(_face)
 		Lagim.yuz(_face)
-	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
+	# Kutu duvarın içinden başlar: yüze yarım metre sokulan oyuncu kutunun içinde kalıyor, istem hiç çıkmıyor, kazamıyordu
+	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, -0.1))
 	_yuz_esyasi()
 	_face.position = Vector3(0, 0, -SEG - 0.2)
 	# Dragan: arkada, sepetle toprak taşıyor; yanında mum
@@ -334,6 +335,7 @@ func _run() -> void:
 		var kn := Props.interactable(dragan, "kazma", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
 		hud.set_objective(tr("UI_OBJ10L_KAZMA"), dragan, 1.2)
 		player.frozen = false
+		hud.soz_akisi([["SPK_MINER", "D10L_D_03"]], {"is": true})
 		while phase == "kazma":
 			await get_tree().process_frame
 		kn.queue_free()
@@ -346,7 +348,10 @@ func _run() -> void:
 		phase = "free"
 		_update_objective()
 		# "is": E kazıdır, sözü geçmez; konuşma sürerken de kazılır
-		hud.soz_akisi([["SPK_MINER", "D10L_D_03"], ["SPK_TOLGA", "D10L_T_04"], ["SPK_MINER", "D10L_D_05"]], {"is": true})
+		hud.chain_done.connect(func():      # söz bitince "dinle" istemi de açılır
+			if phase == "free" and not _busy:
+				_on_focus(player.focus_id))
+		hud.soz_akisi([["SPK_TOLGA", "D10L_T_04"], ["SPK_MINER", "D10L_D_05"]], {"is": true})
 		_dragan_gelir(_face.position.z + 2.8)
 	_update_objective()
 	if GameState.autotest:
@@ -400,12 +405,13 @@ func _kaz_basili(delta: float) -> void:
 		_karsi_ses()
 		return
 	if not _busy and not player.frozen and player.focus_id == "face" and Input.is_action_pressed("interact"):
-		var once := _kazi
-		_kazi += delta
+		var once := _sal if _kazi > 0.0 else 0.0
+		_sal = once + delta
+		_kazi += delta * (0.4 if hud.chain_busy() else 1.0)      # ilk vuruşlar ağır: Dragan "kazı yüzüne git" derken dört metre açılmasın
 		player.shake(0.05)
 		if is_instance_valid(_pick):
-			_pick.rotation.x = 0.35 - 1.05 * absf(sin(_kazi * PI / 0.47))
-		if once == 0.0 or fmod(_kazi, 0.47) < fmod(once, 0.47):
+			_pick.rotation.x = 0.35 - 1.05 * absf(sin(_sal * PI / 0.47))
+		if once == 0.0 or fmod(_sal, 0.47) < fmod(once, 0.47):
 			Audio.sfx("pick_tap", -6.0, randf_range(0.85, 1.05))
 			Lagim.kesek(self, _face.global_position + Vector3(randf_range(-0.4, 0.4), randf_range(1.0, 1.6), 0.15), 4)
 			Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.18)
@@ -424,6 +430,7 @@ func _kaz_basili(delta: float) -> void:
 
 ## Surların altında (son üç kazı) karşı taraf da kazıyor: tıkırtı gelince kazma susmalı. Vurmayı sürdüren sarsıntıyla tavandan
 ## toprak döker, mum hava yitirir; her kazıda bekleyiş uzar
+var _sal := 0.0
 var _sus := 0.0
 var _sus_no := -1
 var _sus_vurus := 0.0
@@ -903,7 +910,7 @@ func _on_focus(id: String) -> void:
 				match id:
 					"face": p = tr("UI_PROMPT21O_DIG")
 					"destek": p = "[E] " + tr("UI_CH10L_SUPPORT").trim_prefix("🪵 ")
-					"dinle": p = "[E] " + tr("UI_CH10L_LISTEN").trim_prefix("👂 ")
+					"dinle": p = "" if hud.chain_busy() else "[E] " + tr("UI_CH10L_LISTEN").trim_prefix("👂 ")
 	hud.set_prompt(p)
 
 
@@ -912,7 +919,7 @@ func _on_interact(id: String) -> void:
 		if id in ["kazma", "ekmek"]:
 			phase = "al"
 		return
-	if phase == "free" and not _busy and not hud.chain_busy() and id in ["destek", "dinle"]:
+	if phase == "free" and not _busy and (id == "destek" or (id == "dinle" and not hud.chain_busy())):      # tavan söz beklemez
 		await _work(1 if id == "destek" else 2)
 		_on_focus(player.focus_id)
 
