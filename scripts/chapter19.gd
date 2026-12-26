@@ -31,6 +31,7 @@ const ZINCIR_D := 35.0        # yolun zinciri kestiği yer (m)
 const HIZ := 3.6
 const ISKOTA := Vector3(0.1, 3.65, 1.96)      # ön yelkenin alt köşesi (geminin yereli): halat buraya bağlı
 const BABA := Vector3(-1.64, 1.6, 0.55)       # tutulmadan önce halatın bağlı olduğu armadora çeliği (halat küpeştenin 30 cm berisinde, havada bitiyordu)
+const BABA_SANCAK := Vector3(1.62, 1.6, 0.9)      # sancaktaki çelik: rıhtıma atılan bağlama halatı buna bağlı
 const DECK_Y := 1.0
 const HALAT_EL := Vector3(-0.19, -0.3, -0.5)      # yelken halatını tutan yumruk (kameranın yereli): kadrajın altında kalıyordu
 const YANAS := 11.0            # devriyenin merkezi bu kadar yaklaşınca borda bordaya: yetişti
@@ -178,9 +179,8 @@ func _build_ship() -> void:
 ## Küpeştenin içindeki armadora: çakılı kalasa geçme ağaç çelik, halat ona volta edilir, artanı kangal olup çelikten sarkar.
 ## Oyuncu halatı alınca alttaki voltalar çözülür; üstteki dolama kalır: yelkenin yükünü çelik taşır, halat oradan ele gelir
 func _celik_kur() -> void:
-	var y := BABA.y
-	Mutfak.kalaslar(ship, [[Vector3(0.12, 0.07, 0.62), Vector3(BABA.x - 0.02, y - 0.12, BABA.z), Color("5f442c")]])
-	Mutfak.direkler(ship, [[BABA - Vector3(0, 0.32, 0), BABA + Vector3(0, 0.12, 0), 0.02], [BABA + Vector3(0, 0.02, 0.2) - Vector3(0, 0.34, 0), BABA + Vector3(0, 0.12, 0.2), 0.02]], Color("7a5a38"), 31)
+	Brigantin.celik(ship, BABA)
+	Brigantin.celik(ship, BABA_SANCAK)
 	_volta = Node3D.new()
 	_volta.name = "Volta"
 	ship.add_child(_volta)
@@ -1309,6 +1309,7 @@ func _rihtim() -> void:
 	var kangal := Node3D.new()
 	ship.add_child(kangal)
 	Stage.rope_coil(kangal, Vector3(bs * 1.15, DECK_Y + 0.02, 0.9), 0.24, 4.0, 0.024)
+	Stage.rope_wrap(ship, BABA_SANCAK, 0.045, -0.07, 0.03, 2.0, 0.024)
 	await hud.fade_to(0.0, 0.8)
 	player.frozen = false
 	var soz := [["SPK_NIKO", "D19_NK_01"], ["SPK_BRIG", "D19_C_REPORT"]]
@@ -1333,12 +1334,16 @@ func _rihtim() -> void:
 	player.reach_grab(player.camera.global_position - player.camera.global_basis.z * 0.55)
 	get_tree().create_timer(0.35, false).timeout.connect(player.release_grab)
 	Audio.sfx("whoosh_fly", -8.0, 0.8)
-	var ip := Stage.rope(self, ship.to_global(hy), ship.to_global(hy) + Vector3(0, 0.1, 0), 0.0, 0.024)
+	var ip := Stage.rope(self, ship.to_global(BABA_SANCAK), ship.to_global(BABA_SANCAK) + Vector3(0, 0.1, 0), 0.0, 0.024)
+	# Halat çelikten küpeştenin üstünden aşıp kıyıya gider
+	var ser := func(b: Vector3, sarkma: float) -> void:
+		var yol := Brigantin.halat_yolu(ship, BABA_SANCAK)
+		Stage.rope_to(ip, yol.slice(0, 2) + Stage.sag_points(yol[2], b, sarkma, 8))
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
-		var a := ship.to_global(hy)
+		var a: Vector3 = Brigantin.halat_yolu(ship, BABA_SANCAK)[2]
 		var b := a.lerp(walls.niko.global_position + Vector3(0.0, 1.15, 0.4), k) + Vector3(0, sin(k * PI) * 1.3, 0)
-		Stage.rope_to(ip, Stage.sag_points(a, b, 0.25, 8)), 0.0, 1.0, 0.05 if Stage.fast() else 0.8)
+		ser.call(b, 0.25 * k), 0.0, 1.0, 0.05 if Stage.fast() else 0.8)
 	await tw.finished
 	var el := Node3D.new()      # Niko'nun iki elindeki ip
 	add_child(el)
@@ -1352,14 +1357,14 @@ func _rihtim() -> void:
 		if not player.pinned:
 			player.global_position.z += lerpf(z0, 2.2, k) - _yanas_z
 		_yanas_z = lerpf(z0, 2.2, k)
-		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), el.global_position, 0.18 * (1.0 - k) + 0.05, 8)), 0.0, 1.0, 0.05 if Stage.fast() else 4.2).set_trans(Tween.TRANS_SINE)
+		ser.call(el.global_position, 0.18 * (1.0 - k) + 0.05), 0.0, 1.0, 0.05 if Stage.fast() else 4.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func():
 		Audio.sfx("tekne", -11.0, 0.90)
 		player.shake(0.12)
 		Stage.grip_release(walls.niko)
 		walls.niko.reach_to(Vector3(1.05, SeaWalls.QUAY_Y + 0.5, -0.35), 0.05 if Stage.fast() else 1.0)
 		Stage.rope_wrap(self, Vector3(1.0, 0, -0.35), 0.215, SeaWalls.QUAY_Y + 0.34, SeaWalls.QUAY_Y + 0.48, 2.5)
-		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06, 8))
+		ser.call(Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06)
 		el.queue_free())
 	await tw.finished      # söz erken biterse de gemi yanaşır, Niko halatı babaya bağlar; tutanak ondan sonra gelir
 	player.frozen = true

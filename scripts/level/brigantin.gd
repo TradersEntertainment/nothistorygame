@@ -94,6 +94,21 @@ static func govde(g: Node3D) -> void:
 	Mutfak.direkler(g, [[yk[0], yk[1], yk[2]]], Color("6a4c30"), 12)
 
 
+## Armadora: küpeştenin iç yüzüne çakılı kalas, içinden geçme iki ağaç çelik. yer: halatın volta edildiği ilk çeliğin ortası
+## (geminin yereli). Halat ayrıca kurulur: Stage.rope_wrap(g, yer, 0.036, -0.06, 0.03, 2.5, 0.015)
+static func celik(g: Node3D, yer: Vector3) -> void:
+	Mutfak.kalaslar(g, [[Vector3(0.12, 0.07, 0.62), yer + Vector3(0.02 * signf(yer.x), -0.12, 0), Color("5f442c")]])
+	Mutfak.direkler(g, [[yer - Vector3(0, 0.32, 0), yer + Vector3(0, 0.12, 0), 0.02], [yer - Vector3(0, 0.32, -0.2), yer + Vector3(0, 0.12, 0.2), 0.02]], Color("7a5a38"), 31)
+
+
+## Çelikten kıyıya giden bağlama halatının gemideki noktaları: küpeştenin üstünden aşar, bordanın dışına çıkar (tahtanın
+## içinden geçiyordu). Ardına kıyıdaki noktalar eklenir: Stage.rope_to(ip, halat_yolu(g, yer) + [...]). Dünya koordinatı
+static func halat_yolu(g: Node3D, yer: Vector3) -> Array:
+	var k := Gemi.kesit_al(olcu(g)["kesit"], yer.z)
+	var s := signf(yer.x)
+	return [g.to_global(yer), g.to_global(Vector3(s * (k.x - 0.09), k.y + 0.075, yer.z)), g.to_global(Vector3(s * (k.x + 0.06), k.y + 0.05, yer.z))]
+
+
 ## Basılan güverte, küpeşte ve denize atlanmasın diye görünmez sınır
 static func carpisma(g: Node3D) -> void:
 	var gv: Dictionary = olcu(g)["guverte"]
