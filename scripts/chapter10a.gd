@@ -1046,6 +1046,7 @@ func _tavuk_devir() -> void:
 	for s in _scribes:
 		s.look_target = null
 	if gercek:
+		Stage.approach(theodoros, archive.to_global(Vector3(-1.98, 0, -6.95)), 0.0, 1.8)      # yan dikmenin başına geçer, Tolga'yı bekler
 		_raf_devrik = true
 		_raf_kati = Props.solid(archive, Vector3(3.2, 0.86, 3.4), Vector3(0, 0.43, -8.42), Color.WHITE)
 		_raf_kati.get_child(0).visible = false
@@ -1225,7 +1226,10 @@ func _raf_kaldir() -> void:
 	theodoros.look_target = null
 	Stage.approach(theodoros, archive.to_global(Vector3(-1.98, 0, -6.95)), 0.0, 2.1)      # o yan dikmesinden tutar
 	await Stage.walk_player(player, archive.to_global(Vector3(0.45, 0, -6.05)), 0.0, archive.to_global(Vector3(0.1, 0.45, -7.4)), 1.5)
-	await Stage.settle(theodoros)
+	var bek := 0.0
+	while bek < 2.0 and theodoros.get_meta("stage_walk", false):
+		await get_tree().process_frame
+		bek += get_process_delta_time()
 	if not is_inside_tree():
 		return
 	Stage.face(theodoros, archive.to_global(Vector3(-1.5, 0.6, -7.1)))

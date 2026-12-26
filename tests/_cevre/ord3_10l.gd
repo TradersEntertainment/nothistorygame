@@ -165,6 +165,8 @@ func k(oo, c, p) -> void:
 	await o.kare("ekmek_istem")
 	await o.bas("interact")
 	await o.seri("yemek", 6, 1.1)
+	if OS.get_environment("ORD3P") == "3":      # çöküş yolu önceki çekimde görüldü
+		return
 	# çöküş yolu
 	await o.yeni("10l", {9: "9.7"})
 	ch = o.ch

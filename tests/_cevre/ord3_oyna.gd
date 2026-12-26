@@ -299,7 +299,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 
 
 func _birak() -> void:
-	for a: String in ["move_forward", "sprint", "move_left", "move_right", "interact"]:
+	for a: String in ["move_forward", "move_back", "sprint", "move_left", "move_right", "interact"]:
 		Input.action_release(a)
 
 

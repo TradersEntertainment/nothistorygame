@@ -112,9 +112,9 @@ func _mutfak(ch) -> void:
 	await o.bekle(0.3)
 	await o.kare("tepsi_asagi")
 	pl.camera.rotation.x = -0.25
-	Input.action_press("move_backward")      # 6 m yürüyünce bölüm biter
+	Input.action_press("move_back")      # 6 m yürüyünce bölüm biter
 	await o.seri("tepsi_yuru", 3, 0.3)
-	Input.action_release("move_backward")
+	Input.action_release("move_back")
 	for i in 14:      # sert dönüş: çorba çalkalanır
 		pl.rotation.y += 0.09 if i < 7 else -0.09
 		await o.get_tree().process_frame
