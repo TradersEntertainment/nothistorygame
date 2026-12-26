@@ -10,7 +10,7 @@ const AYAR := {
 	"gelis": 0.55, "onde": 0.56, "alcak": 0.262,                    # ele gelme süresi (sn); kameradan öne ve aşağı (m)
 	"kenar": 0.228, "el_alt": 0.056,                                # avuçların tepsi ortasından yana ve aşağı uzaklığı (m)
 	"yay": 110.0, "sonum": 3.2, "en_cok": 0.17,                     # sıvının yayı, sönümü, en büyük eğimi (rad)
-	"damla": 0.145, "damla_ara": 0.5, "damla_ses": "splash",
+	"damla": 0.145, "damla_ara": 0.5, "damla_ses": "damla",
 	"kase": "Kase", "sivi_alt": 0.0195, "sivi_ust": 0.026, "sivi_r": 0.069,      # kâse ağında sıvı yüzeyinin aralığı (corba_kasesi)
 	"dogrul": 0.45,                                                 # koyunca doğrulma süresi (sn)
 	"iz_kesit": [[0.071, 0.028], [0.066, 0.012], [0.052, 0.002], [0.0, 0.0]], "iz_renk": Color("b98a4a"),
@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 		var k: Node3D = _sivi[randi() % _sivi.size()]
 		var yan := Vector3(-_egim.y, 0, _egim.x).normalized() * 0.08
 		Vfx.water_drops(player.get_parent(), k.global_transform.orthonormalized() * (yan + Vector3(0, 0.02, 0)), player.global_position.y + 0.02, 3, 0.5, 0.006)
-		Audio.sfx(ayar["damla_ses"], -28.0, 1.9)
+		Audio.sfx(ayar["damla_ses"], -22.0)
 
 
 ## Kâse modelinin sıvı yüzeyi kâseden ayrılır: kendi başına eğilip çalkalanır; kenarda açılan yere kâsenin iç yüzü konur

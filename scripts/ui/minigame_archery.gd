@@ -404,7 +404,7 @@ func _process(delta: float) -> void:
 	_ara = maxf(0.0, _ara - delta)
 	if _geriyor and _ara <= 0.0 and not _flying:
 		if _cekis == 0.0:
-			Audio.sfx("wood_creak", -17.0, 1.5)
+			Audio.sfx("yay_ger", -8.0, 1.18)
 		_cekis = minf(1.0, _cekis + delta / GERME)
 		if _cekis >= 1.0:
 			_tutma += delta
@@ -439,8 +439,8 @@ func shoot() -> void:
 	_ok.visible = true
 	_iz.visible = true
 	_tekme = 1.0
-	Audio.sfx("whoosh_fly", -7.0, 1.6)
-	Audio.sfx("pick_tap", -14.0, 0.7)
+	Audio.sfx("yay", -1.5, 1.21)
+	Audio.sfx("yay", -14.5, 0.90)
 	Fx.trauma(0.12)
 	_ok_yer(0.0)
 
@@ -481,7 +481,7 @@ func _land() -> void:
 		say("MG_ARC_H_APPLE")
 		big("MG_ARC_BIG_APPLE", C_RED)
 		Audio.sfx("splash", -14.0, 1.9)
-		Audio.sfx("land_thud", -8.0, 1.6)
+		Audio.sfx("darbe", -12.0, 1.21)
 		Fx.hitstop(0.08)
 		Fx.slowmo(0.35, 0.35, 0.25)
 		_hasan.emote("facepalm")
@@ -529,8 +529,8 @@ func _sapla(yer: Vector3, yon: Vector3, pts: int) -> void:
 	_saman.restart()
 	_saman.emitting = true
 	_it.y -= 0.9 + pts * 0.05
-	Audio.sfx("land_thud", -5.0, 1.35)
-	Audio.sfx("chop", -13.0, 0.8)
+	Audio.sfx("ok_tahta", -9.5, 1.12)
+	Audio.sfx("ok_tahta", -12.5, 0.93)
 	Fx.trauma(0.1 + pts * 0.014)
 	if pts == 10:
 		_tam += 1
@@ -546,7 +546,7 @@ func _sapla(yer: Vector3, yon: Vector3, pts: int) -> void:
 
 
 func _alkis() -> void:
-	Audio.sfx("heave_shout", -15.0, 1.15)
+	Audio.sfx("sevinc", -8.5, 1.05)
 	for s: Soldier in _seyirci:
 		s.emote("cheer")
 
@@ -630,7 +630,7 @@ func _dunya(delta: float) -> void:
 		if loc.y < _yere_y(loc.x, loc.z) or loc.y < -3.0:
 			k["v"] = Vector3.ZERO
 			Vfx.dust_puff(_kok, n.global_position + v.normalized() * 0.45, 1.0)
-			Audio.sfx("land_thud", -20.0, 1.5)
+			Audio.sfx("tas_kucuk", -24.0, 1.18)
 	_flama_ciz()
 	_yaprak.emitting = absf(_wind_k) > 0.12
 	_yaprak.direction = Vector3(signf(_wind_k), 0.05, 0.1)

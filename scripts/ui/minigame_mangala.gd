@@ -91,7 +91,7 @@ func _basla() -> void:
 	_last_pit = -1
 	_turn = "player"
 	_msg = tr("MG_MAN_YOUR_TURN")
-	Audio.sfx("pick_tap", -8.0, 0.8)
+	Audio.sfx("esya_koy", -8.5, 0.93)
 	_update_status()
 
 
@@ -314,7 +314,7 @@ func _isle(delta: float) -> void:
 			_glow[p] = 1.0
 			_avuc_h.y -= 0.03
 			var n: int = s[2]
-			Audio.sfx("pick_tap", -7.0 if _kim == "player" else -10.0, (1.1 if p == 6 or p == 13 else 0.92) + n * 0.045)
+			Audio.sfx("tas_kucuk", -7.5 if _kim == "player" else -10.5, lerpf(1.0, (1.1 if p == 6 or p == 13 else 0.92) + n * 0.045, 0.35))
 			_is_t = ADIM
 			_update_status()
 		"topla":
@@ -326,7 +326,7 @@ func _isle(delta: float) -> void:
 					_t_hiz[i] = -0.1 - 0.05 * k
 					k += 1
 			_glow[p] = 1.0
-			Audio.sfx("pick_tap", -4.0, 1.4)
+			Audio.sfx("tas_kucuk", -4.5, 1.14)
 			Audio.sfx("ui_select", -10.0, 1.3)
 			_is_t = 0.35
 			_update_status()
@@ -537,7 +537,7 @@ func _check_end() -> bool:
 			_t_sira[i] = _adet(h)
 			_t_cukur[i] = h
 			_t_poz[i].y += 0.05
-	Audio.sfx("pick_tap", -6.0, 0.8)
+	Audio.sfx("tas_kucuk", -7.0, 0.93)
 	_turn = "over"
 	_sonuc_t = 0.0
 	_msg = ""

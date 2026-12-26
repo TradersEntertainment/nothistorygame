@@ -295,7 +295,7 @@ func _act(i: int) -> void:
 		return
 	if int(round(_ask)) != int(round(before)):
 		_sign_bump = 1.0
-		Audio.sfx("pick_tap", -6.0, 1.15)
+		Audio.sfx("para", -6.5, 1.05)
 	if _ask <= _start * 0.6 and before > _start * 0.6:
 		Audio.sfx("ui_select", -7.0, 1.5)      # fiyat yeşile girdi: artık kabul edilebilir
 	say("MG_HAG_%s_%s" % [merchant.to_upper(), key])

@@ -328,7 +328,7 @@ func _darbe(yer: Vector3, guc: float, tur: String) -> void:
 	tutulan += 1
 	_sars_v += Vector3(randf_range(-0.25, 0.25), 0.15, 1.3) * guc
 	oyuncu.shake(0.3 * guc)
-	Audio.sfx("land_thud", -11.0 + 4.0 * (guc - 1.0), 1.45 if tur != "tas" else 0.9)
+	Audio.sfx("kalkan_darbe", -11.0 + 4.0 * (guc - 1.0) - 4.0, lerpf(1.0, 1.45 if tur != "tas" else 0.9, 0.35))
 	if tur == "tas":
 		_agir = 0.7      # taş kolu düşürür
 		oyuncu.stagger(0.3)

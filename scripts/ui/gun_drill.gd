@@ -116,7 +116,7 @@ func press() -> void:
 		return
 	match current():
 		"powder", "wad", "ball":
-			Audio.sfx("land_pot", -10.0, [0.8, 1.2, 0.6][step])
+			Audio.sfx("harbi", -4.0, lerpf(1.0, [0.8, 1.2, 0.6][step], 0.35))
 			step_done.emit(current())
 			step += 1
 			_bas = 1.0
@@ -124,7 +124,7 @@ func press() -> void:
 			_ram += 1
 			_bas = 1.0
 			Fx.trauma(0.05)
-			Audio.sfx("land_thud", -12.0, 1.3)
+			Audio.sfx("harbi", -16.5, 1.10)
 			if _ram >= RAM_TAPS:
 				step_done.emit("ram")
 				step += 1

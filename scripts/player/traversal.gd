@@ -329,7 +329,7 @@ func _climb(delta: float) -> void:
 	if Input.is_action_just_pressed("jump") and _jump_t <= 0.0 and stamina > 0.05:
 		stamina = maxf(0.0, stamina - JUMP_COST)
 		_jump_t = JUMP_TIME
-		Audio.sfx("whoosh_fly", -20.0, 1.7)
+		Audio.sfx("bez", -14.5, 1.24)
 	var up := -inp.y
 	var side := inp.x
 	var right := (-wall_n).cross(Vector3.UP).normalized()
@@ -412,7 +412,7 @@ func _mantle(top: Dictionary) -> bool:
 	var rise := Vector3(start.x, target.y, start.z)
 	var t1 := clampf((target.y - start.y) * 0.22, 0.18, 0.45)
 	p.velocity = Vector3.ZERO
-	Audio.sfx("land_thud", -20.0, 1.3)
+	Audio.sfx("inis", -23.0, 1.10)
 	if p.his and _yakala_t <= 0.0:
 		p.his.darbe(0.05)          # havadan doğrudan kenara: yakalama darbesi
 	var tw := p.create_tween()
@@ -496,7 +496,7 @@ func _land(fall: float) -> void:
 		falls += 1
 		p.shake(minf(0.9, 0.25 + fall * 0.06))
 		p.stagger(0.7)
-		Audio.sfx("land_thud", -6.0, 0.85)
+		Audio.sfx("dus_govde", -11.5, 0.95)
 		var hud := _hud()
 		if hud and hud.fez.visible:
 			hud.fez.knock(clampf(fall / 8.0, 0.5, 1.0))
@@ -505,7 +505,7 @@ func _land(fall: float) -> void:
 			_fall_line += 1
 			_bark("D_CLIMB_FALL_%d" % ((_fall_line - 1) % 3 + 1), 3.0)
 	elif fall > 1.2:
-		Audio.sfx("land_thud", -16.0, 1.1)
+		Audio.sfx("inis", -19.5, 1.04)
 
 
 func _say_tired() -> void:

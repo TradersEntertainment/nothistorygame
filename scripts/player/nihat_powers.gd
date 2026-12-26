@@ -467,7 +467,7 @@ func set_flying(on: bool) -> void:
 	if on:
 		landing = false
 		_v = Vector3(player.velocity.x, 3.5, player.velocity.z)
-		Audio.sfx("whoosh_fly", -8.0, 0.8)
+		Audio.sfx("esinti", -6.5, 0.93)
 		if _first_fly:
 			_first_fly = false
 			var h := _hud()
@@ -475,7 +475,7 @@ func set_flying(on: bool) -> void:
 				h.bark("SPK_NIHAT", "D_NIHAT_FLY_FIRST", 3.5)
 	else:
 		landing = true
-		Audio.sfx("paper_tear", -14.0, 0.8)
+		Audio.sfx("bez", -6.0, 0.93)
 	_refresh_ui()
 
 
@@ -668,7 +668,7 @@ func set_cloak(on: bool) -> void:
 			h.bark("SPK_NIHAT", "D_NIHAT_CLOAK_EMPTY", 2.5)
 		return
 	cloaked = on
-	Audio.sfx("whoosh_fly", -8.0, 0.55 if on else 0.8)
+	Audio.sfx("esinti", -9.5, lerpf(1.0, 0.55 if on else 0.8, 0.35))
 	Audio.sfx("radio_beep", -14.0, 0.5 if on else 0.8)
 	# Zaman Perdesi: kenarlarda dalgalanan turkuaz perde, soluk renkler, alçak uğultu; el yarı saydam titrer
 	_tint.visible = true

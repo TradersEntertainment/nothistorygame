@@ -24,11 +24,11 @@ static func yap(pl: Player, mal: String, fiyat: int) -> void:
 	var donuk := pl.frozen
 	pl.frozen = true
 	pl.face(kisi.global_position + Vector3(0, 1.4, 0))
-	Audio.sfx("tea_stir", -12.0, 1.7)      # akçe şıkırtısı
+	Audio.sfx("para", -6.0, 1.24)      # akçe şıkırtısı
 	await Handover.pass_to(sahne, pl, kisi, _kese())
 	if not is_instance_valid(pl) or not pl.is_inside_tree():
 		return
-	Audio.sfx("tea_stir", -14.0, 1.4)
+	Audio.sfx("para", -7.0, 1.14)
 	await Handover.wait(sahne, 0.5)
 	if is_instance_valid(kisi):
 		Handover.release(kisi)

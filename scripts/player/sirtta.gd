@@ -53,7 +53,7 @@ func _kur() -> void:
 	if float(ayar["hiz"]) > 0.0:
 		oyuncu.speed_mult = _hiz_once * float(ayar["hiz"])
 	Carry.attach(oyuncu, self, {"weight": float(ayar["agirlik"])})
-	Audio.sfx("land_pot", -10.0, 0.6)
+	Audio.sfx("cuval", -3.0, 0.86)
 	_kay(0.0)
 	create_tween().tween_method(_kay, 0.0, 1.0, float(ayar["gel_sn"])).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 

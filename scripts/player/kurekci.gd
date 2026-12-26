@@ -91,8 +91,8 @@ func bin(sure := 0.9) -> void:
 		oyuncu.global_position = a.lerp(tekne.to_global(ayar["koltuk"]), k) + Vector3(0, sin(k * PI) * 0.35, 0), 0.0, 1.0,
 			0.05 if Stage.fast() else sure).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	Audio.sfx("land_thud", -8.0, 0.8)
-	Audio.sfx("splash", -16.0, 1.0)
+	Audio.sfx("inis", -12.0, 0.93)
+	Audio.sfx("kurek", -10.5)
 	basla()
 
 

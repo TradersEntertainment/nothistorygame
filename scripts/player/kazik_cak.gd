@@ -97,7 +97,7 @@ func _cak(st: Node3D, derinlik: float) -> void:
 			var tp := st.to_global(Vector3(0, tepe, 0))
 			Vfx.dust(get_parent(), tp + Vector3(0, 0.05, 0), 0.04)            # değme: tepeden küçük yonga tozu (büyüğü tokmağı örtüyordu)
 			Vfx.dust(get_parent(), Vector3(tp.x, _zemin(tp), tp.z), 0.07)  # dipte kabaran toprak
-		Audio.sfx("pick_tap", -4.0 if iyi else -11.0, 0.75 + mini(k, 3) * 0.08 if iyi else 1.35)
+		Audio.sfx("tokmak", -5.0 if iyi else -12.0, lerpf(1.0, 0.75 + mini(k, 3) * 0.08 if iyi else 1.35, 0.35))
 		player.shake(0.04)
 		k += 1
 		# Değme anında kısa duraklama (tokmak kazığın başında görünür)

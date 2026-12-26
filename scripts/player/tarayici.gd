@@ -394,7 +394,7 @@ func dalga() -> bool:
 	if _durum == "bulundu":
 		_durum = ""
 	Audio.sfx("radio_beep", -9.0, 0.72)
-	Audio.sfx("whoosh_fly", -17.0, 1.5)
+	Audio.sfx("esinti", -12.0, 1.18)
 	var o := sahip.global_position
 	_halka(o + Vector3(0, 0.6, 0), menzil, DALGA_HIZ, renk(yakin))
 	_yon = INF

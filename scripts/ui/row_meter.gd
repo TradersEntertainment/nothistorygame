@@ -23,7 +23,7 @@ var _flash_good := true
 var _flash_x := 0.0
 var _pressed_this := false
 ## Basışın sesi. Kürekte "splash"; KARADAKİ ritim işinde "" verilir (işin kendi sesi çalar, kürek şapırtısı ve gürültü çubuğu yok)
-var sound := "splash"
+var sound := "kurek"
 var show_noise := true
 ## İbrenin üstünde kısa yazı (iyi/erken/geç geri bildirimi), rengiyle; caption_t saniye görünür
 var caption := ""
@@ -109,12 +109,12 @@ func press() -> void:
 	if good:
 		streak = mini(streak + 1, 6)
 		if sound != "":
-			Audio.sfx(sound, -12.0, randf_range(1.25, 1.4))     # iyi vuruş da duyulsun (-22'de denizin altında kalıyordu)
+			Audio.sfx(sound, -7.0)     # iyi vuruş da duyulsun (-22'de denizin altında kalıyordu)
 	else:
 		streak = 0
 		noise = minf(1.0, noise + 0.3)
 		if sound != "":
-			Audio.sfx(sound, -8.0, 0.9)
+			Audio.sfx(sound, -3.0, 0.9)
 	_flash = 1.0
 	_flash_good = good
 	_flash_x = phase

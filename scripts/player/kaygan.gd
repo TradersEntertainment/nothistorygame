@@ -54,8 +54,8 @@ func kay(yon: float) -> void:
 	kayiyor = true
 	_kayma_t = 0.0
 	egim = signf(yon) * ILK
-	Audio.sfx("cloth", -3.0, 1.35)
-	Audio.sfx("wood_creak", -8.0, 1.6)
+	Audio.sfx("bez", 3.5, 1.12)
+	Audio.sfx("gicir_ince", 1.5, 1.21)
 	if _oyuncu():
 		_p.flail(0.5)
 	kaydi.emit(signf(yon))
@@ -127,7 +127,7 @@ func _devril(d: float) -> void:
 		_dus = float(ayar["dus_sn"])
 		_p.flail(0.7)
 		_p.shake(1.0)
-		Audio.sfx("land_thud", -4.0, 0.9)
+		Audio.sfx("dus_govde", -9.5, 0.96)
 		if ayar["tasi"]:
 			_eski_hiz = _p.speed_mult
 			_p.speed_mult *= float(ayar["dus_hiz"])

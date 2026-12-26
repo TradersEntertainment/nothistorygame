@@ -174,7 +174,7 @@ func _basla() -> void:
 	_cubuk = false
 	var yer := Vector3(_p.global_position.x, kot, _p.global_position.z)
 	var guc := clampf(carpma / 7.0, 0.15, 1.0)
-	Audio.sfx("splash", lerpf(-12.0, -2.0, guc), lerpf(1.2, 0.85, guc))
+	Audio.sfx("dalis", lerpf(-12.0, -2.0, guc) + 5.0, lerpf(1.0, lerpf(1.2, 0.85, guc), 0.35))
 	Vfx.water_ring(get_parent(), yer, kot, 0.4, 1.4 + 1.4 * guc, 1.3, 0.55)
 	for k in 4:
 		Vfx.water_drops(get_parent(), yer + Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 4.0 + 0.4) * 1.1, kot, 2 + int(4.0 * guc))
@@ -217,7 +217,7 @@ func _yuz(d: float) -> void:
 		if ayar["dalis"] and not kendi and nefes > 0.25 and Input.is_action_just_pressed("dive"):
 			_dal = DALIS_SN
 			GameState.flags["yuzme_ogrendi"] = true
-			Audio.sfx("splash", -10.0, 1.2)
+			Audio.sfx("dalis", -5.0, 1.07)
 	if _p.yuzme:
 		_p.yuzme.set("nefes", nefes)
 	_nefes_cubugu()
@@ -420,8 +420,8 @@ func _tirman(yer: Vector3) -> void:
 		son = yer + Vector3(0, 0.03, 0)
 	if yer.y > kot - 0.2 and not Stage.fast():
 		_p.reach_grab(yer)
-	Audio.sfx("splash", -9.0, 1.15)
-	Audio.sfx("cloth", -9.0, 0.85)
+	Audio.sfx("dok", -4.0, 1.05)
+	Audio.sfx("bez", -0.5, 0.95)
 	var hz := 0.05 if Stage.fast() else 1.0
 	var tw := create_tween()
 	tw.tween_property(_p, "global_position", ust, maxf(0.25, (ust.y - a.y) * 0.42) * hz).set_trans(Tween.TRANS_SINE)

@@ -144,14 +144,14 @@ func play(from_year: int, to_year: int, secs := 3.2) -> void:
 	tw.tween_property(_year, "modulate:a", 1.0, secs * 0.2).set_delay(secs * 0.12)
 	tw.tween_method(func(v: float): _year.text = str(int(round(lerpf(from_year, to_year, v)))), 0.0, 1.0, secs * 0.72).set_delay(secs * 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	Audio.sfx("machine_spin", -4.0, 1.6)
-	Audio.sfx("whoosh_fly", -6.0, 0.5)
+	Audio.sfx("esinti", -8.0, 0.82)
 	await get_tree().create_timer(secs * 0.86).timeout
 	_year.text = str(to_year)
 	_year.pivot_offset = _year.size * 0.5
 	var pop := create_tween()
 	pop.tween_property(_year, "scale", Vector2.ONE * 1.25, 0.12)
 	pop.tween_property(_year, "scale", Vector2.ONE, 0.2)
-	Audio.sfx("whoosh_fly", -2.0, 0.35)
+	Audio.sfx("esinti", -6.0, 0.77)
 	await get_tree().create_timer(secs * 0.14 + 0.1).timeout
 
 
@@ -176,7 +176,7 @@ func play_text(from: String, to: String, secs := 1.8, glitch := false, caption :
 	if steps.is_empty():
 		tw.tween_method(func(v: float): _year.text = _between(from, to, v), 0.0, 1.0, secs * 0.66).set_delay(secs * 0.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	Audio.sfx("machine_spin", -4.0, 1.9 if not glitch else 1.25)
-	Audio.sfx("whoosh_fly", -6.0, 0.5)
+	Audio.sfx("esinti", -8.0, 0.82)
 	if not steps.is_empty():
 		# Arıza: sayaç düzgün akmaz; takılır, geri sıçrar, "HATA" yanar, sonra yanlış yılda durur
 		var per := secs * 0.72 / steps.size()
@@ -200,7 +200,7 @@ func play_text(from: String, to: String, secs := 1.8, glitch := false, caption :
 	var pop := create_tween()
 	pop.tween_property(_year, "scale", Vector2.ONE * 1.25, 0.12)
 	pop.tween_property(_year, "scale", Vector2.ONE, 0.2)
-	Audio.sfx("whoosh_fly", -2.0, 0.35)
+	Audio.sfx("esinti", -6.0, 0.77)
 	await get_tree().create_timer(secs * 0.14 + 0.1).timeout
 
 

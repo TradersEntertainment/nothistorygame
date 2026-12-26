@@ -478,14 +478,14 @@ func _tempo() -> void:
 	_son_vurus = v
 	if v < 0:
 		if v >= -4:
-			Audio.sfx("pick_tap", -8.0, 1.25 if v == -4 else 1.0)
+			Audio.sfx("dogra", -8.5, lerpf(1.0, 1.25 if v == -4 else 1.0, 0.35))
 		return
 	if v % 4 == 0:
 		Audio.sfx("drum_boom", -19.0, 1.5)
 	else:
-		Audio.sfx("chop", -17.0, 1.0 + 0.06 * (v % 2))
+		Audio.sfx("dogra", -15.5, lerpf(1.0, 1.0 + 0.06 * (v % 2), 0.35))
 	if _combo >= 8 and v % 2 == 1:
-		Audio.sfx("pick_tap", -17.0, 1.5)
+		Audio.sfx("dogra", -17.5, 1.18)
 	_tekme = maxf(_tekme, 0.25)
 
 
@@ -517,7 +517,7 @@ func _judge(hit: bool) -> void:
 		if _combo in [8, 16, 24, 32]:
 			say("MG_CAUL_K_COMBO_%d" % (1 + _rng.randi() % 3))
 			big(tr("MG_CAUL_COMBO") % _combo, C_ACCENT)
-			Audio.sfx("heave_shout", -14.0, 1.1)
+			Audio.sfx("sevinc", -8.0, 1.04)
 			_tekme = 1.0
 			if _kadri:
 				_kadri.emote("nod")
@@ -552,7 +552,7 @@ func _press(lane: int) -> void:
 		if _state == "play":
 			_ucan.append({"s": tr("MG_CAUL_WRONG"), "c": Color("ff7a5a"), "i": lane, "t": 0.0})
 			_combo = 0
-			Audio.sfx("land_pot", -20.0, 1.4)
+			Audio.sfx("kap", -16.5, 1.14)
 		return
 	best["hit"] = true
 	best["score"] = 100.0 if bd <= PERFECT else 60.0
@@ -570,7 +570,7 @@ func _vurdu(lane: int, tam: bool) -> void:
 	_damla[lane].emitting = true
 	_halkala(YER[lane] if lane < 4 else Vector2.ZERO)
 	_ucan.append({"s": tr("MG_CAUL_PERFECT" if tam else "MG_CAUL_GOOD"), "c": C_GOLD if tam else C_CREAM, "i": lane, "t": 0.0})
-	Audio.sfx("splash", -17.0 if tam else -21.0, 1.5 + lane * 0.12)
+	Audio.sfx("kazan", -12.0 if tam else -16.0, lerpf(1.0, 1.5 + lane * 0.12, 0.35))
 	Audio.sfx("ui_select", -13.0, 1.0 + lane * 0.12)
 	_tekme = maxf(_tekme, 0.7 if tam else 0.4)
 
@@ -606,7 +606,7 @@ func _karistir_bas() -> void:
 			n["bas"] = 100.0 if absf(float(n["t"]) - _now) <= PERFECT else 80.0
 			_karisan = n
 			_flash[KARIS] = 1.0
-			Audio.sfx("tea_stir", -10.0, 0.7)
+			Audio.sfx("kazan", -1.0, 0.90)
 			return
 
 
@@ -650,7 +650,7 @@ func _sonuc() -> void:
 		for a in _askerler:
 			if a.has_method("emote"):
 				a.emote("cheer")
-		Audio.sfx("heave_shout", -8.0)
+		Audio.sfx("sevinc", -2.0)
 	keys([["E", "MG_CONTINUE"]])
 	Audio.sfx("stamp", -6.0)
 

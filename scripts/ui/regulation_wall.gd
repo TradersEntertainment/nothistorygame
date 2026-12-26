@@ -99,7 +99,7 @@ static func run(hud: Hud, player: Player, auto := false) -> bool:
 		w.set_progress(float(presses) / PRESSES)
 	hud.set_qte("")
 	if presses >= PRESSES:
-		Audio.sfx("paper_tear", -2.0, 0.8)       # form ikiye yırtılır
+		Audio.sfx("kagit_yirt", 6.0, 0.93)       # form ikiye yırtılır
 	var tw := w.create_tween()
 	tw.tween_property(w, "modulate:a", 0.0, 0.6)
 	await tw.finished

@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 		_top_t = randf_range(10.0, 16.0)
 		_parla = 1.0
 		_m.set_shader_parameter("top_yer", Vector2(randf_range(0.1, 0.9), randf_range(0.6, 0.85)))
-		Audio.sfx("cannon", -12.0, 0.8)
+		Audio.sfx("top_uzak", -2.5, 0.93)
 	_m.set_shader_parameter("zaman", _t)
 	_m.set_shader_parameter("parla", _parla * (0.8 + 0.2 * sin(_t * 60.0)))
 	_m.set_shader_parameter("boy", _r.size)

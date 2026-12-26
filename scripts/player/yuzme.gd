@@ -8,7 +8,7 @@ extends Node3D
 ## kuru_el: bu eşya eldeyse ("phone" gibi) sağ el onu suyun üstünde tutar, yalnız sol kol çeker (44b: sarnıçta telefon feneri).
 ## Yüzen kişiler (17, 17O, 33O, 38O denizcileri) için: Yuzme.yuzucu(kisi, su_y).
 
-const SES_K := "splash"
+const SES_K := "kurek"
 const PUSULA := Vector3(1, 0, 1)
 
 ## Kulacın noktaları (sağ kol): [an, el(x dışa, y sudan yukarı, z öne −), dirsek, yuvarlanma, bilek, parmak]
@@ -587,7 +587,7 @@ func _kabarcik(yer: Vector3, sure: float, n: int) -> void:
 
 func _ses(db: float, perde: float) -> void:
 	if not _sessiz():
-		Audio.sfx(SES_K, db, perde)
+		Audio.sfx(SES_K, db + 5.0, lerpf(1.0, perde, 0.35))
 
 
 ## Soluk: ıslık gibi değil, kısık rüzgâr sesi (var olan whoosh_fly) alıp verme biçiminde açılıp kapanır. Nefes azaldıkça sık
@@ -1123,7 +1123,7 @@ class Yuzucu extends Node:
 				Vfx.water_ring(kisi.get_parent(), y, su, 0.12, 0.7, 0.9, 0.6)
 				if _sn <= 0.0:
 					_sn = 0.9
-					Audio.sfx_at("splash", kisi, -19.0, randf_range(1.35, 1.7))
+					Audio.sfx_at("kurek", kisi, -14.0, randf_range(1.12, 1.24))
 			elif not _ust[i] and y.y > su + 0.06:
 				_ust[i] = true
 		_h -= delta
