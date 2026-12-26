@@ -728,13 +728,15 @@ func _first_shot() -> void:
 	for c in walls.get_children():
 		if c is CPUParticles3D and (c as CPUParticles3D).one_shot and (c as CPUParticles3D).lifetime > 5.0:
 			(c as CPUParticles3D).speed_scale = 2.2
-	# Topun önündeki siperlik tespit bitene dek açık kalır (kare alınırken inmiş oluyor, sur yerine kapak görünüyordu)
+	# Topun önündeki siperlik bölüm bitene dek açık kalır (kare alınırken ve tutanaktan sonra sur yerine kapak görünüyordu)
 	var siper := walls.far_gun.get_node_or_null("Screen") as Node3D if walls.far_gun else null
 	if siper:
 		siper.process_mode = Node.PROCESS_MODE_DISABLED      # inen tween bekler
 		siper.rotation.x = deg_to_rad(100.0)      # 78 derecede alt kenarı surdaki yaranın önüne geliyordu
 	if hit:
 		_scar(at)
+	# Toz kare çekilene dek asılı kalır (1,6 sn'de sönüyordu, tespit edilecek bir şey kalmıyordu); yaraya bakılırken dağılmıştır
+	GulleIzi.tozar(self, at + Vector3(0, 0.6, 0.6), 2.0, 3.0 if GameState.autotest else 18.0, Color(0.95, 0.92, 0.85) if hit else Color(0.72, 0.6, 0.44))
 	var dz := drill.last_impact.z
 	var soz_a := "D28O_U_HIT" if hit else ("D28O_U_MISS" if not drill.physical or dz == INF or (dz > sur.dis_sur_z1() + 1.0 and dz < sur.hendek_z1() + 6.0) else "")
 	# "Hendek.": yalnız gülle surun önüne düştüyse. "Gördün mü?" derken bakış yarada kalır, oyuncu serbest: söz sürerken kareyi alır
@@ -761,7 +763,6 @@ func _first_shot() -> void:
 	add_child(target)
 	target.global_position = at + Vector3(0, 1.5, 0)
 	_yara = target.global_position
-	Vfx.dust(self, at, 2.2)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ28O_PHOTO" if hit else "UI_OBJ28O_PHOTO_MISS"), target.global_position)    # ıska: toz surda değil
 	cam = TespitCam.new(player, hud, target, "siege28o")
@@ -771,16 +772,11 @@ func _first_shot() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	var toz := 1.2
 	while not cam.done and t < (3.0 if GameState.autotest else 30.0):
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
-		toz -= get_process_delta_time()
-		if toz <= 0.0:      # toz bulutu kare çekilene dek durur (1,6 sn'de sönüyor, tespit edilecek bir şey kalmıyordu)
-			toz = 1.3
-			Vfx.dust(self, at + Vector3(randf_range(-0.8, 0.8), randf_range(0.0, 0.8), 0.2), 2.0)
 	cam.stop()
 	hud.set_objective("")      # kare çekildi: Urban'ın sözü sürerken "Tespit" asılı kalmasın
 	if not GameState.autotest:
@@ -818,8 +814,6 @@ func _first_shot() -> void:
 		player.frozen = true
 		hud.set_objective("")
 		hud.set_prompt("")
-	if siper:
-		siper.process_mode = Node.PROCESS_MODE_INHERIT
 	if hit:
 		GameState.bump_stat("first_shot", 1, true)
 	_outcome = "28O.1" if slips == 0 else "28O.2"
@@ -837,53 +831,7 @@ func _scar(at: Vector3) -> void:
 	var p := Vector3(at.x, clampf(at.y, 1.5, LandWalls.OUTER_H - 1.0), LandWalls.OUTER_Z1 + 0.02)
 	if not sur.eski_mi:
 		p = Vector3(at.x, clampf(at.y, sur.teras_y() + 1.5, sur.dis_yol_y() - 1.0), sur.dis_sur_z1() + 0.02)
-	# Tek ağ: kenarı kırık, içi koyu huni (normaller içe eğik: oyuk gibi gölgelenir), dışına incelen çatlaklar (iki düz kareydi)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 26
-	var hal: Array = [[1.0, Color("9a9282"), 0.35], [0.78, Color("b4ab98"), 0.9], [0.5, Color("5c554a"), 1.1], [0.24, Color("2c2823"), 0.5], [0.0, Color("1e1b18"), 0.0]]
-	var rr: Array = []
-	for i in N:
-		rr.append(1.15 + 0.32 * sin(i * 2.7 + p.x) + randf_range(-0.24, 0.24))
-	var kose := func(h: int, i: int) -> Vector3:
-		var a := TAU * (i % N) / N
-		var r: float = rr[i % N] * float(hal[h][0]) * (1.0 + (0.0 if h == 0 else 0.12 * sin(i * 3.1 + h * 2.0)))
-		return Vector3(cos(a) * r, sin(a) * r * 0.86, 0.03 if h > 0 else 0.0)
-	for h in hal.size() - 1:
-		for i in N:
-			for q: Array in [[h, i], [h + 1, i], [h, i + 1], [h, i + 1], [h + 1, i], [h + 1, i + 1]]:
-				var a := TAU * (int(q[1]) % N) / N
-				var eg: float = hal[q[0]][2]
-				st.set_normal(Vector3(-cos(a) * eg, -sin(a) * eg, 1.0).normalized())
-				st.set_color((hal[q[0]][1] as Color).darkened(0.12 * float((int(q[1]) * 7) % 3)))
-				st.add_vertex(kose.call(q[0], q[1]))
-	for k in 7:
-		var a := TAU * k / 7.0 + randf_range(-0.3, 0.3)
-		var u := Vector3(cos(a), sin(a), 0)
-		var c := u * 0.8
-		var w := randf_range(0.05, 0.09)
-		for j in 4:
-			var d := (u + Vector3(-u.y, u.x, 0) * randf_range(-0.7, 0.7)).normalized()
-			var c2 := c + d * randf_range(0.3, 0.6)
-			var w2 := w * 0.62 if j < 3 else 0.0
-			var yn := Vector3(-d.y, d.x, 0)
-			for v: Vector3 in [c - yn * w, c + yn * w, c2 + yn * w2, c - yn * w, c2 + yn * w2, c2 - yn * w2]:
-				st.set_normal(Vector3.BACK)
-				st.set_color(Color("2e2a25"))
-				st.add_vertex(v + Vector3(0, 0, 0.022))
-			c = c2
-			w = w2
-	var mi := MeshInstance3D.new()
-	mi.name = "GulleYarasi"
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	mi.global_position = p
+	GulleIzi.yara(self, p, 1.35)
 
 
 ## İlk atışta batarya dolu: üç topçu işinin başında, dün topu çekenler geride bakıyor, Sultan'ın ardında iki atlı
@@ -1004,7 +952,8 @@ func _yag_basla() -> void:
 	yag.bitti.connect(func() -> void:
 		urban.look_target = null
 		Stage.face(urban, _hedef())
-		await GitBak.yap(self, gun.to_global(YARA_YERI), _yara, {"yazi": "UI_OBJ28O_YARA" if hit else "UI_OBJ28O_YARA_YOK", "sure": 9.0})
+		await GitBak.yap(self, gun.to_global(YARA_YERI), _yara, {"yazi": "UI_OBJ28O_YARA" if hit else "UI_OBJ28O_YARA_YOK", "sure": 9.0,
+			"yakinlas": 0.4, "kal": 3.0})
 		_yarada = false)
 
 

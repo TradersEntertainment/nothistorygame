@@ -594,6 +594,8 @@ static func kur(p_id: String, sec := {}) -> Dictionary:
 	var bolme := bool(sec.get("hendek_bolme", true))
 	if not bolme:
 		o["uc_dolgu"] = [false, false]
+	if a.saglam:      # bombardıman başlamadı: surda gülle oyuğu yok (28o'da "ilk atış"tan önce sur delik deşikti)
+		o["gulle_izi"] = false
 	var oyun := Node3D.new()
 	oyun.name = "OyunDilimi"
 	kok.add_child(oyun)
@@ -622,6 +624,9 @@ static func kur(p_id: String, sec := {}) -> Dictionary:
 				yo = yo.duplicate()
 				yo["kanat_disarida"] = true
 				yan_kapi.append([yd, String(yn["ad"]).trim_prefix("YanKapi_")])
+			if a.saglam:
+				yo = yo.duplicate()
+				yo["gulle_izi"] = false
 			if not bolme:      # yan dilimin oyun dilimine bakan ucu da açık, dış ucu eskisi gibi
 				yo = yo.duplicate()
 				yo["uc_dolgu"] = [float(yn["x"]) < 0.0, float(yn["x"]) > 0.0]

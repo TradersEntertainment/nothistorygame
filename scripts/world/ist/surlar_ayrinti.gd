@@ -41,7 +41,7 @@ static func build(root: Node3D, lay: Dictionary, o: Dictionary) -> void:
 	# incelen çatlaklar; dibinde dökülmüş taş (yerde). Baklava levha + çubuk yok.
 	var iz := IstSurlar.KULE.Ag.new()
 	var dok: Array = []
-	var hits := int(round(L / 9.0 * dmg))
+	var hits := int(round(L / 9.0 * dmg)) if bool(o.get("gulle_izi", true)) else 0
 	for i in hits:
 		rng = _rr(sd, 1, i)
 		var on_outer := i % 2 == 0
