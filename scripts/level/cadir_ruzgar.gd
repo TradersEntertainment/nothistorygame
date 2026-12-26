@@ -7,17 +7,18 @@ extends Node
 const GOLGE := preload("res://scripts/level/cadir_ruzgar.gdshader")
 const AYAR := {
 	"yon": Vector3(0, 0, 1),     # rüzgârın estiği yön (birim, yatay)
-	"zemin": Callable(),         # func(Vector3) -> Vector3: yere indirir (verilmezse çadırın kendi yüksekliği)
+	"zemin": Callable(),         # (x, z) -> y; verilmezse çadırın kendi yüksekliği (level/yer_sor.gd)
 	"siddet": 1.0,
 	"devrilme": 1.5,             # sn
 	"kayma": 2.5,                # devrilirken rüzgâr yönüne (m)
 	"ucus": 9.0,                 # gözden kaybolana dek (sn)
 	"uzaga": 70.0,               # uçarken gittiği yol (m)
+	"asili": 2.4,                # büyüdükçe önce olduğu yerin üstünde döner, sonra savrulur (yolun üssü)
 	"yukari": 3.0,               # ilk savruluşta yükseldiği (m)
 	"tirman": 0.2,               # sonra gittiği her metrede yükseldiği (m): arkasından bakanın karesinde kalır
 	"orta": 1.4,                 # dönme merkezinin yüksekliği (m)
 	"ip_renk": Color("c09a68"),
-	"ses_kop": "paper_tear", "ses_uc": "whoosh_fly", "ses_kir": "wood_creak", "ses_dus": "land_thud",
+	"ses_kop": "ip_kop", "ses_uc": "yelken", "ses_kir": "tahta_kir", "ses_dus": "bez",
 }
 
 var ayar := {}
@@ -46,7 +47,7 @@ func siddet(v: float) -> void:
 func devril() -> void:
 	_govdesiz()
 	siddet(1.7)
-	Audio.sfx_at(ayar["ses_kir"], _c, 0.0, 0.7)
+	Audio.sfx_at(ayar["ses_kir"], _c, 4.0)
 	var b0 := _c.basis
 	var p0 := _c.position
 	var yon: Vector3 = ayar["yon"]
@@ -56,7 +57,7 @@ func devril() -> void:
 		var e := k * k
 		_c.basis = Basis(eks, 0.62 * sin(PI * k) + 0.1 * k) * b0 * Basis.from_scale(Vector3(1.0 + 0.18 * e, 1.0 - 0.76 * e, 1.0 + 0.18 * e))
 		_c.position = _yere(p0 + yon * float(ayar["kayma"]) * e), 0.0, 1.0, float(ayar["devrilme"]))
-	tw.tween_callback(Audio.sfx_at.bind(ayar["ses_dus"], _c, 0.0, 0.7))
+	tw.tween_callback(Audio.sfx_at.bind(ayar["ses_dus"], _c, -4.0, 0.9))
 
 
 ## İpi kopar, bez şişer, rüzgâra yatar, döne döne yükselip gider; uzakta gizlenir
@@ -78,12 +79,12 @@ func ucur(ip_ucu := Vector3.INF) -> void:
 		var sis := smoothstep(0.0, 0.8, sn) * (1.0 - smoothstep(1.2, 2.4, sn))
 		var r := Basis(Vector3.UP, 4.4 * k) * Basis(eks, 0.55 * smoothstep(0.1, 1.0, sn) + 1.9 * k + 0.16 * sin(sn * 4.0))
 		_c.basis = r * b0 * Basis.from_scale(Vector3(1.0 + 0.10 * sis, 1.0 + 0.16 * sis, 1.0 + 0.10 * sis))
-		var git := yatay * pow(k, 1.7)
+		var git := yatay * pow(k, float(ayar["asili"]))
 		var yuksek := float(ayar["yukari"]) * smoothstep(0.0, 1.7, sn) + float(ayar["tirman"]) * git.length()
 		_c.position = p0 + orta - r * orta + git + Vector3(0, yuksek, 0), 0.0, 1.0, sure)
 	tw.tween_callback(_c.hide)
-	Audio.sfx_at(ayar["ses_kop"], _c, 0.0, 0.5)
-	Audio.sfx(ayar["ses_uc"], -4.0, 0.7)
+	Audio.sfx_at(ayar["ses_kop"], _c, 2.5)
+	Audio.sfx(ayar["ses_uc"], -3.5)
 
 
 ## Çevredekiler başını çevirip izler, `gosteren` sırayla eliyle gösterir; sonra eski işlerine (sonra[kişi] varsa ona) döner
@@ -103,8 +104,10 @@ static func baksinlar(kisiler: Array, hedef: Node3D, sn := 5.0, gosteren := [], 
 			(p as Person).look_target = sonra.get(p, null)
 
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 func _yere(p: Vector3) -> Vector3:
-	return (ayar["zemin"] as Callable).call(p) if (ayar["zemin"] as Callable).is_valid() else p
+	var f := YerSor.bic(ayar["zemin"])
+	return Vector3(p.x, f.call(p.x, p.z), p.z) if f.is_valid() else p
 
 
 func _govdesiz() -> void:
