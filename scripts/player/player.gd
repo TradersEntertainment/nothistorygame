@@ -887,7 +887,7 @@ func _ladder_hands_tick() -> void:
 	var n := floori(c)
 	var f := c - float(n)
 	if _ladder_rung >= 0 and n != _ladder_rung:
-		Audio.step(step_voice if step_voice != "" else hand_style)
+		Audio.step(step_voice if step_voice != "" else hand_style, ladder)
 	_ladder_rung = n
 	var k0 := float(n) + roundf((eye_height - 0.6) / ladder.aralik)
 	var mv := smoothstep(0.15, 0.8, f)
@@ -1208,7 +1208,7 @@ func _after_move(delta: float) -> void:
 	# Adım sıklığı: yürürken saniyede ~2.6, koşarken ~4.3 adım (eskiden 4.5 / 7.3: şehirde "çın çın" diye koşturuyordu)
 	_bob += delta * horiz * 1.3
 	if int(_bob * 2.0 / PI) != step_before and is_on_floor() and horiz > 0.5:
-		Audio.step(step_voice if step_voice != "" else hand_style)
+		Audio.step(step_voice if step_voice != "" else hand_style, self)
 		his.adim_sesi()
 	if _butce:
 		var th := Time.get_ticks_usec()

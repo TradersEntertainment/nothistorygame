@@ -38,7 +38,7 @@ const CHAPTER_AMBIENCE := {"chapter32o": "crowd_camp", "chapter34o": "crowd_camp
 	"chapter41o": "crowd_camp", "chapter42b": "amb_city_day", "chapter43o": "crowd_camp"}
 ## Ayak sesi zemini: ordugâh çimen, Büro ve kançılarya ahşap, gerisi taş
 const CHAPTER_STEPS := {"chapter4": "grass", "chapter6": "grass", "chapter7": "grass", "chapter9": "grass", "chapter10": "grass", "chapter10b": "grass", "chapter10z": "grass", "chapter16": "grass",
-	"chapter11": "grass", "chapter3": "wood", "chapter10a": "wood", "chapter14": "wood", "chapter12": "wood", "chapter17": "wood", "chapter19o": "wood", "chapter22o": "grass", "chapter24o": "grass", "chapter17o": "grass", "chapter18": "wood",
+	"chapter11": "grass", "chapter3": "office", "chapter10a": "wood", "chapter14": "wood", "chapter12": "wood", "chapter17": "office", "chapter19o": "wood", "chapter22o": "grass", "chapter24o": "grass", "chapter17o": "grass", "chapter18": "wood",
 	"chapter41o": "soft", "chapter42b": "soft"}      # talim meydanları sıkıştırılmış kum
 const MUSIC_DB := -14.0
 const AMBIENCE_DB := -20.0
@@ -378,7 +378,7 @@ const ZeminSes := preload("res://scripts/ses/zemin_ses.gd")
 const TERLIKLI := ["chapter1", "chapter2"]      # Tolga ilk iki bölümde terlikle; sonra bağcıklı ayakkabı (halk da öyle der)
 
 func step(who := "", kisi: Node3D = null) -> void:
-	var z := step_surface if kisi == null else ZeminSes.bul(kisi)
+	var z := step_surface if kisi == null else ZeminSes.bul(kisi) if kisi is CharacterBody3D else ZeminSes.kati(kisi)      # merdivende basamağın kendisi
 	var db: float = ZeminSes.ZEMIN.get(z, -13.0) + randf_range(-1.5, 0.8)
 	# Tavuk (Bölüm 16, Sinerji): küçük, hızlı, tırnaklı tıpırtı (insan adımı gibi duyuluyordu)
 	if who == "chicken":

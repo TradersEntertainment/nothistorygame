@@ -311,6 +311,7 @@ func bin(hemen := false) -> bool:
 	_bas_goz = oyuncu.eye_height
 	_bas_yon = oyuncu.rotation.y
 	oyuncu.pinned = true
+	oyuncu.odak_kapali = true
 	oyuncu.velocity = Vector3.ZERO
 	oyuncu.tuck_hand(true)
 	_ac(true)
@@ -460,7 +461,7 @@ static func _kati_kutu(ata: Node3D, boy: Vector3, p: Vector3) -> void:
 # ================================================================ girdi
 
 func _unhandled_input(e: InputEvent) -> void:
-	if oyuncu == null or not e.is_action_pressed("interact") or e.is_echo() or not girdi:
+	if oyuncu == null or e.is_echo() or not girdi or not (e.is_action_pressed("interact") or (_hal == DUR and _e_tusu(e))):
 		return
 	if _hal == BINILI:
 		if oyuncu.focus_id == "" and not oyuncu.frozen and not _konusuyor():
@@ -468,10 +469,35 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif _hal == DUR and son_at == self and oyuncu.focus_id == "" and not oyuncu.frozen and not oyuncu.pinned and not oyuncu.is_down:
 		# ıslık: E basılı tutulur. Yoklama yok, yarım saniye sonra bir kez bakılır
-		if _p1.distance_to(oyuncu.global_position) > 5.0 and not _konusuyor():
+		if _p1.distance_to(oyuncu.global_position) > 5.0:      # biri konuşurken de: basılı tutmak sözü geçme değildir
 			get_tree().create_timer(0.55).timeout.connect(func() -> void:
-				if _hal == DUR and Input.is_action_pressed("interact") and oyuncu.focus_id == "" and not oyuncu.frozen and not oyuncu.pinned:
+				if _hal == DUR and _e_basili() and oyuncu.focus_id == "" and not oyuncu.frozen and not oyuncu.pinned:
 					cagir())
+
+
+## Yoldan geçen biri konuşurken E sözü geçer, `interact` tuştan alınır (tus_sahibi.gd); basılı tutmak yine ıslıktır: tuşun kendisi okunur
+func _e_tusu(e: InputEvent) -> bool:
+	if not e.is_pressed():
+		return false
+	for a: InputEvent in InputMap.action_get_events("interact"):
+		if a is InputEventKey and e is InputEventKey and (a as InputEventKey).physical_keycode == (e as InputEventKey).physical_keycode:
+			return true
+		if a is InputEventJoypadButton and e is InputEventJoypadButton and (a as InputEventJoypadButton).button_index == (e as InputEventJoypadButton).button_index:
+			return true
+	return false
+
+
+func _e_basili() -> bool:
+	if Input.is_action_pressed("interact"):
+		return true
+	for a: InputEvent in InputMap.action_get_events("interact"):
+		if a is InputEventKey and Input.is_physical_key_pressed((a as InputEventKey).physical_keycode):
+			return true
+		if a is InputEventJoypadButton:
+			for k in Input.get_connected_joypads():
+				if Input.is_joy_button_pressed(k, (a as InputEventJoypadButton).button_index):
+					return true
+	return false
 
 
 func _etkilesim(id: String) -> void:
@@ -557,6 +583,7 @@ func _oyuncu_birak() -> void:
 	if not is_instance_valid(oyuncu):
 		return
 	oyuncu.pinned = false
+	oyuncu.odak_kapali = false
 	oyuncu.velocity = Vector3.ZERO
 	oyuncu.eye_height = oyuncu.eye_rest
 	oyuncu.camera.rotation.z = 0.0
@@ -681,7 +708,7 @@ func _inis(d: float) -> void:
 	oyuncu.eye_height = lerpf(_bas_goz, oyuncu.eye_rest, s) - sin(clampf((s - 0.75) * 4.0, 0.0, 1.0) * PI) * 0.12
 	if _t >= _sure:
 		_oyuncu_birak()
-		Audio.step(oyuncu.hand_style)
+		Audio.step(oyuncu.hand_style, oyuncu)
 		_dur_kal()
 		inildi.emit()
 		# Bağlama yerinin dibinde inildiyse at oraya bağlanır
@@ -1487,28 +1514,24 @@ func _nal(e0: float, e1: float, ad: String) -> void:
 func _yuzey(p: Vector3) -> String:
 	if zemin_sor.is_valid():
 		return str(zemin_sor.call(p))
-	return Audio.step_surface
+	return ZeminSes.bul(self, p)
 
 
-## Nal: var olan adım sesleri, atın ağırlığına göre pesleştirilmiş; yüzeye göre
+const ZeminSes := preload("res://scripts/ses/zemin_ses.gd")
+
+## Nal sesi zemine göre: nal_<zemin>_1..6; o zeminin nalı yoksa adım kaydı atın ağırlığına göre pesleştirilir
 func _vurus_ses(db: float, perde: float) -> void:
 	var y := _yuzey(_p1)
-	var dosya := "footstep_stone_%d"
-	match y:
-		"grass":
-			dosya = "footstep_grass_%d"
-			db -= 2.0
-		"soft":
-			dosya = "footstep_soft_%d"
-		"wood":
-			dosya = "footstep_wood_%d"
-		"water":
-			dosya = "splash"
-			db -= 8.0
-			perde += 0.6
+	var ad := "nal_" + y
+	if ResourceLoader.exists(SES_DIZIN + ad + "_1.ogg"):
+		perde += 0.22          # gerçek nal kaydı pesleştirilmez
+	else:
+		ad = "footstep_" + y
+		db += float(ZeminSes.ZEMIN.get(y, -13.0)) + 13.0      # zemin kayıtları kulağa eşit gelsin
+	var kac := 8 if ad.begins_with("f") else 6
 	var s: AudioStreamPlayer3D = _ses[_vurus % _ses.size()]
 	_vurus += 1
-	s.stream = Audio._load(SES_DIZIN + (dosya % randi_range(1, 4) if dosya.contains("%") else dosya) + ".ogg", false)
+	s.stream = Audio._load(SES_DIZIN + "%s_%d.ogg" % [ad, randi_range(1, kac)], false)
 	s.volume_db = db + randf_range(-1.5, 1.0)
 	s.pitch_scale = perde * randf_range(0.94, 1.06)
 	s.play()

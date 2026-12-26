@@ -113,7 +113,7 @@ func _basla(kapi: Node3D, pl: Player) -> void:
 	_ip.add_theme_constant_override("outline_size", 6)
 	_ip.modulate.a = 0.0
 	add_child(_ip)
-	for a in ["footstep_wood_1", "door_metal", "machine_spin", "timer_tick", "ui_confirm", "machine_jump"]:
+	for a in ["footstep_office_1", "door_metal", "machine_spin", "timer_tick", "ui_confirm", "machine_jump"]:
 		_ses[a] = Audio._load(Audio.SFX_DIR + a + ".ogg", false)      # bellekte dursun: kurulumun ortasında diskten okunmasın
 
 
@@ -181,7 +181,7 @@ func _giris(d: float) -> void:
 	_kabin.dolu(Transform3D(Basis.from_euler(Vector3(eg, yaw, 0)), p), _fov)
 	for a: float in [0.22, 0.62, 1.05]:
 		if on < a and _t >= a:
-			Audio.sfx("footstep_wood", -12.0, 0.92)
+			Audio.sfx("footstep_office", -12.0, 0.92)
 	if on < 0.35 and _t >= 0.35:
 		Audio.sfx("door_metal", -9.0, 0.95)
 	_kabin.arka_kanat(1.0 - smoothstep(0.35, 1.10, _t))
