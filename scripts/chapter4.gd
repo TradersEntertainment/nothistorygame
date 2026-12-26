@@ -1115,7 +1115,7 @@ func _balance_step(delta: float) -> void:
 		var tavan := total * (0.6 if _isinma else (1.0 if GameState.flags.has("_n2") else 0.8))
 		_chain_s += delta * _zincir_hiz * (1.0 if GameState.flags.has("_n2") else clampf((tavan - _chain_s) / 5.0, 0.3, 1.0))
 	# Niko'nun iki sözü gelmeden, tavuğu burnunun dibinden geçmeden zincir bitmez
-	if _outcome == "" and (not _zincir_tavuk or (GameState.play_time - _tavuk_t < 1.8 and not Stage.fast())):
+	if _outcome == "" and (not _zincir_tavuk or (GameState.play_time - _tavuk_t < 2.2 and not Stage.fast())):
 		_chain_s = minf(_chain_s, total - 0.25)
 	var t := GameState.play_time      # duraklatmada akmaz
 	var noise := sin(t * 1.3) * 0.9 + sin(t * 2.9 + 1.0) * 0.6 + sin(t * 0.7 + 2.0) * 0.5
@@ -1179,13 +1179,13 @@ func _zincire_tavuk(p: Vector3) -> void:
 	walls.add_child(c)
 	var a := walls.niko.global_position + Vector3(0.3, 1.8, 0.4)
 	var yan := 1.0 if _tilt <= 0.0 else -1.0            # ibrenin boş yanına iter: düşürmesin, sarssın
-	var b := p + Vector3(-0.7 * yan, 1.15, -1.5)
+	var b := p + Vector3(-0.35 * yan, 1.35, -2.4)      # göz hizasında, tam önünden (kadrajın üst köşesinden geçip görünmüyordu)
 	var d := Vector3(1.6, SeaWalls.QUAY_Y, -1.5)
 	var hizli := Stage.fast()
 	var tw := c.create_tween()
 	tw.tween_method(func(f: float) -> void:
-		c.global_position = a.lerp(b, f) + Vector3(0, sin(f * PI) * 1.6, 0)
-		c.look_at(b + Vector3(0.01, 0, 2.0), Vector3.UP, true), 0.0, 1.0, 0.05 if hizli else 1.0)
+		c.global_position = a.lerp(b, f) + Vector3(0, sin(f * PI) * 0.4, 0)
+		c.look_at(b + Vector3(0.01, 0, 2.0), Vector3.UP, true), 0.0, 1.0, 0.05 if hizli else 1.3)
 	tw.tween_callback(func() -> void:
 		Audio.sfx("chicken", -6.0, 1.05)
 		if phase == "balance":
