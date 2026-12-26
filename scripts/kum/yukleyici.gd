@@ -262,31 +262,59 @@ func _zemin_kur(c: Node3D, ortam: bool) -> void:
 			KumArazi.Zemin.yore(yore, kap)
 		cevre["zemin"] = arazi.kur(kap, 0.0, sinir)
 	if ortam and sinir == Vector2.ZERO and bool(z.get("ot", not arazi.duz_mu())):
-		var engel := _yapi_izleri()
+		var engel := _iz_kovasi()
 		KumArazi.Zemin.ortu_ekle(kap, Rect2(-140, -140, 280, 280), func(x: float, zz: float) -> float: return arazi.y(x, zz), func(_x: float, _z: float) -> Color: return KumArazi.OT,
 			{"tut": func(x: float, zz: float) -> bool:
 				if arazi.oyuk_derinlik(x, zz) > 0.05 or (arazi.su_var() and arazi.y(x, zz) < KumArazi.SU_Y + 0.7):
 					return false
-				for r: Array in engel:
+				for r: Array in engel.get(Vector2i(floori(x / IZ_KOVA), floori(zz / IZ_KOVA)), []):
 					var l := (Vector2(x, zz) - (r[0] as Vector2)).rotated(float(r[1])).abs()
 					if l.x < (r[2] as Vector2).x and l.y < (r[2] as Vector2).y:
 						return false
 				return true})
 
 
-## Yapıların ayak izleri [orta, açı, yarı ölçü]: içlerinde ot bitmesin
-func _yapi_izleri() -> Array:
+const IZ_KOVA := 8.0
+const NOKTA_ACIK := 2.4          # noktaların çevresi (m): oyuncu çalının içinde doğmaz, bakış yeri kapanmaz
+
+## Ayak izleri karelere bölünür: her ot yalnız yakınındaki izlere bakar
+func _iz_kovasi() -> Dictionary:
+	var out := {}
+	for r: Array in _ayak_izleri():
+		var u := (r[2] as Vector2).length()
+		var o: Vector2 = r[0]
+		for i in range(floori((o.x - u) / IZ_KOVA), floori((o.x + u) / IZ_KOVA) + 1):
+			for j in range(floori((o.y - u) / IZ_KOVA), floori((o.y + u) / IZ_KOVA) + 1):
+				if not out.has(Vector2i(i, j)):
+					out[Vector2i(i, j)] = []
+				(out[Vector2i(i, j)] as Array).append(r)
+	return out
+
+
+## Yapı, asker, kişi, top ve ateşin ayak izleri [orta, açı, yarı ölçü]: içlerinde ot ve çalı bitmesin
+func _ayak_izleri() -> Array:
 	var out: Array = []
 	for v: Dictionary in belge.varliklar:
 		var k := KumKatalog.kayit(String(v["kayit"]))
-		if not (String(k.get("kategori", "")) in ["yapi", "sur"]):
-			continue
+		var kat := String(k.get("kategori", ""))
 		var p: Vector3 = v["konum"]
 		var aci := deg_to_rad(yon(v))
+		if kat in ["asker", "kisi", "canli", "savas", "ates"]:
+			var d := varlik_dugum(String(v["kimlik"]))
+			var ab: AABB = d.get_meta("kum_aabb", AABB()) if d else AABB()
+			if ab.size != Vector3.ZERO:
+				var o := d.transform * ab.get_center()
+				out.append([Vector2(o.x, o.z), aci, Vector2(ab.size.x, ab.size.z) * 0.5 * float(v.get("olcek", 1.0)) + Vector2.ONE * 0.6])
+			continue
+		if not (kat in ["yapi", "sur"]):
+			continue
 		if v.has("uc"):
 			out.append([Vector2(p.x, p.z) + Vector2(boy(v) * 0.5, 0).rotated(-aci), aci, Vector2(boy(v) * 0.5, float((k["ayak_izi"] as Vector2).y) * 0.5)])
 		elif String(v["kayit"]) != "cadir_oba":
 			out.append([Vector2(p.x, p.z), aci, (k["ayak_izi"] as Vector2) * 0.45 * float(v.get("olcek", 1.0))])
+	for n: Dictionary in belge.noktalar:
+		var q: Vector3 = n["konum"]
+		out.append([Vector2(q.x, q.z), 0.0, Vector2.ONE * NOKTA_ACIK])
 	return out
 
 
