@@ -617,7 +617,7 @@ func _bant_ac() -> void:
 
 ## Kişi noktaların üstünden yürür (y de yolla değişir: kaldırım, yol), gittiği yöne döner. Yeni yol eskisini bırakır
 func _yuru(a: Person, noktalar: Array[Vector3], hiz: float) -> Tween:
-	var eski: Tween = a.get_meta("yuru_tw", null)
+	var eski: Tween = a.get_meta("yuru_tw") if a.has_meta("yuru_tw") else null      # get_meta(ad, null) hata yazar
 	if eski and eski.is_valid():
 		eski.kill()
 	var tw := a.create_tween()
@@ -1814,8 +1814,7 @@ func _auto() -> void:
 	for id in _needed:
 		while not _alinabilir(id):
 			await get_tree().process_frame
-		if GameState.pace:
-			await _bot_yanina(id)
+		await _bot_yanina(id)      # Cemil'e bakarken alınırsa kalan "aldım" sözü bekletilir (oyuncu ödemeye gelmiş sayılır), bot takılırdı
 		await _pick(id)
 	while phase == "store" and not (_ajan_hazir and _suren.is_empty()):
 		await get_tree().process_frame
@@ -1835,7 +1834,7 @@ func _soz_denetle() -> void:
 		_bot_kusur("%d akan söz söylenmedi" % (_sira.size() + _aldim.size()))
 
 
-## Gerçek hızlı test koşusunda bot parçanın önüne geçer (12 m öteden alıyordu)
+## Bot parçanın önüne geçer (12 m öteden alıyordu)
 func _bot_yanina(id: String) -> void:
 	var n: Node3D = store.part_nodes.get(id)
 	if n == null:
