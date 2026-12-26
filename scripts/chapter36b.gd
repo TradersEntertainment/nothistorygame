@@ -1237,10 +1237,10 @@ func _yakma_isleri() -> void:
 func _ise_yuru(p: Person, yol: Array, isi: Callable, gecik: float) -> void:
 	await get_tree().create_timer(gecik, false).timeout
 	var t := 0.0
-	while is_inside_tree() and is_instance_valid(p) and (not p.visible or _walking.has(p) or p == _mesaleci) and t < 9.0:
+	while is_inside_tree() and is_instance_valid(p) and (not p.visible or _walking.has(p) or p == _mesaleci or _mesgul(p)) and t < 14.0:
 		t += get_process_delta_time()
 		await get_tree().process_frame
-	if not is_instance_valid(p) or not p.visible or not phase in ["burn", "photo"]:
+	if not is_instance_valid(p) or not p.visible or _mesgul(p) or not phase in ["burn", "photo"]:
 		return
 	var no := int(_yurume_no.get(p, 0)) + 1
 	_yurume_no[p] = no
@@ -1294,7 +1294,7 @@ func _adam_yakar() -> void:
 			i = k
 	var a: Person = null
 	for m in men:
-		if m != leon and is_instance_valid(m) and m.visible and (a == null or _yatay(m.global_position, MANTLETS[i]) < _yatay(a.global_position, MANTLETS[i])):
+		if m != leon and is_instance_valid(m) and m.visible and not _mesgul(m) and (a == null or _yatay(m.global_position, MANTLETS[i]) < _yatay(a.global_position, MANTLETS[i])):
 			a = m
 	if a == null:
 		return
@@ -1326,6 +1326,11 @@ func _mesale_yap() -> Node3D:
 	return mesale
 
 
+## Gövdesi hâlâ dövüşçüde ya da oradan dönüyor: ona iş verilmez (meşaleyi alan adam önce ters yöne, siperdeki yerine yürüyordu)
+func _mesgul(p: Person) -> bool:
+	return Stage.dovuste(p) or p.has_meta("devir_donuyor")
+
+
 var _mesaleci: Person              # meşaleyi getiren (kılıcını kınına sokar)
 var _mesale_el: Node3D             # onun elindeki meşale
 var _mesaleci_geldi := false
@@ -1335,7 +1340,7 @@ var _mesaleci_geldi := false
 func _mesale_getir() -> void:
 	for l: Array in [[men[3], men[1]], [men[2], men[4], men[0]]]:
 		for m: Person in l:
-			if m.visible and not _walking.has(m) and (_mesaleci == null or _yatay(m.global_position, player.global_position) < _yatay(_mesaleci.global_position, player.global_position)):
+			if m.visible and not _walking.has(m) and not _mesgul(m) and (_mesaleci == null or _yatay(m.global_position, player.global_position) < _yatay(_mesaleci.global_position, player.global_position)):
 				_mesaleci = m
 		if _mesaleci != null:
 			break
@@ -1380,7 +1385,7 @@ func _take_torch() -> void:
 		await Stage.oyuncu_don(player, giver.global_position + Vector3(0, 1.35, 0), 0.35)
 	else:
 		for m in men:
-			if m != leon and is_instance_valid(m) and m.visible and (giver == null or m.global_position.distance_to(player.global_position) < giver.global_position.distance_to(player.global_position)):
+			if m != leon and is_instance_valid(m) and m.visible and not _mesgul(m) and (giver == null or m.global_position.distance_to(player.global_position) < giver.global_position.distance_to(player.global_position)):
 				giver = m
 	if giver and _mesaleci == null:
 		var to := player.global_position
