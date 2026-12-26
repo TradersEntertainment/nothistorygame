@@ -319,9 +319,9 @@ func _run() -> void:
 		yol.append(["SPK_TOLGA", "D9_T_OTAG"])
 	# Teklif yoksa (6b.2, 6b.3 …) "herkes teklif edecek gibi bakıyor" denmez
 	yol.append(["SPK_TOLGA", "D9_T_GOAL" if not _offers.is_empty() else "D9_T_GOAL_NONE"])
-	hud.say_chain(yol)
+	_yol_sozu(yol)
 	if GameState.autotest:
-		while hud.chain_busy():
+		while not _yol_bitti:
 			await get_tree().process_frame
 		if not burada:
 			await _radio()
@@ -346,11 +346,24 @@ func _run() -> void:
 ## Telsiz Tolga'nın sabah sözlerinden SONRA çalar: "herkes bana teklif edecek" demeden Hikmet'e "teklif yağıyor" diyordu.
 ## Oyuncu yürürken gelir; biriyle konuşuyorsa konuşma bitince çalar
 var _radyo_bitti := false
+var _yol_bitti := false
+
+
+## Yürürken söylenen açılış sözleri satır satır akar: oyuncu birine yanaşırsa süren satır biter, kalanı o konuşmadan sonra
+## söylenir (zincir bırakılınca kalan söz düşüyordu)
+func _yol_sozu(yol: Array) -> void:
+	for l: Array in yol:
+		while is_inside_tree() and _busy:
+			await get_tree().process_frame
+		if not is_inside_tree() or _outcome != "":
+			break
+		await hud.say_chain([l])
+	_yol_bitti = true
 
 
 func _radyo_calar() -> void:
 	await _wait(0.8)
-	while is_inside_tree() and (_busy or hud.chain_busy() or hud.is_talking()) and _outcome == "":
+	while is_inside_tree() and (_busy or not _yol_bitti or hud.chain_busy() or hud.is_talking()) and _outcome == "":
 		await get_tree().process_frame
 	if not is_inside_tree() or _outcome != "" or _radyo_bitti:
 		return
@@ -454,7 +467,6 @@ func _talk(npc: String, auto := -1) -> void:
 	_cur_npc = npc
 	player.frozen = true
 	hud.set_prompt("")
-	hud.zincir_birak()
 	while hud.chain_busy():
 		await get_tree().process_frame
 	if npc == "hikmet" and _kacis_tw and _kacis_tw.is_valid():
@@ -514,6 +526,8 @@ func _offer(npc: String, auto: int) -> void:
 		# İlk üç söz oyuncu serbestken akar (kişinin çevresinde gezer, işine bakar); uzaklaşırsa bekler
 		var kisi := _npc_node(npc)
 		player.frozen = false
+		if kisi:
+			hud.set_objective(tr("UI_OBJ9_LISTEN") % tr(spk), kisi, 1.9)      # uzaklaşan nereye döneceğini görür
 		await hud.soz_akisi([[spk, o1], ["SPK_TOLGA", "D9_T_%s_Q" % up], [spk, o2]], {"konusan": kisi, "menzil": 5.5})
 		player.frozen = true
 		if kisi and not GameState.autotest:

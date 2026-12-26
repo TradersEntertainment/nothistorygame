@@ -234,7 +234,21 @@ func _telsiz(lines: Array) -> void:
 	for l: Array in lines:
 		if _telsiz_sus:
 			return
+		# "Birbirlerine bir şey soruyorlar...": o söz söylenirken ikizler gerçekten birbirine dönmüş, elle kolla tartışıyor
+		# (susup ağıla bakıyorlardı); sesli tartışma söz bitince gelir
+		if l[1] == "D4A_T_04" and phase == "sneak" and not _busy and not _arguing and _suphe < 0.35:
+			_sessiz = true
+			_guard_t = 0.0
+			_set_arguing(true)
 		await hud.say_chain([l])
+	if _sessiz:
+		_sessiz = false
+		if _arguing and not _busy and _outcome == "":
+			_guard_t = 0.0
+			_set_arguing(true)
+
+
+var _sessiz := false      # tartışma telsiz sözünün altında: yalnız hareket, ses yok
 
 
 ## Nasıl geçileceği ipucu ilk tartışma başlayana dek ekranda kalır: telsiz konuşması sürerken (~17 sn) nöbetçiler
@@ -323,7 +337,9 @@ func _sneak_step(delta: float) -> void:
 	_egil(delta)
 	_guard_t += delta * (0.0 if _suphe > 0.35 and not _arguing else 1.0)      # bir şey sezen nöbetçi tartışmaya dalmaz
 	# Telsiz konuşması sürerken ikizler tartışmaya başlamaz (sözleri telsizin arkasında kalıyordu)
-	if not _arguing and hud.chain_busy():
+	if _sessiz:
+		_guard_t = 0.0
+	elif not _arguing and hud.chain_busy():
 		_guard_t = minf(_guard_t, WATCH_TIME)
 	if not _arguing and _guard_t > WATCH_TIME:
 		_guard_t = 0.0
@@ -375,6 +391,8 @@ func _set_arguing(on: bool) -> void:
 		camp.huseyin.look_target = camp.hasan
 		if camp.huseyin.rig:
 			camp.huseyin.rig.emote("shrug")
+		if _sessiz:
+			return
 		# Soru ve cevap art arda (eskiden cevap bir sonraki tartışmada, 10 sn sonra geliyordu)
 		var pairs := [["D4A_HA_ARGUE_1", "D4A_HU_ARGUE_2"], ["D4A_HA_ARGUE_3", "D4A_HU_ARGUE_4"], ["D4A_HA_ARGUE_5", "D4A_HU_ARGUE_6"]]
 		var pr: Array = pairs[_argue_idx % pairs.size()]
@@ -479,6 +497,7 @@ func _confront() -> void:
 		return
 	_busy = true
 	_telsiz_sus = true
+	_sessiz = false
 	_dogrul()
 	player.frozen = true
 	if _bot_i >= 0:
@@ -524,9 +543,18 @@ func _confront() -> void:
 		player.select_item(c + 1)
 		await _wait(0.35)
 		player.hand_gesture("show")
+		# Yenen, içilen, koklanan, çevrilen eşya önce onların eline geçer; söz elindeyken söylenir (Hasan "Nohut ama kuru"
+		# dedikten sonra leblebi avucuna dökülüyor, "bir yudum" derken termos Tolga'da duruyordu)
+		var once := item in ["chickpeas", "cologne", "thermos", "cube"]
+		if once:
+			await _hand_over(item)
+			_item_cost(item)
 		await _guard_reaction(item)
-		_item_cost(item)
-		_hand_over(item)
+		if once:
+			player.select_item(0, false)
+		else:
+			_item_cost(item)
+			_hand_over(item)
 		Quests.menuden(hud, "guards", item)
 	if item in WORKING_ITEMS:
 		GameState.flags["guards_" + {"thermos": "break", "cube": "distracted", "tape": "taped"}[item]] = true
@@ -578,19 +606,45 @@ func _item_cost(item: String) -> void:
 
 ## Verilen eşya nöbetçinin elinde görünür (termos ikisinde, küp Hüseyin'de); Tolga'nın eli kumandaya döner.
 func _hand_over(item: String) -> void:
-	player.select_item(0, false)
 	if item in ["thermos", "cube"]:
-		var g: Soldier = camp.huseyin if item == "cube" else camp.hasan
-		if g and g.rig:
-			var m := Items.build(item)
-			m.scale = Vector3.ONE * 0.6
-			g.rig.hold_item(m, item == "cube", false)      # termos elde kendi çevresinde dönüp duruyordu
+		player.select_item(0, false)
+		if camp.hasan.rig == null:
+			return
+		var m := Handover.item_model(item)
+		if Stage.fast():
+			(camp.huseyin if item == "cube" else camp.hasan).rig.hold_item(m, item == "cube", false)
+			return
+		await Handover.pass_to(self, player, camp.hasan, m, item == "cube")
 	elif item in ["chickpeas", "cologne"]:
-		# Leblebi ve kolonya da eline uzanır: avuçlar/yer, kolonyayı koklar (eşya Tolga'nın elinden sessizce siliniyordu)
-		var g2: Soldier = camp.hasan if item == "chickpeas" else camp.huseyin
-		if g2 and g2.rig:
-			await Stage.reach(g2, Stage.player_arm(player), 0.4)
-			g2.emote("eat" if item == "chickpeas" else "sniff")
+		for g: Soldier in ([camp.hasan] if item == "chickpeas" else [camp.hasan, camp.huseyin]):
+			player.hand_gesture("pour" if item == "chickpeas" else "give")
+			await _wait(0.3)
+			await _uzanir(g)
+			g.emote("eat" if item == "chickpeas" else "sniff")
+			await _wait(0.5)
+	else:
+		player.select_item(0, false)
+
+
+## Nöbetçi elini Tolga'nın uzattığına götürür (Stage.reach varışta döner)
+func _uzanir(g: Soldier) -> void:
+	if g and g.rig:
+		await Stage.reach(g, Stage.player_arm(player), 0.4)
+
+
+## Küp ikizlerin arasında gidip gelir ("Sen çevir." "Hayır, sen." "Ver bana."), sonunda Hüseyin'de kalır
+func _kup_gecer(kimden: Soldier, kime: Soldier) -> void:
+	if Stage.fast() or kimden.rig == null or kime.rig == null or not is_instance_valid(kimden.rig._held):
+		return
+	var m := kimden.rig._held.get_child(0) as Node3D if kimden.rig._held.get_child_count() > 0 else null
+	if m == null:
+		return
+	await Stage.reach(kime, m.global_position, 0.25)
+	if not is_instance_valid(m) or not is_instance_valid(kime):
+		return
+	Audio.sfx("cloth", -16.0, 1.5)
+	kime.rig.hold_item(m, true, false)
+	kimden.rig.release_item()
 
 
 ## Yedek fes (cepten, Bölüm 2): Hüseyin takar; ikizler ilk kez kim kim olduğunu bilir, sevinçten Tolga'yı geçirirler
@@ -637,8 +691,24 @@ func _put_fez_on_huseyin() -> void:
 
 
 func _guard_reaction(item: String) -> void:
+	var i := 0
 	for line in GUARD_REACTIONS[item]:
+		if item == "chickpeas" and i == 1:      # "Bana da uzat"
+			_huseyin_de_yer()
 		await _say(line[0], line[1])
+		if item == "cube":
+			await _kup_gecer(camp.hasan if i % 2 == 0 else camp.huseyin, camp.huseyin if i % 2 == 0 else camp.hasan)
+		i += 1
+
+
+func _huseyin_de_yer() -> void:
+	if Stage.fast():
+		return
+	await _wait(0.9)
+	player.hand_gesture("pour")
+	await _uzanir(camp.huseyin)
+	if is_instance_valid(camp) and is_instance_valid(camp.huseyin):
+		camp.huseyin.emote("eat")
 
 
 func _guards_defeated(item: String) -> void:
@@ -711,6 +781,8 @@ func _escaped_4a() -> void:
 	if _busy:
 		return
 	_busy = true
+	_telsiz_sus = true
+	_sessiz = false
 	_outcome = "4a.1"
 	player.frozen = true
 	if _bot_i >= 0:
@@ -767,9 +839,84 @@ func _dishes() -> void:
 		kadri.give_tool("ladle")      # elinde kepçe, ocağın başında (kolları sarkık dimdik duruyordu)
 	await hud.fade_to(0.0, 0.6)
 	await _say("SPK_KADRI", "D4A_K_DISHES")
-	await _t("D4A_T_DISHES")
-	await _say("SPK_KADRI", "D4A_K_DISHES2")
+	if Stage.fast() or _sahanlar.size() < 3 or GameState.shots_dir != "":
+		await _t("D4A_T_DISHES")
+		await _say("SPK_KADRI", "D4A_K_DISHES2")
+	else:
+		await _yika(pile, kadri)
 	GameState.meet("kadri")         # bulaşıkta tanışıldı (12B'de "Kadri'yi tanımıyor" sayılıyordu)
+
+
+## "Önce bulaşık": Tolga kovanın başına çöker, üç isli sahanı ovar (A / D); sözler iş sürerken akar. Oyuncu bulaşığın
+## önünde üç söz dinleyip bölümü bitiriyordu, tek kap yıkanmıyordu.
+var _sahanlar: Array[Node3D] = []
+
+
+func _yika(pile: Node3D, kadri: Person) -> void:
+	var bitti := [false]
+	var soz := func() -> void:
+		await _t("D4A_T_DISHES")
+		await _say("SPK_KADRI", "D4A_K_DISHES2")
+		bitti[0] = true
+	player.select_item(0, false)
+	player.sit_view(true)
+	player.global_position = pile.global_transform * Vector3(0.25, 0.05, 2.2)
+	hud.set_objective(tr("UI_OBJ4A_DISHES"))
+	hud.set_prompt(GameState.tr_pad("UI_HINT4A_WASH"))
+	player.set_meta("bakis_tut", true)      # Kadri konuşurken eller işin başında kalır
+	const UST := Vector3(0.25, 0.62, 1.52)
+	var bak := pile.global_transform * Vector3(0.18, 0.62, 1.4)
+	player.face(bak)
+	soz.call()
+	for k in 3:
+		var sh := _sahanlar[k]
+		var r := 0.17 * (1.0 - 0.12 * k)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(sh, "position", UST, 0.55).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(sh, "rotation:x", 0.85, 0.55)
+		await tw.finished
+		var x := 0.0
+		var son := 0
+		var sayi := 0
+		var t := 0.0
+		while sayi < 6 and t < 8.0:
+			await get_tree().process_frame
+			if get_tree().paused:
+				continue
+			var dt := get_process_delta_time()
+			t += dt
+			x = move_toward(x, Input.get_axis("move_left", "move_right") * r * 0.7, dt * 0.95)
+			sh.position = UST + Vector3(-x * 0.15, -absf(x) * 0.12, 0)
+			sh.rotation.z = -x * 0.7
+			# Sol el kenarda, sağ el içini ovar
+			var kam := player.camera
+			var sol := kam.to_local(sh.to_global(Vector3(-r, 0.22 * (1.0 - 0.12 * k), 0.0)))
+			var sag := kam.to_local(sh.to_global(Vector3(x, 0.17, 0.04)))
+			var ek := kam.global_basis.inverse() * (sh.global_basis * Vector3(0, 0, -1)).normalized()
+			player.iki_tut(sol, ek, sag, kam.global_basis.inverse() * (sh.global_basis * Vector3(1, 0, -0.4)).normalized())
+			if absf(x) > r * 0.45 and int(signf(x)) != son:
+				son = int(signf(x))
+				sayi += 1
+				Audio.sfx("splash" if sayi % 3 == 0 else "cloth", -14.0 if sayi % 3 == 0 else -8.0, 1.4 + 0.05 * sayi)
+		if sh.get_child_count() > 1:
+			(sh.get_child(0) as Node3D).visible = false
+			(sh.get_child(1) as Node3D).visible = true
+		Audio.sfx("splash", -10.0, 1.2)
+		player.release_both()
+		var tw2 := create_tween().set_parallel()
+		tw2.tween_property(sh, "position", Vector3(-0.74, 0.3 + 0.075 * k, 1.5), 0.6).set_trans(Tween.TRANS_SINE)      # ters kapanır
+		tw2.tween_property(sh, "rotation", Vector3(PI, 0, 0), 0.6)
+		await tw2.finished
+		Audio.sfx("kick_metal", -20.0, 1.6)
+	hud.set_prompt("")
+	while not bitti[0]:
+		await get_tree().process_frame
+	player.remove_meta("bakis_tut")
+	player.sit_view(false)
+	hud.set_objective("")
+	player.face(kadri.global_position + Vector3(0, 1.5, 0))
+	kadri.emote("nod")
+	await _wait(1.2)
 
 
 ## Bulaşığın ardında Kadri'nin tentesi: tezgâhta ekmek ve sebze, altında çuval, fıçı ve odun; direkte fener.
@@ -831,8 +978,18 @@ func _bulasik_dagi(pile: Node3D) -> void:
 		var kp := Vector3([0.55, 0.8, 1.06, 1.33, 0.7, 1.2][t], 0.468, [0.62, 0.6, 0.63, 0.61, 0.88, 0.89][t])
 		Mutfak.kase_kule(kb, kp, [5, 3, 4, 2, 2, 3][t], rn, 1.05, true)
 	# Dizilmiş bakır sahanlar ve ıslak bez: yıkananlar kuruyor
+	_sahanlar.clear()
 	for i in 3:
-		Mutfak.esya(pile, "esya_kazan", Vector3(0.05 - i * 0.02, 0.0, 0.52 - i * 0.32), Vector3(0.36, 0.26, 0.36) * (1.0 - 0.12 * i), i * 80.0)
+		var sh := Node3D.new()
+		sh.position = Vector3(0.05 - i * 0.02, 0.0, 0.52 - i * 0.32)
+		pile.add_child(sh)
+		var olcu := Vector3(0.36, 0.26, 0.36) * (1.0 - 0.12 * i)
+		Mutfak.esya(sh, "esya_kazan", Vector3.ZERO, olcu, i * 80.0, {"doygunluk": 0.3, "ton": Color(0.4, 0.37, 0.35)})      # isli
+		var tm := Mutfak.esya(sh, "esya_kazan", Vector3.ZERO, olcu, i * 80.0) as Node3D
+		if tm:
+			tm.visible = false
+		_sahanlar.append(sh)
+	Mutfak.kalaslar(pile, [[Vector3(0.62, 0.035, 0.46), Vector3(-0.74, 0.02, 1.5), Color("7a5c3e")]])      # yıkananın konduğu tahta
 	kb.kur(pile, "Kaseler")
 	for q: Array in [[Vector3(-0.95, 0, -0.75), 0.36, Vector3.ZERO], [Vector3(0.85, 0.16, 0.1), 0.32, Vector3(88, 0, 0)], [Vector3(1.75, 0, -0.55), 0.4, Vector3.ZERO]]:
 		Mutfak.esya(pile, "esya_toprak_comlek", q[0], Vector3.ONE * float(q[1]), rn.randf() * 360.0, {"egim": q[2]})
@@ -1408,8 +1565,54 @@ func _tavuk_ortaya() -> void:
 	if not is_instance_valid(c):
 		return
 	Audio.sfx("chicken", -10.0, 1.1)
-	c.rotation.y = atan2(d.x, d.z)
-	Stage.reach(n, c.global_position + Vector3(0, 0.3, 0), 1.6, true)
+	# Niko'nun uzattığı kola uçar: yerde kalınca altyazının altında, görünmüyordu
+	await _tavuk_ucar(c, n.global_position - d * 0.32 + Vector3(0, 1.12, 0) - yan * 0.2, 0.5)
+	if not is_instance_valid(c) or n.rig == null:
+		return
+	_sinerji_ah = c._ah
+	c._ah = null             # gövdeyi zemine oturtan yardımcı, kolda iken susar
+	n.hold_item(c, false, false)
+	n.look_target = c
+
+
+var _sinerji_ah
+
+
+func _tavuk_ucar(c: Chicken, hedef: Vector3, sn: float) -> void:
+	c.flapping = true
+	Audio.sfx("whoosh_fly", -14.0, 1.5)
+	var a := c.global_position
+	var tw := create_tween()
+	tw.tween_method(func(f: float) -> void:
+		if is_instance_valid(c):
+			c.global_position = a.lerp(hedef, f) + Vector3(0, sin(f * PI) * 0.35, 0), 0.0, 1.0, sn)
+	await tw.finished
+	if is_instance_valid(c):
+		c.flapping = false
+
+
+## "...Seni seçmiş": tavuk Niko'nun kolundan atlayıp Tolga'nın peşine takılır
+func _tavuk_secer() -> void:
+	var c := sinerji
+	if not is_instance_valid(c):
+		return
+	var n: Person = walls.niko
+	if n.is_ancestor_of(c):
+		var gt := c.global_transform
+		c.get_parent().remove_child(c)
+		walls.add_child(c)
+		c.global_transform = Transform3D(Basis(Vector3.UP, gt.basis.get_euler().y), gt.origin)
+		n.release_item()
+		n.look_target = player
+		var p := player.global_position
+		var d := p - gt.origin
+		d.y = 0.0
+		var in_ := p - d.normalized() * 0.55 + d.normalized().cross(Vector3.UP) * 0.5
+		await _tavuk_ucar(c, Vector3(in_.x, SeaWalls.QUAY_Y, clampf(in_.z, SeaWalls.WALL_Z + 0.4, SeaWalls.QUAY_Z - 0.3)), 0.55)
+		if not is_instance_valid(c):
+			return
+		c._ah = _sinerji_ah
+	c.follow = player
 
 
 ## Niko'nun elindeki eşya (yay, kandil) bırakılır
@@ -1445,8 +1648,7 @@ func _gate() -> void:
 	if GameState.flags.get("sinerji", false):
 		await _tavuk_ortaya()
 		await _say("SPK_NIKO", "D4B_N_CHICKEN")
-		if is_instance_valid(sinerji):
-			sinerji.follow = player
+		_tavuk_secer()
 	# Eşya göster (isteğe bağlı)
 	var keys: Array = []
 	for id in GameState.bag:
@@ -1578,7 +1780,7 @@ func _sokak_y(z: float, x := SeaWalls.GATE_X) -> float:
 ## Kapıdan girince yürünen sokak: taş döşeme, iki yanda gerçek Bizans evleri, sonunda alçak bahçe duvarı ve ardında yamaç
 ## boyu şehir. Yalnız bu sahnede kurulur (tek haritalı bölümlerin kendi şehri var); yerine düşen rastgele evler kaldırılır.
 func _sokak_kur() -> void:
-	_sokak_yeri_ac(Rect2(0.0, -37.0, 34.0, 31.0))
+	_sokak_yeri_ac(Rect2(-14.0, -58.0, 62.0, 52.0))
 	var kok := Node3D.new()
 	kok.name = "KapiArdi"
 	walls.add_child(kok)
@@ -1594,11 +1796,21 @@ func _sokak_kur() -> void:
 	const SAG := SeaWalls.GATE_X + 3.6
 	for e: Array in [[1, SOL, -10.15, 1.0], [8, SOL, -15.75, 1.0], [2, SOL, -21.4, 1.0], [10, SAG, -11.15, -1.0], [7, SAG, -17.25, -1.0], [3, SAG, -22.85, -1.0]]:
 		_sokak_evi(kok, e[0], Vector2(e[1], e[2]), PI / 2.0 * float(e[3]))
+	# Bahçe duvarının ardındaki ilk üç sıra da gerçek ev (15 m ötede kaba uzak ev duruyordu); Niko'nun gösterdiği yönde yamaç açık
+	for e: Array in [[4, 1.5, -33.5, 0.06, 0], [9, 19.8, -33.0, -0.05, 0], [6, 27.4, -34.5, 0.04, 1], [2, 35.5, -34.0, -0.06, 1], [8, -4.0, -42.0, 0.08, 1], [10, 15.6, -43.0, 0.03, 1], [1, 23.0, -43.5, -0.04, 1],
+			[7, 31.5, -44.0, 0.05, 1], [3, -9.0, -52.0, 0.05, 1], [9, 12.5, -53.0, -0.04, 1], [4, 20.5, -53.5, 0.05, 1], [6, 29.0, -54.0, -0.05, 1]]:
+		_sokak_evi(kok, e[0], Vector2(e[1], e[2]), e[3], e[4])
 	# Sokağın sonu: kuru taş bahçe duvarı; ardında yamaç
 	var dv := Node3D.new()
 	dv.position = Vector3(SOKAK_X, _sokak_y(SOKAK_Z1) + SOKAK_TAS - 0.03, SOKAK_Z1)
 	kok.add_child(dv)
 	IstBitkiYama.build_bahce_duvari(dv, 0.5, 0, 7.4, false, false)
+	for m: Node in dv.find_children("*", "MeshInstance3D", true, false):      # gündüz için açık renk: gecede badana gibi parlıyordu
+		var dm := (m as MeshInstance3D).get_active_material(0) as StandardMaterial3D if (m as MeshInstance3D).mesh else null
+		if dm:
+			var koyu := dm.duplicate() as StandardMaterial3D
+			koyu.albedo_color = Color(0.5, 0.46, 0.4)
+			(m as MeshInstance3D).material_override = koyu
 	Mutfak.kati(kok, Vector3(7.6, 2.4, 0.2), dv.position + Vector3(0, 1.2, 0))
 	# Fenerler: duvara çakılı demir kolda; ışıkları gölgesiz
 	for f: Array in [[SOL, -12.85, 1.0], [SAG, -19.9, -1.0]]:
@@ -1621,7 +1833,7 @@ func _sokak_kur() -> void:
 	hektor.shut_eyes(100000.0)
 
 
-func _sokak_evi(kok: Node3D, tur: int, on: Vector2, yaw: float) -> void:
+func _sokak_evi(kok: Node3D, tur: int, on: Vector2, yaw: float, lod := 0) -> void:
 	const TIP := "sira"
 	var v := IstEvler.eski_sayi() + tur * IstEvler.BICIM
 	for b in IstEvler.BICIM:      # yan merdiveni olmayan biçim: evler bitişik
@@ -1631,12 +1843,15 @@ func _sokak_evi(kok: Node3D, tur: int, on: Vector2, yaw: float) -> void:
 			break
 	var d := IstEvler.dims(v)      # cephe, saçak, derinlik
 	var don := Basis(Vector3.UP, yaw)
-	var c := Vector3(on.x, _sokak_y(on.y) + SOKAK_TAS + 0.05, on.y) - don * Vector3(0, 0, d.z * 0.5)
+	var c := Vector3(on.x, _sokak_y(on.y, on.x) + SOKAK_TAS + 0.05, on.y) - don * Vector3(0, 0, d.z * 0.5)
 	var mi := MeshInstance3D.new()
 	mi.name = "KapiArdiEv"
-	mi.mesh = IstEvler.mesh(v, TIP, 0)
+	mi.mesh = IstEvler.mesh(v, TIP, lod)
 	mi.transform = Transform3D(don, c)
 	kok.add_child(mi)
+	if on.y < SOKAK_Z1:      # duvarın ardı: oraya gidilmez; yamaçta arka ucu gömülü, öndeki boşluğu subasman kapatır
+		Props.set_pattern(Props.solid(kok, Vector3(d.x + 0.1, 1.6, d.z + 0.1), c + Vector3(0, 0.03 - 0.8, 0), Color.WHITE, Vector3(0, rad_to_deg(yaw), 0)), Color("8c8272"), "rubble")
+		return
 	var govde := StaticBody3D.new()
 	govde.set_meta("no_climb", true)
 	mi.add_child(govde)
@@ -1945,8 +2160,12 @@ func _kapi_isiklari(yanik: bool) -> void:
 			create_tween().tween_method(func(v: float) -> void:
 				if is_instance_valid(l):
 					l.set_meta("base", v), 0.02 if yanik else asil, asil if yanik else 0.02, 0.5)
+	# Meşalenin alevi de söner (ışığı kısılıp alevi yanmaya devam ediyordu)
+	for m: Array in Night._mesaleler:
+		if is_instance_valid(m[0]) and is_instance_valid(m[1]) and walls.is_ancestor_of(m[0]) and (m[1] as Node3D).global_position.distance_to(kapi) < 9.0:
+			(m[0] as Node3D).visible = yanik
 	for f: Node in walls.get_children():
-		if not (f is Node3D) or (f as Node3D).global_position.distance_to(kapi) > 9.0 and not String(f.name).begins_with("MesaleAlevi"):
+		if not (f is Node3D) or (f as Node3D).global_position.distance_to(kapi) > 9.0:
 			continue
 		if f.has_meta("asili_fener"):
 			for p: Node in f.get_children():
@@ -1954,8 +2173,6 @@ func _kapi_isiklari(yanik: bool) -> void:
 					(p as MeshInstance3D).material_override = DON._cam_mat(yanik)
 				elif p.name != &"Demir":
 					(p as Node3D).visible = yanik
-		elif String(f.name).begins_with("MesaleAlevi"):
-			(f as Node3D).visible = yanik
 	var kd := _niko_elinden("lamp")
 	if kd:
 		for p: Node in kd.find_children("*", "", true, false):

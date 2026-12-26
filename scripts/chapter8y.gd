@@ -2516,8 +2516,10 @@ func _havluyu_dayar() -> void:
 	yer.y = _gy(yer.x, yer.z)
 	var hedef := Transform3D(Basis(Vector3.UP, PI), yer) * Towel.DAYAK_SIRIK
 	if not Stage.fast():
-		_don(yer + Vector3(0, 0.7, 0), 0.6)
-		await _wait(0.6)
+		await Stage.walk_player(player, yer, 1.25, yer + Vector3(0, 0.8, 0))      # fıçının yanına varır: sırık eliyle dayanır
+		player.frozen = true
+		_don(yer + Vector3(0, 0.8, 0), 0.4)
+		await _wait(0.4)
 	var p := _pole
 	_pole = null
 	if _pole_tw and _pole_tw.is_valid():
