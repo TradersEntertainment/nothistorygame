@@ -430,9 +430,12 @@ func _update_objective() -> void:
 		if _el.is_empty():
 			hud.set_objective(line, (_yerde[0]["d"] as Node3D).global_position + Vector3(0, 0.35, 0), 0.0)
 			return
+	var kural := false      # iki konulu dosyada renk kuralı bir kez yazılır
 	for i in _el:
 		if i in KONULU:
-			line += "\n" + tr("UI_OBJ10A_KONU") % _konu(i)
+			var konu := tr("UI_OBJ10A_KONU") % _konu(i)
+			line += "\n" + (konu.get_slice(" · ", 0) if kural else konu)
+			kural = true
 		else:
 			line += "\n" + tr("UI_OBJ10A_HOLD") % _konu(i)
 	# Elde dosya yokken masayı göster; rafı bulmak (renk eşleştirme) oyuncuda
@@ -1626,9 +1629,11 @@ func _imza_at(nusha: Node3D) -> void:
 	tw.tween_property(nusha, "rotation", Vector3(-0.22, 0.06, 0.02), 0.6)
 	tw.tween_property(nusha, "scale", Vector3.ONE, 0.6)
 	_kalem_koy(belge, kl, 0.0, 0.03)
-	await tw.finished
-	if not is_inside_tree():
-		return
+	while tw.is_running():      # eller kâğıtla birlikte gelir: istem çıktığında kalem elde
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		_yazan_eller(nusha, kl)
 	nihat.look_target = player
 	var u := 0.0
 	var soz := [false]

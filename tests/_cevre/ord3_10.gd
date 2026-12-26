@@ -31,7 +31,7 @@ func k(oo, ch, p) -> void:
 		await gecis()
 		return
 	if OS.get_environment("ORD3P") in ["3", "4"]:      # son denetim: elde tepsi, sonra perde
-		o.n = 200 if OS.get_environment("ORD3P") == "3" else 300
+		o.n = 200 if OS.get_environment("ORD3P") == "3" else maxi(300, int(OS.get_environment("ORD3N")))
 		await tepsi(ch)
 		await gecis(false)
 		return

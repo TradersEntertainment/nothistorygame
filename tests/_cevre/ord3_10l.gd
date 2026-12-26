@@ -125,7 +125,7 @@ func _sulh() -> void:
 	await o.bas("interact")
 	await o.seri("yemek", 6, 1.1)
 
-## Çöküş ve kurtarma, kazı beklenmeden: sahne açılınca doğrudan bölümün çöküşü çağrılır
+## Çöküş ve kurtarma: üç desteksiz kazma (planksız tünelde, oyundaki yerinde)
 func _cokus_kisa(yeni := true) -> void:
 	if yeni:
 		await o.yeni("10l", {9: "9.7"})
@@ -137,9 +137,11 @@ func _cokus_kisa(yeni := true) -> void:
 	await o.bak(ch.dragan.global_position + Vector3(0, 1.3, 0))
 	await o.bas("interact")
 	await o.kadar(func(): return ch.phase == "free" and not ch._acilis, 40.0)
-	await o.git(ch._face.global_position + Vector3(0, 0, 1.9), 6.0, false, 0.4)
+	await kaz()
+	await kaz()
+	await kufe()
 	o.gec = false
-	ch._collapse()
+	await kaz()      # desteksiz üçüncü kazma: tavan iner
 	await o.seri("cokus", 7, 0.45)
 	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_N_DIG_1", 30.0)
 	await o.seri("nihat", 3, 1.2)
@@ -160,7 +162,7 @@ func k(oo, c, p) -> void:
 		await o.bak(ch.dragan.global_position + Vector3(0, 1.3, 0))
 		await o.bas("interact")
 		await o.kadar(func(): return ch.phase == "free", 30.0)
-		o.n = 300
+		o.n = maxi(300, int(OS.get_environment("ORD3N")))
 		await _yuze()
 		await o.kadar(func(): return not ch._acilis, 15.0)
 		await kaz()

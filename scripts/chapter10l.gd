@@ -20,6 +20,8 @@ const DIG_TIME := 1.4        # bir kazının (2 m) tamı; vuruşlar bunu paylaş
 const Moloz := preload("res://scripts/level/moloz.gd")
 const DarGecit := preload("res://scripts/npc/dar_gecit.gd")
 const ToprakDok := preload("res://scripts/level/toprak_dok.gd")
+const Ekmek := preload("res://scripts/level/ekmek.gd")
+const TepsiTasi := preload("res://scripts/player/tepsi_tasi.gd")
 
 var _pick: Node3D
 var player: Player
@@ -1743,9 +1745,11 @@ func _work(is_no: int) -> void:
 				_unsupported = 0
 				_candle -= 0.5
 				_update_objective()
+				hud.set_objective(tr("UI_CH10L_SUPPORT"))      # dikme çakılırken sıradaki iş (küfe) yazıyordu
 				_dragan_no += 1      # küreği bırakır
 				await _hammer_support(_progress, once)
 				player.frozen = false
+				_update_objective()
 				await _kisa("D10L_D_SUPPORT" if "tape" in GameState.bag else "D10L_D_SUPPORT_PLAIN")   # bant çantada yoksa bant şakası yok
 				_dragan_gelir(_face.position.z + 2.8)
 		2:
@@ -2053,6 +2057,8 @@ func _delik_ac(h: Vector3) -> ShaderMaterial:
 	return m
 
 
+const GOCUK := Vector3(2.9, 1.5, 1.7)      # yığın: oyuncunun kaç m ardında, yarıçapı, boyu
+
 ## Tavan iner: Dragan kuyu tarafına kaçar, arkasından toprak ve kesek iki yana ve dönüş yoluna dolar (tünel sapasağlam
 ## duruyordu, Dragan da yanı başında dikiliyordu). Nihat'ın ineceği ön taraf boş kalır
 func _gocuk() -> void:
@@ -2071,14 +2077,15 @@ func _gocuk() -> void:
 		if k >= 19:
 			x = signf(x) * rng.randf_range(0.85, 1.15)
 		var c := ToprakDok.parca(self, Vector3(rng.randf_range(0.35, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.35, 0.8)), Vector3(x, 2.5, z), rng.randf_range(0.18, 0.42))
-		var son := Vector3(x, rng.randf_range(0.1, 1.9) if k < 19 else 0.12, z)
+		var uzak := Vector2(x, z - pz - GOCUK.x).length() / GOCUK.y      # yığının yüzüne yarı gömülü durur (havada kalıyordu)
+		var son := Vector3(x, 0.12 + (GOCUK.z * Moloz._kabarti(uzak, GOCUK.y) if uzak < 1.0 else 0.0), z)
 		var ct := create_tween().set_parallel()
 		ct.tween_property(c, "global_position", son, rng.randf_range(0.3, 0.75)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD).set_delay(rng.randf_range(0.0, 0.5))
 		ct.tween_property(c, "rotation_degrees", Vector3(rng.randf_range(-50, 50), rng.randf_range(-90, 90), rng.randf_range(-50, 50)), 0.8)
 	for k in 3:
 		Vfx.dust(self, Vector3(rng.randf_range(-0.7, 0.7), 1.3, pz + 2.4 + k * 0.5), 1.0)
 	await get_tree().create_timer(0.6, false).timeout
-	var d := Moloz.dolgu(self, Vector3(0, 0, pz + 2.9), 1.5, 1.7, Color("866545"), 40, 12)
+	var d := Moloz.dolgu(self, Vector3(0, 0, pz + GOCUK.x), GOCUK.y, GOCUK.z, Color("866545"), 40, 12)
 	(d.get_child(0) as MeshInstance3D).material_override = Lagim.mat_topak(0.22)      # tünelin toprağı (deri gibi parlak kızıl tepeydi)
 	d.scale = Vector3(1, 0.05, 1)
 	create_tween().tween_property(d, "scale", Vector3.ONE, 0.5)
@@ -2349,6 +2356,7 @@ func _drop_pick() -> void:
 ## taşsız yerde; her şeyi biri eliyle koyar: bezi, zeytini, testiyi ve mumu Grant, peyniri Dragan, ekmeği Tolga (leblebi
 ## yolunda ekmek de Dragan'dan)
 const SOFRA := Vector3(0.0, 0.0, -SEG * GOAL - 3.05)
+const SOMUN_TUT := {"kase": "-", "kenar": 0.085, "el_alt": 0.05, "alcak": 0.24, "onde": 0.46, "gelis": 0.7}      # iki avuçta somun
 var _sofra_hazir := false
 var _somun: Node3D            # ikiye bölünmüş somunun oyuncuya yakın yarısı
 
@@ -2388,39 +2396,40 @@ func _spread(leb := false) -> void:
 		Lagim.alev(mum, Vector3(0, 0.128, 0), 1.0, 0.85, 3.2)
 		Lagim._kaydet(mum)
 		_koy(grant, _parca("testi"), y + Vector3(-0.42, 0, -0.22))
-		_somun = _parca("yarim")
+		_somun = _parca("yarim_sol")
 		var oteki := _parca("yarim")
 		if leb or Stage.fast():
-			await _koy(dragan, oteki, y + Vector3(-0.19, 0, 0.10))
-			await _koy(dragan, _somun, y + Vector3(-0.36, 0, 0.12))
-		else:      # "Prim: bir somun ekmek"
+			await _koy(dragan, oteki, y + Vector3(-0.17, 0, 0.12))
+			await _koy(dragan, _somun, y + Vector3(-0.23, 0, 0.14))
+		else:      # "Prim: bir somun ekmek": kuşağından çıkarır, sofraya yürür, ikiye böler, bırakır
+			player.frozen = true
 			var ek := Node3D.new()
-			ek.set_meta("tut_kip", "yok")
 			ek.add_child(oteki)
 			ek.add_child(_somun)
-			oteki.position.x = 0.085
-			_somun.position.x = -0.085
-			player.hold_model(ek)
-			ek.position = Vector3(0.0, -0.62, -0.36)      # kuşağından çıkarır, iki avucunda uzatır
-			ek.create_tween().tween_property(ek, "position", Vector3(0.0, -0.25, -0.5), 0.5).set_trans(Tween.TRANS_SINE)
-			player.avuclarla(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), ek)
-			await _wait(1.0)
-			var g := ek.global_transform
-			player.camera.remove_child(ek)
 			add_child(ek)
-			ek.global_transform = g
-			player.duck(0.6, 0.55)
-			var tw := create_tween().set_trans(Tween.TRANS_SINE)
-			tw.tween_property(ek, "global_transform", Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.275, 0, 0.11)), 0.6)
-			await _wait(0.38)
-			player.release_both()
-			await _wait(0.24)
+			ek.global_transform = player.camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.62, -0.3))
+			var el: Node = TepsiTasi.kur(player, ek, SOMUN_TUT)
+			var son := Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.20, 0, 0.27))
+			await Stage.walk_player(player, SOFRA + Vector3(-0.1, 0, 0.98), 0.0, son.origin + Vector3(0, 0.45, 0), 2.5)
+			await _wait(0.35)
+			Audio.sfx("paper_tear", -14.0, 0.62)
+			var bol := ek.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			for q: Array in [[oteki, 1.0], [_somun, -1.0]]:
+				bol.tween_property(q[0], "position:x", 0.032 * float(q[1]), 0.3)
+				bol.tween_property(q[0], "rotation:z", -0.16 * float(q[1]), 0.3)
+			await _wait(0.6)
+			player.duck(0.85, 1.0)
+			player.face(son.origin)
+			for q: Array in [[oteki, 1.0], [_somun, -1.0]]:
+				(q[0] as Node3D).create_tween().tween_property(q[0], "rotation:z", 0.0, 0.7)
+			await el.koy(self, son, 0.75)
 			for n: Node3D in [oteki, _somun]:
 				var ng := n.global_transform
 				ek.remove_child(n)
 				add_child(n)
 				n.global_transform = ng
 			ek.queue_free()
+			player.frozen = false
 			Audio.sfx("cloth", -14.0, 1.3)
 		for k: Person in [grant, dragan] + _kazmacilar:
 			k.set_activity("sit_ground")
@@ -2474,17 +2483,13 @@ static func _parca(ad: String) -> Node3D:
 	var d := Transform3D.IDENTITY
 	match ad:
 		"yarim":
-			# Köy ekmeği: altı yassı, kabarık; üstü koyu kabuk, kesiklerinden içi görünür (dümdüz turuncu, köşeli toptu)
-			o.torna(d, [[0.0, 0.0], [0.078, 0.0], [0.092, 0.005], [0.101, 0.014], [0.105, 0.025], [0.104, 0.036]], Color("a8763f"), 30)
-			o.torna(d, [[0.104, 0.036], [0.099, 0.047], [0.089, 0.058], [0.074, 0.067], [0.055, 0.074], [0.030, 0.079], [0.0, 0.081]], Color("8a5a2e"), 30)
-			for k: float in [-1.0, 0.0, 1.0]:
-				var ust := func(t: float) -> Vector3:
-					var v := Vector3(k * 0.042 + 0.012 * t, 0.0, t * 0.058)
-					return v + Vector3(0, 0.081 * sqrt(1.0 - v.length_squared() / 0.0135) + 0.0005, 0)
-				for q in 5:
-					o.boru(ust.call(-1.0 + q * 0.4), ust.call(-0.6 + q * 0.4), 0.0075 - 0.0016 * absf(q - 2.0), Color("d9bd8a"), "mat", 7)
+			return Ekmek.kur("yarim")
+		"yarim_sol":
+			return Ekmek.kur("yarim", 0.72, PI)
+		"ceyrek":
+			return Ekmek.kur("ceyrek", 0.72, PI)
 		"lokma":
-			o.torna(d, [[0.0, 0.0], [0.030, 0.002], [0.040, 0.016], [0.030, 0.034], [0.012, 0.040], [0.0, 0.040]], Color("c89048"), 12)
+			return Ekmek.kur("ceyrek", 0.42, 0.4)
 		"peynir":
 			o.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 0.030, 0)), Vector3(0.15, 0.065, 0.11), 0.014, Color("efe6c8"))
 			o.kutu(Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.12, 0.014, -0.08)), Vector3(0.09, 0.028, 0.07), 0.010, Color("efe6c8"))
@@ -2506,11 +2511,12 @@ static func _parca(ad: String) -> Node3D:
 ## Oyuncunun kopardığı parça: yakın yarı küçülür, lokma elinde; toplar gürlerken ağzına götürür
 func _yari_al() -> void:
 	if is_instance_valid(_somun):
-		_somun.create_tween().tween_property(_somun, "scale", Vector3(0.68, 0.9, 0.74), 0.15)
+		for c in _somun.get_children():
+			c.queue_free()
+		_somun.add_child(_parca("ceyrek"))      # yarının yarısı oyuncunun elinde
 	Audio.sfx("paper_tear", -16.0, 0.7)
 	var l := _parca("lokma")
 	player.hold_model(l)
-	l.scale = Vector3.ONE * 1.25
 	l.position = Vector3(0.13, -0.1, -0.44)      # konuşma kutusunun üstünde, görünür yerde
 	l.rotation = Vector3(0.3, 0.4, 0.2)
 	await _wait(2.6)
