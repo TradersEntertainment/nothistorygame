@@ -4,11 +4,13 @@ extends Node3D
 ## Kur: TopYatagi.kur(top, namlu, {"muylu_z": 0.475}) — namlu, muylunun ekseninde dönen düğüm (top'un çocuğu, yatağın tabanı y = 0)
 ## Ayar: muylu_z (milin namlu yerelindeki z'si) · kuyruk (namlu kuyruğunun altı, namlu yerelinde) · renk, koyu, ip (renkler) ·
 ##      olcek (namlu 1,84 m'den büyükse yatak da o oranda büyür ve muylunun altına kendisi oturur; EsyaModel.top_kucuk bunu verir) ·
+##      namluya "Falya" düğümü de konur: fitilin değdiği deliğin ağzı (CannonCrew.falya, FitilCubugu "aim") ·
 ##      eskiyi_kaldir (top'un namludan başka çocukları silinir) · MUYLU_Y dışında duran namlu için yatak o kadar yükselir
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const MUYLU_Z0 := -0.275      # milin yatağın ortasına göre yeri
 const MUYLU_Y := 0.7           # milin tabandan yüksekliği: ölçüler buna göre
+const FALYA := Vector3(0, 0.178, 0.745)      # fitil deliğinin ağzı, muylu ekseninden (olcek 1; esya_top_namlu_kucuk'tan ölçüldü)
 const MESE := Color("5e4630")
 const KOYU := Color("4c3826")
 const IP_RENK := Color("9a8052")
@@ -35,6 +37,11 @@ static func kur(top: Node3D, p_namlu: Node3D, ayar := {}) -> Node3D:
 		var o: float = ayar["olcek"]
 		n.scale = Vector3.ONE * o
 		n.kuyruk = Vector3(0, -0.186, 0.745) * o
+		if not p_namlu.has_node("Falya"):
+			var f := Node3D.new()
+			f.name = "Falya"
+			f.position = FALYA * o
+			p_namlu.add_child(f)
 		n.position = p_namlu.position - Vector3(0, MUYLU_Y, MUYLU_Z0) * o
 		n._yap(MUYLU_Z0, ayar.get("renk", MESE), ayar.get("koyu", KOYU), ayar.get("ip", IP_RENK))
 		return n

@@ -681,10 +681,12 @@ func _setup_gun_crew() -> void:
 	gun_crew.yaw_limit = 20.0
 	gun_crew.on_ground = _dosemeye_dustu
 	gun_crew.tas_hedef = true      # dolu taş gülle: alevle patlamaz, kırılır
-	gun_crew.falya = Node3D.new()
-	gun_crew.falya.position = Vector3(0, 0.24, MUYLU_Z + 0.3)
+	gun_crew.falya = gun_crew.pivot.get_node_or_null("Falya")      # yerini top yatağı bilir (level/top_yatagi.gd)
 	gun_crew.gulle_r = GULLE_R      # gülle namlunun deliğine girecek boyda (26 santimdi, delik 18)
-	gun_crew.pivot.add_child(gun_crew.falya)
+	if gun_crew.falya == null:
+		gun_crew.falya = Node3D.new()
+		gun_crew.falya.position = Vector3(0, 0.2, MUYLU_Z + 0.27)
+		gun_crew.pivot.add_child(gun_crew.falya)
 	gun_crew.on_help = _usta_adim
 	gun_crew.on_aim = _topu_sur
 	gun_crew.before_fire = _fitil_ver

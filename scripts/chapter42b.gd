@@ -656,8 +656,11 @@ func _halkaya_yuru() -> void:
 	hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), giust, 1.9)      # kılıç daha yok: önce halkaya
 	if GameState.autotest:
 		player.global_position = yard.at(Vector3(-0.6, 0.05, 7.0))
+	else:
+		_halkada_bitir()
+		_leon_sehpaya()
 	_giust_onden()
-	await hud.say_chain([["SPK_TOLGA", "D42B_T_01"], ["SPK_GIUST", "D42B_H_02"]])
+	await hud.say_chain([["SPK_TOLGA", "D42B_T_01"], ["SPK_GIUST", "D42B_H_02", _leon_cagir]])
 	_leon_isi()
 	await hud.say_chain([["SPK_LEON", "D42B_P_HELLO"], ["SPK_TOLGA", "D42B_T_02"]])
 	giust.emote("point")
@@ -671,9 +674,41 @@ func _halkaya_yuru() -> void:
 	await Stage.settle(giust)
 
 
+## Oyuncu halkaya girince "halkaya gir" yazısı kalkar (söz sürerken bitmiş işi gösteriyordu)
+func _halkada_bitir() -> void:
+	var yer := yard.at(TrainingYard.RING)
+	while phase == "walk" and not _leon_basladi:
+		if Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < TrainingYard.RING_R - 0.4:
+			hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_GIUST"), giust, 1.9)
+			return
+		await get_tree().process_frame
+
+
+## Leon çağrılmadan sehpanın başına geçer: adı söylenince kılıcı bekletmeden getirir
+func _leon_sehpaya() -> void:
+	await Stage.approach(leon, yard.at(Drill.SEHPA_ONU), 0.0, 1.5)
+	if not _leon_basladi:
+		Stage.face(leon, giust.global_position)
+
+
+const LEON_CAGRI := 0.7                             # "Leon!" sözün bu saniyesinde biter
+var _leon_basladi := false
+
+func _leon_cagir() -> void:
+	if Stage.fast():
+		return
+	await get_tree().create_timer(LEON_CAGRI, false).timeout
+	_leon_isi()
+
+
 func _leon_isi() -> void:
+	if _leon_basladi:
+		return
+	_leon_basladi = true
+	await Stage.settle(leon)
 	await drill.kilic_getir()
-	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+	if phase == "walk":
+		hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
 	await get_tree().create_timer(0.8, false).timeout
 	await drill.kendi_kilici()
 
@@ -769,8 +804,7 @@ func _push_drill() -> void:
 	# Son iş halkada: oyuncu iskeleden kendisi iner
 	hud.set_objective(tr("UI_OBJ_TALIM_DON"), leon, 1.9)
 	Stage.approach(giust, yard.at(GIUST_AT), 0.0, 1.9)
-	await drill.varinca(TrainingYard.PARTNER + Vector3(0, 0, 2.9), 2.6)
-	hud.set_objective("")
+	await drill.yaklas(leon, 2.6, func() -> void: hud.set_objective(""))      # işaret onun üstünde: hangi yanından gelinirse gelinsin
 	await Stage.settle(giust)
 
 

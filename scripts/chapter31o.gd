@@ -1395,7 +1395,14 @@ func _seyhe_yuru() -> void:
 	dervish.look_target = null
 	var son := SEYH_YERI + Vector3(0.1, 0, -2.2)      # şeyhin öbür yanı (geliş yolunun üstünde durup yüzüyle ekranı kapatıyordu)
 	var w: Walker = null
+	var vardi := false
 	while _flat_d(player.global_position, aksem.global_position) > 3.6 or hud.chain_busy():
+		if vardi != (_flat_d(player.global_position, aksem.global_position) <= 3.6):      # varınca yazı kalkar, uzaklaşırsa geri gelir
+			vardi = not vardi
+			if vardi:
+				hud.set_objective("")
+			else:
+				hud.set_objective(tr("UI_OBJ31O_SEYH"), aksem, 1.9)
 		var geride := _flat_d(player.global_position, dervish.global_position) > 7.0 \
 			and _flat_d(player.global_position, son) > _flat_d(dervish.global_position, son)
 		if w != null and not is_instance_valid(w):
@@ -1930,9 +1937,11 @@ func _scaffold_phase() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ31O_USTA"), carpenter, 1.9)
 	hud.say_chain([["SPK_NIHAT", "D31O_N_05"]])
-	while (not GameState.autotest and _flat_d(player.global_position, carpenter.global_position) > 3.4) or hud.chain_busy():
+	while not GameState.autotest and _flat_d(player.global_position, carpenter.global_position) > 3.4:
 		await get_tree().process_frame
-	hud.set_objective("")
+	hud.set_objective("")      # varınca biter (söz bitene dek "yanına git" yazıyordu)
+	while hud.chain_busy():
+		await get_tree().process_frame
 	player.frozen = true
 	await hud.say("SPK_SOLDIER", "D31O_CARP_01")
 	if GameState.autotest:
