@@ -150,6 +150,7 @@ var _fez_key_t := 0.0
 var scanner_screen: MeshInstance3D
 const Tarayici := preload("res://scripts/player/tarayici.gd")
 var tarayici: Tarayici           # Nihat'ın tarayıcısı: ekran, yakınlık bipi, G ile dalga, cep
+var kalkan: Node                 # kendini koruma: kalkan kaldırma, nişancıya karşı yana atılma (scripts/player/kalkan.gd)
 ## Elde tutulan: 0 = Telsiz-Kumanda, 1..5 = çantadaki eşya. Bölüm betiği item_handler ile
 ## bir eşya-karakter eşleşmesini kendisi işleyebilir (true dönerse genel tepki oynamaz).
 var held := 0
@@ -209,6 +210,9 @@ func _ready() -> void:
 
 	his = HareketHis.new(self)
 	add_child(his)
+	kalkan = (load("res://scripts/player/kalkan.gd") as GDScript).new(self)
+	kalkan.name = "Kalkan"
+	add_child(kalkan)
 	_ray = RayCast3D.new()
 	_ray.target_position = Vector3(0, 0, -2.4)
 	_ray.collision_mask = 2
@@ -645,7 +649,7 @@ func _fizik_adim(delta: float) -> void:
 				_nihat_wall()
 	else:
 		_zipla_tampon = 0.0
-	var speed := (RUN if Input.is_action_pressed("sprint") else WALK) * speed_mult * _wound_mult()
+	var speed := (RUN if Input.is_action_pressed("sprint") else WALK) * speed_mult * _wound_mult() * float(kalkan.hiz())
 	if _stagger > 0.0:
 		_stagger = maxf(0.0, _stagger - delta)
 		speed *= lerpf(1.0, 0.3, clampf(_stagger / 0.5, 0.0, 1.0))
@@ -2152,11 +2156,16 @@ func down(telsiz := true) -> void:
 		var tw := create_tween()
 		# Merdivende yere inmez: basamağa yığılır
 		tw.tween_property(self, "eye_height", 0.45 if ladder == null else EYE - 0.4, 0.35).set_ease(Tween.EASE_IN)
-	if hud and hud.has_method("fade_to"):
+	# Yakında dost varsa kararmaz: koşup gelir, geriye çeker (scripts/player/dusus.gd); yoksa eski kızıl kararma
+	var dost: Node = load("res://scripts/player/dusus.gd").kur(self) if telsiz and not GameState.autotest else null
+	if dost == null and hud and hud.has_method("fade_to"):
 		await hud.fade_to(0.85, 0.5, Color(0.25, 0.0, 0.0))
 	if telsiz and hud and hud.has_method("bark"):
 		hud.bark("SPK_NIHAT", "D_DOWNED_N_%d" % (1 + (downs - 1) % 3), 3.0)
-	await get_tree().create_timer(1.2 if not GameState.autotest else 0.3, false).timeout
+	if dost != null:
+		await dost.bitti
+	else:
+		await get_tree().create_timer(1.2 if not GameState.autotest else 0.3, false).timeout
 	if not is_inside_tree():
 		return
 	Audio.stinger("heart")
@@ -3801,6 +3810,8 @@ func _start_minigame(id: String) -> void:
 	mg.process_mode = Node.PROCESS_MODE_PAUSABLE      # HUD duraklatmada çalışır; mini oyun (ritim, tur) menüde dursun
 	hud.add_child(mg)
 	var res: Array = await mg.finished
+	var anlasti: bool = mg is MiniGameHaggle and mg.get("_deal")
+	var odenen: int = int(round(float(mg.get("_ask")))) if anlasti else 0
 	mg.queue_free()
 	Input.mouse_mode = mouse
 	frozen = false
@@ -3822,6 +3833,8 @@ func _start_minigame(id: String) -> void:
 				GameState.bump_stat("haggle_wins")
 			if hand_style == "tolga":
 				hud.bark("SPK_TOLGA", "MG_HAG_T_WIN" if won else "MG_HAG_T_LOSE", 3.0)
+			if anlasti:      # akçe kesesi satıcıya, mal oyuncuya geçer (yalnız sayaç artıyordu)
+				load("res://scripts/ui/pazarlik_sonu.gd").yap(self, id.trim_prefix("haggle_"), odenen)
 		"mangala":
 			if won:
 				GameState.bump_stat("mangala_wins")
@@ -3851,7 +3864,7 @@ func _on_released() -> void:
 	if tgt == null and hud._objective.text == "":
 		var sc := get_tree().current_scene
 		print("WARN_FREE_NO_OBJECTIVE scene=%s" % (sc.scene_file_path.get_file() if sc else ""))
-	if GameState.autotest:
+	if GameState.autotest or pinned:      # yeri sahneye bağlı oyuncunun bakışını sahne verir (24: önünden biri geçince alaya sırtını dönüyordu)
 		return
 	var fwd := -global_transform.basis.z
 	fwd.y = 0.0

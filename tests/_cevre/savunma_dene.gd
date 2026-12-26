@@ -1,0 +1,320 @@
+extends Node3D
+## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel]
+## Düz bir alanda gerçek Player, Hud, Nisanci, DostTepki, Duel ve Melee. Satırlar: SAVUNMA …; sonuç SAVUNMADENE PASS/FAIL.
+const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+var hud: Hud
+var player: Player
+var _hata := 0
+var _say := {"vurdu": 0, "kalkan": 0, "iska": 0}
+
+
+func _ready() -> void:
+	GameState.autotest = false
+	seed(1453)
+	_kutu(Vector3(0, -0.5, 0), Vector3(120, 1, 120))
+	hud = Hud.new()
+	add_child(hud)
+	hud.set_fade(0.0)
+	player = Player.new()
+	add_child(player)
+	player.global_position = Vector3(0, 0.05, 0)
+	get_tree().current_scene = self
+	_kos.call_deferred()
+
+
+func _kutu(yer: Vector3, boy: Vector3) -> StaticBody3D:
+	var s := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = boy
+	c.shape = b
+	s.add_child(c)
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = boy
+	m.mesh = bm
+	s.add_child(m)
+	add_child(s)
+	s.global_position = yer
+	return s
+
+
+func _kisi(yer: Vector3) -> Person:
+	var p := Person.new({"coat": Color("6a5a3a"), "pants": Color("3a2a1e"), "hat": "helmet"})
+	add_child(p)
+	p.global_position = yer
+	return p
+
+
+func _bekle(sn: float) -> void:
+	await get_tree().create_timer(sn, false).timeout
+
+
+func _bak(ad: String, dogru: bool, not_ := "") -> void:
+	print("SAVUNMA %s %s %s" % ["ok  " if dogru else "HATA", ad, not_])
+	_hata += int(not dogru)
+
+
+func _kos() -> void:
+	await _bekle(1.0)
+	player.frozen = false
+	var ne := OS.get_cmdline_user_args()
+	Engine.time_scale = 3.0
+	if ne.is_empty() or "ok" in ne:
+		await _oklar()
+	if ne.is_empty() or "dusus" in ne:
+		await _dusus()
+	if ne.is_empty() or "duel" in ne:
+		await _duel()
+	print("SAVUNMADENE %s hata=%d" % ["PASS" if _hata == 0 else "FAIL", _hata])
+	get_tree().quit(0 if _hata == 0 else 1)
+
+
+## sn boyunca say: [vuran, kalkan, iska, giden can]
+func _olc(sn: float) -> Array:
+	_say = {"vurdu": 0, "kalkan": 0, "iska": 0}
+	var can := 0.0
+	var son := player.hp
+	var t := 0.0
+	while t < sn:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		can += maxf(0.0, son - player.hp)
+		if player.hp < 60.0:
+			player.hp = Player.MAX_HP
+		son = player.hp
+	return [_say["vurdu"], _say["kalkan"], _say["iska"], can]
+
+
+func _oklar() -> void:
+	var okcu := _kisi(Vector3(0.5, 0, -14))
+	player.face(okcu.global_position + Vector3(0, 1.4, 0))
+	var n: Node = Nisanci.tak(okcu, player, {"silah": "yay", "pay": 1.0, "hasar": 9.0, "yurur": false, "bekle": Vector2(0.5, 1.0)})
+	n.connect("sonuc", func(s: String): _say[s] += 1)
+	# Savunmasız duran: kalkan betiği kapalıyken ve açıkken giden can (denge)
+	player.kalkan.set_process(false)
+	var a := await _olc(60.0)
+	player.kalkan.set_process(true)
+	var b := await _olc(60.0)
+	print("SAVUNMA olcum 60 sn duran oyuncu: betik kapali vurus=%d iska=%d can=%.0f | acik vurus=%d iska=%d can=%.0f" % [a[0], a[2], a[3], b[0], b[2], b[3]])
+	_bak("duran oyuncu iki halde de vurulur", a[0] > 0 and b[0] > 0)
+	# Yana atılma: yalnız nişan varken
+	var acik := 0
+	var yanlis := 0
+	for i in 1500:
+		await get_tree().process_frame
+		var bana: bool = float(n.call("bana_nisan")) > 0.0
+		acik += int(player.dive_ready > 0)
+		yanlis += int(bana and player.dive_ready == 0)
+	_bak("nisan varken atilma acik", acik > 0 and yanlis <= 40, "acik=%d kacan=%d/1500" % [acik, yanlis])
+	_bak("dive_ready 0-1 arasinda", player.dive_ready in [0, 1], str(player.dive_ready))
+	# Kalkan
+	player.kalkan.ver("osm")
+	Input.action_press("dive")
+	await _bekle(0.5)
+	_bak("kalkan kalkti", player.kalkan.yukari and bool(player.get_meta("kalkan_yukari", false)), "hiz=%.2f" % player.kalkan.hiz())
+	var c := await _olc(60.0)
+	print("SAVUNMA olcum 60 sn kalkanli: vurus=%d kalkan=%d iska=%d can=%.0f" % [c[0], c[1], c[2], c[3]])
+	_bak("onden gelen ok kalkanda kalir", c[1] > 0 and c[0] == 0)
+	var saplı: Array = player.kalkan._verilen.get_meta("oklar", [])
+	_bak("ok sapli, en cok 6", saplı.size() > 0 and saplı.size() <= 6, str(saplı.size()))
+	player.face(player.global_position + Vector3(0, 1.4, 10))
+	var d := await _olc(40.0)
+	_bak("arkadan gelen ok vurur", d[0] > 0 and d[1] == 0, "vurus=%d kalkan=%d" % [d[0], d[1]])
+	Input.action_release("dive")
+	await _bekle(0.6)
+	_bak("indi", not player.kalkan.yukari and not bool(player.get_meta("kalkan_yukari", false)) and player.kalkan.hiz() == 1.0)
+	player.kalkan.al()
+	_bak("kalkansiz tus bir sey yapmaz", not player.kalkan.var_mi())
+	# Siper: önünde 1,9 m duvar
+	player.face(okcu.global_position + Vector3(0, 1.4, 0))
+	var kutu := _kutu(Vector3(0.05, 0.95, -1.2), Vector3(2.4, 1.9, 0.4))
+	await _bekle(3.0)
+	var e := await _olc(40.0)
+	_bak("siperin ardinda vurulmaz", e[0] == 0, "vurus=%d iska=%d" % [e[0], e[2]])
+	kutu.queue_free()
+	await _bekle(0.5)
+	# Ok havadayken siper alma: ok elden çıkınca araya duvar girer, ok ona saplanır
+	_say = {"vurdu": 0, "kalkan": 0, "iska": 0}
+	var duvar: Array = []
+	var koy := func(_y: Vector3) -> void:
+		if bool(n.get("_bana")) and duvar.is_empty():
+			duvar.append(_kutu(Vector3(0.05, 0.95, -1.4), Vector3(2.4, 1.9, 0.4)))
+	n.connect("atti", koy)
+	var bt := 0.0
+	while (duvar.is_empty() or _say["vurdu"] + _say["iska"] == 0) and bt < 20.0:
+		await get_tree().process_frame
+		bt += get_process_delta_time()
+	n.disconnect("atti", koy)
+	_bak("ok havadayken siper alan vurulmaz", duvar.size() == 1 and _say["vurdu"] == 0 and _say["iska"] == 1, str(_say))
+	for w in duvar:
+		w.queue_free()
+	await _bekle(1.0)
+	# Yana atılma: nişanın sonunda Boşluk + D
+	var kac := 0
+	var vur := 0
+	for i in 4:
+		player.global_position = Vector3(0, 0.05, 0)
+		player.face(okcu.global_position + Vector3(0, 1.4, 0))
+		_say = {"vurdu": 0, "kalkan": 0, "iska": 0}
+		bt = 0.0
+		while float(n.call("bana_nisan")) < 0.9 and bt < 12.0:
+			await get_tree().process_frame
+			bt += get_process_delta_time()
+		Input.action_press("move_right")
+		Input.action_press("jump")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_release("jump")
+		Input.action_release("move_right")
+		bt = 0.0
+		while _say["vurdu"] + _say["iska"] == 0 and bt < 4.0:
+			await get_tree().process_frame
+			bt += get_process_delta_time()
+		kac += _say["iska"]
+		vur += _say["vurdu"]
+	_bak("yana atilan kurtulur", kac >= 3, "kurtuldu=%d vuruldu=%d" % [kac, vur])
+	player.global_position = Vector3(0, 0.05, 0)
+	n.call("dur")
+	await _bekle(1.5)
+	_bak("nisanci susunca atilma kapanir", player.dive_ready == 0, str(player.dive_ready))
+	okcu.queue_free()
+
+
+func _dus(ad: String) -> Array:
+	var o := player.global_position
+	var say := player.downs
+	player.hurt(500.0)
+	var t := 0.0
+	var kara := 0.0
+	while player.is_down and t < 15.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		kara = maxf(kara, hud._fade.color.a)
+	var yol := Vector2(player.global_position.x - o.x, player.global_position.z - o.z).length()
+	print("SAVUNMA dusus %s: sure=%.1f yol=%.2f kararma=%.2f can=%.0f sayac+%d z=%.2f" % [ad, t, yol, kara, player.hp, player.downs - say, player.global_position.z - o.z])
+	return [t, yol, kara, player.hp, player.downs - say]
+
+
+func _dusus() -> void:
+	player.global_position = Vector3(0, 0.05, 20)
+	player.hp = 100.0
+	await _bekle(0.5)
+	var r := await _dus("dostsuz")
+	_bak("dost yoksa eski yol", r[1] < 0.1 and r[2] > 0.8 and r[3] == 40.0 and r[4] == 1)
+	var azap := _kisi(Vector3(4, 0, 16))
+	DostTepki.tak(azap, player, {})
+	await _bekle(0.5)
+	r = await _dus("azap")
+	_bak("dost geriye ceker", r[1] > 2.0 and r[1] < 3.4 and r[2] < 0.4 and r[3] == 40.0 and r[4] == 1 and r[0] < 9.0)
+	await _bekle(6.0)
+	_bak("dost bosa cikti", not bool(azap.get_node("DostTepki").get("_tasiyor")))
+	# Arkası kapalı: yan yön ya da eski yol; duvara girmez
+	var k := _kutu(player.global_position + Vector3(0, 1.0, 1.4), Vector3(6, 2, 0.4))
+	await _bekle(0.3)
+	r = await _dus("arkasi duvar")
+	_bak("duvara cekilmez", r[3] == 40.0 and not Unclip.in_solid(player, player.global_position, 0.2))
+	k.queue_free()
+	azap.queue_free()
+	await _yoldas()
+
+
+## Düelloda yenilen: Melee'deki yoldaş (Duelist) geriye çeker, sonra dövüşebilir hâle döner
+func _yoldas() -> void:
+	player.global_position = Vector3(-20, 0.05, 0)
+	player.hp = 100.0
+	player.face(Vector3(-20, 1.5, -10))
+	await _bekle(0.5)
+	var duel := Duel.new()
+	duel.link_player = true
+	hud.add_child(duel)
+	var melee := Melee.of(self, duel, player, "kilij")
+	melee.hud = hud
+	var f := StoryDuel.make(self, player, {"pos": Vector3(-20, 0, -3.0), "look": {"coat": Color("5a6a7a"), "hat": "helmet"}, "blade": "spathion", "hp": 200.0}, 0.3)
+	var l: Array[Duelist] = [f]
+	duel.start(player, l, "kilij")
+	melee.add_foe(f)
+	melee.reinforce(1, Vector3(-17, 0, 4), Vector3(-18.5, 0, 2.5))
+	await _bekle(2.5)
+	var y: Duelist = melee.allies[0] if not melee.allies.is_empty() else null
+	_bak("yoldas geldi", y != null and y.alive())
+	duel.stop()
+	f.withdraw()
+	melee.idle_allies()
+	var r := await _dus("yoldas")
+	_bak("yoldas geriye ceker", r[1] > 2.0 and r[1] < 3.4 and r[2] < 0.4 and r[3] == 40.0 and player.global_position.z > 1.8)
+	await _bekle(0.5)
+	_bak("yoldas serbest", y != null and is_instance_valid(y) and y.is_processing() and not y.has_meta("tasiyor") and not y.body.has_meta("geri_yuru"))
+	melee.queue_free()
+	duel.queue_free()
+
+
+func _duel() -> void:
+	player.global_position = Vector3(30, 0.05, 0)
+	player.hp = 100.0
+	player.face(Vector3(30, 1.5, -10))
+	await _bekle(0.5)
+	var duel := Duel.new()
+	duel.link_player = true
+	duel.god = true
+	hud.add_child(duel)
+	var melee := Melee.of(self, duel, player, "kilij")
+	melee.hud = hud
+	melee.max_on_player = 2
+	var bitis := [0, 0]
+	duel.finished.connect(func(k: bool): bitis[int(k)] += 1)
+	var list: Array[Duelist] = []
+	for i in 6:
+		var d := StoryDuel.make(self, player, {"pos": Vector3(27.5 + i, 0, -6.0), "look": {"coat": Color("5a6a7a"), "hat": "helmet"}, "blade": "spathion",
+			"hp": 60.0, "name": "SPK_SOLDIER"}, 0.3)
+		list.append(d)
+	duel.start(player, list, "kilij")
+	for d in list:
+		melee.add_foe(d)
+	await _bekle(6.0)
+	var acilar: Array = []
+	var saldiran := 0
+	for i in 20:
+		await _bekle(0.3)
+		saldiran = maxi(saldiran, list.filter(func(d): return d.alive() and not d.hold_back).size())
+		for d in list:
+			if d.alive() and d.hold_back and d.yan_eksen != Vector3.ZERO:
+				var v := (d.global_position - player.global_position) * Vector3(1, 0, 1)
+				acilar.append(rad_to_deg(absf(d.yan_eksen.signed_angle_to(v, Vector3.UP))))
+	var ort := 0.0
+	for x: float in acilar:
+		ort += x / acilar.size()
+	_bak("saldiran sayisi artmaz", saldiran <= 2, str(saldiran))
+	_bak("bekleyen yana acilir", ort > 50.0 and ort < 90.0, "ortalama aci=%.0f (%d olcum)" % [ort, acilar.size()])
+	for i in 4:
+		list[i].kill()
+		await _bekle(0.3)
+	_bak("iki kisi kaldi, duello suruyor", duel.active and duel.alive_enemies().size() == 2)
+	var t := 0.0
+	while duel.active and t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	await _bekle(2.0)
+	_bak("son ikisi cekildi, duello bir kez bitti", not duel.active and bitis[1] == 1 and bitis[0] == 0, "t=%.1f bitis=%s cekilen=%d" % [t, bitis,
+		list.filter(func(d): return is_instance_valid(d) and d.has_meta("withdrawn")).size()])
+	melee.queue_free()
+	duel.queue_free()
+	# Az kişi (2): kimse çekilmez
+	await _bekle(0.5)
+	var d2 := Duel.new()
+	d2.link_player = true
+	d2.god = true
+	hud.add_child(d2)
+	var m2 := Melee.of(self, d2, player, "kilij")
+	var l2: Array[Duelist] = []
+	for i in 2:
+		l2.append(StoryDuel.make(self, player, {"pos": player.global_position + Vector3(i, 0, -3.0), "look": {"coat": Color("5a6a7a")}, "blade": "spathion", "hp": 60.0}, 0.3))
+	d2.start(player, l2, "kilij")
+	for d in l2:
+		m2.add_foe(d)
+	await _bekle(1.0)
+	l2[0].kill()
+	await _bekle(6.0)
+	_bak("iki kisilik dovuste son rakip kacmaz", d2.active and l2[1].alive())
+	d2.stop()
