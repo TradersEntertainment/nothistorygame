@@ -39,18 +39,14 @@ func _tutus() -> void:
 	var bas: Dictionary = o.a.duplicate(true)
 	h.visible = false
 	var i := 0
-	for v: Dictionary in [{}, {"elsiz": true}, {"bilek": false}, {"el": Vector3(0.1, -0.25, -0.44)}, {"el": Vector3(0.16, -0.27, -0.4)},
-			{"el": Vector3(0.05, -0.3, -0.4), "bilek_pay": 0.1}, {"el": Vector3(0.1, -0.25, -0.44), "bilek_pay": 0.05}, {"el": Vector3(0.2, -0.24, -0.36), "bilek": false}]:
+	for v: Dictionary in [{}, {"bilek": false}, {"el": Vector3(0.05, -0.2, -0.42)}, {"el": Vector3(0.18, -0.19, -0.38)}, {"el": Vector3(0.12, -0.15, -0.44)},
+			{"dirsek": Vector3(-0.1, 0.6, 0.35)}, {"el": Vector3(0.18, -0.24, -0.4), "bilek_pay": 0.15}, {"parmak": Vector3(0.75, -0.6, -0.3)}]:
 		o.a = bas.merged(v, true)
 		if not o.a["bilek"]:
 			o._bilek_birak()
 		await bekle(0.8)
-		if v.has("elsiz"):
-			pl.hand.visible = false
-			await get_tree().process_frame
-		print("TUTUS %d %s bilekte=%s w=%.2f el=%s gorunur=%s both=%s" % [i, v, o._bilekte, ch.leon._uzan_w, pl.hand.position, pl.hand.is_visible_in_tree(), pl._both_r])
+		print("TUTUS %d %s bilekte=%s w=%.2f el=%s both=%s kol=%s" % [i, v, o._bilekte, ch.leon._uzan_w, pl.hand.position, pl._both_r, [] if o._kolu.is_empty() else [pl.camera.to_local(o._kolu["el"]), pl.camera.to_local(o._kolu["dirsek"])]])
 		await buyuk("tut%d" % i)
-		pl.hand.visible = true
 		i += 1
 	o.a = bas
 	h.visible = true

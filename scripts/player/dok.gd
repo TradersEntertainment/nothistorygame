@@ -9,7 +9,7 @@ extends Node
 signal bitti
 
 const SagTut := preload("res://scripts/player/sag_tut.gd")
-const AYAR := {"bekle": 0.7, "el": Vector3(0.08, 0.0, -0.4), "uzan": 0.8, "yuk": 0.12, "pay": 0.16, "egim": 0.34, "sn": 1.6, "kalin": 0.0045,
+const AYAR := {"bekle": 0.7, "el": Vector3(0.08, 0.0, -0.4), "uzan": 0.95, "yuk": 0.13, "pay": 0.16, "egim": 0.14, "sn": 1.6, "kalin": 0.0045,
 	"renk": Color(0.95, 0.97, 0.78, 0.6), "ses": ["dok", -15.5, 1.28], "kapak": 0.82, "iz": null, "iz_boy": 0.4}
 const DON_SN := 0.45
 const BURGU_EN := 165          # ön kolun en çok burgusu (derece)
@@ -69,11 +69,20 @@ static func _kes(ag: ArrayMesh, x: Transform3D, sinir: float) -> ArrayMesh:
 		var p: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
 		var ix: PackedInt32Array = d[Mesh.ARRAY_INDEX] if d[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(p.size()))
 		var kalan := PackedInt32Array()
+		var ust := PackedByteArray()
+		ust.resize(p.size())
+		var ters := x.affine_inverse()
+		for i in p.size():      # sınırın üstündeki köşe sınıra iner: ağız düz kesilir (testere dişi gibi kalıyordu)
+			var q := x * p[i]
+			if q.y > sinir:
+				ust[i] = 1
+				p[i] = ters * Vector3(q.x, sinir, q.z)
 		for i in range(0, ix.size(), 3):
-			if (x * ((p[ix[i]] + p[ix[i + 1]] + p[ix[i + 2]]) / 3.0)).y < sinir:
+			if ust[ix[i]] + ust[ix[i + 1]] + ust[ix[i + 2]] < 3:
 				kalan.append_array([ix[i], ix[i + 1], ix[i + 2]])
 		if kalan.is_empty():
 			continue
+		d[Mesh.ARRAY_VERTEX] = p
 		d[Mesh.ARRAY_INDEX] = kalan
 		yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
 		yeni.surface_set_material(yeni.get_surface_count() - 1, ag.surface_get_material(s))
@@ -133,18 +142,20 @@ func _dok() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = _golge()
 	m.set_shader_parameter("renk", a["renk"])
+	m.set_shader_parameter("bas", 0.0)      # geçiş (tween) ancak değeri olan ayarda kurulur
+	m.set_shader_parameter("son", 0.0)
 	ak.material_override = m
 	add_child(ak)
 	ak.global_position = bas
 	var t := sqrt(2.0 * maxf(0.05, bas.y - son.y) / 9.8)
 	var tw := create_tween()
-	tw.tween_property(m, "shader_parameter/bas", 1.0, t).from(0.0)
+	tw.tween_property(m, "shader_parameter/bas", 1.0, t)
 	await tw.finished
 	if is_instance_valid(a["iz"]):
 		Vfx.wet_mark(a["iz"], son, 0.0, false, 40.0, float(a["iz_boy"]), true)
 	await get_tree().create_timer(float(a["sn"]), false).timeout
 	tw = create_tween()
-	tw.tween_property(m, "shader_parameter/son", 1.0, t).from(0.0)
+	tw.tween_property(m, "shader_parameter/son", 1.0, t)
 	if is_instance_valid(_sise):
 		await _git(1.0, 0.0, b)
 	ak.queue_free()

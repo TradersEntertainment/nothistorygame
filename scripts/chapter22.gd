@@ -103,7 +103,7 @@ func _ready() -> void:
 		CHUTE = Vector3(CHUTE.x, WALK_Y, sur.dis_sur_z1() - 0.2)
 		BARRELS = Vector3(BARRELS.x, WALK_Y, YOL_Z)
 		TOWER = TOWER_ESKI + sur.ova_ofs()
-		SAFAK_X = _mazgal_x(-6.9)
+		SAFAK_X = sur.mazgal_x(-6.9)
 	add_child(walls)
 	SavasAlani.hendek.call_deferred(walls)
 	SavasAlani.rampa.call_deferred(walls)
@@ -189,18 +189,6 @@ func _build() -> void:
 	_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_gauge.draw.connect(_draw_gauge)
 	hud.add_child(_gauge)
-
-
-## Yeni sette sur yolunda verilen x'e en yakın dış mazgal açıklığının x'i (Bölüm 25 _mazgal_x)
-func _mazgal_x(x: float) -> float:
-	var best := sur.dis_yol_x(x)
-	var bd := INF
-	for m: Dictionary in sur.a.mazgallar("dis"):
-		var mx: float = (m["ayak"]["yerel"] as Vector3).x + sur.ofs.x
-		if absf(mx - x) < bd and sur.dis_yol_bos(mx):
-			bd = absf(mx - x)
-			best = mx
-	return best
 
 
 ## Yeni sette peribolos ateşlerinden iç kulenin (ve eteğinin) içine düşen yerine konduğu z (dış surun dibi eteğinin önü)
@@ -668,7 +656,7 @@ func _kolonya() -> void:
 			player.free_hold = Vector3.INF
 			yerde = Node3D.new()
 			var on := -player.global_basis.z
-			var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 0.74
+			var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 0.6
 			yerde.position = Vector3(p.x, WALK_Y, clampf(p.z, YOL_Z - 0.45, YOL_Z + 0.45))
 			add_child(yerde)
 			_powder_barrel(yerde)
@@ -676,7 +664,7 @@ func _kolonya() -> void:
 			kapak = yerde.position + Vector3(0, 0.66, 0)
 			await Stage.oyuncu_don(player, kapak, 0.4, 2.0)
 		else:
-			await Stage.walk_player(player, kapak, 0.8, kapak, 4.0)
+			await Stage.walk_player(player, kapak, 0.7, kapak, 4.0)
 		player.show_prop("cologne", 3.6)
 		Dok.kur(player, kapak, {"iz": yerde if yerde else get_node_or_null("Powder%d" % (3 - barrels_left))})
 		await hud.say("SPK_TOLGA", "D22_T_COLOGNE")
