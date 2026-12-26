@@ -329,6 +329,8 @@ func _arrow(s: Soldier, yer := Vector3.INF) -> float:
 	mi.global_position = from
 	_flying.append([mi, v, t + 8.0, stick_y, hit, stop_t])
 	Audio.sfx("whoosh_fly", -14.0, _rng.randf_range(1.2, 1.5))
+	if target == null and yer == Vector3.INF:
+		DostTepki.tehdit(get_tree(), to, "ok", t, true)
 	return t
 
 
@@ -337,6 +339,8 @@ func _gun_shot(s: Soldier) -> void:
 	var at := s.global_position + s.global_transform.basis * Vector3(0.14, 1.4, 0.85)
 	var dir := (_aim() + (Vector3.ZERO if target else Vector3(0, 1.2, 0)) - at).normalized()
 	Handgun.blast_fx(get_parent() as Node3D, at, dir, -12.0)
+	if target == null:
+		DostTepki.tehdit(get_tree(), _aim(), "kursun", 0.0, true)      # oyuncunun yanındaki dostlar da irkilir (tüfek patlarken kıpırdamıyorlardı)
 	var hit := _rng.randf() < GUN_HIT * hit_mult and (not GameState.autotest or target != null)
 	var d := at.distance_to(_aim())
 	get_tree().create_timer(clampf(d / 340.0, 0.03, 0.2), false).timeout.connect(func():

@@ -67,11 +67,12 @@ static func tak(asker: Node3D, p_oyuncu: Player, opts := {}) -> Node:
 
 ## Yakına bir şey geliyor/düştü: takılı bütün askerler uzaklığına göre tepki verir.
 ## sn: kaç saniye sonra iner (atılan ok havadayken eğilirler, vurulan ok inince düşer)
-static func tehdit(agac: SceneTree, yer: Vector3, tur: String, sn := 0.0) -> void:
+## vurmaz: yalnız eğilirler, kimse düşmez (kaç dostun düşeceğini başka bir düzenek sayıyorsa)
+static func tehdit(agac: SceneTree, yer: Vector3, tur: String, sn := 0.0, vurmaz := false) -> void:
 	if agac == null:
 		return
 	for n in agac.get_nodes_in_group("dost_tepki"):
-		n.call("duy", yer, tur, sn)
+		n.call("duy", yer, tur, sn, vurmaz)
 
 
 func _ready() -> void:
@@ -94,7 +95,7 @@ func mesgul() -> bool:
 	return _siper >= 0.0 or _tasiyor or not saglam() or kisi.has_meta("yarali")
 
 
-func duy(yer: Vector3, tur: String, sn := 0.0) -> void:
+func duy(yer: Vector3, tur: String, sn := 0.0, vurmaz := false) -> void:
 	if not saglam() or _tasiyor:
 		return
 	var t: Array = TUR.get(tur, TUR["ok"])
@@ -107,7 +108,7 @@ func duy(yer: Vector3, tur: String, sn := 0.0) -> void:
 		_yer = yer
 		_tur = tur
 		_gecik = maxf(0.0, sn - 0.9) + _rng.randf_range(0.04, 0.3)
-		if vurulabilir and tur != "top" and d < 1.9 and absf(GameState.play_time - _son_vurul) > VURUL_ARA and _rng.randf() < 0.45:
+		if vurulabilir and not vurmaz and tur != "top" and d < 1.9 and absf(GameState.play_time - _son_vurul) > VURUL_ARA and _rng.randf() < 0.45:
 			_son_vurul = GameState.play_time
 			_vurul_birazdan(sn if sn > 0.0 else (0.6 if tur == "tas" else 0.45), yer)
 

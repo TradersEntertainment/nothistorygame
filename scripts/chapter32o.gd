@@ -616,7 +616,16 @@ func _soz_dursun() -> bool:
 			return _fire_bekler or _fire_t >= 0.0 or _yaylim_bekler or _vwarn >= 0.0 or _t - _yaylim_son < 4.0
 		"drill":
 			return gun_crew != null and (gun_crew.state in ["fly", "done"] or not drill.active)
+		"mantlet":      # yolun yarısındaki yaylım: azabın "Yaylım!" bağırışı uzun bir sözün altında kalıp düşüyordu
+			return _manto_yayli < 0.0 and _manto_pay() > 0.28 or _manto_yayli >= 0.0 and _t - _manto_yayli < 3.0
 	return false
+
+
+var _manto_yayli := -1.0          # mantoya yaylımın geldiği an (_t); -1: daha gelmedi
+
+## Manto yolun ne kadarını aldı (0..1)
+func _manto_pay() -> float:
+	return inverse_lerp(MANTLET_FROM.z, MANTLET_TO.z, mantlet.global_position.z)
 
 
 func _tellal_yuru() -> void:
@@ -1345,6 +1354,7 @@ func _ladders() -> void:
 	# İşi geride bırakan söz söylenmez ("çivi tam ortaya" dersi manto itilirken geliyordu)
 	# Usta Tolga'yı yürürken çağırır (30 m), marangoz ve ders tezgâhta gelir; hepsi sırada kalmış hendek sözlerinin önünde
 	var is_surer := func() -> bool: return phase == "rungs"
+	phase = "rungs"      # sözlerden önce: sıra boşken ilk söz o anda söylenir, "iş bitti" sayılıp düşüyordu (D32O_U_01)
 	# Ders çağrının hemen ardında (marangozdan sonra gelince basamaklar bitmiş oluyor, söylenmiyordu)
 	sozler.ekle([["SPK_USTA", "D32O_U_01"]], {"one": 3, "is": true, "gecerli": is_surer})
 	sozler.ekle([["SPK_USTA", "D32O_U_02"]], {"one": 3, "konusan": usta, "menzil": 11.0, "is": true, "gecerli": is_surer})
@@ -1354,7 +1364,6 @@ func _ladders() -> void:
 	sozler.ekle([["SPK_TOLGA", "D32O_T_U1"]], {"one": 2, "is": true})
 	if bundles >= BUNDLES:
 		sozler.ekle([["SPK_TOLGA", "D32O_T_DITCH"]], {"one": 1, "is": true})
-	phase = "rungs"
 	player.frozen = false
 	_update_objective()
 	_marangoz_koyar()
@@ -1456,6 +1465,7 @@ func _ladders() -> void:
 		# Yolun yarısında surdakiler perdeye atar: oklar mantoya saplanır (tasarım notu)
 		if not manto_ok and mantlet.global_position.z < lerpf(MANTLET_FROM.z, MANTLET_TO.z, 0.45):
 			manto_ok = true
+			_manto_yayli = _t
 			hud.bark("SPK_AZAP", "D32O_AZ_VOLLEY", 2.5)
 			sur_er.yaylim(mantlet.global_position + Vector3(0, 0, -1.2), 10, 2.6)
 	sur_er.sus()

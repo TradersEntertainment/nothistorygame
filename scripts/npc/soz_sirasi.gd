@@ -40,6 +40,9 @@ func ekle(satirlar: Array, opts := {}) -> void:
 	while yer > 0 and int(_kuyruk[yer - 1]["one"]) < int(e["one"]):
 		yer -= 1
 	_kuyruk.insert(yer, e)
+	await get_tree().process_frame      # çağıran aynı karede evresini değiştirebilir, öne geçecek sözü de ekleyebilir: ilk satıra ondan sonra bakılır
+	if not is_inside_tree():
+		return
 	for l: Array in satirlar:
 		while _sirada(e) and not _soyle_bilir(e):
 			await get_tree().process_frame
