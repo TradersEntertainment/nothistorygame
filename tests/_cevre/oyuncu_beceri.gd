@@ -270,6 +270,8 @@ func _duello() -> bool:
 		return false
 	var kim: Duelist = d.target if d.target != null and is_instance_valid(d.target) and d.target.alive() else yakin
 	b._bak(kim.global_position + Vector3(0, 1.4, 0), 0.25)
+	if _ders(d, kim):
+		return true
 	if gelen != null:
 		var ad := "vurus%d" % gelen.get_instance_id()
 		if _gelen != gelen.get_instance_id():
@@ -307,6 +309,65 @@ func _duello() -> bool:
 	elif yon == Duelist.DIR_RIGHT:
 		b.bas(KEY_D, 0.2)
 	b.bas(-1)
+	return true
+
+
+## Talim dersi (drill.gd): hedef kutusunda ne yazıyorsa onu yapar; yazmayanı yapmaz
+var _ders_bas := 0.2
+func _ders(d: Duel, kim: Duelist) -> bool:
+	var y: String = b.hud._objective.text if b.hud._objective_box.visible else ""
+	var yon := y.contains("Sopa ")
+	var tut := y.contains("Darbeyi tut")
+	var karsila := y.contains("DOLDUĞU AN") or y.contains("KESİŞ")
+	var ser := y.contains("Kolu kalk") or y.contains("kolu kalk")
+	var tekme := y.contains("F ile tekmele") and not ser
+	if not (yon or tut or karsila or ser or tekme):
+		return false
+	var uz: float = kim.global_position.distance_to(b.pl.global_position)
+	b._tut(KEY_W, uz > 2.1)
+	b._tut(KEY_SHIFT, false)
+	if d._finish_ready() and y.contains("Bitirici"):
+		if tepki("bitir"):
+			if y.contains("KESİŞ"):
+				b.bas(KEY_A if b.rng.randf() < 0.5 else KEY_D, 0.3)
+			b.bas(KEY_E)
+			unut("bitir")
+		return true
+	unut("bitir")
+	var kalkiyor := kim.state == Duelist.St.WINDUP
+	if not kalkiyor:
+		unut("ders")
+		_ders_bas = b.rng.randf_range(0.06, 0.34)      # karşılama anını her seferinde biraz erken ya da geç bulur
+	if uz > 3.0:
+		return true
+	if tut:
+		if kalkiyor and tepki("ders"):
+			b.bas(-2, 0.9)
+	elif karsila:
+		if kalkiyor and kim.windup_time - kim._t < _ders_bas and tepki("ders2"):
+			b.bas(-2, 0.15)
+			_ders_bas = -1.0
+	elif ser:
+		if kalkiyor and tepki("ders") and b.t > _vur_t:
+			b.bas(KEY_F)
+			_vur_t = b.t + 1.2
+	elif tekme:
+		if b.t > _vur_t and d._kick_cd <= 0.0 and kim.state == Duelist.St.IDLE:
+			b.bas(KEY_F)
+			_vur_t = b.t + b.rng.randf_range(1.0, 1.6)
+	elif b.t > _vur_t:
+		_vur_t = b.t + b.rng.randf_range(0.8, 1.3)
+		var tus := [KEY_A, KEY_D]      # yukarıda: iki yandan biri
+		if y.contains("SOLUNDA"):
+			tus = [KEY_D, 0]
+		elif y.contains("SAĞINDA"):
+			tus = [KEY_A, 0]
+		var k: int = tus[b.rng.randi() % 2]
+		if b.rng.randf() < 0.12:      # bazen yanılır
+			k = 0
+		if k != 0:
+			b.bas(k, 0.25)
+		b.bas(-1)
 	return true
 
 
@@ -434,6 +495,11 @@ func _uyari(qte: String) -> bool:
 		return false
 	if q.contains("w'yi bırak") or q.contains("release w") or q.contains("let go of w") or q.contains("dur!"):
 		b._yurume_birak()
+		return true
+	if q.contains("sarkıl"):      # merdivende: tehlike geçene dek bir yana sarkar, çıkmaz
+		for k: int in [KEY_W, KEY_S, KEY_D, KEY_SHIFT]:
+			b.birak(k)
+		b.bas(KEY_A, 0.4)
 		return true
 	if q.contains("bırak") and q.contains("e"):      # gerilim: E'yi bırak
 		b.birak(KEY_E)
