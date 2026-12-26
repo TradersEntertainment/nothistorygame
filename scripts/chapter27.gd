@@ -725,13 +725,13 @@ func _brig_talk() -> void:
 		brig.talking = false
 		return
 	_brig_talked = true
-	await hud.say("SPK_BRIG", "D27_B_1_FLEE" if int(GameState.flags.get("brig_vote", 0)) == 1 else "D27_B_1")
-	if GameState.flags.get("brig_tezkire", false):
-		await hud.say("SPK_BRIG", "D27_B_TEZKIRE")
-	var back := int(GameState.flags.get("brig_vote", 0)) == 0
-	await hud.say("SPK_BRIG", "D27_B_RETURN" if back else "D27_B_FLEE")
 	brig.talking = false
-	await _t("D27_T_B_RETURN" if back else "D27_T_B_FLEE")
+	var back := int(GameState.flags.get("brig_vote", 0)) == 0
+	var soz: Array = [["SPK_BRIG", "D27_B_1_FLEE" if int(GameState.flags.get("brig_vote", 0)) == 1 else "D27_B_1"]]
+	if GameState.flags.get("brig_tezkire", false):
+		soz.append(["SPK_BRIG", "D27_B_TEZKIRE"])
+	soz.append_array([["SPK_BRIG", "D27_B_RETURN" if back else "D27_B_FLEE"], ["SPK_TOLGA", "D27_T_B_RETURN" if back else "D27_T_B_FLEE"]])
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, brig, soz)
 	if back:
 		_brig_stays = true
 		stayed += 1
@@ -750,10 +750,10 @@ func _genoese_talk() -> void:
 	_genoese_talked = true
 	var found: bool = GameState.flags.get("toll_hidden", false)
 	var honest: bool = GameState.flags.get("toll_gift", "") == "refuse"
-	await hud.say("SPK_GENOESE", "D27_GN_FOUND" if found else "D27_GN_MISSED")
-	await hud.say("SPK_GENOESE", "D27_GN_STAY" if honest else "D27_GN_GO")
 	genoese.talking = false
-	await _t(("D27_T_GN_STAY" if found else "D27_T_GN_STAY_MISSED") if honest else "D27_T_GN_GO")
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, genoese, [["SPK_GENOESE", "D27_GN_FOUND" if found else "D27_GN_MISSED"],
+		["SPK_GENOESE", "D27_GN_STAY" if honest else "D27_GN_GO"],
+		["SPK_TOLGA", ("D27_T_GN_STAY" if found else "D27_T_GN_STAY_MISSED") if honest else "D27_T_GN_GO"]])
 	if honest:
 		_genoese_stays = true
 		stayed += 1

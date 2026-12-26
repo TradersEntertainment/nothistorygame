@@ -1118,11 +1118,10 @@ func _captive_dawn() -> void:
 			n.visible = false
 	player.face(boatman.global_position + Vector3(0, 1.0, 0))
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_ROWER", "D17_K_NET")
-	await hud.say("SPK_TOLGA", "D17_T_NET")
-	await hud.say("SPK_ROWER", "D17_K_BRIDGE")
-	await hud.say("SPK_NIHAT", "D17_N_CAPTIVE")
-	await hud.say("SPK_TOLGA", "D17_T_CAPTIVE")
+	player.frozen = GameState.autotest      # kıçta oturur ama başını çevirip kıyıya, donanmaya, ağa bakar
+	await hud.soz_akisi([["SPK_ROWER", "D17_K_NET"], ["SPK_TOLGA", "D17_T_NET"], ["SPK_ROWER", "D17_K_BRIDGE"],
+		["SPK_NIHAT", "D17_N_CAPTIVE"], ["SPK_TOLGA", "D17_T_CAPTIVE"]])
+	player.frozen = true
 	_outcome = "17.3"
 	GameState.flags["siege_saved"] = _saved
 	Siege.record(17, _photo, "SIEGE_NOTE_17_3")
