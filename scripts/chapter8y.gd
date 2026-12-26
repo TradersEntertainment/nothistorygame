@@ -11,6 +11,8 @@ extends Node3D
 ##   3 Hendek köprüsü: surdaki gözcü laf atar.
 ##   4 Ölü bölge: havlu yukarıda yürü. Havlu inikken (E), koşarken ya da koridorun kenarına sapınca ayağının dibine
 ##     uyarı oku saplanır (önce surdan, sonra siperden), o taraf bağırır. Kimse vurulmaz, ceza yok, süre yok.
+##     Rüzgâr sırığı yana yatırır, A / D ile doğrultulur; yatık kalan havlu inmiş sayılır. İkinci uyarıdan sonraki ok
+##     havluyu deler (delik bölüm sonuna dek durur). Oklar surdaki ve siperdeki okçuların yayından çıkar.
 ##     Hikmet'in telsizi bir kez (bağ varsa, 8.4 değilse; telsiz göstergesi değişmez).
 ##   5 Osmanlı siperi: Hasan ile Hüseyin. Mühür / çantadan bir şey (REACT_GUARDS_*) / doğruyu söyle; hepsi geçirir.
 ##   6 Hatların içi (batarya, kazıcılar, kazan, çadırlar): Hasan pazarın girişine götürür. Sonra Bölüm 9.
@@ -58,7 +60,7 @@ var _ova_y := -0.03
 const TRENCH_Z := 103.5
 const HASAN_AT := Vector3(-1.3, 0.0, 109.0)
 const HUSEYIN_AT := Vector3(1.3, 0.0, 109.0)
-const MARKET_AT := Vector3(-2.6, 0.0, 141.0)
+const MARKET_AT := Vector3(-2.7, 0.0, 129.6)      # Hasan'ın durup pazarı gösterdiği yer (çadırların hizası)
 ## Ordugâh bölgesinin (CampDay) yerel z 0'ı bu bölümde: BYZ_SPAWN (yerel z 22) = END_AT
 const CAMP_Z0 := 162.0
 const END_AT := Vector3(0.0, 0.0, 140.0)
@@ -70,8 +72,10 @@ const LANE_HALF := 13.8
 const BARRIERS := [[54.0, -6.0, 15.0], [72.0, -15.0, 6.0], [90.0, -6.0, 15.0]]
 ## Zikzak yol (bot ve ayak izi): açıklıklardan geçer
 const PATH := [Vector3(-11.5, 0, 54.0), Vector3(11.5, 0, 72.0), Vector3(-11.5, 0, 90.0), Vector3(0.0, 0, 103.0)]
-## Siperden "Dur!": ikinci sıradan sonra Tolga durup havluyu sallar (nöbetçiler görene kadar)
-const HALT_Z := 76.0
+## Siperden "Dur!": üçüncü açıklıktan çıkınca (siper ve iki nöbetçi önünde, perde arada değil) Tolga havluyu sallar
+const HALT_Z := 91.6
+## Osmanlı siperi: geçidin iki yanında toprak set; orta çizginin z'si x'e göre (_set_z)
+const SET_BOSLUK := 3.1
 const WARN_GAP := 5.0
 const DOWN_GRACE := 1.2
 ## Sırık kameranın yerelinde: yukarıda (havlu sağ üstte dalgalanır) ve aşağıda (öne yatık, havlu sarkık)
@@ -172,6 +176,7 @@ func _ready() -> void:
 	_build_gate()
 	_build_people()
 	_build_field()
+	_build_siper()
 	_build_lines()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
@@ -924,6 +929,99 @@ func _build_barriers() -> void:
 	Scenery.scatter(self, Assault.arrow_mesh(), stuck, [], Scenery._vc_mat())
 
 
+## Setin orta çizgisi: koridorda siperin yerinde, dışarıda biraz önde (ordugâhın ilk çadırları ardında kalır)
+func _set_z(x: float) -> float:
+	return lerpf(105.8 if x < 0.0 else 106.6, 102.2, smoothstep(12.0, 22.0, absf(x)))
+
+
+## Osmanlı ileri siperi. Dünyanın siper hattı koridora değdiği 100 m'lik dilimde bütünüyle siliniyor, Hasan ile Hüseyin
+## boş tarlada duruyordu. Burada bölüm kurar: iki yanda ovaya oturan toprak set, önünde kazılmış koyu şerit ve sivri kazıklar,
+## ortada nöbetçilerin beklediği geçit; setin arkasında, sırtın üstünden bakan yaylı iki er (uyarı okları onlardan gelir).
+var _siper_okcu: Array[Soldier] = []
+
+
+func _build_siper() -> void:
+	var kazik: Array = []
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 2504
+	for p: Array in [[-13.9, -SET_BOSLUK, 11], [SET_BOSLUK, 10.0, 12], [-46.0, -13.2, 13], [15.4, 46.0, 14]]:
+		var x0: float = p[0]
+		var x1: float = p[1]
+		var ag := _sete_oturt(SiegeField._ince_set(Mutfak.toprak_set(x1 - x0, p[2]), p[2]), (x0 + x1) * 0.5)
+		var mi := MeshInstance3D.new()
+		mi.name = "Siper_Set"
+		mi.mesh = ag
+		mi.material_override = SiegeField._set_malzeme()
+		mi.set_meta("no_bake", true)
+		mi.set_meta("no_walk", true)
+		add_child(mi)
+		if absf(x0) < 14.0 and absf(x1) < 14.0:
+			var c := (x0 + x1) * 0.5
+			_block(Vector3(x1 - x0 - 1.0, 4.0, 2.6), Vector3(c, _gy(c, _set_z(c)) + 1.0, _set_z(c)))
+		# Kazıklar: setin eteğinde, sura doğru yatık, uçları sivri
+		var x := x0 + 0.5
+		while x < x1 - 0.4:
+			var z := _set_z(x) - 1.95 + rn.randf_range(-0.15, 0.15)
+			var dip := Vector3(x + rn.randf_range(-0.12, 0.12), _gy(x, z) - 0.25, z)
+			if rn.randf() > 0.08 and not (x > 6.0 and x < 15.0):      # topun önü ve döşemesi açık
+				var eg := deg_to_rad(rn.randf_range(16.0, 32.0))
+				var yon := Vector3(rn.randf_range(-0.18, 0.18), cos(eg), -sin(eg)).normalized()
+				kazik.append([dip, dip + yon * rn.randf_range(1.75, 2.4), rn.randf_range(0.05, 0.075), rn.randf_range(0.2, 0.34), Color("6b543a").lerp(Color("57493a"), rn.randf())])
+			x += rn.randf_range(0.42, 0.62) if absf(x) < 16.0 else 0.95
+	Mutfak.direkler(self, kazik, Color("6b543a"), 54).set_meta("no_walk", true)
+	# Geçidin iki söve kazığı: kalın dikme, tepesinde çaprazlama bağlı bayraksız sırık yok; yalnız nöbet yerini belli eder
+	for sx: float in [-1.0, 1.0]:
+		var q := Vector3(sx * 2.75, 0, 104.9)
+		q.y = _gy(q.x, q.z) - 0.3
+		Mutfak.direkler(self, [[q, q + Vector3(sx * 0.04, 2.5, 0), 0.1]], Color("5c452e"), 60 + int(sx))
+		SIPER8.cit(self, Vector3(sx * 3.55, _gy(sx * 3.55, 105.0), 105.0), 1.5, 1.15, 70 + int(sx), false).rotation.y = sx * 0.25
+	for i in 2:
+		var x: float = [-6.4, 5.2][i]
+		var z := _set_z(x) + 1.15
+		var s := Soldier.new([Color("8a5a2a"), Color("3a6b3a")][i], "stand", "bork")
+		s.position = Vector3(x, _set_ust(x, z), z)
+		s.rotation.y = PI
+		s.set_meta("climber", true)
+		s.set_meta("no_unclip", true)
+		add_child(s)
+		s.equip("bow")
+		_siper_okcu.append(s)
+
+
+var _set_nokta := PackedVector3Array()      # setin yakın kesiminin noktaları (okçunun ayağının basacağı yükseklik)
+
+
+## Setin ağı ovaya oturur: her noktası kendi yerindeki zeminin üstüne kalkar, orta çizgisi _set_z'yi izler
+func _sete_oturt(ag: ArrayMesh, cx: float) -> ArrayMesh:
+	var ar := ag.surface_get_arrays(0)
+	var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		var p := v[i]
+		var x := p.x + cx
+		var z := p.z + _set_z(x)
+		v[i] = Vector3(x, _gy(x, z) + p.y, z)
+		if absf(x) < 11.0 and p.y > 0.3:
+			_set_nokta.append(v[i])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c: PackedColorArray = ar[Mesh.ARRAY_COLOR]
+	for i in v.size():
+		st.set_color(c[i])
+		st.add_vertex(v[i])
+	for i: int in (ar[Mesh.ARRAY_INDEX] as PackedInt32Array):
+		st.add_index(i)
+	st.generate_normals()
+	return st.commit()
+
+
+func _set_ust(x: float, z: float) -> float:
+	var y := _gy(x, z)
+	for p in _set_nokta:
+		if Vector2(p.x - x, p.z - z).length() < 0.3:
+			y = maxf(y, p.y)
+	return y - 0.04
+
+
 ## Osmanlı hatları: siperin önünde bir batarya, setin ardında iş başındaki askerler, ordugâhın ilk çadırları ve pazarın
 ## girişi (iki tezgâh, satıcı).
 func _build_lines() -> void:
@@ -1093,6 +1191,9 @@ func _build_market() -> void:
 	fp.y = _gy(fp.x, fp.z)
 	Props.cyl(self, 0.08, 7.0, fp + Vector3(0, 3.5, 0), Color("6a4c30"), Vector3.ZERO, 6)
 	preload("res://scripts/world/ist/kumas.gd").bayrak(self, fp + Vector3(0, 6.85, -0.08), Vector3.FORWARD, 1.6, 1.05, Color("b3262d"), [], 8, "Sancak", 0.0, true)
+	# Havlunun dayanacağı fıçı (Bölüm 9'daki yerinin aynısı)
+	var fy := _camp(Towel.DAYAK_AT.x, Towel.DAYAK_AT.z)
+	Mutfak.fici(self, Vector3(fy.x, _gy(fy.x, fy.z), fy.z), 200.0, Towel.DAYAK_FICI)
 	# Pazarın keçisi (Bölüm 9'daki gibi tezgâhların arkasında dolaşır) ve mektup yazdıracak asker
 	var mg := Goat.new()
 	var gp := _camp(0.0, 11.0)
@@ -1184,7 +1285,66 @@ func _drop_towel() -> void:
 	Audio.sfx("cloth", -12.0, 0.8)
 
 
+## Rüzgâr: ölü bölgede ara ara esip sırığı yana yatırır. Karşı yana adım atan (A / D) doğrultur. Yatık kalan havlu
+## görünmez: inmiş sayılır. İbre zincirdekiyle aynı (Bölüm 4b).
+var _yatik := 0.0            # -1 (sol) … 1 (sağ)
+var _esinti := 0.0           # süren esintinin yönü ve gücü
+var _esinti_t := 0.0         # esintinin kalan süresi
+var _esinti_ara := 3.5       # sıradaki esintiye kalan süre
+var _esinti_no := 0
+var _olcer: BalanceMeter
+
+
+func _ruzgar_tick(delta: float) -> void:
+	var acik := phase == "field" and _towel_up and not _busy and not player.frozen
+	if not acik:
+		_esinti_t = 0.0
+		_esinti = 0.0
+		_yatik = move_toward(_yatik, 0.0, delta * 1.5)
+	elif _esinti_t > 0.0:
+		_esinti_t -= delta
+		if _esinti_t <= 0.0:
+			_esinti = 0.0
+			_esinti_ara = 7.0 + fposmod(_esinti_no * 2.7, 3.5)
+			Towel.set_sway(_pole, 0.07)
+	else:
+		_esinti_ara -= delta
+		# Koridorun kenarında esmez: düzeltmek için yana atılan adım kenardan taşırmasın
+		if _esinti_ara <= 0.0 and absf(player.global_position.x) < 9.0 and player.global_position.z < HALT_Z - 4.0:
+			_esinti_no += 1
+			_esinti = 1.0 if _esinti_no % 2 == 1 else -1.0
+			_esinti_t = 2.7
+			Audio.sfx("whoosh_fly", -9.0, 0.5)
+			Towel.set_sway(_pole, 0.13)
+	if acik:
+		var g := Input.get_axis("move_left", "move_right")
+		if GameState.autotest:
+			g = -signf(_yatik)
+		_yatik += _esinti * 0.52 * delta
+		if g * _yatik < 0.0:
+			_yatik = move_toward(_yatik, 0.0, absf(g) * 1.15 * delta)
+		elif _esinti == 0.0 and absf(_yatik) < 0.6:
+			_yatik = move_toward(_yatik, 0.0, 0.2 * delta)
+		_yatik = clampf(_yatik, -1.0, 1.0)
+	if is_instance_valid(_pole) and _towel_up and not _busy and (_pole_tw == null or not _pole_tw.is_running()):
+		_pole.rotation_degrees = POLE_UP_ROT + Vector3(0, 0, -50.0 * _yatik)
+		_pole.position = POLE_UP_POS + Vector3(0.05 * _yatik, -0.04 * absf(_yatik), 0)
+	var goster := acik and (_esinti != 0.0 or absf(_yatik) > 0.12)
+	if goster and _olcer == null:
+		_olcer = BalanceMeter.new()
+		_olcer.show_keys = true
+		_olcer.label_text = GameState.tr_pad("UI_HINT8Y_WIND")
+		hud.add_child(_olcer)
+		var vp := get_viewport().get_visible_rect().size
+		_olcer.position = Vector2((vp.x - _olcer.size.x) / 2.0, vp.y * 0.24)
+	if _olcer:
+		_olcer.visible = goster
+		_olcer.value = _yatik
+		_olcer.ruzgar = _esinti * 0.8
+
+
 func _towel_tick(delta: float) -> void:
+	_ruzgar_tick(delta)
 	var v := player.velocity
 	# Eşik havlulu yürüyüşe göre (HareketHis'teki koşu ölçüsü): speed_mult 0,66'yken koşu 3,43 m/sn, sabit 3,6'ya hiç varmıyordu
 	var running := _bot_running or (not player.frozen and Input.is_action_pressed("sprint") \
@@ -1217,7 +1377,7 @@ func _towel_tick(delta: float) -> void:
 	var sayilmaz := player.frozen or (_busy and not _dur_bekler)
 	if sayilmaz:
 		_run_t = 0.0
-	_down_t = _down_t + delta if (not _towel_up and not running and not sayilmaz) else 0.0
+	_down_t = _down_t + delta if ((not _towel_up or absf(_yatik) > 0.72) and not running and not sayilmaz) else 0.0
 	_warn_cd = maxf(0.0, _warn_cd - delta)
 	if _warn_cd <= 0.0 and not sayilmaz:
 		if running and _run_t > 0.35:
@@ -1250,7 +1410,7 @@ func _move_lead() -> void:
 	f.y = 0.0
 	f = f.normalized() if f.length() > 0.01 else Vector3.BACK
 	var r := f.cross(Vector3.UP)        # sağ
-	var walking := (not _busy or _dur_bekler) and phase in ["peri", "out", "field", "lines"]
+	var walking := (not _busy or _dur_bekler or not player.frozen) and phase in ["peri", "out", "field", "lines"]
 	var p := player.global_position + (f * 3.4 + r * 1.3 if walking else f * 1.4 + r * 0.9)
 	_lead.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z)), Vector3(p.x, player.global_position.y, p.z))
 
@@ -1302,14 +1462,20 @@ func _warn(reason: String) -> void:
 	# uçarken aldığı yol da eklenir: ok saplandığında yine ayağının 3-8 m önünde, bakışın içinde olur.
 	var hv := Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var lead := hv * 0.8 if hv.dot(fwd) > 0.0 else Vector3.ZERO
-	var land := pp + fwd * 6.0 + lead.limit_length(4.0) + side * -1.4
-	land.y = _gy(land.x, land.z)
 	var from_wall := pp.z < 70.0
-	# Ok yay çizip dikçe iner (yaklaşık 40°): saplanınca yere yatık değil, dik durur ve seçilir. Son 13 m'lik iniş
-	# çizgisi sur (arka) ya da siper (ön) yönünden gelir.
-	var back := 1.0 if from_wall else -1.0
-	var src := land + Vector3((1.2 if _warnings % 2 == 0 else -1.2), 10.0, -12.0 * back)
-	_shoot_arrow(src, land)
+	# Oku görünen biri atar: surda _archers, siperde setin ardındaki iki er. Nişan alır, bırakır; ok onun yayından yay çizip gelir
+	var okcu := _okcu_sec(from_wall)
+	var src := okcu.global_position + Vector3(0, 1.45, 0) if okcu else pp + Vector3(0, 12.0, -14.0 if from_wall else 14.0)
+	var ileri := minf(6.0, Vector2(src.x - pp.x, src.z - pp.z).length() * 0.55)
+	var land := pp + fwd * ileri + lead.limit_length(4.0) + side * -1.4
+	land.y = _gy(land.x, land.z)
+	if okcu:
+		_okcu_nisan(okcu)
+	# "Bir dahaki ok uyarı olmaz": iki uyarıyı da harcayanın havlusu delinir
+	if _warnings >= 3 and is_instance_valid(_pole):
+		_havluyu_del(src)
+	else:
+		_shoot_arrow(src, land)
 	_scare_sinerji()
 	if _dur_bekler:
 		_kurali_goster()      # ardından gelen söz "Dur orada!" (_halt_scene)
@@ -1324,6 +1490,50 @@ func _warn(reason: String) -> void:
 	_warn_lines(line, WARN_TOLGA[(_warnings - 1) % WARN_TOLGA.size()], reason)
 
 
+func _okcu_sec(surdan: bool) -> Soldier:
+	var l: Array[Soldier] = _archers if surdan else _siper_okcu
+	return l[_warnings % l.size()] if not l.is_empty() else null
+
+
+## Okçu yayını gerip Tolga'ya nişan alır; kural bozuldukça öyle kalır, düzelince indirir
+var _nisan_no := {}
+
+
+func _okcu_nisan(a: Soldier, sure := 3.5) -> void:
+	a.look_target = player
+	a.pose = "aim"
+	var no: int = int(_nisan_no.get(a, 0)) + 1
+	_nisan_no[a] = no
+	await _wait(sure)
+	while is_inside_tree() and phase in ["out", "field"] and (_kosuyor or _down_t > 0.0):
+		await get_tree().process_frame
+	if is_instance_valid(a) and _nisan_no.get(a, 0) == no:
+		_yay_indir(a)
+
+
+## Ok havludan geçer: bezde delik kalır, sırık elde sarsılır, ok ardındaki toprağa saplanır
+var _delik := 0
+
+
+func _havluyu_del(src: Vector3) -> void:
+	var bez := (_pole.get_meta("cloth") as Node3D).to_global(Vector3(Towel.CLOTH_W * 0.5, -Towel.CLOTH_H * 0.5, 0))
+	var yon := (bez - src).normalized()
+	var son := bez + yon * 4.0
+	for k in 40:
+		if son.y <= _gy(son.x, son.z) or bez.distance_to(son) > 30.0:
+			break
+		son += yon * 0.8 + Vector3(0, -0.03 * k, 0)
+	son.y = _gy(son.x, son.z)
+	await _shoot_arrow(src, bez, false)
+	if is_instance_valid(_pole):
+		_delik = mini(_delik + 1, Towel.DELIK_YER.size())
+		Towel.delik_ac(_pole, _delik)
+		Audio.sfx("paper_tear", -4.0, 0.7)
+		_yatik = clampf(_yatik + (0.4 if _yatik >= 0.0 else -0.4), -0.7, 0.7)
+		player.shake(0.4)
+	_shoot_arrow(bez, son)
+
+
 func _warn_lines(line: Array, answer: Array, reason: String) -> void:
 	# Telsiz ya da Tolga'nın hikâye yorumu (keçi vb.) sürüyorsa uyarı SÖZÜ bitmesini bekler (ok yine anında saplanır);
 	# eskiden interrupt=true repliği ortasında kesiyordu. O sırada nedeni soldaki hedef yazısı anlatır (kural orada yazılı).
@@ -1336,18 +1546,18 @@ func _warn_lines(line: Array, answer: Array, reason: String) -> void:
 		if not get_tree().paused:
 			bekledi += get_process_delta_time()
 	# Beklerken yeni ok geldiyse söz onundur; oyuncu çoktan düzeldiyse ("Yavaşla!" yürüyene) bayat uyarı söylenmez
-	if phase != "field" or _busy or no != _warnings or (bekledi > 1.0 and not _bozuyor(reason)):
+	if not (phase in ["out", "field"]) or _busy or no != _warnings or (bekledi > 1.0 and not _bozuyor(reason)):
 		return
 	if not line.is_empty():
 		hud.bark(line[0], line[1], 3.6, true)
 	await _wait(1.6)
-	if phase == "field" and not _busy and no == _warnings:      # "Dur orada!" sırasındaysa Tolga'nın cevabı onu 8 sn geciktirmesin
+	if phase in ["out", "field"] and not _busy and no == _warnings:      # "Dur orada!" sırasındaysa Tolga'nın cevabı onu 8 sn geciktirmesin
 		hud.bark(answer[0], answer[1], 3.6)
 
 
 ## Ovada uyarı sözünün kesmemesi gereken bir söz sürüyor: telsiz ya da Tolga'nın hikâye yorumu
 func _soz_dolu() -> bool:
-	return phase == "field" and (hud.chain_busy() or hud.line_open or (_yorum_left > 0.0 and hud.is_talking()))
+	return phase in ["out", "field"] and (hud.chain_busy() or hud.line_open or (_yorum_left > 0.0 and hud.is_talking()))
 
 
 ## Uyarının nedeni hâlâ sürüyor mu
@@ -1356,7 +1566,7 @@ func _bozuyor(reason: String) -> bool:
 		"run":
 			return _kosuyor
 		"down":
-			return not _towel_up
+			return not _towel_up or absf(_yatik) > 0.72
 	return absf(player.global_position.x) > LANE_HALF
 
 
@@ -1375,11 +1585,28 @@ func _kurali_goster() -> void:
 func _ortayi_goster(pp: Vector3) -> void:
 	hud.set_objective(tr("UI_OBJ8Y_FIELD"), _yer(signf(pp.x) * 8.0, minf(pp.z + 5.0, 101.0)))
 	await _wait(4.0)
-	if phase == "field":
-		hud.set_objective(tr("UI_OBJ8Y_FIELD"), _yer(0.0, 104.0))
+	if phase in ["out", "field"]:
+		_yol_hedefi()
 
 
-func _shoot_arrow(from: Vector3, to: Vector3) -> void:
+## Hedef işareti sıradaki geçilecek yeri gösterir: köprünün sonu, üç perdenin açıklığı, siperin geçidi. (Dümdüz karşıyı
+## gösteriyordu; yol üç sıra perdeyle kapalı, açıklıklar sağda, solda, sağda.)
+func _yol_hedefi() -> void:
+	hud.set_objective(tr("UI_OBJ8Y_FIELD"), _siradaki_yer, 0.0)
+
+
+func _siradaki_yer() -> Vector3:
+	var pz := player.global_position.z
+	if pz < BRIDGE_Z + 1.0:
+		return _yer(0.0, FIELD_Z)
+	for i in 3:
+		if pz < (PATH[i] as Vector3).z + 0.9:
+			return _yer((PATH[i] as Vector3).x * 0.94, (PATH[i] as Vector3).z)
+	return _yer(0.0, 104.0)
+
+
+## saplan false: ok hedefinde durmaz, geçer (havlu)
+func _shoot_arrow(from: Vector3, to: Vector3, saplan := true) -> void:
 	var a := MeshInstance3D.new()
 	a.mesh = Assault.arrow_mesh()
 	a.material_override = Scenery._vc_mat()
@@ -1393,9 +1620,21 @@ func _shoot_arrow(from: Vector3, to: Vector3) -> void:
 	if Stage.fast():
 		a.global_position = rest
 	else:
+		# Yayın kendisi görünür: yükselir, tepeden iner, burnu gidişe bakar
+		var uz := from.distance_to(to)
+		var kavis := clampf(uz * 0.2, 0.0, 7.0) if saplan and uz > 5.0 else 0.0
+		var son := {"p": from}
 		var tw := create_tween()
-		tw.tween_property(a, "global_position", rest, clampf(from.distance_to(to) / 70.0, 0.25, 0.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_method(func(f: float) -> void:
+			var p := from.lerp(rest, f) + Vector3(0, sin(f * PI) * kavis, 0)
+			var d: Vector3 = p - (son["p"] as Vector3)
+			if d.length() > 0.02:
+				a.global_transform = Transform3D(Basis.looking_at(-d.normalized(), Vector3.UP).scaled(Vector3.ONE * 1.7), p)
+			son["p"] = p, 0.0, 1.0, clampf(uz / 40.0, 0.3, 1.0) if saplan else clampf(uz / 48.0, 0.3, 0.9))
 		await tw.finished
+	if not saplan:
+		a.queue_free()
+		return
 	Audio.sfx("land_thud", -14.0, 1.6)
 	_dust(to)
 	# Saplanan ok titrer, sonra durur
@@ -1583,6 +1822,7 @@ func _process(delta: float) -> void:
 			if not _busy and pz > GATE_TRIGGER_Z and not hud.chain_busy():      # yoldaki sözler bitmeden kapı sahnesi başlamaz
 				_gate_scene()
 		"out":
+			_towel_tick(delta)      # kural kapıdan çıkınca başlar: Niko "koşma" dedi, rampada koşana kimse bir şey demiyordu
 			if not _busy and pz > BRIDGE_Z and not _fired.has("bridge"):
 				_bridge_scene()
 			elif not _busy and pz > FIELD_Z and _fired.has("bridge"):
@@ -1592,6 +1832,8 @@ func _process(delta: float) -> void:
 			_events(pz, delta)
 			if not _busy and pz > HALT_Z and not _fired.has("halt"):
 				_halt_scene()
+			if _fired.has("halt") and not _busy and pz > 97.0:
+				_siper_sorusu()
 			if not _busy and pz > TRENCH_Z:
 				_trench()
 		"lines":
@@ -1610,7 +1852,8 @@ func _gate_scene() -> void:
 	hud.set_objective("")
 	await Stage.settle(niko)
 	guard.look_target = player
-	player.face(guard.global_position + Vector3(0, 1.5, 0))
+	_rest_towel(true)        # sırık omza: nöbetçiyi ve kapıyı kendi kolu örtmesin
+	_don(guard.global_position + Vector3(0, 1.5, 0))
 	await _say("SPK_NIKO", "D8Y_NIKO_GATE")
 	await _say("SPK_CITY_GUARD", "D8Y_GUARD_GATE")
 	await _say("SPK_NIKO", "D8Y_NIKO_GATE2")
@@ -1623,13 +1866,55 @@ func _gate_scene() -> void:
 	await _say("SPK_NIKO", "D8Y_NIKO_RULES")
 	await _t("D8Y_T_BYE")
 	await _say("SPK_NIKO", "D8Y_NIKO_BYE")
-	player.face(Vector3(0, 1.6, 30.0))
+	_rest_towel(false)
+	_don(Vector3(0, 1.6, 30.0), 0.6)
+	await _wait(0.6)
 	for a: Soldier in _archers:
 		a.look_target = player
 	phase = "out"
-	hud.set_objective(tr("UI_OBJ8Y_FIELD"), _yer(0.0, 104.0))
+	_warn_cd = 1.5
+	_yol_hedefi()
 	player.frozen = false
+	_kapiyi_kapat()
 	_busy = false
+
+
+## Tolga eşiği geçince nöbetçi ile Niko kanatları iter, sürgü ardından sürülür: kuşatmada düşmana bakan kapı açık kalmaz,
+## "Hayır, geri gelmiyor". Geçiş katılaşır.
+func _kapiyi_kapat() -> void:
+	while is_inside_tree() and player.global_position.z < GATE_Z + 3.4:
+		await get_tree().process_frame
+	if not is_inside_tree() or phase in ["lines", "done"]:
+		return
+	niko.look_target = null
+	guard.look_target = null
+	var gy := Callable(self, "_gy")
+	if not Stage.fast():
+		Stage.walk_on_ground(niko, _kanat_yeri(1.0, 112.0), gy, 2.6)
+		await Stage.walk_on_ground(guard, _kanat_yeri(-1.0, 112.0), gy, 2.6)
+	Audio.sfx("wood_creak", -5.0, 0.8)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		var a := lerpf(95.0, 0.0, k * k * (3.0 - 2.0 * k))
+		_set_leaves(a)
+		guard.global_position = _kanat_yeri(-1.0, a + 17.0)
+		niko.global_position = _kanat_yeri(1.0, a + 17.0), 0.0, 1.0, _d(2.0))
+	await tw.finished
+	_block(Vector3(HINGE_X * 2.0, 3.6, 0.4), Vector3(0, 1.7, GATE_Z))
+	Audio.sfx("door_metal", -5.0, 0.7)
+	await _wait(0.6)
+	Audio.sfx("wood_creak", -9.0, 1.2)      # sürgü yuvasına
+	_bar.position = BAR_AT
+	_bar.rotation = Vector3.ZERO
+
+
+## Kanadın iç yüzünde, menteşeden LEAF_R ötede duran kişinin yeri (yan: -1 sol kanat, 1 sağ kanat)
+func _kanat_yeri(yan: float, aci: float) -> Vector3:
+	var h := (_leaf_l if yan < 0.0 else _leaf_r).global_position
+	var a := deg_to_rad(aci)
+	var x := h.x - yan * LEAF_R * cos(a)
+	var z := h.z - LEAF_R * sin(a)
+	return Vector3(x, _gy(x, z), z)
 
 
 ## Oyuncunun bakışı t sn'de noktaya döner (sahne aralarında; tek karede sıçramaz)
@@ -1697,7 +1982,12 @@ func _open_gate() -> void:
 	Audio.sfx("land_thud", -12.0, 0.8)
 	# Sol kanadın tutamağına yürür (kanada dönük), iki elle kendine çeker, kanat savrulurken önünden çekilip yerine döner.
 	# Toplam süre özgün sahneyle (GUARD_AT'a yürüyüş + kanat açma) aynı: yürüyüş, çekme ve çekilme hepsi tek zincirde.
+	if not Stage.fast():      # sağ kanadı Niko çeker (kendi kendine açılıyordu)
+		niko.look_target = null
+		Stage.walk_on_ground(niko, _kanat_yeri(1.0, 18.0), gy, 1.7, _leaf_r.to_global(Vector3(-LEAF_R, 1.3, -0.15)))
 	await Stage.walk_on_ground(guard, _leaf_pt(18.0, LEAF_R), gy, 2.2, _leaf_l.to_global(Vector3(LEAF_R, 1.3, -0.15)))
+	if not Stage.fast():
+		await Stage.settle(niko)
 	await _pull_leaves()
 	if spear != null and is_instance_valid(spear) and guard._elbow_r != null:      # mızrağını geri alır
 		spear.reparent(guard._elbow_r, true)      # yerdeki yerinden (dünya dönüşümü korunur) ele 0,3 sn'de gelir: tek karede ışınlanmaz
@@ -1767,12 +2057,21 @@ func _pull_leaves() -> void:
 		hand_a = Vector3(LEAF_R, TUTAMAK_Y + 0.085, _tutamak_z)
 		hand_b = Vector3(LEAF_R, TUTAMAK_Y - 0.085, _tutamak_z)
 		tut = {"eksen": Vector3.UP, "r": 0.0145}
+	var nrg := Handover.rig_of(niko)
+	Stage.work_begin(niko, _leaf_r.to_global(Vector3(-LEAF_R, 1.3, -0.15)))
+	niko.set_meta("no_turn", true)
+	niko.set_meta("walk_back", true)
+	if nrg:
+		nrg.lock += 1
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void:
 		if not is_instance_valid(guard):
 			return
 		var e := sin(k * PI * 0.5)
 		_set_leaves(35.0 * e)
+		niko.global_position = _kanat_yeri(1.0, 35.0 * e + 18.0)
+		niko.work_at = _leaf_r.to_global(Vector3(-LEAF_R, 1.3, -0.15))
+		Stage.grip(niko, null, [_leaf_r.to_global(hand_a * Vector3(-1, 1, 1)), _leaf_r.to_global(hand_b * Vector3(-1, 1, 1))], tut)
 		var gp := _leaf_pt(35.0 * e + 18.0, LEAF_R)
 		guard.global_position = gp
 		guard.work_at = _leaf_l.to_global(Vector3(LEAF_R, 1.3, -0.15))
@@ -1780,6 +2079,9 @@ func _pull_leaves() -> void:
 	await tw.finished
 	if rg:
 		rg.lock = maxi(0, rg.lock - 1)
+	if nrg:
+		nrg.lock = maxi(0, nrg.lock - 1)
+	var nfrom := niko.global_position
 	# Bırakır; kanat savrulurken kendisi GUARD_AT'a çekilir (yarıçapı kanat ucundan büyüyene dek kanadın önünde kalır)
 	var from := guard.global_position
 	var gy := Callable(self, "_gy")
@@ -1790,13 +2092,17 @@ func _pull_leaves() -> void:
 			return
 		_set_leaves(35.0 + 60.0 * k * k)
 		var q := from.lerp(to, k)
-		guard.global_position = Vector3(q.x, float(gy.call(q.x, q.z)), q.z), 0.0, 1.0, _d(1.2))
+		guard.global_position = Vector3(q.x, float(gy.call(q.x, q.z)), q.z)
+		var nq := nfrom.lerp(NIKO_GATE, k)
+		niko.global_position = Vector3(nq.x, float(gy.call(nq.x, nq.z)), nq.z), 0.0, 1.0, _d(1.2))
 	await tw2.finished
 	_set_leaves(95.0)
-	guard.remove_meta("walk_back")
-	guard.remove_meta("no_turn")
-	Stage.work_end(guard)
+	for k: Node3D in [guard, niko]:
+		k.remove_meta("walk_back")
+		k.remove_meta("no_turn")
+		Stage.work_end(k)
 	Stage.face(guard, Vector3(0, 0, 8.0))
+	niko.look_target = player
 
 
 # ---------------------------------------------------------------- hendek köprüsü ve ölü bölge
@@ -1806,13 +2112,12 @@ func _bridge_scene() -> void:
 	_busy = true
 	player.frozen = true
 	await _cshot("gecit")
-	player.face(player.global_position + Vector3(9.0, -3.2, 4.0))
-	await _cshot("hendek", 0.1)
 	lookout.look_target = player
-	# Tolga dönüp kapının üstüne bakar; sırığı omzuna yatırır (sırık ve el kapıdakileri örtmesin)
-	_rest_towel(true)
-	player.face(LOOKOUT_AT)
+	# Önce ses gelir, sonra Tolga dönüp kapının üstüne bakar; sırığı omzuna yatırır (sırık ve el kapıdakileri örtmesin)
 	_say("SPK_LOOKOUT", "D8Y_WALL_1")
+	await _wait(0.35)
+	_rest_towel(true)
+	_don(LOOKOUT_AT, 0.8)
 	# Okçular gözcünün sözü başlayınca indirir (testte de görünür süre: replik karesi nişanı, sonraki indirmeyi yakalar)
 	await get_tree().create_timer(0.7, false).timeout
 	_cshot("yay_1_nisanda")
@@ -1822,7 +2127,7 @@ func _bridge_scene() -> void:
 	while hud.is_talking():
 		await get_tree().process_frame
 	await _say("SPK_LOOKOUT", "D8Y_WALL_2")
-	player.face(player.global_position + Vector3(0, 1.5, 12.0))
+	_don(player.global_position + Vector3(0, 1.5, 12.0), 0.8)
 	_rest_towel(false)
 	await _t("D8Y_T_BRIDGE")
 	player.frozen = false
@@ -1835,13 +2140,15 @@ func _bridge_scene() -> void:
 ## Okçular yayı indirir: nişan duruşundan (kollar önde, gövde öne) ayakta duruşa, sonra yine Tolga'yı izler
 func _lower_bows() -> void:
 	for a: Soldier in _archers:
-		if not is_instance_valid(a):
-			continue
-		a.pose = "stand"
-		var body = a.get("_body")
-		if body is Node3D:
-			var tw := create_tween()
-			tw.tween_property(body, "rotation:x", 0.0, _d(0.4))
+		if is_instance_valid(a):
+			_yay_indir(a)
+
+
+func _yay_indir(a: Soldier) -> void:
+	a.pose = "stand"
+	var body = a.get("_body")
+	if body is Node3D:
+		create_tween().tween_property(body, "rotation:x", 0.0, _d(0.4))
 
 
 ## Siperden "Dur orada!": Tolga durur, havluyu başının üstünde sağa sola sallar; Hüseyin "gel, yavaş" diyene kadar.
@@ -1859,15 +2166,64 @@ func _halt_scene() -> void:
 		await hud.cut_voice()
 	_dur_bekler = false
 	player.frozen = true
+	player.free_look = true
 	_auto_down = false
 	_set_towel(true)
-	player.face(player.global_position + Vector3(0, 1.6, 12.0))
+	hasan.look_target = player
+	huseyin.look_target = player
+	for a in _siper_okcu:
+		_okcu_nisan(a, 30.0)
+	_don(_yer((HASAN_AT.x + HUSEYIN_AT.x) * 0.5, HASAN_AT.z, 1.5), 0.5)
 	await _say("SPK_HASAN", "D8Y_HASAN_STOP")
 	_cshot("salla", 1.5)
-	await _wave_towel(6.0)
-	await _say("SPK_HUSEYIN", "D8Y_HUSEYIN_COME")
+	if GameState.autotest:
+		await _wave_towel(6.0)
+	else:
+		await _oyuncu_sallar()
+	for a in _siper_okcu:
+		_nisan_no[a] = int(_nisan_no.get(a, 0)) + 1
+		_yay_indir(a)
+	player.free_look = false
 	player.frozen = false
+	_yatik = 0.0
+	_warn_cd = 2.0
+	# "Gel. Yavaş gel": söz yürürken sürer. Yaklaşınca aynı Hasan kim olduğunu sorar (tek sahne: iki kez "Dur" değil,
+	# bir durduruş ve ardından gelen soru); siperde yalnız kimlik kalır
+	hud.soz_akisi([["SPK_HUSEYIN", "D8Y_HUSEYIN_COME"], ["SPK_TOLGA", "D8Y_T_BATTERY"]])
+	_fired["battery"] = true
 	_busy = false
+
+
+## Havluyu oyuncu sallar: A ve D ile sırığı bir sola bir sağa savurur; dört savuruş yeter (en çok 9 sn beklenir)
+func _oyuncu_sallar() -> void:
+	if not is_instance_valid(_pole):
+		return
+	if _pole_tw and _pole_tw.is_valid():
+		_pole_tw.kill()
+	hud.set_prompt(GameState.tr_pad("UI_HINT8Y_WAVE"))
+	Towel.set_sway(_pole, 0.11)
+	var aci := 0.0
+	var son := 0
+	var sayi := 0
+	var t := 0.0
+	while sayi < 4 and t < 9.0 and is_instance_valid(_pole):
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		var g := Input.get_axis("move_left", "move_right")
+		aci = move_toward(aci, g * 30.0, dt * 150.0)
+		_pole.rotation_degrees = POLE_UP_ROT + Vector3(0, 0, -aci)
+		_pole.position = POLE_UP_POS + Vector3(aci * 0.003, 0, 0)
+		if absf(aci) > 20.0 and int(signf(aci)) != son:
+			son = int(signf(aci))
+			sayi += 1
+			Audio.sfx("cloth", -7.0, 1.1 + 0.05 * sayi)
+	hud.set_prompt("")
+	if t >= 9.0:
+		await _wave_towel(1.5)
+	_pose_towel(true)
 
 
 ## Sırık iki elde, başın üstünde sağa sola sallanır (havlu hızlı dalgalanır), sonra yerine döner
@@ -1913,8 +2269,7 @@ func _events(pz: float, delta: float) -> void:
 		_event("ladder", pz, 54.0, 72.0, "D8Y_T_LADDER")
 	if player.global_position.distance_to(goat.global_position) < 12.0:
 		_event("goat", pz, 72.0, 90.0, "D8Y_T_GOAT")
-	_event("crater", pz, 87.0, 101.0, "D8Y_T_CRATER")
-	_event("battery", pz, 96.0, 104.0, "D8Y_T_BATTERY")
+	_event("crater", pz, 78.0, 92.0, "D8Y_T_CRATER")
 	while not _queue.is_empty() and float((_queue[0] as Array)[1]) < pz - 25.0:
 		_queue.pop_front()
 	if _queue.is_empty() or _queue_gap > 0.0 or hud.is_talking() or hud.chain_busy() or _fired.get("radio_live", false):
@@ -1955,10 +2310,22 @@ func _radio() -> void:
 
 # ---------------------------------------------------------------- Osmanlı siperi
 
+## Hasan'ın soruları son metrelerde, Tolga yürürken gelir (siperde 32 sn donuk dinleniyordu)
+func _siper_sorusu() -> void:
+	if _fired.has("soru"):
+		return
+	_fired["soru"] = true
+	hud.soz_akisi([["SPK_HASAN", "D8Y_HASAN_1", func() -> void: hasan.emote("wave")], ["SPK_HUSEYIN", "D8Y_HUSEYIN_WHO"], ["SPK_HASAN", "D8Y_HASAN_WHO"],
+		["SPK_HUSEYIN", "D8Y_HUSEYIN_1"], ["SPK_HASAN", "D8Y_HASAN_2"], ["SPK_TOLGA", "D8Y_T_TRENCH"]])
+
+
 func _trench() -> void:
 	_busy = true
 	phase = "trench"
 	_queue.clear()
+	if _olcer:
+		_olcer.visible = false
+	_siper_sorusu()
 	hud.set_prompt("")
 	_prompt = ""
 	var mid := (HASAN_AT + HUSEYIN_AT) * 0.5
@@ -1982,13 +2349,7 @@ func _trench() -> void:
 	huseyin.look_target = player
 	await Stage.walk_player(player, mid, 2.8, _yer(mid.x, mid.z, 1.5))
 	player.frozen = true
-	await _say("SPK_HASAN", "D8Y_HASAN_1")
-	# Kim kim (GDD §5.7): Hüseyin soruyu üstüne alınır, Hasan düzeltir
-	await _say("SPK_HUSEYIN", "D8Y_HUSEYIN_WHO")
-	await _say("SPK_HASAN", "D8Y_HASAN_WHO")
-	await _say("SPK_HUSEYIN", "D8Y_HUSEYIN_1")
-	await _say("SPK_HASAN", "D8Y_HASAN_2")
-	await _t("D8Y_T_TRENCH")
+	_rest_towel(true)        # sorguda sırık omza: gösterilen şey ve nöbetçiler bakışta açık kalsın
 	await _say("SPK_HUSEYIN", "D8Y_HUSEYIN_2")
 	var keys: Array = []
 	if _letter:
@@ -2000,7 +2361,6 @@ func _trench() -> void:
 	var want: String = {"warn": "UI_CH8Y_ITEM", "dep": "UI_CH8Y_HONEST", "honest": "UI_CH8Y_HONEST"}.get(GameState.autotest_variant, "UI_CH8Y_SEAL")
 	var c := await hud.choose(keys, 0.0, maxi(0, keys.find(want)))
 	var picked: String = keys[clampi(c, 0, keys.size() - 1)]
-	_rest_towel(true)        # sorguda sırık omza: gösterilen şey ve nöbetçiler bakışta açık kalsın
 	match picked:
 		"UI_CH8Y_SEAL":
 			_id = "seal"
@@ -2022,12 +2382,11 @@ func _trench() -> void:
 			await _t("D8Y_T_HONEST_DEP" if _deported else "D8Y_T_HONEST")
 			await _say("SPK_HASAN", "D8Y_HASAN_HONEST")
 	GameState.meet("guards")
-	await _say("SPK_HUSEYIN", "D8Y_HUSEYIN_END")
-	# Hasan son sözünü yola çıkarken söyler (kilitli sahne 5 sn kısalır, yürüyüş sessiz başlamaz); havlu o sözle iner
-	_hasan_son_soz()
-	# Hasan önden, hatların içinden (kazıcının, kazanın yanından) pazara yürür; hedef işareti onun üstünde. Hüseyin kalır.
-	_hasan_lead()
-	huseyin.look_target = null
+	# Son sözler yola çıkarken: Hüseyin yerinden seslenir, Hasan kendi sözüyle öne düşer, hatların içinden (kazıcının,
+	# kazanın yanından) ordugâha yürür; hedef işareti onun üstünde. Havlu indi: sırık finale dek omuzda
+	_hasan_walking = true
+	hud.soz_akisi([["SPK_HUSEYIN", "D8Y_HUSEYIN_END"], ["SPK_HASAN", "D8Y_HASAN_END", _hasan_lead]])
+	player.speed_mult = 0.9
 	phase = "lines"
 	hud.set_objective(tr("UI_OBJ8Y_LINES"), hasan, 2.0)
 	player.frozen = false
@@ -2075,22 +2434,34 @@ var _hasan_walking := false
 func _hasan_lead() -> void:
 	_hasan_walking = true
 	hasan.look_target = null
-	for q: Vector3 in [Vector3(-6.0, 0, 122.0), Vector3(0.0, 0, 126.5), Vector3(6.0, 0, 131.0), MARKET_AT]:
-		# Oyuncu öne geçtiyse dolaşmaz, doğruca pazara gelir (pazarda 5-9 sn boş bekleniyordu)
+	huseyin.look_target = null
+	for q: Vector3 in [Vector3(-4.6, 0, 117.0), Vector3(-3.4, 0, 124.0), MARKET_AT]:
+		# Oyuncu öne geçtiyse dolaşmaz, doğruca yerine gelir
 		if q != MARKET_AT and player.global_position.z > hasan.global_position.z:
 			continue
 		# 0.99.126: oyuncunun yürüyüşüne yakın (3,2 m/sn); 1,35 m/sn ile yol ~24 sn sürüyor, oyuncu pazarda donup bekliyordu
 		await Stage.walk_on_ground(hasan, q, Callable(self, "_gy"), 2.8)
 	Stage.face(hasan, MARKET_AT + Vector3(0, 0, -6.0))
+	hasan.look_target = player
+	# Çadırların hizasında, pazar daha ileride: eliyle gösterir (tezgâhların dibinde "pazar ileride" diyordu)
+	while is_inside_tree() and not GameState.autotest and player.global_position.distance_to(hasan.global_position) > 7.0 and player.global_position.z < END_Z:
+		await get_tree().process_frame
+	await hud.soz_bitsin()
+	hud.set_objective(tr("UI_OBJ8Y_MARKET"), _yer(END_AT.x, END_AT.z + 1.0))
+	hud.soz_akisi([["SPK_HASAN", "D8Y_HASAN_MARKET", _pazari_goster]])
 	_hasan_walking = false
 
 
-func _hasan_son_soz() -> void:
-	get_tree().create_timer(_d(1.4), false).timeout.connect(_drop_towel)
-	hasan.talking = true
-	await hud.bark("SPK_HASAN", "D8Y_HASAN_END", 4.0)
+func _pazari_goster() -> void:
+	var im := Node3D.new()
+	add_child(im)
+	im.position = _yer(1.0, 146.0, 1.4)
+	hasan.look_target = im
+	hasan.emote("point")
+	await _wait(3.5)
 	if is_instance_valid(hasan):
-		hasan.talking = false
+		hasan.look_target = player
+	im.queue_free()
 
 
 ## Çantada Hasan ile Hüseyin'in tepkisi olan ilk eşya ("" yoksa)
@@ -2110,10 +2481,7 @@ func _finale() -> void:
 	hud.set_objective("")
 	while _hasan_walking:
 		await get_tree().process_frame
-	Stage.face(hasan, player.global_position)
-	hasan.look_target = player
-	player.face(hasan.global_position + Vector3(0, 1.5, 0))
-	await _say("SPK_HASAN", "D8Y_HASAN_MARKET")
+	await hud.soz_bitsin()
 	# Son kare Bölüm 9'un ilk karesi: BYZ_SPAWN'da, ordugâhın içine (tezgâhlara, sancağa) bakarak
 	var bak := _yer(END_AT.x, END_AT.z)
 	bak.z += 10.0
@@ -2132,11 +2500,43 @@ func _finale() -> void:
 		sinerji.global_position = END_AT + Vector3(1.0, _gy(1.0, END_AT.z + 2.6), 2.6)
 		sinerji.rotation.y = 0.0
 	await _t("D8Y_T_END_DEP" if _deported else "D8Y_T_END")
+	await _havluyu_dayar()
 	if _deported:
 		_outcome = "8Y.3"
 	else:
 		_outcome = "8Y.1" if _warnings == 0 else "8Y.2"
 	_busy = false
+
+
+## Havlunun vedası: Tolga sırığı pazarın girişindeki fıçıya dayar (yok oluyordu). Bölüm 9 aynı yerde açılır, orada da durur
+func _havluyu_dayar() -> void:
+	if not is_instance_valid(_pole):
+		return
+	var yer := _camp(Towel.DAYAK_AT.x, Towel.DAYAK_AT.z)
+	yer.y = _gy(yer.x, yer.z)
+	var hedef := Transform3D(Basis(Vector3.UP, PI), yer) * Towel.DAYAK_SIRIK
+	if not Stage.fast():
+		_don(yer + Vector3(0, 0.7, 0), 0.6)
+		await _wait(0.6)
+	var p := _pole
+	_pole = null
+	if _pole_tw and _pole_tw.is_valid():
+		_pole_tw.kill()
+	player.release_both()
+	player.stow_hands(false)
+	player.speed_mult = 1.0
+	p.reparent(self)
+	Audio.sfx("cloth", -8.0, 0.9)
+	Towel.set_sway(p, 0.015)
+	if Stage.fast():
+		p.global_transform = hedef
+		return
+	player.hand_gesture("reach", 0.6)
+	var tw := create_tween()
+	tw.tween_property(p, "global_transform", hedef, 0.7).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	Audio.sfx("land_thud", -18.0, 1.6)
+	await _wait(1.3)
 
 
 # ================================================================ bölüm sonu
@@ -2150,6 +2550,7 @@ func _end_chapter() -> void:
 	GameState.flags["ch8y_done"] = true
 	GameState.flags["ch8y_warnings"] = _warnings
 	GameState.flags["ch8y_id"] = _id
+	GameState.flags["ch8y_delik"] = _delik
 	GameState.set_outcome(NO, _outcome)
 	await hud.fade_to(1.0, 0.8)
 	var chart := _make_chart()
