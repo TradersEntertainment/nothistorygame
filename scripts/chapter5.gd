@@ -869,7 +869,7 @@ func _dismantle() -> void:
 	_sokuyor = true
 	await _guc_kes()
 	_is = ElIsi.kur(garage, player, hud, _is_listesi(), {"kimlik": "machine", "kutu": _makine_kutu, "izin": func() -> bool: return not _busy,
-		"istem_civata": "UI_QTE5_BOLT", "istem_tut": "UI_QTE5_UNSCREW", "cubuk": "UI_QTE5_BAR"})
+		"istem_civata": "UI_QTE5_BOLT", "istem_tut": "UI_QTE5_UNSCREW", "cubuk": "UI_QTE5_BAR", "civata": {"zemin": _garaj_zemini}})
 	_is.adim.connect(_is_sesi)
 	_is.is_bitti.connect(_is_bitti)
 	if GameState.autotest:
@@ -885,6 +885,12 @@ func _dismantle() -> void:
 	_done["dismantled"] = true
 	_soz([["SPK_HIKMET", "D5_H_DISMANTLE2", func() -> bool: return _hidden_parts == 0]], true)      # ne yapılacağını söyler: açıklamalardan önce
 	_update_objective()
+
+
+## Cıvataların düştüğü yer (dünyada): makinenin sekizgen kaidesi 13 cm yüksek
+func _garaj_zemini(x: float, z: float) -> float:
+	var p := Vector2(x - garage.global_position.x - Garage.PLATFORM_POS.x, z - garage.global_position.z - Garage.PLATFORM_POS.z).abs()
+	return garage.global_position.y + (0.13 if maxf(p.x, p.y) < 1.14 and p.x + p.y < 1.61 else 0.0)
 
 
 ## Parçaların yerdeki yeri (hepsi brandanın önünde)
@@ -1636,43 +1642,17 @@ func _takvim_ayir() -> void:
 
 ## Ağın koşula uyan üçgenlerini hedef düğümün altına ayırır (dünyadaki yerleri değişmez)
 func _ag_kes(mi: MeshInstance3D, hedef: Node3D, uyar: Callable) -> void:
-	if not mi.mesh is ArrayMesh:
-		return
-	var kalan := ArrayMesh.new()
-	var giden := ArrayMesh.new()
-	for y in mi.mesh.get_surface_count():
-		var d := mi.mesh.surface_get_arrays(y)
-		if d.is_empty():
-			return
-		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
-		var ix := PackedInt32Array()
-		if d[Mesh.ARRAY_INDEX] != null:
-			ix = d[Mesh.ARRAY_INDEX]
-		if ix.is_empty():
-			ix = PackedInt32Array(range(v.size()))
-		var a := PackedInt32Array()
-		var b := PackedInt32Array()
-		for i in range(0, ix.size(), 3):
-			var uc := PackedInt32Array([ix[i], ix[i + 1], ix[i + 2]])
-			if uyar.call((v[ix[i]] + v[ix[i + 1]] + v[ix[i + 2]]) / 3.0):
-				b.append_array(uc)
-			else:
-				a.append_array(uc)
-		for q: Array in [[a, kalan], [b, giden]]:
-			if not (q[0] as PackedInt32Array).is_empty():
-				var e := d.duplicate()
-				e[Mesh.ARRAY_INDEX] = q[0]
-				(q[1] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, e)
-	if giden.get_surface_count() == 0:
+	var s: Dictionary = preload("res://scripts/level/ag_kes.gd").sec(mi, uyar)
+	if s.is_empty():
 		return
 	var yn := MeshInstance3D.new()
-	yn.mesh = giden
+	yn.mesh = s["giden"]
 	yn.material_override = mi.material_override
 	yn.layers = mi.layers
 	yn.cast_shadow = mi.cast_shadow
 	hedef.add_child(yn)
 	yn.global_transform = mi.global_transform
-	mi.mesh = kalan
+	mi.mesh = s["kalan"]
 
 
 ## Bakılan yer kıpırdar: kutunun kapağı kalkar, takvim duvardan aralanır, terlik havalanıp ters düşer, televizyondan toz çıkar

@@ -4,15 +4,16 @@ extends Node3D
 ## Kurulum: var c := Civata.kur(ust, yer, {"tur": 4})   (yer: başın ortası, +z dışarı, y yukarı; ust'ün yerelinde)
 ##   her karede c.adim(delta, tut, yeni); c.gevsek(); c.sap() elin yeri; c.birak() anahtarı kaldırır, cıvata düşer
 ## Ayarlar: tur (kaç turda düşer), ara (anahtarın geri gelişi, sn), ritim (iki tur sayılan en geç an), agir (basılı tutunca), zemin
-##   (düşeceği yer, ust'ün yerelinde y), olcu (1 = M16), renk, sikma (true: saat yönünde sıkar)
+##   ((x, z) -> y, dünyada; verilmezse YerSor bulur), olcu (1 = M16), renk, sikma (true: saat yönünde sıkar)
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 const ILERI := 0.17            # anahtarın çeviriş süresi (sn)
 
 var tur := 4
 var ara := 0.26
 var ritim := 0.62
 var agir := 0.85
-var zemin := 0.02
+var zemin := Callable()
 var yon := 1.0
 var don := 0                   # çevrilen tur
 var t := 9.0                   # son çevirişten beri
@@ -136,9 +137,12 @@ func birak() -> void:
 	c.reparent(ust, true)
 	queue_free()
 	var ilk := c.position
-	var son := Vector3(ilk.x + randf_range(-0.12, 0.12), zemin, ilk.z) + (transform.basis.z * Vector3(1, 0, 1)).normalized() * 0.30
+	var son := ilk + Vector3(randf_range(-0.12, 0.12), 0, 0) + (transform.basis.z * Vector3(1, 0, 1)).normalized() * 0.30
+	var g := ust.to_global(son)
+	g.y = YerSor.y(ust, zemin, g - Vector3(0, 1.2, 0), g.y - 1.0) + 0.018 * scale.x      # ışın cıvatanın hizasından iner
+	son = ust.to_local(g)
 	var tw := c.create_tween()
-	var sure := sqrt(maxf(ilk.y - zemin, 0.1) * 2.0 / 9.8)
+	var sure := sqrt(maxf(ilk.y - son.y, 0.1) * 2.0 / 9.8)
 	tw.tween_method(func(k: float) -> void:
 		c.position = Vector3(lerpf(ilk.x, son.x, k), lerpf(ilk.y, son.y, k * k), lerpf(ilk.z, son.z, k))
 		c.rotation = Vector3(k * 9.0, 0, k * 4.0), 0.0, 1.0, sure)
