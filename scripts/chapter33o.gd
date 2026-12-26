@@ -1088,11 +1088,18 @@ func _toll() -> void:
 		var w: float = s.get_meta("w")
 		s.visible = false
 		Gemi.sarili(s.get_parent(), Vector3(-w * 0.56, w * 0.5 - 0.14, 0.12), Vector3(w * 0.56, w * 0.5 - 0.14, 0.12), 0.21, Color("c4b797"), int(w))
-	genoese = Person.new({"coat": Color("2f4a6a"), "pants": Color("2a2226"), "hat": "berretta", "mustache": true, "beard": true})
+	genoese = Person.new({"coat": Color("2f4a6a"), "pants": Color("2a2226"), "hat": "berretta", "mustache": true, "beard": true,
+		"skin": Color("e0b08a"), "n": 72})
 	genoese.set_meta("spk", "SPK_GENOESE")
+	if EsyaModel.acik():      # Bölüm 27'de rıhtımda konuşan tüccarın kendisi (miğferli Ceneviz askeri olarak beyan veriyordu)
+		genoese.set_meta("gderi_tip", "ceneviz_tuccar")
+		genoese.set_meta("gderi_tohum", 24)
 	genoa.add_child(genoese)
 	genoese.position = Vector3(0.6, SeaBattle.CARRACK_DECK, 1.0)
 	genoese.look_target = player
+	if EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):      # yük beyanı koltuğunun altında
+		genoese.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
+			{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}))
 	_build_cargo()
 	_build_boat()
 	_resif_kur()
