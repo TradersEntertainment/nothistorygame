@@ -486,6 +486,7 @@ func _run() -> void:
 		await _kapidan_yuru()
 	# "Kaftanını düzelt": kaftanı yoksa (pazar yolunda kazanılır) Lütfi kendi yedeğini giydirir
 	if not GameState.flags.get("has_kaftan", false):
+		lutfi.look_target = player      # yolda gidiş yönüne bakıyordu: kaftanı uzatırken yanı dönük kalıyordu
 		lutfi.hold_item(Handover.kaftan_model(), false, false)      # "Al şu kaftanı": kaftan Lütfi'nin elinde
 		if GameState.autotest:
 			await _say("SPK_LUTFI", "D10H_L_KAFTAN")
