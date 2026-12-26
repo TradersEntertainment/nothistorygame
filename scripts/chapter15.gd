@@ -600,7 +600,7 @@ func _scene_nihat() -> void:
 			player.global_position = Vector3(0.5, 0.0, 2.75)
 		else:
 			create_tween().tween_property(player, "global_position", Vector3(0.5, 0.0, 2.75), 0.6).set_trans(Tween.TRANS_SINE)      # masaya eğilir: dosya uzaktan seçilmiyordu
-			await _don(Vector3(0.05, 0.74, 4.0), 0.6)      # dosya konuşma kutusunun üstünde kalsın
+			await Stage.oyuncu_don(player, Vector3(0.05, 0.74, 4.0), 0.6)      # dosya konuşma kutusunun üstünde kalsın
 		var yeni := Node3D.new()
 		bureau.add_child(yeni)
 		yeni.position = fp + Vector3(0, 1.6, 0)      # kadrajın üstünden iner
@@ -740,7 +740,7 @@ func _toplanti() -> void:
 	await hud.soz_bitsin()
 	hud.set_objective("")
 	_free_walk(false)
-	await _don(monday.manager.global_position + Vector3(0, 1.45, 0))
+	await Stage.oyuncu_don(player, monday.manager.global_position + Vector3(0, 1.45, 0), 0.5)
 	await _say("SPK_MANAGER", "D15_O_Q", monday.manager)
 	for c in monday.colleagues:
 		c.look_target = player          # herkes Tolga'ya döner
@@ -758,10 +758,10 @@ func _toplanti() -> void:
 	# Bölüm 23: elçi İsmail'e verilen kartvizit (ismail_card) beş yüz yıl sonra Sinop'ta bir yazmanın arasından çıkar
 	if GameState.flags.get("ismail_card", false):
 		_card_found = true
-		await _don(monday.colleagues[2].global_position + Vector3(0, 1.15, 0))
+		await Stage.oyuncu_don(player, monday.colleagues[2].global_position + Vector3(0, 1.15, 0), 0.5)
 		await hud.say("SPK_COWORKER_B", "D15_O_CARD")
 		await hud.say("SPK_TOLGA", "D15_O_CARD_T")
-		await _don(monday.manager.global_position + Vector3(0, 1.45, 0))
+		await Stage.oyuncu_don(player, monday.manager.global_position + Vector3(0, 1.45, 0), 0.5)
 	await _siege_question()
 
 
@@ -812,7 +812,7 @@ func _yanas(yer: Vector3, bak: Vector3, t := 0.6) -> void:
 	var tw := player.create_tween()
 	tw.tween_property(player, "global_position", yer, clampf(player.global_position.distance_to(yer) / 2.2, 0.15, 0.7)).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	await _don(bak, t)
+	await Stage.oyuncu_don(player, bak, t)
 
 
 ## İki Komşu: söz 1453'te geçer, orada görülür (2026 ofisinde müdürün yüzüne bakarken çalıyordu). Urban'ın döküm ocağının önü;
@@ -888,7 +888,7 @@ func _durakta() -> void:
 		# Servis yanaşırken kaldırımda durulur, etrafa bakılır
 		hud.set_objective("")          # "Servise bin" servis durunca, kapısı açılabilirken çıkar
 		player.pinned = true
-		_don(Vector3(16.0, 1.3, 0.45), 0.6)      # geldiği yöne bakar
+		Stage.oyuncu_don(player, Vector3(16.0, 1.3, 0.45), 0.6)      # geldiği yöne bakar
 		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru
 		var tw := create_tween()
 		tw.tween_property(monday.bus, "position", SERVIS_YERI, 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -912,7 +912,7 @@ func _durakta() -> void:
 		if monday.sapkali:        # selam gerçekten verilir ve görülür: Tolga adama döner, sonra omzunun üstünden arkasına bakar
 			_free_walk(false)
 			monday.sapkali.face_toward(player.global_position)
-			await _don(monday.sapkali.global_position + Vector3(0, 1.45, 0), 0.5)
+			await Stage.oyuncu_don(player, monday.sapkali.global_position + Vector3(0, 1.45, 0), 0.5)
 			monday.sapkali.emote("hat")
 			_arkaya_bak(1.7)
 		await _stage(sk)          # yalnız sahne notu (W8): Tolga'nın balonunda mırıltıyla okunuyordu
@@ -925,7 +925,7 @@ func _durakta() -> void:
 		# "...Şu tabela hariç": sözle birlikte tabelaya bakılır
 		_free_walk(false)
 		hud.soz_akisi([["SPK_TOLGA", sk]])
-		await _don(Monday.STOP + Vector3(-5.0, 2.1, -1.56))
+		await Stage.oyuncu_don(player, Monday.STOP + Vector3(-5.0, 2.1, -1.56), 0.5)
 		await _wait(2.0)
 		_free_walk(true)
 	else:
@@ -944,7 +944,7 @@ func _iki_nihat() -> void:
 	hud.set_objective("")
 	if T != "T2":
 		_free_walk(false)
-		await _don(_eski_nihat.global_position + Vector3(0.0, 0.1, 0.4), 0.6)      # bakış ayak hizasına iner: başları ekranın ortasındaki yazının üstünde kalır
+		await Stage.oyuncu_don(player, _eski_nihat.global_position + Vector3(0.0, 0.1, 0.4), 0.6)      # bakış ayak hizasına iner: başları ekranın ortasındaki yazının üstünde kalır
 	var nu := _nihat_person()
 	nu.position = g + Vector3(-11.1, 0, -5.0)
 	nu.set_meta("no_yield", true)
@@ -1486,10 +1486,10 @@ func _e_bekle(prompt_key: String, sn: float) -> bool:
 
 ## Bakış masadan binanın duvarına kalkar, sonra Ferit Bey'e iner
 func _binaya_bak(ferit: Person) -> void:
-	await _don(Vector3(10.9, 2.35, -11.0), 0.6)
+	await Stage.oyuncu_don(player, Vector3(10.9, 2.35, -11.0), 0.6)
 	await _wait(1.6)
 	if street != null and player.frozen:
-		await _don(ferit.global_position + Vector3(0, 1.2, 0), 0.6)
+		await Stage.oyuncu_don(player, ferit.global_position + Vector3(0, 1.2, 0), 0.6)
 
 
 ## Geri çağrı: pencere açıkken kırmızı düğme basılı tutulur (Bölüm 13'teki gibi); Hikmet 2026'da frekansı tutar.
@@ -1586,7 +1586,7 @@ func _recall_ending() -> void:
 	hud.set_objective("")
 	_free_walk(false)
 	hikmet.face_toward(PHOTO)
-	await _don(PHOTO)
+	await Stage.oyuncu_don(player, PHOTO, 0.5)
 	await _wait(0.8)
 	await _t("D15_R_T_4")
 	await _say("SPK_HIKMET", "D15_R_H_5", hikmet)
@@ -1735,6 +1735,7 @@ func _stay_ending(missed: bool) -> void:
 func _young_hikmet() -> Person:
 	var y := Person.new({"coat": Color("7fa7d6"), "pants": Color("3a3a48"), "glasses": true, "hair": Color("1a1410"), "skin": Color("e8b894")})
 	y.set_meta("spk", "SPK_HIKMET")
+	y.set_meta("gderi_tip", "hikmet_genc")      # yoksa konuşan adından 2026'nın yaşlı Hikmet'i giyiniyor
 	y.set_meta("no_unclip", true)
 	var yh: Node3D = y.get("_head")
 	if yh == null:
@@ -1915,14 +1916,6 @@ func _wait_interact(id: String, prompt_key: String, stand: Vector3) -> void:
 	player.interacted.disconnect(on_use)
 	player.focus_changed.disconnect(on_focus)
 	hud.set_prompt("")
-
-
-## Bakış yarım saniyede noktaya döner (tek karede sıçramaz)
-func _don(nokta: Vector3, t := 0.5) -> void:
-	if Stage.fast():
-		player.face(nokta)
-		return
-	await _don_tw(nokta, t).finished
 
 
 func _don_tw(nokta: Vector3, t: float) -> Tween:
