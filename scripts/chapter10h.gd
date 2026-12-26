@@ -14,6 +14,7 @@ extends Node3D
 
 const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
 const Yoldas := preload("res://scripts/npc/yoldas.gd")
+const Devriye := preload("res://scripts/level/fener_devriye.gd")
 const BREACH := Vector3(32.4, 0.0, -21.6)      # kapısız, düz sur yüzü (−26'da barikat sağlam kemerli kapının önüne çakılıyordu)
 const YOL_1 := Vector3(22.6, 0.0, -1.6)        # heyetin kapıdan caddeye yolu
 const YOL_2 := Vector3(21.0, 0.0, -12.6)
@@ -387,8 +388,50 @@ func _heyet_doner() -> void:
 	for p in [lutfi, envoy]:
 		p.look_at_from_position(p.position, city.emperor.global_position, Vector3.UP)
 		p.rotate_y(PI)
-	envoy.look_target = null
+	envoy.look_target = city.emperor      # Sultan'ın teklifi İmparator'a söylenir (elçi sırtını ona dönüp Tolga'ya okuyordu)
 	lutfi.look_target = city.emperor      # Lütfi tercümeyi İmparator'a yapıyor: bakışı İmparator'da (Tolga'ya değil)
+
+
+## Huzurda kim kime söylüyorsa ona bakar (satırın başında çağrılır). Theodoros fısıldarken Tolga'ya, tercüme ederken
+## İmparator'a döner: bütün huzur boyunca sırtı hükümdara dönüktü, düzeltmenin ona nasıl ulaştığı görünmüyordu
+func _bak(kim: Person, kime: Node3D) -> Callable:
+	return func() -> void:
+		if is_instance_valid(kim):
+			kim.look_target = kime
+
+
+## Düzeltilmeyen çeviri: teklifi İmparator'a Theodoros ulaştırır. Sözsüz bir an: yanına varıp kulağına eğilir, İmparator
+## başını kaldırır (İmparator duymadığı teslim teklifine cevap veriyordu)
+func _kulagina() -> void:
+	if GameState.autotest or not _karsilandi:
+		return
+	var yer := theodoros.global_position
+	var e := city.emperor.global_position
+	theodoros.look_target = null
+	player.frozen = false
+	var w := Walker.go(theodoros, e + Vector3(1.05, 0, 0.75), 1.7)
+	await _varsin(w, 4.0)
+	theodoros.look_target = city.emperor
+	city.emperor.look_target = theodoros
+	theodoros.talking = true
+	await _wait(1.7)
+	theodoros.talking = false
+	city.emperor.look_target = null
+	city.emperor.emote("nod")
+	await _wait(0.5)
+	theodoros.look_target = null
+	Walker.go(theodoros, yer, 1.7).arrived.connect(func() -> void:
+		if is_instance_valid(theodoros) and theodoros.look_target == null:
+			theodoros.look_target = city.emperor)
+	player.frozen = true
+
+
+## Yürüyen varana dek (en çok sn): takılan yürüyüş akışı kilitlemez
+func _varsin(w: Node, sn: float) -> void:
+	var t := 0.0
+	while is_inside_tree() and is_instance_valid(w) and not w.is_queued_for_deletion() and t < sn:
+		t += get_process_delta_time()
+		await get_tree().process_frame
 
 
 # ================================================================ ana akış
@@ -435,8 +478,12 @@ func _run() -> void:
 		GameState.flags["has_kaftan"] = true
 		if not Handover.instant():
 			await get_tree().process_frame
+			# Donuk oyuncuda bakış ilk karede kapanıyor, kararmadan sonra sarayın kapısında kendiliğinden açılıyordu: "Bak, saray"
+			# denirken ekranda saray yoktu
+			player.frozen = false
 			await player.outfit_view()
 			player.set("_outfit_pending", false)
+			player.frozen = true
 			await hud.soz_bitsin()
 	player.frozen = true
 	# G22: bölünmüş hub'da saray ~430 m içeride: "Bak, saray. Kaftanını düzelt." kapıda değil, kararmadan sonra avlunun
@@ -617,7 +664,7 @@ func _audience() -> void:
 		await _say("SPK_EMPEROR", "D10H_K_01")
 	# Theodoros'la ordugâhta yalnız labirent/zindan yolunda (6b.1, 6b.3) karşılaşılmıştı
 	var met_theo: bool = GameState.chapter_outcomes.get(6, "") in ["6b.1", "6b.3"]
-	var fis: Array = [["SPK_THEODOROS", "D10H_TH_01" if met_theo else "D10H_TH_01_NEW"]]
+	var fis: Array = [["SPK_THEODOROS", "D10H_TH_01" if met_theo else "D10H_TH_01_NEW", _bak(theodoros, player)]]
 	# Misafir İzni (6b): Theodoros cepten taşan kâğıtta kendi mührünü görür. "Mührümü taşıyan yalan çevirmez": Frenk'e
 	# kefil olur; İmparator ilk sözden ona güvenir (doğruluk +1: Lütfi düzeltilmese de mektup verilir)
 	if GameState.in_pocket("guest_pass"):
@@ -627,50 +674,81 @@ func _audience() -> void:
 		_truth += 1
 	await _fisilti(fis)
 	# 1. Sultan'ın teklifi: Lütfi "ev almak istiyor" diye çevirir
-	await _huzur([["SPK_ENVOY", "D10H_E_OFFER"], ["SPK_LUTFI", "D10H_L_OFFER"], ["SPK_THEODOROS", "D10H_TH_OFFER"]])
+	await _huzur([["SPK_ENVOY", "D10H_E_OFFER", _bak(theodoros, city.emperor)], ["SPK_LUTFI", "D10H_L_OFFER"],
+		["SPK_THEODOROS", "D10H_TH_OFFER", _bak(theodoros, player)]])
 	var c := await hud.choose(["UI_CH10H_FIX_1", "UI_CH10H_LEAVE", "UI_CH10H_RENT"], 8.0, fix)
 	var cevap: Array = []
 	match c:
 		0:
 			_truth += 1
 			# "(Tolga'ya, dişlerinin arasından)": Lütfi söylediği kişiye döner
-			cevap = [["SPK_TOLGA", "D10H_T_FIX_1"], ["SPK_LUTFI", "D10H_L_FIXED_1", func() -> void: lutfi.look_target = player],
+			# Lütfi söylenirken Theodoros İmparator'a dönmüş, doğrusunu çeviriyor
+			cevap = [["SPK_TOLGA", "D10H_T_FIX_1"], ["SPK_LUTFI", "D10H_L_FIXED_1", func() -> void:
+					lutfi.look_target = player
+					theodoros.look_target = city.emperor],
 				["SPK_EMPEROR", "D10H_K_FIXED_1", func() -> void: lutfi.look_target = city.emperor]]
 		2:
-			cevap = [["SPK_TOLGA", "D10H_T_RENT"], ["SPK_EMPEROR", "D10H_K_RENT"]]
+			cevap = [["SPK_TOLGA", "D10H_T_RENT"], ["SPK_EMPEROR", "D10H_K_RENT", _bak(theodoros, city.emperor)]]
 		_:
-			cevap = [["SPK_EMPEROR", "D10H_K_HOUSE"]]
+			cevap = [["SPK_EMPEROR", "D10H_K_HOUSE", _bak(theodoros, city.emperor)]]
+	if c != 0:
+		await _huzur(cevap)
+		cevap = []
+		await _kulagina()
 	# 2. İmparator'un cevabı: Lütfi "güçlü bir belki" diye çevirir
 	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_ANSWER"],
 		["SPK_LUTFI", "D10H_L_ANSWER", func() -> void:      # "(Elçiye, Türkçe)"
 			lutfi.look_target = envoy
 			envoy.look_target = lutfi],
-		["SPK_THEODOROS", "D10H_TH_ANSWER"]])
+		["SPK_THEODOROS", "D10H_TH_ANSWER", _bak(theodoros, player)]])
 	c = await hud.choose(["UI_CH10H_FIX_2", "UI_CH10H_LEAVE"], 8.0, fix)
 	if c == 0:
 		_truth += 1
-		cevap = [["SPK_TOLGA", "D10H_T_FIX_2"], ["SPK_ENVOY", "D10H_E_FIXED_2"]]
+		cevap = [["SPK_TOLGA", "D10H_T_FIX_2", _bak(envoy, player)], ["SPK_ENVOY", "D10H_E_FIXED_2", _bak(envoy, lutfi)]]
 	else:
 		cevap = [["SPK_ENVOY", "D10H_E_MAYBE"]]
 	# 3. Frenk danışmana soru
 	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_FRANK", func() -> void:
 			lutfi.look_target = city.emperor
-			envoy.look_target = null], ["SPK_THEODOROS", "D10H_TH_FRANK"]])
+			envoy.look_target = city.emperor
+			city.emperor.look_target = player      # "(Tolga'ya döner)"
+			hud.set_objective(tr("UI_OBJ10H_CEVAP"))], ["SPK_THEODOROS", "D10H_TH_FRANK", _bak(theodoros, player)]], "UI_OBJ10H_CEVAP")
 	c = await hud.choose(["UI_CH10H_FRANK_1", "UI_CH10H_FRANK_2", "UI_CH10H_FRANK_3"], 8.0, 0 if v in ["shame", "pass"] else 2)
-	cevap = [["SPK_TOLGA", "D10H_T_FRANK_%d" % (maxi(c, 0) + 1)], ["SPK_EMPEROR", "D10H_K_FRANK_%d" % (maxi(c, 0) + 1)]]
+	hud.set_objective("")      # iş bitti: mektup verilirken "Lütfi yanlış çevirirse düzelt" ekranda kalıyordu
+	# "Bonjour"u Theodoros çevirmez: Tolga'ya bakakalır
+	cevap = [["SPK_TOLGA", "D10H_T_FRANK_%d" % (maxi(c, 0) + 1)], ["SPK_EMPEROR", "D10H_K_FRANK_%d" % (maxi(c, 0) + 1),
+		_bak(theodoros, player if c <= 0 else city.emperor)]]
 	if c == 2:
 		_truth += 1
 	GameState.flags["ch10h_truth"] = _truth
 	if _truth >= 1:
-		await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_LETTER"], ["SPK_THEODOROS", "D10H_TH_LETTER"]])
-		# Mektup Theodoros'un elinden Tolga'ya geçer (hiç görünmüyordu)
-		await Handover.take_from(self, player, theodoros, Handover.letter_model(), "letter", 2.6)
+		# Mektup İmparator ondan söz ederken Theodoros'un eline gelir; Theodoros onu Tolga'nın yanına getirir, elden verir
+		# (söz bitince yoktan belirip iki metre havada uçuyordu)
+		var mektup := Handover.letter_model()
+		await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_LETTER", func() -> void:
+				theodoros.look_target = city.emperor
+				if not Handover.instant():
+					theodoros.hold_item(mektup, false, false)],
+			["SPK_THEODOROS", "D10H_TH_LETTER", _mektup_getir]], "")
+		if not Handover.instant():
+			await Stage.approach(theodoros, player.global_position, 1.2, 1.6)
+		theodoros.look_target = player
+		await Handover.take_from(self, player, theodoros, mektup, "letter", 2.6)
 		GameState.flags["byz_letter"] = true
 		_outcome = "10H.1"
 	else:
-		await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_SHAME"]])
+		await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_SHAME", _bak(theodoros, city.emperor)]], "")
 		GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) - 1
 		_outcome = "10H.2"
+
+
+## Theodoros elinde mektupla Tolga'nın yanına gelir ("(Mektubu Tolga'ya uzatır)")
+func _mektup_getir() -> void:
+	theodoros.look_target = null
+	if not Handover.instant():
+		await Stage.approach(theodoros, player.global_position, 1.2, 1.6)
+	if is_instance_valid(theodoros):
+		theodoros.look_target = player
 
 
 ## Heyet çıkarken İmparator Frenk'i bir an alıkoyar.
@@ -688,6 +766,10 @@ func _private() -> void:
 	else:
 		lutfi.leave(player.global_position, 6.0, 2.5, true)
 		envoy.leave(player.global_position, 6.0, 2.5, true)
+	theodoros.look_target = null      # mektubu verip kenara çekilir: İmparator Tolga'nın karşısına geçecek
+	Walker.go(theodoros, player.global_position + Vector3(-0.9, 0, 2.0), 1.4).arrived.connect(func() -> void:
+		if is_instance_valid(theodoros) and theodoros.look_target == null:
+			theodoros.look_target = city.emperor)
 	# "Bir an alıkoyar": İmparator tahtın önünden Frenk'in yanına iner, alçak sesle konuşur (7 m öteden diyordu)
 	await Stage.approach(city.emperor, player.global_position, 1.8, 1.3)
 	await _say("SPK_EMPEROR", "D10H_K_STAY")
@@ -697,7 +779,8 @@ func _private() -> void:
 		await _t("D10H_T_SAFE")
 		await _say("SPK_EMPEROR", "D10H_K_SAFE")
 		return
-	await _huzur([["SPK_TOLGA", "D10H_T_CONFESS"], ["SPK_THEODOROS", "D10H_TH_CONFESS"], ["SPK_EMPEROR", "D10H_K_CONFESS"]], "")
+	await _huzur([["SPK_TOLGA", "D10H_T_CONFESS"], ["SPK_THEODOROS", "D10H_TH_CONFESS", _bak(theodoros, city.emperor)],
+		["SPK_EMPEROR", "D10H_K_CONFESS"]], "")
 	GameState.paradox += 10
 	c = await hud.choose(["UI_CH10H_CANT_SAY", "UI_CH10H_HELP"], 10.0, 0 if v == "honest" else 1)
 	if c == 0:
@@ -709,7 +792,7 @@ func _private() -> void:
 	if GameState.has_item("tape"):
 		player.show_prop("tape", 2.6)          # İmparator "o yapışkan bez"i görür
 	await _huzur([["SPK_TOLGA", "D10H_T_HELP"], ["SPK_EMPEROR", "D10H_K_HELP" if GameState.has_item("tape") else "D10H_K_HELP_NOTAPE"],
-		["SPK_THEODOROS", "D10H_TH_HELP"]], "")
+		["SPK_THEODOROS", "D10H_TH_HELP", _bak(theodoros, player)]], "")
 	_helping = true
 
 
@@ -720,6 +803,8 @@ func _night() -> void:
 	city.make_night()      # gece: gökyüzü ve güneş gündüzden kalmasın (eskiden yalnız ekran karartılıyordu)
 	Audio.ambience("amb_wall_night")      # gece surda gündüz şehrinin sesi sürüyordu
 	Night.mesaleler(self, true)
+	city.gece_sokagi()      # "Şehir uyurken... Kimse seni görmesin": gündüzün kalabalığı gece de yürüyordu
+	_kapi(false)            # kuşatmada gece surun kapısı kapalı ve sürgülü (ardına kadar açık duruyordu)
 	await hud.card([[tr("UI_CH10H_NIGHT"), 30, Color("f2e6c9")], [tr("UI_CH10H_NIGHT_SUB"), 18, Color(1, 1, 1, 0.7)]], 2.4)
 	hud.clear_card()
 	theodoros.visible = false
@@ -730,9 +815,10 @@ func _night() -> void:
 		# sura koyuyor: "Gece gece surda ne arıyorsun?"). Gece sur parçasında, doğu-batı caddesinin sur ağzında başlar.
 		city.niko.global_position = city.sur_global(ByzCity.FICI_POS + Vector3(1.4, 0, 2.2))
 		city.niko.rotation.y = PI * 0.5
-		player.global_position = city.sur_global(Vector3(ByzCity.BOLME_X + 2.0, 0.05, -14.0))
-		player.face(city.sur_global(Vector3(30.0, 1.6, -14.0)))
+		_zincir_nobeti()
+		_gece_basi()
 		await city.alan_gecis(player.global_position)
+		_devriye_kur()
 	else:
 		player.global_position = ByzCity.START + Vector3(0, 0.05, 0)
 		player.face(Vector3(10.0, 1.6, -10.0))
@@ -748,9 +834,151 @@ func _night() -> void:
 	while _busy:
 		await get_tree().process_frame
 	hud.set_objective("")
+	if _devriye != null:
+		_devriye.birak()
 	var direnc := _done.size()
 	GameState.flags["direnc"] = direnc
 	await hud.fade_to(0.0, 0.3)
+
+
+func _gece_basi() -> void:
+	player.global_position = city.sur_global(Vector3(ByzCity.BOLME_X + 2.0, 0.05, -14.0))
+	player.face(city.sur_global(Vector3(30.0, 1.6, -14.0)))
+
+
+# ---- surun kapısı
+
+func _kanat() -> Node3D:
+	return (city.sur_hub.get("parca", {}) as Dictionary).get("kapi_kanat") as Node3D
+
+
+func _kapi(acik: bool) -> void:
+	var k := _kanat()
+	if k != null:
+		k.call("ac", acik, false)
+
+
+## Bayrağı gören nöbetçi başını sallar, kanadın yanına gider ve iki kapının da birer kanadını aralar
+func _kapi_arala() -> void:
+	var k := _kanat()
+	if k == null or GameState.autotest:
+		return
+	var g := city.sur_global(ByzCity.EXIT_POS)
+	var nobetci: Person = null
+	for p in get_tree().get_nodes_in_group("persons"):
+		if p is Person and city.is_ancestor_of(p) and (p as Person).is_visible_in_tree() and p != city.niko and p != city.giustiniani \
+				and not (_devriye != null and p in _devriye.kisi) and (p as Person).global_position.distance_to(g) < 6.0 \
+				and (nobetci == null or (p as Person).global_position.distance_to(player.global_position) < nobetci.global_position.distance_to(player.global_position)):
+			nobetci = p
+	# Nöbetçinin yanındaki kanat açılır; kanat şehre doğru döner: önünde duran oyuncu bir adım geri çekilir
+	var yan := 1.0 if nobetci == null or nobetci.global_position.z > g.z else -1.0
+	var yuz := city.sur_global(Vector3(ByzCity.SurHub.HUB_IC_X, 0, ByzCity.EXIT_POS.z))
+	if player.global_position.x > yuz.x - 2.0:
+		Stage.walk_player(player, yuz + Vector3(-2.6, 0, -yan * 0.5), 0.2, yuz + Vector3(0, 1.6, 0), 1.5)
+	if nobetci != null:
+		nobetci.look_target = player
+		await _wait(0.5)
+		nobetci.emote("nod")
+		await _wait(0.9)
+		nobetci.look_target = null
+		await _varsin(Walker.go(nobetci, yuz + Vector3(-1.0, 0, yan * 2.5), 1.5), 3.0)
+	Audio.sfx("wood_creak", -4.0, 0.7)
+	Audio.sfx("door_open", -8.0, 0.6)
+	for m: Node3D in k.get("kanatlar"):
+		if signf(m.global_position.z - g.z) == yan:
+			create_tween().tween_property(m, "rotation:y", deg_to_rad(-88.0) * float(m.get_meta("yon")), 2.0).set_trans(Tween.TRANS_SINE)
+	await _wait(1.4)
+	if nobetci != null and is_instance_valid(nobetci):
+		nobetci.look_target = player
+
+
+# ---- devriye: "Kimse seni görmesin"
+
+var _devriye: Node3D
+var _yakalandi_n := 0
+
+
+func _devriye_kur() -> void:
+	if GameState.autotest or GameState.shots_dir != "":
+		return
+	var yol: Array = []
+	for q: Vector2 in [Vector2(24.8, 11.0), Vector2(22.6, 1.0), Vector2(19.4, -5.5), Vector2(20.2, -19.6), Vector2(28.2, -20.2)]:
+		yol.append(city.sur_global(Vector3(q.x, 0.0, q.y)))
+	_devriye = Devriye.kur(self, player, hud, yol)
+	_devriye.connect("yakaladi", _yakalandi)
+
+
+## Devriye yalnız geri gönderir: işler, eşya ve sonuç değişmez
+func _yakalandi() -> void:
+	if _busy or phase != "free":
+		_devriye.basa(6.0)
+		return
+	_busy = true
+	player.frozen = true
+	hud.set_prompt("")
+	player.face((_devriye.kisi[0] as Person).global_position + Vector3(0, 1.5, 0))
+	await _say("SPK_CITY_GUARD", "CL_BARK_HALT")
+	await _say("SPK_CITY_GUARD", "CL_BARK_CURFEW")
+	await hud.fade_to(1.0, 0.5)
+	_gece_basi()
+	_yakalandi_n += 1
+	_devriye.basa(8.0 + 8.0 * mini(_yakalandi_n, 3))      # yakalandıkça yol biraz daha uzun boş kalır
+	await hud.card([[tr("UI_CH10H_YAKALANDI"), 24, Color("f2e6c9")]], 1.8)
+	hud.clear_card()
+	await hud.fade_to(0.0, 0.6)
+	_busy = false
+	player.frozen = false
+	_update_objective()
+	_on_focus(player.focus_id)
+
+
+# ---- zincir nöbeti: Niko'nun yanında Haliç'e gitmeye hazır, meşaleli ve torbalı iki nöbetçi
+
+var _zincir: Array[Person] = []
+
+
+func _zincir_nobeti() -> void:
+	var oc := city.sur_global(ByzCity.FICI_POS + Vector3(2.6, 0, 3.4))
+	for p in get_tree().get_nodes_in_group("persons"):
+		if p is Person and city.is_ancestor_of(p) and (p as Person).visible and p != city.niko and p != city.giustiniani \
+				and (p as Person).global_position.distance_to(oc) < 1.6 and _zincir.size() < 2:
+			_zincir.append(p)
+	if _zincir.size() == 2:
+		_zincir[0].equip("torch")
+		_zincir[1].carry("sack")
+
+
+## Niko leblebiyi ikisine de dağıtır; çiğneyerek Haliç'e, zincirin başına giderler
+func _zincir_yola() -> void:
+	if _zincir.size() < 2 or GameState.autotest:
+		return
+	var nk := city.niko.global_position
+	for i in 2:
+		_zincir[i].look_target = null
+		Walker.go(_zincir[i], nk + Vector3(1.25, 0, 0.9 if i == 0 else -0.35), 1.5)
+	await _wait(2.0)
+	for p in _zincir:
+		p.look_target = city.niko
+	await _wait(0.8)
+	_zincir[0].emote("eat")
+	_zincir[1].emote("nod")
+	await _wait(2.6)
+	for i in 2:
+		_zincir[i].look_target = null
+		_yuru_git(_zincir[i], [Vector3(20.2 + 0.9 * i, 0, 1.5), Vector3(19.4 + 0.9 * i, 0, 13.0), Vector3(19.0 + 0.9 * i, 0, 34.0)])
+
+
+## Noktalardan geçip gözden uzaklaşır; oyuncu bakmazken ya da çok uzaktayken sahneden çekilir
+func _yuru_git(p: Person, noktalar: Array) -> void:
+	for q: Vector3 in noktalar:
+		await _varsin(Walker.go(p, city.sur_global(q), 1.45), 40.0)
+		if not is_instance_valid(p):
+			return
+	while is_inside_tree() and is_instance_valid(p) and player.camera != null \
+			and player.camera.is_position_in_frustum(p.global_position + Vector3(0, 1.2, 0)) and p.global_position.distance_to(player.global_position) < 45.0:
+		await get_tree().process_frame
+	if is_instance_valid(p):
+		p.visible = false
 
 
 func _update_objective() -> void:
@@ -760,11 +988,13 @@ func _update_objective() -> void:
 	for id in ["gedik", "giustiniani", "niko"]:
 		lines.append(("✓ " if _done.has(id) else ("✗ " if cant.get(id, false) else "· ")) + tr("UI_OBJ10H_" + id.to_upper()))
 	lines.append(tr("UI_OBJ10H_EXIT"))
+	if _devriye != null:
+		lines.append(tr("UI_OBJ10H_DEVRIYE"))
 	# Kapı (çıkış) altın; yapılmamış işlerin hepsi kendi renginde, adlarıyla (eskiden yalnız en yakını gösteriliyordu)
 	var names := {}
 	for id in ["gedik", "giustiniani", "niko"]:
 		names[id] = tr("UI_OBJ10H_" + id.to_upper()).split(":")[0].trim_prefix("📦 ").trim_prefix("🔋 ").trim_prefix("🥜 ")
-	var tasks := hud.spots(["gedik", "giustiniani", "niko"], func(id): return _done.has(id) or cant.get(str(id), false), names, 0.9)
+	var tasks := hud.spots(["gedik", "giustiniani", "niko"], func(id): return _done.has(id) or cant.get(str(id), false) or (id == "niko" and _niko_yolda), names, 0.9)
 	hud.set_objective("\n".join(lines), hud.spot("exit"), 0.9, tasks, tr("UI_OBJ10H_EXIT").get_slice(":", 1).strip_edges())
 
 
@@ -813,9 +1043,11 @@ func _gedik() -> void:
 		city.niko.global_position = city.sur_global(Vector3(33.1, preload("res://scripts/world/ist/sur_set_hub.gd").ic_yol_y(), BREACH.z + 5.0))
 		city.niko.look_target = player
 		player.face(city.niko.global_position + Vector3(0, 1.4, 0))
-	_niko_iner.call_deferred(yerde)
+	_niko_yolda = city.niko.global_transform != yerde
 	await _say("SPK_NIKO", "D10H_N_K" if GameState.flags.get("cannon_taped", false) else "D10H_N_K_ALT")
 	GameState.meet("niko")
+	_niko_gordu = true
+	_niko_iner(yerde)
 
 
 ## Bir basışlık el işi: istem görünür, oyuncu E'ye basınca sürer
@@ -826,12 +1058,34 @@ func _elle(istem: String) -> void:
 	hud.set_prompt("")
 
 
-## Sözü bitince, oyuncu ona bakmazken Niko nöbet yerine döner
+var _niko_yolda := false      # surdan inip yerine dönene dek işareti gizli (surun tepesini gösteriyordu)
+var _niko_gordu := false      # bu gece gedikte konuşuldu: "Gece gece surda ne arıyorsun?" bir daha sorulmaz
+
+
+## Sözü bitince Niko korkuluktan çekilir; surdan iner, oyuncunun bakmadığı bir yandan yürüyerek nöbet yerine döner
+## (göz önünde kayboluyor, sonra 12 m arkada yoktan beliriyordu)
 func _niko_iner(yerde: Transform3D) -> void:
-	while is_inside_tree() and (_busy or (player.camera != null and player.camera.is_position_in_frustum(city.niko.global_position + Vector3(0, 1.2, 0)))):
+	if not _niko_yolda:
+		return
+	var n := city.niko
+	n.look_target = null
+	await _varsin(Walker.go(n, n.global_position + Vector3(2.4, 0, 0.6), 1.4), 3.0)
+	n.visible = false
+	await _wait(2.5)
+	var t := 0.0
+	while is_inside_tree():
+		for q: Vector3 in [Vector3(31.0, 0, -0.6), Vector3(20.4, 0, -24.0), Vector3(20.0, 0, 5.0)]:
+			var g := city.sur_global(q)
+			if g.distance_to(player.global_position) > 7.0 and not player.camera.is_position_in_frustum(g + Vector3(0, 1.2, 0)):
+				n.global_position = g
+				n.visible = true
+				await _varsin(Walker.go(n, yerde.origin, 1.9), 25.0)
+				n.global_transform = yerde
+				_niko_yolda = false
+				_on_focus(player.focus_id)
+				return
+		t += get_process_delta_time()
 		await get_tree().process_frame
-	if is_inside_tree():
-		city.niko.global_transform = yerde
 
 
 func _giust() -> void:
@@ -881,7 +1135,8 @@ func _niko() -> void:
 	# "O çıtır şeylerden": Niko leblebiyi yalnız daha önce tattıysa bilir (Bölüm 4 surda ya da 6b'de: niko_friend);
 	# bu gece gedikte karşılaşmış olmaları yetmez
 	var knew: bool = GameState.flags.get("niko_friend", false)
-	await _say("SPK_NIKO", "D10H_N_1")
+	if not _niko_gordu or GameState.autotest:
+		await _say("SPK_NIKO", "D10H_N_1")
 	GameState.meet("niko")
 	if not GameState.has_item("chickpeas"):
 		await _say("SPK_NIKO", "D10H_N_NOPEAS" if knew else "D10H_N_NOPEAS_NEW")
@@ -895,6 +1150,7 @@ func _niko() -> void:
 	await _say("SPK_NIKO", "D10H_N_PEAS")
 	Handover.release(city.niko)
 	city.niko.emote("eat")
+	_zincir_yola()
 	_done["niko"] = true
 	GameState.flags["chain_watch"] = true
 	GameState.spend("chickpeas", "chain_leb_10h")
@@ -913,6 +1169,8 @@ func _task(id: String) -> void:
 	_busy = true
 	player.frozen = true
 	hud.set_prompt("")
+	if _devriye != null:
+		_devriye.mesgul = true
 	match id:
 		"gedik":
 			await _gedik()
@@ -934,11 +1192,14 @@ func _task(id: String) -> void:
 				Audio.sfx("cloth", -10.0, 0.9)
 			# Nihat'la henüz tanışmadı (yüz yüze ilk karşılaşma Bölüm 11'de): adını bilmez
 			await _t("D10H_T_EXIT_2B" if _done.size() == 2 else "D10H_T_EXIT_%d" % mini(_done.size(), 3))
+			await _kapi_arala()
 			phase = "leaving"
 	if phase == "free":
 		_update_objective()
 	player.frozen = phase != "free"
 	_busy = false
+	if _devriye != null:
+		_devriye.mesgul = false
 
 
 # ---------------------------------------------------------------- dönüş
@@ -954,10 +1215,50 @@ func _radio_ok() -> bool:
 	return true
 
 
+## Bölümün son işi oyuncunundur: telsiz sözü sürerken gece aralanan kapıdan, gündüz heyetle saraydan yürüyerek çıkar
+## (amaçsız dikilirken ekran kararıyor, kimse şehirden ayrılmıyordu)
 func _leave() -> void:
 	# Telsiz sözü kararmış ekranda değil, surların içinde ("Surların içinden mi konuşuyorsun?"), oyuncu serbestken
-	if not await _radio_ok():
+	var soz := await _telsiz_sozu()
+	player.frozen = GameState.autotest
+	if GameState.autotest:
+		if not soz.is_empty():
+			await hud.soz_akisi(soz)
 		return
+	if not soz.is_empty():
+		hud.soz_akisi(soz)
+	if _helping:
+		if _kanat() != null:
+			await _yurunsun(tr("UI_OBJ10H_DISARI"), city.sur_global(ByzCity.SurHub.kapi()["dis_esik"]), 3.0)
+	elif BizansIc.salon_var() and city.saray_kok != null:
+		var yol: Array = [Vector3(-8.6, 0, -16.9), Vector3(-5.0, 0, -17.9), Vector3(-3.3, 0, -16.4), Vector3(-3.1, 0, -13.0), Vector3(-0.6, 0, -11.0),
+			Vector3(-0.4, 0, -1.0)]
+		for i in 2:
+			var p: Person = [lutfi, envoy][i]
+			p.look_target = null
+			p.talking = false
+			Yoldas.onden(p, player, yol.map(func(q: Vector3) -> Vector3: return city.ic_global(q + Vector3(0.45 - 0.9 * i, 0, 0.35 - 0.7 * i))),
+				{"hiz": 2.1, "hizli": 3.7})
+		await _yurunsun(tr("UI_OBJ10H_DONUS"), city.ic_global(Vector3(-0.4, 0, -2.5)), 3.5)
+	await hud.soz_bitsin()
+	player.frozen = true
+
+
+## Oyuncu yere varana ve söz bitene dek (kararma sözün üstüne binmez)
+func _yurunsun(yazi: String, yer: Vector3, pay: float) -> void:
+	hud.set_objective(yazi, yer + Vector3(0, 1.3, 0), 0.0)
+	var vardi := false
+	while is_inside_tree() and (not vardi or hud.chain_busy()):
+		if not vardi and Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < pay:
+			vardi = true
+			hud.set_objective("")
+		await get_tree().process_frame
+	hud.set_objective("")
+
+
+func _telsiz_sozu() -> Array:
+	if not await _radio_ok():
+		return []
 	var soz: Array = [["SPK_HIKMET", "D10H_H_RADIO"]]
 	var d := int(GameState.flags.get("direnc", 0))
 	if d > 0:
@@ -968,9 +1269,7 @@ func _leave() -> void:
 		soz.append(["SPK_TOLGA", "D10H_T_RADIO_LETTER"])
 	else:
 		soz.append(["SPK_TOLGA", "D10H_T_RADIO_SHAME"])
-	player.frozen = GameState.autotest
-	await hud.soz_akisi(soz)
-	player.frozen = true
+	return soz
 
 
 # ================================================================ bölüm sonu
@@ -1053,7 +1352,7 @@ func _on_focus(id: String) -> void:
 		match id:
 			"gedik": p = tr("UI_PROMPT10H_BREACH")
 			"giustiniani": p = tr("UI_PROMPT3_TALK") % tr("SPK_GIUST")
-			"niko": p = tr("UI_PROMPT3_TALK") % tr("SPK_NIKO")
+			"niko": p = tr("UI_PROMPT3_TALK") % tr("SPK_NIKO") if not _niko_yolda else ""
 			"exit": p = tr("UI_PROMPT10H_EXIT")
 	hud.set_prompt(p)
 
@@ -1064,7 +1363,7 @@ func _on_interact(id: String) -> void:
 		return
 	if _busy or phase != "free":
 		return
-	if id in ["gedik", "giustiniani", "niko", "exit"]:
+	if id in ["gedik", "giustiniani", "niko", "exit"] and not (id == "niko" and _niko_yolda):
 		await _task(id)
 	_on_focus(player.focus_id)
 
@@ -1079,6 +1378,7 @@ func _npc(speaker: String) -> Person:
 		"SPK_ENVOY": return envoy
 		"SPK_NIKO": return city.niko
 		"SPK_GIUST": return city.giustiniani
+		"SPK_CITY_GUARD": return _devriye.kisi[0] if _devriye != null else null
 	return null
 
 

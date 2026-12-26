@@ -1882,8 +1882,12 @@ func _wear_kaftan() -> void:
 	GameState.flags["has_kaftan"] = true
 	if not _instant():
 		await get_tree().process_frame
+		# Donuk oyuncuda bakış ilk karede kapanıp bekleyen işe dönüyor, sonra başka yerde kendiliğinden açılıyordu
+		var donuk := player.frozen
+		player.frozen = false
 		await player.outfit_view()
 		player.set("_outfit_pending", false)
+		player.frozen = donuk
 
 
 ## Önlük: katlanmış beyaz bez (Kadri'nin "Önlüğü giy"i).

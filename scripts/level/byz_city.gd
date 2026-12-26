@@ -792,6 +792,7 @@ func zemin_gok(k: Color, toon := false) -> void:
 ## Gece (Bölüm 10H "O gece"): güneş ve gökteki disk söner, gök koyulaşır. Kalabalık ve sokak yerinde kalır.
 func make_night() -> void:
 	Night.mesaleler(self, true)
+	Night.canli_gece(self)
 	_sun.visible = false
 	for c in get_children():
 		if c is SkyBody:
@@ -805,6 +806,21 @@ func make_night() -> void:
 	BizansIc.isik("gece", _we, _sun, _disk)
 	if _env.sky != null and _env.sky.sky_material is ShaderMaterial:
 		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR      # gölgelendirici göğün ışığı isik.gd'ye geçmiyor: gölge simsiyahtı
+
+
+## Gece sokağa çıkılmaz: bu hub'ın gezinen halkı ve sivilleri evine girer, caddedeki çamaşır toplanır; nöbetçiler kalır.
+## Kararma altında, make_night'tan sonra; halkını gece de isteyen bölüm çağırmaz
+func gece_sokagi() -> void:
+	for p in get_tree().get_nodes_in_group("persons"):
+		if p is Person and is_ancestor_of(p) and (p.has_meta("walker") or str(p.get_meta("gderi_tip", "")) == "biz_sivil"):
+			(p as Person).visible = false
+			(p as Person).process_mode = Node.PROCESS_MODE_DISABLED
+	for w in find_children("*", "Walker", true, false):
+		var p: Person = (w as Walker).person
+		if is_instance_valid(p) and not p.visible:
+			w.queue_free()
+	for c in find_children("Camasir*", "MeshInstance3D", true, false):
+		(c as Node3D).visible = false
 
 
 var _ground_mat: StandardMaterial3D

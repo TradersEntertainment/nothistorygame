@@ -178,6 +178,21 @@ static func mesaleler(kok: Node, yanik: bool) -> void:
 				(c as Node3D).visible = yanik
 
 
+## Şehrin canlı katmanı (İstanbul v2) bölümün gecesine geçer: halk seyrelir, çamaşır toplanır, pencereler yanar. Gündüz kurulan
+## şehirde bölüm gece olunca aynı kalabalık yürüyor, ipte çamaşır asılı duruyordu. Kararma altında çağrılır
+static func canli_gece(dugum: Node, gece := true) -> void:
+	if not dugum.is_inside_tree():
+		return
+	var kok := dugum.get_tree().root
+	for u in kok.find_children("UzakIsiklar", "Node3D", true, false):
+		(u as Node3D).visible = gece
+	for c in kok.find_children("CityLife", "", true, false):
+		if "gece" in c:
+			c.set("gece", gece)
+		elif "night" in c:
+			c.set("night", gece)
+
+
 static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true, alev: Node3D = null) -> OmniLight3D:
 	var kayit: Array = []
 	if alev == null:
