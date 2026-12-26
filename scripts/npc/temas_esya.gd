@@ -7,6 +7,7 @@ extends RefCounted
 ## eşyada yoktur. Lekenin boyu eşyanın kutusundan değil, ağın en alt diliminin gerçek izinden gelir (dağınık tahta yığını koca bir
 ## leke bırakmaz; ayaklı mobilya daha hafif gölgeler). Çarpışma kutusu olmayan tezgâh üstü ve raf tahtası da katı sayılır (`_levha`). Yüzeyin kenarında taşan leke önce küçülür, yine taşarsa hiç çizilmez.
 
+const INCE := 0.012      # bundan alçak düz eşyanın (parşömen, kâğıt, kilim) dip gölgesi olmaz: leke üstüne binip onu karartıyordu
 const UZAK := 14.0
 const GUC := 0.78
 const EN := 96
@@ -61,6 +62,9 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	var uz := mi.get_world_3d().direct_space_state
 	var c: Vector3 = yk[0]                          # altın ortası
 	var boy: float = yk[4]
+	if boy < INCE:
+		_red[id] = true
+		return
 	var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, minf(boy * 0.4, 0.25), 0), c - Vector3(0, 0.03, 0), 1))
 	_var[id] = {"n": mi, "o": o, "a": -1.0, "ls": ls}         # yeri bulunamayan, yeni levha görülünce bir daha denenir
 	var le: MeshInstance3D = null

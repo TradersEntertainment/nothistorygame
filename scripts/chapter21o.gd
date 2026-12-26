@@ -808,8 +808,8 @@ func _temel_ve_su() -> void:
 		if n is MultiMeshInstance3D and String(n.name).begins_with("SurTemeli"):
 			(n as MultiMeshInstance3D).material_override = Lagim._temel_mat()
 	var drop := SphereMesh.new()
-	drop.radius = 0.012
-	drop.height = 0.055
+	drop.radius = 0.0045      # yakından yumurta gibi düşüyordu
+	drop.height = 0.026
 	drop.radial_segments = 6
 	drop.rings = 3
 	var dm := StandardMaterial3D.new()
