@@ -184,6 +184,9 @@ func _texts() -> Dictionary:
 	return t
 
 
+var sapkali: Person      # W8: durakta selam veren fötr şapkalı
+
+
 func _build_stop() -> void:
 	var s := STOP
 	var tx := _texts()
@@ -217,6 +220,7 @@ func _build_stop() -> void:
 		agent.set_meta("gderi_tip", "buro_ajan")      # G25b: kadro modeli tipi
 		agent.position = s + Vector3(-4.9, 0.13, -2.9)
 		add_child(agent)
+		sapkali = agent
 	# Gazete standı: manşet dünyaya göre (EXPANSION §2.4)
 	var np := s + Vector3(-6.2, 0, -3.6)
 	Durak.stant(self, np)
@@ -237,9 +241,9 @@ func _build_stop() -> void:
 		headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		headline.width = 500.0          # piksel (yazı iki kat çözünürlükte çizilir)
 	# "Düzeltildi ama..." dünyası: tek bir iz kalır
-	if fixed and world in ["W2", "W3", "W4", "W5", "W5B", "W6", "W7", "W13", "W10", "W11", "W12"]:
+	if fixed and world in ["W2", "W3", "W4", "W5", "W5B", "W6", "W7", "W8", "W13", "W10", "W11", "W12"]:
 		var trace: String = {"W2": "LEBLEBİPOLİS ← 3 km", "W3": "Tavuk Sigorta · Şube", "W4": "Fatih Tamir Atölyesi · 1453'ten beri",
-			"W5": "Galata Şarapçılık · Şube", "W5B": "Askerî Müze ← 800 m", "W7": "Leblebili Pilav · Günün Menüsü", "W6": "Venedik → Kırmızı Şapkalı Türk Sokağı", "W13": "Kazı Alanı · Tünel Turu",
+			"W5": "Galata Şarapçılık · Şube", "W5B": "Askerî Müze ← 800 m", "W8": "Bizans Arşivi ← 200 m", "W7": "Leblebili Pilav · Günün Menüsü", "W6": "Venedik → Kırmızı Şapkalı Türk Sokağı", "W13": "Kazı Alanı · Tünel Turu",
 			"W10": "Fetih 1454 Sokağı", "W11": "Bekleme Salonu Kafe", "W12": "Evrak Müzesi ← 500 m"}.get(world, "")      # "şu tabela hariç": düzeltilmiş W10-12'de tabela yoktu
 		var tb := Ofis.new()      # sokak tabelası: galvaniz direk, kelepçe, beyaz kenarlı bükme sac
 		var tp := s + Vector3(-5.0, 0, -1.6)

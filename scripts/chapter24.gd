@@ -50,6 +50,11 @@ var _route := 0.0
 var _balance := 0.0
 var _gust := 0.0
 var _gust_t := 2.0
+var _gust_yeni := 0.0          # gelmekte olan rüzgâr: 0,7 sn önce duyulur ve görülür, sonra sırığa biner
+var _gust_geliyor := false
+var _ruzgar := 0.0             # yağmurun eğimi ve göstergedeki oklar
+var _tempo := 0.0              # oyuncu alayla yürüyor mu (W): 0 duruyor, 1 adımı tutuyor
+var _geri_t := 0.0
 var stumbles := 0
 var _kid_follow := false
 var _kid_saved := false
@@ -218,7 +223,7 @@ func _build() -> void:
 	meter = BalanceMeter.new()
 	meter.name = "Balance"
 	meter.show_keys = true
-	meter.label_text = tr("UI_CH24_BALANCE")
+	meter.label_text = GameState.tr_pad("UI_CH24_BALANCE2")
 	meter.visible = false
 	hud.add_child(meter)
 
@@ -397,6 +402,58 @@ void fragment() {
 		_puddles.visible = on
 
 
+## Hava bir anda değil "sn" saniyede döner: göğün, sisin, ortam ışığının ve güneşin şimdiki hâlinden hedefine
+func _hava_gec(sn: float, uygula: Callable) -> void:
+	var e := city.get("_env") as Environment
+	var gun := city.get("_sun") as DirectionalLight3D
+	var gok := (e.sky.sky_material as ShaderMaterial) if e and e.sky else null
+	var ad := ["tepe", "orta", "ufuk", "pus", "isik_renk", "golge_renk", "hale_renk", "hale", "ufuk_ates", "ufuk_isi", "kume", "sirus", "obek", "tavan"]
+	var oku := func() -> Array:
+		var a: Array = [e.fog_density, e.fog_light_color, e.ambient_light_color, e.ambient_light_energy, gun.light_energy if gun else 0.0]
+		for n: String in ad:
+			a.append(gok.get_shader_parameter(n) if gok else null)
+		return a
+	if e == null or sn <= 0.0 or GameState.autotest or GameState.shots_dir != "":
+		uygula.call()
+		return
+	var golge := gun != null and gun.shadow_enabled
+	var bas: Array = oku.call()
+	uygula.call()
+	var son: Array = oku.call()
+	var golge_son := gun != null and gun.shadow_enabled
+	if gun:
+		gun.shadow_enabled = golge       # güneş sönene dek gölgesi de durur
+	_flash_t = maxf(_flash_t, sn + 0.6)      # şimşek ortam ışığını geri yazıyor: geçiş bitmeden çakmaz
+	var yaz := func(k: float) -> void:
+		var v: Array = []
+		for i in bas.size():
+			v.append(son[i] if typeof(bas[i]) != typeof(son[i]) or bas[i] == null else lerp(bas[i], son[i], k))
+		e.fog_density = v[0]
+		e.fog_light_color = v[1]
+		e.ambient_light_color = v[2]
+		e.ambient_light_energy = v[3]
+		if gun:
+			gun.light_energy = v[4]
+		if gok:
+			for i in ad.size():
+				if v[5 + i] != null:
+					gok.set_shader_parameter(ad[i], v[5 + i])
+	yaz.call(0.0)
+	var t := 0.0
+	var son_k := 0.0
+	var sehir := city
+	while t < sn and is_inside_tree() and city == sehir:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if t / sn - son_k > 0.03 or t >= sn:      # göğün yansıması her karede yeniden pişmesin
+			son_k = t / sn
+			yaz.call(smoothstep(0.0, 1.0, minf(son_k, 1.0)))
+	if gun and is_instance_valid(gun) and city == sehir:
+		gun.shadow_enabled = golge_son
+
+
 func _storm(on: bool, hail_on := false) -> void:
 	if rain == null:
 		# Sağanak: yoğun, uzun izli damlalar; yerde sıçrayan damlacıklar
@@ -541,27 +598,18 @@ func _run() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D24_N_01")
-	await hud.say("SPK_TOLGA", "D24_T_01")
-	player.face(bearers[2].global_position + Vector3(0, 1.55, 0))
-	await hud.say("SPK_MONK", "D24_M_01")
-	# Bölüm 4b.3: iki gece önceki tutulmayı Tolga bir ay erken, Nisan'da surların hücresinden görmüştü
-	if GameState.flags.get("eclipse_seen", false):
-		_eclipse_again = true
-		await hud.think("SPK_TOLGA", "D24_T_ECLIPSE")     # "(Kendi kendine)": iç ses, söylenmez
-	if niko:
-		player.face(niko.global_position + Vector3(0, 1.55, 0))
-		niko.talking = true
-		await hud.say("SPK_NIKO", "D24_NK_01")
-		niko.talking = false
-		await hud.say("SPK_TOLGA", "D24_T_NK_01")
-		player.face(litter.global_position + Vector3(0, 1.6, -4.0))
+	# Sırık omza gelir gelmez alay yürür: "Adımını bizimle at" sözü adım atarken dinlenir (30 sn donuk duruluyordu)
 	player.frozen = false
 	phase = "carry"
 	meter.visible = true
 	hud.set_objective(tr("UI_OBJ24_CARRY"))
+	_yol_sozleri()
 	await get_tree().create_timer(2.0, false).timeout
-	_storm(true)
-	hud.bark("SPK_MONK", "D24_M_RAIN", 3.0)
+	while phase == "carry" and _yol_konusma and _route < 0.4:
+		await get_tree().process_frame
+	_firtina = true
+	if phase == "carry":
+		_hava_gec(5.0, _storm.bind(true))      # açık gün 5 sn'de kararır (tek karede fırtınaya dönüyordu)
 	while phase == "carry":
 		await get_tree().process_frame
 	await _slip()
@@ -569,6 +617,27 @@ func _run() -> void:
 	await _niko_veda()
 	await _fog_day()
 	await _end_chapter()
+
+
+var _yol_konusma := true
+var _firtina := false
+
+
+## Alay yürürken konuşulanlar: keşiş, (tutulmayı gördüyse) iç ses, Niko; ardından yağmur başlayınca keşişin sözü
+func _yol_sozleri() -> void:
+	await hud.soz_akisi([["SPK_TOLGA", "D24_T_01"], ["SPK_MONK", "D24_M_01"]])
+	# Bölüm 4b.3: iki gece önceki tutulmayı Tolga bir ay erken, Nisan'da surların hücresinden görmüştü
+	if GameState.flags.get("eclipse_seen", false):
+		_eclipse_again = true
+		await hud.think("SPK_TOLGA", "D24_T_ECLIPSE")     # "(Kendi kendine)": iç ses, söylenmez
+	if niko:
+		await hud.soz_akisi([["SPK_NIKO", "D24_NK_01"], ["SPK_TOLGA", "D24_T_NK_01"]])
+	_yol_konusma = false
+	while is_inside_tree() and phase == "carry" and not _firtina:
+		await get_tree().process_frame
+	if is_inside_tree() and phase == "carry":
+		await get_tree().create_timer(1.2, false).timeout
+		hud.bark("SPK_MONK", "D24_M_RAIN", 3.0)
 
 
 ## Alayın yolu: cadde boyunca, meydandaki çeşmenin (0, -16) doğusundan kıvrılarak geçer.
@@ -670,20 +739,41 @@ func _process(delta: float) -> void:
 	_t += delta
 	match phase:
 		"carry":
-			_route = minf(_route + delta / (12.0 if GameState.autotest else 38.0), 1.0)
+			# "Adımını bizimle at": alay oyuncunun adımıyla yürür; durursa sırığın ucu geride kalır, sedye ondan yana çeker
+			_tempo = move_toward(_tempo, 1.0 if GameState.autotest else clampf(Input.get_axis("move_back", "move_forward"), 0.0, 1.0), delta * 1.6)
+			_route = minf(_route + delta / (12.0 if GameState.autotest else 38.0) * lerpf(0.3, 1.12, _tempo), 1.0)
 			_place_litter(_route)
 			_seat()
 			if niko:
 				_place_niko()
 			_gust_t -= delta
-			if _gust_t <= 0.0:
+			if _gust_t <= 0.0 and not _gust_geliyor:
+				# Rüzgâr binmeden 0,7 sn önce uğuldar, yağmur eğilir, göstergede ok çıkar: karşı koymak öngörüyle olur
+				_gust_geliyor = true
+				_gust_t = 0.7
+				_gust_yeni = randf_range(-1.0, 1.0) * (0.6 + _route)
+				if absf(_gust_yeni) > 0.35:
+					Audio.sfx("whoosh_fly", -17.0 + 6.0 * absf(_gust_yeni), 0.42)
+			elif _gust_t <= 0.0:
+				_gust_geliyor = false
 				_gust_t = randf_range(1.2, 2.6)
-				_gust = randf_range(-1.0, 1.0) * (0.6 + _route)
+				_gust = _gust_yeni
 				# Niko sert rüzgârda sırığa omuz verir: rüzgârın yarısını o karşılar
 				if niko and absf(_gust) > 0.8:
 					_niko_steadied += 1
 					if _niko_steadied == 1:
 						hud.bark("SPK_NIKO", "D24_NK_GUST", 2.2)
+			_ruzgar = lerpf(_ruzgar, _gust_yeni if _gust_geliyor else _gust, clampf(delta * 5.0, 0.0, 1.0))
+			meter.ruzgar = _ruzgar
+			if rain and rain.emitting:
+				var yan := player.global_basis.inverse() * litter.global_basis.x
+				rain.direction = (Vector3.DOWN + yan * _ruzgar * 0.45).normalized()
+			_geri_t = _geri_t + delta if _tempo < 0.25 else 0.0
+			if _geri_t > 1.2:
+				_balance -= 0.55 * delta       # geride kalan sol arka uç aşağı çeker
+			if _geri_t > 4.0:
+				_geri_t = 1.3
+				hud.bark("SPK_MONK", "D24_M_STUMBLE", 2.0)
 			var input := Input.get_axis("move_left", "move_right")
 			if GameState.autotest:
 				input = -signf(_balance) * 0.9
@@ -714,21 +804,94 @@ func _process(delta: float) -> void:
 				_water_mat.uv1_offset.y -= delta * 0.08      # su sokak boyunca akar
 				_water_mat.uv1_offset.x = sin(_t * 0.3) * 0.02
 			player.speed_mult = 0.72 if player.global_position.y < _level + 0.1 else 1.0
+			_enkaz_akit(delta)
 			if _kid_follow:
 				var to := player.global_position - kid.global_position
 				to.y = 0.0
-				if to.length() > 1.4:
-					kid.global_position += to.normalized() * minf(to.length() - 1.2, 4.2 * delta)
+				if to.length() > 1.3:
+					# Çocuk suda 2,7 m/sn yürür: yürüyen oyuncuya yetişir, koşanın elinden kayar
+					kid.global_position += to.normalized() * minf(to.length() - 1.2, 2.7 * delta)
 					kid.rotation.y = atan2(to.x, to.z)
 					# Görünen zemin (eşik taşı, basamak): oyuncunun peşinde taşın içinden geçiyordu
 					var fy := Unclip.floor_y(kid, kid.global_position, 0.6, 1.0)
 					if not is_nan(fy):
 						kid.global_position.y = fy
-				if kid.global_position.distance_to(SHELTER) < 2.2:
+				var ks := Vector2(kid.global_position.x - SHELTER.x, kid.global_position.z - SHELTER.z).length()
+				var ps := Vector2(player.global_position.x - SHELTER.x, player.global_position.z - SHELTER.z).length()
+				# Eşik taşına dayanan oyuncunun ardındaki çocuk 2,3 m'de kalıyor, kurtarma sayılmıyordu
+				if ks < 2.2 or (ps < 1.75 and ks < 3.2):
 					_kid_saved = true
+				elif to.length() > 2.6 and not GameState.autotest:
+					_el_kaydi()
 	var m := meter
 	var vs := get_viewport().get_visible_rect().size
-	m.position = Vector2((vs.x - m.size.x) * 0.5, vs.y - 170.0)
+	m.position = Vector2((vs.x - m.size.x) * 0.5, vs.y - 372.0)      # konuşma kutusunun üstünde (keşişin sözüyle üst üste biniyordu)
+
+
+## Sel cadde boyunca akar: suyun içindeki oyuncuyu da sürükler, su yükseldikçe daha çok
+func _physics_process(delta: float) -> void:
+	if phase == "kid" and flood and not player.frozen and not player.pinned and player.global_position.y < _level + 0.1:
+		player.move_and_collide(Vector3(0, 0, lerpf(0.35, 1.1, _level / FLOOD_TOP)) * delta)
+
+
+## Elini bırakan çocuk durup ağlar: dönüp yeniden tutulur
+func _el_kaydi() -> void:
+	_kid_follow = false
+	hud.bark("SPK_KID", "D24_K_HELP", 3.0)
+	kid.emote("tearful")
+	hud.set_objective(tr("UI_OBJ24_KID"), kid, 1.3)
+	hud.set_prompt(tr("UI_CH24_HAND"))
+	get_tree().create_timer(2.6, false).timeout.connect(func(): if phase == "kid": _on_focus(player.focus_id))
+
+
+## Selin sürüklediği eşya: fıçı, sandık, tahtalar. Çarpan sendeletir. [düğüm, hız, sallanma payı]
+var _enkaz: Array = []
+var _carp_t := 0.0
+
+
+func _enkaz_kur() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2424
+	for i in 7:
+		var n := Node3D.new()
+		flood.add_child(n)
+		n.position = Vector3([-1.9, 0.9, 2.3, -0.6, 1.7, -2.6, 0.2][i], 0.2, -9.0 - i * 4.2)
+		n.rotation.y = rng.randf() * TAU
+		match i % 3:
+			0:
+				var f := Node3D.new()
+				n.add_child(f)
+				Mutfak.fici(f, Vector3(0, -0.45, 0), 0.0, 0.8)
+				f.rotation.z = PI * 0.5
+			1:
+				Mutfak.kalaslar(n, [[Vector3(0.24, 0.05, 2.0), Vector3.ZERO, Color("6f4e2f")], [Vector3(0.2, 0.05, 1.5), Vector3(0.27, 0.012, 0.2), Color("5f4227")]])
+			_:
+				Mutfak.sandik(n, Vector3(0, -0.28, 0), Vector3(0.62, 0.45, 0.5), 12.0)
+		for b in n.find_children("*", "CollisionObject3D", true, false):
+			(b as CollisionObject3D).collision_layer = 0
+		_enkaz.append([n, rng.randf_range(1.5, 2.2), rng.randf() * TAU])
+
+
+func _enkaz_akit(delta: float) -> void:
+	_carp_t -= delta
+	for e: Array in _enkaz:
+		var n: Node3D = e[0]
+		if not is_instance_valid(n):
+			continue
+		n.position.z += float(e[1]) * delta
+		if n.position.z > 14.0:
+			n.position.z = -24.0
+		n.position.y = _level - 0.05 + sin(_t * 2.1 + float(e[2])) * 0.03
+		n.rotation.y += delta * 0.25
+		n.rotation.x = sin(_t * 1.7 + float(e[2])) * 0.06
+		var d := n.global_position - player.global_position
+		d.y = 0.0
+		if d.length() < 0.75 and _carp_t <= 0.0 and not player.frozen:
+			_carp_t = 1.2
+			player.stagger(0.55)
+			player.shake(0.35)
+			Audio.sfx("wood_creak", -6.0, 1.2)
+			Audio.sfx("splash", -10.0)
 
 
 func _lightning(delta: float) -> void:
@@ -761,13 +924,63 @@ func _slip() -> void:
 	await hud.say("SPK_MONK", "D24_M_SLIP")
 	await hud.say("SPK_TOLGA", "D24_T_SLIP")
 	await hud.say("SPK_NIHAT", "D24_N_SLIP")
-	var tw2 := create_tween()
-	tw2.tween_property(icon, "rotation:x", 0.0, 1.2)
-	tw2.parallel().tween_property(icon, "position", Vector3(0, ICON_Y, 0), 1.2)
+	await _ikona_kaldir()
 	# "Sokaklar sel": su bu replikten önce caddeyi kaplar (sel çocuk sahnesinde kuruluyordu, cadde kuruydu)
 	_build_flood()
 	_set_flood(0.12)
 	await hud.say("SPK_MONK", "D24_M_STOP")
+
+
+## Kayan ikona yerine omuz omuza kaldırılır (kaynaklarda: kurşun gibi ağırlaştı, güçlükle kaldırıldı). E basılı tutulur;
+## rüzgâr binince yük yerinde sayar, bırakılırsa ağır ağır iner. Oyuncu el atmazsa keşişler uzun uğraşla kaldırır.
+func _ikona_kaldir() -> void:
+	hud.set_objective(tr("UI_OBJ24_LIFT"), icon, 0.7)
+	hud.set_qte(tr("UI_QTE24_LIFT"))
+	player.face(icon.global_position + Vector3(0, 0.3, 0))
+	var bas_y := icon.position
+	var k := 0.0
+	var t := 0.0
+	var soluk := 0.0
+	while k < 1.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		soluk -= dt
+		var ruz := sin(t * 1.9) > 0.55      # rüzgârın bindiği anlar: yağmur yatar, yük ağırlaşır
+		_ruzgar = lerpf(_ruzgar, 1.0 if ruz else 0.1, clampf(dt * 4.0, 0.0, 1.0))
+		if rain:
+			rain.direction = (Vector3.DOWN + player.global_basis.inverse() * litter.global_basis.x * _ruzgar * 0.45).normalized()
+		if GameState.autotest:
+			k += dt * 2.0
+		elif Input.is_action_pressed("interact"):
+			k += dt / 3.4 * (0.15 if ruz else 1.0)
+			if soluk <= 0.0:
+				soluk = 1.5
+				Audio.sfx("heave_shout", -9.0, 0.95)
+				player.shake(0.12)
+		else:
+			k -= dt * 0.3
+		if t > 7.0:
+			k += dt * 0.13
+		k = clampf(k, 0.0, 1.0)
+		var m := smoothstep(0.0, 1.0, k)
+		icon.rotation.x = deg_to_rad(lerpf(-70.0, 0.0, m))
+		icon.rotation.z = sin(t * 7.0) * 0.02 * (1.0 - m)
+		icon.position = bas_y.lerp(Vector3(0, ICON_Y, 0), m)
+		litter.rotation.z = sin(t * 5.0) * 0.012 * (1.0 - m)
+		hud.set_red_progress(k, tr("UI_QTE24_BAR"))
+	icon.rotation = Vector3.ZERO
+	icon.position = Vector3(0, ICON_Y, 0)
+	litter.rotation.z = 0.0
+	hud.set_red_progress(0.0)
+	hud.set_qte("")
+	hud.set_objective("")
+	Audio.sfx("wood_creak", -8.0)
+	for b in bearers + crowd.slice(0, 7):
+		if is_instance_valid(b) and not b in bearers:
+			b.emote("cross_self")
 
 
 ## Sel: sokağın bütün genişliğinde bulanık, akan su; kaldırım taşlarını ve çocuğun bileklerini örter, yükselir.
@@ -845,6 +1058,8 @@ func _build_flood() -> void:
 
 func _set_flood(k: float) -> void:
 	_level = lerpf(0.06, FLOOD_TOP, k)
+	if _puddles:
+		_puddles.visible = _level < 0.04      # su basınca birikintiler selin üstünde koyu leke gibi duruyordu
 	if flood:
 		flood.get_child(0).position.y = _level
 		flood.get_child(1).position.y = _level + 0.01
@@ -861,9 +1076,27 @@ func _kid_step() -> void:
 			c.visible = false
 	# Sedye de saçağa çekilir (taşıyıcılar ve ikona selin ortasında kalıyordu)
 	litter.visible = false
+	# Şehrin kendi halkı da suda beklemez (saçak dışında kalan herkes)
+	for n in get_tree().get_nodes_in_group("persons"):
+		var p := n as Person
+		if p and p != kid and p != niko and not p in crowd and not litter.is_ancestor_of(p) and absf(p.global_position.x) < 13.0 \
+				and p.global_position.z > -36.0 and p.global_position.z < 24.0:
+			p.visible = false
+	# Saçağın altına sığınan iki kişi: el eder, çocuğu yukarı alır
+	for i in 2:
+		var s: Person = crowd[8 + i]
+		s.visible = true
+		s.global_position = SHELTER + Vector3(0.72, 0.0, -1.2 if i == 0 else 1.25)
+		s.look_target = player
+		s.set_activity("")
+		_sigin.append(s)
 	if flood == null:
 		_build_flood()
+	_enkaz_kur()
 	_set_flood(0.12)
+	# Çocuk devrik sandığın üstünde: su ayaklarına varıyor
+	Mutfak.sandik(flood, KID_POS + Vector3(0.1, 0, 0), Vector3(0.9, 0.42, 0.7), 8.0)
+	kid.global_position = KID_POS + Vector3(0.1, 0.42, 0)
 	Audio.step_surface = "water"         # selde adım şapırdar
 	player.free_hold = Vector3.INF       # sırık bırakıldı: eller serbest, sağ elde eşya
 	player.show_remote(true)
@@ -904,7 +1137,8 @@ func _kid_step() -> void:
 	player.face(kid.global_position + Vector3(0, 0.9, 0))
 	var body := Props.interactable(kid, "kid", Vector3(1.0, 1.6, 1.0), Vector3(0, 0.8, 0))
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ24_KID"), KID_POS + Vector3(0, 1.0, 0))
+	hud.set_objective(tr("UI_OBJ24_KID"), kid, 1.3)
+	var el := 0.0
 	var t := total
 	var slow := GameState.autotest and GameState.autotest_variant == "niko_slow"
 	if GameState.autotest:
@@ -919,6 +1153,12 @@ func _kid_step() -> void:
 			continue
 		t -= get_process_delta_time()
 		_kid_elapsed += get_process_delta_time()
+		el -= get_process_delta_time()
+		if el <= 0.0:      # saçaktakiler çağırır
+			el = randf_range(2.2, 3.4)
+			_sigin[randi() % 2].emote("wave")
+			if not _kid_follow:
+				kid.emote("wave" if randf() < 0.5 else "tearful")
 		# niko_slow: Niko'suz sürenin bitiminden sonra varılır (yalnız kapı kanadı sayesinde yetişilir)
 		if slow and not _kid_follow and _kid_elapsed > KID_TIME + 1.5:
 			_on_interact("kid")
@@ -934,7 +1174,14 @@ func _kid_step() -> void:
 		body.queue_free()
 	_kid_follow = false            # kurtarıldı ya da kaçtı: artık oyuncunun peşinden gelmez
 	if _kid_saved:
-		kid.global_position = SHELTER + Vector3(0.2, 0.5, 0.0)     # eşik taşının üstünde, suyun dışında
+		# Eşik taşının üstüne, suyun dışına çıkar (tek karede geçiyordu)
+		var cik := create_tween()
+		var ust := SHELTER + Vector3(0.2, 0.5, 0.0)
+		kid.face_toward(ust)
+		cik.tween_property(kid, "global_position", Vector3(lerpf(kid.global_position.x, ust.x, 0.55), 0.5, lerpf(kid.global_position.z, ust.z, 0.55)), 0.35)
+		cik.tween_property(kid, "global_position", ust, 0.25)
+		await cik.finished
+		kid.look_target = player
 		# "Bekle burada. Annen gelir": kamera çocuğa döner (alay caddede kalmıştı, bakış ona kilitliydi)
 		player.face(kid.global_position + Vector3(0, 0.9, 0))
 		await hud.say("SPK_KID", "D24_K_THANKS")
@@ -944,12 +1191,27 @@ func _kid_step() -> void:
 			await hud.say("SPK_NIKO", "D24_NK_SAVED")
 			niko.talking = false
 	else:
-		kid.leave(player.global_position, 8.0, 2.0, true)
+		# Caddeye çıkıp kuru yokuşa koşar; bakış onu izler (oyuncunun tersine koşunca duvara dayanıp 0,2 sn'de yok oluyordu)
+		player.face(kid.global_position + Vector3(0, 0.9, 0))
+		kid.leave(kid.global_position + Vector3(-0.4, 0, 1.0), 10.0, 2.0, true)
+		_bakis_izle(kid)
 		await hud.say("SPK_TOLGA", "D24_T_KID_RAN")
 		if niko:
 			niko.talking = true
 			await hud.say("SPK_NIKO", "D24_NK_LATE")
 			niko.talking = false
+
+
+var _sigin: Array[Person] = []
+
+
+## Söz sürerken bakış uzaklaşan kişiyi izler
+func _bakis_izle(kim: Person) -> void:
+	while player.frozen and is_instance_valid(kim) and kim.visible and phase == "kid":
+		player.face(kim.global_position + Vector3(0, 0.9, 0))
+		await get_tree().process_frame
+		if not hud.line_open and kim.global_position.distance_to(player.global_position) > 9.0:
+			return
 
 
 ## Niko'nun vedası (dostsa; son repliğinden, SAVED ya da LATE'ten sonra): "Petrion'a, anneme." Söyler, sonra şehrin
@@ -983,6 +1245,14 @@ func _niko_door_bark() -> void:
 
 func _fog_day() -> void:
 	await hud.fade_to(1.0, 0.8)
+	# Selin hızı, yağmuru ve gök gürültüsü ertesi güne taşmaz (oyuncu bütün gün yüzde 28 yavaş yürüyordu)
+	phase = "after_kid"
+	player.speed_mult = 1.0
+	for pr: CPUParticles3D in [rain, splash, hail]:
+		if pr:
+			pr.emitting = false
+	Audio.ambience("amb_city_day")
+	_enkaz.clear()
 	await hud.card([[tr("UI_CH24_FOG"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	player.speed_mult = 1.0
@@ -1038,17 +1308,28 @@ func _fog_day() -> void:
 	# Konstantin Sütunu'nun arkası, rampa kulesinin kapısının yanı, avlunun doğu ucu
 	var sayfa := Lore.scatter(self, "24", [], [Vector3(-24.8, 0, -54.6), Vector3(-24.4, 0, -63.4), Vector3(4.5, 0, -64.0)])
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ24_WAIT"))
-	# Akşam 40 sn sonra; sayfalar bitince (en erken 14. sn) ya da oyuncu çatıya çıkınca erken gelir
+	# Bekleme değil iş: Nihat'ın dediği gibi tırmanılır. Işık çatıdan 25 m'den görülür. Akşam oyuncu çatıya varınca gelir;
+	# varmazsa 70. sn'de (rampadaysa çıkana dek beklenir), avludan da tespit edilebilir.
+	const KULE := Vector3(-26.5, 0.0, -69.5)
 	var gez := 0.0
-	while gez < (2.0 if GameState.autotest else 40.0) and player.global_position.y < 12.0:
+	var icte := false
+	hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + Vector3(0, 1.7, 5.0))
+	while player.global_position.y < 15.0:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		gez += get_process_delta_time()
-		if gez > 14.0 and (sayfa == null or sayfa.bitti()):
+		var kulede := absf(player.global_position.x - KULE.x) < 4.4 and absf(player.global_position.z - KULE.z) < 4.4
+		if kulede != icte:
+			icte = kulede
+			hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + (Vector3(0, 17.2, -4.5) if icte else Vector3(0, 1.7, 5.0)))
+		if gez > (2.0 if GameState.autotest else 70.0) and (not kulede or gez > 130.0):
 			break
-	_evening()
+	hud.set_objective("")
+	if player.global_position.y > 12.0:
+		# Makarios da rampadan ardından çıkmıştır: sahanlıkta (oyuncunun arkasında, siste avludaki yeri görünmez)
+		_monk.global_position = KULE + Vector3(0.6, 16.0, -4.6)
+	_hava_gec(7.0, _evening)
 	# Işık kubbenin üstünden tepesine doğru yükselir (kaynaklarda: "tepeye çıktı ve kayboldu")
 	dome_light.visible = true
 	dome_light.position = DOME_LIGHT + Vector3(0, -8.0, 0)
@@ -1056,6 +1337,7 @@ func _fog_day() -> void:
 	rise.tween_property(dome_light, "position", DOME_LIGHT, 6.0).set_trans(Tween.TRANS_SINE)
 	rise.tween_property(dome_light.get_node("Halo"), "position", DOME_TOP - DOME_LIGHT, 6.0).set_trans(Tween.TRANS_SINE)
 	Audio.sfx("church_bell", -6.0, 0.8)
+	_halk_isiga_bak()
 	_monk.talking = true
 	await hud.say("SPK_MONK", "D24_M_LIGHT")
 	_monk.talking = false
@@ -1084,6 +1366,22 @@ func _fog_day() -> void:
 	Siege.record(24, _photo, "SIEGE_NOTE_24_%s" % _outcome.split(".")[1])
 
 
+## Kubbede ışık belirince avludaki herkes işini bırakıp ona döner, haç çıkarır
+func _halk_isiga_bak() -> void:
+	var gec := 0.0
+	for n in get_tree().get_nodes_in_group("persons"):
+		var p := n as Person
+		if p == null or p == kid or p == niko or not p.is_visible_in_tree() or p.global_position.distance_to(player.global_position) > 60.0:
+			continue
+		gec += 0.17
+		get_tree().create_timer(0.4 + gec, false).timeout.connect(func():
+			if is_instance_valid(p) and p.is_inside_tree():
+				p.set_activity("")
+				p.look_target = dome_light
+				if randf() < 0.75:
+					p.emote("cross_self"))
+
+
 func _on_focus(id: String) -> void:
 	hud.set_prompt(tr("UI_PROMPT24_KID") if id == "kid" and not _kid_follow else "")
 
@@ -1092,6 +1390,7 @@ func _on_interact(id: String) -> void:
 	if id == "kid" and phase == "kid" and not _kid_follow:
 		_kid_follow = true
 		kid.emote("nod")
+		hud.set_prompt("")
 		hud.bark("SPK_TOLGA", "D24_T_TAKE_KID", 2.5)
 
 

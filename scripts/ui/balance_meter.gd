@@ -12,6 +12,8 @@ var label_text := ""
 var show_keys := false
 ## Kabul edilen aralık (|value| <= win) kesin yeşil bantla çizilir ("yeşilde E" denen işte: 33o vinci); 0: yumuşak geçiş
 var win := 0.0
+## Rüzgârın yönü ve gücü (-1..1): çubuğun altında o yöne akan oklar (24). 0: çizilmez
+var ruzgar := 0.0
 
 
 func _init() -> void:
@@ -48,6 +50,13 @@ func _draw() -> void:
 		G.bolge(self, bar, 0.5 - win * 0.5, 0.5 + win * 0.5, G.YESIL)
 	draw_line(bar.position + Vector2(4, 4), bar.position + Vector2(bar.size.x - 4, 4), Color(1, 1, 1, 0.16), 3.0)
 	draw_line(Vector2(bar.get_center().x, bar.position.y - 4), Vector2(bar.get_center().x, bar.end.y + 4), Color(1, 1, 1, 0.7), 2.0)
+	if absf(ruzgar) > 0.12:
+		var yon := signf(ruzgar)
+		var kay := fmod(Time.get_ticks_msec() * 0.05, 18.0)
+		for i in 1 + int(ceilf(clampf(absf(ruzgar), 0.0, 1.0) * 4.0)):
+			var ox := bar.get_center().x + yon * (18.0 + i * 18.0 + kay)
+			draw_polyline(PackedVector2Array([Vector2(ox - yon * 5.0, bar.end.y + 7.0), Vector2(ox, bar.end.y + 13.0), Vector2(ox - yon * 5.0, bar.end.y + 19.0)]),
+				Color(0.75, 0.88, 1.0, clampf(absf(ruzgar) * 1.2, 0.25, 0.95)), 3.0, true)
 	var v := clampf(value, -1.0, 1.0)
 	G.ibre(self, bar, bar.position.x + bar.size.x * (v * 0.5 + 0.5), G.KREM.lerp(Color("ff6a4a"), _uyari * (0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.02))), _uyari * 0.6)
 	# Uçlarda tuşlar: A ibreyi sola, D sağa çeker (bütün denge bölümlerinde aynı yön). İbre kaçarken öbür tuş parlar

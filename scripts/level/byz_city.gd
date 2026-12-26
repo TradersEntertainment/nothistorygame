@@ -1786,6 +1786,9 @@ func _build_ayasofya_climb() -> void:
 			if CityLife.chapter_of(self) in CityLife.CONQUEST:
 				hud.bark("SPK_TOLGA", "D_AYA_TOP_AFTER", 5.0)
 				return
+			# Siste (24) ne surlar ne otağ görünür: "Surlar, Haliç, karşıda Fatih'in otağı" sözü söylenmez
+			if _env and _env.fog_enabled and _env.fog_density >= 0.01:
+				return
 			hud.bark("SPK_TOLGA", "D_AYA_TOP", 5.0)
 			get_tree().create_timer(5.2, false).timeout.connect(func():
 				if is_instance_valid(hud):

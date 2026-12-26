@@ -256,6 +256,91 @@ static func servis_minibusu(parent: Node3D) -> Vector3:
 	return van.transform * (vx * Vector3(preload("res://scripts/level/minibus_kasa.gd").arka_x(0.1400, 0.0) - 0.0015, 0.1400, 0.0))
 
 
+## Tavandaki takım (Hikmet: "Tavanda projektör. Bir de periskop!"): iki portbagaj çubuğu, dönen projektör ("Projektor", yüzü +x), periskop
+static func _van_tavan(van: Node3D, vx: Transform3D) -> void:
+	var K := preload("res://scripts/level/minibus_kasa.gd")
+	var gri := Color("5b6067")
+	var koyu := Color("24272c")
+	var o := Hirdavat.Ofis.new()
+	for x: float in [-0.10, 0.10]:      # enine çubuklar ve ayakları
+		var u: float = K.ust_y(x, 0.0)
+		var a: Vector3 = vx * Vector3(x, u, -0.15)
+		var b: Vector3 = vx * Vector3(x, u, 0.15)
+		a.y += 0.075
+		b.y += 0.075
+		o.boru(a, b, 0.018, koyu, "parlak", 10)
+		for s: float in [-0.135, 0.0, 0.135]:
+			var t: Vector3 = vx * Vector3(x, K.ust_y(x, s), s)
+			o.boru(t + Vector3(0, -0.01, 0), Vector3(t.x, a.y, t.z), 0.014, koyu, "parlak", 8)
+	var orta: Vector3 = vx * Vector3(0.0, K.ust_y(0.0, 0.0), 0.0)
+	orta.y += 0.093
+	o.kutu(Transform3D(Basis(), orta), Vector3(0.42, 0.024, absf((vx.basis * Vector3(0.24, 0, 0)).z) + 0.08), 0.008, gri, "parlak")
+	o.torna(Transform3D(Basis(), orta), [[0.0, 0.0], [0.13, 0.0], [0.13, 0.030], [0.085, 0.045], [0.0, 0.045]], koyu, 24, "parlak")
+	# Periskop: arkada, dirsekli boru, camı yola bakar
+	var p: Vector3 = vx * Vector3(-0.28, K.ust_y(-0.28, 0.06), 0.06)
+	o.torna(Transform3D(Basis(), p + Vector3(0, -0.02, 0)), [[0.0, 0.0], [0.095, 0.0], [0.090, 0.040], [0.052, 0.055], [0.0, 0.055]], koyu, 20, "parlak")
+	o.boru(p, p + Vector3(0, 0.62, 0), 0.040, gri, "parlak", 16)
+	for h: float in [0.20, 0.42]:
+		o.torna(Transform3D(Basis(), p + Vector3(0, h, 0)), [[0.0, 0.0], [0.050, 0.0], [0.050, 0.022], [0.0, 0.022]], koyu, 16, "parlak")
+	o.torna(Transform3D(Basis(), p + Vector3(0, 0.61, 0)), [[0.0, 0.0], [0.056, 0.0], [0.060, 0.05], [0.052, 0.10], [0.0, 0.125]], gri, 18, "parlak")
+	o.boru(p + Vector3(0, 0.665, 0), p + Vector3(0.155, 0.665, 0), 0.046, gri, "parlak", 16)
+	o.boru(p + Vector3(0.150, 0.665, 0), p + Vector3(0.172, 0.665, 0), 0.052, koyu, "parlak", 16)
+	o.boru(p + Vector3(0.168, 0.665, 0), p + Vector3(0.175, 0.665, 0), 0.040, Color("9fd8ff"), "parlak", 16)
+	o.kur(van)
+	var pr := Node3D.new()
+	pr.name = "Projektor"
+	pr.position = orta + Vector3(0, 0.045, 0)
+	van.add_child(pr)
+	var q := Hirdavat.Ofis.new()
+	for s: float in [-1.0, 1.0]:      # çatal
+		q.kutu(Transform3D(Basis(), Vector3(0, 0.125, s * 0.185)), Vector3(0.050, 0.25, 0.014), 0.005, koyu, "parlak")
+		q.boru(Vector3(0, 0.24, s * 0.150), Vector3(0, 0.24, s * 0.205), 0.022, Color("9aa0a8"), "parlak", 12)
+	q.kutu(Transform3D(Basis(), Vector3(0, 0.010, 0)), Vector3(0.060, 0.020, 0.384), 0.006, koyu, "parlak")
+	var yon := Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(-0.17, 0.24, 0))      # torna ekseni +x'e yatar
+	q.torna(yon, [[0.0, 0.0], [0.070, 0.004], [0.125, 0.045], [0.160, 0.13], [0.165, 0.33], [0.178, 0.335], [0.178, 0.365], [0.150, 0.365], [0.145, 0.345], [0.0, 0.345]], gri, 28, "parlak")
+	q.kur(pr)
+	var cam := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.144
+	dm.bottom_radius = 0.144
+	dm.height = 0.006
+	dm.radial_segments = 32
+	cam.mesh = dm
+	cam.transform = Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(0.180, 0.24, 0))
+	cam.material_override = Props.mat(Color("eef4ff"), 2.6, false, "", false)
+	cam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pr.add_child(cam)
+
+
+## Kırmızı çevirmeli telefon: gövde, kadran, çatalda ahize ("Ahize" ayrı düğüm: telefon açılınca o kalkar), kıvrık kordon
+static func kirmizi_telefon(phone: Node3D) -> void:
+	var t := Hirdavat.Ofis.new()
+	var kr := Color("b82a2a")
+	var Y := Basis(Vector3.UP, -PI * 0.5)
+	t.kutu(Transform3D(Y, Vector3(0, 0.035, 0)), Vector3(0.21, 0.065, 0.20), 0.022, kr, "parlak")
+	t.kutu(Transform3D(Y * Basis(Vector3.RIGHT, 0.45), Vector3(0, 0.070, 0)), Vector3(0.18, 0.060, 0.15), 0.022, kr, "parlak")
+	var D := Transform3D(Y * Basis(Vector3.RIGHT, 0.45), Vector3(-0.030, 0.090, 0))
+	t.torna(D, [[0.0, 0.0], [0.056, 0.0], [0.054, 0.010], [0.0, 0.012]], Color("ece6d8"), 20, "parlak")
+	for i in 10:
+		var a := 0.6 + i * 0.52
+		t.torna(D * Transform3D(Basis(), Vector3(cos(a) * 0.041, 0.0095, sin(a) * 0.041)), [[0.0, 0.0], [0.0075, 0.0], [0.0075, 0.003], [0.0, 0.003]], Color("2a2c30"), 8)
+	# Ahize ayrı düğüm: telefon açılınca o kalkar (tek ağda olduğu için kordonla kadran delikleri kayboluyordu)
+	var ah := Hirdavat.Ofis.new()
+	ah.boru(Vector3(0.045, 0.118, -0.085), Vector3(0.045, 0.118, 0.085), 0.016, kr.darkened(0.12), "parlak", 10)
+	for q: float in [-0.095, 0.095]:
+		ah.torna(Transform3D(Basis(), Vector3(0.045, 0.088, q)), [[0.0, 0.0], [0.030, 0.0], [0.032, 0.016], [0.020, 0.036], [0.0, 0.040]], kr.darkened(0.12), 14, "parlak")
+	for i in 26:
+		var f0 := i / 26.0
+		var f1 := (i + 1) / 26.0
+		t.boru(Vector3(0.05 + 0.10 * f0 + 0.010 * cos(i * 2.1), 0.075 * (1.0 - f0) + 0.010 + 0.010 * sin(i * 2.1), 0.11 + 0.05 * sin(f0 * 3.1)),
+			Vector3(0.05 + 0.10 * f1 + 0.010 * cos((i + 1) * 2.1), 0.075 * (1.0 - f1) + 0.010 + 0.010 * sin((i + 1) * 2.1), 0.11 + 0.05 * sin(f1 * 3.1)), 0.003, Color("2a2c30"), "mat", 4)
+	t.kur(phone)
+	var ahize := Node3D.new()
+	ahize.name = "Ahize"
+	phone.add_child(ahize)
+	ah.kur(ahize)
+
+
 static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 	var van := Node3D.new()
 	van.position = pos
@@ -266,6 +351,7 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 	if vm != null:
 		var vx := _van_giydir(vm, van)
 		preload("res://scripts/level/minibus_parca.gd").tak(van, vx)
+		_van_tavan(van, vx)
 		for side: int in [-1, 1]:
 			# G26b: yazı camın değil kasanın gövde panelinin üstünde (DÜZELTME 22). Yer model ölçüsünden: yazı kasanın 12 cm açığında duruyor,
 			# başı arka çamurluğun üstüne biniyordu; şimdi iki tekerlek arasındaki düz sacda
@@ -512,32 +598,8 @@ func _build_counter() -> void:
 	phone.name = "Phone"
 	phone.position = COUNTER_POS + Vector3(-0.2, 1.11, 0.85)
 	add_child(phone)
-	if Hirdavat.acik():      # kırmızı çevirmeli telefon: gövde, kadran, çatalda ahize, kıvrık kordon
-		var t := Hirdavat.Ofis.new()
-		var kr := Color("b82a2a")
-		var Y := Basis(Vector3.UP, -PI * 0.5)
-		t.kutu(Transform3D(Y, Vector3(0, 0.035, 0)), Vector3(0.21, 0.065, 0.20), 0.022, kr, "parlak")
-		t.kutu(Transform3D(Y * Basis(Vector3.RIGHT, 0.45), Vector3(0, 0.070, 0)), Vector3(0.18, 0.060, 0.15), 0.022, kr, "parlak")
-		var D := Transform3D(Y * Basis(Vector3.RIGHT, 0.45), Vector3(-0.030, 0.090, 0))
-		t.torna(D, [[0.0, 0.0], [0.056, 0.0], [0.054, 0.010], [0.0, 0.012]], Color("ece6d8"), 20, "parlak")
-		for i in 10:
-			var a := 0.6 + i * 0.52
-			t.torna(D * Transform3D(Basis(), Vector3(cos(a) * 0.041, 0.0095, sin(a) * 0.041)), [[0.0, 0.0], [0.0075, 0.0], [0.0075, 0.003], [0.0, 0.003]], Color("2a2c30"), 8)
-		# Ahize ayrı düğüm: telefon açılınca o kalkar (tek ağda olduğu için kordonla kadran delikleri kayboluyordu)
-		var ah := Hirdavat.Ofis.new()
-		ah.boru(Vector3(0.045, 0.118, -0.085), Vector3(0.045, 0.118, 0.085), 0.016, kr.darkened(0.12), "parlak", 10)
-		for q: float in [-0.095, 0.095]:
-			ah.torna(Transform3D(Basis(), Vector3(0.045, 0.088, q)), [[0.0, 0.0], [0.030, 0.0], [0.032, 0.016], [0.020, 0.036], [0.0, 0.040]], kr.darkened(0.12), 14, "parlak")
-		for i in 26:
-			var f0 := i / 26.0
-			var f1 := (i + 1) / 26.0
-			t.boru(Vector3(0.05 + 0.10 * f0 + 0.010 * cos(i * 2.1), 0.075 * (1.0 - f0) + 0.010 + 0.010 * sin(i * 2.1), 0.11 + 0.05 * sin(f0 * 3.1)),
-				Vector3(0.05 + 0.10 * f1 + 0.010 * cos((i + 1) * 2.1), 0.075 * (1.0 - f1) + 0.010 + 0.010 * sin((i + 1) * 2.1), 0.11 + 0.05 * sin(f1 * 3.1)), 0.003, Color("2a2c30"), "mat", 4)
-		t.kur(phone)
-		var ahize := Node3D.new()
-		ahize.name = "Ahize"
-		phone.add_child(ahize)
-		ah.kur(ahize)
+	if Hirdavat.acik():
+		kirmizi_telefon(phone)
 	else:
 		Props.box(phone, Vector3(0.22, 0.08, 0.2), Vector3(0, 0.04, 0), Color("c8323a"))
 		Props.box(phone, Vector3(0.26, 0.05, 0.07), Vector3(0, 0.11, 0), Color("a82a30")).name = "Ahize"

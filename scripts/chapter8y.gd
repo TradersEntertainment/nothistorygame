@@ -1454,6 +1454,8 @@ func _run() -> void:
 		sinerji.follow = _lead
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
+	# Sırık ele geçince yola çıkılır; kalan sözler Niko'yla kapıya yürürken söylenir (30 sn yerinde dinleniyordu)
+	var yol: Array = []
 	if _deported:
 		await _say("SPK_NIKO", "D8Y_NIKO_DEP")
 		player.sit_view(false)
@@ -1461,32 +1463,31 @@ func _run() -> void:
 		await _offer_towel()
 		await _say("SPK_NIKO", "D8Y_NIKO_DEP_TOWEL")
 		await _take_towel()
-		await _t("D8Y_T_DEP_TOWEL")
+		yol.append(["SPK_TOLGA", "D8Y_T_DEP_TOWEL"])
 	else:
 		await _offer_towel()
 		await _say("SPK_NIKO", "D8Y_NIKO_1")
 		await _take_towel()
-		await _t("D8Y_T_TOWEL")
-		await _say("SPK_NIKO", "D8Y_NIKO_TOWEL")
+		yol.append(["SPK_TOLGA", "D8Y_T_TOWEL"])
+		yol.append(["SPK_NIKO", "D8Y_NIKO_TOWEL"])
 		if GameState.flags.get("letter_opened", false):
-			await _say("SPK_NIKO", "D8Y_NIKO_OPENED")
-			await _t("D8Y_T_OPENED")
+			yol.append(["SPK_NIKO", "D8Y_NIKO_OPENED"])
+			yol.append(["SPK_TOLGA", "D8Y_T_OPENED"])
 		else:
-			await _say("SPK_NIKO", "D8Y_NIKO_LETTER")
-			await _t("D8Y_T_LETTER")
+			yol.append(["SPK_NIKO", "D8Y_NIKO_LETTER"])
+			yol.append(["SPK_TOLGA", "D8Y_T_LETTER"])
 	if is_instance_valid(sinerji):
 		# "Sınır dışı edilen bir tek sen değilsin" yalnız 6b.3'te doğru; öbür yolda nötr söz
-		if _deported:
-			await _say("SPK_NIKO", "D8Y_NIKO_SINERJI")
-		else:
-			await _say("SPK_NIKO", "D8Y_NIKO_SINERJI_N")
+		yol.append(["SPK_NIKO", "D8Y_NIKO_SINERJI" if _deported else "D8Y_NIKO_SINERJI_N"])
 	GameState.meet("niko")
 	# Niko önden dış sur kapısına yürür; Tolga peşinden
 	Stage.walk_on_ground(niko, NIKO_GATE, Callable(self, "_gy"), 1.6, Vector3(0, 0, 13.0))
 	phase = "peri"
 	hud.set_objective(tr("UI_OBJ8Y_GATE"), Vector3(0, 1.6, GATE_Z - 1.25))
 	player.frozen = false
+	hud.soz_akisi(yol, {"konusan": niko, "menzil": 9.0})
 	if GameState.autotest:
+		await hud.soz_bitsin()
 		_auto()
 	while _outcome == "":
 		await get_tree().process_frame
@@ -1579,7 +1580,7 @@ func _process(delta: float) -> void:
 	var pz := player.global_position.z
 	match phase:
 		"peri":
-			if not _busy and pz > GATE_TRIGGER_Z:
+			if not _busy and pz > GATE_TRIGGER_Z and not hud.chain_busy():      # yoldaki sözler bitmeden kapı sahnesi başlamaz
 				_gate_scene()
 		"out":
 			if not _busy and pz > BRIDGE_Z and not _fired.has("bridge"):
@@ -1961,9 +1962,17 @@ func _trench() -> void:
 	hud.set_prompt("")
 	_prompt = ""
 	var mid := (HASAN_AT + HUSEYIN_AT) * 0.5
+	# Söz bitene dek iki nöbetçi önünü keser: oyuncu bakar, geri gider, yana kayar; yalnız ileri geçemez (ekranda donup kalıyordu)
+	hasan.look_target = player
+	huseyin.look_target = player
+	var dur := false
 	while hud.chain_busy() or hud.is_talking():
 		if player.global_position.z > mid.z - 2.8:
-			player.frozen = true      # söz bitene dek nöbetçilerin önünde durur (yanlarından geçip hatlara koşuyordu)
+			player.global_position.z = mid.z - 2.8
+			player.velocity.z = minf(player.velocity.z, 0.0)
+			if not dur:
+				dur = true
+				hasan.emote("wave")
 		await get_tree().process_frame
 	player.frozen = true
 	hud.set_objective("")

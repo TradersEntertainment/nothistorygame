@@ -44,6 +44,9 @@ var hikmet_npc: Hikmet
 var hasan: Soldier
 var huseyin: Soldier
 var miner: Person
+var _kacis_tw: Tween           # Hikmet'in keçiden kaçtığı adım
+var _keci_kovuldu := false
+var _seslen_t := 2.0
 
 
 func _ready() -> void:
@@ -120,6 +123,25 @@ func _process(_delta: float) -> void:
 		var on: bool = not GameState.flags.get("fez", true)
 		GameState.flags["fez"] = on
 		hud.set_fez(on)
+	if phase == "free" and not _busy:
+		_seslen(_delta)
+
+
+## "Herkes bana bir şey teklif edecek gibi bakıyor": teklifi olan, yanından geçen Tolga'ya el eder
+func _seslen(delta: float) -> void:
+	_seslen_t -= delta
+	if _seslen_t > 0.0 or hud.is_talking():
+		return
+	_seslen_t = 1.0
+	for o: String in _offers:
+		var n := _npc_node(o) as Person
+		if n == null or _declined.has(o) or _trial.has(o):
+			continue
+		var d := n.global_position.distance_to(player.global_position)
+		if d > 2.6 and d < 13.0:
+			_seslen_t = 5.0
+			n.emote("nod" if o == "pasha" else "wave")      # Paşa kılık değiştirmiş: el sallamaz, başıyla çağırır
+			return
 
 
 # ================================================================ sahne
@@ -156,7 +178,8 @@ func _build_extras() -> void:
 		if ci:
 			ci.position = cpos + Vector3(0, 1.0, 0)
 	# Theodoros: beyaz bayrakla, elinde form
-	if "theodoros" in _offers or GameState.chapter_outcomes.get(6, "") == "6b.3":
+	# 6b.2'de de gelir: Z-12 onun da eksik (bu yolda kapıya dek hiç kimse karşılamıyordu)
+	if "theodoros" in _offers or GameState.chapter_outcomes.get(6, "") in ["6b.2", "6b.3"]:
 		theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 			"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 		theodoros.set_meta("spk", "SPK_THEODOROS")
@@ -221,7 +244,7 @@ func _hikmet_flee() -> void:
 	var i := 0
 	while is_instance_valid(hikmet_npc):
 		await get_tree().create_timer(randf_range(3.5, 6.0), false).timeout
-		if not is_instance_valid(hikmet_npc) or phase == "done":
+		if not is_instance_valid(hikmet_npc) or phase == "done" or _keci_kovuldu:
 			return
 		if hikmet_npc.talking or _cur_npc == "hikmet":
 			continue
@@ -229,11 +252,16 @@ func _hikmet_flee() -> void:
 		var to: Vector3 = spots[i]
 		to.y = hikmet_npc.global_position.y
 		var dir := to - hikmet_npc.global_position
+		# Gittiği yöne bakar (oyuncuya bakmayı sürdürünce yan yan kayıyordu); konuşma başlarsa adım orada kesilir
+		hikmet_npc.look_target = null
 		hikmet_npc.face_toward(to)
-		var tw := create_tween()
-		tw.tween_property(hikmet_npc, "global_position", to, clampf(dir.length() / 2.4, 0.4, 1.4)).set_trans(Tween.TRANS_SINE)
-		await tw.finished
-		if is_instance_valid(hikmet_npc) and hikmet_npc.look_target:
+		_kacis_tw = create_tween()
+		_kacis_tw.tween_property(hikmet_npc, "global_position", to, clampf(dir.length() / 2.4, 0.4, 1.4)).set_trans(Tween.TRANS_SINE)
+		while _kacis_tw.is_valid() and _kacis_tw.is_running():
+			await get_tree().process_frame
+		if is_instance_valid(hikmet_npc):
+			hikmet_npc.look_target = player
+		if is_instance_valid(hikmet_npc) and not _cur_npc == "hikmet":
 			hikmet_npc.face_toward(day.goat.global_position)
 
 
@@ -278,16 +306,22 @@ func _run() -> void:
 	if _byz and GameState.flags.get("sinerji", false):
 		await _t("D9_T_SINERJI")
 	await _radio()
-	# 6a "otağ yolundayım" ile bitiyordu: otağa varılıp varılmadığı (kapıdaki D9_G_WAIT'e hazırlık)
-	if not _byz:
-		await _t("D9_T_OTAG")
-	# Teklif yoksa (6b.2, 6b.3 …) "herkes teklif edecek gibi bakıyor" denmez
-	await _t("D9_T_GOAL" if not _offers.is_empty() else "D9_T_GOAL_NONE")
 	phase = "free"
 	Lore.scatter(self, "9")
 	player.frozen = false
 	_update_objective()
+	_on_focus(player.focus_id)
+	# Kalan iki söz yürürken söylenir (oyuncu telsizden sonra 28 sn yerinde duruyordu); birine yanaşınca bırakılır
+	var yol: Array = []
+	# 6a "otağ yolundayım" ile bitiyordu: otağa varılıp varılmadığı (kapıdaki D9_G_WAIT'e hazırlık)
+	if not _byz:
+		yol.append(["SPK_TOLGA", "D9_T_OTAG"])
+	# Teklif yoksa (6b.2, 6b.3 …) "herkes teklif edecek gibi bakıyor" denmez
+	yol.append(["SPK_TOLGA", "D9_T_GOAL" if not _offers.is_empty() else "D9_T_GOAL_NONE"])
+	hud.say_chain(yol)
 	if GameState.autotest:
+		while hud.chain_busy():
+			await get_tree().process_frame
 		await _auto()
 	while _outcome == "":
 		await get_tree().process_frame
@@ -311,18 +345,29 @@ func _radio() -> void:
 	await _say("SPK_HIKMET", "D9_H_CALL")
 	var c := await hud.choose(["UI_CH6_ANSWER", "UI_CH6_IGNORE"], 6.0, 0)
 	if c == 0:
-		await _t("D9_T_ANSWER" if not _offers.is_empty() else "D9_T_ANSWER_NONE")      # teklif yoksa "herkes teklif ediyor" denmez
+		# Teklif yoksa "herkes teklif ediyor" denmez; "sınır dışı edildim" yalnız zindan yolunda (6b.3) doğru
+		var cevap := "D9_T_ANSWER"
+		if _offers.is_empty():
+			cevap = "D9_T_ANSWER_NONE" if GameState.chapter_outcomes.get(6, "") == "6b.3" else "D6_T_ANSWER"
 		var k8 := "D9_H_" + ch8.replace(".", "_")
 		if ch8 == "8.2" and GameState.flags.get("ch8_heist", false):
 			k8 += "_HEIST"       # soygun yolu: makine Büro'da kaldı
 		elif ch8 == "8.2" and GameState.flags.get("ch8_reason", "") == "caught":
 			k8 += "_CAUGHT"      # 8.2 yakalanarak da gelir: "parçayı bulamadım" denmez
-		await _say("SPK_HIKMET", k8)
+		await _telsizde_yuru([["SPK_TOLGA", cevap], ["SPK_HIKMET", k8]])
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
 	else:
-		await _say("SPK_HIKMET", "D9_H_NO_ANSWER")
+		await _telsizde_yuru([["SPK_HIKMET", "D9_H_NO_ANSWER"]])
 		GameState.telsiz_bag = maxi(0, GameState.telsiz_bag - 1)
 	hud.set_signal(GameState.telsiz_bag)
+
+
+## Telsizde konuşurken yürünür (20 sn yerinde duruluyordu); kişilerle konuşmak söz bitince açılır, E bu sırada sözü geçer
+func _telsizde_yuru(soz: Array) -> void:
+	phase = "radio"
+	_update_objective()
+	player.frozen = false
+	await hud.soz_akisi(soz)
 
 
 ## İşaret ana yolu gösterir: otağ kapısı (huzura çıkış, fetih günleri). Teklifler isteğe bağlı yan
@@ -339,12 +384,14 @@ func _update_objective() -> void:
 	var choices: Array = []
 	for o in _offers:
 		var label := tr("UI_OFFER9_" + String(o).to_upper())
-		if _declined.has(o):
+		if o == "pasha" and GameState.flags.get("letter_route", "") == "fatih":
+			declined.append(tr("UI_OFFER9_PASHA_FATIH"))      # kabul edilen iş ✗ ile reddedilmiş görünüyordu
+		elif _declined.has(o):
 			declined.append("✗ " + label)
 		else:
 			var who := String(o)
 			choices.append([func(): return _npc_node(who), label])
-	var head := tr("UI_OBJ9")
+	var head := tr("UI_OBJ9_GATE")
 	if _offers.is_empty():
 		head = tr("UI_OBJ9_NONE")
 	var gate := tr("FLOW_9_6").get_slice(":", tr("FLOW_9_6").get_slice_count(":") - 1).strip_edges()
@@ -359,6 +406,12 @@ func _talk(npc: String, auto := -1) -> void:
 	_busy = true
 	_cur_npc = npc
 	player.frozen = true
+	hud.set_prompt("")
+	hud.zincir_birak()
+	while hud.chain_busy():
+		await get_tree().process_frame
+	if npc == "hikmet" and _kacis_tw and _kacis_tw.is_valid():
+		_kacis_tw.kill()
 	var node := _npc_node(npc)
 	if node and GameState.autotest:
 		# Oyunda konuşma yanına yürüyünce başlar: test de oyuncuyu onun önüne koyar (görüş denetimi gerçek mesafeden)
@@ -418,15 +471,14 @@ func _offer(npc: String, auto: int) -> void:
 			# Urban'ın hesap denemesi telefonla: telefon çantada değilse (1. bölümde alınmadıysa) Tolga kafadan hesaplar
 			var noph := npc == "urban" and not GameState.has_item("phone")
 			var sfx := "_NOPH" if noph else ""
-			await _say(spk, "D9_%s_TRIAL%s" % [up, sfx])
+			# "Senin cin kutun hesap yapıyor": yalnız Urban telefonu gördüyse
+			await _say(spk, "D9_%s_TRIAL%s" % [up, "_NOPH" if npc == "urban" and (noph or not GameState.showed("urban", "phone")) else sfx])
+			if npc == "miner":
+				await _toprak_dinle()
 			var t := await hud.choose(["UI_CH9_%s_T1%s" % [up, sfx], "UI_CH9_%s_T2%s" % [up, sfx], "UI_CH9_%s_T3%s" % [up, sfx]], 0.0, 1)
 			t = clampi(t, 0, 2)
 			_trial[npc] = t
 			GameState.flags["ch9_trial_" + npc] = t
-			if npc == "miner" and t == 2:
-				# "Karşıdan biri kazıyor": toprağın altından uzak kazma tıkırtısı gerçekten duyulur
-				for k in 3:
-					get_tree().create_timer(0.4 + k * 0.55, false).timeout.connect(Audio.sfx.bind("pick_tap", -20.0, 0.7))
 			await _trial_action(npc, t)
 			await _say(spk, "D9_%s_TR%d" % [up, t + 1])
 	var pick := 0 if _auto_accepts(npc) else 1
@@ -513,8 +565,16 @@ func _pasha(auto: int) -> void:
 func _theodoros(auto: int) -> void:
 	if not "theodoros" in _offers:
 		# Labirent başarısız: başvurusu açık, teklif yok
-		await _say("SPK_THEODOROS", "D9_THEO_OPEN")
-		await _t("D9_T_THEO_OPEN")
+		if GameState.chapter_outcomes.get(6, "") == "6b.3":
+			await _say("SPK_THEODOROS", "D9_THEO_OPEN")
+			await _t("D9_T_THEO_OPEN")
+			GameState.flags["theo_closed"] = true      # kapıda "formum hâlâ açık" denmez
+		else:
+			await _say("SPK_THEODOROS", "D9_THEO_1")
+			await _t("D9_T_THEO_2")
+			player.hand_gesture("write")
+			await _say("SPK_THEODOROS", "D9_THEO_3")
+		_theo_gider()
 		return
 	if _declined.has("theodoros"):
 		await _say("SPK_THEODOROS", "D9_THEO_AGAIN")
@@ -542,9 +602,68 @@ func _theodoros(auto: int) -> void:
 		await _say("SPK_THEODOROS", "D9_THEO_NO")
 
 
+## Formunu kapattı: beyaz bayrağıyla geldiği yoldan şehre döner
+func _theo_gider() -> void:
+	var e := get_node_or_null("Interact_theodoros")
+	if e:
+		e.queue_free()
+	var t := theodoros
+	get_tree().create_timer(0.8, false).timeout.connect(func():
+		if is_instance_valid(t):
+			t.leave(t.global_position + Vector3(0.12, 0, -1.0), 16.0, 4.2, true))
+
+
+## "Önce kulak. Toprağa kulak ver": E basılı tutulunca çömelir, kulağını dayar; karşı lağımın kazması gerçek yönünden,
+## derinden gelir. O yöne dönünce ses açılır, dinleme biter. Ne duyduğunu sonra oyuncu söyler.
+func _toprak_dinle() -> void:
+	if _instant() or GameState.shots_dir != "":
+		return
+	var kaynak := Node3D.new()
+	add_child(kaynak)
+	kaynak.global_position = player.global_position + (-player.global_basis.z).rotated(Vector3.UP, 1.9) * 7.0 + Vector3(0, -1.0, 0)
+	hud.set_qte(GameState.tr_pad("UI_QTE9_EAR"))
+	var k := 0.0          # kulak ne kadar yerde
+	var bulundu := 0.0
+	var vur := 0.6
+	var t := 0.0
+	player.frozen = false       # bakış serbest; ayağı çömelmişken yerinde kalır
+	player.pinned = true
+	while bulundu < 1.6 and t < 24.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		var tut := Input.is_action_pressed("interact")
+		k = move_toward(k, 1.0 if tut else 0.0, dt * 1.8)
+		var m := smoothstep(0.0, 1.0, k)
+		player.eye_height = lerpf(Player.EYE, 0.5, m)
+		player.camera.rotation.z = lerpf(0.0, 0.3, m)
+		hud.set_qte(GameState.tr_pad("UI_QTE9_EAR") if k < 0.8 else tr("UI_QTE9_EAR2"))
+		var d := kaynak.global_position - player.global_position
+		var on := -player.global_basis.z
+		var don := clampf(Vector2(d.x, d.z).normalized().dot(Vector2(on.x, on.z).normalized()), -1.0, 1.0)
+		if k > 0.8:
+			vur -= dt
+			if vur <= 0.0:
+				vur = 0.62
+				Audio.sfx_at("pick_tap", kaynak, lerpf(-16.0, -3.0, maxf(don, 0.0)), 0.62)
+			bulundu = bulundu + dt if don > 0.93 else maxf(0.0, bulundu - dt)
+	kaynak.queue_free()
+	hud.set_qte("")
+	player.pinned = false
+	player.frozen = true
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(player, "eye_height", Player.EYE, 0.45).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player.camera, "rotation:z", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	if miner:
+		player.face(miner.global_position + Vector3(0, 1.45, 0))
+
+
 ## Bir teklifi kabul etmek hikâyeyi başka bir dala sokar: oyuncu bilerek seçsin.
 func _sure() -> bool:
-	return await hud.choose(["UI_CH9_BRANCH_SURE", "UI_CH9_BRANCH_BACK"], 0.0, 0) == 0
+	return await hud.choose(["UI_CH9_BRANCH_SURE2", "UI_CH9_BRANCH_BACK"], 0.0, 0) == 0
 
 
 ## Otağ kapısı: teklifleri reddedip huzura çıkmayı beklemek (9.6).
@@ -576,7 +695,8 @@ func _gate(auto: int) -> void:
 	var gate := "LETTER" if GameState.flags.get("letter_route", "") == "fatih" else ("BYZ" if _byz else "WAIT")
 	if gate == "BYZ" and str(GameState.chapter_outcomes.get(6, "")) == "6b.3":
 		gate = "DEPORTED"        # zindandan kovulan Tolga'da İmparator'un mektubu yok
-	await _t("D9_T_GATE_" + gate)
+	if not (gate == "DEPORTED" and GameState.flags.get("theo_closed", false)):      # Theodoros formu az önce kapattı
+		await _t("D9_T_GATE_" + gate)
 	_set_outcome("9.6")
 
 
@@ -618,6 +738,9 @@ func _thermos_back() -> void:
 
 
 func _hikmet() -> void:
+	if _keci_kovuldu and GameState.flags.get("ch9_met_hikmet", false):
+		await hikmet_npc.emote("nod")      # "keçi hâlâ bakıyor" denmez: keçi gitti
+		return
 	if GameState.flags.get("ch9_met_hikmet", false):
 		await _say("SPK_HIKMET", "D9_H2_AGAIN")
 		return
@@ -803,6 +926,8 @@ func _on_focus(id: String) -> void:
 	var p := ""
 	if not _busy and phase == "free" and SPEAKERS.has(id):
 		p = tr("UI_PROMPT3_TALK") % tr(SPEAKERS[id] if id != "guards" else "UI_CH7_GUARDS")
+	elif not _busy and phase == "free" and id == "goat" and hikmet_npc and not _keci_kovuldu:
+		p = tr("UI_PROMPT9_SHOO")
 	elif not _busy and phase == "free" and id in ["goat", "cannon", "letter"]:
 		p = tr("UI_PROMPT3_LOOK")     # keçi, top, mektup askeri: E ile bakılır (istem yoktu)
 	hud.set_prompt(p)
@@ -813,6 +938,16 @@ func _on_interact(id: String) -> void:
 		return
 	if SPEAKERS.has(id):
 		_talk(id)
+	elif id == "goat" and hikmet_npc and not _keci_kovuldu:
+		# "Önce şu keçiden kurtulalım": oyuncu keçiyi kovar, keçi Hikmet'i bırakıp ondan kaçar
+		_keci_kovuldu = true
+		player.hand_gesture("show")
+		Audio.sfx_at("goat", day.goat, -4.0)
+		day.goat.follow = null
+		day.goat.chase = player
+		day.goat.call("_pick_target")
+		hikmet_npc.look_target = player
+		hikmet_npc.emote("cheer")
 	elif id == "goat":
 		# "Poliçesi": keçiyi 6a'da pazarda kendisi yakaladıysa (goat_caught). 6a.4 yetmez: kaftan termos takasıyla da gelir
 		if GameState.flags.get("goat_caught", false):

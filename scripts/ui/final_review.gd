@@ -101,6 +101,23 @@ const FINALS_ORDER := ["two_neighbours", "sealed_garage", "empty_desk", "late_by
 	"missing_paperwork", "long_wait", "one_more_year", "sultans_table", "envoy_to_venice", "bureau_founding", "tunnel_truce",
 	"one_evening", "big_bang", "master_gunner", "time_repair", "new_model", "pyjama_rescue", "nobody_noticed",
 	"eaves_child", "water_bearer", "off_the_books", "fixed_mostly", "ordinary_monday"]
+## Finalin alt yazısı yalnız gerçekten yaşananı anar (final kartı ve dosya aynı cümleyi yazar): kaftan, surdaki bant, leblebi, kaçan servis
+static func sub_key(fid: String, h: String) -> String:
+	var fl: Dictionary = GameState.flags
+	var k := "UI_CH15_FINAL_" + fid.to_upper() + "_SUB"
+	var plain := false
+	match fid:
+		"ordinary_monday":
+			if h == "H3":
+				return k + ("_H3_GEC" if str(GameState.chapter_outcomes.get(13, "")) == "13.5" else "_H3")
+			plain = not fl.get("has_kaftan", false)
+		"one_evening":
+			plain = not (fl.get("breach_taped", false) or fl.get("breach_night_taped", false))
+		"sultans_table":
+			plain = not fl.get("leblebi_given", false)
+	return k + "_PLAIN" if plain else k
+
+
 const WORLD_FINAL := {"W4": "sultans_repair", "W5": "master_gunner", "W5B": "big_bang", "W6": "envoy_to_venice", "W7": "sultans_table",
 	"W8": "bureau_founding", "W10": "one_more_year", "W11": "long_wait", "W12": "missing_paperwork", "W13": "tunnel_truce", "W2": "nobody_noticed", "W3": "nobody_noticed"}
 
@@ -496,7 +513,7 @@ func _build() -> void:
 	head.add_child(hl)
 	_label(tr("UI_RV_KICKER"), 12, Color(1, 1, 1, 0.55), hl)
 	_label(tr("UI_CH15_FINAL_" + final_id.to_upper()), 30, C_GOLD, hl, true)
-	_label(tr("UI_CH15_FINAL_" + final_id.to_upper() + "_SUB"), 13, Color(1, 1, 1, 0.8), hl)
+	_label(tr(sub_key(final_id, str(GameState.flags.get("hikmet_fate", "H1")))), 13, Color(1, 1, 1, 0.8), hl)
 	var hr := VBoxContainer.new()
 	hr.custom_minimum_size = Vector2(240, 0)
 	hr.add_theme_constant_override("separation", 6)

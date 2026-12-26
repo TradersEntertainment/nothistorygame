@@ -222,20 +222,86 @@ func _telsiz(lines: Array) -> void:
 
 ## Nasıl geçileceği ipucu ilk tartışma başlayana dek ekranda kalır: telsiz konuşması sürerken (~17 sn) nöbetçiler
 ## tartışmaz, hep bakar; 7 saniyede silinen ipucu tam o sırada gerekiyordu.
+## Öğretim işle biter, süreyle değil: önce eğilme (oyuncu eğilince söner), sonra "tartışırken geç" (ilk tartışma bitince söner).
 func _hint_4a() -> void:
-	var ham := tr("UI_HINT4A")
-	hud.set_prompt(ham)
-	while phase == "sneak" and not _arguing and _outcome == "" and catches == 0 and not _busy:
+	if GameState.autotest:
+		return
+	await _ipucu_4a("UI_HINT4A_CROUCH", func() -> bool: return _egik_sure > 0.6)
+	await _ipucu_4a("UI_HINT4A_ARGUE", func() -> bool: return _argue_idx >= 2 or (_argue_idx == 1 and not _arguing))
+
+
+func _ipucu_4a(anahtar: String, oldu: Callable) -> void:
+	var ham := GameState.tr_pad(anahtar)
+	while phase == "sneak" and _outcome == "" and not oldu.call():
+		if not _busy and player.focus_id == "" and hud._istem_ham != ham:
+			hud.set_prompt(ham)
 		await get_tree().process_frame
-	await _wait(4.0)
 	if hud and hud._istem_ham == ham:      # ekrandaki yazı tuş ya da aygıt değişince yenilenir: çevrilmemişiyle karşılaştır
 		hud.set_prompt("")
+
+
+## Sezme: görülmek bir karelik evet/hayır değil. Nöbetçi önce başını çevirir, sonra gövdesiyle döner; oyuncu saklanırsa unutur.
+var _suphe := 0.0
+var _egik := false
+var _egik_sure := 0.0
+var _bakan: Soldier
+
+
+## 4a eğilme (Ctrl): göz iner, adım yavaşlar, nöbetçi daha yakından ve daha geç sezer
+func _egil(delta: float) -> void:
+	_egik = Input.is_action_pressed("dive") and not player.frozen
+	if _egik:
+		_egik_sure += delta
+	player.eye_height = lerpf(player.eye_height, 0.92 if _egik else player.eye_rest, minf(1.0, delta * 9.0))
+	player.speed_mult = 0.55 if _egik else 1.0
+
+
+func _dogrul() -> void:
+	_egik = false
+	player.speed_mult = 1.0
+	player.eye_height = player.eye_rest
+	_suphe = 0.0
+	_bakan = null
+	hud.set_chase("", 0.0)
+
+
+func _suphe_adim(delta: float) -> bool:
+	var en := 0.0
+	var kim: Soldier = null
+	for g: Soldier in [camp.hasan, camp.huseyin]:
+		var h := _sezme(g)
+		if h > en:
+			en = h
+			kim = g
+	var once := _suphe
+	_suphe = clampf(_suphe + (en if kim else -0.45) * delta, 0.0, 1.0)
+	if kim and _suphe > 0.2:
+		_bakan = kim
+	if not _arguing:
+		for g: Soldier in [camp.hasan, camp.huseyin]:
+			var duz := PI if g == camp.hasan else Camp.HUSEYIN_YAW
+			if g == _bakan and _suphe > 0.2:
+				g.look_target = player
+				if _suphe > 0.5:      # gövdesiyle döner
+					var to := player.global_position - g.global_position
+					duz = atan2(to.x, to.z)
+			else:
+				g.look_target = null
+			g.rotation.y = lerp_angle(g.rotation.y, duz, minf(1.0, delta * 3.0))
+	if once < 0.5 and _suphe >= 0.5 and _bakan:
+		_bakan.emote("surprise")
+		Audio.sfx("cloth", -10.0, 0.8)
+	if _suphe <= 0.0:
+		_bakan = null
+	hud.set_chase(tr("UI_CH4_SUPHE") if _suphe > 0.04 else "", _suphe, true, false)
+	return _suphe >= 1.0
 
 
 func _sneak_step(delta: float) -> void:
 	if _busy or _outcome != "":
 		return
-	_guard_t += delta
+	_egil(delta)
+	_guard_t += delta * (0.0 if _suphe > 0.35 and not _arguing else 1.0)      # bir şey sezen nöbetçi tartışmaya dalmaz
 	# Telsiz konuşması sürerken ikizler tartışmaya başlamaz (sözleri telsizin arkasında kalıyordu)
 	if not _arguing and hud.chain_busy():
 		_guard_t = minf(_guard_t, WATCH_TIME)
@@ -249,13 +315,17 @@ func _sneak_step(delta: float) -> void:
 		_bot_kapidan_yuru()
 	# Kaçış
 	if player.global_position.z > Camp.ESCAPE_Z:
+		_dogrul()
 		_escaped_4a()
 		return
-	# Görüldü mü?
-	for g in [camp.hasan, camp.huseyin]:
-		if _sees(g):
-			_confront()
-			return
+	# Görüldü mü? (test yürüyüşü çizgide: orada eski anlık bakış sürer)
+	if GameState.autotest:
+		for g in [camp.hasan, camp.huseyin]:
+			if _sezme(g) > 0.0:
+				_confront()
+				return
+	elif _suphe_adim(delta):
+		_confront()
 
 
 ## Test kapıdan yürüyerek geçer (çizginin ötesine ışınlanıyordu: kapının geçilemez olduğu görülmüyordu)
@@ -299,23 +369,27 @@ func _set_arguing(on: bool) -> void:
 		camp.huseyin.look_target = null
 
 
-## Nöbetçi oyuncuyu görüyor mu: menzil, bakış açısı ve görüş hattı (sandıklar keser).
-func _sees(g: Soldier) -> bool:
+## Nöbetçi oyuncuyu ne hızla seziyor (saniyede; 0: görmüyor). Menzil, bakış açısı, görüş hattı (sandıklar keser), eğilme, koşma.
+func _sezme(g: Soldier) -> float:
 	var to := player.global_position - g.global_position
 	to.y = 0.0
 	var d := to.length()
 	# Tartışırken yalnız sürtüneni fark ederler: kapının ortası ikisine 1,0 m, 1,4 m'de aralarından kimse geçemiyordu
 	if d < (0.7 if _arguing else 1.4):
-		return true
-	if _arguing or d > VIEW_RANGE:
-		return false
+		return 4.0
+	var menzil := VIEW_RANGE * (0.72 if _egik else 1.0)
+	if _arguing or d > menzil:
+		return 0.0
 	var fwd := Vector3(0, 0, -1)      # ikisi de ağıla bakar (Hüseyin'in gövdesi yarı dönük, gözü içeride)
 	if rad_to_deg(fwd.normalized().angle_to(to.normalized())) > VIEW_ANGLE:
-		return false
-	var q := PhysicsRayQueryParameters3D.create(g.global_position + Vector3(0, 1.6, 0), player.global_position + Vector3(0, 1.3, 0), 1)
+		return 0.0
+	var q := PhysicsRayQueryParameters3D.create(g.global_position + Vector3(0, 1.6, 0), player.global_position + Vector3(0, 0.75 if _egik else 1.3, 0), 1)
 	q.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	return hit.is_empty()
+	if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+		return 0.0
+	# Uzakta 1,4 sn, dibinde 0,45 sn'de fark eder; koşan daha çabuk, eğilen daha geç yakalanır
+	var hiz := lerpf(2.2, 0.72, clampf((d - 1.4) / (VIEW_RANGE - 1.4), 0.0, 1.0))
+	return hiz * (0.6 if _egik else (1.4 if player.horizontal_speed() > Player.WALK * 1.2 else 1.0))
 
 
 ## Nöbetçilerle yüzleşme: yakalandın ya da kendin yanlarına gittin. Çantadan bir eşya göster.
@@ -385,6 +459,7 @@ func _confront() -> void:
 		return
 	_busy = true
 	_telsiz_sus = true
+	_dogrul()
 	player.frozen = true
 	if _bot_i >= 0:
 		player.script_velocity = Vector3.ZERO
@@ -769,7 +844,7 @@ func _run_4b() -> void:
 	await _t("D4B_T_01")
 	await _t("D4B_T_01_DAY")          # 2.3 sabah zincirde bitiyordu, 4b gece başlıyor: aradaki gün
 	hud.set_objective(tr("UI_OBJ4B_CHAIN"))
-	_flash_prompt(GameState.tr_pad("UI_HINT4B"), 5.0)
+	_denge_ipucu()
 	var meter := BalanceMeter.new()
 	meter.label_text = tr("UI_BALANCE")
 	meter.name = "Balance"
@@ -1701,11 +1776,20 @@ func _capture_mouse() -> void:
 		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
-func _flash_prompt(text: String, seconds: float) -> void:
-	hud.set_prompt(text)
-	await _wait(seconds)
-	# Başka bir şey yazılmadıysa her durumda sil (düşünce "A/D" ipucu hücrede asılı kalıyordu)
-	if hud and hud._istem_ham == text:      # ekrandaki yazı tuş ya da aygıt değişince yenilenir
+## Denge ipucu süreyle değil, oyuncu iki tuşu da kullanınca gider
+func _denge_ipucu() -> void:
+	if GameState.autotest:
+		return
+	var ham := GameState.tr_pad("UI_HINT4B")
+	hud.set_prompt(ham)
+	var sol := 0.0
+	var sag := 0.0
+	while phase in ["intro", "balance"] and _outcome == "" and (sol < 0.35 or sag < 0.35):
+		await get_tree().process_frame
+		var x := Input.get_axis("move_left", "move_right")
+		sol += get_process_delta_time() if x < -0.3 else 0.0
+		sag += get_process_delta_time() if x > 0.3 else 0.0
+	if hud and hud._istem_ham == ham:
 		hud.set_prompt("")
 
 

@@ -10298,3 +10298,169 @@ SIEGE_NOTE_30_1_B,"Merdivenleri tek tek ittim; sur yoluna ayak basanı da kılı
 SIEGE_NOTE_30_2_B,"Dar sur yolunda göğüs göğüse çarpıştık, sonunda attık. İmparator geldi. Not: Hasar raporuna İmparator'dan ıslak imza istiyorum.",Hand to hand on the narrow wall-walk; in the end we threw them back. The Emperor came. Note: I'd like an Emperor's signature on the damage report.
 UI_QTE5_UNSCREW,[E] basılı tut: SÖK,[E] hold: DISMANTLE
 UI_QTE5_BAR,SÖKÜM,DISMANTLING
+UI_CH15_FINAL_ORDINARY_MONDAY_SUB_H3_GEC,Servisi kaçırdın. Garajda radyo hâlâ açık; Hikmet Amca 1453'te kaldı.,You missed the bus. The radio in the garage is still on; Uncle Hikmet stayed in 1453.
+FATE_T1_GEC,"T1 · Döndü, servisi kaçırdı","T1 · Made it back, missed the bus"
+UI_OBJ44_LOOK,"Kuyuya eğil, dibine bak","Lean over the well, look down"
+UI_PROMPT44_LOOK,"E: kuyuya eğil, bak",E: lean over the well
+UI_OBJ44_ROPE,"İpi çek, seni taşır mı bak",Pull the rope: will it hold you?
+UI_PROMPT44_ROPE,E: ipi çek,E: pull the rope
+UI_OBJ37O_JOIN,Turgut'un bölüğüne katıl: Urban'la yürü,Join Turgut's company: walk with Urban
+UI_OBJ37O_TRY,Zili dene: işaret yeşilken Space,Try the cymbals: Space on green
+UI_OBJ26_WALK,Gediğe yürü · son hücum geliyor,Walk to the breach · the last assault is coming
+UI_OBJ26_GIUST,Giustiniani vuruldu · yanına koş,Giustiniani is hit · run to him
+UI_OBJ26_BACK,Hat dağılıyor · gediğe dön,The line is breaking · go back to the breach
+UI_OBJ26_OUT,Gedik düştü · poternaya çekil,The breach has fallen · pull back to the postern
+UI_OBJ10H_YURU,Heyetle birlikte saraya yürü,Walk to the palace with the delegation
+UI_OBJ10H_KAFTAN,Lütfi'nin uzattığı kaftanı al,Take the kaftan Lütfi is holding out
+UI_PROMPT10H_KAFTAN,[E] Kaftanı giy,[E] Put on the kaftan
+UI_OBJ10H_HUZUR,İmparator'un önüne yürü,Walk up to the Emperor
+UI_OBJ10H_CIK,Salondan çık,Leave the hall
+UI_OBJ3_HAT,Tezgâhtaki şapkayı tak: kılığın tamam olsun,Put on the hat on the counter: finish the disguise
+UI_PROMPT3_HAT,[E] Şapkayı al ve tak,[E] Take the hat and put it on
+UI_OBJ19_HALAT,Yelken halatının başına geç: gemi çıkacak,Get to the sail rope: the ship is leaving
+UI_PROMPT19_HALAT,E: yelken halatını tut,E: take the sail rope
+UI_OBJ19_KAPTAN,Kaptanın yanına git: karar verilecek,Go to the captain: a decision is due
+UI_OBJ19_DON,Halatı al: gemi şehre dönüyor,Take the rope: the ship turns back to the city
+UI_CH19_BACK2,"23 Mayıs, gün doğarken · zincirin önü","23 May, sunrise · before the chain"
+UI_OBJ19_KAC,Yelkeni dolu tut: devriye yetişmeden zincire gir,Keep the sail full: reach the chain before the patrol
+UI_CH19_ARA,Devriye · %d m,Patrol · %d m
+UI_OBJ19_BAGLA,Bağlama halatını Niko'ya at,Throw the mooring rope to Niko
+UI_PROMPT19_BAGLA,E: halatı at,E: throw the rope
+UI_OBJ22_LOOK,Mazgala yürü · gece dikilen kuleye bak,Walk to the battlement · look at the tower built overnight
+UI_OBJ1_RING,Makineyi yokla: halkayı elinle çevir,Try the machine: spin the ring by hand
+UI_PROMPT1_RING,[E] Halkayı çevir,[E] Spin the ring
+UI_OBJ1_BENCH,Oklu terliği tezgâha bırak,Put the slipper with the arrow on the workbench
+UI_PROMPT1_BENCH,[E] Tezgâha bırak,[E] Put it on the workbench
+UI_WAVE_BOS,"Hattı dostların tuttu, sen izledin",Your side held the line while you watched
+UI_OBJ24O_BOWLS,Kadri anlatırken kâseleri doldur · %d/3,Fill the bowls while Kadri talks · %d/3
+UI_PROMPT24O_BOWL,[E] Kâseye çorba doldur,[E] Ladle a bowl of soup
+UI_OBJ24O_TRAY,Çorba tepsisini fıçının üstünden al,Take the soup tray from the barrel
+UI_PROMPT24O_TRAY,[E] Tepsiyi al,[E] Take the tray
+UI_OBJ24O_BACK,Boş tepsiyi Kadri'nin mutfağına götür,Take the empty tray back to Kadri's kitchen
+UI_OBJ1_BAG,1453'te işine yarayacak 5 eşya seç (%d/5),Pick 5 things you'll need in 1453 (%d/5)
+UI_PROMPT1_SIDE,Yan görev: %s,Side quest: %s
+UI_ISE_PHONE,Karanlıkta fener. Gören büyülenir.,A torch in the dark. Whoever sees it is spellbound.
+UI_ISE_LIGHTER,Fitil ve meşale yakar.,Lights fuses and torches.
+UI_ISE_BOOK,Ünlüler kendi sayfasını merak eder.,Famous people want to see their own page.
+UI_ISE_CHICKPEAS,Aşçıyı da Sultan'ı da yumuşatır. 4 avuç.,Softens cooks and Sultans alike. 4 handfuls.
+UI_ISE_POWERBANK,Telefonu ayakta tutar. 2 dolum.,Keeps the phone alive. 2 charges.
+UI_ISE_TAPE,"Topu, suru, nöbetçiyi bağlar. 3 şerit.","Holds cannons, walls and guards together. 3 strips."
+UI_ISE_THERMOS,Gergin nöbetçiye mola verdirir. 3 bardak.,Talks a tense guard into a break. 3 cups.
+UI_ISE_SELFIE,Zincirde denge sırığı olur. Ünlülerle fotoğraf çeker.,Doubles as a balance pole on the chain. Takes photos with the famous.
+UI_ISE_COLOGNE,Gönül alır. Ateşi de sever. 3 fıs.,Wins people over. Fire loves it too. 3 splashes.
+UI_ISE_CUBE,Eline alan bırakamaz: nöbetçiyi oyalar.,Nobody can put it down: keeps guards busy.
+UI_CH4_SUPHE,Nöbetçi bir şey sezdi · saklan,The guard senses something · hide
+UI_HINT4A_CROUCH,Ctrl basılı tut: eğil · zor görünürsün,Hold Ctrl: crouch · you're harder to spot
+UI_HINT4A_CROUCH_PAD,LT basılı tut: eğil · zor görünürsün,Hold LT: crouch · you're harder to spot
+UI_HINT4A_ARGUE,Tartışırken bakmazlar: o an geç. Ya da yanlarına git · eşya göster,They don't look while they argue: go then. Or walk up · show them something
+UI_OBJ5_BACKUP2,Yedek kumandayı bul: bip sesini izle (%d yer arandı),Find the spare remote: follow the beep (%d places searched)
+UI_OBJ10B_OCAK,Urban'la ocağın başına git,Go to the furnace with Urban
+UI_OBJ10B_TOP,Sultan geliyor: topun yanına geç,The Sultan is coming: stand by the cannon
+UI_OBJ10B_BANT,Namludaki çatlağı bantla,Tape the crack in the barrel
+UI_PROMPT10B_BANT,[E] Çatlağı bantla,[E] Tape the crack
+UI_OBJ10B_BARUT,Barutu namlunun ağzına götür,Carry the powder to the muzzle
+UI_PROMPT10B_BARUT,[E] Namluya koy,[E] Load the barrel
+UI_OBJ10B_FITIL,Topun arkasındaki fitili yak,Light the fuse at the back of the cannon
+UI_PROMPT10B_FITIL,[E] Fitili yak,[E] Light the fuse
+UI_OBJ10B_CEKIL,Fitil yanıyor: toptan uzaklaş!,The fuse is lit: get away from the cannon!
+UI_OBJ14_PAPER,Daktiloya kâğıt tak: son rapor yazılacak,Load the typewriter: the final report is due
+UI_PROMPT14_PAPER,[E] Kâğıdı tak,[E] Load the paper
+UI_OBJ14_FILE,Borudan düşen dosyayı aç: tanığın sicili,Open the file from the tube: the witness's record
+UI_OBJ14_CHAIR,Masana otur: raporu yaz,Sit at your desk: write the report
+UI_OBJ14_WAIT,Sırada bekleyen Tolga'ya haber ver,Give Tolga the news: he's waiting in line
+UI_OBJ14_T3,Kapıdaki Saniye Hanım'dan dosyayı al,Take the file from Mrs Saniye at the door
+UI_19O_SUR_TOPU,Surdan top! Küreği tut: geri tuşu (S),Cannon on the wall! Hold water: back key (S)
+UI_19O_ISLANDI,Gülle dibine düştü: kürek ritmi bozuldu,The ball fell alongside: the stroke is broken
+UI_19O_KURTULDU,Gülle önüne düştü: kürek sağlam,The ball fell ahead: the oars are safe
+UI_OBJ19O_DON,Kürek çek: devriye yerine dön,Row: return to the patrol line
+UI_OBJ20O_RUSH,"Azaplarla gediğe koş, oklar altında oyalanma","Rush the breach with the azaps, don't linger under the arrows"
+UI_OBJ22O_CLIMB,Kuleye çık: surdakileri tepeden sustur,Climb the tower: silence the wall from the top
+UI_PROMPT22O_CLIMB,[E] Kuleye tırman,[E] Climb the tower
+USE_NIHAT_COLOGNE_11,Denetçi Nihat'ın elleri,Inspector Nihat's hands
+USE_TENT_24O,fırtınada çadırın ipini tuttu (Alametler),held a tent rope in the storm (Omens)
+USE_GIUST_WOUND_26,yaralı Giustiniani'nin omzu (Şafak),wounded Giustiniani's shoulder (Dawn)
+USE_BUREAU_RETURN,zimmeti bitti; Büro geri aldı,returned; the Bureau took back its loan
+USE_BUREAU,Büro'nun zimmetinden,on loan from the Bureau
+UI_OBJ11_SCAN,Tarayıcıyla doğrula: aranan kişi bu mu?,Confirm with the scanner: is this the man?
+UI_CH11_SCAN_ALT,2026 · ZAMANI DEĞİL,2026 · OUT OF TIME
+UI_OBJ27_DINLE,Ahitnameyi dinle; kare için yerini seç,Hear the charter; pick your spot for the photo
+UI_OBJ27_TESLIM,Dosyayı Nihat'a teslim et,Hand the file to Nihat
+UI_PROMPT27_TESLIM,[E] Dosyayı ver,[E] Hand over the file
+SIEGE_NOTE_27_1B,"Rıhtımda bohçalar, meydanda davul. Kararsızların çoğuna ""gidin"" dedim; yine de kalanlar oldu. Ahitname Rumca okundu, çan maddesi dahil. — T.","Bundles on the quay, a drum in the square. I told most of the undecided to go; some stayed all the same. The charter was read out in Greek, bell clause included. — T."
+UI_RECAP_27_NEXT_ARREST,Dosya kapanıyor. Büro seni Bekleme Salonu'ndaki sırana geri bırakacak.,The file is closing. The Bureau will put you back in your place in the Waiting Room queue.
+UI_OBJ43O_READ,Kutunun yazısını Sultan'a oku,Read the writing on the box to the Sultan
+UI_PROMPT43O_READ,[E] Kutunun yazısını oku,[E] Read the writing on the box
+UI_OBJ14_TUBE,Boru kolunu çek: vaka dosyası gelsin,Pull the tube lever: call for the case file
+UI_PROMPT14_TUBE,[E] Kolu çek,[E] Pull the lever
+UI_OBJ12B_WALK,İmparator'la surda yürü,Walk the wall with the Emperor
+UI_OBJ12B_SUN,"Güneşin battığı yere, ordugâha bak","Look at the camp, where the sun is setting"
+UI_OBJ8_CEMIL,Tezgâhtaki Cemil'le konuş,Talk to Cemil at the counter
+UI_35O_KUTUK,Kütük ayağa vurdu: bir bağ gevşedi. Yeniden bağla,The log hit the trestle: one lashing came loose. Tie it again
+UI_OBJ35O_OKUZ,Öküz çöktü: araba durdu. Yanına git ve kaldır,An ox is down: the wagon has stopped. Go and get it up
+UI_PROMPT35O_OKUZ,[E] basılı tut: boyunduruğa omuz ver,Hold [E]: put your shoulder to the yoke
+UI_35O_GERI,Teker çukurun ağzında: durursan geri kayar,The wheel is at the lip: stop and it slides back
+UI_CH35O_ERTESI,"Ertesi gün, ikindi","The next day, mid-afternoon"
+SIEGE_NOTE_35O_2_KOPRU,"Bir köprü (yarısı derede), bir çamur, bir yokuş. Teker suya indi, top bir gün kaybetti, kimse bir şey kaybetmedi. Not: nakliyede en pahalı şey zamandır. — T.","One bridge (half of it in the stream), one bog, one hill. The wheel went into the water; the gun lost a day, nobody lost anything else. Note: in haulage the dearest thing is time. — T."
+UI_QTE0_SHIELD,Ok yağmuru! C basılı: kalkanı başına kaldır,Arrows overhead! Hold C: raise your shield
+UI_QTE0_SHIELD_PAD,Ok yağmuru! LT basılı: kalkanı başına kaldır,Arrows overhead! Hold LT: raise your shield
+SIEGE_NOTE_20O_1C,"Urban'ın büyük topu Mesoteichion'u dövdü; dış surda gedik açıldı. Namlu soğutulmadı, tunç çatladı. — T.",Urban's great gun pounded the Mesoteichion; a breach opened in the outer wall. The barrel was not cooled and the bronze cracked. — T.
+UI_OBJ30O_PASA,Zağanos Paşa'nın yanına git,Go to Zaganos Pasha
+UI_OBJ30O_GIR,"Merdivenin altındaki boş yere gir, omuz ver","Take the empty place under the ladder, shoulder it"
+UI_PROMPT30O_GIR,E: merdivene omuz ver,E: shoulder the ladder
+UI_OBJ30O_GERI,Muhafızlar doluyor: merdivenin başına çekil,Guards are pouring in: fall back to the ladder
+UI_OBJ30O_KULEDEN,Kule merdiveninden sur yoluna in,Climb down the tower ladder to the wall-walk
+UI_OBJ30O_DODGE_B,Tüfek dolu! Yana atıl (Boşluk + A/D),The gun is loaded! Dive aside (Space + A/D)
+UI_OBJ18_CEK,Dalga fıçıları sürükledi: halattan çek,The wave dragged the barrels off: haul on the rope
+UI_PROMPT18_CEK,[E] Basılı tut: halatı çek,[E] Hold: haul the rope
+UI_OBJ18_SON,Sur menzili buldu! Son bölümü yetiştir,The wall has our range! Finish the last section
+UI_OBJ18B_USTA,Topun başındaki savunucuya git,Go to the defender by the gun
+UI_OBJ18B_BAK,Mazgaldan köprüye bak: ucundaki topu gör,Look through the embrasure: see the gun on the bridge
+UI_OBJ18B_BARUT,Barut fıçısına git: az mı çok mu?,Go to the powder barrel: small charge or big?
+UI_OBJ28O_AZAP,"Kütüğü azap öne götürüyor, bekle","An azap is carrying the roller to the front, wait"
+UI_QTE_OIL_K,KAYNAR YAĞ! A/D: yana sarkıl,BOILING OIL! A/D: swing aside
+UI_OBJ20O_PHOTO_HOLD,Tespit et: dayanan dış sur,Record: the outer wall that held
+UI_OBJ32O_TORCH,Meşaleyi Kadri'nin kazanından yak,Light the torch at Kadri's pot
+UI_OBJ32O_COVER_M,Ok! Mantonun arkasına geç,Arrows! Get behind a mantlet
+UI_OBJ32O_COOL_B,"Namluyu zeytinyağıyla soğut (E basılı), yoksa tunç çatlar",Cool the barrel with olive oil (hold E) or the bronze will crack
+UI_OBJ32O_RUNG_M,Merdivene basamak çak (işaret ortadayken E) · %d/%d,Nail rungs on the ladder (E while the marker is in the middle) · %d/%d
+SIEGE_NOTE_32O_2H,"Oruç günü. Hendek bir sabahta doldu, merdivenler çakıldı; barikat dayandı. Ateşler yandı, ordu sustu. — T.","A day of fasting. The moat was filled in one morning and the ladders were nailed; the stockade held. The fires were lit, the army fell silent. — T."
+SIEGE_NOTE_32O_2B,"Oruç günü. Barikat yarıldı; hendek yarım kaldı, gece azaplar tamamladı. Ateşler yandı, ordu sustu. — T.","A day of fasting. The stockade was split; the moat was left half filled and the azaps finished it at night. The fires were lit, the army fell silent. — T."
+FLOW_32O_2H,"Hendek doldu, barikat dayandı","Moat filled, the stockade held"
+FLOW_32O_2B,"Hendek yarım kaldı, barikat yarıldı","Moat half done, stockade split"
+UI_OBJ10Z_TABAK,Tezgâhtaki son tabağı al,Take the last plate from the counter
+UI_OBJ10Z_SOFRA,Tabağı ziyafet sofrasına bırak,Set the plate on the feast table
+UI_OBJ10Z_DON,Kadri'nin yanına dön,Go back to Kadri
+UI_OBJ13_PANEL,Makinenin paneline git: frekansı ayarla,Go to the machine's panel: set the frequency
+UI_PROMPT13_PANEL,[E] Paneli aç,[E] Open the panel
+UI_OBJ13_CARD,Kartını Asır Bey'e göster: depo açılsın,Show Mr Asır your card: get into the depot
+UI_PROMPT13_CARD,[E] Kartı göster,[E] Show the card
+UI_OBJ13_RAF,Raftaki makinene git: pencereyi aç,Go to your machine on the shelf: open the window
+UI_PROMPT13_RAF,[E] Makineyi çalıştır,[E] Start the machine
+UI_OBJ13_TOP,Kumandayı topa tut: gücünü alsın,Hold the remote to the cannon: draw its power
+UI_PROMPT13_TOP,[E] Kumandayı topa tut,[E] Hold the remote to the cannon
+UI_OBJ13_W4,Makineye yaklaş: kendiliğinden ısınıyor,Go to the machine: it is warming up by itself
+UI_OBJ20O_URBAN,Urban'ın yanına git: topu dolduracak el lazım,Go to Urban: he needs hands to load the gun
+UI_OBJ15_STOP,"Karşıya geç, durağa yürü","Cross the road, walk to the stop"
+UI_OBJ15_NEWS,Standdaki gazetenin manşetine bak,Read the headline at the newsstand
+UI_PROMPT15_NEWS,[E] Manşete bak,[E] Read the headline
+UI_OBJ15_BUS,Servise bin,Get on the staff bus
+UI_PROMPT15_BUS,[E] Servise bin,[E] Get on the bus
+UI_OBJ15_WALK,Servis kaçtı · işe yürü,You missed the bus · walk to work
+UI_YOL_18,Konaktaki çadırda uyu: Haliç'e fıçıdan köprü kuruluyor,Sleep at the halfway camp: a bridge of barrels is going up on the Golden Horn
+UI_YOL_18N,Köprü başına git: usta yeni yamağını bekliyor,Go to the bridgehead: the master is waiting for his new hand
+UI_YOL_HORSE,Ulak atı,Courier's horse
+UI_OBJ21O_DINLE,Kazma sustu: kulağını kazı yüzüne daya (E),The picks are still: put your ear to the face (E)
+UI_PROMPT21O_DINLE,[E] Kulağını daya,[E] Put your ear to it
+UI_OBJ21O_BASKIN,Karşı lağımcılar yan duvardan giriyor: tüneli tut,Countersappers are coming through the side wall: hold the tunnel
+UI_SAVUN_ATIL,Sana nişan alıyor! Yana atıl (Boşluk + A/D),He is aiming at you! Dive aside (Space + A/D)
+UI_SAVUN_KALKAN,Sana nişan alıyor! Kalkanı kaldır (Ctrl basılı),He is aiming at you! Raise your shield (hold Ctrl)
+UI_OBJ11_DOOR,İz yok: saha kapısına dön,No trace: go back to the field door
+UI_OBJ17O_SIPER,Hazır: siperin başına geç ve karşı kıyıyı gözle,Ready: go to the breastwork and watch the far shore
+UI_OBJ13_DUGUN,Köşede oturan genç Hikmet'i halaya kaldır,Get young Hikmet up from the corner to dance
+UI_PROMPT13_KALK,[E] Elinden tut: kaldır,[E] Take his hand: pull him up
+UI_OBJ23_ARAYA,Halıdan yürü: iki heyetin arasına geç,Walk up the carpet: stand between the two parties
+UI_OBJ23_IMPARATORA,Teklifi İmparator'a çevir: tahtın önüne geç,Translate the offer for the Emperor: go before the throne
+UI_OBJ23_ELCIYE,Cevabı elçiye çevir: İsmail Bey'e dön,Translate the answer for the envoy: turn to Ismail Bey
+UI_OBJ23_SON,Elçinin son sözünü İmparator'a götür,Take the envoy's last word to the Emperor
+UI_PROMPT23_CEVIR,[E] Çevir,[E] Translate
+SIEGE_NOTE_23_2B,"Teklif ve ret, tarihteki gibi. Tercüme yer yer saptı. Sonuç değişmedi. — T.","Offer and refusal, as in history. The translation strayed here and there. The outcome did not change. — T."

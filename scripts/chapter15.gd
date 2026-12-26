@@ -198,6 +198,9 @@ func _people_setup(osm: bool) -> void:
 		o[k] = {17: "17.2", 19: "19.1", 20: "20.1", 21: "21.1", 23: "23.1", 24: "24.1", 25: "25.1", 26: "26.1", 27: "27.2"}[k]
 
 
+var _servis_gec := false
+
+
 ## Kaderler: önceki bölümlerin bayraklarından.
 func _resolve_fates() -> void:
 	var f := GameState.flags
@@ -206,8 +209,11 @@ func _resolve_fates() -> void:
 		T = "T4" if GameState.chapter_outcomes.get(14, "") == "14.3" else "T2"
 		_t2_buro = T == "T2"
 	H = f.get("hikmet_fate", "H1")
-	if H == "H1" and f.get("machine", "free") == "confiscated" and GameState.chapter_outcomes.get(13, "") == "13.2":
+	# El konan makine ancak 13'te depodan alınır: pencere kaçtıysa (13.2) ya da Tolga tutuklanıp 13'ü hiç oynamadıysa makine yok
+	var c13: String = GameState.chapter_outcomes.get(13, "")
+	if H == "H1" and f.get("machine", "free") == "confiscated" and (c13 == "13.2" or (c13 == "" and f.get("tolga_arrested", false))):
 		H = "H2"
+	_servis_gec = c13 == "13.5" and T == "T1"      # "Servis saati geçmiş": Hikmet'siz dönen Tolga'yı servis beklemez
 	N = f.get("nihat_fate", "N1")
 	if f.get("nihat_dismissed", false):
 		N = "N3"
@@ -231,7 +237,7 @@ func _named_final() -> String:
 		return "two_neighbours"
 	# Makineye el konulmuş (3.1) ve pencere kaçmışsa (13.2): Boş Masa'dan önce gelir (H2 ancak T2 ile oluşur;
 	# aşağıda sırası gelse ulaşılamazdı)
-	if T == "T2" and H == "H2":
+	if T == "T2" and H == "H2" and not _t2_buro:      # tutuklanan Tolga'nın finali Boş Masa kalır
 		return "sealed_garage"
 	if T == "T2":
 		return "empty_desk"
@@ -380,6 +386,10 @@ func _scene_garage() -> void:
 			garage.machine_light.light_energy = 0.0
 			Props.label(garage, "ZAMANATÖR 3001", Garage.PLATFORM_POS + Vector3(0, 0.05, 0), 36, Color("6ff2c8"), Vector3(-90, 0, 0), 1.4)
 			key = "D15_G_H2"
+	if H == "H2" and final_id != "sealed_garage":      # makineyi 3'te götürmüşlerdi (kart "makine elinde" diyor, garajda da duruyordu)
+		m.visible = false
+		garage.panel_node.visible = false
+		garage.machine_light.visible = false
 	if H == "H3" and final_id != "two_neighbours":
 		key = "D15_G_H3"
 	if T == "T3":
@@ -547,24 +557,20 @@ func _scene_monday() -> void:
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	Audio.voice_space("outdoor")          # durak dışarıda (ofisin oda yankısı vardı)
-	Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru (otobüs sessizdi)
-	var tw := create_tween()
-	# Kamera gelen servise döner (otobüs kadrajın ~70° dışında kalıyordu)
-	player.face(Monday.STOP + Vector3(-6.0, 1.6, 0.6))
-	tw.tween_property(monday.bus, "position", Monday.STOP + Vector3(-9.5, 0, 0.45), 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await tw.finished
-	if not fixed and W != "W1":
-		# Kamera Tolga'dan önce gazete standının manşetine bakar; Tolga bakmaz
-		_cam(Monday.STOP + Vector3(-5.4, 0.13, -1.1), Monday.STOP + Vector3(-6.2, 1.35, -3.25))
-		Audio.sfx("newspaper", -6.0)
-		await _wait(1.0)
-		var paper := monday.news_texture()
-		if paper != null:
-			await hud.spin_newspaper(paper, 2.6)
-		else:
-			await _wait(1.4)
-		_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(-4.0, 1.8, -1.0))      # servis ve durak birlikte
+	Audio.ambience("city_2026")           # Büro'nun floresan uğultusu ve müziği caddede de sürüyordu
+	Audio.music("theme", 1.5)
 	if T == "T2":
+		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru (otobüs sessizdi)
+		var tw := create_tween()
+		# Kamera gelen servise döner (otobüs kadrajın ~70° dışında kalıyordu)
+		player.face(Monday.STOP + Vector3(-6.0, 1.6, 0.6))
+		tw.tween_property(monday.bus, "position", SERVIS_YERI, 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await tw.finished
+		if not fixed and W != "W1":
+			# Tolga yok: gazete standının manşetine bakılır
+			_cam(Monday.STOP + Vector3(-5.4, 0.13, -1.1), Monday.STOP + Vector3(-6.2, 1.35, -3.25))
+			await _manset()
+			_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(-4.0, 1.8, -1.0))      # servis ve durak birlikte
 		await _stage("D15_S_T2")      # betimleme: şoförün adı yok (Tolga yok, kimse binmedi)
 		# "Şoför omuz silkti ve gitti": servis gerçekten kalkar (durakta kalıyordu)
 		var go := create_tween()
@@ -572,11 +578,7 @@ func _scene_monday() -> void:
 		Audio.sfx_at("machine_spin", monday.bus, -8.0)
 		await go.finished
 	else:
-		var sk := _peas_key("D15_S_" + ({"W2": "W2", "W3": "W3", "W4": "W4", "W5": "W5", "W5B": "W5B", "W6": "W6", "W7": "W7", "W8": "W8", "W13": "W13", "W10": "W10", "W11": "W11", "W12": "W12"}.get(W, "W1") if not fixed else "FIXED"))
-		if tr(sk).begins_with("("):
-			await _stage(sk)          # yalnız sahne notu (W8): Tolga'nın balonunda mırıltıyla okunuyordu
-		else:
-			await hud.say("SPK_TOLGA", sk)
+		await _durakta()
 	if N == "N3":
 		# Yeni Nihat durağın önünden geçer, eskisi ona bakar (yalnız kart vardı)
 		var nu := _nihat_person()
@@ -585,8 +587,12 @@ func _scene_monday() -> void:
 		nu.face_toward(Monday.STOP + Vector3(-8.0, 0.13, -1.45))
 		create_tween().tween_property(nu, "position", Monday.STOP + Vector3(-8.0, 0.13, -1.45), 0.05 if (GameState.autotest and not GameState.pace) else 6.0)
 		await _stage("D15_S_N3")      # betimleme: yeni Nihat'ın adı yok, eski Nihat'ın değil
+	if T != "T2":
+		await _servise_bin()
 	await hud.fade_to(1.0, 0.6)
 	# Ofis
+	Audio.voice_space("room")
+	Audio.ambience("fluorescent")
 	if T == "T2":
 		_cam(Monday.TOLGA_DESK + Vector3(2.5, 0.0, 3.0), Monday.TOLGA_DESK + Vector3(0, 0.9, 0))
 		await hud.fade_to(0.0, 0.8)
@@ -633,6 +639,96 @@ func _scene_monday() -> void:
 		await _siege_question()
 		await _hatira()
 	await hud.fade_to(1.0, 0.6)
+
+
+const SERVIS_YERI := Monday.STOP + Vector3(-9.5, 0, 0.45)
+var _cadde := false           # oyuncu caddede serbest
+
+
+func _process(_delta: float) -> void:
+	if _cadde and not player.frozen:      # iki kaldırım ve yol arası; caddenin ucuna yürünmez
+		var p := player.global_position
+		player.global_position = Vector3(clampf(p.x, -14.5, 8.5), p.y, clampf(p.z, -4.8, 7.6))
+
+
+## Pazartesi sabahı oyuncunun elinde (baştan sona kamera izleniyordu): karşı kaldırımdan durağa geçer, değişen şehre bakar,
+## servis gelir, standda manşeti okur
+func _durakta() -> void:
+	var durak := Monday.STOP + Vector3(-2.0, 0.13, -1.5)
+	player.gravity_on = true
+	hud.marker_in_cinematic = true
+	hud.marker.hide_near = 1.4
+	_cadde = true
+	_free_walk(true)
+	hud.set_objective(tr("UI_OBJ15_STOP"), durak + Vector3(0, 1.7, 0))
+	await _wait_near(durak, 1.7)
+	if _servis_gec:
+		monday.bus.visible = false      # servis kaçmış: durakta kimse yok, cadde boş
+		hud.set_objective("")
+		await _wait(1.2)
+	else:
+		# Servis yanaşırken kaldırımda durulur, etrafa bakılır
+		hud.set_objective(tr("UI_OBJ15_BUS"), monday.bus, 1.9)
+		player.pinned = true
+		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru
+		var tw := create_tween()
+		tw.tween_property(monday.bus, "position", SERVIS_YERI, 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await tw.finished
+		player.pinned = false
+	if (not fixed and W != "W1") or _servis_gec:
+		var stand := Monday.STOP + Vector3(-6.2, 0, -3.6)
+		var kutu := Props.interactable(monday, "manset", Vector3(1.6, 1.8, 0.9), stand + Vector3(0, 1.0, 0.1))
+		hud.set_objective(tr("UI_OBJ15_NEWS"), stand + Vector3(0, 1.95, 0.1))
+		await _wait_interact("manset", "UI_PROMPT15_NEWS", stand + Vector3(0.2, 0, 1.6))
+		kutu.queue_free()
+		hud.set_objective("")
+		_free_walk(false)
+		player.face(stand + Vector3(0, 1.45, 0.1))
+		await _manset()
+		_free_walk(true)
+	var sk := _peas_key("D15_S_" + ({"W2": "W2", "W3": "W3", "W4": "W4", "W5": "W5", "W5B": "W5B", "W6": "W6", "W7": "W7", "W8": "W8", "W13": "W13", "W10": "W10", "W11": "W11", "W12": "W12"}.get(W, "W1") if not fixed else "FIXED"))
+	if _servis_gec and sk in ["D15_S_W1", "D15_S_FIXED", "D15_S_W4"]:
+		pass                      # "Servis. 07:30. Dakik." denmez: servis gelmedi
+	elif tr(sk).begins_with("("):
+		if monday.sapkali:        # selam gerçekten verilir (yalnız yazıda kalıyordu)
+			monday.sapkali.face_toward(player.global_position)
+			monday.sapkali.emote("hat")
+		await _stage(sk)          # yalnız sahne notu (W8): Tolga'nın balonunda mırıltıyla okunuyordu
+	else:
+		await hud.soz_akisi([["SPK_TOLGA", sk]])
+
+
+func _manset() -> void:
+	Audio.sfx("newspaper", -6.0)
+	await _wait(0.6)
+	var paper := monday.news_texture()
+	if paper != null:
+		await hud.spin_newspaper(paper, 2.6)
+	else:
+		await _wait(1.4)
+
+
+## Servise oyuncu kendisi biner; servis kaçtıysa işe yürür
+func _servise_bin() -> void:
+	_free_walk(true)
+	if _servis_gec:
+		var ote := Monday.STOP + Vector3(-13.2, 0.13, -2.2)
+		hud.set_objective(tr("UI_OBJ15_WALK"), ote + Vector3(0, 1.6, 0))
+		await _wait_near(ote, 1.6)
+	else:
+		# Kapı kaldırım yanında (servis PI dönük: dünya −z = yerel +z)
+		var kutu := Props.interactable(monday.bus, "servis", Vector3(3.4, 2.0, 0.7), Vector3(0.4, 1.1, 1.0))
+		hud.set_objective(tr("UI_OBJ15_BUS"), monday.bus, 1.9)
+		await _wait_interact("servis", "UI_PROMPT15_BUS", SERVIS_YERI + Vector3(-0.4, 0.13, -1.7))
+		kutu.queue_free()
+		player.hand_gesture("reach")
+		Audio.sfx("door_open", -8.0)
+		await _wait(0.35)
+	hud.set_objective("")
+	hud.marker_in_cinematic = false
+	_free_walk(false)
+	_cadde = false
+	player.gravity_on = false
 
 
 ## Hatıra (ASCI 44, oynanış): finalde oyuncu çoğunlukla izleyiciydi. Tolga çantasında kalan eşyalardan birini masasına koyar (ya da
@@ -741,7 +837,7 @@ func _final_card() -> void:
 	var lines := [[tr("UI_CH15_FINAL_" + final_id.to_upper()), 50, Color("ffd24a")],
 		[tr(_final_sub_key()), 20, Color(1, 1, 1, 0.8)],
 		["", 12, Color.WHITE],
-		[tr("UI_CH15_FATE_T") % tr("FATE_T3_BACK" if T == "T3" and recalled else ("FATE_T2_BURO" if _t2_buro else "FATE_" + T)), 20, Color("8ecbff")],
+		[tr("UI_CH15_FATE_T") % tr("FATE_T3_BACK" if T == "T3" and recalled else ("FATE_T2_BURO" if _t2_buro else ("FATE_T1_GEC" if _servis_gec else "FATE_" + T))), 20, Color("8ecbff")],
 		[tr("UI_CH15_FATE_H") % tr("FATE_" + H), 20, Color("ffc98a")],
 		[tr("UI_CH15_FATE_N") % tr("FATE_" + N), 20, Color("c9b8ff")],
 		[tr("UI_CH15_FATE_W") % (tr("FATE_" + W) + (tr("UI_CH15_FIXED") if fixed else "")), 20, Color("f2e6c9")]]
@@ -755,7 +851,11 @@ func _final_card() -> void:
 		lines.append([tr("UI_CH15_FORMS"), 17, Color("ffe08a")])
 	if GameState.flags.get("honest_with_sultan", false) and T in ["T1", "T4"]:
 		lines.append([tr("UI_CH15_IDK_BADGE"), 18, Color("6ff2c8")])
-	await hud.card(lines, 6.0)
+	# Kart okunacak kadar durur (6 sn'de en kısası bile yetişmiyordu); E ile geçilir
+	var harf := 0
+	for l: Array in lines:
+		harf += String(l[0]).length()
+	await hud.card(lines, maxf(6.0, harf * 0.045 + 0.8))
 	GameState.flags["final"] = final_id
 	GameState.set_outcome(15, final_id)
 	await _wait(1.0)
@@ -923,10 +1023,9 @@ func _scene_1977() -> void:
 	Audio.ambience("amb_city_day")
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
-	await _t("D15_Y_T_01")
-	await _t("D15_Y_T_02")
-	# 1. Gazete: güney kaldırımındaki kulübe
+	# 1. Gazete: güney kaldırımındaki kulübe (ilk sözleri sokağa bakarken, yürürken söyler)
 	_free_walk(true)
+	hud.soz_akisi([["SPK_TOLGA", "D15_Y_T_01"], ["SPK_TOLGA", "D15_Y_T_02"]])
 	hud.set_objective(tr("UI_OBJ15_PAPER"), Street1977.KIOSK + Vector3(0, 1.5, 0))
 	await _wait_interact("y_kiosk", "UI_PROMPT_Y_PAPER", Street1977.KIOSK + Vector3(0, 0, -1.3))
 	_free_walk(false)
@@ -984,6 +1083,7 @@ func _scene_1977() -> void:
 	await _say("SPK_AGENCY", "D15_Y_F_01", ferit)
 	await hud.fade_to(1.0, 0.35)
 	player.global_position = Street1977.VISITOR
+	Audio.voice_space("room")      # acentenin içi: sokağın yankısıyla konuşuyorlardı
 	player.sit_view(true)
 	await _wait(0.5)
 	player.face(ferit.global_position + Vector3(0, 1.2, 0))
@@ -1361,8 +1461,7 @@ func _paper(rows: Array, hold: float, width := 580.0) -> void:
 					hint.add_theme_constant_override("outline_size", 6)
 					hud.add_child(hint)
 					hint.position = Vector2((vs.x - hint.get_combined_minimum_size().x) * 0.5, vs.y - 34.0)
-				if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump") \
-						or Input.is_action_just_pressed("ui_accept"):
+				if hud._pressed("advance"):      # E, Boşluk, Enter, sol tık (altta "Tık: devam" yazıyor, tık geçmiyordu)
 					break
 		if hint:
 			hint.queue_free()
@@ -1469,7 +1568,7 @@ func _t(key: String) -> void:
 
 ## Konuşmacısız sahne notu (boş garaj, boş durak): kimsenin adıyla değil, betimleme olarak kartta.
 func _stage(key: String) -> void:
-	await hud.card([[tr(key), 22, Color(1, 1, 1, 0.9)]], 3.6)
+	await hud.card([[tr(key), 22, Color(1, 1, 1, 0.9)]], maxf(3.6, tr(key).length() * 0.045 + 0.8))
 	hud.clear_card()
 
 
@@ -1716,18 +1815,7 @@ func _wall_tape() -> bool:
 
 ## Final kartının alt yazısı yalnız gerçekten yaşananı anar: dolaptaki kaftan, surdaki bant, leblebili pilav.
 func _final_sub_key() -> String:
-	var k := "UI_CH15_FINAL_" + final_id.to_upper() + "_SUB"
-	var plain := false
-	match final_id:
-		"ordinary_monday":
-			if H == "H3":
-				return k + "_H3"              # Hikmet 1453'te kaldı: "hiçbir şey değişmedi" denmez
-			plain = not GameState.flags.get("has_kaftan", false)
-		"one_evening":
-			plain = not _wall_tape()
-		"sultans_table":
-			plain = not GameState.flags.get("leblebi_given", false)
-	return k + "_PLAIN" if plain else k
+	return preload("res://scripts/ui/final_review.gd").sub_key(final_id, H)
 
 
 ## Leblebili dünya izleri yalnız leblebi gerçekten 1453'e girdiyse: Kadri'nin pilavı (Bölüm 6/10Z), tüneldeki leblebi (10L).

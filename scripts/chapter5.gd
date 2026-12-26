@@ -84,9 +84,21 @@ func _process(delta: float) -> void:
 		_beam.visible = _beam_on
 		_beam.position.x = sin(_t * 0.42) * 3.3
 		_van_light.rotation.y = sin(_t * 0.42) * 0.35
+		if _projektor:
+			_projektor.rotation.y = PI / 2.0 + sin(_t * 0.42) * 0.35      # tavandaki kafa ışığıyla birlikte döner
+		if _serit:      # kepengin altından yere sızan ışık: yakalayan alanın kendisi (kapak tarafında ışık hiç görünmüyordu)
+			_serit.visible = _beam_on
+			_serit.position.x = _beam.position.x
 	_caught_cd = maxf(0.0, _caught_cd - delta)
 	if phase in ["protect", "to_radio"] and not _busy:
 		_check_beam()
+	elif _light_t > 0.0:      # iş başlayınca ışık göstergesi ve kovalama müziği takılı kalmasın
+		_light_t = 0.0
+		hud.set_chase("", 0.0)
+	if _sokuyor:
+		_sokum_adim(delta)
+	if machine == "confiscated" and phase == "protect" and not _done.has("protect"):
+		_bip(delta)
 	if phase == "tune":
 		_tune_step(delta)
 
@@ -106,7 +118,8 @@ func _setup_garage() -> void:
 		m.visible = false
 		_no_collide(m)      # görünmeyen makinenin sütunları görünmez duvar olmasın
 		garage.panel_node.visible = false
-		garage.machine_light.light_energy = 0.0
+		_no_collide(garage.panel_node)      # gizli panelin yerinde görünmez duvar kalıyordu
+		garage.machine_light.visible = false      # gücünü garaj her karede yeniden yazıyor
 		# Makinenin yerinde tozlu bir çember ve bir "EL KONULDU" etiketi
 		Props.ring(garage, 0.95, 1.0, Garage.PLATFORM_POS + Vector3(0, 0.01, 0), Color("6a6e76"))
 		Props.label(garage, tr("UI_CH3_TAG_CONFISCATED"), Garage.PLATFORM_POS + Vector3(0, 0.02, 0), 36, Color("ff5a4a"), Vector3(-90, 0, 0), 1.6)
@@ -115,13 +128,15 @@ func _setup_garage() -> void:
 			for a in [-35.0, 35.0]:
 				var band := Props.box(m, Vector3(2.3, 0.14, 0.02), Vector3(0, 1.25, 1.13), Color("c8323a"), Vector3(0, 0, a))
 				band.name = "Seal"
-		Props.interactable(garage, "machine", Vector3(2.0, 2.4, 2.0), Garage.PLATFORM_POS + Vector3(0, 1.2, 0))
+		_makine_kutu = Props.interactable(garage, "machine", Vector3(2.0, 2.4, 2.0), Garage.PLATFORM_POS + Vector3(0, 1.2, 0))
 	# Bodrum kapağı ve üstündeki kilim
 	_hatch = Node3D.new()
 	_hatch.position = Vector3(-2.1, 0.0, 2.0)
 	garage.add_child(_hatch)
 	if Esya.acik():
-		Esya.bodrum_kapagi(_hatch)
+		_kanat = Node3D.new()
+		_hatch.add_child(_kanat)
+		Esya.bodrum_kapagi(_hatch, _kanat)
 	else:
 		Props.box(_hatch, Vector3(1.0, 0.02, 0.8), Vector3(0, 0.01, 0), Color("1a1a1e"))
 		Props.box(_hatch, Vector3(1.1, 0.03, 0.08), Vector3(0, 0.015, -0.42), Garage.C_WOOD_DARK)
@@ -148,6 +163,11 @@ func _setup_garage() -> void:
 		Props.cyl(radio, 0.008, 0.2, Vector3(0.04, 0.3, 0), Color("2b2f3a"), Vector3.ZERO, 4)
 		Props.box(radio, Vector3(0.05, 0.04, 0.005), Vector3(0, 0.15, 0.031), Color("6ff2c8"), Vector3.ZERO, 1.2)
 	Props.interactable(garage, "radio_set", Vector3(0.6, 0.6, 0.8), Vector3(-3.35, 1.1, -0.35))
+	# Sabit hat: Hikmet Nihat'ı bununla arar (elinde Tolga'nın cep telefonu duruyordu; o telefon 1453'te)
+	_telefon = Node3D.new()
+	_telefon.position = TELEFON
+	garage.add_child(_telefon)
+	HardwareStore.kirmizi_telefon(_telefon)
 	if machine == "confiscated":
 		if Esya.acik():
 			Esya.kurabiye(garage, Vector3(-3.4, 0.90, 0.5))
@@ -198,9 +218,12 @@ func _build_outside() -> void:
 		_eski_sokak(out, z0)
 	# Minibüs. G26b (DÜZELTME 22): Bölüm 8'deki modelli minibüsün aynısı (HardwareStore.build_van; kutu minibüs yerine)
 	var van := Vector3(1.8, 0, z0 + 6.5) if not yeni else VAN      # yeni sokakta kepengin önündeki boş park yeri
-	HardwareStore.build_van(out, van, 90.0)
+	var arac := HardwareStore.build_van(out, van, 90.0)
+	_projektor = arac.get_node_or_null("Projektor") as Node3D
 	_van_light = SpotLight3D.new()
 	_van_light.position = van + Vector3(0, 2.3, -0.7)
+	if _projektor:      # ışık tavandaki projektörün camından çıkar
+		_van_light.position = arac.transform * (_projektor.position + Vector3(0.22, 0.24, 0))
 	_van_light.rotation_degrees = Vector3(-8, 0, 0)
 	# ASCI 44: dar ve çok güçlü ışık kepenkte keskin beyaz bir top gibi duruyordu; yumuşak kenarlı, geniş
 	_van_light.spot_angle = 24.0
@@ -220,6 +243,44 @@ func _build_outside() -> void:
 	_beam.light_color = Color("dfe8ff")
 	_beam.shadow_enabled = false
 	add_child(_beam)
+	_serit_kur()
+
+
+## Kepengin altından sızıp yere yayılan ışık. Eni _in_beam ile aynı: oyuncu ışığın nerede olduğunu yerde görür, kapağa giderken bile.
+func _serit_kur() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 16
+	var kes := func(i: int) -> Array:
+		var k := float(i) / n
+		var dz := lerpf(0.55, 6.4, k)
+		var yari := dz * tan(deg_to_rad(BEAM_ANGLE)) + 0.25
+		return [Vector3(-yari, 0, 3.5 - dz), Vector3(yari, 0, 3.5 - dz), k]
+	for i in n:
+		var a: Array = kes.call(i)
+		var b: Array = kes.call(i + 1)
+		for v: Array in [[a[0], 0.0, a[2]], [b[0], 0.0, b[2]], [b[1], 1.0, b[2]], [a[0], 0.0, a[2]], [b[1], 1.0, b[2]], [a[1], 1.0, a[2]]]:
+			st.set_uv(Vector2(v[1], v[2]))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(v[0])
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+void fragment() {
+	float kenar = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x);
+	float boy = mix(1.0, 0.28, UV.y) * smoothstep(1.0, 0.75, UV.y) * smoothstep(0.0, 0.03, UV.y);
+	ALBEDO = vec3(0.62, 0.72, 0.95) * 0.34;
+	ALPHA = kenar * boy;
+}"""
+	var mt := ShaderMaterial.new()
+	mt.shader = sh
+	_serit = MeshInstance3D.new()
+	_serit.name = "IsikSeridi"
+	_serit.mesh = st.commit()
+	_serit.material_override = mt
+	_serit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_serit.position = Vector3(0, 0.045, 0)
+	add_child(_serit)
 
 
 func _eski_sokak(out: Node3D, z0: float) -> void:
@@ -287,6 +348,10 @@ func _run() -> void:
 	# Telsiz-Kumanda Tolga'da (1453): Hikmet'in eli boş; yedek kumanda bulunursa ele geçer
 	player.set_holding_remote(GameState.flags.get("backup_remote", false))
 	_capture_mouse()
+	# Radyo ve Hikmet konuşurken oyuncu serbest: garajda dolaşır, ışığı görür (20 sn donuk bekliyordu)
+	hud.marker.hide_near = 1.2      # garaj 8x6 m: 4 metrede sönen işaret hiç görünmüyordu
+	player.frozen = false
+	_update_objective()
 	await hud.fade_to(0.0, 0.8)
 	# Dünya Tolga'nın 1453'e götürdüğüyle kıpırdar: leblebi yoksa radyo sigortaya kayar
 	var leb := "" if "chickpeas" in GameState.bag else "_NOLEB"
@@ -299,9 +364,8 @@ func _run() -> void:
 		await _h("D5_H_WHY_SEALED")
 	# Koru ve sakla
 	phase = "protect"
-	player.frozen = false
 	_update_objective()
-	_flash_prompt(tr("UI_HINT5_BEAM"), 6.0)
+	_isik_ipucu()
 	if GameState.autotest:
 		await _auto_protect()
 	while not _done.has("protect"):
@@ -336,7 +400,7 @@ func _part_spots() -> Array:
 func _update_objective() -> void:
 	match machine:
 		"confiscated":
-			hud.set_objective(tr("UI_OBJ5_BACKUP") % _searched.size(), null, 0.3, hud.spots(SPOTS, func(id): return id in _searched, {}, 0.3))
+			hud.set_objective(tr("UI_OBJ5_BACKUP2") % _searched.size(), null, 0.3, hud.spots(SPOTS, func(id): return id in _searched, {}, 0.3))
 		"sealed":
 			if not _done.has("seal"):
 				hud.set_objective(tr("UI_OBJ5_SEAL"), hud.spot("machine"), 0.4)
@@ -390,6 +454,9 @@ func _check_beam() -> void:
 	player.shake(0.3)
 	# 1: tespit · 2: ışıkta durma yasağı · 3: "kapıyı çalacağız" ve gerçekten çalınır · sonra: pijama
 	hud.bark("SPK_VAN", "D5_V_%d" % ([1, 3, 4, 2][mini(_suspicion, 4) - 1]), 3.5)
+	if _sokuyor:      # telaşla tornavida kayar: o parçaya baştan
+		_sokum_k = 0.0
+		Audio.sfx("kick_metal", -10.0, 0.8)
 	if _carrying != "":
 		_drop_back()
 	if _suspicion == 3:
@@ -428,10 +495,17 @@ func _knock() -> void:
 	player.frozen = true
 	player.shake(1.0)
 	Audio.sfx("door_metal", -2.0, 0.9)
+	# Kepenge koşup sırtını dayar ("Sırtını kapıya dayar": eskiden neredeyse orada donuyordu)
+	await hud.fade_to(1.0, 0.18)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(0.0, 0.05, Garage.D / 2.0 - 0.42)
+	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
+	await hud.fade_to(0.0, 0.25)
 	await hud.say("SPK_VAN", "D5_V_KNOCK_REAL")
 	await hud.say("SPK_HIKMET", "D5_H_KNOCK")
 	await get_tree().create_timer(2.0, false).timeout
 	Audio.sfx("door_metal", -8.0, 1.05)      # ikinci vuruş
+	player.shake(0.5)
 	hud.bark("SPK_VAN", "D5_V_KNOCK", 4.0)
 	player.frozen = false
 	_busy = false
@@ -458,57 +532,59 @@ func _seal() -> void:
 	_busy = false
 
 
+## Söküm oyuncunun elinde: makinenin başında E basılı tutulur, parçalar tek tek iner. Oyuncu serbesttir; ışık gelince bırakıp
+## çekilir, dönünce kaldığı yerden sürer. (Eskiden bir tuşla bütün makine kendi kendine küçülüyordu.)
 func _dismantle() -> void:
+	if _sokuyor:
+		return
 	_busy = true
 	player.frozen = true
 	await _h("D5_H_DISMANTLE")
 	var m := garage.get_node("Zamanator") as Node3D
 	player.face(Garage.PLATFORM_POS + Vector3(0, 1.0, 0))
-	player.show_prop("screwdriver", 30.0)      # tornavida elde: parçalar elle sökülür (yalnız el uzanıyordu)
-	# Söküm görünsün: parçalar tek tek sökülür (vida sesi, kıvılcım, toz), kararmadan
-	for i in m.get_child_count():
-		if i < 3:
-			continue
-		var part := m.get_child(i) as Node3D
-		if not part.visible:
-			continue
-		# Dörder dörder sökülür (tek tek 11-12 sn sürüyordu)
-		_unscrewed += 1
-		if _unscrewed % 4 == 1:
-			Audio.sfx("kick_metal", -12.0, randf_range(1.1, 1.5))
-			Vfx.dust(garage, part.global_position, 0.4)
-			player.hand_gesture("reach")
-		if not GameState.autotest:
-			var tw0 := create_tween()
-			tw0.tween_property(part, "position", part.position + Vector3(randf_range(-0.3, 0.3), 0.35, randf_range(-0.3, 0.3)), 0.18)
-			tw0.parallel().tween_property(part, "scale", Vector3.ONE * 0.01, 0.18)
-			tw0.tween_callback(part.hide)
-			if _unscrewed % 4 == 0:
-				await tw0.finished
-		else:
-			part.visible = false
+	player.show_prop("screwdriver", 900.0)      # tornavida elde: parçalar elle sökülür (yalnız el uzanıyordu)
+	_sokum_gruplari(m)
+	_sokum_k = 0.0
+	_sokum_i = 0
+	_sokuyor = true
+	player.frozen = false
+	_busy = false
+	_on_focus(player.focus_id)
+	while _sokum_i < _gruplar.size():
+		await get_tree().process_frame
+	_sokuyor = false
+	_busy = true
+	player.frozen = true
+	hud.set_red_progress(0.0)
+	hud.set_prompt("")
 	player.drop_prop()                         # tornavida iner
 	Audio.sfx("paper_tear", -10.0, 0.7)
 	_no_collide(m)
+	m.visible = false                          # odaya vuran turkuaz da söner
 	garage.panel_node.visible = false
-	garage.machine_light.light_energy = 0.0
+	_no_collide(garage.panel_node)
+	garage.machine_light.visible = false
+	if _makine_kutu:      # görünmez kutu parçaların önünü kapatıyordu
+		_no_collide(_makine_kutu)
+		if _makine_kutu is CollisionObject3D:
+			(_makine_kutu as CollisionObject3D).collision_layer = 0
 	# Parçalar platformun üstünde
 	var base := Garage.PLATFORM_POS
 	var ring := Node3D.new()
-	ring.position = base + Vector3(-0.4, 0.12, 0.2)
+	ring.position = base + Vector3(-0.4, 0.0, 0.2)      # kaide de söküldü: parçalar yerde (12 cm havada duruyordu)
 	garage.add_child(ring)
 	Props.ring(ring, 0.42, 0.52, Vector3(0, 0.05, 0), Color("9aa3ad"))
 	Props.box(ring, Vector3(0.14, 0.14, 0.14), Vector3(0.47, 0.05, 0), Garage.C_TAPE)
 	_part_model("part:ring", ring, Transform3D(Basis(Vector3.UP, deg_to_rad(-35.0)), Vector3(0, 0.032, 0)))
 	var panel := Node3D.new()
-	panel.position = base + Vector3(0.45, 0.12, 0.35)
+	panel.position = base + Vector3(0.45, 0.0, 0.35)
 	garage.add_child(panel)
 	Props.box(panel, Vector3(0.5, 0.12, 0.35), Vector3(0, 0.06, 0), Color("3d4450"))
 	Props.box(panel, Vector3(0.3, 0.02, 0.1), Vector3(0, 0.13, -0.05), Color("0f1a14"))
 	Props.label(panel, "14:53", Vector3(0, 0.145, -0.05), 20, Color("6ff2c8"), Vector3(-90, 0, 0), 0.26)
 	_part_model("part:panel", panel, Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)), Vector3(0, 0.039, 0)))
 	var ant := Node3D.new()
-	ant.position = base + Vector3(0.1, 0.12, -0.45)
+	ant.position = base + Vector3(0.1, 0.0, -0.45)
 	garage.add_child(ant)
 	Props.cyl(ant, 0.12, 0.45, Vector3(0, 0.22, 0), Color("8d949e"), Vector3(0, 0, 70), 8, 0.35)
 	Props.ball(ant, 0.08, Vector3(0.28, 0.12, 0), Color("ff5a4a"), Vector3.ONE, 8, 1.5)
@@ -525,11 +601,6 @@ func _dismantle() -> void:
 		var tp := create_tween()
 		tp.tween_property(nd, "scale", Vector3.ONE, _d(0.3)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		Audio.sfx("land_pot", -14.0, 1.2)
-	# Kilim kenara çekilir, kapak görünür
-	var tw := create_tween()
-	tw.tween_property(_rug, "position", _rug.position + Vector3(1.3, 0, 0.3), _d(0.5))
-	await tw.finished
-	Vfx.dust(garage, _hatch.global_position + Vector3(0, 0.1, 0), 0.5)
 	Props.interactable(_hatch, "hatch", Vector3(1.1, 0.5, 0.9), Vector3(0, 0.2, 0))
 	_done["dismantled"] = true
 	await _h("D5_H_DISMANTLE2")
@@ -553,37 +624,210 @@ func _pick_part(id: String) -> void:
 	hud.set_objective(tr("UI_OBJ5_CARRY") % tr(PART_NAMES[id]), hud.spot("hatch"), 0.4)
 
 
+## Kilimi Hikmet çeker, kapağı kendisi kaldırır (kilim kendi kendine kayıyor, parçalar kapalı tahtanın içinden geçiyordu)
+func _kapak_ac() -> void:
+	if _acik:
+		return
+	_acik = true
+	player.hand_gesture("reach")
+	Audio.sfx("cloth", -8.0, 0.8)
+	var tw := create_tween()
+	tw.tween_property(_rug, "position", _hatch.position + Vector3(1.35, 0.02, 0.3), _d(0.45)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	Vfx.dust(garage, _hatch.global_position + Vector3(0, 0.1, 0), 0.5)
+	if _kanat:
+		player.hand_gesture("reach")
+		Audio.sfx("door_metal", -16.0, 0.7)
+		var tw2 := create_tween()
+		tw2.tween_property(_kanat, "rotation_degrees:z", 104.0, _d(0.55)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		await tw2.finished
+
+
+func _kapak_kapat() -> void:
+	player.hand_gesture("reach")
+	if _kanat:
+		var tw := create_tween()
+		tw.tween_property(_kanat, "rotation_degrees:z", 0.0, _d(0.4)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
+		Audio.sfx("land_thud", -6.0, 1.1)
+		Vfx.dust(garage, _hatch.global_position + Vector3(0, 0.1, 0), 0.6)
+		player.shake(0.15)
+	player.hand_gesture("reach")
+	Audio.sfx("cloth", -8.0, 0.9)
+	var tw2 := create_tween()
+	tw2.tween_property(_rug, "position", _hatch.position + Vector3(0, 0.02, 0), _d(0.4)).set_trans(Tween.TRANS_QUAD)
+	await tw2.finished
+	_acik = false
+
+
 func _drop_part() -> void:
 	if _carrying == "":
 		hud.bark("SPK_HIKMET", "D5_H_HATCH_EMPTY", 2.5)
 		return
 	if _busy:
 		return
+	_busy = true
+	player.frozen = true
+	hud.set_prompt("")
+	await _kapak_ac()
 	var what := _carrying
 	_carrying = ""
 	_hidden_parts += 1
 	# Konduğu belli olsun: parça kapaktan aşağı süzülür, tok bir ses, toz, sayaç
 	_drop_into_hatch(what)
 	player.shake(0.2)
-	hud.set_prompt(tr("UI_CH5_HIDDEN_N") % [_hidden_parts, 3])
 	_update_objective()
-	if _hidden_parts >= 3:
-		_busy = true
-		player.frozen = true
-		hud.set_prompt("")      # 3/3 istemi itirafın sonuna dek ekranda kalmasın
-		var tw := create_tween()
-		tw.tween_property(_rug, "position", _hatch.position + Vector3(0, 0.02, 0), 0.4)
-		await tw.finished
-		_disable_interact(_hatch)
-		GameState.flags["machine_hidden"] = true
-		await _h("D5_H_HIDDEN")
+	if _hidden_parts < 3:
 		player.frozen = false
-		_done["protect"] = true
 		_busy = false
+		_flash_prompt(tr("UI_CH5_HIDDEN_N") % [_hidden_parts, 3], 2.2)
+		return
+	await _wait(0.6)
+	await _kapak_kapat()
+	_disable_interact(_hatch)
+	GameState.flags["machine_hidden"] = true
+	await _h("D5_H_HIDDEN")
+	player.frozen = false
+	_done["protect"] = true
+	_busy = false
+
+
+# ---------------------------------------------------------------- söküm
+
+var _sokuyor := false
+var _sokum_k := 0.0            # o anki parçanın ilerlemesi (0..1)
+var _sokum_i := 0
+var _gruplar: Array = []       # her biri birlikte inen düğümler
+var _sokum_ses := 0.0
+var _acik := false
+var _kanat: Node3D
+var _makine_kutu: Node
+var _projektor: Node3D
+var _serit: MeshInstance3D
+var _telefon: Node3D
+var _ipucu := ""
+const TELEFON := Vector3(-3.45, 0.90, -1.15)
+
+
+## Makinenin ağları elle sökülecek öbeklere ayrılır: halkalar, üst kiriş, sol sütun, sağ sütun, kaide.
+## Gövde tek ağ (88 bin üçgen); üçgenler orta noktalarının yerine göre bölünür, sütunlar ve kiriş zaten ayrı parçalar.
+func _sokum_gruplari(m: Node3D) -> void:
+	var halka: Array = []
+	var ust: Array = []
+	var sol: Array = []
+	var sag: Array = []
+	var taban: Array = []
+	for c: Node in m.get_children():
+		var n := c as Node3D
+		if n == null or not n.visible or n is CollisionObject3D:
+			continue
+		if n is MeshInstance3D and n.name == "M_makine" and (n as MeshInstance3D).mesh is ArrayMesh and not GameState.autotest:
+			var p := _ag_bol(n as MeshInstance3D)
+			ust.append(p[0])
+			sol.append(p[1])
+			sag.append(p[2])
+			taban.append(p[3])
+			n.visible = false
+		elif n.position.y > 2.4:
+			ust.append(n)
+		elif n is MeshInstance3D and n.name in ["M_makine", "M_levha"]:
+			taban.append(n)
+		else:
+			halka.append(n)
+	_gruplar = []
+	for g: Array in [halka, ust, sol, sag, taban]:
+		if not g.is_empty():
+			_gruplar.append(g)
+
+
+func _ag_bol(mi: MeshInstance3D) -> Array:
+	var cik: Array = []
+	var ag := mi.mesh as ArrayMesh
+	var kaym := mi.position      # ağ odanın yerinde yazılı; öbek sınırları da oda ölçüsünde
+	var top := [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
+	for y in ag.get_surface_count():
+		var d := ag.surface_get_arrays(y)
+		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = d[Mesh.ARRAY_INDEX]
+		var p0 := PackedInt32Array()
+		var p1 := PackedInt32Array()
+		var p2 := PackedInt32Array()
+		var p3 := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			var o := v[ix[i]]
+			var uc := PackedInt32Array([ix[i], ix[i + 1], ix[i + 2]])
+			if o.y > 2.46:
+				p0.append_array(uc)
+			elif o.x < -1.14:
+				p1.append_array(uc)
+			elif o.x > 1.14:
+				p2.append_array(uc)
+			else:
+				p3.append_array(uc)
+		var par: Array = [p0, p1, p2, p3]
+		for k in 4:
+			var pk: PackedInt32Array = par[k]
+			if pk.size() > 0:
+				var e := d.duplicate()
+				e[Mesh.ARRAY_INDEX] = pk
+				(top[k] as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, e)
+	for k in 4:
+		var yn := MeshInstance3D.new()
+		yn.mesh = top[k]
+		yn.material_override = mi.material_override
+		yn.layers = mi.layers
+		yn.cast_shadow = mi.cast_shadow
+		yn.gi_mode = mi.gi_mode
+		mi.get_parent().add_child(yn)
+		yn.position = kaym
+		cik.append(yn)
+	return cik
+
+
+func _sokum_adim(delta: float) -> void:
+	if _busy or _sokum_i >= _gruplar.size():
+		return
+	var tut := GameState.autotest or (player.focus_id == "machine" and Input.is_action_pressed("interact"))
+	if not tut:
+		return
+	_sokum_k += delta / (0.05 if GameState.autotest else 0.95)
+	_sokum_ses -= delta
+	if _sokum_ses <= 0.0:
+		_sokum_ses = 0.34
+		Audio.sfx("kick_metal", -15.0, randf_range(1.2, 1.6))
+		player.hand_gesture("reach")
+	hud.set_red_progress((_sokum_i + clampf(_sokum_k, 0.02, 1.0)) / _gruplar.size(), tr("UI_QTE5_BAR"))
+	if _sokum_k < 1.0:
+		return
+	_sokum_k = 0.0
+	var g: Array = _gruplar[_sokum_i]
+	_sokum_i += 1
+	Audio.sfx("land_pot", -8.0, randf_range(0.7, 0.9))
+	player.shake(0.12)
+	for n: Node3D in g:
+		_parca_iner(n)
+
+
+## Sökülen parça kendi yerinde çöker: kendi ortasına toplanıp yere iner, toz kalkar (odanın ortasına doğru küçülüyordu)
+func _parca_iner(n: Node3D) -> void:
+	var orta := n.global_position
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+		var kutu := (n as MeshInstance3D).mesh.get_aabb()
+		orta = n.global_transform * Vector3(kutu.get_center().x, kutu.position.y, kutu.get_center().z)
+	Vfx.dust(garage, Vector3(orta.x, maxf(0.15, orta.y), orta.z), 0.7)
+	if GameState.autotest:
+		n.visible = false
+		return
+	var ilk := n.global_transform
+	var tw := create_tween()
+	tw.tween_method(func(s: float):
+		if is_instance_valid(n):
+			n.global_transform = Transform3D(Basis.from_scale(Vector3(lerpf(1.0, s, 0.7), s, lerpf(1.0, s, 0.7))), Vector3(orta.x, lerpf(0.05, orta.y, s), orta.z)) * Transform3D(Basis(), -orta) * ilk
+		, 1.0, 0.02, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(n.hide)
 
 
 var _held: Node3D
-var _unscrewed := 0
 
 
 ## Taşınan parça elde görünür (kamera önünde).
@@ -656,6 +900,29 @@ func _drop_into_hatch(id: String) -> void:
 		p.queue_free())
 
 
+## Yedek kumanda gerçekten bir yerde: ara sıra bipler, yaklaştıkça sıklaşır. (Eskiden hep üçüncü bakılan yerdeydi: arama sahteydi.)
+const SPOT_YERI := {"spot:tin": Vector3(-3.4, 1.0, 0.5), "spot:calendar": Vector3(-3.85, 1.75, 2.2), "spot:tv": Vector3(3.6, 2.29, -1.0), "spot:slipper": Vector3(-1.75, 0.1, -0.4)}
+var _kumanda_yeri := ""
+var _bip_t := 1.5
+var _bip_d: Node3D
+
+
+func _bip(delta: float) -> void:
+	if _kumanda_yeri == "":
+		_kumanda_yeri = "spot:tv" if GameState.autotest else SPOTS[randi() % SPOTS.size()]
+		_bip_d = Node3D.new()
+		garage.add_child(_bip_d)
+		_bip_d.position = SPOT_YERI[_kumanda_yeri]
+	if _busy or hud.is_talking():
+		return
+	_bip_t -= delta
+	if _bip_t > 0.0:
+		return
+	var d := player.global_position.distance_to(_bip_d.global_position - Vector3(0, _bip_d.position.y, 0))
+	_bip_t = lerpf(0.45, 2.6, clampf((d - 0.8) / 5.5, 0.0, 1.0))
+	Audio.sfx_at("radio_beep", _bip_d, -4.0, 1.35)
+
+
 func _search(id: String) -> void:
 	if id in _searched or _done.has("protect"):
 		return
@@ -666,10 +933,11 @@ func _search(id: String) -> void:
 	_update_objective()        # sayaç replikten önce artar (bir geride kalıyordu)
 	player.hand_gesture("reach")
 	Audio.sfx("cloth", -12.0, randf_range(0.9, 1.1))
-	if _searched.size() < 3:
+	if id != _kumanda_yeri:
+		await _wait(0.6)
+		player.frozen = false      # sözünü söylerken öbür yere yürüyebilir (her yanlış yerde 6-8 sn donuyordu)
 		await _h("D5_H_SPOT_" + key)
 	else:
-		# Hep son bakılan yerde
 		Audio.sfx("radio_beep", -10.0, 1.2)
 		await _h("D5_H_FOUND_" + key)
 		await _h("D5_H_FOUND")
@@ -693,6 +961,7 @@ func _disable_interact(node: Node) -> void:
 
 func _auto_protect() -> void:
 	if machine == "confiscated":
+		_bip(0.0)
 		for s in ["spot:tin", "spot:calendar", "spot:tv"]:
 			await _search(s)
 		return
@@ -784,6 +1053,7 @@ func _confession() -> void:
 	player.frozen = true
 	hud.set_objective("")
 	hud.set_prompt("")
+	hud.marker.hide_near = ObjectiveMarker.HIDE_NEAR
 	hud.set_chase("", 0.0)       # projektör etiketi ve kovalama müziği itirafa taşmasın
 	# Samimi an: tek ney (tender), dışarının uğultusu kesilir; üç saniye sessizlik gerçekten sessiz olur
 	Audio.music("tender", 1.5)
@@ -843,7 +1113,12 @@ func _card_call() -> void:
 		return
 	_called = true
 	player.shake(0.2)
-	player.show_prop("phone", 7.0)      # telefonu kaldırır, rastgele çevirir (elde telsiz duruyordu)
+	# Tezgâhtaki kırmızı telefonun ahizesi: konuşma bitene dek kulakta (7 saniyede iniyordu)
+	player.release_grab()
+	player.show_prop("handset", 90.0)
+	var ahize := _telefon.get_node_or_null("Ahize") as Node3D
+	if ahize:
+		ahize.visible = false
 	Audio.sfx("ui_select", -10.0, 0.7)
 	await _h("D5_H_CALL_1")
 	await _say("SPK_NIHAT", "D5_N_CALL_2")
@@ -851,6 +1126,10 @@ func _card_call() -> void:
 	await _say("SPK_NIHAT", "D5_N_CALL_4")
 	await _h("D5_H_CALL_5")
 	await _say("SPK_NIHAT", "D5_N_CALL_6")
+	player.drop_prop()
+	if ahize:
+		ahize.visible = true
+	Audio.sfx("ui_select", -12.0, 0.6)
 	GameState.flags["hn_rel"] = mini(2, int(GameState.flags.get("hn_rel", 0)) + 1)
 	GameState.flags["buro_baskisi"] = maxi(0, int(GameState.flags.get("buro_baskisi", 0)) - 1)
 	GameState.flags["sadakat"] = int(GameState.flags.get("sadakat", 60)) - 5
@@ -949,7 +1228,7 @@ func _on_focus(id: String) -> void:
 			if id == "machine" and machine == "sealed" and not _done.has("seal"):
 				p = tr("UI_PROMPT5_SEAL")
 			elif id == "machine" and not _done.has("dismantled") and (machine == "free" or _done.has("seal")):
-				p = tr("UI_PROMPT5_DISMANTLE")
+				p = GameState.tr_pad("UI_QTE5_UNSCREW") if _sokuyor else tr("UI_PROMPT5_DISMANTLE")
 			elif id.begins_with("part:") and _carrying == "":
 				p = tr("UI_PROMPT5_PICK") % tr(PART_NAMES[id])
 			elif id == "hatch":
@@ -960,6 +1239,8 @@ func _on_focus(id: String) -> void:
 			p = tr("UI_PROMPT5_RADIO")
 		if id == "radio_old":
 			p = tr("UI_PROMPT3_LOOK")
+	if _ipucu != "" and phase == "protect":      # ipucu ile istem birbirini ezmesin
+		p = _ipucu if p == "" else p + "\n" + _ipucu
 	hud.set_prompt(p)
 
 
@@ -1006,11 +1287,32 @@ func _capture_mouse() -> void:
 		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
+## Işık uyarısı süreyle değil, oyuncu ışığı bir kez savuşturunca (ya da makineyi sökmeye başlayınca) gider
+func _isik_ipucu() -> void:
+	if GameState.autotest:
+		return
+	var yazi := tr("UI_HINT5_BEAM")
+	_ipucu = yazi
+	_on_focus(player.focus_id)
+	var gordu := false
+	while phase == "protect" and _ipucu == yazi and not _sokuyor:
+		await get_tree().process_frame
+		if _light_t > 0.05:
+			gordu = true
+		elif gordu and _light_t <= 0.0:
+			break
+	if _ipucu == yazi and hud:
+		_ipucu = ""
+		_on_focus(player.focus_id)
+
+
 func _flash_prompt(text: String, seconds: float) -> void:
-	hud.set_prompt(text)
+	_ipucu = text
+	_on_focus(player.focus_id)
 	await _wait(seconds)
-	if hud and phase == "protect":
-		hud.set_prompt("")
+	if _ipucu == text and hud:
+		_ipucu = ""
+		_on_focus(player.focus_id)
 
 
 # ================================================================ otomatik test

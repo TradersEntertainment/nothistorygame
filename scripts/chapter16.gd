@@ -13,7 +13,7 @@ const Esya := preload("res://scripts/level/buro_esya.gd")
 const TIME := 90.0
 const START := Vector3(-11.0, 0.0, 10.0)
 const REMOTE := Vector3(11.0, 0.0, -7.0)
-const SACK := Vector3(-3.0, 0.0, 12.5)
+const SACK := Vector3(5.6, 0.0, 0.6)      # KARARLAR: yolun ikinci yarısında, 2,7 m yanında (kadraj dışındaydı, kimse görmüyordu)
 const TOLGA_CARRY := Vector3(4.0, 0.0, 14.0)
 ## Omuzda taşıma: iki muhafızın ortaya uzaklığı, Tolga'nın omuz çizgisine yan kayması ve gövde ekseninin yüksekliği
 const CARRY_GAP := 0.5
@@ -68,6 +68,11 @@ func _ready() -> void:
 	if day.ring_node:
 		day.ring_node.queue_free()
 	day.goat.chase = null
+	day.meydan_doldur()      # gündüz ordugâhı: yük indirenler, kilimde yiyenler
+	# Tavuk hattatla konuşmaz, okçuluk oynamaz: ordugâhın Tolga'ya ait etkileşimleri kapalı
+	for b in get_tree().get_nodes_in_group("interact_govde"):
+		if day.is_ancestor_of(b) and b is CollisionObject3D:
+			(b as CollisionObject3D).collision_layer = 0
 	_build()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
@@ -148,13 +153,13 @@ func _yer_izleri() -> void:
 	Iz.teker(self, [Vector3(-19.0, 0, 17.5), Vector3(-11.0, 0, 15.6), Vector3(-4.2, 0, 14.2), Vector3(2.0, 0, 11.6), Vector3(8.0, 0, 6.5), Vector3(13.0, 0, 0.5)], g, hf)
 	Iz.teker(self, [Vector3(-15.0, 0, 6.0), Vector3(-6.0, 0, 5.2), Vector3(3.0, 0, 2.4), Vector3(9.0, 0, -4.0), Vector3(12.5, 0, -12.0)], g, hf, 1.18)
 	var l: Array = []
-	Iz.yuru(l, [Vector3(4.0, 0, 14.0), Vector3(0.6, 0, 13.4), Vector3(-2.2, 0, 13.3)], 0, 161)
-	Iz.yuru(l, [Vector3(-2.0, 0, 11.6), Vector3(1.6, 0, 9.4), Vector3(6.0, 0, 3.0), Vector3(9.8, 0, -4.8)], 0, 162)
+	Iz.yuru(l, [Vector3(4.0, 0, 14.0), Vector3(5.2, 0, 8.4), Vector3(6.0, 0, 2.2)], 0, 161)
+	Iz.yuru(l, [Vector3(6.4, 0, 1.6), Vector3(7.6, 0, -1.4), Vector3(9.8, 0, -4.8)], 0, 162)
 	Iz.yuru(l, [Vector3(-3.6, 0, 11.6), Vector3(-5.4, 0, 7.0), Vector3(-4.2, 0, 1.0), Vector3(0.6, 0, -5.0), Vector3(8.6, 0, -7.6)], 0, 163, 0.7)
 	Iz.yuru(l, [Vector3(-13.0, 0, 12.0), Vector3(-7.0, 0, 11.0), Vector3(-1.0, 0, 7.4), Vector3(5.0, 0, 6.6), Vector3(12.0, 0, 8.0)], 0, 164, 0.7)
 	Iz.yuru(l, [Vector3(-19.0, 0, 17.6), Vector3(-11.0, 0, 15.7), Vector3(-4.2, 0, 14.3), Vector3(2.0, 0, 11.7), Vector3(8.0, 0, 6.6), Vector3(13.0, 0, 0.6)], 1, 165, 0.9)
-	Iz.yuru(l, [START, Vector3(-8.0, 0, 8.6), Vector3(-6.6, 0, 9.8), Vector3(-4.0, 0, 11.4), Vector3(-3.7, 0, 12.0)], 2, 166, 0.95)
-	Iz.yuru(l, [Vector3(-2.4, 0, 13.3), Vector3(-1.0, 0, 11.8), Vector3(1.4, 0, 8.6), Vector3(4.0, 0, 3.4), Vector3(8.6, 0, -4.4), Vector3(10.4, 0, -6.4)], 2, 167, 0.9)
+	Iz.yuru(l, [START, Vector3(-8.0, 0, 8.6), Vector3(-5.6, 0, 7.8), Vector3(-1.0, 0, 5.4), Vector3(3.0, 0, 2.4), Vector3(4.9, 0, 1.2)], 2, 166, 0.95)
+	Iz.yuru(l, [Vector3(5.9, 0, -0.2), Vector3(7.2, 0, -2.6), Vector3(8.6, 0, -4.4), Vector3(10.4, 0, -6.4)], 2, 167, 0.9)
 	Iz.yuru(l, [Vector3(13.0, 0, -5.4), Vector3(11.8, 0, -6.2), Vector3(10.4, 0, -7.6), Vector3(9.2, 0, -6.6), Vector3(11.0, 0, -5.6), Vector3(12.8, 0, -7.0)], 3, 168, 0.95)
 	Iz.izler(self, l, g, hf)
 	var dip := SACK + Vector3(0, 0, 0)
@@ -170,10 +175,11 @@ func _yer_izleri() -> void:
 
 ## Devriye: Hasan ile Hüseyin (Tolga omuzlarında) sahanın ortasında gidip gelir; kedi kumandanın çevresinde döner.
 func _place_actors(t: float) -> void:
-	var gz := 2.0 + sin(t * 0.55) * 7.0
-	var gx := sin(t * 0.3) * 2.0
+	# Yol doğuya ve güneye alındı: direğin (0, -4), PAZAR tabelasının ve kilimdekilerin içinden geçiyorlardı. Hız aynı.
+	var gz := 4.4 + sin(t * 0.8) * 4.8
+	var gx := 0.9 + sin(t * 0.3) * 1.6
 	# Yürüyüş yönü hızdan; dönüşte ikisi birlikte, ortadaki Tolga'yla yay çizerek döner
-	var vel := Vector2(cos(t * 0.3) * 0.6, cos(t * 0.55) * 3.85)
+	var vel := Vector2(cos(t * 0.3) * 0.48, cos(t * 0.8) * 3.84)
 	var target_yaw := atan2(vel.x, vel.y)
 	var dt := clampf(t - _last_pt, 0.0, 0.1)
 	_last_pt = t
@@ -190,7 +196,8 @@ func _place_actors(t: float) -> void:
 	var up := -fwd
 	var face := Vector3.UP
 	tolga_npc.transform = Transform3D(Basis(up.cross(face), up, face), mid + fwd * 0.64 + side * CARRY_SIDE + Vector3(0, CARRY_Y, 0))
-	var ca := t * 0.9
+	# Kedi açık yanda gidip gelir (45°-240°): tam turda çadırın bezinden girip çıkıyor, masanın altından geçiyordu
+	var ca := deg_to_rad(142.5) + 1.7 * sin(t * 0.53)
 	_cat_target = REMOTE + Vector3(cos(ca) * 3.2, 0, sin(ca) * 3.2)
 	if t == 0.0 or phase != "free":
 		cat.position = _cat_target
@@ -198,7 +205,8 @@ func _place_actors(t: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
+	if not _elde:
+		_t += delta            # tavuğu tutan muhafız durur
 	if _red:
 		var on := fmod(_t, 0.6) < 0.4 and not _red_dead
 		_red.visible = on
@@ -206,13 +214,14 @@ func _process(delta: float) -> void:
 		if on and not _blink_on and phase == "free" and player.global_position.distance_to(REMOTE) < 7.0:
 			Audio.sfx_at("radio_beep", remote, -22.0)
 		_blink_on = on
-	if phase == "lost":
-		_place_actors(_t)          # kayıpta sahne donmaz: devriye sürer
+	if phase in ["lost", "intro"]:
+		_place_actors(_t)          # açılışta ve kayıpta sahne donmaz: devriye sürer
 		_move_cat(delta)
 	if phase != "free":
 		return
 	_place_actors(_t)
 	_move_cat(delta)
+	_tavuk_isi(delta)
 	if _shove.length() > 0.05:
 		player.move_and_collide(_shove * delta)
 		_shove = _shove.move_toward(Vector3.ZERO, delta * 22.0)
@@ -244,7 +253,7 @@ func _process(delta: float) -> void:
 			var n := mini(_caught, 3)
 			hud.bark("SPK_HUSEYIN" if n == 3 else "SPK_HASAN", "D16_G_CATCH_%d" % n, 2.5)
 			Audio.sfx("chicken", -4.0)
-			_respawn()
+			_respawn(g)
 			break
 	# Kedi: kovalar, geri iter
 	if _shove.length() < 0.5 and Vector2(p.x - cat.position.x, p.z - cat.position.z).length() < 0.9:
@@ -268,6 +277,8 @@ func _process(delta: float) -> void:
 			_eat()
 		elif near_remote:
 			_peck()
+		elif not _respawning:
+			_gidakla()
 	if _time <= 0.0:
 		_time = 0.0
 		_finish_fail("late")
@@ -319,18 +330,95 @@ func _peck() -> void:
 		_win()
 
 
-## Yakalanınca: muhafız tavuğu alıp başa bırakır (karartmayla; gözün önünde ışınlanıyordu)
-func _respawn() -> void:
+## Yakalanınca: muhafız tavuğu yerden alır, yüzüne bakar, geldiği yere fırlatır; tavuk çırpınarak uçup başa konar
+## (ekran kararıp ışınlanıyordu)
+func _respawn(g: Soldier) -> void:
 	_respawning = true
+	_elde = true
 	player.frozen = true
-	await hud.fade_to(1.0, 0.25)
-	player.global_position = START + Vector3(0, 0.1, 0)
-	player.face(REMOTE)
+	player.gravity_on = false
 	_shove = Vector3.ZERO
-	await hud.fade_to(0.0, 0.35)
+	hud.set_prompt("")
+	var on := Vector3(sin(g.rotation.y), 0, cos(g.rotation.y))
+	var yuz := g.global_position + Vector3(0, 1.62, 0)
+	var el := g.global_position + on * 0.62 - Vector3(on.z, 0, -on.x) * 0.25 + Vector3(0, 1.12, 0)
+	var bas := player.global_position
+	await _ucus(0.55, func(k: float) -> void:
+		player.global_position = bas.lerp(el, smoothstep(0.0, 1.0, k))
+		player.face(yuz))
+	await _ucus(0.75, func(k: float) -> void:
+		player.global_position = el + Vector3(0, sin(k * 22.0) * 0.025, 0)
+		player.camera.rotation.z = sin(k * 26.0) * 0.07)
+	Audio.sfx("whoosh_fly", -8.0, 1.2)
+	Audio.sfx("chicken", -2.0, 1.25)
+	_elde = false
+	var son := START + Vector3(0, 0.1, 0)
+	await _ucus(1.35, func(k: float) -> void:
+		player.global_position = el.lerp(son, k) + Vector3(0, sin(k * PI) * 3.4, 0)
+		player.camera.rotation.z = sin(k * 34.0) * 0.12 * (1.0 - k)
+		if int(k * 9.0) != _kanat:
+			_kanat = int(k * 9.0)
+			Audio.sfx("cloth", -10.0, 1.7))
+	player.camera.rotation.z = 0.0
+	player.global_position = son
+	player.gravity_on = true
+	player.shake(0.4)
+	Audio.sfx("land_thud", -8.0, 1.4)
 	if phase == "free":
 		player.frozen = false
 	_respawning = false
+
+
+var _elde := false        # muhafız tavuğu tutuyor: devriye o an durur
+var _kanat := -1
+var _bakan_t := 0.0
+
+
+func _ucus(sn: float, adim: Callable) -> void:
+	var u := 0.0
+	while u < sn and is_inside_tree():
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		u += get_process_delta_time()
+		adim.call(clampf(u / sn, 0.0, 1.0))
+
+
+## Boşta E: gıdaklar (gagası oynar); yakındakiler dönüp bakar
+func _gidakla() -> void:
+	Audio.sfx("chicken", -5.0, randf_range(0.95, 1.25))
+	if _beak:
+		var bt := create_tween()
+		bt.tween_property(_beak, "position:y", -0.11, 0.06)
+		bt.tween_property(_beak, "position:y", -0.118, 0.1)
+	_bakan_t = 0.0
+
+
+## Tavuğun kendi işleri: havada Boşluk basılıyken kanat çırpıp süzülür; yanından geçtiği insanlar ona bakar, kimi güler
+func _tavuk_isi(delta: float) -> void:
+	if not player.is_on_floor() and Input.is_action_pressed("jump") and player.velocity.y < -0.9 and not _respawning:
+		player.velocity.y = -0.9
+		var k := int(_t * 7.0)
+		if k != _kanat:
+			_kanat = k
+			Audio.sfx("cloth", -14.0, 1.8)
+	_bakan_t -= delta
+	if _bakan_t > 0.0:
+		return
+	_bakan_t = 1.0
+	for n in get_tree().get_nodes_in_group("persons"):
+		var p := n as Person
+		if p == null or p == tolga_npc or not p.is_visible_in_tree():
+			continue
+		var d := p.global_position.distance_to(player.global_position)
+		if d < 5.0 and p.look_target != player:
+			p.set_meta("eski_bakis", p.look_target)
+			p.look_target = player
+			if randf() < 0.5:
+				p.emote("laugh" if randf() < 0.6 else "surprise")
+		elif d > 7.0 and p.look_target == player:
+			var e = p.get_meta("eski_bakis", null)
+			p.look_target = e if is_instance_valid(e) else null
 
 
 func _eat() -> void:
@@ -366,6 +454,8 @@ func _run() -> void:
 	player.show_remote(false)
 	_make_beak()
 	_capture_mouse()
+	_t = 0.0                # devriye perde açılırken baştan yürür (denetim oyuncuya geçince 7 m sıçrıyorlardı)
+	_last_pt = 0.0
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_SINERJI", "D16_S_01")
 	await hud.say("SPK_SINERJI", "D16_S_02")
@@ -408,8 +498,8 @@ func _win() -> void:
 	var mid := (hasan.global_position + huseyin.global_position) * 0.5
 	var across := Vector3(cos(_yaw), 0, -sin(_yaw))       # yürüyüş yönüne dik: ikisi yan yana görünür (biri öbürünü örtüyordu)
 	player.global_position = mid - across * 3.4 + Vector3(0, 0.05, 0)
-	await hud.fade_to(0.0, 0.6, Color.WHITE)
 	player.face(mid + Vector3(0, 1.5, 0))
+	await hud.fade_to(0.0, 0.6, Color.WHITE)
 	await hud.say("SPK_HASAN", "D16_H_GONE")
 	if GameState._item_variant("_HUCUBE"):
 		GameState.flags["cube_one_face"] = true         # bir yüzünü 7'den beri çözmüştü (müzedeki küp de öyle)
@@ -417,7 +507,7 @@ func _win() -> void:
 	await hud.say("SPK_HUSEYIN", "D16_HU_GONE")
 	await hud.fade_to(0.9, 0.2, Color.WHITE)
 	hud.marker_in_cinematic = false
-	await hud.card([[tr("UI_CH16_WIN"), 30, Color("2a2a30")], [tr("UI_CH16_WIN_SUB"), 18, Color(0.16, 0.16, 0.2, 0.85)]], 3.0)
+	await hud.card([[tr("UI_CH16_WIN"), 30, Color("2a2a30")], [tr("UI_CH16_WIN_SUB2"), 18, Color(0.16, 0.16, 0.2, 0.85)]], 3.0)
 	hud.clear_card()
 	await _garage_epilogue()
 	GameState.flags["tolga_fate"] = "T1"
@@ -463,6 +553,8 @@ func _garage_epilogue() -> void:
 	create_tween().tween_property(garage, "spin", 0.0, 2.0)
 	hk.talking = true
 	await hud.say("SPK_HIKMET", "D13_H_BACK_1" if GameState.flags.get("has_kaftan", false) else "D13_H_BACK_1_NOKAFTAN")
+	if GameState.chapter_outcomes.get(8, "") == "8.3":
+		await hud.say("SPK_HIKMET", "D13_H_BACK_DEPOT")      # makineye el konmuştu: garaja nasıl döndüğü (13'teki gibi)
 	# Ayakların dibinde bir tavuk: Hikmet ona bakar
 	hk.look_target = hen
 	Audio.sfx("chicken", -6.0)
@@ -507,12 +599,14 @@ func _finish_fail(why: String) -> void:
 	Audio.music("", 1.2)                # tavuk müziği susar: kayıp
 	if why == "leb":
 		await hud.say("SPK_SINERJI", "D16_S_LEB")
+	_red_dead = true                    # pencere kapandı: "Kırmızı ışık söner"
+	for c in remote.get_children():
+		if c is OmniLight3D:
+			c.visible = false
+	if why == "leb":
+		await hud.fade_to(1.0, 0.6)
 		await hud.card([[tr("UI_CH16_LEB"), 28, Color("f2e6c9")]], 2.4)
 	else:
-		_red_dead = true                    # "Kırmızı ışık söner"
-		for c in remote.get_children():
-			if c is OmniLight3D:
-				c.visible = false
 		await hud.say("SPK_SINERJI", "D16_S_LATE")
 	hud.clear_card()
 	GameState.flags["tolga_fate"] = "T2"
@@ -572,7 +666,7 @@ func _make_chart() -> Flowchart:
 	c.nodes = [
 		{"id": "drop", "key": "FLOW16_DROP", "pos": Vector2(0.5, 0.16)},
 		{"id": "16.1", "key": "FLOW_16_1", "pos": Vector2(0.28, 0.46), "outcome": true},
-		{"id": "16.2", "key": "FLOW_16_2", "pos": Vector2(0.72, 0.46), "outcome": true},
+		{"id": "16.2", "key": "FLOW_16_2B", "pos": Vector2(0.72, 0.46), "outcome": true},
 	]
 	c.edges = [["drop", "16.1"], ["drop", "16.2"]]
 	c.taken["drop"] = true
