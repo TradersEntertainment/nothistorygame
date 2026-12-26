@@ -113,7 +113,17 @@ var _bez := {}                               # çadır → [bez malzemeleri]
 var _kadri_ilk := []                         # [yeri, yönü, işi]: fırtınadan sonra tezgâhına döner
 
 
+## Çorba ağızdan içilir: rig.gd'nin yeni yudum duruşu (kabın kenarı dudağa gelir) bu bölümde açıktır
+static func _yudum_kipi(ac: bool) -> void:
+	(load("res://scripts/npc/rig.gd") as Script).set("YUDUM_YENI", ac or OS.has_environment("RIG_YUDUM1"))
+
+
+func _exit_tree() -> void:
+	_yudum_kipi(false)
+
+
 func _ready() -> void:
+	_yudum_kipi(true)
 	GameState.snapshot(24)
 	if GameState.autotest:
 		match GameState.autotest_variant:
@@ -660,7 +670,7 @@ func _dervis_ugrar() -> void:
 	dervish.release_item()
 	var k2 := Node3D.new()
 	EsyaModel.k38_el(k2, "corba_kasesi")
-	await s.receive_item(k2, dervish.global_position + dervish.global_transform.basis.z * 0.4 + Vector3(0, 1.05, 0))
+	await s.receive_item(k2, dervish.global_position + dervish.global_transform.basis.z * 0.4 + Vector3(0, 1.05, 0), false, false)
 	if not _in_talk:
 		await _oturt(i)
 
@@ -813,7 +823,7 @@ func _talk(i: int) -> void:
 		Props.cyl(cup, 0.034, 0.01, Vector3(0, 0.035, 0), Color("a0582a"), Vector3.ZERO, 10)
 		EsyaModel.k38_el(cup, "kil_bardak")
 		player.hand_gesture("show")
-		await (g[0] as Person).receive_item(cup, player.camera.global_transform * Vector3(0.05, -0.2, -0.6))
+		await (g[0] as Person).receive_item(cup, player.camera.global_transform * Vector3(0.05, -0.2, -0.6), false, false)
 		await hud.say("SPK_SOLDIER", "D24O_S_TEA")
 		(g[0] as Person).release_item()
 	else:
@@ -872,7 +882,7 @@ func _kase_dolasir(g: Array, _c: int) -> void:
 	EsyaModel.k38_el(kase, "corba_kasesi")
 	_don(bir, iki.global_position)
 	bir.release_item()
-	await iki.receive_item(kase, bir.global_position + bir.global_transform.basis.z * 0.4 + Vector3(0, 0.75, 0))
+	await iki.receive_item(kase, bir.global_position + bir.global_transform.basis.z * 0.4 + Vector3(0, 0.75, 0), false, false)
 	while phase in YATISMA and is_instance_valid(iki):
 		await iki.emote("sip")
 		await get_tree().create_timer(5.0, false).timeout
@@ -903,6 +913,14 @@ func _give_bowls() -> void:
 	_tasi = Carry.attach(player, tray, {"weight": 0.35, "balance": true})      # çorba kâseleri: koşan döker
 
 
+## Tolga'nın uzattığı elin parmakları kâsenin kenarında
+func _eldeki_kase() -> Vector3:
+	var kb := player.camera.global_basis
+	if player.rig and player.rig.socket:
+		return player.rig.socket.global_position + kb * Vector3(-0.07, -0.02, -0.03)
+	return player.camera.global_transform * Vector3(0.1, -0.3, -0.62)
+
+
 ## Tepsideki bir kâse askerin eline uçar (receive_item). Tepsi boşsa ya da yoksa hiçbir şey olmaz.
 func _serve(s: Person) -> void:
 	if _bowls.is_empty() or not is_instance_valid(tray):
@@ -920,12 +938,14 @@ func _serve(s: Person) -> void:
 		add_child(bowl)
 		bowl.global_position = from
 		player.hand_gesture("give", 0.9)
-		var tw := create_tween().set_trans(Tween.TRANS_SINE)
-		tw.tween_property(bowl, "global_position", player.camera.global_transform * Vector3(0.1, -0.3, -0.62), 0.4)
-		await tw.finished
+		var u := 0.0
+		while u < 0.45:      # kâse Tolga'nın elini izler (elin yanında boşta geliyordu)
+			await get_tree().process_frame
+			u += get_process_delta_time()
+			bowl.global_position = from.lerp(_eldeki_kase(), smoothstep(0.0, 0.45, u))
 		from = bowl.global_position
 		remove_child(bowl)
-	await s.receive_item(bowl, from)
+	await s.receive_item(bowl, from, false, false)      # yemek elde döndürülüp incelenmez (kâse dönüyor, dirsek gövdeye giriyordu)
 
 
 ## Kadri termosla ateşin başına geçer (oyuncu aya bakarken): ateşin çevresinde boş, düz bir yer; elinde kırmızı termos.
@@ -1357,26 +1377,62 @@ func _tie(i: int) -> void:
 func _fly(i: int) -> void:
 	tent_state[i] = -1
 	var t := tents[i]
-	# Bez şehre doğru döne döne uzaklaşır (8 m ötede havada yok oluyordu); altındaki erzak yağmurda kalır
+	# İp kopar, bez şişip rüzgâra yatar, sonra döne döne yükselip surlara doğru gider: göz hizasının az üstünde kalır, 5 sn'den
+	# uzun izlenir (bir saniyede tepeden kaçıp görüşten çıkıyordu); altındaki erzak yağmurda kalır
 	_govdesiz(t)
 	_bez_siddet(t, 2.2)
+	Stage.rope(t, t.to_local(_rope_top[i]), t.to_local(_rope_top[i] + Vector3(0.35, -1.5, 0.2)), 0.12, 0.022, Color("c09a68"))      # kopan ipin ucu bezde sallanır
 	var p0 := t.position
+	var b0 := t.basis
+	var eks := Vector3.UP.cross(RUZGAR).normalized()
+	const ORTA := Vector3(0, 1.4, 0)
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void:
-		t.position = p0 + RUZGAR * 62.0 * k * k + Vector3(0, 15.0 * sin(k * 2.2) * minf(1.0, k * 3.0), 0)
-		t.rotation = Vector3(5.0 * k, 3.6 * k, 2.4 * k), 0.0, 1.0, 5.0)
+		var sn := k * UCUS
+		var sis := smoothstep(0.0, 0.8, sn) * (1.0 - smoothstep(1.2, 2.4, sn))
+		var r := Basis(Vector3.UP, 4.4 * k) * Basis(eks, 0.55 * smoothstep(0.1, 1.0, sn) + 1.9 * k + 0.16 * sin(sn * 4.0))
+		t.basis = r * b0 * Basis.from_scale(Vector3(1.0 + 0.10 * sis, 1.0 + 0.16 * sis, 1.0 + 0.10 * sis))
+		t.position = p0 + ORTA - r * ORTA + RUZGAR * 70.0 * pow(k, 1.7) + Vector3(0, 13.0 * (1.0 - (1.0 - k) * (1.0 - k)), 0), 0.0, 1.0, UCUS)
 	tw.tween_callback(t.hide)
 	_rope_taut[i].visible = false
 	_rope_loose[i].visible = false
+	Audio.sfx_at("paper_tear", t, 0.0, 0.5)
 	Audio.sfx("whoosh_fly", -4.0, 0.7)
 	hud.bark("SPK_KADRI", "D24O_K_FLY", 2.5)
 	if _yardim_ip[i]:
 		(_yardim_ip[i] as Node3D).visible = false
 	if _yardim[i]:      # ip elinden kaçtı: uçan çadırın ardından bakar
 		(_yardim[i] as Person).set_activity("")
-		(_yardim[i] as Person).emote("point")
+	_ucana_bak(t, _yardim[i])
 	_update_objective()
 	_on_focus(player.focus_id)
+
+
+const UCUS := 9.0      # uçan çadırın gözden kaybolması (sn)
+
+## Kadri, ipi kaçıran asker ve yakında duranlar başını çevirip uçan çadırı izler
+func _ucana_bak(t: Node3D, elinden: Person) -> void:
+	var k := day.kadri
+	var bakan: Array = []
+	if is_instance_valid(k):
+		bakan.append(k)
+	if elinden:
+		bakan.append(elinden)
+	for n in day.find_children("*", "Person", true, false):
+		var p := n as Person
+		if p != null and p != k and p.visible and p.activity == "" and p.look_target == null and _yat(p.global_position, t.global_position) < 22.0 and bakan.size() < 8:
+			bakan.append(p)
+	for p: Person in bakan:
+		p.look_target = t
+	if elinden:
+		elinden.emote("point")
+	await get_tree().create_timer(0.7, false).timeout
+	if is_instance_valid(k) and phase == "storm":
+		k.emote("point")
+	await get_tree().create_timer(4.6, false).timeout
+	for p: Person in bakan:
+		if is_instance_valid(p) and p.look_target == t:
+			p.look_target = player if p == k else null
 
 
 ## Açık dünya yolu bu sonuçla oyuncuyu bu sabahta serbest bırakacaksa sabah boyanmış gece olmaz: meşaleler söner, dünya gündüze
