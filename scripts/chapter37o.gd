@@ -240,16 +240,15 @@ func _beden_indir() -> void:
 			if mat == null:
 				mat = m.material_override if m.material_override != null else m.get_active_material(0)
 	print("BEDEN37O kirpilan=%d" % kirpilan)
-	if mat == null:
-		return
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 3741
-	var ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new()
-	var en := z1 - z0
-	for sx: float in [-1.0, 1.0]:
-		for k in 5:
-			ag.kutu(Vector3(sx * 3.87, 0.2, z0 + en / 5.0 * k), Vector3.RIGHT, Vector3.BACK, 0.26, rn.randf_range(1.6, 3.2), en / 5.0)
-	ag.mesh_ekle(self, mat, "GedikBeden37o")
+	if mat != null:      # yeni sette alçak taş ve uçlardaki kırık taşlar surun kendisinden gelir (IstSurlar._gedik)
+		var ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new()
+		var en := z1 - z0
+		for sx: float in [-1.0, 1.0]:
+			for k in 5:
+				ag.kutu(Vector3(sx * 3.87, 0.2, z0 + en / 5.0 * k), Vector3.RIGHT, Vector3.BACK, 0.26, rn.randf_range(1.6, 3.2), en / 5.0)
+		ag.mesh_ekle(self, mat, "GedikBeden37o")
 	var tas: Array = []
 	for i in 22:
 		var tx := (1.0 if i % 2 == 0 else -1.0) * rn.randf_range(1.9, 3.6)
@@ -1408,7 +1407,13 @@ func _stockade() -> void:
 	cam.cone_deg = 7.0
 	cam.shutter.connect(func():      # deklanşöre hemen basılsa da baskıda yüzü seçilir ve ortadadır
 		player.face(target.global_position - Vector3(0, 0.1, 0))
-		player._fov_to(0.17, 0.01))
+		player._fov_to(0.17, 0.01)
+		for k in player.kalkan.get_children():      # "Sana nişan alıyor!" yazısı kâğıda, Giustiniani'nin üstüne düşüyordu
+			if k is CanvasLayer:
+				(k as CanvasLayer).visible = false
+				get_tree().create_timer(0.4, false).timeout.connect(func():
+					if is_instance_valid(k):
+						(k as CanvasLayer).visible = true))
 	cam.taken.connect(func(path: String):
 		_photo = path
 		hud.bark("SPK_NIHAT", "D37O_N_PHOTO_OK", 3.0))
@@ -1436,6 +1441,10 @@ func _stockade() -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		_stockade_objective()
+		_yer_t -= dt
+		if _yer_t <= 0.0:
+			_yer_t = 0.4
+			_yer_ac()
 		_dibinde_dur(dt)
 		if t >= STOCKADE_TIME:
 			_ekip_soker(dt)
@@ -2015,6 +2024,7 @@ func _kilic_uzat() -> void:
 	if not is_instance_valid(_tkilic):
 		turgut.equip("axe")
 		return
+	turgut.set_meta("veriyor", true)
 	if not GameState.autotest:
 		var d := turgut.global_position - player.global_position
 		d.y = 0.0
@@ -2031,6 +2041,7 @@ func _kilic_uzat() -> void:
 	Audio.sfx("sword_clash", -14.0, 1.6)
 	get_tree().create_timer(0.6 if not GameState.autotest else 0.05, false).timeout.connect(func():
 		if is_instance_valid(turgut):
+			turgut.remove_meta("veriyor")
 			turgut.equip("axe")
 			if GameState.autotest:
 				turgut.emote("swing")
@@ -2735,6 +2746,44 @@ func _yerine_don(who: Node3D, hedef: Vector3, bak: Vector3) -> void:
 		await Stage.walk_on_ground(who, hedef, _floor_y, 3.0, bak)
 
 
+## Bölükten biri oyuncunun burnunun dibinde durup yüzüyle görüşü kapatmaz: önde 1,9 m'den yakınsa yanına açılır
+## (dövüşenler, yürüyenler, ipçiler sayılmaz)
+var _yer_t := 0.0
+
+func _yer_ac() -> void:
+	if GameState.autotest or sur.eski_mi:
+		return
+	var p := player.global_position
+	var ileri := -player.camera.global_basis.z
+	ileri.y = 0.0
+	if ileri.length() < 0.1:
+		return
+	ileri = ileri.normalized()
+	var yan := ileri.cross(Vector3.UP)
+	var bolukten: Array = [turgut, squad[3], squad[4], squad[5]]
+	var son_z := float(sur.teras()["z1"]) - 0.7
+	for who: Node3D in bolukten:
+		if not _ayakta(who) or not who.visible or who.get_parent() is Duelist \
+				or ["stage_walk", "geciyor", "devir_donuyor", "veriyor"].any(func(m: String) -> bool: return who.has_meta(m)):
+			continue
+		var v := (who.global_position - p) * Vector3(1, 0, 1)
+		if v.length() > 1.9 or v.dot(ileri) < v.length() * 0.1:
+			continue
+		var y := 1.0 if v.dot(yan) >= 0.0 else -1.0
+		for a: Vector2 in [Vector2(y * 2.6, 1.0), Vector2(y * 2.4, -0.8), Vector2(-y * 2.6, 1.0), Vector2(-y * 2.4, -0.8)]:
+			var q := p + yan * a.x + ileri * a.y
+			if absf(q.x) > 5.2 or q.z > son_z or q.z < BARREL_Z + 2.6:
+				continue
+			q.y = _floor_y(q.x, q.z)
+			if absf(q.y - who.global_position.y) > 1.1 or (bolukten + _haulers).any(func(b: Node3D) -> bool:
+					return b != who and is_instance_valid(b) and Vector2(b.global_position.x - q.x, b.global_position.z - q.z).length() < 0.9):
+				continue
+			if who is Soldier:
+				(who as Soldier).pose = "stand"
+			Stage.walk_on_ground(who, q, _floor_y, 2.6, _barikat_orta() + Vector3(0, 1.4, 0))
+			return
+
+
 ## Silahsız ipçiler dövüşün içinde durmaz: gedikle oyuncu arasındaki çizgiden uzakta, terasın ucunda çömelip beklerler
 func _isci_sakla() -> void:
 	var z := (float(sur.teras()["z1"]) - 0.7) if not sur.eski_mi else SPOT_Z + 3.0
@@ -2757,6 +2806,7 @@ func _isci_sakla() -> void:
 				Stage.walk_on_ground(s, q, _floor_y, 3.4, _barikat_orta() + Vector3(0, 1.4, 0))
 			elif s.rig and s.rig.activity == "":
 				s.rig.activity = "crouch"
+		_yer_ac()
 		await get_tree().create_timer(0.7, false).timeout
 	for s in _haulers:
 		if is_instance_valid(s) and s.rig and s.rig.activity == "crouch":

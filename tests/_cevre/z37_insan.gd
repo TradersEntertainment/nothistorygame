@@ -154,9 +154,31 @@ func _kalas() -> void:
 	await o.kare("gecis")
 
 
+## Terasın solunda (−8, 21 dolayı) turuncu-siyah lekeli bir öbek görünüyordu: çevredeki ağların adı ve yolu yazılır
+func _leke_ara() -> void:
+	for n: Node in o.get_tree().current_scene.find_children("*", "GeometryInstance3D", true, false) if o.get_tree().current_scene else ch.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		if not g.is_visible_in_tree():
+			continue
+		var kutu: AABB = g.global_transform * g.get_aabb()
+		if g is MultiMeshInstance3D:
+			var mm := (g as MultiMeshInstance3D).multimesh
+			if mm == null or mm.mesh == null:
+				continue
+			for i in mm.instance_count:
+				var q: Vector3 = (g.global_transform * mm.get_instance_transform(i)).origin
+				if absf(q.x + 7.5) < 2.6 and absf(q.z - 20.8) < 2.2 and q.y < -1.5:
+					print("LEKE cok %s ag=%s yer=%s kutu=%s" % [str(g.get_path()).right(110), mm.mesh.resource_path, q.snapped(Vector3.ONE * 0.1), mm.mesh.get_aabb().size.snapped(Vector3.ONE * 0.01)])
+					break
+		elif kutu.size.length() < 6.0 and kutu.get_center().distance_to(Vector3(-7.5, -3.5, 20.8)) < 3.0:
+			var ag: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else null
+			print("LEKE tek %s ag=%s yer=%s boy=%s" % [str(g.get_path()).right(110), ag.resource_path if ag else "", kutu.get_center().snapped(Vector3.ONE * 0.1), kutu.size.snapped(Vector3.ONE * 0.01)])
+
+
 func _barikat() -> void:
 	await o.evre(["stockade"], 30.0)
 	await o.git(Vector3(ch.PLANK_X + 3.0, 0, 21.0), 12.0, true, 1.0)
+	_leke_ara()
 	await o.git(Vector3(0.3, 0, ch.SPOT_Z), 20.0, true, 0.8)
 	await o.bak(ch.giust.global_position + Vector3(0, 1.4, 0), 0.8)
 	await o.kare("on")
