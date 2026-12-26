@@ -60,7 +60,8 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	var steam := Vfx.steam(c, Vector3(0, 1.5, 0))
 	# Başında iki adam: biri kazanı karıştırır, biri devirme kolunda bekler
 	# Ocak ve kazan katı (sur yolunda içinden yürünüyordu); başındaki iki adamın yeri dışında kalır
-	var sb := Props.solid(c, Vector3(1.0, 1.4, 0.9), Vector3(0, 0.7, 0.1), Color.WHITE)
+	# (en 1,3: dövüşürken yanına sıkışan oyuncunun gözü kazanın içine giriyordu)
+	var sb := Props.solid(c, Vector3(1.3, 1.4, 0.9), Vector3(0, 0.7, 0.1), Color.WHITE)
 	sb.get_child(0).visible = false
 	sb.set_meta("no_climb", true)
 	var stir := Garrison.man(c, Vector3(-1.02, 0, -0.34), PI * 0.4, seed + 1, "", "stir")
@@ -988,6 +989,25 @@ func _is_izle(delta: float) -> void:
 
 
 ## Onarım ekibini gösterir / gizler (giriş konuşmasında kameranın önünden geçmesinler; iş başlayınca çıkarlar).
+## Dövüş gediğe girince taşıyıcılar yükleriyle depoya geri koşar, orada siner; bitince işlerine dönerler (silahsız adamlar,
+## Niko da, kılıçların arasından yük taşıyordu)
+var cekil := false
+
+func geri_cek(on: bool) -> void:
+	cekil = on
+	for c: Dictionary in crew:
+		var p: Person = c["node"]
+		if not is_instance_valid(p):
+			continue
+		var t := float(c["t"])
+		if on and t > 0.03 and t < 0.5:
+			c["t"] = 1.0 - t      # şeritte aynı yer, dönüş yarısı
+		elif not on and c.has("cekik"):
+			c.erase("cekik")
+			c["t"] = 0.0
+			p.set_activity("carry")
+
+
 func set_crew_active(on: bool) -> void:
 	for c: Dictionary in crew:
 		var p: Node3D = c["node"]
@@ -1114,8 +1134,14 @@ func _update_crew(delta: float) -> void:
 		var p: Person = c["node"]
 		if not is_instance_valid(p) or not p.visible:
 			continue
+		if p.rig and p.rig.activity == "crouch":
+			continue          # top atışında çömelmiş: çömelik kaymaz
 		var t_old: float = c["t"]
-		var nt := fmod(float(c["t"]) + delta * float(c["speed"]), 1.0)
+		if cekil and (t_old <= 0.03 or t_old >= 0.985):
+			c["cekik"] = true
+			p.set_activity("crouch")
+			continue
+		var nt := fmod(float(c["t"]) + delta * float(c["speed"]) * (2.2 if cekil else 1.0), 1.0)
 		if _gap(hud, c, c["t"]) < 1.0:
 			# Konuşmanın görüş çizgisinde kalmış (replik başlarken görünmüyordu ya da yolu kapalıydı): hızla çizgiden çıkar
 			nt = fmod(float(c["t"]) + delta * float(c["speed"]) * 6.0, 1.0)
@@ -1169,8 +1195,27 @@ func _update_crew(delta: float) -> void:
 			c["off"] = off * 0.5
 			continue
 		p.position = base
+		if not cekil:
+			_yuk_hali(p, ph < 0.5)
 		var dir := (b - a) if ph < 0.5 else (a - b)
 		p.rotation.y = lerp_angle(p.rotation.y, atan2(dir.x, dir.z), clampf(delta * 6.0, 0.0, 1.0))
+
+
+## Taşıyıcı yükünü gedikte bırakır, depoya boş döner, orada yenisini alır (bütün gece aynı dolu fıçıyı gezdiriyordu).
+## Yük gizlenir, silinmez: evre başa dönünce yine elinde (18. bölümün taşıyıcıları gibi).
+func _yuk_hali(p: Person, dolu: bool) -> void:
+	if not is_instance_valid(p._carried) or p._carried.visible == dolu:
+		return
+	p._carried.visible = dolu
+	if dolu:
+		if p.has_meta("omuz_yuk"):
+			p.set_meta("shoulder_load", true)
+		p.set_activity("carry")
+	else:
+		if p.has_meta("shoulder_load"):
+			p.set_meta("omuz_yuk", true)
+			p.remove_meta("shoulder_load")
+		p.set_activity("")
 
 
 ## a'dan b'ye gövde hizasında (1 m) görünen bir katı var mı (karakterler sayılmaz)
