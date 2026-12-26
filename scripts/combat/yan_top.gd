@@ -23,6 +23,8 @@ var bekle := Vector2(5.0, 9.0)
 var zemin := func(_x: float, _z: float) -> float: return 0.0
 var acik := true
 var kenar := 0.0                 # ±1: iki adam da dünyanın bu x yanında durur (öbür yan oyuncunun yoludur); 0: iki yanda
+var atis_is := "crouch"          # atış anında adamların işi ("": ayakta, kenarda bekler)
+var cekil_sn := 0.85             # fitil yanarken çekilme payı (sn)
 var atis := 0
 
 var _ev: Array = []              # adamların iş başındaki yerleri (dünya)
@@ -39,7 +41,7 @@ static func tak(p_kok: Node3D, p_namlu: Node3D, p_adam: Array, opts := {}) -> No
 	n.set("kok", p_kok)
 	n.set("namlu", p_namlu)
 	n.set("adam", p_adam)
-	for k: String in ["agiz", "hedef", "su_y", "bekle", "zemin", "acik", "kenar"]:
+	for k: String in ["agiz", "hedef", "su_y", "bekle", "zemin", "acik", "kenar", "atis_is", "cekil_sn"]:
 		if opts.has(k):
 			n.set(k, opts[k])
 	p_kok.add_child(n)
@@ -207,14 +209,14 @@ func at_simdi(nere: Variant) -> void:
 	var fz := FLAME.tongue(kok.get_parent(), Vector3.ZERO, 0.13, 0.24, 2.2)
 	fz.global_position = namlu.global_transform * Vector3(0, 0.36, -0.75)
 	Audio.sfx_at("fuse_burn", kok, -9.0)
-	await _bekle_sn(0.85)
+	await _bekle_sn(cekil_sn)
 	if is_instance_valid(fz):
 		fz.queue_free()
 	if not _var():
 		return
 	for w in adam:
 		if is_instance_valid(w):
-			Olay.is_ver(w, "crouch")
+			Olay.is_ver(w, atis_is)
 	await _bekle_sn(0.25)
 	if not _var():
 		return

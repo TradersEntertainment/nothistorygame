@@ -203,6 +203,10 @@ static func kiymik(host: Node, yer: Vector3, guc := 1.0) -> void:
 ## Görünen toptan (gemi başı, kıyı topu) atış: ağızda parlama ve duman, uçan gülle ve izi, düştüğü yerde su sütunu
 ## (su_y'nin altında) ya da toprak. Yakındaki askerler siner (DostTepki). Düşünce döner; oyuncuya hasar vermez.
 static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, guc := 0.55, ses_db := -4.0) -> void:
+	# Patlama ve kıymık host'un yerel uzayına kurulur: taşınmış host'ta (ör. Kum Havuzu'na konan top) alev topun uzağında,
+	# havada çıkıyordu. Dünya başlangıcında duran atasına geçilir (host zaten oradaysa değişmez)
+	while not host.global_transform.is_equal_approx(Transform3D.IDENTITY) and host.get_parent() is Node3D:
+		host = host.get_parent()
 	var yon := (hedef - agiz).normalized()
 	Vfx.explosion(host, agiz + yon * 0.8, guc)
 	var kaynak := Node3D.new()

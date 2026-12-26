@@ -656,9 +656,15 @@ func _hazir_bekle() -> void:
 	if ad != "" and not GameState.autotest:
 		hud.card([[ad, 40, Color("f2e6c9")]], 0.1)
 	var t0 := Time.get_ticks_msec()
-	while is_inside_tree() and not _kapaniyor and Time.get_ticks_msec() - t0 < 60000 and not get_tree().get_nodes_in_group(HAZIRLANAN).is_empty():
+	var en_cok := 240000 if GameState.autotest else 60000
+	while is_inside_tree() and not _kapaniyor and Time.get_ticks_msec() - t0 < en_cok and not get_tree().get_nodes_in_group(HAZIRLANAN).is_empty():
 		await get_tree().process_frame
-	if is_inside_tree() and ad != "" and not GameState.autotest:
+	if not is_inside_tree():
+		return
+	var kalan := get_tree().get_nodes_in_group(HAZIRLANAN).size()
+	if GameState.autotest:
+		_bak(kalan == 0, "birlikler_hazir sn=%.1f kalan=%d" % [(Time.get_ticks_msec() - t0) / 1000.0, kalan])
+	elif ad != "":
 		hud.clear_card()
 
 

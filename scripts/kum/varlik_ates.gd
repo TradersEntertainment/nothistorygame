@@ -196,7 +196,8 @@ static func _top_ekibi(g: Node3D, a: Dictionary, tohum: int) -> void:
 		p.position = Vector3(1.4 if i == 0 else -1.3, 0, -0.6 if i == 0 else 1.5)
 		p.rotation.y = -PI * 0.5 if i == 0 else PI * 0.5
 		adam.append(p)
-	g.set_meta("top_kurulum", {"kok": t[0], "namlu": nm, "adam": adam, "agiz": float((TOP[tur] as Array)[1]), "menzil": float(a.get("menzil", 80.0)), "ates": bool(a.get("ates", true))})
+	g.set_meta("top_kurulum", {"kok": t[0], "namlu": nm, "adam": adam, "agiz": float((TOP[tur] as Array)[1]), "menzil": float(a.get("menzil", 80.0)), "ates": bool(a.get("ates", true)),
+		"atis_is": String(rol.get("atis_is", "crouch"))})      # dönem rolü: 1815 topçusu çömelmez, kenarda ayakta durur
 
 
 ## KumSahne yerleştirme bitince çağırır (dünya yerleri belli olunca): atış döngüsü başlar. hedef: Callable → Vector3 ya da boş
@@ -212,7 +213,7 @@ static func top_baslat(g: Node3D, hedef: Callable, zemin: Callable) -> Node:
 			var y := nm.global_position + nm.global_basis.z * float(k["menzil"]) * rng.randf_range(0.85, 1.15) + nm.global_basis.x * rng.randf_range(-6.0, 6.0)
 			y.y = float(zemin.call(y.x, y.z)) if zemin.is_valid() else 0.0
 			return y
-	var o := {"agiz": float(k["agiz"]), "hedef": h, "bekle": Vector2(7.0, 13.0)}
+	var o := {"agiz": float(k["agiz"]), "hedef": h, "bekle": Vector2(7.0, 13.0), "atis_is": k["atis_is"], "cekil_sn": 1.5}
 	if zemin.is_valid():
 		o["zemin"] = zemin
 	return YanTop.tak(k["kok"], nm, k["adam"], o)
