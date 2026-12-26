@@ -97,6 +97,7 @@ func _ready() -> void:
 	hud.set_fez(GameState.flags.get("fez", true))
 	hud.set_signal(0)
 	meter = RowMeter.new()
+	meter.sound = ""      # karada (kalas, kök, halat sarma): kürek şapırtısı değil, işin kendi sesi
 	hud.add_child(meter)
 	meter.stroke.connect(func(good: bool): _strokes.append(good))
 	balance = BalanceMeter.new()
@@ -1002,7 +1003,8 @@ func _house_loop() -> bool:
 				var input2 := Input.get_axis("move_left", "move_right")
 				if GameState.autotest:
 					input2 = -signf(bal) * 0.9 if absf(bal) > 0.1 else 0.0
-				bal += (sin(house_left * 2.3) * 0.5 + input2 * 1.4) * dt
+				# İbre kaçtıkça hızlanır (39o'daki gibi): eski hâlinde tuşa hiç basmayan oyuncuda da ortada kalıyordu
+				bal += (sin(house_left * 2.1) * 0.5 + bal * 0.4 + input2 * 1.4) * dt
 				balance.value = bal
 				if absf(bal) >= 1.0:
 					bal = 0.0
@@ -1785,10 +1787,12 @@ func _scaffold_phase() -> void:
 						hud.set_qte("")
 						if good and not (_late() and lashes == 1 and lash_misses == 0):
 							lashes += 1
+							Audio.sfx("cloth", -6.0, 0.85)      # düğüm sıkılır
 							hud.bark("SPK_SOLDIER", "D31O_CARP_KNOT_OK", 2.0)
 							Props.ball(_stage, 0.08, lp + Vector3(0, 0.9, 0.05), Color("b89a6a"), Vector3.ONE, 6)
 						else:
 							lash_misses += 1
+							Audio.sfx("cloth", -8.0, 1.45)      # halat kayar
 							hud.bark("SPK_SOLDIER", "D31O_CARP_KNOT_BAD", 2.0)
 							for r in _rings:
 								if is_instance_valid(r):
