@@ -18,10 +18,14 @@ uniform vec4 renk : source_color = vec4(0.0);
 void fragment() {
 	vec3 c = texture(doku, UV).rgb;
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	float tuy = clamp((0.985 - c.g / max(c.r, 0.001)) / 0.07, 0.0, 1.0) * renk.a;
-	vec3 b = renk.rgb * clamp(pow(l / 0.113, 0.62), 0.12, 2.3);
-	b *= min(1.0, 0.5 / max(max(b.r, b.g), max(b.b, 0.001)));      // kanal kanal kesilince turuncu tüy güneşte neon sarı-yeşil oluyordu
-	b += max(l - 0.3, 0.0) * 0.5;
+	float tuy = max(clamp((0.985 - c.g / max(c.r, 0.001)) / 0.07, 0.0, 1.0), 1.0 - smoothstep(0.02, 0.05, l)) * renk.a;
+	// Çizgi koyu ve kızıl, tüy tek ton, göğüs ak. Parlaklık tavanla kesilince çizgiler siliniyordu; en parlak kanal 0,51'i
+	// geçmez (geçince turuncu güneşte neon sarı-yeşil oluyordu)
+	float g = log2(max(l, 0.004));
+	float a = smoothstep(-6.5, -4.5, g);
+	vec3 r = renk.rgb * min(1.0, 0.69 / max(max(renk.r, renk.g), max(renk.b, 0.001)));
+	vec3 b = r * (0.24 + 0.36 * a + 0.14 * clamp((g + 4.5) / 2.2, 0.0, 1.0)) * mix(vec3(1.0, 0.8, 0.7), vec3(1.0), a);
+	b += max(l - 0.22, 0.0) * 0.7;
 	ALBEDO = min(mix(c * 1.25, b, tuy), vec3(0.7));
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.12;
@@ -50,12 +54,13 @@ static func _kedi_kur() -> bool:
 static func _kedi_boya(p: Color, renk: Color) -> Color:
 	var c := p.srgb_to_linear()
 	var l := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-	var tuy := clampf((0.985 - c.g / maxf(c.r, 0.001)) / 0.07, 0.0, 1.0) if renk.a > 0.0 else 0.0
+	var tuy := maxf(clampf((0.985 - c.g / maxf(c.r, 0.001)) / 0.07, 0.0, 1.0), 1.0 - smoothstep(0.02, 0.05, l)) if renk.a > 0.0 else 0.0
 	var h := renk.srgb_to_linear()
-	var k := clampf(pow(l / 0.113, 0.62), 0.12, 2.3)
-	k *= minf(1.0, 0.5 / maxf(maxf(h.r, h.g) * k, maxf(h.b * k, 0.001)))
-	var e := maxf(l - 0.3, 0.0) * 0.5
-	return Color(minf(lerpf(c.r * 1.25, h.r * k + e, tuy), 0.7), minf(lerpf(c.g * 1.25, h.g * k + e, tuy), 0.7), minf(lerpf(c.b * 1.25, h.b * k + e, tuy), 0.7)).linear_to_srgb()
+	var g := log(maxf(l, 0.004)) / log(2.0)
+	var a := smoothstep(-6.5, -4.5, g)
+	var k := (0.24 + 0.36 * a + 0.14 * clampf((g + 4.5) / 2.2, 0.0, 1.0)) * minf(1.0, 0.69 / maxf(maxf(h.r, h.g), maxf(h.b, 0.001)))
+	var e := maxf(l - 0.22, 0.0) * 0.7
+	return Color(minf(lerpf(c.r * 1.25, h.r * k + e, tuy), 0.7), minf(lerpf(c.g * 1.25, h.g * k * lerpf(0.8, 1.0, a) + e, tuy), 0.7), minf(lerpf(c.b * 1.25, h.b * k * lerpf(0.7, 1.0, a) + e, tuy), 0.7)).linear_to_srgb()
 
 
 static func _kedi_renk(uv: PackedVector2Array, renk: Color, im: Image = null) -> PackedColorArray:

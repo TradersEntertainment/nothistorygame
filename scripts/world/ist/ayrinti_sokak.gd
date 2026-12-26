@@ -339,7 +339,89 @@ func bekleyen() -> int:
 	return _kuyruk.size()
 
 
+## SOKAK KEDİSİ: uzaktan pişmiş ağ (hücre başına tek çizim), oyuncu 6 m'ye girince yerine dokulu, canlı kedi geçer
+## (canli_hayvan.gd: oturur, yaklaşınca kalkıp bakar). Aynı anda en çok iki canlı kedi
+const KEDI_YAKIN := 6.0
+const KEDI_H := 0.26        # pişmiş kediyle aynı boy (canli_kit tanım)
+var _kediler := {}          # Vector2i(48 m) → [MultiMesh, [yer (dünya)…]]
+var _kedi_canli := {}       # "hücre|sıra" → Node3D
+var _kedi_t := 0
+
+
+func _kedi_kur(k: Vector2i, cen: Vector3, host: Node3D) -> void:
+	var yer: Array[Transform3D] = []
+	for e: Array in _hucre[k]:
+		if String(e[0]) == "kedi":
+			yer.append(e[1])
+	if yer.is_empty():
+		return
+	var t := _ag("kedi")
+	if (t[0] as PackedVector3Array).is_empty():
+		return
+	if not _mesh.has("kedi_ag"):
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = t[0]
+		arr[Mesh.ARRAY_NORMAL] = t[1]
+		arr[Mesh.ARRAY_COLOR] = t[2]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(0, CharKit.vc_mat(false))
+		_mesh["kedi_ag"] = [am]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _mesh["kedi_ag"][0]
+	mm.instance_count = yer.size()
+	for i in yer.size():
+		mm.set_instance_transform(i, Transform3D(yer[i].basis, yer[i].origin - cen))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Kediler"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = ORTA
+	mi.visibility_range_end_margin = 4.0
+	for a: String in ["no_walk", "soft", "birlik_yok"]:
+		mi.set_meta(a, true)
+	host.add_child(mi)
+	_kediler[k] = [mm, yer]
+
+
+func _kedi_adim(cp: Vector3) -> void:
+	_kedi_t += 1
+	if _kedi_t % 12 != 0:
+		return
+	for ad: String in _kedi_canli.keys():
+		var e: Array = _kedi_canli[ad]
+		if (e[2] as Transform3D).origin.distance_to(cp) > KEDI_YAKIN + 1.5 or not _kurulu.has(e[0]):
+			if _kediler.has(e[0]) and _kurulu.has(e[0]):
+				var cen := Vector3((e[0].x + 0.5) * HUCRE, 0.0, (e[0].y + 0.5) * HUCRE)
+				(_kediler[e[0]][0] as MultiMesh).set_instance_transform(e[1], Transform3D((e[2] as Transform3D).basis, (e[2] as Transform3D).origin - cen))
+			(e[3] as Node).queue_free()
+			_kedi_canli.erase(ad)
+	if _kedi_canli.size() >= 2:
+		return
+	var c0 := Vector2i(floori(cp.x / HUCRE), floori(cp.z / HUCRE))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := c0 + Vector2i(dx, dz)
+			if not _kediler.has(k) or not _kurulu.has(k):
+				continue
+			var yer: Array = _kediler[k][1]
+			for i in yer.size():
+				var xf: Transform3D = yer[i]
+				var ad := "%s|%d" % [k, i]
+				if xf.origin.distance_to(cp) > KEDI_YAKIN or _kedi_canli.has(ad):
+					continue
+				var n: Node3D = load("res://scripts/npc/canli_hayvan.gd").kur(doku, xf.origin, {"tur": "kedi", "gez": 0.0, "yon": rad_to_deg(xf.basis.get_euler().y) + 180.0, "H": KEDI_H * xf.basis.get_scale().x})
+				if n == null:
+					return
+				(_kediler[k][0] as MultiMesh).set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+				_kedi_canli[ad] = [k, i, xf, n]
+				return
+
+
 func akis(cp: Vector3, butce_us: int) -> void:
+	_kedi_adim(cp)
 	if Vector2(cp.x - _son.x, cp.z - _son.z).length() > 12.0:
 		_son = cp
 		_kuyruk.clear()
@@ -362,6 +444,7 @@ func akis(cp: Vector3, butce_us: int) -> void:
 			if d > SIL:
 				(_kurulu[k] as Node).queue_free()
 				_kurulu.erase(k)
+				_kediler.erase(k)
 		_kati_adim(c0)
 	var t0 := Time.get_ticks_usec()
 	while not _kuyruk.is_empty() and Time.get_ticks_usec() - t0 < butce_us:
@@ -460,7 +543,7 @@ func _hucre_kur(k: Vector2i) -> void:
 		var cc := PackedColorArray()
 		var o := 0      # uzakta da öğenin kendi gövdesi (sınır kutusu değil; hücre başına tek çizim)
 		for i in (_hucre[k] as Array).size():
-			if uzak == 0 and modelli.has(i):
+			if uzak == 0 and (modelli.has(i) or String(_hucre[k][i][0]) == "kedi"):
 				continue
 			var e: Array = _hucre[k][i]
 			var t: Array = _ag(String(e[0]))
@@ -493,5 +576,6 @@ func _hucre_kur(k: Vector2i) -> void:
 		mi.set_meta("no_walk", true)
 		mi.set_meta("soft", true)
 		host.add_child(mi)
+	_kedi_kur(k, cen, host)
 	_kurulu[k] = host
 	stats["kurulan"] = int(stats.get("kurulan", 0)) + 1

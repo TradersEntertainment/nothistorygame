@@ -24,6 +24,7 @@ const UZAK := 45.0            # bundan uzakta düşünmez (m)
 const GEL_DUR := 1.2          # "gel": kişiye bu kadar kala durur
 const BIKMA := Vector2(7.0, 14.0)      # ilgisi: sürer, sonra dinlenir (sn)
 const DONUS := 3.5            # rad/sn
+const YER_ARA: Array[float] = [0.0, 0.4, 0.8, 1.3, 2.0]      # konduğu yer doluysa çevresinde aranan uzaklıklar (m)
 
 var ayar := {}
 var govde: Node3D             # kedi_ikili, dort_ayak ya da HayvanModel
@@ -96,10 +97,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	if ev == Vector3.INF:      # ilk fizik karesi: ayağını yere bas
-		var z: float = _pes._zemin(global_position, 0.6, 1.5)
-		if not is_nan(z):
-			global_position.y = z
+	if ev == Vector3.INF:      # ilk fizik karesi: ayağını yere bas, yeri doluysa yanına kay
+		global_position = _bos_yer(global_position)
 		ev = global_position
 	var kam := get_viewport().get_camera_3d()
 	var goz := kam.global_position if kam else Vector3(1e6, 0, 1e6)
@@ -116,6 +115,20 @@ func _physics_process(delta: float) -> void:
 		_ses_t = float(ayar["ses_ara"]) * randf_range(0.7, 1.6)
 		if String(ayar["ses"]) != "" and uz < 22.0:
 			Audio.sfx_at(String(ayar["ses"]), self, -10.0, randf_range(0.92, 1.1))
+
+
+## Verilen yere en yakın boş ve basılır yer (duvarın, fıçının içine konan hayvan dışarı çıkar); yoksa verilen yer
+func _bos_yer(p: Vector3) -> Vector3:
+	for u: float in YER_ARA:
+		for i in (1 if u == 0.0 else 12):
+			var y := p + Vector3(u, 0, 0).rotated(Vector3.UP, TAU * i / 12.0)
+			var z: float = _pes._zemin(y, 0.6, 1.5)
+			if is_nan(z):
+				continue
+			y.y = z
+			if not _pes._dolu(y) and not _kisi(y):
+				return y
+	return p
 
 
 ## Ne yapacağını seçer: önce yaklaşana tepki, yoksa kendi işi

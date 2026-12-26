@@ -3,8 +3,6 @@ extends RefCounted
 ## Sözler yalnız sesi hazır repliklerden; sessiz olay el hareketi, eşya ve ortam sesiyle anlatılır. Fetihten sonra şaka yok.
 ## Yeni olay: TABLO'ya satır + kur() dalı + tik() dalı (gerekirse istem/etkilesim). Yerel +Z yola (gelen oyuncuya) bakar.
 
-const CK := preload("res://scripts/world/ist/canli_kit.gd")
-const KH := preload("res://scripts/npc/kucuk_hayvan.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
 
 ## r: boş ve düz olması gereken yarıçap · yol: yürüyenlerin en kısa yolu (m) · gece false: yalnız gündüz · tur: aynı tür art arda gelmez
@@ -472,16 +470,13 @@ static func _kedi_kur(m: Node3D, o: Olay) -> void:
 		yer.y = m.zemin(yer)
 	var n := Node3D.new()
 	n.name = "Kedi"
-	var kit: Dictionary = CK.dugum("kedi", {"renk": Color("d8843a"), "lod": 0, "birlestir": ["kulak"], "golge": false})
-	var yuruyen: Node3D = kit["root"]
-	yuruyen.visible = false
-	n.add_child(yuruyen)
-	var otur := KH.kedi_dugum(0.26, Color("d8843a"))
-	if otur:
-		n.add_child(otur)
+	var ikili: Node3D = preload("res://scripts/npc/kedi_ikili.gd").yeni(0.26, Color("d8843a"), true)
+	if ikili:
+		ikili.ayakta.kendi_hizi = true
+		n.add_child(ikili)
 	m.ekle(o, n, yer)
 	n.rotation.y = randf() * TAU
-	o.v.merge({"kedi": n, "yuruyen": yuruyen, "otur": otur, "p": kit["p"]})
+	o.v.merge({"kedi": n, "ikili": ikili})
 	o.govde.append(n)
 
 
@@ -833,19 +828,8 @@ static func _t_kedi(m: Node3D, o: Olay, dt: float) -> void:
 				o.v["zipla"] = o.t
 			if o.v.has("zipla") and o.t - float(o.v["zipla"]) < 2.42:
 				c.position.y = float(o.v["y0"]) + absf(sin((o.t - float(o.v["zipla"])) * 5.2)) * 0.18
-	var ot = o.v["otur"]
-	if ot:
-		(ot as Node3D).visible = not yurur
-		(o.v["yuruyen"] as Node3D).visible = yurur
-	else:
-		(o.v["yuruyen"] as Node3D).visible = true
-	if yurur:
-		var p: Dictionary = o.v["p"]
-		for i in 4:
-			if p.has("b%d" % i):
-				(p["b%d" % i] as Node3D).rotation.x = sin(o.t * 13.0 + (0.0 if i in [0, 3] else PI)) * 0.42
-		if p.has("kuyruk"):
-			(p["kuyruk"] as Node3D).rotation.z = sin(o.t * 6.0) * 0.3
+	if o.v["ikili"]:
+		o.v["ikili"].otursun = not yurur
 
 
 static func _t_hamal(m: Node3D, o: Olay, dt: float) -> void:

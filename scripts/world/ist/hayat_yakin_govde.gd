@@ -276,8 +276,8 @@ static func animal(kind: String, seed: int) -> Node3D:
 			tur = "esek"
 			opt["takim"] = ["yuk", "yular"]
 	opt["renk"] = fur
-	# Gerçek köpek ve eşek modeli (dort_ayak.gd): yordamsal gövde yakından fareye benziyordu
-	if tur in ["kopek", "esek"] and DortAyak.hazir(tur):
+	# Gerçek köpek, eşek ve kedi modeli (dort_ayak.gd): yordamsal gövde yakından fareye benziyordu
+	if tur in ["kopek", "esek", "kedi"] and DortAyak.hazir(tur):
 		var ko := DortAyak.yeni(tur, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur)["H"]), fur)
 		n.add_child(ko)
 		n.set_meta("hm", ko)

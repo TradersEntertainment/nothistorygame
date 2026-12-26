@@ -101,6 +101,12 @@ static func build(id: String, host: Node3D, k: float = 0.5, lod: int = 0) -> Nod
 	# G30b: öküz, koyun ve at da (model yokken: HAYVAN=0 ya da GIT dışı) canli_kit gövdesi; kutu öküz/koyun kalktı
 	if r[6] == "hayvan" and id in ["kedi", "tavuk", "kopek", "keci", "esek", "okuz", "koyun", "at"]:
 		var CKt = preload("res://scripts/world/ist/canli_kit.gd")
+		if id == "kedi" and lod == 0:      # yakın kedi: dokulu gerçek model, yaklaşınca kalkıp bakar
+			var kd: Node3D = load("res://scripts/npc/canli_hayvan.gd").kur(root, Vector3.ZERO, {"tur": "kedi", "yon": 180.0, "gez": 0.0})
+			if kd:
+				kd.add_to_group("hayvanlar")
+				L.lod = 0
+				return root
 		var mi := MeshInstance3D.new()
 		mi.name = "Canli_" + id
 		var opt := {"poz": "dur"}
