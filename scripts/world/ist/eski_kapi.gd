@@ -315,7 +315,7 @@ func _cevir(p_acik: bool, canli: bool) -> void:
 	if _tw != null:
 		_tw.kill()
 	if canli and is_inside_tree():
-		Audio.sfx("wood_creak", -3.0, 0.62)
+		Audio.sfx("kapi_ahsap", 2.0, 0.87)
 		_tw = create_tween()
 		_tw.tween_method(_yerlestir, 0.0 if acik else 1.0, 1.0 if acik else 0.0, 2.6).set_trans(Tween.TRANS_SINE)
 		if not acik:
