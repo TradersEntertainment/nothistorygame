@@ -45,6 +45,9 @@ var aim_side := 0.7               # ... ve namlu ekseninin bu kadar sağında (b
 var spawn: Array = []             # sahnede görünür karşılığı olmayan malzemeler: bunlar için model konur
 var hoist_prompt := ""            # boş değilse gülle elle taşınmaz: namlu ağzında E basılı tutulur, makara indirir (34o)
 var hoist_time := 2.5
+var gulle_r := 0.0                # taş güllenin yarıçapı (m): elde, havada aynı boy; 0: küçük topun güllesi (elde 13 cm, havada 20 cm)
+var tas_hedef := false            # hedef sur: isabette alevli patlama değil taş kırığı ve kireç tozu (taş gülle patlamaz)
+var usta_bekle: Callable          # usta nişanı alırken, ateşten önce: bölüm ustayı topa yürütür, oyuncunun çekilmesini bekler (await)
 var ram_needed := RAM_GOOD        # tokmakta gereken iyi vuruş (34o: büyük gülle sıkışırsa 6)
 var on_aim: Callable             # nişana geçilince (ör. siperlik kalkar: sur görünsün)
 var before_fire: Callable         # ateşten hemen önce (ör. Urban'ın topunda ahşap siper kaldırılır)
@@ -70,6 +73,7 @@ var miss_dir := ""                # son gülle hedefe göre: short | long | left
 var aim_mark := true              # nişan alırken hedefin üstünde işaret (33o'da kapalı: hedef yürüyen geminin önü)
 ## Topu yamaklar doldurur (32o: 17o'da fustayı vuran nişancı): adımlar kendiliğinden ilerler, oyuncu yalnız nişan alır
 var helped := false
+var help_kadar := ""             # boş değilse yamaklar yalnız bu adıma kadar doldurur ("ball": barut ve tapa onlardan), gerisi oyuncunun
 var on_help: Callable             # (adım): bölüm yamakları canlandırır; doldurma bitince "aim" ile çağrılır
 var help_from := Vector3.INF      # yamağın malzemeyi uzattığı yer (dünya)
 const HELP_T := {"powder": 1.6, "wad": 0.9, "ball": 1.2, "ram": 1.6}
@@ -296,7 +300,7 @@ func step_index() -> int:
 ## Şu anki adımın açıklaması (GunDrill ekranda gösterir).
 func hint() -> String:
 	if helped and state in ITEMS + ["ram"]:
-		return tr("UI_CREW_GO_AIM")
+		return tr("UI_CREW_GO_AIM" if help_kadar == "" else "UI_CREW_TAKE_" + help_kadar.to_upper())
 	match state:
 		"powder", "wad", "ball":
 			if state == "ball" and hoist_prompt != "":
@@ -317,7 +321,7 @@ func hint() -> String:
 
 func _spot() -> Vector3:
 	if helped and state in ITEMS + ["ram"]:
-		return aim_spot
+		return aim_spot if help_kadar == "" else supplies.get(help_kadar, aim_spot)
 	match state:
 		"powder", "wad", "ball":
 			if state == "ball" and hoist_prompt != "":
@@ -496,7 +500,11 @@ func _take(item: String) -> void:
 		_two_hands = true
 		if item == "ball":
 			_held.position = Vector3(0.0, -0.32, -0.64)
-			player.hold_both(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), _held)
+			if gulle_r > 0.0:      # büyük taş gülle kucakta: iki kol iki yanında
+				_held.position = Vector3(0.0, -0.3 - gulle_r * 0.75, -0.55 - gulle_r)
+				player.hold_both(Vector3(-gulle_r, 0.02, 0.06), Vector3(gulle_r, 0.02, 0.06), _held)
+			else:
+				player.hold_both(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), _held)
 		else:
 			_held.position = Vector3(0.05, -0.22, -0.8)
 			player.hold_both(Vector3(0, -0.12, 0), Vector3(0, -0.47, 0), _held)
@@ -550,6 +558,12 @@ func _help_step() -> void:
 		n.global_position = help_from if help_from != Vector3.INF else muzzle.global_position + fwd * 1.1 + fwd.cross(Vector3.UP).normalized() * 1.1
 		_surul(n, state)
 	_advance()
+	if state == help_kadar:      # buradan sonrası oyuncunun
+		helped = false
+		_update_marker()
+		if on_help.is_valid():
+			on_help.call(state)
+		return
 	_help_t = float(HELP_T.get(state, 0.0))
 	if state == "ram":
 		ram_good = ram_needed
@@ -663,6 +677,8 @@ func _master_shot() -> void:
 	if _marker:
 		_marker.visible = false
 	await get_tree().create_timer(0.05 if GameState.autotest else 0.9, false).timeout
+	if usta_bekle.is_valid() and not GameState.autotest:
+		await usta_bekle.call()
 	if state != "aim":
 		return
 	_solve_aim()
@@ -840,7 +856,7 @@ func _fire() -> void:
 		tw.tween_property(recoil_node, "position", _rest_root + recoil_node.get_parent().global_basis.inverse() * back, 0.08)
 		tw.tween_property(recoil_node, "position", _rest_root, 1.4).set_trans(Tween.TRANS_SINE)
 	_pred_fire = _predict()[1]
-	_ball = _ball_node(get_parent(), 0.2, Color("2a2624"))
+	_ball = _ball_node(get_parent(), maxf(0.2, gulle_r), Color("2a2624"))
 	_trail_t = 0.0
 	_ball.global_position = muzzle.global_position + d * 0.7
 	_vel = d * speed * power
@@ -969,8 +985,13 @@ func _impact(hit: bool) -> void:
 			Audio.sfx("splash", -2.0)
 		else:
 			# İsabet: kıymık ve toz patlaması, küçük alev
-			Vfx.explosion(get_parent(), p, 0.7)
-			Vfx.dust(get_parent(), p + Vector3(0, 0.5, 0), 1.0)
+			if tas_hedef:
+				var geri := muzzle.global_position - p
+				geri.y = 0.0
+				preload("res://scripts/level/gulle_izi.gd").tas(get_parent(), p, 1.0, geri.normalized() + Vector3(0, 0.6, 0))
+			else:
+				Vfx.explosion(get_parent(), p, 0.7)
+				Vfx.dust(get_parent(), p + Vector3(0, 0.5, 0), 1.0)
 			Audio.sfx("explosion_small", -3.0)
 		# İsabet anı ağır çekimde: güllenin vurduğu yer görülsün
 		Fx.slowmo(0.35, 0.7, 0.4)
@@ -1028,9 +1049,7 @@ func _splash(p: Vector3) -> void:
 ## Karaya düşen gülle: savrulan toprak, ağır küt sesi, yerde krater (kuru ovadan su fışkırıyordu)
 func _toprak(p: Vector3) -> void:
 	last_impact = p
-	Vfx.dust(get_parent(), p + Vector3(0, 0.3, 0), 1.8)
-	Vfx.explosion(get_parent(), p, 0.35)
-	preload("res://scripts/level/karadan_kit.gd").krater(get_parent(), p, 0.85, Color("5a4a34"), int(absf(p.x * 7.0 + p.z * 3.0)))
+	preload("res://scripts/level/gulle_izi.gd").toprak(get_parent(), p, 1.1)      # taş gülle: toprak savrulur, alev yok
 	Audio.sfx("land_thud", 0.0, 0.6)
 	Audio.sfx("explosion_small", -8.0, 0.7)
 
@@ -1232,6 +1251,10 @@ func _item_mesh(item: String) -> Node3D:
 	# G28: yeni modeller açıkken barut torbası, saman tapa ve taş gülle Tripo modeli (aynı kutu, köken ortada)
 	if EsyaModel.acik():
 		EsyaModel.degistir(n, ITEM_MODEL[item][0], ITEM_MODEL[item][1])
+	if item == "ball" and gulle_r > 0.0:
+		for c in n.get_children():
+			if c is Node3D:
+				(c as Node3D).transform = Transform3D(Basis.from_scale(Vector3.ONE * gulle_r / 0.13), Vector3.ZERO) * (c as Node3D).transform
 	for c in n.find_children("*", "GeometryInstance3D", true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n

@@ -1122,7 +1122,9 @@ func fire_flash() -> void:
 
 ## Güllenin gediğe çarpması: toz, taş, sarsıntı.
 func impact(at: Vector3) -> void:
-	Vfx.explosion(self, at, 0.8)
+	# Taş gülle patlamaz: toprağa indiyse toprak savrulur (ateş topu çıkıyordu)
+	if at.y <= 1.2:
+		preload("res://scripts/level/gulle_izi.gd").toprak(self, at, 1.0, false)
 	Vfx.dust(self, at, 1.6)
 	# Taşa çarptıysa (yerin üstünde): yontulmuş taş parçaları ve harç tozu dışarı, ovaya doğru fışkırır
 	if at.y > 1.2:
