@@ -10595,3 +10595,24 @@ UI_OBJ44_BOSIP,İpi yukarı çek: ucunda kova var mı?,Pull the rope up: is the 
 UI_OBJ44_MERDIVEN,İp merdivenden kuyuya tırman,Climb the rope ladder up the well
 UI_OBJ38O_SANCAK,"Batıya, kulelerin üstüne bak: şehirde ne oluyor?","Look west, above the towers: what is happening in the city?"
 UI_OBJ38O_PETRION,İhtiyarların Rumcasını reise çevir: bilen tek sensin,Translate the elders' Greek for the captain: only you know it
+UI_OBJ11_ARA,Tarayıcı boş: ateş başlarına tek tek bak,Scanner is empty: check each campfire
+UI_OBJ11_KOS,Tolga kaçıyor: peşinden koş,Tolga is running: go after him
+UI_OBJ11_KART,Bir şey düşürdü: yerden al,He dropped something: pick it up
+UI_OBJ11_FORM,Formu Tolga'ya uzat: doldurması gerek,Hand Tolga the form: he has to fill it in
+UI_OBJ11_KAC,Kaç: ateşten karanlığa koş,"Run: out of the firelight, into the dark"
+UI_PROMPT11_FORM,[E] Uzat: Form Z-1453,[E] Hand over: Form Z-1453
+UI_PROMPT11_KART,[E] Al: kartvizit,[E] Take: business card
+UI_CH11_ESIK_KAC,kaçış,escape
+UI_CH11_ESIK_BIRAK,bırakır,lets go
+UI_CH11_IZ_TABAN,Lastik taban izi,Rubber sole print
+UI_CH11_IZ_TABAN_ALT,KAUÇUK · 1839'DAN ÖNCE YOK,RUBBER · NOT BEFORE 1839
+UI_CH11_IZ_KART,Kartvizit,Business card
+UI_CH11_IZ_KART_ALT,TOLGA · SİGORTA,TOLGA · INSURANCE
+UI_CH11_IZ_KECI,Keçi izi,Goat tracks
+UI_CH11_IZ_TAVUK,Tavuk izi,Chicken tracks
+UI_CH11_IZ_HAYVAN_ALT,TOLGA'NIN PEŞİNDE,FOLLOWING TOLGA
+UI_OBJ37O_YOKLAMA,Zil gelene dek oklara kalkan tut (C),Shield against arrows until the cymbals (C)
+UI_CLIMB_KISA,Space: duvara tutun · W: yukarı tırman,Space: grab the wall · W: climb up
+UI_CLIMB_KISA_PAD,A: duvara tutun · Sol çubuk: yukarı tırman,A: grab the wall · Left stick: climb up
+UI_OBJ24O_MUTFAK,Kadri'nin mutfağına git: gece çorbası dağıtılacak,Go to Kadri's kitchen: the night soup is to be handed out
+UI_OBJ24O_CALM2,"Kanlı ay askerleri korkuttu: çorba götür, konuş · %d/%d","The blood moon scared the soldiers: bring soup, talk · %d/%d"
