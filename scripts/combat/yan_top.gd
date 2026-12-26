@@ -156,7 +156,15 @@ func _git(w: Node3D, yer: Vector3, bak: Vector3) -> void:
 
 
 ## Adamlar çekilip çömelir, fitil yanar, top atar. Gülle düşünce döner.
-func at_simdi(yer: Vector3) -> void:
+## nere: Vector3 ya da hedefin yerini veren Callable (süren atış beklenirken hedef yol alır; yer sonra okunur)
+func at_simdi(nere: Variant) -> void:
+	while _mesgul and _var():      # süren atışın dönük açısını eski açı sanıyordu: top yan kalıyordu
+		await get_tree().process_frame
+	if not _var():
+		return
+	var yer: Vector3 = (nere as Callable).call() if nere is Callable else nere
+	if yer == Vector3.INF:
+		return
 	_mesgul = true
 	var don0 := kok.rotation.y
 	if not Stage.fast():
