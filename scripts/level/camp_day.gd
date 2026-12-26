@@ -695,7 +695,16 @@ func _build_ground() -> void:
 		var d := Vector2(x, z + 4.0).length()
 		return soil.lerp(Color("76704a"), clampf((d - 40.0) / 40.0, 0.0, 0.6))
 	load("res://scripts/level/zemin.gd").yore("ordugah", self)      # ZEMİN: yöre paleti
-	add_child(LowPoly.solid(LowPoly.terrain(GRID_X0, GRID_X0 + GRID_N * GRID_STEP, GRID_Z0, GRID_Z0 + GRID_N * GRID_STEP, GRID_N, GRID_N, hf, cf)))
+	var arazi := LowPoly.solid(LowPoly.terrain(GRID_X0, GRID_X0 + GRID_N * GRID_STEP, GRID_Z0, GRID_Z0 + GRID_N * GRID_STEP, GRID_N, GRID_N, hf, cf))
+	# Otağ yolundan ve kapının önünden her gün yüzlerce kişi geçer: dal yığını, çalı, taş orada bitmez (ikizler dalın içinde duruyordu)
+	for o: Node in arazi.find_children("ZeminOrtu", "", true, false):
+		var ayar := o.get("ayar") as Dictionary
+		var eski: Callable = ayar.get("tut", Callable())
+		ayar["tut"] = func(x: float, z: float) -> bool:
+			if z > -58.0 and z < -12.0 and absf(x) < (2.8 if z < -42.0 else 1.5):
+				return false
+			return not eski.is_valid() or bool(eski.call(x, z))
+	add_child(arazi)
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

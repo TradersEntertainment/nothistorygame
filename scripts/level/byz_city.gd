@@ -1691,6 +1691,27 @@ func _barricade(d: Dressing, size: Vector3, pos: Vector3) -> void:
 const AYA := Vector3(-14.0, 0, -82.0)
 const ROOF_Y := 16.45     # yürünen çatı = görünen kurşun örtü (Ayasofya._roof_grid)
 
+## Yarım kubbenin ve iki eksedranın katısı görünen kurşun kubbelere uyar (tek büyük kutu boş çatıda görünmez duvar oluyordu)
+func _kubbe_katisi(govde: StaticBody3D, sgn: int) -> void:
+	for c in govde.get_children():
+		if c is CollisionShape3D:
+			(c as CollisionShape3D).disabled = true
+	for k: Array in [[Vector3(0, 0, 9.0), 8.2, 7.38], [Vector3(6.5, 0, 12.9), 3.8, 3.23], [Vector3(-6.5, 0, 12.9), 3.8, 3.23]]:
+		var pts := PackedVector3Array()
+		for i in 24:
+			var o := TAU * i / 24.0
+			var p: Vector3 = k[0] + Vector3(cos(o) * float(k[1]), 0, sin(o) * float(k[2]))
+			if sgn > 0:
+				p.x = maxf(p.x, -8.0)      # güneybatı köşesindeki rampa kulesine taşmaz
+			for y: float in [16.0, 21.0]:
+				pts.append(AYA + Vector3(p.x, y, p.z * sgn) - govde.position)
+		var kab := ConvexPolygonShape3D.new()
+		kab.points = pts
+		var cs := CollisionShape3D.new()
+		cs.shape = kab
+		govde.add_child(cs)
+	govde.set_meta("no_climb", true)
+
 func _build_ayasofya_climb() -> void:
 	# Meydan ve yol zemini (oyun alanı zemini z=-50'de biter)
 	Props.set_pattern(Props.solid(_k, Vector3(60, 0.2, 61), Vector3(-14, -0.1, -80.5), Color.WHITE), Color("fff8ec"), "cobble")
@@ -1722,6 +1743,7 @@ func _build_ayasofya_climb() -> void:
 		var x0 := -8.0 if sgn > 0 else -10.5
 		var hd := Props.solid(_k, Vector3(10.5 - x0, 5.0, 7.6), AYA + Vector3((10.5 + x0) * 0.5, 18.5, sgn * 12.6), Color.WHITE)
 		hd.get_child(0).visible = false
+		_kubbe_katisi(hd, sgn)
 	# Çatının kenarı: saçak korkuluğu (_build_skyline, katı ve görünür)
 	# Galeriye çıkan iç rampa (gerçekteki gibi): güneybatı köşesindeki kulenin içinde, orta ayağın çevresinde dönen
 	# taş rampa. Basamak yok; İmparatoriçe galeriye atla çıkabilirdi. Kapı güney yüzde zeminde; rampa çatı hizasında
