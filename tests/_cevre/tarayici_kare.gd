@@ -174,7 +174,7 @@ func seyir(a: PackedStringArray) -> void:
 		else:
 			Input.action_release("red_button")
 		if hud._choice_box.visible and hud._choice_box.get_child_count() > 0 and fmod(t, 2.0) < dt:
-			hud._choice_made.emit(mini(SEC.get(ad, 0), hud._choice_box.get_child_count() - 1))
+			hud._choice_made.emit(secim(ad, hud))
 		if hud._typing and fmod(t, 0.22) < dt:
 			hud._type_hits += 1
 		# Serbestken konuşana bir kez dönülür (kim, nerede, ne yapıyor görünsün)
@@ -186,8 +186,25 @@ func seyir(a: PackedStringArray) -> void:
 				await bek(0.7)
 				await cek("%s_soz_%s" % [ad, soz])
 		var hd: Variant = hedef(hud)
-		if hd == null and ad == "11hik" and ch.phase == "seek" and t > 12.0 and not pl.frozen:
-			hd = ch.tolga_npc.global_position      # arayış öbür yolda görüldü: doğruca Tolga'ya
+		if ad.begins_with("11"):
+			var ph: String = ch.phase
+			if hd == null and ph == "seek" and t > 9.0 and not pl.frozen and not ch._taraniyor:
+				hd = (ch._izler[ch._iz_no][0] if ch._iz_no < ch._izler.size() else ch.tolga_npc).global_position      # sıradaki ize, sonra Tolga'ya
+			if bitti11(hd):
+				bitis += dt
+				if bitis > 9.0:
+					break
+			# Kaçarken ve kovalarken ileri tuşu ve koşma basılı
+			var kos_: bool = not pl.frozen and hud._objective.text in [tr("UI_OBJ11_KAC"), tr("UI_OBJ11_KOS")]
+			for e: String in ["move_forward", "sprint"]:
+				if kos_ and not Input.is_action_pressed(e):
+					Input.action_press(e)
+				elif not kos_ and Input.is_action_pressed(e):
+					Input.action_release(e)
+			if kos_ and hud._objective.text == tr("UI_OBJ11_KOS") and is_instance_valid(ch.tolga_npc) and ch.tolga_npc.visible:
+				pl.face(ch.tolga_npc.global_position + Vector3(0, 1.2, 0))
+			if kos_:
+				hd = null
 		# Aynı hedefte söz de yokken 40 sn: yol takıldı, sıradakine geçilir
 		var im := "%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", hd, soz]
 		ayni = ayni + dt if im == iz and not hud.line_open else 0.0
@@ -215,6 +232,26 @@ func seyir(a: PackedStringArray) -> void:
 			son = t
 			await cek("%s_%02d_%03d" % [ad, no, int(t)])
 			no += 1
+
+
+func bitti11(_hd: Variant) -> bool:
+	return String(ch._outcome) != ""
+
+
+## Seçimde alınacak satır: sayı (sıra) ya da art arda seçimlerin metin anahtarları
+var _sec_no := 0
+
+func secim(ad: String, hud: Node) -> int:
+	var s: Variant = SEC.get(ad, 0)
+	var dugme: Array = hud._choice_box.get_children().filter(func(c: Node) -> bool: return c is Button and not c.is_queued_for_deletion())
+	if s is Array:
+		var k := tr((s as Array)[mini(_sec_no, (s as Array).size() - 1)]).trim_prefix("⏱ ")
+		_sec_no += 1
+		for i in dugme.size():
+			if (dugme[i] as Button).text.contains(k):
+				return i
+		return 0
+	return mini(int(s), dugme.size() - 1)
 
 
 ## Hedefin yanında, onu gören ve bir şeyin içinde olmayan yer (duvarın dibine düşüyordu)
@@ -291,7 +328,9 @@ func onbir() -> void:
 
 
 const SIC := "C:/oyun/kare/ajan/tarayici/sicil/"
-const SEC := {"14s": 1, "14f": 1, "14i": 1}      # seçimde ilki yerine alınan
+const SEC := {"14s": 1, "14f": 1, "14i": 1, "11birak": 1,
+	"11": ["UI_CH11_ARREST", "UI_CH11_T_HONEST", "UI_CH11_T_INSURANCE", "UI_CH11_T_RUN"],
+	"11kac": ["UI_CH11_ARREST", "UI_CH11_T_HONEST", "UI_CH11_T_RUN"]}      # seçimde ilki yerine alınan
 
 ## Tek açılışta birkaç yol: [bölüm, sonuçlar, bayraklar, seyir ayarı]
 const YOL := {
@@ -304,7 +343,10 @@ const YOL := {
 	"14i": ["14", {13: "13.1"}, {"hn_rel": 1}, "seyir:14i:120:3"],
 	"14y": ["14", {13: "13.1"}, {"nihat_dismissed": true}, "seyir:14y:90:3"],
 	"3": ["3", {}, {}, "seyir:3:330:4"],
-	"11": ["11", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "seyir:11:130:4"],
+	"11": ["11", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "seyir:11:170:3"],
+	"11kac": ["11", {6: "6a.1", 7: "7.1"}, {}, "seyir:11kac:190:3"],
+	"11niko": ["11", {6: "6b.4", 7: "7.1"}, {"niko_friend": true}, "seyir:11niko:150:2.5"],
+	"11birak": ["11", {6: "6a.1", 7: "7.1"}, {"flying_legend": true}, "seyir:11birak:150:3"],
 	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:105:3"],
 	"11yok": ["11", {6: "6a.1", 7: "7.2", 10: "10Z.1"}, {}, "seyir:11yok:60:3"],
 	"7": ["7", {4: "4a.1", 6: "6a.1"}, {}, "seyir:7:120:4"],
@@ -328,11 +370,12 @@ func zincir(ad: String) -> void:
 	for k: int in y[1]:
 		GameState.chapter_outcomes[k] = y[1][k]
 	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate", "tolga_arrested", "nihat_seen", "dossier", "edirne_vlad", "nihat_rulefree", "hn_rel",
-			"nihat_dismissed", "hikmet_fate", "nihat_fate", "world_fixed"]:
+			"nihat_dismissed", "hikmet_fate", "nihat_fate", "world_fixed", "niko_friend", "flying_legend"]:
 		GameState.flags.erase(k)
 	for k: String in y[2]:
 		GameState.flags[k] = y[2][k]
 	var t0 := Time.get_ticks_msec()
+	_sec_no = 0
 	ch = (load("res://scenes/chapter%s.tscn" % y[0]) as PackedScene).instantiate()
 	get_tree().root.add_child(ch)
 	get_tree().current_scene = ch      # hud.spot sahneyi oradan arar

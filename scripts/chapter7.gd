@@ -781,12 +781,10 @@ func _raporu_yaz(metin: String) -> void:
 	var dus := func(m: String) -> void:
 		if is_instance_valid(_kagit):
 			_kagit.text = bas + "\n" + m
-	hud.dizildi.connect(dus)
 	player.face(door.global_position + Vector3(1.3, 1.02, -0.2))
 	player._fov_to(0.7, 0.5)
-	await RaporYaz.yaz(hud, bas, metin, true, 0.03, 0.35)
+	await RaporYaz.yaz(hud, bas, metin, true, 0.03, 0.35, dus)
 	player._fov_to(1.0, 0.5)
-	hud.dizildi.disconnect(dus)
 
 
 func _daktilo_basina() -> void:

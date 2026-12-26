@@ -662,9 +662,7 @@ func _yazdir(metin: String, elle := true) -> void:
 		tw.tween_property(player, "global_position", EGIL, 0.5)
 		await tw.finished
 		await _turn_to(DAKTILO)
-	hud.dizildi.connect(_rapor.yazildi)
-	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), metin, elle, 0.03, 0.3)
-	hud.dizildi.disconnect(_rapor.yazildi)
+	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), metin, elle, 0.03, 0.3, _rapor.yazildi)
 	if yavas:
 		player._fov_to(1.0, 0.5)
 		var tw2 := create_tween().set_trans(Tween.TRANS_SINE)

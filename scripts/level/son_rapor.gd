@@ -47,7 +47,7 @@ static func eski_sayfayi_cikar(b: Node3D) -> void:
 	mi.mesh = m
 
 
-## Başka bir daktilonun kâğıdı (7: sahadaki): eğik düzlemde boş yaprak; dönen yazıya hud.dizildi'nin metni yazılır
+## Başka bir daktilonun kâğıdı (7: sahadaki): eğik düzlemde boş yaprak; dönen yazıya RaporYaz'ın dizdiği metin yazılır
 static func yaprak(ust: Node3D, yer: Vector3, egim: float, olcu: Vector2) -> Label3D:
 	var n := Node3D.new()
 	n.position = yer
