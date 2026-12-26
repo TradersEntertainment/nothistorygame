@@ -25,6 +25,7 @@ const OYNA_ESIK := 0.22        # taşın salınımı bundan azken (rad) indirili
 const STONES := 4
 const CRANE_TIME := 240.0
 const ROW_TIME := 60.0
+const KOLTUK := Vector3(0, 0.24, 2.32)      # Tolga'nın kayıktaki yeri: kıç oturağı (oturur, kendi iki küreği önünde)
 const HOLD_TIME := 40.0
 const WARN_TIME := 75.0
 const SHIP_Z := 170.0
@@ -1166,7 +1167,7 @@ func _kayiga_bin() -> void:
 		if GameState.autotest:
 			break
 		var p := player.global_position
-		hud.set_objective(tr("UI_OBJ33O_KAYIK"), boat.to_global(Vector3(0, 1.4, 1.6)))
+		hud.set_objective(tr("UI_OBJ33O_KAYIK"), boat.to_global(Vector3(0, 1.4, KOLTUK.z)))
 		var yakin := not _fishing and p.y > Bogaz.QUAY_Y - 0.4 and Vector2(p.x - kenar.x, p.z - kenar.z).length() < 2.0
 		hud.set_prompt(tr("UI_PROMPT33O_KAYIK") if yakin else "")
 		if yakin and Input.is_action_just_pressed("interact"):
@@ -1175,10 +1176,12 @@ func _kayiga_bin() -> void:
 	hud.set_objective("")
 	player.frozen = true
 	player.pinned = true
+	player.stow_hands(true)      # telefon, telsiz cepte: iki el kürekte, sonra basamakta (_board sonunda geri gelir)
+	player.sit_view(true)
 	var a := player.global_position
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
-		var b := boat.to_global(Vector3(0, 0.6, 1.6))
+		var b := boat.to_global(KOLTUK)
 		player.global_position = a.lerp(b, k) + Vector3(0, sin(k * PI) * 0.35, 0), 0.0, 1.0, 0.05 if GameState.autotest else 0.9).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	Audio.sfx("land_thud", -8.0, 0.8)
@@ -1218,6 +1221,122 @@ func _build_boat() -> void:
 		for sx: float in [-1.0, 1.0]:
 			pair.append([OarGrip.make_oar(boat, Vector3(sx * 0.82, 0.85, z + 0.5), sx, 0.6, 1.5, 0.03, Vector2(0.42, 0.15), 0.12), "auto"])
 		OarGrip.attach(r, pair)
+	# Tolga'nın kürekleri: pruvaya bakarak oturur, sapları iterek çeker (açık dünyadaki kayıkla aynı ölçü)
+	for sx: float in [-1.0, 1.0]:
+		var o := OarGrip.make_oar(boat, Vector3(sx * 0.74, 0.85, KOLTUK.z - 0.605), sx, 0.64, 1.7, 0.028, Vector2(0.42, 0.15), 0.12)
+		_kurekler.append(o)
+
+
+# ---- oyuncunun kürekleri
+
+## Her karede player ve OarGrip'ten sonra çalışır
+class SonKare:
+	extends Node
+	var is_ := Callable()
+
+	func _init() -> void:
+		process_priority = 101
+
+	func _process(_d: float) -> void:
+		if is_.is_valid():
+			is_.call()
+
+
+const HAZIR := 0.9            # geri alışın sonu: pala havada, burun tarafında, suya girmeye hazır
+var _kurekler: Array[Node3D] = []
+var _kavrama: Array[OarGrip] = []
+var _el_sonra: Node
+var _cek := HAZIR
+var _cek_istek := false
+var _tut_w := 0.0
+
+
+func _kurek_tut() -> void:
+	for o in _kurekler:
+		_kavrama.append(OarGrip.phantom(boat, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, KOLTUK.z - 0.14)), [[o, "auto"]], 0.0, true))
+	_cek = HAZIR
+	_cek_istek = false
+	_tut_w = 0.0
+	_el_sonra = SonKare.new()
+	(_el_sonra as SonKare).is_ = _kurek_elleri
+	add_child(_el_sonra)
+
+
+func _kurek_birak() -> void:
+	if is_instance_valid(_el_sonra):
+		_el_sonra.queue_free()
+	_el_sonra = null
+	for k in _kavrama:
+		if is_instance_valid(k):
+			k.get_parent().queue_free()
+	_kavrama.clear()
+	player.release_both()
+	player.free_hold = Vector3.INF
+	if player.hand:
+		player.hand.visible = true
+
+
+## Her Space bir çekiştir: pala suya girer, çekilir, geri alınır ve hazır bekler. Erken basılırsa geri alış hızlanır.
+func _kurek_adim(dt: float, dinlen: bool) -> void:
+	if is_equal_approx(_cek, HAZIR):
+		if _cek_istek:
+			_cek_istek = false
+			_cek = HAZIR + 0.001
+	else:
+		var once := _cek
+		var hizli := _cek > HAZIR or (_cek_istek and _cek > OarGrip.DRIVE)
+		_cek += dt / RowMeter.PERIOD * (2.4 if hizli else 1.0)
+		if once < HAZIR and _cek >= HAZIR:
+			_cek = HAZIR
+		elif _cek >= 1.0:
+			_cek -= 1.0
+	for k in _kavrama:
+		k.phase = Rig.ROW_REST if dinlen else _cek
+
+
+## Eller sapta (kayik_yol._eller ile aynı): sap görüş dışına çıkınca (yana bakıyor) el bırakır
+func _kurek_elleri() -> void:
+	if _kavrama.size() < 2 or not is_instance_valid(player):
+		return
+	var n: Array = [null, null]
+	var ters := player.camera.global_transform.affine_inverse()
+	for i in 2:
+		var k := _kavrama[i]
+		k._cam_clear_on = false
+		k._cam_clear = 0.0
+		if k.handle_point == Vector3.INF:
+			continue
+		var u := (k.handle_point - k.lock_point).normalized()
+		var p := ters * k.handle_point
+		var y := ters.basis * -u
+		if absf(y.z) > 0.05:
+			p += y * clampf((minf(p.z, -0.36) - p.z) / y.z, 0.0, 0.34)
+		if p.z < -0.74 and p.z > -1.15:
+			p *= 0.74 / -p.z
+		if p.z < -0.28 and p.z > -0.75 and absf(p.x) < 0.5 and p.y > -0.5 and p.y < 0.08:
+			n[i] = [p, (ters.basis * u).normalized()]
+	var iki: bool = n[0] != null and n[1] != null
+	if player.hand:
+		player.hand.visible = iki      # yana bakarken sağ el sapta, görüş dışında: boş el havada durmasın
+	if iki:
+		player.iki_tut(n[0][0], n[0][1], n[1][0], n[1][1])
+		_el_otur(player.free_hand, player._both_l, player._sol_q(player._both_l, -20.0, 30.0, n[0][1]))
+		_el_otur(player.hand, player._both_r, player._sag_q(player._both_r, n[1][1]))
+	else:
+		player.release_both()
+		if n[0] != null:
+			player.sol_tut(n[0][0], n[0][1])
+			_el_otur(player.free_hand, player.free_hold, player._sol_q(player.free_hold, -20.0, 30.0, n[0][1]))
+		else:
+			player.free_hold = Vector3.INF
+	_tut_w = move_toward(_tut_w, 1.0, get_process_delta_time() * 3.0) if n[0] != null else 0.0
+
+
+func _el_otur(el: Node3D, p: Vector3, q: Quaternion) -> void:
+	if el == null or _tut_w <= 0.0:
+		return
+	el.position = el.position.lerp(p, _tut_w)
+	el.quaternion = el.quaternion.slerp(q, _tut_w)
 
 
 ## Akıntıburnu'nun sığ kayaları: kayığın yolunun solunda, akıntının altında (kaya yoktu; "Kayalar!" sözü boş denizde söyleniyordu)
@@ -1247,6 +1366,7 @@ func _row() -> void:
 	player.pinned = true
 	meter.enabled = true
 	_strokes.clear()
+	_kurek_tut()
 	var target := genoa.global_position + Vector3(0, 0, -5.5)       # iskele (sol) bordası
 	var left := ROW_TIME
 	var speed := 0.0
@@ -1273,6 +1393,7 @@ func _row() -> void:
 			meter.press()
 		while _strokes.size() > 0:
 			bos = 0.0
+			_cek_istek = true
 			var good: bool = _strokes.pop_front() or GameState.autotest
 			if good:
 				speed = minf(speed + 2.2, 7.5)
@@ -1327,15 +1448,18 @@ func _row() -> void:
 		boat.global_position += hiz * dt
 		var by := boat.rotation.y
 		boat.rotation.y = lerp_angle(boat.rotation.y, atan2(-dir.x, -dir.z), dt * 2.0)
+		# Kürekçiler Tolga'nın çekişine uyar (kürekler birbirine çarpmaz); Tolga uzun süre çekmezse kendileri çeker
+		var kendi := bos > 5.0
+		_kurek_adim(dt, kendi)
 		for r in _rowers:
 			if r.rig:
-				r.rig.row_phase = OarGrip.meter(meter.phase) if speed > 0.4 else Rig.ROW_REST
+				r.rig.row_phase = OarGrip.meter(meter.phase) if kendi else _cek
 		if left <= 0.0:
 			# Firuz surdan boş barut atar: uyandırma
 			hud.bark("SPK_FIRUZ", "D33O_FZ_LATE", 3.0)
 			Audio.sfx("cannon", -6.0, 1.2)
 			left = ROW_TIME
-		player.global_position = boat.to_global(Vector3(0, 0.6, 1.6))
+		player.global_position = boat.to_global(KOLTUK)
 		player.rotation.y += wrapf(boat.rotation.y - by, -PI, PI)      # bakış oyuncunundur, yalnız kayıkla birlikte döner
 		if t > 240.0:
 			boat.global_position = Vector3(target.x, boat.global_position.y, target.z)
@@ -1372,9 +1496,10 @@ func _board() -> void:
 	# Kayık son metreleri kayarak yanaşır: burnu gemi boyunca döner, kürekler içeri alınır, oyuncunun oturduğu yer merdivenin
 	# dibine gelir (kayık ve oyuncu bir karede 5 m atlıyordu, kayığın burnu gövdenin içindeydi)
 	var ters := absf(wrapf(genoa.rotation.y + PI - boat.rotation.y, -PI, PI)) < PI * 0.5
-	var kayik_yer := lad_local + Vector3(-1.75, 0, 1.6 if ters else -1.6)
+	var kayik_yer := lad_local + Vector3(-1.75, 0, KOLTUK.z if ters else -KOLTUK.z)
 	var kayik_yon := func() -> float: return genoa.rotation.y + (PI if ters else 0.0)
-	var otur := Vector3(0, 0.6, 1.6)
+	var otur := KOLTUK
+	_kurek_birak()
 	_kurek_iceri()
 	var b0 := boat.global_position
 	var r0 := boat.rotation.y
@@ -1390,7 +1515,7 @@ func _board() -> void:
 	Audio.sfx("wood_creak", -8.0, 0.9)
 	boat.create_tween().tween_property(boat, "rotation:z", 0.0, 0.8).from(0.06)
 	_bak_yumusak(genoa.to_global(lad_local + Vector3(0, 2.4, 0)))
-	player.stow_hands(true)      # telsiz cepte: iki el basamaklarda
+	player.sit_view(false)      # ayağa kalkar
 	# Oturduğu yerden merdivene geçer
 	var gec := create_tween()
 	gec.tween_method(func(k: float):
@@ -1437,7 +1562,7 @@ func _board() -> void:
 				var dusus := player.global_position
 				var dt_w := create_tween()
 				dt_w.tween_method(func(k: float):
-					var b := boat.to_global(otur)
+					var b := boat.to_global(otur + Vector3(0, 0.12, 0))      # kayığın tahtasında ayakta
 					player.global_position = Vector3(lerpf(dusus.x, b.x, k), lerpf(dusus.y, b.y, k * k), lerpf(dusus.z, b.z, k)), 0.0, 1.0, 0.05 if GameState.autotest else clampf(sqrt(maxf(0.1, dusus.y - boat.global_position.y - 0.6) * 0.2) + 0.15, 0.3, 1.0))
 				await dt_w.finished
 				Audio.sfx("land_thud", 0.0, 0.8)
@@ -1516,7 +1641,8 @@ func _kurek_iceri() -> void:
 	for o in boat.get_children():
 		if o is Node3D and o.has_meta("inboard"):
 			var tw := (o as Node3D).create_tween()
-			var hedef := Vector3(0.0, -float(o.get_meta("side")) * deg_to_rad(86.0), 0.0)
+			# Tolga'nınkiler daralan kıçta: palalar kayığın içine yatar
+			var hedef := Vector3(0.0, -float(o.get_meta("side")) * deg_to_rad(106.0 if o in _kurekler else 86.0), 0.0)
 			tw.tween_property(o, "quaternion", Quaternion.from_euler(hedef), 0.05 if Stage.fast() else 0.9).set_trans(Tween.TRANS_SINE)
 
 

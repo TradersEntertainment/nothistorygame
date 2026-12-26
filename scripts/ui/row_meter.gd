@@ -44,8 +44,28 @@ func _ready() -> void:
 	offset_bottom = -96.0
 
 
+## Ritim işi iki elledir: gösterge açıkken eldeki telefon, telsiz cebe iner, iş bitince geri gelir (33o'da kürek
+## çekerken elde telefon duruyordu). Player'ın sayacıyla iç içe çalışır: bölümün kendi stow_hands'i bozulmaz.
+var _cepte: Player = null
+var _cep_t := 0.0
+
+func _cebe(delta: float) -> void:
+	if enabled:
+		_cep_t = 0.6      # gösterge bir an kapanıp açılınca (kaçan kütük, uzaklaşan halat) eşya belirip kaybolmasın
+		if not is_instance_valid(_cepte):
+			_cepte = get_tree().get_first_node_in_group("player") as Player
+			if _cepte:
+				_cepte.stow_hands(true)
+	elif is_instance_valid(_cepte):
+		_cep_t -= delta
+		if _cep_t <= 0.0:
+			_cepte.stow_hands(false)
+			_cepte = null
+
+
 func _process(delta: float) -> void:
 	visible = enabled
+	_cebe(delta)
 	if not enabled:
 		return
 	# Altyazı açıkken onun üstüne çıkar (eskiden altyazı kutusunun ortasına çiziliyordu)
