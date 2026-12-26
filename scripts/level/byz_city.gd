@@ -1210,6 +1210,7 @@ func _build_street() -> void:
 	# Meydan: sekizgen havuzlu çeşme, sütun başlığı
 	var fc := Vector3(0, 0, -16.0)
 	_cesme(fc)
+	preload("res://scripts/ses/su_sesi.gd").koy(_k, fc + Vector3(0, 1.2, 0))      # havuz sessiz akıyordu
 	var col := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var cy := CylinderShape3D.new()

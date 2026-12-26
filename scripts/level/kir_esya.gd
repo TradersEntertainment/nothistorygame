@@ -170,6 +170,7 @@ static func pinar(parent: Node3D, at: Vector3, yaw: float, canli: bool, tohum: i
 		Moloz.blok(n, bl, "Goze")
 		Mutfak.kati(n, Vector3(1.6, 0.3, 1.2), Vector3(0, 0.13, 0.12))
 		su_yuzu(n, Vector3(0, 0.17, 0.12), Vector2(0.64, 0.43), Vector2(0.06, -0.28))
+		preload("res://scripts/ses/su_sesi.gd").koy(n, Vector3(0.06, 0.4, 0.0))      # canlı pınar şırıldar (kuru yalak susar)
 		su_seridi(n, [Vector3(0.12, 0.96, -0.50), Vector3(0.10, 0.80, -0.37), Vector3(0.07, 0.48, -0.25), Vector3(0.06, 0.17, -0.17)], 0.17, Vector3(0, 0.25, 0.97))
 		su_seridi(n, [Vector3(0.0, 0.18, 0.50), Vector3(0.02, 0.10, 0.68), Vector3(0.08, 0.035, 0.86), Vector3(-0.06, 0.03, 1.5), Vector3(0.22, 0.028, 2.2)], 0.24, Vector3.UP)
 	else:
