@@ -1160,7 +1160,8 @@ static func _yagmurluk(o: Ofis, xf: Transform3D) -> void:
 		var de := lerpf(lerpf(lerpf(0.052, 0.060, om), 0.068, smoothstep(0.12, 0.35, t)), 0.098, smoothstep(0.40, 1.0, t))
 		var kv := smoothstep(0.22, 1.0, t)
 		var k := 1.0 + kv * (0.10 * sin(a * 6.0 + 0.7) + 0.06 * sin(a * 11.0 + 2.1 + t * 3.0)) + 0.014 * sin(a * 5.0 + t * 16.0)
-		return Vector3(cos(a) * en * k, -t - absf(cos(a)) * 0.05 * om * (1.0 - smoothstep(0.1, 0.3, t)), sin(a) * de * k)
+		var y := -maxf(t, lerpf(0.050, 0.085, minf(t / 0.085, 1.0)))      # yaka kapüşonun dibinde biter
+		return Vector3(cos(a) * en * k, y - absf(cos(a)) * 0.05 * om * (1.0 - smoothstep(0.1, 0.3, t)), sin(a) * de * k)
 	_kabuk(o, xf, govde, 34, 56, func(t: float, v: float) -> Color:
 		if t > 0.972:
 			return g.darkened(0.14)
@@ -1189,13 +1190,13 @@ static func _yagmurluk(o: Ofis, xf: Transform3D) -> void:
 			var bas := smoothstep(0.0, 0.18, t)
 			var rr := lerpf(0.060, 0.054, t) * (1.0 + 0.09 * sin(t * 19.0 + a * 2.0 + s) + 0.05 * sin(a * 3.0 + t * 8.0)) * lerpf(0.12, 1.0, sqrt(bas))
 			rr *= 1.0 - 0.22 * smoothstep(0.90, 0.95, t)
-			var orta := Vector3(s * lerpf(0.150, 0.205 + 0.050 * sin(t * 1.6), sqrt(bas)), -0.095 - t * 0.56, 0.012 * sin(t * 4.0) + 0.035 * t)
+			var orta := Vector3(s * lerpf(0.150, 0.205 + 0.050 * sin(t * 1.6), sqrt(bas)), -0.120 - t * 0.545, 0.012 * sin(t * 4.0) + 0.035 * t)
 			return orta + Vector3(cos(a) * rr * 0.80, 0.0, sin(a) * rr)
 		_kabuk(o, xf, kol, 20, 18, func(t: float, _v: float) -> Color: return g.darkened(0.16 if t > 0.91 else 0.05 + 0.07 * t))
 		# Kapüşon bağcığı ve boncuğu
 		o.boru(xf * Vector3(s * 0.040, -0.066, 0.064), xf * Vector3(s * 0.050, -0.205, 0.082), 0.0028, Color("e8ebee"), "parlak", 6)
 		o.torna(xf * Transform3D(Basis(), Vector3(s * 0.0495, -0.200, 0.082)), [[0.0, -0.012], [0.0070, -0.009], [0.0070, 0.009], [0.0, 0.012]], Color("3a3f46"), 10, "parlak")
-		o.boru(xf * Vector3(s * 0.165, -0.085, 0), xf * Vector3(0, -0.020, 0), 0.010, Color("7a5a38"))
+		o.boru(xf * Vector3(s * 0.120, -0.110, 0), xf * Vector3(0, -0.050, 0), 0.009, Color("7a5a38"))
 	# Kapüşon: ağzı öne ve yukarı bakan yumuşak torba, içi koyu, kenarı kıvrık
 	var kb := Transform3D(Basis(Vector3.RIGHT, -0.45), Vector3(0, 0, -0.030))
 	var kap := func(u: float, v: float, kc: float) -> Vector3:
@@ -1209,7 +1210,7 @@ static func _yagmurluk(o: Ofis, xf: Transform3D) -> void:
 		o.boru(xf * (kap.call(1.0, k / 28.0, 0.985) as Vector3), xf * (kap.call(1.0, (k + 1) / 28.0, 0.985) as Vector3), 0.0065, g.lightened(0.05), "parlak", 7)
 	# Askı çengeli kapüşonun önünden çıkar
 	var ce := Color("b8b4aa")
-	o.boru(xf * Vector3(0, -0.020, 0), xf * Vector3(0, 0.115, 0), 0.004, ce, "parlak", 6)
+	o.boru(xf * Vector3(0, -0.050, 0), xf * Vector3(0, 0.115, 0), 0.004, ce, "parlak", 6)
 	for k in 6:
 		var a0 := PI * (1.0 - k / 6.0 * 1.15)
 		var a1 := PI * (1.0 - (k + 1) / 6.0 * 1.15)
