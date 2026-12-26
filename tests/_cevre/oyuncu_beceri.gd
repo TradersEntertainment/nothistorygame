@@ -795,6 +795,57 @@ func ufuk(dt: float) -> void:
 		b._bak(c.global_position + y * 5.0 + Vector3(0, -0.2, 0), clampf(dt * 2.0, 0.01, 0.2))
 
 
+## Söz dinlerken gözünü bir noktaya dikmez: konuşana, sonra çevredekilere birkaç saniyede bir bakar.
+## Oyunun izin verdiği yerde (donukken yalnız _dialogue_look açıkken); sahne kamerayı kendi çeviriyorsa karışmaz
+var _gz_t := 0.0
+var _gz_yaw := 0.0
+var _gz_pit := 0.0
+var _gz_ana := 0.0
+var _gz_hdf := Vector2.ZERO
+var _gz_son := -9.0
+func goz_gez(dt: float) -> bool:
+	var pl = b.pl
+	if not b.hud.line_open or b.hud.is_choosing() or b.hud._prompt.visible or (pl.frozen and not pl._dialogue_look()):
+		return false
+	var y: float = pl.rotation.y
+	var p: float = pl.camera.rotation.x
+	if b.t - _gz_son > 1.0 or absf(angle_difference(y, _gz_yaw)) > 0.01 or absf(p - _gz_pit) > 0.01:
+		_gz_ana = y      # yeni söz ya da sahne çevirdi: önce sahnenin gösterdiğine bakar
+		_gz_hdf = Vector2(y, clampf(p, -0.25, 0.3))
+		_gz_t = b.t + 3.5
+	elif b.t > _gz_t:
+		_gz_t = b.t + b.rng.randf_range(2.6, 4.6)
+		_gz_hdf = _gz_sec(Vector2(_gz_ana, 0.0))
+	_gz_son = b.t
+	var k := clampf(dt * 2.6, 0.01, 0.3)
+	pl.rotation.y = lerp_angle(y, _gz_hdf.x, k)
+	pl.camera.rotation.x = lerpf(p, _gz_hdf.y, k)
+	_gz_yaw = pl.rotation.y
+	_gz_pit = pl.camera.rotation.x
+	return true
+
+
+func _gz_sec(ana: Vector2) -> Vector2:
+	var goz: Vector3 = b.pl.camera.global_position
+	var ad: Array[Vector2] = []
+	var kon = b.hud.simdiki.get("kisi")
+	for g: String in ["persons", "soldiers", "interact_govde"]:
+		for n: Node in b.get_tree().get_nodes_in_group(g):
+			var d := n as Node3D
+			if d == null or not d.is_visible_in_tree():
+				continue
+			var f := d.global_position + Vector3(0, 0.0 if g == "interact_govde" else 1.5, 0) - goz
+			var a := Vector2(atan2(-f.x, -f.z), clampf(atan2(f.y, Vector2(f.x, f.z).length()), -0.5, 0.4))
+			if f.length() < 1.6 or f.length() > 22.0 or absf(angle_difference(a.x, ana.x)) > 1.2:
+				continue
+			if is_instance_valid(kon) and d == kon and b.rng.randf() < 0.6:
+				return a
+			ad.append(a)
+	if ad.is_empty() or b.rng.randf() < 0.25:
+		return Vector2(ana.x + b.rng.randf_range(-0.6, 0.6), b.rng.randf_range(-0.12, 0.1))
+	return ad[b.rng.randi() % ad.size()]
+
+
 ## Burun buruna durmaz: önünde 1,2 m'den yakın biri varsa bir adım geri çekilir (kareler göğüs düğmeleriyle doluyordu)
 var _ara_sn := 0.0
 var _ara_var := false

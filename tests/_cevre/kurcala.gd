@@ -353,6 +353,8 @@ func _oyna(dt: float) -> void:
 			return
 	_isler(istem, qte)
 	if pl.frozen or pl.is_down:
+		if beceri != null and not pl.is_down:
+			beceri.goz_gez(dt)
 		_yurume_birak()
 		return
 	if (beceri == null or istem == "") and _dovus():
@@ -535,7 +537,8 @@ func _davran(dt: float) -> void:
 		if beceri != null and (hud.is_talking() or t - hedef_t < 8.0):      # işaret yokken konuşanı dinler, bekler
 			_yurume_birak()
 			beceri.ara_ac()
-			beceri.ufuk(dt)
+			if not beceri.goz_gez(dt):
+				beceri.ufuk(dt)
 			return
 		if t > dav_son or dav_yer.distance_to(pl.global_position) < 1.5:      # işaret yok: çevrede dolaşır
 			dav_son = t + 9.0
