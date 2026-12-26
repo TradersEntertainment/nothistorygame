@@ -968,7 +968,7 @@ func _kovalamaca() -> Node3D:
 	_teslim = false
 	var e := level.end_point()
 	var k: Node = Kovalayan.kur(self, _guards, {"kes": Vector3(e.x + KIYI_X[0], 0.0, player.global_position.z), "basla": 1.3, "arali": 0.7,
-		"hiz": 4.1, "kesen_hiz": 4.3, "zemin": _kum_y, "engel": 1, "gor": 14.0})
+		"hiz": 4.1, "kesen_hiz": 4.3, "zemin": func(x: float, z: float) -> float: return _alcak_ust(Vector3(x, 0.0, z), _kum_y(x, z)), "engel": 1, "gor": 14.0})
 	var tutan := [null]
 	k.yakaladi.connect(func(kim: Node3D) -> void: tutan[0] = kim)
 	var t := 0.0
@@ -1011,6 +1011,11 @@ func _kacis_botu(t: float) -> void:
 	var e := level.end_point()
 	var q := player.global_position
 	var hedef := Vector3(e.x + KIYI_X[0] + 1.0, q.y, q.z)
+	for dz: float in [1.0, 1.9, 2.8, 0.2, -0.6, -1.4]:      # oyuncu gibi kuru kumdan koşar (sığ su yavaşlatır)
+		var p := Vector3(q.x - 3.0, q.y, e.z + dz)
+		if _hat_bos(q, p):
+			hedef = p
+			break
 	for g in _guards:
 		var v := g.global_position - q
 		if v.x < 0.5 and v.x > -7.0:
@@ -1039,7 +1044,19 @@ func _kara_adim(delta: float) -> void:
 			_son_kuru = Vector3(q.x, y, q.z)
 	var derin := level.water_y - y
 	player.speed_mult = lerpf(1.0, 0.5, smoothstep(0.1, 0.8, derin))
+	y = _alcak_ust(q, y, Vector3(player.velocity.x, 0.0, player.velocity.z).normalized() * 0.42)
 	player.global_position = Vector3(q.x, move_toward(q.y, y + 0.03, delta * 3.5), q.z)
+
+
+## Yolun üstündeki alçak şeye (iskelenin rampası, kalas) koşarken basılır: kaçan, dizinden alçak iskeleye toslayıp kalıyordu
+func _alcak_ust(q: Vector3, y: float, ileri := Vector3.ZERO) -> float:
+	var uz := get_world_3d().direct_space_state
+	for p: Vector3 in [q, q + ileri]:
+		var r := PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 0.55, p.z), Vector3(p.x, y + 0.02, p.z), 1, [player.get_rid()])
+		var h := uz.intersect_ray(r)
+		if not h.is_empty() and (h["normal"] as Vector3).y > 0.7 and not hud._is_person_part(h["collider"]):
+			y = maxf(y, (h["position"] as Vector3).y)
+	return y
 
 
 ## Kumsalda basılan yer: çardağın damı, kayığın üstü gibi yüksek örtüler zemin sayılmaz
