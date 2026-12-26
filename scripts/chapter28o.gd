@@ -82,7 +82,7 @@ var _photo := ""
 var _focus := ""
 var _ball_t := 4.0
 var _ball_n := 0
-const KIZAK_YARI := 1.85      # kızağın ortasından yana: oyuncu bundan içeri giremez
+const KIZAK_YARI := 2.35      # kızağın ortasından yana: oyuncu bundan içeri giremez
 var _t := 0.0
 # yayma P4: halatçılar zeminin çocuğu (kızağın değil), kişi başına gecikmeyle kızağın ardından adım atar
 var _haulers: Array[Dictionary] = []   # {"s": Soldier, "ox": kızağa göre x, "oz": z, "fx": izlediği kızak x'i, "wait": -1}
@@ -738,7 +738,7 @@ func _haul_phase() -> void:
 	# "Altmış öküz bunu Edirne'den getirdi": bakış replik boyunca öküzlere (kızak yolunun gerisinde, takımlar çekerek
 	# gelir, ötede çiftler dinlenir); Urban o yanda konuşur. Replikten sonra bakış kızağa döner.
 	urban.global_position = Vector3(haul_x + 1.0, gy(haul_x + 1.0, HAUL_Z + 6.0), HAUL_Z + 6.0)
-	player.face(Vector3(-6.0, 0.5 + O.y, HAUL_Z + 15.0))
+	player.face(Vector3(-6.0, 0.9 + O.y, HAUL_Z + 7.5))      # solda öküzler, ortada Urban, sağda kızaktaki top
 	await hud.fade_to(0.0, 0.8)
 	# Oyuncu serbest: öküzlere bakıp kızağın yanına yürür; yol sözü çekiş başlamışken sürer (yirmi dört saniye donuktu)
 	player.frozen = GameState.autotest
@@ -1039,6 +1039,10 @@ func _first_shot() -> void:
 		at = drill.last_impact
 	walls.impact(at)
 	Audio.sfx("explosion_big", -8.0)
+	# Barut dumanını rüzgâr çabuk dağıtır: dokuz saniye duruyor, surdaki ilk toz tespit karesinde dumanın ardında kalıyordu
+	for c in walls.get_children():
+		if c is CPUParticles3D and (c as CPUParticles3D).one_shot and (c as CPUParticles3D).lifetime > 5.0:
+			(c as CPUParticles3D).speed_scale = 2.2
 	# Topun önündeki siperlik tespit bitene dek açık kalır (kare alınırken inmiş oluyor, sur yerine kapak görünüyordu)
 	var siper := walls.far_gun.get_node_or_null("Screen") as Node3D if walls.far_gun else null
 	if siper:
@@ -1095,8 +1099,19 @@ func _first_shot() -> void:
 		player.frozen = false
 		urban.look_target = null
 		Stage.approach(urban, gun.position + Vector3(-1.6, 0, 8.2), 0.0, 1.9, Vector3.ZERO, gy)
-		await hud.soz_akisi([["SPK_FATIH", "D28O_F_02"], ["SPK_URBAN", "D28O_U_SEVEN", func(): urban.look_target = horse],
-			["SPK_TOLGA", "D28O_T_END", func(): urban.look_target = player], ["SPK_NIHAT", "D28O_N_END"]])
+		await hud.soz_akisi([["SPK_FATIH", "D28O_F_02"], ["SPK_URBAN", "D28O_U_SEVEN", func():
+				urban.look_target = horse
+				_yag_basla()],
+			["SPK_TOLGA", "D28O_T_END", func(): urban.look_target = player], ["SPK_NIHAT", "D28O_N_END"]], {"is": true})
+		var ek := 14.0      # sözler bitti: iş bitene dek kısa bir pay, sonra bölüm kapanır
+		while _yag in [1, 2, 3] and ek > 0.0:
+			await get_tree().process_frame
+			if not get_tree().paused:
+				ek -= get_process_delta_time()
+		_yag = 5
+		hud.set_objective("")
+		hud.set_prompt("")
+		player.drop_prop()
 		player.frozen = true
 	if hit:
 		GameState.bump_stat("first_shot", 1, true)
@@ -1237,11 +1252,21 @@ func _on_focus(id: String) -> void:
 				k = "UI_PROMPT28O_ROLLER_TAKE"
 			elif id == "roller_front" and roller_held:
 				k = "UI_PROMPT28O_ROLLER_PUT"
+		"shot":
+			if id == "yag_kup" and _yag == 1:
+				k = "UI_PROMPT28O_YAG_AL"
+			elif id == "yag_namlu" and _yag == 2:
+				k = "UI_PROMPT28O_YAG_DOK"
 	hud.set_prompt(tr(k) if k != "" else "")
 
 
 func _on_interact(id: String) -> void:
 	match phase:
+		"shot":
+			if id == "yag_kup" and _yag == 1:
+				_yag_al()
+			elif id == "yag_namlu" and _yag == 2:
+				_yag_dok()
 		"stakes":
 			if id == "stakes" and carrying == "" and not _bos_delikler().is_empty():
 				_yigindan()
@@ -1268,7 +1293,78 @@ func _on_interact(id: String) -> void:
 				roller_held = false
 				_drop()
 				_kutuk_koy()
-				hud.bark("SPK_TOLGA", "D28O_T_ROLLER", 2.0)
+				if not _kutuk_saka:      # aynı şaka her kütükte yineleniyordu
+					_kutuk_saka = true
+					hud.bark("SPK_TOLGA", "D28O_T_ROLLER", 2.0)
+
+
+## "Daha fazlası tuncu çatlatır, tunç sabır ister": her atıştan sonra namluya zeytinyağı dökülür (küp topun yanında duruyordu,
+## işi yoktu). Bölüm sonu sözleri sürerken oyuncu yağı alıp döker. 1 küpten al, 2 namluya dök, 3 dökülüyor, 4 bitti
+var _kutuk_saka := false
+var _yag := 0
+
+
+func _yag_basla() -> void:
+	if _yag != 0 or gun == null:
+		return
+	_yag = 1
+	Props.interactable(gun, "yag_kup", Vector3(1.2, 1.5, 1.2), Vector3(-3.4, 0.75, -2.0))
+	Props.interactable(gun, "yag_namlu", Vector3(2.7, 2.6, 5.6), Vector3(0, 1.3, 0.2))
+	hud.set_objective(tr("UI_OBJ28O_YAG_AL"), gun.to_global(Vector3(-3.4, 0.9, -2.0)))
+	player.odak_yenile()
+
+
+func _yag_al() -> void:
+	_yag = 2
+	Audio.sfx("bronze_pour", -20.0, 1.5)
+	var testi := Node3D.new()
+	Mutfak.esya(testi, "esya/el/esya_testi", Vector3(0, -0.16, 0), Vector3(0.2, 0.32, 0.2), 200.0)
+	Props.strip_outlines(testi)
+	player.hold_model(testi)
+	testi.position = Vector3(0.2, -0.24, -0.56)
+	testi.rotation = Vector3(0, 0, -0.08)
+	hud.set_objective(tr("UI_OBJ28O_YAG_DOK"), gun.to_global(Vector3(0, 1.7, 0.2)))
+	player.odak_yenile()
+	set_meta("testi", testi)
+
+
+func _yag_dok() -> void:
+	_yag = 3
+	hud.set_prompt("")
+	hud.set_objective("")
+	var testi: Node3D = get_meta("testi")
+	var yerel := gun.to_local(player.global_position)
+	var z := clampf(yerel.z, -2.0, 2.4)
+	var yan := -1.0 if yerel.x < 0.0 else 1.0
+	player.frozen = true
+	player.face(gun.to_global(Vector3(0, 1.75, z)))
+	if is_instance_valid(testi):
+		create_tween().tween_property(testi, "rotation", Vector3(-1.25, 0, 0.15), 0.45).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(0.45, false).timeout
+	# Yağ testinin ağzından namlunun sırtına akar; değdiği yer cızırdayıp tüter
+	var bas: Vector3 = player.camera.to_global(Vector3(0.17, -0.2, -0.86))
+	var son := gun.to_global(Vector3(yan * 0.45, 1.9, z))
+	var q := PhysicsRayQueryParameters3D.create(bas, bas.lerp(son, 1.4) + Vector3(0, -0.5, 0), 1)
+	var v := get_world_3d().direct_space_state.intersect_ray(q)
+	if not v.is_empty():
+		son = v["position"]
+	var ak := Node3D.new()
+	add_child(ak)
+	Stage.rope(ak, bas, son, 0.02, 0.012, Color("c9a02c"))
+	Audio.sfx("bronze_pour", -16.0, 1.6)
+	Audio.sfx("fuse_burn", -8.0, 0.8)
+	Vfx.steam(self, son, true, 2.2)
+	await get_tree().create_timer(1.7, false).timeout
+	ak.queue_free()
+	if is_instance_valid(testi):
+		create_tween().tween_property(testi, "rotation", Vector3(0, 0, -0.08), 0.3)
+	urban.emote("nod")
+	await get_tree().create_timer(0.35, false).timeout
+	if _yag != 3:
+		return
+	player.drop_prop()
+	player.frozen = false
+	_yag = 4
 
 
 ## Tokmak elde (kameranın sağ altında), üç kez kalkıp iner; her vuruşta kazık bir parça gömülür, toz ve tok ses.
