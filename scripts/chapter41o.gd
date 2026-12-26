@@ -321,6 +321,7 @@ func _kukla_dik() -> void:
 	var sw := yard.kukla_root.get_node("Sway") as Node3D
 	Stage.face(hizir, sw.global_transform * Vector3(0, 0.8, 0))
 	hizir.set_process(false)            # duruş klibi çömelmeyi ezmesin (LimbAnim ayrı işler)
+	drill._gosteri = true               # "söz sürerken canlı dursun" adımı çömelmişi yana itip konuşana döndürüyordu
 	hizir.anim.fade = 0.35
 	hizir.anim.play("Crouch_Idle_Loop")
 	hizir.create_tween().tween_property(hizir.anim, "lean", 0.5, 0.4)
@@ -347,6 +348,8 @@ func _kukla_dik() -> void:
 
 
 func _hizir_birak() -> void:
+	if drill:
+		drill._gosteri = false
 	Stage.grip_release(hizir.body)
 	hizir.body.rotation.y = 0.0
 	hizir.anim.lean = 0.0
@@ -491,6 +494,8 @@ func _merdiven_anlat() -> void:
 	get_tree().create_timer(4.6, false).timeout.connect(func() -> void: _torba_olur = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_1"]])
 	_torba_olur = true
+	while _azar_bekler:      # söz sürerken yenen torbanın azarı iki satırın arasına girer
+		await get_tree().process_frame
 	get_tree().create_timer(4.4, false).timeout.connect(func() -> void: _anlatildi = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_2"]])
 	_anlatildi = true
@@ -581,8 +586,15 @@ func _drop_bag() -> void:
 	tw2.tween_callback(func(): Audio.sfx_at("land_thud", bag, -10.0))
 
 
-## Turgut'un övgüsü ve azarı olaya bağlıdır: süren satır iki buçuk saniyede bitmezse söylenmez (on saniye geç geliyordu)
-func _tepki(key: String, sn: float) -> void:
+## Turgut'un övgüsü ve azarı olaya bağlıdır: süren satır iki buçuk saniyede bitmezse söylenmez (on saniye geç geliyordu).
+## hemen: su, anlatımın son yarım saniyesinde biter; sözü sıradaki satırdan önce söylenir (hiç duyulmuyordu)
+var _azar_bekler := false
+
+func _tepki(key: String, sn: float, hemen := false) -> void:
+	if hemen:
+		hud.bark("SPK_AZAPBASI", key, sn, true)
+		return
+	_azar_bekler = true
 	var u := 0.0
 	while hud.line_open and u < 2.5:
 		await get_tree().process_frame
@@ -590,6 +602,7 @@ func _tepki(key: String, sn: float) -> void:
 			u += get_process_delta_time()
 	if not hud.line_open and phase == "ladder":
 		hud.bark("SPK_AZAPBASI", key, sn, true)
+	_azar_bekler = false
 
 
 ## Merdivenin başındayken nasıl inileceği yazar
@@ -675,9 +688,9 @@ func _pour() -> void:
 		water_hits += 1
 		hud.wet(2.5)
 		Audio.sfx("splash", -2.0, 1.0)
-		_tepki("D41O_H_LADDER_WET", 2.8)
+		_tepki("D41O_H_LADDER_WET", 2.8, true)
 	elif player.ladder == l:      # boş merdivene dökülen su için övülmez
-		_tepki("D41O_H_LADDER_DRY", 2.2)
+		_tepki("D41O_H_LADDER_DRY", 2.2, true)
 	Vfx.splash(self, b, 0.5)
 	stream.queue_free()
 	var back := _pot.create_tween()
