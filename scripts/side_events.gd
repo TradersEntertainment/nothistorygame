@@ -178,6 +178,7 @@ static func _play_scene(ev: String, hud: Hud) -> void:
 		if (p as Node).has_meta("spk"):
 			people[(p as Node).get_meta("spk")] = p
 	var satirlar: Array = (sc["lines"] as Array).filter(func(l: Array) -> bool: return tolga or l[0] != "SPK_TOLGA")
+	var dinle: Node = null
 	for i in satirlar.size():
 		var line: Array = satirlar[i]
 		var spk: String = line[0]
@@ -193,6 +194,16 @@ static func _play_scene(ev: String, hud: Hud) -> void:
 		var who: Person = kisi if is_instance_valid(kisi) else null
 		if who:
 			who.talking = true
+			if Hud.Dinle.ACIK and not GameState.autotest:      # sahnedekiler söz sahibini dinler, o da az önce konuşana söyler
+				var obur: Array = []
+				for j: int in range(i - 1, -1, -1) + range(i + 1, satirlar.size()):
+					var o = people.get(satirlar[j][0])
+					if is_instance_valid(o) and o != who and not o in obur:
+						obur.append(o)
+				if not obur.is_empty():
+					if not is_instance_valid(dinle):
+						dinle = Hud.Dinle.kur(hud, [], null)
+					dinle.dinle(obur, who, {"muhatap": obur[0]})
 		hud.bark(spk, key, secs)
 		await tree.create_timer(secs, false).timeout      # duraklatma menüsünde sahne ilerlemez
 		if is_instance_valid(who):
@@ -201,6 +212,9 @@ static func _play_scene(ev: String, hud: Hud) -> void:
 			if _sahne_hud == null or _sahne_hud.get_ref() == null or _sahne_hud.get_ref() == hud:
 				_playing = false
 			return
+	if is_instance_valid(dinle):
+		dinle.birak()
+		tree.create_timer(5.0, false).timeout.connect(dinle.queue_free)
 	GameState.flags[sc["flag"]] = true
 	_playing = false
 

@@ -69,7 +69,7 @@ static func tur(k: Variant, konusuyor := false) -> int:
 	if not konusuyor and (k.get("halkada") == true or k.has_meta(HALKA)):
 		return 0
 	for m: StringName in DOKUNMA:
-		if k.has_meta(m) and k.get_meta(m) != false:
+		if k.has_meta(m) and k.get_meta(m):      # değer kişi de olabilir ("yigilma"): false ile karşılaştırılmaz
 			return 0
 	if absf(k.global_rotation.x) > 0.4 or absf(k.global_rotation.z) > 0.4:
 		return 0
@@ -79,7 +79,7 @@ static func tur(k: Variant, konusuyor := false) -> int:
 	var g := r as Rig
 	if g.activity in YASAK:
 		return 0
-	return 2 if g.activity == "" and g.lock == 0 and g.speed < 0.35 and k.get("work_focus") in [null, 0] else 1
+	return 2 if g.activity == "" and g.lock == 0 and g.speed < 0.35 and k.get("work_focus") in [null, 0] and not Donus.kapta(k) else 1
 
 
 ## Söz başladı. kisiler: aday dinleyenler (uygun olmayan elenir, en yakın EN_COK kişi kalır)

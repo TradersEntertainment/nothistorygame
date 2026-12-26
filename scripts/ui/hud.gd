@@ -2913,11 +2913,11 @@ func _stage_action(speaker_key: String, text_key: String) -> void:
 	elif notes.find("cızırtı") >= 0 or notes.find("hat ") >= 0:
 		Audio.sfx("radio_static", -16.0, 0.8)       # "(Cızırtılı)" sabit hat
 	if notes.find("yırt") >= 0:
-		Audio.sfx("paper_tear", -8.0)                # "(Kâğıt yırtılma sesi)"
+		Audio.sfx("kagit_yirt", -0.5)                # "(Kâğıt yırtılma sesi)"
 	if notes.find("daktilo") >= 0:
 		Audio.sfx("typewriter", -12.0)
 	if notes.find("kapı") >= 0 and (notes.find("açıl") >= 0 or notes.find("çal") >= 0):
-		Audio.sfx("door_open", -12.0)
+		Audio.sfx("kapi_oda", -4.0)
 	for pair in STAGE_ACTIONS:
 		if kind != "":
 			break
@@ -3152,7 +3152,7 @@ func _turn_speaker(speaker_key: String) -> void:
 	if _SPEAKER_STYLE.get(speaker_key, "") == p.hand_style:
 		return
 	var who := _speaker_body(speaker_key, p)
-	if who == null or who.get_meta("no_turn", false) or who.has_meta("afar") or not who.has_method("face_toward"):
+	if who == null or who.get_meta("no_turn", false) or Donus.kapta(who) or who.has_meta("afar") or not who.has_method("face_toward"):
 		return
 	if Unclip.lying(who):
 		return      # yerde yatan konuşan (26: vurulan Giustiniani) oyuncuya dönerken ayağa dikiliyordu

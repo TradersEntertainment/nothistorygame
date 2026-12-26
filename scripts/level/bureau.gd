@@ -372,7 +372,7 @@ func _active(id: String) -> bool:
 	if not _handlers.has(id):
 		return false
 	if _nihat_only.has(id) and (player == null or player.hand_style != "nihat"):
-		return false
+		return id.begins_with("door:") and bool(_kapi_isi.get(id.trim_prefix("door:"), {}).get("herkes", false)) and _kapi_hazir(id.trim_prefix("door:"))
 	return true
 
 
@@ -1096,7 +1096,7 @@ func _of_window() -> void:
 
 func _of_blind_use() -> void:
 	_of_blind_closed = not _of_blind_closed
-	Audio.sfx("cloth", -8.0)
+	Audio.sfx("bez", 0.0)
 	var tw := create_tween()
 	tw.set_parallel(true)
 	for i in _of_slats.size():
@@ -1276,7 +1276,7 @@ func _of_tube_use() -> void:
 	if _of_tube_busy or not is_instance_valid(_of_lever):
 		return
 	_of_tube_busy = true
-	Audio.sfx("whoosh_fly", -8.0)
+	Audio.sfx("tup", -5.0)
 	var lt := create_tween()
 	lt.tween_property(_of_lever, "rotation_degrees:x", -50.0, 0.2)
 	lt.tween_property(_of_lever, "rotation_degrees:x", 0.0, 0.35).set_trans(Tween.TRANS_BACK)
@@ -1335,7 +1335,7 @@ func _of_drawer_use() -> void:
 	var year: String = _OF_YEARS[randi() % _OF_YEARS.size()]
 	_of_drawer_lbl.text = year
 	_of_drawer_lbl.visible = true
-	Audio.sfx("wood_creak", -8.0)
+	Audio.sfx("cekmece", -0.5)
 	_say(_next("bur_drawer", ["BUR_DRAWER", "BUR_DRAWER_2", "BUR_DRAWER_3"]))
 	var third := _count("bur_drawer") == 3
 	var tw := create_tween()
@@ -1407,7 +1407,7 @@ func _of_founder_use() -> void:
 	_say(_next("bur_founder", ["BUR_FOUNDER", "BUR_FOUNDER_2"]))
 	if not is_instance_valid(_of_founder):
 		return
-	Audio.sfx("wood_creak", -14.0)
+	Audio.sfx("gicir_ince", -6.5)
 	var tw := create_tween()
 	tw.tween_property(_of_founder, "rotation_degrees:z", 4.0, 0.2)
 	tw.tween_property(_of_founder, "rotation_degrees:z", 0.0, 0.5).set_trans(Tween.TRANS_BOUNCE)
@@ -1579,7 +1579,7 @@ func _of_globe_use() -> void:
 	if is_instance_valid(_of_globe_lbl):
 		_of_globe_lbl.queue_free()
 		_of_globe_lbl = null
-	Audio.sfx("machine_spin", -18.0)
+	Audio.sfx("gicir_ince", -10.0)
 	var pick: int = randi() % _OF_ERAS.size()
 	var tw := create_tween()
 	tw.tween_property(_of_globe, "rotation:y", _of_globe.rotation.y + TAU * 3.0 + randf() * TAU, 1.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -1823,6 +1823,20 @@ func kapi_istemi(yil: String, anahtar: String) -> void:
 		_istem_tazele("door:" + yil)
 
 
+## Kapıyı Nihat oynamıyorken de açar: söz çalmaz, iş hazır oldukça ilk E'de başlar (level/kapi_ugrak.gd)
+func kapi_ac(yil: String) -> void:
+	if _kapi_isi.has(yil):
+		_kapi_isi[yil]["herkes"] = true
+		_kapi_isi[yil]["soz"] = true
+
+
+## Kapının hazırlığı değişti: başında duran oyuncunun istemi tazelenir
+func kapi_tazele(yil: String) -> void:
+	var id := "door:" + yil
+	if hud and player and player.focus_id == id and not player.frozen:
+		hud.set_prompt.call_deferred(prompt_for(id))
+
+
 func _kapi_hazir(yil: String) -> bool:
 	var k: Dictionary = _kapi_isi.get(yil, {})
 	if k.is_empty() or not bool(k["soz"]) or not (k["is"] as Callable).is_valid():
@@ -1837,6 +1851,10 @@ func _istem_tazele(id: String) -> void:
 
 
 func _door_use(year: String) -> void:
+	if bool(_kapi_isi.get(year, {}).get("herkes", false)) and player and player.hand_style != "nihat":
+		if _kapi_hazir(year):
+			(_kapi_isi[year]["is"] as Callable).call()
+		return
 	if _kapi_hazir(year):
 		_kapi_isi[year]["soz"] = false
 		var r: Variant = (_kapi_isi[year]["is"] as Callable).call()
@@ -1872,7 +1890,7 @@ func _door_talk(year: String) -> void:
 			keys.append(k)
 	if keys.is_empty():
 		keys.append("D3_N_DOOR")
-	Audio.sfx("wood_creak", -12.0)
+	Audio.sfx("kapi_oda", -4.0)
 	await _say(_next("door:" + year, keys), DOOR_SOZ)
 
 
@@ -2160,7 +2178,7 @@ func _build_lift() -> void:
 
 
 func open_lift() -> void:
-	Audio.sfx("door_metal", -8.0)
+	Audio.sfx("asansor", -1.5)
 	lift_open = true
 	if lift_kabin:
 		lift_kabin.acik = true
@@ -2179,6 +2197,10 @@ func open_lift() -> void:
 
 ## Biniş: cut ise kesmeyle asansörün önü (Nihat panelin yanında); line_key Nihat'ın sözü; yolcu kabine yürür
 ## (hedef işaretli; otomatik testte ve çekimde konur), donar ve kapıya döner.
+var lift_bekle := Callable()      # () -> bool: true iken binme sayacı durur (oyuncunun koridorda yarım işi var, yol arkadaşı daha dönmedi)
+var lift_ici := Callable()        # () beklenir: kabinde, kadran dönmeden önceki konuşma
+
+
 func lift_board(pl: Player, h: Hud, nihat: Person = null, line_key := "", cut := true) -> void:
 	if cut:
 		await h.fade_to(1.0, 0.4)
@@ -2191,7 +2213,7 @@ func lift_board(pl: Player, h: Hud, nihat: Person = null, line_key := "", cut :=
 			nihat.look_target = pl
 		await h.fade_to(0.0, 0.5)
 	if not lift_open:
-		Audio.sfx("door_open", -6.0)
+		Audio.sfx("asansor", 2.0)
 		await open_lift()
 	lift_light.light_color = Color("ffd89a")
 	lift_light.light_energy = 1.0
@@ -2205,6 +2227,12 @@ func lift_board(pl: Player, h: Hud, nihat: Person = null, line_key := "", cut :=
 			await get_tree().process_frame
 			if get_tree().paused:      # duraklatmada sayaç akmaz
 				continue
+			if lift_bekle.is_valid() and lift_bekle.call():
+				h.set_objective("")
+				while lift_bekle.is_valid() and lift_bekle.call():
+					await get_tree().process_frame
+				h.set_objective(tr("UI_OBJ_LIFT"), to_global(LIFT_IN) + Vector3(0, 1.0, 0))
+				t = 0.0
 			t += get_process_delta_time()
 		h.set_objective("")
 	pl.frozen = true
@@ -2249,7 +2277,7 @@ func lift_close(pl: Player) -> void:
 	var tw := create_tween().set_parallel()
 	tw.tween_property(lift_door.get_child(0), "position:z", -0.48, 0.7)
 	tw.tween_property(lift_door.get_child(1), "position:z", 0.48, 0.7)
-	Audio.sfx("door_metal", -6.0)
+	Audio.sfx("asansor", 0.5)
 	if lift_kabin:
 		lift_kabin.kafes(true, 0.7)
 	await tw.finished
@@ -2280,6 +2308,8 @@ func lift_go(h: Hud, from: String, to: String, glitch := false, caption := "", s
 ## Tam gönderiş: Büro'dan to tarihine (Bölüm 3: 2026'daki garaj; Bölüm 17: kuşatmanın ilk sayfası). Kadranda yıl.
 func ride_lift(pl: Player, h: Hud, nihat: Person, to: String, line_key := "", caption := "", cut := true) -> void:
 	await lift_board(pl, h, nihat, line_key, cut)
+	if lift_ici.is_valid():
+		await lift_ici.call()
 	var year := to.split(" ")[-1]
 	await lift_spin(year, 1.4, nihat)
 	await lift_close(pl)
@@ -2291,10 +2321,10 @@ func ride_lift(pl: Player, h: Hud, nihat: Person, to: String, line_key := "", ca
 ## ---- ld: koridor süsü + canlılık (boru postası, asma saatler, ilan panoları, mobilya, memurlar, sesler) ----
 
 const LD_PASTEL := [Color("f4e8c8"), Color("d8ecd8"), Color("f0d0d8"), Color("d0e0f4"), Color("efe9d8"), Color("f6dca0")]
-const LD_ERA_SFX := {"MÖ 2560": "heave_shout", "MÖ 776": "crowd_camp", "MÖ 44": "sword_clash", "1215": "stamp",
-	"1347": "cough", "1453": "drum_boom", "1455": "typewriter", "1492": "cloth", "1517": "pick_tap", "1687": "land_thud",
-	"1769": "rumble", "1789": "crowd_gasp", "1815": "cannon", "1903": "drone_hum", "1914": "horn", "1945": "church_bell",
-	"1969": "radio_static", "1989": "pick_tap", "2026": "radio_beep", "2150": "veil_hum"}
+const LD_ERA_SFX := {"MÖ 2560": "asil", "MÖ 776": "sevinc", "MÖ 44": "kilic", "1215": "stamp",
+	"1347": "cough", "1453": "drum_boom", "1455": "typewriter", "1492": "yelken", "1517": "cekic", "1687": "esya_koy",
+	"1769": "rumble", "1789": "nara", "1815": "cannon", "1903": "drone_hum", "1914": "horn", "1945": "church_bell",
+	"1969": "radio_static", "1989": "kazma_tas", "2026": "radio_beep", "2150": "veil_hum"}
 
 var _ld_counter: Label3D          # pano C: "KAYIP SANİYE: n/5"
 var _ld_cemal: Person
@@ -2375,7 +2405,7 @@ func _ld_capsule(x: float, y: float, dur: float, pause: float, dir: int) -> void
 func _ld_whoosh(c: Node3D) -> void:
 	if GameState.autotest or not is_instance_valid(c) or randf() > 0.2:
 		return
-	Audio.sfx_at("whoosh_fly", c, -26.0)
+	Audio.sfx_at("tup", c, -23.0)
 
 
 # ---------------------------------------------------------------- asma saatler
@@ -2645,7 +2675,7 @@ func _ld_bench(e: int, z: float) -> void:
 func _ld_cooler() -> void:
 	var k := _next("bur_cooler", ["BUR_COOLER", "BUR_COOLER_2"])
 	if not GameState.autotest:
-		Audio.sfx("splash", -22.0, 1.4)
+		Audio.sfx("doldur", -17.0, 1.14)
 	_say(k)
 
 
@@ -3497,7 +3527,7 @@ func _rb_lost() -> void:
 
 
 func _rb_bell() -> void:
-	Audio.sfx("typewriter_bell", -4.0)
+	Audio.sfx("zil_kucuk", -2.0)
 	_say(_next("bur_bell", ["BUR_BELL", "BUR_BELL_2"]), 4.0, "SPK_SABRI")
 	_rb_talk(_rb_sabri_p, 3.5)
 	if is_instance_valid(_rb_paper) and not _rb_paper_busy:
@@ -3807,7 +3837,7 @@ func _rc_tolga() -> void:
 func _rc_archdrawer() -> void:
 	_say(_next("bur_archdrawer", ["BUR_ARCHDRAWER", "BUR_ARCHDRAWER_2"]))
 	_rc_arch_open = not _rc_arch_open
-	Audio.sfx("wood_creak", -16.0, 1.3)
+	Audio.sfx("cekmece", -7.5, 1.10)
 	if not is_instance_valid(_rc_arch_drawer):
 		return
 	var tw := create_tween()
@@ -3966,7 +3996,7 @@ func _rc_on_seconds(n: int, silent := false) -> void:
 
 
 func _rc_director_knock() -> void:
-	Audio.sfx("kick_metal", -18.0, 0.8)
+	Audio.sfx("kapi_tik", -17.5, 0.93)
 	if seconds_found() >= 5:
 		_say("BUR_DIRECTOR_3")
 	else:
@@ -4422,7 +4452,7 @@ func _rc_atrium() -> void:
 
 func _rc_atriumwin() -> void:
 	_rc_look("bur_atriumwin", "BUR_ATRIUMWIN", 2)
-	Audio.sfx("whoosh_fly", -20.0, 0.6)
+	Audio.sfx("esinti", -20.5, 0.86)
 	if _rc_win_mat == null:
 		return
 	_rc_win_mat.set_shader_parameter("focus_era", randi_range(0, 7))
@@ -4979,35 +5009,73 @@ func _fg_unface(id: String) -> void:
 	var p: Person = _fg.get(id)
 	if not is_instance_valid(p):
 		return
-	_look(p, null)
 	p.talking = false
+	if id in _fg_tut:
+		return      # kısa sahne sürüyor: sözü biten başını çevirmez, karşısındakini dinler
+	_look(p, null)
 	if p.get_node_or_null("SeatTwist") != null:
 		return      # oturanın kökü hiç dönmedi; SeatTwist kendiliğinden geri sarar
 	var tw := p.create_tween()
 	tw.tween_property(p, "rotation:y", deg_to_rad(float(_fg_yaw[id])), 0.6).set_trans(Tween.TRANS_SINE)
 
 
-## Sırayla söylenen kısa sahne: [[kimlik, anahtar, süre], ...]
+## Sırayla söylenen kısa sahne: [[kimlik, anahtar, süre, karşısındaki?], ...]
 func _fg_seq(lines: Array) -> void:
 	_fg_busy = true
 	for i in lines.size():
-		var l: Array = lines[i]
-		var id: String = l[0]
-		var secs: float = l[2]
-		var ara := 0.2
-		var vs: AudioStream = hud.voice_stream(l[1]) if hud else null
-		if vs:      # süre sesin kendisi: elle verilen sürede ağız, söz bitmeden kapanıyordu
-			secs = GameState.voice_len(vs)
-			if i + 1 < lines.size():
-				ara = maxf(Hud.SozTempo.ara(id, l[1], String(lines[i + 1][0]), lines[i + 1][1]), 0.08)
 		if not is_inside_tree():
 			return
-		_say(l[1], secs, _fg_spk(id))
-		_fg_face(id, secs + (0.4 if vs == null else 0.05))
-		if l.size() > 3 and _fg.has(l[3]) and id != "hit":
-			_look(_fg[id] as Person, _fg[l[3]])       # atışmada karşısındakine döner (Hitler duvara bakmaya devam)
-		await get_tree().create_timer(secs + ara, false).timeout      # menüde sayılmaz: sıradaki söz menü açıkken istenip atılıyordu
+		var sn := _fg_satir(lines[i], lines[i + 1] if i + 1 < lines.size() else [])
+		await get_tree().create_timer(sn, false).timeout      # menüde sayılmaz: sıradaki söz menü açıkken istenip atılıyordu
 	_fg_busy = false
+	_fg_birak()
+
+
+## Kısa sahnenin bir satırı: söyleyen karşısındakine (yoksa oyuncuya), karşısındaki de ona döner. Dönen değer: sıradaki satıra
+## kadarki süre (sn). Fragman aracı da (montage.buro_reel) bunu çağırır: film ile oyunun arası aynı kalır.
+func _fg_satir(l: Array, sonraki: Array = []) -> float:
+	var id: String = l[0]
+	var secs: float = l[2]
+	var ara := 0.2
+	var vs: AudioStream = hud.voice_stream(l[1]) if hud else null
+	if vs:      # süre sesin kendisi: elle verilen sürede ağız, söz bitmeden kapanıyordu
+		secs = GameState.voice_len(vs)
+		if not sonraki.is_empty():
+			ara = maxf(Hud.SozTempo.ara(id, l[1], String(sonraki[0]), sonraki[1]), 0.08)
+	_say(l[1], secs, _fg_spk(id))
+	_fg_face(id, secs + (0.4 if vs == null else 0.05))
+	if l.size() > 3 and _fg.has(l[3]):
+		if id != "hit":
+			_look(_fg[id] as Person, _fg[l[3]])       # atışmada karşısındakine döner (Hitler duvara bakmaya devam)
+		if Hud.Dinle.ACIK:
+			for x: String in [id, l[3]]:
+				if not x in _fg_tut:
+					_fg_tut.append(x)
+			_fg_dinler(l[3], id)
+	return secs + ara
+
+
+var _fg_tut: Array = []      # süren kısa sahnenin kişileri: bakışlarını sahne bitince bırakırlar
+
+
+## Dinleyen, söz başladıktan az sonra konuşana döner (Hitler ceza köşesinde, duvara bakar)
+func _fg_dinler(kim: String, kime: String) -> void:
+	if kim == "hit":
+		return
+	await get_tree().create_timer(randf_range(0.15, 0.4), false).timeout
+	if kim in _fg_tut and is_instance_valid(_fg.get(kim)) and is_instance_valid(_fg.get(kime)) and not _fg[kim].talking:
+		_look(_fg[kim] as Person, _fg[kime])
+
+
+## Sahne bitti: kişi kişi yerlerine dönerler; bu arada yeniden söze giren ya da başka konuşmaya katılan bırakılmaz
+func _fg_birak() -> void:
+	var l := _fg_tut.duplicate()
+	_fg_tut.clear()
+	for id: String in l:
+		await get_tree().create_timer(randf_range(0.35, 0.7), false).timeout
+		var p: Variant = _fg.get(id)
+		if is_instance_valid(p) and not id in _fg_tut and not p.talking and not p in _amb_looked:
+			_fg_unface(id)
 
 
 func _fg_spk(id: String) -> String:
@@ -5280,6 +5348,12 @@ func _amb_play(g: String) -> void:
 				if other == null and m >= 0 and m < ex.size() and ex[m][1] != l[1]:
 					other = _amb_person(ex[m][1])
 		var secs := _amb_say(who, l[0], other)
+		var dinler: Array = []
+		for m: Array in ex:      # öbektekiler söz sahibini dinler: her biri ayrı anda döner (eskiden yalnız konuşan dönüyordu)
+			var d := _amb_person(m[1])
+			if Hud.Dinle.ACIK and is_instance_valid(d) and d != who and d != _fg.get("hit") and not d in dinler:
+				dinler.append(d)
+				_amb_dinler(d, who, 0.2 * dinler.size() + randf_range(-0.05, 0.05))
 		var ara := 0.45
 		if j + 1 < ex.size():      # sıradaki söze göre: soru-cevap kısa, espri vuruşu uzun
 			ara = maxf(Hud.SozTempo.ara(String(l[1]), l[0], String(ex[j + 1][1]), ex[j + 1][0]), 0.08)
@@ -5289,6 +5363,16 @@ func _amb_play(g: String) -> void:
 	_amb_cool[g] = _fog_t + 4.0      # yakında durdukça konuşma sürer (kullanıcı: "hep devam etmeli"); sıradaki atışmaya geçer
 	_amb_quiet()
 	_amb_run = ""
+
+
+func _amb_dinler(kim: Person, kime: Person, gec: float) -> void:
+	var tok := _amb_tok
+	await get_tree().create_timer(gec, false).timeout
+	if tok != _amb_tok or _amb_who != kime or not is_instance_valid(kim) or not is_instance_valid(kime):
+		return
+	_look(kim, kime)
+	if not kim in _amb_looked:
+		_amb_looked.append(kim)
 
 
 func _amb_say(who: Person, key: String, other: Person) -> float:

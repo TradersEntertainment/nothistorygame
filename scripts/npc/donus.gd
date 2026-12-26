@@ -5,6 +5,8 @@ extends RefCounted
 ##   Donus.adim(kisi, hedef_aci, delta)          # her karede, kişinin kendi dönüşünün yerine (açı ebeveyn çerçevesinde)
 ##   Donus.bakisla(kisi, hedef, yon, gercek, delta)   # look_target'lı kişi: baş, bekleme, ölü bölge kuralı burada
 ##   Donus.cevir(kisi, hedef_aci)                # bir kez: kişi kendi başına oraya kadar döner. DONUS0=1: eskisi (lerp)
+## KAPTAKİ (küp, kayık, sepet, sandık, dar yer) gövdesini hiç çevirmez, yalnız başı döner: kisi.set_meta("kapta", true). KapIci ya da
+## SeatTwist takılı kişi kendiliğinden kaptadır. OTURAN da oturağında dönmez; hedef iyice yandaysa (80° üstü) döner.
 
 const KOK_HIZ := 6.0                 # rad/sn, kökün dönüşü (GDeri.DON_GIR 2,5'ten hızlı olmalı)
 const ESIK := 0.61                   # rad (35°): bundan az farkta yalnız baş döner
@@ -17,6 +19,9 @@ const BAK_BOS := 1.2
 const BAK_HIZA := 0.2                # rad: gövdesi hedefe bundan yan duran bakışını bırakmaz (ölü bölgede baş gövdenin yerine döner)
 const BAK_IS := ["", "sit", "sit_ground", "bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "otur_tabure", "arms_folded", "hands_behind"]
 
+const OTURAN := ["sit", "sit_ground", "sit_astride", "bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "otur_tabure", "write_desk"]
+const OTUR_ESIK := 1.4               # rad (80°): baş (60°) ve gözler buraya kadar yeter
+
 static var ACIK := not OS.has_environment("DONUS0")
 
 class Durum:
@@ -28,6 +33,7 @@ class Durum:
 
 static var _d := {}                  # kişi kimliği → Durum
 static var _kam_kare := -1
+static var _kam_vp := 0
 static var _kam := Vector3.INF
 static var _saat := 0.0              # oyun saati (sn): duvar saatiyle film çekiminde ve takılmada bakış aralığı bozulur
 
@@ -45,6 +51,11 @@ static func _al(kisi: Node3D) -> Durum:
 	return s
 
 
+## Bir şeyin içinde duran ya da oturan: gövdesi dönerse bacağı, eteği kabın dışına çıkar
+static func kapta(kisi: Node) -> bool:
+	return ACIK and (kisi.get_meta(&"kapta", false) == true or kisi.has_node(^"KapIci") or kisi.has_node(^"SeatTwist"))
+
+
 ## Eski dönüş: kapalı, hızlı bot (ışınlanma anları kısa), modeli yok ya da kamera uzak
 static func eski_mi(kisi: Node3D) -> bool:
 	if not ACIK or (GameState.autotest and not GameState.pace):
@@ -53,16 +64,22 @@ static func eski_mi(kisi: Node3D) -> bool:
 	if not (r is Rig) or not (r as Rig).model_kol:
 		return true
 	var f := Engine.get_process_frames()
+	var vp := kisi.get_viewport() if kisi.is_inside_tree() else null
 	if f != _kam_kare:
-		_kam_kare = f
 		_saat += kisi.get_process_delta_time()
-		var c := kisi.get_viewport().get_camera_3d() if kisi.is_inside_tree() else null
+	var vid := vp.get_instance_id() if vp else 0
+	if f != _kam_kare or vid != _kam_vp:      # portre odasındaki kişi önce sorarsa onun kamerası sahnedekilere ölçü olmasın
+		_kam_kare = f
+		_kam_vp = vid
+		var c := vp.get_camera_3d() if vp else null
 		_kam = c.global_position if c else Vector3.INF
 	return _kam == Vector3.INF or _kam.distance_squared_to(kisi.global_position) > UZAK * UZAK
 
 
 ## esik 0: tam o yöne (iş noktası, işe dönüş); eski: uzakta ve kapalıyken lerp hızı
 static func adim(kisi: Node3D, hedef_aci: float, delta: float, esik := 0.0, eski := 4.0) -> void:
+	if kapta(kisi):
+		return
 	if eski_mi(kisi) or kisi.has_meta("geri_yuru"):      # geri_yuru: GDeri bu kişinin dönüşünü yumuşatmaz
 		kisi.rotation.y = lerp_angle(kisi.rotation.y, hedef_aci, clampf(delta * eski, 0.0, 1.0))
 		return
@@ -78,8 +95,11 @@ static func bakisla(kisi: Node3D, hedef: Node3D, yon: Vector3, gercek: bool, del
 	var r = kisi.get("rig")
 	var bos: bool = gercek and r is Rig and (r as Rig).activity == "" and (r as Rig).speed < 0.35 \
 			and kisi.get("work_focus") in [null, 0] and not kisi.has_meta("gaze_home")
+	var fark := absf(wrapf(kisi.rotation.y - a, -PI, PI))
 	if gercek:
-		bak(kisi, hedef, absf(wrapf(kisi.rotation.y - a, -PI, PI)) > BAK_HIZA)
+		bak(kisi, hedef, fark > BAK_HIZA)
+		if ACIK and r is Rig and (r as Rig).activity in OTURAN and fark < OTUR_ESIK and not donuyor(kisi):
+			return
 	adim(kisi, a, delta, ESIK if bos else 0.0)
 
 
@@ -110,6 +130,8 @@ static func _don(kisi: Node3D, s: Durum, hedef_aci: float, delta: float, esik: f
 
 ## Kendi dönüşü olmayan kişi bir kez döner. Kişiye bu sırada bakış verilir, başka dönüş başlar ya da yürürse bırakır
 static func cevir(kisi: Node3D, hedef_aci: float) -> void:
+	if kapta(kisi):
+		return
 	var tw := kisi.create_tween()
 	if eski_mi(kisi):
 		tw.tween_property(kisi, "rotation:y", kisi.rotation.y + wrapf(hedef_aci - kisi.rotation.y, -PI, PI), 0.45).set_trans(Tween.TRANS_SINE)
@@ -157,7 +179,9 @@ static func bak(kisi: Node3D, hedef: Node3D, surekli := false) -> void:
 	if g == null or not is_instance_valid(hedef) or g.head == null or g.stare_t > BAK_TAZE * 0.5 or g.lock > 0 or g.speed > 0.35 \
 			or not g.activity in BAK_IS or eski_mi(kisi):
 		return
-	if not surekli and not donuyor(kisi):
+	# Karşılıklı konuşurken bakış bırakılmaz: bırakınca baş yandaki oyuncuya kayıyor, söz dinlenmiyormuş gibi duruyordu
+	var sozde: bool = hedef.get("talking") == true or (kisi.get("talking") == true and "talking" in hedef)
+	if not surekli and not sozde and not donuyor(kisi):
 		var h := float(kisi.get_instance_id() % 89) / 89.0
 		if fposmod(_saat + h * 31.0, lerpf(BAK_ARA.x, BAK_ARA.y, h) + BAK_BOS) < BAK_BOS:
 			return
