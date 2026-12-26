@@ -632,13 +632,19 @@ func _audience() -> void:
 	match c:
 		0:
 			_truth += 1
-			cevap = [["SPK_TOLGA", "D10H_T_FIX_1"], ["SPK_LUTFI", "D10H_L_FIXED_1"], ["SPK_EMPEROR", "D10H_K_FIXED_1"]]
+			# "(Tolga'ya, dişlerinin arasından)": Lütfi söylediği kişiye döner
+			cevap = [["SPK_TOLGA", "D10H_T_FIX_1"], ["SPK_LUTFI", "D10H_L_FIXED_1", func() -> void: lutfi.look_target = player],
+				["SPK_EMPEROR", "D10H_K_FIXED_1", func() -> void: lutfi.look_target = city.emperor]]
 		2:
 			cevap = [["SPK_TOLGA", "D10H_T_RENT"], ["SPK_EMPEROR", "D10H_K_RENT"]]
 		_:
 			cevap = [["SPK_EMPEROR", "D10H_K_HOUSE"]]
 	# 2. İmparator'un cevabı: Lütfi "güçlü bir belki" diye çevirir
-	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_ANSWER"], ["SPK_LUTFI", "D10H_L_ANSWER"], ["SPK_THEODOROS", "D10H_TH_ANSWER"]])
+	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_ANSWER"],
+		["SPK_LUTFI", "D10H_L_ANSWER", func() -> void:      # "(Elçiye, Türkçe)"
+			lutfi.look_target = envoy
+			envoy.look_target = lutfi],
+		["SPK_THEODOROS", "D10H_TH_ANSWER"]])
 	c = await hud.choose(["UI_CH10H_FIX_2", "UI_CH10H_LEAVE"], 8.0, fix)
 	if c == 0:
 		_truth += 1
@@ -646,7 +652,9 @@ func _audience() -> void:
 	else:
 		cevap = [["SPK_ENVOY", "D10H_E_MAYBE"]]
 	# 3. Frenk danışmana soru
-	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_FRANK"], ["SPK_THEODOROS", "D10H_TH_FRANK"]])
+	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_FRANK", func() -> void:
+			lutfi.look_target = city.emperor
+			envoy.look_target = null], ["SPK_THEODOROS", "D10H_TH_FRANK"]])
 	c = await hud.choose(["UI_CH10H_FRANK_1", "UI_CH10H_FRANK_2", "UI_CH10H_FRANK_3"], 8.0, 0 if v in ["shame", "pass"] else 2)
 	cevap = [["SPK_TOLGA", "D10H_T_FRANK_%d" % (maxi(c, 0) + 1)], ["SPK_EMPEROR", "D10H_K_FRANK_%d" % (maxi(c, 0) + 1)]]
 	if c == 2:

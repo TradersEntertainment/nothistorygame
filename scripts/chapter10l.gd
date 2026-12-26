@@ -575,6 +575,9 @@ func _collapse() -> void:
 	# Tam karartma yerine toz perdesi: kazılan delikten bir ışık hüzmesi ve eğilen Nihat görünür
 	await hud.fade_to(0.45, 0.3)
 	hud.set_chase("", 0.0)
+	# "Toz. Karanlık. Sonra sadece kendi nefesi": Nihat inmeden önce söylenir (Nihat karşısında dikilirken söyleniyordu)
+	await _t("D10L_T_COLLAPSE")
+	await _wait(0.8)
 	var hole := player.global_position + Vector3(0.0, 0.0, -0.6)
 	var shaft := OmniLight3D.new()
 	shaft.light_color = Color("ffe0a0")
@@ -603,8 +606,6 @@ func _collapse() -> void:
 	Audio.sfx("land_thud", -8.0)
 	Vfx.dust(self, hole + Vector3(0.0, 0.1, -1.2), 0.35)
 	nihat_m.hold_item(Handover.form_model(), true, false)      # "Toprak altında kalma formu. Üç nüsha."
-	await _t("D10L_T_COLLAPSE")
-	await _wait(1.2)
 	await hud.say("SPK_NIHAT", "D10L_N_DIG_1")
 	await _t("D10L_T_COLLAPSE_2B")     # Nihat kendini tanıtmadı (adı Bölüm 11'de)
 	await hud.say("SPK_NIHAT", "D10L_N_DIG_2")
