@@ -1,0 +1,401 @@
+extends RefCounted
+## Orta karar oyuncunun elleri (kurcala.gd --uslu): yalnız ekranda ve dünyada görüneni kullanır, gerçek tuşla oynar, kusursuz değildir.
+##   · her yeni şeye 0,35-0,5 sn sonra tepki verir, sekizde birinde geç kalır (0,9-1,3 sn)
+##   · düelloda gelen vuruşların beşte birini kaçırır; vuruş yönünü çoğu kez açıktan seçer; bitiriciye istemi görünce basar
+##   · tüfekte 0,9-1,7 sn nişan alır, 1 derece dolayında sapar; topta ilk atışı kaçırabilir, sonra düzeltir
+## İlerleme yoksa (hedef, istem, uyarı, evre, uzaklık 40 sn aynı) NE_YAPACAGINI_ANLAMADI yazar, sonra çevreyi kurcalar.
+
+const ANLAMADI_SN := 40.0
+
+var b                             # kurcala botu
+var _gor := {}                    # görülen şey -> tepki anı
+var _top: Array = []              # CannonCrew'lar
+var _tuf: Array = []              # Handgun'lar
+var _vur_t := 0.0
+var _gelen := 0                   # karşılanan vuruşun sahibi
+var _kac := false
+var _yon := KEY_A
+var _at_t := -1.0
+var _sapma := Vector2.ZERO
+var _nis: Node3D
+var _nis_yer := Vector3.INF
+var _nis_hiz := Vector3.ZERO
+var _coz := Vector2.INF           # topta seçtiği (yön, yükseklik)
+var _top_atis := 0
+var _dalis := 0                   # 0 yok, 1 karar verildi (atıldı ya da kaçırdı)
+var _yan := {}                    # uyarı -> seçilen yan
+var _ib_v := 0.0
+var _ib_hedef := 0.8
+var _ritim_son := 9.0
+var _ritim_hedef := 0.5
+var _ritim_bas := false
+var _npc := {}
+# ilerleme
+var _iz := ""
+var _iz_t := 0.0
+var _iz_u := INF
+var saskin_t := -1.0
+var anlamadi := 0
+
+
+func _init(bot) -> void:
+	b = bot
+	b.get_tree().node_added.connect(func(n: Node) -> void:
+		if n is CannonCrew:
+			_top.append(n)
+		elif n is Handgun:
+			_tuf.append(n))
+
+
+## Görülen şeye tepki süresi doldu mu
+func tepki(ad: String) -> bool:
+	if not _gor.has(ad):
+		_gor[ad] = b.t + (b.rng.randf_range(0.9, 1.3) if b.rng.randf() < 0.12 else b.rng.randf_range(0.35, 0.5))
+	return b.t >= _gor[ad]
+
+
+func unut(ad: String) -> void:
+	_gor.erase(ad)
+
+
+static func sade(s: String) -> String:
+	var r := ""
+	for c in s:
+		if not c in "0123456789●▮·%[]":
+			r += c
+	return r.strip_edges()
+
+
+## Her kare; doğru dönerse yürümeyi ve elleri bu kare o yönetti
+func adim(istem: String, qte: String, dt: float) -> bool:
+	if b.pl.is_down:
+		b._yurume_birak()
+		return true
+	if not b.pl.frozen:
+		_korun()
+	if _duello():
+		return true
+	if _tufek(dt):
+		return true
+	if _nisan_top():
+		return true
+	if _uyari(qte):
+		return true
+	return _olcer()
+
+
+# ---------------------------------------------------------------- dövüş
+
+func _korun() -> void:
+	var k = b.pl.kalkan if "kalkan" in b.pl else null
+	if k != null and k.tehdit and k.var_mi() and b.pl.dive_ready <= 0:
+		if tepki("kalkan"):
+			b.bas(KEY_C, 0.35)
+	else:
+		unut("kalkan")
+	if b.pl.dive_ready > 0:
+		if _dalis == 0 and tepki("atil"):
+			_dalis = 1
+			if b.rng.randf() < 0.75:
+				b.birak(KEY_W)
+				b.bas(KEY_A if b.rng.randf() < 0.5 else KEY_D, 0.35)
+				b.bas(KEY_SPACE)
+	else:
+		_dalis = 0
+		unut("atil")
+
+
+func _duello() -> bool:
+	var d: Duel = null
+	for x in b.get_tree().get_nodes_in_group("active_duel"):
+		if x is Duel and x.active:
+			d = x
+	if d == null:
+		return false
+	if d.killcam or b.pl.frozen:
+		b._yurume_birak()
+		return true
+	var gelen: Duelist = null
+	var yakin: Duelist = null
+	var en := INF
+	for x: Duelist in d.alive_enemies():
+		var u: float = x.global_position.distance_to(b.pl.global_position)
+		if u < en:
+			en = u
+			yakin = x
+		if x.target == b.pl and x.state in [Duelist.St.WINDUP, Duelist.St.STRIKE] and u < 4.5 and (gelen == null or x == d.target):
+			gelen = x
+	if yakin == null:
+		return false
+	var kim: Duelist = d.target if d.target != null and is_instance_valid(d.target) and d.target.alive() else yakin
+	b._bak(kim.global_position + Vector3(0, 1.4, 0), 0.25)
+	if gelen != null:
+		var ad := "vurus%d" % gelen.get_instance_id()
+		if _gelen != gelen.get_instance_id():
+			_gelen = gelen.get_instance_id()
+			_kac = b.rng.randf() < 0.2      # beşte birini görmez
+			unut(ad)
+		if not _kac and tepki(ad):
+			b.birak(-1)
+			b.bas(-2, 0.2)
+			_vur_t = maxf(_vur_t, b.t + 0.3)
+			return true
+	else:
+		_gelen = 0
+	var uz: float = kim.global_position.distance_to(b.pl.global_position)
+	b._tut(KEY_W, uz > 2.3)
+	b._tut(KEY_SHIFT, uz > 7.0)
+	if d._finish_ready():
+		if tepki("bitir"):
+			b.bas(KEY_E)
+			unut("bitir")
+			_vur_t = b.t + 0.8
+		return true
+	unut("bitir")
+	if b.t < _vur_t or uz > 3.0 or b.tuslar.has(-2):
+		return true
+	_vur_t = b.t + b.rng.randf_range(0.6, 1.15)
+	if bool(kim.get_meta("with_shield", false)) and d._kick_cd <= 0.0 and b.rng.randf() < 0.4:
+		b.bas(KEY_F)
+		return true
+	var yon: int = b.rng.randi() % 3
+	if yon == kim.guard and b.rng.randf() < 0.6:
+		yon = (yon + 1) % 3
+	if yon == Duelist.DIR_LEFT:
+		b.bas(KEY_A, 0.2)
+	elif yon == Duelist.DIR_RIGHT:
+		b.bas(KEY_D, 0.2)
+	b.bas(-1)
+	return true
+
+
+# ---------------------------------------------------------------- tüfek
+
+func _tufek(dt: float) -> bool:
+	var g: Handgun = null
+	for x in _tuf:
+		if is_instance_valid(x) and x.active:
+			g = x
+	if g == null or b.pl.frozen or g.player != b.pl:
+		return false
+	b.birak(KEY_W)
+	b.birak(KEY_SHIFT)
+	if g.state == "ram":
+		if _vakti(g.ram_phase, 0.5, 0.07):
+			b.bas(KEY_R)
+		return true
+	if g.state != "idle":
+		return true
+	if not g.loaded:
+		_at_t = -1.0
+		if tepki("doldur"):
+			b.bas(KEY_R)
+			unut("doldur")
+		return true
+	var cam: Camera3D = b.pl.camera
+	var iyi: Node3D = null
+	var en := INF
+	for n: Node3D in g.alive_targets():
+		if not is_instance_valid(n) or not n.is_visible_in_tree() or n.has_meta("ducked"):
+			continue
+		var a: float = (-cam.global_basis.z).angle_to(n.global_position + Vector3(0, 1.2, 0) - cam.global_position)
+		a += n.global_position.distance_to(cam.global_position) * 0.004 - (0.3 if n == _nis else 0.0)
+		if a < en:
+			en = a
+			iyi = n
+	if iyi == null:
+		var h: Variant = b._hedef()
+		if h is Vector3:
+			b._bak(h, clampf(dt * 4.0, 0.02, 0.3))
+		return true
+	if iyi != _nis:
+		_nis = iyi
+		_nis_yer = Vector3.INF
+		_nis_hiz = Vector3.ZERO
+		_at_t = b.t + b.rng.randf_range(0.9, 1.7)
+		_sapma = Vector2(b.rng.randfn(0.0, 0.9), b.rng.randfn(0.0, 0.7))
+	b.bas(-2, 0.3)
+	if _nis_yer != Vector3.INF and dt > 0.0:
+		_nis_hiz = _nis_hiz.lerp((_nis.global_position - _nis_yer) / dt, 0.15)
+	_nis_yer = _nis.global_position
+	var c := _nis.global_position + Vector3(0, 1.15, 0) + _nis_hiz * 0.2
+	var u := c.distance_to(cam.global_position)
+	var sag := cam.global_basis.x
+	b._bak(c + sag * u * tan(deg_to_rad(_sapma.x)) + Vector3(0, u * tan(deg_to_rad(_sapma.y)), 0), clampf(dt * 7.0, 0.03, 0.5))
+	if _at_t < 0.0:
+		_at_t = b.t + b.rng.randf_range(0.9, 1.7)
+	elif b.t > _at_t and g._aim > 0.9:
+		b.bas(-1)
+		_at_t = -1.0
+		_nis = null
+	return true
+
+
+# ---------------------------------------------------------------- top
+
+func _nisan_top() -> bool:
+	var c: CannonCrew = null
+	for x in _top:
+		if is_instance_valid(x) and x.is_inside_tree() and x.player == b.pl and not x.state in ["idle", "done"]:
+			c = x
+	if c == null or (b.pl.frozen and not c._aiming):      # nişan alırken oyuncu yerinde kilitlidir, tuşlar topundur
+		return false
+	if c.state == "ram" and c.carrying == "rammer" and c._near(c.muzzle.global_position, c.load_radius):
+		b._yurume_birak()
+		b._bak(c.muzzle.global_position, 0.2)
+		if _vakti(c.ram_phase, 0.5, 0.07):
+			b.bas(KEY_E)
+		return true
+	if c.state != "aim" or not c._aiming:
+		if c.state != "fly":
+			_coz = Vector2.INF
+		return false
+	b._yurume_birak()
+	if _coz == Vector2.INF:      # çizilen düşüş noktasına bakıp ayarlar: ilk atışta 1-2 derece, sonrakilerde daha az sapar
+		var y0 := c.yaw
+		var e0 := c.elev
+		c._solve_aim()
+		var pay := 1.2 / (1.0 + _top_atis)
+		_coz = Vector2(c.yaw + b.rng.randfn(0.0, pay * 0.7), c.elev + b.rng.randfn(0.0, pay))
+		c.yaw = y0
+		c.elev = e0
+		c._apply_aim()
+		_at_t = b.t + 1.2
+	var dy := _coz.x - c.yaw
+	var de := _coz.y - c.elev
+	b._tut2(KEY_A, dy > 0.35)
+	b._tut2(KEY_D, dy < -0.35)
+	b._tut2(KEY_W, de > 0.25)
+	b._tut2(KEY_S, de < -0.25)
+	if absf(dy) <= 0.35 and absf(de) <= 0.25 and b.t > _at_t:
+		b.bas(KEY_E)
+		_top_atis += 1
+		_coz = Vector2.INF
+		_at_t = b.t + 3.0
+	return true
+
+
+# ---------------------------------------------------------------- ekrandaki uyarı ve göstergeler
+
+## Uyarı kutusundaki sözü izler; yürümeyi kestiyse doğru döner
+func _uyari(qte: String) -> bool:
+	var q := qte.to_lower().replace("i̇", "i")
+	if q == "":
+		_yan.clear()
+		for k in _gor.keys():
+			if str(k).begins_with("u:"):
+				_gor.erase(k)
+		return false
+	var ad := "u:" + sade(q)
+	if not tepki(ad):
+		return false
+	if q.contains("w'yi bırak") or q.contains("release w") or q.contains("let go of w") or q.contains("dur!"):
+		b._yurume_birak()
+		return true
+	if q.contains("bırak") and q.contains("e"):      # gerilim: E'yi bırak
+		b.birak(KEY_E)
+		b.e_t = b.t + 0.4
+		return false
+	if q.contains("(s)"):
+		b.bas(KEY_S, 0.3)
+		return true
+	if q.contains("sola kır"):
+		b.bas(KEY_A, 0.3)
+	elif q.contains("sağa kır"):
+		b.bas(KEY_D, 0.3)
+	elif q.contains("a / d") or q.contains("a/d") or q.contains("a ya da d") or q.contains("yana kay"):
+		if not _yan.has(ad) or b.t - float(_yan[ad][1]) > 0.7:      # bir yana kaçar; olmadıysa öbür yana
+			var y: int = (KEY_D if _yan[ad][0] == KEY_A else KEY_A) if _yan.has(ad) else (KEY_A if b.rng.randf() < 0.5 else KEY_D)
+			_yan[ad] = [y, b.t]
+			b.bas(y, 0.35)
+	elif q.contains("ctrl") or q.contains("çömel") or b._c_re.search(qte) != null:
+		b.bas(KEY_C, 0.35)
+	return false
+
+
+## Kürek ritmi, güç çubuğu, denge ibresi: doğru dönerse öbür tuşlara basmaz
+func _olcer() -> bool:
+	for m in b.get_tree().get_nodes_in_group("ritim_olcer"):
+		if m.enabled and not m.bekle:
+			if _vakti(m.phase, 0.81, 0.05):
+				b.bas(KEY_SPACE)
+				b.zipla_t = b.t
+			return false
+	for m in b.hud.get_children():
+		if m is KickMeter and m.is_visible_in_tree():
+			if absf(m.value - _ib_v) > 0.3 or not _gor.has("ibre"):
+				_ib_hedef = 0.7 + b.rng.randfn(0.0, 0.07)
+			if tepki("ibre") and absf(m.value - _ib_hedef) < 0.06 and b.t > b.e_t:
+				b.bas(KEY_E)
+				b.e_t = b.t + 0.8
+			_ib_v = m.value
+			return true
+		if m is BalanceMeter and m.is_visible_in_tree() and absf(m.value) > 0.22:
+			b.bas(KEY_A if m.value > 0.0 else KEY_D, 0.14)
+	unut("ibre")
+	return false
+
+
+## Dönüp duran ibre (evre 0..1): her turda bir kez, `orta` dolayında basar. Tuş bir kare sonra işlendiği için o kadar önden
+func _vakti(evre: float, orta: float, pay: float) -> bool:
+	if evre < _ritim_son - 0.02:
+		_ritim_hedef = orta + b.rng.randfn(0.0, pay)
+		_ritim_bas = false
+	var adim_k := maxf(0.0, evre - _ritim_son)
+	_ritim_son = evre
+	if _ritim_bas or evre + adim_k < _ritim_hedef:
+		return false
+	_ritim_bas = true
+	return true
+
+
+## Yoldan geçenle bir kez konuşur, sonra yanından geçer
+func konusur_mu() -> bool:
+	var id: String = b.pl.focus_id
+	if not id.begins_with("npc:"):
+		return true
+	if _npc.has(id) and b.t - float(_npc[id]) > 6.0:
+		return false
+	if not _npc.has(id):
+		_npc[id] = b.t if b.rng.randf() < 0.35 else -99.0
+	return b.t - float(_npc[id]) < 6.0
+
+
+# ---------------------------------------------------------------- ne yapacağını anlıyor mu
+
+## Her kare: ekranda ve yerde bir şey değişiyor mu
+func ilerleme(istem: String, qte: String) -> void:
+	var h: Variant = b._hedef()
+	var u: float = b.pl.global_position.distance_to(h) if h is Vector3 else -1.0
+	var ham: String = b.hud._objective.text if b.hud._objective_box.visible else ""
+	var iz := "%s|%s|%s|%s" % [ham, sade(istem), sade(qte), b.ilk.get("phase")]
+	var mesgul: bool = b.pl.frozen or b.pl.is_down or b.hud.is_faded() or b.hud.line_open or b.hud.is_choosing() \
+		or not b.get_tree().get_nodes_in_group("active_duel").is_empty() or _tuf.any(func(x): return is_instance_valid(x) and x.active)
+	if iz != _iz or mesgul or (u >= 0.0 and u < _iz_u - 1.5):
+		if iz != _iz:
+			_iz_u = INF
+			anlamadi = 0
+		_iz = iz
+		_iz_t = b.t
+		_iz_u = minf(_iz_u, u) if u >= 0.0 else INF
+		return
+	if b.t - _iz_t > ANLAMADI_SN:
+		_iz_t = b.t
+		anlamadi += 1
+		saskin_t = b.t + 12.0
+		b.yaz("NE_YAPACAGINI_ANLAMADI", "%d sn hiçbir şey değişmedi: hedefe %s, istem \"%s\", uyarı \"%s\", bakılan \"%s\"" % [
+			int(ANLAMADI_SN) * anlamadi, ("%.0f m" % u) if u >= 0.0 else "İŞARET YOK", istem.left(40), qte.left(40), b.pl.focus_id], ham + str(anlamadi))
+		if b.film != null:
+			b.film.yaz("ANLAMADI", "hedef \"%s\" · istem \"%s\" · uyarı \"%s\" · hedefe %s" % [ham.replace("\n", " / "), istem, qte, ("%.0f m" % u) if u >= 0.0 else "işaret yok"])
+
+
+## Ne yapacağını bilmeyen oyuncu: çevrede dolaşır, tuşları dener. Doğru dönerse yürümeyi o yönetti
+func saskin(dt: float) -> bool:
+	if b.t > saskin_t:
+		return false
+	if b.t > b.dav_son or b.dav_yer.distance_to(b.pl.global_position) < 1.5:
+		b.dav_son = b.t + 4.0
+		b.dav_yer = b.pl.global_position + Vector3(b.rng.randf_range(-6, 6), 0, b.rng.randf_range(-6, 6))
+		b.bas([KEY_E, KEY_F, KEY_SPACE, KEY_G][b.rng.randi() % 4], 0.3)
+	b._yuru(b.dav_yer, dt)
+	return true

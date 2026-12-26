@@ -58,7 +58,14 @@ var mer_yon := 0
 var foto := false
 var kare_yol := ""              # doluysa (ekranlı koşu: arac/kurcala_kare.sh) her bulguda ve fotoğrafta oyuncunun ekranı kaydedilir
 var kare_no := 0
+var beceri: RefCounted          # --uslu: orta karar oyuncunun elleri (oyuncu_beceri.gd: tepki süresi, düello, tüfek, top, göstergeler)
+var film: Node                  # --film=KLASÖR: ekran ve zaman çizelgesi (oyuncu_film.gd; arac/oyuncu_film.sh)
+var film_yol := ""
+var film_ara := 4.0
+var oyun_sure := INF            # --oyun=SN: oyun saatiyle süre sınırı
+var son_istem := ""
 var vizor_gor := false
+var kalan: Array = []           # [bakılacak an, istem, hedef, ne] son etkileşim
 var vardi_t := -1.0
 var son_yon := Vector3.FORWARD
 var takil_top := 0.0
@@ -114,12 +121,25 @@ func kos() -> void:
 			"--kip": kip = v
 			"--uslu": uslu = true
 			"--kare": kare_yol = v
+			"--film": film_yol = v
+			"--ara": film_ara = float(v)
+			"--oyun": oyun_sure = float(v)
 			"--eski":      # bölümün eski betiği (dosya yolu) bellekte onun yerine geçer: önce/sonra karşılaştırması
 				var b: GDScript = load("res://scripts/chapter%s.gd" % bolum)
 				b.source_code = FileAccess.get_file_as_string(v)
 				print("KB eski betik: ", error_string(b.reload()))
 			"--yan": GameState.flags["siege_side"] = v
+	if film_yol != "":
+		film = load("res://tests/_cevre/oyuncu_film.gd").new()
+		film.kl = film_yol
+		film.b = self
+		film.ara = film_ara
+		add_child(film)
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	rng.seed = tohum * 7919
+	if uslu:
+		beceri = load("res://tests/_cevre/oyuncu_beceri.gd").new(self)
 	sira = [] if uslu else YARAMAZ.duplicate()
 	for i in (0 if uslu else tohum - 1):      # başka tohum başka yaramazlıkla başlar
 		sira.append(sira.pop_front())
@@ -143,6 +163,12 @@ func yaz(tur: String, ayrinti: String, anahtar := "") -> void:
 	print("KB %s %.0f %s | %s | evre=%s bot=%s hedef=\"%s\" yer=%s" % [bolum, t, tur, ayrinti, ilk.get("phase") if is_instance_valid(ilk) else "?", davranis,
 		hedef_ad.left(46), pl.global_position.snappedf(0.1) if is_instance_valid(pl) else "-"])
 	_kare(tur)
+	if film != null and tur != "NE_YAPACAGINI_ANLAMADI":
+		film.yaz("BULGU", tur + " " + ayrinti)
+
+
+func sade(m: String) -> String:
+	return beceri.sade(m) if beceri != null else m
 
 
 ## Oyuncunun gördüğü ekran, arayüzüyle (görüntüsüz koşuda bir şey yapmaz)
@@ -162,12 +188,16 @@ func _bitir(neden: String) -> void:
 		return
 	bitti = true
 	print("KB %s OZET %s | oyun %.0f sn, gercek %d sn | %s" % [bolum, neden, t, (Time.get_ticks_msec() - t0_ms) / 1000, str(sayac)])
+	if film != null:
+		film.son_yaz(neden)
 	get_tree().quit()
 
 
 # ---------------------------------------------------------------- tuşlar
 
 func _olay(tus: int, basili: bool) -> void:
+	if basili and film != null:
+		film.tus(tus)
 	if tus < 0:      # fare: -1 sol, -2 sağ
 		var m := InputEventMouseButton.new()
 		m.button_index = MOUSE_BUTTON_LEFT if tus == -1 else MOUSE_BUTTON_RIGHT
@@ -208,7 +238,7 @@ func _process(dt: float) -> void:
 	if not surucu or bitti or t0_ms == 0:
 		return
 	if Time.get_ticks_msec() / 1000.0 > sure:      # motorun açılışından beri: bassiz.sh 240 sn'de keser, özet ondan önce yazılsın
-		_bitir("SURE")
+		_bitir("SURE")      # makine süresi (oyun saati değil)
 		return
 	var sc := get_tree().current_scene
 	if sc == null or not (sc.get("hud") is Hud) or not (sc.get("player") is Player):
@@ -222,6 +252,7 @@ func _process(dt: float) -> void:
 			if hud.is_faded() or (pl.frozen and not hud._qte.visible and not hud._objective_box.visible):
 				yaz("KARANLIKTA_HASAR", "%.0f can gitti (%s)" % [a, "kararma" if hud.is_faded() else "donuk"], "h"))
 		pl.interacted.connect(func(id: String):      # tek E basışı iki iş mi yaptı
+			kalan = [t + 2.0, hud._prompt.text, hedef_ad, id]
 			if t - e_basis < 0.12 and e_vizor:
 				yaz("CIFT_TUS", "E hem fotoğraf hem iş (%s)" % id, "ef")
 			elif t - e_basis < 0.12 and e_soz != "" and (not hud.line_open or str(hud.simdiki.get("anahtar", "")) != e_soz):
@@ -253,6 +284,9 @@ func _process(dt: float) -> void:
 		if c is Flowchart:
 			_bitir("BOLUM_BITTI sonuc=%s" % str(ilk.get("_outcome")))
 			return
+	if t > oyun_sure:
+		_bitir("SURE_DOLDU evre=%s hedef=%s" % [ilk.get("phase"), hedef_ad.left(60)])
+		return
 	_denetle(dt)
 	_oyna(dt)
 
@@ -261,8 +295,13 @@ func _process(dt: float) -> void:
 
 func _hedef() -> Variant:
 	var p: Variant = hud.marker.target_position()
-	if p == null and not hud.marker.choice_positions().is_empty():
-		p = hud.marker.choice_positions()[0][0]
+	var ss: Array = hud.marker.choice_positions()
+	if p == null and not ss.is_empty():
+		p = ss[0][0]
+		if uslu:      # birkaç işaret varsa en yakınına gider
+			for x: Array in ss:
+				if pl.global_position.distance_to(x[0]) < pl.global_position.distance_to(p):
+					p = x[0]
 	return p
 
 
@@ -277,7 +316,7 @@ func _oyna(dt: float) -> void:
 	if hud.is_choosing():
 		_yurume_birak()
 		if sec_t == 0.0:
-			sec_t = t + 1.5
+			sec_t = t + (rng.randf_range(2.5, 4.5) if uslu else 1.5)      # seçenekleri okur
 		elif t > sec_t:
 			sec_t = t + 1.5
 			bas(KEY_1 + rng.randi() % maxi(1, mini(3, hud._choice_box.get_child_count())))
@@ -295,23 +334,29 @@ func _oyna(dt: float) -> void:
 		if kip == "ters" and not pl.frozen and not pl.is_down:
 			_yuru(dav_yer, dt)
 		return
+	if beceri != null:
+		beceri.ilerleme(istem, qte)
+		if beceri.adim(istem, qte, dt):
+			return
 	_isler(istem, qte)
 	if pl.frozen or pl.is_down:
 		_yurume_birak()
 		return
 	if _dovus():
 		return
+	if beceri != null and beceri.saskin(dt):
+		return
 	_davran(dt)
 
 
 ## Ekranda yazan tuşa basar (basılı tutulacaksa tutar); ritimde yeşil pencerede Space
 func _isler(istem: String, qte: String) -> void:
-	for m in get_tree().get_nodes_in_group("ritim_olcer"):
+	for m in (get_tree().get_nodes_in_group("ritim_olcer") if beceri == null else []):
 		if m.enabled and not m._pressed_this and m.phase > 0.76 and m.phase < 0.88 and not tuslar.has(KEY_SPACE):
 			bas(KEY_SPACE)
 			zipla_t = t
 			return
-	for m in hud.get_children():      # güç çubuğu: yeşilde E; denge ibresi: A/D ile ortada tutar
+	for m in (hud.get_children() if beceri == null else []):      # güç çubuğu: yeşilde E; denge ibresi: A/D ile ortada tutar
 		if m is KickMeter and m.visible and not tuslar.has(KEY_E):
 			if KickMeter.zone(m.value) == "sweet" and t > e_t:
 				bas(KEY_E)
@@ -319,11 +364,20 @@ func _isler(istem: String, qte: String) -> void:
 			return
 		elif m is BalanceMeter and m.visible and absf(m.value) > 0.12:
 			bas(KEY_A if m.value > 0.0 else KEY_D, 0.12)
-	if _c_re.search(qte) != null:      # kalkan, çömelme
+	if beceri == null and _c_re.search(qte) != null:      # kalkan, çömelme
 		bas(KEY_C, 0.9)
 	var y := qte if _e_var(qte) or qte.containsn("space") or qte.containsn("boşluk") else istem
+	if beceri != null and sade(y) != son_istem:
+		beceri.unut("i:" + son_istem)
+		son_istem = sade(y)
 	if y == "" or t < e_t:
 		return
+	if beceri != null:
+		if not beceri.tepki("i:" + son_istem) or not beceri.konusur_mu():
+			return
+		if _e_var(y) and (y.containsn("basılı") or y.containsn("hold")):      # istem durdukça tutar
+			bas(KEY_E, 0.4)
+			return
 	if y.containsn("space") or y.containsn("boşluk"):
 		e_t = t + 0.5
 		bas(KEY_SPACE)
@@ -370,6 +424,14 @@ func _dovus() -> bool:
 		else:
 			bas(-1)
 	return true
+
+
+## Çok kısa tutuş: nişan gibi ince ayarda
+func _tut2(tus: int, on: bool) -> void:
+	if on:
+		bas(tus, 0.05)
+	else:
+		birak(tus)
 
 
 func _tut(tus: int, on: bool) -> void:
@@ -445,6 +507,9 @@ func _davran(dt: float) -> void:
 				dav_yer = en.global_position
 		h = dav_yer
 	if not h is Vector3:
+		if beceri != null and (hud.is_talking() or t - hedef_t < 8.0):      # işaret yokken konuşanı dinler, bekler
+			_yurume_birak()
+			return
 		if t > dav_son or dav_yer.distance_to(pl.global_position) < 1.5:      # işaret yok: çevrede dolaşır
 			dav_son = t + 9.0
 			dav_yer = pl.global_position + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
@@ -482,12 +547,13 @@ func _yuru(h: Vector3, dt: float) -> void:
 	var yon := d.normalized()
 	if t >= kac_t:
 		son_yon = yon
+		yon = _yol_yonu(p, h, yon)
 	if t < kac_t:
 		yon = kac_yon
-	else:
+	elif yol.is_empty():
 		yon = _acik_yon(yon)
 	var goz := Vector3(p.x, p.y + 1.55, p.z)
-	_bak(_odak(h) if d.length() < 2.6 else goz + yon * 5.0, clampf(dt * 7.0, 0.02, 0.6))
+	_bak(_odak(h) if d.length() < 2.6 or (beceri != null and yon.dot(d.normalized()) > 0.97) else goz + yon * 5.0, clampf(dt * 7.0, 0.02, 0.6))
 	var ileri := -pl.global_transform.basis.z
 	_tut(KEY_W, ileri.dot(yon) > 0.35)
 	_tut(KEY_SHIFT, d.length() > 14.0)
@@ -505,6 +571,110 @@ func _yuru(h: Vector3, dt: float) -> void:
 				takil_top = 0.0
 		takil_yer = p
 		takil_t = 0.0
+
+
+# ---------------------------------------------------------------- yol arama
+# Gözü olan biri kundağın, çadırın çevresini dolanır: önü kapalıysa 0,5 m'lik ızgarada gerçek çarpışmayla kısa bir yol arar
+
+const HUCRE := 0.5
+var yol: Array = []             # gidilecek noktalar
+var yol_h := Vector3.INF
+var yol_t := 0.0
+
+
+func _yol_yonu(p: Vector3, h: Vector3, duz: Vector3) -> Vector3:
+	if t > yol_t or yol_h.distance_to(h) > 1.5:
+		yol_h = h
+		if _duz_acik(p, h):
+			yol = []
+			yol_t = t + 0.7
+		else:
+			yol = _yol_bul(p, h)
+			yol_t = t + 2.5
+	while not yol.is_empty() and Vector2(yol[0].x - p.x, yol[0].z - p.z).length() < 0.55:
+		yol.pop_front()
+	if yol.is_empty():
+		return duz
+	var v: Vector3 = yol[0] - p
+	v.y = 0.0
+	return v.normalized()
+
+
+func _duz_acik(p: Vector3, h: Vector3) -> bool:
+	var v := Vector3(h.x - p.x, 0, h.z - p.z)
+	var n := int(minf(v.length() - 0.5, 9.0) / HUCRE)
+	v = v.normalized() * HUCRE
+	var y := p.y
+	for i in range(1, n + 1):
+		y = _basilir(Vector3(p.x, y, p.z) + Vector3(v.x, 0, v.z) * i)
+		if y == INF:
+			return false
+	return true
+
+
+## Orada ayakta durulabiliyorsa zeminin yüksekliği, yoksa INF (n.y: gelinen yükseklik)
+func _basilir(n: Vector3) -> float:
+	var sp := pl.get_world_3d().direct_space_state
+	var c := sp.intersect_ray(PhysicsRayQueryParameters3D.create(n + Vector3(0, 0.6, 0), n + Vector3(0, -1.6, 0), pl.collision_mask, [pl.get_rid()]))
+	if c.is_empty():
+		return INF
+	var y: float = (c.position as Vector3).y
+	var q := PhysicsShapeQueryParameters3D.new()
+	var k := CapsuleShape3D.new()
+	k.radius = 0.32
+	k.height = 1.25
+	q.shape = k
+	q.collision_mask = pl.collision_mask
+	q.exclude = [pl.get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, Vector3(n.x, y + 1.05, n.z))
+	return INF if not sp.intersect_shape(q, 1).is_empty() else y
+
+
+func _yol_bul(p: Vector3, h: Vector3) -> Array:
+	var bas_h := Vector2i(0, 0)
+	var acik := {bas_h: 0.0}                  # hücre -> f
+	var g := {bas_h: 0.0}
+	var y := {bas_h: p.y}
+	var once := {}
+	var kapali := {}
+	var iyi := bas_h
+	var iyi_u := Vector2(h.x - p.x, h.z - p.z).length()
+	for adim in 1600:
+		if acik.is_empty():
+			break
+		var c := Vector2i.ZERO
+		var en := INF
+		for k: Vector2i in acik:
+			if acik[k] < en:
+				en = acik[k]
+				c = k
+		acik.erase(c)
+		kapali[c] = true
+		var u := Vector2(p.x + c.x * HUCRE - h.x, p.z + c.y * HUCRE - h.z).length()
+		if u < iyi_u - 0.01:
+			iyi_u = u
+			iyi = c
+		if u < 0.6:
+			break
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				var k := c + Vector2i(dx, dz)
+				if (dx == 0 and dz == 0) or kapali.has(k):
+					continue
+				if not y.has(k):
+					y[k] = _basilir(Vector3(p.x + k.x * HUCRE, y[c], p.z + k.y * HUCRE))
+				if y[k] == INF or y[k] - y[c] > 0.5 or y[k] - y[c] < -1.3:
+					continue
+				var yeni: float = g[c] + HUCRE * (1.0 if dx == 0 or dz == 0 else 1.414)
+				if yeni < g.get(k, INF):
+					g[k] = yeni
+					once[k] = c
+					acik[k] = yeni + 1.5 * Vector2(p.x + k.x * HUCRE - h.x, p.z + k.y * HUCRE - h.z).length()
+	var r: Array = []
+	while once.has(iyi):
+		r.push_front(Vector3(p.x + iyi.x * HUCRE, y[iyi], p.z + iyi.y * HUCRE))
+		iyi = once[iyi]
+	return r
 
 
 ## Hedefin dibindeki etkileşim kutusuna bakar (işaret çoğu zaman başın üstünde durur)
@@ -589,6 +759,11 @@ func _denetle(dt: float) -> void:
 	else:
 		donuk_t = minf(donuk_t, 0.0) if donuk_t < 0.0 else 0.0
 	_hedef_denet()
+	# İş yapıldı, hedef değişti ama eski istem duruyor (37o: zil alındıktan sonra "E: zili al")
+	if not kalan.is_empty() and t > kalan[0]:
+		if kalan[1] != "" and hud._prompt.visible and hud._prompt.text == kalan[1] and hedef_ad != kalan[2] and hedef_ad != "" and not hud.tus.vizor:
+			yaz("ISTEM_KALDI", "\"%s\" işi yapıldı, 2 sn sonra istem hâlâ ekranda (%s)" % [kalan[1], kalan[3]], kalan[1])
+		kalan = []
 	if hud.tus.kamera and not vizor_gor:
 		print("KB %s %.0f VIZOR acildi, istem \"%s\"" % [bolum, t, hud.prompt_text()])
 		_kare("VIZOR")

@@ -1,0 +1,166 @@
+extends Node
+## Oyuncu filmi (arac/oyuncu_film.sh): kurcalayan bot --uslu --hiz=1 ile gerçek tuşlarla oynarken ekranı her `ara` saniyede
+## ve her hedef değişiminde kaydeder; film.txt'ye zaman çizelgesi yazar: HEDEF, ISTEM, UYARI, REPLIK, TUS, SECIM, CAN, KARARMA,
+## DONUK (oyuncunun elinden alınan süre), YIKILDI/KALKTI, ISINLANMA, EVRE, ANLAMADI, BULGU, SON.
+
+const TUS_AD := {KEY_E: "E", KEY_SPACE: "Boşluk", KEY_C: "C", KEY_F: "F", KEY_R: "R", KEY_G: "G", -1: "sol tık", -2: "sağ tık",
+	KEY_1: "1", KEY_2: "2", KEY_3: "3", KEY_ESCAPE: "Esc"}
+
+var b
+var kl := ""
+var ara := 4.0
+var f: FileAccess
+var n := 0
+var son := -99.0
+var hedef := ""
+var istem := ""
+var uyari := ""
+var evre := ""
+var can := -1.0
+var kara := -1.0
+var donuk := -1.0
+var donuk_soz := false
+var donuk_top := 0.0
+var kara_top := 0.0
+var yikildi := false
+var yer := Vector3.INF
+var yol := 0.0
+var hud: Node
+var _tus := -999
+var _tus_n := 0
+var _tus_t := 0.0
+var _tus_ilk := 0.0
+var _tus_ne := ""
+var _kare_say := 0
+var _kare_t := 0.0
+var _secim := false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 100
+	f = FileAccess.open(kl.path_join("film.txt"), FileAccess.WRITE)
+
+
+func yaz(tur: String, metin: String) -> void:
+	if f == null:
+		return
+	f.store_line("%6.1f  %s %s" % [b.t, tur, metin.replace("\n", " / ")])
+	f.flush()
+
+
+func tus(k: int) -> void:
+	if not TUS_AD.has(k):
+		return
+	if k == _tus and b.t - _tus_t < 2.5:      # art arda aynı tuş tek satırda toplanır
+		_tus_n += 1
+		_tus_t = b.t
+		return
+	_tus_dok()
+	_tus = k
+	_tus_ne = istem if istem != "" else uyari
+	_tus_ilk = b.t
+	_tus_n = 1
+	_tus_t = b.t
+
+
+func _tus_dok() -> void:
+	if _tus != -999 and f != null:
+		f.store_line("%6.1f  TUS %s%s%s" % [_tus_ilk, TUS_AD[_tus], " x%d (%.0f sn)" % [_tus_n, _tus_t - _tus_ilk] if _tus_n > 1 else "", ("  (ekranda: %s)" % _tus_ne) if _tus_ne != "" else ""])
+	_tus = -999
+
+
+func _process(_d: float) -> void:
+	if b == null or b.ilk == null or not is_instance_valid(b.hud) or b.bitti:
+		return
+	var h: Hud = b.hud
+	var p: Player = b.pl
+	if h != hud:
+		hud = h
+		h.line_shown.connect(func(key: String) -> void: yaz("REPLIK", "%s: %s%s" % [key, tr(key), "  (donuk)" if p.frozen else ""]))
+	if _tus != -999 and b.t - _tus_t > 2.5:
+		_tus_dok()
+	_kare_say += 1
+	var yeni: String = h._hedef_ham if h._objective_box.visible else ""
+	if yeni != hedef:
+		if b.sade(yeni) != b.sade(hedef):
+			son = minf(son, b.t - ara + 0.7)      # yazı yerine otursun, sonra kare
+		yaz("HEDEF", yeni if yeni != "" else "(yok)")
+		hedef = yeni
+	var i: String = h._prompt.text if h._prompt.visible else ""
+	if b.sade(i) != b.sade(istem) and i != "":
+		yaz("ISTEM", i)
+	istem = i
+	var q: String = h._qte.text if h._qte.visible else ""
+	if b.sade(q) != b.sade(uyari) and q != "":
+		yaz("UYARI", q)
+	uyari = q
+	var e := str(b.ilk.get("phase"))
+	if e != evre:
+		yaz("EVRE", e)
+		evre = e
+	if can >= 0.0 and p.hp < can - 1.0:
+		yaz("CAN", "%.0f -> %.0f" % [can, p.hp])
+	can = p.hp
+	if p.is_down != yikildi:
+		yikildi = p.is_down
+		yaz("YIKILDI" if yikildi else "KALKTI", "yer=%s" % p.global_position.snappedf(0.1))
+	if h.is_choosing() != _secim:
+		_secim = h.is_choosing()
+		if _secim:
+			var ss: PackedStringArray = []
+			for c in h._choice_box.get_children():
+				if c is Button or c is Label:
+					ss.append(str(c.text))
+			yaz("SECIM", " | ".join(ss))
+	var k: bool = h._fade.color.a > 0.6
+	if k and kara < 0.0:
+		kara = b.t
+	elif not k and kara >= 0.0:
+		kara_top += b.t - kara
+		yaz("KARARMA", "%.1f sn" % (b.t - kara))
+		kara = -1.0
+	if p.frozen and donuk < 0.0:
+		donuk = b.t
+		donuk_soz = false
+	elif p.frozen:
+		donuk_soz = donuk_soz or h.line_open
+	elif donuk >= 0.0:
+		donuk_top += b.t - donuk
+		if b.t - donuk >= 1.0:
+			yaz("DONUK", "%.1f sn%s" % [b.t - donuk, " (konuşma)" if donuk_soz else ""])
+		donuk = -1.0
+	if yer != Vector3.INF:
+		var m := yer.distance_to(p.global_position)
+		yol += minf(m, 1.0)
+		if m > 3.0:
+			yaz("ISINLANMA", "%.1f m%s" % [m, " (kararmada)" if k else ""])
+	yer = p.global_position
+	if b.t - son >= ara:
+		son = b.t
+		_cek()
+
+
+func _cek() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	n += 1
+	var no := n
+	var z: float = b.t
+	var hizi := _kare_say / maxf(Time.get_ticks_msec() / 1000.0 - _kare_t, 0.01)
+	_kare_say = 0
+	_kare_t = Time.get_ticks_msec() / 1000.0
+	await RenderingServer.frame_post_draw
+	var g := get_viewport().get_texture().get_image()
+	g.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+	g.save_jpg(kl.path_join("%04d_%04ds.jpg" % [no, int(z)]), 0.86)
+	yaz("KARE", "%04d yer=(%.0f, %.1f, %.0f) yol=%.0f kare/sn=%.0f" % [no, yer.x, yer.y, yer.z, yol, hizi])
+
+
+func son_yaz(neden: String) -> void:
+	_tus_dok()
+	if donuk >= 0.0:
+		donuk_top += b.t - donuk
+	yaz("SON", "%s | %d sn, %d kare, donuk %d sn, kararma %d sn, yürünen %d m | evre=%s hedef=\"%s\" istem=\"%s\" yer=%s | %s" % [neden, int(b.t), n, int(donuk_top), int(kara_top),
+		int(yol), evre, hedef, istem, yer.snappedf(0.1), str(b.sayac)])
+	f = null
