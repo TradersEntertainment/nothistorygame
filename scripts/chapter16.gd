@@ -1109,7 +1109,7 @@ func _tavuk_isi(delta: float) -> void:
 			if randf() < 0.5:
 				p.emote("laugh" if randf() < 0.6 else "surprise")
 		elif d > 7.0 and p.look_target == player:
-			var e = p.get_meta("eski_bakis", null)
+			var e = p.get_meta("eski_bakis") if p.has_meta("eski_bakis") else null
 			p.look_target = e if is_instance_valid(e) else null
 
 

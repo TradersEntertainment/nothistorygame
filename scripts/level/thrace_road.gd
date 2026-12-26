@@ -1268,7 +1268,7 @@ func _lay_chain() -> void:
 			var y: Node3D = it["n"]
 			var q := y.global_position + Vector3(0, float(y.get_meta("zincir_y", 1.5)), 0)
 			# G30b: model boyunduruğun kökü öküzlerin boynunu izler: zincir kirişin altındaki halkaya (kökün 3 cm altı)
-			var kk = y.get_meta("boyunduruk_kok", null)
+			var kk = y.get_meta("boyunduruk_kok") if y.has_meta("boyunduruk_kok") else null
 			if kk is Node3D and is_instance_valid(kk):
 				q = (kk as Node3D).global_position + Vector3(0, -0.03, 0)
 			if ilk:

@@ -1073,7 +1073,7 @@ func birak(geri_kur := true) -> void:
 		dondu = true
 		_aktif.erase(self)
 	if kisi and is_instance_valid(kisi):
-		if kisi.get_meta("yigilma", null) == self:
+		if kisi.has_meta("yigilma") and kisi.get_meta("yigilma") == self:
 			kisi.remove_meta("yigilma")
 		if geri_kur and rig and rig.body:
 			rig.body.transform = _govde_dinlen

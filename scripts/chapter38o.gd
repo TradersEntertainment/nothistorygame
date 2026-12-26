@@ -2105,7 +2105,7 @@ func _crew_back(n: int) -> void:
 		var sp: Vector3 = r.get_meta("seat_pos", r.position)
 		if sp.x > 0.0 and sp.z > OLD_POST.z - 1.0 and sp.z < 4.5:
 			continue
-		var yt: Variant = r.get_meta("karaya", null)      # daha sokağı çıkıyorsa yürüyüşü biter
+		var yt: Variant = r.get_meta("karaya") if r.has_meta("karaya") else null      # daha sokağı çıkıyorsa yürüyüşü biter
 		if yt is Tween and (yt as Tween).is_valid():
 			(yt as Tween).kill()
 		r.reparent(galley)

@@ -4146,7 +4146,8 @@ const KIZAK_IP_SARK := 0.13
 func _tick_oxen(delta: float, cam: Camera3D) -> void:
 	for t: Dictionary in _teams:
 		# G30d: kızak ipinin üst ucu boyunduruğun halkasında (kök boynu izler)
-		var kk = (t["team"] as Node3D).get_meta("boyunduruk_kok", null)
+		var tk: Node3D = t["team"]
+		var kk = tk.get_meta("boyunduruk_kok") if tk.has_meta("boyunduruk_kok") else null
 		if t.has("ip") and kk is Node3D and is_instance_valid(kk) and (kk as Node3D).is_inside_tree():
 			var a: Vector3 = (t["team"] as Node3D).to_local((kk as Node3D).global_position + Vector3(0, -0.03, 0))
 			var b: Vector3 = t["ip_b"]

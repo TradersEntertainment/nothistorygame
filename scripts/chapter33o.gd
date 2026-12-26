@@ -612,7 +612,7 @@ func _drop_plank(i: int) -> void:
 func _reset_planks() -> void:
 	for i in 6:
 		_plank_t[i] = 0.0
-		var dus = level.planks[i].get_meta("dusus", null)      # düşmekte olan kalas da yerine çakılır (tween geri çekiyordu)
+		var dus = level.planks[i].get_meta("dusus") if level.planks[i].has_meta("dusus") else null      # düşmekte olan kalas da yerine çakılır (tween geri çekiyordu)
 		if dus is Tween and (dus as Tween).is_valid():
 			(dus as Tween).kill()
 		if _plank_gone[i]:

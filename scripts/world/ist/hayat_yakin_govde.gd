@@ -311,7 +311,7 @@ static func _zemine_uy(n: Node3D, g: Node3D) -> void:
 
 
 static func animate(n: Node3D, t: float, moving: bool) -> void:
-	var hm = n.get_meta("hm", null)
+	var hm = n.get_meta("hm") if n.has_meta("hm") else null
 	if hm != null:
 		var lp: Vector3 = n.get_meta("lp", n.position)
 		var lt: float = n.get_meta("lt", t)
@@ -319,7 +319,7 @@ static func animate(n: Node3D, t: float, moving: bool) -> void:
 		if dt > 0.0:
 			var v := Vector2(n.position.x - lp.x, n.position.z - lp.z).length() / dt if moving else 0.0
 			hm.hiz = lerpf(hm.hiz, v, 0.35)
-			var ah = n.get_meta("ah", null)
+			var ah = n.get_meta("ah") if n.has_meta("ah") else null
 			if ah != null:
 				ah.guncelle(dt)
 		n.set_meta("lp", n.position)
@@ -330,7 +330,7 @@ static func animate(n: Node3D, t: float, moving: bool) -> void:
 		var leg := legs[i] as Node3D
 		var ph := 0.0 if (i == 0 or i == 3) else PI
 		leg.rotation.x = sin(t * 7.0 + ph) * 0.55 if moving else lerpf(leg.rotation.x, 0.0, 0.2)
-	var tail := n.get_meta("tail", null) as Node3D
+	var tail := (n.get_meta("tail") if n.has_meta("tail") else null) as Node3D
 	if tail:
 		tail.rotation.z = sin(t * 3.0 + n.get_instance_id() % 7) * 0.25
 
