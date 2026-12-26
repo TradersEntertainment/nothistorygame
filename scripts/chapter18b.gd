@@ -501,19 +501,14 @@ func _usta_git(p: Vector3, bak: Vector3, hiz := 1.7) -> void:
 
 func _usta_alet(tur: String, is_yeri: Vector3, dunya := false) -> void:
 	gunner.drop_tools()
-	var t: Node3D = gunner.give_tool(tur, {"aim": is_yeri, "aim_world": dunya})
-	if t and tur == "handspike":      # fitil çubuğu: ucunda için için yanan fitil
-		var uc := Vector3(0, 0, float(t.get_meta("len", 1.18)))
-		var f := Props.ball(t, 0.028, uc, Color("ff7a2a"), Vector3.ONE, 8)
-		f.material_override = Props.mat(Color("ff7a2a"), 2.4, false, "", false)
-		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	gunner.give_tool(tur, {"aim": is_yeri, "aim_world": dunya})
 
 
 ## Topun sağındaki yerine geçer, elinde fitil çubuğu (üç atış boyunca elleri boş seyrediyordu; fitil kendi kendine yanıyordu)
 func _usta_yerine() -> void:
 	await _usta_git(USTA_YER, gun.global_position + Vector3(0, 0.6, 0.5))
 	if gunner.activity == "":
-		_usta_alet("handspike", Vector3(0.2, 2.5, 0.7))
+		FitilCubugu.ver(gunner, {"aim": Vector3(0.2, 2.5, 0.7)})
 
 
 ## 2. ve 3. atış: usta fıçıdan torbayı alır, namluya sürer, tapayı basar; sonra yerine geçer
@@ -555,6 +550,7 @@ func _top_koy(k: float, yon: float) -> void:
 
 const TopYatagi := preload("res://scripts/level/top_yatagi.gd")
 const BarutKesesi := preload("res://scripts/level/barut_kesesi.gd")
+const FitilCubugu := preload("res://scripts/level/fitil_cubugu.gd")
 const MUYLU_Z := 0.475      # muylunun (taşıma mili) namlu modelindeki yeri
 const GULLE_R := 0.08       # namlu deliği 18 santim
 const KESE_BOY := {false: 0.28, true: 0.5}      # az barut, çok barut
@@ -699,7 +695,7 @@ func _fitil_ver() -> void:
 	gunner.look_target = null
 	if GameState.autotest or gunner.has_meta("stage_walk"):
 		return
-	_usta_alet("handspike", gun_crew.falya.global_position, true)
+	FitilCubugu.ver(gunner, {"aim": gun_crew.falya.global_position, "aim_world": true})
 	await get_tree().create_timer(0.4, false).timeout
 
 
