@@ -6,7 +6,7 @@ extends Node
 ##       oyuncu öne geçince) sürer. Oyuncu dibindeyse ya da öndeyse hızlanır ("hizli"). Varınca durur, oyuncuya bakar: `vardi`.
 ##   var y := Yoldas.yaninda(lutfi, player, {"yan": 1.15, "ileri": 0.9})             oyuncunun yanında yürür (Bölüm 6'da Lütfi)
 ##   y.dur()          bırakır: kişi olduğu yerde kalır, bölüm onu yeniden kullanabilir
-##   y.bitti          vardı ya da bırakıldı
+##   y.bitti          vardı ya da bırakıldı (düğüm sahneyle silinir: iş bitince de y.bitti, y.bekliyor sorulabilir)
 ## Hızlı otomatik testte (PACE değilse) kişi doğrudan son noktadadır. Duraklatmada durur. Düğüm sahneyle birlikte silinir: kayıttan
 ## yüklenince bölüm yeniden kurar, saklanacak durumu yoktur.
 
@@ -27,6 +27,8 @@ var _w: Walker
 var _i := 0
 var _bek := 0.0
 var _el := false
+var _en := INF                    # sıradaki noktaya en çok ne kadar yaklaştı
+var _tik := 0.0                 # ne zamandır yaklaşamıyor (önü kapalı)
 var _p: RefCounted               # yaninda: Pesinden
 var _yan := 1.15
 var _ileri := 0.9
@@ -34,6 +36,7 @@ var _ileri := 0.9
 
 static func onden(k: Node3D, o: Player, noktalar: Array, opts := {}) -> Node:
 	var y = load("res://scripts/npc/yoldas.gd").new()
+	_eskiyi_birak(k, y)
 	y.kisi = k
 	y.oyuncu = o
 	y.yol = noktalar.duplicate()
@@ -49,6 +52,7 @@ static func onden(k: Node3D, o: Player, noktalar: Array, opts := {}) -> Node:
 
 static func yaninda(k: Node3D, o: Player, opts := {}) -> Node:
 	var y = load("res://scripts/npc/yoldas.gd").new()
+	_eskiyi_birak(k, y)
 	y.kisi = k
 	y.oyuncu = o
 	y._p = Pesinden.new(k, 0.26)
@@ -60,6 +64,14 @@ static func yaninda(k: Node3D, o: Player, opts := {}) -> Node:
 	k.set("look_target", null)
 	k.get_parent().add_child(y)
 	return y
+
+
+## Bir kişiyi aynı anda iki yoldaş yürütmez: yenisi gelince eskisi bırakır
+static func _eskiyi_birak(k: Node3D, y: Node) -> void:
+	var e = k.get_meta("yoldas") if k.has_meta("yoldas") else null
+	if is_instance_valid(e):
+		e.dur()
+	k.set_meta("yoldas", y)
 
 
 func _basla() -> void:
@@ -78,7 +90,7 @@ func dur() -> void:
 	bitti = true
 	bekliyor = false
 	_birak()
-	queue_free()
+	set_physics_process(false)
 
 
 func _birak() -> void:
@@ -93,8 +105,8 @@ func _var() -> void:
 	bitti = true
 	bekliyor = false
 	_birak()
+	set_physics_process(false)
 	vardi.emit()
-	queue_free()
 
 
 func _exit_tree() -> void:
@@ -122,6 +134,7 @@ func _physics_process(delta: float) -> void:
 	# Dönemecin içinden geçilir: ara noktada durup yeniden kalkmaz
 	while _i < yol.size() - 1 and _duz(k, yol[_i]) < 0.9:
 		_i += 1
+		_en = INF
 		_git(false)
 	if _i == yol.size() - 1 and _duz(k, yol[_i]) < 0.25:
 		_var()
@@ -154,6 +167,20 @@ func _physics_process(delta: float) -> void:
 			return
 		_git(true)
 		return
+	# Önü kapalıysa sonsuza dek itişmez: ara nokta atlanır, son noktada olduğu yerde varmış sayılır (bekleyen bölüm takılmaz)
+	if _duz(k, yol[_i]) < _en - 0.3:
+		_en = _duz(k, yol[_i])
+		_tik = 0.0
+	else:
+		_tik += delta * (0.35 if d < 1.5 else 1.0)      # önündeki oyuncuysa daha sabırlı
+		if _tik > 3.0:
+			_tik = 0.0
+			_en = INF
+			if _i == yol.size() - 1:
+				_var()
+				return
+			_i += 1
+			_git(true)
 	var ist := hizli if onde or d < 2.2 else lerpf(hiz, hizli, clampf((3.6 - d) / 1.4, 0.0, 1.0))
 	_w.speed = move_toward(_w.speed, ist, 2.0 * delta)
 

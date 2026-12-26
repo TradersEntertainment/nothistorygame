@@ -131,7 +131,7 @@ func _kos() -> void:
 	await sn(0.3)
 	p0 = kisi.global_position
 	await sn(1.0)
-	bak("dur", p0.distance_to(kisi.global_position) < 0.05 and not is_instance_valid(y))
+	bak("dur", p0.distance_to(kisi.global_position) < 0.05 and y.bitti)
 	# 7) yanında: oyuncu yürür, kişi yanında gelir
 	player.global_position = kisi.global_position + Vector3(-1.2, 0.05, 0)
 	y = Yoldas.yaninda(kisi, player)
