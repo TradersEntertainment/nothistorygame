@@ -88,9 +88,46 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 		return true
 	if _foto_yeri(istem, dt):
 		return true
+	if _arkana_bak(istem, dt):
+		return true
 	if _tirman(dt):
 		return true
 	return _olcer()
+
+
+## Bir yükü ardından çekerken (hedefte "ipinden çek" yazar) yedi saniye sonra bir kez durup yüke bakar; film o anı kaydeder
+var _arka_evre := ""
+var _arka_t := 0.0
+var _arka_yon := 0.0
+var _arka := 2                    # 0 bekliyor, 1 bakıyor, 2 bitti
+var _arka_kare := false
+func _arkana_bak(istem: String, dt: float) -> bool:
+	var ceker: bool = b.hedef_ad.containsn("ipinden çek") and not b.pl.frozen
+	var evre := str(b.ilk.get("phase"))
+	if ceker and evre != _arka_evre:
+		_arka_evre = evre
+		_arka = 0
+		_arka_t = b.t
+	if not ceker or _arka == 2:
+		return false
+	if _arka == 0:
+		if b.t - _arka_t < 7.0 or istem != "":
+			return false
+		_arka = 1
+		_arka_t = b.t
+		_arka_kare = false
+		_arka_yon = b.pl.rotation.y + PI
+	if istem != "" or b.t - _arka_t > 2.4:      # ip kaydı: işine döner
+		_arka = 2
+		return false
+	b._yurume_birak()
+	var k := clampf(dt * 6.0, 0.02, 0.4)
+	b.pl.rotation.y = lerp_angle(b.pl.rotation.y, _arka_yon, k)
+	b.pl.camera.rotation.x = lerpf(b.pl.camera.rotation.x, -0.42, k)
+	if not _arka_kare and b.t - _arka_t > 1.3 and b.film != null:
+		_arka_kare = true
+		b.film._cek()
+	return true
 
 
 ## Fotoğraf: "Duman dağılsın" yazınca bekler, "Önün kapalı: yana çekil" yazınca hedefe bakarak yana, sonra ileri çekilir
