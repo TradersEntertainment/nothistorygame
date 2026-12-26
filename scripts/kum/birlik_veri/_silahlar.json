@@ -1,0 +1,12 @@
+{
+ "fr_tufek": {
+  "ad": {"tr": "1777 örneği çakmaklı tüfek", "en": "Model 1777 flintlock musket"},
+  "model": "esya/esya_fr_tufek", "yedek": "fitilli_tufek", "yedek_olcek": 1.3,
+  "eksen": {"e": [[-1, 0, 0], [0, 1, 0]], "k": [0, 0, 1], "y": "merkez"},
+  "boy": 1.52, "kalin": [0.055, 0.16], "kabza": 0.36, "on": 0.84, "agiz": 1.52, "agiz_y": 0.03, "fitil": false, "harbi": 1.05
+ },
+ "fitilli_tufek": {
+  "ad": {"tr": "Fitilli tüfek", "en": "Matchlock handgun"},
+  "boy": 1.15, "kabza": 0.24, "on": 0.66, "agiz": 1.15, "agiz_y": 0.03, "fitil": true, "harbi": 0.75
+ }
+}

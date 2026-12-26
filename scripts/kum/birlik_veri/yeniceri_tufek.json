@@ -1,0 +1,69 @@
+{
+ "ad": {
+  "tr": "Tüfekli yeniçeri",
+  "en": "Janissary handgunner"
+ },
+ "yil": 1453,
+ "can": 110,
+ "zirh": 0.12,
+ "cesaret": 0.85,
+ "disiplin": 0.9,
+ "cap": 0.42,
+ "hiz": {
+  "yuru": 1.45,
+  "kosar": 2.6,
+  "hucum": 4.2,
+  "kac": 4.5
+ },
+ "yakin": {
+  "saldiri": 0.6,
+  "savunma": 0.52,
+  "hasar": [
+   30,
+   50
+  ],
+  "erim": 1.6,
+  "vurus_sn": 1.9
+ },
+ "uzak": {
+  "silah": "tufek",
+  "menzil": 85,
+  "etkili": 48,
+  "isabet": 0.3,
+  "hasar": [
+   70,
+   150
+  ],
+  "doldur_sn": 17,
+  "nisan_sn": 1.7,
+  "atis_saf": 2,
+  "kavisli": false,
+  "hiz": 280,
+  "duman": 1.0,
+  "mermi": 16,
+  "kip": "salvo"
+ },
+ "duzen": {
+  "varsayilan": "saf",
+  "derinlik": 2,
+  "aralik": [
+   1.05,
+   1.4
+  ],
+  "rutbe": [
+   "sancaktar",
+   "cavus"
+  ]
+ },
+ "gorunus": {
+  "model": [
+   "asker_yeniceri_mavi",
+   "asker_yeniceri_kirmizi"
+  ],
+  "yedek": [],
+  "uzak_esya": "handgun",
+  "yakin_esya": "handgun",
+  "sancak_renk": "#2f5fa8",
+  "tufek": "fitilli_tufek"
+ }
+}

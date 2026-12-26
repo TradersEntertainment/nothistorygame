@@ -1,0 +1,68 @@
+{
+ "ad": {
+  "tr": "Bizans okçusu",
+  "en": "Byzantine archer"
+ },
+ "yil": 1453,
+ "can": 95,
+ "zirh": 0.08,
+ "cesaret": 0.6,
+ "disiplin": 0.6,
+ "cap": 0.42,
+ "cekilir": true,
+ "hiz": {
+  "yuru": 1.45,
+  "kosar": 2.7,
+  "hucum": 4.0,
+  "kac": 4.5
+ },
+ "yakin": {
+  "saldiri": 0.38,
+  "savunma": 0.4,
+  "hasar": [
+   22,
+   40
+  ],
+  "erim": 1.6,
+  "vurus_sn": 2.0
+ },
+ "uzak": {
+  "silah": "yay",
+  "menzil": 100,
+  "etkili": 60,
+  "isabet": 0.23,
+  "hasar": [
+   42,
+   90
+  ],
+  "doldur_sn": 5.8,
+  "nisan_sn": 1.5,
+  "atis_saf": 9,
+  "kavisli": true,
+  "hiz": 36,
+  "yururken_doldurur": true,
+  "mermi": 24
+ },
+ "duzen": {
+  "varsayilan": "saf",
+  "derinlik": 3,
+  "aralik": [
+   1.0,
+   1.35
+  ],
+  "rutbe": [
+   "sancaktar",
+   "cavus"
+  ]
+ },
+ "gorunus": {
+  "model": [
+   "biz_okcu",
+   "biz_okcu2"
+  ],
+  "yedek": [],
+  "uzak_esya": "bow",
+  "yakin_esya": "bow",
+  "sancak_renk": "#7a2a24"
+ }
+}

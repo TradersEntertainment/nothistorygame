@@ -1,0 +1,64 @@
+{
+ "ad": {
+  "tr": "Osmanlı topçusu",
+  "en": "Ottoman gunner"
+ },
+ "yil": 1453,
+ "can": 95,
+ "zirh": 0.03,
+ "cesaret": 0.65,
+ "disiplin": 0.7,
+ "cap": 0.42,
+ "hiz": {
+  "yuru": 0.7,
+  "kosar": 2.4,
+  "hucum": 3.6,
+  "kac": 4.5
+ },
+ "yakin": {
+  "saldiri": 0.35,
+  "savunma": 0.35,
+  "hasar": [
+   22,
+   38
+  ],
+  "erim": 1.5,
+  "vurus_sn": 2.1
+ },
+ "top": {
+  "murettebat": 6,
+  "ara": 9.0,
+  "menzil": 260,
+  "doldur_sn": 48,
+  "hiz": 170,
+  "sapma": 0.03,
+  "sekme": 11,
+  "delme": 4,
+  "hasar": [
+   90,
+   170
+  ],
+  "model": "ordu_top"
+ },
+ "duzen": {
+  "varsayilan": "saf",
+  "derinlik": 1,
+  "aralik": [
+   1.2,
+   1.4
+  ],
+  "rutbe": [
+   "cavus"
+  ]
+ },
+ "gorunus": {
+  "model": [
+   "topcubasi",
+   "azap",
+   "azap2"
+  ],
+  "yedek": [],
+  "yakin_esya": "",
+  "sancak_renk": "#b3262d"
+ }
+}

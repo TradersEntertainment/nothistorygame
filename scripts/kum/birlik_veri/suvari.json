@@ -1,0 +1,63 @@
+{
+ "ad": {
+  "tr": "Süvari",
+  "en": "Cavalry"
+ },
+ "yil": 1815,
+ "can": 145,
+ "zirh": 0.2,
+ "cesaret": 0.8,
+ "disiplin": 0.65,
+ "cap": 0.95,
+ "binek": true,
+ "hiz": {
+  "yuru": 2.2,
+  "kosar": 5.0,
+  "hucum": 8.6,
+  "kac": 8.0
+ },
+ "yakin": {
+  "saldiri": 0.68,
+  "savunma": 0.5,
+  "hasar": [
+   34,
+   62
+  ],
+  "erim": 2.4,
+  "vurus_sn": 1.9,
+  "carpma": 0.4
+ },
+ "duzen": {
+  "varsayilan": "saf",
+  "derinlik": 2,
+  "aralik": [
+   1.9,
+   3.4
+  ],
+  "rutbe": [
+   "sancaktar",
+   "cavus"
+  ]
+ },
+ "gorunus": {
+  "model": [
+   "fr_suvari",
+   "fr_subay"
+  ],
+  "yedek": [
+   "fesli_efendi"
+  ],
+  "at": [
+   {
+    "don": "#5a3a22",
+    "ortu": "#2b3f73"
+   },
+   {
+    "don": "#3a2a1e",
+    "ortu": "#2b3f73"
+   }
+  ],
+  "yakin_esya": "sword",
+  "sancak_renk": "#2b3f73"
+ }
+}

@@ -1,0 +1,65 @@
+{
+ "ad": {
+  "tr": "Sahra topçusu",
+  "en": "Field artillery"
+ },
+ "yil": 1815,
+ "can": 95,
+ "cesaret": 0.7,
+ "disiplin": 0.8,
+ "cap": 0.42,
+ "hiz": {
+  "yuru": 0.9,
+  "kosar": 2.5,
+  "hucum": 3.6,
+  "kac": 4.5
+ },
+ "yakin": {
+  "saldiri": 0.35,
+  "savunma": 0.35,
+  "hasar": [
+   22,
+   38
+  ],
+  "erim": 1.5,
+  "vurus_sn": 2.1
+ },
+ "top": {
+  "murettebat": 6,
+  "ara": 9.0,
+  "menzil": 420,
+  "doldur_sn": 24,
+  "hiz": 260,
+  "sapma": 0.016,
+  "sekme": 18,
+  "delme": 6,
+  "hasar": [
+   90,
+   180
+  ],
+  "salkim_menzil": 95,
+  "salkim_tane": 16,
+  "model": "sahra_top"
+ },
+ "duzen": {
+  "varsayilan": "saf",
+  "derinlik": 1,
+  "aralik": [
+   1.2,
+   1.4
+  ],
+  "rutbe": [
+   "cavus"
+  ]
+ },
+ "gorunus": {
+  "model": [
+   "fr_topcu"
+  ],
+  "yedek": [
+   "fesli_efendi"
+  ],
+  "yakin_esya": "",
+  "sancak_renk": "#2b3f73"
+ }
+}

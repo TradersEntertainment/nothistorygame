@@ -1,0 +1,51 @@
+{
+ "ad": {
+  "tr": "Bizans muhafızı",
+  "en": "Byzantine guard"
+ },
+ "yil": 1453,
+ "can": 115,
+ "zirh": 0.25,
+ "kalkan": 0.45,
+ "cesaret": 0.8,
+ "disiplin": 0.75,
+ "cap": 0.44,
+ "hiz": {
+  "yuru": 1.35,
+  "kosar": 2.4,
+  "hucum": 3.8,
+  "kac": 4.1
+ },
+ "yakin": {
+  "saldiri": 0.56,
+  "savunma": 0.66,
+  "hasar": [
+   28,
+   48
+  ],
+  "erim": 2.2,
+  "vurus_sn": 2.1,
+  "binek_karsi": 1.7
+ },
+ "duzen": {
+  "varsayilan": "saf",
+  "derinlik": 3,
+  "aralik": [
+   0.98,
+   1.3
+  ],
+  "rutbe": [
+   "sancaktar",
+   "cavus"
+  ]
+ },
+ "gorunus": {
+  "model": [
+   "biz_muhafiz",
+   "biz_muhafiz2"
+  ],
+  "yedek": [],
+  "yakin_esya": "spear_shield",
+  "sancak_renk": "#7a2a24"
+ }
+}
