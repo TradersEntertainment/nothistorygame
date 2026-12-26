@@ -6,10 +6,17 @@ func _ready() -> void:
 
 
 func _bas(ad: String) -> void:
+	await get_tree().process_frame
 	Input.action_press(ad)
-	for i in 3:
-		await get_tree().process_frame
+	var e := InputEventAction.new()
+	e.action = ad
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().create_timer(0.12, false).timeout
 	Input.action_release(ad)
+	var e2 := InputEventAction.new()
+	e2.action = ad
+	Input.parse_input_event(e2)
 	await get_tree().process_frame
 
 
@@ -26,6 +33,7 @@ func _dene() -> void:
 	pl.global_position = ch.tower_ladder.top_exit() + Vector3(0, 0.1, 0)
 	for i in 30:
 		await get_tree().physics_frame
+	ch.hud.konusurken_is = true      # gerçek akışta söz "is" kipinde sürer
 	ch._kuleden_yuru()
 	for i in 20:
 		await get_tree().process_frame
