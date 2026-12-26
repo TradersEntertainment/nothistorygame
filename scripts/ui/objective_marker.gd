@@ -60,7 +60,7 @@ func set_choices(list: Array) -> Array:
 		var ad := str(it[1]).split(":")[0].strip_edges()
 		if ad.contains("(") and not ad.contains(")"):      # "Yaralı Leon (E: omuzla)" → "Yaralı Leon"
 			ad = ad.get_slice("(", 0).strip_edges()
-		choices.append({"target": it[0], "label": ad, "color": c, "h": float(it[2]) if it.size() > 2 else 1.6})
+		choices.append({"target": it[0], "label": ad, "ad": str(it[1]), "color": c, "h": float(it[2]) if it.size() > 2 else 1.6})
 		cols.append(c)
 	queue_redraw()
 	return cols

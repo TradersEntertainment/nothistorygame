@@ -600,7 +600,9 @@ func _baslat() -> void:
 		if b != _govde and (kim.begins_with("mg:") or kim.begins_with("yi:")):
 			_adsiz.append([b, kim])
 			b.set_meta("interact_id", "")
-	_hedef = [_hud._hedef_ham, _hud.marker.target, _hud.marker.height, _hud.marker.choices.duplicate(), _hud.marker.main_label]
+	# İşaretin tuttuğu sözlükler set_objective'in istediği dizilere çevrilir (seçenekli hedefte geri koyarken hata veriyordu)
+	_hedef = [_hud._hedef_ham, _hud.marker.target, _hud.marker.height,
+		_hud.marker.choices.map(func(c: Dictionary) -> Array: return [c["target"], c.get("ad", c["label"]), c["h"]]), _hud.marker.main_label]
 	basladi.emit(tur)
 	var r := {}
 	if _t.has("oyna"):
@@ -636,6 +638,7 @@ func _hedef_geri() -> void:
 		return
 	if typeof(h[1]) == TYPE_OBJECT and not is_instance_valid(h[1]):
 		h[1] = null
+	h[3] = (h[3] as Array).filter(func(c: Array) -> bool: return typeof(c[0]) != TYPE_OBJECT or is_instance_valid(c[0]))
 	_hud.set_objective(h[0], h[1], h[2], h[3], h[4])
 
 
@@ -765,15 +768,15 @@ func _kilic() -> Dictionary:
 	if d.sword and not d.sword.has_node("GModel"):
 		TrainingYard.woodify(d.sword)
 	_dondur(false)
-	var s := {"vurus": 0, "son": ""}
+	var s := {"isabet": 0, "son": ""}
 	var yaz := func() -> void:
 		if k == _kos:
-			_hud.set_objective(tr("UI_DRILL_SPAR") % [mini(s.vurus, 4), 4], rakip, 2.2)
+			_hud.set_objective(tr("UI_DRILL_SPAR") % [mini(s.isabet, 4), 4], rakip, 2.2)
 	d.swung.connect(func(_yon: int, sonuc: String, e: Duelist) -> void:
 		if e == rakip and sonuc in ["hit", "kill"]:
-			s.vurus += 1
+			s.isabet += 1
 			yaz.call()
-			_tepki("clap" if s.vurus < 4 else "cheer", 1))
+			_tepki("clap" if s.isabet < 4 else "cheer", 1))
 	d.finished_move.connect(func(ad_: String, _e: Duelist) -> void: s.son = ad_)
 	yaz.call()
 	Audio.sfx("war_cry", -10.0, 1.1)
@@ -781,7 +784,7 @@ func _kilic() -> Dictionary:
 	var t0 := Time.get_ticks_msec()
 	var t := 0.0
 	var cikti := false
-	while s.vurus < 4 and s.son == "" and d.hits_taken - yenen < 7 and t < 75.0 and not cikti:
+	while s.isabet < 4 and s.son == "" and d.hits_taken - yenen < 7 and t < 75.0 and not cikti:
 		await _bekle(0.1)
 		if k != _kos or not is_instance_valid(d) or not is_instance_valid(rakip) or _birakti(Ortam.HALKA + 2.5):
 			return {}
@@ -800,13 +803,13 @@ func _kilic() -> Dictionary:
 		await _bekle(0.1)
 		if k != _kos:
 			return {}
-	var kazandi: bool = not cikti and (s.vurus >= 4 or s.son != "")
+	var kazandi: bool = not cikti and (s.isabet >= 4 or s.son != "")
 	if taraf != "B" and _pl.hand_style == "tolga":
 		if kazandi:
 			_hud.bark("SPK_AZAP", "D41O_P_SPAR_WIN", 4.0)
 		elif yenen >= 7:
 			_hud.bark("SPK_AZAPBASI", "D41O_H_SPAR_STOP", 3.5)
-	return {"puan": clampi(roundi(100.0 - 11.0 * yenen - 0.4 * t), 5, 100) if kazandi else mini(s.vurus, 3) * 10, "kazandi": kazandi}
+	return {"puan": clampi(roundi(100.0 - 11.0 * yenen - 0.4 * t), 5, 100) if kazandi else mini(s.isabet, 3) * 10, "kazandi": kazandi}
 
 
 ## Küçük topla üç atış: barut, tapa, gülle, tokmak, nişan (CannonCrew + GunDrill). Puan: üç atışın isabet ortalaması

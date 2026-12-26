@@ -8,7 +8,7 @@ extends RefCounted
 ##   "emanet" "camp" (dünya ayakta) | "" (tam kurulum) · "cikis" {"yer", "yon"} N'de uyandığı yer
 ##   "varis" {"yer", "r": 3.0, "kart": "varis"|"cikis"}   "cikis": başlık hemen yazar, bölümün kendi yürüyüşü oynanır
 ##   "kip" "yaya" · "icerik" ["yan_is", "karsilasma"] · "yazi_m", "yazi_n" hedef yazısının anahtarı ("A|B": A tabloya girene
-##   dek B) · "yer_kurali" {} aranan Tolga'nın yolunda (yer_kurali.gd ops) · "ek" {} ortulu_gecis'e
+##   dek B), "yazi_bas" (kart "cikis"ken: bölüm kendi hedefini açana dek duran yazı) · "yer_kurali" {} aranan Tolga'nın yolunda (yer_kurali.gd ops) · "ek" {} ortulu_gecis'e
 const DOSYALAR := ["yol_satir_p3.gd", "yol_satir_p5.gd", "yol_satir_p6.gd", "yol_satir_p7.gd", "yol_satir_p8.gd"]
 
 static var _hepsi: Array = []

@@ -307,6 +307,8 @@ static func _bosluk_yaz(gap: int, kaynak: String) -> void:
 		_iz = int(OS.get_environment("YUKLEME_IZ")) if OS.get_environment("YUKLEME_IZ") != "" else 0
 	if _iz > 0 and gap >= _iz:
 		print("YUKLEMEIZ %d %s>%s son_cagri=%s +%d" % [gap, _son_kaynak, kaynak, _son_cagri, Time.get_ticks_msec() - _son_cagri_t])
+		if gap >= 500:      # uzun boşluk: hangi kurulumun içinde
+			print("YUKLEMEYER ", " < ".join(get_stack().slice(2, 9).map(func(k: Dictionary) -> String: return "%s:%d" % [String(k["source"]).get_file(), k["line"]])))
 	if _olc_acik and gap > _olc_en:
 		_olc_en = gap
 		_olc_kaynak = "%s>%s" % [_son_kaynak if _son_kaynak != "" else "bas", kaynak if kaynak != "" else "?"]

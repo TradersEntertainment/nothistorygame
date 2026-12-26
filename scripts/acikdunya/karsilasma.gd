@@ -9,6 +9,7 @@ extends Node3D
 ## ayar (hepsi isteğe bağlı): yer "BYZ"|"GAL"|"CAMP" · donem "pre"|"siege"|"conq" · gece · bolum · tolga (verilmezse sahneden ve takvimden
 ##   bulunur) · gizli (gizlilik bölümünde kapalı; verilmezse bölüm oynanırken true, yolda false) · ag (yol_agi.gd örneği) ·
 ##   zemin Callable(Vector3) → float · yasak Callable(Vector3) → bool · yasam (CityLife) · su_y · sik Vector2(40, 90) ·
+##   ilk Vector2 (yolun ilk olayı; kısa yolda 40 saniye yürünmüyor, hiç olay çıkmıyordu) ·
 ##   odul_ver Callable(ad, tur, miktar)
 ## Karşılık: "akce" kese (flags["kese"], yan_is.gd ile aynı) · "ikram" bir avuç leblebi, çanta doluysa akçe · "gonul" Tarih Defteri'nden sayfa.
 ## Kayıt: GameState.flags["karsilasma"] {gorulen, son, kac}; oyuncunun fark etmediği olay görülmüş sayılmaz.
@@ -42,7 +43,7 @@ const ARAMA := 0.08                # yer aranırken adım aralığı; her adımd
 
 var acik := true
 var test_on := false               # otomatik testte de çalışır (yoksa testlerde kapalı)
-var sik := Vector2(40.0, 90.0)
+var sik := Vector2(40.0, 90.0)      # sn yürüyüş: iki olayın arası; ilk olay için ayrı aralık ayar["ilk"]
 var ayar := {}
 var prof_sum_us := 0.0
 var prof_max_us := 0.0
@@ -88,6 +89,8 @@ func _ready() -> void:
 	_sorgu.shape = _sekil
 	_sorgu.collision_mask = 3
 	_yeni_aralik()
+	if ayar.has("ilk"):
+		_aralik = randf_range(ayar["ilk"].x, ayar["ilk"].y)
 
 
 func _exit_tree() -> void:

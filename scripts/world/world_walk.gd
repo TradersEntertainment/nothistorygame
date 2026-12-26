@@ -21,6 +21,7 @@ var keep: Array = []          # dünya çerçevesinde (world.keep)
 var holes: Array = []         # dünya çerçevesinde: burada dünya zemini katılaşmaz (bölümün kendi çukuru, suyu)
 var body: StaticBody3D
 var done := false
+var butce := BUDGET_MS      # oyuncu kurulumu beklerken artırılır (yol.gd)
 var shapes := 0
 var boxes := 0
 var tris := 0
@@ -96,7 +97,7 @@ func _build() -> void:
 				_mesh(mi, inv)
 		elif n is MultiMeshInstance3D:
 			_multi(n as MultiMeshInstance3D, inv)
-		if Time.get_ticks_msec() - tick > BUDGET_MS:
+		if Time.get_ticks_msec() - tick > butce:
 			if not is_inside_tree():
 				return
 			await get_tree().process_frame

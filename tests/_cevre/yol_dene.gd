@@ -8,7 +8,10 @@ extends "res://tests/_cevre/yol_p3_tam.gd"
 ## --asama=2  "Devam et" (3), yolda ana menüye çıkıp devam (2), "Yolu geç"
 ## --asama=5  yol parçası olmayan eski kayıt (5), Vaka Dosyası'ndan geri dönüş (7), girdap satırı (küçük sahte bölümlerle),
 ##            tablonun tarihleri
+## --asama=6  25'in sonu → çadır → 32o (yol_p3_tam.gd _d)
 ## --asama=tarih  yalnız tarihler (başsız koşar)
+## --film[=sn]    oyuncunun gözünden sıralı kareler (varsayılan 2 sn'de bir): D:/oyun_gecici/yol/film_<asama>/NNN_<sn>.jpg; her karede ekranda
+##            yazan hedef, istem, söz ve oyuncunun yeri "FILM …" satırında (yolbot.sh: FILM=2)
 ## Satırlar "YP …"; kareler C:/oyun/kare/ajan/acikdunya/
 const KARE := "C:/oyun/kare/ajan/acikdunya/"
 const GIRDAP_M := "res://tests/_cevre/yol_sahte/chapter24o.tscn"
@@ -18,13 +21,20 @@ var asama := "1"
 var kareler: PackedFloat32Array = []      # yürüyüş sırasında kare süreleri (ms)
 var perde := -1.0                          # izlenen kararma: bölüm bitişinden serbest kalışa en koyu an (-1: izlenmiyor)
 var onek := ""
+var film := 0.0                            # sn: 0 kapalı
+var _film_t := 0.0
+var _film_no := 0
+var _film_yaziyor := false
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--asama="):
 			asama = a.trim_prefix("--asama=")
+		elif a.begins_with("--film"):
+			film = maxf(0.25, a.trim_prefix("--film").trim_prefix("=").to_float()) if a.contains("=") else 2.0
 	if surucu:
+		LoadingScreen._iz = 200      # örtünün altında 200 ms'yi geçen her boşluğun kaynağı "YUKLEMEIZ …" satırında
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		t0 = Time.get_ticks_msec()
 		_kos.call_deferred()
@@ -39,10 +49,13 @@ func _process(d: float) -> void:
 	if not surucu:
 		return
 	super(d)
+	_film_adim(d)
 	var sc := get_tree().current_scene
 	if sc == null or not "hud" in sc or not is_instance_valid(sc.hud):
 		return
 	if perde >= 0.0:
+		if perde < 0.05 and sc.hud._fade.color.a >= 0.05:
+			_yaz("KARARMA başladı", [sc.name, "evre", Y.evre(), "sonuç", GameState.son_sonuc, "faz", sc.get("phase"), "kural", is_instance_valid(Y._d) and is_instance_valid(Y._d._kural)])
 		perde = maxf(perde, sc.hud._fade.color.a)
 	if Input.is_action_pressed("move_forward"):
 		kareler.append(d * 1000.0 / maxf(Engine.time_scale, 0.01))
@@ -50,6 +63,85 @@ func _process(d: float) -> void:
 	if GameState.autotest and "phase" in sc and sc.phase == "end":
 		GameState.autotest = false
 		Engine.time_scale = 1.0
+
+
+## Sıralı kare: gerçek saatle, oyunun hızı değişse de
+func _film_adim(d: float) -> void:
+	if film <= 0.0 or DisplayServer.get_name() == "headless":
+		return
+	_film_t += d / maxf(Engine.time_scale, 0.01)
+	if _film_t < film or _film_yaziyor:
+		return
+	_film_t = 0.0
+	_film_yaziyor = true
+	await RenderingServer.frame_post_draw
+	_film_yaziyor = false
+	var kl := "D:/oyun_gecici/yol/film_%s/" % asama
+	if _film_no == 0:
+		DirAccess.make_dir_recursive_absolute(kl)
+		for f in DirAccess.get_files_at(kl):
+			DirAccess.remove_absolute(kl + f)
+	var sn := (Time.get_ticks_msec() - t0) / 1000.0
+	var im := get_viewport().get_texture().get_image()
+	im.resize(1280, 720, Image.INTERPOLATE_BILINEAR)
+	im.save_jpg(kl + "%03d_%05.1f.jpg" % [_film_no, sn], 0.85)
+	var sc := get_tree().current_scene
+	var o := []
+	if sc != null and "hud" in sc and is_instance_valid(sc.hud) and "player" in sc and is_instance_valid(sc.player):
+		o = [sc.name, "hedef", sc.hud._objective.text, "istem", sc.hud.prompt_text(), "söz", (sc.hud.simdiki as Dictionary).get("anahtar", "") if sc.hud.line_open else "",
+			"yer", sc.player.global_position.snappedf(0.1), "donuk", sc.player.frozen, "karartma", snappedf(sc.hud._fade.color.a, 0.01),
+			"işaret", _isaretler(sc.hud), "olay", Y._d._kars.canli() if is_instance_valid(Y._d) and is_instance_valid(Y._d._kars) else ""]
+	print("FILM %03d %5.1f " % [_film_no, sn], o)
+	_film_no += 1
+
+
+static func _isaretler(hud: Hud) -> Array:
+	return hud.marker.choices.map(func(c: Dictionary) -> String: return str(c["ad"])) if hud.marker else []
+
+
+## Yolda çıkan karşılaşmalar (adı, kaç saniyelik yolda) toplanır
+var olaylar: Array = []
+
+func _olay_dinle() -> void:
+	if is_instance_valid(Y._d._kars):
+		Y._d._kars.basladi.connect(func(a: String, _n: Node3D) -> void: olaylar.append([a, snappedf(Y._d._t, 0.1)]))
+
+
+## Dünya daha taşınamazken durakta: E istemi yok, kısa yazı var, E dinlendirmez; dünya hazır olunca istem gelir
+func _hazir_degil(m: Node) -> void:
+	var pl: Player = m.player
+	var ww: Array = get_tree().get_nodes_in_group("world_walk").filter(func(w: Node) -> bool: return m.is_ancestor_of(w))
+	if ww.is_empty() or not is_instance_valid(Y._d._govde):
+		_yaz("b dünya hazır değil denemesi yapılamadı", [ww.size(), is_instance_valid(Y._d._govde)])
+		return
+	Y._d._govde.queue_free()
+	pl.zone_focus = ""
+	ww[0].done = false
+	await _bek(0.8)
+	_bak("b dünya hazır değil: E istemi yok, neden yazıyor", pl.focus_id != Y.ODAK and m.hud.prompt_text() == tr("UI_YOL_WAIT"), [pl.focus_id, m.hud.prompt_text()])
+	await _cek("b_bekle")
+	await _tus("interact")
+	await _bek(0.5)
+	_bak("b dünya hazır değil: E uyutmaz", Y.evre() == 1 and not Y._d._mesgul, Y.evre())
+	ww[0].done = true
+	await _kadar(func() -> bool: return pl.focus_id == Y.ODAK, 3.0)
+	_bak("b dünya hazır olunca istem geldi", pl.focus_id == Y.ODAK and m.hud.prompt_text() != tr("UI_YOL_WAIT"), [pl.focus_id, m.hud.prompt_text()])
+
+
+## İsteğe bağlı iş başlayıp bırakılınca yolun hedefi ve öbür işlerin işaretleri geri gelir
+func _is_birak(m: Node) -> void:
+	var l := get_tree().get_nodes_in_group("yan_is").filter(func(y: Node) -> bool: return y.tur == "okculuk")
+	if l.is_empty():
+		_yaz("f okçuluk yok")
+		return
+	var once := [m.hud._hedef_ham, _isaretler(m.hud)]
+	var yer: Transform3D = m.player.global_transform
+	l[0]._baslat()
+	await _bek(0.6)
+	l[0].iptal()
+	await _bek(0.4)
+	m.player.global_transform = yer
+	_bak("f iş bırakılınca hedef ve işaretler geri geldi", [m.hud._hedef_ham, _isaretler(m.hud)] == once and not m.player.frozen, [once, m.hud._hedef_ham, _isaretler(m.hud)])
 
 
 func _cek(ad: String) -> void:
@@ -167,6 +259,19 @@ func _yukle(d: Dictionary, n_ad: String, bolum := -1) -> Node:
 	return _sc()
 
 
+## Aynı bölüm bugünkü yükleme perdesiyle kaç sn'de açılıyor (dosyalar bellekte: perdenin en iyi hâli)
+func _perdeyle(ad: String) -> void:
+	var eski := _sc()
+	if eski == null or eski.scene_file_path.get_file() != ad + ".tscn":
+		return
+	var t := Time.get_ticks_msec()
+	GameState.replay_scene()
+	await _kadar(func() -> bool: return _sc() != eski and _sc() != null, 200.0)
+	await _acildi(ad, 200.0)
+	await _kadar(func() -> bool: return not GameState.get_children().any(func(x: Node) -> bool: return x is LoadingScreen), 60.0)
+	_yaz("%s olağan perdeyle %d ms" % [ad, Time.get_ticks_msec() - t])
+
+
 func _cadirda(ad: String, n: Node) -> void:
 	var s: Dictionary = Y.satir()
 	_bak(ad + ": 25 çadırın önünde, yolda uyandı", n != null and Y.evre() == 3 and s.get("id", "") == "43o>25"
@@ -200,6 +305,11 @@ func _kos() -> void:
 				await _bes(T)
 			"3":
 				await _uc(T)
+			"6":
+				onek = "6_"
+				parca = "DE"
+				await _d(T, await _baslat("chapter25", "yol_p3_25.gd"))
+				await _perdeyle("chapter32o")
 			"isik":
 				await _isik_bak()
 	_yaz("SONUÇ asama=%s hata=%d %s" % [asama, hata, "PASS" if hata == 0 else "FAIL"])
@@ -270,6 +380,9 @@ func _bir(T: GDScript) -> void:
 	_bak("1 24o bitti, EKRAN KARARMADI", perde < 0.05, perde)
 	perde = -1.0
 	_bak("1 oyuncu serbest, sahne aynı", not pl.frozen and _sc() == m and Y.evre() == 1, [Y.evre(), m.hud._objective.text])
+	_bak("f isteğe bağlı işler işaretli", m.hud.marker.choices.size() == 2, _isaretler(m.hud))
+	_olay_dinle()
+	await _is_birak(m)
 	var bas := pl.global_position
 	await _yollar(pl, [Vector3(-8.0, 0, -1.0)])
 	await _cek("b_serbest")
@@ -281,6 +394,7 @@ func _bir(T: GDScript) -> void:
 	kareler.clear()
 	await _yollar(pl, [Vector3(-8.0, 0, -1.0)])
 	await _yuru(pl, s["durak"]["yer"], 1.0, 25.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	await _hazir_degil(m)
 	sozler.clear()
 	var n := await _uyu(m, "c_ates", "chapter43o")
 	pl = n.player
@@ -289,7 +403,8 @@ func _bir(T: GDScript) -> void:
 	_tek("43o", n)
 	kareler.clear()
 	await _yollar(pl, [Vector3(-7.0, 0, 1.0), Vector3(-3.0, 0, -8.0)])
-	await _kadar(func() -> bool: return n.hud._objective.text != "", 60.0)
+	_bak("1 telsiz sürerken hedef boş değil", n.hud._hedef_ham != "", n.hud._hedef_ham)
+	await _kadar(func() -> bool: return n.hud._hedef_ham == tr("UI_OBJ43O_OTAG"), 60.0)
 	_yaz("1 hedef", n.hud._objective.text)
 	await _yollar(pl, [Vector3(3.5, 0, -16.0)])
 	await _cek("e_otaga")
@@ -317,7 +432,8 @@ func _bir(T: GDScript) -> void:
 	perde = -1.0
 	await _cek("g_gorev_sonu")
 	await _bek(1.0)
-	_bak("1 yeniden serbest", not pl.frozen, n.hud._objective.text)
+	_bak("1 yeniden serbest", not pl.frozen, [n.hud._objective.text, _isaretler(n.hud)])
+	_olay_dinle()
 	GameState.flags["kese"] = 40
 	await _menu("m2", [tr("UI_MENU_SAVE"), tr("UI_MENU_SLOT") % 1])
 	n.hud._menu.picked.emit("resume", 0)
@@ -330,6 +446,7 @@ func _bir(T: GDScript) -> void:
 	await _yollar(pl, [Vector3(-6.0, 0, 4.0), Vector3(-14.0, 0, 9.5)])
 	s = T.kimlik("43o>25")
 	await _yuru(pl, s["durak"]["yer"], 1.0, 40.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	_bak("f yolda en az bir olay çıktı", not olaylar.is_empty(), olaylar)
 	n = await _uyu(n, "i_cadir", "chapter25")
 	await _mutfak("1", n, true)
 

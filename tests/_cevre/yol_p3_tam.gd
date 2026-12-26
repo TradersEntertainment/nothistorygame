@@ -15,8 +15,8 @@ const SATIR_32O := {"id": "25>32o", "m": "chapter25", "sonuc": [], "n": "chapter
 		"emanet": "",
 		"cikis": {},
 		"varis": {"kart": "cikis"},
-		"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "karsilasma": {"yer": "CAMP", "donem": "siege", "gece": true},
-		"yazi_m": "UI_YOL_REST", "yazi_n": ""}
+		"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "karsilasma": {"yer": "CAMP", "donem": "siege", "gece": true, "ilk": Vector2(4.0, 8.0)},
+		"yazi_m": "UI_YOL_32O|UI_YOL_REST", "yazi_n": ""}
 var Y: GDScript
 var t0 := 0
 var hata := 0

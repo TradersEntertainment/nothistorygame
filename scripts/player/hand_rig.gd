@@ -193,6 +193,7 @@ func _ready() -> void:
 	if _model == null:
 		set_process(false)
 	pose("open")
+	LoadingScreen.nabiz("el")      # oyuncunun iki eli art arda kuruluyor: yükleme örtüsü arada canlı kalsın
 
 
 func _seg(parent: Node3D, length: float, r: float, c: Color) -> void:

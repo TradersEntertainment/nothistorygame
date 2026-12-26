@@ -2033,6 +2033,7 @@ func _kur() -> void:
 	skel = model.find_children("*", "Skeleton3D", true, false)[0]
 	ap = model.find_children("*", "AnimationPlayer", true, false)[0]
 	var orn := oran(skel, ad)
+	LoadingScreen.nabiz("gderi_model")      # dolu makinede tek kişinin giydirilmesi 1,3–1,8 sn: adımların arasında da perde canlı kalır
 	_kol_k = float(orn["kol_k"])
 	_el_k = float(orn["el_k"])
 	_bas_k = float(orn["bas_k"])
@@ -2042,6 +2043,7 @@ func _kur() -> void:
 	_dirsek_iskelet()
 	_etek43 = Kumas43.etek_iskelet(model, skel, ad)      # KUMAŞ 43: eteğin diz altını taşıyan iki kemik (veri istemiyorsa boş)
 	_etek_agirlik()
+	LoadingScreen.nabiz("gderi_ag")
 	_kucuk_iskelet()
 	if _sirt:
 		_sirt.iskelet(skel)
@@ -2076,6 +2078,7 @@ func _kur() -> void:
 	rig.body.add_child(model)
 	_model_y0 = model.position.y
 	_malzeme()
+	LoadingScreen.nabiz("gderi_malzeme")
 	# Kurucunun gizlenen ağlara verdiği görünürlük menzili modele de (Büro konukları: 24 m'den öte çizilmez)
 	var menzil := 0.0
 	_bas_p0 = rig.head.position
@@ -2095,6 +2098,7 @@ func _kur() -> void:
 	_yuz = Yuz.new()
 	if not _yuz.kur(self) and not Yuz._olc:
 		_yuz = null
+	LoadingScreen.nabiz("gderi_yuz")
 	var el_yan := str(kisi.get_meta("el_esya", EL_ESYA.get(str(kisi.get_meta("spk", "")), "")))
 	if el_yan != "":
 		_kok_esyasi_ele(el_yan)
