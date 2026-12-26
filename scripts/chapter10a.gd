@@ -980,7 +980,7 @@ func _tavuk_devir() -> void:
 		var d: MeshInstance3D = _rafta[i]["d"]
 		var k := bagli.size()
 		bagli.append([d, Transform3D(Basis.IDENTITY, RAF_EKSEN).affine_inverse() * d.transform])
-		_yerde.append({"d": d, "renk": "blue", "no": _yer_no, "yer": Vector3(-2.25 + k * 4.4, 0.07, -6.75 - k * 0.7), "dosya": int(_rafta[i]["dosya"]), "tavuk": true})
+		_yerde.append({"d": d, "renk": "blue", "no": _yer_no, "yer": Vector3(-2.3 + k * 4.45, 0.07, -5.95 - k * 1.5), "dosya": int(_rafta[i]["dosya"]), "tavuk": true})
 		_yer_no += 1
 		_rafta.remove_at(i)
 		_placed -= 1
@@ -1113,6 +1113,12 @@ func _rafi_ayir() -> void:
 					kop[k * bol + q] = eski[al[k] * bol + q]
 			rz[c] = kop
 		rz[Mesh.ARRAY_INDEX] = raf
+		if rz[Mesh.ARRAY_COLOR] is PackedColorArray:      # tepesinin pişmiş ışığı lamba hizasından: yere yatınca apak kalıyordu
+			var rk: PackedColorArray = rz[Mesh.ARRAY_COLOR]
+			for k in rk.size():
+				if (rz[Mesh.ARRAY_NORMAL][k] as Vector3).y > 0.7 and (rz[Mesh.ARRAY_VERTEX][k] as Vector3).y > 3.3:
+					rk[k] = Color(rk[k].r * 0.42, rk[k].g * 0.42, rk[k].b, rk[k].a)
+			rz[Mesh.ARRAY_COLOR] = rk
 		dz[Mesh.ARRAY_INDEX] = kalan
 		var ra := ArrayMesh.new()
 		ra.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rz, [], {}, bic)
@@ -1181,7 +1187,7 @@ func _raf_carpti() -> void:
 	theodoros.emote("surprise")
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 1204
-	for g: Vector3 in [Vector3(-2.75, 0, -7.7), Vector3(2.6, 0, -7.9), Vector3(-0.3, 0, -5.95)]:
+	for g: Vector3 in [Vector3(-3.0, 0, -7.9), Vector3(2.6, 0, -7.9), Vector3(-0.3, 0, -5.95)]:
 		var y := Node3D.new()
 		y.position = g
 		y.set_meta("raf", true)
@@ -1217,21 +1223,23 @@ func _raf_kaldir() -> void:
 	if is_instance_valid(_held_doc):
 		_held_doc.visible = false
 	theodoros.look_target = null
-	Stage.approach(theodoros, archive.to_global(Vector3(-0.95, 0, -6.05)), 0.0, 1.9)
-	await Stage.walk_player(player, archive.to_global(Vector3(0.5, 0, -6.05)), 0.0, archive.to_global(Vector3(0.5, 0.45, -7.4)), 1.5)
+	Stage.approach(theodoros, archive.to_global(Vector3(-1.98, 0, -6.95)), 0.0, 2.1)      # o yan dikmesinden tutar
+	await Stage.walk_player(player, archive.to_global(Vector3(0.45, 0, -6.05)), 0.0, archive.to_global(Vector3(0.1, 0.45, -7.4)), 1.5)
 	await Stage.settle(theodoros)
 	if not is_inside_tree():
 		return
-	Stage.face(theodoros, archive.to_global(Vector3(-0.95, 0.6, -9.0)))
+	Stage.face(theodoros, archive.to_global(Vector3(-1.5, 0.6, -7.1)))
 	player.duck(0.55, 0.8)
 	await _wait(0.45)
 	var a := PI * 0.5
-	for h: Array in [[deg_to_rad(64.0), 0.85], [deg_to_rad(33.0), 0.95], [0.0, 1.05]]:
+	for h: Array in [[deg_to_rad(65.0), 0.95], [deg_to_rad(36.0), 1.25], [0.0, 1.1]]:
 		Audio.sfx("wood_creak", -4.0, randf_range(0.7, 0.85))
 		Audio.sfx("cloth", -10.0, 0.8)
-		var z := _raf_tut_yeri(h[0]).z + 0.55
-		Stage.approach(theodoros, archive.to_global(Vector3(-0.95, 0, z)), 0.0, 1.5)
-		Stage.reach(theodoros, archive.to_global(_raf_tut_yeri(h[0]) + Vector3(-0.95, 0, 0)), float(h[1]))
+		if a < 1.5 and float(h[0]) > 0.0:
+			player.duck(0.4, 0.75)      # raf başının üstünden geçerken eğilir
+		var z := _raf_tut_yeri(h[0]).z - 0.15
+		Stage.approach(theodoros, archive.to_global(Vector3(-1.98, 0, z)), 0.0, 1.5)
+		Stage.reach(theodoros, archive.to_global(Vector3(-1.5, 1.15, z - 0.05)), float(h[1]))
 		var tw := create_tween().set_trans(Tween.TRANS_SINE)
 		tw.tween_method(_raf_dikle, a, float(h[0]), float(h[1]))
 		await tw.finished
@@ -1260,13 +1268,18 @@ func _raf_kaldir() -> void:
 	player.odak_yenile()
 
 
-## Raf a kadar yatıkken elin tuttuğu yer (arşivin yerelinde, x 0): yatarken ucu, dikleşince omuz boyu
+## Raf a kadar yatıkken elin tuttuğu yer (arşivin yerelinde, x 0): önce tepesinin kenarı, tepe baş boyunu aşınca omuz boyu
 func _raf_tut_yeri(a: float) -> Vector3:
 	return Transform3D(Basis(Vector3.RIGHT, a), RAF_EKSEN) * _raf_tut_yerel(a)
 
 
+## 0: raf hâlâ önünde alçak, 1: tepesi başının üstünden geçti
+static func _raf_alti(a: float) -> float:
+	return smoothstep(1.55, 2.1, 3.46 * cos(a))
+
+
 static func _raf_tut_yerel(a: float) -> Vector3:
-	return Vector3(0, minf(3.46, 1.32 / maxf(0.05, cos(a))), lerpf(0.02, -0.40, smoothstep(0.9, 1.5, a)))
+	return Vector3(0, lerpf(3.46, 1.32 / maxf(0.38, cos(a)), _raf_alti(a)), lerpf(0.03, -0.30, smoothstep(1.2, 1.55, a)))
 
 
 func _raf_dikle(a: float) -> void:
@@ -1275,10 +1288,10 @@ func _raf_dikle(a: float) -> void:
 	_raf_pivot.rotation.x = a
 	var y := _raf_tut_yerel(a)
 	var g := _raf_tut_yeri(a)
-	var p := archive.to_global(Vector3(0.5, 0, g.z + 0.62))
+	var p := archive.to_global(Vector3(0.45, 0, g.z + 0.66))
 	player.global_position = Vector3(p.x, player.global_position.y, p.z)
-	player.face(archive.to_global(Vector3(0.5, maxf(0.75, g.y), g.z - 0.25)))
-	player.hold_both(Vector3(0.5 - 0.24, y.y, y.z), Vector3(0.5 + 0.24, y.y, y.z), _raf_pivot)
+	player.face(archive.to_global(Vector3(lerpf(0.1, 0.4, _raf_alti(a)), maxf(0.75, g.y), g.z - 0.25)))
+	player.hold_both(Vector3(0.45 - 0.24, y.y, y.z), Vector3(0.45 + 0.24, y.y, y.z), _raf_pivot)
 
 
 ## Yanlış raf: cilt rafın kenarına konur, durmaz, kayıp yere düşer; oyuncu eğilip yeniden alır

@@ -30,6 +30,11 @@ func k(oo, ch, p) -> void:
 		await tepsi(ch)
 		await gecis()
 		return
+	if OS.get_environment("ORD3P") == "3":      # son denetim: elde tepsi, sonra perde
+		o.n = 200
+		await tepsi(ch)
+		await gecis(false)
+		return
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "free", 40.0)
 	await o.bekle(1.0)
@@ -106,11 +111,10 @@ func _mutfak(ch) -> void:
 	pl.camera.rotation.x = -0.75      # aşağı bakınca: eller kenarda, çorba kâsede
 	await o.bekle(0.3)
 	await o.kare("tepsi_asagi")
-	Input.action_press("move_forward")
-	Input.action_press("sprint")
+	pl.camera.rotation.x = -0.25
+	Input.action_press("move_backward")      # 6 m yürüyünce bölüm biter
 	await o.seri("tepsi_yuru", 3, 0.3)
-	Input.action_release("sprint")
-	Input.action_release("move_forward")
+	Input.action_release("move_backward")
 	for i in 14:      # sert dönüş: çorba çalkalanır
 		pl.rotation.y += 0.09 if i < 7 else -0.09
 		await o.get_tree().process_frame
@@ -118,7 +122,7 @@ func _mutfak(ch) -> void:
 	pl.camera.rotation.x = ex
 
 
-func gecis() -> void:
+func gecis(elci := true) -> void:
 	var ch
 	var hud
 	# 2: geçiş yolu (kapı, Fatih)
@@ -138,6 +142,8 @@ func gecis() -> void:
 	await o.kare("kapi_acilir")
 	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.kare("kapi_acik")
+	await o.bak(Vector3(4.3, 1.2, -49.6))
+	await o.kare("toren_kaftani")
 	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
 	await o.seri("arama", 11, 0.65)
 	await o.kadar(func(): return not pl.frozen, 20.0)
@@ -152,10 +158,15 @@ func gecis() -> void:
 	await o.kadar(func(): return hud.simdiki.get("anahtar", "") == "D10O_F_TOMORROW", 20.0)
 	await o.bekle(0.6)
 	await o.kare("fatih_yarin")
+	for q in [Vector3(-1.3, 2.9, -55.2), Vector3(1.3, 2.9, -55.2), Vector3(0.0, 0.2, -55.6)]:      # kapı boşluğunun kenarları: delik, sarkan kumaş var mı
+		await o.bak(q)
+		await o.kare("kapi_kenari")
 	await o.kadar(func(): return hud.simdiki.get("anahtar", "") == "D10O_T_END", 20.0)
 	await o.seri("perde_kapa", 5, 0.4)
 	o.gec = true
 	await o.kadar(func(): return ch._outcome != "", 40.0)
+	if not elci:
+		return
 	# 3: elçi yolu
 	await o.yeni("10", {9: "9.6", 4: "4b.1", 6: "6b.1"})
 	ch = o.ch
@@ -167,9 +178,9 @@ func gecis() -> void:
 	await o.git(Vector3(0.3, 0, -40.5), 12.0, false)
 	await o.bak(Vector3(0, 1.4, -49))
 	await o.kare("elci_yol")
-	await o.git(Vector3(0.3, 0, -43.0), 8.0, false)
+	await o.git(Vector3(0.3, 0, -43.9), 8.0, false)
 	await o.bak(Vector3(0, 1.4, -49))
-	await o.seri("elci_carpis", 7, 0.5)
+	await o.seri("elci_carpis", 9, 0.4)
 	await o.kadar(func(): return not pl.frozen and str(hud._hedef_ham) != "", 20.0)
 	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
 	await o.kadar(func(): return pl.frozen, 3.0)

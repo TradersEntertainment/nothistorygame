@@ -76,9 +76,13 @@ func kufe(ad := "") -> void:
 func destek(ad := "") -> void:
 	await o.kadar(func(): return not ch._busy, 10.0)
 	var k: Vector3 = ch._kutukler.global_position
-	await o.git(k + Vector3(0.95, 0, 0.1), 10.0, true, 0.35)
-	await o.bak(k + Vector3(0, 1.0, 0))
-	await o.bekle(0.15)
+	for tur in 3:      # kütükler oyuncu bakmazken yeni yerine geçer: varınca yeri yeniden okunur
+		await o.git(k + Vector3(0.95, 0, 0.1), 10.0, true, 0.35)
+		await o.bak(ch._kutukler.global_position + Vector3(0, 1.0, 0))
+		await o.bekle(0.2)
+		if ch._kutukler.global_position.distance_to(k) < 0.3 and pl.focus_id == "destek":
+			break
+		k = ch._kutukler.global_position
 	if ad != "":
 		await o.kare(ad + "_istem")
 	await o.bas("interact")

@@ -438,7 +438,8 @@ func _build_gate() -> void:
 			var k := Node3D.new()      # kanat dış kenarından toplanır (_perde_ac)
 			k.position = Vector3(cp.x + s * 1.28, 0, cp.z + 0.02)
 			add_child(k)
-			OtagHall.pileli(k, Vector3.ZERO, Vector3(-s * 1.27, 0, 0), cp.y + 0.03, cp.y + 3.3, "otag_tavan", Color(0.62, 0.42, 0.42),
+			var on := 0.035 if s > 0.0 else 0.0      # sağ kanat öne biner: arada ışık çizgisi kalmaz
+			OtagHall.pileli(k, Vector3(0, 0, on), Vector3(-s * 1.34, 0, on), cp.y + 0.03, cp.y + 3.3, "otag_tavan", Color(0.62, 0.42, 0.42),
 				{"karo": 1.5, "dik": 2.2, "pile": 4.5, "derin": 0.06, "sark": 0.02, "aski": 6}).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_perdeler.append(k)
 		_giris_kur(cp)
@@ -1493,7 +1494,7 @@ func _tepsi_tut(delta: float) -> void:
 	h.origin = c.to_global(ky)
 	_tepsi.global_transform = _tepsi_bas.interpolate_with(h, smoothstep(0.0, 1.0, _tepsi_gel))
 	if _tepsi_gel > 0.4:      # iki avuç altında, yan kenarlarında
-		player.avuclarla(Vector3(-0.212, -0.034, 0.04), Vector3(0.212, -0.034, 0.04), _tepsi)
+		player.avuclarla(Vector3(-0.228, -0.056, 0.03), Vector3(0.228, -0.056, 0.03), _tepsi)
 	_damla_t -= delta
 	if _calka.length() > 0.145 and _damla_t <= 0.0 and not _corbalar.is_empty():
 		_damla_t = 0.5
@@ -1584,8 +1585,15 @@ func _fail() -> void:
 	while not _tepsi_alindi:
 		await get_tree().process_frame
 	kadri.emote("nod")
-	await _bekle(1.6)
+	# Tepsi elde birkaç adım atar (alır almaz ekran kararıyordu)
+	hud.set_objective(tr("UI_OBJ10_TEPSI"), _yer(-1.5, -14.0) + Vector3(0, 1.2, 0), 0.0)
+	var al := player.global_position
+	var sn := 0.0
+	while sn < 14.0 and (sn < 1.6 or Vector2(player.global_position.x - al.x, player.global_position.z - al.z).length() < 6.0):
+		await get_tree().process_frame
+		sn += get_process_delta_time()
 	await hud.soz_bitsin()
+	hud.set_objective("")
 	_outcome = "10O.2"
 
 

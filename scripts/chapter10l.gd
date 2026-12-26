@@ -60,6 +60,7 @@ func _ready() -> void:
 	_apply_autotest_setup()
 	hud = Hud.new()
 	add_child(hud)
+	hud.street_eye.set("enabled", false)      # yerin altında Dragan'la baş başa: "Herkes bakıyor" diyordu
 	player = Player.new()
 	add_child(player)
 	player.interacted.connect(_on_interact)
@@ -407,7 +408,7 @@ func _hammer_support(i: int, once := 0) -> void:
 				al -= 1
 		Audio.sfx("wood_creak", -10.0, 1.2)
 		Stage.walk_player(player, Vector3(-0.22, 0, z + 0.85), 0.0, dik, 1.4)
-	await Stage.approach(dragan, spot, 0.0, 1.9)
+	await _dragan_yuru(to_local(spot), 1.9, _dragan_no)
 	Stage.face(dragan, _tunnel.global_transform * Vector3(1.05, 1.0, z))
 	dragan.give_tool("mallet", {"activity": "hammer"})      # dikmeyi boş elle çakıyordu
 	dragan.is_hedefi(_tunnel.global_transform * Vector3(0.99, 1.2, z))
@@ -561,7 +562,7 @@ func _dragan_gelir(z: float) -> void:
 		dragan.position = Vector3(0.8, 0, z)
 	else:
 		dragan.set_activity("")
-		await Stage.approach(dragan, to_global(Vector3(0.47, 0, z)), 0.0, 1.5)
+		await _dragan_yuru(Vector3(0.55, 0, z), 1.5, no)
 	if not is_instance_valid(dragan) or _outcome != "" or phase != "free" or no != _dragan_no:
 		return
 	dragan.look_target = player
@@ -577,7 +578,7 @@ func _dragan_gelir(z: float) -> void:
 		if float(y.get_meta("dolu")) < 0.9 or absf(y.position.z - dragan.position.z) > 2.4:
 			continue
 		dragan.look_target = null
-		await Stage.approach(dragan, to_global(Vector3(0.1, 0, y.position.z + 0.75)), 0.0, 1.4)
+		await _dragan_yuru(Vector3(0.1, 0, y.position.z + 0.75), 1.4, no)
 		if no != _dragan_no or phase != "free":
 			return
 		Stage.face(dragan, y.global_position + Vector3(-0.84, 0, 0.3))
@@ -587,9 +588,27 @@ func _dragan_gelir(z: float) -> void:
 			return
 		_yigin_boy(y, 0.4)
 		dragan.set_activity("")
-	await Stage.approach(dragan, to_global(Vector3(0.47, 0, z)), 0.0, 1.5)
+	await _dragan_yuru(Vector3(0.55, 0, z), 1.5, no)
 	if no == _dragan_no and phase == "free":
 		dragan.look_target = player
+
+
+## Dar tünelde Dragan oyuncunun yanından geçer: karşı duvara yanaşıp geçer (kazma başındaki oyuncunun yüzünün
+## içinden geçiyordu)
+func _dragan_yuru(h: Vector3, hiz: float, no: int) -> void:
+	const YAN := 0.84
+	var d := to_local(dragan.global_position)
+	var o := to_local(player.global_position)
+	if not Stage.fast() and absf(h.z - d.z) > 0.3 and ((o.z - d.z) * (o.z - h.z) < 0.0 or absf(o.z - d.z) < 0.7):
+		var s := 1.0 if o.x < 0.12 else -1.0
+		var yon := signf(h.z - d.z)
+		if absf(d.x - s * YAN) > 0.12:
+			await Stage.approach(dragan, to_global(Vector3(s * YAN, 0, d.z + yon * 0.12)), 0.0, hiz)
+		if is_instance_valid(dragan) and no == _dragan_no:
+			o = to_local(player.global_position)
+			await Stage.approach(dragan, to_global(Vector3(s * YAN, 0, o.z + yon * 0.95)), 0.0, hiz)
+	if is_instance_valid(dragan) and no == _dragan_no:
+		await Stage.approach(dragan, to_global(h), 0.0, hiz)
 
 
 ## Yeni kazılan bölümün duvar kandili: kap da alev de Dragan gelince konur (toprak açılırken yanar hâlde çıkıyordu)

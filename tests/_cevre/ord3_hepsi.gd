@@ -9,6 +9,8 @@ func k(o, _ch, _pl) -> void:
 		iste = "10,10a,10l"
 	# "10,10a": yalnız bu bölümler (ilki --bolum ile açılan olmalı)
 	var sira := SIRA.filter(func(s): return iste == "" or s[0] in iste.split(","))
+	if iste != "":      # sıra ORD3'teki gibi
+		sira.sort_custom(func(a, b): return iste.split(",").find(a[0]) < iste.split(",").find(b[0]))
 	for i in sira.size():
 		var s: Array = sira[i]
 		if i > 0 or str(s[0]) != str(o.ch.get("chapter_no") if o.ch.get("chapter_no") != null else s[0]):
