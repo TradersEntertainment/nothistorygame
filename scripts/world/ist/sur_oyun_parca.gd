@@ -364,6 +364,7 @@ class Poterna extends Node3D:
 		var hedef := deg_to_rad(aci) if acik else 0.0
 		if anim and is_inside_tree():
 			create_tween().tween_property(kanat, "rotation:y", hedef, 0.8).set_trans(Tween.TRANS_SINE)
+			Audio.sfx_at("kapi_ahsap", kanat, 3.0, 1.05)
 		else:
 			kanat.rotation.y = hedef
 
@@ -650,6 +651,8 @@ class KapiKanat extends Node3D:
 
 	func ac(p_acik: bool, anim := true) -> void:
 		acik = p_acik
+		if anim and is_inside_tree() and not kanatlar.is_empty():
+			Audio.sfx_at("kapi_ahsap", kanatlar[0], 6.0, 0.87)
 		for m: Node3D in kanatlar:
 			# şehre doğru açılır (95° ile ovaya dönüyordu: ucu surdan dışarı taşıyor, yan duvara giriyordu)
 			var hedef := deg_to_rad(-88.0) * float(m.get_meta("yon")) if acik else 0.0

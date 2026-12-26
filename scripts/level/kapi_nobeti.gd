@@ -119,6 +119,8 @@ func ac(selam := true) -> void:
 		return
 	acik = true
 	_hedef = 0.0
+	if is_inside_tree() and not kisiler.is_empty() and is_instance_valid(kisiler[0]):
+		Audio.sfx_at("zirh", kisiler[0], -1.0, 0.95)      # mızraklar dikilir
 	if selam and is_inside_tree():
 		for g in kisiler:
 			if is_instance_valid(g):
