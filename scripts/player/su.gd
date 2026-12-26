@@ -296,6 +296,30 @@ static func acik_yon(p: CharacterBody3D, y: float, maske := 1) -> Vector3:
 	return Vector3.ZERO
 
 
+## Hafif yüzen eşya (fıçı, kasa) yüzenin önünde dalgasıyla yana kayar: suda göz hizası alçak, çarpılan fıçı bütün ekranı kaplıyordu.
+## Her kare çağrılır; ağır olanı (kütük) listeye koyma
+static func yana_it(p: CharacterBody3D, esya: Array, dt: float, menzil := 4.5, hiz := 1.3) -> void:
+	var g := p.velocity * Vector3(1, 0, 1)
+	for n: Variant in esya:
+		if not is_instance_valid(n):
+			continue
+		var v := ((n as Node3D).global_position - p.global_position) * Vector3(1, 0, 1)
+		var u := v.length()
+		if u > menzil or u < 0.01:
+			continue
+		if u < 1.1:      # değdi: yüzenden dışarı
+			(n as Node3D).global_position += v / u * hiz * 1.6 * dt
+		if g.length() < 0.6 or v.dot(g) < 0.0:
+			continue
+		var ileri := g.normalized()
+		var yan := v - ileri * v.dot(ileri)
+		if yan.length() > 1.5:
+			continue
+		if yan.length() < 0.05:
+			yan = Vector3(-ileri.z, 0.0, ileri.x)
+		(n as Node3D).global_position += yan.normalized() * hiz * smoothstep(menzil, menzil * 0.7, u) * dt
+
+
 ## En yakın çıkışa yüzer; varınca kenara çıkar. Bitti mi
 func _kendin_yuz(d: float, hizla: bool) -> bool:
 	var h := cikis_bul()
