@@ -1340,7 +1340,8 @@ func _giust_gorunur() -> bool:
 			break
 		var c := h["collider"] as CollisionObject3D
 		var ust := c.get_parent()
-		if ust is Person or ust is Soldier:      # kişiler oynar, saydırmaz
+		if ust is Person or ust is Soldier or (h["position"] as Vector3).z < BARREL_Z + 0.9 \
+				and (h["position"] as Vector3).y > _gedik_y((h["position"] as Vector3).x, BARREL_Z) + 0.35:      # kişiler oynar; örgü ve fıçının katısı görünenden yüksek, yüz üstünden seçiliyor
 			ex.append(c.get_rid())
 			continue
 		_gg = false
@@ -2581,6 +2582,14 @@ func _yarali_kur() -> void:
 	_sled.add_child(wounded)
 	wounded.position = Vector3(0, 0.14, -1.05)
 	wounded.rotation = Vector3(-PI * 0.5, PI, 0)
+	# Göğe bakar. Kendi bakışı olmayan askeri HUD söz boyunca konuşana çeviriyor; yatan kişi ayak ucundan dönüp kalkanın
+	# bir metre ötesine savruluyor, kalkan boş görünüyordu
+	var gok := Node3D.new()
+	gok.position = Vector3(0, 40.0, -5.0)
+	_sled.add_child(gok)
+	wounded.look_target = gok
+	wounded.set_meta("no_face_player", true)
+	wounded.set_meta("no_turn", true)
 	Mutfak.esya(_sled, "esya/el/esya_zil", Vector3(0.36, 0.14, 0.2), Vector3(0.24, 0.1, 0.24))      # "Zilini düşürmüşsün. Ben aldım"
 
 
@@ -2670,7 +2679,7 @@ func _drag() -> void:
 			Kit.leke(self, _sled.position + Vector3(0, 0.015, 0), Vector2(0.95, 1.35), Color(0.24, 0.18, 0.12, 0.6))      # toprakta sürükleme izi (kutucuklardı)
 		# Ateş çömlekleri: ıslık + gölge, sonra 2 m'lik yanan birikinti (8 sn)
 		pot_t -= dt
-		if pot_t <= 0.0:
+		if pot_t <= 0.0 and player.global_position.z < DRAG_TO.z - 9.0:      # surdan atılan çömlek düzlüğe yetişmez (son sözler alevin dibindeydi)
 			pot_t = randf_range(3.0, 4.5)
 			_throw_pot(Vector3(player.global_position.x + randf_range(-2.0, 2.0), O.y, player.global_position.z + randf_range(3.0, 6.0)))
 			if not said:
