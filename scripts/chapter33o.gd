@@ -252,19 +252,17 @@ func _run() -> void:
 	await _end_chapter()
 
 
-## Açılış sözleri işe göre akar: Nihat yazının üstünde başlar, ustanın "bana tepede bir göz lazım" sözü bitince merdiven kırılır,
-## Tolga'nın "Tepeye çıkıyorum"u yeni merdivenle gelir; çıkrığı anlatan söz (M_02) çıkrığın başında söylenir (_cikrik_sozu).
-## Beş sözlük zincir işin 20-40 sn gerisinde kalıyor, "Tepeye çıkıyorum" kulenin tepesinde söyleniyordu
-var _mer_soz := true           # yeni merdiven dayanmadı: "Tepeye çıkıyorum" bekler
+## Açılış sözleri işe göre akar: Nihat yazının üstünde başlar; usta çağırır, Tolga "Tepeye çıkıyorum" der, merdiven ondan sonra
+## kırılır; çıkrığı anlatan söz (M_02) çıkrığın başında söylenir (_cikrik_sozu). Beş sözlük zincir işin 20-40 sn gerisinde
+## kalıyor, "Tepeye çıkıyorum" kulenin tepesinde söyleniyordu
 var _kalasta := false          # kalas bir kez çatırdadı
 var _ac := 0                   # açılış sözlerinden kaçı başladı
 
 
 func _acilis() -> void:
 	await get_tree().create_timer(0.5, false).timeout
-	await hud.soz_akisi([["SPK_NIHAT", "D33O_N_01", func(): _ac = 1], ["SPK_TOLGA", "D33O_T_01", func(): _ac = 2], ["SPK_MASON", "D33O_M_01", func(): _ac = 3]])
-	if is_inside_tree():
-		await hud.soz_akisi([["SPK_TOLGA", "D33O_T_02", func(): _ac = 4]], {"is": true, "bekle": func() -> bool: return _mer_soz})
+	await hud.soz_akisi([["SPK_NIHAT", "D33O_N_01", func(): _ac = 1], ["SPK_TOLGA", "D33O_T_01", func(): _ac = 2],
+		["SPK_MASON", "D33O_M_01", func(): _ac = 3], ["SPK_TOLGA", "D33O_T_02", func(): _ac = 4]])
 
 
 ## Çıkrığın tarifi çıkrığın başında, ilk taş yükselirken
@@ -278,16 +276,12 @@ func _cikrik_sozu() -> void:
 
 
 ## Araya giren bağırışlar, biri bitince öbürü
-func _bagir(l: Array, son := false) -> void:
+func _bagir(l: Array) -> void:
 	for q: Array in l:
 		await hud._wait_bark_voice(9.0)
 		if not is_inside_tree():
 			return
 		hud.bark(q[0], q[1], q[2], true)
-	await get_tree().create_timer(0.3, false).timeout
-	await hud._wait_bark_voice(9.0)
-	if son:
-		_mer_soz = false
 
 
 # ================================================================ 1a. iskele
@@ -327,9 +321,11 @@ func _scaffold() -> void:
 					ca.blend_from(climber.global_position, 0.3)
 				elif soz_t >= 0.0:
 					soz_t += dt
-					ca.follow(minf(soz_t / 1.4, 1.0) * 2.0 + clampf((soz_t - 1.4) * 0.35, 0.0, 2.4))
-				# Ustanın sözü bitince (en çok 11 sn; E sözü geçer) altında merdiven kırılır
-				if soz_t > 1.4 and ((_ac >= 3 and not hud.line_open) or soz_t > 11.0):
+					# Basamak basamak: birinde durup bağını yoklar, sonra bir üsttekine geçer
+					var adim := clampf((soz_t - 1.4) / 3.6, 0.0, 2.4)
+					ca.follow(minf(soz_t / 1.4, 1.0) * 2.0 + minf(floorf(adim) + smoothstep(0.0, 0.3, adim - floorf(adim)), 2.4))
+				# "Tepeye çıkıyorum" bitince (en çok 18 sn; E sözü geçer) altında merdiven kırılır
+				if soz_t > 1.4 and ((_ac >= 4 and not hud.line_open) or soz_t > 18.0):
 					stage = "break"
 					_break_ladder()
 					# Merdivene en yakın işçi işini bırakıp düşene döner (yüzü kulenin taşına dönük kalmaz; kartta da yüzü
@@ -364,7 +360,7 @@ func _scaffold() -> void:
 					# Usta yenisini getirtir: iki işçi dikme demetinin önüne yeni merdiveni dayar (serbest tırmanış yok;
 					# eskiden oyuncu dikmelere tutunup tırmanıyordu, düşüp takılıyordu)
 					await _raise_ladder()
-					_bagir([["SPK_TOLGA", "D33O_T_LADDER2", 3.0]], true)
+					_bagir([["SPK_TOLGA", "D33O_T_LADDER2", 3.0]])
 					player.frozen = false
 					stage = "climb"
 				if GameState.autotest:
@@ -392,12 +388,12 @@ func _scaffold() -> void:
 				if on >= 0:
 					if _plank_t[on] == 0.0:
 						hud.set_qte(tr("UI_HINT33O_PLANK"))
-						if not _kalasta and _ses_bos():      # bir kez, başka söz sürmüyorsa (yazı zaten uyarır)
-							_kalasta = true
-							hud.bark("SPK_TOLGA", "D33O_T_PLANK", 2.0, true)
 						Audio.sfx("wood_creak", -4.0, 1.0)
 						level.planks[on].position.y -= 0.02
 						Vfx.dust(self, level.planks[on].global_position, 0.2)
+					if not _kalasta and _ses_bos():      # bir kez; süren söz bitince, hâlâ kalaslardaysa
+						_kalasta = true
+						hud.bark("SPK_TOLGA", "D33O_T_PLANK", 2.0, true)
 					_plank_t[on] += dt
 					if _plank_t[on] > 1.5:
 						_drop_plank(on)
@@ -432,7 +428,6 @@ func _scaffold() -> void:
 			break
 	hud.set_qte("")
 	hud.set_objective("")
-	_mer_soz = false
 	player.disable_climb()
 	player.frozen = true
 
@@ -787,6 +782,9 @@ func _crane() -> void:
 				if not _atasozu and stones_set < STONES and _ses_bos():
 					_atasozu = true
 					hud.bark("SPK_MASON", "D33O_M_STONE_1", 2.5)
+				elif not _atasozu and stones_set == STONES - 1:      # hızlı bitirende hiç söylenmiyordu: son taştan önce sırasını bekler
+					_atasozu = true
+					_sirayla([["SPK_MASON", "D33O_M_STONE_1", 2.5]], ["crane"])
 				_hits_this = 0
 				if stones_set < STONES:
 					_new_stone()
@@ -1327,15 +1325,20 @@ func _row() -> void:
 func _board() -> void:
 	# Merdiven ve kayık geminin kendisine bağlı: gemi akıntıyla sürüklenirken birlikte gider (eskiden merdiven denizde
 	# yerinde kalıyor, gemi uzaklaşıyordu; oyuncu boşlukta tırmanıyordu)
-	var lad_local := Vector3(-SeaBattle.RAIL_X - 0.15, 0.3, 1.5)
+	# Gövde su üstünde karınlı: merdiven en geniş yerin dışından sarkar (üst basamaklar ve eller kaplamanın içinde kalıyordu);
+	# iki kalkanın arasında, ipleri küpeşteden aşıp içeri bağlanır
+	var lad_local := Vector3(-3.79, 0.3, 1.34)
 	_ladder_side = Node3D.new()
 	genoa.add_child(_ladder_side)
 	_ladder_side.position = lad_local
 	for sx: float in [-0.25, 0.25]:
-		Stage.rope(_ladder_side, Vector3(0, 0, sx), Vector3(0, 5.6, sx), 0.0, 0.02)
+		var ust := SeaBattle.RAIL_TOP - lad_local.y
+		Stage.rope(_ladder_side, Vector3(0, 0, sx), Vector3(0, ust - 0.22, sx), 0.0, 0.02)
+		Stage.rope(_ladder_side, Vector3(0, ust - 0.22, sx), Vector3(0.3, ust + 0.05, sx), 0.0, 0.02)
+		Stage.rope(_ladder_side, Vector3(0.3, ust + 0.05, sx), Vector3(0.62, ust - 0.3, sx), 0.0, 0.02)
 	Slipway.kutuk_ertele = true
-	for k in 13:
-		if Slipway.kutuk_xf(_ladder_side, 0.026, 0.62, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.3 + k * 0.42, 0)), Color("8a6440")) == null:
+	for k in 12:
+		if Slipway.kutuk_xf(_ladder_side, 0.026, 0.58, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.3 + k * 0.42, 0)), Color("8a6440")) == null:
 			Props.box(_ladder_side, Vector3(0.06, 0.05, 0.55), Vector3(0, 0.3 + k * 0.42, 0), Color("8a6440"))
 	Slipway.kutuk_ertele = false
 	if GModel.acik():
@@ -1442,8 +1445,8 @@ func _board() -> void:
 	var as0 := genoa.to_local(player.global_position)
 	var asma := create_tween()
 	asma.tween_method(func(k: float):
-		var q := as0.lerp(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.1, 1.5), minf(k * 2.0, 1.0)) if k < 0.5 else \
-			Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.1, 1.5).lerp(Vector3(-1.9, SeaBattle.CARRACK_DECK + 0.1, 1.5), (k - 0.5) * 2.0)
+		var q := as0.lerp(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.1, lad_local.z), minf(k * 2.0, 1.0)) if k < 0.5 else \
+			Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.1, lad_local.z).lerp(Vector3(-1.9, SeaBattle.CARRACK_DECK + 0.1, lad_local.z), (k - 0.5) * 2.0)
 		player.global_position = genoa.to_global(q), 0.0, 1.0, 0.05 if Stage.fast() else 1.1)
 	if not Stage.fast():
 		asma.parallel().tween_callback(player.release_both).set_delay(0.6)
@@ -1470,8 +1473,11 @@ func _merdiven_eli(h: float) -> void:
 	var acik := sin(mv * PI) * 0.08
 	var sol_up := int(n) % 2 == 0
 	var y := func(k: float) -> float: return minf(0.3 + k * 0.42 + 0.025, SeaBattle.RAIL_TOP - 0.25)
-	player.hold_both(Vector3(-0.03 - (acik if sol_up else 0.0), y.call(hi if sol_up else k0 + 1.0), -0.17),
-		Vector3(-0.03 - (0.0 if sol_up else acik), y.call(k0 + 1.0 if sol_up else hi), 0.17), _ladder_side)
+	var x := func(yy: float) -> float: return lerpf(-0.03, 0.2, smoothstep(5.05, 5.45, yy))      # tepede ip küpeşteye yatar
+	var ys: float = y.call(hi if sol_up else k0 + 1.0)
+	var yr: float = y.call(k0 + 1.0 if sol_up else hi)
+	player.hold_both(Vector3(x.call(ys) - (acik if sol_up else 0.0), ys, -0.17),
+		Vector3(x.call(yr) - (0.0 if sol_up else acik), yr, 0.17), _ladder_side)
 
 
 ## Bordaya yanaşan kayıkta kürekler içeri alınır: kürekçiler sapı bırakır, kürekler küpeşte boyunca geriye yatar
