@@ -2285,9 +2285,14 @@ var _shield_out := Vector3.ZERO
 const ARM_SHIELD_GAP := 0.105
 
 
+## Kalkanı GDeri modelin koluna koyuyor (kol_kalkan.gd): bebeğin ön koluna göre yerleşmez
+var kalkan_modelde := false
+
 func _fit_arm_shield() -> void:
 	if not is_instance_valid(arm_shield) or elbow_l == null or arm_shield.get_parent() != elbow_l:
 		arm_shield = null
+		return
+	if kalkan_modelde:
 		return
 	var inv := elbow_l.global_transform.affine_inverse()
 	var ot := (owner as Node3D).global_transform

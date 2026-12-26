@@ -10,7 +10,7 @@ extends Node
 ## IsDurumu işini (scripts/level/is_durumu.gd) dünyada oyuncusuz bitirir, hedef hemen değişiyor mu bakar (IS ekibi)
 ## Kip bulguları: BOS_SONUCSUZ (45 sn boş durdu, dünyada bir şey olmadı), ISSIZ_ILERLEDI (hedef oyuncusuz değişti; haklı olabilir),
 ## ERKEN_KALDI (dünya bitti, hedef sürüyor), ERKEN_YOK (iş IsDurumu'na bağlı ama "erken" vermemiş)
-## Bulgular: KARARMA, ISINLANDI, KISI_BELIRDI, KISI_KAYBOLDU, KISI_SICRADI, HAVADA, HEDEF60, HEDEF_GIZLI, E_ISLEMEDI, CIFT_TUS,
+## Bulgular: KARARMA, ISINLANDI, KISI_BELIRDI, KISI_KAYBOLDU, KISI_SICRADI, KISI_HAVADA, HAVADA, HEDEF60, HEDEF_GIZLI, E_ISLEMEDI, CIFT_TUS,
 ## KARANLIKTA_HASAR, KARANLIKTA_SES, DONUK, TAKILDI, DUSTU, COK_KARE (oyun durdu)
 
 const YARAMAZ := ["bekle", "ters", "dolas", "dusman", "yarim"]
@@ -956,12 +956,50 @@ func _kisi_denet(a: float) -> void:
 				yaz("KISI_SICRADI", "%.1f m: %s" % [p.distance_to(e[1]), bilgi], bilgi)
 		elif acik and kara_t < t - 1.5 and e.is_empty() and g and not kisiler.is_empty() and _gorunur(k, p + Vector3(0, 1.2, 0)):
 			yaz("KISI_BELIRDI", "yeni kuruldu, %.0f m önde: %s" % [p.distance_to(pl.global_position), bilgi], bilgi)
+		if acik and g and p.distance_to(pl.global_position) < HAVADA_UZAK:
+			_kisi_havada(k, p, bilgi)
 		simdi[id] = [g, p, k.name, bilgi]
 	if acik and kara_t < t - 1.5:
 		for id in kisiler:
 			if not simdi.has(id) and kisiler[id][0] and _gorunur(null, (kisiler[id][1] as Vector3) + Vector3(0, 1.2, 0)):
 				yaz("KISI_KAYBOLDU", "silindi, %.0f m önde: %s" % [(kisiler[id][1] as Vector3).distance_to(pl.global_position), kisiler[id][3]], str(kisiler[id][3]))
 	kisiler = simdi
+
+
+const HAVADA_UZAK := 30.0      # bu kadar yakındaki kişilerin ayağının altına bakılır (m)
+const HAVADA_BOS := 1.0        # altındaki boşluk bundan çoksa havadadır (merdiven basamağı, alçak eşya sayılmaz)
+const HAVADA_BAKIS := 3        # art arda bu kadar bakışta havadaysa yazılır (düşen, atlayan sayılmaz)
+var havada := {}
+
+## Havada yürüyen, duran kişi: ayağının altında HAVADA_BOS'tan yakın hiçbir şey yok. Tırmanan, taşınan, uçurulan işaretlidir, sayılmaz.
+func _kisi_havada(k: Node3D, p: Vector3, bilgi: String) -> void:
+	var id := k.get_instance_id()
+	var ana := k.get_parent()
+	for m in ["climber", "airborne", "no_ground", "carried"]:
+		if k.has_meta(m) or (ana != null and ana.has_meta(m)):
+			return
+	if ana is Duelist and not ((ana as Duelist)._climb as Dictionary).is_empty():
+		return
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.6, 0), p + Vector3(0, -14, 0), 1)
+	var bosluk := 0.0
+	for i in 6:
+		var c := k.get_world_3d().direct_space_state.intersect_ray(q)
+		if c.is_empty():
+			break      # altında hiç çarpışma yok (uzak ova): zemin bilinmez
+		if c.collider is CharacterBody3D or k.is_ancestor_of(c.collider) or (ana != null and ana.is_ancestor_of(c.collider) and ana is Duelist):
+			q.exclude = q.exclude + [(c.collider as CollisionObject3D).get_rid()]
+			continue
+		bosluk = p.y - (c.position as Vector3).y
+		break
+	if bosluk < HAVADA_BOS or not _gorunur(k, p + Vector3(0, 1.2, 0)):
+		havada.erase(id)
+		return
+	havada[id] = int(havada.get(id, 0)) + 1
+	if havada[id] == HAVADA_BAKIS:
+		var ek := ""
+		if ana is Duelist:
+			ek = " düellocu: durum=%d takım=%d yol=%d devir=%s" % [(ana as Duelist).state, (ana as Duelist).team, (ana as Duelist).path.size(), not (ana as Duelist).devir.is_empty()]
+		yaz("KISI_HAVADA", "altı %.1f m boş, %.0f m önde, yer=%s işaret=%s%s: %s" % [bosluk, p.distance_to(pl.global_position), p.snappedf(0.1), k.get_meta_list(), ek, bilgi], bilgi)
 
 
 ## Oyun sürerken eklenen ya da oynatılan eşya: hareket edip duran ama altında, yanında hiçbir şey olmayan havadadır

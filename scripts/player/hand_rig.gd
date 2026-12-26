@@ -54,6 +54,9 @@ const GRIPS := {
 	# İki elle tutulan yuvarlak sap (kazan küreği): dört parmak sapı sarar, başparmak karşıdan kapanır
 	"sap": {"rig": Vector3(8, -12, -80), "fingers": [[-96, -40], [-100, -40], [-100, -40], [-96, -44]], "spread": [0, 0, 0, 0],
 		"thumb": [-30, -10, -40, -50], "at": Vector3(0.0, -0.03, -0.066), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
+	# Kılıç kabzası: sap parmak köklerinin dibinde, dört parmak boydan sarar, başparmak üstlerine kapanır
+	"kilic": {"rig": Vector3(8, -12, -80), "fingers": [[-80, -40], [-70, -40], [-68, -30], [-52, -24]], "spread": [0, 0, 0, 0],
+		"thumb": [-42, 14, -60, -60], "at": Vector3(0.0, -0.031, -0.064), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
 	"open": {"rig": Vector3(8, -8, -20), "fingers": [[-25, -30], [-28, -30], [-30, -32], [-34, -34]], "spread": [5, 0, -5, -10],
 		"thumb": [10, 10, -10, -10], "at": Vector3.ZERO, "rot": Vector3.ZERO, "s": 1.0, "grip": Vector3.ZERO},
 }
@@ -85,6 +88,7 @@ const KOL_OLCU := {
 const GRIPS_MODEL := {
 	"kol_tolga": {
 		"sap": {"at": Vector3(0, -0.043, -0.066), "fingers": [[-102, -30], [-110, -6], [-100, -12], [-90, -87]], "thumb": [5, 10, -60, -75]},
+		"kilic": {"at": Vector3(-0.004, -0.043, -0.077), "fingers": [[-84, -47], [-76, -39], [-75, -28], [-59, -14]], "thumb": [-42, 14, -60, -60]},      # arac/tutus_uydur.py kol_tolga 0.0176
 		"remote": {"at": Vector3(0, -0.053, -0.06), "fingers": [[-63, -65], [-56, -56], [-61, -59], [-59, -56]], "thumb": [-60, -10, 0, 0]},
 		"phone": {"at": Vector3(0, -0.027, -0.11), "fingers": [[-4, -8], [-1, -3], [0, -1], [-4, -6]], "thumb": [-40, 10, -6, -6]},
 		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-84, -81], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -15, -90, -75]},

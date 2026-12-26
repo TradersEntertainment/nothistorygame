@@ -78,6 +78,7 @@ var _yan_t := 0.0
 var _yan_acik := false
 ## Dost, oyuncuyla rakibinin arasındaki çizgide durmaz, önünden geçmez (kamerayı kapatıyordu). Uçları Melee verir; INF: yok
 const HAT_ARA := 1.0
+const YUZE_YAKIN := 1.5
 var hat_a := Vector3.INF
 var hat_b := Vector3.INF
 ## Giriş yolu: gedikten, sur yolunun ucundan koşarak gelir (yoktan belirmez); yol bitmeden dövüşe girmez
@@ -164,6 +165,8 @@ func _ready() -> void:
 		anim.bind(body.rig)
 		if devralindi:
 			anim.simdiden()         # askerin o anki duruşundan başlar (oturan, eğilen bir karede dövüş duruşuna sıçramasın)
+		if sword and is_instance_valid(sword):
+			anim.kilic = sword.get_parent() as Node3D
 		anim.ground_mode = 1        # hiçbir pozda zemine gömülmez
 		anim.finished_clip.connect(_on_clip_done)
 		anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
@@ -256,7 +259,7 @@ func _pushed(from: Vector3, amount: float) -> void:
 		stagger_kind = "kick"
 		_t = -0.1
 		_kb = away * 4.4
-		_lean = -0.5
+		_lean = -0.34
 		if anim:
 			anim.fade = 0.05
 			anim.play("Idle_Shield_Break", 1.35, false)
@@ -408,7 +411,7 @@ func kicked(from: Vector3) -> String:
 	stagger_kind = "kick"
 	_t = -0.3              # tekme sersemliği savuşturmadan uzun
 	_kb = back * 4.6       # ~1,2 m geri, sarsak adımlarla
-	_lean = -0.55          # gövde geriye savrulur
+	_lean = -0.38          # gövde geriye savrulur
 	if anim:
 		anim.fade = 0.05
 		anim.play("Idle_Shield_Break", 1.35, false)
@@ -816,6 +819,12 @@ func _blood_pool() -> void:
 	if body.rig == null or not is_inside_tree():
 		return
 	var at: Vector3 = body.rig.body.global_transform * Vector3(0, 1.0, 0)
+	# Leke altındaki zemine yapışır; zemin yoksa çizilmez (duvara yaslanıp oturan ölünün göğüs hizasında tepsi gibi duruyordu)
+	var iq := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at + Vector3(0, -2.2, 0), 1)
+	iq.exclude = _excl()
+	var yer := get_world_3d().direct_space_state.intersect_ray(iq)
+	if yer.is_empty() or (yer["normal"] as Vector3).y < 0.7 or (yer["position"] as Vector3).y > at.y + 0.1:
+		return
 	var pool := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.5
@@ -831,7 +840,9 @@ func _blood_pool() -> void:
 	pool.material_override = m
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pool)
-	pool.global_position = Vector3(at.x, global_position.y, at.z) + global_transform.basis.y * 0.012
+	pool.top_level = true
+	var dn := yer["normal"] as Vector3
+	pool.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, dn)), (yer["position"] as Vector3) + dn * 0.012)
 	pool.scale = Vector3(0.05, 1.0, 0.05)
 	pool.create_tween().tween_property(pool, "scale", Vector3(1.0, 1.0, 0.75), 6.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -1860,7 +1871,10 @@ func _hattan() -> Vector3:
 	if l >= HAT_ARA:
 		return Vector3.ZERO
 	var yan := d / l if l > 0.05 else ab.cross(Vector3.UP).normalized() * (1.0 if get_instance_id() % 2 == 0 else -1.0)
-	return yan * (HAT_ARA - l) * 4.5
+	var v := yan * (HAT_ARA - l) * 4.5
+	if ap.length() < YUZE_YAKIN:      # oyuncunun burnunun dibinde: yüzü ekranın üçte birini kaplıyordu (37o); yana ve geriye, onun gerisine çekilir
+		v += ((yan - ab / u * 0.8) * (YUZE_YAKIN - ap.length()) * 3.0).limit_length(1.5)
+	return v
 
 
 ## Sırasını beklerken yanına yürünecek mi (yönü _yan_yon'da). Yol kapalıysa ya da orada zemin yoksa (sur yolunun kenarı) açılmaz
@@ -1926,7 +1940,10 @@ func _walk(d: Vector3) -> void:
 			continue
 		# Basamaktan, katmanın kenarından inerken vardığı zeminde bir katının (hendeğin karşı duvarı) içine düşmez
 		# (eskiden katmanın kenarından hendeğin dibine, karşı duvarın içine iniyordu)
-		var gy := _ground_y_at(global_position + m)
+		var fy := _floor_at(global_position + m)
+		if is_nan(fy) and not is_nan(_floor_at(global_position)):
+			continue          # altı boş (hendek, sur kenarı): oraya basmaz. Dost, hendeğin üstünde havada yürüyordu (26)
+		var gy := global_position.y if is_nan(fy) else fy
 		if _derine(Vector3(global_position.x + m.x, gy, global_position.z + m.z), d0):
 			continue
 		for lift: float in [0.0, 0.3]:
@@ -1960,14 +1977,18 @@ func _ground_y() -> float:
 		# Ayakları bir yamacın (moloz dili, set) yüzeyinin altında kalmış: daha yukarıdan bak (ışın katının içinden
 		# başlayınca onu görmüyor, düellocu molozun altından tünel açar gibi yürüyordu)
 		y = _floor_at(global_position + Vector3(0, 1.7, 0))
+	if is_nan(y):      # boşluğa itilmiş: havada kalmaz, dibe düşer
+		y = _floor_at(global_position, 40.0)
+		if not is_nan(y):
+			y = move_toward(_y, y, 9.0 * get_process_delta_time())
 	if not is_nan(y):
 		_y = y
 	return _y
 
 
 ## p'nin altındaki görünen zemin (yoksa NAN): 0,8 m yukarıdan 4 m aşağıya; görünmez gövdeler ve dik yüzler atlanır.
-func _floor_at(p: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -4.0, 0), 1)
+func _floor_at(p: Vector3, derin := 4.0) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -derin, 0), 1)
 	q.exclude = _excl()
 	var space := get_world_3d().direct_space_state
 	for i in 6:
@@ -2014,6 +2035,7 @@ var _tekmeden := false
 func _anim_tick(delta: float) -> void:
 	var v: float = body.rig.speed if body.rig else 0.0
 	_moving = lerpf(_moving, v, clampf(delta * 6.0, 0.0, 1.0))
+	anim.sendele = 1.0 if LimbAnim.SENDELE and state == St.STAGGER and _t < 0.55 else 0.0
 	match state:
 		St.WINDUP:
 			var c: String = ATTACK_CLIP[dir]
@@ -2044,9 +2066,23 @@ func _anim_tick(delta: float) -> void:
 				anim.play("Walk_Loop", clampf(_moving / 1.4, 0.6, 1.6))
 			elif (duel and target is Player and duel.blocking_visible_for(self)) \
 					or (target is Duelist and (target as Duelist).state == St.WINDUP and guard == (target as Duelist).dir):
-				anim.play("Sword_Block")
+				if body.rig.kalkan_modelde:
+					_siper_poz(delta)
+				else:
+					anim.play("Sword_Block")
 			else:
 				anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
+
+
+## Kalkanlı siper: "Sword_Block" kalkansız kılıç klibi (sol kol arkada, kılıç göğsün önünde çapraz, döngüde her 1,2 sn'de bir
+## çöküp kalkıyor); kalkanlı savunmacı kalkanı kaldırır, kılıcı geride bekletir: kalkan vuruşu klibinin kalkanın önde olduğu
+## bölümü (0,24-0,4 sn), hafifçe esneyerek (kalkan kolu: scripts/npc/kol_kalkan.gd "siper")
+var _siper_t := 0.0
+
+func _siper_poz(delta: float) -> void:
+	_siper_t += delta
+	anim.fade = 0.13
+	anim.scrub("Shield_OneShot", 0.32 + 0.08 * sin(_siper_t * 2.2))
 
 
 ## Kol pozları (oyuncunun gözünden: "sağ" = rakibin +X yanı, kılıç kolunun yanı).

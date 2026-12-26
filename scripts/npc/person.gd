@@ -1248,7 +1248,9 @@ func _process(delta: float) -> void:
 	_clear_way(delta)
 	# "geri_yuru": sahne bilerek geri geri yürütüyor (26: komutanın baş ucundaki taşıyıcı). Yoksa gövde her karede gidiş
 	# yönüne dönmeye çalışıyor, sahne geri çeviriyordu: taşıyıcı ileri geri adım atıyor, komutan elinden kayıyordu
-	if delta > 0.0 and look_target == null and not _busy and (activity == "" or activity == "carry") and not has_meta("geri_yuru"):
+	# Yatan (basis.y yere yakın) dönmez: taşınan yaralı her karede gidiş yönüne çevriliyor, başı arkaya dönüp gözden kayboluyordu (26)
+	if delta > 0.0 and look_target == null and not _busy and (activity == "" or activity == "carry") and not has_meta("geri_yuru") \
+			and basis.y.y > 0.5:
 		var hv := Vector2(mv.x, mv.z)
 		_walk_face = hv.length() / delta > (0.25 if _walk_face else 0.35) and hv.length() < 2.0
 		if _walk_face:
@@ -1381,11 +1383,11 @@ func _clear_way(delta: float) -> void:
 			_yol_kalan.append(o)
 
 
-## o yoldan yana çekilebilir mi. Havadaki (sevinçle sıçrayan, "airborne") çekilemez: ayağı yerde değil
+## o yoldan yana çekilebilir mi. Havadaki (sevinçle sıçrayan, "airborne") çekilemez: ayağı yerde değil; halata, dümene, kapıya tutunan ("grip_tw") da: elleri boşlukta kalıyordu
 func _cekilir(o: Person) -> bool:
 	return not (o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
 			or o.activity in ["row", "lie", "sleep", "dead", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
-			or o.has_meta("yigilma") or o.has_meta("corpse") or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE))
+			or o.has_meta("yigilma") or o.has_meta("corpse") or o.has_meta("grip_tw") or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE))
 
 
 ## G43: sahnenin yürüttüğü ama yolu kapanan kişi (WallFight taşıyıcısı), dibinde (YOL_ARA) duranlardan yol ister. 26'da şeridin
