@@ -393,6 +393,7 @@ const REIS_DUMEN := Vector3(0.9, DECK, 7.4)       # reisin yeri: dümenin yanı,
 const REIS_KUREK := Vector3(0.15, DECK, -0.4)     # kürekte: sıraların arasında, Tolga'nın ve bütün kürekçilerin gözü önünde
 const KUREKCI := preload("res://scripts/player/kurekci.gd")
 const KurekYeri := preload("res://scripts/player/kurek_yeri.gd")
+const KOVALA_INIS := 0.25      # öğlen: kaçan gemilerin yelkeni üstte, kürek tutan eller altta (rad)
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
 
 
@@ -723,8 +724,7 @@ func _run() -> void:
 	player.pinned = true
 	# Kürekte iki el kürekte (sağ eldeki eşya cepte); ayakta el açık (29O ile aynı kural, _process)
 	_seat()
-	for g: OarGrip in galley.get_meta("phantoms", []):
-		KurekYeri.bak(player, g, galley.to_global(REIS_KUREK), 0.0, 0.34)      # iki eli sapta, reis karşısında, sur arkada
+	_kurege_bak(galley.to_global(REIS_KUREK), 0.34)      # iki eli sapta, reis karşısında, sur arkada
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D38O_N_01")
@@ -742,6 +742,12 @@ func _run() -> void:
 	await _chase()
 	await _end_text()
 	await _end_chapter()
+
+
+## Bakış küreğin sapına ve ötesindeki hedefe iner; inis: ufkun altına kaç rad
+func _kurege_bak(hedef: Vector3, inis: float, sn := 0.0) -> void:
+	for g: OarGrip in galley.get_meta("phantoms", []):
+		KurekYeri.bak(player, g, hedef, sn, inis)
 
 
 func _seat(goz := true) -> void:
@@ -2578,7 +2584,7 @@ func _chase() -> void:
 		SeaBattle.fill_sails(s, 1.0)
 	player.pinned = true
 	_seat()
-	player.face(ships[0].global_position + Vector3(0, 6, 0))
+	_kurege_bak(ships[0].global_position, KOVALA_INIS)      # göğe bakıyordu: elindeki kürek kadrajın altında kalıyordu
 	await hud.fade_to(0.0, 0.6)
 	player.frozen = false      # kürek başında; kaçan gemilere bakarken dinler
 	await hud.say_chain([["SPK_SAILOR2", "D38O_S2_03"]])
@@ -2603,6 +2609,8 @@ func _chase() -> void:
 		if not _kovala_son:      # son saniyede çekilen fotoğraf biten işin yazısını geri getirmesin
 			meter.enabled = true
 			hud.set_objective(GameState.tr_pad("UI_OBJ38O_CHASE3"))
+			if not GameState.autotest:
+				_kurege_bak(target.global_position, KOVALA_INIS, 0.8)      # makineden küreğe döner
 		hud.bark("SPK_NIHAT", "D38O_N_PHOTO_OK", 3.0))
 	var foto := false                # fotoğraf sırası geldi
 	var foto_t := 0.0
