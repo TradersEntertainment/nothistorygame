@@ -914,7 +914,7 @@ func _yuruyen(dt: float) -> void:
 		if _islak < ISLAK_BEKLE:
 			return
 		var k := _kara if _kara != Vector3.INF and _kara.distance_to(p) < KARA_EN else IstDunya.kiyi_bul(p)
-		Audio.sfx("splash", -4.0, 1.0)
+		Audio.sfx("dalis", 1.5)
 		_yuruyeni_koy(k + Vector3(0, 0.15, 0))
 		print("ISTBAGLAMA su_yakalayici yuruyen %s -> %s" % [p.snapped(Vector3.ONE * 0.1), k.snapped(Vector3.ONE * 0.1)])
 		return
