@@ -1,0 +1,750 @@
+{
+ "surum": 1,
+ "set": "ova",
+ "donem": "1453",
+ "zemin": {
+  "tur": "tepeli",
+  "yukseklik": 3.0,
+  "tohum": 9,
+  "siklik": 90
+ },
+ "hava": {
+  "saat": 9.0,
+  "hava": "bulutlu",
+  "sis": 0.15
+ },
+ "varliklar": [
+  {
+   "kimlik": "v0001",
+   "kayit": "tabur",
+   "konum": [
+    -22,
+    0.0,
+    -8
+   ],
+   "yaw": 180,
+   "olcek": 1.0,
+   "tohum": 31190,
+   "ayar": {
+    "tur": "yeniceri",
+    "taraf": "osmanli",
+    "sayi": 60,
+    "duzen": "saf",
+    "en": 0.0,
+    "emir": "general",
+    "ates": "",
+    "oyuncu": "yok"
+   }
+  },
+  {
+   "kimlik": "v0002",
+   "kayit": "tabur",
+   "konum": [
+    20,
+    0.0,
+    -6
+   ],
+   "yaw": 180,
+   "olcek": 1.0,
+   "tohum": 77678,
+   "ayar": {
+    "tur": "azap",
+    "taraf": "osmanli",
+    "sayi": 60,
+    "duzen": "saf",
+    "en": 0.0,
+    "emir": "general",
+    "ates": "",
+    "oyuncu": "yok"
+   }
+  },
+  {
+   "kimlik": "v0003",
+   "kayit": "tabur",
+   "konum": [
+    -20,
+    0.0,
+    -78
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 71333,
+   "ayar": {
+    "tur": "bizans_muhafiz",
+    "taraf": "bizans",
+    "sayi": 60,
+    "duzen": "saf",
+    "en": 0.0,
+    "emir": "general",
+    "ates": "",
+    "oyuncu": "yok"
+   }
+  },
+  {
+   "kimlik": "v0004",
+   "kayit": "tabur",
+   "konum": [
+    22,
+    0.0,
+    -80
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 17094,
+   "ayar": {
+    "tur": "bizans_okcu",
+    "taraf": "bizans",
+    "sayi": 40,
+    "duzen": "saf",
+    "en": 0.0,
+    "emir": "general",
+    "ates": "",
+    "oyuncu": "yok"
+   }
+  },
+  {
+   "kimlik": "v0005",
+   "kayit": "agac",
+   "konum": [
+    78.91,
+    0.0,
+    -114.06
+   ],
+   "yaw": 320,
+   "olcek": 1.03,
+   "tohum": 620,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0006",
+   "kayit": "agac",
+   "konum": [
+    -54.65,
+    0.0,
+    44.71
+   ],
+   "yaw": 282,
+   "olcek": 0.89,
+   "tohum": 734,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0007",
+   "kayit": "agac",
+   "konum": [
+    -26.79,
+    0.0,
+    -141.76
+   ],
+   "yaw": 203,
+   "olcek": 1.06,
+   "tohum": 154,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0008",
+   "kayit": "agac",
+   "konum": [
+    -92.0,
+    0.0,
+    -121.25
+   ],
+   "yaw": 267,
+   "olcek": 0.96,
+   "tohum": 15,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0009",
+   "kayit": "agac",
+   "konum": [
+    -82.54,
+    0.0,
+    -25.74
+   ],
+   "yaw": 302,
+   "olcek": 0.82,
+   "tohum": 798,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0010",
+   "kayit": "agac",
+   "konum": [
+    -80.39,
+    0.0,
+    0.06
+   ],
+   "yaw": 304,
+   "olcek": 1.09,
+   "tohum": 899,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0011",
+   "kayit": "agac",
+   "konum": [
+    -122.48,
+    0.0,
+    -68.08
+   ],
+   "yaw": 202,
+   "olcek": 1.09,
+   "tohum": 590,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0012",
+   "kayit": "agac",
+   "konum": [
+    -18.43,
+    0.0,
+    40.29
+   ],
+   "yaw": 187,
+   "olcek": 0.84,
+   "tohum": 139,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0013",
+   "kayit": "agac",
+   "konum": [
+    125.36,
+    0.0,
+    -13.62
+   ],
+   "yaw": 223,
+   "olcek": 1.11,
+   "tohum": 875,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0014",
+   "kayit": "agac",
+   "konum": [
+    57.45,
+    0.0,
+    -146.31
+   ],
+   "yaw": 293,
+   "olcek": 0.94,
+   "tohum": 599,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0015",
+   "kayit": "agac",
+   "konum": [
+    -62.99,
+    0.0,
+    -147.66
+   ],
+   "yaw": 349,
+   "olcek": 1.17,
+   "tohum": 29,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0016",
+   "kayit": "agac",
+   "konum": [
+    -6.33,
+    0.0,
+    71.74
+   ],
+   "yaw": 83,
+   "olcek": 1.08,
+   "tohum": 334,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0017",
+   "kayit": "agac",
+   "konum": [
+    -59.92,
+    0.0,
+    47.81
+   ],
+   "yaw": 335,
+   "olcek": 0.88,
+   "tohum": 851,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0018",
+   "kayit": "agac",
+   "konum": [
+    81.37,
+    0.0,
+    -48.77
+   ],
+   "yaw": 246,
+   "olcek": 1.14,
+   "tohum": 495,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0019",
+   "kayit": "agac",
+   "konum": [
+    65.32,
+    0.0,
+    -83.84
+   ],
+   "yaw": 77,
+   "olcek": 0.81,
+   "tohum": 437,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0020",
+   "kayit": "agac",
+   "konum": [
+    -55.51,
+    0.0,
+    13.98
+   ],
+   "yaw": 314,
+   "olcek": 1.1,
+   "tohum": 386,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0021",
+   "kayit": "agac",
+   "konum": [
+    -54.38,
+    0.0,
+    -130.17
+   ],
+   "yaw": 142,
+   "olcek": 1.0,
+   "tohum": 36,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0022",
+   "kayit": "agac",
+   "konum": [
+    3.68,
+    0.0,
+    40.86
+   ],
+   "yaw": 274,
+   "olcek": 0.81,
+   "tohum": 202,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0023",
+   "kayit": "agac",
+   "konum": [
+    86.44,
+    0.0,
+    -63.13
+   ],
+   "yaw": 353,
+   "olcek": 0.82,
+   "tohum": 888,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0024",
+   "kayit": "agac",
+   "konum": [
+    117.59,
+    0.0,
+    -89.86
+   ],
+   "yaw": 193,
+   "olcek": 0.95,
+   "tohum": 890,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0025",
+   "kayit": "agac",
+   "konum": [
+    80.43,
+    0.0,
+    -132.63
+   ],
+   "yaw": 348,
+   "olcek": 1.02,
+   "tohum": 635,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0026",
+   "kayit": "agac",
+   "konum": [
+    108.9,
+    0.0,
+    -54.66
+   ],
+   "yaw": 121,
+   "olcek": 1.17,
+   "tohum": 447,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0027",
+   "kayit": "agac",
+   "konum": [
+    -13.92,
+    0.0,
+    -144.24
+   ],
+   "yaw": 5,
+   "olcek": 1.12,
+   "tohum": 593,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0028",
+   "kayit": "agac",
+   "konum": [
+    13.68,
+    0.0,
+    68.01
+   ],
+   "yaw": 323,
+   "olcek": 0.85,
+   "tohum": 648,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0029",
+   "kayit": "agac",
+   "konum": [
+    82.02,
+    0.0,
+    -86.75
+   ],
+   "yaw": 180,
+   "olcek": 1.04,
+   "tohum": 285,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0030",
+   "kayit": "agac",
+   "konum": [
+    7.08,
+    0.0,
+    -147.18
+   ],
+   "yaw": 346,
+   "olcek": 0.81,
+   "tohum": 378,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0031",
+   "kayit": "agac",
+   "konum": [
+    -65.84,
+    0.0,
+    -103.43
+   ],
+   "yaw": 307,
+   "olcek": 0.93,
+   "tohum": 372,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0032",
+   "kayit": "agac",
+   "konum": [
+    88.01,
+    0.0,
+    -76.57
+   ],
+   "yaw": 304,
+   "olcek": 0.91,
+   "tohum": 806,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0033",
+   "kayit": "agac",
+   "konum": [
+    73.3,
+    0.0,
+    54.65
+   ],
+   "yaw": 291,
+   "olcek": 1.07,
+   "tohum": 134,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0034",
+   "kayit": "agac",
+   "konum": [
+    -0.01,
+    0.0,
+    -150.95
+   ],
+   "yaw": 137,
+   "olcek": 0.9,
+   "tohum": 191,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0035",
+   "kayit": "agac",
+   "konum": [
+    44.88,
+    0.0,
+    -144.13
+   ],
+   "yaw": 52,
+   "olcek": 1.04,
+   "tohum": 971,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0036",
+   "kayit": "agac",
+   "konum": [
+    -77.81,
+    0.0,
+    -79.69
+   ],
+   "yaw": 86,
+   "olcek": 0.83,
+   "tohum": 759,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0037",
+   "kayit": "agac",
+   "konum": [
+    104.12,
+    0.0,
+    -18.79
+   ],
+   "yaw": 138,
+   "olcek": 0.89,
+   "tohum": 123,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0038",
+   "kayit": "agac",
+   "konum": [
+    -15.82,
+    0.0,
+    -124.02
+   ],
+   "yaw": 294,
+   "olcek": 0.87,
+   "tohum": 285,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0039",
+   "kayit": "agac",
+   "konum": [
+    -103.25,
+    0.0,
+    -1.19
+   ],
+   "yaw": 317,
+   "olcek": 0.94,
+   "tohum": 132,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0040",
+   "kayit": "agac",
+   "konum": [
+    114.57,
+    0.0,
+    -70.91
+   ],
+   "yaw": 138,
+   "olcek": 0.99,
+   "tohum": 649,
+   "ayar": {
+    "tur": "ihlamur"
+   }
+  },
+  {
+   "kimlik": "v0041",
+   "kayit": "agac",
+   "konum": [
+    102.85,
+    0.0,
+    -66.68
+   ],
+   "yaw": 18,
+   "olcek": 1.17,
+   "tohum": 159,
+   "ayar": {
+    "tur": "cinar"
+   }
+  },
+  {
+   "kimlik": "v0042",
+   "kayit": "agac",
+   "konum": [
+    3.72,
+    0.0,
+    86.83
+   ],
+   "yaw": 318,
+   "olcek": 1.19,
+   "tohum": 444,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0043",
+   "kayit": "agac",
+   "konum": [
+    -38.82,
+    0.0,
+    79.88
+   ],
+   "yaw": 113,
+   "olcek": 0.81,
+   "tohum": 467,
+   "ayar": {
+    "tur": "defne"
+   }
+  },
+  {
+   "kimlik": "v0044",
+   "kayit": "agac",
+   "konum": [
+    -127.98,
+    0.0,
+    -41.6
+   ],
+   "yaw": 278,
+   "olcek": 0.94,
+   "tohum": 232,
+   "ayar": {
+    "tur": "cinar"
+   }
+  }
+ ],
+ "noktalar": [
+  {
+   "ad": "baslangic",
+   "tur": "baslangic",
+   "konum": [
+    0,
+    0,
+    16
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "orta",
+   "tur": "bakis",
+   "konum": [
+    0,
+    0,
+    -45
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "yan",
+   "tur": "bakis",
+   "konum": [
+    -52,
+    0,
+    -40
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "arka",
+   "tur": "bakis",
+   "konum": [
+    -30,
+    0,
+    4
+   ],
+   "yaw": 0
+  }
+ ],
+ "tetikler": [],
+ "goc": {}
+}

@@ -1,6 +1,7 @@
 extends Node3D
 ## KUMSAHA: Kum Havuzu'nun genişleyen kataloğu, zemini, havası ve başka sahneye gömülmesi (görüntüsüz mantık denemesi).
 ##   SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kum_saha.tscn            hepsi
+##   … katalog=1 | belge=1 | saha=1 | arazi=1 → yalnız o bölüm (makine doluyken 240 sn'ye sığsın)
 ##   … kutuphane=1 → yalnız model kütüphanesi (gm_*)      Çıktı: KUMSAHA ok/FAIL …, sonda KUMSAHA PASS/FAIL
 
 const KumArazi := preload("res://scripts/kum/arazi.gd")
@@ -26,10 +27,15 @@ func _calis() -> void:
 	if _arg("kutuphane"):
 		await _katalog(true)
 	else:
-		await _katalog(false)
-		await _belge()
-		await _gomulu()
-		await _araziler()
+		var hepsi := not (_arg("katalog") or _arg("belge") or _arg("saha") or _arg("arazi"))
+		if hepsi or _arg("katalog"):
+			await _katalog(false)
+		if hepsi or _arg("belge"):
+			await _belge()
+		if hepsi or _arg("saha"):
+			await _gomulu()
+		if hepsi or _arg("arazi"):
+			await _araziler()
 	print("KUMSAHA %s" % ("PASS" if _ok else "FAIL"))
 	get_tree().quit(0 if _ok else 1)
 
@@ -48,6 +54,8 @@ func _katalog(kutuphane: bool) -> void:
 			continue
 		n += 1
 		var kim := String(k["kimlik"])
+		if String(k.get("modul", "")) != "" and not kutuphane:
+			print("KUMSAHA deneniyor=%s t=%.1f" % [kim, Time.get_ticks_msec() / 1000.0])
 		var ay := {}
 		if bool(k.get("cizgi", false)):
 			ay["_boy"] = KumKatalog.boy_oturt(kim, 24.0)

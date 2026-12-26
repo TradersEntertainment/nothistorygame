@@ -1,0 +1,13 @@
+{
+ "saha": "ornek_savas.json",
+ "ad": "UI_KUM_ORNEK_AD2",
+ "muzik": "battle_ottoman",
+ "ambiyans": "amb_battle_o",
+ "oyuncu": {"nokta": "baslangic", "fes": true},
+ "kareler": [["dizili", "baslangic", "orta", 1.0], ["dizili_yan", "arka", "orta", 0.5]],
+ "adimlar": [
+  {"tur": "bekle", "sn": 2.0, "hedef": "UI_KUM_ORNEK_5"},
+  {"tur": "savas", "sure": 240, "hedef": "UI_KUM_ORNEK_5"},
+  {"tur": "bitir"}
+ ]
+}

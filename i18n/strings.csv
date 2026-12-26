@@ -11252,3 +11252,16 @@ UI_KUM_ORNEK_5,Taburların çarpışmasını izle,Watch the battalions clash
 UI_OBJ28O_YARA,"Siperliğin altına geç, surdaki yaraya bak",Go under the raised screen and look at the scar on the wall
 UI_OBJ28O_YARA_YOK,"Siperliğin altına geç, güllenin düştüğü yere bak",Go under the raised screen and look where the ball came down
 UI_KUM_ED_IPUCU2,WASD kaydır · tekerlek yakınlaş · Q/E dön · F odaklan · G göz hizası · Shift çoklu seç · R döndür · T yere oturt · Ctrl+D çoğalt · Del sil · Ctrl+Z geri al · F6 oynat,WASD pan · wheel zoom · Q/E turn · F focus · G eye level · Shift multi-select · R rotate · T drop to ground · Ctrl+D duplicate · Del delete · Ctrl+Z undo · F6 play
+UI_RUN2_HINT,W: koş · A / D: yana · Boşluk: zıpla · R (basılı tut): kırmızı düğme,W: run · A / D: sidestep · Space: jump · R (hold): red button
+UI_RUN2_HINT_PAD,Sol çubuk: koş ve yana · A: zıpla · B (basılı tut): kırmızı düğme,Left stick: run and sidestep · A: jump · B (hold): red button
+UI_QTE_KAY_SOL,A: TOPARLAN!,A: STEADY!
+UI_QTE_KAY_SOL_PAD,ÇUBUK SOLA: TOPARLAN!,STICK LEFT: STEADY!
+UI_QTE_KAY_SAG,D: TOPARLAN!,D: STEADY!
+UI_QTE_KAY_SAG_PAD,ÇUBUK SAĞA: TOPARLAN!,STICK RIGHT: STEADY!
+UI_QTE_ATLA,BOŞLUK: SUYA ATLA!,SPACE: DIVE IN!
+UI_QTE_ATLA_PAD,A: SUYA ATLA!,A: DIVE IN!
+UI_OBJ2_KIYI,Askerlerden kaç!,Get away from the soldiers!
+UI_OBJ2_TUTUN,Zincire yüz ve tutun,Swim to the chain and grab it
+UI_E_EL_KALDIR,[E] Ellerini kaldır,[E] Raise your hands
+UI_E_TUTUN,[E] Kütüğe tutun,[E] Grab the log
+UI_YOLIS_AKCE,+%d akçe,+%d akçe
