@@ -222,7 +222,8 @@ class El:
 				oyuncu.hand.visible = true
 		_tutuyor = false
 
-	## Tutulacak yerler (dünya): [[nokta, sapın yönü], …]
+	## Tutulacak yerler (dünya): [[nokta, başparmağın yönü, ıskarmozun yönü, sapta en çok kayma], …]. Avuçlar hep sapın üstünde:
+	## tek kürekte başparmaklar birbirine bakar
 	func _yerler() -> Array:
 		var out: Array = []
 		for o in kurekler:
@@ -230,22 +231,25 @@ class El:
 				return []
 			var u := (-o.global_transform.basis.x * float(o.get_meta("side", 1.0))).normalized()
 			var ic: float = o.get_meta("inboard", 0.8)
-			for d: float in ([SAP_UC] if kurekler.size() > 1 else [SAP_IKI.x, SAP_IKI.y]):
-				out.append([o.global_position + u * maxf(ic - d, 0.1), u])
+			if kurekler.size() > 1:
+				out.append([o.global_position + u * maxf(ic - SAP_UC, 0.1), u, -u, 0.34])
+			else:
+				out.append([o.global_position + u * maxf(ic - SAP_IKI.x, 0.4), -u, -u, 0.1])
+				out.append([o.global_position + u * maxf(ic - SAP_IKI.y, 0.1), u, -u, 0.1])
 		return out
 
-	## Kameranın yerelinde el yeri: sap göğse çok yakınsa el sap boyunca ıskarmoza kayar, kol boyunu aşınca bakış doğrusunda
-	## öne çekilir (ekranda yeri aynı). Ulaşılmıyorsa null
-	func _yerel(ters: Transform3D, y: Array) -> Variant:
+	## Kameranın yerelinde el yeri [nokta, yön, görünür mü]: sap göğse çok yakınsa el sap boyunca ıskarmoza kayar, kol boyunu
+	## aşınca bakış doğrusunda yaklaşır (ekranda yeri aynı). Kameranın yanında ya da arkasında kalan sapta el kadrajın dışında durur
+	func _yerel(ters: Transform3D, y: Array) -> Array:
 		var p: Vector3 = ters * (y[0] as Vector3)
 		var ek := (ters.basis * (y[1] as Vector3)).normalized()
-		if absf(ek.z) > 0.05:
-			p -= ek * clampf((minf(p.z, -0.36) - p.z) / -ek.z, 0.0, 0.34)
-		if p.z < -0.74 and p.z > -1.15:
-			p *= 0.74 / -p.z
-		if p.z < -0.28 and p.z > -0.75 and absf(p.x) < 0.5 and p.y > -0.62 and p.y < 0.08:
-			return [p, ek]
-		return null
+		var isk := (ters.basis * (y[2] as Vector3)).normalized()
+		if p.z > -0.36 and isk.z < -0.05:
+			p += isk * minf((-0.36 - p.z) / isk.z, float(y[3]))
+		p *= minf(1.0, minf(0.74 / maxf(-p.z, 0.01), 0.85 / maxf(absf(p.x), 0.01)))
+		if p.z < -0.28 and p.y > -0.62 and p.y < 0.25:
+			return [p, ek, true]
+		return [Vector3(signf(p.x) * 0.95, minf(p.y, -0.45), clampf(p.z, -0.74, -0.35)), ek, false]
 
 	func _process(delta: float) -> void:
 		if not is_instance_valid(oyuncu):
@@ -258,23 +262,20 @@ class El:
 		var ters := oyuncu.camera.global_transform.affine_inverse()
 		if (ters * (yer[0][0] as Vector3)).x > (ters * (yer[1][0] as Vector3)).x:
 			yer.reverse()
-		var sol = _yerel(ters, yer[0])
-		var sag = _yerel(ters, yer[1])
-		var iki: bool = sol != null and sag != null
+		var sol := _yerel(ters, yer[0])
+		var sag := _yerel(ters, yer[1])
+		var gorunur: bool = sol[2] or sag[2]
 		if oyuncu.hand:
-			oyuncu.hand.visible = iki      # yana bakarken sağ el sapta, görüş dışında: boş el havada durmasın
-		if iki:
+			oyuncu.hand.visible = sag[2]      # sap görüş dışında: boş el havada durmasın
+		if gorunur:
 			oyuncu.iki_tut(sol[0], sol[1], sag[0], sag[1])
 			_otur(oyuncu.free_hand, oyuncu._both_l, oyuncu._sol_q(oyuncu._both_l, -20.0, 30.0, sol[1]))
 			_otur(oyuncu.hand, oyuncu._both_r, oyuncu._sag_q(oyuncu._both_r, sag[1]))
+			_w = move_toward(_w, 1.0, delta * 3.0)
 		else:
 			oyuncu.release_both()
-			if sol != null:
-				oyuncu.sol_tut(sol[0], sol[1])
-				_otur(oyuncu.free_hand, oyuncu.free_hold, oyuncu._sol_q(oyuncu.free_hold, -20.0, 30.0, sol[1]))
-			else:
-				oyuncu.free_hold = Vector3.INF
-		_w = move_toward(_w, 1.0, delta * 3.0) if sol != null else 0.0
+			oyuncu.free_hold = Vector3.INF
+			_w = 0.0
 
 	func _otur(e: Node3D, p: Vector3, q: Quaternion) -> void:
 		if e == null or _w <= 0.0:
