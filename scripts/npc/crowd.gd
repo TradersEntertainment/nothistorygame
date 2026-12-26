@@ -392,6 +392,7 @@ static func _yalin_siluet(kaftan: Color, bas: Color, bork: bool, alcak: float) -
 ## Katı kutusu olmayan donmuş kişilerin yumuşak engeli: oyuncu içlerinden geçmez (Player._separate_from_persons).
 ## Yalnız oyuncunun yanına gidebildiği kalabalıkta. items: place'e verilen liste
 const Engel := preload("res://scripts/npc/kalabalik_engel.gd")
+const KalabalikCanli := preload("res://scripts/npc/kalabalik_canli.gd")
 
 static func yumusak(parent: Node3D, items: Array) -> void:
 	if items.is_empty():
@@ -517,6 +518,7 @@ static func byz(i: int, arm := "spear", coat := Color(0, 0, 0, 0)) -> Dictionary
 ## opts: "emotes" (Array), "every" (Vector2: canlı jest aralığı sn), "turn" (0,25 rad), "max_mm".
 ## Örnek: Crowd.idle_vary(kuyruktakiler); Crowd.idle_vary(Crowd.place(self, sira), {"turn": 0.3})
 static func idle_vary(people: Array, opts := {}) -> void:
+	KalabalikCanli.ekle(people)      # kameraya yakın donuk kopyalar canlı figüre döner (CROWDCANLI0=1: kapalı)
 	for w in people:
 		if w is MultiMeshInstance3D:
 			var mmi := w as MultiMeshInstance3D
@@ -567,6 +569,10 @@ static func _vary_next(w: Node3D, opts: Dictionary, first := false) -> void:
 		_vary_next(w, opts))
 
 
+## Donuk kopya kökünden döner: 0,25 rad'da ayakları yerde 3-4 cm kayıyordu; 0,1 rad'da fark edilmez. CROWDCANLI0=1: eskisi
+static var CANLI := not OS.has_environment("CROWDCANLI0")
+const MM_DONUS := 0.1
+
 static func _vary_mm_next(mmi: MultiMeshInstance3D, opts: Dictionary) -> void:
 	if not is_instance_valid(mmi) or not mmi.is_inside_tree():
 		return
@@ -582,6 +588,8 @@ static func _vary_mm_next(mmi: MultiMeshInstance3D, opts: Dictionary) -> void:
 		var busy: Dictionary = mmi.get_meta("vary_busy", {})
 		var n := mini(int(opts.get("max_mm", 6)), maxi(1, base.size() / 4))
 		var turn: float = opts.get("turn", 0.25)
+		if CANLI:
+			turn = minf(turn, MM_DONUS)
 		for k in n:
 			var i := randi() % base.size()
 			if busy.has(i):

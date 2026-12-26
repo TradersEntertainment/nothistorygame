@@ -105,12 +105,20 @@ func _kisi(p: Node3D, ad: String, pz: PackedStringArray, acl: PackedStringArray,
 		return null
 	var y = g._yuz
 	var sk: Skeleton3D = g.skel
+	# Kamera uzaktayken seyreltilen duruş, kamera gelince oturur: önce bak, sonra dondur (her öbeğin ilki kadraj dışında kalıyordu)
+	cam.global_position = p.global_position + Vector3(0, 1.6, 0) + p.global_basis.z * 1.5
+	cam.look_at(p.global_position + Vector3(0, 1.5, 0))
+	await get_tree().create_timer(0.35).timeout
 	g.set_process(false)          # duruş donsun: yüzü pano sürer
 	p.set_process(false)
+	p.set_physics_process(false)
+	for i in 3:
+		await get_tree().process_frame      # kemikler ve kök son yerine otursun
 	y.var_mi = false
 	var o := Image.create(B * pz.size() * acl.size(), B, false, Image.FORMAT_RGB8)
 	var n := 0
-	for ac in acl:
+	var ilk := true
+	for ac in ([acl[0]] + Array(acl)):      # ilk açı iki kez kurulur: ilk kurulumda kamera yeni gelmiştir, kişi hâlâ yerine oturuyordur
 		var gt := sk.global_transform
 		var kas: Vector3 = gt * ((sk.get_bone_global_pose(y._ki["Kas_R"]).origin + sk.get_bone_global_pose(y._ki["Kas_L"]).origin) * 0.5)
 		var agz: Vector3 = gt * ((sk.get_bone_global_pose(y._ki["Agiz_R"]).origin + sk.get_bone_global_pose(y._ki["Agiz_L"]).origin) * 0.5)
@@ -123,9 +131,17 @@ func _kisi(p: Node3D, ad: String, pz: PackedStringArray, acl: PackedStringArray,
 		on = (on - yuk * on.dot(yuk)).normalized().rotated(yuk, deg_to_rad(float(ac)))
 		var mer := kas.lerp(agz, 0.55)
 		var ol := maxf(kas.distance_to(agz) * 1.05, ipd * 1.5)
+		if String(_a.get("yer", "yuz")) == "goz":      # yalnız gözler (kapak denetimi)
+			mer = kas - yuk * ipd * 0.35
+			ol = ipd * 1.15
 		var uz := ol / tan(deg_to_rad(cam.fov * 0.5))
 		cam.global_position = mer + on * uz
 		cam.look_at(mer, yuk)
+		if ilk:
+			ilk = false
+			for i in 6:
+				await get_tree().process_frame
+			continue
 		for z: String in pz:
 			_poz(y, z)
 			for i in 2:
@@ -157,6 +173,10 @@ func _poz(y, z: String) -> void:
 		Yuz.Yama.yaz(y._yama, y._yama_w, 0.0)
 	if y.has_method("goz_zorla"):
 		y.goz_zorla({"K": 1.0, "Y": 0.5}.get(z, 0.0))
+		if y.kirp:
+			y.kirp._koy(y.kirp.zorla)
+			if y.kirp.zorla > 0.0:
+				y.kirp._yaz_simdi()
 	y._uygula()
 	y._uzak_yaz()
 	if not y._uzak_malz.is_empty():

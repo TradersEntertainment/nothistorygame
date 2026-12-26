@@ -132,6 +132,14 @@ var _ek_kirp := 1.5
 var _kirp := 0.0
 var _rng := RandomNumberGenerator.new()
 var _satir := ""         # dinleyici tepkisinin verildiği satır
+## KAŞ VURGUSU ve DİNLEYEN YÜZÜ (YUZ_VURGU0=1: eskisi)
+static var VURGU := not OS.has_environment("YUZ_VURGU0")
+const VUR_KAS := 0.25
+const VUR_INIS := 0.2
+var _vur := 0.0
+var _tep_t := 0.0
+var _tep_sur := 0.0
+var _kon_satir := ""      # konuşurken kırpılan son satır
 var _tepki := {}
 var _sahne_t := 0.0
 var _sahne := ""
@@ -248,6 +256,9 @@ func kur(gd) -> bool:
 		_yama.set_meta("ic_m", Yama.Veri.IC_M.get(ad, {}))
 	_rng.seed = hash(kisi.get_instance_id())
 	_ek_kirp = _rng.randf_range(1.0, 3.0)
+	if Kirpma.var_mi(ad) and gd.get("model") is Node:
+		kirp = Kirpma.new()
+		kirp.kur(self)
 	var_mi = true
 	return true
 
@@ -308,6 +319,8 @@ func _guncelle(dt: float) -> void:
 	_t += dt
 	guncellenen += 1
 	_karistir(_hedefler(dt), dt)
+	if kirp:
+		kirp.adim(dt, _kam_uzak)
 	# Ağırlıklar son yazımdan beri değişmediyse kemikler zaten doğru (iskelet kirlenmez, yeniden hesaplanmaz)
 	var imza := 0.0
 	var k := 1.0
@@ -381,6 +394,8 @@ func _sifirla() -> void:
 	for i: int in _rest:
 		skel.set_bone_pose_rotation(i, (_rest[i] as Transform3D).basis.get_rotation_quaternion())
 		skel.set_bone_pose_position(i, (_rest[i] as Transform3D).origin)
+	if kirp:
+		kirp.sifirla()
 	_sifir = true
 
 
@@ -489,17 +504,36 @@ func _hedefler(dt: float) -> Dictionary:
 		if an != _satir:
 			_satir = an
 			_tepki = {}
-			if _rng.randf() < 0.34:
+			if _rng.randf() < (0.6 if VURGU else 0.34):
 				var dm := YuzDuygu.satir(an)
 				if dm == "happy" or _rng.randf() < 0.4:
 					_tepki = {"gulumse": 0.3}
 				else:
 					_tepki = {"kas_kalk": 0.35}
-		for k in _tepki:
-			h[k] = maxf(float(h.get(k, 0.0)), float(_tepki[k]))
+			# Dinleyenler aynı anda değil, sözü duyduktan sonra ve kısa süre tepki verir; duyarken gözünü kırpar
+			_tep_t = -_rng.randf_range(0.2, 0.7) if VURGU else 0.0
+			_tep_sur = _rng.randf_range(1.6, 3.2) if VURGU else 1e9
+			if kirp and _rng.randf() < 0.5:
+				kirp.iste(_rng.randf_range(0.2, 0.7))
+		_tep_t += dt
+		if _tep_t >= 0.0 and _tep_t < _tep_sur:
+			for k in _tepki:
+				h[k] = maxf(float(h.get(k, 0.0)), float(_tepki[k]))
 	elif _satir != "" and (hud == null or not hud.line_open):
 		_satir = ""
 		_tepki = {}
+	# --- söz vurgusu (rig.vurgu, konus_govde.gd): vurgulu hecede kaş kalkar, 0,2 sn'de iner; öfkelide çatılır
+	if VURGU:
+		_vur = 1.0 if konusan and rig.vurgu > 0.5 else move_toward(_vur, 0.0, dt / VUR_INIS)
+		if _vur > 0.0:
+			var kv := "kas_cat" if float(h.get("kas_cat", 0.0)) > 0.3 else "kas_kalk"
+			h[kv] = minf(float(h.get(kv, 0.0)) + VUR_KAS * _vur, 1.0)
+	# --- söz başında ve cümle sonunda göz kırpılır
+	if kirp:
+		var ks := str(satir.get("anahtar", "")) if benim else ""
+		if ks != _kon_satir:
+			kirp.iste(0.05 if ks != "" else 0.12)
+			_kon_satir = ks
 	# --- boyalı ifade sınırı
 	if boyali_agiz:
 		h["gulumse"] = 0.0
@@ -694,7 +728,10 @@ func _sohbet(dt: float) -> Vector3:
 
 ## 0.99.138 (Fable denetimi): kapalı kapak çevresinden açık, kirpiksiz düz bir yama; gözler boş/beyaz görünüyordu
 ## (gece daha kötü). Kapak rengi çevre teninden alınıp kirpik çizgisi gelene dek göz kırpma ve kapalı göz yok.
+## 26 Aralık: kapanan kapak artık yüz malzemesinin içinde (goz_kirpma.gd); eski kapak kemikleri hep açık kalır
 const KIRPMA := false
+const Kirpma := preload("res://scripts/npc/goz_kirpma.gd")
+var kirp                  # Kirpma ya da null (ölçülmemiş model, KIRPMA0)
 ## Konuşmada ağız ağırlığının üst sınırı (modele göre). G33b: sınır modelin ölçülmüş cene_a'sıdır (A pozunda dudak arası
 ## yüz boyunun ≈ 0,078'i: insan ağzı kadar). Eski sabit 0,8 / Tolga–Giustiniani 0,5 (G33: × %60) ağzı görünmez yapıyordu.
 static func agiz_sinir(model_ad: String) -> float:
@@ -712,6 +749,12 @@ static func agiz_dar(model_ad: String) -> bool:
 		if model_ad.begins_with(on):
 			return true
 	return false
+
+
+## Denetim: göz kapağı sabit (0 açık … 1 kapalı; < 0: olağan kırpma)
+func goz_zorla(k: float) -> void:
+	if kirp:
+		kirp.zorla = k
 
 
 func _goz(dt: float, konusan: bool) -> float:
@@ -1509,24 +1552,20 @@ void fragment() {
 """
 
 
-## Yüzlü modelin malzemesinin uzak kontrastlı eşi (ShaderMaterial; BaseMaterial3D'nin g_deri.gd'de kurulan ayarları
-## aktarılır). Desteklenmeyen ayar (saydamlık, normal doku, UV ölçeği...) varsa kaynak aynen kalır.
-static func uzak_malz(mm: Material) -> Material:
-	if not UZAK_KONT or not (mm is BaseMaterial3D):
-		return mm
+## Malzemenin gölgelendirici eşi kurulabilir mi (saydamlık, normal doku, UV ölçeği... yoksa)
+static func _es_olur(mm: Material) -> bool:
+	if not (mm is BaseMaterial3D):
+		return false
 	var bm := mm as BaseMaterial3D
 	if bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or bm.normal_enabled or bm.uv1_scale != Vector3.ONE \
 			or bm.uv1_offset != Vector3.ZERO or bm.texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS \
 			or bm.vertex_color_is_srgb or bm.albedo_texture == null or bm.shading_mode != BaseMaterial3D.SHADING_MODE_PER_PIXEL \
 			or bm.heightmap_enabled or bm.ao_enabled or bm.detail_enabled or bm.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
-		return mm
-	if bm.emission_enabled and bm.emission_operator != BaseMaterial3D.EMISSION_OP_MULTIPLY:
-		return mm
-	var sh: Shader = _uzak_sh.get("kod")
-	if sh == null:
-		sh = Shader.new()
-		sh.code = Isik.kod(_UZAK_KOD)
-		_uzak_sh["kod"] = sh
+		return false
+	return not bm.emission_enabled or bm.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY
+
+
+static func _es_malz(bm: BaseMaterial3D, sh: Shader) -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	sm.set_shader_parameter("albedo", bm.albedo_color)
@@ -1541,6 +1580,35 @@ static func uzak_malz(mm: Material) -> Material:
 		sm.set_shader_parameter("emission_energy", bm.emission_energy_multiplier)
 		sm.set_shader_parameter("texture_emission", bm.emission_texture)
 		sm.set_shader_parameter("emission_uv2", bm.emission_on_uv2)
+	sm.next_pass = bm.next_pass
+	sm.render_priority = bm.render_priority
+	return sm
+
+
+## Ağız yamalı (G35) modelin yüz malzemesi: olağan malzemenin eşi + göz kapağı (goz_kirpma.gd). Kapağı ölçülmemişse olduğu gibi
+static var _sade_sh: Shader = null
+
+static func kapak_malz(mm: Material, model_ad: String) -> Material:
+	if not Kirpma.var_mi(model_ad) or not _es_olur(mm):
+		return mm
+	if _sade_sh == null:
+		_sade_sh = Shader.new()
+		_sade_sh.code = Isik.kod(Kirpma.ekle(Kirpma.SADE))
+	return _es_malz(mm as BaseMaterial3D, _sade_sh)
+
+
+## Yüzlü modelin malzemesinin uzak kontrastlı eşi (ShaderMaterial; BaseMaterial3D'nin g_deri.gd'de kurulan ayarları
+## aktarılır). Desteklenmeyen ayar (saydamlık, normal doku, UV ölçeği...) varsa kaynak aynen kalır.
+static func uzak_malz(mm: Material) -> Material:
+	if not UZAK_KONT or not _es_olur(mm):
+		return mm
+	var bm := mm as BaseMaterial3D
+	var sh: Shader = _uzak_sh.get("kod")
+	if sh == null:
+		sh = Shader.new()
+		sh.code = Isik.kod(Kirpma.ekle(_UZAK_KOD))
+		_uzak_sh["kod"] = sh
+	var sm := _es_malz(bm, sh)
 	sm.set_shader_parameter("agiz_uzak_bas", UZAK_KONT_BAS)
 	sm.set_shader_parameter("agiz_uzak_son", UZAK_KONT_SON)
 	sm.set_shader_parameter("agiz_ic_k", UZAK_IC_K)
@@ -1586,8 +1654,6 @@ static func uzak_malz(mm: Material) -> Material:
 	sm.set_shader_parameter("agiz_ic_yan", IC_YAN)
 	sm.set_shader_parameter("agiz_dis_sicak", DIS_SICAK)
 	sm.set_shader_parameter("agiz_ic_dil_k", IC_DIL_K)
-	sm.next_pass = bm.next_pass
-	sm.render_priority = bm.render_priority
 	return sm
 
 
@@ -1596,7 +1662,7 @@ var _uzak_malz: Array = []      # bu kişinin uzak kontrastlı malzemeleri (kiş
 
 ## GDeri._malzeme: kişiye özel kopya (agiz_* her kare bu kişinin ağzından)
 static func uzak_kisi(m: Material) -> Material:
-	if m is ShaderMaterial and ((m as ShaderMaterial).shader in _uzak_sh.values() or Yama.mi_malz(m)):
+	if m is ShaderMaterial and ((m as ShaderMaterial).shader in _uzak_sh.values() or (m as ShaderMaterial).shader == _sade_sh or Yama.mi_malz(m)):
 		return (m as ShaderMaterial).duplicate()
 	return m
 
