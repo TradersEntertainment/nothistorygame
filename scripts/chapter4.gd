@@ -1094,10 +1094,12 @@ func _balance_step(delta: float) -> void:
 	# Baştan sona aynı yürüyüş: W ile adım atar, basmayan ağır ağır ilerler, S durur (söz boyunca yolun beşte birinde
 	# duruyor, sonra W'ye bakmadan koşturuyordu). Bu hızla açılış sözleri de Niko'nunkiler de zincirin üstünde biter
 	if GameState.autotest:
-		_chain_s += delta * (0.0 if _isinma else 1.8)
+		_chain_s += delta * (0.82 if _isinma else 1.8)
 	else:
 		_zincir_hiz = move_toward(_zincir_hiz, lerpf(0.45, 0.82, maxf(Input.get_axis("move_back", "move_forward"), 0.0)) if not Input.is_action_pressed("move_back") else 0.0, delta * 1.2)
 		_chain_s += delta * _zincir_hiz
+	if not _zincir_tavuk and _outcome == "":      # Niko'nun iki sözü ve tavuğu gelmeden zincir bitmez (son yarım adımda beklenir)
+		_chain_s = minf(_chain_s, total - 0.25)
 	var t := GameState.play_time      # duraklatmada akmaz
 	var noise := sin(t * 1.3) * 0.9 + sin(t * 2.9 + 1.0) * 0.6 + sin(t * 0.7 + 2.0) * 0.5
 	if "selfie" in GameState.bag:
@@ -1137,10 +1139,10 @@ func _balance_step(delta: float) -> void:
 	if progress > 0.15 and not _isinma and not GameState.flags.has("_n1"):
 		GameState.flags["_n1"] = true
 		hud.bark("SPK_NIKO", "D4B_N_01" if GameState.flags.get("fez", true) else "D4B_N_01_NOFEZ", 3.5)
-	elif progress > 0.55 and not GameState.flags.has("_n2"):
+	elif progress > 0.55 and not _isinma and GameState.flags.has("_n1") and not hud.is_talking() and not GameState.flags.has("_n2"):
 		GameState.flags["_n2"] = true
 		hud.bark("SPK_NIKO", "D4B_N_02", 3.5)
-	elif progress > 0.78 and GameState.flags.has("_n2") and not _zincir_tavuk and _outcome == "" and (not hud.is_talking() or progress > 0.92):
+	elif progress > 0.78 and GameState.flags.has("_n2") and not _zincir_tavuk and _outcome == "" and (not hud.is_talking() or progress > 0.97):
 		_zincir_tavuk = true
 		_zincire_tavuk(p)
 
@@ -1697,9 +1699,6 @@ func _gate() -> void:
 	yol.append_array([["SPK_TOLGA", "D4B_T_ISTANBUL"], ["SPK_NIKO", "D4B_N_ISTANBUL", _sehri_goster], ["SPK_TOLGA", "D4B_T_ISTANBUL_2"]])
 	# Niko kapıyı açar, önden girer; oyuncu ardından geçer, sözün kalanı yolda (40 sn kapalı kapının önünde dinleniyordu)
 	await _niko_opens_gate()
-	if GameState.autotest:
-		await hud.soz_akisi(yol)
-		return
 	# Kemerin altından surun ardındaki sokağa, ilk evlerin önünden bahçe duvarına: şehir oradan yamaç boyu görünür
 	# (karanlık geçidin ortasında görünmez sınıra dayanıp kalıyordu)
 	const Yoldas := preload("res://scripts/npc/yoldas.gd")
@@ -1711,11 +1710,15 @@ func _gate() -> void:
 	_iceri = true
 	player.frozen = false
 	hud.soz_akisi(yol, {"konusan": n, "menzil": 8.0})
+	if GameState.autotest:
+		_bot_sokak()
 	while player.global_position.z > SOKAK_Z0 - 2.0:
 		await get_tree().process_frame
 	_kapi_surgule()
 	hud.set_objective(tr("UI_OBJ4B_CITY"), n, 1.9)
 	await hud.soz_bitsin()
+	while GameState.autotest and not _bot_sokak_bitti:
+		await get_tree().process_frame
 	hud.set_objective("")
 	_iceri = false
 	player.frozen = true
@@ -1739,6 +1742,43 @@ func _sehri_goster() -> void:
 		n.look_target = player
 
 
+var _kapi_kapandi := false
+var _bot_sokak_bitti := false
+var _bot_sokak_hata := ""
+
+
+## Test sokağı gerçekten yürür: girer, kapı kapanırken rıhtıma döner, bekler, yeniden girer. Kapı arkasından kapanmamalı
+func _bot_sokak() -> void:
+	player.move_mode = "script"
+	var yan := SeaWalls.GATE_X + SeaWalls.KAPI_HW - 0.55
+	for a: Array in [[SeaWalls.GATE_X, SeaWalls.WALL_Z - 1.0], [yan, SOKAK_Z0 - 3.4], [yan, SeaWalls.WALL_Z + 1.2], [], [yan, SOKAK_Z0 - 3.4], [SOKAK_X, -17.0]]:
+		if a.is_empty():
+			player.script_velocity = Vector3.ZERO
+			await _wait(4.0)
+			if _kapi_kapandi:
+				_bot_sokak_hata = "oyuncu rıhtımdayken kapı kapandı"
+			continue
+		var t := 0.0
+		while t < 14.0:
+			var d := Vector3(a[0] - player.global_position.x, 0, a[1] - player.global_position.z)
+			if d.length() < 0.3:
+				break
+			player.script_velocity = d.normalized() * Player.WALK
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+		if t >= 14.0 and _bot_sokak_hata == "":
+			_bot_sokak_hata = "bot %s noktasına varamadı (%s)" % [a, player.global_position]
+	player.script_velocity = Vector3.ZERO
+	player.move_mode = "walk"
+	var u := 0.0
+	while not _kapi_kapandi and u < 12.0:
+		await get_tree().process_frame
+		u += get_process_delta_time()
+	if not _kapi_kapandi:
+		_bot_sokak_hata = "oyuncu sokaktayken kapı kapanmadı"
+	_bot_sokak_bitti = true
+
+
 ## Oyuncu geçince içerideki nöbetçi kanatları kapatır, sürgüyü sürer: kuşatma altındaki kapı açık kalmaz
 func _kapi_surgule() -> void:
 	if not is_instance_valid(_kapici):
@@ -1747,13 +1787,28 @@ func _kapi_surgule() -> void:
 	await Stage.walk_on_ground(_kapici, Vector3(SOKAK_X, 0, SeaWalls.WALL_Z - 1.75), zemin, 1.9)
 	if walls == null or not is_instance_valid(_kapici):
 		return
-	Audio.sfx("wood_creak", -6.0, 0.9)
-	var tw := walls.create_tween().set_parallel(true)
+	# Kapı yalnız oyuncu surun içindeyken kapanır: rıhtıma geri dönen dışarıda kalıyor, Niko'nun sözü onu bekleyip bölüm hiç
+	# ilerlemiyordu. Kanatlar kapanırken dönerse kapıcı geri açar, girince yeniden kapatır
+	var acik: Array[float] = []
 	for l: Node3D in walls.gate_leaves:
-		tw.tween_property(l, "rotation:y", 0.0, 1.5).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-	if walls == null:
-		return
+		acik.append(l.rotation.y)
+	var k := 0.0
+	var kapaniyor := false
+	while k < 1.0:
+		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(walls) or phase != "gate":
+			return
+		if get_tree().paused:
+			continue
+		var iceride := player.global_position.z < SeaWalls.WALL_Z - 2.2
+		if iceride != kapaniyor:
+			kapaniyor = iceride
+			if iceride or k > 0.0:
+				Audio.sfx("wood_creak", -6.0, 0.9)
+		k = move_toward(k, 1.0 if iceride else 0.0, get_process_delta_time() / 1.5)
+		for i in walls.gate_leaves.size():
+			walls.gate_leaves[i].rotation.y = lerpf(acik[i], 0.0, smoothstep(0.0, 1.0, k))
+	_kapi_kapandi = true
 	Mutfak.kati(walls, Vector3(SeaWalls.KAPI_HW * 2.0, 3.0, 0.16), Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y + 1.4, SeaWalls.WALL_Z + 0.1))
 	Audio.sfx("door_metal", -8.0, 0.75)
 	await _wait(0.5)
@@ -2653,6 +2708,9 @@ func _autotest_report() -> void:
 	if GameState.autotest_variant in ["chain", "nofez"] and not GameState.flags.get("sinerji", false):
 		ok = false
 		printerr("AUTOTEST: Sinerji Tolga'nın peşine takılmadı")
+	if GameState.autotest_variant in ["chain", "nofez"] and (_bot_sokak_hata != "" or not _bot_sokak_bitti):
+		ok = false
+		printerr("AUTOTEST: 4b sokağı: %s" % (_bot_sokak_hata if _bot_sokak_hata != "" else "hiç yürünmedi"))
 	if GameState.chapter_outcomes.get(4, "") != _outcome:
 		ok = false
 		printerr("AUTOTEST: bölüm sonucu kaydedilmedi")

@@ -237,12 +237,17 @@ func _build_extras() -> void:
 
 
 ## Hikmet keçiden kaçar: birkaç saniyede bir iki adım öteye seker, keçi peşinden gelir. Konuşurken durur.
+var _kacis_no := 0      # yeni döngü başlayınca eskisi uyanır uyanmaz çıkar (ikisi birden Hikmet'i iki yana çekiyordu)
+
+
 func _hikmet_flee() -> void:
+	_kacis_no += 1
+	var no := _kacis_no
 	var spots: Array[Vector3] = [HIKMET_POS, HIKMET_POS + Vector3(-1.8, 0, 0.9), HIKMET_POS + Vector3(-0.6, 0, 2.2)]
 	var i := 0
 	while is_instance_valid(hikmet_npc):
 		await get_tree().create_timer(randf_range(3.5, 6.0), false).timeout
-		if not is_instance_valid(hikmet_npc) or phase == "done" or _keci_kovuldu or _hikmet_gitti:
+		if not is_instance_valid(hikmet_npc) or phase == "done" or _keci_kovuldu or _hikmet_gitti or no != _kacis_no:
 			return
 		if hikmet_npc.talking or _cur_npc == "hikmet":
 			continue
@@ -1050,7 +1055,9 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if not _busy and phase == "free" and SPEAKERS.has(id):
+	if id == "guards" and _theo_yolda and _theo_beklenir():
+		p = ""
+	elif not _busy and phase == "free" and SPEAKERS.has(id):
 		p = tr("UI_PROMPT3_TALK") % tr(SPEAKERS[id] if id != "guards" else "UI_CH7_GUARDS")
 	elif not _busy and phase == "free" and id == "goat" and hikmet_npc and not _keci_kovuldu:
 		p = tr("UI_PROMPT9_SHOO")
@@ -1061,6 +1068,10 @@ func _on_focus(id: String) -> void:
 
 func _on_interact(id: String) -> void:
 	if _busy or phase != "free":
+		return
+	if id == "guards" and _theo_beklenir():      # "Bekleyin!": kapı konuşması Theodoros yetişince açılır
+		_theo_kosar(true)
+		_on_focus(id)
 		return
 	if SPEAKERS.has(id):
 		_talk(id)
@@ -1284,43 +1295,64 @@ func _formu_tut() -> void:
 var _theo_ilk := false
 
 
-func _theo_kosar() -> void:
-	if theodoros == null or theodoros.visible or _outcome != "":
+var _theo_yolda := false
+var _theo_hemen := false
+
+
+## Tek teklifini getiren adam daha gelmedi: oyuncu kapıda onu görmeden "teklifleri geri çevir" diyemesin
+func _theo_beklenir() -> bool:
+	return theodoros != null and not theodoros.visible and "theodoros" in _offers and not _declined.has("theodoros")
+
+
+func _theo_kosar(hemen := false) -> void:
+	_theo_hemen = _theo_hemen or hemen
+	if theodoros == null or theodoros.visible or _outcome != "" or _theo_yolda:
 		return
-	await _wait(1.6)
-	while is_inside_tree() and (_busy or hud.is_talking() or hud.chain_busy()):
-		await get_tree().process_frame
-	if not is_inside_tree() or _outcome != "":
-		return
-	# Görülmeden belirir: oyuncunun arkasında, şehir yanında
-	var p := player.global_position
+	_theo_yolda = true
+	# Görülmeden belirir: oyuncunun arkasında, şehir yanında. Kimse konuşmazken ve Tolga şehre bakmazken; süre yalnız o sırada işler
 	var t := 0.0
-	while t < 6.0 and player.global_basis.z.z < 0.2:      # şehre bakıyorsa başını çevirmesini bekler
+	while true:
 		await get_tree().process_frame
+		if not is_inside_tree() or _outcome != "":
+			return
+		if get_tree().paused or _busy or hud.is_talking() or hud.chain_busy():
+			continue
 		t += get_process_delta_time()
-	p = player.global_position
-	var z := minf(p.z + (15.0 if t < 6.0 else 26.0), 40.0)
+		if _theo_hemen or (t > 1.6 and player.global_basis.z.z >= 0.2) or t > 7.6:
+			break
+	var p := player.global_position
+	var z := minf(p.z + (15.0 if player.global_basis.z.z >= 0.2 else 26.0), 40.0)
 	var x := clampf(p.x + 1.2, -6.0, 6.0) if z > 18.0 else p.x + 0.8
 	theodoros.global_position = Vector3(x, CampDay.height(x, z), z)
 	theodoros.visible = true
 	theodoros.look_target = null
 	hud.soz_akisi([["SPK_THEODOROS", "D9_THEO_1"]])
 	_theo_ilk = true
+	_update_objective()
+	_on_focus(player.focus_id)
 	var gy := func(ax: float, az: float) -> float: return CampDay.height(ax, az)
-	for k in 8:
-		if not is_instance_valid(theodoros) or _busy:
-			break
+	var adim := 0
+	while adim < 12:
+		if not is_inside_tree() or not is_instance_valid(theodoros) or _outcome != "":
+			return
+		if _busy:      # biriyle konuşuluyor: olduğu yerde soluklanır, bitince yetişir
+			if _cur_npc == "theodoros":
+				break
+			theodoros.look_target = player
+			await get_tree().process_frame
+			continue
 		var d := theodoros.global_position - player.global_position
 		d.y = 0.0
 		if d.length() < 2.6:
 			break
+		theodoros.look_target = null
+		adim += 1
 		var hedef := player.global_position + d.normalized() * 2.0
 		if d.length() > 6.0:
 			hedef = theodoros.global_position - d.normalized() * 5.0
 		await Stage.walk_on_ground(theodoros, hedef, gy, 4.4)
 	if is_instance_valid(theodoros):
 		theodoros.look_target = player
-	_update_objective()
 
 
 ## "(İmzanızı alır, yedi nüsha)": formu uzatır, Tolga kalemle imzalar

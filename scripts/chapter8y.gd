@@ -1892,20 +1892,37 @@ func _kapiyi_kapat() -> void:
 	if not Stage.fast():
 		Stage.walk_on_ground(niko, _kanat_yeri(1.0, 112.0), gy, 2.6)
 		await Stage.walk_on_ground(guard, _kanat_yeri(-1.0, 112.0), gy, 2.6)
-	Audio.sfx("wood_creak", -5.0, 0.8)
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		var a := lerpf(95.0, 0.0, k * k * (3.0 - 2.0 * k))
+	# Kanatlar yalnız Tolga dışarıdayken kapanır: kapanırken içeri dönen iki surun arasında kapalı kalıyor, bölüm ilerlemiyordu.
+	# Dönerse geri açılır, çıkınca yeniden kapanır
+	var k := 0.0
+	var kapaniyor := false
+	while k < 1.0:
+		await get_tree().process_frame
+		if not is_inside_tree() or phase in ["lines", "done"]:
+			return
+		if get_tree().paused:
+			continue
+		var disarida := player.global_position.z > GATE_Z + 1.4
+		if disarida != kapaniyor:
+			kapaniyor = disarida
+			if disarida or k > 0.0:
+				Audio.sfx("wood_creak", -5.0, 0.8)
+		k = move_toward(k, 1.0 if disarida else 0.0, get_process_delta_time() / maxf(_d(2.0), 0.05))
+		var a := lerpf(95.0, 0.0, smoothstep(0.0, 1.0, k))
 		_set_leaves(a)
 		guard.global_position = _kanat_yeri(-1.0, a + 17.0)
-		niko.global_position = _kanat_yeri(1.0, a + 17.0), 0.0, 1.0, _d(2.0))
-	await tw.finished
+		niko.global_position = _kanat_yeri(1.0, a + 17.0)
+	_kapi_kapandi = true
 	_block(Vector3(HINGE_X * 2.0, 3.6, 0.4), Vector3(0, 1.7, GATE_Z))
 	Audio.sfx("door_metal", -5.0, 0.7)
 	await _wait(0.6)
 	Audio.sfx("wood_creak", -9.0, 1.2)      # sürgü yuvasına
 	_bar.position = BAR_AT
 	_bar.rotation = Vector3.ZERO
+
+
+var _kapi_kapandi := false
+var _kapi_hata := ""
 
 
 ## Kanadın iç yüzünde, menteşeden LEAF_R ötede duran kişinin yeri (yan: -1 sol kanat, 1 sağ kanat)
@@ -2690,6 +2707,16 @@ func _auto() -> void:
 	var v := GameState.autotest_variant
 	await _bot_to(Vector3(0.0, 0.0, GATE_TRIGGER_Z + 0.6))
 	await _wait_until(func() -> bool: return phase in ["out", "field"] and not _busy)
+	# Çıkar, kapı kapanırken geri döner, bekler, yeniden çıkar: kapı arkasından kapanıp onu içeride bırakmamalı
+	await _bot_to(Vector3(0.0, 0.0, GATE_Z + 3.9))
+	await _bot_to(Vector3(0.0, 0.0, GATE_Z - 0.9))
+	await get_tree().create_timer(4.0, false).timeout
+	if _kapi_kapandi:
+		_kapi_hata = "oyuncu içerideyken kapı kapandı"
+	await _bot_to(Vector3(0.0, 0.0, GATE_Z + 3.9))
+	await _wait_until(func() -> bool: return _kapi_kapandi, 15.0)
+	if not _kapi_kapandi:
+		_kapi_hata = "oyuncu dışarıdayken kapı kapanmadı"
 	# İlk siper sırasının (z 54, katı) önünde, açıklığa dönük: sıranın içinden geçilmez
 	await _bot_to(Vector3(-2.0, 0.0, FIELD_Z + 0.7))
 	if v == "warn":
@@ -2773,6 +2800,9 @@ func _autotest_report() -> void:
 			ok = ok and not _radio_done
 		"sinerji":
 			ok = ok and is_instance_valid(sinerji) and sinerji.global_position.distance_to(player.global_position) < 3.0
+	if _kapi_hata != "":
+		ok = false
+		printerr("AUTOTEST: dış kapı: " + _kapi_hata)
 	# Havlu bırakıldı (sırık elde kalmadı), bayrak yazıldı
 	if is_instance_valid(_pole) or not GameState.flags.get("ch8y_done", false):
 		ok = false
