@@ -993,18 +993,29 @@ func _galata_shot() -> void:
 	await hud.say("SPK_RIDER", "D10B_RIDER")
 	rider.talking = false
 	player.face(fatih.global_position + Vector3(0, 1.6, 0))
-	await _say("SPK_FATIH", "D10B_F_B1_1")
 	# "Hesap makinesi yüzde birdeydi" telefonla hesaplandıysa; küple hesaplandıysa renkler suçlanır
 	var cb := "_CUBE" if _calc == "cube" else ""
-	await _t("D10B_T_B1_4" + cb)
-	await _say("SPK_FATIH", "D10B_F_B1_2" + cb)
-	await _t("D10B_T_B1_5" + cb)
-	await _say("SPK_FATIH", "D10B_F_B1_3" + cb)
+	await _sonrasi([["SPK_FATIH", "D10B_F_B1_1"], ["SPK_TOLGA", "D10B_T_B1_4" + cb], ["SPK_FATIH", "D10B_F_B1_2" + cb],
+		["SPK_TOLGA", "D10B_T_B1_5" + cb], ["SPK_FATIH", "D10B_F_B1_3" + cb]])
 	_fatih_leaves()
 	GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) + 1
 	GameState.paradox += 15
 	GameState.flags["world10"] = "W5"
 	_outcome = "10B.1"
+
+
+## Atıştan sonraki sözler oyuncu serbestken söylenir: gidip çukura, surlara, topa bakabilir (kırk saniye donuktu)
+func _sonrasi(sozler: Array) -> void:
+	if GameState.autotest:
+		for s: Array in sozler:
+			var kim := _npc(s[0])
+			if kim:
+				player.face(kim.global_position + Vector3(0, 1.6 if kim == fatih else 1.0, 0))
+			await _say(s[0], s[1])
+		return
+	player.frozen = false
+	await hud.soz_akisi(sozler, {"konusan": fatih, "menzil": 10.0})
+	player.frozen = true
 
 
 ## 10B.2: göz kararı: gülle yirmi metre öteye düşer.
@@ -1025,11 +1036,7 @@ func _near_shot() -> void:
 	Audio.sfx("goat", -6.0)
 	await _t("D10B_T_B2_1")
 	player.face(urban.global_position + Vector3(0, 1.6, 0))
-	await _say("SPK_URBAN", "D10B_U_B2_2")
-	player.face(fatih.global_position + Vector3(0, 1.6, 0))
-	await _say("SPK_FATIH", "D10B_F_B2_1")
-	await _say("SPK_URBAN", "D10B_U_B2_3")
-	await _say("SPK_FATIH", "D10B_F_B2_2")
+	await _sonrasi([["SPK_URBAN", "D10B_U_B2_2"], ["SPK_FATIH", "D10B_F_B2_1"], ["SPK_URBAN", "D10B_U_B2_3"], ["SPK_FATIH", "D10B_F_B2_2"]])
 	_fatih_leaves()
 	GameState.paradox += 5
 	GameState.flags["world10"] = "W5"
@@ -1156,17 +1163,10 @@ func _explosion() -> void:
 	await _t("D10B_T_B3_3")
 	Vfx.smoke_ring(self, player.global_position + Vector3(0, 1.55, 0) + (fatih.global_position - player.global_position).normalized() * 0.4)
 	await _wait(0.8)
-	await _say("SPK_FATIH", "D10B_F_B3_1")
-	player.face(urban.global_position + Vector3(0, 1.0, 0))
-	await _say("SPK_URBAN", "D10B_U_B3_4")
-	player.face(fatih.global_position + Vector3(0, 1.6, 0))
-	await _say("SPK_FATIH", "D10B_F_B3_2P" if _powder == 2 else ("D10B_F_B3_2" if _taped else "D10B_F_B3_2_PLAIN"))
-	await _say("SPK_FATIH", "D10B_F_B3_3")
-	await _t("D10B_T_B3_4")
 	GameState.flags["fatih_name"] = true
-	await _say("SPK_FATIH", "D10B_F_B3_4")
-	await _t("D10B_T_B3_5")
-	await _say("SPK_FATIH", "D10B_F_B3_5")
+	await _sonrasi([["SPK_FATIH", "D10B_F_B3_1"], ["SPK_URBAN", "D10B_U_B3_4"],
+		["SPK_FATIH", "D10B_F_B3_2P" if _powder == 2 else ("D10B_F_B3_2" if _taped else "D10B_F_B3_2_PLAIN")],
+		["SPK_FATIH", "D10B_F_B3_3"], ["SPK_TOLGA", "D10B_T_B3_4"], ["SPK_FATIH", "D10B_F_B3_4"], ["SPK_TOLGA", "D10B_T_B3_5"], ["SPK_FATIH", "D10B_F_B3_5"]])
 	_fatih_leaves(false)      # Hasan ile Hüseyin kazanda kalır: Kadri onlara bağırıyor (kazan boştu)
 	await _say("SPK_KADRI", "D10B_KADRI_B3")
 	GameState.paradox += 40

@@ -362,7 +362,10 @@ func _run() -> void:
 		["SPK_THEODOROS", "D10A_TH_03", func():
 			theodoros.look_target = _tavuk
 			theodoros.emote("point")],
-		["SPK_TOLGA", "D10A_T_04_CUBE" if cube else "D10A_T_04", func(): theodoros.look_target = player],
+		["SPK_TOLGA", "D10A_T_04_CUBE" if cube else "D10A_T_04", func():
+			theodoros.look_target = player
+			if cube and _doc < 0:      # "(Rubik küpünü çıkarır)": elinde dosya yoksa küp görünür
+				player.show_prop("cube", 3.2)],
 		["SPK_THEODOROS", "D10A_TH_05"]], {"konusan": theodoros, "menzil": 14.0})
 	if GameState.autotest:
 		while hud.chain_busy():      # test botu ışınlanır: konuşan görüşten çıkmasın

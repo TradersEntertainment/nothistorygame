@@ -202,6 +202,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 	var son := pl.global_position
 	var iz := ""            # tıkanma: hedef, yer, söz, istem 30 sn hiç değişmediyse bırakılır (kuyruk ortak)
 	var iz_t := 0.0
+	var ayni := {}          # aynı kişiyle ikinci konuşmadan sonra istemi görmezden gelir, işarete yürür
 	while u < sure:
 		if bitti.is_valid() and bitti.call():
 			_birak()
@@ -230,6 +231,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 		var olur := ist != "" and not pl.frozen and (ist.contains("[E") or ist.begins_with("E"))
 		for y: String in op.get("yasak", []):
 			olur = olur and not ist.contains(y)
+		olur = olur and int(ayni.get(ist, 0)) < 2
 		if olur:
 			_birak()
 			if ist.contains("basılı"):
@@ -238,6 +240,8 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 				Input.action_release("interact")
 			elif ek <= 0.0:
 				ek = 0.8
+				if ist.contains("Konuş"):
+					ayni[ist] = int(ayni.get(ist, 0)) + 1
 				await bas("interact")
 			await get_tree().process_frame
 			continue

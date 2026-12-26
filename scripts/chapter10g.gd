@@ -143,6 +143,8 @@ func _run() -> void:
 	player.face(Vector3(Galata.SPAWN.x + 3.0, Galata.WATER_Y + 0.9, 2.8))
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
+	if "chickpeas" in GameState.bag:
+		player.show_prop("chickpeas", 3.2)      # "Bahşiş olarak... leblebi": uzattığı elde görünür
 	await _t("D10G_T_01" if "chickpeas" in GameState.bag else "D10G_T_01_CARD")
 	if GameState.autotest:
 		player.face(Vector3(0, 1.6, -6.0))
@@ -194,6 +196,10 @@ func _talk(id: String) -> void:
 				await _say(spk, "D10G_W_1")
 				var c := await hud.choose(["UI_CH10G_W_BUY", "UI_CH10G_W_INSURE", "UI_CH10G_W_ASK"], 0.0, 1)
 				await _t("D10G_T_W_%d" % (maxi(c, 0) + 1))
+				if c == 0 and not Handover.instant():      # "parasını ödedin": kese şarapçının eline geçer
+					Audio.sfx("tea_stir", -12.0, 1.7)
+					await Handover.pass_to(self, player, p, load("res://scripts/ui/pazarlik_sonu.gd").call("_kese"))
+					Handover.release(p)
 				await _say(spk, "D10G_W_R%d" % (maxi(c, 0) + 1))
 				await _say(spk, "D10G_W_2")
 				_step = 2
@@ -203,14 +209,30 @@ func _talk(id: String) -> void:
 				await _say(spk, "D10G_W_AGAIN")
 		"notary":
 			if _step == 2:
-				player.show_prop("letter", 3.0)       # noter mührü inceler: mektup Tolga'nın elinde
-				await _say(spk, "D10G_N_1")
-				await _t("D10G_T_N_2")
-				await _say(spk, "D10G_N_3")
-				await _t("D10G_T_N_4")
-				# "Çan... (Çan çalar) ...şimdi çaldı": çan sözün ortasında duyulur (replik bittikten sonra çalıyordu)
-				_can_sozde()
-				await _say(spk, "D10G_N_5")
+				if GameState.autotest:
+					player.show_prop("letter", 3.0)
+					await _say(spk, "D10G_N_1")
+					await _t("D10G_T_N_2")
+					await _say(spk, "D10G_N_3")
+					await _t("D10G_T_N_4")
+					_can_sozde()
+					await _say(spk, "D10G_N_5")
+				else:
+					# "(Mührü inceler)": mektup noterin eline geçer, "Venedik içindir" deyince geri verir; oyuncu bu sırada serbesttir.
+					# "Çan... (Çan çalar) ...şimdi çaldı. Koş": çan sözün ortasında duyulur, oyuncu söz bitmeden koşabilir
+					await Handover.pass_to(self, player, p, Handover.letter_model(), true)
+					player.frozen = false
+					await hud.soz_akisi([[spk, "D10G_N_1"], ["SPK_TOLGA", "D10G_T_N_2"], [spk, "D10G_N_3"]], {"konusan": p, "menzil": 4.5})
+					if player.global_position.distance_to(p.global_position) > 2.6:
+						await Stage.walk_player(player, p.global_position, 1.8, p.global_position + Vector3(0, 1.5, 0), 3.0)
+					player.frozen = true
+					await Handover.take_from(self, player, p, Handover.letter_model(), "letter", 1.4)
+					player.frozen = false
+					await hud.soz_akisi([["SPK_TOLGA", "D10G_T_N_4"]])
+					_can_sozde()
+					_step = 3
+					_update_objective()
+					await hud.soz_akisi([[spk, "D10G_N_5"]])
 				if not _can_caldi:
 					_can_caldi = true
 					Audio.sfx("church_bell", -4.0)
@@ -416,7 +438,13 @@ func _sail() -> void:
 	await _t("D10G_T_FATIH_2")
 	await _wait(0.8)
 	_bak_f = false
+	if not Stage.fast():
+		player.face(galata.npcs["captain"].global_position + Vector3(0, 1.5, 0))      # kaptan kıçta: söz arkadan geliyordu
 	await _say("SPK_CAPTAIN", "D10G_C_VENICE")
+	if not Stage.fast():      # "(Küpeşteye eğilir)": yana döner, denize bakar
+		var yan: Vector3 = galata.ship.global_basis.x * (1.0 if galata.ship.to_local(player.global_position).x > 0.0 else -1.0)
+		player.face(player.global_position + yan * 2.4 + Vector3(0, -0.6, 0))
+		player.duck(0.35, 3.0)
 	await _t("D10G_T_SEASICK")
 	if await _radio_ok():
 		await hud.say("SPK_HIKMET", "D10G_H_RADIO")
