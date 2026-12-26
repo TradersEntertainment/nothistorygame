@@ -1,0 +1,814 @@
+extends RefCounted
+## BİRLİK FİGÜRÜ: gerçek kişinin (Person + kadro modeli + elindeki silah) bütün hareketlerini bir kez pişirir; sonra yüzlercesi tek
+## çizimle, her biri KENDİ hareketinde oynar. Donuk kopya değildir: kemik matrisleri dokuda, derileme köşe gölgelendiricisinde.
+##   const Figur := preload("res://scripts/kum/birlik_figur.gd")
+##   var f := Figur.al({"model": "asker_yeniceri_mavi", "silah": "kilic"})      # silah: "" kilic mizrak mizrak_kalkan kilic_kalkan yay tufek:<ad>
+##   mm.mesh = f.aglar[0]; mmi.material_override = f.malz;  f.klip["yuru"] -> [ilk satır, kare, döngü, süre sn, yol m]
+## Aynı figürün 4 ayrıntı basamağı (aglar[0..3]) aynı köşelerden çıkar: basamak değişince poz, yer ve renk değişmez (zıplama yok).
+##
+## MultiMesh satırı (20 sayı; use_colors, use_custom_data): x0 x1 z0 z1 | y0 y1 yön0 yön1 | klipA fazA0 fazA1 klipB+boy | renk rgb 1 | fazB0 fazB1 karış0 karış1
+## (0: önceki adım, 1: şimdiki adım; gölgelendirici `b_ara` ile arasını bulur, böylece satırlar yalnız benzetim adımında yazılır).
+## klipB'nin kesir kısmı boydur: boy = BOY_EN_AZ + kesir * BOY_PAY. karış 1: yalnız A.
+
+const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
+const Isik := preload("res://scripts/level/isik.gd")
+const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
+const Talim := preload("res://scripts/kum/birlik_talim.gd")
+const SURUM := 2
+const FPS := 12.0
+const BOY_EN_AZ := 0.95
+const BOY_PAY := 0.1
+const UCGEN := [16000, 5200, 1700, 520]      # basamak başına hedef üçgen
+const KLASOR := "user://birlik_onbellek"
+
+## Duruş anahtarları Rig.STATIC_POSES sırasıyla: gövde, sol bacak, sağ bacak, sol diz, sağ diz, sol kol, sağ kol, sol dirsek, sağ dirsek, kol açıklığı, kalça y
+const DUZ := [0.0, 0.0, 0.0, 0.05, 0.05, -0.1, -0.1, -0.2, -0.2, 0.0, 0.0]
+const COMUK := [0.34, -1.45, -0.95, 2.15, 1.95, -0.8, -0.8, -1.2, -1.2, 0.1, -0.42]
+const IRK := [-0.1, -0.35, 0.1, 0.55, 0.45, -1.5, -1.3, -1.7, -1.6, 0.12, -0.08]
+const COS_A := [-0.1, 0.05, -0.05, 0.1, 0.1, -2.75, -2.6, -0.25, -0.3, 0.2, 0.0]
+const COS_B := [0.02, -0.12, -0.1, 0.35, 0.35, -2.1, -2.0, -0.9, -0.9, 0.15, -0.05]
+const YORGUN_A := [0.72, -0.62, -0.55, 0.3, 0.3, -1.05, -1.05, -0.35, -0.35, 0.0, -0.03]
+const YORGUN_B := [0.64, -0.55, -0.48, 0.26, 0.26, -0.98, -0.98, -0.32, -0.32, 0.0, -0.02]
+
+## Klip tarifleri. tur: "rig" (Rig'in kendi boşta/yürüyüş hareketi; hiz m/sn), "ual" (LimbAnim klibi), "poz" (anahtar duruşlar [[t 0..1, duruş]…]),
+## "is" (Rig işi), "hamle" (mızrak dürtüşü [[t, h]…]), "talim" (tüfek talimi). d: döngü
+const TEMEL := {
+	"dur": {"tur": "rig", "n": 61, "d": true, "isin": 2.0},
+	"yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.45},
+	"kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6},
+	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6},
+	"comel": {"tur": "poz", "sn": 1.6, "n": 20, "p": [[0.0, DUZ], [0.14, COMUK], [0.86, COMUK], [1.0, DUZ]]},
+	"irkil": {"tur": "poz", "sn": 0.6, "n": 9, "p": [[0.0, DUZ], [0.28, IRK], [0.55, IRK], [1.0, DUZ]]},
+	"sevin": {"tur": "poz", "sn": 1.1, "n": 14, "d": true, "p": [[0.0, COS_B], [0.35, COS_A], [0.6, COS_A], [1.0, COS_B]]},
+	"soluk": {"tur": "poz", "sn": 2.4, "n": 16, "d": true, "p": [[0.0, YORGUN_A], [0.5, YORGUN_B], [1.0, YORGUN_A]]},
+	"ol_a": {"tur": "ual", "k": "Death01", "yer": 2},
+	"ol_b": {"tur": "dus", "sn": 0.95, "n": 13, "yon": -1.0},
+	"ol_c": {"tur": "dus", "sn": 1.05, "n": 14, "yon": 1.0},
+}
+const TAKIM := {
+	"kilic": {"savun": {"tur": "ual", "k": "Sword_Idle", "d": true}, "vur_a": {"tur": "ual", "k": "Sword_Regular_A"}, "vur_b": {"tur": "ual", "k": "Sword_Regular_B"},
+		"hucum": {"tur": "ual", "k": "Jog_Fwd_Loop", "d": true, "hiz": 3.4}},
+	"mizrak": {"savun": {"tur": "hamle", "sn": 1.6, "n": 12, "d": true, "h": [[0.0, -0.35], [0.5, -0.22], [1.0, -0.35]]},
+		"vur_a": {"tur": "hamle", "sn": 1.0, "n": 17, "h": [[0.0, -0.35], [0.28, -1.0], [0.43, 1.0], [0.53, 0.94], [1.0, -0.35]]},
+		"vur_b": {"tur": "hamle", "sn": 1.0, "n": 17, "h": [[0.0, -0.35], [0.2, -0.8], [0.4, 0.8], [0.48, 0.75], [1.0, -0.35]], "egim": 0.16}},
+	"yay": {"savun": {"tur": "poz", "sn": 1.4, "n": 10, "d": true, "p": [[0.0, IRK], [0.5, DUZ], [1.0, IRK]]}, "vur_a": {"tur": "ual", "k": "Melee_Hook"}, "vur_b": {"tur": "ual", "k": "Melee_Hook"},
+		"nisan": {"tur": "is", "k": "aim", "sn": 0.8, "n": 11}, "ates": {"tur": "is_birak", "k": "aim", "sn": 0.5, "n": 8}},
+	"tufek": {"dur": {"tur": "talim", "f": [["capraz", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5}, "dur2": {"tur": "talim", "f": [["dayali", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5},
+		"nisan": {"tur": "talim", "f": [["hazir", 0.0], ["nisan", 0.45]], "sn": 0.7, "n": 10}, "ates": {"tur": "talim", "f": [["nisan", 0.0]], "sn": 0.5, "n": 9, "tetik": 0.02},
+		"doldur": {"tur": "talim", "f": [["doldur", 0.6]], "sn": 7.0, "n": 57}, "hazir": {"tur": "talim", "f": [["capraz", 0.0], ["hazir", 0.4]], "sn": 0.55, "n": 8},
+		"savun": {"tur": "talim", "f": [["sungu", 0.0]], "sn": 2.0, "n": 16, "d": true, "isin": 0.6},
+		"vur_a": {"tur": "talim", "f": [["sungu_geri", 0.24], ["sungu_it", 0.16], ["sungu", 0.5]], "sn": 1.0, "n": 17}, "vur_b": {"tur": "talim", "f": [["sungu_geri", 0.2], ["sungu_it", 0.18], ["sungu", 0.5]], "sn": 1.0, "n": 17},
+		"hucum": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6, "talim": "sungu"}, "yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.35, "talim": "capraz"}, "kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.4, "talim": "capraz"}},
+	"": {},
+}
+
+static var _hazir := {}
+
+
+class F:
+	var aglar: Array[ArrayMesh] = []
+	var ucgen := PackedInt32Array()
+	var doku: ImageTexture
+	var klip := {}                 # ad -> [ilk satır, kare, döngü, süre (sn), yol (m; döngü başına), vuruş anı (0..1)]
+	var bayrak: Array = []         # sancaklı figürde satır başına gönderin yeri (Transform3D); kumaşı ayrı düğüm dalgalandırır
+	var agiz := Vector3(0, 1.4, 0.9)      # ateş anında namlu ağzı (kişinin yereli)
+	var klip_no := {}              # ad -> gölgelendiricideki sıra
+	var malz: ShaderMaterial
+	var boy_y := 1.8
+
+
+## Klibi yoksa en yakını
+const YERINE := {"hucum": "kos", "dur2": "dur", "vur_b": "vur_a", "savun": "dur", "vur_a": "irkil", "nisan": "dur", "ates": "dur", "doldur": "dur", "hazir": "dur", "kos": "yuru"}
+
+
+static func al(tanim: Dictionary) -> F:
+	var key := JSON.stringify(tanim) + str(Props.outlines)
+	if _hazir.has(key):
+		return _hazir[key]
+	var ham := _oku(key)
+	if ham.is_empty():
+		ham = _pisir(tanim)
+		if not ham.is_empty():
+			_yaz(key, ham)
+	var f := _kur(ham, str(tanim.get("model", ""))) if not ham.is_empty() else null
+	_hazir[key] = f
+	return f
+
+
+# ------------------------------------------------------------------ önbellek
+
+static func _dosya(key: String) -> String:
+	var s := "%s|%d|%s" % [key, SURUM, GDeriPisir.tuz()]
+	for b in ["birlik_figur.gd", "birlik_talim.gd"]:
+		var y: String = "res://scripts/kum/" + b
+		s += FileAccess.get_md5(y if FileAccess.file_exists(y) else y + "c")
+	return "%s/%s.bin" % [KLASOR, s.md5_text()]
+
+
+static func _oku(key: String) -> Dictionary:
+	var y := _dosya(key)
+	if not FileAccess.file_exists(y):
+		return {}
+	var f := FileAccess.open_compressed(y, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return {}
+	var v: Variant = f.get_var()
+	return v if v is Dictionary and (v as Dictionary).has("aglar") else {}
+
+
+static func _yaz(key: String, ham: Dictionary) -> void:
+	if GDeriPisir.taze():
+		return
+	DirAccess.make_dir_recursive_absolute(KLASOR)
+	var y := _dosya(key)
+	var f := FileAccess.open_compressed(y + ".tmp%d" % OS.get_process_id(), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return
+	f.store_var(ham)
+	f.close()
+	DirAccess.rename_absolute(y + ".tmp%d" % OS.get_process_id(), y)
+
+
+# ------------------------------------------------------------------ pişirme
+
+## Pişerken toplanan köşeler (dizi sınıfta durur: sözlükteki dizi "as" ile kopyalanıyordu)
+class Parca:
+	var bag: Array = []            # [kemik, bağ duruşu]
+	var esya: Array = []           # eldeki ağlar; her biri bir kemik
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var b := PackedFloat32Array()
+	var w := PackedFloat32Array()
+	var i := PackedInt32Array()
+	var son := 0                   # gövde köşelerinin sayısı (eşya bundan sonra)
+
+
+static func _silah_ver(p: Person, silah: String) -> Node:
+	if silah.begins_with("tufek:"):
+		var ad := silah.substr(6)
+		var t := Talim.tak(p, ad.trim_suffix("+sungu"), {"tohum": 7, "bekleme": "capraz", "sungu": ad.ends_with("+sungu")})
+		t.set_process(false)
+		return t
+	match silah:
+		"kilic", "kilic_kalkan":
+			var sw := Node3D.new()
+			sw.set_meta("esya_tur", "sword")
+			p.set_meta("armed", true)
+			p._elbow_r.add_child(sw)
+			sw.position = Vector3(0, -0.28, 0.02)
+			sw.rotation_degrees = Vector3(60, 0, 0)
+			Blades.kilij(sw)
+			if silah == "kilic_kalkan":
+				p.equip("shield")
+		"mizrak": p.equip("spear")
+		"mizrak_kalkan": p.equip("spear_shield")
+		"yay": p.equip("bow")
+		"sancak":
+			p.equip("flag", Color.WHITE)
+	return null
+
+
+static func takim(silah: String) -> String:
+	if silah.begins_with("tufek:"):
+		return "tufek"
+	return {"kilic": "kilic", "kilic_kalkan": "kilic", "mizrak": "mizrak", "mizrak_kalkan": "mizrak", "yay": "yay"}.get(silah, "")
+
+
+static func _pisir(tanim: Dictionary) -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	var tasiyan: Node = tree.root.get_node_or_null("GameState")
+	if tasiyan == null:
+		tasiyan = tree.root
+	var p := Person.new({"n": int(tanim.get("n", 3))})
+	p.set_meta("gderi_model", str(tanim.get("model", "")))
+	for m in ["no_talk", "no_chat", "no_yield"]:
+		p.set_meta(m, true)
+	p.process_mode = Node.PROCESS_MODE_DISABLED
+	tasiyan.add_child(p)
+	p.global_position = Vector3(0, -900, 0)      # görünür kalmalı (GDeri gizli eşyayı kavratmaz); aynı karede kalkar
+	var silah := str(tanim.get("silah", ""))
+	var talim := _silah_ver(p, silah)
+	var g = GDeriPisir.hazirla(p)
+	if g == null:
+		push_error("BIRLIK figur modeli yok: %s" % tanim)
+		tasiyan.remove_child(p)
+		p.queue_free()
+		return {}
+	var la := LimbAnim.new()
+	p.add_child(la)
+	la.set_process(false)
+	la.bind(p.rig)
+	var s := {"p": p, "g": g, "talim": talim, "la": la, "silah": silah, "mizrak": p._elbow_r.get_node_or_null("Spear"), "gonder": [], "kumas": null}
+	if silah == "sancak":
+		# Kumaş figüre girmez: dalgalanan ayrı düğümdür, yeri her satırda yazılır
+		for c in p.find_children("Sanc*", "", true, false):
+			s["kumas"] = c
+			break
+	var parca := _parcalar(s)
+	var tarif: Dictionary = TEMEL.duplicate()
+	tarif.merge(TAKIM[takim(silah)], true)
+	var klipler := {}
+	var satirlar: Array[PackedFloat32Array] = []
+	var agiz := Vector3(0, 1.4, 0.9)
+	for ad: String in tarif:
+		var t: Dictionary = tarif[ad]
+		if ad == "ates" and talim != null:
+			talim.yap("nisan", 0.0)
+			talim._process(0.0)
+			agiz = p.global_transform.affine_inverse() * (talim.agiz() as Vector3)
+		var r := _klip(s, parca, t)
+		var vs := 0.45
+		if t["tur"] == "ual":
+			vs = LimbAnim.hit_time(str(t["k"])) / maxf(LimbAnim.length(str(t["k"])), 0.01)
+		klipler[ad] = [satirlar.size(), (r[0] as Array).size(), bool(t.get("d", false)), r[1], r[2], clampf(vs, 0.2, 0.7)]
+		satirlar.append_array(r[0])
+	var aglar := _aglar(parca, satirlar[0])
+	tasiyan.remove_child(p)
+	p.queue_free()
+	var gen := satirlar[0].size() / 4
+	var im := Image.create(gen, satirlar.size(), false, Image.FORMAT_RGBAF)
+	var hepsi := PackedFloat32Array()
+	for st in satirlar:
+		hepsi.append_array(st)
+	im.set_data(gen, satirlar.size(), false, Image.FORMAT_RGBAF, hepsi.to_byte_array())
+	im.convert(Image.FORMAT_RGBAH)
+	return {"aglar": aglar, "klip": klipler, "gen": gen, "boy": satirlar.size(), "piksel": im.get_data(), "bayrak": s["gonder"], "agiz": agiz}
+
+
+## Kemikler: [modelin deri bağları…, eşya ağları…]; köşeler bir kez
+static func _parcalar(s: Dictionary) -> Parca:
+	var p: Person = s["p"]
+	var g = s["g"]
+	var skel: Skeleton3D = g.skel
+	var ust_ := float(GDeriPisir.ust(str(g.ad)))
+	var boy_ := ust_ + float(GDeriPisir.DOKU + GDeriPisir.PAD)
+	var byz := GDeriPisir.beyaz_uv(str(g.ad))
+	var ton := GDeriPisir.ton_rengi(p)
+	var o := Parca.new()
+	for c in g.model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.skin == null or mi.has_meta("kucak_ortusu"):
+			continue
+		var b0: int = o.bag.size()
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = skel.find_bone(mi.skin.get_bind_name(b))
+			o.bag.append([maxi(bi, 0), mi.skin.get_bind_pose(b)])
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+			var kc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var bpv := bo.size() / maxi(v.size(), 1)
+			var taban: int = o.n.size()
+			for k in v.size():
+				o.v.append(v[k])
+				o.n.append(nr[k] if nr.size() > k else Vector3.UP)
+				var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
+				o.c.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))
+				o.u.append(Vector2(uv[k].x, (ust_ + uv[k].y * float(GDeriPisir.DOKU)) / boy_) if uv.size() > k else byz)
+				# En ağır 4 kemik
+				var ag := []
+				for j in bpv:
+					if we[k * bpv + j] > 0.0:
+						ag.append([we[k * bpv + j], bo[k * bpv + j] + b0])
+				if ag.size() > 4:
+					ag.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+					ag.resize(4)
+				var top := 0.0
+				for a: Array in ag:
+					top += a[0]
+				for j in 4:
+					o.b.append(float(ag[j][1]) if j < ag.size() else 0.0)
+					o.w.append(float(ag[j][0]) / top if j < ag.size() and top > 0.0 else 0.0)
+			for k in ix:
+				o.i.append(taban + k)
+	o.son = o.v.size()
+	# Elindekiler: her ağ kendi kemiği
+	for c in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if s["kumas"] != null and (mi == s["kumas"] or (s["kumas"] as Node).is_ancestor_of(mi)):
+			continue
+		if mi.mesh == null or g.model.is_ancestor_of(mi) or (not mi.is_visible_in_tree() and not _talim_parcasi(mi, s)):
+			continue
+		var no: int = o.bag.size() + o.esya.size()
+		var once: int = o.n.size()
+		for si in mi.mesh.get_surface_count():
+			_esya_yuzey(o, mi, si, no, byz)
+		if o.n.size() > once:
+			o.esya.append(mi)
+	return o
+
+
+static func _talim_parcasi(mi: MeshInstance3D, s: Dictionary) -> bool:
+	return s["talim"] != null and s["talim"]._harbi != null and s["talim"]._harbi.is_ancestor_of(mi)
+
+
+static func _esya_yuzey(o: Parca, mi: MeshInstance3D, si: int, no: int, byz: Vector2) -> void:
+	var arr := mi.mesh.surface_get_arrays(si)
+	if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return
+	var mt := mi.get_active_material(si) as BaseMaterial3D
+	if mt != null and (mt.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA or mt.albedo_color.a < 0.99):
+		return
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	var vc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	# Eşyanın dokusu köşelere işlenir (tek malzeme, tek çizim)
+	var im: Image = null
+	if mt != null and mt.albedo_texture != null and not uv.is_empty():
+		im = mt.albedo_texture.get_image()
+		if im != null:
+			im = im.duplicate()
+			if im.is_compressed():
+				im.decompress()
+			im.resize(256, 256, Image.INTERPOLATE_BILINEAR)
+	var taban := mt.albedo_color if mt != null else Color(0.6, 0.6, 0.6)
+	var bas: int = o.n.size()
+	for k in v.size():
+		o.v.append(v[k])
+		o.n.append(nr[k] if nr.size() > k else Vector3.UP)
+		var c := taban.srgb_to_linear()
+		if im != null:
+			c *= im.get_pixel(clampi(int(fposmod(uv[k].x, 1.0) * 256.0), 0, 255), clampi(int(fposmod(uv[k].y, 1.0) * 256.0), 0, 255)).srgb_to_linear()
+		elif vc.size() > k and (mt == null or mt.vertex_color_use_as_albedo):
+			c *= vc[k].srgb_to_linear() if mt == null or mt.vertex_color_is_srgb else vc[k]
+		o.c.append(Color(c.r, c.g, c.b, 1.0))
+		o.u.append(byz)
+		o.b.append_array(PackedFloat32Array([no, 0, 0, 0]))
+		o.w.append_array(PackedFloat32Array([1, 0, 0, 0]))
+	for k in ix:
+		o.i.append(bas + k)
+
+
+## O anki pozun kemik satırı (kemik başına 3 × RGBA: matrisin üç satırı), en alçak köşe yere oturtulmuş
+static func _satir(s: Dictionary, parca: Parca) -> PackedFloat32Array:
+	var p: Person = s["p"]
+	var g = s["g"]
+	g.poz_aktar()
+	var skel: Skeleton3D = g.skel
+	var inv := p.global_transform.affine_inverse()
+	var sk := inv * skel.global_transform
+	var mats: Array[Transform3D] = []
+	for b: Array in parca.bag:
+		mats.append(sk * skel.get_bone_global_pose(b[0]) * (b[1] as Transform3D))
+	for mi: MeshInstance3D in parca.esya:
+		mats.append(inv * mi.global_transform if mi.is_visible_in_tree() else Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, 1, 0)))
+	# Yere oturt: gövdenin seyrek köşelerinden en alçağı (eşya sayılmaz)
+	var V: PackedVector3Array = parca.v
+	var B: PackedFloat32Array = parca.b
+	var W: PackedFloat32Array = parca.w
+	var son := parca.son
+	var lo := INF
+	var adim := maxi(1, son / 700)
+	for k in range(0, son, adim):
+		var y := 0.0
+		for j in 4:
+			var w := W[k * 4 + j]
+			if w > 0.0:
+				y += (mats[int(B[k * 4 + j])] * V[k]).y * w
+		lo = minf(lo, y)
+	if s["kumas"] != null:
+		var kt := inv * (s["kumas"] as Node3D).global_transform
+		kt.origin.y -= lo
+		(s["gonder"] as Array).append(kt)
+	var out := PackedFloat32Array()
+	for m in mats:
+		var b := m.basis
+		out.append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, m.origin.x, b.x.y, b.y.y, b.z.y, m.origin.y - lo, b.x.z, b.y.z, b.z.z, m.origin.z]))
+	return out
+
+
+## [satırlar, süre, döngü başına yol]
+static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
+	var p: Person = s["p"]
+	var r: Rig = p.rig
+	var la: LimbAnim = s["la"]
+	var talim = s["talim"]
+	var tur := str(t["tur"])
+	var dongu := bool(t.get("d", false))
+	var n := int(t.get("n", 12))
+	var sn := float(t.get("sn", float(n - 1) / FPS))
+	var yol := 0.0
+	var out: Array[PackedFloat32Array] = []
+	_sifirla(s)
+	match tur:
+		"rig":
+			var v := float(t.get("hiz", 0.0))
+			r.lock = 0
+			r.speed = v
+			if v > 0.0:
+				sn = TAU / Rig.kadans(v)
+				yol = v * sn
+			var dt := sn / float(n - 1)
+			var isin := float(t.get("isin", sn * 2.0))
+			while isin > 0.0:
+				r.speed = v
+				r.update(minf(dt, 0.05), false, false)
+				isin -= minf(dt, 0.05)
+			if talim != null and t.has("talim"):
+				talim.yuruyor = true
+				talim.yap(str(t["talim"]), 0.0)
+			var ek := 0 if v > 0.0 else 12      # boşta hareket kendiliğinden dönmez: sonu başına karıştırılır
+			for i in n + ek:
+				if i > 0:
+					for _a in 2:
+						r.speed = v
+						r.update(dt * 0.5, false, false)
+				if talim != null and t.has("talim"):
+					talim._process(dt)
+				out.append(_satir(s, parca))
+			if ek > 0:
+				_dikis(out, n, ek, s)
+			elif dongu:
+				out[n - 1] = out[0]
+			if talim != null:
+				talim.yuruyor = false
+		"ual":
+			sn = LimbAnim.length(str(t["k"]))
+			n = int(t.get("n", clampi(roundi(sn * FPS) + 1, 8, 30)))
+			r.lock = 1
+			la.ground_mode = int(t.get("yer", 1))
+			for i in n:
+				la.scrub(str(t["k"]), sn * float(i) / float(n - 1))
+				for _a in (8 if i == 0 else 4):
+					la._process(0.2)
+				out.append(_satir(s, parca))
+			if dongu:
+				out[n - 1] = out[0]
+			yol = float(t.get("hiz", 0.0)) * sn
+			la.stop_driving()
+		"poz", "dus":
+			r.lock = 0
+			r.activity = "run_m"
+			for i in n:
+				var f := float(i) / float(n - 1)
+				if tur == "poz":
+					r.poz_ek = _ara(t["p"], f)
+				else:
+					r.poz_ek = _dusus(f, float(t["yon"]), p)
+				for _a in 3:
+					r.update(5.0, false, false)
+				out.append(_satir(s, parca))
+			r.poz_ek = []
+			r.activity = ""
+			p.rotation = Vector3.ZERO
+		"is", "is_birak":
+			r.lock = 0
+			var yay := p._elbow_l.get_node_or_null("Bow") as Node3D
+			if tur == "is_birak":
+				r.activity = str(t["k"])
+				for _a in 30:
+					r.update(0.1, false, false)
+				if yay:
+					yay.rotation.x = 1.45
+			for i in n:
+				r.activity = str(t["k"]) if tur == "is" or i < 2 else ""
+				for _a in 2:
+					r.update(sn / float(n - 1) * 0.5 * 1.6, false, false)
+				if yay:
+					yay.rotation.x = lerpf(yay.rotation.x, 1.45 if r.activity != "" else 0.0, 0.42)
+				out.append(_satir(s, parca))
+			r.activity = ""
+		"hamle":
+			r.lock = 0
+			var sp: Node3D = s["mizrak"]
+			var mh := MizrakHamle.new(5)
+			mh.k = 1.0
+			for i in n:
+				mh.h = _ara_say(t["h"], float(i) / float(n - 1))
+				for _a in (12 if i == 0 else 3):
+					mh.yaz(p, sp, float(t.get("egim", 0.02)))
+					r.update(0.3, false, false)
+				out.append(_satir(s, parca))
+			mh.k = 0.0
+			mh.yaz(p, sp, 0.0)
+			MizrakHamle.birak(p, sp)
+			r.activity = ""
+			if dongu:
+				out[n - 1] = out[0]
+		"talim":
+			var dt := sn / float(n - 1)
+			var fl: Array = (t["f"] as Array).duplicate()
+			var isin := float(t.get("isin", 0.0))
+			talim.sure_doldur = maxf(0.5, sn - 0.9)
+			var sira := 0
+			var kal := 0.0
+			talim.yap(str(fl[0][0]), float(fl[0][1]))
+			kal = float(fl[0][1])
+			while isin > 0.0:
+				talim._process(0.05)
+				isin -= 0.05
+			var ek := 12 if dongu else 0
+			for i in n + ek:
+				if i > 0:
+					kal -= dt
+					if kal <= 0.0 and sira < fl.size() - 1:
+						sira += 1
+						talim.yap(str(fl[sira][0]), float(fl[sira][1]))
+						kal = float(fl[sira][1])
+					talim._process(dt)
+				else:
+					talim._process(0.0)
+				if t.has("tetik") and i == 1:
+					talim.ates("ates")
+				out.append(_satir(s, parca))
+			if ek > 0:
+				_dikis(out, n, ek, s)
+	return [out, sn, yol]
+
+
+static func _sifirla(s: Dictionary) -> void:
+	var p: Person = s["p"]
+	var r: Rig = p.rig
+	r.lock = 0
+	r.activity = ""
+	r.poz_ek = []
+	r.speed = 0.0
+	p.rotation = Vector3.ZERO
+	p.position.x = 0.0
+	for d in [r.body, r.head, r.leg_l, r.leg_r, r.knee_l, r.knee_r]:
+		if d != null:
+			(d as Node3D).rotation = Vector3.ZERO
+	if r.body:
+		r.body.position = Vector3.ZERO
+	for i in 20:
+		r.update(0.1, false, false)
+	if s["talim"] != null:
+		r.lock = 1
+		s["talim"]._an = {}
+		s["talim"]._tep = 0.0
+
+
+## Döngü dikişi: fazladan alınan kareler başa karıştırılır (son = ilk)
+static func _dikis(out: Array[PackedFloat32Array], n: int, ek: int, s := {}) -> void:
+	var gd: Array = s.get("gonder", [])
+	if gd.size() >= n + ek:
+		var g0 := gd.size() - n - ek
+		for i in ek:
+			gd[g0 + i] = (gd[g0 + n - 1 + i] as Transform3D).interpolate_with(gd[g0 + i], smoothstep(0.0, 1.0, float(i) / float(ek)))
+		gd.resize(g0 + n)
+		gd[g0 + n - 1] = gd[g0]
+	for i in ek:
+		var a := out[i]
+		var b := out[n - 1 + i]
+		var k := smoothstep(0.0, 1.0, float(i) / float(ek))
+		var y := PackedFloat32Array()
+		y.resize(a.size())
+		for j in a.size():
+			y[j] = lerpf(b[j], a[j], k)
+		out[i] = y
+	out.resize(n)
+	out[n - 1] = out[0]
+
+
+static func _ara(p: Array, f: float) -> Array:
+	for i in range(1, p.size()):
+		if f <= float(p[i][0]):
+			var k := smoothstep(0.0, 1.0, inverse_lerp(float(p[i - 1][0]), float(p[i][0]), f))
+			var a: Array = p[i - 1][1]
+			var b: Array = p[i][1]
+			var o := []
+			for j in a.size():
+				o.append(lerpf(float(a[j]), float(b[j]), k))
+			return o
+	return p[-1][1]
+
+
+static func _ara_say(p: Array, f: float) -> float:
+	for i in range(1, p.size()):
+		if f <= float(p[i][0]):
+			return lerpf(float(p[i - 1][1]), float(p[i][1]), smoothstep(0.0, 1.0, inverse_lerp(float(p[i - 1][0]), float(p[i][0]), f)))
+	return float(p[-1][1])
+
+
+## Vurulup düşme: dizler boşalır, gövde öne (yon 1) ya da sırtüstü (-1) yatar; kollar açılır, bir kez hafif seker
+static func _dusus(f: float, yon: float, p: Person) -> Array:
+	var diz := smoothstep(0.0, 0.35, f)
+	var yat := pow(clampf((f - 0.12) / 0.62, 0.0, 1.0), 1.9)
+	var sek := sin(clampf((f - 0.74) / 0.26, 0.0, 1.0) * PI) * 0.05
+	p.rotation.x = yon * (yat - sek) * PI * 0.5
+	var bk := diz * (1.0 - yat * 0.75)
+	return [0.12 * diz * yon * (1.0 - yat), -0.55 * bk - 0.1 * yat, -0.25 * bk + 0.16 * yat, 1.0 * bk + 0.22 * yat, 0.75 * bk + 0.1 * yat,
+		-0.5 * diz - (0.9 if yon < 0.0 else 1.6) * yat, -0.3 * diz - (0.5 if yon < 0.0 else 1.1) * yat, -0.6 * diz + 0.2 * yat, -0.5 * diz, 0.2 + 0.75 * yat, -0.3 * bk]
+
+
+# ------------------------------------------------------------------ ağlar
+
+static func _aglar(parca: Parca, ilk: PackedFloat32Array) -> Array:
+	# Basamak dizinleri DURUŞTAKİ köşelerden üretilir (derinin bağ uzayı ile eşyanın uzayı ayrıdır)
+	var V: PackedVector3Array = parca.v
+	var N: PackedVector3Array = parca.n
+	var B: PackedFloat32Array = parca.b
+	var W: PackedFloat32Array = parca.w
+	var dv := PackedVector3Array()
+	var dn := PackedVector3Array()
+	for k in V.size():
+		var a := Vector3.ZERO
+		var b := Vector3.ZERO
+		for j in 4:
+			var w := W[k * 4 + j]
+			if w <= 0.0:
+				continue
+			var o := int(B[k * 4 + j]) * 12
+			var v := V[k]
+			var nn := N[k]
+			a += Vector3(ilk[o] * v.x + ilk[o + 1] * v.y + ilk[o + 2] * v.z + ilk[o + 3], ilk[o + 4] * v.x + ilk[o + 5] * v.y + ilk[o + 6] * v.z + ilk[o + 7],
+				ilk[o + 8] * v.x + ilk[o + 9] * v.y + ilk[o + 10] * v.z + ilk[o + 11]) * w
+			b += Vector3(ilk[o] * nn.x + ilk[o + 1] * nn.y + ilk[o + 2] * nn.z, ilk[o + 4] * nn.x + ilk[o + 5] * nn.y + ilk[o + 6] * nn.z, ilk[o + 8] * nn.x + ilk[o + 9] * nn.y + ilk[o + 10] * nn.z) * w
+		dv.append(a)
+		dn.append(b.normalized() if b.length_squared() > 1e-12 else Vector3.UP)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = dv
+	arr[Mesh.ARRAY_NORMAL] = dn
+	arr[Mesh.ARRAY_TEX_UV] = parca.u
+	arr[Mesh.ARRAY_INDEX] = parca.i
+	var hepsi: Array = [parca.i]
+	var lods := GDeriPisir.lod_dizinleri_kisi(arr)
+	hepsi.append_array(lods.values())
+	var out := []
+	for hd: int in UCGEN:
+		# Hedefe en yakın (oranca) basamak
+		var iyi: PackedInt32Array = hepsi[0]
+		var en := INF
+		for ix: PackedInt32Array in hepsi:
+			var u := absf(log(float(maxi(ix.size(), 3)) / 3.0 / float(hd)))
+			if u < en:
+				en = u
+				iyi = ix
+		out.append(_sikistir(parca, iyi))
+	return out
+
+
+## Yalnız kullanılan köşeler
+static func _sikistir(parca: Parca, ix: PackedInt32Array) -> Array:
+	var es := PackedInt32Array()
+	es.resize(parca.v.size())
+	es.fill(-1)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var b := PackedFloat32Array()
+	var w := PackedFloat32Array()
+	var i2 := PackedInt32Array()
+	for k in ix:
+		if es[k] < 0:
+			es[k] = v.size()
+			v.append(parca.v[k])
+			n.append(parca.n[k])
+			c.append(parca.c[k])
+			u.append(parca.u[k])
+			b.append_array(parca.b.slice(k * 4, k * 4 + 4))
+			w.append_array(parca.w.slice(k * 4, k * 4 + 4))
+		i2.append(es[k])
+	return [v, n, c, u, b, w, i2]
+
+
+# ------------------------------------------------------------------ figür: ağ + doku + malzeme
+
+static func _kur(ham: Dictionary, model: String) -> F:
+	var f := F.new()
+	for a: Array in ham["aglar"]:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = a[0]
+		arr[Mesh.ARRAY_NORMAL] = a[1]
+		arr[Mesh.ARRAY_COLOR] = a[2]
+		arr[Mesh.ARRAY_TEX_UV] = a[3]
+		arr[Mesh.ARRAY_CUSTOM0] = a[4]
+		arr[Mesh.ARRAY_CUSTOM1] = a[5]
+		arr[Mesh.ARRAY_INDEX] = a[6]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
+			(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		m.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
+		f.aglar.append(m)
+		f.ucgen.append((a[6] as PackedInt32Array).size() / 3)
+	var im := Image.create_from_data(int(ham["gen"]), int(ham["boy"]), false, Image.FORMAT_RGBAH, ham["piksel"])
+	f.doku = ImageTexture.create_from_image(im)
+	f.klip = ham["klip"]
+	f.bayrak = ham["bayrak"]
+	f.agiz = ham["agiz"]
+	for k: String in YERINE:
+		var y := k
+		while not f.klip.has(y) and YERINE.has(y):
+			y = YERINE[y]
+		if not f.klip.has(k) and f.klip.has(y):
+			f.klip[k] = f.klip[y]
+	var tablo := PackedVector4Array()
+	for k: String in f.klip:
+		f.klip_no[k] = tablo.size()
+		var q: Array = f.klip[k]
+		tablo.append(Vector4(float(q[0]), float(q[1]), 1.0 if q[2] else 0.0, 0.0))
+	tablo.resize(32)
+	var sm := GDeriPisir.malzeme(model) as StandardMaterial3D
+	f.malz = _malzeme(sm, f.doku, tablo, float(ham["boy"]))
+	return f
+
+
+const KOSE_BAS := """
+uniform sampler2D b_kemik : filter_linear, repeat_disable;
+uniform float b_ara = 1.0;
+uniform float b_boy = 1.0;
+uniform vec4 b_klip[32];
+mat4 b_mat(float kemik, float satir) {
+	float w = 1.0 / float(textureSize(b_kemik, 0).x);
+	float y = (satir + 0.5) / b_boy;
+	return transpose(mat4(textureLod(b_kemik, vec2((kemik * 3.0 + 0.5) * w, y), 0.0), textureLod(b_kemik, vec2((kemik * 3.0 + 1.5) * w, y), 0.0),
+		textureLod(b_kemik, vec2((kemik * 3.0 + 2.5) * w, y), 0.0), vec4(0.0, 0.0, 0.0, 1.0)));
+}
+mat4 b_deri(float klip, float faz, vec4 ke, vec4 ag) {
+	vec4 q = b_klip[int(klip + 0.5)];
+	float s = q.x + (q.z > 0.5 ? fract(faz) : clamp(faz, 0.0, 1.0)) * (q.y - 1.0);
+	mat4 m = b_mat(ke.x, s) * ag.x;
+	if (ag.y > 0.0) m += b_mat(ke.y, s) * ag.y;
+	if (ag.z > 0.0) m += b_mat(ke.z, s) * ag.z;
+	if (ag.w > 0.0) m += b_mat(ke.w, s) * ag.w;
+	return m;
+}
+"""
+const KOSE_IC := """
+	// Satırlar MODEL_MATRIX'in içinde (birlik_figur.gd başı)
+	vec4 b_r0 = vec4(MODEL_MATRIX[0][0], MODEL_MATRIX[1][0], MODEL_MATRIX[2][0], MODEL_MATRIX[3][0]);
+	vec4 b_r1 = vec4(MODEL_MATRIX[0][1], MODEL_MATRIX[1][1], MODEL_MATRIX[2][1], MODEL_MATRIX[3][1]);
+	vec4 b_r2 = vec4(MODEL_MATRIX[0][2], MODEL_MATRIX[1][2], MODEL_MATRIX[2][2], MODEL_MATRIX[3][2]);
+	float b_olc = 0.95 + fract(b_r2.w) * 0.1;
+	float b_kar = clamp(mix(INSTANCE_CUSTOM.z, INSTANCE_CUSTOM.w, b_ara), 0.0, 1.0);
+	mat4 b_m = b_deri(b_r2.x, mix(b_r2.y, b_r2.z, b_ara), CUSTOM0, CUSTOM1);
+	if (b_kar < 0.999) b_m = b_deri(floor(b_r2.w), mix(INSTANCE_CUSTOM.x, INSTANCE_CUSTOM.y, b_ara), CUSTOM0, CUSTOM1) * (1.0 - b_kar) + b_m * b_kar;
+	VERTEX = (b_m * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = normalize(mat3(b_m) * NORMAL);
+	float b_yon = mix(b_r1.z, b_r1.w, b_ara);
+	float b_s = sin(b_yon) * b_olc;
+	float b_c = cos(b_yon) * b_olc;
+	mat4 b_dun = mat4(vec4(b_c, 0.0, -b_s, 0.0), vec4(0.0, b_olc, 0.0, 0.0), vec4(b_s, 0.0, b_c, 0.0), vec4(mix(b_r0.x, b_r0.y, b_ara), mix(b_r1.x, b_r1.y, b_ara), mix(b_r0.z, b_r0.w, b_ara), 1.0));
+"""
+const KOSE_SON := """
+	VERTEX = (VIEW_MATRIX * b_dun * vec4(VERTEX, 1.0)).xyz;
+	NORMAL = normalize((VIEW_MATRIX * b_dun * vec4(NORMAL, 0.0)).xyz);
+"""
+
+
+## Ortak ışığın kişi gölgelendiricisi (level/isik.gd) + kemik derilemesi. Dış çizgi açıksa ikinci geçişi de aynı köşeyi izler
+static func _malzeme(sm: StandardMaterial3D, doku: Texture2D, tablo: PackedVector4Array, boy: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _golgelendirici(Isik.kod(sm))
+	m.set_shader_parameter("albedo", sm.albedo_color)
+	m.set_shader_parameter("texture_albedo", sm.albedo_texture)
+	m.set_shader_parameter("roughness", sm.roughness)
+	m.set_shader_parameter("metallic", sm.metallic)
+	m.set_shader_parameter("specular", sm.metallic_specular)
+	m.set_shader_parameter("uv1_scale", Vector3.ONE)
+	m.set_shader_parameter("uv1_offset", Vector3.ZERO)
+	m.set_shader_parameter("is_kisi", float(sm.get_meta("kisi_isik", 0.62)))
+	var hepsi: Array[ShaderMaterial] = [m]
+	if Props.outlines:
+		var o := ShaderMaterial.new()
+		o.shader = _golgelendirici("shader_type spatial;\nrender_mode unshaded, cull_front, depth_draw_never, shadows_disabled;\nuniform vec4 renk : source_color;\nuniform float grow;\nvoid vertex() {\n	VERTEX += NORMAL * grow;\n}\nvoid fragment() {\n	ALBEDO = renk.rgb;\n}\n")
+		o.set_shader_parameter("renk", Props.OUTLINE_COLOR)
+		o.set_shader_parameter("grow", Props.OUTLINE_WIDTH * 0.7)
+		m.next_pass = o
+		hepsi.append(o)
+	for q in hepsi:
+		q.set_shader_parameter("b_kemik", doku)
+		q.set_shader_parameter("b_klip", tablo)
+		q.set_shader_parameter("b_boy", boy)
+	return m
+
+
+static var _golge := {}
+
+static func _golgelendirici(kod: String) -> Shader:
+	var h := kod.hash()
+	if _golge.has(h):
+		return _golge[h]
+	var i := kod.find("render_mode ")
+	kod = kod.insert(i + 12, "skip_vertex_transform, ") if i >= 0 else kod.replace("shader_type spatial;", "shader_type spatial;\nrender_mode skip_vertex_transform;")
+	var v := kod.find("void vertex()")
+	var a := kod.find("{", v)
+	var son := Isik._govde_sonu(kod, a)
+	var govde := kod.substr(a + 1, son - a - 1)
+	govde = govde.replace("MODELVIEW_MATRIX", "(VIEW_MATRIX * b_dun)").replace("MODEL_NORMAL_MATRIX", "mat3(b_dun)").replace("MODEL_MATRIX", "b_dun")
+	var s := Shader.new()
+	s.code = kod.substr(0, v) + KOSE_BAS + "void vertex() {" + KOSE_IC + govde + KOSE_SON + "}" + kod.substr(son + 1)
+	_golge[h] = s
+	return s
+
+
+## Bir askerin MultiMesh satırı (20 sayı) — yardımcı: tek figür çizerken (deneme, vitrin)
+static func satir(yer: Vector3, yon: float, klip_no: int, faz: float, boy := 1.0, renk := Color.WHITE) -> PackedFloat32Array:
+	return PackedFloat32Array([yer.x, yer.x, yer.z, yer.z, yer.y, yer.y, yon, yon, float(klip_no), faz, faz, clampf((boy - BOY_EN_AZ) / BOY_PAY, 0.0, 0.99),
+		renk.r, renk.g, renk.b, 1.0, 0.0, 0.0, 1.0, 1.0])

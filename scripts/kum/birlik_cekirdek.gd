@@ -26,6 +26,9 @@ const YON_HIZ := 5.0              # askerin dönüşü (rad/sn)
 const YORUL := 0.006              # koşarken saniyede yorgunluk
 const DINLEN := 0.01
 const KACAN_PAY := 0.6            # ayaktakilerin bu kadarı kaçıyorsa birlik bozulur
+const KAYIP_TAVAN := 1.55         # kaybın moral tavanını düşürme payı
+const ATLI_KORKU := 26.0          # hücum eden süvari bu kadar yaklaşınca piyadenin yüreği oynar (m)
+const HIZLI_ISABET := 0.6         # koşan ata isabet payı
 const TOPLAN_UZAK := 42.0         # bozulan birlik düşmandan bu kadar uzaklaşınca toplanabilir (m)
 
 
@@ -748,7 +751,7 @@ func _suvari_general(b: Birim, d: Birim, u: float) -> void:
 		var s := 1.0 if (b.ort - d.ort).dot(yan) >= 0.0 else -1.0
 		b.yandan = alan.yakin_acik(d.ort + yan * s * 30.0 - on * 4.0)
 	var onde := (b.ort - d.ort).normalized().dot(on)
-	if (u < 45.0 and onde < 0.55) or b.ort.distance_to(b.yandan) < 9.0 or (b.durum == B_ILERLE and b.durum_t > 40.0) or u < 18.0:
+	if b.temas > 0 or (u < 45.0 and onde < 0.55) or minf(b.ort.distance_to(b.yandan), b.mer.distance_to(b.yandan)) < 9.0 or (b.durum == B_ILERLE and b.durum_t > 40.0) or u < 18.0:
 		_gec(b, B_HUCUM)
 	else:
 		b.git = b.yandan
@@ -771,7 +774,14 @@ func _moral(b: Birim) -> void:
 	if b.temas > 0:
 		g -= 0.7 + 0.6 * float(b.ilk - b.ayakta) / float(b.ilk)
 	g -= minf(b.ates_alti, 3.0) * 0.3
-	b.moral = clampf(b.moral + g, 0.0, 60.0 + 40.0 * b.cesaret)
+	# Üstüne dörtnala gelen atlı: kare tutan ya da mızraklı birlik dayanır, dağınık okçu dayanamaz
+	if not b.binek and b.duzen != "kare" and b.bin_karsi <= 1.0:
+		for q in birimler:
+			if q.binek and q.durum == B_HUCUM and dusman_mi(b.taraf, q.taraf) and _uzaklik(b, q) < ATLI_KORKU:
+				g -= 5.5 * (1.25 - b.disiplin) * minf(1.0, float(q.ayakta) * 3.0 / float(maxi(b.ayakta, 1)))
+	# Kayıp arttıkça moralin tavanı düşer: yarısını yitiren birlik ateş altında da çözülür
+	var kayip := float(b.ilk - b.ayakta) / float(b.ilk)
+	b.moral = clampf(b.moral + g, 0.0, (60.0 + 40.0 * b.cesaret) * clampf(1.0 - KAYIP_TAVAN * (1.35 - 0.6 * b.disiplin) * maxf(kayip - 0.12, 0.0), 0.0, 1.0))
 	# Bireysel kopuş: yüreği az olan önce kaçar
 	for i in b.askerler:
 		if _safta(i) and i != b.sancak and b.moral + yurek[i] * 14.0 < 26.0 and rng.randf() < 0.16:
@@ -1125,7 +1135,7 @@ func _mermi_indi(b: Birim, h: int, yer: Vector2, zar: Vector2, tur: String, ciki
 		elif d.duzen == "kare" or d.duzen == "kol":
 			p *= 1.2
 		if d.binek:
-			p *= 1.25
+			p *= 1.25 if hiz[h].length_squared() < 16.0 else 1.25 * HIZLI_ISABET
 		# Kalkan yalnız önden korur
 		if d.kalkan > 0.0 and absf(angle_difference(yon[h], _aci(cikis - poz[h]))) < 1.1:
 			p *= 1.0 - d.kalkan

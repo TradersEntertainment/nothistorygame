@@ -17,6 +17,9 @@ const POZ := {
 	"nisan":   {"dip": Vector3(0.18, 1.34, 0.10), "yon": Vector3(0.0, 0.0, 1.0), "kabza": 0.24, "on": 0.55, "govde": 0.62, "bas": -0.58, "egil": 0.04, "bak": 0.06, "bacak": Vector2(-0.16, 0.2), "omuz": 1.0},
 	"bak":     {"dip": Vector3(0.20, 0.98, -0.06), "yon": Vector3(-0.30, 0.22, 0.93), "kabza": 0.25, "on": 0.52, "govde": 0.2, "bas": 0.1, "egil": 0.08, "bak": 0.42, "bacak": Vector2(-0.05, 0.07), "omuz": 0.0},
 	"bosalt":  {"dip": Vector3(0.17, 1.30, 0.20), "yon": Vector3(-0.22, -0.80, 0.56), "kabza": 0.24, "on": 0.50, "govde": 0.1, "bas": -0.1, "egil": 0.12, "bak": 0.38, "bacak": Vector2(-0.08, 0.1), "omuz": 0.0},
+	"sungu":   {"dip": Vector3(0.20, 1.02, -0.10), "yon": Vector3(-0.10, 0.16, 0.98), "kabza": 0.25, "on": 0.54, "govde": 0.5, "bas": -0.45, "egil": 0.1, "bak": 0.0, "bacak": Vector2(-0.34, 0.3), "omuz": 0.0},
+	"sungu_geri": {"dip": Vector3(0.24, 1.05, -0.27), "yon": Vector3(-0.08, 0.10, 0.99), "kabza": 0.25, "on": 0.52, "govde": 0.72, "bas": -0.65, "egil": 0.04, "bak": 0.0, "bacak": Vector2(-0.26, 0.24), "omuz": 0.0},
+	"sungu_it": {"dip": Vector3(0.12, 1.20, 0.22), "yon": Vector3(-0.04, 0.05, 1.0), "kabza": 0.25, "on": 0.50, "govde": 0.12, "bas": -0.1, "egil": 0.24, "bak": -0.1, "bacak": Vector2(-0.52, 0.42), "omuz": 0.0},
 	"doldur":  {"dip": Vector3(-0.04, 0.03, 0.33), "yon": Vector3(0.05, 0.985, 0.10), "kabza": 1.04, "on": 0.70, "govde": 0.05, "bas": 0.0, "egil": 0.07, "bak": 0.2, "bacak": Vector2(0.07, -0.05), "omuz": 0.0},
 }
 const YAN := -1.0                 # tüfeğin durduğu yan: kişinin anatomik sağı -X
@@ -48,7 +51,10 @@ var _dip := 0.0                   # dipçiğin tüfek düğümündeki z'si
 var _agiz := Vector3.ZERO
 var _olc := 1.0
 var _harbi: Node3D
+var _harbi_yuva := Vector3.INF     # modelin kendi harbisi: kundaktaki yeri (işi yokken orada durur)
 var _kilitli := false
+var sungulu := false               # süngü takılı (silah verisinde "sungu" modeli varsa)
+var yuruyor := false              # gövdeyi ve bacakları Rig yürütür; talim yalnız tüfeği, kolları ve başı tutar
 
 
 static func tak(p_kisi: Node3D, silah_adi: String, ayar := {}) -> Node:
@@ -59,6 +65,7 @@ static func tak(p_kisi: Node3D, silah_adi: String, ayar := {}) -> Node:
 	t.bekleme = str(ayar.get("bekleme", "dayali" if t._rng.randf() < 0.4 else "capraz"))
 	t.sure_doldur = float(ayar.get("doldur_sn", 7.0))
 	t._saat = t._rng.randf() * 40.0
+	t.sungulu = bool(ayar.get("sungu", false))
 	t._silah_kur(silah_adi)
 	p_kisi.add_child(t)
 	return t
@@ -81,7 +88,18 @@ func _silah_kur(ad: String) -> void:
 		if ek.has("k"):
 			o["k"] = _v3(ek["k"])
 		Props.cyl(silah, 0.01, _boy, Vector3(0, 0, _boy * 0.5), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)      # modelin oturacağı eksen (degistir siler)
-		EsyaModel.degistir(silah, model, o)
+		var gm := EsyaModel.degistir(silah, model, o)
+		if gm != null and bool(tanim.get("gercek", false)):
+			gm.transform = Transform3D.IDENTITY      # model gerçek metrede ve kökeni dipçikte: olduğu gibi durur
+		var sg := str(tanim.get("sungu", ""))
+		if sungulu and sg != "" and EsyaModel.var_mi(sg):
+			var sn := Node3D.new()
+			sn.name = "Sungu"
+			silah.add_child(sn)
+			Props.cyl(sn, 0.01, 0.4, Vector3(0, 0, _boy + 0.2), Color("8c8f96"), Vector3(90, 0, 0), 6, 0.0)
+			var sm := EsyaModel.degistir(sn, sg, {})
+			if sm != null:
+				sm.transform = Transform3D.IDENTITY
 	else:
 		if model != "":
 			Veri.uyar("silah modeli bekleniyor: %s yerine %s" % [model, tanim.get("yedek", "")])
@@ -93,17 +111,19 @@ func _silah_kur(ad: String) -> void:
 		if not bool(tanim.get("fitil", true)) and silah.has_node("Fitil"):
 			(silah.get_node("Fitil") as Node3D).visible = false
 	_agiz = Vector3(0, float(tanim.get("agiz_y", 0.03)), float(tanim.get("agiz", 1.15)))
-	silah.set_meta("tufek", [0.0, 0.24 * _boy / _olc, 0.55 * _boy / _olc])
+	silah.set_meta("tufek", [0.0, _tutus(0.24), _tutus(0.55)])
 	silah.set_meta("tufek_x", YAN * 0.15)
 	# Harbi: yalnız doldururken namludan çıkar
-	_harbi = silah.get_node_or_null("Harbi") as Node3D
+	_harbi = silah.find_child("Harbi", true, false) as Node3D
+	if _harbi != null:
+		_harbi_yuva = _harbi.position
 	if _harbi == null:
 		_harbi = Node3D.new()
 		_harbi.name = "Harbi"
 		silah.add_child(_harbi)
 		var hb := float(tanim.get("harbi", 0.8))
 		Props.cyl(_harbi, 0.0045, hb, Vector3(0, 0, -hb * 0.5), Color("8c8f96"), Vector3(90, 0, 0), 8, 0.0)
-	_harbi.visible = false
+	_harbi.visible = _harbi_yuva != Vector3.INF
 
 
 static func _v3(a: Array) -> Vector3:
@@ -159,7 +179,7 @@ func yon() -> Vector3:
 
 ## Falya / çakmak tavası (parlamanın yeri)
 func tava() -> Vector3:
-	return silah.global_transform * Vector3(0, 0.06, 0.34 * _boy / _olc)
+	return silah.global_transform * Vector3(0, 0.04, float(tanim.get("tava", 0.3 * _boy / _olc)))
 
 
 func sallan(sn: float) -> void:
@@ -181,6 +201,16 @@ func _process(delta: float) -> void:
 	_uygula()
 
 
+## POZ'daki oran -> tüfeğin yereli (m): 0,24 silahın kabzası, 0,55 ön kundağı (ölçüleri silah verisinden), 1 ağzı
+func _tutus(o: float) -> float:
+	var b := _boy / _olc
+	var k := float(tanim.get("kabza", 0.24 * b))
+	var f := float(tanim.get("on", 0.55 * b))
+	if o < 0.24:
+		return k * o / 0.24
+	return lerpf(k, f, (o - 0.24) / 0.31) if o < 0.55 else lerpf(f, b, (o - 0.55) / 0.45)
+
+
 ## Şimdiki pozu kişiye ve tüfeğe yazar
 func _uygula() -> void:
 	var r: Rig = kisi.get("rig")
@@ -193,7 +223,8 @@ func _uygula() -> void:
 	var yalpa := sin(_saat * 0.43) * 0.5 + sin(_saat * 0.29 + 1.3) * 0.5
 	var tep := _tep * _tep * (3.0 - 2.0 * _tep)
 	var g_yaw: float = float(_an["govde"]) * s + yalpa * 0.035
-	r.body.rotation = Vector3(float(_an["egil"]) + nefes - tep * 0.07, g_yaw, yalpa * 0.012)
+	if not yuruyor:
+		r.body.rotation = Vector3(float(_an["egil"]) + nefes - tep * 0.07, g_yaw, yalpa * 0.012)
 	var bas_y: float = float(_an["bas"]) * s
 	var bas_x: float = _an["bak"]
 	if bakis != Vector3.INF and omuz < 0.5:
@@ -205,7 +236,7 @@ func _uygula() -> void:
 	if r.head:
 		r.head.rotation = r.head.rotation.lerp(Vector3(bas_x + nefes * 0.5, bas_y, 0), 0.18 if bakis != Vector3.INF or omuz < 0.5 else 0.5)
 	var bc: Vector2 = _an["bacak"]
-	if r.leg_l and r.leg_r:
+	if r.leg_l and r.leg_r and not yuruyor:
 		# Tüfeğin ters yanındaki bacak öndedir
 		r.leg_l.rotation.x = bc.y if s < 0.0 else bc.x
 		r.leg_r.rotation.x = bc.x if s < 0.0 else bc.y
@@ -240,9 +271,11 @@ func _uygula() -> void:
 	silah.set_meta("tufek_t", Engine.get_process_frames())
 	# --- eller
 	var b2 := _boy / _olc
-	var kab: float = float(_an["kabza"]) * b2
-	var on: float = float(_an["on"]) * b2
-	_harbi.visible = false
+	var kab: float = _tutus(_an["kabza"])
+	var on: float = _tutus(_an["on"])
+	_harbi.visible = _harbi_yuva != Vector3.INF
+	if _harbi.visible:
+		_harbi.position = _harbi_yuva
 	if faz == "doldur" and _t >= _sure:
 		var hb := float(tanim.get("harbi", 0.8))
 		var f := doldurma
@@ -251,8 +284,9 @@ func _uygula() -> void:
 			# Harbi üç kez iner kalkar
 			var v := (f - 0.22) / 0.72
 			c = 0.05 + (hb * 0.55) * (0.5 + 0.5 * cos(clampf(v, 0.0, 1.0) * TAU * 3.0))
-			_harbi.visible = v < 1.0
-			_harbi.position = _agiz + Vector3(0, 0, c)
+			if v < 1.0:      # kendi harbimizin üst ucu, modelinkinin alt ucu düğümün yeridir
+				_harbi.visible = true
+				_harbi.position = _agiz + Vector3(0, 0, c - (hb if _harbi_yuva != Vector3.INF else 0.0))
 		kab = b2 + c
 	silah.set_meta("tufek", [0.0, kab, on])
 	if kisi.get_node_or_null("GDeri") == null:      # modelsiz kişi: bebeğin kolları
