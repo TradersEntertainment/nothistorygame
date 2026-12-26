@@ -263,18 +263,29 @@ static func ters_sarik(p: Person) -> void:
 	var bas := sk.find_bone("Head")
 	if bas < 0:
 		return
-	# Yüzey: bacak ve kol dışında kalan köşelerin, ucun ineceği dar şeritteki en öndeki noktası (model +x'e bakar, boyu 1)
-	var z0 := 0.036
+	# Yüzey: bacak ve kol dışında kalan köşelerin, ucun ineceği dar şeritteki en öndeki noktası (model +x'e bakar, boyu 1).
+	# Uç şakaktan iner, gözü kapatmaz
+	var z0 := 0.047
 	var kat := {}
+	var bez: Material = null      # sarığın kendi kumaşı: aynı boya, aynı ışık (düz, soğuk beyaz şerit karton gibi duruyordu)
+	var uv0 := Vector2.ZERO
+	var en_on := Vector2(-1.0, 0.0)
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin == null or mi.mesh == null:
 			continue
 		for yz in mi.mesh.get_surface_count():
-			var v: PackedVector3Array = mi.mesh.surface_get_arrays(yz)[Mesh.ARRAY_VERTEX]
-			for q: Vector3 in v:
+			var ar := mi.mesh.surface_get_arrays(yz)
+			var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV] if ar[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+			for n in v.size():
+				var q := v[n]
 				if q.y > 0.66 and absf(q.z - z0) < 0.016 and q.x > 0.0:
 					var k := int(q.y * 50.0)
 					kat[k] = maxf(float(kat.get(k, 0.0)), q.x)
+				if q.y > 0.93 and q.x > 0.0 and absf(q.z - z0) < 0.02 and q.x > en_on.x and uv.size() > n:
+					en_on = Vector2(q.x, q.y)
+					uv0 = uv[n]
+					bez = mi.get_active_material(yz)
 	if kat.is_empty():
 		return
 	var ust: int = kat.keys().max()
@@ -283,27 +294,37 @@ static func ters_sarik(p: Person) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var once: Array = []
 	var x := 0.0
-	for i in 15:
-		var y := y0 - i * 0.0165
+	const SUT := 9
+	for i in 13:
+		var y := y0 - i * 0.0135
 		var h := float(kat.get(int(y * 50.0), 0.0))
-		x = maxf(h + 0.006, x - 0.004)      # kaşın ve yanağın üstünden düz iner, içeri kıvrılmaz
-		var en := 0.017 + 0.005 * sin(i * 0.5) if i < 14 else 0.012
-		var kiv := 0.003 * sin(i * 1.3)
-		var sira := [Vector3(x - 0.004, y, z0 - en), Vector3(x + 0.004 + kiv, y - 0.002, z0 - en * 0.3), Vector3(x + 0.001 - kiv, y - 0.001, z0 + en * 0.35), Vector3(x + 0.003, y, z0 + en)]
+		x = maxf(h + 0.005, x - 0.0045)      # kaşın ve yanağın üstünden düz iner, içeri kıvrılmaz
+		var en := lerpf(0.0125, 0.0175, smoothstep(0.0, 8.0, i)) + 0.0015 * sin(i * 0.9)
+		var sira: Array = []
+		for j in SUT:
+			var u := float(j) / (SUT - 1) * 2.0 - 1.0
+			var kiv := 0.0032 * sin(u * 7.5 + i * 0.22) + 0.0012 * sin(u * 13.0 - i * 0.5)      # boyuna kumaş kıvrımları
+			var uc_y := 0.004 * sin(u * 5.0) if i == 12 else 0.0
+			sira.append([Vector3(x + kiv - 0.006 * u * u, y + uc_y, z0 + en * u + 0.002 * sin(i * 0.55)), uv0 + Vector2(u * 0.006, i * 0.0012)])
 		if not once.is_empty():
-			for j in 3:
-				for t: Vector3 in [once[j], sira[j], once[j + 1], once[j + 1], sira[j], sira[j + 1]]:
-					st.add_vertex(t)
+			for j in SUT - 1:
+				for t: Array in [once[j], sira[j], once[j + 1], once[j + 1], sira[j], sira[j + 1]]:
+					st.set_uv(t[1])
+					st.add_vertex(t[0])
 		once = sira
+	st.index()
 	st.generate_normals()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color("d9d0bd")
-	m.roughness = 0.95
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.generate_tangents()
+	if bez == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("b9ad96")
+		m.roughness = 0.95
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bez = m
 	var uc := MeshInstance3D.new()
 	uc.name = "TersSarikUcu"
 	uc.mesh = st.commit()
-	uc.material_override = m
+	uc.material_override = bez
 	var ba := BoneAttachment3D.new()
 	ba.name = "TersSarik"
 	ba.bone_name = "Head"

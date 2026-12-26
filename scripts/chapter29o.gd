@@ -901,6 +901,10 @@ func _climb() -> void:
 	hud.set_prompt("")
 	# "Önce bir kova yedim, sonra bir taş": küpeşteden sarkan adam iki eliyle tuttuğu kovayı dışarı devirir, su Tolga'nın yüzüne iner;
 	# ardından taşçının elinden çıkan taş kameranın önüne düşer
+	var bek := 0.0
+	while _kovaci != null and not is_instance_valid(_kova) and bek < 3.0:      # hızlı tırmanan: adam yerine varsın
+		await get_tree().process_frame
+		bek += get_process_delta_time()
 	_kova_bosalt()
 	await get_tree().create_timer(0.05 if Stage.fast() else 0.5, false).timeout
 	player.shake(0.8)
