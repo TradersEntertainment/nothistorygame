@@ -35,6 +35,7 @@ var _bos_t := 0.0
 # Dünya
 var _pl: Player
 var _pl_yer := Transform3D.IDENTITY
+var _pl_otur := Vector3.ZERO      # oyunun oturttuğu yer
 var _imp: Person
 var _bak: Node3D
 var _mm: MultiMesh
@@ -183,6 +184,7 @@ func _sahne_kur() -> void:
 	_pl_yer = _pl.global_transform
 	_pl.global_position = _kok.global_transform * Vector3(0, 0, 0.98)
 	_pl.velocity = Vector3.ZERO
+	_pl_otur = _pl.global_position
 	_pl.eye_height = 1.42
 	_avuc = _yer[2] + Vector3(0, 0.2, 0)
 
@@ -561,7 +563,8 @@ func _sahne_topla() -> void:
 	if _kok and is_instance_valid(_pl):
 		_pl.release_both()
 		_pl.eye_height = _pl.eye_rest
-		_pl.global_position = _pl_yer.origin
+		if _pl.global_position.distance_to(_pl_otur) < 2.5:      # bölüm oyuncuyu bu arada başka yere aldıysa geri çekilmez (eski sahnede kilitleniyordu)
+			_pl.global_position = _pl_yer.origin
 		_pl.camera.fov = float(GameState.settings.get("fov", 72.0))
 	super()
 

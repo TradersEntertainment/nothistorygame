@@ -560,6 +560,15 @@ class KapiKopru extends Node3D:
 					var alt := dy - md - 0.2
 					var ust := dy - rngt.randf_range(0.0, 0.025)
 					tag.kutu(Vector3((xa + xb) * 0.5, alt, z0k if side > 0.0 else z0k - dz), Vector3.RIGHT, Vector3.BACK, xb - xa, ust - alt, dz)   # aralıksız: yürüme yüzü tek parça (derzi doku verir)
+			# Ayağın katısı: sur kesiminin katısı yıkık ayağın basamaklarına döndü; sağlam ayağın üstünden yürüyen hendeğe düşüyordu
+			var ak := StaticBody3D.new()
+			var ac := CollisionShape3D.new()
+			var ab := BoxShape3D.new()
+			ab.size = Vector3(2.0 * half, md + 0.2, ay + 0.3)
+			ac.shape = ab
+			ak.add_child(ac)
+			ak.position = Vector3(0, dy - (md + 0.2) * 0.5, z_yaka + side * ay * 0.5)
+			saglam.add_child(ak)
 		tag.mesh_ekle(saglam, KULE._tas_mat(Color("a89878").darkened(0.1), 0), "Tas_KapiKopruAyak")
 		govde = StaticBody3D.new()
 		var cs := CollisionShape3D.new()

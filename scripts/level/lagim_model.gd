@@ -307,9 +307,8 @@ static func kapak(parent: Node3D, z: float, yon: float, en := 1.27, h := 2.47) -
 
 ## Kopan toprak parçası (yıkılan yüz, çöken tavan): kırık köşeli, toprak renkli
 static func topak(parent: Node3D, boy: Vector3, p: Vector3, koyu := 0.0) -> MeshInstance3D:
-	var ag := Moloz.taslar()
 	var m := MeshInstance3D.new()
-	m.mesh = ag[randi() % ag.size()]
+	m.mesh = Nature.rock(randi() % 5)      # yontma taş kalıbı kare kutu gibi duruyordu (21'deki toprağın örgüsü)
 	m.material_override = mat_topak(koyu)
 	m.scale = boy
 	parent.add_child(m)

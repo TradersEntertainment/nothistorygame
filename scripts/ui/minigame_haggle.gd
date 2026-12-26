@@ -46,6 +46,7 @@ var _bas_t: Array[float] = [0.0, 0.0, 0.0, 0.0]
 # Dünya
 var _pl: Player
 var _pl_yer := Transform3D.IDENTITY
+var _pl_otur := Vector3.ZERO      # oyunun oturttuğu yer
 var _kisi: Person
 var _kisi_bak: Node3D
 var _kopya := false
@@ -129,6 +130,7 @@ func _sahne_kur() -> void:
 	var yer := _yer_sec(_kisi.global_position, (_kisi.global_basis.z * Vector3(1, 0, 1)).normalized())
 	_pl.global_position = yer
 	_pl.velocity = Vector3.ZERO
+	_pl_otur = _pl.global_position
 	_uzak = maxf(1.2, Vector2(yer.x - _kisi.global_position.x, yer.z - _kisi.global_position.z).length())
 	_fov = clampf(rad_to_deg(2.0 * atan(0.88 / _uzak)), 30.0, 54.0)
 	_kisi.look_target = _pl
@@ -179,7 +181,8 @@ func _yer_sec(m: Vector3, on: Vector3) -> Vector3:
 func _sahne_topla() -> void:
 	if _kok and is_instance_valid(_pl):
 		_el_kaldir(_pl)
-		_pl.global_position = _pl_yer.origin
+		if _pl.global_position.distance_to(_pl_otur) < 2.5:      # bölüm oyuncuyu bu arada başka yere aldıysa geri çekilmez (eski sahnede kilitleniyordu)
+			_pl.global_position = _pl_yer.origin
 		_pl.camera.fov = float(GameState.settings.get("fov", 72.0))
 		if is_instance_valid(_kisi) and not _kopya:
 			_kisi.look_target = _kisi_bak

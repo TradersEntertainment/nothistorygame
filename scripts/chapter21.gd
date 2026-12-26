@@ -1486,7 +1486,7 @@ func _capture() -> void:
 			Stage.approach(gd, kasim.global_position, 0.7, 2.0, gd.global_transform.basis.x * (0.5 if k == 0 else -0.5))
 		await _w(0.9)
 		for gd: Person in _door_guards:
-			Stage.reach(gd, kasim.global_position + Vector3(0, 1.2, 0), 1.2)
+			Stage.reach(gd, kasim.global_position + Vector3(0, 1.2, 0), 1.2, true)      # boş eliyle (mızraklı el uzanıyordu)
 		_kapi_oynat(true)
 		await _w(0.9)
 		var ic := [CAP + Vector3(-1.75, 0, -2.45), CAP + Vector3(-1.75, 0, -3.45)]
