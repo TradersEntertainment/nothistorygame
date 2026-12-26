@@ -995,12 +995,7 @@ var _el_kanca: Node
 
 func _el_kancasi_kur() -> void:
 	_el_kanca = preload("res://scripts/player/el_atisi.gd").kur(player, func(m: Node3D) -> void:
-		var demir: StandardMaterial3D = preload("res://scripts/level/siper.gd")._dovme_demir().duplicate()      # elde yakından: çekiç izli dövme demir
-		demir.uv1_scale = Vector3.ONE * 9.0
-		demir.metallic = 0.4      # göğe değil bordaya bakan yüzü kapkara kalmasın
-		demir.rim_enabled = true      # koyu bordanın önünde kenarı seçilsin
-		demir.rim = 0.35
-		SeaBattle.demir_kanca(m, 0.8).material_override = demir
+		preload("res://scripts/level/kanca_demiri.gd").kur(m, {"olcek": 0.8})
 		Stage.rope(m, Vector3(0, -0.16, 0), Vector3(0.06, -0.62, 0.1), 0.04, 0.012, Color("b89a6a")), {"sap": [Vector3(0, -0.07, 0), Vector3.UP]})
 
 

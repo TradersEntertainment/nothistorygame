@@ -53,6 +53,11 @@ func _ready() -> void:
 		print("LIMANPARCA sarılı bez en alçak ", snappedf(dip - guv, 0.01), " m, ", dy.snapped(Vector3.ONE * 0.1), " seren ", sr.get_meta("seren"), " y ", snappedf(sr.position.y, 0.01))
 		if dip - guv < 2.2:
 			kusur.append("sarılı bez %.2f" % (dip - guv))
+	# Dövme demir kanca: kapalı, elle tutulur boyda
+	var kd: MeshInstance3D = load("res://scripts/level/kanca_demiri.gd").kur(self, {"olcek": 1.0})
+	var kb := kd.get_aabb().size
+	if kb.y < 0.4 or kb.y > 0.6 or kb.x < 0.2 or kb.x > 0.45:
+		kusur.append("kanca boyu %s" % kb)
 	# Kürek yeri: oturuş hangi yöne dönerse dönsün sap oturanın önünde, erişilecek yükseklikte
 	var tk := Node3D.new()
 	add_child(tk)
