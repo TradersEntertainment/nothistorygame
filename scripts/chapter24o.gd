@@ -397,7 +397,7 @@ func _run() -> void:
 			if not _dervis_yolda and (_eclipse_t < 20.0 or calmed.count(true) == 2):
 				_dervis_ugrar()
 		# Ay dönüyor: tehlike değil, dolan süre. Konuşurken ay da beklediğinden gösterge kalkar (askerin gözünün üstüne biniyordu)
-		hud.set_chase("" if _in_talk else tr("UI_CH24O_MOON") % maxi(0, int(ceil(_eclipse_t))), 1.0 - _eclipse_t / ECLIPSE_TIME, false, false)
+		hud.set_chase("" if _in_talk or _yuz_yuze() else tr("UI_CH24O_MOON") % maxi(0, int(ceil(_eclipse_t))), 1.0 - _eclipse_t / ECLIPSE_TIME, false, false)
 	while hud.is_talking() or _in_talk:
 		await get_tree().process_frame
 	phase = "moon_back"
@@ -816,6 +816,15 @@ func _talk(i: int) -> void:
 	Lore.scatter(self, "24o")
 	player.frozen = false
 	_update_objective()
+
+
+## Çorbasını içen asker hâlâ oyuncunun karşısında ayakta mı (ay göstergesi yüzünün önüne binmesin)
+func _yuz_yuze() -> bool:
+	for g: Array in groups:
+		var s := g[0] as Person
+		if is_instance_valid(s) and s.activity == "" and KASE.tutan(s) and s.global_position.distance_to(player.global_position) < 2.4:
+			return true
+	return false
 
 
 ## Ateş yatışır: ikinci ateşte önce bir taş atılır, sonra ikisi de oturur, kâse elden ele geçer
