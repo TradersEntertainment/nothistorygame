@@ -32,7 +32,7 @@ func _bayrak(ad: String, acik: bool) -> void:
 func _ab_adim() -> void:
 	var f := Engine.get_process_frames()
 	var ev := f / 24
-	var ad: String = BAYRAK[(ev / 12) % BAYRAK.size()]
+	var ad: String = secili[(ev / 4) % secili.size()]
 	if ev != _ev:
 		_bayrak("hepsi", true)
 		_ev = ev
@@ -57,6 +57,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--n="): n = int(a.substr(4))
 		if a == "--ab": ab = true
+		if a.begins_with("--bayrak="): secili = Array(a.substr(9).split(","))
 	Props.solid(self, Vector3(160, 0.2, 160), Vector3(0, -0.1, 0), Color("a89c88"))
 	var cam := Camera3D.new()
 	add_child(cam)
@@ -83,7 +84,7 @@ func _process(delta: float) -> void:
 		ks[i].talking = t > 6.0 and (i % 2 == 0 if n <= 10 else i % 12 == 0)
 	if ab and t > 8.0:
 		_ab_adim()
-		if t > 200.0 or Engine.get_process_frames() / 24 >= _ab_bit():
+		if Time.get_ticks_msec() > 205000 or Engine.get_process_frames() / 24 >= _ab_bit():      # koşu 240 sn'de kesilir
 			_ab_yaz()
 			OS.kill(OS.get_process_id())
 		return
@@ -103,3 +104,6 @@ func _ab_bit() -> int:
 	if _bit < 0:
 		_bit = Engine.get_process_frames() / 24 + BAYRAK.size() * 12
 	return _bit
+
+
+var secili: Array = BAYRAK      # --bayrak=hepsi,KLIP_GOVDE: yalnız bunlar (kalabalıkta süre yetmiyor)

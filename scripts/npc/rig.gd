@@ -5301,7 +5301,50 @@ var _yudumda := false
 var _yd_bas := Vector3.INF
 var _yd_kap := [Vector3.ZERO, 0.035, 0.09]      # kabın ortası (kabın yereli), yarıçapı, boyu
 
-func _yudum_olc(kap: Node3D) -> void:
+## Parmak ucundaki lokmanın yeri [dünya noktası, yüzün yönü, ağza varış 0-1]: GDeri._uc_tut eli buna koyar
+var yudum_uc: Array = []
+var yudum_yan := -1      # ağza giden el (0 sol, 1 sağ): GDeri dirseğini gövdenin dışında tutar
+var yudum_t := 0.0       # kalkışın neresinde (0-1)
+var yudum_q = null       # kalkışta modelin elinin dönüşü (iskelet uzayı); el tutuşa buradan döner
+var _yd_el: Array = []   # kalkışta modelin eli [avuç, parmak ucu] (kişinin yereli), son çizilen kareden
+var _yd_bekle := 0       # gizli kap için modelin eli okunana dek geçen adım
+var _yd_kare := 0
+const LOKMA_ON := 0.014      # lokmanın ortası dudaktan bu kadar önde
+const LOKMA_YAY := 0.12      # yolda el karnın önünden bu kadar açılır
+
+
+## Bu el başka bir işte mi: elinde eşya, kucağında yük, tuttuğu yer ya da çalışan kol (modelden okunur, kişiye göre kural yok)
+func _el_mesgul(side: int) -> bool:
+	if _el_dolu(side) or (owner != null and is_instance_valid(owner.get("_carried"))):
+		return true
+	if not (temas[side] as Array).is_empty() and Engine.get_process_frames() - int(temas[side][5]) <= 2:
+		return true
+	var gd := owner.get_node_or_null("GDeri") if owner != null else null
+	return gd != null and gd.has_method("el_mesgul") and gd.el_mesgul("l" if side == 0 else "r")
+
+
+## yeni: kap bu hareketle belirdi. İlk adımda görünür ve modelin elinin gerçekten durduğu yerden kalkar (bebeğin elinden başlayınca el bir
+## karede 60 cm sıçrıyordu)
+func _yudum_olc(kap: Node3D, solda := false, yeni := false) -> void:
+	yudum_uc = []
+	yudum_t = 0.0
+	yudum_q = null
+	yudum_yan = 0 if solda else 1
+	_yd_el = []
+	_yd_ag = []
+	_yd_bekle = 0
+	_yudumda = true
+	var agac := owner.get_tree() if is_instance_valid(owner) and owner.is_inside_tree() else null
+	if agac != null and not agac.process_frame.is_connected(_agiz_oku):
+		agac.process_frame.connect(_agiz_oku)
+	_yudum_kap(kap)
+	if yeni and is_instance_valid(kap) and agac != null and owner.has_node("GDeri"):
+		kap.visible = false
+		_yd_bekle = 3
+		hold_yokla()
+
+
+func _yudum_kap(kap: Node3D) -> void:
 	_yd_bas = Vector3.INF
 	_yd_kap = [Vector3.ZERO, 0.035, 0.09]
 	if not is_instance_valid(kap) or not kap.is_inside_tree():
@@ -5328,7 +5371,20 @@ func _agiz_oku() -> void:
 		var agac := Engine.get_main_loop() as SceneTree
 		if agac.process_frame.is_connected(_agiz_oku):
 			agac.process_frame.disconnect(_agiz_oku)
+		yudum_yan = -1
+		yudum_uc = []
 		return
+	if owner.get_tree().paused:
+		return
+	var gd := owner.get_node_or_null("GDeri")
+	if Engine.get_process_frames() - _yd_kare > 2:      # yudum bitti, kol iniyor: dirsek kendi yönüne yumuşak döner
+		yudum_t = move_toward(yudum_t, 0.0, 0.06)
+		yudum_uc = []      # eski ağız noktası elde kalan lokmayı çekmesin
+	if _yd_bekle > 0 and _yd_el.is_empty() and gd != null and gd.has_method("giyili") and gd.giyili():
+		var av: Array = gd.avuc("l" if yudum_yan == 0 else "r")
+		if av.size() > 1:
+			_yd_el = [owner.to_local(av[1]), owner.to_local((av[1] as Vector3) * 2.0 - (av[0] as Vector3))]
+			yudum_q = gd.el_donusu("l" if yudum_yan == 0 else "r")
 	var ay := _agiz_yeri()
 	_yd_ag = [owner.to_local(ay[0]), (owner.global_basis.inverse() * (ay[1] as Vector3)).normalized()]
 
@@ -5361,9 +5417,21 @@ func _yudum(t: float, solda: bool, kap: Node3D) -> void:
 	if kol == null or dirsek == null or head == null or not owner.is_inside_tree():
 		return
 	_yudumda = true
+	_yd_kare = Engine.get_process_frames()
+	if _yd_bekle > 0 and _yd_el.is_empty():      # modelin eli ancak çizilmiş kareden okunur (_agiz_oku, sonraki kare başı)
+		_yd_bekle -= 1
+		return
+	yudum_t = t
 	if _yd_bas == Vector3.INF:
 		_yd_bas = _em_bebek_el(dirsek)
 		_yd_bas = owner.to_local(_yd_bas)
+		if is_instance_valid(kap) and not kap.visible:
+			kap.visible = true
+			hold_yokla()
+			if not _yd_el.is_empty():
+				_yd_bas = _yd_el[1 if str(kap.get_meta("esya_tur", "")) == "lokma" else 0]
+		else:
+			yudum_q = null
 	# Ağız, çizilen son kareden: kare ortasında modelin iskeleti ham canlandırma pozundadır (ağız 20 cm yanda okunuyordu)
 	var agac := owner.get_tree()
 	if not agac.process_frame.is_connected(_agiz_oku):
@@ -5371,6 +5439,9 @@ func _yudum(t: float, solda: bool, kap: Node3D) -> void:
 		agac.process_frame.connect(_agiz_oku)
 	var ay: Array = [owner.to_global(_yd_ag[0]), owner.global_basis * (_yd_ag[1] as Vector3)] if not _yd_ag.is_empty() else [head.global_position + owner.global_basis * Vector3(0, -0.06, 0.13), owner.global_basis.z.normalized()]
 	var hedef: Vector3 = (ay[0] as Vector3) + (ay[1] as Vector3) * (float(_yd_kap[1]) + 0.005) - Vector3(0, float(_yd_kap[2]) * 0.5 - 0.012, 0)
+	if is_instance_valid(kap) and str(kap.get_meta("esya_tur", "")) == "lokma":
+		var ic := owner.to_local((ay[0] as Vector3) + (ay[1] as Vector3) * LOKMA_ON)
+		yudum_uc = [owner.to_global(_yd_bas.lerp(ic, t) + Vector3(0, 0, LOKMA_YAY * sin(PI * t))), ay[1], t]
 	var dik := body.global_basis.orthonormalized()
 	var pay := Vector3.ZERO      # kabın ortası avuçtan ne kadar ötedeyse el o kadar geride kalır
 	kol.set_meta("uzan_kay", Vector3.ZERO)
@@ -5396,8 +5467,13 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.parallel().tween_property(head, "rotation:x", 0.24, HAC_SN * 0.45).set_delay(HAC_SN * 0.2)
 		"sip", "sip_su", "eat" when YUDUM_YENI and (kind == "eat" or _held == null) and head != null and arm_r != null and elbow_r != null and not elbow_r.has_meta("bos_kol"):
 			# Sağ eli dolu olan (7'nin mızraklı nöbetçileri) sol eliyle içer; elinde içilen kap olan ondan
-			var solda := elbow_l != null and arm_l != null and _held == null and _el_dolu(1) and not _el_dolu(0) \
-					and not elbow_r.get_children().any(func(c: Node) -> bool: return c.has_meta("icilen"))
+			var icilen := elbow_r.get_children().any(func(c: Node) -> bool: return c.has_meta("icilen"))
+			var sag_dolu := _held == null and not icilen and _el_mesgul(1)
+			var solda := elbow_l != null and arm_l != null and sag_dolu and not _el_mesgul(0)
+			if sag_dolu and not solda:      # boş eli yok (sepet, sandık, kürek taşıyan): yalnız başını eğer; kolu göğsünün içinden geçiyordu
+				tw.tween_property(head, "rotation:x", 0.1, 0.3)
+				tw.tween_interval(0.5)
+				return true
 			var kap: Node3D = _hand_prop({"sip_su": "su", "eat": "bite"}.get(kind, "cup"), solda)
 			var bardak := kap
 			if kap == null:
@@ -5409,7 +5485,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.tween_property(head, "rotation:x", 0.1, 0.3)
 				tw.tween_interval(0.5)
 				return true
-			_yudum_olc(kap)
+			_yudum_olc(kap, solda, bardak != null)
 			if kind == "eat":      # iki lokma: el ağza gider, biraz iner, yine gider (yumruk çenenin 25 cm yanında kalıyordu)
 				tw.tween_method(_yudum.bind(solda, kap), 0.0, 1.0, 0.4)
 				tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.25)
