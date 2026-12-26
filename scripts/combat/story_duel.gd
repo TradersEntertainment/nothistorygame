@@ -75,7 +75,19 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 			hud.set_objective("%s · ⏱ %d" % [hedef, kalan])
 	var won: bool = st["won"]
 	var leaving: Array = []
-	if st["lost"]:
+	# "yenik" (Callable(Array[Duelist]), beklenir): yenilgiyi ya da dolan süreyi bölüm göz önünde oynatır (30o kulesi)
+	var yenik: Callable = opts.get("yenik", Callable())
+	if yenik.is_valid() and not won:
+		var ayakta: Array = duel.alive_enemies().duplicate()
+		if duel.active:
+			duel.stop()
+		await yenik.call(ayakta)
+		if WaveRunner.gone(scene):
+			return {"won": false, "hits_taken": duel.hits_taken, "parries": duel.parries, "kills": duel.kills, "time": t, "thrown": duel.thrown_off}
+		for d in ayakta:
+			if is_instance_valid(d):
+				_cekil(d, opts, leaving)
+	elif st["lost"]:
 		# Yenildi: oyuncu yere düşer; rakipler zafer narasıyla geri çekilir (hikâye durmaz)
 		player.down()
 		for d in duel.alive_enemies():

@@ -82,13 +82,16 @@ static func run(scene: Node3D, hud: Hud, player: Player, waves: Array, p_blade :
 		st["spawn"] = spawn_next
 		for d in list:
 			d.died.connect(spawn_next)
+		# "yenik" (Callable(Array[Duelist]), beklenir): yenilgiyi bölüm göz önünde oynatır (30o: rakip oyuncuyu surdan atar);
+		# oyuncu yere serilip kalkmaz, rakipler ondan sonra çekilir
+		var yenik: Callable = w.get("yenik", Callable())
 		var on_fin := func(won: bool) -> void:
 			st["won"] = won
 			st["lost"] = not won
 			# Yenilgi anı: Duel kılıcı kınına koyup durdu (stop); oyuncu da AYNI karede yere serilir. Eskiden down()
 			# ancak bir kare sonra (döngü uyanınca) çağrılıyordu: o kare kılıçsız, ayakta, rakipler saldırgan kalıyordu
 			# (26 hold_lose ARMAUDIT; denetim her 0,25 sn'de bir baktığından 3 koşuda 1 yakalıyordu)
-			if not won:
+			if not won and not yenik.is_valid():
 				player.down()
 		duel.finished.connect(on_fin)
 		duel.start(player, list, p_blade)
@@ -149,7 +152,12 @@ static func run(scene: Node3D, hud: Hud, player: Player, waves: Array, p_blade :
 		# Süre dolup oyuncu hâlâ ayaktaysa hat tutulmuştur (takılan rakip yüzünden kaybedilmez)
 		var won: bool = st["won"] or not st["lost"]
 		if st["lost"]:
-			player.down()
+			if yenik.is_valid():
+				await yenik.call(duel.alive_enemies())
+				if gone(scene):
+					return res
+			else:
+				player.down()
 		# Kalanlar geri çekilir (yenilgide de, süre dolunca da: hikâye durmaz); merdivende olan geri iner (gizlenir)
 		duel.reserve = 0
 		var leaving: Array = []

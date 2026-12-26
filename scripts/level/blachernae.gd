@@ -484,6 +484,7 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 				# Merdivenin önündeki sıranın (tırmanmayı bekleyenler) iki yanında: içlerine girmesinler
 				w.position = lad.position + Vector3((1.0 if k % 2 == 0 else -1.0) * rng.randf_range(0.75, 1.4), 0, 1.6 + k * 1.1)
 				w.rotation.y = PI
+				_bekleyen.append(w)
 				BattleExtras.overhead_shield(w, [Color("8a2a2a"), Color("2e4a7a"), Color("6a4a2a")][k], false, true)
 		x += rng.randf_range(9.0, 13.0)
 	# Ovada: hasır siperlerin ardında okçular (sura ateş eder), arkada mızraklı yedek bölükler ve meşaleler.
@@ -583,6 +584,7 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 	# x −44'ten kuzeyde (küçük x) arazi suyun altına iniyor
 	army.field = Rect2(-44.0, WALL_Z1 + 26.0, 164.0, 96.0)
 	army.engel = engel
+	_engel = engel
 	if world:
 		# Bölümün kendi zemini (x ±70, z 65,8'e dek) düz; ötesi dünyanın inip çıkan arazisi: ordu y 0'da kurulunca güney
 		# ucundakiler toprağa gömülü, kuzey ucundakiler havadaydı
@@ -784,6 +786,42 @@ func geri_cekil() -> void:
 	_cekiliyor = true
 	if is_instance_valid(_ordu):
 		_ordu.geri_cekil()
+	for i in _bekleyen.size():
+		_sira_kac(_bekleyen[i], 0.3 + 0.35 * (i % 3) + 0.25 * fmod(i * 0.618, 1.0))
+	_bekleyen.clear()
+
+
+var _bekleyen: Array[Person] = []      # yandaki merdivenlerin dibinde kalkanla sıra bekleyenler
+var _engel: Array = []                 # siper, ateş, yedek bölük (Rect2: x, z)
+
+
+## Boru çalınca sırasını bekleyen de kalkanıyla ordugâha koşar (herkes kaçarken merdivenin dibinde bekliyordu): siperlerin
+## arasındaki boşluktan geçer, yedeklerin önünde durup sura döner
+func _sira_kac(w: Person, bekle: float) -> void:
+	await get_tree().create_timer(bekle, false).timeout
+	if not is_instance_valid(w):
+		return
+	var a := w.position
+	var yan := 0.0
+	for k in 21:
+		yan = ceilf(k * 0.5) * 0.6 * (1.0 if k % 2 == 1 else -1.0)
+		var serit := Rect2(a.x + yan - 0.5, WALL_Z1 + 14.0, 1.0, 17.0)
+		if not _engel.any(func(r: Rect2) -> bool: return r.intersects(serit)):
+			break
+	var son := WALL_Z1 + 31.0 + randf_range(0.0, 3.0)
+	var tw := w.create_tween()
+	var hiz := randf_range(3.6, 4.6)
+	var p0 := a
+	for q: Vector3 in [Vector3(a.x + yan * 0.4, 0, WALL_Z1 + 8.0), Vector3(a.x + yan, 0, WALL_Z1 + 14.0), Vector3(a.x + yan, 0, son)]:
+		tw.tween_method(_yerde_yuru.bind(w, p0, q), 0.0, 1.0, maxf(0.1, Vector2(q.x - p0.x, q.z - p0.z).length() / hiz))
+		p0 = q
+	tw.tween_callback(func() -> void: w.face_toward(w.global_position + Vector3(0, 0, -5.0)))
+
+
+func _yerde_yuru(u: float, w: Node3D, a: Vector3, b: Vector3) -> void:
+	var p := a.lerp(b, u)
+	p.y = zemin_y(p.x, p.z)
+	w.position = p
 
 
 func _climber_pose(p: Person, act: String) -> void:

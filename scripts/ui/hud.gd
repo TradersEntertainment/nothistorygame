@@ -1292,6 +1292,11 @@ func set_qte(text: String) -> void:
 	_qte_yerles()
 
 
+## Ekranın ortasında "dur", "yana atla" gibi bir uyarı var mı (keşif kartı bekler)
+func uyari_acik() -> bool:
+	return _qte != null and _qte.visible
+
+
 ## 0.99.140: koyu zemin yazıyı sarar (900 px'lik sabit şerit kısa uyarıda boş kalıyordu); en çok 900 px, uzun uyarı iki
 ## satıra iner. Ortası ekranın ortasında, ortanın 120 px altında. Altyazı açıkken yazı küçülür ve kutu altyazının üst
 ## kenarına yaslanır (ikinci satırı altyazının altında kalıyordu).
@@ -1980,6 +1985,7 @@ func discovery_card(name_key: String, info_key: String, found: int, total: int) 
 	body.add_theme_font_size_override("font_size", 17)
 	body.add_theme_color_override("font_color", Color("3a2a1a"))
 	v.add_child(body)
+	p.modulate.a = 0.0      # yerine konana dek görünmez (ilk karede sol üstte hedefin üstünde beliriyordu)
 	add_child(p)
 	_disc_panel = p
 	Audio.sfx("paper_tear", -18.0, 1.6)

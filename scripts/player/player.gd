@@ -2203,7 +2203,7 @@ func down(telsiz := true) -> void:
 	if not is_inside_tree():
 		return
 	Audio.stinger("heart")
-	if not GameState.autotest:
+	if not GameState.autotest and not has_meta("yerde_kal"):      # surdan atılan ayılınca da yatar (30o)
 		var tw2 := create_tween()
 		tw2.tween_property(self, "eye_height", EYE, 0.8).set_trans(Tween.TRANS_SINE)
 	if hud and hud.has_method("fade_to"):

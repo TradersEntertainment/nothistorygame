@@ -1735,6 +1735,10 @@ func _discover() -> void:
 		return
 	if bool(_hud.get("cinematic")) or (_hud.has_method("is_talking") and _hud.is_talking()):
 		return
+	# Tırmanırken, dövüşürken ya da "dur, yana atla" uyarısı açıkken kart bekler: tehlikenin geldiği yeri örtüyordu
+	if _player.get("ladder") != null or _player.get("combat") == true or _player.get("is_down") == true \
+			or (_hud.has_method("uyari_acik") and _hud.uyari_acik()):
+		return
 	var l: Dictionary = _disc_queue.pop_front()
 	_hud.discovery_card(str(l.get("name_key", "")), str(l.get("info_key", "")), GameState.discovered.size(), landmarks.size())
 
