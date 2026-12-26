@@ -122,6 +122,7 @@ var _bag_list: VBoxContainer
 var _bag_strip: HBoxContainer
 var _held := 0
 var _held_label: Label
+var _held_kal := 0.0      # "Elde: …" satırının ekranda kalacağı süre
 var _signal_box: HBoxContainer
 var _signal_bars: Array[ColorRect] = []
 var _red_bar: Panel
@@ -344,6 +345,7 @@ func _ready() -> void:
 	ov.add_child(_legend)
 	_objective_box.visible = false
 	add_child(_objective_box)
+	_objective_box.resized.connect(_place_chase)      # seçenek satırı bir kare sonra boy verir: çubuk yine altına iner
 
 	# Altyazı (alt orta)
 	_sub_box = _panel()
@@ -386,6 +388,7 @@ func _ready() -> void:
 	sv.add_child(_sub_hint)
 	_sub_box.visible = false
 	add_child(_sub_box)
+	_sub_box.visibility_changed.connect(_qte_yerles)
 	_apply_sub_size()
 	GameState.settings_changed.connect(_apply_sub_size)
 
@@ -475,7 +478,7 @@ func _ready() -> void:
 	_keypad_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keypad_display.custom_minimum_size = Vector2(420, 90)
 	kv.add_child(_keypad_display)
-	var ipucu := _label(tr("UI_KEYPAD_HINT"), 14, Color(1, 1, 1, 0.6))
+	var ipucu := _label(tr("UI_KEYPAD_HINT") + " · " + tr("UI_KEYPAD_ESC"), 14, Color(1, 1, 1, 0.6))
 	ipucu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # tek satır kutuyu 650 birime açıyor, kutu sağa kayıyordu
 	ipucu.custom_minimum_size.x = 420.0
 	ipucu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -854,23 +857,17 @@ func _show_review_goal() -> void:
 	sb.content_margin_top = 10
 	sb.content_margin_bottom = 10
 	box.add_theme_stylebox_override("panel", sb)
-	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	box.offset_top = 96
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
 	l.text = (tr("UI_RV_GOAL") % [tr("UI_CH15_FINAL_" + str(g.get("final", "")).to_upper()), GameState.hedef_adimi()]).rstrip(" ·")      # adım boşsa yalnız final
 	l.add_theme_font_size_override("font_size", 20)
 	l.add_theme_color_override("font_color", Color("f2e6c9"))
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x > TOAST_W:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = TOAST_W
 	box.add_child(l)
-	add_child(box)
-	box.modulate.a = 0.0
-	var tw := _tw()
-	tw.tween_property(box, "modulate:a", 1.0, 0.5)
-	tw.tween_interval(9.0)
-	tw.tween_property(box, "modulate:a", 0.0, 0.8)
-	tw.tween_callback(box.queue_free)
+	# Bildirim sütununda durur: ortada "Elde: …" satırını ve uzun hedef kutusunun ucunu örtüyordu
+	kose_koy(box, 9.0)
 
 
 ## choices: seçimli görevlerde her seçenek ayrı renkte işaretlenir: [[hedef, ad], ...] (hedef Node3D, Vector3 ya da
@@ -1193,6 +1190,10 @@ func _process(delta: float) -> void:
 	_crosshair.modulate.a = move_toward(_crosshair.modulate.a, 0.0 if gizle else 1.0, delta * 6.0)
 	_istem_tick(delta)
 	_mini_bekle()
+	# "Elde: …" satırı eşya değişince okunacak kadar durur, sonra söner (bölüm boyunca sağ üstte asılı kalıyordu)
+	if _held_label != null and _held_label.is_visible_in_tree():
+		_held_kal -= delta
+		_held_label.self_modulate.a = move_toward(_held_label.self_modulate.a, 1.0 if _held_kal > 0.0 else 0.0, delta * (5.0 if _held_kal > 0.0 else 1.5))
 
 
 func set_cinematic(on: bool) -> void:
@@ -1276,15 +1277,20 @@ func set_qte(text: String) -> void:
 
 
 ## 0.99.140: koyu zemin yazıyı sarar (900 px'lik sabit şerit kısa uyarıda boş kalıyordu); en çok 900 px, uzun uyarı iki
-## satıra iner. Ortası ekranın ortasında, ortanın 120 px altında.
+## satıra iner. Ortası ekranın ortasında, ortanın 120 px altında. Altyazı açıkken yazı küçülür ve kutu altyazının üst
+## kenarına yaslanır (ikinci satırı altyazının altında kalıyordu).
 func _qte_yerles() -> void:
 	if _qte == null or _qte.text == "":
 		return
+	var soz := _sub_box.visible
+	if _qte_dar != soz:
+		_qte_dar = soz
+		_qte.add_theme_font_size_override("font_size", 28 if soz else 40)
 	var f := _qte.get_theme_font("font")
 	var fs := _qte.get_theme_font_size("font_size")
 	# HIZ: her kare aynı uyarıyı yazan bölümlerde ölçüm ve yerleşim, sonuç üst üste iki kez aynı çıkınca yinelenmez (ilk
 	# hesap kelime kaydırmanın eski genişliğiyle yapılabiliyor). Yazı, ekran boyu ya da kutu değişirse baştan
-	var girdi := [_qte.text, f, fs, get_viewport().get_visible_rect().size]
+	var girdi := [_qte.text, f, fs, get_viewport().get_visible_rect().size, _sub_box.position.y if soz else 0.0]
 	var once := [_qte.size, _qte.position, _qte.custom_minimum_size]
 	if girdi != _qte_girdi or once != _qte_cikti:
 		_qte_ayni = 0
@@ -1294,17 +1300,20 @@ func _qte_yerles() -> void:
 	for satir in _qte.text.split("\n"):
 		w = maxf(w, f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36.0 + 12.0)
 	w = minf(w, 900.0)
-	_qte.custom_minimum_size = Vector2(w, 60)
+	_qte.custom_minimum_size = Vector2(w, 44 if soz else 60)
 	_qte.size = Vector2(w, 0)
 	_qte.reset_size()
 	var c := get_viewport().get_visible_rect().size * 0.5
 	_qte.position = c + Vector2(-w * 0.5, 120)
+	if soz:
+		_qte.position.y = minf(_qte.position.y, _sub_box.position.y - _qte.size.y - 8.0)
 	_qte_cikti = [_qte.size, _qte.position, _qte.custom_minimum_size]
 	_qte_girdi = girdi
 	if _qte_cikti == once:
 		_qte_ayni += 1
 
 
+var _qte_dar := false      # altyazı açık: uyarı küçük yazıyla altyazının üstünde
 var _qte_girdi: Array = []
 var _qte_cikti: Array = []
 var _qte_ayni := 0
@@ -1330,8 +1339,10 @@ var chase_music := "chase"   # bölüm değiştirebilir (13: geri sayım, 16: ta
 var _chase_kacis := false     # çubuk kovalama/süre mi (true), kaynak mı (nefes, merak)
 
 
-## chase = false: kovalama değil, bir kaynak çubuğu (ör. nefes): müzik değişmez, dolu çubuk iyi (açık mavi),
-## azaldıkça turuncu ve kırmızı.
+## chase = false: kovalama değil, bir kaynak çubuğu (nefes, mum, kapının sağlamlığı): müzik değişmez, dolu çubuk iyi (açık
+## mavi), azaldıkça turuncu ve kırmızı.
+## chase = false, music = false: DOLAN İŞ çubuğu (çekiç, kazı, soğutma): müzik yok, renk hep açık mavi (kaynak renkleriyle işe
+## başlayan oyuncu kırmızı çubuk görüyordu).
 func set_chase(label_text: String, v: float, chase := true, music := true) -> void:
 	if label_text != "" and not _chase_box.visible:
 		_music_before_chase = ""
@@ -1348,6 +1359,8 @@ func set_chase(label_text: String, v: float, chase := true, music := true) -> vo
 	_chase_bar.size = Vector2(360.0 * clampf(v, 0.0, 1.0), 10)
 	if chase:
 		_chase_bar.color = Color("ff5a4a") if v > 0.6 else Color("ffb13b")
+	elif not music:
+		_chase_bar.color = Color("7cc8ff")
 	else:
 		_chase_bar.color = Color("7cc8ff") if v > 0.5 else (Color("ffb13b") if v > 0.25 else Color("ff5a4a"))
 	_chase_track.queue_redraw()
@@ -1583,6 +1596,7 @@ func set_held(i: int, item: String) -> void:
 		if _fade:
 			move_child(_held_label, _fade.get_index())      # karartmanın altında: siyah karede parlak kalıyordu
 		_relayout()
+	var eski := _held_label.text
 	if i < 0:
 		_held_label.text = GameState.tus_satiri("UI_HELD") % tr("UI_HELD_EMPTY")
 	else:
@@ -1591,6 +1605,8 @@ func set_held(i: int, item: String) -> void:
 		_held_label.text = GameState.tus_satiri("UI_HELD") % (tr(Items.name_key(item)) if item != "" else tr("UI_HELD_POCKET" if pocket else "UI_HELD_REMOTE"))
 		if not GameState.pad:       # kolda "eli boşalt" klavye tuşunu (X) göstermesin; kol düğmesi bağlanınca eklenecek
 			_held_label.text += "   " + tr("UI_HELD_FREE_HINT") % GameState.key_name("hands_free")
+	if _held_label.text != eski:
+		_held_kal = 7.0
 	_held_label.visible = _bag_strip.visible
 	_held_yer(get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720))
 	update_bag(GameState.bag)
@@ -1843,7 +1859,7 @@ func lore_page(id: String) -> void:
 	t.add_theme_color_override("font_color", Color("3a2412"))
 	v.add_child(t)
 	var body := Label.new()
-	body.text = tr(key)
+	body.text = _lore_yazi(key)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(430, 0)
 	body.add_theme_font_size_override("font_size", 17)
@@ -1857,6 +1873,8 @@ func lore_page(id: String) -> void:
 		return
 	var vp := get_viewport().get_visible_rect().size
 	p.position = Vector2(vp.x - p.size.x - 24, vp.y * 0.62 - p.size.y)     # sağda: soldaki konuşanı örtüyordu
+	if get_children().any(func(c: Node) -> bool: return c is GunDrill):      # top başında sağda iş listesi var: kart hedefin altında, solda
+		p.position = Vector2(24, vp.y * 0.18)
 	p.modulate.a = 0.0
 	var tw := _tw()
 	tw.tween_property(p, "modulate:a", 1.0, 0.3)
@@ -1901,7 +1919,7 @@ func discovery_card(name_key: String, info_key: String, found: int, total: int) 
 	t.add_theme_color_override("font_color", Color("3a2412"))
 	v.add_child(t)
 	var body := Label.new()
-	body.text = tr(info_key)
+	body.text = _lore_yazi(info_key)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.custom_minimum_size = Vector2(460, 0)
@@ -1915,13 +1933,32 @@ func discovery_card(name_key: String, info_key: String, found: int, total: int) 
 	if not is_instance_valid(p) or not is_inside_tree():
 		return
 	var vp := get_viewport().get_visible_rect().size
-	p.position = Vector2((vp.x - p.size.x) * 0.5, 70.0)
+	p.position = Vector2((vp.x - p.size.x) * 0.5, _ust_bos((vp.x - p.size.x) * 0.5, p.size.x))
+	if p.position.y > vp.y * 0.33:      # sağdaki bildirimler kartı ekranın ortasına itiyorsa sola, hedef kutusunun altına konur
+		p.position = Vector2(24.0, _ust_bos(24.0, p.size.x))
 	p.modulate.a = 0.0
 	var tw := _tw()
 	tw.tween_property(p, "modulate:a", 1.0, 0.4)
 	tw.tween_interval(0.05 if _fast() else 7.0)
 	tw.tween_property(p, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(p.queue_free)
+
+
+## Tarih Defteri yazısı: düzeltilmiş hâli varsa o (strings.csv'de var olan satır ezilmez, yanına "_V2" eklenir)
+func _lore_yazi(key: String) -> String:
+	var yeni := tr(key + "_V2")
+	return yeni if yeni != key + "_V2" else tr(key)
+
+
+## Üstte ortaya konan kartın yüksekliği: aynı sütundaki hedef kutusu, sayaç çubuğu, "Elde: …" satırı ve bildirimlerin altı
+func _ust_bos(x: float, en: float) -> float:
+	var y := 70.0
+	for c: Control in [_objective_box, _held_label, _chase_box] + _toasts:
+		if is_instance_valid(c) and c.visible and c.modulate.a > 0.05:
+			var k := Rect2(c.position, c.get_combined_minimum_size().max(c.size))
+			if k.position.x < x + en and k.end.x > x:
+				y = maxf(y, k.end.y + 8.0)
+	return y
 
 
 ## Başarım açıldı: altın rozet (görev rozetinin biraz altında), mühür sesi.
@@ -1950,18 +1987,20 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 		move_child(p, _fade.get_index())      # bildirim karartmanın altında kalır (siyah karede parlak duruyordu)
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	# Alt alta: iki satırlık bildirim bir sonrakinin üstüne binmesin
-	var y := _toast_y()
 	_toasts.append(p)
 	p.tree_exited.connect(func(): _toasts.erase(p))
 	if not is_inside_tree():
 		return
-	p.position = Vector2(get_viewport().get_visible_rect().size.x - 40, y)
 	p.modulate.a = 0.0          # boyutu ölçülene dek görünmez (ilk karede sağ kenarda "Ce" diye kesik görünüyordu)
-	await get_tree().process_frame
-	# Sahne bu karede değiştiyse HUD ağaçtan çıkmıştır (viewport yok): bildirim sessizce düşer
-	if not is_inside_tree() or not is_instance_valid(p):
-		return
-	p.position.x = get_viewport().get_visible_rect().size.x - p.size.x - 24
+	for i in 2:                 # satırlara bölünen yazının boyu ikinci karede bellidir
+		await get_tree().process_frame
+		# Sahne bu karede değiştiyse HUD ağaçtan çıkmıştır (viewport yok): bildirim sessizce düşer
+		if not is_inside_tree() or not is_instance_valid(p):
+			return
+	p.reset_size()
+	var y := _toast_y(p)
+	p.set_meta("ust", y)
+	p.position = Vector2(get_viewport().get_visible_rect().size.x - p.size.x - 24, y)
 	# Açık çantanın üstüne binmesin: çantanın soluna
 	if _bag_box.visible and p.get_global_rect().intersects(_bag_box.get_global_rect()):
 		p.position.x = maxf(24.0, _bag_box.position.x - p.size.x - 16.0)
@@ -1973,23 +2012,32 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 	tw.tween_callback(p.queue_free)
 
 
-## Bildirim sütununda sıradaki boş yer
-func _toast_y() -> float:
+## Bildirim sütununda p'nin yeri: "Elde: …" satırının (Nihat'ta sağ üstteki göstergelerin), ekranda duran önceki bildirimlerin
+## ve açık Tarih Defteri kartının altı. Duran bildirimin gerçek yerine bakılır: üstteki sönünce yenisi, altta kalanın üstüne biniyordu
+func _toast_y(p: Control) -> float:
 	var y := 90.0
+	if meters != null and meters.visible:
+		y = meters.position.y + (152.0 if meters.persuade >= 0.0 else 82.0) + 10.0
+	elif _held_label != null and _held_label.visible and not dovus:
+		y = _held_label.position.y + _held_label.size.y + 6.0
 	for t in _toasts:
+		if t == p:
+			break
 		if is_instance_valid(t):
-			y += t.get_combined_minimum_size().y + 8.0 + float(t.get_meta("pay", 0.0))
+			y = maxf(y, float(t.get_meta("ust", y)) + t.get_combined_minimum_size().y + 8.0)
+	if is_instance_valid(_lore_panel) and _lore_panel.visible and not _lore_panel.is_queued_for_deletion():
+		var d := _lore_panel.get_global_rect()
+		if y < d.end.y and y + p.get_combined_minimum_size().y > d.position.y:
+			y = d.end.y + 8.0
 	return y
 
 
 ## Hazır bir kartı bildirim sütununa koyar (Siege.kose_karti): sonradan gelen rozetler altına dizilir, süresi dolunca sağa
-## çekilir. Üstünde "Elde: …" satırına pay bırakır.
+## çekilir.
 func kose_koy(p: Control, seconds: float) -> void:
 	add_child(p)
 	if _fade:
 		move_child(p, _fade.get_index())
-	var y := _toast_y() + (22.0 if _toasts.is_empty() else 0.0)
-	p.set_meta("pay", 22.0 if _toasts.is_empty() else 0.0)
 	_toasts.append(p)
 	p.tree_exited.connect(func(): _toasts.erase(p))
 	p.modulate.a = 0.0
@@ -1998,6 +2046,8 @@ func kose_koy(p: Control, seconds: float) -> void:
 	if not is_inside_tree() or not is_instance_valid(p):
 		return
 	p.reset_size()
+	var y := _toast_y(p)
+	p.set_meta("ust", y)
 	var x := get_viewport().get_visible_rect().size.x - p.size.x - 24.0
 	p.position = Vector2(x + 60.0, y)
 	var tw := p.create_tween()
@@ -2311,6 +2361,11 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	# sesini kesiyor, altyazısını karıştırıyordu (ses denetimi: 20'de Giustiniani, 39O'da kasabalı). En çok 30 sn.
 	var queued := 0.0
 	while line_open and queued < 30.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			queued += get_process_delta_time()
+	# "Hemen söyle" denen uyarı iki satırın arasına girer (bark)
+	while _acil > 0 and not line_open and queued < 30.0:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			queued += get_process_delta_time()
@@ -3672,6 +3727,8 @@ func voice_stream(text_key: String) -> AudioStream:
 
 ## Söylenmeden atılan ayak üstü söz ses denetiminde yazılır (--audioaudit): hikâyenin tek açıklaması olan söz kaybolmasın
 func _bark_atildi(anahtar: String, neden: String) -> void:
+	if GameState.pace:
+		print("PACE drop t=%.1f key=%s %s" % [_pace_now(), anahtar, neden])      # film koşularında (izle.sh) da görünür
 	var ad := GameState.get_node_or_null("AudioAudit") as AudioAudit
 	if ad:
 		ad._report("drop_line", anahtar, neden)
@@ -3680,32 +3737,47 @@ func _bark_atildi(anahtar: String, neden: String) -> void:
 ## Engellemeyen replik: kendi kendine kaybolur (eşya yorumları gibi).
 ## interrupt = true: çalan sözü bekleme, hemen söyle (çığlık, darbe anı).
 func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := false) -> void:
-	if get_tree().paused:
-		return      # menü açıkken ayak üstü söz sesi menünün arkasında çalmasın (Audio.hold yalnız açılışta durdurur)
 	# Önceki ayak üstü sözün sesi sürüyorsa onu kesmez, bitince söylenir (eskiden aynı karede gelen iki söz birbirini
-	# kesiyordu: asker uyarısı + Tolga, telsizin iki satırı). En çok 8 sn beklenir; sonra yine de söylenir.
-	# Arka planda konuşma (say_chain) sürerken de o anki repliği kesmez: replik bitince söylenir (en çok 20 sn).
+	# kesiyordu: asker uyarısı + Tolga, telsizin iki satırı). Arka planda konuşma (say_chain) sürerken de o anki repliği
+	# kesmez: replik bitince söylenir. Menü açıkken de bekler (o an istenen söz hiç söylenmiyordu).
 	# Tek kapı: iki ayrı bekleme döngüsü, sırada bekleyen birkaç sözü aynı karede birlikte bırakıyordu; hepsi art arda
 	# çalıp birbirini ilk saniyede kesiyordu (ses denetimi: 33O'da on söz zincirleme kesiliyordu)
 	# Sırada bir replik bekliyorsa ayak üstü söz ona yol verir (5'te art arda alınan parçaların sözleri Hikmet'in
-	# repliğini 8 sn bekletip sonunda biri yarıda kesiliyordu); 6 sn'den uzun bekleyen söz bayattır, söylenmez
+	# repliğini 8 sn bekletip sonunda biri yarıda kesiliyordu)
+	# "Hemen söyle" (interrupt): konuşma zincirinin bitmesini değil, yalnız o anki satırı bekler, iki satırın arasına girer
+	# (say() ona yol verir). Zincirin sonunda birlikte bırakılıp birbirini kesen ya da bayat gelen uyarı kalmaz.
 	var gen := _cut_gen
+	var evre := _bark_evre()
+	var sokak := text_key != "" and (_bark_srcs.has(text_key) or _bark_srcs.has(GameState.line_variant(text_key)))
+	if not sokak:
+		_bark_sira += 1
+	var sira := _bark_sira
+	var sinir := 9.0 if interrupt else (6.0 if sokak else 20.0)      # seslendirilmiş bir satır 7-8 sn sürebiliyor
 	var waited := 0.0
+	var acil := false
 	while true:
-		var voice_busy := not interrupt and not _fast() and ((_bark_busy and _voice.playing) or _say_waiting > 0) and waited < 8.0
+		var voice_busy := not _fast() and ((_bark_busy and _voice.playing and (not interrupt or waited > 0.0)) or (_say_waiting > 0 and not interrupt))
 		# Duraklatmada duran sesin playing'i false döner: sıradaki söz onu bitmiş sanıp menünün arkasında çalıyordu
-		if not (voice_busy or get_tree().paused or ((_chain_running > 0 or line_open) and waited < 20.0)):
+		if not (get_tree().paused or ((voice_busy or line_open or (_chain_running > 0 and not interrupt)) and waited <= sinir)):
 			break
+		if interrupt and line_open and not acil:
+			acil = true
+			_acil += 1
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return      # beklerken sahne değişti (HUD ağaçtan çıktı): söz bayat, her karede get_tree() hatası verirdi
 		if not get_tree().paused:
 			waited += get_process_delta_time()
+	if acil:
+		_acil -= 1
 	if gen != _cut_gen:
 		return      # beklerken ses olayla kesildi (suya çarpma vb.): bayat söz söylenmez
-	if waited > 6.0 and not interrupt:
+	# Uzun bekleyen söz, anı geçtiyse söylenmez: "anteni aldın" sözü parça çoktan saklandıktan sonra gelmesin. Aynı hedef
+	# sürüyorsa ve ardından yeni söz istenmediyse hâlâ yerindedir, sırası gelince söylenir (eskiden 6 sn'yi geçen her söz
+	# sessizce atılıyordu: 35O'da konvoyun geldiği hiç duyulmuyordu)
+	if waited > sinir or (waited > 6.0 and (sira != _bark_sira or evre != _bark_evre())):
 		_bark_atildi(text_key, "bekleme=%.1f" % waited)
-		return      # an geçti: "anteni aldın" sözü parça çoktan saklandıktan sonra gelmesin
+		return
 	if interrupt and _voice.playing:
 		AudioAudit.cut_ok_until = Time.get_ticks_msec() + 400     # çığlık, darbe: bilerek keser
 	if line_open:
@@ -3747,6 +3819,18 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 ## Ayak üstü sözün sesi çalarken bekler (en çok max_s; menüde sayılmaz). Otomatik testte beklemez.
 ## Menü, harita, foto kipi açıkken dönmez: duran sesin playing'i false'tur; söz bitmiş sayılıyor, ardından istenen
 ## sözleri de bark menü açık diye atıyordu (33o'nun sıralı sözleri).
+var _acil := 0                        # satır arasını bekleyen "hemen söyle" sözü sayısı (say ona yol verir)
+var _bark_sira := 0                   # istenen ayak üstü sözlerin (sokaktakiler dışında) sayacı: ardından yenisi geldi mi
+
+
+## Sözün istendiği an sürüyor mu: hedef yazısı (sayıları dışında) aynı mı
+func _bark_evre() -> String:
+	var t := _hedef_ham
+	for d in "0123456789":
+		t = t.replace(d, "")
+	return t
+
+
 var _bark_busy := false
 var _say_waiting := 0                 # ayak üstü sözün bitmesini bekleyen replik sayısı (bark ona yol verir)
 var _cut_gen := 0
@@ -4065,6 +4149,11 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("pause"):
 			return       # duraklatma menüsü açılabilsin (kolda Start; menü açıkken tıklama ve A menünündür)
 		_type_hits += 1
+		get_viewport().set_input_as_handled()
+		return
+	if _keypad_active and event.is_action_pressed("pause"):
+		_keypad_value = ""      # Esc / Start: vazgeç (bölüm "" değerini geri çekilme sayar)
+		_keypad_active = false
 		get_viewport().set_input_as_handled()
 		return
 	if _keypad_active and (event is InputEventJoypadButton or event is InputEventJoypadMotion):
@@ -4985,6 +5074,9 @@ func _set_paused(on: bool) -> void:
 		Audio.hold(true)
 		var odak := get_viewport().gui_get_focus_owner()
 		_mouse_before_pause = Input.mouse_mode
+		# Ağır çekimde açılan menü olağan hızda çalışır, kapanınca ağır çekim kaldığı yerden sürer (hız 1'e dönüyordu)
+		var hiz := Engine.time_scale
+		Engine.time_scale = 1.0
 		Audio.sfx("menu_open", -8.0)
 		var m := GameMenu.new("pause")
 		m.title_font = _title_font
@@ -4995,6 +5087,7 @@ func _set_paused(on: bool) -> void:
 			_menu = null
 			m.free()
 			get_tree().paused = false
+			Engine.time_scale = hiz
 			Audio.hold(false)
 			return
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -5006,8 +5099,9 @@ func _set_paused(on: bool) -> void:
 		get_tree().paused = false
 		_unpaused_frame = Engine.get_process_frames()
 		Audio.hold(false)
-		Engine.time_scale = 1.0
 		var action: String = res[0]
+		if action in ["resume", "photo", "bug", "yol_bas", "yol_gec"]:
+			Engine.time_scale = hiz
 		var arg: int = res[1]
 		match action:
 			"resume":
@@ -5047,6 +5141,7 @@ func _set_paused(on: bool) -> void:
 			"quit":
 				if not await GameState.quit_game():
 					_odak_ver(odak)         # soru kartı odağı almıştı
+					Engine.time_scale = hiz
 					_set_paused(true)       # Geri: duraklatma menüsü yeniden açılır
 
 

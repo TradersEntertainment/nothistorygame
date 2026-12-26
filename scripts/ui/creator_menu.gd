@@ -121,8 +121,8 @@ func _ready() -> void:
 		var list := Siege.chapters(sd)
 		var c := C_BYZ if sd == "B" else C_OTT
 		var sub := tr("UI_DEV_RANGE") % [str(Siege.NUMBER_BASE + 1), str(Siege.NUMBER_BASE + list.size())] + "  ·  " + \
-			tr("UI_DEV_PAGES") % list.size() + "  ·  " + tr("SIEGE_DATE_%d" % list[0]).split(",")[0] + " – " + \
-			tr("SIEGE_DATE_%d" % list[-1]).split(",")[0]
+			tr("UI_DEV_PAGES") % list.size() + "  ·  " + Siege.sayfa_yazi("SIEGE_DATE", list[0], sd).split(",")[0] + " – " + \
+			Siege.sayfa_yazi("SIEGE_DATE", list[-1], sd).split(",")[0]
 		g = _section("siege_" + sd, tr("UI_DEV_SIEGE_" + sd), sub, c)
 		if sd == "B":
 			_card(g, {"scene": Siege.PROLOGUE, "setup": {"siege": "", "bureau": true}, "no": "§", "title": tr("UI_DEV_BUREAU_T"),
@@ -352,7 +352,7 @@ func _siege_card(grid: HFlowContainer, ch: int, side: String, color: Color) -> v
 	if sub == "":
 		sub = String(t[1])
 	_card(grid, {"scene": scene, "setup": {"siege": side}, "no": str(Siege.number_of(ch, side)), "title": t[0],
-		"sub": sub, "date": tr("SIEGE_DATE_%d" % ch), "cover": _cover_for(base), "color": color, "section": "siege_" + side})
+		"sub": sub, "date": Siege.sayfa_yazi("SIEGE_DATE", ch, side), "cover": _cover_for(base), "color": color, "section": "siege_" + side})
 
 
 ## Bölümün yeri: açılış kartının alt satırının ortası (tarih · YER · saat)

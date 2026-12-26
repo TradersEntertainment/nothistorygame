@@ -199,11 +199,15 @@ static func fill_number(text: String, scene := "") -> String:
 		text = text.replace("{N%d}" % k, str(number_of(k)))
 	if not text.contains("{N}"):
 		return text
-	if scene == "":
+	var scene_bos := scene == ""
+	if scene_bos:
 		var tree := Engine.get_main_loop() as SceneTree
 		if tree and tree.current_scene:
 			scene = tree.current_scene.scene_file_path
 	var n := number(scene)
+	if n <= 0 and scene_bos:      # bölüm ağaçta ama henüz "geçerli sahne" değil (film ve kapak koşuları): kartta numara boş kalıyordu
+		for c in (Engine.get_main_loop() as SceneTree).root.get_children():
+			n = maxi(n, number(c.scene_file_path))
 	return text.replace("{N}", str(n) if n > 0 else "")
 
 
@@ -245,9 +249,24 @@ static func tutuklu() -> bool:
 	return String(GameState.flags.get("bureau_from", "")) == "arrest"
 
 
+## Sayfanın tarihi ("SIEGE_DATE") ya da olayı ("SIEGE_EV"): iki taraf aynı günü ayrı yaşar (20 surda gece, topun başında
+## gündüzdür; 25'te Ayasofya'daki ayini yalnız Bizans tarafı görür). Tarafın kendi satırı varsa o, yoksa ortak satır.
+static func sayfa_yazi(on_ek: String, ch: int, taraf := "") -> String:
+	var ortak := "%s_%d" % [on_ek, ch]
+	var kendi := ortak + (taraf if taraf != "" else side())
+	var t := String(TranslationServer.translate(kendi))
+	return t if t != kendi else String(TranslationServer.translate(ortak))
+
+
+## Dosyadaki sayfa hangi taraftan yazıldı (eski kayıtta yazmaz: kaza sayfası karşı tarafın, ötekiler evin)
+static func _sayfa_tarafi(d: Dictionary) -> String:
+	var ev := home_side()
+	return String(d.get("taraf", ("O" if ev == "B" else "B") if d.get("captive", false) else ev))
+
+
 ## Sayfanın tarihi, girdabın sayacı için ("28 Nisan 1453, gece" → "28 NİSAN 1453").
 static func date_label(ch: int) -> String:
-	return upper(String(TranslationServer.translate("SIEGE_DATE_%d" % ch)).split(",")[0].strip_edges())
+	return upper(sayfa_yazi("SIEGE_DATE", ch).split(",")[0].strip_edges())
 
 
 ## Şimdi oynanan sayfanın tarihi (girdabın çıkış yazısı); kuşatma sayfası değilse "" (Büro'dan çıkışta asansör kendi
@@ -411,7 +430,7 @@ static func resolve(held: bool) -> String:
 ## Dosyaya sayfa: fotoğraf yolu (yoksa ""), Tolga'nın notu (çeviri anahtarı).
 static func record(ch: int, photo: String, note_key: String) -> void:
 	var d: Dictionary = GameState.flags.get("dossier", {})
-	d[str(ch)] = {"photo": photo, "note": note_key}
+	d[str(ch)] = {"photo": photo, "note": note_key, "taraf": side()}
 	if captive(ch):
 		d[str(ch)]["captive"] = true          # kaza rotası: sayfa karşı tarafta, esirken yazıldı
 	GameState.flags["dossier"] = d
@@ -457,7 +476,7 @@ static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
 	col.add_theme_constant_override("separation", 6)
 	kart.add_child(col)
 	if ch > 0:
-		col.add_child(_l("%s  ·  %d / %d" % [hud.tr("SIEGE_DATE_%d" % ch), index_of(ch), page_total()], 14, Color("7a6f60")))
+		col.add_child(_l("%s  ·  %d / %d" % [sayfa_yazi("SIEGE_DATE", ch, _sayfa_tarafi(d)), index_of(ch), page_total()], 14, Color("7a6f60")))
 	if metin != "":
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
@@ -486,7 +505,7 @@ static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
 	Audio.sfx("stamp", -10.0)
 
 
-## Hasar Tespit Tutanağı: kâğıt sayfa, fotoğraf, not ve "KAYNAK" damgası. Etkileşim tuşuyla ya da 7 sn sonra kapanır.
+## Hasar Tespit Tutanağı: kâğıt sayfa, fotoğraf, not ve "KAYNAK" damgası. İlerleme tuşuyla (E, Boşluk, tık) ya da 7 sn sonra kapanır.
 static func show_page(hud: Hud, ch: int) -> void:
 	# Açık dünya: oyuncu sıradaki göreve kendisi gidecekse kâğıt ekranı kaplamaz
 	var sahne := hud.get_parent()
@@ -525,18 +544,25 @@ static func show_page(hud: Hud, ch: int) -> void:
 	var tw := hud.create_tween()
 	tw.tween_property(paper, "modulate:a", 1.0, 0.4)
 	await tw.finished
-	await hud.get_tree().create_timer(0.8).timeout
+	await hud.get_tree().create_timer(0.8, false).timeout
 	stamp.scale = Vector2.ONE * 2.2
 	var st := hud.create_tween().set_parallel()
 	st.tween_property(stamp, "modulate:a", 0.9, 0.12)
 	st.tween_property(stamp, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Audio.sfx("stamp", -2.0)
+	# E, Boşluk, Enter ya da tıklama geçer (altyazı ve kartlar gibi); o basış arkadaki işi başlatmaz. Menüde süre işlemez
 	var t := 0.0
+	hud.kart_bekliyor = true
 	while t < 7.0:
 		await hud.get_tree().process_frame
+		if not hud.is_inside_tree():
+			return
+		if hud.get_tree().paused:
+			continue
 		t += hud.get_process_delta_time()
-		if t > 1.2 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):
+		if hud._pressed("advance") and t > 1.2:
 			break
+	hud.kart_bekliyor = false
 	var out := hud.create_tween()
 	out.tween_property(root, "modulate:a", 0.0, 0.35)
 	await out.finished
@@ -576,8 +602,8 @@ static func kagit(hud: Hud, ch: int) -> PanelContainer:
 	col.add_child(head)
 	if d.get("captive", false):
 		col.add_child(_l(hud.tr("UI_SIEGE_CAPTIVE"), 15, Color("a8262f")))
-	col.add_child(_l(hud.tr("SIEGE_DATE_%d" % ch), 26, ink))
-	var olay := _l(hud.tr("SIEGE_EV_%d" % ch), 18, Color("4a4038"))
+	col.add_child(_l(sayfa_yazi("SIEGE_DATE", ch, _sayfa_tarafi(d)), 26, ink))
+	var olay := _l(sayfa_yazi("SIEGE_EV", ch, _sayfa_tarafi(d)), 18, Color("4a4038"))
 	olay.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # uzun olayda kâğıt ekrandan geniş oluyor, iki ucu kesiliyordu
 	olay.custom_minimum_size.x = 764.0
 	olay.size.x = 764.0
