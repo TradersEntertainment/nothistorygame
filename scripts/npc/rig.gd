@@ -5059,6 +5059,20 @@ func _yudum_olc(kap: Node3D) -> void:
 		_yd_kap = [kutu.get_center(), clampf(minf(kutu.size.x, kutu.size.z) * 0.5 * olc, 0.02, 0.1), clampf(kutu.size.y * olc, 0.03, 0.2)]
 
 
+var _yd_ag: Array = []
+
+
+## Kare başı: önceki karenin çizilmiş ağzı (kişinin yereli); yudum bitince kendini söker
+func _agiz_oku() -> void:
+	if not is_instance_valid(owner) or not owner.is_inside_tree() or not _yudumda:
+		var agac := Engine.get_main_loop() as SceneTree
+		if agac.process_frame.is_connected(_agiz_oku):
+			agac.process_frame.disconnect(_agiz_oku)
+		return
+	var ay := _agiz_yeri()
+	_yd_ag = [owner.to_local(ay[0]), (owner.global_basis.inverse() * (ay[1] as Vector3)).normalized()]
+
+
 ## [ağız, yüzün yönü] (dünya)
 func _agiz_yeri() -> Array:
 	var ileri := owner.global_basis.z.normalized()
@@ -5086,7 +5100,12 @@ func _yudum(t: float, solda: bool, kap: Node3D) -> void:
 	if _yd_bas == Vector3.INF:
 		_yd_bas = _em_bebek_el(dirsek)
 		_yd_bas = owner.to_local(_yd_bas)
-	var ay := _agiz_yeri()
+	# Ağız, çizilen son kareden: kare ortasında modelin iskeleti ham canlandırma pozundadır (ağız 20 cm yanda okunuyordu)
+	var agac := owner.get_tree()
+	if not agac.process_frame.is_connected(_agiz_oku):
+		_yd_ag = []
+		agac.process_frame.connect(_agiz_oku)
+	var ay: Array = [owner.to_global(_yd_ag[0]), owner.global_basis * (_yd_ag[1] as Vector3)] if not _yd_ag.is_empty() else [head.global_position + owner.global_basis * Vector3(0, -0.06, 0.13), owner.global_basis.z.normalized()]
 	var hedef: Vector3 = (ay[0] as Vector3) + (ay[1] as Vector3) * (float(_yd_kap[1]) + 0.005) - Vector3(0, float(_yd_kap[2]) * 0.5 - 0.012, 0)
 	var dik := body.global_basis.orthonormalized()
 	var pay := Vector3.ZERO      # kabın ortası avuçtan ne kadar ötedeyse el o kadar geride kalır
@@ -5111,18 +5130,31 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.tween_method(_hac, 0.0, 1.0, HAC_SN).set_trans(Tween.TRANS_LINEAR)
 			if head:
 				tw.parallel().tween_property(head, "rotation:x", 0.24, HAC_SN * 0.45).set_delay(HAC_SN * 0.2)
-		"sip", "sip_su" when YUDUM_YENI and head != null and arm_r != null and elbow_r != null and not elbow_r.has_meta("bos_kol"):
+		"sip", "sip_su", "eat" when YUDUM_YENI and head != null and arm_r != null and elbow_r != null and not elbow_r.has_meta("bos_kol"):
 			# Sağ eli dolu olan (7'nin mızraklı nöbetçileri) sol eliyle içer; elinde içilen kap olan ondan
 			var solda := elbow_l != null and arm_l != null and _held == null and _el_dolu(1) and not _el_dolu(0) \
 					and not elbow_r.get_children().any(func(c: Node) -> bool: return c.has_meta("icilen"))
-			var kap: Node3D = _hand_prop("su" if kind == "sip_su" else "cup", solda)
+			var kap: Node3D = _hand_prop({"sip_su": "su", "eat": "bite"}.get(kind, "cup"), solda)
 			var bardak := kap
 			if kap == null:
 				kap = _held
 			for c in elbow_r.get_children():
 				if kap == null and c is Node3D and c.has_meta("icilen"):
 					kap = c
+			if kap == null and _el_dolu(1) and not solda:      # iki eli de dolu: silahı ağzına götürmez
+				tw.tween_property(head, "rotation:x", 0.1, 0.3)
+				tw.tween_interval(0.5)
+				return true
 			_yudum_olc(kap)
+			if kind == "eat":      # iki lokma: el ağza gider, biraz iner, yine gider (yumruk çenenin 25 cm yanında kalıyordu)
+				tw.tween_method(_yudum.bind(solda, kap), 0.0, 1.0, 0.4)
+				tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.25)
+				tw.tween_method(_yudum.bind(solda, kap), 1.0, 0.6, 0.2)
+				tw.tween_method(_yudum.bind(solda, kap), 0.6, 1.0, 0.2)
+				tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.25)
+				if bardak:
+					tw.tween_callback(_prop_kaldir.bind(bardak))
+				return true
 			tw.tween_method(_yudum.bind(solda, kap), 0.0, 1.0, 0.5)
 			tw.tween_callback(Audio.sfx_at.bind("tea_sip", body, -10.0))
 			tw.tween_method(_yudum.bind(solda, kap), 1.0, 1.0, 0.75)
