@@ -146,7 +146,7 @@ func _process(delta: float) -> void:
 		_dum_done = beat
 		var cam := get_viewport().get_camera_3d()
 		if sound and cam and cam.global_position.distance_to(who.global_position) < 22.0:
-			Audio.sfx_at("drum_boom", who, -12.0)
+			Audio.sfx_at("davul", who, -7.0)
 	elif beat < 0 and _dum_done >= 0 and fmod(_t - float(DUM[_dum_done]) + CYCLE, CYCLE) > 0.3:
 		_dum_done = -1
 	# TEK: ince çubuk, kısık ve tiz
@@ -157,7 +157,7 @@ func _process(delta: float) -> void:
 	if tek >= 0 and tek != _tek_done and sound:
 		var kam := get_viewport().get_camera_3d()
 		if kam and kam.global_position.distance_to(who.global_position) < 22.0:
-			Audio.sfx_at("drum_boom", who, -21.0, 2.3)
+			Audio.sfx_at("trampet", who, -15.0)      # ince çubuk
 	_tek_done = tek
 
 

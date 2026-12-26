@@ -199,7 +199,7 @@ func _gez(g: Dictionary, delta: float) -> void:
 			p.emote("point" if q < 0.6 else "cheer")
 			var cam := get_viewport().get_camera_3d()
 			if q < 0.45 and cam and cam.global_position.distance_to(p.global_position) < 60.0:
-				Nisanci.ses_at(p, "war_cry", -12.0, _rng.randf_range(0.9, 1.05))
+				Nisanci.ses_at(p, "bagir", -5.5, _rng.randf_range(0.95, 1.02))
 		elif q < 0.5:
 			p.set_activity("crouch")
 		return

@@ -32,7 +32,7 @@ func al(p: Player) -> void:
 	var uc := Vector3(kb.size.z * 0.5 + 0.015, 0, 0)
 	p.avuclarla(EL_YER - uc + Vector3(0, -0.05, 0.03), EL_YER + uc + Vector3(0, -0.05, 0.03))
 	p.hiz_ver("takoz", 0.85)
-	Audio.sfx("land_pot", -10.0, 0.7)
+	Audio.sfx("al", -3.5, 0.90)
 
 
 ## Modelin kutusu (takozun kendi yerelinde)
@@ -63,7 +63,7 @@ func koy(host: Node, yer: Vector3, egim := 0.0, yaw := 0.0) -> void:
 	create_tween().tween_method(func(k: float) -> void:
 		global_position = a.lerp(yer, k) + Vector3(0, 0.15 * sin(PI * k), 0)
 		rotation = Vector3(egim * k, lerp_angle(y0, yaw, k), 0), 0.0, 1.0, 0.3)
-	Audio.sfx("land_pot", -6.0, 0.7)
+	Audio.sfx("kalas", 0.5, 0.90)
 
 
 func birak(host: Node, yer: Vector3) -> void:
@@ -71,7 +71,7 @@ func birak(host: Node, yer: Vector3) -> void:
 	var tw := create_tween().set_parallel()      # elden yere düşer (bir karede yere geçiyordu)
 	tw.tween_property(self, "global_position", yer, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "rotation", Vector3(0, 0.5, 0), 0.28)
-	tw.chain().tween_callback(func() -> void: Audio.sfx_at("land_pot", self, -4.0, 0.7))
+	tw.chain().tween_callback(func() -> void: Audio.sfx_at("kalas", self, 2.5, 0.90))
 
 
 ## Yük ipe geçince tekerin önünden çekilir

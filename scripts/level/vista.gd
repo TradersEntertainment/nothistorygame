@@ -88,7 +88,7 @@ func _view() -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_method(func(k: float): cam.global_transform = from.interpolate_with(to, k), 0.0, 1.0, 1.4)
 	await tw.finished
-	Audio.sfx("whoosh_fly", -14.0, 0.7)
+	Audio.sfx("esinti", -13.5, 0.90)
 	_hud.bark("SPK_TOLGA", line, 3.5)
 	# Bakışta yavaşça döner
 	var t2 := create_tween().set_trans(Tween.TRANS_SINE)

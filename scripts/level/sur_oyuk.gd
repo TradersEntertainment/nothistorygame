@@ -57,8 +57,8 @@ static func vur(host: Node3D, o: Dictionary, ek := {}) -> void:
 	var dis := ((a["yon"] as Vector3) * Vector3(1, 0, 1)).normalized()
 	ac(o)
 	var toz := float(a["toz"])
-	Audio.sfx("land_thud", -2.0, 0.5)
-	Audio.sfx("collapse", -7.0 - 5.0 * clampf(2.0 - toz, 0.0, 1.0), 1.1)
+	Audio.sfx_at("gulle_duvar", yer, -7.5, 0.82)
+	Audio.sfx_at("cokme", yer, -4.0 - 5.0 * clampf(2.0 - toz, 0.0, 1.0), 1.05, 10.0, 160.0)
 	Vfx.masonry(host, yer, 0.8 * toz, dis + Vector3(0, 0.8, 0))
 	Vfx.dust(host, yer + Vector3(0, 0.4, 0) - dis * 0.4, toz)
 	Vfx.dust(host, yer + Vector3.UP.cross(dis) * -1.6 + Vector3(0, -1.0, 0) + dis * 0.3, toz * 0.75)
@@ -94,7 +94,7 @@ static func tas_dok(host: Node3D, yer: Vector3, dis: Vector3, yari: float, n: in
 			else:
 				Vfx.dust(host, t.global_position, 0.4)
 				if randf() < 0.5:
-					Audio.sfx_at("land_thud", t, -12.0, randf_range(1.1, 1.5)))
+					Audio.sfx_at("tas", t, -16.5, randf_range(1.04, 1.18)))
 
 
 ## Kutuları elle verenler için. kutular: birim kutunun Transform3D'leri (ebeveynin uzayı) · dolu: duvarın dolu hacimleri (AABB):

@@ -1189,6 +1189,7 @@ func _kagni_kur(w: Node3D, donen: bool) -> bool:
 		return false
 	var dingil := Vector3(0, (KAGNI_TEKER_Y - ab.position.y) * s, 0)
 	w.set_meta("on_teker", Vector3(-ab.end.x * s * 0.85, 0.0, 0.0))
+	w.add_to_group("tekerli")      # yürürken tekerlek takırtısı (ses/is_sesi.gd)
 	w.set_meta("arka_dingil", dingil)
 	w.set_meta("halka", Vector3(0.62, (0.134 - ab.position.y) * s - 0.05, 0.35))
 	w.set_meta("ok_ucu", Vector3(0, (-0.112 - ab.position.y) * s + 0.1, (ab.end.z - KAGNI_TEKER_Z) * s))

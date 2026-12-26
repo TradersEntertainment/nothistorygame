@@ -147,7 +147,7 @@ func _spill() -> void:
 	var sc := player.get_tree().current_scene
 	if sc:
 		Vfx.splash(sc, at, 0.5)
-	Audio.sfx("splash", -10.0, 1.4)
+	Audio.sfx("dok", -5.0, 1.14)
 	player.shake(0.12)
 	if GameState.autotest:
 		print("CARRY spill n=%d fill=%.2f" % [spills, fill])

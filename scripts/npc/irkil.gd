@@ -3,7 +3,7 @@ extends RefCounted
 ##   Irkil.kur(self, kisiler, merkez, {"bak": hedef_dugum, "sevinc": true})      # kisiler: Person/Soldier dizisi; beklenebilir
 ## Ayarlar aşağıdaki AYAR tablosunda; yer: yeni ayak yerini zemine/güverteye oturtan Callable(Vector3) -> Vector3.
 
-const AYAR := {"yaricap": 8.0, "geri": 0.4, "sure": 0.85, "bak": null, "sevinc": false, "ses": "heave_shout", "yer": Callable()}
+const AYAR := {"yaricap": 8.0, "geri": 0.4, "sure": 0.85, "bak": null, "sevinc": false, "ses": "hayret", "yer": Callable()}
 
 
 static func kur(host: Node3D, kisiler: Array, merkez: Vector3, p_ayar := {}) -> void:
@@ -32,10 +32,10 @@ static func kur(host: Node3D, kisiler: Array, merkez: Vector3, p_ayar := {}) -> 
 	await host.get_tree().create_timer(0.55, false).timeout
 	var once: Variant = yakin[0]
 	if is_instance_valid(once):
-		Audio.sfx_at(a["ses"], once, 0.0, 1.12)
+		Audio.sfx_at(a["ses"], once, 6.0, 1.04)
 	for w: Variant in yakin:
 		if is_instance_valid(w):
 			w.emote("cheer")
 			await host.get_tree().create_timer(0.13, false).timeout
 	if is_instance_valid(once):
-		Audio.sfx_at(a["ses"], once, -4.0, 1.25)
+		Audio.sfx_at(a["ses"], once, 2.0, 1.08)

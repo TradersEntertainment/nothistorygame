@@ -297,7 +297,7 @@ func _indi(fall: float, serbest: bool) -> void:
 	# Ses: Traversal açıksa iniş sesini o çalar (1,2 m üstü); kapalıysa burada (aynı eşik ve ses)
 	var trav := p.can_climb and p.traversal != null
 	if not trav and fall > 1.2:
-		Audio.sfx("land_thud", -16.0 if fall < YUKSEK_INIS else -10.0, 1.1 if fall < YUKSEK_INIS else 0.92)
+		Audio.sfx("inis", -19.5 if fall < YUKSEK_INIS else -13.5, lerpf(1.0, 1.1 if fall < YUKSEK_INIS else 0.92, 0.35))
 	if fall >= YUKSEK_INIS:
 		Audio.sfx("cloth", -18.0, 0.9)
 		if not sendeler and _ay_cool <= 0.0 and p.hand_style == "tolga":
@@ -381,7 +381,7 @@ func _ruzgar_sur(delta: float) -> void:
 	if _ruzgar == null:
 		if _ruzgar_hedef <= -79.0:
 			return
-		var s := load("res://assets/audio/sfx/whoosh_fly.ogg") as AudioStream
+		var s := load("res://assets/audio/sfx/ruzgar.ogg") as AudioStream
 		if s == null:
 			return
 		s = s.duplicate()

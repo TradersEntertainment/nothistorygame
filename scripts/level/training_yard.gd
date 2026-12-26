@@ -419,7 +419,7 @@ func set_guard_visual(dir: int) -> void:
 func kukla_hit(dir: int, hard := true) -> void:
 	_wobble = 0.35 if hard else 0.12
 	_wobble_dir = -1.0 if dir == Duelist.DIR_LEFT else (1.0 if dir == Duelist.DIR_RIGHT else 0.0)
-	Audio.sfx_at("land_thud" if hard else "kick_metal", kukla_root, -8.0 if hard else -10.0)
+	Audio.sfx_at("tokmak" if hard else "tahta_kilic", kukla_root, -13.0 if hard else -9.0)
 	if hard:
 		Vfx.dust(self, to_local(kukla_root.global_position) + Vector3(0, 1.2, 0), 0.25)
 
@@ -435,7 +435,7 @@ func kukla_fall() -> void:
 	var tw := sw.create_tween()
 	tw.tween_property(sw, "rotation:x", -1.38, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
-		Audio.sfx_at("land_thud", kukla_root, -2.0)
+		Audio.sfx_at("kalas", kukla_root, -7.0)
 		Vfx.dust(self, to_local(kukla_root.global_position) + Vector3(0, 0.2, -1.2), 0.6))
 
 

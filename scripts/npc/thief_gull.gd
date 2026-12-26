@@ -73,7 +73,7 @@ func don(bakan: Vector3) -> void:
 	_don_a = 0.0
 	_don = true
 	flying = true
-	Audio.sfx("whoosh_fly", -14.0, 1.6)
+	Audio.sfx("kanat", -8.5, 1.21)
 
 
 func _don_adim(delta: float) -> void:
@@ -91,7 +91,7 @@ func _don_adim(delta: float) -> void:
 func fly_to(target: Vector3, speed := 7.0) -> void:
 	_don = false
 	flying = true
-	Audio.sfx("whoosh_fly", -14.0, 1.6)
+	Audio.sfx("kanat", -8.5, 1.21)
 	var from := global_position
 	var d := from.distance_to(target)
 	var secs := clampf(d / speed, 0.8, 5.0)

@@ -2139,7 +2139,7 @@ func _fire(g: Dictionary) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var dist := cam.global_position.distance_to(mp) if cam else 200.0
 	if dist < 260.0:
-		Audio.sfx("cannon", clampf(-8.0 - dist * 0.07, -28.0, -10.0), rng.randf_range(0.7, 0.85))
+		Audio.sfx_at("top", mp, -2.0, rng.randf_range(0.93, 1.0))
 	var hit := Vector3(mp.x * 0.93 + rng.randf_range(-6.0, 6.0), rng.randf_range(2.0, 6.5), 16.3)
 	var top := Props.ball(self, 0.3, mp, Color("6e6a62"), Vector3.ONE, 14)      # taş gülle (altıgendi)
 	var ball: Node3D = EsyaModel.gulle(top)      # model varsa top kaldırılır, dönen düğüm uçar

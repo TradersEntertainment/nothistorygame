@@ -253,7 +253,7 @@ func ilerle(yer := Vector3.INF) -> void:
 	Vfx.masonry(walls, at, [0.0, 1.0, 1.35, 1.7][asama], Vector3(0, 0.45, 1.0))
 	for i in asama + 1:
 		Vfx.dust(walls, Vector3(at.x + randf_range(-3.0, 3.0), sur.teras_y() + 0.6 + i * 1.4, z + randf_range(0.6, 2.2)), 2.2 + 0.5 * asama)
-	Audio.sfx("cave_in" if asama < 3 else "collapse", -5.0 + asama, [1.0, 1.15, 0.95, 0.8][asama])
+	Audio.sfx_at("moloz" if asama < 2 else "cokme", at, -5.0 + asama, [1.0, 1.05, 0.98, 0.9][asama], 12.0, 200.0)
 	Fx.trauma(0.2 + 0.12 * asama)
 	_dussun(ustunde)
 	if asama >= 2:

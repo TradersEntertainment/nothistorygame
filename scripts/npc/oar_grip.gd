@@ -397,7 +397,7 @@ func _splash_tick(e: Dictionary, o: Node3D, bl: float, depth: float) -> void:
 		var now := Time.get_ticks_msec()
 		if now - _snd_t > 350 and not Vfx._far_from_cam(o, bp, 12.0):
 			_snd_t = now
-			Audio.sfx_at("splash", o, -24.0)
+			Audio.sfx_at("kurek", o, -18.5)
 		e["foam_t"] = 0.25
 	elif below and depth > 0.5:
 		e["foam_t"] = float(e.get("foam_t", 0.25)) - get_process_delta_time()

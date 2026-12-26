@@ -2138,7 +2138,7 @@ func _tick_rollers(delta: float, cam_s: float, bow: float) -> void:
 				rl["s"] = bow + 0.6
 				rl["x"] = [-3.75, 3.75, -1.2, 1.2].pick_random()
 				(rl["n"] as Node3D).visible = true
-				Audio.sfx_at("land_thud", rl["n"], -12.0)
+				Audio.sfx_at("kalas", rl["n"], -17.0)
 				break
 	for rl: Dictionary in _rollers:
 		if not rl["on"]:
@@ -2503,7 +2503,7 @@ func _tick_istif(bow: float) -> void:
 			n.rotation = don * t, 0.0, 1.0, randf_range(0.45, 0.75)).set_ease(Tween.EASE_OUT)
 		l["tw"] = tw
 		if randf() < 0.3:
-			Audio.sfx_at("land_thud", n, -2.0, randf_range(0.7, 1.1))
+			Audio.sfx_at("kalas", n, -7.5)
 			Vfx.dust_puff(self, n.global_position, 1.4)
 
 
@@ -2562,14 +2562,14 @@ func _tick_cekilen(delta: float, cam_s: float) -> void:
 		var ds: float = float(c["o"]["s"]) - cam_s
 		if not c["on"] and ds < 22.0 and ds > -4.0:
 			c["on"] = true
-			Audio.sfx_at("heave_shout", c["adam"], -2.0)
+			Audio.sfx_at("zorlan", c["adam"], 4.0)
 		if c["on"] and float(c["t"]) < 1.0:
 			c["t"] = minf(1.0, float(c["t"]) + delta / 2.2)
 			(c["adam"] as Soldier).heave = maxf((c["adam"] as Soldier).heave, 0.6)
 			_cekilen_yaz(c)
 			c["o"]["acik"] = float(c["t"]) > 0.55
 			if float(c["t"]) >= 1.0:
-				Audio.sfx_at("land_thud", c["n"], -4.0)
+				Audio.sfx_at("kalas", c["n"], -9.0)
 
 
 func _cekilen_geri() -> void:
@@ -2589,9 +2589,9 @@ func halat_kop() -> void:
 		_kopuk = Stage.rope(track, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.055, Color("b89a6a"))
 	_kopuk.visible = true
 	Audio.sfx("whoosh_fly", -2.0, 0.8)
-	Audio.sfx("wood_creak", 0.0, 0.6)
+	Audio.sfx("ip_kop", 2.5, 0.86)
 	if ship:
-		Audio.sfx_at("explosion_small", ship, -4.0, 1.7)
+		Audio.sfx_at("tahta_kir", ship, -13.5, 1.24)
 
 
 ## Kopan halat suya düşer ve batar: yüzenin gözünün önünde havada asılı kalıyordu
@@ -4206,7 +4206,7 @@ func _tick_sleds(delta: float, cam: Camera3D) -> void:
 				m.pose = "push" if moving else "stand"
 			var cr = sd["creak"]
 			if moving and cr == null:
-				sd["creak"] = Audio.loop_at("wood_creak", sd["cap"], -20.0)
+				sd["creak"] = Audio.loop_at("kizak", sd["cap"], -13.0)
 			elif not moving and cr != null and is_instance_valid(cr):
 				(cr as AudioStreamPlayer3D).stop()
 				sd["creak"] = null
@@ -4330,7 +4330,7 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 			if is_instance_valid(n):
 				n.position = from.lerp(dest, t) + Vector3(0, sin(t * PI) * 0.55, 0)
 				n.rotation = Vector3(t * to * -2.5, yaw * t, 0), 0.0, 1.0, 0.32).set_ease(Tween.EASE_OUT)
-		Audio.sfx_at("land_thud", n, -6.0)
+		Audio.sfx_at("kalas", n, -11.0)
 		Vfx.dust_puff(self, n.global_position + Vector3(0, -0.3, 0), 1.0)      # küçük, yumuşak, hızla dağılan toz (tur 3)
 	# Yolu kesen asker: yanından geçen oyuncuya uzanır, kadırga gelince yoldan dışarı sıçrar
 	for b: Dictionary in _blockers:
@@ -4348,7 +4348,7 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 			# Kızağın üstünde çalışan işçi: gemiyi ve kaçanı görünce bağırıp kenara atlar
 			if not b["leapt"] and cam_s > float(o2["s"]) - 17.0:
 				b["leapt"] = true
-				Audio.sfx_at("heave_shout", sol, -6.0, randf_range(1.0, 1.2))
+				Audio.sfx_at("zorlan", sol, 0.0, randf_range(1.00, 1.07))
 				_leap_aside(b)
 			continue
 		if not b["leapt"] and cam and cam_s > float(o2["s"]) - 7.0 and cam_s < float(o2["s"]):
@@ -4416,7 +4416,7 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 			sol.pose = "stand"
 			sol.rig.activity = ""
 			_relax(sol)
-			Audio.sfx_at("heave_shout", sol, -8.0)
+			Audio.sfx_at("zorlan", sol, -2.0)
 			sol.face_toward(ship.global_position)
 			var away: Vector3 = sp["home"] + Vector3(signf(world_to_x(sol.global_position)) * 2.2, 0, 0)
 			away.y = surface_h(away.x, away.z)
@@ -4462,7 +4462,7 @@ func _leap_aside(b: Dictionary) -> void:
 	tw.tween_callback(func():
 		if is_instance_valid(sol):
 			sol.remove_meta("airborne")
-			Audio.sfx_at("land_thud", sol, -12.0))
+			Audio.sfx_at("inis", sol, -15.5))
 
 
 ## Ellerin temas noktaları: asker kendi pozunu yazdıktan sonra (process_priority) eller noktaya oturur (Stage.grip).
@@ -4506,7 +4506,7 @@ func _tick_water(delta: float, cam: Camera3D) -> void:
 				if wet and not oa["wet"]:
 					ripple(tip, 0.15, 1.1, 1.0, 0.6)
 					drops(tip, 7)
-					Audio.sfx_at("splash", boat, -26.0)
+					Audio.sfx_at("kurek", boat, -20.5)
 				oa["wet"] = wet
 	else:
 		_boat_prev = Vector3.INF

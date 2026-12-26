@@ -147,7 +147,7 @@ func _basla(aday: Dictionary, g: Vector3) -> void:
 	_son = _y.global_position
 	_pl_son = oyuncu.global_position
 	_y.tasindi.connect(func(_k: Node3D) -> void: _oldu = true)
-	Audio.sfx_at("heave_shout", dost, -4.0, randf_range(0.95, 1.1))      # "tutun!": sesi gelen yöne bakılır
+	Audio.sfx_at("zorlan", dost, 2.0)      # "tutun!": sesi gelen yöne bakılır
 	if aday["tepki"] != null:
 		(aday["tepki"] as Node).call("cek", _y)
 	else:
@@ -173,13 +173,13 @@ func _process(delta: float) -> void:
 		if not _tuttu:
 			_tuttu = true
 			oyuncu.shake(0.25)
-			Audio.sfx("cloth", -6.0, 0.7)
+			Audio.sfx("bez", 3.0, 0.90)
 		oyuncu.global_position += ad
 		# Adım adım asılır: gövde silkinir, topuklar toprağa sürter
 		var f := fmod(_t, 0.62)
 		oyuncu.camera.rotation.z += sin(_t * TAU / 0.62) * 0.35 * delta
 		if f < delta:
-			Audio.sfx("land_thud", -20.0, randf_range(1.2, 1.5))
+			Audio.sfx("bez", -24.5, randf_range(1.07, 1.18))
 			oyuncu.shake(0.08)
 	_pl_son = oyuncu.global_position
 	_bak(delta)

@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 		if civata.hazir():
 			civata.birak()
 			civata = null
-			Audio.sfx("wood_creak", -8.0, 0.62)      # ağır demir gıcırdayıp ayrılır
+			Audio.sfx("kapi_demir", -3.0, 0.87)      # ağır demir gıcırdayıp ayrılır
 			Audio.sfx("door_metal", -17.0, 0.7)
 		_yaz()
 		return

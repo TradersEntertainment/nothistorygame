@@ -61,6 +61,6 @@ static func yap(host: Node, hud: Hud, player: Player, veren: Node3D, sonuk: Node
 		await agac.create_timer(0.5, false).timeout
 		if Uzak.gitti([host, hud, player, sonuk]):
 			return
-	Audio.sfx("fuse_burn", -12.0, 1.4)
+	Audio.sfx("cakmak", -10.0, 1.14)
 	Audio.sfx_at("fire_crackle", sonuk, -8.0, 1.2)
 	Night.mesaleler(sonuk, true)

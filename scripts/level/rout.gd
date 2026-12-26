@@ -221,4 +221,4 @@ func _fly(delta: float) -> void:
 				Vfx.dust(self, n.global_position, 0.3)
 				var cam := get_viewport().get_camera_3d()
 				if cam and cam.global_position.distance_to(n.global_position) < 16.0:
-					Audio.sfx("land_thud", -14.0, _rng.randf_range(1.1, 1.4))
+					Audio.sfx("dus_govde", -18.5, _rng.randf_range(1.04, 1.14))

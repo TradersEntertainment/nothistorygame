@@ -20,7 +20,7 @@ const AYAR := {
 	"mazgal": 1.2,                     # yerinden sağa sola bu kadar kayıp korkuluğun en alçak yerine (mazgal boşluğuna) geçer: görünsün
 	"sancak": [],                      # [bez rengi, yamalar]: verilirse her "sancak_ara" kişiden biri iki eliyle sancak tutar, sevinince sallar
 	"sancak_ara": 4, "sancak_boy": 3.4,
-	"jest": "cheer", "ses": "war_cry", "ses_db": -15.0, "ses_ton": 1.08,
+	"jest": "cheer", "ses": "sevinc", "ses_db": -8.5, "ses_ton": 1.03,
 }
 
 var kisiler: Array[Person] = []

@@ -10,7 +10,7 @@ signal bitti
 
 const SagTut := preload("res://scripts/player/sag_tut.gd")
 const AYAR := {"bekle": 0.7, "el": Vector3(0.08, 0.0, -0.4), "uzan": 0.8, "yuk": 0.12, "pay": 0.16, "egim": 0.34, "sn": 1.6, "kalin": 0.0045,
-	"renk": Color(0.95, 0.97, 0.78, 0.6), "ses": ["splash", -20.0, 1.8], "kapak": 0.82, "iz": null, "iz_boy": 0.4}
+	"renk": Color(0.95, 0.97, 0.78, 0.6), "ses": ["dok", -15.5, 1.28], "kapak": 0.82, "iz": null, "iz_boy": 0.4}
 const DON_SN := 0.45
 const BURGU_EN := 165          # ön kolun en çok burgusu (derece)
 const HALKA := 8
