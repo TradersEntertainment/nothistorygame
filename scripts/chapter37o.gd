@@ -150,6 +150,7 @@ func _ready() -> void:
 	hud.set_fez(GameState.flags.get("fez", true))
 	hud.set_signal(0)
 	meter = RowMeter.new()
+	meter.sound = ""      # karada (zil, kanca çekme): kürek şapırtısı değil, işin kendi sesi
 	hud.add_child(meter)
 	meter.stroke.connect(func(good: bool): _strokes.append(good))
 	balance = BalanceMeter.new()
@@ -1422,7 +1423,7 @@ func _balta_is(a: String) -> void:
 			_baltaci.rig.activity = a
 
 
-func _balta_vur() -> void:
+func _balta_vur(kacti := false) -> void:
 	_balta_t = 0.0
 	_kesik += 1
 	var hedef := _hook_target
@@ -1433,7 +1434,7 @@ func _balta_vur() -> void:
 		return
 	Audio.sfx("chop", -4.0, 1.2)
 	Vfx.dust(self, _barrels[hedef].global_position + Vector3(0, 1.05, 0), 0.15)
-	if _kesik >= 3 or GameState.autotest_variant == "lose":
+	if _kesik >= 3 or (kacti and GameState.autotest_variant == "lose"):      # test: kaçan çekişte ip hemen kesilir
 		cuts += 1
 		hud.bark("SPK_AZAPBASI", "D37O_AB_CUT", 2.5)
 		_clear_hook()
@@ -1862,7 +1863,9 @@ func _heave(good: bool) -> void:
 	if not good:
 		# Ritim kaçtı: baltacı fırsatı kullanır (gelmediyse ip yalnız gevşer)
 		if is_instance_valid(_baltaci) and not _baltaci.has_meta("stage_walk"):
-			_balta_vur()
+			_balta_vur(true)
+		else:
+			Audio.sfx("cloth", -8.0, 1.3)      # ip gevşer: boşa giden çekiş de duyulur
 		return
 	_pull += 1
 	# Azaplar oyuncuyla birlikte geriye yaslanır; her biri kendi gecikmesiyle (aynı fazda değil)
