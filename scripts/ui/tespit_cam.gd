@@ -41,6 +41,7 @@ var _t := 0.0
 var _busy := false
 var _yol := ""                        # çekilen karenin yolu (kur/bekle ile kullanılınca)
 var _yazi := ""                       # ekrana yazdığımız istem
+var _ham := ""      # istemin ham metni: durum değişince (uzak, kapalı, menzilde) istem yenilenir
 
 
 func _init(p_player: Player, p_hud: Hud, p_target: Node3D, p_who: String) -> void:
@@ -181,7 +182,8 @@ func _aim() -> int:
 
 
 ## Hedefin önünü yakındaki bir şey tümüyle örtüyor mu (20o: gedik yerine siperin sepetleri çekiliyor, kare yine sayılıyordu).
-## Yalnız ilk 8 m'ye bakılır; hedefin ortasından ve dört yanından geçen beş bakıştan biri bile açıksa kare geçerlidir.
+## Yakın hedefte ilk ON_YAKIN, uzakta en çok ON_UZAK metreye bakılır (28o: 12 m ötedeki topun siperliği sur yerine çekiliyordu);
+## hedefin ortasından ve dört yanından geçen beş bakışın en az ACIK_BAKIS'ı açıksa kare geçerlidir.
 ## Çekilen bir kişiyse yolun tamamına bakılır, yüzü görünmeden kare sayılmaz (_yuzu_kapali).
 func _onu_kapali(delta: float) -> bool:
 	if _kap_son:
@@ -207,12 +209,13 @@ func _onu_kapali(delta: float) -> bool:
 	var yan := yon.cross(Vector3.UP).normalized()
 	var ust := yan.cross(yon).normalized()
 	var r := maxf(0.3, _dist * 0.02)
-	var boy := minf(8.0, _dist * 0.5)
+	var boy := clampf(_dist * 0.25, minf(ON_YAKIN, _dist * 0.5), ON_UZAK)
+	var acik := 0
 	for o: Vector3 in [Vector3.ZERO, yan * r, -yan * r, ust * r, -ust * r]:
 		var uc := goz + (target.global_position + o - goz).normalized() * boy
 		if not _bakis_kapali(goz, uc):
-			_kap_son = false
-			break
+			acik += 1
+	_kap_son = acik < ACIK_BAKIS
 	return _kap_son
 
 
@@ -273,6 +276,9 @@ func _duvar_var(goz: Vector3, uc: Vector3) -> bool:
 	return false
 
 
+const ON_YAKIN := 8.0
+const ON_UZAK := 20.0
+const ACIK_BAKIS := 3
 const DUMAN_HIZ := 2.2                # vizör açıkken rüzgâr dumanı bu hızla dağıtır
 const DUMAN_AZ := 0.85                # bulutun ömrünün bu kadarı geçince ardı görünür
 
@@ -300,6 +306,13 @@ func _bakis_kapali(goz: Vector3, uc: Vector3) -> bool:
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty() and hit["collider"] is Node and LivePortrait._occludes(hit["collider"]):
 		return true
+	# Çarpışması olmayan büyük levhalar kendini "gorus_orter" grubuyla ve "kutu" işaretiyle (kendi ekseninde AABB) tanıtır
+	for n: Node in get_tree().get_nodes_in_group("gorus_orter"):
+		var d := n as Node3D
+		if d != null and d.is_visible_in_tree() and d.has_meta("kutu"):
+			var ters := d.global_transform.affine_inverse()
+			if (d.get_meta("kutu") as AABB).intersects_segment(ters * goz, ters * uc) != null:
+				return true
 	# Çarpışması olmayan yığınlar (siper sepetleri, çuvallar): toplu çizimin tek tek kopyaları
 	for id in RenderingServer.instances_cull_ray(goz, uc, player.get_world_3d().scenario):
 		var mi := instance_from_id(id) as MultiMeshInstance3D
@@ -375,7 +388,8 @@ func _process(delta: float) -> void:
 			player.camera_raise(now or far, lerpf(yakin, minf(yakin, 0.5), clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0))
 	if _in or _far:
 		var ham := tr("UI_PROMPT_TESPIT") if _in else (tr("UI_PROMPT_TESPIT_DUMAN" if _duman else "UI_PROMPT_TESPIT_KAPALI") if _kapali else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist))
-		if _yazi == "" or hud.prompt_text() != _yazi:
+		if _yazi == "" or ham != _ham or hud.prompt_text() != _yazi:      # uzaktan menzile yürüyünce "Çok uzak" yazısı kalıyordu
+			_ham = ham
 			hud.set_prompt(ham)
 			_yazi = hud.prompt_text()
 	hud.tus.kamera = _in

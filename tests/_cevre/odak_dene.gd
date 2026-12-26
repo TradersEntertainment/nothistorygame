@@ -25,6 +25,7 @@ func _ready() -> void:
 	await _e_sahibi(pl)
 	await _tespit_kur(pl)
 	await _duman_bekle(pl)
+	_isaret_yakin()
 	print("ODAK_DENE ", "PASS" if kotu == 0 else "FAIL")
 	get_tree().quit(kotu)
 
@@ -93,8 +94,41 @@ func _duman_bekle(pl: Player) -> void:
 	while c._dumanda(pl.camera.global_position, hedef) and Time.get_ticks_msec() - t0 < 9000:
 		await get_tree().process_frame
 	var sn := (Time.get_ticks_msec() - t0) / 1000.0
+	# 12 m öteye çarpışmasız geniş bir levha iner: uzak hedefte önü kapalı sayılır; kalkınca açılır
+	var levha := Node3D.new()
+	levha.add_to_group("gorus_orter")
+	levha.set_meta("kutu", AABB(Vector3(-3.7, -2.0, -0.3), Vector3(7.4, 4.2, 0.6)))
+	add_child(levha)
+	levha.global_position = pl.camera.global_position + Vector3(0, 0, -12.0)
+	c._dist = 60.0
+	c._kap_t = 0.0
+	var ortuk: bool = c._onu_kapali(0.0)
+	levha.global_position.y += 6.0
+	c._kap_t = 0.0
+	var acildi: bool = not c._onu_kapali(0.0)
+	kotu += 0 if ortuk and acildi else 1
+	print("ODAK levha: önde kapalı %s, kalkınca açık %s %s" % [ortuk, acildi, "tamam" if ortuk and acildi else "KÖTÜ"])
 	c.stop()
 	c.queue_free()
 	var ok := not yandaki and ondeki and sn > 1.5 and sn < 5.0
 	kotu += 0 if ok else 1
 	print("ODAK duman: yandaki %s, öndeki %s, %.1f sn sonra açıldı %s" % [yandaki, ondeki, sn, "tamam" if ok else "KÖTÜ"])
+
+
+## Hedef işareti: eşyada 1,2 m'de, kişide 4 m'de gizlenir; bölümün elle verdiği uzaklık geçerli kalır
+func _isaret_yakin() -> void:
+	var m := ObjectiveMarker.new()
+	add_child(m)
+	var kisi := Node3D.new()
+	kisi.add_to_group("persons")
+	add_child(kisi)
+	kisi.global_position = Vector3(6, 0, 0)
+	var esya := m._gizlenme(Vector3(2, 1, 0))
+	var insan := m._gizlenme(Vector3(6, 1.8, 0))
+	m.hide_near = 2.4
+	var elle := m._gizlenme(Vector3(6, 1.8, 0))
+	var ok := is_equal_approx(esya, 1.2) and is_equal_approx(insan, 4.0) and is_equal_approx(elle, 2.4)
+	kotu += 0 if ok else 1
+	print("ODAK işaret: eşya %.1f, kişi %.1f, elle %.1f %s" % [esya, insan, elle, "tamam" if ok else "KÖTÜ"])
+	m.queue_free()
+	kisi.queue_free()
