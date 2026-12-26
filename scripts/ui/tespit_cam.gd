@@ -16,6 +16,7 @@ var hud: Hud
 var target: Node3D
 var who := ""
 var kare_adi := ""                   # fotoğraf kartının altyazısı PHOTO_<kim>'den ayrıysa (26.3: komutan ve İmparator)
+var hepsi: Array = []                 # kişiler: verilirse hepsinin başı vizörde olmadan kare sayılmaz (ortadaki boş nokta sayılıyordu)
 var max_dist := 80.0
 var yakin := 0.86                      # 8 m'deki hedefte yakınlaştırma (küçüğü daha yakın); 8-11 m'deki tek kişi karede küçük kalıyorsa düşür
 var cone_deg := 9.0
@@ -118,6 +119,16 @@ func in_frame() -> bool:
 func _aim() -> int:
 	if target == null or not is_instance_valid(target) or player == null:
 		return 0
+	if not hepsi.is_empty():
+		_dist = 0.0
+		for k: Variant in hepsi:
+			if not is_instance_valid(k):
+				return 0
+			var y := player.camera.global_transform.affine_inverse() * ((k as Node3D).global_position + Vector3(0, 1.5, 0))
+			if y.z > -2.0 or absf(y.x / y.z) > 0.42 or absf(y.y / y.z) > 0.32:
+				return 0
+			_dist = maxf(_dist, -y.z)
+		return 1 if _dist > max_dist else 2
 	var cam := player.camera
 	var to := target.global_position - cam.global_position
 	var fwd := -cam.global_transform.basis.z

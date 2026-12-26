@@ -2540,6 +2540,7 @@ func _hold() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 30.0
 	cam.cone_deg = 16.0
+	cam.hepsi = [giust, emperor]
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
