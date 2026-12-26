@@ -1258,7 +1258,7 @@ func _stockade() -> void:
 		var nisan := _nisanlanan()
 		_kanca_istemi(nisan)
 		if not cam.done:      # ip iki eldeyken makine kalkmaz; Giustiniani yamacın ardındayken de ("yüzü belli" derken toprak çıkıyordu)
-			cam.active = _hook == null and (GameState.autotest or _giust_gorunur())
+			cam.active = _hook == null and (GameState.autotest or (_kare_istendi and _giust_gorunur()))
 		# Bot: fotoğraf, nişan, kanca, çekiş
 		if GameState.autotest and not (GameState.autotest_variant == "trespass" and player.global_position.z < (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0())):
 			if not cam.done and t > 1.0:
@@ -1323,6 +1323,7 @@ func _stockade() -> void:
 
 var _gg_t := 0.0
 var _gg := false
+var _kare_istendi := false      # Nihat "Kayda alın" dedi mi (kare sözden önce çekilebiliyordu)
 
 ## Giustiniani'nin yüzü oyuncunun gözünden açık mı (saniyede beş kez ışın)
 func _giust_gorunur() -> bool:
@@ -1442,7 +1443,11 @@ func _giust_sozu() -> void:
 	giust.emote("point")
 	hud.bark("SPK_GIUST", "D37O_G_01", 3.0)
 	if cam != null and not cam.done:
-		hud.bark("SPK_NIHAT", "D37O_N_PHOTO", 4.0)
+		hud.line_shown.connect(func(k: String) -> void:
+			if k.begins_with("D37O_N_PHOTO"):
+				_kare_istendi = true)
+		await hud.bark("SPK_NIHAT", "D37O_N_PHOTO", 4.0)
+		_kare_istendi = true      # söz sıraya girip atlandıysa da makine açılır
 
 
 ## Nişangâhın üstünde olduğu fıçı (koni 9°, 18 m); yoksa -1
@@ -2105,7 +2110,7 @@ func _topple(i: int) -> void:
 		Vfx.dust(self, to, 1.4)
 		Audio.sfx("land_thud", -2.0, 0.6)
 		# Kapağı açılır, toprak dökülür
-		Moloz.topak(self, to + Vector3(0.0 if sur.eski_mi else signf(yan) * 0.45, -0.42, 1.1), 0.85 if sur.eski_mi else 0.7, Color("6a5236"), 7 + i))
+		_toprak_dok(to.x + (0.0 if sur.eski_mi else signf(yan) * 0.45), to.z + 1.1, 0.85 if sur.eski_mi else 0.7, 7 + i))
 	_orgu_goc(i)
 	if sur.eski_mi:
 		walls.set_repair(maxi(0, 4 - barrels_down))
@@ -2122,6 +2127,14 @@ func _topple(i: int) -> void:
 		hud.bark("SPK_AZAPBASI", "D37O_AB_PULL_1", 2.5)
 	elif barrels_down == 3:
 		hud.bark("SPK_AZAPBASI", "D37O_AB_PULL_3", 2.5)
+
+
+## Dökülen toprak yamacın kendi yüzeyine oturur ve eğimine yatar (fıçının yüksekliğine konuyordu: düz tabanı havadaydı)
+func _toprak_dok(x: float, z: float, r: float, tohum: int) -> void:
+	var gx := (_floor_y(x + 0.5, z) - _floor_y(x - 0.5, z))
+	var gz := (_floor_y(x, z + 0.5) - _floor_y(x, z - 0.5))
+	var n := Moloz.topak(self, Vector3(x, _floor_y(x, z) - 0.06, z), r, Color("6a5236"), tohum)
+	n.quaternion = Quaternion(Vector3.UP, Vector3(-clampf(gx, -1.2, 1.2), 1.0, -clampf(gz, -1.2, 1.2)).normalized())
 
 
 ## Fıçının ardındaki örgü de göçer: kazıklar yamaca yatar, ardındaki basamak çöker, savunan geri iner; delik gözle görülür
