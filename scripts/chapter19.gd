@@ -282,7 +282,7 @@ static func ters_sarik(p: Person) -> void:
 				if q.y > 0.66 and absf(q.z - z0) < 0.016 and q.x > 0.0:
 					var k := int(q.y * 50.0)
 					kat[k] = maxf(float(kat.get(k, 0.0)), q.x)
-				if q.y > 0.93 and q.x > 0.0 and absf(q.z - z0) < 0.02 and q.x > en_on.x and uv.size() > n:
+				if q.y > 0.945 and q.x > 0.0 and absf(q.z - z0) < 0.02 and q.x > en_on.x and uv.size() > n:
 					en_on = Vector2(q.x, q.y)
 					uv0 = uv[n]
 					bez = mi.get_active_material(yz)
@@ -305,7 +305,7 @@ static func ters_sarik(p: Person) -> void:
 			var u := float(j) / (SUT - 1) * 2.0 - 1.0
 			var kiv := 0.0032 * sin(u * 7.5 + i * 0.22) + 0.0012 * sin(u * 13.0 - i * 0.5)      # boyuna kumaş kıvrımları
 			var uc_y := 0.004 * sin(u * 5.0) if i == 12 else 0.0
-			sira.append([Vector3(x + kiv - 0.006 * u * u, y + uc_y, z0 + en * u + 0.002 * sin(i * 0.55)), uv0 + Vector2(u * 0.006, i * 0.0012)])
+			sira.append([Vector3(x + kiv - 0.006 * u * u, y + uc_y, z0 + en * u + 0.002 * sin(i * 0.55)), uv0 + Vector2(u * 0.0006, i * 0.0002)])
 		if not once.is_empty():
 			for j in SUT - 1:
 				for t: Array in [once[j], sira[j], once[j + 1], once[j + 1], sira[j], sira[j + 1]]:
@@ -922,11 +922,12 @@ func _aegean() -> void:
 	# Güverte serbest: sözler gezerken duyulur, ufuk o sırada da çekilir
 	player.frozen = false
 	hud.say_chain([["SPK_BRIG", "D19_C_EMPTY"], ["SPK_TOLGA", "D19_T_EMPTY"]])
-	hud.set_objective(tr("UI_OBJ19_PHOTO"), horizon.global_position)
 	var uc := UfukCam.new(player, hud, horizon, "siege19")
 	uc.kisiler = crew + _tayfa_ek + [captain]
 	uc.gemi = ship
 	uc.adalar = _adalar
+	horizon.global_position = uc.bosluk()      # işaret gerçekten boş duran ufukta (pruvada direk ile tayfanın arkasındaydı)
+	hud.set_objective(tr("UI_OBJ19_UFUK"), horizon.global_position)
 	cam = uc
 	hud.add_child(cam)
 	cam.max_dist = 600.0
@@ -939,6 +940,9 @@ func _aegean() -> void:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
+		if uc.kapali > 2.0:      # vizör neden açılmıyor: bir kez söylenir, sürerse yinelenir
+			uc.kapali = -7.0
+			hud._toast(tr("UI_19_UFUK_KAPALI"), Color("ffd98a"), 2.6)
 	cam.stop()
 	hud.set_objective("")
 	while hud.chain_busy():
@@ -978,13 +982,23 @@ class UfukCam extends TespitCam:
 	func _init(p_player: Player, p_hud: Hud, p_target: Node3D, p_who: String) -> void:
 		super(p_player, p_hud, p_target, p_who)
 
+	var kapali := 0.0                 # ufka bakılıyor ama önünde biri ya da bir şey var (sn)
+
 	func _aim() -> int:
 		if player == null or not is_instance_valid(gemi):
 			return 0
-		var k := player.camera
-		var f := -k.global_transform.basis.z
+		var f := -player.camera.global_transform.basis.z
 		if absf(rad_to_deg(asin(clampf(f.y, -1.0, 1.0)))) > 9.0:
 			return 0
+		if not acik(Vector2(f.x, f.z)):
+			kapali += get_process_delta_time()
+			return 0
+		kapali = minf(kapali, 0.0)
+		_dist = 400.0
+		return 2
+
+	func acik(yon: Vector2) -> bool:
+		var goz := player.camera.global_position
 		var engel: Array = []
 		for p in kisiler:
 			if is_instance_valid(p):
@@ -993,14 +1007,32 @@ class UfukCam extends TespitCam:
 			engel.append([gemi.to_global(Vector3(0, DECK_Y, z)), 0.12, 7.0])
 		for a: Array in adalar:
 			engel.append([a[0], float(a[1]), 2.5])
-		var yon := Vector2(f.x, f.z)
 		for e: Array in engel:
-			var v := (e[0] as Vector3) - k.global_position
+			var v := (e[0] as Vector3) - goz
 			var d := Vector2(v.x, v.z)
 			if absf(rad_to_deg(yon.angle_to(d))) < rad_to_deg(atan2(float(e[1]), maxf(d.length(), 0.2))) + float(e[2]):
-				return 0
-		_dist = 400.0
-		return 2
+				return false
+		return true
+
+	## Oyuncunun durduğu yerden en geniş boş ufuk (pruvanın iki yanında 110 derece): işaretin yeri
+	func bosluk() -> Vector3:
+		var ileri := -gemi.global_basis.z
+		var bas := Vector2(ileri.x, ileri.z).normalized()
+		var en := 0
+		var orta := 60.0
+		var n := 0
+		for k in 112:
+			var aci := -110.0 + k * 2.0
+			if k < 111 and acik(bas.rotated(deg_to_rad(aci))):
+				n += 1
+				continue
+			if n > en:
+				en = n
+				orta = aci - n - 1.0
+			n = 0
+		var y := bas.rotated(deg_to_rad(orta)) * 400.0
+		var g := player.global_position
+		return Vector3(g.x + y.x, 2.0, g.z + y.y)
 
 
 ## Oylama kaptanın yanına gidilince başlar (çok oyalanırsa kaptan kendisi çağırır)

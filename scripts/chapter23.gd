@@ -755,8 +755,8 @@ func _ikinci_muhur(izin: Node3D) -> void:
 	var cer := Node3D.new()
 	add_child(cer)
 	var tb := theodoros.global_basis.orthonormalized()
-	cer.global_transform = Transform3D(tb * Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP),
-		theodoros.global_position + Vector3(0, 1.2, 0) + tb.z * 0.34)
+	cer.global_transform = Transform3D(tb * Basis(Vector3.RIGHT, 0.8) * Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP),
+		theodoros.global_position + Vector3(0, 1.37, 0) + tb.z * 0.47)      # göğsün önünde, yüzü biraz karşıya: basılan mühür oradan görülür
 	izin.get_parent().remove_child(izin)
 	cer.add_child(izin)
 	izin.position = Vector3(0, -0.03, 0)
@@ -769,8 +769,8 @@ func _ikinci_muhur(izin: Node3D) -> void:
 	muhur.rotation.x = PI * 0.5
 	var iz := Vector3(0.006, 0.027, 0.003)                 # izin yerelinde ikinci mührün yeri
 	var alt := izin.position + iz * izin.scale
-	muhur.position = alt + Vector3(-0.05, -0.04, 0.10)
-	var noktalar: Array = [Vector3(0.0, 0.0, -0.012), muhur.position + Vector3(0, 0, 0.04)]
+	muhur.position = alt + Vector3(0.07, -0.05, 0.10)
+	var noktalar: Array = [Vector3(-0.05, 0.0, 0.0), muhur.position + Vector3(0, 0, 0.04)]
 	Stage.grip_hold(theodoros, cer, noktalar, -1.0, 0.06, {"r": 0.012})
 	var tasi := func(p: Vector3) -> void:
 		muhur.position = p
@@ -783,7 +783,7 @@ func _ikinci_muhur(izin: Node3D) -> void:
 		Audio.sfx("stamp", -6.0)
 		_balmumu(izin, iz))
 	tw.tween_interval(0.5)
-	tw.tween_method(tasi, alt, alt + Vector3(-0.05, -0.04, 0.10), 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(tasi, alt, alt + Vector3(0.07, -0.05, 0.10), 0.6).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.8)
 	await tw.finished
 	while is_instance_valid(theodoros) and theodoros.talking:
