@@ -416,6 +416,7 @@ const YOL := {
 	"7dis": ["7", {4: "4b.1", 6: "6b.1"}, {}, "seyir:7dis:170:3"],
 	"7hucre": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7hucre:190:3"],
 	"7acele": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7acele:110:4:0:acele"],
+	"7kazan": ["7", {4: "4a.1", 6: "6a.1"}, {}, "kazan"],
 	"13balkon": ["13", {8: "8.1", 12: "12.1"}, {}, "balkon"],
 	"13acele": ["13", {8: "8.1", 12: "12.1"}, {}, "seyir:13acele:75:3:0:acele"],
 	"7taniktan": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7taniktan:170:3"],
@@ -430,6 +431,23 @@ const YOL := {
 	"13patlama": ["13", {8: "8.1", 10: "10B.3"}, {"big_bang": true}, "seyir:13patlama:60:3:24:kacir"],
 	"13galata": ["13", {8: "8.4", 10: "10G.1"}, {"cur_scene": "chapter10g"}, "seyir:13galata:90:3"],
 }
+
+
+## 7: mutfaktaki Tolga kazanın başında (oyuncunun onu gördüğü yerden ve yakından): kepçe kazanın içinde mi
+func kazan() -> void:
+	var saha: GDScript = load("res://scripts/level/saha_tolga.gd")
+	var t: Person = saha.kur(ch, "kitchen", {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"), "hat": "fez"}, "")
+	ch.hud.visible = false
+	var kam := Camera3D.new()
+	kam.fov = 45.0
+	ch.add_child(kam)
+	kam.current = true
+	var bas := t.global_position + Vector3(0, 0.95, 0.4)
+	for a: Array in [["uzak", Vector3(5.6, 0.75, -4.6)], ["yan", Vector3(2.0, 0.55, 0.3)], ["ust", Vector3(1.0, 1.2, 1.5)]]:
+		kam.global_position = bas + a[1]
+		kam.look_at(bas)
+		await bek(3.0)
+		await cek("7kazan_" + a[0])
 
 
 ## 13'ün 1977 düğünü: balkondaki her komşunun yakın karesi (elleri korkulukta mı, kollar çapraz mı)
@@ -492,6 +510,8 @@ func zincir(ad: String) -> void:
 	print("ZINCIR %s kuruldu %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])
 	if (y[3] as String) == "balkon":
 		await balkon()
+	elif (y[3] as String) == "kazan":
+		await kazan()
 	else:
 		await seyir((y[3] as String).split(":"))
 	print("ZINCIR %s bitti %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])
