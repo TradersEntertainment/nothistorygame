@@ -299,6 +299,15 @@ func _kutulardan_kac(hud: Hud) -> void:
 			_screen = s
 
 
+## İşaretin ekranda kapladığı en: yazısı (kenar okunda okla birlikte)
+func _en(it: Dictionary) -> float:
+	var t := "%d m" % int(round(float(it["dist"])))
+	if it["label"] != "":
+		t = str(it["label"]) if it.get("gok", false) else "%s · %s" % [it["label"], t]
+	var w := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18 if it["label"] == "" else 16).x
+	return maxf(60.0, w + (22.0 if int(it.get("kat", 0)) != 0 else 0.0) + (52.0 if it["arrow"] else 0.0))
+
+
 ## Kenarda (ya da ekranda) üst üste binen işaretler (yazılarıyla birlikte) kayar: her renk ayrı okunsun. Ekranda ve
 ## yan kenarlarda alt alta, üst/alt kenarda yan yana.
 func _spread() -> void:
@@ -309,9 +318,10 @@ func _spread() -> void:
 			for j in i:
 				var a: Vector2 = _items[i]["screen"]
 				var b: Vector2 = _items[j]["screen"]
-				if absf(a.x - b.x) < 150.0 and absf(a.y - b.y) < 48.0:
+				var en := (_en(_items[i]) + _en(_items[j])) * 0.5 + 14.0      # yazıların kendi eni (uzun adlı iki işaret üst üste okunmuyordu)
+				if absf(a.x - b.x) < en and absf(a.y - b.y) < 48.0:
 					var top_edge: bool = _items[i]["arrow"] and (a.y <= EDGE + 1.0 or a.y >= size.y - EDGE - 1.0)
-					var step := Vector2(160, 0) if top_edge else Vector2(0, 52)
+					var step := Vector2(en + 10.0, 0) if top_edge else Vector2(0, 52)
 					if (a - b).dot(step) < 0.0:
 						step = -step
 					a = b + step

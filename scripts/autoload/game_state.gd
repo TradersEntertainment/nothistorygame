@@ -911,7 +911,10 @@ static func display_outcome(id: String) -> String:
 			break
 	if digits == "":
 		return id
-	return display_no(int(digits)) + head.substr(digits.length()) + id.substr(dot)
+	var no := display_no(int(digits))
+	if no == "—" and head.ends_with("O"):      # Osmanlı bölümü, kayıt öbür tarafta (bölüm listesinden açıldı): kendi tarafının numarası
+		no = str(Siege.number_of(int(digits), "O"))
+	return no + head.substr(digits.length()) + id.substr(dot)
 
 
 ## Metindeki {o:13.6} gibi sonuç anmaları ekrandaki numarayla yazılır (taraf ve sıra değişse de doğru kalır):

@@ -236,11 +236,11 @@ func _draw() -> void:
 					draw_set_transform(r.get_center() * (1.0 - _zipla(p)), 0.0, Vector2.ONE * _zipla(p))
 					draw_style_box(_golge(8), r)
 					draw_style_box(G.kutu(Color(C_TAKEN, p), Color(G.ALTIN if son else C_TAKEN.darkened(0.25), p), 7, 3 if son else 2), r)
-					draw_string(font, r.position + Vector2(pad, ty), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - pad, nfs, Color(1, 1, 1, p))
+					_dugum_yaz(font, r, pad, ty, text, nfs, Color(1, 1, 1, p))
 					draw_set_transform(Vector2.ZERO)
 			"seen":
 				draw_style_box(G.kutu(C_BG, C_SEEN, 7, 2), r)
-				draw_string(font, r.position + Vector2(pad, ty), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - pad, nfs, Color("5d5346"))
+				_dugum_yaz(font, r, pad, ty, text, nfs, Color("5d5346"))
 			_:
 				draw_style_box(G.kutu(Color("ddd3bc"), C_LOCKED, 7, 2), r)
 				draw_string(font, r.position + Vector2(0, 32), "?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, Color("a2967d"))
@@ -267,8 +267,35 @@ func _draw() -> void:
 		draw_style_box(G.kutu(Color(KIRMIZI, 0.05 * v), mur, 6, 3), Rect2(Vector2(-en * 0.5, -29), Vector2(en, 58)))
 		draw_string(bfont, Vector2(-en * 0.5 + 8.0, -3), "ZAMAN BÜROSU", HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, 19, mur)
 		var alt := tr("UI_FLOW_STAMP")
-		draw_string(font, Vector2(-en * 0.5 + 8.0, 17), alt, HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, G.sigan(font, alt, 13, en - 26.0), mur)
+		var abo := G.sigan(font, alt, 13, en - 26.0)
+		while abo > 7 and font.get_string_size(alt, HORIZONTAL_ALIGNMENT_LEFT, -1, abo).x > en - 16.0:      # dar damgada sonu kesiliyordu
+			abo -= 1
+		draw_string(font, Vector2(-en * 0.5 + 8.0, 17), alt, HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, abo, mur)
 		draw_set_transform(Vector2.ZERO)
+
+
+## Düğüm yazısı: tek satırda 15 puntodan küçük kalacaksa ortaya en yakın boşluktan iki satıra bölünür (uzun ad hem ufalıyor
+## hem sonu kesiliyordu)
+func _dugum_yaz(font: Font, r: Rect2, pad: float, ty: float, text: String, nfs: int, renk: Color) -> void:
+	var en := r.size.x - pad
+	if nfs >= 15 or not text.contains(" "):
+		draw_string(font, r.position + Vector2(pad, ty), text, HORIZONTAL_ALIGNMENT_CENTER, en, nfs, renk)
+		return
+	var ust := text
+	var alt := ""
+	var enaz := INF
+	for i in text.length():
+		if text[i] == " ":
+			var w := maxf(font.get_string_size(text.left(i), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, font.get_string_size(text.substr(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+			if w < enaz:
+				enaz = w
+				ust = text.left(i)
+				alt = text.substr(i + 1)
+	var boy := mini(G.sigan(font, ust, 15, en - 14.0), G.sigan(font, alt, 15, en - 14.0))
+	var sat := float(boy) + 2.0
+	var y0: float = r.size.y * 0.5 + (font.get_ascent(boy) - font.get_descent(boy)) * 0.5 - sat * 0.5
+	draw_string(font, r.position + Vector2(pad, y0), ust, HORIZONTAL_ALIGNMENT_CENTER, en, boy, renk)
+	draw_string(font, r.position + Vector2(pad, y0 + sat), alt, HORIZONTAL_ALIGNMENT_CENTER, en, boy, renk)
 
 
 ## Damga alt bilgilerin sağındaki boşluğa sığacak kadar daralır (Bölüm 3'te yukarı çıkıp son kutunun üstüne basılıyordu);

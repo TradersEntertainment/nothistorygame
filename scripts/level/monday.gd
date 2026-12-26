@@ -248,13 +248,14 @@ func _build_stop() -> void:
 		var tb := Ofis.new()      # sokak tabelası: galvaniz direk, kelepçe, beyaz kenarlı bükme sac
 		var tp := s + Vector3(-5.0, 0, -1.6)
 		tb.golge(tp, 0.0, 0.16, 0.16, 0.5, 0.08)
+		var ty := Basis(Vector3.UP, PI * 0.25)      # yola dik duruyordu, duraktan yalnız kenarı görünüyordu: yüzü durağa
 		tb.torna(Transform3D(Basis.IDENTITY, tp), [[0.0, 0.0], [0.075, 0.0], [0.075, 0.012], [0.036, 0.020], [0.030, 0.05], [0.030, 2.32], [0.026, 2.335], [0.0, 2.34]], Color("8e949a"), 18, "parlak")
-		tb.kutu(Transform3D(Basis.IDENTITY, tp + Vector3(0, 2.1, 0.028)), Vector3(1.62, 0.37, 0.012), 0.005, Color("f4f1ea"), "parlak")
-		tb.kutu(Transform3D(Basis.IDENTITY, tp + Vector3(0, 2.1, 0.0305)), Vector3(1.58, 0.33, 0.012), 0.004, Color("2a6a3a"), "parlak")
+		tb.kutu(Transform3D(ty, tp + ty * Vector3(0, 2.1, 0.028)), Vector3(1.62, 0.37, 0.012), 0.005, Color("f4f1ea"), "parlak")
+		tb.kutu(Transform3D(ty, tp + ty * Vector3(0, 2.1, 0.0305)), Vector3(1.58, 0.33, 0.012), 0.004, Color("2a6a3a"), "parlak")
 		for ky: float in [1.99, 2.21]:
-			tb.kutu(Transform3D(Basis.IDENTITY, tp + Vector3(0, ky, 0.004)), Vector3(0.085, 0.03, 0.07), 0.006, Color("7a8086"), "parlak")
+			tb.kutu(Transform3D(ty, tp + ty * Vector3(0, ky, 0.004)), Vector3(0.085, 0.03, 0.07), 0.006, Color("7a8086"), "parlak")
 		tb.kur(self)
-		Props.label(self, trace, s + Vector3(-5.0, 2.1, -1.561), 22, Color("f4f1ea"), Vector3.ZERO, 1.5)
+		Props.label(self, trace, tp + ty * Vector3(0, 2.1, 0.039), 22, Color("f4f1ea"), Vector3(0, 45, 0), 1.5)
 	# Sakabaşı: durağın yanında mermer bir çeşme (1453, Topkapı yolu)
 	if final_id == "water_bearer":
 		Durak.cesme(self, s + Vector3(3.2, 0, -5.4), "SAKABAŞI ÇEŞMESİ · 1453")

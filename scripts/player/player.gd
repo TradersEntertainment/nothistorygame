@@ -1679,6 +1679,9 @@ func set_holding_remote(on: bool) -> void:
 ## seçince (tekerlek, kırmızı düğme) çıkar; telsiz konuşmasında (radio_listen) bir süre elde görünür.
 var _remote_taken := false
 var _radio_t := 0
+var _radio_no := 0
+var _radio_bit := 0
+var _radio_esya := ""      # telsiz konuşurken cebe inen eşya
 func remote_out() -> bool:
 	return hand_style != "tolga" or GameState.current_chapter < 2 or _remote_taken or _radio_t > 0
 
@@ -1821,17 +1824,38 @@ func hold_default() -> void:
 
 ## Telsizden konuşma: kumanda cepten çıkar, konuşma bitince (secs) geri girer.
 func radio_listen(secs := 4.0) -> void:
-	if hand_style != "tolga" or _remote_model == null or remote_out():
+	if hand_style != "tolga" or _remote_model == null or (remote_out() and _radio_t == 0):
 		return
-	_radio_t += 1
-	var id := _radio_t
+	# Elde eşya varken (küp, leblebi) telsiz konuşuyor, kumanda hiç görünmüyordu: eşya cebe iner, konuşma bitince geri gelir
+	if held > 0 and _radio_t == 0 and _stow_n == 0 and not GameState.autotest and _kept.is_empty() and _both_r == Vector3.INF \
+			and not is_instance_valid(_prop_item) and not (_cam != null and _cam.visible):
+		_radio_esya = held_item()
+	var bit := Time.get_ticks_msec() + int(secs * 1000.0)
+	if _radio_t > 0 and bit <= _radio_bit:
+		return      # süren dinleme daha uzun: yeni telsiz satırı onu kısaltmaz, yalnız uzatır
+	_radio_bit = bit
+	_radio_no += 1
+	var id := _radio_no
+	_radio_t = id
+	if _radio_esya != "" and held > 0:
+		select_item(0, false)
 	_sync_remote()
 	_refresh_held_label()
 	if not is_inside_tree():
 		return
 	await get_tree().create_timer(secs, false).timeout
+	if _radio_esya != "" and _radio_t == id:      # söz sürerken eşya geri çıkmaz
+		var h := get_tree().get_first_node_in_group("hud") as Hud if is_inside_tree() else null
+		var bek := 0.0
+		while h != null and is_instance_valid(h) and h.is_talking() and bek < 12.0 and _radio_t == id and is_inside_tree():
+			await get_tree().create_timer(0.4, false).timeout
+			bek += 0.4
 	if _radio_t == id:
 		_radio_t = 0
+		var geri: int = GameState.bag.find(_radio_esya) + 1 if _radio_esya != "" else 0
+		_radio_esya = ""
+		if geri > 0 and held == 0 and not _remote_taken and _kept.is_empty() and is_inside_tree():
+			select_item(geri, false)
 		_sync_remote()
 		_refresh_held_label()
 
@@ -2025,7 +2049,9 @@ func _update_focus() -> void:
 	# Tolga'ya ait yan içerik (konseyde sigortacı, hattatın "T-O-L-G-A" dersi) Nihat ya da Hikmet oynanırken açılmaz
 	if hand_style != "tolga" and id in SideEvents.YALNIZ_TOLGA:
 		id = ""
-	if id == "npc:crowd":
+	# Mini oyun da söz sürerken açılmaz: kart seçişi arkadaki seslendirilmiş sözleri geçiyor, konuşma bitince oyuncu oyunun ortasında
+	# çözülüyordu (10g pazarlık, 6b mangala)
+	if id == "npc:crowd" or (id.begins_with("mg:") and not GameState.autotest):
 		var h := get_tree().get_first_node_in_group("hud") as Hud
 		if h and h.yabanci_susar():
 			id = ""
@@ -3821,7 +3847,7 @@ func _self_use(item: String, hud: Hud) -> void:
 ## Seviyedeki "mg:<id>" etkileşim noktasından mini oyun: oyuncu donar, oyun biter, sonuç repliği gelir.
 func _start_minigame(id: String) -> void:
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
-	if hud == null or _item_busy or frozen:
+	if hud == null or _item_busy or frozen or (hud.yabanci_susar() and not GameState.autotest):
 		return
 	var mg: MiniGame
 	match id:
