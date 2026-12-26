@@ -1348,10 +1348,19 @@ func _sag_tutar() -> String:
 	return SagTut.kip(_prop_item)
 
 
-## Eşyayı sol el tutuyor, sağ elin eşyası cepte: boş sağ el kadrajdan iner (eşyanın yanında açık pençe gibi duruyordu)
+## Eşyayı ya da aleti sol el tutuyor (gösterilen eşya, sol_tut), sağ elin eşyası cepte: boş sağ el kadrajdan iner (işin yanında
+## açık pençe gibi duruyordu). Merdiven, yüzme, denge ve dövüşte sağ el kendi işinde
 func _sag_bos() -> bool:
-	return _stow_n > 0 and is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _prop_item.get_parent() == camera \
-		and _prop_item.visible and not _tarayici_elde()
+	if _stow_n <= 0 or combat or ladder != null or floating or _balance != INF or _tarayici_elde() or (traversal != null and traversal.state != ""):
+		return false
+	var goster := is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _prop_item.get_parent() == camera and _prop_item.visible
+	if not goster and free_hold == Vector3.INF:
+		return false
+	if rig != null and rig.socket != null:
+		for c in rig.socket.get_children():
+			if c is Node3D and (c as Node3D).visible and not c.is_queued_for_deletion():
+				return false      # sağ elde başka bir şey var
+	return true
 
 
 func _sag_gec(yeni: String) -> void:
