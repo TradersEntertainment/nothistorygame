@@ -121,6 +121,10 @@ void fragment() {
 	r *= 1.0 - (0.52 * tk.x + 0.40 * ay) * mix(0.65, 1.0, islak);
 	r *= 1.0 + 0.07 * tk.y;
 	r *= 0.88 + 0.24 * n3.y;
+	// Sürüm yönünde uzun ton geçişleri: çamur uzaktan tek renk duruyordu
+	vec2 sr = vec2(dot(p, vec2(0.966, 0.259)), dot(p, vec2(-0.259, 0.966)));
+	float sira = texture(gurultu, vec2(sr.x / 70.0, sr.y / 5.5)).r * 0.6 + texture(gurultu, vec2(sr.x / 160.0 + 0.3, sr.y / 19.0)).g * 0.4;
+	r *= 1.0 + clamp((sira - 0.5) * 1.5, -0.26, 0.26) * smoothstep(3.0, 14.0, uzak) * (1.0 - ot * 0.6);
 
 	// Yaş çamur yer yer parlar (sığ su filmi); gerçek birikinti gibi durmasın diye kısık ve yalnız yakında
 	float film = smoothstep(0.56, 0.72, n1.x * 0.6 + n2.y * 0.4) * islak * (1.0 - ot) * ince;

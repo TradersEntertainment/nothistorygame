@@ -314,8 +314,8 @@ func _exit_tree() -> void:
 const SIVAMA := preload("res://scripts/level/camur_sivama.gd")
 
 ## Suya batan bez, çamura bulanan el: leke değil, bütünü yumuşak geçişle koyulaşır (sn: suyu çekme süresi). ayar: gölgelendiricinin
-## su_tonu (Vector3 çarpan) ve oynak'ı. Dönen malzemenin "kuru"su sonradan oynatılabilir; temizle() kaldırır
-static func islat(kok: Node3D, koyu := 1.0, sn := 0.5, ayar := {}) -> ShaderMaterial:
+## renk (Vector3), taban ve oynak'ı. Dönen malzemenin "kuru"su sonradan oynatılabilir; temizle() kaldırır
+static func islat(kok: Node3D, koyu := 0.62, sn := 0.5, ayar := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/level/islak_bez.gdshader")
 	m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))

@@ -13,6 +13,8 @@ const Veri := preload("res://scripts/kum/birlik_veri.gd")
 const POZ := {
 	"capraz":  {"dip": Vector3(0.27, 0.74, 0.17), "yon": Vector3(-0.50, 0.85, 0.13), "kabza": 0.25, "on": 0.50, "govde": 0.0, "bas": 0.0, "egil": 0.0, "bak": 0.0, "bacak": Vector2(0.04, -0.04), "omuz": 0.0},
 	"dayali":  {"dip": Vector3(0.17, 0.03, 0.25), "yon": Vector3(-0.05, 0.99, 0.02), "kabza": 0.66, "on": 0.77, "govde": 0.0, "bas": 0.0, "egil": 0.03, "bak": 0.0, "bacak": Vector2(0.09, -0.05), "omuz": 0.0},
+	# Otururken ya da çömelmişken: dipçik iki ayağın arasında yerde, alt el kucakta, üst el çenenin altında; dirsekler gövdeye yakın ("dayali" ayakta içindir)
+	"kucak":   {"dip": Vector3(0.03, 0.03, 0.44), "yon": Vector3(0.10, 0.975, -0.20), "kabza": 0.44, "on": 0.59, "govde": 0.0, "bas": 0.0, "egil": 0.06, "bak": 0.05, "bacak": Vector2(0.09, -0.05), "omuz": 0.0},
 	"hazir":   {"dip": Vector3(0.11, 0.80, 0.23), "yon": Vector3(-0.03, 0.99, 0.08), "kabza": 0.24, "on": 0.42, "govde": 0.15, "bas": -0.12, "egil": 0.0, "bak": 0.0, "bacak": Vector2(-0.06, 0.08), "omuz": 0.0},
 	"nisan":   {"dip": Vector3(0.18, 1.34, 0.10), "yon": Vector3(0.0, 0.0, 1.0), "kabza": 0.24, "on": 0.55, "govde": 0.62, "bas": -0.58, "egil": 0.05, "bak": 0.13, "bacak": Vector2(-0.16, 0.2), "omuz": 1.0, "yat": 0.2},
 	"bak":     {"dip": Vector3(0.20, 0.98, -0.06), "yon": Vector3(-0.30, 0.22, 0.93), "kabza": 0.25, "on": 0.52, "govde": 0.2, "bas": 0.1, "egil": 0.08, "bak": 0.42, "bacak": Vector2(-0.05, 0.07), "omuz": 0.0},

@@ -73,8 +73,12 @@ const JEST := {
 	"K16_32": ["nap", "bak", "pl"], "K16_33": ["cavus", "bow"], "K16_34": ["nap", "point"], "K16_35": ["nihat", "offer"], "K16_39": ["nihat", "write"],
 	"K16_40": ["nap", "point"], "BUR_FG_NAP_4": ["nap", "nod"], "K16_42": ["nihat", "write"], "K16_47": ["nap", "cheer"], "K16_48": ["nihat", "shrug"],
 	"K16_49": ["nap", "point"], "K16_52": ["nihat", "nod"], "K16_56": ["nap", "shrug"], "K16_57": ["nihat", "nod"], "K16_60": ["er", "nod"],
+	"K16_58": ["nihat", "bak", "er"], "K16_59": ["er", "bak", "pl"], "K16_62": ["nihat", "bak", "pl"],
 	"K16_64": ["nap", "point"], "K16_65": ["nihat", "nod"], "K16_66": ["cavus", "point"], "K16_67": ["er", "shrug"],
 }
+## Aynı sözde dinleyenin tepkisi (jest gibi, sözün ortasında)
+const TEPKI := {"K16_58": ["nihat", "nod"], "K16_60": ["nihat", "nod"], "K16_62": ["er", "nod"], "K16_63": ["er", "bak", "nihat"]}
+const TEPKI_SN := 1.5
 const DIZ := 0.48                  # doğrulmanın yarısı: dizlerinin üstünde
 const HAT_SAYI := 8
 const ER_SIRA := 7                 # konuşan er: tüfeği "pıf" eden (sağ baş, çavuşun yanı)
@@ -82,8 +86,10 @@ const YOL := [Vector3(-9.0, 0, 9.5), Vector3(-3.0, 0, 9.8), Vector3(2.2, 0, 8.6)
 const CAVUS_IS := Vector3(8.6, 0, 5.6)      # teslim ettikten sonra durduğu yer
 const NIHAT_YER := {"basta": Vector3(1.25, 0, -2.0), "kimlik": Vector3(0.85, 0, -2.35),      # düşülen noktaya göre
 	"it": Vector3(2.7, 0, 3.7), "top": Vector3(2.6, 0, 4.4)}      # sahanın yereli
-const NIHAT_SAATTE := [Vector3(2.3, 0, 5.0), Vector3(3.2, 0, 5.7), Vector3(4.8, 0, 6.0), Vector3(6.5, 0, 5.9), Vector3(7.7, 0, 4.7), Vector3(7.6, 0, 3.0), Vector3(2.0, 0, 3.2)]
-const NIHAT_ACI := 40.0            # saatin başındaki oyuncudan bakınca er ile Nihat'ın arası (derece): ikisi de görünür, üst üste binmez
+const NIHAT_ACI := [27.0, -27.0, 32.0, -32.0, 23.0, -23.0]      # saatin başındaki oyuncudan bakınca er ile Nihat'ın arası (derece): ikisi de kadrajda, üst üste binmez
+const NIHAT_UZAK := [3.1, 2.8, 3.5]            # ve uzaklığı (m); yer boş değilse sıradaki
+const SAATTE_GOZ := 1.22            # er oturunca oyuncu da masaya dayanıp eğilir: göz hizası (m)
+const KISISEL := 2.1                # taşınan sandalye oyuncuya bundan yakın geçmez (m)
 const SAAT_IN := Vector3(-0.08, -0.17, 0.02)      # söz sırasında saat aşağı iner: konuşanın yüzü açılır
 const HAT_TOPTA := Vector3(-9.4, 0, 1.5)      # saat dolarken hattın yeni yeri: topun solu, tarlaya dönük
 const ER_OTURUR := Vector3(4.0, 0, 3.7)       # er saatin başındaki oyuncunun yanına oturur
@@ -92,7 +98,7 @@ const YAKIN := {CA: 0.80, ER: 0.74, NI: 0.84, NA: 0.72, TO: 0.86}
 ## Toplardan ve arabalardan kalan tekerlek izleri (saha yereli: x, z → x, z)
 const TEKERLEK := [[-34.0, 17.0, -17.0, 11.5], [-17.0, 11.5, -4.0, 11.0], [-4.0, 11.0, 0.2, 7.4], [-14.0, 15.0, -13.2, 1.0], [-13.2, 1.0, -15.5, -13.0],
 	[0.2, 7.4, 0.35, 5.2], [-3.0, 13.0, 14.0, 9.0], [14.0, 9.0, 34.0, 11.0], [9.4, 12.5, 8.6, -6.0]]
-const ELDE_CAMUR := {"su_tonu": Vector3(0.66, 0.51, 0.38), "oynak": 3.2}      # düştükten sonra oyuncunun elleri
+const ELDE_CAMUR := {"renk": Vector3(0.175, 0.122, 0.078), "leke": 1.0, "sinir": Vector2(0.04, 0.11)}      # düştükten sonra oyuncunun elleri
 const ARA := 0.75                  # 11.15: anahtar durur, konuşulur
 
 const IT_YER := Vector3(0.86, 0, 1.38)      # topun yerelinde: sağ tekerin arkası, oyuncu burada iter
@@ -462,6 +468,7 @@ func _crew_kur() -> void:
 				_miril("sapka")
 				_sapka())
 	crew.on_blast = _patladi
+	crew.agiz_halka = 0.30      # halka namlu ağzını sarar
 	crew.on_help = _yamak
 
 
@@ -624,7 +631,14 @@ func _konusana(spk: String) -> void:
 
 func _jest(anahtar: String, spk := "") -> void:
 	_konusana(spk)
-	var j: Array = JEST.get(anahtar, [])
+	_jest_yap(JEST.get(anahtar, []))
+	if TEPKI.has(anahtar):
+		await _sn(TEPKI_SN)
+		if not _bitti:
+			_jest_yap(TEPKI[anahtar])
+
+
+func _jest_yap(j: Array) -> void:
 	if j.is_empty():
 		return
 	var k: Variant = get(j[0])
@@ -725,7 +739,7 @@ func _an_dogrul() -> void:
 func _eller_camurlu() -> void:
 	for h: Node3D in [pl.hand, pl.free_hand]:
 		if is_instance_valid(h):
-			_camurlu.append(Camur.islat(h, 0.9, 0.05, ELDE_CAMUR))
+			_camurlu.append(Camur.islat(h, 0.85, 0.05, ELDE_CAMUR))
 
 
 func _exit_tree() -> void:
@@ -1126,6 +1140,22 @@ func _trampet() -> void:
 		await _sn(0.52)
 
 
+## Yolu oyuncunun dibinden geçiyorsa yana kayma payı: çevresinde KISISEL yarıçaplı bir yay çizer (sahanın yereli)
+func _genis_gec(p: Vector3, yon: Vector2) -> Vector3:
+	var o := to_local(pl.global_position)
+	var v := Vector2(p.x - o.x, p.z - o.z)
+	var dik := Vector2(-yon.y, yon.x)
+	var boyuna := v.dot(yon)
+	var yana := v.dot(dik)
+	if absf(boyuna) >= KISISEL:
+		return Vector3.ZERO
+	var ist := sqrt(KISISEL * KISISEL - boyuna * boyuna)
+	if absf(yana) >= ist:
+		return Vector3.ZERO
+	var ek := dik * ((ist if yana >= 0.0 else -ist) - yana)
+	return Vector3(ek.x, 0, ek.y)
+
+
 ## İki topçu sandalyeyi Napolyon üstündeyken kaldırıp taşır; Soult yanında yürür
 func _tasi() -> void:
 	var a := sandalye.position
@@ -1141,6 +1171,7 @@ func _tasi() -> void:
 		topcular[i].rotation.y = 0.0
 	var ara := Vector3(3.6, 0, -6.4)      # topun önünden değil, sağından dolanır
 	var yol: Array[Vector3] = [a, ara, h.origin]
+	var kay := Vector3.ZERO
 	for j in 2:
 		var p0 := yol[j]
 		var p1 := yol[j + 1]
@@ -1150,6 +1181,8 @@ func _tasi() -> void:
 			var d := get_process_delta_time()
 			t += d * 1.15
 			var p := p0.lerp(p1, minf(t / uz, 1.0))
+			kay = kay.lerp(_genis_gec(p, Vector2(p1.x - p0.x, p1.z - p0.z) / uz), clampf(d * 4.0, 0.0, 1.0))
+			p += kay
 			sandalye.position = Vector3(p.x, camur._y(p.x, p.z) + 0.26 + 0.02 * sin(t * 7.0), p.z)
 			sandalye.rotation.y = lerp_angle(sandalye.rotation.y, atan2(p1.x - p0.x, p1.z - p0.z), d * 3.0)
 			for i in 2:
@@ -1283,7 +1316,7 @@ func _islat(delta: float) -> void:
 func _patladi() -> void:
 	if an == "ilktop":      # "top sesi duyunca eğil"
 		er_t.yuru(true)
-		er_t.yap("dayali", 0.25)
+		er_t.yap("kucak", 0.25)
 		er.set_activity("crouch")
 	if an == "islak" and barut_islak:
 		Vfx.smoke_ring(dunya, crew.muzzle.global_position)
@@ -1382,17 +1415,20 @@ func _an_saat() -> void:
 func _nihat_saatte() -> Vector3:
 	var o := to_local(pl.global_position)
 	var e := Vector2(ER_OTURUR.x - o.x, ER_OTURUR.z - o.z)
-	var en := INF
-	var s: Vector3 = NIHAT_SAATTE[0]
-	for q: Vector3 in NIHAT_SAATTE:
-		var v := Vector2(q.x - o.x, q.z - o.z)
-		if v.length() < 1.4:
-			continue
-		var puan := absf(rad_to_deg(absf(e.angle_to(v))) - NIHAT_ACI) / 25.0 + absf(v.length() - 2.4)
-		if puan < en:
-			en = puan
-			s = q
-	return to_global(_yer(s))
+	var dolu := [[Vector3.ZERO, 2.5], [Vector3(5.2, 0, 2.6), 1.2], [ER_OTURUR, 1.1]]      # top, masa, oturak
+	for k: Node3D in [sandalye, soult, drouot, topcular[0], topcular[1]]:
+		if is_instance_valid(k):
+			dolu.append([to_local(k.global_position), 0.9])
+	var ilk := Vector3.INF
+	for m: float in NIHAT_UZAK:
+		for aci: float in NIHAT_ACI:
+			var v := e.normalized().rotated(deg_to_rad(aci)) * m
+			var q := Vector3(o.x + v.x, 0, o.z + v.y)
+			if ilk == Vector3.INF:
+				ilk = q
+			if dolu.all(func(w: Array) -> bool: return Vector2(q.x - w[0].x, q.z - w[0].z).length() > float(w[1])):
+				return to_global(_yer(q))
+	return to_global(_yer(ilk))
 
 
 ## 11.15: anahtar durur, zaman olağan akar. Er gelir, saatin başındaki oyuncunun yanına oturur; ortam sesi kısılır. Sonra bir an kimse konuşmaz
@@ -1408,12 +1444,17 @@ func _er_yaninda() -> void:
 	er_t.yuru(true)
 	er_t.yap("capraz", 0.0)
 	er.look_target = null
-	nihat_e.yerinde(_nihat_saatte(), er)
+	var ny := _nihat_saatte()
+	nihat_e.yerinde(ny, er)
 	var in0 := saat.position
+	var egil := pl.camera.position.y - SAATTE_GOZ      # Tolga masaya dayanır: erle göz göze
+	var te := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	te.tween_property(pl, "eye_height", SAATTE_GOZ, 1.6)
+	te.tween_property(pl.camera, "position:y", SAATTE_GOZ, 1.6)
 	create_tween().tween_property(saat, "position", in0 + SAAT_IN, 0.9).set_trans(Tween.TRANS_SINE)
 	var w := Walker.go(er, to_global(_yer(ER_OTURUR)), 1.1)
 	w.ground = true
-	_goz(to_global(_yer(ER_OTURUR)) + Vector3(0, 0.95, 0), 1.6)
+	_goz(to_global(_yer(ER_OTURUR)).lerp(ny, 0.2) + Vector3(0, 0.98, 0), 1.6, egil)
 	await w.arrived
 	if _bitti:
 		return
@@ -1421,7 +1462,8 @@ func _er_yaninda() -> void:
 	var f := pl.global_position - er.global_position
 	er.global_rotation.y = atan2(f.x, f.z) - 0.7      # yan yana sayılır: yarı tarlaya, yarı oyuncuya dönük
 	er.set_activity("otur_sandik")
-	er_t.yap("dayali", 0.8)
+	er_t.yap("kucak", 0.8)
+	nihat.set_activity("hands_behind")
 	pl.free_look = true
 	await _sn(0.8)
 	er.look_target = pl
@@ -1431,9 +1473,13 @@ func _er_yaninda() -> void:
 	if _bitti:
 		return
 	er.look_target = null
+	nihat.set_activity("")
 	create_tween().tween_property(saat, "position", in0, 0.8).set_trans(Tween.TRANS_SINE)
 	create_tween().tween_property(ses, "volume_db", db, 1.2)
-	_goz(nap.global_position + Vector3(0, 0.5, 0), 0.9)
+	te = create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	te.tween_property(pl, "eye_height", pl.eye_rest, 0.9)
+	te.tween_property(pl.camera, "position:y", pl.eye_rest, 0.9)
+	_goz(nap.global_position + Vector3(0, 0.5, 0), 0.9, pl.camera.position.y - pl.eye_rest)
 	await _sn(0.9)
 
 
@@ -1570,8 +1616,9 @@ func _ilk_top() -> void:
 
 
 ## Göz bir noktaya yumuşak döner (kısa, oyuncu donukken)
-func _goz(p: Vector3, sn: float) -> void:
-	var yon := p - pl.camera.global_position
+## (alcal: bu sırada kamera bu kadar iner, m)
+func _goz(p: Vector3, sn: float, alcal := 0.0) -> void:
+	var yon := p - pl.camera.global_position + Vector3(0, alcal, 0)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(pl, "rotation:y", pl.rotation.y + angle_difference(pl.rotation.y, atan2(-yon.x, -yon.z)), sn)
 	tw.tween_property(pl.camera, "rotation:x", atan2(yon.y, Vector2(yon.x, yon.z).length()), sn)

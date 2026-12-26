@@ -128,6 +128,7 @@ var _ram_tw: Tween
 var _ram_p0 := Vector3.INF        # G28: eldeki harbinin dinlenme yeri (vuruşlar üst üste binmesin)
 var _rammer_prop: Node3D
 var _marker: MeshInstance3D
+var agiz_halka := 0.42                          # namlu ağzındaki halkanın ölçeği (1: 0,6 m yarıçap)
 var _sight: MeshInstance3D
 var _ball: Node3D
 var _vel := Vector3.ZERO          # ateşteki hız (uçuş kapalı biçimde: _ball_at)
@@ -394,7 +395,7 @@ func _update_marker() -> void:
 		if sp.is_equal_approx(muzzle.global_position):
 			# Namlu ağzının çevresinde halka (namlu eksenine dik)
 			var fwd := -muzzle.global_basis.z
-			_marker.global_transform = Transform3D(Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.42), muzzle.global_position + fwd * 0.05)
+			_marker.global_transform = Transform3D(Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * agiz_halka), muzzle.global_position + fwd * 0.05)
 		else:
 			_marker.global_transform = Transform3D(Basis.IDENTITY, Vector3(sp.x, _floor_y(sp) + 0.06, sp.z))
 	_yaz_hedef()
@@ -408,7 +409,8 @@ func _yaz_hedef() -> void:
 	if _aiming or state == "fly" or (state == "aim" and master_aims):
 		hud.set_objective(objective_head, target.call() if _aiming and aim_mark and objective_head != "" else null)
 	else:
-		hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), _spot() + Vector3(0, 1.0, 0))
+		var sp := _spot()      # namlu ağzı zaten göz hizasında: işaret 1 m üstte gökyüzünde kalıyordu
+		hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), sp + Vector3(0, 0.38 if sp.is_equal_approx(muzzle.global_position) else 1.0, 0))
 
 
 ## Bölümün görev satırını tazele (saniye sayan bölüm: 33o); adım ipucu ve işareti yerinde kalır

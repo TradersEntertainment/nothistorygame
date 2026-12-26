@@ -55,7 +55,7 @@ func _yuru(p: Vector3, sn := 60.0, yakin := 0.45) -> bool:
 		var d := g - player.global_position
 		player.rotation.y = lerp_angle(player.rotation.y, atan2(-d.x, -d.z), 0.1)
 		player.camera.rotation.x = lerpf(player.camera.rotation.x, -0.12, 0.04)
-		_bas("move_forward", true)
+		_bas("move_forward", absf(angle_difference(player.rotation.y, atan2(-d.x, -d.z))) < 0.35)      # önce döner, sonra yürür: kavis çizip kapı kanadına giriyordu
 		return Vector2(d.x, d.z).length() < yakin or (g - once).dot(d) < 0.0, sn)
 	_bas("move_forward", false)
 	return r
@@ -92,7 +92,9 @@ func _oyna() -> void:
 	add_child(o)
 	await o.saha_bitti
 	hata += int(o.hata)
-	await _sn(1.0)
+	print("K17 DONUS yer=%s yon=%.2f" % [bureau.to_local(player.global_position), rad_to_deg(player.rotation.y)])
+	await _don(bureau.to_global(Vector3(0.0, 1.2, -56.0)), 0.5)      # saha botu son karelerde başka yana çevirmiş olabilir
+	await _sn(0.6)
 	await _cek("f90_donus")
 	await _sn(5.0)
 	await _cek("f91_islak_izler")
@@ -100,7 +102,6 @@ func _oyna() -> void:
 	await _don(st.global_position + Vector3(0, 0.45, 0), 1.0)
 	await _sn(1.6)
 	await _cek("f92_kucuk_er")
-	await _yuru(Vector3(0.0, 0, -66.0))      # önce halının ortası: açık kapı kanatlarına takılmadan
 	await _yuru(Vector3(0.0, 0, -45.0))
 	await _yuru(Vector3(0.2, 0, -34.0))
 	await _bekle(func() -> bool: return bureau.lift_open and nihat.position.distance_to(Bureau.NIHAT_PANEL_POS) < 0.7, 60.0)
