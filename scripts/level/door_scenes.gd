@@ -36,6 +36,10 @@ static func build(year: String, st: Node3D) -> void:
 			n.visible = kapi
 			if kapi:
 				n.material_override = _malzeme(KLASOR + ad + "_fon.jpg")
+				# Sade ağları (LOD) at: yan yüzler düz olduğundan motor onları hatasız sanıp birleştiriyor, izdüşümle giyilen resim zikzak kırılıyordu
+				var tam := ArrayMesh.new()
+				tam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, n.mesh.surface_get_arrays(0))
+				n.mesh = tam
 				_gok_kapagi(n, KLASOR + ad + "_fon.jpg")
 		else:
 			n.material_override = m
