@@ -31,8 +31,8 @@ const AYAR := {
 	"halatci_renk": [Color("b3262d"), Color("6a4a3a"), Color("e8e0d0"), Color("2f5fa8")],
 	"halatci_baslik": ["bork", "turban", "azap"],
 	"halatci_yap": Callable(),     # (sira: int, yan: float) -> Soldier: başka üniforma, başka ordu
-	"davulcu": {"renk": Color("8a2b22"), "baslik": "turban", "davul": Color("c8a070")},      # boş sözlük: davulcu yok
-	"yardimci": {"renk": Color("6a5040"), "baslik": "turban"},      # hazır Person da verilir; boş sözlük: yok
+	"davulcu": {"renk": Color("8a2b22"), "baslik": "turban", "davul": Color("c8a070")},      # boş sözlük: davulcu yok; "yap": Callable() -> Person (başka ordu)
+	"yardimci": {"renk": Color("6a5040"), "baslik": "turban"},      # hazır Person da verilir; "yap": Callable() -> Person; boş sözlük: yok
 	"usta": null,                  # Person: sıranın yanında yürür, bağırır (bölümün ustası)
 	"yol_doseme": true,            # yağlı kalas yol
 	"kendiliginden": true,         # oyuncu halata asılınca iş başlar; false: basla() beklenir
@@ -40,8 +40,8 @@ const AYAR := {
 	"hedef_yaz": true,             # görev yazısını bu parça yazar
 	"ses": {"hey": "heave_shout", "cekis": "ship_haul", "gicirti": "wood_creak", "dusme": "land_thud", "davul": "drum_boom"},
 	"soz": {},                     # "kutuk", "kayma", "kondu" -> [konuşan, söz, sn]; kondu bir kez söylenir
-	"yazi": {"cek": "UI_OBJ28O_HAUL", "asil": "UI_OBJ28O_ROPE", "kutuk": "UI_OBJ28O_ROLLER", "kutuk_koy": "UI_OBJ28O_ROLLER_PUT", "yardimci": "UI_OBJ28O_AZAP",
-		"e_asil": "UI_PROMPT28O_ROPE", "e_al": "UI_PROMPT28O_ROLLER_TAKE", "e_koy": "UI_PROMPT28O_ROLLER_PUT", "e_birak": "UI_PROMPT28O_BIRAK",
+	"yazi": {"cek": "UI_KIZAK_CEK", "asil": "UI_KIZAK_ASIL", "kutuk": "UI_KIZAK_KUTUK", "kutuk_koy": "UI_KIZAK_KUTUK_KOY", "yardimci": "UI_KIZAK_YARDIMCI",
+		"e_asil": "UI_KIZAK_E_ASIL", "e_al": "UI_KIZAK_E_AL", "e_koy": "UI_KIZAK_E_KOY", "e_birak": "UI_KIZAK_E_BIRAK",
 		"iyi": "UI_HAUL_GOOD", "tam": "UI_HAUL_PERFECT", "erken": "UI_HAUL_EARLY", "gec": "UI_HAUL_LATE", "kaydi": "UI_HAUL_SLIP",
 		"cikiyor": "UI_HAUL_ROLLER_OUT", "kondu": "UI_HAUL_ROLLER_OK"},
 }
@@ -55,7 +55,10 @@ const HALAT_SON := Vector3(17.8, 0.92, 1.75)  # halatın boş ucu
 const IYI := Color("9fe08a")
 const KOTU := Color("ff9a6a")
 
+static var _sayac := 0         # bir sahnede iki kızak: etkileşim adları karışmasın
+
 var a := {}
+var _no := ""
 var player: Player
 var hud: Hud
 var meter: RowMeter
@@ -118,7 +121,20 @@ static func kur(host: Node3D, yer: Vector3, ayar := {}) -> Node3D:
 	return n
 
 
+## Ekipten biri: "yap" verildiyse onun kurduğu kişi, yoksa renk ve başlıkla
+func _kisi(q: Dictionary) -> Person:
+	var f: Callable = q.get("yap", Callable())
+	if not f.is_valid():
+		return Stage._st_person(self, q["renk"], q["baslik"], Vector3.ZERO)
+	var p: Person = f.call()
+	if p.get_parent() == null:
+		add_child(p)
+	return p
+
+
 func _ready() -> void:
+	_sayac += 1
+	_no = str(_sayac)
 	player = get_tree().get_first_node_in_group("player") as Player
 	hud = get_tree().get_first_node_in_group("hud") as Hud
 	usta = a["usta"] as Person
@@ -137,14 +153,14 @@ func _ready() -> void:
 	_tutma.rotation.y = PI * 0.5       # -Z kızağa (geriye) bakar
 	_kizak()
 	if not (a["davulcu"] as Dictionary).is_empty():
-		_davulcu = Stage._st_person(self, a["davulcu"]["renk"], a["davulcu"]["baslik"], Vector3.ZERO)
+		_davulcu = _kisi(a["davulcu"])
 		_davulcu.set_meta("no_yield", true)
 		_davul = DrumBeat.attach(_davulcu, a["davulcu"]["davul"], false)
 		_davulcu_yeri(true)
 	if a["yardimci"] is Person:
 		yardimci = a["yardimci"]
 	elif a["yardimci"] is Dictionary and not (a["yardimci"] as Dictionary).is_empty():
-		yardimci = Stage._st_person(self, a["yardimci"]["renk"], a["yardimci"]["baslik"], Vector3.ZERO)
+		yardimci = _kisi(a["yardimci"])
 		yardimci_yeri()
 	if player:
 		player.focus_changed.connect(_odak)
@@ -239,9 +255,9 @@ func _kizak() -> void:
 			haulers.append({"s": s, "ox": x + 0.25 + randf_range(-0.15, 0.15),
 				"oz": on.z - side * (Soldier.HALAT_YAN + randf_range(-0.02, 0.02) if Soldier.HALAT else 0.32 + randf_range(-0.06, 0.08)),
 				"fx": yol, "wait": -1.0, "side": side})
-	Props.interactable(sled, "kizak_on", Vector3(1.4, 1.2, 3.0), Vector3(5.3, 0.6, 0))
+	Props.interactable(sled, "kizak_on" + _no, Vector3(1.4, 1.2, 3.0), Vector3(5.3, 0.6, 0))
 	for hz: float in [-1.75, 1.75]:
-		Props.interactable(sled, "kizak_halat", Vector3(2.4, 1.5, 1.1), Vector3(5.5, 0.9, hz))
+		Props.interactable(sled, "kizak_halat" + _no, Vector3(2.4, 1.5, 1.1), Vector3(5.5, 0.9, hz))
 	_yerlestir()
 	if a["yol_doseme"]:
 		_yagli_yol()
@@ -806,7 +822,7 @@ func _kutuk_cik() -> void:
 		add_child(r)
 		r.global_transform = xf
 		r.global_position.y = zemin(r.global_position.x, r.global_position.z) + KUTUK_R
-		Props.interactable(r, "kizak_kutuk", Vector3(1.0, 1.0, 3.2), Vector3.ZERO)
+		Props.interactable(r, "kizak_kutuk" + _no, Vector3(1.0, 1.0, 3.2), Vector3.ZERO)
 		free_roller = r
 		_ses("dusme", -10.0, 1.3)
 		_hedef_yaz()
@@ -931,9 +947,9 @@ func _odak(id: String) -> void:
 	if not _etkin():
 		return
 	var k := ""
-	if id == "kizak_kutuk" and kutuk_yerde():
+	if id == "kizak_kutuk" + _no and kutuk_yerde():
 		k = "e_al"
-	elif id in ["kizak_on", "kizak_halat"]:
+	elif id in ["kizak_on" + _no, "kizak_halat" + _no]:
 		if roller_held:
 			k = "e_koy"
 		elif not on_rope and not need_roller and not GameState.autotest:
@@ -948,9 +964,9 @@ func _odak(id: String) -> void:
 func _kullan(id: String) -> void:
 	if not _etkin():
 		return
-	if id == "kizak_kutuk":
+	if id == "kizak_kutuk" + _no:
 		_kutuk_al()
-	elif id in ["kizak_on", "kizak_halat"]:
+	elif id in ["kizak_on" + _no, "kizak_halat" + _no]:
 		if roller_held:
 			_kutuk_birak()
 		elif not need_roller and not on_rope and not GameState.autotest:

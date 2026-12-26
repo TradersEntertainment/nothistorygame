@@ -11,8 +11,6 @@ const PATH := "res://scripts/combat/top_isi.gd"
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
-const YOL := {"en": 0.8, "en_cok": 0.8, "menzil": 6.0, "arka": 0.6, "sik": 0.2, "hiz": 2.2, "yuruyus": 2.6}      # açık tutulan yürüme yolu
-const TOP_KUTU := Vector2(2.1, 5.6)      # topun yarım eni ve boyu (m, büyük top): çekilen kişi bunun içine girmez
 
 signal atildi(isabet: float)
 
@@ -28,7 +26,8 @@ const AYAR := {
 	# CannonCrew alanları (adıyla yazılır): küçük topun değerleri
 	"ekip": {"aim_back": 2.6, "hit_radius": 3.0, "tolerance": 12.0, "load_radius": 2.4, "design_elev": 6.0,
 		"pitch_min": -15.0, "pitch_max": 25.0, "yaw_limit": 30.0},
-	# Topçular: yer, bak (baktığı nokta), renk, alet ("" yok), cekil (nişanda), kac (fitil yanınca)
+	# Topçular: yer, bak (baktığı nokta), alet ("" yok), cekil (nişanda), kac (fitil yanınca). Kılık: renk, baslik ("turban"),
+	# model (kadro modeli adı) ya da yap: Callable() -> Person (başka ordu, başka yüzyıl)
 	"topcu": [{"yer": Vector3(-2.6, 0, 3.0), "bak": Vector3(-1.0, 0, 0), "renk": Color("6a4a3a"), "alet": "powder_ladle", "kac": Vector3(-3.6, 0, 4.4)},
 		{"yer": Vector3(3.0, 0, 3.2), "bak": Vector3(1.0, 0, 0), "renk": Color("7a5232"), "alet": "handspike", "kac": Vector3(3.9, 0, 4.8)}],
 	"usta": null,              # Person
@@ -38,7 +37,10 @@ const AYAR := {
 	"cekil_siniri": 2.6,       # topun yerelinde z bundan küçükse oyuncu namluya yakındır
 	"siper": Callable(),       # (sure: float) -> float: topun önündeki siperliği açar, süresini döndürür
 	"alev": Callable(),        # namlu patladığı anda (sahnenin kendi parlaması)
-	"yazi": {"hedef": "", "cekil": "UI_OBJ28O_CEKIL"},
+	"yazi": {"hedef": "", "cekil": "UI_TOP_CEKIL"},
+	# Doldururken açık tutulan yürüme yolu (level/onunu_ac.gd ayarları); kutu: topun yarım eni ve boyu, çekilen kişi içine girmez (ZERO: namludan ölçülür)
+	"yol": {"en": 0.8, "en_cok": 0.8, "menzil": 6.0, "arka": 0.6, "sik": 0.2, "hiz": 2.2, "yuruyus": 2.6},
+	"kutu": Vector2.ZERO,
 }
 const CEKIL_SN := 12.0         # usta oyuncuyu en çok bu kadar bekler
 const SIPER_SN := 0.7
@@ -53,6 +55,7 @@ var usta: Person
 var topcular: Array[Person] = []
 var isabet := 0.0
 var _liste_benim := false
+var _kutu := Vector2.ONE
 var _yf := func(x: float, z: float) -> float: return zemin(x, z)
 
 
@@ -150,13 +153,24 @@ func _ready() -> void:
 			kat.add_child(drill)
 	drill.bind(crew)
 	drill.fired.connect(func(acc: float) -> void: isabet = acc)
+	_kutu = a["kutu"] if a["kutu"] != Vector2.ZERO else _olc()
 	for q: Dictionary in a["topcu"]:
 		_topcu(q)
 	if not GameState.autotest:
 		var yolda: Array = topcular.duplicate()
 		if usta and not a["usta_nisan"]:
 			yolda.append(usta)
-		OnunuAc.kur(self, player, _yurunen, yolda, YOL.merged({"zemin": _yf, "uygun": _bos_mu, "bak": top.global_position}))
+		OnunuAc.kur(self, player, _yurunen, yolda, (a["yol"] as Dictionary).merged({"zemin": _yf, "uygun": _bos_mu, "bak": top.global_position}))
+
+
+## Topun yarım eni ve boyu: namlunun ağları topun yerelinde ölçülür, kundağa ve oyuncuya pay eklenir
+func _olc() -> Vector2:
+	var k := Vector2(0.3, 0.8)
+	for mi: MeshInstance3D in top.get_node("Pivot").find_children("*", "MeshInstance3D", true, false):
+		var kutu := top.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		k.x = maxf(k.x, maxf(absf(kutu.position.x), absf(kutu.end.x)))
+		k.y = maxf(k.y, maxf(absf(kutu.position.z), absf(kutu.end.z)))
+	return k + Vector2(0.6, 0.6)
 
 
 ## Doldururken oyuncunun gideceği yer (malzeme ya da namlu ağzı); başka zaman yok
@@ -166,7 +180,7 @@ func _yurunen() -> Vector3:
 
 func _bos_mu(p: Vector3) -> bool:
 	var y := top.to_local(p)
-	if absf(y.x) < TOP_KUTU.x and absf(y.z) < TOP_KUTU.y:
+	if absf(y.x) < _kutu.x and absf(y.z) < _kutu.y:
 		return false
 	for k: String in a["yerler"]:
 		if Vector2(y.x - a["yerler"][k].x, y.z - a["yerler"][k].z).length() < 1.1:
@@ -180,7 +194,19 @@ func _exit_tree() -> void:
 
 
 func _topcu(q: Dictionary) -> void:
-	var t := Stage._st_person(self, q["renk"], "turban", Vector3.ZERO)
+	var f: Callable = q.get("yap", Callable())
+	var t: Person
+	if f.is_valid():
+		t = f.call()
+		if t.get_parent() == null:
+			add_child(t)
+	elif String(q.get("model", "")) != "":
+		t = Person.new({"coat": q.get("renk", Color("6a4a3a")), "pants": Color("3a3028"), "hat": q.get("baslik", "none"), "mustache": true, "skin": Color("d9a07a")})
+		t.set_meta("gderi_model", q["model"])      # kadro modeli ağaca girerken kurulur
+		t.set_meta("no_talk", true)
+		add_child(t)
+	else:
+		t = Stage._st_person(self, q.get("renk", Color("6a4a3a")), q.get("baslik", "turban"), Vector3.ZERO)
 	t.global_position = _yerde(q["yer"])
 	t.face_toward(top.to_global(q["bak"]))
 	if String(q.get("alet", "")) != "":

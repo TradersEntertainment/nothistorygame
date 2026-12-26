@@ -33,6 +33,7 @@ const TOPCU := [
 	{"yer": Vector3(4.6, 0, 1.0), "bak": Vector3(1.3, 0, 1.2), "renk": Color("4a5a3a"), "alet": "handspike", "cekil": Vector3(2.9, 0, 7.4), "kac": Vector3(3.6, 0, 9.0)},
 	{"yer": Vector3(-6.3, 0, 0.5), "bak": Vector3(-4.8, 0, -0.4), "renk": Color("7a5232"), "alet": "", "kac": Vector3(-4.4, 0, 7.4)},
 ]
+const FOTO_YERI := Vector3(3.4, 0, 1.4)      # ilk tozun fotoğrafı (topun yerelinde): siperliğin açıklığından sur görünür
 const HAUL_FROM := -3.0       # kızağın x'i (bataryanın arkasındaki yol boyunca, +x'e çekilir)
 const HAUL_TO := 9.0           # LandWalls.CANNON.x
 ## Kızak yolu mevzinin arka kenarında: barut fıçılarının (z ≤ 121,8) ve yan sepet duvarlarının (SiegeField.GUN_GATE_Z)
@@ -160,7 +161,7 @@ func _ready() -> void:
 	pad.get_child(0).visible = false
 	_build_stakes()
 	kizak = KizakCekme.kur(self, Vector3(HAUL_FROM, gy(HAUL_FROM, HAUL_Z), HAUL_Z), {"mesafe": HAUL_TO - HAUL_FROM, "kutuk_ara": ROLLER_EVERY, "zemin": _gyf,
-		"usta": urban, "yardimci": _azap, "kendiliginden": false, "bot_kayar": GameState.autotest and GameState.autotest_variant == "lose",
+		"yazi": {"cek": "UI_OBJ28O_HAUL", "yardimci": "UI_OBJ28O_AZAP"}, "usta": urban, "yardimci": _azap, "kendiliginden": false, "bot_kayar": GameState.autotest and GameState.autotest_variant == "lose",
 		"soz": {"kutuk": ["SPK_URBAN", "D28O_U_ROLLER", 3.0], "kayma": ["SPK_URBAN", "D28O_U_SLIP", 3.0], "kondu": ["SPK_TOLGA", "D28O_T_ROLLER", 2.0]}})
 	kizak.kaydi.connect(func() -> void: preload("res://scripts/ui/tutanak.gd").yaz("burun", 1.0))
 	_haul_show(false)        # Şahi 6 Nisan'da daha yolda: kızak ve çeken bölük 11 Nisan'da görünür (açılışta duruyordu)
@@ -574,8 +575,8 @@ func _stakes_phase() -> void:
 func _haul_phase() -> void:
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH28O_HAUL"), 26, Color("f2e6c9")]], 1.8)
+	await hud.soz_bitsin()      # Tolga'nın cevabı kartın üstünde biter (kart silinince siyah ekranda kalıyordu)
 	hud.clear_card()
-	await hud.soz_bitsin()
 	phase = "haul"
 	_mevzi_bos(false)
 	_haul_show(true)
@@ -727,7 +728,7 @@ func _first_shot() -> void:
 	var siper := walls.far_gun.get_node_or_null("Screen") as Node3D if walls.far_gun else null
 	if siper:
 		siper.process_mode = Node.PROCESS_MODE_DISABLED      # inen tween bekler
-		siper.rotation.x = maxf(siper.rotation.x, deg_to_rad(78.0))
+		siper.rotation.x = deg_to_rad(100.0)      # 78 derecede alt kenarı surdaki yaranın önüne geliyordu
 	if hit:
 		_scar(at)
 	var dz := drill.last_impact.z
@@ -745,6 +746,8 @@ func _first_shot() -> void:
 		player.face(at + Vector3(0, 1.5, 0))
 		if soz_a != "":
 			hud.soz_akisi([["SPK_URBAN", soz_a]], {"is": true})
+		# Fotoğraf topun ardından değil yanından: söz sürerken namlunun sağına, önü açık yere yürür, bakış yarada kalır
+		await Stage.walk_player(player, gun.to_global(FOTO_YERI), 0.1, at + Vector3(0, 1.5, 0), 4.0)
 	elif soz_a != "":
 		await hud.say("SPK_URBAN", soz_a)
 	else:

@@ -31,7 +31,7 @@ func _ready() -> void:
 	var a: Vector3 = player.global_position
 	var b: Vector3 = top.crew._spot()
 	var k: Person = top.topcular[1]
-	print("ORD YOL once hedef=%s uzak=%.2f" % [b.snapped(Vector3.ONE * 0.1), _uzak(k.global_position, a, b)])
+	print("ORD YOL once kutu=%s hedef=%s uzak=%.2f" % [top._kutu, b.snapped(Vector3.ONE * 0.1), _uzak(k.global_position, a, b)])
 	for i in 200:
 		await get_tree().process_frame
 	print("ORD YOL sonra uzak=%.2f cekiliyor=%s bakis=%.2f" % [_uzak(k.global_position, a, b), k.has_meta("cekiliyor"), k.global_basis.z.dot((-k.global_position).normalized())])
@@ -43,12 +43,12 @@ func _ready() -> void:
 	player.global_position = Vector3(8.8, 0.1, 0.4)
 	player.frozen = false
 	await get_tree().process_frame
-	player.interacted.emit("nyagi_kup")
+	player.interacted.emit("nyagi_kup" + y._no)
 	print("ORD YAG testi=%s hal=%s" % [is_instance_valid(y._testi), y._hal])
 	var t := 0.0
 	while y.suruyor() and t < 20.0:
 		if y._hal == "dok":
-			player.interacted.emit("nyagi_yer")
+			player.interacted.emit("nyagi_yer" + y._no)
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	print("ORD YAG bitti=%s dokulen=%d sn=%.1f donuk=%s el=%s" % [not y.suruyor(), y.dokulen, t, player.frozen, player.free_hold])

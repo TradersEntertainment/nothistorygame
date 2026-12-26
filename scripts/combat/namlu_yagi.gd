@@ -16,10 +16,13 @@ const AYAR := {
 	"en": 2.7,                            # E'nin namlunun iki yanında tuttuğu genişlik
 	"dok_sn": 1.5,
 	"baktir": Callable(),                 # her döküşten sonra (kaçıncı: int), ör. ustanın başını sallaması
-	"yazi": {"al": "UI_OBJ28O_YAG_AL", "dok": "UI_OBJ28O_YAG_DOK", "e_al": "UI_PROMPT28O_YAG_AL", "e_dok": "UI_PROMPT28O_YAG_DOK"},
+	"yazi": {"al": "UI_TOP_YAG_AL", "dok": "UI_TOP_YAG_DOK", "e_al": "UI_TOP_YAG_E_AL", "e_dok": "UI_TOP_YAG_E_DOK"},
 }
 
+static var _sayac := 0
+
 var a := {}
+var _no := ""      # bir sahnede iki top: etkileşim adları karışmasın
 var top: Node3D
 var player: Player
 var hud: Hud
@@ -43,6 +46,8 @@ static func kur(host: Node3D, p_top: Node3D, ayar := {}) -> Node3D:
 
 
 func _ready() -> void:
+	_sayac += 1
+	_no = str(_sayac)
 	player = get_tree().get_first_node_in_group("player") as Player
 	hud = get_tree().get_first_node_in_group("hud") as Hud
 	_z = (a["noktalar"] as Array).duplicate()
@@ -50,7 +55,7 @@ func _ready() -> void:
 	_z.sort_custom(func(x: float, y: float) -> bool: return absf(x - kz) < absf(y - kz))
 	if a["kup_kur"]:
 		Mutfak.esya(top, "esya_toprak_comlek", a["kup"], Vector3(0.8, 0.95, 0.8), 40.0)
-	_kup_e = Props.interactable(top, "nyagi_kup", Vector3(1.2, 1.5, 1.2), (a["kup"] as Vector3) + Vector3(0, 0.75, 0))
+	_kup_e = Props.interactable(top, "nyagi_kup" + _no, Vector3(1.2, 1.5, 1.2), (a["kup"] as Vector3) + Vector3(0, 0.75, 0))
 	_hal = "al"
 	player.focus_changed.connect(_odak)
 	player.interacted.connect(_kullan)
@@ -105,9 +110,9 @@ func _yaz(yazi: String, yer: Vector3) -> void:
 
 func _odak(id: String) -> void:
 	var k := ""
-	if id == "nyagi_kup" and _hal == "al":
+	if id == "nyagi_kup" + _no and _hal == "al":
 		k = a["yazi"]["e_al"]
-	elif id == "nyagi_yer" and _hal == "dok":
+	elif id == "nyagi_yer" + _no and _hal == "dok":
 		k = a["yazi"]["e_dok"]
 	if k != "":
 		_yazdim = true
@@ -118,9 +123,9 @@ func _odak(id: String) -> void:
 
 
 func _kullan(id: String) -> void:
-	if id == "nyagi_kup" and _hal == "al":
+	if id == "nyagi_kup" + _no and _hal == "al":
 		_al()
-	elif id == "nyagi_yer" and _hal == "dok":
+	elif id == "nyagi_yer" + _no and _hal == "dok":
 		_dok()
 
 
@@ -141,7 +146,7 @@ func _siradaki() -> void:
 		_yer_e.queue_free()
 	_hal = "dok"
 	var z: float = _z[dokulen]
-	_yer_e = Props.interactable(top, "nyagi_yer", Vector3(a["en"], 2.6, 1.7), Vector3(0, 1.3, z))
+	_yer_e = Props.interactable(top, "nyagi_yer" + _no, Vector3(a["en"], 2.6, 1.7), Vector3(0, 1.3, z))
 	var sayi := " · %d/%d" % [dokulen, _z.size()] if _z.size() > 1 else ""
 	_yaz(tr(a["yazi"]["dok"]) + sayi, Vector3(0, (a["sirt"] as Vector2).y, z))
 	player.odak_yenile()
