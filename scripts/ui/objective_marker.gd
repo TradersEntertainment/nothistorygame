@@ -15,6 +15,7 @@ const HIDE_NEAR := 4.0   # hedefe bu kadar yakınken (m) işaret gizlenir: yüzl
 ## Seçenek renkleri (altın ana hedefe ayrılmış): birbirinden ve altından ayırt edilir
 const CHOICE_COLORS := [Color("4ad8ff"), Color("ff6ad5"), Color("7dff6a"), Color("ff9a3a"), Color("b48aff"), Color("ff5a5a"), Color("f2f2f2")]
 
+static var cubuk := Rect2()          # Nihat'ın güç çubuğunun ekrandaki yeri (NihatPowers yazar; yoksa boş)
 var target: Variant = null          # Node3D | Vector3 | Callable (-> Node3D/Vector3/null) | null
 ## Bu kadar yakında gizlenir; bölüm küçültebilir (34o: kaçışan kalabalıkta hedef insanlar yakında da görünsün)
 var hide_near := HIDE_NEAR
@@ -258,6 +259,9 @@ func _draw_item(it: Dictionary) -> void:
 	# Yazı ekranın kenarında kesilmesin (kenara yapışan okta uzun "görev geride" ipucu)
 	var vw := get_viewport_rect().size.x
 	tp.x = clampf(tp.x, 12.0, vw - w - 12.0)
+	# Nihat'ın güç çubuğunun üstüne yazılmaz: ad çubuğun üstüne çıkar (3 garaj: "Koli bandı" okunmuyordu)
+	if cubuk.has_area() and cubuk.intersects(Rect2(tp.x, tp.y - fs, w, fs + 4.0)):
+		tp.y = cubuk.position.y - 8.0
 	draw_string_outline(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75 * c.a))
 	draw_string(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 

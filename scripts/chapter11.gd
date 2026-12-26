@@ -883,7 +883,7 @@ func _item_rank(id: String, held: String) -> int:
 
 
 func _show_persuade() -> void:
-	hud.set_chase(tr("UI_CH11_PERSUADE") % int(_persuade), _persuade / 100.0, true, false)    # ikna göstergesi: müzik değişmez
+	hud.set_chase(tr("UI_CH11_PERSUADE") % int(_persuade), _persuade / 100.0, false, false)    # ikna göstergesi: dolması iyi (%60 üstünde kızarıyordu), müzik değişmez
 
 
 # ================================================================ bölüm sonu

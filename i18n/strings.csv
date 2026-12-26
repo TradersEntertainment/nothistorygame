@@ -10558,3 +10558,8 @@ UI_OBJ13_DUGUN0,Köşedeki genç Hikmet'in yanına git: çekiniyor,Go to young H
 UI_OBJ27_KARE,"Ferman okunurken kareyi çek: ahitname, paşa, podesta","Take the photo while it is read: charter, Pasha, podestà"
 UI_OBJ27_SONU,Kare tamam: ahitnamenin sonunu dinle,Photo done: hear the end of the charter
 UI_PROMPT17_MAKINE,E · Tespit makinesini al,E · Take the camera
+UI_QTE21_DUCK,YERE YAT! [C],GET DOWN! [C]
+UI_OBJ24O_YAT,Gece bitti: çadırına dön ve yat,The night is over: go back to your tent and sleep
+UI_OBJ_SOZ_BITMEDI,"Söz bitmedi: %s seni bekliyor, dön",Not done talking: go back to %s
+UI_OBJ26O_GUN_K,Mazgaldaki savunucuları vur · %d atış,Shoot the defenders in the crenels · %d shots
+UI_OBJ21_BOWLS_K,Kabı toprağa koy (E): en güçlü dalga nerede? · %d kap,Put a bowl down (E): where is the strongest ripple? · %d bowls

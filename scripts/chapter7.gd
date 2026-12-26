@@ -700,16 +700,17 @@ func _run() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _n("D7_N_ARRIVE")
-	# Müfide'nin telsiz talimatı oyuncu yürürken akar (31 sn donuktu). Saat yalnız tarama ve konuşmayla ilerler;
-	# bu sırada başlatılan tarama, talimat bitene dek bekler (hud.say sıraya girer).
+	# Müfide'nin telsiz talimatı oyuncu yürürken akar (31 sn donuktu). Saat yalnız tarama ve konuşmayla ilerler.
+	# Bu sırada tarama ya da konuşma başlarsa talimatın kalanı onun bitmesini bekler (iş talimatı bekliyordu: sıcak izi ilk
+	# dakikada bulan oyuncu 25 sn donuk kalıyordu)
 	phase = "free"
 	Lore.scatter(self, "7")
 	player.frozen = false
 	if player.tarayici:
 		player.tarayici.tanit(hud)
 	_update_objective()
-	hud.say_chain([["SPK_MUFIDE", "D7_M_BRIEF"], ["SPK_NIHAT", "D7_N_BRIEF"], ["SPK_MUFIDE", "D7_M_BUDGET"],
-		["SPK_NIHAT", "D7_N_SCANNER"]])
+	hud.soz_akisi([["SPK_MUFIDE", "D7_M_BRIEF"], ["SPK_NIHAT", "D7_N_BRIEF"], ["SPK_MUFIDE", "D7_M_BUDGET"],
+		["SPK_NIHAT", "D7_N_SCANNER"]], {"bekle": _is_soyler})
 	if GameState.autotest:
 		await _auto()
 	while _outcome == "":
@@ -1916,8 +1917,13 @@ func _on_interact(id: String) -> void:
 
 # ================================================================ yardımcılar
 
+## Tarama ya da konuşma sürüyor: sözü yoldaki talimatın önüne geçer
+func _is_soyler() -> bool:
+	return _busy and not _reporting
+
+
 func _n(key: String) -> void:
-	await hud.say("SPK_NIHAT", key)
+	await hud.say("SPK_NIHAT", key, _is_soyler())
 
 
 func _say(speaker: String, key: String) -> void:
@@ -1927,7 +1933,7 @@ func _say(speaker: String, key: String) -> void:
 			who = _npc_node(k)
 	if who and who is Person:
 		(who as Person).talking = true
-	await hud.say(speaker, key)
+	await hud.say(speaker, key, _is_soyler())
 	if who and is_instance_valid(who) and who is Person:
 		(who as Person).talking = false
 

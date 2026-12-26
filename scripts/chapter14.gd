@@ -18,6 +18,7 @@ extends Node3D
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const YururSoz := preload("res://scripts/level/yurur_soz.gd")
+const RaporYaz := preload("res://scripts/level/rapor_yaz.gd")
 var bureau: Bureau
 var player: Player
 var hud: Hud
@@ -124,9 +125,7 @@ func _new_model() -> void:
 	await _n("D14_NN_2")
 	await _say("SPK_MUFIDE", "D14_M_NEW_3")
 	await _n("D14_NN_4")
-	await hud.card([[tr("UI_CH14_REPORT_HEAD"), 24, Color("f2e6c9")]], 0.1)
-	await hud.typewriter(tr("UI_CH14_R_FIXED"), 0.03)
-	hud.clear_card()
+	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), tr("UI_CH14_R_FIXED"), false)
 	# "(Notu çöpe atmaz...)": sahne notu Nihat'ın balonunda mırıltıyla okunuyordu; sessiz bir ara yazı
 	await hud.card([[tr("D14_NN_5"), 22, Color(1, 1, 1, 0.8)]], 2.4)
 	hud.clear_card()
@@ -152,7 +151,7 @@ func _waiting_room() -> void:
 	else:
 		Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, -46.0), Color("6a4a30"))
 	Props.label(self, "4.582.119", Vector3(1.878 if Esya.acik() else 1.9, 2.3, -46.0), 40, Color("ffd08a"), Vector3(0, -90, 0), 1.2)
-	tolga_npc.rig.activity = "sit"
+	tolga_npc.set_activity("sit")      # yalnız rig.activity yazılınca kişi ayakta sayılıyordu
 	_waiting_crowd()
 	Audio.ambience("crowd_camp")        # her çağdan sıra bekleyenlerin uğultusu (yalnız floresan vardı)
 	await hud.card([[tr("UI_CH14_WAITING"), 28, Color("f2e6c9")]], 1.2)
@@ -181,6 +180,7 @@ func _waiting_room() -> void:
 
 ## Masanın arkası: sandalye (0, 0.48, 5.2), daktilo masanın sağında (0.45, 0.82, 4.25), tuşları sandalyeye dönük.
 const CHAIR := Vector3(0.02, 0.05, 5.22)
+const DAKTILO := Vector3(0.45, 1.12, 4.25)      # kâğıdın üst ucu: rapor yazısı üstte, daktilo altında kalır
 const BEHIND_DESK := Vector3(1.5, 0.05, 5.2)
 
 
@@ -211,6 +211,8 @@ func _turn_to(p: Vector3) -> void:
 
 ## Sandalyeye oturur: göz oturma yüksekliğinde, yüzü daktiloya.
 func _sit_at_desk() -> void:
+	player.frozen = true      # oturanın önündeki daktiloda "Kullan (E)" yazmasın
+	player.velocity = Vector3.ZERO
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", CHAIR, 0.05 if GameState.autotest else 0.7)
 	player.face(Vector3(0.45, 1.0, 4.25))
@@ -219,7 +221,7 @@ func _sit_at_desk() -> void:
 	Audio.sfx("wood_creak", -12.0, 1.2)          # sandalye
 	if not GameState.autotest:
 		await get_tree().create_timer(0.5, false).timeout      # duraklatmada akmaz
-	player.face(Vector3(0.45, 0.9, 4.25))
+	await _turn_to(DAKTILO)
 
 
 ## Pnömatik boru: kapsül tavandan masanın köşesine iner, içinden dosya çıkar (boru bölüm boyunca işlevsizdi).
@@ -271,8 +273,11 @@ func _mufide_at_door() -> void:
 		var bas: Vector3 = bureau.mufide.get_parent().to_global(Vector3(1.4, 0, -1.9))
 		bureau.mufide.discount_move(bas - bureau.mufide.global_position)
 		bureau.mufide.global_position = bas
-		if player.frozen:
-			_turn_to(bureau.mufide.get_parent().to_global(Vector3(0.15, 1.5, 0.3)))
+		# Kapı arkada kaldıysa bakış bir kez oraya döner: "(Kapıdan) Nihat Bey" derken Saniye hiç görünmüyordu
+		var esik: Vector3 = bureau.mufide.get_parent().to_global(Vector3(0.15, 1.5, 0.3))
+		var f: Vector3 = esik - player.camera.global_position
+		if player.frozen or (-player.camera.global_transform.basis.z).angle_to(f) > deg_to_rad(38.0):
+			_turn_to(esik)
 	await Stage.approach(bureau.mufide, bureau.mufide.get_parent().to_global(Vector3(0.15, 0, 0.3)), 0.0, 1.3)
 	bureau.mufide.face_toward(bureau.mufide.get_parent().to_global(Vector3(0, 0, 3.0)))
 	bureau.mufide.look_target = player
@@ -378,7 +383,7 @@ func _desk() -> void:
 			await _turn_to(Vector3(0, 1.95, 5.8))
 		await hud.say_chain([["SPK_NIHAT", _z1_key()]])
 		await _oturmayi_bekle()
-		await _turn_to(Vector3(0.45, 0.9, 4.25))
+	await _turn_to(DAKTILO)
 	# Açık raporlar
 	var keys: Array = ["UI_CH14_R_FIXED_OPT"]
 	var ids: Array = ["fixed"]
@@ -412,11 +417,10 @@ func _desk() -> void:
 	# Tutuklanmadan (10A) önerilen Tolga Büro'da bekleyip sırasını almadı: rapor "sırada bekledi" demez
 	if pick == "recruit" and not GameState.flags.get("tolga_arrested", false):
 		text_key = "UI_CH14_R_RECRUIT_10A"
-	await hud.card([[tr("UI_CH14_REPORT_HEAD"), 24, Color("f2e6c9")]], 0.1)
 	if text_key == "UI_CH14_R_FORGE" and not "chickpeas" in GameState.bag:
 		text_key = "UI_CH14_R_FORGE_NOLEB"
-	await hud.typewriter_keys(tr(text_key))     # raporu oyuncu yazar (v0.99.95; kendiliğinden diziliyordu)
-	hud.clear_card()
+	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), tr(text_key))     # raporu oyuncu yazar (v0.99.95; kendiliğinden diziliyordu)
+	hud.set_objective("")
 	if pick != "resign":
 		# Mühür: raporun altına, bir kez, sert. Oyuncu basar. Rapor daktilodan çıkıp sümenin üstüne konur (mühür boş sümene
 		# basılıyor, yazısı 13 mm havada duruyordu)
@@ -666,6 +670,8 @@ func _sicil() -> void:
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.3)
 	player.frozen = not gezer
+	_saniye_bitti = true      # Nihat raporu mırıldanırken masasına geçip oturabilir (30 sn hedefsiz kalıyordu)
+	_hedef()
 	var satir: Array = [["SPK_NIHAT", "D14_N_SICIL_" + _sicil_tier.to_upper()]]
 	# Fethin ertesi üç gün (31o, yalnız Osmanlı tarafı): Nihat raporuna bir satır daha yazar
 	match Siege.outcome(31):
@@ -785,7 +791,7 @@ func _run_shots() -> void:
 	tolga_npc.look_target = player
 	add_child(tolga_npc)
 	Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, -46.0), Color("6a4a30"))
-	tolga_npc.rig.activity = "sit"
+	tolga_npc.set_activity("sit")      # yalnız rig.activity yazılınca kişi ayakta sayılıyordu
 	_waiting_crowd()
 	player.face(Vector3(1.0, 0.9, -47.5))
 	await get_tree().create_timer(0.8, false).timeout

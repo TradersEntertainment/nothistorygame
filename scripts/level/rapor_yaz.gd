@@ -5,7 +5,7 @@ extends RefCounted
 
 ## elle: harfleri oyuncunun tuşları dizer; değilse kendiliğinden, harf başına `hiz` sn. Okuma payını hud verir
 static func yaz(hud: Hud, baslik: String, metin: String, elle := true, hiz := 0.03) -> void:
-	await hud.fade_to(0.72, 0.4)
+	await hud.fade_to(0.6, 0.4)      # daktilo ve kâğıdı seçilsin
 	var vs := hud.get_viewport().get_visible_rect().size
 	var b := hud._label(baslik, 24, Color("ffd070"))
 	hud._outline(b, 6)

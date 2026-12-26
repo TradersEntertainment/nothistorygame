@@ -35,6 +35,7 @@ var player: Player
 var chapter := 0
 var can_fly := true
 var can_cloak := true
+var _donuk := 0.0                # oyuncu kaç saniyedir donuk
 var flying := false
 var cloaked := false
 var landing := false
@@ -848,8 +849,12 @@ func _process(delta: float) -> void:
 	_bar.value = energy
 	# Tarih kartında (beyaz/siyah perde), bölüm sonu şemasında ve arayüz gizliyken güç çubuğu yazının üstünde durmasın
 	var ust := _hud()
-	(_bar.get_parent().get_parent() as Control).visible = ust == null or (ust.visible and not ust.cinematic
-			and ust._fade.color.a < 0.6 and not (ust.get_child(-1) is Flowchart))
+	# Oyuncu donukken tuşlar çalışmaz: çubuk da durmaz (3'ün sorgusunda 100 sn boyunca "F Uç, Q Perde" yazıyordu)
+	_donuk = _donuk + delta if player.frozen else 0.0
+	var kutu := _bar.get_parent().get_parent() as Control
+	kutu.visible = _donuk < 0.5 and (can_fly or can_cloak) and (ust == null or (ust.visible and not ust.cinematic
+			and ust._fade.color.a < 0.6 and not (ust.get_child(-1) is Flowchart)))
+	ObjectiveMarker.cubuk = kutu.get_global_rect() if kutu.visible else Rect2()
 	if flying and not _view_shown and _alt > 25.0:
 		_view_shown = true
 		var key := "D_NIHAT_VIEW_%d" % chapter
@@ -990,8 +995,13 @@ func _look_for_listeners() -> void:
 			eavesdrop.emit(p)
 
 
+func _exit_tree() -> void:
+	ObjectiveMarker.cubuk = Rect2()
+
+
 ## Bölüm yeniden kontrolü başka birine verirken (Bölüm 11: Tolga'ya geçiş) donanımı kapatır.
 func shutdown() -> void:
+	ObjectiveMarker.cubuk = Rect2()
 	set_flying(false)
 	set_cloak(false)
 	landing = false

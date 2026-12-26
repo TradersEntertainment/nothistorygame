@@ -184,6 +184,8 @@ func seyir(a: PackedStringArray) -> void:
 				await bek(0.7)
 				await cek("%s_soz_%s" % [ad, soz])
 		var hd: Variant = hedef(hud)
+		if hd == null and ad == "11hik" and ch.phase == "seek" and t > 12.0 and not pl.frozen:
+			hd = ch.tolga_npc.global_position      # arayış öbür yolda görüldü: doğruca Tolga'ya
 		# Aynı hedefte söz de yokken 40 sn: yol takıldı, sıradakine geçilir
 		var im := "%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", hd, soz]
 		ayni = ayni + dt if im == iz and not hud.line_open else 0.0
@@ -291,10 +293,10 @@ const YOL := {
 	"14": ["14", {13: "13.3"}, {"tolga_fate": "T3"}, "seyir:14:110:3.5"],
 	"14s": ["14", {13: "13.1", 11: "11.1", 17: "17.1", 20: "20.1", 22: "22.1", 24: "24.1", 26: "26.1", 29: "29.1", 30: "30.1", 31: "31O.1"},
 		{"tolga_arrested": true, "nihat_seen": 1, "dossier": {"17": {}, "20": {}, "22": {}, "24": {}, "26": {}, "29": {}, "30": {}, "31": {}}}, "seyir:14s:150:4"],
-	"3": ["3", {}, {}, "seyir:3:210:4"],
+	"3": ["3", {}, {}, "seyir:3:330:4"],
 	"11": ["11", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "seyir:11:130:4"],
-	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:110:4"],
-	"11yok": ["11", {6: "6a.1", 7: "7.2", 10: "10Z.1"}, {}, "seyir:11yok:70:4"],
+	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:105:3"],
+	"11yok": ["11", {6: "6a.1", 7: "7.2", 10: "10Z.1"}, {}, "seyir:11yok:60:3"],
 	"7": ["7", {4: "4a.1", 6: "6a.1"}, {}, "seyir:7:120:4"],
 	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
 	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:60:3"],

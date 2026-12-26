@@ -179,11 +179,14 @@ func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: Str
 			hud.set_objective("")
 	player.focus_changed.connect(odak)
 	player.interacted.connect(bas)
-	hud.set_objective(tr(hedef), yer, orta.y)
+	# İş sözden sonra yapılacaksa hedef önce "yanına git" der (E çalışmadan "kaldır" yazıyordu)
+	hud.set_objective(tr(hedef if erken else hedef + "0"), yer, orta.y)
 	player.frozen = false
 	var soyle := func() -> void:
 		await YururSoz.oyna(hud, player, satirlar, yaninda)
 		soyledi[0] = true
+		if not erken:
+			hud.set_objective(tr(hedef), yer, orta.y)
 		odak.call(player.focus_id)
 	soyle.call()
 	var t := 0.0
