@@ -671,10 +671,12 @@ func _savas(a: Dictionary, hedef: String) -> void:
 	var gd: GDScript = load(SAVAS)
 	var s: Node = gd.call("bul", kum)
 	gd.call("oynat", kum)
-	if GameState.autotest:
-		for sn: int in [6, 16, 30]:
-			get_tree().create_timer(sn, false).timeout.connect(_kare.bind("%02d_savas_%d" % [adim, sn]))
 	var st := {"kazanan": "", "bitti": false}
+	if GameState.autotest:
+		for sn: int in [4, 12, 20, 30, 42]:
+			get_tree().create_timer(sn, false).timeout.connect(func() -> void:
+				if not st["bitti"]:
+					_savas_karesi(s, "%02d_savas_%02d" % [adim, sn]))
 	s.connect("bitti", func(k: String) -> void:
 		st["kazanan"] = k
 		st["bitti"] = true, CONNECT_ONE_SHOT)
@@ -688,9 +690,52 @@ func _savas(a: Dictionary, hedef: String) -> void:
 		gd.call("durdur", kum)
 	print("KUMBOLUM savas bitti=%s kazanan=%s sayim=%s" % [st["bitti"], st["kazanan"], str(s.call("sayim")) if s.has_method("sayim") else ""])
 	if GameState.autotest:
+		await _savas_karesi(s, "%02d_savas_bitis" % adim)
+		if not is_inside_tree():
+			return
 		_bak(st["bitti"], "savas_bitti kazanan=%s" % st["kazanan"])
 	if hedef != "" and is_inside_tree():
 		hud.set_objective("")
+
+
+## Bot karesi: iki tarafın birbirine en yakın yerinin ucuna geçip çarpışmaya bakar (kare hep savaşı gösterir)
+func _savas_karesi(s: Node, ad: String) -> void:
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(s) or not s.has_method("hedefler"):
+		return
+	var yer := {}
+	for v: Dictionary in belge.varliklar:
+		if String(v["kayit"]) == "tabur":
+			var t := String((v["ayar"] as Dictionary).get("taraf", ""))
+			if not yer.has(t):
+				var l: Array = s.call("hedefler", t, 500.0, 500)
+				yer[t] = l.map(func(h: Node3D) -> Vector3: return h.global_position)
+	var dolu: Array = yer.values().filter(func(l: Array) -> bool: return not l.is_empty())
+	if dolu.is_empty():
+		await _kare(ad)
+		return
+	var a: Vector3 = dolu[0][0]
+	var b := a + Vector3(0, 0, -1)
+	if dolu.size() > 1:
+		var en := INF
+		for p: Vector3 in dolu[0]:
+			for q: Vector3 in dolu[1]:
+				var u := p.distance_squared_to(q)
+				if u < en:
+					en = u
+					a = p
+					b = q
+	var orta := (a + b) * 0.5
+	var ileri := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	var yan := ileri.cross(Vector3.UP)
+	var uc := 0.0
+	for l: Array in dolu:
+		for p: Vector3 in l:
+			if absf((p - orta).dot(ileri)) < 20.0:
+				uc = maxf(uc, (p - orta).dot(yan))
+	var goz := orta + yan * (uc + 5.0)
+	player.global_position = Vector3(goz.x, kum.zemin_y(goz.x, goz.z) + 0.05, goz.z)
+	player.face(orta + yan * (uc - 6.0) + Vector3(0, 1.2, 0))
+	await _kare(ad)
 
 
 func _kart(satirlar: Array, sn: float) -> void:
@@ -828,7 +873,8 @@ func _bakislar() -> void:
 	for k: Array in senaryo.get("kareler", []):
 		await _bot_git(kum.nokta_dugum(String(k[1])).global_position, 0.0)
 		player.global_position = kum.nokta_dugum(String(k[1])).global_position + Vector3(0, 0.05, 0)
-		player.face(kum.nokta_dugum(String(k[2])).global_position + Vector3(0, 1.5, 0))
+		var ad := String(k[2])                      # bakılan: nokta (göz hizası) ya da adlı varlık (ortası)
+		player.face(_merkez(kum.varlik_adli(ad)) if not belge.varlik_adli(ad).is_empty() else kum.nokta_dugum(ad).global_position + Vector3(0, 1.5, 0))
 		await get_tree().create_timer(float(k[3]) if k.size() > 3 else 0.5, false).timeout
 		await _kare("bakis_" + String(k[0]))
 

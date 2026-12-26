@@ -2073,6 +2073,7 @@ func _oto_araclar() -> void:
 	_esitle()
 	await _bekle(2)
 	_bak(kum.arazi.duz_mu() and belge.metin() == once and ks.size() > n0, "araclar_geri")
+	await _oto_palet()
 	await _oto_senaryo()
 	# Oynat: oyuncu gözünden dener, kapanınca editöre döner
 	oynat()
@@ -2106,6 +2107,33 @@ func _oto_senaryo() -> void:
 	await _bekle(2)
 	await _kare("52_senaryo_paneli", true)
 	senaryo_ac(false)
+
+
+## Her dönemin paleti: dönemin hazır girdileri ve eşya kütüphanesinde ona uyan her model düğme olarak çıkıyor mu
+func _oto_palet() -> void:
+	var eski := _palet.donem
+	for d: String in Donem.liste():
+		_palet.kur(d)
+		var yok: Array = []
+		var n := 0
+		for k: Dictionary in KumKatalog.kayitlar():
+			if String(k.get("model", "")).begins_with("esya_") and KumKatalog.donemde(k, d):
+				n += 1
+				if _palet.dugme(String(k["kimlik"])) == null:
+					yok.append(k["kimlik"])
+		var h: int = (Donem.oku(d).get("hazir", []) as Array).size()
+		for i in h:
+			if _palet.dugme("hazir:%d" % i) == null:
+				yok.append("hazir:%d" % i)
+		_bak(yok.is_empty() and (d != "1815" or n >= 13), "palet_%s esya=%d hazir=%d %s" % [d, n, h, " ".join(yok)])
+	_palet.kur("1815")
+	_palet._ara.text = "es_fr"
+	_palet._suz()
+	await _bekle(2)
+	await _palet.bekle()
+	await _kare("53_palet_1815", true)
+	_palet._ara.text = ""
+	_palet.kur(eski)
 
 
 func _oto_kareler() -> void:

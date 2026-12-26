@@ -1054,6 +1054,16 @@
     14
    ],
    "yaw": 0
+  },
+  {
+   "ad": "goz_kazan",
+   "tur": "bakis",
+   "konum": [
+    -0.5,
+    0,
+    1.7
+   ],
+   "yaw": 0
   }
  ],
  "tetikler": [

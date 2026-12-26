@@ -2,6 +2,7 @@ extends Node3D
 ## KUMSAHA: Kum Havuzu'nun genişleyen kataloğu, zemini, havası ve başka sahneye gömülmesi (görüntüsüz mantık denemesi).
 ##   SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kum_saha.tscn            hepsi
 ##   … katalog=1 | belge=1 | saha=1 | arazi=1 → yalnız o bölüm (makine doluyken 240 sn'ye sığsın)
+##   … kutuphane=1 on=es_fr_ → kimliği böyle başlayanlar
 ##   … donem=1 → dönem paketlerinin bütün rolleri ve hazır girdileri kurulur (yeni dönem ya da model ekleyince koş)
 ##   … kutuphane=1 → yalnız model kütüphanesi (gm_*)      Çıktı: KUMSAHA ok/FAIL …, sonda KUMSAHA PASS/FAIL
 
@@ -52,8 +53,12 @@ func _katalog(kutuphane: bool) -> void:
 	add_child(g)
 	var n := 0
 	var kotu: Array = []
+	var on := ""
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("on="):
+			on = x.trim_prefix("on=")
 	for k: Dictionary in KumKatalog.kayitlar():
-		if bool(k.get("kutuphane", false)) != kutuphane:
+		if bool(k.get("kutuphane", false)) != kutuphane or not String(k["kimlik"]).begins_with(on):
 			continue
 		n += 1
 		var kim := String(k["kimlik"])
@@ -72,7 +77,7 @@ func _katalog(kutuphane: bool) -> void:
 		var havada := ab.position.y > 0.12 and not bool(k.get("suda", false)) and not bool(k.get("cizgi", false)) and kim != "isik"
 		if bos or havada:
 			kotu.append("%s:%s" % [kim, "bos" if bos else "havada %.2f" % ab.position.y])
-		if not kutuphane or bos or havada:
+		if not kutuphane or on != "" or bos or havada:
 			print("KUMSAHA kayit=%s kat=%s kutu=%s alt=%.2f ucgen=%d ms=%.0f" % [kim, k["kategori"], KumBelge._v3_s(ab.size), ab.position.y,
 				KumKatalog.ucgen(a), float(a.get_meta("kum_kurma_ms", 0.0))])
 		a.free()
