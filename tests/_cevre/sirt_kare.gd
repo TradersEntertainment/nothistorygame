@@ -2,7 +2,7 @@ extends Node
 ## Sırt galerisi: kişiyi yandan ve arkadan, oyunun hazırladığı son biçimiyle çeker (sırt düz mü, kavisli mi). kapak.sh içinden:
 ## bash C:/oyun/arac/kadro/sirt/cek.sh <etiket> <ad,ad>   (hangi oyunun kadrosu olursa olsun; kişi listesi yalnız argümandan)
 ## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] [--bak=0.9: bakılan yükseklik, --uzak=1.2: uzaklık (bilek, etek)] → kare/kapak/<et>.jpg
-## [--kemik=R_Forearm: kamera o kemiğe bakar (dirsek, bilek)] Aynı koşuda başka galeri: --is=<dosya> (yoksa kare/kapak/<et>.is), her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
+## [--kemik=R_Forearm: kamera o kemiğe bakar (dirsek, bilek)] [--goz=1.65: kamera oyuncunun göz hizasında] [--bekle=4: kareler arası sn; ac=90;90;90 ile zaman dizisi] Aynı koşuda başka galeri: --is=<dosya> (yoksa kare/kapak/<et>.is), her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
 var ch: Node
 var _a := {}
 
@@ -94,11 +94,13 @@ func _galeri() -> void:
 				var sk: Skeleton3D = k.get_node("GDeri").skel
 				h = sk.global_transform * sk.get_bone_global_pose(maxi(sk.find_bone(str(_a["kemik"])), 0)).origin
 			c.global_position = h + y * float(_a.get("uzak", "1.9")) + Vector3.UP * (0.0 if _a.has("kemik") else 0.12)
+			if _a.has("goz"):
+				c.global_position.y = k.global_position.y + float(_a["goz"])
 			c.look_at(h)
 			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(e as CanvasLayer).visible = false
 			c.current = true
-			await get_tree().create_timer(0.4 if j == 0 else 0.15).timeout
+			await get_tree().create_timer(0.4 if j == 0 else float(_a.get("bekle", "0.15"))).timeout
 			await RenderingServer.frame_post_draw
 			var im := get_viewport().get_texture().get_image()
 			var s := mini(im.get_width(), im.get_height())
