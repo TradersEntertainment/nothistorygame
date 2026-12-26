@@ -22,6 +22,7 @@ var _ah    # AyakHayvan: gövdenin zemine uyumu (eğim, yükseklik)
 ## Zemin yüksekliği (ebeveyn yereli x, z → y). Boşsa zemin y 0 (eski davranış). 0.99.126: 8y'nin ovası yeni surda 3,5 m
 ## aşağıda, keçiler y 0'da havada yürüyordu.
 var zemin := Callable()
+var kacis_hiz := 2.6      # yürüyen oyuncu 3,2 m/sn: yakalanması istenmeyen keçide yükselt
 var _hm      # HayvanModel ya da DortAyak (ikisinde de hiz, ayak_z)
 const DortAyak := preload("res://scripts/npc/dort_ayak.gd")
 const H := 0.72
@@ -196,7 +197,7 @@ func _process(delta: float) -> void:
 			_target = global_position + away.normalized() * 2.0
 			_target.x = clampf(_target.x, bounds.position.x, bounds.end.x)
 			_target.z = clampf(_target.z, bounds.position.y, bounds.end.y)
-			speed = 2.6
+			speed = kacis_hiz
 			kacar = true
 			_bleat_t = minf(_bleat_t, randf_range(0.5, 2.5))
 	var to := _target - global_position

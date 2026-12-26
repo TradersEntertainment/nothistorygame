@@ -1000,6 +1000,10 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 	var cam := _mal("cam", ort)
 	var cam_o := _mal("cam", ort)
 	cam_o.set_shader_parameter("koyu", 0.58)      # gece araba camı içeriyi göstermez
+	var binalar: Array = (j.yer as Array).filter(func(b: Dictionary) -> bool: return str(b.ad).begins_with("bina"))
+	binalar.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.p[0] < b.p[0] if absf(a.p[2] - b.p[2]) < 4.0 else a.p[2] < b.p[2])
+	for bi in binalar.size():
+		binalar[bi]["komsu"] = bi % 3
 	for y: Dictionary in j.yer:
 		var ad: String = y.ad
 		var acik: bool = y.get("ozel", "") == "kepenk" and not sec.get("kepenk", false)      # yarı açık kepenk: aynı ağ 1,62 m yukarıda, lentodan yukarısı kırpılır (garajın kanatları yalnız içe bakar)
@@ -1026,6 +1030,13 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 				ag[ad + "_u"] = MM.ag(YER, ad + "_u")
 			gv = ag[ad + "_u"]
 		var x := Transform3D(Basis(Vector3.UP, deg_to_rad(y.yaw)), Vector3(y.p[0], y.p[1], y.p[2]))
+		# Aynı düzlemde üst üste binen yüzler titriyordu: yan yana binaların cephesi (3 cm bindirme), garajın eşiği ve kaldırım kenarı
+		if ad.begins_with("bina"):
+			x.origin += x.basis.z * 0.004 * int(y.get("komsu", 0))
+		elif ad == "cephe":
+			x.origin.y -= 0.005
+		elif ad == "zemin":
+			x.origin.y -= 0.003
 		if ad == "zemin":
 			var mz := _mal("zemin", ort)
 			for t: String in ["as_renk:z_asfalt_renk.jpg", "as_nh:z_asfalt_nh.jpg", "ka_renk:z_karo_renk.jpg", "ka_nh:z_karo_nh.jpg", "harita:z_harita.jpg", "catlak:z_catlak.png", "is_z:is_zemin.webp"]:
