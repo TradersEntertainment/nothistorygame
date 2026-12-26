@@ -22,6 +22,7 @@ const DarGecit := preload("res://scripts/npc/dar_gecit.gd")
 const ToprakDok := preload("res://scripts/level/toprak_dok.gd")
 const Ekmek := preload("res://scripts/level/ekmek.gd")
 const TepsiTasi := preload("res://scripts/player/tepsi_tasi.gd")
+const Yonerge := preload("res://scripts/ui/yonerge.gd")
 
 var _pick: Node3D
 var player: Player
@@ -1817,7 +1818,7 @@ func _kisa_soyle() -> void:
 		Stage.face(dragan, player.global_position)      # karttaki yüzü görünsün (duvara dönükken ensesi görünüyordu)
 		hud.bark("SPK_MINER", key, 5.0, true)
 		dragan.talking = true
-		await _wait(3.0)
+		await _wait(Yonerge.sure(hud, key))
 		if is_instance_valid(dragan):
 			dragan.talking = false
 	_konusur = false
@@ -1922,7 +1923,7 @@ func _collapse() -> void:
 			await _nihat_der(nihat_m, "D10L_N_DECLARED")
 			bitti[0] = true
 		soz.call()
-		await _wait(1.3)
+		await Yonerge.bekle(hud, "D10L_N_DECLARED", "(")
 		nihat_m.drop_tools()
 		Stage.reach(nihat_m, player.camera.global_position + Vector3(0.1, 0.55, -0.35), 2.6)
 		player.hand_gesture("reach")

@@ -16,6 +16,7 @@ const GolgePerde := preload("res://scripts/level/golge_perde.gd")
 const OtagKapisi := preload("res://scripts/level/otag_kapisi.gd")
 const Zemin := preload("res://scripts/level/zemin.gd")
 const TepsiTasi := preload("res://scripts/player/tepsi_tasi.gd")
+const Yonerge := preload("res://scripts/ui/yonerge.gd")
 ## Kapı otağın perdesinden 4,75 m önde: ardında gerçek bir avlu var (1,25 m'ydi, "içeri gir" eşikte bitiyordu)
 const GATE_Z := -49.0
 const AGA_POS := Vector3(0.0, 0.0, -47.7)
@@ -1249,8 +1250,7 @@ func _ceremony() -> void:
 	# "Kapıyı açın! (Hasan ile Hüseyin birbirine çarpar)": sözün sonunda ikisi birden kapıya koşup çarpışır, toparlanır; kapı
 	# ONDAN SONRA açılır. Sözün başındaydı: yana çekilen Ağa çarpışmayı örtüyordu
 	var kapi := func() -> void:
-		if not Stage.fast():
-			await _bekle(1.6)
+		await Yonerge.bekle(hud, "D10O_G_ENVOY", "(")
 		await _twins_bump()
 		await _open_gate()
 	kapi.call()

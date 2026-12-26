@@ -24,6 +24,7 @@ const MK := preload("res://scripts/level/mutfak.gd")
 const SOZ := preload("res://scripts/ui/serbest_soz.gd")
 const AgKes := preload("res://scripts/level/ag_kes.gd")
 const Pileli := preload("res://scripts/level/pileli.gd")
+const Yonerge := preload("res://scripts/ui/yonerge.gd")
 const Devrilir := preload("res://scripts/level/devrilir.gd")
 ## Tavuğun devirdiği mavi raf (arşivin uzayında): devrilme ekseni, ortak raf ağından ayrılacak kutu, saçılan dosyaların ve
 ## tomarların düştüğü yerler, tavuğun konduğu yer, devrik rafın gövdesi ve istem kutusu [boy, orta]
@@ -1517,7 +1518,7 @@ func _sign() -> void:
 			await _n("D10A_N_MEET_5")
 			soz[0] = true
 		ak.call()
-		await _wait(4.2)
+		await Yonerge.bekle(hud, "D10A_N_MEET_5", "...")      # "...Hep erken ayrılacaksınız" derken kararır
 		hud.fade_to(1.0, 2.2)
 		while not soz[0]:
 			await get_tree().process_frame

@@ -196,7 +196,7 @@ func elci_yolu() -> void:
 		await o.kare("kaftan")
 	await o.git(Vector3(0.3, 0, -43.9), 8.0, false)
 	await o.bak(Vector3(0, 1.4, -49))
-	await o.bekle(1.4)
+	await o.kadar(func(): return ch._ikiz_yolda, 8.0)
 	await o.seri("elci_carpis", 18, 0.16)
 	await o.kadar(func(): return not pl.frozen and str(hud._hedef_ham) != "", 20.0)
 	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
