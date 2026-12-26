@@ -56,6 +56,8 @@ func _process(delta: float) -> void:
 	var uy: Control = p.get("_qte") if p != null else null
 	if uy and uy.visible and not up:
 		offset_top = clampf(uy.get_global_rect().end.y + 8.0 - get_viewport_rect().size.y, -150.0, -62.0)
+	elif uy and uy.visible:      # altyazı da uyarı da açık: gösterge uyarının yazısını örtmesin, üstüne çıkar
+		offset_top = minf(-260.0, uy.get_global_rect().position.y - get_viewport_rect().size.y - 62.0)
 	offset_bottom = offset_top + 54.0
 	var before := phase
 	phase = fmod(phase + delta / PERIOD, 1.0)

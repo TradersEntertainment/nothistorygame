@@ -10513,3 +10513,7 @@ UI_KESE_LEBLEBI,E: bir avuç leblebi al (%d akçe · kesende %d),E: buy a handfu
 UI_KESE_LEBLEBI_PAD,X: bir avuç leblebi al (%d akçe · kesende %d),X: buy a handful of chickpeas (%d akçe · you have %d)
 UI_KESE_YOK,%d akçe ister (kesende %d): ordugâhta iş yap,Costs %d akçe (you have %d): do a job around the camp
 UI_KESE_DOLU,Leblebi kesen dolu,Your chickpea pouch is full
+UI_34O_EGIM,Namlunun eğimi: ortada tut,Barrel tilt: keep it centred
+UI_OBJ10L_SUS,"⚠ Karşıdan kazma sesi: kazmayı bırak, bekle",⚠ Digging on the other side: stop and wait
+UI_YOL_37O,Çadırda uyu: yarın gece ilk hücum var,Sleep in the tent: the first assault is tomorrow night
+UI_YOL_37ON,Büyük topun yanına git: Urban seni bekliyor,Go to the great gun: Urban is waiting for you

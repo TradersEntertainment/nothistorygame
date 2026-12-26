@@ -16,6 +16,7 @@ var cauldron: Dictionary
 var ladder: Ladder
 var player: Player
 var hud: Node
+var hasar := 35.0
 var budget := 1
 var hits := 0
 var dodged := 0
@@ -55,7 +56,7 @@ func trigger() -> bool:
 	_t = 0.0
 	_poured = false
 	_hurt = false
-	hud.set_qte(tr("UI_QTE_OIL"))
+	hud.set_qte(tr("UI_QTE_OIL_K"))      # tek satır: ikinci satırı altyazının altında kalıyordu
 	Audio.stinger("warn", -2.0)
 	Audio.sfx("fuse_burn", -6.0, 0.5)
 	if is_instance_valid(pourer):
@@ -92,7 +93,7 @@ func _process(delta: float) -> void:
 		if player.ladder == ladder and absf(player.ladder_side) < SAFE_SIDE:
 			_hurt = true
 			hits += 1
-			player.hurt(35.0, ladder.point_at(ladder.height))
+			player.hurt(hasar, ladder.point_at(ladder.height))
 			Fx.edge(Color("ff8a1a"), 0.9, 1.0)
 			Audio.sfx("fuse_burn", -2.0, 0.9)
 	if _t > WARN + HIT_TO + 0.3:
