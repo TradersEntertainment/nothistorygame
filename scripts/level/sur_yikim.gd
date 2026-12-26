@@ -283,6 +283,8 @@ func gece(p_en: float) -> void:
 	top = null
 
 
+const YIGIN_RENK := Color("7c705c")      # surlar.gd "GedikMoloz" ile aynı: açık taş renginde örtü gece beyaz levha okunuyordu
+
 ## Gediğin eşiği: duvarın kopan dibi iki yanda düz, kapkara bir taş döşeme gibi açıkta kalıyordu. Üstü dökülen toprak ve
 ## kırıkla örtülür; duvarın uçlarına doğru yükselir. Çarpışmasız (en çok bir karış)
 const ORTU_IC := 0.9              # orta yolun yarı eni: yığının sırtı zaten toprak
@@ -340,7 +342,7 @@ func _ortu_kur() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Toprak_GedikEsigi"
 	mi.mesh = st.commit()
-	mi.material_override = Moloz.toprak_mat(IstSurlar.C_STONE.darkened(0.12))
+	mi.material_override = Moloz.toprak_mat(YIGIN_RENK)
 	mi.set_meta("no_walk", true)
 	kok.add_child(mi)
 	var ts: Array = []

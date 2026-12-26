@@ -1076,7 +1076,7 @@ func _akin_kur() -> void:
 			r["t"] = (AKIN_GERI - [1.5, 2.2, 3.6][i]) / boy
 		else:      # üçü geride: oyuncuyla birlikte sipere yürür
 			var g: Vector3 = r["a"]
-			r["a"] = Vector3([-3.8, 5.8, -5.6][i - 3], g.y, g.z)
+			r["a"] = Vector3([-3.8, 11.0, -5.6][i - 3], g.y, g.z)      # şerit dolguya doğru daralır: 5,8'den çıkanın mızrağı Tolga'nın nişanını kesiyordu
 		(r["p"] as Node3D).global_position = _akin._ground((r["a"] as Vector3).lerp(r["b"], r["t"]))
 		_akin_cok(r)
 
