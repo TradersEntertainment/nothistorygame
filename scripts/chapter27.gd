@@ -198,6 +198,7 @@ func _dress_galata() -> void:
 		p.rotation.y = PI / 2.0      # yüzü iskeleye (kuyruk kaptana sırtını dönmüştü)
 		extra.add_child(p)
 		if isi:
+			preload("res://scripts/npc/cuppe_soluk.gd").tak(p)      # "kırmızısız": kadro modeli al kardinal cüppesiyle geliyordu
 			isidore = p
 			_isidore_queued = true
 			p.set_meta("spk", "SPK_ISIDORE")
