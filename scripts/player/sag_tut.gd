@@ -62,8 +62,8 @@ const SAP := {
 
 ## Eşyanın tutuşu ("" sol el); bir kez bakılır, eşyada saklanır (meta "tut_kip": bölüm kendisi de yazabilir)
 static func kip(it: Node3D) -> String:
-	if it.has_meta("tut_kip"):
-		return String(it.get_meta("tut_kip"))
+	if it.has_meta("tut_kip"):      # "yok": bölüm eli kendisi yönetir
+		return "" if String(it.get_meta("tut_kip")) == "yok" else String(it.get_meta("tut_kip"))
 	var k := ""
 	var ts: Array = it.get_meta("tutus_sap", [])
 	if ts.size() == 2:

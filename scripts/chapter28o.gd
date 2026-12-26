@@ -1726,8 +1726,9 @@ func _yag_al() -> void:
 	Mutfak.esya(testi, "esya/el/esya_testi", Vector3(0, -0.16, 0), Vector3(0.2, 0.32, 0.2), 200.0)
 	Props.strip_outlines(testi)
 	player.hold_model(testi)
-	testi.position = Vector3(0.2, -0.24, -0.56)
+	testi.position = Vector3(0.05, -0.29, -0.5)
 	testi.rotation = Vector3(0, 0, -0.08)
+	player.hold_both(Vector3(-0.1, -0.03, 0.02), Vector3(0.1, 0.0, 0.02), testi)      # iki avuç testinin karnında (elin yanında havadaydı)
 	hud.set_objective(tr("UI_OBJ28O_YAG_DOK"), gun.to_global(Vector3(0, 1.7, 0.2)))
 	player.odak_yenile()
 	set_meta("testi", testi)
@@ -1747,7 +1748,7 @@ func _yag_dok() -> void:
 		create_tween().tween_property(testi, "rotation", Vector3(-1.25, 0, 0.15), 0.45).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(0.45, false).timeout
 	# Yağ testinin ağzından namlunun sırtına akar; değdiği yer cızırdayıp tüter
-	var bas: Vector3 = player.camera.to_global(Vector3(0.17, -0.2, -0.86))
+	var bas: Vector3 = testi.to_global(Vector3(0, 0.155, -0.035)) if is_instance_valid(testi) else player.camera.to_global(Vector3(0.05, -0.25, -0.7))
 	var son := gun.to_global(Vector3(yan * 0.45, 1.9, z))
 	var q := PhysicsRayQueryParameters3D.create(bas, bas.lerp(son, 1.4) + Vector3(0, -0.5, 0), 1)
 	var v := get_world_3d().direct_space_state.intersect_ray(q)
@@ -1767,6 +1768,7 @@ func _yag_dok() -> void:
 	await get_tree().create_timer(0.35, false).timeout
 	if _yag != 3:
 		return
+	player.release_both()
 	player.drop_prop()
 	player.frozen = false
 	_yag = 4

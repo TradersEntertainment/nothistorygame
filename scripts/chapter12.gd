@@ -1283,7 +1283,9 @@ func _walk_in(to: Vector3) -> void:
 ## Fatih bekler ve cevabın kitaptan değil ondan gelmesini ister. Sonra seçim gelir.
 func _book_rummage() -> void:
 	var book := Items.open_book()
-	player.hold_model(book)               # sol el kitabı tutar, eldeki eşya cebe girer (bir el iki şey tutmaz)
+	book.set_meta("tur", "book")          # iki el iki kenarında (Player, SagTut)
+	book.set_meta("tut_kip", "kalin")
+	player.hold_model(book)               # eldeki eşya cebe girer (bir el iki şey tutmaz)
 	book.position = Vector3(0.03, -0.3, -0.5)
 	book.rotation = Vector3(1.05, 0.0, 0.0)
 	book.scale = Vector3.ONE * 0.9
