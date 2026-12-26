@@ -328,6 +328,10 @@ func _process(delta: float) -> void:
 				_engage()
 				return
 	var held := player.frozen or player.pinned or _killcam() or (hud != null and hud.is_faded())      # karanlıkta kurşun gelmez
+	if state == "tut":      # gözdağı: namlu oyuncuda, ateş etmez (konuşurken yana bakıyordu); sahne verir, point_blank bitirir
+		_face(player.global_position)
+		_pose()
+		return
 	if held and state == "wait":
 		_pose()
 		return

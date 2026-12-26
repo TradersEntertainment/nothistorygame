@@ -1077,7 +1077,7 @@ func _tower_assault(gn: Gunner) -> void:
 	# kart başka bir savunucunun kopyasını gösteriyordu)
 	var at := _gunner_spot() + Vector3(1.4, 0.0, 1.6)
 	if is_instance_valid(gn):
-		gn.state = "done"
+		gn.state = "tut"      # konuşurken de namlu Tolga'da
 		if is_instance_valid(gn.soldier):
 			gn.soldier.set_meta("spk", "SPK_DEFENDER")
 			# Tolga namluya bakar (kuleye çıkınca kamera yere bakıyordu: tüfekçi kadrajda değildi)
@@ -1780,8 +1780,6 @@ func _yarali_birak() -> void:
 	var bas := (yan * 0.76 - yol * 0.65).normalized()
 	var bak := ayak + bas * 1.15 + Vector3(0, 0.25, 0)
 	var sirt := is_instance_valid(_carry)
-	YereYatir.koy(wounded, ayak, bas, {"zemin": _zemin_y, "sakin": false})
-	ayak = wounded.position
 	if not GameState.autotest:
 		var to := bak - p
 		var tw := create_tween().set_parallel(true)
@@ -1791,6 +1789,8 @@ func _yarali_birak() -> void:
 		await get_tree().create_timer(0.3, false).timeout
 	if sirt:
 		_carry.call("birak")
+	YereYatir.koy(wounded, ayak, bas, {"zemin": _zemin_y, "sakin": false})
+	ayak = wounded.position
 	player.free_hold = Vector3.INF
 	player.speed_mult = 1.0
 	wounded.visible = true
@@ -2756,7 +2756,6 @@ func _on_interact(id: String) -> void:
 		player.reach_grab(wounded.global_position + Vector3(0, 0.3, 0))
 		player.hand_gesture("reach")
 		await Handover.wait(self, 0.55)
-		wounded.visible = false
 		player.speed_mult = 0.6
 		_carry = Sirtta.al(player, wounded)      # sırtında: kolları omuzların üstünden göğse iner ("sırtın sağlammış")
 

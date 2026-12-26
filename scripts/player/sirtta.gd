@@ -2,21 +2,25 @@ extends Node3D
 ## SIRTTA: oyuncu birini sırtına alır. Adamın iki kolu arkadan omuzların üstünden gelir, elleri oyuncunun göğsünde
 ##   kenetlenir; adımda salınır, dönüşte gecikir (Carry). Görüşü kapatmaz: gövde ve bacaklar gözün arkasındadır.
 ## Kurulum: var s := Sirtta.al(player, kisi, {ayar})   (const Sirtta := preload("res://scripts/player/sirtta.gd"))
-##   kisi gizlenir, oyuncunun eli boşalır. Bırakmak: s.birak()  -> kollar çözülür, el ve hız geri gelir; kişiyi sahne
-##   yere koyar (YereYatir.koy).
+##   kisi oyuncunun sırtına geçer (gözün arkasında durur: konuşunca kartta kendi yüzü, yerde ikisinin gölgesi görünür),
+##   oyuncunun eli boşalır. Bırakmak: s.birak()  -> kollar çözülür, el ve hız geri gelir; kişiyi sahne yere koyar (YereYatir.koy).
 ## Ayarlar (AYAR): hiz (yürüyüş çarpanı; 0: hızı sahne yönetir), agirlik (Carry 0..1), kol (HandRig kol modeli), renk (yenin
 ##   çarpan rengi), yen/ten (modelsiz kipte renkler), bilek ve dirsek (sağ kol, kameranın yerelinde; sol kol aynası),
 ##   kenet (sol bileğin sağdan farkı), sikma (parmak kıvrımı, derece), gel_sn (kolların gelişi)
 
 const AYAR := {"hiz": 0.0, "agirlik": 1.0, "kol": "kol_tolga_kaftan", "renk": Color.WHITE, "yen": Color("8e2f2a"), "ten": Color("c98f6c"),
-	"bilek": Vector3(0.08, -0.185, -0.45), "dirsek": Vector3(0.31, -0.19, -0.03), "kenet": Vector3(0.01, -0.03, 0.01), "sikma": -52.0, "gel_sn": 0.45}
+	"bilek": Vector3(0.08, -0.165, -0.45), "dirsek": Vector3(0.31, -0.18, -0.03), "kenet": Vector3(0.01, -0.03, 0.01), "sikma": -52.0, "gel_sn": 0.45,
+	"sirt": Vector3(0.0, 0.2, 0.42)}      # sirt: kişinin ayak yeri, oyuncunun yerelinde (yukarı, geri)
+const IM := ["no_yield", "no_block", "no_turn", "no_talk"]
 
 var oyuncu: Player
 var kisi: Node3D
 var ayar := {}
 var kollar: Array[HandRig] = []
 var _hiz_once := 1.0
+var _biter := false
 var _el_once := false
+var _im: Array[String] = []
 
 
 static func al(p_oyuncu: Player, p_kisi: Node3D, p_ayar := {}) -> Node3D:
@@ -33,8 +37,15 @@ static func al(p_oyuncu: Player, p_kisi: Node3D, p_ayar := {}) -> Node3D:
 func _kur() -> void:
 	for sag: bool in [true, false]:
 		kollar.append(_kol(sag))
+	oyuncu.release_grab()                   # yerden kaldıran el havada kalmasın
 	if is_instance_valid(kisi):
-		kisi.visible = false
+		for m: String in IM:
+			if not kisi.has_meta(m):
+				kisi.set_meta(m, true)
+				_im.append(m)
+		if kisi.has_method("set_activity"):
+			kisi.call("set_activity", "")
+		_sirtinda()
 	_el_once = oyuncu._hand_shown
 	oyuncu.show_remote(false)               # iki el adamın bacaklarında: görüşün altında
 	oyuncu.free_hold = Vector3.INF
@@ -45,6 +56,18 @@ func _kur() -> void:
 	Audio.sfx("land_pot", -10.0, 0.6)
 	_kay(0.0)
 	create_tween().tween_method(_kay, 0.0, 1.0, float(ayar["gel_sn"])).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _process(_delta: float) -> void:
+	_sirtinda()
+
+
+## Gövde oyuncuyla birlikte: yüzü onun baktığı yöne, göğsü sırtında
+func _sirtinda() -> void:
+	if _biter or not is_instance_valid(kisi) or not is_instance_valid(oyuncu):
+		return
+	kisi.global_transform = Transform3D(Basis(Vector3.UP, oyuncu.global_rotation.y + PI), oyuncu.global_transform * (ayar["sirt"] as Vector3))
+	kisi.visible = true
 
 
 func _kol(sag: bool) -> HandRig:
@@ -84,6 +107,10 @@ func _kay(k: float) -> void:
 
 
 func birak() -> void:
+	_biter = true
+	if is_instance_valid(kisi):
+		for m in _im:
+			kisi.remove_meta(m)
 	if is_instance_valid(oyuncu):
 		if float(ayar["hiz"]) > 0.0:
 			oyuncu.speed_mult = _hiz_once
