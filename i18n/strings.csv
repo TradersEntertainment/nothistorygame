@@ -10929,3 +10929,9 @@ UI_OBJ19_UFUK,"Tespit et: boş ufuk · adam, direk ve ada kareye girmesin","Reco
 UI_19_UFUK_KAPALI,Ufkun önünde bir şey var: açık denize dön,Something is in front of the horizon: turn to the open sea
 UI_35O_DURMA,"Durma, geri kayıyor!","Don't stop, it slips!"
 UI_GUNNER_WARN_LADDER,TÜFEKÇİ! A/D: yana sarkıl,GUNNER! A/D: swing aside
+UI_22O_MAZGAL_SUS,%d savunucu düştü: gece çıkışa daha az kişi gelir,%d defenders down: fewer men for tonight's sortie
+UI_22O_MAZGAL_DOLU,Mazgallar susmadı: gece çıkışa onlar da katılır,The battlements still stand: those men will join tonight's sortie
+UI_OBJ30_MESALE,"Muhafızın meşalesini al, nöbet sende","Take the guard's torch, the watch is yours"
+UI_PROMPT30_MESALE,E: meşaleyi al,E: take the torch
+UI_OBJ30_YAK,Mazgaldaki sönük meşaleyi yak: sur uyanık kalsın,Light the dead torch at the battlement: keep the wall awake
+UI_PROMPT30_YAK,E: meşaleyi yak,E: light the torch

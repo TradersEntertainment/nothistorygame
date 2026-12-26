@@ -145,6 +145,11 @@ func _nisan_dur() -> void:
 func _run() -> void:
 	hud.set_fade(1.0)
 	_ova_kur()
+	_sonuk = Node3D.new()
+	add_child(_sonuk)
+	_sonuk.position = SONUK_YER
+	Night.torch(_sonuk, Vector3.ZERO, 2.0)
+	Night.mesaleler(_sonuk, false)      # sönük: sondaki nöbette oyuncu yakar
 	await hud.card([[tr("UI_CH30_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH30_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	Audio.ambience("amb_wall_night")
@@ -974,7 +979,16 @@ func _imparator_hazir() -> void:
 		var m := Soldier.new([Color("6a2434"), Color("5a2a3a")][k], "stand", "helm")
 		m.set_meta("no_talk", true)
 		add_child(m)
-		m.equip("spear")
+		m.equip("spear" if k == 0 else "torch")
+		if k == 1:
+			var uc := m.find_child("TorchTip", true, false) as Node3D
+			if uc:
+				Flame.add(uc, Vector3.ZERO, 0.2, 0.38, 0.9)
+				var isik := OmniLight3D.new()
+				isik.light_color = Color("ff9a40")
+				isik.light_energy = 1.6
+				isik.omni_range = 6.0
+				uc.add_child(isik)
 		_muhafiz.append(m)
 	for m: Node3D in [emperor] + _muhafiz:
 		m.set_meta("no_ground", true)
@@ -1082,9 +1096,79 @@ func _emperor() -> void:
 	await hud.soz_akisi([["SPK_EMPEROR", "D30_E_01_KNOWN" if met_e else "D30_E_01"], ["SPK_TOLGA", "D30_T_EMPEROR"],
 		["SPK_EMPEROR", "D30_E_02"]], {"konusan": emperor, "menzil": 9.0})
 	bitti[0] = true
-	await hud.soz_akisi([["SPK_NIHAT", "D30_N_END", _imparator_gider]])
+	await _nobet()
 	_outcome = "30.1" if boarders <= 1 and _duel_won else "30.2"
 	Siege.record(30, _photo, "SIEGE_NOTE_30_%s_B" % _outcome.split(".")[1])
+
+
+## "Bu suru sabaha kadar sana emanet ediyorum": muhafız meşalesini verir, oyuncu mazgaldaki sönük meşaleyi yakar (sur uyanık
+## görünsün). Nihat'ın kapanış sözü o yürürken gelir (kapanışta ayakta söz dinleniyordu)
+const SONUK_YER := Vector3(-0.1, WALK, Blachernae.WALL_Z1 - 0.45)      # mazgal dişinin içi
+var _sonuk: Node3D
+var nobet_yakti := false
+
+
+func _nobet() -> void:
+	var m: Soldier = _muhafiz[1]
+	m.look_target = player
+	hud.set_objective(tr("UI_OBJ30_MESALE"), m, 2.0)
+	await _e_bekle(m, "UI_PROMPT30_MESALE", 2.2)
+	hud.set_objective("")
+	Stage.oyuncu_don(player, m.global_position + Vector3(0, 1.3, 0), 0.4, 0.3)
+	var mes := m.find_child("Torch", true, false) as Node3D
+	if mes:
+		player.reach_grab(mes.global_position)
+	if not Stage.fast():
+		await get_tree().create_timer(0.45, false).timeout
+	player.release_grab()
+	if mes:
+		mes.visible = false
+	player.show_prop("torch", 600.0)
+	if is_instance_valid(player._prop_item):
+		player._prop_item.set_meta("tutus_sap", [Vector3(0, -0.09, 0), Vector3.UP])
+	player.hand_tuck = true      # boş sağ el kadrajdan iner
+	m.emote("nod")
+	hud.set_objective(tr("UI_OBJ30_YAK"), SONUK_YER + Vector3(0, 2.0, 0))
+	hud.soz_akisi([["SPK_NIHAT", "D30_N_END", _imparator_gider]], {"is": true})      # E meşalenindir, sözü geçmez
+	await _e_bekle(_sonuk, "UI_PROMPT30_YAK", 1.7)
+	hud.set_objective("")
+	# Elde yanan meşale eğilip başa uzanır, ateş değince tutuşur
+	var es := player._prop_item as Node3D
+	if is_instance_valid(es) and not Stage.fast():
+		Stage.oyuncu_don(player, _sonuk.global_position + Vector3(0, 1.9, 0), 0.35, 0.35)
+		await get_tree().create_timer(0.35, false).timeout
+		var y0 := es.position
+		var tw := create_tween()
+		tw.tween_property(es, "position", y0 + Vector3(-0.05, 0.1, -0.22), 0.35).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(es, "rotation_degrees:x", -32.0, 0.35)
+		tw.tween_interval(0.3)
+		tw.tween_property(es, "position", y0, 0.4).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(es, "rotation_degrees:x", 0.0, 0.4)
+		await get_tree().create_timer(0.5, false).timeout
+	Audio.sfx("fuse_burn", -12.0, 1.4)
+	Audio.sfx_at("fire_crackle", _sonuk, -8.0, 1.2)
+	Night.mesaleler(_sonuk, true)
+	nobet_yakti = true
+	for d in _savunucular:      # surdakiler ışığa döner
+		if is_instance_valid(d) and (d as Node3D).global_position.distance_to(SONUK_YER) < 14.0:
+			(d as Soldier).look_target = _sonuk
+			(d as Soldier).emote("cheer")
+	await hud.soz_bitsin()
+
+
+## Oyuncu yanına gelip E'ye basana dek
+func _e_bekle(kim: Node3D, istem: String, uzaklik: float) -> void:
+	while is_inside_tree() and not GameState.autotest:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var ara := kim.global_position - player.global_position
+		ara.y = 0.0
+		var yakin := ara.length() < uzaklik
+		hud.set_prompt(tr(istem) if yakin else "")
+		if yakin and Input.is_action_just_pressed("interact"):
+			break
+	hud.set_prompt("")
 
 
 ## İmparator merdiven başına döner, yanından geçtiği savunucuları selamlar; muhafızları ardından yürür
@@ -1168,6 +1252,7 @@ func _autotest_report() -> void:
 		ok = ok and boarders >= mini(2, _ladder_n) and not _duel_won
 	else:
 		ok = ok and pushed >= mini(2, _ladder_n) and boarders == 0 and _duel_won
+	ok = ok and nobet_yakti
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s foto=%s)" % [expected, _outcome, not page.is_empty(), cam != null and cam.done])
 	print("AUTOTEST %s chapter=30 variant=%s outcome=%s gun=%d/%d pushed=%d boarders=%d duel=%s rifle=%d" % ["PASS" if ok else "FAIL", v,
