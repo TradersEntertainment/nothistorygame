@@ -96,7 +96,7 @@ func _huzme() -> void:
 	var a := Vector3(-1.6, 0.02, 1.7)
 	var b := Vector3(3.0, 2.5, 5.98)
 	var q := BoxMesh.new()
-	q.size = b - a
+	q.size = b - a - Vector3.ONE * 0.01      # yüzü pencere duvarıyla aynı düzlemde olmasın
 	var ml := ShaderMaterial.new()
 	ml.shader = load("res://assets/shaders/buro_huzme.gdshader")
 	ml.set_shader_parameter("kaydir", (a + b) * 0.5)

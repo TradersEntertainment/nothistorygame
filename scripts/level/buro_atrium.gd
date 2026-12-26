@@ -63,12 +63,57 @@ static func _yivli() -> ArrayMesh:
 				var a: float = TAU * float(c[0]) / N
 				var yiv: float = 1.0 - 0.085 * pow(absf(sin(a * 8.0)), 0.6)
 				q.append(Vector3(cos(a) * float(hal[c[1]][1]) * yiv, hal[c[1]][0], sin(a) * float(hal[c[1]][1]) * yiv))
-			for j: int in [0, 2, 1, 0, 3, 2]:
+			for j: int in [0, 1, 2, 0, 2, 3]:      # ters sırayla sütunun önü görünmüyor, içinden arkası görünüyordu
 				s.set_color(MERMER)
 				s.add_vertex(q[j])
 	s.generate_normals()
 	_sutun_ag = s.commit()
 	return _sutun_ag
+
+
+## Akantus yaprağı: dipten yükselir, tepede dışa kıvrılıp ucunu aşağı verir. t'nin yerelinde +x dışarı. r0 dip yarıçapı, y0 dip
+## yüksekliği, boy, en, cik: tepenin dışa taşması. (İki düz kutuydu: ucu aşağıdan bakınca kapkara delik gibi duruyordu.)
+static func _yaprak(o: Ofis, t: Transform3D, r0: float, y0: float, boy: float, en: float, cik: float) -> void:
+	var s := o._al("parlak")
+	var iz: Array = []      # [yer (x, y), yarım en]
+	for q: Array in [[0.0, 0.0, 0.62], [0.06, 0.22, 0.80], [0.16, 0.44, 0.98], [0.34, 0.66, 1.0], [0.62, 0.86, 0.88], [0.92, 0.98, 0.66], [1.16, 0.985, 0.48], [1.30, 0.90, 0.32], [1.28, 0.79, 0.16]]:
+		iz.append([Vector2(r0 + cik * float(q[0]), y0 + boy * float(q[1])), en * 0.5 * float(q[2])])
+	var sira: Array = []      # her kesit: [köşeler, ön normaller]
+	for k in iz.size():
+		var d: Vector2 = ((iz[mini(k + 1, iz.size() - 1)][0] as Vector2) - (iz[maxi(k - 1, 0)][0] as Vector2)).normalized()
+		var n := Vector3(d.y, -d.x, 0)      # yaprağın dışa bakan yüzü
+		var c := Vector3(iz[k][0].x, iz[k][0].y, 0)
+		var w: float = iz[k][1]
+		var ps: Array = []
+		var ns: Array = []
+		for u: Array in [[-1.0, -0.004, -0.75], [-0.55, 0.008, -0.45], [0.0, 0.017, 0.0], [0.55, 0.008, 0.45], [1.0, -0.004, 0.75]]:
+			ps.append(t * (c + n * float(u[1]) + Vector3(0, 0, w * float(u[0]))))
+			ns.append((t.basis * (n + Vector3(0, 0, float(u[2])))).normalized())
+		sira.append([ps, ns, t.basis * n * 0.007])
+	for k in sira.size() - 1:
+		var a: Array = sira[k]
+		var b: Array = sira[k + 1]
+		for i in 4:
+			var renk := PIRINC.lightened(0.10) if i in [1, 2] else PIRINC
+			o._ucgen(s, [a[0][i], a[0][i + 1], b[0][i + 1]], [a[1][i], a[1][i + 1], b[1][i + 1]], renk)
+			o._ucgen(s, [a[0][i], b[0][i + 1], b[0][i]], [a[1][i], b[1][i + 1], b[1][i]], renk)
+			var ga: Vector3 = a[2]      # arka yüz
+			var gb: Vector3 = b[2]
+			o._ucgen(s, [a[0][i] - ga, a[0][i + 1] - ga, b[0][i + 1] - gb], [-a[1][i], -a[1][i + 1], -b[1][i + 1]], PIRINC)
+			o._ucgen(s, [a[0][i] - ga, b[0][i + 1] - gb, b[0][i] - gb], [-a[1][i], -b[1][i + 1], -b[1][i]], PIRINC)
+
+
+## Dişliyi tavandan taşıyan mil: tavanda bilezik, dişlinin üstünde göbek (çubuklar karanlık tavanda boşlukta bitiyor görünüyordu)
+static func mil(b: Node3D, tavan: Vector3, alt: float, r: float) -> void:
+	var o := Ofis.new()
+	var h := tavan.y - alt
+	o.boru(tavan - Vector3(0, h, 0), tavan, r, PIRINC, "parlak", 16)
+	o.torna(Transform3D(Basis(Vector3.RIGHT, PI), tavan), [[r * 5.2, -0.01], [r * 5.2, 0.03], [r * 4.6, 0.05], [r * 2.6, 0.075], [r * 1.9, 0.13], [r * 1.35, 0.22], [r, 0.26]], PIRINC, 32, "parlak")
+	for k in 6:      # tavana bağlayan cıvatalar
+		var q := Basis(Vector3.UP, TAU * k / 6.0) * Vector3(r * 3.8, -0.055, 0)
+		o.torna(Transform3D(Basis(Vector3.RIGHT, PI), tavan + q), [[r * 0.45, 0.0], [r * 0.45, 0.02], [r * 0.25, 0.032], [0.0, 0.035]], PIRINC_K, 10, "parlak")
+	o.torna(_t(tavan - Vector3(0, h, 0)), [[r * 2.4, 0.03], [r * 2.4, 0.10], [r * 1.7, 0.13], [r * 1.5, 0.20], [r, 0.22]], PIRINC, 24, "parlak")
+	o.kur(b)
 
 
 static func sutun(b: Node3D, o: Ofis, p: Vector3) -> void:
@@ -79,16 +124,14 @@ static func sutun(b: Node3D, o: Ofis, p: Vector3) -> void:
 	mi.position = p
 	b.add_child(mi)
 	o.kutu(_t(p + Vector3(0, 0.07, 0)), Vector3(0.78, 0.14, 0.78), 0.015, Color("27304c"), "parlak")
-	o.torna(_t(p), [[0.36, 0.14], [0.385, 0.17], [0.36, 0.21], [0.31, 0.225], [0.3, 0.25], [0.33, 0.275], [0.325, 0.31], [0.275, 0.33], [0.265, 0.38]], MERMER, 32, "parlak")
-	o.torna(_t(p), [[0.36, 0.205], [0.366, 0.215], [0.36, 0.225]], PIRINC, 32, "metal")
+	o.torna(_t(p), [[0.36, 0.14], [0.385, 0.17], [0.36, 0.21], [0.31, 0.225], [0.3, 0.25], [0.33, 0.275], [0.325, 0.31], [0.275, 0.33], [0.268, 0.372], [0.262, 0.378], [0.19, 0.378]], MERMER, 48, "parlak")      # üstü içe kapalı: yivlerin dibinde içi görünen yarıklar vardı
+	o.torna(_t(p), [[0.36, 0.205], [0.366, 0.215], [0.36, 0.225]], PIRINC, 48, "parlak")
 	# başlık: boyun halkası, akantus dilimleri, tabla
-	o.torna(_t(p), [[0.25, 2.93], [0.285, 2.95], [0.285, 2.985], [0.25, 3.0]], PIRINC, 32, "metal")
-	o.torna(_t(p), [[0.24, 3.0], [0.25, 3.12], [0.31, 3.25], [0.35, 3.3]], MERMER, 32, "parlak")
-	for k in 12:
-		var a := TAU * k / 12.0
-		var y := Basis(Vector3.UP, -a)
-		o.kutu(Transform3D(y * Basis(Vector3.BACK, -0.32), p + y * Vector3(0.285, 3.12, 0)), Vector3(0.045, 0.24, 0.1), 0.02, PIRINC, "metal")
-		o.kutu(Transform3D(y * Basis(Vector3.BACK, -1.1), p + y * Vector3(0.345, 3.235, 0)), Vector3(0.035, 0.07, 0.08), 0.015, PIRINC, "metal")
+	o.torna(_t(p), [[0.19, 2.928], [0.262, 2.932], [0.284, 2.945], [0.290, 2.966], [0.284, 2.988], [0.25, 3.0]], PIRINC, 48, "parlak")
+	o.torna(_t(p), [[0.24, 3.0], [0.25, 3.12], [0.31, 3.25], [0.35, 3.3]], MERMER, 48, "parlak")
+	for k in 12:      # iki sıra kıvrık yaprak: içtekiler tablaya uzanır, dıştakiler alçak ve aralarda
+		_yaprak(o, _t(p, TAU * k / 12.0), 0.262, 2.985, 0.262, 0.096, 0.060)
+		_yaprak(o, _t(p, TAU * (k + 0.5) / 12.0), 0.272, 2.985, 0.150, 0.082, 0.045)
 	o.kutu(_t(p + Vector3(0, 3.35, 0)), Vector3(0.76, 0.1, 0.76), 0.02, MERMER, "parlak")
 
 
@@ -100,8 +143,8 @@ static func kabuk(b: Node3D) -> void:
 		sutun(b, o, Vector3(2.0, 0, cz))
 	# lento: üç kademe, altın çizgi
 	# alt yüzü 3,36: 3,40'ta koridor tavanıyla aynı düzlemdeydi, sütunların üstünde yanıp sönüyordu (sahibi, 26 Aralık)
-	o.kutu(_t(Vector3(2.0, 3.50, -46.0)), Vector3(0.7, 0.28, 19.0), 0.02, CEVIZ)
-	o.kutu(_t(Vector3(2.03, 3.7, -46.0)), Vector3(0.84, 0.14, 19.0), 0.03, CEVIZ_K)
+	o.kutu(_t(Vector3(2.0, 3.50, -46.0)), Vector3(0.7, 0.28, 19.05), 0.02, CEVIZ)      # uçları duvarın içinde
+	o.kutu(_t(Vector3(2.03, 3.7, -46.0)), Vector3(0.84, 0.14, 19.07), 0.03, CEVIZ_K)
 	o.kutu(_t(Vector3(2.36, 3.52, -46.0)), Vector3(0.03, 0.05, 18.9), 0.01, PIRINC, "metal")
 	# korniş: dört duvar boyunca iki kademe ve diş sırası
 	for w: Array in [[Vector3(9.1, 0, -36.62), Vector3(13.8, 0, 0.24), 0], [Vector3(9.1, 0, -55.38), Vector3(13.8, 0, 0.24), 0], [Vector3(15.88, 0, -46.0), Vector3(0.24, 0, 18.8), 1], [Vector3(2.32, 0, -46.0), Vector3(0.24, 0, 18.8), 1]]:
@@ -113,7 +156,7 @@ static func kabuk(b: Node3D) -> void:
 		var boy := maxf(s.x, s.z)
 		for k in int(boy / 0.3):
 			var kay := -boy * 0.5 + 0.15 + k * 0.3
-			o.kutu(_t(c + (Vector3(kay, 6.82, 0) if s.x > 1.0 else Vector3(0, 6.82, kay))), Vector3(0.14, 0.1, 0.27) if s.x > 1.0 else Vector3(0.27, 0.1, 0.14), 0.012, CEVIZ)
+			o.kutu(_t(c + (Vector3(kay, 6.82, 0) if s.x > 1.0 else Vector3(0, 6.82, kay))), Vector3(0.14, 0.1, 0.262) if s.x > 1.0 else Vector3(0.262, 0.1, 0.14), 0.012, CEVIZ)
 		# süpürgelik ve lambri tepesi
 		if s.x > 1.0:
 			var ic := signf(-46.0 - c.z)

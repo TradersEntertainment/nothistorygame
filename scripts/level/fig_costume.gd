@@ -99,14 +99,7 @@ static func _el_esyasi(id: String, p: Person) -> void:
 			if el:
 				Props.cyl(el, 0.018, 1.5, Vector3(0, -0.28, 0.06), Color("6a4a2a"), Vector3.ZERO, 6)
 		"dio":
-			var jar := Node3D.new()
-			jar.name = "Pithos"
-			p.add_child(jar)
-			var clay := Color("b8683a")
-			Props.cyl(jar, 0.42, 0.95, Vector3(0, 0.475, 0), clay, Vector3.ZERO, 16, 0.36)
-			Props.cyl(jar, 0.37, 0.07, Vector3(0, 0.97, 0), clay.darkened(0.15), Vector3.ZERO, 16)
-			for k in 2:
-				Props.cyl(jar, 0.425 - k * 0.02, 0.03, Vector3(0, 0.3 + k * 0.35, 0), clay.darkened(0.25), Vector3.ZERO, 16)
+			_pithos(p)
 			var el := _elbow(p, 1)
 			if el:
 				Props.cyl(el, 0.008, 0.12, Vector3(0, -0.3, 0.06), Color("3a3a3a"), Vector3.ZERO, 4)
@@ -124,6 +117,33 @@ static func _el_esyasi(id: String, p: Person) -> void:
 				Props.box(el, Vector3(0.05, 0.22, 0.17), Vector3(0, -0.27, 0.08), Color("5a2a1a"))
 				Props.box(el, Vector3(0.052, 0.2, 0.155), Vector3(0.002, -0.27, 0.08), Color("efe6cc"))
 				_kitap(el)
+
+
+## Diyojen'in küpü: karnı geniş, ağzı açık pişmiş toprak pithos (kapalı silindirin kapağından çıkıyordu); içi karanlık,
+## omzunda iki kabartma kuşak, karnında kurşun kenetle tutturulmuş eski çatlak
+static func _pithos(p: Person) -> void:
+	var jar := Node3D.new()
+	jar.name = "Pithos"
+	p.add_child(jar)
+	var o := preload("res://scripts/level/ofis.gd").new()
+	var t := Transform3D.IDENTITY
+	var clay := Color("b06a40")
+	o.torna(t, [[0.0, 0.0], [0.27, 0.0], [0.285, 0.02], [0.30, 0.08], [0.355, 0.22], [0.415, 0.40], [0.435, 0.55], [0.425, 0.68], [0.39, 0.80], [0.355, 0.875], [0.342, 0.915], [0.350, 0.935]], clay, 48)
+	o.torna(t, [[0.350, 0.935], [0.385, 0.945], [0.398, 0.962], [0.394, 0.982], [0.372, 0.994], [0.350, 0.990], [0.338, 0.972], [0.330, 0.940]], clay.lightened(0.07), 48)
+	o.torna(t, [[0.330, 0.940], [0.335, 0.88], [0.365, 0.78], [0.380, 0.66]], clay.darkened(0.55), 48)
+	o.torna(t, [[0.380, 0.66], [0.0, 0.665]], Color("140c08"), 48)
+	for y: Array in [[0.424, 0.690], [0.392, 0.800]]:
+		o.torna(t, [[float(y[0]) - 0.004, float(y[1]) - 0.018], [float(y[0]) + 0.012, float(y[1]) - 0.008], [float(y[0]) + 0.009, float(y[1]) + 0.008], [float(y[0]) - 0.012, float(y[1]) + 0.018]], clay.darkened(0.16), 48)
+	var iz: Array = []
+	for q: Array in [[0.62, 0.30], [0.70, 0.36], [0.64, 0.43], [0.76, 0.50], [0.72, 0.58], [0.84, 0.64]]:      # çatlak: açı, yükseklik
+		var r := lerpf(0.386, 0.4365, smoothstep(0.30, 0.50, float(q[1]))) if float(q[1]) < 0.55 else lerpf(0.4365, 0.430, (float(q[1]) - 0.55) / 0.1)
+		iz.append(Vector3(sin(float(q[0])) * r, q[1], cos(float(q[0])) * r))
+	for k in iz.size() - 1:
+		o.boru(iz[k], iz[k + 1], 0.0035, clay.darkened(0.6), "mat", 6)
+	for k: int in [1, 3]:
+		var m: Vector3 = (iz[k] + iz[k + 1]) * 0.5
+		o.kutu(Transform3D(Basis(Vector3.UP, atan2(m.x, m.z)), m), Vector3(0.075, 0.016, 0.014), 0.005, Color("6f7478"), "parlak")
+	o.kur(jar)
 
 
 ## Diyojen'in feneri: katalogdaki pirinç fener halkasından elde asılı ("bucket" kanca tutuşu)
@@ -550,14 +570,7 @@ static func _socrates(p: Person) -> void:
 
 static func _diogenes(p: Person) -> void:
 	# Fıçısında (pithos: yatık değil, dik duran büyük küp) bele kadar; elinde gündüz yanan fener, yamalı kahverengi pelerin
-	var jar := Node3D.new()
-	jar.name = "Pithos"
-	p.add_child(jar)
-	var clay := Color("b8683a")
-	Props.cyl(jar, 0.42, 0.95, Vector3(0, 0.475, 0), clay, Vector3.ZERO, 16, 0.36)
-	Props.cyl(jar, 0.37, 0.07, Vector3(0, 0.97, 0), clay.darkened(0.15), Vector3.ZERO, 16)
-	for k in 2:
-		Props.cyl(jar, 0.425 - k * 0.02, 0.03, Vector3(0, 0.3 + k * 0.35, 0), clay.darkened(0.25), Vector3.ZERO, 16)
+	_pithos(p)
 	var b: Node3D = p._body
 	Props.box(b, Vector3(0.48, 0.3, 0.06), Vector3(0, 1.15, -0.2), Color("6a4a30"), Vector3(-8, 0, 0))
 	Props.box(b, Vector3(0.1, 0.1, 0.02), Vector3(-0.1, 1.05, 0.225), Color("8a6a40"))

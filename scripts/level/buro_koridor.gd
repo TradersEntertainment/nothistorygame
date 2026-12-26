@@ -345,7 +345,7 @@ static func kapi(k: Node3D, renk: Color) -> void:
 		for z: float in [-0.305, -0.695]:
 			o.kutu(Transform3D(Basis(), Vector3(x, 0.585, z)), Vector3(0.020, 0.60, 0.27), 0.009, r.lightened(0.04))
 		o.kutu(Transform3D(Basis(), Vector3(x, 0.585, -0.5)), Vector3(0.022, 0.72, 0.075), 0.008, r)
-		o.torna(Transform3D(Basis(Vector3.FORWARD, sx * PI * 0.5), Vector3(sx * 0.038, 1.05, -0.89)), [[0.0, 0.0], [0.030, 0.0], [0.028, 0.006], [0.012, 0.012], [0.012, 0.030], [0.028, 0.040], [0.030, 0.056], [0.018, 0.068], [0.0, 0.070]], Color("b08a44"), 14, "parlak")
+		o.torna(Transform3D(Basis(Vector3.FORWARD, sx * PI * 0.5), Vector3(sx * 0.038, 1.05, -0.89)), _yumusak([[0.0, 0.0], [0.031, 0.0], [0.030, 0.004], [0.014, 0.010], [0.011, 0.020], [0.013, 0.030], [0.023, 0.037], [0.029, 0.047], [0.029, 0.057], [0.022, 0.066], [0.010, 0.071], [0.0, 0.072]]), Color("b08a44"), 36, "parlak")
 	o.kur(k)
 
 

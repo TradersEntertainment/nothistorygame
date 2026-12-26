@@ -1087,7 +1087,7 @@ static func yonetmelik(b: Node3D, x: float, yerler: Array) -> void:
 static func levha(b: Node3D, p: Vector3, yaw: float, en: float, boy: float, renk := Color("24382f")) -> void:
 	var o := Ofis.new()
 	var t := _t(p, yaw)
-	o.golge_x(t * _one(Vector3(0, -0.015, -0.004)), en, boy, 0.4, 0.05)
+	o.golge_x(t * _one(Vector3(0, -0.015, -0.0025)), en, boy, 0.4, 0.05)      # duvara 1,5 mm (yapışıkken titriyordu)
 	o.kutu(t * _t(Vector3(0, 0, 0.004)), Vector3(en, boy, 0.022), 0.008, PIRINC, "metal")
 	o.kutu(t * _t(Vector3(0, 0, 0.010)), Vector3(en - 0.04, boy - 0.04, 0.018), 0.005, renk, "parlak")
 	o.kur(b)
@@ -1320,28 +1320,39 @@ static func kilim(b: Node3D, en: float, boy: float) -> void:
 
 
 ## Bodrum kapağı: demir çemberli kalaslar, menteşeler, halka kulp. 1,1 x 0,9 m, yerelde y 0 = zemin
-static func bodrum_kapagi(b: Node3D) -> void:
+## kanat verilirse tahtalar, menteşe kolları ve halka ayrı düğüme yazılır; düğüm menteşe çizgisine (x -0,505) oturur, z ekseninde açılır
+static func bodrum_kapagi(b: Node3D, kanat: Node3D = null) -> void:
 	var o := Ofis.new()
 	o.agac = true
+	var kn := o
+	if kanat != null:
+		kn = Ofis.new()
+		kn.agac = true
 	var c := Color("5a4230")
 	o.kutu(_t(Vector3(0, 0.006, 0)), Vector3(1.10, 0.012, 0.92), 0.004, Color("131214"))
 	for i in 6:
-		o.kutu(_t(Vector3(-0.417 + i * 0.167, 0.012, 0)), Vector3(0.159, 0.018, 0.80), 0.005, c.darkened(0.10 * ((i * 2) % 3)))
+		kn.kutu(_t(Vector3(-0.417 + i * 0.167, 0.012, 0)), Vector3(0.159, 0.018, 0.80), 0.005, c.darkened(0.10 * ((i * 2) % 3)))
 	for s: float in [-1.0, 1.0]:
 		o.kutu(_t(Vector3(0, 0.011, s * 0.435)), Vector3(1.10, 0.020, 0.045), 0.006, c.darkened(0.35))
 		o.kutu(_t(Vector3(s * 0.527, 0.011, 0)), Vector3(0.045, 0.020, 0.83), 0.006, c.darkened(0.35))
-		o.kutu(_t(Vector3(-0.06, 0.023, s * 0.27)), Vector3(0.84, 0.006, 0.055), 0.002, Color("33363a"), "parlak")
+		kn.kutu(_t(Vector3(-0.06, 0.023, s * 0.27)), Vector3(0.84, 0.006, 0.055), 0.002, Color("33363a"), "parlak")
 		o.boru(Vector3(-0.505, 0.024, s * 0.27 - 0.04), Vector3(-0.505, 0.024, s * 0.27 + 0.04), 0.011, Color("33363a"), "parlak", 10)
 		for k in 6:
-			o.torna(_t(Vector3(-0.42 + k * 0.145, 0.026, s * 0.27)), [[0.010, 0.0], [0.007, 0.004], [0.0, 0.005]], Color("4a4e54"), 10, "parlak")
-	o.torna(_t(Vector3(0.36, 0.021, 0)), [[0.058, 0.0], [0.058, 0.003], [0.0, 0.004]], Color("2a2c30"), 20, "parlak")
+			kn.torna(_t(Vector3(-0.42 + k * 0.145, 0.026, s * 0.27)), [[0.010, 0.0], [0.007, 0.004], [0.0, 0.005]], Color("4a4e54"), 10, "parlak")
+	kn.torna(_t(Vector3(0.36, 0.021, 0)), [[0.058, 0.0], [0.058, 0.003], [0.0, 0.004]], Color("2a2c30"), 20, "parlak")
 	var on := Vector3(0.36 + 0.044, 0.030, 0)
 	for i in range(1, 19):
 		var a := TAU * i / 18.0
 		var q := Vector3(0.36 + cos(a) * 0.044, 0.030, sin(a) * 0.044)
-		o.boru(on, q, 0.0065, Color("8d949e"), "parlak", 8)
+		kn.boru(on, q, 0.0065, Color("8d949e"), "parlak", 8)
 		on = q
 	o.kur(b)
+	if kanat != null:
+		kanat.position = Vector3(-0.505, 0.012, 0)
+		var ic := Node3D.new()
+		ic.position = Vector3(0.505, -0.012, 0)
+		kanat.add_child(ic)
+		kn.kur(ic)
 
 
 ## El telsizi (Tolga'nınkinin eşi): lastik kılıflı gövde, hoparlör yarıkları, ayar düğmesi, teleskopik anten. Yüzü +z, tabanı y 0
@@ -2353,3 +2364,99 @@ static func zincir(b: Node3D, a: Vector3, tavan: float, yon := Basis.IDENTITY) -
 		o.boru(c + up - yn * 0.4, c + up + yn * 0.4, 0.0026, KROM, "metal", 6)
 	o.torna(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(a.x, tavan, a.z)), [[0.030, 0.0], [0.028, 0.008], [0.012, 0.016], [0.008, 0.030], [0.0, 0.034]], KROM, 14, "metal")
 	o.kur(b)
+
+
+## Koridorun asma saatleri (eskiden düz, kadransız yuvarlak levhalardı). kök: saatin ortası; iki yüzünden de okunur; çubuğu
+## Bureau asar (y 0,10'dan tavana). 0 güneş, 1 su, 2 kum (dönen parça), 4 atom saati
+static func asma_saat(r: Node3D, i: int) -> void:
+	var o := Ofis.new()
+	var tas := Color("c9b48a")
+	var pr := Color("c79a45")
+	var dik := Basis(Vector3.RIGHT, PI * 0.5)      # torna ekseni koridor boyunca (z)
+	match i:
+		0:      # dikey güneş saati: taş kurs, pirinç çember, gölge çubuğunun dibinden yayılan saat çizgileri
+			o.torna(Transform3D(dik, Vector3.ZERO), [[0.0, -0.028], [0.262, -0.028], [0.275, -0.018], [0.275, 0.018], [0.262, 0.028], [0.0, 0.028]], tas, 40)
+			o.torna(Transform3D(dik, Vector3.ZERO), [[0.268, -0.034], [0.290, -0.026], [0.290, 0.026], [0.268, 0.034]], pr, 40, "parlak")
+			for y: float in [-1.0, 1.0]:
+				var z := y * 0.0295
+				var kok := Vector3(0, 0.115, z)
+				for k in 13:
+					var a := -PI * 0.5 + (k - 6) * 0.232      # saat 6 aşağı; sabah solda, akşam sağda
+					var u := Vector3(cos(a), sin(a), 0)
+					var uz := 0.245 if absf(k - 6.0) > 3.0 else 0.325
+					uz = minf(uz, _kurs(kok, u, 0.243))
+					var t := Transform3D(Basis(Vector3.BACK, a), kok + u * (0.05 + uz) * 0.5)
+					o.kutu(t, Vector3(uz - 0.05, 0.009 if k % 3 == 0 else 0.0045, 0.004), 0.001, Color("4a3420"))
+					o.kutu(Transform3D(Basis(Vector3.BACK, a), kok + u * (uz + 0.012)), Vector3(0.016, 0.022 if k % 3 == 0 else 0.012, 0.005), 0.001, Color("7a2a1c") if k % 3 == 0 else Color("4a3420"))
+				o.torna(Transform3D(Basis(Vector3.RIGHT, y * PI * 0.5), kok), [[0.030, 0.0], [0.030, 0.006], [0.014, 0.014], [0.0, 0.015]], pr, 18, "parlak")
+				o.boru(kok, kok + Vector3(0, -0.085, y * 0.12), 0.0065, pr, "parlak", 8)      # gölge çubuğu
+				o.boru(kok + Vector3(0, -0.150, 0), kok + Vector3(0, -0.085, y * 0.12), 0.0045, pr, "parlak", 8)
+			o.kutu(_t(Vector3(0, 0.288, 0)), Vector3(0.05, 0.03, 0.05), 0.008, pr, "parlak")
+		1:      # su saati: üstte damlatan tunç kâse, altta ölçekli cam kap ve şamandırası
+			var tn := Color("a8743c")
+			o.torna(_t(Vector3(0, 0.085, 0)), [[0.0, 0.0], [0.17, 0.0], [0.175, 0.008], [0.17, 0.018], [0.0, 0.018]], tn, 32, "parlak")
+			o.torna(_t(Vector3(0, -0.30, 0)), [[0.0, 0.0], [0.16, 0.0], [0.17, 0.010], [0.16, 0.026], [0.13, 0.034], [0.0, 0.034]], tn, 32, "parlak")
+			for k in 3:
+				var a := TAU * k / 3.0 + 0.5
+				var q := Vector3(cos(a) * 0.150, 0, sin(a) * 0.150)
+				o.boru(q + Vector3(0, -0.28, 0), q + Vector3(0, 0.09, 0), 0.008, tn, "parlak", 8)
+			o.torna(_t(Vector3(0, -0.055, 0)), [[0.0, -0.030], [0.012, -0.030], [0.016, -0.006], [0.060, 0.010], [0.105, 0.045], [0.125, 0.095], [0.132, 0.095], [0.118, 0.100], [0.095, 0.060], [0.0, 0.040]], tn.lightened(0.1), 32, "parlak")
+			o.torna(_t(Vector3(0, -0.265, 0)), [[0.0, 0.002], [0.088, 0.002], [0.088, 0.092], [0.0, 0.092]], Color("3f86a8"), 28, "parlak")
+			o.torna(_t(Vector3(0, -0.265, 0)), [[0.092, 0.0], [0.092, 0.155], [0.095, 0.157], [0.098, 0.155], [0.098, 0.0]], Color(0.85, 0.95, 1.0, 0.28), 28, "cam")
+			o.torna(_t(Vector3(0.045, -0.173, 0.0)), [[0.0, -0.006], [0.020, -0.004], [0.022, 0.006], [0.0, 0.012]], Color("b8482a"), 14, "parlak")
+			o.boru(Vector3(0.045, -0.165, 0), Vector3(0.045, -0.095, 0), 0.003, pr, "parlak", 6)
+			for s: float in [-1.0, 1.0]:
+				o.kutu(_t(Vector3(0, -0.185, s * 0.101)), Vector3(0.030, 0.150, 0.004), 0.001, Color("efe6cc"))
+				for k in 7:
+					o.kutu(_t(Vector3(-0.004 if k % 3 else 0.0, -0.250 + k * 0.0215, s * 0.1035)), Vector3(0.024 if k % 3 == 0 else 0.013, 0.0035, 0.002), 0.0005, Color("3a2a1c"))
+		2:      # kum saati: iki ağaç tabla, üç sütun, camın içinde kum
+			var ag := Color("6a4226")
+			for s: float in [-1.0, 1.0]:
+				o.torna(_t(Vector3(0, s * 0.235 - 0.014, 0)), [[0.0, 0.0], [0.135, 0.0], [0.145, 0.008], [0.145, 0.020], [0.135, 0.028], [0.0, 0.028]], ag, 28, "parlak")
+				o.torna(_t(Vector3(0, s * 0.205 - 0.008, 0)), [[0.0, 0.0], [0.108, 0.0], [0.108, 0.016], [0.0, 0.016]], pr, 28, "parlak")
+			for k in 3:
+				var a := TAU * k / 3.0
+				o.boru(Vector3(cos(a) * 0.122, -0.225, sin(a) * 0.122), Vector3(cos(a) * 0.122, 0.225, sin(a) * 0.122), 0.0095, ag.lightened(0.12), "parlak", 10)
+			var kes: Array = [[0.060, -0.198], [0.088, -0.180], [0.098, -0.140], [0.088, -0.090], [0.055, -0.045], [0.018, -0.012], [0.011, 0.0], [0.018, 0.012], [0.055, 0.045], [0.088, 0.090], [0.098, 0.140], [0.088, 0.180], [0.060, 0.198]]
+			o.torna(Transform3D.IDENTITY, kes, Color(0.86, 0.95, 1.0, 0.24), 28, "cam")
+			var kum := Color("e0b868")
+			o.torna(Transform3D.IDENTITY, [[0.0, -0.196], [0.058, -0.196], [0.084, -0.178], [0.093, -0.140], [0.070, -0.122], [0.0, -0.090]], kum, 24)
+			o.torna(Transform3D.IDENTITY, [[0.0, 0.004], [0.009, 0.004], [0.016, 0.014], [0.050, 0.046], [0.066, 0.066], [0.0, 0.056]], kum, 24)
+			o.boru(Vector3(0, -0.10, 0), Vector3(0, 0.006, 0), 0.0028, kum, "mat", 6)
+		4:      # atom saati: ışıyan çekirdeğin çevresinde üç yörünge
+			for k in 3:
+				var bs := Basis(Vector3.BACK, PI / 3.0 * k) * Basis(Vector3.RIGHT, 1.18)
+				var on := bs * Vector3(0.255, 0, 0)
+				for j in range(1, 37):
+					var a := TAU * j / 36.0
+					var q := bs * Vector3(cos(a) * 0.255, 0, sin(a) * 0.255)
+					o.boru(on, q, 0.0065, [pr, Color("5f8fd0"), Color("c8ccd4")][k], "parlak", 8)
+					on = q
+			o.boru(Vector3(0, 0.03, 0), Vector3(0, 0.12, 0), 0.008, Color("8b939a"), "parlak", 8)
+			for k in 7:      # çekirdek: proton ve nötronlar
+				var q := Vector3.ZERO if k == 6 else Vector3([1, -1, 0, 0, 0, 0][k], [0, 0, 1, -1, 0, 0][k], [0, 0, 0, 0, 1, -1][k]) * 0.030
+				o.torna(_t(q), [[0.0, -0.030], [0.017, -0.025], [0.027, -0.013], [0.030, 0.0], [0.027, 0.013], [0.017, 0.025], [0.0, 0.030]], Color("d8482e") if k % 2 else Color("6ab8e8"), 14, "parlak")
+	o.kur(r)
+
+
+## Kursun içinde kalan en uzun ışın: kök noktasından u yönünde yarıçapı r olan çembere uzaklık
+static func _kurs(k: Vector3, u: Vector3, r: float) -> float:
+	var b := k.x * u.x + k.y * u.y
+	return -b + sqrt(maxf(0.0, b * b - (k.x * k.x + k.y * k.y - r * r)))
+
+
+## Necmi'nin elindeki ince belli: tabak kökte; kaşık ayrı düğüm (Bureau döndürür)
+static func necmi_bardak(k: Node3D) -> Node3D:
+	var o := Ofis.new()
+	o.torna(Transform3D.IDENTITY, [[0.0, 0.001], [0.03, 0.001], [0.052, 0.009], [0.054, 0.012], [0.03, 0.006], [0.0, 0.006]], Color("f2eee6"), 24, "parlak")
+	o.torna(Transform3D.IDENTITY, [[0.0, 0.0125], [0.0205, 0.0125], [0.0248, 0.024], [0.0225, 0.034], [0.0178, 0.045], [0.0198, 0.056], [0.0236, 0.070], [0.0, 0.070]], Color("8a260c"), 24, "parlak")
+	o.torna(Transform3D.IDENTITY, [[0.0, 0.0065], [0.0215, 0.0065], [0.0225, 0.009], [0.0208, 0.0125]], Color("e6e2dc"), 20, "parlak")
+	o.torna(Transform3D.IDENTITY, [[0.0238, 0.070], [0.0272, 0.0885], [0.0266, 0.0892], [0.0230, 0.071]], Color(0.94, 0.97, 1.0, 0.34), 24, "cam")
+	o.kur(k)
+	var ks := Node3D.new()
+	ks.name = "Kasik"
+	k.add_child(ks)
+	var c := Ofis.new()
+	c.boru(Vector3(0, 0.030, 0), Vector3(-0.022, 0.135, 0.0), 0.0022, Color("c8ccd2"), "parlak", 6)
+	c.kur(ks)
+	return ks
