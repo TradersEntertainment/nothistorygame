@@ -20,6 +20,7 @@ const WALK := Blachernae.WALK_Y
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const RAMPA_DIP := Vector3(-13.6, 0.05, Blachernae.WALL_Z0 - 5.7)      # sura çıkan taş merdivenin ayağı
+const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const MAZGAL := Vector3(1.0, WALK, Blachernae.WALL_Z1 - 1.0)
 
 var walls: Blachernae
@@ -167,12 +168,19 @@ func _run() -> void:
 	satir.append_array(_tufek_sozu())
 	(satir.back() as Array).append(func() -> void: varis[2] = true)
 	hud.soz_akisi(satir, {"bekle": func() -> bool: return varis[1] and not varis[0]})
-	while player.global_position.y < WALK - 0.5 or Vector2(player.global_position.x - MAZGAL.x, player.global_position.z - MAZGAL.z).length() > 2.2:
-		await get_tree().process_frame
-	varis[0] = true
-	hud.set_objective("")
+	# Mazgaldan ayrılana hedef geri gelir, tüfek sözü bekler: tüfek rampada ya da sokakta ele geçiyor, tüfekçi havada
+	# kayarak geliyor, atış süresi ovayı görmeyen yerde işliyordu
 	while not varis[2]:
+		var burada: bool = player.global_position.y > WALK - 0.5 \
+				and Vector2(player.global_position.x - MAZGAL.x, player.global_position.z - MAZGAL.z).length() < (3.5 if varis[0] else 2.2)
+		if burada != varis[0]:
+			varis[0] = burada
+			if burada:
+				hud.set_objective("")
+			else:
+				hud.set_objective(tr("UI_OBJ30_MAZGAL"), MAZGAL + Vector3(0, 1.2, 0))
 		await get_tree().process_frame
+	hud.set_objective("")
 	await _gun()
 	await _ladders_phase()
 	await _fight()
@@ -808,7 +816,7 @@ func _fight() -> void:
 	# Bir rakip hep yan kulenin kapısından çıkar (kulenin öbür yanındaki merdivenden sızan): söz söylenirken görünür
 	_kule_x = -KAPI_X if player.global_position.x > 0.0 else KAPI_X
 	if gelen.size() < n:
-		gelen.append(_kapidan_cikar())
+		gelen.append(_kapidan_cikar(gelen.size() % 2 == 0))
 	var bakilan: Node3D = gelen.back()
 	Stage.oyuncu_don(player, Vector3(bakilan.global_position.x, WALK + 1.4, bakilan.global_position.z), 0.7, 0.7)
 	# Kimse kuleden inmediyse (varsayılan rota) "yan kuleden iniyorlar" denmez: sur yolunda kalmış biri vardır
@@ -849,14 +857,15 @@ func _fight() -> void:
 
 
 ## Yan kulenin kapısından sur yoluna çıkan kılıçlı
-func _kapidan_cikar() -> Soldier:
+## kalkanli: ikinci rakip kalkansızdır (sura bir kişi çıkınca ikisi de kalkanlı geliyor, dövüş zorlaşıyordu)
+func _kapidan_cikar(kalkanli: bool) -> Soldier:
 	var c := Soldier.new(Color("b3262d"), "stand", "azap")
 	c.set_meta("no_talk", true)
-	c.set_meta("kalkanli", true)
+	c.set_meta("kalkanli", kalkanli)
 	var y := signf(_kule_x)
 	c.position = Vector3(_kule_x + y * 1.1, WALK, 2.3)
 	add_child(c)
-	c.equip("sword_shield")
+	c.equip("sword_shield" if kalkanli else "sword")
 	Stage.walk_on_ground(c, Vector3(_kule_x - y * 3.2, WALK, 2.3), _sur_y, 2.4)
 	return c
 
@@ -1067,8 +1076,13 @@ func _emperor() -> void:
 	var met_e: bool = GameState.has_met("emperor") or String(GameState.chapter_outcomes.get(12, "")).begins_with("12B")
 	# Suru emanet ederken yerinde durur, oyuncunun yüzüne bakar; yürüyüşüne Nihat konuşurken döner (omuz dibinden geçip
 	# kadrajdan çıkarken söylüyordu). Oyuncu baştan sona serbest
-	await hud.soz_akisi([["SPK_EMPEROR", "D30_E_01_KNOWN" if met_e else "D30_E_01"], ["SPK_TOLGA", "D30_T_EMPEROR"], ["SPK_EMPEROR", "D30_E_02"],
-		["SPK_NIHAT", "D30_N_END", _imparator_gider]], {"konusan": emperor, "menzil": 9.0})
+	# Uzaklaşınca söz bekler, hedef onu gösterir (hedefsiz, sessizce duruyordu); Nihat'ın kapanışı telsizden, beklemez
+	var bitti := [false]
+	Uzak.izle(hud, player, emperor, tr("UI_OBJ30_KONUS"), 9.0, func() -> bool: return not bitti[0])
+	await hud.soz_akisi([["SPK_EMPEROR", "D30_E_01_KNOWN" if met_e else "D30_E_01"], ["SPK_TOLGA", "D30_T_EMPEROR"],
+		["SPK_EMPEROR", "D30_E_02"]], {"konusan": emperor, "menzil": 9.0})
+	bitti[0] = true
+	await hud.soz_akisi([["SPK_NIHAT", "D30_N_END", _imparator_gider]])
 	_outcome = "30.1" if boarders <= 1 and _duel_won else "30.2"
 	Siege.record(30, _photo, "SIEGE_NOTE_30_%s_B" % _outcome.split(".")[1])
 
