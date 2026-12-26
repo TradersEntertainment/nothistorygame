@@ -168,11 +168,14 @@ func _ready() -> void:
 		ss.hendek_bolme = false  # hendeği yaka yüksekliğinde kesen taş bölme kalasın 6 m yanındaydı: üstünden yürünüyordu
 		walls = ss
 		_yeni_yerlesim()
+	walls.gun_gate = true             # bataryanın yan sepet duvarı arkada açık: Urban'la oradan ovaya çıkılır
+	walls.gun_gate_ayrinti = true
 	add_child(walls)
 	if not sur.eski_mi:
 		_kalas_kopru = (walls as SurSetSahne).kesim["parca"].get("kalas")
 	walls.set_repair(4 if sur.eski_mi else 6)      # yeni set: gediğin ardı da dolgulu (4'te ortası açık kuruluyor, yol baştan açıktı)
 	gun = walls.build_great_gun()
+	_batarya_kapisi()
 	if not sur.eski_mi:      # hendeğin dolgusu ve kıyısı ova toprağıyla (düz gri plaka gibi duruyordu; 22 ve 26 ile aynı)
 		load("res://scripts/level/savas_alani.gd").hendek.call_deferred(walls)
 	_build_field()
@@ -559,23 +562,23 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH37O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH37O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
+	_ok_kalip_kur()
+	_bolugu_diz()
 	player.global_position = gun.position + Vector3(3.2, 0.05, 7.4)      # Urban'ın 3.4 m önü (5.7 m öteden konuşuyordu)
 	urban.face_toward(player.global_position)
 	player.face(urban.global_position + Vector3(0, 1.5, 0))
 	player.show_remote(true)             # Tolga'nın eli açık (bölüm boyunca kapalıydı); ziller gelince iki el zillere geçer
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_NIHAT", "D37O_N_01")
-	# Urban'ın sözleri oyuncu serbestken söylenir (bataryada, düşme yok)
+	# Donuk konuşma yok: Turgut ve bölük ovada bekler, Urban oraya kadar kâtiple yürür; sözler yolda söylenir (47 sn kilitliydi,
+	# sonra kararıp bölüğün yanına konuyordu)
 	player.frozen = false
-	# Tarih Defteri: ikisi bataryada (ateşin ardı, Turgut'un arkası), biri kalas yığınının yanındaki meşalenin dibinde.
-	# Oyuncu yalnız buralarda serbest dolaşır (zil alınana ve kalas kalkana dek süre yok).
+	# Tarih Defteri: ikisi bataryada (ateşin ardı, topun sağı), biri kalas yığınının yanındaki meşalenin dibinde.
 	Lore.scatter(self, "37o", [gun.position + Vector3(10.6, 0, 8.4), PLANK_PILE + Vector3(-2.2, 0, 3.0), gun.position + Vector3(-4.6, 0, 11.6)])
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_URBAN"), urban, 1.9)
-	hud.say_chain([["SPK_TOLGA", "D37O_T_01"], ["SPK_URBAN", "D37O_U_01"], ["SPK_TOLGA", "D37O_T_U1"], ["SPK_URBAN", "D37O_U_02"]])
-	while hud.chain_busy():
-		await get_tree().process_frame
-	player.frozen = true
+	phase = "cymbal"
+	hud.set_objective(tr("UI_OBJ37O_JOIN"), turgut.global_position + Vector3(0, 2.0, 0))
+	_soz([["SPK_NIHAT", "D37O_N_01"], ["SPK_TOLGA", "D37O_T_01"], ["SPK_URBAN", "D37O_U_01"], ["SPK_TOLGA", "D37O_T_U1"], ["SPK_URBAN", "D37O_U_02"]])
+	_urban_yolda()
 	await _cymbal_take()
 	await _march()
 	await _plank_phase()
@@ -585,25 +588,133 @@ func _run() -> void:
 	await _end_chapter()
 
 
+## Sözler sırayla, oyuncu serbestken (hud.say_chain): önceki dizi bitmeden yenisi başlamaz
+func _soz(l: Array) -> void:
+	while hud.chain_busy():
+		await get_tree().process_frame
+	hud.say_chain(l)
+
+
+func _soz_bitsin() -> void:
+	await get_tree().process_frame
+	while hud.chain_busy():
+		await get_tree().process_frame
+
+
+## Bölük ovada, sura bakan sırasında bekler; ikişer ikişer lafa dalmışlar (dimdik, hepsi aynı yöne bakan sıra değil)
+func _bolugu_diz() -> void:
+	_make_haulers()
+	turgut.look_target = player
+	_kol_z = MARCH_FROM.z
+	_place_squad(MARCH_FROM)
+	turgut.rotation.y = 0.0
+	for s in squad:
+		s.visible = true
+		if s.get_index() % 3 != 0:
+			s.equip("shield")
+		DostTepki.tak(s, player, {"izle": false})
+	for i in 6:
+		squad[i].rotation.y = [2.4, -2.2, 0.7, -0.5, 1.7, -1.5][i]      # 0 ile 2, 1 ile 3, 4 ile 5 yüz yüze
+	drummer.visible = true
+	drummer.rotation.y = -1.2
+
+
+## Mevzinin batı yanındaki görünmez duvar, sepet sırasının bittiği yerde biter (SiegeField.GUN_GATE_Z): oradan çıkılır
+func _batarya_kapisi() -> void:
+	for b in gun.get_children():
+		if b is StaticBody3D and is_equal_approx((b as Node3D).position.x, -12.0):
+			b.queue_free()
+	var son := SiegeField.GUN_GATE_Z - LandWalls.CANNON.z
+	var d := Props.solid(gun, Vector3(1.3, 4.0, son + 8.0), Vector3(-13.0, 2.0, (son - 8.0) * 0.5), Color.WHITE)
+	d.get_child(0).visible = false
+	d.set_meta("no_climb", true)
+	d.set_meta("ball_through", true)
+
+
+## Urban kâtibi bölüğe kadar geçirir: önden yürür, geride kalanı bekler. Zil alınınca topunun başına döner
+func _urban_yolda() -> void:
+	if GameState.autotest:
+		return
+	# Bataryanın yan kapısı, siperin ucu, bölüğün yanı
+	var yol: Array[Vector3] = [gun.position + Vector3(-11.4, 0, 7.6), gun.position + Vector3(-15.1, 0, 6.4), gun.position + Vector3(-15.1, 0, -9.0),
+		MARCH_FROM + Vector3(2.9, 0, 1.2)]
+	urban.look_target = null
+	hud.set_objective(tr("UI_OBJ37O_JOIN"), urban)
+	var n := 0
+	var w: Walker = null
+	while phase == "cymbal" and not _took_cymbal:
+		var hedef := yol[n]
+		var u := Vector2(urban.global_position.x - hedef.x, urban.global_position.z - hedef.z).length()
+		if u < 0.8 and n < yol.size() - 1:
+			n += 1
+			if is_instance_valid(w):
+				w.queue_free()
+			w = null
+			continue
+		var son: Vector3 = yol[yol.size() - 1]
+		var geride := player.global_position.distance_to(urban.global_position) > 6.5 \
+			and player.global_position.distance_to(son) > urban.global_position.distance_to(son) - 1.0
+		if u < 0.7 or geride:
+			if is_instance_valid(w):
+				w.queue_free()
+			w = null
+			urban.face_toward(player.global_position)
+		elif not is_instance_valid(w):
+			w = Walker.go(urban, hedef, 1.9)
+		# Kapıdan çıkınca bölük görünür: işaret Turgut'a geçer
+		if not _zil_hazir and player.global_position.x < gun.position.x - 13.5:
+			hud.set_objective(tr("UI_OBJ37O_JOIN"), turgut)
+		await get_tree().create_timer(0.2, false).timeout
+	if is_instance_valid(w):
+		w.queue_free()
+	while hud.chain_busy():
+		await get_tree().process_frame
+	if phase in ["cymbal", "march"]:
+		yol.reverse()
+		yol.append(gun.position + Vector3(4.8, 0, 4.4))
+		for k in range(1, yol.size()):
+			if phase == "dawn":
+				return
+			w = Walker.go(urban, yol[k], 1.7)
+			await w.arrived
+
+
 ## 0. Turgut zili uzatır: E ile alınır
 var _took_cymbal := false
+var _kol_z := 0.0              # bölüğün yürüyüşteki yeri
 
 
 func _cymbal_take() -> void:
-	phase = "cymbal"
-	player.face(turgut.global_position + Vector3(0, 1.5, 0))
 	# Talim (41o) oynandıysa Turgut kâtibi tanır: Hızır'ı yendiyse öne, dayak yediyse arkasına alır
 	var o41 := Siege.outcome(41)
-	await hud.say("SPK_AZAPBASI", "D37O_AB_01_T1" if o41 == "41O.1" else ("D37O_AB_01_T2" if o41 == "41O.2" else "D37O_AB_01"))
-	await hud.say("SPK_TOLGA", "D37O_T_02")
-	player.frozen = false
+	while hud.chain_busy() or (not GameState.autotest and player.global_position.distance_to(turgut.global_position) > 6.0):
+		await get_tree().process_frame
+	if GameState.autotest:
+		player.global_position = turgut.global_position + Vector3(0.2, 0.05, 1.9)
+		player.face(turgut.global_position + Vector3(0, 1.5, 0))
+	_zil_hazir = true
+	_soz([["SPK_AZAPBASI", "D37O_AB_01_T1" if o41 == "41O.1" else ("D37O_AB_01_T2" if o41 == "41O.2" else "D37O_AB_01")]])
 	hud.set_objective(tr("UI_OBJ37O_CYMBAL"), turgut.global_position + Vector3(0, 2.0, 0))      # iş zili almak; hedef "Urban'ın bataryasına git" diyordu
+	player.odak_yenile()
 	while not _took_cymbal:
 		await get_tree().process_frame
-		if GameState.autotest:
+		if GameState.autotest and not hud.chain_busy():
 			_on_interact("turgut")
-	hud.set_objective("")
-	player.frozen = true
+	# Turgut'un sözü sürerken zil denenir: ritim burada öğrenilir, sayılmaz
+	_soz([["SPK_TOLGA", "D37O_T_02"]])
+	hud.set_objective(tr("UI_OBJ37O_TRY"))
+	_strokes.clear()
+	meter.enabled = true
+	await get_tree().process_frame
+	while hud.chain_busy():
+		await get_tree().process_frame
+		if Input.is_action_just_pressed("jump"):
+			meter.press()
+		if _strokes.size() > 0:
+			_strike(_strokes.pop_front())
+
+
+var _zil_hazir := false
 
 
 func _give_cymbal() -> void:
@@ -654,21 +765,11 @@ func _zil_tut(kalkan: bool) -> void:
 ## 1. Davulla zil, ok yaylımında kalkan. Her iyi vuruşta bölük 0,6 m … (16 vuruşta kıyıya)
 func _march() -> void:
 	phase = "march"
-	await hud.fade_to(1.0, 0.5)
-	_ok_kalip_kur()
-	player.global_position = MARCH_FROM + Vector3(0, 0.05, 0)
-	player.face(Vector3(0, 4.0, 15.0))
-	_make_haulers()
+	player.frozen = true      # adımı davul verir; bakış serbest
 	turgut.look_target = null      # bölüğün önünde yürür (yalnız bataryada kalıyor, sesi gelirken sahnede olmuyordu)
-	_place_squad(MARCH_FROM)
-	for s in squad:
-		s.visible = true
-		if s.get_index() % 3 != 0:
-			s.equip("shield")
-		DostTepki.tak(s, player, {"izle": false})
-	drummer.visible = true
-	await hud.fade_to(0.0, 0.5)
-	await hud.say("SPK_AZAPBASI", "D37O_AB_02")
+	_kol_z = MARCH_FROM.z
+	_donus = 1.0
+	_soz([["SPK_AZAPBASI", "D37O_AB_02"]])
 	# Hasır kalkan sırtta asılı (görünmez); C basılıyken sol kola alınır ve başın üstüne kalkar, sol zil iner
 	_shield = Node3D.new()
 	_shield.position = SHIELD_REST
@@ -726,8 +827,11 @@ func _march() -> void:
 			hud.set_objective(tr("UI_OBJ37O_BEAT") % [beats_done, BEATS])      # yürüyüş vuruş sayısıyla biter: sayaç 11/16'da kalıyordu
 		# Bölük ve oyuncu ritimle ilerler
 		var p := player.global_position
-		player.global_position = Vector3(p.x, p.y, move_toward(p.z, at.z, dt * 2.0))
-		_place_squad(Vector3(MARCH_FROM.x, 0, player.global_position.z))
+		var yer := Vector2(p.x, p.z).move_toward(Vector2(MARCH_FROM.x, at.z), dt * 2.0)
+		player.global_position = Vector3(yer.x, p.y, yer.y)
+		_kol_z = move_toward(_kol_z, at.z, dt * 2.0)
+		_donus = maxf(0.0, _donus - dt)
+		_place_squad(Vector3(MARCH_FROM.x, 0, _kol_z))
 		# Ok yaylımı (8. vuruştan sonra)
 		if beats_done >= 6:
 			if warn < 0.0:
@@ -767,7 +871,7 @@ func _march() -> void:
 	# Yürüyüş bitti: zil davulcuya, kalkan sırta. Eskiden ikisi de kameraya bağlı kalıyordu (C basılıyken bitince kalkan
 	# bölüm sonuna dek başın üstünde, zillerle birlikte "üç el"; düelloda kılıçla dört)
 	_drop_cymbal_and_shield()
-	await hud.say("SPK_TOLGA", "D37O_T_MARCH")
+	_soz([["SPK_TOLGA", "D37O_T_MARCH"], ["SPK_AZAPBASI", "D37O_AB_03"]])
 
 
 func _strike(good: bool) -> void:
@@ -830,15 +934,21 @@ func _place_squad(c: Vector3) -> void:
 		var s := squad[i]
 		var off := Vector3([-1.6, 1.8, -2.8, 2.6, -1.2, 1.0][i], 0, [-2.2, -2.0, -3.6, -3.8, 1.6, 1.8][i])      # çoğu önde (görünür)
 		s.position = Vector3(c.x + off.x, O.y, c.z + off.z)
-		s.rotation.y = PI
+		_don(s)
 	drummer.position = Vector3(c.x + 3.0, O.y, c.z - 1.2)
-	drummer.rotation.y = PI
+	_don(drummer)
 	turgut.position = Vector3(c.x + 0.45, O.y, c.z - 3.1)
-	if not turgut.talking:
-		turgut.rotation.y = PI
+	if not turgut.talking or _donus > 0.0:
+		_don(turgut)
 	for i in _haulers.size():
 		_haulers[i].position = Vector3(c.x + [-2.2, 2.4, 0.2][i], O.y, c.z + [2.6, 2.9, 3.3][i])
 		_haulers[i].rotation.y = PI
+
+
+var _donus := 0.0      # > 0: yürüyüşün ilk saniyesi, bölük sura döner (tek karede değil)
+
+func _don(who: Node3D) -> void:
+	who.rotation.y = PI if _donus <= 0.0 else lerp_angle(who.rotation.y, PI, 0.12)
 
 
 # ---------------------------------------------------------------- 2. kalas
@@ -850,7 +960,6 @@ var _hendek_merdiven := {}      # -1 / 1 (kalasın solu, sağı) → hendekten �
 
 func _plank_phase() -> void:
 	phase = "plank"
-	await hud.say("SPK_AZAPBASI", "D37O_AB_03")
 	player.frozen = false
 	# Kalas inmeden hendeğe düşen de tırmanıp çıkabilsin (tırmanma ancak kalastan sonra açılıyordu)
 	player.enable_climb([Rect2(-32.0, 14.0, 64.0, 98.0)])
@@ -876,8 +985,7 @@ func _plank_phase() -> void:
 			elif not _kalas_iniyor:
 				player.global_position = Vector3(PLANK_X, PLANK_Y + 0.05, EDGE_Z + 1.6)
 				_on_interact("edge")
-	hud.set_objective("")
-	await hud.say("SPK_TOLGA", "D37O_T_PLANK")
+	_soz([["SPK_TOLGA", "D37O_T_PLANK"]])
 	# Kalastan geç: A/D dengede tutar; ibre kenara giderse düşülür. Düşen hendekten tırmanır.
 	hud.set_objective(tr("UI_OBJ37O_CROSS"), Vector3(PLANK_X, _far_y() + 1.0, FAR_Z))
 	player.enable_climb([Rect2(-32.0, 14.0, 64.0, 98.0)])
@@ -1023,11 +1131,12 @@ var _gir_t := 0.0              # Giustiniani'nin sıradaki işi
 func _stockade() -> void:
 	phase = "stockade"
 	_make_haulers()
+	player.kalkan.ver("osm")      # yürüyüşte sırta atılan kalkan: barikatın okçusuna karşı C ile kalkar
 	if GameState.autotest:
 		player.global_position = _stockade_spot()
 	player.frozen = false
 	meter.enabled = false
-	hud.say_chain([["SPK_AZAPBASI", "D37O_AB_04"], ["SPK_TOLGA", "D37O_T_03"]])
+	_soz([["SPK_AZAPBASI", "D37O_AB_04"], ["SPK_TOLGA", "D37O_T_03"]])
 	# Tespit karesi: barikatın üstünde Giustiniani (faz boyunca açık)
 	var target := Node3D.new()
 	giust.add_child(target)
@@ -1051,7 +1160,7 @@ func _stockade() -> void:
 	_nisan_ac()
 	cam.start()
 	_giust_sozu()
-	var gunner_at := 12.0
+	# 1. fıçı: ok ve taş. 2. fıçı: surda tüfekçi belirir. 3. fıçı (çıkıştan sonra): baltacı hızlanır, fıçı dört çekişte gider
 	var lose := GameState.autotest_variant == "lose"
 	while barrels_down < YOL_FICI and t < STOCKADE_TIME:
 		await get_tree().process_frame
@@ -1062,7 +1171,8 @@ func _stockade() -> void:
 		_stockade_objective()
 		# Taş: surdaki taşçı taşı kaldırıp atar; düşeceği yerde gölge büyür, yana çekil
 		_tas_dongu(dt)
-		if t > gunner_at and _gn == null:
+		_bos_durma(dt)
+		if barrels_down >= 1 and _gn == null:
 			_gn = Gunner.spawn(self, Vector3(5.6, LandWalls.OUTER_H, LandWalls.OUTER_Z1 - 0.6) if sur.eski_mi else Vector3(5.6, sur.dis_yol_y(), sur.dis_yol_on_z()), player, hud, 5.0, Color("7a2a24"), "helm")
 		# Test "trespass": bot barikatın ardına (peribolosa) atlar; savunucular yakalayıp dışarı atmalı
 		if GameState.autotest and GameState.autotest_variant == "trespass" and trespass.caught == 0 and t > 2.0 and t < 2.0 + dt * 1.5:
@@ -1130,8 +1240,8 @@ func _stockade() -> void:
 	Audio.sfx("horn", -4.0, 0.9)
 	_nisan_kapat()
 	_geri_kac()
-	await hud.say("SPK_SOLDIER", "D37O_S_RETREAT")
-	player.frozen = true
+	_soz([["SPK_SOLDIER", "D37O_S_RETREAT"]])
+	await _soz_bitsin()
 
 
 func _barikat_yakin() -> bool:
@@ -1231,7 +1341,47 @@ func _nisan_ac() -> void:
 		squad[k].equip("bow")
 		_nis.append(Nisanci.tak(squad[k], player, {"silah": "yay", "dost": onlar, "pay": 0.0, "bekle": Vector2(2.6, 5.5), "menzil": 34.0, "yurur": false}))
 	for b in bizim:
-		DostTepki.tak(b, player, {"is": b is Soldier and b in _haulers, "vurulabilir": false})
+		if b == squad[4] or b == squad[5]:      # okçular siperini kendi alır (Nisanci); iki tepki aynı gövdeyi çekiştirmesin
+			_tepki_sok(b)
+		else:
+			DostTepki.tak(b, player, {"is": b is Soldier and b in _haulers})
+
+
+func _tepki_sok(who: Node3D) -> void:
+	var d := who.get_node_or_null("DostTepki")
+	if d != null:
+		d.name = "DostTepkiEski"
+		d.queue_free()
+
+
+func _ayakta(who: Node3D) -> bool:
+	return is_instance_valid(who) and not who.has_meta("yarali") and not who.has_meta("yigilma") and not who.has_meta("corpse")
+
+
+## Kanca atılmadan durulursa bedeli görünür: 18 sn'de bir açıkta bekleyen okçularımızdan biri vurulur, yanındaki geri çeker
+var _bos_t := 0.0
+
+func _bos_durma(dt: float) -> void:
+	if _hook != null or not _tehdit():
+		_bos_t = maxf(0.0, _bos_t - dt * 3.0)
+		return
+	_bos_t += dt
+	if _bos_t < 18.0 or sur.eski_mi:
+		return
+	_bos_t = 4.0
+	for k: int in [5, 4]:
+		var s := squad[k]
+		if not _ayakta(s) or s.has_meta("stage_walk"):
+			continue
+		var n := s.get_node_or_null("Nisanci")
+		if n != null:
+			n.call("dur")
+		s.set_meta("no_rally", true)
+		var d := DostTepki.tak(s, player, {"vurulabilir": true})
+		d.call("vurul", _barikat_orta() + Vector3(0, 1.4, 0))
+		if turgut.rig and turgut.rig.lock == 0:
+			turgut.emote("point")
+		return
 
 
 func _nisan_kapat() -> void:
@@ -1247,7 +1397,7 @@ func _balta_adim(dt: float) -> void:
 	if _baltaci.has_meta("stage_walk") or absf(_baltaci.global_position.x - _balta_yeri(_hook_target).x) > 0.35:
 		return
 	_balta_t += dt
-	if _balta_t > 3.4:
+	if _balta_t > (3.4 if barrels_down < 2 else 2.5):
 		_balta_vur()
 
 
@@ -1704,7 +1854,7 @@ func _heave(good: bool) -> void:
 	var tw := b.create_tween()
 	tw.tween_property(b, "rotation:x", deg_to_rad(10.0 * _pull), 0.15)
 	tw.tween_property(b, "rotation:x", deg_to_rad(6.0 * _pull), 0.25)
-	if _pull >= 3:
+	if _pull >= (3 if barrels_down < 2 or sur.eski_mi else 4):
 		_topple(_hook_target)
 		_clear_hook()
 
@@ -1861,6 +2011,9 @@ func _tas_dustu(yer: Vector3, n: Node) -> void:
 		var q := yer + Vector3(randf_range(-0.8, 0.8), 0, randf_range(-0.8, 0.8))
 		ct.tween_property(c, "position", Vector3(q.x, _floor_y(q.x, q.z) + 0.04, q.z), 0.35)
 	if Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < 0.9 and _tehdit():
+		if bool(player.get_meta("kalkan_yukari", false)):      # taşı kalkan tutar, kolu sarsar
+			player.hurt(6.0, yer + Vector3(0, 6, 0))
+			return
 		stone_hits += 1
 		player.hurt(25.0, yer + Vector3(0, 6, 0))
 		hud.bark("SPK_TOLGA", "D37O_T_HIT", 3.0)
@@ -1973,7 +2126,12 @@ func _yuklen() -> void:
 	var bol: Array = [squad[3], squad[4], squad[5], _haulers[0], _haulers[1], _haulers[2], turgut]
 	for k in bol.size():
 		var w: Node3D = bol[k]
-		if k >= 3 and k < 6:
+		if not _ayakta(w):
+			continue
+		if k >= 1 and k < 6:
+			var ni := w.get_node_or_null("Nisanci")
+			if ni != null:
+				ni.call("dur")
 			w.remove_meta("no_rally")
 			(w as Soldier).equip("sword_shield")
 		var x: float = clampf(g.x + [-1.5, 1.5, 0.2, -2.3, 2.3, -0.7, 0.9][k], -2.6, 2.6)
@@ -2031,6 +2189,8 @@ func _geri_kac() -> void:
 	for w in _haulers + squad.slice(3):
 		bol.append(w)
 	for k in bol.size():
+		if not _ayakta(bol[k]):
+			continue
 		_kac(bol[k], [Vector3(-3.4 - k * 0.25, 0, teras_z - (k % 3) * 0.7), Vector3(PLANK_X + 2.6, 0, teras_z)], k * 0.3)
 
 
@@ -2061,6 +2221,7 @@ func _drag() -> void:
 	phase = "drag"
 	await hud.fade_to(1.0, 0.6)
 	_drop_cymbal_and_shield()
+	player.kalkan.al()            # iki el kızakta
 	player.global_position = DRAG_FROM + Vector3(0, 0.05, 0)
 	player.face(DRAG_TO)
 	# Yaralı hasır kalkanın üstünde yatar, kalkanın ipi oyuncunun elinde
@@ -2098,8 +2259,7 @@ func _drag() -> void:
 		DRAG_L + Vector3(-0.12, -0.6, 0.45)], 0.009, Color("c8b080"))
 	_geri_kur()
 	await hud.fade_to(0.0, 0.6)
-	await hud.say("SPK_AZAPBASI", "D37O_AB_05")
-	await hud.say("SPK_AZAP", ("D37O_HZ_01_T1" if Siege.outcome(41) == "41O.1" else "D37O_HZ_01") if _hizir else "D37O_AZ_01")
+	_soz([["SPK_AZAPBASI", "D37O_AB_05"], ["SPK_AZAP", ("D37O_HZ_01_T1" if Siege.outcome(41) == "41O.1" else "D37O_HZ_01") if _hizir else "D37O_AZ_01"]])
 	player.frozen = false
 	player.hold_both(DRAG_L, DRAG_R)      # iki el kalkanın ipinde (varsayılan eşya cebe)
 	hud.set_objective(tr("UI_OBJ37O_DRAG"), DRAG_TO + Vector3(0, 1.4, 0))
@@ -2184,15 +2344,18 @@ func _drag() -> void:
 	if GameState.autotest:
 		print("TASIMA6FAZ faz=surukle t=%.1f" % t)
 	player.release_both()                    # ip bırakılır
-	player.frozen = true
+	phase = "duzluk"
 	if _hizir:
 		# Hızır'ın akıbeti: ip üç kez kaydıysa ya da çekiş uzadıysa (ateş birikintilerinde oyalanıldı) yetişmez
 		var fell := slips >= 3 or t >= 120.0
 		GameState.flags["hizir_fell"] = fell
-		await hud.say("SPK_AZAP", "D37O_HZ_FELL" if fell else "D37O_HZ_02")
+		_soz([["SPK_AZAP", "D37O_HZ_FELL" if fell else "D37O_HZ_02"], ["SPK_AZAPBASI", "D37O_AB_06"]])
 	else:
-		await hud.say("SPK_AZAP", "D37O_AZ_02")
-	await hud.say("SPK_AZAPBASI", "D37O_AB_06")
+		_soz([["SPK_AZAP", "D37O_AZ_02"], ["SPK_AZAPBASI", "D37O_AB_06"]])
+	await _soz_bitsin()
+	await get_tree().process_frame
+	while hud.chain_busy():
+		await get_tree().process_frame
 
 
 ## Çekilen bölük: Turgut sağ yanında yürür (sesi gelirken sahnede yoktu), ötekiler önde, arkalarına bakarak ordugâha döner.
@@ -2298,6 +2461,8 @@ func _drop_cymbal_and_shield() -> void:
 
 func _dawn() -> void:
 	await hud.fade_to(1.0, 0.8)
+	player.frozen = true
+	phase = "dawn"
 	# Barikattan Urban'ın topuna geçiş başlıksızdı (17o/22o/32o'daki kalıp: kararmada yer ve saat kartı)
 	await hud.card([[tr("UI_CH37O_DAWN"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
@@ -2307,15 +2472,20 @@ func _dawn() -> void:
 		_drag_root.queue_free()
 	walls.make_dawn(0.01)
 	player.global_position = gun.position + Vector3(3.2, 0.05, 7.4)      # Urban'ın 3.4 m önü (5.7 m öteden konuşuyordu)
+	for c in get_children():      # yolda kalmış olmasın: şafakta topunun başında
+		if c is Walker and (c as Walker).person == urban:
+			c.queue_free()
+	urban.position = gun.position + Vector3(4.8, 0, 4.4)
+	urban.look_target = player
 	urban.face_toward(player.global_position)
 	player.face(urban.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)
+	player.frozen = false
 	var ok := barrels_down >= 3
-	await hud.say("SPK_TOLGA", "D37O_T_END_OK" if ok else "D37O_T_END_BAD")
-	await hud.say("SPK_URBAN", "D37O_U_03")
-	await hud.say("SPK_TOLGA", "D37O_T_U2")
-	await hud.say("SPK_URBAN", "D37O_U_04")
-	await hud.say("SPK_NIHAT", "D37O_N_END")
+	_soz([["SPK_TOLGA", "D37O_T_END_OK" if ok else "D37O_T_END_BAD"], ["SPK_URBAN", "D37O_U_03"], ["SPK_TOLGA", "D37O_T_U2"], ["SPK_URBAN", "D37O_U_04"],
+		["SPK_NIHAT", "D37O_N_END"]])
+	await _soz_bitsin()
+	player.frozen = true
 	_outcome = "37O.1" if ok else "37O.2"
 	Siege.record(37, _photo, "SIEGE_NOTE_37O_%s" % _outcome.split(".")[1])
 
@@ -2324,7 +2494,7 @@ func _on_focus(id: String) -> void:
 	var k := ""
 	match id:
 		"turgut":
-			if phase == "cymbal" and not _took_cymbal:
+			if phase == "cymbal" and _zil_hazir and not _took_cymbal:
 				k = "UI_PROMPT37O_CYMBAL"
 		"plank":
 			if phase == "plank" and not _carrying_plank and not _plank_down:
@@ -2338,7 +2508,7 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	match id:
 		"turgut":
-			if phase == "cymbal" and not _took_cymbal:
+			if phase == "cymbal" and _zil_hazir and not _took_cymbal:
 				_give_cymbal()
 		"plank":
 			if phase == "plank" and not _carrying_plank and not _plank_down and not _kalas_iniyor:
@@ -2547,6 +2717,7 @@ func _yuru() -> void:
 	# 0. Batarya: Turgut zili uzatır (E)
 	player.global_position = gun.position + Vector3(3.2, 0.05, 7.4)
 	phase = "cymbal"
+	_zil_hazir = true
 	player.frozen = false
 	var tg := turgut.global_position
 	var yon := player.global_position - tg

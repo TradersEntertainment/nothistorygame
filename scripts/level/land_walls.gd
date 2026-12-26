@@ -64,6 +64,8 @@ var field_keep: Array = []
 ## Bölüm 28o: Şahi kızakla bataryaya çekilir. Mevzinin iki yan sepet duvarında kızağın geçtiği kapı açılır (eskiden
 ## kızak ve çeken bölük sepetlerin içinden geçiyordu). add_child'dan önce verilir.
 var gun_gate := false
+## Kapı açıkken de çevre ayrıntısı serpilsin (37o: oyuncu bataryadan bölüğe yürüyerek çıkar; 28o'nun bütçesi dar, orada kapalı)
+var gun_gate_ayrinti := false
 var _t := 0.0
 
 
@@ -643,7 +645,7 @@ func _build_rubble() -> void:
 ## Hepsi İKİ ağda pişirilir (opak + yumuşak kenarlı lekeler): çizim yükü iki çağrı. Gölgesiz, çarpışmasız (oynanış
 ## yolu değişmez). 28o (gun_gate: bataryanın zemini bölümün kendi yaması, bütçe dar) ve menünün hafif sahnesi atlanır.
 func _ground_wear() -> void:
-	if gun_gate or lite:
+	if (gun_gate and not gun_gate_ayrinti) or lite:
 		return
 	var gy := func(x: float, z: float) -> float: return 0.0 if z < OUTER_Z0 else outside_y(x, z)
 	# Yoğunluk kuşaklara göre: alanın tamamına en yüksek yoğunlukla serpilir, kuşağın payı kadarı kalır.

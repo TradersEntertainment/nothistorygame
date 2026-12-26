@@ -17,12 +17,29 @@ func k(o_: Node, ch_: Node, pl_: Player) -> void:
 		for n: Variant in ch._nis:
 			nn += (str(n.durum) if is_instance_valid(n) else "-") + " "
 		return "fici=%d kanca=%s bal=%.1f can=%.0f sav=%s nis=%s tas=%d kesik=%d" % [ch.barrels_down, ch._hook_target, ch._bal, pl.hp, s, nn, ch.stone_hits, ch.cuts]
-	Engine.time_scale = 4.0          # açılış konuşması (görüldü)
 	await o.evre("cymbal", 200.0)
-	Engine.time_scale = 1.0
 	await o.kadar(func() -> bool: return not pl.frozen, 60.0)
-	await o.git(func() -> Vector3: return ch.turgut.global_position, 12.0, true, 1.9)
+	o.film = 4.0
+	await _tepeden()
+	# Urban'la yürür (önünde gidenin 2,4 m ardında)
+	var u := 0.0
+	while not ch._zil_hazir and u < 90.0:
+		var once: float = o.t
+		if pl.global_position.distance_to(ch.turgut.global_position) < 3.0:
+			await o.bekle(0.5)
+		elif ch.urban.global_position.distance_to(ch.turgut.global_position) < 5.0:
+			await o.git(ch.turgut.global_position, 1.0, false, 1.9)
+		else:
+			await o.git(func() -> Vector3: return ch.urban.global_position, 1.0, false, 2.6)
+			await o.bekle(0.05)
+		u += o.t - once
+	print("FO URBAN u=%.1f urban=%s" % [u, ch.urban.global_position])
+	await o.git(func() -> Vector3: return ch.turgut.global_position, 8.0, true, 1.9)
+	if pl.global_position.distance_to(ch.turgut.global_position) > 3.0:
+		print("FO YOL KAPALI yer=%s turgut=%s" % [pl.global_position, ch.turgut.global_position])
+		pl.global_position = ch.turgut.global_position + Vector3(0.2, 0.05, 1.9)
 	await o.bak(ch.turgut.global_position + Vector3(0, 1.2, 0))
+	await o.bekle(0.6)
 	await o.kare("zil")
 	for i in 6:
 		if ch._took_cymbal:
@@ -32,6 +49,10 @@ func k(o_: Node, ch_: Node, pl_: Player) -> void:
 	if not ch._took_cymbal:
 		print("FO ZIL ALINAMADI")
 		ch._on_interact("turgut")
+	while ch.phase == "cymbal":
+		await o.get_tree().process_frame
+		if ch.meter.enabled and ch.meter.phase + o.get_process_delta_time() * 1.6 / 1.5 > 0.78 and not ch.meter._pressed_this:
+			await _bas("jump")
 	await o.evre("march")
 	o.film = 3.0
 	await _yuru()
@@ -183,3 +204,19 @@ func _bas(ad: String) -> void:
 		Input.parse_input_event(e)
 		await o.get_tree().process_frame
 		await o.get_tree().process_frame
+
+
+## Bataryadan bölüğe yolun kuşbakışı (yalnız bakış)
+func _tepeden() -> void:
+	var c := Camera3D.new()
+	o.get_tree().root.add_child(c)
+	c.far = 500.0
+	c.fov = 60.0
+	c.global_position = Vector3(1.0, 48.0, 112.0)
+	c.look_at(Vector3(1.0, -3.5, 111.0), Vector3(0, 0, -1))
+	c.make_current()
+	for k in 3:
+		await o.get_tree().process_frame
+	await o.kare("tepe")
+	pl.camera.make_current()
+	c.queue_free()
