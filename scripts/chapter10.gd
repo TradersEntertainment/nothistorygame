@@ -174,7 +174,7 @@ func _kapi_yeni(gz: float, gy: float) -> void:
 	# Levha: koyu kırmızı boyalı kalas, yaldız çerçeve
 	MK.kalaslar(self, [[Vector3(3.0, 0.42, 0.07), o + Vector3(0, 4.26, 0.13), Color("6e1f1a")],
 		[Vector3(3.08, 0.05, 0.09), o + Vector3(0, 4.48, 0.135), Color("b8903a")], [Vector3(3.08, 0.05, 0.09), o + Vector3(0, 4.04, 0.135), Color("b8903a")]])
-	Props.label(self, tr("UI_CH10O_GATE_SIGN"), o + Vector3(0, 4.26, 0.172), 34, Color("ecc85a"), Vector3.ZERO, 2.7)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, tr("UI_CH10O_GATE_SIGN"), o + Vector3(0, 4.26, 0.172), 34, Color("ecc85a"), Vector3.ZERO, 2.7)
 	# Zokak: kapıdan otağın iki yanına dönen bez duvar
 	for s: float in [-1.0, 1.0]:
 		var kose: Array = [o + Vector3(s * 2.42, 0, 0), o + Vector3(s * 6.75, 0, 0), Vector3(s * 7.0, gy, CampDay.OTAG_POS.z + 1.6)]
@@ -327,7 +327,7 @@ func _build_gate() -> void:
 		preload("res://scripts/world/ist/kumas.gd").bayrak(self, Vector3(s * 2.2, gy + 4.05, gz + 0.12), Vector3.BACK, 0.9, 1.5, Color("b3262d"), [], 8, "Sancak", 0.25)
 	if not yeni:
 		Props.box(self, Vector3(4.8, 0.4, 0.3), Vector3(0, gy + 4.2, gz), Color("8a2b22"))
-		Props.label(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
+		preload("res://scripts/level/el_yazi.gd").tabela(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
 	for s in [-1, 1]:
 		var leaf := Node3D.new()
 		leaf.position = Vector3(s * 2.05, gy, gz)

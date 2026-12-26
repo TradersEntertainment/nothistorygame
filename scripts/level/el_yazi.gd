@@ -147,6 +147,13 @@ static func yaz(parent: Node3D, text: String, pos: Vector3, en: float, boy: floa
 	return mi
 
 
+## Props.label gibi çağrılır (yazı boyu ve levha genişliğiyle), ama harfler elle çizilir: 1453 yapılarının yazıtları ve
+## tabelaları. Harflerden biri çizilemiyorsa eski yazıya döner.
+static func tabela(parent: Node3D, text: String, pos: Vector3, size: int, renk: Color, rot_deg := Vector3.ZERO, max_width := 0.0) -> Node3D:
+	var m := yaz(parent, text, pos, (max_width if max_width > 0.0 else 50.0) * 0.94, size * 0.0042, renk, rot_deg)
+	return m if m else Props.label(parent, text, pos, size, renk, rot_deg, max_width)
+
+
 static func _vurus(st: SurfaceTool, xf: Transform2D, v: Array, renk: Color, rn: RandomNumberGenerator, en: float) -> void:
 	var p: PackedVector2Array = []
 	var uc := UC

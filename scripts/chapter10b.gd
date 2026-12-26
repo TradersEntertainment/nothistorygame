@@ -260,7 +260,7 @@ func _build_field() -> void:
 		Props.solid(self, Vector3(2.4, 0.9, 1.6), f + Vector3(0, 0.45, -1.2), Color("6a5040"))      # ocak katı
 		var glow := Props.box(self, Vector3(1.4, 0.2, 0.9), f + Vector3(0, 0.95, -1.2), Color("ff7a2a"), Vector3.ZERO, 2.0)
 		glow.material_override = Props.mat(Color("ff7a2a"), 2.5, false, "", false)
-		Props.label(self, "DÖKÜMHANE", f + Vector3(0, 2.6, -2.05), 30, Color("f2e6c9"), Vector3.ZERO, 2.4)
+		preload("res://scripts/level/el_yazi.gd").tabela(self, "DÖKÜMHANE", f + Vector3(0, 2.6, -2.05), 30, Color("f2e6c9"), Vector3.ZERO, 2.4)
 	var fl := OmniLight3D.new()
 	fl.position = f + Vector3(0, 1.6, -1.2)
 	fl.light_color = Color("ff9a4a")

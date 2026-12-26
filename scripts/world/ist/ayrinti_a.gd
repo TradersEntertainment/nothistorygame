@@ -485,8 +485,8 @@ static func build_tabela(h: Node3D) -> void:
 	L.b(h, Vector3(0.08, 0.06, 0.08), Vector3(-0.35, 2.4, 0), L.IRON)
 	L.b(h, Vector3(0.94, 0.06, 0.09), Vector3(-0.05, 2.32, 0), L.WOOD_D)
 	L.b(h, Vector3(0.94, 0.06, 0.09), Vector3(-0.05, 1.78, 0), L.WOOD_D)
-	L.lbl(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, 0.04), 36, Color("2b1a0c"))
-	L.lbl(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, -0.04), 36, Color("2b1a0c"), Vector3(0, 180, 0))
+	L.yazi(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, 0.04), 36, Color("2b1a0c"))
+	L.yazi(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, -0.04), 36, Color("2b1a0c"), Vector3(0, 180, 0))
 
 
 static func build_ikona_nisi(h: Node3D) -> void:

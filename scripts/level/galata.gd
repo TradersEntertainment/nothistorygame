@@ -813,7 +813,7 @@ func _build_stalls() -> void:
 		for sx in [-1.2, 1.2]:
 			Props.cyl(self, 0.05, 2.5, p + Vector3(sx, 1.25, -1.4 * face), Color("5a4028"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(2.9, 0.08, 1.6), p + Vector3(0, 2.5, -0.9 * face), awn, Vector3(8 * face, 0, 0))
-		Props.label(self, s[2], p + Vector3(0, 2.2, -0.05 * face), 22, Color("f2e6c9"), Vector3(0, 0 if face > 0 else 180, 0), 2.4)
+		preload("res://scripts/level/el_yazi.gd").tabela(self, s[2], p + Vector3(0, 2.2, -0.05 * face), 22, Color("f2e6c9"), Vector3(0, 0 if face > 0 else 180, 0), 2.4)
 	# Tezgâhların üstü
 	if yeni:
 		pass
@@ -896,7 +896,7 @@ func _tezgahlar_yeni(stalls: Array) -> void:
 		MU.kalaslar(self, [[Vector3(2.0, 0.27, 0.04), Vector3(p.x, 2.04, lz), Color("6a4a30")]])
 		for sx: float in [-0.85, 0.85]:
 			Stage.rope(self, Vector3(p.x + sx, 2.17, lz), Vector3(p.x + sx, 2.5, lz - face * 0.05), 0.0, 0.01, Color("a08256"))
-		Props.label(self, s[2], Vector3(p.x, 2.04, lz + face * 0.024), 26, Color("ecdcb4"), Vector3(0, 0 if face > 0 else 180, 0), 1.85)
+		preload("res://scripts/level/el_yazi.gd").tabela(self, s[2], Vector3(p.x, 2.04, lz + face * 0.024), 26, Color("ecdcb4"), Vector3(0, 0 if face > 0 else 180, 0), 1.85)
 		var u := o + Vector3(0, 0.9, 0)
 		match i:
 			0:

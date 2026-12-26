@@ -548,7 +548,7 @@ func _yeni_kapi(g: Vector3, hw: float, spring: float) -> void:
 	moz.mesh_ekle(_gor, Props.mat(Color("9a7c44"), 0.0, false, "", false), "KapiMozaik", false)
 	hac.mesh_ekle(_gor, Props.mat(Color("6e2a2a"), 0.0, false, "", false), "KapiHac", false)
 	var ky := cy + r + 0.38 + 0.15 + 0.25
-	Props.label(self, "ΠΥΛΗ ΤΟΥ ΝΕΩΡΙΟΥ", Vector3(g.x, ky, g.z + 0.08), 26, Color("5a2a2a"), Vector3.ZERO, 2.2)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, "ΠΥΛΗ ΤΟΥ ΝΕΩΡΙΟΥ", Vector3(g.x, ky, g.z + 0.08), 26, Color("5a2a2a"), Vector3.ZERO, 2.2)
 	# eşik taşı (eskisinin yeri ve boyu; ince örgü taş)
 	var es = Ag.new()
 	es.kutu(Vector3(g.x, g.y, g.z + 0.1), Vector3.RIGHT, Vector3.BACK, hw * 2.0 + 1.2, 0.12, 0.7, Color(0.92, 0.9, 0.86, 0.9))
@@ -572,7 +572,7 @@ func _eski_kapi_cerceve(g: Vector3, hw: float, spring: float, marble: Color) -> 
 	Props.box(self, Vector3(0.42, 0.1, 0.04), g + Vector3(0, spring + 0.55, 0.12), Color("8a1a22"))
 	Props.box(self, Vector3(hw * 2.0 + 1.4, 0.25, 0.55), g + Vector3(0, spring + hw + 0.55, 0.22), marble)
 	Props.box(self, Vector3(2.4, 0.4, 0.06), g + Vector3(0, spring + hw + 1.0, 0.1), Color("f2ecdc"))
-	Props.label(self, "ΠΥΛΗ ΤΟΥ ΝΕΩΡΙΟΥ", g + Vector3(0, spring + hw + 1.0, 0.14), 26, Color("5a2a2a"), Vector3.ZERO, 2.2)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, "ΠΥΛΗ ΤΟΥ ΝΕΩΡΙΟΥ", g + Vector3(0, spring + hw + 1.0, 0.14), 26, Color("5a2a2a"), Vector3.ZERO, 2.2)
 
 
 func _kapi_kanatlar(g: Vector3, hw: float, spring: float) -> void:

@@ -504,8 +504,8 @@ static func kur_oge(id: String, h: Node3D) -> bool:
 			for sx: float in [-0.27, 0.33]:
 				o.boru(Vector3(sx, 2.25, 0), Vector3(sx, 2.41, 0), 0.006, Color("35322e"), "parlak", 6)
 			o.kur(h)
-			L.lbl(h, "ΑΡΤΟΣ", Vector3(0.03, 2.06, 0.021), 32, Color("2b1a0c"))
-			L.lbl(h, "ΑΡΤΟΣ", Vector3(0.03, 2.06, -0.021), 32, Color("2b1a0c"), Vector3(0, 180, 0))
+			L.yazi(h, "ΑΡΤΟΣ", Vector3(0.03, 2.06, 0.021), 32, Color("2b1a0c"))
+			L.yazi(h, "ΑΡΤΟΣ", Vector3(0.03, 2.06, -0.021), 32, Color("2b1a0c"), Vector3(0, 180, 0))
 		"hasir":
 			_yuzey(h, func(u: float, v: float) -> Vector3:
 				var kv := pow(absf(u - 0.5) * 2.0, 14.0) * 0.02 * (1.0 + sin(v * 9.0))

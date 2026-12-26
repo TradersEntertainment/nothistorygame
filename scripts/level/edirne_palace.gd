@@ -606,7 +606,7 @@ func _dershane() -> void:
 		Props.ball(self, 0.04, lamp + Vector3(cos(a) * 0.255, -0.05, sin(a) * 0.255), Color("f0d890"), Vector3(1, 1.3, 1), 8, 1.4)
 	# Duvarda: hat levhası, raf ve değnek (II. Murad'ın hocaya verdiği; rivayet)
 	Props.box(self, Vector3(2.2, 0.7, 0.05), c + Vector3(0, FLOOR_H + 2.3, hz - 0.33), Color("1e3a30"))
-	Props.label(self, "RABBİ ZİDNÎ İLMÂ", c + Vector3(0, FLOOR_H + 2.3, hz - 0.36), 26, Color("e8d090"), Vector3(0, 180, 0), 2.0)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, "RABBİ ZİDNÎ İLMÂ", c + Vector3(0, FLOOR_H + 2.3, hz - 0.36), 26, Color("e8d090"), Vector3(0, 180, 0), 2.0)
 	rod = Node3D.new()
 	rod.position = c + Vector3(2.4, FLOOR_H + 1.72, hz - 0.37)
 	rod.rotation_degrees = Vector3(0, 0, 90)      # yatay (eğik ince çubuk havada duruyor sanılıyordu)

@@ -389,7 +389,7 @@ func _build_city() -> void:
 	city.emperor.look_target = player
 	# Zindan: Bölüm 6'daki hücre (kançılaryanın batısında, doğu yüzü parmaklık); izi parmaklığın önünde
 	var cz := ByzCity.CELL_START + Vector3(2.0, 0, 0)
-	Props.label(self, "ΦΥΛΑΚΗ", cz + Vector3(0.1, 3.3, 0), 34, Color("5a2a2a"), Vector3(0, 90, 0), 1.6)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, "ΦΥΛΑΚΗ", cz + Vector3(0.1, 3.3, 0), 34, Color("5a2a2a"), Vector3(0, 90, 0), 1.6)
 	# İzler
 	_trace("chancery", Vector3(-2.2, 0, -26.5), "ink")
 	# G22: sur tarafının izleri (Giustiniani, çıkış kapısı) surdaki parçada: kök ötelenmişse sahne konumu city.sur_global

@@ -975,9 +975,9 @@ func _sign(pos: Vector3, text: String, rot := 0.0) -> void:
 	_post(pos, 2.2)
 	Props.box(self, Vector3(1.8, 0.45, 0.06), pos + Vector3(0, 2.0, 0), Color("c8a868"), Vector3(0, rot, 0))
 	var n := Vector3(sin(deg_to_rad(rot)), 0, cos(deg_to_rad(rot)))
-	Props.label(self, text, pos + Vector3(0, 2.0, 0) + n * 0.035, 36, Color("2a1a10"), Vector3(0, rot, 0), 1.6)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, text, pos + Vector3(0, 2.0, 0) + n * 0.035, 36, Color("2a1a10"), Vector3(0, rot, 0), 1.6)
 	# Arka yüz de yazılı: öbür taraftan boş, beyaz bir tahta görünmesin
-	Props.label(self, text, pos + Vector3(0, 2.0, 0) - n * 0.035, 36, Color("2a1a10"), Vector3(0, rot + 180.0, 0), 1.6)
+	preload("res://scripts/level/el_yazi.gd").tabela(self, text, pos + Vector3(0, 2.0, 0) - n * 0.035, 36, Color("2a1a10"), Vector3(0, rot + 180.0, 0), 1.6)
 
 
 # ---------------------------------------------------------------- A · mutfak
@@ -1695,7 +1695,7 @@ func _build_archery() -> void:
 	if not htm:
 		Props.cyl(self, 0.03, 1.6, u + Vector3(0.7, 0.8, -0.3), Color("4a3020"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(1.3, 0.35, 0.05), u + Vector3(0.1, 1.6, -0.3), Color("c8a868"))
-		Props.label(self, "HATIRA GÜLLE", u + Vector3(0.1, 1.6, -0.27), 30, Color("2a1a10"), Vector3.ZERO, 1.2)
+		preload("res://scripts/level/el_yazi.gd").tabela(self, "HATIRA GÜLLE", u + Vector3(0.1, 1.6, -0.27), 30, Color("2a1a10"), Vector3.ZERO, 1.2)
 	Props.interactable(self, "mg:haggle_urban", Vector3(1.8, 1.4, 1.2), u + Vector3(0, 0.8, 0.2))
 
 

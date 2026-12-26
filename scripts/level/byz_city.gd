@@ -538,7 +538,7 @@ func _build_hub_people() -> void:
 	var tb := kb + Vector3(-0.6, 0, 1.45)
 	MUTFAK.direkler(_k, [[tb + Vector3(0, -0.1, -0.05), tb + Vector3(0.02, 1.68, -0.05), 0.036]], Color("6b4a30"), 62)
 	MUTFAK.esya(_k, "esya_kalas", tb + Vector3(0, 1.33, 0), Vector3(1.05, 0.27, 0.045), 0.0, {"ana": "", "ton": Color(1.2, 1.1, 0.95)})
-	Props.label(_k, "ΚΑΪΚΙ · KAYIK", tb + Vector3(0, 1.465, 0.028), 26, Color("2a1a10"), Vector3.ZERO, 0.95)
+	preload("res://scripts/level/el_yazi.gd").tabela(_k, "ΚΑΪΚΙ · KAYIK", tb + Vector3(0, 1.465, 0.028), 26, Color("2a1a10"), Vector3.ZERO, 0.95)
 	Props.interactable(_k, "mg:haggle_niko", Vector3(1.4, 1.2, 2.4), kb + Vector3(0, 0.6, 0))
 	_build_council()
 	LoadingScreen.nabiz("byzcity")
@@ -1547,7 +1547,7 @@ func _build_painter(ep: Vector3) -> void:
 	var tb := ep + Vector3(-1.4, 0, 0.6)
 	MUTFAK.direkler(_k, [[tb + Vector3(0, -0.1, -0.05), tb + Vector3(0.01, 1.76, -0.05), 0.036]], Color("6b4a30"), 64)
 	MUTFAK.esya(_k, "esya_kalas", tb + Vector3(0, 1.415, 0), Vector3(1.15, 0.27, 0.045), 0.0, {"ana": "", "ton": Color(1.3, 1.22, 1.08)})
-	Props.label(_k, "ΕΙΚΟΝΟΓΡΑΦΟΣ", tb + Vector3(0, 1.55, 0.028), 24, Color("5a2a2a"), Vector3.ZERO, 1.0)
+	preload("res://scripts/level/el_yazi.gd").tabela(_k, "ΕΙΚΟΝΟΓΡΑΦΟΣ", tb + Vector3(0, 1.55, 0.028), 24, Color("5a2a2a"), Vector3.ZERO, 1.0)
 	Props.interactable(_k, "npc:painter", Vector3(1.4, 2.0, 1.6), ep + Vector3(0, 1.0, -0.3))
 
 
@@ -2376,7 +2376,7 @@ func _build_chancery() -> void:
 	Props.solid(_k, Vector3(x1 - x0, 0.3, HALL_Z0 - ROOM_Z1), Vector3(0, 5.1, (HALL_Z0 + ROOM_Z1) / 2.0), Color("b5533a"))
 	# Kapının üstünde yazı
 	Props.box(_k, Vector3(5.0, 0.7, 0.1), Vector3(0, 4.0, HALL_Z0 + 0.2), Color("8a2b22"))
-	Props.label(_k, "ΛΟΓΟΘΕΤΗΣ · ΑΔΕΙΑΙ ΞΕΝΩΝ", Vector3(0, 4.0, HALL_Z0 + 0.26), 36, Color("f2e6c9"), Vector3.ZERO, 4.6)
+	preload("res://scripts/level/el_yazi.gd").tabela(_k, "ΛΟΓΟΘΕΤΗΣ · ΑΔΕΙΑΙ ΞΕΝΩΝ", Vector3(0, 4.0, HALL_Z0 + 0.26), 36, Color("f2e6c9"), Vector3.ZERO, 4.6)
 	# Cephe: mermer sütunlu revak, alınlık ve kiremit çatı
 	for cx in [-12.0, -9.0, -6.0, -3.0, 3.0, 6.0, 9.0, 12.0]:
 		var c := Props.solid(_k, Vector3(0.5, 4.6, 0.5), Vector3(cx, 2.3, HALL_Z0 + 1.0), Color.WHITE)
@@ -2414,7 +2414,7 @@ func _build_chancery() -> void:
 		_wall_in(Vector3(1.4, 2.4, 0.2), Vector3(cx, 3.8, ROOM_Z0))
 		# Kapı levhası
 		Props.box(_k, Vector3(0.7, 0.7, 0.05), Vector3(cx, 3.1, ROOM_Z0 + 0.12), Color("c49a45"))
-		Props.label(_k, GREEK[i], Vector3(cx, 3.1, ROOM_Z0 + 0.16), 64, Color("3a1a10"), Vector3.ZERO, 0.5)
+		preload("res://scripts/level/el_yazi.gd").tabela(_k, GREEK[i], Vector3(cx, 3.1, ROOM_Z0 + 0.16), 64, Color("3a1a10"), Vector3.ZERO, 0.5)
 		# Masa, kâğıt yığınları, mühür
 		Props.solid(_k, Vector3(2.0, 0.8, 0.8), Vector3(cx, 0.4, ROOM_Z1 + 2.2), Color("7a5a38"))
 		for k in 3:
@@ -2628,7 +2628,7 @@ func _build_gate() -> void:
 	Props.box(_k, Vector3(1.3, 0.3, hw * 2.0 + 2.6), Vector3(fx - 0.55, spring + hw + 2.37, g.z), marble)
 	# Kitabe ve haçlı levha
 	Props.box(_k, Vector3(0.08, 0.55, 3.2), Vector3(fx - 1.03, spring + hw + 1.25, g.z), Color("f4efe2"))
-	Props.label(_k, "ΠΥΛΗ ΤΟΥ ΑΓΙΟΥ ΡΩΜΑΝΟΥ", Vector3(fx - 1.08, spring + hw + 1.25, g.z), 30, Color("5a2a2a"), Vector3(0, -90, 0), 3.0)
+	preload("res://scripts/level/el_yazi.gd").tabela(_k, "ΠΥΛΗ ΤΟΥ ΑΓΙΟΥ ΡΩΜΑΝΟΥ", Vector3(fx - 1.08, spring + hw + 1.25, g.z), 30, Color("5a2a2a"), Vector3(0, -90, 0), 3.0)
 	Props.box(_k, Vector3(0.08, 0.9, 0.9), Vector3(fx - 1.03, spring + hw + 3.0, g.z), marble)
 	Props.box(_k, Vector3(0.1, 0.6, 0.12), Vector3(fx - 1.08, spring + hw + 3.0, g.z), Color("c8a040"))
 	Props.box(_k, Vector3(0.1, 0.12, 0.42), Vector3(fx - 1.08, spring + hw + 3.1, g.z), Color("c8a040"))
