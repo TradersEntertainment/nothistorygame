@@ -966,6 +966,8 @@ func _nihat_yeri(eski: Vector3) -> Vector3:
 		var p := _tolga_at + yonu.rotated(Vector3.UP, k * PI / 12.0) * 1.9
 		p.y = CampDay.height(p.x, p.z)
 		var puan := p.distance_to(eski)
+		if _kisi_var(p, 1.5):      # ateşte ellerini ısıtan yeniçerinin tam önüne konuyordu; boş yer varsa orası
+			puan += 6.0
 		if ates != Vector3.INF and Vector2(p.x - ates.x, p.z - ates.z).length() < 1.3 or puan >= en or not _bos_mu(nihat_npc, p):
 			continue
 		en = puan
@@ -983,6 +985,25 @@ func _bos_mu(kim: Node3D, p: Vector3) -> bool:
 		if is_instance_valid(q) and q.visible and q.global_position.distance_to(p) < 0.9:
 			return false
 	return true
+
+
+## Bu noktanın `r` yakınında biri duruyor mu (sahnedeki kişiler ve donmuş kalabalık)
+func _kisi_var(p: Vector3, r: float) -> bool:
+	for q in get_tree().get_nodes_in_group("persons"):
+		if q is Node3D and q != nihat_npc and q != tolga_npc and (q as Node3D).is_visible_in_tree() \
+				and Vector2(q.global_position.x - p.x, q.global_position.z - p.z).length() < r:
+			return true
+	for n in get_tree().get_nodes_in_group("crowd_block"):
+		var hucre = n.get("_hucre")
+		if not hucre is Dictionary or not (n as Node3D).is_visible_in_tree():
+			continue
+		var y := (n as Node3D).to_local(p)
+		for x in range(floori((y.x - r) / 16.0), floori((y.x + r) / 16.0) + 1):
+			for z in range(floori((y.z - r) / 16.0), floori((y.z + r) / 16.0) + 1):
+				for q: Vector3 in (hucre as Dictionary).get(Vector2i(x, z), PackedVector3Array()):
+					if Vector2(q.x - y.x, q.z - y.z).length() < r:
+						return true
+	return false
 
 
 func _ates() -> Vector3:
@@ -1213,13 +1234,26 @@ func _kos_yeri() -> Vector3:
 	var ters := ((bas - nihat) * Vector3(1, 0, 1)).normalized()
 	var en := -INF
 	var sec := bas + ters * 6.0
+	var sk := PhysicsShapeQueryParameters3D.new()
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.42
+	kap.height = 1.2
+	sk.shape = kap
+	sk.collision_mask = 1
+	sk.exclude = [player.get_rid()]
 	var uzay := get_world_3d().direct_space_state
-	for k in 16:
-		var d := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 16.0)
+	for k in 24:
+		var d := Vector3.FORWARD.rotated(Vector3.UP, k * TAU / 24.0)
 		if d.dot(ters) < -0.3:      # Nihat'ın üstüne koşmaz
 			continue
-		var h := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(bas + Vector3(0, 0.6, 0), bas + d * 13.0 + Vector3(0, 0.6, 0), 1, [player.get_rid()]))
-		var uz := 13.0 if h.is_empty() else bas.distance_to(h["position"])
+		# Gövde eninde yol: ince ışın kazanla direğin arasından geçiyor, oyuncu çuvallara takılıp Nihat'ın dibinde kalıyordu
+		var uz := 0.8
+		while uz < 13.0:
+			var p := bas + d * uz
+			sk.transform = Transform3D(Basis(), Vector3(p.x, CampDay.height(p.x, p.z) + 0.95, p.z))
+			if not uzay.intersect_shape(sk, 1).is_empty() or _kisi_var(p, 0.7):
+				break
+			uz += 0.5
 		var ates := _ates()
 		if ates != Vector3.INF and Vector2(ates.x, ates.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(ates.x, ates.z), Vector2(bas.x, bas.z), Vector2(bas.x, bas.z) + Vector2(d.x, d.z) * 13.0)) < 0.9:
 			continue
