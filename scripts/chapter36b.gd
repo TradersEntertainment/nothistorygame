@@ -1788,7 +1788,6 @@ func _leon_yerine() -> void:
 ## Leon okla vurulup yere düşer. canli: ok gelir, Leon sendeler, sırtüstü yıkılır, yayı elinden düşer; değilse doğrudan yatar.
 ## Yatışı battle_extras._lay ile aynı (kök sırtüstü döner, gövde zemine değer). Ok bacağında kalır; kalkınca kök dikleşir
 ## (_on_interact).
-const OK_YER := Vector3(0.1, 0.62, 0.1)            # okun girdiği yer (Leon'un yereli: sağ uyluğun önü)
 const OK_YON := Vector3(0.0, -0.2, -1.0)
 
 func _leon_down(canli := false) -> void:
@@ -1801,7 +1800,7 @@ func _leon_down(canli := false) -> void:
 		canli = false
 	var zemin := Assault.ground_y(LEON_AT.x, LEON_AT.z)
 	if canli:
-		var hedef: Vector3 = leon.global_transform * OK_YER
+		var hedef := OkYarasi.nokta(leon, "sag_bacak")
 		var cikis := hedef + Vector3(-3.0, 6.0, 26.0)
 		var atildi: bool = await _leona_at(hedef)
 		for k: Dictionary in _azap_ok:

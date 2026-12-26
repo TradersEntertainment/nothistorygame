@@ -1,12 +1,14 @@
 extends Node
 ## OkYarasi: okla vurulan kişide ok gerçek gövdesine saplı kalır (kolu, bacağı sallanınca onunla gider); istenirse boş eliyle yarasını tutar.
 ## Kurulum: OkYarasi.kur(kisi, "sol_kol", ucus_yonu, {"tut": true})      # ucus_yonu: okun dünyadaki uçuş yönü; queue_free() ile çıkar
-##   kir(): sapı kırılır, kısa kalır (kişi yerden kalkarken)
-## Ayarlar (AYAR): pay (kemik boyunca 0–1), boy (okun boyu, m), gomulu (gövdeye giren ucu, m), tut (öbür eliyle yarayı tutar)
+##   kir(): sapı kırılır, kısa kalır (kişi yerden kalkarken)   ·   OkYarasi.nokta(kisi, "sag_bacak"): uçan okun hedefi (dünyada)
+## Ayarlar (AYAR): pay (kemik boyunca 0–1; verilmezse PAY), boy (okun boyu, m), gomulu (gövdeye giren ucu, m), tut (öbür eliyle yarayı tutar)
 
 const YER := {"sol_kol": ["L_Upperarm", "L_Forearm"], "sag_kol": ["R_Upperarm", "R_Forearm"],
 	"sol_bacak": ["L_Thigh", "L_Calf"], "sag_bacak": ["R_Thigh", "R_Calf"]}
-const AYAR := {"pay": 0.55, "boy": 0.78, "gomulu": 0.04, "tut": false}
+## Bacakta dize yakın: uyluğun ortası uzun giysinin eteği altında, ok karna saplanmış gibi duruyordu
+const PAY := {"sol_kol": 0.55, "sag_kol": 0.55, "sol_bacak": 0.86, "sag_bacak": 0.86}
+const AYAR := {"pay": -1.0, "boy": 0.78, "gomulu": 0.04, "tut": false}
 const AG_BOY := 0.94           # Assault.arrow_mesh'in boyu
 const AG_UC := 0.515           # ortasından temrenin ucuna
 const TUT_HIZ := 4.0
@@ -56,23 +58,28 @@ func kir(kalan := 0.5) -> void:
 
 
 ## Yaralı uzvun yarası: yeri ve uzvun dönüşü (model giyiliyse onun kemiği, değilse bebeğin eklemi)
-func _uzuv() -> Transform3D:
-	var gd = kisi.get_node_or_null("GDeri")
+static func _uzuv(kim: Person, nereye: String, pay := -1.0) -> Transform3D:
+	pay = float(PAY[nereye]) if pay < 0.0 else pay
+	var gd = kim.get_node_or_null("GDeri")
 	var sk: Skeleton3D = gd.skel if gd != null else null
 	if sk != null:
-		var u := sk.find_bone(YER[yer][0])
-		var v := sk.find_bone(YER[yer][1])
+		var u := sk.find_bone(YER[nereye][0])
+		var v := sk.find_bone(YER[nereye][1])
 		if u >= 0 and v >= 0:
 			var g := sk.global_transform * sk.get_bone_global_pose(u)
 			var son := sk.global_transform * sk.get_bone_global_pose(v).origin
-			return Transform3D(g.basis.orthonormalized(), g.origin.lerp(son, a["pay"]))
-	var r := kisi.rig
-	var ek: Node3D = {"sol_kol": r.arm_l, "sag_kol": r.arm_r, "sol_bacak": r.leg_l, "sag_bacak": r.leg_r}[yer]
-	return Transform3D(ek.global_basis.orthonormalized(), ek.global_transform * Vector3(0, -0.3 * float(a["pay"]), 0))
+			return Transform3D(g.basis.orthonormalized(), g.origin.lerp(son, pay))
+	var r := kim.rig
+	var ek: Node3D = {"sol_kol": r.arm_l, "sag_kol": r.arm_r, "sol_bacak": r.leg_l, "sag_bacak": r.leg_r}[nereye]
+	return Transform3D(ek.global_basis.orthonormalized(), ek.global_transform * Vector3(0, -(0.3 if nereye.ends_with("kol") else 0.42) * pay, 0))
+
+
+static func nokta(kim: Person, nereye: String) -> Vector3:
+	return _uzuv(kim, nereye).origin
 
 
 func _kare(_k: float) -> void:
-	var u := _uzuv()
+	var u := _uzuv(kisi, yer, float(a["pay"]))
 	if not _bagli:
 		_bagli = true
 		var ol := float(a["boy"]) / AG_BOY

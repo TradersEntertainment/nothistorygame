@@ -668,7 +668,7 @@ func _kolonya() -> void:
 			player.free_hold = Vector3.INF
 			yerde = Node3D.new()
 			var on := -player.global_basis.z
-			var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 0.95
+			var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 0.74
 			yerde.position = Vector3(p.x, WALK_Y, clampf(p.z, YOL_Z - 0.45, YOL_Z + 0.45))
 			add_child(yerde)
 			_powder_barrel(yerde)
@@ -676,9 +676,9 @@ func _kolonya() -> void:
 			kapak = yerde.position + Vector3(0, 0.66, 0)
 			await Stage.oyuncu_don(player, kapak, 0.4, 2.0)
 		else:
-			await Stage.walk_player(player, kapak, 1.05, kapak, 4.0)
+			await Stage.walk_player(player, kapak, 0.8, kapak, 4.0)
 		player.show_prop("cologne", 3.6)
-		Dok.kur(player, kapak)
+		Dok.kur(player, kapak, {"iz": yerde if yerde else get_node_or_null("Powder%d" % (3 - barrels_left))})
 		await hud.say("SPK_TOLGA", "D22_T_COLOGNE")
 		await hud.say("SPK_GIUST", "D22_G_COLOGNE")
 		if yerde:

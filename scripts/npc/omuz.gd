@@ -4,17 +4,16 @@ extends Node
 ##   (const Omuz := preload("res://scripts/npc/omuz.gd"); oyuncunun taşındığı karşılığı: koluna_gir.gd)
 ## Ayarlar (hepsi isteğe bağlı): zemin (Callable(Vector3) -> y; verilmezse ışınla bulunur), arka (Callable() -> Vector3: yan
 ##   doluyken durulacak yer), yer ([sol, ileri] m, öncelik sırasıyla), el (gözüne göre elinin yeri), dirsek (dirseğin yönü),
-##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider), bilek (oyuncu sağ eliyle onun bileğini tutar)
+##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider), bilek (oyuncu sağ eliyle onun bileğini tutar), bilek_pay (bilekten dirseğe bu kadar içeriden)
 
 const AYAR := {"zemin": Callable(), "arka": Callable(), "yer": [Vector2(0.48, 0.16), Vector2(0.5, -0.1), Vector2(0.36, -0.42)],
-	"el": Vector3(0.03, -0.27, -0.37), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true}
+	"el": Vector3(0.03, -0.27, -0.37), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true, "bilek_pay": 0.3}
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const ARKA := 1.2              # yan doluyken bu kadar geriden
 const TUTAR := 0.95            # bundan yakınken kolu omuzda
 const COKUS := 0.05            # yaralı bacağa basınca bu kadar çöker (m)
 const YAN_HIZ := 4.6           # yanına yetişirken (m/sn)
 const IZ_HIZ := 3.0            # izden gelirken (m/sn)
-const BILEK_PAY := 0.3         # bilekten dirseğe bu kadar içeriden tutar
 const SOL_EL := Vector3(-0.45, -0.42, -0.3)      # oyuncunun sol eli yaralının belinde: kadrajın dışında
 const TAKILDI := 2.0           # izde bu kadar sn kıpırdamazsa öne alınır
 
@@ -240,7 +239,7 @@ func _bilek_tut() -> void:
 	var c := player.camera
 	var e := c.to_local(sk.global_transform * sk.get_bone_global_pose(el).origin)
 	var d := c.to_local(sk.global_transform * sk.get_bone_global_pose(on).origin)
-	var p := e.lerp(d, BILEK_PAY)
+	var p := e.lerp(d, float(a["bilek_pay"]))
 	if p.y < -0.44 or p.y > 0.06 or p.z > -0.26 or absf(p.x) > 0.45:
 		_bilek_birak()
 		return
