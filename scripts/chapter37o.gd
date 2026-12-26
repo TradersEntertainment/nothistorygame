@@ -730,7 +730,8 @@ func _bolugu_diz() -> void:
 	turgut.rotation.y = 0.0
 	for s in squad:
 		s.visible = true
-		if s.get_index() % 3 != 0:
+		if s.get_index() % 3 != 0 and not s.has_meta("kalkanli"):      # yoldan gelince bölük iki kez dizilir: kolda tek kalkan
+			s.set_meta("kalkanli", true)
 			s.equip("shield")
 		DostTepki.tak(s, player, {"izle": false})
 	for i in 6:
@@ -833,12 +834,19 @@ func _cymbal_take() -> void:
 	_strokes.clear()
 	meter.enabled = true
 	await get_tree().process_frame
-	while hud.chain_busy():
+	# Yürüyüş oyuncu bölüğün yanındayken başlar (uzaktaysa durduğu yerden kaydırılarak getiriliyordu)
+	while hud.chain_busy() or _bolukten_uzak():
+		if not hud.chain_busy():
+			hud.set_objective(tr("UI_OBJ37O_DON"), turgut)
 		await get_tree().process_frame
 		if Input.is_action_just_pressed("jump"):
 			meter.press()
 		if _strokes.size() > 0:
 			_strike(_strokes.pop_front())
+
+
+func _bolukten_uzak() -> bool:
+	return not GameState.autotest and player.global_position.distance_to(turgut.global_position) > 4.0
 
 
 var _zil_hazir := false
@@ -861,16 +869,16 @@ func _kalkan_al() -> void:
 		await get_tree().process_frame
 	if not _kalkan_aldi:
 		return
-	hud.set_objective(tr("UI_OBJ37O_KALKAN2"))
 	var s := 0.0
 	while not _zil_hazir and s < 0.7:
+		_zil_hedef("UI_OBJ37O_KALKAN3")
 		await get_tree().process_frame
 		if player.kalkan.yukari:
 			s += get_process_delta_time()
 	# Zile kadar boş beklenmez: surun okçuları bölüğü yoklar, alınan kalkan hemen işe yarar
 	var bekle := 0.8
 	while not _zil_hazir:
-		hud.set_objective(tr("UI_OBJ37O_YOKLAMA2"))
+		_zil_hedef("UI_OBJ37O_YOKLAMA2")
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
@@ -878,6 +886,14 @@ func _kalkan_al() -> void:
 		if bekle <= 0.0:
 			bekle = randf_range(4.0, 5.5)
 			await _yoklama()
+
+
+## Sözler bitti ama oyuncu bölükten uzakta: zil Turgut'un yanında verilir, hedef onu gösterir (kalkanla bekleyene zil gelmiyordu)
+func _zil_hedef(metin: String) -> void:
+	if not hud.chain_busy() and player.global_position.distance_to(turgut.global_position) > 6.0:
+		hud.set_objective(tr("UI_OBJ37O_CYMBAL"), turgut)
+	else:
+		hud.set_objective(tr(metin))
 
 
 ## Surdan bir avuç ok: uyarı, iki saniyelik uçuş; kalkan kalkıksa hasıra saplanır, değilse sıyırır
@@ -1023,7 +1039,8 @@ func _march() -> void:
 		if not tolga_dedi and beats_done >= 10 and warn < 0.0 and next_volley > 1.5 and not hud.chain_busy():
 			tolga_dedi = true
 			_soz([["SPK_TOLGA", "D37O_T_MARCH"]])
-		bos += dt
+		if not hud.chain_busy():      # Turgut ritmi anlatırken dinleyen azar yemez
+			bos += dt
 		if bos > 5.0:      # zil susarsa bölük dağılır
 			bos = 0.0
 			_dagil = minf(1.0, _dagil + 0.4)
@@ -1435,7 +1452,10 @@ func _stockade() -> void:
 		var nisan := _nisanlanan()
 		_kanca_istemi(nisan)
 		if not cam.done:      # ip iki eldeyken makine kalkmaz; Giustiniani yamacın ardındayken de ("yüzü belli" derken toprak çıkıyordu)
-			cam.active = _hook == null and (GameState.autotest or (_kare_istendi and giust.activity != "crouch" and _giust_gorunur()))
+			var acik := _hook == null and (GameState.autotest or (_kare_istendi and giust.activity != "crouch" and _giust_gorunur()))
+			if cam.active and not acik and not cam._busy and (cam._in or cam._far):      # yüz siperin ardında kaldı: makine iner, görüş açılır
+				player.camera_raise(false)
+			cam.active = acik
 			if cam._in != _kare_yakin:      # 8–11 m'deki yüz baskıda seçilsin
 				_kare_yakin = cam._in
 				if _kare_yakin:

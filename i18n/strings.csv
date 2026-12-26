@@ -10896,3 +10896,9 @@ UI_C23_2_A,"Şehir verilmez, ama yarı yarıya bir orta yol bulunur.","Not the c
 UI_C23_3_T,"Bu son teklifmiş, Sultan kararlı.",This is the last offer. The Sultan is resolved.
 UI_PROMPT_TESPIT_KAPALI,Önün kapalı: yana çekil,View blocked: step aside
 UI_CAM_KAPALI,ÖNÜ KAPALI,BLOCKED
+UI_OBJ10B_FATIH,Sultan konuşuyor: yanına dön,The Sultan is speaking: go back to him
+UI_PROMPT28O_BIRAK,Yürü: halatı bırak,Walk: let go of the rope
+UI_OBJ25B_UZAK,Kaydetmeden sur yolunda uzaklaş,Walk away along the wall without recording
+UI_OBJ18_BEKLE,İşçiler fıçıları getiriyor (bölüm %d/%d),The crew is bringing the barrels (section %d/%d)
+UI_OBJ37O_DON,Bölüğün yanına dön,Return to your company
+UI_OBJ37O_KALKAN3,Kalkanı dene: Ctrl basılı tut,Try the shield: hold Ctrl
