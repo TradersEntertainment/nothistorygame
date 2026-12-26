@@ -1708,5 +1708,62 @@
   "istem": "A 15th-century infantry spear lying straight: a single long straight smooth ash-wood shaft 2.6 m long and only 3 cm thick, a narrow leaf-shaped forged iron spearhead 30 cm long with a socket and two rivets, a small iron butt cap at the other end; the shaft is perfectly straight along one axis; one s",
   "durum": "onayli",
   "kalibrasyon": null
+ },
+ "esya_fr_tufek": {
+  "dosya": "res://assets/models/g/esya/esya_fr_tufek.glb",
+  "kategori": "esya",
+  "ucgen": 5510,
+  "kutu_min": [
+   -0.04627,
+   -0.17178,
+   -0.002
+  ],
+  "kutu_max": [
+   0.0279,
+   0.07802,
+   1.515
+  ],
+  "bayt": 502392,
+  "istem": "donem1815: fr_tufek",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fr_sungu": {
+  "dosya": "res://assets/models/g/esya/esya_fr_sungu.glb",
+  "kategori": "esya",
+  "ucgen": 456,
+  "kutu_min": [
+   -0.04516,
+   -0.0101,
+   1.448
+  ],
+  "kutu_max": [
+   0.0146,
+   0.0191,
+   1.925
+  ],
+  "bayt": 51804,
+  "istem": "donem1815: fr_sungu",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fr_top_12lik": {
+  "dosya": "res://assets/models/g/esya/esya_fr_top_12lik.glb",
+  "kategori": "esya",
+  "ucgen": 20066,
+  "kutu_min": [
+   -0.985,
+   -0.00269,
+   -2.35203
+  ],
+  "kutu_max": [
+   0.985,
+   1.53,
+   1.235
+  ],
+  "bayt": 1491540,
+  "istem": "donem1815: fr_top_12lik",
+  "durum": "onayli",
+  "kalibrasyon": null
  }
 }

@@ -4760,5 +4760,36 @@
    "sag": true,
    "sol": true
   }
+ },
+ "fr_piyade": {
+  "dosya": "res://assets/models/g/kadro/fr_piyade.glb",
+  "rol": "asker",
+  "tarif": "French line infantryman, Waterloo, 18 June 1815: grey-blue greatcoat, shako in black oilcloth cover with a red pompon, whitened buff cross belts, cartridge box, short sabre and bayonet scabbard, cowhide knapsack with a rolled blanket, muddy off-white trousers and black shoes, dark moustache",
+  "ucgen": 22948,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4800268,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  }
  }
 }
