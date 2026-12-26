@@ -169,15 +169,16 @@ static func _play_scene(ev: String, hud: Hud) -> void:
 	for p in tree.get_nodes_in_group("persons"):
 		if (p as Node).has_meta("spk"):
 			people[(p as Node).get_meta("spk")] = p
-	for line in sc["lines"]:
+	var satirlar: Array = (sc["lines"] as Array).filter(func(l: Array) -> bool: return tolga or l[0] != "SPK_TOLGA")
+	for i in satirlar.size():
+		var line: Array = satirlar[i]
 		var spk: String = line[0]
 		var key: String = line[1]
-		if spk == "SPK_TOLGA" and not tolga:
-			continue
 		var secs := clampf(TranslationServer.translate(key).length() * 0.055 + 1.2, 2.4, 6.5)
 		var vs := hud.voice_stream(key)
 		if vs:
-			secs = maxf(secs, GameState.voice_len(vs) + 0.4)
+			var sonra: Array = satirlar[i + 1] if i + 1 < satirlar.size() else []
+			secs = GameState.voice_len(vs) + (0.4 if sonra.is_empty() else maxf(Hud.SozTempo.ara(spk, key, sonra[0], sonra[1]), 0.08))
 		if GameState.autotest:
 			secs = 0.05
 		var kisi = people.get(spk)

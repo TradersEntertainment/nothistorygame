@@ -1670,10 +1670,10 @@ func _build_corridor() -> void:
 	# 1453 kapısının önünde gerçek, titrek turuncu ışık (kuşatma ateşi); yeri kapı listesinden (1815'in önünde kalmıştı)
 	var k53: Array = DOORS.filter(func(d): return String(d[2]) == "1453")[0]
 	# yalnız eşiği boyar: 1,4 m'de ve 7 m menzilliyken kapının cevizi, duvar kâğıdı, komşu kapılar turuncuya kesiyordu
-	var fire := _bulb(Vector3(float(k53[0]) * 1.72, 0.3, float(k53[1])), Color("ff8a40"), 0.9, 1.5)
+	var fire := _bulb(Vector3(float(k53[0]) * 1.72, 0.3, float(k53[1])), Color("ff8a40"), 0.36, 1.2)
 	var ft := fire.create_tween().set_loops()
-	ft.tween_property(fire, "light_energy", 1.3, 0.35).set_trans(Tween.TRANS_SINE)
-	ft.tween_property(fire, "light_energy", 0.7, 0.5).set_trans(Tween.TRANS_SINE)
+	ft.tween_property(fire, "light_energy", 0.5, 0.35).set_trans(Tween.TRANS_SINE)
+	ft.tween_property(fire, "light_energy", 0.26, 0.5).set_trans(Tween.TRANS_SINE)
 
 
 ## [za, zb] aralığında açıklıklar (azalan sırada) dışında kalan dolu duvar parçaları
@@ -2659,9 +2659,10 @@ func _ld_talk(p: Person, secs: float) -> void:
 	if not is_instance_valid(p):
 		return
 	p.talking = true
-	get_tree().create_timer(secs, false).timeout.connect(func():
-		if is_instance_valid(p):
-			p.talking = false)
+	await get_tree().create_timer(secs, false).timeout
+	await _ses_bitsin()
+	if is_instance_valid(p):
+		p.talking = false
 
 
 func _ld_clerks() -> void:
@@ -2994,8 +2995,18 @@ func _rb_talk(p: Person, secs: float) -> void:
 		return
 	p.talking = true
 	await get_tree().create_timer(secs, false).timeout
+	await _ses_bitsin()
 	if is_instance_valid(p):
 		p.talking = false
+
+
+## Süresi dolan kişinin sözü hâlâ çalıyorsa ağzı kapanmaz (en çok 9 sn)
+func _ses_bitsin() -> void:
+	var t := 0.0
+	while is_inside_tree() and hud and hud.ses_durum()[0] != "" and t < 9.0:
+		await get_tree().process_frame
+		if is_inside_tree():
+			t += get_process_delta_time()
 
 
 # ---------------------------------------------------------------- 1. ÇAY OCAĞI (x 2..7, z -2.2..-7.0)
@@ -4979,16 +4990,23 @@ func _fg_unface(id: String) -> void:
 ## Sırayla söylenen kısa sahne: [[kimlik, anahtar, süre], ...]
 func _fg_seq(lines: Array) -> void:
 	_fg_busy = true
-	for l in lines:
+	for i in lines.size():
+		var l: Array = lines[i]
 		var id: String = l[0]
 		var secs: float = l[2]
+		var ara := 0.2
+		var vs: AudioStream = hud.voice_stream(l[1]) if hud else null
+		if vs:      # süre sesin kendisi: elle verilen sürede ağız, söz bitmeden kapanıyordu
+			secs = GameState.voice_len(vs)
+			if i + 1 < lines.size():
+				ara = maxf(Hud.SozTempo.ara(id, l[1], String(lines[i + 1][0]), lines[i + 1][1]), 0.08)
 		if not is_inside_tree():
 			return
 		_say(l[1], secs, _fg_spk(id))
-		_fg_face(id, secs + 0.4)
+		_fg_face(id, secs + (0.4 if vs == null else 0.05))
 		if l.size() > 3 and _fg.has(l[3]) and id != "hit":
 			_look(_fg[id] as Person, _fg[l[3]])       # atışmada karşısındakine döner (Hitler duvara bakmaya devam)
-		await get_tree().create_timer(secs + 0.2, false).timeout      # menüde sayılmaz: sıradaki söz menü açıkken istenip atılıyordu
+		await get_tree().create_timer(secs + ara, false).timeout      # menüde sayılmaz: sıradaki söz menü açıkken istenip atılıyordu
 	_fg_busy = false
 
 
@@ -5262,7 +5280,10 @@ func _amb_play(g: String) -> void:
 				if other == null and m >= 0 and m < ex.size() and ex[m][1] != l[1]:
 					other = _amb_person(ex[m][1])
 		var secs := _amb_say(who, l[0], other)
-		await get_tree().create_timer(secs + 0.45, false).timeout
+		var ara := 0.45
+		if j + 1 < ex.size():      # sıradaki söze göre: soru-cevap kısa, espri vuruşu uzun
+			ara = maxf(Hud.SozTempo.ara(String(l[1]), l[0], String(ex[j + 1][1]), ex[j + 1][0]), 0.08)
+		await get_tree().create_timer(secs + ara, false).timeout
 	if tok != _amb_tok:
 		return
 	_amb_cool[g] = _fog_t + 4.0      # yakında durdukça konuşma sürer (kullanıcı: "hep devam etmeli"); sıradaki atışmaya geçer

@@ -777,8 +777,42 @@ func open_world_map() -> void:
 
 ## Kendiliğinden ilerlemede replikten sonraki soluk (sn)
 ## (v0.96: 0,9 sn idi; replikler arasında ölü an kalıyordu. Ses kaydının kendi sonundaki sessizlik de soluk sayılır.)
+## Seslide asıl ara sıradaki sözün başında beklenir (SozTempo: soru-cevap, laf kesme, espri vuruşu ayrı); burada yalnız
+## sesin gerçekten bittiği görülür.
 func line_gap(voiced: bool) -> float:
-	return 0.35 if voiced else 0.5
+	return 0.06 if voiced else 0.5
+
+
+const SozTempo := preload("res://scripts/ui/soz_tempo.gd")
+var _son_soz := {}                    # biten son sesli replik: {spk, key, ms}; oyuncu tuşla geçtiyse boş
+var _birakilacak: Array = []          # son sözün dinleyenleri: hemen değil, konuşma sürmezse az sonra bırakılır
+var _birak_no := 0
+
+
+## Önceki sözle bu söz arasındaki soluk. Önceki altyazı bu sürede ekranda kalır (yanıp sönmesin). Bölüm araya kendi esini
+## ya da bir hareket koyduysa üstüne beklenmez.
+func _soz_arasi_bekle(speaker_key: String, text_key: String) -> void:
+	if _son_soz.is_empty():
+		return
+	var o := _son_soz
+	_son_soz = {}
+	var gecen := (Time.get_ticks_msec() - int(o["ms"])) / 1000.0
+	if gecen > 0.12 and not SozTempo.ES.has(text_key):
+		return
+	var kalan: float = SozTempo.ara(o["spk"], o["key"], speaker_key, text_key) - 0.14 - gecen      # 0,14: iki kaydın ucundaki sessizlik + bitişin görülmesi
+	if kalan < 0.02:
+		return
+	if gecen <= 0.12:
+		_sub_box.visible = true
+	while kalan > 0.0:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if get_tree().paused:
+			continue
+		kalan -= get_process_delta_time()
+		if _pressed("advance"):
+			return
 
 
 func _fast() -> bool:
@@ -1294,6 +1328,10 @@ func _qte_yerles() -> void:
 	_qte_girdi = girdi
 	if _qte_cikti == once:
 		_qte_ayni += 1
+	# Yazıyı bir kez veren yer için ölçüm bir sonraki karede yinelenir: ilki eski genişlikle sarıp kutuyu dört satır boyunda
+	# bırakıyordu (tüfeğin önünde ekranın dibine inen koyu pano, 26)
+	if _qte_ayni < 2 and is_inside_tree() and not get_tree().process_frame.is_connected(_qte_yerles):
+		get_tree().process_frame.connect(_qte_yerles, CONNECT_ONE_SHOT)
 
 
 var _qte_dar := false      # altyazı açık: uyarı küçük yazıyla altyazının üstünde
@@ -2086,17 +2124,23 @@ func snap_photo(who: String, polaroid := true) -> String:
 	visible = false
 	# Ayrı katmandaki yazılı kartlar (tutanak kartı gibi) HUD'la gizlenmiyor, kareye giriyordu
 	var kartlar: Array = find_children("*", "CanvasLayer", true, false) + get_tree().root.get_children()
+	var can: Control = null      # can çubuğu (yazısı yok; katmanını oyuncu her karede açıyor)
 	if get_tree().current_scene:
 		kartlar += get_tree().current_scene.get_children()
 		var oy = get_tree().current_scene.get("player")
 		if oy is Player:      # kalkanın "Sana nişan alıyor!" yazısı oyuncunun içinde
 			kartlar += (oy as Player).find_children("*", "CanvasLayer", true, false)
+			can = (oy as Player).get("_hp_bar")
 	kartlar = kartlar.filter(func(k: Node) -> bool:
 		return k is CanvasLayer and k != self and k.visible and k.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).is_visible_in_tree()))
 	for k: CanvasLayer in kartlar:
 		k.visible = false
+	if can:
+		can.visible = false
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	if is_instance_valid(can):
+		can.visible = true
 	for k in kartlar:
 		if is_instance_valid(k):
 			(k as CanvasLayer).visible = true
@@ -2446,6 +2490,8 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	# 3'te ipucu hemen taranınca Nihat'ın 5 sn'lik "Çay demlenene kadar..." sözü ortasında kesiliyordu (ses denetimi)
 	_say_waiting += 1
 	await _wait_bark_voice(8.0)
+	if not _fast():
+		await _soz_arasi_bekle(speaker_key, text_key)
 	_say_waiting -= 1
 	# Duraklatma menüsü açıkken yeni replik başlamaz: Audio.hold yalnız o an çalanı durduruyor, sonraki replik menünün
 	# arkasında çalıyordu. Beklerken başka replik açıldıysa o da bitsin.
@@ -2533,6 +2579,7 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	var pages := _paginate(_sub_text.text)
 	var voice_len := GameState.voice_len(vs)
 	var page_start := 0.0
+	var gecildi := false      # oyuncu tuşla geçti: sıradaki söz beklemeden başlar
 	for pi in pages.size():
 		if _zincir_kes and _from_chain:
 			break
@@ -2572,6 +2619,7 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 					if last:
 						mumble.stop_speaking()
 				else:
+					gecildi = last
 					break
 			if not auto or _sub_text.visible_ratio < 1.0:
 				continue
@@ -2590,7 +2638,8 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	_sub_box.visible = false
 	if _choice_box.visible:
 		_place_choices()
-	_release_listeners(turned)
+	_son_soz = {"spk": speaker_key, "key": text_key, "ms": Time.get_ticks_msec()} if vs and not gecildi else {}
+	_dinleyen_ertele(turned)
 	sightline = PackedVector3Array()
 	line_open = false
 	if radio_card:
@@ -3685,6 +3734,25 @@ func _focus_speaker(speaker_key: String) -> void:
 	tw.tween_property(p.camera, "rotation:x", clampf(pitch, -1.2, 1.2), 0.45).set_trans(Tween.TRANS_SINE)
 
 
+## Söz bitince ağız hemen kapanır, ama bakış ve yüz ifadesi kısa süre kalır: sıradaki söz gelirse dinleyen başını çevirip
+## geri dönmeden yeni konuşana bakar (eskiden her satır arasında herkes bırakılıp yeniden dönüyordu)
+func _dinleyen_ertele(turned: Array) -> void:
+	_release_listeners(_birakilacak)
+	_birakilacak = turned
+	for n in turned:
+		if is_instance_valid(n):
+			n.talking = false
+	_birak_no += 1
+	get_tree().create_timer(0.8, false).timeout.connect(_dinleyen_birak.bind(_birak_no))
+
+
+func _dinleyen_birak(no: int) -> void:
+	if no == _birak_no:
+		var b := _birakilacak
+		_birakilacak = []
+		_release_listeners(b)
+
+
 func _release_listeners(turned: Array) -> void:
 	for n in turned:
 		if is_instance_valid(n):
@@ -3719,9 +3787,23 @@ const _SELF_SPEAKERS := ["SPK_TOLGA", "SPK_NIHAT", "SPK_HIKMET", "SPK_SINERJI"]
 ## Karşıdaki biri konuşurken yakındaki boşta duran askerler/kişiler oyuncuya döner
 ## (sırtı dönük konuşma olmasın). Konuşan (en yakın) ağzını oynatır. Satır bitince bırakılır.
 func _face_listeners(speaker_key: String, text_key := "") -> Array:
+	var eski := _birakilacak
+	_birakilacak = []
+	_birak_no += 1
+	var yeni := _dinleyen_sec(speaker_key, text_key, eski)
+	# Önceki sözün dinleyenlerinden bu sözde yeri olmayan bırakılır; kalanın yüzü yeni söze göre
+	for n in eski:
+		if not is_instance_valid(n):
+			continue
+		if not n in yeni:
+			_release_listeners([n])
+		elif not n.talking and n.get("rig") is Rig:
+			(n.get("rig") as Rig).mood = ""
+	return yeni
+
+
+func _dinleyen_sec(speaker_key: String, text_key: String, eski: Array) -> Array:
 	var out: Array = []
-	if speaker_key in _SELF_SPEAKERS:
-		return out
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return out
@@ -3730,6 +3812,14 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 	var p = sc.get("player") if sc else null
 	if p is Node3D and (p as Node3D).is_inside_tree():
 		me = p
+	if speaker_key in _SELF_SPEAKERS:
+		# Oyuncu cevap verirken az önce konuştuğu kişiler ona bakmayı sürdürür (eskiden tam o anda başlarını çeviriyorlardı)
+		if p is Player and not _inner and _SPEAKER_STYLE.get(speaker_key, "") == (p as Player).hand_style:
+			for n in eski:
+				if is_instance_valid(n) and n is Node3D and n.has_meta("_hud_turned") and (n as Node3D).global_position.distance_to(me.global_position) < 6.0:
+					n.look_target = me
+					out.append(n)
+		return out
 	var here := me.global_position
 	var near: Node3D = null
 	var nd := 9.0
@@ -3738,7 +3828,7 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 	var known := find_speaker(speaker_key)
 	for n in get_tree().get_nodes_in_group("soldiers") + get_tree().get_nodes_in_group("persons"):
 		var c := n as Node3D
-		if c == null or c == known or not c.is_visible_in_tree() or c.get("look_target") != null:
+		if c == null or c == known or not c.is_visible_in_tree() or (c.get("look_target") != null and not (c in eski and c.has_meta("_hud_turned"))):
 			continue
 		if Unclip.lying(c):
 			continue   # yatan (yaralı, uyuyan) söz sürerken dönmez: ayak ucundan savruluyor ya da ayağa dikiliyordu (37o, 31o)
@@ -3769,7 +3859,7 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 	# Kimin kime baktığı: konuşan sahnedeyse yakındakiler konuşana döner (Fatih konuşurken askerler Fatih'e bakar);
 	# konuşanın bölümce verilmiş bir bakışı yoksa ve oyuncuya yakınsa, oyuncuya döner (sözü ona). Konuşan sahnede
 	# değilse (uzakta, görünmüyor) en yakındaki konuşur gibi yapar ve oyuncuya bakar.
-	if known and known.get("look_target") == null and known.get("rig") != null \
+	if known and (known.get("look_target") == null or (known in eski and known.has_meta("_hud_turned"))) and known.get("rig") != null \
 			and (known.get("rig") as Rig).activity == "" and not known.has_meta("no_face_player") and not Unclip.lying(known) \
 			and known.global_position.distance_to(here) < 6.0:
 		known.look_target = me
