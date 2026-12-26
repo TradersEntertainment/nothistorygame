@@ -7,7 +7,7 @@ const AYAR := {"yakin": 17.0, "en_cok": 5, "tara": 0.35, "teker_yakin": 30.0}
 ## iş → [aile, dB, ölçü]; ölçü "vurus": kol kalkıp indiği an · [tempo, evre…]: rig saatinin o evresi (rig.gd ile aynı tempo)
 const IS := {
 	"hammer": ["cekic", -9.0, "vurus"], "chop": ["dogra", -11.0, "vurus"], "dig": ["kazma", -10.0, [0.45, 0.2]],
-	"sweep": ["supurge", -12.0, [0.8276, 0.0, 0.5]], "saw": ["testere", -10.0, [1.337, 0.0, 0.5]],
+	"sweep": ["supurge", -12.0, [0.8276, 0.0, 0.5]], "saw": ["testere", -10.0, [1.337, 0.0]],
 	"stir": ["kazan", -14.0, [0.2387, 0.3]], "whittle": ["yont", -13.0, [0.9, 0.35]], "clap": ["el_cirp", -12.0, "alkis"]}
 ## eldeki alet → aile (iş aynı, alet başka)
 const ALET := {"mallet": "tokmak", "axe": "balta", "pickaxe": "kazma", "cleaver": "dogra", "knife": "dogra", "hammer": "cekic", "chisel": "cekic"}
@@ -54,7 +54,7 @@ func _tara() -> void:
 				eski = w
 		if eski.is_empty():
 			var b: Array = IS[is_ad]
-			eski = [a[1], a[2], is_ad, _aile(a[1], a[2], b[0]), b[1], b[2], NAN, 0.0, 0.0]
+			eski = [a[1], a[2], is_ad, _aile(a[1], a[2], b[0]) if b[2] is String else b[0], b[1], b[2], NAN, 0.0, 0.0]
 		yeni.append(eski)
 	_isci = yeni
 

@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 	phone.rotation.y = 0.2 + (sin(_ring_t * 60.0) * 0.04 if on else 0.0)
 	phone_light.light_energy = 0.45 if on else 0.15
 	if on and fmod(_ring_t, 1.1) < delta:
-		Audio.sfx("radio_beep", -10.0, 1.4)
+		Audio.sfx_at("titre", phone, 1.0)      # komodinde titreyen telefon (telsiz bipi çalıyordu)
 
 
 func set_ringing(on: bool) -> void:

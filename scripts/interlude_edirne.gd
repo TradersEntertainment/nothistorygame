@@ -581,7 +581,10 @@ func _calibration() -> void:
 		await hud.say("SPK_NIHAT", "D17E_N_LEB")
 	else:
 		for k in 2:
-			Audio.sfx("radio_beep", -4.0, 1.5)
+			if not GameState.has_item("phone"):
+				Audio.sfx("radio_beep", -8.0, 1.5)
+			elif k == 0:
+				Audio.sfx("telefon", 4.0)      # Tolga'nın telefonu çalar (telsiz bipi çalıyordu)
 			await _wait(0.3)
 		# Telefon çantada yoksa çalan, Hikmet'in telsizi (Telsiz-Kumanda cepten çıkar)
 		if GameState.has_item("phone"):
