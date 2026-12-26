@@ -315,6 +315,7 @@ func sifirla() -> void:
 	field.bombard = false
 	field._flying.clear()      # havadaki gülleler yukarıda silindi
 	far_gun.remove_meta("yakin_top")
+	gulle_yani(1)
 	_flash.light_energy = 0.0
 	auto_cover = true
 	gun_present(true)

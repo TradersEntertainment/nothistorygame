@@ -1084,6 +1084,19 @@ func gun_present(on: bool) -> void:
 			(cs as CollisionShape3D).set_deferred("disabled", not on)
 
 
+## Gülle yığınının yanı (topun arkasından bakınca +1 sağ, -1 sol); güllenin alınacağı yeri topun yerelinde döndürür
+## (CannonCrew.supplies["ball"]). r: güllelerin yarıçapı (m; eldeki ve uçan gülleyle aynı boy). Barut ve tapa soldadır: gülle sağdayken oyuncu namlunun önünden dolanıyor, yüzü siperliğe dayanıyordu.
+func gulle_yani(yan: int, r := 0.34) -> Vector3:
+	var yigin := far_gun.get_node_or_null("Gulleler") as Node3D if far_gun else null
+	if yigin:
+		yigin.position.x = 0.0 if yan > 0 else -9.52
+		for c: Node3D in yigin.get_children():
+			if c.has_meta("gulle_y"):
+				c.scale = Vector3.ONE * r / 0.34
+				c.position.y = float(c.get_meta("gulle_y")) * r / 0.34
+	return Vector3(3.8, 0, -0.5) if yan > 0 else Vector3(-3.7, 0, -0.5)
+
+
 ## Büyük topun siperliği: halatlarla dışarı-yukarı kaldırılır (open) ya da iner. Döndürür: hareketin süresi.
 func gun_screen(open: bool, secs := 0.6) -> float:
 	var screen := far_gun.get_node_or_null("Screen") as Node3D if far_gun else null
@@ -1413,6 +1426,8 @@ func _great_gun_model() -> Node3D:
 	Props.cyl(g, 0.45, 1.0, Vector3(0, 0.9, fz + 4.3), C_WOOD.darkened(0.15), Vector3(0, 0, 90), 10)   # bocurgat
 	var screen := Node3D.new()
 	screen.name = "Screen"
+	screen.add_to_group("gorus_orter")      # çarpışması yok: fotoğraf makinesi önünün kapandığını bundan anlar
+	screen.set_meta("kutu", AABB(Vector3(-3.7, -4.25, -0.32), Vector3(7.4, 4.25, 0.64)))
 	screen.position = Vector3(0, hinge_y, fz)
 	g.add_child(screen)
 	var wood := C_WOOD.darkened(0.25)
@@ -1456,14 +1471,18 @@ func _great_gun_model() -> Node3D:
 			Mutfak.esya(g, "esya_barut_fici", Vector3(-3.5, 0, 1.0 + i * 0.8), Vector3(0.7, 0.86, 0.7), i * 80.0)
 			continue
 		Props.cyl(g, 0.35, 0.8, Vector3(-3.5, 0.4, 1.0 + i * 0.8), Color("2e2a26"), Vector3.ZERO, 10)
+	var yigin := Node3D.new()      # yeri gulle_yani() ile değişir
+	yigin.name = "Gulleler"
+	g.add_child(yigin)
 	var dip: Array = []
 	for i in 5:
 		# Üç yüz kiloluk taş toprağa 5-6 cm gömülür (tek noktadan değince gölgesinden ayrık, havada görünüyordu); her biri başka yüzüyle
-		var gl := Props.ball(g, 0.34, Vector3(4.4 + (i % 2) * 0.72 + 0.03 * sin(i * 2.3), 0.285 - 0.012 * (i % 3), -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
+		var gl := Props.ball(yigin, 0.34, Vector3(4.4 + (i % 2) * 0.72 + 0.03 * sin(i * 2.3), 0.285 - 0.012 * (i % 3), -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
 		gl.rotation = Vector3(0.14 * sin(i * 1.9), i * 2.4, 0.14 * cos(i * 2.6))
+		gl.set_meta("gulle_y", gl.position.y)
 		dip.append([Vector3(gl.position.x, 0.0, gl.position.z), 0.62])
 		EsyaModel.gulle(gl)
-	load("res://scripts/level/savas_alani.gd").lekeler(g, dip, Color(0.13, 0.1, 0.07, 0.85), 7)      # dibindeki ezilmiş, gölgede kalan toprak
+	load("res://scripts/level/savas_alani.gd").lekeler(yigin, dip, Color(0.13, 0.1, 0.07, 0.85), 7)      # dibindeki ezilmiş, gölgede kalan toprak
 	if EsyaModel.acik() and EsyaModel.var_mi("esya_toprak_comlek"):
 		Mutfak.esya(g, "esya_toprak_comlek", Vector3(-3.4, 0, -2.0), Vector3(0.8, 0.95, 0.8), 40.0)
 	else:
@@ -1485,7 +1504,7 @@ func _great_gun_model() -> Node3D:
 	var solids := [[car, Vector3(3.2, 0.6, 9.0), Vector3(0, 0.3, 0)], [pv, Vector3(2.3, 2.3, 8.7), Vector3(0, 0, -0.15)],
 		[g, Vector3(3.8, 3.65, 1.4), Vector3(-6.45, 1.83, fz + 0.2)], [g, Vector3(3.8, 3.65, 1.4), Vector3(6.45, 1.83, fz + 0.2)],
 		[g, Vector3(0.45, 5.6, 0.45), Vector3(-4.25, 2.8, fz)], [g, Vector3(0.45, 5.6, 0.45), Vector3(4.25, 2.8, fz)],
-		[g, Vector3(0.72, 0.8, 3.1), Vector3(-3.5, 0.4, 2.2)], [g, Vector3(1.45, 0.68, 1.9), Vector3(4.76, 0.34, -0.48)],
+		[g, Vector3(0.72, 0.8, 3.1), Vector3(-3.5, 0.4, 2.2)], [yigin, Vector3(1.45, 0.68, 1.9), Vector3(4.76, 0.34, -0.48)],
 		[g, Vector3(0.8, 0.9, 0.8), Vector3(-3.4, 0.45, -2.0)]]
 	for sd: Array in solids:
 		var body := Props.solid(sd[0], sd[1], sd[2], Color.WHITE)

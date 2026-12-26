@@ -4,12 +4,15 @@ extends Node3D
 ## Ayarlar aşağıdaki AYAR tablosunda (hazır top düğümü, hedef, malzeme yerleri, topçular, usta, siperlik, yazılar, CannonCrew değerleri).
 ##
 ## Kendi başına yaşayan kısmı: nişana geçilince topçular namlunun önünden çekilir, fitil yanınca geriye kaçar, patlayınca
-## yakındakiler gürültüyle çöker; usta nişan alıyorsa ("usta_nisan") topa yürür, oyuncu namlu ağzından çekilene dek bekler.
+## yakındakiler gürültüyle çöker; doldururken oyuncunun yürüyeceği çizgide duran topçu kenara çekilir (level/onunu_ac.gd); usta nişan alıyorsa ("usta_nisan") topa yürür, oyuncu namlu ağzından çekilene dek bekler.
 ## Doldurma, nişan, gülle uçuşu CannonCrew'da; ekrandaki liste GunDrill'de. Bütün yerler topun yerelinde (namlu -Z'ye bakar).
 
 const PATH := "res://scripts/combat/top_isi.gd"
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
+const YOL := {"en": 0.8, "en_cok": 0.8, "menzil": 6.0, "arka": 0.6, "sik": 0.2, "hiz": 2.2, "yuruyus": 2.6}      # açık tutulan yürüme yolu
+const TOP_KUTU := Vector2(2.1, 5.6)      # topun yarım eni ve boyu (m, büyük top): çekilen kişi bunun içine girmez
 
 signal atildi(isabet: float)
 
@@ -149,6 +152,26 @@ func _ready() -> void:
 	drill.fired.connect(func(acc: float) -> void: isabet = acc)
 	for q: Dictionary in a["topcu"]:
 		_topcu(q)
+	if not GameState.autotest:
+		var yolda: Array = topcular.duplicate()
+		if usta and not a["usta_nisan"]:
+			yolda.append(usta)
+		OnunuAc.kur(self, player, _yurunen, yolda, YOL.merged({"zemin": _yf, "uygun": _bos_mu, "bak": top.global_position}))
+
+
+## Doldururken oyuncunun gideceği yer (malzeme ya da namlu ağzı); başka zaman yok
+func _yurunen() -> Vector3:
+	return crew._spot() if drill.active and crew.state in ["powder", "wad", "ball", "ram"] and not crew._aiming else Vector3.INF
+
+
+func _bos_mu(p: Vector3) -> bool:
+	var y := top.to_local(p)
+	if absf(y.x) < TOP_KUTU.x and absf(y.z) < TOP_KUTU.y:
+		return false
+	for k: String in a["yerler"]:
+		if Vector2(y.x - a["yerler"][k].x, y.z - a["yerler"][k].z).length() < 1.1:
+			return false
+	return true
 
 
 func _exit_tree() -> void:
@@ -235,7 +258,14 @@ func _topcular_git(yer: String, hiz: float) -> void:
 	var liste: Array = a["topcu"]
 	for i in topcular.size():
 		if (liste[i] as Dictionary).has(yer):
-			Stage.walk_on_ground(topcular[i], top.to_global(liste[i][yer]), _yf, hiz, top.to_global(Vector3(0, 0, -4)))
+			_topcu_git(topcular[i], top.to_global(liste[i][yer]), hiz)
+
+
+func _topcu_git(t: Person, yer: Vector3, hiz: float) -> void:
+	while is_instance_valid(t) and t.has_meta("cekiliyor"):      # oyuncunun yolundan çekilmesi bitsin
+		await get_tree().process_frame
+	if is_instance_valid(t):
+		Stage.walk_on_ground(t, yer, _yf, hiz, top.to_global(Vector3(0, 0, -4)))
 
 
 ## Parlama ve duman topun sesiyle aynı anda; yanındakiler gürültüyle çöker
