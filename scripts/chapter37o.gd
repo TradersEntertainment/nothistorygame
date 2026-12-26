@@ -2480,13 +2480,16 @@ func _gecit() -> Vector2:
 	return best
 
 
-## Cenevizlilerin yolu: iç meydandan, arkadaki dolgunun açık ortasından ve delikten
+## Cenevizlilerin yolu: surun ardındaki iki köşeden (delikten bakan oyuncu görmez; meydanın ortasında beliriyorlardı) deliğe
 func _ic_yol() -> Dictionary:
 	var g := _gecit()
 	var on := Vector3(g.x, _floor_y(g.x, BARREL_Z + 1.0), BARREL_Z + 1.0)
 	var ara := Vector3(g.x, _gedik_y(g.x, BARREL_Z - 1.6), BARREL_Z - 1.6)
-	var ic := Vector3(0.0, sur.moloz_y(0.0, 10.6), 10.6)
-	return {"from": [ic, ic + Vector3(1.2, 0, -0.6), ic + Vector3(-1.2, 0, -0.6)], "via": [Vector3(0.0, sur.moloz_y(0.0, 12.4), 12.4), ara, on]}
+	var z := sur.dis_sur_z0() - 1.3
+	var kose: Array = []
+	for x: float in [-7.2, 7.2, -8.4]:
+		kose.append(Vector3(x, _ic_y(x, z), z))
+	return {"from": kose, "via": [Vector3(g.x, _ic_y(g.x, z), z), ara, on]}
 
 
 ## 3b. Gedikten çıkan Cenevizliler: bölükbaşı ve iki azap yanında
@@ -2691,6 +2694,7 @@ func _takviye_kur() -> void:
 func _takviye(kazandi: bool) -> void:
 	if sur.eski_mi or _takv.is_empty():
 		return
+	hud.set_objective("")
 	var g := _gecit()
 	if kazandi:
 		_tepede = false
