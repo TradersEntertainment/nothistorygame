@@ -2,9 +2,11 @@ extends Node3D
 ## DEFTERE YAZAN KİŞİ: masada kapalı duran defter ve kalem. Kişi sağ eliyle kapağı kaldırır, kalemi alır, satır satır yazar; sol eli
 ## sayfayı tutar, gözü kâğıttadır, arada karşısındakine bakar. Veresiye, kayıt, tutanak, muhasebe yazan herkes için.
 ## Kurulum: Defter.kur(host, yer, kisi, {"yazi": "KAYIT", "yon": PI * 0.5})   yer: masa yüzeyinde sırtın ortası; yerel +x kişiye bakar
+##   Defter.kur(masa, yer, null, {"kilik": {"coat": Color("3a4a5a")}, "masa": 0.98})   kişisini de kurar, durmadan yazar (kâtip, memur)
 ##   ac()  kapak açılır, kalem ele gelir    yaz()  satırlar dolar    birak()  satır bitince kalem iner, el çekilir    mesgul()
 ## Ayarlar (AYAR): yazi (kapak etiketi), bez, kosebent, kagit, cizgi, murek (renk), yon (rad), eski (dolu satır), yeni (yazılacak satır),
-## tohum, karsi (kaç satırda bir başını kaldırır, 0 = hiç). Kapalıyken defter yerel -z'dedir (yazanın sağı). class_name YOK: preload ile.
+## tohum, karsi (kaç satırda bir başını kaldırır, 0 = hiç), surekli (sayfa dolunca yenisine geçer), kilik (kendi kurduğu kişinin
+## Person ayarı), masa (o kişinin ayağından masa yüzeyine, m). Kapalıyken defter yerel -z'dedir (yazanın sağı). class_name YOK: preload ile.
 
 const Ofis := preload("res://scripts/level/ofis.gd")
 const Ik := preload("res://scripts/level/el_ik.gd")
@@ -19,12 +21,13 @@ const KALEM := 0.142
 const KALEM_YER := Vector3(0.075, 0.0048, -0.232)      # tezgâhta: defterin sağında
 
 const AYAR := {"yazi": "VERESİYE", "bez": Color("22406e"), "kosebent": Color("7a2a26"), "kagit": Color("efe6cc"), "cizgi": Color("8ea3bd"),
-	"murek": Color("26386e"), "yon": 0.0, "eski": 5, "yeni": 5, "tohum": 1983, "karsi": 2}
+	"murek": Color("26386e"), "yon": 0.0, "eski": 5, "yeni": 5, "tohum": 1983, "karsi": 2, "surekli": false, "kilik": {}, "masa": 1.107}
 
 var kim: Person
 var ayar := AYAR
 var _bakis := Vector3.ZERO
 var _bakti := false
+var _kendi := false
 var acik := false
 var yaziyor := false
 var _asama := ""          # "" | ac | al | bekle | yaz | koy
@@ -47,6 +50,14 @@ static func kur(ebeveyn: Node3D, yer: Vector3, kisi: Person, ozel := {}) -> Node
 	d.position = yer
 	d.set("kim", kisi)
 	var a := AYAR.merged(ozel, true)
+	if kisi == null:
+		a.surekli = true
+		kisi = Person.new(a.kilik)
+		kisi.position = yer + Vector3(0.43, -float(a.masa), -0.06).rotated(Vector3.UP, a.yon)
+		kisi.rotation.y = float(a.yon) - PI * 0.5
+		ebeveyn.add_child(kisi)
+		d.set("kim", kisi)
+		d.set("_kendi", true)
 	d.set("ayar", a)
 	d.rotation.y = a.yon
 	ebeveyn.add_child(d)
@@ -117,6 +128,9 @@ func _ready() -> void:
 	t.torna(Transform3D.IDENTITY, [[0.0, 0.0], [0.0010, 0.002], [0.0024, 0.009]], Color("2a2c30"), 10, "parlak")
 	t.kur(_kalem)
 	_kalem.transform = _kalem_yatik()
+	if _kendi:
+		ac()
+		yaz()
 
 
 ## Destenin yarısı ve üst yaprağın çizgileri; sırttan -z'ye uzanır. sol: kenar çizgisi dışta (sırtın öbür yanındaki sayfa)
@@ -196,7 +210,7 @@ func yaz() -> void:
 
 func birak() -> void:
 	# Yarım satır bırakmaz; oyuncu sözü hızlı geçtiyse kapak daha açılıyordur: yine iki satır yazar
-	_son_satir = int(_t / SN) + 1 if _asama == "yaz" else 2
+	_son_satir = mini(int(_t / SN) + 1, _satirlar.size()) if _asama == "yaz" else 2
 
 
 func _gec(a: String) -> void:
@@ -205,7 +219,7 @@ func _gec(a: String) -> void:
 
 
 func _goster(satir: int, sozcuk: int) -> void:
-	for k in mini(satir + 1, _satirlar.size()):
+	for k in (_satirlar.size() if satir == 0 and sozcuk == 0 else mini(satir + 1, _satirlar.size())):
 		var l: Array = _satirlar[k]
 		for s in l.size():
 			(l[s] as Node3D).visible = k < satir or s < sozcuk
@@ -279,7 +293,11 @@ func _son() -> void:
 			uc = _uc_yer(0, 0.0) + Vector3(0, 0.006 + 0.002 * sin(_t * 3.0), 0)
 		"yaz":
 			var s := int(_t / SN)
-			if s >= mini(_satirlar.size(), _son_satir):
+			if s >= _satirlar.size() and ayar.surekli and _son_satir > s:      # sayfa doldu: yeni sayfa
+				_goster(0, 0)
+				_t = 0.0
+				uc = _uc_yer(0, 0.0) + Vector3(0, 0.03, 0)
+			elif s >= mini(_satirlar.size(), _son_satir):
 				_gec("koy")
 				uc = _uc_yer(s - 1, 1.0)
 			else:
