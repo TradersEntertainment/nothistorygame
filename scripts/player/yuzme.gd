@@ -842,10 +842,10 @@ void fragment() {
 	float fr = pow(1.0 - clamp(dot(n, bak), 0.0, 1.0), 3.0);
 	vec3 yans = reflect(-bak, n);
 	float gok = smoothstep(0.1, 0.95, yans.y);
-	float par = pow(clamp(dot(yans, normalize(vec3(0.45, 0.75, -0.48))), 0.0, 1.0), 26.0);
+	float par = pow(clamp(dot(yans, normalize(vec3(0.45, 0.75, -0.48))), 0.0, 1.0), 64.0);
 	float bon = smoothstep(0.8, 0.88, g3(yr * 430.0)) * gok;
 	float koyu = mix(0.12, 0.45, kumas);
-	float isik = clamp(fr * gok * mix(0.5, 0.34, kumas) + par * mix(0.7, 0.16, kumas) + bon * mix(0.3, 0.13, kumas), 0.0, 0.85);
+	float isik = clamp(fr * gok * mix(0.42, 0.22, kumas) + par * mix(0.4, 0.14, kumas) + bon * mix(0.3, 0.13, kumas), 0.0, 0.85);
 	vec3 c = mix(vec3(0.015, 0.03, 0.05), vec3(0.86, 0.94, 1.0) * gun, isik / max(isik + koyu * (1.0 - isik), 0.001));
 	ALBEDO = c;
 	ALPHA = clamp((isik + koyu * (1.0 - isik)) * islak, 0.0, 1.0);

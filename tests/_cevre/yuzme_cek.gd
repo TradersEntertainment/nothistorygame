@@ -73,8 +73,14 @@ func _kos() -> void:
 				_p.rotation.y = y0
 				_p.camera.rotation.x = 0.0
 			"harita":
+				(ch.get("hud") as Hud).visible = true
 				ch.call("_budget")
 				await _bek(6.0)
+				await _tek(d)
+			"harita7":
+				(ch.get("hud") as Hud).visible = true
+				(ch.get("hud") as Hud).budget_map(tr("UI_CH7_MAP"), tr("UI_CH7_MAP_FROM"), tr("UI_CH7_MAP_TO"), 3.0)
+				await _bek(2.6)
 				await _tek(d)
 			"halka":
 				_tus([])
