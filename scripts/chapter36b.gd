@@ -71,10 +71,14 @@ const CAPTOR := 3                  # riders dizisinde Leon'u alıp götürecek a
 ## Atlıların gelişi (eski ova z'si): karanlıkta beklerler, adımla iki kez yaklaşırlar, son düzlüğü dörtnala alıp süre dolarken
 ## varırlar. Süre ve varış yeri RIDE_TIME ile aynı; eskiden 34 sn boyunca saniyede 0,75 m kayıyorlardı.
 const AT_Z0 := 93.0
-const AT_Z1 := 86.0
-const AT_Z2 := 76.0
+const AT_Z1 := 82.0
+const AT_Z2 := 70.0
 const AT_ADIM := 1.5
 const AT_KOS := 5.4
+const AKIN_KOS := 7.5              # öne atılan akıncının dörtnalı (m/sn)
+const AKIN_YER := 11.0             # oyuncu köprüye bu kadar yaklaşınca akıncı kopar (m)
+const AKIN_OK := 9                 # onu durduran ok sayısı
+var _akin := 0                     # 0: sırada, 1: dörtnala oyuncunun ardında, 2: oklar önünü kesti
 var _sayac := false                # atlıların süresi işliyor (konuşma bitince başlar)
 var _donen := {}                   # geri dönen atlılar: sıra → kalan yol noktaları
 var _esir := false                 # Leon atlının terkisinde
@@ -1935,6 +1939,7 @@ func _at_ekle(i: int, gorunur := true) -> void:
 			l.light_energy = 2.2
 			l.omni_range = 9.0
 			tc.add_child(l)
+			Flame.glow(tc, Vector3(0, 0.95, 0), 1.3, 1.1)      # kırk metreden seçilsin: alev iki üç noktaya iniyordu
 	else:
 		rd.equip("spear")
 
@@ -1988,6 +1993,8 @@ func _at_plan(i: int, t: float) -> Array:
 		var pp := player.global_position
 		if absf(pp.x - h.position.x) < 1.4 and pp.z < h.position.z:
 			son = maxf(son, pp.z + 2.2)      # oyuncunun üstüne binmez
+	if i == AKINCI and _akin > 0:
+		return [son, AKIN_KOS]
 	if t >= RIDE_TIME - (AT_Z2 + ek - son) / AT_KOS:
 		return [son, AT_KOS]
 	if t >= 13.0 + 0.3 * i:
@@ -2003,6 +2010,7 @@ func _atlilar(delta: float) -> void:
 	if _sayac and phase == "retreat":
 		_ride_t += delta
 		hud.set_chase(tr("UI_CH36_RIDERS"), clampf(_ride_t / RIDE_TIME, 0.0, 1.0))
+		_akinci_kopar()
 	var kosan := 0
 	var yakin := INF
 	for i in riders.size():
@@ -2029,6 +2037,22 @@ func _atlilar(delta: float) -> void:
 		Audio.sfx("footstep_soft", lerpf(-11.0, -27.0, clampf((yakin - 6.0) / 44.0, 0.0, 1.0)) + randf_range(-2.0, 1.0), randf_range(0.6, 0.74))
 	if _sayac and _ride_t >= RIDE_TIME:
 		_sure_doldu()
+
+
+## Dönen oyuncunun ensesindeki tehlike: köprüye yaklaşınca bir akıncı sırayı beklemeden dörtnala ardından gelir, köprünün
+## ucunda surdaki okçuların okları önüne saplanır, döner. Süre ve çubuk aynı; yalnız geç kalan görüyordu
+func _akinci_kopar() -> void:
+	if AKINCI >= riders.size() or not is_instance_valid(riders[AKINCI]) or _donen.has(AKINCI) or Stage.fast():
+		return
+	var h := riders[AKINCI] as Horse
+	if _akin == 0:
+		if _ride_t > 4.0 and _ride_t < RIDE_TIME - 8.0 and player.global_position.z < _kopru_sonra().z + AKIN_YER:
+			_akin = 1
+			NISANCI.ses_at(h, "war_cry", -2.0, 1.0)
+	elif _akin == 1 and h.position.z - float(_at_plan(AKINCI, _ride_t)[0]) < 1.0 and player.global_position.z < _kopru_sonra().z + 1.0:
+		_akin = 2
+		_yaylim([AKINCI], AKIN_OK)
+		get_tree().create_timer(1.2, false).timeout.connect(_geri_don.bind(AKINCI))
 
 
 ## Dönüş: önce yerinde dolanır, sonra yol noktalarını izleyip karanlığa uzaklaşır; varınca durur
@@ -2076,8 +2100,11 @@ func _sure_doldu() -> void:
 		get_tree().create_timer(1.1 + 0.17 * i, false).timeout.connect(_geri_don.bind(i))
 
 
-func _yaylim() -> void:
-	_okcular_uyan(true)
+## Surdaki okçuların yaylımı atlıların önüne saplanır. hangi: riders sıraları (boş: hepsi)
+func _yaylim(hangi: Array = [], adet := 20) -> void:
+	if hangi.is_empty():
+		hangi = range(riders.size())
+		_okcular_uyan(true)
 	var kaynak: Array[Vector3] = []
 	for n in get_tree().get_nodes_in_group("sur_dongu"):
 		if is_ancestor_of(n) and n.get_parent() is Node3D:
@@ -2085,8 +2112,8 @@ func _yaylim() -> void:
 	if kaynak.is_empty() or riders.is_empty():
 		return
 	Audio.sfx("war_cry", -12.0, 0.9)
-	for k in 20:
-		var i := k % riders.size()
+	for k in adet:
+		var i: int = hangi[k % hangi.size()]
 		if (i == CAPTOR and _taken) or not is_instance_valid(riders[i]):
 			continue
 		var h := riders[i].global_position + Vector3(randf_range(-1.9, 1.9), 0, randf_range(-3.6, -1.3))
