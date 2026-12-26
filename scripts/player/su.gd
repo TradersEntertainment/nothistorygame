@@ -17,6 +17,7 @@ const AYAR := {
 	"hiz": 0.62,                 # yürüyüş hızının çarpanı (≈2 m/sn; Shift ≈3,2)
 	"akinti": Vector3.ZERO,      # m/sn
 	"dalis": true,
+	"is": false,                 # yüzerken etkileşim (E) kapalıdır: elleri kulaçta; suda iş isteyen bölüm true verir
 	"cikis": [],                 # kuru noktalar (dünya) dizisi ya da onu veren Callable; boş: en son bastığı kuru yer
 	"menzil": 0.0,               # girdiği yerden bu kadar açılanı akıntı geri iter (0: sınırsız)
 	"kendi": true,               # false: suya girişi başkası anlar ve basla() der (WorldWalk)
@@ -81,7 +82,8 @@ func _physics_process(d: float) -> void:
 		return
 	if yuzuyor:
 		if _p.pinned or not _p.floating:      # sahne oyuncuyu aldı (kayığa çekildi)
-			_birak()
+			_birak(true)
+			cikti.emit(_p.global_position)
 			return
 		_yuz(d)
 	elif ayar["kendi"]:
@@ -151,7 +153,9 @@ func basla() -> bool:
 func _basla() -> void:
 	yuzuyor = true
 	_giris = _p.global_position
-	_eski = {"hiz": _p.speed_mult, "bekci": _p.fall_guard}
+	_eski = {"hiz": _p.speed_mult, "bekci": _p.fall_guard, "odak": _p.odak_kapali}
+	if not ayar["is"]:
+		_p.odak_kapali = true
 	var carpma := maxf(0.0, -_p.velocity.y)
 	_vy = -clampf(carpma * 0.55, 0.5, 4.5)
 	_p.velocity = Vector3.ZERO
@@ -343,7 +347,8 @@ func _nefes_cubugu() -> void:
 
 # ================================================================ sudan çıkış
 
-func _birak() -> void:
+## alindi: oyuncuyu sahne aldı (kayığa çekti, bir yere oturttu): yüzme bayrağı ve su kotu artık onundur
+func _birak(alindi := false) -> void:
 	yuzuyor = false
 	if _cubuk and _hud:
 		_hud.set_chase("", 0.0)
@@ -353,8 +358,10 @@ func _birak() -> void:
 	_altta = false
 	if not is_instance_valid(_p):
 		return
-	_p.floating = false
-	_p.su_y = INF
+	if not alindi:
+		_p.floating = false
+		_p.su_y = INF
+	_p.odak_kapali = bool(_eski.get("odak", false))
 	_p.gravity_on = true
 	_p.velocity = Vector3.ZERO
 	_p.speed_mult = float(_eski.get("hiz", 1.0))

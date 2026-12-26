@@ -12,6 +12,7 @@ const AYAR := {
 	"atil": 1.9, "atil_hiz": 6.0, "atil_sn": 0.3, "soluk": 0.9,
 	"tut": 0.85,               # bu kadar yaklaşan yakalar
 	"gor": 8.0,                # yakinlik bu uzaklıkta sıfırdır
+	"basla": 0.0,              # ilki bu kadar sonra fırlar (oyuncu nereye kaçacağını görsün)
 	"arali": 0.5,              # her biri öncekinden bu kadar sonra fırlar
 	"zemin": Callable(),       # (x, z) -> y; boş: yüksekliği değişmez
 }
@@ -26,7 +27,7 @@ static func kur(host: Node, kisiler: Array, p_ayar := {}) -> Node:
 	var n: Node = (load("res://scripts/npc/kovalayan.gd") as GDScript).new()
 	n.set("ayar", (AYAR as Dictionary).merged(p_ayar, true))
 	for i in kisiler.size():
-		(n.get("_k") as Array).append({"kisi": kisiler[i], "atil": 0.0, "soluk": float(n.get("ayar")["arali"]) * i, "yon": Vector3.ZERO})
+		(n.get("_k") as Array).append({"kisi": kisiler[i], "atil": 0.0, "soluk": float(n.get("ayar")["basla"]) + float(n.get("ayar")["arali"]) * i, "yon": Vector3.ZERO})
 	n.name = "Kovalayan"
 	host.add_child(n)
 	return n

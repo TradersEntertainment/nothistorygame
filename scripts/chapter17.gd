@@ -623,6 +623,10 @@ func _prologue_intro() -> void:
 			nihat.hold_item(Handover.form_model(), false, false)
 			hud.marker.hide_near = ObjectiveMarker.HIDE_NEAR
 			hud.set_objective(tr("UI_OBJ17_SOZLESME"), nihat, 1.9)
+			# Ekrana bakan oyuncunun başı bir kez kâğıdı uzatana döner (yirmi saniye tahtaya bakılıyordu)
+			var yuz := nihat.global_position + Vector3(0, 1.4, 0)
+			if not Stage.fast() and (-player.camera.global_basis.z).angle_to(yuz - player.camera.global_position) > 0.5:
+				_basi_cevir(yuz, 0.9)
 			if not GameState.autotest:      # hedef göründüğü an kâğıt alınabilir (yirmi saniye E çalışmıyordu)
 				_kagit_yeri = Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
 				phase = "sozlesme"

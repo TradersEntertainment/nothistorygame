@@ -100,6 +100,28 @@ func _ivme(istenen: float, kalan: float, delta: float) -> float:
 	return maxf(_hiz, 0.0) * delta
 
 
+## Hedefe yürüyenin yolunu kapatan oyuncu bir saniye sonra omuzla usulca yana alınır (dar geçitte duran oyuncuyu sonuna dek
+## bekliyordu: Edirne'de şehzade masanın ardında 30 sn dikildi). Donuk, sabit ya da havadaki oyuncuya dokunmaz.
+var _kapali := 0
+var _yol_ver := 0.0
+var _yol_yan := 0.0
+
+func _oyuncuyu_yana_al(delta: float) -> void:
+	var pl := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	if pl == null or pl.get("frozen") or pl.get("pinned") or pl.get("floating") or not pl.is_on_floor():
+		return
+	var to := (_target - person.global_position) * Vector3(1, 0, 1)
+	var d := (pl.global_position - person.global_position) * Vector3(1, 0, 1)
+	if to.length() < 0.1 or d.length() > 1.6:
+		return
+	var yan := Vector3(-to.z, 0, to.x).normalized()
+	if _yol_yan == 0.0:
+		_yol_yan = 1.0 if d.dot(yan) >= 0.0 else -1.0
+	var carp := pl.move_and_collide(yan * _yol_yan * 1.4 * delta)
+	if carp != null and carp.get_travel().length() < 0.4 * delta:
+		_yol_yan = -_yol_yan      # o yan duvar: öbür yana
+
+
 func _arrive() -> void:
 	arrived.emit()
 	queue_free()
@@ -117,6 +139,9 @@ func _physics_process(delta: float) -> void:
 		if not _has and _wait <= 0.0:
 			_target = _goal       # yana çekildikten / bekledikten sonra asıl hedefe döner
 			_has = true
+	if _yol_ver > 0.0:
+		_yol_ver -= delta
+		_oyuncuyu_yana_al(delta)
 	if _wait > 0.0:
 		_wait -= delta
 		_hiz = maxf(_hiz - YAVASLAMA * delta, 0.0)
@@ -196,7 +221,13 @@ func _physics_process(delta: float) -> void:
 			_wait = 0.4          # tam karşıda biri var: geri geri yürümez, bir an bekler
 			if by_player:
 				_has = false     # oyuncu yolda duruyor: başka yere yürür (sonsuza dek beklemez)
+				if _goal != Vector3.INF:
+					_kapali += 1
+					if _kapali >= 3:
+						_yol_ver = 0.5
 			return
+	elif _kapali > 0:
+		_kapali = 0
 	if _goal != Vector3.INF and space_owner != null:
 		# Tek hedefe yürüyen (yolu önceden denetlenmemiş): sütun, sandık, kürsü önüne çıkarsa yanından dolanır
 		var od := _open_dir(here, dir, step)

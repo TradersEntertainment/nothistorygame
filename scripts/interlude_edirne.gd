@@ -64,11 +64,13 @@ const PATH_TO_DERS := [Vector3(0.6, 0.0, 7.0), Vector3(0.6, 0.0, 10.92), Vector3
 	Vector3(0.6, 0.3, 11.58), EdirnePalace.MEHMED_DERS]
 ## Kütüphanede masanın güneyinden dolaşılır (masa pencerenin önünde, şehzade masa ile pencere arasında durur)
 const LIB_AROUND := Vector3(17.4, 0.3, -0.5)
+const LIB_KUZEY := Vector3(17.4, 0.3, 2.5)
 const PATH_TO_LIB := [Vector3(0.6, 0.3, 11.58), Vector3(0.6, 0.15, 11.42), Vector3(0.6, 0.15, 11.08), Vector3(0.6, 0.0, 10.92),
 	Vector3(5.5, 0.0, 9.8), Vector3(10.8, 0.0, 6.0), Vector3(12.42, 0.0, 1.0), Vector3(12.58, 0.15, 1.0), Vector3(12.92, 0.15, 1.0),
 	Vector3(13.08, 0.3, 1.0), Vector3(14.6, 0.3, -0.5), LIB_AROUND, EdirnePalace.MEHMED_LIB]
 const PATH_TO_AVLU := [LIB_AROUND, Vector3(14.6, 0.3, -0.5), Vector3(13.08, 0.3, 1.0), Vector3(12.92, 0.15, 1.0), Vector3(12.58, 0.15, 1.0),
 	Vector3(12.42, 0.0, 1.0), Vector3(6.5, 0.0, -3.8), Vector3(-5.0, 0.0, -3.8), Vector3(-10.0, 0.0, -3.2), EdirnePalace.MEHMED_AVLU]
+const KACIS_PAYI := 1.5      # sn: "Tutun şunu!" ile muhafızların fırlaması arası
 const HAVUZ_GUNEY := Vector3(1.2, 0.0, -3.8)       # havuzun güneyindeki yol
 const SHELF_STAND := EdirnePalace.SHELF_STAND       # güney rafının önü (İskendernâme'ye uzanılır)
 const ASTRO_TOLGA := Vector3(17.6, 0.3, -0.35)       # oyuncu usturlabı buradan çevirir
@@ -1231,7 +1233,12 @@ func _library() -> void:
 	palace.notebook.visible = true
 	# Bahçeye çıkarken anlatır: şiiri yolda, "bu şehri sen alacaksın" ağaçların altında, sonrası havuzun yanından yürürken (bütün
 	# konuşma kütüphanede dikilerek dinleniyordu; sözler ve sıraları aynı)
-	await _yolda(mehmed, [PATH_TO_AVLU.slice(0, 6), [PATH_TO_AVLU[6]]], [["SPK_SEHZADE", "D17E_M_NOTE_2"]])
+	# Masanın oyuncunun durmadığı yanından dolanır
+	var cik := PATH_TO_AVLU.slice(0, 6)
+	if palace.to_local(player.global_position).z < EdirnePalace.MEHMED_LIB.z:
+		cik[0] = LIB_KUZEY
+		cik[1] = Vector3(14.6, 0.3, 2.5)
+	await _yolda(mehmed, [cik, [PATH_TO_AVLU[6]]], [["SPK_SEHZADE", "D17E_M_NOTE_2"]])
 	var keys := ["UI_C17E_FUT_TELL"]
 	var ids := ["told"]
 	if GameState.has_item("book"):
@@ -1425,6 +1432,7 @@ func _hostages() -> void:
 			vlad.set_activity("whittle")
 			_birak()
 			await _beat(1.4)
+			_gelsinler()
 			await _serbest(vlad, [["SPK_VLAD", "D17E_V_NONE", func() -> void: vlad.look_target = player], ["SPK_TOLGA", "D17E_T_NONE_2"]], 6.5)
 			_vlad_brood()
 			await _snap("30_none", 0.4, vlad, 0.9)
@@ -1539,6 +1547,7 @@ func _kebab() -> void:
 	var vlad_home := vlad.global_position
 	await _step_to(vlad, mine.global_position)          # mangalın başına gelip alır (şiş 2,7 m uçuyordu)
 	await vlad.receive_item(held, mine.global_position, false, false)
+	_turn(vlad_home + Vector3(0, 1.35, 0), 0.8)          # bakış mangaldan kalkar, sözler boyunca yerde kalmasın
 	_step_to(vlad, vlad_home, false)
 	_birak()
 	vlad.emote("sniff")
@@ -1557,6 +1566,7 @@ func _kebab() -> void:
 	await mehmed.receive_item(his, skewers[2].global_position, false, false)
 	_step_to(mehmed, mehmed_home, false)
 	mehmed.emote("eat")
+	_gelsinler()
 	await _serbest(vlad, [["SPK_SEHZADE", "D17E_M_KEB"], ["SPK_VLAD", "D17E_V_KEB_2", func() -> void: vlad.look_target = player], ["SPK_TOLGA", "D17E_T_KEB_2"]], 6.5)
 	smoke.emitting = false
 
@@ -1661,6 +1671,7 @@ func _policy() -> void:
 	await _wait(0.25)
 	Audio.sfx("stamp", -4.0, 0.9)
 	Props.ball(palace, 0.028, EdirnePalace.LOG + Vector3(0.14, 0.667, 0.05), Color("a8182a"), Vector3(1.0, 0.16, 0.9), 14)
+	_gelsinler()
 	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL_3"], ["SPK_SEHZADE", "D17E_M_POL", func() -> void: mehmed.emote("facepalm")]], 6.5)
 
 
@@ -1697,6 +1708,7 @@ func _legend() -> void:
 		Props.box(palace, Vector3(0.006, 0.05, 0.004), EdirnePalace.LOG + Vector3(-0.12 + k * 0.05, 0.5, 0.245), Color("3a2a1a"),
 			Vector3(0, 0, -12 + k * 10))
 		await _beat(0.35)
+	_gelsinler()
 	await _serbest(vlad, [["SPK_VLAD", "D17E_V_LEG_2"]], 6.5)
 	radu.look_target = vlad
 	radu.set_activity("")         # saklandığı yerden kalkar, sevinçle sıçrar
@@ -1802,23 +1814,33 @@ func _bat_shadow() -> Node3D:
 
 # ================================================================ 5 kaçış
 
-func _escape() -> void:
-	# Halil Paşa ve muhafızlar kapıdan koşarak gelir; Halil parmağıyla gösterir
-	_birak()
+## Halil Paşa ve muhafızlar son söz söylenirken yola çıkar; kapıdan koşarak gelirler (eskiden söz bitince yola
+## çıkıyorlardı, oyuncu 18 sn boş avluya bakıyordu)
+var _gelen: Array[Run] = []
+
+
+func _gelsinler() -> void:
+	if not _gelen.is_empty():
+		return
 	halil.visible = true
 	halil.position = GATE_IN
 	# 0.99.140: muhafızlar Halil'in iki yanında, biraz geride (Tolga'nın bakış çizgisine dik): ikincisi tam arkasındaydı, kavuğu
 	# Halil'in sarığıyla birleşiyor, mızrağı omzundan çıkıyordu (17e karesi)
 	var spots := [EdirnePalace.TOLGA_AVLU + Vector3(1.85, 0, -5.45), EdirnePalace.TOLGA_AVLU + Vector3(3.75, 0, -3.65)]
-	var runs: Array[Run] = []
 	for i in guards.size():
 		guards[i].set_meta("no_audit", true)
 		# Önce kuzeye (gül tarhlarının arasından değil, yanından), sonra avluya
 		var gp := palace.to_local(guards[i].global_position)
-		runs.append(_walk_bg(guards[i], [Vector3(gp.x, 0.0, -12.6), spots[i]], 3.4))
-	await _walk(halil, [EdirnePalace.TOLGA_AVLU + Vector3(2.2, 0, -3.9)], 3.0)      # G32 çınarı (-8, -6): bir metre batıda
-	for r in runs:
-		await _until(r, 8.0)
+		_gelen.append(_walk_bg(guards[i], [Vector3(gp.x, 0.0, -12.6), spots[i]], 3.4))
+	_gelen.append(_walk_bg(halil, [EdirnePalace.TOLGA_AVLU + Vector3(2.2, 0, -3.9)], 3.0))      # G32 çınarı (-8, -6): bir metre batıda
+
+
+func _escape() -> void:
+	# Halil parmağıyla gösterir
+	_birak()
+	_gelsinler()
+	for r in _gelen:
+		await _until(r, 12.0)
 	player.frozen = true
 	halil.face_toward(player.global_position)
 	for g in guards:
@@ -1834,7 +1856,6 @@ func _escape() -> void:
 	Audio.music("chase")
 	var pool_at := _p(EdirnePalace.POOL)
 	var caught := [false]
-	var suda := [false]
 	if GameState.autotest and not GameState.pace:
 		await hud.say("SPK_TOLGA", "D17E_T_SPY")
 		mehmed.emote("point")
@@ -1843,14 +1864,14 @@ func _escape() -> void:
 		await _wait(0.2)
 	else:
 		# "Tutun şunu!" der demez atılırlar; Tolga'nın sözü ve "Havuza!" koşarken duyulur (iki söz boyunca kimse kıpırdamıyordu)
+		# Hedef ve havuzun işareti oyuncu serbest kaldığı anda çıkar, muhafızlar KACIS_PAYI sonra fırlar (hedef sözün sonunda geliyordu;
+		# yerinde duran 1,2 sn'de, nereye kaçacağını görmeden yakalanıyordu)
+		hud.set_objective(tr("UI_OBJ17E_POOL"), pool_at + Vector3(0, 0.8, 0))
 		player.frozen = false
 		hud.set_chase(tr("UI_CHASE17E"), 0.0)
-		hud.say_chain([["SPK_TOLGA", "D17E_T_SPY"], [run_line[0], run_line[1], func() -> void:
-			mehmed.emote("point")
-			if not suda[0]:
-				hud.set_objective(tr("UI_OBJ17E_POOL"), pool_at + Vector3(0, 0.8, 0))]])
+		hud.say_chain([["SPK_TOLGA", "D17E_T_SPY"], [run_line[0], run_line[1], func() -> void: mehmed.emote("point")]])
 		var bot: Array = [Vector3(-10.0, 0, -4.0), Vector3(-5.0, 0, -3.6), Vector3(-3.0, 0, -2.0)]
-		var kov := Kovalayan.kur(self, guards, {"kes": pool_at})
+		var kov := Kovalayan.kur(self, guards, {"kes": pool_at, "basla": KACIS_PAYI})
 		kov.connect("yakaladi", func(_kim: Node3D) -> void: caught[0] = true)
 		var t := 0.0
 		while t < 40.0:
@@ -1862,13 +1883,12 @@ func _escape() -> void:
 			var lp := palace.to_local(player.global_position)
 			if absf(lp.x) < EdirnePalace.POOL_SIZE.x * 0.5 + 0.6 and absf(lp.z) < EdirnePalace.POOL_SIZE.y * 0.5 + 0.6:
 				break
-			if GameState.autotest and not bot.is_empty() and not _bot_adim(_p(bot[0]), 0.4, 4.6):
+			if GameState.autotest and t > 2.0 and not bot.is_empty() and not _bot_adim(_p(bot[0]), 0.4, 4.6):
 				bot.pop_front()
 			hud.set_chase(tr("UI_CHASE17E"), float(kov.get("yakinlik")))
 			if caught[0]:
 				break
 		kov.call("dur")
-		suda[0] = true
 		hud.set_objective("")
 		hud.set_chase("", 0.0)
 		player.frozen = true
