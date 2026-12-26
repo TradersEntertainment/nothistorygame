@@ -1175,6 +1175,8 @@ func _throw(zorla := false) -> void:
 	var lead := player.velocity * 0.9
 	lead.y = 0.0
 	var target := player.global_position + lead
+	if not zorla and _throws % 2 == 0:
+		target.x += 1.9            # sık atışın yarısı önünü keser: düz yürüyeni bulmaz, darbe sayısı eskisi kadar kalır
 	if zorla:
 		target += Vector3(1.3, 0, -1.3 if target.z > -1.5 else 1.3)
 		if _kapida():      # duran oyuncunun baktığı yere, altyazı kutusunun üstünde kalacak uzaklığa: halkayı ve tavuğu görür
@@ -1285,6 +1287,14 @@ var _engeller: Array[Rect2] = []      # rıhtımdaki siperlerin yeri (x, z)
 ## iki sandık, sonra sur dibinde ters çevrilmiş kayık. Geçiş ikisinde de 1,5 m, hep açık.
 func _rihtim_engelleri() -> void:
 	var y := SeaWalls.QUAY_Y
+	# Zincirin rıhtımdaki bağı: düz silindirdi. Yontulmuş kalın baba, belinde halat sargısı
+	for n: Node in walls.get_children():
+		if n is MeshInstance3D and (n as Node3D).position.distance_to(SeaWalls.CHAIN_END + Vector3(0.9, 0.0, -0.4)) < 0.05:
+			(n as Node3D).visible = false
+	var baba := SeaWalls.CHAIN_END + Vector3(0.75, -1.6, -0.4)
+	Mutfak.direkler(walls, [[baba, baba + Vector3(0.03, 2.35, 0.02), 0.2], [baba + Vector3(0.62, 0, 0.1), baba + Vector3(0.6, 2.05, 0.08), 0.15]], Color("5a4632"), 41)
+	for k in 4:
+		Stage.rope_coil(walls, baba + Vector3(0.02, 1.86 + k * 0.05, 0.01), 0.225, 1.0, 0.026)
 	Mutfak.sandik(walls, Vector3(4.75, y, -1.16), Vector3(0.78, 0.7, 0.7), 6.0)
 	var ust := Mutfak.sandik(walls, Vector3(4.7, y, -0.42), Vector3(0.8, 0.72, 0.7), -4.0)
 	Mutfak.kati(walls, Vector3(0.8, 1.2, 1.55), Vector3(4.72, y + 0.6, -0.78))      # üstüne sıçranıp geçilmesin

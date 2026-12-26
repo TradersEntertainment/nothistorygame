@@ -24,6 +24,8 @@ const SPEAKERS := {"kadri": "SPK_KADRI", "lutfi": "SPK_LUTFI", "urban": "SPK_URB
 const RESULT := {"kadri": "9.1", "urban": "9.2", "pasha": "9.3", "lutfi": "9.4", "theodoros": "9.5", "miner": "9.7"}
 ## Oynanabilir dal bölümleri (diğerleri "yakında")
 const YOL := preload("res://scripts/acikdunya/yol.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Towel := preload("res://scripts/chapter8y_towel.gd")
 const NEXT_SCENE := {"9.1": "res://scenes/chapter10z.tscn", "9.2": "res://scenes/chapter10b.tscn", "9.3": "res://scenes/chapter10g.tscn", "9.4": "res://scenes/chapter10h.tscn", "9.5": "res://scenes/chapter10a.tscn", "9.7": "res://scenes/chapter10l.tscn", "9.6": "res://scenes/chapter10.tscn"}
 
 var day: CampDay
@@ -158,7 +160,14 @@ func _build_extras() -> void:
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
 	huseyin.position = GATE_POS + Vector3(1.05, gy, -0.4)
 	add_child(huseyin)
+	for m: Soldier in [hasan, huseyin]:
+		m.equip("spear")          # padişahın kapısındaki onur muhafızının eli boştu
 	Props.interactable(self, "guards", Vector3(4.6, 2.2, 1.4), GATE_POS + Vector3(0, gy + 1.1, 0))
+	_toren_kaftani(GATE_POS + Vector3(2.75, _ground_y(GATE_POS.z + 0.55), 0.55))
+	# Ara Bölüm'ün havlusu: Tolga'nın pazarın girişinde fıçıya dayadığı yerde durur
+	if _byz and GameState.flags.get("ch8y_done", false):
+		var hv := Towel.DAYAK_AT
+		Towel.dayali(self, Vector3(hv.x, CampDay.height(hv.x, hv.z), hv.z), int(GameState.flags.get("ch8y_delik", 0)))
 	# Çandarlı Halil Paşa: pazarın arkasında, kılık değiştirmiş (ama sarığı fazla büyük)
 	if "pasha" in _offers:
 		pasha = Person.new({"face": "candarli", "coat": Color("3a4a3a"), "pants": Color("2a2a24"), "hat": "vizier", "beard": true, "mustache": true,
@@ -188,7 +197,11 @@ func _build_extras() -> void:
 		theodoros.look_target = player
 		add_child(theodoros)
 		theodoros.equip("flag", Color("f4f1ea"))
-		Props.interactable(self, "theodoros", Vector3(1.2, 2.0, 1.2), THEO_POS + Vector3(0, 1.0, 0))
+		_theo_elleri()
+		Props.interactable(theodoros, "theodoros", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
+		if not GameState.autotest and GameState.shots_dir == "":
+			theodoros.visible = false      # surlardan sonra gelir, Tolga'ya arkasından yetişir (_theo_kosar)
+			theodoros.position = THEO_POS + Vector3(0, 0, 30.0)
 	# Lağımcı Dragan: toprak içinde, elinde kazma; yanında bir lağım ağzı
 	if "miner" in _offers:
 		miner = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
@@ -199,22 +212,7 @@ func _build_extras() -> void:
 		miner.look_target = player
 		add_child(miner)
 		miner.equip("pick")
-		# Lağımcının sağında: solunda Urban'ın fırınının körüğü ağzın önünü kapatıyordu
-		var mouth := MINER_POS + Vector3(2.1, _ground_y(MINER_POS.z), -1.7)
-		# Lağım ağzı, dikmeler ve hafriyat yığını katı (içlerinden yürünüyordu)
-		# Ağız bir toprak yamacına açılır: arkada hafriyat tepesi, önde içe doğru kararan oyuk (dikili siyah levha gibiydi)
-		var tepe := Props.ball(self, 1.0, mouth + Vector3(0, 0.2, -1.9), Color("6a5438"), Vector3(2.4, 1.9, 1.8), 8)
-		tepe.visible = false
-		Props.make_solid(tepe)
-		_hafriyat(self, mouth + Vector3(0.1, 0, -2.3), Vector3(4.3, 2.55, 2.9), 31)
-		var kara := Props.box(self, Vector3(1.75, 1.95, 0.1), mouth + Vector3(0, 0.9, -0.25), Color("060504"))
-		kara.material_override = Props.mat(Color("060504"), 0.0, false, "", false)
-		Props.make_solid(kara)
-		_lagim_agzi(mouth)
-		# Çıkan toprak ağzın öbür yanında, küfesiyle (yığın lağımcının bacaklarına kadar geliyordu)
-		_hafriyat(self, mouth + Vector3(2.1, 0, 1.25), Vector3(1.25, 0.55, 0.95), 9)
-		preload("res://scripts/level/mutfak.gd").toprak_kufe(self, mouth + Vector3(0.75, 0, 1.75), Vector3(0.55, 0.46, 0.55), 20.0)
-		preload("res://scripts/level/mutfak.gd").kati(self, Vector3(1.7, 0.5, 1.2), mouth + Vector3(2.1, 0.2, 1.25))
+		_lagimci_yeri(MINER_POS + Vector3(2.1, 0, -1.7))
 		Props.interactable(self, "miner", Vector3(1.2, 2.0, 1.2), MINER_POS + Vector3(0, _ground_y(MINER_POS.z) + 1.0, 0))
 	# Hikmet (8.4): pijamayla, pazarda, keçiden kaçıyor
 	if GameState.chapter_outcomes.get(8, "") == "8.4":
@@ -244,7 +242,7 @@ func _hikmet_flee() -> void:
 	var i := 0
 	while is_instance_valid(hikmet_npc):
 		await get_tree().create_timer(randf_range(3.5, 6.0), false).timeout
-		if not is_instance_valid(hikmet_npc) or phase == "done" or _keci_kovuldu:
+		if not is_instance_valid(hikmet_npc) or phase == "done" or _keci_kovuldu or _hikmet_gitti:
 			return
 		if hikmet_npc.talking or _cur_npc == "hikmet":
 			continue
@@ -306,7 +304,9 @@ func _run() -> void:
 	# Sinerji (4b'den beri peşinde, 6b'de sahnedeydi) ordugâhta yok: nereye gittiği söylenir (13/16'da ordugâhta yeniden çıkar)
 	if _byz and GameState.flags.get("sinerji", false):
 		await _t("D9_T_SINERJI")
-	await _radio()
+	var burada: bool = GameState.chapter_outcomes.get(8, "") == "8.4"
+	if burada:
+		await _radio()      # Hikmet zaten pazarda, "çok yakından" seslenir
 	phase = "free"
 	Lore.scatter(self, "9")
 	player.frozen = false
@@ -323,12 +323,47 @@ func _run() -> void:
 	if GameState.autotest:
 		while hud.chain_busy():
 			await get_tree().process_frame
+		if not burada:
+			await _radio()
+		_radyo_bitti = true
 		await _auto()
+	elif burada:
+		_radyo_bitti = true
+		_theo_kosar()
+	else:
+		_radyo_calar()
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:
 		await get_tree().process_frame
+	if not _radyo_bitti:      # teklifi telsizden önce kabul eden de Hikmet'i duyar
+		_radyo_bitti = true
+		await _radio()
+		await hud.soz_bitsin()
 	await _end_chapter()
+
+
+## Telsiz Tolga'nın sabah sözlerinden SONRA çalar: "herkes bana teklif edecek" demeden Hikmet'e "teklif yağıyor" diyordu.
+## Oyuncu yürürken gelir; biriyle konuşuyorsa konuşma bitince çalar
+var _radyo_bitti := false
+
+
+func _radyo_calar() -> void:
+	await _wait(0.8)
+	while is_inside_tree() and (_busy or hud.chain_busy() or hud.is_talking()) and _outcome == "":
+		await get_tree().process_frame
+	if not is_inside_tree() or _outcome != "" or _radyo_bitti:
+		return
+	_radyo_bitti = true
+	_busy = true
+	hud.set_prompt("")
+	await _radio()
+	player.frozen = false
+	phase = "free"
+	_busy = false
+	_update_objective()
+	_on_focus(player.focus_id)
+	_theo_kosar()
 
 
 ## Hikmet'in telsiz çağrısı: Bölüm 8'in sonucuna göre. 8.4'te Hikmet zaten burada.
@@ -343,7 +378,12 @@ func _radio() -> void:
 	if GameState.telsiz_bag <= 0:
 		await _t("D9_T_RADIO_DEAD")
 		return
-	await _say("SPK_HIKMET", "D9_H_CALL")
+	# Kumanda elde: eldeki eşya (küp, telefon) cebe girer, söz bitince geri gelir
+	var elde := player.held
+	player.select_item(0, false)
+	player.radio_listen(90.0)
+	await hud.soz_akisi([["SPK_HIKMET", "D9_H_CALL"]])
+	player.frozen = true
 	var c := await hud.choose(["UI_CH6_ANSWER", "UI_CH6_IGNORE"], 6.0, 0)
 	if c == 0:
 		# Teklif yoksa "herkes teklif ediyor" denmez; "sınır dışı edildim" yalnız zindan yolunda (6b.3) doğru
@@ -361,6 +401,8 @@ func _radio() -> void:
 		await _telsizde_yuru([["SPK_HIKMET", "D9_H_NO_ANSWER"]])
 		GameState.telsiz_bag = maxi(0, GameState.telsiz_bag - 1)
 	hud.set_signal(GameState.telsiz_bag)
+	player.radio_listen(0.3)
+	player.select_item(elde, false)
 
 
 ## Telsizde konuşurken yürünür (20 sn yerinde duruluyordu); kişilerle konuşmak söz bitince açılır, E bu sırada sözü geçer
@@ -390,11 +432,13 @@ func _update_objective() -> void:
 		elif _declined.has(o):
 			declined.append("✗ " + label)
 		else:
+			if o == "theodoros" and theodoros and not theodoros.visible:
+				continue      # daha yetişmedi
 			var who := String(o)
 			choices.append([func(): return _npc_node(who), label])
 	if phase == "radio":      # telsizde konuşurken kişilerle daha konuşulmaz: yalnız uzaktaki kapı gösterilir
 		choices.clear()
-	var head := tr("UI_OBJ9_GATE2")
+	var head := tr("UI_OBJ9_GATE3")
 	if _offers.is_empty():
 		head = tr("UI_OBJ9_NONE")
 	var gate := tr("FLOW_9_6").get_slice(":", tr("FLOW_9_6").get_slice_count(":") - 1).strip_edges()
@@ -467,18 +511,24 @@ func _offer(npc: String, auto: int) -> void:
 		elif npc == "kadri" and not GameState.flags.get("leblebi_given", false):
 			# Ocağı yaktığını görmediyse (mutfak yolu) bulaşığı bitiren olarak anılır
 			o2 += "_FIRE" if GameState.showed("kadri", "lighter") else "_KITCHEN"
-		await _say(spk, o1)
-		await _t("D9_T_%s_Q" % up)
-		await _say(spk, o2)
+		# İlk üç söz oyuncu serbestken akar (kişinin çevresinde gezer, işine bakar); uzaklaşırsa bekler
+		var kisi := _npc_node(npc)
+		player.frozen = false
+		await hud.soz_akisi([[spk, o1], ["SPK_TOLGA", "D9_T_%s_Q" % up], [spk, o2]], {"konusan": kisi, "menzil": 5.5})
+		player.frozen = true
+		if kisi and not GameState.autotest:
+			await Stage.walk_player(player, kisi.global_position, 2.2, kisi.global_position + Vector3(0, 1.45, 0))
+			player.frozen = true
 		if not _trial.has(npc):
 			# Urban'ın hesap denemesi telefonla: telefon çantada değilse (1. bölümde alınmadıysa) Tolga kafadan hesaplar
 			var noph := npc == "urban" and not GameState.has_item("phone")
 			var sfx := "_NOPH" if noph else ""
 			# "Senin cin kutun hesap yapıyor": yalnız Urban telefonu gördüyse
 			await _say(spk, "D9_%s_TRIAL%s" % [up, "_NOPH" if npc == "urban" and (noph or not GameState.showed("urban", "phone")) else sfx])
-			if npc == "miner":
-				await _toprak_dinle()
-			var t := await hud.choose(["UI_CH9_%s_T1%s" % [up, sfx], "UI_CH9_%s_T2%s" % [up, sfx], "UI_CH9_%s_T3%s" % [up, sfx]], 0.0, 1)
+			var cevap := ["UI_CH9_%s_T1%s" % [up, sfx], "UI_CH9_%s_T2%s" % [up, sfx], "UI_CH9_%s_T3%s" % [up, sfx]]
+			if npc == "miner" and not await _toprak_dinle():
+				cevap.pop_back()      # kazma sesini bulamayan "kazma sesi" diyemez
+			var t := await hud.choose(cevap, 0.0, 1)
 			t = clampi(t, 0, 2)
 			_trial[npc] = t
 			GameState.flags["ch9_trial_" + npc] = t
@@ -492,7 +542,8 @@ func _offer(npc: String, auto: int) -> void:
 		await _say(spk, "D9_%s_YES" % up)
 		await _accept_action(npc)
 		if npc != "urban" or GameState.has_item("phone"):      # "hesap makinesi %1'de": telefonu olmayan söylemez
-			await _t("D9_T_%s_YES" % up)
+			player.frozen = false      # kararın sözü yürürken söylenir
+			await hud.soz_akisi([["SPK_TOLGA", "D9_T_%s_YES" % up]])
 		_set_outcome(RESULT[npc])
 	else:
 		_declined[npc] = true
@@ -573,17 +624,20 @@ func _theodoros(auto: int) -> void:
 			await _t("D9_T_THEO_OPEN")
 			GameState.flags["theo_closed"] = true      # kapıda "formum hâlâ açık" denmez
 		else:
-			await _say("SPK_THEODOROS", "D9_THEO_1")
+			if not _theo_ilk:
+				await _say("SPK_THEODOROS", "D9_THEO_1")
 			await _t("D9_T_THEO_2")
-			player.hand_gesture("write")
+			_theo_imza()
 			await _say("SPK_THEODOROS", "D9_THEO_3")
 		_theo_gider()
 		return
 	if _declined.has("theodoros"):
 		await _say("SPK_THEODOROS", "D9_THEO_AGAIN")
 	else:
-		await _say("SPK_THEODOROS", "D9_THEO_1")
+		if not _theo_ilk:
+			await _say("SPK_THEODOROS", "D9_THEO_1")
 		await _t("D9_T_THEO_2")
+		_theo_imza()
 		await _say("SPK_THEODOROS", "D9_THEO_3")
 		await _t("D9_T_THEO_4")
 		await _say("SPK_THEODOROS", "D9_THEO_5")
@@ -607,7 +661,7 @@ func _theodoros(auto: int) -> void:
 
 ## Formunu kapattı: beyaz bayrağıyla geldiği yoldan şehre döner
 func _theo_gider() -> void:
-	var e := get_node_or_null("Interact_theodoros")
+	var e := theodoros.get_node_or_null("Interact_theodoros")
 	if e:
 		e.queue_free()
 	var t := theodoros
@@ -618,12 +672,14 @@ func _theo_gider() -> void:
 
 ## "Önce kulak. Toprağa kulak ver": E basılı tutulunca çömelir, kulağını dayar; karşı lağımın kazması gerçek yönünden,
 ## derinden gelir. O yöne dönünce ses açılır, dinleme biter. Ne duyduğunu sonra oyuncu söyler.
-func _toprak_dinle() -> void:
+## Döner: ses bulundu mu
+func _toprak_dinle() -> bool:
 	if _instant() or GameState.shots_dir != "":
-		return
+		return true
 	var kaynak := Node3D.new()
 	add_child(kaynak)
-	kaynak.global_position = player.global_position + (-player.global_basis.z).rotated(Vector3.UP, 1.9) * 7.0 + Vector3(0, -1.0, 0)
+	# Karşı lağım surun altında: ses şehir yönünden (+z), uzaktan ve boğuk gelir
+	kaynak.global_position = player.global_position + Vector3(2.5, -1.2, 13.0)
 	hud.set_qte(GameState.tr_pad("UI_QTE9_EAR"))
 	var k := 0.0          # kulak ne kadar yerde
 	var bulundu := 0.0
@@ -650,7 +706,7 @@ func _toprak_dinle() -> void:
 			vur -= dt
 			if vur <= 0.0:
 				vur = 0.62
-				Audio.sfx_at("pick_tap", kaynak, lerpf(-16.0, -3.0, maxf(don, 0.0)), 0.62)
+				Audio.sfx_at("pick_tap", kaynak, lerpf(-14.0, 0.0, maxf(don, 0.0)), 0.5)
 			bulundu = bulundu + dt if don > 0.93 else maxf(0.0, bulundu - dt)
 	kaynak.queue_free()
 	hud.set_qte("")
@@ -662,6 +718,7 @@ func _toprak_dinle() -> void:
 	await tw.finished
 	if miner:
 		player.face(miner.global_position + Vector3(0, 1.45, 0))
+	return bulundu >= 1.6
 
 
 ## Bir teklifi kabul etmek hikâyeyi başka bir dala sokar: oyuncu bilerek seçsin.
@@ -676,7 +733,11 @@ func _gate(auto: int) -> void:
 	else:
 		_gate_seen = true
 		await _say("SPK_HASAN", "D9_G_1")
+		if is_instance_valid(_kaftan):
+			huseyin.look_target = _kaftan
+			huseyin.emote("point")
 		await _say("SPK_HUSEYIN", "D9_G_2")
+		huseyin.look_target = player
 	await _cube_back()
 	await _thermos_back()
 	var open := 0
@@ -688,7 +749,8 @@ func _gate(auto: int) -> void:
 	var pick := 0 if auto < 0 else auto
 	if GameState.autotest and not GameState.autotest_variant in ["none", "fatih", "cell", "next"]:
 		pick = 1
-	var c := await hud.choose(["UI_CH9_WAIT_GATE", "UI_CH9_NOT_YET"], 0.0, pick)
+	# Huzura bugün çıkılmaz ("Sultan yarın kabul ediyor"): seçenek ne olacağını söyler
+	var c := await hud.choose(["UI_CH9_WAIT_GATE2" if open > 0 else "UI_CH9_WAIT_GATE3", "UI_CH9_NOT_YET"], 0.0, pick)
 	if c != 0:
 		await _say("SPK_HUSEYIN", "D9_G_LATER")
 		return
@@ -709,6 +771,7 @@ func _cube_back() -> void:
 	if GameState.given_to("cube") != "guards":
 		return
 	GameState.flags["cube_one_face"] = true                        # model bundan sonra bir yüzü tamam (EsyaModel.kup)
+	var mz := _mizrak_dik(huseyin)
 	huseyin.rig.hold_item(_item_model("cube"), false, false)       # küp Hüseyin'in elinde, "Al, kutun"
 	await _say("SPK_HUSEYIN", "D9_HU_CUBE_BACK")
 	await _say("SPK_HASAN", "D9_HA_CUBE_BACK")
@@ -718,6 +781,7 @@ func _cube_back() -> void:
 	else:
 		await _t("D9_T_CUBE_KEEP")
 		huseyin.rig.release_item()
+	_mizrak_al(huseyin, mz)
 
 
 ## 4a'da çay molası verdiren termos ikizlerde kaldı (7'de "Bize termos vermedi" derken arkalarında parlıyordu): kapıda
@@ -725,6 +789,7 @@ func _cube_back() -> void:
 func _thermos_back() -> void:
 	if GameState.given_to("thermos") != "guards":
 		return
+	var mz := _mizrak_dik(hasan)
 	hasan.rig.hold_item(_item_model("thermos"), false, false)          # "Al, sihirli testin"
 	await _say("SPK_HASAN", "D9_HA_THERMOS_BACK")
 	await _say("SPK_HUSEYIN", "D9_HU_THERMOS_BACK")
@@ -738,6 +803,7 @@ func _thermos_back() -> void:
 	else:
 		await _t("D9_T_THERMOS_KEEP")
 		hasan.rig.release_item()
+	_mizrak_al(hasan, mz)
 
 
 func _hikmet() -> void:
@@ -748,6 +814,11 @@ func _hikmet() -> void:
 		await _say("SPK_HIKMET", "D9_H2_AGAIN")
 		return
 	GameState.flags["ch9_met_hikmet"] = true
+	if _keci_kovuldu:      # tanışmadan kovulan keçi peşini bırakmamış ("Önce şu keçiden kurtulalım")
+		_keci_kovuldu = false
+		day.goat.chase = null
+		day.goat.follow = hikmet_npc
+		_hikmet_flee()
 	await _t("D9_T_H2_1")
 	await _say("SPK_HIKMET", "D9_H2_2")
 	await _t("D9_T_H2_3")
@@ -759,6 +830,35 @@ func _hikmet() -> void:
 	await _say("SPK_HIKMET", "D9_H2_GUN2")
 	await _t("D9_T_H2_5")
 	await _say("SPK_HIKMET", "D9_H2_6")
+	_hikmet_gider()
+
+
+## Tanıştıktan sonra Hikmet keçiyi peşine takıp Urban'ın ocağına yürür (yerinden kıpırdamıyordu); gidişini bölüm sonunda
+## telsizden söyler. Yeniden yanına gelen oyuncuyla konuşur, o zaman bekler
+var _hikmet_gitti := false
+
+
+func _hikmet_gider() -> void:
+	if GameState.autotest:
+		return
+	while is_instance_valid(hikmet_npc) and (_busy or hikmet_npc.global_position.distance_to(player.global_position) < 9.0):
+		await get_tree().process_frame
+	if not is_instance_valid(hikmet_npc) or phase == "done":
+		return
+	_hikmet_gitti = true
+	var e := hikmet_npc.get_node_or_null("Interact_hikmet")
+	if e:
+		e.queue_free()
+	if _kacis_tw and _kacis_tw.is_valid():
+		_kacis_tw.kill()
+	hikmet_npc.look_target = null
+	var gy := func(ax: float, az: float) -> float: return CampDay.height(ax, az)
+	var hedef := day.urban.global_position + Vector3(2.4, 0, 1.6)
+	for q: Vector3 in [Vector3(-2.2, 0, 6.0), Vector3(-2.2, 0, hedef.z + 5.0), hedef]:
+		if is_instance_valid(hikmet_npc):
+			await Stage.walk_on_ground(hikmet_npc, q, gy, 1.7)
+	if is_instance_valid(hikmet_npc):
+		Stage.face(hikmet_npc, day.urban.global_position)
 
 
 ## Otomatik test: konuşulacak kişinin önünde, onu açıkça gören (arada duvar ya da görünür ağ olmayan) bir nokta.
@@ -855,8 +955,14 @@ func _end_chapter() -> void:
 	GameState.set_outcome(9, _outcome)
 	# 8.4: Hikmet pazarda kalıyordu, 10*'da telsizden "Urban'ın atölyesindeyim" diyor: gidişi burada söylenir
 	if is_instance_valid(hikmet_npc) and GameState.chapter_outcomes.get(8, "") == "8.4":
-		hikmet_npc.look_target = player
+		# Uzaktaysa söz telsizden gelir (60 m öteden yüz yüze konuşur gibi duyuluyordu)
+		if hikmet_npc.global_position.distance_to(player.global_position) > 9.0:
+			hikmet_npc.visible = false
+			Audio.sfx("radio_beep", -8.0)
+		else:
+			hikmet_npc.look_target = player
 		await hud.say("SPK_HIKMET", "D9_H2_URBAN")
+		hikmet_npc.visible = true
 	if not YOL.satir_var(scene_file_path, _outcome):      # iş aynı ordugâhtaysa ekran kararmaz, oyuncu serbest kalır
 		await _farewell()
 	await hud.fade_to(1.0, 0.8)
@@ -1013,9 +1119,9 @@ func _trial_action(npc: String, t: int) -> void:
 				Audio.sfx("ui_select", -14.0, 1.3)      # tuşlara basılır; üçüncüde telefon kapanır (ses yok)
 			await _wait(0.9)
 		"miner":
-			player.duck(0.75, 1.8)          # çömelip kulağını toprağa verir
-			player.hand_gesture("ear")
-			await _wait(1.2)
+			if _instant():      # kulağını az önce dayadı (_toprak_dinle): cevapta yeniden çömelmez
+				player.duck(0.75, 1.8)
+				await _wait(1.2)
 		"lutfi":
 			player.duck(0.25, 0.9)          # selamla birlikte hafif eğilme
 			await _wait(0.6)
@@ -1030,91 +1136,189 @@ func _accept_action(npc: String) -> void:
 		await _take_from(day.kadri, _apron_model(), "apron")
 
 
-## Kürekle atılmış toprak yığını: şev açısıyla iner, eteği düzensiz yayılır, kesekler dibe yuvarlanmış. boy: yarı en, yükseklik, yarı boy
-func _hafriyat(parent: Node3D, pos: Vector3, boy: Vector3, tohum: int) -> void:
-	var mol := preload("res://scripts/level/moloz.gd")
-	var nz := FastNoiseLite.new()
-	nz.seed = tohum
-	nz.frequency = 0.55
-	var renk := Color("6e593d")
-	var yuk := func(x: float, z: float) -> float:      # x, z: birim (−1…1)
-		var a := atan2(z, x)
-		var etek := 0.86 + 0.24 * nz.get_noise_2d(cos(a) * 2.2 + 7.0, sin(a) * 2.2)
-		var u := Vector2(x, z).length() / etek
-		var h := pow(maxf(0.0, 1.0 - u), 1.12) * (1.0 - 0.18 * exp(-u * u * 40.0))
-		h += (nz.get_noise_2d(x * 5.0, z * 5.0) * 0.09 + nz.get_noise_2d(x * 15.0 + 40.0, z * 15.0) * 0.045) * smoothstep(1.05, 0.6, u)
-		return h * boy.y - 0.05 * smoothstep(0.8, 1.05, u) - 0.03
+## Lağımcıların toplanma yeri: siperin dibindeki kuyuya gidecek malzeme. Ordugâhın ortasında, surdan 330 m geride düz yere
+## açılan lağım ağzı vardı. o: yığının ortası (ordugâh yerelinde, y yok sayılır)
+func _lagimci_yeri(o: Vector3) -> void:
+	var yer := func(x: float, z: float) -> Vector3: return Vector3(o.x + x, CampDay.height(o.x + x, o.z + z), o.z + z)
+	var k := Node3D.new()
+	k.name = "LagimciYeri"
+	add_child(k)
+	# İksa dikmeleri: takozların üstünde üç sıra yontulmuş direk
+	var dr: Array = []
+	var a: Vector3 = yer.call(0.0, -0.9)
+	for x: float in [-0.9, 0.9]:
+		dr.append([a + Vector3(x, 0.06, -0.62), a + Vector3(x, 0.06, 0.62), 0.07])
+	for sira in 3:
+		for i in 6 - sira:
+			var z := (i - (5 - sira) * 0.5) * 0.2
+			var y := 0.22 + sira * 0.168
+			var kay := 0.05 * sin(i * 2.1 + sira)
+			dr.append([a + Vector3(-1.22 + kay, y, z), a + Vector3(1.2 + kay, y + 0.01, z), 0.088])
+	Mutfak.direkler(k, dr, Color("7a5c3c"), 9)
+	Mutfak.kati(self, Vector3(2.5, 0.7, 1.35), a + Vector3(0, 0.35, 0))
+	# Tavan kaplaması için tahtalar, yığının yanında yatık
+	var kl: Array = []
+	var t: Vector3 = yer.call(0.1, 0.32)
+	for i in 5:
+		kl.append([Vector3(1.9, 0.04, 0.23), t + Vector3(0.05 * (i % 2), 0.03 + 0.043 * i, 0.03 * ((i * 2) % 3)), Color("5e452c").lightened(0.05 * (i % 3))])
+	Mutfak.kalaslar(k, kl)
+	# Toprak küfeleri: biri dolu, ikisi iç içe boş
+	Mutfak.toprak_kufe(k, yer.call(1.75, -0.35), Vector3(0.55, 0.46, 0.55), 20.0)
+	Mutfak.esya(k, "esya_sepet", yer.call(1.85, 0.4), Vector3(0.52, 0.44, 0.52), 60.0)
+	Mutfak.esya(k, "esya_sepet", (yer.call(1.85, 0.4) as Vector3) + Vector3(0.01, 0.17, 0), Vector3(0.5, 0.42, 0.5), 15.0)
+	# Dikmelere dayalı kazmalar ve kürek; yanında sarılı ip merdiven
+	for i in 2:
+		var p: Vector3 = yer.call(-0.55 + i * 0.5, -0.14)
+		var kz := Node3D.new()
+		kz.position = p + Vector3(0, 0.4, 0)
+		kz.rotation = Vector3(deg_to_rad(-19.0), 0.2 - 0.35 * i, 0)
+		k.add_child(kz)
+		Mutfak.direkler(kz, [[Vector3(0, -0.42, 0), Vector3(0, 0.45, 0), 0.02]], Color("6a4a2c"), 21 + i)
+		Mutfak.direkler(kz, [[Vector3(0, 0.4, 0), Vector3(-0.27, 0.33, 0), 0.024, 0.12, Color("4a4a50")], [Vector3(0, 0.4, 0), Vector3(0.25, 0.34, 0), 0.024, 0.1, Color("4a4a50")]], Color("4a4a50"), 25 + i)
+	_ip_merdiven(k, yer.call(-1.75, -0.2))
+
+
+## Kuyuya sarkıtılacak ip merdiven: rulo hâlinde, basamakları ruloyu enine geçer
+func _ip_merdiven(k: Node3D, p: Vector3) -> void:
+	const R := 0.26
+	var bas: Array = []
+	for sx: float in [-0.19, 0.19]:
+		var pts: Array = []
+		for i in 57:
+			var a := i / 14.0 * TAU * 0.86
+			var rr := R - 0.034 * a / TAU
+			pts.append(p + Vector3(sx, R + 0.02 + sin(a) * rr, cos(a) * rr))
+		var ip := MeshInstance3D.new()
+		ip.mesh = Stage.rope_mesh(pts, 0.014, Color("b89a6a"))
+		ip.material_override = Stage.rope_material()
+		k.add_child(ip)
+	for i in 13:
+		var a := i * 0.27 * TAU
+		var rr := R - 0.034 * a / TAU
+		var y := R + 0.02 + sin(a) * rr
+		bas.append([p + Vector3(-0.23, y, cos(a) * rr), p + Vector3(0.23, y, cos(a) * rr), 0.017])
+	Mutfak.direkler(k, bas, Color("8a6844"), 33)
+
+
+## Otağ kapısının yanında askıda duran kırmızı tören kaftanı: "Onur... şu kırmızı kaftan" (kapıda kırmızı kaftan yoktu)
+var _kaftan: Node3D
+
+
+func _toren_kaftani(p: Vector3) -> void:
+	_kaftan = Node3D.new()
+	_kaftan.name = "TorenKaftani"
+	_kaftan.position = p
+	_kaftan.rotation.y = -0.35
+	add_child(_kaftan)
+	# Askılık: iki ayaklı dikme, üstünde kol sırığı
+	Mutfak.direkler(_kaftan, [[Vector3(-0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0, -0.05, 0.34), Vector3(0, 1.0, 0.0), 0.026],
+		[Vector3(0, 0.96, 0), Vector3(0, 1.93, 0), 0.028], [Vector3(-0.36, 1.78, 0), Vector3(0.36, 1.79, 0), 0.02]], Color("5a3a22"), 17)
+	var kr := preload("res://scripts/level/buro_koridor.gd")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 34
-	for j in N + 1:
-		for i in N + 1:
-			var x := (float(i) / N * 2.0 - 1.0) * 1.12
-			var z := (float(j) / N * 2.0 - 1.0) * 1.12
-			var y: float = yuk.call(x, z)
-			var nem := nz.get_noise_2d(x * 9.0, z * 9.0 + 20.0)
-			st.set_color(renk.lightened(maxf(0.0, nem) * 0.28).darkened(maxf(0.0, -nem) * 0.35 + 0.12 * smoothstep(0.35, 0.0, y / boy.y)))
-			st.add_vertex(Vector3(x * boy.x, y, z * boy.z))
-	for j in N:
-		for i in N:
-			var a := j * (N + 1) + i
-			for t: int in [a, a + 1, a + N + 2, a, a + N + 2, a + N + 1]:
-				st.add_index(t)
+	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color("a3161e"), "sus": Color("d0a13c"), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
-	mi.name = "Hafriyat"
+	mi.name = "Kaftan"
 	mi.mesh = st.commit()
-	mi.material_override = mol.tas_mat()
-	mi.position = pos
-	mi.set_meta("no_walk", true)
-	parent.add_child(mi)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = tohum
-	var xf: Array = []
-	var rk: Array = []
-	for i in int(26 * boy.x):
-		var a := rng.randf() * TAU
-		var u := lerpf(0.25, 1.08, pow(rng.randf(), 0.6))
-		var b := rng.randf_range(0.03, 0.085) * (1.0 + 0.7 * u)
-		var q := Vector3(cos(a) * u, 0, sin(a) * u)
-		q.y = maxf(yuk.call(q.x, q.z), -0.01) + b * 0.15
-		xf.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.7, b * 0.85)), pos + Vector3(q.x * boy.x, q.y, q.z * boy.z)))
-		rk.append(renk.lightened(rng.randf() * 0.15).darkened(rng.randf() * 0.22))
-	Scenery.scatter(parent, mol.taslar()[1], xf, rk, mol.tas_mat()).set_meta("no_walk", true)
+	mi.material_override = kr._kumas_mal()
+	_kaftan.add_child(mi)
+	Mutfak.kati(self, Vector3(0.8, 1.8, 0.5), p + Vector3(0, 0.9, 0))
 
 
-## Lağımın ahşap iksalı ağzı: iki çerçeve dikme ve başlık, yanlarda ve tavanda kaplama tahtası, üstünde toprak; içi kararır.
-## m: ağzın yerdeki ortası, +z dışarı
-func _lagim_agzi(m: Vector3) -> void:
-	var mk := preload("res://scripts/level/mutfak.gd")
-	var toprak := preload("res://scripts/level/moloz.gd")
-	var n := Node3D.new()
-	n.name = "LagimAgzi"
-	n.position = m
-	add_child(n)
-	var dr: Array = []
-	for z: float in [1.0, 0.35]:
-		for sx: float in [-0.86, 0.86]:
-			dr.append([Vector3(sx * 1.06, -0.1, z), Vector3(sx, 1.78, z), 0.085, false])
-		dr.append([Vector3(-1.12, 1.84, z), Vector3(1.12, 1.86, z), 0.095, false])
-	for sx: float in [-0.5, 0.5]:      # köşe payandaları
-		dr.append([Vector3(sx * 1.7, 1.42, 1.0), Vector3(sx, 1.79, 1.0), 0.05, false])
-	mk.direkler(n, dr, Color("7a5c3c"), 9)
-	var kl: Array = []
-	for i in 9:
-		var t := 0.06 * (i % 3)
-		kl.append([Vector3(0.23, 0.04, 1.5), Vector3(-0.96 + i * 0.24, 1.96, 0.42 + t * 0.4), Color("5e452c").lightened(t)])
-	for i in 7:
-		for sx: float in [-1.0, 1.0]:
-			kl.append([Vector3(0.04, 0.24, 1.35), Vector3(sx * (1.0 - i * 0.008), 0.12 + i * 0.262, 0.36 + 0.02 * (i % 2)), Color("543d27").lightened(0.05 * ((i + 1) % 3))])
-	for i in 4:      # küfenin sürüklendiği kalaslar
-		kl.append([Vector3(0.24, 0.04, 1.7), Vector3(-0.39 + i * 0.26, 0.015, 0.55 + 0.05 * (i % 2)), Color("4e3a26").lightened(0.04 * (i % 2))])
-	mk.kalaslar(n, kl)
-	toprak.dolgu(n, Vector3(0, 1.96, 0.2), 0.98, 0.34, Color("6a5438"), 16, 12)
-	_hafriyat(n, Vector3(1.95, 0, -0.2), Vector3(1.7, 1.25, 1.5), 15)
-	_hafriyat(n, Vector3(-1.7, 0, -0.7), Vector3(1.5, 1.2, 1.2), 14)
-	for sx: float in [-0.98, 0.98]:
-		mk.kati(self, Vector3(0.14, 1.9, 1.4), m + Vector3(sx, 0.95, 0.38))
+## Muhafızın mızrağı yanına dikilir: iki eliyle eşya verirken elinde kalmaz; döner: geri alınacak düğüm
+func _mizrak_dik(m: Soldier) -> Node3D:
+	var sp := m._elbow_r.get_node_or_null("Spear") as Node3D if m._elbow_r else null
+	if sp == null or _instant():
+		return null
+	sp.reparent(self, true)
+	var yan := m.global_position + m.global_transform.basis.x * (-0.62 if m == hasan else 0.62)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(sp, "global_position", Vector3(yan.x, m.global_position.y + 0.4, yan.z), 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "global_rotation", Vector3(0, 0, deg_to_rad(-3.0)), 0.3)
+	return sp
+
+
+func _mizrak_al(m: Soldier, sp: Node3D) -> void:
+	if sp == null or not is_instance_valid(sp) or m._elbow_r == null:
+		return
+	sp.reparent(m._elbow_r, true)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(sp, "position", Vector3(0, -0.28, 0.06), 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sp, "rotation_degrees", Vector3(0, 0, -7), 0.3)
+
+
+## Theodoros: bayrak sol elinde, sağ elinde eksik form (sözünü ettiği form ortada yoktu)
+func _theo_elleri() -> void:
+	if theodoros._elbow_r == null:
+		theodoros.ready.connect(_theo_elleri, CONNECT_ONE_SHOT)
+		return
+	var asa := theodoros._elbow_r.get_node_or_null("Asa") as Node3D
+	if asa and theodoros._elbow_l:
+		asa.reparent(theodoros._elbow_l, false)
+		asa.rotation_degrees.z = 5.0
+	_formu_tut.call_deferred()
+
+
+func _formu_tut() -> void:
+	if is_instance_valid(theodoros) and theodoros.is_inside_tree():
+		theodoros.hold_item(Handover.form_model(), false, false)
+
+
+## "Bekleyin! ... Surlardan çıkarken doldurmadınız!": şehir yönünden, Tolga'nın arkasından koşarak yetişir; ilk sözünü
+## koşarken söyler. (Pazarın girişinde yüzü yola dönük hazır bekliyordu.)
+var _theo_ilk := false
+
+
+func _theo_kosar() -> void:
+	if theodoros == null or theodoros.visible or _outcome != "":
+		return
+	await _wait(1.6)
+	while is_inside_tree() and (_busy or hud.is_talking() or hud.chain_busy()):
+		await get_tree().process_frame
+	if not is_inside_tree() or _outcome != "":
+		return
+	# Görülmeden belirir: oyuncunun arkasında, şehir yanında
+	var p := player.global_position
+	var t := 0.0
+	while t < 6.0 and player.global_basis.z.z < 0.2:      # şehre bakıyorsa başını çevirmesini bekler
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	p = player.global_position
+	var z := minf(p.z + (15.0 if t < 6.0 else 26.0), 40.0)
+	var x := clampf(p.x + 1.2, -6.0, 6.0) if z > 18.0 else p.x + 0.8
+	theodoros.global_position = Vector3(x, CampDay.height(x, z), z)
+	theodoros.visible = true
+	theodoros.look_target = null
+	hud.soz_akisi([["SPK_THEODOROS", "D9_THEO_1"]])
+	_theo_ilk = true
+	var gy := func(ax: float, az: float) -> float: return CampDay.height(ax, az)
+	for k in 8:
+		if not is_instance_valid(theodoros) or _busy:
+			break
+		var d := theodoros.global_position - player.global_position
+		d.y = 0.0
+		if d.length() < 2.6:
+			break
+		var hedef := player.global_position + d.normalized() * 2.0
+		if d.length() > 6.0:
+			hedef = theodoros.global_position - d.normalized() * 5.0
+		await Stage.walk_on_ground(theodoros, hedef, gy, 4.4)
+	if is_instance_valid(theodoros):
+		theodoros.look_target = player
+	_update_objective()
+
+
+## "(İmzanızı alır, yedi nüsha)": formu uzatır, Tolga kalemle imzalar
+func _theo_imza() -> void:
+	if _instant():
+		return
+	await _wait(1.6)
+	if is_instance_valid(theodoros):
+		theodoros.emote("give")
+	await _wait(0.5)
+	player.hand_gesture("write")
+	Audio.sfx("paper_tear", -16.0, 1.4)
 
 
 func _apron_model() -> Node3D:
