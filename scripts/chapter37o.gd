@@ -104,6 +104,7 @@ var trespass: Trespass
 var _plank: Node3D
 var _plank_carried: Node3D
 var _barrels: Array[Node3D] = []
+var _orgu_toprak: Array[Node3D] = []   # örgünün dibindeki toprak yığını (aynı sıra); örgü göçünce yerinde ezilir
 var _orgu: Array[Node3D] = []          # her fıçının ardındaki örgü parçası (aynı sıra); fıçıyla birlikte göçer
 var _basamak: Array[Node3D] = []       # parçanın ardındaki tahta basamak
 var _savunan: Array[Person] = []       # basamaktaki Cenevizli (aynı sıra; 3: Giustiniani)
@@ -557,7 +558,10 @@ func _orgu_parca(x: float, en: float, tohum: int) -> Node3D:
 		var d := Vector3(0, 0, 1)
 		kx.append(Transform3D(Basis(d.cross(u).normalized() * 0.2, u * (en + rn.randf_range(0.02, 0.2)), d * 0.05), Vector3(0, yy, -0.12)))
 	Mutfak.coklu(n, "esya_kalas", kx)
-	Moloz.topak(n, Vector3(rn.randf_range(-0.1, 0.1), -0.06, 0.02), en * 0.52, Color("5e4a32"), 90 + tohum)
+	# Dibindeki toprak örgüye bağlı değil: örgü yatınca onunla dikiliyor, düz altı lekeli bir levha gibi oyuncuya bakıyordu
+	var tp := Moloz.topak(self, n.position + Vector3(rn.randf_range(-0.1, 0.1), -0.06, 0.02), en * 0.52, Color("5e4a32"), 90 + tohum)
+	if tohum < BARRELS:
+		_orgu_toprak.append(tp)
 	Mutfak.kati(n, Vector3(en, 2.4, 0.34), Vector3(0, 1.0, 0))
 	return n
 
@@ -1596,7 +1600,7 @@ func _ekip_soker(dt: float) -> void:
 var _ilk_hal: Array = []
 
 func _ilk_hal_yaz() -> void:
-	for n: Node3D in _barrels + _orgu + _basamak + _savunan:
+	for n: Node3D in _barrels + _orgu + _orgu_toprak + _basamak + _savunan:
 		_ilk_hal.append([n, n.transform])
 
 
@@ -2471,6 +2475,10 @@ func _orgu_goc(i: int) -> void:
 		Vfx.dust(self, n.position + Vector3(0, 0.1, 1.0), 1.2)
 		Audio.sfx("land_thud", -3.0, 0.85)
 		Fx.trauma(0.25))
+	if i < _orgu_toprak.size():
+		var tt := _orgu_toprak[i].create_tween()
+		tt.tween_interval(0.4)
+		tt.tween_property(_orgu_toprak[i], "scale", Vector3(1.1, 0.5, 1.3), 0.7).set_ease(Tween.EASE_OUT)
 	var tb := bas.create_tween()
 	tb.tween_interval(0.35)
 	tb.tween_property(bas, "rotation:x", -0.62, 0.5).set_ease(Tween.EASE_IN)
@@ -2709,6 +2717,8 @@ func _yuklen() -> void:
 	_kanca_istemi(-1)
 	await get_tree().create_timer(1.3, false).timeout      # örgü göçsün, delik görünsün
 	_yukleniyor = true
+	if is_instance_valid(_baltaci):
+		_baltaci.look_target = player      # fıçı işi bitti: gediğe bakar (sırtı dönük duruyordu)
 	_takviye_kur()
 	squad[3].set_meta("no_rally", true)      # dövüşe kalkmaz: gedikte vurulacak azap o
 	var g := _gecit()
