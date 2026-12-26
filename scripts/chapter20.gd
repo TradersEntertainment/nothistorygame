@@ -60,6 +60,7 @@ var _time := NIGHT
 var repair := 0
 var carrying := ""
 var _carry_node: Node3D
+const Yuk := preload("res://scripts/level/elde_yuk.gd")
 var _gun_t := 20.0
 var _warn := false
 var _knocks := 0
@@ -82,6 +83,8 @@ var _t := 0.0
 var niko: Person
 var _niko_t := NIKO_EVERY
 var _niko_loads := 0
+var _nk_selam := false
+var _nk_dendi := false
 ## Tüfek: gediğe koşan azaplardan vurulmayanlar gedik dövüşüne katılır (en çok 2)
 var gun_shots := 0
 var gunner_shots := 0
@@ -335,6 +338,7 @@ func _run() -> void:
 		Stage.approach(giust, sur.on_rubble(GIUST_YENI), 0.0, 1.6, Vector3.ZERO, _rubble_y)
 	if niko:
 		hud.bark("SPK_NIKO", "D20_NK_01", 3.5)
+		_nk_selam = true
 	if GameState.autotest:
 		_auto()
 	while phase in ["work", "assault", "gun", "duel"]:
@@ -442,7 +446,8 @@ func _process(delta: float) -> void:
 				_niko_loads += 1
 				Gecit.kur(walls, repair)
 				Audio.sfx("land_thud", -10.0, 1.1)
-				if _niko_loads == 1:
+				if _nk_selam and not _nk_dendi:      # selamdan sonraki ilk yükte: açılış sözleri sürerken gelen yük bu sözü yutuyordu
+					_nk_dendi = true
 					hud.bark("SPK_NIKO", "D20_NK_DROP", 3.0)
 				_update_objective()
 		if repair >= LandWalls.STAGES:
@@ -1012,10 +1017,14 @@ func _gun_phase() -> void:
 		return          # =kare (yalnız kare çeşidi): tüfek evresi ekranlı yazılımsal GL'de çok uzun; düello karesine geçilir
 	if carrying != "":
 		_drop()
-	var back := player.global_position
 	# Tüfek sahnesinde gece saati durur (yoksa gedik onarımı sabaha yetişmeyebilir)
 	var was := phase
 	phase = "gun"
+	# Ovayı surdan izleyen oyuncu: komutan tüfeği surun dibinden, bir sur boyu aşağıdan uzatıyordu
+	if not GameState.autotest and (_surda() or player.ladder != null):
+		player.ladder = null
+		await Gecit.iceri_al(player, hud, sur, sur.gedik_onu())
+	var back := player.global_position
 	player.frozen = true          # uzaklaşırsa komutan boşluğa konuşuyor, sonra yerde kayarak yetişiyordu
 	await Stage.settle(giust)
 	# Tüfeği veren önce yanına gelir, sonra konuşur (arkadan "Tut şunu" diyordu)
@@ -1093,64 +1102,20 @@ func _pick(kind: String) -> void:
 		hud.bark("SPK_GIUST", "D20_G_WRONG_" + needed().to_upper(), 3.0)
 		return
 	carrying = kind
-	_carry_node = Node3D.new()
-	_carry_node.position = Vector3(0.3, -0.78, -1.05)
-	_carry_node.scale = Vector3.ONE * 0.6
-	player.camera.add_child(_carry_node)
-	match kind:
-		"barrel":
-			Props.cyl(_carry_node, 0.3, 0.8, Vector3.ZERO, LandWalls.C_WOOD, Vector3(90, 0, 0), 10)
-			EsyaModel.yuk(_carry_node, "barrel")      # #31: on kenarlı turuncu silindir kamerada prizma gibi görünüyordu (KUTU)
-		"earth":
-			var kufe := Props.cyl(_carry_node, 0.26, 0.4, Vector3.ZERO, Color("9a7a48"), Vector3.ZERO, 8, 0.32)
-			preload("res://scripts/level/moloz.gd").dolgu(_carry_node, Vector3(0, 0.03, 0), 0.24, 0.06, Color("5a4630"))
-			EsyaModel.agi_degistir(kufe, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "golge": false})      # G28: hasır küfe
-		"plank":
-			var kalas := Props.box(_carry_node, Vector3(0.24, 0.1, 2.6), Vector3(0.2, 0.1, -0.3), Color("8a6440"), Vector3(0, 12, 0))
-			EsyaModel.agi_degistir(kalas, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "golge": false})      # G28: kalas modeli
-		"arrows":
-			var oks := Props.box(_carry_node, Vector3(0.8, 0.4, 0.45), Vector3.ZERO, Color("6a4a2c"))
-			EsyaModel.agi_degistir(oks, "esya_ok_sandigi", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1), "golge": false})      # #31: ok sandığı modeli
-	Props.strip_outlines(_carry_node)
-	player.free_hold = Vector3(0.1, -0.5, -0.82)        # sol el yükü tutar (kameraya asılı duruyordu)
-	player.speed_mult = 0.75
-	Carry.attach(player, _carry_node, {"weight": 0.8 if kind in ["barrel", "plank"] else 0.6})     # ağırlığıyla sallanır
-	Audio.sfx("land_pot", -10.0, 0.8)
+	_carry_node = Yuk.al(player, kind, {"yer": Vector3(0.3, -0.78, -1.05), "el": Vector3(0.1, -0.5, -0.82), "hiz": 0.75,
+		"agirlik": 0.8 if kind in ["barrel", "plank"] else 0.6, "ses": "land_pot", "ses_db": -10.0, "ton": 0.8})
 	_update_objective()
 
 ## fall: top oyuncuyu devirdiğinde yük sessizce silinmez; elden fırlar, yere düşer, "güm" diye yatar, birkaç sn sonra kalkar.
 func _drop(fall := false) -> void:
 	carrying = ""
-	player.free_hold = Vector3.INF
-	if _carry_node:
-		if fall and is_instance_valid(_carry_node) and _carry_node.is_inside_tree():
-			_fall_load(_carry_node)
-		else:
-			_carry_node.queue_free()
-		_carry_node = null
-	player.speed_mult = 1.0
-	_update_objective()
-
-
-func _fall_load(n: Node3D) -> void:
-	var gt := n.global_transform
-	n.get_parent().remove_child(n)
-	add_child(n)
-	n.set_meta("transient", true)
-	n.remove_meta("carry")
-	n.global_transform = gt
-	n.global_rotation = Vector3(0.0, n.global_rotation.y, 0.0)      # yerde dik/yan yatar, kamera eğimini taşımaz
-	var floor_y := player.global_position.y + 0.25
-	var fast := GameState.autotest and not GameState.pace
-	var tw := create_tween()
-	# yük gövdeyle düşer (savrulur, seker, yuvarlanır; EsyaFizik); olmazsa eskisi gibi düz iner. Süreler aynı.
-	if EsyaFizik.dusur(n, "", player.velocity * 0.6 + Vector3.UP * 1.2, Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))):
-		tw.tween_interval(0.05 if fast else 0.4)
+	if fall and is_instance_valid(_carry_node):
+		Yuk.dusur(player, _carry_node, self, GameState.autotest and not GameState.pace)
 	else:
-		tw.tween_property(n, "global_position:y", floor_y, 0.05 if fast else 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(Audio.sfx.bind("land_thud", -4.0, 0.8))
-	tw.tween_interval(0.05 if fast else 3.0)
-	tw.tween_callback(n.queue_free)
+		Yuk.birak(player, _carry_node)
+	_carry_node = null
+	_on_focus(player.focus_id)      # elde yük yokken "Barikata koy" yazısı kalıyordu
+	_update_objective()
 
 
 func _deliver() -> void:
@@ -1166,21 +1131,10 @@ func _deliver() -> void:
 		_drop()
 		return
 	# Yük elden gediğe iner (anında siliniyordu); barikat o inince bir sıra yükselir
-	if _carry_node:
-		var n := _carry_node
-		_carry_node = null
-		var gt := n.global_transform
-		n.get_parent().remove_child(n)
-		add_child(n)
-		n.global_transform = gt
-		var tw := create_tween()
-		tw.tween_property(n, "global_position", gt.origin.lerp(_teslim(), 0.5) - Vector3(0, 0.4, 0), 0.05 if (GameState.autotest and not GameState.pace) else 0.3)
-		tw.tween_callback(n.queue_free)
 	# Otomatik testin anlık kipinde uzanma atlanır: bölüm birkaç gerçek kareyle geçtiği için bırakma zamanlayıcısı
 	# sonraki yük alınmadan dolmuyor, sol el gözün önünde "yumruk" olarak donup kalıyordu (kare çekimlerinde)
-	if not (GameState.autotest and not GameState.pace):
-		player.reach_grab(_teslim())
-		get_tree().create_timer(0.5, false).timeout.connect(player.release_grab)
+	Yuk.indir(player, _carry_node, self, _teslim(), GameState.autotest and not GameState.pace)
+	_carry_node = null
 	var tur := carrying
 	_drop()
 	repair += 1
@@ -1195,6 +1149,8 @@ func _deliver() -> void:
 	elif repair < LandWalls.STAGES:
 		# DROP_1 "Bir fıçı daha" der: yalnız sıradaki yük fıçıyken (kalas koyunca da söylüyordu)
 		var soz := repair % 3 + 1
+		if repair == 2 and needed() == "barrel":
+			soz = 1      # "Bir fıçı daha": üçüncü fıçıyı artık ekip koyuyor, söz hiç duyulmuyordu
 		hud.bark("SPK_TOLGA", "D20_T_DROP_%d" % (3 if soz == 1 and needed() != "barrel" else soz), 2.2)
 	_update_objective()
 

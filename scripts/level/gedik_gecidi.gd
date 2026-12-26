@@ -144,9 +144,17 @@ static func iceri_al(player: Player, hud, sur, yer: Vector3) -> void:
 
 
 ## Dalganın ilk rakibi yarıktan girene (ya da oyuncunun 4,5 m yakınına gelene) dek bekler; oyuncu serbesttir, başta gediğe
-## döner. Rakip can çubuğu ve kilit ancak bundan sonra gelir.
-static func girsin(scene: Node3D, player: Player, sur, sn := 9.0) -> void:
+## döner. Rakip can çubuğu ve kilit ancak bundan sonra gelir. Yarıkla oyuncunun arasında duran dost yana yürür (dövüşün
+## başını sırtı kapatıyordu); kalsin: yerinden oynatılmayacak kişiler.
+static func girsin(scene: Node3D, player: Player, sur, sn := 9.0, kalsin: Array = []) -> void:
 	player.face(sur.moloz_sirti() + Vector3(0, 1.4, 0))
+	if not GameState.autotest:
+		var hedef := Node3D.new()
+		scene.add_child(hedef)
+		hedef.global_position = sur.gedik() + Vector3(0, 1.4, 0)
+		var dusman: Array = scene.get_tree().get_nodes_in_group("duellolar").filter(func(n: Node) -> bool: return n is Duelist and (n as Duelist).team != 0)
+		Unclip.clear_line(scene, player.camera.global_position, [hedef], kalsin + [player] + dusman, 0.8)
+		hedef.queue_free()
 	var esik: float = sur.dis_sur_z0() - 1.6
 	var t := 0.0
 	while t < sn:

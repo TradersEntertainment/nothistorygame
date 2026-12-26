@@ -215,6 +215,7 @@ static func _land_walls_sur(parent: Node3D, sur: SurSet, skip: Array, near: Arra
 	var i := 0
 	var half := sur.gedik_bosluk() + 1.0
 	var oy := sur.dis_yol_y()
+	var tahta: Array = []      # öndekilerin basamakları
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * (half + rng.randf_range(0.0, 1.0))
 		while absf(x) < span:
@@ -237,10 +238,22 @@ static func _land_walls_sur(parent: Node3D, sur: SurSet, skip: Array, near: Arra
 			var step := rng.randf_range(1.8, 2.9)
 			var xd := x + sx * step * 0.5
 			if dense and absf(xd) < span and not _in(xd, skip) and sur.dis_yol_bos(xd):
-				var fxf := Transform3D(Basis(Vector3.UP, rng2.randf_range(-0.25, 0.25)), Vector3(xd, oy, sur.dis_yol_on_z()))
+				# Mazgal aralığında, ahşap basamağın üstünde (karsi_sur gibi): yol düzeyinde dişin ardında eğilenin belden yukarısı
+				# taşın içinde kalıyordu. Aralık doluysa (merdiven başı, kazan) oraya kimse konmaz
+				var mxd := mazgal_x(sur, xd)
+				var acik := sur.dis_yol_bos(mxd) and not _in(mxd, skip)
+				var bz := sur.dis_sur_z1() - IstSurlar.PARAPET_T
+				var fxf := Transform3D(Basis(Vector3.UP, rng2.randf_range(-0.25, 0.25)), Vector3(mxd, oy + 0.3, bz - 0.4))
 				var fc: Color = COATS[rng2.randi() % COATS.size()]
 				var fp: String = ["lean_down", "thrust_a", "thrust_b", "throw_down"][rng2.randi() % 4]
-				if crew:
+				if acik:
+					for kt in 2:
+						tahta.append([Vector3(1.05, 0.05, 0.32), Vector3(mxd, oy + 0.275, bz - 0.24 - kt * 0.34), Color("7a6040").darkened(0.08 + 0.12 * kt)])
+					for sx2: float in [-0.42, 0.42]:
+						tahta.append([Vector3(0.09, 0.25, 0.66), Vector3(mxd + sx2, oy + 0.125, bz - 0.41), Color("5a4630")])
+				if not acik:
+					pass
+				elif crew:
 					var cyc: String = {"lean_down": "lean", "thrust_a": "thrust", "thrust_b": "thrust", "throw_down": "throw"}[fp]
 					crew.add(fxf, {"side": "B", "coat": fc, "arm": "spear" if cyc == "thrust" else ""}, cyc)
 				else:
@@ -316,6 +329,7 @@ static func _land_walls_sur(parent: Node3D, sur: SurSet, skip: Array, near: Arra
 				far.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)), tp + Vector3(-1.5 + k * 3.0, 0, 0)))
 				cols.append(COATS[rng.randi() % COATS.size()])
 				poses.append("")
+	preload("res://scripts/level/mutfak.gd").kalaslar(root, tahta)
 	far_men(root, far, cols, poses)
 	if crew:
 		crew.build()

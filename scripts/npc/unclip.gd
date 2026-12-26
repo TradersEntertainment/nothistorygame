@@ -705,7 +705,8 @@ static func free_step(ch: Node3D, d: Vector3) -> Vector3:
 ## 1 m'den yakın olan, görünen zeminde, katısız ve boş bir yere konur (1,3 m; o yan doluysa öbür yan). keep: dokunulmaz;
 ## ölüler (yerde yatan) çekilmez. Düellocunun gövdesi her karede kendi düğümüne döndüğünden düğümü taşınır.
 ## Dövüşten sonra boşta kalan dost düellocu hareket etmediği an (yerde sendeliyken) yan çekilmesini kaçırabiliyordu.
-static func clear_line(root: Node, from: Vector3, targets: Array, keep: Array = []) -> void:
+## sn > 0: birden yer değiştirmez, bu sürede yana yürür (oyuncu ona bakarken).
+static func clear_line(root: Node, from: Vector3, targets: Array, keep: Array = [], sn := 0.0) -> void:
 	var done := {}
 	for n in root.get_tree().get_nodes_in_group("npc") + root.find_children("*", "Person", true, false) + root.find_children("*", "Soldier", true, false):
 		var p := n as Node3D
@@ -737,7 +738,10 @@ static func clear_line(root: Node, from: Vector3, targets: Array, keep: Array = 
 					c.y = fy
 					if in_solid(p, c) or crowded(p, c, 0.55):
 						continue
-					p.global_position = c
+					if sn > 0.0:
+						p.create_tween().tween_property(p, "global_position", c, sn).set_trans(Tween.TRANS_SINE)
+					else:
+						p.global_position = c
 					break
 
 
