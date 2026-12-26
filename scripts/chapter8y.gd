@@ -431,6 +431,13 @@ func _build_ground_yeni() -> void:
 	add_child(preload("res://scripts/world/ist/zemin_isik.gd").new(Color(0.15, 0.14, 0.125), 1.35))      # ova kömür gibi tek ton kalmasın
 	preload("res://scripts/world/ist/kapi_yolu.gd").kur(self, float(SurHub.arayuz().d["zi0"]), 44.0, 14.0, 4.4, -0.03)
 	_ova_zemini()      # ölü bölge ve hatlar: arazinin kendisi (yükseklik haritası; görünen arazi ile aynı)
+	# Köprünün iki yakadaki taş ayakları (görüneni KapiKopru'nun): kesimin katısı yıkık ayağın basamaklarına dönünce sağlam
+	# ayağın üstüne basılmıyor, yürüyen oyuncu hendeğe düşüp orada kalıyordu
+	var ar: RefCounted = SurHub.arayuz()
+	var ayak := 4.5
+	var ayak_w := float(ar.kesim["kapi"]["gw"]) + 2.4
+	for zc: float in [float(ar.d["zm0"]) + ayak * 0.5, float(ar.d["zm1"]) - ayak * 0.5]:
+		_floor(Vector3(ayak_w, 0.6, ayak + 0.3), Vector3(0, float(ar.dy), zc))
 	var gy := Callable(self, "_gy")
 	Nature.ground_detail(self, Rect2(-10.0, -40.0, 20.0, 34.0), "straw", 0.03, 8101, gy)
 	Nature.ground_detail(self, Rect2(-10.0, -40.0, 20.0, 34.0), "pebble", 0.06, 8102, gy)
@@ -479,6 +486,9 @@ func _ova_izgara_y(x: float, z: float) -> float:
 	return h00 + (h11 - h01) * u + (h01 - h00) * v + 0.01
 
 
+var _yol_bosluk := ""      # kapıdan ovaya yürünen yolda zeminsiz ilk nokta (boş: yol sağlam)
+
+
 ## TAŞIMA-10 denetimi: ovada katı zemin ızgarası (OvaZemini) ile ondan başka katıların (v2 arazisinin akışla kurulan gövdeleri)
 ## yükseklik farkı; ızgaranın üstünde kalan başka katı (siper, tümsek) kişileri havada bırakır
 func _t10_zemin_denetim() -> void:
@@ -517,6 +527,17 @@ func _t10_zemin_denetim() -> void:
 					kim = str((r["collider"] as Node).get_path()).right(70)
 			x += 1.0
 		z += 1.0
+	# Kapıdan ovaya yürünen yolun her yarım metresinde basılacak zemin var mı (bot yüksekliği _gy'den alır, düşmez: köprü
+	# ayağının altı boşken geçiyordu)
+	_yol_bosluk = ""
+	var yz := GATE_Z - 1.0
+	while yz < FIELD_Z + 2.0:
+		for yx: float in [-1.2, 0.0, 1.2]:
+			var gy0 := _gy(yx, yz)
+			var q2 := PhysicsRayQueryParameters3D.create(to_global(Vector3(yx, gy0 + 0.9, yz)), to_global(Vector3(yx, gy0 - 0.45, yz)), player.collision_mask, [player.get_rid()])
+			if ss.intersect_ray(q2).is_empty() and _yol_bosluk == "":
+				_yol_bosluk = "x %.1f z %.1f (beklenen y %.2f)" % [yx, yz, gy0]
+		yz += 0.5
 	print("T10_8Y zemin_denetim isin=%d en_ust_fark=%.2f yer=%s kim=%s" % [n, en, yer, kim])
 
 
@@ -2800,6 +2821,9 @@ func _autotest_report() -> void:
 			ok = ok and not _radio_done
 		"sinerji":
 			ok = ok and is_instance_valid(sinerji) and sinerji.global_position.distance_to(player.global_position) < 3.0
+	if _yol_bosluk != "":
+		ok = false
+		printerr("AUTOTEST: yolda basılacak zemin yok: " + _yol_bosluk)
 	if _kapi_hata != "":
 		ok = false
 		printerr("AUTOTEST: dış kapı: " + _kapi_hata)
