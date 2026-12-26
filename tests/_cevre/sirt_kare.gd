@@ -88,4 +88,4 @@ func _ready() -> void:
 	var yol := "C:/oyun/kare/kapak/%s.jpg" % str(_a.get("et", "sirt"))
 	o.save_jpg(yol, 0.93)
 	print("KAPAK sirt ", yol, " kisi=", kisiler.size(), " studyo=", studyo.size())
-	get_tree().quit()
+	OS.kill(OS.get_process_id())      # kapanışta sürücü çökmesin (yuz_kare.gd ile aynı)
