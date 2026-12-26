@@ -15,7 +15,7 @@ extends Node3D
 
 const GATE_POS := Vector3(0.0, 0.0, -49.0)      # otağ kapısının önü (10'daki GATE_Z ile aynı yer)
 const KAPI_GERI := 1.2       # kapı ikizlerin durduğu yerden bu kadar geride
-const IKIZ_YAN := 1.45       # ikizler kapının ekseninden bu kadar yanda (direkler 2,2'de)
+const IKIZ_YAN := 1.1        # ikizler kapının ekseninden bu kadar yanda: karşıdaki ikisini birden görür (direkler 2,2'de)
 const PASHA_POS := Vector3(10.6, 0.0, 21.0)
 const THEO_POS := Vector3(-1.6, 0.0, 19.2)   # pazarın girişi, Bizans yolundan gelenin önünde
 const HIKMET_POS := Vector3(-5.5, 0.0, 12.5)
@@ -171,7 +171,7 @@ func _build_extras() -> void:
 		m.equip("spear")          # padişahın kapısındaki onur muhafızının eli boştu
 	Props.interactable(self, "guards", Vector3(4.6, 2.2, 1.4), GATE_POS + Vector3(0, gy + 1.1, 0))
 	# Hasan'ın yanında, bez duvarın önünde: kapıya bakınca kadrajda (Hüseyin'in yanındayken ekranın sağ kenarında kalıyordu)
-	_kaftan = AskiGiysi.kur(self, GATE_POS + KAFTAN_YER + Vector3(0, _ground_y(GATE_POS.z + KAFTAN_YER.z), 0), {"yaw": 0.4})
+	_kaftan = AskiGiysi.kur(self, GATE_POS + KAFTAN_YER + Vector3(0, _ground_y(GATE_POS.z + KAFTAN_YER.z), 0), KAFTAN)
 	# Ara Bölüm'ün havlusu: Tolga'nın pazarın girişinde fıçıya dayadığı yerde durur
 	if _byz and GameState.flags.get("ch8y_done", false):
 		var hv := Towel.DAYAK_AT
@@ -1242,7 +1242,8 @@ func _ip_merdiven(k: Node3D, p: Vector3) -> void:
 
 
 ## Otağ kapısının yanında askıda duran kırmızı tören kaftanı: "Onur... şu kırmızı kaftan" (kapıda kırmızı kaftan yoktu)
-const KAFTAN_YER := Vector3(-3.1, 0, -0.55)
+const KAFTAN_YER := Vector3(-2.75, 0, -0.45)
+const KAFTAN := {"yaw": 0.4, "renk": Color(0.86, 0.05, 0.025), "sus": Color(0.95, 0.68, 0.24)}      # al: arkasındaki koyu kırmızı bezden ayrılsın
 var _kaftan: Node3D
 
 

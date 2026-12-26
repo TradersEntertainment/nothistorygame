@@ -11,7 +11,7 @@ const VARSAYILAN := {
 	"bas": Vector3(0.12, 0.4, 0.0),      # hayvana bakan baş (y tünediği yana)
 	"sure": 0.35,
 	"oran": 0.62,                        # dirsekten ele doğru tünediği yer (0..1)
-	"kalin": 0.035,                      # ön kolun yarı kalınlığı (m)
+	"kalin": 0.012,                      # kol kemiğinden pençenin bastığı yere (m; ince çocuk kolu 0,012, yetişkin 0,03)
 	"donuk": 0.7,                        # hayvanın kişinin baktığı yönden sapması (radyan)
 }
 
@@ -20,6 +20,7 @@ var hayvan: Node3D
 var _kisi: Node3D
 var _g                                    # kişinin rig'i
 var _uzandi := false
+var _nokta := Vector3.INF                # kolun üstü, kare başında ölçülmüş
 var _alt := 0.0                          # tüneyen hayvanın ayağı, köküne göre
 
 
@@ -48,6 +49,8 @@ func uzat() -> void:
 		return
 	_uzandi = true
 	_g.lock += 1
+	if not get_tree().process_frame.is_connected(_tasi):
+		get_tree().process_frame.connect(_tasi)      # kare başı: kolun çizilen son hâli okunur
 	var s := signf(_kol().position.x)
 	await _dur((ayar["kol"] as Vector3) * Vector3(1, 1, s), ayar["dirsek"], (ayar["bas"] as Vector3) * Vector3(1, s, 1))
 
@@ -56,8 +59,8 @@ func kondur(h: Node3D) -> void:
 	hayvan = h
 	_alt = _taban(h)
 	if not get_tree().process_frame.is_connected(_tasi):
-		get_tree().process_frame.connect(_tasi)      # kare başı: kolun çizilen son hâli okunur
-	_tasi()
+		get_tree().process_frame.connect(_tasi)
+	_yerlestir()
 
 
 ## Hayvan serbest kalır, kol iner; düğüm kendini siler
@@ -96,8 +99,14 @@ func _taban(h: Node3D) -> float:
 	return alt if alt < INF else 0.0
 
 
-## Uzanan ön kolun üstündeki nokta (dünya): modelin kol kemiği, yoksa bebeğin kolu
+## Uzanan ön kolun üstündeki nokta (dünya). Karenin ortasında kemikler yarım yazılmış oluyor (kuş 40 cm öteye uçup koluna
+## sıçrıyordu): kare başında ölçülen verilir
 func ustu() -> Vector3:
+	return _nokta if _nokta != Vector3.INF else _olc()
+
+
+## Modelin kol kemiği, yoksa bebeğin kolu
+func _olc() -> Vector3:
 	var d := _dirsek()
 	var a := d.global_position
 	var b: Vector3 = _g._em_bebek_el(d)
@@ -118,6 +127,11 @@ func ustu() -> Vector3:
 
 
 func _tasi() -> void:
+	_nokta = _olc()
+	_yerlestir()
+
+
+func _yerlestir() -> void:
 	if not is_instance_valid(hayvan) or not hayvan.is_inside_tree():
 		return
 	hayvan.global_position = ustu() - Vector3(0, _alt, 0)
