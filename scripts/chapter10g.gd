@@ -87,10 +87,15 @@ var _fici: Node3D
 func _sarap_tasi() -> void:
 	if _sarap_payi() <= 0.0:
 		return
+	var s: Vector3 = galata.npcs["wine"].global_position
+	var b: Vector3 = galata.npcs["double"].global_position
 	for n in get_tree().get_nodes_in_group("alinan_mal"):
-		if n is Node3D and (n as Node3D).global_position.distance_to(player.global_position) > 5.0:
+		# Yalnız şarap: barutçudan alınan fıçı alındığı yerde kalır (ikisi iskelede iç içe duruyordu)
+		if n is Node3D and (n as Node3D).global_position.distance_to(player.global_position) > 5.0 \
+				and (n as Node3D).global_position.distance_to(s) < (n as Node3D).global_position.distance_to(b):
 			_fici = n
 			_fici.global_position = Vector3(13.6, 0.0, 0.2)
+			return
 
 
 func _process(delta: float) -> void:
@@ -549,6 +554,7 @@ func _missed() -> void:
 ## Gemi kaçar: kaptan iskeleden çıkar, tahta çekilir, halatlar çözülür, gemi Haliç'in ağzına yol alır. Oyuncu serbesttir, rıhtıma
 ## koşar; kaptanın sözü gemiyi gördüğünde gelir (olduğu yerde donuyor, gemi bir evin arkasındayken bağırılıyordu)
 func _kacti() -> void:
+	_pazar_kapat()
 	_can_cal()
 	var k: Person = galata.npcs["captain"]
 	if Stage.fast():
@@ -573,6 +579,13 @@ func _kacti() -> void:
 	await _say("SPK_CAPTAIN", "D10G_C_MISSED")
 	await _t("D10G_T_MISSED_2")
 	await _to_fatih()
+
+
+## Pazarlık noktaları kapanır: gemi kaçarken açılan oyun, sahne burna geçtikten sonra bitiyordu
+func _pazar_kapat() -> void:
+	for b: Node in get_tree().get_nodes_in_group("interact_govde"):
+		if str(b.get_meta("interact_id", "")).begins_with("mg:") and is_ancestor_of(b) and b is StaticBody3D:
+			(b as StaticBody3D).collision_layer = 0
 
 
 ## Oyuncu gemiyi görüyor mu: bakışına yakın ve arada ev, duvar yok
@@ -606,6 +619,13 @@ func _kaptan_biner(hiz: float) -> void:
 
 ## Fatih'in durduğu burnun batısında açılır; mektubu oyuncu götürüp verir (üç metre önüne ışınlanıyor, el kendiliğinden uzanıyordu)
 func _to_fatih() -> void:
+	_pazar_kapat()
+	# Açık kalan pazarlık bitince oyuncuyu başladığı rıhtıma geri koyuyordu (surun içinde, Fatih'e yol yok): önce oyun, sonra kesenin ve
+	# malın elden ele geçmesi biter
+	var t := 0.0
+	while hud.mini_oyun_acik() or (phase == "missed" and player.frozen and not GameState.autotest and t < 8.0):
+		await get_tree().process_frame
+		t += 0.0 if hud.mini_oyun_acik() or get_tree().paused else get_process_delta_time()
 	await hud.fade_to(1.0, 0.8)
 	_sailing = false
 	player.disable_climb()

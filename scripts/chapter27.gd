@@ -368,7 +368,18 @@ func _bindir(n: int) -> void:
 			return
 	_binecek = 0
 	_biniyor = false
+	if phase != "walk" or _busy or GameState.autotest:
+		return
+	_on_focus(player.focus_id)      # kaptana bakan oyuncuda istem kendiliğinden gelir
+	# Son yolcu bindi, "yer kalmadı" şimdi doğru: yakındaki oyuncuya kaptan kendisi söyler (söz neredeyse hiç duyulmuyordu)
+	var k: Person = galata.npcs["captain"]
+	if not _kaptan_dedi and _kuyruk.is_empty() and player.global_position.distance_to(k.global_position) < 8.0 and not hud.chain_busy() and not hud.line_open:
+		_kaptan_dedi = true
+		k.look_target = player
+		hud.say_chain([[SPEAKERS["captain"], "D27_C_1"]])
 
+
+var _kaptan_dedi := false
 
 ## İskele tahtasının ve güvertenin yüksekliği
 static func _tahta_y(_x: float, z: float) -> float:
