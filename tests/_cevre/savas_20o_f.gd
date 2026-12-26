@@ -24,6 +24,11 @@ func kos(c: Node, p: Player) -> void:
 			evre = f
 			son = 0
 		var simdi := Time.get_ticks_msec()
+		for t in ch.get_children():      # nişan anı: mazgaldaki 40 m öteden seçiliyor mu
+			if t is Handgun and float(t.get("_aim")) > 0.85 and simdi - int(get_meta("nisan", 0)) > 1200 and int(n_evre.get("nisan", 0)) < 5:
+				set_meta("nisan", simdi)
+				n_evre["nisan"] = int(n_evre.get("nisan", 0)) + 1
+				await _al("nisan")
 		if simdi - son < int(ARA[f]) or int(n_evre.get(f, 0)) >= int(TAVAN[f]):
 			continue
 		son = simdi

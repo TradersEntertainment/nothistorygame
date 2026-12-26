@@ -25,6 +25,8 @@ const SavasAlani := preload("res://scripts/level/savas_alani.gd")      # topun �
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SurYikim := preload("res://scripts/level/sur_yikim.gd")
 const KarsiAtes := preload("res://scripts/combat/karsi_ates.gd")
+const DipKurtar := preload("res://scripts/player/dip_kurtar.gd")
+const OmuzdaYarali := preload("res://scripts/player/omuzda_yarali.gd")
 const IsiIbresi := preload("res://scripts/ui/isi_ibresi.gd")
 const SHOTS := 3
 const COOL_TIME := 2.4
@@ -111,6 +113,9 @@ func _ready() -> void:
 	# Kuşatma sürerken şehir ve surlar arası Bizans'ın: oyuncu gedikten ya da açık bir kapıdan içeri girerse savunucular
 	# yakalayıp dışarı atar (Trespass)
 	_trespass = Trespass.attach(self, player, hud)
+	_dip = DipKurtar.kur(self, player, hud, {"yer": _dolgu_basi, "bak": sur.gedik() + Vector3(0, 1.6, 0), "evre": func() -> String: return phase,
+		"acik": not sur.eski_mi, "dipte": func(p: Vector3) -> bool: return phase in ["evening", "assault", "rush", "geri"] \
+			and p.y < sur.teras_y() - 2.6 and p.z > sur.hendek_z0()})
 	walls.make_day()
 	SavasAlani.isik(walls)
 	walls.field.bombard = true          # bütün hat döver: sağda solda bataryalar ateş eder
@@ -824,7 +829,9 @@ func _evening() -> void:
 		var dm := Vfx.smolder(walls, Vector3(dx, sur.dis_zemin_y(dx, gz) + 1.0, gz), 2.0, false, true)
 		for c in dm.get_children():
 			if c is CPUParticles3D:
-				(c as CPUParticles3D).color = Color(0.36, 0.32, 0.31)      # koyu: güneş vuran surun önünde gediğin biçimi okunur
+				# Koyu ve ince: güneş vuran surun önünde gediğin biçimi okunur, arkası seçilir (kızıl düz bir levha gibi kapatıyordu)
+				(c as CPUParticles3D).color = Color(0.36, 0.33, 0.33, 0.42)
+				(c as CPUParticles3D).amount = maxi(4, (c as CPUParticles3D).amount / 2)
 		_gedik_duman.append(dm)
 	await hud.fade_to(0.0, 0.8)
 	var target := Node3D.new()
@@ -859,13 +866,13 @@ func _evening() -> void:
 		# sipere yürürken gelir
 		hud.set_objective(tr("UI_OBJ20O_DON"), urban, 1.9)
 		urban.look_target = player
-		_kurtarma_bak = urban
+		_dip.bak = urban
 		hud.soz_akisi([["SPK_URBAN", "D20O_U_END_OPEN" if opened else "D20O_U_END_HOLD"], ["SPK_TOLGA", "D20O_T_END"]])
-		while player.global_position.distance_to(urban.global_position) > 3.2 or _aliniyor:
+		while player.global_position.distance_to(urban.global_position) > 3.2 or _dip.aliniyor:
 			await get_tree().process_frame
 		hud.set_objective("")
 		await hud.soz_bitsin()
-		while _aliniyor:
+		while _dip.aliniyor:
 			await get_tree().process_frame
 		player.frozen = true
 	_outcome = "20O.1" if opened else "20O.2"
@@ -918,7 +925,7 @@ func _assault() -> void:
 	player.face(Vector3(0, y + 1.2, 15.3))
 	sur_er.bosalt(-12.5, 12.5)       # atış hedefleri bu mazgallara dizilir
 	urban.global_position = Vector3(4.2, sur.ova_y(), (42.5 if not yuru else 39.4) + oz)
-	_kurtarma_bak = urban
+	_dip.bak = urban
 	urban.look_target = player
 	var peek: Array = []
 	var xs := [-10.0, -7.5, 7.5, 10.0]
@@ -948,7 +955,7 @@ func _assault() -> void:
 		hud.set_objective(tr("UI_OBJ20O_GECE"), urban, 1.9)
 		_akin_ileri()
 		hud.soz_akisi([["SPK_NIHAT", "D20O_N_END"]])
-		while player.global_position.distance_to(urban.global_position) > 3.4 or _aliniyor:
+		while player.global_position.distance_to(urban.global_position) > 3.4 or _dip.aliniyor:
 			await get_tree().process_frame
 		hud.set_objective("")
 		await hud.soz_bitsin()
@@ -1006,7 +1013,7 @@ func _assault() -> void:
 			"look": {"coat": [Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a")][k % 3], "pants": Color("3a2a22"), "hat": "helm",
 			"mustache": true, "beard": k % 2 == 1}})
 	player.frozen = false
-	_kurtarma_yer = at
+	_dip.yer = at
 	# Tüfekçi iç surun yolunda: gediğin tepesini oradan görür (dış sur yolundan gediğe duvarın kendisi örtüyordu)
 	var gn := Gunner.spawn(self, Vector3(8.4, y, 15.4) if sur.eski_mi else Vector3(-5.5, sur.ic_yol_y(), sur.ic_yol_z()), player, hud, 6.0, Color("7a2a24"), "helm")
 	# Birinci dalgada da iki azap dövüşür (sahibinin kararı); ikisi de dolgudan koşarak gelir (arkada boş yer bulunamayınca
@@ -1166,7 +1173,7 @@ func _ovaya_bak() -> void:
 ## Hendeğe düşen (dipten çıkış yok) kısa kararmayla dolgunun başına alınır.
 func _gedige_kos(at: Vector3) -> void:
 	phase = "rush"
-	_kurtarma_bak = null
+	_dip.bak = sur.gedik() + Vector3(0, 1.6, 0)
 	hud.set_objective(tr("UI_OBJ20O_RUSH"), at + Vector3(0, 1.6, 0))
 	var en := INF
 	var bos := 0.0
@@ -1222,16 +1229,14 @@ func _sirt_isigi() -> void:
 
 var _yarali: Person
 var _sirtta: Node3D
-const OMUZ := Transform3D(Basis(Vector3(0.869, 0.0, -0.496), Vector3(0.44, 0.46, 0.77), Vector3(0.228, -0.889, 0.4)), Vector3(0.02, -0.55, -0.85))
-const OMUZ_TUT := Vector3(-0.1, 0.24, -0.1)
 var tasidi := false
 
 ## Boru çaldı: geri çekilişi oyuncu oynar (zaferden sonra 16 sn boş ovaya bakıyordu). Molozdan inip dolgudan ovaya, ok altında,
 ## bölükle yan yana koşar; yolda düşen azabı isterse sırtlar. Sözler koşarken akar.
 func _geri_don() -> void:
 	phase = "geri"
-	_kurtarma_yer = Vector3.INF
-	_kurtarma_bak = urban
+	_dip.yer = _dolgu_basi
+	_dip.bak = urban
 	_geri_cekil()
 	var ev := Vector3(2.0, sur.ova_y(), sur.hendek_z1() + 11.0)
 	player.frozen = false
@@ -1268,33 +1273,11 @@ func _geri_don() -> void:
 	player.frozen = true
 
 
-var _aliniyor := false
-var _kurtarma_n := 0
-var _kurtarma_yer := Vector3.INF      # INF: dolgunun başı (dövüşte gediğin tepesi)
-var _kurtarma_bak: Node3D             # null: gedik
+var _dip: Node                    # DipKurtar: hendeğe düşeni geri alır (akşamdan bölüm sonuna dek)
 
-## Hendeğe düşen (dipten çıkış yok) kısa kararmayla dolgunun başına alınır. Topun başından ayrıldığı andan bölüm sonuna dek her
-## karede bakılır (yalnız gediğe koşuda ve dönüşte vardı: akşam ve gece yürüyüşünde düşen orada kalıyordu)
-func _hendek_bak() -> void:
-	if _aliniyor or player.frozen or player.is_down or sur.eski_mi or not phase in ["evening", "assault", "rush", "geri"]:
-		return
-	var p := player.global_position
-	if p.y > sur.teras_y() - 2.6 or p.z < sur.hendek_z0():
-		return
-	_aliniyor = true
-	_kurtarma_n += 1
-	var evre := phase
-	player.frozen = true
-	await hud.fade_to(1.0, 0.3)
-	if phase == evre:
-		var yer := _kurtarma_yer if _kurtarma_yer != Vector3.INF else Vector3(0.0, sur.dis_zemin_y(0.0, sur.hendek_z1() + 2.0), sur.hendek_z1() + 2.0)
-		player.velocity = Vector3.ZERO
-		player.global_position = yer + Vector3(0, 0.05, 0)
-		player.face((_kurtarma_bak.global_position if is_instance_valid(_kurtarma_bak) else sur.gedik()) + Vector3(0, 1.6, 0))
-		await hud.fade_to(0.0, 0.3)
-		if phase == evre:
-			player.frozen = false
-	_aliniyor = false
+## Hendeğe düşen (dipten çıkış yok) dolgunun başına alınır; dövüşte gediğin tepesine (_dip.yer)
+func _dolgu_basi() -> Vector3:
+	return Vector3(0.0, sur.dis_zemin_y(0.0, sur.hendek_z1() + 2.0), sur.hendek_z1() + 2.0)
 
 
 ## Tüfeği veren usta oyuncunun önünden yana çekilir, sura döner (nişan alırken kadrajın ortasında duruyordu)
@@ -1356,39 +1339,17 @@ func _yarali_bak() -> void:
 
 func _yarali_al() -> void:
 	hud.set_prompt("")
-	_yarali.visible = false
 	tasidi = true
-	_sirtta = Node3D.new()
-	player.camera.add_child(_sirtta)
-	var y := Soldier.new(_yarali.gderi_p.get("coat", Color("8a3a2e")), "stand", "azap")
-	for m: String in ["no_talk", "no_audit", "climber", "no_turn"]:
-		y.set_meta(m, true)
-	var gd := _yarali.get_node_or_null("GDeri")
-	if gd != null:      # sırtlanan, yerde oturanla aynı kişi (yüzü ve giysisi değişmesin)
-		y.set_meta("gderi_model", gd.get("ad"))
-	y.transform = OMUZ
-	_sirtta.add_child(y)
-	player.show_remote(false)
-	player.sol_tut(OMUZ * OMUZ_TUT, OMUZ.basis.y)
-	player.speed_mult = 0.75
-	Carry.attach(player, _sirtta, {"weight": 1.0})
-	Audio.sfx("land_pot", -10.0, 0.6)
+	_sirtta = OmuzdaYarali.al(player, _yarali)
 	hud.set_objective(tr("UI_OBJ20O_YARALI"), Vector3(2.0, sur.ova_y() + 1.6, sur.hendek_z1() + 11.0))
 
 
 func _yarali_indir() -> void:
-	_sirtta.queue_free()
-	_sirtta = null
-	player.free_hold = Vector3.INF
-	player.speed_mult = 1.0
 	var on := -player.global_basis.z
 	var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 1.5
-	p.y = sur.ova_y()
-	_yarali.global_position = p
-	_yarali.face_toward(player.global_position)
-	_yarali.visible = true
-	_yarali.set_activity("sit_ground")
-	Audio.sfx("land_pot", -10.0, 0.6)
+	p.y = sur.dis_zemin_y(p.x, p.z)
+	_sirtta.call("birak", p)
+	_sirtta = null
 
 
 ## Barikat kapalıyken (aşama ≥ 3: 20O.2 "surlar dayandı") savunanların gelişi (TAŞIMA-4, sahibinin kararı: "düello çok
@@ -1483,7 +1444,6 @@ func _clear_spot(base: Vector3) -> Vector3:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_hendek_bak()
 	if yikim and gun_crew:
 		if _crew_onceki == "fly" and gun_crew.state != "fly" and gun_crew.last_impact != Vector3.INF:
 			_carpti(gun_crew.counted and GameState.autotest_variant != "wide", gun_crew.last_impact)
@@ -1598,8 +1558,8 @@ func _autotest_report() -> void:
 	if v.ends_with("lose"):
 		ok = ok and player.downs >= 1 and not _duel_won
 	if v == "yuru":      # akşam bilerek hendeğe düştü ve alındı, dört yürüyüş takılmadı, yaralı sırtlandı
-		ok = ok and _kurtarma_n == 1 and _yz["takilma"] == 0 and _yz["bacak"] >= 9 and tasidi
-		print("YURU20O OZET bacak=%d takilma=%d kurtarma=%d tasidi=%s sure=%.1f yol=%.1f" % [_yz["bacak"], _yz["takilma"], _kurtarma_n, tasidi, _yz["sure"], _yz["yol"]])
+		ok = ok and _dip.sayi == 1 and _yz["takilma"] == 0 and _yz["bacak"] >= 9 and tasidi
+		print("YURU20O OZET bacak=%d takilma=%d kurtarma=%d tasidi=%s sure=%.1f yol=%.1f" % [_yz["bacak"], _yz["takilma"], _dip.sayi, tasidi, _yz["sure"], _yz["yol"]])
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s)" % [expected, _outcome, not page.is_empty()])
 	if _ceset:
@@ -1620,8 +1580,8 @@ func _yuru_surucu() -> void:
 	while phase != "evening" or player.frozen or cam == null or hud.is_faded():
 		await get_tree().process_frame
 	await _yb("kiyi", Vector3(9.5, 0, sur.hendek_z1() + 1.5))
-	await _yb("hendek", Vector3(9.5, 0, sur.hendek_z0() + 6.0), func() -> bool: return _kurtarma_n > 0)
-	while _aliniyor or player.frozen:
+	await _yb("hendek", Vector3(9.5, 0, sur.hendek_z0() + 6.0), func() -> bool: return _dip.sayi > 0)
+	while _dip.aliniyor or player.frozen:
 		await get_tree().process_frame
 	player.face(sur.gedik() + Vector3(0, 3.0, 0))
 	for k in 20:
@@ -1683,7 +1643,7 @@ func _yb(ad: String, to: Vector3, bitti := Callable()) -> void:
 	_yz["bacak"] += 1
 	_yz["sure"] += t
 	_yz["yol"] += yol
-	print("YURU20O bacak=%s sure=%.1f yol=%.1f kalan=%.1f yer=%s kurtarma=%d hp=%.0f" % [ad, t, yol, en, player.global_position.snapped(Vector3.ONE * 0.1), _kurtarma_n, player.hp])
+	print("YURU20O bacak=%s sure=%.1f yol=%.1f kalan=%.1f yer=%s kurtarma=%d hp=%.0f" % [ad, t, yol, en, player.global_position.snapped(Vector3.ONE * 0.1), _dip.sayi, player.hp])
 
 
 func _tus() -> void:

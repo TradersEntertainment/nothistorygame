@@ -68,9 +68,9 @@ func _top_kur() -> void:
 	Props.set_pattern(Props.box(top, Vector3(0.5, 0.3, 1.3), Vector3(0, 0.3, -0.1), agac), agac.lightened(0.1), "wood")
 	for x: float in [-0.3, 0.3]:
 		Props.cyl(top, 0.22, 0.09, Vector3(x, 0.22, 0.25), agac.darkened(0.2), Vector3(0, 0, 90), 12)
-	var tunc := Props.mat(Color("6e5426")).duplicate() as StandardMaterial3D
-	tunc.metallic = 0.5
-	tunc.roughness = 0.45
+	var tunc := Props.mat(Color("574a30")).duplicate() as StandardMaterial3D      # kararmış tunç (parlak turuncu ağız, düşünce boruya benziyordu)
+	tunc.metallic = 0.15
+	tunc.roughness = 0.6
 	for s: Array in [[0.14, 1.7, 0.1, 0.11], [0.16, 0.12, 0.92, 0.16], [0.155, 0.1, 0.2, 0.155], [0.17, 0.16, -0.72, 0.17]]:
 		Props.cyl(top, s[0], s[1], Vector3(0, 0.62, s[2]), Color("6e5426"), Vector3(90, 0, 0), 14, s[3]).material_override = tunc
 	Props.cyl(top, 0.075, 0.03, Vector3(0, 0.62, 0.975), Color("0e0c0a"), Vector3(90, 0, 0), 10)
@@ -248,6 +248,7 @@ func ilerle(yer := Vector3.INF) -> void:
 		_ac(_yigin[i], asama == i + 1)
 	if asama == 3:
 		_rampa_goster(true)
+		_ortu_kur()
 	_dokul(at, [0, 16, 26, 38][asama])
 	Vfx.masonry(walls, at, [0.0, 1.0, 1.35, 1.7][asama], Vector3(0, 0.45, 1.0))
 	for i in asama + 1:
@@ -273,12 +274,73 @@ func gece(p_en: float) -> void:
 	for y in _yigin:
 		_ac(y, false)
 	_rampa_goster(true)
+	_ortu_kur()
 	for n in ustunde + topcu + [top]:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
 	ustunde.clear()
 	topcu.clear()
 	top = null
+
+
+## Gediğin eşiği: duvarın kopan dibi iki yanda düz, kapkara bir taş döşeme gibi açıkta kalıyordu. Üstü dökülen toprak ve
+## kırıkla örtülür; duvarın uçlarına doğru yükselir. Çarpışmasız (en çok bir karış)
+const ORTU_IC := 0.9              # orta yolun yarı eni: yığının sırtı zaten toprak
+const ORTU_YUKSEK := 0.34         # duvar ucundaki kalınlık (m)
+const ORTU_TAS := 150
+var _ortu: Node3D
+
+func _ortu_kur() -> void:
+	if is_instance_valid(_ortu):
+		_ortu.queue_free()
+	_ortu = Node3D.new()
+	_ortu.name = "GedikEsigi"
+	add_child(_ortu)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 313
+	var nz := FastNoiseLite.new()
+	nz.seed = 31
+	nz.frequency = 0.35
+	var hw := en * 0.5 + 0.35
+	var za := sur.dis_sur_z0() - 0.7
+	var zb := sur.dis_sur_z1() + 0.6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var NX := 10
+	var NZ := 12
+	for yan: float in [-1.0, 1.0]:
+		for i in NX + 1:
+			for j in NZ + 1:
+				var u := float(i) / NX
+				var v := float(j) / NZ
+				var x := yan * lerpf(ORTU_IC, hw, u)
+				var z := lerpf(za, zb, v)
+				var kenar := minf(1.0, minf(v, 1.0 - v) * 5.0) * minf(1.0, u * 4.0)      # kenarları yere dalar
+				var y := sur.on_rubble(Vector3(x, 0, z)).y + lerpf(-0.12, 0.05 + ORTU_YUKSEK * u * u + 0.07 * nz.get_noise_2d(x * 3.0, z * 3.0), kenar)
+				st.set_color(Color.WHITE)
+				st.add_vertex(Vector3(x, y, z))
+	for k in 2:
+		var t0 := k * (NX + 1) * (NZ + 1)
+		for i in NX:
+			for j in NZ:
+				var a := t0 + i * (NZ + 1) + j
+				var b := a + NZ + 1
+				for q: int in ([a, b, b + 1, a, b + 1, a + 1] if k == 0 else [a, b + 1, b, a, a + 1, b + 1]):
+					st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Toprak_GedikEsigi"
+	mi.mesh = st.commit()
+	mi.material_override = Moloz.toprak_mat(IstSurlar.C_STONE.darkened(0.12))
+	mi.set_meta("no_walk", true)
+	_ortu.add_child(mi)
+	var ts: Array = []
+	for i in ORTU_TAS:
+		var u := pow(rng.randf(), 0.6)
+		var x := lerpf(ORTU_IC, hw, u) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var z := rng.randf_range(za + 0.2, zb)
+		ts.append([Vector3(x, sur.on_rubble(Vector3(x, 0, z)).y + ORTU_YUKSEK * u * u * 0.8, z), 0.07 + 0.34 * pow(rng.randf(), 2.2) * (0.5 + u), rng.randf() < 0.35])
+	Moloz.serp(_ortu, ts, rng, "Tas_Esik", Color(0.76, 0.68, 0.58))
 
 
 ## Kopan taşlar: surdan ovaya savrulur, sur dibine düşüp kalır
