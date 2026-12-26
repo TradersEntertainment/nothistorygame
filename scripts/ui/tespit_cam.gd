@@ -22,7 +22,11 @@ var cone_deg := 9.0
 var active := false
 var done := false
 var _in := false
-var _far := false                    # hedef konide ama menzil dışında: vizör kırmızı, deklanşör kapalı
+var _far := false                    # hedef konide ama menzil dışında ya da önü kapalı: vizör kırmızı, deklanşör kapalı
+var _kapali := false                 # hedefin önünü burnumuzun dibindeki bir şey örtüyor
+var _kap_t := 0.0                    # sıradaki bakışa kalan süre
+var _kap_son := false
+var _kap_sure := 0.0                 # toplam kapalı süre: bir yerden sonra yine de çekilir, görev kilitlenmez
 var _dist := 0.0
 var _t := 0.0
 var _busy := false
@@ -123,6 +127,81 @@ func _aim() -> int:
 	return 1 if _dist > max_dist else 2
 
 
+## Hedefin önünü yakındaki bir şey tümüyle örtüyor mu (20o: gedik yerine siperin sepetleri çekiliyor, kare yine sayılıyordu).
+## Yalnız ilk 8 m'ye bakılır; hedefin ortasından ve dört yanından geçen beş bakıştan biri bile açıksa kare geçerlidir.
+func _onu_kapali(delta: float) -> bool:
+	if _kap_son:
+		_kap_sure += delta
+	if _kap_sure > 12.0:
+		return false
+	_kap_t -= delta
+	if _kap_t > 0.0:
+		return _kap_son
+	_kap_t = 0.3
+	_kap_son = _dist > 6.0
+	if not _kap_son:
+		return false
+	var goz := player.camera.global_position
+	var yon := (target.global_position - goz).normalized()
+	var yan := yon.cross(Vector3.UP).normalized()
+	var ust := yan.cross(yon).normalized()
+	var r := maxf(0.3, _dist * 0.02)
+	var boy := minf(8.0, _dist * 0.5)
+	for o: Vector3 in [Vector3.ZERO, yan * r, -yan * r, ust * r, -ust * r]:
+		var uc := goz + (target.global_position + o - goz).normalized() * boy
+		if not _bakis_kapali(goz, uc):
+			_kap_son = false
+			break
+	return _kap_son
+
+
+func _bakis_kapali(goz: Vector3, uc: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(goz, uc)
+	q.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit["collider"] is Node and LivePortrait._occludes(hit["collider"]):
+		return true
+	# Çarpışması olmayan yığınlar (siper sepetleri, çuvallar): toplu çizimin tek tek kopyaları
+	for id in RenderingServer.instances_cull_ray(goz, uc, player.get_world_3d().scenario):
+		var mi := instance_from_id(id) as MultiMeshInstance3D
+		if mi == null or not mi.is_visible_in_tree():
+			continue
+		for k: Array in _kopyalar(mi):
+			var ters: Transform3D = k[0]
+			if (k[1] as AABB).intersects_segment(ters * goz, ters * uc) != null and not (k[1] as AABB).has_point(ters * goz):
+				return true
+	return false
+
+
+var _kop := {}                       # toplu çizimin kimliği -> [[dünyadan kopyaya dönüşüm, kopyanın kutusu]…]
+
+## Bakışı örtebilecek boydaki kopyalar (0,4 - 2,3 m); ot, ağaç, mızraklı asker ve kalabalık çizimler sayılmaz
+func _kopyalar(mi: MultiMeshInstance3D) -> Array:
+	var id := mi.get_instance_id()
+	if _kop.has(id):
+		return _kop[id]
+	var l: Array = []
+	_kop[id] = l
+	var mm := mi.multimesh
+	if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or mm.instance_count > 400:
+		return l
+	var kutu := mm.mesh.get_aabb()
+	if minf(kutu.size.x, minf(kutu.size.y, kutu.size.z)) < 0.2:
+		return l
+	for i in (mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count):
+		var xf := mi.global_transform * mm.get_instance_transform(i)
+		var b := (xf.basis.get_scale() * kutu.size).abs()
+		if minf(b.x, minf(b.y, b.z)) >= 0.4 and maxf(b.x, maxf(b.y, b.z)) <= 2.3:
+			l.append([xf.affine_inverse(), kutu])
+	return l
+
+
+func _yazi_sil() -> void:
+	if _yazi != "" and hud.prompt_text() == _yazi:
+		hud.set_prompt("")
+	_yazi = ""
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if _busy:
@@ -135,6 +214,12 @@ func _process(delta: float) -> void:
 			queue_redraw()
 		return
 	var aim := _aim() if _sira_bende() else 0
+	var kapali := aim == 2 and _onu_kapali(delta)
+	if kapali:
+		aim = 1
+	if kapali != _kapali:
+		_kapali = kapali
+		_yazi_sil()
 	var now := aim == 2
 	var far := aim == 1
 	if now != _in or far != _far:
@@ -147,7 +232,7 @@ func _process(delta: float) -> void:
 			# 60 m'den sonra biraz daha (140 m'de 0,38): 20o'da 129 m'deki gedik karede seçilmiyordu
 			player.camera_raise(now or far, lerpf(yakin, minf(yakin, 0.5), clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0))
 	if _in or _far:
-		var ham := tr("UI_PROMPT_TESPIT") if _in else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist)
+		var ham := tr("UI_PROMPT_TESPIT") if _in else (tr("UI_PROMPT_TESPIT_KAPALI") if _kapali else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist))
 		if _yazi == "" or hud.prompt_text() != _yazi:
 			hud.set_prompt(ham)
 			_yazi = hud.prompt_text()
@@ -257,7 +342,7 @@ func _draw() -> void:
 	draw_string(font, r.position + Vector2(36, 28), "Z-0", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
 	var label := tr("UI_CAM_TEST")
 	if _far:
-		label = tr("UI_CAM_FAR") % int(_dist)
+		label = tr("UI_CAM_KAPALI") if _kapali else tr("UI_CAM_FAR") % int(_dist)
 	elif who != "siege_test":
 		label = "%s %d/%d" % [tr("UI_CAM_FRAME"), mini(Siege.page_count() + 1, Siege.page_total()), Siege.page_total()]
 	var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

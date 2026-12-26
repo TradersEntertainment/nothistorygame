@@ -10869,3 +10869,30 @@ UI_OBJ36_PHOTO2,"Kalkanların siper tarafına geç: yanan kalkanlar, arkada surl
 UI_OBJ36_DOOR,"Leon hâlâ dışarıda: dön, kaldır ya da kapıdan gir","Leon is still out there: go back and lift him, or go in"
 UI_PROMPT36_DOOR,"E: Leon'u bırak, içeri gir","E: Leave Leon, go in"
 UI_PROMPT36_DOOR_PAD,"X: Leon'u bırak, içeri gir","X: Leave Leon, go in"
+UI_OBJ10Z_MALZEME,Malzemeyi kazana at,Throw the ingredients into the cauldron
+UI_PROMPT10Z_MALZEME,[E] Malzemeyi at,[E] Throw them in
+UI_OBJ10Z_ODUN,İkinci ocak geçmiş: istiften odun al,The second fire is dying: take wood from the pile
+UI_PROMPT10Z_ODUN,[E] Odun al,[E] Take a log
+UI_OBJ10Z_ATES,Odunu kazanın altına at,Put the log under the cauldron
+UI_PROMPT10Z_ATES,[E] Odunu at,[E] Put the log in
+UI_OBJ10Z_SAFRAN,Safranı sayarak at · %d/4,Count the saffron in · %d/4
+UI_PROMPT10Z_SAFRAN,[E] Bir tel safran,[E] One thread of saffron
+UI_OBJ10Z_HELVA,Helvayı karıştır · %d/4,Stir the halva · %d/4
+UI_PROMPT10Z_HELVA,[E] Karıştır,[E] Stir
+UI_OBJ23_ARAYA2,Halıdan yürü: elçiyle tahtı birlikte göreceğin yere geç,Walk up the carpet to where you can see both the envoy and the throne
+UI_OBJ23O_YAN,İsmail Bey'in yanında yürü,Walk beside Ismail Bey
+UI_OBJ23O_CIK,İsmail Bey'le salondan çık,Leave the hall with Ismail Bey
+UI_OBJ23_DINLE,Dinle: elçi Sultan'ın teklifini söylüyor,Listen: the envoy is giving the Sultan's offer
+UI_OBJ23_DINLE2,Dinle: İmparator cevap veriyor,Listen: the Emperor is answering
+UI_OBJ23_DINLE3,Dinle: elçi sana alçak sesle bir şey söylüyor,Listen: the envoy has a quiet word for you
+UI_OBJ23_PHOTO2,Kapıya doğru geri çekil: İmparator'la elçiyi aynı kareye al,Step back towards the door: get the Emperor and the envoy in one frame
+UI_23_KAPI,Görüşme bitmeden salondan çıkılmaz,No one leaves the hall before the audience is over
+UI_C23_1_T,"Şehri verirse ona Mora, halka can ve mal. Kılıçla alınırsa söz yok.","If he yields: the Morea for him, life and goods for the people. By the sword, no promises."
+UI_C23_1_S,"Sultan şehri çok beğenmiş, biraz ısrarcı.",The Sultan likes the city very much. He is a little insistent.
+UI_C23_1_A,"Şehri verirse ona Mora, şehre de yangın poliçesi.","If he yields: the Morea for him, and a fire policy for the city."
+UI_C23_2_T,"Vergi olur, toprak konuşulur. Şehir verilmez; ölmeyi göze almışlar.","Tribute, yes; land, they will talk. Not the city: they would rather die."
+UI_C23_2_S,"İmparator düşünecek, biraz zaman istiyor.",The Emperor will think about it. He needs a little time.
+UI_C23_2_A,"Şehir verilmez, ama yarı yarıya bir orta yol bulunur.","Not the city, but half and half: a middle way can be found."
+UI_C23_3_T,"Bu son teklifmiş, Sultan kararlı.",This is the last offer. The Sultan is resolved.
+UI_PROMPT_TESPIT_KAPALI,Önün kapalı: yana çekil,View blocked: step aside
+UI_CAM_KAPALI,ÖNÜ KAPALI,BLOCKED
