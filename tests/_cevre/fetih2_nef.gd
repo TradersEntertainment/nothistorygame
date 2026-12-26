@@ -14,11 +14,34 @@ func _arg(ad: String) -> String:
 	return ""
 
 
+var evre := "nef"      # "eyup": Eyüp evresi; "nef": şerefe ve nef
+
+
 func _run() -> void:
 	await get_tree().process_frame
 	house_ok = true
-	sun_ok = true
-	load("res://tests/_cevre/fetih_oyna.gd").new().basla(self, player, _arg("senaryo"), "user://f2")
+	sun_ok = evre != "eyup"
+	if _arg("senaryo") != "":
+		load("res://tests/_cevre/fetih_oyna.gd").new().basla(self, player, _arg("senaryo"), "user://f2")
+	if evre == "eyup":
+		await _eyup_phase()
+		print("M SONUC eyup gunes=%s" % sun_ok)
+		return
 	await _scaffold_phase()
 	await _mats_phase()
 	print("M SONUC %s sayfa=%s" % [_outcome, not _photo.is_empty()])
+
+
+## fetih_oyna senaryosu içinden: açılan 31o'yu bırakır, yalnız istenen evreyi kurar (yıkık caddenin kurulması koşunun yarısını yiyordu)
+static func gec(o: Node, p_evre: String) -> Node:
+	var eski: Node = o.ch
+	var agac := o.get_tree()
+	eski.queue_free()
+	for i in 3:
+		await agac.process_frame
+	var n: Node = load("res://tests/_cevre/fetih2_nef.tscn").instantiate()
+	n.evre = p_evre
+	agac.root.add_child(n)
+	o.ch = n
+	o.pl = n.player
+	return n

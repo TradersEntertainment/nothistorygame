@@ -1244,12 +1244,23 @@ func _house_loop() -> bool:
 						# İnerken havada: denetim muafiyeti yere değince kalkar (CI VISAUDIT float)
 						var ctw := create_tween()
 						ctw.tween_property(child, "global_position", cto, 0.8).set_trans(Tween.TRANS_SINE)
-						await ctw.finished
-						child.remove_meta("no_audit")
-						Stage.grip_release(kadri)
-						kadri.look_target = player
-						child.look_target = player
-						await get_tree().create_timer(0.9, false).timeout
+						# Eğilmiş bakmayı sürdürür (oyuncu pervazdan geri itiliyor, Kadri ile çocuk eşiğin altında kalıyordu)
+						var son := 0.0
+						while son < 1.9:
+							await get_tree().process_frame
+							if get_tree().paused:
+								continue
+							var sd := get_process_delta_time()
+							son += sd
+							player.global_position = Vector3(HX0 + 0.24, ROOM_Y + 0.05, WINDOW.z)
+							player.eye_height = 1.32
+							bak_n = bak_n.lerp(child.global_position + Vector3(0, 1.2, 0), 1.0 - exp(-5.0 * sd))
+							player.face(bak_n)
+							if son >= 0.8 and child.has_meta("no_audit"):
+								child.remove_meta("no_audit")
+								Stage.grip_release(kadri)
+								kadri.look_target = player
+								child.look_target = player
 					return true
 		# Köz yağmuru: odada ve kirişte, önce kızıl gölge
 		# Kiriş kaldırılırken oyuncu donuk: o sırada köz düşmez (kaçamayacağı közden can gidiyordu). İki yapı arasındaki
