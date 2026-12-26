@@ -3,9 +3,10 @@ extends Node
 ##  bassiz.sh res://tests/_cevre/bellek_izle.tscn --izle=7            : bölümü açar, oyuncu durur, 10 sn'de bir satır, iki döküm ve farkı
 ##  bassiz.sh res://tests/_cevre/bellek_izle.tscn --zincir=7,43o,10l  : bölümleri art arda açar, kapatır; her kapanışta kalan
 ##  ET=bellek kapak.sh "/../../tests/_cevre/bellek_izle" --adet=0 --bekle=9999 --izle=… : aynı iş pencerede
+##  bassiz.sh res://tests/_cevre/bellek_izle.tscn --gec=4,31o --tur=5 : bölümler arasında OYUNUN KENDİ YOLUYLA gidip gelir
+##    (change_scene; sahne boşaltılmaz), her geçişten sonra bir satır; aynı bölümün son iki gelişi arasında artış varsa FAIL
 ## --dur=<sn> bölüm başına bekleme, --ilk=<sn> ilk dökümden önceki yerleşme, --kademe=1: kapanınca önbellek dökümü
 const MB := 1048576.0
-const PLAN := "D:/oyun_gecici/bellek44/plan.txt"
 var _a := {}
 var _t0 := 0
 var _iz: FileAccess
@@ -20,20 +21,17 @@ func _ready() -> void:
 		var i := s.find("=")
 		if s.begins_with("--") and i > 0:
 			_a[s.substr(2, i - 2)] = s.substr(i + 1)
-	if not _a.has("plan") and DisplayServer.get_name() != "headless" and FileAccess.file_exists(PLAN):
-		_a["plan"] = PLAN
 	if _a.has("plan"):      # kuyrukta beklerken karar değişebilir: "ad=değer" satırları başlarken okunur
 		for s in FileAccess.get_file_as_string(_a["plan"]).split("\n", false):
 			_a[s.get_slice("=", 0).strip_edges()] = s.substr(s.find("=") + 1).strip_edges()
 		_yaz("BLK plan %s" % _a)
 	if _a.has("supur"):
 		load("res://scripts/level/bellek.gd").acik = _a["supur"] == "1"
-	if get_tree().current_scene == self:
-		reparent.call_deferred(get_tree().root)
-		await get_tree().process_frame
-		await get_tree().process_frame
+	if get_tree().current_scene == self:      # açık sahne sayılırsa ilk bölüm geçişi aracı da siler (ekransız koşular ilk satırda kalıyordu)
+		get_tree().current_scene = null
 	_t0 = Time.get_ticks_msec()
-	_yaz("BLK pid=%d surum=%s surucu=%s" % [OS.get_process_id(), "ayikla" if OS.is_debug_build() else "yayin", DisplayServer.get_name()])
+	_yaz("BLK pid=%d surum=%s surucu=%s supurge=%s" % [OS.get_process_id(), "ayikla" if OS.is_debug_build() else "yayin", DisplayServer.get_name(),
+		load("res://scripts/level/bellek.gd").acik])
 	GameState.settings["quality"] = 3
 	GameState.apply_settings()
 	_satir("bos")
@@ -45,6 +43,8 @@ func _ready() -> void:
 		await _sondaj3()
 	if _a.has("izle"):
 		await _izle(_a["izle"])
+	if _a.has("gec"):
+		await _gecis((_a["gec"] as String).split(","), int(_a.get("tur", "5")))
 	if _a.has("zincir"):
 		await _zincir((_a["zincir"] as String).split(","))
 	if _a.has("zincir2"):      # aynı koşuda ikinci tur, süpürge açık
@@ -94,6 +94,188 @@ func _izle(b: String) -> void:
 		await _bekle(10.0)
 		_satir("dur")
 	_fark(d0, _dokum(), dugum0, _dugum_say())
+
+
+## Bölümden bölüme gidip gelme. İlk iki tur önbellekleri doldurur; ondan sonra aynı bölüme her gelişte ölçülen değer durmalı
+const GEC_PAY := {"sabit": 12.0, "video": 12.0, "kaynak": 40.0, "nesne": 400.0, "yetim": 5.0}      # tur başına izin verilen artış
+
+
+func _gecis(bl: PackedStringArray, tur: int) -> void:
+	var olc := {}      # bölüm → [tur başına ölçüm]
+	var d0 := {}
+	var n0 := {}
+	var once := {}      # bölüm → önceki gelişte sahnenin tuttuğu nesneler
+	for i in tur:
+		for b in bl:
+			await _sahne(b)
+			await _bekle(float(_a.get("dur", "8")))
+			_satir("GEC %d %s" % [i + 1, b])
+			if not olc.has(b):
+				olc[b] = []
+			olc[b].append(_olcu())
+			if _a.has("fark"):
+				var simdi := _tara_sahne()
+				if once.has(b):
+					_sizinti(once[b], simdi, "%d %s" % [i + 1, b])
+				once[b] = simdi
+			if b == bl[0] and _a.has("fark"):      # aynı bölümün ikinci ve son gelişi arasında ne arttı
+				if i == 1:
+					d0 = _dokum()
+					n0 = _dugum_say()
+					_yetimler(1)
+				elif i == tur - 1:
+					_fark(d0, _dokum(), n0, _dugum_say())
+					_yetimler(2)
+	var artan: Array = []
+	for b: String in olc:
+		var l: Array = olc[b]
+		if l.size() < 3:
+			continue
+		for k: String in GEC_PAY:
+			var egim: float = (l[-1][k] - l[1][k]) / (l.size() - 2)
+			var s := "%s %s: %s | tur basina %+.1f (pay %.0f)" % [b, k, " ".join(l.map(func(o: Dictionary) -> String: return "%.0f" % o[k])), egim, GEC_PAY[k]]
+			_yaz("BLK EGIM " + s)
+			if egim > GEC_PAY[k]:
+				artan.append(s)
+	_yaz("BELLEKGECIS %s bolum=%s tur=%d artan=%d" % ["PASS" if artan.is_empty() and tur >= 3 else "FAIL", ",".join(bl), tur, artan.size()])
+
+
+## Sahnenin (düğümler, betik alanları, içlerindeki listeler) tuttuğu her nesnenin kimliği → nerede durduğu. Aynı bölüme bir sonraki
+## gelişte hâlâ yaşayan ama yeni sahnenin tutmadığı nesne sızıntıdır: ortak önbellektekiler yeni sahnede de olduğundan elenir.
+var _tar := {}
+var _tar_son := 0
+var _tar_alan := {}      # betik → taranacak alanlar
+
+func _tara_sahne() -> Dictionary:
+	_tar = {}
+	var t0 := Time.get_ticks_msec()
+	_tar_son = t0 + 40000
+	for k in get_tree().root.get_children():
+		if k != self:
+			_tara_dugum(k)
+	_yaz("BLK tarandi nesne=%d ms=%d%s" % [_tar.size(), Time.get_ticks_msec() - t0, "" if Time.get_ticks_msec() < _tar_son else " (yarim: sure doldu)"])
+	var r := _tar
+	_tar = {}
+	return r
+
+
+func _tara_dugum(kok: Node) -> void:
+	var l: Array[Node] = [kok]
+	while not l.is_empty():
+		var n: Node = l.pop_back()
+		if _tar.has(n.get_instance_id()):
+			continue
+		var pr := n.get_parent()
+		_tar[n.get_instance_id()] = "dugum %s/%s" % [_sade(pr.name) if pr != null else "-", _sade(n.name)]
+		if n is MeshInstance3D:
+			_tara_deger((n as MeshInstance3D).mesh, "ag " + _sade(n.name), 0)
+			_tara_deger((n as MeshInstance3D).material_override, "ag " + _sade(n.name), 0)
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
+			_tara_deger((n as MultiMeshInstance3D).multimesh, "coklu " + _sade(n.name), 0)
+			_tara_deger((n as MultiMeshInstance3D).multimesh.mesh, "coklu " + _sade(n.name), 0)
+		elif n is CollisionShape3D:
+			_tara_deger((n as CollisionShape3D).shape, "bicim " + _sade(n.name), 0)
+		_tara_alan(n)
+		l.append_array(n.get_children(true))
+
+
+## Sondaki sayılar atılır (@Node3D@1234, Ev_17): aynı türden olanlar bir satırda toplansın
+func _sade(ad: String) -> String:
+	return ad.rstrip("0123456789_@").left(32)
+
+
+func _tara_alan(o: Object) -> void:
+	var b: Script = o.get_script()
+	if b == null or Time.get_ticks_msec() > _tar_son:
+		return
+	if not _tar_alan.has(b):
+		var ad := PackedStringArray()
+		for q: Dictionary in b.get_script_property_list():
+			if q["type"] in [TYPE_NIL, TYPE_OBJECT, TYPE_DICTIONARY, TYPE_ARRAY, TYPE_CALLABLE] and not q["usage"] & (PROPERTY_USAGE_CATEGORY | PROPERTY_USAGE_GROUP):
+				ad.append(q["name"])
+		_tar_alan[b] = [b.resource_path.get_file() if b.resource_path != "" else "ic", ad]
+	for a: String in _tar_alan[b][1]:
+		_tara_deger(o.get(a), "%s.%s" % [_tar_alan[b][0], a], 0)
+
+
+func _tara_deger(v: Variant, yer: String, derin: int) -> void:
+	if derin > 9:
+		return
+	match typeof(v):
+		TYPE_OBJECT:
+			if not is_instance_valid(v) or _tar.has(v.get_instance_id()):
+				return
+			if v is Node:
+				if not (v as Node).is_inside_tree():
+					_tar_yetim(v as Node, yer)
+				return
+			_tar[v.get_instance_id()] = "%s %s" % [yer, v.get_class()]
+			_tara_alan(v)
+		TYPE_ARRAY:
+			for x: Variant in v:
+				if typeof(x) in [TYPE_OBJECT, TYPE_DICTIONARY, TYPE_ARRAY, TYPE_CALLABLE]:
+					_tara_deger(x, yer, derin + 1)
+				elif (v as Array).is_typed():
+					break
+		TYPE_DICTIONARY:
+			for k: Variant in v:
+				if typeof(k) == TYPE_OBJECT:
+					_tara_deger(k, yer, derin + 1)
+				var x: Variant = v[k]
+				if typeof(x) in [TYPE_OBJECT, TYPE_DICTIONARY, TYPE_ARRAY, TYPE_CALLABLE]:
+					_tara_deger(x, "%s.%s" % [yer, k] if derin < 2 and typeof(k) == TYPE_STRING and not (k as String).is_valid_int() and k.length() < 14 else yer, derin + 1)
+		TYPE_CALLABLE:
+			if (v as Callable).is_valid():
+				for x: Variant in (v as Callable).get_bound_arguments():
+					_tara_deger(x, yer + "()", derin + 1)
+
+
+func _tar_yetim(n: Node, yer: String) -> void:
+	while n.get_parent() != null:
+		n = n.get_parent()
+	if not _tar.has(n.get_instance_id()):
+		var once := _tar.size()
+		_tara_dugum(n)
+		_tar[n.get_instance_id()] = "yetim(%s) %s +%d" % [yer, _sade(n.name), _tar.size() - once]
+
+
+func _sizinti(once: Dictionary, simdi: Dictionary, ad: String) -> void:
+	var g := {}
+	var n := 0
+	var kose := 0
+	for id: int in once:
+		if simdi.has(id) or not is_instance_id_valid(id):
+			continue
+		var o := instance_from_id(id)
+		var y: String = once[id]
+		if not g.has(y):
+			g[y] = [0, 0, 0]
+		g[y][0] += 1
+		n += 1
+		if o is RefCounted:
+			g[y][2] = maxi(g[y][2], (o as RefCounted).get_reference_count())
+		if o is ArrayMesh:
+			for i in (o as ArrayMesh).get_surface_count():
+				g[y][1] += (o as ArrayMesh).surface_get_array_len(i)
+				kose += (o as ArrayMesh).surface_get_array_len(i)
+	var s: Array = g.keys()
+	s.sort_custom(func(p: String, q: String) -> bool: return g[p][0] + g[p][1] / 20 > g[q][0] + g[q][1] / 20)
+	_yaz("BLK SIZINTI %s: onceki gelisten kalan=%d kose=%d tur=%d" % [ad, n, kose, s.size()])
+	for y: String in s.slice(0, 40):
+		_yaz("BLK SZ %5d kose=%-8d tutan<=%d  %s" % [g[y][0], g[y][1], g[y][2], y])
+
+
+## Ağaçta olmayan düğümlerin adları: iki dökümün farkı neyin bırakılmadığını gösterir ("Stray Node" satırları)
+func _yetimler(no: int) -> void:
+	_yaz("YETIM_BAS %d" % no)
+	Node.print_orphan_nodes()
+	_yaz("YETIM_SON %d" % no)
+
+
+func _olcu() -> Dictionary:
+	return {"sabit": Performance.get_monitor(Performance.MEMORY_STATIC) / MB, "video": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / MB,
+		"kaynak": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), "nesne": Performance.get_monitor(Performance.OBJECT_COUNT),
+		"yetim": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)}
 
 
 func _zincir(bl: PackedStringArray) -> void:

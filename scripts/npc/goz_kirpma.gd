@@ -66,7 +66,9 @@ static var _doku := {}            # ad → ImageTexture
 static var _sira: Array = []
 static var _bagli := false
 
-var yuz                           # Yuz (g_deri_yuz.gd): skel, rig, g.model, g._bas_k, ad
+var _zayif: WeakRef               # Yuz de bunu tutuyor (kirp): sıkı tutulsa kişi silinince yüzü ve rig'i bellekte kalır
+var yuz:                          # Yuz (g_deri_yuz.gd): skel, rig, g.model, g._bas_k, ad
+	get: return _zayif.get_ref() if _zayif else null
 var g := 0.0                      # şimdiki kapanma
 var _malz: Array = []
 var _ara := false
@@ -137,7 +139,7 @@ void fragment() {
 
 
 func kur(y) -> void:
-	yuz = y
+	_zayif = weakref(y)
 	var v: Array = Veri.M[y.ad]
 	var hi: int = y.skel.find_bone("Head")
 	var hr: Transform3D = y.skel.get_bone_global_rest(hi)
@@ -249,7 +251,7 @@ func _koy(yeni: float) -> void:
 static func _tum() -> void:
 	for k in _sira:
 		k._yaz = false
-		if k.yuz.var_mi and is_instance_valid(k.yuz.skel):
+		if k.yuz != null and k.yuz.var_mi and is_instance_valid(k.yuz.skel):
 			k._yaz_simdi()
 	_sira.clear()
 

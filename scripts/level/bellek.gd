@@ -37,12 +37,19 @@ const LISTE := {
 	"res://scripts/world/ist/sehir_eser.gd": ["_palet_mat", "_palet_tex", "_palet_ag"],
 	"res://scripts/world/ist/ayrinti_model.gd": ["_mm_ag"],
 	"res://scripts/world/ist/sur_kit.gd": ["_kit_mat", "_kit_doku"],
+	# Anahtarı kaynak ağ (ya da kimliği) olanlar: kaynak her bölümde yeniden kurulunca eski kayıt bir daha okunmuyor, birikiyordu
+	"res://scripts/npc/kap_ici.gd": ["_ag"],
+	"res://scripts/npc/kol_kalkan.gd": ["_ag"],
+	"res://scripts/npc/iple_indir.gd": ["_olculen"],
+	"res://scripts/level/suya_otur.gd": ["_iz_ag"],
 }
 ## Kaydı silinince aynı anahtarı da silinen yan sözlükler (kaynak tutmayan ölçüler): "betik.alan" → [alan…]
 const YAN := {
 	"gmodel.gd._sablon": ["_bilgi"],
 	"dort_ayak.gd._ag": ["_skin", "_doku"],
 }
+
+const SOKAK := "res://scripts/world/ist/sokak.gd"      # arka planda biten önbellek yazımlarının veri kopyaları
 
 static var acik := not OS.has_environment("BELLEK0")      # ölçüm: süpürgesiz hâli
 static var _pay_ek := -1      # başvuru sayısını okurken bu kodun kendi eklediği
@@ -53,6 +60,8 @@ static func supur() -> Array:
 	if not acik:
 		return [0, 0]
 	var t0 := Time.get_ticks_usec()
+	if ResourceLoader.has_cached(SOKAK):
+		load(SOKAK).arka_topla()
 	var d: Array = []
 	for yol: String in LISTE:
 		if not ResourceLoader.has_cached(yol):

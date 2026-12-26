@@ -444,8 +444,18 @@ static func onbellek_yaz(ad: String, imza: String, veri: Variant, arka := false)
 static var _arka_isler: Array = []
 
 
+## Biten yazımların kaydını bırakır: görev havuzu bir görevi (ve ona bağlı veri kopyasını) wait_for_task_completion'a dek tutar.
+## İlk oynayışta yazılan ordugâh ve zemin verisi oyun kapanana dek bellekte kalıyordu. Süren yazımı beklemez.
+static func arka_topla() -> void:
+	for i in range(_arka_isler.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_arka_isler[i]):
+			WorkerThreadPool.wait_for_task_completion(_arka_isler[i])
+			_arka_isler.remove_at(i)
+
+
 ## Tek dosya, arka iş parçacığında (veri düz: nesne taşımaz, çağıran bir daha değiştirmez)
 static func arka_yaz(yol: String, veri: Variant) -> void:
+	arka_topla()
 	_arka_isler.append(WorkerThreadPool.add_task(_dosya_yaz.bind(yol, veri), false, "ist_onbellek_dosya"))
 
 
