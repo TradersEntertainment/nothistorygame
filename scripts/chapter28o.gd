@@ -101,6 +101,7 @@ var _davulcu: Person
 var _davul: DrumBeat
 var _davul_evre := 0.0
 var _yigin_sol: Array[Node3D] = []
+var _surt := 0.0
 var _kazicilar: Array[Node3D] = []     # 6 Nisan: toprağa giren ordu
 var _topcular: Array[Person] = []
 var _seyirci: Array[Soldier] = []
@@ -1513,6 +1514,7 @@ func _usta_atisi() -> void:
 			urban.emote("wave")
 	if gun.to_local(player.global_position).z <= 4.0:
 		await Stage.walk_player(player, gun.to_global(Vector3(4.8, 0, 7.0)), 0.4, _hedef(), 4.0)
+	gun_crew.objective_head = ""
 	hud.set_objective("")
 	urban.look_target = null
 	urban.face_toward(gun.to_global(Vector3(0, 0, 1.0)))
@@ -1670,8 +1672,13 @@ func _on_interact(id: String) -> void:
 				_halata_asil()
 			elif id in ["roller_front", "halat"] and roller_held:
 				roller_held = false
+				var bas := Transform3D.IDENTITY
+				if is_instance_valid(_carry) and _carry.has_meta("eksen") and not GameState.autotest:      # elden iner, sonra kızağın altına yuvarlanır
+					var z: Vector3 = (_carry.global_basis * (_carry.get_meta("eksen") as Vector3)).normalized()
+					var x := Vector3.UP.cross(z).normalized()
+					bas = Transform3D(Basis(x, z.cross(x), z), _carry.global_position)
 				_drop()
-				_kutuk_koy()
+				_kutuk_koy(bas)
 				if not _kutuk_saka:      # aynı şaka her kütükte yineleniyordu
 					_kutuk_saka = true
 					hud.bark("SPK_TOLGA", "D28O_T_ROLLER", 2.0)
@@ -1946,11 +1953,17 @@ func _pick(what: String) -> void:
 		_fit_fists(_carry)
 		player.speed_mult = 0.85
 	else:
-		_carry.position = Vector3(0.0, -0.6, -1.0)
-		Props.cyl(_carry, 0.22, 1.6, Vector3.ZERO, Color("8a6a44"), Vector3(0, 0, 90), 10)
-		player.free_hold = Vector3(-0.45, -0.5, -0.9)      # kütüğün sol ucu sol elde
-		if EsyaModel.k38_el(_carry, "kutuk", Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO)) != null:      # G38: kabuklu kızak kütüğü
-			player.free_hold = Vector3(-0.42, -0.34, -0.86)      # el kütüğün üstünden sarar (içinde kalıyordu)
+		# Üç metrelik kızak kütüğü (yerdekiyle aynı boy; elde 1,6 m'ye iniyordu): ucu iki elde, arkası yerde sürünür
+		var on := Vector3(0.1, -0.5, -0.92)
+		var arka := Vector3(0.3, -1.5, 1.9)
+		var ek := (on - arka).normalized()
+		var kx := ek.cross(Vector3.UP).normalized()
+		var kb := Basis(kx, ek, kx.cross(ek))
+		_carry.position = (on + arka) * 0.5
+		if EsyaModel.k38_el(_carry, "kutuk", Transform3D(kb * Basis.from_scale(Vector3(1.18, 1.875, 1.18)), Vector3.ZERO)) == null:
+			Mutfak.direkler(_carry, [[ek * 1.5, ek * -1.5, 0.24]], Color("8a6a44"), 287)
+		_carry.set_meta("eksen", ek)
+		player.free_hold = Vector3(-0.16, -0.36, -0.72)      # sol el kütüğün üst yanından sarar
 		player.speed_mult = 0.65
 	Props.strip_outlines(_carry)
 	if what != "stake":
@@ -1978,6 +1991,14 @@ func _process(delta: float) -> void:
 	_tick_oxen(delta)
 	if carrying == "stake" and is_instance_valid(_carry):
 		_stake_hold(delta)
+	elif carrying == "roller" and is_instance_valid(_carry) and player.velocity.length() > 0.8:      # sürünen ucu toz kaldırır
+		_surt -= delta
+		if _surt <= 0.0:
+			_surt = 0.45
+			var u := player.global_position + player.global_basis.z * 1.7
+			u.y = gy(u.x, u.z) + 0.05
+			Vfx.dust(self, u, 0.3)
+			Audio.sfx("wood_creak", -20.0, 0.8)
 	# 6 Nisan: surdaki Bizans topları arada bir atar; gülle siperin önüne ya da ardına düşer
 	if phase == "haul":
 		_kizaktan_it(delta)
