@@ -803,7 +803,7 @@ func _radio_call(yolda := false) -> void:
 		await _t("D6_T_RADIO_DEAD")
 		return
 	await _h("D6_H_CALL")      # "(Telsiz)": bip ve cızırtıyı hud çalar
-	var c := await hud.choose(["UI_CH6_ANSWER", "UI_CH6_IGNORE"], 5.0, 0)
+	var c := await hud.choose(["UI_CH6_ANSWER", "UI_CH6_IGNORE"], 5.0, 0, "D6_H_CALL")      # soru üstünde yazılı: söz geçince iki düğme neyi sorduğu belli olmadan kalıyordu
 	birak.call()
 	if c == 0:
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
