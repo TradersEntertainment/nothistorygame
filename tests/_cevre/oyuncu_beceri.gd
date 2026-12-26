@@ -117,7 +117,11 @@ func _arkana_bak(istem: String, dt: float) -> bool:
 		_arka_t = b.t
 		_arka_kare = false
 		_arka_yon = b.pl.rotation.y + PI
-	if istem != "" or b.t - _arka_t > 2.4:      # ip kaydı: işine döner
+	if istem != "" and not _arka_kare:      # ip kaydı: işine döner, üç saniye sonra yine bakar (37o'da kare alınamadan bakış bitiyordu)
+		_arka = 0
+		_arka_t = b.t - 4.0
+		return false
+	if istem != "" or b.t - _arka_t > 2.4:
 		_arka = 2
 		return false
 	b._yurume_birak()
