@@ -2031,8 +2031,24 @@ func _kilic_uzat() -> void:
 	Audio.sfx("sword_clash", -14.0, 1.6)
 	get_tree().create_timer(0.6 if not GameState.autotest else 0.05, false).timeout.connect(func():
 		if is_instance_valid(turgut):
-			turgut.emote("swing")
-			turgut.equip("axe"))
+			turgut.equip("axe")
+			if GameState.autotest:
+				turgut.emote("swing")
+			else:
+				_turgut_yana())
+
+
+## Kılıcı veren Turgut oyuncunun önünden çekilir, sağ yanında gediğe döner (gelenleri örtüp yüzümüze bakarak duruyordu)
+func _turgut_yana() -> void:
+	var d := _barikat_orta() - player.global_position
+	d.y = 0.0
+	d = d.normalized()
+	var q := player.global_position + d.cross(Vector3.UP) * 2.0 + d * 0.7
+	q.x = clampf(q.x, -4.6, 4.6)
+	turgut.look_target = null
+	await Stage.walk_on_ground(turgut, q, _floor_y, 3.4, _barikat_orta() + Vector3(0, 1.0, 0))
+	if is_instance_valid(turgut) and _sallying:
+		turgut.emote("swing")
 
 
 func _gec_biri(who: Node3D, hedef: Vector3, bak: Vector3, gecik: float) -> void:
@@ -2702,7 +2718,18 @@ func _sally() -> void:
 	player.frozen = false
 
 
+## Dövüşen asker kendi gövdesiyle yerine döner (devir.gd): o yürürken bölüm ikinci bir yere çekmez
+func _devir_bitsin(who: Node3D) -> void:
+	var t := 0.0
+	while t < 3.0 and is_instance_valid(who) and (who.get_parent() is Duelist or who.has_meta("devir_donuyor")):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+
 func _yerine_don(who: Node3D, hedef: Vector3, bak: Vector3) -> void:
+	await _devir_bitsin(who)
+	if not _ayakta(who):
+		return
 	await _yandan(who, hedef, 3.0)
 	if is_instance_valid(who) and phase == "stockade":
 		await Stage.walk_on_ground(who, hedef, _floor_y, 3.0, bak)
@@ -3005,10 +3032,7 @@ func _geri_kac() -> void:
 func _kac(who: Node3D, yol: Array, gecik: float) -> void:
 	who.set_meta("geciyor", true)
 	await get_tree().create_timer(gecik, false).timeout
-	var t := 0.0
-	while t < 3.0 and is_instance_valid(who) and (who.get_parent() is Duelist or who.has_meta("devir_donuyor")):      # dövüşten kendi yerine dönüyor
-		await get_tree().process_frame
-		t += get_process_delta_time()
+	await _devir_bitsin(who)
 	for q: Vector3 in yol:
 		if not is_instance_valid(who) or not phase in ["yuklen", "stockade", "cekil", "drag"]:
 			break
