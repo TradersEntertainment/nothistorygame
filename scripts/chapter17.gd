@@ -626,7 +626,7 @@ func _prologue_intro() -> void:
 			# Ekrana bakan oyuncunun başı bir kez kâğıdı uzatana döner (yirmi saniye tahtaya bakılıyordu)
 			var yuz := nihat.global_position + Vector3(0, 1.4, 0)
 			if not Stage.fast() and (-player.camera.global_basis.z).angle_to(yuz - player.camera.global_position) > 0.5:
-				_basi_cevir(yuz, 0.9)
+				Stage.oyuncu_don(player, yuz, 0.9)
 			if not GameState.autotest:      # hedef göründüğü an kâğıt alınabilir (yirmi saniye E çalışmıyordu)
 				_kagit_yeri = Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
 				phase = "sozlesme"
@@ -695,7 +695,7 @@ func _ekrani_goster() -> void:
 	if not is_instance_valid(wiki_board) or phase != "intro":
 		return
 	if (-player.camera.global_basis.z).angle_to(wiki_board.global_position - player.camera.global_position) > 0.4:
-		_basi_cevir(wiki_board.global_position, 0.8)
+		Stage.oyuncu_don(player, wiki_board.global_position, 0.8)
 	var t := 0.0
 	var bakti := 0.0
 	while is_instance_valid(wiki_board) and phase == "intro" and bakti < 0.5:
@@ -751,20 +751,6 @@ func _ekran_yan() -> void:
 	tw.tween_callback(mi.queue_free)
 
 
-## Bakış yumuşakça bir noktaya döner (oyuncu serbestken bir kez)
-func _basi_cevir(p: Vector3, sure: float) -> void:
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	player.face(p)
-	var y1 := player.rotation.y
-	var x1 := player.camera.rotation.x
-	player.rotation.y = y0
-	player.camera.rotation.x = x0
-	create_tween().tween_method(func(t: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, t)
-		player.camera.rotation.x = lerpf(x0, x1, t), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
-
-
 ## Konuşma sürerken koridora çıkan oyuncu imzaya kendisi döner (olduğu yerde donuyor, Nihat duvarların içinden ona geliyordu)
 func _nihata_don() -> void:
 	var yakin := func() -> bool:
@@ -788,6 +774,8 @@ func _asansore_yuru(lines: Array) -> void:
 		return
 	_yuruduk = true
 	player.frozen = false
+	# Koridorun dibindeki 1815 kapısı: isteğe bağlı uğrak (izler asansörün önünden oraya gider)
+	var ugrak: Node = load("res://scripts/uc_sekme_1815.gd").ugrak_kur(self, bureau, player, hud, nihat)
 	hud.set_objective(tr("UI_OBJ17_ASANSOR"), nihat, 1.9)
 	hud.say_chain(lines)
 	var oyuncu := func() -> float: return bureau.to_local(player.global_position).z
@@ -803,7 +791,8 @@ func _asansore_yuru(lines: Array) -> void:
 				await get_tree().process_frame
 	nihat.position = Bureau.NIHAT_PANEL_POS
 	nihat.look_target = player
-	while hud.chain_busy() or oyuncu.call() > Bureau.LIFT_Z + 5.0:
+	ugrak.nobet()
+	while hud.chain_busy() or oyuncu.call() > Bureau.LIFT_Z + 5.0 or ugrak.suruyor():
 		await get_tree().process_frame
 	hud.set_objective("")
 
