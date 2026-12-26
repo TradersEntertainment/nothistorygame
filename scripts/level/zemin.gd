@@ -89,6 +89,7 @@ static func _cikista(sahip: Node, temizle: Callable) -> void:
 
 static func _yore_uygula(ad: String) -> void:
 	var m := malzeme()
+	m.set_meta("yore", ad)
 	var y: Dictionary = YORELER.get(ad, YORELER["trakya"])
 	for k: String in ["kuruluk", "cignenme", "kar", "yol_camur", "yamac", "ciceksiz"]:
 		m.set_shader_parameter(k, 0.0)
@@ -108,6 +109,7 @@ static func ayarla(p: Dictionary) -> void:
 ## Bölüme özel kopya (başka bölümde paylaşılan malzemeyi bozmadan farklı yöre: örn. v2 dünyası).
 static func kopya(ad: String) -> ShaderMaterial:
 	var m := malzeme().duplicate() as ShaderMaterial
+	m.set_meta("yore", ad)      # adım sesi (ses/zemin_ses.gd)
 	var y: Dictionary = YORELER.get(ad, YORELER["trakya"])
 	if not y.has("ordugah"):      # etkin yöre ordugâhsa izi buraya geçmesin
 		m.set_shader_parameter("ordugah", 0.0)
@@ -159,6 +161,7 @@ static var _v2: ShaderMaterial
 static func v2_malzeme() -> ShaderMaterial:
 	if _v2 == null:
 		_v2 = kopya("trakya")
+		_v2.set_meta("yore", "v2")      # sokaklar da bu arazide: adım sesi bölümün varsayılanı
 		# TUR-6: v2'nin kendi gölgelendirici kopyası (scripts/world/ist/zemin_v2.gdshader; yayındaki bölümler ortak dosyada)
 		_v2.shader = load("res://scripts/world/ist/zemin_v2.gdshader")
 		_v2.set_shader_parameter("su_y", 0.0)

@@ -48,6 +48,7 @@ static func mat(color: Color, emission := 0.0, transparent := false, pattern := 
 	m.rim = 0.2
 	m.rim_tint = 0.6
 	if pattern != "":
+		m.set_meta("desen", pattern)      # adım sesi zemini buradan da tanır (ses/zemin_ses.gd)
 		m.albedo_texture = _pattern_tex(pattern) if pattern in PAINTED else (kalas_doku() if pattern == "wood" and _agac_acik else _noise(pattern))
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true

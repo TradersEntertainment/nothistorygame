@@ -1,6 +1,7 @@
 extends RefCounted
 ## Ayağın altındaki zemin → adım sesi. Bölüme tek ses verilmez: aynı bölümde güvertede tahta, rıhtımda taş, çamurda çamur duyulur.
-## Sıra: (1) katının ya da atalarının "adim" meta'sı, (2) sahneye eklenen bölge (bolge()), (3) düğüm adı, (4) sahnenin varsayılanı.
+## Sıra: (1) katının ya da atalarının "adim" meta'sı, (2) sahneye eklenen bölge (bolge()), (3) katının kendi adı, (4) görünen yüzeyinin
+## malzemesi (Props.mat deseni, Zemin yöresi, doku adı), (5) atalarının adı, (6) sahnenin varsayılanı.
 ## Yeni oyunda yalnız ADLAR ve bölgeler değişir. Denetim: tests/_cevre/zemin_tara.gd (bölümün katılarını sayar).
 
 ## Ses dosyaları: assets/audio/sfx/footstep_<zemin>_1..8.ogg; ses farkı (dB) hepsi kulağa eşit gelsin diye
@@ -15,6 +16,13 @@ const ADLAR := [
 	["mud", ["camur", "mud", "balcik"]],
 	["stone", ["kaldirim", "tasyol", "avlu", "sur_", "suryolu", "wall", "tower", "kule", "burc", "saray", "kilise", "ayasofya", "rihtim", "quay", "basamak", "stair"]],
 ]
+## Malzemenin deseni ya da doku adı → zemin ("" : karar verme)
+const DESEN := {"ashlar": "stone", "ashlar_far": "stone", "brick": "stone", "cobble": "stone", "flagstone": "stone", "marble": "stone", "tiles": "stone", "concrete": "stone",
+	"kaldirim": "stone", "is_yer": "stone", "wood": "wood", "doseme": "wood", "dirt": "soft", "rubble": "rubble", "ofis_hali": "carpet"}
+## Zemin.yore() paleti → çıplak arazinin sesi. Bölüm zaten doğal zemin seçtiyse (çimen, toprak, çamur, kum) o kalır
+const YORE := {"trakya": "grass", "ordugah": "grass", "kusatma": "soft", "kiyi": "sand", "kurak": "soft", "kar": "mud"}
+const DOGAL := ["grass", "soft", "mud", "sand"]
+const VARSAYILAN := "-"      # yüzey tanındı, bölümün kendi sesi doğru: atalarının adına ("LandWalls" → taş) bakılmaz
 
 
 static func bul(kisi: Node3D, yer := Vector3.INF) -> String:
@@ -43,7 +51,9 @@ static func kati(n: Node) -> String:
 	if n.has_meta("_adim"):
 		var h: String = n.get_meta("_adim")
 		return h if h != "" else Audio.step_surface
-	var z := ""
+	var z := addan(String(n.name))
+	if z == "":
+		z = yuzeyden(n)
 	var k := n
 	var sahne := n.get_tree().current_scene
 	for i in 6:
@@ -52,11 +62,43 @@ static func kati(n: Node) -> String:
 		if k.has_meta("adim"):
 			z = str(k.get_meta("adim"))
 			break
-		if z == "" and i < 4:
+		if z == "" and i > 0 and i < 4:
 			z = addan(String(k.name))
 		k = k.get_parent()
+	if z == VARSAYILAN:
+		z = ""
 	n.set_meta("_adim", z)
 	return z if z != "" else Audio.step_surface
+
+
+## Katının görünen yüzeyi neyse o: kutunun kendi ağı, arazinin üst düğümü ya da Props.make_solid'in eşyası
+static func yuzeyden(n: Node) -> String:
+	var mi: MeshInstance3D = null
+	for c in n.get_children():
+		if c is MeshInstance3D:
+			mi = c
+			break
+	if mi == null and n.get_parent() is MeshInstance3D:
+		mi = n.get_parent()
+	if mi == null and n.has_meta("esya"):
+		mi = instance_from_id(n.get_meta("esya")) as MeshInstance3D
+	if mi == null or mi.mesh == null or mi.mesh.get_surface_count() == 0:
+		return ""
+	return malzemeden(mi.get_active_material(0))
+
+
+static func malzemeden(m: Material) -> String:
+	if m == null:
+		return ""
+	if m.has_meta("yore"):
+		return VARSAYILAN if Audio.step_surface in DOGAL else YORE.get(m.get_meta("yore"), VARSAYILAN)
+	var d := ""
+	if m.has_meta("desen"):
+		d = m.get_meta("desen")
+	elif m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null:
+		d = (m as BaseMaterial3D).albedo_texture.resource_path.get_file().get_basename()
+	var z: String = DESEN.get(d, "")
+	return VARSAYILAN if z == "stone" and Audio.step_surface == "office" else z      # Büro'nun taş döşemesi kendi sesini korur
 
 
 static func addan(ad: String) -> String:
