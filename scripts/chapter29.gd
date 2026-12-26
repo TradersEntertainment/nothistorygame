@@ -480,6 +480,7 @@ func _hooks_phase() -> void:
 	player.frozen = false
 	var next: float = 1.0 if Stage.fast() else KANCA_ARA[0]
 	_update_objective()
+	_tasci_diz()
 	while spawned < HOOKS or not _hooks.is_empty() or _ucan > 0:
 		await get_tree().process_frame
 		if get_tree().paused:           # duraklatmada ip ömrü dolmaz, kimse bordaya çıkmaz
@@ -582,6 +583,7 @@ func _tasci_diz(ipler := true) -> void:
 			ip.append(float(_hooks[id]["z"]))
 		for az: Dictionary in _asili + _taslanan:
 			ip.append(float(az["z"]))
+	var oz := carrack.to_local(player.global_position).z if ipler and _kupestede() else INF      # küpeştede duran oyuncunun dibi de boş kalır
 	var dolu: Array[float] = []
 	for c: Node in carrack.get_meta("crew"):
 		var p := c as Person
@@ -591,7 +593,7 @@ func _tasci_diz(ipler := true) -> void:
 		var yer := Vector3(-1.35, 0, ev.z)
 		for k in 25:
 			var z := ev.z + (0.2 * ceilf(k * 0.5)) * (1.0 if k % 2 == 1 else -1.0)
-			if z > -6.95 and z < 6.4 and ip.all(func(q: float) -> bool: return absf(q - z) > 1.9) and dolu.all(func(q: float) -> bool: return absf(q - z) > 0.85):
+			if z > -6.95 and z < 6.4 and absf(oz - z) > 1.3 and ip.all(func(q: float) -> bool: return absf(q - z) > 1.9) and dolu.all(func(q: float) -> bool: return absf(q - z) > 0.85):
 				yer = Vector3(ev.x, 0, z)
 				break
 		dolu.append(yer.z)
@@ -952,9 +954,11 @@ func _birini_at(d: Node3D, el: Array) -> void:
 	set_meta("ugurlandi", true)             # söz bu anda başlar
 	var a := d.global_transform
 	var lz := carrack.to_local(a.origin).z
-	var z: float = KANCA_Z[0]               # taşçıların arasındaki en yakın boşluktan
+	var z: float = KANCA_Z[0]               # taşçıların arasındaki en yakın boşluktan; oyuncunun dibinden değil (ekranı kaplıyorlardı)
+	var oz := carrack.to_local(player.global_position).z
+	var uzak := func(kz: float) -> float: return absf(kz - lz) + (6.0 if absf(kz - oz) < 2.0 else 0.0)
 	for kz: float in KANCA_Z:
-		if absf(kz - lz) < absf(z - lz):
+		if uzak.call(kz) < uzak.call(z):
 			z = kz
 	var kenar := carrack.to_global(Vector3(-(SeaBattle.RAIL_X - 0.75), DECK + SeaBattle.STEP_H, z))
 	var ek2 := carrack.global_basis.z.normalized()
@@ -969,6 +973,11 @@ func _birini_at(d: Node3D, el: Array) -> void:
 		var o := a.origin.lerp(kenar, k)
 		o.y = _guverte_y(o.x, o.z) + (0.78 if yatan else 0.12) * smoothstep(0.0, 0.35, k)
 		d.global_transform = Transform3D(Basis(Vector3.UP, don * k) * a.basis, o)
+		# Yolda duran oyuncu bir adım yana çekilir
+		var ay := player.global_position - o
+		ay.y = 0.0
+		if ay.length() < 1.7 and not Stage.fast():
+			player.move_and_collide((ay.normalized() if ay.length() > 0.05 else carrack.global_basis.x) * get_process_delta_time() * 2.0)
 		var e := eks.slerp(ek2, k) if eks.dot(ek2) < 0.999 else ek2
 		for i in 2:
 			var q: Person = el[i]
@@ -1346,13 +1355,14 @@ func _supurge(p: Person) -> void:
 	if not _yangin_surer(p):
 		return
 	p.set_meta("mesgul", true)
+	p.set_meta("no_yield", true)      # kovacı geçerken yana çekilip ateşe sırtını dönüyordu
 	while _yangin_surer(p) and not _fires.is_empty():
 		var id := ""
 		for f: String in _fires:
 			if id == "" or p.global_position.distance_to((_fires[f]["node"] as Node3D).global_position) < p.global_position.distance_to((_fires[id]["node"] as Node3D).global_position):
 				id = f
 		var l := carrack.to_local((_fires[id]["node"] as Node3D).global_position)
-		await Stage.walk_on_ground(p, carrack.to_global(l + Vector3(0, 0, -1.25)), _guverte_y, 2.3, carrack.to_global(l))
+		await Stage.walk_on_ground(p, carrack.to_global(l + Vector3(0.15, 0, -1.4)), _guverte_y, 2.3, carrack.to_global(l))
 		if not _yangin_surer(p):
 			break
 		p.give_tool("broom")      # süpürme hareketiyle gelir
@@ -1364,6 +1374,7 @@ func _supurge(p: Person) -> void:
 			p.set_activity("")
 			p.drop_tools()
 	if is_instance_valid(p):
+		p.remove_meta("no_yield")
 		p.remove_meta("mesgul")
 		p.remove_meta("isbasi")
 
@@ -1963,7 +1974,12 @@ func _bicak_cek() -> void:
 	for c in it.get_children():
 		it.remove_child(c)
 		kok.add_child(c)
-	it.add_child(kok)
+	# Yumruğun kendisine bağlı: el yetişmeden havada beliriyor, bir an sonra ele oturuyordu. Namlu yumruğun eksenine, ağız ileri
+	player.free_hand.add_child(kok)
+	kok.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)), Player.YUMRUK + Vector3(0.045, 0, 0))
+	it.tree_exiting.connect(func():
+		if is_instance_valid(kok):
+			kok.queue_free())
 	_bicak_kok = kok
 	_bicak_kes()
 
@@ -1973,19 +1989,12 @@ func _bicak_kes() -> void:
 	var it: Node3D = player._prop_item
 	if not is_instance_valid(_bicak_kok) or not is_instance_valid(it):
 		return
-	# Ağız ipi enine keser: sap solda sol yumrukta, namlu sağa ve ileri; ağzın ortası bakışta ipin üstüne gelir (kol boyunda).
-	# Bıçak elle birlikte aşağıdan gelir
-	var cam := player.camera
-	var ag_k := Vector3(0.80, 0.30, -0.52).normalized()
-	var kes := (Vector3(0, -0.25, -1) - ag_k * Vector3(0, -0.25, -1).dot(ag_k)).normalized()
-	_bicak_kok.basis = it.global_basis.orthonormalized().inverse() * cam.global_basis.orthonormalized() * Basis(kes, ag_k, kes.cross(ag_k))
-	var ag := _bicak_kok.basis * Vector3.UP
-	var d := cam.to_local(_ip_yeri())
+	# Ağız ipi enine keser: sap solda sol yumrukta, namlu sağa; ağzın ortası bakışta ipin üstüne gelir (kol boyunda)
+	var ag := Vector3(0.93, 0.34, -0.14).normalized()
+	var d := player.camera.to_local(_ip_yeri())
 	d = d.normalized() * clampf(d.length() - 0.03, 0.4, 0.66)
-	d = Vector3(clampf(d.x, -0.42, 0.24), clampf(d.y, -0.34, 0.12), d.z)
-	d += Vector3(-0.12, -0.32, 0.12) * (1.0 - smoothstep(0.0, 0.24, _hold))
-	_bicak_kok.position = it.to_local(cam.to_global(d)) + ag * (sin(_hold * 24.0) * 0.035 - 0.085)
-	it.set_meta("tutus_sap", [_bicak_kok.position - ag * 0.045, ag])
+	d = Vector3(clampf(d.x, -0.42, 0.24), clampf(d.y, -0.34, 0.12), d.z) - ag * (0.13 - sin(_hold * 24.0) * 0.055)
+	it.set_meta("tutus_sap", [it.transform.affine_inverse() * d, it.basis.orthonormalized().inverse() * ag])
 
 
 ## Kesilen ipin göründüğü yer: kancada küpeştenin iç yüzünden sarkan uç, halatta babanın üstü
