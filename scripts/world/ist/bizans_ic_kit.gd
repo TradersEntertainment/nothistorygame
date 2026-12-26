@@ -37,12 +37,15 @@ const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
 const HALE := {"gunduz": 0.75, "aksam": 0.95, "gece": 1.25}
 ## salon_isik.gdshaderinc: [pencereden giren güneş, döşemede kapının yansıması, kandilin yansıması, kandil havuzu (dışı, altı) ve kuytu (dibi, açığı)]
 const SALON_EK := {"gunduz": [Vector3(2.5, 2.15, 1.60), Vector3(1.05, 1.12, 1.20), Vector3(0.42, 0.26, 0.12), Vector4(0.80, 1.12, 0.58, 1.06)],
-	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22), Vector4(0.72, 1.25, 0.62, 1.05)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33), Vector4(0.56, 1.42, 0.60, 1.05)]}
+	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22), Vector4(0.72, 1.25, 0.62, 1.05)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33), Vector4(0.42, 1.78, 0.60, 1.05)]}
 const HUZME := {"gunduz": 0.13, "aksam": 0.0, "gece": 0.0}
-const KAPI_GUN := {"gunduz": 0.26, "aksam": 0.08, "gece": 0.0}
+const KAPI_GUN := {"gunduz": 0.12, "aksam": 0.05, "gece": 0.0}
+## ic_perde.gd: salonun içi ve kapı eşiği; dışarının görüldüğü kapı düzlemi (payıyla)
+const SALON_PERDE := {"ic": [AABB(Vector3(-5.2, -0.3, -7.95), Vector3(15.7, 9.3, 15.9)), AABB(Vector3(10.4, -0.3, -1.35), Vector3(0.8, 4.0, 2.7))],
+	"kapi": [AABB(Vector3(11.2, -0.1, -1.7), Vector3(0.8, 4.0, 3.4))]}
 ## salonun [kandil, gün] payı: gündüz ışık pencereden ve kapıdan gelir
-const SALON_DENGE := {"gunduz": [0.62, 1.55], "aksam": [0.9, 1.15], "gece": [1.05, 1.0]}
-const SALON_GUN := {"gunduz": [Color(0.90, 0.94, 1.0), 1.0], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(0.45, 0.55, 0.9), 0.12]}
+const SALON_DENGE := {"gunduz": [0.62, 1.55], "aksam": [0.9, 1.15], "gece": [1.10, 0.30]}
+const SALON_GUN := {"gunduz": [Color(0.90, 0.94, 1.0), 1.0], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(1.0, 0.78, 0.55), 0.10]}
 
 
 static func var_mi(ad := "avlu_yapi_k0") -> bool:
@@ -103,6 +106,7 @@ static func _salon_golge(g: Shader) -> Shader:
 		if k.count(a) == 1:
 			k = k.replace(a, String(yer[a]) + a)
 			n += 1
+	k = k.replace("ATTENUATION * ao_l", "ATTENUATION * (LIGHT_IS_DIRECTIONAL ? salon_yon : 1.0) * ao_l")
 	var bas := k.find("render_mode")
 	bas = k.find("\n", bas) + 1
 	if n == 0 or bas <= 0:
@@ -127,6 +131,8 @@ static func _yaz(m: ShaderMaterial) -> void:
 			m.set_shader_parameter("gok_ust", KANDIL * float(sd[0]))
 			m.set_shader_parameter("gok_ufuk", KANDIL * float(sd[0]))
 			m.set_shader_parameter("yer_sekme", gun * float(sd[1]))
+			m.set_shader_parameter("salon_yon", 0.0 if kip == "gece" else 1.0)
+			m.set_shader_parameter("salon_serin", 0.8 if kip == "gece" else 0.0)
 			var si: Array = SALON_EK.get(kip, SALON_EK["gunduz"])
 			for i in 4:
 				m.set_shader_parameter(["salon_gunes_renk", "salon_kapi_renk", "salon_mum_renk", "salon_havuz_ayar"][i], si[i])
@@ -258,6 +264,8 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 	if var_mi("salon_dis_k0"):
 		_dugum(kok, "salon_dis_k0", Vector3.ZERO, malzeme(), 0.0, YAKIN)
 		_dugum(kok, "salon_dis_k1" if var_mi("salon_dis_k1") else "salon_dis_k0", Vector3.ZERO, malzeme(), YAKIN)
+	if var_mi("salon_meydan"):
+		_dugum(kok, "salon_meydan", Vector3.ZERO, malzeme(), 0.0, 90.0)      # sarayın önündeki sokağın taş levhaları
 	# Kapalı kutu: salonun içinden duvarın ardındaki şehir, sokaktan da salonun içi çizilmez (yalnız kapı boşluğundan görülen kalır)
 	for g: Array in [
 			[Vector3(0.40, 9.0, 16.4), Vector3(-4.85, 4.5, 0.0)],
@@ -268,6 +276,7 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 			[Vector3(0.50, 8.0, 6.9), Vector3(11.0, 4.0, -4.80)], [Vector3(0.50, 8.0, 6.9), Vector3(11.0, 4.0, 4.80)],
 			[Vector3(0.50, 4.2, 2.9), Vector3(11.0, 5.9, 0.0)]]:
 		Props.occluder(kok, g[0], g[1], 0.0)
+	load("res://scripts/world/ic_perde.gd").kur(kok, SALON_PERDE.merged({"dunya": func() -> Node: return IstBaglama.dunya}))      # içerideyken duvarın ardındaki şehir çizilmez
 	_salon_isik.clear()
 	var gz := VisibleOnScreenNotifier3D.new()               # iç grup kurulduktan sonra taşınabilir (ic_global): yeri, salon görünmeye başlarken okunur
 	gz.name = "SalonGoz"
@@ -279,6 +288,7 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 	_salon_lamba(kok, Vector3(9.4, 3.0, 0.0), 11.0, "gun")
 	_salon_lamba(kok, Vector3(2.0, 5.6, 3.0), 11.0, "gun")
 	_salon_lamba(kok, Vector3(-1.2, 3.1, 0.0), 3.2, "taht")      # taht önü: imparator arkasındaki kumaştan ayrılır
+	_salon_lamba(kok, KONSEY_YER + Vector3(0.35, 1.5, 0.05), 2.6, "mum")      # danışma masasının mumu: gece masadakilerin yüzü karanlıkta kalıyordu
 	_lamba_ayir(kok, 0)
 	_salon_isik_ayar()
 
@@ -321,6 +331,8 @@ static func _salon_isik_ayar() -> void:
 			l.light_energy = SALON_KANDIL.get(kip, 0.75)
 		elif l.get_meta("tur") == "taht":
 			l.light_energy = 2.0
+		elif l.get_meta("tur") == "mum":
+			l.light_energy = {"gunduz": 0.3, "aksam": 0.9}.get(kip, 1.7)
 		else:
 			var g: Array = SALON_GUN.get(kip, SALON_GUN["gunduz"])
 			l.light_color = g[0]

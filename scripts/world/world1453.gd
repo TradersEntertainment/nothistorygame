@@ -385,7 +385,7 @@ static func flight_data(world: SiegeField) -> Dictionary:
 		# kubbenin tepesindeki haçın 3,5 m yanında, kubbe yüzeyinde
 		["aya", at.call("ayasofya", 19.5 + 11.1 * 0.42 * sqrt(1.0 - pow(3.5 / 11.1, 2.0)), Vector3(3.5, 0, 0)), 5.0],
 		["galata", world.to_global(Vector3(tw.x, gallery, tw.z)), 9.5],
-		["column", world.to_global(Vector3(col.x, HornWorld.east_surf(col.x, col.z) + ByzCity.COLUMN_TOP, col.z)), 3.5],
+		["column", world.to_global(Vector3(col.x, HornWorld.east_surf(col.x, col.z) + ByzCity.COLUMN_UST, col.z)) + Vector3(1.1, 0, 0), 3.5],      # haçın yanı
 	]
 	if ist:
 		for q: Array in ist.perch_marks():

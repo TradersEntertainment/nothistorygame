@@ -13,6 +13,11 @@ extends Node3D
 
 const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
 const HALL := ByzCity.EMPEROR_POS
+## Muhafız sıraları (HALL'a göre). Salonda sütunlar x -0,5 · 3,1 · 6,7'de; mangala masasının önü boş
+const SALON_NOBET := [{"x": [0.55, 2.05, 3.95, 5.55, 7.55], "z": -3.75, "yon": 0.0}, {"x": [3.95, 5.55, 7.55, 9.05], "z": 3.75, "yon": PI}]
+const SALON_NOBETCI := [["spear_shield", "biz_muhafiz2"], ["spear", "biz_mizrakci"], ["spear_shield", "biz_muhafiz"]]
+const AVLU_NOBET := [{"x": [0.4, 2.2, 4.0, 5.8, 7.6], "z": -4.9, "yon": 0.0}, {"x": [2.4, 4.2, 6.0, 7.8], "z": 5.3, "yon": PI}]
+const AVLU_NOBETCI := [["spear_shield", "biz_muhafiz2"], ["spear_shield", "biz_muhafiz"]]
 const SPEAKERS := {"SPK_EMPEROR": "emperor", "SPK_ISMAIL": "ismail", "SPK_THEODOROS": "theodoros"}
 
 var city: ByzCity
@@ -109,6 +114,7 @@ func _build() -> void:
 		"face": {"nose": "long", "brow": 1.1, "brow_tilt": 4.0, "beard": "long", "head": Vector3(0.96, 1.1, 0.98), "blush": false}})
 	ismail.set_meta("spk", "SPK_ISMAIL")
 	ismail.position = c + Vector3(1.5, 0, 1.4)
+	ismail.set_meta("eller_onde", "sag")      # huzurda: sağ el kuşakta
 	add_child(ismail)
 	aide = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "mustache": true, "robe": Color("a8804a")})
 	aide.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
@@ -120,12 +126,14 @@ func _build() -> void:
 		aide.ready.connect(func() -> void:
 			aide.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
 				{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})), CONNECT_ONE_SHOT)
-	aide.position = c + Vector3(2.3, 0, 2.3)
+	aide.position = c + Vector3(1.6, 0, 2.95)      # elçiyle arası açık: tahttan bakınca iki gövde birbirine karışıyordu
+	aide.set_meta("eller_onde", "iki")
 	add_child(aide)
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
 	theodoros.position = c + Vector3(1.0, 0, -1.8)
+	theodoros.set_meta("eller_onde", "iki")
 	add_child(theodoros)
 	for p: Person in [ismail, aide]:
 		p.look_at_from_position(p.position, city.emperor.global_position, Vector3.UP)
@@ -149,13 +157,9 @@ func _build() -> void:
 			fl.material_override = Props.mat(Color("ffc050"), 3.0, false, "", false)
 	# Kabul töreni: heyetin geçtiği yolun iki yanında mızrak-kalkanlı muhafız sırası (içe bakar), arkalarında
 	# saray erkânı; mangala masasının önü boş
-	var k := 0
-	for x: float in [0.4, 2.2, 4.0, 5.8, 7.6]:
-		Garrison.man(self, c + Vector3(x, 0, -4.9), 0.0, 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
-		k += 1
-	for x: float in [2.4, 4.2, 6.0, 7.8]:
-		Garrison.man(self, c + Vector3(x, 0, 5.3), PI, 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
-		k += 1
+	# Yeni salonda sıra, sütunların önünde ve göz ortalarında (sütunun ardında yarım kalıyordu)
+	var salon: bool = BizansIc.salon_var()
+	load("res://scripts/level/nobet_sirasi.gd").kur(self, c, SALON_NOBET if salon else AVLU_NOBET, {"no": 230, "kisi": SALON_NOBETCI if salon else AVLU_NOBETCI})
 	for i in 5:
 		var cx := Person.new({"coat": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],
 			"pants": Color("2a2a30"), "hat": "kamelaukion" if i % 2 == 0 else "none", "robe": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],
@@ -163,10 +167,14 @@ func _build() -> void:
 		cx.set_meta("gderi_tip", "biz_saray")      # G25b: kadro modeli tipi
 		cx.set_meta("no_talk", true)
 		cx.set_meta("no_chat", true)
+		if i != 3:
+			cx.set_meta("eller_onde", "iki")
 		cx.position = c + Vector3(1.2 + i * 1.7, 0, -6.4 if i % 2 == 0 else 6.7)
+		if i == 4 and salon:
+			cx.position = c + Vector3(6.6, 0, -6.95)      # kapıdan yan sahına girenin burnunun dibinde duruyordu
 		cx.rotation.y = 0.0 if i % 2 == 0 else PI
 		if i < 2:      # ikisi tahtın iki yanında: çevirinin salondaki etkisi oyuncunun baktığı yerde görülsün
-			cx.position = c + [Vector3(-2.9, 0, -3.1), Vector3(-2.2, 0, 2.1)][i]
+			cx.position = c + ([Vector3(-2.9, 0, -3.3), Vector3(-2.2, 0, 3.3)] if salon else [Vector3(-2.9, 0, -3.1), Vector3(-2.2, 0, 2.1)])[i]      # muhafızın ardında kalmaz
 			cx.rotation.y = PI * 0.5
 		add_child(cx)
 		_erkan.append(cx)
@@ -176,7 +184,7 @@ func _build() -> void:
 		if not n is Person or n == city.emperor:
 			continue
 		var y: Vector3 = (n as Person).position - c
-		if absf(y.x + 1.0) < 0.1 and absf(absf(y.z) - 2.2) < 0.1:
+		if n.has_meta("taht_muhafizi"):
 			_muhafiz.append(n)
 			(n as Person).set_meta("no_chat", true)
 			if not n.has_meta("armed"):      # salon artık kendisi kuşandırıyor (byz_city.gd)

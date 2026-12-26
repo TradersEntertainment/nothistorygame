@@ -1372,6 +1372,26 @@ static func make_solid(mi: MeshInstance3D, shrink := 1.0) -> StaticBody3D:
 	return body
 
 
+## Kutu gövdenin katısını elips izli dik kabuklarla değiştirir (kubbe, kule, yuvarlak çatı): boş köşelerde görünmez duvar kalmaz.
+## elipsler: [[orta (govde.position ile aynı çerçevede), x yarıçapı, z yarıçapı], …]; y0..y1: katının altı ve üstü; x_en_az: soldan kesim
+static func elips_kati(govde: StaticBody3D, elipsler: Array, y0: float, y1: float, x_en_az := -INF) -> void:
+	for c in govde.get_children():
+		if c is CollisionShape3D:
+			(c as CollisionShape3D).disabled = true
+	for e: Array in elipsler:
+		var pts := PackedVector3Array()
+		for i in 24:
+			var o := TAU * i / 24.0
+			var p: Vector3 = (e[0] as Vector3) + Vector3(cos(o) * float(e[1]), 0, sin(o) * float(e[2]))
+			for y: float in [y0, y1]:
+				pts.append(Vector3(maxf(p.x, x_en_az), y, p.z) - govde.position)
+		var kab := ConvexPolygonShape3D.new()
+		kab.points = pts
+		var cs := CollisionShape3D.new()
+		cs.shape = kab
+		govde.add_child(cs)
+
+
 ## .glb dekor modelini (Props.model) katı yapar: görünmez kutu, modelin sınır kutusu kadar; yatayda shrink ile
 ## daraltılır (fıçı, kazan gibi yuvarlak nesnelerin köşesinde görünmez duvar olmasın).
 static func solid_model(inst: Node3D, shrink := 0.85) -> StaticBody3D:

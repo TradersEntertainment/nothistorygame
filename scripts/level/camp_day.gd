@@ -505,11 +505,16 @@ func _illuminate() -> void:
 			lan_glow.append(Transform3D(Basis().scaled(Vector3.ONE * 1.1), lp))
 			rope_pts.append(lp + Vector3(0, 0.15, 0))
 			z -= 1.5
+	var halka: Array = []
 	for k in 36:
 		var a2 := k * TAU / 36.0
 		var lp := OTAG_POS + Vector3(sin(a2) * 11.0, CampDay.height(OTAG_POS.x, OTAG_POS.z) + 4.4, cos(a2) * 11.0)
 		lan_xf.append(Transform3D(Basis().scaled(Vector3.ONE * 1.25), lp))
 		lan_glow.append(Transform3D(Basis().scaled(Vector3.ONE * 1.5), lp))
+		halka.append(lp + Vector3(0, 0.24, 0))
+	# Halkanın ipi ve direkleri (ayakları dışarıda: nöbetçinin yolu ve kapının önü boş); fenerler havada duruyordu
+	preload("res://scripts/level/fener_dizisi.gd").kur(self, halka, {"halka": true, "merkez": OTAG_POS,
+		"zemin": func(p: Vector3) -> Vector3: return Vector3(p.x, CampDay.height(p.x, p.z), p.z)})
 	Scenery.scatter(self, lantern, lan_xf, [], paper).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var caps: Array = []
 	for x: Transform3D in lan_xf:
@@ -697,13 +702,7 @@ func _build_ground() -> void:
 	load("res://scripts/level/zemin.gd").yore("ordugah", self)      # ZEMİN: yöre paleti
 	var arazi := LowPoly.solid(LowPoly.terrain(GRID_X0, GRID_X0 + GRID_N * GRID_STEP, GRID_Z0, GRID_Z0 + GRID_N * GRID_STEP, GRID_N, GRID_N, hf, cf))
 	# Otağ yolundan ve kapının önünden her gün yüzlerce kişi geçer: dal yığını, çalı, taş orada bitmez (ikizler dalın içinde duruyordu)
-	for o: Node in arazi.find_children("ZeminOrtu", "", true, false):
-		var ayar := o.get("ayar") as Dictionary
-		var eski: Callable = ayar.get("tut", Callable())
-		ayar["tut"] = func(x: float, z: float) -> bool:
-			if z > -58.0 and z < -12.0 and absf(x) < (2.8 if z < -42.0 else 1.5):
-				return false
-			return not eski.is_valid() or bool(eski.call(x, z))
+	load("res://scripts/level/zemin.gd").yol_ac(arazi, func(x: float, z: float) -> bool: return z > -58.0 and z < -12.0 and absf(x) < (2.8 if z < -42.0 else 1.5))
 	add_child(arazi)
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
@@ -1307,6 +1306,8 @@ func _build_interpreter() -> void:
 
 # ---------------------------------------------------------------- C · topçu
 
+const BARUT_FICI := Vector3(-5.1, 0.45, -0.5)      # büyük topa göre: üç barut fıçısının ortası
+
 func _build_artillery() -> void:
 	var c := Vector3(3.0, 0, -21.0)
 	# G26b: tabela döküm kalıbının yerinden doğuya (kalıp 5 m'lik iskeleyle geldi)
@@ -1365,10 +1366,10 @@ func _build_artillery() -> void:
 	if GModel.koy(self, "gulle_yigini2", c + Vector3(4.1, 0, 1.3), 15.0, {"uyum": "boy", "boy": 1.3, "kat": "tas"}) == null:
 		for i in 5:
 			Props.ball(self, 0.45, c + Vector3(3.2 + (i % 3) * 0.9, 0.45 + (i / 3) * 0.8, 1.5 - (i / 3) * 0.4), Color("6a6a70"), Vector3.ONE, 8)
-	for i in 3:
-		Props.cyl(self, 0.4, 0.9, c + Vector3(-3.5, 0.45, -1.5 + i * 1.0), Color("5a3a24"), Vector3.ZERO, 8)
+	for i in 3:      # x ≈ -2: meydandan otağa giden düz yol (x -1,5…0,4) açık kalır
+		Props.cyl(self, 0.4, 0.9, c + BARUT_FICI + Vector3(0, 0, (i - 1) * 1.0), Color("5a3a24"), Vector3.ZERO, 8)
 	# Gülle yığını ve barut fıçıları da katı
-	for spec: Array in [[Vector3(2.7, 1.3, 1.4), c + Vector3(4.1, 0.65, 1.3)], [Vector3(0.8, 0.9, 2.8), c + Vector3(-3.5, 0.45, -0.5)]]:
+	for spec: Array in [[Vector3(2.7, 1.3, 1.4), c + Vector3(4.1, 0.65, 1.3)], [Vector3(0.8, 0.9, 2.8), c + BARUT_FICI]]:
 		var sb := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		sb.get_child(0).visible = false
 		sb.set_meta("no_climb", true)

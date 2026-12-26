@@ -531,7 +531,7 @@ func _build_gate() -> void:
 func _yeni_kapi(g: Vector3, hw: float, spring: float) -> void:
 	var D := load(DENIZ_YOL)
 	var k := _kesit()
-	D.kapi_kemer(_gor, g.x, hw, g.y, spring, k, {"kitabe": true, "mermer": Color("948a7a")})      # gece fener altında bembeyaz, yapıştırma gibi duruyordu
+	D.kapi_kemer(_gor, g.x, hw, g.y, spring, k, {"kitabe": true, "mermer": Color("7a7063")})      # gece fener altında bembeyaz, yapıştırma gibi duruyordu
 	var Ag = load("res://scripts/world/ist/sur_kule.gd").Ag
 	var moz = Ag.new()
 	var hac = Ag.new()

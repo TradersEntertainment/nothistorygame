@@ -257,17 +257,6 @@ func _kandil_kur() -> void:
 			_halkalar[h].append([y, mi.material_override, ozellik, deger])
 		day._gece_ek.erase(mi)
 		mi.queue_free()
-	_halka_ipi()
-
-
-## Otağı çeviren 36 fener ipsiz, direksiz havada duruyordu (sönükken gökte asılı beyaz bardaklar). Direklerin ayağı dışarıda, başı
-## içeri yatık: nöbetçinin yolu (GUARD_R) ve kapının önü boş kalır
-func _halka_ipi() -> void:
-	var y := CampDay.height(OTAG.x, OTAG.z) + 4.64
-	var nokta: Array = []
-	for k in 36:
-		nokta.append(Vector3(OTAG.x + sin(k * TAU / 36.0) * 11.0, y, OTAG.z + cos(k * TAU / 36.0) * 11.0))
-	preload("res://scripts/level/fener_dizisi.gd").kur(self, nokta, {"halka": true, "merkez": OTAG, "zemin": _gy})
 
 
 ## Emir ordugâha yayılır: otağdan meşaleli bir ulak koşar, kandiller halka halka yanar (iki kez yakalanan yamak da görür)

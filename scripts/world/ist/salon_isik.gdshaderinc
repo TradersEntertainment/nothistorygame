@@ -4,6 +4,8 @@ uniform mat4 salon_ters = mat4(1.0);                                         // 
 uniform vec3 salon_gunes_renk = vec3(0.0);
 uniform vec3 salon_kapi_renk = vec3(0.0);
 uniform vec3 salon_mum_renk = vec3(0.0);
+uniform float salon_yon = 1.0;                                               // güneşin/ayın kapalı salona sızan payı: gece 0 (duvar diplerinde mavi şerit bırakıyordu)
+uniform float salon_serin = 0.0;                                             // gece: kandilin erişmediği yer serin, altı sıcak
 uniform vec4 salon_havuz_ayar = vec4(0.9, 1.08, 0.66, 1.06);                // kandil altı dışında ve altında çarpan · kuytuda ve açıkta çarpan
 const vec3 SGY = vec3(-0.335, -0.743, 0.579);                               // salon.py GUNES
 
@@ -20,11 +22,12 @@ vec3 salon_gunes(vec3 p, vec3 N) {
 	return salon_gunes_renk * m * max(dot(N, -SGY), 0.0);
 }
 // kuytu derinleşir, ışık alan yer yerinde kalır: yan sahınlar ve köşeler geride durur
-float salon_derin(float pay, vec3 p, vec3 N) {
+vec3 salon_derin(float pay, vec3 p, vec3 N) {
 	float bx = p.x - 1.3 - 3.6 * clamp(floor((p.x - 1.3) / 3.6 + 0.5), 0.0, 2.0), yx = p.x + 2.3 - 3.6 * clamp(floor((p.x + 2.3) / 3.6 + 0.5), 0.0, 3.0), yz = abs(p.z) - 6.3, yy = N.y > 0.6 ? 0.0 : p.y - 3.4, tx = p.x + 3.3;
 	float h = max(max(exp(-(bx * bx + p.z * p.z) / 3.4), 0.85 * exp(-(yx * yx + yz * yz + 0.5 * yy * yy) / 1.9)), exp(-(tx * tx + p.z * p.z) / 5.0));
 	float yan = smoothstep(4.0, 5.6, abs(p.z));                                // yan sahınlar orta sahından koyu
-	return mix(salon_havuz_ayar.z, salon_havuz_ayar.w, smoothstep(0.02, 0.24, pay)) * mix(salon_havuz_ayar.x, salon_havuz_ayar.y, h) * (1.0 - 0.16 * yan) * (1.0 + 0.30 * exp(-(tx * tx + p.z * p.z) / 6.0));
+	float nis = smoothstep(-2.95, -3.35, p.x) * smoothstep(1.55, 1.05, abs(p.z)) * smoothstep(3.4, 2.7, p.y) * smoothstep(0.15, 0.5, p.y);      // tahtın içi ve arkasındaki kumaş: önünde duran imparator ayrılsın
+	return mix(vec3(1.0), mix(vec3(0.66, 0.90, 1.42), vec3(1.05, 1.0, 0.92), clamp(h * 1.25, 0.0, 1.0)), salon_serin) * (1.0 - 0.40 * nis) * mix(salon_havuz_ayar.z, salon_havuz_ayar.w, smoothstep(0.02, 0.24, pay)) * mix(salon_havuz_ayar.x, salon_havuz_ayar.y, h) * (1.0 - 0.16 * yan) * (1.0 + 0.30 * exp(-(tx * tx + p.z * p.z) / 6.0));
 }
 // eşiğin içi gün altında bembeyaz patlamasın: parlak uç yumuşak kapanır
 vec3 salon_kis(vec3 isi) {

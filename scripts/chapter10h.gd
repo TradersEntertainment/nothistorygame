@@ -20,6 +20,10 @@ const YOL_1 := Vector3(22.6, 0.0, -1.6)        # heyetin kapıdan caddeye yolu
 const YOL_2 := Vector3(21.0, 0.0, -12.6)
 const SALON_ON := 13.3                          # HALL'dan bu kadar doğuda kapının dışı
 const HALL := Vector3(-27.0, 0.0, -14.0)      # ByzCity.EMPEROR_POS
+const SALON_NOBET := [{"x": [4.35, 9.9], "z": -3.75, "yon": 0.0}, {"x": [4.35, 9.9], "z": 3.75, "yon": PI}]      # sütunların önünde, yol açık
+const SALON_NOBETCI := [["spear_shield", "biz_muhafiz2"], ["spear", "biz_mizrakci"], ["spear_shield", "biz_muhafiz"], ["spear_shield", "biz_muhafiz2"]]
+const BAYRAK_YER := Vector3(11.98, 0, 3.15)      # HALL'a göre: salon kapısının yanı, duvar dibi
+const BAYRAK_RENK := Color("f4f1ea")
 const SPEAKERS := {"emperor": "SPK_EMPEROR", "lutfi": "SPK_LUTFI", "theodoros": "SPK_THEODOROS", "envoy": "SPK_ENVOY",
 	"niko": "SPK_NIKO", "giustiniani": "SPK_GIUST"}
 
@@ -119,10 +123,8 @@ func _wait(sec: float) -> void:
 # ================================================================ sahne
 
 func _build() -> void:
-	if BizansIc.salon_var():      # huzurda salon nöbetçisiz değil; sütunların önünde, yol açık
-		for k in 4:
-			Garrison.man(self, city.ic_global(HALL) + Vector3([4.35, 9.9][k / 2], 0, [-3.75, 3.75][k % 2]), (0.0 if k % 2 == 0 else PI) + 0.08 * sin(k * 2.3), 260 + k,
-				["spear_shield", "spear"][(k + k / 2) % 2], "", ["biz_muhafiz2", "biz_muhafiz", "biz_mizrakci", "biz_muhafiz2"][k])
+	if BizansIc.salon_var():      # huzurda salon nöbetçisiz değil
+		load("res://scripts/level/nobet_sirasi.gd").kur(self, city.ic_global(HALL), SALON_NOBET, {"no": 260, "kisi": SALON_NOBETCI})
 	# Heyet: Lütfi, elçi, beyaz bayrak
 	lutfi = Person.new({"face": "lutfi", "coat": Color("3a6b3a"), "pants": Color("2a3a2a"), "hat": "turban", "mustache": true, "beard": true,
 		"hair": Color("3a2a1e"), "robe": Color("3a6b3a")})
@@ -132,7 +134,7 @@ func _build() -> void:
 		"hair": Color("5a5a5a"), "robe": Color("a8804a"), "skin": Color("d9a07a")})
 	envoy.set_meta("spk", "SPK_ENVOY")
 	add_child(envoy)
-	envoy.equip("flag", Color("f4f1ea"))      # beyaz bayrak elinde (gönder yanında boşta duruyordu)
+	envoy.equip("flag", BAYRAK_RENK)      # beyaz bayrak elinde (gönder yanında boşta duruyordu)
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
@@ -373,19 +375,12 @@ func _elci_bayrak(elde: bool) -> void:
 		_bayrak.queue_free()
 		_bayrak = null
 		envoy.remove_meta("eller_onde")
-		envoy.equip("flag", Color("f4f1ea"))
+		envoy.equip("flag", BAYRAK_RENK)
 		return
 	envoy.unequip("Asa")
 	envoy.remove_meta("armed")
 	envoy.set_meta("eller_onde", "iki")
-	_bayrak = Node3D.new()
-	add_child(_bayrak)
-	_bayrak.global_position = city.ic_global(HALL) + Vector3(11.98, 0, 3.15)
-	_bayrak.rotation_degrees.z = 10.0
-	Props.cyl(_bayrak, 0.019, 2.45, Vector3(0, 1.225, 0), Color("5a4028"), Vector3.ZERO, 9, 0.016)
-	Props.ball(_bayrak, 0.036, Vector3(0, 2.46, 0), Color("c9a24a"), Vector3(1, 1.15, 1), 10)
-	load("res://scripts/world/ist/kumas.gd").bayrak(_bayrak, Vector3(0, 2.38, 0), Vector3(0.3, 0, 1.0), 0.8, 0.56, Color("f4f1ea"), [], 8, "Sancak", 0.0, false, true)
-	Props.strip_outlines(_bayrak)
+	_bayrak = load("res://scripts/level/gonder.gd").kur(self, city.ic_global(HALL) + BAYRAK_YER, {"renk": BAYRAK_RENK, "egim": 10.0, "yon": Vector3(0.3, 0, 1.0)})
 
 
 ## KARAR 12: taht salonunun kapısı (doğu yüzü x 11,5): Tolga sokakta, eksende; Lütfi ile elçi kapının iki yanına yakın, yol açık

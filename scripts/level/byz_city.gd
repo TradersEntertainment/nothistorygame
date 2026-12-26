@@ -643,6 +643,7 @@ func _build_council() -> void:
 		p.position = c + (pp[1] as Vector3)
 		p.rotation.y = pp[2]
 		p.set_meta("spk", pp[0])
+		p.set_meta("eller_onde", "iki")
 		_k.add_child(p)
 	Props.interactable(_k, "ev:council", Vector3(3.0, 2.0, 2.4), c + Vector3(0, 1.0, 0))
 
@@ -1477,6 +1478,8 @@ func _column(cp: Vector3) -> void:
 	column_parts(func(kind: String, sz: Vector3, at: Vector3, c: Color, solid: bool) -> void:
 		if solid:
 			Props.set_pattern(Props.solid(_k, sz, cp + at, Color.WHITE), c, "ashlar")
+		elif kind == "box":
+			Props.set_pattern(Props.box(_k, sz, cp + at, Color.WHITE), c, "ashlar")
 		else:
 			Props.cyl(_k, sz.x, sz.y, cp + at, c, Vector3.ZERO, 12))
 
@@ -1484,11 +1487,17 @@ func _column(cp: Vector3) -> void:
 ## Konstantin Sütunu (tek kurucu): kaide, porfir gövde, altın halkalar. emit(tür, boyut, konum, renk, katı); silindirde
 ## boyut.x yarıçap, boyut.y boy. Bölümün sahnesi (ByzCity._column) ve tek haritanın forumdaki sütunu (HornWorld) kullanır.
 const COLUMN_TOP := 29.0          # gövdenin tepesi (kaidenin dibinden)
+const COLUMN_UST := 31.1          # başlığın üstü (haç bunun üstünde): kuş konan ve bakılan yer
 static func column_parts(emit: Callable) -> void:
 	emit.call("box", Vector3(4, 3, 4), Vector3(0, 1.5, 0), Color("e8e0cc"), true)
-	emit.call("cyl", Vector3(1.4, 26.0, 0), Vector3(0, 16.0, 0), Color("7a3a4a"), false)
+	emit.call("cyl", Vector3(1.4, 26.0, 0), Vector3(0, 16.0, 0), Color("5a3036"), false)      # porfir: koyu mor kırmızı (güneşte pembe duruyordu)
 	for k in 7:
 		emit.call("cyl", Vector3(1.5, 0.35, 0), Vector3(0, 5.0 + k * 3.6, 0), Color("d8b040"), false)
+	# Tepesi (12. yüzyıl): heykel fırtınada devrilince Manuel Komnenos taş sırası, mermer başlık ve büyük haç koydurdu
+	for q: Array in [[2.7, 0.7, 0.35], [2.95, 0.5, 0.95], [3.4, 0.9, 1.65]]:
+		emit.call("box", Vector3(q[0], q[1], q[0]), Vector3(0, COLUMN_TOP + float(q[2]), 0), Color("d8ceb8"), false)
+	emit.call("box", Vector3(0.26, 3.4, 0.26), Vector3(0, COLUMN_UST + 1.7, 0), Color("b89038"), false)
+	emit.call("box", Vector3(0.26, 0.26, 1.9), Vector3(0, COLUMN_UST + 2.35, 0), Color("b89038"), false)
 
 
 func _cypress_list() -> void:
@@ -1691,26 +1700,8 @@ func _barricade(d: Dressing, size: Vector3, pos: Vector3) -> void:
 const AYA := Vector3(-14.0, 0, -82.0)
 const ROOF_Y := 16.45     # yürünen çatı = görünen kurşun örtü (Ayasofya._roof_grid)
 
-## Yarım kubbenin ve iki eksedranın katısı görünen kurşun kubbelere uyar (tek büyük kutu boş çatıda görünmez duvar oluyordu)
-func _kubbe_katisi(govde: StaticBody3D, sgn: int) -> void:
-	for c in govde.get_children():
-		if c is CollisionShape3D:
-			(c as CollisionShape3D).disabled = true
-	for k: Array in [[Vector3(0, 0, 9.0), 8.2, 7.38], [Vector3(6.5, 0, 12.9), 3.8, 3.23], [Vector3(-6.5, 0, 12.9), 3.8, 3.23]]:
-		var pts := PackedVector3Array()
-		for i in 24:
-			var o := TAU * i / 24.0
-			var p: Vector3 = k[0] + Vector3(cos(o) * float(k[1]), 0, sin(o) * float(k[2]))
-			if sgn > 0:
-				p.x = maxf(p.x, -8.0)      # güneybatı köşesindeki rampa kulesine taşmaz
-			for y: float in [16.0, 21.0]:
-				pts.append(AYA + Vector3(p.x, y, p.z * sgn) - govde.position)
-		var kab := ConvexPolygonShape3D.new()
-		kab.points = pts
-		var cs := CollisionShape3D.new()
-		cs.shape = kab
-		govde.add_child(cs)
-	govde.set_meta("no_climb", true)
+## Çatıdaki yarım kubbe ve iki eksedranın izi (AYA'ya göre): [orta, x yarıçapı, z yarıçapı]
+const AYA_KUBBE := [[Vector3(0, 0, 9.0), 8.2, 7.38], [Vector3(6.5, 0, 12.9), 3.8, 3.23], [Vector3(-6.5, 0, 12.9), 3.8, 3.23]]
 
 func _build_ayasofya_climb() -> void:
 	# Meydan ve yol zemini (oyun alanı zemini z=-50'de biter)
@@ -1743,7 +1734,9 @@ func _build_ayasofya_climb() -> void:
 		var x0 := -8.0 if sgn > 0 else -10.5
 		var hd := Props.solid(_k, Vector3(10.5 - x0, 5.0, 7.6), AYA + Vector3((10.5 + x0) * 0.5, 18.5, sgn * 12.6), Color.WHITE)
 		hd.get_child(0).visible = false
-		_kubbe_katisi(hd, sgn)
+		# Katısı görünen kurşun kubbelere uyar (tek büyük kutu boş çatıda görünmez duvar oluyordu); güneyde rampa kulesine taşmaz
+		Props.elips_kati(hd, AYA_KUBBE.map(func(k: Array) -> Array: return [AYA + (k[0] as Vector3) * Vector3(1, 1, sgn), k[1], k[2]]), 16.0, 21.0, AYA.x - 8.0 if sgn > 0 else -INF)
+		hd.set_meta("no_climb", true)
 	# Çatının kenarı: saçak korkuluğu (_build_skyline, katı ve görünür)
 	# Galeriye çıkan iç rampa (gerçekteki gibi): güneybatı köşesindeki kulenin içinde, orta ayağın çevresinde dönen
 	# taş rampa. Basamak yok; İmparatoriçe galeriye atla çıkabilirdi. Kapı güney yüzde zeminde; rampa çatı hizasında
@@ -2709,6 +2702,7 @@ func _build_palace() -> void:
 	emperor = Person.new({"coat": Color("5a2a6a"), "pants": Color("3a1a4a"), "hat": "stemma", "face": "emperor", "beard": true, "mustache": true, "hair": Color("6a6a6a"), "robe": Color("5a2a6a")})
 	emperor.position = c + Vector3(-2.6, 0, 0)
 	emperor.rotation.y = PI / 2.0
+	emperor.set_meta("eller_onde", "sag")      # huzurda: sağ el kemerde (konuşurken, eşya alıp verirken çözülür)
 	_k.add_child(emperor)
 	Props.interactable(_k, "emperor", Vector3(1.2, 2.0, 1.2), emperor.position + Vector3(0, 1.0, 0))
 	# Mangala masası (mini oyun): tahta, iki sıra çukur, iki hazine
@@ -2724,8 +2718,9 @@ func _build_palace() -> void:
 	Props.interactable(_k, "mg:mangala", Vector3(1.4, 1.2, 1.2), mt + Vector3(0, 0.8, 0))
 	for k in 2:
 		var g := Person.new({"coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true})
-		g.position = c + Vector3(-1.0, 0, -2.2 + k * 4.4)
+		g.position = c + (Vector3(-1.9, 0, -2.1 + k * 4.2) if BizansIc.salon_var() else Vector3(-1.0, 0, -2.2 + k * 4.4))      # tahtın yanında
 		g.rotation.y = PI / 2.0
+		g.set_meta("taht_muhafizi", true)
 		_k.add_child(g)
 		g.equip("spear_shield", Color("9a1a22"))      # taht muhafızının eli boş olmaz
 	var l := OmniLight3D.new()

@@ -575,7 +575,8 @@ static func uzak_kule(ag, c: Vector3, w: float, th: float, dip: float, yaw: floa
 			continue
 		var say := maxi(1, int(L / 2.0))
 		for m in say:
-			var o := c + b * (p.lerp(q, (m + 0.5) / say)) + nr * 0.29 + Vector3(0, yt, 0)
+			# korkuluk yıkık köşeye doğru alçalır: diş onunla iner (tam boyda havada kalıyordu)
+			var o := c + b * (p.lerp(q, (m + 0.5) / say)) + nr * 0.29 + Vector3(0, lerpf(yp.y, yq.y, (m + 0.5) / say), 0)
 			ag.kutu(o - nr * 0.5, t, nr, minf(1.0, L / say * 0.55), 0.72 + 0.1 * _h(o.x, o.z, 5.0), 0.5, renk)
 		# Ok yarıkları: taş söveli koyu oyuk, katı kuleden kuleye değişir
 		if L > 2.4 and th > 7.0:
