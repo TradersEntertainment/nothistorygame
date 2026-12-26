@@ -3,6 +3,7 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Cephe := preload("res://scripts/level/cephe.gd")
 const KuyuAgzi := preload("res://scripts/level/kuyu_agzi.gd")
+const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 ## Bölüm 44 (yalnız Bizans tarafı) — Sarnıç (Tolga · 26 Mayıs 1453, Ayasofya'nın batısı, toprağın altı).
 ## docs/BOLUM_YEREBATAN.md (araştırma ve tasarım).
 ##
@@ -2428,7 +2429,7 @@ func _yard_end() -> void:
 	eudokia.talking = true
 	_heed(eudokia)
 	var yanda := {"konusan": eudokia, "menzil": 8.0}
-	preload("res://scripts/npc/uzak_hedef.gd").izle(hud, player, eudokia, tr("UI_OBJ44_EUDOKIA"), 8.0, func() -> bool: return not player.frozen)
+	Uzak.izle(hud, player, eudokia, tr("UI_OBJ44_EUDOKIA"), 8.0, func() -> bool: return not player.frozen)
 	await hud.soz_akisi([["SPK_EUDOKIA", "D44B_E_BACK"]], yanda)
 	eudokia.talking = false
 	_heed(yakovos)
@@ -2492,7 +2493,7 @@ var _ip_verildi := false
 func _ipi_coz_isi() -> void:
 	var bag := WELL + Vector3(-0.68, 1.12, 0.08)      # ipin dikmeye dolanan ucu (KuyuAgzi.makara)
 	hud.set_objective(tr("UI_OBJ44_IPCOZ"), bag)
-	await _e_yaninda(func() -> Vector3: return bag, 1.35, "UI_PROMPT44_IPCOZ")
+	await Uzak.e_bekle(hud, player, func() -> Vector3: return bag, 1.35, tr("UI_PROMPT44_IPCOZ"))
 	hud.set_objective("")
 	var hizli := GameState.autotest and not GameState.pace
 	player.frozen = true
@@ -2512,7 +2513,7 @@ func _ipi_coz_isi() -> void:
 	player.frozen = GameState.autotest
 	yakovos.look_target = player
 	hud.set_objective(tr("UI_OBJ44_IPVER"), yakovos, 1.9)
-	await _e_yaninda(func() -> Vector3: return yakovos.global_position, 1.9, "UI_PROMPT44_IPVER")
+	await Uzak.e_bekle(hud, player, func() -> Vector3: return yakovos.global_position, 1.9, tr("UI_PROMPT44_IPVER"))
 	hud.set_objective("")
 	player.hand_tuck = false
 	var ip := Node3D.new()
@@ -2554,19 +2555,6 @@ func _makara_ipsiz() -> void:
 func _kangal(kok: Node3D) -> void:
 	for k in 3:
 		Stage.rope_wrap(kok, Vector3(0, 0, -0.012 + 0.012 * k), 0.075 - 0.004 * k, -0.012, 0.012, 2.0, 0.0125, Color("a48a60"), k * 1.9).rotation_degrees.x = 90.0
-
-
-## Oyuncu yanına gelip E'ye basana dek
-func _e_yaninda(yer: Callable, r: float, istem: String) -> void:
-	while is_inside_tree() and not GameState.autotest:
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		var yakin := _flat(player.global_position - (yer.call() as Vector3)) < r
-		hud.set_prompt(tr(istem) if yakin else "")
-		if yakin and Input.is_action_just_pressed("interact"):
-			break
-	hud.set_prompt("")
 
 
 ## Avluda dinleyenler konuşana döner (konuşan Tolga'ya bakar)

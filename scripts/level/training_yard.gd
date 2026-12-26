@@ -227,6 +227,7 @@ func _props() -> void:
 	for k in 5:
 		var n := Node3D.new()
 		rk.add_child(n)
+		n.name = "RafKilic%d" % k        # dağıtılan kılıcın yeri boşalır (drill.gd raf_kilici)
 		n.position = Vector3(0.145, 0.637, -0.66 + k * 0.33)
 		n.rotation_degrees = Vector3(0, 0, 5.5)
 		Props.box(n, Vector3(0.04, 1.0, 0.07), Vector3(0, 0.36, 0), WOOD)

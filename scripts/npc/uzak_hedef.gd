@@ -18,3 +18,17 @@ static func izle(hud: Node, player: Node3D, kim: Node3D, yazi: String, menzil: f
 		await player.get_tree().process_frame
 	if uzak and is_instance_valid(hud) and hud.is_inside_tree():
 		hud.call("set_objective", "")
+
+
+## Oyuncu yer'e r metre yaklaşıp E'ye basana dek bekler, istemi gösterir (test: hemen döner)
+static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String) -> void:
+	while is_instance_valid(player) and player.is_inside_tree() and not GameState.autotest:
+		await player.get_tree().process_frame
+		if player.get_tree().paused:
+			continue
+		var ara: Vector3 = (yer.call() as Vector3) - player.global_position
+		var yakin := Vector2(ara.x, ara.z).length() < r and absf(ara.y) < 2.4
+		hud.call("set_prompt", istem if yakin else "")
+		if yakin and Input.is_action_just_pressed("interact"):
+			break
+	hud.call("set_prompt", "")

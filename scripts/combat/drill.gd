@@ -430,6 +430,7 @@ func kilic_getir() -> void:
 	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
 	await scene.get_tree().create_timer(0.5, false).timeout
 	Audio.sfx_at("wood_creak", partner, -10.0)
+	raf_kilici(1, false)
 	_sunu_kur()
 	hud.set_objective(tr("UI_OBJ_TALIM_KILIC"), partner, 1.9)
 	_kilic_kutu = Props.interactable(partner, "talim_kilic", Vector3(1.1, 1.7, 1.1), Vector3(0, 1.0, 0))
@@ -503,13 +504,18 @@ func _kilic_ver() -> void:
 	Audio.sfx("cloth", -6.0, 0.9)
 	kilic_elde = true
 	if not GameState.autotest:
-		if player._hand_shown:
-			duel._hand_back = true
-			player.show_remote(false)
-		duel.draw_blade(player, blade)
-		if not duel.sword.has_node("GModel"):
-			TrainingYard.woodify(duel.sword)
+		kilici_cek()
 	kilic_alindi.emit()
+
+
+## Tahta kılıç oyuncunun elinde (dövüş yokken)
+func kilici_cek() -> void:
+	if player._hand_shown:
+		duel._hand_back = true
+		player.show_remote(false)
+	duel.draw_blade(player, blade)
+	if not duel.sword.has_node("GModel"):
+		TrainingYard.woodify(duel.sword)
 
 
 ## Arkadaşın kolundaki kalkan: oyuncuya verince kolu boşalır, sehpadan alınca oradaki eksilir
@@ -524,6 +530,14 @@ func _kalkan_devri(aldi: bool) -> void:
 		Audio.sfx_at("wood_creak", partner, -10.0, 1.2)
 
 
+## Sehpadaki kılıç alınınca yeri boşalır, geri konunca dolar. Dönüş: o yer
+func raf_kilici(k: int, var_mi: bool) -> Node3D:
+	var n := yard.find_child("RafKilic%d" % k, true, false) as Node3D
+	if n:
+		n.visible = var_mi
+	return n
+
+
 ## Arkadaş kendi kılıcını sehpadan alıp talim yerine geçer
 func kendi_kilici() -> void:
 	if GameState.autotest:
@@ -533,6 +547,7 @@ func kendi_kilici() -> void:
 	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
 	await scene.get_tree().create_timer(0.4, false).timeout
 	partner.sword.visible = true
+	raf_kilici(3, false)
 	_kalkan_devri(true)
 	await Stage.approach(partner, yard.at(TrainingYard.PARTNER), 0.0, 1.7)
 	Stage.face(partner, yard.at(TrainingYard.DRILL_AT))

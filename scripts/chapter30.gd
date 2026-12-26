@@ -1112,7 +1112,7 @@ func _nobet() -> void:
 	var m: Soldier = _muhafiz[1]
 	m.look_target = player
 	hud.set_objective(tr("UI_OBJ30_MESALE"), m, 2.0)
-	await _e_bekle(m, "UI_PROMPT30_MESALE", 2.2)
+	await Uzak.e_bekle(hud, player, func() -> Vector3: return m.global_position, 2.2, tr("UI_PROMPT30_MESALE"))
 	hud.set_objective("")
 	Stage.oyuncu_don(player, m.global_position + Vector3(0, 1.3, 0), 0.4, 0.3)
 	var mes := m.find_child("Torch", true, false) as Node3D
@@ -1130,7 +1130,7 @@ func _nobet() -> void:
 	m.emote("nod")
 	hud.set_objective(tr("UI_OBJ30_YAK"), SONUK_YER + Vector3(0, 2.0, 0))
 	hud.soz_akisi([["SPK_NIHAT", "D30_N_END", _imparator_gider]], {"is": true})      # E meşalenindir, sözü geçmez
-	await _e_bekle(_sonuk, "UI_PROMPT30_YAK", 1.7)
+	await Uzak.e_bekle(hud, player, func() -> Vector3: return _sonuk.global_position, 1.7, tr("UI_PROMPT30_YAK"))
 	hud.set_objective("")
 	# Elde yanan meşale eğilip başa uzanır, ateş değince tutuşur
 	var es := player._prop_item as Node3D
@@ -1154,21 +1154,6 @@ func _nobet() -> void:
 			(d as Soldier).look_target = _sonuk
 			(d as Soldier).emote("cheer")
 	await hud.soz_bitsin()
-
-
-## Oyuncu yanına gelip E'ye basana dek
-func _e_bekle(kim: Node3D, istem: String, uzaklik: float) -> void:
-	while is_inside_tree() and not GameState.autotest:
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		var ara := kim.global_position - player.global_position
-		ara.y = 0.0
-		var yakin := ara.length() < uzaklik
-		hud.set_prompt(tr(istem) if yakin else "")
-		if yakin and Input.is_action_just_pressed("interact"):
-			break
-	hud.set_prompt("")
 
 
 ## İmparator merdiven başına döner, yanından geçtiği savunucuları selamlar; muhafızları ardından yürür

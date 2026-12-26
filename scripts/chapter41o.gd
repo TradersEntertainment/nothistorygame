@@ -21,6 +21,7 @@ extends Node3D
 
 const Kir := preload("res://scripts/level/kir_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const YARD_AT := Vector3(-72.0, 0.0, 134.0)
 const TURGUT_AT := Vector3(3.4, 0.0, 6.2)          # yerel: halkanın girişinin yanında
 const HIZIR_LOOK := {"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": false,
@@ -759,8 +760,41 @@ func _end_talk(won: bool) -> void:
 	await drill.teacher_near()
 	player.face(turgut.global_position + Vector3(0, 1.5, 0))
 	await hud.say("SPK_AZAPBASI", "D41O_H_END_1" if won else "D41O_H_END_2")
-	player.frozen = false      # hocanın sözü bitti: gerisi meydanda yürürken
-	await hud.say_chain([["SPK_TOLGA", "D41O_T_END"], ["SPK_NIHAT", "D41O_N_END"]])
+	player.frozen = false      # hocanın sözü bitti: gerisi tahta kılıcı geri götürürken
+	_sehpaya_koy()
+	await hud.soz_akisi([["SPK_TOLGA", "D41O_T_END"], ["SPK_NIHAT", "D41O_N_END"]], {"is": true})
+	while not _kilic_kondu:
+		await get_tree().process_frame
+
+
+## Son iş: "Tahta kılıçlar burada kalıyor": oyuncu kılıcını aldığı sehpaya kendisi koyar (kapanış ayakta dinleniyordu)
+const RAF_YERI := 1
+var _kilic_kondu := false
+
+
+func _sehpaya_koy() -> void:
+	if GameState.autotest:
+		_kilic_kondu = true
+		return
+	var yer := drill.raf_kilici(RAF_YERI, false)
+	if yer == null:
+		_kilic_kondu = true
+		return
+	drill.kilici_cek()
+	var bas := yer.global_position + Vector3(0, 0.55, 0)
+	hud.set_objective(tr("UI_OBJ41O_SEHPA"), bas)
+	await Uzak.e_bekle(hud, player, func() -> Vector3: return yer.global_position, 1.75, tr("UI_PROMPT41O_SEHPA"))
+	hud.set_objective("")
+	Stage.oyuncu_don(player, bas, 0.3, 0.4)
+	await get_tree().create_timer(0.3, false).timeout
+	drill.duel.stop()
+	player.reach_grab(yer.global_position + Vector3(0, 0.1, 0))
+	await get_tree().create_timer(0.3, false).timeout
+	drill.raf_kilici(RAF_YERI, true)
+	Audio.sfx("wood_creak", -8.0, 1.2)
+	await get_tree().create_timer(0.35, false).timeout
+	player.release_grab()
+	_kilic_kondu = true
 
 
 func _end_chapter() -> void:
