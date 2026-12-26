@@ -430,6 +430,8 @@ func _talk(id: String) -> void:
 		p = galata.npcs[id]
 	if GameState.autotest:      # oyunda konuşma yakından başlar (etkileşim menzili); test botu yerinden çağırıyordu
 		await Stage.walk_player(player, p.global_position, 1.4, p.global_position + Vector3(0, 1.5, 0), 3.0)
+	else:
+		await galata.tezgah_onu(player, p)
 	player.face(p.global_position + Vector3(0, 1.5, 0))
 	var spk: String = SPEAKERS.get(id, "")
 	if id in UNDECIDED and not _advised.has(id):

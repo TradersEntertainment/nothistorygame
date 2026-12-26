@@ -180,6 +180,8 @@ func _talk(id: String) -> void:
 	player.frozen = true
 	hud.set_prompt("")
 	var p: Person = galata.npcs[id]
+	if not GameState.autotest:
+		await galata.tezgah_onu(player, p)
 	player.face(p.global_position + Vector3(0, 1.5, 0))
 	var spk: String = SPEAKERS[id]
 	match id:

@@ -81,6 +81,8 @@ var hit := false
 var _photo := ""
 var _focus := ""
 var _ball_t := 4.0
+var _ball_n := 0
+const KIZAK_YARI := 1.85      # kızağın ortasından yana: oyuncu bundan içeri giremez
 var _t := 0.0
 # yayma P4: halatçılar zeminin çocuğu (kızağın değil), kişi başına gecikmeyle kızağın ardından adım atar
 var _haulers: Array[Dictionary] = []   # {"s": Soldier, "ox": kızağa göre x, "oz": z, "fx": izlediği kızak x'i, "wait": -1}
@@ -697,12 +699,12 @@ func _stakes_phase() -> void:
 	# sürerken hedefsiz serbest oyuncu)
 	while _hammering:
 		await get_tree().process_frame
-	player.frozen = true
 	_drop()
 	hud.set_objective("")
 	hud.set_prompt("")
-	await hud.say("SPK_URBAN", "D28O_U_STAKES")
-	await hud.say("SPK_TOLGA", "D28O_T_STAKES")
+	player.frozen = GameState.autotest      # iş bitti: sözler oyuncu serbestken söylenir
+	await hud.soz_akisi([["SPK_URBAN", "D28O_U_STAKES"], ["SPK_TOLGA", "D28O_T_STAKES"]])
+	player.frozen = true
 	if _yuru_on() and not _kare_mi():
 		_yuru_bitir()
 		await get_tree().create_timer(60.0).timeout
@@ -738,16 +740,21 @@ func _haul_phase() -> void:
 	urban.global_position = Vector3(haul_x + 1.0, gy(haul_x + 1.0, HAUL_Z + 6.0), HAUL_Z + 6.0)
 	player.face(Vector3(-6.0, 0.5 + O.y, HAUL_Z + 15.0))
 	await hud.fade_to(0.0, 0.8)
-	await hud.say("SPK_URBAN", "D28O_U_HAUL")
-	player.face(Vector3(haul_x + 5.5, 1.0 + O.y, HAUL_Z))
+	# Oyuncu serbest: öküzlere bakıp kızağın yanına yürür; yol sözü çekiş başlamışken sürer (yirmi dört saniye donuktu)
+	player.frozen = GameState.autotest
+	await hud.soz_akisi([["SPK_URBAN", "D28O_U_HAUL"]])
+	if GameState.autotest:
+		player.face(Vector3(haul_x + 5.5, 1.0 + O.y, HAUL_Z))
 	match Siege.outcome(35):
 		"35O.2":
 			_roller_every = 3.0
 			urban.emote("facepalm")
-			await hud.say("SPK_URBAN", "D28O_U_ROAD_BAD")
+			hud.soz_akisi([["SPK_URBAN", "D28O_U_ROAD_BAD"]], {"is": true})
 		"35O.1":
 			_roller_every = 6.0
-			await hud.say("SPK_URBAN", "D28O_U_ROAD_OK")
+			hud.soz_akisi([["SPK_URBAN", "D28O_U_ROAD_OK"]], {"is": true})
+	if GameState.autotest:
+		await hud.soz_bitsin()
 	_next_roller = _roller_every
 	player.frozen = false
 	meter.sound = ""
@@ -801,7 +808,7 @@ func _haul_phase() -> void:
 			meter.press()
 		meter.bekle = need_roller      # kütük öne konana dek yeşil bölge söner
 		# Urban halatçı sırasının yanında yürür, davula göre bağırır
-		urban.global_position = urban.global_position.lerp(_urban_spot(), minf(1.0, dt * 3.0))
+		urban.global_position = urban.global_position.move_toward(_urban_spot(), dt * 2.4)      # yürür (dört metre sıçrıyordu)
 		_rope_tick(dt)
 	if is_instance_valid(isi) and not isi.bitti:
 		isi.dur()
@@ -809,7 +816,6 @@ func _haul_phase() -> void:
 	meter.bekle = false
 	meter.stroke.disconnect(_on_stroke)
 	meter.beat.disconnect(_on_beat)
-	player.frozen = true
 	_drop()
 	_on_rope = false
 	player.release_both()
@@ -818,7 +824,22 @@ func _haul_phase() -> void:
 	_lay_ropes()
 	hud.set_objective("")
 	hud.set_prompt("")
-	await hud.say("SPK_URBAN", "D28O_U_PLACED" if slips == 0 else "D28O_U_PLACED_SLIP")
+	player.frozen = GameState.autotest
+	await hud.soz_akisi([["SPK_URBAN", "D28O_U_PLACED" if slips == 0 else "D28O_U_PLACED_SLIP"]])
+	player.frozen = true
+
+
+## Çekilen kızağın içinden, namlunun altından ve ağzının önünden geçilmez: oyuncu yana itilir (topun altına giriyor, çekiş
+## bitince yalnız namlunun içini görüyordu). Halatçıların önü açık kalır
+func _kizaktan_it(dt: float) -> void:
+	if GameState.autotest or not sled.visible:
+		return
+	var p := sled.to_local(player.global_position)
+	if p.x < -4.9 or p.x > 6.3 or absf(p.z) >= KIZAK_YARI:
+		return
+	var z := move_toward(p.z, KIZAK_YARI if p.z >= 0.0 else -KIZAK_YARI, dt * 7.0)
+	var g := sled.to_global(Vector3(p.x, p.y, z))
+	player.global_position = Vector3(g.x, player.global_position.y, g.z)
 
 
 ## Davul: ibre yeşile girerken vurur (Space'e basma anı). Kütük beklenirken susar.
@@ -978,19 +999,24 @@ func _first_shot() -> void:
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.8)
 	await hud.say("SPK_FATIH", "D28O_F_01")
-	await hud.say("SPK_URBAN", "D28O_U_SHOT")
+	# Urban işi sayarken top doldurulmaya başlanır (on sekiz saniye donuktu)
+	var soz: Array = [["SPK_URBAN", "D28O_U_SHOT"]]
 	# Dallanma v3: Edirne'deki deneme atışının (34o) izi. Gülle kısa düştüyse Urban nişanı bırakmaz (Tolga yalnız doldurur);
 	# direğin dibine indiyse nişan Tolga'nın, bant geniş.
 	match Siege.outcome(34):
 		"34O.2":
 			_master = true
 			gun_crew.master_aims = true
-			urban.emote("shrug")
-			await hud.say("SPK_URBAN", "D28O_U_EDIRNE_SHORT")
+			soz.append(["SPK_URBAN", "D28O_U_EDIRNE_SHORT", func(): urban.emote("shrug")])
 		"34O.1":
 			gun_crew.tolerance = 24.0
-			await hud.say("SPK_URBAN", "D28O_U_EDIRNE_OK")
+			soz.append(["SPK_URBAN", "D28O_U_EDIRNE_OK"])
 	gun_crew.objective_head = tr("UI_OBJ28O_LOAD_MASTER") if _master else tr("UI_OBJ28O_LOAD")
+	if GameState.autotest:
+		await hud.soz_akisi(soz)
+	else:
+		player.frozen = false
+		hud.soz_akisi(soz, {"is": true})
 	drill.start(0.25, 0.16)
 	while drill.active:
 		await get_tree().process_frame
@@ -1054,14 +1080,24 @@ func _first_shot() -> void:
 	cam.stop()
 	if siper:
 		siper.process_mode = Node.PROCESS_MODE_INHERIT
-	player.frozen = true
 	hud.set_objective("")
-	await hud.say("SPK_FATIH", "D28O_F_02")
-	# "Günde yedi atış"ı topun öbür ucundan değil yanında anlatır (6.5 m; sahneleme raporu SAYDIST)
-	await Stage.walk_player(player, urban.global_position, 2.0, urban.global_position + Vector3(0, 1.5, 0), 3.0)
-	await hud.say("SPK_URBAN", "D28O_U_SEVEN")
-	await hud.say("SPK_TOLGA", "D28O_T_END")
-	await hud.say("SPK_NIHAT", "D28O_N_END")
+	hud.set_prompt("")
+	if GameState.autotest:
+		player.frozen = true
+		await hud.say("SPK_FATIH", "D28O_F_02")
+		# "Günde yedi atış"ı topun öbür ucundan değil yanında anlatır (6.5 m; sahneleme raporu SAYDIST)
+		await Stage.walk_player(player, urban.global_position, 2.0, urban.global_position + Vector3(0, 1.5, 0), 3.0)
+		await hud.say("SPK_URBAN", "D28O_U_SEVEN")
+		await hud.say("SPK_TOLGA", "D28O_T_END")
+		await hud.say("SPK_NIHAT", "D28O_N_END")
+	else:
+		# "Günde yedi atış, Sultanım": Urban atın yanına yürüyüp Sultan'a söyler; oyuncu serbesttir
+		player.frozen = false
+		urban.look_target = null
+		Stage.approach(urban, gun.position + Vector3(-1.6, 0, 8.2), 0.0, 1.9, Vector3.ZERO, gy)
+		await hud.soz_akisi([["SPK_FATIH", "D28O_F_02"], ["SPK_URBAN", "D28O_U_SEVEN", func(): urban.look_target = horse],
+			["SPK_TOLGA", "D28O_T_END", func(): urban.look_target = player], ["SPK_NIHAT", "D28O_N_END"]])
+		player.frozen = true
 	if hit:
 		GameState.bump_stat("first_shot", 1, true)
 	_outcome = "28O.1" if slips == 0 else "28O.2"
@@ -1442,16 +1478,23 @@ func _process(delta: float) -> void:
 	if carrying == "stake" and is_instance_valid(_carry):
 		_stake_hold(delta)
 	# 6 Nisan: surdaki Bizans topları arada bir atar; gülle siperin önüne ya da ardına düşer
+	if phase == "haul":
+		_kizaktan_it(delta)
 	if phase in ["stakes", "haul"] and not player.frozen and not hud.chain_busy():
 		_ball_t -= delta
 		if _ball_t <= 0.0:
-			_ball_t = randf_range(6.0, 9.0)
+			_ball_n += 1
+			_ball_t = randf_range(6.0, 9.0) if phase == "stakes" else randf_range(10.0, 16.0)
 			# Kızak çekilirken gülle bölüğün önüne/yanına iner (surdakiler kızağı görüyor)
 			var at := player.global_position + Vector3(randf_range(-14.0, 14.0), 0, randf_range(-12.0, -5.0)) if phase == "stakes" \
 				else sled.global_position + Vector3(randf_range(-6.0, 22.0), 0, randf_range(-9.0, -5.5))
 			at.y = gy(at.x, at.z)
-			hud.bark("SPK_SOLDIER", "D28O_S_BALL", 1.6)
-			player.duck(0.3, 0.9)           # "Gülle! Eğil!": Tolga da eğilir
+			# İlk gülle, sonra yalnız yakına düşen haber verilir (aynı söz altı saniyede bir, yedi kez yineleniyordu); ötekiler
+			# yalnız ıslığı ve tozuyla geçer
+			Audio.sfx("whoosh_fly", -14.0, 0.8)
+			if _ball_n == 1 or (_ball_n % 3 == 0 and at.distance_to(player.global_position) < 13.0):
+				hud.bark("SPK_SOLDIER", "D28O_S_BALL", 1.6)
+				player.duck(0.3, 0.9)           # "Gülle! Eğil!": Tolga da eğilir
 			get_tree().create_timer(1.2, false).timeout.connect(func():
 				if is_inside_tree():
 					Vfx.explosion(self, at, 0.6)

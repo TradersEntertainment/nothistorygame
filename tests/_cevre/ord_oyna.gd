@@ -199,6 +199,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 	var tak := 0.0
 	var yan := 0.0
 	var yon := 1
+	var deneme := 0
 	var son := pl.global_position
 	var iz := ""            # tıkanma: hedef, yer, söz, istem 30 sn hiç değişmediyse bırakılır (kuyruk ortak)
 	var iz_t := 0.0
@@ -268,13 +269,18 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 			_birak()
 		tak = tak + dt if d.length() > yakin and pl.global_position.distance_to(son) < 0.4 * dt else 0.0
 		son = pl.global_position
-		if tak > 0.6:
+		if tak > 0.6:      # engele takıldı: iki deneme aynı yana gittikçe uzun kayar, sonra öbür yana (köşede gidip geliyordu)
 			tak = 0.0
-			yon = -yon
-			yan = 0.9
+			deneme += 1
+			if deneme % 2 == 1:
+				yon = -yon
+			yan = 0.8 + 0.45 * minf(deneme, 5.0)
 		if yan > 0.0:
 			yan -= dt
+			Input.action_release("move_left" if yon > 0 else "move_right")
 			Input.action_press("move_right" if yon > 0 else "move_left")
+			if deneme > 2:      # derin köşe: ileri bırakılır, önce yana çıkılır
+				Input.action_release("move_forward")
 		else:
 			Input.action_release("move_right")
 			Input.action_release("move_left")

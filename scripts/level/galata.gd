@@ -862,6 +862,19 @@ func _build_stalls() -> void:
 		Props.box(self, Vector3(0.5, 0.5, 0.5), DOUBLE + Vector3(0.6, 1.2, 0.9), Color("4a4a50"))
 
 
+## Tezgâhçıyla konuşulurken tentenin ön direği yüzünü kapatmasın: köşeden konuşan oyuncu tezgâhın önüne bir iki adım atar
+func tezgah_onu(player: Player, p: Person) -> void:
+	for s: Vector3 in [FISH, WINE, NOTARY]:
+		var yuz := 1.0 if s.z < -5.0 else -1.0
+		var satici := to_global(s + Vector3(0, 0, -1.75 * yuz))
+		if Vector2(p.global_position.x - satici.x, p.global_position.z - satici.z).length() > 0.8:
+			continue
+		var d := player.global_position - satici
+		if d.z * yuz > 1.3 and absf(d.x) > 0.5:
+			await Stage.walk_player(player, satici + Vector3(signf(d.x) * 0.35, 0, 2.5 * yuz), 0.0, p.global_position + Vector3(0, 1.5, 0), 2.0)
+		return
+
+
 ## Dört tezgâh: sehpalı masa, sarkan yollu gölgelik, ipte asılı tahta levha ve her birinin kendi malı (eskiden düz renkli
 ## levha tente ve tek renk kutu tezgâhtı)
 func _tezgahlar_yeni(stalls: Array) -> void:
