@@ -85,6 +85,7 @@ var beats_done := 0
 var arrows := 0
 var falls := 0
 var barrels_down := 0
+var _uyanik := 1.0        # yürüyüşün düzenine göre surdakilerin oyuncuya atma sıklığı
 var cuts := 0
 var _lose_cekis := 0          # test "lose": çekiş sayacı (her dördün ilki kaçar)
 var stone_hits := 0
@@ -1030,7 +1031,7 @@ func _march() -> void:
 			if good:
 				beats_good += 1
 				at = at.move_toward(MARCH_TO, (MARCH_FROM.z - MARCH_TO.z) / BEATS)
-				if beats_good % 5 == 0:
+				if beats_good % 5 == 0 and beats_done < BEATS - 2:      # son övgü kalas işinin üstüne kalıyordu
 					hud.bark("SPK_AZAPBASI", "D37O_AB_BEAT_OK", 2.2)
 			else:
 				at = at.move_toward(MARCH_TO, (MARCH_FROM.z - MARCH_TO.z) / BEATS * 0.5)
@@ -1443,7 +1444,7 @@ func _stockade() -> void:
 		_bos_durma(dt)
 		for k: int in [0, 1, 4]:
 			if k < _nis.size() and is_instance_valid(_nis[k]):
-				_nis[k].set("pay", 0.0 if _haul_held else NIS_PAY[k])
+				_nis[k].set("pay", 0.0 if _haul_held else NIS_PAY[k] * _uyanik)
 		if barrels_down >= 1 and _gn == null:
 			_gn = Gunner.spawn(self, Vector3(5.6, LandWalls.OUTER_H, LandWalls.OUTER_Z1 - 0.6) if sur.eski_mi else Vector3(5.6, sur.dis_yol_y(), sur.dis_yol_on_z()), player, hud, 5.0, Color("7a2a24"), "helm")
 		# Test "trespass": bot barikatın ardına (peribolosa) atlar; savunucular yakalayıp dışarı atmalı
@@ -1721,10 +1722,16 @@ func _nisan_ac() -> void:
 	for s in _haulers:
 		bizim.append(s)
 	bizim.append(turgut)
+	# Yürüyüşün karşılığı: davula uyan kol surdakileri hazırlıksız yakalar, dağınık gelen kolu ok ve taşla beklerler
+	if not GameState.autotest:
+		var duzgun := beats_good >= 10
+		_uyanik = 0.6 if duzgun else 1.4
+		_stone_t = _stone_t + 5.0 if duzgun else minf(_stone_t, 3.0)
+		hud._toast(tr("UI_OBJ37O_DUZEN" if duzgun else "UI_OBJ37O_DAGIN"), Color("ffcf4a") if duzgun else Color("ffb040"), 4.5)
 	for i in BARRELS:
 		var n: Node = null
 		if i != 3 and is_instance_valid(_savunan[i]):
-			n = Nisanci.tak(_savunan[i], player, {"silah": ["yay", "arbalet", "mizrak", "", "yay"][i], "dost": bizim, "pay": NIS_PAY[i],
+			n = Nisanci.tak(_savunan[i], player, {"silah": ["yay", "arbalet", "mizrak", "", "yay"][i], "dost": bizim, "pay": NIS_PAY[i] * _uyanik,
 				"hasar": 8.0, "bekle": Vector2(4.0, 8.0), "menzil": 34.0, "yurur": false})
 		_nis.append(n)
 	for n in _tasci:
@@ -3190,7 +3197,8 @@ func _drag() -> void:
 		# Ateş çömlekleri: ıslık + gölge, sonra 2 m'lik yanan birikinti (8 sn)
 		pot_t -= dt
 		if pot_t <= 0.0 and (said or not hud.line_open or pot_t < -4.0):
-			pot_t = randf_range(3.0, 4.5)
+			# Gedikte yenilen kolun ardından daha sık atarlar; püskürtülmeden önce yenilenler toparlanamamıştır
+			pot_t = randf_range(3.0, 4.5) if GameState.autotest else (randf_range(4.0, 5.5) if _yuklen_won else randf_range(2.6, 3.6))
 			# "Sağa çek": ilki hemen önünde, solunda (oyuncu +z'ye bakar, sağı −x) yanar
 			var cy := Vector3(player.global_position.x + (randf_range(-2.0, 2.0) if said else 0.7), O.y, player.global_position.z + randf_range(3.0, 6.0))
 			if cy.z < DRAG_TO.z - 9.0:      # surdan atılan çömlek düzlüğe yetişmez (son sözler alevin dibindeydi)
