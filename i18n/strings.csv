@@ -10616,3 +10616,10 @@ UI_CLIMB_KISA,Space: duvara tutun · W: yukarı tırman,Space: grab the wall · 
 UI_CLIMB_KISA_PAD,A: duvara tutun · Sol çubuk: yukarı tırman,A: grab the wall · Left stick: climb up
 UI_OBJ24O_MUTFAK,Kadri'nin mutfağına git: gece çorbası dağıtılacak,Go to Kadri's kitchen: the night soup is to be handed out
 UI_OBJ24O_CALM2,"Kanlı ay askerleri korkuttu: çorba götür, konuş · %d/%d","The blood moon scared the soldiers: bring soup, talk · %d/%d"
+UI_OBJ17O_TOPCU,Topçubaşı'nın yanına geç,Go to the master gunner
+UI_PROMPT17O_BAGIR,[E] Bağır,[E] Shout
+UI_OBJ17O_BAK,Yandaki top fustaya nişan aldı,The next gun is aiming at the fusta
+UI_OBJ17O_KAYIK2,Karanlıkta ateş taşıyan bir kayık: bak ve haber ver (E),A boat carrying fire in the dark: look at it and raise the alarm (E)
+UI_PROMPT17O_HABER,[E] Haber ver,[E] Raise the alarm
+UI_OBJ17O_KOVAKOS,Kovaların başına koş,Run to the buckets
+UI_OBJ_TALIM_HALKA,Talim halkasına gir,Step into the training ring

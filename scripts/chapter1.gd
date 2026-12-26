@@ -436,7 +436,7 @@ func _departure() -> void:
 	Audio.sfx("fuse_burn", -8.0)
 	player.shake(0.8)
 	hud.bark("SPK_HIKMET", "D1_H_26", 5.0)
-	hud.set_objective(tr("UI_MACHINE_STUCK"))
+	hud.set_objective(tr("UI_OBJ1_STUCK"))
 	# Önce bağıran Hikmet, sonra takılan panel: karar, tekmenin vurulacağı yere bakarken verilir (bakış duvarda kalıyordu)
 	if not Stage.fast():
 		await _don(hikmet.global_position + Vector3(0, 1.4, 0), 0.4)
@@ -1896,7 +1896,7 @@ func _run_shots() -> void:
 	garage.spin = 0.0
 	player.global_position = Garage.PLATFORM_POS + Vector3(0.2, 0.1, 0.3)
 	player.face(Vector3(-1.4, 1.3, -0.4))
-	hud.set_objective(tr("UI_MACHINE_STUCK"))
+	hud.set_objective(tr("UI_OBJ1_STUCK"))
 	hud.bark("SPK_HIKMET", "D1_H_26", 30.0)
 	hud.choose(["UI_CHOICE_KICK_ME", "UI_CHOICE_KICK_HIKMET"], 5.0)
 	await get_tree().create_timer(1.2, false).timeout
