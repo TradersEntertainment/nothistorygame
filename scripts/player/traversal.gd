@@ -7,6 +7,9 @@ extends RefCounted
 ##   Space: duvara tutun / tırmanırken yukarı sıçra · WASD: duvarda yürü · Shift: hızlı · C/Ctrl: bırak
 ##   Eller boşken (kumanda cepte): sol/sağ tık duvara tutunur; tırmanırken sol-sağ sırayla tıklamak el el yukarı çıkarır
 ##   (aynı el iki kez ilerletmez).
+## Kurulum: `player.enable_climb([Rect2(x, z, en, boy), …])` · kapatma: `player.disable_climb()`. Çarpışması olan her dik
+## yüzey (Kum Havuzu'nda konan sur, kule, ev de) kendiliğinden tırmanılır.
+## Ayar: bounds: oyuncunun içinde kalacağı alanlar (boşsa sınırsız) · düğümde "no_climb" işareti: oraya tutunulmaz
 
 const CLIMB_SPEED := 1.2
 const CLIMB_FAST := 1.9

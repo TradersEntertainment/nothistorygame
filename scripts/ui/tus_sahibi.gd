@@ -12,6 +12,10 @@ extends RefCounted
 ## (37o'da tek basış hem fotoğraf çekiyor hem kanca atıyordu). Dövüşte sol tık yalnız kılıcın/tüfeğindir, sözü geçmez.
 ## Tuş, InputMap'teki olayın aygıt numarası eşleşmez yapılarak alınır: tuş adları (GameState.key_name) ve ayarlar bozulmaz,
 ## yoklayan (Input.is_action_just_pressed) ve olayla dinleyen bütün bölümler birlikte korunur. Basılı tuşa dokunulmaz.
+##
+## Kurulum: Hud kendi içinde kurar (hud.tus); bölüm bir şey yazmaz, istemini hud.set_prompt("[E] …") ile verir, yeter.
+## Ayar: yeni bir gösterge kendi düğümünü gruba koyar: "is_olcer" (açıkken E onundur) · "ritim_olcer" (açıkken Boşluk
+## onundur; düğümde `enabled` değişkeni olur) · PAY_MS: söz bitince basışın iş başlatmadığı süre
 
 enum {IKISI, IS, KONUSMA}
 

@@ -1,6 +1,6 @@
 extends Node3D
 ## Odak denemesi: göz E kutusunun dışında, içinde (ortasına ve tersine bakarken) ve kişi kutusunun içindeyken istem.
-##   N=0 SURE=120 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/odak_dene.tscn
+##   N=200 SURE=120 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/odak_dene.tscn
 var kotu := 0
 
 
@@ -23,6 +23,7 @@ func _ready() -> void:
 	kutu.set_meta("interact_id", "npc:x")
 	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.0, 0), "", "kişi kutusunun içinden")
 	await _e_sahibi(pl)
+	await _tespit_kur(pl)
 	print("ODAK_DENE ", "PASS" if kotu == 0 else "FAIL")
 	get_tree().quit(kotu)
 
@@ -55,3 +56,23 @@ func _e_sahibi(pl: Player) -> void:
 		kotu += 0 if kim == d[2] else 1
 		print("ODAK E sahibi, %s: %d beklenen %d %s" % [d[1], kim, d[2], "tamam" if kim == d[2] else "KÖTÜ"])
 	hud.line_open = false
+
+
+## Tek satırlık tespit makinesi: nokta hedefle kurulur, çekilince yol döner; süre dolunca "" döner ve makine sahneden çıkar
+func _tespit_kur(pl: Player) -> void:
+	pl.frozen = false
+	var eski := GameState.autotest
+	GameState.autotest = true
+	var c := TespitCam.kur(self, pl.global_position + Vector3(0, 1.5, -6.0), "siege22", {"max_dist": 20.0, "cone_deg": 12.0})
+	var ayar_ok := c.max_dist == 20.0 and c.cone_deg == 12.0 and c.target is Node3D
+	await c.bekle(8.0)
+	var cekildi := c.done
+	GameState.autotest = false
+	var d := TespitCam.kur(self, pl.global_position + Vector3(0, 1.5, 60.0), "siege22", {"max_dist": 5.0})
+	var yol := await d.bekle(0.5)
+	GameState.autotest = eski
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var ok := ayar_ok and cekildi and yol == "" and not is_instance_valid(c) and not is_instance_valid(d)
+	kotu += 0 if ok else 1
+	print("ODAK tespit kur: ayar %s, çekildi %s, süre dolunca \"%s\", kalktı %s %s" % [ayar_ok, cekildi, yol, not is_instance_valid(d), "tamam" if ok else "KÖTÜ"])
