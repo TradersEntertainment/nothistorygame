@@ -1600,7 +1600,7 @@ func _guns() -> void:
 		if shot < SHOTS - 1:
 			await _cool_step()
 	await Stage.approach(topcu, player.global_position, 2.2, 1.6)
-	Stage.oyuncu_don(player, _gedik() + Vector3(0, 3.0, 0), 0.8)
+	Stage.oyuncu_don(player, _gedik() + Vector3(0, 3.0, 0), 0.8, 5.0)
 	await hud.say("SPK_TOPCU", "D32O_TP_END_OK" if hits >= 2 else "D32O_TP_END_BAD")
 	walls.gun_screen(false, 1.4)
 	player.frozen = false
@@ -1672,6 +1672,7 @@ func _yamak_adim(adim: String) -> void:
 
 func _cool_step() -> void:
 	phase = "cool"
+	walls.gun_screen(false, 1.2)      # namlu soğurken topçular siperliğin ardında
 	_cool = 0.0
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ32O_COOL_B"), gun.global_position + Vector3(0, 2.4, 0))

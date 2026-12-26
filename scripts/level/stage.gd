@@ -444,7 +444,13 @@ static func player_arm(player: Player, left := false) -> Vector3:
 
 
 ## Oyuncu yerinden kıpırdamadan bakışını at'a yumuşakça çevirir (boru sesi, patlama: görülecek şey kadraja girsin). Testte anında
-static func oyuncu_don(player: Player, at: Vector3, sn := 1.0) -> void:
+## tut: bu kadar sn replik bakışı konuşana çevirmez ("Barikat yarıldı" denirken barikata bakılsın)
+static func oyuncu_don(player: Player, at: Vector3, sn := 1.0, tut := 0.0) -> void:
+	if tut > 0.0:
+		player.set_meta("bakis_tut", true)
+		player.get_tree().create_timer(tut, false).timeout.connect(func() -> void:
+			if is_instance_valid(player) and player.has_meta("bakis_tut"):
+				player.remove_meta("bakis_tut"))
 	if fast() or sn <= 0.0:
 		player.face(at)
 		return
