@@ -1,6 +1,7 @@
 extends Node3D
 ## Ortak parça denemesi (görüntüsüz): top doldururken yolda duran topçu çekiliyor mu; namluya yağ işi boş sahnede tek satırla bitiyor mu?
 const TopIsi := preload("res://scripts/combat/top_isi.gd")
+const KazikCak := preload("res://scripts/player/kazik_cak.gd")
 const NamluYagi := preload("res://scripts/combat/namlu_yagi.gd")
 
 func _uzak(p: Vector3, a: Vector3, b: Vector3) -> float:
@@ -51,5 +52,23 @@ func _ready() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	print("ORD YAG bitti=%s dokulen=%d sn=%.1f donuk=%s el=%s" % [not y.suruyor(), y.dokulen, t, player.frozen, player.free_hold])
+	# Kazık çakma: iyi vuruşlar (tokmak tepedeyken E)
+	var kz := Node3D.new()
+	add_child(kz)
+	Props.cyl(kz, 0.06, 1.8, Vector3.ZERO, Color("6a4a2c"))
+	kz.global_position = Vector3(20, 1.0, 0)
+	player.global_position = Vector3(21.5, 0.1, 1.0)
+	var bas := [false]
+	var basan := func() -> void:
+		while not bas[0]:
+			await get_tree().create_timer(0.9, false).timeout
+			Input.action_press("interact")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			Input.action_release("interact")
+	basan.call()
+	await KazikCak.cak(player, kz, 0.6)
+	bas[0] = true
+	print("ORD KAZIK y=%.2f egik=%.1f uzak=%.2f donuk=%s" % [kz.global_position.y, kz.rotation_degrees.z, Vector2(player.global_position.x - 20.0, player.global_position.z).length(), player.frozen])
 	print("ORD BITTI")
 	get_tree().quit()

@@ -22,6 +22,7 @@ const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
 const KizakCekme := preload("res://scripts/level/kizak_cekme.gd")      # halat, davul, makara kütükleri (ortak parça)
 const YukTasi := preload("res://scripts/player/yuk_tasi.gd")           # omuzda kazık, elde kütük (ortak parça)
+const KazikCak := preload("res://scripts/player/kazik_cak.gd")         # tokmakla kazık çakma (ortak parça)
 const NamluYagi := preload("res://scripts/combat/namlu_yagi.gd")       # atıştan sonra namluya yağ (ortak parça)
 const TopIsi := preload("res://scripts/combat/top_isi.gd")             # topu doldur, nişan al, topçular (ortak parça)
 const STAKES := 4
@@ -993,141 +994,14 @@ func _yag_basla() -> void:
 			Stage.oyuncu_don(player, _hedef() + Vector3(0, 4.0, 0), 1.1))
 
 
-## Tokmak elde (kameranın sağ altında), üç kez kalkıp iner; her vuruşta kazık bir parça gömülür, toz ve tok ses.
+## Kazığı oyuncu çakar (ortak parça: player/kazik_cak.gd)
 var _hammering := false
 
 
 func _hammer_in(st: Node3D, depth: float) -> void:
-	var was := player.frozen
-	player.frozen = true
 	_hammering = true
-	# Kazık tokmağı (3. tur): önce kazığın başına yürünür (1 m), bakış kazığın tepesine. Tokmak gerçek ölçüde (sap
-	# ~90 cm, baş 18x12 cm), sağ yumruk sapın ucunda, sol yumruk 28 cm yukarıda. Her vuruşta tokmağın başı kazığın
-	# tepesine iner (eksen sağ yumruktan tepeye kurulur), kazık görünür biçimde gömülür, değme anında toz ve yonga.
-	# Eskiden vuruş havayaydı: kazık metrelerce ötedeydi, baş hiçbir şeye değmiyordu.
-	var top := st.to_global(Vector3(0, 0.9, 0))
-	var base := Vector3(top.x, gy(top.x, top.z) + 0.55, top.z)
-	await Stage.walk_player(player, Vector3(top.x, player.global_position.y, top.z), 0.8, base, 1.2)
-	# 4. tur: bakış ani değil, 0,3 sn'de kazığın dibine doğru iner (eğim ~50°: sur ve sepet yığını kadrajın dışında
-	# kalır; eskiden ani dönüşle bakış sura gidiyor, üçgen +%42'ydi)
-	var cam_f := -player.camera.global_transform.basis.z
-	var from := player.camera.global_position + cam_f * 2.0
-	if Stage.fast():
-		player.face(base)
-	else:
-		var lt := create_tween()
-		lt.tween_method(func(k: float): player.face(from.lerp(base, k)), 0.0, 1.0, 0.3).set_trans(Tween.TRANS_SINE)
-		await lt.finished
-	var hm := Node3D.new()
-	hm.set_meta("transient", true)
-	player.camera.add_child(hm)
-	var handle := Props.cyl(hm, 0.016, 1.0, Vector3(0, 0.5, 0), Color("6a4a2c"), Vector3.ZERO, 6)
-	var head := Node3D.new()
-	hm.add_child(head)
-	Props.cyl(head, 0.06, 0.18, Vector3.ZERO, Color("8a6a44"), Vector3(0, 0, 90), 9)
-	for sx: float in [-0.08, 0.08]:
-		Props.cyl(head, 0.062, 0.02, Vector3(sx, 0, 0), Color("3a3634"), Vector3(0, 0, 90), 9)
-	Props.strip_outlines(hm)
-	# G38: gerçek balyoz; sap ve baş ayrı düğüm kalır (_maul_pose sapı uzatır, başı kaydırır)
-	if EsyaModel.k38_el(head, "balyoz_bas") != null:
-		var sap := Node3D.new()
-		hm.add_child(sap)
-		if EsyaModel.k38_el(sap, "balyoz_sap") != null:
-			handle.queue_free()
-			hm.set_meta("handle", sap)
-	if not hm.has_meta("handle"):
-		hm.set_meta("handle", handle)
-	hm.set_meta("head", head)
-	player.stow_hands(true)
-	_maul_pose(hm, 0.0, st)
-	var f := Stage.fast()
-	# Vuran oyuncudur (tokmak üç kez kendiliğinden iniyordu): tokmak kalkar, E ile iner. Tepeden inen vuruş kazığı düz gömer;
-	# kalkarken inen yarım vuruş az gömer ve kazığı yana yatırır, sonraki iyi vuruş doğrultur. Üç iyi vuruş yeter
-	var inen := 0.0
-	var egik := 0.0
-	var yan := 1.0 if randf() < 0.5 else -1.0
-	var k := 0
-	if not f:
-		hud.konusurken_is = true      # E tokmağındır: söz sürerken basış vuruşu yutup cümleyi geçiyordu
-		hud.set_prompt(tr("UI_PROMPT28O_VUR"))
-	while inen < 0.99 and k < 12 and is_instance_valid(st):
-		var v := 0.0
-		var durus := 0.0
-		while not f and durus < 2.6:
-			await get_tree().process_frame
-			if get_tree().paused:
-				continue
-			var dt := get_process_delta_time()
-			v = minf(1.0, v + dt / 0.42)
-			if v >= 1.0:
-				durus += dt
-			_maul_pose(hm, sin(v * PI * 0.5) - (0.03 + 0.03 * sin(durus * 5.0) if v >= 1.0 else 0.0), st)
-			if v > 0.22 and Input.is_action_just_pressed("interact"):
-				break
-		var iyi := f or v >= 0.85
-		var v0 := 1.0 if f else sin(v * PI * 0.5)
-		var tw := hm.create_tween()
-		tw.tween_method(func(q: float): _maul_pose(hm, q, st), v0, 0.0, 0.03 if f else 0.05 + 0.09 * v0).set_ease(Tween.EASE_IN)
-		await tw.finished
-		_maul_pose(hm, 0.0, st)
-		if is_instance_valid(st):
-			inen += 1.0 / 3.0 if iyi else 1.0 / 6.0
-			st.position.y -= depth * (1.0 / 3.0 if iyi else 1.0 / 6.0)
-			egik = egik * 0.3 if iyi else clampf(egik + yan * randf_range(5.0, 8.0), -14.0, 14.0)
-			st.create_tween().tween_property(st, "rotation_degrees:z", egik, 0.08)
-			var tp := st.to_global(Vector3(0, 0.9, 0))
-			Vfx.dust(self, tp + Vector3(0, 0.05, 0), 0.04)            # değme: tepeden küçük yonga tozu (büyüğü tokmağı örtüyordu)
-			Vfx.dust(self, Vector3(tp.x, gy(tp.x, tp.z), tp.z), 0.07)  # dipte kabaran toprak
-		Audio.sfx("pick_tap", -4.0 if iyi else -11.0, 0.75 + mini(k, 3) * 0.08 if iyi else 1.35)
-		player.shake(0.04)
-		k += 1
-		# Değme anında kısa duraklama (tokmak kazığın başında görünür)
-		if not f:
-			for n in 4:
-				_maul_pose(hm, 0.0, st)
-				await get_tree().process_frame
-	hud.set_prompt("")
-	if not f:
-		hud.konusurken_is = false
-	player.release_both()
-	player.stow_hands(false)
-	hm.queue_free()
-	player.frozen = was
+	await KazikCak.cak(player, st, depth, {"zemin": _gyf})
 	_hammering = false
-	player.odak_yenile()
-
-
-## Tokmağın duruşu: v = 0 vuruş (baş kazığın tepesinde), v = 1 kalkık (baş omzun üstünde, geride). Sağ yumruk
-## kameranın yerelinde iner kalkar; tokmak ekseni sağ yumruktan kazığın tepesine (vuruşta) ya da yukarı-geriye
-## (kalkıkta) kurulur, sol yumruk sapın 28 cm yukarısına konur; sap boyu başı tam tepeye getirecek kadar.
-func _maul_pose(hm: Node3D, v: float, st: Node3D) -> void:
-	if not is_instance_valid(hm) or not is_instance_valid(st):
-		return
-	var cam := player.camera
-	var rc := Vector3(0.1, -0.24, -0.38).lerp(Vector3(0.1, -0.02, -0.34), v)
-	var rw := player.rig.socket.global_position + cam.global_transform.basis.y * 0.035 if player.rig else cam.to_global(rc)
-	var el: bool = (hm.get_meta("head") as Node3D).has_node("GModel")      # G38: sap iki yumruğun içinden geçer
-	if el:
-		rw = player.hand.global_transform * Player.YUMRUK if player._hand_shown else cam.to_global(rc + Player.YUMRUK)
-	var top := st.to_global(Vector3(0, 0.96, 0))
-	var strike := top - rw
-	var d := clampf(strike.length(), 0.5, 1.4)
-	var raised := (cam.global_transform.basis * Vector3(0.05, 0.8, 0.55)).normalized()
-	var ax := strike.normalized().slerp(raised, clampf(v, 0.0, 1.0)).normalized()
-	var lw := rw + ax * 0.28
-	if el:
-		var ek := cam.global_transform.basis.inverse() * ax
-		player.iki_tut(cam.to_local(lw), ek, rc + Player.YUMRUK, ek)
-	else:
-		player.hold_both(cam.to_local(lw), rc)
-	var x := ax.cross(Vector3.UP if absf(ax.y) < 0.95 else Vector3.FORWARD).normalized()
-	hm.global_transform = Transform3D(Basis(x, ax, x.cross(ax)), rw)
-	var handle: Node3D = hm.get_meta("handle")
-	var head: Node3D = hm.get_meta("head")
-	var dl := lerpf(d, 0.85, v)
-	handle.scale = Vector3(1, dl + 0.1, 1)
-	handle.position = Vector3(0, (dl - 0.1) * 0.5, 0)
-	head.position = Vector3(0, dl, 0)
 
 
 func _pick(what: String) -> void:
