@@ -42,6 +42,7 @@ var _grab_cool := 0.0
 var _air_top := 0.0
 var _was_floor := true
 var _last_floor := Vector3.ZERO
+var _cikis := Vector3.INF      # kenara çıkarken varılacak yer
 var _last_inside := Vector3.ZERO
 var _was_inside := false
 var _onceki_yer := Vector3.INF
@@ -163,12 +164,22 @@ func cancel() -> void:
 		return
 	if _tween and _tween.is_valid():
 		_tween.kill()
+	# Kenara çıkarken ya da kenar elinin altındayken donduysa oraya çıkmış sayılır (aşağıdaki sokağa ışınlanıyordu)
+	var kenar := _cikis if state == "mantle" else Vector3.INF
+	if state == "climb" and p.is_inside_tree():
+		var dv := _wall(-wall_n, 1.0, 0.6)
+		var ust := _top(dv, REACH) if not dv.is_empty() else {}
+		if not ust.is_empty():
+			kenar = ust["pos"]
 	state = ""
+	_cikis = Vector3.INF
 	_face_restore()
 	_show_hands(false)
 	_his_bitir()
 	p.velocity = Vector3.ZERO
 	var from := p.global_position + Vector3.UP * 0.5
+	if kenar != Vector3.INF:
+		from = kenar + Vector3.UP * 0.3
 	var hit := _ray(from, from + Vector3.DOWN * 60.0)
 	p.global_position = (hit["position"] as Vector3) + Vector3.UP * 0.02 if hit else _last_floor
 	_air_top = p.global_position.y
@@ -394,6 +405,7 @@ func _mantle(top: Dictionary) -> bool:
 	_pose_hands(1.0, 0.0)
 	var start := p.global_position
 	var target: Vector3 = top["pos"]
+	_cikis = target
 	var rise := Vector3(start.x, target.y, start.z)
 	var t1 := clampf((target.y - start.y) * 0.22, 0.18, 0.45)
 	p.velocity = Vector3.ZERO
@@ -421,6 +433,7 @@ func _mantle(top: Dictionary) -> bool:
 ## Alçak engel: üstüne sıçrar, ileri hızla devam eder (ince duvarsa öbür yana iner).
 func _vault(top: Dictionary) -> bool:
 	state = "mantle"
+	_cikis = Vector3.INF
 	vaults += 1
 	var n: Vector3 = top["n"]
 	var start := p.global_position
