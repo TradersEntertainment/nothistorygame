@@ -364,15 +364,12 @@ func _usta_yaninda() -> void:
 	var kuyruk := gun.position + Vector3(0.8, 0, 9.2)
 	var y = Yoldas.onden(urban, player, [kuyruk, gun.position + Vector3(-5.0, 0, 5.8)], {"geri": 60.0, "hiz": 2.0})
 	await hud.soz_bitsin()
-	if is_instance_valid(y):
-		y.dur()
 	y = Yoldas.onden(urban, player, [kuyruk, _urban_yer], {"geri": 60.0, "hiz": 2.2})
 	var t := 0.0
-	while is_instance_valid(y) and t < 14.0:
+	while not y.bitti and t < 14.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-	if is_instance_valid(y):
-		y.dur()
+	y.dur()
 
 
 var _urban_yer := Vector3.INF
