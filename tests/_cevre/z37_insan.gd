@@ -21,8 +21,29 @@ func k(o_: Node, ch_: Node, pl_: Player) -> void:
 	await o.kadar(func() -> bool: return not pl.frozen, 60.0)
 	o.film = 4.0
 	await _tepeden()
-	# Urban'la yürür (önünde gidenin 2,4 m ardında)
 	var u := 0.0
+	# Orta karar oyuncu: Urban'ı beklemez, bataryanın yan kapısından bölüğe koşar; söz bitmeden varır, kalkanı alıp dener
+	for q: Vector3 in [ch.gun.position + Vector3(-11.4, 0, 7.6), ch.gun.position + Vector3(-15.1, 0, 6.4), ch.gun.position + Vector3(-15.1, 0, -9.0)]:
+		await o.git(q, 12.0, true, 1.0)
+	await o.git(func() -> Vector3: return ch.turgut.global_position, 15.0, true, 2.6)
+	await o.bekle(0.5)
+	if is_instance_valid(ch._yer_kalkan):
+		await o.git(ch._yer_kalkan.global_position, 6.0, false, 1.3)
+		await o.bak(ch._yer_kalkan.global_position + Vector3(0, 0.1, 0))
+		await o.bekle(0.4)
+		print("FO KALKAN istem=%s" % ch.hud.prompt_text())
+		await o.kare("kalkan")
+		await _bas("interact")
+		await o.bekle(0.6)
+		await o.bak(ch._barikat_orta() + Vector3(0, 2.0, 0))
+		Input.action_press("dive")
+		await o.bekle(0.6)
+		await o.kare("kalkan_yukari")
+		await o.bekle(0.8)
+		Input.action_release("dive")
+		print("FO KALKAN aldi=%s" % ch._kalkan_aldi)
+	else:
+		print("FO KALKAN YOK zil=%s" % ch._zil_hazir)
 	while not ch._zil_hazir and u < 90.0:
 		var once: float = o.t
 		if pl.global_position.distance_to(ch.turgut.global_position) < 3.0:
@@ -132,6 +153,7 @@ func _barikat() -> void:
 	await o.kare("on")
 	await o.bekle(1.5)
 	var foto := 0.0
+	var itildi := false
 	var son_hp := pl.hp
 	var u := 0.0
 	while ch.phase in ["stockade", "yuklen"] and u < 330.0:
@@ -164,6 +186,16 @@ func _barikat() -> void:
 			await o.bekle(0.3)
 			foto += 0.6
 			continue
+		if not itildi and ch._hook == null and ch.barrels_down == 1:      # işarete yürüyen oyuncu: barikatın dibine çıkar
+			itildi = true
+			await o.git(Vector3(0.9, 0, ch.BARREL_Z + 0.9), 5.0, true, 0.6)
+			await o.kare("dibinde")
+			print("FO DIBINDE yer=%s can=%.0f" % [pl.global_position.snapped(Vector3.ONE * 0.1), pl.hp])
+			for q in 3:
+				await o.bekle(0.35)
+				await o.kare("itildi")
+			print("FO ITILDI yer=%s can=%.0f" % [pl.global_position.snapped(Vector3.ONE * 0.1), pl.hp])
+			continue
 		if ch._hook == null:
 			var i: int = ch._next_barrel()
 			if i < 0:
@@ -181,7 +213,16 @@ func _barikat() -> void:
 
 
 func _cek() -> void:
-	await o.evre("drag", 30.0)
+	await o.evre(["cekil", "drag"], 30.0)
+	var c0: float = o.t
+	for q: Vector3 in [Vector3(-3.0, 0, 21.0), Vector3(ch.PLANK_X + 2.6, 0, float(ch.sur.teras()["z1"]) - 1.4), Vector3(ch.PLANK_X, 0, ch.FAR_Z - 0.6),
+			Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 0.6), ch.DRAG_FROM]:
+		if ch.phase == "cekil":
+			await o.git(q, 14.0, true, 0.7)
+			print("FO CEKIL %s yer=%s t=%.1f" % [q.snapped(Vector3.ONE * 0.1), pl.global_position.snapped(Vector3.ONE * 0.1), o.t - c0])
+	await o.evre("drag", 80.0)
+	await o.bak(ch._sled.global_position + Vector3(0, 0.3, 0), 0.4)
+	await o.kare("yarali")
 	await o.kadar(func() -> bool: return not pl.frozen, 40.0)
 	var u := 0.0
 	while ch.phase == "drag" and u < 60.0 and not (u > 5.0 and pl.frozen):
@@ -193,6 +234,12 @@ func _cek() -> void:
 		u += o.get_process_delta_time()
 	Input.action_release("move_forward")
 	await o.bak(pl.global_position + Vector3(0, 1.3, -5))
+	await o.evre("dawn", 40.0)
+	await o.bekle(6.0)
+	await o.git(ch.gun.position + Vector3(-11.4, 0, 7.6), 8.0, true, 1.0)
+	await o.git(ch.gun.position + Vector3(-15.1, 0, 2.0), 8.0, true, 1.0)
+	await o.bak(ch._barikat_orta() + Vector3(0, 1.0, 0), 0.4)
+	await o.kare("safak_barikat")
 
 
 ## Tuş olayı kare başında işlenir: bekleyen herkes "yeni basıldı" görür (Input.action_press sıraya göre kaçıyordu)

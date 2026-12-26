@@ -10553,3 +10553,7 @@ UI_OBJ35O_GEC,"Köprüyü geç, konvoya yol ver","Cross the bridge, make way for
 UI_OBJ3_7C,Makineye bak: Tolga bununla mı dönecek?,Look at the machine: is this how Tolga gets back?
 UI_OBJ41O_TIRMAN,"Merdivene tırman (W): torba düşerken dur, suda yana sarkıl","Climb the ladder (W): stop under a sandbag, lean from the water"
 UI_OBJ41O_TIRMAN_PAD,"Merdivene tırman (sol çubuk): torba düşerken dur, suda yana sarkıl","Climb the ladder (left stick): stop under a sandbag, lean from the water"
+UI_OBJ32O_KUFE,Küfe yığınından bir sepet toprak al,Take a basket of earth from the pile
+UI_OBJ13_DUGUN0,Köşedeki genç Hikmet'in yanına git: çekiniyor,Go to young Hikmet in the corner: he is shy
+UI_OBJ27_KARE,"Ferman okunurken kareyi çek: ahitname, paşa, podesta","Take the photo while it is read: charter, Pasha, podestà"
+UI_OBJ27_SONU,Kare tamam: ahitnamenin sonunu dinle,Photo done: hear the end of the charter
