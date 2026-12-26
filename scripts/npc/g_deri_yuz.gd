@@ -147,6 +147,9 @@ var kose_o := 1.0
 var kose_e := 1.0
 ## G33b: vizem çenesi (LipSync POZ, A = 1) → tam çene ağırlığı (g_deri_yuz_veri.gd cene_a; A'da açıklık/yüz ≈ 0,078)
 var cene_a := 0.8
+## Ağız kesimi panoda bozuk çıkan model (g_deri_yuz_veri.gd kis): düzelene dek konuşma açıklığı bu payla kısılır. YUZ_KIS0=1 kapatır
+var agiz_kis := 1.0
+static var KIS := not OS.has_environment("YUZ_KIS0")
 ## G33b: açık ağızda gülümseme köşesi (perde taşan modelde < 1; tools/agiz/kose_sinir.py)
 var kose_g := 1.0
 ## G33b: O/U köşe içe öteleme çarpanı (ağız yarı genişliği / 0,40 ipd; g_deri_yuz_veri.gd yuvarlak_k)
@@ -213,6 +216,7 @@ func kur(gd) -> bool:
 	kose_o = float(v.get("kose_o", 1.0))
 	kose_e = float(v.get("kose_e", 1.0))
 	cene_a = float(v.get("cene_a", 0.8))
+	agiz_kis = float(v.get("kis", 1.0)) if KIS else 1.0
 	kose_g = float(v.get("kose_g", 1.0))
 	yuvarlak_k = float(v.get("yuvarlak_k", 1.0))
 	var ko: Vector3 = POZ["agiz_o"]["Agiz"]["t"]
@@ -814,6 +818,8 @@ func _uygula() -> void:
 		# G33: agiz_o / agiz_e yalnız köşe (çenesiz): ağırlık olduğu gibi
 		if ifd == "agiz_ac":
 			a = minf(a * konusma, 1.0 if sinirsiz else agiz_sinir(ad))
+		if agiz_kis < 1.0 and not sinirsiz and ifd in AGIZ_IFADE:
+			a *= agiz_kis
 		var p: Dictionary = POZ[ifd]
 		for kn in p:
 			if _yama and (kn as String).trim_suffix("_R").trim_suffix("_L") in YAMA_KEMIK:

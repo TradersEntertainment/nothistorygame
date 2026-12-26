@@ -5,7 +5,7 @@ import numpy as np
 from glb import oku, acc, ekle, yaz, dunyalar, mat_trs  # noqa: F401
 
 KOK = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-KADRO = os.path.join(KOK, "assets", "models", "g", "kadro")
+KADRO = os.environ.get("YUZ_KADRO") or os.path.join(KOK, "assets", "models", "g", "kadro")
 # Ön yön +X, yukarı +Y, sağ (R_) +Z. Önden bakış: ekran x = -Z, ekran y = Y, derinlik = +X.
 ON = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], dtype=float)
 
@@ -48,6 +48,11 @@ def doku(m):
     mat = j["materials"][m["pr"].get("material", 0)]
     ti = mat["pbrMetallicRoughness"]["baseColorTexture"]["index"]
     im = j["images"][j["textures"][ti]["source"]]
+    # Godot dokuyu glb'nin yanına çıkarır ve oyun ONU kullanır; yüz şeridi yenilenince yalnız dışarıdaki dosya güncellenir
+    for uz in (".jpg", ".png"):
+        dis = os.path.join(os.path.dirname(m["yol"]), "%s_%s%s" % (m["ad"], im.get("name") or "0", uz))
+        if os.path.exists(dis):
+            return Image.open(dis).convert("RGB")
     bv = j["bufferViews"][im["bufferView"]]
     o = bv.get("byteOffset", 0)
     return Image.open(io.BytesIO(bytes(b[o:o + bv["byteLength"]]))).convert("RGB")

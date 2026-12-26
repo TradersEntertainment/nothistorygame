@@ -52,7 +52,7 @@ def git_oku(ad):
     ek = os.environ.get("YUZ_KAYNAK_DIZIN", "")
     if ek and os.path.exists(os.path.join(ek, ad + ".glb")):
         adaylar.append(("yuzsuz", open(os.path.join(ek, ad + ".glb"), "rb").read()))
-    b = open(os.path.join(KOK, yol), "rb").read()
+    b = open(os.path.join(KADRO, ad + ".glb"), "rb").read()      # YUZ_KADRO: modeller başka ağaçta olabilir
     adaylar.append(("disk", b))
     try:
         kayitlar = subprocess.run(["git", "log", "--format=%H", "--", yol], cwd=KOK, capture_output=True, check=True,
@@ -93,7 +93,7 @@ def model(ad):
     if any(j["nodes"][x].get("name") in YUZ_KEMIK for x in j["skins"][0]["joints"]):
         raise RuntimeError("kaynak zaten yüzlü: " + ad)
     pr = j["meshes"][0]["primitives"][0]
-    m = dict(j=j, b=b, ad=ad, pr=pr)
+    m = dict(j=j, b=b, ad=ad, pr=pr, yol=os.path.join(KADRO, ad + ".glb"))
     for k, a in (("P", "POSITION"), ("N", "NORMAL"), ("UV", "TEXCOORD_0"), ("J", "JOINTS_0"), ("W", "WEIGHTS_0")):
         m[k] = acc(j, b, pr["attributes"][a]).astype(np.float64)
     m["J"] = m["J"].astype(np.int64)
