@@ -422,7 +422,7 @@ func _build_bureau() -> void:
 		esya.beyaz_pano(board, 1.7, 1.2)      # düz beyaz kutuydu (27'deki gibi çerçeveli)
 	else:
 		Props.box(board, Vector3(1.7, 1.2, 0.06), Vector3.ZERO, Color("f4f4f0"))
-	Props.label(board, tr("PROP17_WIKI_TITLE"), Vector3(-0.35, 0.44, 0.035), 28, Color("202122"), Vector3.ZERO)
+	Props.label(board, tr("PROP17_WIKI_TITLE"), Vector3(-0.24, 0.44, 0.035), 28, Color("202122"), Vector3.ZERO, 1.0)
 	for i in 5:
 		var y := 0.22 - i * 0.18
 		Props.box(board, Vector3(0.9, 0.045, 0.005), Vector3(-0.3, y, 0.035), Color("a2a9b1"))
@@ -718,7 +718,7 @@ func _nihata_don() -> void:
 var _yuruduk := false
 
 func _asansore_yuru(lines: Array) -> void:
-	if GameState.autotest and not GameState.pace:
+	if GameState.autotest:      # gerçek hızda oynayan bot da yürümez (film burada sonsuza dek bekliyordu)
 		for l: Array in lines:
 			await hud.say(l[0], l[1])
 		return
@@ -1217,8 +1217,8 @@ func _tayfa_ise() -> void:
 
 ## Kayıkta (yerel) bir yere yürür, dışa döner, işini tutar
 func _yerine_gec(p: Person, yer: Vector3, is_: String, ice := false) -> void:
-	var hedef := Vector3(yer.x, DECK_Y, yer.z)
-	var yon := signf(yer.x) * PI * 0.5
+	var hedef := yer if ice else Vector3(yer.x, DECK_Y, yer.z)      # ice: kürek başındaki sırasına, öne dönük
+	var yon := 0.0 if ice else signf(yer.x) * PI * 0.5
 	p.set_activity("")
 	p.look_target = null
 	if Stage.fast():
@@ -1289,14 +1289,33 @@ func _ip_tazele() -> void:
 
 ## Düşen Tolga'ya halat: iki kürekçi küpeşteye gelir, atar, kendilerine çeker
 func _tolgaya_halat(side: float) -> void:
-	var iki: Array[Person] = [rowers[4], rowers[3]] if side > 0.0 else [rowers[2], rowers[5]]
+	var iki: Array[Person] = [rowers[3], rowers[4]] if side > 0.0 else [rowers[2], rowers[5]]
 	for k in 2:
+		if not iki[k] in _yardim and not iki[k].has_meta("sira_yeri"):
+			iki[k].set_meta("sira_yeri", iki[k].position)
 		_yerine_gec(iki[k], Vector3(side * 0.7, 0, 0.45 + k * 0.75), "stretch_pull")
 	await get_tree().create_timer(1.15, false).timeout
 	if _lost or not _cekiliyor:
 		return
 	_ip_at(func() -> Vector3: return boat.to_global(Vector3(side * 1.12, DECK_Y + 1.12, 0.45)),
 		func() -> Vector3: return player.camera.global_transform * Vector3(0.05, -0.36, -0.55))
+
+
+## Halata yardıma kalkan kürekçi (küpeşte nöbetçisi olmayan) sırasına döner, oturup suya bakar (olmayan halatı çekerek kalıyordu)
+func _siraya_don(hemen := false) -> void:
+	for r in rowers:
+		if r in _yardim or not r.has_meta("sira_yeri"):
+			continue
+		var yer: Vector3 = r.get_meta("sira_yeri")
+		r.remove_meta("sira_yeri")
+		if hemen:
+			r.position = yer
+			r.rotation.y = 0.0
+			r.set_activity("sit")
+			continue
+		_yerine_gec(r, yer, "sit", true)
+		if not swimmers.is_empty():
+			r.look_target = swimmers[1]["node"]
 
 
 # ---------------------------------------------------------------- çekiş
@@ -1554,6 +1573,7 @@ func _rihtima_yanas() -> void:
 	for r in _yardim:
 		r.set_activity("")
 		r.look_target = player
+	_siraya_don(true)
 
 
 ## Kurtardığı denizciler rıhtımda, Trevisano'nun arkasında ıslak oturur; ilki başıyla selam verir
@@ -1947,6 +1967,7 @@ func _haul_back() -> void:
 	_ip_birak()
 	for k in _yardim.size():      # halatı çekenler küpeştedeki yerine döner
 		_yerine_gec(_yardim[k], YARDIM_YER[k], "lean_down")
+	_siraya_don()
 	player.floating = false
 	player.velocity = Vector3.ZERO
 	_look_at_pt = boat.to_global(Vector3(0.0, DECK_Y + 1.4, -4.0))      # güvertede: bakış yumuşakça pruvaya

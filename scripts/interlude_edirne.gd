@@ -241,7 +241,10 @@ func _pick(kind: String) -> String:
 
 
 ## Seçim: anahtarlar ve kimlikleri sırayla; otomatik testte varyantın kimliği seçilir.
-func _choose(keys: Array, ids: Array, kind: String) -> String:
+func _choose(keys: Array, ids: Array, kind: String, kim: Node3D = null) -> String:
+	if kim:      # serbest sözde başka yere bakan oyuncu, seçerken soranı görür
+		player.frozen = true
+		await _turn_to(kim, 0.35)
 	var want := ids.find(_pick(kind))
 	var c := await hud.choose(keys, 0.0, maxi(want, 0))
 	return String(ids[clampi(c, 0, ids.size() - 1)])
@@ -708,7 +711,7 @@ func _arrive() -> void:
 	mehmed.look_target = player
 	_look(mehmed)
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_01"], ["SPK_SEHZADE", "D17E_M_02"]])
-	var who := await _choose(["UI_C17E_WHO_HIZIR", "UI_C17E_WHO_TIME", "UI_C17E_WHO_GREEK"], WHO, "who")
+	var who := await _choose(["UI_C17E_WHO_HIZIR", "UI_C17E_WHO_TIME", "UI_C17E_WHO_GREEK"], WHO, "who", mehmed)
 	GameState.flags["edirne_who"] = who
 	# Halil Paşa konuşma sürerken kapıdan çıkıp yürür (eskiden konuşma bitince 17 m'lik yolu donmuş oyuncu sessizce
 	# izliyordu: "Çandarlı gelirken bekleme"); nöbetçiler önünden geçerken selam durur
@@ -894,7 +897,7 @@ func _lesson() -> void:
 	await hud.say("SPK_GURANI", "D17E_G_03")
 	gurani.look_target = player
 	await hud.say("SPK_GURANI", "D17E_G_04")
-	var ans := await _choose(["UI_C17E_ANS_ROUND", "UI_C17E_ANS_FLAT", "UI_C17E_ANS_DUNNO"], ["round", "flat", "dunno"], "answer")
+	var ans := await _choose(["UI_C17E_ANS_ROUND", "UI_C17E_ANS_FLAT", "UI_C17E_ANS_DUNNO"], ["round", "flat", "dunno"], "answer", gurani)
 	GameState.flags["edirne_answer"] = ans
 	match ans:
 		"round":
@@ -1126,7 +1129,7 @@ func _library() -> void:
 	await _walk(mehmed, [EdirnePalace.MEHMED_LIB], 0.9)
 	mehmed.look_target = player
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_KAYSER"]])
-	var cae := await _choose(["UI_C17E_CAE_VENI", "UI_C17E_CAE_SALAD", "UI_C17E_CAE_BRUTUS"], ["veni", "salad", "brutus"], "caesar")
+	var cae := await _choose(["UI_C17E_CAE_VENI", "UI_C17E_CAE_SALAD", "UI_C17E_CAE_BRUTUS"], ["veni", "salad", "brutus"], "caesar", mehmed)
 	GameState.flags["edirne_caesar"] = cae
 	match cae:
 		"veni":
@@ -1172,7 +1175,7 @@ func _library() -> void:
 		ids.append("book")
 	keys.append("UI_C17E_FUT_SILENT")
 	ids.append("silent")
-	var fut := await _choose(keys, ids, "future")
+	var fut := await _choose(keys, ids, "future", mehmed)
 	GameState.flags["edirne_future"] = fut
 	match fut:
 		"told":
@@ -1335,7 +1338,7 @@ func _hostages() -> void:
 	await hud.think("SPK_TOLGA", "D17E_T_PANIC")
 	player.frozen = true
 	var v := await _choose(["UI_C17E_VLAD_KEBAB", "UI_C17E_VLAD_POLICY", "UI_C17E_VLAD_LEGEND", "UI_C17E_VLAD_NONE"],
-		["kebab", "policy", "legend", "none"], "vlad")
+		["kebab", "policy", "legend", "none"], "vlad", vlad)
 	GameState.flags["edirne_vlad"] = v
 	match v:
 		"kebab":
