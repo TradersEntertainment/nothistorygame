@@ -265,6 +265,8 @@ func _kapilari_anlat(lines: Array) -> void:
 	_is_sozu = false
 
 
+const DEMET_EL := Vector3(-0.33, -0.48, -0.52)
+
 ## Demet Tolga'nın sol kolunun altında (kameraya asılı)
 func _demet_kur() -> void:
 	if is_instance_valid(_flag_bundle):
@@ -272,7 +274,7 @@ func _demet_kur() -> void:
 	_flag_bundle = Node3D.new()
 	_flag_bundle.position = Vector3(-0.36, -0.6, -0.55)
 	player.camera.add_child(_flag_bundle)
-	player.free_hold = Vector3(-0.33, -0.48, -0.52)
+	player.free_hold = DEMET_EL
 	_refresh_bundle()
 
 
@@ -602,6 +604,8 @@ func _istem_yenile() -> void:
 
 ## İstem yalnız E'nin o an GERÇEKTEN yapacağı işi yazar (_on_interact aynı işleve bakar)
 func _istem(id: String) -> String:
+	if phase == "fire" and _ip_hazir and not _ip_elde:      # odak değişince siliniyor, geri gelmiyordu
+		return "UI_PROMPT39O_ROPE"
 	if id.begins_with("door_"):
 		return "UI_PROMPT39O_FLAG" if phase == "flags" and not _planting and not _flagged.has(int(id.trim_prefix("door_"))) else ""
 	if id.begins_with("looter_"):
@@ -860,6 +864,8 @@ func _church_door() -> void:
 				yazi += "\n" + tr("UI_OBJ39O_STRUGGLE")
 			if _asked:
 				hud.set_objective(yazi, cavus, 2.2)
+			elif tez_used == 0 and not door_broke:      # "tezkireyi göster": kime
+				hud.set_objective(yazi, sailors[0], 2.2)
 			else:
 				hud.set_objective(yazi)
 		# Çekişme: kapı çubuğu 25'in altındaysa balta sapını kavra
@@ -1227,12 +1233,15 @@ func _show_tez(sultan := false) -> void:
 	hud.bark("SPK_SAILOR", "D39O_SA_TEZ", 4.0)
 
 
+var _kagit_no := 0
+
 ## Tezkire: elde kâğıt ve mühür (kısa)
 func _kagit(sure: float) -> void:
 	var paper := Node3D.new()
 	paper.position = Vector3(0.05, -0.25, -0.5)
 	player.camera.add_child(paper)
-	var held_before := player.free_hold
+	_kagit_no += 1
+	var no := _kagit_no
 	player.free_hold = Vector3(-0.06, -0.33, -0.5)      # kâğıdı sol el tutar
 	Props.box(paper, Vector3(0.2, 0.26, 0.01), Vector3.ZERO, Color("e8dcc0"))
 	Props.cyl(paper, 0.03, 0.01, Vector3(0, -0.08, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
@@ -1241,7 +1250,11 @@ func _kagit(sure: float) -> void:
 	EsyaModel.k38(paper, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(0, 1, 0), "y": "merkez", "kutu": AABB(Vector3(-0.1, -0.08, -0.005), Vector3(0.2, 0.28, 0.01))})
 	get_tree().create_timer(sure, false).timeout.connect(func():
 		paper.queue_free()
-		player.free_hold = held_before)
+		if no != _kagit_no:
+			return
+		# Demet hâlâ koltuktaysa el ona döner (silinmişken eski duruş geri yazılıyor, sol yumruk boşta kalıyordu)
+		var demet := is_instance_valid(_flag_bundle) and not _flag_bundle.is_queued_for_deletion()
+		player.free_hold = DEMET_EL if demet else Vector3.INF)
 
 
 func _ask(k: int) -> void:
@@ -1263,6 +1276,7 @@ func _ask(k: int) -> void:
 
 func _call_cavus() -> void:
 	_cavus_called = true
+	cavus.set_meta("yuru_no", int(cavus.get_meta("yuru_no", 0)) + 1)      # deniz kapısına inişi biter (iki yürüyüş ters yöne çekiyordu)
 	Audio.sfx("whistle", -8.0, 1.0)
 	_cyol.clear()
 
@@ -1321,6 +1335,9 @@ func _struggle() -> void:
 # ---------------------------------------------------------------- 3. yangın
 
 var _man_follow := false
+var _ip_hazir := false      # ihtiyar pencerede, ip salınabilir
+var _ip_elde := false       # E basılı
+var _tile_n := 0
 var _lowered := false
 var _tile_t := 6.0
 var _holder: Person                  # ipi aşağıda tutan sokak tayfası (pencere altı)
@@ -1457,6 +1474,33 @@ func _yaslan(dt: float) -> void:
 	var yaw := lerp_angle(old_man.rotation.y, player.rotation.y + PI, minf(1.0, dt * 6.0))
 	old_man.rotation = Vector3(0.16, yaw, lerpf(old_man.rotation.z, 0.17 if yakin else 0.0, minf(1.0, dt * 4.0)))
 	player.speed_mult = 0.55 if yakin else 0.8
+
+
+## Tolga odadan çıkarsa ihtiyar içeride, eski yerinde yığılır (duvardan geçip sokağın üstünde havada geliyordu)
+func _adami_birak() -> void:
+	_man_follow = false
+	_ip_hazir = false
+	player.speed_mult = 1.0
+	player.pinned = false
+	balance.visible = false
+	var fh := Petrion.FIRE_HOUSE
+	var q := old_man.global_position
+	old_man.global_position = Vector3(signf(fh.x) * maxf(absf(q.x), Petrion.HALF + 0.8), Petrion.ROOM_Y, clampf(q.z, fh.z - 3.2, fh.z + 3.2))
+	old_man.rotation = Vector3(0, old_man.rotation.y, 0)
+	old_man.set_activity("crouch")
+	old_man.rig.poz_ek = YIGIK.duplicate()
+	_istem_yenile()
+
+
+## "Cumbaya tırman" nereyi gösterir: önce merdiveni getiren, sonra merdivenin dibi, tırmanırken cumba (hep cumbayı gösteriyor,
+## oyuncu altında çıkışsız kalıyordu)
+func _cumba_isareti(p: Vector3) -> Vector3:
+	var getiren: Person = townsfolk[2]
+	if not _merdiven_var and is_instance_valid(getiren):
+		return getiren.global_position + Vector3(0, 2.2, 0)
+	if p.y < 1.0:
+		return Vector3(-1.75, 1.7, city.bay_top.z + 0.3)
+	return city.bay_top + Vector3(0, 1.2, 0)
 
 
 ## Sokakta: ipi tutan tayfa adamın koltuğuna girer, yan yana yürütüp oturtur
@@ -1733,7 +1777,6 @@ func _fire() -> void:
 	player.frozen = false
 	roof_left = ROOF_TIME
 	var smoke_in := false
-	var ip_ist := ""
 	var ip_soz := false
 	var mbek := 0.0
 	var lower_prog := 0.0
@@ -1793,15 +1836,19 @@ func _fire() -> void:
 		else:
 			player.eye_height = lerpf(player.eye_height, Player.EYE, dt * 8.0)
 		hud.set_objective((tr("UI_OBJ39O_FIRE") % ceili(roof_left)) if not inside else (tr("UI_OBJ39O_SMOKE") if not _man_follow else tr("UI_OBJ39O_LOWER")),
-			city.bay_top + Vector3(0, 1.2, 0) if not inside else (old_man.global_position + Vector3(0, 1.0, 0) if not _man_follow else city.lower_window + Vector3(0, 1.0, 0)))
+			_cumba_isareti(p) if not inside else (old_man.global_position + Vector3(0, 1.0, 0) if not _man_follow else city.lower_window + Vector3(0, 1.0, 0)))
 		# Düşen kiremitler (evin önündeyken)
-		if not inside and absf(p.z - fh.z) < 6.0 and absf(p.x - fh.x) < 4.0:
+		if player.is_down:
+			_tile_t = maxf(_tile_t, 3.0)      # yerde yatarken sıra işlemez, kalkınca baştan sayar
+		elif not inside and absf(p.z - fh.z) < 6.0 and absf(p.x - fh.x) < 4.0:
 			_tile_t -= dt
 			if _tile_t <= 0.0:
 				_tile_t = randf_range(3.0, 4.5)
 				_drop_tile(p)
 		# Adam kolundan tutulunca yanında yürür; pencerede iple indirilir (E basılı, ibre ortada). İpe alındıktan sonra E
 		# bırakılırsa adam asılı bekler (odaya geri süzülüp yeniden aşağı atlıyordu)
+		if _man_follow and _holder == null and not GameState.autotest and (absf(p.x) < Petrion.HALF or p.y < Petrion.ROOM_Y - 0.3):
+			_adami_birak()
 		if _man_follow:
 			old_man.rig.poz_ek = []
 			old_man.set_activity("")
@@ -1810,13 +1857,11 @@ func _fire() -> void:
 				_yaslan(dt)
 			else:
 				player.speed_mult = 1.0
-			var hazir := (pencerede or _holder != null) and (_holder != null or old_man.global_position.distance_to(city.lower_window) < 3.7)
-			var hold := hazir and (Input.is_action_pressed("interact") or GameState.autotest)
-			var ist := "UI_PROMPT39O_ROPE" if hazir and not hold else ""
-			if ist != ip_ist:
-				ip_ist = ist
-				hud.set_prompt(tr(ist) if ist != "" else "")
-			balance.visible = hazir
+			_ip_hazir = (pencerede or _holder != null) and (_holder != null or old_man.global_position.distance_to(city.lower_window) < 3.7)
+			var hold := _ip_hazir and (Input.is_action_pressed("interact") or GameState.autotest)
+			_ip_elde = hold
+			_istem_yenile()
+			balance.visible = _ip_hazir
 			player.pinned = hold or _holder != null      # A/D ibreyi sürer; ip elindeyken pencereden ayrılamaz
 			if hold:
 				if _holder == null:
@@ -1878,6 +1923,7 @@ func _fire() -> void:
 	balance.visible = false
 	player.pinned = false
 	player.speed_mult = 1.0
+	_ip_hazir = false
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	if e and roof_left <= 0.0:
@@ -1994,7 +2040,11 @@ func _oda_ortami(e: Environment, fog0: float, fogc: Color, amb0: float, ambc: Co
 
 
 func _drop_tile(at: Vector3) -> void:
-	hud.bark("SPK_SAILOR", "D39O_S_TILE", 1.4)
+	_tile_n += 1
+	if _tile_n <= 3:      # sonra yalnız kopan kiremidin sesi (aynı söz yirmi kez duyuluyordu)
+		hud.bark("SPK_SAILOR", "D39O_S_TILE", 1.4)
+	else:
+		Audio.sfx("pick_tap", -5.0, 1.35)
 	# Düşeceği yerde yumuşak gölge (kapkara diskti)
 	var g := MeshInstance3D.new()
 	g.mesh = Nature.detail_mesh("ash")

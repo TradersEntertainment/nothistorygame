@@ -28,6 +28,10 @@ var cam: Camera3D
 var gimbal: Node3D
 var body: Node3D
 var piloted := false
+## Kuşu oyuncu uçururken Boşluk yükseltir, akan sözü geçmez (tus_sahibi.gd bu grubun `enabled` değerine bakar)
+var enabled: bool:
+	get:
+		return piloted and not dead
 var powered := false
 var dead := false
 var battery := 100.0
@@ -74,6 +78,7 @@ var _shape: SphereShape3D
 
 
 func _ready() -> void:
+	add_to_group("ritim_olcer")
 	body = Node3D.new()
 	add_child(body)
 	# Tek ağda gövde: kabuk, kollar, motorlar, kızak (yirmi ayrı köşeli kutuydu, üstüne pahalı çiziyordu)
@@ -639,8 +644,8 @@ static func canta(parent: Node3D, xf: Transform3D, yazi: String) -> Node3D:
 	for i in 9:
 		for j in 8:
 			o.torna(kp * _yer(Vector3((i - 4) * 0.066, B.z * 0.5 + (j - 3.5) * 0.068, 0.011), Vector3(90, 0, 0)), [[0.031, 0.0], [0.020, 0.012], [0.0, 0.017]], sunger.lightened(0.05), 8)
-	var alt := yazi.get_slice_count("\n") > 2      # üçüncü satır: küçük punto uyarı yazısı
-	var lv := Vector2(0.46, 0.20) if alt else Vector2(0.40, 0.15)
+	var alt := yazi.get_slice_count("\n") > 2      # üçüncü satır: iki satıra bölünmüş uyarı yazısı
+	var lv := Vector2(0.46, 0.27) if alt else Vector2(0.40, 0.15)
 	o.kutu(kp * _yer(Vector3(0, B.z * 0.5, 0.030)), Vector3(lv.x, lv.y, 0.004), 0.0015, Color("e9e6da"))
 	o.kutu(kp * _yer(Vector3(0, B.z * 0.5 + lv.y * 0.5 - 0.013, 0.0325)), Vector3(lv.x, 0.018, 0.002), 0.0008, Color("c8a030"))
 	o.kur(k)
@@ -650,15 +655,17 @@ static func canta(parent: Node3D, xf: Transform3D, yazi: String) -> Node3D:
 	t.pixel_size = 0.00098
 	t.modulate = Color("2a2a30")
 	t.outline_size = 0
-	t.transform = kp * _yer(Vector3(0, B.z * 0.5 + (0.012 if alt else -0.010), 0.0335))
+	t.transform = kp * _yer(Vector3(0, B.z * 0.5 + (0.046 if alt else -0.010), 0.0335))
 	k.add_child(t)
 	if alt:
 		var u := t.duplicate() as Label3D
-		u.text = yazi.get_slice("\n", 2)
+		var uy := yazi.get_slice("\n", 2)
+		var ar := uy.find(" ", uy.length() / 2)
+		u.text = uy if ar < 0 else uy.substr(0, ar) + "\n" + uy.substr(ar + 1)
 		u.font_size = 40
-		u.pixel_size = 0.00045
+		u.pixel_size = 0.00084
 		u.modulate = Color("7a1e16")
-		u.transform = kp * _yer(Vector3(0, B.z * 0.5 - 0.066, 0.0335))
+		u.transform = kp * _yer(Vector3(0, B.z * 0.5 - 0.079, 0.0335))
 		k.add_child(u)
 	Props.strip_outlines(k)
 	return k

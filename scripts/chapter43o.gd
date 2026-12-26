@@ -683,10 +683,13 @@ func _sultan_sees() -> void:
 	phase = "see"
 	var front := _sur_onu()
 	await _until(func(): return _hdist(drone.global_position, front) < 85.0 or drone.global_position.z > 290.0, front, WALLS_AT, 14.0)
-	var gedik := _gy(Vector3(24.0, 0, 400.0)) + Vector3(0, 6.0, 0)
+	# İşaret yüksekte: 6 m'deydi, ona uçan kuş okçuların menziline iniyor, "kimse bakmıyor" sözleri atlanıyordu
+	var gedik := _gy(Vector3(24.0, 0, 400.0)) + Vector3(0, 30.0, 0)
 	hud.set_objective(tr("UI_OBJ43O_GEDIK"), gedik, 0.0)
+	drone.hiz_kat = 0.8            # söz bitmeden sur geride kalmaz
 	await hud.say("SPK_FATIH", "D43O_F_VIEW1")
 	await hud.say("SPK_ZAGANOS", "D43O_Z_VIEW1")
+	drone.hiz_kat = 1.5
 	await _until(func(): return _hdist(drone.global_position, gedik) < 62.0 and _bakiyor(gedik, 32.0),
 		_gy(Vector3(24.0, 0, 352.0)) + Vector3(0, 40.0, 0), gedik, 14.0)
 	drone.hiz_kat = 0.5            # Sultan bakarken kuş ağırlaşır: söz bitmeden gedik geride kalmaz
@@ -759,7 +762,13 @@ func _photo_phase() -> void:
 	cam.stop()
 	hud.set_objective("")
 	player.frozen = true
-	# Sultan kuşu otağın önüne geri yollar (fotoğraftan sonra)
+	# Sultan kuşu otağın önüne geri yollar (fotoğraftan sonra). Şehrin içlerine uçulduysa yolun çoğu görünmeden alınır:
+	# z 900'den dönüş 40 sn sürüyor, oyuncu Sultan'ın önünde donuk bekliyordu
+	var uz := (drone.global_position - _gy(STAGE)) * Vector3(1, 0, 1)
+	if uz.length() > 150.0:
+		var q := _gy(STAGE) + uz.normalized() * 135.0
+		drone.global_position = Vector3(q.x, CampDay.height(q.x, q.z) + 30.0, q.z)
+		drone.vel = Vector3.ZERO
 	drone.fly_to(_gy(STAGE) + Vector3(0.0, 6.0, 4.0), 22.0)
 
 
