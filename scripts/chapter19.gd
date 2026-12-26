@@ -60,6 +60,7 @@ var _t := 0.0
 var _v := 0.0                  # geminin o anki hızı (birden durmasın, birden kalkmasın)
 var _kapi: Node3D              # zincirin indirilen parçası
 var _kapi_y := 0.0
+var _kapi_gergin := 0.0      # kalkan zincir gerilince bir an sudan çıkar
 var _volta: Node3D            # halatın çelikteki sarımı
 var _ip: MeshInstance3D        # elden (ya da babadan) yelkenin köşesine giden halat
 var _halat_al := false
@@ -1501,10 +1502,58 @@ func _yetisti() -> void:
 	_kovala_kur()
 
 
+## Zincirin inip kalkan parçasındaki (SeaWalls yereli z 26-60) kütüklerin su yüzündeki yerleri (dünya)
+static func zincir_yerleri(walls: SeaWalls) -> Array:
+	var l: Array = []
+	var a: Vector3 = World1453.LANDMARKS["chain_s"]
+	var b: Vector3 = World1453.LANDMARKS["chain_n"]
+	var yer := World1453.region("horn_chain").affine_inverse()
+	var n := int(a.distance_to(b) / 6.0)
+	for k in n:
+		var p := yer * a.lerp(b, (k + 0.5) / n)
+		if p.z > 26.0 and p.z < 60.0:
+			l.append(walls.to_global(Vector3(p.x, 0.0, p.z)))
+	return l
+
+
+## Baklalar babadan boşanır ya da toplanır: demir gürültüsü, her kütüğün yerinde kalkan su ve halka
+static func zincir_yurur(host: Node3D, yer: Array) -> void:
+	Audio.sfx("wood_creak", -4.0, 0.55)
+	for i in yer.size():
+		var p: Vector3 = yer[i]
+		Audio.sfx("kick_metal", -7.0, randf_range(0.42, 0.6))
+		if i % 2 == 0:
+			Audio.sfx("splash", -9.0, randf_range(0.7, 0.9))
+		DON.su_sutunu(host, p, 1.7)
+		Vfx.water_ring(host, p, 0.02, 0.8, 5.0, 2.4, 0.7)
+		await host.get_tree().create_timer(0.02 if Stage.fast() else 0.2, false).timeout
+		if not is_instance_valid(host) or not host.is_inside_tree():
+			return
+
+
+## Zincir gerildi: bir an sudan çıkar (host'un _kapi_gergin'i), baklalardan su boşalır
+static func zincir_gerilir(host: Node3D, yer: Array) -> void:
+	Audio.sfx("kick_metal", -1.0, 0.4)
+	Audio.sfx("wood_creak", -2.0, 0.7)
+	var tw := host.create_tween()
+	tw.tween_property(host, "_kapi_gergin", 0.75, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(0.5)
+	tw.tween_property(host, "_kapi_gergin", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
+	var boyu := Vector3(0, 0, 1)
+	if yer.size() > 1:
+		boyu = ((yer[1] as Vector3) - (yer[0] as Vector3)).normalized()
+	for p: Vector3 in yer:
+		for k: float in [-1.6, 0.2, 1.9]:
+			DON.su_savur(host, p + boyu * k + Vector3(0, 0.95, 0), p + boyu * (k + 0.3) + Vector3(-0.35, 0.0, 0), 0.55)
+		Vfx.water_ring(host, p, 0.02, 0.6, 3.6, 1.8, 0.6)
+
+
 ## Zincir gemi geçince arkasından kalkar, devriye önünde kalır. Kaçışın bittiği yer görünsün: bakış kıça döner, tayfa sevinir
 ## (oyuncunun yüzü pruvadaydı, 2,6 sn sonra ekran kararıyordu)
 func _zincir_kapandi() -> void:
 	phase = "kapandi"
+	var yer := zincir_yerleri(walls)
+	zincir_yurur(self, yer)
 	hud.set_chase("", 0.0)
 	_okcu_n.call("dur")
 	_drop_sheet()
@@ -1519,6 +1568,8 @@ func _zincir_kapandi() -> void:
 			d.queue_free()
 		p.set_activity("")
 	await get_tree().create_timer(0.1 if Stage.fast() else 1.9, false).timeout
+	zincir_gerilir(self, yer)
+	Audio.sfx("war_cry", -15.0, 1.08)
 	patrol_reis.emote("facepalm")
 	for p: Person in [captain, crew[1], crew[4], _tayfa_ek[2], _tayfa_ek[3]]:
 		p.emote("cheer")
@@ -1672,7 +1723,7 @@ func _process(delta: float) -> void:
 		var acik := _d > ZINCIR_D - 24.0 and _d < ZINCIR_D + 12.0 and phase != "intro"
 		if phase in ["donus", "kapandi"]:
 			acik = _d < ZINCIR_D + 24.0 and phase == "donus"
-		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y - (3.6 if acik else 0.0), delta * 2.2)
+		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y + _kapi_gergin - (3.6 if acik else 0.0), delta * 2.4)
 	match phase:
 		"intro", "sail", "sail2", "patrol", "donus", "kapandi":
 			_slow_t = maxf(0.0, _slow_t - delta)

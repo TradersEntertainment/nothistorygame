@@ -859,50 +859,9 @@ func _kaptan_keser() -> void:
 
 # ---------------------------------------------------------------- final: zincir iner, brigantin aradan geçer, zincir ardından kalkar
 
-## Zincirin inip kalkan parçasındaki kütüklerin su yüzündeki yerleri (dünya)
-func _kapi_yerleri() -> Array:
-	var l: Array = []
-	var a: Vector3 = World1453.LANDMARKS["chain_s"]
-	var b: Vector3 = World1453.LANDMARKS["chain_n"]
-	var yer := World1453.region("horn_chain").affine_inverse()
-	var n := int(a.distance_to(b) / 6.0)
-	for k in n:
-		var p := yer * a.lerp(b, (k + 0.5) / n)
-		if p.z > 26.0 and p.z < 60.0:
-			l.append(walls.to_global(Vector3(p.x, 0.0, p.z)))
-	return l
-
-
-## Baklalar babadan boşanır ya da toplanır: demir gürültüsü, her kütüğün yerinde kalkan su ve halka
-func _zincir_yurur(yer: Array) -> void:
-	Audio.sfx("wood_creak", -4.0, 0.55)
-	for i in yer.size():
-		var p: Vector3 = yer[i]
-		Audio.sfx("kick_metal", -7.0, randf_range(0.42, 0.6))
-		if i % 2 == 0:
-			Audio.sfx("splash", -9.0, randf_range(0.7, 0.9))
-		DON.su_sutunu(self, p, 1.7)
-		Vfx.water_ring(self, p, 0.02, 0.8, 5.0, 2.4, 0.7)
-		await get_tree().create_timer(0.02 if Stage.fast() else 0.2, false).timeout
-		if not is_inside_tree():
-			return
-
-
-## Zincir gerildi: bir an sudan çıkar, baklalardan su boşalır; gemidekiler ve surdakiler bağırır
-func _zincir_gerildi(yer: Array) -> void:
-	Audio.sfx("kick_metal", -1.0, 0.4)
-	Audio.sfx("wood_creak", -2.0, 0.7)
-	var tw := create_tween()
-	tw.tween_property(self, "_kapi_gergin", 0.75, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(0.5)
-	tw.tween_property(self, "_kapi_gergin", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
-	var boyu := Vector3(0, 0, 1)
-	if yer.size() > 1:
-		boyu = ((yer[1] as Vector3) - (yer[0] as Vector3)).normalized()
-	for p: Vector3 in yer:
-		for k: float in [-1.6, 0.2, 1.9]:
-			DON.su_savur(self, p + boyu * k + Vector3(0, 0.95, 0), p + boyu * (k + 0.3) + Vector3(-0.35, 0.0, 0), 0.55)
-		Vfx.water_ring(self, p, 0.02, 0.6, 3.6, 1.8, 0.6)
+## Zincir gerilince gemidekiler ve surdakiler bağırır, reis yüzünü kapatır
+func _sevinc(yer: Array) -> void:
+	B19.zincir_gerilir(self, yer)
 	captain.activity = ""
 	for q: Person in [captain] + brig_crew + brig_ek:
 		if is_instance_valid(q) and not q.has_meta("gun_down"):
@@ -948,14 +907,14 @@ func _surdakiler_kur() -> void:
 ## zincir ardından kalkıp gerilir. (Gemi iki kürekçi ile reisin sırtının ardında kayboluyor, hedef yazısı da siliniyordu)
 func _zincir_finali() -> void:
 	phase = "enter"
-	var yer := _kapi_yerleri()
+	var yer: Array = B19.zincir_yerleri(walls)
 	var orta := walls.to_global(Vector3(104.0, 0.0, 43.0))
 	_izle_yan = 1.0 if boat.to_local(orta).x >= 0.0 else -1.0
 	_izle = true
 	hud.set_objective(tr("UI_OBJ19O_ZINCIR"), orta + Vector3(0, 1.0, 0), 0.0)
 	_yelken_doldur()
 	_kapi_acik = true
-	_zincir_yurur(yer)
+	B19.zincir_yurur(self, yer)
 	var fov := player.camera.fov
 	if not Stage.fast():
 		create_tween().tween_property(player.camera, "fov", fov * 0.74, 1.6).set_trans(Tween.TRANS_SINE)
@@ -982,11 +941,11 @@ func _zincir_finali() -> void:
 			kap += dt
 			if kap > 1.7 and not gergin:
 				gergin = true
-				_zincir_gerildi(yer)
+				_sevinc(yer)
 		elif brig_d < ZINCIR_D - 8.0:      # kıçı zinciri geçti
 			kap = 0.0
 			_kapi_acik = false
-			_zincir_yurur(yer)
+			B19.zincir_yurur(self, yer)
 	hud.set_objective("")
 	if not Stage.fast():
 		create_tween().tween_property(player.camera, "fov", fov, 0.8).set_trans(Tween.TRANS_SINE)
