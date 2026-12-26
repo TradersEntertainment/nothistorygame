@@ -20,6 +20,8 @@ const DON := preload("res://scripts/level/donanma.gd")
 const Olay := preload("res://scripts/level/deniz_olay.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const Gemi := preload("res://scripts/level/gemi.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 # Haliç'in içinden (yerel +x) zincirin dışına: zincir x ~104'te. Eskiden tersiydi, gemi dışarıdan zincire doğru gidiyordu
 const PATH := [Vector3(138, 0, 34), Vector3(128, 0, 38), Vector3(104, 0, 42), Vector3(70, 0, 50), Vector3(28, 0, 60), Vector3(8, 0, 65)]
 const PATROL_AT := 0.57
@@ -28,6 +30,8 @@ const HIZ := 3.6
 const ISKOTA := Vector3(0.1, 3.65, 1.96)      # ön yelkenin alt köşesi (geminin yereli): halat buraya bağlı
 const BABA := Vector3(-1.42, 1.62, 0.55)      # tutulmadan önce halatın bağlı olduğu küpeşte babası
 const DECK_Y := 1.0
+const YANAS := 11.0            # devriyenin merkezi bu kadar yaklaşınca borda bordaya: yetişti
+const RIHTIM_X := 1.6          # x 1'deki babanın önü
 
 var walls: SeaWalls
 var _fez_was_on := true
@@ -36,7 +40,6 @@ var player: Player
 var hud: Hud
 var ship: Node3D
 var crew: Array[Person] = []
-var _coil: Node3D
 var captain: Person
 var patrol: Node3D
 var patrol_reis: Soldier
@@ -65,6 +68,21 @@ var _dikkat := 0.0
 var _fener: SpotLight3D        # surdaki fener: yelken çırpınınca gemiye döner
 var _okcu: Soldier
 var _okcu_n: Node
+var _yelkenler: Array[Node3D] = []      # [ön, kıç] seren ve yelken
+var _fener_yer := Vector3.ZERO          # surdaki nöbetçinin feneri
+var _guverte_fener: Array[Node3D] = []
+var _sonuk := 0
+var _soz_n := 0
+var _halat_sirasi := false
+var _dev_kip := ""             # yoklamadan sonra: "yan" (inanmadı, yanda gelir), "git" (uzaklaşır)
+var _dev_t := 0.0
+var _dev_yon := Vector3.ZERO
+var _dev_v := 0.0
+var _dev_isik: SpotLight3D
+var _yakalandi := false
+var _deneme := 0
+var _pek := -1                 # dağıtılan peksimet (-1: iş yok)
+var _donus := 0.0
 var _tayfa_ek: Array[Person] = []
 var _ara := 0.0                # dönüşte devriyeyle ara (m)
 var _bagli := false
@@ -98,8 +116,10 @@ func _ready() -> void:
 	walls.bolum = "19"     # TAŞIMA 11: --eskisur seçimi (SurSet.eski_istendi)
 	walls.in_world = true
 	add_child(walls)
+	_ay_gizle()
 	_build_ship()
 	_build_patrol()
+	brig_gece(ship, crew, _tayfa_ek, patrol)
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -124,11 +144,265 @@ func _place_ship(d: float) -> void:
 	var p: Vector3 = _along(d)[0]
 	# Dönüşler yayılır: köşede burun tek karede dönmez
 	var dir: Vector3 = ((_along(d + 7.0)[0] as Vector3) - (_along(d - 7.0)[0] as Vector3)) * Vector3(1, 0, 1)
-	if phase == "donus":
+	if phase in ["donus", "kapandi"]:
 		dir = -dir
 	ship.global_position = p + Vector3(0, sin(_t * 1.1) * 0.06, 0)
 	ship.look_at(p + dir.normalized(), Vector3.UP)
 	ship.rotation.z = sin(_t * 0.8) * 0.03
+
+
+# ---------------------------------------------------------------- ortak gemi: 19o da bunları çağırır (aynı gemi, aynı adamlar)
+
+const BRIG_KS := [
+	{"z": -7.0, "w": 0.08, "top": 2.3, "bottom": 1.0},
+	{"z": -4.0, "w": 1.6, "top": 1.66, "bottom": -0.3},
+	{"z": 0.0, "w": 1.8, "top": 1.56, "bottom": -0.4},
+	{"z": 4.0, "w": 1.6, "top": 1.7, "bottom": -0.2},
+	{"z": 5.6, "w": 0.95, "top": 2.2, "bottom": 0.6},
+]
+const BRIG_DIREK := [[Vector3(0, DECK_Y, -2.0), 8.0], [Vector3(0, DECK_Y, 2.2), 6.5]]
+
+
+## Gövde, güverte, dümen ve yekesi (gemiyi kimse yönetmiyordu: dümen hiç yoktu)
+static func brig_govde(g: Node3D) -> void:
+	g.add_child(LowPoly.hull(BRIG_KS, Color("4a3322"), Color("7a2a24"), 1.35))
+	Gemi.guverte(g, BRIG_KS, DECK_Y + 0.01, -6.4, 5.5, Color("a8845a"), 0.1, 19)
+	Mutfak.kalaslar(g, [[Vector3(0.1, 2.75, 0.44), Vector3(0, 1.02, 5.93), Color("4a3322")], [Vector3(0.09, 1.5, 0.34), Vector3(0, 0.35, 6.28), Color("54391f")],
+		[Vector3(0.14, 0.06, 0.8), Vector3(0, 0.1, 6.08), Color("3a3733")], [Vector3(0.14, 0.06, 0.8), Vector3(0, 0.85, 6.08), Color("3a3733")], [Vector3(0.14, 0.06, 0.5), Vector3(0, 1.9, 5.9), Color("3a3733")]])
+	Mutfak.direkler(g, [[Vector3(0, 2.33, 5.98), Vector3(0.03, 1.96, 3.6), 0.04]], Color("6a4c30"), 12)
+
+
+## Direk, çarmıh ve sancak sabit; seren ile yelken ayrı düğümde: çırpınır, öbür yana geçer, boşalınca iner. Döner: [ön, kıç]
+static func brig_yelken(g: Node3D) -> Array[Node3D]:
+	var l: Array[Node3D] = []
+	for q: Array in BRIG_DIREK:
+		var dip: Vector3 = q[0]
+		var h: float = q[1]
+		Mutfak.direkler(g, [[dip - Vector3(0, 0.2, 0), dip + Vector3(0, h, 0), 0.03 + h * 0.011, 0.0, null, true]], Color("5f442c"), int(h * 7.0))
+		var car: Array = []
+		for sx: float in [-1.0, 1.0]:
+			var alt: Array = []
+			for k in 3:
+				var z := dip.z + 0.15 + k * h * 0.055
+				alt.append(Vector3(sx * (Gemi.kesit_al(BRIG_KS, z).x + 0.05), Gemi.kesit_al(BRIG_KS, z).y + 0.03, z))
+			car.append([dip + Vector3(0, h * 0.9, 0), alt])
+		Gemi.carmih(g, car, 0.016)
+		preload("res://scripts/world/ist/kumas.gd").bayrak(g, dip + Vector3(0, h + 0.02, 0), Vector3.BACK, 1.35, 0.85, Color("b3262d"), [], 8, "Sancak", 0.0, true)
+		var sr := Node3D.new()
+		sr.name = "Seren%d" % l.size()
+		sr.position = dip + Vector3(0, h * 0.7, 0.2)
+		g.add_child(sr)
+		# Yelken baş hizasının üstünde (alt kenarı güverteden ~2.6 m yukarıda): güvertede konuşanları örtmesin
+		var sd := Vector3(0, 0.574, 0.819) * h * 0.55
+		var a := Vector3(0.1, 0, 0) - sd
+		var b := Vector3(0.1, 0, 0) + sd
+		Mutfak.direkler(sr, [[a, b, 0.035 + h * 0.0045]], Color("5f442c"), int(h * 7.0) + 1)
+		var bez := Node3D.new()      # yalnız bez: söner, öbür yana geçer (seren kalınlığını yitirmesin)
+		bez.name = "Bez"
+		sr.add_child(bez)
+		Gemi.latin(bez, a.lerp(b, 0.03) - Vector3(0, 0.05, 0), a.lerp(b, 0.97) - Vector3(0, 0.05, 0), Vector3(0.1, 2.65 - h * 0.7, b.z + 0.02 * h), Vector3(h * 0.09, 0, 0))
+		l.append(sr)
+	return l
+
+
+## On iki kişi: kaptan ve on bir tayfa, hepsi Osmanlı sivili kılığında (kaptan bereli Venedikli modeliyle duruyordu). Model ve
+## doku sabit: 19 ile 19o'da aynı adamlar. Döner: {"kaptan", "crew" (5), "ek" (6)}
+static func brig_kisiler(g: Node3D, sinif: GDScript = null) -> Dictionary:
+	var crew: Array[Person] = []
+	var ek: Array[Person] = []
+	var renk := ["6a5040", "5a6a7a", "7a4a3a", "8a7a5a", "4a4a5a", "5a4a5a", "6a5a3a", "3a4a4a", "7a5a4a", "4a3a2a", "5a5a6a"]
+	var yer := [Vector3(-0.8, 0, -4.2), Vector3(0.85, 0, -3.0), Vector3(-1.1, 0, -1.9), Vector3(0.6, 0, -1.55), Vector3(-0.8, 0, 1.8),
+		Vector3(0.75, 0, -4.9), Vector3(-0.6, 0, -5.2), Vector3(1.15, 0, -0.5), Vector3(-1.15, 0, 3.05), Vector3(-0.41, 0, 4.2), Vector3(1.2, 0, 2.1)]
+	var yon := [PI, -PI * 0.5, -PI * 0.5, -2.21, 0.0, PI, PI, PI * 0.5, -PI * 0.5, PI - 0.45, -0.3]
+	for i in 11:
+		var oz := {"coat": Color(str(renk[i])), "pants": Color("3a3028"), "hat": "turban", "beard": i % 2 == 0, "mustache": true}
+		var c: Person = sinif.new(oz) if sinif else Person.new(oz)
+		c.set_meta("gderi_tip", "osm_isci")
+		DON.tayfa(c, i)
+		c.set_meta("gderi_sabit", true)
+		c.set_meta("gderi_tohum", i * 5)
+		c.set_meta("no_talk", true)
+		c.set_meta("no_chat", true)
+		c.position = (yer[i] as Vector3) + Vector3(0, DECK_Y, 0)
+		c.rotation.y = yon[i]
+		g.add_child(c)
+		(crew if i < 5 else ek).append(c)
+	var k := Person.new({"coat": Color("6a4a2c"), "pants": Color("2a2226"), "hat": "turban", "beard": true, "mustache": true, "skin": Color("dcae88"),
+		"face": {"nose": "long", "brow": 1.2, "beard": "short", "head": Vector3(1.0, 1.05, 1.0)}})
+	k.set_meta("spk", "SPK_BRIG")
+	k.set_meta("gderi_model", "osm_sarikli_sivil")
+	k.set_meta("gderi_sabit", true)
+	k.set_meta("gderi_tohum", 0)
+	# Kıçta, sancak yanında: koltuktan (x −0,7, z 0,5) bakınca kıç direği (x 0, z 2,2) tam önüne gelmesin
+	k.position = Vector3(1.1, DECK_Y, 3.8)
+	k.rotation.y = PI
+	g.add_child(k)
+	for p: Person in [k, crew[0], crew[2], ek[3]]:
+		ters_sarik(p)
+	return {"kaptan": k, "crew": crew, "ek": ek}
+
+
+## "Sarıklar ters sarılmış" (19o): sarığın ucu arkaya değil, alnın yanından öne sarkar. Uç, modelin kendi yüzeyinin 1 cm önünden iner
+static func ters_sarik(p: Person) -> void:
+	var gd: Node = null
+	for i in 600:
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			await (Engine.get_main_loop() as SceneTree).process_frame
+			if not is_instance_valid(p):
+				return
+			continue
+		gd = p.get_node_or_null("GDeri")
+		if gd != null and gd.giyili():
+			break
+		await p.get_tree().process_frame
+		if not is_instance_valid(p):
+			return
+	if gd == null or not gd.giyili():
+		return
+	var sk: Skeleton3D = gd.skel
+	var bas := sk.find_bone("Head")
+	if bas < 0:
+		return
+	# Yüzey: bacak ve kol dışında kalan köşelerin, ucun ineceği dar şeritteki en öndeki noktası (model +x'e bakar, boyu 1)
+	var z0 := 0.036
+	var kat := {}
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh == null:
+			continue
+		for yz in mi.mesh.get_surface_count():
+			var v: PackedVector3Array = mi.mesh.surface_get_arrays(yz)[Mesh.ARRAY_VERTEX]
+			for q: Vector3 in v:
+				if q.y > 0.66 and absf(q.z - z0) < 0.016 and q.x > 0.0:
+					var k := int(q.y * 50.0)
+					kat[k] = maxf(float(kat.get(k, 0.0)), q.x)
+	if kat.is_empty():
+		return
+	var ust: int = kat.keys().max()
+	var y0 := (ust - 1.5) / 50.0
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var once: Array = []
+	var x := 0.0
+	for i in 15:
+		var y := y0 - i * 0.0165
+		var h := float(kat.get(int(y * 50.0), 0.0))
+		x = maxf(h + 0.006, x - 0.004)      # kaşın ve yanağın üstünden düz iner, içeri kıvrılmaz
+		var en := 0.017 + 0.005 * sin(i * 0.5) if i < 14 else 0.012
+		var kiv := 0.003 * sin(i * 1.3)
+		var sira := [Vector3(x - 0.004, y, z0 - en), Vector3(x + 0.004 + kiv, y - 0.002, z0 - en * 0.3), Vector3(x + 0.001 - kiv, y - 0.001, z0 + en * 0.35), Vector3(x + 0.003, y, z0 + en)]
+		if not once.is_empty():
+			for j in 3:
+				for t: Vector3 in [once[j], sira[j], once[j + 1], once[j + 1], sira[j], sira[j + 1]]:
+					st.add_vertex(t)
+		once = sira
+	st.generate_normals()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("d9d0bd")
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var uc := MeshInstance3D.new()
+	uc.name = "TersSarikUcu"
+	uc.mesh = st.commit()
+	uc.material_override = m
+	var ba := BoneAttachment3D.new()
+	ba.name = "TersSarik"
+	ba.bone_name = "Head"
+	sk.add_child(ba)
+	uc.transform = sk.get_bone_global_rest(bas).affine_inverse()
+	ba.add_child(uc)
+
+
+## İşler: kişinin elleri gerçekten bir şeyde. İp kişiyle birlikte kalkar (brig_birak)
+static func brig_birak(p: Person) -> void:
+	if not is_instance_valid(p):
+		return
+	Stage.grip_release(p)
+	var ip = p.get_meta("is_ip") if p.has_meta("is_ip") else null
+	if is_instance_valid(ip):
+		(ip as Node).queue_free()
+	p.remove_meta("is_ip")
+	p.set_activity("")
+	p.look_target = null
+
+
+static func _ip_kur(p: Person, g: Node3D, noktalar: Array, r := 0.02) -> void:
+	var ip := Stage.rope(g, noktalar[0], noktalar[-1], 0.0, r)
+	Stage.rope_to(ip, noktalar)
+	p.set_meta("is_ip", ip)
+
+
+## Yekede: iki eli dümen kolunda
+static func is_yeke(g: Node3D, p: Person) -> void:
+	brig_birak(p)
+	p.position = Vector3(-0.41, DECK_Y, 4.2)
+	p.rotation.y = PI - 0.45
+	Stage.grip_hold(p, g, [Vector3(0.028, 1.988, 3.77), Vector3(0.024, 2.036, 4.07)], -1.0, 0.0, {"eksen": Vector3(-0.013, 0.16, 1.0), "r": 0.036})
+
+
+## Kıç yelkenin iskotası: yelkenin köşesinden iki eline, oradan küpeştedeki babaya
+static func is_iskota(g: Node3D, p: Person) -> void:
+	brig_birak(p)
+	p.position = Vector3(1.2, DECK_Y, 2.1)
+	p.rotation.y = -0.3
+	var u := Vector3(1.07, 2.4, 2.53)
+	var a := Vector3(1.13, 2.04, 2.42)
+	_ip_kur(p, g, [Vector3(0.1, 3.65, 5.46), u, a, Vector3(1.5, 1.66, 2.25)], 0.016)
+	Stage.grip_hold(p, g, [u, a], -1.0, -0.06, {"r": 0.018})
+
+
+## Ön direğin kandilisası: seren halatına asılan adam (yan: +1 sancak, −1 iskele)
+static func is_kandilisa(g: Node3D, p: Person, yan := 1.0) -> void:
+	brig_birak(p)
+	p.position = Vector3(0.6 * yan, DECK_Y, -1.55)
+	p.rotation.y = -2.21 * yan
+	var x := 0.25 * yan
+	var u := Vector3(x, 2.46, -1.8)
+	var a := Vector3(x, 2.1, -1.8)
+	_ip_kur(p, g, [Vector3(0.1 * yan, 6.5, -1.86), u, a, Vector3(0.12 * yan, 1.7, -1.92)], 0.016)
+	Stage.grip_hold(p, g, [u, a], -1.0, -0.08, {"eksen": Vector3.UP, "r": 0.018})
+
+
+## İki elinde kendir kangalı (10g ve 17'deki gibi)
+static func is_kangal(p: Person) -> void:
+	brig_birak(p)
+	var h := Node3D.new()
+	h.name = "Kangal"
+	h.position = Vector3(0, 1.02, 0.34)
+	h.rotation = Vector3(-0.35, 0, 0)
+	p.add_child(h)
+	if EsyaModel.k38_el(h, "halat_kangali") == null:
+		h.queue_free()
+		return
+	p.set_meta("is_ip", h)
+	Stage.grip_hold(p, h, [Vector3(-0.186, 0.02, 0), Vector3(0.186, 0.02, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.028})
+
+
+## Çömelmiş, önündeki halatı roda ediyor: ip kangaldan iki elinden geçer (elleri boştu, halat yerdeydi)
+static func is_roda(g: Node3D, p: Person) -> void:
+	brig_birak(p)
+	p.set_activity("crouch")
+	var kok := Node3D.new()
+	g.add_child(kok)
+	kok.position = p.position
+	kok.rotation.y = p.rotation.y
+	Stage.rope_coil(kok, Vector3(0.05, 0.01, 0.62), 0.24, 4.0, 0.024)
+	var ip := Stage.rope(kok, Vector3.ZERO, Vector3.UP, 0.0, 0.02)
+	Stage.rope_to(ip, [Vector3(0.24, 0.07, 0.66), Vector3(0.13, 0.62, 0.4), Vector3(-0.13, 0.58, 0.4), Vector3(-0.3, 0.05, 0.42), Vector3(-0.42, 0.03, 0.1)])
+	p.set_meta("is_ip", kok)
+	Stage.grip_hold(p, p, [Vector3(0.13, 0.62, 0.4), Vector3(-0.13, 0.58, 0.4)], -1.0, 0.0, {"eksen": Vector3.RIGHT, "r": 0.02})
+
+
+## Gece seyri: yekede biri, iskotada biri, kandilisada biri, halat işinde ikisi, başta çömelmiş iki göz; dördü küpeştede `bak`ı gözler
+static func brig_gece(g: Node3D, crew: Array[Person], ek: Array[Person], bak: Node3D) -> void:
+	is_yeke(g, ek[4])
+	is_iskota(g, ek[5])
+	is_kandilisa(g, crew[3])
+	is_kangal(crew[1])
+	is_roda(g, crew[4])
+	ek[0].set_activity("crouch")
+	ek[1].set_activity("crouch")
+	for p: Person in [crew[0], crew[2], ek[3]]:
+		p.look_target = bak
 
 
 ## Brigantin: dar gövde, iki direk, Latin yelkenleri, direkte Osmanlı sancağı (kılık), sarıklı tayfa.
@@ -136,16 +410,7 @@ func _build_ship() -> void:
 	ship = Node3D.new()
 	add_child(ship)
 	# ASCI 44: güverte, küpeşte ve yelken kutuydu → Gemi; küpeşte gövdenin kendisi (güverteden 0,6 m)
-	var Gemi := preload("res://scripts/level/gemi.gd")
-	var ks := [
-		{"z": -7.0, "w": 0.08, "top": 2.3, "bottom": 1.0},
-		{"z": -4.0, "w": 1.6, "top": 1.66, "bottom": -0.3},
-		{"z": 0.0, "w": 1.8, "top": 1.56, "bottom": -0.4},
-		{"z": 4.0, "w": 1.6, "top": 1.7, "bottom": -0.2},
-		{"z": 5.6, "w": 0.95, "top": 2.2, "bottom": 0.6},
-	]
-	ship.add_child(LowPoly.hull(ks, Color("4a3322"), Color("7a2a24"), 1.35))
-	Gemi.guverte(ship, ks, DECK_Y + 0.01, -6.4, 5.5, Color("a8845a"), 0.1, 19)
+	brig_govde(ship)
 	var deck := Props.solid(ship, Vector3(3.0, 0.2, 10.5), Vector3(0, DECK_Y - 0.1, -0.5), Color("a8845a"))
 	deck.get_child(0).visible = false
 	# Üstü görünen tahta güverteyle aynı yükseklikte (DECK_Y): görünen zeminin çarpışmasıdır. İşaretsizken Unclip.floor_y
@@ -158,6 +423,7 @@ func _build_ship() -> void:
 	for z: float in [-5.6, 4.6]:
 		var ru := Props.solid(ship, Vector3(3.0, 0.6, 0.12), Vector3(0, DECK_Y + 0.3, z), Color("5a3e26"))
 		ru.set_meta("no_climb", true)
+		ru.set_meta("ball_through", true)      # ok görünmez sınıra saplanmasın (kıçta ayrı siper: _ok_siperi)
 		ru.get_child(0).visible = false
 	# Küpeşteden (0,6 m) zıplayıp denize atlanmasın: üstünde görünmez sınır (denizin çarpışması yok, düşen suyun
 	# içinden boşluğa iniyordu)
@@ -166,64 +432,16 @@ func _build_ship() -> void:
 		var g := Props.solid(ship, spec[0], (spec[1] as Vector3) + Vector3(0, DECK_Y + 1.2, 0), Color.WHITE)
 		g.get_child(0).visible = false
 		g.set_meta("no_climb", true)
-	for spec in [[Vector3(0, 0, -2.0), 8.0], [Vector3(0, 0, 2.2), 6.5]]:
-		var mp: Vector3 = spec[0]
-		var h: float = spec[1]
-		# Yelken baş hizasının üstünde (alt kenarı güverteden ~2.6 m yukarıda): güvertede konuşanları örtmesin
-		var once := ship.get_child_count()
-		Gemi.latin_takim(ship, ks, mp + Vector3(0, DECK_Y, 0), h, {"bayrak": Color("b3262d")})
-		if _yelken == null:      # ön yelken: çırpınınca sallanır
-			for k in range(once, ship.get_child_count()):
-				if ship.get_child(k).name.begins_with("Latin"):
-					_yelken = ship.get_child(k)
-	# Tayfa: sarıklı (kılık); kaptan kıçta
-	for i in 5:
-		var c := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a"), Color("4a4a5a")][i], "pants": Color("3a3028"),
-			"hat": "turban", "beard": i % 2 == 0, "mustache": true})
-		c.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
-		preload("res://scripts/level/donanma.gd").tayfa(c, i)      # beşi de aynı adamdı
-		c.set_meta("no_talk", true)
-		c.position = Vector3(-0.8 + (i % 2) * 1.6, DECK_Y, -4.2 + i * 1.2 if i < 4 else 1.8)   # beşincisi oyuncunun koltuğunda (z 0,5) değil, arkasında
-		ship.add_child(c)
-		crew.append(c)
-	# Tayfa işinde (yayma P2: güvertede donuk dikiliyorlardı): biri baş gözcüsü, biri güverteyi süpürür, biri halat sarar (çömelmiş,
-	# önünde kangal), biri kıymık yontar; oyuncunun önündeki tayfa (z −0,6) bir adım ileride, sırtı dönük bakmasın diye yanlamasına
-	crew[0].set_activity("arms_folded")       # baş gözcüsü (pruvada daralan gövdede süpürgeci küpeşteye giriyordu)
-	crew[2].position.x = -0.45
-	crew[2].give_tool("broom")
-	crew[1].set_activity("crouch")       # çömelmiş, önündeki halatı sarar (kıymık yontma oturma pozuydu: havada kalıyordu)
-	crew[3].position = Vector3(1.0, DECK_Y, -1.5)
-	crew[3].rotation.y = -PI * 0.5
-	crew[3].set_activity("arms_folded")
-	crew[4].set_activity("crouch")
-	_coil = Node3D.new()
-	ship.add_child(_coil)
-	for k: int in [4, 1]:
-		var cp := crew[k].position + Vector3(0.1, 0.01, 0.55)
-		Stage.rope_coil(_coil, cp, 0.24, 4.0, 0.024)
-		Stage.rope(_coil, cp + Vector3(0.05, 0.07, 0), crew[k].position + Vector3(0.05, 0.55, 0.3), 0.05, 0.022)
-	# "On iki kişilik gemi": oylamaya ve işlere karışmayan altı kişi daha, oturan ve küpeşteye yaslanan (altı kişi görünüyordu)
-	for i in 6:
-		var c := Person.new({"coat": [Color("5a4a5a"), Color("6a5a3a"), Color("3a4a4a"), Color("7a5a4a"), Color("4a3a2a"), Color("5a5a6a")][i], "pants": Color("3a3028"),
-			"hat": "turban", "beard": i % 3 == 0, "mustache": true})
-		c.set_meta("gderi_tip", "osm_isci")
-		DON.tayfa(c, i + 5)
-		c.set_meta("no_talk", true)
-		c.position = [Vector3(0.75, DECK_Y, -4.9), Vector3(-0.75, DECK_Y, -5.0), Vector3(1.15, DECK_Y, -3.3), Vector3(-1.15, DECK_Y, 3.3), Vector3(-0.6, DECK_Y, 4.2), Vector3(1.2, DECK_Y, 2.3)][i]
-		c.rotation.y = [PI, PI, PI * 0.5, -PI * 0.5, PI, PI * 0.5][i]
-		ship.add_child(c)
-		c.set_activity(["crouch", "crouch", "arms_folded", "arms_folded", "crouch", "arms_folded"][i])
-		_tayfa_ek.append(c)
+		g.set_meta("ball_through", true)
+	_yelkenler = brig_yelken(ship)
+	_yelken = _yelkenler[0]      # ön yelken: çırpınınca sallanır
+	var k := brig_kisiler(ship)
+	captain = k["kaptan"]
+	crew.assign(k["crew"])
+	_tayfa_ek.assign(k["ek"])
 	_ip = Stage.rope(ship, BABA, ISKOTA, 0.1, 0.016)
 	Props.interactable(ship, "halat", Vector3(0.7, 1.3, 0.9), Vector3(-1.2, DECK_Y + 0.7, 0.5))
 	Vfx.wake(ship, 0.0, {"stern": Vector3(0, 0, 5.4), "bow": Vector3(0, 0, -6.8), "width": 3.0})
-	captain = Person.new({"coat": Color("2a3a6a"), "pants": Color("2a2226"), "hat": "turban", "beard": true, "mustache": true, "skin": Color("dcae88"),
-		"face": {"nose": "long", "brow": 1.2, "beard": "short", "head": Vector3(1.0, 1.05, 1.0)}})
-	captain.set_meta("spk", "SPK_BRIG")
-	# Kıçta, sancak yanında: koltuktan (x −0,7, z 0,5) bakınca kıç direği (x 0, z 2,2) tam önüne gelmesin
-	captain.position = Vector3(1.1, DECK_Y, 3.8)
-	captain.rotation.y = PI
-	ship.add_child(captain)
 
 
 func _build_patrol() -> void:
@@ -240,7 +458,6 @@ func _build_patrol() -> void:
 	]
 	patrol.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.9))
 	# Dip tahtaları ve başta reisin durduğu yarım güverte (döşemesi yoktu: kürekçilerin ayağı, reis havadaydı)
-	var Gemi := preload("res://scripts/level/gemi.gd")
 	Gemi.guverte(patrol, ks, 0.4, -1.12, 3.3, Color("8a6a4a"), 0.08, 190)
 	Gemi.guverte(patrol, ks, 0.6, -3.7, -1.1, Color("7d6044"), 0.08, 192)
 	preload("res://scripts/level/mutfak.gd").kalaslar(patrol, [[Vector3(1.94, 0.2, 0.04), Vector3(0, 0.49, -1.1), Color("5a3e26")]])
@@ -294,6 +511,7 @@ func _run() -> void:
 	await hud.card([[tr("UI_CH19_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH19_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	_kapi_kur()
+	_fenerler_kur()
 	_place_ship(0.0)
 	player.show_remote(true)        # el açık, elde eşya
 	player.global_position = ship.to_global(Vector3(0.45, DECK_Y + 0.05, 0.9))
@@ -301,7 +519,6 @@ func _run() -> void:
 	_capture_mouse()
 	_fener_kur()
 	await hud.fade_to(0.0, 1.0)
-	# Sözler oyuncu güvertede serbestken: halatın başına kendi geçer, gemi o zaman yol alır (19 sn kilitli duruyordu)
 	player.frozen = false
 	_captive_back = GameState.flags.get("siege_captive_18", false)
 	var soz := [["SPK_NIHAT", "D19_N_01" if _fez_was_on else "D19_N_01_NOFEZ"]]
@@ -310,7 +527,15 @@ func _run() -> void:
 		soz += [["SPK_BRIG", "D19_C_01_CAPTIVE"], ["SPK_TOLGA", "D19_T_01_CAPTIVE"]]
 	else:
 		soz += [["SPK_BRIG", "D19_C_01"], ["SPK_TOLGA", "D19_T_01"]]
-	hud.say_chain(soz + [["SPK_BRIG", "D19_C_02"], ["SPK_BRIG", "D19_C_SHEET"]])
+	(soz[-1] as Array).append(func(): _soz_n = 1)
+	# Sözler işin anına bağlı (halat 20 saniyedir eldeyken "şu halatı tut" deniyordu): gemi zincire ağır ağır süzülürken Tolga
+	# güverte fenerlerini söndürür; "Sessiz" karanlıkta, zincire 15-20 m kala; halat ancak kaptan isteyince
+	soz += [["SPK_BRIG", "D19_C_02"], ["SPK_BRIG", "D19_C_SHEET", func(): _halat_sirasi = true]]
+	hud.soz_akisi(soz, {"is": true, "bekle": func() -> bool: return _soz_n == 1 and _sonuk < 2})
+	await _fener_isi()
+	hud.set_objective(tr("UI_OBJ19_SAIL"))
+	while not _halat_sirasi:
+		await get_tree().process_frame
 	await _halati_al("UI_OBJ19_HALAT")
 	player.pinned = true
 	_take_sheet()
@@ -337,6 +562,63 @@ func _kapi_kur() -> void:
 	_kapi_y = _kapi.position.y if _kapi else 0.0
 
 
+## Bölümün gecesi 3 Mayıs: ay ince hilaldi ve sabaha karşı doğdu; gökte dolunay durmaz (24o tutulması 22 Mayıs'ta). Işık aynı kalır
+func _ay_gizle() -> void:
+	for c in walls.get_children():
+		if c is SkyBody:
+			(c as SkyBody).visible = false
+
+
+## Güvertede iki yanan fener: kaptan "Sessiz" demeden önce Tolga söndürür (E). Oyalanana kaptan bekletmez, tayfa söndürür
+func _fenerler_kur() -> void:
+	for q: Array in [[Vector3(0.0, 2.62, 1.94), 2.12], [Vector3(0.0, 2.62, -1.72), -1.9]]:
+		var g := Node3D.new()
+		ship.add_child(g)
+		g.position = q[0]
+		Mutfak.direkler(g, [[Vector3(0, 0.4, float(q[1]) - (q[0] as Vector3).z), Vector3(0, 0.4, 0), 0.012]], Color("3a3530"), 5)
+		DON.fener(g, Vector3.ZERO, 0.1, true, 0.8)
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffb060")
+		l.light_energy = 1.6
+		l.omni_range = 6.5
+		l.position = Vector3(0, 0.2, 0.25 if (q[0] as Vector3).z < 0.0 else -0.25)
+		g.add_child(l)
+		Props.interactable(g, "fener%d" % _guverte_fener.size(), Vector3(0.7, 0.9, 0.7), Vector3(0, 0.15, 0))
+		_guverte_fener.append(g)
+
+
+func _fener_sondur(i: int) -> void:
+	var g := _guverte_fener[i]
+	if g.has_meta("sonuk"):
+		return
+	g.set_meta("sonuk", true)
+	_sonuk += 1
+	for c in g.get_children():
+		if c is OmniLight3D or c.name.begins_with("Fener") or c.name.begins_with("Interact"):
+			c.queue_free()
+	DON.fener(g, Vector3.ZERO, 0.1, false, 0.0)
+	Vfx.smoke_wisp(g, Vector3(0, 0.38, 0), 0.8)
+	Audio.sfx_at("cloth", g, -8.0, 1.5)
+
+
+func _fener_isi() -> void:
+	var t := 0.0
+	var son := -1
+	while _sonuk < 2 and not GameState.autotest:
+		if _sonuk != son:
+			son = _sonuk
+			hud.set_objective(tr("UI_OBJ19_FENER") % _sonuk, hud.spot(["fener0", "fener1"]))
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if t > 32.0:      # başındaki tayfa uzanıp söndürür
+			break
+	for i in 2:
+		_fener_sondur(i)
+	hud.set_prompt("")
+
+
 ## Oyuncu halatın başına gelip E'ye basana dek bekler
 func _halati_al(hedef: String) -> void:
 	_halat_al = false
@@ -350,16 +632,26 @@ func _halati_al(hedef: String) -> void:
 
 func _on_focus(id: String) -> void:
 	var k := ""
-	if id == "halat" and not _halat_al and phase in ["intro", "oy_bitti"]:
+	if id == "halat" and not _halat_al and (phase == "oy_bitti" or (phase == "intro" and _halat_sirasi)):
 		k = "UI_PROMPT19_HALAT"
+	elif id.begins_with("fener") and phase == "intro":
+		k = "UI_PROMPT19_FENER"
+	elif id.begins_with("pek") and _pek >= 0:
+		k = "UI_PROMPT19_PEKSIMET"
 	elif id == "bagla" and phase == "rihtim" and not _bagli:
 		k = "UI_PROMPT19_BAGLA"
 	hud.set_prompt(tr(k) if k != "" else "")
 
 
 func _on_interact(id: String) -> void:
-	if id == "halat" and phase in ["intro", "oy_bitti"]:
+	if id == "halat" and (phase == "oy_bitti" or (phase == "intro" and _halat_sirasi)):
 		_halat_al = true
+	elif id.begins_with("fener") and phase == "intro":
+		player.reach_grab(_guverte_fener[int(id.trim_prefix("fener"))].global_position + Vector3(0, 0.15, 0))
+		get_tree().create_timer(0.45, false).timeout.connect(player.release_grab)
+		_fener_sondur(int(id.trim_prefix("fener")))
+	elif id.begins_with("pek") and _pek >= 0:
+		_peksimet_ver(id)
 	elif id == "bagla" and phase == "rihtim":
 		_bagli = true
 
@@ -388,28 +680,66 @@ func _kayik_yuru(g: Node3D, yer: Vector3, hiz: float, dt: float) -> void:
 		g.rotation.y = lerp_angle(g.rotation.y, atan2(-v.x, -v.z), clampf(dt * 1.6, 0.0, 1.0))
 
 
-## Surdaki fener: kulenin üstünde yanar; yelken çırpınınca ışığı gemiye döner ("fener bize döndü" deniyor, hiçbir şey dönmüyordu)
+## Surdaki fener: kulede (x 58) duran nöbetçinin elinde yanar; yelken çırpınınca ışığı gemiye döner ("fener bize döndü"
+## deniyordu, ışık surun üstünde boş bir noktadan geliyordu)
 func _fener_kur() -> void:
+	_fener_yer = Vector3(59.6, SeaWalls.QUAY_Y + SeaWalls.WALL_H + 6.0, SeaWalls.WALL_Z + 1.55)
+	var nob := Person.new({"coat": Color("6a3a32"), "pants": Color("3a3028"), "hat": "helm", "mustache": true})
+	nob.set_meta("gderi_tip", "biz_muhafiz")
+	nob.set_meta("no_talk", true)
+	nob.set_meta("no_chat", true)
+	nob.position = _fener_yer + Vector3(-0.42, -1.0, -0.22)
+	add_child(nob)
+	# Fener mazgalın ardındaki kazığın başında, nöbetçinin iki eli kazıkta (çeviren o)
+	Mutfak.direkler(self, [[_fener_yer - Vector3(0, 1.02, 0), _fener_yer - Vector3(0, 0.24, 0), 0.03]], Color("4a3020"), 7)
+	DON.fener(self, _fener_yer - Vector3(0, 0.25, 0), 0.16, true, 1.4)
+	Stage.grip_hold(nob, self, [_fener_yer - Vector3(0, 0.36, 0), _fener_yer - Vector3(0, 0.56, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.03})
 	_fener = SpotLight3D.new()
 	_fener.light_color = Color("ffc070")
 	_fener.light_energy = 0.0
-	_fener.spot_range = 90.0
-	_fener.spot_angle = 7.5
+	_fener.spot_range = 110.0
+	_fener.spot_angle = 6.5
 	_fener.spot_angle_attenuation = 0.6
 	_fener.shadow_enabled = false
 	add_child(_fener)
+	_fener.position = _fener_yer
+
+
+## Yoklamadan sonra devriye: "yan" gemiyle bir gider, fener ışığı güvertede gezer; "git" dönüp karanlığa çekilir
+func _devriye_ayril(dt: float) -> void:
+	if _dev_kip == "yan":
+		_dev_t -= dt
+		var yer := ship.to_global(Vector3(-5.4, 0, -0.5)) * Vector3(1, 0, 1)
+		patrol.global_position = patrol.global_position.move_toward(yer, 5.0 * dt)
+		patrol.global_position.y = sin(_t * 1.3) * 0.04
+		patrol.global_rotation.y = lerp_angle(patrol.global_rotation.y, ship.global_rotation.y, clampf(dt * 2.0, 0.0, 1.0))
+		if is_instance_valid(_dev_isik):
+			_dev_isik.look_at(ship.to_global(Vector3(-0.4, DECK_Y + 1.1, 0.4 + 3.4 * sin(_t * 0.75))), Vector3.UP)
+		if _dev_t <= 0.0:
+			_dev_kip = "git"
+			patrol_reis.look_target = null
+			patrol_reis.emote("shrug")
+			if is_instance_valid(_dev_isik):
+				var tw := _dev_isik.create_tween()
+				tw.tween_property(_dev_isik, "light_energy", 0.0, 0.8)
+				tw.tween_callback(_dev_isik.queue_free)
+	elif _dev_kip == "git":
+		_dev_v = move_toward(_dev_v, 5.2, dt * 0.8)
+		# Bordadan açılırken döner: önce gemiyle aynı yöne, sonra açığa (tek karede 90 derece dönüyordu)
+		patrol.global_rotation.y = lerp_angle(patrol.global_rotation.y, atan2(-_dev_yon.x, -_dev_yon.z), clampf(dt * 0.9, 0.0, 1.0))
+		patrol.global_position += (_dev_yon * 0.75 - patrol.global_basis.z * Vector3(1, 0, 1) * 0.6) * _dev_v * dt
+		patrol.global_position.y = sin(_t * 1.3) * 0.04
 
 
 func _fener_doner() -> void:
 	if not is_instance_valid(_fener):
 		return
-	_fener.global_position = Vector3(ship.global_position.x - 5.0, 15.5, -2.5)
 	var tw := _fener.create_tween()
 	tw.tween_method(func(k: float):
 		var h := ship.global_position + Vector3(9.0 * (1.0 - k), 2.0, 7.0 * (1.0 - k))
 		_fener.look_at(h, Vector3.UP)
-		_fener.light_energy = 16.0 * minf(1.0, k * 1.6), 0.0, 1.0, 0.7)
-	tw.tween_method(func(_k: float): _fener.look_at(ship.global_position + Vector3(0, 2.0, 0), Vector3.UP), 0.0, 1.0, 1.4)
+		_fener.light_energy = 24.0 * minf(1.0, k * 1.6), 0.0, 1.0, 0.7)
+	tw.tween_method(func(_k: float): _fener.look_at(ship.global_position + Vector3(0, 2.0, 0), Vector3.UP), 0.0, 1.0, 2.2)
 	tw.tween_property(_fener, "light_energy", 0.0, 0.6)
 
 
@@ -481,19 +811,30 @@ func _patrol_scene() -> void:
 			_suspicion += 1
 			await hud.say("SPK_BRIG", "D19_C_BROKEN")
 			await hud.say("SPK_PATROL", "D19_P_BROKEN")
-	# Kayık dönüp uzaklaşır (kürekle; reis kayıkta durur)
-	var away := (patrol.global_position - ship.global_position) * Vector3(1, 0, 1)
-	away = away.normalized()
-	patrol_reis.look_target = null
+	# Verdiğimiz cevap ve yelkenin sesi ayrılışta görünür: inanan reis el sallar, kayık döner gider; şüphelenen fenerini güverteye
+	# tutup bir süre yanda gelir, sonra bırakır (üç cevapta da aynı biçimde uzaklaşıyordu). Kovalamanın ilk arası da buna bağlı
+	_dev_yon = ((patrol.global_position - ship.global_position) * Vector3(1, 0, 1)).normalized()
 	captain.look_target = null
-	# Bordadan açılırken döner (tek karede 90 derece dönüyordu)
-	var d0 := patrol.global_basis.get_rotation_quaternion()
-	var d1 := patrol.global_transform.looking_at(patrol.global_position + away, Vector3.UP).basis.get_rotation_quaternion()
-	create_tween().tween_method(func(k: float): patrol.global_basis = Basis(d0.slerp(d1, k)), 0.0, 1.0, 0.05 if Stage.fast() else 2.4).set_trans(Tween.TRANS_SINE)
 	for r: Person in _patrol_rowers:
-		r.rig.row_phase = -1.0                  # kendi temposuyla çekip uzaklaşırlar
-	var tw := create_tween()
-	tw.tween_property(patrol, "global_position", patrol.global_position + away * 75.0, 17.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)      # karanlığa dek kürekle
+		r.rig.row_phase = -1.0                  # kendi temposuyla çekerler
+	_dev_v = 0.0
+	if _suspicion >= 2 and not GameState.autotest:
+		_dev_kip = "yan"
+		_dev_t = 9.5
+		_dev_isik = SpotLight3D.new()
+		_dev_isik.light_color = Color("ffb868")
+		_dev_isik.light_energy = 7.0
+		_dev_isik.spot_range = 16.0
+		_dev_isik.spot_angle = 17.0
+		_dev_isik.spot_angle_attenuation = 0.7
+		_dev_isik.shadow_enabled = false
+		_dev_isik.position = Vector3(0, 2.2, -2.8)
+		patrol.add_child(_dev_isik)
+	else:
+		_dev_kip = "git"
+		if _suspicion == 0:
+			patrol_reis.look_target = null
+			patrol_reis.emote("bow" if _tezkire else "wave")
 	hud.set_objective(tr("UI_OBJ19_SAIL2"))
 	player.free_look = false
 	player.frozen = false
@@ -503,7 +844,12 @@ func _patrol_scene() -> void:
 		# Devriye eğildi ama kaptan da gördü: Venedik gemisinin tercümanının cebinde Sultan'ın kâğıdı
 		captain.look_target = player
 		soz += [["SPK_BRIG", "D19_C_TEZKIRE"], ["SPK_TOLGA", "D19_T_TEZKIRE_2"], ["SPK_BRIG", "D19_C_TEZKIRE_2"]]
-	hud.soz_akisi(soz, {"is": true})
+	hud.soz_akisi(soz, {"is": true, "bekle": func() -> bool: return _dev_kip == "yan"})      # kayık yandayken "geçtik" denmez
+	var kt := captain.create_tween()      # sözünü söyler, kıçtaki yerine döner
+	kt.tween_interval(0.05 if Stage.fast() else 5.0)
+	kt.tween_callback(func(): captain.look_target = null)
+	kt.tween_property(captain, "position", Vector3(1.1, DECK_Y, 3.8), 0.05 if Stage.fast() else 2.4)
+	kt.tween_property(captain, "rotation:y", PI, 0.4)
 	if GameState.autotest:
 		await hud.soz_bitsin()
 
@@ -542,8 +888,9 @@ func _aegean() -> void:
 	player.pinned = false
 	captain.position = Vector3(1.1, DECK_Y, 3.8)      # devriyede oyuncunun dibine yürümüştü, orada kalıyordu
 	captain.rotation.y = PI
+	_ege_yerlesim()
 	# Kaptanın 2.8 m önünde, direğin (z 2.2) görüşü kesmediği yanda: boş denizi 8.8 m öteden anlatıyordu (SAYDIST)
-	player.global_position = ship.to_global(Vector3(0.9, DECK_Y + 0.05, 1.0))
+	player.global_position = ship.to_global(Vector3(0.55, DECK_Y + 0.05, 1.0))
 	player.face(Vector3(0, 1.0, -200.0))
 	for key in ["UI_CH19_DAY_1", "UI_CH19_DAY_2", "UI_CH19_DAY_3"]:
 		await hud.card([[tr(key), 26, Color("f2e6c9")]], 1.6)
@@ -555,7 +902,11 @@ func _aegean() -> void:
 	player.frozen = false
 	hud.say_chain([["SPK_BRIG", "D19_C_EMPTY"], ["SPK_TOLGA", "D19_T_EMPTY"]])
 	hud.set_objective(tr("UI_OBJ19_PHOTO"), horizon.global_position)
-	cam = TespitCam.new(player, hud, horizon, "siege19")
+	var uc := UfukCam.new(player, hud, horizon, "siege19")
+	uc.kisiler = crew + _tayfa_ek + [captain]
+	uc.gemi = ship
+	uc.adalar = _adalar
+	cam = uc
 	hud.add_child(cam)
 	cam.max_dist = 600.0
 	cam.cone_deg = 14.0
@@ -577,6 +928,58 @@ func _aegean() -> void:
 	while hud.chain_busy():
 		await get_tree().process_frame
 	player.frozen = true
+
+
+## Ufka bakan sancak yanı boş kalır (karenin ortasında kollarını kavuşturmuş bir tayfa duruyordu): seyir işi olanlar kıçta,
+## ötekiler iskele küpeştesinde denize bakar
+func _ege_yerlesim() -> void:
+	var yer := {crew[0]: Vector3(-0.85, 0, -4.1), crew[1]: Vector3(-1.05, 0, -3.0), crew[2]: Vector3(-1.15, 0, -1.9), crew[3]: Vector3(-1.15, 0, -0.75),
+		_tayfa_ek[0]: Vector3(-1.2, 0, 2.6), _tayfa_ek[1]: Vector3(-0.6, 0, -5.1), _tayfa_ek[2]: Vector3(-1.2, 0, 0.55), _tayfa_ek[3]: Vector3(-1.2, 0, 3.4)}
+	for p: Person in yer:
+		brig_birak(p)
+		p.position = (yer[p] as Vector3) + Vector3(0, DECK_Y, 0)
+		p.rotation.y = -PI * 0.5
+	crew[0].rotation.y = PI
+	crew[2].set_activity("arms_folded")
+	_tayfa_ek[1].set_activity("crouch")
+	_tayfa_ek[1].rotation.y = PI
+	_tayfa_ek[0].set_activity("crouch")
+	is_kangal(crew[1])
+
+
+## Boş ufuk hangi yanda aranırsa aransın sayılır; ama karenin ortasına adam, direk ya da ada giriyorsa kare boş ufuk değildir
+class UfukCam extends TespitCam:
+	var kisiler: Array = []
+	var gemi: Node3D
+	var adalar: Array = []            # [yer, yarıçap]
+	const ACIK := 8.0                 # derece
+
+	func _init(p_player: Player, p_hud: Hud, p_target: Node3D, p_who: String) -> void:
+		super(p_player, p_hud, p_target, p_who)
+
+	func _aim() -> int:
+		if player == null or not is_instance_valid(gemi):
+			return 0
+		var k := player.camera
+		var f := -k.global_transform.basis.z
+		if absf(rad_to_deg(asin(clampf(f.y, -1.0, 1.0)))) > 9.0:
+			return 0
+		var engel: Array = []
+		for p in kisiler:
+			if is_instance_valid(p):
+				engel.append([(p as Node3D).global_position, 0.34, 9.0])
+		for z: float in [-2.0, 2.2]:
+			engel.append([gemi.to_global(Vector3(0, DECK_Y, z)), 0.12, 7.0])
+		for a: Array in adalar:
+			engel.append([a[0], float(a[1]), 2.5])
+		var yon := Vector2(f.x, f.z)
+		for e: Array in engel:
+			var v := (e[0] as Vector3) - k.global_position
+			var d := Vector2(v.x, v.z)
+			if absf(rad_to_deg(yon.angle_to(d))) < rad_to_deg(atan2(float(e[1]), maxf(d.length(), 0.2))) + float(e[2]):
+				return 0
+		_dist = 400.0
+		return 2
 
 
 ## Oylama kaptanın yanına gidilince başlar (çok oyalanırsa kaptan kendisi çağırır)
@@ -611,6 +1014,8 @@ func _deniz_safagi() -> void:
 			(c as DirectionalLight3D).light_energy = 1.1
 			(c as DirectionalLight3D).rotation_degrees = Vector3(-12, -28, 0)
 
+
+var _adalar: Array = []
 
 ## Açık deniz: gündüz, adalar, boş ufuk (tespit hedefi).
 func _build_sea() -> void:
@@ -651,7 +1056,9 @@ func _build_sea() -> void:
 		var r := rng.randf_range(160.0, 320.0)
 		var p := Vector3(sin(a) * r, 0.0, cos(a) * r)
 		# Kireçtaşı yarlı, makili ada, kıyısında köpük (dokuz kenarlı düz koniydi)
-		preload("res://scripts/level/donanma.gd").ada(sea, p, rng.randf_range(26.0, 50.0), rng.randf_range(12.0, 25.0), 190 + i)
+		var ar := rng.randf_range(26.0, 50.0)
+		DON.ada(sea, p, ar, rng.randf_range(12.0, 25.0), 190 + i)
+		_adalar.append([p, ar])
 	# Geminin ardına takılmış martılar
 	load("res://scripts/level/gulls.gd").make(sea, Vector3(4.0, 0, -8.0), 7, 20.0, 13.0, 19)
 	horizon = Node3D.new()
@@ -663,20 +1070,23 @@ func _vote_scene() -> void:
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH19_VOTE"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
-	if is_instance_valid(_coil):
-		_coil.queue_free()
 	_deniz_safagi()
-	# Kaptan ön direğin önünde, tayfa iki yanında: oyuncu hepsini ve kalkan elleri görür (tayfa arkada kalıyordu, biri direğin içindeydi)
+	# Kaptan ön direğin önünde, tayfa iki yanında: oyuncu hepsini ve kalkan elleri görür (tayfa arkada kalıyordu, biri direğin içindeydi).
+	# On iki kişinin on ikisi de oylamadadır (altısı işine bakıyordu, en çok beş el kalkıyordu); yekedeki elini bırakmaz
 	captain.position = Vector3(0.0, DECK_Y, -1.25)
 	captain.rotation.y = 0.0
-	for i in crew.size():
-		crew[i].drop_tools()
-		crew[i].set_activity("")
-		crew[i].position = [Vector3(-1.12, DECK_Y, -1.0), Vector3(1.12, DECK_Y, -0.9), Vector3(0.8, DECK_Y, -2.3), Vector3(-1.15, DECK_Y, 0.15), Vector3(1.15, DECK_Y, 0.25)][i]
-		crew[i].rotation.y = [0.9, -0.9, -0.3, 1.5, -1.5][i]
+	var hepsi: Array = crew + [_tayfa_ek[0], _tayfa_ek[1], _tayfa_ek[2], _tayfa_ek[3], _tayfa_ek[5]]
+	for i in hepsi.size():
+		var p: Person = hepsi[i]
+		brig_birak(p)
+		p.position = [Vector3(-1.12, DECK_Y, -1.0), Vector3(1.12, DECK_Y, -0.9), Vector3(0.75, DECK_Y, -2.35), Vector3(-1.15, DECK_Y, 0.15), Vector3(1.15, DECK_Y, 0.25),
+			Vector3(-0.8, DECK_Y, -2.3), Vector3(-0.45, DECK_Y, -3.35), Vector3(0.55, DECK_Y, -3.45), Vector3(-1.2, DECK_Y, 2.35), Vector3(1.2, DECK_Y, 1.9)][i]
+		var v := captain.position - p.position
+		p.rotation.y = atan2(v.x, v.z)
 	# Oylamada konuşan iki tayfa öndekiler (kartta sarıklı kılıklarıyla görünürler)
 	crew[3].set_meta("spk", "SPK_SAILOR")
 	crew[4].set_meta("spk", "SPK_SAILOR2")
+	_sepet_kur()
 	player.global_position = ship.to_global(Vector3(0.0, DECK_Y + 0.05, 1.5))
 	player.face(captain.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 1.0)
@@ -699,14 +1109,19 @@ func _vote_scene() -> void:
 	soz.append(["SPK_BRIG", "D19_C_ASK"])
 	if _tezkire:
 		soz.append(["SPK_SAILOR", "D19_S_TEZKIRE"])       # tuğralı kâğıdı gören tayfa oyu tartar
+	_peksimet_isi()
 	await hud.say_chain(soz)
+	_peksimet_bitir()
 	var c := await hud.choose(["UI_C19_RETURN", "UI_C19_FLEE"], 0.0, 1 if GameState.autotest_variant.ends_with("flee") else 0)
 	_vote = c
 	# Oy el kaldırarak verilir: önce Tolga ve onunla aynı oyu verenler, karardan önce ötekiler (yanlış kişiler kaldırıyordu)
 	player.reach_grab(player.camera.global_position - player.camera.global_basis.z * 0.6 + Vector3(0, 0.3, 0))
 	get_tree().create_timer(0.05 if (GameState.autotest and not GameState.pace) else 1.4, false).timeout.connect(player.release_grab)
-	var donen := [crew[0], crew[1], crew[2], crew[4]]
-	_el_kaldir(donen if c == 0 else [crew[3]])
+	# On iki oydan sekizi dönmekten yana (kaptan ve yedi tayfa), ikisi kaçmaktan; biri başını eğer, dümendeki kararı bekler
+	var donen := [crew[0], crew[1], crew[2], crew[4], _tayfa_ek[0], _tayfa_ek[1], _tayfa_ek[5]]
+	var kacan := [crew[3], _tayfa_ek[2]]
+	_el_kaldir(donen + [captain] if c == 0 else kacan)
+	_tayfa_ek[3].emote("sigh")
 	soz = [["SPK_TOLGA", "D19_T_RETURN" if c == 0 else "D19_T_FLEE"]]
 	if _grain == 1:
 		soz.append(["SPK_SAILOR", "D19_S_GRAIN_RETURN" if c == 0 else "D19_S_GRAIN_FLEE"])
@@ -719,9 +1134,9 @@ func _vote_scene() -> void:
 			soz.append(["SPK_SAILOR", "D19_S_TEZKIRE_FLEE"])
 	await hud.say_chain(soz)
 	if c == 1:
-		_el_kaldir(donen)
-	elif _grain == 1:
-		_el_kaldir([crew[3]])      # "o zaman ben de dönerim"
+		_el_kaldir(donen + [captain])
+	else:
+		_el_kaldir(kacan)      # tahıl gemisindeki tayfa "o zaman ben de dönerim" dediyse onun eli de dönüşe kalkar
 	# Karar: tayfa işinin başına dağılır, oyuncu halatın başına geçince gemi döner
 	soz = [["SPK_BRIG", "D19_C_DECIDED"]]
 	if c == 1:
@@ -730,9 +1145,111 @@ func _vote_scene() -> void:
 	phase = "oy_bitti"
 	get_tree().create_timer(0.1 if GameState.autotest else 2.6, false).timeout.connect(_tayfa_isbasi)
 	await _halati_al("UI_OBJ19_DON")
+	await _gemi_don()
 	while hud.chain_busy():
 		await get_tree().process_frame
 	player.frozen = true
+	_drop_sheet()
+
+
+## "Tayfa, yelkenleri çevirin. Şehre": halat Tolga'nın elinde, gemi döner, ufuk ve güneş yer değiştirir, yelken öbür yana geçer (halatı
+## alınca hiçbir şey olmadan ekran kararıyordu). Çırpınan yelken dönüşü geciktirir
+func _gemi_don() -> void:
+	phase = "donuyor"
+	player.pinned = true
+	_trim = 0.0
+	_wind = 0.0
+	_off_t = 0.0
+	_slow_t = 0.0
+	_take_sheet()
+	hud.set_objective(tr("UI_OBJ19_SHEET"))
+	Audio.sfx("wood_creak", -4.0, 0.8)
+	Audio.sfx("cloth", -4.0, 0.8)
+	var y0 := ship.rotation.y
+	_donus = 0.0
+	var ses := false
+	while _donus < 1.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		_donus = minf(1.0, _donus + dt / (0.4 if GameState.autotest else 8.0) * (0.4 if _slow_t > 0.0 else 1.0))
+		var k := smoothstep(0.0, 1.0, _donus)
+		var y := y0 + PI * 0.86 * k
+		player.rotation.y += y - ship.rotation.y
+		ship.rotation.y = y
+		ship.rotation.z = sin(_t * 0.8) * 0.03 + 0.1 * sin(k * PI)
+		ship.global_position -= ship.global_basis.z * Vector3(1, 0, 1) * 1.6 * dt
+		for i in 2:      # ön yelken önce geçer, kıç yelken ardından
+			var g := lerpf(1.0, -1.0, smoothstep(0.38 + i * 0.12, 0.56 + i * 0.12, k))
+			_yelkenler[i].get_node("Bez").scale.x = g if absf(g) > 0.04 else 0.04 * (1.0 if g >= 0.0 else -1.0)
+		if k > 0.45 and not ses:
+			ses = true
+			Audio.sfx("cloth", 0.0, 0.7)
+			player.shake(0.12)
+	hud.set_objective("")
+	await get_tree().create_timer(0.05 if Stage.fast() else 1.2, false).timeout
+
+
+# ---------------------------------------------------------------- oylama beklerken: peksimet
+
+const PEK := ["pek0", "pek1", "pek2"]
+
+func _sepet_kur() -> void:
+	_sepet = Mutfak.esya(ship, "esya_sepet", Vector3(-0.28, DECK_Y + 0.01, 1.78), Vector3(0.4, 0.22, 0.4), 20.0)
+	if _sepet == null:
+		return
+	var b := Mutfak.Boya.new()
+	for i in 5:
+		Mutfak.somun(b, Vector3(cos(i * 1.4) * 0.09, 0.13 + 0.012 * i, sin(i * 1.4) * 0.09), i * 0.7, 0.5)
+	b.kur(_sepet)
+
+
+var _sepet: Node3D
+
+## Yarım dakikalık tartışma işsiz dinlenmesin: Tolga iki yandaki üç tayfaya peksimet verir. Bitmese de oylama başlar
+func _peksimet_isi() -> void:
+	if GameState.autotest:
+		return
+	_pek = 0
+	var kim := [crew[1], crew[0], _tayfa_ek[5]]
+	for i in 3:
+		(Props.interactable(kim[i], PEK[i], Vector3(0.75, 1.7, 0.75), Vector3(0, 0.95, 0))).set_meta("kim", kim[i])
+	hud.set_objective(tr("UI_OBJ19_PEKSIMET") % 0, hud.spot(PEK))
+
+
+func _peksimet_ver(id: String) -> void:
+	for p: Person in [crew[0], crew[1], _tayfa_ek[5]]:
+		var g := p.get_node_or_null("Interact_" + id)
+		if g == null:
+			continue
+		g.queue_free()
+		_pek += 1
+		var m := Node3D.new()
+		var b := Mutfak.Boya.new()
+		Mutfak.somun(b, Vector3(0, -0.02, 0), 0.4, 0.5)
+		b.kur(m)
+		hud.set_prompt("")
+		if _pek < 3:
+			hud.set_objective(tr("UI_OBJ19_PEKSIMET") % _pek, hud.spot(PEK))
+		else:
+			hud.set_objective("")
+		await Handover.pass_to(self, player, p, m)
+		if is_instance_valid(p) and phase == "aegean":
+			p.emote("nod")
+		return
+
+
+func _peksimet_bitir() -> void:
+	_pek = -1
+	hud.set_prompt("")
+	hud.set_objective("")
+	for p: Person in [crew[0], crew[1], _tayfa_ek[5]]:
+		for id: String in PEK:
+			var g := p.get_node_or_null("Interact_" + id)
+			if g:
+				g.queue_free()
+		Handover.release(p)      # el kaldıracak: ekmeği ağzına attı
 
 
 func _el_kaldir(l: Array) -> void:
@@ -743,20 +1260,30 @@ func _el_kaldir(l: Array) -> void:
 				p.reach_to(p.global_transform * Vector3(-0.22, 2.35, 0.2), 0.05 if Stage.fast() else 2.8))
 
 
+## Karardan sonra herkes işinin başına yürür: yekedeki yerinde, iskota ve kandilisa tutulur, ötekiler küpeşteye çekilir
 func _tayfa_isbasi() -> void:
-	if not is_inside_tree() or phase != "oy_bitti":
+	if not is_inside_tree() or not phase in ["oy_bitti", "donuyor"]:
 		return
-	var yer := [Vector3(-0.9, DECK_Y, -3.4), Vector3(0.95, DECK_Y, -1.9), Vector3(0.9, DECK_Y, -3.9), Vector3(1.05, DECK_Y, 0.9), Vector3(0.9, DECK_Y, 3.0)]
-	for i in crew.size():
-		var c := crew[i]
+	var is_yeri := [[crew[0], Vector3(-0.8, DECK_Y, -4.2), Callable()], [crew[1], Vector3(1.1, DECK_Y, -3.2), Callable()],
+		[crew[2], Vector3(-0.6, DECK_Y, -1.55), is_kandilisa.bind(ship, crew[2], -1.0)], [crew[3], Vector3(0.6, DECK_Y, -1.55), is_kandilisa.bind(ship, crew[3], 1.0)],
+		[crew[4], Vector3(1.15, DECK_Y, -0.4), Callable()], [_tayfa_ek[5], Vector3(1.2, DECK_Y, 2.1), is_iskota.bind(ship, _tayfa_ek[5])],
+		[_tayfa_ek[0], Vector3(-1.15, DECK_Y, -2.7), Callable()], [_tayfa_ek[3], Vector3(-1.15, DECK_Y, 3.1), Callable()]]
+	for q: Array in is_yeri:
+		var c: Person = q[0]
+		var to: Vector3 = q[1]
 		var tw := c.create_tween()
-		var v: Vector3 = (yer[i] as Vector3) - c.position
+		var v := to - c.position
 		c.rotation.y = atan2(v.x, v.z)
-		tw.tween_property(c, "position", yer[i], maxf(v.length() / 1.6, 0.05))
-		tw.tween_callback(c.set_activity.bind(["arms_folded", "stretch_up", "crouch", "stretch_up", "crouch"][i]))
+		tw.tween_property(c, "position", to, maxf(v.length() / 1.6, 0.05))
+		if (q[2] as Callable).is_valid():
+			tw.tween_callback(q[2])
+		else:
+			tw.tween_property(c, "rotation:y", PI * 0.5 if to.x > 0.0 else -PI * 0.5, 0.4)
 	var kt := captain.create_tween()
 	captain.rotation.y = 0.3
-	kt.tween_property(captain, "position", Vector3(1.1, DECK_Y, 3.8), 3.2)
+	kt.tween_property(captain, "position", Vector3(0.75, DECK_Y, 0.9), 1.4)
+	kt.tween_property(captain, "position", Vector3(0.62, DECK_Y, 3.1), 1.4)
+	kt.tween_property(captain, "position", Vector3(1.1, DECK_Y, 3.8), 0.6)
 	kt.tween_property(captain, "rotation:y", PI, 0.5)
 
 
@@ -776,50 +1303,152 @@ func _return() -> void:
 	DON.isik_gucu(0.3)
 	_kapi_kur()
 	# Zincire dönüş: Haliç'in ağzına dışarıdan gelinir, geceki devriye bu kez kovalar
-	phase = "donus"
-	_d = _total - 6.0
-	_v = HIZ
-	_slow_t = 0.0
-	_luffs = 0
-	_place_ship(_d)
-	player.pinned = true
-	_seat()
-	patrol.visible = true
-	var geri := ship.global_basis.z * Vector3(1, 0, 1)
-	patrol.global_position = ship.global_position + geri.normalized() * 34.0 + Vector3(0, 0, 9.0)
-	patrol.rotation.y = ship.rotation.y
-	for r: Person in _patrol_rowers:
-		r.rig.row_phase = -1.0
+	if is_instance_valid(_sepet):
+		_sepet.queue_free()
+	for y in _yelkenler:
+		(y.get_node("Bez") as Node3D).scale.x = 1.0
+	for c in walls.get_children():      # 23 Mayıs: dolunay yeni geçti, şafakta gökte
+		if c is SkyBody:
+			(c as SkyBody).visible = true
+	_ok_siperi()
+	_kacis_yerlesim()
 	_okcu.equip("bow")
 	_okcu_n = Nisanci.tak(_okcu, player, {"silah": "yay", "pay": 0.0, "yurur": false, "menzil": 90.0})
-	for q: Person in crew + _tayfa_ek:
-		DostTepki.tak(q, player, {"is": true})
-	player.face(ship.to_global(Vector3(0, 3.0, -30.0)))
+	_okcu_n.connect("dustu", _ok_dustu)
+	for r: Person in _patrol_rowers:
+		r.rig.row_phase = -1.0
+	_kovala_kur()
 	await GameState.kurulum_perdesi_kapat()
 	await hud.card([[tr("UI_CH19_BACK2"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
-	_take_sheet()
-	hud.set_objective(tr("UI_OBJ19_KAC"))
-	player.frozen = false
-	await hud.fade_to(0.0, 1.0)
-	_ok_dongusu()
-	while _d > 12.0:
-		await get_tree().process_frame
-	# Zincir arkalarından kapanır; devriye önünde kalır
-	hud.set_chase("", 0.0)
-	hud.set_objective("")
-	_okcu_n.call("dur")
-	patrol_reis.emote("facepalm")
-	Audio.sfx("kick_metal", -6.0, 0.5)
-	for q in crew:
-		q.emote("cheer")
-	await get_tree().create_timer(0.1 if Stage.fast() else 2.6, false).timeout
+	while true:
+		_take_sheet()
+		hud.set_objective(tr("UI_OBJ19_KAC"))
+		player.frozen = false
+		await hud.fade_to(0.0, 1.0)
+		_ok_dongusu()
+		while _d > ZINCIR_D - 13.0 and not _yakalandi:
+			await get_tree().process_frame
+		if not _yakalandi:
+			break
+		await _yetisti()
+	await _zincir_kapandi()
 	player.frozen = true
-	_drop_sheet()
 	await _rihtim()
 	_outcome = "19.1" if _vote == 0 else "19.2"
 	GameState.flags["brig_vote"] = _vote
 	Siege.record(19, _photo, "SIEGE_NOTE_19_%s" % _outcome.split(".")[1])
+
+
+## Kovalamacanın başı. Ara, geceki yoklamadaki şüpheye bağlı; yetişildikten sonra her denemede biraz açık başlar
+func _kovala_kur() -> void:
+	phase = "donus"
+	_yakalandi = false
+	_d = _total - 6.0
+	_v = HIZ
+	_slow_t = 0.0
+	_off_t = 0.0
+	_luffs = 0
+	_trim = 0.0
+	_wind = 0.0
+	_wind_to = 0.0
+	_wind_t = 1.5
+	_place_ship(_d)
+	player.pinned = true
+	_seat()
+	patrol.visible = true
+	_dev_kip = ""
+	var geri := (ship.global_basis.z * Vector3(1, 0, 1)).normalized()
+	patrol.global_position = ship.global_position + geri * (34.0 - 2.0 * _suspicion + 5.0 * _deneme) + Vector3(0, 0, 6.0)
+	patrol.rotation.y = ship.rotation.y
+	player.face(ship.to_global(Vector3(0, 3.0, -30.0)))
+
+
+## Kaçışta herkesin işi var: yeke, iskota ve iki kişi kandilisada; ötekiler kıça bakar, ok gelince eğilir (ok yağarken kimse
+## dönüp bakmıyordu), başta iki göz
+func _kacis_yerlesim() -> void:
+	is_yeke(ship, _tayfa_ek[4])
+	is_iskota(ship, _tayfa_ek[5])
+	is_kandilisa(ship, crew[3], 1.0)
+	is_kandilisa(ship, crew[2], -1.0)
+	captain.position = Vector3(1.05, DECK_Y, 3.7)
+	captain.rotation.y = 0.15
+	captain.look_target = null
+	var yer := {crew[0]: [Vector3(-0.8, 0, -4.2), PI], crew[1]: [Vector3(1.15, 0, -3.3), 0.1], crew[4]: [Vector3(1.2, 0, -0.35), 0.0],
+		_tayfa_ek[0]: [Vector3(-1.15, 0, -3.0), 0.0], _tayfa_ek[1]: [Vector3(0.45, 0, -5.0), PI], _tayfa_ek[2]: [Vector3(-1.2, 0, 2.2), 0.1], _tayfa_ek[3]: [Vector3(-1.15, 0, 3.3), 0.0]}
+	for p: Person in yer:
+		brig_birak(p)
+		p.position = (yer[p][0] as Vector3) + Vector3(0, DECK_Y, 0)
+		p.rotation.y = yer[p][1]
+		DostTepki.tak(p, player, {"izle": false})
+	for p: Person in [_tayfa_ek[4], _tayfa_ek[5], crew[3], crew[2]]:
+		DostTepki.tak(p, player, {"is": true})
+	DostTepki.tak(captain, player, {"izle": false})
+
+
+## Okun saplandığı görünen tahta: kıç aynası, kıçın iki bordası, güverte (kutuların ağı gizli, siper boyunda)
+func _ok_siperi() -> void:
+	for q: Array in [[Vector3(1.7, 1.3, 0.1), Vector3(0, 1.55, 5.62), 0.0], [Vector3(0.1, 0.72, 3.1), Vector3(1.42, 1.5, 4.0), -13.0], [Vector3(0.1, 0.72, 3.1), Vector3(-1.42, 1.5, 4.0), 13.0],
+			[Vector3(1.35, 0.06, 4.2), Vector3(0.7, DECK_Y - 0.02, 2.4), 0.0], [Vector3(1.35, 0.06, 4.2), Vector3(-0.7, DECK_Y - 0.02, 2.4), 0.0]]:
+		Mutfak.kati(ship, q[0], q[1], q[2])
+
+
+## Saplanan ok geminin tahtasında kalır (gemi yürüyüp gidiyor, ok arkada suyun üstünde asılı duruyordu)
+func _ok_dustu(p: Vector3) -> void:
+	await get_tree().process_frame
+	for e in Nisanci._sapli:
+		if is_instance_valid(e) and is_instance_valid(e.model) and not ship.is_ancestor_of(e.model) and (e.model as Node3D).global_position.distance_to(p) < 1.4:
+			(e.model as Node3D).reparent(ship)
+	if p.y > 0.6 and p.distance_to(player.global_position) < 5.0:
+		player.shake(0.12)
+	elif p.y < 0.4:
+		DON.su_sutunu(self, Vector3(p.x, 0.0, p.z), 0.7)
+
+
+## Devriye borda bordaya geldi: reis kancayı kıça atar, ekran kararır; kovalama bir öncekinden biraz açık başlar
+func _yetisti() -> void:
+	_deneme += 1
+	hud.set_chase("", 0.0)
+	hud.set_objective("")
+	_okcu_n.call("dur")
+	player.frozen = true
+	_drop_sheet()
+	Stage.oyuncu_don(player, patrol_reis.global_position + Vector3(0, 1.3, 0), 0.6)
+	patrol_reis.look_target = ship
+	await Olay.kanca_at(self, patrol_reis, ship.to_global(Vector3(0.75, 2.2, 5.1)), 0.5, 1.6)
+	Audio.sfx("land_thud", -2.0, 0.7)
+	player.shake(0.4)
+	await hud.fade_to(1.0, 0.7)
+	await hud.card([[tr("UI_CH19_YETISTI"), 26, Color("f2e6c9")]], 2.4)
+	hud.clear_card()
+	patrol_reis.look_target = null
+	_okcu_n.call("surdur")
+	_kovala_kur()
+
+
+## Zincir gemi geçince arkasından kalkar, devriye önünde kalır. Kaçışın bittiği yer görünsün: bakış kıça döner, tayfa sevinir
+## (oyuncunun yüzü pruvadaydı, 2,6 sn sonra ekran kararıyordu)
+func _zincir_kapandi() -> void:
+	phase = "kapandi"
+	hud.set_chase("", 0.0)
+	_okcu_n.call("dur")
+	_drop_sheet()
+	var orta := Vector3(104.0, 1.2, 43.0)
+	hud.set_objective(tr("UI_OBJ19_KAPANDI"), orta, 0.6)
+	Audio.sfx("kick_metal", -4.0, 0.5)
+	Audio.sfx("wood_creak", -2.0, 0.6)
+	Stage.oyuncu_don(player, orta + Vector3(-6, 1.0, 0), 1.3)
+	for p: Person in [crew[1], crew[4], _tayfa_ek[0], _tayfa_ek[2], _tayfa_ek[3], captain]:
+		var d := p.get_node_or_null("DostTepki")
+		if d:
+			d.queue_free()
+		p.set_activity("")
+	await get_tree().create_timer(0.1 if Stage.fast() else 1.9, false).timeout
+	patrol_reis.emote("facepalm")
+	for p: Person in [captain, crew[1], crew[4], _tayfa_ek[2], _tayfa_ek[3]]:
+		p.emote("cheer")
+	await get_tree().create_timer(0.1 if Stage.fast() else 3.4, false).timeout
+	hud.set_objective("")
 
 
 ## Rıhtım: gemi yanaşırken halat Niko'ya atılır, o çeker; rapor o sırada verilir (kapanış yaklaşık bir dakika donuktu)
@@ -827,20 +1456,38 @@ func _rihtim() -> void:
 	await hud.fade_to(1.0, 0.7)
 	phase = "rihtim"
 	patrol.visible = false
-	ship.global_position = Vector3(-10.0, 0, 8.4)
-	ship.rotation.y = PI * 0.5
-	walls.niko.position = Vector3(-10.2, SeaWalls.QUAY_Y, -0.7)     # kulenin (x -9..-3) önünde değil, yanında
+	# Rıhtım x −5…20: gemi x 1'deki babanın önüne yanaşır, Niko babanın yanında (kulenin öbür yanında, suyun üstünde boşlukta
+	# duruyordu). Orada bağlı duran kayık (x 7) babalardan birine, x 17,6'ya çekilir: geminin kıçı ona girmesin
+	for c in walls.get_children():
+		if c is Node3D and (c as Node3D).position.distance_to(Vector3(7.0, SeaWalls.WATER_Y, 2.6)) < 0.3:
+			(c as Node3D).position = Vector3(17.6, SeaWalls.WATER_Y, 2.8)
+	_yanas_z = 6.6
+	ship.global_position = Vector3(RIHTIM_X, 0, _yanas_z)
+	ship.rotation = Vector3(0, PI * 0.5, 0)
+	walls.niko.position = Vector3(1.95, SeaWalls.QUAY_Y, -0.8)
 	walls.niko.look_target = player
 	var ky := ship.to_local(walls.niko.global_position)      # Niko'nun olduğu borda
 	var bs := signf(ky.x)
 	player.pinned = false
 	player.global_position = ship.to_global(Vector3(0.0, DECK_Y + 0.05, 0.0))
 	player.face(walls.niko.global_position + Vector3(0, 1.5, 0))
-	captain.position = Vector3(bs * 0.9, DECK_Y, -1.6)
-	captain.look_target = walls.niko
-	for q in crew:
-		q.set_activity("")
-		q.look_target = walls.niko
+	# Halatın başı oyuncunun: 1,2 m çevresi boş (bir tayfa kangalın üstünde, kaptan başka birinin içinde duruyordu). Yelkeni iki kişi
+	# indirir, yekedeki ve iskotadaki yerinde, ötekiler rıhtıma bakar
+	for p: Person in crew + _tayfa_ek + [captain]:
+		var dt := p.get_node_or_null("DostTepki")
+		if dt:
+			dt.queue_free()
+	var yer := {captain: Vector3(bs * 0.95, 0, -2.8), crew[0]: Vector3(bs * 0.55, 0, -4.7), crew[1]: Vector3(-bs * 1.1, 0, -3.3), crew[4]: Vector3(-bs * 1.2, 0, 1.2),
+		_tayfa_ek[0]: Vector3(-bs * 0.5, 0, -5.0), _tayfa_ek[1]: Vector3(-bs * 1.15, 0, -0.9), _tayfa_ek[2]: Vector3(-bs * 1.2, 0, 2.3), _tayfa_ek[3]: Vector3(-bs * 1.2, 0, 3.3)}
+	for p: Person in yer:
+		brig_birak(p)
+		p.position = (yer[p] as Vector3) + Vector3(0, DECK_Y, 0)
+		p.look_target = walls.niko
+	is_kandilisa(ship, crew[2], -1.0)
+	is_kandilisa(ship, crew[3], 1.0)
+	for i in 2:      # yelkenler iner: boşalmış, serenleri alçakta
+		_yelkenler[i].position.y -= 1.1
+		(_yelkenler[i].get_node("Bez") as Node3D).scale.x = 0.35
 	var hy := Vector3(bs * 1.3, DECK_Y + 0.6, 0.9)
 	Props.interactable(ship, "bagla", Vector3(0.8, 1.2, 0.9), hy)
 	var kangal := Node3D.new()
@@ -874,53 +1521,72 @@ func _rihtim() -> void:
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		var a := ship.to_global(hy)
-		var b := a.lerp(walls.niko.global_position + Vector3(0.1, 1.15, 0.35), k) + Vector3(0, sin(k * PI) * 1.3, 0)
+		var b := a.lerp(walls.niko.global_position + Vector3(0.0, 1.15, 0.4), k) + Vector3(0, sin(k * PI) * 1.3, 0)
 		Stage.rope_to(ip, Stage.sag_points(a, b, 0.25, 8)), 0.0, 1.0, 0.05 if Stage.fast() else 0.8)
 	await tw.finished
-	walls.niko.reach_to(walls.niko.global_transform * Vector3(0, 1.15, 0.5), 0.05 if Stage.fast() else 3.2)
-	# Niko çeker, gemi rıhtıma yanaşır
+	var el := Node3D.new()      # Niko'nun iki elindeki ip
+	add_child(el)
+	el.global_position = walls.niko.global_position + Vector3(0.0, 1.12, 0.36)
+	Stage.grip_hold(walls.niko, el, [Vector3(-0.13, 0.02, 0.02), Vector3(0.13, -0.02, -0.02)], -1.0, -0.1, {"r": 0.026})
+	# Niko çeker, gemi rıhtıma yanaşır; borda taşa değer (3,2 m açıkta çarpma sesi geliyordu), ip babaya sarılır
 	var z0 := ship.global_position.z
 	tw = create_tween()
 	tw.tween_method(func(k: float):
-		ship.global_position.z = lerpf(z0, 5.0, k)
+		ship.global_position.z = lerpf(z0, 2.2, k)
 		if not player.pinned:
-			player.global_position.z += lerpf(z0, 5.0, k) - _yanas_z
-		_yanas_z = lerpf(z0, 5.0, k)
-		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), walls.niko.global_position + Vector3(0.1, 1.15, 0.35), 0.18 * (1.0 - k) + 0.05, 8)), 0.0, 1.0, 0.05 if Stage.fast() else 3.4).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): Audio.sfx("land_thud", -8.0, 0.7))
+			player.global_position.z += lerpf(z0, 2.2, k) - _yanas_z
+		_yanas_z = lerpf(z0, 2.2, k)
+		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), el.global_position, 0.18 * (1.0 - k) + 0.05, 8)), 0.0, 1.0, 0.05 if Stage.fast() else 4.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func():
+		Audio.sfx("land_thud", -6.0, 0.7)
+		player.shake(0.12)
+		Stage.grip_release(walls.niko)
+		walls.niko.reach_to(Vector3(1.05, SeaWalls.QUAY_Y + 0.5, -0.35), 0.05 if Stage.fast() else 1.0)
+		Stage.rope_wrap(self, Vector3(1.0, 0, -0.35), 0.215, SeaWalls.QUAY_Y + 0.34, SeaWalls.QUAY_Y + 0.48, 2.5)
+		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06, 8))
+		el.queue_free())
 	while hud.chain_busy():
 		await get_tree().process_frame
 	player.frozen = true
 
 
-var _yanas_z := 8.4
+var _yanas_z := 6.6
 
 
-## Kovalayan kayığın okçusu görünür, nişan alır, atar; yelken çırpındıkça kayık yaklaşır, oklar güverteye düşer
+## Kovalayan kayığın okçusu görünür, nişan alır, atar. Ok geminin vardığında olacağı yere gider (eski yerine atılıyordu, hepsi kıçın
+## gerisinde suya düşüyordu): ara açıkken suya, yaklaştıkça kıç aynasına, küpeşteye, güverteye saplanır
+const OK_YER := [Vector3(0.4, 1.75, 5.6), Vector3(-0.35, 1.5, 5.6), Vector3(1.4, 1.62, 3.4), Vector3(-1.4, 1.62, 4.4), Vector3(0.45, 1.0, 3.3), Vector3(-0.25, 1.0, 1.75), Vector3(0.5, 1.0, 1.1)]
+
 func _ok_dongusu() -> void:
-	while is_inside_tree() and phase == "donus":
+	var tur := _deneme
+	while is_inside_tree() and phase == "donus" and not _yakalandi and tur == _deneme:
 		await get_tree().create_timer(clampf(_ara / 9.0, 1.7, 4.5), false).timeout
-		if not is_inside_tree() or phase != "donus" or _d < 16.0:
+		if not is_inside_tree() or phase != "donus" or _yakalandi or tur != _deneme or _d < ZINCIR_D - 6.0:
 			return
-		var yakin := _ara < 24.0
-		var yer := ship.to_global(Vector3(randf_range(0.7, 1.5), DECK_Y if yakin else -1.0, randf_range(1.6, 4.0))) if yakin \
-			else ship.to_global(Vector3(randf_range(-3.0, 3.0), -1.0, randf_range(7.0, 12.0)))
-		_okcu_n.call("at_simdi", yer)
+		var y := Vector3(randf_range(1.8, 3.2) * (1.0 if randf() < 0.5 else -1.0), -1.0, randf_range(2.0, 9.0))      # bordanın yanında suya
+		if _ara < 29.0:
+			y = OK_YER[randi() % (4 if _ara > 20.0 else OK_YER.size())]
+		var p := ship.to_global(y)
+		p -= (ship.global_basis.z * Vector3(1, 0, 1)).normalized() * _v * float(_okcu_n.call("varis_sn", p))
+		_okcu_n.call("at_simdi", p)
 
 
 func _kovala(dt: float) -> void:
-	# Yelken doluyken ara açılır, çırpınınca kapanır; zincirin önünde durur
-	var arka := ship.global_position + (ship.global_basis.z * Vector3(1, 0, 1)).normalized() * 9.0 + Vector3(0, 0, 3.0)
-	var v := arka - patrol.global_position
-	var hiz := clampf(3.75 if v.length() > 9.0 else _v, 0.0, 4.2)
+	# Yelken doluyken ara gözle açılır, çırpınınca kapanır (kayık her durumda daha hızlıydı, sonra gemiyle aynı hıza geçip orada
+	# kalıyordu: ne iyi tutan arayı açıyor ne bırakan yakalanıyordu). Zincirin önünde durur
+	var geri := (ship.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var arka := ship.global_position + geri * 8.0 + geri.cross(Vector3.UP) * 3.2
+	var hiz := 3.9 if _slow_t > 0.0 else 3.3
 	if ship.global_position.x > 92.0 and patrol.global_position.x > 88.0:
 		hiz = 0.0
 		for r: Person in _patrol_rowers:
 			r.rig.row_phase = Rig.ROW_REST
 	_kayik_yuru(patrol, arka, hiz, dt)
 	_ara = patrol.global_position.distance_to(ship.global_position)
-	if _d > 14.0:
-		hud.set_chase(tr("UI_CH19_ARA") % int(_ara), clampf(1.0 - (_ara - 12.0) / 26.0, 0.0, 1.0))
+	if phase == "donus":
+		hud.set_chase(tr("UI_CH19_ARA") % int(_ara), clampf(1.0 - (_ara - YANAS) / 26.0, 0.0, 1.0))
+		if _ara < YANAS and not GameState.autotest:
+			_yakalandi = true
 
 
 func _process(delta: float) -> void:
@@ -929,27 +1595,39 @@ func _process(delta: float) -> void:
 		return
 	if _kapi:
 		var acik := _d > ZINCIR_D - 24.0 and _d < ZINCIR_D + 12.0 and phase != "intro"
-		if phase == "donus":
-			acik = _d < ZINCIR_D + 24.0 and _d > ZINCIR_D - 13.0
+		if phase in ["donus", "kapandi"]:
+			acik = _d < ZINCIR_D + 24.0 and phase == "donus"
 		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y - (3.6 if acik else 0.0), delta * 2.2)
 	match phase:
-		"intro", "sail", "sail2", "patrol", "donus":
+		"intro", "sail", "sail2", "patrol", "donus", "kapandi":
 			_slow_t = maxf(0.0, _slow_t - delta)
 			var hv := (7.0 if GameState.autotest else HIZ) * (0.45 if _slow_t > 0.0 else 1.0)
-			if phase in ["intro", "patrol"]:
+			if phase == "intro":      # zincire dek akıntıyla süzülür, halat tutulmadan geçmez
+				hv = 0.75 if _d < ZINCIR_D - 13.0 and not hud.is_faded() else 0.0
+			elif phase == "patrol" or _yakalandi:
 				hv = 0.0
+			elif phase == "kapandi":
+				hv = 1.3 if _d > 7.0 else 0.0
 			_v = move_toward(_v, hv, delta * (2.6 if not GameState.autotest else 9.0))
-			_d = clampf(_d + _v * delta * (-1.0 if phase == "donus" else 1.0), 0.0, _total)
+			_d = clampf(_d + _v * delta * (-1.0 if phase in ["donus", "kapandi"] else 1.0), 0.0, _total)
 			_place_ship(_d)
 			_seat()
 			if phase in ["intro", "sail"]:
 				_devriye(delta)
-			elif phase == "donus":
-				_kovala(delta)
+			elif phase in ["donus", "kapandi"]:
+				if not _yakalandi:
+					_kovala(delta)
+			elif phase == "sail2":
+				_devriye_ayril(delta)
+			_sheet_step(delta)
+		"donuyor":
+			_slow_t = maxf(0.0, _slow_t - delta)
+			ship.global_position.y = sin(_t * 1.1) * 0.08
+			_seat()
 			_sheet_step(delta)
 		"rihtim":
 			ship.global_position.y = sin(_t * 1.1) * 0.05
-		"aegean":
+		"aegean", "oy_bitti":
 			ship.global_position.y = sin(_t * 1.1) * 0.08
 			ship.rotation.z = sin(_t * 0.8) * 0.03
 	if is_instance_valid(_ip):
@@ -1075,7 +1753,9 @@ func _sheet_step(dt: float) -> void:
 	if _wind_t <= 0.0:
 		_wind_t = randf_range(2.0, 4.0)
 		_wind_to = randf_range(-0.9, 0.9)
-	_wind = move_toward(_wind, _wind_to, dt * 0.35)
+		if phase == "donus":      # şafak rüzgârı serttir: halatı bırakan kaçamaz
+			_wind_to = randf_range(0.45, 0.95) * (1.0 if randf() < 0.5 else -1.0)
+	_wind = move_toward(_wind, _wind_to, dt * (0.42 if phase == "donus" else 0.35))
 	if GameState.autotest:
 		_trim = _wind
 	else:
@@ -1110,9 +1790,12 @@ func _luff() -> void:
 	Audio.sfx("cloth", -2.0, 0.7)
 	Audio.sfx("wood_creak", -8.0, 0.9)
 	player.shake(0.15)
-	if phase == "sail" and _luffs % 2 == 0:
-		_fener_doner()      # "Fener bize döndü"
-	hud.bark("SPK_BRIG", "D19_C_LUFF_1" if _luffs % 2 == 1 or phase == "donus" else "D19_C_LUFF_2", 2.6)
+	# Uyarı konuşmanın iki satırı arasına girer (söz zinciri bekletip düşürüyordu); "Fener bize döndü" yalnız fener dönünce
+	var fener := phase == "sail" and _luffs % 2 == 0
+	if fener:
+		_fener_doner()
+	if phase != "donuyor":      # açık denizde fısıldanacak kimse yok
+		hud.bark("SPK_BRIG", "D19_C_LUFF_2" if fener else "D19_C_LUFF_1", 2.6, true)
 
 
 func _autotest_report() -> void:
@@ -1120,6 +1803,7 @@ func _autotest_report() -> void:
 	var expected: String = {"": "19.1", "flee": "19.2", "ship_ok_flee": "19.2"}.get(v, "19.1")
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("19", {})
 	var ok: bool = _outcome == expected and not page.is_empty() and cam != null and cam.done
+	ok = ok and _sonuk == 2 and _donus >= 1.0 and _deneme == 0 and _ara > YANAS
 	# Tezkire yalnız cepteyken seçenek olur: gösterilince şüphe doğmaz, bayrak Galata'ya taşınır
 	ok = ok and _tezkire == (v == "tezkire") and GameState.flags.get("brig_tezkire", false) == _tezkire
 	ok = ok and _saved_aboard == (v == "saved") and _captive_back == (v == "captive18")
