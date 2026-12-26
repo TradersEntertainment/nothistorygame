@@ -1928,7 +1928,7 @@ func _kapiyi_kapat() -> void:
 			kapaniyor = disarida
 			if disarida or k > 0.0:
 				Audio.sfx("wood_creak", -5.0, 0.8)
-		k = move_toward(k, 1.0 if disarida else 0.0, get_process_delta_time() / maxf(_d(2.0), 0.05))
+		k = move_toward(k, 1.0 if disarida else 0.0, get_process_delta_time() / 2.0)      # botta da gerçek süre: geri dönen bot kapıyı kapanırken yakalasın
 		var a := lerpf(95.0, 0.0, smoothstep(0.0, 1.0, k))
 		_set_leaves(a)
 		guard.global_position = _kanat_yeri(-1.0, a + 17.0)

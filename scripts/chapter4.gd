@@ -1824,7 +1824,7 @@ func _kapi_surgule() -> void:
 			kapaniyor = iceride
 			if iceride or k > 0.0:
 				Audio.sfx("wood_creak", -6.0, 0.9)
-		k = move_toward(k, 1.0 if iceride else 0.0, get_process_delta_time() / 1.5)
+		k = move_toward(k, 1.0 if iceride else 0.0, get_process_delta_time() / (4.0 if GameState.autotest else 1.5))      # botun kapıcısı yürümez: geri dönecek süresi olsun
 		for i in walls.gate_leaves.size():
 			walls.gate_leaves[i].rotation.y = lerpf(acik[i], 0.0, smoothstep(0.0, 1.0, k))
 	_kapi_kapandi = true
