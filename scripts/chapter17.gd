@@ -621,6 +621,7 @@ func _prologue_intro() -> void:
 		["SPK_NIHAT", "D17_N_03"],
 		["SPK_NIHAT", "D17_N_04", func():
 			nihat.hold_item(Handover.form_model(), false, false)
+			hud.marker.hide_near = ObjectiveMarker.HIDE_NEAR
 			hud.set_objective(tr("UI_OBJ17_SOZLESME"), nihat, 1.9)
 			if not GameState.autotest:      # hedef göründüğü an kâğıt alınabilir (yirmi saniye E çalışmıyordu)
 				_kagit_yeri = Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
@@ -673,16 +674,24 @@ func _prologue_intro() -> void:
 
 
 ## "Şu ekrana bakın": Nihat ekrana döner ve gösterir (parmağı Tolga'ya bakıyordu); hedef bu sözle gelir (yarım dakika önce
-## çıkıyordu), oyuncu yaklaşıp ekrana bakınca silinir (sözleşmeye dek duruyordu)
+## çıkıyordu), oyuncu yaklaşıp ekrana bakınca silinir (sözleşmeye dek duruyordu). Ekran yanıp söner, Nihat kolunu uzatır, bakış
+## bir kez oraya döner; işaret yakında da durur (ekran 3 m ötede, işaret 4 m'den yakında gizleniyordu: 19 sn ekran görünmüyordu)
 func _ekrani_goster() -> void:
 	nihat.look_target = wiki_board
+	hud.marker.hide_near = 0.8
 	hud.set_objective(tr("UI_OBJ17_EKRAN"), wiki_board, 0.0)
 	if Stage.fast():
 		nihat.emote("point")
 		nihat.look_target = player
 		return
-	await get_tree().create_timer(0.45, false).timeout
-	nihat.emote("point")
+	_ekran_yan()
+	await get_tree().create_timer(0.4, false).timeout
+	nihat.reach_to(wiki_board.global_position, 3.0)
+	await get_tree().create_timer(0.5, false).timeout
+	if not is_instance_valid(wiki_board) or phase != "intro":
+		return
+	if (-player.camera.global_basis.z).angle_to(wiki_board.global_position - player.camera.global_position) > 0.4:
+		_basi_cevir(wiki_board.global_position, 0.8)
 	var t := 0.0
 	var bakti := 0.0
 	while is_instance_valid(wiki_board) and phase == "intro" and bakti < 0.5:
@@ -690,15 +699,66 @@ func _ekrani_goster() -> void:
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
-		if t > 2.4 and nihat.look_target == wiki_board:
+		if GameState.autotest:      # film botu da yaklaşıp bakar
+			var yer := bureau.to_global(Vector3(-1.0, 0.05, 1.1))
+			player.global_position = player.global_position.move_toward(Vector3(yer.x, player.global_position.y, yer.z), 1.4 * get_process_delta_time())
+			if t > 0.9:
+				player.face(wiki_board.global_position)
+		if t > 3.4 and nihat.look_target == wiki_board:
 			nihat.look_target = player
 		var to := wiki_board.global_position - player.camera.global_position
-		if to.length() < 4.2 and to.normalized().dot(-player.camera.global_basis.z) > 0.86:
+		if to.length() < 2.5 and to.normalized().dot(-player.camera.global_basis.z) > 0.86:
 			bakti += get_process_delta_time()
 	if is_instance_valid(nihat):
 		nihat.look_target = player
 	if phase == "intro":
 		hud.set_objective("")
+		hud.marker.hide_near = ObjectiveMarker.HIDE_NEAR
+
+
+## Ekran üç kez parlar, sonra hafif ışığı kalır
+func _ekran_yan() -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.albedo_color = Color(0.75, 0.88, 1.0, 0.0)
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.1)
+	q.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.position.z = 0.05
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wiki_board.add_child(mi)
+	var isik := OmniLight3D.new()
+	isik.light_color = Color("cfe2ff")
+	isik.light_energy = 0.0
+	isik.omni_range = 4.0
+	isik.position.z = 0.7
+	wiki_board.add_child(isik)
+	Audio.sfx_at("ui_confirm", wiki_board, -10.0, 0.7)
+	var tw := mi.create_tween()
+	for k in 3:
+		tw.tween_property(m, "albedo_color:a", 0.5, 0.16)
+		tw.parallel().tween_property(isik, "light_energy", 1.6, 0.16)
+		tw.tween_property(m, "albedo_color:a", 0.0, 0.34)
+		tw.parallel().tween_property(isik, "light_energy", 0.45, 0.34)
+	tw.tween_callback(mi.queue_free)
+
+
+## Bakış yumuşakça bir noktaya döner (oyuncu serbestken bir kez)
+func _basi_cevir(p: Vector3, sure: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(p)
+	var y1 := player.rotation.y
+	var x1 := player.camera.rotation.x
+	player.rotation.y = y0
+	player.camera.rotation.x = x0
+	create_tween().tween_method(func(t: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, t)
+		player.camera.rotation.x = lerpf(x0, x1, t), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
 
 
 ## Konuşma sürerken koridora çıkan oyuncu imzaya kendisi döner (olduğu yerde donuyor, Nihat duvarların içinden ona geliyordu)

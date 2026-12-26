@@ -16,7 +16,9 @@ extends Node3D
 const DON := preload("res://scripts/level/donanma.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
-const SUR_TOPU := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 2.8)      # Haliç surundaki küçük topun ağzı (18B'deki yeri)
+const SUR_TOPU := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 0.55)      # Haliç surundaki küçük topun ağzı (18B'deki mazgal)
+const SUR_TOP_Z := World1453.BRIDGE_W + 0.75      # topun yeri: surun üstü (yüzün 1,4 m önünde, boşlukta duruyordu)
+const SurOyuk := preload("res://scripts/level/sur_oyuk.gd")
 const SECTIONS := 6            # Tolga'nın kurduğu bölümler
 const UZUN := 11               # biten köprü: kalanını ustanın adamları kurar; boyu ve topun yeri 18b'deki gibi (uç z 35)
 const SEC_LEN := 3.0
@@ -1767,6 +1769,8 @@ const SAL_X := 13.0
 var _sur_top: Node3D
 var _topcu: Person
 var _sur_hedef: Node3D
+var _sur_er: Array[Person] = []
+var _oyuk: Array = []
 
 
 ## Karşı surdaki küçük top ve topçusu: 18b'de Tolga'nın durduğu yer (atışlar boş mazgaldan geliyordu)
@@ -1774,7 +1778,7 @@ func _sur_topcusu() -> void:
 	var y := 9.6
 	var z := World1453.BRIDGE_W
 	_sur_top = Node3D.new()
-	_sur_top.position = Vector3(-0.25, y, z - 1.4)
+	_sur_top.position = Vector3(-0.25, y, SUR_TOP_Z)
 	add_child(_sur_top)
 	Props.box(_sur_top, Vector3(0.9, 0.35, 1.8), Vector3(0, 0.3, 0.2), Color("5a3e26"))
 	for sx: float in [-0.5, 0.5]:
@@ -1788,12 +1792,26 @@ func _sur_topcusu() -> void:
 	EsyaModel.top_kucuk(_sur_top, pv)
 	_topcu = Person.new({"coat": Color("7a2a24"), "pants": Color("3a2a22"), "hat": "helm", "beard": true, "mustache": true, "skin": Color("e0b08a")})
 	_topcu.set_meta("no_talk", true)
-	_topcu.position = Vector3(0.95, y, z - 0.9)
+	_topcu.position = Vector3(0.95, y, z + 1.3)
 	_topcu.rotation.y = PI
 	add_child(_topcu)
 	_sur_hedef = Node3D.new()
 	_sur_hedef.position = SUR_TOPU
 	add_child(_sur_hedef)
+	if not _canli():
+		return
+	# Topun iki yanındaki mazgallarda dört savunucu: gülle vurunca siner, yakındakiler kaçar
+	for q: Array in [[-5.25, "bow", 31], [4.75, "spear", 32], [-7.75, "spear", 33], [7.25, "bow", 34]]:
+		_sur_er.append(Garrison.man(self, Vector3(q[0], y, z + 1.05), PI, q[2], q[1]))
+	# Son atışın açacağı oyuk şimdiden hesaplanır: önce topun mazgalı ve iki dişi, az sonra yanındaki diş de çöker
+	var kutu := func(o: Vector3, b: Vector3, egik: float) -> Transform3D:
+		return Transform3D(Basis(Vector3.BACK, egik) * Basis.from_scale(b), o)
+	var k1: Array = [kutu.call(Vector3(-0.25, 10.6, z + 0.9), Vector3(4.3, 3.2, 2.6), 0.1), kutu.call(Vector3(-0.5, 9.2, z + 0.6), Vector3(2.4, 1.9, 2.2), 0.65),
+		kutu.call(Vector3(1.7, 10.4, z + 0.7), Vector3(1.7, 2.0, 2.3), -0.4), kutu.call(Vector3(-2.2, 10.5, z + 0.7), Vector3(1.6, 1.9, 2.3), 0.5)]
+	var dolu: Array = [AABB(Vector3(-12, 3, z), Vector3(24, 6.6, 3.0)), AABB(Vector3(-12, 9.6, z), Vector3(24, 0.5, 0.6))]
+	var sur := get_node_or_null("HornDenizSur")
+	_oyuk = [SurOyuk.hazirla(self, sur, k1, dolu)]
+	_oyuk.append(SurOyuk.hazirla(self, sur, k1 + [kutu.call(Vector3(-3.6, 10.7, z + 0.6), Vector3(2.2, 1.9, 2.2), 0.25)], dolu, 9))
 
 
 ## Top sesi: kıyıdakiler surdaki dumana döner ve siner
@@ -1866,7 +1884,7 @@ func _karsi_atis(yan: float, uzak: float, surukle := false, gecik := 0.9, gozdag
 	Vfx.explosion(self, agiz, 0.45)
 	Audio.sfx("cannon", -11.0, 1.25)
 	if is_instance_valid(_sur_top):      # geri teper
-		var tz := World1453.BRIDGE_W - 1.4
+		var tz := SUR_TOP_Z
 		var tep := create_tween()
 		tep.tween_property(_sur_top, "position:z", tz + 0.45, 0.09)
 		tep.tween_property(_sur_top, "position:z", tz, 1.6).set_trans(Tween.TRANS_SINE)
@@ -1971,7 +1989,8 @@ func _finish_bridge() -> void:
 		Stage.grip_release(w)
 		w.pose = "stand"              # top durdu: işçiler bırakır, yanlara çekilir (tespit karesinde topu örtüyorlardı)
 		w.rotation = Vector3.ZERO
-		create_tween().tween_property(w, "position", Vector3(1.55, 0.0, -0.5 - i * 0.95), 0.05 if cabuk else 1.2)
+		# Oyuncu sırığın solunda: işçiler kendi yanlarına, sağa çekilir (sola geçerken oyuncunun yüzünden geçiyorlardı)
+		create_tween().tween_property(w, "position", Vector3(-1.55, 0.0, -0.5 - i * 0.95), 0.05 if cabuk else 1.2)
 	Lore.scatter(self, "18")
 	var target := Node3D.new()
 	cannon.add_child(target)
@@ -2089,7 +2108,8 @@ func _sali_getir() -> void:
 	for i in _salci.size():      # köprü birleşti: topun yolundan korkuluğun dibine çekilirler
 		var w := _salci[i]
 		w.look_target = cannon
-		Stage.walk_on_ground(w, Vector3(1.85 if i % 2 == 0 else -1.85, 0, w.global_position.z), func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y, 1.4)
+		# namlunun yanında kalacak olan geriye gelir
+		Stage.walk_on_ground(w, Vector3(1.85 if i % 2 == 0 else -1.85, 0, minf(w.global_position.z, SHORE_Z + SEC_LEN * (UZUN - 1) - 2.1)), func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y, 1.4)
 
 
 ## İşçi topun arkasında itme sırığına geçer
@@ -2218,7 +2238,7 @@ func _top_atesle() -> void:
 		var ates := _pushers[0]
 		ates.look_target = null
 		_don(cannon.global_position + Vector3(0, 1.0, 0), 0.5)
-		var yer := cannon.to_global(Vector3(1.25, 0, -0.75))
+		var yer := cannon.to_global(Vector3(-1.25, 0, -0.75))
 		await Stage.walk_on_ground(ates, yer, func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y, 1.8, falya)
 		_fitil_cubugu(ates.give_tool("handspike", {"aim": falya, "aim_world": true}))
 		await get_tree().create_timer(0.35, false).timeout
@@ -2227,10 +2247,12 @@ func _top_atesle() -> void:
 			Vfx.sparks(self, falya, 0.8)
 			await get_tree().create_timer(0.25, false).timeout
 	Audio.sfx("cannon", -2.0)
-	Vfx.explosion(self, agiz, 0.8)
 	player.shake(0.4)
 	if fast:
+		Vfx.explosion(self, agiz, 0.8)
 		return
+	_namlu_atesi(agiz)
+	_irkil()
 	var tz := cannon.position.z
 	var tep := create_tween()
 	tep.tween_property(cannon, "position:z", tz - 0.5, 0.1).set_ease(Tween.EASE_OUT)
@@ -2242,26 +2264,162 @@ func _top_atesle() -> void:
 	# Uzaktaki mazgal seçilsin diye bakış daralır, sonra eski açısına döner
 	var fov0 := player.camera.fov
 	create_tween().tween_property(player.camera, "fov", fov0 * 0.55, 0.5).set_trans(Tween.TRANS_SINE)
-	var vur := SUR_TOPU + Vector3(0.1, -0.5, 0.9)
+	var vur := Vector3(-0.1, 9.7, World1453.BRIDGE_W - 0.1)
 	var g := Props.ball(self, 0.26, agiz, Color("b8b0a2"), Vector3.ONE, 10)
 	Vfx.iz(g)
 	var uc := g.create_tween()
 	uc.tween_method(func(t: float) -> void: g.position = agiz.lerp(vur, t) + Vector3(0, 5.0 * t * (1.0 - t), 0), 0.0, 1.0, 0.75)
 	await uc.finished
 	g.queue_free()
+	# Dişler, korkuluk ve yüz taşları gider: oyuk kalır, taşlar suya dökülür (duman dağılınca surda tek taş oynamamıştı)
 	Audio.sfx("land_thud", -2.0, 0.5)
-	Vfx.masonry(self, vur, 1.5, Vector3(0, 0.8, -1.0))
-	Vfx.dust(self, vur + Vector3(0, 0.2, 0), 2.6)
-	Vfx.dust(self, vur + Vector3(1.6, -1.0, -0.3), 1.8)
+	SurOyuk.ac(_oyuk[0])
+	Vfx.masonry(self, vur, 1.6, Vector3(0, 0.8, -1.0))
+	Vfx.dust(self, vur + Vector3(0, 0.4, 0.4), 2.0)
+	Vfx.dust(self, vur + Vector3(1.6, -1.0, -0.3), 1.5)
+	_tas_dok(Vector3(-0.2, 9.8, World1453.BRIDGE_W + 0.2), 1.9, 9)
 	var dev := _sur_top.create_tween().set_parallel()
-	dev.tween_property(_sur_top, "rotation", Vector3(-0.75, 0.5, 1.15), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	dev.tween_property(_sur_top, "position", _sur_top.position + Vector3(-0.3, 0.12, 0.7), 0.55)
-	Audio.sfx("collapse", -9.0, 1.1)
-	_topcu.look_target = null
-	Stage.walk_on_ground(_topcu, Vector3(9.5, 0, _topcu.global_position.z + 0.3), func(_x: float, _z: float) -> float: return _topcu.global_position.y, 4.2)
-	await get_tree().create_timer(2.6, false).timeout
+	dev.tween_property(_sur_top, "rotation", Vector3(-0.5, 0.5, 1.25), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	dev.tween_property(_sur_top, "position", _sur_top.position + Vector3(-0.3, -0.5, 0.25), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	Audio.sfx("collapse", -7.0, 1.1)
+	_sur_sin()
+	player.frozen = false      # oyuncu isabeti görür görmez serbest; geri kalanı o dolaşırken sürer
+	_top_sonrasi()
+	await get_tree().create_timer(1.5, false).timeout
 	create_tween().tween_property(player.camera, "fov", fov0, 0.6).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(0.35, false).timeout
+
+
+## Gündüz namlu ateşi: kısa parlama, ileri püsküren kirli beyaz barut dumanı (küre gibi alev ve savrulan toprak vardı: burası su üstü,
+## kara duman güllenin sura vurduğu anı da örtüyordu)
+func _namlu_atesi(agiz: Vector3) -> void:
+	Vfx.sheet(self, agiz + Vector3(0, 0.1, 0.5), "patlama_kucuk", 8, 8, 2.6, 0.75)
+	var duman := Vfx._burst(self, agiz + Vector3(0, 0, 0.4), 20, Vfx.puf(0.5, Color(1, 1, 1, 0.9)),
+		Vfx._grad([Color("f2ede2"), Color("d2ccc0"), Color("b4aea4"), Color(0.66, 0.64, 0.6, 0.0)]), 3.4, Vector2(4.0, 11.0), 16.0,
+		Vector3(0, 0.25, 0), Vector2(1.0, 2.4), Vector3(0, 0.04, 1).normalized())
+	duman.damping_min = 3.0
+	duman.damping_max = 5.0
+	Vfx._burst(self, agiz, 26, Vfx.koz(0.04), Vfx._grad([Color("fff4c0"), Color("ffb040"), Color(1, 0.4, 0.1, 0.0)]),
+		0.9, Vector2(9.0, 18.0), 20.0, Vector3(0, -6.0, 0), Vector2(0.8, 1.3), Vector3(0, 0.1, 1).normalized())
+	Vfx.water_ring(self, Vector3(agiz.x, 0, agiz.z + 2.6), 0.0, 0.8, 5.0, 1.6, 0.4)      # basınç suyu dövür
+	var isik := OmniLight3D.new()
+	isik.position = agiz + Vector3(0, 0.5, 0.6)
+	isik.light_color = Color("ffb050")
+	isik.light_energy = 7.0
+	isik.omni_range = 16.0
+	add_child(isik)
+	var tw := isik.create_tween()
+	tw.tween_property(isik, "light_energy", 0.0, 0.5)
+	tw.tween_callback(isik.queue_free)
+
+
+## Top patlayınca yanındakiler geri sıçrar, büzülür, sonra vurulan mazgala bakar; gülle değince bağrışırlar
+func _irkil() -> void:
+	var yakin: Array = []
+	for w: Node3D in _pushers + _salci + [hasan, huseyin, usta]:
+		if is_instance_valid(w) and not w.has_meta("stage_walk") and w.global_position.distance_to(cannon.global_position) < 8.0:
+			yakin.append(w)
+	for w: Node3D in yakin:
+		var uz := (w.global_position - cannon.to_global(Vector3(0, 0, 0.8))) * Vector3(1, 0, 1)
+		var q := w.global_position + uz.normalized() * 0.4
+		q.x = clampf(q.x, -1.9, 1.9)
+		w.set("look_target", null)
+		create_tween().tween_property(w, "global_position", _on_ground(q), 0.16).set_ease(Tween.EASE_OUT)
+		w.get("rig").activity = "crouch"
+	await get_tree().create_timer(0.85, false).timeout
+	for w: Node3D in yakin:
+		if is_instance_valid(w) and w.get("rig").activity == "crouch":
+			w.get("rig").activity = ""
+			w.set("look_target", _sur_hedef)
+	await get_tree().create_timer(0.55, false).timeout
+	Audio.sfx_at("heave_shout", cannon, 0.0, 1.12)
+	for i in yakin.size():
+		if is_instance_valid(yakin[i]):
+			yakin[i].emote("cheer")
+			await get_tree().create_timer(0.13, false).timeout
+	Audio.sfx_at("heave_shout", cannon, -4.0, 1.25)
+
+
+## Oyuktan kopan taşlar surun dibindeki suya düşer
+func _tas_dok(yer: Vector3, yari: float, n: int) -> void:
+	for i in n:
+		var r := randf_range(0.2, 0.46)
+		var t := EsyaModel.tas(self, r, yer + Vector3(randf_range(-yari, yari), randf_range(-0.7, 0.9), randf_range(-0.2, 0.3)))
+		var y0 := t.position.y
+		var vx := randf_range(-1.1, 1.1)
+		var vy := randf_range(0.0, 3.2)
+		var vz := randf_range(-3.6, -1.4)
+		var p0 := t.position
+		var sure := (vy + sqrt(vy * vy + 19.6 * y0)) / 9.8
+		var don := Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5))
+		var tw := t.create_tween()
+		tw.tween_interval(randf_range(0.0, 0.22))
+		tw.tween_method(func(s: float) -> void:
+			t.position = p0 + Vector3(vx * s, vy * s - 4.9 * s * s, vz * s)
+			t.rotation = don * s, 0.0, sure, sure)
+		tw.tween_callback(func() -> void:
+			Vfx.splash(self, Vector3(t.position.x, 0.05, t.position.z), 0.7 + r)
+			if randf() < 0.4:
+				Audio.sfx_at("splash", t, -8.0, randf_range(0.8, 1.1))
+			t.queue_free())
+
+
+## Surdakiler: hepsi siner; oyuğun iki yanındakiler ve topçu kaçar, ötekiler az sonra başını çıkarır
+func _sur_sin() -> void:
+	var yol := func(_x: float, _z: float) -> float: return 9.6
+	_topcu.look_target = null
+	Stage.walk_on_ground(_topcu, Vector3(2.6, 0, World1453.BRIDGE_W + 2.6), yol, 4.2)
+	for w in _sur_er:
+		w.set_activity("crouch")
+	await get_tree().create_timer(0.7, false).timeout
+	Stage.walk_on_ground(_topcu, Vector3(13.0, 0, World1453.BRIDGE_W + 2.4), yol, 4.2)
+	await get_tree().create_timer(0.5, false).timeout
+	for i in 2:
+		_sur_er[i].set_activity("")
+		Stage.walk_on_ground(_sur_er[i], Vector3(-15.0 if i == 0 else 15.0, 0, World1453.BRIDGE_W + 2.0), yol, 3.6)
+	await get_tree().create_timer(4.0, false).timeout
+	for i in range(2, _sur_er.size()):
+		_sur_er[i].set_activity("")
+
+
+## Atıştan sonrası (oyuncu serbest, usta yanına gelir): yandaki diş de çöker, işçiler geri tepen topu yeniden yerine iter
+func _top_sonrasi() -> void:
+	_pushers[0].drop_tools()      # bakış surdayken fitil çubuğunu bırakır
+	await get_tree().create_timer(2.9, false).timeout
+	var yer := Vector3(-3.7, 10.2, World1453.BRIDGE_W + 0.2)
+	(_oyuk[0]["ic"] as Node3D).visible = false
+	SurOyuk.ac(_oyuk[1])
+	Audio.sfx("collapse", -12.0, 1.2)
+	Vfx.dust(self, yer, 1.5)
+	_tas_dok(yer, 0.9, 6)
+	await get_tree().create_timer(1.3, false).timeout
+	if phase != "done" or not is_instance_valid(cannon):
+		return
+	var zemin := func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y
+	var kim: Array[Soldier] = [_pushers[2], _pushers[1]]      # arkadaki uzak yere geçer: yolları kesişmez
+	for k in 2:
+		kim[k].look_target = null
+		Stage.walk_on_ground(kim[k], cannon.to_global(Vector3(-0.35 - k * 0.6, 0, -1.95 - Slipway.IRGAT_GERI)), zemin, 1.7, cannon.to_global(Vector3(-0.35 - k * 0.6, 0, 3.0)))
+	await get_tree().create_timer(2.2, false).timeout
+	while kim[0].has_meta("stage_walk") or kim[1].has_meta("stage_walk"):
+		await get_tree().process_frame
+	for k in 2:
+		var gx := -0.35 - k * 0.6
+		kim[k].rotation = Vector3.ZERO
+		kim[k].pose = "push"
+		Stage.grip_hold(kim[k], cannon, [Vector3(gx - 0.2, 0.98, -1.97), Vector3(gx + 0.2, 0.98, -1.97)], -1.0, 0.42, {"r": 0.055, "kay": Vector3(0, 0, 0.02), "it": true})
+	await get_tree().create_timer(0.5, false).timeout
+	Audio.sfx_at("heave_shout", cannon, -5.0)
+	Audio.sfx_at("wood_creak", cannon, -5.0, 0.85)
+	var it := create_tween()
+	it.tween_property(cannon, "position:z", cannon.position.z + 0.35, 1.9).set_trans(Tween.TRANS_SINE)
+	await it.finished
+	Audio.sfx_at("land_thud", cannon, -9.0, 0.9)
+	await get_tree().create_timer(0.4, false).timeout
+	for w in kim:
+		Stage.grip_release(w)
+		w.pose = "stand"
+		w.look_target = _sur_hedef
 
 
 ## Fitil çubuğu: manivelanın kalın gövdesi inceltilir (kılıç gibi okunuyordu), ucunda için için yanan fitil durur
