@@ -32,15 +32,20 @@ uniform float kabart_var = 0.0;
 uniform vec4 renk : source_color = vec4(1.0);
 uniform vec3 uv_k = vec3(1.0);
 uniform vec3 uv_o = vec3(0.0);
-uniform float taban = 0.0;
+uniform vec3 orta = vec3(0.0);      // çadırın dibi ve dikey yönü (ağın yereli): çadır uçarken de onunla döner
+uniform vec3 yukari = vec3(0.0, 1.0, 0.0);
 uniform float siddet = 1.0;
 void vertex() {
 	UV = UV * uv_k.xy + uv_o.xy;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float h = w.y - taban;
+	vec3 c = (MODEL_MATRIX * vec4(orta, 1.0)).xyz;
+	vec3 u = mat3(MODEL_MATRIX) * yukari;
+	float h = dot(w - c, u);
 	float b = smoothstep(0.05, 0.6, h) * (1.0 - smoothstep(2.4, 3.1, h));
 	float d = sin(dot(w, vec3(2.6, 1.3, 1.9)) - TIME * 10.0) * 0.6 + sin(dot(w, vec3(-1.4, 4.1, 3.3)) - TIME * 17.0) * 0.35;
-	VERTEX += inverse(mat3(MODEL_MATRIX)) * (normalize(mat3(MODEL_MATRIX) * NORMAL) * (d * 0.075 * siddet * b));
+	// Direkten dışa itilir: her yüz kendi yönüne itilince bezin içi dışını deliyor, dikişler açılıyordu
+	vec3 dis = w - c - u * h;
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * (dis / max(length(dis), 0.05) * (d * 0.075 * siddet * b));
 }
 void fragment() {
 	ALBEDO = (texture(doku, UV) * renk).rgb;
@@ -1012,7 +1017,8 @@ func _bez_kur(t: Node3D) -> void:
 			if m.normal_enabled and m.normal_texture:
 				sm.set_shader_parameter("kabart", m.normal_texture)
 				sm.set_shader_parameter("kabart_var", 1.0)
-			sm.set_shader_parameter("taban", t.global_position.y)
+			sm.set_shader_parameter("orta", mi.to_local(t.global_position))
+			sm.set_shader_parameter("yukari", mi.global_basis.inverse() * t.global_basis.y.normalized())
 			yeni[y] = sm
 		if yeni.size() != mi.mesh.get_surface_count():
 			continue
