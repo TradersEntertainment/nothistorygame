@@ -37,7 +37,7 @@ static var SAKIN := not OS.has_environment("PORTRE_ESKI")
 ## Kamera kökün değil GÖRÜNEN gövdenin ve yüzün önünde durur, yerini model çizime hazır olunca alır (28o'da yürüyüp dönen Urban'ın
 ## kartında yarım baş görünüyordu: kök durmuş, model daha yürüyordu). KADRAJ0=1: eskisi
 static var KADRAJ := SAKIN and not OS.has_environment("KADRAJ0")
-const YUZ_PAY := 0.55            # rad: baş gövdeden bu kadar yana dönünce kamera yerinde kalır (bakışın döndüğü görünsün), fazlasında yüzü izler
+const YUZ_PAY := 0.4             # rad: baş gövdeden bu kadar yana dönünce kamera yerinde kalır (bakışın döndüğü görünsün), fazlasında yüzü izler
 
 
 ## Kameranın bakış noktası gövdenin köküne bağlıdır (yürüyenle, gemiyle birlikte gecikmesiz gider); başın köke göre yeri
@@ -46,12 +46,16 @@ class Sakin extends RefCounted:
 	const PAY := 0.008           # başın köke göre bu kadar (m) oynaması kamerayı oynatmaz
 	const PAY_ACI := 0.07        # gövdenin bu kadar (rad) dönmesi de
 	const SURE := 0.13           # yerin süzme süresi (sn): kazan karıştıranın gövdesi izlenir, kare kare titreme süzülür
+	const SERT := 0.025          # m: fark bunu aştıkça izleme karesiyle hızlanır (yürüyenin yüzü kartta 20 piksel sağa sola gidiyordu)
 	const SURE_ACI := 0.4        # dönüşünki
 	const KES := 0.7             # bundan büyük sıçrama (m): yeni kare, kesme
 	const KUTU := 0.06           # m (DIST uzaklığında): yüz karenin ortasından en çok bu kadar kayar; yürüyüşe başlarken/dururken görünen model kökten 0,6 m ayrılabiliyor
 	const DONUK := Vector2(0.25, 0.7)      # rad: fark bu aralıkta büyüdükçe dönüş SURE_ACI'den SURE_DON'a hızlanır
 	const SURE_DON := 0.1        # gövdesiyle dönen kişide (sn)
-	const ACI_EN := 0.6          # rad: kamera yüzün önünden en çok bu kadar geri kalır
+	const ACI_EN := 0.35         # rad: kamera yüzün önünden en çok bu kadar geri kalır
+	const ACILIS := 0.5          # sn: kart açılınca kamera bu süre yüze kilitli gibi izler (kişi o an oyuncuya dönüyor, kısa sözde yüzü görünsün)
+	const ACILIS_EN := 0.08      # rad
+	var acilis := 0.0
 	var _rel := Vector3.INF
 	var _off := Vector3.ZERO
 	var _up := Vector3.UP
@@ -59,9 +63,14 @@ class Sakin extends RefCounted:
 	func sifirla() -> void:
 		_rel = Vector3.INF
 
+	## Kamera zaten istenen yerde sayılır mı (aynı kişinin art arda sözlerinde boşuna sıçramasın)
+	func onde(p: Array) -> bool:
+		return _rel.is_finite() and _off.angle_to((p[0] as Vector3) - (p[1] as Vector3)) < ACI_EN * 0.5
+
 	## p: LivePortrait.pose biçiminde [konum, bakılan nokta, yukarı]; kok: kişinin kökü
 	## yakin: kameranın uzaklık çarpanı (yüze yaklaşmış kartta kutu da küçülür)
 	func poz(p: Array, kok: Vector3, delta: float, yakin := 1.0) -> Array:
+		acilis -= delta
 		var rel: Vector3 = (p[1] as Vector3) - kok
 		var off: Vector3 = (p[0] as Vector3) - (p[1] as Vector3)
 		var up: Vector3 = p[2]
@@ -74,6 +83,8 @@ class Sakin extends RefCounted:
 			var ka := 1.0 - exp(-delta / SURE_ACI)
 			var d := rel - _rel
 			var l := d.length()
+			if LivePortrait.KADRAJ:
+				k = 1.0 - exp(-delta / SURE * (1.0 + (l / SERT) * (l / SERT)))
 			if l > PAY:
 				_rel += d * ((l - PAY) / l) * k
 			if LivePortrait.KADRAJ:
@@ -84,7 +95,7 @@ class Sakin extends RefCounted:
 			if a > 2.4:
 				_off = off
 			elif a > PAY_ACI:
-				_off = _off.slerp(off, maxf((a - PAY_ACI) / a * ka, (a - ACI_EN) / a if LivePortrait.KADRAJ else 0.0))
+				_off = _off.slerp(off, maxf((a - PAY_ACI) / a * ka, (a - (ACILIS_EN if acilis > 0.0 else ACI_EN)) / a if LivePortrait.KADRAJ else 0.0))
 			_up = _up.slerp(up, k).normalized() if _up.angle_to(up) > 0.001 else up
 		return [kok + _rel + _off, kok + _rel, _up]
 
@@ -152,6 +163,10 @@ func show_for(n: Node3D, main: Viewport) -> bool:
 		var on := pose(n)
 		if blocker(n, on[0], on[1], null, 0.0) == null:
 			_ac = true
+	if KADRAJ:      # yeni söz: kamera yumuşatmadan yüzün önünde başlar (yandan açılan kartta kısa söz yüz görünmeden bitiyordu)
+		if not _sakin.onde(pose(n)):
+			_sakin.sifirla()
+		_sakin.acilis = Sakin.ACILIS
 	_son_id = n.get_instance_id()
 	_son_ms = Time.get_ticks_msec()
 	var g = n.get_node_or_null("GDeri")
@@ -261,7 +276,10 @@ static func yuz_yonu(n: Node3D) -> Vector3:
 		return Vector3.ZERO
 	var i := int(g._bas_i)
 	var don := sk.get_bone_global_pose(i).basis.orthonormalized() * sk.get_bone_global_rest(i).basis.orthonormalized().inverse()
-	var on := (sk.global_basis.orthonormalized().inverse() * n.global_basis.orthonormalized().z).normalized()
+	# Modelin önü: kökün değil görünen gövdenin önü (kök dönünce gövde ardından gelir; kökten ölçülünce kart dönenin ensesine bakıyordu)
+	var r = n.get("rig")
+	var govde: Node3D = (r as Rig).body if KADRAJ and r is Rig and (r as Rig).body and (r as Rig).body.is_ancestor_of(sk) else n
+	var on := (sk.global_basis.orthonormalized().inverse() * govde.global_basis.orthonormalized().z).normalized()
 	return (sk.global_basis.orthonormalized() * (don * on)).normalized()
 
 

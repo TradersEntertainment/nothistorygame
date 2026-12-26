@@ -3,6 +3,7 @@ extends Node3D
 ##   SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/dinle_dene.tscn
 const L := [["SPK_VLAD", "D17E_V_POL"], ["SPK_SEHZADE", "D17E_M_POL"], ["SPK_VLAD", "D17E_V_POL_2"], ["SPK_TOLGA", "D17E_T_POL_3"], ["SPK_VLAD", "D17E_V_POL_3"]]
 const Dinle := preload("res://scripts/npc/dinle.gd")
+const MODEL := {"arkasi_donuk": "biz_erkek", "yarim": "nihat2", "isci": "biz_erkek"}      # modelsiz kişi eski yoldan döner
 var player: Player
 var hud: Hud
 var k := {}
@@ -16,12 +17,14 @@ var aralar: Array = []
 
 
 func _kisi(ad: String, spk: String, p: Vector3, yaw: float, n: Node3D) -> void:
-	add_child(n)
 	n.position = p
 	n.rotation.y = yaw
 	if spk != "":
 		n.set_meta("spk", spk)
 	n.set_meta("no_chat", true)
+	if MODEL.has(ad):
+		n.set_meta("gderi_model", MODEL[ad])
+	add_child(n)
 	k[ad] = n
 	iz[ad] = []
 
@@ -44,13 +47,14 @@ func _ready() -> void:
 	_kisi("vlad", "SPK_VLAD", Vector3(0, 0, 0), 0.0, Person.new({"face": "vlad", "coat": Color("3a2030")}))
 	_kisi("mehmed", "SPK_SEHZADE", Vector3(1.7, 0, 0.1), -0.6, Person.new({"coat": Color("203a60")}))
 	k["mehmed"].look_target = player      # bölümün olağan bakışı
-	_kisi("arkasi_donuk", "", Vector3(-1.6, 0, 1.0), -2.2, Person.new({"coat": Color("7a4a2a")}))
+	_kisi("arkasi_donuk", "", Vector3(-1.6, 0, 1.0), -2.2, Person.new({"coat": Color("7a4a2a"), "hat": "turban"}))
 	_kisi("asker", "", Vector3(-2.4, 0, 2.2), 2.9, Soldier.new())
-	_kisi("yarim", "", Vector3(1.9, 0, 2.0), -2.6, Person.new({"coat": Color("3c5a34")}))
-	_kisi("isci", "", Vector3(3.0, 0, 1.4), 0.4, Person.new({"coat": Color("8a6a4a")}))
+	_kisi("yarim", "", Vector3(1.9, 0, 2.0), -2.6, Person.new({"coat": Color("3c5a34"), "hat": "turban"}))
+	_kisi("isci", "", Vector3(3.0, 0, 1.4), 0.4, Person.new({"coat": Color("8a6a4a"), "hat": "turban"}))
 	k["isci"].set_activity("hammer")
 	_kisi("nobetci", "", Vector3(-3.0, 0, 0.3), 1.0, Soldier.new())
 	k["nobetci"].set_meta("garrison", true)
+	hud.set_fade(0.0)      # yeni Hud kapkara açılır
 	await get_tree().create_timer(2.5).timeout
 	print("DENE model_kol ", k.keys().map(func(a: String) -> String: return "%s=%s" % [a, k[a].rig.model_kol]))
 	for i in L.size():
@@ -79,7 +83,11 @@ func _ad(n: Variant) -> String:
 	return str(f) if f != null else "?"
 
 
+var basladi := {}
+var _once := {}
+
 func iz_bas(_a: String) -> void:
+	basladi.clear()
 	for a: String in iz:
 		iz[a] = []
 	kare = 0
@@ -102,6 +110,12 @@ func _process(d: float) -> void:
 		aralar.append(snappedf(saat - durdu, 0.01))
 	sesli = c
 	var h: Node3D = hud.simdiki.get("kisi") if hud.simdiki.get("kisi") != null else player
+	if hud._dinle != null and hud.line_open:      # Dinle'nin kişiyi yeni hedefe çevirdiği kare (iki kişi aynı karede dönmemeli)
+		for q: Variant in hud._dinle._k:
+			var e: Dictionary = hud._dinle._k[q]
+			if not basladi.has(q) and e["hedef"] == e["yeni"] and not e["gider"] and _once.get(q) != e["hedef"]:
+				basladi[q] = kare
+				_once[q] = e["hedef"]
 	for a: String in k:
 		var n: Node3D = k[a]
 		var hedef: Vector3 = h.global_position - n.global_position
@@ -115,7 +129,9 @@ func _process(d: float) -> void:
 
 ## Her kişi için: başın, kökün, görünen gövdenin kımıldamaya başladığı kare; en hızlı an dönüşün neresinde; konuşana bakış payı
 func ozet(l: Array) -> void:
-	print("DENE -- %s %s muhatap=%s" % [l[0], l[1], _ad(hud._son_muhatap)])
+	var b := basladi.keys().map(func(q: Variant) -> String: return "%s@%d" % [_ad(q), basladi[q]])
+	var ks := basladi.values()
+	print("DENE -- %s %s muhatap=%s donmeye baslama kareleri %s ayni kare=%d" % [l[0], l[1], _ad(hud._son_muhatap), b, ks.filter(func(x: int) -> bool: return ks.count(x) > 1).size()])
 	for a: String in iz:
 		var z: Array = iz[a].filter(func(x: Array) -> bool: return x[6])
 		if z.size() < 5:
