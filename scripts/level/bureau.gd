@@ -98,6 +98,7 @@ var lift_door: Node3D
 var lift_dial: Label3D        # koridordaki kat göstergesi (◀ 1453 ▶): Nihat'ın kadranıyla döner
 var lift_dial_in: Label3D     # kabinin içindeki gösterge: kapı kapanınca yolcunun karşısında
 var lift_light: OmniLight3D
+var lift_kabin: Node3D        # kabinin içi (AsansorKabini); modeli yoksa null
 var lift_open := false
 var panel_wheel: Node3D       # tarih panelinin çarkı
 var env_node: WorldEnvironment
@@ -381,6 +382,10 @@ func prompt_for(id: String) -> String:
 
 
 func _prompt_text(id: String) -> String:
+	if id.begins_with("door:") and _kapi_hazir(id.trim_prefix("door:")):
+		var ist := String(_kapi_isi[id.trim_prefix("door:")]["istem"])
+		if ist != "":
+			return tr(ist)
 	var t := tr(_prompts[id])
 	if _prompt_args.has(id):
 		t = t % tr(_prompt_args[id])
@@ -431,7 +436,7 @@ func _on_interacted(id: String) -> void:
 ## Nesne repliği (oyuncunun sesi); konuşan verilirse o (memurlar)
 func _say(key: String, secs := 3.5, spk := "") -> void:
 	if hud:
-		hud.bark(spk if spk != "" else bark_speaker, key, secs)
+		await hud.bark(spk if spk != "" else bark_speaker, key, secs)      # bekleyen, sözün bitişini alır; beklemeyen sürer
 
 
 ## Sıradaki varyant: keys dizisinden sırayla (son elemandan sonra başa döner)
@@ -1657,14 +1662,15 @@ func _build_corridor() -> void:
 		_tube(Vector3(0, COR_H - 0.05, z), n % 7 != 5)
 		z -= 5.0
 		n += 1
-	for lz in [-6.0, -20.0, -30.0, -60.0]:
+	for lz in [-6.0, -20.0, -30.0, -45.0, -60.0]:
 		_bulb(Vector3(0, COR_H - 0.4, lz), Color("e6f0d8"), 1.0, 11.0)
 	# Kapılar: her birinde bir yıl, kanat aralık, ardından çağının ışığı sızar
 	for d in DOORS:
 		_door(int(d[0]), float(d[1]), String(d[2]))
 	# 1453 kapısının önünde gerçek, titrek turuncu ışık (kuşatma ateşi); yeri kapı listesinden (1815'in önünde kalmıştı)
 	var k53: Array = DOORS.filter(func(d): return String(d[2]) == "1453")[0]
-	var fire := _bulb(Vector3(float(k53[0]) * 1.2, 1.4, float(k53[1])), Color("ff7a30"), 0.9, 7.0)
+	# yalnız eşiği boyar: 1,4 m'de ve 7 m menzilliyken kapının cevizi, duvar kâğıdı, komşu kapılar turuncuya kesiyordu
+	var fire := _bulb(Vector3(float(k53[0]) * 1.72, 0.3, float(k53[1])), Color("ff8a40"), 0.9, 1.5)
 	var ft := fire.create_tween().set_loops()
 	ft.tween_property(fire, "light_energy", 1.3, 0.35).set_trans(Tween.TRANS_SINE)
 	ft.tween_property(fire, "light_energy", 0.7, 0.5).set_trans(Tween.TRANS_SINE)
@@ -1754,7 +1760,7 @@ func _door(side: int, z: float, year: String) -> void:
 	# Aralıktan sızan ışık: zeminde yelpaze
 	_glow(self, Vector3(x - side * 0.45, 0.024, z - 0.3), Vector2(1.3, 1.1), col, Vector3(-90, 0, 0), 0.55)
 	Props.interactable(self, "door:" + year, Vector3(0.4, 2.0, 1.0), Vector3(x - side * 0.2, 1.1, z))
-	_handlers["door:" + year] = _door_talk.bind(year)
+	_handlers["door:" + year] = _door_use.bind(year)
 	_prompts["door:" + year] = "UI_BUR_LOOK"
 	_nihat_only["door:" + year] = true
 
@@ -1788,11 +1794,70 @@ func _door_alcove(side: int, z: float, year: String, col: Color) -> void:
 	var stage := Node3D.new()
 	stage.position = Vector3(kx, 0.74, z)
 	stage.rotation_degrees.y = -90.0 * side
+	stage.set_meta("goz", Vector3(-side * 0.36, 0.91, 1.45))      # dioramanın çizildiği göz (kit.py yaklas E)
 	add_child(stage)
 	DoorScenes.build(year, stage)
 	if not vitrin:
 		_glow(self, Vector3(x1 - side * 0.04, 1.35, z), Vector2(0.9, 0.7), col.lerp(Color.WHITE, 0.5), Vector3(0, -90 * side, 0), 0.35)
 
+
+## Kapıya bağlanan iş (kısa bölüm gibi): yıl -> {is, hazir, istem, soz}. Kayıt yoksa kapı yalnız konuşur.
+var _kapi_isi := {}
+
+
+## yil kapısına iş bağlar: ilk E'de bugünkü söz çalar, söz bitince istem değişir, sonraki E'de is_ çağrılır.
+## is_ false dönerse söz çalar (iş bu sefer istemedi). hazir verilirse istem o true dönene dek değişmez (arkada yükleme).
+## Geçersiz is_ kaydı siler.
+func kapi_isi(yil: String, is_: Callable, hazir := Callable()) -> void:
+	if not is_.is_valid():
+		_kapi_isi.erase(yil)
+	else:
+		_kapi_isi[yil] = {"is": is_, "hazir": hazir, "istem": "UI_BUR_LEAN", "soz": false, "no": 0}
+	_istem_tazele("door:" + yil)
+
+
+## İş hazırken gösterilecek istem anahtarı ("" → sözün istemi UI_BUR_LOOK)
+func kapi_istemi(yil: String, anahtar: String) -> void:
+	if _kapi_isi.has(yil):
+		_kapi_isi[yil]["istem"] = anahtar
+		_istem_tazele("door:" + yil)
+
+
+func _kapi_hazir(yil: String) -> bool:
+	var k: Dictionary = _kapi_isi.get(yil, {})
+	if k.is_empty() or not bool(k["soz"]) or not (k["is"] as Callable).is_valid():
+		return false
+	var h: Callable = k["hazir"]
+	return not h.is_valid() or bool(h.call())
+
+
+func _istem_tazele(id: String) -> void:
+	if hud and player and visible and _active(id) and player.focus_id == id and not player.frozen:
+		hud.set_prompt.call_deferred(_prompt_text(id))
+
+
+func _door_use(year: String) -> void:
+	if _kapi_hazir(year):
+		_kapi_isi[year]["soz"] = false
+		var r: Variant = (_kapi_isi[year]["is"] as Callable).call()
+		if not (r is bool and r == false):      # işlev beklemeli (await) de olabilir: yalnız açık "false" reddir
+			return
+	if not _kapi_isi.has(year):
+		_door_talk(year)
+		return
+	# Söz (sesiyle birlikte) bitince istem işe döner; arkada yükleme sürüyorsa o da bitince
+	var no := int(_kapi_isi[year]["no"]) + 1
+	_kapi_isi[year]["no"] = no
+	await _door_talk(year)
+	if not is_inside_tree() or not _kapi_isi.has(year) or int(_kapi_isi[year]["no"]) != no:      # arada yine basıldıysa son söz bekler
+		return
+	_kapi_isi[year]["soz"] = true
+	while _kapi_isi.has(year) and bool(_kapi_isi[year]["soz"]) and not _kapi_hazir(year):
+		await get_tree().create_timer(0.25, false).timeout
+	_istem_tazele("door:" + year)
+
+
+const DOOR_SOZ := 4.5      # kapı sözünün ekranda kalma süresi
 
 ## Nihat kapıyı inceler: her yılın kendi lafları, sırayla (aynı laf art arda gelmez)
 func _door_talk(year: String) -> void:
@@ -1808,7 +1873,7 @@ func _door_talk(year: String) -> void:
 	if keys.is_empty():
 		keys.append("D3_N_DOOR")
 	Audio.sfx("wood_creak", -12.0)
-	_say(_next("door:" + year, keys), 4.5)
+	await _say(_next("door:" + year, keys), DOOR_SOZ)
 
 
 # ---------------------------------------------------------------- kostüm deposu
@@ -2050,6 +2115,11 @@ func _build_lift() -> void:
 	if Esya.acik():
 		Esya.asansor_kanadi(lift_door.get_child(0), -1.0)
 		Esya.asansor_kanadi(lift_door.get_child(1), 1.0)
+	# Kapının üstü ve iki yanı: levhanın altından ve kanat kenarından kuyunun içi görünüyordu
+	Props.box(self, Vector3(0.03, 0.31, 2.0), Vector3(x0 - 0.003, 2.76, z), C_BRASS.darkened(0.45))
+	Props.box(self, Vector3(0.05, 0.03, 2.0), Vector3(x0 + 0.004, 2.62, z), C_BRASS)
+	for yan: float in [-1.0, 1.0]:
+		Props.box(self, Vector3(0.05, 2.6, 0.06), Vector3(x0 + 0.004, 1.3, z + yan * 0.975), C_BRASS)
 	# Kat göstergesi: yıllar dönüyor (Nihat'ın kadranı); kabinin içinde de bir tane, kapının üstünde
 	_lift_engel = _govde(self, Vector3(0.1, 2.6, 1.9), Vector3(x0 - 0.05, 1.3, z))      # kapalı kapının içinden kabine giriliyordu
 	lift_dial = Props.label(self, "◀ 1453 ▶", Vector3(x0 + 0.06, COR_H - 0.7, z), 28, Color("ffb020"), Vector3(0, 90, 0), 0.8)
@@ -2061,6 +2131,14 @@ func _build_lift() -> void:
 	l.omni_range = 4.0
 	add_child(l)
 	lift_light = l
+	if AsansorKabini.hazir():
+		var kab := AsansorKabini.new()
+		kab.position = Vector3((x0 + x1) / 2, 0, z)
+		add_child(kab)
+		kab.kur()
+		lift_kabin = kab
+		lift_dial_in.visible = false      # içeride yılı pirinç kadranın ibresi gösterir
+		Props.box(self, Vector3(0.16, 0.016, 1.9), Vector3(x0 - 0.05, 0.008, z), C_BRASS)      # eşik
 	Props.interactable(self, "lift", Vector3(0.6, 2.4, 2.0), Vector3(x0 + 0.2, 1.2, z))
 	# Tarih paneli: asansörün sağında pirinç kutu; çark yılı kurar, kırmızı topuzlu kol gönderir
 	var pz := PANEL_POS.z
@@ -2084,6 +2162,9 @@ func _build_lift() -> void:
 func open_lift() -> void:
 	Audio.sfx("door_metal", -8.0)
 	lift_open = true
+	if lift_kabin:
+		lift_kabin.acik = true
+		lift_kabin.kafes(false, 0.5)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(lift_door.get_child(0), "position:z", -1.3, 0.8)
 	tw.tween_property(lift_door.get_child(1), "position:z", 1.3, 0.8)
@@ -2141,6 +2222,8 @@ func in_cabin(pl: Player) -> bool:
 func set_dial(text: String) -> void:
 	lift_dial.text = "◀ %s ▶" % text
 	lift_dial_in.text = lift_dial.text
+	if lift_kabin:
+		lift_kabin.goster(text)
 
 
 ## Kadran: yıllar akar, to'da durur. Nihat verilirse panele döner, çarkı o çevirir.
@@ -2167,7 +2250,14 @@ func lift_close(pl: Player) -> void:
 	tw.tween_property(lift_door.get_child(0), "position:z", -0.48, 0.7)
 	tw.tween_property(lift_door.get_child(1), "position:z", 0.48, 0.7)
 	Audio.sfx("door_metal", -6.0)
+	if lift_kabin:
+		lift_kabin.kafes(true, 0.7)
 	await tw.finished
+	if lift_kabin:      # kabin yola çıkar: kafesin ardından yılların katları akar, ibre onlarla döner
+		lift_kabin.acik = false
+		Audio.sfx("machine_spin", -9.0, 0.8)
+		pl.shake(0.12)
+		await lift_kabin.git(lift_dial.text.trim_prefix("◀ ").trim_suffix(" ▶"), 0.4 if GameState.autotest else 2.4)
 	lift_light.light_color = Color("7ff2ff")
 	create_tween().tween_property(lift_light, "light_energy", 3.2, 0.6)
 	Audio.sfx("machine_spin", -5.0, 1.2)
@@ -3917,13 +4007,12 @@ func _rc_gear(centre: Vector3, r: float, teeth: int, thick: float, col: Color, s
 	_spinners.append([g, Vector3.UP, speed])
 
 
-## Dünya tarihinin sarmal maketi (v0.99.101; eski "zaman nehri" masası yerine. Kullanıcı: "Einstein'ın odasındaki tarih
-## masası çok kötü, oraya daha iyi bir şey düşün"). Yuvarlak ceviz masada iki tur yükselen pirinç sarmal ray; üstünde
-## kapılardaki yirmi olayın minyatürü (DoorScenes, küçültülmüş, döngüyle oynar), her birinin önünde yılı; tepede dönen
-## dünya. Minik bir tren rayı piramitlerden bugüne gezer, 1453'teki kırmızı bantta takılıp bekler (hikâyenin anomalisi).
+## Dünya tarihinin sarmal masası (kullanıcı: "Einstein'ın odasındaki tarih masası çok kötü, oraya daha iyi bir şey düşün"):
+## oymalı ceviz masada iki tur yükselen yol, üstünde kapılardaki yirmi olayın maketi, önlerinde mine yıl levhaları, tepede
+## dönen dünya. Buharlı oyuncak tren piramitlerden geleceğe gezer, 1453'teki kırmızı bantta takılıp bekler (hikâyenin anomalisi).
+const YilMasasi := preload("res://scripts/level/yillar_masasi.gd")
+const AsansorKabini := preload("res://scripts/level/asansor_kabini.gd")
 const SPIRAL_C := Vector3(7.0, 0.0, -46.0)
-const SPIRAL_TURNS := 2.0
-var _train: Node3D
 
 
 ## Atriumun eğlencesi (v0.99.105; kullanıcı: "bu odayı daha da doldur, eğlenceli bir oda olacak"): tavanda Leonardo'nun
@@ -4155,119 +4244,16 @@ func _coil_tick(delta: float) -> void:
 			arc.rotation_degrees = Vector3(randf_range(-55, 35), randf() * 360.0, randf_range(-20, 20))
 
 
-func _sp_point(u: float) -> Vector3:
-	var ang := 0.6 - u * SPIRAL_TURNS * TAU
-	var r := lerpf(1.36, 0.42, u)
-	return SPIRAL_C + Vector3(sin(ang) * r, lerpf(1.02, 1.92, u), cos(ang) * r)
-
-
-func _sp_out(u: float) -> Vector3:
-	var ang := 0.6 - u * SPIRAL_TURNS * TAU
-	return Vector3(sin(ang), 0, cos(ang))
-
-
 func _rc_spiral() -> void:
-	var c := SPIRAL_C
-	var yeni := Atrium.acik()
-	# Yuvarlak ayak, ceviz tabla, lacivert çuha, pirinç kenar halkası. Katısı tablanın kendisi kadar: eskiden içinde kalan
-	# 1,6 m'lik kareydi, oyuncu tablanın yarım metre içine giriyor, kamera minyatürlerin üstüne biniyordu
-	_govde_sil(self, 1.6, 1.0, c)
-	if yeni:
-		Atrium.maket_masasi(self, c)
-	else:
-		Props.cyl(self, 1.2, 0.9, c + Vector3(0, 0.45, 0), C_WOOD_DARK, Vector3.ZERO, 32)
-		Props.cyl(self, 1.62, 0.07, c + Vector3(0, 0.935, 0), C_WALNUT, Vector3.ZERO, 32)
-		Props.cyl(self, 1.5, 0.006, c + Vector3(0, 0.973, 0), Color("26304e"), Vector3.ZERO, 32)
-		Props.ring(self, 1.5, 1.625, c + Vector3(0, 0.974, 0), C_BRASS)
-		# Orta sütun ve tepede dönen dünya (bugün)
-		Props.cyl(self, 0.06, 1.25, c + Vector3(0, 1.6, 0), C_BRASS, Vector3.ZERO, 10)
-	var globe := Node3D.new()
-	globe.position = c + Vector3(0, 2.38, 0)
-	globe.rotation_degrees.z = 23.0
-	add_child(globe)
-	if yeni:
-		Atrium.yerkure(globe, 0.22)
-	else:
-		Props.ball(globe, 0.2, Vector3.ZERO, Color("2a6ab0"), Vector3.ONE, 16, 0.25)
-		for k in 6:
-			var a := k * 1.05
-			Props.ball(globe, 0.07 + (k % 3) * 0.02, Vector3(sin(a) * 0.17, (k % 3 - 1) * 0.09, cos(a) * 0.17), Color("4a9a4a"), Vector3(1, 0.7, 0.35), 8)
-		Props.ring(self, 0.24, 0.27, c + Vector3(0, 2.38, 0), C_BRASS, Vector3(0, 0, 23), 0.3)
-	_spinners.append([globe, Vector3.UP, 0.35])
-	# Ray: 96 parça, iç kenarda ince pirinç korkuluk; her 12 parçada bir masaya inen ayak
-	var n := 96
-	for k in n:
-		var u0 := float(k) / n
-		var u1 := float(k + 1) / n
-		var p0 := _sp_point(u0)
-		var p1 := _sp_point(u1)
-		var d := p1 - p0
-		var m := (p0 + p1) * 0.5
-		var hl := Vector2(d.x, d.z).length()
-		var rot := Vector3(-rad_to_deg(atan2(d.y, hl)), rad_to_deg(atan2(d.x, d.z)), 0)
-		Props.box(self, Vector3(0.3, 0.025, d.length() + 0.01), m, Color("6a4a2a"), rot)
-		Props.box(self, Vector3(0.012, 0.012, d.length() + 0.01), m - _sp_out((u0 + u1) * 0.5) * 0.15 + Vector3(0, 0.03, 0), C_BRASS, rot)
-		if k % 12 == 6:
-			var h := m.y - 0.98
-			Props.cyl(self, 0.012, h, Vector3(m.x, 0.98 + h / 2.0, m.z) + _sp_out(u0) * 0.1, C_BRASS, Vector3.ZERO, 6)
-	# Duraklar: kapılardaki sahneler, küçültülmüş, yüzü dışarıya; önlerinde yıl
-	var yrs: Array = YEARS
-	var yil_lv := Atrium.Ofis.new()
-	for i in yrs.size():
-		var u := float(i) / (yrs.size() - 1) * 0.97 + 0.015
-		var pt := _sp_point(u) + _sp_out(u) * 0.06
-		var yaw := rad_to_deg(atan2(_sp_out(u).x, _sp_out(u).z))
-		var st := Node3D.new()
-		st.position = pt + Vector3(0, 0.014, 0)
-		st.rotation_degrees.y = yaw
-		st.scale = Vector3.ONE * 0.3
-		add_child(st)
-		DoorScenes.build(String(yrs[i]), st)
-		var col: Color = ERA_COLORS.get(yrs[i], Color("e8d8b0"))
-		if yeni:      # yıl, rayın dış alnına çakılı pirinç kenarlı levhada (havada duran beyaz rakamlar sahnenin önünü örtüyordu)
-			var lx := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, deg_to_rad(-14.0)), _sp_point(u) + _sp_out(u) * 0.163 + Vector3(0, -0.012, 0))
-			yil_lv.kutu(lx, Vector3(0.150, 0.050, 0.008), 0.003, C_BRASS, "parlak")
-			yil_lv.kutu(lx * Transform3D(Basis(), Vector3(0, 0, 0.0035)), Vector3(0.140, 0.040, 0.004), 0.001, Color("141a2c"))
-			Props.label(self, String(yrs[i]), lx * Vector3(0, 0, 0.0068), 10, col.lightened(0.35), Vector3(-14, yaw, 0), 0.115)
-		else:
-			Props.label(self, String(yrs[i]), pt + _sp_out(u) * 0.11 + Vector3(0, 0.03, 0), 12, col.lightened(0.3), Vector3(-25, yaw, 0), 0.2)
-		if yrs[i] == "1453":     # rayın üstünde kırmızı bant: tren burada takılır
-			Props.box(self, Vector3(0.34, 0.03, 0.035), _sp_point(u - 0.012) + Vector3(0, 0.03, 0), Color("c0262d"), Vector3(0, yaw, 0), 0.4)
-	yil_lv.kur(self)
-	# Tren: lokomotif ve iki vagon; rayın iç yarısında gider
-	_train = Node3D.new()
-	add_child(_train)
-	Props.box(_train, Vector3(0.06, 0.06, 0.13), Vector3(0, 0.05, 0), Color("b8322a"))
-	Props.cyl(_train, 0.018, 0.05, Vector3(0, 0.1, 0.04), Color("2a2a2e"), Vector3.ZERO, 8)
-	Props.box(_train, Vector3(0.065, 0.03, 0.05), Vector3(0, 0.095, -0.035), Color("2a2a2e"))
-	Props.ball(_train, 0.012, Vector3(0, 0.05, 0.068), Color("ffe8a0"), Vector3.ONE, 6, 2.0)
-	for v in 2:
-		Props.box(_train, Vector3(0.055, 0.05, 0.1), Vector3(0, 0.045, -0.15 - v * 0.12), [Color("2a5a8a"), Color("c9a24a")][v])
-	_train_at(0.0)
+	# Katısı tablanın kendisi kadar: oyuncu tablanın içine girmesin, kamera maketlerin üstüne binmesin
+	_govde_sil(self, 1.6, 1.0, SPIRAL_C)
+	if YilMasasi.hazir():
+		var masa := YilMasasi.new()
+		masa.position = SPIRAL_C
+		add_child(masa)
+		masa.kur(YEARS, GameState.autotest)
+		_spinners.append([masa.kure, Vector3.UP, 0.12])
 	_reg("bur_timeline", Vector3(3.4, 1.6, 3.4), SPIRAL_C + Vector3(0, 1.5, 0), "UI_BUR_LOOK", _rc_look.bind("bur_timeline", "BUR_TIMELINE", 2))
-	if GameState.autotest:
-		return
-	var u53 := float(yrs.find("1453")) / (yrs.size() - 1) * 0.97 + 0.015 - 0.03
-	var tw := create_tween().set_loops()
-	tw.tween_method(_train_at, 0.0, u53, 14.0)
-	tw.tween_interval(2.5)
-	tw.tween_callback(Audio.sfx.bind("stamp", -24.0, 1.4))
-	tw.tween_method(_train_at, u53, 1.0, 22.0)
-	tw.tween_interval(2.0)
-	tw.tween_method(_train_at, 1.0, 0.0, 20.0)
-	tw.tween_interval(1.5)
-
-
-func _train_at(u: float) -> void:
-	if not is_instance_valid(_train):
-		return
-	var p := _sp_point(u) - _sp_out(u) * 0.09
-	var q := _sp_point(minf(u + 0.004, 1.0)) - _sp_out(minf(u + 0.004, 1.0)) * 0.09
-	if u >= 0.996:
-		q = p + (p - (_sp_point(u - 0.004) - _sp_out(u - 0.004) * 0.09))
-	_train.position = p + Vector3(0, 0.012, 0)
-	var d := q - p
-	_train.rotation = Vector3(-atan2(d.y, Vector2(d.x, d.z).length()), atan2(d.x, d.z), 0)
 
 
 func _rc_atrium() -> void:

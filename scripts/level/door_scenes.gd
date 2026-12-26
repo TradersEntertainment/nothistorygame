@@ -12,6 +12,22 @@ const KLASOR := "res://assets/models/buro_kapi/"
 const DOSYA := {"MÖ 2560": "mo2560", "MÖ 776": "mo776", "MÖ 44": "mo44"}
 
 
+const GRUP := "kapi_sahnesi"      # kapıdaki (gerçek boy) sahneler; her birinde "yil" damgası, isteğe bağlı "goz" (sahnenin çizildiği göz noktası)
+const KapiCekim := preload("res://scripts/level/kapi_cekim.gd")
+
+
+## Kapının içine çekilme: kamera o yılın sahnesine süzülür, ekran örtülünce bitince() çağrılır. Kapı yoksa işlev hemen çağrılır, null döner.
+## Ayarlar kapi_cekim.gd AYAR tablosunda. Sonunu beklemek: var c := DoorScenes.ice_cek(…); if c: await c.bitti
+static func ice_cek(host: Node, year: String, bitince: Callable, ayar := {}) -> Node:
+	for st: Node3D in host.get_tree().get_nodes_in_group(GRUP):
+		if String(st.get_meta("yil", "")) == year:
+			return KapiCekim.kur(host, st, bitince, ayar)
+	push_warning("Kapı sahnesi yok: " + year)
+	if bitince.is_valid():
+		bitince.call()
+	return null
+
+
 static func _malzeme(yol: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(KLASOR + "kapi.gdshader")
@@ -25,7 +41,18 @@ static func build(year: String, st: Node3D) -> void:
 		push_warning("Kapı dioraması yok: " + year)
 		return
 	var kapi := st.scale.x > 0.6      # salondaki sarmalda küçültülmüş hâli durur: orada fon ve kasa yok
-	var d := (load(KLASOR + ad + ".glb") as PackedScene).instantiate() as Node3D
+	# Kapıdaki sahne oyuncunun gözüne göre derinleştirilmiş kabartmadır (kit.py yaklas); masada her yandan bakılan gerçek ölçekli maketi durur
+	var ps: PackedScene = null
+	if not kapi and ResourceLoader.exists(KLASOR + "mini_" + ad + ".glb"):
+		ps = load(KLASOR + "mini_" + ad + ".glb") as PackedScene
+		if ps:
+			ad = "mini_" + ad
+	if ps == null:
+		ps = load(KLASOR + ad + ".glb") as PackedScene
+	if ps == null:
+		push_warning("Kapı dioraması açılamadı: " + year)
+		return
+	var d := ps.instantiate() as Node3D
 	var m := _malzeme(KLASOR + ad + "_doku.jpg")
 	for n: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -44,6 +71,9 @@ static func build(year: String, st: Node3D) -> void:
 		else:
 			n.material_override = m
 	st.add_child(d)
+	if kapi:
+		st.add_to_group(GRUP)
+		st.set_meta("yil", year)
 	if kapi and ResourceLoader.exists(KLASOR + "kasa.glb"):
 		var k := (load(KLASOR + "kasa.glb") as PackedScene).instantiate() as Node3D
 		for n: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):

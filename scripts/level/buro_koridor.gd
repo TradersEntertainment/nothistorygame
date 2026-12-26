@@ -45,6 +45,12 @@ float rast(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 // kabartma profili: d < 0 içeri. Çerçeve pervazı (dış pah, düz, iç pah): eğim döner
 float pah(float d, float a, float b) { return step(a, d) * step(d, b); }
 
+// silme boğumu: a..b arasında yarım yuvarlak; eğim altta aşağı, üstte yukarı bakar
+float bogum(float t, float a, float b) { return step(a, t) * step(t, b) * mix(-1.0, 1.0, clamp((t - a) / (b - a), 0.0, 1.0)); }
+
+// fırça izi: boya yönünde uzun, enine ince çizgiler (x enine, y boyuna metre)
+float firca(vec2 p) { return texture(kagit, vec2(p.x * 2.9, p.y * 0.13)).g * 0.6 + texture(kagit, vec2(p.x * 7.3 + 0.37, p.y * 0.31)).g * 0.4 - 0.5; }
+
 void fragment() {
 	vec3 n = wn;
 	vec3 ic = wp + n * 0.06;
@@ -74,17 +80,30 @@ void fragment() {
 			nn = normalize(n - vec3(0.0, cos(t * 9.4) * 0.8, 0.0));
 			golge = 0.75 + 0.25 * smoothstep(0.0, 0.25, t);
 		} else if (y > 1.10) {                                 // duvar kâğıdı
-			renk = ust[k] * mix(vec3(1.0), vec3(0.76, 0.66, 0.56), kg.r * 0.55);
-			renk *= 0.90 + 0.18 * gr;
+			renk = ust[k] * mix(vec3(1.0), vec3(0.70, 0.58, 0.46), kg.r * 0.72);
+			// iri desenin arasında yarım ölçekli soluk ikinci desen ve ince dikey dokuma: duvar yakından boş kalmasın
+			float kg2 = texture(kagit, vec2(u / 0.24 + 0.25, -y / 0.40 + 0.25)).r * (1.0 - kg.r);
+			renk *= 1.0 - 0.13 * kg2;
+			renk *= 1.0 + 0.030 * sin(u * 1570.0) * clamp(0.0012 / max(fu, 0.00001) - 0.3, 0.0, 1.0);
+			renk *= 0.88 + 0.22 * gr;
+			renk = mix(renk, renk * vec3(0.86, 0.79, 0.66), smoothstep(0.55, 0.85, texture(kagit, vec2(u, y) * 0.071 + 0.4).g) * 0.35);      // yılların sarısı
+			nn = normalize(n + vec3(0.0, -dFdy(kg.r) / max(fy, 0.0001) * 0.0006, 0.0));
+			parlak = 0.05 + 0.10 * kg.r;
 			float ek = abs(fract(u / 0.48) - 0.5);
 			renk *= 1.0 - 0.10 * smoothstep(0.497, 0.4995, ek) * clamp(0.003 / max(fu, 0.0001), 0.0, 1.0);      // kâğıt eki
-			golge = 0.80 + 0.20 * smoothstep(1.10, 1.17, y);
+			golge = 1.0 - 0.34 * exp(-(y - 1.10) / 0.022);
 			golge *= 1.0 - 0.32 * smoothstep(BOY - 0.26, BOY - 0.17, y);
-		} else if (y > 1.00) {                                 // ceviz pervaz
+		} else if (y > 1.00) {                                 // ceviz çıta: üstte ışık tutan tabla, iri yuvarlak, oluk, ince boğum
 			float t = (y - 1.00) / 0.10;
-			renk = vec3(0.135, 0.062, 0.032) * (0.75 + 0.5 * texture(kagit, vec2(u * 0.35, y * 6.0)).g);
-			nn = normalize(n + vec3(0.0, mix(-0.9, 1.1, smoothstep(0.1, 0.9, t)), 0.0));
-			parlak = 0.5;
+			float dm = texture(kagit, vec2(u * 0.35, y * 6.0)).g * 0.6 + texture(kagit, vec2(u * 0.9 + 0.3, y * 17.0)).g * 0.4;
+			renk = mix(vec3(0.20, 0.098, 0.048), vec3(0.44, 0.235, 0.118), smoothstep(0.25, 0.75, dm));
+			float g = clamp(0.010 / max(fy, 0.0001), 0.0, 1.0);
+			float eg = bogum(t, 0.05, 0.24) * 1.1 + bogum(t, 0.32, 0.78) * 1.25 + step(0.86, t) * 1.5;
+			nn = normalize(n + vec3(0.0, mix(0.35, eg, g), 0.0));
+			float oluk = max(exp(-abs(t - 0.28) / 0.030), max(exp(-abs(t - 0.82) / 0.028), exp(-t / 0.035)));
+			renk *= 1.0 - 0.62 * oluk * g;
+			renk *= 1.0 + 0.45 * smoothstep(0.90, 0.95, t);
+			parlak = 0.85;
 		} else if (y > 0.15) {                                 // lambri: çerçeveli pano
 			float P = 0.84;
 			float pu = (fract(u / P) - 0.5) * P;
@@ -93,15 +112,21 @@ void fragment() {
 			vec2 yon = q.x > q.y ? vec2(sign(pu), 0.0) : vec2(0.0, sign(y - 0.575));
 			float e = pah(d, -0.012, 0.0) - pah(d, 0.0, 0.012) * 0.9 - pah(d, -0.052, -0.038) * 0.8 + pah(d, -0.020, -0.012) * 0.4;
 			e *= clamp(0.012 / max(uz, 0.0001), 0.0, 1.0);
-			nn = normalize(n + (tg * yon.x + vec3(0.0, yon.y, 0.0)) * e * 1.5);
-			renk = alt[k] * (0.84 + 0.28 * gr);
+			// yağlıboya: göbek ve dik kayıtlar dikine, yatay kayıtlar enine fırçalanmış; yarı parlak
+			bool enine = q.y > 0.0 && q.y > q.x;
+			float fi = firca(enine ? vec2(y, u) : vec2(u, y));
+			float yk = clamp(0.004 / max(uz, 0.0001), 0.0, 1.0);
+			nn = normalize(n + (tg * yon.x + vec3(0.0, yon.y, 0.0)) * e * 1.5 + (enine ? vec3(0.0, 1.0, 0.0) : tg) * fi * 0.34 * yk);
+			renk = alt[k] * 1.42 * (0.86 + 0.24 * gr) * (1.0 + fi * 0.42 * yk);
 			renk *= 1.0 - 0.45 * exp(-abs(d - 0.013) / 0.010) * clamp(0.010 / max(uz, 0.0001), 0.0, 1.0);
+			renk *= 1.0 - 0.30 * exp(-abs(d + 0.053) / 0.006) * clamp(0.008 / max(uz, 0.0001), 0.0, 1.0);
 			renk = mix(renk, renk * 1.25 + vec3(0.01), smoothstep(0.55, 0.9, gr) * 0.25);
-			golge = 1.0 - 0.45 * smoothstep(0.90, 1.0, y);
-			parlak = 0.28;
+			renk = mix(renk, vec3(0.13, 0.12, 0.09), 0.30 * smoothstep(0.0, 0.5, gr - y * 1.1));      // dipte ayakkabı ve paspas izi
+			golge = 1.0 - 0.58 * exp(-(1.0 - y) / 0.026) - 0.20 * exp(-(1.0 - y) / 0.10);      // çıtanın gölgesi
+			parlak = 0.62;
 		} else {                                               // süpürgelik
 			float t = y / 0.15;
-			renk = vec3(0.105, 0.050, 0.028) * (0.75 + 0.5 * texture(kagit, vec2(u * 0.35, y * 5.0)).g);
+			renk = vec3(0.235, 0.118, 0.060) * (0.75 + 0.5 * texture(kagit, vec2(u * 0.35, y * 5.0)).g);
 			nn = normalize(n + vec3(0.0, smoothstep(0.72, 0.95, t) * 1.3, 0.0));
 			golge = 0.55 + 0.45 * smoothstep(0.0, 0.35, t);
 			parlak = 0.35;
@@ -142,9 +167,10 @@ void fragment() {
 	float kz = min(ic.z - o.y, o.w - ic.z);
 	float ao = 1.0;
 	if (tur == 0) {
-		ao *= 1.0 - 0.34 * exp(-(xe ? kz : kx) / 0.30);
+		ao *= 1.0 - 0.34 * exp(-max(xe ? kz : kx, 0.0) / 0.30);
 		ao *= 1.0 - 0.36 * exp(-y / 0.26);
 		ao *= 1.0 - 0.34 * exp(-(BOY - y) / 0.42);
+		ao *= 1.0 - 0.30 * exp(-max(xe ? kz : kx, 0.0) / 0.035);      // köşede ince çizgi gölge
 	} else {
 		ao *= (1.0 - 0.42 * exp(-max(kx, 0.0) / 0.30)) * (1.0 - 0.42 * exp(-max(kz, 0.0) / 0.30));
 	}
@@ -176,7 +202,7 @@ void fragment() {
 		float dif = max(dot(nn, dv), 0.0);
 		L += g * (dif * 0.92 + 0.10) * 2.45 / (1.0 + m * m * 0.62);
 		float sp = max(dot(R, dv), 0.0);
-		S += g * (pow(sp, 90.0) * 1.3 + pow(sp, 14.0) * 0.16) * (tur == 2 ? 1.0 : 0.55);
+		S += g * (pow(sp, 90.0) * 1.3 + pow(sp, 14.0) * 0.16 + (tur == 0 ? pow(sp, 5.0) * 0.07 : 0.0)) * (tur == 2 ? 1.0 : 0.55);
 	}
 	float fr = 0.25 + 0.75 * pow(1.0 - max(dot(nn, V), 0.0), 3.0);
 	vec3 isg = isik[k];
