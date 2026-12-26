@@ -405,7 +405,7 @@ func _update_objective() -> void:
 	if phase == "free":
 		for id in UNDECIDED:
 			if not _advised.has(id):
-				hud.set_objective(tr("UI_OBJ27_TALK") % [_advised.size(), UNDECIDED.size()], galata.npcs[id])
+				hud.set_objective(tr("UI_OBJ27_OGUT") % [_advised.size(), UNDECIDED.size()], galata.npcs[id])
 				return
 	hud.set_objective("")
 
@@ -479,7 +479,7 @@ func _to_square() -> void:
 	hud.set_objective("")
 	for k in 4:                         # "Kule meydanında davul çalıyor" (davul duyulmuyordu)
 		get_tree().create_timer(0.3 + k * 0.7, false).timeout.connect(Audio.sfx.bind("drum_boom", -12.0 if k % 2 == 0 else -15.0, 0.8))
-	hud.set_objective(tr("UI_OBJ27_SQUARE"), CER + Vector3(0, 1.6, 0))
+	hud.set_objective(tr("UI_OBJ27_MEYDAN"), CER + Vector3(0, 1.6, 0))
 	if GameState.autotest:
 		await hud.say("SPK_NIHAT", "D27_N_SQUARE")
 	else:

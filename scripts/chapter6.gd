@@ -474,7 +474,7 @@ func _update_objective() -> void:
 		else:
 			parts.append(tr("UI_OBJ6A_Y") % _favors.size())
 		var market := _market_spots()
-		hud.set_objective(tr("UI_OBJ6A") % "  ·  ".join(parts), _route_spot(), 1.6, market,
+		hud.set_objective(tr("UI_OBJ6A_YOL") % "  ·  ".join(parts), _route_spot(), 1.6, market,
 			tr("UI_OBJ6A_M_MAIN") if not market.is_empty() else "")
 		return
 	# Kovalamaca her şeyden önce: Niko'yla konuşmadan izni alan oyuncu bütün kovalamacayı "Niko'yla konuş" yazısıyla,
