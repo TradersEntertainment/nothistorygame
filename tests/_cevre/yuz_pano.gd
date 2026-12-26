@@ -118,6 +118,12 @@ func _kisi(p: Node3D, ad: String, pz: PackedStringArray, acl: PackedStringArray,
 	var o := Image.create(B * pz.size() * acl.size(), B, false, Image.FORMAT_RGB8)
 	var n := 0
 	var ilk := true
+	if _a.has("sinif"):      # sınıf boyası: diş yeşil, cep mavi, dudak rulosu kırmızı, arka yüzler sarı/koyu
+		for m: ShaderMaterial in y._uzak_malz:
+			var sh := Shader.new()
+			var kd: String = m.shader.code
+			sh.code = kd.substr(0, kd.rfind("}")) + SINIF + "}"
+			m.shader = sh
 	for ac in ([acl[0]] + Array(acl)):      # ilk açı iki kez kurulur: ilk kurulumda kamera yeni gelmiştir, kişi hâlâ yerine oturuyordur
 		var gt := sk.global_transform
 		var kas: Vector3 = gt * ((sk.get_bone_global_pose(y._ki["Kas_R"]).origin + sk.get_bone_global_pose(y._ki["Kas_L"]).origin) * 0.5)
@@ -155,6 +161,19 @@ func _kisi(p: Node3D, ad: String, pz: PackedStringArray, acl: PackedStringArray,
 			n += 1
 	print("YUZPANO %d %s" % [p.get_index(), ad])
 	return o
+
+
+const SINIF := """
+	{
+		float sa = COLOR.a * 255.0;
+		vec3 sr = vec3(-1.0);
+		if (sa > 251.5 && sa < 252.5) sr = vec3(0.0, 1.0, 0.0);
+		else if (sa > 252.5 && sa < 253.5) sr = vec3(0.0, 0.2, 1.0);
+		else if (sa > 253.5 && sa < 254.5) sr = vec3(1.0, 0.0, 0.0);
+		if (!FRONT_FACING) sr = sr.x < 0.0 ? vec3(1.0, 1.0, 0.0) : sr * 0.35;
+		if (sr.x >= 0.0) { ALBEDO = vec3(0.0); EMISSION = sr; SPECULAR = 0.0; RIM = 0.0; }
+	}
+"""
 
 
 ## Pozu oyunun kendi yazıcısıyla kurar (süzgeçsiz)

@@ -14,6 +14,7 @@ func add(mmi: MultiMeshInstance3D) -> void:
 	for i in mm.instance_count:
 		base.append(mm.get_instance_transform(i))
 		ph.append(randf() * TAU)
+	mmi.set_meta("vary_base", base)      # KalabalikCanli asıl duruşu buradan okur
 	_sets.append([mmi, base, ph, fposmod(_sets.size() * 0.0618, 0.1)])
 
 
@@ -42,8 +43,9 @@ func _process(delta: float) -> void:
 			continue
 		var mm := mmi.multimesh
 		var hid: Dictionary = mmi.get_meta("hidden", {})     # WallCrowd'un gerçek askere çevirdikleri (ya da vurulanlar)
+		var canli: Dictionary = mmi.get_meta("vary_busy", {})     # KalabalikCanli'nin canlı çizdiği kopyalar
 		for i in mm.instance_count:
-			if hid.has(i):
+			if hid.has(i) or canli.has(i):
 				continue
 			var b: Transform3D = s[1][i]
 			var e: float = _t * 1.7 + float(s[2][i])

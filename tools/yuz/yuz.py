@@ -334,7 +334,17 @@ def renk_carpan(hedef, doku_rengi):
     return np.clip(lin(hedef) / np.maximum(lin(doku_rengi), 1e-4), 0, 1)
 
 
+_SUZ = {}       # son dokunun süzgeci (aynı doku kesim denemelerinde 15 kez süzülüyordu)
+
+
 def doku_filtre(tex):
+    if _SUZ.get("tex") is not tex:
+        _SUZ.clear()
+        _SUZ.update(tex=tex, f=_doku_filtre(tex))
+    return _SUZ["f"]
+
+
+def _doku_filtre(tex):
     from scipy.ndimage import uniform_filter
     t = np.asarray(tex).astype(float)
     f = np.stack([uniform_filter(t[..., c], 9) for c in range(3)], -1)
@@ -344,6 +354,16 @@ def doku_filtre(tex):
 
 
 def doku_nokta(tex, F=None):
+    import copy
+    if F is not None and F is not _SUZ.get("f"):
+        return _doku_nokta(tex, F)
+    F = doku_filtre(tex)
+    if "nokta" not in _SUZ:
+        _SUZ["nokta"] = _doku_nokta(tex, F)
+    return copy.deepcopy(_SUZ["nokta"])
+
+
+def _doku_nokta(tex, F=None):
     """Ağız içi ve diş için doku noktaları (9×9 düzgün bölge). Dönüş: dict(ic_uv, ic_renk, ic_V, ic_yedek, dis_uv, dis_renk)."""
     t = np.asarray(tex)
     f, sd = F if F is not None else doku_filtre(tex)
@@ -595,7 +615,7 @@ def kur(m, s, s3, c, tex):
     yol, temsil = yol_bul(m, kimlik, en_yakin(A[0]), en_yakin(A[2]), hedef_y, aday, koyuluk, 0.08 * ipd)
     if yol is None or len(yol) < 3:
         return None, "dudak yolu yok"
-    if len(yol) - 1 > AGIZ_SEG_EN * 2:
+    if len(yol) - 1 > int(os.environ.get("YUZ_YOL_EN", AGIZ_SEG_EN * 2)):      # sık örgülü yüzde sınır elle açılır
         return None, "dudak yolu çok uzun (%d)" % len(yol)
     yol_ilk = len(yol)
     dc = None

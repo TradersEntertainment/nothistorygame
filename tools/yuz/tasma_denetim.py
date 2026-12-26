@@ -90,7 +90,15 @@ def denetle(ad, olc, kare_dir=None, yol=None, ayrinti=False, suclu=None, secim=N
             Qa = P2 @ R.T
             vx = (Qa[:, 0] - q[0]) / ol; vy = (Qa[:, 1] - q[1] - 0.3 * ipd) / ol
             tx = vx[m["I"]]; ty = vy[m["I"]]
-            tri = np.nonzero((tx.max(1) > -1.05) & (tx.min(1) < 1.05) & (ty.max(1) > -1.05) & (ty.min(1) < 1.05))[0]
+            # hız: yalnız perde/diş/kapağın kapladığı kutuya (+3 piksel) giren üçgenler; ötesindeki piksel sonucu değiştirmez
+            py_ = 6.0 / BOY; oz_ = sinif > 0
+            if not oz_.any():
+                continue
+            if kare_dir is not None:
+                oz_ = np.ones_like(oz_)      # kare istenirse bütün yüz çizilir
+            kx0 = max(tx[oz_].min() - py_, -1.05); kx1 = min(tx[oz_].max() + py_, 1.05)
+            ky0 = max(ty[oz_].min() - py_, -1.05); ky1 = min(ty[oz_].max() + py_, 1.05)
+            tri = np.nonzero((tx.max(1) > kx0) & (tx.min(1) < kx1) & (ty.max(1) > ky0) & (ty.min(1) < ky1))[0]
             Is = m["I"][tri]; sn = sinif[tri]
             _, tid, _ = cizdoku(P2, Is, m["UV"], np.zeros((2, 2, 3), np.uint8), R, (q[0], q[1] + 0.3 * ipd), ol, boy=BOY, isik=False)
             dolu = tid >= 0

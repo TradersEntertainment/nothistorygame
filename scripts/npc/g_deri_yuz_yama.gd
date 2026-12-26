@@ -8,6 +8,8 @@ const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 const DUGUM := "Agiz35"
 ## Şekil sıraları (Veri.SIRA ile aynı; tests/_agiz35/sinama.gd denetler)
+## Dudağın tonu (doğrusal çarpan). Fatih: sıcak çadır ışığında alt dudak yanaktan çok kırmızı kalıyor, dışarı çıkmış dil gibi okunuyordu
+const DUDAK_TON := {"fatih": Vector3(0.80, 0.95, 0.90)}
 enum { M_, F_, A_, E_, I_, O_, U_, S_, SH_, T_, GUL_, UZ_, DUD_, YK_ }
 
 const KOD := """shader_type spatial;
@@ -26,6 +28,7 @@ uniform float uzak = 0.0;
 uniform float gunduz = 0.0;
 uniform vec3 uzak_dudak = vec3(0.95, 0.83, 0.81);
 uniform float ic_isik = 0.72;
+uniform vec3 dudak_ton = vec3(1.0);      // kişiye özel dudak tonu (DUDAK_TON)
 #ifdef IS_PI
 // G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş ve dil de ten gibi aydınlanır (gölge dolgusu, ışığın yumuşak
 // yayılması, ıslak parıltı); kumaş sayılınca gök ışığında gri-mavi kalıyordu. Koyu boşluk ten sayılmaz: gölge dolgusu
@@ -55,7 +58,7 @@ void fragment() {
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
-	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.88, 0.80, 0.81), gun), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
+	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.88, 0.80, 0.81), gun), uzak) * dudak_ton, clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta ağız içi, loş sahnede tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez).
 	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
@@ -114,6 +117,9 @@ static func malzeme(bm: BaseMaterial3D) -> ShaderMaterial:
 	sm.shader = _sh
 	sm.set_shader_parameter("albedo", bm.albedo_color)
 	sm.set_shader_parameter("texture_albedo", bm.albedo_texture)
+	var kim := bm.albedo_texture.resource_path.get_file().split("_agiz35")[0] if bm.albedo_texture != null else ""
+	if DUDAK_TON.has(kim):
+		sm.set_shader_parameter("dudak_ton", DUDAK_TON[kim])
 	sm.set_shader_parameter("specular", bm.metallic_specular)
 	sm.set_shader_parameter("roughness", bm.roughness)
 	sm.set_shader_parameter("rim", bm.rim if bm.rim_enabled else 0.0)

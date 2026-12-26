@@ -123,6 +123,7 @@ func _wake(i: int) -> void:
 		if is_instance_valid(mmi):
 			if not st.has("saved"):
 				st["saved"] = []
+			Crowd.KalabalikCanli.birak(mmi, int(ref[1]))
 			(st["saved"] as Array).append([mmi, int(ref[1]), mmi.multimesh.get_instance_transform(int(ref[1]))])
 			mmi.multimesh.set_instance_transform(int(ref[1]), HIDDEN)
 			_kutu(mmi, int(ref[1]), false)

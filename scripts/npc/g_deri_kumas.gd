@@ -25,6 +25,11 @@ const ISARET := 240.0
 const KAT := 10000.0           # konum anahtarı: 0,1 mm
 const KAY := 100000.0          # köşe kayması: 0,01 mm
 
+## Sınıfın köşe alfası. 252-254 yüzün etiketleridir (diş, ağız içi, dudak: tools/yuz/agiz3.py): 12-14. sınıflar 237-239'a yazılır
+static func isaret(sinif: int) -> float:
+	return ISARET + sinif - (15.0 if sinif >= 12 else 0.0)
+
+
 static var _katalog := {}
 static var _okundu := false
 
@@ -182,7 +187,7 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int, ilk
 		var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 		for k in v.size():
 			if dug[k] >= 0 and is_[dug[k]] > 0 and cl[k].a > 0.999:
-				cl[k].a = (ISARET + is_[dug[k]] - 1) / 255.0
+				cl[k].a = isaret(is_[dug[k]] - 1) / 255.0
 		arr[Mesh.ARRAY_COLOR] = cl
 	var na := int(d["na"])
 	var at := {}

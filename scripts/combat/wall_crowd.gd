@@ -61,6 +61,7 @@ func _convert(scene: Node3D, box: AABB, side: String, cap: int, avoid: Array) ->
 		if str(spec.get("side", "O")) != side or str(spec.get("pose", "")) in ["dead", "sit", "crouch"]:
 			continue
 		var mm := mmi.multimesh
+		Crowd.KalabalikCanli.birak(mmi)
 		for i in mm.instance_count:
 			var lx := mm.get_instance_transform(i)
 			if lx.basis.get_scale().x < 0.1:

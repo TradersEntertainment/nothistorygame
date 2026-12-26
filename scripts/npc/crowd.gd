@@ -148,7 +148,7 @@ static func _cache_path(key: String) -> String:
 			parts += _ozet(f)
 		parts += GDeriPisir.tuz()
 		if not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
-			for f in ["g_deri", "g_deri_esleme", "g_deri_kadro_1453", "g_deri_pisir", "kavrama", "g_ayak"]:
+			for f in ["g_deri", "g_deri_esleme", "g_deri_kadro_1453", "g_deri_pisir", "kavrama", "g_ayak", "konus_govde"]:
 				parts += _ozet("res://scripts/npc/%s.gd" % f)
 		_salt = parts.md5_text()
 	return CACHE_DIR.path_join((key + _salt).md5_text() + ".res")
@@ -443,6 +443,7 @@ static func place(parent: Node3D, items: Array, far := true, solid := false, hav
 			_uzak_ekle(uzak, near, spec, xs)
 	if far and not (havuz is Dictionary):
 		out.append_array(uzak_kur(parent, uzak))
+	KalabalikCanli.ekle(out)      # kameraya yakın, boşta duran kopyalar canlı figüre döner (küme "crowd_donuk" işaretliyse donuk kalır)
 	return out
 
 
@@ -518,7 +519,6 @@ static func byz(i: int, arm := "spear", coat := Color(0, 0, 0, 0)) -> Dictionary
 ## opts: "emotes" (Array), "every" (Vector2: canlı jest aralığı sn), "turn" (0,25 rad), "max_mm".
 ## Örnek: Crowd.idle_vary(kuyruktakiler); Crowd.idle_vary(Crowd.place(self, sira), {"turn": 0.3})
 static func idle_vary(people: Array, opts := {}) -> void:
-	KalabalikCanli.ekle(people)      # kameraya yakın donuk kopyalar canlı figüre döner (CROWDCANLI0=1: kapalı)
 	for w in people:
 		if w is MultiMeshInstance3D:
 			var mmi := w as MultiMeshInstance3D

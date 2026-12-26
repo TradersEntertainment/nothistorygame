@@ -513,6 +513,8 @@ const KOSE := """	{
 		vec4 is_v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 		POSITION = PROJECTION_MATRIX * is_v;
 		float is_a = floor(COLOR.a * 255.0 + 0.5);
+		// 252-254 ağız etiketleridir (diş, ağız içi cebi, dudak rulosu): bacak sayılınca dişler 35 cm geriye düşüyor, açık ağızda kapkara delik kalıyordu. Bacağın 252-254 sınıfı 237-239 ile yazılır (g_deri_kumas.gd isaret)
+		is_a = is_a >= 237.0 && is_a < 240.0 ? is_a + 15.0 : (is_a > 251.5 ? 0.0 : is_a);
 		if (is_a >= 240.0 && is_a <= 254.0 && PROJECTION_MATRIX[3][3] < 0.5) {
 			float is_d = length(MODEL_MATRIX[2].xyz) / max(length(MODEL_MATRIX[0].xyz), 0.0001) - 1.0;      // zeminin köke göre yüksekliği (g_deri_kumas.gd _yer_yaz)
 			float is_h = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y - (abs(is_d) < 0.0026 ? is_d * 500.0 : 0.0);
@@ -524,13 +526,21 @@ const KOSE := """	{
 			vec4 is_u = PROJECTION_MATRIX * vec4(is_v.xyz + is_b * is_g, 1.0);
 			POSITION.z = is_u.z / is_u.w * POSITION.w;
 		}
+#ifdef IS_AGIZ_GERI
+		// Açık ağızda üst dişlerin dışındaki ağız parçaları (g_deri_yuz.gd agiz_geri) dişlerin gerisinde sınanır: köşeye doğru kıvrılan diş yayını örtüyor, ortada iki diş kalıyordu
+		float is_p = IS_AGIZ_GERI(floor(COLOR.a * 255.0 + 0.5), (INV_VIEW_MATRIX * vec4(is_v.xyz, 1.0)).xyz);
+		if (is_p > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
+			vec4 is_u = PROJECTION_MATRIX * vec4(is_v.xyz + normalize(is_v.xyz) * is_p, 1.0);
+			POSITION.z = is_u.z / is_u.w * POSITION.w;
+		}
+#endif
 	}
 """
 
 
 ## El köşelerinin karartması (GDeri EL_TON 0,78/0,72/0,68) yanan çizgi film ışığına göreydi ("güneşte eldiven gibi beyaz"); ışık
 ## artık yakmıyor, aynı pay eli yüzden koyu ve kızıl gösteriyordu: tende çoğu geri alınır
-const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck, isg_ao.y > 0.95) * min(isg_ao.y * 1.2, 1.0);\n		ALBEDO = mix(ALBEDO, is_ck, 0.75 * isg_ten);\n"
+const EL := "		vec3 is_ck = min(ALBEDO / clamp(COLOR.rgb, vec3(0.6), vec3(1.0)), vec3(1.0));\n		isg_ten = is_tenmi(is_ck, isg_ao.y > 0.95) * min(isg_ao.y * 1.2, 1.0);\n		ALBEDO = mix(ALBEDO, is_ck, 0.75 * isg_ten);\n#ifdef IS_AGIZ_DUDAK\n		is_ck = mix(is_ck, agiz_srt_al, IS_AGIZ_DUDAK);\n		isg_ten = mix(isg_ten, 1.0, IS_AGIZ_DUDAK);\n		ALBEDO = mix(ALBEDO, agiz_srt_al, IS_AGIZ_DUDAK);\n#endif\n"
 
 ## fragment() sonu: ortam (IRRADIANCE), gök yansıması, geçiş işareti (RADIANCE) ve light()'a gidecek taban rengi
 ## su: düzgün yüzey (pürüz < 0,35): göğün kendi yansıması motordan gelir (dalga ışıltısı), yalnız geçiş işareti eklenir
@@ -541,7 +551,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		s = s.replace("		vec3 is_a =", "		ALBEDO = mix(vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), ALBEDO, 0.72) * 0.6;\n		vec3 is_a =")
 	if kisi:
 		# Ten mi kumaş mı: dokunun kendi renginden (sıcak, orta doygun, açık); yumuşak geçişli
-		s += "		ROUGHNESS = mix(max(is_kisi, 0.86), 0.5, isg_ten);\n		SPECULAR = mix(0.18, 0.42, isg_ten);\n"
+		s += "		ROUGHNESS = mix(max(is_kisi, 0.86), 0.5, isg_ten);\n		SPECULAR = mix(0.18, 0.42, isg_ten);\n#ifdef IS_AGIZ_DUDAK\n		ROUGHNESS = mix(ROUGHNESS, 0.96, min(1.0, 2.0 * IS_AGIZ_DUDAK));      // dudak şeridinde gök/güneş parıltısı morumsu beyaz bant oluyordu\n#endif\n"
 	if kisi:
 		s += "		vec3 is_e = mix(is_zem.w > 0.0 ? is_zem.rgb * (is_zem.w * dot(is_alt.rgb, vec3(0.2126, 0.7152, 0.0722))) : is_alt.rgb, is_ust.rgb, 0.5 + 0.5 * is_ny);\n"
 	else:
@@ -552,9 +562,14 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
 		s += "		is_e *= is_ust.w * mix(vec3(1.0), is_tendolgu(is_ck), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
-		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.4, 0.47, 0.5), isg_ten));\n"
+		# Açık ağzın dudak şeridi ve içi: köşe gölgesi kapalı ağızda ölçülmüştür (≈ 0), açılınca geçmez (dudak kara halka kalıyordu)
+		s += "		float is_kg = isg_ao.x;\n#ifdef IS_AGIZ_DUDAK\n		is_kg = mix(is_kg, 0.92, clamp(IS_AGIZ_DUDAK + 0.6 * IS_AGIZ_IC, 0.0, 1.0));\n#endif\n"
+		s += "		is_e *= pow(vec3(is_kg), mix(vec3(1.0), vec3(0.4, 0.47, 0.5), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
+	if kisi:
+		# Ağız içi göğü görmez: mavi ortam ışığı koyu kırmızı içi gri-mora çeviriyordu (yalnız IS_AGIZ_IC tanımlayan yüz gölgelendiricisi)
+		s += "#ifdef IS_AGIZ_IC\n		is_e = mix(is_e, vec3(dot(is_e, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.16, 0.97, 0.88), clamp(IS_AGIZ_IC + 0.85 * IS_AGIZ_DUDAK, 0.0, 1.0));\n		is_y *= 1.0 - IS_AGIZ_IC;\n#endif\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
 	if su:
 		s += "		RADIANCE = vec4(is_y + 0.004, 0.02);\n"
@@ -576,7 +591,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		# Lamba ve meşale yakındadır: dar sarmal, güçlü pay; kişinin bir yanı ışığa döner, öbürü loş kalır (geniş sarmalda düz duruyordu)
 		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.6 / (1.0 + 1.7 * dot(e, vec3(0.2126, 0.7152, 0.0722))); }\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
-		s += "	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
+		s += "#ifdef IS_AGIZ_DUDAK\n	e *= mix(1.0, mix(isg_ao.x, 0.92, agiz_dud), LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n#else\n	e *= mix(1.0, isg_ao.x, LIGHT_IS_DIRECTIONAL ? 0.25 : 0.6);\n#endif\n"      # gölgesiz lamba kıvrımın içine de vuruyordu
 	else:
 		s += "	if (!LIGHT_IS_DIRECTIONAL) e = is_doy(e);\n"
 		s += "	float d = max(mix(dot(NORMAL, LIGHT), dot(NORMAL, LIGHT) * 0.6 + 0.4, isg_yp), 0.0);\n"

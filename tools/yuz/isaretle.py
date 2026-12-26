@@ -104,6 +104,12 @@ def yon(m):
     return 1.0 if ON[0][2] > 0 else -1.0
 
 
+def oyun_ipd(ad):
+    """olcu.json'da kaydı olmayan model: oyundaki ölçüsü (g_deri_yuz_veri.gd)"""
+    from agiz_pano import veri
+    return float(veri()[ad]["ipd"])
+
+
 def sayfa(cik, adlar):
     from PIL import Image, ImageDraw
     olc = json.load(open(OLCU, encoding="utf8"))
@@ -112,7 +118,7 @@ def sayfa(cik, adlar):
     for s in range(0, len(adlar), C * R // 2):
         o = Image.new("RGB", (C * (BY + 4), R * (BY + 4))); d = ImageDraw.Draw(o)
         for i, ad in enumerate(adlar[s:s + C * R // 2]):
-            m = yukle(ad); r = olc[ad]; tex = doku(m)
+            m = yukle(ad); r = olc.get(ad) or {"ipd": oyun_ipd(ad)}; tex = doku(m)
             for t, (mer, ol) in enumerate(cerceve(ad, m, r)):
                 j = i * 2 + t; x, y = (j % C) * (BY + 4), (j // C) * (BY + 4)
                 img, q = ciz(m, mer, ol, BY, tex); o.paste(Image.fromarray(img[0]), (x, y))

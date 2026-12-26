@@ -158,6 +158,7 @@ var cene_a := 0.8
 ## Ağız kesimi panoda bozuk çıkan model (g_deri_yuz_veri.gd kis): düzelene dek konuşma açıklığı bu payla kısılır. YUZ_KIS0=1 kapatır
 var agiz_kis := 1.0
 static var KIS := not OS.has_environment("YUZ_KIS0")
+var v_dudak: Array = []          # kapalı dudağın rengi (doğrusal r, g, b)
 ## G33b: açık ağızda gülümseme köşesi (perde taşan modelde < 1; tools/agiz/kose_sinir.py)
 var kose_g := 1.0
 ## G33b: O/U köşe içe öteleme çarpanı (ağız yarı genişliği / 0,40 ipd; g_deri_yuz_veri.gd yuvarlak_k)
@@ -225,6 +226,7 @@ func kur(gd) -> bool:
 	kose_e = float(v.get("kose_e", 1.0))
 	cene_a = float(v.get("cene_a", 0.8))
 	agiz_kis = float(v.get("kis", 1.0)) if KIS else 1.0
+	v_dudak = v.get("dudak", [])
 	kose_g = float(v.get("kose_g", 1.0))
 	yuvarlak_k = float(v.get("yuvarlak_k", 1.0))
 	var ko: Vector3 = POZ["agiz_o"]["Agiz"]["t"]
@@ -1108,7 +1110,7 @@ const UZAK_IC_K := 1.0          # rulo (alfa 254) çarpanı (tam uzaklıkta)
 ## dişten → koyu ortaya → dudak içine kademeli okunur, kara/kızıl leke değil. Ölçü (donmuş kare 2,25 m, ACIK en koyu %20):
 ## hikmet (92,40,29) G/R ,43 → (118,61,41) ,52 (a1), tolga14 (94,38,29) ,41 → (129,65,42) ,50, O (47,20,18) → (67,33,25);
 ## nihat3 bıyık altında O halkası bıyıktan ayrılıyor (r3/tani nih2 c-ailesi). Yakın yol (≤ UZAK_KONT_BAS) değişmez.
-const UZAK_IC_RENK := Vector3(0.085, 0.055, 0.05)   # iç hedef rengi (doğrusal; tam uzaklıkta × UZAK_IC_ISIK ışıma)
+const UZAK_IC_RENK := Vector3(0.09, 0.042, 0.036)   # iç hedef rengi (doğrusal; tam uzaklıkta × UZAK_IC_ISIK ışıma)
 ## Ölçü 3 (hedef renge karışım, ışımasız): açık ağız en koyusu (61,4,0) → (55,0,0); ışımayla (48,0,0): uzaktan görünen
 ## en koyu yer CEP değil RULONUN İÇ SIRALARI (alfa 254, koyu doygun kırmızı, ışığa dönük değil). Hedef renk (karışım +
 ## × UZAK_IC_ISIK ışıma) cep ve rulonun bakana dönük olmayan yüzlerine (görünüm uzayı normal z < 0,3…0,7) verilir;
@@ -1131,8 +1133,8 @@ const UZAK_IC_RENK := Vector3(0.085, 0.055, 0.05)   # iç hedef rengi (doğrusal
 const UZAK_IC_ISIK := 2.0
 const UZAK_IC_SON := 2.0
 const UZAK_IC_AL := 1.0
-const UZAK_IC_DIL := Vector3(0.26, 0.14, 0.12)
-const UZAK_IC_KENAR := Vector3(0.20, 0.12, 0.10)
+const UZAK_IC_DIL := Vector3(0.26, 0.11, 0.095)
+const UZAK_IC_KENAR := Vector3(0.20, 0.10, 0.085)
 const UZAK_IC_KB := 0.12
 const UZAK_IC_DY := Vector2(0.15, 0.55)
 const UZAK_DIS_K := 1.25        # diş
@@ -1173,21 +1175,25 @@ const DIS_KOSE := 0.25
 ## G33g tur 3 ağız düzlemi terimleri (gölgelendirici (1)–(3)): ağız içinden görünen arka yüzün rengi (doğrusal albedo; cebin
 ## derin sırası ≈ sRGB (43, 20, 19) ile aynı ton), rulonun bakana dönük olmayan yüzünün çarpanı, diş parlaklığı ve üst
 ## dudak altı gölgesi
-const ARKA_RENK := Vector3(0.035, 0.017, 0.015)
+const ARKA_RENK := Vector3(0.055, 0.011, 0.008)
 const RULO_K := 0.7
 ## ağız içi: sahne ışığı payı, derinlikle ışıma (ön → arka; albedo çarpanı)
 const IC_ISIK_K := 0.14
 const IC_ON := 0.75
 const IC_ARKA := 0.14
-const DIS_PARLAK := 0.78
-const DIS_UST_K := 0.62
-const DIS_ALT_K := 0.32
+const DIS_PARLAK := 0.95
+const DIS_UST_K := 0.78
+const DIS_ALT_K := 0.5
+## açık ağızda dudağın iç duvarının derinlik payı (ipd; isik.gd KOSE IS_AGIZ_GERI): diş yayı köşelere dek görünür
+const DIS_ONE := 0.3
+## diş yayı ağzın yarı eninin 0,58'ine kadar kuruludur: açık ağızda ortada "iki diş" kalıyordu; ağız açıldıkça bu çarpanla yana açılır
+const DIS_EN := 1.42
 ## G33h dudak kenarı (rulonun ön yüzü): normal yönlendirme payı, ışıma (albedo payı), alt dudak parlaklığı
 const DUDAK_N := 0.85
 const DUDAK_ISIMA := 0.07
 const DUDAK_PARLAK := 0.95
 ## G33h ağızdan görünen dil sırtı (doğrusal renk, ışıma payı) ve görünme açıklığı (ipd: dudak kenarları arası)
-const DIL_RENK := Vector3(0.46, 0.20, 0.18)
+const DIL_RENK := Vector3(0.46, 0.17, 0.15)
 const DIL_ISIK := 0.85
 ## G33h dudağın iç yanı (rulonun düzleme yakın arka yüzü) rengi ve payı; deri üzerinde dudak hacmi ışık/gölgesi payı
 const DUDAK_IC_RENK := Vector3(0.24, 0.10, 0.09)
@@ -1198,8 +1204,9 @@ const DIL_ACIK := Vector2(0.06, 0.22)
 ## ağız içi derinlik renk yolu (dudak içi → derin; doğrusal albedo) ve payı
 const DUDAK_DOYUM := 0.5
 const DUDAK_UST_N := 0.25
-const IC_YAKIN := Vector3(0.16, 0.088, 0.078)
-const IC_DERIN := Vector3(0.045, 0.026, 0.023)
+## Yeni ışıkta (G36) R/G 1,8 gri-mor okunuyordu (sRGB 74, 53, 52); yamalı yüzlerin ağız içiyle aynı koyu kırmızı (106, 43, 35)
+const IC_YAKIN := Vector3(0.21, 0.042, 0.032)
+const IC_DERIN := Vector3(0.075, 0.015, 0.011)
 const IC_BOYA := 0.9
 ## ışımanın ön → arka geçişinin derinliği (ağız yarı boyu birimi; tur 1: 1 — ölçü r2/poz/tolga_h2: A'da görünen iç yüzlerin
 ## derinliği 0,6–1,0: hepsi "derin" sayılıp kararıyordu)
@@ -1219,7 +1226,7 @@ const IC_DERINLIK := 1.8
 ## içte G/B tabana düşüp yalnız R kalıyor → saf kızıl. İç renk yolu R/G ≈ 1,8 (yakın 0,16/0,088, derin 0,045/0,026), dil,
 ## dudak içi ve gırtlak R/G 2,1–2,4: G/B ezilme eşiğinin üstünde, koyu kahve-bordo okunur. Hikmet dişleri DIS_SICAK (1, 0,92, 0,80) ile zeytin-kahve: (1, 0,95, 0,86), parıltı × 0,6.)
 const IC_YAN := Vector2(0.45, 0.95)
-const DIS_SICAK := Vector3(1.0, 0.95, 0.86)
+const DIS_SICAK := Vector3(1.0, 0.98, 0.94)
 ## G33h tur 3: iç yolu sahne ışığı payı 0,28 → 0,14, ışıma ön/arka 0,55/0,06 → 0,75/0,08 (r3/poz *_t6: 12b'nin sıcak
 ## ışığında iç hâlâ kızıl, ışıma payıyla renk ışıktan bağımsız); dil sırtı ve gırtlak (ışın yolu) albedosu sahne ışığını
 ## 0,5 payla alıyordu (İmparator A'da açıklığın alt yarısı parlak kızıl dil): 0,25. t7'de Nihat'ın (10a, loş) içi kara-kahve:
@@ -1248,12 +1255,18 @@ uniform vec3 agiz_y = vec3(0.0);
 uniform float agiz_uzak_bas = 1.3;
 uniform float agiz_uzak_son = 3.2;
 uniform float agiz_ic_k = 0.42;
-uniform vec3 agiz_ic_renk = vec3(0.17, 0.075, 0.06);
+uniform float agiz_dis_pay = 0.0;
+uniform float agiz_dis_en = 1.0;
+#define IS_AGIZ_GERI(is_ka, is_dny) agiz_geri(is_ka, is_dny)
+#define IS_AGIZ_IC agiz_ic_m
+#define IS_AGIZ_DUDAK agiz_srt
+varying float agiz_dud;      // dudak şeridi payı, light() için
+uniform vec3 agiz_ic_renk = vec3(0.17, 0.056, 0.046);
 uniform float agiz_ic_uzak_isik = 0.6;
 uniform float agiz_ic_uzak_al = 1.0;
 uniform float agiz_ic_uzak_son = 3.2;
-uniform vec3 agiz_ic_uzak_dil = vec3(0.15, 0.065, 0.058);
-uniform vec3 agiz_ic_uzak_kenar = vec3(0.09, 0.05, 0.045);
+uniform vec3 agiz_ic_uzak_dil = vec3(0.16, 0.056, 0.048);
+uniform vec3 agiz_ic_uzak_kenar = vec3(0.09, 0.034, 0.029);
 uniform float agiz_ic_uzak_kb = 0.12;
 uniform vec2 agiz_ic_uzak_dy = vec2(0.15, 0.55);
 uniform float agiz_ic_uzak_n = 1.0;
@@ -1279,6 +1292,15 @@ uniform float agiz_dis_ust_k = 0.62;
 uniform float agiz_dis_alt_k = 0.5;
 uniform vec2 agiz_kes = vec2(0.0);
 uniform float agiz_dil_ac = 0.0;
+// kapalı dudağın rengi (doğrusal; g_deri_yuz_veri.gd dudak ← tools/yuz/dudak_renk.py): açık ağızda dudak şeridi bununla boyanır
+uniform vec3 agiz_dudak_renk = vec3(0.36, 0.17, 0.13);
+
+// köşenin derinlik payı: dudak şeridi, cep ve ALT dişler geri; üst dişler yerinde (birbirlerine göre sıraları bozulmaz)
+float agiz_geri(float ka, vec3 dny) {
+	if (agiz_dis_pay <= 0.0 || ka < 251.5 || ka > 254.5) return 0.0;
+	if (ka > 252.5) return agiz_dis_pay;
+	return dot(dny - agiz_m, agiz_y) < 0.5 * (agiz_kes.x + agiz_kes.y) * dot(agiz_y, agiz_y) ? agiz_dis_pay : 0.0;
+}
 uniform float agiz_ipd = 0.0;
 uniform vec3 agiz_dudak_ic_renk = vec3(0.30, 0.10, 0.09);
 uniform float agiz_dudak_ic = 0.0;
@@ -1308,6 +1330,11 @@ varying float g33h_etk;
 void vertex() {
 	float g33h_va = COLOR.a * 255.0;
 	g33h_etk = (g33h_va > 251.5 && g33h_va < 254.5) ? 1.0 : 0.0;
+	if (agiz_dis_en > 1.0 && g33h_etk > 0.5 && g33h_va < 252.5 && dot(agiz_x, agiz_x) > 1e-12) {
+		vec3 dis_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		dis_w += agiz_x * (clamp(dot(dis_w - agiz_m, agiz_x) / dot(agiz_x, agiz_x), -1.0, 1.0) * (agiz_dis_en - 1.0));
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(dis_w, 1.0)).xyz;
+	}
 }
 
 void fragment() {
@@ -1337,6 +1364,9 @@ void fragment() {
 	// G33g tur 3 (kör inceleme: "açıklık kırmızı çerçeveli delik / sakala yapıştırılmış çıkartma", "kenarda çizilmiş koyu
 	// kontur", "dişler çok beyaz parlak şerit"): ağız düzlemi (agiz_m merkez, agiz_x / agiz_y yarı eksen, agiz_n ön; kişi
 	// başına, çizimden hemen önce yazılır)
+	float agiz_ic_m = 0.0;    // isik.gd IS_AGIZ_IC
+	float agiz_srt = 0.0;     // dudak şeridi payı ve rengi (isik.gd IS_AGIZ_DUDAK: köşe gölgesi ve ten ayrımı bu renge göre)
+	vec3 agiz_srt_al = ALBEDO;
 	float g33r_arka = 0.0;    // agizR: ağızdan görünen arka yüz payı (aşağıda uzak iç maskesi)
 	bool g33h_var = dot(agiz_n, agiz_n) > 0.5 && dot(agiz_x, agiz_x) > 1e-12;
 	if (g33h_var) {
@@ -1493,6 +1523,37 @@ void fragment() {
 			ALBEDO *= mix(1.0, agiz_dis_parlak * g33h_dk, g33f_dis);
 		}
 	}
+	// DUDAK ŞERİDİ: açıklığın kenarı (bakış ışınının ağız düzlemini kestiği yer; mercek yaklaşımı) kapalı dudağın renginde, sahne
+	// ışığıyla; içeri doğru yumuşayarak koyu kırmızıya döner. Önceden şerit ağız içi rengindeydi: açılan ağızda kara-mor halka
+	if (g33h_var && agiz_ipd > 0.0 && agiz_kes.x - agiz_kes.y > 0.02 && max(g33f_ic, g33r_arka) > 0.0) {
+		vec3 srt_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 srt_c = INV_VIEW_MATRIX[3].xyz;
+		vec3 srt_d = srt_w - srt_c;
+		float srt_dn = dot(srt_d, agiz_n);
+		vec3 srt_q = (srt_dn < -1e-6 ? srt_c + srt_d * (dot(agiz_m - srt_c, agiz_n) / srt_dn) : srt_w) - agiz_m;
+		float srt_yy = max(dot(agiz_y, agiz_y), 1e-12);
+		float srt_u = dot(srt_q, agiz_x) / max(dot(agiz_x, agiz_x), 1e-12) / 0.87;
+		float srt_v = dot(srt_q, agiz_y) / srt_yy;
+		float srt_mer = 1.0 - srt_u * srt_u;
+		float srt_ly = sqrt(srt_yy) / agiz_ipd;
+		float srt_boy = (agiz_kes.x - agiz_kes.y) * srt_ly;
+		// agiz_kes içe kıvrılan şeridin tepesidir; deri kenarı ≈ 0,05 ipd dışında. Tam renk deri kenarında, tepenin az içinde biter
+		float srt_ga = min(0.045, 0.2 * srt_boy);
+		float srt_gu = min(0.02, 0.1 * srt_boy);
+		float srt_alt = 1.0 - smoothstep(-0.045, srt_ga, (srt_v - agiz_kes.y * srt_mer) * srt_ly);
+		float srt_ust = 1.0 - smoothstep(-0.045, srt_gu, (agiz_kes.x * srt_mer - srt_v) * srt_ly);
+		agiz_srt = max(srt_alt, srt_ust) * max(g33f_ic, g33r_arka);
+		vec3 srt_n = normalize((VIEW_MATRIX * vec4(agiz_n, 0.0)).xyz);
+		vec3 srt_y = normalize((VIEW_MATRIX * vec4(agiz_y, 0.0)).xyz);
+		// içeri döndükçe hem kızarır hem koyulaşır (iki rengin düz karışımı gri bir ara ton veriyordu)
+		agiz_srt_al = agiz_dudak_renk * albedo.rgb * mix(vec3(0.60, 0.42, 0.40), vec3(0.96, 0.94, 0.94), smoothstep(0.25, 0.95, srt_alt));   // üst dudağın altı hep gölgede
+		agiz_srt_al = mix(vec3(dot(agiz_srt_al, vec3(0.2126, 0.7152, 0.0722))), agiz_srt_al, 0.82);
+		ALBEDO = mix(ALBEDO, agiz_srt_al, agiz_srt);
+		EMISSION *= 1.0 - agiz_srt;
+		NORMAL = normalize(mix(NORMAL, normalize(srt_n * 0.85 + srt_y * mix(-0.2, 0.2, srt_alt)), agiz_srt));
+	}
+	agiz_dud = agiz_srt;
+	agiz_ic_m = clamp(max(g33f_ic, g33r_arka) * (1.0 - agiz_srt) + 0.7 * g33f_dis, 0.0, 1.0);
 	EMISSION += ALBEDO * (agiz_ic_isik * g33f_ic) + ALBEDO * agiz_dis_sicak * (agiz_dis_isik * g33f_dis);
 	SPECULAR *= 1.0 - 0.4 * g33f_dis;
 	ALBEDO *= mix(vec3(1.0), agiz_dis_sicak, g33f_dis);
@@ -1513,7 +1574,7 @@ void fragment() {
 		// agizR: BÜTÜN iç (cep; rulonun bakana dönük olmayan ön yüzleri; rulonun ve ağızdan görünen başın arka yüzleri) ayrı
 		// kısa rampayla tek renge YERİNE geçer (yakın yolun ışıması üstüne eklenmez: kızıl leke); parıltı/yansıma yok
 		float g33r_f = smoothstep(agiz_uzak_bas, agiz_ic_uzak_son, length(VERTEX));
-		float g33r_ic = clamp(g33g_cep + (g33e_ic - g33g_cep) * (FRONT_FACING ? (1.0 - smoothstep(0.3, 0.7, NORMAL.z)) : 1.0) + g33r_arka, 0.0, 1.0);
+		float g33r_ic = clamp(g33g_cep + (g33e_ic - g33g_cep) * (FRONT_FACING ? (1.0 - smoothstep(0.3, 0.7, NORMAL.z)) : 1.0) + g33r_arka, 0.0, 1.0) * (1.0 - agiz_srt);
 		// agizR tur 2: iç açıklıktaki yerine göre (bakış ışınının ağız düzlemini kestiği nokta, açıklığın alt/üst kenarı
 		// agiz_kes): kenarda dudağın iç yanı, altta dil, ortada koyu; albedo sahne ışığıyla (normal kameraya), ışıma tabanı
 		vec3 g33r_c = INV_VIEW_MATRIX[3].xyz;
@@ -1536,7 +1597,7 @@ void fragment() {
 		NORMAL = normalize(mix(NORMAL, vec3(0.0, 0.0, 1.0), g33r_m * agiz_ic_uzak_n));
 		RIM *= 1.0 - g33r_f * g33r_ic;
 		SPECULAR *= 1.0 - g33r_f * g33r_ic;
-		ALBEDO *= mix(vec3(1.0), vec3(agiz_ic_k), g33e_f * (g33e_ic - g33g_cep));
+		ALBEDO *= mix(vec3(1.0), vec3(agiz_ic_k), g33e_f * (g33e_ic - g33g_cep) * (1.0 - agiz_srt));
 		ALBEDO *= mix(1.0, agiz_dis_k, g33e_f * g33e_dis);
 		ALBEDO *= mix(vec3(1.0), agiz_dudak_k, g33e_f * clamp(g33e_d, 0.0, 1.0));
 		// agizR: dudak (elipsteki deri: dokuya boyalı dudak; rulonun öne bakan yüzü) uzakta ten türevi tonda: yalnız tenden
@@ -1687,6 +1748,9 @@ func _uzak_yaz() -> void:
 				var m := mi.get_surface_override_material(i)
 				if m is ShaderMaterial and (m as ShaderMaterial).shader in _uzak_sh.values():
 					_uzak_malz.append(m)
+					var dr: Array = v_dudak
+					if dr.size() == 3:
+						m.set_shader_parameter("agiz_dudak_renk", Vector3(dr[0], dr[1], dr[2]))
 		if _uzak_malz.is_empty():
 			return
 	if DisplayServer.get_name() == "headless":
@@ -1753,6 +1817,8 @@ func _uzak_yaz_simdi() -> void:
 		m.set_shader_parameter("agiz_dis_kose", dkk)
 		m.set_shader_parameter("agiz_kes", kes)
 		m.set_shader_parameter("agiz_dil_ac", dil)
+		m.set_shader_parameter("agiz_dis_pay", dil * DIS_ONE * _ipd0 * olc)
+		m.set_shader_parameter("agiz_dis_en", 1.0 + dil * (DIS_EN - 1.0))
 		m.set_shader_parameter("agiz_ipd", _ipd0 * olc)
 
 

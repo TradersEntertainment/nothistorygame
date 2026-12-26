@@ -80,41 +80,47 @@ def cizdoku(P, I, UV, tex, R, merkez, olcek, boy=512, isik=True, renk_tri=None, 
     sy = boy / 2 - (Q[:, 1] - merkez[1]) / olcek * (boy / 2)
     z = Q[:, 2]
     img = np.zeros((boy, boy, 3), np.float32) + np.array([0.18, 0.2, 0.24], np.float32)
-    zb = np.full((boy, boy), -1e9)
-    tid = np.full((boy, boy), -1, np.int64)
-    bar = np.zeros((boy, boy, 3), np.float32)
+    zb = np.full(boy * boy, -1e9)
+    tid = np.full(boy * boy, -1, np.int64)
+    bar = np.zeros((boy * boy, 3), np.float32)
     nrm = np.cross(Q[I[:, 1]] - Q[I[:, 0]], Q[I[:, 2]] - Q[I[:, 0]])
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
-    # pencere dışındaki üçgenler baştan elenir (hız)
-    tx = sx[I]; ty = sy[I]
-    aday = np.nonzero((tx.max(1) >= -1) & (tx.min(1) <= boy + 1) & (ty.max(1) >= -1) & (ty.min(1) <= boy + 1))[0]
-    for t in aday:
-        a, b_, c = I[t]
-        x0, x1, x2 = sx[a], sx[b_], sx[c]
-        y0, y1, y2 = sy[a], sy[b_], sy[c]
-        mnx = int(max(np.floor(min(x0, x1, x2)), 0)); mxx = int(min(np.ceil(max(x0, x1, x2)), boy - 1))
-        mny = int(max(np.floor(min(y0, y1, y2)), 0)); mxy = int(min(np.ceil(max(y0, y1, y2)), boy - 1))
-        if mnx > mxx or mny > mxy:
-            continue
-        den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
-        if abs(den) < 1e-12:
-            continue
-        xs, ys = np.meshgrid(np.arange(mnx, mxx + 1) + 0.5, np.arange(mny, mxy + 1) + 0.5)
-        l0 = ((y1 - y2) * (xs - x2) + (x2 - x1) * (ys - y2)) / den
-        l1 = ((y2 - y0) * (xs - x2) + (x0 - x2) * (ys - y2)) / den
+    # Üçgenlerin kutu pikselleri topluca (öbek öbek) denenir; eşit derinlikte önce gelen üçgen kalır
+    X = sx[I]; Yy = sy[I]; Z = z[I]
+    mnx = np.maximum(np.floor(X.min(1)), 0).astype(np.int64); mxx = np.minimum(np.ceil(X.max(1)), boy - 1).astype(np.int64)
+    mny = np.maximum(np.floor(Yy.min(1)), 0).astype(np.int64); mxy = np.minimum(np.ceil(Yy.max(1)), boy - 1).astype(np.int64)
+    den = (Yy[:, 1] - Yy[:, 2]) * (X[:, 0] - X[:, 2]) + (X[:, 2] - X[:, 1]) * (Yy[:, 0] - Yy[:, 2])
+    aday = np.nonzero((mnx <= mxx) & (mny <= mxy) & (np.abs(den) >= 1e-12))[0]
+    gen = mxx[aday] - mnx[aday] + 1
+    say = gen * (mxy[aday] - mny[aday] + 1)
+    top = np.cumsum(say)
+    i0 = 0
+    while i0 < len(aday):
+        i1 = max(i0 + 1, int(np.searchsorted(top, (top[i0 - 1] if i0 else 0) + 400000, "right")))
+        n = say[i0:i1]
+        r = np.repeat(np.arange(i0, i1), n)
+        k = np.arange(len(r)) - np.repeat(np.cumsum(n) - n, n)
+        t = aday[r]
+        g_ = gen[r]
+        px = mnx[t] + k % g_; py = mny[t] + k // g_
+        dx = px + 0.5 - X[t, 2]; dy = py + 0.5 - Yy[t, 2]
+        l0 = ((Yy[t, 1] - Yy[t, 2]) * dx + (X[t, 2] - X[t, 1]) * dy) / den[t]
+        l1 = ((Yy[t, 2] - Yy[t, 0]) * dx + (X[t, 0] - X[t, 2]) * dy) / den[t]
         l2 = 1 - l0 - l1
-        ins = (l0 >= -1e-4) & (l1 >= -1e-4) & (l2 >= -1e-4)
-        if not ins.any():
+        ins = np.nonzero((l0 >= -1e-4) & (l1 >= -1e-4) & (l2 >= -1e-4))[0]
+        i0 = i1
+        if not len(ins):
             continue
-        zz = l0 * z[a] + l1 * z[b_] + l2 * z[c]
-        sub = zb[mny:mxy + 1, mnx:mxx + 1]
-        yaz_ = ins & (zz > sub)
-        if not yaz_.any():
-            continue
-        sub[yaz_] = zz[yaz_]
-        tid[mny:mxy + 1, mnx:mxx + 1][yaz_] = t
-        bb = bar[mny:mxy + 1, mnx:mxx + 1]
-        bb[yaz_] = np.stack([l0[yaz_], l1[yaz_], l2[yaz_]], 1)
+        t = t[ins]; l0 = l0[ins]; l1 = l1[ins]; l2 = l2[ins]
+        pk = py[ins] * boy + px[ins]
+        zz = l0 * Z[t, 0] + l1 * Z[t, 1] + l2 * Z[t, 2]
+        sec = np.lexsort((-zz, pk))      # kararlı: eşit derinlikte önceki üçgen önde
+        ilk = np.ones(len(sec), bool); ilk[1:] = pk[sec][1:] != pk[sec][:-1]
+        sec = sec[ilk]
+        sec = sec[zz[sec] > zb[pk[sec]]]
+        zb[pk[sec]] = zz[sec]; tid[pk[sec]] = t[sec]
+        bar[pk[sec]] = np.stack([l0[sec], l1[sec], l2[sec]], 1)
+    zb = zb.reshape(boy, boy); tid = tid.reshape(boy, boy); bar = bar.reshape(boy, boy, 3)
     m = tid >= 0
     tt = tid[m]
     bb = bar[m]

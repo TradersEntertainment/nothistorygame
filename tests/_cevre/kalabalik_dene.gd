@@ -111,7 +111,10 @@ func _kos() -> void:
 	while k._piser or k.sayi == 0:
 		var a := Time.get_ticks_usec()
 		await get_tree().process_frame
-		en = maxf(en, (Time.get_ticks_usec() - a) / 1000.0)
+		var ms := (Time.get_ticks_usec() - a) / 1000.0
+		en = maxf(en, ms)
+		if ms > 40.0:
+			print("KDENE takilma %.0f ms  sn=%.1f sira=%d" % [ms, (Time.get_ticks_msec() - t) / 1000.0, k._sira.size()])
 		if Time.get_ticks_msec() - t > 240000:
 			break
 	print("KDENE pisme_sn=%.1f en_uzun_kare_ms=%.0f figur=%d" % [(Time.get_ticks_msec() - t) / 1000.0, en, k._cizim.size()])
@@ -128,5 +131,15 @@ func _kos() -> void:
 		await get_tree().create_timer(0.9).timeout
 		await _kare("yuru_%02d" % i)
 		print("KDENE yuru %d canli=%d" % [i, k.sayi])
+	# Sıcak önbellek: aynı figür diskten kaç ms'de gelir
+	var F := Canli.Figur
+	for q in k.kume.slice(0, 40):
+		var key: String = F._anahtar(q["t"])
+		if F._hazir.has(key) and not q.has("olculdu"):
+			F._hazir.erase(key)
+			var a := Time.get_ticks_usec()
+			F.al(q["t"])
+			print("KDENE diskten %.0f ms %s" % [(Time.get_ticks_usec() - a) / 1000.0, k._key(q["t"])])
+			await get_tree().process_frame
 	print("KDENE BITTI")
 	get_tree().quit()

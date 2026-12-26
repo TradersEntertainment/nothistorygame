@@ -1,0 +1,8 @@
+{
+"_": "leke_sil.py: ad -> [[x, y, yari en, yari boy, kaynak], ...]; birim goz arasi, iki goz ortasi (0,0); kaynak halka ya da [x, y, r]",
+"sezar": [[0.01, -1.57, 0.37, 0.15, "halka"]],
+"deniz": [[-0.01, -0.53, 0.30, 0.10, "halka"]],
+"kolomb": [[0.0, -0.89, 0.30, 0.09, [0.45, -0.95, 0.12]]],
+"balikci": [[0.0, -0.87, 0.42, 0.09, [-0.52, -0.90, 0.10]]],
+"edirneli_kadin": [[0.05, -0.90, 0.16, 0.06, [0.28, -0.86, 0.10]]]
+}

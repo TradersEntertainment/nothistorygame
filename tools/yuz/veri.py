@@ -4,7 +4,7 @@ import os, sys, json
 K = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(K, "tools", "yuz"))
 from sayfa import POZ
-olc = json.load(open(os.path.join(K, "tools", "yuz", "olcu.json")))
+olc = json.load(open(os.path.join(K, "tools", "yuz", "olcu.json"), encoding="utf8"))
 sat = []
 yok = []
 for ad in sorted(olc):
@@ -29,7 +29,19 @@ for ad in sorted(olc):
         float(r.get("kose_o", 1.0)), float(r.get("kose_e", 1.0)), float(r.get("kose_g", 1.0)), float(r.get("cene_a", 0.8)),
         float(r["agiz_yar"]) / float(r["ipd"]) / 0.40 if r.get("agiz_yar") else 1.0,
         (', "g33c": true' if r.get("g33c") else "")
-        + ("".join(', "%s": %.2f' % (a, float(r[a])) for a in ("kose_on", "kose_ic") if a in r))))
+        + ("".join(', "%s": %.2f' % (a, float(r[a])) for a in ("kose_on", "kose_ic", "kis") if a in r))
+        + (', "dudak": [%.3f, %.3f, %.3f]' % tuple((x / 255.0) ** 2.2 for x in r["dudak_renk"]) if "dudak_renk" in r else "")))
+
+
+# Başka ekibin elle eklediği, olcu.json'da kaydı olmayan satır (1815 erleri gibi) silinmez, sona taşınır
+VERI = os.path.join(K, "scripts", "npc", "g_deri_yuz_veri.gd")
+EK = []
+if os.path.exists(VERI):
+    for x in open(VERI, encoding="utf8").read().split("const M := {")[-1].split("\n}")[0].splitlines():
+        ad = x.split('"')[1] if x.startswith('\t"') else ""
+        if ad and ad not in olc:
+            EK.append(ad)
+            sat.append(x)
 
 
 def gd(v):
@@ -55,7 +67,9 @@ yaz = ["extends RefCounted", "## ÜRETİLDİ: tools/yuz/veri.py (tools/yuz/olcu.
        "## cene_a: G33b vizem A'nın tam çene ağırlığı (A'da yakın karede dudak arası ≈ yüz boyunun 0,078'i; tools/agiz/cene_a.py).",
        "## kose_on / kose_ic: agizR O/U (agiz_o, vz_O, vz_U) köşe öne / içe ötelemesi (ipd; yoksa POZ: 0,16 / −0,26;",
        "## tests/_agizR/kose_ou.py: YUZTASMA artırmayan en büyük öne, içe −0,18…−0,26 içinde en küçük D).",
+       "## kis: ağzı yanlış yerde kesilmiş, yeniden kesilemeyen modelde açıklık çarpanı (olcu.json kis; YUZ_KIS0=1 kapatır).",
+       "## dudak: kapalı dudağın rengi (doğrusal; tools/yuz/dudak_renk.py): açık ağızda dudak şeridi bununla boyanır.",
        "const M := {"] + sat + ["}", "## Yüzü olmayan modeller (neden); YUZTEST bunları hata saymaz, verisi olmayan ötekini sayar",
        "const YUZ_YOK := {"] + yok + ["}", "## tools/yuz/sayfa.py POZ (g_deri_yuz.gd POZ ile eşitliği YUZTEST denetler)"] + poz + [""]
-open(os.path.join(K, "scripts", "npc", "g_deri_yuz_veri.gd"), "w").write("\n".join(yaz))
-print("VERI model=%d yuz_yok=%d" % (len(sat), len(yok)))
+open(VERI, "w", encoding="utf8", newline="\n").write("\n".join(yaz))
+print("VERI model=%d yuz_yok=%d%s" % (len(sat), len(yok), "  olcu.json'da olmayip korunan: " + ", ".join(EK) if EK else ""))

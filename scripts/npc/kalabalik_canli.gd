@@ -16,12 +16,16 @@ const EN_COK := 60            # aynı anda canlı kopya
 const DUR_SN := 12.0          # bekleme klibi
 const ADIM := 8.0             # satırların yeniden yazılma aralığı (sn); arasını gölgelendirici bulur
 const YOKLA := 0.4
+const PISIR := 55.0           # figür bu uzaklıktan pişmeye başlar (yanına varınca hazır olsun)
 const HIZ := 0.15
 const SILAH := {"": "", "spear": "mizrak", "spear_shield": "mizrak_kalkan", "bow": "yay", "sword": "kilic", "sword_shield": "kilic_kalkan"}
+const DISARI := Vector3(0, -9999, 0)      # artık canlanmayacak kopyanın yeri
 const SAKLI := 0.001          # canlı çizilen kopyanın donuk ağı bu ölçeğe iner (yeri ve yönü okunabilir kalır)
 
 static var ACIK := not OS.has_environment("CROWDCANLI0")
 
+var _yakin: Array[Dictionary] = []    # kameraya yakın kümeler (_ele: her karede kümelerin bir dilimi elenir)
+var _el := 0
 var kume: Array[Dictionary] = []      # {mmi, t (tanım), yer (dünya), orta, r, xf, canli {sıra: kayıt}, dur (sn: bu süre donuk)}
 var _cizim := {}                      # tanım anahtarı -> {f, malz, mm [tam, sade], sn, no}
 var _sira: Array = []                 # pişecek tanımlar
@@ -50,7 +54,7 @@ static func ekle(dugumler: Array) -> void:
 
 static func _kaydet(mmi: MultiMeshInstance3D, t: Dictionary) -> void:
 	var kok := mmi.get_tree().current_scene
-	if kok == null or not kok.is_ancestor_of(mmi):
+	if kok == null or not kok.is_ancestor_of(mmi) or mmi.has_meta("kalabalik_canli"):
 		return
 	mmi.set_meta("kalabalik_canli", true)
 	var k: Node = kok.get_meta("kalabalik_canli_dugum") if kok.has_meta("kalabalik_canli_dugum") else null
@@ -59,7 +63,28 @@ static func _kaydet(mmi: MultiMeshInstance3D, t: Dictionary) -> void:
 		k.name = "KalabalikCanli"
 		kok.set_meta("kalabalik_canli_dugum", k)
 		kok.add_child.call_deferred(k)
-	k.kume.append({"mmi": mmi, "t": t, "canli": {}, "dur": 0.0, "xf": Transform3D(), "yer": PackedVector3Array(), "orta": Vector3.INF, "r": 0.0})
+	mmi.set_meta("canli_dugum", k)
+	k.kume.append({"mmi": mmi, "t": t, "canli": {}, "var": false, "dur": 0.0, "xf": Transform3D(), "yer": PackedVector3Array(), "orta": Vector3.INF, "r": 0.0})
+
+
+## Kopyayı gerçek kişiye çeviren ya da gizleyen kod önce bunu çağırır (i < 0: bütün küme): kopya asıl dönüşümüne döner ve artık
+## canlanmaz. Çağrılmazsa saklanan küçük ölçek "asıl yeri" sanılıp öyle geri yazılır.
+static func birak(mmi: MultiMeshInstance3D, i := -1) -> void:
+	if not mmi.has_meta("canli_dugum") or not is_instance_valid(mmi.get_meta("canli_dugum")):
+		return
+	var k: Node = mmi.get_meta("canli_dugum")
+	for q: Dictionary in k.kume:
+		if not is_same(q["mmi"], mmi):
+			continue
+		for j in (q["canli"] as Dictionary).keys():
+			if i < 0 or j == i:
+				k._don(q, j)
+				k._t0 = k._saat - ADIM      # satırlar bu karede yeniden yazılır (iki kez çizilmesin)
+		var yer: PackedVector3Array = q["yer"]
+		for j in yer.size():
+			if i < 0 or j == i:
+				yer[j] = DISARI
+		q["yer"] = yer
 
 
 ## Kopyanın figür tanımı; canlanamayacak kümede boş
@@ -96,6 +121,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	_saat += dt
 	_yok_t -= dt
+	_ele()
 	if _yok_t <= 0.0:
 		_yok_t = YOKLA
 		_yokla()
@@ -109,6 +135,44 @@ func _process(dt: float) -> void:
 					RenderingServer.material_set_param(m.get_rid(), "b_ara", a)
 
 
+## Kalabalık sahnede yüzlerce küme var: her karede bir dilimine bakılır, yalnız yakındakiler _yokla'ya girer
+func _ele() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or kume.is_empty():
+		return
+	var kp := cam.global_position
+	for n in mini(kume.size(), maxi(4, kume.size() / 20)):
+		_el = (_el + 1) % kume.size()
+		var q := kume[_el]
+		if not is_instance_valid(q["mmi"]) or (q["mmi"] as Node).is_queued_for_deletion() or not (q["mmi"] as Node).is_inside_tree():
+			if is_instance_valid(q["mmi"]):
+				_birak(q)      # ağaçtan çıkarılan küme küçülmüş kopyayla kalmasın
+			kume.remove_at(_el)
+			_yakin.erase(q)
+			_yok_t = 0.0
+			if kume.is_empty():
+				return
+			continue
+		var mmi: MultiMeshInstance3D = q["mmi"]
+		if q["orta"] == Vector3.INF:
+			# İlk bakış: kuran kod place'ten sonra "no_vary" / "crowd_donuk" koymuş olabilir
+			if tanim(mmi).is_empty():
+				kume.remove_at(_el)
+				if kume.is_empty():
+					return
+				continue
+			_olc(q, mmi.global_transform)
+		elif mmi.global_transform != q["xf"] and not q["var"]:
+			_olc(q, mmi.global_transform)
+		var yakin: bool = kp.distance_to(q["orta"]) < float(q["r"]) + PISIR
+		if yakin and not q["var"]:
+			q["var"] = true
+			_yakin.append(q)
+		elif not yakin and q["var"] and (q["canli"] as Dictionary).is_empty():
+			q["var"] = false
+			_yakin.erase(q)
+
+
 func _yokla() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -116,28 +180,29 @@ func _yokla() -> void:
 	var kp := cam.global_position
 	var degisti := false
 	var aday: Array = []
-	for i in range(kume.size() - 1, -1, -1):
-		var q := kume[i]
+	for i in range(_yakin.size() - 1, -1, -1):
+		var q := _yakin[i]
 		var mmi = q["mmi"]
 		if not is_instance_valid(mmi) or (mmi as Node).is_queued_for_deletion() or not (mmi as Node).is_inside_tree():
-			kume.remove_at(i)
+			_yakin.remove_at(i)
+			if is_instance_valid(mmi):
+				_birak(q)
+			(q["canli"] as Dictionary).clear()
 			degisti = true
 			continue
 		var xf: Transform3D = (mmi as Node3D).global_transform
-		if q["orta"] == Vector3.INF or xf != q["xf"]:
-			# İlk ölçüm ya da küme taşındı (gemi, araba): bir süre donuk, yerler yeniden okunur
-			if q["orta"] != Vector3.INF:
-				q["dur"] = 3.0
-				degisti = _birak(q) or degisti
+		if xf != q["xf"]:
+			# Küme taşındı (gemi, araba): bir süre donuk, yerler yeniden okunur
+			q["dur"] = 3.0
+			degisti = _birak(q) or degisti
 			_olc(q, xf)
 		q["dur"] = maxf(float(q["dur"]) - YOKLA, 0.0)
 		var c: Dictionary = q["canli"]
-		if not (mmi as Node3D).is_visible_in_tree() or q["dur"] > 0.0 or kp.distance_to(q["orta"]) > float(q["r"]) + CIK:
+		if not (mmi as Node3D).is_visible_in_tree() or q["dur"] > 0.0 or kp.distance_to(q["orta"]) > float(q["r"]) + PISIR:
 			degisti = _birak(q) or degisti
 			continue
 		if not _cizim.has(_key(q["t"])):
-			if kp.distance_to(q["orta"]) < float(q["r"]) + YAKIN:
-				_iste(q["t"])
+			_iste(q["t"])
 			continue
 		if _cizim[_key(q["t"])].is_empty():
 			continue      # figür kurulamadı: donuk kalır
@@ -145,15 +210,16 @@ func _yokla() -> void:
 		var yer: PackedVector3Array = q["yer"]
 		var en := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
 		var mesgul: Dictionary = (mmi as Node).get_meta("vary_busy", {})
+		var gizli: Dictionary = (mmi as Node).get_meta("hidden", {})      # WallCrowd ya da RearLife gerçek kişiye çevirdi
 		for j in yer.size():
 			var d := kp.distance_to(yer[j])
 			if c.has(j):
 				var k: Dictionary = c[j]
-				if j >= en or mm.get_instance_transform(j).basis.x.length() > 0.5:
+				if j >= en or gizli.has(j) or mm.get_instance_transform(j).basis.x.length() > 0.5:
 					# Başka biri (sahne, WallCrowd) kopyayı yeniden yazdı: onundur
 					c.erase(j)
 					mesgul.erase(j)
-					yer[j] = Vector3(0, -9999, 0)
+					yer[j] = DISARI
 					degisti = true
 				elif d > CIK:
 					_don(q, j)
@@ -163,7 +229,7 @@ func _yokla() -> void:
 					if sade != k["sade"]:
 						k["sade"] = sade
 						degisti = true
-			elif d < YAKIN and j < en and not mesgul.has(j):
+			elif d < YAKIN and j < en and not mesgul.has(j) and not gizli.has(j):
 				aday.append([d, q, j])
 		q["yer"] = yer
 	if not aday.is_empty():
@@ -209,11 +275,15 @@ func _olc(q: Dictionary, xf: Transform3D) -> void:
 
 func _canlan(q: Dictionary, j: int, d: float) -> bool:
 	var mmi: MultiMeshInstance3D = q["mmi"]
-	var ic := mmi.multimesh.get_instance_transform(j)
+	var tb: Array = mmi.get_meta("vary_base", [])      # kıpırdatılan küme (idle_vary, FarSway): o anki eğik hâli değil, asıl duruşu
+	var ic: Transform3D = tb[j] if j < tb.size() else mmi.multimesh.get_instance_transform(j)
+	if mmi.multimesh.get_instance_transform(j).basis.x.length() < 0.5:
+		q["yer"][j] = DISARI
+		return false
 	var g := mmi.global_transform * ic
 	var olc := g.basis.get_scale()
 	if olc.x < 0.8 or absf(olc.x - olc.y) > 0.02 or g.basis.y.normalized().y < 0.999:
-		q["yer"][j] = Vector3(0, -9999, 0)      # gizli, yamuk ya da eğik: hep donuk
+		q["yer"][j] = DISARI      # gizli, yamuk ya da eğik: hep donuk
 		return false
 	var h := absi(hash(g.origin.snapped(Vector3.ONE * 0.05)))
 	var spec: Dictionary = mmi.get_meta("crowd_spec")

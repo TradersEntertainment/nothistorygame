@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AĞIZ PANOSU (oyunsuz): konuşan her modelin ağzı dinlenmede ve A, O, E pozunda, önden ve 25° yandan, yüz yakınından tek
+"""AĞIZ PANOSU (oyunsuz): konuşan her modelin ağzı dinlenmede ve A, O, E pozunda, önden, 25° ve 75° yandan, yüz yakınından tek
 sayfada. Pozlar ve model ayarları oyundakiyle aynı (scripts/npc/g_deri_yuz_veri.gd M, lip_sync.gd POZ). Ağız yamalı modeller
 (g_deri_yuz_yama_veri.gd ACI) burada çizilmez: onların şekilleri karışım şekli, yalnız oyun içi panoda (tests/_cevre/yuz_pano).
 Kullanım: agiz_pano.py <çıktı klasörü> [ad ...]   (YUZ_KADRO: kadro klasörü)
@@ -15,7 +15,7 @@ from sayfa import uygula, poz_karisim
 KOD = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "scripts", "npc"))
 # lip_sync.gd POZ: çene, yuvarlak, geniş
 SES = {"A": (1.0, 0.0, 0.25), "O": (0.70, 0.80, 0.0), "E": (0.68, 0.0, 0.80)}
-ACI = (0, 25)
+PLAN = [(0, "-"), (0, "A"), (0, "O"), (0, "E"), (25, "A"), (75, "-"), (75, "A")]      # (bakış açısı, poz); 75: bıyığın önüne taşan ağız yandan görünür
 BOY = 230
 
 
@@ -76,13 +76,11 @@ def bir(ad_v):
         tri = m["I"][sec[m["I"]].any(1)]
         olc = olc_yap(v)
         sat = []
-        for a in ACI:
+        for a, ses in PLAN:
             R = ON @ rot_y(a).T if a else ON
             q = mer @ R.T
-            for ses in ("-", "A", "O", "E"):
-                P = m["P"] if ses == "-" else uygula(m, poz_karisim(ad, olc, poz(v, ses)))
-                img = cizdoku(P, tri, m["UV"], tex, R, (q[0], q[1]), ol, boy=BOY, vc=m["C"])[0]
-                sat.append(img)
+            P = m["P"] if ses == "-" else uygula(m, poz_karisim(ad, olc, poz(v, ses)))
+            sat.append(cizdoku(P, tri, m["UV"], tex, R, (q[0], q[1]), ol, boy=BOY, vc=m["C"])[0])
         im = Image.fromarray(np.concatenate(sat, 1))
         ImageDraw.Draw(im).text((4, 3), "%s%s" % (ad, "" if v.get("dogrulandi") else " *"), fill=(255, 255, 0))
         return ad, np.asarray(im), ""
