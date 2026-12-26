@@ -267,6 +267,19 @@ func _ground(p: Vector3) -> Vector3:
 	return LandWalls.on_rubble(Vector3(p.x, 0, p.z))
 
 
+## Koşanın bastığı yer. Hendeğin dibinde boydan boya koşan, kalas geçidin ALTINDAN geçer: ground_y orada kalasın üstünü
+## verdiği için adam 0,3 sn'liğine 6 m yukarı sıçrayıp geri düşüyordu ("arada askerler silikleşip yok oluyor", 26o)
+func _kosu_yeri(p: Vector3, boydan: bool) -> Vector3:
+	var g := _ground(p)
+	var ss := SurSet.etkin
+	if not boydan or side != "osm" or flat or ss == null or ss.eski_mi or p.z < ss.hendek_z0() or p.z > ss.hendek_z1():
+		return g
+	for gc: Dictionary in ss.gecisler():
+		if String(gc["tur"]) == "kalas" and absf(p.x - float(gc["x"])) <= 0.8:
+			g.y = _ground(Vector3(float(gc["x"]) + 0.85 * (1.0 if p.x > float(gc["x"]) else -1.0), 0, p.z)).y
+	return g
+
+
 ## "Siper!" herkese: sahnedeki bütün BattleExtras koşanları durur ve kökteki ayaktakiler çömelir.
 static func all_take_cover(root: Node, except: Array) -> void:
 	for b in root.get_tree().get_nodes_in_group("battle_extras"):
@@ -307,7 +320,7 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 			if not Unclip.crowded(p, _ground(pa.lerp(pb, t0)), 0.8):
 				break
 			t0 = fmod(t0 + 0.137, 1.0)
-		p.global_position = _ground(pa.lerp(pb, t0))
+		p.global_position = _kosu_yeri(pa.lerp(pb, t0), absf(along.x) > absf(along.z))
 		_runners.append({"p": p, "a": pa, "b": pb, "t": t0, "speed": rng.randf_range(3.4, 5.0), "dir": 1.0 if i % 2 == 0 else -1.0,
 			"off": 0.0, "w": width * 0.5})
 	_run_total = n_run
@@ -488,7 +501,7 @@ func _process(delta: float) -> void:
 					break
 				t0 = fmod(t0 + 0.137, 1.0)
 			r["t"] = t0
-			p.global_position = _ground(pa.lerp(pb, t0) + perp0 * side_off)
+			p.global_position = _kosu_yeri(pa.lerp(pb, t0) + perp0 * side_off, absf(lane0.x) > absf(lane0.z))
 		# Ok yağmuru: durur, çömelir, kalkanı başının üstüne kaldırır; yağmur geçince kalkar ve koşusuna döner
 		if float(r.get("siper", 0.0)) > 0.0:
 			r["siper"] = float(r["siper"]) - delta
@@ -553,7 +566,8 @@ func _process(delta: float) -> void:
 			want = move_toward(off, 0.0, 1.2 * delta)
 		off = want
 		r["off"] = off
-		var np := _ground(pa.lerp(pb, t) + perp * off)
+		var boydan := absf(pb.x - pa.x) > absf(pb.z - pa.z)
+		var np := _kosu_yeri(pa.lerp(pb, t) + perp * off, boydan)
 		# Şeridin yana kaymış hali bir katının (siper, sandık) içinden geçiyorsa ya da adım ince bir katının (siper)
 		# yüzeyinden geçiyorsa şeride döner. Kenarına zaten sürtünen (gövdesi değen) yalnız oradan uzaklaşabilir.
 		# Eskiden "zaten içinde" sayılıp tekerlekli siperin ucundan içine yürüyor, test hızında bir karede yana kayıp
@@ -561,7 +575,7 @@ func _process(delta: float) -> void:
 		var cur := p.global_position
 		if Unclip.crosses(p, cur, np) or (Unclip.in_solid(p, np, 0.17) and not Unclip.in_solid(p, cur, 0.17)):
 			r["off"] = move_toward(off, 0.0, 2.0 * delta)
-			np = _ground(pa.lerp(pb, t) + perp * float(r["off"]))
+			np = _kosu_yeri(pa.lerp(pb, t) + perp * float(r["off"]), boydan)
 			if Unclip.in_solid(p, np, 0.17) or Unclip.crosses(p, cur, np):
 				r["t"] = t_old
 				r["dir"] = -dsg

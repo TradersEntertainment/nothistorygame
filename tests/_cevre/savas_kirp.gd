@@ -91,7 +91,7 @@ func _olc(t: float) -> void:
 		var gd := k.find_child("GDeri", false, false)
 		if gd != null and gd.get("model") != null and not ((gd.get("model") as Node3D).is_visible_in_tree()):
 			continue
-		l.append([p, "kisi:" + str(k.get_parent().name).left(18) + "/" + str((k.get_script() as Script).resource_path).get_file()])
+		l.append([p, "kisi:" + str(k.get_parent().name).left(18) + "(" + ((k.get_parent().get_script() as Script).resource_path.get_file() if k.get_parent().get_script() else "-") + ")/" + str((k.get_script() as Script).resource_path).get_file() + str(k.get_meta("gderi_tip", ""))])
 	if _kare % 15 == 0 or _kisiler.is_empty():
 		_kisiler = get_tree().root.find_children("*", "Node3D", true, false).filter(func(n): return n is Person or n is Soldier)
 	for mi: MultiMeshInstance3D in _mm:
