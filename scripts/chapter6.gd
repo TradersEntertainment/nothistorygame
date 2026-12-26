@@ -850,11 +850,13 @@ func _market_spots() -> Array:
 		return []
 	if not _jobs_told:
 		return [[func(): return day.merchant, tr("UI_OBJ6A_M_MERCHANT"), 1.6]]
+	# Biten işin adı da boş: renkli satırda hâlâ yapılacak gibi duruyordu (yeri kalır ki ötekilerin rengi değişmesin)
+	var ad := func(id: String, key: String) -> String: return "" if _favors.has(id) else tr(key)
 	return [
-		[func(): return null if _favors.has("goat") else day.goat, tr("UI_OBJ6A_M_GOAT"), 0.9] if _yular == null else
+		[func(): return null if _favors.has("goat") else day.goat, ad.call("goat", "UI_OBJ6A_M_GOAT"), 0.9] if _yular == null else
 			[func(): return day.merchant, tr("UI_OBJ6A_M_MERCHANT"), 1.6],
-		[func(): return null if _favors.has("ring") else day.ring_node, tr("UI_OBJ6A_M_RING"), 0.3],
-		[func(): return null if _favors.has("letter") else day.letter_soldier, tr("UI_OBJ6A_M_LETTER"), 1.6]]
+		[func(): return null if _favors.has("ring") else day.ring_node, ad.call("ring", "UI_OBJ6A_M_RING"), 0.3],
+		[func(): return null if _favors.has("letter") else day.letter_soldier, ad.call("letter", "UI_OBJ6A_M_LETTER"), 1.6]]
 
 
 func _update_objective() -> void:
