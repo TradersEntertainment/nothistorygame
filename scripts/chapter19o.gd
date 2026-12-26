@@ -315,12 +315,15 @@ func _tayfa_sindi(p: Person) -> void:
 	_yelken_bosalt(_sinen)
 
 
+var _bosalan := 0      # kaç yelken boşaldı (finalde yeniden dolar)
+
 ## Halatı bırakılan yelken: seren iner, bezin karnı söner, rüzgârda çırpınır. İlk isabette kıç yelken, ikincide büyük yelken
 func _yelken_bosalt(n: int) -> void:
 	if n > 2:
 		return
 	var y := _yelkenler[1 if n == 1 else 0]
 	y.set_meta("bos", true)
+	_bosalan += 1
 	y.set_meta("dolu", Vector2(y.position.y, (y.get_node("Bez") as Node3D).scale.x))
 	Audio.sfx_at("cloth", y, 4.0, 0.7)
 	var tw := y.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
@@ -1143,11 +1146,15 @@ func _autotest_report() -> void:
 	# Tüfek: en az üç atış (kancası tutmayana iki), en az bir isabet (brigantin yavaşlamış olmalı)
 	ok = ok and gun_shots >= mini(3, _rifle_shots) and gun_hits >= 1 and brig_slow > 0.0
 	ok = ok and _rifle_shots == {"hooks_ok": 5, "hooks_bad": 2}.get(v, 4)
-	# Vurulan siner (silinmez), yelken gerçekten boşalır, reis pruvaya geçer, kayık devriye yerine varır
-	ok = ok and _sinen == gun_hits and _yelkenler[1].has_meta("bos") and (brig_crew + brig_ek).all(func(p): return p.visible)
+	# Vurulan siner (silinmez), her isabette bir yelken gerçekten boşalır, finalde hepsi yeniden dolar, reis pruvaya geçer, kayık devriye
+	# yerine varır
+	ok = ok and _sinen == gun_hits and (brig_crew + brig_ek).all(func(p): return p.visible)
+	ok = ok and _bosalan == mini(2, gun_hits) and not _yelkenler.any(func(y): return y.has_meta("bos"))
 	ok = ok and _reis_onde and phase == "don" and boat.global_position.distance_to(NOBET_YERI) < 6.0
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s)" % [expected, _outcome, not page.is_empty()])
+		printerr("AUTOTEST: sinen=%d bosalan=%d reis_onde=%s faz=%s nobet=%.1f tespit=%s golge=%s" % [_sinen, _bosalan, _reis_onde, phase,
+			boat.global_position.distance_to(NOBET_YERI), cam != null and cam.done, _spotted])
 	print("AUTOTEST %s chapter=19o variant=%s outcome=%s gap=%d gun=%d/%d rifle=%d" % ["PASS" if ok else "FAIL", v, _outcome, int(gap), gun_hits,
 		gun_shots, _rifle_shots])
 	get_tree().quit(0 if ok else 1)

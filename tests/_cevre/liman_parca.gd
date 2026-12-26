@@ -26,7 +26,7 @@ func _ready() -> void:
 		m.mesh = b
 		duvar.add_child(m)
 		m.position = q[1]
-	var h: Node3D = load("res://scripts/npc/duvar_halki.gd").kur(self, duvar, Vector3(12, 0, -10), Vector3(-12, 0, -10), {"ara": 4.0})
+	var h: Node3D = load("res://scripts/npc/duvar_halki.gd").kur(self, duvar, Vector3(12, 0, -10), Vector3(-12, 0, -10), {"ara": 4.0, "sancak": [Color("8a1a2a"), []]})
 	var l: Array = h.get("kisiler")
 	if l.size() != 7 or absf((l[0] as Node3D).global_position.y - 8.0) > 0.05 or absf((l[0] as Node3D).global_rotation.y) > 0.05:
 		kusur.append("duvar halkı %d %s" % [l.size(), (l[0] as Node3D).global_transform if not l.is_empty() else "yok"])
