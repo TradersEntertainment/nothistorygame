@@ -43,6 +43,8 @@ var _fish: Array[Dictionary] = []
 var _beam_lights: Array[OmniLight3D] = []
 var _rings: Array[MeshInstance3D] = []
 var _ring_i := 0
+var damla_boy := 1.0          # tavandan damlayan suyun halkası (sarsıntıda küçülür: taşın uyarı halkasıyla karışmasın)
+var ipler: Array[Dictionary] = []      # suya sarkan kovalar: {"well", "rope", "bucket", "tepe"}
 var _drip_t := 1.0
 var body: StaticBody3D
 var focus := Vector3.ZERO               # balıkların ve damlaların toplandığı yer (oyuncu)
@@ -257,8 +259,10 @@ func _shaft_mesh(submerged := false) -> Mesh:
 	return st.commit()
 
 
-## Dönel yüzey: [y, r] halkaları arasında n yüzlü şeritler (yüzeyler dışa bakar)
-func _lathe(st: SurfaceTool, rings: Array, n: int, off := Vector3.ZERO) -> void:
+## Dönel yüzey: [y, r] halkaları arasında n yüzlü şeritler. Ön yüz saat yönündedir: dışa bakar; ic: içi görülen baca.
+## Eskiden hepsi içe bakıyordu: sütunun yakın yüzü ayıklanıyor, arka duvarının içi çiziliyordu (su çizgisi ters kavisli,
+## arkadaki ip gövdenin önünden çıkıyordu).
+func _lathe(st: SurfaceTool, rings: Array, n: int, off := Vector3.ZERO, ic := false) -> void:
 	for k in rings.size() - 1:
 		var ya: float = rings[k][0]
 		var ra: float = rings[k][1]
@@ -272,11 +276,11 @@ func _lathe(st: SurfaceTool, rings: Array, n: int, off := Vector3.ZERO) -> void:
 			var p10 := off + Vector3(sin(a0) * rb, yb, cos(a0) * rb)
 			var p11 := off + Vector3(sin(a1) * rb, yb, cos(a1) * rb)
 			st.add_vertex(p00)
-			st.add_vertex(p01)
-			st.add_vertex(p11)
+			st.add_vertex(p01 if ic else p11)
+			st.add_vertex(p11 if ic else p01)
 			st.add_vertex(p00)
-			st.add_vertex(p11)
-			st.add_vertex(p10)
+			st.add_vertex(p11 if ic else p10)
+			st.add_vertex(p10 if ic else p11)
 
 
 ## Kutu, kemer kuşağı ve yaprak düz yüzlüdür: yumuşatma dışında tutulur (köşede normaller karışınca tuğla yönü ve ışık bozuluyor,
@@ -287,12 +291,12 @@ func _box(st: SurfaceTool, c: Vector3, s: Vector3) -> void:
 	var v := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
 		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
 	for f: Array in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 4, 7, 3], [1, 2, 6, 5], [3, 7, 6, 2], [0, 1, 5, 4]]:
-		st.add_vertex(c + v[f[0]])
+		st.add_vertex(c + v[f[0]])      # ön yüz saat yönünde: dışa bakar (içe bakıyordu: yastık taşlarının içi görünüyordu)
+		st.add_vertex(c + v[f[2]])
 		st.add_vertex(c + v[f[1]])
-		st.add_vertex(c + v[f[2]])
 		st.add_vertex(c + v[f[0]])
-		st.add_vertex(c + v[f[2]])
 		st.add_vertex(c + v[f[3]])
+		st.add_vertex(c + v[f[2]])
 	st.set_smooth_group(0)
 
 
@@ -880,7 +884,7 @@ void fragment() {
 		var shaft := MeshInstance3D.new()
 		var sst := SurfaceTool.new()
 		sst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_lathe(sst, [[-0.7, 1.05], [0.0, 0.86], [0.6, 0.66], [1.2, 0.6], [5.0, 0.56]], 40)
+		_lathe(sst, [[-0.7, 1.05], [0.0, 0.86], [0.6, 0.66], [1.2, 0.6], [5.0, 0.56]], 40, Vector3.ZERO, true)
 		sst.generate_normals()
 		shaft.mesh = sst.commit()
 		shaft.position = Vector3(c.x, crown - 0.4, c.z)
@@ -972,7 +976,7 @@ void fragment() {
 		r.material_override = rope_mat
 		r.position = Vector3(c.x + 0.2, WATER_Y + 0.8 + len * 0.5, c.z)
 		add_child(r)
-		_bucket(Vector3(c.x + 0.2, WATER_Y + 0.55, c.z))
+		ipler.append({"well": Vector2i(WELLS[k][0], WELLS[k][1]), "rope": r, "bucket": _bucket(Vector3(c.x + 0.2, WATER_Y + 0.55, c.z)), "tepe": WATER_Y + 0.8 + len})
 	# Eudokia'nın kuyusu: ağzından sızan gün ışığı bacanın taşlarını ve ipi aydınlatır (iniş anı karanlıkta kalmasın)
 	var wl := OmniLight3D.new()
 	wl.light_color = Color("ffe6c0")
@@ -1665,9 +1669,9 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 	kl.append([Vector3(1.28, 0.14, 0.28), Vector3(c.x, y0 + 2.07, c.z + hw - 0.02), ag.darkened(0.3)])
 	kl.append([Vector3(1.1, 0.06, 0.32), Vector3(c.x, y0 + 0.02, c.z + hw - 0.02), ag.darkened(0.2)])
 	for k in 5:
-		kl.append([Vector3(0.045, 1.93, 0.186), Vector3(c.x + 0.53, y0 + 1.0, c.z + hw - 0.93 + k * 0.19), ag.darkened(0.04 + r.randf() * 0.14)])
-	for y: float in [0.35, 1.62]:
-		kl.append([Vector3(0.035, 0.13, 0.9), Vector3(c.x + 0.49, y0 + y, c.z + hw - 0.55), ag.darkened(0.28)])
+		kl.append([Vector3(0.186, 1.93, 0.045), Vector3(c.x + 0.72 + k * 0.19, y0 + 1.0, c.z + hw - 0.2), ag.darkened(0.04 + r.randf() * 0.14)])
+	for y: float in [0.35, 1.62]:      # kanat duvara dayanana dek açık: dik dururken kuyu bileziğine değip kapının yolunu kapatıyordu
+		kl.append([Vector3(0.9, 0.13, 0.035), Vector3(c.x + 1.1, y0 + y, c.z + hw - 0.24), ag.darkened(0.28)])
 	# tavan tahtaları ve kirişler
 	for k in 12:
 		kl.append([Vector3(0.296, 0.06, W + 0.1), Vector3(c.x - hw + (k + 0.5) * 0.3, y0 + H + 0.03, c.z), ag.darkened(0.3 + r.randf() * 0.12)])
@@ -1944,9 +1948,14 @@ func _align_y(dir: Vector3) -> Basis:
 
 
 func _bucket(p: Vector3) -> Node3D:
+	return kova(self, p)
+
+
+## Kuyu kovası (kulpu tepede; ortası başlangıç noktası, dibi 15 cm altında). 44b: Eudokia'nın kovası da budur
+static func kova(kok: Node3D, p: Vector3) -> Node3D:
 	var b := Node3D.new()
 	b.position = p
-	add_child(b)
+	kok.add_child(b)
 	# İçi boş, on iki tahtalı kova (üstü kapak gibi doluydu); dibinde bir parmak su karanlığı
 	var kb := Mutfak.Boya.new()
 	kb.torna(Transform3D(Basis.IDENTITY, Vector3(0, -0.15, 0)), [Vector2(0, 0), Vector2(0.15, 0), Vector2(0.16, 0.006), Vector2(0.175, 0.15), Vector2(0.19, 0.296), Vector2(0.186, 0.3), Vector2(0.174, 0.3), Vector2(0.17, 0.294), Vector2(0.158, 0.15), Vector2(0.146, 0.05), Vector2(0.0, 0.05)],
@@ -2689,7 +2698,7 @@ func _process(delta: float) -> void:
 	if _drip_t <= 0.0:
 		_drip_t = randf_range(0.6, 1.8)
 		var p := focus + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
-		ring(p, randf_range(0.25, 0.5), 1.2)
+		ring(p, randf_range(0.25, 0.5) * damla_boy, 1.2)
 		if randf() < 0.35:
 			Audio.sfx("splash", -34.0, randf_range(2.4, 3.2))
 	# Huzmelerin dibindeki ışık: oyuncuya en yakın iki kuyu

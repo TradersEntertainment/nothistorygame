@@ -67,6 +67,8 @@ func setup(p_scene: Node3D, p_hud: Hud, p_player: Player, p_yard: TrainingYard, 
 		DirAccess.make_dir_recursive_absolute(_snap_dir)
 	hud.add_child(duel)
 	duel.swung.connect(_on_swung)
+	player.focus_changed.connect(_kilic_odak)
+	player.interacted.connect(_kilic_e)
 
 
 func _process(delta: float) -> void:
@@ -136,6 +138,7 @@ var _teacher_home := Vector3.INF
 func teacher_near() -> void:
 	if teacher == null or not is_instance_valid(teacher) or not teacher.is_inside_tree() or duel.active:
 		return
+	await Stage.settle(teacher)      # yerine dönüyorsa bitsin (iki yürüyüş çekişmesin)
 	var to := player.global_position - teacher.global_position
 	to.y = 0.0
 	if to.length() <= 4.0:
@@ -176,7 +179,9 @@ func place_player(local: Vector3, look: Node3D) -> void:
 	var to := yard.at(local) + Vector3(0, 0.05, 0)
 	var is_ := karanlikta
 	karanlikta = Callable()
-	if not GameState.autotest and (player.global_position.distance_to(to) > 0.6 or is_.is_valid()):
+	if not GameState.autotest and not is_.is_valid() and _yol_acik(to):
+		await _yerlerine(to, look)
+	elif not GameState.autotest and (player.global_position.distance_to(to) > 0.6 or is_.is_valid()):
 		hud.set_fade(0.0)
 		await hud.fade_to(1.0, 0.25)
 		if is_.is_valid():
@@ -197,6 +202,167 @@ func place_player(local: Vector3, look: Node3D) -> void:
 		player.global_position = to
 		if look:
 			player.face(look.global_position + Vector3(0, 1.45, 0))
+
+
+## Dersler arası yer değişimi göz önünde: oyuncu birkaç adım atar, arkadaş ve hoca yerlerine yürür (her dersin arasında
+## ekran kararıp açılıyordu: bölüm boyunca on kez). Yol uzun ya da kuklanın üstünden geçiyorsa eskisi gibi kararır.
+func _yol_acik(to: Vector3) -> bool:
+	var a := yard.to_local(player.global_position)
+	var b := yard.to_local(to)
+	if absf(a.y - b.y) > 0.5 or Vector2(a.x - b.x, a.z - b.z).length() > 5.5:
+		return false
+	for p: Vector3 in [a, b]:
+		if Vector2(p.x - TrainingYard.RING.x, p.z - TrainingYard.RING.z).length() > TrainingYard.RING_R - 0.2:
+			return false
+	var k := Vector2(TrainingYard.KUKLA.x, TrainingYard.KUKLA.z)
+	if Geometry2D.get_closest_point_to_segment(k, Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(k) < 0.8:
+		return false
+	return partner == null or not is_instance_valid(partner) or partner.state != Duelist.St.DEAD
+
+
+func _yerlerine(to: Vector3, look: Node3D) -> void:
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	# Arkadaş ve hoca kendi yerlerine yürür
+	var hedef: Node3D = null
+	var arkadas := look == partner and partner != null and is_instance_valid(partner) and partner.global_position.distance_to(yard.at(TrainingYard.PARTNER)) > 0.5
+	if arkadas:
+		await _wait_up()
+		hedef = partner.target
+		partner.target = null
+		_ark_yuru()
+	if _teacher_home != Vector3.INF and teacher and is_instance_valid(teacher):
+		var ev := _teacher_home
+		_teacher_home = Vector3.INF
+		if teacher.global_position.distance_to(ev) > 0.5:
+			Stage.approach(teacher, ev, 0.0, 1.8)
+	# Oyuncu adımını atar; bakışı yavaşça döner
+	var bas := player.global_position
+	var yon0 := Vector2(player.rotation.y, player.camera.rotation.x)
+	player.global_position = to
+	if look:
+		player.face((yard.at(TrainingYard.PARTNER) if look == partner else look.global_position) + Vector3(0, 1.45, 0))
+	var yon1 := Vector2(player.rotation.y, player.camera.rotation.x)
+	player.global_position = bas
+	player.rotation.y = yon0.x
+	player.camera.rotation.x = yon0.y
+	var d := Vector2(to.x - bas.x, to.z - bas.z).length()
+	var tw := player.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		player.global_position = Vector3(lerpf(bas.x, to.x, u), player.global_position.y, lerpf(bas.z, to.z, u))
+		player.rotation.y = lerp_angle(yon0.x, yon1.x, u)
+		player.camera.rotation.x = lerp_angle(yon0.y, yon1.y, u), 0.0, 1.0, maxf(0.45, d / 2.4)).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	if arkadas:
+		await Stage.settle(partner)
+		if is_instance_valid(partner):
+			Stage.face(partner, player.global_position)
+			partner.target = hedef
+
+
+func _ark_yuru() -> void:
+	await Stage.approach(partner, yard.at(TrainingYard.PARTNER), 0.0, 2.0)
+	if is_instance_valid(partner) and not duel.active:
+		partner.state = Duelist.St.IDLE
+
+
+# ================================================================ ders öncesi: tahta kılıç elden ele
+
+const SEHPA_ONU := Vector3(4.75, 0.0, 3.0)      # silah sehpasının halkaya bakan yüzü
+signal kilic_alindi
+var kilic_elde := false
+var _kilic_kutu: StaticBody3D
+
+
+## Talim arkadaşı sehpadan tahta kılıcı alıp oyuncuya getirir, uzatır; oyuncu E ile alır ve kılıç elinde yürür. Dersten
+## önce oyuncunun yapacağı ilk iş (eskiden sözler biterken kılıç kendiliğinden elinde beliriyordu)
+func kilic_getir() -> void:
+	if GameState.autotest:
+		_kilic_ver()
+		return
+	partner.sword.visible = false
+	await Stage.approach(partner, yard.at(SEHPA_ONU), 0.0, 1.6)
+	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
+	await scene.get_tree().create_timer(0.5, false).timeout
+	partner.sword.visible = true
+	Audio.sfx_at("wood_creak", partner, -10.0)
+	hud.set_objective(tr("UI_OBJ_TALIM_KILIC"), partner, 1.9)
+	_kilic_kutu = Props.interactable(partner, "talim_kilic", Vector3(1.1, 1.7, 1.1), Vector3(0, 1.0, 0))
+	while not kilic_elde:
+		var d := player.global_position - partner.global_position
+		if Vector2(d.x, d.z).length() > 2.0:
+			await Stage.approach(partner, player.global_position, 1.4, 1.8)
+		else:
+			Stage.face(partner, player.global_position)
+			await scene.get_tree().process_frame
+
+
+func _kilic_odak(id: String) -> void:
+	if _kilic_kutu and is_instance_valid(_kilic_kutu):
+		hud.set_prompt(tr("UI_PROMPT_TALIM_KILIC") if id == "talim_kilic" else "")
+
+
+func _kilic_e(id: String) -> void:
+	if id == "talim_kilic" and not kilic_elde:
+		_kilic_ver()
+
+
+func _kilic_ver() -> void:
+	if is_instance_valid(_kilic_kutu):
+		_kilic_kutu.queue_free()
+	_kilic_kutu = null
+	hud.set_prompt("")
+	partner.sword.visible = false
+	Audio.sfx("cloth", -6.0, 0.9)
+	kilic_elde = true
+	if not GameState.autotest:
+		if player._hand_shown:
+			duel._hand_back = true
+			player.show_remote(false)
+		duel.draw_blade(player, blade)
+		if not duel.sword.has_node("GModel"):
+			TrainingYard.woodify(duel.sword)
+	kilic_alindi.emit()
+
+
+## Arkadaş kendi kılıcını sehpadan alıp talim yerine geçer
+func kendi_kilici() -> void:
+	if GameState.autotest:
+		partner.sword.visible = true
+		return
+	await Stage.approach(partner, yard.at(SEHPA_ONU), 0.0, 1.7)
+	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
+	await scene.get_tree().create_timer(0.4, false).timeout
+	partner.sword.visible = true
+	await Stage.approach(partner, yard.at(TrainingYard.PARTNER), 0.0, 1.7)
+	Stage.face(partner, yard.at(TrainingYard.DRILL_AT))
+
+
+## Oyuncu bir kişinin yanına kendisi yürür (arada söz sürebilir), sonra süren sözler biter
+func yaklas(kisi: Node3D, r: float) -> void:
+	if GameState.autotest:
+		var y := player.global_position - kisi.global_position
+		y.y = 0.0
+		player.global_position = Vector3(kisi.global_position.x, player.global_position.y, kisi.global_position.z) \
+			+ (y.normalized() if y.length() > 0.1 else Vector3.BACK) * (r - 0.6)
+		await scene.get_tree().physics_frame
+	while true:
+		var d := player.global_position - kisi.global_position
+		if Vector2(d.x, d.z).length() <= r and absf(d.y) < 1.0:
+			break
+		await scene.get_tree().process_frame
+	while hud.chain_busy() or hud.line_open or hud.is_talking():
+		await scene.get_tree().process_frame
+
+
+## Oyuncu meydanın yerel bir noktasına kendisi yürür (yatay r metre, ayağı yerde)
+func varinca(local: Vector3, r: float) -> void:
+	if GameState.autotest:
+		return
+	var to := yard.at(local)
+	while Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length() > r \
+			or player.global_position.y > to.y + 0.6:
+		await scene.get_tree().process_frame
 
 
 ## Dövüşürken geri itilen arkadaş halkanın içinde kalır: itile itile kenara varıyor, bacağı ip kazığının ve samanın içine
@@ -315,6 +481,7 @@ func _partner_front() -> Vector3:
 
 func blocking() -> void:
 	_set_phase("block")
+	partner.sword.visible = true
 	partner.drill = true
 	partner.drill_guard = Duelist.DIR_TOP
 	await place_player(_partner_front(), partner)
@@ -671,6 +838,7 @@ func finishing() -> void:
 			wrong += 1
 			await _wait_up()
 			await _yeniden_diz()
+			player.frozen = false
 			_bark_h("fin_wrong_" + step, 3.0)
 		hud.set_objective("")
 		if kind != "":
@@ -706,6 +874,9 @@ func _yeniden_diz() -> void:
 	var home := yard.at(TrainingYard.PARTNER)
 	var to := yard.at(_partner_front()) + Vector3(0, 0.05, 0)
 	if partner.global_position.distance_to(home) < 1.0 and player.global_position.distance_to(to) < 1.0:
+		return
+	if not GameState.autotest and _yol_acik(to):
+		await _yerlerine(to, partner)
 		return
 	var kararti := not GameState.autotest
 	if kararti:

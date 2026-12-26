@@ -10507,3 +10507,9 @@ UI_YOL_10Z,Ateş başında öğleyi bekle: akşama ziyafet pişecek,Wait by the 
 UI_YOL_10ZN,Kadri'nin tezgâhına git: yüz kişilik ziyafet başlıyor,Go to Kadri's counter: a feast for a hundred begins
 UI_YOL_10B,Ateş başında bekle: Urban bronzu eritiyor,Wait by the fire: Urban is melting the bronze
 UI_YOL_10BN,Urban'ın topuna git: döküm başlıyor,Go to Urban's cannon: the casting begins
+UI_KESE_CORBA,E: çorba iç (%d akçe · kesende %d),E: have some soup (%d akçe · you have %d)
+UI_KESE_CORBA_PAD,X: çorba iç (%d akçe · kesende %d),X: have some soup (%d akçe · you have %d)
+UI_KESE_LEBLEBI,E: bir avuç leblebi al (%d akçe · kesende %d),E: buy a handful of chickpeas (%d akçe · you have %d)
+UI_KESE_LEBLEBI_PAD,X: bir avuç leblebi al (%d akçe · kesende %d),X: buy a handful of chickpeas (%d akçe · you have %d)
+UI_KESE_YOK,%d akçe ister (kesende %d): ordugâhta iş yap,Costs %d akçe (you have %d): do a job around the camp
+UI_KESE_DOLU,Leblebi kesen dolu,Your chickpea pouch is full

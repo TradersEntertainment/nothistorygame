@@ -36,6 +36,7 @@ const MEN := [
 	{"coat": Color("d8d0c0"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true},
 ]
 const PUSH_HOLD := 0.8
+const YATIK := 63.0                 # itilen merdiven saman yığınının üstüne yatar (76° iken içinden geçiyordu)
 
 var walls: LandWalls
 ## TAŞIMA-12: sur seti ve şehir yanı kaydırması (eski: 0; yeni: SurSet.sehir_ofs — iç surun şehir yüzüne göre aynı yer)
@@ -50,6 +51,8 @@ var leon: Duelist
 var kukla: Duelist
 var cam: TespitCam
 var climber: Person
+var yardimci: Person                # devrilen merdiveni tırmananla birlikte kaldıran gönüllü
+var _kuruldu := true                # merdiven dayalı, tırmanan dibinde
 var phase := "intro"
 var _outcome := ""
 var _photo := ""
@@ -155,6 +158,12 @@ func _build() -> void:
 	climber.set_meta("climber", true)
 	add_child(climber)
 	_climber_home()
+	yardimci = Person.new(MEN[4].merged({"coat": Color("5a4a5e"), "mustache": true}, true))
+	yardimci.set_meta("gderi_tip", "biz_sivil")
+	yardimci.set_meta("no_talk", true)
+	add_child(yardimci)
+	yardimci.global_position = yard.at(YARDIM_AT)
+	yardimci.face_toward(yard.ladder.global_position)
 	drill = Drill.new()
 	add_child(drill)
 	drill.setup(self, hud, player, yard, "D42B", "spathion")
@@ -556,6 +565,8 @@ func _sokak(dipler: Array) -> void:
 	Kir.ortu(self, Rect2(Vector2(minf(u0.x, u1.x), minf(u0.y, u1.y)), (u1 - u0).abs()), yard.global_position.y + 0.03, 4255, bos, 3.2)
 
 
+const YARDIM_AT := Vector3(-1.7, 0.0, -5.3)
+
 func _climber_home() -> void:
 	_unplace_climber("")
 	if climber.get_parent() != self:
@@ -574,21 +585,24 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH42B_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH42B_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
-	player.global_position = yard.at(TrainingYard.START) + Vector3(0, 0.05, 0)
+	# Oyuncu sur dibi mahallesinin sokağından meydana kendisi yürür; Nihat'ın sözü yolda sürer (yetmiş altı saniye
+	# kıpırdamadan dokuz söz dinliyordu)
+	player.global_position = yard.at(Vector3(-8.0, 0.0, 23.4)) + Vector3(0, 0.15, 0)
 	player.face(giust.global_position + Vector3(0, 1.5, 0))
 	player.show_remote(true)        # el açık: elde eşya (düelloda kapanır, bitince geri açılır)
+	leon.sword.visible = false      # "Leon! Tahta kılıçlar.": sehpadan alıp getirecek
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.2)
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ_TALIM_HOCA_B"), giust, 1.9)
+	hud.say_chain([["SPK_NIHAT", "D42B_N_01"]])
+	await drill.yaklas(giust, 4.6)
 	giust.look_target = player
-	await hud.say("SPK_NIHAT", "D42B_N_01")
+	hud.set_objective("")
+	player.frozen = true
 	await drill.teacher_near()      # selamı yanına gelip verir (SAYDIST)
 	await hud.say("SPK_GIUST", "D42B_H_HELLO")
-	await hud.say("SPK_TOLGA", "D42B_T_01")
-	await hud.say("SPK_GIUST", "D42B_H_02")
-	await Stage.approach(leon, player.global_position, 2.0, 1.6)      # talim arkadaşı halkadan gelip tanışır (8.5 m)
-	await hud.say("SPK_LEON", "D42B_P_HELLO")
-	await hud.say("SPK_TOLGA", "D42B_T_02")
-	await hud.say("SPK_GIUST", "D42B_H_03")
+	await _halkaya_yuru()
 	await drill.directions()
 	await drill.blocking()
 	await drill.parrying()
@@ -601,6 +615,46 @@ func _run() -> void:
 	await _photo_phase()
 	await _end_talk(won)
 	await _end_chapter()
+
+
+## Selamdan sonra oyuncu serbest: Giustiniani önden halkaya girer, Leon sehpadan tahta kılıcı getirip tanışır (E ile
+## alınır); ders, oyuncu kılıcıyla kuklanın karşısına geçince başlar
+func _halkaya_yuru() -> void:
+	phase = "walk"
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+	if GameState.autotest:
+		player.global_position = yard.at(Vector3(-0.6, 0.05, 7.0))
+	_giust_onden()
+	await hud.say_chain([["SPK_TOLGA", "D42B_T_01"], ["SPK_GIUST", "D42B_H_02"]])
+	_leon_isi()
+	await hud.say_chain([["SPK_LEON", "D42B_P_HELLO"], ["SPK_TOLGA", "D42B_T_02"]])
+	giust.emote("point")
+	await hud.say_chain([["SPK_GIUST", "D42B_H_03"]])
+	if not drill.kilic_elde:
+		await drill.kilic_alindi
+	await drill.varinca(TrainingYard.DRILL_AT, 1.9)
+	phase = "drill"
+	player.frozen = true
+	hud.set_objective("")
+	await Stage.settle(giust)
+
+
+func _leon_isi() -> void:
+	await drill.kilic_getir()
+	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+	await get_tree().create_timer(0.8, false).timeout
+	await drill.kendi_kilici()
+
+
+func _giust_onden() -> void:
+	for p: Vector3 in [Vector3(0.6, 0.0, 8.2), Vector3(0.5, 0.0, 5.0)]:
+		await Stage.approach(giust, yard.at(p), 0.0, 1.5)
+		Stage.face(giust, player.global_position)
+		while phase == "walk" and player.global_position.distance_to(giust.global_position) > 3.6:
+			await get_tree().process_frame
+		if phase != "walk":
+			return
 
 
 func _after_spar(won: bool) -> void:
@@ -625,24 +679,29 @@ func _head() -> Vector3:
 func _push_drill() -> void:
 	phase = "push"
 	drill.phase = "push"
-	player.frozen = true
-	await drill.place_player(TrainingYard.START + Vector3(2.2, 0, -6.0), giust)
-	await hud.say("SPK_GIUST", "D42B_H_LADDER_1")
-	await hud.say("SPK_GIUST", "D42B_H_LADDER_2")
+	# "Yukarı çık": oyuncu halkadan iskeleye kendisi yürür, söz yolda sürer; Giustiniani samanın yanına geçer (iki kararma
+	# ve on altı saniyelik duruş vardı, hoca on beş metre öteden konuşuyordu)
+	var saman := yard.at(Vector3(3.0, 0.0, -4.2))
+	drill._teacher_home = Vector3.INF
+	giust.look_target = player
+	if GameState.autotest:
+		giust.global_position = saman
+		player.frozen = true
+		await drill.place_player(TrainingYard.START + Vector3(2.2, 0, -10.0), giust)
+		await hud.say("SPK_GIUST", "D42B_H_LADDER_1")
+		await hud.say("SPK_GIUST", "D42B_H_LADDER_2")
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ42_UP"), _head())
 	if GameState.autotest:
 		player.global_position = _head() + Vector3(0, 0.05, 0)
-	var t := 0.0
-	while not _on_head() and t < 90.0:
+	else:
+		Stage.approach(giust, saman, 0.0, 2.0)
+		await hud.say_chain([["SPK_GIUST", "D42B_H_LADDER_1"], ["SPK_GIUST", "D42B_H_LADDER_2"]])
+	while not _on_head():
 		await get_tree().process_frame
-		if get_tree().paused:      # duraklatmada sayaç akmaz
-			continue
-		t += get_process_delta_time()
-	if not _on_head():
-		await drill.place_player(yard.ladder_head(), null)
-	hud.set_objective(GameState.tr_pad("UI_OBJ42_PUSH"), yard.ladder_head() + Vector3(0, 1.2, 0))      # talim boyunca hedef boştu
-	player.face(yard.ladder.point_at(1.0))
+	hud.set_objective(GameState.tr_pad("UI_OBJ42_PUSH"), _head() + Vector3(0, 1.2, 0))
+	if GameState.autotest:
+		player.face(yard.ladder.point_at(1.0))
 	for round_i in 2:
 		var spd := 0.55 if round_i == 0 else 0.85
 		var ok := false
@@ -653,29 +712,40 @@ func _push_drill() -> void:
 			if not ok:
 				late += 1
 				hud.bark("SPK_GIUST", "D42B_H_PUSH_LATE", 2.8)
-				await get_tree().create_timer(1.6, false).timeout
-				# Talim baştan: kısa kararmada adam merdivenin dibine, merdiven ayağa (göz önünde sıçrıyorlardı)
-				await hud.fade_to(1.0, 0.35)
-				_climber_home()
-				_raise_ladder(true)
-				await hud.fade_to(0.0, 0.35)
+				await get_tree().create_timer(1.8, false).timeout
+				await _geri_in()
 				await get_tree().create_timer(0.5, false).timeout
+		if ok:
+			_kur_yeniden()      # samandan kalkan gönüllüyle arkadaşı merdiveni yeniden dayar
 		if round_i == 0:
-			await hud.say("SPK_GIUST", "D42B_H_PUSH_OK")
+			hud.set_objective("")
+			await hud.say("SPK_GIUST", "D42B_H_PUSH_OK" if ok else "D42B_H_FIN_SKIP")      # başaramayana "işte böyle" denmez
 			await hud.say("SPK_GIUST", "D42B_H_PUSH_TWO")
-	player.frozen = true
-	await drill.place_player(TrainingYard.START + Vector3(0, 0, -3.0), giust)
+			while not _kuruldu:
+				await get_tree().process_frame
+			hud.set_objective(GameState.tr_pad("UI_OBJ42_PUSH"), _head() + Vector3(0, 1.2, 0))
+	hud.set_objective("")
+	if GameState.autotest:
+		drill._teacher_home = yard.at(GIUST_AT)
+		return
+	# Son iş halkada: oyuncu iskeleden kendisi iner
+	hud.set_objective(tr("UI_OBJ_TALIM_DON"), leon, 1.9)
+	Stage.approach(giust, yard.at(GIUST_AT), 0.0, 1.9)
+	await drill.varinca(TrainingYard.PARTNER + Vector3(0, 0, 2.9), 2.6)
+	hud.set_objective("")
+	await Stage.settle(giust)
 
 
 func _on_head() -> bool:
 	var h := _head()
 	var p := player.global_position
-	return Vector2(p.x - h.x, p.z - h.z).length() < 1.6 and p.y > h.y - 0.6
+	return player.ladder == null and Vector2(p.x - h.x, p.z - h.z).length() < 1.6 and p.y > h.y - 0.6      # basamaktaki sayılmaz
 
 
 ## Bir tur: gönüllü merdivene tutunur, tırmanır. Tepeye varmadan itilirse true. Oyuncu merdivenin başında E basılı.
 func _climb_round(speed: float) -> bool:
 	var l := yard.ladder
+	_kuruldu = false
 	climber.reparent(l)
 	_climb_t = 0.0
 	hud.bark("SPK_VOLUNTEER", "D42B_P_CLIMB_%d" % (pushed % 2 + 1), 2.2)
@@ -701,7 +771,7 @@ func _climb_round(speed: float) -> bool:
 			hud.set_prompt("")
 		if near and press:
 			_hold += dt
-			hud.set_chase(tr("UI_CH42_PUSH"), _hold / PUSH_HOLD)
+			hud.set_chase(tr("UI_CH42_PUSH"), _hold / PUSH_HOLD, false, false)      # iş çubuğu: kovalama müziği değil
 			if _hold >= PUSH_HOLD:
 				hud.set_prompt("")
 				hud.set_chase("", 0.0)
@@ -753,14 +823,15 @@ func _push() -> void:
 	Audio.sfx("whoosh_fly", -4.0, 0.6)
 	hud.bark("SPK_TOLGA", "D42B_T_PUSH", 1.6)
 	var tw := l.create_tween()
-	tw.tween_property(l, "rotation:x", deg_to_rad(76.0), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(l, "rotation:x", deg_to_rad(YATIK), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await get_tree().create_timer(0.55, false).timeout
 	# Gönüllü merdivenden kopar, samana düşer
 	_unplace_climber("fall")
 	climber.reparent(self)
 	if climber.rig:
 		climber.rig.activity = "fall"
-	var hay := yard.at(TrainingYard.TOWER + Vector3(-0.3 + (pushed % 2) * 0.8, 0.72, TrainingYard.TOWER_D * 0.5 + 4.1))
+	# Merdivenin yanına savrulur (merdiven tam üstüne yatıyordu)
+	var hay := yard.at(TrainingYard.TOWER + Vector3(1.05, 0.66, TrainingYard.TOWER_D * 0.5 + 4.1))
 	var from := climber.global_position
 	var fall := climber.create_tween()
 	fall.tween_method(func(u: float):
@@ -779,28 +850,91 @@ func _push() -> void:
 	climber.global_rotation = Vector3(0, climber.global_rotation.y, 0)
 	climber.emote("laugh")
 	await get_tree().create_timer(1.0, false).timeout
-	_climber_home()
-	_raise_ladder(false)
-	await get_tree().create_timer(1.4, false).timeout
 
 
-func _raise_ladder(instant: bool) -> void:
+## Samandan kalkan gönüllü yere iner, arkadaşıyla merdivenin iki yanına geçer; dikmelerinden tutup kaldırır, dayarlar.
+## (Gönüllü merdivenin dibine sıçrıyor, merdiven kimse dokunmadan kendi kendine kalkıyordu)
+func _kur_yeniden() -> void:
 	var l := yard.ladder
-	if instant:
+	if GameState.autotest:
+		_climber_home()
 		l.rotation.x = 0.0
+		_kuruldu = true
 		return
-	var tw := l.create_tween()
-	tw.tween_property(l, "rotation:x", 0.0, 1.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): Audio.sfx_at("land_thud", l, -6.0))
+	var in_ := yard.at(Vector3(2.15, 0, TrainingYard.TOWER.z + TrainingYard.TOWER_D * 0.5 + 3.2))
+	var bas := climber.global_position
+	climber.face_toward(in_)
+	var tw := climber.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		climber.global_position = bas.lerp(in_, u) + Vector3(0, sin(u * PI) * 0.22, 0), 0.0, 1.0, 0.6)
+	await tw.finished
+	const TUTUS := 1.5      # dikmeyi tuttukları yer (dibinden metre)
+	var kisiler := [climber, yardimci]
+	var dip := yard.to_local(l.point_at(TUTUS))
+	Stage.approach(yardimci, yard.at(Vector3(-0.62, 0, dip.z + 0.2)), 0.0, 1.5)
+	await Stage.approach(climber, yard.at(Vector3(0.62, 0, dip.z + 0.2)), 0.0, 1.5)
+	await Stage.settle(yardimci)
+	var tut := Node3D.new()
+	add_child(tut)
+	var r0 := l.rotation.x
+	var kur := func(u: float) -> void:
+		l.rotation.x = r0 * (1.0 - u)
+		var y := l.up_dir()
+		var x := l.global_basis.x.normalized()
+		tut.global_transform = Transform3D(Basis(x, y, x.cross(y)), l.point_at(TUTUS))
+		var p := yard.to_local(tut.global_position)
+		for i in 2:
+			var k: Person = kisiler[i]
+			k.global_position = yard.at(Vector3(0.62 if i == 0 else -0.62, 0, p.z + 0.2))
+			k.face_toward(Vector3(tut.global_position.x, 0, tut.global_position.z))
+			if k.rig and k.rig.body:
+				k.rig.body.rotation.x = clampf((1.2 - p.y) * 0.95, 0.0, 0.95)      # eğilip dikmeyi alır, kalktıkça doğrulur
+	Audio.sfx_at("wood_creak", l, -4.0)
+	var kt := create_tween()
+	kt.tween_method(kur, 0.0, 0.0, 0.45)
+	kt.tween_method(kur, 0.0, 1.0, 2.1).set_trans(Tween.TRANS_SINE)
+	for i in 2:
+		var sx := 0.25 if i == 0 else -0.25
+		Stage.grip_hold(kisiler[i], tut, [Vector3(sx, -0.14, 0), Vector3(sx, 0.2, 0)])
+	await kt.finished
+	Audio.sfx_at("land_thud", l, -6.0)
+	Vfx.dust(self, l.point_at(l.height), 0.25)
+	for k: Person in kisiler:
+		Stage.grip_release(k)
+	tut.queue_free()
+	l.rotation.x = 0.0
+	Stage.approach(yardimci, yard.at(YARDIM_AT), 0.0, 1.4)
+	await Stage.approach(climber, yard.at(yard.ladder_foot() + Vector3(0.9, 0, 0.4)), 0.0, 1.4)
+	_climber_home()
+	yardimci.face_toward(l.global_position)
+	_kuruldu = true
+
+
+## Geç kalındı: iskeleye çıkan gönüllü merdivenden geri iner (kararmada dibe ışınlanıyordu)
+func _geri_in() -> void:
+	if GameState.autotest:
+		_climber_home()
+		_kuruldu = true
+		return
+	var l := yard.ladder
+	climber.reparent(l)
+	_climb_t = l.height - 0.4
+	while _climb_t > 0.3:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		_climb_t -= 1.7 * get_process_delta_time()
+		_place_climber()
+	_climber_home()
+	_kuruldu = true
 
 
 # ================================================================ tespit, son
 
 func _photo_phase() -> void:
 	phase = "photo"
-	player.frozen = true
-	await hud.say("SPK_NIHAT", "D42B_N_PHOTO")
 	player.frozen = false
+	await hud.say_chain([["SPK_NIHAT", "D42B_N_PHOTO"]])      # dinlerken yürür
 	var target := Node3D.new()
 	giust.add_child(target)
 	target.position = Vector3(0, 1.5, 0)
@@ -812,7 +946,7 @@ func _photo_phase() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (süre dolunca görev kendiliğinden kapanıyordu)
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -822,12 +956,18 @@ func _photo_phase() -> void:
 
 
 func _end_talk(won: bool) -> void:
-	player.frozen = true
 	giust.look_target = player
+	# Kare için uzaklaşan oyuncu Giustiniani'nin yanına döner (25 metre öteden vedalaşıyordu)
+	if player.global_position.distance_to(giust.global_position) > 8.0 or absf(player.global_position.y - giust.global_position.y) > 1.0:
+		hud.set_objective(tr("UI_OBJ_TALIM_HOCA_B"), giust, 1.9)
+		await drill.yaklas(giust, 4.0)
+		hud.set_objective("")
+	player.frozen = true
+	await drill.teacher_near()
 	player.face(giust.global_position + Vector3(0, 1.5, 0))
 	await hud.say("SPK_GIUST", "D42B_H_END_1" if won else "D42B_H_END_2")
-	await hud.say("SPK_TOLGA", "D42B_T_END")
-	await hud.say("SPK_NIHAT", "D42B_N_END")
+	player.frozen = false      # hocanın sözü bitti: gerisi meydanda yürürken
+	await hud.say_chain([["SPK_TOLGA", "D42B_T_END"], ["SPK_NIHAT", "D42B_N_END"]])
 
 
 func _end_chapter() -> void:

@@ -17,6 +17,10 @@ const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const PUSH_NEED := 0.8
 const TILT := 16.0
 const WALK := Blachernae.WALK_Y
+const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const RAMPA_DIP := Vector3(-13.6, 0.05, Blachernae.WALL_Z0 - 5.7)      # sura çıkan taş merdivenin ayağı
+const MAZGAL := Vector3(1.0, WALK, Blachernae.WALL_Z1 - 1.0)
 
 var walls: Blachernae
 var player: Player
@@ -67,6 +71,7 @@ func _ready() -> void:
 	emperor.set_meta("spk", "SPK_EMPEROR")
 	emperor.position = Vector3(-6.0, WALK, Blachernae.WALL_Z0 + 1.2)
 	add_child(emperor)
+	preload("res://scripts/npc/imparator_takim.gd").tak(emperor)      # 30o'daki aynı adam: meşale ve belde kılıç
 	emperor.visible = false
 	emperor.look_target = player
 	# Sur yolundaki savunucular (yüz ve meşale)
@@ -82,7 +87,9 @@ func _ready() -> void:
 		d.equip(["spear", "sword_shield", "spear", "sword_shield", "spear"][k])
 		if k == 2:
 			_gun_giver = d                  # tüfeği bu savunucu uzatır (elde kendiliğinden beliriyordu)
+		_savunucular.append(d)
 	player.focus_changed.connect(_on_focus)
+	_okcular_kur()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.autotest and GameState.autotest_variant in ["kare", "yuru"]:
@@ -96,6 +103,39 @@ func _ready() -> void:
 # ================================================================ akış
 
 var _ladder_n := 2
+var _savunucular: Array = []      # sur yolundaki beş savunucu
+var _nisan: Array = []            # ovadaki okçular ve surdan taş atan savunucular (Nisanci)
+var _merdivenciler: Array = []    # merdiven taşıyan bölükler: surdan atılan taşların hedefi
+
+
+## Tehdit görünen kişilerden gelir: ovada merdivenlerin arasında üç okçu sur yoluna ok atar (oyuncu dişin ardındaysa
+## vuramaz), sur yolundaki iki kılıçlı savunucu merdiven taşıyanların başına taş yuvarlar, ötekiler oktan sakınır
+func _okcular_kur() -> void:
+	if GameState.autotest_variant in ["kare", "yuru"]:
+		return
+	for d: Soldier in _savunucular:
+		DostTepki.tak(d, player, {})
+	for i in 3:
+		var x: float = [-8.0, 1.6, 10.2][i]
+		var z: float = Blachernae.WALL_Z1 + float([15.5, 17.0, 14.5][i])
+		var o := Soldier.new([Color("2e4a7a"), Color("7a2a24"), Color("6a4a2a")][i], "stand", "bork")
+		o.set_meta("no_talk", true)
+		o.set_meta("no_rally", true)
+		o.position = Vector3(x, Blachernae.zemin_y(x, z), z)
+		o.rotation.y = PI
+		add_child(o)
+		o.equip("bow")
+		_nisan.append(Nisanci.tak(o, player, {"silah": "yay", "dost": _savunucular, "pay": 0.0, "hasar": 5.0, "bekle": Vector2(2.6, 4.8),
+			"menzil": 44.0, "yurur": false, "alev": 0.35}))
+	for k: int in [1, 3]:
+		_nisan.append(Nisanci.tak(_savunucular[k], player, {"silah": "tas", "dost": _merdivenciler, "pay": 0.0, "bekle": Vector2(2.0, 3.6), "yurur": false}))
+
+
+func _nisan_dur() -> void:
+	for n in _nisan:
+		if is_instance_valid(n):
+			(n as Node).call("dur")
+	_nisan.clear()
 
 
 func _run() -> void:
@@ -104,14 +144,20 @@ func _run() -> void:
 	hud.clear_card()
 	Audio.ambience("amb_wall_night")
 	Audio.intensity(2, "walls_night")
-	player.global_position = Vector3(1.0, WALK + 0.05, Blachernae.WALL_Z0 + 2.2)
-	player.face(Vector3(1.0, 2.0, 30.0))
+	# Şehir tarafından, taş merdivenin ayağından başlar: sura çıkarken Nihat anlatır, savunucu yukarıdan "Mazgala geç!"
+	# der (otuz saniye mazgalın önünde kıpırdamadan dinleniyordu)
+	player.global_position = RAMPA_DIP
+	player.face(Vector3(-6.0, WALK + 1.0, Blachernae.WALL_Z0))
 	player.show_remote(true)             # Tolga'nın eli açık (bölüm boyunca kapalıydı)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_NIHAT", "D30_N_01")
-	await hud.say("SPK_DEFENDER", "D30_D_01")
-	await hud.say("SPK_TOLGA", "D30_T_01")
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ30_MAZGAL"), MAZGAL + Vector3(0, 1.2, 0))
+	if GameState.autotest:
+		player.global_position = MAZGAL + Vector3(0, 0.05, 0)
+	hud.say_chain([["SPK_NIHAT", "D30_N_01"], ["SPK_DEFENDER", "D30_D_01"], ["SPK_TOLGA", "D30_T_01"]])
+	while player.global_position.y < WALK - 0.5 or Vector2(player.global_position.x - MAZGAL.x, player.global_position.z - MAZGAL.z).length() > 2.2 or hud.chain_busy():
+		await get_tree().process_frame
 	await _gun()
 	await _ladders_phase()
 	await _fight()
@@ -122,7 +168,8 @@ func _run() -> void:
 ## 1. Ovadan merdiven taşıyanlar koşar; Tolga sur yolundan tüfekle (vurulan bölük merdivenini bırakır)
 func _gun() -> void:
 	phase = "gun"
-	await hud.say("SPK_DEFENDER", "D30_D_GUN")
+	hud.set_objective("")
+	hud.say_chain([["SPK_DEFENDER", "D30_D_GUN"]])      # söz, tüfek uzatılırken sürer
 	# Tüfek yakındaki savunucunun elinden alınır (20 ve 26'daki gibi), sonra savunucu yerine döner
 	if is_instance_valid(_gun_giver):
 		var home := _gun_giver.global_position
@@ -133,10 +180,10 @@ func _gun() -> void:
 	match Siege.outcome(18):
 		"18B.1":
 			_rifle_shots = 5
-			await hud.say("SPK_DEFENDER", "D30_D_GUNNER_OK")
+			hud.say_chain([["SPK_DEFENDER", "D30_D_GUNNER_OK"]])
 		"18B.2":
 			_rifle_shots = 3
-			await hud.say("SPK_DEFENDER", "D30_D_GUNNER_BAD")
+			hud.say_chain([["SPK_DEFENDER", "D30_D_GUNNER_BAD"]])
 	var runners: Array = []
 	for i in 4:
 		var x: float = LADDERS[i]
@@ -147,8 +194,8 @@ func _gun() -> void:
 		"look": Vector3(0, 1.0, 30.0), "ground": Blachernae.zemin_y})
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
-	player.frozen = true
-	await hud.say("SPK_TOLGA", "D20_T_GUN_GOOD" if gun_hits >= 2 else "D30_T_GUN_BAD")
+	player.frozen = false
+	hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if gun_hits >= 2 else "D30_T_GUN_BAD"]])
 
 
 ## 2. Merdivenler: vurulmayan bölüklerin merdivenleri sura dayanır. Başına gidip E basılı tut: merdiven devrilir.
@@ -156,7 +203,12 @@ func _ladders_phase() -> void:
 	phase = "ladders"
 	var n := maxi(2, 4 - gun_hits)
 	_ladder_n = n
-	await hud.say("SPK_DEFENDER", "D30_D_LADDERS")
+	# Merdivenler Tolga konuşurken ovadan yola çıkar; "Dayadılar!" ilk merdiven sura dayanınca bağırılır (yedi saniye
+	# önce, sur boşken söyleniyordu). Oyuncu bu sürede serbest: dayanacağı yere koşar
+	for n2 in _nisan:
+		if is_instance_valid(n2) and (n2 as Node).get("silah") == "yay":
+			(n2 as Node).set("pay", 0.3)
+	var bagirdi := false
 	for i in n:
 		_spawn_ladder(LADDERS[(i * 3) % 4] if i < 4 else LADDERS[i % 4], i * 2.5)
 	player.frozen = false
@@ -185,6 +237,9 @@ func _ladders_phase() -> void:
 				_carry_step(l, dt)
 				if l["stage"] != "climb":
 					continue
+			if not bagirdi:
+				bagirdi = true
+				hud.say_chain([["SPK_DEFENDER", "D30_D_LADDERS"]])
 			l["t"] = float(l["t"]) + dt
 			var lad: Ladder = l["node"]
 			var k := clampf(float(l["t"]) / CLIMB_TIME, 0.0, 1.0)
@@ -198,27 +253,29 @@ func _ladders_phase() -> void:
 			ca.follow(lad.height * k * 0.92)
 			if k >= 1.0:
 				_board(l)
+		_update_objective()
 		if GameState.autotest and GameState.autotest_variant != "lose":
 			bot -= dt
-			var up: Array = _ladders.filter(func(l): return l["state"] == "up" and float(l["t"]) >= 1.0)
+			var up: Array = _ladders.filter(func(l): return l["state"] == "up" and l["stage"] == "climb" and float(l["t"]) >= 1.0)
 			if not up.is_empty():
 				var l: Dictionary = up[0]
 				player.global_position = Vector3(float(l["x"]), WALK + 0.05, Blachernae.WALL_Z1 - 1.0)
 				_hold += dt
 				_pole_show(_hold / PUSH_NEED)
-				hud.set_chase(tr("UI_CH30_PUSH"), _hold / PUSH_NEED)
+				hud.set_chase(tr("UI_CH30_PUSH"), _hold / PUSH_NEED, false, false)
 				if _hold >= PUSH_NEED:
 					_pole_show(-1.0)
 					_push(l)
 		elif not GameState.autotest:
 			var near: Dictionary = {}
 			for l: Dictionary in _ladders:
-				if l["state"] == "up" and float(l["t"]) >= 0.0 and Vector2(player.global_position.x - float(l["x"]), player.global_position.z - (Blachernae.WALL_Z1 - 1.0)).length() < 1.8:
+				# Yalnız sura dayanmış merdiven itilir (ovada yatay taşınırken boş korkuluktan devriliyordu)
+				if l["state"] == "up" and l["stage"] == "climb" and Vector2(player.global_position.x - float(l["x"]), player.global_position.z - (Blachernae.WALL_Z1 - 1.0)).length() < 1.8:
 					near = l
 			if not near.is_empty() and Input.is_action_pressed("interact"):
 				_hold += dt
 				_pole_show(_hold / PUSH_NEED)
-				hud.set_chase(tr("UI_CH30_PUSH"), _hold / PUSH_NEED)
+				hud.set_chase(tr("UI_CH30_PUSH"), _hold / PUSH_NEED, false, false)
 				if _hold >= PUSH_NEED:
 					_pole_show(-1.0)
 					_push(near)
@@ -228,7 +285,6 @@ func _ladders_phase() -> void:
 				hud.set_chase("", 0.0)
 			hud.set_prompt(tr("UI_PROMPT30_PUSH") if not near.is_empty() else "")
 	_pole_show(-1.0)
-	player.frozen = true
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -290,7 +346,9 @@ func _spawn_ladder(x: float, delay: float) -> void:
 		c.rotation.y = PI
 		add_child(c)
 		c.visible = false
+		c.set_meta("kaftan", [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(_ladders.size() + k) % 3])
 		team.append(c)
+		_merdivenciler.append(c)
 	_ladders.append({"node": lad, "climber": team[0], "team": team, "t": -delay, "x": x, "state": "up",
 		"stage": "wait", "st": 0.0, "base": base})
 
@@ -360,15 +418,25 @@ func _push(l: Dictionary) -> void:
 	c.rotation.y = PI
 	if c.rig:
 		c.rig.activity = "fall"
+	var dus := c.global_position + Vector3(0, 0, 6.0)
+	dus.y = Blachernae.zemin_y(dus.x, dus.z)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(c, "rotation:x", -1.4, 1.0).set_ease(Tween.EASE_IN)
-	tw.tween_property(lad, "rotation:x", deg_to_rad(70.0), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(c, "global_position", c.global_position + Vector3(0, -c.global_position.y, 6.0), 1.0).set_ease(Tween.EASE_IN)
+	# Merdiven yere dek devrilir ve orada kalır (yarı yolda yok oluyordu): surun dibinde itilenler birikir
+	tw.tween_property(lad, "rotation:x", deg_to_rad(88.0 + TILT), 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "global_position", dus, 1.0).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(func():
 		Audio.sfx("land_thud", -2.0, 0.7)
-		Vfx.dust(self, Vector3(float(l["x"]), 0.2, Blachernae.WALL_Z1 + 8.0), 1.0)
-		lad.queue_free()
-		c.visible = false)
+		Vfx.dust(self, Vector3(float(l["x"]), 0.2, Blachernae.WALL_Z1 + 8.0), 1.0))
+	# Düşen adam bir süre yatar, doğrulup topallayarak geri çekilir
+	tw.chain().tween_interval(2.2)
+	tw.chain().tween_property(c, "rotation:x", 0.0, 0.9)
+	tw.chain().tween_callback(func():
+		if c.rig:
+			c.rig.activity = ""
+		c.set_meta("no_turn", false))
+	tw.chain().tween_property(c, "global_position", dus + Vector3(0, 0, 16.0), 11.0)
+	tw.chain().tween_callback(func(): c.visible = false)
 	# Dipte tutan ikisi merdiven devrilince geri kaçar
 	for i in range(1, (l.get("team", []) as Array).size()):
 		var h: Soldier = l["team"][i]
@@ -397,7 +465,7 @@ func _board(l: Dictionary) -> void:
 		ca.release(true, "")
 	if c.rig:
 		c.rig.activity = ""
-	c.equip("sword_shield")
+	c.equip("sword_shield" if _boarded.size() % 2 == 0 else "sword")      # dövüşe bu hâliyle girer
 	var tw := create_tween()
 	tw.tween_property(c, "global_position", top + Vector3(0, 0.4, 0), 0.35)
 	tw.tween_property(c, "global_position", walk, 0.4).set_ease(Tween.EASE_IN)
@@ -406,8 +474,6 @@ func _board(l: Dictionary) -> void:
 		c.set_meta("no_turn", false)
 		c.look_target = player)
 	_boarded.append(c)
-	for i in range(1, (l.get("team", []) as Array).size()):
-		(l["team"][i] as Node3D).visible = false       # dipte kalanlar sırayı bekler (görüş dışında)
 	hud.bark("SPK_DEFENDER", "D30_D_BOARD", 2.5)
 	Audio.stinger("warn", -8.0)
 	_update_objective()
@@ -417,12 +483,54 @@ func _update_objective() -> void:
 	if phase != "ladders":
 		return
 	var left := _ladders.filter(func(l): return l["state"] == "up").size()
-	var look: Variant = null
+	# Önce tepeye en yakın tırmanan; dayanan yoksa en önce gelecek merdivenin yeri
+	var en: Dictionary = {}
+	var dayali := false
 	for l: Dictionary in _ladders:
-		if l["state"] == "up" and float(l["t"]) >= 0.0:
-			look = Vector3(float(l["x"]), WALK + 1.0, Blachernae.WALL_Z1 - 0.6)
-			break
-	hud.set_objective(tr("UI_OBJ30_LADDERS") % left, look)
+		if l["state"] != "up":
+			continue
+		var d: bool = l["stage"] == "climb"
+		if en.is_empty() or (d and not dayali) or (d == dayali and _ilerleme(l) > _ilerleme(en)):
+			en = l
+			dayali = d
+	var yazi := tr("UI_OBJ30_LADDERS") % left if dayali else tr("UI_OBJ30_GELIYOR")
+	var x: float = en["x"] if not en.is_empty() else INF
+	if yazi == _obj_yazi and x == _obj_x:
+		return
+	_obj_yazi = yazi
+	_obj_x = x
+	hud.set_objective(yazi if left > 0 else "", Vector3(x, WALK + 1.0, Blachernae.WALL_Z1 - 0.6) if left > 0 else null)
+
+
+var _obj_yazi := ""
+var _obj_x := INF
+
+
+## Merdivenin ne kadar yaklaştığı: bekleyen < taşınan < kaldırılan < tırmanılan
+func _ilerleme(l: Dictionary) -> float:
+	match String(l["stage"]):
+		"wait":
+			return float(l["t"])
+		"carry":
+			return 10.0 + float(l["st"])
+		"raise":
+			return 20.0 + float(l["st"])
+	return 30.0 + float(l["t"])
+
+
+## Dövüşe sığmayan dördüncü asker geldiği merdivenden geri iner (İmparator sahnesinin sonuna dek dikilip bakıyordu)
+func _geri_in(c: Soldier) -> void:
+	c.look_target = null
+	c.set_meta("no_turn", true)
+	var x := c.global_position.x
+	var tw := create_tween()
+	tw.tween_property(c, "global_position", Vector3(x, WALK + 0.9, Blachernae.WALL_Z1 - 0.1), 0.6)
+	tw.tween_callback(func():
+		c.rotation.y = PI
+		if c.rig:
+			c.rig.activity = "climb_a")
+	tw.tween_property(c, "global_position", Vector3(x, 0.0, Blachernae.WALL_Z1 + (WALK + 0.6) * sin(deg_to_rad(TILT)) + 0.5), 5.0)
+	tw.tween_callback(func(): c.visible = false)
 
 
 func _on_focus(id: String) -> void:
@@ -432,6 +540,8 @@ func _on_focus(id: String) -> void:
 ## 3. Sur yoluna çıkanlar (en az biri kuleden iner)
 func _fight() -> void:
 	phase = "duel"
+	_nisan_dur()
+	player.hp = Player.MAX_HP      # okla yenen çizik dövüşün dengesini değiştirmesin
 	# Kimse kuleden inmediyse (varsayılan rota) "yan kuleden iniyorlar" denmez: sur yolunda kalmış biri vardır
 	await hud.say("SPK_DEFENDER", "D30_D_DUEL" if boarders > 0 else "D30_D_DUEL_STAY")
 	var specs := []
@@ -441,26 +551,35 @@ func _fight() -> void:
 	for k in n:
 		var z := zc + (k % 2) * 0.6 - 0.3
 		var at := Vector3(INF, WALK, z)
+		var burada := false
+		var kaftan: Color = [Color("b3262d"), Color("6a5040"), Color("2f5fa8")][k]
+		var baslik: String = ["azap", "bork", "turban"][k]
 		if k < _boarded.size() and is_instance_valid(_boarded[k]):
 			# Sur yoluna çıkmış olan asker: dövüşen onun yerine geçer (aynı yerde, yoktan belirmez) — ama yalnız
 			# oyuncunun gördüğü ve yakın bir yerdeyse. Sahibi (27 Kasım): rakip kule sütununun arkasında kalıyor,
 			# kamera karanlık duvara bakıyor, düello okları duvarın üstüne çiziliyordu.
-			var bx := (_boarded[k] as Node3D).global_position.x
-			var cand := Vector3(bx, WALK, z)
-			if absf(bx - player.global_position.x) < 9.0 and _duel_spot_ok(cand, used):
+			var cand := (_boarded[k] as Node3D).global_position
+			cand.y = WALK
+			if absf(cand.x - player.global_position.x) < 9.0 and _duel_spot_ok(cand, used):
 				at = cand
+				burada = true      # olduğu yerde, kendi kaftanıyla dövüşe girer (gizlenip altı metre geriden koşuyordu)
+				kaftan = (_boarded[k] as Node3D).get_meta("kaftan", kaftan)
+				baslik = "azap"
 			(_boarded[k] as Node3D).visible = false
 		if at.x == INF:
 			at = _duel_spot(k, z, used)
 		used.append(at)
 		specs.append({"pos": at, "blade": "kilij",
-			"shield": k % 2 == 0, "name": "SPK_SOLDIER", "look": {"coat": [Color("b3262d"), Color("6a5040"), Color("2f5fa8")][k],
-			"pants": Color("e8e0d0"), "hat": ["azap", "bork", "turban"][k], "mustache": true, "beard": k == 1}})
+			"shield": k % 2 == 0, "name": "SPK_SOLDIER", "look": {"coat": kaftan,
+			"pants": Color("e8e0d0"), "hat": baslik, "mustache": true, "beard": k == 1}, "here": burada})
+	for k in range(n, _boarded.size()):
+		if is_instance_valid(_boarded[k]):
+			_geri_in(_boarded[k])
 	player.frozen = false
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "spathion", 0.42)
 	_duel_won = r["won"]
-	player.frozen = true
-	await hud.say("SPK_TOLGA", "D30_T_DUEL" if _duel_won else "D30_T_LOST")
+	player.frozen = false
+	hud.say_chain([["SPK_TOLGA", "D30_T_DUEL" if _duel_won else "D30_T_LOST"]])
 
 
 ## Düello rakibinin yeri: oyuncunun iki yanında, sur yolunun zemini olan, oyuncunun gözünden göğsüne engelsiz görülen,
@@ -513,8 +632,9 @@ func _emperor() -> void:
 	var n_ret := 0
 	for d in find_children("*", "Duelist", false, false):
 		var dn := d as Node3D
-		if dn == null or not dn.visible:
-			continue
+		if dn == null or not dn.visible or dn.has_meta("corpse") or not dn.find_children("*", "Person", true, false).filter(
+				func(q: Node) -> bool: return q.has_meta("corpse")).is_empty():
+			continue      # yerde yatan geri çekilmez (ceset sur yolu boyunca kayıp rampadan iniyordu)
 		retreating = true
 		# Rampadan inişi tween yürütür, zemini takip etmez: rampanın tepesinde (sur yolu 12,0, rampa 11,7) havada sayılıyordu
 		# (CI'da VISAUDIT float; yalnız rakip geri çekildiğinde)
@@ -535,14 +655,18 @@ func _emperor() -> void:
 	emperor.visible = true
 	var climb := create_tween()
 	climb.tween_property(emperor, "global_position", stair_hi, 4.0)
+	climb.tween_callback(func(): hud.say_chain([["SPK_DEFENDER", "D30_D_EMPEROR"]]))      # meşalesi merdivenin başında görününce
 	climb.tween_property(emperor, "global_position", at, 2.2)
+	hud.set_objective("")
 	await climb.finished
-	player.face(emperor.global_position + Vector3(0, 1.6, 0))
+	for d in _savunucular:
+		if is_instance_valid(d) and (d as Node3D).global_position.distance_to(emperor.global_position) < 16.0:
+			(d as Soldier).look_target = emperor
 	var target := Node3D.new()
 	emperor.add_child(target)
 	target.position = Vector3(0, 1.6, 0)
-	await hud.say("SPK_DEFENDER", "D30_D_EMPEROR")
-	player.frozen = false
+	while hud.chain_busy():
+		await get_tree().process_frame
 	hud.set_objective(tr("UI_OBJ30_PHOTO"), emperor.global_position + Vector3(0, 2.0, 0))
 	cam = TespitCam.new(player, hud, target, "siege30")
 	hud.add_child(cam)
@@ -551,21 +675,28 @@ func _emperor() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 30.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (süre dolunca görev kendiliğinden kapanıyordu)
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
 	cam.stop()
 	player.frozen = true
 	hud.set_objective("")
+	# Kare uzaktan alındıysa İmparator Tolga'nın yanına gelir: adını on metre öteden sormaz
+	player.face(emperor.global_position + Vector3(0, 1.6, 0))
+	await Stage.approach(emperor, player.global_position, 2.3, 1.5)
+	player.face(emperor.global_position + Vector3(0, 1.6, 0))
 	# 6b, 10H ya da 12B'de (Son Akşam) görmüştü, adını hiç duymadı (12B'de "Adın ne, yabancı?" diyordu)
 	var met_e: bool = GameState.has_met("emperor") or String(GameState.chapter_outcomes.get(12, "")).begins_with("12B")
 	await hud.say("SPK_EMPEROR", "D30_E_01_KNOWN" if met_e else "D30_E_01")
 	await hud.say("SPK_TOLGA", "D30_T_EMPEROR")
-	await hud.say("SPK_EMPEROR", "D30_E_02")
-	await hud.say("SPK_NIHAT", "D30_N_END")
+	# İmparator sözünü sur boyunca yürürken bitirir, askerlerine bakar; oyuncu yanında (donup dinliyordu)
+	player.frozen = false
+	var ex := emperor.global_position.x
+	Stage.walk_on_ground(emperor, Vector3(ex + (3.4 if ex < player.global_position.x else -3.4), WALK, emperor.global_position.z), func(_x: float, _z: float) -> float: return WALK, 0.7)
+	await hud.say_chain([["SPK_EMPEROR", "D30_E_02"], ["SPK_NIHAT", "D30_N_END"]])
 	_outcome = "30.1" if boarders <= 1 and _duel_won else "30.2"
-	Siege.record(30, _photo, "SIEGE_NOTE_30_%s" % _outcome.split(".")[1])
+	Siege.record(30, _photo, "SIEGE_NOTE_30_%s_B" % _outcome.split(".")[1])
 
 
 func _process(delta: float) -> void:

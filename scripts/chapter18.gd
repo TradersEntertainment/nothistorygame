@@ -15,6 +15,8 @@ extends Node3D
 
 const DON := preload("res://scripts/level/donanma.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
+const IsDurumu := preload("res://scripts/level/is_durumu.gd")
+const SUR_TOPU := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 2.8)      # Haliç surundaki küçük topun ağzı (18B'deki yeri)
 const SECTIONS := 6            # Tolga'nın kurduğu bölümler
 const UZUN := 11               # biten köprü: kalanını ustanın adamları kurar; boyu ve topun yeri 18b'deki gibi (uç z 35)
 const SEC_LEN := 3.0
@@ -42,7 +44,7 @@ var _kiyi_duvar: Array[StaticBody3D] = []      # su kenarındaki görünmez sın
 var _sigda := false         # oyuncu sığ suda ya da ıslak kumda
 var _islandi := false
 var _sig_t := 0.0
-var step := ""              # "barrels" · "lash" · "planks"
+var step := ""              # "barrels" · "cek" · "lash" · "planks"
 var lashes := 0
 var misses := 0
 var _gauge: Control
@@ -794,6 +796,10 @@ func _run() -> void:
 	_update_objective()
 	hud.say_chain(lines)
 	_after_intro()
+	# İş durunca usta seslenir (köprünün ucunda bekleyen oyuncuya kimse bir şey demiyordu)
+	IsDurumu.tak(self, {"ad": "kopru", "bitti": func() -> bool: return built >= SECTIONS, "iz": func() -> Array: return [built, step, lashes, _surukle < 0.9],
+		"canli": func() -> bool: return not hud.chain_busy() and not player.frozen and not _swimming_back,
+		"kademeler": [[20.0, func() -> void: IsDurumu.seslen([usta], player, "heave_shout", -8.0)]], "tekrar": 20.0})
 	if GameState.autotest:
 		while hud.chain_busy():      # test botu ışınlanır: konuşan görüşten çıkmasın
 			await get_tree().process_frame
@@ -822,8 +828,10 @@ func _update_objective() -> void:
 		return
 	var k := "UI_OBJ18_" + step.to_upper()
 	# İşaret düğümü izler: yığınlar yeni köprü ucuna taşınırken eski yerlerinde (3 m geride) kalıyordu
-	var target: Node3D = {"barrels": _pile_barrel, "lash": _lash_point, "planks": _pile_plank}[step]
-	var yazi := tr(k) % [built + 1, SECTIONS]
+	var target: Node3D = {"barrels": _pile_barrel, "cek": _lash_point, "lash": _lash_point, "planks": _pile_plank}[step]
+	var yazi := tr(k) if step == "cek" else tr(k) % [built + 1, SECTIONS]
+	if _menzilde and step != "planks":      # son bölüm: gülleler yaklaşıyor
+		yazi = tr("UI_OBJ18_SON")
 	if step == "lash":
 		yazi += " · %d/2" % lashes      # atılan bağ (ilk düğümden sonra yazı hiç değişmiyordu)
 	hud.set_objective(yazi, target, 1.4)
@@ -831,7 +839,7 @@ func _update_objective() -> void:
 
 ## Bölümün fıçı çifti suya indi mi (yuvarlanan fıçı düşene dek bağlanacak bir şey yok)
 func _yuzuyor() -> bool:
-	return built < SECTIONS and (sections[built].get_node("Barrels") as Node3D).visible
+	return built < SECTIONS and not _dalga_gelecek and (sections[built].get_node("Barrels") as Node3D).visible
 
 
 ## Bakılan şey aynı kalırken adım değişti: istem yenilenir
@@ -862,6 +870,13 @@ func _do_barrels() -> void:
 	Audio.sfx("land_thud", -12.0, 0.6)
 	step = "lash"
 	lashes = 0
+	if GameState.shots_dir == "":
+		if built == 3:      # iki fıçı suya değerken karşı surdan ilk gülle: dalgası onları hizadan koparır
+			_dalga_gelecek = true
+			_karsi_atis(-1.0, 6.0, true)
+		elif built == SECTIONS - 1:      # son bölüm: topçu menzili buluyor
+			_menzilde = true
+			_karsi_atis(1.0, 4.6)
 	if built < 2:      # iş öğrenildi: aynı buyruk altı kez söylenmesin
 		hud.bark("SPK_USTA", "D18_U_BARRELS", 2.5)
 	_update_objective()
@@ -957,6 +972,88 @@ func _roll_barrel(s: Node3D, b: Node3D, end: Vector3) -> void:
 			Vfx.water_ring(self, s.global_position + Vector3(sx, 0, 0), 0.0, 0.5, 1.8, 1.5, 0.4))
 
 
+## Dalganın sürüklediği fıçı çifti: halatın ucu köprüde kalmıştır. Oyuncu E'yi basılı tutarak asılır, fıçılar kulaç kulaç
+## hizaya döner; bırakırsa akıntı yavaşça geri götürür. Süre sınırı yok, kaçan bağ sayılmaz.
+var _dalga_gelecek := false      # gülle havada: fıçılar daha bağlanamaz
+var _menzilde := false           # son bölüm: her gülle daha yakına düşer
+var _surukle := 0.0              # 0 hizada · 1 en uzakta
+var _surukle_yan := 1.0
+var _cek_halat: MeshInstance3D
+var _cekiyor := false
+var _cek_t := 0.0
+var cekildi := false             # test: sürüklenen çift geri çekildi
+
+
+func _surukleme(yan: float) -> void:
+	_dalga_gelecek = false
+	step = "cek"
+	_surukle_yan = -yan      # sütunun kalktığı yandan öteye
+	var b: Node3D = sections[built].get_node("Barrels")
+	for t in _roll_tws:
+		if t.is_valid():
+			t.custom_step(5.0)      # hâlâ yuvarlanıyorsa suya düşsün
+	b.visible = true
+	create_tween().tween_property(self, "_surukle", 1.0, 0.05 if Stage.fast() else 1.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_cek_halat = Stage.rope(self, Vector3.ZERO, Vector3(0, 0, 0.1), 0.05, 0.028)
+	Audio.sfx("wood_creak", -5.0, 0.6)
+	_update_objective()
+	_istem_yenile()
+
+
+func _cek_isle(delta: float) -> void:
+	var b: Node3D = sections[built].get_node("Barrels")
+	var asil := GameState.autotest or (player.focus_id == "lash" and not player.frozen and Input.is_action_pressed("interact"))
+	if asil != _cekiyor:
+		_cekiyor = asil
+		if asil:
+			player.hold_both(Vector3(-0.1, -0.3, -0.42), Vector3(0.12, -0.26, -0.58))
+		else:
+			player.release_both()
+	if asil:
+		var t0 := _cek_t
+		_cek_t += delta
+		# Kulaç kulaç: her 0,75 sn'de bir asılış
+		var u := fposmod(_cek_t, 0.75) / 0.75
+		_surukle -= delta * 0.52 * sin(u * PI)
+		player.hold_both(Vector3(-0.1, -0.3, -0.42 + 0.12 * sin(u * PI)), Vector3(0.12, -0.26, -0.58 + 0.16 * sin(u * PI)))
+		if int(_cek_t / 0.75) != int(t0 / 0.75):
+			Audio.sfx("cloth", -9.0, 0.7)
+			Audio.sfx("wood_creak", -14.0, 1.2)
+			Vfx.water_ring(self, b.global_position * Vector3(1, 0, 1), 0.0, 0.5, 1.6, 1.2, 0.4)
+	else:
+		_surukle = minf(1.0, _surukle + delta * 0.05)
+	b.position = Vector3(_surukle_yan * 2.1 * _surukle, 0, 0.5 * _surukle)
+	b.rotation.y = _surukle_yan * 0.4 * _surukle
+	if is_instance_valid(_cek_halat):
+		var uc := b.to_global(Vector3(-_surukle_yan * 1.3, 0.74, -0.7))
+		var el := player.camera.to_global(Vector3(0.0, -0.3, -0.5)) if asil else Vector3(0.0, DECK_Y + 0.05, SHORE_Z + 2.0 + SEC_LEN * built - 0.5)
+		var pts := Stage.sag_points(el, uc, 0.03 if asil else 0.22, 8)
+		if not asil:      # boşta: döşemenin kenarından suya sarkar
+			pts = [el + Vector3(0.5, 0, -0.5), el, Vector3(0.0, DECK_Y + 0.05, el.z + 0.5)] + Stage.sag_points(Vector3(0.02, DECK_Y - 0.05, el.z + 0.56), uc, 0.1, 5)
+		Stage.rope_to(_cek_halat, pts)
+	if _surukle <= 0.0:
+		_cek_bitti()
+
+
+func _cek_bitti() -> void:
+	var b: Node3D = sections[built].get_node("Barrels")
+	b.position = Vector3.ZERO
+	b.rotation = Vector3.ZERO
+	_surukle = 0.0
+	if _cekiyor:
+		_cekiyor = false
+		player.release_both()
+	if is_instance_valid(_cek_halat):
+		_cek_halat.queue_free()
+	_cek_halat = null
+	cekildi = true
+	step = "lash"
+	Audio.sfx("land_pot", -8.0, 0.8)
+	usta.emote("nod")
+	_update_objective()
+	_istem_yenile()
+
+
 func _start_lash() -> void:
 	if _g >= 0.0:
 		return
@@ -972,7 +1069,7 @@ func _start_lash() -> void:
 func _tie() -> void:
 	if _g < 0.0:
 		return
-	var ok := absf(_g - _g_center) <= _win()
+	var ok := absf(_g - _bant()) <= _win()
 	_g = -1.0
 	get_tree().create_timer(0.05 if (GameState.autotest and not GameState.pace) else 0.45, false).timeout.connect(player.release_grab)
 	_gauge.visible = false
@@ -1011,7 +1108,26 @@ func _tie() -> void:
 		await _offer_tape(ropes[lashes - 1] if lashes - 1 < ropes.size() else null)
 	if lashes >= 2:
 		step = "planks"
+		_update_objective()
+		if built >= 2:      # sıra öğrenildi: kalası artık usta çakar, oyuncu yeni fıçıya geçer (otuz altı kez aynı E)
+			_do_planks(true)
+		return
 	_update_objective()
+	if built == SECTIONS - 1 and GameState.shots_dir == "":
+		_dalga_gelecek = not Stage.fast()      # gülle havadayken düğüm atılmaz
+		_karsi_atis(-1.0, 3.3)      # en yakını: köprü sallanırken son düğüm
+	elif built >= 1 and not Stage.fast():      # halat elde: ikinci bağ ayrıca istenmez
+		var bol := built
+		await get_tree().create_timer(0.55, false).timeout
+		if step == "lash" and built == bol and lashes == 1 and _g < 0.0 and not player.frozen and player.focus_id == "lash":
+			_start_lash()
+
+
+## Yeşil bandın yeri: köprü dalgayla sallanırken bant da salınır (genişliği aynı; dalga geçince durur)
+func _bant() -> float:
+	if Stage.fast():
+		return _g_center
+	return clampf(_g_center + sin(_t * 2.6) * 0.13 * _calkanti, _win(), 1.0 - _win())
 
 
 ## Bağın yeşil bandının yarı genişliği: ikizler fıçıyı tutuyorsa geniş.
@@ -1041,12 +1157,16 @@ func _offer_tape(lash: Node3D) -> void:
 	player.frozen = _g >= 0.0
 
 
-func _do_planks() -> void:
-	_hand_work(_pile_plank.global_position + Vector3(0, 0.5, 0))
+func _do_planks(ustadan := false) -> void:
+	if not ustadan:
+		_hand_work(_pile_plank.global_position + Vector3(0, 0.5, 0))
 	var s := sections[built]
 	var deck: Node3D = s.get_node("Deck")
 	deck.visible = true
-	Stage.hammer_swings(player, 4)        # kalaslar tokmakla çakılır (elde alet yokken "tık" diye oturuyordu)
+	if ustadan:
+		_usta_caksin()
+	else:
+		Stage.hammer_swings(player, 4)        # kalaslar tokmakla çakılır (elde alet yokken "tık" diye oturuyordu)
 	# Kalaslar tek tek inip yerine oturur
 	var k := 0
 	# Bağlar döşemenin altında ezilir (halat turları kalasların üstünden çıkıyordu)
@@ -1084,12 +1204,31 @@ func _do_planks() -> void:
 		hud.bark("SPK_USTA", "D18_U_SECTION_%d" % built, 3.0)
 	elif built == 1:      # üç kez aynen söyleniyordu
 		hud.bark("SPK_TOLGA", "D18_T_SECTION", 2.2)
-	elif built in [3, 5] and GameState.shots_dir == "":
-		_karsi_atis(-1.0 if built == 3 else 1.0)
 	step = "barrels"
 	_move_piles()
 	_update_objective()
 	_istem_yenile()
+
+
+## Usta yeni bölümün başına gelir, eğilip kalasları çakar
+func _usta_caksin() -> void:
+	if Stage.fast():
+		return
+	var bol := built
+	await get_tree().create_timer(1.35, false).timeout      # _move_piles onu yeni uca yürütür
+	if phase != "build":
+		return
+	Stage.face(usta, Vector3(usta.global_position.x, 0, usta.global_position.z + 3.0))
+	usta.look_target = null
+	usta.give_tool("mallet", {"activity": "hammer"})
+	for i in 5:
+		await get_tree().create_timer(0.62, false).timeout
+		if phase != "build" or built > bol + 2:
+			break
+		Audio.sfx_at("pick_tap", usta, -6.0, randf_range(0.8, 0.95))
+	usta.drop_tools()
+	usta.set_activity("")
+	usta.look_target = player
 
 
 ## Bölümün döşemesi ve korkuluğu katı olur, korkuluk görünür
@@ -1100,17 +1239,20 @@ func _bas(s: Node3D) -> void:
 			c.process_mode = Node.PROCESS_MODE_INHERIT
 
 
-## Karşı kıyı köprüyü görüyor (D18_U_SECTION_2): üçüncü ve beşinci bölümden sonra Haliç surundaki küçük top bir gülle atar
-## (öbür yüzü 18B). Gülle köprünün yanında suya iner, dalgası köprüyü birkaç saniye sallar; işe ve düğüme etkisi yoktur.
-func _karsi_atis(yan: float) -> void:
+## Karşı kıyı köprüyü görüyor (D18_U_SECTION_2): Haliç surundaki küçük top üç gülle atar (öbür yüzü 18B, orada da üç atış).
+## Her gülle bir öncekinden yakına düşer. İlki dördüncü bölümün fıçılarını sürükler (_surukleme), son ikisi son bölümü sallar.
+## uzak: köprünün ekseninden kaç metre öteye düşer
+func _karsi_atis(yan: float, uzak: float, surukle := false) -> void:
 	var fast := Stage.fast()
-	await get_tree().create_timer(0.05 if fast else 1.0, false).timeout
+	if surukle and fast:      # test botu beklemez: çift hemen sürüklenir
+		_surukleme(yan)
+	await get_tree().create_timer(0.05 if fast else 0.9, false).timeout
 	while _g >= 0.0:      # düğüm atılırken göz göstergede: bağ bitsin
 		await get_tree().process_frame
 	if phase != "build":
 		return
-	var agiz := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 2.8)
-	var su := Vector3(yan * 6.0, 0.03, SHORE_Z + 11.0 + SEC_LEN * built)
+	var agiz := SUR_TOPU
+	var su := Vector3(yan * uzak, 0.03, SHORE_Z + (11.0 if uzak > 5.5 else 6.5) + SEC_LEN * built)
 	Vfx.explosion(self, agiz, 0.45)
 	Audio.sfx("cannon", -11.0, 1.25)
 	var top := Props.ball(self, 0.2, agiz, Color("2a2624"), Vector3.ONE, 8)
@@ -1126,11 +1268,19 @@ func _karsi_atis(yan: float) -> void:
 	DON.su_sutunu(self, su, 5.5)
 	Audio.sfx("splash", -3.0, 0.75)
 	if phase != "build":
+		_dalga_gelecek = false
 		return
-	player.shake(0.25)
+	player.shake(0.25 if uzak > 5.5 else 0.4)
+	if uzak < 4.0:      # sütunun suyu üstümüze yağar
+		Vfx.water_exit(player, func(_x: float, z: float) -> float: return _deck_y(z), 3.0, player.camera)
+	if surukle and not fast:
+		_surukleme(yan)
+	elif _dalga_gelecek:
+		_dalga_gelecek = false
+		_istem_yenile()
 	var sal := create_tween()
 	sal.tween_property(self, "_calkanti", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
-	sal.tween_property(self, "_calkanti", 0.0, 5.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	sal.tween_property(self, "_calkanti", 0.0, 5.5 if uzak > 4.0 else 8.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	Audio.sfx("wood_creak", -8.0, 0.8)
 	for k: Node3D in [usta, hasan, huseyin]:
 		if k:
@@ -1241,7 +1391,7 @@ func _finish_bridge() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (süre dolunca görev kendiliğinden kapanıyordu)
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -1254,10 +1404,18 @@ func _finish_bridge() -> void:
 	Audio.sfx("cannon", -2.0)
 	Vfx.explosion(self, cannon.global_position + Vector3(0, 1.0, 2.2), 0.8)
 	player.shake(0.4)
+	# Köprüdeki top, bize atan surdaki topun mazgalını döver: taş ve toz kalkar, oradan bir daha gülle gelmez
+	get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
+		Vfx.dust(self, SUR_TOPU + Vector3(0, -0.4, 0.6), 2.2)
+		Vfx.dust(self, SUR_TOPU + Vector3(1.6, -1.4, 0.6), 1.6)
+		Audio.sfx("land_thud", -7.0, 0.55))
 	await _ustaya_gel()
 	await hud.say("SPK_USTA", "D18_U_END")
-	await hud.say("SPK_TOLGA", "D18_T_END_CAPTIVE" if _captive else "D18_T_END")
-	await hud.say("SPK_NIHAT", "D18_N_END_CAPTIVE" if _captive else "D18_N_END")
+	player.frozen = false      # ustanın sözü bitti: gerisi kurduğu köprünün üstünde yürürken
+	await hud.say_chain([["SPK_TOLGA", "D18_T_END_CAPTIVE" if _captive else "D18_T_END"], ["SPK_NIHAT", "D18_N_END_CAPTIVE" if _captive else "D18_N_END"]])
+	while _swimming_back:
+		await get_tree().process_frame
+	player.frozen = true
 	_outcome = "18.1" if misses <= 2 else "18.2"
 	Siege.record(18, _photo, "SIEGE_NOTE_18_%s" % _outcome.split(".")[1])
 
@@ -1356,6 +1514,8 @@ func _swim_back() -> void:
 	# Kıyıya: iskele başının yanındaki şevin dibi (köprü korkuluklu; fıçıların yanından yüzülür)
 	var sx := -1.0 if fall.x < 0.0 else 1.0
 	var bx := sx * clampf(absf(fall.x), 3.4, 22.0)      # açıkta suya giren kendi hizasından çıkar
+	if is_instance_valid(cannon) and cannon.position.z < SHORE_Z and absf(bx - cannon.position.x) < 2.2:
+		bx = cannon.position.x + (2.4 if bx > cannon.position.x else -2.4)      # topun namlusunun dibine çıkmasın
 	var bank := Vector3(bx, -eye + 0.22, SHORE_Z + 3.7)
 	var mid := Vector3(sx * maxf(absf(fall.x), 3.4), -eye + 0.22, fall.z)      # önce yana: köprünün altından geçilmez
 	var path: Array = [mid, bank]
@@ -1441,6 +1601,8 @@ func _process(delta: float) -> void:
 		_ring_t = randf_range(0.7, 1.4)
 		var sec := sections[randi() % duran]
 		Vfx.water_ring(self, sec.global_position + Vector3(-1.3 if randf() < 0.5 else 1.3, 0, randf_range(-0.9, 0.9)), 0.0, 0.55, 1.1, 2.0, 0.22)
+	if step == "cek" and phase == "build":
+		_cek_isle(delta)
 	if _g >= 0.0:
 		_g += _g_dir * delta * 1.1
 		if _g >= 1.0:
@@ -1461,7 +1623,7 @@ func _draw_gauge() -> void:
 	var r := Rect2(Vector2(vs.x * 0.5 - 200, vs.y * 0.62), Vector2(400, 18))
 	_gauge.draw_rect(r.grow(3), Color(0, 0, 0, 0.5))
 	_gauge.draw_rect(r, Color("2a2622"))
-	_gauge.draw_rect(Rect2(r.position + Vector2(r.size.x * (_g_center - _win()), 0), Vector2(r.size.x * _win() * 2.0, r.size.y)), Color("5fcf6a"))
+	_gauge.draw_rect(Rect2(r.position + Vector2(r.size.x * (_bant() - _win()), 0), Vector2(r.size.x * _win() * 2.0, r.size.y)), Color("5fcf6a"))
 	var x := r.position.x + r.size.x * _g
 	_gauge.draw_rect(Rect2(Vector2(x - 3, r.position.y - 6), Vector2(6, r.size.y + 12)), Color("fff3d6"))
 	_gauge.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, -12), tr("UI_CH18_ROPE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("f2e6c9"))
@@ -1475,7 +1637,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_focus(id: String) -> void:
 	# Fıçı daha suya düşmeden halata basan oyuncunun E'si açılış sözünü geçmesin (istem yokken E söze gider)
-	hud.konusurken_is = id == "lash" and phase == "build" and step == "lash"
+	hud.konusurken_is = id == "lash" and phase == "build" and step in ["lash", "cek"]
 	if phase != "build":
 		hud.set_prompt("")
 		return
@@ -1483,7 +1645,7 @@ func _on_focus(id: String) -> void:
 		"barrels":
 			hud.set_prompt(tr("UI_PROMPT18_BARRELS") if step == "barrels" else "")
 		"lash":
-			hud.set_prompt(tr("UI_PROMPT18_LASH") if step == "lash" and _g < 0.0 and _yuzuyor() else "")
+			hud.set_prompt(tr("UI_PROMPT18_CEK") if step == "cek" else (tr("UI_PROMPT18_LASH") if step == "lash" and _g < 0.0 and _yuzuyor() else ""))
 		"planks":
 			hud.set_prompt(tr("UI_PROMPT18_PLANKS") if step == "planks" else "")
 		_:
@@ -1511,6 +1673,11 @@ func _auto() -> void:
 	for i in SECTIONS:
 		await get_tree().create_timer(0.1, false).timeout
 		_on_interact("barrels")
+		if i == 3 and Stage.fast():
+			await get_tree().process_frame
+			_cek_bitti()
+		while i == 3 and not cekildi:      # gerçek hızda (--pace): gülle düşer, çift sürüklenir, halatla çekilir
+			await get_tree().process_frame
 		for k in 2:
 			_on_interact("lash")
 			_g_center = 0.5
@@ -1578,7 +1745,7 @@ func _autotest_report() -> void:
 	var expected: String = {"": "18.1", "crooked": "18.2", "twins": "18.1", "near": "18.2", "tape": "18.1", "captive": "18.1"}.get(v, "18.1")
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("18", {})
 	var ok: bool = _outcome == expected and not page.is_empty() and cam != null and cam.done and built == SECTIONS
-	ok = ok and (hasan != null) == (v == "twins") and (taped == 3) == (v == "tape")
+	ok = ok and (hasan != null) == (v == "twins") and (taped == 3) == (v == "tape") and cekildi
 	# Esir sayfası: Bizans sırasının numarası ve sayfa sırası (3/13), dosyada "esir"; sonra Büro geri alır → 19 (Bizans)
 	var nxt := ""
 	if v == "captive":

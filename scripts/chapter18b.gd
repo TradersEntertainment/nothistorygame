@@ -266,19 +266,19 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH18B_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH18B_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
-	player.global_position = Vector3(1.4, WALK_Y + 0.05, WALL_Z - 0.2)
+	# Sur yolunda, topun on adım ötesinde başlar: Nihat yolda anlatır, köprüye mazgaldan kendisi bakar, barutu fıçının
+	# başında seçer (yarım dakika kıpırdamadan dört söz dinliyordu)
+	player.global_position = Vector3(10.0, WALK_Y + 0.05, WALL_Z + 0.4)
 	player.face(gunner.global_position + Vector3(0, 1.5, 0))
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_NIHAT", "D18B_N_01")
-	await hud.say("SPK_DEFENDER", "D18B_G_01")
-	await hud.say("SPK_TOLGA", "D18B_T_01")
-	await hud.say("SPK_DEFENDER", "D18B_G_02")
+	await _acilis()
 	for shot in SHOTS:
 		phase = "drill"
-		player.global_position = gun.position + Vector3(0.0, 0.05, 1.7)
-		player.face(bridge_gun.global_position + Vector3(0, 1.0, 0))
+		if shot > 0 or GameState.autotest:      # ilk atışta barut fıçısının başındadır
+			player.global_position = gun.position + Vector3(0.0, 0.05, 1.7)
+			player.face(bridge_gun.global_position + Vector3(0, 1.0, 0))
 		var big := await hud.choose(["UI_C18B_SMALL", "UI_C18B_BIG"], 0.0, 0 if GameState.autotest_variant == "miss" else 1)
 		gun_crew.objective_head = tr("UI_OBJ18B_LOAD") % [shot + 1, SHOTS]      # adım ipucunun üstünde ve nişanda durur
 		_dosemede = false
@@ -294,6 +294,38 @@ func _run() -> void:
 			await _reply(shot)
 	await _photo_step()
 	await _end_chapter()
+
+
+func _acilis() -> void:
+	phase = "acilis"
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ18B_USTA"), gunner, 2.0)
+	hud.say_chain([["SPK_NIHAT", "D18B_N_01"]])
+	var hiz := GameState.autotest
+	while hud.chain_busy() or (not hiz and Vector2(player.global_position.x - gunner.global_position.x, player.global_position.z - gunner.global_position.z).length() > 4.6):
+		await get_tree().process_frame
+		await _surdan_dustu(get_process_delta_time())
+	# "Bak: fıçıların üstüne kalas, kalasın üstüne top": savunucu eliyle gösterir, oyuncu mazgaldan bakar
+	hud.say_chain([["SPK_DEFENDER", "D18B_G_01"], ["SPK_TOLGA", "D18B_T_01"], ["SPK_DEFENDER", "D18B_G_02"]])
+	hud.set_objective(tr("UI_OBJ18B_BAK"), bridge_gun.global_position + Vector3(0, 1.2, 0))
+	gunner.look_target = bridge_gun
+	var bakti := 0.0
+	while bakti < 1.2 and not hiz:
+		await get_tree().process_frame
+		await _surdan_dustu(get_process_delta_time())
+		if not hud.chain_busy():      # sözler bitti: iş beklemez
+			break
+		var yon := (bridge_gun.global_position + Vector3(0, 1.0, 0) - player.camera.global_position).normalized()
+		if player.global_position.z < WALL_Z - 0.6 and (-player.camera.global_basis.z).dot(yon) > 0.97:
+			bakti += get_process_delta_time()
+	gunner.look_target = player
+	var fici: Vector3 = gun_crew.supplies["powder"]
+	hud.set_objective(tr("UI_OBJ18B_BARUT"), fici + Vector3(0, 0.9, 0))
+	while hud.chain_busy() or (not hiz and Vector2(player.global_position.x - fici.x, player.global_position.z - fici.z).length() > 2.2):
+		await get_tree().process_frame
+		await _surdan_dustu(get_process_delta_time())
+	hud.set_objective("")
+	player.frozen = true
 
 
 ## Yolun şehir yanı açık (oradan atlanır), ama aşağıdan yukarı çıkış yok: topu doldururken düşen oyuncu kısa bir kararmayla
@@ -719,7 +751,7 @@ func _photo_step() -> void:
 	cam.start()
 	gunner.look_target = bridge_gun
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (süre dolunca görev kendiliğinden kapanıyordu)
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
