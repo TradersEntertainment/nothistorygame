@@ -226,7 +226,7 @@ func take_swing(from_dir: int, dmg: float, from := Vector3.INF, flank := false) 
 		return "hit"
 	if state in [St.IDLE, St.RECOVER] and guard == from_dir and not flank:
 		_t = 0.0
-		Audio.sfx("kick_metal", -6.0, 1.5)
+		Audio.sfx_at("kilic", self, -4.5, 1.18)
 		_pushed(from, 1.6)
 		return "blocked"
 	var mult := (1.6 if state == St.STAGGER else 1.0) * (1.4 if flank else 1.0)
@@ -264,7 +264,7 @@ func _pushed(from: Vector3, amount: float) -> void:
 			anim.fade = 0.05
 			anim.play("Idle_Shield_Break", 1.35, false)
 		_shield_knock()
-		Audio.sfx_at("land_thud", self, -6.0)
+		Audio.sfx_at("darbe", self, -11.0)
 		return
 	_kb += away * amount
 
@@ -282,11 +282,11 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 	if state in [St.IDLE, St.RECOVER] and guard == from_dir and randf() < 0.4 + skill * 0.4:
 		_t = 0.0
 		_kb += away * 1.3
-		Audio.sfx_at("sword_clash", self, -8.0)
+		Audio.sfx_at("kilic", self, -1.0)
 		Vfx.sparks(get_parent_node_3d(), chest - away * 0.4, 0.6)
 		return "blocked"
 	if practice:
-		Audio.sfx_at("kick_metal", self, -16.0)
+		Audio.sfx_at("tahta_kilic", self, -15.0)
 		if state != St.DOWN:
 			state = St.FLINCH
 			_t = 0.0
@@ -295,7 +295,7 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 	var mult := 1.6 if state == St.DOWN else (1.4 if state == St.STAGGER else 1.0)
 	hp -= dmg * mult
 	Duel.blood(get_parent_node_3d(), chest, away, 0.6)
-	Audio.sfx_at("land_thud", self, -12.0)
+	Audio.sfx_at("darbe", self, -17.0)
 	if hp <= 0.0:
 		npc_killed = true
 		_hit_by_player = 0.0
@@ -366,10 +366,10 @@ func _kick_land() -> void:
 
 ## Tekme darbesinin sesi ve tozu (NPC'ninki ve hocanınki aynı)
 static func kick_fx(by: Node3D, v: Duelist) -> void:
-	Audio.sfx_at("land_thud", v, -4.0)
+	Audio.sfx_at("darbe", v, -9.0)
 	Audio.sfx_at("drum_boom", v, -14.0)
 	if v.shield:
-		Audio.sfx_at("kick_metal", v, -9.0)
+		Audio.sfx_at("kalkan_darbe", v, -8.0)
 	Vfx.dust(v.get_parent_node_3d(), v.global_position + Vector3(0, 1.0, 0) - (v.global_position - by.global_position).normalized() * 0.3, 0.18)
 	Fx.trauma(0.15 * v._cam_near())
 
@@ -674,7 +674,7 @@ func collapse(clip := "Death01", from := 0.0, speed := 1.25) -> void:
 		var tw := create_tween()
 		tw.tween_interval((hit_t - from) / speed)
 		tw.tween_callback(func():
-			Audio.sfx("land_thud", -5.0, 0.7)
+			Audio.sfx("dus_govde", -10.5, 0.90)
 			Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 0.15, 0) + global_transform.basis.z * -0.6, 0.35))
 
 
@@ -718,7 +718,7 @@ func _yig_bagla() -> void:
 func _yig_carpti(at: Vector3, _hiz: float) -> void:
 	if state != St.DEAD or _yig_dusus or not is_inside_tree():
 		return
-	Audio.sfx("land_thud", -5.0, 0.7)
+	Audio.sfx("dus_govde", -10.5, 0.90)
 	Vfx.dust(get_parent_node_3d(), at + Vector3(0, 0.05, 0), 0.35)
 
 
@@ -1205,10 +1205,10 @@ func _process(delta: float) -> void:
 				strike_late = _t - windup_time        # darbe bu karenin ne kadar gerisinde indi (düşük FPS)
 				_t = 0.0
 				if target is Duelist:
-					Audio.sfx_at("whoosh_fly", self, -12.0)
+					Audio.sfx_at("iska", self, -9.0)
 					_strike_npc(target as Duelist)
 				else:
-					Audio.sfx("whoosh_fly", -10.0, 1.6)
+					Audio.sfx("iska", -4.5, 1.21)
 					if duel:
 						duel.enemy_strike(self, dir)
 		St.STRIKE:
@@ -1246,7 +1246,7 @@ func _sersem_adim() -> void:
 			if _t >= 0.42 and not _landed:
 				# Sırt yere çarptı
 				_landed = true
-				Audio.sfx("land_thud", -3.0, 0.75)
+				Audio.sfx("dus_govde", -8.5, 0.91)
 				Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 0.1, 0) - global_transform.basis.z * 0.7, 0.4)
 				if anim:
 					anim.ground_mode = 2
@@ -1280,8 +1280,8 @@ func _knockback(delta: float) -> void:
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	if moved < step.length() * 0.4 and _kb.length() > 1.8 and state in [St.STAGGER, St.DOWN]:
 		_kb = Vector3.ZERO
-		Audio.sfx_at("land_thud", self, -2.0)
-		Audio.sfx_at("kick_metal", self, -14.0)
+		Audio.sfx_at("darbe", self, -7.0)
+		Audio.sfx_at("zirh", self, -13.0)
 		Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 1.0, 0) - global_transform.basis.z * 0.35, 0.3)
 		Fx.trauma(0.2 * _cam_near())
 		_lean = 0.3                 # duvardan öne seker
@@ -1465,7 +1465,7 @@ func _fall_land(at: Vector3) -> void:
 	if body:
 		body.remove_meta("airborne")
 	var par := get_parent_node_3d()
-	Audio.sfx_at("land_thud", self, 4.0)
+	Audio.sfx_at("dus_govde", self, -1.0)
 	Audio.sfx_at("drum_boom", self, -6.0)
 	Vfx.dust(par, at + Vector3(0, 0.2, 0), 0.9)
 	Duel.blood(par, at + Vector3(0, 0.3, 0), Vector3.UP, 0.8)
@@ -1479,7 +1479,7 @@ func _fall_splash(at: Vector3) -> void:
 	_falling = false
 	if _yig and is_instance_valid(_yig):
 		_yig.call("durdur")
-	Audio.sfx_at("splash", self, 2.0)
+	Audio.sfx_at("dalis", self, 7.5)
 	Vfx.splash(get_parent_node_3d(), at, 1.0)
 	global_position = at
 	if body:
@@ -1621,7 +1621,7 @@ func _climb_tick(delta: float) -> void:
 			outd.y = 0.0
 			Vfx.ledge(par, top + Vector3(0, 0.9, 0), outd.normalized() if outd.length() > 0.01 else Vector3.BACK)
 			Vfx.dust(par, top + Vector3(0, 1.0, 0), 0.35)
-			Audio.sfx_at("war_cry", self, -2.0 + randf_range(-2.0, 1.0))
+			Audio.sfx_at("bagir", self, -2.0 + randf_range(-2.0, 1.0) + 6.5)
 		return
 	# Mazgaldan atlayış: yay çizip sur yoluna iner
 	c["vault"] = float(c["vault"]) + delta
@@ -1636,7 +1636,7 @@ func _climb_tick(delta: float) -> void:
 		if body:
 			body.remove_meta("climber")
 			body.remove_meta("no_audit")
-		Audio.sfx_at("land_thud", self, -4.0)
+		Audio.sfx_at("inis", self, -7.5)
 		Vfx.dust(get_parent_node_3d(), land2 + Vector3(0, 0.1, 0), 0.3)
 		if anim:
 			anim.ground_mode = 1

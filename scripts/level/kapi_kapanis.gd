@@ -20,8 +20,8 @@ const VARSAYILAN := {
 	"kati": Vector3.ZERO,        # kapanınca konan görünmez engelin boyu; sıfırsa konmaz
 	"kati_yer": Vector3.ZERO,    # engelin ortası (kapı noktasına göre)
 	"gicir": ["wood_creak", -5.0, 0.8],
-	"carpma": ["door_metal", -5.0, 0.7],
-	"surgu": ["wood_creak", -9.0, 1.2],      # çarpmadan 0,2 sn sonra; boşsa çalmaz
+	"carpma": ["kapi_kapan", 1.5, 0.90],
+	"surgu": ["surgu", 0.0, 1.0],      # çarpmadan 0,2 sn sonra; boşsa çalmaz
 }
 
 ## Kapı kilitlendi (doğru) ya da kapanış bırakıldı (yanlış)

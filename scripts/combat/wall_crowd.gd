@@ -328,7 +328,7 @@ func _arrow(s: Soldier, yer := Vector3.INF) -> float:
 	add_child(mi)
 	mi.global_position = from
 	_flying.append([mi, v, t + 8.0, stick_y, hit, stop_t])
-	Audio.sfx("whoosh_fly", -14.0, _rng.randf_range(1.2, 1.5))
+	Audio.sfx("yay", -9.5, _rng.randf_range(1.07, 1.18))
 	if target == null and yer == Vector3.INF:
 		DostTepki.tehdit(get_tree(), to, "ok", t, true)
 	return t
@@ -349,7 +349,7 @@ func _gun_shot(s: Soldier) -> void:
 		if hit:
 			_wound(6.0, at)
 		else:
-			Audio.sfx("pick_tap", -10.0, 2.2)
+			Audio.sfx("kursun", -10.0, 1.42)
 			Vfx.dust(get_parent() as Node3D, _miss_point(), 0.25))
 
 
@@ -360,7 +360,7 @@ func _wound(amount: float, from: Vector3) -> void:
 		return
 	if player.hp - amount < MIN_HP:
 		Fx.trauma(0.25)
-		Audio.sfx("pick_tap", -6.0, 2.0)
+		Audio.sfx("darbe", -6.0, 1.35)
 		_dosta(from)
 		return
 	player.hurt(minf(amount * hasar_carpan, player.hp - MIN_HP), from, true)
@@ -419,4 +419,4 @@ func _fly(delta: float) -> void:
 				n.visible = false
 				_wound(5.0, n.global_position - v.normalized() * 6.0)
 			else:
-				Audio.sfx("pick_tap", -16.0, 1.6)
+				Audio.sfx("ok_yer", -16.5, 1.21)

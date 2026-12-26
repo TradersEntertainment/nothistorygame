@@ -591,6 +591,8 @@ func _kapi_kanatlar(g: Vector3, hw: float, spring: float) -> void:
 
 ## Kanatlar içe açılır (Niko'yla içeri girerken).
 func open_gate(secs := 1.0) -> void:
+	if not gate_leaves.is_empty():
+		Audio.sfx_at("kapi_ahsap", gate_leaves[0], 1.0, 0.86)
 	var tw := create_tween().set_parallel(true)
 	for i in gate_leaves.size():
 		var sx := -1.0 if i == 0 else 1.0

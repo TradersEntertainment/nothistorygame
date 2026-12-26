@@ -78,6 +78,7 @@ func pour(d: Dictionary, target: Vector3, burn_count := 2) -> float:
 	d["t"] = 0.0
 	var pivot: Node3D = d["pivot"]
 	var tw := create_tween()
+	Audio.sfx_at("gicir", pivot, 0.0, 0.92)      # devrilen kazanın demiri gıcırdar
 	tw.tween_property(pivot, "rotation:x", deg_to_rad(75.0), 0.55).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(1.4)
 	tw.tween_property(pivot, "rotation:x", 0.0, 1.0)
@@ -136,8 +137,8 @@ func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay
 	get_tree().create_timer(delay + 0.2, false).timeout.connect(func():
 		if not is_inside_tree():
 			return
-		Audio.sfx("splash", -6.0, 0.7)
-		Audio.sfx("fuse_burn", -8.0, 0.6)
+		Audio.sfx("yag", -0.5, 0.90)
+		Audio.sfx("yag", -3.0, 0.86)
 		Vfx.dust(self, to + Vector3(0, 0.4, 0), 1.4)
 		Vfx.smolder(self, to, 1.2, true)
 		# Surdan dışarı: dökülen yerden uzağa (kara surlarında +Z, Haliç surunda kazan denize döner: -Z)

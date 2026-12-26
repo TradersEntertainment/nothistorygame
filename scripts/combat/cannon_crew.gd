@@ -530,7 +530,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _take(item: String) -> void:
 	carrying = item
 	_cooldown = 0.2
-	Audio.sfx("land_pot", -12.0, 1.2)
+	Audio.sfx("al", -7.5, 1.07)
 	if item == "rammer":
 		if _rammer_prop:
 			_rammer_prop.visible = false
@@ -603,7 +603,7 @@ func _surul(n: Node3D, item: String) -> void:
 	tw.tween_property(n, "global_position", muzzle.global_position - fwd * 0.9, 0.3)
 	tw.parallel().tween_property(n, "scale", Vector3.ONE * 0.6, 0.3)
 	tw.tween_callback(n.queue_free)
-	Audio.sfx("land_pot" if item != "ball" else "land_thud", -8.0, [0.8, 1.1, 0.7][ITEMS.find(item)])
+	Audio.sfx("harbi" if item != "ball" else "agir_otur", -2.0 if item != "ball" else -7.5, [0.93, 1.03, 0.9][ITEMS.find(item)])
 	if item == "powder":
 		Vfx.dust(get_parent(), muzzle.global_position + fwd * 0.3, 0.25)
 
@@ -637,12 +637,12 @@ func _ram_stroke() -> void:
 	var fwd := -muzzle.global_basis.z
 	if not good:
 		_say(tr("UI_CREW_EARLY") if ram_phase <= 0.38 else tr("UI_CREW_LATE"))
-		Audio.sfx("kick_metal", -14.0, 1.4)
+		Audio.sfx("harbi", -12.5, 1.14)
 		return
 	ram_good += 1
 	_say(tr("UI_CREW_GOOD"))
 	_update_marker()
-	Audio.sfx("land_thud", -6.0, 0.9 + ram_good * 0.1)
+	Audio.sfx("harbi", -11.5, lerpf(1.0, 0.9 + ram_good * 0.1, 0.35))
 	player.shake(0.12)
 	# G28: model açıkken eldeki harbi kamera uzayında ileri sürülür ve geri çekilir (kopya yok; eller sapta onunla gider)
 	# (son vuruşta eskisi gibi hemen biter)
@@ -700,7 +700,7 @@ func _hoist(delta: float) -> void:
 		_hoist_ball = _item_mesh("ball")
 		get_parent().add_child(_hoist_ball)
 		_hoist_ball.scale = Vector3.ONE * 2.2
-		Audio.sfx("ship_haul", -8.0, 0.8)
+		Audio.sfx("cark", 0.0, 0.93)
 	_hoist_t += delta
 	var k := clampf(_hoist_t / hoist_time, 0.0, 1.0)
 	var above := muzzle.global_position + fwd * 0.9 + Vector3(0, 2.6, 0)
@@ -711,7 +711,7 @@ func _hoist(delta: float) -> void:
 		_hoist_ball.queue_free()
 		_hoist_ball = null
 		_hoist_t = 0.0
-		Audio.sfx("land_thud", -6.0, 0.7)
+		Audio.sfx("agir_otur", -5.5, 0.90)
 		_advance()
 
 
@@ -949,7 +949,7 @@ func _fire() -> void:
 		on_blast.call()
 	var d := _dir()
 	# Az barut: daha kısık, daha tiz patlama (18B'de iki barut miktarı aynı duyuluyordu)
-	Audio.sfx("cannon", lerpf(-7.0, 0.0, clampf(power, 0.0, 1.0)), lerpf(1.3, 1.0, clampf(power, 0.0, 1.0)))
+	Audio.sfx_at("top", muzzle.global_position, lerpf(-3.0, 4.0, clampf(power, 0.0, 1.0)), lerpf(1.12, 1.0, clampf(power, 0.0, 1.0)))
 	Vfx.explosion(get_parent(), muzzle.global_position + d * 2.2 + Vector3(0, 0.6, 0), 0.55)
 	Vfx.dust(get_parent(), muzzle.global_position + d * 4.0 + Vector3(0, 1.5, 0), 0.5)
 	player.shake(0.9)
@@ -960,6 +960,8 @@ func _fire() -> void:
 		var back := -Vector3(d.x, 0, d.z).normalized() * 0.7
 		var tw := create_tween()
 		tw.tween_property(recoil_node, "position", _rest_root + recoil_node.get_parent().global_basis.inverse() * back, 0.08)
+		tw.tween_callback(Audio.sfx_at.bind("agir_otur", recoil_node, 2.0))      # geri tepen kundak yere oturur
+		tw.tween_callback(Audio.sfx_at.bind("gicir", recoil_node, -4.0, 0.85))
 		tw.tween_property(recoil_node, "position", _rest_root, 1.4).set_trans(Tween.TRANS_SINE)
 	_pred_fire = _predict()[1]
 	_ball = _ball_node(get_parent(), maxf(0.2, gulle_r), Color("2a2624"))
@@ -998,10 +1000,10 @@ func _sekme_uc(delta: float) -> void:
 			sekme_izi.call(d, _sekme_no)
 		elif String(d["tur"]) == "su":
 			_splash(d["p"])
-			Audio.sfx("splash", -2.0)
+			Audio.sfx_at("sutun", d["p"], 2.5)
 		else:
 			preload("res://scripts/level/gulle_izi.gd").toprak(get_parent(), d["p"], 0.7, not d["sekti"])
-			Audio.sfx("land_thud", 0.0, 0.6)
+			Audio.sfx_at("gulle_yer", d["p"], 0.5, 0.86)
 		if d["sekti"]:
 			sekti.emit(_sekme_no, d)
 	_ball.global_position = Sekme.yer(sekme_yol, _fly_t)
@@ -1153,7 +1155,7 @@ func _impact(hit: bool) -> void:
 		_say(tr("UI_CREW_HIT"))
 		if hit_water:
 			_splash(Vector3(p.x, ground_y, p.z))
-			Audio.sfx("splash", -2.0)
+			Audio.sfx_at("sutun", p, 2.5)
 		else:
 			# İsabet: kıymık ve toz patlaması, küçük alev
 			if tas_hedef:
@@ -1163,7 +1165,7 @@ func _impact(hit: bool) -> void:
 			else:
 				Vfx.explosion(get_parent(), p, 0.7)
 				Vfx.dust(get_parent(), p + Vector3(0, 0.5, 0), 1.0)
-			Audio.sfx("explosion_small", -3.0)
+			Audio.sfx_at("gulle_duvar" if tas_hedef else "tahta_kir", p, -4.0)
 		# İsabet anı ağır çekimde: güllenin vurduğu yer görülsün
 		Fx.slowmo(0.35, 0.7, 0.4)
 		Audio.stinger("kill", -4.0)
@@ -1182,10 +1184,10 @@ func _impact(hit: bool) -> void:
 			_toprak(Vector3(p.x, minf(float(zemin.call(p.x, p.z)), p.y + 0.6), p.z))
 		elif not zemin.is_valid() and p.y <= ground_y + 0.5:      # kara topunda hendeğin duvarına çarpan gülle toz kaldırır
 			_splash(Vector3(p.x, ground_y, p.z))
-			Audio.sfx("splash", -2.0)
+			Audio.sfx_at("sutun", p, 2.5)
 		else:
 			Vfx.dust(get_parent(), p, 1.2)
-			Audio.sfx("explosion_small", -6.0, 0.8)
+			Audio.sfx_at("gulle_yer", p, -10.0, 0.93)
 	state = "done"
 	if _bcam:
 		_release_cam(p)
@@ -1228,8 +1230,8 @@ func _splash(p: Vector3) -> void:
 func _toprak(p: Vector3) -> void:
 	last_impact = p
 	preload("res://scripts/level/gulle_izi.gd").toprak(get_parent(), p, 1.1)      # taş gülle: toprak savrulur, alev yok
-	Audio.sfx("land_thud", 0.0, 0.6)
-	Audio.sfx("explosion_small", -8.0, 0.7)
+	Audio.sfx_at("gulle_yer", p, 0.5, 0.86)
+	Audio.sfx("gulle_yer", -12.0, 0.90)
 
 
 const MISS_T := 2.4               # ölçü yazısı okunacak kadar kalır (liste kapandıktan sonra da: GunDrill)

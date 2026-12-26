@@ -574,7 +574,7 @@ func _at() -> void:
 	atis += 1
 	if _bana:
 		_son = GameState.play_time
-	_ses("whoosh_fly", -9.0 if silah != "tas" else -14.0, _rng.randf_range(1.2, 1.5) if silah != "tas" else 0.8)
+	_ses("yay" if silah != "tas" else "savur", -4.5 if silah != "tas" else -12.0)
 	atti.emit(yer)
 	DostTepki.tehdit(get_tree(), Vector3(yer.x, _yer_y(yer, yer.y - (1.15 if _bana else 0.0)), yer.z), "tas" if silah == "tas" else "ok", ucus)
 	if is_instance_valid(_arb):
@@ -592,10 +592,10 @@ func _durt() -> void:
 	atis += 1
 	if _bana and is_instance_valid(oyuncu):
 		var to := oyuncu.global_position - kisi.global_position
-		_ses("whoosh_fly", -8.0, 1.3)
+		_ses("iska", -3.5)
 		if Vector2(to.x, to.z).length() < 2.6 and absf(to.y) < 1.9 and _oyuncu_olur():
 			if _kalkanli():
-				_ses("kick_metal", -6.0, 1.3)
+				_ses("kalkan_darbe", -5.0)
 				sonuc.emit("kalkan")
 			else:
 				vurdu += 1
@@ -743,7 +743,7 @@ func _bagir() -> void:
 	if absf(GameState.play_time - _ses_t) < 5.0:
 		return
 	_ses_t = GameState.play_time
-	_ses("war_cry" if _rng.randf() < 0.6 else "heave_shout", -7.0, _rng.randf_range(0.95, 1.2))
+	_ses("bagir" if _rng.randf() < 0.7 else "zorlan", 0.0, _rng.randf_range(0.95, 1.05))
 	if kisi is Person and _rig().activity == "" and _rng.randf() < 0.5:
 		(kisi as Person).emote("point")
 
@@ -754,21 +754,8 @@ func _ses(ad: String, db: float, perde := 1.0) -> void:
 
 ## Sur üstünden yere duyulan konumlu ses (Audio.sfx_at 18 m'de kesiliyor)
 static func ses_at(at: Node3D, ad: String, db: float, perde := 1.0) -> void:
-	if not is_instance_valid(at) or not at.is_inside_tree():
-		return
-	var s: AudioStream = Audio._load(Audio.SFX_DIR + ad + ".ogg", false)      # yol yanlıştı: yönlü savaş seslerinin hiçbiri duyulmuyordu
-	if s == null:
-		return
-	var p := AudioStreamPlayer3D.new()
-	p.stream = s
-	p.volume_db = db
-	p.pitch_scale = perde
-	p.unit_size = 9.0
-	p.max_distance = 70.0
-	p.bus = "SFX"
-	at.add_child(p)
-	p.finished.connect(p.queue_free)
-	p.play()
+	if is_instance_valid(at):
+		Audio.sfx_at(ad, at, db, perde, 9.0, 70.0)
 
 
 func _sahne() -> Node:
@@ -838,7 +825,7 @@ class Ucan extends Node3D:
 				return
 			if d < 1.6 and not _islik and not tas:
 				_islik = true
-				Audio.sfx("whoosh_fly", -8.0, randf_range(1.5, 1.8))      # kulağının dibinden geçti
+				Audio.sfx("ok_gec", -2.5, randf_range(1.18, 1.28))      # kulağının dibinden geçti
 		if _yol > 2.8:      # kendi siperinin üstüne sürten ok sayılmaz
 			var h := _carp(a, b)
 			if not h.is_empty():
@@ -898,7 +885,7 @@ class Ucan extends Node3D:
 			korunur = bool(oyuncu.get_meta("kalkan_yukari", false))
 		var s := sahip if is_instance_valid(sahip) else null
 		if korunur:
-			Audio.sfx("land_thud" if tas else "pick_tap", -4.0, 1.1)
+			Audio.sfx("tas" if tas else "ok_tahta", -9.0 if tas else -5.0)
 			Fx.trauma(0.25)
 			if s:
 				s.emit_signal("sonuc", "kalkan")
@@ -931,13 +918,13 @@ class Ucan extends Node3D:
 		if tas:
 			if yakin:
 				Vfx.dust(get_parent(), p, 0.7)
-				(load(PATH) as GDScript).ses_at(self, "land_thud", -3.0, randf_range(0.85, 1.05))
+				(load(PATH) as GDScript).ses_at(self, "tas", -8.5)
 			model.global_position = p + n * 0.06
 			_sil(5.0)
 			return
 		if yakin:
 			Vfx.dust(get_parent(), p, 0.25)
-			(load(PATH) as GDScript).ses_at(self, "pick_tap", -8.0, randf_range(1.3, 1.7))
+			(load(PATH) as GDScript).ses_at(self, "ok_yer", -8.5)
 		model.global_position = p - v.normalized() * (0.36 if model.scale.z > 0.9 else 0.16)      # ucu 15 cm gömülü
 		var N: GDScript = load(PATH)
 		N._sapli.append(self)

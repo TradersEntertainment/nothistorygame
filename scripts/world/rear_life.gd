@@ -569,7 +569,7 @@ func _arrow(from: Vector3, to: Vector3, t: float, outgoing: bool, delay := 0.0) 
 	_flying.append([mi, v, 9.0 + t, to.y, false, outgoing, delay, to])
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(from) < 14.0 and outgoing:
-		Audio.sfx("whoosh_fly", -18.0, _rng.randf_range(1.2, 1.5))
+		Audio.sfx("yay", -13.5, _rng.randf_range(1.07, 1.18))
 
 
 func _fly(delta: float) -> void:
@@ -609,7 +609,7 @@ func _fly(delta: float) -> void:
 func _impact(at: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(at) < 18.0:
-		Audio.sfx("land_thud", -20.0, _rng.randf_range(1.6, 2.0))
+		Audio.sfx("ok_yer", -23.5, _rng.randf_range(1.21, 1.35))
 	if at.y - field.global_position.y > 6.0:
 		Vfx.dust(self, to_local(at), 0.15)
 	for i: int in _live:
@@ -684,8 +684,8 @@ func _pour(lever: Person, c: Dictionary) -> void:
 			return
 		var cam := get_viewport().get_camera_3d()
 		if cam and cam.global_position.distance_to(to) < 45.0:
-			Audio.sfx("splash", -10.0, 0.7)
-			Audio.sfx("fuse_burn", -12.0, 0.6)
+			Audio.sfx("yag", -4.5, 0.90)
+			Audio.sfx("yag", -7.0, 0.86)
 		for k in 3:
 			Vfx.dust(self, to_local(from.lerp(to, 0.25 + k * 0.25)), 0.3)
 		Vfx.dust(self, to_local(to) + Vector3(0, 0.3, 0), 1.2)

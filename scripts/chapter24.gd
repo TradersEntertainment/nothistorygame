@@ -833,7 +833,7 @@ func _process(delta: float) -> void:
 				_gust_t = 0.7
 				_gust_yeni = randf_range(-1.0, 1.0) * (0.6 + _route)
 				if absf(_gust_yeni) > 0.35:
-					Audio.sfx("whoosh_fly", -17.0 + 6.0 * absf(_gust_yeni), 0.42)
+					Audio.sfx("esinti", -17.0 + 6.0 * absf(_gust_yeni) - 3.5, 0.80)
 			elif _gust_t <= 0.0:
 				_gust_geliyor = false
 				_gust_t = randf_range(1.2, 2.6)
@@ -1035,7 +1035,7 @@ func _enkaz_akit(delta: float) -> void:
 			player.stagger(0.55)
 			player.shake(0.35)
 			Audio.sfx("wood_creak", -6.0, 1.2)
-			Audio.sfx("splash", -10.0)
+			Audio.sfx("dok", -4.5)
 
 
 func _lightning(delta: float) -> void:
@@ -1051,7 +1051,7 @@ func _lightning(delta: float) -> void:
 	var was := e.ambient_light_energy
 	e.ambient_light_energy = 3.0
 	create_tween().tween_property(e, "ambient_light_energy", was, 0.25)
-	get_tree().create_timer(0.6, false).timeout.connect(func(): Audio.sfx("explosion_big", -20.0, 0.45))
+	get_tree().create_timer(0.6, false).timeout.connect(func(): Audio.sfx("gok", -13.5, 0.81))
 
 
 ## Dolu ve fırtınanın doruğu: ikona taşıyıcıdan kayar. Tolga'nın dengesiyle ilgisi yoktur.
@@ -1075,7 +1075,7 @@ func _slip() -> void:
 	# "Sokaklar sel": su bu söz boyunca taşların arasından yükselir (tek karede bütün caddeyi kaplıyordu)
 	_build_flood()
 	_set_flood(-0.24)
-	Audio.sfx("splash", -10.0, 0.6)
+	Audio.sfx("dalis", -5.0, 0.86)
 	create_tween().tween_method(_set_flood, -0.24, 0.12, 0.05 if GameState.autotest else 3.8).set_trans(Tween.TRANS_SINE)
 	Stage.oyuncu_don(player, litter.to_global(Vector3(-2.6, 0.0, -4.6)), 0.0 if GameState.autotest else 0.7)      # bakış suyun geldiği yola iner
 	await hud.say("SPK_MONK", "D24_M_STOP")
@@ -1132,7 +1132,7 @@ func _ikona_kaldir() -> void:
 			k += dt / 3.4 * (0.15 if ruz else 1.0)
 			if soluk <= 0.0:
 				soluk = 1.5
-				Audio.sfx("heave_shout", -9.0, 0.95)
+				Audio.sfx("zorlan", -3.5)
 				player.shake(0.12)
 		elif t <= 7.0:      # keşişler yüklenince artık inmez (hiç basmayan oyuncuda ikona hiç kalkmıyor, bölüm kilitleniyordu)
 			k -= dt * 0.3
@@ -1163,7 +1163,7 @@ func _ikona_kaldir() -> void:
 	for p in _kaldiran:
 		create_tween().tween_property(p, "_uzan_w", 0.0, 0.4)
 		p.rig.lock = maxi(0, p.rig.lock - 1)
-	Audio.sfx("wood_creak", -8.0)
+	Audio.sfx("gicir_ince", -0.5)
 	for b in bearers + crowd.slice(0, 7):
 		if is_instance_valid(b) and not b in bearers:
 			b.emote("cross_self")
@@ -1357,7 +1357,7 @@ func _kid_step() -> void:
 			niko._uzan_hedef = leaf.to_global(Vector3(0.03, lerpf(0.5, 0.88, k), -1.02)), 0.0, 1.0, 0.05 if hizli else 0.7).set_trans(Tween.TRANS_SINE)
 		nt.tween_callback(func() -> void:
 			_yigin.visible = true
-			Audio.sfx("land_thud", -8.0, 0.8))
+			Audio.sfx("cuval", -13.5, 0.93))
 		get_tree().create_timer(3.0, false).timeout.connect(_niko_door_bark)
 	player.global_position = litter.to_global(Vector3(-1.4, 0.05, 2.2))
 	kid.visible = true

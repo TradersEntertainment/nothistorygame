@@ -174,7 +174,7 @@ func _run() -> void:
 func _toss_leblebi(stove: Vector3) -> void:
 	player.face(stove + Vector3(0, 1.1, 0))      # kamera tadan Kadri'de kalıyor, taneler kadrajın dışına uçuyordu
 	player.hand_gesture("throw")
-	Audio.sfx("paper_tear", -18.0, 2.0)
+	Audio.sfx("al", -14.0, 1.35)
 	if Handover.instant():
 		return
 	var from := player.camera.global_transform * Vector3(0.1, -0.2, -0.5)
@@ -300,7 +300,7 @@ func _tas(i: int, kez: int) -> void:
 	Vfx._burst(self, kenar, 34, m, Vfx._grad([renk.lightened(0.25), renk, Color(renk, 0.0)]), 0.9, Vector2(0.3, 1.1), 42.0, Vector3(0, -7.0, 0), Vector2(0.7, 1.5), Vector3(0, 0.7, 0.7))
 	Vfx.steam(self, stove + Vector3(0, 0.75, 0.5), false, 1.4)
 	Audio.sfx_at("splash", kadri, -14.0, 1.5)
-	Audio.sfx("fuse_burn", -14.0, 0.8)
+	Audio.sfx("cizir", -10.0, 0.93)
 	if kez >= 2:
 		kadri.emote("facepalm" if kez % 3 == 0 else "point")
 
@@ -417,7 +417,7 @@ func _kazana(i: int) -> void:
 func _savur(from: Vector3, i: int) -> void:
 	var stove: Vector3 = STOVES[i]
 	var ek: Array = ICERIK[i][clampi(_menu[i] - 1, 0, 1)]["ek"]
-	Audio.sfx("cloth", -14.0, 1.4)
+	Audio.sfx("savur", -7.5, 1.14)
 	for k in 12:
 		var q: Array = ek[k % ek.size()]
 		var b := Props.ball(self, 0.5, from, Color(q[0]), Vector3(q[1]).max(Vector3.ONE * 0.022), 6)
@@ -437,7 +437,7 @@ func _odun_at(kt: Node3D, stove: Vector3) -> void:
 	tw.tween_property(kt, "global_position", stove + Vector3(0.05, 0.12, 0.3), 0.4)
 	tw.parallel().tween_property(kt, "rotation", Vector3(0.1, 0.7, 0.0), 0.4)
 	await tw.finished
-	Audio.sfx_at("land_pot", kt, -10.0, 0.8)
+	Audio.sfx_at("kalas", kt, -4.0, 0.93)
 	Audio.sfx("fire_crackle", -5.0, 1.1)
 	Vfx.sparks(self, stove + Vector3(0, 0.25, 0.35), 0.8)
 	_ocak_alevi(1, true)
@@ -483,7 +483,7 @@ func _sayarak(stove: Vector3) -> void:
 			tw.tween_callback(tel.queue_free)
 			await _wait(0.5)
 		else:
-			Audio.sfx("tea_stir", -10.0, 0.5)
+			Audio.sfx("kazan", -0.5, 0.82)
 			var hedef := aci + TAU / 2.6
 			while aci < hedef and is_inside_tree():
 				await get_tree().process_frame
@@ -687,8 +687,8 @@ func _cooking() -> void:
 		else:
 			await _ocaga(i)
 			_malzeme_kur(i)
-		Audio.sfx("fire_crackle", -10.0)          # ocak harlanır, kazan karıştırılır
-		Audio.sfx("tea_stir", -12.0, 0.6)
+		Audio.sfx("cizir", -12.0)          # ocak harlanır, kazan karıştırılır
+		Audio.sfx("kazan", -2.5, 0.86)
 		player.face(stove + Vector3(0, 1.1, 0))
 		hud.set_objective(tr("UI_OBJ10Z_COOK") % (i + 1))
 		meter.label_text = GameState.tr_pad("UI_CH10Z_HEAT")
@@ -761,7 +761,7 @@ func _cooking() -> void:
 					if is_instance_valid(_termos):
 						_termos.visible = false      # tezgâhtan kapar
 					kadri.hold_item(Handover.item_model("thermos"), false, false)     # termosu kapar, sosa boşaltır
-					Audio.sfx("splash", -10.0, 1.4)
+					Audio.sfx("doldur", -5.0, 1.14)
 					await _k("D10Z_K_THERMOS_SAVE")
 					kadri.release_item()
 					if is_instance_valid(_termos):
@@ -905,9 +905,9 @@ func _fire() -> void:
 	player.face(stove + Vector3(0, 1.4, 0))      # kamera soruyu soran Kadri'deydi: patlama kadraj dışında kalıyordu
 	await _wait(0.4)
 	if ResourceLoader.exists("res://assets/audio/sfx/explosion_small.ogg"):
-		Audio.sfx("explosion_small", 0.0)
+		Audio.sfx_at("patlama_kucuk", stove, -9.0)
 	else:
-		Audio.sfx("cannon", -4.0, 1.4)
+		Audio.sfx_at("patlama", stove, 6.5, 1.14)
 	Vfx.explosion(self, stove + Vector3(0, 1.2, 0), 0.4)
 	if _peas() == "":
 		Vfx.popcorn(self, stove + Vector3(0, 1.5, 0))
@@ -1011,7 +1011,7 @@ func _kadri_vur(stove: Vector3) -> void:
 		await get_tree().create_timer(0.45, false).timeout
 		if not _kadri_vuruyor or not is_inside_tree():
 			break
-		Audio.sfx_at("cloth", kadri, -4.0, 0.7)
+		Audio.sfx_at("bez", kadri, 3.5, 0.90)
 		Vfx.sparks(self, stove + Vector3(randf_range(-0.3, 0.2), 1.2, 0.3), 0.6)
 		await get_tree().create_timer(0.85, false).timeout
 	kadri.release_item()
@@ -1110,7 +1110,7 @@ func _kova_al() -> void:
 	tw.tween_callback(func(): s.visible = true)
 	tw.tween_property(_kova, "position", KOVA_YER, _d(0.25))
 	tw.parallel().tween_property(_kova, "rotation:x", 0.0, _d(0.25))
-	Audio.sfx("splash", -12.0, 1.5)
+	Audio.sfx("doldur", -7.0, 1.18)
 	Vfx.water_drops(self, SU_FICISI + Vector3(0, 1.0, 0), 1.0, 6, 1.0, 0.016)
 
 
@@ -1124,7 +1124,7 @@ func _kova_birak() -> void:
 		if is_instance_valid(_kova_yerde):
 			_kova_yerde.position = Vector3(yer.x, CampDay.height(yer.x, yer.z), yer.z)
 			_kova_yerde.visible = true
-		Audio.sfx("land_pot", -14.0, 1.1)
+		Audio.sfx("sandik", -9.0, 1.04)
 	_kova = null
 	_kova_dolu = false
 
@@ -1179,8 +1179,8 @@ func _su_dok(stove: Vector3, y: Node3D) -> void:
 	var yer := _su_yeri(stove, _su_kalan)
 	Vfx.splash(self, yer, 0.9)
 	Vfx.steam(self, yer + Vector3(0, 0.3, 0), false, 3.0)
-	Audio.sfx("splash", -4.0, 1.1)
-	Audio.sfx("fuse_burn", -12.0, 0.7)
+	Audio.sfx("dok", 1.5, 1.04)
+	Audio.sfx("sondur", -7.5, 0.90)
 	if not is_instance_valid(y):
 		return
 	var cocuk := y.get_children()
@@ -1517,7 +1517,7 @@ func _ucu_bir() -> Vector3:
 
 ## Sultan sofradan mutfağa yürür: kapı yok, açık tente (kapı sesi çalıyordu); toprakta adım, kaftan hışırtısı
 func _sultan_gelir(yer: Vector3) -> void:
-	Audio.sfx("cloth", -14.0, 0.8)
+	Audio.sfx("bez", -5.5, 0.93)
 	var vardi := [false]
 	_sultan_yuru(yer, vardi)
 	var t := 0.0
@@ -1621,7 +1621,7 @@ func _tabak_koy() -> void:
 	tw.tween_property(_tabak, "position", Vector3(0.0, _sofra_y + (0.036 if int(_tabak.get_meta("yemek")) == 0 else 0.012), -0.38), _d(0.6)).set_trans(Tween.TRANS_SINE)      # Sultan'ın önüne
 	tw.tween_property(_tabak, "rotation", Vector3(0, 0.6, 0), _d(0.45))
 	tw.tween_property(_tabak, "scale", Vector3.ONE * 0.85, _d(0.45))
-	Audio.sfx("tea_stir", -20.0, 0.7)
+	Audio.sfx("kap", -11.0, 0.90)
 	_sofra_baksin(3.0)
 	hud.set_objective(tr("UI_OBJ10Z_DON"), kadri, 2.0)
 

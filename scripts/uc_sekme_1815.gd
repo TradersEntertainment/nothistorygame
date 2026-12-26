@@ -519,7 +519,7 @@ func _an_dogrul() -> void:
 			pl.dayan(cam.to_local(Vector3(o.x, camur.yer_y(o.x, o.z) + 0.04, o.z) - sag), cam.to_local(Vector3(o.x, camur.yer_y(o.x, o.z) + 0.04, o.z) + sag))
 		elif pl._both_l != Vector3.INF:
 			pl.release_both()
-			Audio.sfx("splash", -12.0, 0.7)
+			Audio.sfx("camur", -6.5, 0.90)
 			Vfx.water_drops(dunya, pl.global_position - pl.global_basis.z * 0.5, pl.global_position.y, 8, 1.6, 0.016)
 		await _kare()
 	hud.set_prompt("")
@@ -555,7 +555,7 @@ func _an_hat() -> void:
 	if not egil:      # eğilmeyene bir şey olmaz: önüne düşen kurşun yüzüne çamur sıçratır
 		var o := pl.global_position - pl.global_basis.z * 0.9
 		Vfx.water_drops(dunya, o, o.y, 14, 2.6, 0.02)
-		Audio.sfx("splash", -14.0, 0.8)
+		Audio.sfx("camur", -8.5, 0.93)
 		pl.shake(0.12)
 	await _sn(0.6)
 	hat.bosalt()
@@ -651,11 +651,11 @@ func _an_it() -> void:
 		if tuttu:
 			tur += 1
 			if tavan < 1.0:      # ilk yükleniş: geri kayar
-				Audio.sfx("splash", -10.0, 0.55)
+				Audio.sfx("camur", -4.5, 0.84)
 				tavan = 1.0
 	hud.set_prompt("")
-	Audio.sfx("splash", -4.0, 0.6)
-	Audio.sfx("land_thud", -2.0, 0.8)
+	Audio.sfx("camur", 1.5, 0.86)
+	Audio.sfx("agir_otur", -1.5, 0.93)
 	Vfx.water_drops(dunya, top.global_position + Vector3(0, 0, 1.4), top.global_position.y, 16, 2.4, 0.02)
 	pl.shake(0.25)
 	pl.release_both()
@@ -779,12 +779,12 @@ func _iz(d: Dictionary, no: int) -> void:
 		else:
 			preload("res://scripts/level/donanma.gd").su_sutunu(dunya, p, 2.6 if d["sekti"] else 3.6)
 		Vfx.water_ring(dunya, p, p.y + 0.02, 0.6, 3.2, 1.6, 0.6)
-		Audio.sfx("splash", -1.0, 1.15 + 0.12 * no)
-		Audio.sfx("typewriter_bell", -7.0, pow(2.0, (no - 1) * 2.0 / 12.0))
+		Audio.sfx_at("sutun", p, 2.5, 1.0 + 0.04 * no)
+		Audio.sfx("zil_kucuk", -9.0, lerpf(1.0, pow(2.0, (no - 1) * 2.0 / 12.0), 0.35))
 	else:
 		preload("res://scripts/level/gulle_izi.gd").toprak(dunya, p, 0.9, not d["sekti"])
-		Audio.sfx("land_thud", 0.0, 0.55)
-		Audio.sfx("splash", -8.0, 0.5)
+		Audio.sfx_at("gulle_yer", p, 0.5, 0.84)
+		Audio.sfx("camur", -2.5, 0.82)
 	if an == "islak" and barut_islak:
 		_camura_bula(p)
 
@@ -827,7 +827,7 @@ func _an_sapma() -> void:
 func _trampet() -> void:
 	var i := 0
 	while _yuru and not _bitti and is_inside_tree():
-		Audio.sfx("drum_boom", -14.0 if i % 4 else -9.0, 1.7 if i % 4 else 1.4)
+		Audio.sfx("trampet", -9.0 if i % 4 else -4.0, lerpf(1.0, 1.7 if i % 4 else 1.4, 0.35))
 		i += 1
 		await _sn(0.52)
 
@@ -870,7 +870,7 @@ func _tasi() -> void:
 	for i in 2:
 		topcular[i].reparent(self)
 		Walker.go(topcular[i], _yere(to_global(h.origin + Vector3(-0.6 - i * 0.9, 0, 1.6 + i * 0.4))), 1.2)
-	Audio.sfx("splash", -10.0, 0.7)
+	Audio.sfx("camur", -4.5, 0.90)
 
 
 ## 9. Islak barut: topu tek başına doldurur. Barut torbası birikintiye batırılırsa atış cılız kalır, gülle Napolyon'un önüne düşer
@@ -981,7 +981,7 @@ func _camura_bula(p: Vector3) -> void:
 	preload("res://scripts/level/donanma.gd").su_sutunu(dunya, p, 5.0)
 	preload("res://scripts/level/gulle_izi.gd").toprak(dunya, p, 1.1, false)
 	Vfx.dust_puff(dunya, p + Vector3(0, 0.8, 0), 4.0, Color(0.24, 0.17, 0.1, 0.9))
-	Audio.sfx("splash", 0.0, 0.55)
+	Audio.sfx("camur", 2.5, 0.84)
 	for q: Array in [[sandalye, 0.8], [nap, 0.8], [soult, 0.55], [topcular[0], 0.35], [topcular[1], 0.35]]:
 		var m := Camur.sivan(q[0], 0.0)
 		_camurlu.append(m)
@@ -1007,7 +1007,7 @@ func _an_saat() -> void:
 	var masada := saat.global_transform
 	var cam := pl.camera
 	saat.reparent(cam)
-	Audio.sfx("pick_tap", -8.0, 1.4)
+	Audio.sfx("demir_kucuk", -8.5, 1.14)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(saat, "position", Vector3(0.0, -0.045, -0.26), 0.5)      # söz kutusunun üstünde kalır
 	tw.tween_property(saat, "quaternion", Quaternion.from_euler(Vector3(-0.17, 0.0, 0.0)), 0.5)
@@ -1040,7 +1040,7 @@ func _an_saat() -> void:
 			tik += d
 			if tik > 0.16:
 				tik = 0.0
-				Audio.sfx("pick_tap", -20.0, 1.9)
+				Audio.sfx("saat", -20.0, 1.31)
 			if int(k * 8.0) > adim:
 				adim = int(k * 8.0)
 				_zaman_gec(adim)
@@ -1048,7 +1048,7 @@ func _an_saat() -> void:
 	hud.set_prompt("")
 	if _bitti:
 		return
-	Audio.sfx("typewriter_bell", -9.0, 1.3)
+	Audio.sfx("zil_kucuk", -9.0, 1.10)
 	hud._toast(tr("UI_K15_SAAT_11"), Color("9fe0ff"), 2.6)
 	await _sn(0.7)
 	pl.release_both()
@@ -1179,7 +1179,7 @@ func _batarya_at(t: Node3D, i: int) -> void:
 	var a: Node3D = t.get_node("Pivot/Muzzle")
 	var yon := -a.global_basis.z.normalized()
 	var uz := a.global_position.distance_to(pl.global_position)
-	Audio.sfx("cannon", -3.0 - uz * 0.18, 0.92 + 0.03 * (i % 3))
+	Audio.sfx_at("top", a, 1.0, 0.97 + 0.02 * (i % 3))
 	Efekt.namlu(dunya, a.global_position, yon, {"duman": 3.2, "ses": 99.0})
 	Vfx.dust_puff(dunya, a.global_position + yon * 3.0, 6.0, Color(0.93, 0.93, 0.91, 0.75))
 	pl.shake(clampf(6.0 / uz, 0.05, 0.4))

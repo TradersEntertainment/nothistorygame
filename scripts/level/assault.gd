@@ -1201,7 +1201,7 @@ func _fire_gun(gd: Dictionary) -> void:
 	tw.tween_callback(fl.queue_free)
 	var cam := get_viewport().get_camera_3d()
 	var dist := cam.global_position.distance_to(mp) if cam else 100.0
-	Audio.sfx("cannon", clampf(-4.0 - dist * 0.08, -22.0, -4.0), rng.randf_range(0.75, 0.9))
+	Audio.sfx_at("top", mp, 0.0, rng.randf_range(0.93, 1.0))
 	# Gülle yayı: sura (gediğin çevresine) düşer
 	var hit := Vector3(clampf(mp.x * 0.35 + rng.randf_range(-12, 12), -wall_len * 0.4, wall_len * 0.4), rng.randf_range(3.0, 7.0), 16.2)
 	if _yeni():
@@ -1221,7 +1221,7 @@ func _fire_gun(gd: Dictionary) -> void:
 			var st := _kirik_tas(rng.randf_range(0.2, 0.45), hit) if _yeni() else Props.box(self, Vector3.ONE * rng.randf_range(0.2, 0.45), hit, Color("cdbd9e"))
 			var v := Vector3(rng.randf_range(-3, 3), rng.randf_range(2, 5), rng.randf_range(2, 6))
 			_flying.append([st, v, 2.5])
-		Audio.sfx("explosion_small", -12.0, rng.randf_range(0.7, 1.0))
+		Audio.sfx_at("gulle_duvar", hit, -8.0, rng.randf_range(0.90, 1.00))
 		_ucan.erase(ball)
 		ball.queue_free())
 
@@ -1421,7 +1421,7 @@ func _lob(from: Vector3) -> void:
 		for k in 4:
 			var st := _kirik_tas(rng.randf_range(0.2, 0.4), hit) if _yeni() else Props.box(self, Vector3.ONE * rng.randf_range(0.2, 0.4), hit, Color("cdbd9e"))
 			_flying.append([st, Vector3(rng.randf_range(-3, 3), rng.randf_range(2, 5), rng.randf_range(1, 5)), 2.5])
-		Audio.sfx("explosion_small", -16.0, rng.randf_range(0.5, 0.7))
+		Audio.sfx_at("gulle_duvar", hit, -10.0, rng.randf_range(0.82, 0.90))
 		_ucan.erase(stone)
 		stone.queue_free())
 
@@ -1905,7 +1905,7 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 		_maybe_flame(mi)
 		_flying.append([mi, v, t + 0.05, "arrow", to.y])
 		if i % 8 == 0:
-			Audio.sfx("whoosh_fly", -18.0, rng.randf_range(0.9, 1.4))
+			Audio.sfx("ok_gec", -14.5, rng.randf_range(0.96, 1.14))
 	return flight
 
 

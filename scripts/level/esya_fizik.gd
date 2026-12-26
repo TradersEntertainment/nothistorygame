@@ -31,12 +31,12 @@ static var KAPALI := OS.has_environment("ESYA_KAPALI")
 
 # tür → [kütle kg, sürtünme, sekme, şekil, ses]
 const TUR := {
-	"fici": [45.0, 0.55, 0.12, "silindir", "land_thud"],
-	"fici_bos": [16.0, 0.55, 0.2, "silindir", "land_thud"],
-	"sandik": [28.0, 0.62, 0.08, "kutu", "footstep_wood"],
-	"kalas": [14.0, 0.6, 0.1, "kutu", "footstep_wood"],
-	"testi": [3.0, 0.5, 0.32, "silindir", "land_pot"],
-	"gulle": [60.0, 0.5, 0.15, "kure", "kick_metal"],
+	"fici": [45.0, 0.55, 0.12, "silindir", "fici"],
+	"fici_bos": [16.0, 0.55, 0.2, "silindir", "fici"],
+	"sandik": [28.0, 0.62, 0.08, "kutu", "sandik"],
+	"kalas": [14.0, 0.6, 0.1, "kutu", "kalas"],
+	"testi": [3.0, 0.5, 0.32, "silindir", "comlek"],
+	"gulle": [60.0, 0.5, 0.15, "kure", "demir"],
 	"tane": [0.01, 0.7, 0.35, "kure", ""],        # leblebi, tane: sesi yok
 }
 
@@ -1060,7 +1060,7 @@ func _ses(e: Dictionary, guc: float) -> void:
 		return
 	if ad == "footstep_wood":
 		ad = "footstep_wood_%d" % randi_range(1, 4)
-	Audio.sfx_at(ad, g, lerpf(-16.0, -4.0, guc))
+	Audio.sfx_at(ad, g, lerpf(-21.0, -8.0, guc))
 
 
 # ======================================================================== uyanık gövdeler: izleme, donma, denetim

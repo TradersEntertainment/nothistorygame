@@ -380,7 +380,7 @@ func _cheer(a: Duelist) -> void:
 	if _cheer_t > 0.0 or not is_instance_valid(a):
 		return
 	_cheer_t = 2.5
-	Audio.sfx_at("war_cry", a, -10.0)
+	Audio.sfx_at("bagir", a, -3.5)
 
 
 # ---------------------------------------------------------------- giriş: bölük hâlinde koşarak gelme
@@ -916,7 +916,7 @@ func _raise_ladder(l: Dictionary) -> void:
 	var tw := lad.create_tween()
 	tw.tween_property(lad, "rotation:x", 0.0, 1.3).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func():
-		Audio.sfx_at("land_thud", lad, -4.0)
+		Audio.sfx_at("merdiven", lad, -9.0)
 		Vfx.ledge(scene, l["top"] as Vector3 + Vector3(0, 0.6, 0), l["out"]))
 
 

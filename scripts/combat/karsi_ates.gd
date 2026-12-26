@@ -79,7 +79,7 @@ func ates() -> void:
 		at.call(q, ucus)
 	else:
 		sur_er.gulle(q, ucus)
-	Audio.sfx("cannon", -12.0, 1.3)
+	Audio.sfx("top_uzak", -1.5, 1.10)
 	var h := SavasAlani.isaret(bolum, q, r)
 	_perde(h)
 	h.scale = Vector3.ONE * 0.6
@@ -87,13 +87,13 @@ func ates() -> void:
 	if yazi != "" and no == 1:
 		hud._toast(yazi, Color("ff9a6a"), 3.4)
 	await get_tree().create_timer(ucus * 0.5, false).timeout
-	Audio.sfx("whoosh_fly", -3.0, 1.2)
+	Audio.sfx("gulle_gec", 1.5, 1.07)
 	await get_tree().create_timer(ucus * 0.5, false).timeout
 	if not is_inside_tree():
 		return
 	h.queue_free()
 	GulleIzi.toprak(bolum, q, 1.25)
-	Audio.sfx("land_thud", 1.0, 0.55)
+	Audio.sfx_at("gulle_yer", q, 3.0, 0.90)
 	Audio.sfx("explosion_small", -8.0, 0.7)
 	var p := player.global_position
 	var d := Vector2(p.x - q.x, p.z - q.z).length()
@@ -181,7 +181,7 @@ func _parca_ucur(no: int) -> void:
 		var boy := randf_range(0.7, 1.7)
 		Mutfak.kalaslar(n, [[Mutfak.kalas_xf(Vector3(boy, 0.2, 0.09), Vector3.ZERO), Color("6a4e32").darkened(0.1 * k)]])
 		_ucur(n, Vector3(randf_range(-3.0, 3.0), randf_range(3.0, 6.5), randf_range(1.0, 6.0)), Vector3(randf(), randf(), randf() + 0.2).normalized(), 0.08)
-	Audio.sfx("chop", -4.0, 0.7 + 0.1 * (no % 3))
+	Audio.sfx("tahta_kir", -3.5, lerpf(1.0, 0.7 + 0.1 * (no % 3), 0.35))
 
 
 ## Balistik uçuş; yere değince yatar kalır
@@ -205,6 +205,6 @@ func _ucur(n: Node3D, v: Vector3, eks: Vector3, yuk: float) -> void:
 				n.rotation.x = 0.0 if yuk < 0.3 else PI * 0.5      # kalas yatık, sepet yan yatar
 				n.rotation.z = 0.0
 				return
-			Audio.sfx_at("land_thud", n, -10.0, 1.1)
+			Audio.sfx_at("dus_govde", n, -15.0, 1.04)
 			hiz = Vector3(hiz.x * 0.4, -hiz.y * 0.25, hiz.z * 0.4)
 			don *= 0.4

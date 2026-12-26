@@ -39,15 +39,15 @@ const HAREKET := {
 	"tekne": [2.6, 2.8, 0.0, 0.0], "egil": [1.05, 1.15, 0.50, 20.0], "duman": [1.2, 1.4, 0.0, 0.0]}
 ## [ses, dB, perde, gecikme sn]; oyunun var olan sesleri
 const SES := {
-	"cadir": {"kapan": [["cloth", -8.0, 0.82, 0.0], ["cloth", -13.0, 1.08, 0.55]], "ac": [["cloth", -8.0, 0.95, 0.0]],
-		"bek": [["cloth", -24.0, 0.75], ["footstep_grass", -27.0, 0.85]]},
-	"kapi": {"kapan": [["door_open", -9.0, 0.92, 0.0]], "ac": [["wood_creak", -14.0, 0.95, 0.0], ["door_open", -11.0, 1.0, 0.1]],
-		"bek": [["wood_creak", -27.0, 0.8], ["footstep_soft", -26.0, 0.9]]},
+	"cadir": {"kapan": [["kumas", 0.5, 0.94, 0.0], ["kumas", -5.5, 1.0, 0.55]], "ac": [["kumas", 0.0, 1.0, 0.0]],
+		"bek": [["kumas", -15.5, 0.91], ["footstep_grass", -27.0, 0.85]]},
+	"kapi": {"kapan": [["kapi_ahsap", -1.5, 1.0, 0.0]], "ac": [["gicir_ince", -6.5, 1.0, 0.0], ["kapi_ahsap", -3.0, 1.0, 0.1]],
+		"bek": [["gicir_ince", -20.5, 0.93], ["footstep_soft", -26.0, 0.9]]},
 	"sis": {"kapan": [], "ac": [], "bek": [["footstep_soft", -27.0, 0.9]]},
-	"tekne": {"kapan": [["splash", -20.0, 0.75, 0.2], ["wood_creak", -17.0, 0.8, 0.9]], "ac": [["land_thud", -20.0, 0.8, 0.2], ["wood_creak", -16.0, 0.9, 0.5]],
-		"bek": [["splash", -27.0, 0.7], ["wood_creak", -25.0, 0.75]]},
-	"egil": {"kapan": [["cloth", -15.0, 0.9, 0.0]], "ac": [["cloth", -17.0, 1.0, 0.2]], "bek": [["footstep_stone", -29.0, 0.8]]},
-	"duman": {"kapan": [["fire_crackle", -15.0, 0.9, 0.0]], "ac": [["cloth", -16.0, 0.95, 0.25]], "bek": [["fire_crackle", -20.0, 0.95]]}}
+	"tekne": {"kapan": [["sicrama", -14.5, 0.91, 0.2], ["gicir_ince", -10.5, 0.93, 0.9]], "ac": [["tekne", -25.0, 0.93, 0.2], ["gicir_ince", -9.0, 0.96, 0.5]],
+		"bek": [["sicrama", -21.5, 0.90], ["gicir_ince", -19.0, 0.91]]},
+	"egil": {"kapan": [["kumas", -7.0, 0.96, 0.0]], "ac": [["kumas", -9.0, 1.0, 0.2]], "bek": [["footstep_stone", -29.0, 0.8]]},
+	"duman": {"kapan": [["cit", -14.5, 0.96, 0.0]], "ac": [["kumas", -8.0, 1.0, 0.25]], "bek": [["cit", -19.0, 1.0]]}}
 const OYALA_EN := 7.0            # sn: yükleme bitmese de örtü kapanır, kalanı örtünün altında beklenir
 const YURU_HIZ := 1.5
 const YURU_EN := 1.9             # m: kare düşse de kapıdan içeri en çok bu kadar yürünür

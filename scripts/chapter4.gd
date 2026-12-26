@@ -479,7 +479,7 @@ func _tape_guards() -> void:
 	var r := 1.5          # 1,05 m'de ikizler ekranı kaplıyordu
 	var a0 := atan2(player.global_position.x - c.x, player.global_position.z - c.z)
 	for k in 3:
-		Audio.sfx("paper_tear", -10.0, 0.8 + k * 0.15)
+		Audio.sfx("bant", -2.0, lerpf(1.0, 0.8 + k * 0.15, 0.35))
 		player.hand_gesture("show", 0.6)
 		var steps := 1 if GameState.autotest and not GameState.pace else 24
 		for i in steps:
@@ -651,7 +651,7 @@ func _kup_gecer(kimden: Soldier, kime: Soldier) -> void:
 	await Stage.reach(kime, m.global_position, 0.25)
 	if not is_instance_valid(m) or not is_instance_valid(kime):
 		return
-	Audio.sfx("cloth", -16.0, 1.5)
+	Audio.sfx("esya_koy", -9.5, 1.18)
 	kime.rig.hold_item(m, true, false)
 	kimden.rig.release_item()
 
@@ -906,17 +906,17 @@ func _yika(pile: Node3D, kadri: Person) -> void:
 			if absf(x) > r * 0.45 and int(signf(x)) != son:
 				son = int(signf(x))
 				sayi += 1
-				Audio.sfx("splash" if sayi % 3 == 0 else "cloth", -14.0 if sayi % 3 == 0 else -8.0, 1.4 + 0.05 * sayi)
+				Audio.sfx("dok" if sayi % 3 == 0 else "bez", -9.0 if sayi % 3 == 0 else -2.5, 1.1 + 0.02 * sayi)
 		if sh.get_child_count() > 1:
 			(sh.get_child(0) as Node3D).visible = false
 			(sh.get_child(1) as Node3D).visible = true
-		Audio.sfx("splash", -10.0, 1.2)
+		Audio.sfx("dok", -5.0, 1.07)
 		player.release_both()
 		var tw2 := create_tween().set_parallel()
 		tw2.tween_property(sh, "position", Vector3(-0.74, 0.3 + 0.075 * k, 1.5), 0.6).set_trans(Tween.TRANS_SINE)      # ters kapanır
 		tw2.tween_property(sh, "rotation", Vector3(PI, 0, 0), 0.6)
 		await tw2.finished
-		Audio.sfx("kick_metal", -20.0, 1.6)
+		Audio.sfx("kap", -18.5, 1.21)
 	hud.set_prompt("")
 	while not bitti[0]:
 		await get_tree().process_frame
@@ -1168,7 +1168,7 @@ var _zincir_tavuk := false        # "Tavuk kaldı. Onu atarım": attı
 ## Niko'nun ilk tavuğu zincirin üstüne gelir: Tolga'nın burnunun dibinden geçer, ibreyi bir kez sarsar, kanat çırparak
 ## rıhtıma konar (söylenen tehdit hiç gelmiyordu)
 func _zincire_tavuk(p: Vector3) -> void:
-	Audio.sfx("whoosh_fly", -8.0, 1.2)
+	Audio.sfx("kanat", -4.0, 1.07)
 	var c := Chicken.new()
 	c.flapping = true
 	walls.add_child(c)
@@ -1182,7 +1182,7 @@ func _zincire_tavuk(p: Vector3) -> void:
 		c.global_position = a.lerp(b, f) + Vector3(0, sin(f * PI) * 0.4, 0)
 		c.look_at(b + Vector3(0.01, 0, 2.0), Vector3.UP, true), 0.0, 1.0, 0.05 if hizli else 1.3)
 	tw.tween_callback(func() -> void:
-		Audio.sfx("chicken", -6.0, 1.05)
+		Audio.sfx("tavuk_urk", 1.5)
 		if phase == "balance":
 			_tilt_v += 0.6 * yan
 			player.shake(0.5)
@@ -1413,7 +1413,7 @@ func _throw(zorla := false) -> void:
 		var hit_key := "D4B_T_HIT_%d" % mini(hits, 3)
 		if hits == 2:
 			hit_key = {"chicken": "D4B_T_HIT_2_CHICKEN", "shield": "D4B_T_HIT_2_SHIELD"}.get(kind, "D4B_T_HIT_2")
-		Audio.sfx("land_thud", -6.0)
+		Audio.sfx("darbe", -11.0)
 		if not son or hits >= 3:      # "Son atış. ...Tavuk? Nereye gidiyorsun sen?" ortasından kesilmesin
 			hud.bark("SPK_TOLGA", hit_key, 1.8, true)
 		if hits >= 3:
@@ -1603,7 +1603,7 @@ var _sinerji_ah
 
 func _tavuk_ucar(c: Chicken, hedef: Vector3, sn: float) -> void:
 	c.flapping = true
-	Audio.sfx("whoosh_fly", -14.0, 1.5)
+	Audio.sfx("kanat", -9.0, 1.18)
 	var a := c.global_position
 	var tw := create_tween()
 	tw.tween_method(func(f: float) -> void:
@@ -1809,7 +1809,7 @@ func _kapi_surgule() -> void:
 	var kapi := Kapanis.kur(walls, Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y, SeaWalls.WALL_Z), {
 		"yaw": 180.0, "pay": 2.2, "yakin": 8.0, "sure": 1.5, "kanatlar": walls.gate_leaves,
 		"kati": Vector3(SeaWalls.KAPI_HW * 2.0, 3.0, 0.16), "kati_yer": Vector3(0, 1.4, -0.1),
-		"gicir": ["wood_creak", -6.0, 0.9], "carpma": ["door_metal", -8.0, 0.75], "surgu": ["kick_metal", -14.0, 0.6],
+		"gicir": ["gicir", 1.0, 0.96], "carpma": ["kapi_kapan", -1.5, 0.91], "surgu": ["surgu", -14.0, 0.86],
 		"surer": func() -> bool: return is_instance_valid(walls) and phase == "gate"})
 	_kapi_kapandi = await kapi.bitti
 
@@ -2205,7 +2205,7 @@ func _kapi_isiklari(yanik: bool) -> void:
 	if walls == null or yanik == _kapi_yanik:
 		return
 	_kapi_yanik = yanik
-	Audio.sfx("whoosh_fly" if not yanik else "fire_crackle", -8.0, 0.55 if not yanik else 1.2)
+	Audio.sfx("nefes_ver" if not yanik else "tutus", -9.5, 0.9 if not yanik else 1.07)
 	var kapi := Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y, SeaWalls.WALL_Z)
 	for l in walls.lights:
 		if is_instance_valid(l) and (l as Node3D).global_position.distance_to(kapi) < 9.0:

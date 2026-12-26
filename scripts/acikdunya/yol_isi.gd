@@ -123,7 +123,7 @@ func _ic() -> void:
 	var tw := t.create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(t, "position", su, 0.5)
 	tw.tween_callback(func() -> void:
-		Audio.sfx("splash", -20.0, 1.7)
+		Audio.sfx("doldur", -15.5, 1.24)
 		Vfx.splash(self, global_position, 0.16)
 		yuz.visible = true)
 	tw.tween_interval(0.25)
@@ -170,7 +170,7 @@ func _it() -> void:
 	var a := deg_to_rad(38.0)
 	var el := Vector3(0, sin(a), -cos(a)) * (r + 0.015)
 	_pl.hold_both(Vector3(yan + 0.24, 0, 0) + el, Vector3(yan - 0.24, 0, 0) + el, _kutuk)
-	Audio.sfx("heave_shout", -16.0, 1.15)
+	Audio.sfx("zorlan", -9.5, 1.05)
 	Audio.sfx_at("wood_creak", _kutuk, -3.0, 0.9)
 	var don0 := _ag.rotation.x
 	tw = create_tween()
@@ -185,7 +185,7 @@ func _it() -> void:
 	if not is_instance_valid(_pl) or not is_inside_tree():
 		return
 	_kac += 1
-	Audio.sfx_at("land_thud", _kutuk, -8.0 if _kac < ITIS else -2.0, 0.85)
+	Audio.sfx_at("kalas", _kutuk, -7.5 if bitti() else -13.5, 0.95)
 	_pl.release_both()
 	tw = create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_pl, "eye_height", goz0, 0.4)

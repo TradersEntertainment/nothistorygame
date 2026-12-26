@@ -1509,7 +1509,7 @@ func _top_eski() -> void:
 func fire_cannon(fast := false) -> void:
 	var dir := (cannon.global_transform.basis * Vector3(0, 0, 1)).normalized()
 	var muzzle := cannon.global_position + Vector3(0, 1.3, 0) + dir * 3.4
-	Audio.sfx("cannon", 2.0)
+	Audio.sfx_at("top", muzzle, 6.0)
 	Audio.sfx("explosion_big", -4.0, 0.7)
 	Vfx.explosion(self, muzzle, 0.6)
 	Vfx.dust(self, cannon.global_position + dir * 4.0, 1.4)

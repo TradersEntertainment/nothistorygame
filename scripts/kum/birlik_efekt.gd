@@ -16,25 +16,8 @@ static var _ses_kay := {}
 
 ## Uzaktan da duyulan tek ses. uzak: duyulduğu en uzak mesafe (m)
 static func ses(dunya: Node3D, ad: String, yer: Vector3, db := -4.0, perde := 1.0, uzak := 90.0) -> void:
-	if _ses_n >= SES_EN_COK or not dunya.is_inside_tree():
-		return
-	if not _ses_kay.has(ad):
-		var y := Audio.SFX_DIR + ad + ".ogg"
-		_ses_kay[ad] = load(y) if ResourceLoader.exists(y) else null
-	if _ses_kay[ad] == null:
-		return
-	var p := AudioStreamPlayer3D.new()
-	p.stream = _ses_kay[ad]
-	p.volume_db = db
-	p.pitch_scale = perde
-	p.unit_size = maxf(3.0, uzak * 0.12)
-	p.max_distance = uzak
-	p.bus = "SFX"
-	_koy(dunya, p, yer)
-	_ses_n += 1
-	p.tree_exited.connect(func() -> void: _ses_n -= 1)
-	p.finished.connect(p.queue_free)
-	p.play()
+	if dunya.is_inside_tree():
+		Audio.sfx_at(ad, yer, db, perde, maxf(3.0, uzak * 0.12), uzak)
 
 
 ## Düğüm ağaca yeri belli olarak girer: CPUParticles3D ağaca girdiği anda ilk patlamayı salar; yer sonradan verilince duman (0,0,0)'dan, yerden çıkıyordu
@@ -83,7 +66,7 @@ static func namlu(dunya: Node3D, agiz: Vector3, yon: Vector3, ayar := {}) -> voi
 	var rz: Vector3 = ayar.get("ruzgar", Vector3(0.35, 0.12, 0.1))
 	var db := float(ayar.get("ses", -5.0))
 	if db < 50.0:
-		ses(dunya, "cannon", agiz, db, randf_range(1.85, 2.25), 140.0)
+		ses(dunya, "tufek", agiz, db + 5.0, 1.0, 140.0)
 	if ayar.has("tava"):
 		tava(dunya, ayar["tava"], 1.0)
 	_isik(dunya, agiz + yon * 0.25, 3.6, 7.0, 0.12)
@@ -140,7 +123,7 @@ static func tava(dunya: Node3D, yer: Vector3, guc := 1.0) -> void:
 
 ## Ateş almadı: çakmak düşer, yalnız "çıt" ve birkaç kıvılcım
 static func cit(dunya: Node3D, yer: Vector3, db := -7.0) -> void:
-	ses(dunya, "pick_tap", yer, db, randf_range(2.3, 2.9), 30.0)
+	ses(dunya, "falya", yer, db, 1.1, 30.0)
 	_parcacik(dunya, yer, Vfx.koz(0.005), 5, 0.22, Vector3.UP, Vector2(0.6, 1.8), 45.0, Vector3(0, -6, 0), Vector2(0.7, 1.2),
 		[Color("ffe9a8"), Color(1, 0.5, 0.15, 0.0)], [Vector2(0, 1), Vector2(1, 0.4)])
 
@@ -148,8 +131,7 @@ static func cit(dunya: Node3D, yer: Vector3, db := -7.0) -> void:
 ## Islak barut: "pıfff"; ağızdan tembel, gri bir duman sızar, kurşun birkaç adım öteye düşer (yere değince suya ya da toza)
 static func ciliz(dunya: Node3D, agiz: Vector3, yon: Vector3, tava_yeri: Vector3, zemin_y: float, islak := 1.0) -> void:
 	tava(dunya, tava_yeri, 0.7)
-	ses(dunya, "fuse_burn", agiz, -5.0, 1.7, 35.0)
-	ses(dunya, "whoosh_fly", agiz, -14.0, 0.62, 30.0)
+	ses(dunya, "pif", agiz, -3.0, 1.0, 35.0)
 	var d := _parcacik(dunya, agiz, Vfx.puf(0.06), 13, 2.4, (yon + Vector3(0, -0.12, 0)).normalized(), Vector2(0.25, 0.95), 14.0, Vector3(0.1, 0.22, 0), Vector2(0.7, 1.3),
 		[Color(0.8, 0.8, 0.79, 0.0), Color(0.78, 0.78, 0.77, 0.5), Color(0.8, 0.8, 0.8, 0.0)], [Vector2(0, 0.4), Vector2(0.4, 1.6), Vector2(1, 3.0)], 0.35)
 	d.damping_min = 0.2
@@ -167,10 +149,10 @@ static func ciliz(dunya: Node3D, agiz: Vector3, yon: Vector3, tava_yeri: Vector3
 		k.global_position.y = zemin_y + 0.008
 		if islak > 0.3:
 			Vfx.splash(dunya, dunya.to_local(k.global_position), 0.22)
-			ses(dunya, "splash", k.global_position, -16.0, 1.9, 25.0)
+			ses(dunya, "damla", k.global_position, -9.0, 0.9, 25.0)
 		else:
 			Vfx.dust(dunya, dunya.to_local(k.global_position), 0.12)
-			ses(dunya, "pick_tap", k.global_position, -14.0, 1.6, 25.0))
+			ses(dunya, "tas_kucuk", k.global_position, -14.0, 1.0, 25.0))
 	tw.tween_interval(14.0)
 	tw.tween_callback(k.queue_free)
 
@@ -192,7 +174,7 @@ static func su(dunya: Node3D, agiz: Callable, yon: Callable, sn := 2.0) -> void:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_koy(dunya, p, agiz.call())
 	p.emitting = true
-	ses(dunya, "tea_stir", p.global_position, -13.0, 0.8, 18.0)
+	ses(dunya, "harbi", p.global_position, -5.0, 1.0, 18.0)
 	var tw := p.create_tween()
 	tw.tween_method(func(t: float) -> void:
 		if not agiz.is_valid():

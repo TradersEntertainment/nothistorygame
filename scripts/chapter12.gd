@@ -151,7 +151,7 @@ func _run() -> void:
 		player.global_position = Vector3(5.2, 0.05, 5.6)
 		_tepsi_eline()
 	player.face(hall.fatih.global_position + Vector3(0, 1.6, 0))
-	Audio.sfx("cloth", -10.0, 0.8)          # otağın perdesi aralanır
+	Audio.sfx("bez", -1.5, 0.93)          # otağın perdesi aralanır
 	if GameState.autotest:
 		await hud.fade_to(0.0, 1.0)
 		await hall.huzura_yuru(player, hud)
@@ -604,7 +604,7 @@ func _letters() -> void:
 		# Mektubu uzatır; Fatih mührü görür, açar ve okur (okurken mektup yüzünün önünde)
 		await _give_to_fatih(_letter_model(GameState.flags.get("letter_opened", false)), true, "letter")
 		if not GameState.flags.get("letter_opened", false):
-			Audio.sfx("paper_tear", -14.0, 1.4)   # Fatih mührü kırar (mühürlü mektubu açmadan okuyordu)
+			Audio.sfx("kagit_yirt", -8.5, 1.14)   # Fatih mührü kırar (mühürlü mektubu açmadan okuyordu)
 		await _f("D12_F_LETTER_HEYET" if heyet else "D12_F_LETTER")
 		# "Onu gördün. Nasıl bir adam?": cevabı oyuncu verir, Sultan bir an düşünür, başını sallar. Merakı da sonu da değiştirmez
 		await hud.choose(["UI_CH12_ADAM_A", "UI_CH12_ADAM_B", "UI_CH12_ADAM_C"], 0.0, 0)
@@ -1119,10 +1119,10 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	await _page_walk(yakin)
 	var page := hall.page
 	# Eşyanın kendi sesi (teslim sessiz geçiyordu)
-	var snd: Array = {"phone": ["camera", -14.0, 1.0], "selfie": ["camera", -14.0, 1.0], "cube": ["ui_select", -16.0, 2.4],
-		"book": ["newspaper", -12.0, 1.3], "tape": ["paper_tear", -12.0, 0.8], "chickpeas": ["paper_tear", -16.0, 1.5],
-		"thermos": ["tea_sip", -16.0, 1.0], "cologne": ["splash", -20.0, 1.8], "powerbank": ["ui_select", -18.0, 2.0],
-		"letter": ["newspaper", -12.0, 1.2]}.get(id, ["cloth", -16.0, 1.3])
+	var snd: Array = {"phone": ["kamera", -12.0, 1.0], "selfie": ["kamera", -12.0, 1.0], "cube": ["ui_select", -16.0, 2.4],
+		"book": ["kagit", -7.5, 1.10], "tape": ["bant", -4.0, 0.93], "chickpeas": ["al", -11.0, 1.18],
+		"thermos": ["yudum", -10.0, 1.0], "cologne": ["damla", -15.5, 1.28], "powerbank": ["ui_select", -18.0, 2.0],
+		"letter": ["kagit", -7.0, 1.07]}.get(id, ["kumas", -9.0, 1.10])
 	Audio.sfx(snd[0], snd[1], snd[2])
 	# Gösterdiği kâğıdın yazılı yüzü Sultan'a döner (GDeri._goster_donuk)
 	page.set_meta("goster_alici", hall.fatih)
@@ -1290,7 +1290,7 @@ func _book_rummage() -> void:
 	book.rotation = Vector3(1.05, 0.0, 0.0)
 	book.scale = Vector3.ONE * 0.9
 	player.hand_gesture("show")
-	Audio.sfx("newspaper", -8.0)
+	Audio.sfx("kitap", -2.5)
 	Items.flip_pages(book, 9, 0.28, true)
 	await _t("D12_T_KEY_HMM")
 	await _f("D12_F_KEY_BOOK")

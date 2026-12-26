@@ -581,7 +581,7 @@ func _arrival() -> void:
 	await tw.finished
 	# Işık patlaması: denetçi belirir, havada formlar uçuşur
 	Audio.sfx("machine_jump", 0.0)
-	Audio.sfx("whoosh_fly", -4.0)
+	Audio.sfx("esinti", -1.0)
 	nih.visible = true
 	for i in 6:
 		var paper := Props.box(fx, Vector3(0.21, 0.004, 0.29), Vector3(randf_range(-0.4, 0.4), 2.3 + randf() * 0.5, randf_range(-0.4, 0.4)),
@@ -754,7 +754,7 @@ func _brew_tea() -> void:
 		return
 	_ocak.visible = true
 	Vfx.steam(get_node("TeaStation") as Node3D, Vector3(0, 0.45, 0))
-	Audio.sfx("land_pot", -14.0, 0.8)
+	Audio.sfx("kap", -8.0, 0.93)
 
 
 func _cay_kur() -> void:
@@ -860,7 +860,7 @@ func _serve_tea() -> void:
 	var put := create_tween()
 	put.tween_property(tray, "global_position", TEA_TABLE + Vector3(0, 0.46, 0), 0.35).set_trans(Tween.TRANS_SINE)
 	put.parallel().tween_property(tray, "global_rotation", Vector3.ZERO, 0.35)
-	Audio.sfx("land_pot", -16.0, 1.2)
+	Audio.sfx("bardak", -11.5, 1.07)
 	await put.finished
 
 
@@ -1083,7 +1083,7 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 				hn.set_meta("fxe_koy", [yer + Vector3(0, KOY3_HAVA * (1.0 - k), 0), 1.0, KOY3_EGIK * k, Rt]), 0.0, 1.0, KOY3_DEGME)
 		await twb.finished
 	if is_instance_valid(tray) and is_instance_valid(hn):
-		Audio.sfx("land_pot", -18.0, 1.3)
+		Audio.sfx("bardak", -14.0, 1.10)
 		# Bebeğin (görünmeyen) kolları dinlenmeye: bırakınca model eli bebeğin taşıma pozundan (önde, bardakların üstünden)
 		# geçiyordu (stüdyo t0 1,70: yen bardakların 24 cm üstünde)
 		rg.arm_r.rotation = Vector3(0, 0, rg.arm_rest_z)
@@ -1280,7 +1280,7 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	if not is_instance_valid(tray) or not is_instance_valid(hn):
 		rg.lock = maxi(0, rg.lock - 1)
 		return
-	Audio.sfx("land_pot", -18.0, 1.3)
+	Audio.sfx("bardak", -14.0, 1.10)
 	# C: avuç tepsinin altından yakın kenarın dışına kayar; son çeyrekte tepsi masaya yatar
 	var cek := Rt + TEPSI_PARMAK
 	var twc := ev.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -1411,7 +1411,7 @@ static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> v
 	# Tepsi çizildiği yerde kalır: masada, yatay, gövdenin yönünde (GDeri yassı fxe_koy son karesi). reparent süreçteki
 	# bebek pozunu alıyordu (eğilen dirsekle 30° yatık: stüdyo tepsi_kare 1,30), sonra 0,12 sn'de düzeliyordu
 	tray.global_transform = Transform3D(Basis.from_euler(Vector3(0, kisi.global_rotation.y, 0)).scaled(tray.global_basis.get_scale()), yer)
-	Audio.sfx("land_pot", -16.0, 1.2)
+	Audio.sfx("bardak", -11.5, 1.07)
 	await ev.get_tree().create_timer(0.2, false).timeout
 	var tw2 := ev.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	for i in dugum.size():
@@ -1450,7 +1450,7 @@ func _scan(id: String) -> void:
 		await _wait(0.24)
 	hud.set_red_progress(0.0)
 	# Bulundu: çıt sesi; izin adı tarayıcının ekranında yazar
-	Audio.sfx("typewriter_bell", -10.0)
+	Audio.sfx("zil_kucuk", -8.0)
 	if is_instance_valid(t):
 		t.tara_bitti(tr({"clue:shells": "UI_CLUE3_SHELLS", "clue:fez": "UI_CLUE3_FEZ", "clue:tape": "UI_CLUE3_TAPE"}[id]))
 	_clues[id] = true
@@ -2308,7 +2308,7 @@ func _machine_resists(seize := false) -> void:
 	var hit := Vector3(2.6, 1.7, 2.95)
 	arrow.look_at_from_position(core, hit, Vector3.UP)
 	arrow.rotate_object_local(Vector3.UP, PI)
-	Audio.sfx("whoosh_fly", -4.0, 1.4)
+	Audio.sfx("ok_gec", 0.5, 1.14)
 	var at := create_tween()
 	at.tween_property(arrow, "global_position", hit - (hit - core).normalized() * 0.3, 0.25)
 	at.tween_callback(func(): Audio.sfx("kick_metal", -8.0, 1.6))
@@ -2373,7 +2373,7 @@ func _on_veil(on: bool) -> void:
 		return
 	_veil_seen = true
 	hikmet.emote("lean")      # (Çaydanlığı bırakır)
-	Audio.sfx("land_pot", -14.0, 0.9)
+	Audio.sfx("kap", -8.5, 0.96)
 	_perde_soz += 1
 	if await _perde_sirasi():
 		await hud.bark("SPK_HIKMET", "D3_H_VANISH", 4.0)

@@ -741,7 +741,7 @@ func _disari() -> void:
 	if open == 1:
 		GameState.flags["letter_opened"] = true
 		GameState.paradox += 10
-		Audio.sfx("paper_tear", -8.0, 1.1)    # mühür kırılır (mektup sahne notuyla elde: "(... mührü kırar)")
+		Audio.sfx("kagit_yirt", -1.0, 1.04)    # mühür kırılır (mektup sahne notuyla elde: "(... mührü kırar)")
 		await _t("D10H_T_OPEN")
 		await hud.card([[tr("UI_CH10H_LETTER_HEAD"), 22, Color("f2e6c9")], [tr("UI_CH10H_LETTER_TEXT"), 20, Color(1, 1, 1, 0.9)]], 5.0)
 		hud.clear_card()
@@ -980,7 +980,7 @@ func _kapi_arala() -> void:
 		await _wait(0.9)
 		nobetci.look_target = null
 		await _varsin(Walker.go(nobetci, yuz + Vector3(-1.0, 0, yan * 2.5), 1.5), 3.0)
-	Audio.sfx("wood_creak", -4.0, 0.7)
+	Audio.sfx("kapi_ahsap", 2.0, 0.90)
 	Audio.sfx("door_open", -8.0, 0.6)
 	for m: Node3D in k.get("kanatlar"):
 		if signf(m.global_position.z - g.z) == yan:
@@ -1137,7 +1137,7 @@ func _gedik() -> void:
 			player.drop_prop()
 			_kat[i].visible = true               # kalas gediğe dayanır, sonra tokmak iner
 			await Stage.hammer_swings(player, 2, func(_n: int) -> void:
-				Audio.sfx("kick_metal", -12.0, 0.62 + 0.05 * i)
+				Audio.sfx("tokmak", -11.5, lerpf(1.0, 0.62 + 0.05 * i, 0.35))
 				Vfx.dust(self, BREACH + Vector3(-0.8, 0.6 + 0.8 * i, 0.0), 0.35))
 		player.show_prop("tape", 120.0)          # bant elde, kalaslara çekilir
 		await _wait(0.4)
@@ -1146,7 +1146,7 @@ func _gedik() -> void:
 		player.hand_gesture("reach")
 		await _wait(0.7)
 		_kat[3].visible = true
-	Audio.sfx("paper_tear", -6.0)
+	Audio.sfx("bant", 1.5)
 	_done["gedik"] = true
 	GameState.flags["breach_taped"] = true
 	GameState.spend("tape", "barricade_10h")
@@ -1316,7 +1316,7 @@ func _task(id: String) -> void:
 				player.hold_model(flag)
 				flag.position = Vector3(0.13, -0.34, -0.47)
 				flag.rotation = Vector3(0.12, 0.2, -0.13)
-				Audio.sfx("cloth", -10.0, 0.9)
+				Audio.sfx("bez", -2.0, 0.96)
 			# Nihat'la henüz tanışmadı (yüz yüze ilk karşılaşma Bölüm 11'de): adını bilmez
 			await _t("D10H_T_EXIT_2B" if _done.size() == 2 else "D10H_T_EXIT_%d" % mini(_done.size(), 3))
 			await _kapi_arala()

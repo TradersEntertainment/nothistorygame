@@ -572,7 +572,7 @@ func kick() -> void:
 	_kick_hit = false
 	pstate = P.KICK
 	_pt = 0.0
-	Audio.sfx("whoosh_fly", -11.0, 0.9)      # bacak toplanırken kumaş hışırtısı
+	Audio.sfx("bez", -8.5, 0.96)      # bacak toplanırken kumaş hışırtısı
 
 
 ## Tekme darbe anı.
@@ -598,10 +598,10 @@ func _kick_impact() -> void:
 	if GameState.autotest:
 		print("KICK result=%s" % r)
 	# Katmanlı ses: gövdeye oturan tok darbe + bas (ağırlık) + kalkan tangırtısı
-	Audio.sfx("land_thud", 0.0, 0.8 if down else 0.95)
+	Audio.sfx("darbe", -5.5, lerpf(1.0, 0.8 if down else 0.95, 0.35))
 	Audio.sfx("drum_boom", -9.0 if down else -12.0, 1.8)
 	if shielded:
-		Audio.sfx("kick_metal", -7.0, 0.85)
+		Audio.sfx("kalkan_darbe", -6.0, 0.95)
 	Audio.duck(-6.0, 0.4)
 	Fx.hitstop(0.09 if down else 0.07)
 	Fx.trauma(0.5 if down else 0.35)
@@ -758,7 +758,7 @@ func _his_tick(delta: float) -> void:
 	var ic := target != null and target.state == Duelist.St.WINDUP and target.target == player and target.time_to_impact() <= parry_win
 	if ic and not _pencerede:
 		_parilti = 1.0
-		Audio.sfx("pick_tap", -13.0, 2.1)
+		Audio.sfx("demir_kucuk", -13.0, 1.39)
 	_pencerede = ic
 
 
@@ -783,7 +783,7 @@ func _player_tick(delta: float) -> void:
 			if _pt >= P_WINDUP:
 				pstate = P.STRIKE
 				_pt = 0.0
-				Audio.sfx("whoosh_fly", -8.0, 1.8)
+				Audio.sfx("iska", -2.5, 1.28)
 				_resolve_player_swing()
 		P.STRIKE:
 			if _pt >= P_STRIKE:
@@ -830,7 +830,7 @@ func _resolve_player_swing() -> void:
 			_sek = 1.0
 			_kivilcim(_temas(e, _pdir, 0.62), 0.8)
 			if not wooden:
-				Audio.sfx("sword_clash", -7.0, randf_range(0.95, 1.1))
+				Audio.sfx_at("kilic", _temas(e, _pdir, 0.62), 0.0)
 			Fx.hitstop(0.045)
 		"hit":
 			_isabet = 1.0
@@ -885,7 +885,7 @@ func enemy_strike(e: Duelist, d: int) -> void:
 	if blocking and facing:
 		blocks += 1
 		stamina -= 14.0
-		Audio.sfx("kick_metal", -6.0, 1.3)
+		Audio.sfx_at("kilic_kalkan", e, -4.5, 1.10)
 		_kivilcim(_temas(e, d, 0.36), 0.55)
 		Fx.hitstop(0.03)
 		player.shake(0.2)
@@ -939,8 +939,8 @@ func player_kicked(by: Duelist) -> void:
 	if pstate == P.WINDUP:
 		pstate = P.STAGGER
 		_pt = 0.0
-	Audio.sfx("land_thud", -2.0, 0.9)
-	Audio.sfx("kick_metal", -8.0, 0.8)
+	Audio.sfx("darbe", -7.5, 0.96)
+	Audio.sfx_at("kalkan_darbe", by, -7.5, 0.93)
 	Fx.hitstop(0.06)
 	Fx.trauma(0.35)
 	player.shake(0.5)
@@ -2075,8 +2075,8 @@ func _cam_shake(amount: float) -> void:
 ## Ölümcül darbe anı: donma, ağır çekim, katmanlı ses (davul + gövde + çelik), koyu kırmızı toon kan, ekran kenarı.
 func _impact(e: Duelist, dir: Vector3, at: Vector3, third: bool, heavy := 1.0) -> void:
 	Audio.stinger("kill", -9.0)
-	Audio.sfx("land_thud", -3.0, 0.6)
-	Audio.sfx("kick_metal", -15.0, 0.62)
+	Audio.sfx("darbe", -8.5, 0.86)
+	Audio.sfx("zirh", -14.5, 0.87)
 	Fx.hitstop(0.1 * heavy)
 	Fx.slowmo(0.28, 0.55, 0.45)
 	Fx.edge(Color(0.4, 0.02, 0.03), 0.3, 0.5)
@@ -2145,7 +2145,7 @@ func _fin_thrust(e: Duelist, dir: Vector3, third: bool) -> void:
 	if is_instance_valid(e):
 		if not e.practice:
 			blood(get_tree().current_scene as Node3D, _chest(e), -dir, 0.6)
-		Audio.sfx("whoosh_fly", -12.0, 0.7)
+		Audio.sfx("iska", -11.5, 0.90)
 		_fin_collapse(e, "Death01", 0.9, 1.3)
 
 
@@ -2188,8 +2188,8 @@ func _fin_bash(e: Duelist, dir: Vector3, third: bool) -> void:
 		_fin_pose = "bash"
 		_fp_lunge(dir * 0.3)
 	# Birinci vuruş: yüze
-	Audio.sfx("kick_metal", -4.0, 0.7)
-	Audio.sfx("land_thud", -2.0, 1.0)
+	Audio.sfx_at("kalkan_darbe", e, -3.5, 0.90)
+	Audio.sfx("darbe", -7.0)
 	Fx.hitstop(0.06)
 	if third:
 		_cam_shake(0.4)

@@ -381,7 +381,7 @@ func _physics_process(delta: float) -> void:
 			print("WORLDWALK_WATER yuzuyor pos=%s" % p)
 			return
 	# Su değil, bölümün zeminsiz boşluğu (ya da otomatik test): kıyıya dön
-	Audio.sfx("splash", -4.0, 1.0)
+	Audio.sfx("dalis", 1.5)
 	_player.velocity = Vector3.ZERO
 	_player.global_position = _kara_yeri()
 	print("WORLDWALK_WATER pos=%s" % p)

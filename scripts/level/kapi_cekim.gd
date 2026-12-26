@@ -11,7 +11,7 @@ const AYAR := {
 	"goz": Vector3(0.0, 0.91, 1.45), "hedef": Vector3(0.0, 0.30, 0.05), "fov": 62.0,
 	"yaklas": 1.1, "bekle": 0.45, "cek": 1.7, "acilis": 0.9,      # göze oturma, tutulma, içeri çekilme, örtünün açılması
 	"dal": 0.60, "nefes": 9.0, "fov_son": 20.0,      # yolun ne kadarı yürünür, çekilmeden önce açılan açı, dipteki açı
-	"burgac": 1.0, "ortu": Color("f6ead0"), "ses": "whoosh_fly", "ses_db": -7.0, "ses_perde": 0.55, "geri": true}
+	"burgac": 1.0, "ortu": Color("f6ead0"), "ses": "esinti", "ses_db": -7.5, "ses_perde": 0.85, "geri": true}
 
 const ORTU := """shader_type canvas_item;
 uniform sampler2D ekran : hint_screen_texture, repeat_disable, filter_linear;

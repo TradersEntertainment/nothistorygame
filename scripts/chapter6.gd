@@ -632,7 +632,7 @@ func _tas_doldur() -> void:
 		k.visible = true
 		k.scale = Vector3.ONE * 0.2
 		k.create_tween().tween_property(k, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		Audio.sfx("pick_tap", -10.0, 0.8)
+		Audio.sfx("tas_kucuk", -11.0, 0.93)
 	_dok_ara = 2.0
 	_egim = Vector2.ZERO
 	_kos_t = 0.0
@@ -1621,13 +1621,13 @@ func _gull_chase() -> void:
 	var hand := player.global_position + Vector3(0, 1.3, 0) - player.global_transform.basis.z * 0.5
 	player.face(gull.global_position)
 	player.show_prop("guest_pass", 3.0)     # izin elde; martı elden kapar
-	Audio.sfx("chicken", -6.0, 1.9)
+	Audio.sfx("marti", 0.0, 1.31)
 	await gull.fly_to(hand, 12.0)
 	player.drop_prop()
 	gull.paper.visible = true
 	_update_objective()
 	gull.flying = true
-	Audio.sfx("chicken", -4.0, 2.1)
+	Audio.sfx("marti", 1.5, 1.39)
 	player.shake(0.3)
 	gull.fly_to(_perch(0), 7.0)
 	preload("res://scripts/ui/tutanak.gd").yaz("marti", 0.6)
@@ -1694,7 +1694,7 @@ func _gull_chase() -> void:
 			break
 		if not reached:
 			_mistakes += 1
-			Audio.sfx("chicken", -6.0, 2.2)
+			Audio.sfx("marti", -0.5, 1.42)
 			_update_objective()      # yeni kaçırma sayısı hemen yazılır, eski son saniye ekranda kalmaz
 			if _mistakes >= MAX_MISTAKES:
 				await _gull_lost()
@@ -1738,7 +1738,7 @@ func _kovala_soz(i: int) -> void:
 ## uçuyordu)
 func _atilis() -> void:
 	player.zone_focus = ""
-	Audio.sfx("chicken", -5.0, 2.0)
+	Audio.sfx("marti", 1.0, 1.35)
 	if _instant():
 		return
 	player.hand_gesture("reach")
@@ -1856,7 +1856,7 @@ func _scatter_chickpeas() -> void:
 			tw.tween_property(c, "global_position", to, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_interval(6.0)
 		tw.tween_callback(c.queue_free)
-	Audio.sfx("paper_tear", -14.0, 1.5)
+	Audio.sfx("tas_kucuk", -9.0, 1.18)
 
 
 func _hdist(p: Vector3) -> float:
@@ -1982,7 +1982,7 @@ func _gull_caught(at_table: bool) -> void:
 	hud.set_objective("")      # izin yerden alınana dek yazı yok ("kançılaryadan çık" görünüyordu); _permit_done yenisini yazar
 	Audio.music("byzantium")   # kovalamaca müziği masadaki konuşma boyunca sürüyordu
 	var pp := gull.drop_paper(player.global_position.y, at_table)
-	Audio.sfx("chicken", -6.0, 2.0)
+	Audio.sfx("marti", 0.0, 1.35)
 	_gull_leave(Vector3(-40, 30, -60) if city.saray_kok == null else gull.global_position + Vector3(-40, 28, -46))
 	if is_instance_valid(pp):
 		player.face(pp.global_position)                    # düşen izne bakılır (kamera gökyüzünde kalıyordu)

@@ -1069,7 +1069,7 @@ func dive(dir: Vector3) -> bool:
 	_dive_side = signf(global_transform.basis.x.dot(dir))
 	_dive_t = 0.0
 	velocity.y = 2.4
-	Audio.sfx("whoosh_fly", -14.0, 1.5)
+	Audio.sfx("bez", -9.0, 1.18)
 	return true
 
 
@@ -1103,7 +1103,7 @@ func _dive_step(delta: float) -> void:
 		velocity.z = 0.0
 		_cam_dy -= 0.16
 		shake(0.2)
-		Audio.sfx("land_thud", -6.0, 1.1)
+		Audio.sfx("dus_govde", -11.0, 1.04)
 		if get_parent() is Node3D:
 			Vfx.dust(get_parent() as Node3D, global_position + Vector3(0, 0.05, 0), 0.45)
 
@@ -3793,6 +3793,7 @@ func duck(depth := 0.42, secs := 0.6) -> void:
 	if _instant():
 		return
 	var tw := create_tween()
+	Audio.efekt("egil")
 	tw.tween_property(self, "eye_height", back - depth, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(secs)
 	tw.tween_property(self, "eye_height", back, 0.35).set_trans(Tween.TRANS_SINE)
@@ -3806,6 +3807,7 @@ func sit_view(on: bool, lift := 0.0) -> void:
 		eye_height = target
 		return
 	var tw := create_tween()
+	Audio.efekt("egil" if target < eye_height else "dogrul")      # oturup kalkarken kumaş
 	tw.tween_property(self, "eye_height", target, 0.45 if lift == 0.0 else 0.3).set_trans(Tween.TRANS_SINE)
 
 
@@ -3976,7 +3978,7 @@ func _give_chickpeas(last: bool) -> void:
 	if _held_id != "chickpeas" or not is_instance_valid(_held_model):
 		return
 	hand_gesture("pour")
-	Audio.sfx("paper_tear", -16.0, 1.6)
+	Audio.sfx("al", -11.0, 1.21)
 	await get_tree().create_timer(0.35, false).timeout
 	spill_chickpeas(9 if not last else 4, false)
 	await get_tree().create_timer(0.9, false).timeout
@@ -4060,7 +4062,7 @@ func _self_use(item: String, hud: Hud) -> void:
 				await outfit_view(2.8)
 			return
 		"lighter":
-			Audio.sfx("fuse_burn", -16.0, 1.6)
+			Audio.sfx("cakmak", -15.0, 1.21)
 			hand_gesture("show")
 			cakmak_yak(2.5)
 		"thermos", "cologne":
@@ -4073,7 +4075,7 @@ func _self_use(item: String, hud: Hud) -> void:
 		"chickpeas":
 			# Kese göğüs hizasında eğilir, Tolga taneleri havaya atıp ağzıyla yakalar
 			hand_gesture("toss")
-			Audio.sfx("paper_tear", -14.0, 1.5)      # kesenin hışırtısı (daktilo sesi çalıyordu)
+			Audio.sfx("al", -9.0, 1.18)      # kesenin hışırtısı (daktilo sesi çalıyordu)
 			get_tree().create_timer(0.25, false).timeout.connect(spill_chickpeas.bind(4, true))
 			get_tree().create_timer(0.5, false).timeout.connect(Audio.sfx.bind("chop", -18.0, 2.2))      # çıtır
 		"cube":
@@ -4106,7 +4108,7 @@ func _self_use(item: String, hud: Hud) -> void:
 		"tape":
 			# Bir parça bant çekilip koparılır
 			hand_gesture("show")
-			Audio.sfx("paper_tear", -8.0, 0.8)
+			Audio.sfx("bant", 0.0, 0.93)
 			var strip := Props.box(_held_model, Vector3(0.04, 0.002, 0.16), Vector3(0, 0.05, -0.09), Color("c98a3a"))
 			Crowd.sonra(strip, 1.6, func():
 				if is_instance_valid(strip):

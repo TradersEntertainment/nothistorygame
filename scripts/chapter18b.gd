@@ -458,7 +458,7 @@ func _tokmak_birak() -> void:
 	player.hiz_al("top")
 	gun_crew._stow_hands(false)
 	(gun_crew._rammer_prop as Node3D).visible = true
-	Audio.sfx("land_thud", -14.0, 1.3)
+	Audio.sfx("kalas", -18.5, 1.10)
 
 
 ## Bölümün kararı her atışta fıçının başında, E ile (menü topun arkasında kendiliğinden açılıyor, oyuncu ışınlanıyordu)
@@ -593,7 +593,7 @@ func _topu_sur() -> void:
 	gun_crew.set_process(false)
 	gun_crew.set_process_unhandled_input(false)
 	_top_koy(1.0, yon)
-	Audio.sfx("ship_haul", -7.0, 1.1)
+	Audio.sfx("surukle", 2.0, 1.04)
 	Audio.sfx("wood_creak", -5.0, 0.9)
 	var u := 0.0
 	while u < 1.0:
@@ -605,7 +605,7 @@ func _topu_sur() -> void:
 		u = minf(1.0, u + get_process_delta_time() / 1.15)
 		_top_koy(1.0 - smoothstep(0.0, 1.0, u), yon)
 		gun_crew._apply_aim()
-	Audio.sfx("land_thud", -7.0, 0.8)
+	Audio.sfx("agir_otur", -6.5, 0.93)
 	player.shake(0.15)
 	gun_crew.set_process(true)
 	gun_crew.set_process_unhandled_input(true)
@@ -845,7 +845,7 @@ func _dosemeye_dustu(p: Vector3) -> bool:
 		Vector3(0, -11.0, 0), Vector2(0.5, 1.7))      # 40 m öteden seçilsin: kopan tahta boyunda
 	Vfx.dust(self, yer, 1.8)
 	Vfx.water_ring(self, p, 0.03, 0.8, 3.6, 1.6, 0.5)
-	Audio.sfx("explosion_small", -8.0, 1.2)
+	Audio.sfx_at("tahta_kir", yer, -6.0)
 	Audio.sfx("wood_creak", -4.0, 0.85)
 	var yan := 1.0 if p.x > -1.0 else -1.0      # ortaya düşen sağa: solunda suyu mazgalın dişi kapatıyor
 	_gulle_seker(yer, yan, 0.0 if i >= SECTIONS - 2 else 4.0)
@@ -878,7 +878,7 @@ func _gulle_seker(o: Vector3, yan: float, ileri: float) -> void:
 	tw.tween_method(func(t: float) -> void: g.position = gun_crew._ball_at(o, v, t), 0.0, sure, sure)
 	tw.tween_callback(func() -> void:
 		DON.su_sutunu(self, Vector3(g.position.x, 0.03, g.position.z), 3.5)
-		Audio.sfx("splash", -9.0, 1.15)
+		Audio.sfx_at("sutun", g, 2.0, 1.05)
 		g.queue_free())
 
 
@@ -975,7 +975,7 @@ func _fire(big: bool, shot := 0) -> void:
 	if drill.physical and not GameState.autotest:
 		player.frozen = false
 	if not drill.physical:
-		Audio.sfx("cannon", -2.0, 1.25)
+		Audio.sfx_at("top", gun, 2.0, 1.07)
 		Vfx.explosion(self, gun.global_position + Vector3(0, 0.7, -1.4), 0.5)
 		player.shake(0.6 if big else 0.3)
 		await get_tree().create_timer(1.2, false).timeout
@@ -995,7 +995,7 @@ func _fire(big: bool, shot := 0) -> void:
 	else:
 		if not drill.physical:
 			Vfx.dust(self, at, 0.8)
-			Audio.sfx("splash", -2.0, 0.7)
+			Audio.sfx_at("sutun", at, 2.5, 0.90)
 		# Kısa kaldıysa (köprüye varmadan suya) "az yol", yoksa "yanından geçti"
 		var short := not big
 		if drill.physical and drill.last_impact != Vector3.INF:
@@ -1018,7 +1018,7 @@ func _fire(big: bool, shot := 0) -> void:
 			preload("res://scripts/ui/tutanak.gd").yaz("sur1", 0.5)
 		elif cracks >= 3:
 			preload("res://scripts/ui/tutanak.gd").yaz("sur3", 0.5)
-		Audio.sfx("land_thud", -2.0, 0.6)
+		Audio.sfx("gulle_duvar", -7.5, 0.86)
 		Audio.sfx("cave_in", -10.0, 1.3)        # sur taşları oynar
 		player.shake(0.25)
 		_usta_catlaga()
@@ -1055,7 +1055,7 @@ func _isabet(at: Vector3, i: int, son: bool) -> void:
 		Vector3(0, -11.0, 0), Vector2(0.5, 1.7))
 	Vfx.dust(self, hedef, 1.8)
 	DON.su_sutunu(self, Vector3(2.0 * yan, 0.03, s.position.z), 5.0)
-	Audio.sfx("explosion_small", -7.0, 1.1)
+	Audio.sfx_at("tahta_kir", hedef, -5.0)
 	Audio.sfx("wood_creak", -1.0, 0.7)
 	# Önce yarılan fıçının yanına yatar, sonra ağır ağır su alıp batar ("bak eğiliyor" derken ekranda)
 	var tw := create_tween()
@@ -1115,7 +1115,7 @@ func _uc_yatir(yan: float) -> void:
 func _karsi_gulle(hedef: Vector3) -> void:
 	var a := bridge_gun.global_position + Vector3(0, 1.05, 2.0)
 	Vfx.explosion(self, a + Vector3(0, 0, 0.5), 0.6)
-	Audio.sfx("cannon", -8.0, 0.9)
+	Audio.sfx_at("top", a, 1.0)
 	var g: Node3D = gun_crew._ball_node(self, 0.2, Color("2a2624"))
 	Vfx.iz(g)
 	var v := (hedef - a) + Vector3(0, 0.5 * CannonCrew.G, 0)
@@ -1131,7 +1131,7 @@ func _dise_carpti(x: float) -> void:
 	var p := Vector3(x, WALK_Y + 0.95, WALL_Z - 2.6)
 	GulleIzi.tas(self, p, 1.1, Vector3(0, 0.7, 1.0))
 	Vfx.dust(self, p + Vector3(0, 0.2, 0.9), 0.8)
-	Audio.sfx("explosion_big", -5.0)
+	Audio.sfx_at("gulle_duvar", p, -3.5)
 	Audio.sfx("cave_in", -6.0, 1.2)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _catlak_ag(Vector3(x, WALK_Y + 1.05, WALL_Z - 1.985), Vector3(0.2, -1.0, 0), Vector3.BACK, 0.9, 0.05, 40 + int(x * 3.0))
@@ -1197,8 +1197,8 @@ func _reply(n: int) -> void:
 	if n == 0:
 		DON.su_sutunu(self, Vector3(sx, 0.03, WALL_Z - 9.0), 13.0)
 		Vfx.dust(self, Vector3(sx, WALK_Y + 0.6, WALL_Z - 1.9), 0.45)      # korkuluktan harç dökülür
-		Audio.sfx("explosion_big", -6.0)
-		Audio.sfx("splash", -5.0, 0.75)
+		Audio.sfx_at("gulle_duvar", Vector3(sx, WALK_Y, WALL_Z - 1.9), -4.5)
+		Audio.sfx_at("sutun", Vector3(sx, 0.03, WALL_Z - 9.0), 2.5, 0.91)
 		_sepeti_devir()
 	else:
 		_dise_carpti(3.5)
@@ -1252,7 +1252,7 @@ func _sepeti_devir() -> void:
 	var tw := _sepet.create_tween().set_parallel()
 	tw.tween_property(_sepet, "rotation:x", deg_to_rad(73.0), 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_sepet, "position", _sepet.position + Vector3(0, 0.257, 0.3), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	Audio.sfx("land_pot", -8.0, 0.7)
+	Audio.sfx("cuval", -1.5, 0.90)
 
 
 ## Hasar tutanağı kartı (ui/tutanak.gd, kendi katmanında) ekrandayken fotoğraf çekilmesin: kart karenin içinde kalıyordu

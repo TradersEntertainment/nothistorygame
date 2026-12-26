@@ -18,7 +18,7 @@ const AYAR := {
 	"oyuncu_x": 0.45, "el_ara": 0.24, "uzak": 0.66, "omuz": 1.32,          # oyuncunun yeri, iki elinin arası, kola uzaklık, itiş boyu (m)
 	"yardimci_x": -1.98, "yardimci_tut": Vector2(-1.5, 1.15),              # yardımcının yanı, tuttuğu yer (x, y)
 	"toz": Color(0.6, 0.57, 0.53, 0.42), "gicirti": "wood_creak",
-	"carpma": [["land_thud", 0.0, 0.55], ["cave_in", -9.0, 1.35], ["wood_creak", -3.0, 0.6]],
+	"carpma": [["tahta_kir", -5.5, 0.84], ["moloz", -11.0, 1.12], ["gicir", 2.0, 0.86]],
 }
 
 var ayar: Dictionary
@@ -172,7 +172,7 @@ func kaldir(p: Player, yardimci: Node3D = null) -> void:
 		if a > 0.0:
 			await get_tree().create_timer(0.22, false).timeout
 	p.release_both()
-	Audio.sfx("land_thud", -5.0, 0.7)
+	Audio.sfx("sandik", -10.5, 0.90)
 	p.shake(0.2)
 	for k: float in [-0.4, 0.0, 0.4]:
 		_toz(Vector3(k * float(ayar["en"]), 0.1, 0.26), 0.8)

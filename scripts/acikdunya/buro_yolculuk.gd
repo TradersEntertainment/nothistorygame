@@ -113,7 +113,7 @@ func _basla(kapi: Node3D, pl: Player) -> void:
 	_ip.add_theme_constant_override("outline_size", 6)
 	_ip.modulate.a = 0.0
 	add_child(_ip)
-	for a in ["footstep_office_1", "door_metal", "machine_spin", "timer_tick", "ui_confirm", "machine_jump"]:
+	for a in ["footstep_office_1", "asansor_1", "makine_1", "saat_1", "ui_tamam_1", "atla_1"]:
 		_ses[a] = Audio._load(Audio.SFX_DIR + a + ".ogg", false)      # bellekte dursun: kurulumun ortasında diskten okunmasın
 
 
@@ -183,11 +183,11 @@ func _giris(d: float) -> void:
 		if on < a and _t >= a:
 			Audio.sfx("footstep_office", -12.0, 0.92)
 	if on < 0.35 and _t >= 0.35:
-		Audio.sfx("door_metal", -9.0, 0.95)
+		Audio.sfx("asansor", -2.5)
 	_kabin.arka_kanat(1.0 - smoothstep(0.35, 1.10, _t))
 	_kabin.on_kanat(1.0 - smoothstep(1.15, 1.90, _t))
 	if on < 1.15 and _t >= 1.15:
-		Audio.sfx("door_metal", -6.0)
+		Audio.sfx("asansor", 0.5)
 	if _t >= 2.05:
 		Audio.sfx("machine_spin", -6.0, 1.15)
 		evre = Evre.YOLDA

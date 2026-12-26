@@ -665,7 +665,7 @@ func _kapak_kalk() -> void:
 	tw.tween_property(_kapak, "position", FOUNDRY + Vector3(0.72, 0.42, 2.0), 0.45)
 	tw.parallel().tween_property(_kapak, "rotation_degrees", Vector3(-8.0, 20.0, 74.0), 0.45)
 	tw.tween_callback(func():
-		Audio.sfx_at("land_pot", _kapak, -12.0, 1.3)
+		Audio.sfx_at("kap", _kapak, -8.0, 1.10)
 		Vfx.dust(self, _kapak.global_position + Vector3(0, -0.4, 0), 0.2))
 
 
@@ -680,7 +680,7 @@ func _koruge_bas() -> void:
 	_is_vur = func() -> void:
 		n[0] += 1
 		hud.set_objective(tr("UI_OBJ10B_KORUK") % n[0], _koruk.global_position + Vector3(0, 0.6, 0), 0.5)
-		Audio.sfx_at("whoosh_fly", _koruk, -10.0, 0.55)
+		Audio.sfx_at("koruk", _koruk, -11.5, 0.84)
 		player.hand_gesture("reach")
 		var tw := create_tween().set_trans(Tween.TRANS_SINE)
 		tw.tween_property(_koruk, "scale:y", 0.42, 0.22)
@@ -1049,7 +1049,7 @@ func _gulle_sur() -> void:
 		_gulleci._carried.remove_child(c)
 		c.queue_free()
 	Mutfak.esya(_gulleci._carried, "esya_gulle", Vector3(0, -0.29, 0.02), Vector3.ONE * 0.58)
-	Audio.sfx_at("land_thud", _gulleci, -12.0, 1.2)
+	Audio.sfx_at("tas", _gulleci, -16.5, 1.07)
 	await get_tree().create_timer(0.5, false).timeout
 	var on: Vector3 = day.cannon.to_global(Vector3(0, 0, 4.15))
 	await Stage.approach(_gulleci, Vector3(on.x, 0, on.z), 0.0, 1.5)
@@ -1068,7 +1068,7 @@ func _gulle_sur() -> void:
 		tw.tween_property(g, "position", Vector3(0, ag, 3.45), 0.45)
 		tw.tween_property(g, "position", Vector3(0, ag, 1.6), 0.5)
 		await tw.finished
-		Audio.sfx_at("kick_metal", day.cannon, -10.0, 0.5)
+		Audio.sfx_at("harbi", day.cannon, -10.0, 0.82)
 		g.queue_free()
 	await get_tree().create_timer(0.4, false).timeout
 	var yan: Vector3 = day.cannon.to_global(Vector3(-2.6, 0, -1.2))
@@ -1180,7 +1180,7 @@ func _prepare() -> void:
 				await _go(Vector3(2.7, 0, -0.6), Vector3(0.88, 1.62, -0.6))
 			player.show_prop("tape", 1.0)
 			player.hand_gesture("reach")
-			Audio.sfx("paper_tear", -6.0, 0.8)
+			Audio.sfx("bant", 2.0, 0.93)
 			await _wait(0.9)
 			GameState.spend("tape", "cannon_10b")
 			var crack := day.cannon.get_node_or_null("Crack")
@@ -1221,7 +1221,7 @@ func _prepare() -> void:
 	if not await _oyuncu_yapar("namlu", Vector3(0.0, 1.3, 3.7), Vector3(1.9, 1.7, 1.5), "UI_OBJ10B_BARUT", "UI_PROMPT10B_BARUT"):
 		await _go(Vector3(0.9, 0, 4.3), Vector3(0, 1.3, 3.2))
 	player.hand_gesture("reach")
-	Audio.sfx("land_thud", -14.0, 0.7)
+	Audio.sfx("harbi", -19.5, 0.90)
 	Vfx.dust(self, _muzzle(), 0.25)
 	if _powder == 2:
 		if GameState.autotest:
@@ -1547,7 +1547,7 @@ func _muzzle() -> Vector3:
 
 func _shot_fx() -> void:
 	get_tree().create_timer(1.4, false).timeout.connect(_kulaklar.bind(false))
-	Audio.sfx("cannon", 0.0)
+	Audio.sfx_at("sahi", _muzzle(), 0.5)
 	player.shake(1.0 if _yakin_kaldi else 0.6)
 	if _yakin_kaldi:
 		hud.tolga_soot = true
@@ -1776,7 +1776,7 @@ func _explosion() -> void:
 	player.gravity_on = true
 	player.shake(0.5)
 	Vfx.dust(self, land, 0.8)
-	Audio.sfx("land_thud", -2.0)
+	Audio.sfx("dus_govde", -7.0)
 	Audio.sfx("cartoon_boing", -10.0)
 	Vfx.stars(self, land + Vector3(0, 1.9, 0))
 	await get_tree().create_timer(dur * 0.3, false).timeout
@@ -1856,9 +1856,9 @@ func _fly(node: Node3D, to: Vector3, peak: float, spin: float, dur: float) -> vo
 		node.rotation = rot0
 		Vfx.dust(self, to, 0.5)
 		if node == hasan or node == huseyin:
-			Audio.sfx("land_pot", -4.0)
+			Audio.sfx("dus_govde", 1.5)
 		else:
-			Audio.sfx("land_thud", -8.0))
+			Audio.sfx("kalas", -13.0))
 
 
 func _boom_sfx() -> void:

@@ -543,7 +543,7 @@ func _otur() -> void:
 			# Kumdan geri itilir
 			karada = false
 			_itki = _ileri() * -2.2
-			Audio.sfx("ship_haul", -12.0, 1.3)
+			Audio.sfx("surukle", -2.5, 1.10)
 		if _ogren <= 0.0 and not _bilir.has("kurek"):
 			_ogren = OGRENME
 	_yerles()
@@ -960,7 +960,7 @@ func _surus(d: float, seyrek: bool) -> void:
 	if _sig[0] and hiz > 0.0:
 		if not _oturdu and hiz > 0.35:
 			_oturdu = true
-			Audio.sfx("land_thud", -12.0, 0.7)
+			Audio.sfx("tekne", -17.0, 0.90)
 			Fx.trauma(0.06 + hiz * 0.03)
 			_uyari("sig")
 			karaya_oturdu.emit()
@@ -1063,17 +1063,17 @@ func _ritim_vur(yan: int) -> void:
 		iyi = ara >= 0.38 and ara <= 0.95
 	if iyi:
 		seri = mini(6, seri + 1)
-		Audio.sfx("splash", -16.0, randf_range(1.2, 1.35))
+		Audio.sfx("kurek", -11.0, randf_range(1.07, 1.12))
 		if seri == 6:
 			_dalga += 0.4
 	elif ara < 0.38:
 		seri = maxi(0, seri - 2)
-		Audio.sfx("splash", -10.0, 0.9)
+		Audio.sfx("kurek", -4.5, 0.96)
 		_yalpa_v += 0.12 if yan == 0 else -0.12
 	elif ara > 1.6:
 		seri = 0
 	if randf() < 0.25:
-		Audio.sfx("wood_creak", -24.0, randf_range(1.1, 1.3))
+		Audio.sfx("gicir_ince", -15.5, randf_range(1.04, 1.10))
 	_son_yan = yan
 	_son_vurus = _t
 	ritim.emit(seri)
@@ -1184,7 +1184,7 @@ func _carp(disa: Vector3, nokta: Vector3) -> void:
 		return
 	if giris > 0.6 and _temas_t <= 0.0 and icinde():
 		_temas_t = 0.5
-		Audio.sfx("land_thud", -14.0 + minf(giris, 5.0) * 1.6, 1.25)
+		Audio.sfx("tekne", -14.0 + minf(giris, 5.0) * 1.6 - 4.0, 1.09)
 		Fx.trauma(0.05 + giris * 0.05)
 		Vfx.water_ring(self, nokta, ortam.su_y, 0.3, 1.4, 1.0, 0.5)
 		_yalpa_v += 0.25 * signf(disa.cross(_ileri()).y)
@@ -1253,7 +1253,7 @@ func _zincir_adim() -> bool:
 				_yer_konum += disa * minf(-u, 0.4)
 				_carp(disa, Vector3(q.x, ortam.su_y, q.y))
 				if _t - _zincir_t > 4.0:
-					Audio.sfx("kick_metal", -14.0, 0.6)
+					Audio.sfx("zincir", -14.0, 0.86)
 					_uyari("zincir")
 					zincire_dayandi.emit()
 				_zincir_t = _t
@@ -1355,7 +1355,7 @@ func _e_isle(_g: Dictionary, yeni: Dictionary, d: float) -> void:
 		# İpi kazığa sar: E basılı
 		if e:
 			if _bag_p <= 0.0:
-				Audio.sfx("cloth", -12.0, 1.1)
+				Audio.sfx("ip_sur", -4.5, 1.04)
 				oyuncu.reach_grab(_yer["baba"])
 			_bag_p += d / 0.9
 			if hud:
@@ -1363,7 +1363,7 @@ func _e_isle(_g: Dictionary, yeni: Dictionary, d: float) -> void:
 			if _bag_p >= 1.0:
 				_bag_birak()
 				_ip_bagla()
-				Audio.sfx("ship_haul", -12.0, 1.4)
+				Audio.sfx("ip_sur", -2.5, 1.14)
 				baglandi.emit(iskelede)
 		else:
 			_bag_birak()
@@ -1399,7 +1399,7 @@ func _yanas(ad: String, y: Dictionary) -> void:
 	var u := (y["yer"] as Vector3).distance_to(_yer_konum)
 	_suz(y["yer"], yaw, clampf(u / 1.2, 1.2, 4.5), func() -> void:
 		iskelede = ad
-		Audio.sfx("land_thud", -20.0, 1.3)
+		Audio.sfx("tekne", -24.0, 1.10)
 		_yalpa_v += 0.15)
 
 
@@ -1416,7 +1416,7 @@ func _ayril() -> void:
 func _coz_ve_acil() -> void:
 	var ad := iskelede
 	_ip_coz()
-	Audio.sfx("cloth", -14.0, 0.9)
+	Audio.sfx("ip_sur", -6.0, 0.96)
 	_ayril()
 	cozuldu.emit(ad)
 
@@ -1738,8 +1738,8 @@ func _vardi() -> void:
 		_donuyor = false
 		hiz = 0.0
 		_ip_bagla()
-		Audio.sfx("land_thud", -18.0, 1.3)
-		Audio.sfx("ship_haul", -16.0, 1.4)
+		Audio.sfx("tekne", -22.0, 1.10)
+		Audio.sfx("ip_sur", -6.5, 1.14)
 		_yalpa_v += 0.2
 		vardi.emit(ad))
 
@@ -1784,7 +1784,7 @@ func _kalk(on: bool) -> void:
 	ayakta = on
 	_sakla(on)
 	oyuncu.sit_view(not on)
-	Audio.sfx("wood_creak", -18.0, 1.2 if on else 0.95)
+	Audio.sfx("gicir_ince", -9.5, lerpf(1.0, 1.2 if on else 0.95, 0.35))
 	_yalpa_v += 0.18
 	if on:
 		denge = 0.0
@@ -1850,7 +1850,7 @@ func suya_dus(yan := 1.0) -> void:
 	if not is_instance_valid(oyuncu):
 		return
 	Vfx.water_entry(self, h, ortam.su_y, 1.0)
-	Audio.sfx("splash", -3.0, 0.85)
+	Audio.sfx("dalis", 2.5, 0.95)
 	Fx.trauma(0.25)
 	if hud:
 		hud.wet(3.0)
@@ -1954,7 +1954,7 @@ func kayiga_cik() -> void:
 	if yan == 0.0:
 		yan = 1.0
 	oyuncu.reach_grab(tekne.to_global(Vector3(yan * 0.8, 0.72, 0.6)))
-	Audio.sfx("splash", -9.0, 1.1)
+	Audio.sfx("dok", -3.5, 1.04)
 	_yalpa_v += 0.7 * yan
 	oyuncu.floating = false
 	var k := YOLCU_KOLTUK if kayikci else SUR_KOLTUK
@@ -2218,19 +2218,7 @@ func _devriye_bak(dv: Dictionary, g: Node3D, d: float, _seyrek_mi: bool) -> void
 
 ## Su üstünde uzaktan duyulan ses. Audio.sfx_at 18 m'de susuyor, devriye ise 55 m'den görüyor: seslenişi oyuncuya ulaşmıyordu
 func _uzak_ses(ad: String, dugum: Node3D, db: float) -> void:
-	var yol := Audio.SFX_DIR + ad + ".ogg"
-	if not dugum.is_inside_tree() or not ResourceLoader.exists(yol):
-		return
-	var p := AudioStreamPlayer3D.new()
-	p.stream = load(yol)
-	p.volume_db = db
-	p.unit_size = 14.0
-	p.max_distance = 160.0
-	p.attenuation_filter_cutoff_hz = 20500.0
-	p.bus = "SFX"
-	dugum.add_child(p)
-	p.finished.connect(p.queue_free)
-	p.play()
+	Audio.sfx_at(ad, dugum, db, 1.0, 14.0, 160.0)
 
 
 func _devriye_karar(dv: Dictionary, g: Node3D) -> void:

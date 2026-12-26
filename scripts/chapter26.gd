@@ -967,7 +967,7 @@ func _treat_wound() -> void:
 	player.duck(0.6, 1.6)                     # yanına eğilir
 	player.hold_now(id, 2.0)
 	player.hand_gesture("reach")
-	Audio.sfx("paper_tear" if id == "tape" else "tea_sip", -10.0, 1.2)
+	Audio.sfx("bant" if id == "tape" else "yudum", -3.5, 1.07)
 	GameState.flags["giust_treated"] = id
 	await hud.say("SPK_GIUST", "D26_G_WOUND_" + id.to_upper())
 
@@ -1300,7 +1300,7 @@ func _okcu_kendi_alir() -> void:
 		return
 	gec_kaldi = mini(gec_kaldi + 1, 2)
 	var yer := kim.global_position
-	Audio.sfx("heave_shout", -12.0, 1.1)
+	Audio.sfx("zorlan", -6.0, 1.04)
 	await Stage.approach(kim, WELL + Vector3(0.3, 0, 1.5), 0.3, 3.0, Vector3.ZERO, _rubble_y)
 	if phase != "wave1" or water >= 3:
 		return
@@ -1327,7 +1327,7 @@ func _yuk_kondu(kind: String) -> void:
 	_yukler.append(kind)
 	repaired += 1
 	_barikat_kur()
-	Audio.sfx("land_thud", -6.0, 1.2)
+	Audio.sfx("sandik", -10.5, 1.07)
 	Vfx.dust(self, sur.barikat(), 0.6)
 	_update_objective()
 
@@ -1341,7 +1341,7 @@ func _gulle_barikata() -> void:
 	dagilan += 1
 	_barikat_kur()
 	Vfx.dust(self, sur.barikat(), 1.4)
-	Audio.sfx("land_thud", -2.0, 0.8)
+	Audio.sfx_at("tahta_kir", sur.barikat(), -2.0, 0.93)
 	_update_objective()
 
 
@@ -1444,7 +1444,7 @@ func _wave2() -> void:
 	Fx.slowmo(0.3, 1.2, 0.4)
 	await get_tree().create_timer(0.5, false).timeout
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	# Gülle yoldayken bakış gediğe döner: barikatın yıkıldığını görür (yalnız duyuyordu)
 	# Surdan bakanın önünde korkuluk var, setin dibi görünmez: bakış boşluğun tepesine döner, kalaslar ve toz oradan fışkırır
 	await get_tree().create_timer(0.35, false).timeout
@@ -1460,7 +1460,7 @@ func _wave2() -> void:
 		for i in 3:
 			Vfx.dust(self, sur.gedik() + Vector3(-1.6 + i * 1.6, sur.dis_yol_y() - 0.4, 0), 1.3)
 	walls.impact(sur.gedik() + Vector3(0, 2.0, 0.6))
-	Audio.sfx("explosion_big", -2.0)
+	Audio.sfx_at("gulle_duvar", sur.gedik() + Vector3(0, 2.0, 0.6), -0.5)
 	player.shake(0.8)
 	_barikat_kur()
 	var yukarida := _surda()
@@ -1606,10 +1606,10 @@ func _yarik_ac() -> void:
 		return
 	player.face(sur.moloz_sirti() + Vector3(0, 1.4, 0))
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	await get_tree().create_timer(1.1, false).timeout
 	walls.impact(sur.gedik() + Vector3(0, 2.0, 0.6))
-	Audio.sfx("explosion_big", -2.0)
+	Audio.sfx_at("gulle_duvar", sur.gedik() + Vector3(0, 2.0, 0.6), -0.5)
 	player.shake(0.8)
 	Vfx.dust(self, sur.barikat(), 1.4)
 	Gecit.ac(walls)
@@ -1654,7 +1654,6 @@ func _repelled(key: String) -> void:
 	Audio.stinger("victory", -5.0)
 	for i in 3:
 		Gecit.gulle_duser(walls, sur, -10.0, 12.0, 0.7)
-		Audio.sfx("explosion_small", -6.0)
 		await get_tree().create_timer(0.3, false).timeout
 	# Koşarak çekilirler (40 m'yi 3 sn'de kayarak alıyorlardı); yeni dalga kurulurken silinmezler, yolun sonunda kalkarlar
 	var kacan := attackers.filter(func(a: Node3D) -> bool: return a.visible)
@@ -1870,7 +1869,7 @@ func _wave3() -> void:
 	Fx.slowmo(0.4, 0.7, 0.5)
 	Audio.duck(-30.0, 3.0)
 	Audio.stinger("heart", -2.0)
-	Audio.sfx("cannon", -6.0, 1.6)
+	Audio.sfx_at("tufek", sur.gedik() + Vector3(0, 1.4, 4.0), 1.0)
 	Vfx.dust(self, giust.global_position + Vector3(0, 1.4, 0), 0.5)
 	player.shake(0.3)
 	_komutan_kilici(false, true)
@@ -2268,7 +2267,7 @@ func _dawn_shot() -> bool:
 	if warned and not trusted and not armored:
 		await hud.say("SPK_GIUST", "D26_G_NOTRUST")
 	# Ateş
-	Audio.sfx("cannon", -6.0, 1.6)
+	Audio.sfx_at("tufek", gunner, 1.0)
 	Vfx.gun_blast(self, gunner.global_position + gunner.global_basis.z * 1.0 + Vector3(0, 1.4, 0), 0.4)
 	player.shake(0.3)
 	_fx_t = maxf(_fx_t, 5.0)
@@ -2619,7 +2618,7 @@ func _carry_giust(dir: Vector3) -> void:
 	player.show_remote(true)
 	player.stow_hands(true)      # iki eli yaralıda: tekerlek ve rakam tuşuyla ele eşya gelmez
 	player.hold_both(Vector3(-0.13, 0.36, 0.02), Vector3(0.13, 0.36, 0.02), giust)      # iki el baldırlarında
-	Audio.sfx("heave_shout", -10.0, 0.9)
+	Audio.sfx("zorlan", -4.5, 0.96)
 	var lift := create_tween()
 	lift.tween_method(func(h: float): _carry_pose(dir, h, 1.0), 0.15, 0.85, 0.05 if GameState.autotest else 0.8).set_ease(Tween.EASE_OUT)
 	await lift.finished
@@ -3069,7 +3068,7 @@ func _entry() -> void:
 	var t_alay := _t
 	var riding := _ride(horse, retinue, outside)
 	await hud.fade_to(0.0, 1.2, Color.WHITE)
-	Audio.sfx("crowd_camp", -4.0, 0.9)
+	Audio.sfx("sevinc", 1.0, 0.96)
 	# Osmanlı rotası (26o, aynı giriş): Bizans pelerini yok; Tolga sabah surda sancak dikmişti
 	var ottoman := _osmanli_yani()
 	await hud.say("SPK_NIHAT", "D26O_N_HIDE" if ottoman else "D26_N_HIDE")
@@ -3639,7 +3638,7 @@ func _chop_loop() -> void:
 		if not _chop_on or not is_instance_valid(axeman):
 			break
 		var hit := axeman.global_position + axeman.global_transform.basis.z * 0.75 + Vector3(0, 0.05, 0)
-		Audio.sfx_at("pick_tap", axeman, 2.0)
+		Audio.sfx_at("balta", axeman, 1.5)
 		for k in 3:
 			var chip := Props.box(self, Vector3(0.05, 0.03, 0.04), hit, Color("e8e0d0"))
 			var ct := chip.create_tween()
@@ -3886,7 +3885,6 @@ func _process(delta: float) -> void:
 		if _fx_t <= 0.0:
 			_fx_t = randf_range(0.8, 2.0)
 			Gecit.gulle_duser(walls, sur, -14.0, 18.0, randf_range(0.4, 0.7))
-			Audio.sfx("explosion_small", -16.0, randf_range(0.8, 1.2))
 		# Hendekte durdukları yer: eski hendeğin (z 20–36) dörtte biri, z 24; yeni sette aynı oran (parateikhion duvarının
 		# ve hendek iç yüzünün önünde; eşik eski z 24'te kalınca hendek duvarının içine yürüyorlardı: VISAUDIT insolid, WALKTHRU)
 		var dur_z := 24.0 if sur.eski_mi else sur.hendek_z(0.25)
@@ -3969,12 +3967,12 @@ func _fire() -> void:
 	_gun_t = randf_range(22.0, 28.0)
 	hud.set_qte("")
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	await get_tree().create_timer(1.1, false).timeout
 	if walls == null:
 		return
 	walls.impact(sur.gedik() + Vector3(randf_range(-2.5, 2.5), 2.0, 0.6))
-	Audio.sfx("explosion_big", -4.0)
+	Audio.sfx_at("gulle_duvar", sur.gedik() + Vector3(0, 2.0, 0.6), -2.5)
 	player.shake(0.5)
 	DostTepki.tehdit(get_tree(), sur.gedik_onu() + Vector3(0, 0, 1.5), "top")      # gediğin adamları sipere eğilir
 	_gulle_barikata()
@@ -4048,7 +4046,7 @@ func _on_interact(id: String) -> void:
 			# gömülüyordu). Yattığı yerde katıdır.
 			# Omuz verip devirir: önce sallanır (zorlanma), sonra yan yatıp yoldan yuvarlanır
 			player.shake(0.18)
-			Audio.sfx("land_thud", -10.0, 0.6)
+			Audio.sfx("sandik", -15.5, 0.86)
 			var tw := create_tween()
 			tw.tween_property(b, "rotation:z", deg_to_rad(8), 0.12)
 			tw.tween_property(b, "rotation:z", deg_to_rad(-5), 0.12)
@@ -4060,7 +4058,7 @@ func _on_interact(id: String) -> void:
 			son.y = (b.position.y if is_nan(sy) else sy) + 0.42      # sur dibinde toprak yükselir: gömülmez
 			tw.parallel().tween_property(b, "position", b.position + Vector3(0, 0.42, 0) + yon * 0.6, 0.35)
 			tw.tween_callback(func():
-				Audio.sfx("land_thud", -4.0, 0.7)
+				Audio.sfx("fici", -9.5, 0.90)
 				Vfx.dust(self, b.global_position, 0.6)
 				player.shake(0.25))
 			# Yuvarlanır (ekseni yatay: x'te döner) ve duvarın dibinde durur
@@ -4071,7 +4069,7 @@ func _on_interact(id: String) -> void:
 					if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh and ((c as MeshInstance3D).mesh as CylinderMesh).height > 0.5:
 						Props.make_solid(c as MeshInstance3D)
 						break)
-			Audio.sfx("land_thud", -6.0, 0.8)
+			Audio.sfx("fici", -11.5, 0.93)
 			_cleared += 1
 			hud.set_objective(tr("UI_OBJ26_CLEAR") % [_cleared, BLOCKS.size()], _engel_yeri())
 			if _cleared < BLOCKS.size():

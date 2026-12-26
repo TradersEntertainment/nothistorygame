@@ -136,7 +136,7 @@ func dene(tutunur := false) -> void:
 		if tutunur:
 			player.release_grab()
 			player.flail(0.4)
-		Audio.sfx("land_thud", -8.0, 1.1)
+		Audio.sfx("inis", -11.5, 1.04)
 	Fx.edge(Color("ff2a1a"), 0.85, 1.0)
 	Audio.stinger("hurt", -4.0)
 	player.shake(0.4)

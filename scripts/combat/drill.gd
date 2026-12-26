@@ -429,7 +429,7 @@ func kilic_getir() -> void:
 	await Stage.approach(partner, yard.at(SEHPA_ONU), 0.0, 1.6)
 	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
 	await scene.get_tree().create_timer(0.5, false).timeout
-	Audio.sfx_at("wood_creak", partner, -10.0)
+	Audio.sfx_at("gicir_ince", partner, -2.5)
 	raf_kilici(1, false)
 	_sunu_kur()
 	hud.set_objective(tr("UI_OBJ_TALIM_KILIC"), partner, 1.9)
@@ -527,7 +527,7 @@ func _kalkan_devri(aldi: bool) -> void:
 		var raf := yard.find_child("RafKalkan0", true, false) as Node3D
 		if raf:
 			raf.visible = false
-		Audio.sfx_at("wood_creak", partner, -10.0, 1.2)
+		Audio.sfx_at("gicir_ince", partner, -1.5, 1.07)
 
 
 ## Sehpadaki kılıç alınınca yeri boşalır, geri konunca dolar. Dönüş: o yer
@@ -1292,7 +1292,7 @@ func spar(lose := false) -> bool:
 	_spar_t = 0.0
 	_spar_yazi = ""
 	_spar_yaz()
-	Audio.sfx("war_cry", -10.0, 1.1)
+	Audio.sfx("bagir", -3.0, 1.04)
 	var cb := func(k: String, _e: Duelist): spar_fin = k
 	duel.finished_move.connect(cb)
 	var ipucu := false

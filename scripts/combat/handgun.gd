@@ -318,7 +318,7 @@ func _process(delta: float) -> void:
 		if loaded:
 			_fire()
 		else:
-			Audio.sfx("pick_tap", -10.0, 1.6)
+			Audio.sfx("falya", -10.5, 1.21)
 			_hint()
 
 
@@ -357,7 +357,7 @@ func _reload() -> void:
 	state = "powder"
 	_rt = 0.0
 	hud.set_qte(tr("UI_HGUN_POWDER"))
-	Audio.sfx("newspaper", -14.0, 1.8)
+	Audio.sfx("al", -10.5, 1.28)
 	await get_tree().create_timer(T_POWDER, false).timeout
 	if not active:
 		return
@@ -367,7 +367,7 @@ func _reload() -> void:
 	await get_tree().create_timer(0.3, false).timeout
 	if not active:
 		return
-	Audio.sfx("pick_tap", -10.0, 0.8)        # gülle namluya düşer
+	Audio.sfx("harbi", -11.0, 0.93)        # gülle namluya düşer
 	await get_tree().create_timer(T_BALL - 0.3, false).timeout
 	if not active:
 		return
@@ -389,7 +389,7 @@ func _ram_stroke() -> void:
 	_ram_kacan = 0 if good else _ram_kacan + 1
 	if _ram_kacan >= 2:
 		_ram_pay = 0.21 if _ram_kacan < 4 else 0.32
-	Audio.sfx("pick_tap", -8.0 if good else -12.0, 1.1 if good else 0.7)
+	Audio.sfx("harbi", -8.5 if good else -12.5, lerpf(1.0, 1.1 if good else 0.7, 0.35))
 	if is_instance_valid(_olcer):
 		_olcer.vur(good)
 	if good:
@@ -587,7 +587,7 @@ func _fire() -> void:
 		var tw := serp.create_tween()
 		tw.tween_property(serp, "rotation:x", deg_to_rad(-35.0), 0.12)
 		tw.tween_property(serp, "rotation:x", 0.0, 0.3).set_delay(0.3)
-	Audio.sfx("fuse_burn", -12.0, 1.8)
+	Audio.sfx("falya", -11.5, 1.28)
 	_pan_flash()
 	await get_tree().create_timer(0.25, false).timeout
 	if not active:
@@ -717,7 +717,7 @@ func _blast() -> void:
 	var world := player.get_parent() as Node3D
 	var at := _muzzle.global_position
 	var fwd := -player.camera.global_transform.basis.z
-	Audio.sfx("cannon", -4.0, 1.9)
+	Audio.sfx_at("tufek", at, 1.5, 1.05)
 	Audio.sfx("explosion_small", -12.0, 1.7)
 	var fl := Props.ball(_vm, 0.06, _muzzle.position + Vector3(0, 0, -0.06), Color("ffe080"), Vector3(1, 1, 2.2), 8, 5.0)
 	var tw := fl.create_tween()
@@ -729,7 +729,7 @@ func _blast() -> void:
 ## Namlu ağzı (oyuncu ve düşman tüfekçisi): kısa ışık, yoğun beyaz barut dumanı. sound_db 99: ses yok.
 static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0) -> void:
 	if sound_db < 50.0:
-		Audio.sfx("cannon", sound_db, 2.0)
+		Audio.sfx_at("tufek", at, sound_db + 7.0)
 	var l := OmniLight3D.new()
 	l.light_color = Color("ffb050")
 	l.light_energy = 4.0

@@ -130,7 +130,7 @@ func _kullan(id: String) -> void:
 
 
 func _al() -> void:
-	Audio.sfx("bronze_pour", -20.0, 1.5)
+	Audio.sfx("cizir", -19.0, 1.18)
 	_testi = Node3D.new()
 	Mutfak.esya(_testi, "esya/el/esya_testi", Vector3(0, -0.16, 0), Vector3(0.2, 0.32, 0.2), 200.0)
 	Props.strip_outlines(_testi)
@@ -172,8 +172,8 @@ func _dok() -> void:
 	var ak := Node3D.new()
 	add_child(ak)
 	Stage.rope(ak, to_local(bas), to_local(son), 0.02, 0.012, Color("c9a02c"))
-	Audio.sfx("bronze_pour", -16.0, 1.6)
-	Audio.sfx("fuse_burn", -8.0, 0.8)
+	Audio.sfx("cizir", -15.5, 1.21)
+	Audio.sfx("cizir", -4.0, 0.93)
 	Vfx.steam(self, to_local(son), true, a["dok_sn"])
 	await get_tree().create_timer(float(a["dok_sn"]), false).timeout
 	ak.queue_free()

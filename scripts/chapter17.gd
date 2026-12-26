@@ -313,7 +313,7 @@ func _yun_sekmesi() -> void:
 	tw.tween_method(func(t: float) -> void: n.global_position = agiz.lerp(vur, t) + Vector3(0, 7.0 * t * (1.0 - t), 0), 0.0, 1.0, 0.9)
 	tw.tween_callback(func() -> void:
 		Vfx.dust(self, vur, 1.3)
-		Audio.sfx("land_thud", -4.0, 0.7))
+		Audio.sfx_at("gulle_yer", vur, -3.5, 0.90))
 	tw.tween_method(func(t: float) -> void: n.global_position = vur.lerp(dus, t) + Vector3(0, 5.0 * t * (1.0 - t), 0), 0.0, 1.0, 0.7)
 	tw.tween_callback(func() -> void:
 		_splash(dus)
@@ -937,7 +937,7 @@ func _egil() -> void:
 ## Ses uzaktaki bir şeyden gelir (Audio.sfx_at 18 m'de susuyor)
 func _uzak_ses(ad: String, n: Node3D, db: float, pitch := 1.0) -> void:
 	var once := n.get_child_count()
-	Audio.sfx_at(ad, n, db, pitch)
+	Audio.sfx_at(ad, n, db, pitch, 14.0, 140.0)
 	if n.get_child_count() > once and n.get_child(-1) is AudioStreamPlayer3D:
 		var p := n.get_child(-1) as AudioStreamPlayer3D
 		p.unit_size = 14.0
@@ -968,7 +968,7 @@ func _coco_hit() -> void:
 	fire.omni_range = 18.0
 	fire.position = Vector3(0, 2.0, 0)
 	coco_boat.add_child(fire)
-	var crackle := Audio.loop_at("fire_crackle", coco_boat, -4.0)     # yanan fusta sessiz yanıyordu
+	var crackle := Audio.loop_at("yangin", coco_boat, -3.0)     # yanan fusta sessiz yanıyordu
 	for i in 5:
 		Flame.blaze(coco_boat, 0.3 + i * 0.05, 1.4, Vector3(randf_range(-0.6, 0.6), DECK_Y + 0.7, -2.0 + i))      # alev (eskiden turuncu koni)
 	_savrul()
@@ -985,7 +985,7 @@ func _coco_hit() -> void:
 	for k in 3:
 		get_tree().create_timer(1.6 + k * 1.9, false).timeout.connect(func():
 			if is_instance_valid(coco_boat):
-				Audio.sfx_at("splash", coco_boat, -4.0 - k * 2.0)
+				Audio.sfx_at("dalis", coco_boat, -4.0 - k * 2.0 + 5.5)
 				Audio.sfx_at("wood_creak", coco_boat, -6.0))
 	# Kayık kalan yolu gider ve durur
 	while boat_d < _total - REST_BACK:
@@ -1319,7 +1319,7 @@ func _ip_at(a: Callable, b: Callable, sure := 0.45) -> void:
 	_ip_t = 0.0
 	_ip = Stage.rope(self, a.call(), (a.call() as Vector3) + Vector3(0, 0.05, 0.1), 0.02, 0.022)
 	create_tween().tween_property(self, "_ip_t", 1.0, sure)
-	Audio.sfx("cloth", -6.0, 1.2)
+	Audio.sfx("ip_sur", 1.0, 1.07)
 
 
 func _ip_birak() -> void:
@@ -1435,8 +1435,8 @@ func _cekis(delta: float) -> void:
 			player.hold_both(Vector3(-0.1, -0.3, -0.42 + 0.12 * k), Vector3(0.12, -0.26, -0.58 + 0.16 * k))
 		if _tut_ses <= 0.0:
 			_tut_ses = 0.6
-			Audio.sfx("cloth", -9.0, 0.75)
-			Audio.sfx("wood_creak", -14.0, 1.2)
+			Audio.sfx("ip_ger", 0.5, 0.91)
+			Audio.sfx("gicir_ince", -5.5, 1.07)
 	# Üçüncüsü çekilirken yakına gülle düşer: dalga kayığı sallar
 	if i == 2 and _tut_t > 0.35 and not _dalga_atildi:
 		_dalga_atildi = true
@@ -1478,10 +1478,10 @@ func _pull(i: int) -> void:
 	get_tree().create_timer(0.9, false).timeout.connect(func():
 		if is_instance_valid(s):
 			Vfx.drip(s, 6.0))
-	Audio.sfx("splash", -4.0)
-	Audio.sfx("cloth", -8.0, 0.8)                 # ıslak giysiden tutup çeker
+	Audio.sfx("dok", 1.5)
+	Audio.sfx("bez", 0.5, 0.93)                 # ıslak giysiden tutup çeker
 	Audio.sfx("wood_creak", -12.0, 1.3)           # küpeşte yük alır
-	get_tree().create_timer(0.85, false).timeout.connect(func(): Audio.sfx("land_thud", -10.0, 0.9))   # kayığa düşer
+	get_tree().create_timer(0.85, false).timeout.connect(func(): Audio.sfx("dus_govde", -15.5, 0.96))   # kayığa düşer
 	# Küpeştedeki kürekçi de kolundan tutup çeker
 	if i < _yardim.size():
 		Stage.grip_hold(_yardim[i], s, [Vector3(0.16, 1.2, 0.05), Vector3(-0.16, 1.2, 0.05)], 0.9, 0.3)
@@ -1655,7 +1655,7 @@ func _captive_dawn() -> void:
 	player.fall_guard = true
 	player.frozen = true
 	await hud.fade_to(1.0, 1.2)
-	Audio.sfx("splash", -8.0, 0.7)
+	Audio.sfx("kurek", -2.5, 0.90)
 	await hud.card([[tr("UI_CH17_CAPTIVE"), 26, Color("f2e6c9")]], 2.4)
 	hud.clear_card()
 	# Kararmış ekranda konuşulmaz (eskiden beş replik siyahta, kayıkçının yüzü yoktu): şafak, kayıkçının kayığı; Tolga
@@ -1861,14 +1861,14 @@ func _top(bp: Vector3, hedef: Vector3) -> void:
 	add_child(flash)
 	create_tween().tween_property(flash, "light_energy", 0.0, 0.4).finished.connect(flash.queue_free)
 	Vfx.explosion(self, bp + Vector3(0, 0, -1.8), 0.5)
-	Audio.sfx("cannon", -8.0, randf_range(0.9, 1.1))
+	Audio.sfx_at("top", bp, -4.0)
 	if hedef != Vector3.INF:
 		get_tree().create_timer(0.7, false).timeout.connect(func(): _splash(hedef))
 
 
 func _splash(p: Vector3) -> void:
 	DON.su_sutunu(self, p, 5.5)      # yükselip inen düz silindirdi
-	Audio.sfx("splash", -6.0, 0.8)
+	Audio.sfx_at("sutun", p, 2.5, 0.93)
 	if p.distance_to(player.global_position) < 16.0:
 		player.shake(0.25)
 
@@ -1944,7 +1944,7 @@ func _rescue_tick(delta: float) -> void:
 	# Güverteden suya düşen Tolga: tayfa çeker, zaman kaybı. İkinci kez düşerse halat yetişmez, toplar kayığı geri
 	# çeker; Tolga'yı Osmanlı kayıkçıları sudan çeker (kaza rotası, 17.3)
 	if player.global_position.y < -0.6 and not player.frozen:
-		Audio.sfx("splash", 0.0)
+		Audio.sfx("dalis", 5.5)
 		_splash_around(player.global_position)      # halka ve damla, kameranın önünde köpük küresi yok (yayma P2)
 		player.frozen = true
 		player.flail(1.4)                         # çırpınır (düşüş hareketsizdi)
@@ -1993,7 +1993,7 @@ func _surface() -> void:
 ## Tayfa Tolga'yı küpeşteden çeker (yayma P2: karartma + ışınlamaydı): sudan küpeşteye, oradan güverteye çekilir;
 ## giysisinden damlar, güvertede ıslak izler kalır. Kesme yok.
 func _haul_back() -> void:
-	Audio.sfx("cloth", -6.0, 0.8)
+	Audio.sfx("bez", 2.5, 0.93)
 	hud.set_underwater(false)
 	var fast := GameState.autotest and not GameState.pace
 	var p0 := player.global_position
@@ -2008,7 +2008,7 @@ func _haul_back() -> void:
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", rail, 0.05 if fast else 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
-		Audio.sfx("splash", -6.0, 1.2)
+		Audio.sfx("dok", -1.0, 1.07)
 		Vfx.water_ring(self, Vector3(p0.x, 0, p0.z), 0.0, 0.4, 2.2, 1.6, 0.45)
 		Vfx.water_drops(self, Vector3(p0.x, 0, p0.z), 0.0, 10))
 	tw.tween_property(player, "global_position", over, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
@@ -2025,7 +2025,7 @@ func _haul_back() -> void:
 	player.pinned = false
 	player.stow_hands(false)
 	Vfx.water_exit(player, func(_x: float, _z: float) -> float: return boat.to_global(Vector3(0, DECK_Y, 0)).y, 6.0, player.camera)
-	Audio.sfx("land_thud", -8.0, 0.9)
+	Audio.sfx("dus_govde", -13.5, 0.96)
 	player.shake(0.3)
 	_cekiliyor = false
 	if phase == "rescue" and (_rescue_t > 0.0 or not _rescue_live):
@@ -2158,7 +2158,7 @@ func _make_chart() -> Flowchart:
 func _give_camera() -> void:
 	var cam := Items.bureau_camera()
 	cam.scale = Vector3.ONE * 1.25             # elde gösterirken okunur boyda (Nihat artık yakında); Tolga'nın eline gelince gerçek boyuna iner
-	Audio.sfx("wood_creak", -14.0, 1.8)        # masanın çekmecesi
+	Audio.sfx("cekmece", -4.5, 1.28)        # masanın çekmecesi
 	nihat.hold_item(cam, false, false)         # yürürken elinde topaç gibi dönüyordu: merceği Tolga'ya dönük durur
 	cam.rotation.y = PI
 	# Tanıtım oyuncu serbestken; makineyi almaya oyuncu gelir

@@ -587,10 +587,10 @@ func _o_wave2() -> void:
 	phase = "o2"
 	_o_wave_start(2)
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	await get_tree().create_timer(1.1, false).timeout
 	walls.impact(sur.gedik() + Vector3(0, 2.0, 0.6))
-	Audio.sfx("explosion_big", -2.0)
+	Audio.sfx_at("gulle_duvar", sur.gedik() + Vector3(0, 2.0, 0.6), -0.5)
 	walls.set_repair(LandWalls.STAGES - 6)
 	player.frozen = false
 	_volley = 12.0
@@ -896,7 +896,7 @@ func _drop_stone() -> void:
 	if is_instance_valid(stone) and vurdu:
 		stone_hits += 1
 		player.hurt(30.0, top)
-		Audio.sfx("land_thud", -2.0, 1.1)
+		Audio.sfx("tas", -6.5, 1.04)
 	_stone_falling = false
 	hud.set_qte("")
 	if is_instance_valid(stone):
@@ -1511,7 +1511,6 @@ func _process(delta: float) -> void:
 	if _fx_t <= 0.0:
 		_fx_t = randf_range(0.8, 2.0)
 		Gecit.gulle_duser(walls, sur, -14.0, 18.0, randf_range(0.4, 0.7))
-		Audio.sfx("explosion_small", -16.0, randf_range(0.8, 1.2))
 	if phase == "o2" and not player.frozen and not GameState.autotest:
 		if _vwarn >= 0.0:
 			var before := _vwarn
@@ -1524,7 +1523,7 @@ func _process(delta: float) -> void:
 				_volley = VOLLEY_EVERY
 				hud.set_qte("")
 				_update_objective()
-				Audio.sfx("whoosh_fly", -4.0)
+				Audio.sfx("ok_gec", -1.0)
 				if not _covered():
 					arrows += 1
 					player.stagger(0.8)
@@ -1569,7 +1568,7 @@ func _pick(kind: String) -> void:
 	EsyaModel.kova_as(player, _carry, "kova")
 	Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 	player.speed_mult = 0.85
-	Audio.sfx("splash", -12.0, 1.4)
+	Audio.sfx("doldur", -7.0, 1.14)
 	_update_objective()
 
 
@@ -1592,7 +1591,7 @@ func _pick_ladder() -> void:
 		player.sol_tut(Vector3(-0.2, -0.55, -0.88))
 	Carry.attach(player, _carry, {"weight": 0.95})
 	player.speed_mult = 0.7
-	Audio.sfx("land_pot", -10.0, 0.7)
+	Audio.sfx("kalas", -3.5, 0.90)
 	_update_objective()
 
 
@@ -1685,14 +1684,14 @@ func _on_interact(id: String) -> void:
 				Stage.reach(hasan, Stage.player_arm(player), 0.4)    # kepçeyi alır, içer (yalnız ses vardı)
 				hasan.emote("sip_su")
 				Audio.sfx("tea_sip", -8.0, 0.8)           # Hasan içer
-				Audio.sfx("splash", -14.0, 1.3)
+				Audio.sfx("doldur", -9.0, 1.10)
 		_:
 			if not id.begins_with("squad_"):
 				return
 			var i := int(id.trim_prefix("squad_"))
 			if phase == "o1" and carrying == "water" and not squads[i][0].has_meta("served1"):
 				squads[i][0].set_meta("served1", true)
-				Audio.sfx("splash", -12.0, 1.1)              # su taslara dökülür
+				Audio.sfx("doldur", -6.5, 1.04)              # su taslara dökülür
 				player.hand_gesture("show")
 				Stage.reach(squads[i][0], Stage.player_arm(player), 0.5)     # asker kovaya uzanır
 				_leave_bucket(squads[i][0])                 # kova bölükte kalır (yok oluyordu)
@@ -1702,7 +1701,7 @@ func _on_interact(id: String) -> void:
 				_drop()
 				ladders[i].visible = true
 				o_ladders += 1
-				Audio.sfx("land_thud", -6.0, 1.0)
+				Audio.sfx("merdiven", -11.0)
 				if o_ladders == 2:
 					_merdiven_yardim()
 			_update_objective()
@@ -1765,7 +1764,7 @@ func _merdiven_yardim() -> void:
 		if not l.visible:
 			l.visible = true
 			o_ladders += 1
-			Audio.sfx("land_thud", -6.0, 1.0)
+			Audio.sfx("merdiven", -11.0)
 			Vfx.dust(self, l.global_position, 0.6)
 			_update_objective()
 			_on_focus(player.focus_id)
