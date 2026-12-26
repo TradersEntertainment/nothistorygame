@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://diqpd3c2rq77o"
-path="res://.godot/imported/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg-72f87a77a5fe540dcbef1a4a1aa7ec52.ctex"
+path.bptc="res://.godot/imported/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg-72f87a77a5fe540dcbef1a4a1aa7ec52.bptc.ctex"
+path.astc="res://.godot/imported/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg-72f87a77a5fe540dcbef1a4a1aa7ec52.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a87328981fc59affdb925738d9905a20"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg"
-dest_files=["res://.godot/imported/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg-72f87a77a5fe540dcbef1a4a1aa7ec52.ctex"]
+dest_files=["res://.godot/imported/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg-72f87a77a5fe540dcbef1a4a1aa7ec52.bptc.ctex", "res://.godot/imported/kleopatra_Color_69e82dfd-2b04-4226-bd6a-962589582f80.jpg-72f87a77a5fe540dcbef1a4a1aa7ec52.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

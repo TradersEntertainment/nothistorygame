@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcs3jhhoraem6"
-path="res://.godot/imported/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg-0742e920992b2b9d69885cc6a6c24024.ctex"
+path.bptc="res://.godot/imported/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg-0742e920992b2b9d69885cc6a6c24024.bptc.ctex"
+path.astc="res://.godot/imported/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg-0742e920992b2b9d69885cc6a6c24024.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "890b16fa42e9de89284701b01f305fa7"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg"
-dest_files=["res://.godot/imported/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg-0742e920992b2b9d69885cc6a6c24024.ctex"]
+dest_files=["res://.godot/imported/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg-0742e920992b2b9d69885cc6a6c24024.bptc.ctex", "res://.godot/imported/deniz_Color_a6e5af92-2bf2-49b0-81cd-e295c77dbd03.jpg-0742e920992b2b9d69885cc6a6c24024.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

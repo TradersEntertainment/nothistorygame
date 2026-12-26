@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cuesttc086g1"
+path.bptc="res://.godot/imported/fatih_Color_2723f67a-4e66-4477-9a0b-f07f54f279ac.jpg-dbb94d35bd3e6132698cda5366423ac4.bptc.ctex"
+path.astc="res://.godot/imported/fatih_Color_2723f67a-4e66-4477-9a0b-f07f54f279ac.jpg-dbb94d35bd3e6132698cda5366423ac4.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "e3738631744949388eeeaa76d5556722"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/fatih_Color_2723f67a-4e66-4477-9a0b-f07f54f279ac.jpg"
+dest_files=["res://.godot/imported/fatih_Color_2723f67a-4e66-4477-9a0b-f07f54f279ac.jpg-dbb94d35bd3e6132698cda5366423ac4.bptc.ctex", "res://.godot/imported/fatih_Color_2723f67a-4e66-4477-9a0b-f07f54f279ac.jpg-dbb94d35bd3e6132698cda5366423ac4.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b7mm3d170lntp"
+path.bptc="res://.godot/imported/rehber_2187b_Color_25eb15e8-3ce7-4fca-9136-9fed8965c5eb.jpg-1f7bd17272c06f2849c92de14ac86c57.bptc.ctex"
+path.astc="res://.godot/imported/rehber_2187b_Color_25eb15e8-3ce7-4fca-9136-9fed8965c5eb.jpg-1f7bd17272c06f2849c92de14ac86c57.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "ad18b98a7b9ebf1e26679ffb08f2c798"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/rehber_2187b_Color_25eb15e8-3ce7-4fca-9136-9fed8965c5eb.jpg"
+dest_files=["res://.godot/imported/rehber_2187b_Color_25eb15e8-3ce7-4fca-9136-9fed8965c5eb.jpg-1f7bd17272c06f2849c92de14ac86c57.bptc.ctex", "res://.godot/imported/rehber_2187b_Color_25eb15e8-3ce7-4fca-9136-9fed8965c5eb.jpg-1f7bd17272c06f2849c92de14ac86c57.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

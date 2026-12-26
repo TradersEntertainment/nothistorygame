@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3241mm083b2r"
-path="res://.godot/imported/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg-2251fcf54d1600b6ec17ae1b71a457aa.ctex"
+path.bptc="res://.godot/imported/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg-2251fcf54d1600b6ec17ae1b71a457aa.bptc.ctex"
+path.astc="res://.godot/imported/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg-2251fcf54d1600b6ec17ae1b71a457aa.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0101b8120e4d9697a301b9eac3029c82"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg"
-dest_files=["res://.godot/imported/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg-2251fcf54d1600b6ec17ae1b71a457aa.ctex"]
+dest_files=["res://.godot/imported/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg-2251fcf54d1600b6ec17ae1b71a457aa.bptc.ctex", "res://.godot/imported/curie_Color_30cfafee-0c90-4936-91e7-fbd6289e9d6e.jpg-2251fcf54d1600b6ec17ae1b71a457aa.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
