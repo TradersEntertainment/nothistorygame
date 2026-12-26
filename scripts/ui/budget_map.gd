@@ -51,7 +51,7 @@ func _draw() -> void:
 	# Kesik çizgili ok
 	# Başlangıç surların içinde (Haliç'in güneyi; Galata tarafından çıkıyor gibi çiziliyordu)
 	var a := _p(0.45, 0.33) if kuzeyden else _p(0.5, 0.72)
-	var b := _p(0.1, 0.78)      # altyazı kutusunun üstünde
+	var b := _p(0.07, 0.71) if kuzeyden else _p(0.1, 0.78)      # ok ve adı altyazı kutusunun üstünde kalır
 	var ctrl := _p(-0.12, 0.48) if kuzeyden else _p(0.3, 0.9)
 	var steps := 40
 	var shown := int(steps * clampf(progress, 0.0, 1.0))
@@ -69,5 +69,5 @@ func _draw() -> void:
 	draw_circle(a, 8.0, C_RED)
 	draw_string(font, a + Vector2(14, -10), from_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
 	# Yazı yolun geldiği yanın karşısında durur (kesik çizgi harflerin üstünden geçiyordu)
-	draw_string(font, b + (Vector2(-60, 34) if kuzeyden else Vector2(-60, -24)), to_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
+	draw_string(font, b + (Vector2(-20, 36) if kuzeyden else Vector2(-60, -17)), to_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
 	draw_string(font, Vector2(0, size.y * 0.09), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color("f2e6c9"))
