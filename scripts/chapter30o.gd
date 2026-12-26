@@ -21,6 +21,7 @@ const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const CLIMB_X := 10.0
 const TILT := 16.0
 const START := Vector3(10.0, 0.0, 40.0)
@@ -124,6 +125,8 @@ func _build() -> void:
 	tower_ladder.rotation.y = -PI * 0.5
 	add_child(tower_ladder)
 	_kule_mesaleleri()
+	_ates_sepeti(CLIMB_X + 1.3, 3.1)
+	_ates_sepeti(CLIMB_X - 0.95, 7.0)
 	_tower_fence()
 	# Sur dibinde çalılar (sur yolundan ya da kuleden düşen BUSH'a düşer)
 	# Hücumun geçtiği toprak: çamur yollar, çukurlar, kırık kalaslar (merdivenin yolu, çalı ve başlangıç boş)
@@ -1112,6 +1115,12 @@ func _yol_disi() -> bool:
 	return p.y > Blachernae.WALK_Y + 1.5 or (p.y > Blachernae.WALK_Y - 1.5 and absf(p.x) > YOL_UC)
 
 
+## Kulenin tepesinde ya da merdivende: dibine inip basamağı bırakan inmiştir (merdivenin ayağı YOL_UC'un ötesinde kalıyor,
+## orada duran oyuncunun "in" hedefi hiç bitmiyordu)
+func _kulede() -> bool:
+	return player.ladder != null or player.global_position.y > Blachernae.WALK_Y + 1.5
+
+
 ## Kule alındı: oyuncu kısa merdivenden kendisi iner (kararıp aşağıda açılıyordu); inince merdiven kaldırılır
 func _kuleden_yuru() -> void:
 	if _kestirme():
@@ -1124,7 +1133,7 @@ func _kuleden_yuru() -> void:
 	hud.set_objective(tr("UI_OBJ30O_KULEDEN"), tower_ladder.point_at(tower_ladder.height) + Vector3(0, 0.1, 0))
 	var t := 0.0
 	var istem := false
-	while _yol_disi() or player.ladder != null:
+	while _kulede():
 		await get_tree().process_frame
 		var basinda := player.ladder == null and not player.is_down and player.global_position.distance_to(tower_ladder.top_exit()) < 1.25
 		if basinda != istem:
@@ -1149,7 +1158,7 @@ func _bot_kuleden() -> void:
 		if player.ladder == null:
 			await _bot_e(player.global_position + tower_ladder.front_dir() * -3.0 + Vector3(0, 3.0, 0))
 	Input.action_press("move_back")
-	while is_inside_tree() and _yol_disi():
+	while is_inside_tree() and player.global_position.y > Blachernae.WALK_Y + 0.6:
 		await get_tree().process_frame
 	Input.action_release("move_back")
 	player.ladder = null
@@ -1409,6 +1418,55 @@ func _kule_mesaleleri() -> void:
 		l.position = Vector3(0, 0.35, 0.55)
 		walls.lights.append(l)
 	walls.lights.append(Night.torch(self, Vector3(TOWER_X - 3.75, Blachernae.WALL_H + 5.0, KULE_MER_Z + 1.05), 1.7))
+
+
+## Savunucuların gece sur dibini görmek için dişten zincirle sarkıttığı ateş sepeti: merdivenin iki yanında, biri yukarıda biri
+## aşağıda (on iki metrelik tırmanış karanlıktı, düşen taş duvardan seçilmiyordu)
+func _ates_sepeti(x: float, inis: float) -> void:
+	var kol_y := Blachernae.WALK_Y + 0.35
+	var z := Blachernae.WALL_Z1 + 0.85
+	var demir := Color("2c2a2a")
+	Props.cyl(self, 0.03, 1.25, Vector3(x, kol_y, z - 0.55), demir, Vector3(90, 0, 0), 6)
+	Props.cyl(self, 0.022, 0.8, Vector3(x, kol_y - 0.3, z - 0.55), demir, Vector3(-52, 0, 0), 6)
+	var y := kol_y - inis
+	Stage.chain(self, Vector3(x, kol_y - 0.02, z), Vector3(x, y + 0.62, z), 0.0, 0.07, demir, 0.2)
+	var k := Node3D.new()
+	add_child(k)
+	k.position = Vector3(x, y, z)
+	for i in 3:      # üç askı zinciri halkaya iner
+		var a := TAU * i / 3.0
+		var u := Vector3(cos(a) * 0.2, 0.3, sin(a) * 0.2)
+		var o := Props.cyl(k, 0.008, u.distance_to(Vector3(0, 0.62, 0)), (u + Vector3(0, 0.62, 0)) * 0.5, demir, Vector3.ZERO, 5)
+		o.quaternion = Quaternion(Vector3.UP, (Vector3(0, 0.62, 0) - u).normalized())
+	for h: Array in [[0.3, 0.21], [0.16, 0.19], [0.03, 0.14]]:      # çemberler
+		var t := TorusMesh.new()
+		t.inner_radius = float(h[1]) - 0.012
+		t.outer_radius = float(h[1]) + 0.012
+		t.rings = 16
+		t.ring_segments = 5
+		var mi := MeshInstance3D.new()
+		mi.mesh = t
+		mi.material_override = Props.mat(demir)
+		k.add_child(mi)
+		mi.position.y = float(h[0])
+	for i in 8:      # dikme çubukları
+		var a := TAU * i / 8.0
+		var ust := Vector3(cos(a) * 0.21, 0.32, sin(a) * 0.21)
+		var alt := Vector3(cos(a) * 0.13, 0.0, sin(a) * 0.13)
+		var c := Props.cyl(k, 0.009, ust.distance_to(alt), (ust + alt) * 0.5, demir, Vector3.ZERO, 5)
+		c.quaternion = Quaternion(Vector3.UP, (ust - alt).normalized())
+	for i in 5:      # çıra odunları
+		var a := TAU * i / 5.0 + 0.4
+		Props.cyl(k, 0.028, 0.34, Vector3(cos(a) * 0.06, 0.16, sin(a) * 0.06), Color("3a2a1c"), Vector3(18.0 * sin(a), 0, -18.0 * cos(a)), 6)
+	Flame.add(k, Vector3(0, 0.2, 0), 0.42, 0.7)
+	var l := OmniLight3D.new()
+	l.light_color = Color("ff9a40")
+	l.light_energy = 2.2
+	l.omni_range = 6.5
+	l.set_meta("base", l.light_energy)
+	k.add_child(l)
+	l.position = Vector3(0, 0.55, 0.15)
+	walls.lights.append(l)
 
 
 ## Kulenin tepesinde görünmez korkuluk (düello kuleden düşmekle bitmesin; batı yüzü merdiven tarafı açık)
@@ -1695,11 +1753,18 @@ func _retreat() -> void:
 	if _kestirme():
 		await hud.say("SPK_SOLDIER", "D30O_S_THANKS")
 	# Paşa yamaçtan inip yanına gelir (9 m öteden konuşuyordu); yürürken yamaca basar
+	var bagli := [false]
+	_yarayi_bagla(bagli)
 	while not pasa_geldi[0]:
 		await get_tree().process_frame
 	await Stage.approach(zaganos, player.global_position, 2.4, 1.6, Vector3.ZERO, zemin)
-	await hud.say("SPK_ZAGANOS", "D30O_Z_END")
-	await hud.say("SPK_NIHAT", "D30O_N_END")
+	# Sözler oyuncunun elleri işteyken akar (yaralı yere bırakıldıktan sonra yirmi saniye yalnız dinleniyordu)
+	await hud.soz_akisi([["SPK_ZAGANOS", "D30O_Z_END"], ["SPK_NIHAT", "D30O_N_END"]], {"is": true})
+	var son := 0.0
+	while not bagli[0] and son < 25.0:      # sarmayan oyuncu bölümü kilitlemez
+		await get_tree().process_frame
+		if not get_tree().paused:
+			son += get_process_delta_time()
 	_outcome = "30O.1"
 	GameState.bump_stat("blachernae_held", 1, true)
 	Siege.record(30, _photo, "SIEGE_NOTE_30O_%s" % _outcome.split(".")[1])
@@ -1756,6 +1821,35 @@ func _yarali_birak() -> void:
 	await Handover.wait(self, 0.6)
 	if _wounded_hand_back:
 		player.show_remote(true)
+
+
+## Son iş oyuncunun: yaralının belindeki kuşağı baldırına sarar (iki sarış), sonra başını Paşa'ya kaldırır
+func _yarayi_bagla(bagli: Array) -> void:
+	var baldir := func() -> Vector3:
+		var kn := wounded.rig.knee_r if wounded.rig else null
+		return kn.to_global(Vector3(0, -0.16, 0)) if is_instance_valid(kn) else wounded.global_position + Vector3(0, 0.15, 0)
+	hud.set_objective(tr("UI_OBJ30O_SAR"), wounded, 0.6)
+	for k in 2:
+		await Uzak.e_bekle(hud, player, baldir, 2.6, tr("UI_PROMPT30O_SAR") if k == 0 else tr("UI_PROMPT30O_SIK"))
+		var yer: Vector3 = baldir.call()
+		if not Stage.fast():
+			Stage.oyuncu_don(player, yer, 0.35)
+			player.duck(0.75, 0.9)
+			await get_tree().create_timer(0.3, false).timeout
+			player.reach_grab(yer)
+			await get_tree().create_timer(0.55, false).timeout
+			player.release_grab()
+		Audio.sfx("cloth", -8.0, 0.9 if k == 0 else 1.15)
+		var kn := wounded.rig.knee_r if wounded.rig else null
+		if is_instance_valid(kn):
+			Stage.rope_wrap(kn, Vector3(0, -0.2 + 0.07 * k, 0), 0.082 - 0.004 * k, 0.0, 0.075, 3.0, 0.03, Color("d9cfb8"), 1.3 * k)
+		if not Stage.fast():
+			await get_tree().create_timer(0.55, false).timeout
+	hud.set_objective("")
+	wounded.emote("nod")
+	bagli[0] = true
+	if not Stage.fast() and is_instance_valid(zaganos):
+		Stage.oyuncu_don(player, zaganos.global_position + Vector3(0, 1.5, 0), 0.7)
 
 
 ## Hücum bitti: sur önünde yatanlar, kalkanları ve oklar yerinde kalır (saha bir anda tertemiz oluyordu); yalnız yeni ok düşmez
