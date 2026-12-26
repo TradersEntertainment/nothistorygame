@@ -416,6 +416,7 @@ const YOL := {
 	"7dis": ["7", {4: "4b.1", 6: "6b.1"}, {}, "seyir:7dis:170:3"],
 	"7hucre": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7hucre:190:3"],
 	"7acele": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7acele:110:4:0:acele"],
+	"13balkon": ["13", {8: "8.1", 12: "12.1"}, {}, "balkon"],
 	"13acele": ["13", {8: "8.1", 12: "12.1"}, {}, "seyir:13acele:75:3:0:acele"],
 	"7taniktan": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7taniktan:170:3"],
 	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
@@ -429,6 +430,38 @@ const YOL := {
 	"13patlama": ["13", {8: "8.1", 10: "10B.3"}, {"big_bang": true}, "seyir:13patlama:60:3:24:kacir"],
 	"13galata": ["13", {8: "8.4", 10: "10G.1"}, {"cur_scene": "chapter10g"}, "seyir:13galata:90:3"],
 }
+
+
+## 13'ün 1977 düğünü: balkondaki her komşunun yakın karesi (elleri korkulukta mı, kollar çapraz mı)
+func balkon() -> void:
+	var s := 0.0
+	while ch.garage == null and s < 40.0:
+		await bek(0.5)
+		s += 0.5
+	await bek(1.0)
+	ch.garage.visible = false
+	ch._build_wedding()
+	ch.hud.visible = false
+	var kam := Camera3D.new()
+	kam.fov = 50.0
+	ch.add_child(kam)
+	kam.current = true
+	kam.global_position = Vector3(0, 5.0, 0)
+	await bek(6.0)
+	var no := 0
+	for p: Node in ch.wedding.find_children("*", "", true, false):
+		if not (p is Person) or not p.has_meta("no_talk") or (p as Node3D).global_position.y < 2.0 or no >= 14:
+			continue
+		var n := p as Node3D
+		var yan := n.get_parent() as Node3D
+		var on := yan.global_basis.z.normalized()
+		var bas := n.global_position + Vector3(0, 1.15, 0)
+		kam.global_position = bas + on * 2.3 + yan.global_basis.x.normalized() * 0.5 + Vector3(0, 0.45, 0)
+		kam.look_at(bas)
+		await bek(1.4)
+		await cek("13balkon_%02d" % no)
+		no += 1
+	print("BALKON %d kişi" % no)
 
 
 func zincir(ad: String) -> void:
@@ -457,5 +490,8 @@ func zincir(ad: String) -> void:
 	await get_tree().process_frame
 	pl = ch.player
 	print("ZINCIR %s kuruldu %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])
-	await seyir((y[3] as String).split(":"))
+	if (y[3] as String) == "balkon":
+		await balkon()
+	else:
+		await seyir((y[3] as String).split(":"))
 	print("ZINCIR %s bitti %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])

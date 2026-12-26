@@ -933,7 +933,7 @@ func _balkon_is(el: Node, side: Node3D, nb: Person, by: Vector3, no: int, alkis:
 	match no % 4:
 		1:
 			nb.position = Vector3(x, by.y, 0.58)
-			for s: Array in [["l", 0.24], ["r", -0.20]]:
+			for s: Array in [["sol", 0.24], ["sag", -0.20]]:      # gerçek kollar ("l"/"r" bebeğin harfi: kollar göğsün önünde çaprazdı)
 				el.dayan(nb, s[0], xf * Vector3(x + float(s[1]), by.y + 1.008, 0.955), (dis + xf.basis.x.normalized() * float(s[1]) * -0.9).normalized(), 0.75)
 			Crowd.sonra(nb, 0.6, func() -> void:
 				if is_instance_valid(nb) and nb.rig != null:
@@ -941,7 +941,7 @@ func _balkon_is(el: Node, side: Node3D, nb: Person, by: Vector3, no: int, alkis:
 		2:
 			nb.position = Vector3(x, by.y, 0.52)
 			nb.rotation.y = 0.45
-			el.dayan(nb, "l", xf * Vector3(x + 0.34, by.y + 1.008, 0.955), dis, 0.75)
+			el.dayan(nb, "sag", xf * Vector3(x - 0.34, by.y + 1.008, 0.955), dis, 0.75)      # çay sol elinde
 			nb.hold_item(Handover.tea_glass(), false, false)
 		3:
 			nb.position = Vector3(x + 0.1, by.y, 0.42)
@@ -956,7 +956,7 @@ func _balkon_is(el: Node, side: Node3D, nb: Person, by: Vector3, no: int, alkis:
 				nb.rig.halay_offset = pay
 			else:
 				nb.rotation.y = -0.4
-				el.dayan(nb, "r", xf * Vector3(x - 0.30, by.y + 1.008, 0.955), dis, 0.75)
+				el.dayan(nb, "sag", xf * Vector3(x - 0.30, by.y + 1.008, 0.955), dis, 0.75)
 
 
 ## 1977 · mahalle düğünü: apartmanların arasındaki avlu; balkonlardan bakan komşular, ampul dizileri ve bayrak
