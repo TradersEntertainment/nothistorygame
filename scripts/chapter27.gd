@@ -18,6 +18,7 @@ const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Toren := preload("res://scripts/level/toren.gd")
 const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
+const Serbest := preload("res://scripts/ui/serbest_soz.gd")
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
 const UNDECIDED := ["wine", "notary", "fishmonger"]
@@ -55,6 +56,37 @@ var _brig_stays := false
 var genoese: Person
 var _genoese_talked := false
 var _genoese_stays := false
+
+
+## Gemi sırasındaki bir kişi: yükü yerdeyse yuk (kaldırınca elinde), konuşulabiliyorsa id
+class Sirada extends RefCounted:
+	var p: Person
+	var yuk: Node3D
+	var tur := "sack"
+	var id := ""
+	var yuruyor := false
+
+
+## Son kare: ahitname havada tutulurken, paşa ile podestanın yüzü de vizörün içindeyken ve masanın önünden çekilir. (Yalnız masadaki
+## kâğıda bakılıyordu: arkadan, dibinden, podestasız kare de sayılıyordu)
+class UcluKare extends TespitCam:
+	var yuzler: Array[Node3D] = []
+	var hazir := Callable()
+
+	func _aim() -> int:
+		var a := super._aim()
+		if a != 2 or not hazir.is_valid() or not bool(hazir.call()):
+			return 0
+		var vs := player.camera.get_viewport().get_visible_rect().size
+		var g := minf(vs.y * 0.66, vs.x * 0.7)
+		var r := Rect2((vs - Vector2(g, g * 0.74)) * 0.5 - Vector2(0, vs.y * 0.05), Vector2(g, g * 0.74))      # TespitCam._draw'daki çerçeve
+		for y: Node3D in yuzler:
+			if not is_instance_valid(y):
+				return 0
+			var b := y.global_position + Vector3(0, 1.62, 0)
+			if player.camera.is_position_behind(b) or not r.has_point(player.camera.unproject_position(b)):
+				return 0
+		return 2
 
 
 func _ready() -> void:
@@ -101,10 +133,12 @@ func _known_galata() -> bool:
 
 
 ## Kuyrukta ve meydanda aynı adam yan yana duruyordu (üç tek modelden seçiliyordu). [model tipi, kaçıncı çeşit, renk tonu]
-const KUYRUK := [["ceneviz_tuccar", 0, 0], ["biz_kadin", 0, 0], ["latin_halk", 0, 0], ["biz_erkek", 1, 0], ["biz_kadin", 1, 2],
+const KUYRUK := [["ceneviz_tuccar", 0, 5], ["biz_kadin", 0, 0], ["latin_halk", 0, 0], ["biz_erkek", 1, 0], ["biz_kadin", 1, 2],
 	["latin_halk", 1, 3], ["biz_erkek", 2, 1], ["biz_kadin", 2, 0]]
+## Masanın çevresindeki üç ileri gelen: adsız yüzler (rıhtımda konuşulan noterin, şarapçının ve kaptanın ikiziydiler)
+const ILERI := [["latin_halk", 1, 5], ["biz_erkek", 2, 4], ["latin_halk", 0, 4]]
 const HALK := [["latin_halk", 0, 0], ["biz_kadin", 0, 3], ["biz_erkek", 0, 0], ["venedik_denizci", 0, 0], ["hamal", 0, 0],
-	["biz_kadin", 1, 0], ["latin_kaptan", 1, 2], ["biz_erkek", 1, 5], ["latin_halk", 1, 2], ["biz_kadin", 2, 2]]
+	["biz_kadin", 1, 0], ["latin_halk", 0, 6], ["biz_erkek", 1, 5], ["latin_halk", 1, 2], ["biz_kadin", 2, 2]]
 
 
 static func _cesit(p: Node3D, q: Array) -> void:
@@ -143,7 +177,8 @@ func _dress_galata() -> void:
 		(galata.npcs[id] as Person).look_target = player
 	# Gemiye sıra: iskeleye doğru bohçalı, sandıklı bir kuyruk
 	var cols := [Color("7a5a3a"), Color("5a6a4a"), Color("4a5a7a"), Color("6a2a3a"), Color("8a6a4a"), Color("3a4a5a"), Color("6a5a3a"), Color("5a3a4a")]
-	for i in 8:
+	for k in 8:
+		var i := 7 - k      # baştan sona
 		# Kuyruğun beşincisi: tezkireyle kurtarılan Isidoros (Bölüm 26), kırmızısız, ak sakallı
 		var isi: bool = i == 4 and GameState.flags.get("isidore_freed", false)
 		var spec := {"coat": cols[i], "pants": Color("3a3a3a"), "hat": ["plume", "none", "none", "plume"][i % 4],
@@ -158,7 +193,8 @@ func _dress_galata() -> void:
 				_cesit(p, KUYRUK[i])
 			p.set_meta("no_talk", true)
 			p.set_meta("no_chat", true)
-		p.position = Vector3(6.5 + i * 1.25, 0, -1.4 + (i % 2) * 0.35)
+		# Isidoros sıranın yanında, bohçasının başında bekler: konuşulana dek ötekiler önünden geçip biner
+		p.position = Vector3(11.5, 0, -2.45) if isi else _kuyruk_yer(_kuyruk.size())
 		p.rotation.y = PI / 2.0      # yüzü iskeleye (kuyruk kaptana sırtını dönmüştü)
 		extra.add_child(p)
 		if isi:
@@ -167,13 +203,27 @@ func _dress_galata() -> void:
 			p.set_meta("spk", "SPK_ISIDORE")
 			p.look_target = player
 			Props.interactable(extra, "isidore", Vector3(1.2, 2.0, 1.2), p.position + Vector3(0, 1.0, 0))
-		# yolcuların yükü ayaklarının dibinde (bacaklarına girmesin): bohça ya da yol sandığı
-		var yuk: Vector3 = p.position + Vector3(0.1 - (i % 2) * 0.25, 0, 0.66)
-		if i % 3 == 0:
-			Mutfak.sandik(extra, yuk, Vector3(0.68, 0.42, 0.44), 6.0 - i * 5.0)
-			Mutfak.cuval(extra, yuk + Vector3(0.0, 0.42, 0.0), Vector3(0.36, 0.34, 0.36), i * 50.0)
+		var s := Sirada.new()
+		s.p = p
+		s.tur = "crate" if i % 3 == 0 else "sack"
+		if isi:
+			_isi_sira = s
 		else:
-			Mutfak.cuval(extra, yuk, Vector3(0.48, 0.5, 0.48), i * 40.0, [Color(0.95, 0.88, 0.74), Color(0.78, 0.7, 0.66), Color(0.7, 0.74, 0.7)][i % 3])
+			_kuyruk.append(s)
+		# "Herkes bohçasını sırtlamış": yarısının yükü elinde, ötekilerin ayağının dibinde (hepsininki yerdeydi)
+		if k in [1, 2, 4, 6, 7] and not isi:
+			p.carry(s.tur)
+			continue
+		s.yuk = Node3D.new()
+		extra.add_child(s.yuk)
+		s.yuk.position = p.position + Vector3(0.1 - (i % 2) * 0.25, 0, 0.66 if not isi else -0.62)
+		if s.tur == "crate":
+			Mutfak.sandik(s.yuk, Vector3.ZERO, Vector3(0.5, 0.34, 0.36), 6.0 - i * 5.0)
+		else:
+			Mutfak.cuval(s.yuk, Vector3.ZERO, Vector3(0.46, 0.46, 0.46), i * 40.0, [Color(0.95, 0.88, 0.74), Color(0.78, 0.7, 0.66), Color(0.7, 0.74, 0.7)][i % 3])
+	# Balıkçının tezgâhının yanında karısının bağladığı bohçalar
+	for q: Array in [[Vector3(1.62, 0, 0.62), 0.5, 20.0], [Vector3(1.98, 0, 0.98), 0.42, 95.0], [Vector3(1.55, 0, 1.12), 0.38, 160.0]]:
+		Mutfak.cuval(extra, Galata.FISH + (q[0] as Vector3), Vector3.ONE * float(q[1]), q[2], [Color(0.78, 0.7, 0.66), Color(0.95, 0.88, 0.74), Color(0.7, 0.74, 0.7)][int(q[2]) % 3])
 	# Brigantinin kaptanı (Bölüm 19 oynandıysa): iskelenin dibinde, sandıkların sokak tarafında sırasını bekler
 	if GameState.flags.has("brig_vote"):
 		# 19'daki sarık kılıktı; Galata'da Venedikli kaptan başlığıyla (Morosini'nin tüylü şapkasından ayrı)
@@ -191,10 +241,15 @@ func _dress_galata() -> void:
 		genoese = Person.new({"coat": Color("2f4a6a"), "pants": Color("2a2226"), "hat": "berretta", "mustache": true, "beard": true,
 			"skin": Color("e0b08a"), "n": 72})
 		genoese.set_meta("spk", "SPK_GENOESE")
+		if Esya.acik():      # konuşmacı etiketi zırhlı Ceneviz askerine bağlıydı: tüccar miğferle şarap konuşuyordu
+			_cesit(genoese, ["ceneviz_tuccar", 0, 3])
 		genoese.position = Galata.GANGWAY + Vector3(1.3, 0, -3.6)
 		genoese.rotation.y = PI
 		extra.add_child(genoese)
 		genoese.look_target = player
+		if EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):
+			genoese.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
+				{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}))
 		Props.interactable(extra, "genoese", Vector3(1.2, 2.0, 1.2), genoese.position + Vector3(0, 1.0, 0))
 	# İskelenin dibinde yüklenmeyi bekleyen sandıklar ve dürülmüş halılar
 	# (kuyruk eskiden sandıkların ve fıçıların içinden geçiyordu: yük iskelenin öbür yanında, kuyruğun yolu açık)
@@ -232,23 +287,227 @@ func _yeni_duzen() -> void:
 		extra.add_child(j)
 
 
-## "Gidin" denen gemi kuyruğunun sonuna yürür, yüzünü iskeleye döner (4 m öteye gidip boşlukta duruyordu). Konuşma alanı onunla gider
-var _sira := 0
+## Gemi sırası: baştaki kişi iskelenin dibinde (x 15,25), arkası 1,25 m arayla batıya uzar
+var _kuyruk: Array[Sirada] = []
+var _isi_sira: Sirada
+var _binecek := 0
+var _hepsi := false          # üç öğüt de verildi: sıradakilerin hepsi biner, sonradan gelen de
+var _biniyor := false
+var _binen := 0
 
+static func _kuyruk_yer(k: int) -> Vector3:
+	return Vector3(15.25 - k * 1.25, 0, -1.4 + posmod(7 - k, 2) * 0.35)
+
+
+func _yuru(p: Person, y: Vector3, hiz := 1.35) -> void:
+	if Stage.fast():
+		await Stage.approach(p, y, 0.0, hiz)
+	else:
+		await Walker.go(p, y, hiz).arrived
+
+
+## Yerdeki yükünü eğilip kaldırır
+func _yuku_al(s: Sirada) -> void:
+	var y := s.yuk
+	s.yuk = null
+	if is_instance_valid(y):
+		if not Stage.fast():
+			Stage.face(s.p, y.global_position)
+			s.p.set_activity("lean_down")
+			await get_tree().create_timer(0.55, false).timeout
+		if is_instance_valid(y):
+			y.queue_free()
+	if is_instance_valid(s.p) and s.p.activity != "carry":
+		s.p.carry(s.tur)
+
+
+## Sıradaki yerine yürür; o yürürken sıra kaydıysa yeni yerine sürer (kişi başına tek yürüyüş)
+func _yerine(s: Sirada) -> void:
+	if s.yuruyor:
+		return
+	s.yuruyor = true
+	for deneme in 8:
+		if not is_inside_tree() or not is_instance_valid(s.p) or not s.p.is_inside_tree():
+			return
+		var k := _kuyruk.find(s)
+		if k < 0:
+			break
+		var y := _kuyruk_yer(k)
+		if Vector2(s.p.position.x - y.x, s.p.position.z - y.z).length() < 0.4:
+			break
+		await _yuku_al(s)
+		await _yuru(s.p, y)
+	s.yuruyor = false
+	if is_instance_valid(s.p) and _kuyruk.has(s):
+		s.p.rotation.y = PI / 2.0
+
+
+## Baştan n kişi gemiye biner, arkadakiler ilerler. (Sekiz kişi bölüm boyunca kıpırdamıyor, gemiye kimse binmiyordu)
+func _bindir(n: int) -> void:
+	_binecek += n
+	if _biniyor:
+		return
+	_biniyor = true
+	while not _kuyruk.is_empty() and (_hepsi or _binecek > 0):
+		var s := _kuyruk[0]
+		if s.yuruyor:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+			continue
+		_binecek = maxi(0, _binecek - 1)
+		_kuyruk.erase(s)
+		_gemiye(s)
+		await get_tree().create_timer(1.3, false).timeout
+		if galata == null:
+			return
+		for o in _kuyruk:
+			_yerine(o)
+		await get_tree().create_timer(1.6, false).timeout
+		if galata == null:
+			return
+	_binecek = 0
+	_biniyor = false
+
+
+## İskele tahtasının ve güvertenin yüksekliği
+static func _tahta_y(_x: float, z: float) -> float:
+	return lerpf(0.05, 1.84, clampf((z - 0.25) / 5.2, 0.0, 1.0)) if z < 5.5 else 1.25
+
+
+## Güvertede durulacak yerler: uzaktan yakına dolar, sonra gelen öncekinin içinden geçmez
+const GUVERTE := [Vector2(26.2, 7.6), Vector2(25.2, 6.4), Vector2(24.2, 7.8), Vector2(23.2, 6.3), Vector2(22.2, 7.8), Vector2(13.2, 7.7), Vector2(21.3, 6.3),
+	Vector2(14.0, 6.4), Vector2(14.8, 7.8), Vector2(15.5, 6.4), Vector2(19.2, 7.9), Vector2(18.4, 7.9), Vector2(17.6, 7.9), Vector2(16.4, 7.9)]
+
+func _gemiye(s: Sirada) -> void:
+	var p := s.p
+	var kaptan: Person = galata.npcs["captain"]
+	kaptan.look_target = p
+	kaptan.emote("nod")
+	await _yuku_al(s)
+	if not is_instance_valid(p) or galata == null:
+		return
+	p.look_target = null
+	for n in p.get_children():      # güvertedekiyle konuşulmaz
+		if n.has_meta("interact_id"):
+			n.queue_free()
+	await _yuru(p, Vector3(16.6, 0, -0.95), 1.5)
+	if not is_instance_valid(p) or galata == null:
+		return
+	kaptan.look_target = player
+	var y: Vector2 = GUVERTE[mini(_binen, GUVERTE.size() - 1)]
+	_binen += 1
+	for q: Vector3 in [Vector3(17.0, 0, 0.3), Vector3(17.0, 0, 6.3), Vector3(y.x, 0, 6.3), Vector3(y.x, 0, y.y)]:
+		await Stage.approach(p, q, 0.0, 1.5, Vector3.ZERO, _tahta_y)
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			return
+	p.face_toward(Vector3(17.0 + (y.x - 17.0) * 0.5, 0, -8.0))      # kalan kıyıya bakar
+
+
+## "Gidin" denen: tezgâhını toplayıp örter, yükünü alır, gemi kuyruğunun sonuna girer; sıra gelince biner. Tezgâhtaki sözünü
+## ("Mürekkep hazır") kuyrukta söylemesin diye konuşma alanı kalkar, yanına gelene başını eğer. Kaptan ile Cenevizli konuşulur kalır.
 func _kuyruga(p: Person, id: String) -> void:
-	_sira += 1
-	var son := Vector3(6.5 - _sira * 1.25, 0, -1.4 + (_sira % 2) * 0.35)
 	for kok: Node in [galata, extra]:
 		for n in kok.get_children():
 			if String(n.get_meta("interact_id", "")) == id and n is Node3D:
-				n.reparent(p)
-				(n as Node3D).position = Vector3(0, (n as Node3D).position.y, 0)
+				if id in UNDECIDED:
+					n.queue_free()
+				else:
+					n.reparent(p)
+					(n as Node3D).position = Vector3(0, (n as Node3D).position.y, 0)
 	p.look_target = null
 	p.set_activity("")
-	await Stage.approach(p, son, 0.0, 1.5)
-	if is_instance_valid(p) and p.is_inside_tree():
-		p.rotation.y = PI / 2.0
-		p.look_target = player
+	p.untuck_free()
+	var s := Sirada.new()
+	s.p = p
+	s.id = id
+	s.tur = "sack" if id in ["fishmonger", "brig"] else "crate"
+	s.yuruyor = true
+	if id in UNDECIDED:
+		await _tezgah_topla(p, id)
+		if galata == null or not is_instance_valid(p):
+			return
+		_selam(p)
+	p.carry(s.tur)
+	if id in UNDECIDED:      # tezgâhın arkasından önüne dolanır
+		var yuz := 1.0 if p.position.z < -5.0 else -1.0
+		await Stage.approach(p, p.position + Vector3(1.95, 0, 2.7 * yuz), 0.0, 1.5)
+	if galata == null or not is_instance_valid(p):
+		return
+	_kuyruk.append(s)
+	s.yuruyor = false
+	await _yerine(s)
+	if _hepsi and galata != null:
+		_bindir(0)
+
+
+## Kuyruktaki tanıdık, yanına gelene bir kez başını eğer
+func _selam(p: Person) -> void:
+	while is_instance_valid(p) and p.is_inside_tree() and p.position.y < 0.3:
+		if not Stage.fast() and p.position.z > -4.0 and p.global_position.distance_to(player.global_position) < 3.0:
+			p.look_target = player
+			await p.emote("nod")
+			if is_instance_valid(p):
+				p.look_target = null
+			return
+		await get_tree().create_timer(0.3, false).timeout
+
+
+## Tezgâhın üstünün ortası (dünya) ve satıcının yüzü (+1 kuleye sırtı dönük)
+func _tezgah(id: String) -> Vector3:
+	var t: Vector3 = {"wine": Galata.WINE, "notary": Galata.NOTARY, "fishmonger": Galata.FISH}[id]
+	return t + Vector3(0, 0.9, -0.9 if t.z < -5.0 else 0.9)
+
+
+func _tezgah_topla(p: Person, id: String) -> void:
+	var o := _tezgah(id)
+	if not Stage.fast():
+		Stage.face(p, o)
+		p.set_activity("lean_down")
+		await get_tree().create_timer(0.7, false).timeout
+		if galata == null or not is_instance_valid(p):
+			return
+	for n in galata.get_children():
+		var d := n as Node3D
+		if d != null and not d is Person and not d.has_meta("interact_id") and absf(d.position.x - o.x) < 1.3 and absf(d.position.z - o.z) < 0.5 \
+				and d.position.y > 0.85 and d.position.y < 1.4:
+			d.visible = false
+	var bez := Node3D.new()
+	extra.add_child(bez)
+	bez.position = o + Vector3(0, 0.085 if id == "fishmonger" else 0.03, 0)      # balıklar ve kalas uçları bezi delmesin
+	Mutfak.ortu(bez, Vector3.ZERO, Vector2(2.42, 1.0), {"wine": Color("8a7a62"), "notary": Color("7d8086"), "fishmonger": Color("a89a7c")}[id], 31)
+	if not Stage.fast():
+		var yan := signf(p.position.z - o.z)      # satıcının önünden karşıya serilir
+		bez.scale.z = 0.05
+		bez.position.z = o.z + yan * 0.4
+		var tw := bez.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(bez, "scale:z", 1.0, 0.8)
+		tw.tween_property(bez, "position:z", o.z, 0.8)
+		await tw.finished
+		if is_instance_valid(p):
+			p.set_activity("")
+
+
+## "Kalın" denen işine döner: şarapçı etiket, noter yeni defterin ilk sayfasını yazar, balıkçı balığını ayıklar (üçü de aynı duruşta
+## kalıyordu)
+func _ise_basla(p: Person, id: String) -> void:
+	p.look_target = null
+	Stage.face(p, _tezgah(id))
+	if Stage.fast():
+		return
+	if id == "fishmonger":
+		p.give_tool("knife")
+		return
+	if id == "wine":
+		var o := _tezgah(id)
+		for k in 3:
+			Mutfak.esya(extra, "esya/el/esya_not_yapragi", o + Vector3(-0.12 + k * 0.16, 0.004 + 0.002 * k, -0.28), Vector3(0.1, 0.006, 0.14), 80.0 + k * 13.0, {"e": Mutfak.YATIK})
+	while is_instance_valid(p) and p.is_inside_tree():
+		if not _busy and not p.talking and phase in ["free", "walk"] and p.look_target == null:
+			await p.emote("write")
+		if not is_inside_tree():
+			return
+		await get_tree().create_timer(1.6, false).timeout
 
 
 ## Kule meydanı: masa, üstünde açılmış ahitname (Rumca metin, üstte tuğra, altta kırmızı mühür), paşa, podesta,
@@ -299,19 +558,21 @@ func _build_ceremony() -> void:
 		"skin": Color("d9a07a"), "face": {"nose": "hook", "brow": 1.3, "brow_tilt": 8.0, "beard": "short", "head": Vector3(0.98, 1.08, 0.98)}})
 	zaganos.set_meta("spk", "SPK_ZAGANOS")
 	zaganos.set_meta("afar", true)      # meydanda ilan okur (resmî tören: meydana dönük, bilerek uzakta)
-	zaganos.position = CER + Vector3(-0.6, 0, -1.5)
+	zaganos.position = CER + Vector3(-0.15, 0, -1.52)      # kâğıdın başında (yandaydı, elleri boştu)
 	extra.add_child(zaganos)
 	podesta = Person.new({"coat": Color("6a1a2a"), "pants": Color("2a2a30"), "hat": "none", "beard": true, "hair": Color("8a8a8a"),
 		"robe": Color("6a1a2a"), "skin": Color("e8c0a0"), "n": 91})
 	podesta.set_meta("spk", "SPK_PODESTA")
 	podesta.set_meta("afar", true)      # paşaya cevap verir (tören)
-	podesta.position = CER + Vector3(1.5, 0, -0.2)
+	podesta.position = CER + Vector3(0.72, 0, -1.30)      # paşanın yanında, yüzü kareye (masanın ucunda oyuncuya yandan duruyordu)
 	extra.add_child(podesta)
 	# Zağanos yüzünü meydana, podesta paşaya döner
 	zaganos.look_at_from_position(zaganos.position, CER + Vector3(0, 0, 8), Vector3.UP)
 	zaganos.rotate_y(PI)
-	podesta.look_at_from_position(podesta.position, zaganos.position, Vector3.UP)
+	podesta.look_at_from_position(podesta.position, podesta.position + Vector3(-0.62, 0, 1.0), Vector3.UP)
 	podesta.rotate_y(PI)
+	for t: Person in [zaganos, podesta]:
+		t.set_meta("no_chat", true)      # törende ayaküstü sohbete dalıp birbirlerine dönüyorlardı: kâğıt meydana yan kalıyordu
 	# Paşanın iki yanında börklü yeniçeriler (ikisi mızraklı nöbetçi). Dördü aynı pozda ikişer ikişer duruyordu
 	Toren.askerler(extra, CER)
 	Toren.zemin(extra, CER)
@@ -325,8 +586,7 @@ func _build_ceremony() -> void:
 			"beard": i != 1, "hair": Color("6a6a6a"), "robe": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "n": 95 + i})
 		e.set_meta("gderi_tip", "ceneviz_tuccar")      # G25b: kadro modeli tipi
 		if Esya.acik():
-			# Dört ileri gelen aynı bereli gençti: fermanı ak saçlı noter okur, şişman sakallı şarapçı ile lacivertli kaptan konuşur
-			e.set_meta("gderi_model", ["galata_noter", "galata_sarapci", "latin_kaptan_c"][i])
+			_cesit(e, ILERI[i])
 		e.set_meta("no_talk", true)
 		e.set_meta("no_chat", true)
 		extra.add_child(e)
@@ -343,9 +603,53 @@ func _build_ceremony() -> void:
 		extra.add_child(c)
 		halk.append(c)
 	# İki yanda toplanır, ortada oyuncunun durduğu yere doğru bir koridor kalır
-	Toren.halk(extra, CER, ileri, halk, 0.80)
+	# Fermana eğilen yok: kâğıdın üstünü örtüyordu. O ileri gelen masanın önünde, yanda durup dinler
+	var bos := Node3D.new()
+	extra.add_child(bos)
+	Toren.halk(extra, CER, [bos, ileri[1], ileri[2]], halk, 0.80)
+	Toren._bak(ileri[0], CER + Vector3(-1.95, 0, 0.35), CER + Vector3(-0.1, 0, -1.4))
+	Toren._poz(ileri[0], "hands_behind")
 	# Meydan kıpırdar (yayma P2: ahitname okunurken herkes dimdik ve kımıltısızdı): aralıklı jest, baş uzatma, fısıldaşma
 	Crowd.idle_vary(halk, {"emotes": ["nod", "whisper", "shrug", "cross_self", "nod"]})
+	_davulcu_kur()
+
+
+## Kulenin dibinde davulcu: meydana çağrı onun yerinden gelir, tören başlayınca susar (yönsüz dört vuruş duyuluyor, davulcu yoktu)
+var _davul: DrumBeat
+var _davul_ses: AudioStreamPlayer3D
+var _davul_son := -1
+
+func _davulcu_kur() -> void:
+	var d := Person.new({"coat": Color("8a2b22"), "pants": Color("2f3f6a"), "hat": "turban", "mustache": true, "n": 151})
+	d.set_meta("gderi_tip", "osm_azap")
+	d.set_meta("no_talk", true)
+	d.set_meta("no_chat", true)
+	extra.add_child(d)
+	Toren._bak(d, CER + Vector3(-3.95, 0, -2.35), CER + Vector3(-1.5, 0, 9.0))
+	_davul = DrumBeat.attach(d, Color("c8a070"), false)
+	_davul.set_process(false)
+	_davul_ses = AudioStreamPlayer3D.new()
+	_davul_ses.stream = Audio._load(Audio.SFX_DIR + "drum_boom.ogg", false)
+	_davul_ses.pitch_scale = 0.8
+	_davul_ses.unit_size = 14.0
+	_davul_ses.max_distance = 130.0
+	_davul_ses.max_polyphony = 3
+	_davul_ses.bus = "SFX"
+	d.add_child(_davul_ses)
+
+
+func _davul_cal(ac: bool) -> void:
+	if is_instance_valid(_davul):
+		_davul.set_process(ac)
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_davul) or not _davul.is_processing() or _davul._dum_done == _davul_son:
+		return
+	_davul_son = _davul._dum_done
+	if _davul_son >= 0:
+		_davul_ses.volume_db = -13.0 if hud.line_open else -4.0      # söz sürerken kısık
+		_davul_ses.play()
 
 
 # ================================================================ akış
@@ -358,6 +662,9 @@ func _run() -> void:
 	player.face(Galata.GANGWAY + Vector3(0, 1.6, 0))
 	player.show_remote(true)             # Tolga'nın eli açık (bölüm boyunca kapalıydı)
 	_capture_mouse()
+	if not Stage.fast():      # son iki yolcu yüküyle oyuncunun önünden geçip sıraya girer
+		_batidan(_kuyruk[-2], Vector3(-16.6, 0, -4.9))
+		_batidan(_kuyruk[-1], Vector3(-17.7, 0, -4.2))
 	await hud.fade_to(0.0, 1.0)
 	# Osmanlı yolunda 31o (aynı gün öğlen Ayasofya) bundan önce oynandı: açılış ona bağlanır
 	var lines: Array = [["SPK_NIHAT", "D27O_N_01" if Siege.side() == "O" and Siege._plays(31) else "D27_N_01"],
@@ -408,17 +715,48 @@ func _run() -> void:
 	await _end_chapter()
 
 
+func _batidan(s: Sirada, yer: Vector3) -> void:
+	s.yuruyor = true
+	s.p.global_position = yer
+	Stage.face(s.p, yer + Vector3(5, 0, 0))
+	await get_tree().create_timer(1.2, false).timeout
+	await _yuru(s.p, Vector3(-3.0, 0, yer.z), 1.25)
+	s.yuruyor = false
+	_yerine(s)
+
+
 func _update_objective() -> void:
 	if phase == "free":
+		# En yakın kararsız gösterilir (sabit sıra oyuncuyu önünden geçtiği balıkçıya sonradan geri yolluyordu)
+		var en := ""
 		for id in UNDECIDED:
-			if not _advised.has(id):
-				hud.set_objective(tr("UI_OBJ27_OGUT") % [_advised.size(), UNDECIDED.size()], galata.npcs[id])
-				return
+			if not _advised.has(id) and (en == "" or player.global_position.distance_to(galata.npcs[id].global_position) < player.global_position.distance_to(galata.npcs[en].global_position)):
+				en = id
+		if en != "":
+			hud.set_objective(tr("UI_OBJ27_OGUT") % [_advised.size(), UNDECIDED.size()], galata.npcs[en])
+			return
+	elif phase == "walk":
+		# Yolda biriyle konuşunca hedef ve işaret siliniyor, bir daha gelmiyordu
+		hud.set_objective(tr("UI_OBJ27_MEYDAN"), _meydan_yer)
+		return
 	hud.set_objective("")
 
 
-## Şu an bu kişiyle konuşulabilir mi: üç kararsız dinlendikten sonra da (meydana yürürken) ötekilerle konuşulur
+## Meydanın işareti sokaktan götürür (evlerin arkasındaki masayı gösterip kapalı bir kapıya çıkarıyordu): yalnız oyuncunun yerinden
+func _meydan_yer() -> Vector3:
+	var z := player.global_position.z
+	if z > -13.0:
+		return Vector3(8.0, 1.6, -14.5)
+	if z > -29.0:
+		return Vector3(8.0, 1.6, -31.0)
+	return CER + Vector3(0, 1.6, 0)
+
+
+## Şu an bu kişiyle konuşulabilir mi: üç kararsız dinlendikten sonra da (meydana yürürken) ötekilerle konuşulur. Kaptanın "yer
+## kalmadı"sı sıradakiler binince (iskelede sekiz kişi beklerken ve üçü daha yollanırken söylüyordu)
 func _acik(id: String) -> bool:
+	if id == "captain" and not (phase == "walk" and _kuyruk.is_empty() and not _biniyor):
+		return false
 	return not _busy and phase in ["free", "walk"] and _spk_of(id) != "" and not hud.chain_busy()
 
 
@@ -436,6 +774,8 @@ func _talk(id: String) -> void:
 	else:
 		await galata.tezgah_onu(player, p)
 	player.face(p.global_position + Vector3(0, 1.5, 0))
+	if _advised.get(id, "") == "stay":
+		p.look_target = player      # işini bırakıp bakar
 	var spk: String = SPEAKERS.get(id, "")
 	if id in UNDECIDED and not _advised.has(id):
 		var k: String = KEY[id]
@@ -458,9 +798,13 @@ func _talk(id: String) -> void:
 		var son := "STAY" if c == 0 else "GO"
 		if not GameState.autotest:
 			hud.set_objective("")
-		await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [["SPK_TOLGA", "D27_T_%s_%s" % [k, son]], [spk, "D27_%s_%s" % [k, son]]], 7.0)
+		await Serbest.soyle(self, p, [["SPK_TOLGA", "D27_T_%s_%s" % [k, son]], [spk, "D27_%s_%s" % [k, son]]], 7.0)
 		if c != 0:
 			_kuyruga(p, id)
+		else:
+			_ise_basla(p, id)
+		_hepsi = _advised.size() == UNDECIDED.size()
+		_bindir(2)      # her öğütten sonra iki yolcu biner, sıra ilerler; üçüncüden sonra hepsi
 		if _advised.size() == 1:
 			if GameState.autotest:
 				await hud.say("SPK_NIHAT", "D27_N_ADVICE")
@@ -468,6 +812,8 @@ func _talk(id: String) -> void:
 				hud.say_chain([["SPK_NIHAT", "D27_N_ADVICE"]])
 	elif id in UNDECIDED:
 		await _say(spk, "D27_%s_AGAIN" % KEY[id])
+		p.look_target = null
+		Stage.face(p, _tezgah(id))
 	elif id == "captain":
 		await _say(spk, "D27_C_1")
 	elif id == "isidore":
@@ -491,9 +837,8 @@ func _talk(id: String) -> void:
 func _to_square() -> void:
 	phase = "walk"
 	hud.set_objective("")
-	for k in 4:                         # "Kule meydanında davul çalıyor" (davul duyulmuyordu)
-		get_tree().create_timer(0.3 + k * 0.7, false).timeout.connect(Audio.sfx.bind("drum_boom", -12.0 if k % 2 == 0 else -15.0, 0.8))
-	hud.set_objective(tr("UI_OBJ27_MEYDAN"), CER + Vector3(0, 1.6, 0))
+	_davul_cal(true)                    # "Kule meydanında davul çalıyor"
+	_update_objective()
 	if GameState.autotest:
 		await hud.say("SPK_NIHAT", "D27_N_SQUARE")
 	else:
@@ -518,17 +863,20 @@ func _to_square() -> void:
 
 func _ceremony() -> void:
 	phase = "ceremony"
+	_davul_cal(false)
 	Audio.sfx("crowd_gasp", -12.0)
 	var flas := false
-	var soz: Array = [["SPK_ZAGANOS", "D27_Z_01"], ["SPK_ZAGANOS", "D27_Z_02"], ["SPK_ZAGANOS", "D27_Z_03"], ["SPK_ZAGANOS", "D27_Z_04"],
-		["SPK_PODESTA", "D27_P_01"], ["SPK_TOLGA", "D27_T_GREEK"], ["SPK_ZAGANOS", "D27_Z_05"], ["SPK_NIHAT", "D27_N_PHOTO"]]
+	var soz: Array = [["SPK_ZAGANOS", "D27_Z_01"], ["SPK_ZAGANOS", "D27_Z_02", _kagidi_kaldir], ["SPK_ZAGANOS", "D27_Z_03"], ["SPK_ZAGANOS", "D27_Z_04"],
+		["SPK_PODESTA", "D27_P_01", _podesta_uzan], ["SPK_TOLGA", "D27_T_GREEK"], ["SPK_ZAGANOS", "D27_Z_05"], ["SPK_NIHAT", "D27_N_PHOTO"]]
 	if GameState.autotest:
 		for s: Array in soz.slice(0, 7):
+			if s.size() > 2:
+				(s[2] as Callable).call()
 			await _say(s[0], s[1])
 	else:
 		# Ahitname okunurken oyuncunun işi vardır: kareyi istediği an çeker (elli saniye yalnız dinliyordu). Flaşa podesta o cümlenin
 		# sonunda şaşırır; söz bitene dek çekmeyene Nihat hatırlatır
-		hud.set_objective(tr("UI_OBJ27_KARE"), scroll.global_position + Vector3(0, 0.3, 0))
+		hud.set_objective(tr("UI_OBJ27_DINLE"), scroll, 1.1)      # kâğıt masadayken yer seçilir; paşa kaldırınca çekilir
 		player.frozen = false
 		_kamera_kur()
 		for s: Array in soz.slice(0, 7):
@@ -537,11 +885,11 @@ func _ceremony() -> void:
 				flas = true
 				await hud.say_chain([["SPK_PODESTA", "D27_P_FLASH"]])
 		if not cam.done:
-			hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll.global_position + Vector3(0, 0.3, 0))
+			hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll, 1.1)
 			await hud.say_chain([soz[7]])
 	player.frozen = false
 	if GameState.autotest:
-		hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll.global_position + Vector3(0, 0.3, 0))
+		hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll, 1.1)
 		await hud.say("SPK_NIHAT", "D27_N_PHOTO")
 		_kamera_kur()
 	var t := 0.0
@@ -566,9 +914,52 @@ func _ceremony() -> void:
 		player.frozen = true
 
 
-## Tespit karesi: ahitname masada, paşa ile podesta başında
+## Paşa ahitnameyi masadan alır, iki eliyle göğsünün önünde, yazılı yüzü meydana dönük tutar (masada yatıkken yazı da tuğra da
+## görünmüyordu). Kâğıt artık onun: işaret ve kare hedefi onunla gider
+var _kagit_havada := false
+
+func _kagidi_kaldir() -> void:
+	scroll.reparent(zaganos)
+	var ilk := scroll.transform
+	# yerelde yazı +y'ye, üst kenar -z'ye bakar: dikilince yazı öne, tuğra yukarı; üstü hafif geride (yüzü göz hizasına)
+	var son := Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.10), Vector3(0, 1.13, 0.43))
+	var yer := func(t: float) -> void:
+		if is_instance_valid(scroll):
+			var x := ilk.interpolate_with(son, t)
+			x.origin.y += 0.22 * sin(PI * t)      # alt kenarı masaya sürtmesin
+			scroll.transform = x
+	var tut := func() -> void:
+		Stage.grip_hold(zaganos, scroll, [Vector3(-0.25, 0.006, -0.19), Vector3(0.25, 0.006, -0.19)], -1.0, 0.0,
+			{"eksenler": [Vector3.BACK, Vector3.BACK], "r": 0.012})
+	if Stage.fast():
+		yer.call(1.0)
+		tut.call()
+	else:
+		var tw := zaganos.create_tween()
+		tw.tween_property(zaganos.rig, "bel_egim", 0.5, 0.6).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(tut)
+		tw.tween_interval(0.35)
+		tw.tween_method(yer, 0.0, 1.0, 1.3).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(zaganos.rig, "bel_egim", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
+		await tw.finished
+	if is_inside_tree() and phase == "ceremony":
+		_kagit_havada = true
+		if cam != null and not cam.done:
+			hud.set_objective(tr("UI_OBJ27_KARE"), scroll, 1.1)
+
+
+## "Metin Rumca yazılmış": podesta kâğıdın kenarına uzanıp yazıyı gösterir
+func _podesta_uzan() -> void:
+	if not Stage.fast() and is_instance_valid(scroll):
+		podesta.reach_to(scroll.to_global(Vector3(0.24, 0.0, 0.05)), 3.0)
+
+
+## Tespit karesi: ahitname paşanın elinde, podesta yanında
 func _kamera_kur() -> void:
-	cam = TespitCam.new(player, hud, scroll, "siege27")
+	var uk := UcluKare.new(player, hud, scroll, "siege27")
+	uk.yuzler = [zaganos, podesta]
+	uk.hazir = func() -> bool: return _kagit_havada and player.global_position.z > CER.z
+	cam = uk
 	hud.add_child(cam)
 	cam.max_dist = 16.0
 	cam.cone_deg = 12.0
@@ -722,6 +1113,16 @@ func _isidore() -> void:
 	if not _isidore_thanked:
 		_isidore_thanked = true
 		await _t("D27_T_I_THANKS")
+		# Konuşuldu: konuşma alanıyla birlikte sıranın sonuna girer
+		for n in extra.get_children():
+			if String(n.get_meta("interact_id", "")) == "isidore":
+				n.reparent(isidore)
+				(n as Node3D).position = Vector3(0, (n as Node3D).position.y, 0)
+		isidore.look_target = null
+		_kuyruk.append(_isi_sira)
+		_yerine(_isi_sira)
+		if _hepsi:
+			_bindir(0)
 
 
 ## Brigantinin kaptanı: Tolga'nın Bölüm 19'daki oyunu ve devriyeye gösterilen tezkireyi hatırlar. "Dönelim" denmişse
@@ -739,7 +1140,7 @@ func _brig_talk() -> void:
 	if GameState.flags.get("brig_tezkire", false):
 		soz.append(["SPK_BRIG", "D27_B_TEZKIRE"])
 	soz.append_array([["SPK_BRIG", "D27_B_RETURN" if back else "D27_B_FLEE"], ["SPK_TOLGA", "D27_T_B_RETURN" if back else "D27_T_B_FLEE"]])
-	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, brig, soz)
+	await Serbest.soyle(self, brig, soz)
 	if back:
 		_brig_stays = true
 		stayed += 1
@@ -759,7 +1160,7 @@ func _genoese_talk() -> void:
 	var found: bool = GameState.flags.get("toll_hidden", false)
 	var honest: bool = GameState.flags.get("toll_gift", "") == "refuse"
 	genoese.talking = false
-	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, genoese, [["SPK_GENOESE", "D27_GN_FOUND" if found else "D27_GN_MISSED"],
+	await Serbest.soyle(self, genoese, [["SPK_GENOESE", "D27_GN_FOUND" if found else "D27_GN_MISSED"],
 		["SPK_GENOESE", "D27_GN_STAY" if honest else "D27_GN_GO"],
 		["SPK_TOLGA", ("D27_T_GN_STAY" if found else "D27_T_GN_STAY_MISSED") if honest else "D27_T_GN_GO"]])
 	if honest:
