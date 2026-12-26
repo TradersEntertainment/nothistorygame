@@ -475,9 +475,15 @@ func _ajanlar_gelir() -> void:
 	for a in _agents:
 		if is_instance_valid(a):
 			a.look_target = store.cemil
-	if not GameState.autotest and hud.chain_busy():
-		_ajan_ac(0)                  # Cemil hâlâ "nerede"yi anlatıyor: ilk ajan beklemez, reyonlara dalar (parçalar ajansız toplanmasın)
-	await hud.soz_bitsin()           # Cemil'in "nerede" sözü bitsin
+	# Cemil'in "nerede" sözü biter bitmez selam verirler. Hikmet'in sıradaki "aldım" mırıltıları başlamadan düşer: ajanlar girince
+	# susar (hepsi beklenirken ilk ajan selamsız devriyeye çıkıp yakalıyor, giriş sözleri yakalanmanın üstüne biniyordu)
+	while hud.chain_busy():
+		if str(hud.simdiki.get("anahtar", "")).begins_with("D8_H_GOT_") and hud.satir_konum() < 0.4:
+			hud.zincir_birak()
+		await get_tree().process_frame
+		if phase != "store":
+			return
+	await hud.soz_bitsin()
 	if phase != "store":
 		return
 	# Bölüm 5: garajda minibüsün ışığına kaç kez yakalanıldı. Kapı çalındıysa (3+) ajanlar Hikmet'i tanır, gözleri
@@ -738,7 +744,8 @@ func _patrol(delta: float) -> void:
 			if _through_solid == 1:
 				printerr("AUTOTEST: ajan %d rafın/tezgâhın içinde: (%.2f, %.2f)" % [k, a.position.x, a.position.z])
 		# Görüş: mesafe, açı ve raflar
-		if not _busy and not GameState.autotest:
+		# Görmeleri "ışıklarına yakalanmayayım" sözüyle başlar: önce uyarı, sonra ceza
+		if not _busy and not GameState.autotest and _state[-1]["aktif"]:
 			var eye := a.global_position + Vector3(0, 1.5, 0)
 			var p := player.global_position
 			var dv := p - a.global_position
@@ -1567,12 +1574,8 @@ func _take_gun() -> void:
 	player.reach_grab(_wall_gun.to_global(Vector3(0, 0.38, 0)))
 	player.hand_gesture("reach")
 	await Handover.wait(self, 0.35)
-	var tw := create_tween()
-	tw.tween_property(_wall_gun, "global_position", player.global_position + Vector3(0, 1.25, 0) + (_wall_gun.global_position - player.global_position).normalized() * 0.6, 0.7 if not GameState.autotest else 0.05)
-	await tw.finished
-	player.release_grab()         # çifte elde: uzanan sol el çekilir
-	await _h("D8_H_GUN_2")
-	# Çifte Hikmet'in elinde kalır, makineye onunla biner: namlu sol yukarı çapraz, sağ el dipçiğin boynunda, sol el ön kundakta
+	player.release_grab()
+	# Duvardan doğruca iki eline geçer, söz çifte elindeyken söylenir (söz boyunca önünde ellerden kopuk duruyordu). Çifte Hikmet'in elinde kalır, makineye onunla biner: namlu sol yukarı çapraz, sağ el dipçiğin boynunda, sol el ön kundakta
 	var gt := _wall_gun.global_transform
 	player.hold_model(_wall_gun)
 	_wall_gun.global_transform = gt
@@ -1583,7 +1586,8 @@ func _take_gun() -> void:
 	var b := Basis(yon.cross(ust), yon, ust)
 	var el := Vector3(0.25, -0.29, -0.50)
 	player.iki_tut(el + yon * 0.27, yon, el, yon)
-	await _tasi(_wall_gun, Transform3D(b, el - b * Vector3(0, 0.39, 0.02)), 0.45)
+	await _tasi(_wall_gun, Transform3D(b, el - b * Vector3(0, 0.39, 0.02)), 0.6)
+	await _h("D8_H_GUN_2")
 	await _terlik_al(yon, el)
 	if GameState.autotest:
 		player.global_position = Garage.PLATFORM_POS + Vector3(0, 0.05, 2.0)

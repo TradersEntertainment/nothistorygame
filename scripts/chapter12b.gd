@@ -1016,8 +1016,10 @@ func _mesaleci_gelsin() -> void:
 
 
 ## Oyuncu meşaleyi yakana dek arada bir yine gösterir
+var _gosteriyor := false
 func _goster_tekrar() -> void:
-	while is_instance_valid(_mesaleci) and not (_torches[0].get_node("Flame") as Node3D).visible:
+	_gosteriyor = true
+	while _gosteriyor and is_instance_valid(_mesaleci):
 		_mesaleci.emote("point")
 		await get_tree().create_timer(4.5, false).timeout
 
@@ -1032,6 +1034,7 @@ func _mesale_elinde(on: bool) -> void:
 func _nobetciler_cekil() -> void:
 	if _mesaleci == null:
 		return
+	_mesale_elinde(true)                     # verdiği meşaleyi geri almıştır
 	city.emperor.look_target = _uc_nobet
 	city.emperor.emote("nod")
 	var x := SurHub.ic_yol_x()
@@ -1109,6 +1112,7 @@ func _kapi_tut(on: bool) -> void:
 	tw.tween_callback(func(): _kapi_nobet.rotation.y = PI)
 
 
+var _verecek := false
 func _light_torches_yourself(tek := false) -> void:
 	var left: Array[Node3D] = []
 	for t in _torches:
@@ -1118,11 +1122,11 @@ func _light_torches_yourself(tek := false) -> void:
 		return
 	var sure := 30.0 if tek else 90.0
 	var with_lighter := "lighter" in GameState.bag
-	var verecek := false                     # çakmaksız oyuncu nöbetçinin meşalesini alır (yanına gelince)
+	_verecek = false                         # çakmaksız oyuncu nöbetçinin meşalesini alır (yanına gelince)
 	if with_lighter:
 		_cakmak_ele()
 	elif _mesaleci != null and not (GameState.autotest and not GameState.pace):
-		verecek = true
+		_verecek = true
 	else:
 		player.show_prop("torch", 120.0)     # nöbetçinin bıraktığı yanan meşale (çakmak 10B'de harcandıysa)
 		if is_instance_valid(player._prop_item):
@@ -1139,6 +1143,8 @@ func _light_torches_yourself(tek := false) -> void:
 	# İlk iş tek meşale (sayaç 0/3 deyip birincide kesiliyordu), sonda kalanlar sayılır
 	var yazi := func() -> String: return tr("UI_OBJ12B_TORCH1") if tek else tr("UI_OBJ12B_TORCH2") % left.size()
 	var hedef_ := func() -> Vector3:
+		if _verecek:                         # önce elinde alev olan nöbetçi
+			return _mesaleci.global_position + Vector3(0, 2.0, 0)
 		var n: Node3D = _torches[0] if tek and left.has(_torches[0]) else _en_yakin(left)
 		return n.global_position + Vector3(0, 2.0, 0)
 	hud.set_objective(yazi.call(), hedef_.call())
@@ -1152,8 +1158,11 @@ func _light_torches_yourself(tek := false) -> void:
 			continue
 		t0 += get_process_delta_time()
 		var gp := player.global_position
-		if verecek and gp.distance_to(_mesaleci.global_position) < 2.1:
-			verecek = false
+		if _verecek and not tek and Engine.get_process_frames() % 15 == 0:
+			hud.set_objective(yazi.call(), hedef_.call())      # nöbetçi yürüyor: işaret onunla
+		if _verecek and gp.distance_to(_mesaleci.global_position) < 2.1:
+			_verecek = false
+			hud.set_objective(yazi.call(), hedef_.call())
 			_mesaleci.emote("nod")
 			_mesale_elinde(false)
 			player.show_prop("torch", 120.0)
@@ -1166,7 +1175,7 @@ func _light_torches_yourself(tek := false) -> void:
 		if GameState.autotest and near == null:
 			player.global_position = Vector3(YOL_X, gp.y, _en_yakin(left).global_position.z)
 			continue
-		if player._outfit_busy or verecek:
+		if player._outfit_busy or _verecek:
 			near = null                      # kendine dışarıdan bakarken E meşaleyi yakmaz
 		hud.set_prompt(tr("UI_PROMPT12B_TORCH") if near else "")
 		if near and (Input.is_action_just_pressed("interact") or GameState.autotest):
@@ -1185,6 +1194,13 @@ func _light_torches_yourself(tek := false) -> void:
 			player.frozen = false
 	hud.set_prompt("")
 	hud.marker_in_cinematic = false
+	_verecek = false
+	_gosteriyor = false
+	if with_lighter:
+		player.hold_default()
+	else:
+		player.hand_tuck = false
+		player.drop_prop()
 	if not (tek and yandi) and not left.is_empty():
 		# Süre doldu: nöbetçi yürür, kendisi yakar
 		hud.set_objective("")
@@ -1194,11 +1210,6 @@ func _light_torches_yourself(tek := false) -> void:
 		else:
 			_light_torches(_torches[0] if tek else null)
 	player.frozen = GameState.autotest and not GameState.pace
-	if with_lighter:
-		player.hold_default()
-	else:
-		player.hand_tuck = false
-		player.drop_prop()
 
 
 func _mesale_uzak(t: Node3D) -> float:
