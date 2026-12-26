@@ -1882,7 +1882,7 @@ func lore_page(id: String) -> void:
 	var vp := get_viewport().get_visible_rect().size
 	p.position = Vector2(vp.x - p.size.x - 24, vp.y * 0.62 - p.size.y)     # sağda: soldaki konuşanı örtüyordu
 	if get_children().any(func(c: Node) -> bool: return c is GunDrill):      # top başında sağda iş listesi var: kart hedefin altında, solda
-		p.position = Vector2(24, vp.y * 0.18)
+		p.position = Vector2(24, vp.y * 0.25)      # iki satırlık hedefin altı
 	p.modulate.a = 0.0
 	var tw := _tw()
 	tw.tween_property(p, "modulate:a", 1.0, 0.3)
