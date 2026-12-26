@@ -88,14 +88,14 @@ func _band_y(y: float) -> float:
 	return lerpf(lo, maxf(lo, hi), (y - _span.x) / (_span.y - _span.x))
 
 
-## Üst sınır: başlık çizgisi (66) ya da "Sırada:" satırı (92); alt sınır: alt bilgilerin ilk satırı.
+## Üst sınır: başlık çizgisi (66), kapak şeridi (88) ya da "Sırada:" satırı (92); alt sınır: alt bilgilerin ilk satırı.
 func _fit_band(has_next: bool) -> void:
 	_band = Vector2.ZERO
 	_span = Vector2(INF, -INF)
 	for n in nodes:
 		var cy: float = (n["pos"] as Vector2).y * size.y
 		_span = Vector2(minf(_span.x, cy), maxf(_span.y, cy))
-	var top := (104.0 if has_next else 78.0) + NODE_SIZE.y * 0.5
+	var top := (104.0 if has_next else (98.0 if strip != null else 78.0)) + NODE_SIZE.y * 0.5
 	var bottom := size.y - 118.0 - 30.0 - NODE_SIZE.y * 0.5
 	if bottom > top:
 		_band = Vector2(top, bottom)
