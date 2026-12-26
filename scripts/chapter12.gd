@@ -123,6 +123,7 @@ func _run() -> void:
 	player.face(hall.fatih.global_position + Vector3(0, 1.6, 0))
 	Audio.sfx("cloth", -10.0, 0.8)          # otağın perdesi aralanır
 	await hud.fade_to(0.0, 1.0)
+	await hall.huzura_yuru(player, hud)
 	await _walk_in(OtagHall.TOLGA_SPOT)
 	player.face(hall.fatih.global_position + Vector3(0, 1.7, 0))
 	if not tahtta:
@@ -236,13 +237,16 @@ func _audience() -> void:
 	match c:
 		0:
 			await _t("D12_T_WHO_A")
+			hall.divan_tepki("saskin")
 			GameState.flags["fatih_name"] = true
 			await _f("D12_F_WHO_A")
 		1:
 			await _t("D12_T_WHO_B")
+			hall.divan_tepki("fisilti")
 			await _f("D12_F_WHO_B")
 		_:
 			await _t("D12_T_WHO_C")
+			hall.divan_tepki("gul")
 			await _f("D12_F_WHO_C")
 			if not GameState.flags.get("ch12_idk", false):
 				GameState.flags["ch12_idk"] = true
@@ -262,6 +266,7 @@ func _audience() -> void:
 		var cp := 0 if not (v == "retry" and _tries == 0) else 2
 		var cc := await hud.choose(["UI_CH12_CANNON_A", "UI_CH12_CANNON_B", "UI_CH12_CANNON_C", "UI_CH12_CANNON_D"], 0.0, cp)
 		await _t("D12_T_CANNON_" + ["A", "B", "C", "D"][maxi(cc, 0)])
+		hall.divan_tepki(["onay", "saskin", "gul", "fisilti"][maxi(cc, 0)])
 		var fk: String = "D12_F_CANNON_" + ["A", "B", "C", "D"][maxi(cc, 0)]
 		if fk == "D12_F_CANNON_B" and not GameState.flags.get("cannon_taped", false):
 			fk += "_NOTAPE"              # "bandı gördüm" yalnız topa bant sarıldıysa
@@ -331,6 +336,7 @@ func _items(frank := false) -> int:
 		await _give_to_fatih(model, false, id, null, true, id in GameState.bag)  # Fatih'teyken el boş; dönünce yeniden elde
 		if not id in ["tape", "chickpeas", "thermos", "cologne"]:      # onlar Fatih'te kalır
 			_yaklas_sozu = {"cube": "D12_F_CUBE_2", "powerbank": "D12_F_POWERBANK_2", "selfie": "D12_F_SELFIE_2"}.get(id, "D12_F_ITEM_" + id.to_upper())
+		hall.divan_tepki("saskin" if n == 1 else "fisilti")
 		await _f("D12_F_ITEM_" + id.to_upper())
 		match id:
 			"phone":
@@ -439,9 +445,11 @@ func _letters() -> void:
 		if not GameState.flags.get("letter_opened", false):
 			Audio.sfx("paper_tear", -14.0, 1.4)   # Fatih mührü kırar (mühürlü mektubu açmadan okuyordu)
 		await _f("D12_F_LETTER_HEYET" if heyet else "D12_F_LETTER")
-		# "Onu gördün. Nasıl bir adam?": Tolga susar; Fatih bir an yüzüne bakar, cevabını almış gibi başını sallar
-		# (soru havada kalıp hemen başka konuya geçiliyordu)
-		await Handover.wait(self, 1.3)
+		# "Onu gördün. Nasıl bir adam?": cevabı oyuncu verir, Sultan bir an düşünür, başını sallar. Merakı da sonu da değiştirmez
+		await hud.choose(["UI_CH12_ADAM_A", "UI_CH12_ADAM_B", "UI_CH12_ADAM_C"], 0.0, 0)
+		player.hand_gesture("show")
+		hall.divan_tepki("fisilti")
+		await Handover.wait(self, 0.7)
 		await hall.fatih.emote("nod")
 		await Handover.wait(self, 0.4)
 		_add_merak(1)
@@ -450,6 +458,7 @@ func _letters() -> void:
 			var c := await hud.choose(["UI_CH12_CONFESS", "UI_CH12_HIDE"], 8.0, 0)
 			if c == 0:
 				await _t("D12_T_CONFESS")
+				hall.divan_tepki("saskin")
 				await _f("D12_F_CONFESS")
 				GameState.flags["honest_with_sultan"] = true
 				_add_merak(1)
@@ -457,6 +466,7 @@ func _letters() -> void:
 				pass                      # süre doldu: susmak itiraf da yalan da değil (yalan sayılıyordu)
 			else:
 				await _t("D12_T_HIDE")
+				hall.divan_tepki("fisilti")
 				await _f("D12_F_HIDE")
 				_add_merak(-1)
 		hall.fatih.release_item()
@@ -465,6 +475,7 @@ func _letters() -> void:
 ## ⏱ Kilit soru.
 func _key_question() -> void:
 	_key_asked += 1
+	hall.divan_bak(player)
 	await _f("D12_F_KEY")
 	if "book" in GameState.bag:
 		await _book_rummage()
@@ -485,6 +496,8 @@ func _key_question() -> void:
 	var ans: String = "a" if c < 0 else ids[c]
 	if c < 0:
 		await _f("D12_F_KEY_SILENT")
+	if c >= 0:
+		hall.divan_tepki({"a": "fisilti", "b": "saskin", "c": "gul"}.get(ans, "onay"))
 	match ans:
 		"a":
 			await _t("D12_T_KEY_A")

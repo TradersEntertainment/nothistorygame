@@ -186,8 +186,9 @@ func _build_stakes() -> void:
 	for i in STAKES:
 		var h := Node3D.new()
 		add_child(h)
-		var x := 2.5 + i * 4.2
-		h.global_position = Vector3(x, gy(x, 114.6 + O.z), 114.6 + O.z)
+		# Sepet sırasının hemen ardında, topun kalas döşemesinin iki yanında (ikisi döşemenin içinde kalıyordu)
+		var x: float = [-1.5, 2.5, 15.5, 19.5][i % 4]
+		h.global_position = Vector3(x, gy(x, 113.2 + O.z), 113.2 + O.z)
 		Props.cyl(h, 0.22, 0.04, Vector3(0, 0.02, 0), Color("3a2a1a"), Vector3.ZERO, 8)
 		Props.interactable(h, "hole_%d" % i, Vector3(1.2, 1.2, 1.2), Vector3(0, 0.5, 0))
 		_holes.append(h)
@@ -533,10 +534,12 @@ func _haul_phase() -> void:
 					_on_interact("roller_front")
 		elif Input.is_action_just_pressed("jump") and not player.frozen:
 			meter.press()
+		meter.bekle = need_roller      # kütük öne konana dek yeşil bölge söner
 		# Urban halatçı sırasının yanında yürür, davula göre bağırır
 		urban.global_position = urban.global_position.lerp(_urban_spot(), minf(1.0, dt * 3.0))
 		_rope_tick(dt)
 	meter.enabled = false
+	meter.bekle = false
 	meter.stroke.disconnect(_on_stroke)
 	meter.beat.disconnect(_on_beat)
 	player.frozen = true
@@ -611,6 +614,7 @@ func _heave(good: bool, perfect := false) -> void:
 	if to >= HAUL_FROM + _next_roller and to < HAUL_TO - 0.5:
 		_next_roller += _roller_every
 		need_roller = true
+		meter.say(tr("UI_HAUL_ROLLER_OUT"), Color("ffb45a"), 2.0)      # "+1.0 m" yazarken kütük çıkıyordu: ritmi bozmayan kızağı kaydırıyordu
 		tw.tween_callback(_roller_out)
 	_update_objective()
 
@@ -626,6 +630,7 @@ func _roller_out() -> void:
 	if _rollers.is_empty():
 		return
 	var r: Node3D = _rollers.pop_front()
+	hud.bark("SPK_URBAN", "D28O_U_ROLLER", 3.0, true)      # kütük çıkarken bağırır (çıktıktan sonra söylüyordu)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(r, "position:x", -5.4, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(r, "rotation:z", r.rotation.z + 9.0, 0.7)
@@ -642,7 +647,6 @@ func _roller_out() -> void:
 		Props.interactable(r, "roller_back", Vector3(1.0, 1.0, 3.2), Vector3.ZERO)     # kütüğün ekseni yerel z
 		_free_roller = r
 		Audio.sfx("land_thud", -10.0, 1.3)
-		hud.bark("SPK_URBAN", "D28O_U_ROLLER", 3.0)
 		_update_objective())
 
 
@@ -732,6 +736,11 @@ func _first_shot() -> void:
 		at = drill.last_impact
 	walls.impact(at)
 	Audio.sfx("explosion_big", -8.0)
+	# Topun önündeki siperlik tespit bitene dek açık kalır (kare alınırken inmiş oluyor, sur yerine kapak görünüyordu)
+	var siper := walls.far_gun.get_node_or_null("Screen") as Node3D if walls.far_gun else null
+	if siper:
+		siper.process_mode = Node.PROCESS_MODE_DISABLED      # inen tween bekler
+		siper.rotation.x = maxf(siper.rotation.x, deg_to_rad(78.0))
 	if hit:
 		_scar(at)
 	var dz := drill.last_impact.z
@@ -755,11 +764,19 @@ func _first_shot() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
+	var toz := 1.2
 	while not cam.done and t < (3.0 if GameState.autotest else 30.0):
 		await get_tree().process_frame
-		if not get_tree().paused:
-			t += get_process_delta_time()
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		toz -= get_process_delta_time()
+		if toz <= 0.0:      # toz bulutu kare çekilene dek durur (1,6 sn'de sönüyor, tespit edilecek bir şey kalmıyordu)
+			toz = 1.3
+			Vfx.dust(self, at + Vector3(randf_range(-0.8, 0.8), randf_range(0.0, 0.8), 0.2), 2.0)
 	cam.stop()
+	if siper:
+		siper.process_mode = Node.PROCESS_MODE_INHERIT
 	player.frozen = true
 	hud.set_objective("")
 	await hud.say("SPK_FATIH", "D28O_F_02")
@@ -771,7 +788,7 @@ func _first_shot() -> void:
 	if hit:
 		GameState.bump_stat("first_shot", 1, true)
 	_outcome = "28O.1" if slips == 0 else "28O.2"
-	Siege.record(28, _photo, "SIEGE_NOTE_28O_%s%s" % [_outcome.split(".")[1], "" if hit else "M"])      # ıska: gülle hendekte
+	Siege.record(28, _photo, "SIEGE_NOTE_28O_%s%s" % [_outcome.split(".")[1] + ("C" if slips > 1 else ""), "" if hit else "M"])      # ıska: gülle hendekte
 
 
 ## İlk atışın hedefi: dış surun gedik yeri (eski LandWalls.BREACH; yeni sağlam kipte gedik yok: SurSet çerçevesinin x 0'ı,
@@ -1670,7 +1687,8 @@ func _goad(sol: Soldier) -> void:
 ## Batarya zemini (yayma P4): siper dibinde kazık çukurlarının çamuru, kızak yolunda çamur ve ayak izi, gelinen yolda
 ## kızak ve toynak izi, kazık yığınının dibinde yonga. Her tür tek çoklu ağ. Eskiden düz petek taş levhaydı.
 func _build_ground() -> void:
-	Nature.ground_detail(self, Rect2(1.4, 113.7 + O.z, 15.4, 1.8), "mud", 2.4, 2801, _gyf)
+	for bx: float in [-2.6, 14.4]:
+		Nature.ground_detail(self, Rect2(bx, 112.6 + O.z, 6.2, 1.5), "mud", 2.4, 2801 + int(bx), _gyf)
 	Nature.ground_detail(self, Rect2(-24.0, HAUL_Z - 2.8, 52.0, 5.6), "mud", 0.5, 2802, _gyf)
 	Nature.ground_detail(self, Rect2(-24.0, HAUL_Z - 3.4, 52.0, 6.8), "footprint", 0.55, 2803, _gyf)
 	Nature.ground_detail(self, Rect2(16.4, 119.2 + O.z, 3.4, 2.6), "chips", 3.0, 2804, _gyf)

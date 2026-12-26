@@ -25,6 +25,7 @@ var fatih: Person
 var scribe: Person
 var page: Person
 var guards: Array = []
+var divan: Array[Person] = []      # iki yandaki vezirler ve ulema: huzurda söylenene tepki verirler (divan_tepki)
 var lights: Array = []
 var _t := 0.0
 
@@ -717,6 +718,7 @@ func _build_people() -> void:
 		var ba: Vector3 = (kd[1] as Vector3) - (kd[0] as Vector3)
 		v.rotation.y = atan2(ba.x, ba.z)
 		add_child(v)
+		divan.append(v)
 		if i == 5 and EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):      # defterdarın koltuğunda defteri
 			v.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
 				{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}))
@@ -727,6 +729,49 @@ func _build_people() -> void:
 		g.rotation.y = -side * PI * 0.5
 		add_child(g)
 		g.equip("spear")
+
+
+## Sultan'ın önüne oyuncu kendisi yürür: divan başını çevirir, o yaklaşırken fısıldaşır. Otağın içinde gezinebilir; TOLGA_SPOT
+## hizasına gelince durulur (eskiden perde açılınca kendiliğinden kürsüye yürütülüyordu). Otomatik testte beklemez
+func huzura_yuru(pl: Player, hud: Hud) -> void:
+	divan_bak(pl)
+	if GameState.autotest:
+		return
+	hud.set_objective(tr("UI_OBJ12_YURU"), to_global(TOLGA_SPOT + Vector3(0, 0.1, 0)), 1.0)
+	pl.frozen = false
+	var fisildadi := false
+	while is_inside_tree() and to_local(pl.global_position).z > TOLGA_SPOT.z + 0.45:
+		await get_tree().process_frame
+		if not fisildadi and to_local(pl.global_position).z < 4.6:
+			fisildadi = true
+			divan_tepki("fisilti")
+	pl.frozen = true
+	hud.set_objective("")
+
+
+## Divan gelene bakar (kim: null ise yine kendi işine döner)
+func divan_bak(kim: Node3D) -> void:
+	for v in divan:
+		if is_instance_valid(v):
+			v.look_target = kim
+
+
+## Huzurda söylenene divanın tepkisi: "fisilti", "saskin", "onay", "gul". Herkes aynı anda değil, birer ikişer
+const DIVAN_TEPKI := {"fisilti": ["whisper", "think", "whisper"], "saskin": ["surprise", "whisper", "think"], "onay": ["nod", "nod", "think"],
+	"gul": ["laugh", "nod", "whisper"]}
+var _divan_no := 0
+
+func divan_tepki(tur: String) -> void:
+	if GameState.autotest and not GameState.pace:
+		return
+	_divan_no += 1
+	var no := _divan_no
+	var liste: Array = DIVAN_TEPKI.get(tur, ["nod"])
+	for i in divan.size():
+		var v := divan[(i * 5 + no) % divan.size()]
+		get_tree().create_timer(0.15 + i * 0.32, false).timeout.connect(func():
+			if no == _divan_no and is_instance_valid(v) and not v.is_busy():
+				v.emote(liste[i % liste.size()]))
 
 
 ## İç oğlanı (yerel koordinatta) bir yere yürür; bacaklar tween hızından yürür, halıda yumuşak adım.

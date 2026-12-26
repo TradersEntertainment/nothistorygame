@@ -16,6 +16,8 @@ const SEG := 2.0
 const GOAL := 6
 const CANDLE := 14.0
 const START := Vector3(0.0, 0.0, 0.0)
+const DIG_TIME := 1.4        # Bölüm 21o'daki gibi: basılı tutarak kazılır
+const Moloz := preload("res://scripts/level/moloz.gd")
 
 var _pick: Node3D
 var player: Player
@@ -32,6 +34,13 @@ var grant: Person
 var _face: Node3D
 var _tunnel: Node3D
 var _lamp: OmniLight3D
+var _kazi := 0.0              # basılı tutulan kazının süresi
+var _uyardi := false          # "Tavan!" azarı bir kez; sonrakileri hedef yazısı taşır
+var _mum: Node3D              # kazı yüzünün yanında, hava bittikçe kısalan mum
+var _mum_govde: Node3D
+var _mum_alev: Node3D
+var _sondu := false
+var _kazmacilar: Array[Person] = []
 
 
 func _ready() -> void:
@@ -122,6 +131,7 @@ func _build() -> void:
 		_gizle(_face)
 		Lagim.yuz(_face)
 	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
+	_yuz_esyasi()
 	_face.position = Vector3(0, 0, -SEG - 0.2)
 	# Dragan: arkada, sepetle toprak taşıyor; yanında mum
 	dragan = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
@@ -158,6 +168,7 @@ func _build() -> void:
 		var d := Person.new({"coat": Color("7a6a58"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "skin": Color("d9a07a")})
 		d.position = ch + Vector3(sx, 0, -1.6)
 		add_child(d)
+		_kazmacilar.append(d)
 	var cl := OmniLight3D.new()
 	cl.position = ch + Vector3(0, 2.4, 0.2)
 	cl.light_color = Color("ffc070")
@@ -168,6 +179,62 @@ func _build() -> void:
 	else:
 		add_child(cl)
 	grant.visible = false
+
+
+## Kazı yüzüyle birlikte ilerleyenler: solda duvara dayalı destek kütükleri (E: tavanı destekle), sağ duvarda dinleme yeri,
+## yerde hava bittikçe kısalan mum. Üç iş menüden değil, yerinden yapılır
+func _yuz_esyasi() -> void:
+	var k := Node3D.new()
+	k.name = "Kutukler"
+	k.position = Vector3(-0.98, 0.0, 2.5)
+	_face.add_child(k)
+	for i in 4:
+		var z := -0.24 + i * 0.155
+		Lagim.kutuk(k, Vector3(0.2 + 0.03 * (i % 2), 0.0, z), Vector3(-0.1, 1.98 - 0.06 * ((i * 3) % 4), z + 0.03), 0.07 + 0.006 * (i % 3), Color("7d5c3a").darkened(0.07 * (i % 3)))
+	Props.interactable(k, "destek", Vector3(0.7, 2.0, 0.9), Vector3(0.0, 1.0, 0.0))
+	Props.interactable(_face, "dinle", Vector3(0.4, 1.5, 1.0), Vector3(1.1, 1.1, 1.5))
+	if not Lagim.acik():
+		return
+	_mum = Node3D.new()
+	_mum.position = Vector3(0.66, 0.02, 1.15)
+	_face.add_child(_mum)
+	var tabak: RefCounted = Lagim.Ofis.new()
+	tabak.torna(Transform3D(Basis(), Vector3.ZERO), [[0.0, 0.0], [0.055, 0.0], [0.058, 0.010], [0.018, 0.016], [0.0, 0.016]], Color("6a5a3a"), 16, "parlak")
+	tabak.kur(_mum)
+	_mum_govde = Node3D.new()
+	_mum_govde.position.y = 0.012
+	_mum.add_child(_mum_govde)
+	var g: RefCounted = Lagim.Ofis.new()
+	g.torna(Transform3D(Basis(), Vector3.ZERO), [[0.018, 0.0], [0.017, 0.2], [0.012, 0.206], [0.0, 0.2]], Color("efe4c4"), 12)
+	g.kur(_mum_govde)
+	_mum_alev = Node3D.new()
+	_mum.add_child(_mum_alev)
+	Lagim.alev(_mum_alev, Vector3.ZERO, 1.0, 1.1, 3.4)
+	_mum_boyu()
+
+
+func _mum_boyu() -> void:
+	if _mum_govde == null:
+		return
+	var p := clampf(_candle / CANDLE, 0.06, 1.0)
+	_mum_govde.scale.y = p
+	_mum_alev.position.y = 0.02 + 0.206 * p
+
+
+## Hava bitti: mum, kandiller, Tolga'nın ışığı söner; yalnız kuyudan sızan gün ışığı kalır
+func _sondur() -> void:
+	_sondu = true
+	Audio.sfx("cloth", -12.0, 1.6)
+	if _mum_alev:
+		_mum_alev.visible = false
+	for m: MeshInstance3D in _tunnel.find_children("*", "MeshInstance3D", true, false):
+		var mt := m.material_override as BaseMaterial3D
+		if mt and mt.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			m.visible = false
+	for l in get_tree().get_nodes_in_group("lagim_kandil"):
+		if _tunnel.is_ancestor_of(l):
+			var g: float = l.get_meta("guc", 1.0)
+			create_tween().tween_method(func(v: float) -> void: if is_instance_valid(l): l.set_meta("guc", v), g, g * 0.06, _d(0.7))
 
 
 ## Bir tünel bölümü: zemin, duvarlar, tavan; destekli ise ahşap çerçeve.
@@ -218,23 +285,26 @@ func _hammer_support(i: int) -> void:
 	var spot := _tunnel.global_transform * Vector3(0.75, 0.0, z)
 	await Stage.approach(dragan, spot, 0.0, 1.6)
 	Stage.face(dragan, _tunnel.global_transform * Vector3(1.05, 1.0, z))
+	dragan.give_tool("mallet", {"activity": "hammer"})      # dikmeyi boş elle çakıyordu
 	var s := _add_support(i)
 	s.scale = Vector3(1, 0.05, 1)
 	var tw := create_tween()
 	tw.tween_property(s, "scale", Vector3.ONE, 0.05 if Stage.fast() else 0.9).set_trans(Tween.TRANS_BACK)
 	for k in 2:
-		dragan.emote("swing")
 		await Handover.wait(self, 0.45)
 		Audio.sfx("kick_metal", -10.0, 0.7 + k * 0.1)
+		Vfx.dust(self, _tunnel.global_transform * Vector3(0.0, 2.2, z), 0.2)
 		await Handover.wait(self, 0.25)
+	dragan.set_activity("")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_kaz_basili(delta)
 	if Lagim.acik():
 		Lagim.titret(self)
 	if _lamp and player:
 		_lamp.global_position = player.global_position + Vector3(0.3, 1.5, -0.4)
-		_lamp.light_energy = 0.5 + 1.2 * clampf(_candle / CANDLE, 0.0, 1.0) + sin(Time.get_ticks_msec() * 0.02) * 0.08
+		_lamp.light_energy = 0.06 if _sondu else 0.5 + 1.2 * clampf(_candle / CANDLE, 0.0, 1.0) + sin(Time.get_ticks_msec() * 0.02) * 0.08
 
 
 # ================================================================ ana akış
@@ -248,14 +318,35 @@ func _run() -> void:
 	player.face(dragan.global_position + Vector3(0, 1.4, 0))
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
+	if not GameState.autotest:
+		dragan.give_tool("pickaxe", {"activity": "carry"})
 	await _dr("D10L_D_01")
 	await _t("D10L_T_02")
-	await _dr("D10L_D_03")
-	await _t("D10L_T_04")
-	await _dr("D10L_D_05")
-	_give_pick()          # Dragan'ın kazması Tolga'nın elinde (boş elle kazılıyordu)
-	phase = "free"
-	player.frozen = false
+	if GameState.autotest:
+		await _dr("D10L_D_03")
+		await _t("D10L_T_04")
+		await _dr("D10L_D_05")
+		phase = "free"
+		player.frozen = false
+	else:
+		# Dragan kazmayı uzatır, oyuncu alır; son söz yüze yürürken söylenir (yarım dakika kuyunun dibinde kilitliydi)
+		phase = "kazma"
+		var kn := Props.interactable(dragan, "kazma", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
+		hud.set_objective(tr("UI_OBJ10L_KAZMA"), dragan, 1.2)
+		player.frozen = false
+		while phase == "kazma":
+			await get_tree().process_frame
+		kn.queue_free()
+		hud.set_objective("")
+		hud.set_prompt("")
+		player.hand_gesture("reach")
+		dragan.set_activity("")
+		_give_pick()          # Dragan'ın kazması Tolga'nın elinde (boş elle kazılıyordu)
+		Audio.sfx("cloth", -14.0, 1.2)
+		phase = "free"
+		_update_objective()
+		hud.say_chain([["SPK_MINER", "D10L_D_03"], ["SPK_TOLGA", "D10L_T_04"], ["SPK_MINER", "D10L_D_05"]])
+		_dragan_gelir(_face.position.z + 2.8)
 	_update_objective()
 	if GameState.autotest:
 		await _auto()
@@ -267,30 +358,91 @@ func _run() -> void:
 
 
 func _update_objective() -> void:
-	hud.set_objective(tr("UI_OBJ10L") % [_progress * 2, GOAL * 2, int(ceil(_candle)), "⚠" if _unsupported >= 2 else ""])
-	hud.set_chase(tr("UI_CH10L_CANDLE"), 1.0 - _candle / CANDLE, true, false)    # mum göstergesi kovalamaca müziği çalmaz
+	var line := (tr("UI_OBJ10L") % [_progress * 2, GOAL * 2, int(ceil(_candle)), ""]).strip_edges()
+	var kritik := _unsupported >= 2
+	if kritik:
+		line += "\n" + tr("UI_OBJ10L_TAVAN")
+	var sec: Array = []
+	if not kritik and _unsupported > 0:
+		sec.append([_face.get_node("Kutukler"), tr("UI_CH10L_SUPPORT")])
+	if not _heard:
+		sec.append([_face.get_node("Interact_dinle"), tr("UI_CH10L_DINLE")])
+	hud.set_objective(line, _face.get_node("Kutukler") if kritik else _face, 1.1, sec, tr("UI_CH10L_SUPPORT") if kritik else tr("UI_CH10L_DIG"))
+	_mum_goster()
+	_mum_boyu()
 
 
-## Kazı yüzünde bir iş: kaz, destek koy ya da dinle.
-func _work(auto := -1) -> void:
+## Mum (hava) çubuğu: doluyken dolu, azaldıkça boşalır (ters doluyordu)
+func _mum_goster() -> void:
+	hud.set_chase(tr("UI_CH10L_CANDLE"), clampf(_candle / CANDLE, 0.0, 1.0), false, false)
+
+
+func _dragan_gelir(z: float) -> void:
+	# Dragan kazıyla birlikte ilerler, yüzün iki adım gerisinde duvar dibinde durur (yürürken önüne bakar)
+	dragan.look_target = null
+	if Stage.fast():
+		dragan.position = Vector3(0.8, 0, z)
+	else:
+		await Stage.approach(dragan, to_global(Vector3(0.8, 0, z)), 0.0, 1.5)
+	if is_instance_valid(dragan) and _outcome == "" and phase == "free":
+		dragan.look_target = player
+
+
+## Basılı tutarak kazı: her vuruşta kazma iner, kesek kopar; süre dolunca iki metre açılır
+func _kaz_basili(delta: float) -> void:
+	if phase != "free" or GameState.autotest or hud == null:
+		return
+	if not _busy and not player.frozen and not hud.chain_busy() and player.focus_id == "face" and Input.is_action_pressed("interact"):
+		var once := _kazi
+		_kazi += delta
+		player.shake(0.05)
+		if is_instance_valid(_pick):
+			_pick.rotation.x = 0.35 - 1.05 * absf(sin(_kazi * PI / 0.47))
+		if once == 0.0 or fmod(_kazi, 0.47) < fmod(once, 0.47):
+			Audio.sfx("pick_tap", -6.0, randf_range(0.85, 1.05))
+			Lagim.kesek(self, _face.global_position + Vector3(randf_range(-0.4, 0.4), randf_range(1.0, 1.6), 0.15), 4)
+			Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.18)
+		hud.set_chase(tr("UI_CH21O_DIG"), _kazi / DIG_TIME, false, false)
+		if _kazi >= DIG_TIME:
+			_kazi = 0.0
+			_pick_dur()
+			_work(0)
+	elif _kazi > 0.0:
+		_kazi = maxf(0.0, _kazi - delta * 1.5)
+		if _kazi <= 0.0:
+			_pick_dur()
+			if not _busy:
+				_mum_goster()
+
+
+func _pick_dur() -> void:
+	if is_instance_valid(_pick):
+		create_tween().tween_property(_pick, "rotation:x", 0.3, 0.2)
+
+
+## Kazı yüzünde bir iş: 0 kaz, 1 destek koy, 2 dinle. Oyuncu serbesttir, kısa sözler ayak üstü söylenir
+func _work(is_no: int) -> void:
 	if _busy or phase != "free":
 		return
 	_busy = true
-	player.frozen = true
 	hud.set_prompt("")
-	var keys := ["UI_CH10L_DIG", "UI_CH10L_SUPPORT", "UI_CH10L_LISTEN"]
-	var c := await hud.choose(keys, 0.0, maxi(auto, 0))
-	match c:
+	match is_no:
 		1:
 			if _unsupported == 0:
-				await _dr("D10L_D_SUPPORT_NO")
+				await _kisa("D10L_D_SUPPORT_NO")
 			else:
-				await _hammer_support(_progress)
 				_unsupported = 0
 				_candle -= 0.5
-				await _dr("D10L_D_SUPPORT" if "tape" in GameState.bag else "D10L_D_SUPPORT_PLAIN")   # bant çantada yoksa bant şakası yok
+				_update_objective()
+				if not Stage.fast():
+					Stage.hammer_swings(player, 3)      # öbür dikmeyi Tolga çakar
+				await _hammer_support(_progress)
+				await _kisa("D10L_D_SUPPORT" if "tape" in GameState.bag else "D10L_D_SUPPORT_PLAIN")   # bant çantada yoksa bant şakası yok
+				_dragan_gelir(_face.position.z + 2.8)
 		2:
+			player.frozen = true
 			_candle -= 0.5
+			player.face(_face.global_position + Vector3(1.25, 1.0, 1.5))
 			player.duck(0.8, 2.0)            # çömelir, kulağını toprağa dayar
 			player.hand_gesture("ear")
 			await _t("D10L_T_LISTEN")
@@ -312,36 +464,44 @@ func _work(auto := -1) -> void:
 	_busy = false
 
 
+## Dragan'ın iş başı sözü: oyuncu beklemeden sürdürür (testte sırayla)
+func _kisa(key: String) -> void:
+	if GameState.autotest:
+		await _dr(key)
+	else:
+		hud.bark("SPK_MINER", key, 5.0, true)
+		dragan.talking = true
+		get_tree().create_timer(2.6, false).timeout.connect(func(): dragan.talking = false)
+
+
 func _dig() -> void:
-	player.hand_gesture("reach")
-	_swing_pick()
-	for k in 3:
-		get_tree().create_timer(k * 0.18, false).timeout.connect(Audio.sfx.bind("pick_tap", -6.0, randf_range(0.85, 1.05)))
 	Audio.sfx("kick_metal", -8.0, 0.6)
 	player.shake(0.25)
-	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.3)
+	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.5)
 	if Lagim.acik():
 		Lagim.kesek(self, _face.global_position + Vector3(0, 1.3, 0.15))
-	await _wait(0.5)
 	_add_segment(_progress + 1, false)
 	_progress += 1
 	_unsupported += 1
 	_candle -= 1.5
-	_face.position.z = -(_progress + 1) * SEG - 0.2
-	# Dragan kazıyla birlikte ilerler, yüzün iki adım gerisinde duvar dibinde durur (yürürken önüne bakar)
-	dragan.face_toward(_face.global_position)
-	var dl = dragan.look_target
-	dragan.look_target = null
-	var dtw := create_tween()
-	dtw.tween_property(dragan, "position:z", _face.position.z + 2.8, _d(1.2))
-	dtw.tween_callback(func(): dragan.look_target = dl)
+	# Toprak geri çekilir (iki metre tek karede sıçrıyordu)
+	var fz := -(_progress + 1) * SEG - 0.2
+	if Stage.fast():
+		_face.position.z = fz
+	else:
+		var ft := create_tween()
+		ft.tween_property(_face, "position:z", fz, 0.8).set_trans(Tween.TRANS_SINE)
+		await ft.finished
 	if _unsupported >= 3:
 		await _collapse()
 		return
-	if _unsupported == 2:
-		await _dr("D10L_D_WARN")
-	elif _progress < GOAL:
-		await _dr("D10L_D_DIG_%d" % mini(_progress, 5))
+	if _progress < GOAL:
+		_dragan_gelir(fz + 2.8)
+		if _unsupported == 2 and not _uyardi:
+			_uyardi = true
+			await _kisa("D10L_D_WARN")
+		else:
+			await _kisa("D10L_D_DIG_%d" % mini(_progress, 5))
 	if _progress >= GOAL:
 		await _breakthrough()
 
@@ -350,7 +510,10 @@ func _dig() -> void:
 func _collapse() -> void:
 	player.shake(1.0)
 	Audio.sfx("cave_in", -2.0)          # tavan çöker (top sesi çalıyordu)
+	player.frozen = true
 	Vfx.dust(self, player.global_position + Vector3(0, 2.0, -1.6), 0.6)     # kameranın dibinde kocaman toz topları olmasın
+	player.face(player.global_position + Vector3(0, 1.4, 4.0))      # çöken yan: Dragan'ın ardında kapanan dönüş yolu
+	await _gocuk()
 	hud.set_objective("")       # çöküşten sonra "kaz" hedefi kalmıyordu
 	_drop_pick()
 	# Tam karartma yerine toz perdesi: kazılan delikten bir ışık hüzmesi ve eğilen Nihat görünür
@@ -372,6 +535,12 @@ func _collapse() -> void:
 		Audio.sfx("pick_tap", -8.0, 0.9 + k * 0.08)
 		Vfx.dust(self, hole + Vector3(0.0, 2.3, -1.2), 0.3)
 		await Handover.wait(self, 0.4)
+	player.face(hole + Vector3(0, 1.7, -1.2))
+	if Lagim.acik():
+		Lagim._huzme(self, hole + Vector3(0, 2.5, -1.2), 0.34, 0.72, 2.45, Color("ffe6b8"))
+		for k in 9:      # deliğin kırık ağzı
+			var a := TAU * k / 9.0
+			Lagim.topak(self, Vector3(0.24, 0.2, 0.24), hole + Vector3(cos(a) * 0.46, 2.42, -1.2 + sin(a) * 0.46), 0.3)
 	var tw := create_tween()
 	tw.tween_property(nihat_m, "position", hole + Vector3(0.0, 0.0, -1.2), 0.05 if Stage.fast() else 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
@@ -392,7 +561,45 @@ func _collapse() -> void:
 	_outcome = "10L.3"
 
 
+## Tavan iner: Dragan kuyu tarafına kaçar, arkasından toprak ve kesek iki yana ve dönüş yoluna dolar (tünel sapasağlam
+## duruyordu, Dragan da yanı başında dikiliyordu). Nihat'ın ineceği ön taraf boş kalır
+func _gocuk() -> void:
+	dragan.look_target = null
+	dragan.set_activity("")
+	var pz := player.global_position.z
+	if Stage.fast():
+		dragan.visible = false
+		return
+	Stage.approach(dragan, Vector3(0.5, 0, minf(pz + 7.0, 1.4)), 0.0, 3.4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1012
+	for k in 26:
+		var x := rng.randf_range(-1.1, 1.1)
+		var z := pz + (rng.randf_range(2.0, 3.6) if k < 19 else rng.randf_range(-0.2, 1.6))
+		if k >= 19:
+			x = signf(x) * rng.randf_range(0.85, 1.15)
+		var c := Lagim.topak(self, Vector3(rng.randf_range(0.35, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.35, 0.8)), Vector3(x, 2.5, z), rng.randf_range(0.0, 0.3))
+		var son := Vector3(x, rng.randf_range(0.1, 1.9) if k < 19 else 0.12, z)
+		var ct := create_tween().set_parallel()
+		ct.tween_property(c, "global_position", son, rng.randf_range(0.3, 0.75)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD).set_delay(rng.randf_range(0.0, 0.5))
+		ct.tween_property(c, "rotation_degrees", Vector3(rng.randf_range(-50, 50), rng.randf_range(-90, 90), rng.randf_range(-50, 50)), 0.8)
+	for k in 3:
+		Vfx.dust(self, Vector3(rng.randf_range(-0.7, 0.7), 1.3, pz + 2.4 + k * 0.5), 1.0)
+	await get_tree().create_timer(0.6, false).timeout
+	var d := Moloz.dolgu(self, Vector3(0, 0, pz + 2.9), 1.5, 1.7, Color("866545"), 40, 12)
+	d.scale = Vector3(1, 0.05, 1)
+	create_tween().tween_property(d, "scale", Vector3.ONE, 0.5)
+	Audio.sfx("land_thud", -3.0, 0.6)
+	player.shake(0.6)
+	await get_tree().create_timer(1.1, false).timeout
+	dragan.visible = false
+
+
 func _candle_out() -> void:
+	player.frozen = true
+	_sondur()
+	hud.set_objective("")
+	hud.set_chase("", 0.0)
 	await _t("D10L_T_CANDLE")
 	await _dr("D10L_D_CANDLE")
 	_outcome = "10L.2"
@@ -401,7 +608,14 @@ func _candle_out() -> void:
 ## Tünel, karşı lağıma açılır.
 func _breakthrough() -> void:
 	GameState.bump_stat("tunnel_met", 1, true)      # "Yeraltı Diplomasisi": karşı kazıcıyla gerçekten karşılaştı
+	player.frozen = true
 	player.shake(0.6)
+	Audio.sfx("cave_in", -8.0, 1.3)
+	if not Stage.fast():      # yıkılan duvarın topakları ayak dibine dökülür
+		for k in 12:
+			var c := Lagim.topak(self, Vector3(randf_range(0.2, 0.42), randf_range(0.15, 0.3), randf_range(0.2, 0.4)), _face.global_position + Vector3(randf_range(-0.9, 0.9), randf_range(0.4, 2.0), 0.1), randf() * 0.25)
+			var ct := create_tween().set_parallel()
+			ct.tween_property(c, "global_position", Vector3(signf(c.global_position.x) * randf_range(0.55, 1.1), 0.08, _face.global_position.z + randf_range(-0.3, 1.2)), randf_range(0.35, 0.6)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, -0.6), 0.5)      # toz duvarın ötesinde (kamerayı kapatıyordu)
 	_drop_pick()
 	_face.visible = false
@@ -440,6 +654,7 @@ func _breakthrough() -> void:
 			await _t("D10L_T_LEBLEBI")
 			var bag := Handover.item_model("chickpeas")
 			bag.scale = Vector3.ONE * 0.4                # küçük torba: Grant'in yüzünü kapatıyordu
+			await Stage.approach(grant, player.global_position, 1.6, 1.4)      # elden ele (torba 3 m havada uçuyordu)
 			await Handover.pass_to(self, player, grant, bag)
 			await _g("D10L_G_LEBLEBI")
 			GameState.flags["leblebi_given"] = true
@@ -461,13 +676,43 @@ func _truce() -> void:
 	# Sofra Tolga'nın önünde; Dragan ve Grant iki yanında, ikisi de kadrajda (ayak dibindeydi, Dragan arkada kalıyordu)
 	# Dragan arkadan, Tolga'nın yanından dolaşarak sofraya gelir (tek karede öne sıçrıyordu)
 	dragan.visible = true
-	await Stage.approach(dragan, dragan.get_parent().to_global(Vector3(1.3, 0, -SEG * GOAL - 2.3)), 0.0, 1.6)
+	dragan.look_target = null
+	dragan.give_tool("pickaxe", {"activity": "carry"})      # "(kazmasını indirir)"
+	# Herkes sofranın başına gelir: Grant karşıya, kazmacıları bir adım arkasına (dördü de 3 m ötede ayakta duruyordu)
+	var oz := -SEG * GOAL
+	Stage.approach(grant, Vector3(-1.0, 0, oz - 2.5), 0.0, 1.3)
+	for i in _kazmacilar.size():
+		Stage.approach(_kazmacilar[i], Vector3([-0.35, 0.75][i % 2], 0, oz - 3.3), 0.0, 1.2)
+	await Stage.approach(dragan, dragan.get_parent().to_global(Vector3(1.3, 0, oz - 2.3)), 0.0, 1.6)
+	await Stage.settle(grant)
 	dragan.look_target = grant
 	grant.look_target = dragan
+	for p in _kazmacilar:
+		p.look_target = dragan
 	_spread()
-	player.face(Vector3(0, 0.6, -SEG * GOAL - 1.5))
+	player.face(Vector3(0, 0.6, oz - 1.5))
 	await _dr("D10L_D_TRUCE_LEB" if GameState.flags.get("tunnel_leblebi", false) else "D10L_D_TRUCE")      # ekmek sorusu yalnız poliçe yolunda
+	dragan.set_activity("sit_ground")
+	Audio.sfx("cloth", -12.0, 0.9)
 	await _g("D10L_G_TRUCE")
+	grant.set_activity("sit_ground")
+	_kazmacilar[0].set_activity("sit_ground")
+	if not GameState.autotest:
+		# Oyuncu da sofraya oturur: bir parça ekmek alır
+		phase = "sofra"
+		Props.interactable(self, "ekmek", Vector3(1.3, 0.7, 1.1), Vector3(0, 0.3, oz - 1.5))
+		hud.set_objective(tr("UI_OBJ10L_EKMEK"), Vector3(-0.25, 0.1, oz - 1.4), 0.3)
+		player.frozen = false
+		while phase == "sofra":
+			await get_tree().process_frame
+		player.frozen = true
+		hud.set_objective("")
+		hud.set_prompt("")
+		player.hand_gesture("reach")
+		await _wait(0.5)
+		player.duck(0.75, 9.0)
+		player.face(Vector3(0, 0.9, oz - 2.6))
+	_top_gurler()
 	await _t("D10L_T_TRUCE")
 	await hud.fade_to(1.0, 1.0)
 	await hud.card([[tr("UI_CH10L_TRUCE"), 28, Color("f2e6c9")], [tr("UI_CH10L_TRUCE_SUB"), 18, Color(1, 1, 1, 0.8)]], 3.0)
@@ -478,6 +723,15 @@ func _truce() -> void:
 	GameState.flags["world10"] = "W13"
 	GameState.paradox += 15
 	_outcome = "10L.1"
+
+
+## Yukarıda toplar: boğuk gürleme, tavandan ince toprak
+func _top_gurler() -> void:
+	for k in 3:
+		await _wait(0.6 if k == 0 else 1.7)
+		Audio.sfx("cannon", -20.0, 0.42 + k * 0.03)
+		player.shake(0.12)
+		Vfx.dust(self, Vector3(-0.8 + k * 0.8, 2.3, -SEG * GOAL - 2.0), 0.22)
 
 
 ## Kazma: Dragan'ın verdiği, Tolga'nın sağ elinde; kazınca savrulur.
@@ -494,15 +748,6 @@ func _give_pick() -> void:
 	_pick.rotation = Vector3(0.3, 0, -0.35)
 
 
-func _swing_pick() -> void:
-	if not is_instance_valid(_pick):
-		return
-	var tw := create_tween()
-	tw.tween_property(_pick, "rotation:x", -0.7, 0.12).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_pick, "rotation:x", 0.9, 0.16).set_ease(Tween.EASE_IN)
-	tw.tween_property(_pick, "rotation:x", 0.3, 0.25)
-
-
 func _drop_pick() -> void:
 	if is_instance_valid(_pick):
 		_pick.queue_free()
@@ -512,7 +757,14 @@ func _drop_pick() -> void:
 func _spread() -> void:
 	var at := Vector3(0.0, 0.02, -SEG * GOAL - 1.5)
 	if Lagim.acik():
-		Lagim.sofra(self, at)
+		var k := Node3D.new()
+		k.position = at
+		add_child(k)
+		Lagim.sofra(k, Vector3.ZERO)
+		if not Stage.fast():      # bez yayılır (sofra tek karede beliriyordu)
+			Audio.sfx("cloth", -8.0, 0.8)
+			k.scale = Vector3(0.1, 1.0, 0.1)
+			create_tween().tween_property(k, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		return
 	Props.box(self, Vector3(1.1, 0.01, 0.8), at, Color("c8b48a"))
 	Props.cyl(self, 0.12, 0.08, at + Vector3(-0.3, 0.05, 0.1), Color("c89048"), Vector3(0, 0, 90), 10)
@@ -591,12 +843,30 @@ func _make_chart() -> Flowchart:
 # ================================================================ etkileşim
 
 func _on_focus(id: String) -> void:
-	hud.set_prompt(tr("UI_PROMPT10L_FACE") if (id == "face" and phase == "free" and not _busy) else "")
+	var p := ""
+	match phase:
+		"kazma":
+			if id == "kazma":
+				p = tr("UI_PROMPT10L_KAZMA")
+		"sofra":
+			if id == "ekmek":
+				p = tr("UI_PROMPT10L_EKMEK")
+		"free":
+			if not _busy:
+				match id:
+					"face": p = tr("UI_PROMPT21O_DIG")
+					"destek": p = "[E] " + tr("UI_CH10L_SUPPORT").trim_prefix("🪵 ")
+					"dinle": p = "[E] " + tr("UI_CH10L_LISTEN").trim_prefix("👂 ")
+	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
-	if id == "face":
-		await _work()
+	if phase in ["kazma", "sofra"]:
+		if id in ["kazma", "ekmek"]:
+			phase = "al"
+		return
+	if phase == "free" and not _busy and not hud.chain_busy() and id in ["destek", "dinle"]:
+		await _work(1 if id == "destek" else 2)
 		_on_focus(player.focus_id)
 
 

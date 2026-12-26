@@ -13,6 +13,7 @@ const PERIOD := 1.5
 const WIN_A := 0.72
 const WIN_B := 0.9
 
+var bekle := false      # şimdi basılmaz (28o: kütük öne konmadı): yeşil bölge söner
 var phase := 0.0
 var noise := 0.0
 var streak := 0
@@ -118,7 +119,7 @@ func _draw() -> void:
 	G.oluk(self, r)
 	# Pencere ibre yaklaştıkça ışır; içindeyken en parlak
 	var yakin := clampf((phase - WIN_A + 0.3) / 0.3, 0.0, 1.0) if phase <= WIN_B else 0.0
-	G.bolge(self, r, WIN_A, WIN_B, G.YESIL, maxf(yakin * yakin * (0.35 if _pressed_this else 0.85), _flash if _flash_good else 0.0))
+	G.bolge(self, r, WIN_A, WIN_B, Color("6b655a") if bekle else G.YESIL, 0.0 if bekle else maxf(yakin * yakin * (0.35 if _pressed_this else 0.85), _flash if _flash_good else 0.0))
 	var renk := G.YESIL.lightened(0.35) if _flash_good else Color("ff6a4a")
 	G.ibre(self, r, r.position.x + r.size.x * phase, G.KREM.lerp(renk, _flash), _flash * 0.8)
 	# Basışın yeri bir an işaretli kalır (erken mi geç mi görülsün)

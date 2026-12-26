@@ -86,6 +86,17 @@ var _got_permit := false     # Theodoros mühürledi (martı henüz kapmadı)
 var _chase := false
 var _lured := false
 var _chase_left := 0.0
+## 6a: otağ yolunun nöbeti. Yol açılmadan yaklaşanı iki yeniçeri mızraklarıyla durdurur (yanından dolaşanı devriye çevirir);
+## yol açılınca oyuncu otağa KENDİSİ yürür (eskiden kararıp yolun ortasına konuyordu, tepsiyi taşıdığı hiç yoktu).
+const YerKurali := preload("res://scripts/acikdunya/yer_kurali.gd")
+const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
+const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
+const Pesinden := preload("res://scripts/npc/pesinden.gd")
+const NOBET_Z := -31.6
+const VARIS_Z := -44.5        # sancaklı yolun yarısı: buradan sonrası Bölüm 9-10'un otağ kapısı
+var kapi: Node3D
+var kural: Node
+var _yoldas: RefCounted       # Lütfi (B): Tolga'nın yanında otağa yürür
 
 
 func _ready() -> void:
@@ -116,6 +127,7 @@ func _ready() -> void:
 		add_child(day)
 		day.meydan_doldur()
 		day.goat.chase = player
+		_yol_nobeti()
 	else:
 		city = ByzCity.new()
 		city.with_cell = true         # zindan hücresi (6b.3 ve 4b.3)
@@ -169,6 +181,8 @@ func _process(_delta: float) -> void:
 	if branch == "6b":
 		_process_roof()
 		_process_space()
+	elif _yoldas != null:
+		_lutfi_yuru(_delta)
 	hud.fez.motion = player.horizontal_speed() * 0.6
 	if phase == "free" and not _busy and Input.is_action_just_pressed("fez"):
 		var on: bool = not GameState.flags.get("fez", true)
@@ -228,6 +242,123 @@ func _run_6a() -> void:
 		await get_tree().process_frame
 	while _busy:
 		await get_tree().process_frame
+	await _otag_yolu()
+
+
+## Otağ yolunun başındaki iki yeniçeri ve otağın çevresindeki yer kuralı
+func _yol_nobeti() -> void:
+	kapi = KapiNobeti.kur(day, player, {"yer": Vector3(0, 0, NOBET_Z), "yon": Vector3.BACK, "ara": 1.5})
+	kapi.soz = _nobet_soz
+	var y2 := [Yer.IZIN, Yer.IZIN]
+	kural = YerKurali.kur(self, player, hud, {"taraf": "", "donem": "kusatma", "bolgeler": [Yer.yap("otag", "otag",
+		func(p: Vector3) -> bool: return p.z < NOBET_Z - 0.6 and p.z > -88.0 and absf(p.x) < 40.0, 90,
+		{"cikis": Vector3(0, 0, NOBET_Z + 7.0), "kural": {"sahip": "O", "O": y2, "B": y2, "": y2, "kagit": [], "kilik": false}})]})
+
+
+## Yol kapalıyken durdurulan Tolga'ya nöbetçinin sözü: önce "Dur!", sonra nereye gitmesi gerektiği (fesliye Tercüman'ın çadırı)
+func _nobet_soz(kez: int, kim: Person) -> void:
+	if phase == "yol":
+		return
+	kim.emote("point")
+	var fesli: bool = GameState.flags.get("fez", true)
+	var k := "CL_BARK_J_HALT"
+	if kez == 2:
+		k = "DST_JAN_FEZ_1" if fesli else "DST_WARN_O_2"
+	elif kez > 2:
+		k = "DST_JAN_AGAIN_1"
+	hud.bark("SPK_JANISSARY", k, 4.0, true)
+
+
+## Yol açıldı: Tolga otağa kendisi yürür. Mutfaktan tepsiyle, topçudan çırak olarak gidene mızraklar önce çaprazlanır, sonra kalkar;
+## Lütfi'yle gelende tercüman konuşur; kaftanlıyı kimse durdurmaz ("otağ yolunda kimse durdurmuyor").
+func _otag_yolu() -> void:
+	var route: String = GameState.flags.get("route", "A")
+	phase = "yol"
+	kural.gorev_izni(["otag"])
+	match route:
+		"A":
+			day.kadri.look_target = player
+			day.kadri.emote("point")
+		"B":
+			_yoldas = Pesinden.new(day.lutfi, 0.26)
+			_yoldas.yakin_hiz = 2.6
+			_yoldas.uzak_hiz = 5.4
+			day.lutfi.look_target = null
+		"C":
+			day.urban.emote("wave")
+		"Y":
+			kapi.ac(false)
+	hud.set_objective(tr("UI_OBJ6A_OTAG"), Vector3(0, 2.6, CampDay.OTAG_POS.z + 9.0))
+	player.frozen = false
+	if GameState.autotest:
+		_auto_yol()
+	var selam := false
+	var bekle := -1.0
+	while true:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var d := player.global_position.z - NOBET_Z
+		if route == "Y" and not selam and d < 7.0:
+			selam = true
+			for g: Person in kapi.kisiler:
+				g.emote("bow")
+		elif not kapi.acik and kapi.kez > 0 and d < kapi.dur_m:
+			# Mızraklar çaprazlandı: nöbetçi bakar, tanır, yol verir
+			if bekle < 0.0:
+				bekle = 1.5
+				if route == "B" and day.lutfi.global_position.distance_to(player.global_position) < 6.0:
+					day.lutfi.face_toward((kapi.kisiler[1] as Person).global_position)
+					day.lutfi.emote("point")
+				elif route != "B":
+					kapi.kisiler[0].emote("nod")
+			bekle -= get_process_delta_time()
+			if bekle <= 0.0:
+				kapi.ac()
+		if player.global_position.z < NOBET_Z - 1.5:
+			break
+	var road_key := "D6A_T_ROAD_" + route
+	# Leblebi verilmediyse (çakmakla ya da mutfak yoluyla) tepsi leblebi değildir
+	if route == "A" and not GameState.flags.get("leblebi_given", false):
+		road_key = "D6A_T_ROAD_A_FIRE"
+	elif route == "Y" and not GameState.flags.get("fez", true) and tr("D6A_T_ROAD_Y_NOFEZ") != "D6A_T_ROAD_Y_NOFEZ":
+		road_key = "D6A_T_ROAD_Y_NOFEZ"
+	await hud.say_chain([["SPK_TOLGA", road_key]])      # yürürken düşünür: söz oyuncuyu durdurmaz
+	while player.global_position.z > VARIS_Z and not _instant():
+		await get_tree().process_frame
+	phase = "done"
+
+
+## Bot gerçek yoldan geçer: nöbetçinin önü, mızraklar kalkınca yolun içi
+func _auto_yol() -> void:
+	player.global_position = Vector3(0.0, 0.05, NOBET_Z + 3.4)
+	player.face(CampDay.OTAG_POS + Vector3(0, 3.0, 0))
+	var t := 0.0
+	while not kapi.acik and t < 12.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if not kapi.acik:
+		printerr("AUTOTEST: otağ yolunun nöbeti yol vermedi")
+	player.global_position = Vector3(0.0, 0.05, NOBET_Z - 3.0)
+
+
+## Lütfi oyuncunun sağ önünde yürür (Pesinden: zemine basar, çadırların içinden geçmez); durunca ona döner
+func _lutfi_yuru(delta: float) -> void:
+	if get_tree().paused or not is_instance_valid(day.lutfi) or phase == "done":
+		return
+	var l := day.lutfi
+	var once := l.global_position
+	var b := player.global_transform.basis
+	var on := Vector3(-b.z.x, 0, -b.z.z).normalized()
+	var hedef := player.global_position + Vector3(b.x.x, 0, b.x.z).normalized() * 1.15 + on * 0.9
+	_yoldas.adim(delta, player, hedef, 0.55)
+	var y := l.global_position - once
+	y.y = 0.0
+	if y.length() > 0.2 * delta:
+		l.rotation.y = lerp_angle(l.rotation.y, atan2(y.x, y.z), clampf(delta * 7.0, 0.0, 1.0))
+	elif not l.is_busy():
+		var o := player.global_position - l.global_position
+		l.rotation.y = lerp_angle(l.rotation.y, atan2(o.x, o.z), clampf(delta * 3.0, 0.0, 1.0))
 
 
 ## Hikmet'in telsiz çağrısı (Bölüm 5'te frekans bulunduysa). ⏱ cevap ver / verme.
@@ -566,6 +697,7 @@ func _try_complete(npc: String) -> bool:
 					return false
 				await _say("SPK_KADRI", _kadri_done_key())
 				# "Önlüğü giy, tepsiyi al": önlük elden geçer, tepsi Tolga'nın elinde otağ yoluna gider
+				day.kadri.set_activity("")      # satırı tezgâha bırakır: önlüğü ve tepsiyi satırla birlikte uzatıyordu
 				await _take_from(day.kadri, _apron_model(), "apron")
 				await _carry_tray()
 				await _complete("A")
@@ -701,33 +833,14 @@ func _candarli() -> void:
 	_busy = false
 
 
-## Yol tamamlandı: otağ yoluna yürüyüş.
+## Yol tamamlandı: gerisini oyuncu yürür (_otag_yolu).
 func _complete(route: String) -> void:
 	if _outcome != "":
 		return
 	_outcome = {"A": "6a.1", "B": "6a.2", "C": "6a.3", "Y": "6a.4"}[route]
 	GameState.flags["route"] = route
-	phase = "done"
-	player.frozen = true
+	phase = "yol"
 	hud.set_objective("")
-	await hud.fade_to(1.0, 0.8)
-	var road := Vector3(0.6, 0.05, CampDay.ROAD_Z - 4.0)
-	road.y = 0.05
-	player.global_position = road
-	player.face(CampDay.OTAG_POS + Vector3(0, 6.0, 0))
-	if route == "B":
-		# "Yanımda Lütfi": tercüman yolda Tolga'nın önünde sağda yürür gibi durur (30 m geride, çadırında kalıyordu)
-		var yer := road + Vector3(1.2, -0.05, -1.6)
-		day.lutfi.discount_move(yer - day.lutfi.global_position)
-		day.lutfi.global_position = yer
-		day.lutfi.rotation.y = atan2(road.x - yer.x, road.z - yer.z)
-		day.lutfi.look_target = player
-	await hud.fade_to(0.0, 0.8)
-	var road_key := "D6A_T_ROAD_" + route
-	# Leblebi verilmediyse (çakmakla ya da mutfak yoluyla) tepsi leblebi değildir
-	if route == "A" and not GameState.flags.get("leblebi_given", false):
-		road_key = "D6A_T_ROAD_A_FIRE"
-	await _t(road_key)
 
 
 ## Bot konuşulacak kişinin önüne konur: önce yüzünün baktığı yön, olmazsa oyuncudan yana ya da yanları; aradaki

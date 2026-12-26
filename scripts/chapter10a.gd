@@ -244,6 +244,7 @@ func _build_archive() -> void:
 		var d := Props.box(a, Vector3(0.55, 0.06, 0.4), TABLE + Vector3(-0.5, 0.94 + i * 0.07, -0.1), SHELF_COLORS[DOCS[i]].lightened(0.25))
 		_pile.append(d)
 	Props.interactable(a, "table", Vector3(3.2, 1.2, 1.8), TABLE + Vector3(0, 0.8, 0))
+	Props.interactable(a, "form", Vector3(0.7, 1.9, 1.5), FORM_AT + Vector3(0.25, -0.25, 0))
 	# Form Z-1: çerçeveli, duvarda (Büro'nun odasındakinin aslı)
 	Props.box(a, Vector3(0.08, 1.5, 1.1), FORM_AT, Color("c8a040"))
 	if ResourceLoader.exists("res://assets/art/posters/form_z1.svg"):
@@ -394,6 +395,7 @@ func _place(shelf: String) -> void:
 	var want: String = DOCS[_doc]
 	if shelf != want:
 		_mistakes += 1
+		_yanlis_raf()
 		hud.bark("SPK_THEODOROS", "D10A_TH_WRONG_%d" % mini(_mistakes, 3), 3.0)
 		return
 	var p: Vector3 = SHELVES[shelf]
@@ -425,6 +427,20 @@ func _place(shelf: String) -> void:
 		await _t("D10A_T_DONE")
 		phase = "sorted"
 		_busy = false
+
+
+## Yanlış raf: dosya rafa uzanır, geri çekilir (Theodoros'un sözü konuşma sürerken gecikebiliyor, hiçbir şey olmamış gibiydi)
+func _yanlis_raf() -> void:
+	Audio.sfx("wood_creak", -14.0, 1.7)
+	if not is_instance_valid(_held_doc) or GameState.autotest:
+		return
+	var d := _held_doc
+	var p0 := Vector3(0.14, -0.28, -0.45)
+	var tw := d.create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(d, "position", p0 + Vector3(-0.1, 0.12, -0.28), 0.16)
+	tw.tween_property(d, "position", p0 + Vector3(-0.06, 0.1, -0.22), 0.07)
+	tw.tween_property(d, "position", p0 + Vector3(-0.1, 0.12, -0.28), 0.07)
+	tw.tween_property(d, "position", p0, 0.24)
 
 
 func _auto_sort() -> void:
@@ -480,20 +496,37 @@ func _nihat_arrives() -> void:
 	await _n("D10A_N_01")
 	# Tolga Nihat'ı ilk kez görüyor (Bölüm 7'de onu yalnız uzaktan izledi): önce adını öğrenir
 	await _t("D10A_T_N_02_NEW")
-	await Stage.approach(nihat, player.global_position, 2.0)      # tanışma 6.6 m öteden olmasın: Tolga'nın yanına gelir
-	await _n("D10A_N_INTRO")
+	if Stage.fast():
+		await Stage.approach(nihat, player.global_position, 2.0)
+		await _n("D10A_N_INTRO")
+	else:
+		Stage.approach(nihat, player.global_position, 2.0)      # tanışma 6.6 m öteden olmasın: konuşarak Tolga'nın yanına gelir (6 sn susup yürüyordu)
+		await _n("D10A_N_INTRO")
+		await Stage.settle(nihat)
 	await _n("D10A_N_03")
 	# Yürürken gittiği yere bakar (Tolga'ya bakarak yan yana kayıyordu)
 	nihat.look_target = null
 	nihat.face_toward(FORM_AT * Vector3(1, 0, 1) + Vector3(1.4, 0, 0.6))
 	var tw := create_tween()
 	tw.tween_property(nihat, "position", FORM_AT * Vector3(1, 0, 1) + Vector3(1.4, 0, 0.6), _d(2.0))
-	await tw.finished
-	nihat.face_toward(FORM_AT)
-	player.face(FORM_AT)
-	await _n("D10A_N_FORM_1")
-	await _wait(1.0)
-	await _n("D10A_N_FORM_2")
+	if GameState.autotest:
+		await tw.finished
+		nihat.face_toward(FORM_AT)
+		player.face(FORM_AT)
+		await _n("D10A_N_FORM_1")
+		await _n("D10A_N_FORM_2")
+	else:
+		# Oyuncu serbest: Nihat'ın donup kaldığı çerçeveye kendisi gidip bakar (son dosyadan imzaya iki dakika kıpırdayamıyordu)
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ10A_FORM"), FORM_AT, 0.0)
+		await tw.finished
+		nihat.face_toward(FORM_AT)
+		phase = "form"
+		hud.say_chain([["SPK_NIHAT", "D10A_N_FORM_1"], ["SPK_NIHAT", "D10A_N_FORM_2"]])
+		while phase == "form" or hud.chain_busy():
+			await get_tree().process_frame
+		hud.set_objective("")
+		player.frozen = true
 	nihat.look_target = player
 	# Soru doğrudan Tolga'ya: Tolga çerçevenin önündeki Nihat'ın yanına gider (7.7 m öteden soruluyordu)
 	await Stage.walk_player(player, nihat.global_position, 2.2, nihat.global_position + Vector3(0, 1.5, 0), 4.0)
@@ -517,16 +550,26 @@ func _otag() -> void:
 	hall.position = OTAG_OFFSET
 	add_child(hall)
 	# Nihat Tolga'nın önünde, sağda: Fatih'le birlikte kadrajda (arkasında kalıyordu); elinde Form Z-1
-	nihat.position = OTAG_OFFSET + Vector3(1.3, 0, -2.6)
-	player.global_position = OTAG_OFFSET + OtagHall.TOLGA_SPOT + Vector3(0, 0.05, 0)
+	# Girişten birlikte yürürler; kararma açılınca oyuncu kendisi kürsünün önüne gelir
+	var yuru := not GameState.autotest
+	nihat.position = OTAG_OFFSET + (OtagHall.ENTRY + Vector3(1.0, 0, -1.4) if yuru else Vector3(1.3, 0, -2.6))
+	player.global_position = OTAG_OFFSET + (OtagHall.ENTRY if yuru else OtagHall.TOLGA_SPOT) + Vector3(0, 0.05, 0)
 	player.face(hall.fatih.global_position + Vector3(0, 1.7, 0))
 	hall.fatih.look_target = player
-	nihat.look_target = hall.fatih
+	nihat.look_target = null if yuru else hall.fatih
 	nihat.hold_item(Handover.form_model(), true, false)
 	# Nihat formu gösterirken ve iç oğlanı alıp götürürken oyuncunun eli ve eşyası kadrajdan iner (formu örtüyordu)
 	player.tuck_hand(true)
+	Audio.music("audience")          # huzurun müziği (arşivin Bizans müziği sürüyordu)
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
+	if yuru:
+		var nw := Walker.go(nihat, OTAG_OFFSET + Vector3(1.3, 0, -2.6), 1.35)
+		await hall.huzura_yuru(player, hud)
+		player.face(hall.fatih.global_position + Vector3(0, 1.7, 0))
+		if is_instance_valid(nw):
+			await nw.arrived
+		nihat.look_target = hall.fatih
 	await _n("D10A_N_OTAG_1")
 	# "(Formu alır, okur)": form Nihat'ın elinden Fatih'e geçer
 	# Nihat Sultan'a yürümez: iç oğlanı formu elinden alıp tahtın önünde sunar (form 4 m havada uçuyordu)
@@ -594,6 +637,7 @@ func _sign() -> void:
 	# İlk Büro toplantısı: arşivde, mum ışığında
 	await hud.fade_to(1.0, 0.8)
 	hall.queue_free()
+	Audio.music("byzantium")
 	_make_env()
 	archive.visible = true
 	nihat.position = TABLE + Vector3(1.8, 0, 0.9)
@@ -608,7 +652,9 @@ func _sign() -> void:
 	await _th("D10A_TH_MEET_2")
 	await _t("D10A_T_MEET_3")
 	await _n("D10A_N_MEET_4")
-	Audio.sfx("radio_static", -4.0)
+	Audio.sfx("typewriter", -12.0)      # "Arkada daktilo sesi mi var?"
+	if GameState.telsiz_bag <= 0 and str(GameState.chapter_outcomes.get(8, "")) != "8.4":
+		Audio.sfx("radio_static", -8.0)
 	if await _radio_ok():
 		await hud.say("SPK_HIKMET", "D10A_H_RADIO")
 		await _t("D10A_T_RADIO")
@@ -685,11 +731,18 @@ func _on_focus(id: String) -> void:
 		if id == "table" and _doc < 0 and _placed < DOCS.size():
 			p = tr("UI_PROMPT10A_TAKE")
 		elif id.begins_with("shelf_"):
-			p = tr("UI_PROMPT10A_SHELF") % tr("UI_CH10A_COLOR_" + id.trim_prefix("shelf_").to_upper())
+			p = tr("UI_PROMPT10A_RAF") % tr("UI_CH10A_COLOR_" + id.trim_prefix("shelf_").to_upper())
+	elif phase == "form" and id == "form":
+		p = tr("UI_PROMPT10A_FORM")
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
+	if phase == "form" and id == "form":
+		phase = "form_bakti"
+		hud.set_prompt("")
+		player.face(FORM_AT)
+		return
 	if _busy or phase != "free":
 		return
 	if id == "table":

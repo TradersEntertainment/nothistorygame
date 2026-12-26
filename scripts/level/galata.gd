@@ -12,7 +12,7 @@ const NOTARY := Vector3(6.0, 0.0, -10.0)
 const DOUBLE := Vector3(-8.0, 0.0, -2.0)
 const GANGWAY := Vector3(17.0, 0.0, 0.6)
 const SHIP_START := Vector3(19.0, WATER_Y, 7.0)
-const FATIH_POINT := Vector3(-60.0, 0.0, 34.0)
+const FATIH_POINT := Vector3(106.0, 0.0, -2.0)      # Haliç'in ağzı, Galata surunun doğusunda, zincirin önündeki burun (gemi içeriye, batıya gidiyordu)
 const TOWER := Vector3(8.0, 0.0, -58.0)
 const Cephe := preload("res://scripts/level/cephe.gd")
 const ALLEY_X0 := 4.0
@@ -157,17 +157,21 @@ func _build_end_walls() -> void:
 			Props.set_pattern(dz, stone.darkened(0.05), "ashlar")
 			Props.make_solid(dz)
 			z += 1.4
-		# Kapı: koyu kemerli oyuk, demir kuşaklı kapalı kanatlar, üstünde Ceneviz arması (beyaz üstüne kırmızı haç)
-		var gz := -12.0
-		Props.box(self, Vector3(0.1, 3.2, 3.0), Vector3(face - sgn * 0.02, 1.6, gz), Color("2a2622"))
-		Props.cyl(self, 1.5, 0.1, Vector3(face - sgn * 0.06, 3.2, gz), Color("2a2622"), Vector3(0, 0, 90), 16)
-		Props.cyl(self, 1.75, 0.14, Vector3(face - sgn * 0.01, 3.2, gz), stone.lightened(0.15), Vector3(0, 0, 90), 16)
-		for k in [-1.0, 1.0]:
-			var lz: float = gz + k * 0.7
-			Props.box(self, Vector3(0.12, 3.0, 1.34), Vector3(face - sgn * 0.08, 1.5, lz), Color("6b4a2e"))
-			for by in [0.6, 1.6, 2.6]:
-				Props.box(self, Vector3(0.14, 0.1, 1.36), Vector3(face - sgn * 0.09, by, lz), Color("3a3634"))
-			Props.cyl(self, 0.07, 0.05, Vector3(face - sgn * 0.16, 1.5, gz + k * 0.18), Color("3a3634"), Vector3(0, 0, 90), 8)
+		# Kapı: geçidin tam ortasında, kuşatma boyunca kapalı ve katı iki kanat (kalas, demir kuşak, sürgü), üstünde Ceneviz arması
+		# (kanatlar bir metre yanda çizilmişti, içlerinden geçiliyor, yanlarında boşluk kalıyordu)
+		var gz := -13.0
+		var kanat := Props.solid(self, Vector3(0.24, 4.5, 4.0), Vector3(wx, 2.25, gz), Color.WHITE)
+		kanat.get_child(0).visible = false
+		kanat.set_meta("no_climb", true)
+		var kl: Array = []
+		for yuz: float in [-1.0, 1.0]:
+			for k in 12:
+				kl.append([Vector3(0.1, 4.48, 0.322), Vector3(yuz * 0.07, 0.0, -1.83 + k * 0.333), Color("6b4a2e").darkened(0.06 * ((k * 5) % 3))])
+			for by: float in [-1.7, -0.45, 0.8, 1.85]:
+				for k: float in [-1.0, 1.0]:
+					kl.append([Vector3(0.05, 0.14, 1.9), Vector3(yuz * 0.14, by, k * 0.98), Color("3a3634")])
+		kl.append([Vector3(0.12, 0.2, 2.6), Vector3(-sgn * 0.2, -0.85, 0.0), Color("55402a")])      # içeriden vurulmuş sürgü
+		preload("res://scripts/level/mutfak.gd").kalaslar(kanat, kl)
 		Props.box(self, Vector3(0.08, 1.1, 0.9), Vector3(face - sgn * 0.05, 5.4, gz), Color("f2eee4"))
 		Props.box(self, Vector3(0.1, 1.1, 0.18), Vector3(face - sgn * 0.06, 5.4, gz), Color("c0392b"))
 		Props.box(self, Vector3(0.1, 0.18, 0.9), Vector3(face - sgn * 0.06, 5.5, gz), Color("c0392b"))
@@ -891,7 +895,7 @@ func _tohumlu(n: int) -> RandomNumberGenerator:
 func _build_ship() -> void:
 	ship = Node3D.new()
 	ship.position = SHIP_START
-	ship.rotation.y = PI / 2.0
+	ship.rotation.y = -PI / 2.0      # başı Haliç'in ağzına bakar
 	add_child(ship)
 	# ASCI 44: güverte, kıç köşkü, yelken ve kürekler kutuydu → Gemi
 	var Gemi := preload("res://scripts/level/gemi.gd")
@@ -922,7 +926,7 @@ func _build_ship() -> void:
 	# Bağlı gemide kürekçi yok: kürekler içeri çekilmiş, bordanın dibinde istifli ve bağlı (başında kimse yokken suya uzanıyor,
 	# rıhtım tarafındakiler rıhtımın içine giriyordu); iskelenin indiği yer boş
 	var kr: Array = []
-	for q: Array in [[-1.0, -7.3, -2.1, 5], [-1.0, -1.3, 3.9, 5], [1.0, 0.2, 5.4, 4]]:
+	for q: Array in [[1.0, -7.3, -2.1, 5], [1.0, -1.3, 3.9, 5], [-1.0, -5.6, -0.4, 4]]:
 		var a := Vector3(q[0] * (Gemi.en(ks, 2.55, q[1]) - 0.13), 2.41, q[1])
 		var b := Vector3(q[0] * (Gemi.en(ks, 2.55, q[2]) - 0.13), 2.41, q[2])
 		kr.append([a, b, q[3]])
@@ -983,7 +987,7 @@ func _build_far_shore() -> void:
 		Props.cyl(self, 0.12, 9.0, fp + Vector3(0, 4.5, 0), Color("5a4028"), Vector3.ZERO, 5)
 		preload("res://scripts/world/ist/kumas.gd").bayrak(self, fp + Vector3(0, 8.85, 0.1), Vector3.BACK, 2.6, 1.6, Color("b3262d"), [], 8, "Sancak")
 	# Batı yakasında ağaçlar ve çimen: tepeler çıplak kalmasın (Galata ve su hariç)
-	var hc := FATIH_POINT + Vector3(-8.0, -11.0, 6.0)
+	var hc := Vector3(-68.0, -11.0, 40.0)
 	var west_h := func(x: float, zz: float) -> float:
 		var d2 := pow((x - hc.x) / 1.4, 2.0) + pow(zz - hc.z, 2.0)
 		var on_hill := hc.y + sqrt(maxf(0.0, 196.0 - d2))
@@ -1041,19 +1045,12 @@ func _build_rowboat() -> void:
 
 ## Fatih'in durduğu burun (kıyıdan Haliç'e uzanan dil) ve üstünde birkaç servi
 func _fatih_point() -> void:
-	var hc := FATIH_POINT + Vector3(-8.0, -11.0, 6.0)
-	# Burun karaya bağlı (yayma P2): uzaktan Haliç'in ortasında ağaçlı adacık gibi duruyordu. Burundan Galata'nın batı
-	# kıyısına (−z) alçalan bir dil: yan yana yassı tümsekler, üstünde çimen ve birkaç ağaç (görüntü; yürünen yüzey aynı)
-	# İki kol: Galata surunun batı ucuna (z 0) ve batıdaki çayırlık kıyıya (x −100, z 4); ikisi de çayır renginde
-	var neck: Array = []
-	for arm: Vector3 in [Vector3(hc.x + 5.0, -12.5, 0.0), Vector3(-100.0, -12.5, 4.0)]:
-		for k in 5:
-			var t := (k + 1) / 5.0
-			var c := hc.lerp(arm, t)
-			neck.append(c)
+	var hc := FATIH_POINT + Vector3(4.0, -11.0, -2.0)
+	# Burun kıyının kendisinden çıkar: yan yana üç yassı tümsek, üstünde çimen ve birkaç ağaç
+	var neck: Array = [hc + Vector3(15.0, -1.2, -5.0), hc + Vector3(-15.0, -1.2, -5.0)]
 	# ASCI 44: burun ve iki kolu düz yeşil toplardı; aynı biçimde tek arazi, ovanın dokusuyla, kenarı kumsal
 	var tepe_h := func(x: float, zz: float) -> float:
-		var y := -1.2
+		var y := -4.0      # kıyının önü su altında (su düzeyinde bitince geminin yolunda kum lekesi görünüyordu)
 		var d2 := pow((x - hc.x) / 1.4, 2.0) + pow(zz - hc.z, 2.0)
 		if d2 < 196.0:
 			y = maxf(y, hc.y + sqrt(196.0 - d2))
@@ -1070,15 +1067,15 @@ func _fatih_point() -> void:
 		if y < 0.45:
 			return Color("a08c66")
 		return Color("6e7a4a").lerp(Color("7a7448"), 0.5 + 0.5 * sin(x * 0.4 + zz * 0.27)).darkened(clampf(dik * 0.3, 0.0, 0.2))
-	var x0 := minf(-120.0, hc.x - 40.0)
-	var arz := LowPoly.terrain(x0, hc.x + 26.0, -18.0, hc.z + 17.0, 72, 40, tepe_h, tepe_c)
+	var arz := LowPoly.terrain(hc.x - 42.0, hc.x + 42.0, hc.z - 24.0, hc.z + 17.0, 60, 32, tepe_h, tepe_c)
 	arz.set_meta("no_walk", true)
 	add_child(LowPoly.solid(arz))      # burun yürünür (yalnız görüntüydü: oyuncu toprağın içinden denize batıyordu)
 	# Ağaçlar toprağın kendi yüksekliğinde; suyun ve kumsalın üstünde ağaç yok (serviler koyun içinde, iskelenin ortasında
 	# duruyordu: yükseklikleri ayrı ve kaba hesaplanıyordu)
-	var bos := [Rect2(-64.0, 28.0, 12.0, 14.0)]
+	# Fatih'in önü ve geminin geldiği yan açık
+	var bos := [Rect2(FATIH_POINT.x - 24.0, FATIH_POINT.z - 3.0, 38.0, 20.0)]
 	Scenery.trees(self, hc * Vector3(1, 0, 1), 4.0, 16.0, 14, bos, tepe_h, 77, 0.6)
-	for mid: Vector3 in [neck[2], neck[7]]:
+	for mid: Vector3 in neck:
 		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, bos, tepe_h, 78, 0.6)
 
 

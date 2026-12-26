@@ -72,8 +72,8 @@ var _genoese: Array[Person] = []       # 29.1: Cattaneo'nun kadırgaya gelen iki
 
 
 var _last_press := -100.0
-var _idle_warned := false
-var _idle_warn_t := 0.0
+var _idle_from := 0.0          # kürek bu anda açıldı: "Kürek bırakılmaz" bundan (ya da son basıştan) 4 sn sonra söylenir
+var _idle_warn_t := -100.0
 
 func _ready() -> void:
 	Siege.snapshot_scene17()
@@ -261,7 +261,7 @@ func _merchant() -> Node3D:
 
 func _place_ships() -> void:
 	for i in ships.size():
-		var d := maxf(boat_d - 18.0 - i * 8.0, 0.0)
+		var d := maxf(boat_d - 18.0 - i * 8.0, 9.0 if i == 0 else 0.0)      # ilk gemi sur kulesinin önünde (kıçı kulenin içindeydi)
 		var at: Array = _along(d)
 		var dir: Vector3 = at[1]
 		var side := dir.cross(Vector3.UP).normalized() * (13.0 if i == 0 else -11.0)
@@ -433,6 +433,7 @@ func _run() -> void:
 	hud.set_objective(GameState.tr_pad("UI_OBJ17_ROW"))
 	hud.bark("SPK_TOLGA", "D17_HINT_ROW", 5.0)
 	meter.enabled = true
+	_idle_from = _t
 	phase = "row"
 	while phase == "row":
 		await get_tree().process_frame
@@ -442,6 +443,7 @@ func _run() -> void:
 	phase = "row2"
 	hud.set_objective(GameState.tr_pad("UI_OBJ17_ROW"))
 	meter.enabled = true
+	_idle_from = _t
 	while boat_d < _total - REST_BACK - 26.0:
 		await get_tree().process_frame
 	phase = "guns"
@@ -460,7 +462,7 @@ func _send_off(first: String) -> void:
 	var to := Siege.jump_label(first)
 	if to == "":
 		to = Siege.date_label(17)
-	await bureau.ride_lift(player, hud, nihat, to, "D17_N_LIFT", tr("UI_JUMP_CAP_FIRST"))
+	await bureau.ride_lift(player, hud, nihat, to, "D17_N_LIFT", tr("UI_JUMP_CAP_FIRST"), not _yuruduk)
 
 
 ## edirne_* otomatik test varyantları: ara bölüm, taraf ve gönderiş bitti; seçimleri yazar ve çıkar.
@@ -541,7 +543,7 @@ func _prologue_intro() -> void:
 	hud.say_chain(lines)
 	while hud.chain_busy():
 		await get_tree().process_frame
-	hud.set_objective("")
+	await _nihata_don()
 	player.frozen = true
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	var pick := await hud.choose(["UI_C17_SIGN", "UI_C17_READ", "UI_C17_POLICY"], 0.0, 0)
@@ -559,6 +561,49 @@ func _prologue_intro() -> void:
 	await hud.say("SPK_NIHAT", "D17_N_06")
 	# Kayıtlar Büro'nun tespit makinesiyle çekilir (telefon gerekmez): Nihat çekmeceden çıkarıp uzatır, ilk kare deneme
 	await _give_camera()
+
+
+## Konuşma sürerken koridora çıkan oyuncu imzaya kendisi döner (olduğu yerde donuyor, Nihat duvarların içinden ona geliyordu)
+func _nihata_don() -> void:
+	var yakin := func() -> bool:
+		var p := bureau.to_local(player.global_position)
+		return p.z > 0.15 and player.global_position.distance_to(nihat.global_position) < 4.6
+	if not GameState.autotest and not yakin.call():
+		hud.set_objective(tr("UI_OBJ17_DON"), nihat, 1.9)
+		while not yakin.call():
+			await get_tree().process_frame
+	hud.set_objective("")
+
+
+## Son sözler asansöre yürürken: Nihat önden gider, oyuncu yanında yürür (Edirne dönüşünden asansöre iki dakika kıpırdamadan
+## dinliyordu). Nihat panelin başına varınca durup oyuncuyu bekler; binmek yine oyuncunun işi (Bureau.lift_board).
+var _yuruduk := false
+
+func _asansore_yuru(lines: Array) -> void:
+	if GameState.autotest and not GameState.pace:
+		for l: Array in lines:
+			await hud.say(l[0], l[1])
+		return
+	_yuruduk = true
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ17_ASANSOR"), nihat, 1.9)
+	hud.say_chain(lines)
+	var oyuncu := func() -> float: return bureau.to_local(player.global_position).z
+	for p: Vector3 in [Vector3(0.35, 0, 1.7), Vector3(0.0, 0, 0.3), Vector3(-0.35, 0, -2.0), Vector3(-0.7, 0, -9.0), Vector3(-0.7, 0, -17.0),
+			Vector3(-0.7, 0, -25.0), Vector3(-0.9, 0, -30.5), Bureau.NIHAT_PANEL_POS]:
+		nihat.look_target = null
+		var w := Walker.go(nihat, bureau.to_global(p), 1.75)
+		await w.arrived
+		# Oyuncu geride kaldıysa Nihat durur, döner, bekler
+		if p.z > -30.0 and oyuncu.call() - p.z > 7.0:
+			nihat.look_target = player
+			while oyuncu.call() - p.z > 4.0:
+				await get_tree().process_frame
+	nihat.position = Bureau.NIHAT_PANEL_POS
+	nihat.look_target = player
+	while hud.chain_busy() or oyuncu.call() > Bureau.LIFT_Z + 5.0:
+		await get_tree().process_frame
+	hud.set_objective("")
 
 
 ## Önsözün sonu: taraf seçimi, fes, ilk durak, tanık kuralı.
@@ -599,11 +644,12 @@ func _prologue_side() -> void:
 	await hud.say("SPK_NIHAT", "D17_N_08")
 	# İlk durak 28 Nisan değilse Nihat söyler (Osmanlı: Ağustos 1452 hisarı; Bizans: 7 Nisan talimi)
 	var first := Siege.chapters()[0]
+	var son: Array = []
 	if first != 17:
-		await hud.say("SPK_NIHAT", "D17_N_FIRST_%d" % first)
+		son.append(["SPK_NIHAT", "D17_N_FIRST_%d" % first])
 	# Tanık kuralı: yerliler onu bir ay tanır, dosya kapanınca unutur (Osmanlı nüshası 1452'de, Perde II'den önce açılır)
-	await hud.say("SPK_NIHAT", "D17_N_RULE")
-	await hud.say("SPK_TOLGA", "D17_T_RULE")
+	son.append_array([["SPK_NIHAT", "D17_N_RULE"], ["SPK_TOLGA", "D17_T_RULE"]])
+	await _asansore_yuru(son)
 
 
 ## Taraf seçilince Tolga orada kimi tanıdığını söyler: yalnız Perde II'de gerçekten karşılaştıklarını.
@@ -712,13 +758,13 @@ func _coco_hit() -> void:
 		await get_tree().process_frame
 		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
 			await get_tree().process_frame
+	_spawn_swimmers()          # batan fustanın yanından kayığa yüzerler ("Suda insanlar var" denirken su boştu)
 	await get_tree().create_timer(1.2, false).timeout
 	await hud.say("SPK_TOLGA", "D17_T_HIT")
 
 
 func _rescue() -> void:
 	phase = "rescue"
-	_spawn_swimmers()
 	player.pinned = false
 	player.show_remote(true)       # kürekten kalkınca sağ el açık (29O ile aynı): tayfaya uzanır, eşya tutar
 	hud.set_objective("")          # kürek hedefi ve top sayacı kurtarmada ekranda kalıyordu
@@ -742,15 +788,24 @@ func _rescue() -> void:
 	await _cattaneo_memory()
 	hud.set_objective(tr("UI_OBJ17_RESCUE") % [_saved, swimmers.size()], _nearest_swimmer, 0.6)
 	hud.bark("SPK_TOLGA", "D17_HINT_RESCUE", 4.0)
-	_rescue_t = _rescue_total
+	_rescue_t = _rescue_total if not _lost else 0.0
 	_rescue_live = true
 	if GameState.autotest:
 		_auto_rescue()
-	while _rescue_t > 0.0 and _saved < swimmers.size():
+	while _rescue_t > 0.0 and _saved < swimmers.size() and not _lost:
 		await get_tree().process_frame
+	_rescue_live = false
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
+	player.frozen = true
+	if not _lost and _saved < swimmers.size() and not Stage.fast():
+		await _yaylim()          # süre bitti: toplar menzili buldu, "Geri!" bunun üstüne
+	# Süresi biterken halatla çekilen Tolga'nın güverteye çıkması beklenir (güverteye konuyor, sonra yeniden suya çekiliyordu)
+	var cek := 0.0
+	while not _lost and _cekiliyor and cek < 5.0:
+		await get_tree().process_frame
+		cek += get_process_delta_time()
 	player.frozen = true
 	# Süre bittiğinde suda kalan Tolga kayığa çekilir (yoksa donmuş halde batmaya devam eder); ikinci düşüşte kayık gider
 	if not _lost and (player.global_position.y < DECK_Y - 0.3 or not player.is_on_floor()):
@@ -805,10 +860,19 @@ func _kangal_ver(g: Person) -> void:
 	Stage.grip_hold(g, h, [Vector3(-0.186, 0.02, 0), Vector3(0.186, 0.02, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.028})
 
 
+## Süre dolunca üç batarya birden: gülleler kayığın iki yanına, kimseye değmeden
+func _yaylim() -> void:
+	for i in batteries.size():
+		_top(batteries[i], boat.to_global(Vector3([-7.5, 7.0, -5.5][i % 3], 0.0, [-3.0, 0.5, 4.0][i % 3])))
+		await get_tree().create_timer(0.22, false).timeout
+	await get_tree().create_timer(1.0, false).timeout
+
+
 ## Zincir nöbetçilerinin kayığı: kürekçi ve pruvada fener tutan nöbetçi; fenerin ışığı suya düşenlerin üstüne düşer.
 ## Kadırganın iskele tarafında, suya düşenlerin arasında durur (kimsenin üstüne binmez).
 func _chain_skiff() -> Node3D:
 	var k := Node3D.new()
+	_zincir_kayigi = k
 	add_child(k)
 	k.add_child(LowPoly.hull([
 		{"z": -2.1, "w": 0.05, "top": 0.9, "bottom": 0.45},
@@ -854,18 +918,27 @@ func _spawn_swimmers() -> void:
 		s.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
 		s.set_meta("no_talk", true)
 		add_child(s)
-		s.global_position = boat.to_global(spots[i]) + Vector3(0, -1.25, 0)
+		var yer := boat.to_global(spots[i]) + Vector3(0, -1.25, 0)
+		s.global_position = yer
+		if not Stage.fast():
+			s.global_position = Vector3(coco_boat.global_position.x, yer.y, coco_boat.global_position.z) + Vector3([-2.6, 2.4, -1.0][i], 0, [-1.5, -0.6, -3.0][i])
 		s.look_at(boat.global_position * Vector3(1, 0, 1) + Vector3(0, s.global_position.y, 0), Vector3.UP)
 		s.rotate_y(PI)
 		s.set_activity("swim")
-		var side := signf(spots[i].x)
-		var body := Props.interactable(boat, "swim_%d" % i, Vector3(1.9, 2.8, 1.8), spots[i] + Vector3(-side * 0.4, 1.3, 0))
-		swimmers.append({"node": s, "body": body, "saved": false, "base": s.global_position})
+		swimmers.append({"node": s, "body": null, "saved": false, "base": s.global_position, "yer": yer, "spot": spots[i]})
+		if Stage.fast():
+			_uzanilir(i)
+
+
+## Yüzen denizci kayığın yanına vardı: uzanıp çekilebilir
+func _uzanilir(i: int) -> void:
+	var sp: Vector3 = swimmers[i]["spot"]
+	swimmers[i]["body"] = Props.interactable(boat, "swim_%d" % i, Vector3(1.9, 2.8, 1.8), sp + Vector3(-signf(sp.x) * 0.4, 1.3, 0))
 
 
 func _pull(i: int) -> void:
 	var sw: Dictionary = swimmers[i]
-	if sw["saved"] or phase != "rescue":
+	if sw["saved"] or phase != "rescue" or sw["body"] == null:
 		return
 	sw["saved"] = true
 	(sw["body"] as Node).queue_free()
@@ -945,6 +1018,7 @@ func _dawn() -> void:
 		return
 	phase = "dawn"
 	player.fall_guard = true
+	player.frozen = true
 	await hud.say("SPK_TREVISANO", "D17_TR_BACK")
 	await hud.fade_to(1.0, 1.0)
 	await hud.card([[tr("UI_CH17_DAWN"), 26, Color("f2e6c9")]], 2.0)
@@ -991,7 +1065,12 @@ func _captive_dawn() -> void:
 	# Kararmış ekranda konuşulmaz (eskiden beş replik siyahta, kayıkçının yüzü yoktu): şafak, kayıkçının kayığı; Tolga
 	# kıçta ıslak oturur, kayıkçı küreklerde ona bakar, ağ pruvada; arkada kıyıda demirli Osmanlı donanması ve bataryalar.
 	var boatman := _net_boat(CAPTIVE_AT, Vector3(-103.0, 0.0, 172.0))
-	_captive_light()
+	Night.dawn(walls)
+	DON.isik_gucu(0.3)
+	# "Geri çekilin!": Venedik gemileri gitti, batık fusta ve suda kalanlar da yok (kadırga Tolga'nın 16 m arkasında duruyordu)
+	for n: Node3D in [boat, coco_boat, _zincir_kayigi] + ships + swimmers.map(func(sw: Dictionary) -> Node3D: return sw["node"]):
+		if is_instance_valid(n):
+			n.visible = false
 	player.face(boatman.global_position + Vector3(0, 1.0, 0))
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_ROWER", "D17_K_NET")
@@ -1042,25 +1121,6 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 	return k
 
 
-## Şafak: gök ağarır, ufuk kızıl, ay ışığı sabah güneşine döner (kaza rotasının şafağı; 19o'nun _make_dawn'u gibi).
-func _captive_light() -> void:
-	for c in walls.get_children():
-		if c is WorldEnvironment and (c as WorldEnvironment).environment:
-			var e := (c as WorldEnvironment).environment
-			if e.sky and e.sky.sky_material is ProceduralSkyMaterial:
-				var sm := e.sky.sky_material as ProceduralSkyMaterial
-				sm.sky_top_color = Color("4a5a8a")
-				sm.sky_horizon_color = Color("f0a878")
-				sm.ground_horizon_color = Color("a07868")
-			e.ambient_light_color = Color("c8a8a0")
-			e.ambient_light_energy = 0.8
-			e.fog_light_color = Color("c89880")
-		elif c is DirectionalLight3D:
-			(c as DirectionalLight3D).light_color = Color("ffc890")
-			(c as DirectionalLight3D).light_energy = 0.9
-			(c as DirectionalLight3D).rotation_degrees = Vector3(-12, -70, 0)
-
-
 # ================================================================ kare kare
 
 func _process(delta: float) -> void:
@@ -1073,9 +1133,8 @@ func _process(delta: float) -> void:
 			# Kayığı gerçekten oyuncunun kürek ritmi yürütür: basmayı bırakınca tayfa da durur, kayık süzülüp yavaşlar
 			var rowing := meter.enabled and _t - _last_press < RowMeter.PERIOD * 1.3
 			var target := (0.9 + 5.2 * meter.speed_factor()) if rowing else 0.25
-			# Hiç basmayan oyuncuya 12 sn'de bir yinelenir (tek hatırlatmadan sonra kayık 0,25 m/sn süzülüyordu)
-			if meter.enabled and not rowing and (not _idle_warned or _t - _idle_warn_t > 12.0) and _t > 4.0 and not hud.is_talking():
-				_idle_warned = true
+			# Küreği 4 sn bırakana, en çok 12 sn'de bir (ışıktan sonra kürek açılır açılmaz ve tek vuruş kaçırana da söyleniyordu)
+			if meter.enabled and _t - maxf(_last_press, _idle_from) > 4.0 and _t - _idle_warn_t > 12.0 and not hud.is_talking():
 				_idle_warn_t = _t
 				hud.bark("SPK_TREVISANO", "D17_TR_IDLE", 3.0)
 			_speed = move_toward(_speed, target, delta * 1.5)
@@ -1089,7 +1148,6 @@ func _process(delta: float) -> void:
 				if not GameState.autotest:
 					meter.press()
 				_last_press = _t
-				_idle_warned = false
 		"light":
 			_speed = move_toward(_speed, 0.4, delta * 2.0)
 			boat_d += _speed * delta
@@ -1105,6 +1163,8 @@ func _process(delta: float) -> void:
 		_lantern_light.light_energy = 6.0 if fmod(_t, 1.2) < 0.7 else 1.0
 	if phase in ["guns", "hit", "rescue"]:
 		_guns(delta)
+	if phase in ["hit", "rescue"]:
+		_yuzenler(delta)
 	if phase == "rescue":
 		_rescue_tick(delta)
 
@@ -1141,7 +1201,14 @@ func _guns(delta: float) -> void:
 	if _gun_t > 0.0:
 		return
 	_gun_t = randf_range(1.6, 3.2)
-	var bp: Vector3 = batteries[randi() % batteries.size()]
+	# Gülle suya düşer: su sütunu. Kurtarmada süre azaldıkça toplar menzili bulur, gülleler kayığa yaklaşır (yalnız görüntü)
+	var k := clampf(_rescue_t / maxf(_rescue_total, 1.0), 0.0, 1.0) if _rescue_live else 1.0
+	var yan := randf_range(-14, 14) * lerpf(0.55, 1.0, k)
+	_top(batteries[randi() % batteries.size()], boat.global_position + Vector3(yan, 0, randf_range(lerpf(5.5, 6.0, k), lerpf(8.0, 22.0, k))))
+
+
+## Bir top atışı: namluda ateş ve ses, 0,7 sn sonra `hedef`te su sütunu
+func _top(bp: Vector3, hedef: Vector3) -> void:
 	var flash := OmniLight3D.new()
 	flash.position = bp + Vector3(0, 0.5, -1.5)
 	flash.light_color = Color("ffb060")
@@ -1151,9 +1218,7 @@ func _guns(delta: float) -> void:
 	create_tween().tween_property(flash, "light_energy", 0.0, 0.4).finished.connect(flash.queue_free)
 	Vfx.explosion(self, bp + Vector3(0, 0, -1.8), 0.5)
 	Audio.sfx("cannon", -8.0, randf_range(0.9, 1.1))
-	# Gülle suya düşer: su sütunu
-	var near := boat.global_position + Vector3(randf_range(-14, 14), 0, randf_range(6, 22))
-	get_tree().create_timer(0.7, false).timeout.connect(func(): _splash(near))
+	get_tree().create_timer(0.7, false).timeout.connect(func(): _splash(hedef))
 
 
 func _splash(p: Vector3) -> void:
@@ -1177,16 +1242,22 @@ func _nearest_swimmer() -> Node3D:
 	return best
 
 
+var _zincir_kayigi: Node3D
+var _cekiliyor := false       # tayfa düşen Tolga'yı halatla çekiyor
 var _rescue_live := false     # süre, giriş replikleri bitince başlar (o sırada ekranda "0 sn" ve dolu çubuk duruyordu)
 
 
-func _rescue_tick(delta: float) -> void:
-	if _rescue_live:
-		_rescue_t -= delta
-		hud.set_chase(tr("UI_CH17_TIME") % maxi(0, int(ceil(_rescue_t))), 1.0 - _rescue_t / _rescue_total)
-	for sw in swimmers:
+## Suya düşenler: kayığa doğru yüzer, yanında çırpınır
+func _yuzenler(delta: float) -> void:
+	for i in swimmers.size():
+		var sw: Dictionary = swimmers[i]
 		if not sw["saved"]:
 			var s: Person = sw["node"]
+			var yol: Vector3 = (sw["yer"] as Vector3) - (sw["base"] as Vector3)
+			if yol.length() > 0.05:
+				sw["base"] = (sw["base"] as Vector3).move_toward(sw["yer"], delta * 2.2)
+			if sw["body"] == null and phase == "rescue" and yol.length() < 0.9:
+				_uzanilir(i)
 			s.global_position = (sw["base"] as Vector3) + Vector3(sin(_t * 0.7 + s.get_instance_id()) * 0.3, sin(_t * 2.2) * 0.08, 0)
 			# Çırpınan denizcinin çevresinde su kıpırdar (yayma P2): seyrek halka, kulaçta damla
 			var nt: float = sw.get("ring_t", randf() * 0.8) - delta
@@ -1197,6 +1268,12 @@ func _rescue_tick(delta: float) -> void:
 				if randf() < 0.5:
 					Vfx.water_drops(self, wp + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3)), 0.0, 4)
 			sw["ring_t"] = nt
+
+
+func _rescue_tick(delta: float) -> void:
+	if _rescue_live:
+		_rescue_t -= delta
+		hud.set_chase(tr("UI_CH17_MENZIL") % maxi(0, int(ceil(_rescue_t))), 1.0 - _rescue_t / _rescue_total)
 	# Güverteden suya düşen Tolga: tayfa çeker, zaman kaybı. İkinci kez düşerse halat yetişmez, toplar kayığı geri
 	# çeker; Tolga'yı Osmanlı kayıkçıları sudan çeker (kaza rotası, 17.3)
 	if player.global_position.y < -0.6 and not player.frozen:
@@ -1212,6 +1289,7 @@ func _rescue_tick(delta: float) -> void:
 			get_tree().create_timer(1.0, false).timeout.connect(func(): hud.set_underwater(false))
 			return
 		_fell = true
+		_cekiliyor = true
 		_rescue_t -= 6.0
 		hud.bark("SPK_TREVISANO", "D17_TR_FELL", 3.0, true)      # haykırış sıra beklemez
 		_surface()
@@ -1237,6 +1315,7 @@ func _surface() -> void:
 	tw.tween_property(player, "global_position", Vector3(up.x, -Player.EYE + 0.2, up.z), 0.05 if fast else 0.45).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func():
 		hud.set_underwater(false)
+		player.su_y = 0.0
 		player.floating = true
 		Vfx.water_ring(self, Vector3(up.x, 0, up.z), 0.0, 0.4, 2.0, 1.4, 0.5)
 		Vfx.water_drops(self, Vector3(up.x, 0, up.z), 0.0, 8))
@@ -1275,7 +1354,9 @@ func _haul_back() -> void:
 	Vfx.water_exit(player, func(_x: float, _z: float) -> float: return boat.to_global(Vector3(0, DECK_Y, 0)).y, 6.0, player.camera)
 	Audio.sfx("land_thud", -8.0, 0.9)
 	player.shake(0.3)
-	player.frozen = false
+	_cekiliyor = false
+	if phase == "rescue" and (_rescue_t > 0.0 or not _rescue_live):
+		player.frozen = false
 	hud.bark("SPK_TOLGA", "D17_T_FELL", 3.0)
 	get_tree().create_timer(3.2, false).timeout.connect(func():
 		if phase == "rescue" and not _lost:
