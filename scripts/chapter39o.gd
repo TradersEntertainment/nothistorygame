@@ -246,7 +246,7 @@ func _sancaklari_al() -> void:
 		var bas := m.global_transform
 		var tw := m.create_tween().set_trans(Tween.TRANS_SINE)
 		tw.tween_method(func(u: float) -> void:
-			var son := player.camera.global_transform * Transform3D(Basis.from_euler(Vector3(-0.44, 0, 0)) * Basis(Vector3.BACK, PI * 0.5), Vector3(-0.33, -0.46, -0.52))
+			var son := player.camera.global_transform * Transform3D(Basis.from_euler(Vector3(-0.44, 0, 0)) * Basis(Vector3.BACK, PI * 0.5), DEMET_YER + Vector3(0.03, 0.09, 0.02))
 			m.global_transform = bas.interpolate_with(son, u), 0.0, 1.0, 0.5)
 		Audio.sfx("cloth", -8.0, 1.0)
 		await tw.finished
@@ -266,18 +266,47 @@ func _kapilari_anlat(lines: Array) -> void:
 	_is_sozu = false
 
 
-const DEMET_EL := Vector3(-0.33, -0.48, -0.52)
+const DEMET_YER := Vector3(-0.36, -0.55, -0.55)
+const DEMET_SAP := Vector3(0.0, 0.906, -0.423)      # sarılı direklerin yönü (25° öne yatık)
+
+
+func _demet_var() -> bool:
+	return is_instance_valid(_flag_bundle) and not _flag_bundle.is_queued_for_deletion()
+
+
+## Sol yumruk ön sıradaki direklerin ortasında, bezin üst ucunda: demet azaldıkça el kalanların üstüne kayar
+func _demet_eli() -> Vector3:
+	var n := clampi(6 - flags_done - flags_lost, 1, 6)
+	return DEMET_YER + Vector3(0.0275 * (mini(n, 3) - 1), 0.205, -0.058 + (0.05 if n > 3 else 0.0))
+
+
+## Demet ve kâğıt birlikteyken sol el demeti, sağ el kâğıdı tutar (sol el kâğıda gidince sancaklar havada kalıyordu);
+## yalnız demet varken sağ el iner, yalnız kâğıt varken iki el kâğıttadır
+func _elleri_koy() -> void:
+	var demet := _demet_var()
+	if is_instance_valid(_kagit_n):
+		var sag := KAGIT_YER + Vector3(0.082, -0.075, 0.004)
+		if demet:
+			player.iki_tut(_demet_eli(), DEMET_SAP, sag, Vector3.UP)
+		else:
+			player.iki_tut(KAGIT_YER + Vector3(-0.082, -0.075, 0.004), Vector3.UP, sag, Vector3.UP)
+		return
+	player.release_both()
+	if demet:
+		player.sol_tut(_demet_eli(), DEMET_SAP)
+	else:
+		player.free_hold = Vector3.INF
+	player.show_remote(not demet)      # telsiz cepteyken sağ el boş, havayı kavrar duruyordu
 
 ## Demet Tolga'nın sol kolunun altında (kameraya asılı)
 func _demet_kur() -> void:
 	if is_instance_valid(_flag_bundle):
 		return
 	_flag_bundle = Node3D.new()
-	_flag_bundle.position = Vector3(-0.36, -0.6, -0.55)
+	_flag_bundle.position = DEMET_YER
 	player.camera.add_child(_flag_bundle)
-	player.free_hold = DEMET_EL
-	player.show_remote(false)      # telsiz cepteyken sağ el boş, havayı kavrar duruyordu
 	_refresh_bundle()
+	_elleri_koy()
 
 
 ## Kapılar sancaklanırken çavuş oyuncunun ardından gelir (açılıştan sonra yerinden kıpırdamıyor, 50 m öteden "Oldu" diyordu).
@@ -397,8 +426,7 @@ func _flags() -> void:
 	_looter_runs.clear()
 	if is_instance_valid(_flag_bundle):
 		_flag_bundle.queue_free()
-		player.free_hold = Vector3.INF
-		player.show_remote(true)
+		_elleri_koy()
 
 
 ## Hedef listesi gözle görüleni yazar: tayfanın koştuğu kapı "!" ile işaretlenir, imleç koşan tayfayı gösterir
@@ -714,6 +742,9 @@ func _plant_mine(idx: int) -> void:
 	flags_done += 1
 	_plant_flag(idx, Color("b3262d"))
 	_refresh_bundle()
+	_elleri_koy()
+	if flags_done + flags_lost < 6:
+		_kagit(2.4)      # listeye bakar: dikilen kapının üstü çizili
 	_cavus_der("D39O_C_FLAG_OK", 2.0)
 	# Sıradaki yeniçeri cadde ucundan yürüyüp kapının yanında durur (ateşin, kuyunun çevresinden, molozun dar geçidinden)
 	if not sira.is_empty():
@@ -1238,31 +1269,124 @@ func _show_tez(sultan := false) -> void:
 	hud.bark("SPK_SAILOR", "D39O_SA_TEZ", 4.0)
 
 
-var _kagit_no := 0
+const KAGIT_YER := Vector3(0.09, -0.13, -0.4)      # kol boyundan yakın: uzaktayken karşıdakinin omzuna giriyordu
+const MUREKKEP := Color("2a1c12")
+var _kagit_n: Node3D
 
-## Tezkire: elde kâğıt ve mühür (kısa)
+## Çavuşun mühürlü kâğıdı: altı kapının küçük resmi; dikilenin üstü çizili. Sağ elde, kısa bir süre
 func _kagit(sure: float) -> void:
+	if is_instance_valid(_kagit_n):
+		_kagit_n.free()
 	var paper := Node3D.new()
-	paper.position = Vector3(0.05, -0.25, -0.5)
+	_kagit_n = paper
+	paper.position = KAGIT_YER
+	paper.rotation = Vector3(-0.12, -0.1, 0.0)
 	player.camera.add_child(paper)
-	_kagit_no += 1
-	var no := _kagit_no
-	player.free_hold = Vector3(-0.06, -0.33, -0.5)      # kâğıdı sol el tutar
-	player.show_remote(false)
-	Props.box(paper, Vector3(0.2, 0.26, 0.01), Vector3.ZERO, Color("e8dcc0"))
-	Props.cyl(paper, 0.03, 0.01, Vector3(0, -0.08, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
+	Props.box(paper, Vector3(0.17, 0.24, 0.01), Vector3.ZERO, Color("e8dcc0"))
+	Props.cyl(paper, 0.025, 0.01, Vector3(0, -0.08, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
 	Props.strip_outlines(paper)
 	# G38: mühürlü tezkire, boyuna (mühür altta)
-	EsyaModel.k38(paper, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(0, 1, 0), "y": "merkez", "kutu": AABB(Vector3(-0.1, -0.08, -0.005), Vector3(0.2, 0.28, 0.01))})
+	EsyaModel.k38(paper, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(0, 1, 0), "y": "merkez", "kutu": AABB(Vector3(-0.085, -0.12, -0.005), Vector3(0.17, 0.24, 0.01))})
+	_kagida_yaz(paper)
+	_elleri_koy()
 	get_tree().create_timer(sure, false).timeout.connect(func():
-		paper.queue_free()
-		if no != _kagit_no:
+		if not is_instance_valid(paper) or paper != _kagit_n:      # yenisi çıktı
 			return
-		# Demet hâlâ koltuktaysa el ona döner (silinmişken eski duruş geri yazılıyor, sol yumruk boşta kalıyordu)
-		var demet := is_instance_valid(_flag_bundle) and not _flag_bundle.is_queued_for_deletion()
-		player.free_hold = DEMET_EL if demet else Vector3.INF
-		if not demet:
-			player.show_remote(true))
+		_kagit_n = null
+		paper.queue_free()
+		if not player.pinned:      # balta sapındaki eller bırakılmaz
+			_elleri_koy())
+
+
+## Kâğıttaki altı kapı resmi (UI_HINT39O_1…6 sırasıyla, iki sütun), altlarında birer satır yazı. Vuruşlar birim karede (−0,5…0,5):
+## [renk, kalınlık, x, y, x, y, …]; renk 0 mürekkep, 1 mavi, 2 kırmızı
+const KAPI_RESMI := [
+	[[1, 0.3, -0.12, -0.45, -0.12, 0.08], [1, 0.3, 0.12, -0.45, 0.12, 0.08], [0, 0.05, -0.28, -0.48, -0.28, 0.1, 0.28, 0.1, 0.28, -0.48], [0, 0.05, 0.0, -0.48, 0.0, 0.1],
+		[0, 0.06, 0.3, 0.42, 0.16, 0.3, -0.06, 0.24, -0.24, 0.33, -0.06, 0.42, 0.16, 0.36, 0.3, 0.24, 0.3, 0.42]],                                                          # mavi kapı, üstünde balık
+	[[0, 0.06, -0.36, -0.12, -0.2, -0.02, 0.2, -0.02, 0.36, -0.12, 0.2, -0.22, -0.2, -0.22, -0.36, -0.12], [0, 0.06, -0.36, -0.12, -0.32, -0.42, 0.0, -0.5, 0.32, -0.42, 0.36, -0.12],
+		[0, 0.05, -0.32, -0.08, -0.32, 0.4, 0.32, 0.4, 0.32, -0.08], [0, 0.03, 0.0, 0.4, 0.0, 0.16], [0, 0.05, -0.08, 0.16, 0.08, 0.16, 0.06, 0.02, -0.06, 0.02, -0.08, 0.16]],      # kuyu
+	[[0, 0.05, -0.44, 0.34, 0.44, 0.34], [0, 0.05, -0.42, 0.34, -0.42, -0.48], [0, 0.05, 0.42, 0.34, 0.42, -0.48], [0, 0.04, -0.44, 0.28, -0.3, 0.46, -0.14, 0.26, 0.02, 0.46, 0.18, 0.26, 0.32, 0.46, 0.44, 0.28],
+		[2, 0.05, -0.2, -0.02, -0.08, -0.02, -0.02, -0.24, -0.1, -0.46, -0.2, -0.46, -0.28, -0.24, -0.2, -0.02], [2, 0.05, 0.08, -0.02, 0.2, -0.02, 0.28, -0.24, 0.2, -0.46, 0.1, -0.46, 0.02, -0.24, 0.08, -0.02]],      # asma, iki küp
+	[[0, 0.05, -0.24, -0.48, -0.24, -0.08, 0.24, -0.08, 0.24, -0.48], [0, 0.05, -0.18, 0.02, -0.18, 0.3, 0.0, 0.48, 0.18, 0.3, 0.18, 0.02, -0.18, 0.02], [2, 0.05, 0.0, 0.34, -0.08, 0.26, 0.0, 0.18, 0.08, 0.26, 0.0, 0.34],
+		[0, 0.09, 0.0, 0.15, 0.0, 0.05], [0, 0.03, 0.34, 0.4, 0.34, 0.2], [0, 0.05, 0.27, 0.2, 0.41, 0.2, 0.34, 0.1, 0.27, 0.2]],                                           # kapı üstünde ikon nişi, yanında kandil
+	[[2, 0.07, -0.18, -0.34, -0.18, 0.34, 0.24, 0.34, 0.24, -0.34, -0.18, -0.34], [2, 0.05, 0.03, -0.34, 0.03, 0.34], [2, 0.05, -0.18, 0.0, 0.24, 0.0],
+		[0, 0.05, -0.24, 0.3, -0.46, 0.2, -0.38, -0.44, -0.2, -0.3], [0, 0.04, -0.42, 0.02, -0.24, 0.1], [0, 0.04, -0.4, -0.2, -0.22, -0.1]],                                 # kırmızı pencere, kırık kepenk
+	[[0, 0.05, -0.46, -0.48, -0.46, 0.04, -0.36, 0.2, -0.24, 0.26, -0.12, 0.2, -0.02, 0.04, -0.02, -0.48], [0, 0.04, -0.24, 0.26, -0.24, 0.5], [0, 0.04, -0.32, 0.41, -0.16, 0.41],
+		[0, 0.05, 0.06, -0.48, 0.06, 0.2, 0.26, 0.36, 0.46, 0.2, 0.46, -0.48], [2, 0.05, 0.14, -0.08, 0.14, 0.12, 0.38, 0.12, 0.38, -0.08, 0.14, -0.08], [0, 0.04, 0.2, -0.48, 0.2, -0.2, 0.32, -0.2, 0.32, -0.48]]]      # kilise, yanında cumbalı ev
+
+func _kagida_yaz(paper: Node3D) -> void:
+	# Kâğıt dalgalı: mürekkep ölçülen yüzeyin kıl payı önüne oturur
+	var yuz: Array = []
+	for j in 7:
+		for i in 5:
+			var z := EsyaModel.on_yuz(paper, -0.07 + i * 0.035, -0.1 + j * 0.035, 0.022)
+			yuz.append(0.0052 if z == INF else z)
+	var der := func(q: Vector2) -> float:
+		var u := clampf((q.x + 0.07) / 0.035, 0.0, 3.999)
+		var v := clampf((q.y + 0.1) / 0.035, 0.0, 5.999)
+		var a := int(u) + int(v) * 5
+		return lerpf(lerpf(yuz[a], yuz[a + 1], fmod(u, 1.0)), lerpf(yuz[a + 5], yuz[a + 6], fmod(u, 1.0)), fmod(v, 1.0)) + 0.0009
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.BACK)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1453
+	var cek := func(yol: PackedVector2Array, en: float, renk: Color) -> void:
+		for i in yol.size() - 1:
+			var a := yol[i]
+			var b := yol[i + 1]
+			var ileri := (b - a).normalized() * en * 0.4      # köşeler açık kalmasın
+			var yan := (b - a).orthogonal().normalized() * en * 0.5
+			var k := [a - ileri - yan, b + ileri - yan, b + ileri + yan, a - ileri - yan, b + ileri + yan, a - ileri + yan]
+			st.set_color(renk.lightened(rng.randf() * 0.12))      # kalem yer yer solar
+			for q: Vector2 in k:
+				st.add_vertex(Vector3(q.x, q.y, der.call(q)))
+	# Sağdan sola akan bir satır yazı: bağlı harfler, dik uzunlar, noktalar
+	var satir := func(sag: float, sol: float, y: float, boy: float) -> void:
+		var x := sag
+		while x > sol + boy:
+			var yol := PackedVector2Array()
+			var u := rng.randf_range(2.2, 4.6) * boy
+			var x1 := maxf(x - u, sol)
+			if rng.randf() < 0.5:
+				yol.append(Vector2(x, y + boy))
+			while x > x1:
+				yol.append(Vector2(x, y + rng.randf_range(-0.12, 0.3) * boy))
+				x -= rng.randf_range(0.3, 0.6) * boy
+			yol.append(Vector2(x1 - 0.2 * boy, y - rng.randf_range(0.2, 0.6) * boy))
+			cek.call(yol, boy * 0.2, MUREKKEP)
+			for n in rng.randi_range(1, 2):
+				var no := Vector2(rng.randf_range(x1, x1 + u), y + rng.randf_range(0.6, 0.8) * boy)
+				cek.call(PackedVector2Array([no, no + Vector2(boy * 0.12, 0.0)]), boy * 0.2, MUREKKEP)
+			x = x1 - 0.5 * boy
+	satir.call(0.055, -0.05, 0.101, 0.0085)
+	for h in 6:
+		var orta := Vector2(-0.036 + 0.072 * (h % 2), 0.069 - 0.055 * (h / 2))
+		for v: Array in KAPI_RESMI[h]:
+			var yol := PackedVector2Array()
+			for i in range(2, v.size(), 2):
+				yol.append(orta + Vector2(float(v[i]), float(v[i + 1])) * Vector2(0.044, 0.037))
+			cek.call(yol, maxf(float(v[1]) * 0.036, 0.0013), [MUREKKEP, Color("2f5f94"), Color("9c2f22")][int(v[0])])
+		satir.call(orta.x + 0.024, orta.x - 0.024, orta.y - 0.0275, 0.0048)
+		var hal := str(_flagged.get(Petrion.LISTED[h], ""))
+		if hal != "":      # dikilen kapıya çentik; yağmacının kaptığına çarpı
+			var cent := [[-0.022, 0.0, -0.006, -0.018, 0.026, 0.022]] if hal == "ours" else [[-0.02, -0.018, 0.02, 0.018], [-0.02, 0.018, 0.02, -0.018]]
+			for c: Array in cent:
+				var yol := PackedVector2Array()
+				for i in range(0, c.size(), 2):
+					yol.append(orta + Vector2(float(c[i]), float(c[i + 1])))
+				cek.call(yol, 0.0036, Color("b3201c") if hal == "ours" else MUREKKEP)
+	var mi := MeshInstance3D.new()
+	mi.name = "Murekkep"
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	paper.add_child(mi)
 
 
 func _ask(k: int) -> void:
