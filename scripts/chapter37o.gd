@@ -1488,8 +1488,9 @@ func _savunan_in(i: int) -> void:
 		if not is_instance_valid(p):
 			return
 		p.face_toward(player.global_position)
+		p.look_target = player      # geriye inen savunan gediğe bakar (sırtı dönük kalıyordu)
 		if p == giust:
-			giust.look_target = player
+			pass
 		elif i < _nis.size() and _nis[i] != null:
 			_nis[i] = Nisanci.tak(p, player, {"silah": ["yay", "arbalet", "mizrak", "", "yay"][i], "pay": 0.3, "hasar": 8.0, "bekle": Vector2(3.5, 7.0), "menzil": 34.0, "yurur": false}))
 
@@ -2183,6 +2184,7 @@ func _yuklen() -> void:
 		if fmod(t, 6.0) < dt:
 			Audio.sfx("heave_shout" if randf() < 0.5 else "war_cry", -7.0, randf_range(0.9, 1.1))
 	if vardi:
+		_tepede = true
 		var lose := GameState.autotest and GameState.autotest_variant == "lose"
 		var specs := []
 		for k in 3:
@@ -2197,6 +2199,7 @@ func _yuklen() -> void:
 	if GameState.autotest:
 		print("TASIMA6FAZ faz=yuklen t=%.1f vardi=%s" % [t, vardi])
 	_yukleniyor = false
+	_tepede = false
 
 
 func _kos(who: Node3D, hedef: Vector3, gecik: float) -> void:
@@ -2204,17 +2207,42 @@ func _kos(who: Node3D, hedef: Vector3, gecik: float) -> void:
 	if not is_instance_valid(who):
 		return
 	await Stage.walk_on_ground(who, hedef, _floor_y, 4.2, _barikat_orta() + Vector3(0, 1.4, -3.0))
-	# Tepede itişme: bir hamle öne, bir adım geri; arada bağırır (dikilip beklemezler)
+	# Tepede itişme: bir hamle öne, yüzü düşmanda bir adım geri; arada bağırır (dikilip beklemezler). Oyuncu dövüşe girince
+	# dövüşe kalkmayanlar yamacın iki yanına açılır: oyuncunun önünü ve yüzünü kapatmazlar
 	while is_instance_valid(who) and phase == "yuklen" and who.is_inside_tree() and who.visible:
-		await get_tree().create_timer(randf_range(0.5, 1.6), false).timeout
+		await get_tree().create_timer(randf_range(0.4, 1.3), false).timeout
 		if not is_instance_valid(who) or phase != "yuklen" or not _yukleniyor or not who.is_inside_tree() or who.get_parent() is Duelist \
 				or not _ayakta(who) or who.get("rig") == null or (who.get("rig") as Rig).lock > 0:
 			continue
-		if randf() < 0.3:
+		var bak := _barikat_orta() + Vector3(0, 1.4, -3.0)
+		var yan := signf(who.global_position.x - _gecit().x)
+		if _tepede and absf(hedef.x) < 2.7:
+			hedef = Vector3((yan if yan != 0.0 else 1.0) * randf_range(2.8, 3.6), 0, clampf(who.global_position.z + randf_range(0.2, 1.2), BARREL_Z + 1.7, BARREL_Z + 4.6))
+			await Stage.walk_on_ground(who, hedef, _floor_y, 3.0, bak)
+		elif randf() < 0.3:
 			who.call("emote", "cheer")
+		elif who.global_position.z > hedef.z - 0.15:
+			await Stage.walk_on_ground(who, hedef + Vector3(randf_range(-0.12, 0.12), 0, randf_range(-0.7, -0.35)), _floor_y, 2.2, bak)
 		else:
-			var q := hedef + Vector3(randf_range(-0.15, 0.15), 0, randf_range(-0.7, 0.35))
-			await Stage.walk_on_ground(who, q, _floor_y, 2.2, _barikat_orta() + Vector3(0, 1.4, -3.0))
+			await _geri_adim(who, hedef)
+
+
+var _tepede := false      # oyuncu gediğe vardı, çarpışma başladı
+
+## Yüzü önde kalarak geri çekilir (dönüp sırtını düşmana vermez)
+func _geri_adim(who: Node3D, q: Vector3) -> void:
+	who.set_meta("geri_yuru", true)
+	var a := who.global_position
+	var t := 0.0
+	while t < 0.7 and is_instance_valid(who) and who.is_inside_tree() and not who.get_parent() is Duelist:
+		await get_tree().process_frame
+		if get_tree().paused or not is_instance_valid(who):
+			continue
+		t += get_process_delta_time()
+		var p := a.lerp(q, clampf(t / 0.7, 0.0, 1.0))
+		who.global_position = Vector3(p.x, _floor_y(p.x, p.z), p.z)
+	if is_instance_valid(who):
+		who.remove_meta("geri_yuru")
 
 
 ## Boru çaldı: bölük yamaçtan kalasa doğru geri koşar
