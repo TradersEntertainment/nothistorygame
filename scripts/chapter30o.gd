@@ -259,7 +259,7 @@ func _ok_yagdir(yon: Vector3, on: float, yan: float) -> void:
 ## Açılışın dört sözü sırayla, işin hızında akar. Nihat'ınki kartın üstünde başlar (telsiz); Paşa oyuncu yanına gelince
 ## konuşur. Kesilecek yerde başlamaz: surun dibine yaklaşılmışsa Tolga'nın yanıtı tırmanışın başına, Paşa'nın "Urban'dan
 ## istedim"i sondaki sözünün önüne kalır (ikisi olağan oyunda hiç duyulmuyordu)
-const SOZ_PAYI := 15.0          # sura bu kadar kala yeni açılış sözü başlamaz (taşırken 7,5 sn'lik söz sığar)
+const SOZ_SN := {2: 7.5, 3: 5.6}      # sıradaki sözün süresi (T_01, Z_URBAN): merdiven dayanana dek sığmıyorsa başlamaz
 var _acilis_sira := 0           # başlayan son açılış sözü (4: hepsi)
 var _pasada := false
 
@@ -279,7 +279,8 @@ func _acilis_beklesin() -> bool:
 
 
 func _sura_yakin() -> bool:
-	return Vector2(player.global_position.x - PLANT.x, player.global_position.z - PLANT.z).length() < SOZ_PAYI
+	var hiz := maxf(Vector2(player.velocity.x, player.velocity.z).length(), 2.3)      # taşırken yürüme hızı alt sınır
+	return Vector2(player.global_position.x - PLANT.x, player.global_position.z - PLANT.z).length() < 3.2 + hiz * float(SOZ_SN.get(_acilis_sira, 7.5))
 
 
 ## Testin "=oyuncu" koşusu: botun kestirmeleri kapalı (merdivene yürür, E'ye gerçekten basar, kuleden tutunup iner)
@@ -451,6 +452,9 @@ func _carry_ladder() -> void:
 	var rt := create_tween()
 	rt.tween_method(func(f: float): _carry_lad.global_transform = start.interpolate_with(target, f), 0.0, 1.0, 1.3)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# Yarısı duyulmadan kesilen yanıt tırmanışın başında yeniden söylenir
+	if hud.line_open and hud.simdiki.get("anahtar", "") == "D30O_T_01" and hud.satir_konum() < 3.7:
+		_acilis_sira = 2
 	hud.zincir_birak()      # emir sohbeti keser (Paşa otuz metre geriden Urban'ı anlatmayı sürdürüyor, "Dayayın!" geç geliyordu)
 	hud.bark("SPK_ZAGANOS", "D30O_Z_PLANT", 3.5, true)
 	await rt.finished
@@ -1537,7 +1541,7 @@ func _retreat() -> void:
 	_slow_t = 0.0
 	var zemin := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)
 	var pasa_geldi := [true]
-	if not GameState.autotest:
+	if not _kestirme():
 		# Sözler taşırken: Paşa "düşse de kalkar"ı (açılışta sırası gelmediyse), yaralı teşekkürünü ateşlere yaklaşınca söyler;
 		# Paşa o sırada karşılamaya iner (yaralı yere bırakıldıktan sonra yarım dakika söz dinleniyordu)
 		pasa_geldi[0] = false
@@ -1568,7 +1572,7 @@ func _retreat() -> void:
 		(e[1] as Node).call("dur")
 	await _yarali_birak()
 	player.frozen = false
-	if GameState.autotest:
+	if _kestirme():
 		await hud.say("SPK_SOLDIER", "D30O_S_THANKS")
 	# Paşa yamaçtan inip yanına gelir (9 m öteden konuşuyordu); yürürken yamaca basar
 	while not pasa_geldi[0]:
@@ -1581,12 +1585,15 @@ func _retreat() -> void:
 	Siege.record(30, _photo, "SIEGE_NOTE_30O_%s" % _outcome.split(".")[1])
 
 
+var _karsiladi := false
+
 func _pasa_karsilar(geldi: Array) -> void:
 	while is_inside_tree() and player.global_position.z < SAFE_Z - 9.0:
 		await get_tree().process_frame
 	await Stage.approach(zaganos, Vector3(player.global_position.x, 0, SAFE_Z), 2.6, 1.7, Vector3.ZERO,
 		func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z))
 	geldi[0] = true
+	_karsiladi = true
 
 
 ## Ateşlerin hizasında yaralıyı omzundan indirir: eğilir, adam yanına uzanır (Paşa'nın geldiği yolun dışında, başı ondan
@@ -2545,7 +2552,7 @@ func _autotest_report() -> void:
 	# Panik inişi: varsayılanda bot yavaş iner, muhafız merdiveni iter, merdivenle devrilir; sprint'te dibe yetişir, merdiven
 	# boş devrilir. Yenilgide (çalıdan) iniş yok.
 	if v == "oyuncu":      # kuleden tutunarak indi, merdiven arkasından itildi
-		ok = ok and _kule_yatti and not tower_ladder.is_in_group("ladder")
+		ok = ok and _kule_yatti and _karsiladi and not tower_ladder.is_in_group("ladder")
 	if v == "":
 		ok = ok and pushed and rode and not made_it and not shoved
 	elif v == "sprint":

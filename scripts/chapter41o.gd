@@ -602,7 +602,7 @@ func _tepki(key: String, sn: float, hemen := false) -> void:
 		if not get_tree().paused:
 			u += get_process_delta_time()
 	if not hud.line_open and phase == "ladder":
-		hud.bark("SPK_AZAPBASI", key, sn, true)
+		await hud.bark("SPK_AZAPBASI", key, sn, true)      # azar bitince sıradaki satır ve suyun sayacı birlikte başlar
 	_azar_bekler = false
 
 
@@ -787,7 +787,11 @@ func _sehpaya_koy() -> void:
 	hud.set_objective("")
 	Stage.oyuncu_don(player, bas, 0.3, 0.4)
 	await get_tree().create_timer(0.3, false).timeout
+	# Dövüş arasında kılıç elde kalsın diye stop() onu silmez: burada gerçekten elden çıkar (aynı kılıç iki yerde duruyordu)
+	var kalsin: bool = player.keep_blade
+	player.keep_blade = false
 	drill.duel.stop()
+	player.keep_blade = kalsin
 	player.reach_grab(yer.global_position + Vector3(0, 0.1, 0))
 	await get_tree().create_timer(0.3, false).timeout
 	drill.raf_kilici(RAF_YERI, true)

@@ -1953,7 +1953,8 @@ func _gunes_sozu() -> void:
 			u += get_process_delta_time()
 	await get_tree().process_frame
 	await hud.bark("SPK_TOLGA", "D44B_T_SUN", 4.5, true)
-	# Nihat'ın yanıtı hemen ardından, bekleyen zincirden önce (zamanlayıcıyla istenince iyi kürek çekende hiç çalmıyordu)
+	# Nihat'ın yanıtı hemen ardından, bekleyen zincirden önce. Köşeye varan oyuncuda bilerek atlanır: orada taş düşmüyor,
+	# "üstünüze düşüyor" yanlış kalır (hızlı kürek çekende iki söz varıştan önce süre olarak sığmıyor)
 	if cis != null and phase == "quake" and not rescued:
 		await hud.bark("SPK_NIHAT", "D44B_N_SUN", 4.0, true)
 	_cokus_soz = false
