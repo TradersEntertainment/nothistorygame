@@ -1975,9 +1975,16 @@ func _escape() -> void:
 		if caught or t >= 40.0:
 			# İki muhafız Tolga'yı kollarından tutar, sallar, havuza fırlatır
 			var here := player.global_position
-			for i in guards.size():
-				guards[i].global_position = here + player.global_transform.basis.x * (0.75 if i == 0 else -0.75)
-				guards[i].face_toward(here)
+			var kos := 0.1
+			for i in guards.size():      # uzaktaki de koşup yetişir (birden yanında beliriyordu)
+				var yer := here + player.global_transform.basis.x * (0.75 if i == 0 else -0.75)
+				var sure := clampf(guards[i].global_position.distance_to(yer) / 5.0, 0.1, 1.2)
+				kos = maxf(kos, sure)
+				guards[i].face_toward(yer)
+				var tw := create_tween()
+				tw.tween_property(guards[i], "global_position", yer, sure)
+				tw.tween_callback(guards[i].face_toward.bind(here))
+			await _wait(kos)
 			while hud.chain_busy():
 				await get_tree().process_frame
 			await hud.say("SPK_HALIL", "D17E_H_TOSS")
