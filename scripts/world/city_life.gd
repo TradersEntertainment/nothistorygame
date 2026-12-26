@@ -176,7 +176,7 @@ func yenile(bolum: Node, gece_mi: bool) -> void:
 	if agents.is_empty():
 		return              # kurulum sürüyor: _setup sonunda yeni değerlerle kurar
 	for ag in agents:
-		for d: Node3D in [ag.body, ag.stall]:
+		for d: Variant in [ag.body, ag.stall]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 			if is_instance_valid(d):
 				d.queue_free()
 	_bag_kopar()

@@ -984,7 +984,7 @@ func _bos_mu(kim: Node3D, p: Vector3) -> bool:
 	for l in day.lights:      # meşale ve ateş dibi
 		if is_instance_valid(l) and l is Node3D and Vector2(l.global_position.x - p.x, l.global_position.z - p.z).length() < 0.9:
 			return false
-	for q: Node3D in [day.kadri, day.urban, hikmet_npc]:
+	for q: Variant in [day.kadri, day.urban, hikmet_npc]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 		if is_instance_valid(q) and q.visible and q.global_position.distance_to(p) < 0.9:
 			return false
 	return true

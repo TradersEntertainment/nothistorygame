@@ -907,7 +907,7 @@ func _approach_point(node: Node3D, dir: Vector3) -> Vector3:
 		var eye := p + Vector3(0, 1.6, 0)
 		# Başka bir kişinin dibinde durulmaz (Paşa'nın yanındaki kukuletalı adamın koyu cüppesi kadrajın yarısını örtüyordu)
 		var crowded := false
-		for o: Node3D in [day.candarli, day.kadri, day.lutfi, day.urban, pasha, theodoros, hasan, huseyin, miner, hikmet_npc]:
+		for o: Variant in [day.candarli, day.kadri, day.lutfi, day.urban, pasha, theodoros, hasan, huseyin, miner, hikmet_npc]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 			if o and o != node and is_instance_valid(o) and Vector2(o.global_position.x - p.x, o.global_position.z - p.z).length() < 1.3:
 				crowded = true
 		if crowded:

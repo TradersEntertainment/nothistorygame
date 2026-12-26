@@ -319,7 +319,7 @@ func _yigin_boy(y: Node3D, dolu: float) -> void:
 func _esya_gelsin() -> void:
 	if phase != "free" or player.camera == null:
 		return
-	for n: Node3D in [_kutukler, _kufe, _mum]:
+	for n: Variant in [_kutukler, _kufe, _mum]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 		if n == null or not is_instance_valid(n) or (n == _kufe and _kufe_is > 0):
 			continue
 		var z := _yuz_z(_progress) + float(n.get_meta("ara"))
@@ -2397,8 +2397,8 @@ func _spread(leb := false) -> void:
 			add_child(ek)
 			ek.global_transform = player.camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.62, -0.3))
 			var el: Node = TepsiTasi.kur(player, ek, SOMUN_TUT)
-			var son := Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.20, 0, 0.27))
-			await Stage.walk_player(player, SOFRA + Vector3(-0.1, 0, 0.98), 0.0, son.origin + Vector3(0, 0.45, 0), 2.5)
+			var son := Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.20, 0, 0.29))
+			await Stage.walk_player(player, SOFRA + Vector3(-0.1, 0, 0.76), 0.0, son.origin + Vector3(0, 0.45, 0), 2.5)
 			await _wait(0.35)
 			Audio.sfx("paper_tear", -14.0, 0.62)
 			var bol := ek.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2406,11 +2406,9 @@ func _spread(leb := false) -> void:
 				bol.tween_property(q[0], "position:x", 0.032 * float(q[1]), 0.3)
 				bol.tween_property(q[0], "rotation:z", -0.16 * float(q[1]), 0.3)
 			await _wait(0.6)
-			player.duck(0.85, 1.0)
-			player.face(son.origin)
 			for q: Array in [[oteki, 1.0], [_somun, -1.0]]:
 				(q[0] as Node3D).create_tween().tween_property(q[0], "rotation:z", 0.0, 0.7)
-			await el.koy(self, son, 0.75)
+			await el.koy(self, son, 0.95, 0.92)
 			for n: Node3D in [oteki, _somun]:
 				var ng := n.global_transform
 				ek.remove_child(n)
@@ -2515,7 +2513,7 @@ func _yari_al() -> void:
 ## Oturanlar sırayla yer
 func _yesinler() -> void:
 	for t in 3:
-		for k: Person in [_kazmacilar[0], dragan, _kazmacilar[1], grant]:
+		for k: Variant in [_kazmacilar[0], dragan, _kazmacilar[1], grant]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 			if phase == "done" or not is_instance_valid(k):
 				return
 			k.look_target = null

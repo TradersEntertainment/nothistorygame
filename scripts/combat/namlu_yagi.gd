@@ -75,7 +75,7 @@ func birak() -> void:
 	if player.focus_changed.is_connected(_odak):
 		player.focus_changed.disconnect(_odak)
 		player.interacted.disconnect(_kullan)
-	for e: Node3D in [_kup_e, _yer_e]:
+	for e: Variant in [_kup_e, _yer_e]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 		if is_instance_valid(e):
 			e.queue_free()
 	if is_instance_valid(_testi):

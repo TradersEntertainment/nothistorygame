@@ -1446,7 +1446,7 @@ func _ip_guncelle() -> void:
 
 func _ip_coz() -> void:
 	bagli = false
-	for m: MeshInstance3D in [_ip, _sargi]:
+	for m: Variant in [_ip, _sargi]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 		if is_instance_valid(m):
 			m.queue_free()
 	_ip = null

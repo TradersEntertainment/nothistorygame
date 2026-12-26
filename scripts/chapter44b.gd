@@ -2419,7 +2419,7 @@ func _yard_end() -> void:
 		remove_child(cis)
 		cis.queue_free()
 		cis = null
-		for n: Node3D in [boat, yboat]:
+		for n: Variant in [boat, yboat]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 			if n and is_instance_valid(n):
 				n.queue_free()
 		boat = null
@@ -2575,7 +2575,7 @@ func _ipi_coz_isi() -> void:
 
 ## Makaradan ip tümden alınır: ip, ağın en son örülen parçasıdır ve ağza dek indiği için ilk alçak noktası onun başıdır
 func _makara_ipsiz() -> void:
-	for n: Node3D in [_kuyu_ip, _ip_uc]:
+	for n: Variant in [_kuyu_ip, _ip_uc]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 		if is_instance_valid(n):
 			n.visible = false
 	var mak := _yard_well.get_node_or_null("Makara") as MeshInstance3D
@@ -2842,7 +2842,7 @@ static func _kesit_yari(z: float, y: float) -> float:
 
 ## Kayık baş kıç vurup yükselirken su çizgisi su yüzünde kalır
 func _su_izleri() -> void:
-	for b: Node3D in [boat, yboat]:
+	for b: Variant in [boat, yboat]:      # Variant: silinmiş düğüm türlü diziye girmez, bütün diziyi düşürür
 		if is_instance_valid(b) and b.has_node("SuIzi"):
 			(b.get_node("SuIzi") as Node3D).global_transform = Transform3D(Basis(Vector3.UP, b.global_rotation.y),
 				Vector3(b.global_position.x, CisternLevel.WATER_Y + 0.012, b.global_position.z))
