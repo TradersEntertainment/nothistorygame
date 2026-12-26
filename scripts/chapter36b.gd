@@ -635,6 +635,8 @@ func _kusam_kur() -> void:
 	_kusam.name = "Kusam"
 	add_child(_kusam)
 	_kusam.global_position = _yerde(TOPLAN + (Vector3(-2.2, 0, 1.0) if sur.eski_mi else Vector3(-3.3, 0, 2.3)))
+	if not sur.eski_mi:      # kalkanın yüzü ve kılıcın düzü oyuncunun geldiği yana (arkadaki kazık ve namlunun sırtı görünüyordu)
+		_kusam.rotation.y = atan2(3.9, -1.3)
 	var k := Node3D.new()
 	k.name = "Kilic"
 	_kusam.add_child(k)
@@ -2322,7 +2324,7 @@ var _leon_y := INF
 
 ## Omuzdaki yeri: oyuncunun sol yanı (kolu ve omzu kadrajın sol kenarında). Zemin yoksa (köprünün kenarı) ya da duvar varsa daha
 ## geriden; hiçbiri olmazsa INF: Leon izden yürür
-var OMUZ_YER := [Vector2(0.5, 0.30), Vector2(0.5, 0.0), Vector2(0.36, -0.42)]      # [sol, ileri] m
+var OMUZ_YER := [Vector2(0.5, 0.12), Vector2(0.5, -0.1), Vector2(0.36, -0.42)]      # [sol, ileri] m
 
 func _omuz_yeri() -> Vector3:
 	var b := player.global_transform.basis
@@ -2350,6 +2352,7 @@ func _leon_step(delta: float) -> void:
 		while _trail.size() > 1:
 			_trail.pop_front()
 		_leon_bekle = 0.0
+		yan += Vector3(player.velocity.x, 0, player.velocity.z) * 0.07      # yürürken geride kalmaz (izleme gecikmesi kadar)
 		var u := _yatay(lp, yan)
 		var ad := minf(u * (1.0 - exp(-14.0 * delta)), 4.6 * delta)
 		var q := lp + (Vector3(yan.x - lp.x, 0, yan.z - lp.z) / maxf(u, 0.001)) * ad
@@ -2403,16 +2406,23 @@ func _leon_step(delta: float) -> void:
 
 var _topal := 0.0
 var _omuz_tw: Tween
-var OMUZ_EL := Vector3(-0.07, 1.40, -0.40)      # elinin oyuncunun göğsünde durduğu yer (oyuncunun yerelinde)
+var OMUZ_EL := Vector3(-0.12, -0.17, -0.38)      # omuzdan sarkan elinin yeri (oyuncunun gözüne göre)
+var OMUZ_IK := true
+var OMUZ_DIRSEK := Vector3(-0.1, 0.6, 0.35)      # dirseğin çıktığı yan: oyuncunun omzunun üstü, gerisi
 
 ## Leon'un sağ kolu oyuncunun omzunda, eli göğsünde: kendi yürüyüş pozu yazıldıktan sonra her karede
 func _kol_sar() -> void:
 	if not _leon_follow or not is_instance_valid(leon) or leon.rig == null or leon.rig.arm_r == null:
 		return
-	if _yatay(leon.global_position, player.global_position) > 0.95:
+	var yakin := _yatay(leon.global_position, player.global_position) <= 0.95 and not _kalkiyor
+	leon._uzan_sol = false
+	leon._uzan_w = move_toward(leon._uzan_w, 1.0 if yakin and OMUZ_IK else 0.0, 3.0 * get_process_delta_time())
+	if not yakin:
 		return
 	var b := player.global_transform
-	Rig.reach(leon.rig.arm_r, leon.rig.elbow_r, b * OMUZ_EL, -b.basis.z * 0.4 + Vector3.UP * 0.2 - b.basis.x * 0.3)
+	var el := b * (OMUZ_EL + Vector3(0, player.eye_height, 0))
+	leon._uzan_hedef = el      # model eli tam oraya gider (bebeğin kol açısı modelde yirmi santim yukarı düşüyordu)
+	Rig.reach(leon.rig.arm_r, leon.rig.elbow_r, el, b.basis * OMUZ_DIRSEK)
 
 
 static func _yatay(a: Vector3, b: Vector3) -> float:
@@ -2487,6 +2497,7 @@ func _back_inside() -> void:
 		ki.queue_free()
 	if _omuz_tw != null and _omuz_tw.is_valid():
 		_omuz_tw.kill()
+	leon._uzan_w = 0.0
 	leon.remove_meta("no_block")
 	leon.rotation = Vector3(0, leon.rotation.y, 0)
 	for tw in _walks:

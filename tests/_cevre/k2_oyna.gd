@@ -5,6 +5,7 @@ var pl: Player
 var ad := "k2"
 var ara := 3.0          # kare aralığı (sn); 0: kendiliğinden çekmez
 var soz_sn := 3.0       # bir satır en çok bu kadar dinlenir; 0: geçilmez
+var kes := ""             # bu evre gelince git() yürümeyi bırakır (bölüm oyuncuyu taşıdıysa)
 var _kl: Array = []
 var _n := 0
 var _bit := false
@@ -96,7 +97,7 @@ func git(h: Vector3, dur := 0.6, en := 20.0) -> bool:
 	var t := 0.0
 	var son := pl.global_position
 	var takil := 0.0
-	while t < en:
+	while t < en and (kes == "" or str(ch.get("phase")) != kes):
 		var y := h - pl.global_position
 		y.y = 0.0
 		if y.length() <= dur:

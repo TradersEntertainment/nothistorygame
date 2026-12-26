@@ -31,6 +31,7 @@ func _dovus() -> void:
 
 func _oyna(yol: String) -> void:
 	ad = "k36_" + yol
+	kes = "home"
 	ara = 0.0
 	soz_sn = 0.0 if yol == "kurtar" else 2.5
 	while pl.frozen or ch.phase != "cross":
@@ -138,16 +139,21 @@ func _oyna(yol: String) -> void:
 		await bekle(0.6)
 		pl.face(ch._kopru_sonra() + Vector3(0, 1.3, 0))
 		# Omuz yerinin seçenekleri: [sol, ileri], el
-		var asil := [ch.OMUZ_YER[0], ch.OMUZ_EL]
+		var asil := [ch.OMUZ_YER[0], ch.OMUZ_EL, ch.OMUZ_DIRSEK]
 		var no := 0
-		for q: Array in [asil, [Vector2(0.44, 0.40), Vector3(-0.10, 1.42, -0.30)], [Vector2(0.54, 0.45), Vector3(-0.16, 1.44, -0.22)], [Vector2(0.5, 0.36), Vector3(0.12, 1.42, -0.28)]]:
+		for q: Array in [asil, [Vector2(0.48, 0.18), Vector3(-0.04, -0.20, -0.40), asil[2]], [Vector2(0.5, 0.12), Vector3(-0.12, -0.38, -0.38), asil[2], 1],
+				[Vector2(0.48, 0.16), Vector3(-0.04, -0.42, -0.36), Vector3(-0.3, 0.4, 0.1), 1]]:
+			ch.OMUZ_IK = q.size() < 4
 			ch.OMUZ_YER[0] = q[0]
 			ch.OMUZ_EL = q[1]
+			ch.OMUZ_DIRSEK = q[2]
 			await bekle(0.7)
 			await buyuk("omuz_s%d" % no)
 			no += 1
 		ch.OMUZ_YER[0] = asil[0]
 		ch.OMUZ_EL = asil[1]
+		ch.OMUZ_DIRSEK = asil[2]
+		ch.OMUZ_IK = true
 		ara = 1.4
 		await git(ch._kopru_sonra(), 0.5, 25.0)
 		await buyuk("omuz2")
