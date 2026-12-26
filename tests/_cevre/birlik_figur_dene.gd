@@ -82,7 +82,7 @@ func _sagla(f, ad: String) -> void:
 	var kose: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
 	var ke: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]
 	var ag: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]
-	var sec := range(0, kose.size(), maxi(1, kose.size() / 500))      # seyrek köşe yeter (yoksa deneme dakikalar sürüyor)
+	var sec := range(0, kose.size(), maxi(1, kose.size() / 1200))      # seyrek köşe yeter (yoksa deneme dakikalar sürüyor)
 	# Yere basış: ilk satırda gövdenin en alçak köşeleri (tam ağ)
 	var a0: Array = f.aglar[0].surface_get_arrays(0)
 	var v0: PackedVector3Array = a0[Mesh.ARRAY_VERTEX]

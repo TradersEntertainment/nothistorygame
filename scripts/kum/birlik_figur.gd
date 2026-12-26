@@ -13,10 +13,11 @@ extends RefCounted
 
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
+const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Isik := preload("res://scripts/level/isik.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const Talim := preload("res://scripts/kum/birlik_talim.gd")
-const SURUM := 10
+const SURUM := 12
 const FPS := 12.0
 const BOY_EN_AZ := 0.95
 const BOY_PAY := 0.1
@@ -43,10 +44,10 @@ const TEMEL := {
 	"yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.45},
 	"kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6},
 	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6, "n": 15},
-	"comel": {"tur": "poz", "sn": 1.6, "n": 20, "p": [[0.0, DUZ], [0.14, COMUK], [0.86, COMUK], [1.0, DUZ]]},
-	"irkil": {"tur": "poz", "sn": 0.6, "n": 9, "p": [[0.0, DUZ], [0.28, IRK], [0.55, IRK], [1.0, DUZ]]},
+	"comel": {"tur": "poz", "elde": "hazir", "sn": 1.6, "n": 20, "p": [[0.0, DUZ], [0.14, COMUK], [0.86, COMUK], [1.0, DUZ]]},
+	"irkil": {"tur": "poz", "elde": "hazir", "sn": 0.6, "n": 9, "p": [[0.0, DUZ], [0.28, IRK], [0.55, IRK], [1.0, DUZ]]},
 	"sevin": {"tur": "poz", "sn": 1.1, "n": 14, "d": true, "p": [[0.0, COS_B], [0.35, COS_A], [0.6, COS_A], [1.0, COS_B]]},
-	"soluk": {"tur": "poz", "sn": 2.4, "n": 16, "d": true, "p": [[0.0, YORGUN_A], [0.5, YORGUN_B], [1.0, YORGUN_A]]},
+	"soluk": {"tur": "poz", "elde": "capraz", "sn": 2.4, "n": 16, "d": true, "p": [[0.0, YORGUN_A], [0.5, YORGUN_B], [1.0, YORGUN_A]]},
 	"ol_a": {"tur": "dus", "sn": 1.25, "n": 16, "yon": 1.0, "yan": 1.0},
 	"ol_b": {"tur": "dus", "sn": 0.95, "n": 13, "yon": -1.0},
 	"ol_c": {"tur": "dus", "sn": 1.05, "n": 14, "yon": 1.0},
@@ -123,16 +124,34 @@ static func hazirla(tanim: Dictionary) -> void:
 	if hazir_mi(tanim):
 		return
 	_piser[key] = true
+	# Modelin dosyası ayrı iş parçacığında açılır (giydirme sonra bellekten alır)
+	var yol := "res://assets/models/g/kadro/%s.glb" % _model(tanim)
+	var tut: Resource = null
+	if not ResourceLoader.has_cached(yol) and ResourceLoader.exists(yol) and ResourceLoader.load_threaded_request(yol) == OK:
+		while ResourceLoader.load_threaded_get_status(yol) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		tut = ResourceLoader.load_threaded_get(yol)
 	var ham: Dictionary = await (_pisir_atli if tanim.has("at") else _pisir).call(tanim, true)
-	_piser.erase(key)
-	if not ham.is_empty():
-		_yaz(key, ham)
+	await tree.process_frame
+	_adim()
 	if not _hazir.has(key):
 		_bitir(tanim, key, ham)
+	_adim("kur")
+	_piser.erase(key)
+	tut = null
+	if not ham.is_empty():
+		await _yurut([_yaz.bind(key, ham)] as Array[Callable], true)      # sıkıştırma da ayrı iş parçacığında
+
+
+## Modelin geçerli adı (yenisiyle değiştirilmiş modelde ağ yeniden, doku eski addan geliyordu: gövde mozaik oluyordu)
+static func _model(tanim: Dictionary) -> String:
+	var ad := str(tanim.get("model", ""))
+	var y := Esleme.guncel(ad)
+	return y if y != "" else ad
 
 
 static func _bitir(tanim: Dictionary, key: String, ham: Dictionary) -> F:
-	var f := _kur(ham, GDeriPisir.malzeme(str(tanim.get("model", "")))) if not ham.is_empty() else null
+	var f := _kur(ham, GDeriPisir.malzeme(_model(tanim))) if not ham.is_empty() else null
 	if f != null and ham.has("at"):
 		var a: Dictionary = (ham["at"] as Dictionary).merged({"klip": ham["klip"], "bayrak": [], "agiz": Vector3.ZERO})
 		f.at = _kur(a, _at_malz(tanim["at"]))
@@ -227,19 +246,28 @@ static func takim(silah: String) -> String:
 ## bol: aşamalar ve klipler arasında bir kare bekler, ağ sadeleştirme iş parçacığında
 static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
+	_adim()
 	var tasiyan: Node = tree.root.get_node_or_null("GameState")
 	if tasiyan == null:
 		tasiyan = tree.root
 	var p := Person.new({"n": int(tanim.get("n", 3))}.merged(tanim.get("kisi", {}), true))
-	p.set_meta("gderi_model", str(tanim.get("model", "")))
+	p.set_meta("gderi_model", _model(tanim))
 	for m in ["no_talk", "no_chat", "no_yield"]:
 		p.set_meta(m, true)
 	p.process_mode = Node.PROCESS_MODE_DISABLED
 	tasiyan.add_child(p)
 	p.global_position = Vector3(0, -900, 0)      # görünür kalmalı (GDeri gizli eşyayı kavratmaz); aynı karede kalkar
+	if bol:
+		p.remove_from_group("persons")      # birkaç kare sahnede kalır: kimse onu kişi saymasın
 	var silah := str(tanim.get("silah", ""))
+	_adim("kisi")
 	var talim := _silah_ver(p, silah)
+	_adim("silah")
+	if bol:
+		await tree.process_frame
+		_adim()
 	var g = GDeriPisir.hazirla(p)
+	_adim("giydir")
 	if g == null:
 		push_error("BIRLIK figur modeli yok: %s" % tanim)
 		tasiyan.remove_child(p)
@@ -256,8 +284,8 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 			s["kumas"] = c
 			break
 	if bol:
-		p.remove_from_group("persons")      # birkaç kare sahnede kalır: kimse onu kişi saymasın
 		await tree.process_frame
+		_adim()
 	s["bol"] = bol
 	var parca: Parca = await _parcalar(s)
 	var tarif: Dictionary = TEMEL.duplicate()
@@ -289,15 +317,9 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 		satirlar.append_array(r[0])
 	tasiyan.remove_child(p)
 	p.queue_free()
-	var aglar := []
-	if bol:
-		var no := WorkerThreadPool.add_task(func() -> void: aglar.append_array(_aglar(parca, satirlar[0])))
-		while not WorkerThreadPool.is_task_completed(no):
-			await tree.process_frame
-		WorkerThreadPool.wait_for_task_completion(no)
-	else:
-		aglar = _aglar(parca, satirlar[0])
-	var ham := _paket(aglar, satirlar)
+	var son := []
+	await _yurut([func() -> void: son.append(_paket(_aglar(parca, satirlar[0]), satirlar))] as Array[Callable], bol)
+	var ham: Dictionary = son[0]
 	ham["klip"] = klipler
 	ham["bayrak"] = s["gonder"]
 	ham["agiz"] = agiz
@@ -308,10 +330,24 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 ## Kare payı: kademeli pişirmede bir karede en çok birkaç ms çalışılır
 const PAY_US := 5000
 
+## BIRLIK_OLC=1: kademeli pişirmede bir karede 30 ms'den uzun süren adımı yazar
+static var _olc := OS.has_environment("BIRLIK_OLC")
+static var _olc_t := 0
+
+static func _adim(ad := "") -> void:
+	if not _olc:
+		return
+	var t := Time.get_ticks_usec()
+	if ad != "" and t - _olc_t > 30000:
+		printerr("OLC %s %d ms" % [ad, (t - _olc_t) / 1000])
+	_olc_t = t
+
 static func _nefes(s: Dictionary) -> void:
 	if Time.get_ticks_usec() - int(s.get("t0", 0)) > PAY_US:
+		_adim("satir")
 		await (Engine.get_main_loop() as SceneTree).process_frame
 		s["t0"] = Time.get_ticks_usec()
+		_adim()
 
 
 ## Köşe işleri: kademeli pişirmede ayrı iş parçacığında (ağ ve doku dizileri önceden ana iş parçacığında alınmış olur)
@@ -372,7 +408,9 @@ static func _parcalar(s: Dictionary) -> Parca:
 			if o.n.size() > once:
 				o.esya.append(mi))
 	isler.append(_taban_sec.bind(o))
+	_adim("dizi")
 	await _yurut(isler, s["bol"])
+	_adim()
 	return o
 
 
@@ -498,6 +536,7 @@ static func _esya_isle(o: Parca, arr: Array, im: Image, taban: Color, kose_renk:
 			c *= Color(or_.x, or_.y, or_.z)
 		elif vc.size() > k and kose_renk:
 			c *= vc[k].srgb_to_linear() if srgb else vc[k]
+		c = c.linear_to_srgb()      # malzeme köşe rengini sRGB okur (doğrusal yazılınca eldekiler kararıyordu)
 		o.c.append(Color(c.r, c.g, c.b, 1.0))
 		o.u.append(byz)
 		o.b.append_array(PackedFloat32Array([no, 0, 0, 0]))
@@ -516,7 +555,7 @@ static func _satir(s: Dictionary, parca: Parca) -> PackedFloat32Array:
 	GDeri._bbk = false
 	s["g"].poz_aktar()
 	GDeri._bbk = kilit
-	var inv := Transform3D(Basis.IDENTITY, p.global_position).affine_inverse()      # kişinin kendi dönüşü (düşme) satırda kalır
+	var inv := Transform3D(s.get("don", Basis.IDENTITY), Vector3.ZERO) * p.global_transform.affine_inverse()      # don: düşenin yatışı
 	var mats := _mats(parca, s["g"].skel, inv, Transform3D.IDENTITY)
 	var lo := _taban(parca, mats)
 	if s["kumas"] != null:
@@ -594,7 +633,7 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 		return {}
 	hm.hep_isle = true
 	var p := Person.new({"n": int(tanim.get("n", 3))}.merged(tanim.get("kisi", {}), true))
-	p.set_meta("gderi_model", str(tanim.get("model", "")))
+	p.set_meta("gderi_model", _model(tanim))
 	for m in ["no_talk", "no_chat", "no_yield"]:
 		p.set_meta(m, true)
 	h.mount(p)
@@ -632,11 +671,15 @@ static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 		klipler[ad] = [bs.size(), (r[0] as Array).size(), bool(t.get("d", false)), r[2], r[3], 0.45]
 		bs.append_array(r[0])
 		asat.append_array(r[1])
-	var ham := _paket(_aglar(bp, bs[0]), bs)
+	var son := []
+	await _yurut([func() -> void:
+		son.append(_paket(_aglar(bp, bs[0]), bs))
+		son.append(_paket(_aglar(ap, asat[0]), asat))] as Array[Callable], bol)
+	var ham: Dictionary = son[0]
 	ham["klip"] = klipler
 	ham["bayrak"] = s["gonder"]
 	ham["agiz"] = Vector3(0, 2.2, 0.8)
-	ham["at"] = _paket(_aglar(ap, asat[0]), asat)
+	ham["at"] = son[1]
 	tasiyan.remove_child(h)
 	h.queue_free()
 	return ham
@@ -810,15 +853,20 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				if tur == "poz":
 					r.poz_ek = _ara(t["p"], f)
 				else:
-					r.poz_ek = _dusus(f, float(t["yon"]), p, float(t.get("yan", 0.0)))
+					r.poz_ek = _dusus(f, float(t["yon"]), s, float(t.get("yan", 0.0)))
 				for _a in 3:
 					r.update(5.0, false, false)
+				if talim != null and t.has("elde"):
+					# Tüfek çömelirken, irkilirken de iki elde (kollar boşa kalkınca tüfek başın arkasına gidiyordu)
+					if i == 0:
+						talim.yap(str(t["elde"]), 0.0)
+					talim._process(0.05)
 				out.append(_satir(s, parca))
 				if s["bol"]:
 					await _nefes(s)
 			r.poz_ek = []
 			r.activity = ""
-			p.rotation = Vector3.ZERO
+			s.erase("don")
 		"is", "is_birak":
 			r.lock = 0
 			var yay := p._elbow_l.get_node_or_null("Bow") as Node3D
@@ -955,12 +1003,12 @@ static func _ara_say(p: Array, f: float) -> float:
 
 
 ## Vurulup düşme: dizler boşalır, gövde öne (yon 1), sırtüstü (-1) yatar; yan: vuruşla dönerek (±1); kollar açılır, bir kez hafif seker
-static func _dusus(f: float, yon: float, p: Person, yan := 0.0) -> Array:
+static func _dusus(f: float, yon: float, s: Dictionary, yan := 0.0) -> Array:
 	var diz := smoothstep(0.0, 0.35, f)
 	var yat := pow(clampf((f - 0.12) / 0.62, 0.0, 1.0), 1.9)
 	var sek := sin(clampf((f - 0.74) / 0.26, 0.0, 1.0) * PI) * 0.05
-	p.rotation.x = yon * (yat - sek) * PI * 0.5
-	p.rotation.y = yan * smoothstep(0.05, 0.8, f) * 1.3
+	# Bebek dik durur, satır yatar (kişinin kökü eğilirse duruş denetimi haklı olarak yazıyor)
+	s["don"] = Basis.from_euler(Vector3(yon * (yat - sek) * PI * 0.5, yan * smoothstep(0.05, 0.8, f) * 1.3, 0.0))
 	var bk := diz * (1.0 - yat * 0.75)
 	return [0.12 * diz * yon * (1.0 - yat), -0.55 * bk - 0.1 * yat, -0.25 * bk + 0.16 * yat, 1.0 * bk + 0.22 * yat, 0.75 * bk + 0.1 * yat,
 		-0.5 * diz - (0.9 if yon < 0.0 else 1.6) * yat, -0.3 * diz - (0.5 if yon < 0.0 else 1.1) * yat, -0.6 * diz + 0.2 * yat, -0.5 * diz, 0.2 + 0.75 * yat, -0.3 * bk]
@@ -1095,7 +1143,7 @@ static func _sikistir(parca: Parca, g: PackedInt32Array, e: PackedInt32Array, bo
 			if boya and k < parca.son:
 				var im := parca.doku
 				var q := im.get_pixel(clampi(int(fposmod(parca.u[k].x, 1.0) * im.get_width()), 0, im.get_width() - 1),
-					clampi(int(clampf(parca.u[k].y, 0.0, 1.0) * im.get_height()), 0, im.get_height() - 1)).srgb_to_linear()
+					clampi(int(clampf(parca.u[k].y, 0.0, 1.0) * im.get_height()), 0, im.get_height() - 1))
 				var t := parca.c[k]
 				c.append(Color(q.r * t.r, q.g * t.g, q.b * t.b, 1.0))
 				u.append(parca.beyaz)
