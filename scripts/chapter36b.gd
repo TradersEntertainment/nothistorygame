@@ -2208,8 +2208,13 @@ func _yarala() -> void:
 		m.unequip("Kilic")
 	var tt := m.create_tween().set_loops()
 	tt.tween_method(func(_k: float) -> void:
-		if m.rig.lock == 0:
-			Rig.reach(m.rig.arm_r, m.rig.elbow_r, kol.global_transform * Vector3(0.0, -0.16, 0.07), Vector3.DOWN), 0.0, 1.0, 1.0)
+		var tut := m.rig.lock == 0
+		m._uzan_w = move_toward(m._uzan_w, 1.0 if tut else 0.0, 4.0 * get_process_delta_time())
+		if tut:
+			var yara := kol.global_transform * Vector3(0.0, -0.16, 0.07)
+			m._uzan_sol = false
+			m._uzan_hedef = yara      # model eli yaraya değer (bebeğin açısıyla yirmi santim açıkta kalıyordu; Leon'un omuz kolundaki kusur)
+			Rig.reach(m.rig.arm_r, m.rig.elbow_r, yara, Vector3.DOWN), 0.0, 1.0, 1.0)
 
 
 var _fall_t := 0.0

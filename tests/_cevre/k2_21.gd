@@ -134,9 +134,13 @@ func _oyna(yol: String) -> void:
 			await bekle(0.5)
 		await buyuk("harita_son")
 	else:
+		await bak(ch.CAP + Vector3(-0.6, 0.4, -1.0))
+		await buyuk("tabure")
 		await bak(ch._harita_yer())
 		ara = 1.2
 	await evre(["cikis"], 60.0)
+	if yol == "kac":
+		await buyuk("harita_son")
 	ara = 0.0
 	await git(ch.CAP + Vector3(-1.6, 0, -1.7), 0.35, 8.0)
 	await bak(ch.CAP + Vector3(-1.8, 1.2, -2.9))
