@@ -609,6 +609,7 @@ func _feast() -> void:
 	kadri.global_position = KADRI_AT
 	kadri.look_target = player
 	day.make_night()
+	Audio.ambience("night_camp")      # akşam gündüz ordugâhının kalabalık sesi sürüyordu
 	_ziyafet_yeri()
 	await hud.card([[tr("UI_CH10Z_EVENING"), 30, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
@@ -719,7 +720,7 @@ func _son_tabak() -> void:
 		for id in ["mg:cauldron", "mg:archery", "mg:haggle_urban"]:      # Sultan sofradayken oyuna dalınmaz
 			day.nokta_ac(id, false)
 		Props.interactable(self, "son_tabak", Vector3(0.6, 0.5, 0.5), TABAK_YERI + Vector3(0, 0.12, 0))
-		hud.set_objective(tr("UI_CH10Z_EVENING"), _tabak, 0.3)
+		hud.set_objective(tr("UI_OBJ10Z_TABAK"), _tabak, 0.3)
 		player.frozen = false
 		while phase != "don" or minf(_uzak(TOLGA_AT) - 0.6, _uzak(KADRI_AT) - 1.2) > 1.8:
 			await get_tree().process_frame      # uzaklaşan ışınlanmaz: hedef işareti sofrayı gösterir, kendisi döner
@@ -750,7 +751,7 @@ func _tabak_al() -> void:
 	player.hold_both(Vector3(-0.15, -0.35, -0.58), Vector3(0.15, -0.35, -0.58))
 	Audio.sfx("cloth", -16.0, 1.2)
 	Props.interactable(self, "sofra", Vector3(1.5, 0.9, 1.5), _sofra.position + Vector3(0, 0.45, 0))
-	hud.set_objective(tr("UI_CH10Z_EVENING"), _sofra, 0.9)
+	hud.set_objective(tr("UI_OBJ10Z_SOFRA"), _sofra, 0.9)
 
 
 func _tabak_koy() -> void:
@@ -767,7 +768,7 @@ func _tabak_koy() -> void:
 	tw.tween_property(_tabak, "rotation", Vector3(0, 0.6, 0), _d(0.45))
 	tw.tween_property(_tabak, "scale", Vector3.ONE * 0.85, _d(0.45))
 	Audio.sfx("tea_stir", -20.0, 0.7)
-	hud.set_objective(tr("UI_CH10Z_EVENING"), kadri, 2.0)
+	hud.set_objective(tr("UI_OBJ10Z_DON"), kadri, 2.0)
 
 
 func _on_focus(id: String) -> void:

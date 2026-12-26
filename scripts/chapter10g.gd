@@ -33,6 +33,7 @@ var _talked: Dictionary = {}
 
 func _ready() -> void:
 	GameState.snapshot(10)
+	(GameState.flags.get("alinan", {}) as Dictionary).erase("wine")      # yeniden oynanınca eski alışveriş sayılmasın
 	_apply_autotest_setup()
 	hud = Hud.new()
 	add_child(hud)
@@ -69,6 +70,16 @@ func _apply_autotest_setup() -> void:
 	GameState.flags["letter_route"] = "galata"
 
 
+## Şarapçıyla pazarlıkta anlaşıldıysa fıçı iskeleye iner: kaptan yükü beklerken Tolga'ya birkaç saniye kazandırır
+func _sarap_payi() -> float:
+	if not (GameState.flags.get("alinan", {}) as Dictionary).has("wine"):
+		return 0.0
+	for n in get_tree().get_nodes_in_group("alinan_mal"):
+		if n is Node3D and (n as Node3D).global_position.distance_to(player.global_position) > 5.0:
+			(n as Node3D).global_position = Galata.GANGWAY + Vector3(-1.5, 0.0, -0.9)
+	return 8.0
+
+
 func _process(delta: float) -> void:
 	# Çan sayacı yalnız oyuncu serbestken işler (barutçuyla konuşurken 45 sn'nin 15'i gidiyordu)
 	# Pazarlık oyunu açıkken de beklenir: süre oyunun arkasında dolup kaçırma sahnesini başlatıyordu
@@ -79,7 +90,7 @@ func _process(delta: float) -> void:
 			_can_t = 5.0 if _bell > 9.0 else 2.6
 			Audio.sfx("church_bell", -9.0, 1.08)
 			(galata.npcs["captain"] as Person).emote("wave")
-		hud.set_chase(tr("UI_CH10G_BELL") % maxi(0, int(ceil(_bell))), 1.0 - _bell / BELL_TIME)
+		hud.set_chase(tr("UI_CH10G_BELL") % maxi(0, int(ceil(_bell))), clampf(1.0 - _bell / BELL_TIME, 0.0, 1.0))
 		if _bell <= 0.0:
 			_bell = -1.0
 			hud.set_chase("", 0.0)
@@ -201,7 +212,7 @@ func _talk(id: String) -> void:
 					_can_caldi = true
 					Audio.sfx("church_bell", -4.0)
 				_step = 3
-				_bell = BELL_TIME
+				_bell = BELL_TIME + _sarap_payi()
 				_can_t = 4.0
 			elif _step < 2:
 				await _say(spk, "D10G_N_EARLY")

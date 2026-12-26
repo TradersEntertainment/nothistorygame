@@ -133,6 +133,30 @@ func _build_ground() -> void:
 
 ## Sokağın iki ucu: Ceneviz surları (Galata gerçekten surluydu). Sokak görünmez duvarla değil, mazgallı bir sur,
 ## kapalı bir kapı ve bir kuleyle biter (oyuncu: "görünmez engel var").
+var _kanatlar := {}      # -1.0 batı, 1.0 doğu: kapalı kapı kanatları
+
+
+## Kapıyı açar (Bölüm 27: kasaba kapılarını kendisi açtı): iki kanat sokağa doğru açılmış, geçidin iki yanında durur
+func kapi_ac(sgn: float) -> void:
+	var eski: Node3D = _kanatlar.get(sgn)
+	if eski == null or not is_instance_valid(eski):
+		return
+	_kanatlar.erase(sgn)
+	eski.queue_free()
+	var wx := sgn * 44.8
+	for s: float in [-1.0, 1.0]:
+		var k := Props.solid(self, Vector3(1.96, 4.5, 0.2), Vector3(wx - sgn * 1.6, 2.25, -13.0 + s * 2.12), Color.WHITE)
+		k.get_child(0).visible = false
+		k.set_meta("no_climb", true)
+		var kl: Array = []
+		for yuz: float in [-1.0, 1.0]:
+			for i in 6:
+				kl.append([Vector3(0.322, 4.48, 0.08), Vector3(-0.82 + i * 0.328, 0.0, yuz * 0.05), Color("6b4a2e").darkened(0.06 * ((i * 5) % 3))])
+			for by: float in [-1.7, -0.45, 0.8, 1.85]:
+				kl.append([Vector3(1.86, 0.14, 0.04), Vector3(0.0, by, yuz * 0.105), Color("3a3634")])
+		preload("res://scripts/level/mutfak.gd").kalaslar(k, kl)
+
+
 func _build_end_walls() -> void:
 	var stone := Color("cdbd9e")
 	for sgn in [-1.0, 1.0]:
@@ -172,6 +196,7 @@ func _build_end_walls() -> void:
 					kl.append([Vector3(0.05, 0.14, 1.9), Vector3(yuz * 0.14, by, k * 0.98), Color("3a3634")])
 		kl.append([Vector3(0.12, 0.2, 2.6), Vector3(-sgn * 0.2, -0.85, 0.0), Color("55402a")])      # içeriden vurulmuş sürgü
 		preload("res://scripts/level/mutfak.gd").kalaslar(kanat, kl)
+		_kanatlar[sgn] = kanat
 		Props.box(self, Vector3(0.08, 1.1, 0.9), Vector3(face - sgn * 0.05, 5.4, gz), Color("f2eee4"))
 		Props.box(self, Vector3(0.1, 1.1, 0.18), Vector3(face - sgn * 0.06, 5.4, gz), Color("c0392b"))
 		Props.box(self, Vector3(0.1, 0.18, 0.9), Vector3(face - sgn * 0.06, 5.5, gz), Color("c0392b"))
@@ -922,7 +947,7 @@ func _build_ship() -> void:
 	Gemi.carmih(ship, [[Vector3(0, 13.4, -1.0), [Vector3(-2.08, 2.85, -0.6), Vector3(-2.08, 2.85, 0.1), Vector3(-2.07, 2.85, 0.8)]], [Vector3(0, 13.4, -1.0), [Vector3(2.08, 2.85, -0.6), Vector3(2.08, 2.85, 0.1), Vector3(2.07, 2.85, 0.8)]]])
 	# Venedik sancağı: kırmızı zemin, altın aslan (uzaktan altın leke), altın şerit
 	preload("res://scripts/world/ist/kumas.gd").bayrak(ship, Vector3(0, 14.2, -1.0), Vector3.BACK, 1.8, 1.2, Color("9a2228"),
-		[[0.0, 0.0, 1.0, 0.1, Color("c79a3a")], [0.0, 0.9, 1.0, 1.0, Color("c79a3a")], [0.25, 0.4, 0.75, 0.7, Color("d0a540")], [0.6, 0.22, 0.78, 0.5, Color("d0a540")]], 20)
+		[[0.0, 0.0, 1.0, 0.1, Color("c79a3a")], [0.0, 0.9, 1.0, 1.0, Color("c79a3a")], [0.25, 0.4, 0.75, 0.7, Color("d0a540")], [0.6, 0.22, 0.78, 0.5, Color("d0a540")]], 20, "VenedikSancagi")
 	# Bağlı gemide kürekçi yok: kürekler içeri çekilmiş, bordanın dibinde istifli ve bağlı (başında kimse yokken suya uzanıyor,
 	# rıhtım tarafındakiler rıhtımın içine giriyordu); iskelenin indiği yer boş
 	var kr: Array = []

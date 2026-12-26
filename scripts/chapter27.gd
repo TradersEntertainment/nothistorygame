@@ -17,6 +17,7 @@ extends Node3D
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Toren := preload("res://scripts/level/toren.gd")
+const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
 const UNDECIDED := ["wine", "notary", "fishmonger"]
@@ -39,6 +40,7 @@ var zaganos: Person
 var podesta: Person
 var scroll: Node3D
 var cam: TespitCam
+var _teslim_kisi: Person
 var _photo := ""
 ## Bölüm 26'da Sultan'ın tezkiresiyle (ya da lağımcıbaşı Kasım'ın sözüyle) esir kafilesinden çıkarılan Isidoros:
 ## gemi kuyruğunda, sade bir cüppeyle
@@ -128,10 +130,12 @@ func _dress_galata() -> void:
 			n.visible = false
 		elif n.is_in_group("cat_owner") or n is Cat:      # sahibi yokken kedi teslim edilemiyordu, peşte kalıyordu
 			n.queue_free()
-	for id in ["npc:kid", "mg:haggle_wine", "mg:haggle_double"]:
-		var it := galata.get_node_or_null("Interact_" + id)
-		if it:
-			it.queue_free()
+	# Kimlikle aranır: düğüm adında ':' '_' olur, adla hiç bulunmuyordu (boş kaldırımda "Konuş: Marco" çıkıyor, 1 Haziran'da
+	# şarap ve barut pazarlığı oynanıyordu)
+	for n in galata.get_children():
+		if String(n.get_meta("interact_id", "")) in ["npc:kid", "mg:haggle_wine", "mg:haggle_double"]:
+			n.queue_free()
+	_yeni_duzen()
 	for id in galata.npcs:
 		(galata.npcs[id] as Person).look_target = player
 	# Gemiye sıra: iskeleye doğru bohçalı, sandıklı bir kuyruk
@@ -152,7 +156,7 @@ func _dress_galata() -> void:
 			p.set_meta("no_talk", true)
 			p.set_meta("no_chat", true)
 		p.position = Vector3(6.5 + i * 1.25, 0, -1.4 + (i % 2) * 0.35)
-		p.rotation.y = -PI / 2.0
+		p.rotation.y = PI / 2.0      # yüzü iskeleye (kuyruk kaptana sırtını dönmüştü)
 		extra.add_child(p)
 		if isi:
 			isidore = p
@@ -199,6 +203,49 @@ func _dress_galata() -> void:
 		extra.add_child(hr)
 		hr.position = Galata.GANGWAY + Vector3(3.0, [0.16, 0.16, 0.43][k], -1.75 - [0.0, 0.34, 0.17][k])
 	Mutfak.kati(extra, Vector3(1.6, 0.6, 0.7), Galata.GANGWAY + Vector3(3.0, 0.3, -1.92))
+
+
+## Kasaba kapılarını açtı: iki uçta kanatlar açık, ağzında ikişer yeniçeri; geçmek isteyeni mızrakla çevirirler. Venedik gemisinin
+## sancağı inik, iskelede geçişe göz yuman iki nöbetçi
+func _yeni_duzen() -> void:
+	for sgn: float in [-1.0, 1.0]:
+		galata.kapi_ac(sgn)
+		var kn := KapiNobeti.kur(extra, player, {"yer": Vector3(sgn * 44.0, 0, -13.0), "yon": Vector3(-sgn, 0, 0), "ara": 1.5, "yarim": 2.6})
+		kn.set("soz", func(_kez: int, kim: Person) -> void:
+			if phase in ["free", "walk"]:
+				kim.emote("point")
+				hud.bark("SPK_JANISSARY", "CL_BARK_J_QUARTER", 4.0))
+	var sn := galata.find_child("VenedikSancagi", true, false) as Node3D
+	if sn:
+		sn.visible = false
+	for q: Array in [[Vector3(-3.4, 0, -4.2), 0.35, Color("b3262d")], [Vector3(4.9, 0, -2.6), -0.9, Color("9e2a2a")]]:
+		var j := Person.new({"coat": q[2], "pants": Color("2f4a63"), "hat": "bork", "mustache": true, "beard": q[1] < 0.0, "skin": Color("d9a47a")})
+		for m: String in ["no_talk", "no_chat", "no_rally", "armed"]:
+			j.set_meta(m, true)
+		j.position = Galata.GANGWAY + (q[0] as Vector3)
+		j.position.y = 0.0
+		j.rotation.y = q[1]
+		j.ready.connect(func(): j.equip("spear"), CONNECT_ONE_SHOT)
+		extra.add_child(j)
+
+
+## "Gidin" denen gemi kuyruğunun sonuna yürür, yüzünü iskeleye döner (4 m öteye gidip boşlukta duruyordu). Konuşma alanı onunla gider
+var _sira := 0
+
+func _kuyruga(p: Person, id: String) -> void:
+	_sira += 1
+	var son := Vector3(6.5 - _sira * 1.25, 0, -1.4 + (_sira % 2) * 0.35)
+	for kok: Node in [galata, extra]:
+		for n in kok.get_children():
+			if String(n.get_meta("interact_id", "")) == id and n is Node3D:
+				n.reparent(p)
+				(n as Node3D).position = Vector3(0, (n as Node3D).position.y, 0)
+	p.look_target = null
+	p.set_activity("")
+	await Stage.approach(p, son, 0.0, 1.5)
+	if is_instance_valid(p) and p.is_inside_tree():
+		p.rotation.y = PI / 2.0
+		p.look_target = player
 
 
 ## Kule meydanı: masa, üstünde açılmış ahitname (Rumca metin, üstte tuğra, altta kırmızı mühür), paşa, podesta,
@@ -298,31 +345,6 @@ func _build_ceremony() -> void:
 	Crowd.idle_vary(halk, {"emotes": ["nod", "whisper", "shrug", "cross_self", "nod"]})
 
 
-## Gitmeye karar veren kişi oyuncudan uzağa yürür; ama o yön alçak bir engele (balıkçının tezgâhı, 0,9 m) çıkıyorsa
-## Person.leave'in göz hizasındaki (1 m) ışını tezgâhın üstünden geçer, kişi tezgâhın içinden yürürdü (VISAUDIT insolid,
-## 27 brig/toll). Diz ve göz hizasında boş bir yön seçilir (önce oyuncudan uzağı, sonra yanlar, sonra geri).
-func _leave_from(p: Node3D) -> Vector3:
-	var d0 := p.global_position - player.global_position
-	d0.y = 0.0
-	d0 = d0.normalized() if d0.length() > 0.1 else -p.global_transform.basis.z
-	var space := get_world_3d().direct_space_state
-	for a: float in [0.0, PI * 0.5, -PI * 0.5, PI * 0.25, -PI * 0.25, PI * 0.75, -PI * 0.75, PI]:
-		var d := d0.rotated(Vector3.UP, a)
-		var free := true
-		var side := d.cross(Vector3.UP)
-		for h: float in [0.35, 1.0, -0.35, -1.0]:          # diz/göz hizası; gövde genişliği için iki yanda (±0,35 m)
-			var e := p.global_position + Vector3(0, absf(h), 0) + side * (0.35 if h > 0.0 else -0.35)
-			var q := PhysicsRayQueryParameters3D.create(e, e + d * 4.5, 1)
-			if p is CollisionObject3D:
-				q.exclude = [(p as CollisionObject3D).get_rid()]
-			if not space.intersect_ray(q).is_empty():
-				free = false
-				break
-		if free:
-			return p.global_position - d
-	return player.global_position
-
-
 # ================================================================ akış
 
 func _run() -> void:
@@ -352,6 +374,7 @@ func _run() -> void:
 	hud.say_chain(lines)
 	while hud.chain_busy():
 		await get_tree().process_frame
+	_on_focus(player.focus_id)
 	if GameState.autotest:
 		for id in UNDECIDED:
 			await _talk(id)
@@ -371,7 +394,8 @@ func _run() -> void:
 	await _to_square()
 	await _ceremony()
 	_outcome = "27.1" if stayed >= 2 else "27.2"
-	Siege.record(27, _photo, "SIEGE_NOTE_27_%s" % _outcome.split(".")[1])
+	var ek := "B" if _outcome == "27.1" and stayed_undecided < 2 else ""      # çoğuna "gidin" denmişken "çoğuna kalın dedim" yazmasın
+	Siege.record(27, _photo, "SIEGE_NOTE_27_%s%s" % [_outcome.split(".")[1], ek])
 	await Siege.show_page(hud, 27)
 	await _epilogue()
 	await _end_chapter()
@@ -386,8 +410,13 @@ func _update_objective() -> void:
 	hud.set_objective("")
 
 
+## Şu an bu kişiyle konuşulabilir mi: üç kararsız dinlendikten sonra da (meydana yürürken) ötekilerle konuşulur
+func _acik(id: String) -> bool:
+	return not _busy and phase in ["free", "walk"] and _spk_of(id) != "" and not hud.chain_busy()
+
+
 func _talk(id: String) -> void:
-	if _busy or phase != "free":
+	if not _acik(id):
 		return
 	_busy = true
 	player.frozen = true
@@ -420,7 +449,7 @@ func _talk(id: String) -> void:
 			_advised[id] = "go"
 			await _t("D27_T_%s_GO" % k)
 			await _say(spk, "D27_%s_GO" % k)
-			p.leave(_leave_from(p), 4.0, 2.5)
+			_kuyruga(p, id)
 		if _advised.size() == 1:
 			await hud.say("SPK_NIHAT", "D27_N_ADVICE")
 	elif id in UNDECIDED:
@@ -439,7 +468,7 @@ func _talk(id: String) -> void:
 	_busy = false
 	_update_objective()
 	# Üç kararsız da dinlendiyse oyuncu bırakılmaz: meydana çağrı hemen gelir
-	if phase == "free" and _advised.size() < UNDECIDED.size():
+	if phase == "walk" or (phase == "free" and _advised.size() < UNDECIDED.size()):
 		player.frozen = false
 
 
@@ -450,38 +479,47 @@ func _to_square() -> void:
 	hud.set_objective("")
 	for k in 4:                         # "Kule meydanında davul çalıyor" (davul duyulmuyordu)
 		get_tree().create_timer(0.3 + k * 0.7, false).timeout.connect(Audio.sfx.bind("drum_boom", -12.0 if k % 2 == 0 else -15.0, 0.8))
-	await hud.say("SPK_NIHAT", "D27_N_SQUARE")
 	hud.set_objective(tr("UI_OBJ27_SQUARE"), CER + Vector3(0, 1.6, 0))
+	if GameState.autotest:
+		await hud.say("SPK_NIHAT", "D27_N_SQUARE")
+	else:
+		hud.say_chain([["SPK_NIHAT", "D27_N_SQUARE"]])
 	player.frozen = false
 	var t := 0.0
 	var limit := 0.5 if GameState.autotest else INF      # oyuncu gelene dek tören başlamaz (90 sn dolunca kararıp ışınlanıyordu)
-	while t < limit and Vector2(player.global_position.x - CER.x, player.global_position.z - CER.z).length() > 11.0:
+	while t < limit and (_busy or hud.chain_busy() or Vector2(player.global_position.x - CER.x, player.global_position.z - CER.z).length() > 6.5):
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
-	player.frozen = true
+	phase = "ceremony"
 	hud.set_objective("")
+	hud.set_prompt("")
 	if Vector2(player.global_position.x - CER.x, player.global_position.z - CER.z).length() > 11.0:
+		player.frozen = true
 		await hud.fade_to(1.0, 0.6)
 		player.global_position = CER + Vector3(0.0, 0.1, 5.8)
 		await hud.fade_to(0.0, 0.6)
-	player.face(zaganos.global_position + Vector3(0, 1.5, 0))
+		player.face(zaganos.global_position + Vector3(0, 1.5, 0))
 
 
 func _ceremony() -> void:
 	phase = "ceremony"
 	Audio.sfx("crowd_gasp", -12.0)
-	await _say("SPK_ZAGANOS", "D27_Z_01")
-	await _say("SPK_ZAGANOS", "D27_Z_02")
-	await _say("SPK_ZAGANOS", "D27_Z_03")
-	await _say("SPK_ZAGANOS", "D27_Z_04")
-	await _say("SPK_PODESTA", "D27_P_01")
-	await _t("D27_T_GREEK")
-	await _say("SPK_ZAGANOS", "D27_Z_05")
+	var soz: Array = [["SPK_ZAGANOS", "D27_Z_01"], ["SPK_ZAGANOS", "D27_Z_02"], ["SPK_ZAGANOS", "D27_Z_03"], ["SPK_ZAGANOS", "D27_Z_04"],
+		["SPK_PODESTA", "D27_P_01"], ["SPK_TOLGA", "D27_T_GREEK"], ["SPK_ZAGANOS", "D27_Z_05"], ["SPK_NIHAT", "D27_N_PHOTO"]]
+	if GameState.autotest:
+		for s: Array in soz.slice(0, 7):
+			await _say(s[0], s[1])
+	else:
+		# Oyuncu ferman okunurken serbesttir: kalabalığın içinde dolaşır, kareyi çekeceği yeri seçer (52 saniye donuk izliyordu)
+		hud.set_objective(tr("UI_OBJ27_DINLE"), scroll.global_position + Vector3(0, 0.3, 0))
+		player.frozen = false
+		await hud.say_chain(soz)
 	# Tespit karesi: ahitname masada, paşa ile podesta başında
 	hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll.global_position + Vector3(0, 0.3, 0))
 	player.frozen = false
-	await hud.say("SPK_NIHAT", "D27_N_PHOTO")
+	if GameState.autotest:
+		await hud.say("SPK_NIHAT", "D27_N_PHOTO")
 	cam = TespitCam.new(player, hud, scroll, "siege27")
 	hud.add_child(cam)
 	cam.max_dist = 16.0
@@ -489,18 +527,32 @@ func _ceremony() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 45.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (45 sn dolunca sayfa fotoğrafsız kapanıyor, Nihat yine "kareniz dosyada" diyordu)
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
 	cam.stop()
-	player.frozen = true
 	hud.set_objective("")
+	hud.set_prompt("")
+	var son: Array = []
 	if cam.done:
-		await _say("SPK_PODESTA", "D27_P_FLASH")
-	await hud.say("SPK_NIHAT", "D27_N_END_STAY" if stayed >= 2 else "D27_N_END_GO")
-	await _t("D27_T_END")
-	await hud.say("SPK_NIHAT", "D27_N_LONDON")
+		son.append(["SPK_PODESTA", "D27_P_FLASH"])
+	son.append_array([["SPK_NIHAT", "D27_N_END_STAY" if stayed >= 2 else "D27_N_END_GO"], ["SPK_TOLGA", "D27_T_END"], ["SPK_NIHAT", "D27_N_LONDON"]])
+	if GameState.autotest:
+		player.frozen = true
+		for s: Array in son:
+			await _say(s[0], s[1])
+	else:
+		_halk_dagilir()
+		await hud.say_chain(son)
+		player.frozen = true
+
+
+## Tören bitti: paşa ile podesta selamlaşır, halk onaylar (herkes kare çekildikten sonra da aynı duruşta kalıyordu)
+func _halk_dagilir() -> void:
+	zaganos.emote("nod")
+	podesta.emote("bow")
+	Audio.sfx("crowd_gasp", -16.0, 0.9)
 
 
 ## Kuşatmanın kapanışı: Büro'da dosya teslim edilir, Tolga 26 Nisan öğlesine döner.
@@ -550,11 +602,33 @@ func _epilogue() -> void:
 	await hud.card([[tr("UI_CH26_WED"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_NIHAT", "D26_N_EPI_1")
-	await hud.say("SPK_NIHAT", "D26_N_EPI_ALL" if left == 0 else "D26_N_EPI_SOME")
+	var soz: Array = [["SPK_NIHAT", "D26_N_EPI_1"], ["SPK_NIHAT", "D26_N_EPI_ALL" if left == 0 else "D26_N_EPI_SOME"]]
+	if GameState.autotest:
+		for s: Array in soz:
+			await hud.say(s[0], s[1])
+	else:
+		# Dosyayı oyuncu kendisi götürüp teslim eder; sonra söz sürerken odada serbesttir (36 saniye donuktu)
+		phase = "teslim"
+		_teslim_kisi = nihat
+		Props.interactable(nihat, "teslim", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
+		hud.set_objective(tr("UI_OBJ27_TESLIM"), nihat, 1.1)
+		player.frozen = false
+		while phase == "teslim":
+			await get_tree().process_frame
+		player.frozen = true
+		hud.set_objective("")
+		hud.set_prompt("")
+		await Handover.pass_to(self, player, nihat, Handover.form_model())
+		player.frozen = false
+		await hud.say_chain(soz)
 	Audio.sfx("stamp", -2.0)
-	await hud.say("SPK_TOLGA", "D26_T_EPI")
-	await hud.say("SPK_NIHAT", "D26_N_EPI_2")
+	if GameState.autotest:
+		await hud.say("SPK_TOLGA", "D26_T_EPI")
+		await hud.say("SPK_NIHAT", "D26_N_EPI_2")
+	else:
+		Handover.release(nihat)
+		await hud.say_chain([["SPK_TOLGA", "D26_T_EPI"], ["SPK_NIHAT", "D26_N_EPI_2"]])
+		player.frozen = true
 	# Büro'nun zimmet telefonu (17'de telefonu olmayana verildi) iade edilir
 	if GameState.flags.get("bureau_phone", false) and GameState.has_item("phone"):
 		await hud.say("SPK_NIHAT", "D26_N_PHONE_BACK")
@@ -582,16 +656,20 @@ func _spk_of(id: String) -> String:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if not _busy and phase == "free" and _spk_of(id) != "":
+	if phase == "teslim" and id == "teslim":
+		p = tr("UI_PROMPT27_TESLIM")
+	elif _acik(id):
 		p = tr("UI_PROMPT3_TALK") % tr(_spk_of(id))
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
-	if _busy or phase != "free":
+	if phase == "teslim" and id == "teslim":
+		phase = "epilogue"
 		return
-	if _spk_of(id) != "":
-		await _talk(id)
+	if not _acik(id):
+		return
+	await _talk(id)
 	_on_focus(player.focus_id)
 
 
@@ -631,7 +709,7 @@ func _brig_talk() -> void:
 		_brig_stays = true
 		stayed += 1
 	else:
-		brig.leave(_leave_from(brig), 4.0, 2.5)     # "kurtulalım": iskeleye yürür (yerinde kalıyordu)
+		_kuyruga(brig, "brig")     # "kurtulalım": gemiye sıra bekler (yerinde kalıyordu)
 
 
 ## Boğazkesen'in tüccarı: Ağustos'taki gümrüğü hatırlar. Beşinci kalem bulunduysa onu, bulunmadıysa Galata'ya vardığını
@@ -653,7 +731,7 @@ func _genoese_talk() -> void:
 		_genoese_stays = true
 		stayed += 1
 	else:
-		genoese.leave(_leave_from(genoese), 4.0, 2.5)
+		_kuyruga(genoese, "genoese")
 
 
 func _npc(speaker: String) -> Person:

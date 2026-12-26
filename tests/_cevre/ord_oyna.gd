@@ -149,3 +149,93 @@ func seri(ad: String, adet: int, ara: float) -> void:
 	for i in adet:
 		await kare("%s%d" % [ad, i])
 		await bekle(ara)
+
+
+## İlk kez oynayan biri gibi: altın işarete yürür, istem çıkınca E'ye basar ([E basılı] ise tutar), seçim kutusunda sıradakini
+## (yoksa ilkini) seçer. bitti() olana ya da süre dolana dek. op: "sec" [sıra…], "ara" kare aralığı (sn), "ad", "yakin", "kos",
+## "yasak" [istemde geçerse basma]. Döner: bitti mi
+func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
+	var hud: Node = ch.get("hud")
+	var sira: Array = (op.get("sec", []) as Array).duplicate()
+	var ara := float(op.get("ara", 5.0))
+	var yakin := float(op.get("yakin", 1.0))
+	var u := 0.0
+	var k := 0.0
+	var ek := 0.0
+	var tak := 0.0
+	var yan := 0.0
+	var yon := 1
+	var son := pl.global_position
+	while u < sure:
+		if bitti.is_valid() and bitti.call():
+			_birak()
+			return true
+		var dt := get_process_delta_time()
+		u += dt
+		k -= dt
+		ek -= dt
+		if k <= 0.0:
+			k = ara
+			await kare(str(op.get("ad", "o")))
+		if hud._choice_box.visible and hud._choice_box.get_child_count() > 0:
+			_birak()
+			var i: int = sira.pop_front() if not sira.is_empty() else 0
+			await sec(i, 1.0)
+			continue
+		var ist: String = hud.prompt_text()
+		var olur := ist != "" and not pl.frozen and (ist.contains("[E") or ist.begins_with("E"))
+		for y: String in op.get("yasak", []):
+			olur = olur and not ist.contains(y)
+		if olur:
+			_birak()
+			if ist.contains("basılı"):
+				Input.action_press("interact")
+				await get_tree().create_timer(1.7, false).timeout
+				Input.action_release("interact")
+			elif ek <= 0.0:
+				ek = 0.8
+				await bas("interact")
+			await get_tree().process_frame
+			continue
+		var h: Variant = hud.marker.target_position() if hud.marker else null
+		if op.get("once", "") == "secenek" and hud.marker:      # önce renkli yan işler (en yakını), sonra altın hedef
+			var en := INF
+			for c: Array in hud.marker.choice_positions():
+				var uz: float = (c[0] as Vector3).distance_to(pl.global_position)
+				if uz < en:
+					en = uz
+					h = c[0]
+		if pl.frozen or h == null:
+			_birak()
+			tak = 0.0
+			await get_tree().process_frame
+			continue
+		var d := Vector2(h.x - pl.global_position.x, h.z - pl.global_position.z)
+		pl.face(Vector3(h.x, h.y if d.length() < 3.0 else pl.global_position.y + 1.5, h.z))
+		if d.length() > yakin:
+			Input.action_press("move_forward")
+			if op.get("kos", false):
+				Input.action_press("sprint")
+		else:
+			_birak()
+		tak = tak + dt if d.length() > yakin and pl.global_position.distance_to(son) < 0.4 * dt else 0.0
+		son = pl.global_position
+		if tak > 0.6:
+			tak = 0.0
+			yon = -yon
+			yan = 0.9
+		if yan > 0.0:
+			yan -= dt
+			Input.action_press("move_right" if yon > 0 else "move_left")
+		else:
+			Input.action_release("move_right")
+			Input.action_release("move_left")
+		await get_tree().process_frame
+	_birak()
+	print("DO OYNA SURE DOLDU ", sure)
+	return false
+
+
+func _birak() -> void:
+	for a: String in ["move_forward", "sprint", "move_left", "move_right", "interact"]:
+		Input.action_release(a)
