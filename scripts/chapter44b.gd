@@ -351,6 +351,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	_kuyu_is = ""
 	hud.set_prompt("")
+	hud.set_objective("")      # bakmadıysa hedef de kalkar (iş kapalıyken "eğil" deyip duruyordu)
 	eudokia.talking = true
 	await hud.say("SPK_EUDOKIA", "D44B_E_01")
 	# "İp boş geldi" anlatılırken ipin boş ucu yukarı çekilir; "İp sağlam mı?" sorusundan sonra ip tartılır (ip, neden
@@ -679,6 +680,7 @@ func _ipten_in(y0: float, y1: float) -> void:
 	var gicir := 0.4
 	var genis := false
 	_inis_u = 0.0
+	var dipte := false
 	while _inis_u < 1.0 or hud.chain_busy():
 		await get_tree().process_frame
 		if not is_inside_tree():
@@ -690,6 +692,9 @@ func _ipten_in(y0: float, y1: float) -> void:
 		hiz = move_toward(hiz, 0.75 if basili else 0.16, dt * 1.6)
 		var once := _inis_u
 		_inis_u = minf(1.0, _inis_u + hiz * dt / (y0 - y1))
+		if _inis_u >= 1.0 and not dipte:      # ipin ucu: "bu ip neden çıtırdıyor?" bitince kopar
+			dipte = true
+			hud.set_objective("")
 		player.global_position.y = lerpf(y0, y1, _inis_u)
 		var bak := lerpf(x0, deg_to_rad(-34.0), smoothstep(0.12, 0.55, _inis_u)) if _inis_u < 0.6 \
 				else lerpf(deg_to_rad(-34.0), deg_to_rad(-12.0), smoothstep(0.6, 0.98, _inis_u))
@@ -901,6 +906,7 @@ func _to_boat() -> void:
 func _ipi_coz() -> void:
 	(boat.get_node("Interact_boat") as CollisionObject3D).collision_layer = 0      # içinde oturulan kayık odağı kapmasın
 	phase = "untie"
+	_sonra_soyle([["SPK_TOLGA", "D44B_T_BOAT"]])      # kayık daha bağlıyken: ilk yolun olaylarına yer kalır
 	var bag := Props.interactable(boat, "ip", Vector3(1.0, 1.0, 0.9), IP_YERI)
 	hud.set_objective(tr("UI_OBJ44_UNTIE"), boat.to_global(IP_YERI))
 	if GameState.autotest:
@@ -941,7 +947,6 @@ func _row_to_torch() -> void:
 	_torch_light.visible = true
 	meter.enabled = true
 	hud.set_objective(GameState.tr_pad("UI_OBJ44_ROW"), yboat.global_position + Vector3(0, 1.6, 0))
-	_sonra_soyle([["SPK_TOLGA", "D44B_T_BOAT"]])
 	_yk_avla()
 	await get_tree().process_frame
 	var target := yboat.global_position + Vector3(2.9, 0, 0)
@@ -951,10 +956,10 @@ func _row_to_torch() -> void:
 	while _flat(boat.global_position - yboat.global_position) > 3.4:
 		await get_tree().process_frame
 		var prog := 1.0 - _flat(boat.global_position - target) / maxf(d0, 1.0)
-		# Olaylar tek tek ve ancak söz bitince: üst üste gelince sonuncunun sözü (Nihat'ın "Solunuzda bir şey suya
-		# girdi"si) sırada bayatlayıp hiç söylenmiyordu
+		# Olaylar tek tek, söz boşken; ama yolun sekizde biri kadar beklenir: iyi kürek çeken Yakovos'a varınca topla
+		# şıpırtı hiç olmuyordu. Sözleri tek sırada gider (_olay_sozu)
 		var sira := _row1_done.find(false)
-		if sira >= 0 and prog >= float(ROW1_EVENTS[sira]) and _soz_bos() and _t > _olay_bekle:
+		if sira >= 0 and prog >= float(ROW1_EVENTS[sira]) and _t > _olay_bekle and (_soz_bos() or prog >= float(ROW1_EVENTS[sira]) + 0.12):
 			_row1_done[sira] = true
 			_olay_bekle = _t + [4.0, 1.6, 0.4][sira]      # görüntüsü sözünden önce başlar
 			match sira:
@@ -966,6 +971,18 @@ func _row_to_torch() -> void:
 
 
 var _olay_bekle := 0.0
+
+
+## Yol olayının sözü: süren söz bitince söylenir; olayın üstünden çok geçtiyse söylenmez ("Bu gümbürtü ne?" bayat kalır)
+func _olay_sozu(spk: String, key: String) -> void:
+	var t0 := _t
+	while not _soz_bos():
+		await get_tree().process_frame
+		if not is_inside_tree() or _t - t0 > 8.0:
+			return
+	hud.say_chain([[spk, key]])
+
+
 var _carpma_t := -9.0
 
 
@@ -1042,9 +1059,9 @@ func _ev_fish() -> void:
 		if not barked and k0 > 0.74:
 			barked = true
 			_roll = 0.05
-			hud.bark("SPK_TOLGA", "D44B_T_FISH", 3.5)
+			_olay_sozu("SPK_TOLGA", "D44B_T_FISH")
 	if not barked:
-		hud.bark("SPK_TOLGA", "D44B_T_FISH", 3.5)
+		_olay_sozu("SPK_TOLGA", "D44B_T_FISH")
 	mi.queue_free()
 
 
@@ -1061,7 +1078,7 @@ func _ev_far_shot() -> void:
 		_dust(at, 2.2, 30)
 		cis.call("ring", at, 0.5, 1.4)
 	await get_tree().create_timer(0.5, false).timeout
-	hud.bark("SPK_TOLGA", "D44B_T_FAR", 3.5)
+	_olay_sozu("SPK_TOLGA", "D44B_T_FAR")
 
 
 ## Olay 3: karanlıkta, solda bir şey suya girer (Yakovos'un zıpkını; henüz bilinmiyor); Nihat
@@ -1074,7 +1091,7 @@ func _ev_splash() -> void:
 	cis.call("ring", at, 1.4, 1.6)
 	cis.call("ring", at + Vector3(0.2, 0, 0.1), 0.7, 1.2)
 	_roll = 0.03
-	hud.bark("SPK_NIHAT", "D44B_N_SPLASH", 4.0)
+	_olay_sozu("SPK_NIHAT", "D44B_N_SPLASH")
 
 
 func _sazan_sicra(at: Vector3, yon: Vector3) -> void:
@@ -1526,11 +1543,22 @@ func _quake() -> void:
 	# "Önce toz, sonra taş, suda halka" derken gerçekten böyle bir taş düşer (kayığın yanına, uzağa)
 	_ornek_tas()
 	_yk_yol = [CisternLevel.bay(7, 8)]
+	if yboat.global_position.z > 11.5:      # güneydeyse düz çizgi mermer sütunun içinden geçiyordu
+		_yk_yol.push_front(CisternLevel.bay(8, 8))
 	_onde_surer = true
 	_route = _plan(boat.global_position, CisternLevel.bay(7, 8))
+	var goal: Vector3 = cis.get("exit_well")
 	meter.enabled = not GameState.autotest or GameState.pace
 	hud.set_objective(tr("UI_OBJ44_FOLLOW_2"), yboat, 2.2)
-	await hud.say_chain([["SPK_NIHAT", "D44B_N_QUAKE"]])
+	hud.say_chain([["SPK_NIHAT", "D44B_N_QUAKE"]])
+	# Sözü beklemeden kürek çeken Yakovos'a yetişince ya da onu geçince asıl sarsıntı da başlar (beklenince iyi kürek
+	# çeken köşeye varıyor; çöküş, gün ışığı ve sözleri atlanıyordu)
+	var b0 := boat.global_position
+	while hud.chain_busy():
+		await get_tree().process_frame
+		if _flat(boat.global_position - b0) > 6.0 and (_flat(boat.global_position - yboat.global_position) < 5.0
+				or _flat(boat.global_position - goal) < _flat(yboat.global_position - goal)):
+			break
 	_onde_surer = false
 	_yk_yol.clear()
 	# Kemer çöker, meşale suya düşer (parça Yakovos'un pruvasının dibine; oyuncunun kayığının uzağındaki yana)
@@ -1542,7 +1570,6 @@ func _quake() -> void:
 	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_TORCH"]])
 	_onden_git()
 	meter.enabled = true
-	var goal: Vector3 = cis.get("exit_well")
 	hud.set_objective(GameState.tr_pad("UI_OBJ44_CORNER"), goal + Vector3(0, 1.0, 0))
 	_route = _plan(boat.global_position, goal)
 	_quake_d0 = maxf(_flat(boat.global_position - goal), 1.0)
@@ -1611,14 +1638,19 @@ func _mesale_dus(yan: Vector3) -> void:
 func _onden_git() -> void:
 	_yk_otur(true)
 	yakovos.look_target = player
-	while (hud.chain_busy() or _cokus_soz) and cis != null and phase == "quake":
+	while hud.chain_busy() and cis != null and phase == "quake":
 		await get_tree().process_frame
 	if cis == null or phase != "quake" or rescued:
+		return
+	_kandil_yak()          # ancak kendini gösterir; Tolga'nın ışığı söndüğünde yön budur (söz beklemez)
+	while (hud.chain_busy() or _cokus_soz) and cis != null and phase == "quake":
+		await get_tree().process_frame
+	# "Ben mi önden?" köşeye varmışken söylenmez
+	if cis == null or phase != "quake" or rescued or _flat(boat.global_position - (cis.get("exit_well") as Vector3)) < 12.0:
 		return
 	await hud.say_chain([["SPK_TOLGA", "D44B_T_LEAD"]])
 	if cis == null or phase != "quake":
 		return
-	_kandil_yak()          # ancak kendini gösterir; Tolga'nın ışığı söndüğünde yön budur
 	_lamba_sozu = true
 	await hud.say_chain([["SPK_YAKOVOS", "D44B_Y_LAMP"]])
 
@@ -1708,6 +1740,7 @@ const COLLAPSE_SON := 24.0      # köşeye bu kadar kala uyarı istenir
 const COLLAPSE_DIP := 18.5      # uyarı sırasını bulamadıysa burada kendiliğinden (göz köşeden 8, kayıktan 7 m uzakta olmalı)
 var _cokus_uyari := -1.0        # uyarı istendi: o andan beri geçen süre
 var _cokus_soz := false         # uyarı ve "Gün ışığı" söylenirken zincir bekler
+var _coken := Vector2i(-1, -1)  # uyarı istenirken seçilen göz: oyuncu sonra nereye çekerse çeksin o çöker
 
 
 func _check_collapse() -> void:
@@ -1720,6 +1753,12 @@ func _check_collapse() -> void:
 	var cbx := -1
 	var cbz := gbz
 	var kalan := _flat(p - goal)
+	if _coken.x >= 0:
+		_cokus_uyari += get_process_delta_time()
+		if _uyari_duyuldu or kalan <= COLLAPSE_DIP or _cokus_uyari > 9.0 or _flat(CisternLevel.bay(_coken.x, _coken.y) - p) < 7.0:
+			_collapsed = true
+			_collapse(_coken.x, _coken.y)
+		return
 	var soz := (_lamba_sozu and kalan <= _quake_d0 * COLLAPSE_PAY) or _qt >= COLLAPSE_LATEST or kalan <= COLLAPSE_SON
 	if soz and bz == gbz and bx - COLLAPSE_AHEAD >= gbx + 2:
 		cbx = bx - COLLAPSE_AHEAD
@@ -1740,15 +1779,11 @@ func _check_collapse() -> void:
 	if cbx < 0:
 		return
 	# Önce uyarı: sözü başlayınca (ya da yol tükenirken) tonoz çatırdar
-	if _cokus_uyari < 0.0:
-		_cokus_uyari = 0.0
-		_cokus_soz = true
-		hud.line_shown.connect(_uyari_basladi)
-		hud.bark("SPK_NIHAT", "D44B_N_COLLAPSE", 3.5, true)
-	_cokus_uyari += get_process_delta_time()
-	if _uyari_duyuldu or kalan <= COLLAPSE_DIP or _cokus_uyari > 9.0:
-		_collapsed = true
-		_collapse(cbx, cbz)
+	_coken = Vector2i(cbx, cbz)
+	_cokus_uyari = 0.0
+	_cokus_soz = true
+	hud.line_shown.connect(_uyari_basladi)
+	hud.bark("SPK_NIHAT", "D44B_N_COLLAPSE", 3.5, true)
 
 
 var _uyari_duyuldu := false
@@ -1901,10 +1936,6 @@ func _sunburst(cbx: int, cbz: int) -> void:
 	tw.parallel().tween_property(card_mat, "albedo_color:a", 0.5, 3.0)
 	tw.parallel().tween_method(_set_ambient, 2.2, 1.0, 3.0)
 	_gunes_sozu()
-	# Nihat'ın yanıtı Tolga'nınki (7,9 sn) bitince: aynı anda istenince 6 sn'den çok bekleyip atılıyordu
-	get_tree().create_timer(8.0, false).timeout.connect(func():
-		if cis != null and phase == "quake":
-			hud.bark("SPK_NIHAT", "D44B_N_SUN", 4.0))
 	# Yarıktan arada bir parça düşmeye devam eder (geçidin yanında: geçerken de tetikte)
 	for k in 3:
 		get_tree().create_timer(5.0 + k * 6.0, false).timeout.connect(func():
@@ -1920,7 +1951,10 @@ func _gunes_sozu() -> void:
 		if not get_tree().paused:
 			u += get_process_delta_time()
 	await get_tree().process_frame
-	hud.bark("SPK_TOLGA", "D44B_T_SUN", 4.5, true)
+	await hud.bark("SPK_TOLGA", "D44B_T_SUN", 4.5, true)
+	# Nihat'ın yanıtı hemen ardından, bekleyen zincirden önce (zamanlayıcıyla istenince iyi kürek çekende hiç çalmıyordu)
+	if cis != null and phase == "quake" and not rescued:
+		await hud.bark("SPK_NIHAT", "D44B_N_SUN", 4.0, true)
 	_cokus_soz = false
 
 
@@ -2120,7 +2154,7 @@ func _medusa() -> void:
 	if not GameState.autotest:
 		# İki yüze sırayla bakar, sonra serbesttir: Tolga'nın ve ötekilerin sözü merdiven inerken sürer (kareden sonra
 		# yirmi beş saniye donuk dinleniyordu)
-		hud.say_chain([["SPK_TOLGA", "D44B_T_MEDUSA_1"], ["SPK_TOLGA", "D44B_T_MEDUSA_2"], ["SPK_YAKOVOS", "D44B_Y_MEDUSA"], ["SPK_NIHAT", "D44B_N_MEDUSA"]])
+		hud.say_chain([["SPK_TOLGA", "D44B_T_MEDUSA_1"], ["SPK_TOLGA", "D44B_T_MEDUSA_2"], ["SPK_YAKOVOS", "D44B_Y_MEDUSA"]])
 		await get_tree().create_timer(1.8, false).timeout
 		await _turn_to(face2, 0.9)
 		await get_tree().create_timer(1.6, false).timeout
@@ -2144,7 +2178,7 @@ func _medusa() -> void:
 	yakovos.set_activity("")
 	yakovos.look_target = player
 	# Yakovos'un ve Nihat'ın sözleri sürerken merdiven iner, oyuncu bakar ya da tırmanır
-	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_MEDUSA"], ["SPK_NIHAT", "D44B_N_MEDUSA"]])
+	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_MEDUSA"]])
 	_isik = glow
 
 
@@ -2308,12 +2342,13 @@ func _climb() -> void:
 	var kapi := Vector3(goal.x, floor_y, goal.z + 1.55)
 	hud.set_objective(tr("UI_OBJ44_DOOR"), kapi + Vector3(0, 1.4, 0))
 	player.frozen = false
-	hud.say_chain([["SPK_TOLGA", "D44B_T_CLIMB"]])
+	# Nihat'ın sözü telsizden, avluya çıkarken (kilerin açık kapısında on beş saniye bekleniyordu)
+	hud.say_chain([["SPK_TOLGA", "D44B_T_CLIMB"], ["SPK_NIHAT", "D44B_N_MEDUSA"]])
 	if GameState.autotest:
 		player.global_position = kapi + Vector3(0, 0.05, -0.3)
 	# Söz sürerken kilerde serbesttir, kapının ağzından avluya bakar (kapıya varınca donup rafa bakarak on beş saniye dinliyordu)
 	# Son söz başlayınca kapı geçilir, söz yolda sürer (kapının ağzında on saniye bekleniyordu)
-	while _flat(player.global_position - kapi) > 0.62 or (hud.chain_busy() and hud.simdiki.get("anahtar", "") != "D44B_T_CLIMB"):
+	while _flat(player.global_position - kapi) > 0.62 or (hud.chain_busy() and not str(hud.simdiki.get("anahtar", "")) in ["D44B_T_CLIMB", "D44B_N_MEDUSA"]):
 		await get_tree().process_frame
 		if player.global_position.y < floor_y - 0.7:      # kuyunun ağzına atladıysa
 			player.global_position = stand + Vector3(0, 0.05, 0)
