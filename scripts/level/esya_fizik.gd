@@ -26,6 +26,7 @@ const DUR_ACI := 0.12
 const DUR_SURE := 0.45
 const AZAMI_SURE := 9.0           # uyanık kalma sınırı (sn); sonra zorla oturtulup donar
 const DUSME_PAYI := 2.0
+const HAFIF := 0.5                # kg: bundan hafif eşyaya kimse takılmaz, basılınca ayağın altında kalır
 # Ölçüm için kapatma (ÖNCE|SONRA bütçe karşılaştırması): ESYA_KAPALI=1 ortamında hiçbir şey kayda geçmez, yönetici kurulmaz
 static var KAPALI := OS.has_environment("ESYA_KAPALI")
 
@@ -252,8 +253,26 @@ func _kare_isi(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Player
 	if _player != null and _player.is_inside_tree():
 		_oyuncu(delta)
+		_basilan()
 	if not uyanik.is_empty():
 		_uyaniklar(delta)
+
+
+## Yuvarlanan eşyaya basan oyuncu ondan ayrılırken eşyanın hızını almaz (Godot'nun "hareketli zemin" kuralı fıçıya basanı 7 m
+## yukarı atıyordu). Kayık, sal gibi gerçek hareketli zeminlerde kural sürer
+var _basti := false
+
+
+func _basilan() -> void:
+	var d := false
+	if not uyanik.is_empty():
+		for i in _player.get_slide_collision_count():
+			var c := _player.get_slide_collision(i).get_collider()
+			d = d or (c is RigidBody3D and (c as Node).has_meta("esya"))
+	if d == _basti:
+		return
+	_basti = d
+	_player.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING if d else CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY
 
 
 # ======================================================================== tarama: kayıtları eşyaya çevir
@@ -850,6 +869,8 @@ func _uyandir(e: Dictionary) -> void:
 	g.contact_monitor = true
 	g.max_contacts_reported = 2
 	g.set_meta("esya", true)
+	if float(t[0]) < HAFIF:
+		g.collision_layer = 0      # leblebi tanesi kimseyi taşımaz: basan oyuncu 14 m havaya fırlıyordu
 	var cs := CollisionShape3D.new()
 	match String(t[3]):
 		"silindir":
