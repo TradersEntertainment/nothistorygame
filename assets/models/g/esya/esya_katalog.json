@@ -1955,5 +1955,119 @@
   "istem": "donem1815: fr_bayrak",
   "durum": "onayli",
   "kalibrasyon": null
+ },
+ "esya_saha_ciftlik": {
+  "dosya": "res://assets/models/g/esya/esya_saha_ciftlik.glb",
+  "kategori": "esya",
+  "ucgen": 978,
+  "kutu_min": [
+   -24.1425,
+   0.0,
+   -22.851
+  ],
+  "kutu_max": [
+   19.71,
+   13.59,
+   21.807
+  ],
+  "bayt": 462280,
+  "istem": "donem1815: saha_ciftlik",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_saha_mese": {
+  "dosya": "res://assets/models/g/esya/esya_saha_mese.glb",
+  "kategori": "esya",
+  "ucgen": 6260,
+  "kutu_min": [
+   -3.96647,
+   -0.24152,
+   -5.37262
+  ],
+  "kutu_max": [
+   5.8767,
+   11.68686,
+   4.76889
+  ],
+  "bayt": 440880,
+  "istem": "donem1815: saha_mese",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_saha_disbudak": {
+  "dosya": "res://assets/models/g/esya/esya_saha_disbudak.glb",
+  "kategori": "esya",
+  "ucgen": 5440,
+  "kutu_min": [
+   -4.17608,
+   -0.31879,
+   -3.89609
+  ],
+  "kutu_max": [
+   4.45383,
+   15.2687,
+   4.27173
+  ],
+  "bayt": 383456,
+  "istem": "donem1815: saha_disbudak",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_saha_kavak": {
+  "dosya": "res://assets/models/g/esya/esya_saha_kavak.glb",
+  "kategori": "esya",
+  "ucgen": 4600,
+  "kutu_min": [
+   -3.91346,
+   -0.35633,
+   -3.69197
+  ],
+  "kutu_max": [
+   4.04337,
+   18.73201,
+   4.0367
+  ],
+  "bayt": 324596,
+  "istem": "donem1815: saha_kavak",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_saha_cali": {
+  "dosya": "res://assets/models/g/esya/esya_saha_cali.glb",
+  "kategori": "esya",
+  "ucgen": 2960,
+  "kutu_min": [
+   -0.7972,
+   -1.04003,
+   -0.64212
+  ],
+  "kutu_max": [
+   0.83317,
+   1.0554,
+   0.8028
+  ],
+  "bayt": 209828,
+  "istem": "donem1815: saha_cali",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_saha_cavdar": {
+  "dosya": "res://assets/models/g/esya/esya_saha_cavdar.glb",
+  "kategori": "esya",
+  "ucgen": 2480,
+  "kutu_min": [
+   -3.2184,
+   -0.05,
+   -2.72065
+  ],
+  "kutu_max": [
+   3.4106,
+   1.28756,
+   2.63981
+  ],
+  "bayt": 176504,
+  "istem": "donem1815: saha_cavdar",
+  "durum": "onayli",
+  "kalibrasyon": null
  }
 }

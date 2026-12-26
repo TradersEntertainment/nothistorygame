@@ -7,20 +7,7 @@
 {"kimlik": "v0002", "kayit": "es_fr_kova", "konum": [1.350, 0.000, -0.500], "yaw": 30.000, "olcek": 1.000, "tohum": 8, "ayar": {}, "ad": "kova"},
 {"kimlik": "v0003", "kayit": "es_fr_yigin", "konum": [-2.200, 0.000, 1.200], "yaw": 8.000, "olcek": 1.000, "tohum": 9, "ayar": {}, "ad": "yigin"},
 {"kimlik": "v0004", "kayit": "es_fr_masa", "konum": [5.200, 0.000, 2.600], "yaw": -15.000, "olcek": 1.000, "tohum": 10, "ayar": {}, "ad": "masa"},
-{"kimlik": "v0005", "kayit": "gm_ordugah_saman_yigini", "konum": [8.500, 0.000, 5.500], "yaw": 30.000, "olcek": 1.000, "tohum": 11, "ayar": {}, "ad": "saman"},
-{"kimlik": "v0006", "kayit": "gm_cadir_subay", "konum": [13.000, 0.000, 9.000], "yaw": -140.000, "olcek": 1.000, "tohum": 12, "ayar": {}, "ad": "cadir"},
-{"kimlik": "v0007", "kayit": "es_fr_bayrak", "konum": [6.600, -0.250, 0.600], "yaw": 20.000, "olcek": 1.000, "tohum": 13, "ayar": {}, "ad": "bayrak"},
-{"kimlik": "v0008", "kayit": "gm_dut", "konum": [-62.000, 0.000, -150.000], "yaw": 10.000, "olcek": 1.000, "tohum": 14, "ayar": {}, "ad": "agac0"},
-{"kimlik": "v0009", "kayit": "gm_kiraz", "konum": [-84.000, 0.000, -168.000], "yaw": 80.000, "olcek": 1.000, "tohum": 15, "ayar": {}, "ad": "agac1"},
-{"kimlik": "v0010", "kayit": "gm_dut", "konum": [48.000, 0.000, -190.000], "yaw": 40.000, "olcek": 1.000, "tohum": 16, "ayar": {}, "ad": "agac2"},
-{"kimlik": "v0011", "kayit": "gm_kiraz", "konum": [66.000, 0.000, -176.000], "yaw": 120.000, "olcek": 1.000, "tohum": 17, "ayar": {}, "ad": "agac3"},
-{"kimlik": "v0012", "kayit": "gm_dut", "konum": [92.000, 0.000, -210.000], "yaw": 200.000, "olcek": 1.000, "tohum": 18, "ayar": {}, "ad": "agac4"},
-{"kimlik": "v0013", "kayit": "gm_kiraz", "konum": [-130.000, 0.000, -230.000], "yaw": 20.000, "olcek": 1.000, "tohum": 19, "ayar": {}, "ad": "agac5"},
-{"kimlik": "v0014", "kayit": "gm_dut", "konum": [-20.000, 0.000, -260.000], "yaw": 140.000, "olcek": 1.000, "tohum": 20, "ayar": {}, "ad": "agac6"},
-{"kimlik": "v0015", "kayit": "gm_kiraz", "konum": [22.000, 0.000, -275.000], "yaw": 60.000, "olcek": 1.000, "tohum": 21, "ayar": {}, "ad": "agac7"},
-{"kimlik": "v0016", "kayit": "gm_dut", "konum": [-70.000, 0.000, 60.000], "yaw": 30.000, "olcek": 1.000, "tohum": 22, "ayar": {}, "ad": "agac8"},
-{"kimlik": "v0017", "kayit": "gm_kiraz", "konum": [60.000, 0.000, 72.000], "yaw": 90.000, "olcek": 1.000, "tohum": 23, "ayar": {}, "ad": "agac9"},
-{"kimlik": "v0018", "kayit": "gm_dut", "konum": [34.000, 0.000, 90.000], "yaw": 10.000, "olcek": 1.000, "tohum": 24, "ayar": {}, "ad": "agac10"}
+{"kimlik": "v0005", "kayit": "es_fr_bayrak", "konum": [6.600, -0.250, 0.600], "yaw": 20.000, "olcek": 1.000, "tohum": 11, "ayar": {}, "ad": "bayrak"}
 ],
 "noktalar": [
 {"ad": "dusus", "tur": "baslangic", "konum": [-12.000, 0.000, 7.000], "yaw": 0.000},
@@ -28,7 +15,7 @@
 {"ad": "top_batik", "tur": "bakis", "konum": [0.350, 0.000, 4.900], "yaw": 0.000},
 {"ad": "sandalye", "tur": "bakis", "konum": [3.200, 0.000, 1.500], "yaw": 200.000},
 {"ad": "sandalye_su", "tur": "bakis", "konum": [-3.200, 0.000, -8.400], "yaw": 138.000},
-{"ad": "soult", "tur": "bakis", "konum": [4.400, 0.000, 0.900], "yaw": 200.000},
+{"ad": "soult", "tur": "bakis", "konum": [5.000, 0.000, 0.100], "yaw": 215.000},
 {"ad": "kapi", "tur": "bakis", "konum": [3.000, 0.000, 14.000], "yaw": 180.000},
 {"ad": "hat", "tur": "bakis", "konum": [-12.500, 0.000, 0.000], "yaw": 0.000},
 {"ad": "cavus", "tur": "bakis", "konum": [-17.600, 0.000, 1.200], "yaw": 40.000},
@@ -40,8 +27,8 @@
 {"ad": "batarya5", "tur": "bakis", "konum": [30.500, 0.000, 0.800], "yaw": 0.000},
 {"ad": "batarya6", "tur": "bakis", "konum": [39.500, 0.000, 1.800], "yaw": 0.000},
 {"ad": "topcu1", "tur": "bakis", "konum": [-1.900, 0.000, -0.400], "yaw": 160.000},
-{"ad": "topcu2", "tur": "bakis", "konum": [1.900, 0.000, 0.800], "yaw": 200.000},
-{"ad": "topcu3", "tur": "bakis", "konum": [-1.600, 0.000, 2.900], "yaw": 180.000}
+{"ad": "topcu2", "tur": "bakis", "konum": [-3.200, 0.000, -1.600], "yaw": 160.000},
+{"ad": "topcu3", "tur": "bakis", "konum": [-2.300, 0.000, 4.700], "yaw": 180.000}
 ],
 "tetikler": [
 {"ad": "su_buyuk", "konum": [0.000, 0.000, -12.000], "boyut": [8.000, 1.000, 6.600], "yaw": 0.000},

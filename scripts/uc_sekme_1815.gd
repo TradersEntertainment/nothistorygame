@@ -16,9 +16,11 @@ const BuroKapisi := preload("res://scripts/acikdunya/buro_kapisi.gd")
 const TufekHatti := preload("res://scripts/kum/birlik_hat.gd")
 const Veri := preload("res://scripts/kum/birlik_veri.gd")
 const Canli := preload("res://scripts/kum/varlik_canli.gd")
+const BayrakDalga := preload("res://scripts/level/bayrak_dalga.gd")
+const SahaCevre := preload("res://scripts/level/saha_cevre.gd")
 
 const YERLESIM := "res://scripts/kum/bolum/uc_sekme_1815.json"
-const KAPI_AYAR := {"yil": "1815", "ambiyans": "amb_wall_day", "muzik": "", "adim": "grass", "modeller": ["tahta_sandalye_1977", "ordugah_saman_yigini", "cadir_subay"],
+const KAPI_AYAR := {"yil": "1815", "ambiyans": "amb_wall_day", "muzik": "", "adim": "grass", "modeller": ["tahta_sandalye_1977"],
 	"dosyalar": ["res://assets/models/g/kadro/napolyon.glb", "res://assets/models/g/kadro/fr_piyade.glb", "res://assets/models/g/esya/esya_fr_top_12lik.glb"]}
 
 ## SÖZLER: an → [konuşan, anahtar]. Anahtarı boş olan söz sahibinin onayını bekliyor (sonuc/NAPOLYON_KAPISI.md, "Yeni sözler"):
@@ -43,6 +45,8 @@ const SOZ := {
 	"kurudu": ["SPK_NAPOLEON", ""],
 	"kayit": ["SPK_NIHAT", ""],
 }
+## Onay bekleyen sözün deneme anahtarı (an → anahtar): yalnız film ve deneme doldurur, oyunda boştur.
+static var TASLAK := {}
 
 const IT_YER := Vector3(0.86, 0, 1.38)      # topun yerelinde: sağ tekerin arkası, oyuncu burada iter
 const IT_SOL := Vector3(0.31, 0.98, 0.70)      # sol el kundağın yanağında
@@ -166,6 +170,7 @@ func hazirla() -> void:
 		var d := saha.varlik_adli(String(v.get("ad", "")))
 		if d:
 			d.position.y = camur._y(v["konum"].x, v["konum"].z) + (v["konum"] as Vector3).y
+	SahaCevre.kur(self, "res://scripts/kum/bolum/waterloo_cevre.json", func(x: float, z: float) -> float: return camur._y(x, z))
 	await get_tree().process_frame
 	_top_kur()
 	_batarya_kur()
@@ -230,6 +235,7 @@ func _kisiler() -> void:
 	nap = _kisi(["napolyon"], "sandalye", 1769, sandalye)
 	nap.position = Vector3(0, 0.45, 0.02)
 	nap.set_meta("spk", "SPK_NAPOLEON")
+	nap.set_meta("no_ground", true)      # sandalyenin üstünde: ayak yerleştirme bacaklarını sandalyenin içinden yere uzatıyordu
 	soult = _kisi(["fr_subay", "fr_subay1", "fr_piyade"], "soult", 1769 + 1)
 	cavus = _kisi(["fr_cavus", "fr_piyade"], "cavus", 77)
 	for i in 3:
@@ -267,6 +273,7 @@ func _batarya_kur() -> void:
 
 ## Harita masasındaki cep saati (yatık; kadran yukarı), haritanın sağında
 func _saat_kur() -> void:
+	BayrakDalga.kur(saha.varlik_adli("bayrak"), {"genlik": 0.045})
 	var masa := saha.varlik_adli("masa")
 	saat = _esya("esya_fr_saat")
 	add_child(saat)
@@ -446,8 +453,9 @@ func _soz(ad: String, kisi: Person = null, jest := "") -> void:
 	if kisi and jest != "":
 		kisi.emote(jest)
 	var s: Array = SOZ[ad]
-	if String(s[1]) != "":
-		await hud.say(s[0], s[1])
+	var anahtar := String(s[1]) if String(s[1]) != "" else String(TASLAK.get(ad, ""))
+	if anahtar != "":
+		await hud.say(s[0], anahtar)
 	elif jest != "":
 		await _sn(1.1)
 
@@ -467,6 +475,8 @@ func _process(delta: float) -> void:
 		kol.position.z -= 1.05 * delta
 	if an == "islak":
 		_islat(delta)
+	elif an == "kimlik" and nap.global_position.distance_to(pl.global_position) < 6.0:      # yaklaşana sandalyenin üstünde döner
+		nap.rotation.y += clampf(_nap_aci(), -2.6 * delta, 2.6 * delta)
 
 
 ## 3a. Yüzüstü çamurda: W basılıyken iki elini çamurdan söküp doğrulur
@@ -502,7 +512,9 @@ func _an_dogrul() -> void:
 ## 3b. Sekiz er namlularını tarlaya boşaltıyor, Nihat tam önlerinde. Kılıç inince ateş: yedisi çıt der, sekizincisi cılız
 func _an_hat() -> void:
 	_basla_an("hat")
-	_soz("dustu")
+	await _soz("dustu")            # önce söz biter, sonra namlular kalkar ve istem gelir
+	if _bitti:
+		return
 	hat.hedef = pl.global_position + Vector3(0, 1.1, 0)
 	await hat.hazir()
 	hat.nisan()
@@ -535,19 +547,31 @@ func _an_hat() -> void:
 ## 4. Topun yanına yürü, Napolyon'a Büro kimliğini uzat
 func _an_kimlik() -> void:
 	_basla_an("kimlik", [[25.0, "UI_K15_H_NAP"]])
-	hud.set_objective(tr("UI_K15_H_NAP"), nap, 1.9)
+	hud.set_objective(tr("UI_K15_H_NAP"), nap, 2.3)
+	nap.look_target = pl
 	await _bekle_e("k15_nap", "UI_K15_KIMLIK")
 	if _bitti:
 		return
 	hud.set_objective("")
-	pl.face(nap.global_position + Vector3(0, 1.3, 0))
 	pl.frozen = true
+	_goz(nap.global_position + Vector3(0, 1.35, 0), 0.35)
+	var t := 0.0
+	while not _bitti and absf(_nap_aci()) > 0.2 and t < 2.0:      # kart sırtına değil yüzüne uzatılır
+		t += get_process_delta_time()
+		await _kare()
 	pl.show_prop("badge", 2.2)
 	await _soz("kimlik")
-	nap.look_target = pl if "look_target" in nap else null
 	await _soz("karsila_yine" if kapi.oynandi > 0 else "karsila", nap, "nod")
 	pl.frozen = false
+	nap.look_target = null
+	nap.create_tween().tween_property(nap, "rotation:y", 0.0, 0.7).set_trans(Tween.TRANS_SINE)      # yeniden tarlaya döner
 	nap.emote("point")
+
+
+## Napolyon'un oyuncuya göre dönüklüğü (rad; 0: yüz yüze)
+func _nap_aci() -> float:
+	var d := pl.global_position - nap.global_position
+	return angle_difference(nap.global_rotation.y, atan2(d.x, d.z))
 
 
 ## E ile bakılan yer: istem görünür, basılınca döner
@@ -576,7 +600,7 @@ func _an_it() -> void:
 	pl.frozen = true
 	_top_koy(a, b, ar, 0.0)
 	pl.face(top.to_global(Vector3(IT_YER.x - 0.1, 0.9, 0)))
-	var yer := [Vector3(-1.0, 0, 1.25), Vector3(-0.72, 0, 2.35), Vector3(-1.35, 0, 0.35)]
+	var yer := [Vector3(-1.1, 0, 1.25), Vector3(-0.75, 0, 2.45), Vector3(-1.45, 0, 0.25)]
 	for i in 3:
 		Walker.go(topcular[i], _yere(top.to_global(yer[i])), 1.6)
 	await _sn(1.0)
@@ -603,6 +627,9 @@ func _an_it() -> void:
 			else:
 				u = maxf(0.0, u - d * (0.10 if tavan < 1.0 else 0.05))
 			_top_koy(a, b, ar, u)
+			for i in 3:      # topçular topun solunda onunla yürür; oyuncu sağda, aralarında top var
+				var h := _yere(top.to_global(yer[i])) - global_position
+				topcular[i].position = topcular[i].position.move_toward(h, 1.9 * d)
 			await _kare()
 		if tuttu:
 			tur += 1
@@ -617,8 +644,9 @@ func _an_it() -> void:
 	pl.release_both()
 	pl.frozen = false
 	_topa_otur()
-	for i in 3:
+	for i in 3:      # görüşü ve cephane yolunu açarlar
 		topcular[i].emote("cheer")
+		Walker.go(topcular[i], _yere(to_global(_n("topcu%d" % (i + 1)).origin)), 1.4)
 
 
 func _topa_otur() -> void:
@@ -752,6 +780,7 @@ func _bayrak() -> void:
 				var p: Vector3 = t["konum"] + Vector3(s, 0, 0)
 				var b := _esya("esya_fr_bayrak")
 				add_child(b)
+				BayrakDalga.kur(b, {"genlik": 0.045})
 				b.position = Vector3(p.x, camur._y(p.x, p.z) - 0.25, p.z)
 				b.rotation.y = 0.25 * s
 				_isaret.append(b)

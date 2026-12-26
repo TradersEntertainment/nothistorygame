@@ -10,10 +10,10 @@ uniform float bulut_yer = 0.0;                          // gölgelerin kaydığ�
 uniform int su_n = 0;
 uniform vec4 su_a[24];      // merkez xz, yarı boy xz
 uniform vec4 su_b[24];      // cos, sin, köşe yarıçapı, kuruyunca çekilme (m)
-uniform vec3 c_camur : source_color = vec3(0.225, 0.160, 0.102);
-uniform vec3 c_kuru : source_color = vec3(0.36, 0.285, 0.19);
-uniform vec3 c_ot : source_color = vec3(0.205, 0.245, 0.098);
-uniform vec3 c_ekin : source_color = vec3(0.36, 0.335, 0.165);
+uniform vec3 c_camur : source_color = vec3(0.182, 0.126, 0.080);
+uniform vec3 c_kuru : source_color = vec3(0.215, 0.160, 0.100);      // kuru toprak: 0.33 güneşte patlak kum oluyordu
+uniform vec3 c_ot : source_color = vec3(0.158, 0.162, 0.078);
+uniform vec3 c_ekin : source_color = vec3(0.29, 0.262, 0.135);
 varying vec3 yp;            // tarlanın yereli
 
 const vec3 ORT[4] = vec3[4](vec3(0.100, 0.320, 0.026), vec3(0.371, 0.247, 0.050), vec3(0.245, 0.116, 0.041), vec3(0.046, 0.032, 0.023));
@@ -48,15 +48,16 @@ void fragment() {
 		float k = length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - su_b[i].z;
 		d = min(d, k + (1.0 - islak) * su_b[i].w);
 	}
-	d += (n1.x - 0.5) * 0.55 * mix(0.6, 1.0, ince);
+	d += (n1.x - 0.5) * 0.75 * mix(0.7, 1.0, ince) + (n2.y - 0.5) * 0.9;
 	float su = 1.0 - smoothstep(-0.05, 0.05, d);
 	float kiyi = (1.0 - smoothstep(0.0, 1.1, d)) * (1.0 - su);
 
 	// Ot: tümsekte (köşe rengi) ve uzakta ekin tarlaları; çiğnenmiş yerde çamur
 	float cignenmis = COLOR.g;
-	float ot = clamp(COLOR.r + smoothstep(0.52, 0.70, n2.x + (n1.y - 0.5) * 0.35) * (1.0 - cignenmis) * 0.85, 0.0, 1.0);
+	float ot = clamp(COLOR.r + smoothstep(0.30, 0.52, n2.x + (n1.y - 0.5) * 0.35) * (1.0 - cignenmis) * 0.9, 0.0, 1.0);
 	ot *= 1.0 - su;
 	ot *= 1.0 - kiyi * 0.7 * (1.0 - COLOR.r);
+	ot -= COLOR.r * 0.62 * smoothstep(0.46, 0.62, n1.y * 0.65 + n2.x * 0.35);      // tümseğin otu çiğnenmiş: yer yer çamur
 	ot = smoothstep(0.25, 0.75, ot + (n1.x - 0.5) * 0.7);
 	vec2 hc = floor(vec2(p.x + p.y * 0.12, p.y - p.x * 0.05) / vec2(130.0, 90.0));
 	float tar = fract(sin(dot(hc, vec2(12.9898, 78.233))) * 43758.5453);
@@ -65,12 +66,14 @@ void fragment() {
 	vec3 toprak = c_camur * cam * mix(1.0, 0.86, islak);
 	toprak = mix(c_kuru * mix(cam, doku(2, p, 3.1), 0.6), toprak, smoothstep(0.05, 0.75, islak + (n1.y - 0.5) * 0.35 + kiyi * 0.4));
 	vec3 yesil = mix(c_ot, c_ekin, clamp(COLOR.b * smoothstep(0.35, 0.8, tar + n3.x * 0.3) + (n2.y - 0.45) * 0.8, 0.0, 1.0)) * mix(doku(0, p, 2.4), doku(1, p, 2.9), 0.45);
+	yesil = mix(yesil, toprak, COLOR.r * 0.35);      // ezik ota çamur bulaşmış
 	vec3 r = mix(toprak, yesil * mix(1.0, 0.82, islak), ot);
-	r *= mix(1.0, 0.62, kiyi * islak);
+	r *= mix(1.0, 0.46, kiyi * islak);
 	r *= 0.88 + 0.24 * n3.y;
 
 	// Yaş çamur yer yer parlar (sığ su filmi); gerçek birikinti gibi durmasın diye kısık ve yalnız yakında
 	float film = smoothstep(0.56, 0.72, n1.x * 0.6 + n2.y * 0.4) * islak * (1.0 - ot) * ince;
+	r *= 1.0 - 0.38 * film;      // su çekmiş çamur koyudur; yalnız parlasa kireç lekesi gibi okunuyor
 	float pur = mix(mix(0.93, 0.66, islak), 0.96, ot);
 	pur = mix(pur, 0.34, film * 0.75);
 	pur = mix(pur, 0.42, kiyi * islak * 0.8);
