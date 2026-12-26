@@ -503,17 +503,45 @@ func _huzura_yuru() -> void:
 	var girdi := false
 	while is_inside_tree():
 		await get_tree().process_frame
+		# İmparator heyeti, onlar önüne varırken karşılar: Tolga hâlâ yürüyordur (karşılama donuk dinleniyordu)
+		if girdi and not _karsilandi and lutfi.global_position.x - c.x < 2.6 and player.global_position.x - c.x < 9.0:
+			_karsilandi = true
+			hud.soz_akisi([["SPK_EMPEROR", "D10H_K_01"]])
 		if not girdi and not hud.chain_busy():
 			girdi = true
 			for p: Person in [lutfi, envoy]:
 				p.look_target = null
 				Walker.go(p, c + Vector3(1.4, 0, -1.1 if p == lutfi else 1.1), 1.7)
-		if girdi and player.global_position.x - c.x < 4.9 and absf(player.global_position.z - c.z) < 3.4 \
+		if _karsilandi and not hud.chain_busy() and _huzurda() \
 				and lutfi.global_position.x - c.x < 1.7 and envoy.global_position.x - c.x < 1.7:
 			break
 	player.frozen = true
 	hud.set_objective("")
 	_heyet_doner()
+	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
+
+
+var _karsilandi := false      # İmparator'un karşılama sözü salonda yürürken söylendi
+
+
+func _huzurda() -> bool:
+	var p := player.global_position - city.ic_global(HALL)
+	return p.x < 4.9 and absf(p.z) < 3.4
+
+
+## Theodoros'un fısıltısı oyuncu serbestken (yanına sokulabilir); resmî teklif başlamadan huzurdaki yerine döner
+func _fisilti(sozler: Array) -> void:
+	if GameState.autotest or not _karsilandi:
+		await hud.soz_akisi(sozler)
+		return
+	player.frozen = false
+	await hud.soz_akisi(sozler, {"konusan": theodoros, "menzil": 5.0})
+	if not _huzurda():
+		hud.set_objective(tr("UI_OBJ10H_HUZUR"), city.ic_global(HALL) + Vector3(4.4, 0.1, 0.0), 1.0)
+		while is_inside_tree() and not _huzurda():
+			await get_tree().process_frame
+		hud.set_objective(tr("UI_OBJ10H_AUDIENCE"))
+	player.frozen = true
 	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
 
 
@@ -563,17 +591,19 @@ func _disari() -> void:
 func _audience() -> void:
 	var v := GameState.autotest_variant
 	var fix := 1 if v in ["shame", "pass"] else 0
-	await _say("SPK_EMPEROR", "D10H_K_01")
+	if not _karsilandi:
+		await _say("SPK_EMPEROR", "D10H_K_01")
 	# Theodoros'la ordugâhta yalnız labirent/zindan yolunda (6b.1, 6b.3) karşılaşılmıştı
 	var met_theo: bool = GameState.chapter_outcomes.get(6, "") in ["6b.1", "6b.3"]
-	await _say("SPK_THEODOROS", "D10H_TH_01" if met_theo else "D10H_TH_01_NEW")
+	var fis: Array = [["SPK_THEODOROS", "D10H_TH_01" if met_theo else "D10H_TH_01_NEW"]]
 	# Misafir İzni (6b): Theodoros cepten taşan kâğıtta kendi mührünü görür. "Mührümü taşıyan yalan çevirmez": Frenk'e
 	# kefil olur; İmparator ilk sözden ona güvenir (doğruluk +1: Lütfi düzeltilmese de mektup verilir)
 	if GameState.in_pocket("guest_pass"):
-		player.show_prop("guest_pass", 2.4)
-		GameState.pocket_use("guest_pass", "pass_10h")
-		await _say("SPK_THEODOROS", "D10H_TH_PASS")
+		fis.append(["SPK_THEODOROS", "D10H_TH_PASS", func() -> void:
+			player.show_prop("guest_pass", 2.4)
+			GameState.pocket_use("guest_pass", "pass_10h")])
 		_truth += 1
+	await _fisilti(fis)
 	# 1. Sultan'ın teklifi: Lütfi "ev almak istiyor" diye çevirir
 	await _say("SPK_ENVOY", "D10H_E_OFFER")
 	await _say("SPK_LUTFI", "D10H_L_OFFER")

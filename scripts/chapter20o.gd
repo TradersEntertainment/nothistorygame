@@ -195,13 +195,13 @@ func _run() -> void:
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
-	# Açılış sözleri oyuncu serbestken akar (65 sn donuk dinliyordu): selam ustaya yürürken, ustanın tarifi top doldurulurken.
+	# Açılış sözleri oyuncu serbestken akar (65 sn donuk dinliyordu): selam ustaya yürürken; "bana el lazım" der demez iş açılır, ustanın tarifi top doldurulurken.
 	# Topun geçmişi (çatlak, nişan bandı) ilk doldurmadan önce kurulur, yalnız sözü sonra gelir.
 	# Büyük top günde en çok yedi kez atabilirdi (her atıştan sonra soğuma, yeniden doldurma saatler sürerdi)
-	var tarif: Array = [["SPK_URBAN", "D20O_U_02"], ["SPK_URBAN", "D20O_U_SEVEN", urban.emote.bind("nod")]] + _named_gun() + _gun_history()
+	var tarif: Array = [["SPK_TOLGA", "D20O_T_01"], ["SPK_URBAN", "D20O_U_02"], ["SPK_URBAN", "D20O_U_SEVEN", urban.emote.bind("nod")]] + _named_gun() + _gun_history()
 	hud.set_objective(tr("UI_OBJ20O_URBAN"), urban, 1.9)
 	player.frozen = false
-	await hud.soz_akisi([["SPK_NIHAT", "D20O_N_01"], ["SPK_URBAN", "D20O_U_01"], ["SPK_TOLGA", "D20O_T_01"]], {"konusan": urban, "menzil": 9.0})
+	await hud.soz_akisi([["SPK_NIHAT", "D20O_N_01"], ["SPK_URBAN", "D20O_U_01"]], {"konusan": urban, "menzil": 9.0})
 	hud.soz_akisi(tarif, {"is": true})
 	if GameState.autotest:
 		await hud.soz_bitsin()      # test botu ışınlanır: konuşan görüşten çıkmasın
