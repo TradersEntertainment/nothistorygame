@@ -157,7 +157,7 @@ func _ready() -> void:
 		_shield_mount = shield
 		body.rig.arm_shield = sm
 	if body.rig:
-		body.rig.lock = 1
+		body.rig.lock = body.rig.lock + 1 if devralindi else 1      # devralınanın süren kilidi (irkilme, nişan) kendi sayısını düşer
 		# Hazır iskelet animasyonları kendi eklemlerimize (LimbAnim): duruş, saldırı, siper, darbe, ölüm
 		anim = LimbAnim.new()
 		body.add_child(anim)
@@ -937,6 +937,8 @@ func _dodge_spot(foot: Vector3, side: Vector3, y0: float, strict: bool) -> Vecto
 static func dismiss_idle(root: Node) -> void:
 	for n in root.find_children("*", "Node3D", true, false):
 		if n is Duelist and is_instance_valid(n) and (n as Duelist).target == null and (n as Duelist).state != St.DEAD:
+			if not (n as Duelist).devir.is_empty():
+				Devir.birak(n, true)      # dövüşe kalkmış asker silinmez, kendi yerine ve işine döner
 			n.queue_free()
 
 

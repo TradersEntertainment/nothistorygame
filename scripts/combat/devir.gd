@@ -17,7 +17,7 @@ const KILICLAR := ["sword", "spathion"]
 static func al(d: Duelist, n: Node3D, sahne: Node3D) -> void:
 	var rg: Rig = n.get("rig")
 	var k := {"ana": n.get_parent(), "yer": n.transform, "is": str(n.get("activity" if n is Person else "pose")),
-		"kilit": rg.lock if rg else 0, "kalkan": rg.arm_shield if rg else null, "meta": {}, "dongu": [], "esya": [], "alet": []}
+		"kalkan": rg.arm_shield if rg else null, "meta": {}, "dongu": [], "esya": [], "alet": []}
 	for m: String in ISARET:
 		if n.has_meta(m):
 			k["meta"][m] = n.get_meta(m)
@@ -155,7 +155,7 @@ static func serbest(d: Duelist) -> Node3D:
 	if not is_instance_valid(d.body) or d.body.get_parent() != d:
 		return null
 	if d.devir.is_empty():
-		d.devir = {"ana": d.get_parent(), "yer": d.body.transform, "is": "" if d.body is Person else "stand", "kilit": 0, "kalkan": null,
+		d.devir = {"ana": d.get_parent(), "yer": d.body.transform, "is": "" if d.body is Person else "stand", "kalkan": null,
 			"meta": {}, "dongu": [], "esya": [], "alet": []}
 	return birak(d, false, false, true)
 
@@ -201,7 +201,7 @@ static func _isine_don(n: Node3D, rg: Rig, k: Dictionary, hemen: bool) -> void:
 		elif n.has_meta(m):
 			n.remove_meta(m)
 	if rg:
-		rg.lock = int(k["kilit"])
+		rg.lock = maxi(0, rg.lock - 1)
 	if n is Person:
 		(n as Person).set_activity(k["is"])
 	else:

@@ -1,5 +1,5 @@
 extends Node3D
-## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi|kamera|tufek|merdiven|devir]
+## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi|kamera|tufek|merdiven|devir|dalga]
 ## Düz bir alanda gerçek Player, Hud, Nisanci, DostTepki, Duel ve Melee. Satırlar: SAVUNMA …; sonuç SAVUNMADENE PASS/FAIL.
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
@@ -73,6 +73,8 @@ func _kos() -> void:
 		await _kamera()
 	if ne.is_empty() or "devir" in ne:
 		await _devir()
+	if ne.is_empty() or "dalga" in ne:
+		await _dalga()
 	if ne.is_empty() or "tufek" in ne:
 		await _tufekci()
 	if ne.is_empty() or "merdiven" in ne:
@@ -621,7 +623,7 @@ func _devir() -> void:
 		_bak("devir: %s eski yerinde, eski işinde" % ad, k.get_parent() == o["ana"] and k.position.distance_to((o["t"] as Transform3D).origin) < 0.05
 			and k.get("activity" if k is Person else "pose") == o["is"] and rg.lock == o["kilit"],
 			"uzak=%.2f is=%s kilit=%d/%d t=%.1f" % [k.position.distance_to((o["t"] as Transform3D).origin), k.get("activity" if k is Person else "pose"), rg.lock, o["kilit"], sure])
-		var es_ok := rg.arm_shield == o["kalkan"]
+		var es_ok: bool = rg.arm_shield == o["kalkan"]
 		for e in o["esya"]:
 			es_ok = es_ok and is_instance_valid(e) and e.get_parent() == o["esya"][e] and e.visible
 		var fazla := 0
@@ -666,7 +668,7 @@ func _devir() -> void:
 	var gor := 0
 	var t := 0.0
 	while t < 25.0 and is_instance_valid(kac) and kac.visible:
-		gor = int(Devir.goruluyor(kac))
+		gor = int(Devir.yer_goruluyor(kac, kac.global_position, 44.0))
 		await get_tree().process_frame
 		t += get_process_delta_time()
 	_bak("çekilen rakip görüşten çıkınca gizlendi", not kac.visible and gor == 0, "t=%.1f uzak=%.0f m son karede görülüyor=%d" % [t, kac.global_position.distance_to(player.global_position), gor])
@@ -675,3 +677,83 @@ func _devir() -> void:
 	kule.queue_free()
 	duel.queue_free()
 	m2.queue_free()
+
+
+## Gerçek bir dalga (WaveRunner): kurcalayan botun ölçütüyle kimse göz önünde belirmez, kaybolmaz, sıçramaz
+var _kd := {}
+var _kd_bulgu: Array[String] = []
+
+func _kisi_bak(dt: float, t: float) -> void:
+	var simdi := {}
+	for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
+		var k := n as Node3D
+		if k == null or simdi.has(k.get_instance_id()):
+			continue
+		var id := k.get_instance_id()
+		var g := k.is_visible_in_tree()
+		# Görünen gövde ölçülür: yerden kalkanın kökü yattığı yere taşınır, gövdesi yerinde kalır (Duelist._yig_kalk)
+		var rg: Rig = k.get("rig")
+		var p := k.global_position if rg == null else Vector3(rg.body.global_position.x, k.global_position.y, rg.body.global_position.z)
+		var e: Array = _kd.get(id, [])
+		var gor := Devir.yer_goruluyor(player, p, 40.0)
+		if e.is_empty():
+			if g and gor and not _kd.is_empty():
+				_kd_bulgu.append("%.1f BELIRDI yeni %s %.0f m" % [t, k.get_parent().name, p.distance_to(player.global_position)])
+		elif g and not e[0] and gor:
+			_kd_bulgu.append("%.1f BELIRDI %s %.0f m" % [t, k.get_parent().name, p.distance_to(player.global_position)])
+		elif not g and e[0] and Devir.yer_goruluyor(player, e[1], 40.0):
+			_kd_bulgu.append("%.1f KAYBOLDU %s %.0f m" % [t, k.get_parent().name, p.distance_to(player.global_position)])
+		elif g and e[0] and gor and p.distance_to(e[1]) > maxf(0.6, 14.0 * dt):
+			var pd := k.get_parent() as Duelist
+			_kd_bulgu.append("%.1f SICRADI %s %.1f m durum=%s yol=%d dt=%.2f" % [t, k.get_parent().name, p.distance_to(e[1]), pd.state if pd else -1, pd.path.size() if pd else 0, dt])
+		simdi[id] = [g, p]
+	for id in _kd:
+		if not simdi.has(id) and _kd[id][0] and Devir.yer_goruluyor(player, _kd[id][1], 40.0):
+			_kd_bulgu.append("%.1f SILINDI %s" % [t, _kd[id][1]])
+	_kd = simdi
+
+
+func _dalga() -> void:
+	player.global_position = Vector3(0, 0.05, 0)
+	player.rotation = Vector3.ZERO
+	var duvarlar := [_kutu(Vector3(-9, 2, -13), Vector3(12, 4, 0.8)), _kutu(Vector3(9, 2, -13), Vector3(12, 4, 0.8))]
+	var kule := Node3D.new()
+	add_child(kule)
+	var nobet: Array = []
+	for i in 4:
+		nobet.append(Garrison.man(kule, Vector3(-4.5 + 3.0 * i, 0, -5.0 - (i % 2)), 0.3 * i, i, ["spear_shield", "bow", "spear", "sword_shield"][i]))
+	await _bekle(1.0)
+	var specs := []
+	for i in 4:
+		specs.append({"pos": Vector3(-1.5 + i, 0, -3.5), "blade": "kilij", "shield": i % 2 == 0, "name": "SPK_JANISSARY",
+			"look": {"coat": Color("8a2b22"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true}})
+	_kd.clear()
+	_kd_bulgu.clear()
+	var st := {"bitti": false}
+	(func() -> void:
+		await WaveRunner.run(self, hud, player, [{"specs": specs, "max_active": 2, "skill": 0.3, "allies": 2, "limit": 16.0}], "spathion")
+		st["bitti"] = true).call()
+	var t := 0.0
+	var dovusen := 0
+	while t < 60.0:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		t += dt
+		player.hp = Player.MAX_HP
+		if t > 1.0 and fmod(t, 4.0) < 2.0:      # sağa sola bakar
+			player.rotation.y = sin(t * 0.8) * 0.5
+		_kisi_bak(dt, t)
+		dovusen = maxi(dovusen, nobet.filter(func(k) -> bool: return is_instance_valid(k) and k.get_parent() is Duelist).size())
+		if st["bitti"] and t > 12.0 and nobet.all(func(k) -> bool: return not is_instance_valid(k) or k.has_meta("corpse") or not k.get_parent() is Duelist):
+			break
+	for b in _kd_bulgu.slice(0, 14):
+		print("SAVUNMA      ", b)
+	_bak("dalga: nöbetçi dövüşe katıldı", dovusen > 0, "%d kişi t=%.0f" % [dovusen, t])
+	_bak("dalga: kimse göz önünde belirmedi, kaybolmadı, sıçramadı", _kd_bulgu.is_empty(), "%d bulgu" % _kd_bulgu.size())
+	var ayakta := nobet.filter(func(k) -> bool: return is_instance_valid(k) and not k.has_meta("corpse"))
+	await _bekle(2.0)
+	_bak("dalga: sağ kalan nöbetçi yerinde", ayakta.all(func(k) -> bool: return k.get_parent() == kule and k.visible and k.rig.lock == 0), "%s" % [ayakta.map(
+		func(k) -> Array: return [k.get_parent().name, k.visible, k.rig.lock, k.position.snappedf(0.1)])])
+	for w in duvarlar:
+		w.queue_free()
+	kule.queue_free()

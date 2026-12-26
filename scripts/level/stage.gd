@@ -12,7 +12,7 @@ static func fast() -> bool:
 ## who, target'ın stop metre önüne kadar yürür (yükseklik korunur; ground verilirse varış yüksekliği oradan),
 ## varınca target'a döner. side: varış noktasına eklenecek yan kayma (iki kişi aynı yere yürümesin).
 static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, side := Vector3.ZERO, ground := Callable()) -> void:
-	if not is_instance_valid(who) or not who.is_inside_tree():
+	if not is_instance_valid(who) or not who.is_inside_tree() or dovuste(who):
 		return
 	var from := who.global_position
 	var flat := Vector3(target.x - from.x, 0.0, target.z - from.z)
@@ -63,12 +63,17 @@ static func _git(who: Node3D, to: Vector3, speed: float, ground: Callable, sinir
 			tw.tween_method(_adim.bind(who, bas, p, ground, haric, pay), 0.0, 1.0, maxf(bas.distance_to(p) / (speed if yol.size() > 1 and uz <= 25.0 else hiz), 0.05 if yol.size() > 1 else 0.25))
 			bas = p
 		await _bitene(tw, who)
-		if not is_instance_valid(who) or not who.is_inside_tree():
+		if not is_instance_valid(who) or not who.is_inside_tree() or dovuste(who):
 			return
 
 
+## Asker dövüşe kalktı, gövdesi düellocunun elinde (combat/devir.gd): sahne yürüyüşü onu artık yürütmez ve çevirmez
+static func dovuste(who: Node3D) -> bool:
+	return who.get_parent() is Duelist
+
+
 static func _adim(k: float, who: Node3D, a: Vector3, b: Vector3, ground: Callable, haric: Array[RID], pay: float) -> void:
-	if not is_instance_valid(who):
+	if not is_instance_valid(who) or dovuste(who):
 		return
 	var q := a.lerp(b, k)
 	if ground.is_valid():
@@ -82,6 +87,9 @@ static func _adim(k: float, who: Node3D, a: Vector3, b: Vector3, ground: Callabl
 ## bekleyen sahne sonsuza dek takılırdı)
 static func _bitene(tw: Tween, who: Node) -> void:
 	while tw and tw.is_valid() and tw.is_running() and is_instance_valid(who):
+		if who is Node3D and dovuste(who as Node3D):
+			tw.kill()
+			return
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
@@ -392,6 +400,8 @@ static func settle(who: Node3D) -> void:
 
 ## Yalnız yatay dönüş (karakter öne/arkaya yatmaz).
 static func face(who: Node3D, p: Vector3) -> void:
+	if dovuste(who):
+		return
 	if who.has_method("face_toward"):
 		who.call("face_toward", p)
 		return
@@ -1159,7 +1169,7 @@ static func rope_material() -> StandardMaterial3D:
 ## yürüdüğü yöne bakar). Otomatik testte (PACE dışı) hemen varır. settle() ile beklenebilir ("stage_walk").
 ## Örnek: await Stage.walk_on_ground(asker, oyuncu_onu, _ground_y, 3.2, oyuncu.global_position)
 static func walk_on_ground(who: Node3D, target: Vector3, ground: Callable, speed := 1.6, face_at := Vector3.INF) -> void:
-	if not is_instance_valid(who) or not who.is_inside_tree():
+	if not is_instance_valid(who) or not who.is_inside_tree() or dovuste(who):
 		return
 	var from := who.global_position
 	var to := Vector3(target.x, float(ground.call(target.x, target.z)), target.z)
