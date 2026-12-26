@@ -27,6 +27,7 @@ const GERI_M := 8.0            # bölüm oyuncuyu bundan yakına koyduysa geldi�
 const HAVADA := 2.0            # sn: yere değmeyen oyuncu son sağlam yere döner
 const KURULUM := 60.0          # sn: taşınacak dünyanın kurulumu en çok bu kadar beklenir (dinlenme yeri kilitli kalmaz)
 const YER_BEKLE := 20000         # ms: örtü, uyanılan yerin katılaşmasını en çok bu kadar bekler
+const ORTU_MS := 150          # örtü kapalıyken aynı iş: ekranda yalnız örtü var, kare akıcılığı aranmaz, bekleyiş kısalır
 const KURULUM_MS := 30         # oyuncu durağın başında beklerken dünyanın kurulumuna bir karede ayrılan süre
 const YAN_YOL := "res://scripts/acikdunya/yan_is.gd"
 const ISLIK_UZAK := 14.0       # binilmiş at bu kadar geride kalınca ıslığın tuşu bir kez söylenir
@@ -861,6 +862,9 @@ func _kuruldu(n: Node) -> void:
 			_pl.velocity = Vector3.ZERO
 		await get_tree().physics_frame
 	_yer_yok = false
+	for w: Node in get_tree().get_nodes_in_group("world_walk"):      # örtü açılıyor: kalanı yürüyeni takmadan sürer
+		if w.get("butce") == ORTU_MS:
+			w.set("butce", load("res://scripts/world/world_walk.gd").BUDGET_MS)
 	print("YOL_YER %s bekledi_ms=%d" % [_s.get("id", ""), Time.get_ticks_msec() - bas_t])
 	if _n != n or not _gecerli(n):
 		return
@@ -888,7 +892,7 @@ func _yer_oldu(n: Node) -> bool:
 	var suren := false
 	for w: Node in get_tree().get_nodes_in_group("world_walk"):
 		if n.is_ancestor_of(w) and not bool(w.get("done")):
-			w.set("butce", KURULUM_MS)
+			w.set("butce", ORTU_MS)
 			suren = true
 	if not suren:
 		return true
