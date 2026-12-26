@@ -5,6 +5,7 @@ var pl: Player
 var ad := "k2"
 var ara := 3.0          # kare aralığı (sn); 0: kendiliğinden çekmez
 var soz_sn := 3.0       # bir satır en çok bu kadar dinlenir; 0: geçilmez
+var ek := ""              # zincirin sonuna senaryonun kendi eklediği yol ("21:k2_21:grant")
 var kes := ""             # bu evre gelince git() yürümeyi bırakır (bölüm oyuncuyu taşıdıysa)
 var _kl: Array = []
 var _n := 0
@@ -26,6 +27,8 @@ func kos(p_ch: Node, p_pl: Player, hepsi := "") -> void:
 	_bit = true
 	_pano()
 	print("KAPAK %s BITTI" % ad)
+	if kalan == "":
+		kalan = ek
 	if kalan == "":
 		get_tree().quit()
 		return

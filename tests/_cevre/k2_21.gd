@@ -25,11 +25,20 @@ func _oyna(yol: String) -> void:
 		await bekle(1.0)
 		ch._bos_t = 200.0
 		ara = 1.5
-		while not (ch.cam != null and ch.cam.active):
+		while not (ch.cam != null and ch.cam.active):      # Grant'e bakarak ardından gider
 			await get_tree().process_frame
 			if sn() > 200.0:
 				break
-		await bekle(3.0)
+			var gp: Vector3 = ch.grant.global_position
+			if not pl.frozen:
+				pl.face(gp + Vector3(0, 1.0, 0))
+			if Vector2(gp.x - pl.global_position.x, gp.z - pl.global_position.z).length() > 3.2 and not pl.frozen:
+				Input.action_press("move_forward")
+			else:
+				Input.action_release("move_forward")
+		Input.action_release("move_forward")
+		await buyuk("kap")
+		await bekle(2.0)
 		return
 	if m.x > 0.0:
 		await git(Vector3(-4, 0, 10.5), 0.6)

@@ -53,8 +53,10 @@ func _oyna(yol: String) -> void:
 		await bekle(2.0)
 		await al("dolgu2")
 		await buyuk("safak2")
-	if yol == "kolonya" and not GameState.has_item("cologne"):
-		GameState.bag.append("cologne")
+	if yol == "kolonya":
+		ek = "21:k2_21:grant"
+		if not GameState.has_item("cologne"):
+			GameState.bag.append("cologne")
 	soz_sn = 2.0
 	await evre(["barrels"], 90.0)
 	soz_sn = 4.5
