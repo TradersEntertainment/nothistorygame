@@ -719,6 +719,7 @@ static func duvar_cesmesi(parent: Node3D, o: Vector3, n: Vector3) -> void:
 	Gemi._koy(parent, ag, _mat("duvar_tasi", DUVAR_TAS), "DuvarCesmesi")
 	var su := MeshInstance3D.new()
 	su.name = "CesmeSuyu"
+	preload("res://scripts/ses/su_sesi.gd").koy(parent, o + Vector3(0, 0.7, 0) + n * 0.35)
 	var ip := Gemi.Ag.new()
 	var p0 := o + Vector3(0, 1.06, 0) + n * 0.35
 	for k in 6:

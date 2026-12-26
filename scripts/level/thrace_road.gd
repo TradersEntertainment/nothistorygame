@@ -550,6 +550,8 @@ func _stream() -> void:
 	sh.set_shader_parameter("streaks", 0.55)
 	w.material_override = sh
 	add_child(w)
+	preload("res://scripts/ses/su_sesi.gd").koy(self, Vector3(0, WATER_Y, 0), "dere", -9.0,
+		func(k: Vector3) -> Vector3: return Vector3(k.x, WATER_Y, clampf(k.z, dere_z(k.x) - 4.0, dere_z(k.x) + 4.0)))      # taşkın sessiz akıyordu
 	# Kıyıdaki sazlar ve kıyı bandı: _details (tek çoklu ağlar)
 
 

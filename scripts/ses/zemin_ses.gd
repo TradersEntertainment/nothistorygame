@@ -42,9 +42,28 @@ static func bul(kisi: Node3D, yer := Vector3.INF) -> String:
 	if r.is_empty():
 		_yaz("bosluk", Audio.step_surface)
 		return Audio.step_surface
-	var z := kati(r["collider"])
+	var k: Node = r["collider"]
+	var z := _dunya(k as CollisionObject3D, int(r["shape"])) if k.name == "WalkSolids" else kati(k)
 	_yaz(String((r["collider"] as Node).get_parent().name) + "/" + String((r["collider"] as Node).name), z)
 	return z
+
+
+## Dünyanın tek gövdesi (WorldWalk): basılan parçanın kaynağı bilinir. Kaynağı yazılmayan parça arazidir (surun dışındaki tarla taş çalıyordu)
+static func _dunya(k: CollisionObject3D, sekil: int) -> String:
+	var ww := k.get_parent().get_node_or_null("WorldWalk")
+	if ww == null:
+		return Audio.step_surface
+	var s: Variant = (ww.get("_src") as Dictionary).get(k.shape_find_owner(sekil))
+	if s is Array:
+		s = s[0]
+	if s == null or not is_instance_valid(s):
+		return Audio.step_surface if Audio.step_surface in DOGAL else "soft"
+	var z := ""
+	if s is MeshInstance3D and (s as MeshInstance3D).mesh != null and (s as MeshInstance3D).mesh.get_surface_count() > 0:
+		z = malzemeden((s as MeshInstance3D).get_active_material(0))
+	if z == "" or z == VARSAYILAN:
+		z = addan(String((s as Node).name))
+	return z if z != "" else "stone"
 
 
 ## Katının zemini; bir kez bulunur, üstüne yazılır (adım başına ad taraması olmaz)
