@@ -22,6 +22,7 @@ const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
 const KizakCekme := preload("res://scripts/level/kizak_cekme.gd")      # halat, davul, makara kütükleri (ortak parça)
 const YukTasi := preload("res://scripts/player/yuk_tasi.gd")           # omuzda kazık, elde kütük (ortak parça)
+const GitBak := preload("res://scripts/level/git_bak.gd")              # "şuraya git, şuna bak" (ortak parça)
 const KazikCak := preload("res://scripts/player/kazik_cak.gd")         # tokmakla kazık çakma (ortak parça)
 const NamluYagi := preload("res://scripts/combat/namlu_yagi.gd")       # atıştan sonra namluya yağ (ortak parça)
 const TopIsi := preload("res://scripts/combat/top_isi.gd")             # topu doldur, nişan al, topçular (ortak parça)
@@ -31,9 +32,11 @@ const YIGIN := [Vector3(18.0, 0, 120.5), Vector3(0.6, 0, 118.8)]      # iki kaz�
 const TOPCU := [
 	{"yer": Vector3(-4.7, 0, 2.9), "bak": Vector3(-3.5, 0, 2.6), "renk": Color("6a4a3a"), "alet": "powder_ladle", "cekil": Vector3(-6.6, 0, 5.2), "kac": Vector3(-7.0, 0, 6.8)},
 	{"yer": Vector3(4.6, 0, 1.0), "bak": Vector3(1.3, 0, 1.2), "renk": Color("4a5a3a"), "alet": "handspike", "cekil": Vector3(2.9, 0, 7.4), "kac": Vector3(3.6, 0, 9.0)},
-	{"yer": Vector3(-6.3, 0, 0.5), "bak": Vector3(-4.8, 0, -0.4), "renk": Color("7a5232"), "alet": "", "kac": Vector3(-4.4, 0, 7.4)},
+	{"yer": Vector3(-6.3, 0, 0.5), "bak": Vector3(-4.8, 0, -0.4), "renk": Color("7a5232"), "alet": "", "kac": Vector3(-5.0, 0, 3.6)},
 ]
-const FOTO_YERI := Vector3(3.4, 0, 1.4)      # ilk tozun fotoğrafı (topun yerelinde): siperliğin açıklığından sur görünür
+const FOTO_YERI := Vector3(-2.5, 0, -3.2)    # ilk tozun fotoğrafı (topun yerelinde): siperliğin açıklığından sur görünür
+const YARA_YERI := Vector3(-2.5, 0, -4.9)    # siperliğin altı: atıştan sonra buradan sura bakılır
+const GULLE_R := 0.27          # taş gülle: yığında, elde, havada aynı boy (m)
 const HAUL_FROM := -3.0       # kızağın x'i (bataryanın arkasındaki yol boyunca, +x'e çekilir)
 const HAUL_TO := 9.0           # LandWalls.CANNON.x
 ## Kızak yolu mevzinin arka kenarında: barut fıçılarının (z ≤ 121,8) ve yan sepet duvarlarının (SiegeField.GUN_GATE_Z)
@@ -168,6 +171,7 @@ func _ready() -> void:
 	_build_oxen()
 	_build_ground()
 	_mevzi_bos(true)
+	walls.gulle_yani(-1, GULLE_R)
 	horse = Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	add_child(horse)
 	sultan = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
@@ -746,8 +750,8 @@ func _first_shot() -> void:
 		player.face(at + Vector3(0, 1.5, 0))
 		if soz_a != "":
 			hud.soz_akisi([["SPK_URBAN", soz_a]], {"is": true})
-		# Fotoğraf topun ardından değil yanından: söz sürerken namlunun sağına, önü açık yere yürür, bakış yarada kalır
-		await Stage.walk_player(player, gun.to_global(FOTO_YERI), 0.1, at + Vector3(0, 1.5, 0), 4.0)
+		# Fotoğraf topun ardından değil yanından: söz sürerken namlunun yanından öne, önü açık yere yürür, bakış yarada kalır
+		await Stage.walk_player(player, gun.to_global(FOTO_YERI), 0.1, at + Vector3(0, 1.5, 0), 4.5)
 	elif soz_a != "":
 		await hud.say("SPK_URBAN", soz_a)
 	else:
@@ -756,6 +760,7 @@ func _first_shot() -> void:
 	var target := Node3D.new()
 	add_child(target)
 	target.global_position = at + Vector3(0, 1.5, 0)
+	_yara = target.global_position
 	Vfx.dust(self, at, 2.2)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ28O_PHOTO" if hit else "UI_OBJ28O_PHOTO_MISS"), target.global_position)    # ıska: toz surda değil
@@ -800,15 +805,17 @@ func _first_shot() -> void:
 		await hud.soz_akisi([["SPK_FATIH", "D28O_F_02"], ["SPK_URBAN", "D28O_U_SEVEN", func():
 				urban.look_target = horse
 				_yag_basla()],
-			["SPK_TOLGA", "D28O_T_END", func(): urban.look_target = player], ["SPK_NIHAT", "D28O_N_END"]], {"is": true})
+			["SPK_TOLGA", "D28O_T_END", func(): urban.look_target = player]], {"is": true})
 		var ek := 14.0      # sözler bitti: iş bitene dek kısa bir pay, sonra bölüm kapanır
 		while yag and yag.suruyor() and ek > 0.0:
 			await get_tree().process_frame
 			if not get_tree().paused:
 				ek -= get_process_delta_time()
-		player.frozen = true
 		if yag:
 			yag.birak()
+		while _yarada:
+			await get_tree().process_frame
+		player.frozen = true
 		hud.set_objective("")
 		hud.set_prompt("")
 	if siper:
@@ -902,8 +909,8 @@ func _atis_seyirci() -> void:
 func _setup_gun_crew() -> void:
 	top_isi = TopIsi.kur(self, gun.global_position, {"top": gun, "liste": drill, "zemin": _gyf, "usta": urban, "usta_nisan": _master,
 		"hedef": func() -> Vector3: return _hedef() + Vector3(0, 4.0, 0),
-		"yerler": {"powder": Vector3(-2.7, 0, 2.2), "ball": walls.gulle_yani(-1, 0.27), "wad": Vector3(-2.8, 0, 5.6), "rammer": Vector3(2.8, 0, 5.6)}, "modelle": ["wad"],
-		"nisan_yeri": Vector3(0, 0, 8.5), "topcu": TOPCU, "usta_yeri": Vector3(2.4, 0, 4.4), "cekil_yeri": Vector3(4.8, 0, 7.0), "cekil_siniri": 4.0,
+		"yerler": {"powder": Vector3(-2.7, 0, 2.2), "ball": walls.gulle_yani(-1, GULLE_R), "wad": Vector3(-2.8, 0, 5.6), "rammer": Vector3(-2.6, 0, 7.3)}, "modelle": ["wad"],
+		"nisan_yeri": Vector3(0, 0, 8.5), "topcu": TOPCU, "usta_yeri": Vector3(2.4, 0, 4.4), "cekil_yeri": Vector3(-4.2, 0, 6.0), "cekil_siniri": 4.0,
 		# Nişana geçerken siperlik halatlarla kalkar: oyuncu hedefini (suru) görür
 		"siper": func(sn: float) -> float: return walls.gun_screen(true, sn),
 		"alev": func() -> void: walls.fire_flash(),
@@ -914,7 +921,7 @@ func _setup_gun_crew() -> void:
 			"ok_acc": 0.5,                 # bölümün isabet eşiği: "İsabet!" denirken ekran "Kısa kaldı" yazmaz
 			"zemin": sur.dis_zemin_y,      # kara: düşen gülle toprak savurur, hendeğin dibine kadar iner
 			"load_radius": 3.2, "design_elev": 5.0, "pitch_min": -2.0, "pitch_max": 14.0, "yaw_limit": 6.0,
-			"gulle_r": 0.27,               # yığındaki, eldeki, uçan gülle aynı taş (68, 26, 40 cm idi)
+			"gulle_r": GULLE_R,               # yığındaki, eldeki, uçan gülle aynı taş (68, 26, 40 cm idi)
 			"tas_hedef": true, "ball_cam": true}})      # ilk gülle: kamera gülleyi sura kadar izler
 	gun_crew = top_isi.crew
 
@@ -982,19 +989,23 @@ func _on_interact(id: String) -> void:
 
 
 ## "Daha fazlası tuncu çatlatır, tunç sabır ister": her atıştan sonra namluya zeytinyağı dökülür. Bölüm sonu sözleri sürerken
-## oyuncu namlunun üç kızgın yerine döker; işi bitince bakış surdaki yaraya döner (14 sn topun gövdesine bakıyordu)
+## oyuncu namlunun üç kızgın yerine döker; işi bitince siperliğin altından surdaki yaraya bakmaya gider (14 sn topun gövdesine
+## bakıyordu)
 var yag: NamluYagi
+var _yarada := false
+var _yara := Vector3.ZERO
 
 
 func _yag_basla() -> void:
 	if yag != null or gun == null:
 		return
 	yag = NamluYagi.kur(self, gun, {"baktir": func(_kac: int) -> void: urban.emote("nod")})
+	_yarada = true
 	yag.bitti.connect(func() -> void:
-		if not player.frozen:
-			urban.look_target = null
-			Stage.face(urban, _hedef())
-			Stage.oyuncu_don(player, _hedef() + Vector3(0, 4.0, 0), 1.1))
+		urban.look_target = null
+		Stage.face(urban, _hedef())
+		await GitBak.yap(self, gun.to_global(YARA_YERI), _yara, {"yazi": "UI_OBJ28O_YARA" if hit else "UI_OBJ28O_YARA_YOK", "sure": 9.0})
+		_yarada = false)
 
 
 ## Kazığı oyuncu çakar (ortak parça: player/kazik_cak.gd)
@@ -1003,6 +1014,8 @@ var _hammering := false
 
 func _hammer_in(st: Node3D, depth: float) -> void:
 	_hammering = true
+	if stakes == STAKES - 1 and not GameState.autotest:      # son kazık: Urban düzlüğüne bakmaya gelir, "Hemen hemen düz" derken yanındadır
+		Stage.approach(urban, st.global_position, 1.9, 2.6, Vector3.ZERO, gy)
 	await KazikCak.cak(player, st, depth, {"zemin": _gyf})
 	_hammering = false
 
@@ -1542,7 +1555,11 @@ func _batarya_cevresi() -> void:
 func _end_chapter() -> void:
 	player.frozen = true
 	GameState.set_outcome(28, _outcome)
+	if not GameState.autotest:
+		hud.soz_akisi([["SPK_NIHAT", "D28O_N_END"]])      # "Kaydınız alındı Tolga Bey": tutanak ekrandayken
 	await Siege.show_page(hud, 28)
+	if not GameState.autotest:
+		await hud.soz_bitsin()
 	await hud.fade_to(1.0, 0.8)
 	var result := await hud.show_flowchart(_make_chart(), true)
 	Engine.time_scale = 1.0

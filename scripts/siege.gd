@@ -517,6 +517,10 @@ static func show_page(hud: Hud, ch: int) -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
+	# Bölümün son sözü sürüyorsa ("Kaydınız alındı…") konuşma kutusu kâğıdın önünde kalır, kâğıt onun üstüne çekilir
+	var soz := hud.chain_busy()
+	if soz:
+		hud.move_child(root, hud._sub_box.get_index())
 	var dim := ColorRect.new()
 	dim.color = Color(0.05, 0.05, 0.07, 0.75)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -531,11 +535,14 @@ static func show_page(hud: Hud, ch: int) -> void:
 	paper.modulate.a = 0.0
 	stamp.modulate.a = 0.0
 	await hud.get_tree().process_frame
-	if not hud.is_inside_tree():
-		root.queue_free()
+	if not is_instance_valid(hud) or not hud.is_inside_tree():
+		if is_instance_valid(root):
+			root.queue_free()
 		return
 	var vs := hud.get_viewport().get_visible_rect().size
 	paper.position = (vs - paper.size) * 0.5
+	if soz:
+		paper.position.y = maxf(12.0, minf(paper.position.y, hud._sub_box.global_position.y - paper.size.y - 14.0))
 	damga_koy(stamp, paper)
 	if GameState.autotest:
 		root.queue_free()
@@ -553,14 +560,14 @@ static func show_page(hud: Hud, ch: int) -> void:
 	# E, Boşluk, Enter ya da tıklama geçer (altyazı ve kartlar gibi); o basış arkadaki işi başlatmaz. Menüde süre işlemez
 	var t := 0.0
 	hud.kart_bekliyor = true
-	while t < 7.0:
+	while t < 7.0 or (hud.chain_busy() and t < 25.0):      # söz bitmeden kapanmaz; sürerken basış sözü geçer
 		await hud.get_tree().process_frame
-		if not hud.is_inside_tree():
+		if not is_instance_valid(hud) or not hud.is_inside_tree():
 			return
 		if hud.get_tree().paused:
 			continue
 		t += hud.get_process_delta_time()
-		if hud._pressed("advance") and t > 1.2:
+		if hud._pressed("advance") and t > 1.2 and not hud.chain_busy():
 			break
 	hud.kart_bekliyor = false
 	var out := hud.create_tween()
