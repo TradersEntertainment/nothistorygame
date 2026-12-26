@@ -1748,6 +1748,8 @@ func _evening() -> void:
 	await hud.card([[tr("UI_CH32O_DUSK"), 26, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
 	walls.field.bombard = false
+	for g: Dictionary in assault._guns:      # yakındaki bataryalar da susar: iftarda ve "Sükût!" denirken 15 m ötede top patlıyordu
+		g["timer"] = INF
 	# _guns'taki ağarma (make_dawn: 35 sn'lik dawn_to) hâlâ sürüyordu ve geceyi her karede gündüze geri çeviriyordu.
 	# Önce gündüzü bitirip (make_day ağarmayı iptal eder) sonra geceye geçilir.
 	walls.make_day()
@@ -1848,13 +1850,44 @@ func _aksam_goku() -> void:
 	dog.parallel().tween_property(walls.moon, "light_energy", n["moon_e"], AKSAM_SN * 0.6)
 
 
-## Kadri'nin uzattığı su tası; kenarında iki hurma
+## Kadri'nin uzattığı su tası: geniş kenarlı bakır tas, kenarında iki hurma (çorba kâsesi modelinin çorbası görünüyordu)
 func _iftar_tasi() -> Node3D:
 	var t := Node3D.new()
-	Mutfak.esya(t, "esya/el/esya_corba_kasesi", Vector3(0, -0.04, 0), Vector3(0.17, 0.075, 0.17), 0.0)
-	Props.cyl(t, 0.068, 0.004, Vector3(0, 0.016, 0), Color("5c7884"), Vector3.ZERO, 18)
+	var pr: Array[Vector2] = [Vector2(0.001, -0.036), Vector2(0.036, -0.036), Vector2(0.062, -0.022), Vector2(0.076, 0.004), Vector2(0.08, 0.028), Vector2(0.106, 0.035),
+		Vector2(0.106, 0.039), Vector2(0.079, 0.032), Vector2(0.073, 0.004), Vector2(0.058, -0.018), Vector2(0.001, -0.03)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in pr.size() - 1:
+		for k in 28:
+			var q: Array = []
+			for c: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+				var a := TAU * float(c[1]) / 28.0
+				var v: Vector2 = pr[c[0]]
+				q.append(Vector3(cos(a) * v.x, v.y, sin(a) * v.x))
+			for v: Vector3 in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+				st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = Color("a8683c")
+	mt.metallic = 0.55
+	mt.roughness = 0.38
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	t.add_child(mi)
+	var su := Props.cyl(t, 0.0755, 0.003, Vector3(0, 0.014, 0), Color("6f8f98"), Vector3.ZERO, 24)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.50, 0.62, 0.66, 0.62)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.roughness = 0.06
+	sm.metallic_specular = 0.8
+	su.material_override = sm
 	for i in 2:
-		var h := Props.ball(t, 0.012, Vector3(0.05 - 0.028 * i, 0.03, 0.052 + 0.012 * i), Color("4a2412"), Vector3(1.0, 0.9, 1.9), 10)
+		var a := deg_to_rad(38.0 + 30.0 * i)
+		var h := Props.ball(t, 0.0115, Vector3(cos(a) * 0.093, 0.047, sin(a) * 0.093), Color("4a2412"), Vector3(1.0, 0.9, 1.9), 10)
+		h.rotation.y = -a
 		h.name = "Hurma%d" % i
 	Props.strip_outlines(t)
 	if kadri.rig:
@@ -1888,7 +1921,7 @@ func _iftar(t: Node3D) -> void:
 	al.tween_property(t, "quaternion", Quaternion.IDENTITY, 0.4)
 	await al.finished
 	kadri._uzat_birak(0.4, true)
-	player.avuclarla(Vector3(-0.085, 0, 0.01), Vector3(0.085, 0, 0.01), t)
+	player.avuclarla(Vector3(-0.058, -0.05, 0.02), Vector3(0.058, -0.05, 0.02), t)
 	for i in 2:
 		await get_tree().create_timer(0.45, false).timeout
 		var h := t.get_node_or_null("Hurma%d" % i) as Node3D

@@ -5,7 +5,8 @@ var kl: Array = []
 var ch: Node
 var pl: Player
 
-func kos(p_ch: Node, p_pl: Player) -> void:
+## kisa: yalnız akşam (hendek ve Hasan'la oturma yok)
+func kos(p_ch: Node, p_pl: Player, kisa := false) -> void:
 	ch = p_ch
 	pl = p_pl
 	ch.get_tree().root.add_child(self)
@@ -17,7 +18,7 @@ func kos(p_ch: Node, p_pl: Player) -> void:
 	pl.global_position = Vector3(3.5, ch.O.y + 0.05, ch.EDGE_Z + 1.6)
 	pl.face(Vector3(0, ch.O.y - 2.0, ch.EDGE_Z - 9.0))
 	await _al("hendek bos")
-	for i in 6:
+	for i in (0 if kisa else 6):
 		ch.bundles = i + 1
 		ch._throw_in("bundle", -3.0 + i * 1.2)
 		await get_tree().create_timer(1.6).timeout
@@ -32,7 +33,7 @@ func kos(p_ch: Node, p_pl: Player) -> void:
 	var t := 0.0
 	var son := -9.0
 	var is_ := 0.0
-	while t < 260.0 and ch._outcome == "":
+	while t < 260.0 and ch._outcome == "" and not (kisa and ch.phase == "hasan"):
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
@@ -68,7 +69,7 @@ func kos(p_ch: Node, p_pl: Player) -> void:
 					Input.action_release("move_forward")
 		if ch.hud.has_method("_input") and ch.hasan_choice == "" and ch.phase == "hasan" and pl.frozen and fmod(t, 3.0) < dt:
 			ch.hud._choice_made.emit(0)
-		if t - son > (1.0 if t < 11.0 else 3.0):
+		if t - son > (0.6 if t < 11.0 else 3.0):
 			son = t
 			await _al("t=%.1f faz=%s donuk=%s" % [t, ch.phase, pl.frozen])
 	var s := 5
