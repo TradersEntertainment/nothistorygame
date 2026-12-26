@@ -1473,7 +1473,7 @@ func _atabilir() -> bool:
 ## istem ekrandayken vizör kapanır (TespitCam._sira_bende), yoksa E tek basışta iki iş yapıyordu.
 func _kanca_istemi(i: int) -> void:
 	var ac := i >= 0 and _hook == null and _atabilir()
-	if ac and cam != null and not cam.done:
+	if ac and cam != null and not cam.done and cam.active:      # Giustiniani görünmüyorsa vizör yok: istem kısılmaz
 		var c := player.camera
 		var fwd := -c.global_transform.basis.z
 		var g := giust.global_position + Vector3(0, 1.6, 0) - c.global_position
@@ -2494,7 +2494,7 @@ func _geri_kac() -> void:
 			(w as Soldier).rope = []
 		var u := DRAG_FROM + (_geri[k][1] as Vector3)
 		_kac(w, [Vector3(-3.4 - k * 0.25, 0, teras_z - (k % 3) * 0.7), Vector3(PLANK_X + 2.6, 0, teras_z), Vector3(PLANK_X, 0, FAR_Z - 1.0),
-			Vector3(PLANK_X, 0, EDGE_Z + 0.4), Vector3(u.x, 0, u.z)], k * 0.45)
+			Vector3(PLANK_X, 0, EDGE_Z + 0.4), Vector3(u.x, 0, u.z)], k * 0.25)
 
 
 func _kac(who: Node3D, yol: Array, gecik: float) -> void:
@@ -2503,8 +2503,8 @@ func _kac(who: Node3D, yol: Array, gecik: float) -> void:
 	for q: Vector3 in yol:
 		if not is_instance_valid(who) or not phase in ["yuklen", "stockade", "cekil", "drag"]:
 			break
-		await _yandan(who, q, 4.4)
-		await Stage.walk_on_ground(who, q, _floor_y, 4.4)
+		await _yandan(who, q, 5.8)      # oyuncudan hızlı: kalasta tam önünde koşup görüşü kapatıyordu
+		await Stage.walk_on_ground(who, q, _floor_y, 5.8)
 	if is_instance_valid(who):
 		who.remove_meta("geciyor")
 
