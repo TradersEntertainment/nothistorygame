@@ -364,8 +364,11 @@ func _house_phase() -> void:
 	else:
 		_ev_soz = true
 		(func() -> void:
-			await hud.say_chain([["SPK_AZAP", "D31O_AZ_TRAPPED"], ["SPK_TOLGA", "D31O_T_02"]])
-			house_left += await _petrion_memory()
+			hud.say_chain([["SPK_AZAP", "D31O_AZ_TRAPPED"], ["SPK_TOLGA", "D31O_T_02"]])
+			var ek: float = await _petrion_memory()      # bu sözler sürerken ardından yetişir, sırası gelince konuşur
+			while hud.chain_busy():
+				await get_tree().process_frame
+			house_left += ek
 			_ev_soz = false).call()
 	# Köz sayacı: tırman, kirişten geç, kirişi kaldır, çocuğu indir
 	player.enable_climb([Rect2(2.0, -72.5, 3.8, 17.0)])
@@ -392,6 +395,14 @@ func _house_phase() -> void:
 		player.global_position = Vector3(2.0, 0.05, -76.0)
 		child.global_position = Vector3(2.6, 0.0, -78.4)
 		azap.global_position = Vector3(1.6, 0.0, -79.0)
+		azap.rotation = Vector3.ZERO
+		azap.face_toward(player.global_position)
+		# Molozu söken Kadri yanlarında (sözü otuz metre ötedeki kazanın başından geliyordu)
+		kadri.set_activity("")
+		kadri.global_position = Vector3(3.1, 0.0, -77.6)
+		kadri.look_target = player
+		kadri.face_toward(player.global_position)
+		player.face(Vector3(2.7, 1.2, -78.0))
 		await hud.fade_to(0.0, 0.5)
 		await hud.say("SPK_KADRI", "D31O_K_CAVEIN")
 	else:
@@ -399,11 +410,13 @@ func _house_phase() -> void:
 		# Azap topallayarak kirişten geçti (Tolga önden, onu bekleyerek)
 		player.global_position = Vector3(2.0, 0.05, -75.0)
 		azap.set_activity("sit_ground")
-		azap.global_position = Vector3(1.4, 0.0, -73.6)
+		azap.global_position = Vector3(0.5, 0.0, -77.2)
 		azap.rotation = Vector3.ZERO
+		azap.face_toward(player.global_position)
+		player.face(Vector3(2.7, 1.1, -77.4))      # "Tuttum!": Kadri ile çocuk karşısında (boş caddeye bakıyordu, azap sırtı dönük konuşuyordu)
 		await hud.fade_to(0.0, 0.5)
 		await hud.say("SPK_KADRI", "D31O_K_CATCH")
-	player.face(azap.global_position + Vector3(0, 1.0, 0))
+	await Stage.oyuncu_don(player, azap.global_position + Vector3(0, 0.9, 0), 0.6)
 	await hud.say("SPK_AZAP", _az_thanks_key())
 	player.frozen = false      # gerisini caddede serbestken dinler
 	var gerisi := [["SPK_TOLGA", "D31O_T_AZ"], ["SPK_AZAP", "D31O_AZ_02"]]
@@ -441,7 +454,10 @@ func _az_thanks_key() -> String:
 
 ## Çocuğu indirme hedefi: ip (39O.1, kuyunun ipi) ya da kuşak (39O.2'de ip verilmedi)
 func _lower_obj() -> String:
-	return tr("UI_OBJ31O_LOWER" if _petrion_bonus > 0.0 else "UI_OBJ31O_LOWER_SASH")
+	return tr("UI_OBJ31O_LOWER" if (_ip_ile if _ev_asama == "lower" else _petrion_bonus > 0.0) else "UI_OBJ31O_LOWER_SASH")
+
+
+var _ip_ile := false      # indirme başladığında elde ip var mıydı (yarıda kuşak ipe dönüşmesin)
 
 
 ## İp çizgisi: ince silindiri iki nokta arasına her karede yerleştirir (y ekseni a→b doğrultusunda)
@@ -480,14 +496,22 @@ func _petrion_memory() -> float:
 	petrion_man.global_position = spot + Vector3(-3.0, 0, -3.0)
 	petrion_man.look_target = player
 	if _ev_soz:
-		# Oyuncu eve koşarken adam ardından yetişir (oyuncu tırmandıysa duvarın dibinden seslenir)
+		# Oyuncu eve koşarken adam caddeden, arkasından yetişir. Tırmandıysa pencerenin altında durup yukarı seslenir (yer
+		# oyuncunun yüksekliğinden alınıyordu: yanan odanın içinde, karşısında beliriyordu)
+		var ark := player.global_transform.basis.z
+		var bas := player.global_position + Vector3(ark.x, 0, ark.z).normalized() * 7.0
+		petrion_man.global_position = Vector3(clampf(bas.x, -3.6, 1.4), 0.0, bas.z)
 		var u := 0.0
-		while u < 9.0 and is_instance_valid(petrion_man) and is_instance_valid(player):
-			var d := player.global_position - petrion_man.global_position
+		while (u < 9.0 or hud.chain_busy()) and is_instance_valid(petrion_man) and is_instance_valid(player):
+			var ust := player.global_position.y > 1.5
+			var d := (PENCERE_ALTI if ust else player.global_position) - petrion_man.global_position
 			d.y = 0.0
-			if d.length() < 1.9:
+			if d.length() < (0.3 if ust else 1.9):
+				if hud.chain_busy():
+					await get_tree().process_frame
+					continue
 				break
-			await Stage.approach(petrion_man, petrion_man.global_position + d.normalized() * minf(d.length() - 1.5, 2.2), 0.0, 3.0)
+			await Stage.approach(petrion_man, petrion_man.global_position + d.normalized() * minf(d.length() - (0.0 if ust else 1.5), 2.2), 0.0, 3.0)
 			u += 0.75
 		if not is_instance_valid(petrion_man) or not is_instance_valid(player):
 			return 0.0
@@ -503,16 +527,41 @@ func _petrion_memory() -> float:
 		if EsyaModel.k38_el(ipk, "halat_kangali") == null:
 			for k in 3:
 				Props.ring(ipk, 0.12, 0.155, Vector3(0, 0, -0.03 + k * 0.03), Color("a08a5a"), Vector3(90, 0, 0))
-		Stage.reach(petrion_man, Stage.player_arm(player), 0.8)      # ipi uzatır
+		var asagida := player.global_position.y < 1.5
+		if asagida:
+			Stage.reach(petrion_man, Stage.player_arm(player), 0.8)      # ipi uzatır
 		await hud.say("SPK_TOWNSMAN", "D31O_TW_39_OK")
-		await hud.say("SPK_TOLGA", "D31O_T_39_OK")
+		if is_instance_valid(ipk) and not Stage.fast():
+			if asagida and player.global_position.y < 1.5:
+				ipk.queue_free()                         # Tolga kangalı omzuna takar
+			else:
+				_ip_firlat(ipk)                          # yukarıdaysa pencereden içeri atar
 		_petrion_bonus = PETRION_ROPE
+		await hud.say("SPK_TOLGA", "D31O_T_39_OK")
 	else:
 		await hud.say("SPK_TOWNSMAN", "D31O_TW_39_BAD")
 		await hud.say("SPK_TOLGA", "D31O_T_39_BAD")
 	if not _ev_soz:
 		player.face(Vector3(HX0, 4.0, (HZ0 + HZ1) * 0.5))
 	return _petrion_bonus
+
+
+const PENCERE_ALTI := Vector3(0.9, 0.0, -75.9)      # caddede, indirme penceresinin karşısı
+
+
+## Kangal caddeden pencerenin eşiğine uçar, içeride yerde kalır
+func _ip_firlat(ipk: Node3D) -> void:
+	var a := ipk.global_position
+	ipk.reparent(_stage)
+	var b := WINDOW + Vector3(0.75, 0.06, 0.75)
+	Audio.sfx("whoosh_fly", -14.0, 1.3)
+	var tw := ipk.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		ipk.global_position = a.lerp(b, u) + Vector3(0, sin(u * PI) * 1.5, 0)
+		ipk.rotation.z = u * 5.0, 0.0, 1.0, 0.9)
+	tw.tween_callback(func() -> void:
+		ipk.rotation = Vector3(-PI * 0.5, 0, 0)
+		Audio.sfx_at("cloth", ipk, -8.0))
 
 
 ## Yanık ev: zemin kat dolu (kapısı çökük), üst katta yarı çökük oda (çatı yok, közler); öne bakan duvarda
@@ -995,7 +1044,8 @@ func _house_loop() -> bool:
 				hud.set_objective(_lower_obj(), kadri.global_position + Vector3(0, 1.6, 0))
 				child.visible = true
 				if rope_mi == null:
-					var ipr := Color("a08a5a") if _petrion_bonus > 0.0 else Color("a8402a")
+					_ip_ile = _petrion_bonus > 0.0
+					var ipr := Color("a08a5a") if _ip_ile else Color("a8402a")
 					rope_mi = Props.cyl(_stage, 0.02, 1.0, Vector3.ZERO, ipr)
 					rope_mi.set_meta("ust", Props.cyl(_stage, 0.02, 1.0, Vector3.ZERO, ipr))
 					rope_mi.set_meta("bel", Props.ring(child, 0.135, 0.17, Vector3(0, 1.14, 0.0), ipr))
@@ -1166,7 +1216,7 @@ func _seyhe_yuru() -> void:
 	hud.set_objective(tr("UI_OBJ31O_SEYH"), aksem, 1.9)
 	# Derviş önden yürür; oyuncu geride kalırsa durup bekler
 	dervish.look_target = null
-	var son := SEYH_YERI + Vector3(-1.7, 0, 1.5)
+	var son := SEYH_YERI + Vector3(0.1, 0, -2.2)      # şeyhin öbür yanı (geliş yolunun üstünde durup yüzüyle ekranı kapatıyordu)
 	var w: Walker = null
 	while _flat_d(player.global_position, aksem.global_position) > 3.6 or hud.chain_busy():
 		var geride := _flat_d(player.global_position, dervish.global_position) > 7.0 \
@@ -1376,6 +1426,7 @@ func _eyup_phase() -> void:
 		player.global_position = DIG + Vector3(1.6, 0.05, 0.8)
 	# Levha: üstündeki toprak silinir, yazı belirir
 	_kazma_birak()
+	hud.set_prompt("")
 	if is_instance_valid(_kok_n):
 		_kok_n.queue_free()
 	_pit.scale = Vector3.ONE
@@ -2213,14 +2264,14 @@ func _on_focus(id: String) -> void:
 	var k := ""
 	match phase:
 		"house":
-			if id == "azap":
+			if id == "azap" and _ev_asama == "room":
 				k = "UI_PROMPT31O_LIFT"
 			elif id == "child" and _ev_asama == "child":
 				k = "UI_PROMPT31O_CHILD" if not _child_taken else "UI_PROMPT31O_ROPE"    # önce kucağa alınır (ip henüz yoktu)
 		"eyup":
-			if id in _signs and _isaret_acik:
+			if id in _signs and _isaret_acik and signs_found < 3 and not _found.has(id):
 				k = "UI_PROMPT31O_LOOK"
-			elif id == "dig":
+			elif id == "dig" and _kazma != null:
 				k = "UI_PROMPT31O_DIG"
 		"scaff":
 			if id == "coil":
@@ -2251,6 +2302,7 @@ func _on_interact(id: String) -> void:
 				if bool(sg[1]):
 					_found[id] = true
 					signs_found += 1
+					hud.set_prompt("")
 					_seyh_yuru()
 					Audio.sfx("ui_confirm", -8.0, 1.0)
 					# Bulunan işaretin yanına yeşil bezli kazık çakılır (havada sarı top duruyordu)
