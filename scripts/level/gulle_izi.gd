@@ -144,8 +144,7 @@ static func ucur(parent: Node3D, kaynak: Vector3, yer: Vector3, sn: float, r: fl
 	tw.tween_method(func(u: float): n.global_position = kaynak.lerp(yer, u) + Vector3(0, 4.0 * tepe * u * (1.0 - u), 0), 0.0, 1.0, sn)
 	tw.tween_callback(func():
 		toprak(parent, yer)
-		Audio.sfx("land_thud", -1.0, 0.6)
-		Audio.sfx("explosion_small", -12.0, 0.6)
+		Audio.sfx_at("gulle_yer", yer, 2.0, 0.90)
 		if inince.is_valid():
 			inince.call())
 	var p := yer
@@ -159,7 +158,7 @@ static func ucur(parent: Node3D, kaynak: Vector3, yer: Vector3, sn: float, r: fl
 		if float(h[1]) > 0.0:
 			tw.tween_callback(func():
 				Vfx.dust(parent, b, 0.7 * float(h[1]) + 0.3)
-				Audio.sfx_at("land_thud", n, -8.0, 0.9))
+				Audio.sfx_at("dus_govde", n, -13.5, 0.96))
 		p = b
 	n.add_to_group("yatan_gulle")
 	var hepsi := parent.get_tree().get_nodes_in_group("yatan_gulle")

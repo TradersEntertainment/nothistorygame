@@ -120,7 +120,7 @@ static func comlek_at(host: Node3D, kisi: Node3D, hedef: Vector3, kaldir := 1.1,
 		pot.global_position = bas.lerp(iki_el(kisi) + Vector3(0, 0.12, 0), clampf(t / 0.3, 0.0, 1.0))
 	var a := pot.global_position
 	is_ver(kisi, "throw_down")
-	Audio.sfx_at("heave_shout", kisi, -8.0, 1.15)
+	Audio.sfx_at("zorlan", kisi, -1.5, 1.05)
 	Audio.sfx_at("whoosh_fly", kisi, -6.0, 0.8)
 	var sure := 0.05 if hizli else clampf(a.distance_to(hedef) / 9.0, 0.8, 1.7)
 	await _uc(host, pot, a, hedef, sure, tepe)
@@ -208,7 +208,7 @@ static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, 
 	var kaynak := Node3D.new()
 	host.add_child(kaynak)
 	kaynak.global_position = agiz
-	Audio.sfx_at("cannon", kaynak, ses_db, randf_range(0.92, 1.05))
+	Audio.sfx_at("top", kaynak, ses_db + 4.0)
 	kaynak.get_tree().create_timer(4.0, false).timeout.connect(kaynak.queue_free)
 	var b := Node3D.new()
 	host.add_child(b)
@@ -242,8 +242,8 @@ static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, 
 		b.queue_free()
 	if hedef.y <= su_y + 0.3:
 		DON.su_sutunu(host, Vector3(hedef.x, su_y, hedef.z), 6.0)
-		Audio.sfx("splash", -4.0, randf_range(0.8, 1.0))
+		Audio.sfx_at("sutun", hedef, 2.5)
 	else:
 		kiymik(host, hedef)
-		Audio.sfx("land_thud", -2.0, 0.7)
+		Audio.sfx("tahta_kir", -7.5, 0.90)
 	DostTepki.tehdit(host.get_tree(), hedef, "top")

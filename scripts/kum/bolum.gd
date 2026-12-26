@@ -506,7 +506,7 @@ func _al(a: Dictionary, hedef: String) -> void:
 	if k == null or not is_inside_tree() or _kapaniyor:
 		return
 	_ele_al(k, ad)
-	Audio.sfx("land_pot", -10.0, 0.9)
+	Audio.sfx("al", -4.5, 0.96)
 
 
 func _ele_al(k: Node3D, ad: String) -> void:

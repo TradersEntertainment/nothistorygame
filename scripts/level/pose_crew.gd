@@ -267,7 +267,7 @@ func _loose(m: Dictionary) -> void:
 	_flying.append([mi, v, 10.0 + t, to.y])
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(from) < 14.0:
-		Audio.sfx("whoosh_fly", -18.0, _rng.randf_range(1.2, 1.5))
+		Audio.sfx("yay", -13.5, _rng.randf_range(1.07, 1.18))
 
 
 ## Taş: elinden önüne, sur dibine düşer

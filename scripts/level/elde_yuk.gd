@@ -8,14 +8,14 @@ const MOLOZ := preload("res://scripts/level/moloz.gd")
 const OKLAR := preload("res://scripts/level/battle_extras.gd")
 const UZANMA := 3.2      # el ancak bu kadar yakındaki yere uzanır (m)
 const ORTA := {"yer": Vector3(-0.05, -0.78, -1.05), "don": Vector3.ZERO, "olcek": 0.6, "el": Vector3(-0.22, -0.55, -0.85), "hiz": 0.8,
-	"agirlik": 0.85, "ses": "land_pot", "ses_db": -12.0, "ton": 1.2}
+	"agirlik": 0.85, "ses": "al", "ses_db": -7.0, "ton": 1.0}
 const TURLER := {
 	"barrel": {},
 	"earth": {"hiz": 0.6, "agirlik": 1.0},
 	"plank": {"hiz": 0.9, "agirlik": 0.6},
 	"arrows": {},
 	"demet": {"yer": Vector3(-0.32, -0.5, -0.75), "don": Vector3(0.2, 0.9, 0.35), "olcek": 1.0, "el": Vector3(-0.297, -0.463, -0.718),
-		"agirlik": 0.45, "ses": "land_thud"},
+		"agirlik": 0.45, "ses": "esya_koy", "ses_db": -16.0},
 }
 
 

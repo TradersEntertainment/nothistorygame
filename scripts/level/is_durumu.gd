@@ -246,7 +246,7 @@ static func yakindan(kisiler: Array, p: Player) -> Array:
 
 
 ## Dost seslenir: en yakındaki oyuncuya döner, eliyle gel eder, bağırır (var olan nida sesi; yeni söz yok)
-static func seslen(kisiler: Array, p: Player, ses := "heave_shout", db := -3.0) -> Node3D:
+static func seslen(kisiler: Array, p: Player, ses := "zorlan", db := 2.5) -> Node3D:
 	var y := yakindan(kisiler, p)
 	if y.is_empty():
 		return null

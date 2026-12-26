@@ -1143,7 +1143,7 @@ func impact(at: Vector3) -> void:
 	# Taşa çarptıysa (yerin üstünde): yontulmuş taş parçaları ve harç tozu dışarı, ovaya doğru fışkırır
 	if at.y > 1.2:
 		Vfx.masonry(self, at, 1.0, Vector3(0, 0.7, 1.0))
-		Audio.sfx("land_thud", -2.0, 0.6)
+		Audio.sfx_at("gulle_duvar", at, -5.0, 0.90)
 	# Gülle sura iner: yakındaysak sarsıntı ve kısa donma, uzaktaysak hafif titreme
 	var cam := get_viewport().get_camera_3d()
 	var d := cam.global_position.distance_to(at) if cam else 50.0

@@ -149,7 +149,7 @@ func _is(id: String) -> void:
 		tw.tween_method(tut, 1.0, 0.0, 0.08).set_ease(Tween.EASE_IN)
 		tw.tween_method(tut, 0.0, 1.0, 0.11)
 		await get_tree().create_timer(0.08, false).timeout
-		Audio.sfx("chop", -10.0, randf_range(1.2, 1.4))
+		Audio.sfx("dogra", -8.0, randf_range(1.07, 1.14))
 		if k == 1:
 			s.visible = false
 			_halka(Vector3(0.0 + 0.045 * (kesilen % 3), 0.892 + 0.008 * kesilen, 0.16 + 0.04 * (kesilen % 2)), 5)

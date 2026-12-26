@@ -151,7 +151,7 @@ func _process(delta: float) -> void:
 				_ayri = false
 				kez += 1
 				durdurdu.emit(kez)
-				Audio.sfx_at("cloth", kisiler[0], -6.0, 1.1)
+				Audio.sfx_at("zirh", kisiler[0], 1.5, 1.04)
 				if soz.is_valid():
 					soz.call(kez, kisiler[0] if p.x < 0.0 else kisiler[1])
 		elif not yakin and _bekle <= 0.0 and (p.z > dur_m + 1.6 or not icinde):
@@ -174,4 +174,4 @@ func _process(delta: float) -> void:
 	_diz()
 	_bar.disabled = _capraz < 0.5
 	if _hedef > 0.5 and _capraz >= 0.999:
-		Audio.sfx_at("wood_creak", kisiler[0], -10.0, 1.6)
+		Audio.sfx_at("tahta_kilic", kisiler[0], -0.5, 1.21)

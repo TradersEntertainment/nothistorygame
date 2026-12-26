@@ -2825,7 +2825,7 @@ func _process(delta: float) -> void:
 		var p := focus + Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
 		ring(p, randf_range(0.25, 0.5) * damla_boy, 1.2)
 		if randf() < 0.35:
-			Audio.sfx("splash", -34.0, randf_range(2.4, 3.2))
+			Audio.sfx("damla", -30.0, randf_range(1.49, 1.77))
 	# Huzmelerin dibindeki ışık: oyuncuya en yakın iki kuyu
 	var order: Array = beams.duplicate()
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:

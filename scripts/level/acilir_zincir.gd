@@ -14,7 +14,7 @@ const AYAR := {
 	"sira_sn": 0.2,        # sıçrama kütükten kütüğe bu arayla ilerler
 	"su": 1.7,             # sıçrayan suyun boyu (m)
 	"damla": 70,           # kütük başına süzülen damla
-	"ses_bakla": "kick_metal", "ses_su": "splash", "ses_gicirti": "wood_creak", "ses_db": -7.0,
+	"ses_bakla": "zincir", "ses_su": "sutun", "ses_gicirti": "wood_creak", "ses_db": -7.0,
 }
 
 signal gerildi
@@ -69,9 +69,9 @@ func _yuru() -> void:
 	Audio.sfx(_a["ses_gicirti"], db + 3.0, 0.55)
 	for i in yerler.size():
 		var p: Vector3 = yerler[i]
-		Audio.sfx(_a["ses_bakla"], db, randf_range(0.42, 0.6))
+		Audio.sfx(_a["ses_bakla"], db)
 		if i % 2 == 0:
-			Audio.sfx(_a["ses_su"], db - 2.0, randf_range(0.7, 0.9))
+			Audio.sfx(_a["ses_su"], db + 6.0)
 		DON.su_sutunu(get_parent(), p, float(_a["su"]))
 		Vfx.water_ring(get_parent(), p, 0.02, 0.8, 5.0, 2.4, 0.7)
 		await get_tree().create_timer(0.02 if Stage.fast() else float(_a["sira_sn"]), false).timeout
@@ -82,7 +82,7 @@ func _yuru() -> void:
 ## Gerilen zincir bir an sudan çıkar, kütüklerin boyunca su süzülür
 func _geril() -> void:
 	var db := float(_a["ses_db"])
-	Audio.sfx(_a["ses_bakla"], db + 6.0, 0.4)
+	Audio.sfx(_a["ses_bakla"], db + 6.0, 0.88)
 	Audio.sfx(_a["ses_gicirti"], db + 5.0, 0.7)
 	var tw := create_tween()
 	tw.tween_property(self, "_gergin", float(_a["gergin"]), 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)

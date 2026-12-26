@@ -207,7 +207,7 @@ func _process(delta: float) -> void:
 	if _tap_t <= 0.0:
 		_tap_t = randf_range(2.5, 6.0)
 		if is_visible_in_tree():
-			Audio.sfx("pick_tap", -26.0, randf_range(0.8, 1.1))
+			Audio.sfx("cekic", -27.0)
 
 
 ## 1444 yazı: açık mavi gök, ılık ışık, hafif pus (Büro'nun WorldEnvironment'ına takılır).

@@ -142,7 +142,7 @@ func _yerde(d: Dictionary, dt: float) -> void:
 			n.remove_from_group("hayvanlar")      # havada: zemin denetimi sayılmaz
 			if _ses <= 0.0:
 				_ses = 0.5
-				Audio.sfx("cloth", -13.0, 1.7)
+				Audio.sfx("kanat", -7.0, 1.24)
 		return
 	d["t"] = float(d["t"]) + dt
 	var t: float = d["t"]

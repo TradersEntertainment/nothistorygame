@@ -140,7 +140,7 @@ func _tokmakla() -> void:
 		if tk != null:
 			tk.set_meta("tool_aim", agiz_yeri() - f * 0.35)
 		if is_instance_valid(u):
-			Audio.sfx_at("land_thud", u, -13.0, 0.95 + 0.08 * v)
+			Audio.sfx_at("tokmak", u, -18.0, lerpf(1.0, 0.95 + 0.08 * v, 0.35))
 		await _bekle_sn(0.35)
 		if tk != null and is_instance_valid(tk):
 			tk.set_meta("tool_aim", agiz_yeri() + f * 0.3)

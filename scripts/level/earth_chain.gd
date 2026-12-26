@@ -167,4 +167,4 @@ func _unload(m: Dictionary) -> void:
 	Vfx.dust(self, p.global_position + Vector3(0, -dus * 0.7, -1.4), 0.45)
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(p.global_position) < 14.0 and _rng.randf() < 0.5:
-		Audio.sfx("land_thud", -16.0, _rng.randf_range(0.8, 1.0))
+		Audio.sfx("moloz", -21.0)

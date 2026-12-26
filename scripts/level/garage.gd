@@ -626,7 +626,7 @@ func _drive_car(delta: float) -> void:
 	if not _car.visible:
 		_car.visible = true
 		_car.position = Vector3(-22.0, 0, 11.5)
-		Audio.sfx("whoosh_fly", -20.0, 0.5)
+		Audio.sfx("motor", -22.0, 0.82)
 	_car.position.x += delta * 9.0
 	if _car.position.x > 22.0:
 		_car.visible = false
@@ -743,7 +743,7 @@ func _arc(a: Vector3, b: Vector3) -> void:
 	root.add_child(l)
 	get_tree().create_timer(0.07, false).timeout.connect(root.queue_free)
 	if randf() < 0.5:
-		Audio.sfx("radio_static", -22.0, randf_range(1.6, 2.2))
+		Audio.sfx("ark", -14.0, randf_range(1.21, 1.42))
 
 
 func _build_items() -> void:

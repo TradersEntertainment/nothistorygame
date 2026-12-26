@@ -293,7 +293,7 @@ func _physics_process(_d: float) -> void:
 			Audio.sfx("splash", -21.0 + randf_range(-1.5, 0.5), randf_range(1.35, 1.7))
 			Vfx.water_drops(get_parent(), p + Vector3(randf_range(-0.2, 0.2), 0.02, randf_range(-0.2, 0.2)), float(z["y"]), 5, 1.3, 0.014)
 		elif _altta == "camur":
-			Audio.sfx("splash", -29.0 + randf_range(-1.5, 0.5), randf_range(0.62, 0.8))      # şap: çamurdan sökülen ayak
+			Audio.sfx("camur", -29.0 + randf_range(-1.5, 0.5) + 5.5, randf_range(0.87, 0.93))      # şap: çamurdan sökülen ayak
 
 
 func _exit_tree() -> void:

@@ -104,7 +104,7 @@ func _dayan() -> void:
 	var m := merdiven
 	var tw := m.create_tween()
 	tw.tween_property(m, "rotation:x", 0.0, 1.3).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func() -> void: Audio.sfx_at("land_thud", m, -4.0))
+	tw.tween_callback(func() -> void: Audio.sfx_at("merdiven", m, -9.0))
 
 
 func _ustteki() -> Array:
@@ -239,7 +239,7 @@ static func yatir(m: Ladder, yati := 78.0, yerde := Callable()) -> void:
 	var tw := m.create_tween()
 	tw.tween_property(m, "rotation:x", deg_to_rad(yati), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
-		Audio.sfx_at("land_thud", m, 2.0)
+		Audio.sfx_at("merdiven", m, -3.0)
 		Vfx.dust(m.get_parent(), m.point_at(0.0) + disa * (m.height * 0.9 + 0.35) + Vector3(0, 0.2, 0), 1.0)
 		if yerde.is_valid():
 			yerde.call())

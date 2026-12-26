@@ -100,10 +100,10 @@ func adim(delta: float, tut: bool, yeni: bool) -> int:
 			s = 2 if yeni and t < ritim else 1
 			don = mini(tur, don + s)
 			t = 0.0
-			Audio.sfx("kick_metal", -14.0 if s == 2 else -17.0, 1.75 + 0.12 * don if s == 2 else 1.35)
+			Audio.sfx("demir_kucuk", -12.5 if s == 2 else -15.5, lerpf(1.0, 1.75 + 0.12 * don if s == 2 else 1.35, 0.35))
 		elif yeni:
 			s = -1
-			Audio.sfx("kick_metal", -24.0, 2.4)
+			Audio.sfx("demir_kucuk", -22.5, 1.49)
 	_koy()
 	return s
 

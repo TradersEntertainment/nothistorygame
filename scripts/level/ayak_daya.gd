@@ -15,7 +15,7 @@ const AYAR := {
 	"cekis": 0.3,           # dayanmazsa kazığa çekildiği yol (m)
 	"cekis_dayali": 0.12,
 	"tus": "jump",
-	"ses_kayma": "ship_haul", "ses_basma": "land_thud", "ses_gicirti": "wood_creak",
+	"ses_kayma": "surukle", "ses_basma": "inis", "ses_gicirti": "wood_creak",
 }
 const AYAK := 1.14          # bacak düğümünün kökünden tabana uzunluk
 
@@ -52,7 +52,7 @@ func basla(dip: Vector3) -> void:
 	_dip = dip
 	_t = 0.0
 	durum = "kayiyor"
-	Audio.sfx(_a["ses_kayma"], -3.0, 1.5)
+	Audio.sfx(_a["ses_kayma"], 4.0)
 	Audio.sfx(_a["ses_gicirti"], -4.0, 0.7)
 	_p.shake(0.3)
 
@@ -83,13 +83,13 @@ func _process(dt: float) -> void:
 			durum = "dayadi"
 			_t = 0.0
 			_hud.call("set_prompt", "")
-			Audio.sfx(_a["ses_basma"], -6.0, 1.2)
+			Audio.sfx(_a["ses_basma"], -9.5, 1.05)
 		elif _t > float(_a["sure"]):      # dayanamadı: kazığa çarpar
 			durum = ""
 			_hud.call("set_prompt", "")
 			_p.shake(0.7)
 			Fx.trauma(0.35)
-			Audio.sfx(_a["ses_basma"], -1.0, 0.9)
+			Audio.sfx(_a["ses_basma"], -5.0, 0.95)
 			bitti.emit(false)
 	var acik := durum != ""
 	bacak = move_toward(bacak, 1.0 if durum == "dayadi" else 0.0, dt * (6.0 if acik else 3.0))

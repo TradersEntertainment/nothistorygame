@@ -959,7 +959,7 @@ func break_clay(i: int) -> void:
 	update_chains()
 	Vfx.dust(self, gp, 0.35)
 	Vfx.steam(self, gp + Vector3(0, 0.1, 0), false, 3.0)
-	Audio.sfx("land_pot", -6.0, 0.7)
+	Audio.sfx("comlek", 0.5, 0.90)
 
 
 func _shatter(c: Node3D, at: Vector3) -> void:
