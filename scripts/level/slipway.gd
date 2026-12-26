@@ -2645,6 +2645,49 @@ func bubbles(pos: Vector3, seconds := 1.2) -> void:
 
 # ---------------------------------------------------------------- yüzme alanı
 
+## Batık kadırganın yelkeni: sudan bembeyaz, dümdüz bir üçgen çıkıyordu, ne olduğu anlaşılmıyordu. Islak, kirli, lime lime
+## bez; suya yakın yeri yosunlu.
+func _batik_yelken(gemi: Node3D) -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_disabled;
+uniform float su_y = 0.0;
+varying vec3 yer;
+varying vec3 dun;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.5); }
+float gur(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	yer = VERTEX;
+	dun = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = yer.zy;
+	float n = gur(p * vec2(2.2, 1.3)) * 0.65 + gur(p * vec2(9.0, 3.5)) * 0.35;
+	float lime = smoothstep(0.45, 0.8, gur(vec2(p.x * 7.0, p.y * 0.7)));      // dikey yırtıklar
+	if (n + lime * 0.28 > 0.63) { discard; }
+	float dikis = smoothstep(0.06, 0.0, abs(fract(p.x * 1.6) - 0.5)) * 0.18;
+	vec3 c = mix(vec3(0.36, 0.33, 0.26), vec3(0.23, 0.21, 0.17), gur(p * 3.0));
+	c *= 1.0 - dikis;
+	c = mix(vec3(0.10, 0.14, 0.09), c, smoothstep(-0.1, 0.55, dun.y - su_y + gur(p * 6.0) * 0.25));
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("su_y", water_y)
+	for n in gemi.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var es := mi.mesh.surface_get_material(i)
+			if es != null and es.resource_name == "yelken":
+				mi.set_surface_override_material(i, m)
+
+
 ## Yüzme alanı: sığlık, yosun ormanı, deniz çayırı, batık kadırga, amforalar, balık sürüleri, ışık hüzmeleri
 ## (sualtı); demirli Osmanlı kadırgaları, yüzen kütük ve fıçılar, kayıp bir fes (yüzey).
 func _build_swim_scenery() -> void:
@@ -2707,6 +2750,7 @@ func _build_swim_scenery() -> void:
 	var wreck := Props.model(self, "galley", Vector3(wreck_at.x, bed_y + 0.2, wreck_at.z), 35.0, 1.3)
 	if wreck:
 		wreck.rotation_degrees.z = 28.0
+		_batik_yelken(wreck)
 	else:
 		Props.box(self, Vector3(3.0, 1.2, 10.0), Vector3(wreck_at.x, bed_y + 0.4, wreck_at.z), Color("4a3422"), Vector3(0, 35, 28))
 	# Amforalar: enkazın çevresine dağılmış; biri yüzme yolunun hemen altında

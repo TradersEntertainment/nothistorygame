@@ -72,6 +72,26 @@ func _kos() -> void:
 				await _dizi(d, 0.2)
 				_p.rotation.y = y0
 				_p.camera.rotation.x = 0.0
+			"harita":
+				ch.call("_budget")
+				await _bek(6.0)
+				await _tek(d)
+			"halka":
+				_tus([])
+				lv.call("arrow_warning", _p.global_position - _p.global_transform.basis.z * 0.4, 1.1)
+				await _bek(0.12)
+				await _tek(d)
+			"batik", "iskele":
+				_tus([])
+				var by: Vector3 = lv.get("wreck_spot") if d == "batik" else (lv.call("end_point") as Vector3) + Vector3(22.0, 0, -5.6)
+				var ny := Vector3(5.0, 0, 6.5) if d == "batik" else Vector3(-1.9, 0, 0)
+				_p.global_position = Vector3(by.x + ny.x, _p.global_position.y, by.z + ny.z)
+				if d == "iskele":
+					_p.global_position.y -= 0.17
+				await _bek(0.3)
+				_p.face(Vector3(by.x, float(lv.get("water_y")) + 0.4, by.z))
+				await _bek(0.4)
+				await _tek(d)
 			"fes", "kutuk", "ficilar", "okcu":
 				_tus([])
 				(ch.get("_swim_found") as Dictionary)["fez"] = true

@@ -1877,8 +1877,10 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	_dive_t = 0.0
 	_capture_mouse()
 	hud.set_objective(tr("UI_OBJ_SWIM_SHORE" if route == "shore" else "UI_OBJ_SWIM_CHAIN"), goal + Vector3(0, 1.2, 0))
-	_flash_prompt(_swim_hint(), 12.0)      # 6 sn'ydi: yüzme tuşlarının tek gösterildiği yer
 	var start := player.global_position
+	# Yüzme tuşlarının tek gösterildiği yer: süreyle değil, oyuncu yüzüp bir kez hızlanınca ya da dalınca kalkar
+	var ogrendi := [false]
+	hud.ogret(_swim_hint(), func() -> bool: return ogrendi[0])
 	var total := Vector2(start.x - goal.x, start.z - goal.z).length()
 	var arrow_in := 2.2
 	var arrow_every := 2.4 if route == "shore" else 4.2
@@ -1933,6 +1935,8 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 				level.splash(player.global_position)
 		elif sprinting:
 			_breath = maxf(0.0, _breath - dt * 0.2)
+			if pos.distance_to(start) > 4.0:
+				ogrendi[0] = true
 		else:
 			_breath = minf(1.0, _breath + dt * 0.14)
 		hud.set_chase(tr("UI_SWIM_BREATH"), _breath, false)
@@ -1942,6 +1946,7 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 		if dive_now and _dive_t <= 0.0:
 			if _breath > 0.25:
 				_dive_t = DIVE_SECONDS
+				ogrendi[0] = true
 				level.splash(player.global_position)
 				level.bubbles(player.global_position + Vector3(0, Player.EYE - 1.4, 0), 1.2)
 			else:
@@ -2074,6 +2079,7 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	if tag_left:
 		tag_left.queue_free()
 	_boat_on = true
+	ogrendi[0] = true
 	player.frozen = true
 	player.speed_mult = 1.0
 	_dive_t = 0.0
@@ -2208,13 +2214,6 @@ func _voice_len(key: String, fallback: float) -> float:
 func _capture_mouse() -> void:
 	if not GameState.autotest and GameState.shots_dir == "":
 		preload("res://scripts/autoload/fare.gd").kilitle()
-
-
-func _flash_prompt(text: String, seconds: float) -> void:
-	hud.set_prompt(text)
-	await _wait(seconds)
-	if hud:
-		hud.set_prompt("")
 
 
 # ================================================================ otomatik test
