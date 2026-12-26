@@ -19,6 +19,8 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Toren := preload("res://scripts/level/toren.gd")
 const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
 const Serbest := preload("res://scripts/ui/serbest_soz.gd")
+const KumasBoya := preload("res://scripts/npc/kumas_boya.gd")
+const ISIDOROS_KUMAS := Color(0.40, 0.29, 0.21)      # tanınmasın: yıpranmış kahverengi
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
 const UNDECIDED := ["wine", "notary", "fishmonger"]
@@ -199,7 +201,7 @@ func _dress_galata() -> void:
 		p.rotation.y = PI / 2.0      # yüzü iskeleye (kuyruk kaptana sırtını dönmüştü)
 		extra.add_child(p)
 		if isi:
-			preload("res://scripts/npc/cuppe_soluk.gd").tak(p)      # "kırmızısız": kadro modeli al kardinal cüppesiyle geliyordu
+			KumasBoya.kur(p, {"doku": "isidoros_Color", "renk": ISIDOROS_KUMAS, "butun": true})      # "kırmızısız": kadro modeli al kardinal cüppesiyle geliyordu
 			isidore = p
 			_isidore_queued = true
 			p.set_meta("spk", "SPK_ISIDORE")
@@ -629,7 +631,7 @@ func _build_ceremony() -> void:
 
 ## Kulenin dibinde davulcu: meydana çağrı onun yerinden gelir, tören başlayınca susar (yönsüz dört vuruş duyuluyor, davulcu yoktu)
 var _davul: DrumBeat
-var _davul_ses: AudioStreamPlayer3D
+var _davulcu: Node3D
 var _davul_son := -1
 
 func _davulcu_kur() -> void:
@@ -641,14 +643,7 @@ func _davulcu_kur() -> void:
 	Toren._bak(d, CER + Vector3(-3.95, 0, -2.35), CER + Vector3(-1.5, 0, 9.0))
 	_davul = DrumBeat.attach(d, Color("c8a070"), false)
 	_davul.set_process(false)
-	_davul_ses = AudioStreamPlayer3D.new()
-	_davul_ses.stream = Audio._load(Audio.SFX_DIR + "drum_boom.ogg", false)
-	_davul_ses.pitch_scale = 0.8
-	_davul_ses.unit_size = 14.0
-	_davul_ses.max_distance = 130.0
-	_davul_ses.max_polyphony = 3
-	_davul_ses.bus = "SFX"
-	d.add_child(_davul_ses)
+	_davulcu = d
 
 
 func _davul_cal(ac: bool) -> void:
@@ -661,8 +656,7 @@ func _process(_delta: float) -> void:
 		return
 	_davul_son = _davul._dum_done
 	if _davul_son >= 0:
-		_davul_ses.volume_db = -13.0 if hud.line_open else -4.0      # söz sürerken kısık
-		_davul_ses.play()
+		Audio.sfx_at("davul", _davulcu, -9.0 if hud.line_open else 0.0, 0.95, 14.0, 130.0)      # söz sürerken kısık
 
 
 # ================================================================ akış
