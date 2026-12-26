@@ -830,7 +830,7 @@ func _yol_spots(haric := "") -> Array:
 	for y: String in ROUTE_NPC:
 		if y != haric:
 			var n := _npc_node(ROUTE_NPC[y])
-			o.append([func(): return n, tr(SPEAKERS[ROUTE_NPC[y]]), 1.6])
+			o.append([func(): return n, tr(SPEAKERS[ROUTE_NPC[y]]) + (" ✓" if _open.has(y) else ""), 1.6])
 	return o
 
 
@@ -865,21 +865,14 @@ func _update_objective() -> void:
 				key += "_FEZ"
 			hud.set_objective(GameState.tr_pad(key), _npc_node(ROUTE_NPC[open]), 1.6, _yol_spots(open) + _market_spots(), tr(SPEAKERS[ROUTE_NPC[open]]))
 			return
-		var parts: Array = []
-		for r in ["A", "B", "C"]:
-			# "Kadri ✓": ✓ = yol açık. Baştaki "A: / B: / C:" yolun iç kodu: tuş sanılıyor, kolda "C:" "LT:" oluyordu
-			parts.append(tr("UI_OBJ6A_" + r).trim_prefix(r + ": ") + (" ✓" if _open.has(r) else ""))
-		if _favors.size() >= 3:
-			parts.append(tr("UI_OBJ6A_Y_BACK"))
-		else:
-			parts.append(tr("UI_OBJ6A_Y") % _favors.size())
-		var yazi: String = tr("UI_OBJ6A_YOL") % "  ·  ".join(parts)
+		# Kişilerin adı alttaki renkli satırda yazıyor (iki kez yazılıp paneli dolduruyordu)
+		var yazi: String = tr("UI_OBJ6A_YOL").get_slice(":", 0) + "  ·  " + (tr("UI_OBJ6A_Y_BACK") if _favors.size() >= 3 else tr("UI_OBJ6A_Y") % _favors.size())
 		if _yular != null:
 			yazi = tr("UI_OBJ6A_KECI")
 		if _favors.size() >= 3:
 			hud.set_objective(yazi, day.merchant, 1.6, _yol_spots(), tr("UI_OBJ6A_M_MERCHANT"))
 		else:
-			hud.set_objective(yazi, day.kadri, 1.6, _yol_spots("A") + _market_spots(), tr("SPK_KADRI"))
+			hud.set_objective(yazi, day.kadri, 1.6, _yol_spots("A") + _market_spots(), tr("SPK_KADRI") + (" ✓" if _open.has("A") else ""))
 		return
 	# Kovalamaca her şeyden önce: Niko'yla konuşmadan izni alan oyuncu bütün kovalamacayı "Niko'yla konuş" yazısıyla,
 	# süresiz ve işaretsiz oynuyordu
