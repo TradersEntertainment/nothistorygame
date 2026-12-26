@@ -1735,7 +1735,7 @@ func _stay_ending(missed: bool) -> void:
 func _young_hikmet() -> Person:
 	var y := Person.new({"coat": Color("7fa7d6"), "pants": Color("3a3a48"), "glasses": true, "hair": Color("1a1410"), "skin": Color("e8b894")})
 	y.set_meta("spk", "SPK_HIKMET")
-	y.set_meta("gderi_tip", "hikmet_genc")      # yoksa konuşan adından 2026'nın yaşlı Hikmet'i giyiniyor
+	y.set_meta("gderi_model", "hikmet_genc")      # "gderi_tip" yetmez: "spk" önce okunur, 2026'nın yaşlı Hikmet'i otururdu
 	y.set_meta("no_unclip", true)
 	var yh: Node3D = y.get("_head")
 	if yh == null:
