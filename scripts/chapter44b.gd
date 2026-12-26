@@ -2465,19 +2465,108 @@ func _yard_end() -> void:
 		_outcome = "44.2"
 		GameState.paradox += 5
 		await hud.say("SPK_TOLGA", "D44B_T_BLAB")
-		player.frozen = false      # gerisini avluda serbestken dinler
-		await hud.say_chain([["SPK_TOWNSMAN", "D44B_TW_LAUGH"], ["SPK_EUDOKIA", "D44B_E_BLAB"], ["SPK_YAKOVOS", "D44B_Y_BLAB"], ["SPK_NIHAT", "D44B_N_BLAB"]])
+		player.frozen = false      # gerisini avluda iş görürken dinler
+		_ipi_coz_isi()
+		await hud.soz_akisi([["SPK_TOWNSMAN", "D44B_TW_LAUGH"], ["SPK_EUDOKIA", "D44B_E_BLAB"], ["SPK_YAKOVOS", "D44B_Y_BLAB"], ["SPK_NIHAT", "D44B_N_BLAB"]], {"is": true})
 	else:
 		_outcome = "44.1"
 		await hud.say("SPK_TOLGA", "D44B_T_KEEP")
 		player.frozen = false
-		await hud.say_chain([["SPK_EUDOKIA", "D44B_E_KEEP"], ["SPK_YAKOVOS", "D44B_Y_KEEP"], ["SPK_NIHAT", "D44B_N_KEEP"]])
-	await hud.say("SPK_TOLGA", "D44B_T_END")
+		_ipi_coz_isi()
+		await hud.soz_akisi([["SPK_EUDOKIA", "D44B_E_KEEP"], ["SPK_YAKOVOS", "D44B_Y_KEEP"], ["SPK_NIHAT", "D44B_N_KEEP"]], {"is": true})
+	await hud.soz_akisi([["SPK_TOLGA", "D44B_T_END"]], {"is": true})
+	while not _ip_verildi:
+		await get_tree().process_frame
+	hud.set_prompt("")
+	hud.set_objective("")
 	GameState.flags["cistern_rescued"] = rescued
 	Siege.record(44, _photo, "SIEGE_NOTE_44_%s" % _outcome.split(".")[1])
 
 
 var _yard_tw: Array[Person] = []
+var _ip_verildi := false
+
+
+## Son iş: çürük ipin makaradaki ucunu çözer, örnek olsun diye Yakovos'a verir ("yeni ipi Yakovos örecek"). Sözler bu
+## sırada akar (kapanışta yarım dakika ayakta söz dinleniyordu)
+func _ipi_coz_isi() -> void:
+	var bag := WELL + Vector3(-0.68, 1.12, 0.08)      # ipin dikmeye dolanan ucu (KuyuAgzi.makara)
+	hud.set_objective(tr("UI_OBJ44_IPCOZ"), bag)
+	await _e_yaninda(func() -> Vector3: return bag, 1.35, "UI_PROMPT44_IPCOZ")
+	hud.set_objective("")
+	var hizli := GameState.autotest and not GameState.pace
+	player.frozen = true
+	Stage.oyuncu_don(player, bag, 0.3, 0.3)
+	player.reach_grab(bag)
+	for i in 2:
+		Audio.sfx("wood_creak", -9.0, 1.1 + 0.15 * i)
+		await get_tree().create_timer(0.05 if hizli else 0.45, false).timeout
+	_makara_ipsiz()
+	player.release_grab()
+	player.show_prop("ip_kangali", 600.0)
+	var el := player._prop_item as Node3D
+	if is_instance_valid(el):
+		_kangal(el)
+		el.set_meta("tutus_sap", [Vector3(-0.075, 0, 0), Vector3.UP])
+	player.hand_tuck = true      # boş sağ el kadrajdan iner
+	player.frozen = GameState.autotest
+	yakovos.look_target = player
+	hud.set_objective(tr("UI_OBJ44_IPVER"), yakovos, 1.9)
+	await _e_yaninda(func() -> Vector3: return yakovos.global_position, 1.9, "UI_PROMPT44_IPVER")
+	hud.set_objective("")
+	player.hand_tuck = false
+	var ip := Node3D.new()
+	_kangal(ip)
+	await Handover.pass_to(self, player, yakovos, ip)
+	yakovos.emote("nod")
+	_ip_verildi = true
+
+
+## Makaradan ip tümden alınır: ip, ağın en son örülen parçasıdır ve ağza dek indiği için ilk alçak noktası onun başıdır
+func _makara_ipsiz() -> void:
+	for n: Node3D in [_kuyu_ip, _ip_uc]:
+		if is_instance_valid(n):
+			n.visible = false
+	var mak := _yard_well.get_node_or_null("Makara") as MeshInstance3D
+	if mak == null:
+		return
+	var a := mak.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var bas := v.size()
+	for i in v.size():
+		if v[i].y < 1.0:
+			bas = i
+			break
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kalan := PackedInt32Array()
+	for i in range(0, ix.size() - 2, 3):
+		if ix[i] < bas and ix[i + 1] < bas and ix[i + 2] < bas:
+			for j in 3:
+				kalan.append(ix[i + j])
+	a[Mesh.ARRAY_INDEX] = kalan
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mak.mesh.surface_get_material(0))
+	mak.mesh = m
+
+
+## Küçük ip kangalı (elde dik durur)
+func _kangal(kok: Node3D) -> void:
+	for k in 3:
+		Stage.rope_wrap(kok, Vector3(0, 0, -0.012 + 0.012 * k), 0.075 - 0.004 * k, -0.012, 0.012, 2.0, 0.0125, Color("a48a60"), k * 1.9).rotation_degrees.x = 90.0
+
+
+## Oyuncu yanına gelip E'ye basana dek
+func _e_yaninda(yer: Callable, r: float, istem: String) -> void:
+	while is_inside_tree() and not GameState.autotest:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var yakin := _flat(player.global_position - (yer.call() as Vector3)) < r
+		hud.set_prompt(tr(istem) if yakin else "")
+		if yakin and Input.is_action_just_pressed("interact"):
+			break
+	hud.set_prompt("")
 
 
 ## Avluda dinleyenler konuşana döner (konuşan Tolga'ya bakar)
@@ -3726,7 +3815,7 @@ func _autotest_report() -> void:
 	var v := GameState.autotest_variant
 	var expected: String = {"blab": "44.2"}.get(v, "44.1")
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("44", {})
-	var ok: bool = _outcome == expected and not page.is_empty() and cam != null and cam.done and awe_seen
+	var ok: bool = _outcome == expected and not page.is_empty() and cam != null and cam.done and awe_seen and _ip_verildi
 	ok = ok and rescued == (v == "dark")
 	ok = ok and _kid_on == (v == "kid")
 	if v == "nophone":
