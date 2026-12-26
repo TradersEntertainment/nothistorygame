@@ -209,7 +209,7 @@ func _ova_kur() -> void:
 			c.visible = true
 			c.set_meta("shoulder_load", true)
 			c.rig.activity = "carry"
-		var yol: Array = [Vector3(x + 6.0, 0, 46.0), Vector3(x + 2.0, 0, 26.0), Vector3(x - 0.32, 0, Blachernae.WALL_Z1 + 4.6)]
+		var yol: Array = [Vector3(x + 6.0, 0, 46.0), Vector3(x + 2.0, 0, 26.0), Vector3(x + 0.32, 0, Blachernae.WALL_Z1 + 4.6)]
 		var bas: Soldier = l["climber"]
 		bas.set_meta("path", yol)
 		bas.set_meta("t", -1.6 * i)
@@ -219,13 +219,14 @@ func _ova_kur() -> void:
 		_bolukler.append(l)
 
 
-## Merdiven bölüğün sağ omzunda, yan yatık (30o'daki taşıma): dibi önde, üç adam arkasında dizili. kok: öndekinin yeri
+## Merdiven bölüğün sol omzunda, yan yatık (30o'daki taşıma): dibi önde, üç adam arkasında dizili. kok: öndekinin yeri.
+## Taşıma duruşunda yükü kavrayan el soldur (GDeri._ortak_yuk): sağ omuzdayken elleri merdivenin ters yanında boştaydı
 func _omuzda(l: Dictionary, kok: Vector3, f: Vector3) -> void:
 	var sag := f.cross(Vector3.UP)
 	var y := Blachernae.zemin_y(kok.x, kok.z)
 	var cer := Basis(Vector3.UP, -f, Vector3.UP.cross(-f))
 	(l["node"] as Node3D).global_transform = Transform3D(cer * Basis(Vector3.RIGHT, deg_to_rad(TILT)),
-		Vector3(kok.x, y + 1.45 + Ladder.WIDTH * 0.5, kok.z) + sag * 0.32 + f)
+		Vector3(kok.x, y + 1.45 + Ladder.WIDTH * 0.5, kok.z) - sag * 0.32 + f)
 	var team: Array = l["team"]
 	for i in team.size():
 		var p := kok - f * (4.4 * i)
@@ -496,7 +497,7 @@ func _yola_koy(l: Dictionary, delay: float) -> void:
 		l["yerden"] = lad.global_transform
 		l["team"] = (l["team"] as Array).slice(1)
 		l["climber"] = l["team"][0]
-		l["kalkis"] = lad.global_position - f - f.cross(Vector3.UP) * 0.32
+		l["kalkis"] = lad.global_position - f + f.cross(Vector3.UP) * 0.32
 	for c: Soldier in l["team"]:
 		c.set_meta("shoulder_load", true)
 		c.rig.activity = "carry"
@@ -571,7 +572,7 @@ func _carry_step(l: Dictionary, dt: float) -> void:
 				l["sure"] = float(l["sure"]) - KALDIR_T
 			return
 		var k := clampf(float(l["st"]) / float(l["sure"]), 0.0, 1.0)
-		var son := base + Vector3(-0.32, 0, 1.0)
+		var son := base + Vector3(0.32, 0, 1.0)
 		_omuzda(l, (l["kalkis"] as Vector3).lerp(son, k), (l["yon0"] as Vector3).slerp(Vector3.FORWARD, clampf(k * 3.0, 0.0, 1.0)).normalized())
 		if k >= 1.0:
 			l["stage"] = "raise"

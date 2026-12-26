@@ -140,15 +140,19 @@ func _aim() -> int:
 
 ## Hedefin önünü yakındaki bir şey tümüyle örtüyor mu (20o: gedik yerine siperin sepetleri çekiliyor, kare yine sayılıyordu).
 ## Yalnız ilk 8 m'ye bakılır; hedefin ortasından ve dört yanından geçen beş bakıştan biri bile açıksa kare geçerlidir.
+## Çekilen bir kişiyse yolun tamamına bakılır, yüzü görünmeden kare sayılmaz (_yuzu_kapali).
 func _onu_kapali(delta: float) -> bool:
 	if _kap_son:
 		_kap_sure += delta
-	if _kap_sure > 12.0:
+	if _kap_sure > (3.0 if player.frozen else 12.0):      # yerinden kıpırdayamayan oyuncu yana çekilemez
 		return false
 	_kap_t -= delta
 	if _kap_t > 0.0:
 		return _kap_son
 	_kap_t = 0.3
+	if _yuzu_kapali(player.camera.global_position):
+		_kap_son = true
+		return true
 	_kap_son = _dist > 6.0
 	if not _kap_son:
 		return false
@@ -164,6 +168,63 @@ func _onu_kapali(delta: float) -> bool:
 			_kap_son = false
 			break
 	return _kap_son
+
+
+## Çekilen kişiler: hepsi verildiyse onlar, yoksa hedefin bağlı olduğu kişi (hedef yer ya da eşyaysa boş)
+func _kisiler() -> Array:
+	var l: Array = []
+	for h: Variant in (hepsi if not hepsi.is_empty() else [target]):
+		var q := h as Node if is_instance_valid(h) else null
+		while q != null and not (q is Person or q is Soldier or q is Hikmet):
+			q = q.get_parent()
+		if q != null:
+			l.append(q)
+	return l
+
+
+## Çekilen kişinin yüzünü başka biri ya da bir duvar örtüyor mu (30o: İmparator'un tam önünde yeniçeri duruyor, kare yine
+## sayılıyordu). Yüzün ortası ve iki yanı: biri açıksa görünür. Başının üstüne bağlanan hedefler için kişinin kendi başı esas.
+func _yuzu_kapali(goz: Vector3) -> bool:
+	for k: Node3D in _kisiler():
+		var rg = k.get("rig")
+		var bas: Vector3 = (rg.head as Node3D).global_position + Vector3(0, 0.1, 0) if rg is Rig and is_instance_valid(rg.head) \
+			else k.global_position + Vector3(0, 1.6, 0)
+		var yol := bas - goz
+		if yol.length() < 1.5:
+			continue
+		var kisi: Array = []
+		for g: String in ["persons", "soldiers", "persons_hikmet"]:
+			for q in get_tree().get_nodes_in_group(g):
+				var p := q as Node3D
+				if p == null or p == k or p.is_ancestor_of(k) or k.is_ancestor_of(p) or player.is_ancestor_of(p) or p.has_meta("corpse") \
+						or p.is_queued_for_deletion() or not p.is_visible_in_tree():
+					continue
+				if Geometry3D.get_closest_point_to_segment(p.global_position + Vector3(0, 1.2, 0), goz, bas).distance_to(p.global_position + Vector3(0, 1.2, 0)) < 1.6:
+					kisi.append(p)
+		var yan := yol.normalized().cross(Vector3.UP).normalized() * 0.13
+		var acik := false
+		for o: Vector3 in [Vector3.ZERO, yan, -yan]:
+			var bir: Array[Vector3] = [bas + o]
+			if LivePortrait._person_blocker(bir, goz, bas + o, kisi) == null and not _duvar_var(goz, bas + o - yol.normalized() * 0.5):
+				acik = true
+				break
+		if not acik:
+			return true
+	return false
+
+
+func _duvar_var(goz: Vector3, uc: Vector3) -> bool:
+	var haric: Array[RID] = [player.get_rid()]
+	for i in 5:
+		var q := PhysicsRayQueryParameters3D.create(goz, uc)
+		q.exclude = haric
+		var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			return false
+		if hit["collider"] is Node and LivePortrait._occludes(hit["collider"]):
+			return true
+		haric.append(hit["rid"])      # görünmez sınır: ardına bakılır
+	return false
 
 
 func _bakis_kapali(goz: Vector3, uc: Vector3) -> bool:

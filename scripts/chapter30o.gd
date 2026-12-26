@@ -115,12 +115,15 @@ func _build() -> void:
 	ladder.position = Vector3(CLIMB_X, Blachernae.zemin_y(CLIMB_X, lz), lz)
 	add_child(ladder)
 	ladder.visible = false
-	# Sur yolundan kulenin tepesine kısa merdiven (kulenin batı yüzüne dayalı; kule x 16…24, tepe y 17)
-	var th := Blachernae.WALL_H + 5.0 - Blachernae.WALK_Y + 0.6
-	tower_ladder = Ladder.new(th, 14.0, Color("5a3e26"))
-	tower_ladder.position = Vector3(TOWER_X - 4.0 - th * sin(deg_to_rad(14.0)) - 0.12, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 1.3)
+	# Sur yolundan kulenin tepesine merdiven (kule x 16…24, tepe y 17). Çıkmalı korkuluğun (yüzü x 15,54, tepesi y 18,2) iki dişi
+	# arasındaki aralığa dayanır, uçları 35 cm aşar: eskiden dişin altında, çıkmanın içinden geçip korkuluğun ardında bitiyordu
+	var egik := deg_to_rad(14.0)
+	var th := (Blachernae.WALL_H + 6.55 - Blachernae.WALK_Y) / cos(egik)
+	tower_ladder = KuleMerdiveni.new(th, 14.0, Color("5a3e26"))
+	tower_ladder.position = Vector3(TOWER_X - 4.51 - (Blachernae.WALL_H + 6.2 - Blachernae.WALK_Y) * tan(egik), Blachernae.WALK_Y, KULE_MER_Z)
 	tower_ladder.rotation.y = -PI * 0.5
 	add_child(tower_ladder)
+	_kule_mesaleleri()
 	_tower_fence()
 	# Sur dibinde çalılar (sur yolundan ya da kuleden düşen BUSH'a düşer)
 	# Hücumun geçtiği toprak: çamur yollar, çukurlar, kırık kalaslar (merdivenin yolu, çalı ve başlangıç boş)
@@ -567,7 +570,7 @@ func _omuz_tut(tut: bool) -> void:
 		player.release_both()
 
 
-## Merdiven taşıyanların sağ omzunda, yan yatık (alt dikme omuzda, üst dikme başın üstünde; basamaklar dik): göz
+## Merdiven oyuncunun sağ, bölüğün sol omzunda, yan yatık (alt dikme omuzda, üst dikme başın üstünde; basamaklar dik): göz
 ## hizasında düz yatınca kendi düzleminden görülüyordu, basamaklar kaynaşıp tek bir kahverengi levha gibi duruyordu
 ## (sahibi, 27 Kasım). Yan yatık merdivenin basamakları görüşün sağında dik çubuklar olarak seçilir.
 const CARRY_BACK := 7.4         # merdivenin ayağı oyuncunun bu kadar gerisinde
@@ -584,7 +587,9 @@ func _carry_pose(yer := Vector3.INF, yon := Vector3.INF) -> void:
 	_carry_lad.global_transform = Transform3D(Basis(across, fwd, across.cross(fwd)), base)
 	for k in carriers.size():
 		var along: float = [3.2, -2.6, -5.4][k]
-		var p: Vector3 = kok + fwd * along
+		# Merdivenin öbür yanında, dikme sol omuzlarında: taşıma duruşunda yükü kavrayan el soldur (GDeri._ortak_yuk).
+		# Oyuncuyla aynı sıradayken kalkan elleri merdivenin ters yanında boştaydı
+		var p: Vector3 = kok + fwd * along + right * 0.64
 		p.y = Blachernae.zemin_y(p.x, p.z)
 		carriers[k].global_position = p
 		carriers[k].look_at(p + fwd, Vector3.UP)
@@ -816,6 +821,7 @@ func _wall_fight() -> void:
 			hud.soz_akisi([["SPK_TOLGA", "D30O_T_TOWER_WON"]], {"is": true})      # E inmek içindir, sözü geçmez
 		await _kuleden_yuru()
 	elif _duel_won:
+		_hat_kur()
 		hud.say_chain([["SPK_TOLGA", "D30O_T_DUEL"], ["SPK_TOLGA", "D30O_T_TOWER"]])
 		await _tower_assault(gn)
 	if is_instance_valid(gn):
@@ -840,6 +846,8 @@ func _wall_fight() -> void:
 		emperor.position = eto + Vector3(-5.0, 0, 0)
 	emperor.visible = true
 	emperor.look_target = player
+	if not fell:
+		_dostlar_hatta()
 	_imp_takimi(eto)
 	hud.set_objective(tr("UI_OBJ30O_PHOTO"), emperor, 2.0)
 	await Stage.approach(emperor, emperor.get_parent().to_global(eto), 0.0, 1.5)
@@ -860,9 +868,8 @@ func _wall_fight() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 40.0
 	cam.cone_deg = 12.0
-	if fell:      # on iki metre yukarıdaki adam karede nokta kalıyordu
-		cam.yakin = 0.4
-		_mesale_isigi()
+	cam.yakin = 0.4 if fell else 0.6      # aşağıdan on iki, kuleden dönünce on altı metre: karede nokta kalıyordu
+	_mesale_isigi()
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
@@ -898,6 +905,49 @@ func _wall_fight() -> void:
 
 
 const IMP_YER := Vector3(-3.0, Blachernae.WALK_Y, Blachernae.WALL_Z0 + 2.4)      # tespit karesindeki yeri
+
+## Dövüş kazanıldı: ayakta kalan nöbetçiler mızrakları önde, geri geri İmparator'un iki yanına çekilir; bizimkiler merdivenin
+## önünde onlara döner. İki taraf birkaç adım arayla, bizimkilerin sırtı düşmana dönük, poz verir gibi dikiliyordu
+func _hat_kur() -> void:
+	_dostlar_hatta()
+	var y := Blachernae.WALK_Y
+	var yer: Array[Vector3] = []
+	for k in 6:
+		yer.append(Vector3(-1.7 - 1.3 * (k / 2), y, [3.75, 0.85][k % 2]))
+	var l: Array = guards.filter(func(g: WallGuard) -> bool:
+		return is_instance_valid(g) and is_instance_valid(g.soldier) and g.soldier.get_parent() == g and g.soldier.is_visible_in_tree() \
+			and not g.soldier.has_meta("corpse") and g.global_position.x > -1.5 and g.global_position.x < CLIMB_X + 5.0)
+	l.sort_custom(func(a: WallGuard, b: WallGuard) -> bool: return a.global_position.x < b.global_position.x)
+	for g: WallGuard in l:
+		if yer.is_empty():
+			break
+		var q: Vector3 = yer.pop_front()
+		var sn := maxf(0.4, g.global_position.distance_to(q) / 1.7)
+		g.soldier.set_meta("geri_yuru", true)      # yüzü bizde, geri geri
+		var tw := g.create_tween()
+		tw.tween_property(g, "global_position", q, sn)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(g.soldier):
+				g.soldier.remove_meta("geri_yuru"))
+	if not l.is_empty():
+		Audio.sfx_at("war_cry", l[0], -9.0, 0.9)
+
+
+## Merdiveni tutan azaplar yolun iki kenarında, yüzleri İmparator'un adamlarına: aralarından öteki uç görünür
+func _dostlar_hatta() -> void:
+	var l := _wall_allies()
+	for k in l.size():
+		var a := l[k]
+		var q := Vector3(CLIMB_X - 2.6 - 0.7 * k, Blachernae.WALK_Y, [3.7, 0.95][k])
+		if Vector2(a.global_position.x - q.x, a.global_position.z - q.z).length() > 0.7:
+			a.path.assign([q])
+			a.run_speed = 2.2
+		(func() -> void:
+			while is_instance_valid(a) and not a.path.is_empty():
+				await get_tree().process_frame
+			if is_instance_valid(a) and a.alive() and a.is_inside_tree():
+				a.create_tween().tween_property(a, "rotation:y", a.rotation.y + angle_difference(a.global_rotation.y, -PI * 0.5), 0.4)).call()
+
 
 ## Dövüş sürerken durduğu yer: yolun iç kenarında, oyuncunun önü açık (mazgal nöbetçisinin ardında kalıp görünmüyordu)
 const IMP_DOVUS := IMP_YER + Vector3(-4.2, 0, -1.1)
@@ -1041,7 +1091,7 @@ func _tower_assault(gn: Gunner) -> void:
 		GameState.autotest_variant = "kuledus_lose"
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, [spec], "kilij", 0.5, 60.0, {"yenik": _surdan_at})
 	player.frozen = true
-	_tepe_ac(0)
+	_tepe_ac(1)      # batı korkuluğu kalır: inmek için merdivene E ile tutunulur
 	tower_won = r["won"]
 	_duel_won = tower_won
 	if tower_won:
@@ -1053,7 +1103,7 @@ func _tower_assault(gn: Gunner) -> void:
 
 ## Sur yolunun oynanan parçası: iki kulenin kapıları arası. Kule alınınca Tolga SUR_INIS'e iner
 const YOL_UC := 13.6
-const SUR_INIS := Vector3(13.32, Blachernae.WALK_Y + 0.05, Blachernae.WALL_Z1 - 1.3)
+const SUR_INIS := Vector3(12.75, Blachernae.WALK_Y + 0.05, Blachernae.WALL_Z1 - 2.1)
 
 
 ## Kulenin tepesinde ya da merdiveninde, yahut kapıların ardındaki geçitte
@@ -1071,16 +1121,22 @@ func _kuleden_yuru() -> void:
 	if GameState.autotest:
 		_bot_kuleden()
 	tower_ladder.set("inilir", true)
-	hud.set_objective(tr("UI_OBJ30O_KULEDEN"), tower_ladder.point_at(tower_ladder.height) + Vector3(0, 0.4, 0))
+	hud.set_objective(tr("UI_OBJ30O_KULEDEN"), tower_ladder.point_at(tower_ladder.height) + Vector3(0, 0.1, 0))
 	var t := 0.0
+	var istem := false
 	while _yol_disi() or player.ladder != null:
 		await get_tree().process_frame
+		var basinda := player.ladder == null and not player.is_down and player.global_position.distance_to(tower_ladder.top_exit()) < 1.25
+		if basinda != istem:
+			istem = basinda
+			hud.set_prompt(tr("UI_PROMPT26_DOWN") if istem else "")
 		if not get_tree().paused:
 			t += get_process_delta_time()
 		if t > 60.0:
 			await _kuleden_in()
 			return
 	hud.set_objective("")
+	hud.set_prompt("")
 	_kule_kaldir()
 
 
@@ -1142,7 +1198,7 @@ func _kule_kaldir() -> void:
 	tw.tween_callback(func() -> void:
 		Audio.sfx("land_thud", -3.0, 0.9)
 		Audio.sfx("wood_creak", -6.0, 0.7)
-		Vfx.dust(self, Vector3(11.8, Blachernae.WALK_Y + 0.1, 1.4), 0.5)
+		Vfx.dust(self, Vector3(10.6, Blachernae.WALK_Y + 0.1, 1.2), 0.5)
 		player.shake(0.2)
 		if m.rig:
 			m.rig.activity = "lean_down")
@@ -1150,13 +1206,13 @@ func _kule_kaldir() -> void:
 
 ## Kule merdiveninin düşüşü: ayağının çevresinde batıya ve yolun iç kenarına doğru devrilir, ayağı da içe kayar. Yatınca
 ## yolun iç yanında durur, geçişi kapatmaz
-const KULE_YON := Vector3(-0.96, 0.0, -0.28)
+const KULE_YON := Vector3(-0.975, 0.0, -0.22)
 const KULE_DUSUS := 1.8            # dik duvardan yere: 13,4 derece geri yatıklık ve doksan derece
 var _kule_yatti := false
 
 
 func _kule_egik(bas: Transform3D, aci: float, kay: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP.cross(KULE_YON).normalized(), aci) * bas.basis, bas.origin + Vector3(0.1, 0.06, -1.35) * kay)
+	return Transform3D(Basis(Vector3.UP.cross(KULE_YON).normalized(), aci) * bas.basis, bas.origin + Vector3(0.1, 0.06, -0.65) * kay)
 
 
 ## Oyuncu merdivenin düşeceği şeritte mi
@@ -1164,7 +1220,7 @@ func _kule_altinda() -> bool:
 	var to := player.global_position - tower_ladder.global_position
 	to.y = 0.0
 	var boy := to.dot(KULE_YON.normalized())
-	return boy > -0.8 and boy < 6.2 and absf(to.dot(Vector3(-KULE_YON.z, 0, KULE_YON.x).normalized())) < 1.5
+	return boy > -0.8 and boy < 7.4 and absf(to.dot(Vector3(-KULE_YON.z, 0, KULE_YON.x).normalized())) < 1.5
 
 
 ## Kararmada sur yoluna iner: İmparator orada görünür. Kulenin kısa merdiveni o sırada devrilmiş, yolun iç kenarında yerde
@@ -1321,6 +1377,38 @@ func _bush(at: Vector3) -> void:
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * [1.0, 0.72, 0.8][k]), at + o))
 		rk.append(Color(0.86, 0.9, 0.8).darkened(rng.randf() * 0.15))
 	Scenery.scatter(self, Scenery.AgacKume.ag("cali", 1.3), xf, rk).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+const KULE_MER_Z := Blachernae.WALL_Z1 - 2.1      # kule tepesindeki iki dişin arası (z 1,74…3,02)
+
+
+## Tepe çıkışı kulenin döşemesi: korkuluğun üstünden içeri atlanır
+class KuleMerdiveni extends Ladder:
+	func top_exit() -> Vector3:
+		return Vector3(TOWER_X - 3.25, Blachernae.WALL_H + 5.05, KULE_MER_Z)
+
+
+## Merdivenin yanında kule yüzüne çakılı iki meşale, tepesinde nöbetçinin direkli meşalesi: tırmanırken ve inecek yer aranırken
+## ekran kapkaraydı
+func _kule_mesaleleri() -> void:
+	for q: Vector3 in [Vector3(TOWER_X - 4.0, Blachernae.WALK_Y + 2.7, KULE_MER_Z + 1.15), Vector3(TOWER_X - 4.46, Blachernae.WALK_Y + 5.45, KULE_MER_Z + 1.0)]:
+		var k := Node3D.new()
+		add_child(k)
+		k.position = q
+		k.rotation.y = -PI * 0.5      # yerel +z duvardan dışa (batıya)
+		IstHalicKit.duvar_mesalesi(k, Vector3.ZERO, 1.0, 0.24, 0.42)
+		for c in k.find_children("*", "Node3D", true, false):
+			if c.has_meta("gece_alevi"):
+				(c as Node3D).visible = true
+		var l := OmniLight3D.new()
+		l.light_color = Color("ff9a40")
+		l.light_energy = 1.9
+		l.omni_range = 5.5
+		l.set_meta("base", l.light_energy)
+		k.add_child(l)
+		l.position = Vector3(0, 0.35, 0.55)
+		walls.lights.append(l)
+	walls.lights.append(Night.torch(self, Vector3(TOWER_X - 3.75, Blachernae.WALL_H + 5.0, KULE_MER_Z + 1.05), 1.7))
 
 
 ## Kulenin tepesinde görünmez korkuluk (düello kuleden düşmekle bitmesin; batı yüzü merdiven tarafı açık)
