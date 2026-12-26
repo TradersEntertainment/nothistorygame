@@ -5,7 +5,7 @@ extends Node3D
 ## Kökün yerel (0,0,0)'ı safın ortası, erler +Z'ye bakar. Yer ve yön düğümle verilir (kur'dan önce ya da sonra).
 ## ayar: tur "hat_piyade" · sayi 8 · aralik 0.95 · saf 1 (arka arkaya) · islak 0..1 (ateş almama oranı) · sonuc [her er için "ates" | "ciliz" |
 ##   "cit"; yoksa islak'tan çekilir] · dalga 0.45 (iki er arası sn; 0: birden) · sira "soldan" | "sagdan" (erlerin KENDİ solu) · tohum ·
-##   doldur_sn 7 · ruzgar [x,y,z] · oyuncuya_bak true (boştaki er yakındaki oyuncuya göz atar)
+##   doldur_sn 7 · ruzgar [x,y,z] · oyuncuya_bak true (boştaki er yakındaki oyuncuya göz atar) · sungu (süngü takılı mı; yoksa tür verisindeki)
 ## Adımlar: tut() hazir() nisan() ates() bosalt() doldur(); hepsi beklenebilir (await). Sinyaller: komut(ad), atti(i, sonuc, agiz, yon), bitti(sayim)
 ## Kuru barutta KURU_CIT kadarı yine ateş almaz (çakmaklı tüfeğin olağan tutukluğu); "sonuc" verilirse zar atılmaz.
 
@@ -63,7 +63,7 @@ func _ready() -> void:
 		p.position = Vector3((float(kol - 1) * 0.5 - float(i % kol)) * ara + _rng.randf_range(-0.04, 0.04), 0, -float(r) * 1.1 + _rng.randf_range(-0.06, 0.06))
 		p.rotation.y = _rng.randf_range(-0.05, 0.05)
 		erler.append(p)
-		var t := Talim.tak(p, str(g.get("tufek", "fitilli_tufek")), {"tohum": _rng.randi(), "doldur_sn": float(ayar.get("doldur_sn", 7.0)) * _rng.randf_range(0.85, 1.15)})
+		var t := Talim.tak(p, str(g.get("tufek", "fitilli_tufek")), {"tohum": _rng.randi(), "sungu": bool(ayar.get("sungu", g.get("sungu", false))), "doldur_sn": float(ayar.get("doldur_sn", 7.0)) * _rng.randf_range(0.85, 1.15)})
 		talimler.append(t)
 	yere_otur()
 

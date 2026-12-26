@@ -21,6 +21,7 @@ static func kur(host: Node3D) -> Node3D:
 	var m = new()
 	m.name = "BirlikMermi"
 	m.top_level = true
+	m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # satırlar ara değerini kendi taşır
 	host.add_child(m)
 	m.global_transform = Transform3D.IDENTITY
 	return m
@@ -64,8 +65,8 @@ func gulle(a: Vector3, b: Vector3, sn: float) -> void:
 	mt.metallic = 0.6
 	mt.roughness = 0.55
 	m.material_override = mt
+	m.position = a
 	add_child(m)
-	m.global_position = a
 	_gl.append([m, a, b, 0.0, maxf(sn, 0.1), a.distance_to(b) * 0.012])
 
 

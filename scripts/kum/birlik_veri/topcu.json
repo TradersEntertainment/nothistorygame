@@ -39,7 +39,7 @@
   ],
   "salkim_menzil": 95,
   "salkim_tane": 16,
-  "model": "sahra_top"
+  "model": "esya/esya_fr_top_12lik"
  },
  "duzen": {
   "varsayilan": "saf",

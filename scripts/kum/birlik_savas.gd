@@ -17,6 +17,8 @@ const OYUNCU_OK := 10.0           # oyuncuya değen ok ya da kurşun
 const OYUNCU_VURUS := 8.0
 const OYUNCU_SEYIR := 0.65        # merminin değdiği yerde oyuncu bu kadar yakındaysa vurulur (m)
 const SES_UZAK := 55.0
+const GOVDE := 10                 # oyuncunun çevresinde katı duran (içinden geçilmeyen, vurulabilen) asker sayısı
+const GOVDE_UZAK := 5.0
 
 signal bitti(kazanan: String)
 signal basladi
@@ -52,12 +54,28 @@ class Nisanci:
 		return clampf(1.0 - sure / toplam, 0.05, 1.0) if sure > 0.0 else 0.0
 
 
+## Oyuncunun yanındaki askerin katı gövdesi: içinden geçilmez; oyuncunun silahı ona shot() / hurt() der
+class Govde:
+	extends StaticBody3D
+	var asker := -1
+	var savas: Node
+	func shot(from: Vector3) -> void:
+		savas.vur(asker, 200.0, from)
+	func hurt(hasar: float, from := Vector3.INF, _x: Variant = null) -> void:
+		savas.vur(asker, hasar, from)
+
+
 static func bul(d: Node) -> Node:
 	var ag := d.get_tree()
 	for s in ag.get_nodes_in_group("kum_savas"):
 		if not s.is_queued_for_deletion():
 			return s
+	# Ağaca bir sonraki boşta girer; o ana dek grupta görünmez, aynı karede ikinci birlik ayrı savaş açmasın
+	var bekleyen: Variant = ag.get_meta("kum_savas") if ag.has_meta("kum_savas") else null
+	if is_instance_valid(bekleyen) and not (bekleyen as Node).is_inside_tree() and not (bekleyen as Node).is_queued_for_deletion():
+		return bekleyen
 	var s = new()
+	ag.set_meta("kum_savas", s)
 	s.name = "KumSavas"
 	s.add_to_group("kum_savas")
 	# En üstteki 3B düğüm: birlikler ayrı ayrı yerlere asılsa da savaş tektir
@@ -171,8 +189,7 @@ func _ekle(b: Node) -> void:
 	_bekle()
 	var w: Transform3D = b.global_transform
 	var q := cekirdek.birim_ekle(Veri.tur(str(b.ayar["tur"])), str(b.ayar["taraf"]), int(b.ayar["sayi"]), _v2(w.origin), atan2(w.basis.z.x, w.basis.z.z), b._sec(b.ayar))
-	if str(b.ayar["renk"]) != "":
-		q.set_meta("renk", Color(str(b.ayar["renk"])))
+	b.gorunus_ayari(q, b.ayar)
 	q.set_meta("dugum", b)
 	gorunus.birim_ekle(q)
 	b.devret(q)
@@ -196,6 +213,9 @@ func dur() -> void:
 	for n in _nisancilar:
 		n.queue_free()
 	_nisancilar.clear()
+	for g in _govdeler:
+		g.queue_free()
+	_govdeler.clear()
 	_oyuncu_varis.clear()
 
 
@@ -278,6 +298,7 @@ func _sonuc() -> void:
 	gorunus.yaz()
 	for o: Array in cekirdek.olaylar:
 		_olay(o)
+	_govde_diz()
 
 
 func _dugum(no: int) -> Node:
@@ -316,10 +337,13 @@ func _olay(o: Array) -> void:
 		"top_ates":
 			var a := _yer(o[3], 1.0)
 			var y := _yer(o[4])
+			var mz: Vector3 = gorunus.top_atis(int(o[1]), int(o[2]))
+			if mz != Vector3.INF:
+				a = mz
 			var yn := (y - a).normalized()
-			Efekt.namlu(self, a + yn * 1.4, yn, {"duman": 2.0, "ses": 2.0})
+			Efekt.namlu(self, a, yn, {"duman": 2.0, "ses": 2.0})
 			if not bool(o[6]):
-				mermi.gulle(a + yn * 1.4, y, float(o[5]))
+				mermi.gulle(a, y, float(o[5]))
 			_tehdit(y, "top", float(o[5]))
 		"gulle":
 			mermi.sek(_yer(o[1]), Vector3((o[2] as Vector2).x, 0, (o[2] as Vector2).y), float(o[3]))
@@ -372,6 +396,64 @@ func _tehdit(yer: Vector3, tur: String, sn: float) -> void:
 
 
 # ------------------------------------------------------------------ oyuncu
+
+## Bir askere dışarıdan hasar (oyuncunun silahı, patlama). asker: çekirdek numarası; yakin_asker() verir
+func vur(asker: int, hasar: float, nereden := Vector3.INF) -> void:
+	if cekirdek == null or asker < 0:
+		return
+	_bekle()
+	cekirdek.yarala(asker, hasar, _v2(nereden) if nereden != Vector3.INF else cekirdek.poz[asker] + Vector2(0, 1), "oyuncu")
+
+
+## Bir noktaya en yakın ayaktaki asker (yoksa -1). taraf: yalnız o taraftan
+func yakin_asker(p: Vector3, r := 2.0, taraf := "") -> int:
+	if cekirdek == null:
+		return -1
+	_bekle()
+	var iyi := -1
+	var u := r
+	for i in cekirdek.n:
+		var d := cekirdek.poz[i].distance_to(_v2(p))
+		if d < u and cekirdek.durum[i] != C.OLU and (taraf == "" or cekirdek.taraflar[cekirdek.birimler[cekirdek.birim_no[i]].taraf] == taraf):
+			u = d
+			iyi = i
+	return iyi
+
+
+var _govdeler: Array = []
+
+## Adım sonunda (benzetim durmuşken): oyuncunun çevresindekilere katı gövde
+func _govde_diz() -> void:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	var l := []
+	if p != null:
+		var o := _v2(p.global_position)
+		for i in cekirdek.n:
+			if cekirdek.durum[i] != C.OLU:
+				var u := cekirdek.poz[i].distance_squared_to(o)
+				if u < GOVDE_UZAK * GOVDE_UZAK and u > 0.3:      # üst üste binen itmesin
+					l.append([u, i])
+		l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	while _govdeler.size() < mini(GOVDE, l.size()):
+		var g := Govde.new()
+		g.savas = self
+		g.set_meta("no_walk", true)
+		g.add_to_group("kum_asker")
+		var s := CollisionShape3D.new()
+		var k := CapsuleShape3D.new()
+		k.radius = 0.27
+		k.height = 1.75
+		s.shape = k
+		s.position.y = 0.88
+		g.add_child(s)
+		g.position = Vector3(0, -500, 0)
+		add_child(g)
+		_govdeler.append(g)
+	for k in _govdeler.size():
+		var g: Govde = _govdeler[k]
+		g.asker = int(l[k][1]) if k < l.size() else -1
+		g.global_position = gorunus.asker_yeri(g.asker) if g.asker >= 0 else Vector3(0, -500, 0)
+
 
 func _nisan_al(i: int, sn: float) -> void:
 	var p := get_tree().get_first_node_in_group("player")

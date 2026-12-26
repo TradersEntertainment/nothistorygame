@@ -3622,6 +3622,7 @@ func _crumbs(at: Vector3, dur: float, big: bool) -> void:
 	p.mesh = _chunk_mesh(3)
 	p.material_override = _chunk_mat()
 	p.visibility_aabb = AABB(Vector3(-2, -10, -2), Vector3(4, 11, 4))
+	p.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	add_child(p)
 	p.global_position = at
 	p.emitting = true
@@ -3669,6 +3670,7 @@ func _droplets(at: Vector3, big: bool) -> void:
 	q.material = _drop_m
 	p.mesh = q
 	p.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6))
+	p.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	add_child(p)
 	p.global_position = Vector3(at.x, CisternLevel.WATER_Y + 0.05, at.z)
 	p.emitting = true

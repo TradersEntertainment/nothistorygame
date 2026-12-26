@@ -9,12 +9,12 @@ const Veri := preload("res://scripts/kum/birlik_veri.gd")
 
 ## Yerel ölçüler: omzu 1,36 m'de olan kişi için. dip: dipçiğin yeri (x: tüfeğin durduğu yana, y: yukarı, z: öne), yon: namlu,
 ## kabza/on: ellerin tüfek boyundaki yeri (oran; 0 dipçik, 1 ağız), govde/bas: dönüş (tüfek yanına +), egil: öne eğilme,
-## bak: başın öne eğikliği, bacak: [öndeki, arkadaki], omuz: 1 → dipçik modelin omzuna dayanır
+## yat: başın tüfeğe yatması (yanak kundakta) · bak: başın öne eğikliği, bacak: [öndeki, arkadaki], omuz: 1 → dipçik modelin omzuna dayanır
 const POZ := {
-	"capraz":  {"dip": Vector3(0.26, 0.78, 0.17), "yon": Vector3(-0.52, 0.84, 0.13), "kabza": 0.25, "on": 0.56, "govde": 0.0, "bas": 0.0, "egil": 0.0, "bak": 0.0, "bacak": Vector2(0.04, -0.04), "omuz": 0.0},
+	"capraz":  {"dip": Vector3(0.27, 0.74, 0.17), "yon": Vector3(-0.50, 0.85, 0.13), "kabza": 0.25, "on": 0.50, "govde": 0.0, "bas": 0.0, "egil": 0.0, "bak": 0.0, "bacak": Vector2(0.04, -0.04), "omuz": 0.0},
 	"dayali":  {"dip": Vector3(0.17, 0.03, 0.25), "yon": Vector3(-0.05, 0.99, 0.02), "kabza": 0.66, "on": 0.77, "govde": 0.0, "bas": 0.0, "egil": 0.03, "bak": 0.0, "bacak": Vector2(0.09, -0.05), "omuz": 0.0},
-	"hazir":   {"dip": Vector3(0.10, 0.84, 0.27), "yon": Vector3(-0.03, 0.99, 0.08), "kabza": 0.24, "on": 0.52, "govde": 0.15, "bas": -0.12, "egil": 0.0, "bak": 0.0, "bacak": Vector2(-0.06, 0.08), "omuz": 0.0},
-	"nisan":   {"dip": Vector3(0.18, 1.34, 0.10), "yon": Vector3(0.0, 0.0, 1.0), "kabza": 0.24, "on": 0.55, "govde": 0.62, "bas": -0.58, "egil": 0.04, "bak": 0.06, "bacak": Vector2(-0.16, 0.2), "omuz": 1.0},
+	"hazir":   {"dip": Vector3(0.11, 0.80, 0.23), "yon": Vector3(-0.03, 0.99, 0.08), "kabza": 0.24, "on": 0.42, "govde": 0.15, "bas": -0.12, "egil": 0.0, "bak": 0.0, "bacak": Vector2(-0.06, 0.08), "omuz": 0.0},
+	"nisan":   {"dip": Vector3(0.18, 1.34, 0.10), "yon": Vector3(0.0, 0.0, 1.0), "kabza": 0.24, "on": 0.55, "govde": 0.62, "bas": -0.58, "egil": 0.05, "bak": 0.13, "bacak": Vector2(-0.16, 0.2), "omuz": 1.0, "yat": 0.2},
 	"bak":     {"dip": Vector3(0.20, 0.98, -0.06), "yon": Vector3(-0.30, 0.22, 0.93), "kabza": 0.25, "on": 0.52, "govde": 0.2, "bas": 0.1, "egil": 0.08, "bak": 0.42, "bacak": Vector2(-0.05, 0.07), "omuz": 0.0},
 	"bosalt":  {"dip": Vector3(0.17, 1.30, 0.20), "yon": Vector3(-0.22, -0.80, 0.56), "kabza": 0.24, "on": 0.50, "govde": 0.1, "bas": -0.1, "egil": 0.12, "bak": 0.38, "bacak": Vector2(-0.08, 0.1), "omuz": 0.0},
 	"sungu":   {"dip": Vector3(0.20, 1.02, -0.10), "yon": Vector3(-0.10, 0.16, 0.98), "kabza": 0.25, "on": 0.54, "govde": 0.5, "bas": -0.45, "egil": 0.1, "bak": 0.0, "bacak": Vector2(-0.34, 0.3), "omuz": 0.0},
@@ -153,7 +153,8 @@ func _kilit(ac: bool) -> void:
 func yap(ad: String, sn := 0.45) -> void:
 	faz = ad
 	_ilk = _an.duplicate()
-	_son = POZ.get(bekleme if ad == "tut" else ad, POZ["capraz"])
+	_son = (POZ.get(bekleme if ad == "tut" else ad, POZ["capraz"]) as Dictionary).duplicate()
+	_son["yat"] = float(_son.get("yat", 0.0))
 	_t = 0.0
 	_sure = maxf(sn, 0.001)
 	if ad == "doldur":
@@ -234,7 +235,7 @@ func _uygula() -> void:
 	elif omuz < 0.5 and (faz == "tut" or faz == "hazir"):
 		bas_y += sin(_saat * 0.37 + 0.7) * 0.22 + sin(_saat * 0.21) * 0.16
 	if r.head:
-		r.head.rotation = r.head.rotation.lerp(Vector3(bas_x + nefes * 0.5, bas_y, 0), 0.18 if bakis != Vector3.INF or omuz < 0.5 else 0.5)
+		r.head.rotation = r.head.rotation.lerp(Vector3(bas_x + nefes * 0.5, bas_y, float(_an.get("yat", 0.0)) * s * -1.0), 0.18 if bakis != Vector3.INF or omuz < 0.5 else 0.5)
 	var bc: Vector2 = _an["bacak"]
 	if r.leg_l and r.leg_r and not yuruyor:
 		# Tüfeğin ters yanındaki bacak öndedir

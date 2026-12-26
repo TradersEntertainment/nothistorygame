@@ -30,12 +30,18 @@ static func ses(dunya: Node3D, ad: String, yer: Vector3, db := -4.0, perde := 1.
 	p.unit_size = maxf(3.0, uzak * 0.12)
 	p.max_distance = uzak
 	p.bus = "SFX"
-	dunya.add_child(p)
-	p.global_position = yer
+	_koy(dunya, p, yer)
 	_ses_n += 1
 	p.tree_exited.connect(func() -> void: _ses_n -= 1)
 	p.finished.connect(p.queue_free)
 	p.play()
+
+
+## Düğüm ağaca yeri belli olarak girer: CPUParticles3D ağaca girdiği anda ilk patlamayı salar; yer sonradan verilince duman (0,0,0)'dan, yerden çıkıyordu
+static func _koy(dunya: Node3D, n: Node3D, yer: Vector3) -> void:
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	n.position = dunya.to_local(yer)
+	dunya.add_child(n)
 
 
 static func _parcacik(dunya: Node3D, yer: Vector3, ag: Mesh, sayi: int, omur: float, yon: Vector3, hiz: Vector2, yayil: float, cekim: Vector3,
@@ -64,8 +70,7 @@ static func _parcacik(dunya: Node3D, yer: Vector3, ag: Mesh, sayi: int, omur: fl
 		c.add_point(k)
 	p.scale_amount_curve = c
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dunya.add_child(p)
-	p.global_position = yer
+	_koy(dunya, p, yer)
 	p.emitting = true
 	dunya.get_tree().create_timer(omur * (2.0 - patla) + 0.4, false).timeout.connect(p.queue_free)
 	return p
@@ -116,8 +121,7 @@ static func _isik(dunya: Node3D, yer: Vector3, guc: float, menzil: float, sn: fl
 	l.light_energy = guc
 	l.omni_range = menzil
 	l.shadow_enabled = false
-	dunya.add_child(l)
-	l.global_position = yer
+	_koy(dunya, l, yer)
 	l.tree_exited.connect(func() -> void: _isik_n -= 1)
 	var tw := l.create_tween()
 	tw.tween_property(l, "light_energy", 0.0, sn)
@@ -152,8 +156,7 @@ static func ciliz(dunya: Node3D, agiz: Vector3, yon: Vector3, tava_yeri: Vector3
 	d.damping_max = 0.5
 	# Kurşun: namludan çıkar çıkmaz düşer (≈ üç adım)
 	var k := Node3D.new()
-	dunya.add_child(k)
-	k.global_position = agiz + yon * 0.03
+	_koy(dunya, k, agiz + yon * 0.03)
 	Props.ball(k, 0.011, Vector3.ZERO, Color("55565c"), Vector3.ONE, 8)
 	var y := Vector3(yon.x, 0, yon.z).normalized()
 	var dus := sqrt(2.0 * maxf(agiz.y - zemin_y, 0.1) / 9.8)
@@ -187,8 +190,7 @@ static func su(dunya: Node3D, agiz: Callable, yon: Callable, sn := 2.0) -> void:
 	p.scale_amount_min = 0.6
 	p.scale_amount_max = 1.5
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	dunya.add_child(p)
-	p.global_position = agiz.call()
+	_koy(dunya, p, agiz.call())
 	p.emitting = true
 	ses(dunya, "tea_stir", p.global_position, -13.0, 0.8, 18.0)
 	var tw := p.create_tween()

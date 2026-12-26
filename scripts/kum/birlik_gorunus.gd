@@ -16,8 +16,8 @@ const KARIS := 0.5                       # her adımda (0,1 sn) yeni harekete ge
 const ESYA := {"bow": "yay", "sword": "kilic", "sword_shield": "kilic_kalkan", "spear": "mizrak", "spear_shield": "mizrak_kalkan", "": ""}
 const SANCAK_YEDEK := 6                  # sancağı yerden alacaklar için boş yer
 
-enum { K_DUR, K_DUR2, K_YURU, K_KOS, K_HUCUM, K_KAC, K_NISAN, K_ATES, K_DOLDUR, K_HAZIR, K_SAVUN, K_VUR_A, K_VUR_B, K_COMEL, K_IRKIL, K_SEVIN, K_SOLUK, K_OL_A, K_OL_B, K_OL_C }
-const ADLAR := ["dur", "dur2", "yuru", "kos", "hucum", "kac", "nisan", "ates", "doldur", "hazir", "savun", "vur_a", "vur_b", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c"]
+enum { K_DUR, K_DUR2, K_YURU, K_KOS, K_HUCUM, K_KAC, K_NISAN, K_ATES, K_DOLDUR, K_HAZIR, K_SAVUN, K_VUR_A, K_VUR_B, K_COMEL, K_IRKIL, K_SEVIN, K_SOLUK, K_OL_A, K_OL_B, K_OL_C, K_IS }
+const ADLAR := ["dur", "dur2", "yuru", "kos", "hucum", "kac", "nisan", "ates", "doldur", "hazir", "savun", "vur_a", "vur_b", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c", "is"]
 const HEMEN := [K_ATES, K_VUR_A, K_VUR_B, K_IRKIL, K_OL_A, K_OL_B, K_OL_C]      # süren geçişi beklemez
 
 
@@ -25,6 +25,7 @@ const HEMEN := [K_ATES, K_VUR_A, K_VUR_B, K_IRKIL, K_OL_A, K_OL_B, K_OL_C]      
 class Grup:
 	var f: Figur.F
 	var mm: Array[MultiMesh] = []
+	var at: Array[MultiMesh] = []      # atlı figürde at: aynı satırlar
 	var buf: Array[PackedFloat32Array] = []
 	var say := PackedInt32Array([0, 0, 0, 0])
 	var yer := 0
@@ -40,6 +41,8 @@ var ara := 1.0:
 		ara = v
 		for g in gruplar:
 			_ara_yaz(g.f.malz, v)
+			if g.f.at != null:
+				_ara_yaz(g.f.at.malz, v)
 var gruplar: Array[Grup] = []
 var _grup_no := {}
 var _boyler := PackedFloat32Array()
@@ -62,8 +65,9 @@ var _y := PackedFloat32Array()
 var _ton := PackedFloat32Array()
 var _cesit := PackedInt32Array()
 var _ol := PackedInt32Array()
+var _durgun := false
 var _sancaklar: Array = []           # [asker, kumaş düğümü]
-var _kutu := AABB()
+var _toplar: Array = []              # [birim, top no, düğüm, gövde (geri teper)]
 
 
 static func kur(host: Node3D, cekirdek: C) -> Node3D:
@@ -71,6 +75,7 @@ static func kur(host: Node3D, cekirdek: C) -> Node3D:
 	g.name = "BirlikGorunus"
 	g.c = cekirdek
 	g.top_level = true
+	g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # satırlar ara değerini kendi taşır
 	host.add_child(g)
 	g.global_transform = Transform3D.IDENTITY
 	for b in cekirdek.birimler:
@@ -79,16 +84,23 @@ static func kur(host: Node3D, cekirdek: C) -> Node3D:
 
 
 ## Birliğin kullanacağı figür tanımları (önceden pişirmek için): [uzak silahlı…, yakın silahlı…, sancaklı]
-static func tanimlar(tur: Dictionary) -> Array:
+static func tanimlar(tur: Dictionary, cesit := 0) -> Array:
 	var gr: Dictionary = tur.get("gorunus", {})
 	var o := []
 	var ml := Veri.modeller(tur)
+	if cesit > 0:
+		ml = ml.slice(0, cesit)
+	var atlar: Array = gr.get("at", [])
 	for m: String in ml:
+		if not atlar.is_empty():
+			for a: Dictionary in atlar:
+				o.append([{"model": m, "silah": _silah(gr, "yakin_esya"), "at": a}])
+			continue
 		var u := _silah(gr, "uzak_esya")
 		var y := _silah(gr, "yakin_esya")
 		o.append([{"model": m, "silah": u if u != "" else y}, {"model": m, "silah": y if y != "" else u}])
 	if not ml.is_empty():
-		o.append([{"model": str(ml[0]), "silah": "sancak"}])
+		o.append([{"model": str(ml[0]), "silah": "sancak"}.merged({"at": atlar[0]} if not atlar.is_empty() else {})])
 	return o
 
 
@@ -100,7 +112,7 @@ static func _silah(gr: Dictionary, alan: String) -> String:
 
 
 func birim_ekle(b: C.Birim) -> void:
-	var tl := tanimlar(b.tur)
+	var tl := tanimlar(b.tur, int(b.get_meta("cesit", 0)))
 	if tl.size() < 2:
 		push_error("BIRLIK gorunus modeli yok: %s" % b.tur.get("kimlik", ""))
 		return
@@ -145,6 +157,50 @@ func birim_ekle(b: C.Birim) -> void:
 	if b.sancak >= 0:
 		_buyut(gruplar[cift[mn][0]], SANCAK_YEDEK)
 		_sancak_ver(b, b.sancak)
+	for k in b.toplar.size():
+		_top_kur(b, k)
+
+
+## Topçunun topu gerçek düğümdür (birkaç tane): modeli tür verisinden ("top": {"model"}), yoksa ortak küçük top
+func _top_kur(b: C.Birim, k: int) -> void:
+	var kok := Node3D.new()
+	kok.name = "Top"
+	add_child(kok)
+	var g := Node3D.new()
+	kok.add_child(g)
+	var ad := str(b.top_veri.get("model", ""))
+	if ad.begins_with("esya/") and EsyaModel.var_mi(ad):
+		Props.cyl(g, 0.1, 1.0, Vector3.ZERO, Color("3a3a40"))      # modelin yerini alacağı parça (degistir siler)
+		var m := EsyaModel.degistir(g, ad, {})
+		if m != null:
+			m.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(b.top_veri.get("model_yon", 0.0)))), Vector3.ZERO)
+	else:
+		if ad.begins_with("esya/"):
+			Veri.uyar("top modeli bekleniyor: %s yerine küçük top" % ad)
+		load("res://scripts/combat/top_isi.gd").kucuk_top(g, Vector3.ZERO, 180.0)
+	_toplar.append([b, k, kok, g])
+
+
+func _toplari_yaz(xf := Transform3D.IDENTITY, yer := Callable()) -> void:
+	for t: Array in _toplar:
+		var b: C.Birim = t[0]
+		var q: Dictionary = b.toplar[t[1]]
+		var w := xf * Vector3((q["poz"] as Vector2).x, 0, (q["poz"] as Vector2).y)
+		w.y = yer.call(w) if yer.is_valid() else c.alan.yukseklik(q["poz"])
+		(t[2] as Node3D).global_transform = Transform3D(Basis(Vector3.UP, float(q["yon"]) + atan2(xf.basis.z.x, xf.basis.z.z)), w)
+
+
+## Top atışı: geri teper, yerine itilir. Döner: namlu ağzı (dünya)
+func top_atis(no: int, k: int) -> Vector3:
+	for t: Array in _toplar:
+		if (t[0] as C.Birim).no == no and t[1] == k:
+			var g: Node3D = t[3]
+			var tw := g.create_tween()
+			tw.tween_property(g, "position:z", -0.55, 0.12).set_ease(Tween.EASE_OUT)
+			tw.tween_property(g, "position:z", 0.0, 2.6).set_delay(0.8)
+			var mz := g.find_child("Muzzle", true, false) as Node3D
+			return mz.global_position if mz != null else g.to_global(Vector3(0, 1.0, 1.5))
+	return Vector3.INF
 
 
 func _grup(tanim: Dictionary) -> int:
@@ -162,31 +218,38 @@ func _grup(tanim: Dictionary) -> int:
 		g.yol.append(float(q[4]))
 		g.vurus.append(float(q[5]))
 	for l in 4:
-		var m := MultiMesh.new()
-		m.transform_format = MultiMesh.TRANSFORM_3D
-		m.use_colors = true
-		m.use_custom_data = true
-		m.mesh = g.f.aglar[l]
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = m
-		mi.material_override = g.f.malz
-		mi.set_meta("no_walk", true)
-		add_child(mi)
-		g.mm.append(m)
+		g.mm.append(_cizim(g.f, l))
 		g.buf.append(PackedFloat32Array())
+		if g.f.at != null:
+			g.at.append(_cizim(g.f.at, l))
 	gruplar.append(g)
 	_grup_no[key] = gruplar.size() - 1
 	return gruplar.size() - 1
+
+
+func _cizim(f: Figur.F, l: int) -> MultiMesh:
+	var m := MultiMesh.new()
+	m.transform_format = MultiMesh.TRANSFORM_3D
+	m.use_colors = true
+	m.use_custom_data = true
+	m.mesh = f.aglar[l]
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = m
+	mi.material_override = f.malz
+	mi.set_meta("no_walk", true)
+	add_child(mi)
+	return m
 
 
 func _buyut(g: Grup, ek: int) -> void:
 	g.yer += ek
 	var r: Rect2 = c.alan.kutu()
 	var kt := AABB(Vector3(r.position.x, -30, r.position.y), Vector3(r.size.x, 120, r.size.y))
+	for m: MultiMesh in g.mm + g.at:
+		m.instance_count = g.yer
+		m.visible_instance_count = 0
+		m.custom_aabb = kt
 	for l in 4:
-		g.mm[l].instance_count = g.yer
-		g.mm[l].visible_instance_count = 0
-		g.mm[l].custom_aabb = kt
 		g.buf[l].resize(g.yer * SATIR)
 
 
@@ -232,6 +295,8 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 						k = K_YURU
 					elif yakin_dov:
 						k = K_SAVUN
+					elif not b.toplar.is_empty():
+						k = K_IS if _cesit[i] % 3 != 2 and _top_isi(b, p) else K_DUR
 					elif c.dolu[i] > 0.0 and c.mermi[i] != 0 and b.uzak and not b.u_yururken:
 						k = K_DOLDUR
 					else:
@@ -245,6 +310,7 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 						k = K_YURU if v < 2.1 else K_KOS
 				C.NISAN: k = K_NISAN
 				C.ATES: k = K_ATES
+				C.VUR when b.binek: k = K_VUR_B if v > 2.0 else K_VUR_A
 				C.VUR: k = K_VUR_A if (_cesit[i] + c.tik / 40) % 2 == 0 else K_VUR_B
 				C.SAVUN: k = K_SAVUN
 				C.COMEL: k = K_COMEL
@@ -264,7 +330,7 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 				_ka[i] = k
 				ka = k
 				# Döngüler: yürüyüşten koşuya geçerken adım evresi sürer; başkası rastgele yerden başlar
-				if k <= K_KAC and not (k >= K_YURU and _kb[i] >= K_YURU and _kb[i] <= K_KAC) or k == K_SAVUN or k == K_SEVIN or k == K_SOLUK:
+				if k <= K_KAC and not (k >= K_YURU and _kb[i] >= K_YURU and _kb[i] <= K_KAC) or k in [K_SAVUN, K_SEVIN, K_SOLUK, K_IS]:
 					_a1[i] = float((_cesit[i] * 7 + c.tik) % 100) * 0.01
 				elif k > K_KAC:
 					_a1[i] = 0.0
@@ -280,7 +346,7 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 					if a1 < 0.0:
 						a0 += 1.0
 						a1 += 1.0
-				K_DUR, K_DUR2, K_SAVUN, K_SEVIN, K_SOLUK:
+				K_DUR, K_DUR2, K_SAVUN, K_SEVIN, K_SOLUK, K_IS:
 					a0 = fposmod(a0, 1.0)
 					a1 = a0 + DT / g.sn[ka]
 				K_DOLDUR:
@@ -305,6 +371,14 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 			var y1 := y0 if p == o else c.alan.yukseklik(p)
 			_y[i] = y1
 			_satir(g, i, o, p, y0, y1, c.yon_once[i], c.yon[i], kam, ileri)
+
+
+## Askerin başındaki top dolduruluyor mu
+func _top_isi(b: C.Birim, p: Vector2) -> bool:
+	for t: Dictionary in b.toplar:
+		if (t["poz"] as Vector2).distance_squared_to(p) < 16.0:
+			return float(t["dolu"]) > 0.0
+	return false
 
 
 func _satir(g: Grup, i: int, o: Vector2, p: Vector2, y0: float, y1: float, yon0: float, yon1: float, kam: Vector3, ileri: Vector3) -> void:
@@ -349,9 +423,12 @@ func yaz() -> void:
 	for g in gruplar:
 		for l in 4:
 			var s := g.say[l]
-			if s > 0:
-				g.mm[l].buffer = g.buf[l]
-			g.mm[l].visible_instance_count = s
+			for m: MultiMesh in ([g.mm[l], g.at[l]] if not g.at.is_empty() else [g.mm[l]]):
+				if s > 0:
+					m.buffer = g.buf[l]
+				m.visible_instance_count = s
+	if _toplar.size() > 0 and not _durgun:
+		_toplari_yaz()
 	for s: Array in _sancaklar:
 		var i: int = s[0]
 		s[4] = [c.onceki[i], c.poz[i], c.yon_once[i], c.yon[i], s[4][5] if s[4] != null else _y[i], _y[i], _ka[i], _a0[i], _a1[i], _kb[i], _b0[i], _b1[i], _w0[i], _w1[i], Figur.BOY_EN_AZ + _boyler[i] * Figur.BOY_PAY]
@@ -374,7 +451,7 @@ func olay(o: Array) -> void:
 
 ## Sancak (yeni) taşıyıcının eline geçer; kumaş dalgalanan ayrı düğümdür
 func _sancak_ver(b: C.Birim, i: int) -> void:
-	var tl := tanimlar(b.tur)
+	var tl := tanimlar(b.tur, int(b.get_meta("cesit", 0)))
 	var gi := _grup(tl[-1][0])
 	var g := gruplar[gi]
 	_uzak[i] = gi
@@ -434,6 +511,8 @@ func asker_yeri(i: int) -> Vector3:
 func dondur(xf: Transform3D, yer: Callable, kam := Vector3.INF) -> void:
 	for g in gruplar:
 		g.say.fill(0)
+	_durgun = true
+	_toplari_yaz(xf, yer)
 	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	var kt := AABB(xf.origin, Vector3.ZERO)
 	for i in _ka.size():
@@ -448,7 +527,7 @@ func dondur(xf: Transform3D, yer: Callable, kam := Vector3.INF) -> void:
 	for s: Array in _sancaklar:
 		s[4] = null
 	for g in gruplar:
-		for m in g.mm:
+		for m: MultiMesh in g.mm + g.at:
 			m.custom_aabb = kt.grow(4.0)
 	yaz()
 	for s: Array in _sancaklar:

@@ -671,8 +671,10 @@ func _pour() -> void:
 	dm.rings = 3
 	dm.material = Props.mat(Color(0.80, 0.88, 0.92))
 	damla.mesh = dm
+	damla.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	stream.add_child(damla)
 	damla.global_position = b + on * 0.16 + Vector3(0, 0.1, 0)
+	damla.emitting = true
 	var wet := false
 	var vardi := false      # su dökülürken merdivende biri var mıydı
 	var t := 0.0

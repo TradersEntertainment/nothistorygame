@@ -11,7 +11,7 @@ const Alan := preload("res://scripts/kum/birlik_alan.gd")
 const Gorunus := preload("res://scripts/kum/birlik_gorunus.gd")
 
 const VARSAYILAN := {"tur": "yeniceri", "taraf": "a", "sayi": 40, "duzen": "", "en": 0.0, "emir": "general", "ates": "", "oyuncu": "yok",
-	"renk": "", "yakin": -1, "ad": "", "tohum": 1, "durgun": false}
+	"renk": "", "yakin": -1, "ad": "", "tohum": 1, "durgun": false, "cesit": 0}
 const EN_COK := 400
 
 signal durum_degisti(eski: String, yeni: String)
@@ -73,8 +73,16 @@ static func ayak_izi(p_ayar: Dictionary) -> Vector2:
 
 static func _cekirdek(a: Dictionary) -> C:
 	var c := C.new(int(a.get("tohum", 1)), Alan.duz(Rect2(-60, -60, 120, 120)))
-	c.birim_ekle(Veri.tur(str(a.get("tur", "yeniceri"))), str(a.get("taraf", "a")), clampi(int(a.get("sayi", 40)), 1, EN_COK), Vector2.ZERO, 0.0, _sec(a))
+	var b := c.birim_ekle(Veri.tur(str(a.get("tur", "yeniceri"))), str(a.get("taraf", "a")), clampi(int(a.get("sayi", 40)), 1, EN_COK), Vector2.ZERO, 0.0, _sec(a))
+	gorunus_ayari(b, a)
 	return c
+
+
+## Görünüş seçenekleri: sancağın rengi, kaç ayrı modelle (0: türün hepsi)
+static func gorunus_ayari(b: C.Birim, a: Dictionary) -> void:
+	if str(a.get("renk", "")) != "":
+		b.set_meta("renk", Color(str(a["renk"])))
+	b.set_meta("cesit", int(a.get("cesit", 0)))
 
 
 static func _sec(a: Dictionary) -> Dictionary:
@@ -120,8 +128,6 @@ func _dizil() -> void:
 	if _on != null:
 		_on.queue_free()
 	var c := _cekirdek(ayar)
-	if str(ayar["renk"]) != "":
-		c.birimler[0].set_meta("renk", Color(str(ayar["renk"])))
 	_on = Gorunus.kur(self, c)
 	_tasi()
 

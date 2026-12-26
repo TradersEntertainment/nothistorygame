@@ -15,7 +15,7 @@ func kare(ad: String) -> void:
 		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [yer, ad], 0.9)
-	print("KARE ", ad)
+	printerr("KARE ", ad)
 
 
 func bak(c: Vector3, b: Vector3, fov := 60.0) -> void:
@@ -40,11 +40,12 @@ func _ready() -> void:
 	bak(Vector3(4, 1.65, 6), Vector3(0, 1.4, -20))
 	await get_tree().physics_frame
 	var t0 := Time.get_ticks_msec()
-	var a := KumBirlik.kur(self, {"tur": "yeniceri", "taraf": "a", "sayi": 50, "yer": [-14, 0, 30], "yon": 180, "durgun": true})
-	var a2 := KumBirlik.kur(self, {"tur": "azap", "taraf": "a", "sayi": 50, "yer": [14, 0, 30], "yon": 180, "durgun": true})
-	var b := KumBirlik.kur(self, {"tur": "bizans_muhafiz", "taraf": "b", "sayi": 60, "yer": [-12, 0, -30], "yon": 0, "durgun": true})
-	var b2 := KumBirlik.kur(self, {"tur": "bizans_okcu", "taraf": "b", "sayi": 40, "yer": [14, 0, -30], "yon": 0, "durgun": true})
-	print("KURULDU %d ms  ayak izi %s  yerel kutu %s" % [Time.get_ticks_msec() - t0, KumBirlik.ayak_izi(a.ayar), a.yerel_kutu()])
+	var cs := 1 if yer == "" else 0
+	var a := KumBirlik.kur(self, {"tur": "yeniceri", "taraf": "a", "sayi": 50, "yer": [-14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
+	var a2 := KumBirlik.kur(self, {"tur": "azap", "taraf": "a", "sayi": 50, "yer": [14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
+	var b := KumBirlik.kur(self, {"tur": "bizans_muhafiz", "taraf": "b", "sayi": 60, "yer": [-12, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
+	var b2 := KumBirlik.kur(self, {"tur": "bizans_okcu", "taraf": "b", "sayi": 40, "yer": [14, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
+	printerr("KURULDU %d ms  ayak izi %s  yerel kutu %s" % [Time.get_ticks_msec() - t0, KumBirlik.ayak_izi(a.ayar), a.yerel_kutu()])
 	await get_tree().process_frame
 	bak(Vector3(-20, 1.65, 22), Vector3(-14, 1.0, 31), 55)
 	await get_tree().process_frame
@@ -52,13 +53,24 @@ func _ready() -> void:
 	bak(Vector3(-9, 1.65, -22), Vector3(-13, 1.0, -31), 55)
 	await get_tree().process_frame
 	await kare("a1_dizili_karsi")
-	b.durum_degisti.connect(func(e: String, y: String) -> void: print("  muhafiz ", e, " -> ", y))
-	a.durum_degisti.connect(func(e: String, y: String) -> void: print("  yeniceri ", e, " -> ", y))
+	b.durum_degisti.connect(func(e: String, y: String) -> void: printerr("  muhafiz ", e, " -> ", y))
+	a.durum_degisti.connect(func(e: String, y: String) -> void: printerr("  yeniceri ", e, " -> ", y))
 	a.bitti.connect(func(s: Dictionary) -> void: sonuc = s)
 	KumSavas.oynat(self)
 	var s: Node = KumSavas.bul(a)
-	await s.basladi
-	print("SAVAS basladi, birlik ", s.birlikler().size(), " alan ", s.cekirdek.alan.en, "x", s.cekirdek.alan.boy, " engelli ", s.cekirdek.alan.engelli)
+	if KumSavas.bul(b2) != s:
+		kusur.append("iki ayrı savaş açıldı")
+	var bas := {"v": false}
+	s.basladi.connect(func() -> void: bas["v"] = true)
+	var bt := 0.0
+	while not bas["v"] and bt < 20.0:
+		await sn(0.1)
+		bt += 0.1
+	if not bas["v"]:
+		printerr("BIRLIKTEST FAIL savaş başlamadı, birlik ", s.birlikler().size())
+		get_tree().quit()
+		return
+	printerr("SAVAS basladi, birlik ", s.birlikler().size(), " alan ", s.cekirdek.alan.en, "x", s.cekirdek.alan.boy, " engelli ", s.cekirdek.alan.engelli)
 	if yer == "":
 		s.hiz(8.0)
 		var t := 0.0
@@ -68,7 +80,7 @@ func _ready() -> void:
 	else:
 		await _cek(s, a, b, a2, b2)
 	var sy: Dictionary = s.sayim()
-	print("SAYIM ", sy, " sonuc ", sonuc)
+	printerr("SAYIM ", sy, " sonuc ", sonuc)
 	var top := 0
 	for k: String in sy:
 		top += int(sy[k]["ayakta"]) + int(sy[k]["olu"]) + int(sy[k]["kacan"])
@@ -81,7 +93,7 @@ func _ready() -> void:
 	if a.birim != null or not a._on.visible:
 		kusur.append("durdur yerlesime donmedi")
 	a.dur()
-	print("BIRLIKTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])
+	printerr("BIRLIKTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])
 	get_tree().quit()
 
 
@@ -108,7 +120,7 @@ func _cek(s: Node, a: Node, b: Node, a2: Node, b2: Node) -> void:
 	while (a.birim.temas < 5 and a2.birim.temas < 5) and t < 60.0:
 		await sn(0.2)
 		t += 0.2
-	print("TEMAS ", t)
+	printerr("TEMAS ", t)
 	for i in 6:
 		var h: Node = a if a.birim.temas >= a2.birim.temas else a2
 		y = h.yeri()

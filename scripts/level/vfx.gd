@@ -1084,6 +1084,7 @@ static func bubbles(parent: Node3D, pos: Vector3, seconds := 1.2, rise := 1.5, a
 	p.emission_sphere_radius = 0.25
 	p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0)])
 	p.set_meta("transient", true)
+	p.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -1124,6 +1125,7 @@ static func dust_puff(parent: Node, pos: Vector3, size := 1.0, color := Color(0.
 	p.gravity = Vector3(0, 0.25, 0)
 	p.color_ramp = _grad([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.0)])
 	p.set_meta("transient", true)
+	p.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true
@@ -1189,6 +1191,7 @@ static func smoke_wisp(parent: Node3D, pos: Vector3, height := 2.5, drift := Vec
 	sc.add_point(Vector2(1.0, 3.2))
 	p.scale_amount_curve = sc
 	p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.0)])
+	p.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true

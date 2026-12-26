@@ -5,6 +5,7 @@ extends Node3D
 const Figur := preload("res://scripts/kum/birlik_figur.gd")
 
 const TANIM := [{"model": "asker_yeniceri_mavi", "silah": "kilic_kalkan"}, {"model": "asker_yeniceri_mavi", "silah": "tufek:fr_tufek"},
+	{"model": "sipahi", "silah": "kilic", "at": {"don": "#5a3a22", "ortu": "#b3262d"}},
 	{"model": "asker_yeniceri_mavi", "silah": "mizrak_kalkan"}, {"model": "asker_yeniceri_mavi", "silah": "yay"}]
 const GOSTER := ["dur", "yuru", "kos", "kac", "savun", "vur_a", "vur_b", "nisan", "ates", "doldur", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c"]
 
@@ -52,11 +53,11 @@ func _ready() -> void:
 		if f == null:
 			kusur.append("figur yok: %s" % t)
 			continue
-		print("FIGUR %s  %d ms  ucgen %s  doku %dx%d" % [t, Time.get_ticks_msec() - t0, f.ucgen, f.doku.get_width(), f.doku.get_height()])
+		printerr("FIGUR %s  %d ms  ucgen %s  doku %dx%d" % [t, Time.get_ticks_msec() - t0, f.ucgen, f.doku.get_width(), f.doku.get_height()])
 		_sagla(f, str(t["silah"]))
 		if yer != "":
 			await _cek(f, str(t["silah"]).replace(":", "_"))
-	print("FIGURTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])
+	printerr("FIGURTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])
 	get_tree().quit()
 
 
@@ -103,7 +104,7 @@ func _sagla(f, ad: String) -> void:
 		liste += "%s:%d/%.2fs/%.2f%s " % [k, q[1], q[3], en, (" (" + nerede + ")") if en > 0.35 else ""]
 		if bozuk > 0:
 			kusur.append("%s %s bozuk sayi %d" % [ad, k, bozuk])
-	print("  ", ad, " ", liste)
+	printerr("  ", ad, " ", liste)
 
 
 func _cek(f, ad: String) -> void:

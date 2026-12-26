@@ -1215,6 +1215,7 @@ func _ot_sac(at: Vector3) -> void:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	q.material = m
 	c.mesh = q
+	c.emitting = false      # yeri verilmeden ilk patlama (0,0,0)'dan çıkmasın
 	add_child(c)
 	c.global_position = at
 	c.emitting = true

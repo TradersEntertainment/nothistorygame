@@ -69,6 +69,7 @@
   "uzak_esya": "handgun",
   "yakin_esya": "handgun",
   "sancak_renk": "#2b3f73",
-  "tufek": "fr_tufek"
+  "tufek": "fr_tufek",
+  "sungu": true
  }
 }
