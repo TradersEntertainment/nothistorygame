@@ -173,6 +173,7 @@ func _ready() -> void:
 	if not sur.eski_mi:
 		_kalas_kopru = (walls as SurSetSahne).kesim["parca"].get("kalas")
 	walls.set_repair(4 if sur.eski_mi else 6)      # yeni set: gediğin ardı da dolgulu (4'te ortası açık kuruluyor, yol baştan açıktı)
+	_beden_indir()
 	gun = walls.build_great_gun()
 	_batarya_kapisi()
 	if not sur.eski_mi:      # hendeğin dolgusu ve kıyısı ova toprağıyla (düz gri plaka gibi duruyordu; 22 ve 26 ile aynı)
@@ -212,6 +213,53 @@ func _ready() -> void:
 		_run_shots()
 	else:
 		_run()
+
+
+## Gedikte surdan kalan sıra: görünen ağ basamak basamak 2–4 m'ye çıkıyordu, katısı ise düz 1 m. Barikatın yan fıçıları,
+## savunanlar ve dövüşenler taşın içinde duruyordu. Bu bölümde görünen de katı kadar: üstü kırık alçak sıra, iki uçta
+## sağlam bedene doğru yükselen kırık taşlar. Asıl ağ gizlenir, bölümden çıkarken geri gelir (set sonraki bölümle ortak).
+func _beden_indir() -> void:
+	if sur.eski_mi:
+		return
+	var m: MeshInstance3D = null
+	for q: MeshInstance3D in walls.find_children("GedikBeden*", "MeshInstance3D", true, false):
+		var c := (q.global_transform * q.get_aabb()).get_center()
+		if absf(c.x) < 1.0 and absf(c.z - BARREL_Z) < 3.0:
+			m = q
+	if m == null:
+		print("BEDEN bulunamadi")
+		return
+	var ab := m.global_transform * m.get_aabb()
+	m.visible = false
+	tree_exiting.connect(func():
+		if is_instance_valid(m):
+			m.visible = true)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3741
+	var ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new()
+	var z0 := ab.position.z
+	var en := ab.size.z
+	var alt := ab.position.y
+	var uc := 0.3      # sağlam bedene yaslanan kırık uç
+	var h := ab.size.x * 0.5 - uc
+	var n := 11
+	for i in n:
+		var g := h * 2.0 / n
+		var o := rn.randf_range(-0.05, 0.02)
+		ag.kutu(Vector3(-h + g * (i + 0.5), alt, z0 - o), Vector3.RIGHT, Vector3.BACK, g, GUDUK_Y - rn.randf_range(0.0, 0.035) - alt, en + o + rn.randf_range(-0.05, 0.02))
+	for sx: float in [-1.0, 1.0]:
+		for k in 5:
+			var dz := en / 5.0
+			ag.kutu(Vector3(sx * (h + uc * 0.5), alt, z0 + dz * k), Vector3.RIGHT, Vector3.BACK, uc, rn.randf_range(1.9, 3.4) - alt, dz)
+	ag.mesh_ekle(self, m.material_override, "GedikBeden37o")
+	var tas: Array = []
+	for i in 22:
+		var tx := (1.0 if i % 2 == 0 else -1.0) * rn.randf_range(1.7, h - 0.1)
+		tas.append([Vector3(tx, GUDUK_Y - 0.03, rn.randf_range(z0 + 0.12, z0 + 0.62)), rn.randf_range(0.06, 0.17), rn.randf() < 0.25])
+	var kok := Node3D.new()
+	kok.name = "GudukTas"
+	add_child(kok)
+	Moloz.serp(kok, tas, rn, "GudukTas_Tas")
 
 
 ## Gedik molozunun eteği iç meydanın toprağına keskin, köşeli bir çizgiyle bitiyordu: çizgi boyunca dökülmüş kırık taş, çakıl ve
@@ -1238,7 +1286,7 @@ func _kalas_tasi(dt: float) -> void:
 	var cm := player.camera
 	var bak := -cm.global_basis.z
 	bak.y = 0.0
-	if bak.normalized().dot(d) > 0.72:
+	if bak.normalized().dot(d) > 0.9:
 		var ek := cm.global_basis.inverse() * d
 		player.iki_tut(cm.to_local(kok + d * 0.95 - sag * 0.17 - Vector3(0, 0.06, 0)), ek, cm.to_local(kok + d * 0.62 - sag * 0.12 - Vector3(0, 0.06, 0)), ek)
 	else:
@@ -1288,6 +1336,8 @@ func _stockade() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 40.0
 	cam.cone_deg = 7.0
+	cam.shutter.connect(func():      # deklanşöre hemen basılsa da baskıda yüzü seçilir
+		player._fov_to(0.42, 0.01))
 	cam.taken.connect(func(path: String):
 		_photo = path
 		hud.bark("SPK_NIHAT", "D37O_N_PHOTO_OK", 3.0))
@@ -1761,6 +1811,9 @@ func _savunan_in(i: int) -> void:
 		p.emote("surprise")
 	var x := clampf(p.global_position.x * 1.15, -3.2, 3.2)
 	var z := BARREL_Z - 2.6
+	if absf(x) < 1.0:      # ortadaki, adamlarının çıkacağı yolu ve oyuncunun önünü kapatıyordu: yana açılır
+		x = -2.35
+		z = BARREL_Z - 3.2
 	var tw := p.create_tween()
 	tw.tween_property(p, "global_position", Vector3(p.global_position.x, _gedik_y(p.global_position.x, BARREL_Z - 1.6), BARREL_Z - 1.75), 0.45).set_ease(Tween.EASE_IN)
 	var a := Vector3(p.global_position.x, 0, BARREL_Z - 1.75)
@@ -2086,16 +2139,24 @@ func _floor_y(x: float, z: float) -> float:
 		else PhysicsRayQueryParameters3D.create(Vector3(x, 6.0, z), Vector3(x, sur.hendek_dip_y() - 1.0, z))
 	q.collision_mask = 1
 	# Barikatın fıçıları zemin değildir: devrilen fıçının üstünü yer sanıp ipçiyi havadaki fıçıya koyuyordu (sahibi, 26 Aralık)
-	var haric: Array[RID] = []
+	# Oyuncu ve kişiler de değildir: geri itilen oyuncu kendi başının üstünü zemin sanıp kare kare göğe çıkıyordu
+	var haric: Array[RID] = [player.get_rid()]
 	for f in _barrels:
 		if is_instance_valid(f):
 			for g in f.find_children("*", "CollisionObject3D", true, false):
 				haric.append((g as CollisionObject3D).get_rid())
-	q.exclude = haric
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if hit.is_empty() or (hit["collider"] as Node).get_parent() is Soldier or (hit["collider"] as Node).get_parent() is Person:
-		return _out_y(x, z)
-	return (hit["position"] as Vector3).y
+	for k in 6:
+		q.exclude = haric
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		var c := hit["collider"] as CollisionObject3D
+		var u := c.get_parent()
+		if u is Soldier or u is Person or u is Duelist or c is CharacterBody3D:
+			haric.append(c.get_rid())
+			continue
+		return (hit["position"] as Vector3).y
+	return _out_y(x, z)
 
 
 ## Azaplar yerlerine: now (kararmada ya da kurulurken) ışınlanır; değilse yürür. Yerinden 0,5 m'den az oynayan yürümez.
@@ -3299,6 +3360,7 @@ func _on_interact(id: String) -> void:
 		"plank":
 			if phase == "plank" and not _carrying_plank and not _plank_down and not _kalas_iniyor:
 				_carrying_plank = true
+				hud.set_prompt("")      # "E: kalası omuzla" taşırken de duruyordu
 				player.speed_mult = 0.6
 				_kalas_yaw = player.rotation.y
 				_plank_carried = Node3D.new()
