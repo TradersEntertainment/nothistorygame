@@ -130,7 +130,28 @@ var eye_rest := EYE          # eğilince dönülen göz yüksekliği (Bölüm 16
 var step_voice := ""          # boş değilse adım sesi bundan (Bölüm 16'da tavuk); el ve kıyafet hand_style'da kalır
 ## Göz yüksekliği ve hız çarpanı (Bölüm 16: tavuk yüksekliğinde kamera)
 var eye_height := EYE
-var speed_mult := 1.0
+var speed_mult := 1.0          # bölümün kendi temel hızı
+## İşlerin adlı hız çarpanı: aynı anda birkaç iş sürebilir (yük, çamur, omuzdaki yaralı); gerçek hız hepsinin çarpımıdır, biten iş
+## yalnız kendi adını geri alır. Yük, zemin, yara gibi her İŞ bunu kullanır; `speed_mult = 1.0` öbür işin yavaşlığını siler.
+##   player.hiz_ver("yuk", 0.7)   ·   player.hiz_al("yuk")   ·   player.hiz() → şu anki toplam çarpan
+var _hizlar := {}
+
+
+func hiz_ver(ad: String, carpan: float) -> void:
+	_hizlar[ad] = carpan
+
+
+func hiz_al(ad: String) -> void:
+	_hizlar.erase(ad)
+
+
+func hiz() -> float:
+	var h := speed_mult
+	for ad: String in _hizlar:
+		h *= float(_hizlar[ad])
+	return h
+
+
 ## Can (kuşatma): ok, gülle ve kılıç darbesi düşürür. Oyuncu ölmez: 0'da yere düşer, kısa kararmadan sonra 40 canla
 ## kalkar; bölüm `downed` sinyaliyle kendi cezasını uygular. Son darbeden 4 sn sonra yavaşça dolar (dövüşte dolmaz).
 signal hurt_taken(amount: float)
@@ -653,7 +674,7 @@ func _fizik_adim(delta: float) -> void:
 				_nihat_wall()
 	else:
 		_zipla_tampon = 0.0
-	var speed := (RUN if Input.is_action_pressed("sprint") else WALK) * speed_mult * _wound_mult() * float(kalkan.hiz())
+	var speed := (RUN if Input.is_action_pressed("sprint") else WALK) * hiz() * _wound_mult() * float(kalkan.hiz())
 	if _stagger > 0.0:
 		_stagger = maxf(0.0, _stagger - delta)
 		speed *= lerpf(1.0, 0.3, clampf(_stagger / 0.5, 0.0, 1.0))

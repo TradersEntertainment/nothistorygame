@@ -530,7 +530,7 @@ func halata_asil() -> void:
 	on_rope = true
 	_side = 1.0 if sled.to_local(player.global_position).z >= 0.0 else -1.0
 	_yuru = -0.6      # E'ye basarken basılı kalan yürüme tuşu sayılmaz
-	player.speed_mult = 0.0
+	player.hiz_ver("kizak", 0.0)
 	player.show_remote(true)
 	player.stow_hands(true)
 	_istem("")
@@ -552,7 +552,7 @@ func halat_birak() -> void:
 	player.release_both()
 	player.stow_hands(false)
 	player.show_remote(false)
-	player.speed_mult = 1.0
+	player.hiz_al("kizak")
 	if is_instance_valid(meter):
 		meter.enabled = GameState.autotest
 	if not is_inside_tree() or is_queued_for_deletion():

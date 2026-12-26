@@ -83,7 +83,7 @@ func _kur() -> void:
 		if EsyaModel.k38_el(self, a["model"], Transform3D(kb * Basis.from_scale(a["olcek"]), Vector3.ZERO)) == null:
 			Mutfak.direkler(self, [[eksen * b, eksen * -b, float(a["kalin"])]], a["renk"], 287)
 		player.free_hold = SUR_EL      # sol el yükün üst yanından sarar
-	player.speed_mult = float(a["hiz"])
+	player.hiz_ver("yuk", float(a["hiz"]))
 	Props.strip_outlines(self)
 	if a["tutus"] != "omuz":
 		Carry.attach(player, self, {"weight": float(a["agirlik"])})
@@ -107,7 +107,7 @@ func birak() -> void:
 			player.release_both()
 			player.stow_hands(false)
 		player.free_hold = Vector3.INF
-		player.speed_mult = 1.0
+		player.hiz_al("yuk")
 	queue_free()
 
 

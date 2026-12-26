@@ -2675,7 +2675,7 @@ func _carry_giust(dir: Vector3) -> void:
 			cdir = cdir.slerp(fwd, clampf(dt * 2.2, 0.0, 1.0)).normalized()
 			# Sarsıntı: koşu (yük altındaki yürüyüşe göre), sert dönüş
 			var spd := Vector2(player.velocity.x, player.velocity.z).length()
-			var walk := Player.WALK * player.speed_mult
+			var walk := Player.WALK * player.hiz()
 			if not GameState.autotest:
 				jolt += (maxf(0.0, spd - walk * 1.1) * 0.5 + maxf(0.0, turn - 0.5) * 1.2) * dt
 		jolt = move_toward(jolt, 0.0, 0.3 * dt)

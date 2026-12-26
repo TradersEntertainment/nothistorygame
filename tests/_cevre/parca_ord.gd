@@ -31,7 +31,7 @@ func _ready() -> void:
 	var en := 0.0
 	for d: Dictionary in k.haulers:
 		en = maxf(en, absf((d["s"] as Node3D).global_position.y))
-	print("ORD KIZAK bitti=%s sn=%.0f yol=%.2f yer=%s kayma=%d kutuk=%d adam_y=%.2f hiz=%.2f el=%s" % [k.bitti, t, k.yol, son.snapped(Vector3.ONE * 0.01), k.slips, k.rollers_set, en, player.speed_mult, player.free_hold])
+	print("ORD KIZAK bitti=%s sn=%.0f yol=%.2f yer=%s kayma=%d kutuk=%d adam_y=%.2f hiz=%.2f el=%s" % [k.bitti, t, k.yol, son.snapped(Vector3.ONE * 0.01), k.slips, k.rollers_set, en, player.hiz(), player.free_hold])
 	k.queue_free()
 	await get_tree().process_frame
 	# 2) kütük ve kazık elde
@@ -39,10 +39,10 @@ func _ready() -> void:
 		var y := YukTasi.al(player, tur)
 		for i in 10:
 			await get_tree().process_frame
-		print("ORD YUK %s yer=%s hiz=%.2f" % [tur, ((y.yer() as Transform3D).origin - player.global_position).snapped(Vector3.ONE * 0.01), player.speed_mult])
+		print("ORD YUK %s yer=%s hiz=%.2f" % [tur, ((y.yer() as Transform3D).origin - player.global_position).snapped(Vector3.ONE * 0.01), player.hiz()])
 		y.birak()
 		await get_tree().process_frame
-		print("ORD YUK birakildi hiz=%.2f el=%s" % [player.speed_mult, player.free_hold])
+		print("ORD YUK birakildi hiz=%.2f el=%s" % [player.hiz(), player.free_hold])
 	# 3) top: tek satır
 	var top := TopIsi.kur(self, Vector3(-20, 0, 10), {"hedef": Vector3(-20, 1, -30)})
 	await get_tree().process_frame

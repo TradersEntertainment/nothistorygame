@@ -99,7 +99,7 @@ func zipladi(c: float) -> void:
 	_zipla_coyote = c
 	var hv := Vector2(p.velocity.x, p.velocity.z)
 	_zipla_xz = Vector2(p.global_position.x, p.global_position.z) - hv * c
-	_zipla_hiz = maxf(hv.length(), Player.RUN * maxf(p.speed_mult, 1.0))
+	_zipla_hiz = maxf(hv.length(), Player.RUN * maxf(p.hiz(), 1.0))
 
 
 func _g() -> float:
@@ -185,7 +185,7 @@ func adim(delta: float, horiz: float) -> void:
 			_dis_bitti()
 	_ruzgar_sur(delta)
 	# Koşu: görüş açısı, öne eğilme, adım sesine takım elbise hışırtısı
-	var kosuyor := serbest and yerde and horiz > Player.WALK * p.speed_mult + 0.4 and p.move_mode == "walk"
+	var kosuyor := serbest and yerde and horiz > Player.WALK * p.hiz() + 0.4 and p.move_mode == "walk"
 	_kosu_k = move_toward(_kosu_k, 1.0 if kosuyor else 0.0, delta * (3.5 if kosuyor else 4.5))
 	_fov(delta, kamera)
 	_egil(delta, kamera, serbest)

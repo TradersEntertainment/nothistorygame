@@ -268,7 +268,7 @@ func begin(p_power := 1.0) -> void:
 	counted = false
 	_tune_speed()
 	player.frozen = false
-	player.speed_mult = 1.0
+	player.hiz_al("top")
 	if helped or not yamak_adim.is_empty():
 		_yamak_basla()
 	_update_marker()
@@ -310,7 +310,7 @@ func end() -> void:
 	if hud:
 		hud.set_prompt("")
 	if player:
-		player.speed_mult = 1.0
+		player.hiz_al("top")
 	if _rammer_prop and supplies.has("rammer"):
 		_rammer_prop.global_position = supplies["rammer"] + Vector3(0, 1.4, 0)
 		_rammer_prop.rotation = Vector3(deg_to_rad(15), 0, 0)
@@ -542,7 +542,7 @@ func _take(item: String) -> void:
 		player.camera.add_child(_held)
 		_held.position = Vector3(-0.06, -0.42, -0.8)
 		player.free_hold = _held.position + Vector3(-0.07, 0.03, 0.06)   # sol el taşıdığını tutar
-	player.speed_mult = 0.6 if item == "ball" else 1.0
+	player.hiz_ver("top", 0.6 if item == "ball" else 1.0)
 	# G28 (DÜZELTME 25): model açıkken gülle ve harbi iki elle (Player.hold_both: sağ el de tutar, eller eşyanın
 	# yerelindeki noktalarda ve onunla gider). Gülle göğüs önünde, harbi sapından iki yerden.
 	if EsyaModel.acik() and item in ["ball", "rammer"]:
@@ -573,7 +573,7 @@ func _load() -> void:
 	var item := carrying
 	carrying = ""
 	_cooldown = 0.3
-	player.speed_mult = 1.0
+	player.hiz_al("top")
 	var n := _held
 	_held = null
 	player.free_hold = Vector3.INF

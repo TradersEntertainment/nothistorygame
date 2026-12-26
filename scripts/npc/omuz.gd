@@ -56,7 +56,7 @@ func kaldir() -> void:
 	kisi.set_activity("")
 	kisi.set_meta("no_yield", true)
 	kisi.set_meta("no_block", true)      # omuzda: oyuncuyu itmez
-	player.speed_mult = float(a["hiz"])
+	player.hiz_ver("omuz", float(a["hiz"]))
 	set_process(true)
 	if Stage.fast():
 		kisi.rotation = Vector3(0.0, kisi.rotation.y, 0.0)
@@ -86,7 +86,7 @@ func birak() -> void:
 	kalkiyor = false
 	if _kol != null and _kol.is_valid():
 		_kol.kill()
-	player.speed_mult = 1.0
+	player.hiz_al("omuz")
 	if is_instance_valid(kisi):
 		kisi._uzan_w = 0.0
 		kisi.remove_meta("no_block")

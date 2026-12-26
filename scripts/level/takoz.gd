@@ -26,7 +26,7 @@ func al(p: Player) -> void:
 	reparent(p.camera)
 	create_tween().tween_property(self, "transform", Transform3D(Basis(Vector3.UP, PI * 0.5), EL_YER), 0.25)
 	p.avuclarla(EL_YER + Vector3(-0.24, 0, 0.02), EL_YER + Vector3(0.24, 0, 0.02))
-	p.speed_mult = 0.85
+	p.hiz_ver("takoz", 0.85)
 	Audio.sfx("land_pot", -10.0, 0.7)
 
 
@@ -34,7 +34,7 @@ func _elden(host: Node) -> void:
 	if elde:
 		elde = false
 		_p.release_both()
-		_p.speed_mult = 1.0
+		_p.hiz_al("takoz")
 	if get_parent() != host:
 		reparent(host)
 

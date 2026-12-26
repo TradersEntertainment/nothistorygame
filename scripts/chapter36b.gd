@@ -2395,7 +2395,7 @@ func _arrived() -> void:
 	hud.set_chase("", 0.0)
 	if not _leon_follow and not _taken:
 		_leon_taken()       # kapıya varınca atlılar Leon'a ulaşır; ekran kararınca kalkar (_back_inside)
-	player.speed_mult = 1.0
+	player.hiz_al("omuz")
 
 
 func _back_inside() -> void:

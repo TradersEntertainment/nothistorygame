@@ -457,7 +457,7 @@ func _tokmak_birak() -> void:
 	gun_crew._held = null
 	gun_crew.carrying = ""
 	player.free_hold = Vector3.INF
-	player.speed_mult = 1.0
+	player.hiz_al("top")
 	gun_crew._stow_hands(false)
 	(gun_crew._rammer_prop as Node3D).visible = true
 	Audio.sfx("land_thud", -14.0, 1.3)

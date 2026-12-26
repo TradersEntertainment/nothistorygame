@@ -224,7 +224,7 @@ func _dene(t: String) -> void:
 		_bak(t + " odul", (YanIs.kese() - kese == son[3]) and (son[3] > 0) == son[2], "kese=%d yildiz=%d rekor=%d" % [YanIs.kese(), yi.yildiz(), yi.rekor()])
 		_bak(t + " rekor", yi.rekor() == (son[1] if son[2] else 0) and (yi.yildiz() > 0) == son[2])
 	_bak(t + " dondu", t == "top" or player.global_position.distance_to(bas) < 0.8, "%.2f m" % player.global_position.distance_to(bas))
-	_bak(t + " serbest", not player.frozen and not player.combat and player.speed_mult == 1.0 and not YanIs.oynaniyor(get_tree()))
+	_bak(t + " serbest", not player.frozen and not player.combat and player.hiz() == 1.0 and not YanIs.oynaniyor(get_tree()))
 	_bak(t + " dekor geri", yi.yer_acan.all(func(n) -> bool: return n.visible))
 	if t in ["kilic", "tufek", "top"]:      # yürüyüp gidene ödül yok, el ve hedef geri gelir
 		_koy(yi, Vector3(g.x, 0, g.z + 1.9), g)
@@ -236,7 +236,7 @@ func _dene(t: String) -> void:
 		player.global_position = yi.to_global(Vector3(0, 0, 40)) + Vector3(0, 1.0, 0)
 		var birakti := await _bekle_ki(func() -> bool: return not YanIs.oynaniyor(get_tree()), 12.0)
 		await _bekle(0.3)
-		_bak(t + " yarida birakma", b2 and birakti and son.is_empty() and YanIs.kese() == kese and not player.frozen and not player.combat and player.speed_mult == 1.0,
+		_bak(t + " yarida birakma", b2 and birakti and son.is_empty() and YanIs.kese() == kese and not player.frozen and not player.combat and player.hiz() == 1.0,
 			"basladi=%s birakti=%s son=%s donuk=%s savas=%s" % [b2, birakti, son, player.frozen, player.combat])
 	if ikiz:
 		_bak("ikiz kimlik geri", ikiz.get_meta("interact_id") == "mg:archery")

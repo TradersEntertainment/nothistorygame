@@ -1374,7 +1374,7 @@ func _towel_tick(delta: float) -> void:
 	var v := player.velocity
 	# Eşik havlulu yürüyüşe göre (HareketHis'teki koşu ölçüsü): speed_mult 0,66'yken koşu 3,43 m/sn, sabit 3,6'ya hiç varmıyordu
 	var running := _bot_running or (not player.frozen and Input.is_action_pressed("sprint") \
-		and Vector2(v.x, v.z).length() > Player.WALK * player.speed_mult + 0.4)
+		and Vector2(v.x, v.z).length() > Player.WALK * player.hiz() + 0.4)
 	_kosuyor = running
 	_kalkti_t = maxf(0.0, _kalkti_t - delta)
 	if running:
@@ -2691,7 +2691,7 @@ func _bot_to(target: Vector3) -> void:
 		var d := Vector3(target.x - pp.x, 0.0, target.z - pp.z)
 		if d.length() < 0.4:
 			return
-		var step := minf(d.length(), Player.WALK * player.speed_mult * get_physics_process_delta_time() if GameState.pace else 0.35)
+		var step := minf(d.length(), Player.WALK * player.hiz() * get_physics_process_delta_time() if GameState.pace else 0.35)
 		var np := pp + d.normalized() * step
 		np.y = _gy(np.x, np.z) + 0.05
 		if GameState.pace:

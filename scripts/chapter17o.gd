@@ -704,6 +704,7 @@ func _yamaklar_doldurur() -> void:
 		gun_crew._held = null
 	gun_crew._release_two()
 	player.free_hold = Vector3.INF
+	player.hiz_al("top")
 	gun_crew.helped = true
 
 
