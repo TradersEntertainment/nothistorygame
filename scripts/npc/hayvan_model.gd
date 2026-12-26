@@ -18,6 +18,7 @@ extends Node3D
 ## Belge: docs/_kanit_hayvan30/rapor.md
 
 const DIZIN := "res://assets/models/g/hayvan/%s.glb"
+const IceIz := preload("res://scripts/npc/ice_iz.gd")
 ## tür → model adı
 const MODEL := {"at": "at_sipahi", "at_sultan": "at_sultan", "at_yuk": "at_yuk", "okuz": "okuz", "manda": "manda",
 	"deve": "deve", "katir": "katir", "esek": "esek", "keci": "keci", "koyun": "koyun", "kopek": "kopek"}
@@ -1061,7 +1062,7 @@ static func _olcum_yolu(p_ad: String) -> String:
 	var bayt := int((GModel.katalog().get(p_ad, {}) as Dictionary).get("bayt", 0))
 	if oz == "" or bayt <= 0 or OS.has_environment("HAYVANPROFIL"):
 		return ""
-	return "user://crowd_cache/olcum_%s.bin" % ("%s|%s|%d|%s" % [p_ad, oz, bayt, Engine.get_version_info()["string"]]).md5_text()
+	return "user://crowd_cache/olcum_%s.bin" % ("%s|%s|%d|%s|%s" % [p_ad, oz, bayt, IceIz.iz(DIZIN % p_ad), Engine.get_version_info()["string"]]).md5_text()
 
 
 static func _olcum_oku(p_ad: String) -> Dictionary:
@@ -1079,7 +1080,7 @@ static func _olcum_oku(p_ad: String) -> Dictionary:
 ## yarım yüklenmiş kaynakta 0 olur, öyle ölçüm saklanmaz
 static func _olcum_yaz(p_ad: String, o: Dictionary, kose: int) -> void:
 	var y := _olcum_yolu(p_ad)
-	if y == "" or kose <= 0 or not o.has("yan_tab") or not o.has("dz_kesit"):
+	if y == "" or kose <= 0 or IceIz.yeni(DIZIN % p_ad) or not o.has("yan_tab") or not o.has("dz_kesit"):
 		return
 	DirAccess.make_dir_recursive_absolute(y.get_base_dir())
 	var gec := "%s.%d.tmp" % [y, OS.get_process_id()]

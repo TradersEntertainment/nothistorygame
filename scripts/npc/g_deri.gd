@@ -2299,25 +2299,21 @@ const ETEK_BALDIR := [0.075, 0.15, 0.8]
 static var _etek_ag := {}
 
 
+const IceIz := preload("res://scripts/npc/ice_iz.gd")
 static var _glb_md5 := {}
 
 ## G31: modelin GLB imzası (boyut + md5; dışa aktarılmış oyunda kaynak yoksa yüz verisinin özeti)
 static func _glb_imza(a: String) -> String:
 	if not _glb_md5.has(a):
 		var yol := "res://assets/models/g/kadro/%s.glb" % a
-		var f := FileAccess.open(yol, FileAccess.READ)
 		var s := str(Yuz.Veri.M.get(a, {})).md5_text()
-		if f:
-			s = "%d-%s" % [f.get_length(), FileAccess.get_md5(yol)]
-		elif not OS.has_environment("GDERI_AGIMZA0"):
-			# W19 adım 18 (çürütücü tv1): dışa aktarılmış oyunda GLB yok, imza yalnız yüz verisinin özetiydi: yüz verisi aynı
-			# kalan model değişikliğinde (yen dokusu) eski ağ önbellekten okunuyordu. İçe aktarılmış sahnenin özeti eklenir
-			# (.import'un remap yolu; pck'de okunur)
-			var cf := ConfigFile.new()
-			if cf.load(yol + ".import") == OK:
-				var ic := str(cf.get_value("remap", "path", ""))
-				if ic != "" and FileAccess.file_exists(ic):
-					s += "-" + FileAccess.get_md5(ic)
+		# W19 adım 18 (çürütücü tv1) + 26 Aralık: iz, .glb'nin değil yüklenen içe aktarılmış ağındır (ice_iz.gd): .glb yenilenip
+		# içe aktarma bitmeden koşan oyun eski ağı yeni anahtarla yazıyor, kişiler paramparça görünüyordu
+		var iz := IceIz.iz(yol)
+		if iz != "":
+			s += "-" + iz
+		elif FileAccess.file_exists(yol):
+			s += "-" + FileAccess.get_md5(yol)
 		_glb_md5[a] = s
 	return _glb_md5[a]
 
@@ -2967,7 +2963,8 @@ func _ag_diskten(key: String, mi: MeshInstance3D) -> Mesh:
 
 
 static func _ag_diske(key: String, m: Mesh, kaynak: Mesh) -> void:
-	if OS.has_environment("GDERI_AG0") or not m is ArrayMesh:
+	if OS.has_environment("GDERI_AG0") or not m is ArrayMesh \
+			or IceIz.yeni("res://assets/models/g/kadro/%s.glb" % key.get_slice("|", 0)):
 		return
 	var kopya := (m as ArrayMesh).duplicate() as ArrayMesh
 	for si in kopya.get_surface_count():
@@ -6296,7 +6293,8 @@ func _malzeme() -> void:
 				# G36: kendi gölgesi (köşe başına, iş parçacığında pişer). Köşe NUMARASIYLA okunur, anahtarında yalnız köşe sayısı vardı:
 				# model ya da ağı değiştiren geçiş yenilenince eski gölge yeni ağa karışıyordu (Şehzade'nin yanağında köşeli leke,
 				# Hikmet ve Nihat'ın yeni duruşunda lekeli gövde). Ağın kendi imzası girer: GLB özeti + bütün geçişler
-				KisiAo.iste(m, "%s%s_%s" % [ad, Yuz.Yama.ao_ek(mi), str(mi.get_meta("ag_imza", _glb_imza(ad))).md5_text().left(12)], model, mi, i)
+				KisiAo.iste(m, "%s%s_%s" % [ad, Yuz.Yama.ao_ek(mi), str(mi.get_meta("ag_imza", _glb_imza(ad))).md5_text().left(12)], model, mi, i,
+					not IceIz.yeni("res://assets/models/g/kadro/%s.glb" % ad))
 				_malz[k] = m
 			mi.set_surface_override_material(i, Yuz.uzak_kisi(m))
 
@@ -10840,7 +10838,7 @@ func _sark_profil() -> Dictionary:
 		o["r_" + kk] = minf(float(a[a.size() / 2]) if a.size() > 5 else 0.04 / ws, SARK_YEN / ws)
 	for yy: String in gozk:
 		o["goz_" + yy] = _goz_eksen(yy, gozk[yy], ws)
-	if disk:
+	if disk and not IceIz.yeni("res://assets/models/g/kadro/%s.glb" % ad):
 		o["prof_surum"] = PROF_SURUM
 		DirAccess.make_dir_recursive_absolute(AG_DIZIN)
 		var f := FileAccess.open(yol, FileAccess.WRITE)

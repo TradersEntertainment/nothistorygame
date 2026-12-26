@@ -122,7 +122,7 @@ static func _goruntu(tur: String, doku: Texture2D) -> Image:
 ## Sadeleşmiş ağ: köşe, normal, UV, köşe rengi (r: baş ağırlığı, g: tüy payı)
 static func _ag(tur: String, lod: int) -> ArrayMesh:
 	var hp: Script = load("res://scripts/npc/hayvan_pisir.gd")
-	var key := "KH1|%s|%d|%s|%s" % [tur, lod, hp.tuz(), FileAccess.get_md5("res://assets/models/g/hayvan/%s.glb" % tur)]
+	var key := "KH1|%s|%d|%s|%s" % [tur, lod, hp.tuz(), preload("res://scripts/npc/ice_iz.gd").iz("res://assets/models/g/hayvan/%s.glb" % tur)]
 	if Crowd._meshes.has(key) or Crowd._from_disk(key):
 		return Crowd._meshes[key]
 	var src: ArrayMesh = _kedi[0] if tur == "kedi" else (Tavuk._ag if tur == "tavuk" else DortAyak._ag[tur])

@@ -30,6 +30,7 @@ static func tuz() -> String:
 		adlar.sort()
 		for a: String in adlar:
 			s += "%s%d" % [a, int((k.get(a, {}) as Dictionary).get("bayt", 0))]
+		s += GDeriPisir.IceIz.klasor("hayvan")      # içe aktarılmış ağın izi (ice_iz.gd)
 		_tuz = s.md5_text()
 	return _tuz
 

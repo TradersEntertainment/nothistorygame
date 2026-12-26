@@ -15,6 +15,7 @@ const GDeri := preload("res://scripts/npc/g_deri.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
+const IceIz := preload("res://scripts/npc/ice_iz.gd")
 const DOKU := 1024
 const PAD := 16
 const V_OLCEK := float(DOKU) / float(DOKU + PAD)
@@ -70,9 +71,17 @@ static func tuz() -> String:
 		adlar.sort()
 		for a in adlar:
 			s += "%s%d" % [a, int((k[a] as Dictionary).get("bayt", 0))]
+		# 26 Aralık: katalog baytı kaynak dosyanındır; pişen ağ içe aktarılmış dosyadan gelir (ice_iz.gd)
+		for kl in ["kadro", "esya", "silah"]:
+			s += IceIz.klasor(kl)
 		s += Kumas43.hepsi_imza()           # KUMAŞ 43: giysi verisi değişince kalabalık yeniden pişer
 		_tuz = s.md5_text()
 	return _tuz
+
+
+## Pişen ağ diske yazılmasın mı: modellerden biri oyun açıldıktan sonra yeniden içe aktarılmış
+static func taze() -> bool:
+	return IceIz.biri_yeni(["kadro", "esya", "silah", "hayvan"])
 
 
 ## Pişirilecek kişiye modeli hemen giydirir ve pozunu aktarır. Model yoksa null (eski pişirme).

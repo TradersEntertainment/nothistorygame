@@ -2,7 +2,7 @@ extends Node
 ## Yüz galerisi: kişiyi konuşma uzaklığından (1,2 m), oyuncunun görüş açısıyla (72) çeker; yüzü ekran pikseliyle kırpar.
 ## kapak.sh içinden açılır (bölüm hazır olunca --kod ile eklenir); bölümde olan kişi yerinde, olmayan boş stüdyoda çekilir:
 ## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/yuz_kare.tscn').instantiate()|n.ch = ch|ch.get_tree().root.add_child(n)"
-## [--uzak=1.2] [--ac=0;28;-55] [--boy=560] [--tam=1: tam kare de]  → kare/kapak/<et>.jpg
+## [--studyo=a,b: bölümde olsa da stüdyoda çek (görünmeyen yerde oturan)] [--uzak=1.2] [--ac=0;28;-55] [--boy=560] [--tam=1: tam kare de]  → kare/kapak/<et>.jpg
 var ch: Node
 var _a := {}
 
@@ -35,7 +35,7 @@ func _ready() -> void:
 	var studyo: Array[Node3D] = []
 	for i in kim.size():
 		var bul: Node3D = null
-		if ch:
+		if ch and not kim[i] in String(_a.get("studyo", "")).split(","):
 			for n in ch.find_children("*", "Node3D", true, false):
 				if (n is Person or n is Soldier) and n.get_node_or_null("GDeri") and str(n.get_node("GDeri").ad) == kim[i]:
 					bul = n

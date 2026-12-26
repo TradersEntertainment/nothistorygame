@@ -34,7 +34,7 @@ static var pisme_ms := 0.0
 
 
 ## Kişinin malzemesine örtme dokusunu bağla (GDeri._malzeme). mesh'in SON hâliyle çağrılır (astar, yen düzeltmesi yapılmış).
-static func iste(m: Material, ad: String, model: Node3D, mi: MeshInstance3D, si: int) -> void:
+static func iste(m: Material, ad: String, model: Node3D, mi: MeshInstance3D, si: int, diske := true) -> void:
 	if not ACIK or DisplayServer.get_name() == "headless" or m == null:
 		return
 	var n: int = (mi.mesh as ArrayMesh).surface_get_array_len(si) if mi.mesh is ArrayMesh else 0
@@ -86,7 +86,7 @@ static func iste(m: Material, ad: String, model: Node3D, mi: MeshInstance3D, si:
 					if ten.has(bo[i * adim + j]):
 						top += we[i * adim + j]
 				izin[i] = roundi(255.0 * smoothstep(0.25, 0.6, top))
-	_sira.append([k, ag, izin])
+	_sira.append([k, ag, izin, diske])
 
 
 static func doku(m: Material) -> Texture2D:
@@ -104,19 +104,21 @@ static func isle() -> String:
 		var b: PackedByteArray = _is_v["b"]
 		pisen += 1
 		pisme_ms += float(_is_v["ms"])
+		var diske: bool = _is_v["diske"]      # içe aktarması süren modelin gölgesi yalnız bu açılışta (ice_iz.gd)
 		_is_v = {}
 		_bekle.erase(k)
 		if b.is_empty():
 			return ""
-		DirAccess.make_dir_recursive_absolute(DIZIN)
-		var f := FileAccess.open(DIZIN.path_join(k + ".bin"), FileAccess.WRITE)
-		if f:
-			f.store_buffer(b)
+		if diske:
+			DirAccess.make_dir_recursive_absolute(DIZIN)
+			var f := FileAccess.open(DIZIN.path_join(k + ".bin"), FileAccess.WRITE)
+			if f:
+				f.store_buffer(b)
 		_doku[k] = _yap(b)
 		return k
 	if not _sira.is_empty():
 		var s: Array = _sira.pop_front()
-		var v := {"k": s[0], "b": PackedByteArray(), "ms": 0.0}
+		var v := {"k": s[0], "b": PackedByteArray(), "ms": 0.0, "diske": s[3]}
 		_is_v = v
 		_is = WorkerThreadPool.add_task(_pisir.bind(s[1], s[2], v), false, "kisi_ao")
 	return ""

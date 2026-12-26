@@ -166,7 +166,7 @@ static func _from_disk(key: String) -> bool:
 
 
 static func _to_disk(key: String) -> void:
-	if not _meshes.has(key):
+	if not _meshes.has(key) or GDeriPisir.taze():
 		return
 	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
 	# Önce geçici dosyaya, sonra yerine taşı: aynı anda koşan iki oyun (paralel testler) yarım yazılmış dosyayı okumasın
