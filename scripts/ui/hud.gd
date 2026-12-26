@@ -2333,14 +2333,27 @@ func say_chain(lines: Array) -> void:
 ## Bölüm akışı söz bitmeden ilerlemesin: `await hud.soz_akisi(...)` ya da sonradan `await hud.soz_bitsin()`.
 func soz_akisi(lines: Array, opts := {}) -> void:
 	_chain_running += 1
-	var is_once := konusurken_is
+	# İki iş sözü üst üste binebilir (18b): ilk başlayan eski hâli saklar, son biten geri koyar
 	if opts.get("is", false):
+		if _is_zinciri == 0:
+			_is_once = konusurken_is
+		_is_zinciri += 1
 		konusurken_is = true
 	for l: Array in lines:
+		var bekledi := 0.0
+		var cagri := ""
 		while not GameState.autotest and not _zincir_kes and _soz_beklesin(opts):
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
+			# Uzaklaşan oyuncu sözün onu beklediğini bilmiyordu (34o, 35o: hedef boş, bölüm sessizce duruyordu).
+			# Başka hedef yoksa konuşanı gösterir, oyuncu dönünce kaldırır.
+			bekledi += get_process_delta_time()
+			if bekledi > 2.5 and cagri == "" and _hedef_ham == "" and is_instance_valid(opts.get("konusan")):
+				cagri = tr("UI_OBJ_LISTEN_TO") % _konusan_adi(opts["konusan"], lines)
+				set_objective(cagri, opts["konusan"], 1.9)
+		if cagri != "" and _hedef_ham == cagri:
+			set_objective("")
 		if _zincir_kes:
 			break
 		if l.size() > 2 and (l[2] as Callable).is_valid():
@@ -2354,7 +2367,9 @@ func soz_akisi(lines: Array, opts := {}) -> void:
 		if mouth and is_instance_valid(who):
 			who.set("talking", false)
 	if opts.get("is", false):
-		konusurken_is = is_once
+		_is_zinciri -= 1
+		if _is_zinciri == 0:
+			konusurken_is = _is_once
 	_chain_running -= 1
 	if _chain_running == 0:
 		_zincir_kes = false
@@ -2363,6 +2378,22 @@ func soz_akisi(lines: Array, opts := {}) -> void:
 
 ## Ana sahnenin bir repliği zincirin bitmesini bekliyor: uzaklaşan oyuncu artık beklenmez (yoksa ikisi de beklerdi)
 var _zincir_beklenen := 0
+var _is_zinciri := 0          # süren iş sözü sayısı ve ilkinden önceki konusurken_is
+var _is_once := false
+
+
+## Beklenen kişinin adı: satırlardan sahnede o kişiye ait olanı; bulunamazsa düğümün kendi "spk" işareti
+func _konusan_adi(kim: Node3D, lines: Array) -> String:
+	for l: Array in lines:
+		if not _is_player_voice(l[0]) and find_speaker(l[0]) == kim:
+			return tr(l[0])
+	var spk := str(kim.get_meta("spk", kim.get_meta("speaker", "")))
+	if spk != "":
+		return tr(spk)
+	for l: Array in lines:
+		if not _is_player_voice(l[0]) and not l[0] in REMOTE_VOICES:
+			return tr(l[0])
+	return "..."
 
 
 func _soz_beklesin(opts: Dictionary) -> bool:
@@ -2372,9 +2403,12 @@ func _soz_beklesin(opts: Dictionary) -> bool:
 	if b.is_valid() and bool(b.call()):
 		return true
 	var k = opts.get("konusan")
-	if not is_instance_valid(k):
+	if not is_instance_valid(k) or not (k as Node3D).is_visible_in_tree():
 		return false
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	# Donuk oyuncu yanaşamaz: beklenirse söz de bölüm de sonsuza dek durur (7'de zindan yolu)
+	if pl != null and pl.get("frozen") == true:
+		return false
 	return pl != null and pl.global_position.distance_to((k as Node3D).global_position) > float(opts.get("menzil", 9.0))
 
 
