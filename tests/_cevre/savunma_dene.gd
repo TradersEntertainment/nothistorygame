@@ -69,6 +69,7 @@ func _kos() -> void:
 		await _duel()
 	if ne.is_empty() or "karsi" in ne:
 		await _karsi()
+	if ne.is_empty() or "karsi" in ne or "kamera" in ne:
 		await _kamera()
 	if ne.is_empty() or "tufek" in ne:
 		await _tufekci()
@@ -519,5 +520,20 @@ func _kamera() -> void:
 			_bak("kamera surun disina dusmez", not ucuncu or absf(c.x - X) < 1.2, "ucuncu=%s" % ucuncu)
 		else:
 			_bak("acik yerde ucuncu sahis surer", ucuncu, "yer=%s" % (c - Vector3(X, 0, 0)))
+			# Çekim sürerken aradan geçen asker gözün önünde silinmez; yalnız merceğin dibine giren gizlenir, sonra geri gelir
+			duel._fin_e = e
+			var yon := Vector3(e.global_position.x - c.x, 0, e.global_position.z - c.z).normalized()
+			var gecen := _kisi(Vector3(c.x, 0.0, c.z) + yon * 1.9)
+			var dipte := _kisi(Vector3(c.x, 0.0, c.z) - yon * 0.6)
+			await get_tree().process_frame
+			var eski := duel._occluders(duel._fin_cam.global_position, [e.global_position + Vector3(0, 1.1, 0)], e)
+			_bak("deneme cizgiye giren askeri kuruyor", gecen in eski and dipte in eski, "eski kural %d kisi silerdi" % eski.size())
+			await _bekle(0.5)
+			_bak("aradan gecen asker silinmez", duel._fin_cam != null and gecen.visible)
+			_bak("mercegin dibindeki gizlenir", not dipte.visible)
+			duel._end_killcam()
+			_bak("cekim bitince geri gelir", dipte.visible and gecen.visible)
+			gecen.queue_free()
+			dipte.queue_free()
 		duel._end_killcam()
 		await _bosalt(k)

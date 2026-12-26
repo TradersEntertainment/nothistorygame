@@ -1784,6 +1784,7 @@ func _kadraj_acik(p: Vector3, a: Vector3, b: Vector3) -> bool:
 
 
 var _fin_hidden: Array[Node3D] = []
+const FIN_DIP := 1.3      # merceğin dibi (m)
 var _occ_t := 0.0
 
 
@@ -1799,6 +1800,10 @@ func _killcam_occlusion(delta: float) -> void:
 		looks.push_front(_fin_e.global_position + Vector3(0, 1.1, 0))
 	var cp := _fin_cam.global_position
 	for q in _occluders(cp, looks, _fin_e) + _fence_hits(cp, looks):
+		# Çekim sürerken yalnız merceğin dibine giren kişi gizlenir; arkadan ya da aradan geçen geçer (14 m'ye dek çizgiye
+		# giren her asker gözün önünde siliniyordu: "askerler saliselik yok oluyor")
+		if not q.has_meta("seg_a") and (q.global_position + Vector3(0, 1.0, 0)).distance_to(cp) > FIN_DIP:
+			continue
 		if q.visible:
 			q.visible = false
 			_fin_hidden.append(q)
