@@ -15,6 +15,8 @@ extends Node3D
 ## hiç yakalanılmadıysa tanımazlar, dikkatleri gevşektir.
 ##   --autotest[=ride|caught|late|heist|call|rulefree|tea|known|unknown]   (varsayılan: 8.1)
 
+const Sepet := preload("res://scripts/level/hirdavat_sepet.gd")
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const START_MIN := 300.0            # 05:00
 const END_MIN := 450.0              # 07:30
 const MIN_PER_SEC := 1.0
@@ -22,6 +24,7 @@ const CAUGHT_PENALTY := 10.0
 const MAX_CATCHES := 3
 const VIEW_DIST := 7.0
 const VIEW_ANGLE := 32.0
+const KASA_PAYI := 1.5       # tezgâhın önündeki müşteri suç işlemiyor: burada dikkat dolmaz ("Kasaya buyurun" denen yer)
 const KASA := Vector3(3.2, 0.05, -1.8)      # yakalanan buraya, kasanın önüne "buyur" edilir
 const PART_KEYS := {"capacitor": "UI_PART8_CAPACITOR", "antenna": "UI_PART8_ANTENNA", "glass": "UI_PART8_GLASS",
 	"tape": "UI_PART8_TAPE", "cutter": "UI_PART8_CUTTER", "laminator": "UI_PART8_LAMINATOR", "raincoat": "UI_PART8_RAINCOAT"}
@@ -53,6 +56,14 @@ const POSTS := [
 var _state: Array = []              # her ajan için {"post": durak, "path": yol, "wait": s, "aware": 0..1, "tea": yol}
 var _through_solid := 0             # testte: ajan bir engelin içine girdi (kare sayısı)
 var _alert := 1.0                   # ajanların dikkati (Bölüm 5'teki minibüs şüphesine göre 0,7 / 1 / 1,4)
+var _saat_acik := false             # saat ve yakalanma ajanlar girince başlar
+var _bant_acik := false             # bandın yerini Cemil söyledi: çantadan alınabilir
+var _ajan_hazir := false            # giriş sözleri bitti, iki ajan da devriyede
+var _saat_kutu: PanelContainer      # sağ üstte küçük saat ve yakalanma sayısı
+var _sepet: Node3D                  # tel sepet: tezgâhta, sonra sol elde
+var _sepet_elde := false
+## Tezgâhın ön kenarında, yazarkasayla defter arasında
+const SEPET_YER := HardwareStore.COUNTER_POS + Vector3(-0.31, 1.108, -0.62)
 var _lamps: Array[SpotLight3D] = []
 
 
@@ -87,6 +98,11 @@ func _ready() -> void:
 	for id in HardwareStore.PARTS:
 		if not id in _needed:
 			store.hide_part(id)
+	_sepet = Sepet.kur()
+	store.add_child(_sepet)
+	_sepet.position = SEPET_YER
+	_sepet.rotation.y = PI * 0.5 + 0.12
+	_saat_kur()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
@@ -119,9 +135,9 @@ func _process(delta: float) -> void:
 	if store != null:
 		store.gun_agar((_clock - 375.0) / 75.0)      # 06:15'ten sonra dışarısı ağarır (07:30'da servis gelirken hâlâ geceydi)
 	if phase == "store":
-		if not _busy:
+		if not _busy and _saat_acik:
 			_clock += delta * MIN_PER_SEC
-			_update_objective()
+			_saat_yaz()
 			if _clock >= END_MIN and not GameState.autotest:
 				_fail("late")
 				return
@@ -141,6 +157,37 @@ func _process_space() -> void:
 		Audio.ambience("fluorescent" if inside else "city_2026")
 
 
+## Saat ve yakalanma sayısı: sağ üstte küçük kutu, hedefin içinde değil (hedef kutusu altı satıra çıkıyordu)
+func _saat_kur() -> void:
+	_saat_kutu = hud._panel()
+	var sb := _saat_kutu.get_theme_stylebox("panel") as StyleBoxFlat
+	sb.content_margin_top = 7
+	sb.content_margin_bottom = 7
+	var l := Label.new()
+	l.name = "Yazi"
+	l.add_theme_font_size_override("font_size", 17)
+	_saat_kutu.add_child(l)
+	hud.add_child(_saat_kutu)
+	_saat_kutu.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_saat_kutu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_saat_kutu.offset_right = -24
+	_saat_kutu.offset_left = -24
+	_saat_kutu.offset_top = 70
+	_saat_kutu.visible = false
+
+
+func _saat_yaz() -> void:
+	_saat_kutu.visible = _saat_acik and phase == "store"
+	var y := tr("UI_CH8_CLOCK") % ["%02d:%02d" % [int(_clock / 60.0), int(_clock) % 60], _catches, MAX_CATCHES]
+	var l := _saat_kutu.get_node("Yazi") as Label
+	if l.text != y:
+		l.text = y
+		l.modulate = Color("ff9a6a") if _clock > END_MIN - 20.0 or _catches >= MAX_CATCHES - 1 else Color.WHITE
+		var en := _saat_kutu.get_combined_minimum_size()      # sağ kenara yaslı kalır (reset_size kutuyu ekranın dışına büyütüyordu)
+		_saat_kutu.offset_left = -24.0 - en.x
+		_saat_kutu.offset_bottom = _saat_kutu.offset_top + en.y
+
+
 # ================================================================ ana akış
 
 func _run() -> void:
@@ -155,21 +202,58 @@ func _run() -> void:
 	phase = "street"
 	player.frozen = false
 	_update_objective()
-	var yol: Array = [["SPK_HIKMET", "D8_H_01"], ["SPK_HIKMET", "D8_H_PAJAMA"]]
-	if "tape" in GameState.bag:
-		yol.append(["SPK_HIKMET", "D8_H_TAPE"])
-	yol.append(["SPK_HIKMET", "D8_H_VAN", Audio.sfx.bind("rumble", -16.0, 0.6)])      # "motoru çalışıyor": minibüs rölantide
-	yol.append(["SPK_VAN", "D8_V_01"])
-	hud.soz_akisi(yol)
 	if GameState.autotest:
-		await hud.soz_bitsin()
-	if GameState.autotest:
+		await _sokak_sozu()
 		await _auto()
+	else:
+		_sokak_sozu()
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:
 		await get_tree().process_frame
 	await _end_chapter()
+
+
+## Sokak sözleri yerinde söylenir: minibüsün hizasında minibüs ve hoparlörü, vitrinin önünde dükkân, kapıdan girince pijama
+## (hepsi başta sıraya giriyordu: minibüsün lafı rafların arasında ediliyor, Cemil'in önünde 15 sn bekleniyordu).
+## Yeri geçen söz söylenmez
+func _sokak_sozu() -> void:
+	var kalan: Array[String] = ["VAN", "V", "DUKKAN", "PIJAMA"]
+	if "tape" in GameState.bag:
+		kalan.append("BANT")
+	while phase == "street" and not _busy and not kalan.is_empty():
+		var p := player.global_position
+		var iceri := p.z < -0.3
+		var sira: Array[String] = []
+		if GameState.autotest:
+			sira = kalan.duplicate()
+		elif iceri:
+			sira = ["PIJAMA", "BANT"]
+		elif p.x > -3.4:
+			sira = ["DUKKAN", "BANT"]
+		elif p.x > -10.0:
+			sira = ["VAN", "V"]
+		var ad := ""
+		for a in sira:
+			if ad == "" and a in kalan:
+				ad = a
+		if ad == "":
+			if iceri:
+				return
+			await get_tree().process_frame
+			continue
+		kalan.erase(ad)
+		match ad:
+			"VAN":
+				await hud.soz_akisi([["SPK_HIKMET", "D8_H_VAN", Audio.sfx.bind("rumble", -16.0, 0.6)]])      # "motoru çalışıyor": rölanti
+			"V":
+				await hud.soz_akisi([["SPK_VAN", "D8_V_01"]])
+			"DUKKAN":
+				await hud.soz_akisi([["SPK_HIKMET", "D8_H_01"]])
+			"PIJAMA":
+				await hud.soz_akisi([["SPK_HIKMET", "D8_H_PAJAMA"]])
+			"BANT":
+				await hud.soz_akisi([["SPK_HIKMET", "D8_H_TAPE"]])
 
 
 func _physics_process(_delta: float) -> void:
@@ -183,25 +267,22 @@ func _physics_process(_delta: float) -> void:
 	if GameState.autotest and iceri:
 		_enter_store()
 	elif player.focus_id == "cemil":
-		_on_focus("cemil")      # yoldaki sözler bitince istem çıkar
+		_on_focus("cemil")
 
 
 var _iceride := false
 
 
 func _update_objective() -> void:
-	var h := int(_clock / 60.0)
-	var m := int(_clock) % 60
-	var lines := PackedStringArray()
-	for id in _needed:
-		lines.append(("☑ " if _have.has(id) else "☐ ") + tr(PART_KEYS[id]))
-	var head := tr("UI_OBJ8_HEIST" if machine == "confiscated" else "UI_OBJ8") % ["%02d:%02d" % [h, m], _catches, MAX_CATCHES]
-	# Eksik parçaların hepsi aynı anda, her biri kendi renginde ve adıyla (eskiden yalnız en yakını gösteriliyordu)
+	var head := tr("UI_OBJ8_PARTS_HEIST" if machine == "confiscated" else "UI_OBJ8_PARTS")
+	# Eksik parçaların hepsi aynı anda, her biri kendi renginde ve adıyla; alınanın adı ✓ ile kalır, işareti kalkar
 	var ids: Array = []
 	var names := {}
 	for id in _needed:
+		if not _alinabilir(id):
+			continue        # bandın yerini Cemil daha söylemedi
 		ids.append("part:" + id)
-		names["part:" + id] = tr(PART_KEYS[id])
+		names["part:" + id] = ("✓ " if _have.has(id) else "") + tr(PART_KEYS[id])
 	var target: Variant = null
 	var choices: Array = hud.spots(ids, func(pid): return _have.has(str(pid).trim_prefix("part:")), names, 0.3)
 	var th := 0.3
@@ -212,13 +293,18 @@ func _update_objective() -> void:
 			target = hud.spot("cemil")
 			th = 0.7
 		choices = []
-		lines.clear()          # listeyi Hikmet birazdan tezgâhta okur ("Liste şu:"): sokakta daha söylenmemişti
 	elif _all_parts():
 		head = tr("UI_OBJ8_PAY")
 		target = hud.spot("cemil")
 		choices = []
 		th = 0.7
-	hud.set_objective(head + ("" if lines.is_empty() else "\n" + "   ".join(lines)), target, th, choices)
+	hud.set_objective(head, target, th, choices)
+	_saat_yaz()
+
+
+## Parça şimdi alınabilir mi: bant, ajanlar girip Cemil "çantalarına koydular" deyince
+func _alinabilir(id: String) -> bool:
+	return id != "tape" or _bant_acik
 
 
 func _all_parts() -> bool:
@@ -230,7 +316,9 @@ func _all_parts() -> bool:
 
 func _enter_store() -> void:
 	_busy = true
+	hud.zincir_birak()             # yolda süren söz bırakılır: Cemil'in önünde beklenmez
 	player.frozen = true
+	hud.set_prompt("")
 	hud.set_objective("")          # içerideyken "Nöbetçi Hırdavat'a gir" kalıyordu
 	store.cemil.look_target = player
 	# Kapı eşiğinden 6 m öteden sohbet edilmesin: tezgâhın önüne kadar yürünür (sahneleme raporu SAYDIST)
@@ -239,11 +327,14 @@ func _enter_store() -> void:
 	await _say("SPK_CEMIL", "D8_C_01")
 	await _h("D8_H_C_02")
 	await _say("SPK_CEMIL", "D8_C_03")
-	# Liste sayılırken oyuncu serbest: reyonlara bakar, parçaların yerini görür; Cemil'den uzaklaşırsa söz onu bekler
+	# Liste sayılırken oyuncu serbest ve parçalar alınır (hedef ve işaretler, E çalışmazken bir dakika erken çıkıyordu)
 	_met_cemil = true
-	hud.marker.hide_near = 1.5
+	await _sepet_al()
+	hud.marker.hide_near = 1.5     # dar reyonlarda küçük parçalar: işaret son 4 m'de kayboluyordu
+	phase = "store"
 	_update_objective()
 	player.frozen = false
+	_busy = false
 	var liste: Array = [["SPK_HIKMET", "D8_H_LIST_HEIST" if machine == "confiscated" else "D8_H_LIST"]]
 	# Bölüm 5'in sonucu: 5.2 yedek kumanda (soygunun anlamı), 5.1 bodruma saklanan parçalar
 	if machine == "confiscated" and GameState.flags.get("backup_remote", false):
@@ -251,63 +342,264 @@ func _enter_store() -> void:
 	elif machine != "confiscated" and GameState.flags.get("machine_hidden", false):
 		liste.append(["SPK_HIKMET", "D8_H_HIDDEN"])
 	liste.append(["SPK_CEMIL", "D8_C_WHERE_HEIST" if machine == "confiscated" else "D8_C_WHERE"])
-	await hud.soz_akisi(liste, {"konusan": store.cemil, "menzil": 9.0})
-	# Ajanlar gelir. Oyuncu artık serbest: onlar konuşurken reyonları gezip parçaların yerini görür (30 sn donuk dinliyordu).
-	# Parça alma, saat ve ajanların görüşü yine sözler bitince (phase = "store") başlar; kamera oyuncuda kalır
-	_spawn_agents()
 	if GameState.autotest:
-		player.face(Vector3(0, 1.6, 1.0))
-	hud.marker.hide_near = 1.5     # dar reyonlarda küçük parçalar: işaret son 4 m'de kayboluyordu
-	_update_objective()
-	player.frozen = false
-	# Kapıdan içeri girerler ("bandı bu beyler aldı" derken hâlâ dışarıda, camın arkasındaydılar)
-	Audio.sfx("door_open", -10.0)
-	var walk_in := create_tween().set_parallel(true)
-	# İkincisi bir adım geride durur: Tolga tezgâhın önünden bakınca ikisi aynı hizada kalıp konuşanı örtüyordu
-	# (VISAUDIT personhidden)
-	for i in _agents.size():
-		var a: Node3D = _agents[i]
-		if is_instance_valid(a):
-			walk_in.tween_property(a, "position:z", -0.9 if i == 0 else -0.1, 0.05 if GameState.autotest and not GameState.pace else 1.4)
-	await walk_in.finished
-	await _wait(0.3)
-	await _say("SPK_AGENT1", "D8_A1_ENTER")
-	# Bandı ajanlar almış: Cemil bunu ancak kapıdan girdikten sonra, onlara bakarak söyleyebilir (testte konuşana dönülür)
-	if GameState.autotest:
-		player.face(store.cemil.global_position + Vector3(0, 1.5, 0))
-	if "tape" in _needed:
-		await _say("SPK_CEMIL", "D8_C_TAPE")
-	await _say("SPK_CEMIL", "D8_C_TEA")
-	if GameState.autotest:
-		player.face(Vector3(0, 1.6, 1.0))
-	await _say("SPK_AGENT2", "D8_A2_ENTER")
-	# Bölüm 5: garajda minibüsün ışığına kaç kez yakalanıldı. Kapı çalındıysa (3+) ajanlar Hikmet'i tanır, gözleri
-	# üstündedir; hiç yakalanmadıysa garajdaki adamın o olduğunu bilmezler, dikkatleri gevşektir
-	var sus := int(GameState.flags.get("van_suspicion", 1))
-	if sus >= 3:
-		_alert = 1.4
-		await _say("SPK_AGENT1", "D8_A1_KNOWN")
-	elif sus == 0:
-		_alert = 0.7
-		await _say("SPK_AGENT2", "D8_A2_UNKNOWN")
-	await _h("D8_H_AGENTS")
-	phase = "store"
-	for k in _agents.size():
-		_state[k]["path"] = HardwareStore.path(_agents[k].position, POSTS[k][_state[k]["post"]])
-	_update_objective()
-	_busy = false
-	_on_focus(player.focus_id)     # sözler sürerken baktığı parçanın "[E]" istemi şimdi çıkar
+		await hud.soz_akisi(liste)
+	else:
+		hud.soz_akisi(liste)
+	_ajanlar_gelir()
+	_on_focus(player.focus_id)
+
+
+# ---------------------------------------------------------------- sepet
+
+## Tezgâhtaki tel sepeti sol eline alır; el sepete uzanır, onunla geri gelir
+func _sepet_al() -> void:
+	if not is_instance_valid(_sepet) or _sepet_elde:
+		return
+	_sepet_elde = true
+	var gt := _sepet.global_transform
+	player.hold_model(_sepet)
+	_sepet.global_transform = gt
+	Sepet.kulp(_sepet, true)
+	var son := Transform3D(Basis.from_euler(Vector3(0.10, 0.16, 0.0)), Vector3(-0.33, -0.475, -0.60))
+	if Stage.fast():
+		_sepet.transform = son
+		return
+	Audio.sfx("pick_tap", -14.0, 1.5)
+	await _tasi(_sepet, son, 0.5)
+
+
+## Sepeti elden bırakır: yer (kok'un yerelinde) tezgâh, garaj zemini
+func _sepet_birak(kok: Node3D, yer: Vector3, yaw: float) -> void:
+	if not is_instance_valid(_sepet) or not _sepet_elde:
+		return
+	_elden_cikar()
+	_sepet.reparent(kok)
+	Sepet.kulp(_sepet, false)
+	await _tasi(_sepet, Transform3D(Basis(Vector3.UP, yaw), yer), 0.45)
+	Audio.sfx("land_pot", -16.0, 1.5)
+
+
+func _elden_cikar() -> void:
+	_sepet_elde = false
+	if player._prop_item == _sepet:
+		player._prop_item = null
+
+
+func _tezgaha_koy() -> void:
+	await _sepet_birak(store, SEPET_YER, PI * 0.5 + 0.12)
+
+
+## Düğümü bulunduğu yerden son'a (ebeveyninin yerelinde) yumuşakça götürür
+func _tasi(n: Node3D, son: Transform3D, sure: float) -> void:
+	if Stage.fast():
+		n.transform = son
+		return
+	var bas := n.transform
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(n):
+			n.transform = bas.interpolate_with(son, k), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+## Aynısı, sağ elin önünden (el noktası) geçen yayla
+func _ucur(n: Node3D, son: Transform3D, el: Vector3, sure: float) -> void:
+	var bas := n.transform
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		if is_instance_valid(n):
+			var x := bas.interpolate_with(son, k)
+			x.origin = bas.origin.lerp(el, k).lerp(el.lerp(son.origin, k), k)
+			n.transform = x, 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+var _el_durus := Quaternion.IDENTITY
+
+
+## Sağ el bir noktaya uzanır ve geri gelir (sol elde sepet var)
+func _sag_uzan(p: Vector3) -> void:
+	if Stage.fast() or player.hand == null or not player.hand.visible:
+		return
+	var l := player.camera.to_local(p)
+	l = l.normalized() * clampf(l.length() - 0.12, 0.45, 0.70)
+	l = Vector3(clampf(l.x, -0.12, 0.30), clampf(l.y, -0.30, 0.08), l.z)
+	if player._hand_tween and player._hand_tween.is_running():
+		player._hand_tween.kill()
+	else:
+		_el_durus = player.hand.quaternion
+	var tw := player.create_tween()
+	player._hand_tween = tw
+	# Kol sağ omuzdan uzanır: el sola giderken dirsek de sola kayıp kolluk ekranı boydan boya kesiyordu
+	var q: Quaternion = player._sag_q(l)
+	tw.tween_property(player.hand, "position", l, 0.26).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(player.hand, "quaternion", q, 0.20)
+	tw.tween_interval(0.08)
+	tw.tween_property(player.hand, "position", player._hand_base, 0.40).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(player.hand, "quaternion", _el_durus, 0.40)
 
 
 # ---------------------------------------------------------------- ajanlar
 
-func _spawn_agents() -> void:
+## Ajanların girişi: ilk parça alınınca, en geç 3 sn sonra minibüsün arkasından çıkıp kaldırımdan kapıya yürürler (kapının önünde
+## yoktan beliriyorlardı). Saat, yakalanma ve arka reyonların loşluğu onlarla başlar; oyuncu bu sırada serbesttir
+func _ajanlar_gelir() -> void:
+	var t := 0.0
+	while not Stage.fast() and phase == "store" and _have.is_empty() and t < 3.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	if phase != "store":
+		return
+	_spawn_agents(true)
+	if not Stage.fast():
+		var van := HardwareStore.van_yeri()
+		for k in 2:
+			var yol: Array[Vector3] = [Vector3(van.x + 3.15, -0.15, van.z + 1.35), Vector3(van.x + 3.2, -0.15, 2.3), Vector3(van.x + 3.5, 0, 1.72), Vector3(-0.35 + k * 0.7, 0, 1.1)]
+			var tw := _yuru(_agents[k], yol, 1.75)
+			if k == 1:
+				await _varsin(tw)
+	if phase != "store":
+		return
+	Audio.sfx("door_open", -8.0)
+	store.arka_isik(0.5, Stage.fast())
+	for k in 2:
+		if k < _agents.size() and is_instance_valid(_agents[k]):
+			var ic: Array[Vector3] = [Vector3(-0.4 + k * 0.8, 0, -1.15 + k * 0.75)]
+			var tw := _yuru(_agents[k], ic, 1.5)
+			if k == 1:
+				await _varsin(tw)
+	if phase != "store":
+		return
+	for a in _agents:
+		if is_instance_valid(a):
+			a.look_target = store.cemil
+	if not GameState.autotest and hud.chain_busy():
+		_ajan_ac(0)                  # Cemil hâlâ "nerede"yi anlatıyor: ilk ajan beklemez, reyonlara dalar (parçalar ajansız toplanmasın)
+	await hud.soz_bitsin()           # Cemil'in "nerede" sözü bitsin
+	if phase != "store":
+		return
+	# Bölüm 5: garajda minibüsün ışığına kaç kez yakalanıldı. Kapı çalındıysa (3+) ajanlar Hikmet'i tanır, gözleri
+	# üstündedir; hiç yakalanmadıysa garajdaki adamın o olduğunu bilmezler, dikkatleri gevşektir
+	var sus := int(GameState.flags.get("van_suspicion", 1))
+	_alert = 1.4 if sus >= 3 else (0.7 if sus == 0 else 1.0)
+	if GameState.autotest:
+		player.face(Vector3(0, 1.6, 1.0))
+	# Sözler oyuncu gezerken akar; sözünü bitiren ajan devriyeye çıkar
+	var soz: Array = [["SPK_AGENT1", "D8_A1_ENTER"]]
+	if "tape" in _needed:
+		soz.append(["SPK_CEMIL", "D8_C_TAPE", _ajan_ac.bind(0)])      # bandı ajanlar almış: onlar girdikten sonra söylenir
+		soz.append(["SPK_CEMIL", "D8_C_TEA", _bant_ac])
+	else:
+		soz.append(["SPK_CEMIL", "D8_C_TEA", _ajan_ac.bind(0)])
+	soz.append(["SPK_AGENT2", "D8_A2_ENTER"])
+	if sus >= 3:
+		soz.append(["SPK_AGENT1", "D8_A1_KNOWN", _ajan_ac.bind(1)])
+	elif sus == 0:
+		soz.append(["SPK_AGENT2", "D8_A2_UNKNOWN"])
+	soz.append(["SPK_HIKMET", "D8_H_AGENTS", _ajan_ac.bind(1)])
+	await hud.soz_akisi(soz)
+	# Söz yarıda bırakıldıysa (oyuncu Cemil'le konuştu, yakalandı) kalanlar şimdi açılır
+	_ajan_ac(0)
+	_ajan_ac(1)
+	_bant_ac()
+	_ajan_hazir = true
+	_on_focus(player.focus_id)
+
+
+## Ajan k devriyeye başlar: görüşü ve saat onunla açılır
+func _ajan_ac(k: int) -> void:
+	if phase != "store" or k >= _agents.size() or not is_instance_valid(_agents[k]) or _state[k]["aktif"]:
+		return
+	_agents[k].look_target = null
+	_state[k]["path"] = HardwareStore.path(_agents[k].position, POSTS[k][_state[k]["post"]])
+	_state[k]["aktif"] = true
+	_saat_acik = true
+	_saat_yaz()
+
+
+func _bant_ac() -> void:
+	if _bant_acik or phase != "store":
+		return
+	_bant_acik = true
+	_update_objective()
+	_on_focus(player.focus_id)
+
+
+## Kişi noktaların üstünden yürür (y de yolla değişir: kaldırım, yol), gittiği yöne döner. Yeni yol eskisini bırakır
+func _yuru(a: Person, noktalar: Array[Vector3], hiz: float) -> Tween:
+	var eski: Tween = a.get_meta("yuru_tw", null)
+	if eski and eski.is_valid():
+		eski.kill()
+	var tw := a.create_tween()
+	a.set_meta("yuru_tw", tw)
+	var at := a.position
+	for p in noktalar:
+		var yon := atan2(p.x - at.x, p.z - at.z)
+		var sn := 0.02 if Stage.fast() else maxf(at.distance_to(p) / hiz, 0.02)
+		tw.tween_property(a, "position", p, sn)
+		tw.parallel().tween_method(func(v: float) -> void: a.rotation.y = lerp_angle(a.rotation.y, yon, minf(1.0, v)), 0.0, 1.0, minf(0.35, sn))
+		at = p
+	return tw
+
+
+func _varsin(tw: Tween) -> void:
+	while tw.is_valid() and tw.is_running():
+		await get_tree().process_frame
+
+
+## Ajanlar dükkândan çıkıp minibüsün arkasına geçer ve biner (geri çağrı, ödeme)
+func _ajanlar_gider() -> void:
+	var van := HardwareStore.van_yeri()
+	for k in _agents.size():
+		var a := _agents[k]
+		if not is_instance_valid(a):
+			continue
+		_cay_birak(k)
+		a.look_target = null
+		if Stage.fast():
+			a.queue_free()
+			continue
+		var yol: Array[Vector3] = []
+		if a.position.z < 0.9:           # daha kapıya varmadıysa doğruca geri döner
+			for p: Vector3 in HardwareStore.path(a.position, Vector3(-0.3 + k * 0.6, 0, 1.25)):
+				yol.append(p)
+		yol.append_array([Vector3(van.x + 3.5, 0, 1.72), Vector3(van.x + 3.2, -0.15, 2.3), Vector3(van.x + 3.15, -0.15, van.z + 1.35), Vector3(van.x + 1.0, -0.15, van.z + 1.4)])
+		_yuru(a, yol, 1.8).tween_callback(a.queue_free)
+		_leaving.append(a)
+	_agents.clear()
+	_state.clear()
+	_lamps.clear()
+	_tea_left = 0.0
+	hud.set_chase("", 0.0)
+	store.arka_isik(1.0, Stage.fast())
+
+
+## Giden ajanlar kapıdan çıkana dek bekler (en çok sn)
+func _disari_ciksinlar(sn: float) -> void:
+	var t := 0.0
+	while t < sn:
+		var iceride := false
+		for a in _leaving:
+			if is_instance_valid(a) and a.global_position.z < 0.7:
+				iceride = true
+		if not iceride:
+			return
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+
+
+func _spawn_agents(minibusten := false) -> void:
 	var names := ["SPK_AGENT1", "SPK_AGENT2"]
 	for k in 2:
 		var a := Person.new({"coat": Color("6a6e76"), "pants": Color("4a4e56"), "hat": "fedora", "glasses": k == 0,
 			"mustache": k == 1, "hair": Color("2a2a2e"), "skin": Color("e8b894") if k == 0 else Color("c89070")})
 		a.set_meta("gderi_tip", "buro_ajan")      # G25b: kadro modeli tipi
 		a.position = Vector3(-0.4 + k * 0.8, 0, 1.2)
+		if minibusten and not Stage.fast():      # minibüsün yola bakan yanı: dükkândan görünmez
+			a.position = HardwareStore.van_yeri() + Vector3(1.2 - k * 1.0, 0.05, 1.35)
 		a.set_meta("speaker", names[k])
 		a.set_meta("no_talk", true)      # hikâye ajanı: "E · Konuş: yoldan geçen" alanı açılmasın (SideEvents)
 		add_child(a)
@@ -347,8 +639,7 @@ func _spawn_agents() -> void:
 		lens.add_child(cone)
 		_agents.append(a)
 		_lamps.append(lamp)
-		# Kapıdan ilk durağa: reyonların, tezgâhın çevresinden (HardwareStore.path)
-		_state.append({"post": 0, "path": HardwareStore.path(a.position, POSTS[k][0]), "wait": 0.0, "aware": 0.0, "gel": []})
+		_state.append({"post": 0, "path": [], "wait": 0.0, "aware": 0.0, "gel": [], "aktif": false})
 	if GameState.autotest:
 		_check_routes()
 
@@ -360,7 +651,7 @@ func _check_routes() -> void:
 	var legs: Array = []
 	for k in 2:
 		var door := Vector3(-0.4 + k * 0.8, 0, 1.2)
-		var tea := HardwareStore.COUNTER_POS + Vector3(-1.4, 0, -0.5 + k * 1.0)
+		var tea: Vector3 = CAY_YERI[k]
 		legs.append([door, POSTS[k][0]])
 		for i in POSTS[k].size():
 			var p: Vector3 = POSTS[k][i]
@@ -413,12 +704,14 @@ func _patrol(delta: float) -> void:
 			if is_instance_valid(a) and _walk(a, _state[k]["tea"], 1.6, delta):
 				a.rotation.y = lerp_angle(a.rotation.y, atan2(HardwareStore.CEMIL_POS.x - a.position.x,
 					HardwareStore.CEMIL_POS.z - a.position.z), minf(1.0, delta * 5.0))
+				_cay_ic(k, delta)
 		hud.set_chase(tr("UI_CH8_TEA_TIME") % ceili(_tea_left), 0.0, false, false)     # çay süresi: kovalamaca müziği yok
 		if _tea_left <= 0.0:
 			hud.bark("SPK_AGENT2", "D8_A2_TEA_DONE", 3.0)
 			# Çay bitti: kaldıkları duraktan devriyeye dönerler
 			for k in _agents.size():
 				if is_instance_valid(_agents[k]):
+					_cay_birak(k)
 					_state[k]["path"] = HardwareStore.path(_agents[k].position, POSTS[k][_state[k]["post"]])
 					_state[k]["wait"] = 0.0
 		return
@@ -427,6 +720,8 @@ func _patrol(delta: float) -> void:
 		if not is_instance_valid(a):
 			continue
 		var st: Dictionary = _state[k]
+		if not st["aktif"]:
+			continue        # daha kapıda, sözünü söylüyor
 		if not (st["gel"] as Array).is_empty():
 			_walk(a, st["gel"], 2.4, delta)      # yakaladığı oyuncunun yanına (_caught)
 		elif st["wait"] > 0.0:
@@ -450,7 +745,7 @@ func _patrol(delta: float) -> void:
 			dv.y = 0
 			var fwd := Vector3(sin(a.rotation.y), 0, cos(a.rotation.y))
 			var seen := dv.length() < VIEW_DIST and rad_to_deg(fwd.angle_to(dv.normalized())) < VIEW_ANGLE * 0.6 \
-				and not HardwareStore.blocked(eye, p)
+				and not HardwareStore.blocked(eye, p) and _yatay(p, HardwareStore.COUNTER_POS + Vector3(-1.3, 0, 0.3)) > KASA_PAYI
 			st["aware"] = clampf(float(st["aware"]) + (delta * 1.5 * _alert if seen else -delta * 0.6), 0.0, 1.0)
 			worst = maxf(worst, st["aware"])
 			if st["aware"] >= 1.0:
@@ -537,6 +832,9 @@ func _caught(agent: Person) -> void:
 	if _busy:
 		return
 	_busy = true
+	hud.zincir_birak()            # ajanların giriş sözü sürüyorsa bırakılır
+	for st: Dictionary in _state:
+		st["aktif"] = true
 	player.frozen = true
 	_catches += 1
 	_clock += CAUGHT_PENALTY
@@ -569,6 +867,8 @@ func _caught(agent: Person) -> void:
 	agent.look_target = player
 	await _don(agent.global_position + Vector3(0, 1.5, 0), 0.35)
 	Stage.reach(agent, Stage.player_arm(player), 0.6)
+	if _catches >= MAX_CATCHES:
+		_sepete_el_koy(agent)
 	await _say(spk, key)
 	if _catches >= MAX_CATCHES:
 		_busy = false
@@ -585,6 +885,18 @@ func _caught(agent: Person) -> void:
 	_update_objective()
 	player.frozen = false
 	_busy = false
+
+
+## "Sepetinize el konulmuştur": sepet Hikmet'in elinden ajanın sol eline geçer
+func _sepete_el_koy(agent: Person) -> void:
+	await _bekle_sn(1.1)
+	if not is_instance_valid(agent) or not is_instance_valid(_sepet) or not _sepet_elde:
+		return
+	_elden_cikar()
+	_sepet.reparent(agent)
+	var son := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.31, 0.50, 0.05))
+	Audio.sfx("pick_tap", -12.0, 1.4)
+	await _tasi(_sepet, son, 0.6)
 
 
 ## Oyuncunun bakışı yumuşakça döner (konuşan başka koridordan geldiyse kamera tek karede sıçrıyordu)
@@ -628,45 +940,55 @@ func _kasayi_bosalt() -> void:
 # ---------------------------------------------------------------- ürünler
 
 func _pick(id: String) -> void:
-	if _busy or _have.has(id) or not id in _needed:
+	if _busy or _have.has(id) or not id in _needed or not _alinabilir(id):
 		return
-	_busy = true
+	_busy = true                   # yalnız uzanıp sepete koyarken (bir saniye): görüş ve saat söz boyunca durmaz
+	hud.set_prompt("")
+	await _sepete_koy(id)
 	_have[id] = true
-	await _take_in_hand(id)
-	_update_objective()            # liste "aldım" denmeden önce işaretlenir
-	await _h("D8_H_GOT_" + id.to_upper())
 	_busy = false
-	_on_focus(player.focus_id)     # söz sürerken öteki parçaya bakıldıysa "[E]" istemi çıkmıyordu
+	_update_objective()
+	var soz := [["SPK_HIKMET", "D8_H_GOT_" + id.to_upper()]]
+	if GameState.autotest:
+		await hud.soz_akisi(soz)
+	else:
+		hud.soz_akisi(soz)         # yürürken söylenir
+	_on_focus(player.focus_id)
 
 
-## Raftan alır: sol el parçaya uzanır, parça bir an elde görünür, sonra sepete iner (raftan küçülüp yok oluyordu).
-func _take_in_hand(id: String) -> void:
+## Raftan alır: sağ el parçaya uzanır, parça elin önünden geçip koldaki sepete iner ve orada kalır
+func _sepete_koy(id: String) -> void:
 	var n: Node3D = store.part_nodes.get(id)
-	if n == null or not is_instance_valid(n) or (GameState.autotest and not GameState.pace):
+	if n == null or not is_instance_valid(n) or Stage.fast() or not _sepet_elde:
 		store.take_part(id)
+		if is_instance_valid(_sepet):
+			Sepet.koy(_sepet, id)
 		return
-	player.face(n.global_position)
-	await player.reach_grab(n.global_position)
+	if GameState.autotest:
+		player.face(n.global_position)
+	_sag_uzan(n.global_position)
+	await _bekle_sn(0.26)
 	store.part_nodes.erase(id)
-	player.release_grab()
 	Audio.sfx("pick_tap", -10.0, 1.2)
 	store.bare_part(n)
-	var gt := n.global_transform
-	player.hold_model(n)
-	n.global_transform = gt
-	var s := minf(n.scale.x, 0.45)
-	var tw := create_tween()
-	tw.tween_property(n, "position", Vector3(0.04, -0.14, -0.42), 0.3).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(n, "scale", Vector3.ONE * s, 0.3)
-	tw.tween_interval(0.7)
-	tw.tween_property(n, "position", Vector3(0.12, -0.6, -0.4), 0.3).set_ease(Tween.EASE_IN)
-	tw.tween_callback(n.queue_free)
+	n.reparent(_sepet)
+	await _ucur(n, Sepet.yer(id), _sepet.transform.affine_inverse() * Vector3(0.08, -0.12, -0.50), 0.6)
+	Sepet.otur(_sepet, id, n)
 	Audio.sfx("land_pot", -16.0, 1.4)
+
+
+## Testin gerçek hızlı koşusunda da süren bekleme (_wait testte tek kare)
+func _bekle_sn(s: float) -> void:
+	if Stage.fast():
+		await get_tree().process_frame
+		return
+	await get_tree().create_timer(s, false).timeout
 
 
 func _talk_cemil() -> void:
 	if _busy:
 		return
+	hud.zincir_birak()
 	if phase == "store" and _all_parts():
 		await _checkout()
 		return
@@ -681,7 +1003,7 @@ func _talk_cemil() -> void:
 			return
 	# Cemil yalnız bu gece rafta olan parçaları tarif eder (hepsini anıyordu, kaldırılanları da)
 	for id in _needed:
-		if not _have.has(id) and tr("D8_C_HINT_" + id.to_upper()) != "D8_C_HINT_" + id.to_upper():
+		if not _have.has(id) and _alinabilir(id) and tr("D8_C_HINT_" + id.to_upper()) != "D8_C_HINT_" + id.to_upper():
 			await _say("SPK_CEMIL", "D8_C_HINT_" + id.to_upper())
 	await _say("SPK_CEMIL", "D8_C_HINT_END")
 	player.frozen = false
@@ -691,20 +1013,97 @@ func _talk_cemil() -> void:
 ## Cemil ajanlara çay ikram eder (bir kez): ikisi tezgâha gider, TEA_SECONDS boyunca sırtları reyonlara dönük
 ## çay içer; fenerler tezgâha bakar. Oyuncu bu arada rahat toplar.
 const TEA_SECONDS := 18.0
+## Tezgâhın kapı tarafı: ödeme yapılacak yer boş kalır
+const CAY_YERI := [Vector3(4.05, 0, -1.2), Vector3(4.05, 0, -2.0)]
+var _bardak: Array = [null, null]
 var _tea_used := false
 var _tea_left := 0.0
 
 
 func _tea_break() -> void:
 	_tea_used = true
+	_bardak_koy()
 	await _say("SPK_CEMIL", "D8_C_TEA_OFFER")
 	await _say("SPK_AGENT1", "D8_A1_TEA")
 	_tea_left = TEA_SECONDS
 	for k in _agents.size():
 		var a := _agents[k]
 		if is_instance_valid(a):
-			_state[k]["tea"] = HardwareStore.path(a.position, HardwareStore.COUNTER_POS + Vector3(-1.4, 0, -0.5 + k * 1.0))
+			_state[k]["tea"] = HardwareStore.path(a.position, CAY_YERI[k])
+			a.look_target = null
 	await hud.say("SPK_HIKMET", "D8_H_TEA")      # bark'ken uzun İngilizce kaydı bir sonraki replik kesiyordu
+
+
+## Cemil iki ince belli bardağı tezgâhın kapı tarafına koyar
+func _bardak_koy() -> void:
+	Audio.sfx("tea_stir", -10.0)
+	for k in 2:
+		if is_instance_valid(_bardak[k]):
+			continue
+		var b := Handover.tea_glass()
+		store.add_child(b)
+		_bardak[k] = b
+		var son := Vector3(4.64, 1.112, CAY_YERI[k].z - 0.05)
+		if Stage.fast():
+			b.position = son
+			continue
+		# Cemil tezgâhın altından çıkarıp tablanın üstünde müşteri kenarına iter (havada uçmaz)
+		b.position = Vector3(5.42, 0.96, -2.36)
+		var tw := b.create_tween()
+		tw.tween_interval(0.5 + k * 0.9)
+		if k == 0:
+			tw.tween_callback(func() -> void: Stage.reach(store.cemil, store.to_global(Vector3(4.98, 1.16, -2.30)), 1.2))
+		tw.tween_property(b, "position", Vector3(5.34, 1.112, -2.34), 0.22).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(b, "position", Vector3(4.70, 1.112, -2.28), 0.40).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(b, "position", son, 0.12 + absf(son.z + 2.28) * 0.35).set_trans(Tween.TRANS_SINE)
+
+
+## Tezgâha varan ajan fenerini söndürüp cebine koyar, bardağını alır, yudum yudum içer
+func _cay_ic(k: int, delta: float) -> void:
+	var st: Dictionary = _state[k]
+	var a := _agents[k]
+	if a.rig == null:
+		return
+	if not st.get("cayda", false):
+		st["cayda"] = true
+		st["yudum"] = 1.3 + k * 0.8
+		_fener(a, false)
+		# Bardak tezgâhtan sağ eline geçer, mola bitene dek orada (el boş kalkıyordu)
+		var b: Node3D = _bardak[k]
+		if is_instance_valid(b):
+			var yer := b.global_position
+			b.set_meta("esya_tur", "duz")
+			a.rig.hold_item(b, false, false)
+			if b.is_inside_tree():
+				b.global_position = yer
+				b.create_tween().tween_property(b, "position", Vector3.ZERO, 0.3).set_trans(Tween.TRANS_SINE)
+	st["yudum"] = float(st["yudum"]) - delta
+	if float(st["yudum"]) > 0.0 or _tea_left < 1.6:
+		return
+	st["yudum"] = 3.6 + k * 0.5
+	a.rig.emote("sip")
+
+
+func _cay_birak(k: int) -> void:
+	if k >= _state.size() or not _state[k].get("cayda", false):
+		return
+	_state[k]["cayda"] = false
+	var b: Node3D = _bardak[k]
+	if is_instance_valid(b) and is_instance_valid(store):
+		b.reparent(store)
+		_tasi(b, Transform3D(Basis(), Vector3(4.64, 1.112, CAY_YERI[k].z - 0.05)), 0.3)
+	if is_instance_valid(_agents[k]):
+		if _agents[k].rig:
+			_agents[k].rig.release_item()
+		_fener(_agents[k], true)
+
+
+func _fener(a: Person, yanik: bool) -> void:
+	var f := a.find_child("Flashlight", true, false) as Node3D
+	if f:
+		f.visible = yanik
+	if a.rig:
+		a.rig.beam_arm = yanik
 
 
 ## Sabit hattan Nihat'ı ara (kartvizit Bölüm 3'te bırakıldıysa).
@@ -726,6 +1125,7 @@ func _phone(auto_pick := -1) -> void:
 		_busy = false
 		return
 	_called = true
+	await _tezgaha_koy()                   # sepet tezgâha: el telefona kalır
 	player.show_prop("card", 1.6)          # Nihat'ın kartvizitindeki numara
 	# Tezgâhtaki ahize kalkar, kulağa gider (el boştu, ahize tezgâhta duruyordu; kart elde olunca el hareketi de çıkmıyordu)
 	var hs := ph.get_node_or_null("Ahize") as Node3D if ph else null
@@ -751,20 +1151,7 @@ func _phone(auto_pick := -1) -> void:
 				player.face(a.global_position + Vector3(0, 1.5, 0))     # geri çağrılan ajanlar konuşurken kadrajda
 		await _say("SPK_AGENT1", "D8_A1_RECALL")
 		await _say("SPK_AGENT2", "D8_A2_RECALL_TEA" if _tea_used else "D8_A2_RECALL")     # çay içildiyse "sonra içeriz" denmez
-		# Kapıdan çıkıp giderler: reyonların çevresinden kapıya, oradan sokağa
-		for k in _agents.size():
-			var a := _agents[k]
-			if not is_instance_valid(a):
-				continue
-			var tw := a.create_tween()
-			var at := a.position
-			for p: Vector3 in HardwareStore.path(at, Vector3(-0.3 + k * 0.6, 0, 1.25)) + [Vector3(-4.0 + k * 0.6, 0, 1.45)]:      # minibüse biner
-				tw.tween_property(a, "position", p, at.distance_to(p) / 1.8)
-				at = p
-			tw.tween_callback(a.queue_free)
-			_leaving.append(a)
-		_agents.clear()
-		_state.clear()
+		_ajanlar_gider()                   # kapıdan çıkıp minibüse binerler
 		GameState.flags["ch8_agents_recalled"] = true
 	else:
 		await _say("SPK_NIHAT", "D8_N_HINT")
@@ -774,6 +1161,7 @@ func _phone(auto_pick := -1) -> void:
 		hs.visible = true
 	Audio.sfx("land_pot", -16.0, 1.6)
 	hud.set_prompt("")         # arama bitince "telefon" istemi kalıyordu
+	await _sepet_al()
 	player.frozen = false
 	_busy = false
 
@@ -785,11 +1173,14 @@ func _checkout() -> void:
 	phase = "checkout"
 	player.frozen = true
 	hud.set_chase("", 0.0)
+	_saat_yaz()
 	hud.set_objective("")          # "Hepsi tamam: Cemil'e öde" garajda ve rozet sahnesinde kalıyordu
 	if GameState.autotest and player.global_position.distance_to(store.cemil.global_position) > 3.0:
 		player.global_position = HardwareStore.COUNTER_POS + Vector3(-1.3, 0.05, 0.4)     # bot tezgâha gelir
 	player.face(store.cemil.global_position + Vector3(0, 1.5, 0))
-	_clear_line(store.cemil)          # ajan Cemil'in önünde kalıyordu
+	# Müşteri ödüyor, kontrol bitti: ajanlar minibüse döner (soygun planı onların yanında yüksek sesle anlatılıyordu)
+	_ajanlar_gider()
+	await _tezgaha_koy()
 	# Cemil sepette ne görüyorsa onu sayar: soygun yolunda makas/laminasyon/yağmurluk, bandı olmayan için bant yok
 	var pay := "D8_C_PAY"
 	if machine == "confiscated":
@@ -800,8 +1191,10 @@ func _checkout() -> void:
 	await _h("D8_H_PAY")
 	await _say("SPK_CEMIL", "D8_C_PAY2")
 	if machine == "confiscated":
+		await _disari_ciksinlar(9.0)
 		await _heist_finale()
 	else:
+		await _sepet_al()
 		await _garage_finale()
 	_busy = false
 
@@ -810,15 +1203,41 @@ func _checkout() -> void:
 func _heist_finale() -> void:
 	await _h("D8_H_BADGE_1")
 	await hud.fade_to(1.0, 0.5)
+	var foto := await _vesikalik()
 	await hud.card([[tr("UI_CH8_BADGE"), 34, Color("f2e6c9")], [tr("UI_CH8_BADGE_SUB"), 20, Color(1, 1, 1, 0.75)]], 2.4)
 	hud.clear_card()
+	# Laminasyondan çıkan kart elde: pijamalı fotoğraf, "AJAN H.", mühür yerine bardak izi. Sözler bitene dek elde kalır
+	var kart := Sepet.kart(foto)
+	player.hold_model(kart)
+	kart.position = Vector3(0.06, -0.50, -0.42)
+	kart.rotation_degrees = Vector3(-10, 10, 5)
 	await hud.fade_to(0.0, 0.5)
-	player.show_prop("badge", 3.0)       # laminasyondan çıkan sahte Büro kartı elde
+	var hz := 0.05 if Stage.fast() else 1.0
+	var tw := create_tween()
+	tw.tween_property(kart, "position", Vector3(-0.17, -0.055, -0.36), 0.4 * hz).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(kart, "rotation_degrees", Vector3(0, 12, 1), 0.4 * hz)
 	await _say("SPK_CEMIL", "D8_C_BADGE")
+	# "Bu gece depolarına giriyorum": camın ardındaki minibüse bakar; kart aşağı iner, elde kalır
+	create_tween().tween_property(kart, "position", Vector3(-0.24, -0.17, -0.42), 0.5 * hz).set_trans(Tween.TRANS_SINE)
+	Stage.oyuncu_don(player, HardwareStore.van_yeri() + Vector3(0.6, 1.5, 0), 0.8, 30.0)
 	await _h("D8_H_BADGE_2")
 	await _h("D8_H_BADGE_3")
+	if player.has_meta("bakis_tut"):
+		player.remove_meta("bakis_tut")
+	player.drop_prop()
 	GameState.flags["depot_plan"] = true
 	_outcome = "8.3"
+
+
+## Karttaki fotoğraf: portre stüdyosundaki Hikmet (gözlüklü, pijamalı) tek kare çekilir. Testte portre yok
+func _vesikalik() -> Texture2D:
+	if GameState.autotest or hud._studio == null or not hud._studio.show_for("SPK_HIKMET", Color("9aa4b4")):
+		return null
+	await _bekle_sn(0.35)
+	await RenderingServer.frame_post_draw
+	var im: Image = hud._studio.get_texture().get_image()
+	hud._studio.stop()
+	return ImageTexture.create_from_image(im) if im != null and not im.is_empty() else null
 
 
 ## Tamir tamam: garaj, 07:10. ⏱ Makineye bin ya da kal.
@@ -841,7 +1260,10 @@ func _garage_finale() -> void:
 	_wall_gun = garage.add_shotgun()
 	garage.spin = 0.0
 	garage.panel_screen.text = "----"
+	if "glass" in _needed:
+		garage.panel_catlat()          # Bölüm 1'de tekmeyle çatlayan cam: yenisi takılacak
 	garage.gidenler_rafta_yok()
+	_garaj_esyasi()
 	player.global_position = Garage.SPAWN_POS + Vector3(0, 0.05, 0)
 	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
 	await GameState.kurulum_perdesi_kapat()
@@ -852,19 +1274,25 @@ func _garage_finale() -> void:
 	hud.clear_card()
 	hud.set_objective("")          # dükkânın "Cemil'e öde" hedefi garajda kalıyordu
 	await hud.fade_to(0.0, 0.8)
-	await _h("D8_H_G1" if "tape" in _needed else "D8_H_G1_NOTAPE")
+	await _parcalari_tak()
 	await _kol_cek()
 	garage.machine_light.light_energy = 1.5
 	garage.panel_screen.text = "1453"
-	await _wait(1.2)
-	await _h("D8_H_G2")
-	if GameState.telsiz_bag > 0:
-		var ch6: String = GameState.chapter_outcomes.get(6, "6a.1")
-		await hud.say("SPK_TOLGA", "D8_T_RADIO_B" if ch6.begins_with("6b") else "D8_T_RADIO_A")
-		await _h("D8_H_G3")
+	# Halkalar hızlanırken konuşulur, oyuncu serbest: telsizi kendisi açar, makinenin başına döner (karara dek 21 sn hedefsiz dinleniyordu)
+	if not Stage.fast():
+		create_tween().tween_property(garage, "spin", 2.0, 14.0)
+	player.frozen = false
+	if GameState.autotest:
+		await hud.soz_akisi([["SPK_HIKMET", "D8_H_G2"]])
 	else:
-		await _h("D8_H_G3_NO")
-	await _h("D8_H_G4")
+		hud.soz_akisi([["SPK_HIKMET", "D8_H_G2"]])
+	await _telsiz_ac()
+	hud.set_objective(tr("UI_OBJ8_BACK"), Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
+	hud.soz_akisi([["SPK_HIKMET", "D8_H_G4"]])
+	while not GameState.autotest and _yatay(player.global_position, Garage.PLATFORM_POS) > 2.3:
+		await get_tree().process_frame
+	await hud.soz_bitsin()
+	hud.set_objective("")
 	player.frozen = true
 	# ⏱ Büyük karar
 	var pick := 0 if GameState.autotest_variant == "ride" else 1
@@ -875,6 +1303,161 @@ func _garage_finale() -> void:
 	else:
 		await _h("D8_H_STAY")
 		_outcome = "8.1"
+
+
+var _telsiz: Node3D
+var _terlik: Node3D
+
+
+## Tezgâhtaki telsiz (Bölüm 5'teki yerinde) ve sandalyenin yanındaki yedek terlik
+func _garaj_esyasi() -> void:
+	_telsiz = Node3D.new()
+	_telsiz.position = Vector3(-3.35, 0.9, -0.35)
+	_telsiz.rotation_degrees.y = 90
+	garage.add_child(_telsiz)
+	Esya.telsiz(_telsiz)
+	_terlik = Sepet.terlik_cifti()
+	garage.add_child(_terlik)
+	_terlik.position = Vector3(-1.76, 0.004, -0.66)
+	_terlik.rotation.y = 0.35
+
+
+## Bakılan kutuda E'ye basılana dek bekler (testte bot oraya geçer). tik: beklerken her karede
+func _e_bekle(id: String, istem: String, bot: Vector3, bak: Vector3, tik := Callable()) -> void:
+	if GameState.autotest:
+		player.global_position = bot
+		player.face(bak)
+		await _bekle_sn(0.7)
+		return
+	while not (player.focus_id == id and Input.is_action_just_pressed("interact")):
+		hud.set_prompt(istem if player.focus_id == id else "")
+		if tik.is_valid():
+			tik.call()
+		await get_tree().process_frame
+	hud.set_prompt("")
+
+
+## Sepetteki parçaları oyuncu kendi eliyle takar: kondansatör sol bobine, anten ve cam panele, bant sağ bobine. Her parça makinede
+## kalır, yerine oturunca makine kıvılcım atar. "Yerine... yerine..." sözü ilk parçada başlar
+func _parcalari_tak() -> void:
+	var soz := "D8_H_G1" if "tape" in _needed else "D8_H_G1_NOTAPE"
+	if Stage.fast():
+		await _h(soz)
+		for id: String in _needed:
+			Sepet.bitir(id, garage)
+		await _sepet_birak(garage, Vector3(2.2, 0.0, -0.25), 0.4)
+		return
+	var panel_kutu := garage.panel_node.find_child("Interact_panel", false, false) as StaticBody3D
+	if panel_kutu:
+		panel_kutu.collision_layer = 0
+	var kutular := {}
+	var takildi := {}
+	for id: String in _needed:
+		var b := Vector3(0.55, 0.34, 0.30) if id in ["antenna", "glass"] else Vector3(0.56, 0.75, 0.50)
+		kutular[id] = Props.interactable(garage, "tak:" + id, b, Sepet.takma_yeri(id, garage))
+	var basladi := false
+	player.frozen = false
+	_takma_hedefi(takildi)
+	while takildi.size() < _needed.size():
+		var id := ""
+		if GameState.autotest:
+			for q: String in _needed:
+				if id == "" and not takildi.has(q):
+					id = q
+			var y := Sepet.takma_yeri(id, garage)
+			await _e_bekle("", "", Vector3(y.x * 0.8, 0.05, y.z + 1.25), y)
+		else:
+			await get_tree().process_frame
+			if get_tree().paused:
+				continue
+			if player.focus_id.begins_with("tak:"):
+				id = player.focus_id.trim_prefix("tak:")
+			if id == "" or takildi.has(id):
+				hud.set_prompt("")
+				continue
+			hud.set_prompt(tr("UI_PROMPT8_MOUNT") % tr(PART_KEYS[id]))
+			if not Input.is_action_just_pressed("interact"):
+				continue
+		hud.set_prompt("")
+		takildi[id] = true
+		(kutular[id] as Node).queue_free()
+		if not basladi:
+			basladi = true
+			hud.soz_akisi([["SPK_HIKMET", soz]], {"is": true})
+		await _tak(id)
+		_takma_hedefi(takildi)
+	hud.set_objective("")
+	await _sepet_birak(garage, _bos_zemin(), player.rotation.y + 0.4)
+	await hud.soz_bitsin()
+	if panel_kutu:
+		panel_kutu.collision_layer = 2
+
+
+func _takma_hedefi(takildi: Dictionary) -> void:
+	var ids: Array = []
+	var names := {}
+	for id: String in _needed:
+		ids.append("tak:" + id)
+		names["tak:" + id] = ("✓ " if takildi.has(id) else "") + tr(PART_KEYS[id])
+	hud.set_objective(tr("UI_OBJ8_MOUNT"), null, 0.0, hud.spots(ids, func(q): return takildi.has(str(q).trim_prefix("tak:")), names, 0.0))
+
+
+## Boş sepetin konacağı yer: iki açık noktadan oyuncuya yakın olanı
+func _bos_zemin() -> Vector3:
+	var a := Vector3(2.2, 0.0, -0.25)
+	var b := Vector3(-1.75, 0.0, 0.35)
+	return a if _yatay(player.global_position, a) < _yatay(player.global_position, b) else b
+
+
+func _tak(id: String) -> void:
+	var n := Sepet.parca(_sepet, id)
+	var yer := Sepet.takma_yeri(id, garage)
+	if n == null:
+		Sepet.bitir(id, garage)
+		return
+	_sag_uzan(garage.to_global(yer))
+	n.reparent(garage)
+	Audio.sfx("pick_tap", -12.0, 1.2)
+	await _ucur(n, Sepet.takili(id, garage), garage.to_local(player.camera.to_global(Vector3(0.10, -0.14, -0.52))), 0.55)
+	if id == "tape":
+		# Rulo sütunun çevresinde iki tur döner, sargı arkasında kalır
+		Audio.sfx("tape_rip", -8.0)
+		var t0 := n.transform
+		var m := Sepet.SUTUN_SAG
+		var tw := create_tween()
+		tw.tween_method(func(k: float) -> void:
+			var r := Basis(Vector3.UP, k * TAU * 2.0)
+			n.transform = Transform3D(r * t0.basis, m + r * (t0.origin - m) + Vector3(0, sin(k * TAU) * 0.07, 0)), 0.0, 1.0, 0.8)
+		await tw.finished
+	Sepet.bitir(id, garage)
+	if id == "tape":            # rulo sepete döner
+		n.reparent(_sepet)
+		n.transform = Sepet.yer(id)
+		n.name = "Rulo"
+	elif id == "glass":         # cam çerçevesine oturdu: karton köşeleri çıktı
+		n.queue_free()
+	Audio.sfx("kick_metal", -14.0, 1.6)
+	garage._arc(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), yer + Vector3(0, 0.12, -0.10))
+	garage.machine_light.light_energy = minf(1.5, garage.machine_light.light_energy + 0.25)
+
+
+## Telsizi oyuncu açar; Tolga'dan ses gelir ya da gelmez
+func _telsiz_ac() -> void:
+	var yer := _telsiz.position + Vector3(0, 0.12, 0)
+	var kutu := Props.interactable(garage, "telsiz8", Vector3(0.45, 0.50, 0.50), yer)
+	hud.set_objective(tr("UI_OBJ8_RADIO"), yer, 0.35)
+	await _e_bekle("telsiz8", tr("UI_PROMPT8_RADIO"), Vector3(-2.45, 0.05, -0.1), yer)
+	kutu.queue_free()
+	hud.set_objective("")
+	_sag_uzan(garage.to_global(yer))
+	Audio.sfx("radio_static", -14.0)
+	await _bekle_sn(0.5)
+	await hud.soz_bitsin()           # "Halkalar dönüyor. Panel: 1453" yarıda kesilmez, telsiz cızırdar
+	if GameState.telsiz_bag > 0:
+		var ch6: String = GameState.chapter_outcomes.get(6, "6a.1")
+		await hud.soz_akisi([["SPK_TOLGA", "D8_T_RADIO_B" if ch6.begins_with("6b") else "D8_T_RADIO_A"], ["SPK_HIKMET", "D8_H_G3"]])
+	else:
+		await hud.soz_akisi([["SPK_HIKMET", "D8_H_G3_NO"]])
 
 
 ## Tamir ettiği makineyi Hikmet kendisi çalıştırır: E basılı tutuldukça kol iner, halkalar hızlanır
@@ -931,6 +1514,8 @@ func _ride() -> void:
 			_halka_cekil()
 			await get_tree().process_frame
 		hud.set_objective("")
+		player.frozen = true
+		await hud.soz_bitsin()
 	garage.takildi = false
 	garage.occupied = true        # halkalar Hikmet'in çevresinde yatık döner (Bölüm 1'deki kalkış gibi)
 	player.frozen = true
@@ -971,6 +1556,12 @@ func _take_gun() -> void:
 		hud.set_prompt("")
 		hud.set_objective("")
 		player.frozen = true
+		# Çifte sol sütunun ardındaki duvarda: sütunun soluna, duvarın dibine geçer (sütunun önünden alınca çifte içinden geçiyordu)
+		if not Stage.fast():
+			var adim := create_tween()
+			adim.tween_property(player, "global_position", Vector3(-2.02, player.global_position.y, -1.80), 0.55).set_trans(Tween.TRANS_SINE)
+			Audio.sfx("footstep_stone_1", -14.0)
+			await adim.finished
 	await _don(_wall_gun.to_global(Vector3(0, 0.45, 0)), 0.25)
 	# Hikmet uzanıp duvardan indirir (çifte kendi kendine süzülüyordu); boynundan tutar
 	player.reach_grab(_wall_gun.to_global(Vector3(0, 0.38, 0)))
@@ -981,17 +1572,42 @@ func _take_gun() -> void:
 	await tw.finished
 	player.release_grab()         # çifte elde: uzanan sol el çekilir
 	await _h("D8_H_GUN_2")
-	# Çifte Hikmet'in elinde kalır (siliniyordu), makineye onunla biner; yedek terlik de elde görünür
+	# Çifte Hikmet'in elinde kalır, makineye onunla biner: namlu sol yukarı çapraz, sağ el dipçiğin boynunda, sol el ön kundakta
 	var gt := _wall_gun.global_transform
 	player.hold_model(_wall_gun)
 	_wall_gun.global_transform = gt
-	var tw2 := create_tween()
-	tw2.tween_property(_wall_gun, "position", Vector3(0.22, -0.34, -0.55), 0.4).set_trans(Tween.TRANS_SINE)
-	tw2.parallel().tween_property(_wall_gun, "rotation", Vector3(0.2, 1.4, 0.3), 0.4)
-	player.show_prop("slipper", 2.2)
-	await _h("D8_H_GUN_3")
+	_wall_gun.set_meta("tutus_sap", [Vector3(0, 0.66, 0.035), Vector3.UP])
+	var yon := Vector3(-0.52, 0.76, -0.39).normalized()
+	var ust := Vector3(-0.29, 0.41, 0.87)
+	ust = (ust - yon * ust.dot(yon)).normalized()
+	var b := Basis(yon.cross(ust), yon, ust)
+	var el := Vector3(0.25, -0.29, -0.50)
+	player.iki_tut(el + yon * 0.27, yon, el, yon)
+	await _tasi(_wall_gun, Transform3D(b, el - b * Vector3(0, 0.39, 0.02)), 0.45)
+	await _terlik_al(yon, el)
 	if GameState.autotest:
 		player.global_position = Garage.PLATFORM_POS + Vector3(0, 0.05, 2.0)
+
+
+## Yedek terlik sandalyenin yanında durur: oyuncu eğilip alır, kalkışa dek sol elinde kalır (yoktan belirip siliniyordu)
+func _terlik_al(yon: Vector3, el: Vector3) -> void:
+	var kutu := Props.interactable(garage, "terlik8", Vector3(0.6, 0.45, 0.6), _terlik.position + Vector3(0, 0.12, 0))
+	hud.set_objective(tr("UI_OBJ8_SLIPPERS"), _terlik.position + Vector3(0, 0.1, 0), 0.25)
+	player.frozen = false
+	await _e_bekle("terlik8", tr("UI_PROMPT8_SLIPPERS"), Vector3(-1.75, 0.05, 0.1), _terlik.global_position, _halka_cekil)
+	hud.set_objective("")
+	kutu.queue_free()
+	var gt := _terlik.global_transform
+	player.hold_model(_terlik)
+	_terlik.global_transform = gt
+	_terlik.set_meta("tutus_sap", [Vector3(0, 0.03, 0.10), Vector3(1, 0, 0)])      # iki topuğu birden kavrar
+	player.iki_tut(Vector3(-0.28, -0.26, -0.50), Vector3.RIGHT, el, yon)
+	Audio.sfx("pick_tap", -12.0)
+	# Burunlar yukarı, üstleri oyuncuya
+	_tasi(_terlik, Transform3D(Basis(Vector3.UP, 0.25) * Basis(Vector3.RIGHT, deg_to_rad(74.0)), Vector3(-0.29, -0.17, -0.54)), 0.5)
+	hud.soz_akisi([["SPK_HIKMET", "D8_H_GUN_3"]])
+	if GameState.autotest:
+		await hud.soz_bitsin()
 
 
 ## Makinenin ardındaki çifteye giderken dönen halkalar gözün önünden geçip duvarı kapatıyordu: yaklaşınca diz boyuna iner
@@ -1008,6 +1624,8 @@ func _fail(reason: String) -> void:
 	phase = "checkout"
 	player.frozen = true
 	hud.set_chase("", 0.0)
+	hud.zincir_birak()
+	_saat_yaz()
 	if reason == "caught":
 		# "Beni dükkândan çıkardılar": karartmayla sokağa, minibüsün önüne (kamera içeride kalıyordu)
 		await hud.fade_to(1.0, 0.5)
@@ -1017,7 +1635,7 @@ func _fail(reason: String) -> void:
 		await _say_basket("SPK_HIKMET", "D8_H_FAIL_CAUGHT")
 	else:
 		_clock = END_MIN
-		_update_objective()
+		hud.set_objective("")
 		await Stage.walk_player(player, store.cemil.global_position, 2.2, store.cemil.global_position + Vector3(0, 1.5, 0), 3.0)
 		await _say("SPK_CEMIL", "D8_C_LATE")
 		if machine == "confiscated":
@@ -1036,7 +1654,7 @@ func _fail(reason: String) -> void:
 func _auto() -> void:
 	await get_tree().process_frame
 	player.global_position = Vector3(0, 0.05, -2.0)
-	while phase != "store":
+	while phase != "store" or not _ajan_hazir:
 		await get_tree().process_frame
 	var v := GameState.autotest_variant
 	if v in ["call", "rulefree"]:
@@ -1056,8 +1674,27 @@ func _auto() -> void:
 		await _fail("late")
 		return
 	for id in _needed:
+		if GameState.pace:
+			await _bot_yanina(id)
 		await _pick(id)
 	await _checkout()
+
+
+## Gerçek hızlı test koşusunda bot parçanın önüne geçer (12 m öteden alıyordu)
+func _bot_yanina(id: String) -> void:
+	var n: Node3D = store.part_nodes.get(id)
+	if n == null:
+		return
+	for r: float in [0.95, 1.2, 1.5]:
+		for i in 12:
+			var p := n.global_position + Vector3(0, 0, r).rotated(Vector3.UP, TAU * i / 12.0)
+			p.y = 0.05
+			if not HardwareStore.in_obstacle(p, 0.32) and absf(p.x) < HardwareStore.HALF_W and p.z > HardwareStore.BACK_Z \
+					and not HardwareStore.blocked(p, n.global_position.lerp(p, 0.4)):
+				player.global_position = p
+				player.face(n.global_position)
+				await _bekle_sn(0.6)
+				return
 
 
 # ================================================================ bölüm sonu
@@ -1135,29 +1772,34 @@ func _make_chart() -> Flowchart:
 
 # ================================================================ etkileşim
 
+## Cemil ve telefon: ajanlar yerleşene dek Cemil zaten anlatıyor (istem çıkmaz); parçalar tamamsa hep açık
+func _tezgah_acik() -> bool:
+	return _ajan_hazir or _all_parts()
+
+
 func _on_focus(id: String) -> void:
 	var p := ""
-	if phase == "street" and not _busy and id == "cemil" and not hud.chain_busy():
+	if phase == "street" and not _busy and id == "cemil":
 		p = tr("UI_PROMPT3_TALK") % tr("SPK_CEMIL")
 	elif not _busy and phase == "store":      # tanışmadan önce camın arkasından telefon açılıyor, Cemil'le konuşuluyordu
-		if id == "cemil":
+		if id == "cemil" and _tezgah_acik():
 			p = tr("UI_PROMPT3_TALK") % tr("SPK_CEMIL")
-		elif id == "phone":
+		elif id == "phone" and _tezgah_acik():
 			p = tr("UI_PROMPT8_PHONE")
-		elif id.begins_with("part:"):
+		elif id.begins_with("part:") and _alinabilir(id.trim_prefix("part:")):
 			p = tr("UI_PROMPT5_PICK") % tr(PART_KEYS[id.trim_prefix("part:")])
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
-	if phase == "street" and not _busy and id == "cemil" and not hud.chain_busy():
+	if phase == "street" and not _busy and id == "cemil":
 		_enter_store()
 		return
 	if _busy or phase != "store":
 		return
-	if id == "cemil":
+	if id == "cemil" and _tezgah_acik():
 		_talk_cemil()
-	elif id == "phone":
+	elif id == "phone" and _tezgah_acik():
 		_phone()
 	elif id.begins_with("part:"):
 		_pick(id.trim_prefix("part:"))

@@ -1181,7 +1181,7 @@ static func parca(n: Node3D, id: String) -> Vector3:
 			o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.175, 0.0, 0.104)), [[0.0, 0.0], [0.020, 0.0], [0.018, 0.014], [0.0, 0.016]], Color("26282c"), 14, "parlak")
 			Props.box(n, Vector3(0.016, 0.006, 0.010), Vector3(0.175, 0.042, 0.06), Color("6ff2c8"), Vector3.ZERO, 1.2)
 		"raincoat":      # duvar askısında gri yağmurluk (ajan paltosunun grisi; bejdi)
-			Koridor.kiyafetler(n, [{"yer": Vector3(-0.28, 0.42, 0), "yaw": PI * 0.5, "renk": Color("6a6e76"), "boy": 1.10}])
+			Koridor.kiyafetler(n, [{"yer": Vector3(-0.28, 0.42, 0), "yaw": PI * 0.5, "renk": Color("bcc2cc"), "boy": 1.10}])
 			o.kutu(Transform3D(Basis(), Vector3(-0.41, 0.50, 0)), Vector3(0.030, 0.10, 0.60), 0.008, Color("6e4426"))
 			o.boru(Vector3(-0.41, 0.50, 0), Vector3(-0.26, 0.505, 0), 0.008, cel, "parlak", 7)
 			_sabit(n, o)      # askı tahtası duvarda kalır

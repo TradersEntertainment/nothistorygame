@@ -10732,3 +10732,6 @@ UI_OBJ36_KUSAN,Yere saplı kılıcı ve kalkanı al: dışarısı düşman,Take 
 UI_PROMPT36_KUSAN,E: Kılıcı ve kalkanı al,E: Take the sword and shield
 UI_PROMPT36_KUSAN_PAD,X: Kılıcı ve kalkanı al,X: Take the sword and shield
 UI_OBJ36_BASA,Köprünün başında Giustiniani'ye katıl,Join Giustiniani at the head of the bridge
+UI_PROMPT42_ERKEN,"Erken: tırmanan ortaya gelsin. E'yi bırak, sonra yeniden bas","Too early: let him reach the middle. Release E, then press again"
+UI_PROMPT42_ERKEN_PAD,"Erken: tırmanan ortaya gelsin. X'i bırak, sonra yeniden bas","Too early: let him reach the middle. Release X, then press again"
+UI_CH9_WAIT_GATE3,Kapıda kal: huzur için sıra iste,Stay at the gate: ask for a turn before the Sultan
