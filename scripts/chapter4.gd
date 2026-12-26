@@ -623,7 +623,8 @@ func _hand_over(item: String) -> void:
 			await _wait(0.3)
 			await _uzanir(g)
 			if item == "chickpeas":
-				await _agza(g)
+				g.emote("eat")
+				await _wait(0.8)
 			else:
 				g.emote("sniff")
 			await _wait(0.5)
@@ -636,14 +637,6 @@ func _uzanir(g: Soldier) -> void:
 	if g and g.rig:
 		var elde: bool = player.hand != null and player.hand.is_visible_in_tree()
 		await Stage.reach(g, player.hand.global_position if elde else Stage.player_arm(player), 0.5)
-
-
-## Aldığını ağzına götürür: el dudağa varır (genel yeme hareketinde yumruk çenenin yanında, havada kalıyordu)
-func _agza(g: Soldier) -> void:
-	if Stage.fast() or g == null or g.rig == null or g.rig.head == null:
-		return
-	var a: Array = g.rig._agiz_yeri()
-	await Stage.reach(g, (a[0] as Vector3) + (a[1] as Vector3) * 0.05 - Vector3(0, 0.03, 0), 0.45)
 
 
 ## Küp ikizlerin arasında gidip gelir ("Sen çevir." "Hayır, sen." "Ver bana."), sonunda Hüseyin'de kalır
@@ -722,7 +715,7 @@ func _huseyin_de_yer() -> void:
 	player.hand_gesture("pour")
 	await _uzanir(camp.huseyin)
 	if is_instance_valid(camp) and is_instance_valid(camp.huseyin):
-		await _agza(camp.huseyin)
+		camp.huseyin.emote("eat")
 
 
 func _guards_defeated(item: String) -> void:
