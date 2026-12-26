@@ -3706,7 +3706,9 @@ func _focus_speaker(speaker_key: String) -> void:
 	if not (pl is Player):
 		return
 	var p := pl as Player
-	if not p.frozen or p.camera == null or not p.camera.current or p.has_meta("bakis_tut"):      # bölüm bakışı bir şeyde tutuyor (3: telsiz)
+	# bakis_tut: bölüm bakışı bir şeyde tutuyor (3: telsiz). konusurken_is: el işi sürüyor, konuşan arkadaysa baş işten kalkmaz
+	# (28o: kazık çakan oyuncu "Kâtip!" deyince geriye dönüyor, tokmak boşa sallanıyordu)
+	if not p.frozen or p.camera == null or not p.camera.current or p.has_meta("bakis_tut") or konusurken_is:
 		return
 	if _SPEAKER_STYLE.get(speaker_key, "") == p.hand_style:
 		return

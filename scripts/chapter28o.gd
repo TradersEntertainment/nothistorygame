@@ -1562,7 +1562,12 @@ func _setup_gun_crew() -> void:
 	gun_crew.yaw_limit = 6.0
 	# Nişana geçerken siperlik halatlarla kalkar: oyuncu hedefini (suru) görür. Eskiden yalnız ateşten hemen önce
 	# kalkıyordu; nişan alırken önü kapalıydı.
-	gun_crew.on_aim = func(): walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02)
+	gun_crew.on_aim = func():
+		walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02)
+		# Topçular nişancının önünden çekilir (biri namlunun arkasını, biri surdaki hedefi kapatıyordu)
+		for i in 2:
+			if i < _topcular.size() and not GameState.autotest:
+				Stage.walk_on_ground(_topcular[i], gun.to_global([Vector3(-6.6, 0, 5.2), Vector3(2.9, 0, 7.4)][i]), _gyf, 2.6, gun.to_global(Vector3(0, 0, -4)))
 	gun_crew.before_fire = func():
 		if gun_crew.master_aims:      # nişanı Urban alıyorsa siperlik daha kapalı
 			await get_tree().create_timer(walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02), false).timeout
@@ -1570,7 +1575,7 @@ func _setup_gun_crew() -> void:
 		for i in _topcular.size():
 			var k := _topcular[i]
 			k.drop_tools()
-			Stage.walk_on_ground(k, gun.to_global([Vector3(-5.6, 0, 6.6), Vector3(-1.6, 0, 9.4), Vector3(5.6, 0, 7.2)][i]), _gyf, 3.0, gun.to_global(Vector3(0, 0, -4)))
+			Stage.walk_on_ground(k, gun.to_global([Vector3(-7.0, 0, 6.8), Vector3(3.6, 0, 9.0), Vector3(5.6, 0, 7.2)][i]), _gyf, 3.0, gun.to_global(Vector3(0, 0, -4)))
 	# Parlama ve duman topun sesiyle aynı anda (fitil yanmadan önce parlıyordu)
 	gun_crew.on_blast = func():
 		walls.fire_flash()
