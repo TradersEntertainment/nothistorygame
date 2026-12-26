@@ -5,6 +5,7 @@ extends Control
 ##   main  : continue, new, load(slot), chapter(n), quit
 ##   pause : resume, chapter(n), load(slot), main_menu, quit
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal picked(action: String, arg: int)
 
 const C_CREAM := Color("f2e6c9")
@@ -383,7 +384,7 @@ static func chapter_title(n: int, scene := "") -> String:
 			var out := t.substr(0, 1)
 			for i in range(1, t.length()):
 				var prev: String = t[i - 1]
-				out += t[i] if (prev.is_valid_int() or prev == "-") else Siege.lower(t[i])
+				out += t[i] if (prev.is_valid_int() or prev == "-") else BolumSirasi.lower(t[i])
 			return out
 	return GameState.display_no(n)
 
@@ -443,9 +444,13 @@ func show_root() -> void:
 		var yer := chapter_title(GameState.current_chapter, _scene_of(GameState.run_data(), GameState.current_chapter))
 		if kayitsiz == "arena":
 			yer = tr("UI_ARENA_TITLE_" + str(GameState.flags.get("arena_side", "B")))
-		elif kayitsiz != "":
+		elif kayitsiz != "" and get_tree().current_scene.has_meta("baslik"):      # Kum Havuzu'ndan yapılan bölüm kendi adını yazar
+			yer = tr(str(get_tree().current_scene.get_meta("baslik")))
+		elif kayitsiz == "chapter0":
 			yer = tr("UI_CH0_PLACE").get_slice("\n", 0)
-		_label(yer + "   ·   " + _time_text(GameState.play_time), 16, C_DIM)
+		elif kayitsiz != "":
+			yer = ""
+		_label((yer + "   ·   " if yer != "" else "") + _time_text(GameState.play_time), 16, C_DIM)
 		_spacer(2)
 		first_btn = _box.get_child_count()
 		_button(tr("UI_MENU_RESUME"), func(): picked.emit("resume", 0))
@@ -467,7 +472,7 @@ func show_root() -> void:
 			_button(tr("UI_MENU_RESTART"), func():
 				_confirm(tr("UI_MENU_RESTART_CONFIRM"), func(): picked.emit("restart", 0)))
 		_button(tr("UI_MENU_CHAPTERS"), func(): show_chapters(GameState.run_data()), GameState.current_chapter > 1)
-		if kayitsiz != "arena":      # Sonsuz Kuşatma hikâye değildir: yuvaya boş koşu yazılıyordu
+		if kayitsiz in ["", "chapter0"]:      # Sonsuz Kuşatma ve Kum Havuzu bölümü hikâye değildir: yuvaya boş koşu yazılıyordu
 			_button(tr("UI_MENU_SAVE"), func(): show_slots(true), not GameState._saving_disabled())
 		_button(tr("UI_MENU_LOAD"), func(): show_slots(false), _any_slot())
 		_button(tr("UI_MENU_QUESTS") + "   ·   %d/%d" % [Quests.done_count(), Quests.LIST.size()], show_quests)
@@ -634,8 +639,8 @@ func show_sonuc() -> void:
 	if hud != null and (GameState.flags.get("dossier", {}) as Dictionary).has(str(no)):
 		var masa := Control.new()      # kâğıt hafif eğik durur: kap içinde eğim sıfırlanıyor
 		col.add_child(masa)
-		var kagit := Siege.kagit(hud, no)
-		var damga := Siege.damga(hud)
+		var kagit := BolumSirasi.kagit(hud, no)
+		var damga := BolumSirasi.damga(hud)
 		masa.add_child(kagit)
 		masa.add_child(damga)
 		kagit.reset_size()
@@ -644,7 +649,7 @@ func show_sonuc() -> void:
 		kagit.position = Vector2((en - 14.0 - kagit.size.x) * 0.5, 17.0)
 		kagit.rotation = -0.012
 		damga.reset_size()
-		Siege.damga_koy(damga, kagit)
+		BolumSirasi.damga_koy(damga, kagit)
 		damga.modulate.a = 0.9
 	var sema: Flowchart = yol.saklanan_sema()
 	if sema != null:
@@ -689,9 +694,9 @@ func show_chapters(data: Dictionary) -> void:
 		if n == 8 and GameState.INTERLUDE_8Y in reached:
 			list.append(GameState.INTERLUDE_8Y)
 		if n == 12:
-			if Siege.BUREAU in reached:
-				list.append(Siege.BUREAU)
-			for m: int in Siege.ORDER:
+			if BolumSirasi.BUREAU in reached:
+				list.append(BolumSirasi.BUREAU)
+			for m: int in BolumSirasi.ORDER:
 				if m in reached:
 					list.append(m)
 	for n in list:
@@ -705,7 +710,7 @@ func show_chapters(data: Dictionary) -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		var path := "res://assets/art/covers/%s.jpg" % COVERS.get(n, "")
 		var own := "res://assets/art/covers/ch%s.jpg" % _scene_of(data, n).get_file().get_basename().trim_prefix("chapter")
-		if n != Siege.BUREAU and _scene_of(data, n) != "" and ResourceLoader.exists(own):
+		if n != BolumSirasi.BUREAU and _scene_of(data, n) != "" and ResourceLoader.exists(own):
 			path = own
 		if open and ResourceLoader.exists(path):
 			pic.texture = load(path)
@@ -718,7 +723,7 @@ func show_chapters(data: Dictionary) -> void:
 			pic.texture = ph
 		card.add_child(pic)
 		var title := chapter_title(n, _scene_of(data, n))
-		var sn := Siege.number_of(n, taraf)
+		var sn := BolumSirasi.number_of(n, taraf)
 		var b := _button(("%s  " % (str(sn) if sn > 0 else GameState.display_no(n))) + (title.get_slice(" (", 0) if open else "· · ·"), func():
 			_confirm(tr("UI_MENU_REWIND_CONFIRM") % title, func(): picked.emit("chapter", n)), open, card, 14)
 		b.custom_minimum_size = Vector2(200, 0)

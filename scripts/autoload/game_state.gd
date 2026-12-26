@@ -2,6 +2,7 @@ extends Node
 ## Oyun genelinde kalıcı durum: bayraklar, göstergeler, bölüm sonuçları,
 ## oyunlar arası meta kayıt (akış şeması için) ve girdi haritası.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const META_PATH := "user://meta.cfg"
 const AUTO_PATH := "user://save_auto.dat"
 const SLOT_PATH := "user://save_%d.dat"
@@ -884,14 +885,14 @@ const INTERLUDE_8Y := 80
 
 
 static func display_no(ch: int) -> String:
-	if ch == Siege.BUREAU:
+	if ch == BolumSirasi.BUREAU:
 		return "B"          # Büro önsözü: numarası yok (bölüm listesinde 12 ile kuşatma arasında)
 	if ch == INTERLUDE_8Y:
 		return "A"          # Ara Bölüm "Beyaz Havlu": numarası yok (bölüm listesinde 8 ile 9 arasında)
-	var sn := Siege.number_of(ch)
+	var sn := BolumSirasi.number_of(ch)
 	if sn > 0:
 		return str(sn)
-	if ch in Siege.ORDER:
+	if ch in BolumSirasi.ORDER:
 		return "—"          # bu tarafta oynanmayan kuşatma bölümü
 	var n: int = DISPLAY_NO.get(ch, ch)
 	return "G" if n < 0 else str(n)
@@ -913,7 +914,7 @@ static func display_outcome(id: String) -> String:
 		return id
 	var no := display_no(int(digits))
 	if no == "—" and head.ends_with("O"):      # Osmanlı bölümü, kayıt öbür tarafta (bölüm listesinden açıldı): kendi tarafının numarası
-		no = str(Siege.number_of(int(digits), "O"))
+		no = str(BolumSirasi.number_of(int(digits), "O"))
 	return no + head.substr(digits.length()) + id.substr(dot)
 
 
@@ -932,12 +933,12 @@ static func fill_outcomes(text: String) -> String:
 
 
 static func play_order(ch: int) -> float:
-	if ch == Siege.BUREAU:
+	if ch == BolumSirasi.BUREAU:
 		return 12.49          # Büro önsözü: Bölüm 12'den sonra, kuşatmanın ilk sayfasından önce
 	if ch == INTERLUDE_8Y:
 		return 8.5            # Ara Bölüm "Beyaz Havlu" (yalnız Bizans yolu): Bölüm 8'den sonra, 9'dan önce
-	if ch in Siege.ORDER:
-		return 12.5 + Siege.ORDER.find(ch) * 0.01
+	if ch in BolumSirasi.ORDER:
+		return 12.5 + BolumSirasi.ORDER.find(ch) * 0.01
 	if ch == 16:
 		return 13.5           # Gizli Bölüm 16 (Gıdak): 13'ten sonra, 14'ten önce (oynanış sırası 13 → 16 → 14 → 15)
 	return float(ch)
@@ -1180,7 +1181,7 @@ func _sonraki_yaz(path: String) -> void:
 		return
 	_sonraki = {"path": path, "flags": flags.duplicate(true), "telsiz_bag": telsiz_bag, "paradox": paradox,
 		"bag": bag.duplicate(), "outcomes": chapter_outcomes.duplicate(),
-		"chapter": Siege.BUREAU if path == Siege.PROLOGUE and not flags.get("siege_bureau_done", false) else ad.to_int()}
+		"chapter": BolumSirasi.BUREAU if path == BolumSirasi.PROLOGUE and not flags.get("siege_bureau_done", false) else ad.to_int()}
 	if not deneme_kosusu:             # deneme koşusu yalnız yuvaya elle kaydedilir
 		_write(AUTO_PATH, run_data())
 
@@ -1224,12 +1225,12 @@ func change_scene(path: String, jump := true) -> void:
 	yol_gd().degisiyor(path)
 	pending_jump = {}
 	if jump:
-		var from := Siege.jump_from_label()
-		var to := Siege.jump_label(path)
+		var from := BolumSirasi.jump_from_label()
+		var to := BolumSirasi.jump_label(path)
 		if from != "" and to != "" and from != to:
-			var back: bool = flags.get("siege_done", false) and path == Siege.return_path()
+			var back: bool = flags.get("siege_done", false) and path == BolumSirasi.return_path()
 			# Tutuklu (11.1) ayrıldığı ana değil Büro'nun Bekleme Salonu'na döner: "Sizi alıyorum" (Siege.jump_label)
-			var donus := "UI_JUMP_CAP_IN" if Siege.tutuklu() else "UI_JUMP_CAP_RETURN"
+			var donus := "UI_JUMP_CAP_IN" if BolumSirasi.tutuklu() else "UI_JUMP_CAP_RETURN"
 			pending_jump = {"from": from, "to": to, "caption": TranslationServer.translate(
 				donus if back else "UI_JUMP_CAP_%d" % (1 + absi(hash(path)) % 4))}
 	# Sahne değişince bayrak kendiliğinden iner (yeni sahnede Hud yoksa da: yoksa sonraki her değişim yutulurdu)
@@ -1521,7 +1522,7 @@ func prepare_load(data: Dictionary, chapter := -1) -> String:
 		return "res://scenes/chapter1.tscn"
 	var path: String = _snapshots[chapter].get("scene", "")
 	if path == "":
-		path = Siege.PROLOGUE if chapter == Siege.BUREAU else "res://scenes/chapter%d.tscn" % chapter
+		path = BolumSirasi.PROLOGUE if chapter == BolumSirasi.BUREAU else "res://scenes/chapter%d.tscn" % chapter
 	if not ResourceLoader.exists(path):
 		# Eski kayıt, adı değişmiş ya da kaldırılmış bir sahneyi gösteriyor: bölümün kendi sahnesine, o da yoksa başa dön
 		path = "res://scenes/chapter%d.tscn" % chapter
@@ -1544,11 +1545,14 @@ func hedef_adimi() -> String:
 	return str(review_goal.get("step", "")) if play_order(current_chapter) <= play_order(int(review_goal.get("ch", 0))) else ""
 
 
-## Hikâye kaydı tutmayan sahneler: açılıştaki gedik (Bölüm 0) ve Sonsuz Kuşatma. current_chapter orada 1'dir.
+## Hikâye kaydı tutmayan sahneler: açılıştaki gedik (Bölüm 0), Sonsuz Kuşatma ve Kum Havuzu'ndan yapılan bölümler. current_chapter orada 1'dir.
 func kayitsiz_sahne() -> String:
 	var sc := get_tree().current_scene
 	var ad := sc.scene_file_path.get_file().get_basename() if sc else ""
-	return ad if ad in ["arena", "chapter0"] else ""
+	if ad in ["arena", "chapter0"]:
+		return ad
+	# Kum Havuzu'ndan yapılan bölüm (scripts/kum/bolum.gd "kayitsiz" metasını koyar)
+	return (ad if ad != "" else "kum") if sc != null and sc.has_meta("kayitsiz") else ""
 
 
 ## Duraklatma menüsündeki "Bölümün başına dön". Kayıtsız sahne kendi başından açılır: rewind_to(1) garajı açıyor,
