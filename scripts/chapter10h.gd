@@ -119,9 +119,14 @@ func _wait(sec: float) -> void:
 # ================================================================ sahne
 
 func _build() -> void:
+	if BizansIc.salon_var():      # huzurda salon nöbetçisiz değil; sütunların önünde, yol açık
+		for k in 4:
+			Garrison.man(self, city.ic_global(HALL) + Vector3([4.35, 9.9][k / 2], 0, [-3.75, 3.75][k % 2]), (0.0 if k % 2 == 0 else PI) + 0.08 * sin(k * 2.3), 260 + k,
+				["spear_shield", "spear"][(k + k / 2) % 2], "", ["biz_muhafiz2", "biz_muhafiz", "biz_mizrakci", "biz_muhafiz2"][k])
 	# Heyet: Lütfi, elçi, beyaz bayrak
 	lutfi = Person.new({"face": "lutfi", "coat": Color("3a6b3a"), "pants": Color("2a3a2a"), "hat": "turban", "mustache": true, "beard": true,
 		"hair": Color("3a2a1e"), "robe": Color("3a6b3a")})
+	lutfi.set_meta("eller_onde", "iki")
 	add_child(lutfi)
 	envoy = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "beard": true, "mustache": true,
 		"hair": Color("5a5a5a"), "robe": Color("a8804a"), "skin": Color("d9a07a")})
@@ -131,6 +136,7 @@ func _build() -> void:
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
+	theodoros.set_meta("eller_onde", "iki")
 	add_child(theodoros)
 	theodoros.visible = false      # sarayda bekler (bölüm açılırken surun önündeki çayırda tek başına dikiliyordu)
 	# Gedik: Urban'ın toplarının surda açtığı yarık. Savunucular her gece tahta, fıçı ve toprakla kapatır.
@@ -357,6 +363,31 @@ static func _ucgen(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Col
 		st.add_vertex(p)
 
 
+var _bayrak: Node3D      # kapının yanında duvara yaslı duran beyaz bayrak
+
+## Huzura bayrakla girilmez: elçi beyaz bayrağı kapının yanında duvara yaslar, çıkınca alır
+func _elci_bayrak(elde: bool) -> void:
+	if not BizansIc.salon_var() or elde == (_bayrak == null):
+		return
+	if elde:
+		_bayrak.queue_free()
+		_bayrak = null
+		envoy.remove_meta("eller_onde")
+		envoy.equip("flag", Color("f4f1ea"))
+		return
+	envoy.unequip("Asa")
+	envoy.remove_meta("armed")
+	envoy.set_meta("eller_onde", "iki")
+	_bayrak = Node3D.new()
+	add_child(_bayrak)
+	_bayrak.global_position = city.ic_global(HALL) + Vector3(11.98, 0, 3.15)
+	_bayrak.rotation_degrees.z = 10.0
+	Props.cyl(_bayrak, 0.019, 2.45, Vector3(0, 1.225, 0), Color("5a4028"), Vector3.ZERO, 9, 0.016)
+	Props.ball(_bayrak, 0.036, Vector3(0, 2.46, 0), Color("c9a24a"), Vector3(1, 1.15, 1), 10)
+	load("res://scripts/world/ist/kumas.gd").bayrak(_bayrak, Vector3(0, 2.38, 0), Vector3(0.3, 0, 1.0), 0.8, 0.56, Color("f4f1ea"), [], 8, "Sancak", 0.0, false, true)
+	Props.strip_outlines(_bayrak)
+
+
 ## KARAR 12: taht salonunun kapısı (doğu yüzü x 11,5): Tolga sokakta, eksende; Lütfi ile elçi kapının iki yanına yakın, yol açık
 func _place_doorstep() -> void:
 	var c := city.ic_global(HALL)
@@ -364,6 +395,7 @@ func _place_doorstep() -> void:
 	player.face(c + Vector3(6.0, 1.9, 0.0))
 	lutfi.global_position = c + Vector3(14.3, 0, -0.95)
 	envoy.global_position = c + Vector3(13.6, 0, 1.15)
+	_elci_bayrak(false)
 	for p: Person in [lutfi, envoy]:
 		p.look_target = player
 
@@ -379,6 +411,7 @@ func _place_audience(isinla := true) -> void:
 		return
 	lutfi.global_position = c + Vector3(1.4, 0, -1.1)
 	envoy.global_position = c + Vector3(1.4, 0, 1.1)
+	_elci_bayrak(false)
 	_heyet_doner()
 	player.global_position = c + Vector3(4.4, 0.05, 0.0)
 	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
@@ -473,7 +506,12 @@ func _run() -> void:
 			player.frozen = true
 			hud.set_objective("")
 			hud.set_prompt("")
-		# Kaftan Lütfi'nin elinden Tolga'ya geçer ve giyilir (bir anda üstünde beliriyordu)
+		# Kaftan Lütfi'nin elinden Tolga'ya geçer ve giyilir (bir anda üstünde beliriyordu). İkisi yüz yüze, kol boyunda: Tolga'nın
+		# kolları iki metre ötedeki Lütfi'ye boru gibi uzanıyordu
+		if not Handover.instant():
+			Stage.oyuncu_don(player, lutfi.global_position + Vector3(0, 1.15, 0), 0.35)
+			await Stage.approach(lutfi, player.global_position, 1.05, 1.7)
+			await Stage.oyuncu_don(player, lutfi.global_position + Vector3(0, 1.15, 0), 0.3)
 		await Handover.take_from(self, player, lutfi, Handover.kaftan_model(), "kaftan", 0.4)
 		GameState.flags["has_kaftan"] = true
 		if not Handover.instant():
@@ -824,7 +862,9 @@ func _private() -> void:
 			p.look_target = null
 			p.talking = false
 			# Kapının dışında, arkaları salona dönük beklerler (kapıda yok oluyorlardı)
-			Walker.go(p, city.ic_global(HALL) + Vector3(SALON_ON + 4.2, 0, -2.0 if p == lutfi else 2.0), 1.7)
+			var yr := Walker.go(p, city.ic_global(HALL) + Vector3(SALON_ON + 4.2, 0, -2.0 if p == lutfi else 2.0), 1.7)
+			if p == envoy:
+				yr.arrived.connect(_elci_bayrak.bind(true))
 	else:
 		lutfi.leave(player.global_position, 6.0, 2.5, true)
 		envoy.leave(player.global_position, 6.0, 2.5, true)
@@ -1274,9 +1314,11 @@ func _task(id: String) -> void:
 				Props.box(flag, Vector3(0.32, 0.22, 0.004), Vector3(0.17, 0.62, 0), Color("f4f1ea"))
 				EsyaModel.k38_el(flag, "beyaz_bayrak")
 				Props.strip_outlines(flag)
+				# Sağ yumruk gönderi sarar (SagTut): direk bileğin arkasından geçiyor, el boşta açık duruyordu
+				flag.set_meta("tutus_sap", [Vector3(0, 0.09, 0), Vector3.UP])
 				player.hold_model(flag)
-				flag.position = Vector3(0.2, -0.35, -0.55)
-				flag.rotation = Vector3(0.15, 0, -0.2)
+				flag.position = Vector3(0.13, -0.34, -0.47)
+				flag.rotation = Vector3(0.12, 0.2, -0.13)
 				Audio.sfx("cloth", -10.0, 0.9)
 			# Nihat'la henüz tanışmadı (yüz yüze ilk karşılaşma Bölüm 11'de): adını bilmez
 			await _t("D10H_T_EXIT_2B" if _done.size() == 2 else "D10H_T_EXIT_%d" % mini(_done.size(), 3))
@@ -1321,6 +1363,7 @@ func _leave() -> void:
 	elif BizansIc.salon_var() and city.saray_kok != null:
 		var yol: Array = [Vector3(-8.6, 0, -16.9), Vector3(-5.0, 0, -17.9), Vector3(-3.3, 0, -16.4), Vector3(-3.1, 0, -13.0), Vector3(-0.6, 0, -11.0),
 			Vector3(-0.4, 0, -1.0)]
+		_elci_bayrak(true)
 		for i in 2:
 			var p: Person = [lutfi, envoy][i]
 			p.look_target = null

@@ -49,6 +49,8 @@ var focus_id := ""
 ## Bakmadan etkileşim: bölüm her karede verir (ör. 22o: sepet elde, hendeğin kıyısındaysa "drop"). Boş değilse
 ## nişangâhın gösterdiği nesnenin yerine geçer; E bu kimliği gönderir.
 var zone_focus := ""
+## At üstünde (binek.gd): hiçbir şeye odaklanılmaz, E yalnız attan indirir (devrilmiş araba atın sırtından kaldırılıyordu)
+var odak_kapali := false
 var camera: Camera3D
 var _ray: RayCast3D
 var _bob := 0.0
@@ -1300,20 +1302,109 @@ func _animate_hands(delta: float, horiz: float) -> void:
 		var k := clampf(_flail_t * 3.0, 0.0, 1.0)
 		pos += Vector3(-0.04, 0.15 + sin(_hand_t * 19.0) * 0.03, 0.04) * k
 		rot += Vector3(35.0 + sin(_hand_t * 17.0) * 18.0, 0.0, sin(_hand_t * 13.0) * 20.0) * k
-	if hand_tuck or _tuck_n > 0:
+	if hand_tuck or _tuck_n > 0 or _sag_bos():
 		# Boş el kadrajdan iner (top başında: eşya cepte, el boşta "bant tutar" pozunda havada açık kalıyordu)
 		pos += Vector3(0.06, -0.55, 0.12)
 		rot.x -= 35.0
 	elif is_instance_valid(tarayici):
 		pos += tarayici.el_yeri         # Nihat: tarayıcının işi yoksa cepte, tararken göz hizasında
 		rot += tarayici.el_donus
+	var sag := _sag_tutar()
+	if sag != _sag_kip or (sag != "" and _sag_esya != _prop_item):
+		_sag_gec(sag)
 	if _both_r != Vector3.INF:
 		_hold_both_tick(delta)          # iki el nesnede (hold_both): sağ el de noktasında
+	elif sag != "":
+		_sag_tik(delta)                 # gösterilen eşya sağ elin parmaklarında
 	elif hand and hand.visible and _hand_shown and not (_hand_tween and _hand_tween.is_running()):
 		var w := clampf(delta * 12.0, 0.0, 1.0)
 		hand.position = hand.position.lerp(pos, w)
 		hand.rotation_degrees = hand.rotation_degrees.lerp(rot, w)
 	_animate_free_hand(delta, spd)
+
+
+## Gösterilen eşya (show_prop, hold_model) sağ elde durur: tutuşlar scripts/player/sag_tut.gd'de. El eşyayı izler; eşya gidince
+## önceki tutuşuna döner. Sol el yalnız geniş yaprakta (açık kitap) ve sağ el tutamıyorsa (tarayıcı, iki el işte) gelir
+const SagTut := preload("res://scripts/player/sag_tut.gd")
+var _sag_kip := ""
+var _sag_esya: Node3D
+var _sag_onceki := ""      # elin önceki tutuşu
+var _sag_t := 0.0
+var _sag_acti := false     # gizli el (eli bilerek boş) yalnız bu eşya için çıktı
+var _sag_kol := ""
+var _jest: Tween           # süren el hareketi (hand_gesture): eşya gelince kesilebilir
+
+
+func _tarayici_elde() -> bool:
+	return is_instance_valid(_scanner) and _scanner.is_visible_in_tree()
+
+
+func _sag_tutar() -> String:
+	if rig == null or rig.palm == null or hand == null or _both_r != Vector3.INF or hand_tuck or _tuck_n > 0 or _ver_poz != "" \
+			or not is_instance_valid(_prop_item) or not _prop_item.is_inside_tree() or _prop_item.get_parent() != camera or not _prop_item.visible \
+			or _prop_item.is_queued_for_deletion() or ladder != null or floating or _balance != INF or is_down or _flail_t > 0.0 \
+			or (traversal != null and traversal.state != "") or (_cam != null and _cam.visible) or _tarayici_elde():
+		return ""
+	return SagTut.kip(_prop_item)
+
+
+## Eşyayı sol el tutuyor, sağ elin eşyası cepte: boş sağ el kadrajdan iner (eşyanın yanında açık pençe gibi duruyordu)
+func _sag_bos() -> bool:
+	return _stow_n > 0 and is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _prop_item.get_parent() == camera \
+		and _prop_item.visible and not _tarayici_elde()
+
+
+func _sag_gec(yeni: String) -> void:
+	if _sag_kip != "" and rig != null and rig.palm != null and rig.grip == _sag_poz(_sag_kip, _sag_esya):
+		rig.pose(_sag_onceki if _sag_onceki != "" else "open")
+	if yeni == "":
+		if _sag_acti and not _hand_shown and hand != null:
+			hand.visible = false
+		_sag_acti = false
+	_sag_kip = yeni
+	_sag_esya = _prop_item if yeni != "" else null
+	_sag_t = 0.0
+	if yeni != "":
+		_sag_onceki = rig.grip
+		if not hand.visible:
+			hand.visible = true
+			_sag_acti = true
+			hand.position = _hand_base + Vector3(0, -0.4, 0)
+
+
+func _sag_poz(k: String, it) -> String:
+	if k == "kavra":
+		return String(it.get_meta("tur", "")) if is_instance_valid(it) else ""
+	return "tut_" + k
+
+
+func _sag_tik(delta: float) -> void:
+	if _hand_tween and _hand_tween.is_running():
+		if _hand_tween != _jest:
+			return      # eşya değişiyor (select_item) ya da el çıkıyor: bitsin
+		_hand_tween.kill()
+	var g := _sag_poz(_sag_kip, _sag_esya)
+	if rig.grip != g or _sag_kol != rig.kol:
+		if rig.grip != g:
+			_sag_onceki = rig.grip
+		_sag_kol = rig.kol
+		if _sag_kip != "kavra":
+			rig.ozel[g] = SagTut.poz(rig.kol, _sag_kip)
+		rig.pose(g)
+	_sag_t += delta
+	var w := clampf(_sag_t / 0.24, 0.12, 1.0)      # el eşyaya yetişir, sonra onunla gider
+	if _sag_kip == "kavra":
+		var h := _sag_esya.transform * (SagTut.zincir(rig, g) * Transform3D(Basis.from_scale(Vector3.ONE * float(rig.tutus(g)["s"])), Vector3.ZERO).affine_inverse()).affine_inverse()
+		hand.position = hand.position.lerp(h.origin, w)
+		hand.quaternion = hand.quaternion.slerp(h.basis.get_rotation_quaternion(), w)
+		return
+	var y: Array = SagTut.yer(rig.kol, _sag_esya, _sag_kip)
+	if y.is_empty():
+		return
+	var h2: Transform3D = y[0]
+	hand.position = hand.position.lerp(h2.origin, w)
+	hand.quaternion = hand.quaternion.slerp(h2.basis.get_rotation_quaternion(), w)
+	rig.palm.quaternion = rig.palm.quaternion.slerp(y[1], w)
 
 
 ## Sol kol omuzdan (ekranın sol altının dışı) ele doğru uzanır: el nereye giderse kolluk omuza bakar (eskiden kolun
@@ -1330,7 +1421,8 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 	if free_hand == null:
 		return
 	_sleeve_t = maxf(0.0, _sleeve_t - delta)
-	var holding := is_instance_valid(_prop_item) and _prop_item.is_inside_tree()
+	var holding := is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _both_r == Vector3.INF \
+			and (_sag_kip == "" or String(_prop_item.get_meta("tur", "")) in SagTut.IKI)
 	# Tespit makinesi elde: sol el gövdesinden tutar (makine kameraya asılı duruyordu)
 	var cam_held := is_instance_valid(_cam) and _cam.visible and _cam.get_parent() == camera and not _cam_pocket
 	var hk := his.hava() if his else 0.0
@@ -1608,6 +1700,23 @@ func hold_model(model: Node3D) -> void:
 	_prop_item = model
 	_stow(true)
 	model.tree_exiting.connect(_stow.bind(false), CONNECT_ONE_SHOT)
+	_tepsi_tut.call_deferred(model)
+
+
+## Geniş ve yatık yük (tepsi): iki avuç altında, yan kenarlarında (sol el köşesinden tutuyor, sağ el boşta açık duruyordu)
+func _tepsi_tut(m: Node3D) -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	if not is_instance_valid(m) or m != _prop_item or m.get_parent() != camera or _both_r != Vector3.INF or free_hold != Vector3.INF \
+			or m.has_meta("tutus_sap") or m.has_meta("tutus") or m.has_meta("kutu") or _tarayici_elde():
+		return
+	var b := _yerel_kutu(m)
+	if b.size.x < 0.3 or b.size.z < 0.24 or b.size.y > 0.22 or b.size.y > b.size.x * 0.5:
+		return
+	var c := b.get_center()
+	var yan := b.size.x * 0.5 * 0.82
+	avuclarla(Vector3(c.x - yan, b.position.y - 0.035, c.z + 0.04), Vector3(c.x + yan, b.position.y - 0.035, c.z + 0.04), m)
 
 
 ## Bir el aynı anda iki şey tutmaz: kâğıt, form, mektup gösterilirken (show_prop, hold_model) eldeki eşya ve kumanda
@@ -1798,9 +1907,10 @@ func cakmak_yak(sn := 2.5, isik := true) -> void:
 	var yer := Vector3(0, 0.15, 0)
 	var k := 1.0
 	if m == null and is_instance_valid(_prop_item) and String(_prop_item.get_meta("tur", "")) == "lighter":
-		m = _prop_item            # gösterilen eşya küçük ölçekte
-		yer = Vector3(0, 0.0275, 0)
-		k = 0.45
+		m = _prop_item.get_meta("model", _prop_item)            # gösterilen eşya küçük ölçekte
+		if m == _prop_item:
+			yer = Vector3(0, 0.0275, 0)
+			k = 0.45
 	if m == null:
 		return
 	var yanan: Array[Node] = [Flame.tongue(m, yer, 0.07 * k, 0.17 * k, 2.0)]
@@ -2091,6 +2201,9 @@ func _update_focus() -> void:
 		var h := get_tree().get_first_node_in_group("hud") as Hud
 		if h and h.yabanci_susar():
 			id = ""
+	if odak_kapali:
+		id = ""
+		_odak_g = null
 	if id != focus_id:
 		focus_id = id
 		focus_changed.emit(id)
@@ -2726,8 +2839,11 @@ func _me_person_kur(fez := -1) -> Person:
 func show_badge(hold := 2.6) -> void:
 	var card := Node3D.new()
 	card.set_meta("transient", true)      # kendi kendine geri çekilip silinir (Hud._held_audit saymaz)
+	card.set_meta("tur", "badge")
 	camera.add_child(card)
 	_prop_item = card
+	_stow(true)
+	card.tree_exiting.connect(_stow.bind(false), CONNECT_ONE_SHOT)
 	card.position = Vector3(0.08, -0.5, -0.42)
 	card.rotation_degrees = Vector3(-10, 10, 5)
 	Props.box(card, Vector3(0.21, 0.14, 0.012), Vector3.ZERO, Color("4a3020"))
@@ -2749,6 +2865,7 @@ func show_badge(hold := 2.6) -> void:
 	Props.strip_outlines(card)
 	Audio.sfx("paper_tear", -18.0, 1.6)
 	var tw := create_tween()
+	card.set_meta("kutu", _yerel_kutu(card))
 	tw.tween_property(card, "position", Vector3(0.02, -0.04, -0.34), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(card, "rotation_degrees", Vector3(0, -4, 1), 0.35)
 	tw.tween_interval(hold)
@@ -2793,7 +2910,13 @@ func show_prop(kind: String, hold := 2.4) -> void:
 	item.position = Vector3(0.08, -0.5, -0.42)
 	item.rotation_degrees = Vector3(-10, 10, 5)
 	var target := Vector3(0.02, -0.05, -0.36)
-	match kind:
+	if SagTut.SAP.has(kind):
+		item.set_meta("tutus_sap", SagTut.SAP[kind])
+	# Çanta eşyası elde hep durduğu tutuşla uzatılır: el eşyanın yanında boş duruyor, bant bir karış büyüyordu
+	var kavra := kind in SagTut.KAVRA and rig != null and rig.palm != null and not _tarayici_elde()
+	if kavra:
+		item.set_meta("tut_kip", "kavra")
+	match "" if kavra else kind:
 		"card":
 			Props.box(item, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("f7f3ea"))
 			Props.box(item, Vector3(0.09, 0.008, 0.0035), Vector3(0, 0.021, 0.0005), Color("2a4a8a"))
@@ -2882,6 +3005,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			lens = (lens - d * lens.dot(d)).normalized()
 			sm.transform = Transform3D(Basis(d, (-lens).cross(d).normalized(), -lens), d * 0.42)
 			target = Vector3(0.2, -0.3, -0.32)
+			item.set_meta("tutus_sap", [d * 0.1, d])
 		"sehzade_notebook", "sehzade_notebook_tolga":
 			# Şehzadenin defteri (Topkapı'daki "çocukluk defteri"nden): meşin cilt, iki sayfa (NotebookArt: solda tuğra
 			# denemeleri, sağda surlu Kostantiniyye; Tolga'lı sürümde köşede fesli, ıslak adam)
@@ -3061,6 +3185,18 @@ func show_prop(kind: String, hold := 2.4) -> void:
 				if tall:
 					# Uzun şişe ve termos sağ altta, daha küçük: ekranın ortasını boydan boya kapatıyordu (Bölüm 9 kapı)
 					target = Vector3(0.06, -0.11, -0.32)
+				if kavra:
+					m.scale = Vector3.ONE * float(rig.tutus(kind)["s"])
+					m.position = Vector3.ZERO
+					item.set_meta("model", m)
+					if kind == "cube":
+						EsyaModel.kup_boya(m, -1, EsyaModel.KUP_UST)
+	var don := Vector3(0, -4, 1) if kind != "tea" else Vector3.ZERO      # son duruş (derece)
+	if kavra:
+		var son := Transform3D(Basis.from_euler(_hand_rot_base * (PI / 180.0)), _hand_base + Vector3(-0.07, 0.03, -0.03)) * SagTut.zincir(rig, kind)
+		target = son.origin
+		don = son.basis.orthonormalized().get_euler() * (180.0 / PI)
+		item.rotation_degrees = don
 	EsyaModel.goster(item, kind)          # G28: yeni modeller açıkken modeli olan türler Tripo modeliyle
 	if kind == "torch":      # alev modelden sonra (goster gölgelendiricili ağı ilkel sayıp kaldırır); halesiz: eli örtmesin
 		Flame.tongue(item, Vector3(0, 0.12, 0), 0.12, 0.23, 2.0)
@@ -3070,7 +3206,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 	Audio.sfx("paper_tear" if kind != "tea" else "land_pot", -18.0, 1.6)
 	var tw := create_tween()
 	tw.tween_property(item, "position", target, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(item, "rotation_degrees", Vector3(0, -4, 1) if kind != "tea" else Vector3.ZERO, 0.35)
+	tw.parallel().tween_property(item, "rotation_degrees", don, 0.35)
 	if kind == "tea":
 		# Bir yudum: bardak ağıza doğru kalkar
 		tw.tween_interval(hold * 0.4)
@@ -3583,8 +3719,14 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 		return
 	if _hand_tween and _hand_tween.is_running():
 		return
+	if _sag_tutar() != "":
+		if not kind in ["write", "rub", "mouth", "toss", "throw"]:
+			return      # eşya zaten bu elde, uzatılmış duruyor
+		_prop_item.set_meta("tut_kip", "")      # sağ el iş görür: eşyayı sol el alır
+		_sag_gec("")
 	var base := _hand_base
 	_hand_tween = create_tween()
+	_jest = _hand_tween
 	match kind:
 		"reach":
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.08, 0.06, -0.14), 0.12).set_ease(Tween.EASE_OUT)
@@ -3670,6 +3812,8 @@ func el_ver_basla(m: Node3D) -> bool:
 		return false
 	if _hand_tween and _hand_tween.is_running():
 		_hand_tween.kill()
+	if _sag_kip != "":
+		_sag_gec("")
 	_ver_poz = rig.grip
 	var tw := create_tween()
 	_hand_tween = tw
@@ -4024,6 +4168,8 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 		return
 	_sag_eksen = Vector3.ZERO
 	_avuc_ust = false
+	if _sag_kip != "":
+		_sag_gec("")
 	if _both_r == Vector3.INF and rig and rig.palm:
 		if is_instance_valid(_scanner):
 			_scanner.visible = false          # Nihat: iki el tutarken tarayıcı cepte (parmaklar içinden geçmesin)
@@ -4070,7 +4216,19 @@ func giysi_al(model: Node3D, birak: Callable, bekle: float) -> void:
 		yon = 1.0
 	var kol := (Vector3(kb.size.x, 0, 0) if en_x else Vector3(0, 0, kb.size.z)) * 0.36 * yon
 	var alt := Vector3(o.x, kb.position.y - 0.022, o.z)
-	avuclarla(alt - kol, alt + kol, model)
+	# Oyuncunun önünde: yatık, üstü biraz oyuncuya dönük, yanı ekrana koşut
+	var x := Vector3.RIGHT * yon
+	var dik := Vector3.UP.rotated(Vector3.RIGHT, 0.3)
+	var son := Basis(x, dik, x.cross(dik)) if en_x else Basis(dik.cross(x), dik, x)
+	var ora := camera.to_local(model.to_global(o))
+	var uzak := ora.z < -0.74 or absf(ora.x) > 0.24 or ora.y > -0.08
+	if uzak:      # veren kol boyunun dışında: kollar boru gibi ona uzanıyordu; avuçlar göğsün önünde bekler, giysi üstüne gelir
+		var g := Vector3(0.0, -0.27, -0.56) - son * o
+		var p1 := g + son * (alt - kol)
+		var p2 := g + son * (alt + kol)
+		avuclarla(p1 if p1.x < p2.x else p2, p2 if p1.x < p2.x else p1)
+	else:
+		avuclarla(alt - kol, alt + kol, model)
 	await get_tree().create_timer(0.38, false).timeout      # avuçlar altına girer: iki taraf bir an birlikte tutar
 	if not is_instance_valid(model) or not model.is_inside_tree() or not is_inside_tree():
 		release_both()
@@ -4082,13 +4240,11 @@ func giysi_al(model: Node3D, birak: Callable, bekle: float) -> void:
 	model.set_meta("transient", true)
 	model.global_transform = gt
 	birak.call()
-	# Oyuncunun önünde: yatık, üstü biraz oyuncuya dönük, yanı ekrana koşut
-	var x := Vector3.RIGHT * yon
-	var dik := Vector3.UP.rotated(Vector3.RIGHT, 0.3)
-	var son := Basis(x, dik, x.cross(dik)) if en_x else Basis(dik.cross(x), dik, x)
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(model, "position", Vector3(0.0, -0.27, -0.56) - son * o, 0.55)
 	tw.tween_property(model, "quaternion", son.get_rotation_quaternion(), 0.55)
+	if uzak:
+		tw.chain().tween_callback(func(): avuclarla(alt - kol, alt + kol, model))
 	tw.chain().tween_interval(bekle)
 	tw.chain().tween_property(model, "position", Vector3(0.0, -0.72, -0.46) - son * o, 0.35).set_ease(Tween.EASE_IN)
 	await tw.finished

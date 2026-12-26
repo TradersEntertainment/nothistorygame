@@ -372,7 +372,10 @@ func bas_uc() -> Vector3:
 
 
 ## Tutuşun o anki verisi: GRIPS, model kipinde GRIPS_MODEL farkları ve soketin model avucunun iç yüzüne inmesi.
+var ozel := {}      # hazır tutuşların dışındaki pozlar (scripts/player/sag_tut.gd: kâğıt, sap): ad → tutuş verisi
 func tutus(g: String) -> Dictionary:
+	if ozel.has(g):
+		return ozel[g]
 	var d: Dictionary = GRIPS.get(g, GRIPS["open"])
 	if _model == null:
 		return d
