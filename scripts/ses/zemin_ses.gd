@@ -100,7 +100,7 @@ static var _bot := -1
 
 static func _yaz(ad: String, z: String) -> void:
 	if _bot < 0:
-		_bot = 1 if "--autotest" in OS.get_cmdline_user_args() else 0
+		_bot = 1 if "--autotest" in OS.get_cmdline_user_args() or GameState.autotest or OS.has_feature("movie") else 0
 	if _bot == 0 or _gorulen.size() > 120 or _gorulen.has(ad + z):
 		return
 	_gorulen[ad + z] = true

@@ -107,7 +107,7 @@ const STORY_CLIPS := [
 		"lead": 0.0, "until": "done('D15_S7_YH_5')", "dur": 9.0, "wait": 3000.0, "tail": 0.05, "cap": ["", ""]},
 	# 5 Otağ: Fatih "Bu şehir alınacak mı?" / "Evet. 29 Mayıs'ta. Salı günü."
 	{"id": "otag_sali", "ch": "12", "v": "leblebi", "pre": "unbag('book')", "pace": true, "pace_key": "D12_F_KEY", "when": "said('D12_F_KEY')",
-		"lead": 0.1, "until": "done('D12_T_KEY_B') or done('D12_T_KEY_B_NOBOOK')", "dur": 14.0, "tail": 0.5, "wait": 3000.0,
+		"lead": 0.1, "until": "done('D12_T_KEY_B') or done('D12_T_KEY_B_NOBOOK')", "dur": 14.0, "tail": 3.2, "wait": 3000.0,
 		"drive": "steps", "nohands": true, "cap": ["", ""], "steps": [
 			{"t": 0.0, "do": "_player().camera.set('fov', 15.0)"},
 			{"t": 0.0, "aim": ["sv('hall').fatih", 1.42, 0.05]},
@@ -607,7 +607,8 @@ func _run() -> void:
 func _story() -> void:
 	var with_card := _only.is_empty() or "card" in OS.get_cmdline_user_args()
 	var clips: Array = STORY2_CLIPS if _set == "story2" else (BURO_CLIPS if _set == "story_buro" else
-		(_aksiyon_clips() if _set == "story_aksiyon" else (FR_CLIPS if _set == "story_fr" else STORY_CLIPS)))
+		(_aksiyon_clips() if _set == "story_aksiyon" else (FR_CLIPS if _set == "story_fr" else
+		(load("res://tests/_cevre/fragman/hareket_kumesi.gd").CLIPS if _set == "story_hareket" else STORY_CLIPS))))
 	for i in clips.size():
 		if not _only.is_empty() and not (i in _only):
 			continue
@@ -983,6 +984,18 @@ func pace_on() -> bool:
 	return true
 
 
+## Yürüyüş çekiminin kişileri (yuruyen.gd): ilk çağrıda kurulur, hazır olunca true
+func yuruyenler(basla := false) -> bool:
+	var y: Node = sc().get_node_or_null("Yuruyenler")
+	if y == null:
+		y = load("res://tests/_cevre/fragman/yuruyen.gd").new()
+		y.name = "Yuruyenler"
+		sc().add_child(y)
+		y.kur(sc())
+	y.yuru = y.yuru or basla
+	return y.hazir()
+
+
 ## Koşul yardımcısı: oyuncu sahnede ve serbest
 func loose() -> bool:
 	var p := _player()
@@ -1101,6 +1114,7 @@ func buro_reel() -> void:
 		await get_tree().process_frame
 	var fg: Dictionary = b.get("_fg")
 	_buro_bekci(p, fg.values())
+	_buro_iz(fg)
 	for i in BURO_REEL.size():
 		if not sel.is_empty() and not (i in sel):
 			continue
@@ -1116,16 +1130,31 @@ func buro_reel() -> void:
 				_buro_cam(p, l[4])
 				print("MONTAGE buro kesme an=%d frame=%d" % [i, Engine.get_process_frames()])
 			b.set("_fg_busy", true)
-			var id: String = l[0]
-			b.call("_say", l[1], float(l[2]), b.call("_fg_spk", id))
-			b.call("_fg_face", id, float(l[2]) + 0.4)
-			if String(l[3]) != "" and id != "hit" and fg.has(l[3]):
-				b.call("_look", fg[id], fg[l[3]])
-			await _wait(float(l[2]) + 0.2)
+			# Süre, ara ve bakışlar oyundakiyle aynı yerden: elle yazılan süre, sesler yenilenince sözü kesiyor ya da boşluk bırakıyordu
+			var satirlar: Array = sh[1]
+			var sira := satirlar.find(l)
+			await _wait(float(b.call("_fg_satir", l, satirlar[sira + 1] if sira + 1 < satirlar.size() else [])))
+		b.call("_fg_birak")
 		await _wait(0.5)
 		print("MONTAGE buro an=%d son frame=%d" % [i, Engine.get_process_frames()])
 	b.set("_fg_busy", false)
 	_buro_done = true
+
+
+## GECICI IZ (HAREKET2): kaydetmeden silinir
+func _buro_iz(fg: Dictionary) -> void:
+	while not _buro_done:
+		if Engine.get_process_frames() % 6 == 0:
+			for id: String in ["tes", "edi"]:
+				var q: Person = fg.get(id)
+				if not is_instance_valid(q):
+					continue
+				var g: Rig = q.rig
+				var lt = q.look_target
+				print("IZ %d %s talk=%s chat=%s lt=%s stare=%.2f yer=%s kendi=%s lock=%d hiz=%.2f act=%s busy=%s wf=%d kok=%.0f bas=%.0f" % [Engine.get_process_frames(), id, q.talking, q.chatting,
+					"-" if lt == null else ("OYUNCU" if lt is Player else str(lt.get_meta("spk", lt.name))), g.stare_t, "INF" if g.bak_yer == Vector3.INF else str(g.bak_yer.snapped(Vector3.ONE * 0.1)),
+					str(q.has_meta("gaze_home")), g.lock, g.speed, g.activity, q._busy, q.work_focus, rad_to_deg(q.rotation.y), rad_to_deg(g.head.rotation.y)])
+		await get_tree().process_frame
 
 
 ## Kameranın dibine gelen (ışınlanmadan sonra yanından geçen) figür dışı kişiler kadrajı kapatmasın: 1,3 m içindekiler
