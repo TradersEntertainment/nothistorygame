@@ -482,6 +482,22 @@ func _depot() -> void:
 	_busy = false
 
 
+var _binis_bekle := false
+
+
+## Kabine giren oyuncuya hâlâ "Asansöre bin" denmesin: içerideyken hedef kapıyı beklemek olur, çıkarsa eskisine döner
+func _binis_hedefi() -> void:
+	var icte := false
+	while _binis_bekle and is_inside_tree():
+		if bureau.in_cabin(player) != icte:
+			icte = not icte
+			if icte:
+				hud.set_objective(tr("UI_OBJ_LIFT_IN"))
+			else:
+				hud.set_objective(tr("UI_OBJ_LIFT"), bureau.to_global(Bureau.LIFT_IN) + Vector3(0, 1.0, 0))
+		await get_tree().process_frame
+
+
 func _lift() -> void:
 	_busy = true
 	player.frozen = true
@@ -505,6 +521,8 @@ func _lift() -> void:
 	# Binmeden önceki iki söz de kapının önünde serbestken (12 sn donuktu)
 	hud.set_objective(tr("UI_OBJ_LIFT"), bureau.to_global(Bureau.LIFT_IN) + Vector3(0, 1.0, 0))
 	player.frozen = false
+	_binis_bekle = true
+	_binis_hedefi()
 	while hud.chain_busy():
 		await get_tree().process_frame
 	var son: Array = [["SPK_NIHAT", "D3_N_16"]]
@@ -513,6 +531,7 @@ func _lift() -> void:
 	elif not GameState.autotest:
 		son.push_front(["SPK_NIHAT", "D3_N_ONTIME"])
 	await hud.say_chain(son)
+	_binis_bekle = false
 	player.frozen = true
 	player.velocity = Vector3.ZERO
 	hud.set_objective("")
