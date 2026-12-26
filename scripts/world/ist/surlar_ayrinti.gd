@@ -762,7 +762,7 @@ static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void
 					var row := 0 if k < 4 else (1 if k < 6 else 2)
 					Props.ball(root, 0.2, Vector3(ex + (k - (1.5 if row == 0 else (4.5 if row == 1 else 6.0))) * 0.4 + row * 0.0, HW + 0.2 + row * 0.33, zp), Color("6e6a62"), Vector3.ONE, 7)
 	if kaya.size() > 0:
-		Scenery.scatter(root, KULE.kaya_mesh(), kaya, [], Props.mat(stone.darkened(0.15), 0.0, false, "ashlar_far"))
+		Scenery.scatter(root, KULE.kaya_mesh(), kaya, [], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat())      # taş üstünde duvar örgüsü yok (TUR-7)
 	tas.mesh_ekle(root, KULE._tas_mat(stone, 0), "BedenTas")
 	dolgu.mesh_ekle(root, KULE._tas_mat(stone.darkened(0.22), 0), "OrulmusKapi")
 	koyu.mesh_ekle(root, Props.mat(Color("2a2620")), "BedenAkinti", false)
