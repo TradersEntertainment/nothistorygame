@@ -4,17 +4,19 @@ import sys,os,json,re,glob,time,threading,wave,hashlib; sys.path.insert(0,"C:/oy
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from diyalog import *
-HAM="D:/oyun_gecici/ses_ham/"; GUN="C:/oyun/ses/ham.jsonl"; os.makedirs(HAM,exist_ok=True); KIL=threading.Lock()
+_E="" if DIL=="tr" else "_"+DIL; HAM=f"D:/oyun_gecici/ses_ham{_E}/"; GUN=f"C:/oyun/ses/ham{_E}.jsonl"; os.makedirs(HAM,exist_ok=True); KIL=threading.Lock()
 # Haritadaki yanlis konusmacilar (oyun kodundan dogrulandi)
 KIM={**{k:"SPK_EMPEROR" for k in HAR if re.match(r"D12B_K_DONE_(GEDIK|OMUZ|UYARI|NOBET|SON_1)",k)},"D6_URBAN_POWERBANK_T":"SPK_TOLGA","CL_BARK_HALT":"SPK_CITY_GUARD","CL_BARK_CURFEW":"SPK_CITY_GUARD",
  "D18_HA_01":"SPK_HASAN","D18_HA_01_NOFEZ":"SPK_HASAN","D18_N_01":"SPK_NIHAT","D18_N_01_CAPTIVE":"SPK_NIHAT",**{k:"SPK_AGENT2" for k in HAR if k.startswith("D8_A_CAUGHT_2") and k!="D8_A_CAUGHT_2_EMPTY"}}
 for _k,_s in KIM.items(): HAR[_k]["konusmaci"]=_s
 def okunur(m):      # yaziyla sozun farki: %14 -> yuzde on dort, MO -> milattan once
+    if DIL=="en": m=re.sub(r"(\d)\s?%",r"\1 percent",m); return m.replace("±0","plus or minus zero")
     m=re.sub(r"%\s?(\d+)",r"yüzde \1",m); m=re.sub(r"\bMÖ\b","milattan önce",m); m=re.sub(r"\bMS\b","milattan sonra",m); m=m.replace("±0 sn","artı eksi sıfır saniye"); return re.sub(r"\bQ2\b","ikinci çeyrek",m)
 Y={}
 for f in sorted(glob.glob("C:/oyun/ses/metin/y[1-9].json")):
     for d in json.load(open(f,encoding="utf-8")): Y[d["k"]]=d
-def soz(k): return Y.get(k,{}).get("tr") or HAR[k]["tr"]
+def soz(k): return Y.get(k,{}).get(DIL) or HAR[k][DIL]
+def harfle(m): return m if DIL=="en" else VG.tr_respell(VG.tr_rakamsiz(VG.tr_caps(m)),"eleven_v3")
 SESLI=re.compile(r"\w"); MES={r["anahtar"]:r["mesafe"] for r in csv.DictReader(open("C:/oyun/ses/MESAFE.csv",encoding="utf-8"))}
 def ton(k):      # uzaktan seslenen seslenir, fisildayan fisildar (yazarin yonergesi baska olsa da)
     t=Y.get(k,{}).get("t","").strip(); m=MES.get(k)
@@ -23,16 +25,16 @@ def ton(k):      # uzaktan seslenen seslenir, fisildayan fisildar (yazarin yoner
     return t
 INL=json.load(open("C:/oyun/ses/INLINE.json",encoding="utf-8")); ATILAN=re.compile(r"\[(?:short |long )?pause\]|\[[^\]]*(?:radio|telsiz|writing|chewing|squint|smile|shrug|winc|composing|recognition|pointing|looking|nodding)[^\]]*\]\s*")
 def girdiler(k):      # bir soz -> [(konusmaci, okunacak metin)] ; cok kisili satir parcalanir
-    t=ATILAN.sub("",ton(k)).strip(); C=[]; il=INL.get(k,{}).get("tr") if isinstance(INL.get(k),dict) else ""
+    t=ATILAN.sub("",ton(k)).strip(); C=[]; il=INL.get(k,{}).get(DIL) if isinstance(INL.get(k),dict) else ""
     if il and VG.inline_norm(il)==VG.inline_norm(soz(k)) and len(list(VG.segments(soz(k),HAR[k]["konusmaci"])))==1:      # onemli sahneler: cumle icinde duygu degisen elle yazilmis okunus
-        P=re.split(r"(\[[^\]]*\])",ATILAN.sub("",okunur(il))); m="".join(p if p.startswith("[") else (lambda b,o,s: b+VG.tr_respell(VG.tr_rakamsiz(VG.tr_caps(o)),"eleven_v3")+s if o else p)(p[:len(p)-len(p.lstrip())],p.strip(),p[len(p.rstrip()):] if p.strip() else "") for p in P)
+        P=re.split(r"(\[[^\]]*\])",ATILAN.sub("",okunur(il))); m="".join(p if p.startswith("[") else (lambda b,o,s: b+harfle(o)+s if o else p)(p[:len(p)-len(p.lstrip())],p.strip(),p[len(p.rstrip()):] if p.strip() else "") for p in P)
         return [(HAR[k]["konusmaci"],re.sub(r"\s+"," ",m).strip())]
     B=[(HAR[k]["konusmaci"],q) for q in soz(k).split(" — ")] if k.startswith("D15_O_T2_1453") else VG.segments(okunur(soz(k)),HAR[k]["konusmaci"])
     if len(B)==2 and k.startswith("D15_O_T2_1453"): B[1]=("SPK_HIKMET",B[1][1])
     for sp,m in B:
         m=VG.clean(m) if hasattr(VG,"clean") else m
         if not SESLI.search(m): continue
-        m=VG.tr_respell(VG.tr_rakamsiz(VG.tr_caps(m)),"eleven_v3"); C.append((sp if ses_id(sp) else HAR[k]["konusmaci"],((t+" ") if t and not C else "")+m))
+        m=harfle(m); C.append((sp if ses_id(sp) else HAR[k]["konusmaci"],((t+" ") if t and not C else "")+m))
     return C
 def isler(paket=None):
     S=json.load(open("C:/oyun/ses/sahneler.json",encoding="utf-8")); J=[]

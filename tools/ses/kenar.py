@@ -16,12 +16,12 @@ def kusur(o,metin,duyulan):
     return "+".join(q)
 def tara():
     R={}; S=[]
-    for l in open("C:/oyun/ses/dinle.jsonl",encoding="utf-8"):
+    for l in open(D.CIK,encoding="utf-8"):
         r=json.loads(l)
         if "o" in r: R[r["k"]]=r
     for k,r in R.items():
         q=kusur(r["o"],r["metin"],r["duyulan"])
         if q: S.append((k,q,r["o"],r["metin"],r["duyulan"]))
-    json.dump(S,open("C:/oyun/ses/supheli.json","w",encoding="utf-8"),ensure_ascii=False,indent=0); print(len(R),"dinlenmis,",len(S),"supheli"); return S
+    json.dump(S,open(f"C:/oyun/ses/supheli{D.U._E}.json","w",encoding="utf-8"),ensure_ascii=False,indent=0); print(len(R),"dinlenmis,",len(S),"supheli"); return S
 if __name__=="__main__":
     for s in tara()[:int(sys.argv[1]) if len(sys.argv)>1 else 60]: print(s[0],"|",s[1],s[2],"|",s[3][:100],"|",s[4][:90])

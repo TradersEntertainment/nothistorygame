@@ -5,7 +5,7 @@ import uretim as U,dinle as D,kenar as N
 J=U.isler(); YER={k:(p,i) for p in J for i,(k,_) in enumerate(p)}
 def bir(k):
     if k not in YER: return k,"yer yok"
-    p,i=YER[k]; en=(-1.,None,"","?"); hedef=" ".join(q for _,q in U.girdiler(k)); gec="C:/oyun/ses/gec/onar_"+k
+    p,i=YER[k]; en=(-1.,None,"","?"); hedef=" ".join(q for _,q in U.girdiler(k)); gec=f"C:/oyun/ses/gec/onar{U._E}_"+k
     for n in range(3):
         pen=p[max(0,i-(2-n)):i+2-(n>1)]; L=[];S=[]          # her denemede daha dar pencere: sonuncuda soz tek basina
         for a,g in pen:

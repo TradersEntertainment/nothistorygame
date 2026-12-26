@@ -2,9 +2,9 @@
 import sys,os,json,re,uuid,urllib.request,unicodedata,difflib,threading; sys.path.insert(0,"C:/oyun/ses")
 from concurrent.futures import ThreadPoolExecutor
 import eleven,uretim as U
-CIK="C:/oyun/ses/dinle.jsonl"; KIL=threading.Lock()
+CIK=f"C:/oyun/ses/dinle{U._E}.jsonl"; KIL=threading.Lock()
 def yazdir(yol):
-    b=uuid.uuid4().hex; G=b"".join(f"--{b}\r\nContent-Disposition: form-data; name=\"{a}\"\r\n\r\n{v}\r\n".encode() for a,v in(("model_id","scribe_v2"),("language_code","tr"),("tag_audio_events","false"),("timestamps_granularity","none")))+f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n".encode()+open(yol,"rb").read()+f"\r\n--{b}--\r\n".encode()
+    b=uuid.uuid4().hex; G=b"".join(f"--{b}\r\nContent-Disposition: form-data; name=\"{a}\"\r\n\r\n{v}\r\n".encode() for a,v in(("model_id","scribe_v2"),("language_code",U.DIL),("tag_audio_events","false"),("timestamps_granularity","none")))+f"--{b}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.wav\"\r\nContent-Type: audio/wav\r\n\r\n".encode()+open(yol,"rb").read()+f"\r\n--{b}--\r\n".encode()
     import time
     for i in range(5):
         try:
@@ -13,7 +13,19 @@ def yazdir(yol):
             m=e.read().decode(errors="ignore").replace(eleven._k(),"***")
             if e.code in(429,500,502,503) and i<4: time.sleep(3*(i+1)); continue
             raise RuntimeError(f"{e.code} {m[:200]}") from None
+_BIR="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(); _ON="x x twenty thirty forty fifty sixty seventy eighty ninety".split()
+def en_say(n):      # 1453 -> fourteen fifty three, 3000 -> three thousand
+    if n<20: return _BIR[n]
+    if n<100: return _ON[n//10]+(" "+_BIR[n%10] if n%10 else "")
+    if 1000<n<2100 and n%100 and not 2000<=n<2010: return en_say(n//100)+" "+("oh " if n%100<10 else "")+en_say(n%100)
+    if n<1000: return _BIR[n//100]+" hundred"+(" "+en_say(n%100) if n%100 else "")
+    if n<10**6: return en_say(n//1000)+" thousand"+(" "+en_say(n%1000) if n%1000 else "")
+    return " ".join(_BIR[int(c)] for c in str(n))
+def en_yazi(t):
+    t=re.sub(r"(\d),(\d{3})",r"\1\2",t); t=re.sub(r"(\d+):00",r"\1",t); t=re.sub(r"(\d+):(\d\d)",r"\1 \2",t); t=re.sub(r"(\d)\s?%",r"\1 percent",t); t=re.sub(r"\b(?:a|one) (hundred|thousand)\b",r"one \1",t,flags=re.I)
+    return re.sub(r"\d+",lambda m:" "+en_say(int(m.group()))+" ",t)
 def sade(t):
+    if U.DIL=="en": t=en_yazi(t); t=re.sub(r"\[[^\]]*\]|\([^)]*\)"," ",t).lower(); t="".join(c for c in unicodedata.normalize("NFD",t.replace("ı","i")) if not unicodedata.combining(c)); t=re.sub(r"['’]","",t); return re.sub(r"[^a-z0-9 ]+"," ",t).split()
     t=re.sub(r"\[[^\]]*\]|\([^)]*\)"," ",t); t=U.VG.tr_rakamsiz(t); t=t.replace("İ","i").replace("I","ı").lower(); t=re.sub(r"['’]","",t); return re.sub(r"[^a-zçğıöşüâîû0-9 ]+"," ",t).replace("â","a").replace("î","i").replace("û","u").split()
 def benzer(a,b):
     A,B="".join(a),"".join(b); return difflib.SequenceMatcher(None,A,B,autojunk=False).ratio() if A or B else 1.

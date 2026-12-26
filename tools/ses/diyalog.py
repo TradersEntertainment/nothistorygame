@@ -5,8 +5,11 @@ import eleven
 os.environ.setdefault("ELEVENLABS_API_KEY","-")      # voice_gen icinden yalniz METIN islevleri kullanilir
 import voice_gen as VG
 os.environ.pop("ELEVENLABS_API_KEY",None)
-SR=44100
-CAST=json.load(open("C:/oyun/ses/cast.json",encoding="utf-8")); HAR={r["anahtar"]:r for r in csv.DictReader(open("C:/oyun/ses/VOICE_MAP.csv",encoding="utf-8"))}
+SR=44100; DIL=os.environ.get("DIL","tr")      # DIL=en : ayni hat Ingilizce sesler icin
+CAST=json.load(open("C:/oyun/ses/cast.json",encoding="utf-8"))
+if DIL=="en":      # Ingilizce kadro; secilmemis ana kisi yakin birinin sesiyle okur (EN_YOK)
+    _E=json.load(open("C:/oyun/ses/gec/cast_en.json",encoding="utf-8")); EN_YOK=json.load(open("C:/oyun/ses/en_yok.json",encoding="utf-8")); CAST={k:(_E[k] if k in _E else {"same_as":EN_YOK[k]} if k in EN_YOK else c if ("same_as" in c or c.get("skip")) else {}) for k,c in CAST.items() if isinstance(c,dict)}
+HAR={r["anahtar"]:r for r in csv.DictReader(open("C:/oyun/ses/VOICE_MAP.csv",encoding="utf-8"))}
 def ses_id(spk):
     x=CAST.get(spk,{}); n=0
     while not x.get("voice_id") and x.get("same_as") and n<4: x=CAST.get(x["same_as"],{}); n+=1
@@ -14,7 +17,7 @@ def ses_id(spk):
 def metin(k,etiket=""):
     t=VG.clean(HAR[k]["tr"]); t=VG.tr_respell(VG.tr_rakamsiz(VG.tr_caps(t)),"eleven_v3"); return (etiket+" "+t).strip()
 def uret(satirlar,model="eleven_v4",stab=.5,seed=None,once="",sonra=""):      # satirlar: [(anahtar, konusmaci, metin)]
-    g={"inputs":[{"text":t,"voice_id":ses_id(s)} for _,s,t in satirlar],"model_id":model,"language_code":"tr","settings":{"stability":stab}}
+    g={"inputs":[{"text":t,"voice_id":ses_id(s)} for _,s,t in satirlar],"model_id":model,"language_code":DIL,"settings":{"stability":stab}}
     if seed is not None: g["seed"]=seed
     if once: g["previous_text"]=once[-100:]
     if sonra: g["future_text"]=sonra[:100]
