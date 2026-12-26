@@ -1485,9 +1485,7 @@ func _stockade() -> void:
 		await _yuklen()
 	if _gn:
 		await _gn.settle_test()
-		gunner_shots = _gn.shots
-		gunner_dodged = _gn.dodged
-		_gn.stop()
+		_tufekci_sus()
 	cam.stop()
 	hud.set_objective("")
 	hud.set_qte("")
@@ -2815,6 +2813,12 @@ func _takviye(kazandi: bool) -> void:
 				w.call("emote", "cheer")
 		await get_tree().create_timer(2.0, false).timeout
 	_ilerle = 0.0
+	# Gediği dolduran yedek bölümün doruğu: o an oyuncuya nişan alınmaz, uyarı yazıları yüzlerin üstüne binmez
+	if not GameState.autotest:
+		_tufekci_sus()
+		for n in _nis:
+			if is_instance_valid(n):
+				n.set("pay", 0.0)
 	Audio.sfx("war_cry", -3.0, 0.82)
 	_bak_yumusak(Vector3(g.x, _gedik_y(g.x, BARREL_Z - 2.0) + 1.3, BARREL_Z - 2.4), 0.8)
 	var xs: Array = [-1.75, 1.75, -0.8, 0.8, -1.3, 1.3]
@@ -2832,6 +2836,25 @@ func _takviye(kazandi: bool) -> void:
 		player.stagger(0.5)
 		await _geri_it(BARREL_Z + 2.6)
 	await get_tree().create_timer(0.5, false).timeout
+
+
+## Tüfekçi susar ama surda kalır (Gunner.stop gövdeyi de siliyor, göz önünde yok oluyordu); oyuncu bakmıyorken gider
+func _tufekci_sus() -> void:
+	if _gn == null or not is_instance_valid(_gn):
+		return
+	var g := _gn
+	_gn = null
+	gunner_shots = g.shots
+	gunner_dodged = g.dodged
+	if not GameState.autotest:
+		g._dive_arm(false)
+		g.state = "wait"
+		g._spark.visible = false
+		g._fuse.light_energy = 0.0
+		g.set_process(false)
+		await _goz_disinda_gizle(g)
+	if is_instance_valid(g):
+		g.stop()
 
 
 func _takviye_kos(p: Person, hedef: Vector3, gecik: float) -> void:
