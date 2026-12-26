@@ -204,16 +204,23 @@ func _run() -> void:
 
 # ---------------------------------------------------------------- 1. sancak yarışı
 
-## Sarılı altı sancak ve mührü görünen kâğıt: çavuşun sol koltuğunda
+## Sarılı altı sancak, iki kucak dolusu demet: çavuşun kollarında (koltuk altındaki kırmızı demet kırmızı kaftanda, gece hiç seçilmiyordu)
 func _demet_tak() -> void:
-	var m := Node3D.new()
+	cavus.carry("crate")
+	var m := cavus._carried
+	for c in m.get_children():
+		c.queue_free()
+	m.position = Vector3(0, 1.02, 0.4)
 	for k in 6:
-		var x := Transform3D(Basis(Vector3.UP, k * 1.1), Vector3((k % 3) * 0.05 - 0.05, 0.0, 0.05 * (k / 3)))
+		var x := Transform3D(Basis(Vector3.BACK, PI * 0.5 if k % 2 == 0 else -PI * 0.5) * Basis(Vector3.UP, k * 1.1),
+			Vector3(0.05 if k % 2 == 0 else -0.05, 0.055 * (k / 3), (k % 3) * 0.062 - 0.062))
 		if EsyaModel.k38_el(m, "sancak_sarili", x) == null:
-			Props.cyl(m, 0.012, 0.6, x.origin, Color("6a4a2c"), Vector3.ZERO, 6)
-			Props.cyl(m, 0.03, 0.2, x.origin + Vector3(0, 0.14, 0), Color("b3262d"), Vector3.ZERO, 8)
+			var s := Node3D.new()
+			s.transform = x
+			m.add_child(s)
+			Props.cyl(s, 0.012, 0.6, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 6)
+			Props.cyl(s, 0.03, 0.2, Vector3(0, 0.14, 0), Color("b3262d"), Vector3.ZERO, 8)
 	Props.strip_outlines(m)
-	cavus.tuck(m)
 
 
 var _al_istendi := false
@@ -231,14 +238,14 @@ func _sancaklari_al() -> void:
 	if is_instance_valid(_cavus_yol):
 		_cavus_yol.dur()
 	cavus.face_toward(player.global_position)
+	await get_tree().create_timer(0.25, false).timeout
+	var m := cavus.drop_carry()
 	Stage.reach(cavus, Stage.player_arm(player), 0.7, true)
-	await get_tree().create_timer(0.35, false).timeout
-	var m := cavus.untuck()
 	if m:
 		var bas := m.global_transform
 		var tw := m.create_tween().set_trans(Tween.TRANS_SINE)
 		tw.tween_method(func(u: float) -> void:
-			var son := player.camera.global_transform * Transform3D(Basis.from_euler(Vector3(-0.44, 0, 0)), Vector3(-0.33, -0.46, -0.52))
+			var son := player.camera.global_transform * Transform3D(Basis.from_euler(Vector3(-0.44, 0, 0)) * Basis(Vector3.BACK, PI * 0.5), Vector3(-0.33, -0.46, -0.52))
 			m.global_transform = bas.interpolate_with(son, u), 0.0, 1.0, 0.5)
 		Audio.sfx("cloth", -8.0, 1.0)
 		await tw.finished
@@ -1963,7 +1970,11 @@ func _fire() -> void:
 	priest.face_toward(player.global_position)
 	player.face(priest.global_position + Vector3(0, 1.5, 0))
 	player.frozen = false
-	await _zincir([["SPK_PRIEST", "D39O_PR_03"]])
+	if _holder != null:
+		await _zincir([["SPK_PRIEST", "D39O_PR_03"]])
+	else:      # ip hiç tutulmadıysa "kapıyı kırmaya gelen adam ipi tuttu" denmez
+		priest.emote("bow")
+		await get_tree().create_timer(0.05 if Stage.fast() else 2.0, false).timeout
 
 
 func _ip_topla() -> void:

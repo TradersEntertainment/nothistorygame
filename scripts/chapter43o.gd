@@ -706,7 +706,7 @@ func _sultan_sees() -> void:
 	await hud.say("SPK_ZAGANOS", "D43O_Z_VIEW1")
 	var gedik := _gy(Vector3(24.0, 0, 400.0)) + Vector3(0, 6.0, 0)
 	hud.set_objective(tr("UI_OBJ43O_GEDIK"), gedik, 0.0)
-	await _until(func(): return _hdist(drone.global_position, gedik) < 62.0 and drone.global_position.z < 396.0 and _bakiyor(gedik, 32.0),
+	await _until(func(): return _hdist(drone.global_position, gedik) < 62.0 and _bakiyor(gedik, 32.0),
 		_gy(Vector3(24.0, 0, 352.0)) + Vector3(0, 40.0, 0), gedik, 14.0)
 	drone.hiz_kat = 0.5            # Sultan bakarken kuş ağırlaşır: söz bitmeden gedik geride kalmaz
 	await hud.say("SPK_FATIH", "D43O_F_VIEW2")
