@@ -177,7 +177,7 @@ func _govde_isaretle() -> void:
 const Emanet := preload("res://scripts/acikdunya/emanet.gd")
 const EMANET_AD := "sur"
 ## Kuruluşta işlenip sonradan değişmeyenler: sıradaki bölüm başkasını isterse set yeniden kurulur (saglam: SurSet'te)
-const KURULUS := ["near_works", "assault_mode", "lite", "gun_gate", "depo_kaydir"]
+const KURULUS := ["near_works", "assault_mode", "lite", "gun_gate", "gun_gate_ayrinti", "hendek_bolme", "depo_kaydir"]
 ## Kuruluşta eklenen kapalı kapılar: sette fazlası varsa istemeyen bölüme de uyar, eksiği uymaz
 const EK_PARCA := ["romanos_kanat", "romanos_kopru", "ic_poterna", "ic_gecit"]
 

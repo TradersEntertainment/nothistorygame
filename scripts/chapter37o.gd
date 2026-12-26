@@ -158,19 +158,17 @@ func _ready() -> void:
 	hud.add_child(balance)
 	balance.place_bottom()
 	sur = SurSet.sec("37o", ESKI_SUR)
+	# 18 Nisan: hendek henüz dolmadı (ilk hücum); kalas köprüyü bölük getirir (_plank_phase): inince takılır. Hendeği yaka
+	# yüksekliğinde kesen taş bölme yok: kalasın 6 m yanındaydı, üstünden yürünüyordu. Bataryanın yan sepet duvarı arkada açık:
+	# Urban'la oradan ovaya çıkılır. Set emanetten istenir: 41o'dan yürüyerek gelinir.
 	if sur.eski_mi:
 		walls = LandWalls.new()
+		walls.gun_gate = true
+		walls.gun_gate_ayrinti = true
+		add_child(walls)
 	else:
-		var ss := SurSetSahne.new()
-		ss.sur = sur
-		ss.dolgu = 0.0           # 18 Nisan: hendek henüz dolmadı (ilk hücum)
-		ss.kalas = false         # kalas köprüyü bölük getirir (_plank_phase): inince takılır
-		ss.hendek_bolme = false  # hendeği yaka yüksekliğinde kesen taş bölme kalasın 6 m yanındaydı: üstünden yürünüyordu
-		walls = ss
 		_yeni_yerlesim()
-	walls.gun_gate = true             # bataryanın yan sepet duvarı arkada açık: Urban'la oradan ovaya çıkılır
-	walls.gun_gate_ayrinti = true
-	add_child(walls)
+		walls = SurSetSahne.al(self, sur, {"dolgu": 0.0, "kalas": false, "hendek_bolme": false, "gun_gate": true, "gun_gate_ayrinti": true})
 	if not sur.eski_mi:
 		_kalas_kopru = (walls as SurSetSahne).kesim["parca"].get("kalas")
 	walls.set_repair(4 if sur.eski_mi else 6)      # yeni set: gediğin ardı da dolgulu (4'te ortası açık kuruluyor, yol baştan açıktı)
