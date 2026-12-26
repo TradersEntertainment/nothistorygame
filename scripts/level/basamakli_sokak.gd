@@ -2,7 +2,7 @@ extends Node3D
 ## Yamaca oturan basamaklı sokak: taş basamaklar, iki yanda taş temelli evler, köşede yola bakan ev, yukarı kaçan insanlar.
 ## Kur: preload("res://scripts/level/basamakli_sokak.gd").kur(self, Transform3D(Basis(), ayak), {…}); sokak ayaktan yerel +z yönünde çıkar, zeminin yüksekliğini kendi
 ##   ışınla bulur (zemin katılaşana dek bekler), kareleri bölerek kurulur, çarpışması hazırdır. Kurulunca `hazir` olur.
-## Ayarlar: AYAR tablosu. Hareket: kac() insanları yukarı koşturur; yol(yan) başkasının yürüyeceği noktaları verir (köşede biter).
+## Ayarlar: AYAR tablosu. Hareket: goster() insanları basamaklara koyar, kac() yukarı koşturur; yol(yan) başkasının yürüyeceği noktaları verir (köşede biter).
 
 const AYAR := {
 	"boy": 10.8,                 # ayaktan köşeye (m)
@@ -18,10 +18,11 @@ const AYAR := {
 		{"yan": -1, "uzak": 3.0, "kat": 2, "en": 5.0}, {"yan": 1, "uzak": 3.0, "kat": 2, "en": 5.0},
 		{"yan": -1, "uzak": 8.1, "kat": 1, "en": 5.0}, {"yan": 1, "uzak": 8.1, "kat": 2, "en": 5.0},
 		{"yan": 0, "kat": 2, "en": 5.0}],
+	"ev_kay": 0.0,               # bütün evler ayaktan bu kadar daha uzakta (ayakta sahanlık, rampa varsa)
 	"ev_boyu": 9.0,              # evin en çok derinliği
 	"ev_tip": "sira",
 	"ev_kur": Callable(),        # başka çağın evi: func(host, Transform3D ön yüzün ortası (+z cephe), {kat, en}) -> Vector3(en, saçak, derinlik)
-	"kisiler": [],               # Person görünüşleri (kac() ile koşarlar, o zamana dek gizli)
+	"kisiler": [],               # Person görünüşleri (goster() ya da kac() denene dek gizli)
 	"kosu": 3.2,                 # m/sn
 	"haric": [],                 # zemin ışınının görmeyeceği RID'ler (oyuncu)
 }
@@ -56,13 +57,21 @@ func yol(yan := 0.0) -> Array:
 	return out
 
 
+## İnsanlar basamaklarda durur (kapı açılırken görünmeden çağrılır: kimse göz önünde belirmesin)
+func goster() -> void:
+	for kisi: Person in _insan:
+		if is_instance_valid(kisi):
+			kisi.show()
+			kisi.process_mode = Node.PROCESS_MODE_INHERIT
+
+
 ## İnsanlar yukarı koşar, köşeyi dönünce kaybolur
 func kac() -> void:
+	goster()
 	for kisi: Person in _insan:
-		if not is_instance_valid(kisi) or kisi.visible:
+		if not is_instance_valid(kisi) or kisi.has_meta("kaciyor"):
 			continue
-		kisi.show()
-		kisi.process_mode = Node.PROCESS_MODE_INHERIT
+		kisi.set_meta("kaciyor", true)
 		var tw := kisi.create_tween()
 		var once := kisi.global_position
 		for q: Vector3 in yol(float(kisi.get_meta("yan"))).slice(int(kisi.get_meta("sira")) + 1):
@@ -183,7 +192,7 @@ func _ev_listesi() -> Array:
 	for e: Dictionary in ayar["evler"]:
 		var yan := int(e["yan"])
 		var o := e.duplicate()
-		o["on"] = Vector3(hw * yan, 0, float(e["uzak"])) if yan != 0 else Vector3(0, 0, float(ayar["boy"]) + float(ayar["kose_en"]) + 0.05)
+		o["on"] = Vector3(hw * yan, 0, float(e["uzak"]) + float(ayar["ev_kay"])) if yan != 0 else Vector3(0, 0, float(ayar["boy"]) + float(ayar["kose_en"]) + 0.05)
 		o["yon"] = -90.0 * yan if yan != 0 else 180.0
 		o["ad"] = ""
 		if not (ayar["ev_kur"] as Callable).is_valid():

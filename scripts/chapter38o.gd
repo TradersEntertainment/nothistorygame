@@ -368,8 +368,9 @@ func _build_paths() -> void:
 		if end == Vector3.ZERO and not is_nan(ys[3]):
 			end = Vector3(CITY_RAMP_X, ys[3], WALL_Z + 38.0)
 		break
-	sokak = SOKAK.kur(self, Transform3D(Basis(), Vector3(GATE_X, QUAY_Y, WALL_Z + 4.0)),
-		{"tohum": 3838, "kisiler": KENTLI, "haric": [player.get_rid()] if player else []})
+	# Ayağı sahanlığın içinde: yamaç eşiğin bir adım ardında başlıyor, ilk basamaklar toprağın altında kalıyordu
+	sokak = SOKAK.kur(self, Transform3D(Basis(), Vector3(GATE_X, QUAY_Y, WALL_Z + 2.5)),
+		{"tohum": 3838, "boy": 12.3, "ev_kay": 1.5, "kisiler": KENTLI, "haric": [player.get_rid()] if player else []})
 	if end == Vector3.ZERO:
 		return
 	var r2 := Props.ramp(self, Vector3(CITY_RAMP_X, WALK_Y + 0.02, WALL_Z + 1.6), end + Vector3(0, 0.05, 0.5), 2.4, Color.WHITE)
@@ -391,6 +392,7 @@ var sokak: Node3D
 const REIS_DUMEN := Vector3(0.9, DECK, 7.4)       # reisin yeri: dümenin yanı, ekseninin sancağı (pruvadakiyle arasına direk girmesin)
 const REIS_KUREK := Vector3(0.15, DECK, -0.4)     # kürekte: sıraların arasında, Tolga'nın ve bütün kürekçilerin gözü önünde
 const KUREKCI := preload("res://scripts/player/kurekci.gd")
+const KUREK_YERI := Vector3(0, 0.05, -0.25)       # Tolga'nın küreği bir karış önde: sap ve iki eli karede görünsün
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
 
 
@@ -423,6 +425,8 @@ func _build_boat() -> void:
 	for odd in [true, false]:
 		SeaBattle.add_rowers(galley, 1.0, odd, avoid, "turban")
 	SeaBattle.player_oar(galley, Vector3(1.0, DECK, 4.0))
+	for g: OarGrip in galley.get_meta("phantoms", []):
+		(g.oars[0]["node"] as Node3D).position += KUREK_YERI
 	SeaBattle.bos_kurekleri_bagla(galley)
 	# Güvertenin ışığı: direğe asılı kafesli fener ve kıçta reisin feneri (yüzler kaynaksız, dümdüz aydınlıktı). Gölgesiz;
 	# gün ağarınca söner (_dawn)
@@ -719,7 +723,7 @@ func _run() -> void:
 	player.pinned = true
 	# Kürekte iki el kürekte (sağ eldeki eşya cepte); ayakta el açık (29O ile aynı kural, _process)
 	_seat()
-	player.face(Vector3(-6.0, 8.0, WALL_Z))
+	player.face(galley.to_global(Vector3(0.75, DECK + 0.3, 0.4)))      # reis, kürekçiler ve kendi sapı bir karede; sur arkada
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D38O_N_01")
@@ -2002,7 +2006,7 @@ func _dawn() -> void:
 	await get_tree().create_timer(1.9, false).timeout
 	_look_soft(Vector3(GATE_X, QUAY_Y + 1.6, WALL_Z - 1.5), 0.8)
 	if is_instance_valid(sokak):
-		sokak.kac()
+		sokak.goster()      # kapının ardında, basamaklarda; tekne yanaşınca kaçarlar
 	var gt := create_tween().set_parallel()
 	gt.tween_property(gate_l, "rotation:y", deg_to_rad(-80.0), 1.4)      # içeri (şehre) açılır: rıhtımdaki görüşü kapatmasın
 	gt.tween_property(gate_r, "rotation:y", deg_to_rad(80.0), 1.4)
@@ -2014,6 +2018,8 @@ func _dawn() -> void:
 	if yol.is_running():
 		await yol.finished
 	_yanasma(1.0)
+	if is_instance_valid(sokak):
+		sokak.kac()
 	# Kapıya en yakın olan önce kalkar, her biri bir öncekinden 0,6 sn sonra: aynı şeritte aynı hızla yürüdüklerinden
 	# aralık korunur (rastgele gecikmeyle uzaktan gelen yakındakine yetişip içine giriyordu, VISAUDIT)
 	var leaving: Array = (galley.get_meta("rowers", []) as Array).filter(func(r): return is_instance_valid(r))
@@ -2294,6 +2300,8 @@ func _rope_hands(tension: float, pulling: bool) -> void:
 	_rope.mesh = ThraceRoad.tube_mesh(pts, 0.016, Color("c8a878"))
 
 
+const CEK := preload("res://scripts/npc/bilekten_cek.gd")
+
 func _rescue() -> void:
 	phase = "rescue"
 	# Suya düşen tayfa: tekne ile rıhtım arasında
@@ -2333,11 +2341,11 @@ func _rescue() -> void:
 	diz.tween_property(player, "global_position", Vector3(water_at.x - 0.25, QUAY_Y + 0.05, QUAY.position.y + 0.3), 0.9).set_trans(Tween.TRANS_SINE)
 	diz.tween_property(player, "eye_height", 0.9, 0.9)
 	diz.chain().tween_callback(func(): _look_soft(water_at + Vector3(0.1, 1.45, 0.5), 0.4))
+	var cek = CEK.kur(player, swimmer, Transform3D(Basis(), Vector3(water_at.x, QUAY_Y, QUAY.position.y)), {"cikis": Vector3(1.1, 0.0, 0.6)})
 	# Bağırış düşüşten sonra: adam suda görünürken (eskiden suda kimse yokken söyleniyordu)
 	await hud.say("SPK_SAILOR2", "D38O_S2_FALL")
 	var t := 0.0
 	var prog := 0.0
-	var gripping := false
 	var bump := 5.0
 	var lose := GameState.autotest_variant == "lose"
 	_phase_banner("UI_B38O_RESCUE_T", "UI_B38O_RESCUE", 6.0, true)
@@ -2360,7 +2368,7 @@ func _rescue() -> void:
 		var hold := Input.is_action_pressed("interact")
 		if GameState.autotest:
 			hold = not lose and not warn
-		hud.set_prompt(GameState.tr_pad("UI_PROMPT38O_HAND"))
+		hud.set_prompt("" if cek.tuttu else GameState.tr_pad("UI_PROMPT38O_HAND"))      # tutunca yazı ellerin üstünden kalkar
 		hud.set_qte(GameState.tr_pad("UI_QTE38O_BUMP2") if warn else "")
 		if hold:
 			prog = minf(1.0, prog + dt / 5.0)
@@ -2372,14 +2380,6 @@ func _rescue() -> void:
 			Vfx.water_ring(self, wp, 0.0, 0.3, 1.2, 1.2, 0.4)
 			if randf() < 0.5:
 				Vfx.water_drops(self, wp + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)), 0.0, 4)
-		# Sol el adamın bileğinde: tutunca uzanır, bırakınca çekilir
-		if hold != gripping:
-			gripping = hold
-			swimmer.rig.lock = maxi(0, swimmer.rig.lock + (1 if hold else -1))
-			if not hold:
-				_bilegi_birak()
-		# Adam suda kalır, çekildikçe rıhtım kenarına yanaşıp omzuna dek çıkar (eskiden 1,6 m havaya yükseliyordu);
-		# rıhtıma son çıkışı aşağıdaki tween yapar
 		# Tekne: açıkta bekler, uyarıda yaklaşır, vurunca küpeştesi rıhtıma değer; aradaki adam suyun altına itilir
 		vur += dt
 		var ayri := lerpf(DEGER, -ACIK, smoothstep(0.1, 1.7, vur))
@@ -2388,16 +2388,11 @@ func _rescue() -> void:
 			ayri = lerpf(-ACIK, DEGER, yk * yk)
 		_tekne_z(kiyi_z + ayri)
 		var sik := clampf((ayri + 0.9) / 1.3, 0.0, 1.0)
-		# (belinden aşağısı hep suda: ayakları suyun yüzüne çıkınca uçar gibi okunuyordu)
-		swimmer.global_position = water_at + Vector3(0, prog * 0.45 + sin(t * 3.0) * 0.07 - sik * 0.8, prog * 1.0 + sik * 0.3)
-		if gripping:
-			# Adam iki kolunu Tolga'nın eline uzatır; el onun bileğinde (yumruk boşluğu sıkıyordu)
-			var bil := _uzat(swimmer)
-			_bak_yavas(bil + Vector3(0.16, -0.2, 0), dt * 5.0)      # adam nişangâhın ve istemin üstünde, yüzü açıkta
-			if prog > 0.74 and not soyledi and bump > 2.2 and not GameState.autotest:
-				soyledi = true
-				hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])      # "Tuttum! Elini ver!": çekerken; "Tamam" rıhtımda
-			_bilegi_tut(bil)
+		# Bilek bileğe tutar; adam çekildikçe rıhtımın kenarına yanaşır, tekne vurunca suya bastırılır
+		cek.sur(dt, hold, prog, sik)
+		if cek.tuttu and prog > 0.74 and not soyledi and bump > 2.2 and not GameState.autotest:
+			soyledi = true
+			hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])      # "Tuttum! Elini ver!": çekerken; "Tamam" rıhtımda
 		hud.set_chase(tr("UI_CH38O_PULL"), prog, false, false)
 		if bump <= 0.0:
 			bump = 5.0
@@ -2418,53 +2413,18 @@ func _rescue() -> void:
 	hud.set_qte("")
 	hud.set_objective("")
 	tolga_pulled = prog >= 1.0
-	if not gripping:
-		swimmer.rig.lock += 1
 	if tolga_pulled:
-		_bilegi_tut(_uzat(swimmer))
 		if not soyledi:
 			hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])
 	else:
-		_bilegi_birak()
 		await hud.say("SPK_SAILOR2", "D38O_S2_HOOK")
 		# Yaşlı tayfa kancayla uzanır (eskiden yüzücü suyun içinden rıhtıma ışınlanıyordu)
 		if is_instance_valid(old_sailor):
 			old_sailor.reach_to(water_at + Vector3(0, 0.8, 0), 0.8)
-	# Bilek bileğe: adam suda kenara gelir, boş elini taşa dayar; Tolga geri asıldıkça önce yükselir, sonra dizini atıp çıkar
-	var once := swimmer.global_position
-	var kenar := Vector3(water_at.x + 0.2, -0.45, QUAY.position.y - 0.3)
-	var rim := Vector3(water_at.x + 0.9, QUAY_Y, QUAY.position.y + 0.55)
-	var u := 0.0
-	var birakti := false
-	while u < 2.8:
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		var dk := get_process_delta_time()
-		u += dk
-		_tekne_z(move_toward(galley.position.z, kiyi_z - ACIK, dk * 1.2))
-		if u < 0.9:
-			swimmer.global_position = once.lerp(kenar, smoothstep(0.1, 0.9, u))
-		else:
-			var k := smoothstep(0.9, 2.6, u)
-			var one := smoothstep(0.4, 1.0, k)
-			swimmer.global_position = Vector3(lerpf(kenar.x, rim.x, one), lerpf(kenar.y, rim.y, smoothstep(0.0, 0.65, k)), lerpf(kenar.z, rim.z, one))
-			if k > 0.5 and swimmer.activity != "crouch":
-				swimmer.set_activity("crouch")
-		player.global_position.z = lerpf(QUAY.position.y + 0.3, QUAY.position.y + 1.1, smoothstep(0.8, 2.0, u))
-		if tolga_pulled and u < 2.0:
-			var bil := _uzat(swimmer, u > 0.5)
-			_bilegi_tut(bil)
-			_bak_yavas(bil.lerp(swimmer.global_position + Vector3(0, 1.2, 0), 0.5) + Vector3(0.1, -0.1, 0), dk * 4.0)
-		else:
-			if not birakti:
-				birakti = true
-				_bilegi_birak()
-				_look_soft(rim + Vector3(0, 0.7, 0), 0.7)
-			_kenara_yaslan(swimmer)      # iki eli rıhtımın taşında (kollarını iki yana açıp havada süzülüyordu)
-	swimmer.rig.lock = maxi(0, swimmer.rig.lock - 1)
-	_bilegi_birak()
-	swimmer.global_position = rim
+	# Tolga geri asıldıkça adam yükselir, boş elini taşa dayar, dizini atıp çıkar; tekne açıkta kalır
+	var ac := create_tween()
+	ac.tween_method(_tekne_z, galley.position.z, kiyi_z - ACIK, 0.8)
+	await cek.cikar(tolga_pulled)
 	swimmer.set_activity("sit_ground")      # "sit" sandalye boyudur: havada oturuyordu
 	swimmer.look_target = player
 	Vfx.water_exit(swimmer, func(_x: float, _z: float) -> float: return QUAY_Y, 5.0)      # sırılsıklam: damlar, birikinti
@@ -2479,56 +2439,6 @@ func _rescue() -> void:
 		await don.finished
 	_halat_yenile()
 	player.eye_height = Player.EYE
-
-
-## Donmuş oyuncunun bakışı bir noktaya yavaşça kayar (çekilen adam kadrajın ortasında kalsın, eller birleşsin)
-func _bak_yavas(p: Vector3, k: float) -> void:
-	var to := p - player.camera.global_position
-	k = clampf(k, 0.0, 1.0)
-	player.rotation.y = lerp_angle(player.rotation.y, atan2(-to.x, -to.z), k)
-	player.camera.rotation.x = lerpf(player.camera.rotation.x, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.35, 0.6), k)
-
-
-## Tolga'nın sol yumruğu adamın bileğini içine alır (reach_grab bileği hedefe koyuyor, yumruk el kadar üstte boşta kalıyordu)
-func _bilegi_tut(bil: Vector3) -> void:
-	var y := player.camera.to_local(bil)
-	player.sol_tut(y.normalized() * clampf(y.length(), 0.4, 0.58))
-
-
-func _bilegi_birak() -> void:
-	player.free_hold = Vector3.INF
-
-
-## Sudaki adamın iki eli oyuncunun yüzüne doğru uzanır; döner: bileğinin yeri (oyuncunun eli buraya gider)
-## sol: sol eli rıhtımın kenarına dayanır (son çıkışta bir eli taşta, bir eli Tolga'da)
-func _uzat(kim: Person, sol := false) -> Vector3:
-	var omuz := kim.global_position + Vector3(0, 1.38, 0.08)
-	var yon := (player.camera.global_position - omuz).normalized()
-	var el := omuz + yon * 0.62
-	var yan := kim.global_transform.basis.x * 0.06
-	if sol:
-		Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, _tas_ustu(kim.rig.arm_l), Vector3.DOWN)
-	else:
-		Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, el + yan, Vector3.DOWN)
-	# Tolga'ya uzanan eli yüzünden yana açıktır: tutan kol yüzünü örtüyordu
-	el = omuz + (yon - kim.global_transform.basis.x * 0.42).normalized() * 0.62
-	Rig.reach(kim.rig.arm_r, kim.rig.elbow_r, el, Vector3.DOWN)
-	# Oyuncunun eli hesaplanan yere değil, adamın ekranda görünen eline gider (yirmi santim üstünü tutuyordu)
-	var gd := kim.get_node_or_null("GDeri")
-	if gd != null and gd.has_method("el_cizilen") and gd.call("giyili"):
-		var c: Vector3 = gd.call("el_cizilen", "r")
-		if c != Vector3.INF and c.distance_to(omuz) < 1.0:
-			return c
-	return el
-
-
-func _tas_ustu(kol: Node3D) -> Vector3:
-	return Vector3(kol.global_position.x, QUAY_Y + 0.04, maxf(kol.global_position.z + 0.12, QUAY.position.y + 0.1))
-
-
-func _kenara_yaslan(kim: Person) -> void:
-	Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, _tas_ustu(kim.rig.arm_l), Vector3.DOWN)
-	Rig.reach(kim.rig.arm_r, kim.rig.elbow_r, _tas_ustu(kim.rig.arm_r), Vector3.DOWN)
 
 
 func _petrion() -> void:
