@@ -931,7 +931,7 @@ func _dolgu_yuksel() -> void:
 	load("res://scripts/level/savas_alani.gd").hendek(d)
 	for k in 2:
 		Vfx.dust(self, Vector3(-2.5 + 5.0 * k, sur.ova_y() - 0.8, sur.hendek_z(adim / 12.0) + randf_range(-0.6, 0.6)), 0.9)
-	Audio.sfx("rubble", -12.0, 0.8)
+	Audio.sfx("land_thud", -8.0, 0.7)      # "rubble" diye ses dosyası yok: hendek sessiz doluyordu
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if not is_inside_tree():

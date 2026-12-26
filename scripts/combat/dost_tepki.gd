@@ -107,7 +107,7 @@ func duy(yer: Vector3, tur: String, sn := 0.0) -> void:
 		_yer = yer
 		_tur = tur
 		_gecik = maxf(0.0, sn - 0.9) + _rng.randf_range(0.04, 0.3)
-		if vurulabilir and tur != "top" and d < 1.9 and GameState.play_time - _son_vurul > VURUL_ARA and _rng.randf() < 0.45:
+		if vurulabilir and tur != "top" and d < 1.9 and absf(GameState.play_time - _son_vurul) > VURUL_ARA and _rng.randf() < 0.45:
 			_son_vurul = GameState.play_time
 			_vurul_birazdan(sn if sn > 0.0 else (0.6 if tur == "tas" else 0.45), yer)
 
@@ -180,7 +180,7 @@ func _don(yer: Vector3, delta: float, hiz: float) -> void:
 func _egil(r: Rig) -> void:
 	egildi += 1
 	var yakin := _yer.distance_to(kisi.global_position) < 6.0
-	if yakin and GameState.play_time - _son_ses > 2.5:
+	if yakin and absf(GameState.play_time - _son_ses) > 2.5:
 		_son_ses = GameState.play_time
 		var cam := kisi.get_viewport().get_camera_3d()
 		if cam and cam.global_position.distance_to(kisi.global_position) < 24.0:

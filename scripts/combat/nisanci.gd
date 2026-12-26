@@ -407,7 +407,7 @@ func _hedef_sec() -> bool:
 
 ## Aynı anda en çok OYUNCU_EN_COK kişi oyuncuya nişan alır, atışlar arasında da soluk vardır
 func _oyuncu_sirasi() -> bool:
-	if GameState.play_time - _son < ARA:
+	if absf(GameState.play_time - _son) < ARA:      # absf: yeni oyunda ya da eski kayıtta süre geri sarar, yoksa kimse nişan almaz
 		return false
 	var n := 0
 	for o in get_tree().get_nodes_in_group("nisanci"):
@@ -730,7 +730,7 @@ func _yer_degis() -> bool:
 
 
 func _bagir() -> void:
-	if GameState.play_time - _ses_t < 3.5:
+	if absf(GameState.play_time - _ses_t) < 5.0:
 		return
 	_ses_t = GameState.play_time
 	_ses("war_cry" if _rng.randf() < 0.6 else "heave_shout", -7.0, _rng.randf_range(0.95, 1.2))
@@ -746,7 +746,7 @@ func _ses(ad: String, db: float, perde := 1.0) -> void:
 static func ses_at(at: Node3D, ad: String, db: float, perde := 1.0) -> void:
 	if not is_instance_valid(at) or not at.is_inside_tree():
 		return
-	var s: AudioStream = Audio._load("res://assets/sfx/" + ad + ".ogg", false)
+	var s: AudioStream = Audio._load(Audio.SFX_DIR + ad + ".ogg", false)      # yol yanlıştı: yönlü savaş seslerinin hiçbiri duyulmuyordu
 	if s == null:
 		return
 	var p := AudioStreamPlayer3D.new()
