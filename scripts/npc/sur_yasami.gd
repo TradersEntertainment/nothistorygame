@@ -8,9 +8,11 @@ extends Node3D
 ##   nobetci  yer, bak ([derece, ...] sırayla), silah, tohum
 ##   tasiyici alt, ust (basamaklar bu iki noktanın arasında ışınla ölçülür), varis (yükü bıraktığı yer), yuk ([] = kişi sayısı;
 ##            "" boş iner), nobetci (merdiven başında biri dursun mu, o silah), bak (onun baktığı yön), yigin (dipte çuval), tohum
-##   kisi     Callable(host, yer, yaw, sira, silah) -> Person; yoksa garnizon askeri
+##   kisi     Callable(host, yer, yaw, sira, silah) -> Person; ya da "rol": "osm_nobetci"; ya da "donem": "1815" (o dönemin
+##            nöbetçisi, silahı rolden); hiçbiri yoksa garnizon askeri
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const RolKisi := preload("res://scripts/level/rol_kisi.gd")
 const DEVRIYE := {"hiz": 0.95, "dur": 4.5, "gec": 2.0, "bak": 180.0, "silah": "spear", "tohum": 71}
 const NOBETCI := {"bak": [180.0, 223.0, 160.0], "silah": "spear", "tohum": 74}
 const TASIYICI := {"yuk": ["sack", "", "barrel"], "nobetci": "spear", "bak": [180.0, 223.0, 160.0], "yigin": true, "tohum": 81}
@@ -26,6 +28,7 @@ const YIGIN := [[Vector2(-1.5, -0.2), Vector3(0.5, 0.62, 0.42), 0.4], [Vector2(-
 const BASLANGIC := [0.18, 0.72, 0.6]      # taşıyıcılar sahne açılınca basamakların neresinde
 
 var kisi := Callable()
+var _rol := {}
 var _yon := Vector3.RIGHT      # merdivenin çıkış yönü
 var _yan := Vector3.BACK
 var _alt := Vector3.ZERO
@@ -35,6 +38,7 @@ var _boy: Array[float] = []    # basamakların yüksekliği, ADIM aralıkla
 static func kur(host: Node3D, ayar: Dictionary) -> Node3D:
 	var n: Node3D = load("res://scripts/npc/sur_yasami.gd").new()
 	n.kisi = ayar.get("kisi", Callable())
+	n._rol = RolKisi.sec(ayar)
 	host.add_child(n)
 	n.global_transform = Transform3D.IDENTITY
 	n._kur(ayar)
@@ -42,7 +46,9 @@ static func kur(host: Node3D, ayar: Dictionary) -> Node3D:
 
 
 func _yap(yer: Vector3, yaw: float, sira: int, silah: String) -> Person:
-	return kisi.call(self, yer, yaw, sira, silah) if kisi.is_valid() else Garrison.man(self, yer, yaw, sira, silah)
+	if kisi.is_valid():
+		return kisi.call(self, yer, yaw, sira, silah)
+	return Garrison.man(self, yer, yaw, sira, silah) if _rol.is_empty() else RolKisi.kisi(self, yer, yaw, sira, _rol, silah != "")
 
 
 func _kur(ayar: Dictionary) -> void:

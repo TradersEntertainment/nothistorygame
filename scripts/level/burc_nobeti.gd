@@ -2,7 +2,10 @@ extends RefCounted
 ## BURÇ NÖBETİ: burç, kule, tabya gibi düz tepelere ikişer üçer nöbetçi koyar (Crowd'un pişmiş figürü: yakında gerçek model, uzakta
 ## siluet; yerinde hafifçe kıpırdar, WallCrowd çalışınca gerçek askere dönüşür). Ucuzdur: tür başına bir çizim.
 ## Kurulum:  BurcNobeti.kur(host, [[Vector3 tepe ortası, Vector2 yarım en ve derinlik], …], {"kim": […]})   # host yereli; +z gözlenen yön
-## Ayarlar:  "kim" [Crowd tanımı, …] sırayla dağıtılır · "sayi" Vector2i(en az, en çok) · "kipir" (true) · "tohum"
+## Ayarlar:  "kim" [Crowd tanımı, …] sırayla dağıtılır; ya da "rol": "biz_nobetci"; ya da "donem": "1815" (o dönemin nöbetçisi)
+##           "sayi" Vector2i(en az, en çok) · "kipir" (true) · "tohum"
+
+const RolKisi := preload("res://scripts/level/rol_kisi.gd")
 
 ## Tepedeki duruş yerleri (yarım ölçüye oranla): önce gözlenen yöndeki korkuluk, sonra yanlar
 const YERLER := [Vector2(0.38, 0.62), Vector2(-0.37, 0.64), Vector2(-0.68, 0.1), Vector2(0.7, -0.15), Vector2(0.0, -0.6)]
@@ -13,7 +16,9 @@ static func kur(host: Node3D, tepeler: Array, ayar := {}) -> Node3D:
 	kok.name = "BurcNobeti"
 	kok.set_meta("no_walk", true)
 	host.add_child(kok)
-	var kim: Array = ayar.get("kim", [{"side": "O", "arm": "spear"}])
+	var kim: Array = ayar.get("kim", RolKisi.kalabalik(RolKisi.sec(ayar)))
+	if kim.is_empty():
+		kim = [{"side": "O", "arm": "spear"}]
 	var sayi: Vector2i = ayar.get("sayi", Vector2i(2, 3))
 	var tohum: int = ayar.get("tohum", 0)
 	var liste: Array = []
