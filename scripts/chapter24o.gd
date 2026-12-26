@@ -21,8 +21,7 @@ const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      #
 const SERVIS := Vector3(-11.35, 0.0, -6.3)        # tezgâhın yanındaki fıçı: tepsi burada dolar, boşu buraya döner
 const YIKILAN := Vector3(-26.2, 0.0, -15.8)       # fırtınanın başında gözünün önünde devrilen çadır: komşu birliğin (yeşil), bizim üçünden uzak
 const RUZGAR := Vector3(0.24, 0.0, 0.97)          # uçan bez şehre, surlara (+z) doğru gider ("Bizim çadır Bizans'a uçuyor!")
-const TEPSI_EL := Vector3(0.0, -0.58, -0.74)      # yürürken; konuşurken bele iner (askerin yüzünü örtüyordu)
-const TEPSI_BEL := Vector3(0.0, -0.88, -0.5)
+const TEPSI := preload("res://scripts/player/tepsi_servis.gd")
 const STORM_TIME := 40.0
 
 var day: CampDay
@@ -77,7 +76,7 @@ var _dervis_yolda := false
 var _kase_dolu := 0                          # Kadri anlatırken doldurulan kâseler
 var _doluyor := false
 var _tepsi_alindi := false
-var _tasi: Carry
+var _tasi: Node               # tepsi_servis.gd: iki avuç, denge, konuşurken tek el
 var _yikilan: Node3D
 const RUZGAR_BEZI := preload("res://scripts/level/cadir_ruzgar.gd")
 const KASE := preload("res://scripts/npc/kase_tutus.gd")      # çorba kâsesini iki eliyle tutan ve içen
@@ -512,20 +511,17 @@ func _ay_doner() -> void:
 func _tepsi_birak(hemen := false) -> void:
 	if not is_instance_valid(tray) or tray.get_parent() == self:
 		return
-	if is_instance_valid(_tasi):
-		_tasi.release()
-	player.free_hold = Vector3.INF
-	tray.reparent(self)
 	var p := _gy(SERVIS)
-	if hemen:
-		tray.position = Vector3(p.x, float(tray.get_meta("ust", p.y + 0.97)), p.z)
-		tray.rotation = Vector3.ZERO
+	var yer := Transform3D(Basis.IDENTITY, Vector3(p.x, float(tray.get_meta("ust", p.y + 0.97)), p.z))
+	if not is_instance_valid(_tasi) or hemen:
+		if is_instance_valid(_tasi):
+			_tasi.ver(self)
+		else:
+			tray.reparent(self)
+		tray.global_transform = yer
 		return
-	player.hand_gesture("give", 0.5)
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(tray, "position", Vector3(p.x, float(tray.get_meta("ust", p.y + 0.97)), p.z), 0.5)
-	tw.tween_property(tray, "rotation", Vector3.ZERO, 0.5)
-	tw.chain().tween_callback(Audio.sfx.bind("land_pot", -12.0, 0.9))
+	await _tasi.koy(self, yer, 0.6)
+	Audio.sfx("land_pot", -12.0, 0.9)
 
 
 ## Derviş oyuncunun yanında yürür
@@ -761,7 +757,8 @@ func _talk(i: int) -> void:
 	if (g[0] as Person).activity != "sit_ground":
 		(g[0] as Person).set_activity("")
 	_don(g[0], player.global_position)      # ateşe bakarken sırtı dönük konuşuyordu: önce Tolga'ya döner
-	_tepsi_kay(TEPSI_BEL)
+	if is_instance_valid(_tasi):
+		_tasi.tek_el(true)      # tepsi bele iner (askerin yüzünü örtüyordu), sağ el kâseyi uzatır
 	await _step_to(g[0])      # önce karşısına geçilir, sonra konuşulur (kâse elden ele geçsin)
 	while _dervis_konusur or hud.chain_busy():
 		await get_tree().process_frame
@@ -801,7 +798,8 @@ func _talk(i: int) -> void:
 		if koy:
 			await _serve(g[0])
 			_icsin(g[0])
-	_tepsi_kay(TEPSI_EL)
+	if is_instance_valid(_tasi):
+		_tasi.tek_el(false)
 	calmed[i] = true
 	_in_talk = false
 	_don(g[1], player.global_position)
@@ -871,29 +869,13 @@ func _kase_dolasir(g: Array) -> void:
 		await get_tree().create_timer(5.0, false).timeout
 
 
-## Tepsi elde yürürken göğüste, konuşurken belde (yüzleri örtmesin)
-func _tepsi_kay(yer: Vector3) -> void:
-	if not is_instance_valid(tray) or not is_instance_valid(_tasi):
-		return
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(tray, "position", yer, 0.05 if Handover.instant() else 0.45)
-	tw.tween_property(_tasi, "_hand", yer + Vector3(-0.28, 0.0, 0.03), 0.05 if Handover.instant() else 0.45)
-
-
-## Tolga dolu tepsiyi fıçının üstünden alır: sol eli kenarında, kameraya bağlı (bölüm 25'teki tepsi gibi)
+## Tolga dolu tepsiyi fıçının üstünden iki avucuyla alır; koşan döker
 func _give_bowls() -> void:
 	for b in _bowls:
 		b.visible = true
 	hud.set_prompt("")
-	player.hand_gesture("reach", 0.5)
-	tray.reparent(player.camera)
-	var sn := 0.05 if Handover.instant() else 0.5
-	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(tray, "position", TEPSI_EL, sn)
-	tw.tween_property(tray, "rotation", Vector3.ZERO, sn)
-	await tw.finished
-	player.free_hold = TEPSI_EL + Vector3(-0.28, 0.0, 0.03)
-	_tasi = Carry.attach(player, tray, {"weight": 0.35, "balance": true})      # çorba kâseleri: koşan döker
+	_tasi = TEPSI.kur(player, tray)
+	await get_tree().create_timer(0.05 if Handover.instant() else 0.6, false).timeout
 
 
 ## Tolga'nın uzattığı elin parmakları kâsenin kenarında

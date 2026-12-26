@@ -28,6 +28,7 @@ var guards: Array[Soldier] = []
 var _guard_a := [0.0, PI]
 var door_guard: Soldier
 var tray: Node3D
+var _tasi: Node                              # tepsi_servis.gd: şerbet tepsisi iki avuçta, koşan döker
 var phase := "intro"
 var _outcome := ""
 var _listen := 0.0
@@ -94,6 +95,11 @@ var _mum_acik := false                        # mum ayinin sözleri bitince yak�
 const YOL_OYUNCU_X := -9.2
 const YOL_NOBETCI_X := -7.4
 const YOL_GERI := 5.6        # oyuncu mazgalın bu kadar gerisinde başlar, nöbetçiye doğru yürür
+## Mangallar: biri nöbetçinin, biri oyuncunun başladığı yerin bu kadar ardında. Sur yolundaki dört fıçılık dizilere
+## (sur.stauroma_xs) FICI_PAY'dan yakın konmaz: fıçıların karşısına düşünce yol kapanıyordu
+const MANGAL_ARD := [1.7, 1.4]
+const FICI_PAY := 2.6
+const MANGAL_KATI := Vector3(0.36, 0.65, 0.36)      # yanından geçilsin (yol 1,7 m)
 
 
 ## Yeni sette sur yolunda verilen x'e en yakın dış mazgal açıklığının x'i (iki diş arası). Yeni dış surun dişleri insan
@@ -514,15 +520,13 @@ func _hand_tray() -> void:
 	if not tray or not is_instance_valid(door_guard):
 		return
 	var g := door_guard
-	var ck = tray.get_meta("carry") if tray.has_meta("carry") else null
-	var dokuldu: bool = ck is Carry and (ck as Carry).spills > 0
+	var dokuldu: bool = is_instance_valid(_tasi) and is_instance_valid(_tasi.carry) and _tasi.carry.spills > 0
 	g.face_toward(player.global_position)
+	if is_instance_valid(_tasi):
+		_tasi.ver(g)
+	else:
+		tray.reparent(g)
 	player.hand_gesture("reach")
-	var gx := tray.global_transform
-	player.free_hold = Vector3.INF
-	tray.get_parent().remove_child(tray)
-	g.add_child(tray)
-	tray.global_transform = gx
 	var held := tray
 	tray = null
 	if g.rig:
@@ -553,16 +557,18 @@ func _hand_tray() -> void:
 
 
 func _give_tray() -> void:
+	# Kadri'nin elinden, Tolga'nın iki avucuna (yalnız sol kenarından tutuluyordu)
 	tray = Node3D.new()
-	tray.position = Vector3(0.0, -0.5, -0.75)
-	player.camera.add_child(tray)
-	player.free_hold = Vector3(-0.28, -0.5, -0.72)       # sol el tepsinin kenarında
-	Carry.attach(player, tray, {"weight": 0.35, "balance": true, "spill": _tepsi_dokuldu})      # koşan döker
+	add_child(tray)
+	var ara := player.global_position - kadri.global_position
+	ara.y = 0.0
+	tray.global_position = kadri.global_position + ara.limit_length(0.5) + Vector3(0, 1.12, 0)
 	Props.cyl(tray, 0.32, 0.03, Vector3.ZERO, Color("c8a040"), Vector3.ZERO, 16)
 	for k in 4:
 		Props.cyl(tray, 0.05, 0.1, Vector3(-0.15 + k * 0.1, 0.06, 0.05 * (k % 2)), Color("c8e0f0"), Vector3.ZERO, 8)
 	Props.strip_outlines(tray)
 	_kaseler = EsyaModel.kase_tepsisi(tray, 0.29, ["kil_bardak", "kil_bardak", "kil_bardak"])      # şerbet kil bardakta (ince belli cam çay bardağıydı: 1453'te yok)
+	_tasi = preload("res://scripts/player/tepsi_servis.gd").kur(player, tray, {"dok": _tepsi_dokuldu})
 
 
 ## Her taşmada bir bardak devrilir, şerbet tepsiye yayılır (döken de dolu üç bardak veriyordu). Denge ve söz aynı
@@ -942,11 +948,23 @@ func _build_walls_night() -> void:
 			c.queue_free()
 	# Nöbetçinin mangalı: sur yolunda tek sıcak ışık yoktu, taşlar simsiyah kalıyordu (gece nöbetinin ateşi)
 	if not sur.eski_mi and Mutfak.acik():
+		var ficilar := sur.stauroma_xs(walls)
 		for k in 2:
-			var mx: float = d.position.x + [1.7, -5.4][k]
-			if sur.dis_yol_bos(mx):
-				Mutfak.demir_mangal(_night, Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z() + 0.05), 3 + k)
-				_nobet_esyasi(Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z() + 0.05), 40 + k)
+			var mx: float = d.position.x + MANGAL_ARD[0] if k == 0 else YOL_OYUNCU_X - YOL_GERI - MANGAL_ARD[1]
+			var uygun := false
+			for i in 14:
+				uygun = sur.dis_yol_bos(mx) and not ficilar.any(func(f: float) -> bool: return absf(f - mx) < FICI_PAY)
+				if uygun:
+					break
+				mx += 0.4 if k == 0 else -0.4
+			if uygun:
+				var yer := Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z())
+				var m := Mutfak.demir_mangal(_night, yer, 3 + k).get_parent()
+				for b in m.find_children("*", "CollisionShape3D", true, false):
+					var kutu := BoxShape3D.new()
+					kutu.size = MANGAL_KATI
+					(b as CollisionShape3D).shape = kutu
+				_nobet_esyasi(yer, 40 + k)
 
 
 ## Nöbet yerinin eşyası (sur yolu bomboştu): mangalın odunu, su testisi ve kâsesi; dış korkuluğun dibinde hücumda
@@ -1039,7 +1057,37 @@ var _gordu := false
 var _bot_bakti := false        # bot mazgala konup baktı (açı ve taş denetimi oyuncununkiyle aynı)
 var _bakis_kapali := false     # mazgaldan bakınca ordugâh görünmedi: oyuncu burada kalırdı
 
+## Sur yolunda a'dan b'ye oyuncunun gövdesi geçebiliyor mu: 10 cm'de bir, yolun eninde boş bir şerit aranır (kişiler sayılmaz)
+func _yol_acik_mi(a: float, b: float) -> bool:
+	if sur.eski_mi:
+		return true
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.3
+	kap.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = kap
+	q.collision_mask = player.collision_mask
+	for n in find_children("*", "CharacterBody3D", true, false):
+		q.exclude = q.exclude + [(n as CollisionObject3D).get_rid()]
+	var x := a
+	while absf(x - a) < absf(b - a):
+		var acik := false
+		var z := sur.dis_yol_ic_z()
+		while z <= sur.dis_yol_on_z():
+			q.transform = Transform3D(Basis.IDENTITY, Vector3(x, sur.dis_yol_y() + 1.0, z))
+			acik = acik or get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+			z += 0.05
+		if not acik:
+			push_error("25: sur yolu x=%.1f'de kapalı" % x)
+			return false
+		x += 0.1 * signf(b - a)
+	print("SURYOLU acik %.1f -> %.1f fici=%s" % [a, b, sur.stauroma_xs(walls)])
+	return true
+
+
 func _bot_mazgalda(yer: Vector3, hedef: Vector3) -> void:
+	await get_tree().physics_frame
+	_yol_acik_mi(player.global_position.x, yer.x)
 	player.global_position = yer
 	for i in 4:
 		player.face(hedef)
