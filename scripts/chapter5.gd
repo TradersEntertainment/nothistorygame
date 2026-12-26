@@ -1365,7 +1365,8 @@ func _start_tuning() -> void:
 	if machine == "confiscated":
 		await _kumandayi_bagla()
 	player.reach_grab(Vector3(-3.3, 1.0, -0.35))
-	_soz([["SPK_HIKMET", "D5_H_TUNE"]], true)      # kadranı çevirirken söyler (sıranın sonunda, frekans bulunduktan sonra geliyordu)
+	# Kadranı çevirirken söyler; sıra gelmeden frekans bulunduysa söylenmez ("frekansını bulayım" bulunduktan sonra geliyordu)
+	_soz([["SPK_HIKMET", "D5_H_TUNE", func() -> bool: return phase in ["to_radio", "tune"]]])
 	hud.set_objective("")
 	phase = "tune"
 	_tuner = RadioTuner.new()

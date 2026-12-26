@@ -307,6 +307,12 @@ func _place_niko() -> void:
 	niko._uzan_hedef = litter.to_global(Vector3(-0.55, LITTER_Y - 0.03, 0.42))
 	niko._uzan_sol = true      # sırık gövdesinin -x yanında
 	niko._uzan_w = smoothstep(0.35, 1.0, _niko_omuz)
+	# Yürüyüş klibi kolu sallar, uzanan eli dinlemez: sırığı tuttuğu sürece bu imle eli kavrayışa bırakılır (gövdesini
+	# zaten bu işlev döndürür)
+	if _niko_omuz > 0.05:
+		niko.set_meta("geri_yuru", true)
+	elif niko.has_meta("geri_yuru"):
+		niko.remove_meta("geri_yuru")
 	var at := litter.to_global(NIKO_SIDE.lerp(NIKO_OMUZ, smoothstep(0.0, 1.0, _niko_omuz)))
 	at.y = litter.global_position.y
 	var mid := litter.to_global(Vector3(-0.9, 0.0, 1.2))
@@ -497,6 +503,17 @@ func _storm(on: bool, hail_on := false) -> void:
 		rain.emission_box_extents = Vector3(16, 1, 16)
 		YAGMUR.giydir(rain, "damla", Color(0.80, 0.86, 0.95), -1.0, SHELTER)
 		hail = _particles(160, Vector3(0.06, 0.06, 0.06), Color("f4f6fa"), -30.0, 1.4)
+		# Dolu tanesi yuvarlaktır: 6 cm'lik düz beyaz küptü
+		var tane := SphereMesh.new()
+		tane.radius = 0.017
+		tane.height = 0.042
+		tane.radial_segments = 10
+		tane.rings = 5
+		tane.material = (hail.mesh as BoxMesh).material
+		hail.mesh = tane
+		hail.amount = 420
+		hail.scale_amount_min = 0.6
+		hail.scale_amount_max = 1.25
 		splash = _particles(520, Vector3(0.035, 0.035, 0.035), Color(0.86, 0.9, 0.98, 0.6), -9.0, 0.28)
 		splash.position = Vector3(0, 0.03, 0)
 		splash.emission_box_extents = Vector3(11, 0.01, 11)
@@ -556,7 +573,7 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec3 q = wp - sacak;
 	if (q.y < 2.55 && q.x > -1.1 && q.x < 1.3 && abs(q.z) < 1.72) discard;
-	ALBEDO = renk.rgb;
+	ALBEDO = renk.rgb * mix(0.62, 1.0, NORMAL.y * 0.5 + 0.5);
 	ALPHA = renk.a * smoothstep(0.9, 2.6, -VERTEX.z);      // göze yakın damla kalın çubuk gibi duruyordu
 }
 """

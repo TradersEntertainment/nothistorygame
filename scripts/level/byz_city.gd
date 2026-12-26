@@ -832,9 +832,10 @@ func set_wet(k: float) -> void:
 	if _ground_mat == null:
 		return
 	for m: StandardMaterial3D in [_ground_mat] + _ground_ek:
-		m.albedo_color = Color("fff8ec").darkened(0.32 * k)
-		m.roughness = lerpf(0.9, 0.14, k)
-		m.metallic_specular = lerpf(0.2, 0.85, k)
+		# Islak taş koyulaşır, deseni uzakta da seçilir (0,14 pürüz ve 0,85 yansımayla meydan uzaktan kar gibi bembeyazdı); parlayan su birikintileridir
+		m.albedo_color = Color("fff8ec").darkened(0.46 * k)
+		m.roughness = lerpf(0.9, 0.34, k)
+		m.metallic_specular = lerpf(0.2, 0.42, k)
 
 
 func _build_ground() -> void:
