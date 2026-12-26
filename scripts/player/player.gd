@@ -3471,6 +3471,8 @@ func _use_held() -> void:
 	# Tırmanılabilir duvara bakılıyorsa tık tırmanmaya gider (eldeki eşya cebe girer, eller duvara)
 	if can_climb and traversal and focus_id == "" and traversal.wall_ahead():
 		return
+	if item == "" and _both_r != Vector3.INF:      # iki eli dolu (26: yaralıyı taşırken kumandayı anlatıyordu)
+		return
 	if item == "" and (hands_free or not remote_out()):
 		select_item(0)       # eller boş: kumanda cepten çıkar
 		return

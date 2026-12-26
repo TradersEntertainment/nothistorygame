@@ -790,6 +790,8 @@ func onde(uzak: float) -> Node3D:
 			if k == null or not k.is_visible_in_tree():
 				continue
 			var d: Vector3 = k.global_position - b.pl.global_position
+			if b.pl._both_target != null and b.pl._both_target.get_ref() == k:      # taşıdığı kişi
+				continue
 			if absf(d.y) < 1.5 and Vector2(d.x, d.z).length() < uzak and y.dot(Vector3(d.x, 0, d.z).normalized()) > 0.5:
 				return k
 	return null
