@@ -593,6 +593,9 @@ static func hammer_swings(player: Player, n := 3, on_hit := Callable()) -> void:
 
 ## Bu etkinliklerde (boşta, yük taşıma, oturuş) look_target gövdeyi çevirebilir; öbürlerinde (alet işi, kürek, uyku...) çevirmez.
 const GAZE_FREE_ACT := ["", "carry", "sit", "sit_ground", "write", "write_desk", "sit_astride", "read_ground"]
+## Bu etkinliklerde gövde konuşurken de dönmez: oturağa ve küreğe bağlıdır (kürekçi oyuncuya dönünce bacakları bordadan dışarı
+## çıkıyor, eli kürekten kopuyordu: 44b). Kişiyi çeviren sahnedir.
+const GAZE_FIXED_ACT := ["row"]
 
 
 ## İş odağı aç/kapa (grip_hold dışındaki işler için: kapı kanadı çekmek, kol çevirmek): açıkken look_target gövdeyi
@@ -667,6 +670,8 @@ static func gaze_dir(who: Node3D, act: String, talking: bool, to: Vector3, mv: V
 				d = par.global_transform.basis.inverse() * d
 			d.y = 0.0
 			return d if d.length() > 0.25 else Vector3.ZERO
+		return Vector3.ZERO
+	if act in GAZE_FIXED_ACT:
 		return Vector3.ZERO
 	if not act in GAZE_FREE_ACT:
 		# 3 m içindeki muhatap (Tolga yanındaysa) konuşma sayılır: SAYFACE'e takılmadan dönüp bakar
@@ -1364,10 +1369,13 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 			a.rotation.y = PI * 0.5
 			a.set_activity("hold_paper")
 			var pp := Node3D.new()
+			pp.name = "Rapor"
 			a._elbow_r.add_child(pp)
-			pp.position = a._elbow_r.get_meta("hand", Vector3(0, -0.27, 0.01)) + Vector3(-0.05, 0.0, 0.06)
-			Props.box(pp, Vector3(0.24, 0.32, 0.006), Vector3(0, 0.1, 0), Color("efe6cf"), Vector3(-20, 0, 0))
-			EsyaModel.k38(pp, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-0.94, 0.34, 0)], "k": Vector3(0, 1, 0), "y": "merkez"})
+			pp.position = a._elbow_r.get_meta("hand", Vector3(0, -0.27, 0.01)) + Vector3(-0.05, 0.1, 0.06)
+			pp.rotation_degrees.x = -20.0
+			Props.box(pp, Vector3(RAPOR_BOY.x, RAPOR_BOY.y, 0.006), Vector3.ZERO, Color("efe6cf"))
+			EsyaModel.k38(pp, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(0, 1, 0), "y": "merkez"})
+			load("res://scripts/player/el_kagidi.gd").yaz(pp, {"boy": RAPOR_BOY * 0.94, "satir": 9, "yuz": -1.0, "tohum": rng.randi() % 9999})
 			var b := Soldier.new(Color("b3262d"), "stand", "azap")
 			root.add_child(b)
 			b.position = on_ground.call(Vector3(0.55, 0, 0))
@@ -1425,6 +1433,9 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 						plant_feet(w, ground, 0.25), 0.0, 1.0, 0.5)
 	root.set_meta("who", who)
 	return root
+
+
+const RAPOR_BOY := Vector2(0.24, 0.32)
 
 
 static func _st_person(root: Node3D, coat: Color, hat: String, p: Vector3) -> Person:
