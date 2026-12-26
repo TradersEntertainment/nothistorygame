@@ -147,6 +147,8 @@ func seyir(a: PackedStringArray) -> void:
 	var soz := ""
 	var iz := ""
 	var ayni := 0.0
+	var satir := 0.0
+	var tamam := false
 	while t < sure:
 		await get_tree().process_frame
 		if not is_instance_valid(ch) or not is_instance_valid(pl):
@@ -177,6 +179,23 @@ func seyir(a: PackedStringArray) -> void:
 			hud._choice_made.emit(secim(ad, hud))
 		if hud._typing and fmod(t, 0.22) < dt:
 			hud._type_hits += 1
+		# Sözler okununca geçilir (oyuncunun bastığı tuşla): koşu payına iki kat yol sığar. Her satırın dolu hâli bir kare
+		if not hud.line_open:
+			satir = 0.0
+			tamam = false
+		else:
+			satir += dt
+			if not tamam and satir > 1.2:
+				await bas("advance")
+				tamam = true
+			elif tamam and satir > 1.6:
+				if t - son >= 1.4:
+					son = t
+					await cek("%s_%02d_%03d" % [ad, no, int(t)])
+					no += 1
+				await bas("advance")
+				satir = 0.3
+				tamam = false
 		# Serbestken konuşana bir kez dönülür (kim, nerede, ne yapıyor görünsün)
 		if not pl.frozen and hud.line_open and str(hud.simdiki.get("anahtar", "")) != soz:
 			soz = str(hud.simdiki.get("anahtar", ""))

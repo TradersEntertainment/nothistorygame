@@ -198,7 +198,10 @@ func _process(_delta: float) -> void:
 	var v := clampf(1.0 - best / 22.0, 0.0, 1.0)
 	if _iz_tut >= 0.0:
 		v = _iz_tut
-	Player.Tarayici.gosterge(hud, v)     # yeşilden kırmızıya; kovalamaca müziği açmaz (bütün bölüm çalıyordu)
+	if _goruldu and v <= 0.0:
+		hud.set_chase("", 0.0)      # Tolga görüldü, alet sustu: boş çubuk daktilonun üstünde duruyordu
+	else:
+		Player.Tarayici.gosterge(hud, v)     # yeşilden kırmızıya; kovalamaca müziği açmaz (bütün bölüm çalıyordu)
 	player.set_scanner(v)
 
 
@@ -744,12 +747,14 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH7_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH7_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
-	var start := door.position + Vector3(0, 0.05, -1.2)
+	# "Kapı var, bina yok": kapıya bakar (sırtı dönük söylüyordu, daktilonun yeri de görülmüyordu), sonra ordugâha döner
+	var start := door.position + Vector3(0.35, 0.05, -3.3)
 	player.global_position = start
-	player.face(start + Vector3(0, 1.4, -10.0))
+	player.face(door.position + Vector3(0.35, 1.15, 0))
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _n("D7_N_ARRIVE")
+	await _bak(start + Vector3(0, 1.4, -10.0), 0.8)
 	# Müfide'nin telsiz talimatı oyuncu yürürken akar (31 sn donuktu). Saat yalnız tarama ve konuşmayla ilerler.
 	# Bu sırada tarama ya da konuşma başlarsa talimatın kalanı onun bitmesini bekler (iş talimatı bekliyordu: sıcak izi ilk
 	# dakikada bulan oyuncu 25 sn donuk kalıyordu)
@@ -759,8 +764,7 @@ func _run() -> void:
 	if player.tarayici:
 		player.tarayici.tanit(hud)
 	_update_objective()
-	hud.soz_akisi([["SPK_MUFIDE", "D7_M_BRIEF"], ["SPK_NIHAT", "D7_N_BRIEF"], ["SPK_MUFIDE", "D7_M_BUDGET"],
-		["SPK_NIHAT", "D7_N_SCANNER"]], {"bekle": _is_soyler})
+	_giris_sozu()
 	if GameState.autotest:
 		await _auto()
 	while _outcome == "":
@@ -768,6 +772,13 @@ func _run() -> void:
 	while _busy:
 		await get_tree().process_frame
 	await _end_chapter()
+
+
+## Tarayıcının nasıl okunduğu ilk taramadan önce söylenir; ilk izi çoktan bulmuş oyuncuya rapor başında anlatılmaz
+func _giris_sozu() -> void:
+	await hud.soz_akisi([["SPK_MUFIDE", "D7_M_BRIEF"], ["SPK_NIHAT", "D7_N_BRIEF"], ["SPK_MUFIDE", "D7_M_BUDGET"]], {"bekle": _is_soyler})
+	if is_inside_tree() and _scanned.is_empty() and not _goruldu and not _reporting:
+		hud.soz_akisi([["SPK_NIHAT", "D7_N_SCANNER"]], {"bekle": _is_soyler})
 
 
 func _update_objective() -> void:
@@ -1009,6 +1020,7 @@ func _tolga_goruldu() -> void:
 	_goruldu = true
 	player.frozen = true
 	hud.set_prompt("")
+	hud.set_chase("", 0.0)      # yakınlık çubuğu tam yüzünün üstüne geliyordu
 	await _bak(_tolga.global_position + Vector3(0, 0.85 if _route == "B" else 1.15, 0))
 	await _tolga_seyret()
 	player.frozen = false
@@ -1220,13 +1232,18 @@ func _holo(loc: String) -> void:
 	to_me = to_me.normalized() if to_me.length() > 0.1 else Vector3(0, 0, 1)
 	var spot: Vector3 = tp + to_me * 1.2
 	var space := get_world_3d().direct_space_state
-	for a: float in [0.8, -0.8, 0.0, 1.6, -1.6, 2.4, -2.4]:
+	var goz := player.global_position + Vector3(0, 1.5, 0)
+	hud.set_chase("", 0.0)
+	# Önce izin öbür yanı: boydan boya görünür (burnunun dibinde çıkıyor, başı kadraja sığmıyordu)
+	for a: float in [2.4, -2.4, 2.0, -2.0, PI, 1.6, -1.6, 0.8, -0.8, 0.0]:
 		var c := tp + to_me.rotated(Vector3.UP, a) * 1.2
 		# İzden oraya (bel ve baş hizasında) yol açık olmalı: kapı direğinin içine konuyordu
 		var blocked := false
 		for hgt: float in [0.5, 1.5]:
 			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(tp + Vector3(0, hgt, 0), c + to_me.rotated(Vector3.UP, a) * 0.35 + Vector3(0, hgt, 0))).is_empty():
 				blocked = true
+		if not blocked and absf(a) > 1.0:
+			blocked = not Stage._acik_mi(player, c) or not space.intersect_ray(PhysicsRayQueryParameters3D.create(goz, c + Vector3(0, 1.3, 0), 1, [player.get_rid()])).is_empty()
 		if not blocked:
 			spot = c
 			break
@@ -1242,7 +1259,7 @@ func _holo(loc: String) -> void:
 	_holo_boya(holo)
 	holo.visible = true
 	holo.rotation.y = PI * 0.5 if loc == "cell" else atan2(player.global_position.x - spot.x, player.global_position.z - spot.z) + 0.9
-	player.face(spot + Vector3(0, 1.0, 0))
+	_bak(spot + Vector3(0, 1.2, 0), 0.4)
 	var holo_key := "D7_N_HOLO_%s" % loc.to_upper() + _item_suffix(loc, false)
 	_holo_act(holo, loc)
 	if _kanit(loc):
@@ -1266,6 +1283,7 @@ func _talk(npc: String, auto_pick := -1) -> void:
 	if player.powers:
 		player.powers.set_cloak(false)
 	player.frozen = true
+	hud.set_chase("", 0.0)
 	var node := _npc_node(npc)
 	if node:
 		player.face(node.global_position + Vector3(0, 1.45, 0))

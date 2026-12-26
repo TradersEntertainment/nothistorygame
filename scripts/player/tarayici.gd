@@ -282,6 +282,8 @@ func _el(delta: float) -> void:
 		return
 	if not isi and _kart != null:
 		_kart_kapat()
+	if _kart != null and is_instance_valid(_kart):
+		_kart.visible = not _konusuyor()      # yüz yüze konuşurken kart çekilir, konuşma bitince geri gelir
 	var ister := isi and (_durum != "" or _dalga_t > 0.0 or not _konusuyor())
 	_cikis = move_toward(_cikis, 1.0 if ister else 0.0, delta * 3.2)
 	var kalkik := ister and (_durum == "tara" or _dalga_t > 0.0 or _yon_t > 0.6 or (_durum == "bulundu" and _bulundu_t > 2.6))
