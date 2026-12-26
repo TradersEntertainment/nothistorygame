@@ -19,6 +19,7 @@ extends Node3D
 const KolunaGir := preload("res://scripts/npc/koluna_gir.gd")
 const Yerde := preload("res://scripts/player/yerde.gd")
 const YereYatir := preload("res://scripts/npc/yere_yatir.gd")
+const Sirtta := preload("res://scripts/player/sirtta.gd")
 const Ofis := preload("res://scripts/level/ofis.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
@@ -504,7 +505,6 @@ func _dikme(k: int, lup: Vector3, boy: float) -> Vector3:
 
 
 var _carry_lad: Node3D
-var _wounded_hand_back := false
 var _slow_t := 0.0
 var arrow_hits := 0
 
@@ -1715,6 +1715,7 @@ func _retreat() -> void:
 		if GameState.autotest:
 			player.global_position += Vector3(0, 0, (2.2 if GameState.flags.get("trailer", false) else 5.0) * dt)
 			player.global_position.y = Blachernae.slope_y(player.global_position.z) + 0.05
+			player.rotation.y = lerp_angle(player.rotation.y, PI, 1.0 - exp(-4.0 * dt))      # ateşlere bakarak yürür (surdan geri geri uzaklaşıyordu)
 		_slow_t = maxf(0.0, _slow_t - dt)
 		player.speed_mult = 0.35 if _slow_t > 0.0 else 0.6
 		volley -= dt
@@ -1789,7 +1790,7 @@ func _yarali_birak() -> void:
 		player.duck(0.6, 0.6)
 		await get_tree().create_timer(0.3, false).timeout
 	if sirt:
-		_carry.queue_free()
+		_carry.call("birak")
 	player.free_hold = Vector3.INF
 	player.speed_mult = 1.0
 	wounded.visible = true
@@ -1803,8 +1804,6 @@ func _yarali_birak() -> void:
 		await iner.finished
 	Audio.sfx("land_pot", -12.0, 0.6)
 	await Handover.wait(self, 0.6)
-	if _wounded_hand_back:
-		player.show_remote(true)
 
 
 const SARGI_SURE := 25.0       # Paşa'nın sözü bittikten sonra sarma işi bu kadar açık kalır (sn)
@@ -2758,50 +2757,8 @@ func _on_interact(id: String) -> void:
 		player.hand_gesture("reach")
 		await Handover.wait(self, 0.55)
 		wounded.visible = false
-		# Yaralı omuzda: gövdesi sağ omuzda, bacağı önden sarkar, sol el bacağı tutar (kamerada asılı kırmızı kutuydu)
-		_carry = Node3D.new()
-		player.camera.add_child(_carry)
-		Props.box(_carry, Vector3(0.36, 0.26, 0.6), Vector3(0.38, -0.12, 0.05), Color("b3262d"), Vector3(0, 0, -20))
-		# Bacaklar omuzdan göğsün önüne sarkar, sol kol onları sarar (bacak ekranın ortasından dimdik kalkıyordu, el
-		# bacağı tutmuyordu; sağ el boşta yükün yanında duruyordu)
-		var leg_r := Vector3(20, 0, 30)
-		var leg_at := Vector3(0.06, -0.46, -0.36)
-		var leg := Props.cyl(_carry, 0.065, 0.62, leg_at, Color("e8e0d0"), leg_r, 6)
-		leg.name = "Leg"
-		Props.box(_carry, Vector3(0.1, 0.08, 0.2), leg_at + Basis.from_euler(leg_r * PI / 180.0) * Vector3(0, -0.31, 0), Color("3a2a22"))
-		Props.cyl(_carry, 0.05, 0.5, Vector3(0.5, -0.5, -0.32), Color("b3262d"), Vector3(-15, 0, 10), 6)   # sarkan kol
-		Props.strip_outlines(_carry)
-		_wounded_hand_back = player._hand_shown
-		player.show_remote(false)
-		player.free_hold = Vector3(-0.04, -0.38, -0.38)
-		_omuz_yarali()
 		player.speed_mult = 0.6
-		Carry.attach(player, _carry, {"weight": 1.0})       # omuzdaki adamın ağırlığı: dönüşte gecikir, adımda iner
-		Audio.sfx("land_pot", -10.0, 0.6)
-
-
-## G38: omuzdaki yaralı, yerdekiyle aynı asker: kalçası sağ omuzda, gövdesi sırtın arkasında, bacakları göğsün önünden
-## aşağı sarkar (kutu gövde ve silindir bacak yerine). Model kapalıysa eski ilkeller kalır
-func _omuz_yarali() -> void:
-	if not EsyaModel.K38 or not GModel.acik():
-		return
-	for c in _carry.get_children():
-		_carry.remove_child(c)
-		c.queue_free()
-	var y := Soldier.new(Color("b3262d"), "stand", "azap")
-	y.set_meta("no_talk", true)
-	y.set_meta("no_audit", true)
-	y.set_meta("climber", true)
-	y.set_meta("no_turn", true)
-	y.transform = OMUZ_YARALI
-	_carry.add_child(y)
-	var bas := OMUZ_YARALI.basis.y
-	player.sol_tut(OMUZ_YARALI * OMUZ_TUT, bas)
-
-
-## Ayakları kameranın önünde sağ altta, kalçası sağ omuzda (kamera yereli); OMUZ_TUT: sol elin kavradığı baldır (kişi yereli)
-const OMUZ_YARALI := Transform3D(Basis(Vector3(0.869, 0.0, -0.496), Vector3(0.44, 0.46, 0.77), Vector3(0.228, -0.889, 0.4)), Vector3(0.02, -0.55, -0.85))
-const OMUZ_TUT := Vector3(-0.1, 0.24, -0.1)
+		_carry = Sirtta.al(player, wounded)      # sırtında: kolları omuzların üstünden göğse iner ("sırtın sağlammış")
 
 
 func _process(delta: float) -> void:
