@@ -1385,8 +1385,8 @@ func _stockade() -> void:
 	cam.max_dist = 40.0
 	cam.cone_deg = 7.0
 	cam.shutter.connect(func():      # deklanşöre hemen basılsa da baskıda yüzü seçilir ve ortadadır
-		player.face(target.global_position - Vector3(0, 0.2, 0))
-		player._fov_to(0.27, 0.01))
+		player.face(target.global_position - Vector3(0, 0.1, 0))
+		player._fov_to(0.17, 0.01))
 	cam.taken.connect(func(path: String):
 		_photo = path
 		hud.bark("SPK_NIHAT", "D37O_N_PHOTO_OK", 3.0))
@@ -1820,6 +1820,8 @@ func _balta_vur(kacti := false) -> void:
 ## Giustiniani heykel değil: adamlarına işaret eder, kancayı gösterir, ok gelince kalkan ardına iner, bir iki adım gezinir
 func _giust_adim(dt: float) -> void:
 	if not is_instance_valid(giust) or not giust.visible or giust.talking or giust.has_meta("stage_walk") or giust.rig == null or giust.rig.lock > 0:
+		return
+	if _doruk and phase == "yuklen":      # "Bu gece geçemezsiniz!" oyuncunun yüzüne söylenir: o an yanındakine dönmez
 		return
 	_gir_t -= dt
 	if _gir_t > 0.0:
@@ -2804,6 +2806,14 @@ func _takviye(kazandi: bool) -> void:
 		return
 	hud.set_objective("")
 	var g := _gecit()
+	_doruk = true
+	giust.look_target = player
+	# Gediği dolduran yedek bölümün doruğu: o an oyuncuya nişan alınmaz, uyarı yazıları yüzlerin üstüne binmez
+	if not GameState.autotest:
+		_tufekci_sus()
+		for n in _nis:
+			if is_instance_valid(n):
+				n.set("pay", 0.0)
 	if kazandi:
 		_tepede = false
 		_ilerle = 0.8
@@ -2813,12 +2823,6 @@ func _takviye(kazandi: bool) -> void:
 				w.call("emote", "cheer")
 		await get_tree().create_timer(2.0, false).timeout
 	_ilerle = 0.0
-	# Gediği dolduran yedek bölümün doruğu: o an oyuncuya nişan alınmaz, uyarı yazıları yüzlerin üstüne binmez
-	if not GameState.autotest:
-		_tufekci_sus()
-		for n in _nis:
-			if is_instance_valid(n):
-				n.set("pay", 0.0)
 	Audio.sfx("war_cry", -3.0, 0.82)
 	_bak_yumusak(Vector3(g.x, _gedik_y(g.x, BARREL_Z - 2.0) + 1.3, BARREL_Z - 2.4), 0.8)
 	var xs: Array = [-1.75, 1.75, -0.8, 0.8, -1.3, 1.3]
@@ -2925,6 +2929,7 @@ func _kos(who: Node3D, hedef: Vector3, gecik: float) -> void:
 
 
 var _tepede := false      # oyuncu gediğe vardı, çarpışma başladı
+var _doruk := false       # yedek gediği dolduruyor
 
 ## Yüzü önde kalarak geri çekilir (dönüp sırtını düşmana vermez)
 func _geri_adim(who: Node3D, q: Vector3) -> void:
