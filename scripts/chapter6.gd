@@ -663,9 +663,9 @@ func _urban_isi() -> void:
 		player.hold_model(t)
 		t.global_transform = gt
 		var tw := t.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-		tw.tween_property(t, "position", Vector3(0.0, -0.55, -0.56), 0.4)
+		tw.tween_property(t, "position", Vector3(0.0, -0.49, -0.56), 0.4)
 		tw.tween_property(t, "rotation", Vector3(0.1, 0.3, 0), 0.4)
-		player.hold_both(Vector3(-0.17, -0.40, -0.52), Vector3(0.17, -0.40, -0.52))
+		player.iki_kolla(t)      # torba iki kolda: avuçlar alttan, iki yandan
 		hud.set_objective(tr("UI_OBJ6A_BARUT_KOY") % [i, _barut.size()], agiz, 0.0)
 		await _e_bekle(func() -> Vector3: return agiz, 2.4, "UI_PROMPT6_BARUT_KOY", 0.0)
 		player.face(agiz)

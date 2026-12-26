@@ -137,7 +137,7 @@ func _al() -> void:
 	player.hold_model(_testi)
 	_testi.position = Vector3(0.05, -0.29, -0.5)
 	_testi.rotation = Vector3(0, 0, -0.08)
-	player.hold_both(Vector3(-0.1, -0.03, 0.02), Vector3(0.1, 0.0, 0.02), _testi)      # iki avuç testinin karnında
+	player.iki_kolla(_testi)      # iki avuç testinin karnında
 	_siradaki()
 
 

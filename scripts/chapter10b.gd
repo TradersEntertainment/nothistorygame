@@ -1293,9 +1293,9 @@ func _torba_eline() -> Node3D:
 		pb.scale = Vector3.ONE * 0.9
 	Props.strip_outlines(n)
 	player.hold_model(n)
-	n.position = Vector3(0, -0.27, -0.52)
+	n.position = Vector3(0, -0.21 if b < 0.3 else -0.25, -0.52)
 	n.rotation_degrees = Vector3(8, 0, 0)
-	player.hold_both(Vector3(-b * 0.52, -0.31, -0.48), Vector3(b * 0.52, -0.31, -0.48))
+	player.iki_kolla(n, {"kutu": AABB(Vector3(-b * 0.5, -b * 0.55, -b * 0.45), Vector3(b, b * 1.1, b * 0.9))})      # avuçlar torbanın altında
 	return n
 
 

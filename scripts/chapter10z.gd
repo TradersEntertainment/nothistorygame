@@ -393,8 +393,8 @@ func _kazana(i: int) -> void:
 		var kt := Node3D.new()
 		MUTFAK.direkler(kt, [[Vector3(-0.24, 0, 0), Vector3(0.24, 0, 0), 0.055]], Color("6f5b45"), 77)
 		player.hold_model(kt)
-		kt.position = Vector3(0, -0.3, -0.52)
-		player.hold_both(Vector3(-0.19, -0.3, -0.52), Vector3(0.19, -0.3, -0.52))
+		kt.position = Vector3(0, -0.21, -0.52)
+		player.iki_kolla(kt)      # odun iki avucun üstünde
 		await _yap("ocak", Vector3(on.x, 0.8, on.z), Vector3(1.1, 1.4, 0.6), "UI_OBJ10Z_ATES", "UI_PROMPT10Z_ATES")
 		await _odun_at(kt, stove)
 		_savur(kadri.global_position + Vector3(0, 1.25, 0) + kadri.global_basis.z * 0.3, i)      # "Sen bakarsın": eti Kadri atar
@@ -1601,8 +1601,8 @@ func _tabak_al() -> void:
 	player.camera.add_child(_tabak)
 	_kadri_yerde = [false]
 	_kadri_yuru(_kadri_yerde, [Vector3(-14.9, 0, -5.4), ZIYAFET_KADRI], 1.8)      # Kadri de sofrayı gören yere gelir
-	_tabak.position = Vector3(0.0, -0.33, -0.6)
-	player.hold_both(Vector3(-0.15, -0.35, -0.58), Vector3(0.15, -0.35, -0.58))
+	_tabak.position = Vector3(0.0, -0.24, -0.55)
+	player.iki_kolla(_tabak)      # tabak iki avucun üstünde
 	Audio.sfx("cloth", -16.0, 1.2)
 	Props.interactable(self, "sofra", Vector3(1.5, 0.9, 1.5), _sofra.position + Vector3(0, 0.45, 0))
 	hud.set_objective(tr("UI_OBJ10Z_SOFRA"), _sofra, 0.9)

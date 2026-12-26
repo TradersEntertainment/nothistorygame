@@ -15,6 +15,11 @@ func kos(c: Node, p: Node, is_: String) -> void:
 		var l := is_.split(":").slice(1)
 		if l[0] == "liste":
 			l = FileAccess.get_file_as_string("C:/oyun/log/ekip/tarayici_liste.txt").strip_edges().split(":")
+		# Sırada beklerken araya giren öncelikli yollar (tek satır, ":" ile): önce onlar
+		var on := "C:/oyun/log/ekip/tarayici_once.txt"
+		if FileAccess.file_exists(on):
+			l = FileAccess.get_file_as_string(on).strip_edges().split(":", false) + l
+			DirAccess.remove_absolute(on)
 		for ad in l:
 			await zincir(ad)
 	elif is_.begins_with("seyir"):
@@ -426,6 +431,7 @@ const YOL := {
 	"13kal": ["13", {8: "8.4", 12: "12.1"}, {}, "seyir:13kal:120:3", ["lighter", "thermos"]],
 	"13gidak": ["13", {8: "8.1", 12: "12.5"}, {"sinerji": true}, "seyir:13gidak:80:2.5:14:kacir"],
 	"13meclis": ["13", {8: "8.4", 12: "12.6"}, {}, "seyir:13meclis:40:3"],
+	"el": ["3", {}, {}, "el"],      # eller: 1815 torba ve saat, sonra başka eşya ve kollar (el_tutus_kare.gd)
 	"13dugun": ["13", {8: "8.2", 12: "12.1"}, {}, "seyir:13dugun:170:3:38:yanlis"],
 	"13sehir": ["13", {8: "8.1", 12: "12.1"}, {"cur_scene": "chapter12b", "late_window": true}, "seyir:13sehir:75:3:24:kacir"],
 	"13patlama": ["13", {8: "8.1", 10: "10B.3"}, {"big_bang": true}, "seyir:13patlama:60:3:24:kacir"],
@@ -506,6 +512,13 @@ func zincir(ad: String) -> void:
 		GameState.bag.append(e)
 	var t0 := Time.get_ticks_msec()
 	_sec_no = 0
+	if (y[3] as String) == "el":      # kendi boş sahnesini kurar
+		var t: Node = load("res://tests/_cevre/el_tutus_kare.gd").new()
+		get_tree().root.add_child(t)
+		await t.bitti
+		t.queue_free()
+		print("ZINCIR el bitti %d sn" % ((Time.get_ticks_msec() - t0) / 1000))
+		return
 	ch = (load("res://scenes/chapter%s.tscn" % y[0]) as PackedScene).instantiate()
 	get_tree().root.add_child(ch)
 	get_tree().current_scene = ch      # hud.spot sahneyi oradan arar

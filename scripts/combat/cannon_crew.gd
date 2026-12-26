@@ -108,7 +108,8 @@ var yamak_adim: Array = []        # bu adımları yamaklar yapar, gerisi oyuncun
 var yon_kilit := false            # nişanda yalnız yükseklik ayarlanır
 var esya_yap: Callable            # (adım) -> Node3D: başka dönemin malzemesi (null dönerse bu dosyanınki)
 var ucan_yap: Callable            # (yarıçap) -> Node3D: havadaki gülle (yoksa taş gülle)
-var tutus := {}                   # adım → [elde yeri (kameranın yereli), sol avuç, sağ avuç (eşyanın yereli)]: küçük eşya iki avuçta
+var tutus := {}                   # adım → [elde yeri (kameranın yereli), sol avuç, sağ avuç (eşyanın yereli)]: küçük eşya iki avuçta; ya da
+                                  # [elde yeri, ayar sözlüğü]: iki kolla yatık yük (Player.iki_kolla), eller eşyanın kutusuna göre
 var hiz_carp := 1.0               # nişan tuşlarının hızı (1: derecede 14 yan, 7 dik)
 
 var state := "idle"               # powder | wad | ball | ram | aim | fly | done | idle
@@ -550,12 +551,12 @@ func _take(item: String) -> void:
 	if EsyaModel.acik() and item in ["ball", "rammer"]:
 		_two_hands = true
 		if item == "ball":
-			_held.position = Vector3(0.0, -0.32, -0.64)
+			_held.position = Vector3(0.0, -0.25, -0.58)
 			if gulle_r > 0.0:      # büyük taş gülle kucakta: iki kol iki yanında
 				_held.position = Vector3(0.0, -0.3 - gulle_r * 0.75, -0.55 - gulle_r)
 				player.hold_both(Vector3(-gulle_r, 0.02, 0.06), Vector3(gulle_r, 0.02, 0.06), _held)
 			else:
-				player.hold_both(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), _held)
+				player.iki_kolla(_held)      # iki avuç alttan (yumruk sırtları görünüyordu)
 		else:
 			_held.position = Vector3(0.05, -0.22, -0.8)
 			player.hold_both(Vector3(0, -0.12, 0), Vector3(0, -0.47, 0), _held)
@@ -563,7 +564,10 @@ func _take(item: String) -> void:
 		_two_hands = true
 		player.free_hold = Vector3.INF
 		_held.position = tutus[item][0]
-		player.avuclarla(tutus[item][1], tutus[item][2], _held)
+		if tutus[item][1] is Dictionary:
+			player.iki_kolla(_held, tutus[item][1])
+		else:
+			player.avuclarla(tutus[item][1], tutus[item][2], _held)
 	_update_marker()
 	alindi.emit(item)
 

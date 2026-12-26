@@ -2732,7 +2732,10 @@ func show_remote(on: bool) -> void:
 	if not on:
 		tw.tween_callback(func():
 			if not _hand_shown:
-				hand.visible = false)
+				if _both_r == Vector3.INF:
+					hand.visible = false
+				else:
+					_both_acti = true)      # iki elli iş sürüyor: el iş bitince gizlenir
 
 
 ## Kırmızı düğmeye basılı tutma (0..1): başparmak iner, düğme parlar, el titrer.
@@ -4267,6 +4270,8 @@ var _both_grip := ""
 ## Noktalar ekranın alt yarısında kalacak biçimde sıkıştırılır (el kameraya girmez).
 ## Örnek: player.hold_both(Vector3(-0.25, 1.2, 0), Vector3(0.25, 1.2, 0), merdiven)   # merdivenin iki sırığı
 ## Örnek: player.hold_both(Vector3(-0.2, -0.22, -0.5), Vector3(0.2, -0.22, -0.5))      # önde bir şeyi iterken
+var _both_acti := false      # gizli sağ el (eli bilerek boş) yalnız iki elli iş için çıktı
+
 func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 	if left == Vector3.INF or right == Vector3.INF:
 		release_both()
@@ -4276,6 +4281,13 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 	_avuc_duz = false
 	if _sag_kip != "":
 		_sag_gec("")
+	if hand != null and not _hand_shown and not _both_acti:      # sağ el boşaltılmıştı ([X]): iki elli iş onu geri getirir, yük tek elde kalıyordu
+		_both_acti = true
+		if _goster_tw and _goster_tw.is_running():
+			_goster_tw.kill()
+		if not hand.visible:
+			hand.visible = true
+			hand.position = _hand_base + Vector3(0, -0.4, 0)
 	if _both_r == Vector3.INF and rig and rig.palm:
 		if is_instance_valid(_scanner):
 			_scanner.visible = false          # Nihat: iki el tutarken tarayıcı cepte (parmaklar içinden geçmesin)
@@ -4315,6 +4327,22 @@ const DAYAN_KIVRIM := -24.0
 func dayan(l: Vector3, r: Vector3, hedef: Node3D = null) -> void:
 	hold_both(l, r, hedef)
 	_avuc_duz = _both_r != Vector3.INF
+
+
+## Avuçta küçük eşya, öbür elle çevirme (saat, pusula, mühür): eşya yukarı bakan sol avuçta yatar, sağ başparmak ve işaret parmağı
+## anahtarını ya da tepesini kıstırır, aci (derece, saat yönü +) büyüdükçe bilekten döner, yeniden tutup sürdürür. Her karede çağrılır;
+## dönüş: çevrilen parçanın o an gösterilecek açısı. Noktalar eşyanın yerelinde; verilmezse eşya verisinden (scripts/player/avuc_isi.gd:
+## ESYA tablosu ya da "avuc_isi" metası). kistirma hiç yoksa sağ el iner. Bırakmak: release_both()
+const AvucIsi := preload("res://scripts/player/avuc_isi.gd")
+
+func avucta_cevir(esya: Node3D, tutma := Vector3.INF, kistirma := Vector3.INF, aci := 0.0) -> float:
+	return AvucIsi.al(self, esya).avuc(tutma, kistirma, aci)
+
+
+## İki kolla yatık yük (torba, bohça, somun, gülle): iki avuç alttan, parmaklar yükün kendi kutusuna göre sarar, başparmaklar yanda.
+## ayar: avuc_isi.gd'deki YUK alanlarından değişecekler ("x", "kalk", "durus"…). Bırakmak: release_both()
+func iki_kolla(esya: Node3D, ayar := {}) -> void:
+	AvucIsi.al(self, esya).yuk(ayar)
 
 
 ## Katlı giysi elden ele (Handover.take_from: 10h, 6, 9). Kör tur 3: "katlı giysi elden kopuk, havada dik duran kare levhaya dönüyor":
@@ -4389,6 +4417,24 @@ func release_both() -> void:
 		rig.pose(_both_grip if _both_grip != "" else "open")
 	tarayici_gorun()
 	_sync_remote()
+	if _both_acti:
+		_both_acti = false
+		if not _hand_shown:
+			_sag_indir()
+
+
+## Yalnız iki elli iş için çıkan sağ el aşağı iner, sonra gizlenir
+func _sag_indir() -> void:
+	if _instant() or not is_inside_tree():
+		hand.visible = false
+		return
+	var tw := create_tween()
+	_hand_tween = tw
+	_goster_tw = tw
+	tw.tween_property(hand, "position", _hand_base + Vector3(0, -0.4, 0), 0.25)
+	tw.tween_callback(func() -> void:
+		if not _hand_shown and _both_r == Vector3.INF and _sag_kip == "":
+			hand.visible = false)
 
 
 ## İki elin kameranın yerelindeki yeri: [sol, sağ] (INF: hedef silindi).
@@ -4414,7 +4460,7 @@ func _hold_both_tick(delta: float) -> void:
 	if pts[1] == Vector3.INF:
 		release_both()
 		return
-	if hand == null or not _hand_shown or (_hand_tween and _hand_tween.is_running()):
+	if hand == null or not (_hand_shown or _both_acti) or (_hand_tween and _hand_tween.is_running()):
 		return
 	var w := clampf(delta * 14.0, 0.0, 1.0)
 	hand.position = hand.position.lerp(pts[1], w)
