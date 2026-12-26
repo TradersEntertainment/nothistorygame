@@ -23,6 +23,7 @@ extends Node3D
 ## önündeki dolgusu setin kendi dolgusudur (gediğin önü, x 0, en 10). Fıçı oluktan moloz yamacına, teras ve dolgu üstünden
 ## kulenin dibine yuvarlanır (süreler aynı).
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
+const Ofis := preload("res://scripts/level/ofis.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
@@ -271,10 +272,24 @@ func _powder_barrel(b: Node3D) -> void:
 	Props.cyl(b, 0.32, 0.8, Vector3(0, 0.4, 0), Color("2e2a26"), Vector3.ZERO, 10)
 	for y: float in [0.15, 0.65]:
 		Props.cyl(b, 0.33, 0.05, Vector3(0, y, 0), Color("6a6a70"), Vector3.ZERO, 10)
-	Props.cyl(b, 0.015, 0.25, Vector3(0.1, 0.9, 0), Color("c8b894"), Vector3(0, 0, 20), 4).name = "Fitil"
-	EsyaModel.k38(b, "esya_barut_fici", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1), "keep": ["Fitil"], "kutu": AABB(Vector3(-0.33, 0, -0.33), Vector3(0.66, 0.8, 0.66))})      # G38
-	if b.has_node("GModel"):
-		(b.get_node("Fitil") as Node3D).position = Vector3(-0.03, 0.88, 0)      # fitil tapadan çıkar
+	EsyaModel.k38(b, "esya_barut_fici", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1), "kutu": AABB(Vector3(-0.33, 0, -0.33), Vector3(0.66, 0.8, 0.66))})      # G38
+	var f := Node3D.new()      # tapadan çıkan fitil ipi (düz beyaz çubuktu)
+	f.name = "Fitil"
+	b.add_child(f)
+	f.position = Vector3(-0.03 if b.has_node("GModel") else 0.1, 0.78, 0)
+	_fitil_ipi(f, 0.24)
+
+
+## Bükümlü, kıvrık fitil ipi: +Y boyunca
+func _fitil_ipi(n: Node3D, boy: float) -> void:
+	var o := Ofis.new()
+	var on := Vector3.ZERO
+	for i in range(1, 11):
+		var t := i / 10.0
+		var p := Vector3(0.035 * sin(t * 4.2), t * boy, 0.022 * sin(t * 6.5 + 0.6) - 0.012)
+		o.boru(on, p, 0.0085 - 0.002 * t, Color("8c7448").darkened(0.18 * (i % 2)), "mat", 7)
+		on = p
+	o.kur(n)
 
 
 ## Yan yatmış fıçı: kok fıçının ortası; dönen parça (kendi ekseninde yuvarlanır) geri verilir. Olukta dik duruyordu
@@ -307,7 +322,7 @@ func _fitil_kur(kok: Node3D) -> void:
 	kok.add_child(_fitil)
 	_fitil.position = Vector3(-0.41, 0.02, 0)
 	_fitil.rotation_degrees = Vector3(-24, 0, 38)
-	Props.cyl(_fitil, 0.013, FITIL_BOY, Vector3(0, FITIL_BOY * 0.5, 0), Color("c8b894"), Vector3.ZERO, 8)
+	_fitil_ipi(_fitil, FITIL_BOY)
 	_fitil_uc = Node3D.new()
 	kok.add_child(_fitil_uc)
 	Flame.add(_fitil_uc, Vector3(0, -0.02, 0), 0.10, 0.17, 0.42)
@@ -325,7 +340,7 @@ func _fitil_yanar(delta: float) -> void:
 		return
 	var k := 1.0 - 0.93 * clampf(_fuse, 0.0, 1.0)
 	_fitil.scale = Vector3(1, k, 1)
-	_fitil_uc.position = _fitil.transform * Vector3(0, FITIL_BOY, 0)
+	_fitil_uc.position = _fitil.transform * Vector3(-0.03, FITIL_BOY, 0.004)
 	_fitil_t -= delta
 	if _fitil_t <= 0.0:
 		_fitil_t = 0.09
@@ -1092,26 +1107,32 @@ func _roll(result: String) -> Array:
 	var mid := Vector3(TOWER.x + randf_range(-0.6, 0.6), 0.5, 26.0)
 	var end := TOWER + Vector3(randf_range(-0.8, 0.8), 0.4, -2.8)
 	if not sur.eski_mi:
-		# Yeni set: oluğun ucundan moloz yamacına düşer, yamaçtan terasa yuvarlanır (mid: terasın ortası, "yamaçta patlar");
-		# sonra parapetin dolgu önündeki açıklığından dolgunun üstüne, dolgudan kulenin dibine. Süreler eskiyle aynı.
+		# Yeni set: oluğun ucundan moloz yamacının üstünden terasa düşer (mid: terasın ortası; geç bırakılan yamacın üstünde patlar),
+		# sonra parapetin dolgu önündeki açıklığından dolgunun üstüne, dolgudan kulenin dibine yuvarlanır.
 		mid = Vector3(mid.x, 0.0, YUV_MID_Z_YENI)
 		mid.y = _yer(mid.x, mid.z) + yari
 		end.y = _yer(end.x, end.z) + yari
-	var iz_a := _yuvarlanma_izi(b.global_position, mid, true, yari)
-	var iz_b := _yuvarlanma_izi(mid, end, false, yari)
+	var uc := _oluk_nokta(2.95, yari)
+	var iz_b := _yuvarlanma_izi(mid, end, yari)
 	Audio.sfx_at("rumble", b, -9.0, 1.5)
-	_bak(mid, 0.8)      # göz fıçıyı izler
+	# Göz oluğu ve kulenin dibini birlikte görür: fıçı oluktan hızlanarak iner, ucundan fırlar. (Oluk çeyrek saniyede geçiliyor,
+	# bakış da oluğun kapattığı yamacın dibine iniyordu: fıçı bırakıldığı an gözden siliniyordu)
+	_bak(Vector3(CHUTE.x, player.global_position.y + player.eye_height - 9.1, player.global_position.z + 14.0), 0.35)
 	var tw := create_tween()
-	tw.tween_method(_yuvarla.bind(b, don, iz_a, yari), 0.0, 1.0, 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_method(_yuvarla.bind(b, don, [b.global_position, uc], yari), 0.0, 1.0, OLUK_SN).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_method(_firla.bind(b, don, uc, mid, yari), 0.0, 0.5 if result == "late" else 1.0, UCUS_SN * (0.5 if result == "late" else 1.0))
 	if result == "late":
 		await tw.finished
-		Vfx.explosion(self, mid, 0.7)
+		Vfx.explosion(self, b.global_position, 0.7)      # yamacın üstünde, oluğun hemen ötesinde: görülür
 		Audio.sfx("explosion_small", -2.0)
 		b.queue_free()
 		await get_tree().create_timer(0.7, false).timeout
 		return [["SPK_GIUST", "D22_G_LATE"]]
-	tw.tween_callback(func() -> void: _bak(end + Vector3(0, 1.2, 0), 0.7))
-	tw.tween_method(_yuvarla.bind(b, don, iz_b, yari), 0.0, 1.0, 1.2)
+	tw.tween_callback(func() -> void:
+		_bak(end + Vector3(0, 1.2, 0), 0.7)
+		Vfx.dust(self, mid - Vector3(0, yari, 0), 0.8)
+		Audio.sfx_at("land_thud", b, 2.0, 0.7))
+	tw.tween_method(_yuvarla.bind(b, don, iz_b, yari, 0.55), 0.0, 1.0, 1.2)
 	if tw.is_running():
 		await tw.finished
 	if result == "early" or result == "soaked":
@@ -1211,11 +1232,28 @@ func _bos_soz() -> void:
 		await get_tree().process_frame
 
 
-## İz boyunca gerçekten yuvarlanır: aldığı yol kadar döner
-func _yuvarla(t: float, b: Node3D, don: Node3D, iz: Array, yari: float) -> void:
+const OLUK_SN := 0.8        # oluğun içinde (hızlanarak)
+const UCUS_SN := 0.85       # oluğun ucundan terasa
+
+## İz boyunca gerçekten yuvarlanır: aldığı yol kadar döner. sek: izin başında bir kez bu kadar (m) seker
+func _yuvarla(t: float, b: Node3D, don: Node3D, iz: Array, yari: float, sek := 0.0) -> void:
 	if not is_instance_valid(b):
 		return
 	var p := _iz_noktasi(iz, t)
+	if sek > 0.0 and t < 0.2:
+		p.y += sek * sin(PI * t / 0.2)
+	don.rotation.x += b.global_position.distance_to(p) / yari
+	b.global_position = p
+
+
+## Oluğun ucundan fırlayan fıçı kendi ağırlığıyla kavis çizip düşer; yamaca girmez
+func _firla(t: float, b: Node3D, don: Node3D, a: Vector3, h: Vector3, yari: float) -> void:
+	if not is_instance_valid(b):
+		return
+	var s := t * UCUS_SN
+	var v := (h - a) / UCUS_SN + Vector3(0, 4.9 * UCUS_SN, 0)
+	var p := a + v * s - Vector3(0, 4.9 * s * s, 0)
+	p.y = maxf(p.y, _yer(p.x, p.z) + yari)
 	don.rotation.x += b.global_position.distance_to(p) / yari
 	b.global_position = p
 
@@ -1232,28 +1270,18 @@ func _giust_irkil() -> void:
 
 
 ## Yeni sette fıçının "yamaçta" patladığı/izin ortasındaki z (terasın ortası, molozun dili üstü)
-const YUV_MID_Z_YENI := 21.0
+const YUV_MID_Z_YENI := 24.6
 ## Yeni sette erken bırakılan fıçının itildiği x (kule x −3; dolgu x −5…5, şevi 2 m: dolgunun dışında hendeğin dibi)
 const ITIS_X_YENI := -8.6
 
 
 ## Yuvarlanma izi (yeni set): a → b, ortası zeminin yarıçap kadar üstünden (SurSet.zemin_y: moloz, teras, parapet açıklığı, dolgu, ova).
-## olukla: önce oluğun tahtası boyunca (−28°), ucundan yamaca düşer.
-func _yuvarlanma_izi(a: Vector3, b: Vector3, olukla: bool, yari := FICI_R) -> Array:
+func _yuvarlanma_izi(a: Vector3, b: Vector3, yari := FICI_R) -> Array:
 	var iz: Array = [a]
-	var bas := a
-	if olukla:
-		bas = _oluk_nokta(2.95, yari)
-		iz.append(bas)
-	var n := maxi(2, ceili(Vector2(b.x - bas.x, b.z - bas.z).length() / 0.8))
+	var n := maxi(2, ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.8))
 	for i in range(1, n):
-		var t := float(i) / n
-		var p := bas.lerp(b, t)
-		var gy := _yer(p.x, p.z) + yari
-		# oluğun ucundan düşüş: zemine değene dek düz çizgi (yerden yüksekse havada süzülür gibi değil, düşer)
-		if olukla and p.y > gy:
-			continue
-		iz.append(Vector3(p.x, gy, p.z))
+		var p := a.lerp(b, float(i) / n)
+		iz.append(Vector3(p.x, _yer(p.x, p.z) + yari, p.z))
 	iz.append(b)
 	return iz
 

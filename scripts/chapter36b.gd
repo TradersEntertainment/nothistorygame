@@ -2317,7 +2317,7 @@ var _leon_y := INF
 
 ## Omuzdaki yeri: oyuncunun sol yanı (kolu ve omzu kadrajın sol kenarında). Zemin yoksa (köprünün kenarı) ya da duvar varsa daha
 ## geriden; hiçbiri olmazsa INF: Leon izden yürür
-const OMUZ_YER := [Vector2(0.5, 0.12), Vector2(0.46, -0.12), Vector2(0.36, -0.42)]      # [sol, ileri] m
+var OMUZ_YER := [Vector2(0.5, 0.30), Vector2(0.5, 0.0), Vector2(0.36, -0.42)]      # [sol, ileri] m
 
 func _omuz_yeri() -> Vector3:
 	var b := player.global_transform.basis
@@ -2398,7 +2398,7 @@ func _leon_step(delta: float) -> void:
 
 var _topal := 0.0
 var _omuz_tw: Tween
-const OMUZ_EL := Vector3(-0.07, 1.40, -0.40)      # elinin oyuncunun göğsünde durduğu yer (oyuncunun yerelinde)
+var OMUZ_EL := Vector3(-0.07, 1.40, -0.40)      # elinin oyuncunun göğsünde durduğu yer (oyuncunun yerelinde)
 
 ## Leon'un sağ kolu oyuncunun omzunda, eli göğsünde: kendi yürüyüş pozu yazıldıktan sonra her karede
 func _kol_sar() -> void:

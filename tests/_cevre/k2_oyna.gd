@@ -141,3 +141,10 @@ func sec(i: int, en := 30.0) -> void:
 	while hud._choice_box.visible and t < 3.0:      # kutu kapanmadan sıradaki seçim aynı kutuya basmasın
 		await get_tree().process_frame
 		t += get_process_delta_time()
+
+## Vizörde E: deklanşör ayrı eylemle okunur (TusSahibi.deklansor)
+func foto() -> void:
+	Input.action_press("tespit")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("tespit")

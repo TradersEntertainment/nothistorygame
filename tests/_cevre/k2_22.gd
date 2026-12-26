@@ -26,8 +26,8 @@ func _at(f: float, ad_: String) -> void:
 		await al(ad_ + " fitil son")
 	if f < 1.0:
 		await e()
-	for i in 7:
-		await bekle(0.35)
+	for i in 14:
+		await bekle(0.2)
 		await al(ad_ + " yuvar")
 		if ch.phase != "barrels":
 			break
@@ -96,7 +96,7 @@ func _oyna(yol: String) -> void:
 	pl.face(ch.TOWER + Vector3(0, 6, 0))
 	await al("yanan 2")
 	await buyuk("yanan")
-	await e()
+	await foto()
 	await bekle(2.0)
 	await al("foto")
 	pl.face(ch.giust.global_position + Vector3(0, 1.5, 0))

@@ -95,7 +95,7 @@ func _oyna(yol: String) -> void:
 	await bekle(0.8)
 	await al("foto")
 	await buyuk("foto")
-	await e()
+	await foto()
 	await evre(["retreat"], 40.0)
 	for i in 4:
 		await bekle(0.8)
@@ -135,8 +135,19 @@ func _oyna(yol: String) -> void:
 		for i in 3:
 			await bekle(0.4)
 			await al("kalkar %d" % i)
-		await bekle(0.4)
-		await buyuk("omuz")
+		await bekle(0.6)
+		pl.face(ch._kopru_sonra() + Vector3(0, 1.3, 0))
+		# Omuz yerinin seçenekleri: [sol, ileri], el
+		var asil := [ch.OMUZ_YER[0], ch.OMUZ_EL]
+		var no := 0
+		for q: Array in [asil, [Vector2(0.44, 0.40), Vector3(-0.10, 1.42, -0.30)], [Vector2(0.54, 0.45), Vector3(-0.16, 1.44, -0.22)], [Vector2(0.5, 0.36), Vector3(0.12, 1.42, -0.28)]]:
+			ch.OMUZ_YER[0] = q[0]
+			ch.OMUZ_EL = q[1]
+			await bekle(0.7)
+			await buyuk("omuz_s%d" % no)
+			no += 1
+		ch.OMUZ_YER[0] = asil[0]
+		ch.OMUZ_EL = asil[1]
 		ara = 1.4
 		await git(ch._kopru_sonra(), 0.5, 25.0)
 		await buyuk("omuz2")
