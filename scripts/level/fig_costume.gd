@@ -191,9 +191,9 @@ const EL_MODEL := {
 	"tes": [1, "lamba", "tesla_lambasi", Vector3.ZERO, Vector3(35, 0, 0)],
 	"edi": [1, "ampul", "ampul", Vector3(0, -0.045, 0), Vector3.ZERO],
 	"sok": [-1, "rod", "degnek", Vector3(0, 0.0, 0), Vector3.ZERO],
-	"new": [1, "elma", "elma", Vector3.ZERO, Vector3.ZERO],
+	"new": [-1, "kalem", "tuy_kalem", Vector3.ZERO, Vector3(40, 0, 0)],      # yeri: Bureau._fg_newton
 	"gui": [1, "rod", "tur_bayragi", Vector3.ZERO, Vector3(12, 0, -16)],
-	"arc": [1, "sap", "arkeolog_fircasi", Vector3.ZERO, Vector3(62, 0, 0)],
+	"arc": [-1, "sap", "arkeolog_fircasi", Vector3.ZERO, Vector3(62, 0, 0)],      # yeri: Bureau._fg_arkeolog
 }
 
 

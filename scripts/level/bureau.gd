@@ -1757,27 +1757,32 @@ func _door_alcove(side: int, z: float, year: String, col: Color) -> void:
 	var x0 := side * (COR_W / 2 + 0.2)          # koridor duvarının dış yüzü
 	var x1 := side * (COR_W / 2 + 1.0)          # girintinin dibi
 	var xm := (x0 + x1) / 2.0
-	var floor_col := col.darkened(0.55)
+	# Camlı vitrin (door_scenes.gd, buro_kapi) girintiyi doldurur: arkasındaki pencere, ışık, kaide ve levha görünmez, kurulmaz
+	var vitrin := ResourceLoader.exists("res://assets/models/buro_kapi/kasa.glb")
+	var floor_col := C_WALNUT.darkened(0.35) if vitrin else col.darkened(0.55)
 	Props.box(self, Vector3(1.0, 0.02, 1.04), Vector3(xm, 0.01, z), floor_col)
 	Props.box(self, Vector3(1.0, 0.04, 1.04), Vector3(xm, 2.36, z), col.darkened(0.7))
 	for sz: float in [-1.0, 1.0]:
 		Props.box(self, Vector3(1.0, 2.36, 0.04), Vector3(xm, 1.18, z + sz * 0.54), col.darkened(0.6))
-	var m := _rc_window_quad(self, Vector2(1.04, 2.34), Vector3(x1 - side * 0.01, 1.17, z), Vector3(0, -90 * side, 0), 0.9)
+	var m: ShaderMaterial = null if vitrin else _rc_window_quad(self, Vector2(1.04, 2.34), Vector3(x1 - side * 0.01, 1.17, z), Vector3(0, -90 * side, 0), 0.9)
 	if m:
 		m.set_shader_parameter("focus_era", int(DOOR_ERA.get(year, 2)))
 		m.set_shader_parameter("era_focus", 1.0)
 		m.set_shader_parameter("sky_horizon", col)
-	_glow(self, Vector3(xm, 0.03, z), Vector2(1.0, 1.0), col, Vector3(-90, 0, 0), 0.6)
+	if not vitrin:
+		_glow(self, Vector3(xm, 0.03, z), Vector2(1.0, 1.0), col, Vector3(-90, 0, 0), 0.6)
 	# Kapı aralığından görünen minyatür sahne: ceviz kaide üstünde o yılın olayı, döngüyle oynar (v0.99.101)
 	var kx := x0 + side * 0.42
-	Props.box(self, Vector3(0.56, 0.72, 0.92), Vector3(kx, 0.36, z), C_WALNUT)
-	Props.box(self, Vector3(0.58, 0.03, 0.94), Vector3(kx, 0.725, z), C_BRASS)
+	if not vitrin:
+		Props.box(self, Vector3(0.56, 0.72, 0.92), Vector3(kx, 0.36, z), C_WALNUT)
+		Props.box(self, Vector3(0.58, 0.03, 0.94), Vector3(kx, 0.725, z), C_BRASS)
 	var stage := Node3D.new()
 	stage.position = Vector3(kx, 0.74, z)
 	stage.rotation_degrees.y = -90.0 * side
 	add_child(stage)
 	DoorScenes.build(year, stage)
-	_glow(self, Vector3(x1 - side * 0.04, 1.35, z), Vector2(0.9, 0.7), col.lerp(Color.WHITE, 0.5), Vector3(0, -90 * side, 0), 0.35)
+	if not vitrin:
+		_glow(self, Vector3(x1 - side * 0.04, 1.35, z), Vector2(0.9, 0.7), col.lerp(Color.WHITE, 0.5), Vector3(0, -90 * side, 0), 0.35)
 
 
 ## Nihat kapıyı inceler: her yılın kendi lafları, sırayla (aynı laf art arda gelmez)
@@ -2738,6 +2743,32 @@ func _ld_loudspeaker() -> void:
 		Props.ring(self, 0.15, 0.18, Vector3(-1.58, 2.9, -32.3), Color("3a3a3e"), Vector3(0, 0, 90))
 	Props.label(self, "♪", Vector3(-1.56, 3.15, -32.3), 40, Color("ffb020"), Vector3(0, 90, 0), 0.4)
 	_reg("bur_mehter", Vector3(0.5, 0.5, 0.6), Vector3(-1.8, 2.9, -32.3), "UI_BUR_LOOK", _ld_mehter)
+	# "Hoparlörden mehter çalıyor… susmuyor": söz vardı, ses yoktu. Yalnız yanında duyulur, boğuk; uzaklaşınca ve Büro gizliyken durur
+	if GameState.autotest:
+		return
+	_mehter = AudioStreamPlayer3D.new()
+	_mehter.stream = Audio._load(Audio.MUSIC_DIR + "march_ottoman.mp3", true)
+	_mehter.bus = "Music"
+	_mehter.volume_db = -15.0
+	_mehter.unit_size = 2.0
+	_mehter.max_distance = MEHTER_UZAK
+	_mehter.attenuation_filter_cutoff_hz = 1800.0
+	_mehter.attenuation_filter_db = -30.0
+	_mehter.position = Vector3(-1.7, 2.9, -32.3)
+	add_child(_mehter)
+
+
+const MEHTER_UZAK := 9.0
+var _mehter: AudioStreamPlayer3D
+
+
+func _mehter_tick() -> void:
+	if _mehter == null or _mehter.stream == null:
+		return
+	var yakin := is_visible_in_tree() and is_instance_valid(player) and player.global_position.distance_to(_mehter.global_position) < MEHTER_UZAK
+	if yakin and not _mehter.playing:
+		_mehter.play()
+	_mehter.stream_paused = not yakin
 
 
 func _ld_mehter() -> void:
@@ -2760,6 +2791,7 @@ func _ld_sounds() -> void:
 
 
 func _ld_tick() -> void:
+	_mehter_tick()
 	if GameState.autotest or not is_instance_valid(player) or not is_visible_in_tree():
 		return
 	var now := Time.get_ticks_msec() / 1000.0
@@ -3451,6 +3483,33 @@ func _rc_dmat() -> StandardMaterial3D:
 	return m
 
 
+func _elma(at: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = at
+	add_child(n)
+	if EsyaModel.k38_el(n, "elma") == null:
+		Props.ball(n, 0.042, Vector3.ZERO, Color("c42a22"), Vector3.ONE, 8)
+	return n
+
+
+## Arkeoloğun sözünü ettiği şeyler gözünün önünde: buluntu masası, kâğıt sıkışmış fotokopi, 12.30'da durmuş saat, "ÇEKİNİZ" kapısı
+func _rc_buluntu() -> void:
+	var m := Vector3(-4.60, 0, -20.05)
+	Esya.buluntu_masasi(self, m)
+	var ka := Props.solid(self, Vector3(1.62, 0.76, 0.60), m + Vector3(0, 0.38, 0), Color.WHITE)
+	ka.get_child(0).visible = false
+	_lbl(self, "RED", "REJECTED", m + Vector3(-0.51, 0.8075, 0.1545), 20, Color("f6e2a8"), Vector3.ZERO, 0.10)
+	for k in 7:
+		var q: Vector2 = Esya.BULUNTU[k]
+		Props.label(self, "3024/%d" % (k + 1), m + Vector3(q.x, 0.7655, q.y), 10, Color("5a1a14"), Vector3(-90, 0, 0), 0.050)
+	Esya.fotokopi(self, Vector3(-2.52, 0, -21.3), -90.0)
+	var kf := Props.solid(self, Vector3(0.58, 1.08, 0.60), Vector3(-2.52, 0.54, -21.3), Color.WHITE)
+	kf.get_child(0).visible = false
+	Esya.durmus_saat(self, Vector3(-4.3, 2.35, -23.985))
+	Esya.kart(self, Vector3(-10.915, 1.52, -18.5), 90.0, 0.34, 0.12)
+	_lbl(self, "ÇEKİNİZ", "PULL", Vector3(-10.905, 1.52, -18.5), 26, Color("3a1a14"), Vector3(0, 90, 0), 0.27)
+
+
 func _rc_cab(size: Vector3, pos: Vector3, raf_yaw := -1.0, yuzler := [1.0, -1.0], atla := []) -> void:
 	var b := Props.solid(self, size, pos, Color("4a5854"))
 	if raf_yaw < 0.0 and Esya.acik():
@@ -3529,6 +3588,7 @@ func _rc_archive() -> void:
 		Esya.acik_cekmece(ao, Esya.cekmece_yeri(cb, cy, 1.0, 13, 2), iz[1], iz[2], 0.24)
 		ao.kur(self)
 		Esya.arsiv_sabit(self, Vector3(-9.3, 0, -19.8))
+		_rc_buluntu()
 	else:
 		Props.box(self, Vector3(0.4, 0.32, 0.68), Vector3(-6.6, 0.5, -20.2), Color("62736d"))
 		Props.box(self, Vector3(0.04, 0.05, 0.2), Vector3(-6.38, 0.55, -20.2), C_BRASS)
@@ -3942,18 +4002,25 @@ func _rc_atrium_fun() -> void:
 	for k in 6:
 		var a2 := k * 1.05 + 0.4
 		Props.ball(self, 0.042, tp + Vector3(cos(a2) * 0.55, 2.15 + (k % 2) * 0.35, sin(a2) * 0.55), Color("c42a22"), Vector3.ONE, 8)
-	var apple := Props.ball(self, 0.042, tp + Vector3(-0.5, 2.1, 0.2), Color("c42a22"), Vector3.ONE, 8)
+	var apple := _elma(tp + Vector3(-0.5, 2.1, 0.2))
+	for q: Vector3 in [Vector3(-0.47, 0.039, -0.24), Vector3(-0.58, 0.039, -0.08), Vector3(-0.36, 0.039, -0.43)]:      # dibine düşmüş elmalar
+		_elma(tp + q).rotation = Vector3(q.z * 7.0, q.x * 9.0, 0.5)
 	if not GameState.autotest:
+		# Düşen elma saksının arkasına yuvarlanır, orada gözden kaybolur; yenisi tacın içinden sarkar (ortada küçülüp yok oluyordu)
+		var don := func(u: float) -> void:
+			var a := lerpf(2.76, 0.85, u)
+			apple.position = tp + Vector3(cos(a) * 0.54, 0.039, sin(a) * 0.54)
+			apple.rotation = Vector3(0, -a, u * 25.0)
 		var at := apple.create_tween().set_loops()
 		at.tween_interval(6.0)
-		at.tween_property(apple, "position:y", 0.042, 0.62).from(2.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		at.tween_property(apple, "position:y", 0.039, 0.62).from(2.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		at.tween_callback(Audio.sfx.bind("land_thud", -26.0, 2.2))
-		at.tween_property(apple, "position:x", tp.x - 1.1, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		at.tween_method(don, 0.0, 1.0, 1.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		at.tween_interval(2.5)
-		at.tween_property(apple, "scale", Vector3.ZERO, 0.3)
 		at.tween_callback(func():
-			apple.position = tp + Vector3(-0.5, 2.1, 0.2)
-			apple.scale = Vector3.ONE)
+			apple.position = tp + Vector3(-0.5, 2.5, 0.2)
+			apple.rotation = Vector3.ZERO)
+		at.tween_property(apple, "position:y", 2.1, 2.0).from(2.5).set_trans(Tween.TRANS_SINE)
 	_reg("bur_appletree", Vector3(1.4, 2.6, 1.4), tp + Vector3(0, 1.3, 0), "UI_BUR_LOOK", _rc_look.bind("bur_appletree", "BUR_APPLETREE", 2))
 	# --- Dev kum saati: üst hazne boşalır, alt dolar; dolunca ters döner
 	var hp := Vector3(4.0, 0.0, -53.6)
@@ -4414,9 +4481,9 @@ const _FG := [
 	["gen", "SPK_GENGHIS", Vector3(-3.4, 0, -5.45), 41.0, {"coat": Color("223050"), "pants": Color("2a2420"), "hair": Color("1a1410"), "hair_style": "short", "beard": true, "face": {"beard": "goatee", "brow_tilt": 13.0, "chin": 0.45, "lid": 0.35}, "skin": Color("d9a07a")}, "CENGİZ HAN", "GENGHIS KHAN"],
 	["col", "SPK_COLUMBUS", Vector3(5.6, 0, -19.65), -105.0, {"coat": Color("2a4a3a"), "pants": Color("3a3a30"), "hat": "soft_beret", "hair": Color("d8d4c8"), "hair_style": "long", "skin": Color("e8b894")}, "KOLOMB", "COLUMBUS"],
 	["sul", "SPK_SULEYMAN", Vector3(1.0, 0, -32.55), -60.0, {"coat": Color("c9a24a"), "pants": Color("3a2a1a"), "robe": Color("c9a24a"), "hair_style": "short", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "skin": Color("e0b08a"), "face": {"beard": "full", "nose": "hook"}}, "SÜLEYMAN", "SULEIMAN"],
-	["gui", "SPK_GUIDE", Vector3(8.5, 0, -52.3), -30.0, {"coat": Color("c8ccd4"), "pants": Color("2a8a8a"), "skirt": true, "hair": Color("d84a8a"), "hair_style": "short", "skin": Color("e0a882")}, "REHBER", "GUIDE"],
+	["gui", "SPK_GUIDE", Vector3(-1.38, 0, -19.4), 24.0, {"coat": Color("c8ccd4"), "pants": Color("2a8a8a"), "skirt": true, "hair": Color("d84a8a"), "hair_style": "short", "skin": Color("e0a882")}, "REHBER", "GUIDE"],
 	["rob", "SPK_ROBOT", Vector3(-7.9, 0, -4.4), 135.0, {"coat": Color("9aa4ae"), "pants": Color("7a848e"), "hat": "robot", "hair": Color("8a949e"), "skin": Color("b8c2cc")}, "STAJYER", "INTERN"],
-	["arc", "SPK_ARCHAEOLOGIST", Vector3(-5.2, 0, -20.6), -100.0, {"coat": Color("b89a6a"), "pants": Color("5a4a3a"), "hat": "fedora", "glasses": true, "hair": Color("3a2a1e"), "skin": Color("c98e6a")}, "ARKEOLOG", "ARCHAEOLOGIST"],
+	["arc", "SPK_ARCHAEOLOGIST", Vector3(-4.75, 0, -20.78), 0.0, {"coat": Color("b89a6a"), "pants": Color("5a4a3a"), "hat": "fedora", "glasses": true, "hair": Color("3a2a1e"), "skin": Color("c98e6a")}, "ARKEOLOG", "ARCHAEOLOGIST"],
 	["pol", "SPK_MARCOPOLO", Vector3(-4.6, 0, -7.9), 90.0, {"coat": Color("8a2a2a"), "pants": Color("3a2a20"), "hat": "soft_beret", "beard": true, "hair": Color("6a4a30"), "skin": Color("e0b08a")}, "MARCO POLO", "MARCO POLO"],
 	["gal", "SPK_GALILEO", Vector3(-4.6, 0, -9.0), 90.0, {"coat": Color("2a2a30"), "pants": Color("2a2a30"), "robe": Color("2a2a30"), "beard": true, "mustache": true, "hair": Color("c8b8a0"), "hair_style": "receding", "skin": Color("e8b894")}, "GALİLEO", "GALILEO"],
 	["cur", "SPK_CURIE", Vector3(-5.9, 0, -7.35), 90.0, {"coat": Color("1e1e22"), "pants": Color("1e1e22"), "skirt": true, "hat": "bun", "hair": Color("8a8478"), "skin": Color("ecc0a0")}, "CURIE", "CURIE"],
@@ -4432,6 +4499,73 @@ const _FG := [
 	["dio", "SPK_DIOGENES", Vector3(-3.6, 0, -23.0), -90.0, {"coat": Color("6a5a40"), "pants": Color("6a5a40"), "hair": Color("c8c0b0"), "hair_style": "long", "beard": true, "mustache": true, "face": {"beard": "full"}, "skin": Color("d9a07a")}, "DİYOJEN", "DIOGENES"],
 	["evl", "SPK_EVLIYA", Vector3(6.95, 0, -21.1), -50.0, {"coat": Color("2a5a8a"), "pants": Color("3a2a1a"), "robe": Color("2a5a8a"), "hat": "turban", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "face": {"beard": "full"}, "skin": Color("d9a07a")}, "EVLİYA ÇELEBİ", "EVLIYA CELEBI"],
 ]
+
+
+## Newton not alıyor (BUR_APPLETREE öyle diyor; elinde yalnız elma vardı): sol elinde açık defter, sağında tüy kalem. Kalem
+## satır boyunca yazar, durur, başa döner; el kalemi kavrar, onunla gider.
+func _fg_newton(p: Person) -> void:
+	var c := Vector3(0.02, 1.10, 0.37)
+	var ust := Vector3(0, 0.5, 0.866)
+	var yon := Basis(Vector3(-1, 0, 0), ust, Vector3(0, 0.866, -0.5))
+	var df := Node3D.new()
+	df.name = "Defter"
+	df.transform = Transform3D(yon, c)
+	p.add_child(df)
+	EsyaModel.k38_el(df, "acik_defter")
+	Esya.el_yazisi(df)
+	var kalem := p.find_child("ElEsya", true, false) as Node3D
+	if kalem == null:
+		return
+	kalem.reparent(p, false)
+	var sap := Vector3(-0.45, 0.80, -0.40).normalized()
+	var x := sap.cross(Vector3.BACK).normalized()
+	kalem.basis = Basis(x, sap, x.cross(sap))
+	var tut: Array = [Vector3.ZERO, c + Vector3(0.122, -0.010, -0.0173)]      # kalem, defterin sol kenarı
+	var yaz := func(q: Vector2) -> void:      # q: sayfada kalem ucu (sağ sayfa, defterin yerelinde)
+		var uc: Vector3 = c + yon * Vector3(q.x, q.y, 0.006 + (0.02 if q.y > 0.05 else 0.0))
+		kalem.position = uc + sap * 0.163
+		tut[0] = uc + sap * 0.08
+	yaz.call(Vector2(0.03, 0.03))
+	Stage.grip_hold(p, p, tut, -1.0, 0.0, {"eksenler": [sap, ust], "r": 0.008})
+	if GameState.autotest:
+		return
+	var tw := p.create_tween().set_loops()
+	for r in 3:
+		tw.tween_method(yaz, Vector2(0.025, 0.035 - r * 0.018), Vector2(0.105, 0.035 - r * 0.018), 2.4)
+		tw.tween_method(yaz, Vector2(0.105, 0.035 - r * 0.018), Vector2(0.025, 0.035 - ((r + 1) % 3) * 0.018), 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(3.0)
+
+
+## 3024'ten arkeolog buluntularının başında: sol elinde sözünü ettiği bronz "ONAYLANDI" damgası, sağındaki fırçayla tozunu alır;
+## önünde ipli ızgaralı buluntu masası (RED damgası, delgeç, zımba, ince belli, mesai kartı, klavye, kupa), yanında fotokopi
+func _fg_arkeolog(p: Person) -> void:
+	var dy := Vector3(0.11, 1.17, 0.36)
+	var dm := Node3D.new()
+	dm.name = "Damga"
+	dm.position = dy
+	p.add_child(dm)
+	Esya.bronz_damga(dm)
+	_lbl(dm, "ONAYLANDI", "APPROVED", Vector3(0, -0.078, 0.0352), 20, Color("f6e2a8"), Vector3.ZERO, 0.122)
+	var firca := p.find_child("ElEsya", true, false) as Node3D
+	if firca == null:
+		return
+	firca.reparent(p, false)
+	var sap := Vector3(0.85, -0.372, 0.372).normalized()
+	var x := sap.cross(Vector3.UP).normalized()
+	firca.basis = Basis(x, sap, x.cross(sap))
+	var o := Vector3(0.045, 1.128, 0.388) - sap * 0.14
+	var tut: Array = [o, dy]
+	var sur := func(u: float) -> void:
+		var q := o + Vector3(0.05 * (0.5 - 0.5 * cos(u * TAU * 4.0)), 0, 0)
+		firca.position = q
+		tut[0] = q
+	sur.call(0.0)
+	Stage.grip_hold(p, p, tut, -1.0, 0.0, {"eksenler": [sap, Vector3.UP], "r": 0.0125})
+	if GameState.autotest:
+		return
+	var tw := p.create_tween().set_loops()
+	tw.tween_interval(1.8)
+	tw.tween_method(sur, 0.0, 1.0, 2.6)
 
 
 ## Ceza köşesi (v0.99.101). Kullanıcı: "arkasını dönmesi iyi espri ama biraz daha ön planda olsa komik olabilir".
@@ -4767,6 +4901,10 @@ func _fg_build() -> void:
 		var sits: bool = id in _FG_SIT
 		if sits:
 			p.set_activity(_FG_POSE.get(id, "sit"))
+			if id in ["pol", "moz", "sin"]:      # "Hepsi de aynı dilekçeyi tutuyor" (BUR_GHOST): eli boş oturanlarda aynı form; yerine oturunca eline geçer
+				get_tree().create_timer(1.4, false).timeout.connect(func() -> void:
+					if is_instance_valid(p):
+						p.hold_item(Handover.form_model(), true))
 		elif _FG_POSE.has(id):
 			p.set_activity(_FG_POSE[id])   # imza duruşu: Cengiz Han kollar kavuşuk, Napolyon eli yeleğinde
 		if id == "dio":
@@ -4777,13 +4915,15 @@ func _fg_build() -> void:
 				fnr.rotation = Vector3(0, 0.4, 0)
 			# feneri havaya kaldırır (gündüz vakti adam arar), öbür eli küpün ağzında; fener küpün yanında boşlukta duruyordu
 			Stage.grip_hold(p, p, [Vector3(0.27, 1.36, 0.36), Vector3(-0.27, 1.0, 0.255)], -1.0, 0.0, {"eksenler": [Vector3(1, 0, 0.2), Vector3(0.68, 0, 0.73)], "r": 0.012})
-		if id == "new":      # elmayı göğüs hizasına kaldırmış, ona bakıyor (kolu aşağıda, elma parmak ucunda asılı duruyordu)
-			Stage.grip_hold(p, p, [Vector3(0.20, 1.20, 0.34)], -1.0, 0.0, {"eksenler": [Vector3(0, 1, 0)], "r": 0.034})
+		if id == "new":
+			_fg_newton(p)
+		if id == "arc":
+			_fg_arkeolog(p)
 		_reg("bur_fg_" + id, Vector3(0.5, 1.4, 0.5) if sits else Vector3(0.7, 1.8, 0.7), f[2] + Vector3(0, 0.7 if sits else 0.9, 0), "UI_PROMPT3_TALK", _fg_talk.bind(id), null, false)
 		_prompt_args["bur_fg_" + id] = f[1]
 		# Uzaktan çizilmez: yalnız bekleme salonundan ve koridorun başından görünürler. Süleyman düz koridorda durur, önünü
 		# örten yok: 24 m'de bir karede beliriyordu
-		var gor := 60.0 if id == "sul" else 24.0
+		var gor := 60.0 if id in ["sul", "gui"] else 24.0
 		var st: Array = [p]
 		while st.size() > 0:
 			var n: Node = st.pop_back()

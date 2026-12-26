@@ -1238,6 +1238,141 @@ static func damga(b: Node3D, p: Vector3) -> void:
 	o.kur(b)
 
 
+const BRONZ := Color("9a6a32")
+
+## Elde tutulan iri bronz damga: kök sapın ortasında, yazılı yüz +z (yazısını Bureau koyar)
+static func bronz_damga(b: Node3D) -> void:
+	var o := Ofis.new()
+	_bronz(o, Transform3D.IDENTITY)
+	o.kur(b)
+
+
+static func _bronz(o: Ofis, t: Transform3D) -> void:
+	o.torna(t, [[0.0, -0.052], [0.024, -0.052], [0.021, -0.046], [0.013, -0.036], [0.0115, -0.010], [0.0125, 0.015], [0.019, 0.032], [0.020, 0.044], [0.012, 0.055], [0.0, 0.058]], BRONZ, 24, "metal")
+	o.kutu(t * _t(Vector3(0, -0.078, 0)), Vector3(0.150, 0.054, 0.062), 0.007, BRONZ, "metal")
+	for s: float in [-1.0, 1.0]:
+		o.kutu(t * _t(Vector3(0, -0.078, s * 0.0315)), Vector3(0.136, 0.040, 0.005), 0.002, Color("3a2412"), "parlak")
+	o.kutu(t * _t(Vector3(0, -0.109, 0)), Vector3(0.144, 0.010, 0.056), 0.003, Color("3a2036"))
+
+
+## Buluntu etiketlerinin masadaki yeri (x, z); sıra: RED damgası, delgeç, zımba, mesai kartı, klavye, çay bardağı, kupa
+const BULUNTU := [Vector2(-0.51, 0.245), Vector2(-0.17, 0.245), Vector2(0.17, 0.245), Vector2(0.51, 0.245), Vector2(-0.34, -0.035), Vector2(0.17, -0.035), Vector2(0.51, -0.035)]
+
+## Arkeoloğun katlanır masası: makas ayak, bez örtü, kazı ızgarası gibi gerilmiş ip, içinde numaralı büro buluntuları. p: zemin; önü +z
+static func buluntu_masasi(b: Node3D, p: Vector3) -> void:
+	var o := Ofis.new()
+	o.agac = true
+	var t := _t(p)
+	var tahta := Color("8a6238")
+	o.golge(p, 0.0, 1.40, 0.42, 0.42, 0.24)
+	for k in 4:
+		o.kutu(t * _t(Vector3(0, 0.744, -0.225 + k * 0.15)), Vector3(1.60, 0.026, 0.145), 0.005, tahta.darkened(0.05 * (k % 2)), "parlak")
+	for s: float in [-0.64, 0.64]:
+		for e: float in [-1.0, 1.0]:      # makas ayak: iki lata ortada pimli
+			var boy := Vector3(0, 0.728, e * 0.46)
+			var orta := Vector3(s + e * 0.012, 0.366, 0.0)
+			o.kutu(t * Transform3D(Basis(Vector3.RIGHT, atan2(boy.z, boy.y)), orta), Vector3(0.022, boy.length(), 0.042), 0.005, tahta.darkened(0.12), "parlak")
+		o.kutu(t * _t(Vector3(s, 0.722, 0)), Vector3(0.05, 0.022, 0.54), 0.005, tahta.darkened(0.18), "parlak")
+		o.torna(t * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(s + 0.028, 0.366, 0)), [[0.0, 0.0], [0.010, 0.0], [0.010, 0.056], [0.0, 0.056]], PIRINC, 12, "metal")
+	o.boru(t * Vector3(-0.64, 0.16, 0.13), t * Vector3(0.64, 0.16, 0.13), 0.011, tahta.darkened(0.15), "parlak", 10)
+	o.kutu(t * _t(Vector3(0, 0.7585, 0)), Vector3(1.50, 0.004, 0.56), 0.0015, Color("c9b98f"))
+	# ip ızgara ve kazıkları
+	var ip := Color("efe9d8")
+	var y := 0.7665
+	for x: float in [-0.70, -0.34, 0.0, 0.34, 0.70]:
+		if absf(x) > 0.5 or x >= 0.0:
+			o.boru(t * Vector3(x, y, -0.255), t * Vector3(x, y, 0.262), 0.0013, ip, "mat", 5)
+		else:      # klavyenin altından geçmez
+			o.boru(t * Vector3(x, y, 0.0), t * Vector3(x, y, 0.262), 0.0013, ip, "mat", 5)
+		for z: float in [-0.255, 0.262]:
+			o.torna(t * _t(Vector3(x, 0.760, z)), [[0.0, 0.0], [0.0045, 0.0], [0.004, 0.018], [0.006, 0.020], [0.0, 0.024]], tahta.lightened(0.2), 8)
+	for z: float in [-0.255, 0.0, 0.262]:
+		o.boru(t * Vector3(-0.70, y, z), t * Vector3(0.70, y, z), 0.0013, ip, "mat", 5)
+	for q: Vector2 in BULUNTU:
+		o.kutu(t * _t(Vector3(q.x, 0.7625, q.y), 0.0), Vector3(0.064, 0.003, 0.026), 0.001, Color("f3ecd8"))
+	var u := 0.7605
+	# RED damgası ıstampasının üstünde
+	o.kutu(t * _t(Vector3(-0.51, u + 0.006, 0.120)), Vector3(0.190, 0.012, 0.105), 0.005, Color("2a2c30"), "parlak")
+	o.kutu(t * _t(Vector3(-0.51, u + 0.0125, 0.120)), Vector3(0.172, 0.004, 0.088), 0.0015, Color("5a1622"))
+	_bronz(o, t * _t(Vector3(-0.51, u + 0.1275, 0.120)))
+	# delgeç: taban, iki zımba yuvası, geriye menteşeli kol
+	var d := t * _t(Vector3(-0.17, u, 0.120), 12.0)
+	o.kutu(d * _t(Vector3(0, 0.007, 0)), Vector3(0.118, 0.014, 0.100), 0.004, Color("23262b"), "parlak")
+	for s: float in [-0.040, 0.040]:
+		o.torna(d * _t(Vector3(s, 0.012, 0.022)), [[0.0, 0.0], [0.011, 0.0], [0.011, 0.020], [0.005, 0.021], [0.005, 0.034], [0.0, 0.034]], KROM, 14, "metal")
+		o.kutu(d * _t(Vector3(s * 1.28, 0.026, -0.030)), Vector3(0.006, 0.038, 0.036), 0.002, Color("4a4e55"), "parlak")
+	o.kutu(d * _t(Vector3(0, 0.053, 0.004), 0.0, Vector3(-12, 0, 0)), Vector3(0.104, 0.010, 0.106), 0.004, Color("8a2420"), "parlak")
+	# zımba: taban, örs, geniş çene
+	var z2 := t * _t(Vector3(0.17, u, 0.120), 62.0)
+	o.kutu(z2 * _t(Vector3(0, 0.006, 0)), Vector3(0.044, 0.012, 0.170), 0.004, Color("23262b"), "parlak")
+	o.kutu(z2 * _t(Vector3(0, 0.0135, 0.066)), Vector3(0.024, 0.004, 0.020), 0.0015, KROM, "metal")
+	o.kutu(z2 * _t(Vector3(0, 0.037, 0.0), 0.0, Vector3(-8, 0, 0)), Vector3(0.030, 0.016, 0.160), 0.004, KROM, "metal")
+	o.kutu(z2 * _t(Vector3(0, 0.052, 0.002), 0.0, Vector3(-8, 0, 0)), Vector3(0.038, 0.018, 0.164), 0.007, Color("2f5a4a"), "parlak")
+	o.torna(z2 * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.021, 0.026, -0.072)), [[0.0, 0.0], [0.013, 0.0], [0.013, 0.042], [0.0, 0.042]], Color("4a4e55"), 14, "parlak")
+	# mesai kartı: giriş saati basılı, çıkış hanesi boş
+	var mk := t * _t(Vector3(0.51, u, 0.115), -14.0)
+	o.kutu(mk * _t(Vector3(0, 0.0012, 0)), Vector3(0.096, 0.0024, 0.196), 0.001, Color("efe2b4"))
+	o.kutu(mk * _t(Vector3(0, 0.0024, -0.080)), Vector3(0.086, 0.001, 0.018), 0.0003, Color("8a2420"))
+	for k in 6:
+		var kz := -0.056 + k * 0.026
+		o.kutu(mk * _t(Vector3(0, 0.0024, kz)), Vector3(0.086, 0.0008, 0.0010), 0.0003, Color("7a6a48"))
+		o.kutu(mk * _t(Vector3(-0.022, 0.0025, kz + 0.012)), Vector3(0.030, 0.0008, 0.0055), 0.0003, Color("3a3f6a"))
+	o.kutu(mk * _t(Vector3(0.002, 0.0024, 0.012)), Vector3(0.0010, 0.0008, 0.150), 0.0003, Color("7a6a48"))
+	# arka sıra: tozlu klavye, ince belli, kupa
+	o.klavye(t * Vector3(-0.38, u, -0.135), 0.0)
+	o.cay(t * Vector3(0.17, u, -0.130), 20.0)
+	o.kupa(t * Vector3(0.50, u, -0.130), 25.0, Color("dfe3e4"))
+	o.kur(b)
+
+
+## Kâğıt sıkışmış fotokopi makinesi: kapağı aralık, camından ışık sızar, ağzında buruşuk yaprak, yanık uyarı lambası. Önü yaw yönü
+static func fotokopi(b: Node3D, p: Vector3, yaw: float) -> void:
+	var o := Ofis.new()
+	o.yazici(p, yaw)
+	var t := _t(p, yaw)
+	for k in 5:      # ağızda körüklenmiş yaprak
+		var e := 26.0 if k % 2 == 0 else -34.0
+		o.kutu(t * _t(Vector3(-0.06 + 0.004 * k, 0.895 + 0.010 * (k % 2), 0.262 + k * 0.024), 3.0 * sin(k * 2.0), Vector3(e, 0, 2.0 * cos(k * 1.7))), Vector3(0.205, 0.0024, 0.031), 0.001, Color("f3efe4"))
+	o.kur(b)
+	var st := _bas()
+	var isik := func(m: Vector3, w: float, h: float, renk: Color) -> void:
+		for e: Array in [[-1, 1], [1, 1], [1, -1], [-1, 1], [1, -1], [-1, -1]]:
+			st.set_color(renk)
+			st.add_vertex(t * (m + Vector3(e[0] * w, e[1] * h, 0.0)))
+	isik.call(Vector3(0, 1.0315, 0.2505), 0.265, 0.0022, Color("c8ffd8"))      # kapağın altından sızan ışık
+	isik.call(Vector3(-0.24, 0.985, 0.2512), 0.010, 0.010, Color("ff3a20"))      # KÂĞIT SIKIŞTI
+	_bitir(b, st, "FotokopiIsik", isik_mal())
+
+
+## On iki buçukta kalmış duvar saati (yüzü +z)
+static func durmus_saat(b: Node3D, p: Vector3) -> void:
+	var o := Ofis.new()
+	o.saat(p, 0.0, 0.24, 12, 30)
+	o.kur(b)
+
+
+## Açık defterin iki sayfasına el yazısı satırlar ve düşen elma şeması (yerelde yüz +z)
+static func el_yazisi(b: Node3D) -> void:
+	var o := Ofis.new()
+	var m := Color("3a3030")
+	for s: float in [-1.0, 1.0]:
+		for k in 6:
+			var y := 0.062 - k * 0.018
+			var x0 := (-0.112 if s < 0.0 else 0.022)
+			if s < 0.0 and k > 2:
+				break
+			for j in 5:      # kelimeler
+				var w := 0.011 + 0.006 * absf(sin(k * 3.1 + j * 1.7))
+				o.kutu(_t(Vector3(x0 + w * 0.5, y + 0.0008 * sin(j * 2.3 + k), 0.0066), 0.0, Vector3(0, 0, 1.5 * sin(j + k * 2.0))), Vector3(w, 0.0022, 0.0006), 0.0002, m)
+				x0 += w + 0.005
+	o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.068, -0.010, 0.0062)), [[0.0085, 0.0], [0.0100, 0.0006], [0.0085, 0.0008]], m, 20)
+	o.boru(Vector3(-0.068, -0.022, 0.0066), Vector3(-0.068, -0.060, 0.0066), 0.0006, m, "mat", 5)
+	for s: float in [-1.0, 1.0]:
+		o.boru(Vector3(-0.068, -0.060, 0.0066), Vector3(-0.068 + s * 0.006, -0.052, 0.0066), 0.0006, m, "mat", 5)
+	o.boru(Vector3(-0.100, -0.066, 0.0066), Vector3(-0.034, -0.066, 0.0066), 0.0006, m, "mat", 5)
+	o.kur(b)
+
+
 ## Saksı bitkisi
 static func bitki(b: Node3D, p: Vector3, boy: float, tohum: int) -> void:
 	var o := Ofis.new()
@@ -1803,7 +1938,28 @@ static func fotr(b: Node3D, renk := Color("4a4038"), kurdele := Color("1f1b18"))
 	_bitir(b, st, "Fotr", Koridor._kumas_mal())
 	var o := Ofis.new()
 	o.kutu(_t(Vector3(0.093, 0.032, 0.0), 90.0), Vector3(0.034, 0.024, 0.008), 0.004, kurdele.lightened(0.05))      # yan fiyonk
+	_yuvarlak_golge(o, Vector3(0, -0.003, 0), Vector2(0.150, 0.176), 0.05)
 	o.kur(b)
+	# Kendi yuvarlak lekesi var: siperin yanları kalkık olduğundan temas_esya izi dar sanıp altına dikdörtgen leke koyuyordu
+	for c in b.get_children():
+		if c is MeshInstance3D:
+			c.set_meta("is_golgesiz", true)
+
+
+## Yuvarlak eşyanın altında yumuşak, dibinde koyu, dışa doğru sönen leke. r: yarı en ve yarı boy; yum: sönme payı
+static func _yuvarlak_golge(o: Ofis, p: Vector3, r: Vector2, yum: float, koyu := 0.40) -> void:
+	var s := o._al("golge")
+	const N := 40
+	var hal := [[0.0, koyu], [-yum * 0.4, koyu], [yum * 0.3, koyu * 0.35], [yum, 0.0]]      # [kenara uzaklık, koyuluk]; ilki orta
+	var nk := func(h: int, i: int) -> Vector3:
+		var a := TAU * (i % N) / N
+		return p if h == 0 else p + Vector3(cos(a) * (r.x + hal[h][0]), 0, sin(a) * (r.y + hal[h][0]))
+	for h in 3:
+		for i in N:
+			for e: Array in ([[0, i], [1, i], [1, i + 1]] if h == 0 else [[h, i], [h + 1, i], [h + 1, i + 1], [h, i], [h + 1, i + 1], [h, i + 1]]):
+				s.set_color(Color(0.02, 0.025, 0.04, hal[e[0]][1]))
+				s.set_normal(Vector3.UP)
+				s.add_vertex(nk.call(e[0], e[1]))
 
 
 ## Havada savrulan tek yaprak: iki eksende kıvrık, elle yazılmış satırlar. Yerelde yüzü +Y; k: tohum
