@@ -13,6 +13,7 @@ extends RefCounted
 ##   "shots": 4, "limit": 25.0, "speed": 2.1, "objective": metin, "look": Vector3 (hedef işareti)
 ##              metindeki atış sayısı ("· 4 atış") her atışta azalır
 ##   "mesale": true   gece: mazgaldaki her hedefin yanında meşale yanar (40 m'den karanlıkta seçilmiyor, işaret boş mazgalda sanılıyordu)
+##   "karsi_hasar": 1.0   surdan gelen karşı ateşin can bedelinin çarpanı (WallCrowd)
 ##   "son_soz": Callable (isabet)   atış bitince, tüfek daha eldeyken beklenen kapanış sözü (o sırada ateş kapalı)
 ##   "kosar_biter": true   atış bitince vurulmayan koşanlar yolunun sonuna dek koşar (yoksa ovanın ortasında yok olurlar)
 ## Döner: {"shots", "hits", "missed", "reached"}
@@ -64,6 +65,7 @@ static func _kur(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
 		var avoid: Array = men.map(func(s: Soldier): return s.get_meta("base", s.global_position))
 		crowd = WallCrowd.make(scene, player, spec["crowd_box"], spec.get("crowd_side", "B"), int(spec.get("crowd_cap", 22)),
 			int(player.global_position.x * 10.0), avoid)
+		crowd.hasar_carpan = float(spec.get("karsi_hasar", 1.0))
 	return {"men": men, "crowd": crowd}
 
 

@@ -30,6 +30,7 @@ var _yan := "B"                # kalabalığın tarafı (make'in side'ı)
 var target: Node3D
 var on_hit: Callable
 var hit_mult := 1.0
+var hasar_carpan := 1.0         # karşı ateşin can bedeli (20o: vuruş "yalnız 5 can" alıyor, tehlike hissedilmiyordu)
 var _slots: Array = []          # [soldier, [[mmi, i, özgün dönüşüm], ...]]
 var _flying: Array = []         # [ok, hız, kalan süre, saplanacağı y]
 var _t := 2.5
@@ -358,7 +359,7 @@ func _wound(amount: float, from: Vector3) -> void:
 		Audio.sfx("pick_tap", -6.0, 2.0)
 		_dosta(from)
 		return
-	player.hurt(amount, from, true)
+	player.hurt(minf(amount * hasar_carpan, player.hp - MIN_HP), from, true)
 
 
 ## Oyuncunun yanına (1–3 m) bir nokta: kulenin tahtası, korkuluk ya da aşağıdaki zemin

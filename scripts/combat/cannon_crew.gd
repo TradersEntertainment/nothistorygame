@@ -40,6 +40,11 @@ var power := 1.0                  # barut miktarı (18b: az barut = kısa atış
 ## Gülle kamerası: ateşte kamera gülleyi ağır çekimde hedefe kadar izler, düştüğü yeri gösterir, sonra oyuncuya döner
 var ball_cam := false
 var _bcam: Camera3D
+var cam_bekle := 1.4              # gülle kamerası indiği yerde kaç sn kalır
+var cam_geri := 3.0               # ... ve kaç m geri çekilir (20o: çöken duvar kadraja sığsın)
+## Gülle hedefin çevresine girince havada durmaz, katı yüze (sura) değene dek uçar; isabet ölçüsü aynı
+var yuzeyde := false
+var _girdi := false
 var aim_back := 4.2               # nişan alırken göz namlu ağzının bu kadar gerisinde
 var aim_side := 0.7               # ... ve namlu ekseninin bu kadar sağında (büyük topta namlu görüşü kapatmasın)
 var spawn: Array = []             # sahnede görünür karşılığı olmayan malzemeler: bunlar için model konur
@@ -867,6 +872,7 @@ func _fire() -> void:
 	_p0 = _ball.global_position
 	_fly_t = 0.0
 	_duzlem = Vector3.INF
+	_girdi = false
 	if ball_cam:
 		_bcam = Camera3D.new()
 		_bcam.fov = 58.0
@@ -901,7 +907,7 @@ func _fly(delta: float) -> void:
 			h = get_world_3d().direct_space_state.intersect_ray(q)
 		if not h.is_empty():
 			_ball.global_position = h["position"]
-			_impact(hull.is_valid() or (_duzlem == Vector3.INF and _ball.global_position.distance_to(t) < hit_radius * 1.5))
+			_impact(hull.is_valid() or _girdi or (_duzlem == Vector3.INF and _ball.global_position.distance_to(t) < hit_radius * 1.5))
 			return
 		if hull.is_valid():
 			var borda: Vector3 = hull.call(from, _ball.global_position)
@@ -912,7 +918,12 @@ func _fly(delta: float) -> void:
 		# Adım boyunca en yakın nokta: düşük kare hızında bir alt adım 4 m'yi buluyor, gülle hedefin içinden geçip
 		# ötesine düşüyordu (8 FPS'te 34O isabetli atış ıska sayılıyordu)
 		var near := Geometry3D.get_closest_point_to_segment(t, from, _ball.global_position)
-		if not hull.is_valid() and _duzlem == Vector3.INF and near.distance_to(t) < hit_radius:
+		if yuzeyde and _duzlem == Vector3.INF and near.distance_to(t) < hit_radius:
+			_girdi = true
+			if (t - _ball.global_position).dot(_vel) < 0.0:      # önünde duvar kalmamış: açıklıktan geçti
+				_impact(true)
+				return
+		elif not hull.is_valid() and _duzlem == Vector3.INF and near.distance_to(t) < hit_radius:
 			_ball.global_position = near
 			_impact(true)
 			return
@@ -926,7 +937,7 @@ func _fly(delta: float) -> void:
 				_ball.global_position = from.lerp(bp, (from.y - gy) / (from.y - bp.y))
 			elif bp.y < gy and zemin.is_valid():
 				_ball.global_position = Vector3(from.x, maxf(from.y, _zemin_y(from)), from.z)      # hendeğin karşı yakasına çarptı
-			_impact(false)
+			_impact(_girdi)
 			return
 	if _bcam and _ball:
 		# Güllenin arkasından, biraz yukarıdan: hedef sur kadrajın ortasında büyür
@@ -1037,8 +1048,15 @@ func _release_cam(at: Vector3) -> void:
 	_bcam = null
 	c.look_at(at)
 	var tw := c.create_tween()
-	tw.tween_property(c, "global_position", c.global_position + (c.global_position - at).normalized() * 3.0 + Vector3(0, 1.2, 0), 1.3)
-	await get_tree().create_timer(1.4 if not GameState.autotest or GameState.flags.get("trailer", false) else 0.05, true, false, true).timeout
+	var uc := c.global_position + (c.global_position - at).normalized() * cam_geri + Vector3(0, 0.4 * minf(cam_geri, 9.0), 0)
+	if cam_geri <= 3.0:
+		tw.tween_property(c, "global_position", uc, 1.3)
+	else:
+		var c0 := c.global_position
+		tw.tween_method(func(k: float) -> void:
+			c.global_position = c0.lerp(uc, k)
+			c.look_at(at), 0.0, 1.0, 1.1).set_trans(Tween.TRANS_SINE)
+	await get_tree().create_timer(cam_bekle if not GameState.autotest or GameState.flags.get("trailer", false) else 0.05, true, false, true).timeout
 	if is_instance_valid(player) and player.camera:
 		player.camera.current = true
 	if is_instance_valid(c):
