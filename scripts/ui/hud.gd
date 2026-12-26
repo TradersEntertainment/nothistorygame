@@ -707,6 +707,15 @@ func _relayout() -> void:
 
 
 ## Seçenekler ekranın ortasında; çok seçenek ya da küçük ekranda altyazının üstünde kalacak kadar yukarı çıkar.
+## Kutuyu boşaltır: silinecek satır hemen gizlenir. Yalnız queue_free ile o karede eski satırlar kutunun boyuna katılıyordu:
+## arka arkaya gelen ikinci seçimde kutu iki kat boylu sayılıp konuşanın yüzüne çıkıyordu
+static func bosalt(kutu: Node) -> void:
+	for c in kutu.get_children():
+		if c is CanvasItem:
+			(c as CanvasItem).visible = false
+		c.queue_free()
+
+
 func _place_choices() -> void:
 	if not is_inside_tree():
 		return
@@ -894,8 +903,7 @@ func set_objective(text: String, target: Variant = null, h := 1.6, choices: Arra
 				key += "%s|%d;" % [str(choices[i][1]), i]
 		if key != _legend_key:
 			_legend_key = key
-			for c in _legend.get_children():
-				c.queue_free()
+			bosalt(_legend)
 			if key.begins_with(main_label + "#") and main_label != "":
 				var mrow := HBoxContainer.new()
 				mrow.add_theme_constant_override("separation", 6)
@@ -1464,8 +1472,7 @@ func set_red_progress(v: float, label := "") -> void:
 
 
 func update_bag(bag: Array) -> void:
-	for c in _bag_strip.get_children():
-		c.queue_free()
+	bosalt(_bag_strip)
 	_bag_strip.visible = not cinematic         # sinematikte gizli kalır (telsizli replik şeridi geri getiriyordu)
 	for i in 5:
 		var slot := ColorRect.new()
@@ -1509,8 +1516,7 @@ func update_bag(bag: Array) -> void:
 			slot.add_child(frame)
 		_bag_strip.add_child(slot)
 	# Açık çanta paneli
-	for c in _bag_list.get_children():
-		c.queue_free()
+	bosalt(_bag_list)
 	_bag_list.add_child(_label(tr("UI_BAG_TITLE") + "  %d/5" % bag.size(), 18, G.ALTIN))
 	for i in 5:
 		var txt := "%d. %s" % [i + 1, tr(Items.name_key(bag[i])) if i < bag.size() else tr("UI_BAG_EMPTY")]
@@ -1838,7 +1844,26 @@ func _gorev_sozu(key: String) -> void:
 var _lore_panel: Control
 
 
+var _foto_kart: Control
+var _lore_sira := 0
+
+## Ekranda oyuncunun o an tuşla sürdüğü bir gösterge var mı (denge, ritim, mini oyun)
+func _is_gostergesi() -> bool:
+	return get_children().any(func(c: Node) -> bool:
+		return (c is BalanceMeter or c is RowMeter or c is MiniGame) and (c as CanvasItem).visible and (c as CanvasItem).modulate.a > 0.05)
+
+
 func lore_page(id: String) -> void:
+	# İş göstergesi (33o: denge çubuğunun A tuşu, hedef sayacı) ya da fotoğraf kartı ekrandayken kart bekler; sayfa zaten defterde
+	_lore_sira += 1
+	var sira := _lore_sira
+	var bek := 0.0
+	while not _fast() and bek < 60.0 and (_is_gostergesi() or is_instance_valid(_foto_kart)):
+		await get_tree().process_frame
+		if not is_inside_tree() or sira != _lore_sira:      # sonraki sayfa geldi: yalnız o gösterilir
+			return
+		if not get_tree().paused:
+			bek += get_process_delta_time()
 	if is_instance_valid(_lore_panel):
 		_lore_panel.queue_free()
 	var key := "LORE_" + id.to_upper()
@@ -2160,12 +2185,24 @@ func show_polaroid(who: String, kare := "") -> void:
 	cap.add_theme_font_size_override("font_size", 16)
 	col.add_child(cap)
 	add_child(frame)
-	frame.position = Vector2(vs.x - 360, vs.y + 20)
-	frame.rotation = 0.06
+	_foto_kart = frame
+	# Sağdan girer, konuşma kutusunun, mini haritanın ve telsiz sinyalinin ÜSTÜNDE durur (alttan çıkıp sözün sağ ucunu ve
+	# haritayı örtüyordu: 24o, 37o). Tarih Defteri kartı sağda açıksa soldan girer.
+	var fh := frame.get_combined_minimum_size().y
+	var alt := vs.y - 204.0
+	if _sub_box.visible:
+		alt = minf(alt, _sub_box.position.y - 14.0)
+	if minimap and minimap.visible:
+		alt = minf(alt, _signal_box.position.y if _signal_box.visible else minimap.position.y)
+	var solda := is_instance_valid(_lore_panel) and _lore_panel.visible and _lore_panel.position.x > vs.x * 0.5
+	var x0 := -360.0 if solda else vs.x + 20.0
+	var x1 := 40.0 if solda else vs.x - 360.0
+	frame.position = Vector2(x0, maxf(96.0, alt - fh - 22.0))
+	frame.rotation = -0.04 if solda else 0.04
 	var tw := _tw()
-	tw.tween_property(frame, "position:y", vs.y - 330, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(frame, "position:x", x1, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(2.4)
-	tw.tween_property(frame, "position:y", vs.y + 20, 0.4)
+	tw.tween_property(frame, "position:x", x0, 0.4)
 	tw.tween_callback(frame.queue_free)
 
 
@@ -3952,8 +3989,7 @@ func choose(option_keys: Array, timeout := 0.0, autotest_pick := 0, soru := "") 
 	# Kararlar varsayılan süresiz: oyuncu seçmeden oyun ilerlemez (ayar: "Süreli kararlar"; otomatik test süreyi korur)
 	if timeout > 0.0 and not GameState.settings.get("timed_choices", false) and not GameState.autotest:
 		timeout = 0.0
-	for c in _choice_box.get_children():
-		c.queue_free()
+	bosalt(_choice_box)
 	if soru != "":
 		var ql := Label.new()
 		ql.text = tr(soru)
@@ -4428,7 +4464,6 @@ func typewriter(text: String, per_char := 0.08) -> void:
 	add_child(l)
 	if _fast():
 		l.text = text
-		dizildi.emit(text)
 		await get_tree().process_frame
 		l.queue_free()
 		if _crosshair and cross_was:
@@ -4443,16 +4478,13 @@ func typewriter(text: String, per_char := 0.08) -> void:
 			if n > 3 and not GameState.autotest and _pressed("advance"):
 				n = text.length()      # ilerleme tuşu yazıyı tamamlar
 				l.text = text
-				dizildi.emit(text)
 				break
 			while bek <= 0.0 and n < text.length():
 				n += 1
 				bek += maxf(per_char, 0.001)
 				if text[n - 1] != " ":
 					Audio.sfx("typewriter", -8.0, randf_range(0.92, 1.08))
-			if l.text.length() != n:
-				l.text = text.substr(0, n)
-				dizildi.emit(l.text)
+			l.text = text.substr(0, n)
 		await get_tree().process_frame
 	Audio.sfx("typewriter_bell", -8.0)
 	await _okuma_payi(1.6, 0.3)
@@ -4468,7 +4500,6 @@ func typewriter(text: String, per_char := 0.08) -> void:
 ## bitince zil. Dört saniye dokunulmazsa kendisi yavaşça yazmaya devam eder (takılıp kalınmaz). Otomatik testte anında.
 var _typing := false
 var _type_hits := 0
-signal dizildi(metin: String)      # typewriter ve typewriter_keys'in o ana dek yazdığı (14: daktilodaki kâğıda da düşer)
 
 func typewriter_keys(text: String) -> void:
 	if _fast():
@@ -4517,7 +4548,6 @@ func typewriter_keys(text: String) -> void:
 			var was := i
 			i = mini(text.length(), i + add)
 			l.text = text.substr(0, i)
-			dizildi.emit(l.text)
 			if text.substr(was, i - was).strip_edges() != "":
 				Audio.sfx("typewriter", -8.0, randf_range(0.92, 1.08))
 			if hint.modulate.a > 0.0 and idle == 0.0:
@@ -4542,8 +4572,7 @@ func add_card_line(text: String, font_size: int, color := Color.WHITE) -> Label:
 
 
 func clear_card() -> void:
-	for c in _card.get_children():
-		c.queue_free()
+	bosalt(_card)
 	_card.alignment = BoxContainer.ALIGNMENT_CENTER
 	_card.offset_bottom = 0.0
 	_cover.visible = false

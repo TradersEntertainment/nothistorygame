@@ -272,8 +272,7 @@ func _pad_degisti(_on: bool) -> void:
 
 func keys(list: Array) -> void:
 	_tuslar = list
-	for c in _chips.get_children():
-		c.queue_free()
+	Hud.bosalt(_chips)
 	for k in list:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 6)

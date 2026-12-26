@@ -42,6 +42,7 @@ var _yeni_t := 1.0
 var _kat_yaz := false
 var _kat_son := ""
 var _nisanda := false      # görüş daraltılmış: tüfek, yay ya da makine gözde
+var uzak_yazi := true      # bölüm kapatabilir: top nişanında "görev geride" yazmaz (34o)
 
 
 func set_target(t: Variant, h := 1.6) -> void:
@@ -356,7 +357,7 @@ func _draw_item(it: Dictionary) -> void:
 		txt = "%s · %s" % [it["label"], txt]
 	# Her yer yürünür: görevden çok uzaklaşan oyuncuya yön hatırlatması (ceza yok)
 	# Hedef kadrajdaysa yazılmaz: oyuncu zaten ona bakıyor, uzun yazı nişangâhın üstüne biniyordu (34o: 382 m'deki direk)
-	elif it["arrow"] and dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
+	elif uzak_yazi and it["arrow"] and dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
 		txt += "  · " + tr("UI_MARKER_FAR")
 	# Nişan alırken (makine kalkık, tüfek ya da yay gözde) işaretin üstüne bakılıyorsa yazı da çekilir
 	if not it["arrow"] and _nisanda and sc.distance_to(get_viewport_rect().size * 0.5) < 90.0:
