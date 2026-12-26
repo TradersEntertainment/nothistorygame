@@ -10708,3 +10708,12 @@ UI_OBJ37O_YOKLAMA2,Zil gelene dek oklara kalkan tut (Ctrl basılı),Until the cy
 UI_OBJ12B_BACK,İmparator'un yanına dön,Go back to the Emperor
 UI_OBJ12B_FIRES,Ovadaki ateşleri gözünle say · %d,Count the fires on the plain · %d
 UI_CH12_ESIK,asıl soru,key question
+UI_OBJ15_MEET,Toplantı masasına geç,Go to the meeting table
+UI_OBJ15_DESK,Masana dön,Go back to your desk
+UI_OBJ15_KAGIT,Masandaki dosyaya bak,Look at the file on your desk
+UI_PROMPT15_KAGIT,[E] Dosyayı aç,[E] Open the file
+UI_PROMPT15_SAYFA,[E] Sonraki kâğıt,[E] Next paper
+UI_PROMPT15_BINA,[E] Masayı değil binayı göster,"[E] Point at the building, not the desk"
+UI_PROMPT15_TELEFON,[E] Telefonu çıkar,[E] Take out your phone
+UI_CH15_S3_OFIS,Ofis · 08:30,The office · 8:30
+UI_CH15_ATOLYE,1453 · Urban'ın atölyesi,1453 · Urban's workshop

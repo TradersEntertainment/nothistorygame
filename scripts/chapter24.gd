@@ -15,13 +15,14 @@ extends Node3D
 const ROUTE_A := Vector3(0.0, 0.0, -24.0)
 const ROUTE_B := Vector3(0.0, 0.0, 6.0)
 const SLIP_AT := 0.72
-const KID_POS := Vector3(-4.2, 0.0, 2.0)
+const KID_POS := Vector3(-0.6, 0.0, 6.5)      # caddenin ortası, saçaksız (kapı önünde, kuru sandığın üstündeydi); toplam yol yine ~16 m
 const SHELTER := Vector3(3.3, 0.0, 3.5)      # doğudaki evin (cephesi x 4.5) önünde
-const DOME_LIGHT := Vector3(-14.0, 34.0, -82.0)
+const DOME_LIGHT := Vector3(-14.0, 31.0, -82.0)      # haçın (26,5 m) hemen üstü: 29,5 m'nin altını kubbenin kendisi örter
 const DOME_TOP := Vector3(-14.0, 22.5, -82.0)
 const KID_TIME := 22.0
 const NIKO_TIME := 7.0                         # Niko'nun kapı kanadı: selin saçağa varması gecikir
 const NIKO_SIDE := Vector3(-1.5, 0.0, 1.2)     # sedyenin arka solu, Tolga'nın solunda (sedye kuzeye bakar)
+const NIKO_OMUZ := Vector3(-0.98, 0.0, 0.62)   # sert rüzgârda sokulduğu yer: Tolga'nın bir adım önünde, sırığın dibi
 const FOG_START := Vector3(-12.0, 0.05, -44.0)
 
 var city: ByzCity
@@ -36,6 +37,8 @@ var kid: Person
 ## Dost Niko (niko_friend): alayda Tolga'nın yanında, selde saçağın önünde
 var niko: Person
 var _niko_steadied := 0         # Niko'nun omuz verdiği sert rüzgârlar
+var _niko_omuz := 0.0           # 0 yanında yürür, 1 sırığı tutuyor
+var _niko_omuz_t := 0.0
 var _kid_elapsed := 0.0
 var _eclipse_again := false    # 4b.3'te bir ay erken görülen tutulma anıldı
 var meter: BalanceMeter
@@ -128,18 +131,19 @@ func _build() -> void:
 	icon.position = Vector3(0, ICON_Y, 0)
 	litter.add_child(icon)
 	_build_icon(icon)
-	# Taşıyıcılar: üç keşiş (önde iki, arkada biri); arka sol Tolga'nın yeri. Her biri sırığı sağ omzunda taşır:
-	# sırığın 0.3 m solunda durur, sağ eli sırıkta
-	# (0,42 m: sırığa 0,3 m'de duran taşıyıcının başı carry pozunda sırığın içine giriyordu)
-	for spec in [Vector3(-0.55 - 0.42, 0, -1.8), Vector3(0.55 - 0.42, 0, -1.8), Vector3(0.55 - 0.42, 0, 1.8)]:
+	# Taşıyıcılar: üç keşiş (önde iki, arkada biri); arka sol Tolga'nın yeri. İskeletin yük kolu gövdenin +x yanındadır (GDeri _ortak_yuk):
+	# gidiş yönüne bakan taşıyıcı sırığın sağ yanında (sedyede +x) durur, sırık o omzunda, eli sırıkta. 0,42 m: baş sırığın içine girmesin
+	for spec in [Vector3(-0.55 + 0.42, 0, -1.8), Vector3(0.55 + 0.42, 0, -1.8), Vector3(0.55 + 0.42, 0, 1.8)]:
 		var b := Person.new({"coat": Color("2a2226"), "pants": Color("2a2226"), "robe": Color("2a2226"), "beard": true,
 			"hair": Color("3a3030"), "hat": "none"})
 		b.set_meta("gderi_tip", "biz_kesis")      # G25b: kadro modeli tipi
-		b.position = spec
+		# Sahnenin çocuğu: sedyenin çocuğuyken yürüdüğü bilinmiyor, ters yöne bakıp ayakları yapışık kayıyordu
+		b.set_meta("yer", spec)
+		b.position = ROUTE_A + Basis(Vector3.UP, PI) * spec
 		b.set_meta("no_yield", true)
 		b.set_meta("shoulder_load", true)
 		b.set_activity("carry")
-		litter.add_child(b)
+		add_child(b)
 		bearers.append(b)
 		if spec.z > 0.0:
 			b.set_meta("spk", "SPK_MONK")       # Tolga'nın yanındaki (arka sağ) keşiş konuşur
@@ -199,6 +203,7 @@ func _build() -> void:
 	# Evin cephesine yaslanır: duvar tarafı yüksek, cadde tarafı alçak; iki direk cadde tarafında
 	if Mutfak.acik():
 		_sacak()
+		_esik_tasi()
 	else:
 		Props.box(self, Vector3(2.4, 0.12, 3.4), SHELTER + Vector3(0.1, 2.6, 0), Color("7a5634"), Vector3(0, 0, 10))
 		for sz: float in [-1.5, 1.5]:
@@ -215,6 +220,11 @@ func _build() -> void:
 	halo.position = DOME_TOP - DOME_LIGHT
 	halo.name = "Halo"
 	dome_light.add_child(halo)
+	# Işıktan haça inen ince iz
+	var iz := Flame.glow(dome_light, Vector3.ZERO, 1.0, 1.1, Color("ffb090"), Color("ff3a20"))
+	iz.name = "Iz"
+	iz.scale = Vector3(1.3, 6.4, 1.3)
+	iz.position.y = -2.3
 	var dl := OmniLight3D.new()
 	dl.light_color = Color("ff5a40")
 	dl.light_energy = 6.0
@@ -234,6 +244,7 @@ func _sacak() -> void:
 	s.name = "Sacak"
 	s.position = SHELTER
 	add_child(s)
+	_sacak_n = s
 	var eg := Basis(Vector3.BACK, deg_to_rad(10.0))
 	var o := Vector3(0.1, 2.6, 0)
 	var d: Array = []
@@ -259,6 +270,24 @@ func _sacak() -> void:
 	Mutfak.kalaslar(s, l)
 
 
+var _sacak_n: Node3D
+
+
+## Kapının önündeki yüksek eşik: baştan beri oradadır (sel başlayınca yerden bitiyordu). Üstünde üç kişiye yer var;
+## caddeye bakan yüzü (x) eskisi gibi, yalnız kapı boyunca (z) uzun.
+func _esik_tasi() -> void:
+	Mutfak.kati(_sacak_n, Vector3(1.8, 0.5, 2.7), Vector3(0.2, 0.25, 0.0))
+	var bl: Array = []
+	var e := Vector3(0.2, 0, 0)
+	for i in 3:
+		for j in 4:
+			bl.append([e + Vector3(-0.6 + i * 0.6, 0.0, -1.01 + j * 0.673), Vector3(0.585, 0.25, 0.655), 0.5 * ((i + j) % 3 - 1), Color("a39a88").darkened(0.05 * ((i + j * 2) % 4))])
+	for i in 2:
+		for j in 2:
+			bl.append([e + Vector3(-0.45 + i * 0.9, 0.245, -0.675 + j * 1.35), Vector3(0.88, 0.245, 1.33), 0.3 * (i * 2 - 1), Color("aca391").darkened(0.05 * ((i + j) % 3))])
+	Moloz.blok(_sacak_n, bl, "Tas_Esik")
+
+
 ## Dost Niko: şehirdeki nöbet yerinde değil (city.niko gizli kalır), alayda Tolga'nın yanında yürür.
 func _build_niko() -> void:
 	niko = Person.new({"face": "niko", "coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hair": Color("2a1e14"), "hat": "helm",
@@ -271,13 +300,19 @@ func _build_niko() -> void:
 
 ## Niko alayda sedyenin arka solunda yürür; virajda bir evin köşesine girerse sedyeye doğru çekilir.
 func _place_niko() -> void:
-	var at := litter.to_global(NIKO_SIDE)
+	# Sert rüzgârda bir adımda sırığa sokulur, eliyle kavrayıp iki üç saniye tutar, sonra yanına döner
+	_niko_omuz_t -= get_process_delta_time()
+	_niko_omuz = move_toward(_niko_omuz, 1.0 if _niko_omuz_t > 0.0 else 0.0, get_process_delta_time() * 2.6)
+	niko._uzan_hedef = litter.to_global(Vector3(-0.55, LITTER_Y - 0.03, 0.42))
+	niko._uzan_sol = true      # sırık gövdesinin -x yanında
+	niko._uzan_w = smoothstep(0.35, 1.0, _niko_omuz)
+	var at := litter.to_global(NIKO_SIDE.lerp(NIKO_OMUZ, smoothstep(0.0, 1.0, _niko_omuz)))
 	at.y = litter.global_position.y
 	var mid := litter.to_global(Vector3(-0.9, 0.0, 1.2))
 	mid.y = at.y
 	var prev := niko.global_position
 	niko.global_position = at
-	niko.global_rotation = Vector3(0, litter.global_rotation.y, 0)
+	niko.global_rotation = Vector3(0, litter.global_rotation.y + PI, 0)      # alayla aynı yöne bakar (geri geri gidiyordu)
 	for step in 6:
 		if not Unclip.in_solid(niko, niko.global_position):
 			break
@@ -507,10 +542,25 @@ func _particles(n: int, size: Vector3, col: Color, grav: float, life: float) -> 
 	p.gravity = Vector3(0, grav, 0)
 	var m := BoxMesh.new()
 	m.size = size
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = col
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Yağmur, sıçrayan damla ve dolu saçağın örtüsünün altında çizilmez (tahtanın içinden geçip çocuğun önüne düşüyordu)
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled;
+uniform vec4 renk : source_color;
+uniform vec3 sacak;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 q = wp - sacak;
+	if (q.y < 2.55 && q.x > -1.1 && q.x < 1.3 && abs(q.z) < 1.72) discard;
+	ALBEDO = renk.rgb;
+	ALPHA = renk.a * smoothstep(0.9, 2.6, -VERTEX.z);      // göze yakın damla kalın çubuk gibi duruyordu
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("renk", col)
+	mat.set_shader_parameter("sacak", SHELTER)
 	m.material = mat
 	p.mesh = m
 	p.emitting = false
@@ -538,13 +588,13 @@ func _to_ayasofya() -> void:
 	add_child(city)
 
 
-func _fog() -> void:
+func _fog(yogun := 0.045) -> void:
 	_storm(false)
 	var e := city.get("_env") as Environment
 	if e:
 		e.fog_enabled = true
 		e.fog_light_color = Color("c8c8c8")
-		e.fog_density = 0.045
+		e.fog_density = yogun
 		e.fog_sky_affect = 0.9
 		e.ambient_light_color = Color("b0b0b0")
 		e.ambient_light_energy = 0.45
@@ -620,24 +670,27 @@ func _run() -> void:
 
 
 var _yol_konusma := true
+var _yol_bitti := false        # yolda söylenecekler (yağmur sözü dahil) bitti: ikona ancak bundan sonra kayar
 var _firtina := false
 
 
-## Alay yürürken konuşulanlar: keşiş, (tutulmayı gördüyse) iç ses, Niko; ardından yağmur başlayınca keşişin sözü
+## Alay yürürken konuşulanlar: keşiş, Niko, (tutulmayı gördüyse) iç ses; ardından yağmur başlayınca keşişin sözü.
+## Niko'nun selamı öndedir; alay durduysa kalan söz başlamaz (ikona devrilmişken sakin selamlaşma duyuluyordu)
 func _yol_sozleri() -> void:
 	await hud.soz_akisi([["SPK_TOLGA", "D24_T_01"], ["SPK_MONK", "D24_M_01"]])
+	if niko and phase == "carry":
+		await hud.soz_akisi([["SPK_NIKO", "D24_NK_01"], ["SPK_TOLGA", "D24_T_NK_01"]])
 	# Bölüm 4b.3: iki gece önceki tutulmayı Tolga bir ay erken, Nisan'da surların hücresinden görmüştü
-	if GameState.flags.get("eclipse_seen", false):
+	if GameState.flags.get("eclipse_seen", false) and phase == "carry":
 		_eclipse_again = true
 		await hud.think("SPK_TOLGA", "D24_T_ECLIPSE")     # "(Kendi kendine)": iç ses, söylenmez
-	if niko:
-		await hud.soz_akisi([["SPK_NIKO", "D24_NK_01"], ["SPK_TOLGA", "D24_T_NK_01"]])
 	_yol_konusma = false
 	while is_inside_tree() and phase == "carry" and not _firtina:
 		await get_tree().process_frame
 	if is_inside_tree() and phase == "carry":
 		await get_tree().create_timer(1.2, false).timeout
-		hud.bark("SPK_MONK", "D24_M_RAIN", 3.0)
+		await hud.soz_akisi([["SPK_MONK", "D24_M_RAIN"]])
+	_yol_bitti = true
 
 
 ## Alayın yolu: cadde boyunca, meydandaki çeşmenin (0, -16) doğusundan kıvrılarak geçer.
@@ -663,13 +716,16 @@ func _place_litter(k: float) -> void:
 	# Sedyenin taşıyıcıları virajın başında doğudaki evin köşesine girmesin: biri bir katının içindeyse sedye batıya kayar
 	for step in 6:
 		var hit := false
-		for b in litter.get_children():
-			if b is Person and Unclip.in_solid(b, (b as Node3D).global_position):
+		for b in bearers:
+			if Unclip.in_solid(b, _tasiyici_yer(b)):
 				hit = true
 				break
 		if not hit:
 			break
 		litter.global_position.x -= 0.12
+	for b in bearers:
+		b.global_position = _tasiyici_yer(b)
+		b.global_rotation = Vector3(0, litter.rotation.y + PI, 0)      # gidiş yönüne bakar, sırık sağ omzunda
 	# Ardından yürüyen halk: yolun kendisinde, kendi sıralarında (sedyeye yapışık bir blok gibi virajda tezgâhlara girmesin)
 	var route_len := ROUTE_A.distance_to(ROUTE_B)
 	for c in crowd:
@@ -709,13 +765,24 @@ func _place_litter(k: float) -> void:
 					b.global_position -= n * (0.55 - l) * 0.5
 
 
+## Taşıyıcının sırığın altındaki yeri (sedyenin yalpası ayağını kaydırmaz)
+func _tasiyici_yer(b: Person) -> Vector3:
+	return litter.global_position + Basis(Vector3.UP, litter.rotation.y) * (b.get_meta("yer") as Vector3)
+
+
+func _tasiyicilar(gorun: bool) -> void:
+	litter.visible = gorun
+	for b in bearers:
+		b.visible = gorun
+
+
 ## Alayın yolundaki (sedyenin ve ardındaki halkın geçtiği 2.6 m'lik şerit) şehir halkı kenara çekilir: alay geçerken
 ## yol açılır (içlerinden geçilmesin).
 func _clear_route() -> void:
 	for n in get_tree().get_nodes_in_group("persons"):
 		var p := n as Person
 		# Şehrin kendi Niko'su bu bölümde gizli kalır (sisli günde de sokağa dönmez)
-		if p == null or p in crowd or p in bearers or p == kid or p == niko or p == city.niko or litter.is_ancestor_of(p):
+		if p == null or p in crowd or p in bearers or p == kid or p == niko or p == city.niko:
 			continue
 		var z := p.global_position.z
 		var k := (z - ROUTE_A.z) / (ROUTE_B.z - ROUTE_A.z)
@@ -741,7 +808,9 @@ func _process(delta: float) -> void:
 		"carry":
 			# "Adımını bizimle at": alay oyuncunun adımıyla yürür; durursa sırığın ucu geride kalır, sedye ondan yana çeker
 			_tempo = move_toward(_tempo, 1.0 if GameState.autotest else clampf(Input.get_axis("move_back", "move_forward"), 0.0, 1.0), delta * 1.6)
-			_route = minf(_route + delta / (12.0 if GameState.autotest else 38.0) * lerpf(0.3, 1.12, _tempo), 1.0)
+			# Söz sürerken alay ağırlaşır, 0,68'i geçmez: ikona söz bitince kayar
+			var agir := 1.0 if _yol_bitti else clampf((0.70 - _route) / 0.2, 0.1, 1.0)
+			_route = minf(_route + delta / (12.0 if GameState.autotest else 38.0) * lerpf(0.3, 1.12, _tempo) * agir, 1.0 if _yol_bitti else 0.68)
 			_place_litter(_route)
 			_seat()
 			if niko:
@@ -761,6 +830,7 @@ func _process(delta: float) -> void:
 				# Niko sert rüzgârda sırığa omuz verir: rüzgârın yarısını o karşılar
 				if niko and absf(_gust) > 0.8:
 					_niko_steadied += 1
+					_niko_omuz_t = 2.4
 					if _niko_steadied == 1:
 						hud.bark("SPK_NIKO", "D24_NK_GUST", 2.2)
 			_ruzgar = lerpf(_ruzgar, _gust_yeni if _gust_geliyor else _gust, clampf(delta * 5.0, 0.0, 1.0))
@@ -798,25 +868,22 @@ func _process(delta: float) -> void:
 			if _route >= SLIP_AT:
 				phase = "slip"
 			_lightning(delta)
+		"slip":
+			_su_ak(delta)
 		"kid":
 			_lightning(delta)
-			if _water_mat:
-				_water_mat.uv1_offset.y -= delta * 0.08      # su sokak boyunca akar
-				_water_mat.uv1_offset.x = sin(_t * 0.3) * 0.02
+			_su_ak(delta)
 			player.speed_mult = 0.72 if player.global_position.y < _level + 0.1 else 1.0
 			_enkaz_akit(delta)
 			if _kid_follow:
-				var to := player.global_position - kid.global_position
+				# Kural eskisi gibi: çocuk suda 2,7 m/sn yürür, yürüyen oyuncuya yetişir, koşanın elinden 2,6 m'de kayar.
+				# Ölçü görünmeyen izde (_kid_iz); çocuğun kendisi Tolga'nın solunda, elinden tutulmuş, geri kaldıkça kol gerilir
+				var to := player.global_position - _kid_iz
 				to.y = 0.0
 				if to.length() > 1.3:
-					# Çocuk suda 2,7 m/sn yürür: yürüyen oyuncuya yetişir, koşanın elinden kayar
-					kid.global_position += to.normalized() * minf(to.length() - 1.2, 2.7 * delta)
-					kid.rotation.y = atan2(to.x, to.z)
-					# Görünen zemin (eşik taşı, basamak): oyuncunun peşinde taşın içinden geçiyordu
-					var fy := Unclip.floor_y(kid, kid.global_position, 0.6, 1.0)
-					if not is_nan(fy):
-						kid.global_position.y = fy
-				var ks := Vector2(kid.global_position.x - SHELTER.x, kid.global_position.z - SHELTER.z).length()
+					_kid_iz += to.normalized() * minf(to.length() - 1.2, 2.7 * delta)
+				_el_ele(delta, clampf(inverse_lerp(1.45, 2.6, to.length()), 0.0, 1.0))
+				var ks := Vector2(_kid_iz.x - SHELTER.x, _kid_iz.z - SHELTER.z).length()
 				var ps := Vector2(player.global_position.x - SHELTER.x, player.global_position.z - SHELTER.z).length()
 				# Eşik taşına dayanan oyuncunun ardındaki çocuk 2,3 m'de kalıyor, kurtarma sayılmıyordu
 				if ks < 2.2 or (ps < 1.75 and ks < 3.2):
@@ -828,15 +895,56 @@ func _process(delta: float) -> void:
 	m.position = Vector2((vs.x - m.size.x) * 0.5, vs.y - 372.0)      # konuşma kutusunun üstünde (keşişin sözüyle üst üste biniyordu)
 
 
+func _su_ak(delta: float) -> void:
+	if _water_mat:
+		_water_mat.uv1_offset.y -= delta * 0.08      # su sokak boyunca akar
+		_water_mat.uv1_offset.x = sin(_t * 0.3) * 0.02
+
+
 ## Sel cadde boyunca akar: suyun içindeki oyuncuyu da sürükler, su yükseldikçe daha çok
 func _physics_process(delta: float) -> void:
 	if phase == "kid" and not _kid_saved and flood and not player.frozen and not player.pinned and player.global_position.y < _level + 0.1:
 		player.move_and_collide(Vector3(0, 0, lerpf(0.35, 1.1, _level / FLOOD_TOP)) * delta)
 
 
+var _kid_iz := Vector3.ZERO      # çocuğun kural ölçüsündeki yeri (oyuncuyu 1,2 m arkadan izler)
+
+
+## Çocuk Tolga'nın sol önünde, sağ eli Tolga'nın sol elinde. ger 0: el gevşek, 1: çocuk geride, kol gergin (kaymak üzere)
+func _el_ele(delta: float, ger: float) -> void:
+	var b := Basis(Vector3.UP, player.global_rotation.y)
+	var yan := player.global_position + b * Vector3(-0.62, 0, -0.98)
+	yan.y = kid.global_position.y
+	if Unclip.in_solid(kid, yan):
+		yan = _kid_iz
+	var hedef := yan.lerp(_kid_iz, ger)
+	hedef.y = kid.global_position.y
+	var adim := hedef - kid.global_position
+	kid.global_position = kid.global_position.move_toward(hedef, 4.2 * delta)
+	var fy := Unclip.floor_y(kid, kid.global_position, 0.6, 1.0)      # görünen zemin: eşik taşının, basamağın içinden geçmesin
+	if not is_nan(fy):
+		kid.global_position.y = fy
+	if adim.length() > 0.05:
+		kid.rotation.y = lerp_angle(kid.rotation.y, atan2(adim.x, adim.z), clampf(delta * 7.0, 0.0, 1.0))
+	if GameState.autotest:
+		return
+	var el := player.global_position + b * Vector3(-0.42, 1.10, -0.80).lerp(Vector3(-0.60, 1.18, -0.45), ger)
+	kid._uzan_hedef = el
+	kid._uzan_sol = true      # Tolga çocuğun -x yanında
+	kid._uzan_w = move_toward(kid._uzan_w, 1.0, delta * 4.0)
+	var yl := player.camera.to_local(el)
+	player.free_hold = Vector3(yl.x, yl.y, minf(yl.z, -0.34))
+
+
+func _el_birak() -> void:
+	player.free_hold = Vector3.INF
+	kid._uzan_w = 0.0
+
+
 ## Elini bırakan çocuk durup ağlar: dönüp yeniden tutulur
 func _el_kaydi() -> void:
 	_kid_follow = false
+	_el_birak()
 	hud.bark("SPK_KID", "D24_K_HELP", 3.0)
 	kid.emote("tearful")
 	hud.set_objective(tr("UI_OBJ24_KID"), kid, 1.3)
@@ -869,7 +977,7 @@ func _enkaz_kur() -> void:
 				Mutfak.sandik(n, Vector3(0, -0.28, 0), Vector3(0.62, 0.45, 0.5), 12.0)
 		for b in n.find_children("*", "CollisionObject3D", true, false):
 			(b as CollisionObject3D).collision_layer = 0
-		_enkaz.append([n, rng.randf_range(1.5, 2.2), rng.randf() * TAU])
+		_enkaz.append([n, rng.randf_range(1.5, 2.2), rng.randf() * TAU, n.position.x])
 
 
 func _enkaz_akit(delta: float) -> void:
@@ -881,6 +989,10 @@ func _enkaz_akit(delta: float) -> void:
 		n.position.z += float(e[1]) * delta
 		if n.position.z > 14.0:
 			n.position.z = -24.0
+		# Devrik arabaya gelen eşya yanından sıyrılır (çocuğun içinden geçmesin)
+		var ya := n.position.x - KID_POS.x if absf(n.position.x - KID_POS.x) > 0.01 else 0.1
+		var hx: float = float(e[3]) if absf(n.position.z - KID_POS.z) > 2.6 or absf(float(e[3]) - KID_POS.x) > 1.3 else KID_POS.x + signf(ya) * 1.35
+		n.position.x = move_toward(n.position.x, hx, delta * 1.1)
 		n.position.y = _level - 0.05 + sin(_t * 2.1 + float(e[2])) * 0.03
 		n.rotation.y += delta * 0.25
 		n.rotation.x = sin(_t * 1.7 + float(e[2])) * 0.06
@@ -920,17 +1032,25 @@ func _slip() -> void:
 	if not GameState.autotest or GameState.pace:
 		await _don(icon.global_position, 0.35)      # yana bakan oyuncu kayışı kaçırıyordu
 	var tw := create_tween()
-	tw.tween_property(icon, "rotation:x", deg_to_rad(-70), 0.35).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(icon, "position", Vector3(0, ICON_Y - 0.3, -0.9), 0.35)
+	tw.tween_property(icon, "rotation:x", deg_to_rad(DUSUK_ACI), 0.35).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(icon, "position", Vector3(0, ICON_Y - 0.10, -0.62), 0.35)
 	await tw.finished
-	await hud.say("SPK_MONK", "D24_M_SLIP")
-	await hud.say("SPK_TOLGA", "D24_T_SLIP")
-	await hud.say("SPK_NIHAT", "D24_N_SLIP")
+	# "Kaydı!" denirken herkes ikonaya atılır; öteki iki söz kaldırırken akar (on saniye kimse uzanmıyordu)
+	hud.soz_akisi([["SPK_MONK", "D24_M_SLIP"], ["SPK_TOLGA", "D24_T_SLIP"], ["SPK_NIHAT", "D24_N_SLIP"]], {"is": true})
 	await _ikona_kaldir()
-	# "Sokaklar sel": su bu replikten önce caddeyi kaplar (sel çocuk sahnesinde kuruluyordu, cadde kuruydu)
+	player.free_look = true
+	await hud.soz_bitsin()
+	# "Sokaklar sel": su bu söz boyunca taşların arasından yükselir (tek karede bütün caddeyi kaplıyordu)
 	_build_flood()
-	_set_flood(0.12)
+	_set_flood(-0.24)
+	Audio.sfx("splash", -10.0, 0.6)
+	create_tween().tween_method(_set_flood, -0.24, 0.12, 0.05 if GameState.autotest else 3.8).set_trans(Tween.TRANS_SINE)
+	Stage.oyuncu_don(player, litter.to_global(Vector3(-2.6, 0.0, -4.6)), 0.0 if GameState.autotest else 0.7)      # bakış suyun geldiği yola iner
 	await hud.say("SPK_MONK", "D24_M_STOP")
+	player.free_look = false
+
+
+const DUSUK_ACI := -58.0      # öne devrilir, öndeki taşıyıcıların başına değmeden sedyenin kenarında kalır
 
 
 ## Bakış t sn'de noktaya döner
@@ -952,7 +1072,13 @@ func _don(nokta: Vector3, t: float) -> void:
 func _ikona_kaldir() -> void:
 	hud.set_objective(tr("UI_OBJ24_LIFT"), icon, 0.7)
 	hud.set_qte(tr("UI_QTE24_LIFT"))
-	player.face(icon.global_position + Vector3(0, 0.3, 0))
+	_yardima_gel()
+	# Tolga sırığı ardındakine bırakıp ikonanın yanına bir adım atar
+	player.free_hold = Vector3.INF
+	var yanina := create_tween()
+	yanina.tween_property(player, "global_position", litter.to_global(Vector3(-1.04, 0.05, 0.0)), 0.05 if GameState.autotest else 0.55).set_trans(Tween.TRANS_SINE)
+	await yanina.finished
+	player.face(icon.to_global(Vector3(0, 0.5, 0)))
 	var bas_y := icon.position
 	var k := 0.0
 	var t := 0.0
@@ -982,10 +1108,18 @@ func _ikona_kaldir() -> void:
 			k += dt * 0.13
 		k = clampf(k, 0.0, 1.0)
 		var m := smoothstep(0.0, 1.0, k)
-		icon.rotation.x = deg_to_rad(lerpf(-70.0, 0.0, m))
+		icon.rotation.x = deg_to_rad(lerpf(DUSUK_ACI, 0.0, m))
 		icon.rotation.z = sin(t * 7.0) * 0.02 * (1.0 - m)
 		icon.position = bas_y.lerp(Vector3(0, ICON_Y, 0), m)
 		litter.rotation.z = sin(t * 5.0) * 0.012 * (1.0 - m)
+		# Eller çerçevede: iki keşiş iki yandan, Tolga alt köşesinden
+		for i in _kaldiran.size():
+			var p := _kaldiran[i]
+			p._uzan_hedef = icon.to_global(Vector3(0.5 if i == 0 else -0.5, 0.62, 0.0))
+			p._uzan_sol = i == 0
+			p._uzan_w = move_toward(p._uzan_w, 1.0 if t > 0.5 else 0.0, dt * 3.0)
+		var tl := player.camera.to_local(icon.to_global(Vector3(-0.49, 0.22, 0.04)))
+		player.free_hold = tl if tl.z < -0.3 and not GameState.autotest else Vector3.INF
 		hud.set_red_progress(k, tr("UI_QTE24_BAR"))
 	icon.rotation = Vector3.ZERO
 	icon.position = Vector3(0, ICON_Y, 0)
@@ -993,10 +1127,42 @@ func _ikona_kaldir() -> void:
 	hud.set_red_progress(0.0)
 	hud.set_qte("")
 	hud.set_objective("")
+	player.free_hold = Vector3.INF
+	for p in _kaldiran:
+		create_tween().tween_property(p, "_uzan_w", 0.0, 0.4)
+		p.rig.lock = maxi(0, p.rig.lock - 1)
 	Audio.sfx("wood_creak", -8.0)
 	for b in bearers + crowd.slice(0, 7):
 		if is_instance_valid(b) and not b in bearers:
 			b.emote("cross_self")
+
+
+var _kaldiran: Array[Person] = []
+
+
+## İkona devrilince: ilahi okuyan iki keşiş dönüp çerçeveye koşar, halktan biri Tolga'nın bıraktığı sırığa omuz verir
+func _yardima_gel() -> void:
+	var hizli := GameState.autotest
+	_kaldiran = [crowd[5], crowd[6]]
+	for i in 2:
+		var p := _kaldiran[i]
+		p.rig.lock += 1
+		var y := litter.to_global(Vector3(1.10 if i == 0 else -1.15, 0.0, -1.02))
+		y.y = litter.global_position.y
+		p.face_toward(y)
+		var tw := create_tween()
+		tw.tween_property(p, "global_position", y, 0.05 if hizli else 0.9).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func() -> void: p.face_toward(litter.to_global(Vector3(0, 0, -0.7))))
+	var h := crowd[8]
+	var hy := litter.to_global(Vector3(-0.13, 0.0, 1.8))
+	hy.y = litter.global_position.y
+	var tw2 := create_tween()
+	tw2.tween_interval(0.05 if hizli else 0.45)
+	tw2.tween_property(h, "global_position", hy, 0.05 if hizli else 0.7)
+	tw2.tween_callback(func() -> void:
+		h.global_rotation = Vector3(0, litter.rotation.y + PI, 0)
+		h.set_meta("shoulder_load", true)
+		h.set_activity("carry"))
 
 
 ## Sel: sokağın bütün genişliğinde bulanık, akan su; kaldırım taşlarını ve çocuğun bileklerini örter, yükselir.
@@ -1057,19 +1223,8 @@ func _build_flood() -> void:
 	rings.scale_amount_curve = sc
 	rings.position = Vector3(0, 0.03, -6.0)
 	flood.add_child(rings)
-	# Saçak altındaki kuru yer: kapı önünde yüksek eşik taşı
-	if Mutfak.acik():
-		Mutfak.kati(flood, Vector3(1.8, 0.5, 1.3), SHELTER + Vector3(0.2, 0.25, 0.0))
-		var bl: Array = []
-		var e := SHELTER + Vector3(0.2, 0, 0)
-		for i in 3:
-			bl.append([e + Vector3(-0.6 + i * 0.6, 0.0, 0.33), Vector3(0.585, 0.25, 0.62), 0.6 * (i - 1), Color("a39a88").darkened(0.06 * (i % 3))])
-			bl.append([e + Vector3(-0.6 + i * 0.6, 0.0, -0.33), Vector3(0.585, 0.25, 0.62), -0.5 * (i - 1), Color("9a917f").darkened(0.05 * ((i + 1) % 3))])
-		for i in 2:
-			bl.append([e + Vector3(-0.45 + i * 0.9, 0.245, 0.0), Vector3(0.88, 0.245, 1.27), 0.4 * (i * 2 - 1), Color("aca391").darkened(0.07 * i)])
-		Moloz.blok(flood, bl, "Tas_Esik")
-	else:
-		Props.solid(flood, Vector3(1.8, 0.5, 1.3), SHELTER + Vector3(0.2, 0.25, 0.0), Color("a8a090"))
+	if not Mutfak.acik():
+		Props.solid(flood, Vector3(1.8, 0.5, 2.7), SHELTER + Vector3(0.2, 0.25, 0.0), Color("a8a090"))
 
 
 func _set_flood(k: float) -> void:
@@ -1079,6 +1234,8 @@ func _set_flood(k: float) -> void:
 	if flood:
 		flood.get_child(0).position.y = _level
 		flood.get_child(1).position.y = _level + 0.01
+	if is_instance_valid(_yigin):      # kapı kanadının önünde su kabarır
+		_yigin.position.y = _level + 0.075
 
 
 func _kid_step() -> void:
@@ -1091,18 +1248,19 @@ func _kid_step() -> void:
 		if is_instance_valid(c):
 			c.visible = false
 	# Sedye de saçağa çekilir (taşıyıcılar ve ikona selin ortasında kalıyordu)
-	litter.visible = false
+	_tasiyicilar(false)
 	# Şehrin kendi halkı da suda beklemez (saçak dışında kalan herkes)
 	for n in get_tree().get_nodes_in_group("persons"):
 		var p := n as Person
-		if p and p != kid and p != niko and not p in crowd and not litter.is_ancestor_of(p) and absf(p.global_position.x) < 13.0 \
+		if p and p != kid and p != niko and not p in crowd and not p in bearers and absf(p.global_position.x) < 13.0 \
 				and p.global_position.z > -36.0 and p.global_position.z < 24.0:
 			p.visible = false
 	# Saçağın altına sığınan iki kişi: el eder, çocuğu yukarı alır
 	for i in 2:
 		var s: Person = crowd[8 + i]
 		s.visible = true
-		s.global_position = SHELTER + Vector3(0.72, 0.0, -1.2 if i == 0 else 1.25)
+		s.remove_meta("shoulder_load")
+		s.global_position = SHELTER + Vector3(0.62, 0.5, -0.95 if i == 0 else 0.95)      # eşik taşının üstünde, kuruda (suyun içinde duruyorlardı)
 		s.look_target = player
 		s.set_activity("")
 		_sigin.append(s)
@@ -1110,39 +1268,65 @@ func _kid_step() -> void:
 		_build_flood()
 	_enkaz_kur()
 	_set_flood(0.12)
-	# Çocuk devrik sandığın üstünde: su ayaklarına varıyor
-	Mutfak.sandik(flood, KID_POS + Vector3(0.1, 0, 0), Vector3(0.9, 0.42, 0.7), 8.0)
-	kid.global_position = KID_POS + Vector3(0.1, 0.42, 0)
+	# Çocuk caddenin ortasında, selin içinde: devrik el arabasının kenarına tutunuyor, su yükseliyor
+	_devrik_araba(KID_POS)
+	kid.global_position = KID_POS + Vector3(0.0, 0, -0.44)
+	kid.global_rotation = Vector3(0, PI * 0.75, 0)
+	kid._uzan_hedef = KID_POS + Vector3(0.24, 0.74, -0.06)
+	kid._uzan_sol = true
+	kid._uzan_w = 1.0
 	Audio.step_surface = "water"         # selde adım şapırdar
 	player.free_hold = Vector3.INF       # sırık bırakıldı: eller serbest, sağ elde eşya
-	player.show_remote(true)
+	player.show_remote(false)            # iki el de çocuğa (kumanda elde duruyordu)
 	var total := KID_TIME + (NIKO_TIME if niko else 0.0)
 	var rise := create_tween()
 	rise.tween_method(_set_flood, 0.25, 1.0, total)
 	if niko:
-		# Niko saçağa koşar ve önüne bir kapı kanadı yatırır: su saçağa geç gelir (katı değil: eşiğe yürünür)
+		# Niko saçağa koşar, akıntının geldiği yana (-z) kapı kanadını diker, ucundan tutar: kanat direklere dayanır, önünde su kabarır.
+		# (Kanat oyuncunun yolunda, eşiğin önündeydi; kendi kendine kalkıyordu.) Katı değil.
 		var leaf := Node3D.new()
-		leaf.position = SHELTER + Vector3(-1.25, 0.12, 0.2)
-		leaf.rotation_degrees = Vector3(0, 0, -12)
+		leaf.position = SHELTER + Vector3(0.08, 0.10, -1.70)
 		flood.add_child(leaf)
 		var ll: Array = []
-		for i in 3:      # yan yatmış kapı kanadı: üç tahta, iki kuşak (düz levhaydı)
-			ll.append([Vector3(0.05, 0.2, 2.2), Vector3(0, -0.1 + i * 0.205, 0), Color("6f4e2f").darkened(0.07 * i)])
+		for i in 5:      # beş tahta, iki kuşak
+			ll.append([Vector3(0.05, 0.2, 2.2), Vector3(0, 0.0 + i * 0.205, 0), Color("6f4e2f").darkened(0.06 * (i % 3))])
 		for z: float in [-0.75, 0.75]:
-			ll.append([Vector3(0.04, 0.62, 0.13), Vector3(-0.045, 0.1, z), Color("55391f")])
+			ll.append([Vector3(0.04, 1.0, 0.13), Vector3(-0.045, 0.41, z), Color("55391f")])
 		Mutfak.kalaslar(leaf, ll)
-		# Niko saçağa koşar (yerinden ışınlanıyordu); kapı kanadı o varınca yatar
-		var nto := SHELTER + Vector3(-1.4, 0, -2.2)
-		niko.face_toward(nto)
-		leaf.rotation_degrees.z = -84.0      # kapı kanadı yerde yatıyor; Niko varınca su boyunca diker (birden beliriyordu)
+		var egil := func(aci: float) -> void: leaf.basis = Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(aci))
+		egil.call(-84.0)      # yerde yatıyor
+		_yigin = MeshInstance3D.new()
+		var ym := PlaneMesh.new()
+		ym.size = Vector2(2.2, 0.6)
+		_yigin.mesh = ym
+		_yigin.material_override = _water_mat
+		_yigin.position = SHELTER + Vector3(0.08, 0.0, -2.0)
+		_yigin.rotation_degrees.x = -11.0
+		_yigin.visible = false
+		flood.add_child(_yigin)
+		# Kararmada bir iki adım önde, saçağa giden yanda durur (kocaman başı oyuncunun önünü kapatıyordu)
+		niko.global_position = litter.to_global(Vector3(-2.7, 0.0, 0.1))
+		niko._uzan_w = 0.0
+		var nto := SHELTER + Vector3(-1.38, 0, -1.70)
+		var hizli := GameState.autotest
 		var nt := create_tween()
-		nt.tween_property(niko, "global_position", nto, 0.05 if GameState.autotest else clampf(niko.global_position.distance_to(nto) / 4.0, 0.6, 2.5))
-		nt.tween_callback(func():
-			niko.global_rotation = Vector3(0, 0, 0)
+		nt.tween_interval(0.05 if hizli else 2.3)      # çocuğun çağrısından sonra; sözünü koşarken söyler
+		nt.tween_callback(func() -> void: niko.face_toward(nto))
+		nt.tween_property(niko, "global_position", nto, 0.05 if hizli else clampf(niko.global_position.distance_to(nto) / 4.0, 0.6, 2.5))
+		nt.tween_callback(func() -> void:
+			niko.face_toward(leaf.global_position)
+			niko.look_target = null
+			niko._uzan_hedef = SHELTER + Vector3(-0.95, 0.45, -1.70)
+			niko._uzan_sol = false
+			niko._uzan_w = 1.0
+			Audio.sfx("wood_creak", -8.0, 0.8))
+		nt.tween_method(func(k: float) -> void:
+			egil.call(lerpf(-84.0, -4.0, k))
+			niko._uzan_hedef = leaf.to_global(Vector3(0.03, lerpf(0.5, 0.88, k), -1.02)), 0.0, 1.0, 0.05 if hizli else 0.7).set_trans(Tween.TRANS_SINE)
+		nt.tween_callback(func() -> void:
+			_yigin.visible = true
 			Audio.sfx("land_thud", -8.0, 0.8))
-		nt.tween_property(leaf, "rotation_degrees:z", -12.0, 0.05 if GameState.autotest else 0.45)
-		niko.look_target = player
-		get_tree().create_timer(3.2, false).timeout.connect(_niko_door_bark)
+		get_tree().create_timer(3.0, false).timeout.connect(_niko_door_bark)
 	player.global_position = litter.to_global(Vector3(-1.4, 0.05, 2.2))
 	kid.visible = true
 	kid.set_activity("")
@@ -1163,6 +1347,7 @@ func _kid_step() -> void:
 		elif not slow:
 			_on_interact("kid")
 			kid.global_position = SHELTER + Vector3(0.0, 0, 2.0)     # saçağın önünde (eşik taşının içinde değil)
+			_kid_iz = kid.global_position
 	while t > 0.0 and not _kid_saved:
 		await get_tree().process_frame
 		if get_tree().paused:           # duraklatmada süre akmaz
@@ -1179,6 +1364,7 @@ func _kid_step() -> void:
 		if slow and not _kid_follow and _kid_elapsed > KID_TIME + 1.5:
 			_on_interact("kid")
 			kid.global_position = SHELTER + Vector3(0.0, 0, 2.0)
+			_kid_iz = kid.global_position
 		hud.set_chase(tr("UI_CH24_TIME") % maxi(0, int(ceil(t))), 1.0 - t / total)
 		if _kid_follow:
 			hud.set_objective(tr("UI_OBJ24_SHELTER"), SHELTER + Vector3(0, 1.5, 0))
@@ -1189,11 +1375,15 @@ func _kid_step() -> void:
 	if is_instance_valid(body):
 		body.queue_free()
 	_kid_follow = false            # kurtarıldı ya da kaçtı: artık oyuncunun peşinden gelmez
+	_el_birak()
 	if _kid_saved:
 		# Eşik taşının üstüne, suyun dışına çıkar (tek karede geçiyordu)
 		var cik := create_tween()
 		var ust := SHELTER + Vector3(0.2, 0.5, 0.0)
 		kid.face_toward(ust)
+		for s in _sigin:      # saçaktaki iki adam eğilip çocuğu yukarı alır
+			s.look_target = kid
+			s.reach_to(ust + Vector3(-0.25, 0.75, 0.25 * signf(s.global_position.z - SHELTER.z)), 0.7, s == _sigin[0])
 		cik.tween_property(kid, "global_position", Vector3(lerpf(kid.global_position.x, ust.x, 0.55), 0.5, lerpf(kid.global_position.z, ust.z, 0.55)), 0.35)
 		cik.tween_property(kid, "global_position", ust, 0.25)
 		await cik.finished
@@ -1210,6 +1400,7 @@ func _kid_step() -> void:
 	else:
 		# Caddeye çıkıp kuru yokuşa koşar; bakış onu izler (oyuncunun tersine koşunca duvara dayanıp 0,2 sn'de yok oluyordu)
 		player.face(kid.global_position + Vector3(0, 0.9, 0))
+		kid._uzan_w = 0.0
 		kid.leave(kid.global_position + Vector3(-0.4, 0, 1.0), 10.0, 2.0, true)
 		_bakis_izle(kid)
 		await hud.say("SPK_TOLGA", "D24_T_KID_RAN")
@@ -1220,6 +1411,35 @@ func _kid_step() -> void:
 
 
 var _sigin: Array[Person] = []
+var _yigin: MeshInstance3D      # kapı kanadının önünde kabaran su
+
+
+## Selin devirdiği el arabası: bir tekerleği havada, kasası yan yatmış; çocuk üst kenarına tutunur
+func _devrik_araba(yer: Vector3) -> void:
+	var a := Node3D.new()
+	a.position = yer + Vector3(0, 0.34, 0.12)
+	a.rotation_degrees = Vector3(0, 12, 0)
+	flood.add_child(a)
+	var yat := Basis(Vector3.RIGHT, deg_to_rad(62.0))
+	var l: Array = []
+	for i in 5:
+		l.append([Vector3(1.35, 0.03, 0.17), yat * Vector3(0, 0, -0.36 + i * 0.18), Color("77573a").darkened(0.07 * (i % 3)), yat])
+	for z: float in [-0.44, 0.44]:
+		l.append([Vector3(1.35, 0.22, 0.03), yat * Vector3(0, 0.11, z), Color("67492e"), yat])
+	Mutfak.kalaslar(a, l)
+	var d: Array = []
+	for z: float in [-0.30, 0.30]:      # oklar
+		d.append([yat * Vector3(-0.6, -0.05, z), yat * Vector3(1.55, -0.05, z), 0.028])
+	d.append([yat * Vector3(-0.15, -0.09, -0.56), yat * Vector3(-0.15, -0.09, 0.56), 0.03])      # dingil
+	for z: float in [-0.54, 0.54]:
+		var o := Vector3(-0.15, -0.09, z)
+		for i in 12:
+			var u := TAU * i / 12.0
+			var v := TAU * (i + 1) / 12.0
+			d.append([yat * (o + Vector3(cos(u), sin(u), 0) * 0.34), yat * (o + Vector3(cos(v), sin(v), 0) * 0.34), 0.026])
+			if i % 2 == 0:
+				d.append([yat * o, yat * (o + Vector3(cos(u), sin(u), 0) * 0.33), 0.016])
+	Mutfak.direkler(a, d, Color("6a4c30"), 57)
 
 
 ## Söz sürerken bakış uzaklaşan kişiyi izler
@@ -1237,6 +1457,7 @@ func _bakis_izle(kim: Person) -> void:
 func _niko_veda() -> void:
 	if niko == null or not niko.visible:
 		return
+	niko._uzan_w = 0.0
 	player.face(niko.global_position + Vector3(0, 1.55, 0))
 	niko.look_target = player
 	niko.talking = true
@@ -1283,7 +1504,10 @@ func _fog_day() -> void:
 		"hair": Color("3a3030"), "hat": "none"})
 	_monk.set_meta("spk", "SPK_MONK")
 	add_child(_monk)
-	litter.visible = false
+	_tasiyicilar(false)
+	if _sacak_n:      # alay caddesinin saçağı ve eşik taşı Ayasofya'nın mahallesinde yok
+		_sacak_n.queue_free()
+		_sacak_n = null
 	kid.visible = false
 	if niko:
 		niko.visible = false          # ertesi gün Niko surda, nöbette
@@ -1296,7 +1520,8 @@ func _fog_day() -> void:
 	# Yeni ortam (Look: gece/gündüz pusu, gök) bu karenin sonunda kurulur; sis ayarı ondan sonra yazılmalı, yoksa
 	# sis sessizce ezilip açık mavi gök kalıyordu
 	await get_tree().process_frame
-	_fog()
+	_fog(0.045 if GameState.autotest else 0.19)      # "Bir metre ötesi görünmüyor": gün göz gözü görmez açılır, söz bitince seyrelir
+	player.show_remote(true)
 	player.global_position = FOG_START
 	player.face(Vector3(-14.0, 12.0, -82.0))
 	# Avlunun taş döşemesi düz ve y=0'da (kişiler FOG_START.y yüksekliğinde durur); ışınla ölçmek ve kendiliğinden
@@ -1319,7 +1544,8 @@ func _fog_day() -> void:
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.2)
 	await hud.say("SPK_TOLGA", "D24_T_FOG")
-	await hud.say("SPK_NIHAT", "D24_N_FOG")
+	_hava_gec(7.0, func() -> void: (city.get("_env") as Environment).fog_density = 0.045)
+	hud.soz_akisi([["SPK_NIHAT", "D24_N_FOG"]], {"is": true})      # "Gezin, tırmanın" yürürken dinlenir
 	phase = "fog"
 	# Tarih sayfaları yalnız burada: serbest gezilen tek yer sisli avlu (ilk caddeye dağılınca kimse alamıyordu).
 	# Konstantin Sütunu'nun arkası, rampa kulesinin kapısının yanı, avlunun doğu ucu
@@ -1331,7 +1557,10 @@ func _fog_day() -> void:
 	var gez := 0.0
 	var icte := false
 	hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + Vector3(0, 1.7, 5.0))
-	while player.global_position.y < 15.0:
+	var aksam := false
+	var catida := false
+	var cati := func() -> bool: return player.global_position.y > 16.2 and not (absf(player.global_position.x - KULE.x) < 4.4 and absf(player.global_position.z - KULE.z) < 4.4)
+	while not cati.call():
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
@@ -1342,19 +1571,47 @@ func _fog_day() -> void:
 			hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + (Vector3(0, 17.2, -4.5) if icte else Vector3(0, 1.7, 5.0)))
 		var yolda := Vector2(player.global_position.x - KULE.x, player.global_position.z - KULE.z).length() < 13.0
 		var bitti: bool = sayfa != null and sayfa._dagildi and sayfa._items.is_empty()
-		if gez > (2.0 if GameState.autotest else (35.0 if bitti else 45.0)) and (not yolda or gez > 110.0):
+		var esik := 2.0 if GameState.autotest else (35.0 if bitti else 45.0)
+		# Akşam kulenin içindeyken iner: çatıya basınca gök kararmıştır (bembeyaz gökte ışık görünmüyordu)
+		if not aksam and ((kulede and player.global_position.y > 6.0) or (gez > esik - 6.0 and not yolda) or gez > 104.0):
+			aksam = true
+			_hava_gec(6.0, _evening)
+		if not catida and kulede and player.global_position.y > 6.0:
+			catida = true
+			_monk_catiya(KULE)
+		if gez > esik and (not yolda or gez > 110.0):
 			break
 	hud.set_objective("")
-	if player.global_position.y > 12.0:
-		# Makarios da rampadan ardından çıkmıştır: sahanlıkta (oyuncunun arkasında, siste avludaki yeri görünmez)
-		_monk.global_position = KULE + Vector3(0.6, 16.0, -4.6)
-	_hava_gec(7.0, _evening)
-	# Işık kubbenin üstünden tepesine doğru yükselir (kaynaklarda: "tepeye çıktı ve kayboldu")
+	if not aksam:
+		_hava_gec(6.0, _evening)
+	# Işık kubbenin oyuncuya bakan eteğinde belirir, kurşun boyunca kayar, haçın üstüne çıkar (kaynaklarda: "tepeye çıktı ve kayboldu").
+	# Bakış ona döner: olayın kendisi görülür (oyuncu kulenin içindeyken olup bitiyordu)
+	var yon := player.global_position - DOME_LIGHT
+	yon.y = 0.0
+	yon = yon.normalized()
+	var isik := func(k: float) -> void:
+		var r := 0.0
+		var y := DOME_LIGHT.y
+		if k < 0.5:
+			var a := lerpf(0.04, 0.62, k / 0.5)
+			r = 11.9 * cos(a)
+			y = 19.5 + 5.2 * sin(a)
+		else:
+			var u := (k - 0.5) / 0.5
+			r = lerpf(11.9 * cos(0.62), 0.0, u)
+			y = lerpf(19.5 + 5.2 * sin(0.62), DOME_LIGHT.y, u)
+		dome_light.position = Vector3(DOME_LIGHT.x, y, DOME_LIGHT.z) + yon * r
+		(dome_light.get_node("Halo") as Node3D).position = DOME_TOP - dome_light.position
+		var iz := dome_light.get_node("Iz") as Node3D
+		iz.visible = k > 0.8
+		iz.scale.y = lerpf(0.2, 6.4, clampf((k - 0.8) / 0.2, 0.0, 1.0))
+		iz.position.y = -iz.scale.y * 0.36
+	isik.call(0.0)
 	dome_light.visible = true
-	dome_light.position = DOME_LIGHT + Vector3(0, -8.0, 0)
-	var rise := create_tween().set_parallel()
-	rise.tween_property(dome_light, "position", DOME_LIGHT, 6.0).set_trans(Tween.TRANS_SINE)
-	rise.tween_property(dome_light.get_node("Halo"), "position", DOME_TOP - DOME_LIGHT, 6.0).set_trans(Tween.TRANS_SINE)
+	player.frozen = true
+	await Stage.oyuncu_don(player, dome_light.global_position + Vector3(0, 1.5, 0) if player.global_position.y > 12.0 else DOME_LIGHT, 0.0 if GameState.autotest else 0.8)
+	player.frozen = false
+	create_tween().tween_method(isik, 0.0, 1.0, 6.0).set_trans(Tween.TRANS_SINE)
 	Audio.sfx("church_bell", -6.0, 0.8)
 	_halk_isiga_bak()
 	_monk.talking = true
@@ -1368,8 +1625,14 @@ func _fog_day() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
+	var gorur := false
 	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (60 sn dolunca görev kendiliğinden kapanıyordu)
 		await get_tree().process_frame
+		# İşaret yalnız ışık görüş dışındayken çizilir (sarı baklava tam ışığın üstüne biniyordu)
+		var g := player.camera.is_position_in_frustum(dome_light.global_position)
+		if g != gorur:
+			gorur = g
+			hud.marker.set_target(null if g else DOME_LIGHT, 0.0)
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
@@ -1383,6 +1646,17 @@ func _fog_day() -> void:
 	_outcome = "24.1" if _kid_saved else "24.2"
 	GameState.flags["siege_kid"] = _kid_saved
 	Siege.record(24, _photo, "SIEGE_NOTE_24_%s" % _outcome.split(".")[1])
+
+
+## Makarios oyuncu kulenin içindeyken çatıya geçer: sahanlığın çıkış yolundan uzağa, taşın üstüne
+func _monk_catiya(kule: Vector3) -> void:
+	for y: Vector3 in [Vector3(-2.2, 16.6, -7.0), Vector3(-1.8, 16.6, -6.2), Vector3(2.6, 16.6, -7.6), Vector3(-0.9, 16.6, -5.0)]:
+		var fy := Unclip.floor_y(_monk, kule + y, 1.2, 1.6)
+		if is_nan(fy) or Unclip.in_solid(_monk, Vector3(kule.x + y.x, fy, kule.z + y.z)):
+			continue
+		_monk.global_position = Vector3(kule.x + y.x, fy, kule.z + y.z)
+		return
+	_monk.global_position = kule + Vector3(-0.9, 16.45, -5.0)
 
 
 ## Kubbede ışık belirince avludaki herkes işini bırakıp ona döner, haç çıkarır
@@ -1408,7 +1682,7 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	if id == "kid" and phase == "kid" and not _kid_follow:
 		_kid_follow = true
-		kid.emote("nod")
+		_kid_iz = kid.global_position
 		hud.set_prompt("")
 		hud.bark("SPK_TOLGA", "D24_T_TAKE_KID", 2.5)
 
@@ -1533,7 +1807,7 @@ func _run_shots() -> void:
 	_evening()
 	dome_light.visible = true
 	player.pinned = false
-	litter.visible = false
+	_tasiyicilar(false)
 	player.global_position = FOG_START
 	player.face(DOME_LIGHT)
 	await get_tree().create_timer(0.5, false).timeout
