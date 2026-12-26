@@ -785,6 +785,7 @@ func line_gap(voiced: bool) -> float:
 
 const SozTempo := preload("res://scripts/ui/soz_tempo.gd")
 const Dinle := preload("res://scripts/npc/dinle.gd")
+const ElOrtmez := preload("res://scripts/player/el_ortmez.gd")
 const Donus := preload("res://scripts/npc/donus.gd")
 var _saat := 0.0                      # oyun saati (sn; menüde durur). Duvar saati film çekiminde ve takılmada sözler arasını bozuyordu
 var _son_soz := {}                    # biten son sesli replik: {spk, key, sn}; oyuncu tuşla geçtiyse boş
@@ -1385,6 +1386,7 @@ func _chase_ciz() -> void:
 ## Kovalayanın yakınlığı: 0 (uzak) .. 1 (yakaladı)
 var _music_before_chase := ""
 var chase_music := "chase"   # bölüm değiştirebilir (13: geri sayım, 16: tavuk)
+var _chase_tehlike := false     # gerçek kovalama ya da dar süre (gece saati, şüphe, tarayıcı değil): defter kartı bekler
 var _chase_kacis := false     # çubuk kovalama/süre mi (true), kaynak mı (nefes, merak)
 
 
@@ -1402,6 +1404,7 @@ func set_chase(label_text: String, v: float, chase := true, music := true) -> vo
 		Audio.music(_music_before_chase)
 		_music_before_chase = ""
 	_chase_kacis = chase
+	_chase_tehlike = chase and music
 	_chase_box.visible = label_text != ""
 	(_chase_box.get_child(0) as Label).text = label_text
 	_place_chase()
@@ -1896,6 +1899,32 @@ func _is_gostergesi() -> bool:
 
 ## Süreli iş sürüyor (32o Rum ateşi): defter kartı iş bitince açılır
 var kart_beklesin := false
+const KART_SURE := 11.0      # defter kartı ekranda (sn)
+const KART_OKUNDU := 5.0      # bundan az kaldıysa tehlike geçince yeniden açılır
+
+
+## Oyuncu canıyla uğraşıyor: karşısında dövüşen var ya da kovalama ya da dar süre göstergesi açık. Defter kartı karşısındakini örtmez;
+## her bölümde kendiliğinden (bölüm ayrıca yazmaz).
+func _kart_tehlike() -> bool:
+	return kart_beklesin or (not _fast() and ((_chase_box.visible and _chase_tehlike) or get_tree().get_first_node_in_group("active_duel") != null))
+
+
+## Açık kart tehlike başlayınca 0,3 sn'de söner; okunacak kadar kalmadıysa sonra yeniden açılır
+func _kart_gozle(p: Control, tw: Tween, id: String, sira: int) -> void:
+	var t := 0.0
+	while is_instance_valid(p) and not p.is_queued_for_deletion() and is_inside_tree():
+		if _kart_tehlike():
+			if tw and tw.is_valid():
+				tw.kill()
+			var s := _tw()
+			s.tween_property(p, "modulate:a", 0.0, 0.3)
+			s.tween_callback(p.queue_free)
+			if t < KART_OKUNDU and sira == _lore_sira:
+				lore_page(id)
+			return
+		await get_tree().process_frame
+		if is_inside_tree() and not get_tree().paused:
+			t += get_process_delta_time()
 
 
 func lore_page(id: String) -> void:
@@ -1903,11 +1932,11 @@ func lore_page(id: String) -> void:
 	_lore_sira += 1
 	var sira := _lore_sira
 	var bek := 0.0
-	while bek < 60.0 and (kart_beklesin or (not _fast() and (_is_gostergesi() or is_instance_valid(_foto_kart)))):
+	while _kart_tehlike() or (bek < 60.0 and not _fast() and (_is_gostergesi() or is_instance_valid(_foto_kart))):
 		await get_tree().process_frame
 		if not is_inside_tree() or sira != _lore_sira:      # sonraki sayfa geldi: yalnız o gösterilir
 			return
-		if not get_tree().paused:
+		if not get_tree().paused and not _kart_tehlike():
 			bek += get_process_delta_time()
 	if is_instance_valid(_lore_panel):
 		_lore_panel.queue_free()
@@ -1956,9 +1985,10 @@ func lore_page(id: String) -> void:
 	p.modulate.a = 0.0
 	var tw := _tw()
 	tw.tween_property(p, "modulate:a", 1.0, 0.3)
-	tw.tween_interval(0.05 if _fast() else 11.0)
+	tw.tween_interval(0.05 if _fast() else KART_SURE)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
+	_kart_gozle(p, tw, id, sira)
 
 
 ## Keşif kartı (Yaşayan İstanbul, docs/CITY_LIFE.md §2): bir tarihî yapıya ilk kez yaklaşınca üstte ortada yapının
@@ -2798,6 +2828,8 @@ func _clear_sightline(speaker_key: String) -> void:
 	sightline = PackedVector3Array([eye, head])
 	for w in get_tree().get_nodes_in_group("sight_dodgers"):
 		w.dodge(eye, head, who)
+	if not _fast():
+		ElOrtmez.bak(pl, self, who)      # oyuncunun elindeki eşya da konuşanın yüzünden çekilir
 
 
 ## Bir karakterin baş merkezi: iskeleti varsa gerçek baş (oturan, eğilen), yoksa ayakta boy.
@@ -2809,7 +2841,8 @@ func _head_of(n: Node3D) -> Vector3:
 
 
 ## Replikte adı geçen ve gösterilen eşya elde gerçekten görünsün ("Kartvizitim." deyip boş el uzatılmasın).
-## anahtar -> [eşya, kim göstermeli]: "self" yalnız konuşan oyuncunun kendisiyse, "any" her durumda.
+## anahtar -> [eşya, kim göstermeli]: "self" yalnız konuşan oyuncunun kendisiyse, "any" her durumda. Başkası eşyayı eline alıp veriyorsa
+## (10h: Theodoros'un mektubu) buraya yazılmaz: aynı mektup hem onun elinde hem oyuncunun elinde görünüyordu.
 const LINE_PROPS := {
 	"D3_N_END_33": ["card", "self"],
 	"D3_N_TEA": ["tea", "self"],
@@ -2818,7 +2851,6 @@ const LINE_PROPS := {
 	"D6B_T_LETTER": ["letter", "self"],
 	"D6B_T_SEALED": ["letter", "self"],
 	"D8_H_PHONE": ["card", "self"],
-	"D10H_K_LETTER": ["letter", "any"],
 	"D10A_T_04_CUBE": ["cube", "self"],
 	"D4B_T_SELFIE": ["pole", "self"],
 }

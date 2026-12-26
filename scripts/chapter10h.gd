@@ -596,13 +596,17 @@ func _kapidan_yuru() -> void:
 	hud.say_chain([["SPK_LUTFI", "D10H_L_02"], ["SPK_TOLGA", "D10H_T_03"]])
 	hud.set_objective(tr("UI_OBJ10H_YURU"), YOL_2 + Vector3(0, 1.3, 0), 0.0)
 	player.frozen = false
+	var bek := 0.0
 	while is_inside_tree():
 		await get_tree().process_frame
 		_heyet_it(get_process_delta_time())
 		if hud.chain_busy():
 			continue
 		if lutfi.global_position.distance_to(YOL_2) < 2.6 and player.global_position.distance_to(lutfi.global_position) < 4.5:
-			break
+			# Elçi de yerine varsın: kaftan uzatılırken geride kalan elçi bayrağıyla oyuncuyla Lütfi'nin arasından geçiyordu
+			bek += get_process_delta_time()
+			if envoy.global_position.distance_to(YOL_2) < 2.6 or bek > 6.0:
+				break
 	hud.set_objective("")
 
 

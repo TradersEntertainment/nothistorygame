@@ -37,6 +37,46 @@ func _icinden(player: Player) -> void:
 	p.queue_free()
 
 
+## Eldeki eşya konuşanın yüzünü örtünce el iniyor, söz bitince kalkıyor mu (ElOrtmez): sağda duran örtülür, ortada duran örtülmez;
+## oyuncu eşyasını isterse el hemen döner
+func _yuz(player: Player, hud: Hud) -> void:
+	const ElOrtmez := preload("res://scripts/player/el_ortmez.gd")
+	player.global_position = Vector3(-40, 0.05, 40)
+	player.frozen = true
+	player.face(player.global_position + Vector3(0, 1.6, -10))
+	GameState.bag.clear()
+	GameState.bag.append("tape")
+	player.select_item(1)
+	player.show_remote(true)
+	for i in 60:
+		await get_tree().process_frame
+	var kam := player.camera
+	var p := Person.new({"coat": Color("7a3a2a"), "hat": "turban"})
+	add_child(p)
+	var el: Vector3 = kam.global_transform.affine_inverse() * (player._held_model as Node3D).global_position
+	for d: Array in [["orten", el.x / -el.z, false], ["ortada", 0.0, false], ["istek", el.x / -el.z, true]]:
+		p.global_position = kam.global_position + (-kam.global_basis.z + kam.global_basis.x * float(d[1])) * 3.0
+		p.global_position.y = kam.global_position.y - 1.6 + (el.y / -el.z) * 3.0 * (1.0 if d[0] != "ortada" else 0.0)
+		await get_tree().process_frame
+		hud.line_open = true
+		ElOrtmez.bak(player, hud, p)
+		var indi := 0.0
+		var t := 0.0
+		while t < 2.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			if player._tuck_n > 0 and indi == 0.0:
+				indi = t
+			if d[2] and t > 1.2 and player.held == 1:
+				player.select_item(0)
+		var sozde: int = player._tuck_n
+		hud.line_open = false
+		for i in 400:
+			await get_tree().process_frame
+		print("ORD YUZ %s indi=%.2f sozun_sonunda=%d sonra=%d" % [d[0], indi, sozde, player._tuck_n])
+	p.queue_free()
+
+
 func _ready() -> void:
 	GameState.autotest = false
 	var hud := Hud.new()
@@ -103,5 +143,6 @@ func _ready() -> void:
 	var t2 := TopIsi.kur(self, Vector3(0, 0, 80), {"hedef": Vector3(0, 1, 40), "topcu": [], "ekip": {"aim_back": 6.0, "aim_side": 2.0},
 		"yerler": {"powder": Vector3(-2.2, 0, 1.8), "ball": Vector3(1.3, 0, 1.2), "wad": Vector3(2.4, 0, 1.8), "rammer": Vector3(-2.0, 0, 3.3)}})
 	print("ORD SEHPA yer=%s (istenen (-2.0, 0, 3.3), x en cok -3.5)" % t2.top.to_local(t2.crew.supplies["rammer"]).snapped(Vector3.ONE * 0.01))
+	await _yuz(player, hud)
 	print("ORD BITTI")
 	get_tree().quit()

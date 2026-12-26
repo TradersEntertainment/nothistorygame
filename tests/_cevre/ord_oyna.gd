@@ -212,6 +212,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 	var son := pl.global_position
 	var iz := ""            # tıkanma: hedef, yer, söz, istem 30 sn hiç değişmediyse bırakılır (kuyruk ortak)
 	var iz_t := 0.0
+	var bitik := 0.0        # bölüm bitti ama beklenen an gelmedi (seçim başka sona götürdü): boşuna beklenmez
 	var ayni := {}          # aynı kişiyle ikinci konuşmadan sonra istemi görmezden gelir, işarete yürür (hedef değişince yeniden konuşur)
 	var hedef0 := ""
 	while u < sure:
@@ -222,6 +223,11 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 		var yeni := "%s|%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", Vector3i(pl.global_position), hud.prompt_text(), hud.simdiki.get("anahtar", hud.simdiki.get("t0", 0))]
 		iz_t = 0.0 if yeni != iz or pl.frozen else iz_t + dt
 		iz = yeni
+		bitik = bitik + dt if str(ch.get("phase")) == "done" else 0.0
+		if bitik > 10.0:
+			_birak()
+			print("DO BASKA_SON ", yeni)
+			return false
 		if iz_t > 30.0:
 			_birak()
 			await kare("tikandi")
