@@ -37,7 +37,7 @@ float kisi(vec2 p, float yon, float s, int tur, float t) {
 	vec2 bas = vec2(0.04 + s * 0.02 * sin(t * 3.1), 1.64 + s * 0.012 * sin(t * 4.3));
 	d = kat(d, kapsul(p, vec2(0.0, 1.40), bas, 0.10, 0.09), 0.08);
 	d = kat(d, yumurta(p, bas, vec2(0.145, 0.185)), 0.03);
-	d = min(d, kapsul(p, bas + vec2(0.11, -0.01), bas + vec2(0.178, -0.040), 0.036, 0.022));     // burun
+	d = min(d, kapsul(p, bas + vec2(0.09, -0.005), bas + vec2(0.165, -0.035), 0.055, 0.026));     // burun
 	d = kat(d, kapsul(p, bas + vec2(0.07, -0.12), bas + vec2(0.15, -0.28), 0.075, 0.025), 0.04);   // sakal
 	if (tur == 1) {
 		d = kat(d, yumurta(p, bas + vec2(-0.03, 0.17), vec2(0.30, 0.20)), 0.03);

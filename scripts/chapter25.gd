@@ -886,7 +886,7 @@ func _build_walls_night() -> void:
 		walls = ss
 	add_child(walls)
 	walls.set_repair(LandWalls.STAGES)
-	Garrison.land_walls(self, [Vector2(-10.6, -6.8), Vector2(YOL_OYUNCU_X - YOL_GERI - 1.1, YOL_OYUNCU_X - YOL_GERI + 1.6)], [Vector2(-30.0, 10.0)], [], 25, 47.0, true, false, false, null if sur.eski_mi else sur)
+	Garrison.land_walls(self, [Vector2(YOL_OYUNCU_X - YOL_GERI - 1.6, -6.8)], [Vector2(-30.0, 10.0)], [], 25, 47.0, true, false, false, null if sur.eski_mi else sur)
 	Garrison.sakin_yap(self)      # aşağıda düşman yok: boşluğa mızrak dürtüp ok atmazlar, ışıklara bakarlar
 	_night = Node3D.new()
 	add_child(_night)
@@ -984,22 +984,31 @@ var _dis_ust := {}
 func _disleri_oku() -> void:
 	if sur.eski_mi:
 		return
-	var zp := sur.dis_sur_z1() - IstSurlar.PARAPET_T * 0.5
-	for n in walls.find_children("MazgalDis*", "MeshInstance3D", true, false):
+	var ms := Time.get_ticks_msec()
+	var z1 := sur.dis_sur_z1()
+	var esik := sur.dis_yol_y() + IstSurlar.PARAPET_H
+	# Sur dilimi pişirilirken ağlar birleşir, dişlerin kendi düğümü kalmaz: korkuluğun üstünden geçen bütün ağlara bakılır
+	var bolge := AABB(Vector3(YOL_OYUNCU_X - 28.0, esik + 0.1, z1 - IstSurlar.PARAPET_T - 0.15), Vector3(40.0, 1.4, IstSurlar.PARAPET_T + 0.3))
+	var ag := 0
+	for n in walls.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi.mesh == null:
+		if mi.mesh == null or not mi.is_visible_in_tree() or not (mi.global_transform * mi.get_aabb()).intersects(bolge):
 			continue
+		ag += 1
 		var xf := mi.global_transform
 		var f := mi.mesh.get_faces()
-		for i in range(0, f.size() - 2, 3):
-			var a := xf * f[i]
-			if absf(a.z - zp) > 0.7 or a.x < -40.0 or a.x > 12.0:
+		for k in range(0, f.size() - 2, 3):
+			var a := xf * f[k]
+			if a.z < bolge.position.z or a.z > bolge.end.z or a.x < bolge.position.x or a.x > bolge.end.x:
 				continue
-			var b := xf * f[i + 1]
-			var c := xf * f[i + 2]
+			var b := xf * f[k + 1]
+			var c := xf * f[k + 2]
 			var ust := maxf(a.y, maxf(b.y, c.y))
-			for k in range(floori(minf(a.x, minf(b.x, c.x)) * 20.0), floori(maxf(a.x, maxf(b.x, c.x)) * 20.0) + 1):
-				_dis_ust[k] = maxf(float(_dis_ust.get(k, -1e9)), ust)
+			if ust < bolge.position.y or ust > bolge.end.y or minf(b.z, c.z) < bolge.position.z or maxf(b.z, c.z) > bolge.end.z:
+				continue
+			for q in range(floori(minf(a.x, minf(b.x, c.x)) * 20.0), floori(maxf(a.x, maxf(b.x, c.x)) * 20.0) + 1):
+				_dis_ust[q] = maxf(float(_dis_ust.get(q, -1e9)), ust)
+	print("MAZGAL ag=%d dilim=%d %d ms" % [ag, _dis_ust.size(), Time.get_ticks_msec() - ms])
 
 
 ## Bakılan yönde korkuluk ya da diş var mı: mazgal açıklığından (ya da dişin üstünden) bakan ovayı görür. Taşın fotoğrafı
@@ -1448,12 +1457,17 @@ func _liturgy() -> void:
 	await hud.say_chain([["SPK_EMPEROR", "D25_K_1"]])
 	while _yuruyor:
 		await get_tree().process_frame
-	emperor.face_toward(AYA + Vector3(-0.4, 0, 9.0))
+	var cemaate := Node3D.new()      # cemaate döner ve sözü bitene dek ona bakar (yavaş makinede yürüdüğü yöne, sunağa dönük kalıyordu)
+	add_child(cemaate)
+	cemaate.global_position = AYA + Vector3(-0.4, 1.5, 9.0)
+	emperor.face_toward(cemaate.global_position)
+	emperor.look_target = cemaate
 	_izle(emperor, 1.4)
 	emperor.talking = true
 	await hud.say_chain([["SPK_EMPEROR", "D25_K_2"]])
 	emperor.talking = false
 	emperor.remove_meta("no_face_player")
+	emperor.look_target = null
 	if palace:
 		player.frozen = true      # İmparator doğrudan Tolga'ya konuşur
 		await _emperor_to_tolga()
@@ -1674,7 +1688,7 @@ func _mum_yak() -> void:
 	var geri := (c.global_position - alev)
 	geri.y = 0.0
 	geri = geri.normalized()
-	var egik := Basis(geri.cross(Vector3.UP).normalized(), -0.62)      # ucu aleve eğilir
+	var egik := Basis(geri, -0.66)      # sol el yanda, mumun ucu sağa, aleve eğilir (öne eğilince yumruğun ardında kalıyordu)
 	var dik := Basis.IDENTITY
 	var el := func() -> Vector3: return c.global_transform * Vector3(-0.13, -0.27, -0.46)
 	player.frozen = true
@@ -1694,7 +1708,7 @@ func _mum_yak() -> void:
 		var b := smoothstep(1.7, 2.35, t)
 		var p: Vector3 = (el.call() as Vector3).lerp(ucta, a).lerp(yer + Vector3(0, 0.10 * (1.0 - b), 0), b)
 		m.global_transform = Transform3D(dik.slerp(egik, a * (1.0 - b)), p)
-		player.reach_grab(p + m.global_basis.y * 0.05)
+		player.reach_grab(p + m.global_basis.y * 0.02)
 		if not yandi and t > 1.25:
 			yandi = true
 			Audio.sfx("fuse_burn", -16.0, 1.8)        # fitil tutuşur
