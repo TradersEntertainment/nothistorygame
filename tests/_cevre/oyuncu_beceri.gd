@@ -508,6 +508,11 @@ func _uyari(qte: String) -> bool:
 	if q.contains("(s)"):
 		b.bas(KEY_S, 0.3)
 		return true
+	if q.contains("space") and not q.contains("yeşil"):      # "ÇATAL! Hemen SPACE": uyarı başına bir basış
+		if not _yan.has(ad):
+			_yan[ad] = [0, b.t]
+			b.bas(KEY_SPACE)
+		return false
 	if q.contains("sola kır"):
 		b.bas(KEY_A, 0.3)
 	elif q.contains("sağa kır"):
