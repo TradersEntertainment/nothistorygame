@@ -802,6 +802,8 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 		tw.tween_method(apply, 0.0, 1.0, maxf(seconds, 0.05))
 		tw.tween_callback(func(): grip_release(who))
 	who.set_meta("grip_tw", tw)
+	if frame:
+		frame.set_meta("tutan", who)      # tutulan şey tutanını bilir (oyuncunun bileği yakalandıysa eli kadrajdan inmez)
 
 
 ## grip_hold'u bırakır (kol kişinin kendi pozuna döner).

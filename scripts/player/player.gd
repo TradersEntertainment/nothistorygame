@@ -1319,7 +1319,9 @@ func _animate_hands(delta: float, horiz: float) -> void:
 	elif hand and hand.visible and _hand_shown and not (_hand_tween and _hand_tween.is_running()):
 		var w := clampf(delta * 12.0, 0.0, 1.0)
 		hand.position = hand.position.lerp(pos, w)
-		hand.rotation_degrees = hand.rotation_degrees.lerp(rot, w)
+		# Dördeyle: eşyayı tuttuktan sonra Euler açısı başka koldan okunuyor (170/180/170), derece derece dönünce kol ekranın
+		# sol üstünden iniyordu (12, küp)
+		hand.quaternion = hand.quaternion.slerp(Quaternion.from_euler(rot * (PI / 180.0)), w)
 	_animate_free_hand(delta, spd)
 
 
@@ -1329,6 +1331,7 @@ const SagTut := preload("res://scripts/player/sag_tut.gd")
 var _sag_kip := ""
 var _sag_esya: Node3D
 var _sag_onceki := ""      # elin önceki tutuşu
+var _sag_ad := ""          # şimdi verilen tutuş (eşya silinince adı ondan okunamıyor, el eski pençede kalıyordu)
 var _sag_t := 0.0
 var _sag_acti := false     # gizli el (eli bilerek boş) yalnız bu eşya için çıktı
 var _sag_kol := ""
@@ -1348,6 +1351,23 @@ func _sag_tutar() -> String:
 	return SagTut.kip(_prop_item)
 
 
+## Sağ elin kendi işi var mı: bileği yakalanmış ya da avucunda kameraya asılı yük duruyor
+const SAG_AVUC := 0.22      # sağ elin yerine bu kadar yakın asılı yük avucun üstündedir (m)
+
+func _sag_dolu() -> bool:
+	if hand == null or camera == null:
+		return false
+	var tutan: Variant = hand.get_meta("tutan") if hand.has_meta("tutan") else null      # biri bileğinden yakalamış (Stage.grip_hold)
+	if is_instance_valid(tutan) and (tutan as Node).has_meta("grip_tw"):
+		return true
+	for c in camera.get_children():
+		var n := c as Node3D
+		if n != null and n != hand and n != free_hand and n != _prop_item and n.visible and n.get_child_count() > 0 \
+				and n.position.distance_to(_hand_base) < SAG_AVUC and not n is Light3D:
+			return true      # sağ avucun üstünde duran yük (bölümün kameraya astığı demet, sepet)
+	return false
+
+
 ## Eşyayı ya da aleti sol el tutuyor (gösterilen eşya, sol_tut), sağ elin eşyası cepte: boş sağ el kadrajdan iner (işin yanında
 ## açık pençe gibi duruyordu). Çanta boşken de iner: parmak bütün bölüm havayı gösteriyordu (28o). Merdiven, yüzme, denge ve
 ## dövüşte sağ el kendi işinde
@@ -1355,13 +1375,12 @@ func _sag_bos() -> bool:
 	if combat or ladder != null or floating or _balance != INF or _flail_t > 0.0 or _tarayici_elde() or (traversal != null and traversal.state != ""):
 		return false
 	var goster := is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _prop_item.get_parent() == camera and _prop_item.visible
-	# Sol el tutarken sağ el de işte: Bölüm 0'da ok demeti sağ avucun üstünde, Bölüm 2'de sağ bilek yakalayan askerin yumruğunda
-	if free_hold != Vector3.INF:
-		var sc := get_tree().current_scene
-		if sc != null and sc.scene_file_path.get_file() in ["chapter0.tscn", "chapter2.tscn"]:
-			return false
+	if _sag_dolu():
+		return false
 	var bos := rig != null and rig.palm != null and rig.grip == "open"
-	if (_stow_n <= 0 or (not goster and free_hold == Vector3.INF)) and not bos:
+	# Eldeki eşya cepte ya da karşıdakinde: eşyanın boş pençesi (12: küp Sultan'dayken yumruk havada duruyordu)
+	var pence := _stow_n > 0 and rig != null and rig.palm != null and rig.grip in [_held_id, "remote"]
+	if (_stow_n <= 0 or (not goster and free_hold == Vector3.INF)) and not bos and not pence:
 		return false
 	if rig != null and rig.socket != null:
 		for c in rig.socket.get_children():
@@ -1371,7 +1390,7 @@ func _sag_bos() -> bool:
 
 
 func _sag_gec(yeni: String) -> void:
-	if _sag_kip != "" and rig != null and rig.palm != null and rig.grip == _sag_poz(_sag_kip, _sag_esya):
+	if _sag_kip != "" and rig != null and rig.palm != null and rig.grip == _sag_ad:
 		rig.pose(_sag_onceki if _sag_onceki != "" else "open")
 	if yeni == "":
 		if _sag_acti and not _hand_shown and hand != null:
@@ -1407,6 +1426,7 @@ func _sag_tik(delta: float) -> void:
 		if _sag_kip != "kavra":
 			rig.ozel[g] = SagTut.poz(rig.kol, _sag_kip)
 		rig.pose(g)
+		_sag_ad = g
 	_sag_t += delta
 	var w := clampf(_sag_t / 0.24, 0.12, 1.0)      # el eşyaya yetişir, sonra onunla gider
 	if _sag_kip == "kavra":
@@ -1745,6 +1765,14 @@ func _tepsi_tut(m: Node3D) -> void:
 	var c := b.get_center()
 	var yan := b.size.x * 0.5 * 0.82
 	avuclarla(Vector3(c.x - yan, b.position.y - 0.035, c.z + 0.04), Vector3(c.x + yan, b.position.y - 0.035, c.z + 0.04), m)
+	# Tepsi elden gidince (biri aldı, kondu) eller de bırakır: tepsinin ardından uzanıp yerde kalıyordu
+	while is_inside_tree() and is_instance_valid(m) and m.get_parent() == camera:
+		await get_tree().process_frame
+	if not is_inside_tree() or _both_r == Vector3.INF or _both_target == null:
+		return
+	var h: Variant = _both_target.get_ref()
+	if h == null or (is_instance_valid(m) and h == m):
+		release_both()
 
 
 ## Bir el aynı anda iki şey tutmaz: kâğıt, form, mektup gösterilirken (show_prop, hold_model) eldeki eşya ve kumanda
@@ -3028,7 +3056,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			# beyaz çubuk
 			var sm := Items.build("selfie")
 			item.add_child(sm)
-			var d := Vector3(0.05, 0.75, -0.66).normalized()      # kamera ucu sağ üstte, gösterilen kâğıdın üstünde
+			var d := Vector3(0.05, 0.86, -0.51).normalized()      # kamera ucu sağ üstte, gösterilen kâğıdın üstünde
 			var lens := Vector3(0, 0, 1)
 			lens = (lens - d * lens.dot(d)).normalized()
 			sm.transform = Transform3D(Basis(d, (-lens).cross(d).normalized(), -lens), d * 0.42)
@@ -3753,6 +3781,10 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 		_prop_item.set_meta("tut_kip", "")      # sağ el iş görür: eşyayı sol el alır
 		_sag_gec("")
 	var base := _hand_base
+	if kind in ["reach", "show", "give", "rub"]:      # yalnız yeri oynatan jest: el kendi açısında başlasın
+		var duz := Quaternion.from_euler(_hand_rot_base * (PI / 180.0))
+		if hand.quaternion.angle_to(duz) > 0.35:
+			create_tween().tween_property(hand, "quaternion", duz, 0.14)
 	_hand_tween = create_tween()
 	_jest = _hand_tween
 	match kind:
