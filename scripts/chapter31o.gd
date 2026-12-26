@@ -1856,7 +1856,6 @@ func _scaffold_phase() -> void:
 	bcity = ByzCity.new()
 	bcity.part = "aya"            # tek harita: Ayasofya'nın gerçek yeri (iç mekân _ready'de kurulur)
 	_stage.add_child(bcity)
-	_kubbe_katisi()
 	var a := _aya()
 	# Narteksin dış yüzü (yerel z 21.4): iki kat iskele, merdivenler; ana duvar (z 17) tırmanılır; çatıda şerefe tahtası
 	var fz := a.z + 21.4
@@ -2110,33 +2109,6 @@ func _scaffold_phase() -> void:
 	if not GameState.autotest:
 		await _muezzin_cikar(pc)
 	await hud.fade_to(1.0, 0.6)
-
-
-## Çatıdaki yarım kubbelerin katısı görünen kurşun kubbelere uyar. Tek büyük görünmez kutu (x 10,5'e, z 16,4'e dek) boş çatıyı
-## ve şerefenin basamağını kapatıyordu: basamağa yürünemiyor, oyuncu korkuluğun üstünden dolanıyordu
-func _kubbe_katisi() -> void:
-	var orta := _aya() + Vector3(1.25, 18.5, 12.6)
-	for b: StaticBody3D in bcity.find_children("*", "StaticBody3D", true, false):
-		if b.global_position.distance_to(orta) > 0.1:
-			continue
-		for c in b.get_children():
-			if c is CollisionShape3D:
-				(c as CollisionShape3D).disabled = true
-		for k: Array in [[Vector3(0, 0, 9.0), 8.2, 7.38], [Vector3(6.5, 0, 12.9), 3.8, 3.23], [Vector3(-6.5, 0, 12.9), 3.8, 3.23]]:
-			var pts := PackedVector3Array()
-			for i in 24:
-				var o := TAU * i / 24.0
-				var p: Vector3 = k[0] + Vector3(cos(o) * float(k[1]), 0, sin(o) * float(k[2]))
-				p.x = maxf(p.x, -8.0)      # güneybatı köşesindeki rampa kulesine taşmaz
-				for y: float in [16.0, 21.0]:
-					pts.append(_aya() + Vector3(p.x, y, p.z) - b.global_position)
-			var kab := ConvexPolygonShape3D.new()
-			kab.points = pts
-			var cs := CollisionShape3D.new()
-			cs.shape = kab
-			b.add_child(cs)
-		b.set_meta("no_climb", true)
-		return
 
 
 ## İşin sonucu: müezzin çatıdan şerefeye çıkar, ellerini kulaklarına götürür; aşağıdakiler başını kaldırır, kapılara yürür.
