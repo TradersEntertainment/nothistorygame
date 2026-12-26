@@ -90,6 +90,8 @@ static func tanimlar(tur: Dictionary, cesit := 0) -> Array:
 	var ml := Veri.modeller(tur)
 	if cesit > 0:
 		ml = ml.slice(0, cesit)
+	else:
+		ml = ml + cavuslar(tur)      # çavuşun kendi giyimi (sıradaki yeri: erlerden sonra, sancaktan önce)
 	var atlar: Array = gr.get("at", [])
 	for m: String in ml:
 		if not atlar.is_empty():
@@ -102,6 +104,11 @@ static func tanimlar(tur: Dictionary, cesit := 0) -> Array:
 	if not ml.is_empty():
 		o.append([{"model": str(ml[0]), "silah": "sancak"}.merged({"at": atlar[0]} if not atlar.is_empty() else {})])
 	return o
+
+
+## Çavuşun modeli (tür verisi gorunus.cavus; dosyası yoksa ya da yazılmamışsa boş: er gibi giyinir)
+static func cavuslar(tur: Dictionary) -> Array:
+	return Veri.modeller({"gorunus": {"model": (tur.get("gorunus", {}) as Dictionary).get("cavus", [])}}, false).slice(0, 1)
 
 
 static func _silah(gr: Dictionary, alan: String) -> String:
@@ -117,6 +124,9 @@ func birim_ekle(b: C.Birim) -> void:
 		push_error("BIRLIK gorunus modeli yok: %s" % b.tur.get("kimlik", ""))
 		return
 	var mn := tl.size() - 1
+	var at_say := maxi(1, (((b.tur.get("gorunus", {}) as Dictionary).get("at", [])) as Array).size())
+	var cv := at_say if int(b.get_meta("cesit", 0)) == 0 and not cavuslar(b.tur).is_empty() else 0
+	var ern := maxi(1, mn - cv)      # erlerin tanım sayısı
 	var say := {}
 	var cift := []
 	for q: Array in tl:
@@ -128,7 +138,9 @@ func birim_ekle(b: C.Birim) -> void:
 	for a: Variant in [_uzak, _yakin, _simdi, _ka, _kb, _eski, _cesit, _ol, _a0, _a1, _b0, _b1, _bd, _w0, _w1, _ilk, _dolu, _y, _ton, _boyler]:
 		a.resize(n)
 	for i in b.askerler:
-		var m := mn if i == b.sancak else dizi.randi() % mn
+		var m := mn if i == b.sancak else dizi.randi() % ern
+		if i == b.cavus and cv > 0:
+			m = ern
 		_uzak[i] = cift[m][0]
 		_yakin[i] = cift[m][1]
 		_simdi[i] = _uzak[i]

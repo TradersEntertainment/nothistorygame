@@ -70,6 +70,9 @@
   "yakin_esya": "handgun",
   "sancak_renk": "#2b3f73",
   "tufek": "fr_tufek",
-  "sungu": true
+  "sungu": true,
+  "cavus": [
+   "fr_subay"
+  ]
  }
 }

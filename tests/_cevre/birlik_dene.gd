@@ -5,6 +5,7 @@ const KumBirlik := preload("res://scripts/kum/birlik.gd")
 const KumSavas := preload("res://scripts/kum/birlik_savas.gd")
 
 var yer := ""
+var tur := ["yeniceri", "azap", "bizans_muhafiz", "bizans_okcu"]      # tur=a,b,c,d ile başka türler (ilk ikisi a tarafı)
 var kam: Camera3D
 var kusur: Array = []
 var sonuc := {}
@@ -32,6 +33,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("kare="):
 			yer = a.substr(5)
+		if a.begins_with("tur="):
+			tur = Array(a.substr(4).split(","))
 	Props.outlines = false
 	_dunya()
 	kam = Camera3D.new()
@@ -61,10 +64,10 @@ func _ready() -> void:
 	kd.queue_free()
 	await get_tree().process_frame
 	t0 = Time.get_ticks_msec()
-	var a := KumBirlik.kur(self, {"tur": "yeniceri", "taraf": "a", "sayi": 50, "yer": [-14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
-	var a2 := KumBirlik.kur(self, {"tur": "azap", "taraf": "a", "sayi": 50, "yer": [14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
-	var b := KumBirlik.kur(self, {"tur": "bizans_muhafiz", "taraf": "b", "sayi": 60, "yer": [-12, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
-	var b2 := KumBirlik.kur(self, {"tur": "bizans_okcu", "taraf": "b", "sayi": 40, "yer": [14, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
+	var a := KumBirlik.kur(self, {"tur": tur[0], "taraf": "a", "sayi": 50, "yer": [-14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
+	var a2 := KumBirlik.kur(self, {"tur": tur[1], "taraf": "a", "sayi": 50, "yer": [14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
+	var b := KumBirlik.kur(self, {"tur": tur[2], "taraf": "b", "sayi": 60, "yer": [-12, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
+	var b2 := KumBirlik.kur(self, {"tur": tur[3], "taraf": "b", "sayi": 40, "yer": [14, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
 	printerr("KURULDU %d ms  ayak izi %s  yerel kutu %s" % [Time.get_ticks_msec() - t0, KumBirlik.ayak_izi(a.ayar), a.yerel_kutu()])
 	await get_tree().process_frame
 	bak(Vector3(-20, 1.65, 22), Vector3(-14, 1.0, 31), 55)

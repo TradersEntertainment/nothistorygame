@@ -4,7 +4,7 @@ extends Node3D
 ## Kareli: bash C:/oyun/arac/kum_kare.sh birlik_figur res://tests/_cevre/birlik_figur_dene.tscn
 const Figur := preload("res://scripts/kum/birlik_figur.gd")
 
-const TANIM := [{"model": "asker_yeniceri_mavi", "silah": "kilic_kalkan"}, {"model": "asker_yeniceri_mavi", "silah": "tufek:fr_tufek"},
+const TANIM := [{"model": "asker_yeniceri_mavi", "silah": "kilic_kalkan"}, {"model": "fr_piyade", "silah": "tufek:fr_tufek+sungu"},
 	{"model": "sipahi", "silah": "kilic", "at": {"don": "#5a3a22", "ortu": "#b3262d"}},
 	{"model": "asker_yeniceri_mavi", "silah": "mizrak_kalkan"}, {"model": "asker_yeniceri_mavi", "silah": "yay"}]
 const GOSTER := ["dur", "yuru", "kos", "kac", "savun", "vur_a", "vur_b", "nisan", "ates", "doldur", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c"]

@@ -43,14 +43,16 @@
   "model": [
    "azap3a",
    "azap3b",
-   "azap3c",
-   "osm_sarikli_er"
+   "azap3c"
   ],
   "yedek": [
    "azap",
    "azap2"
   ],
   "yakin_esya": "spear",
-  "sancak_renk": "#3a6b3a"
+  "sancak_renk": "#3a6b3a",
+  "cavus": [
+   "osm_sarikli_er"
+  ]
  }
 }

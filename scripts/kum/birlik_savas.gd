@@ -65,6 +65,15 @@ class Govde:
 		savas.vur(asker, hasar, from)
 
 
+## Uzaktan vurulabilen asker (oyuncunun tüfeği): Handgun.targets = func(): return savas.hedefler("b")
+class Hedef:
+	extends Node3D
+	var asker := -1
+	var savas: Node
+	func shot(from: Vector3) -> void:
+		savas.vur(asker, 200.0, from)
+
+
 static func bul(d: Node) -> Node:
 	var ag := d.get_tree()
 	for s in ag.get_nodes_in_group("kum_savas"):
@@ -420,6 +429,35 @@ func yakin_asker(p: Vector3, r := 2.0, taraf := "") -> int:
 	return iyi
 
 
+var _hedefler: Array = []
+
+## Oyuncunun ateşli silahına hedef listesi: o taraftan ayakta, oyuncuya yakın en çok `en_cok` asker (o anki yerinde)
+func hedefler(taraf := "", uzak := 90.0, en_cok := 48) -> Array:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if cekirdek == null or p == null:
+		return []
+	_bekle()
+	var o := _v2(p.global_position)
+	var l := []
+	for i in cekirdek.n:
+		var u := cekirdek.poz[i].distance_to(o)
+		if u < uzak and cekirdek.durum[i] != C.OLU and (taraf == "" or cekirdek.taraflar[cekirdek.birimler[cekirdek.birim_no[i]].taraf] == taraf):
+			l.append([u, i])
+	l.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	l = l.slice(0, en_cok)
+	while _hedefler.size() < l.size():
+		var h := Hedef.new()
+		h.savas = self
+		add_child(h)
+		_hedefler.append(h)
+	for k in l.size():
+		var h: Hedef = _hedefler[k]
+		h.asker = l[k][1]
+		h.remove_meta("gun_down")
+		h.global_position = gorunus.asker_yeri(h.asker)
+	return _hedefler.slice(0, l.size())
+
+
 var _govdeler: Array = []
 
 ## Adım sonunda (benzetim durmuşken): oyuncunun çevresindekilere katı gövde
@@ -438,6 +476,7 @@ func _govde_diz() -> void:
 		var g := Govde.new()
 		g.savas = self
 		g.set_meta("no_walk", true)
+		g.set_meta("ball_through", true)      # arkadakinin oku, kurşunu yanındakine takılmaz
 		g.add_to_group("kum_asker")
 		var s := CollisionShape3D.new()
 		var k := CapsuleShape3D.new()

@@ -60,12 +60,14 @@
   "model": [
    "asker_yeniceri_kirmizi",
    "asker_yeniceri_mavi",
-   "asker_yeniceri_yesil",
    "asker_yeniceri"
   ],
   "yedek": [],
   "uzak_esya": "bow",
   "yakin_esya": "sword",
-  "sancak_renk": "#b3262d"
+  "sancak_renk": "#b3262d",
+  "cavus": [
+   "asker_yeniceri_yesil"
+  ]
  }
 }

@@ -57,7 +57,7 @@ static func uyar(ne: String) -> void:
 
 
 ## Türün kadro modelleri: önce "model" listesindekiler; hiçbiri yoksa "yedek" listesi (uyarıyla)
-static func modeller(t: Dictionary) -> Array:
+static func modeller(t: Dictionary, uyarsin := true) -> Array:
 	var Esleme: GDScript = load("res://scripts/npc/g_deri_esleme.gd")
 	var g: Dictionary = t.get("gorunus", {})
 	var var_olan := func(l: Array) -> Array: return l.filter(func(m: Variant) -> bool: return Esleme.var_mi(str(m)))
@@ -65,5 +65,6 @@ static func modeller(t: Dictionary) -> Array:
 	if not asil.is_empty():
 		return asil
 	var y: Array = var_olan.call(g.get("yedek", []))
-	uyar("model bekleniyor: %s (%s) yerine %s" % [t.get("kimlik", ""), ", ".join(PackedStringArray(g.get("model", []))), ", ".join(PackedStringArray(y))])
+	if uyarsin:
+		uyar("model bekleniyor: %s (%s) yerine %s" % [t.get("kimlik", ""), ", ".join(PackedStringArray(g.get("model", []))), ", ".join(PackedStringArray(y))])
 	return y
