@@ -901,7 +901,6 @@ func _assault() -> void:
 		if hits < 2:
 			yikim.gece(_gedik_eni())
 			SavasAlani.rampa(walls)
-		_trespass.enabled = false      # hücum: gediğin tepesi ve ardı bu gece dövüş yeri
 		_sirt_isigi()
 	# Hücum başlayınca gediği onaranlar içeri kaçmıştır (hamallar dövüşün ortasında yük taşıyordu)
 	if is_instance_valid(_onaran):
@@ -965,6 +964,8 @@ func _assault() -> void:
 	var res: Dictionary = await GunRange.run(self, hud, player, atis)
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
+	if yikim:
+		_trespass.enabled = false      # hücum başladı: gediğin tepesi ve ardı bu gece dövüş yeri (tüfekten önce oraya geçilmez)
 	_mazgal_sonucu()
 	# Gedik: moloz dilinin üstünde, azaplarla birlikte (görünen moloz kutularının içine düşmeden). Tolga oraya dolgudan kendisi
 	# koşar (karartıp molozun dibine ışınlanıyordu); eski sette dolgu yok, orada karartma kalır
@@ -1098,6 +1099,7 @@ func _akin_ileri() -> void:
 func _akin_cok(r: Dictionary) -> void:
 	var p: Person = r["p"]
 	r["siper"] = 1e9
+	p.face_toward(Vector3(p.global_position.x, p.global_position.y, sur.dis_sur_z1()))      # sura dönük bekler (yüzü ovaya bakıyordu)
 	p.set_activity("crouch")
 	BattleExtras.kalkan_kaldir(p)
 
@@ -1218,7 +1220,7 @@ func _sirt_isigi() -> void:
 	l.position = Vector3(1.2, 1.9, 0.2)
 
 
-var _yarali: Soldier
+var _yarali: Person
 var _sirtta: Node3D
 const OMUZ := Transform3D(Basis(Vector3(0.869, 0.0, -0.496), Vector3(0.44, 0.46, 0.77), Vector3(0.228, -0.889, 0.4)), Vector3(0.02, -0.55, -0.85))
 const OMUZ_TUT := Vector3(-0.1, 0.24, -0.1)
@@ -1251,6 +1253,10 @@ func _geri_don() -> void:
 			if ok_t <= 0.0:      # yaylım koşanın önüne ve ardına iner
 				ok_t = randf_range(3.2, 4.6)
 				sur_er.yaylim(p + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-3.0, 5.0)), 6 if gun_hits >= 2 else 9, 3.6, 1.6)
+		if player.is_down and _sirtta != null:      # yere düşen, sırtındakini de düşürür; kalkınca yeniden alabilir
+			_yarali_indir()
+			tasidi = false
+			hud.set_objective(tr("UI_OBJ20O_GERI"), ev + Vector3(0, 1.6, 0))
 		_yarali_bak()
 		await get_tree().process_frame
 	sur_er.sus()
@@ -1312,16 +1318,29 @@ func _kisa() -> bool:
 	return GameState.autotest and GameState.autotest_variant != "yuru"
 
 
-## Çekilirken yamacın eteğinde bacağından vurulan azap: oturmuş, yetişen bekliyor
+## Çekilirken gediğin dibinde bacağından vurulan azap: bölüğün kendi adamıdır (yoktan belirmez), oturur, yetişeni bekler
 func _yarali_dus() -> void:
-	_yarali = Soldier.new(Color("b3262d"), "stand", "azap")
+	var en: Dictionary = {}
+	if is_instance_valid(_akin):
+		for r: Dictionary in _akin._runners:
+			var p := r["p"] as Person
+			if is_instance_valid(p) and String(p.gderi_p.get("hat", "")) == "azap" and p.global_position.z < sur.hendek_z0() + 4.0 \
+					and (en.is_empty() or absf(p.global_position.x) < absf((en["p"] as Person).global_position.x)):
+				en = r
+	if en.is_empty():
+		_yarali = Person.new(BattleExtras.osm_look(0))
+		_yarali.set_meta("gderi_tip", "osm_asker")
+		add_child(_yarali)
+		var z := sur.dis_sur_z1() + 4.6
+		_yarali.global_position = Vector3(1.5, sur.dis_zemin_y(1.5, z), z)
+	else:
+		_akin._runners.erase(en)
+		_yarali = en["p"]
+		BattleExtras.kalkan_indir(_yarali)
 	_yarali.set_meta("no_talk", true)
 	_yarali.set_meta("no_rally", true)
-	add_child(_yarali)
-	var z := sur.dis_sur_z1() + 4.6
-	_yarali.global_position = Vector3(1.5, sur.dis_zemin_y(1.5, z), z)
-	_yarali.rotation.y = PI * 0.9
-	_yarali.rig.activity = "sit_ground"
+	_yarali.face_toward(player.global_position)
+	_yarali.set_activity("sit_ground")
 	SavasAlani.lekeler(self, [[_yarali.global_position + Vector3(0.1, 0.02, 0.3), 0.5]])
 	Audio.sfx_at("fall_scream", _yarali, -4.0, 1.1)
 
@@ -1341,9 +1360,12 @@ func _yarali_al() -> void:
 	tasidi = true
 	_sirtta = Node3D.new()
 	player.camera.add_child(_sirtta)
-	var y := Soldier.new(Color("b3262d"), "stand", "azap")
+	var y := Soldier.new(_yarali.gderi_p.get("coat", Color("8a3a2e")), "stand", "azap")
 	for m: String in ["no_talk", "no_audit", "climber", "no_turn"]:
 		y.set_meta(m, true)
+	var gd := _yarali.get_node_or_null("GDeri")
+	if gd != null:      # sırtlanan, yerde oturanla aynı kişi (yüzü ve giysisi değişmesin)
+		y.set_meta("gderi_model", gd.get("ad"))
 	y.transform = OMUZ
 	_sirtta.add_child(y)
 	player.show_remote(false)
@@ -1365,7 +1387,7 @@ func _yarali_indir() -> void:
 	_yarali.global_position = p
 	_yarali.face_toward(player.global_position)
 	_yarali.visible = true
-	_yarali.rig.activity = "sit_ground"
+	_yarali.set_activity("sit_ground")
 	Audio.sfx("land_pot", -10.0, 0.6)
 
 

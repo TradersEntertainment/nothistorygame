@@ -846,7 +846,7 @@ class GedikOnarim extends Node3D:
 				var sc := rng.randf_range(0.14, 0.32)
 				var ty: float = yy.call(tx, tz)
 				tl.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))).scaled(Vector3(sc * 1.3, sc * 0.7, sc)), Vector3(tx, ty + sc * 0.05, tz)))
-			Scenery.scatter(_katman, KULE.kaya_mesh(), tl, [], Props.mat(IstSurlar.C_STONE.darkened(0.2), 0.0, false, "ashlar_far"))
+			Scenery.scatter(_katman, KULE.kaya_mesh(), tl, [], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat())      # kaya üstünde örgü deseni yok (TUR-7)
 			var kag = KULE.Ag.new()
 			for i in 7:
 				var kx := gx - h + 0.7 + i * (2.0 * h - 1.4) / 6.0 + rng.randf_range(-0.25, 0.25)

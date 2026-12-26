@@ -11,6 +11,7 @@ extends Node3D
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
 const AG := preload("res://scripts/world/ist/sur_oyun_ag.gd")
 const Yigilma := preload("res://scripts/npc/yigilma.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 const SurDoku := preload("res://scripts/world/ist/sur_doku.gd")
 const YARI := 4.0              # gediğin yarı eni (IstSurlar.GEDIK_W / 2)
 const SIRA := 0.44             # taş sırası: kırık kenar sıra sıra basamaklanır
@@ -281,16 +282,32 @@ func gece(p_en: float) -> void:
 
 
 ## Kopan taşlar: surdan ovaya savrulur, sur dibine düşüp kalır
+## Beşte üçü biçimsiz kırık taş, gerisi harcıyla kopmuş duvar parçası (sıra taş, tuğla hatıl, moloz dolgu). Örgü desenli düzgün
+## taşlardı: yere düşünce gediğin dibinde kızıl şeritli dev kutular olarak kalıyorlardı.
+static var _tas_ag: Array = []
+
 func _dokul(at: Vector3, n: int) -> void:
-	var m: Array = preload("res://scripts/level/moloz.gd").taslar(true)
-	var mat := KULE._tas_mat(IstSurlar.C_STONE.darkened(0.08), 0)
+	if _tas_ag.is_empty():
+		for i in 6:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			Moloz._ekle(st, Moloz.kiriklar()[i % 3], Transform3D(Basis.from_scale(Vector3(1.25, 0.8, 1.0))),
+				((Moloz.TAS_RENK[i % 5] if i < 5 else Moloz.TUGLA_RENK[1]) as Color).darkened(0.18) * Color(0.92, 0.85, 0.75), 0.3)
+			_tas_ag.append(st.commit())
 	for i in n:
 		var t := MeshInstance3D.new()
-		t.mesh = m[i % m.size()]
-		t.material_override = mat
+		var b := 0.16 + 0.5 * pow(randf(), 1.8)
+		if i % 5 < 3:
+			t.mesh = _tas_ag[(i + asama) % _tas_ag.size()]
+			t.scale = Vector3.ONE * b
+		else:
+			t.mesh = Moloz.duvar_parcalari()[Moloz.parca_turu(i + asama)]
+			var k := randf_range(0.32, 0.62)
+			t.scale = Vector3.ONE * k
+			b = k * 1.1
+		t.material_override = Moloz.tas_mat()
+		t.set_meta("no_walk", true)
 		add_child(t)
-		var b := randf_range(0.28, 0.85)
-		t.scale = Vector3(b * 1.3, b * 0.75, b)
 		t.position = at + Vector3(randf_range(-2.4, 2.4), randf_range(-1.0, 1.4), randf_range(0.0, 0.5))
 		_parca.append([t, Vector3(randf_range(-3.0, 3.0), randf_range(-0.5, 5.0), randf_range(1.5, 7.5)), Vector3(randf(), randf(), randf()).normalized(), b * 0.25])
 
