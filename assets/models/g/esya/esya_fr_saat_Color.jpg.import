@@ -1,0 +1,36 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bypwxy0cgufjv"
+path.bptc="res://.godot/imported/esya_fr_saat_Color.jpg-489df4505f27ee5f8c38b392c6e8b8ea.bptc.ctex"
+path.astc="res://.godot/imported/esya_fr_saat_Color.jpg-489df4505f27ee5f8c38b392c6e8b8ea.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/models/g/esya/esya_fr_saat_Color.jpg"
+dest_files=["res://.godot/imported/esya_fr_saat_Color.jpg-489df4505f27ee5f8c38b392c6e8b8ea.bptc.ctex", "res://.godot/imported/esya_fr_saat_Color.jpg-489df4505f27ee5f8c38b392c6e8b8ea.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.9
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0
