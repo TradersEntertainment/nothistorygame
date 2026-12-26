@@ -1,5 +1,5 @@
 extends Node3D
-## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi|kamera|tufek|merdiven|devir|dalga]
+## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi|kamera|tufek|merdiven|devir|dalga|yag]
 ## Düz bir alanda gerçek Player, Hud, Nisanci, DostTepki, Duel ve Melee. Satırlar: SAVUNMA …; sonuç SAVUNMADENE PASS/FAIL.
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
@@ -75,6 +75,8 @@ func _kos() -> void:
 		await _devir()
 	if ne.is_empty() or "dalga" in ne:
 		await _dalga()
+	if ne.is_empty() or "yag" in ne:
+		await _yag()
 	if ne.is_empty() or "tufek" in ne:
 		await _tufekci()
 	if ne.is_empty() or "merdiven" in ne:
@@ -757,3 +759,39 @@ func _dalga() -> void:
 	for w in duvarlar:
 		w.queue_free()
 	kule.queue_free()
+
+
+## Kaynar yağ: yanan adam oyuncunun gözü önünde yoktan var olmaz; dipte bekleyen tutuşur
+func _yag() -> void:
+	player.global_position = Vector3(0, 0.05, 0)
+	player.rotation = Vector3.ZERO
+	var f := WallFight.new()
+	add_child(f)
+	await _bekle(0.5)
+	_kd.clear()
+	_kd_bulgu.clear()
+	var dip := Vector3(0, 0, -8.0)
+	f._stream(dip + Vector3(0, 6, 3), dip, 2, dip + Vector3(0, 0, 3), 0.1)
+	var t := 0.0
+	var ilk_yanan := 0
+	while t < 12.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_kisi_bak(get_process_delta_time(), t)
+		ilk_yanan = maxi(ilk_yanan, f.burning.size())
+	var bekleyen := f._dip.filter(func(e: Dictionary) -> bool: return e["hal"] == "bekle").map(func(e: Dictionary) -> Soldier: return e["s"])
+	_bak("yağ: görülen yerde kimse yoktan yanmaz", ilk_yanan == 0, "%d" % ilk_yanan)
+	_bak("yağ: iki adam sur dibine koşup bekler", bekleyen.size() == 2, "%s" % [f._dip.map(func(e: Dictionary) -> Array: return [e["hal"], (e["s"] as Node3D).global_position.snappedf(0.1), (e["hedef"] as Vector3).snappedf(0.1)])])
+	f._stream(dip + Vector3(0, 6, 3), dip, 2, dip + Vector3(0, 0, 3), 0.1)
+	var ayni := 0
+	t = 0.0
+	while t < 5.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_kisi_bak(get_process_delta_time(), 12.0 + t)
+		ayni = maxi(ayni, f.burning.filter(func(b: Dictionary) -> bool: return b["node"] in bekleyen).size())
+	_bak("yağ: tutuşan, bekleyenin kendisi", ayni == 2 and f.burning.size() == 2, "aynı=%d yanan=%d" % [ayni, f.burning.size()])
+	for b in _kd_bulgu.slice(0, 8):
+		print("SAVUNMA      ", b)
+	_bak("yağ: kimse göz önünde belirmedi, kaybolmadı, sıçramadı", _kd_bulgu.is_empty(), "%d bulgu" % _kd_bulgu.size())
+	f.queue_free()

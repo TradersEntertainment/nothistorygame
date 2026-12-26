@@ -144,10 +144,24 @@ func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay
 		var away := Vector3(to.x - origin.x, 0.0, to.z - origin.z)
 		away = away.normalized() if away.length() > 0.1 else Vector3(0, 0, 1)
 		var lat := away.cross(Vector3.UP)
-		for k in burn_count:
-			var at := _burn_spot(to, lat, away)
+		# Önce dipte duranlar tutuşur; eksik kalan yalnız oyuncunun görmediği bir yerde doğar (gözünün önünde yoktan
+		# beliriyorlardı: 26'da 8-12 m önde)
+		var kalan := burn_count
+		for e: Dictionary in _dip.duplicate():
+			var ds: Soldier = e["s"]
+			if kalan <= 0:
+				break
+			if is_instance_valid(ds) and Vector2(ds.global_position.x - to.x, ds.global_position.z - to.z).length() < 3.2:
+				_dip.erase(e)
+				burn(ds.position, Color(0, 0, 0, 0), away, ds)
+				kalan -= 1
+		for k in kalan:
+			var at := _burn_spot(to, lat, away, true)
 			if at.is_finite():
-				burn(at, Color(0, 0, 0, 0), away))
+				burn(at, Color(0, 0, 0, 0), away)
+		if burn_count > 1:      # tek kişilik döküş merdivendeki oyuncuya (OilHazard): ayağının dibine adam çağrılmaz
+			for k in burn_count:
+				get_tree().create_timer(1.0 + k * 0.8, false).timeout.connect(_dip_cagir.bind(to, lat, away, burn_count)))
 
 
 ## Akışın ağı: d boyunca düşen kavis; ağızda yassı ve ince, aşağıda yayvan. UV.y yol (0 ağız, 1 dip)
@@ -231,16 +245,122 @@ void fragment() {
 
 ## Yağın döküldüğü yerde yananın doğacağı boş nokta: korkuluğun, sur dibinin içinde ve bir başkasının (ötekinin de yanan)
 ## üstünde değil. Eskiden rastgele yerde doğup korkuluk taşının içinde ya da yanındakinin içinde duruyordu (VISAUDIT).
-func _burn_spot(to: Vector3, lat: Vector3, away: Vector3) -> Vector3:
+## gizli: yalnız oyuncunun o an görmediği yer.
+func _burn_spot(to: Vector3, lat: Vector3, away: Vector3, gizli := false) -> Vector3:
 	for i in 12:
 		var p := to + lat * rng.randf_range(-1.6, 1.6) + away * rng.randf_range(-0.4, 1.2)
 		var fy := Unclip.floor_y(self, p, 1.0, 1.6)
 		if is_nan(fy):
 			continue          # altında zemin yok (suya, gemi bordasının dışına): orada yanan adam doğmaz
 		p.y = fy
-		if not Unclip.in_solid(self, p, 0.2) and not _taken(p):
+		if not Unclip.in_solid(self, p, 0.2) and not _taken(p) and not (gizli and DEVIR.yer_goruluyor(self, p)):
 			return p
 	return Vector3.INF      # boş yer yok: bu döküşte yanan çıkmaz
+
+
+## SUR DİBİNE KOŞANLAR: yanacak adam yağdan önce oradadır. Döküşten sonra oyuncunun görmediği bir yerden sur boyunca koşar,
+## dipte bekler, sonraki döküşte tutuşur (_stream). Uzun süre dökülmezse geldiği yere döner, görülmediği an kalkar.
+const DEVIR := preload("res://scripts/combat/devir.gd")
+const DIP_BEKLE := 25.0
+const DIP_HIZ := 3.6
+var _dip: Array = []      # {s, bas, hedef, hal: gel | bekle | git, t, bak}
+
+func _dip_cagir(to: Vector3, lat: Vector3, away: Vector3, en_cok: int) -> void:
+	if not is_inside_tree() or _dip.filter(func(e: Dictionary) -> bool: return (e["hedef"] as Vector3).distance_to(to) < 4.0).size() >= en_cok:
+		return
+	var yer := _burn_spot(to, lat, away)
+	if not yer.is_finite():
+		return
+	var bas := _dip_bas(yer, lat, away)
+	if not bas.is_finite():
+		return
+	var s := Soldier.new(Crowd.OTT_COATS[rng.randi() % Crowd.OTT_COATS.size()], "stand", "bork" if rng.randf() < 0.6 else "turban")
+	for m: String in ["no_talk", "no_audit", "no_rally"]:
+		s.set_meta(m, true)
+	add_child(s)
+	s.global_position = bas
+	s.rotation.y = atan2(yer.x - bas.x, yer.z - bas.z)
+	_dip.append({"s": s, "bas": bas, "hedef": yer, "hal": "gel", "t": 0.0, "bak": 0.0, "yuz": atan2(-away.x, -away.z)})
+
+
+## Koşunun başı: sur boyunca 6-20 m yanda, görülmeyen, sur dibine düz ve engelsiz yolu olan yer
+func _dip_bas(yer: Vector3, lat: Vector3, away: Vector3) -> Vector3:
+	for i in 14:
+		var p := yer + lat * rng.randf_range(6.0, 20.0) * (1.0 if i % 2 == 0 else -1.0) + away * rng.randf_range(0.0, 1.0)
+		var fy := Unclip.floor_y(self, p, 1.0, 1.6)
+		if is_nan(fy):
+			continue
+		p.y = fy
+		if DEVIR.yer_goruluyor(self, p) or _taken(p):
+			continue
+		var n := ceili(p.distance_to(yer) / 0.8)
+		var y := yer.y
+		var acik := true
+		for k in range(1, n + 1):
+			var q := yer.lerp(p, float(k) / n)
+			var qy := Unclip.floor_y(self, Vector3(q.x, y, q.z), 0.8, 0.8)
+			if is_nan(qy) or absf(qy - y) > 0.6 or Unclip.in_solid(self, Vector3(q.x, qy, q.z), 0.24):
+				acik = false
+				break
+			y = qy
+		if acik:
+			return p
+	return Vector3.INF
+
+
+func _dip_yurut(delta: float) -> void:
+	for e: Dictionary in _dip.duplicate():
+		var s: Soldier = e["s"]
+		if not is_instance_valid(s):
+			_dip.erase(e)
+			continue
+		e["t"] = float(e["t"]) + delta
+		if e["hal"] == "bekle":
+			s.rotation.y = lerp_angle(s.rotation.y, e["yuz"], minf(1.0, delta * 6.0))
+			if float(e["t"]) > DIP_BEKLE:
+				e["hal"] = "git"
+				e["t"] = 0.0
+			continue
+		var g := s.global_position
+		var v: Vector3 = (e["hedef"] if e["hal"] == "gel" else e["bas"]) - g
+		v.y = 0.0
+		e["bak"] = float(e["bak"]) - delta
+		if e["hal"] == "git" and float(e["bak"]) <= 0.0:
+			e["bak"] = 0.3
+			if not DEVIR.goruluyor(s):
+				_dip.erase(e)
+				s.queue_free()
+				continue
+		if v.length() < 0.2:
+			if e["hal"] == "gel":
+				e["hal"] = "bekle"
+				e["t"] = 0.0
+			continue
+		if e["hal"] == "gel" and float(e["t"]) > 14.0:      # önü kapandı, varamadı
+			e["hal"] = "git"
+			e["t"] = 0.0
+			continue
+		var p := g + v.normalized() * minf(DIP_HIZ * delta, v.length())
+		if _dip_dolu(s, p):
+			continue
+		var fy := Unclip.floor_y(s, Vector3(p.x, g.y, p.z), 1.0, 1.6)
+		s.global_position = Vector3(p.x, g.y if is_nan(fy) else fy, p.z)
+		s.rotation.y = lerp_angle(s.rotation.y, atan2(v.x, v.z), minf(1.0, delta * 8.0))
+
+
+## Adımının ucunda ona yaklaştığı biri var mı (koşan öndekinin içine girmez, bekler)
+func _dip_dolu(s: Soldier, p: Vector3) -> bool:
+	for g: String in ["soldiers", "persons"]:
+		for n in get_tree().get_nodes_in_group(g):
+			var o := n as Node3D
+			if o == null or o == s:
+				continue
+			var q := o.global_position
+			var d := (q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z)
+			if d < 0.42 and absf(q.y - p.y) < 0.9 and o.is_visible_in_tree() \
+					and d < (q.x - s.global_position.x) * (q.x - s.global_position.x) + (q.z - s.global_position.z) * (q.z - s.global_position.z):
+				return true
+	return false
 
 
 func _taken(p: Vector3) -> bool:
@@ -255,7 +375,10 @@ func _taken(p: Vector3) -> bool:
 
 ## Yanan saldıran: gerçek asker modeli; alevler içinde çırpınarak sur dibinden geri (away: surdan dışarı; kara surlarında
 ## +Z) kaçar, düşer, alev söner. v0.91: yön hep +Z'ydi; Haliç surunda (38o) adam surun içine koşuyordu (WALKTHRU).
-func burn(pos: Vector3, coat := Color(0, 0, 0, 0), away := Vector3(0, 0, 1)) -> Soldier:
+## duran: sur dibine koşup gelmiş olan (_dip); yeni kişi kurulmaz, o tutuşur.
+func burn(pos: Vector3, coat := Color(0, 0, 0, 0), away := Vector3(0, 0, 1), duran: Soldier = null) -> Soldier:
+	if duran != null:
+		return _tutustur(duran, away)
 	var c: Color = coat if coat.a > 0.0 else Crowd.OTT_COATS[rng.randi() % Crowd.OTT_COATS.size()]
 	var s := Soldier.new(c, "stand", "bork" if rng.randf() < 0.6 else "turban")
 	s.set_meta("no_talk", true)
@@ -274,6 +397,10 @@ func burn(pos: Vector3, coat := Color(0, 0, 0, 0), away := Vector3(0, 0, 1)) -> 
 	var fy := Unclip.floor_y(s, s.global_position, 1.0, 1.6)
 	if not is_nan(fy):
 		s.global_position.y = fy
+	return _tutustur(s, away)
+
+
+func _tutustur(s: Soldier, away: Vector3) -> Soldier:
 	var flames: Array = []
 	# Alevler: kameraya dönen yumuşak alev (Flame; eskiden ışıyan turuncu altıgen prizmalar: KUTU, 26'da havada turuncu
 	# prizma kümesi). Aynı ölçüler (yarıçap, boy, gövde boyunca yükseklik).
@@ -1319,6 +1446,8 @@ func _crosses_solid(p: Node3D, a: Vector3, b: Vector3) -> bool:
 func _process(delta: float) -> void:
 	_t += delta
 	_update_burning(delta)
+	if not _dip.is_empty():
+		_dip_yurut(delta)
 	_update_crew(delta)
 	if not _is.is_empty():
 		_is_izle(delta)

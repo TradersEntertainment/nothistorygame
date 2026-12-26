@@ -256,6 +256,21 @@ static func goruluyor(n: Node3D) -> bool:
 	return n.is_visible_in_tree() and yer_goruluyor(n, n.global_position)
 
 
+## Gizli bekleyen kişi sahneye göz önünde "pat" diye girmez: duracağı yer görülmediği ilk an yerini alır (kamera başka yere bakarken,
+## ekran karartılmışken, arada duvar varken). en_cok saniye dolarsa beklemez. Kullanım: DEVIR.gir(kisi, yer, yaw) (await gerekmez).
+static func gir(n: Node3D, yer: Vector3, yaw: float, en_cok := 8.0) -> void:
+	var t := 0.0
+	while is_instance_valid(n) and n.is_inside_tree() and not n.visible:
+		if t >= en_cok or GameState.autotest or not yer_goruluyor(n, yer):
+			n.global_position = yer
+			n.global_rotation.y = yaw
+			n.visible = true
+			return
+		await n.get_tree().process_frame
+		if is_instance_valid(n) and n.is_inside_tree() and not n.get_tree().paused:
+			t += n.get_process_delta_time()
+
+
 static func yer_goruluyor(ctx: Node3D, yer: Vector3, menzil := 45.0) -> bool:
 	if not ctx.is_inside_tree():
 		return false
