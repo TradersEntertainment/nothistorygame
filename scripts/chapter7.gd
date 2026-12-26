@@ -777,7 +777,10 @@ func _run() -> void:
 ## Tarayıcının nasıl okunduğu ilk taramadan önce söylenir; ilk izi çoktan bulmuş oyuncuya rapor başında anlatılmaz
 func _giris_sozu() -> void:
 	await hud.soz_akisi([["SPK_MUFIDE", "D7_M_BRIEF"], ["SPK_NIHAT", "D7_N_BRIEF"], ["SPK_MUFIDE", "D7_M_BUDGET"]], {"bekle": _is_soyler})
-	if is_inside_tree() and _scanned.is_empty() and not _goruldu and not _reporting:
+	# Raporu erken açıp "daha değil" diyen oyuncu da duyar (açıkken deneniyor, bir daha söylenmiyordu)
+	while is_inside_tree() and _outcome == "" and (_reporting or _busy) and not GameState.autotest:
+		await get_tree().process_frame
+	if is_inside_tree() and _outcome == "" and _scanned.is_empty() and not _goruldu and not _reporting:
 		hud.soz_akisi([["SPK_NIHAT", "D7_N_SCANNER"]], {"bekle": _is_soyler})
 
 
@@ -966,7 +969,13 @@ func _hucre_gor(yerinde: bool) -> void:
 	var on := ByzCity.CELL_START + Vector3(-0.6, 0, 0.3)
 	if yerinde:
 		await _bak(m.global_position + Vector3(0, 0.8, 0))
-		_n("D7_N_FOUND_CELL")
+		# Yalnız bu satır beklenir: zincirin bitmesi beklenirse, zincir de `_busy`nin düşmesini beklediğinden (giriş sözünün
+		# `bekle`si) ikisi birbirini sonsuza dek bekliyor, oyuncu hücrenin önünde donuk kalıyordu
+		var bitti := [false]
+		var soyle := func() -> void:
+			await _n("D7_N_FOUND_CELL")
+			bitti[0] = true
+		soyle.call()
 		if not Stage.fast():
 			m.set_activity("")
 			var tw := create_tween()
@@ -974,7 +983,7 @@ func _hucre_gor(yerinde: bool) -> void:
 			tw.tween_property(m, "position", on, 0.9)
 			await tw.finished
 			m.set_activity("sit_ground")
-		while hud.line_open or hud.chain_busy():
+		while not bitti[0]:
 			await get_tree().process_frame
 	else:
 		m.position = on

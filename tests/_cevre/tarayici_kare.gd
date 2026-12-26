@@ -182,7 +182,8 @@ func seyir(a: PackedStringArray) -> void:
 		if hud._typing and fmod(t, 0.22) < dt:
 			hud._type_hits += 1
 		# Sözler okununca geçilir (oyuncunun bastığı tuşla): koşu payına iki kat yol sığar. Her satırın dolu hâli bir kare
-		if not hud.line_open:
+		# acele: işini sözden önce yapan oyuncu (sözleri geçmez, serbest kalır kalmaz işe basar; iki bekleme birbirini beklemesin)
+		if not hud.line_open or tarz == "acele":
 			satir = 0.0
 			tamam = false
 		else:
@@ -236,13 +237,13 @@ func seyir(a: PackedStringArray) -> void:
 		var im := "%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", hd, soz]
 		ayni = ayni + dt if im == iz and not hud.line_open else 0.0
 		iz = im
-		if ayni > 40.0 and tarz == "":
+		if ayni > 40.0 and tarz in ["", "acele"]:
 			print("TAKILDI %s: %s odak=%s donuk=%s" % [ad, im, pl.focus_id, pl.frozen])
 			await cek("%s_takildi" % ad)
 			break
 		if not pl.frozen and hd != null:
 			gitti += dt
-			if gitti > 3.0:
+			if gitti > (0.5 if tarz == "acele" else 3.0):
 				var hp: Vector3 = hd
 				var hy := hp + Vector3(0, 0.12 if hp.y > 0.5 else 0.7, 0)
 				git(yanas(hp, hy, 0.0 if ad.begins_with("14") or ad.begins_with("13") or ad.begins_with("3") else 0.4), hy)
@@ -264,7 +265,7 @@ func seyir(a: PackedStringArray) -> void:
 ## 7: sıradaki iş (tanık, iz, "gor": Tolga'yı uzaktan görmek, rapor). Dönüş: gidilecek yer
 const SIRA7 := {"7": ["kadri", "trace:kitchen", "gor", "report"], "7cay": ["guards", "trace:artillery", "gor", "report"], "7kayip": ["trace:otag", "report"],
 	"7cadir": ["trace:tent", "gor", "report"], "7pazar": ["trace:market", "gor", "report"], "7dis": ["trace:outside", "report"],
-	"7hucre": ["giustiniani", "trace:cell", "report"], "7taniktan": ["lutfi", "report"]}
+	"7hucre": ["giustiniani", "trace:cell", "report"], "7taniktan": ["lutfi", "report"], "7acele": ["trace:cell", "report"]}
 
 func yedi(ad: String) -> Variant:
 	if ch.phase != "free" or ch._busy:
@@ -382,7 +383,7 @@ func onbir() -> void:
 const SIC := "C:/oyun/kare/ajan/tarayici/sicil/"
 const SEC := {"13kal": 1, "14s": 1, "14f": 1, "14i": 1, "11birak": 1,
 	"7": ["LOC7_KITCHEN", "UI_CH7_SEND"], "7cay": ["UI_CH7_TEA", "LOC7_ARTILLERY", "UI_CH7_DELAY"], "7kayip": ["LOC7_OTAG"], "7cadir": ["LOC7_TENT", "UI_CH7_SEND"],
-	"7pazar": ["LOC7_MARKET", "UI_CH7_DELAY"], "7dis": ["LOC7_OUTSIDE", "UI_CH7_SEND"], "7hucre": ["LOC7_CELL", "UI_CH7_SEND"],
+	"7pazar": ["LOC7_MARKET", "UI_CH7_DELAY"], "7dis": ["LOC7_OUTSIDE", "UI_CH7_SEND"], "7hucre": ["LOC7_CELL", "UI_CH7_SEND"], "7acele": ["LOC7_CELL", "UI_CH7_SEND"],
 	"7taniktan": ["UI_CH7_FORM", "LOC7_TENT", "UI_CH7_SEND"],
 	"11": ["UI_CH11_ARREST", "UI_CH11_T_HONEST", "UI_CH11_T_INSURANCE", "UI_CH11_T_RUN"],
 	"11kac": ["UI_CH11_ARREST", "UI_CH11_T_HONEST", "UI_CH11_T_RUN"]}      # seçimde ilki yerine alınan
@@ -411,6 +412,8 @@ const YOL := {
 	"7pazar": ["7", {4: "4a.1", 6: "6a.4"}, {"goat_caught": true, "has_kaftan": true}, "seyir:7pazar:170:3"],
 	"7dis": ["7", {4: "4b.1", 6: "6b.1"}, {}, "seyir:7dis:170:3"],
 	"7hucre": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7hucre:190:3"],
+	"7acele": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7acele:110:4:0:acele"],
+	"13acele": ["13", {8: "8.1", 12: "12.1"}, {}, "seyir:13acele:75:3:0:acele"],
 	"7taniktan": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7taniktan:170:3"],
 	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
 	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:75:3"],

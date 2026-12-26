@@ -155,7 +155,7 @@ func _garage_version() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _is_yap(garage.panel_node, Vector3(0.9, 1.3, 0.9), Vector3(0, 1.1, 0), "UI_OBJ13_PANEL", "UI_PROMPT13_PANEL",
-		[["SPK_HIKMET", "D13_H_01"], ["SPK_HIKMET", "D13_H_02"], ["SPK_HIKMET", "D13_H_TUNE"]], null, true, true)
+		[["SPK_HIKMET", "D13_H_01"], ["SPK_HIKMET", "D13_H_TUNE"], ["SPK_HIKMET", "D13_H_02"]], null, true, true)      # amacı anlatan söz önce: çabuk davranan da duysun
 	_don(garage.panel_node.global_position + Vector3(0, 1.2, 0), 0.3)
 	await _open_window()
 	await _tolga_moment()
@@ -193,7 +193,10 @@ func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: Str
 	var soyle := func() -> void:
 		if hemen:
 			soyledi[0] = true
-			hud.soz_akisi(satirlar, {"konusan": yaninda, "menzil": 8.0} if yaninda != null else {})
+			var o := {"bekle": func() -> bool: return _soz_dur}
+			if yaninda != null:
+				o.merge({"konusan": yaninda, "menzil": 8.0})
+			hud.soz_akisi(satirlar, o)
 			return
 		await YururSoz.oyna(hud, player, satirlar, yaninda)
 		soyledi[0] = true
@@ -219,6 +222,17 @@ func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: Str
 	player.velocity = Vector3.ZERO
 
 
+## Açık cümle sonuna dek duyulur, sıradakiler düşer (iş erken bitince cümle ortasından kesiliyordu)
+var _soz_dur := false
+
+func _cumle_bitsin() -> void:
+	_soz_dur = true
+	while is_inside_tree() and hud.line_open:
+		await get_tree().process_frame
+	hud.zincir_birak()
+	_soz_dur = false
+
+
 ## Yanında gezilerek dinlenen sözler; ardından oyuncu yeniden durur
 func _gezerek(satirlar: Array, yaninda: Node3D = null) -> void:
 	await YururSoz.oyna(hud, player, satirlar, yaninda)
@@ -236,7 +250,7 @@ func _open_window() -> void:
 	if _fixed_remote():
 		await hud.soz_bitsin()      # kadran kendiliğinden, bir saniyede kilitlenir: "Fatih'in tamiri" sözü yutulmasın
 	else:
-		hud.zincir_birak()
+		await _cumle_bitsin()
 	if garage:
 		garage.panel_screen.text = "1453" if ok else "1977"
 	elif _ev_ekran and is_instance_valid(_ev_ekran):
@@ -259,7 +273,7 @@ func _open_window() -> void:
 			kol.rotation.z = deg_to_rad(-62.0 * smoothstep(0.0, 1.0, k) + (1.6 * sin(Time.get_ticks_msec() * 0.043) if k > 0.02 and k < 0.98 else 0.0))
 	await _hold_qte("UI_CH13_LEVER", "interact", 3.4, true, "UI_CH13_LEVER_BAR", indir)
 	hud.konusurken_is = false
-	hud.zincir_birak()
+	await hud.soz_bitsin()
 	if garage:
 		_don(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), 0.6)
 	elif is_instance_valid(_evidence):
@@ -1166,15 +1180,15 @@ func _depot_version() -> void:
 	var kapi := Delil.kapi(bureau, nihat_open)      # Nihat açık bıraktıysa kanatlar baştan açık
 	Audio.music("bureau", 0.8)
 	_hikmet_hand()
-	var foto := await _vesikalik() if not nihat_open else null
 	Yagmurluk.giy(player)
-	Yagmurluk.portre(hud, true)
 	_evidence_machine()
 	player.global_position = Vector3(2.2, 0.05, -13.7)      # tezgâhın önünde, Rıza'yla karşı karşıya (kartı 7 m öteden inceliyordu)
 	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
 	bureau.riza.look_target = player
 	_capture_mouse()
 	await GameState.kurulum_perdesi_kapat()
+	var foto := await _vesikalik() if not nihat_open else null
+	Yagmurluk.portre(hud, true)
 	await hud.fade_to(0.0, 1.0)
 	if nihat_open:
 		# "Nihat Bey açık bıraktı" yalnız Nihat gerçekten katıldıysa; öbür yollarda Rıza görmezden gelir
@@ -1207,6 +1221,8 @@ func _h3_version() -> void:
 	camp = CampDay.new()
 	add_child(camp)
 	camp.meydan_doldur()
+	for k: String in ["mg:haggle_urban", "mg:cauldron", "mg:archery", "ev:envoy"]:
+		camp.nokta_ac(k, false)      # topun başında gezerken pazarlık açılıyor, altında süreli frekans ayarı başlıyordu
 	camp.goat.chase = null
 	_place_audio("camp_day", "crowd_camp")
 	if GameState.flags.get("late_window", false):
@@ -1254,7 +1270,7 @@ func _h3_version() -> void:
 		hud.soz_akisi([["SPK_HIKMET", "D13_H3_TUNE"]])
 		ok = await _tune(TUNE_TIME, true)
 		hud.konusurken_is = false
-		hud.zincir_birak()
+		await hud.soz_bitsin()
 	if not ok:
 		await _say("SPK_HIKMET", "D13_H3_FAIL")
 		# İkisi de 1453'te kalır ("burada biraz daha kalacağız"): İki Komşu
@@ -1273,8 +1289,10 @@ func _h3_version() -> void:
 	camp.open_window_at_crack()
 	if GameState.autotest:
 		player.face(camp.cannon.global_position + Vector3(0, 2.6, 0))
-	else:
-		_don((camp.cannon.get_node("Crack") as Node3D).global_position + Vector3(0, 1.3, 0), 0.5)
+	else:      # pencere çatlağın üstünde; yanında Hikmet'le Urban
+		var pen := (camp.cannon.get_node("Crack") as Node3D).global_position + Vector3(0, 1.6, 0)
+		var pay := hikmet_npc.global_position + Vector3(0, 1.45, 0)
+		Stage.oyuncu_don(player, pen.lerp(pay, 0.45), 0.5, 9.0)
 	Audio.sfx("machine_spin", -6.0)
 	await _say("SPK_HIKMET", "D13_H3_OPEN")
 	# ⏱ Birlikte mi, Hikmet kalsın mı?
@@ -1351,25 +1369,22 @@ func _fitil_yak() -> void:
 		await _hold_qte("UI_CH13_FIRE", "interact", 1.5, true, "UI_CH13_FIRE_BAR")
 		return
 	var olc := top.global_transform.basis.get_scale().x
-	var yan := top.global_transform.basis.x.normalized()
-	var arka := top.global_transform * Vector3(0, 0, -3.0)
-	arka.y = CampDay.height(arka.x, arka.z)
+	# Hikmet'le Urban da namlunun yanına gelir: pencere açılınca üçü aynı kadrajda (15 m ötede kalıyorlardı)
+	camp.urban.set_activity("")
+	_topun_yanina(hikmet_npc, [Vector3(-2.9, 0, 0.2), Vector3(-2.5, 0, 0.6), Vector3(-2.2, 0, -0.2), Vector3(-2.0, 0, 1.0)])
+	_topun_yanina(camp.urban, [Vector3(-2.0, 0, 2.3), Vector3(-2.1, 0, 3.0), Vector3(-1.9, 0, 1.7), Vector3(-2.3, 0, 3.6)])
+	# İş namlunun arkasında, topun geri tepmeyeceği batı yanında
+	var yer := _top_yeri(Vector3(-1.3 - 0.5 / olc, 0, -3.0))
 	var dur := Node3D.new()
 	add_child(dur)
-	dur.global_position = arka
+	dur.global_position = yer
 	dur.global_rotation.y = top.global_rotation.y
-	await _is_yap(dur, Vector3(3.4 * olc + 0.6, 2.8, 2.6 * olc + 0.4), Vector3(0, 1.3, 0), "UI_OBJ13_FITIL", "UI_PROMPT13_FITIL", [], null, true, true)
-	# Topun geri tepmeyeceği yana, fitilin hizasına
-	var s := -1.0 if (player.global_position - arka).dot(yan) < 0.0 else 1.0
-	for k: float in [s, -s]:
-		var y := arka + yan * k * (1.3 * olc + 0.5)
-		y.y = CampDay.height(y.x, y.z) + 0.05
-		if player.global_position.distance_to(y) < 3.0 and Stage._acik_mi(player, y):
-			create_tween().tween_property(player, "global_position", y, 0.5).set_trans(Tween.TRANS_SINE)
-			break
+	await _is_yap(dur, Vector3(2.2, 2.8, 2.4), Vector3(0, 1.3, 0), "UI_OBJ13_FITIL", "UI_PROMPT13_FITIL", [], null, true, true)
+	if player.global_position.distance_to(yer) < 3.0 and Stage._acik_mi(player, yer):
+		create_tween().tween_property(player, "global_position", yer + Vector3(0, 0.05, 0), 0.5).set_trans(Tween.TRANS_SINE)
 	await _wait(0.5)
 	var uc := fit.global_transform * Vector3(0, 0.25, 0)
-	_don(uc, 0.3)
+	Stage.oyuncu_don(player, uc, 0.3, 14.0)      # "ATEŞ!" diyen Urban'a dönmesin: fitile bakılır
 	# Çakmağı varsa Tolga çakmağıyla, yoksa topçunun yanan fitil sopasıyla yakar
 	var sopa: Node3D = null
 	if "lighter" in GameState.bag:
@@ -1378,13 +1393,15 @@ func _fitil_yak() -> void:
 	else:
 		sopa = _fitil_sopasi()
 		player.hold_model(sopa)
-		sopa.position = Vector3(0.24, -0.34, -0.42)
+		sopa.position = Vector3(0.30, -0.78, -0.30)
 		sopa.rotation_degrees = Vector3(-52, 14, 0)
 	hud.konusurken_is = true
 	hud.soz_akisi([["SPK_URBAN", "D13_U3_FIRE"]])
 	camp.urban.emote("cheer")
 	var son := [-1.0]
 	var yan_is := func(k: float) -> void:
+		if is_instance_valid(sopa):      # ucu fitile değer
+			sopa.position = Vector3(0.30, -0.78, -0.30).lerp(Vector3(0.24, -0.72, -0.62), smoothstep(0.0, 0.2, k))
 		if k <= 0.04:
 			son[0] = -1.0
 			return
@@ -1399,22 +1416,36 @@ func _fitil_yak() -> void:
 	if is_instance_valid(sopa):
 		player.drop_prop()
 	dur.queue_free()
-	_don(top.global_transform * Vector3(0, 1.5 / olc, 1.5), 0.25)
 	await _wait(0.12)
+
+
+## Topa göre bir yer (topun kendi ölçüsünde), yerde
+func _top_yeri(p: Vector3) -> Vector3:
+	var y := camp.cannon.global_transform * p
+	return Vector3(y.x, CampDay.height(y.x, y.z), y.z)
+
+
+## Kişi namlu boyunca verilen yerlerden boş olan ilkine yürür, penceredeki işe döner
+func _topun_yanina(kim: Node3D, yerler: Array) -> void:
+	for p: Vector3 in yerler:
+		var y := _top_yeri(p)
+		if Stage._acik_mi(kim, y):
+			Stage.walk_on_ground(kim, y, CampDay.height, 1.9, camp.cannon.global_position)
+			return
 
 
 ## Topçunun fitil sopası: ucu çatallı, sarılı fitili yanan değnek
 func _fitil_sopasi() -> Node3D:
 	var n := Node3D.new()
-	Props.cyl(n, 0.013, 0.95, Vector3(0, 0.2, 0), Color("6b4a2c"), Vector3.ZERO, 8)
+	Props.cyl(n, 0.013, 1.55, Vector3(0, 0.5, 0), Color("6b4a2c"), Vector3.ZERO, 8)
 	for s: float in [-1.0, 1.0]:
-		Props.cyl(n, 0.006, 0.09, Vector3(0.014 * s, 0.70, 0), Color("3a3a40"), Vector3(0, 0, -18.0 * s), 6)
-	for k in 5:
-		Props.ring(n, 0.013, 0.020, Vector3(0, 0.50 + k * 0.022, 0), Color("d8c79c"), Vector3(0, 0, 8.0 if k % 2 == 0 else -8.0))
-	Props.cyl(n, 0.007, 0.09, Vector3(0, 0.735, 0), Color("d8c79c"), Vector3(0, 0, 6), 6)
-	Props.ball(n, 0.012, Vector3(-0.005, 0.785, 0), Color("ff7a28"), Vector3.ONE, 8, 3.0)
+		Props.cyl(n, 0.006, 0.09, Vector3(0.014 * s, 1.30, 0), Color("3a3a40"), Vector3(0, 0, -18.0 * s), 6)
+	for k in 6:
+		Props.ring(n, 0.012, 0.018, Vector3(0, 1.12 + k * 0.016, 0), Color("b8a478"), Vector3(0, 0, 8.0 if k % 2 == 0 else -8.0))
+	Props.cyl(n, 0.007, 0.09, Vector3(0, 1.335, 0), Color("b8a478"), Vector3(0, 0, 6), 6)
+	Props.ball(n, 0.012, Vector3(-0.005, 1.385, 0), Color("ff7a28"), Vector3.ONE, 8, 3.0)
 	var l := OmniLight3D.new()
-	l.position = Vector3(0, 0.80, 0)
+	l.position = Vector3(0, 1.40, 0)
 	l.light_color = Color("ffa050")
 	l.light_energy = 0.6
 	l.omni_range = 1.4
@@ -1908,10 +1939,22 @@ func _kart_geri() -> void:
 func _vesikalik() -> Texture2D:
 	if GameState.autotest or hud._studio == null or not hud._studio.show_for("SPK_HIKMET", Color("9aa4b4")):
 		return null
-	await get_tree().create_timer(0.35).timeout
-	await RenderingServer.frame_post_draw
-	var im: Image = hud._studio.get_texture().get_image()
+	# İlk kullanımda model ve ışık birkaç kare geç gelir (kartta fotoğraf kapkara çıkıyordu): dolu kare beklenir
+	var im: Image = null
+	var dolu := 0
+	for i in 120:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return null
+		if i % 4 == 3:
+			im = hud._studio.get_texture().get_image()
+			if im != null and not im.is_empty() and im.get_pixel(im.get_width() / 8, im.get_height() / 8).get_luminance() > 0.06:
+				dolu += 1
+		if dolu >= 4:
+			break
 	hud._studio.stop()
+	if dolu == 0:
+		return null
 	return ImageTexture.create_from_image(im) if im != null and not im.is_empty() else null
 
 

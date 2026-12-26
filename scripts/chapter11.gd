@@ -258,6 +258,9 @@ func _build() -> void:
 		if a.get_script() == preload("res://scripts/npc/archer_loop.gd") and a.get_parent() is Person:
 			(a.get_parent() as Person).visible = false
 	day.nokta_ac("mg:archery", false)
+	day.nokta_ac("mg:haggle_urban", false)      # gece pazarı kapalı
+	if _tolga_at == KITCHEN_TOLGA:
+		day.nokta_ac("mg:cauldron", false)      # yüzleşme ocağın başında: kazan işi açılıp konuşmanın altına giriyordu
 	var bakis := func(f: Vector3) -> void:
 		if tolga_npc:
 			tolga_npc.rotation.y = atan2(f.x - _tolga_at.x, f.z - _tolga_at.z)

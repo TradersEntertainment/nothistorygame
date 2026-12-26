@@ -2,7 +2,7 @@ extends RefCounted
 ## Hikmet'in soygun kılığı (8.3 → 13 depo): "Gri yağmurluk, laminasyonlu kart, altında pijama." Kollarına yağmurluğun kolu
 ## giyilir (ağzından pijamanın kolu görünür), konuşma resminde hırka gri kumaşa döner. class_name YOK: preload ile.
 
-const GRI := Color("8d939b")
+const GRI := Color("626970")
 static var _doku := {}
 
 
@@ -42,7 +42,7 @@ static func _kol(ag: Mesh, bilek: float) -> ArrayMesh:
 	const KES := 26
 	const DILIM := 28
 	var v: PackedVector3Array = ag.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	var z0 := bilek + 0.012
+	var z0 := bilek + 0.046      # ağzından çizgili pijama kolu görünür
 	var z1 := z0
 	for p in v:
 		z1 = maxf(z1, p.z)
@@ -87,10 +87,10 @@ static func _kol(ag: Mesh, bilek: float) -> ArrayMesh:
 			z -= 0.002
 		for k in DILIM + 1:
 			var a := TAU * k / DILIM
-			var kir := 0.0030 * sin(t * 46.0 + 2.2 * sin(a * 2.0 + 0.7) + 1.3 * sin(t * 17.0)) * smoothstep(0.02, 0.2, t) + 0.0012 * sin(a * 5.0 + t * 30.0)
+			var kir := 0.0042 * sin(t * 46.0 + 2.2 * sin(a * 2.0 + 0.7) + 1.3 * sin(t * 17.0)) * smoothstep(0.02, 0.2, t) + 0.0014 * sin(a * 5.0 + t * 30.0)
 			var d := Vector2(cos(a), sin(a))
 			var q := o + d * (r + Vector2(pay + kir, pay + kir))
-			var golge := 0.94 + 26.0 * kir
+			var golge := 0.86 + 34.0 * kir
 			if absf(t - 0.075) < 0.02:      # kol ağzının dikişi
 				golge *= 0.82
 			if h < 2:
