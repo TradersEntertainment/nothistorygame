@@ -1531,6 +1531,19 @@ func _retreat() -> void:
 	# Surdan hâlâ ok atılıyor: yaralıyla dönüş boş bir yürüyüş değil (kızaran yere ok düşer; isabet sendeletir, yavaşlatır)
 	var volley := 1.2
 	_slow_t = 0.0
+	var zemin := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)
+	var pasa_geldi := [true]
+	if not GameState.autotest:
+		# Sözler taşırken: Paşa "düşse de kalkar"ı (açılışta sırası gelmediyse), yaralı teşekkürünü ateşlere yaklaşınca söyler;
+		# Paşa o sırada karşılamaya iner (yaralı yere bırakıldıktan sonra yarım dakika söz dinleniyordu)
+		pasa_geldi[0] = false
+		var tesekkur := [_acilis_sira >= 4]
+		var yolda: Array = [["SPK_SOLDIER", "D30O_S_THANKS"]]
+		if _acilis_sira < 4:
+			yolda.push_front(["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void: tesekkur[0] = true])
+		_acilis_sira = 4
+		hud.soz_akisi(yolda, {"bekle": func() -> bool: return tesekkur[0] and player.global_position.z < SAFE_Z - 13.0})
+		_pasa_karsilar(pasa_geldi)
 	while player.global_position.z < SAFE_Z:
 		await get_tree().process_frame
 		if get_tree().paused:
@@ -1551,16 +1564,25 @@ func _retreat() -> void:
 		(e[1] as Node).call("dur")
 	await _yarali_birak()
 	player.frozen = false
-	await hud.say("SPK_SOLDIER", "D30O_S_THANKS")
+	if GameState.autotest:
+		await hud.say("SPK_SOLDIER", "D30O_S_THANKS")
 	# Paşa yamaçtan inip yanına gelir (9 m öteden konuşuyordu); yürürken yamaca basar
-	await Stage.approach(zaganos, player.global_position, 2.4, 1.6, Vector3.ZERO, func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z))
-	if _acilis_sira < 4:      # taşırken sırası gelmediyse
-		await hud.say("SPK_ZAGANOS", "D30O_Z_URBAN")
+	while not pasa_geldi[0]:
+		await get_tree().process_frame
+	await Stage.approach(zaganos, player.global_position, 2.4, 1.6, Vector3.ZERO, zemin)
 	await hud.say("SPK_ZAGANOS", "D30O_Z_END")
 	await hud.say("SPK_NIHAT", "D30O_N_END")
 	_outcome = "30O.1"
 	GameState.bump_stat("blachernae_held", 1, true)
 	Siege.record(30, _photo, "SIEGE_NOTE_30O_%s" % _outcome.split(".")[1])
+
+
+func _pasa_karsilar(geldi: Array) -> void:
+	while is_inside_tree() and player.global_position.z < SAFE_Z - 9.0:
+		await get_tree().process_frame
+	await Stage.approach(zaganos, Vector3(player.global_position.x, 0, SAFE_Z), 2.6, 1.7, Vector3.ZERO,
+		func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z))
+	geldi[0] = true
 
 
 ## Ateşlerin hizasında yaralıyı omzundan indirir: eğilir, adam yanına uzanır (Paşa'nın geldiği yolun dışında, başı ondan
