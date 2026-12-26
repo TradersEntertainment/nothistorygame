@@ -3005,6 +3005,10 @@ func _geri_kac() -> void:
 func _kac(who: Node3D, yol: Array, gecik: float) -> void:
 	who.set_meta("geciyor", true)
 	await get_tree().create_timer(gecik, false).timeout
+	var t := 0.0
+	while t < 3.0 and is_instance_valid(who) and (who.get_parent() is Duelist or who.has_meta("devir_donuyor")):      # dövüşten kendi yerine dönüyor
+		await get_tree().process_frame
+		t += get_process_delta_time()
 	for q: Vector3 in yol:
 		if not is_instance_valid(who) or not phase in ["yuklen", "stockade", "cekil", "drag"]:
 			break
@@ -3303,11 +3307,14 @@ func _goz_disinda_gizle(who: Node3D) -> void:
 func _geri_kur() -> void:
 	_geri_yer_kur()
 	for n in _haulers + squad:
-		n.pose = "stand"
-		n.rope = []
+		if _ayakta(n):
+			n.pose = "stand"
+			n.rope = []
 	for w in [squad[1], squad[2]]:
 		w.visible = false
 	for g: Array in _geri:
+		if not _ayakta(g[0]):      # dövüşte düşen geri gelmez
+			continue
 		(g[0] as Node3D).visible = true
 		(g[0] as Node3D).global_position = Vector3(DRAG_FROM.x, O.y, DRAG_FROM.z) + (g[1] as Vector3)
 		(g[0] as Node3D).rotation.y = 0.0
@@ -3316,7 +3323,7 @@ func _geri_kur() -> void:
 func _geri_yuru(dt: float) -> void:
 	for g: Array in _geri:
 		var w := g[0] as Node3D
-		if not is_instance_valid(w) or w.has_meta("geciyor") or w.has_meta("yarali"):      # kalası hâlâ geçiyor
+		if not _ayakta(w) or w.has_meta("geciyor") or w.has_meta("devir_donuyor") or w.get_parent() is Duelist:      # kalası hâlâ geçiyor ya da dövüşten dönüyor
 			continue
 		var h := Vector3(DRAG_FROM.x, O.y, _sled.position.z + 2.4) + (g[1] as Vector3)
 		if w == turgut:
