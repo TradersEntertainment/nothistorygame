@@ -10735,3 +10735,5 @@ UI_OBJ36_BASA,Köprünün başında Giustiniani'ye katıl,Join Giustiniani at th
 UI_PROMPT42_ERKEN,"Erken: tırmanan ortaya gelsin. E'yi bırak, sonra yeniden bas","Too early: let him reach the middle. Release E, then press again"
 UI_PROMPT42_ERKEN_PAD,"Erken: tırmanan ortaya gelsin. X'i bırak, sonra yeniden bas","Too early: let him reach the middle. Release X, then press again"
 UI_CH9_WAIT_GATE3,Kapıda kal: huzur için sıra iste,Stay at the gate: ask for a turn before the Sultan
+UI_OBJ4A_DISHES,Kadri'nin bulaşığını yıka,Wash Kadri's dishes
+UI_HINT4A_WASH,A / D: sahanı ov,A / D: scrub the pan

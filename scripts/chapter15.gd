@@ -9,12 +9,14 @@ extends Node3D
 ##      mülakat; telsizde 2026'dan Hikmet'in kayan frekansı. Karar: kırmızı düğme (Geri Çağrı → 49 Yıl Geç) ya da
 ##      telsizi kapatıp kalmak (Başka Bir Yıl: Tolga 1977'de sigortacı olur, ilk poliçesini genç Hikmet'e yazar).
 ##   4. Final kartı: adlandırılmış final ve kaderlerin özeti
-## Oyuncu çoğunlukla izleyicidir: kamera sahneden sahneye geçer. Seçim ve oynanış yalnız T3'ün 1977 sahnesindedir.
+## Oynanış: caddede durağa ve servise, ofiste toplantıya ve kendi masasına oyuncu yürür (T1/T4); T3'te 1977 sokağı ve iş görüşmesi.
+## Tolga'nın dönmediği sonlar (T2) izlenir.
 ##   --autotest[=missed|wrong|wrong_recall|wrong_stay|recruit|w4|forge|resign|newmodel|pyjama|stay|leblebi|fixed|liar|card]  (card: 23'te İsmail'e verilen kartvizit Sinop'tan çıkar)
 ##   --autotest=people|people_osm   (İnsanların Akıbeti: Bizans tarafında on kişi iki kâğıtta, Osmanlı tarafında beş kişi)
 ##   (wrong = wrong_recall: T3, geri çağrılır)
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
+const YururSoz := preload("res://scripts/level/yurur_soz.gd")
 var garage: Garage
 var bureau: Bureau
 var monday: Monday
@@ -310,17 +312,18 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH15_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH15_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
-	await _scene_garage()
+	# "Evlât servise yetişti" ancak oyuncu servise bindikten sonra söylenir (daha cadde oynanmadan bitmiş duyuruluyordu)
+	_garaj_sonra = T != "T3" and _garaj_sozu() in ["D15_G_H1", "D15_G_T4_ARREST"]
+	if not _garaj_sonra:
+		await _scene_garage()
 	await _scene_nihat()
 	if T == "T3":
 		await _scene_1977()
 	else:
 		await _scene_monday()
-	await _item_fates()
-	var hd: Array = preload("res://scripts/ui/tutanak.gd").dosya()      # Hasar Dosyası: oyuncunun yol açtığı kazalar
-	if not hd.is_empty():
-		await _paper(hd, 9.0, 720.0)
-	await _people_fates()
+	if not _masada:      # Tolga ofisindeyse kâğıtları kendi masasında açtı
+		for k: Array in _kagitlar():
+			await _paper(k[0], 9.0, k[1])
 	await _final_card()
 	if not _rewinding:
 		_finish()
@@ -329,6 +332,28 @@ func _run() -> void:
 func _cam(pos: Vector3, look: Vector3) -> void:
 	player.global_position = pos
 	player.face(look)
+
+
+var _garaj_sonra := false
+
+
+## Hikmet'in garajda söyleyeceği (final, dünya ve kaderlerden)
+func _garaj_sozu() -> String:
+	var key: String = {"two_neighbours": "D15_G_TWO", "time_repair": "D15_G_N4", "pyjama_rescue": "D15_G_PYJAMA", "eaves_child": "D15_G_EAVES",
+		"water_bearer": "D15_G_WATER", "sealed_garage": "D15_G_H2"}.get(final_id, "D15_G_H1")
+	if final_id == "empty_desk":      # Tolga 1453'te kaldı (pencere kaçtı): Hikmet telsiz başında bekliyor; W varyantları bu dünyada yok
+		key = "D15_G_T2_BURO" if _t2_buro else "D15_G_T2"
+	elif final_id == "one_evening":
+		key = "D15_G_EVENING" if _wall_tape() else "D15_G_EVENING_PLAIN"
+	if H == "H3" and final_id != "two_neighbours":
+		key = "D15_G_H3"
+	if key == "D15_G_H1" and W in ["W4", "W5", "W5B", "W6", "W7", "W8", "W13", "W10", "W11", "W12"] and not fixed:
+		key = "D15_G_" + W
+	key = _peas_key(key)
+	# Tutuklu Tolga (11.1) Bekleme Salonu'ndan Büro'ya alındı (T4): pencere hiç açılmadı, "servise yetişti" denmez
+	if key == "D15_G_H1" and T == "T4" and GameState.flags.get("tolga_arrested", false):
+		key = "D15_G_T4_ARREST"
+	return key
 
 
 ## 1. Hikmet'in garajı
@@ -350,13 +375,8 @@ func _scene_garage() -> void:
 	_tea_table()          # H3: garaj boş, çay soğumuş (buharsız)
 	_cam(Garage.SPAWN_POS + Vector3(0.4, 0.0, 0.4), Garage.PLATFORM_POS + Vector3(-0.6, 1.2, 0))
 	var m := garage.get_node("Zamanator") as Node3D
-	var key := "D15_G_H1"
+	var key := _garaj_sozu()
 	match final_id:
-		"two_neighbours":
-			key = "D15_G_TWO"
-		"empty_desk":
-			# Tolga 1453'te kaldı (pencere kaçtı): Hikmet telsiz başında bekliyor; W varyantları bu dünyada yok
-			key = "D15_G_T2_BURO" if _t2_buro else "D15_G_T2"
 		"time_repair":
 			var nihat := _nihat_person()
 			nihat.position = Garage.HIKMET_POS + Vector3(1.2, 0, 0.3)
@@ -368,30 +388,19 @@ func _scene_garage() -> void:
 			else:
 				Props.box(garage, Vector3(2.2, 0.35, 0.05), Vector3(0, 2.75, -Garage.D / 2.0 + 0.05), Color("20252e"))
 			Props.label(garage, "HİKMET & NİHAT · ZAMAN TAMİR SERVİSİ", Vector3(0, 2.75, -Garage.D / 2.0 + 0.08), 30, Color("ffc98a"), Vector3.ZERO, 2.1)
-			key = "D15_G_N4"
 		"pyjama_rescue":
 			var t := _tolga_person(true)
 			t.position = Garage.HIKMET_POS + Vector3(1.0, 0, 0.6)
 			add_child(t)
-			key = "D15_G_PYJAMA"
-		"one_evening":
-			key = "D15_G_EVENING" if _wall_tape() else "D15_G_EVENING_PLAIN"
-		"eaves_child":
-			key = "D15_G_EAVES"
-		"water_bearer":
-			key = "D15_G_WATER"
 		"sealed_garage":
 			m.visible = false
 			garage.panel_node.visible = false         # makineyle birlikte paneli ve ışığı da götürdüler
 			garage.machine_light.light_energy = 0.0
 			Props.label(garage, "ZAMANATÖR 3001", Garage.PLATFORM_POS + Vector3(0, 0.05, 0), 36, Color("6ff2c8"), Vector3(-90, 0, 0), 1.4)
-			key = "D15_G_H2"
 	if H == "H2" and final_id != "sealed_garage":      # makineyi 3'te götürmüşlerdi (kart "makine elinde" diyor, garajda da duruyordu)
 		m.visible = false
 		garage.panel_node.visible = false
 		garage.machine_light.visible = false
-	if H == "H3" and final_id != "two_neighbours":
-		key = "D15_G_H3"
 	if T == "T3":
 		garage.panel_screen.text = "1977"         # "Panel hâlâ 1977 diyor" ("----" yazıyordu)
 		# Boş çerçevede 1977 düğününün fotoğrafı: başta mendilli genç Hikmet, kuyrukta fesli biri (Bölüm 13)
@@ -410,28 +419,25 @@ func _scene_garage() -> void:
 			Props.box(garage, Vector3(0.06, 0.95, 0.7), fp + Vector3(0.01, 0, 0), Color("6a1418"))
 			Props.ball(garage, 0.16, fp + Vector3(0.05, 0.25, 0), Color("f4f1ea"), Vector3(0.3, 1, 1), 8)
 			Props.box(garage, Vector3(0.02, 0.35, 0.3), fp + Vector3(0.05, -0.15, 0), Color("c8323a"))
-		if key == "D15_G_H1":
-			key = _peas_key("D15_G_W4")
-			if hikmet:
-				hikmet.look_target = null
-				hikmet.face_toward(fp)            # "(Duvardaki portreye bakar)"
-	if key == "D15_G_H1" and W in ["W5", "W5B", "W6", "W7", "W8", "W13", "W10", "W11", "W12"] and not fixed:
-		key = "D15_G_" + W
-	key = _peas_key(key)
+		if key.begins_with("D15_G_W4") and hikmet:
+			hikmet.look_target = null
+			hikmet.face_toward(fp)            # "(Duvardaki portreye bakar)"
 	if GameState.flags.get("sinerji_2026", false):
 		# Sinerji eklentisi: hangi final olursa olsun garajda bir tavuk
 		var ch := Chicken.new()
 		ch.position = Garage.HIKMET_POS + Vector3(0.9, 0, 0.9)
 		add_child(ch)
-	if key == "D15_G_H1" and W == "W1":
+	if key in ["D15_G_H1", "D15_G_T4_ARREST"] and W == "W1":
 		if Esya.acik():      # 1453'ten kalan mor kaftan, rafın ön direğindeki çivide asılı (rafın içine gömülü mor levhaydı)
 			Esya.Koridor.kiyafetler(garage, [{"yer": Vector3(3.27, 1.93, 1.70), "yaw": -PI * 0.5 + 0.12, "renk": Color("6a2f78"), "faz": 1.4,
 				"boy": 1.22, "etek": 0.24, "sus": Color("c9a24a"), "kusak": Color("c9a24a")}])
 		else:
 			Props.box(garage, Vector3(0.05, 1.3, 0.5), Vector3(Garage.W / 2.0 - 0.3, 1.2, 1.4), Color("7a3a8a"))
-	# Tutuklu Tolga (11.1) Bekleme Salonu'ndan Büro'ya alındı (T4): pencere hiç açılmadı, "servise yetişti" denmez
-	if key == "D15_G_H1" and T == "T4" and GameState.flags.get("tolga_arrested", false):
-		key = "D15_G_T4_ARREST"
+	# "Radyo açık" ve "Radyoda ne çalıyor?": raftaki radyo gerçekten çalar (şarkı sorudan sonra başlıyordu, boş garaj sessizdi)
+	var radyo: AudioStreamPlayer3D = null
+	if key in ["D15_G_H3", "D15_G_TWO", "D15_G_PYJAMA"]:
+		Audio.music("", 0.8)
+		radyo = _radyo()
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	if T == "T3" and hikmet:
@@ -447,9 +453,15 @@ func _scene_garage() -> void:
 			elif key == "D15_G_N4" and is_instance_valid(_rep_nihat):
 				hikmet.look_target = _rep_nihat
 				hikmet.rig.hold_item(_tea_glass(), false, false)   # "Nihat Bey, çayınız": bardak Hikmet'in elinde
+			elif key == "D15_G_W6":
+				hikmet.rig.hold_item(_kartpostal(), true, false)   # arkasını okuduğu kartpostal elinde
+			elif key == "D15_G_W8":
+				hikmet.rig.hold_item(_buro_karti(), true, false)
 		await hud.say("SPK_HIKMET", key)
 		if hikmet:
 			hikmet.talking = false
+			if key in ["D15_G_W6", "D15_G_W8"]:
+				hikmet.rig.release_item()
 			if key == "D15_G_N4" and is_instance_valid(_rep_nihat):
 				# Çay Nihat'ın eline geçer (bardak Hikmet'in elinden siliniyordu)
 				var from := hikmet.global_position + Vector3(0, 1.1, 0) + hikmet.global_transform.basis.z * 0.35
@@ -460,14 +472,17 @@ func _scene_garage() -> void:
 		await hud.say("SPK_TOLGA", "D15_G_PYJAMA_T")
 		if hikmet:
 			hikmet.rig.activity = ""                  # "(Kalkar)": oturmaya devam ediyordu
-		# Radyoda o düğünün şarkısı (Bölüm 13'teki klarnet)
-		Audio.music("wedding_1977", 1.5)
+		# Radyoda o düğünün şarkısı (Bölüm 13'teki klarnet): kalkarken sesini açar
+		if radyo:
+			create_tween().tween_property(radyo, "volume_db", -7.0, 1.6)
 		await hud.say("SPK_HIKMET", "D15_G_PYJAMA_2")
 		if hikmet:
 			hikmet.rig.activity = "halay"             # "ilk kez dans ediyor" (yalnız gövdesi sallanıyordu)
 			hikmet.rig.halay_bpm = 88.0
 			await _wait(2.6)
 			hikmet.rig.activity = ""
+	if radyo:
+		create_tween().tween_property(radyo, "volume_db", -50.0, 0.6)
 	await hud.fade_to(1.0, 0.6)
 	garage.queue_free()
 	garage = null
@@ -476,6 +491,58 @@ func _scene_garage() -> void:
 	for c in get_children():
 		if c is Person or c is Chicken:
 			c.queue_free()
+
+
+## Raftaki radyo: 1977 düğününün şarkısı, kısık
+func _radyo() -> AudioStreamPlayer3D:
+	var r := AudioStreamPlayer3D.new()
+	r.stream = Audio._music_stream("wedding_1977")
+	r.bus = "Music"
+	r.volume_db = -19.0
+	r.unit_size = 9.0
+	garage.add_child(r)
+	r.position = Vector3(3.54, 2.2, 0.8)
+	r.play()
+	return r
+
+
+## Venedik'ten kartpostal: okuyana arkası (yazı, pul, damga), karşıdakine resmi (kanal, saraylar, gondol)
+func _kartpostal() -> Node3D:
+	var n := Node3D.new()
+	Props.box(n, Vector3(0.150, 0.105, 0.002), Vector3.ZERO, Color("f3ead2"))
+	for k in 4:
+		Props.box(n, Vector3(0.062 - 0.012 * (k % 2), 0.003, 0.0006), Vector3(-0.034, 0.026 - k * 0.014, 0.0013), Color("2a3a6a"))
+		Props.box(n, Vector3(0.050, 0.0016, 0.0006), Vector3(0.040, -0.002 - k * 0.012, 0.0013), Color("8a8676"))
+	Props.box(n, Vector3(0.001, 0.085, 0.0006), Vector3(0.006, 0, 0.0013), Color("8a8676"))
+	Props.box(n, Vector3(0.022, 0.027, 0.0006), Vector3(0.056, 0.032, 0.0013), Color("a8382c"))
+	Props.cyl(n, 0.013, 0.0004, Vector3(0.036, 0.030, 0.0016), Color("3a3a44"), Vector3(90, 0, 0), 18)
+	Props.box(n, Vector3(0.138, 0.046, 0.0006), Vector3(0, 0.0235, -0.0013), Color("9fc6dc"))
+	Props.box(n, Vector3(0.138, 0.044, 0.0006), Vector3(0, -0.0225, -0.0013), Color("3f8a8c"))
+	for k in 6:
+		var h: float = [0.026, 0.034, 0.022, 0.030, 0.038, 0.024][k]
+		var x := -0.058 + k * 0.0232
+		Props.box(n, Vector3(0.0222, h, 0.0008), Vector3(x, h * 0.5, -0.0017), [Color("d98a5a"), Color("e8c88a"), Color("c8684a"), Color("ead9b8"), Color("d07a52"), Color("e0b070")][k])
+		for q in 2:
+			Props.box(n, Vector3(0.0040, 0.0078, 0.0004), Vector3(x - 0.005 + q * 0.010, h * 0.55, -0.0022), Color("4a3a34"))
+	Props.box(n, Vector3(0.056, 0.0044, 0.0008), Vector3(0.012, -0.026, -0.0018), Color("1c1a1e"))
+	for sx: float in [-1.0, 1.0]:
+		Props.box(n, Vector3(0.0034, 0.0130, 0.0008), Vector3(0.012 + sx * 0.0285, -0.0215, -0.0018), Color("1c1a1e"), Vector3(0, 0, sx * -24.0))
+	Props.box(n, Vector3(0.0045, 0.0150, 0.0008), Vector3(0.026, -0.0165, -0.0018), Color("f0ece4"))
+	Props.box(n, Vector3(0.0055, 0.0045, 0.0008), Vector3(0.026, -0.0075, -0.0018), Color("c22e28"))      # kırmızı şapkalı biri
+	Props.strip_outlines(n)
+	return n
+
+
+## Büro'nun kartviziti ("Kuruluş: 1453")
+func _buro_karti() -> Node3D:
+	var n := Node3D.new()
+	Props.box(n, Vector3(0.095, 0.058, 0.002), Vector3.ZERO, Color("f7f3ea"))
+	for sz: float in [-1.0, 1.0]:
+		Props.box(n, Vector3(0.095, 0.009, 0.0008), Vector3(0, 0.0215, sz * 0.0011), Color("2a4a8a"))
+		Props.label(n, "ZAMAN BÜROSU", Vector3(0, 0.004, sz * 0.0016), 32, Color("2a2a30"), Vector3(0, 0 if sz > 0.0 else 180, 0), 0.074)
+		Props.label(n, "Kuruluş: 1453", Vector3(0, -0.012, sz * 0.0016), 32, Color("5a5a64"), Vector3(0, 0 if sz > 0.0 else 180, 0), 0.050)
+	Props.strip_outlines(n)
+	return n
 
 
 ## 2. Nihat'ın masası
@@ -544,10 +611,7 @@ func _scene_nihat() -> void:
 func _scene_monday() -> void:
 	await _title("UI_CH15_S3")
 	await GameState.kurulum_perdesi_bekle(scene_file_path, "pazartesi")
-	monday = Monday.new(W, fixed)
-	monday.final_id = final_id
-	monday.wall_tape = _wall_tape()
-	add_child(monday)
+	_pazartesi_kur()
 	# Durak
 	_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
 	if N == "N3":
@@ -589,6 +653,20 @@ func _scene_monday() -> void:
 	if T != "T2":
 		await _servise_bin()
 	await hud.fade_to(1.0, 0.6)
+	if _garaj_sonra:
+		# Servis gitti: şimdi Hikmet'in garajı (iki yer aynı noktada kurulur, cadde kalkar; sonra ofis yeniden kurulur)
+		remove_child(monday)
+		monday.queue_free()
+		monday = null
+		if is_instance_valid(_eski_nihat):
+			_eski_nihat.queue_free()
+		Audio.voice_space("room")
+		Audio.ambience("")
+		await _scene_garage()
+		await _title("UI_CH15_S3_OFIS")
+		await GameState.kurulum_perdesi_bekle(scene_file_path, "ofis")
+		_pazartesi_kur()
+		await GameState.kurulum_perdesi_kapat()
 	# Ofis
 	Audio.voice_space("room")
 	Audio.ambience("fluorescent")
@@ -601,43 +679,164 @@ func _scene_monday() -> void:
 		await hud.say("SPK_MANAGER", "D15_O_T2")
 		monday.manager.talking = false
 		if H == "H3":
-			await hud.say("SPK_TOLGA", "D15_O_T2_1453" if "tape" in GameState.bag else "D15_O_T2_1453_TEA")
+			await hud.fade_to(1.0, 0.6)
+			await _atolye_1453()
 	else:
-		_cam(Monday.MEET_CAM, monday.manager.global_position + Vector3(0, 1.2, 0))
-		await hud.fade_to(0.0, 0.8)
-		monday.manager.talking = true
-		if W in ["W6", "W10", "W11", "W12"] and not fixed:
-			# Takvim değişti; ofiste kimse şaşırmıyor
-			await hud.say("SPK_COWORKER_A", "D15_O_%s_A" % W)
-			await hud.say("SPK_COWORKER_B", "D15_O_%s_B" % W)
-		elif final_id in ["one_evening", "eaves_child", "water_bearer"]:
-			# Kuşatmanın izi: ofiste biri anlatır, Tolga kulaklıklıdır
-			var k: String = {"one_evening": "EVENING", "eaves_child": "EAVES", "water_bearer": "WATER"}[final_id]
-			await hud.say("SPK_COWORKER_A", "D15_O_EVENING_A_PLAIN" if k == "EVENING" and not _wall_tape() else "D15_O_%s_A" % k)
-			await hud.say("SPK_COWORKER_B", "D15_O_%s_B" % k)
-		await hud.say("SPK_MANAGER", "D15_O_Q")
-		monday.manager.talking = false
-		for c in monday.colleagues:
-			c.look_target = player          # herkes Tolga'ya döner
-		if GameState.flags.get("honest_with_sultan", false):
-			await hud.say("SPK_TOLGA", "D15_O_IDK")
-			await _wait(1.2)
-			await hud.say("SPK_MANAGER", "D15_O_IDK_2")
-		else:
-			await hud.say("SPK_TOLGA", "D15_O_DOCS")
-			await hud.say("SPK_MANAGER", "D15_O_DOCS_2")
-		for c in monday.colleagues:
-			c.look_target = monday.manager
-		if T == "T4":
-			await hud.say("SPK_TOLGA", "D15_O_T4")
-		# Bölüm 23: elçi İsmail'e verilen kartvizit (ismail_card) beş yüz yıl sonra Sinop'ta bir yazmanın arasından çıkar
-		if GameState.flags.get("ismail_card", false):
-			_card_found = true
-			await hud.say("SPK_COWORKER_B", "D15_O_CARD")
-			await hud.say("SPK_TOLGA", "D15_O_CARD_T")
-		await _siege_question()
-		await _hatira()
+		await _toplanti()
+		await _masama()
+		if _masada:
+			return      # final kartı ofisin üstünde açılır
 	await hud.fade_to(1.0, 0.6)
+
+
+func _pazartesi_kur() -> void:
+	monday = Monday.new(W, fixed)
+	monday.final_id = final_id
+	monday.wall_tape = _wall_tape()
+	add_child(monday)
+
+
+## Pazartesi toplantısı: Tolga ofise girer, masaya kendisi yürür; iş arkadaşlarının lafı o yürürken geçer
+func _toplanti() -> void:
+	player.global_position = Monday.OFFICE + Vector3(-7.6, 0.05, 0.4)      # masa sıralarının arasındaki koridor
+	player.face(Monday.MEET + Vector3(0, 1.3, 0))
+	player.gravity_on = true
+	await hud.fade_to(0.0, 0.8)
+	hud.marker_in_cinematic = true
+	hud.marker.hide_near = 1.4
+	_free_walk(true)
+	hud.set_objective(tr("UI_OBJ15_MEET"), Monday.MEET + Vector3(0, 1.35, -0.6))
+	var laf: Array = []
+	if W in ["W6", "W10", "W11", "W12"] and not fixed:
+		# Takvim değişti; ofiste kimse şaşırmıyor
+		laf = [["SPK_COWORKER_A", "D15_O_%s_A" % W], ["SPK_COWORKER_B", "D15_O_%s_B" % W]]
+	elif final_id in ["one_evening", "eaves_child", "water_bearer"]:
+		# Kuşatmanın izi: ofiste biri anlatır, Tolga kulaklıklıdır
+		var k: String = {"one_evening": "EVENING", "eaves_child": "EAVES", "water_bearer": "WATER"}[final_id]
+		laf = [["SPK_COWORKER_A", "D15_O_EVENING_A_PLAIN" if k == "EVENING" and not _wall_tape() else "D15_O_%s_A" % k], ["SPK_COWORKER_B", "D15_O_%s_B" % k]]
+	if not laf.is_empty():
+		hud.soz_akisi(laf)
+	await _wait_near(Monday.MEET_CAM, 0.9)
+	await hud.soz_bitsin()
+	hud.set_objective("")
+	_free_walk(false)
+	await _don(monday.manager.global_position + Vector3(0, 1.45, 0))
+	await _say("SPK_MANAGER", "D15_O_Q", monday.manager)
+	for c in monday.colleagues:
+		c.look_target = player          # herkes Tolga'ya döner
+	if GameState.flags.get("honest_with_sultan", false):
+		await hud.say("SPK_TOLGA", "D15_O_IDK")
+		await _wait(1.2)
+		await _say("SPK_MANAGER", "D15_O_IDK_2", monday.manager)
+	else:
+		await hud.say("SPK_TOLGA", "D15_O_DOCS")
+		await _say("SPK_MANAGER", "D15_O_DOCS_2", monday.manager)
+	for c in monday.colleagues:
+		c.look_target = monday.manager
+	if T == "T4":
+		await hud.say("SPK_TOLGA", "D15_O_T4")
+	# Bölüm 23: elçi İsmail'e verilen kartvizit (ismail_card) beş yüz yıl sonra Sinop'ta bir yazmanın arasından çıkar
+	if GameState.flags.get("ismail_card", false):
+		_card_found = true
+		await _don(monday.colleagues[2].global_position + Vector3(0, 1.15, 0))
+		await hud.say("SPK_COWORKER_B", "D15_O_CARD")
+		await hud.say("SPK_TOLGA", "D15_O_CARD_T")
+		await _don(monday.manager.global_position + Vector3(0, 1.45, 0))
+	await _siege_question()
+
+
+var _masada := false      # kâğıtlar Tolga'nın masasında açıldı
+
+
+## Kendi masası: Tolga yürüyerek döner, çantasından bir hatıra koyar, Büro'nun bıraktığı dosyayı açıp kâğıtları okur
+## (eşya, hasar ve kişi kâğıtları kara ekranda art arda geliyordu)
+func _masama() -> void:
+	var l := _hatira_listesi()
+	if l.is_empty() and _kagitlar(false).is_empty():
+		return
+	_masada = true
+	var dosya := Monday.TOLGA_DESK + Vector3(-0.42, 0.768, 0.10)
+	Esya.dosya(monday, dosya, 7.0, 0.34, 0.25, Color("d8b878"))
+	var yer := Monday.TOLGA_DESK + Vector3(0.62, 0.0, 0.72)
+	_free_walk(true)
+	hud.set_objective(tr("UI_OBJ15_DESK"), Monday.TOLGA_DESK + Vector3(0, 1.3, 0))
+	await _wait_near(yer, 1.0)
+	hud.set_objective("")
+	_free_walk(false)
+	if not l.is_empty():
+		await _hatira(l, yer)
+	var kagit := _kagitlar()
+	if kagit.is_empty():
+		return
+	var kutu := Props.interactable(monday, "dosya", Vector3(0.75, 0.34, 0.6), dosya + Vector3(0, 0.1, 0))
+	await _yanas(Monday.TOLGA_DESK + Vector3(-0.1, 0.0, 0.82), dosya)
+	for i in kagit.size():
+		_free_walk(true)
+		hud.set_objective(tr("UI_OBJ15_KAGIT"), dosya + Vector3(0, 0.22, 0))
+		await _wait_interact("dosya", "UI_PROMPT15_KAGIT" if i == 0 else "UI_PROMPT15_SAYFA", yer)
+		hud.set_objective("")
+		_free_walk(false)
+		Audio.sfx("newspaper", -14.0, 1.3)
+		await _paper(kagit[i][0], 9.0, kagit[i][1])
+	kutu.queue_free()
+	hud.marker_in_cinematic = false
+
+
+## Oyuncu birkaç adımda bir yere yanaşır, bakışı döner (kesme yerine)
+func _yanas(yer: Vector3, bak: Vector3, t := 0.6) -> void:
+	yer.y = player.global_position.y
+	if Stage.fast():
+		player.global_position = yer
+		player.face(bak)
+		return
+	var tw := player.create_tween()
+	tw.tween_property(player, "global_position", yer, clampf(player.global_position.distance_to(yer) / 2.2, 0.15, 0.7)).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	await _don(bak, t)
+
+
+## İki Komşu: söz 1453'te geçer, orada görülür (2026 ofisinde müdürün yüzüne bakarken çalıyordu). Urban'ın döküm ocağının önü;
+## Hikmet sakladığı bandı (yoksa çayı) çıkarır
+func _atolye_1453() -> void:
+	await _title("UI_CH15_ATOLYE")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "atolye")
+	remove_child(monday)
+	monday.queue_free()
+	monday = null
+	var gun := CampDay.new()
+	add_child(gun)
+	if gun.ring_node:
+		gun.ring_node.queue_free()
+	gun.goat.chase = null
+	var yer := func(x: float, z: float) -> Vector3: return Vector3(x, CampDay.height(x, z), z)
+	hud.kilik_dolapta = false      # 1453: kaftanı ve fesi üstünde
+	var tolga := player._me_person(1 if GameState.flags.get("fez", true) else 0)
+	tolga.set_meta("no_chat", true)
+	tolga.position = yer.call(-6.35, -20.9)
+	add_child(tolga)
+	var hk := Hikmet.new()
+	hk.position = yer.call(-5.15, -21.35)
+	add_child(hk)
+	tolga.face_toward(hk.position)
+	hk.face_toward(tolga.position)
+	tolga.look_target = hk
+	hk.look_target = tolga
+	_cam(yer.call(-4.75, -18.75), (tolga.position + hk.position) * 0.5 + Vector3(0, 1.22, 0))
+	Audio.voice_space("outdoor")
+	Audio.ambience("crowd_camp")
+	await GameState.kurulum_perdesi_kapat()
+	await hud.fade_to(0.0, 0.8)
+	await _wait(0.6)
+	var bant: bool = "tape" in GameState.bag
+	var key := "D15_O_T2_1453" if bant else "D15_O_T2_1453_TEA"
+	tolga.emote("shrug")
+	# "Bitmedi evlât, ben sakladım": sözün ikinci yarısında elinde
+	get_tree().create_timer(_voice_len(key, 4.0) * 0.5, false).timeout.connect(func() -> void:
+		if is_instance_valid(hk):
+			hk.rig.hold_item(Handover.item_model("tape") if bant else _tea_glass(), false, false))
+	await hud.say("SPK_TOLGA", key)
+	hk.emote("laugh")
+	await _wait(2.0)
 
 
 const SERVIS_YERI := Monday.STOP + Vector3(-9.5, 0, 0.45)
@@ -660,7 +859,7 @@ func _durakta() -> void:
 	_cadde = true
 	_free_walk(true)
 	hud.set_objective(tr("UI_OBJ15_STOP"), durak + Vector3(0, 1.7, 0))
-	await _wait_near(durak, 1.7)
+	await _wait_near(durak, 1.7, Vector3.INF, -1.2)      # kaldırıma çıkmış olmalı: servis yoldaki oyuncunun üstünden geçiyordu
 	if _servis_gec:
 		monday.bus.visible = false      # servis kaçmış: durakta kimse yok, cadde boş
 		hud.set_objective("")
@@ -669,6 +868,7 @@ func _durakta() -> void:
 		# Servis yanaşırken kaldırımda durulur, etrafa bakılır
 		hud.set_objective("")          # "Servise bin" servis durunca, kapısı açılabilirken çıkar
 		player.pinned = true
+		_don(Vector3(16.0, 1.3, 0.45), 0.6)      # geldiği yöne bakar
 		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru
 		var tw := create_tween()
 		tw.tween_property(monday.bus, "position", SERVIS_YERI, 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -698,6 +898,13 @@ func _durakta() -> void:
 		await _stage(sk)          # yalnız sahne notu (W8): Tolga'nın balonunda mırıltıyla okunuyordu
 		if monday.sapkali:
 			_free_walk(true)
+	elif fixed:
+		# "...Şu tabela hariç": sözle birlikte tabelaya bakılır
+		_free_walk(false)
+		hud.soz_akisi([["SPK_TOLGA", sk]])
+		await _don(Monday.STOP + Vector3(-5.0, 2.1, -1.56))
+		await _wait(2.0)
+		_free_walk(true)
 	else:
 		hud.soz_akisi([["SPK_TOLGA", sk]])      # servise yürürken söylenir
 
@@ -782,17 +989,17 @@ var _hatira_soruldu := false      # Eşyaların Akıbeti seçime uyar (ItemFates
 const HATIRA_BOY := {"cube": 0.075, "spare_fez": 0.2, "tezkire": 0.24, "thermos": 0.27, "cologne": 0.17, "chickpeas": 0.16, "book": 0.23,
 	"lighter": 0.075, "tape": 0.12, "selfie": 0.3, "powerbank": 0.15, "guest_pass": 0.12}      # eşyanın gerçek uzun kenarı (m)
 
-func _hatira() -> void:
+func _hatira_listesi() -> Array:
 	var l: Array = []
 	for id: String in GameState.bag:
 		if l.size() < 3 and HATIRA_BOY.has(id):
 			l.append(id)
-	if l.is_empty():
-		return
-	await hud.fade_to(1.0, 0.35)
+	return l
+
+
+func _hatira(l: Array, yer: Vector3) -> void:
 	var masa := Monday.TOLGA_DESK + Vector3(0.4, 0.75, -0.08)      # ekranla kupa arasındaki boş yer
-	_cam(Monday.TOLGA_DESK + Vector3(0.62, 0.0, 0.72), masa + Vector3(-0.05, 0.06, 0.0))
-	await hud.fade_to(0.0, 0.5)
+	await _yanas(yer, masa + Vector3(-0.05, 0.06, 0.0))
 	var ops: Array = []
 	for id: String in l:
 		ops.append(Items.name_key(id))
@@ -821,7 +1028,7 @@ func _hatira() -> void:
 		tw.tween_property(n, "global_position", son, 0.05 if GameState.autotest else 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		await tw.finished
 		Audio.sfx("land_pot", -14.0, 1.5)
-	await _wait(2.4)
+		await _wait(1.4)
 
 
 ## Kuşatmaya tanıklık ettiyse: müdür bir tuhaflık sezer (Büro'da bir ay, burada bir gece)
@@ -846,31 +1053,44 @@ func _siege_question() -> void:
 	GameState.flags["act4_answer"] = c
 
 
+## Final kâğıtları, sırayla: [satırlar, genişlik]. yaz: denetim çıktısı da basılsın
+func _kagitlar(yaz := true) -> Array:
+	var l: Array = []
+	var esya := _item_fates(yaz)
+	if not esya.is_empty():
+		l.append([esya, 820.0])
+	var hd: Array = preload("res://scripts/ui/tutanak.gd").dosya()      # Hasar Dosyası: oyuncunun yol açtığı kazalar
+	if not hd.is_empty():
+		l.append([hd, 720.0])
+	for rows: Array in _people_fates(yaz):
+		l.append([rows, 820.0])
+	return l
+
+
 ## 3b. Eşyaların Akıbeti: garajdan çıkan her eşyanın yolculuğu ve 2026'daki izi (ItemFates).
-func _item_fates() -> void:
+func _item_fates(yaz: bool) -> Array:
 	# 1453'te, Büro'da ya da 1977'de kalanın eşyası 2026'da elinde görünmez (13'ün bayrağı yetmez: 11.1 burada çözülür)
 	var tolga_burada: bool = T in ["T1", "T4"] or (T == "T3" and recalled)
 	var hikmet_burada: bool = H != "H3"
 	var masada: String = _hatira_ad if _hatira_soruldu else ItemFates.SORULMADI
 	var rows := ItemFates.rows(tolga_burada, hikmet_burada, masada)
 	if rows.size() <= 2:
-		return
-	if GameState.autotest:
+		return []
+	if GameState.autotest and yaz:
 		for id in ItemFates.items():
 			var j := ItemFates.journey(id)
 			print("FATES %s end=%s steps=%s trace=%s" % [id, j["end"], ",".join(j["steps"]), ItemFates.trace(id, tolga_burada, hikmet_burada, masada) != ""])
-	await _paper(rows, 9.0, 820.0)
+	return rows
 
 
 ## 3c. İnsanların Akıbeti: Tolga'nın yolunu değiştirdiği insanlar ve 2026'daki izleri (PeopleFates). Kişi çoksa iki kâğıt.
-func _people_fates() -> void:
+func _people_fates(yaz: bool) -> Array:
 	var pages := PeopleFates.pages()
-	if GameState.autotest:
+	if GameState.autotest and yaz:
 		for p: Dictionary in PeopleFates.people():
 			print("PEOPLE %s steps=%s trace=%s" % [p["name"], ",".join(p["steps"]), p["trace"]])
 		_people_pages = pages.size()
-	for rows: Array in pages:
-		await _paper(rows, 9.0, 820.0)
+	return pages
 
 
 ## 4. Final kartı
@@ -1108,18 +1328,22 @@ func _scene_1977() -> void:
 	_free_walk(true)
 	hud.set_objective(tr("UI_OBJ15_AGENCY"), Street1977.AGENCY_DOOR + Vector3(0, 2.2, 0))
 	var heard := [false]
-	Props.trigger(street, Street1977.KAHVE + Vector3(0, 1.0, 1.5), Vector3(7.0, 2.0, 3.0), func():
-		heard[0] = true
-		_kahve_radio())
-	await _wait_near(Street1977.AGENCY_DOOR + Vector3(0, 0, -0.9), 1.0, Street1977.KAHVE + Vector3(0, 0, 1.5))
-	if not heard[0]:
-		heard[0] = true
-		_kahve_radio()
+	# Tetik caddenin iki yanını kaplar ve kahveden önce başlar (kahvenin önünden koşan oyuncu sözleri acentenin kapısında bekliyordu)
+	Props.trigger(street, Vector3(-6.5, 1.0, 0.0), Vector3(5.0, 2.0, 13.0), func():
+		if not heard[0]:
+			heard[0] = true
+			_kahve_radio())
+	# Mülakat, radyo sözleri bitince başlar; o arada oyuncu serbesttir, hedef yerinde durur (kapıda kilitleniyordu)
+	while true:
+		await _wait_near(Street1977.AGENCY_DOOR + Vector3(0, 0, -0.9), 1.0, Vector3(-6.5, 0, -3.5))
+		if not heard[0]:
+			heard[0] = true
+			_kahve_radio()
+		if not _radio_busy:
+			break
+		await get_tree().process_frame
 	_free_walk(false)
 	hud.set_objective("")
-	# Kahvehane radyosu bitmeden mülakat başlamaz (replikleri acentenin içine sarkıyordu)
-	while _radio_busy:
-		await get_tree().process_frame
 	# Mülakat: ziyaretçi sandalyesinde, Ferit Bey'in karşısında
 	var ferit := street.ferit
 	player.face(ferit.global_position + Vector3(0, 1.25, 0))
@@ -1135,10 +1359,16 @@ func _scene_1977() -> void:
 	await _say("SPK_AGENCY", "D15_Y_F_02", ferit)
 	await _t("D15_Y_T_06")
 	await _say("SPK_AGENCY", "D15_Y_F_03", ferit)
+	# "Şu masayı sigortala": satışı oyuncu yapar, masayı değil binayı gösterir (beklerse söz kendiliğinden sürer)
+	if await _e_bekle("UI_PROMPT15_BINA", 7.0):
+		player.hand_gesture("show")
+		Audio.sfx("pick_tap", -10.0, 0.7)
+	_binaya_bak(ferit)
 	await _t("D15_Y_T_07")
 	await _say("SPK_AGENCY", "D15_Y_F_04", ferit)
 	set_meta("telefon_yer", tr("UI_CH15_S3_1977"))      # telefonun üst çubuğu ve konumu 1977'yi göstersin
 	if "phone" in GameState.bag:
+		await _e_bekle("UI_PROMPT15_TELEFON", 6.0)
 		player.hold_now("phone", 5.0)      # "Cepteki telefondan": telefon elde, sonra cebe (telsizde elde kalıyordu)
 		player.hand_gesture("show")
 	await _t("D15_Y_T_08")
@@ -1188,16 +1418,55 @@ func _kahve_radio() -> void:
 		_radio_busy = false
 		return
 	hud.bark("SPK_TOLGA", "D15_Y_T_RADIO_2", 3.0)
+	# Kahveci peşinden gelir: "Fesli! Radyoyu karıştırma" 11 m arkada, görülmeden söyleniyordu
+	var kv := street.kahveci
+	var ev := kv.position
+	kv.look_target = player
+	if not Stage.fast() and kv.global_position.distance_to(player.global_position) > 5.0:
+		Stage.approach(kv, player.global_position, 3.0, 2.3)
 	await _wait(_voice_len("D15_Y_T_RADIO_2", 3.0))
 	if street == null:
 		_radio_busy = false
 		return
-	street.kahveci.talking = true
+	var gec := 0.0
+	while not Stage.fast() and gec < 5.0 and kv.global_position.distance_to(player.global_position) > 5.5:
+		gec += 0.25
+		await _wait(0.25)
+	kv.talking = true
 	hud.bark("SPK_KAHVECI", "D15_Y_KV_3", 3.0)
 	await _wait(_voice_len("D15_Y_KV_3", 2.5))
-	if street != null:
-		street.kahveci.talking = false
 	_radio_busy = false
+	if street != null:
+		kv.talking = false
+		kv.look_target = null
+		if kv.position.distance_to(ev) > 0.5:
+			Stage.approach(kv, ev, 0.05, 1.4)
+
+
+## Konuşmada kısa bir hamle: E'ye basınca true; basılmazsa söz `sn` sonra kendiliğinden sürer
+func _e_bekle(prompt_key: String, sn: float) -> bool:
+	if Stage.fast():
+		return true
+	await get_tree().process_frame      # sözü geçen E buna sayılmasın
+	hud.set_prompt(tr(prompt_key))
+	var t := 0.0
+	var bas := false
+	while t < sn and not bas:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		bas = Input.is_action_just_pressed("interact")
+	hud.set_prompt("")
+	return bas
+
+
+## Bakış masadan binanın duvarına kalkar, sonra Ferit Bey'e iner
+func _binaya_bak(ferit: Person) -> void:
+	await _don(Vector3(10.9, 2.35, -11.0), 0.6)
+	await _wait(1.6)
+	if street != null and player.frozen:
+		await _don(ferit.global_position + Vector3(0, 1.2, 0), 0.6)
 
 
 ## Geri çağrı: pencere açıkken kırmızı düğme basılı tutulur (Bölüm 13'teki gibi); Hikmet 2026'da frekansı tutar.
@@ -1260,23 +1529,32 @@ func _recall_ending() -> void:
 	garage.panel_screen.text = "1977"
 	# Bölüm 13'teki dönüş gibi: Tolga platformda, Hikmet karşısında (kapı tarafında), yüzü platforma
 	var hikmet := Hikmet.new()
-	hikmet.position = Garage.SPAWN_POS + Vector3(0, 0, -0.3)
+	# Panelin önünde, eli çekili kolda: Tolga'yı o geri çekti ("Kolu bırakır, ter içinde" derken kapıda eli boş duruyordu)
+	hikmet.position = Vector3(0.98, 0, -0.62)
 	add_child(hikmet)
-	hikmet.face_toward(Garage.PLATFORM_POS)
+	garage.lever.rotation.z = deg_to_rad(-70.0)
+	hikmet.face_toward(garage.panel_node.global_position)
+	Stage.grip_hold(hikmet, garage.lever, [Vector3(-0.1, 0.39, 0)], -1.0, 0.12)
 	# Platformun önü (Bölüm 13'teki gibi): makinenin borusu ve halkası kadrajın ortasını kapatıyordu
-	_cam(Garage.PLATFORM_POS.lerp(Garage.SPAWN_POS, 0.4) + Vector3(0, 0.05, 0), Garage.SPAWN_POS + Vector3(0, 1.4, 0))
-	hikmet.look_target = player
+	_cam(Garage.PLATFORM_POS.lerp(Garage.SPAWN_POS, 0.52) + Vector3(-0.45, 0.05, 0), hikmet.position + Vector3(0, 1.25, 0))
 	GameState.kurulum_perdesi_kapat()
 	Audio.sfx("machine_jump", -6.0)
 	await hud.fade_to(0.0, 1.2, Color.WHITE)
 	var tw := create_tween()
 	tw.tween_property(garage, "spin", 0.0, 2.0)
+	var kol := create_tween()
+	kol.tween_interval(0.05 if Stage.fast() else 0.5)
+	kol.tween_property(garage.lever, "rotation:z", 0.0, 0.05 if Stage.fast() else 0.45).set_trans(Tween.TRANS_SINE)
+	kol.tween_callback(func() -> void:
+		Stage.grip_release(hikmet)
+		hikmet.look_target = player
+		hikmet.face_toward(player.global_position))
 	await _say("SPK_HIKMET", "D15_R_H_1", hikmet)
 	# Platformdan iner, duvardaki fotoğrafa kendisi yürür; Hikmet önden gider, söz yolda sürer (bakış fotoğrafın önüne
 	# ışınlanıyordu)
 	const Yoldas := preload("res://scripts/npc/yoldas.gd")
 	player.gravity_on = true
-	Yoldas.onden(hikmet, player, [Vector3(-1.8, 0, 0.5), Vector3(-1.9, 0, -2.2)], {"hiz": 1.4})
+	Yoldas.onden(hikmet, player, [Vector3(0.75, 0, 1.3), Vector3(-1.8, 0, 0.9), Vector3(-1.9, 0, -2.2)], {"hiz": 1.4})
 	hud.set_objective(tr("UI_OBJ15_PHOTO"), PHOTO, 0.0)
 	_free_walk(true)
 	hud.soz_akisi([["SPK_TOLGA", "D15_R_T_2"], ["SPK_HIKMET", "D15_R_H_3"]])
@@ -1391,13 +1669,16 @@ func _stay_ending(missed: bool) -> void:
 	garage.frame_inner.visible = false
 	Props.picture(garage, "res://assets/art/posters/wedding_1977.svg", 0.72, PHOTO)
 	garage.panel_screen.text = "1977"
-	# Tezgâhın altında açık çekmece, içinde sararmış bir zarf
+	# Tezgâhın çekmecesi, içinde sararmış bir zarf: kapalı başlar, Hikmet çekince kayar (49 yıl açılmamış çekmece açık duruyordu)
 	var dr := Vector3(-2.95, 0.66, 0.35)
+	var cek := Node3D.new()
+	garage.add_child(cek)
+	cek.position.x = -0.37
 	if Esya.acik():
-		Esya.cekmece(garage, dr)
+		Esya.cekmece(cek, dr)
 	else:
-		Props.box(garage, Vector3(0.5, 0.14, 0.5), dr, Color("6b4428"))
-		Props.box(garage, Vector3(0.42, 0.02, 0.3), dr + Vector3(0.0, 0.08, 0.0), Color("e8d8a8"), Vector3(0, 8, 0))
+		Props.box(cek, Vector3(0.5, 0.14, 0.5), dr, Color("6b4428"))
+		Props.box(cek, Vector3(0.42, 0.02, 0.3), dr + Vector3(0.0, 0.08, 0.0), Color("e8d8a8"), Vector3(0, 8, 0))
 	var hikmet := Hikmet.new()
 	hikmet.position = Vector3(-2.3, 0, 0.35)
 	add_child(hikmet)
@@ -1405,6 +1686,12 @@ func _stay_ending(missed: bool) -> void:
 	_cam(Vector3(-1.2, 0.0, 1.75), Vector3(-2.75, 1.0, 0.3))
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
+	# Kulpu tutup çeker, sonra konuşur
+	await Stage.reach(hikmet, dr + Vector3(-0.08, 0, 0), 0.25)
+	Audio.sfx("wood_creak", -8.0, 1.2)
+	var ctw := create_tween()
+	ctw.tween_property(cek, "position:x", 0.0, 0.05 if Stage.fast() else 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await ctw.finished
 	await _say("SPK_HIKMET", "D15_S7_H_1", hikmet)
 	# Tezgâha bir adım, çekmeceye uzanır; zarf çekmeceden eline geçer (poliçe elinde beliriyordu)
 	await Stage.approach(hikmet, dr, 0.55, 0.9)
@@ -1431,15 +1718,12 @@ func _young_hikmet() -> Person:
 		y.ready.connect(func(): _young_hair(y), CONNECT_ONE_SHOT)
 	else:
 		_young_hair(y)
-	# Elinde iki ince belli çay
+	# Elinde iki ince belli çay, küçük tepside (tek bardak vardı)
 	var tea := Node3D.new()
-	if Esya.acik():
-		var co := Esya.Ofis.new()
-		co.cay(Vector3.ZERO, 40.0)
-		co.kur(tea)
-	else:
-		Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
-		Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
+	Props.cyl(tea, 0.12, 0.015, Vector3.ZERO, Color("c0c0c4"), Vector3.ZERO, 16)
+	for k in 2:
+		Props.cyl(tea, 0.026, 0.08, Vector3(-0.045 + k * 0.09, 0.05, 0), Color("a0301a"), Vector3.ZERO, 8, 0.02)
+	EsyaModel.cay_servisi(tea, 0.12, 2)
 	y.ready.connect(func(): y.hold_item(tea, false, false), CONNECT_ONE_SHOT)
 	return y
 
@@ -1592,6 +1876,7 @@ func _wait_interact(id: String, prompt_key: String, stand: Vector3) -> void:
 		hud.set_prompt(tr(prompt_key) if i == id else "")
 	player.interacted.connect(on_use)
 	player.focus_changed.connect(on_focus)
+	on_focus.call(player.focus_id)      # zaten bakıyorsa istem hemen çıkar
 	while not got[0]:
 		await get_tree().process_frame
 	player.interacted.disconnect(on_use)
@@ -1628,7 +1913,8 @@ func _arkaya_bak(sonra: float) -> void:
 
 
 ## Bir noktaya (yatayda r metre) varılmasını bekler. Testte önce ara noktadan (via) geçirilir, sonra hedefe konur.
-func _wait_near(pos: Vector3, r: float, via := Vector3.INF) -> void:
+## z_ust: ayrıca bu z'nin kuzeyinde olmalı (kaldırım)
+func _wait_near(pos: Vector3, r: float, via := Vector3.INF, z_ust := INF) -> void:
 	if GameState.autotest:
 		if via != Vector3.INF:
 			player.global_position = via + Vector3(0, 0.05, 0)
@@ -1637,7 +1923,7 @@ func _wait_near(pos: Vector3, r: float, via := Vector3.INF) -> void:
 		player.global_position = pos + Vector3(0, 0.05, 0)
 		await get_tree().physics_frame
 		return
-	while Vector2(player.global_position.x - pos.x, player.global_position.z - pos.z).length() > r:
+	while Vector2(player.global_position.x - pos.x, player.global_position.z - pos.z).length() > r or player.global_position.z > z_ust:
 		await get_tree().process_frame
 
 
