@@ -100,6 +100,9 @@ func k(oo, ch, p) -> void:
 	await o.kare("kapi_acilir")
 	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.kare("kapi_acik")
+	await o.git(Vector3(0, 0, -46.6), 12.0, false, 0.3)
+	await o.seri("arama", 11, 0.65)
+	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.git(Vector3(0, 0, -50.2), 12.0, false, 0.4)
 	await o.kare("esik")
 	o.gec = false
@@ -123,6 +126,9 @@ func k(oo, ch, p) -> void:
 	await o.bak(Vector3(0, 1.4, -49))
 	await o.seri("elci_carpis", 7, 0.5)
 	await o.kadar(func(): return not pl.frozen and str(hud._hedef_ham) != "", 20.0)
+	await o.git(Vector3(0, 0, -46.6), 12.0, false, 0.3)
+	await o.kadar(func(): return pl.frozen, 3.0)
+	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.git(Vector3(0, 0, -51.2), 15.0, false, 0.4)
 	await o.seri("elci_kos", 5, 0.5)
 	o.gec = true

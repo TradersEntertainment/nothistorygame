@@ -325,7 +325,6 @@ func _esya_gelsin() -> void:
 				for c in n.get_children():
 					if c is MeshInstance3D:
 						(c as MeshInstance3D).visible = true      # Dragan yenilerini dayadı
-			_update_objective()
 
 
 ## Hava bitti: mum, kandiller, Tolga'nın ışığı söner; yalnız kuyudan sızan gün ışığı kalır

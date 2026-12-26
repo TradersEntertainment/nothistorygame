@@ -1,0 +1,20 @@
+extends RefCounted
+## ORDUGAH3: 10, 10l ve 10a'nın çekim senaryoları art arda tek koşuda (kuyruk ortak); süre dolunca kalan bölüm sonraki koşuya kalır.
+const SIRA := [["10", "ord3_10", {}], ["10l", "ord3_10l", {9: "9.7"}], ["10a", "ord3_10a", {9: "9.5", 6: "6b.1", 4: "4b.1"}]]
+
+func k(o, _ch, _pl) -> void:
+	var kok: String = o.yer
+	for i in SIRA.size():
+		var s: Array = SIRA[i]
+		if i > 0:
+			await o.yeni(s[0], s[2])
+		o.yer = kok.path_join("a" + str(s[0]))
+		o.n = 0
+		DirAccess.make_dir_recursive_absolute(o.yer)
+		var g := GDScript.new()
+		g.source_code = FileAccess.get_file_as_string("res://tests/_cevre/%s.gd" % s[1])
+		if g.reload() != OK:
+			print("DO SENARYO BOZUK ", s[1])
+			continue
+		await g.new().k(o, o.ch, o.pl)
+		print("DO BOLUM BITTI %s t=%.0f" % [s[0], o.t])

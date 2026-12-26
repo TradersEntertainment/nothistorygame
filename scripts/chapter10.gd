@@ -1057,10 +1057,116 @@ func _kapidan_gir() -> void:
 		return
 	hud.set_objective(tr("UI_OBJ10O_ICERI"), ic + Vector3(0, 0.2, 0), 1.4)
 	player.frozen = false
+	while player.global_position.z > GATE_Z + 2.3 or absf(player.global_position.x) > 2.4:
+		await get_tree().process_frame
+	await _aranir()
+	hud.set_objective(tr("UI_OBJ10O_ICERI"), ic + Vector3(0, 0.2, 0), 1.4)
+	player.frozen = false
 	while player.global_position.z > GATE_Z - 1.75 or absf(player.global_position.x) > 5.0:
 		await get_tree().process_frame
 	player.frozen = true
 	hud.set_objective("")
+
+
+## Eşikte sessiz bir arama: ikizler yolu keser, Hasan tepsiyi uzatır, Tolga ceplerini boşaltır; Hüseyin telefona bakıp irkilir,
+## eşya geri verilir. (Bölüm 12'de Fatih: "Kapıda ceplerini de boşalttılar: konuşan bir kutu ve hiçbir ustamın
+## yapamayacağı şeyler")
+func _aranir() -> void:
+	player.frozen = true
+	hud.set_objective("")
+	hud.set_prompt("")
+	var yer := Vector3(0, 0, GATE_Z + 0.55)
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
+	_yuru(huseyin, [yer + Vector3(0.5, 0, 0)], 1.9)
+	Stage.walk_player(player, _at(Vector3(0, 0, GATE_Z + 1.95)), 0.0, _at(yer) + Vector3(0, 1.35, 0), 1.6)
+	await _yuru(hasan, [yer + Vector3(-0.5, 0, 0)], 1.9)
+	if not is_inside_tree():
+		return
+	for g: Soldier in [hasan, huseyin]:
+		Stage.face(g, player.global_position)
+	var tp := Node3D.new()
+	var o: RefCounted = preload("res://scripts/level/ofis.gd").new()
+	o.torna(Transform3D.IDENTITY, [[0.0, 0.0], [0.19, 0.0], [0.225, 0.018], [0.232, 0.02], [0.216, 0.009], [0.19, 0.006], [0.0, 0.006]], Color("b0703a"), 30, "parlak")
+	o.kur(tp)
+	add_child(tp)
+	# Tepsi arkasından önüne gelir, iki eliyle tutar
+	tp.global_position = hasan.global_transform * Vector3(-0.1, 1.0, -0.28)
+	var on := hasan.global_transform * Vector3(0.16, 1.06, 0.42)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(tp, "global_position", hasan.global_transform * Vector3(0.34, 0.98, 0.05), 0.25)
+	tw.tween_property(tp, "global_position", on, 0.3)
+	await tw.finished
+	tp.rotation.y = hasan.rotation.y
+	Stage.grip_hold(hasan, tp, [Vector3(-0.21, 0.0, -0.03), Vector3(0.21, 0.0, -0.03)])
+	Stage.oyuncu_don(player, tp.global_position + Vector3(0.1, 0.2, 0), 0.5)
+	await _bekle(0.3)
+	var esya: Array[Node3D] = []
+	var idler: Array = ["phone"]
+	for id: String in GameState.bag:
+		if id != "phone" and idler.size() < 4:
+			idler.append(id)
+	for k in idler.size():
+		var m := Handover.item_model(str(idler[k]))
+		add_child(m)
+		m.global_transform = Transform3D(player.global_basis.scaled(m.scale), player.camera.global_transform * Vector3(0.18, -0.42, -0.4))
+		player.hand_gesture("reach")
+		var a := TAU * k / idler.size() + 0.7
+		var hedef := tp.global_transform * Vector3(cos(a) * 0.11, 0.0, sin(a) * 0.11)
+		var et := create_tween().set_trans(Tween.TRANS_SINE)
+		et.tween_property(m, "global_position", hedef + Vector3(0, 0.12, 0), 0.32)
+		et.parallel().tween_property(m, "rotation:x", -PI * 0.5 if idler[k] == "phone" else 0.0, 0.32)
+		et.tween_property(m, "global_position", hedef + Vector3(0, _alt(m, idler[k] == "phone"), 0), 0.14)
+		Audio.sfx("cloth", -16.0, 1.3)
+		esya.append(m)
+		await _bekle(0.55)
+	# Hüseyin eğilip bakar; telefonun ekranı parlar, irkilir
+	huseyin.look_target = esya[0]
+	hasan.look_target = esya[0]
+	Stage.reach(huseyin, esya[0].global_position + Vector3(0, 0.05, 0), 0.5)
+	await _bekle(0.75)
+	Audio.sfx("radio_static", -20.0, 1.6)
+	var isik := OmniLight3D.new()
+	isik.light_color = Color("bcd8ff")
+	isik.light_energy = 0.9
+	isik.omni_range = 1.1
+	esya[0].add_child(isik)
+	isik.global_position = esya[0].global_position + Vector3(0, 0.16, 0)
+	huseyin.emote("surprise")
+	await _bekle(1.3)
+	isik.queue_free()
+	huseyin.emote("shrug")
+	await _bekle(0.8)
+	player.hand_gesture("reach")
+	for m in esya:      # hepsi cebe döner
+		var et := create_tween().set_trans(Tween.TRANS_SINE)
+		et.tween_property(m, "global_position", player.camera.global_transform * Vector3(0.15, -0.5, -0.3), 0.4)
+		et.tween_callback(m.queue_free)
+		await _bekle(0.12)
+	await _bekle(0.4)
+	Stage.grip_release(hasan)
+	var gt := create_tween().set_trans(Tween.TRANS_SINE)      # tepsi geldiği gibi arkasına
+	gt.tween_property(tp, "global_position", hasan.global_transform * Vector3(0.34, 0.98, 0.05), 0.25)
+	gt.tween_property(tp, "global_position", hasan.global_transform * Vector3(-0.1, 1.0, -0.28), 0.25)
+	await gt.finished
+	tp.queue_free()
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
+	_yuru(huseyin, [HUSEYIN_EV + Vector3(0, 0, 0.35)], 1.9)
+	await _yuru(hasan, [HASAN_EV + Vector3(0, 0, 0.35)], 1.9)
+	for g: Soldier in [hasan, huseyin]:
+		Stage.face(g, g.global_position + Vector3(0, 0, 3))
+
+
+## Eşyanın tepsiye oturması için kökünün tepsi yüzünden yüksekliği (yatik: x çevresinde −90° döndü)
+func _alt(m: Node3D, yatik: bool) -> float:
+	var y0 := INF
+	for n: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		if not n.visible:
+			continue
+		var kb := (m.global_transform.affine_inverse() * n.global_transform) * n.get_aabb()
+		y0 = minf(y0, -kb.end.z if yatik else kb.position.y)
+	return 0.008 if y0 == INF else 0.008 - y0 * m.scale.y
 
 
 ## Huzura gidecek çorba tepsisi mutfağın önündeki fıçının üstünde bekler
