@@ -12,6 +12,7 @@ extends Node3D
 ##   var g := Gunner.spawn(sahne, konum, player, hud)   ·   g.stop()   ·   var d: Duelist = await g.draw_sword()
 ## Otomatik testte bot uyarı gelince yana adım atar (=lose varyantlarında atmaz).
 
+const G := preload("res://scripts/ui/gosterge.gd")
 const WAIT_MIN := 7.0
 const WAIT_MAX := 11.0
 const DODGE_DIST := 1.6
@@ -150,7 +151,9 @@ func _build_gun() -> void:
 	add_child(_floor_sword)
 	_floor_sword.position = Vector3(-0.5, 0.03, 0.25)
 	_floor_sword.rotation_degrees = Vector3(90, 35, 0)
-	Blades.spathion(_floor_sword)
+	var yer_kilic := Blades.spathion(_floor_sword)
+	if GModel.acik():      # yerdeki kılıç da gerçek model (kutu değil), yassı yatar
+		EsyaModel.degistir(yer_kilic, "silah/silah_spathion", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
 
 
 func _face(p: Vector3) -> void:
@@ -543,8 +546,7 @@ class _Warn extends Control:
 		if gunner.player.ladder != null:
 			key = "UI_GUNNER_WARN_LADDER"
 		var yazi := GameState.pad_text(tr(key))        # kolda "(A + L◀▶)"
-		draw_string_outline(font, tp, yazi, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 8, Color(0, 0, 0, 0.75 * pulse))
-		draw_string(font, tp, yazi, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1.0, 0.35, 0.2, 1.0))
+		G.yazi_zemin(self, font, tp, yazi, fs, Color(1.0, 0.5, 0.34).lerp(Color(1.0, 0.72, 0.55), pulse - 0.2), w)
 		var p := gunner._muzzle()
 		var local := cam.global_transform.basis.inverse() * (p - cam.global_position)
 		if local.z < 0.0:

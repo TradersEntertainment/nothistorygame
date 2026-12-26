@@ -217,7 +217,19 @@ func _cek(ad: String, c: Vector3, b: Vector3, fov: float, ch: Node, bilgi := {})
 	print("KAPAK %s %s,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%.0f p=%.1f" % [_b, ad, c.x, c.y, c.z, b.x, b.y, b.z, fov, float(bilgi.get("p", 0.0))])
 
 
+var _sen
+
+
 func _kos(kod: String, ch: Node, pl: Node) -> void:
+	if kod.ends_with(".gd"):      # senaryo dosyası: kos(ch, pl)
+		var d := GDScript.new()
+		d.source_code = FileAccess.get_file_as_string(kod)
+		if d.reload() == OK:
+			_sen = d.new()      # tutulmazsa RefCounted senaryo ilk await'te siliniyor, sessizce hiçbir şey yapmıyordu
+			_sen.kos(ch, pl)
+		else:
+			print("KAPAK KOD HATASI ", kod)
+		return
 	var g := GDScript.new()
 	g.source_code = "extends RefCounted\nstatic func k(ch, pl):\n\t" + kod.replace("|", "\n\t") + "\n"
 	if g.reload() == OK:

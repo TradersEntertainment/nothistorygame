@@ -1120,6 +1120,40 @@ func _build_sword() -> void:
 ## gizlediği için ayrı bir kamera çocuğu olamaz). Yumruk saplı tutuşla (remote; GRIPS_MODEL) kabzayı sarar, başparmak
 ## balçağa doğru. Kalkan eli: kalan (rapor).
 var _kilic_el: HandRig
+## Oyuncunun elindeki silahlar. Yeni silah (tüfek, süngü…) eklemek: buraya bir satır + hand_rig.gd GRIPS_MODEL'e arac/tutus_uydur.py'nin
+## yazdığı tutuş satırı. model/e: modelin yolu ve eksenleri; ikiz_e: oyuncunun dışarıdan görünen gövdesindeki eksenler; kabza: sapın
+## tutulan boyu (silah düğümünün Y'si, m); tut: HandRig tutuşu; kay: elin sap boyunca yeri
+const SILAH_EL := {
+	"kilij": {"model": "silah/silah_kilic", "e": [Vector3(0, 1, 0), Vector3(0, 0, -1)], "ikiz_e": [Vector3(-1, 0, 0), Vector3(0, 0, -1)],
+		"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04},
+	"spathion": {"model": "silah/silah_spathion", "e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "ikiz_e": [Vector3(0, 1, 0), Vector3(0, 0, 1)],
+		"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04},
+}
+const KAY_ESKI := -0.02      # tutuşu uydurulmamış kol (kumanda tutuşu)
+
+
+static func silah_el(ad: String) -> Dictionary:
+	return SILAH_EL.get(ad, SILAH_EL["spathion"])
+
+
+## Model yordamsal kılıcın KUTUSUNA ortalanır; kıvrık kılıçta kutunun ortası kabza değildir (kabza elden 4,6 cm açıkta
+## duruyordu, el havayı tutuyordu). Kabzanın kendi ortası düğümün eksenine gelir.
+static func _kabza_ortala(dugum: Node3D, model: Node3D, kabza: Vector2) -> void:
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	var inv := dugum.global_transform.affine_inverse()
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := inv * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var q := xf * v
+				if q.y > kabza.x and q.y < kabza.y:
+					lo = lo.min(Vector2(q.x, q.z))
+					hi = hi.max(Vector2(q.x, q.z))
+	if lo.x < INF:
+		var o := (lo + hi) * 0.5
+		model.position -= Vector3(o.x, 0, o.y)
 
 
 func _model_kilic_el(yumruk: MeshInstance3D) -> void:
@@ -1128,17 +1162,21 @@ func _model_kilic_el(yumruk: MeshInstance3D) -> void:
 	var ad: String = player._kol_adi()
 	if ad == "":
 		return
+	var silah := silah_el(blade)
 	if not wooden:
-		var m := "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion"
-		var e: Array = [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]
-		EsyaModel.degistir(sword, m, {"e": e, "golge": false})
+		var km := EsyaModel.degistir(sword, silah.model, {"e": silah.e, "golge": false})
+		if km != null and not OS.has_environment("GDERI_YUMRUK0"):
+			_kabza_ortala(sword, km, silah.kabza)
 	var r := HandRig.new()
 	r.kol = ad
 	sword_pivot.add_child(r)
 	if not r.model_mi():
 		r.queue_free()
 		return
-	r.pose("remote")
+	# Kumanda tutuşunda parmaklar kabzaya değmiyor, el yarı açık duruyordu: kabzaya uydurulmuş yumruk (GDERI_YUMRUK0=1: eskisi)
+	var yumruk_mu := (HandRig.GRIPS_MODEL.get(HandRig.EL_KOLU.get(ad, ad), {}) as Dictionary).has(silah.tut) and not OS.has_environment("GDERI_YUMRUK0")
+	r.pose(silah.tut if yumruk_mu else "remote")
+	r.set_meta("sap_kay", silah.kay if yumruk_mu else KAY_ESKI)
 	r.name = "KilicEl"
 	_kilic_el = r
 	yumruk.visible = false
@@ -1166,7 +1204,7 @@ static func kilic_kolu(el: HandRig, pivot: Node3D, cam: Camera3D) -> void:
 	var yon_cam := (SAG_OMUZ - bilek).normalized()
 	var pb := pivot.global_transform.basis
 	var yon := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
-	el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, -0.02, 0), 1.0 / 0.62)
+	el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, el.get_meta("sap_kay", KAY_ESKI), 0), 1.0 / 0.62)
 
 
 ## Kalkan (sahibi: "sol eldeki kalkan çok kötü"): model açıkken prosedürel kırmızı/yeşil diskin yerine gerçek kalkan
@@ -1514,9 +1552,9 @@ func _draw() -> void:
 	if _msg_t > 0.0:
 		# Yazı küçükten zıplayarak gelir, sönerken hafifçe yükselir
 		var zip := clampf((0.9 - _msg_t) / 0.1, 0.0, 1.0)
-		G.yazi(self, font, c + Vector2(-260, 146.0 - orta_kay - 10.0 * clampf(1.0 - _msg_t * 2.0, 0.0, 1.0)), _msg, int(lerpf(34.0, 27.0, zip)), Color(_msg_col, clampf(_msg_t * 2.0, 0.0, 1.0)), 520.0)
+		G.yazi_zemin(self, font, c + Vector2(-260, 146.0 - orta_kay - 10.0 * clampf(1.0 - _msg_t * 2.0, 0.0, 1.0)), _msg, int(lerpf(34.0, 27.0, zip)), Color(_msg_col, clampf(_msg_t * 2.0, 0.0, 1.0)), 520.0)
 	if _flash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_col, _flash * 0.18))
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_col, _flash * (0.18 if _flash_col != Color("ff3a2a") else 0.09)))      # hasarda kenar zaten kızarıyor (Fx.edge); orta yer görünür kalsın
 	if goster and not soz and _ipucu_a > 0.01:
 		_ipuclari(font, Vector2(40, vs.y - 122.0))
 
@@ -1985,8 +2023,10 @@ func _make_double() -> void:
 	# eşya modelleri kurulsun), sonra bekler. Kılıç ve kalkan da gerçek model (birinci şahıstakilerle aynı).
 	if GModel.acik():
 		if not wooden:
-			EsyaModel.degistir(sw, "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion",
-				{"e": [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
+			var ikiz_s := silah_el(blade)
+			var ikiz_k := EsyaModel.degistir(sw, ikiz_s.model, {"e": ikiz_s.ikiz_e})      # ağız öne (rakiplerdeki gibi)
+			if ikiz_k != null and not OS.has_environment("GDERI_YUMRUK0"):
+				_kabza_ortala(sw, ikiz_k, ikiz_s.kabza)
 		for c in sm.get_children():
 			if c is Node3D:
 				Kavrama.model_tak(c as Node3D, "shield_osm" if blade == "kilij" else "shield_biz")

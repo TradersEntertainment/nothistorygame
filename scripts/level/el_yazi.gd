@@ -109,7 +109,16 @@ static func yaz(parent: Node3D, text: String, pos: Vector3, en: float, boy: floa
 	for c in text:
 		gen += 0.36 if c == " " else float(_al(c)[0]) + 0.09
 	gen -= 0.09
-	var k := minf(boy, en / gen)
+	# Şapka ve çengel de levhaya sığar (OTAĞ'ın işareti tahtanın üstünde, boşlukta duruyordu): yazının bütün yüksekliği ortalanır
+	var alt := 0.0
+	var ust := 1.0
+	for c in text:
+		for v: Array in (_al(c)[1] if c != " " else []):
+			for i in range(2, v.size(), 2):
+				alt = minf(alt, float(v[i]))
+				ust = maxf(ust, float(v[i]))
+	var k := minf(minf(boy, en / gen), boy * 1.3 / (ust - alt))
+	var orta := (alt + ust) * 0.5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var x := -gen * k * 0.5
@@ -118,7 +127,7 @@ static func yaz(parent: Node3D, text: String, pos: Vector3, en: float, boy: floa
 			x += 0.36 * k
 			continue
 		var h := _al(c)
-		var xf := Transform2D(rn.randf_range(-0.03, 0.03), Vector2(x, (-0.5 + rn.randf_range(-0.025, 0.025)) * k)).scaled_local(Vector2(k, k * rn.randf_range(0.95, 1.04)))
+		var xf := Transform2D(rn.randf_range(-0.03, 0.03), Vector2(x, (-orta + rn.randf_range(-0.025, 0.025)) * k)).scaled_local(Vector2(k, k * rn.randf_range(0.95, 1.04)))
 		for v: Array in h[1]:
 			_vurus(st, xf, v, renk, rn, float(h[2]) if h.size() > 2 else EN)
 		x += (float(h[0]) + 0.09) * k
@@ -127,7 +136,7 @@ static func yaz(parent: Node3D, text: String, pos: Vector3, en: float, boy: floa
 		for s: float in [-1.0, 1.0]:
 			var v: Array = ["c"]
 			for i in 9:
-				v.append_array([lerpf(-g, g, i / 8.0), s * boy * 0.98 + rn.randf_range(-0.004, 0.004)])
+				v.append_array([lerpf(-g, g, i / 8.0), s * boy * 0.8 + rn.randf_range(-0.004, 0.004)])
 			_vurus(st, Transform2D.IDENTITY, v, cizgi, rn, 0.02)
 	var mi := MeshInstance3D.new()
 	mi.name = "ElYazisi"

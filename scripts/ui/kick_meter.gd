@@ -50,4 +50,4 @@ func _draw() -> void:
 	if label_text != "":
 		# Kolda tekme RT'dir ("F / SOL TIK" yazıp duruyordu)
 		var yz := label_text.replace("F / SOL TIK", "RT").replace("F / LEFT CLICK", "RT") if GameState.pad else label_text
-		G.yazi(self, font, Vector2(-60, 18), GameState.pad_text(yz), 22, G.ALTIN, w + 120.0)
+		G.yazi_zemin(self, font, Vector2(-60, 18), GameState.pad_text(yz), 22, G.ALTIN, w + 120.0)

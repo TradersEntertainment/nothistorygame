@@ -81,7 +81,7 @@ func _draw() -> void:
 		G.tus(self, font, Vector2(-24, bar.get_center().y), kl, clampf(v * 1.6 - 0.35, 0.0, 1.0))
 		G.tus(self, font, Vector2(w + 24, bar.get_center().y), kr, clampf(-v * 1.6 - 0.35, 0.0, 1.0))
 	if label_text != "":
-		G.yazi(self, font, Vector2(-80, 18), GameState.pad_text(label_text), 20, G.ALTIN, w + 160.0)       # kolda tuş adları kol düğmesiyle
+		G.yazi_zemin(self, font, Vector2(-80, 18), GameState.pad_text(label_text), 20, G.ALTIN, w + 160.0)       # kolda tuş adları kol düğmesiyle
 
 
 ## Ekranın alt ortasına, konuşma kutusunun üstüne yerleşir (çapa + kenar boşlukları; `position` ile verilince çapaya
