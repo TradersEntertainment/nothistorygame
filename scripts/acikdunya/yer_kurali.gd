@@ -14,6 +14,7 @@ extends Trespass
 ## ops: bolgeler, saat (func -> 0..24), donem ("once"|"kusatma"|"fetih"), taraf ("O"|"B"|""), cerceve (Transform3D yerel → bölge
 ##   koordinatı), cadir ({sahip: Vector3} yerel), kalabalik (func(p) -> int), sessiz (true: nöbetçi konuşmaz)
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal kademe_degisti(eski: int, yeni: int, bolge: String)
 signal bolgeye_girdi(id: String)
 signal bolgeden_cikti(id: String)
@@ -433,7 +434,7 @@ func _cerceve_bak(dt: float) -> void:
 func _kisi_yenile() -> void:
 	var ctx := SideEvents.street_ctx(get_tree(), gece())
 	var donem := String(_ops.get("donem", {"pre": "once", "conq": "fetih"}.get(ctx["era"], "kusatma")))
-	var taraf: String = _ops["taraf"] if _ops.has("taraf") else (Siege.side() if GameState.flags.has("siege_side") else "")
+	var taraf: String = _ops["taraf"] if _ops.has("taraf") else (BolumSirasi.side() if GameState.flags.has("siege_side") else "")
 	var tolga := player.hand_style == "tolga"
 	var kilik := "sade"
 	if tolga and hud.tolga_wears_kaftan():

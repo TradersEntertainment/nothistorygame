@@ -9,6 +9,7 @@ extends RefCounted
 ## CityPlan anıtların tabanını (r ya da box) sokaktan ve evden boş bırakır. Bölümün oynanış alanına (keep) giren yapı
 ## kurulmaz.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const BRICK := Color("b46a4e")
 const BRICK2 := Color("a85c44")
 const WARM := Color("c88a64")
@@ -791,26 +792,26 @@ static func _furnish(d: Dressing, free: Callable, parent: Node3D, yeni_arkadius 
 ## fetih sonrası ana hikâye, testler: onlarda dünyanın varsayılanı değişmez).
 static func siege_index(n: Node) -> int:
 	var ch := CityLife.chapter_of(n)
-	return -1 if ch == "" else Siege.ORDER.find(ch.to_int())
+	return -1 if ch == "" else BolumSirasi.ORDER.find(ch.to_int())
 
 
 ## Osmanlı kadırgaları Haliç'te mi: kızaklarla 22 Nisan'da girdiler. Kuşatma sayfalarından 28 Nisan'dan (17) öncekiler
 ## (7–20 Nisan: 42, 36, 28, 41, 37, 29) ve 1452–Mart 1453 sayfaları onları görmez; kızak yolu da henüz yok.
 static func fleet_in_horn(n: Node) -> bool:
 	var i := siege_index(n)
-	return i < 0 or i >= Siege.ORDER.find(17)
+	return i < 0 or i >= BolumSirasi.ORDER.find(17)
 
 
 ## Ayasofya'nın kubbesinde haç: 1 Haziran (27, ilk cuma namazı) sayfasında yok; 29–31 Mayıs sayfaları değişmez.
 static func aya_cross(n: Node) -> bool:
 	var i := siege_index(n)
-	return i < 0 or i < Siege.ORDER.find(27)
+	return i < 0 or i < BolumSirasi.ORDER.find(27)
 
 
 ## Zincirin içindeki İtalyan gemileri 29 Mayıs öğleden sonra kaçtı: 30 Mayıs – 1 Haziran (31o) sayfasında yoklar. 27'de
 ## (1 Haziran, Galata) gemiler sahnenin konusu (kalkan gemilere bakılır): orada dokunulmaz.
 static func italian_ships(n: Node) -> bool:
-	return siege_index(n) != Siege.ORDER.find(31)
+	return siege_index(n) != BolumSirasi.ORDER.find(31)
 
 
 # ---------------------------------------------------------------- uzak siluet (skyline)

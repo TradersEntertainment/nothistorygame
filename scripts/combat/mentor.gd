@@ -7,6 +7,7 @@ extends Node
 ##   rakip sendeliyor ya da yerde, bitirici hazır ama basılmıyorsa → "bitir"
 ## Her çarpışmada her hatırlatma en çok bir kez (WaveRunner ve StoryDuel kurar; talim bölümlerinin Drill'i kurmaz).
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const BLOCKED_BEFORE_KICK := 3
 const FIN_WAIT := 1.4
 
@@ -37,11 +38,11 @@ static func attach(p_duel: Duel, p_hud: Hud) -> Mentor:
 
 ## Şu anki tarafta talimin hocası yanımızda mı: "hizir", "leon" ya da ""
 static func current() -> String:
-	if Siege.side() == "O":
-		if Siege.outcome(41) != "" and not bool(GameState.flags.get("hizir_fell", false)):
+	if BolumSirasi.side() == "O":
+		if BolumSirasi.outcome(41) != "" and not bool(GameState.flags.get("hizir_fell", false)):
 			return "hizir"
 	else:
-		if Siege.outcome(42) != "" and Siege.outcome(36) != "36.2":
+		if BolumSirasi.outcome(42) != "" and BolumSirasi.outcome(36) != "36.2":
 			return "leon"
 	return ""
 

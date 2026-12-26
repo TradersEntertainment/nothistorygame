@@ -1321,7 +1321,7 @@ func _animate_hands(delta: float, horiz: float) -> void:
 		hand.position = hand.position.lerp(pos, w)
 		# Dördeyle: eşyayı tuttuktan sonra Euler açısı başka koldan okunuyor (170/180/170), derece derece dönünce kol ekranın
 		# sol üstünden iniyordu (12, küp)
-		hand.quaternion = hand.quaternion.slerp(Quaternion.from_euler(rot * (PI / 180.0)), w)
+		_kol_don(hand, Quaternion.from_euler(rot * (PI / 180.0)), w)
 	_animate_free_hand(delta, spd)
 
 
@@ -1432,14 +1432,14 @@ func _sag_tik(delta: float) -> void:
 	if _sag_kip == "kavra":
 		var h := _sag_esya.transform * (SagTut.zincir(rig, g) * Transform3D(Basis.from_scale(Vector3.ONE * float(rig.tutus(g)["s"])), Vector3.ZERO).affine_inverse()).affine_inverse()
 		hand.position = hand.position.lerp(h.origin, w)
-		hand.quaternion = hand.quaternion.slerp(h.basis.get_rotation_quaternion(), w)
+		_kol_don(hand, h.basis.get_rotation_quaternion(), w)
 		return
 	var y: Array = SagTut.yer(rig.kol, _sag_esya, _sag_kip)
 	if y.is_empty():
 		return
 	var h2: Transform3D = y[0]
 	hand.position = hand.position.lerp(h2.origin, w)
-	hand.quaternion = hand.quaternion.slerp(h2.basis.get_rotation_quaternion(), w)
+	_kol_don(hand, h2.basis.get_rotation_quaternion(), w)
 	rig.palm.quaternion = rig.palm.quaternion.slerp(y[1], w)
 
 
@@ -1554,7 +1554,7 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 	var w := clampf(delta * (14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
 	free_hand.position = free_hand.position.lerp(pos, w)
 	if (free_hand.position - FREE_SHOULDER).length() > 0.01:
-		free_hand.quaternion = free_hand.quaternion.slerp(_sol_q(free_hand.position, roll, tilt, sap), w)
+		_kol_don(free_hand, _sol_q(free_hand.position, roll, tilt, sap), w)
 	_free_curl = lerpf(_free_curl, curl, w)
 	if free_rig.palm:
 		free_rig.curl(_free_curl)
@@ -1594,6 +1594,19 @@ func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3) -> void
 		h = r - _sag_q(h, r_eksen) * YUMRUK
 	hold_both(sol, h)
 	_sag_eksen = r_eksen      # hold_both sıfırlar (düz çağrıda eski avuç aşağı duruş)
+
+
+## Kol döner: ön kolun yönü en kısa yoldan, bileğin burgusu kendi ekseninde. İkisi tek slerp'te birleşince büyük burguda kol
+## havalanıyor, kolluğun içi huni gibi ekranı kaplıyordu (28o kazığı omza alırken)
+static func _kol_don(h: Node3D, q: Quaternion, w: float) -> void:
+	var c := h.quaternion
+	var d0 := (c * Vector3.FORWARD).normalized()
+	var d1 := (q * Vector3.FORWARD).normalized()
+	if d0.dot(d1) < -0.99 or w >= 1.0:
+		h.quaternion = q
+		return
+	var y := d0.slerp(d1, w).normalized()
+	h.quaternion = (Quaternion(d0, y) * c).slerp(Quaternion(d1, y) * q, w).normalized()
 
 
 ## _sol_q'nun sağ el aynası (başparmak yerelde -X'te)
@@ -1896,7 +1909,7 @@ func _auto_hold() -> void:
 	if hand_style != "tolga" or _remote_model == null or not _hand_shown or hands_free or held != 0 or remote_out():
 		return
 	var sc := _scene_key()
-	if sc in Items.EMPTY_HAND and str(GameState.flags.get("held_item_scene", "")) != sc:
+	if Items.el_bos(sc, get_tree().current_scene) and str(GameState.flags.get("held_item_scene", "")) != sc:
 		if GameState.autotest and _held_log != sc:
 			_held_log = sc
 			print("HELDDEFAULT scene=%s item=bos" % sc)
@@ -1925,7 +1938,7 @@ func default_item() -> int:
 		var i := GameState.bag.find(want)
 		if i >= 0:
 			return i
-	for id: String in Items.CHAPTER_HOLD.get(sc, []):
+	for id: String in Items.bolum_eli(sc, get_tree().current_scene if is_inside_tree() else null):
 		var j := GameState.bag.find(id)
 		if j >= 0:
 			return j
@@ -4364,6 +4377,6 @@ func _hold_both_tick(delta: float) -> void:
 	var aim := hand.position - Vector3(0.2, -0.45, 0.12)        # sağ omuz (FREE_SHOULDER'ın aynası)
 	if aim.length() > 0.01:
 		var q := _sag_q(hand.position, _sag_eksen) if not _avuc_ust else Quaternion(Basis.looking_at(aim.normalized(), Vector3.UP)) * AVUC_SAG
-		hand.quaternion = hand.quaternion.slerp(q, w)
+		_kol_don(hand, q, w)
 	if rig and rig.palm:
 		rig.curl(-85.0 if not _avuc_ust else -22.0)

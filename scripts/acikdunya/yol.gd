@@ -9,6 +9,7 @@ extends Node
 ## var olan "sonraki" kaydı kullanılır, yanına "yol" parçası eklenir (durum). Ses üretmez.
 ## DENEME: YOL.zorla = 1 (aç) / 0 (kapat) / -1 (kural), TABLO.deneme([satır]); komut satırında --yol açar, --yol=0 kapatır.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 enum Evre { YOK, M_SERBEST, ORTU, N_YOLU }
 
 signal serbest(m: Node)
@@ -124,7 +125,7 @@ static func satir_var(m_yol: String, sonuc: String) -> bool:
 	if TABLO.bul(m_yol, sonuc).is_empty():
 		return false
 	var no := m_yol.get_file().get_basename().trim_prefix("chapter").to_int()
-	return not no in Siege.ORDER or not TABLO.bul(m_yol, sonuc, Siege.next_peek(no)).is_empty()
+	return not no in BolumSirasi.ORDER or not TABLO.bul(m_yol, sonuc, BolumSirasi.next_peek(no)).is_empty()
 
 
 ## Bu sahnede yazılmış sonuç ("" : daha yazılmadı)
@@ -196,11 +197,11 @@ static func sema_sakla(chart: Flowchart) -> bool:
 	var sc := tree.current_scene
 	if sc == null or not satir_var(sc.scene_file_path, _sonuc(sc.scene_file_path)):
 		return false
-	var sira := Siege.recap(sc.scene_file_path, "NEXT")
+	var sira := BolumSirasi.recap(sc.scene_file_path, "NEXT")
 	_sema = {"no": _no(_ad(sc.scene_file_path)), "nodes": chart.nodes.duplicate(true), "edges": chart.edges.duplicate(true), "taken": chart.taken.duplicate(),
-		"seen": chart.seen.duplicate(), "title_text": Siege.fill_number(chart.title_text), "strip": chart.strip, "sirada": sira,
+		"seen": chart.seen.duplicate(), "title_text": BolumSirasi.fill_number(chart.title_text), "strip": chart.strip, "sirada": sira,
 		"footer_lines": chart.footer_lines.filter(func(l: String) -> bool: return l != GameState.tr_pad("UI_FLOW_CONTINUE")).map(
-			func(l: String) -> String: return Siege.fill_number(l))}
+			func(l: String) -> String: return BolumSirasi.fill_number(l))}
 	chart.queue_free()
 	return true
 
@@ -510,7 +511,7 @@ func _m_basla(sahne: Node, s: Dictionary) -> bool:
 	_evre = Evre.M_SERBEST
 	_t = 0.0
 	if kart:
-		Siege.kose_karti(hud, 0, _sonuc_yazi())      # dosya sayfası olmayan bölüm: yalnız sonuç ve sıradaki
+		BolumSirasi.kose_karti(hud, 0, _sonuc_yazi())      # dosya sayfası olmayan bölüm: yalnız sonuç ve sıradaki
 	_uyut(sahne)
 	_hud.set_cinematic(false)
 	_hud.clear_transient()
@@ -1026,7 +1027,7 @@ func _baslik(hud: Hud, satirlar: Array, ozet: bool) -> void:
 	kok.add_child(v)
 	for i in satirlar.size():
 		var spec: Array = satirlar[i]
-		var l := hud._label(Siege.fill_number(String(spec[0])), int(spec[1]), spec[2] if spec.size() > 2 else Color.WHITE)
+		var l := hud._label(BolumSirasi.fill_number(String(spec[0])), int(spec[1]), spec[2] if spec.size() > 2 else Color.WHITE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = vs.x * 0.86
@@ -1035,7 +1036,7 @@ func _baslik(hud: Hud, satirlar: Array, ozet: bool) -> void:
 		hud._outline(l, 6)
 		v.add_child(l)
 	# Kayıttan dönen oyuncu önceki bölümü yeni bitirmedi: karttaki kısa özet burada da durur
-	var once := Siege.recap(_ad_yol(hud), "PREV") if ozet else ""
+	var once := BolumSirasi.recap(_ad_yol(hud), "PREV") if ozet else ""
 	if once != "":
 		var rl := hud._label(tr("UI_RECAP_PREV_HEAD") + " " + once, 19, Color(1, 1, 1, 0.85))
 		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

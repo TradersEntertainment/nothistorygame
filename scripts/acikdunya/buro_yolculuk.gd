@@ -6,6 +6,7 @@ extends CanvasLayer
 ## GameState.change_scene kullanılır: kayıt, anket ve şema kuralları değişmez. class_name yok.
 ## Sinyal: kapandi (kanatlar kapandı, sahne değişiyor) · bitti
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal kapandi
 signal bitti
 
@@ -121,13 +122,13 @@ func _yazilar() -> void:
 	var a := String(ek.get("kalkis", ""))
 	var b := String(ek.get("varis", ""))
 	if a == "":
-		a = Siege.jump_from_label()
+		a = BolumSirasi.jump_from_label()
 	if a == "":
 		a = String(ek.get("yil", "1453"))
-	if b == "" and hedef == Siege.PROLOGUE and not GameState.flags.get("siege_bureau_done", false):
+	if b == "" and hedef == BolumSirasi.PROLOGUE and not GameState.flags.get("siege_bureau_done", false):
 		b = TranslationServer.translate("UI_JUMP_BUREAU")
 	if b == "" and hedef != "":
-		b = Siege.jump_label(hedef)
+		b = BolumSirasi.jump_label(hedef)
 	if b == "":
 		b = "1453"
 	_yazi = [a, b]
@@ -218,7 +219,7 @@ func _degistir() -> void:
 		GameState._loader = p
 	GameState.change_scene(hedef, true)
 	# Kuşatma sayfası değilse (ana hikâye) atlayışın yazısı yoktur: aynı girdap kapının yazılarıyla oynasın. Büro önsözü kendi girdabını oynatır
-	if GameState.changing and GameState.pending_jump.is_empty() and hedef != Siege.PROLOGUE:
+	if GameState.changing and GameState.pending_jump.is_empty() and hedef != BolumSirasi.PROLOGUE:
 		GameState.pending_jump = {"from": _yazi[0], "to": _yazi[1], "caption": _not()}
 		_kendi = true
 

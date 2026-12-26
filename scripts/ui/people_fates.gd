@@ -5,6 +5,7 @@ class_name PeopleFates
 ## gerçekten söylenen ya da görülen bir şeydir: bayraklardan, bölüm sonuçlarından ve eşya defterinden okunur. Eşyanın
 ## kendi izi Eşyaların Akıbeti'ndedir; buradaki izler kişinin izidir.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 ## Bir kâğıda sığan kişi sayısı (fazlası ikinci kâğıda geçer)
 const PER_PAGE := 6
 
@@ -14,7 +15,7 @@ const PER_PAGE := 6
 static func people() -> Array:
 	var f := GameState.flags
 	var o := GameState.chapter_outcomes
-	var byz := Siege.side() == "B"
+	var byz := BolumSirasi.side() == "B"
 	var out: Array = []
 
 	# Hasan ile Hüseyin (4a'nın nöbetçileri). Osmanlı tarafında 18'de fıçıları tutarlar, 22o'da Hüseyin kuleden usta indirir.
@@ -47,11 +48,11 @@ static func people() -> Array:
 	elif o10 == "10Z.2":
 		kd.append("PF_KADRI_FIRE")
 	if not byz:
-		if o.has(17) and Siege.kadri_ally():
+		if o.has(17) and BolumSirasi.kadri_ally():
 			kd.append("PF_KADRI_BUCKETS")
 		if o.has(24) and not menu.is_empty():
 			kd.append("PF_KADRI_SOUP_AGAIN" if o10 == "10Z.2" else "PF_KADRI_SOUP")
-		if o.has(26) and Siege.kadri_ally():
+		if o.has(26) and BolumSirasi.kadri_ally():
 			kd.append("PF_KADRI_WATER")
 	_add(out, "PF_KADRI", kd, "PF26_KADRI_FIRE" if o10 == "10Z.2" else "PF26_KADRI")
 

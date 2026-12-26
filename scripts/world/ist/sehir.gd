@@ -1588,7 +1588,7 @@ static func kapilar_kapali() -> bool:
 	var b := IstBaglama.sahne_bolumu()
 	if b in ["38o", "39o", "31o", "27"]:
 		return false
-	var v: Array = (preload("res://scripts/acikdunya/gok_takvimi.gd").BOLUM as Dictionary).get(b, [])
+	var v: Array = preload("res://scripts/acikdunya/gok_takvimi.gd").satir(b)
 	if v.is_empty():
 		return false
 	var t := float(v[1]) * 100.0 + float(v[0]) + float(v[2]) / 24.0

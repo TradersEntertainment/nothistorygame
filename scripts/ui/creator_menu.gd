@@ -8,6 +8,7 @@ extends Control
 ## Eskiden kuşatma iç numaralarıyla (33, 34, 35, 28, 37, 29, 17…) ve ana hikâyeden önce diziliyordu, Bölüm 0 yoktu.
 ## Seçim picked(scene_path, setup) ile bildirilir; Esc / B: "" (geri).
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal picked(scene: String, setup: Dictionary)
 
 ## Ana hikâye: [sahne, iç numara, rozet]
@@ -118,29 +119,29 @@ func _ready() -> void:
 	for e: Array in ACT2:
 		_story_card(g, e, C_ACT2, "act2")
 	for sd: String in ["B", "O"]:
-		var list := Siege.chapters(sd)
+		var list := BolumSirasi.chapters(sd)
 		var c := C_BYZ if sd == "B" else C_OTT
-		var sub := tr("UI_DEV_RANGE") % [str(Siege.NUMBER_BASE + 1), str(Siege.NUMBER_BASE + list.size())] + "  ·  " + \
-			tr("UI_DEV_PAGES") % list.size() + "  ·  " + Siege.sayfa_yazi("SIEGE_DATE", list[0], sd).split(",")[0] + " – " + \
-			Siege.sayfa_yazi("SIEGE_DATE", list[-1], sd).split(",")[0]
+		var sub := tr("UI_DEV_RANGE") % [str(BolumSirasi.NUMBER_BASE + 1), str(BolumSirasi.NUMBER_BASE + list.size())] + "  ·  " + \
+			tr("UI_DEV_PAGES") % list.size() + "  ·  " + BolumSirasi.sayfa_yazi("SIEGE_DATE", list[0], sd).split(",")[0] + " – " + \
+			BolumSirasi.sayfa_yazi("SIEGE_DATE", list[-1], sd).split(",")[0]
 		g = _section("siege_" + sd, tr("UI_DEV_SIEGE_" + sd), sub, c)
 		if sd == "B":
-			_card(g, {"scene": Siege.PROLOGUE, "setup": {"siege": "", "bureau": true}, "no": "§", "title": tr("UI_DEV_BUREAU_T"),
+			_card(g, {"scene": BolumSirasi.PROLOGUE, "setup": {"siege": "", "bureau": true}, "no": "§", "title": tr("UI_DEV_BUREAU_T"),
 				"sub": tr("UI_DEV_BUREAU_SUB"), "date": "", "cover": "res://assets/art/covers/ch17.jpg", "color": c,
 				"section": "siege_B"})
 			# Ara bölüm (v0.99.6): Büro'nun kalibrasyon atlaması arızalanır, Edirne Sarayı 1444. Büro'dan kalibrasyona atlar.
-			_card(g, {"scene": Siege.PROLOGUE, "setup": {"siege": "", "bureau": true, "jump": "edirne"}, "no": "§",
+			_card(g, {"scene": BolumSirasi.PROLOGUE, "setup": {"siege": "", "bureau": true, "jump": "edirne"}, "no": "§",
 				"title": tr("UI_DEV_EDIRNE_T"), "sub": tr("UI_DEV_EDIRNE_SUB"), "date": tr("UI_DEV_EDIRNE_DATE"),
 				"cover": "res://assets/art/covers/ch17e.jpg", "color": c, "section": "siege_B"})
 		for ch: int in list:
 			_siege_card(g, ch, sd, c)
-	var nb := Siege.chapters("B").size()
-	var no := Siege.chapters("O").size()
-	g = _section("finale", tr("UI_DEV_FINALE"), tr("UI_DEV_FINALE_SUB") % [Siege.NUMBER_BASE + nb + 1, Siege.NUMBER_BASE + nb + 3,
-		Siege.NUMBER_BASE + no + 1, Siege.NUMBER_BASE + no + 3], C_FIN)
+	var nb := BolumSirasi.chapters("B").size()
+	var no := BolumSirasi.chapters("O").size()
+	g = _section("finale", tr("UI_DEV_FINALE"), tr("UI_DEV_FINALE_SUB") % [BolumSirasi.NUMBER_BASE + nb + 1, BolumSirasi.NUMBER_BASE + nb + 3,
+		BolumSirasi.NUMBER_BASE + no + 1, BolumSirasi.NUMBER_BASE + no + 3], C_FIN)
 	for e: Array in FINALE:
 		var n: int = e[1]
-		var badge := "G" if n == 16 else "%d·%d" % [Siege.number_of(n, "B"), Siege.number_of(n, "O")]
+		var badge := "G" if n == 16 else "%d·%d" % [BolumSirasi.number_of(n, "B"), BolumSirasi.number_of(n, "O")]
 		_story_card(g, [e[0], n, badge], C_FIN, "finale")
 	g = _section("arena", tr("UI_MENU_ARENA"), tr("UI_DEV_ARENA_SUB"), C_ARENA)
 	for sd: String in ["B", "O"]:
@@ -342,7 +343,7 @@ func _story_card(grid: HFlowContainer, e: Array, color: Color, section: String) 
 
 
 func _siege_card(grid: HFlowContainer, ch: int, side: String, color: Color) -> void:
-	var scene := Siege.scene_path(ch, side)
+	var scene := BolumSirasi.scene_path(ch, side)
 	if not ResourceLoader.exists(scene):
 		return
 	var base := scene.get_file().get_basename()
@@ -351,8 +352,8 @@ func _siege_card(grid: HFlowContainer, ch: int, side: String, color: Color) -> v
 	var sub := _place_of(base, ch)
 	if sub == "":
 		sub = String(t[1])
-	_card(grid, {"scene": scene, "setup": {"siege": side}, "no": str(Siege.number_of(ch, side)), "title": t[0],
-		"sub": sub, "date": Siege.sayfa_yazi("SIEGE_DATE", ch, side), "cover": _cover_for(base), "color": color, "section": "siege_" + side})
+	_card(grid, {"scene": scene, "setup": {"siege": side}, "no": str(BolumSirasi.number_of(ch, side)), "title": t[0],
+		"sub": sub, "date": BolumSirasi.sayfa_yazi("SIEGE_DATE", ch, side), "cover": _cover_for(base), "color": color, "section": "siege_" + side})
 
 
 ## Bölümün yeri: açılış kartının alt satırının ortası (tarih · YER · saat)
@@ -382,7 +383,7 @@ func _title_of(keys: Array) -> Array:
 		if i > 0 and t.ends_with(")"):
 			paren = t.substr(i + 2, t.length() - i - 3)
 			t = t.substr(0, i)
-			paren = paren.substr(0, 1) + Siege.lower(paren.substr(1)) if paren == paren.to_upper() else paren
+			paren = paren.substr(0, 1) + BolumSirasi.lower(paren.substr(1)) if paren == paren.to_upper() else paren
 		return [t, paren]
 	return ["?", ""]
 

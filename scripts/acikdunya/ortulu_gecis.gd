@@ -440,7 +440,7 @@ func _eldeki_tasi() -> void:
 	var hedef := yol.get_file().get_basename()
 	var tasindi := str(GameState.flags.get("acik_elde", ""))
 	GameState.flags.erase("acik_elde")
-	if _pl.hand_style != "tolga" or hedef in Items.EMPTY_HAND:
+	if _pl.hand_style != "tolga" or Items.el_bos(hedef):
 		return
 	if _pl.hands_free:
 		_bos_el = true

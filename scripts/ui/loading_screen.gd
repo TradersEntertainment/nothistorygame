@@ -6,6 +6,7 @@ extends CanvasLayer
 ##   açılışta değişen bir "tarihten" bilgisi ya da oyun ipucu (UI_LOADTIP_*).
 ## Eskiden düz siyah ekranda "Yükleniyor." yazıyordu (v0.99.13); oyun takıldı sanılıyordu.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const TIPS := 14
 const GOLD := Color("d9b45a")
 
@@ -36,7 +37,7 @@ func _init(path: String) -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	# Kapak: tam ekranı doldurur (kırparak), karartılır; _process'te yavaşça yakınlaşır
-	var key: String = Hud.COVERS.get(path.get_file().get_basename(), "")
+	var key := Hud.kapak_adi(path)
 	var cp := "res://assets/art/covers/%s.jpg" % key
 	if key != "" and ResourceLoader.exists(cp):
 		_cover = TextureRect.new()
@@ -510,7 +511,7 @@ static func _title(path: String) -> String:
 	for key: String in ["UI_CH%s_TITLE" % k, "UI_CH%sA_TITLE" % k]:
 		var t := String(TranslationServer.translate(key))
 		if t != key:
-			return Siege.fill_number(t, path).replace("  ", " ")
+			return BolumSirasi.fill_number(t, path).replace("  ", " ")
 	return ""
 
 

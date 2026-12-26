@@ -13,6 +13,7 @@ extends Control
 ## Ayar: {max_dist: menzil m, cone_deg: nişan konisi, yakin: 8 m'de yakınlaştırma, hepsi: [başı vizörde olması gerekenler],
 ## kare_adi: kartın yazısı} · bekle(sn): en çok bu kadar oyun saniyesi bekler (menüde durur; boşsa çekilene dek)
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal taken(path: String)
 signal shutter
 
@@ -485,7 +486,7 @@ func _draw() -> void:
 	if _far:
 		label = tr("UI_CAM_DUMAN" if _duman else "UI_CAM_KAPALI") if _kapali else tr("UI_CAM_FAR") % int(_dist)
 	elif who != "siege_test":
-		label = "%s %d/%d" % [tr("UI_CAM_FRAME"), mini(Siege.page_count() + 1, Siege.page_total()), Siege.page_total()]
+		label = "%s %d/%d" % [tr("UI_CAM_FRAME"), mini(BolumSirasi.page_count() + 1, BolumSirasi.page_total()), BolumSirasi.page_total()]
 	var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	draw_rect(Rect2(Vector2(r.end.x - lw - 26, r.end.y - 34), Vector2(lw + 16, 24)), back)
 	draw_string(font, Vector2(r.end.x - lw - 18, r.end.y - 16), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)

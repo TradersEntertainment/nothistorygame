@@ -57,7 +57,7 @@ static func kusatma_mi(bolum: String, bolge := "") -> bool:
 	var tk := load(TAKVIM) as GDScript
 	if tk == null:
 		return false
-	var v: Array = (tk.get_script_constant_map().get("BOLUM", {}) as Dictionary).get(bolum, [])
+	var v: Array = tk.call("satir", bolum)
 	if v.is_empty():
 		return false
 	var t := float(v[1]) * 100.0 + float(v[0]) + float(v[2]) / 24.0

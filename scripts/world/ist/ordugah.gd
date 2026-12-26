@@ -40,7 +40,7 @@ static func _bolum_gunu() -> int:
 	for i in range(t.root.get_child_count() - 1, -1, -1):
 		var f := t.root.get_child(i).scene_file_path
 		if f.begins_with("res://scenes/chapter"):
-			var v: Array = load("res://scripts/acikdunya/gok_takvimi.gd").BOLUM.get(f.get_file().get_basename().trim_prefix("chapter"), [])
+			var v: Array = load("res://scripts/acikdunya/gok_takvimi.gd").satir(f.get_file().get_basename().trim_prefix("chapter"))
 			return int(v[1]) * 100 + int(v[0]) if v.size() >= 2 else 0
 	return 0
 

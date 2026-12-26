@@ -69,12 +69,19 @@ static func tarih_yazi(j: int) -> String:
 	return "%d %s %d" % [t[0], AY_AD[t[1]], t[2]]
 
 
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+
+
+## Bölümün [gün, ay, saat] satırı; bilinmiyorsa []. Önce bölümün kendi bilgisi (veri/bolum_bilgisi.gd "gun", "gun_son"), sonra BOLUM ve SON
+static func satir(b: String, son := false) -> Array:
+	var v: Array = BolumBilgisi.yoldan("chapter" + b, "gun", BOLUM.get(b, []))
+	return BolumBilgisi.yoldan("chapter" + b, "gun_son", SON.get(b, v)) if son and not v.is_empty() else v
+
+
 ## Bölümün [takvim günü, saati]; bilinmiyorsa []. son: bölümün bittiği an
 static func bolum_vakti(b: String, son := false) -> Array:
-	if not BOLUM.has(b):
-		return []
-	var v: Array = SON.get(b, BOLUM[b]) if son else BOLUM[b]
-	return [gun(v[0], v[1]), float(v[2])]
+	var v := satir(b, son)
+	return [gun(v[0], v[1]), float(v[2])] if not v.is_empty() else []
 
 
 # ------------------------------------------------------------------ gök

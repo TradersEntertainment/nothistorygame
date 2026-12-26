@@ -4,6 +4,7 @@ extends Control
 ## Düğümler: bu oyunda seçilen (dolu), daha önce görülmüş (çerçeve), kilitli (?).
 ## Zaman Bürosu'nun resmî belgesi gibi görünür.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 ## nodes: [{id, key, pos: Vector2 (0..1 oran), outcome: bool}]
 ## edges: [[from_id, to_id]]
 var nodes: Array = []
@@ -122,10 +123,10 @@ const KIRMIZI := Color("b3262d")
 ## Şema ekrandayken sıradaki bölüm kuruluyor (Hud.sema_surdur): taraf bayrakları değişir, kâğıttaki yazı değişmesin
 func dondur() -> void:
 	if sirada == null:
-		sirada = Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
-	title_text = Siege.fill_number(title_text)
+		sirada = BolumSirasi.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
+	title_text = BolumSirasi.fill_number(title_text)
 	for i in footer_lines.size():
-		footer_lines[i] = Siege.fill_number(footer_lines[i])
+		footer_lines[i] = BolumSirasi.fill_number(footer_lines[i])
 
 
 var _t := 0.0
@@ -176,7 +177,7 @@ func _draw() -> void:
 		draw_rect(sr, C_INK, false, 2.0)
 		left = 24.0 + sw + 12.0
 	# Başlık: kapak şeridinin altına girmesin; sığmıyorsa şeridin sağındaki alanda ortalanır, gerekirse küçülür
-	var baslik := Siege.fill_number(title_text)
+	var baslik := BolumSirasi.fill_number(title_text)
 	var fs := 28
 	while fs > 17 and bfont.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 2.0 * left - 40.0:
 		fs -= 1
@@ -187,7 +188,7 @@ func _draw() -> void:
 	draw_line(Vector2(size.x * 0.2, 67), Vector2(size.x * 0.8, 67), C_INK, 2.0)
 	G.elmas(self, Vector2(size.x * 0.5, 67), 5.0, KIRMIZI)
 	# Osmanlı tarafı: sıradaki bölümün kısa tanıtımı (başlığın altında; düğümler bunun altından başlar)
-	var nxt := String(sirada) if sirada != null else Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
+	var nxt := String(sirada) if sirada != null else BolumSirasi.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
 	_fit_band(nxt != "")
 	if nxt != "":
 		var line := tr("UI_RECAP_NEXT_HEAD") + " " + nxt
@@ -253,7 +254,7 @@ func _draw() -> void:
 	for line in footer_lines:
 		if line == "":
 			continue      # dövüşsüz bölümün karnesi (Grade.finish)
-		var ft := Siege.fill_number(line)
+		var ft := BolumSirasi.fill_number(line)
 		draw_string(font, Vector2(24, fy), ft, HORIZONTAL_ALIGNMENT_CENTER, size.x - 48.0, G.sigan(font, ft, 18, size.x - 60.0), C_INK)
 		fy += 26.0
 
@@ -304,7 +305,7 @@ func _damga_en() -> float:
 	var font := ThemeDB.fallback_font
 	var yari := 0.0
 	for line in footer_lines:
-		yari = maxf(yari, font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5)
+		yari = maxf(yari, font.get_string_size(BolumSirasi.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5)
 	var bos := size.x * 0.5 - yari - 52.0
 	return 340.0 if bos < 230.0 else minf(340.0, bos)
 
@@ -332,7 +333,7 @@ func _damga_yeri(en: float) -> Vector2:
 	for line in footer_lines:
 		if line == "":
 			continue
-		var w := font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		var w := font.get_string_size(BolumSirasi.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		dolu.append(Rect2(size.x * 0.5 - w * 0.5, fy - 18.0, w, 24))
 		fy += 26.0
 	var yari := Vector2(en * 0.5 + 6.0, 32.0 + en * 0.06)
@@ -350,7 +351,7 @@ func _damga_yeri(en: float) -> Vector2:
 func _sigmaz(en: float) -> bool:
 	var font := ThemeDB.fallback_font
 	for line in footer_lines:
-		if font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5 > size.x * 0.5 - en - 50.0:
+		if font.get_string_size(BolumSirasi.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5 > size.x * 0.5 - en - 50.0:
 			return true
 	return false
 

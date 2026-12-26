@@ -6,6 +6,7 @@ extends RefCounted
 ## gediği kapatan barikatın kerestesi. Mesoteichion (Lykos vadisi, Romanos Kapısı) en kalabalığı; uzaklaştıkça seyrelir.
 ## Evler bu şeridin ötesinde başlar (CityPlan.depth ile aynı çizgi).
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const MUTFAK := preload("res://scripts/level/mutfak.gd")
 const DON := preload("res://scripts/level/donanma.gd")
 const LYKOS_X := 10.0                       # gedik (büyük topun nişanı; Giustiniani'nin barikatı)
@@ -62,8 +63,8 @@ static func active(field: Node) -> bool:
 	if ch == "":
 		return false
 	var n := ch.to_int()
-	var i := Siege.ORDER.find(n)
-	return n != 26 and i >= Siege.ORDER.find(42) and i <= Siege.ORDER.find(32)
+	var i := BolumSirasi.ORDER.find(n)
+	return n != 26 and i >= BolumSirasi.ORDER.find(42) and i <= BolumSirasi.ORDER.find(32)
 
 
 ## Askerî yoğunluk: Lykos'ta 1, kapılarda 0,8, aralarda 0,2

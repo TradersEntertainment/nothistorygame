@@ -17,6 +17,7 @@ extends Control
 ## Koşullar chapter15._named_final ve bölüm geçişleriyle (chapter9/11 _next_scene) aynı olmalı: bütün adımları ✓ olan kart
 ## o finalin kendisidir. Adımlar oynanış sırasında yazılır.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal finished(action: String, chapter: int)
 
 const WINDOW := {"ch": 13, "not": ["13.2", "13.3"], "key": "UI_RV_WINDOW"}
@@ -290,7 +291,7 @@ static func seen_count() -> int:
 static func route_side(route: Array) -> String:
 	var taraf := ""
 	for step: Dictionary in route:
-		if not int(step["ch"]) in Siege.ORDER or not step.has("ok"):
+		if not int(step["ch"]) in BolumSirasi.ORDER or not step.has("ok"):
 			continue
 		for id: String in step["ok"]:
 			if id.get_slice(".", 0).ends_with("O"):
@@ -309,7 +310,7 @@ static func _taraf(fl: Dictionary) -> String:
 static func chapters_left(back: int, taraf: String) -> int:
 	var n := 0
 	var hepsi: Array = range(1, 16)
-	hepsi.append_array(Siege.chapters(taraf))
+	hepsi.append_array(BolumSirasi.chapters(taraf))
 	for ch: int in hepsi:
 		if GameState.play_order(ch) >= GameState.play_order(back):
 			n += 1
@@ -323,8 +324,8 @@ static func chapters_left(back: int, taraf: String) -> int:
 ## tarafın seçildiği Büro önsözüne dönülür (önsözü ayrı kaydetmeyen eski kayıtta eskisi gibi).
 static func rewind_chapter(step: Dictionary, fl: Dictionary, reached: Array, taraf := "", outs := {}) -> int:
 	var ch := int(step["ch"])
-	if ch in Siege.ORDER and taraf != "" and taraf != _taraf(fl) and Siege.BUREAU in reached:
-		return Siege.BUREAU
+	if ch in BolumSirasi.ORDER and taraf != "" and taraf != _taraf(fl) and BolumSirasi.BUREAU in reached:
+		return BolumSirasi.BUREAU
 	if step.get("nihat", false):
 		ch = _nihat_chapter(step["ok"], outs, fl)
 	elif str(step.get("flag", "")) == "nihat_dismissed":
@@ -334,9 +335,9 @@ static func rewind_chapter(step: Dictionary, fl: Dictionary, reached: Array, tar
 			ch = 7
 		elif str(outs.get(10, "")) in ["10L.3", "10A.2"]:
 			ch = 9      # Nihat Tolga'yı topraktan çıkardı ya da arşivde tanıdı: iz kaybolmaz (chapter11._ready)
-	if not (ch in reached) and ch >= Siege.FIRST:
+	if not (ch in reached) and ch >= BolumSirasi.FIRST:
 		# Kuşatma adımı (taraf ya da şehrin düşmediği sabah yüzünden oynanmamış): taraf Büro'da (Bölüm 17) seçilir
-		ch = Siege.FIRST if Siege.FIRST in reached else 9
+		ch = BolumSirasi.FIRST if BolumSirasi.FIRST in reached else 9
 	elif not (ch in reached) and ch >= 10:
 		var tutuklu := str(outs.get(11, "")) == "11.1" and (ch == 13 or ch == 12 and not str(outs.get(10, "")) in DAL)
 		ch = 11 if tutuklu else 9
@@ -439,7 +440,7 @@ static func _cap(s: String) -> String:
 		if w.to_upper() != w or w.is_valid_int() or w.contains("-") and w.to_upper() == w and w.length() < 7:
 			out.append(w)
 			continue
-		var low := Siege.lower(w)
+		var low := BolumSirasi.lower(w)
 		var first := low.substr(0, 1)
 		first = ("İ" if first == "i" else ("I" if first == "ı" else first.to_upper())) if tr_ else first.to_upper()
 		out.append(first + low.substr(1))
@@ -455,7 +456,7 @@ static func _den(n: int) -> String:
 
 ## "↺ Bölüm 25'ten dene · 6 bölüm": numara ekrandaki numaradır. Numarası olmayan bölüm (Büro önsözü) adıyla yazılır.
 func _try_text(back: int, taraf: String) -> String:
-	var n := chapters_left(back, taraf if back == Siege.BUREAU and taraf != "" else _taraf(flags))
+	var n := chapters_left(back, taraf if back == BolumSirasi.BUREAU and taraf != "" else _taraf(flags))
 	var no := GameState.display_no(back)
 	if no.is_valid_int():
 		var t := tr("UI_RV_TRY") % [int(no), n] if n != 1 else tr("UI_RV_TRY_1") % int(no)
@@ -466,7 +467,7 @@ func _try_text(back: int, taraf: String) -> String:
 ## Adımın okunur hâli: "Bölüm 10 · Büyük Atış: Büyük Patlama". taraf: rotanın tarafı (kuşatma numarası tarafa göre değişir)
 func _step_text(step: Dictionary, taraf := "") -> String:
 	var ch := int(step["ch"])
-	var sn := Siege.number_of(ch, taraf)
+	var sn := BolumSirasi.number_of(ch, taraf)
 	var head := tr("UI_RV_CHAPTER") % (str(sn) if sn > 0 else GameState.display_no(ch))
 	if step.has("key"):
 		return "%s · %s" % [head, tr(step["key"])]

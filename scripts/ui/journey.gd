@@ -7,6 +7,7 @@ extends Control
 ## Veri: assets/data/journey.json (tools/journey_data.py; sitenin hikâye haritasıyla aynı kaynak).
 ##   var j := Journey.new(); j.final_id = "two_neighbours"; hud.add_child(j); await j.finished
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal finished
 
 const DATA := "res://assets/data/journey.json"
@@ -76,7 +77,7 @@ func _ready() -> void:
 	if outcomes.is_empty():
 		outcomes = GameState.chapter_outcomes.duplicate()
 	if side == "":
-		side = Siege.side()
+		side = BolumSirasi.side()
 	var f := FileAccess.open(DATA, FileAccess.READ)
 	if f:
 		var parsed: Variant = JSON.parse_string(f.get_as_text())

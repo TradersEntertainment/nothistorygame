@@ -4,6 +4,7 @@ extends CanvasLayer
 ## kırmızı düğme, fes görünümü, karartma, başlık kartları, akış şeması, duraklatma.
 ## Sahneyi yöneten betik (chapter1.gd) buradaki async fonksiyonları `await` ile çağırır.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal _choice_made(index: int)
 ## Bir replik ekrana geldi (varyantı çözülmüş anahtar). Test ve görsel araçları dinler (tests/_tmp/line_shot.gd).
 signal line_shown(key: String)
@@ -13,75 +14,22 @@ const C_PANEL := Color(0.065, 0.052, 0.042, 0.84)      # menü, mini oyun ve gö
 const PROMPT_W := 860.0
 const TOAST_W := 520.0
 const C_ACCENT := Color("6ff2c8")
-const SPEAKER_COLORS := {
-	"SPK_HIKMET": Color("ffc98a"),
-	"SPK_TOLGA": Color("8ecbff"),
-	"SPK_NIHAT": Color("c9b8ff"),
-	"SPK_MUFIDE": Color("ff9ab0"),
-	"SPK_RIZA": Color("e8d090"),
-	"SPK_NIKO": Color("ff9a7a"),
-	"SPK_HASAN": Color("ff8a8a"),
-	"SPK_HUSEYIN": Color("8ab4ff"),
-	"SPK_GUARDS": Color("d8b0ff"),
-	"SPK_KADRI": Color("ffd08a"),
-	"SPK_CEMIL": Color("9ac8ff"),
-	"SPK_PASHA": Color("a8d890"),
-	"SPK_AGA": Color("ff9a6a"),
-	"SPK_CAMELEER": Color("e0c080"),
-	"SPK_DERVISH": Color("f0f0e0"),
-	"SPK_TAILOR": Color("e08aa0"),
-	"SPK_FATIH": Color("ffd24a"),
-	"SPK_MANAGER": Color("b0c4d8"),
-	"SPK_RIDER": Color("a8c8f0"),
-	"SPK_ENVOY": Color("d8b878"),
-	"SPK_FISHMONGER": Color("a8c0d0"),
-	"SPK_YAKOVOS": Color("a8c0d0"),
-	"SPK_WINE": Color("d890a0"),
-	"SPK_PODESTA": Color("e0a0a8"),
-	"SPK_NOTARY": Color("b8b8c8"),
-	"SPK_DOUBLE": Color("e8b870"),
-	"SPK_CAPTAIN": Color("90b0e0"),
-	"SPK_SINERJI": Color("fff4c8"),
-	"SPK_MINER": Color("c8a878"),
-	"SPK_GRANT": Color("a8b8c8"),
-	"SPK_COWORKER_A": Color("a8d8b8"),
-	"SPK_COWORKER_B": Color("e8b8c8"),
-	"SPK_DRIVER": Color("c8c8a0"),
-	"SPK_AGENT1": Color("b0b4bc"),
-	"SPK_AGENT2": Color("a0a8b8"),
-	"SPK_LUTFI": Color("9be0c0"),
-	"SPK_URBAN": Color("e0a070"),
-	"SPK_GIUST": Color("f0e090"),
-	"SPK_EMPEROR": Color("d9a8ff"),
-	"SPK_CLERK": Color("b8c8d8"),
-	"SPK_THEODOROS": Color("a8d8ff"),
-	"SPK_CANDARLI": Color("a0a0a0"),
-	"SPK_CALLIGRAPHER": Color("e8d4a0"),
-	"SPK_PAINTER": Color("a8c0f0"),
-	"SPK_KID": Color("ffb8d0"),
-	"SPK_NOTARAS": Color("d9a8ff"),
-	"SPK_ISIDORE": Color("ff8a7a"),
-	"SPK_BAILO": Color("f0c070"),
-	"SPK_HUNGARIAN": Color("a8e0a0"),
-	"SPK_SARUCA": Color("ffb070"),
-	"SPK_BALTA": Color("9ab8e0"),
-	"SPK_CATTANEO": Color("e0c090"),
-	"SPK_HERALD": Color("e8b060"),
-	"SPK_AZAP": Color("d07050"),
-	"SPK_AZAPBASI": Color("e07a3a"),
-	"SPK_CAVUS": Color("c84a3a"), "SPK_PRIEST": Color("b8b8d8"), "SPK_AKSEMSEDDIN": Color("8ac87a"), "SPK_MASON": Color("c8b898"), "SPK_FIRUZ": Color("d85a3a"), "SPK_RIZZO": Color("d8b040"), "SPK_WOMAN": Color("d89ab0"), "SPK_DULGER": Color("c8a070"), "SPK_DROVER": Color("a8b878"), "SPK_KARACA": Color("6a8ad8"),
-}
-const VOICE := {"SPK_HIKMET": 140.0, "SPK_TOLGA": 210.0, "SPK_NIHAT": 120.0, "SPK_MUFIDE": 250.0, "SPK_RIZA": 170.0,
-	"SPK_NIKO": 190.0, "SPK_HASAN": 160.0, "SPK_HUSEYIN": 150.0, "SPK_GUARDS": 155.0, "SPK_KADRI": 110.0,
-	"SPK_LUTFI": 180.0, "SPK_URBAN": 100.0, "SPK_GIUST": 130.0, "SPK_EMPEROR": 125.0, "SPK_CLERK": 165.0,
-	"SPK_THEODOROS": 145.0, "SPK_CANDARLI": 115.0,
-	"SPK_CEMIL": 105.0, "SPK_PASHA": 100.0, "SPK_AGA": 150.0, "SPK_CAMELEER": 118.0, "SPK_DERVISH": 95.0, "SPK_TAILOR": 200.0, "SPK_FATIH": 112.0, "SPK_MANAGER": 140.0, "SPK_RIDER": 175.0, "SPK_ENVOY": 118.0, "SPK_FISHMONGER": 150.0, "SPK_WINE": 135.0, "SPK_NOTARY": 170.0, "SPK_DOUBLE": 145.0, "SPK_CAPTAIN": 110.0, "SPK_SINERJI": 320.0, "SPK_MINER": 105.0, "SPK_GRANT": 125.0, "SPK_COWORKER_A": 190.0, "SPK_COWORKER_B": 230.0, "SPK_DRIVER": 120.0, "SPK_AGENT1": 135.0, "SPK_AGENT2": 128.0, "SPK_NOTARAS": 100.0, "SPK_ISIDORE": 120.0, "SPK_BAILO": 125.0, "SPK_HUNGARIAN": 150.0, "SPK_SARUCA": 95.0, "SPK_CALLIGRAPHER": 110.0, "SPK_PAINTER": 140.0, "SPK_KID": 280.0, "SPK_TREVISANO": 118.0, "SPK_COCO": 132.0, "SPK_LOOKOUT": 175.0, "SPK_DEFENDER": 160.0, "SPK_HALIL": 105.0, "SPK_ZAGANOS": 98.0, "SPK_USTA": 108.0, "SPK_BRIG": 122.0, "SPK_PATROL": 140.0, "SPK_SAILOR": 150.0, "SPK_SAILOR2": 115.0, "SPK_NOVOMINER": 118.0, "SPK_ISMAIL": 112.0, "SPK_MONK": 128.0, "SPK_PODESTA": 122.0, "SPK_BALTA": 104.0, "SPK_CATTANEO": 120.0, "SPK_HERALD": 112.0, "SPK_AZAP": 150.0, "SPK_AZAPBASI": 98.0, "SPK_CAVUS": 102.0, "SPK_PRIEST": 118.0, "SPK_AKSEMSEDDIN": 96.0, "SPK_MASON": 104.0, "SPK_FIRUZ": 100.0, "SPK_RIZZO": 128.0, "SPK_WOMAN": 205.0, "SPK_DULGER": 112.0, "SPK_DROVER": 96.0, "SPK_KARACA": 106.0,
-	"SPK_EUDOKIA": 215.0, "SPK_WOMAN_BYZ": 215.0, "SPK_CHILD_BYZ": 290.0, "SPK_PORTER": 110.0, "SPK_WORKER": 120.0, "SPK_SUTLER": 108.0,
-	"SPK_STREET_MONK": 125.0}
+const Konusmacilar := preload("res://scripts/veri/konusmacilar.gd")      # renk, mırıltı, yüz, tepki: konuşan herkes tek satırda
+static var SPEAKER_COLORS := Konusmacilar.alan("renk")
+static var VOICE := Konusmacilar.alan("ses")
 ## Bölüm kapakları (başlık kartının arkasında). Şubeli bölümlerde sahne cover_override'ı ayarlar.
 const COVERS := {"chapter1": "ch1", "chapter2": "ch2", "chapter3": "ch3", "chapter4": "ch4a", "chapter5": "ch5",
 	"chapter6": "ch6a", "chapter7": "ch7", "chapter8": "ch8", "chapter9": "ch9", "chapter10": "ch10", "chapter10b": "ch10b", "chapter10h": "ch10h", "chapter10z": "ch10z", "chapter10g": "ch10g", "chapter10a": "ch10a", "chapter16": "ch16", "chapter10l": "ch10l", "chapter12b": "ch12b", "chapter11": "ch11", "chapter12": "ch12",
 	"chapter13": "ch13", "chapter14": "ch14", "chapter15": "ch15", "chapter17": "ch17", "chapter20": "ch20", "chapter22": "ch22", "chapter23": "ch23", "chapter18": "ch18", "chapter19": "ch19", "chapter21": "ch21", "chapter24": "ch24", "chapter25": "ch25", "chapter26": "ch26", "chapter17o": "ch17o", "chapter20o": "ch20o", "chapter21o": "ch21o", "chapter22o": "ch22o", "chapter19o": "ch19o", "chapter24o": "ch24o", "chapter26o": "ch26o", "chapter18b": "ch18b", "chapter36b": "ch36b", "chapter27": "ch27", "chapter29": "ch29", "chapter29o": "ch29o", "chapter28o": "ch28o", "chapter30": "ch30", "chapter30o": "ch30o", "chapter32o": "ch32o", "chapter37o": "ch37o", "chapter38o": "ch38o", "chapter39o": "ch39o", "chapter31o": "ch31o", "chapter33o": "ch33o", "chapter34o": "ch34o", "chapter35o": "ch35o", "chapter41o": "ch41o", "chapter42b": "ch42b", "chapter44b": "ch44b"}
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+
+
+## Sahnenin kapağı ("" yok): önce sahnenin kendi bilgisi (veri/bolum_bilgisi.gd "cover"), sonra yukarıdaki tablo
+static func kapak_adi(yol: String, sahne: Node = null) -> String:
+	var yedek: String = COVERS.get(yol.get_file().get_basename(), "")
+	return str(BolumBilgisi.sahneden(sahne, "cover", yedek) if sahne != null else BolumBilgisi.yoldan(yol, "cover", yedek))
+
+
 const STREET_EYE := preload("res://scripts/street_eye.gd")
 var street_eye: Node
 const FONT_TITLE := "res://assets/fonts/title.ttf"
@@ -1670,16 +1618,7 @@ func _held_yer(vs: Vector2) -> void:
 
 
 ## Eldeki eşyayı birine göstermek: ITEM_REACTIONS matrisi (10 eşya × 12 karakter).
-const REACT_CHARS := {"hikmet": ["HIKMET", "SPK_HIKMET"], "guards": ["GUARDS", "SPK_HASAN"], "hasan": ["GUARDS", "SPK_HASAN"],
-	"huseyin": ["GUARDS", "SPK_HUSEYIN"], "kadri": ["KADRI", "SPK_KADRI"], "lutfi": ["LUTFI", "SPK_LUTFI"],
-	"urban": ["URBAN", "SPK_URBAN"], "aga": ["AGA", "SPK_AGA"], "fatih": ["FATIH", "SPK_FATIH"], "nihat": ["NIHAT", "SPK_NIHAT"],
-	"niko": ["NIKO", "SPK_NIKO"], "emperor": ["EMPEROR", "SPK_EMPEROR"], "giustiniani": ["GIUST", "SPK_GIUST"],
-	"theodoros": ["THEODOROS", "SPK_THEODOROS"], "tailor": ["TAILOR", "SPK_TAILOR"], "pasha": ["PASHA", "SPK_PASHA"],
-	"dervish": ["DERVISH", "SPK_DERVISH"], "cameleer": ["CAMELEER", "SPK_CAMELEER"], "miner": ["MINER", "SPK_MINER"],
-	"soldier": ["SOLDIER", "SPK_SOLDIER"], "candarli": ["CANDARLI", "SPK_CANDARLI"], "clerk": ["CLERK", "SPK_CLERK"],
-	"wine": ["WINE", "SPK_WINE"], "notary": ["NOTARY", "SPK_NOTARY"], "double": ["DOUBLE", "SPK_DOUBLE"],
-	"fishmonger": ["FISHMONGER", "SPK_FISHMONGER"], "calligrapher": ["CALLIGRAPHER", "SPK_CALLIGRAPHER"],
-	"painter": ["PAINTER", "SPK_PAINTER"], "kid": ["KID", "SPK_KID"]}
+const REACT_CHARS := Konusmacilar.TEPKI
 
 
 var _replay_i := {}
@@ -2966,9 +2905,7 @@ func _is_player_voice(speaker_key: String) -> bool:
 const REMOTE_VOICES := ["SPK_HIKMET", "SPK_NIHAT", "SPK_TOLGA", "SPK_MUFIDE", "SPK_RIZA"]
 
 ## Konuşan karakterin kim olduğu: tasarlanmış yüz adı ya da "spk" işareti.
-const SPEAKER_FACE := {"SPK_FATIH": "fatih", "SPK_NIKO": "niko", "SPK_LUTFI": "lutfi", "SPK_URBAN": "urban",
-	"SPK_KADRI": "kadri", "SPK_GIUST": "giustiniani", "SPK_EMPEROR": "emperor", "SPK_ISIDORE": "cardinal",
-	"SPK_CANDARLI": "candarli", "SPK_NIHAT": "nihat", "SPK_TOLGA": "tolga"}
+static var SPEAKER_FACE := Konusmacilar.alan("yuz")
 
 
 func find_speaker(speaker_key: String) -> Node3D:
@@ -4391,7 +4328,7 @@ func card(lines: Array, hold: float) -> void:
 		_show_cover()
 	var sigan := get_viewport().get_visible_rect().size.x - 100.0
 	for spec in lines:
-		var l := _label(Siege.fill_number(String(spec[0])), spec[1], spec[2] if spec.size() > 2 else Color.WHITE)
+		var l := _label(BolumSirasi.fill_number(String(spec[0])), spec[1], spec[2] if spec.size() > 2 else Color.WHITE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		if int(spec[1]) >= 34 and _title_font != null:
 			l.add_theme_font_override("font", _title_font)
@@ -4406,7 +4343,7 @@ func card(lines: Array, hold: float) -> void:
 		if not _fast():
 			_tw().tween_property(l, "modulate:a", 1.0, 0.6)
 	# Osmanlı tarafı: başlığın altında önceki bölümün kısa özeti (hikâye kopmasın)
-	var prev := Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "PREV") if is_title else ""
+	var prev := BolumSirasi.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "PREV") if is_title else ""
 	if prev != "":
 		var rl := _label(tr("UI_RECAP_PREV_HEAD") + " " + prev, 19, Color(1, 1, 1, 0.75))
 		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4684,7 +4621,7 @@ func typewriter_keys(text: String) -> void:
 
 
 func add_card_line(text: String, font_size: int, color := Color.WHITE) -> Label:
-	var l := _label(Siege.fill_number(text), font_size, color)
+	var l := _label(BolumSirasi.fill_number(text), font_size, color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_card.add_child(l)
 	return l
@@ -4702,7 +4639,7 @@ func _show_cover() -> void:
 	if key == "":
 		var scene := get_tree().current_scene
 		if scene != null:
-			key = COVERS.get(scene.scene_file_path.get_file().get_basename(), "")
+			key = kapak_adi(scene.scene_file_path, scene)
 	var path := ART + "covers/" + key + ".jpg"
 	if key == "" or not ResourceLoader.exists(path):
 		return
@@ -4842,8 +4779,8 @@ const INTRO_EXAMPLES := ["UI_INTRO_EX_1", "UI_INTRO_EX_2", "UI_INTRO_EX_3", "UI_
 ## o taraftaki sayfaları + kuşatmadan sonraki 13–15). Taraflar farklı uzunlukta olduğundan uzun olan taraf sayılır.
 ## Gizli Bölüm 16 (G), Büro önsözü ve soğuk açılış sayılmaz.
 static func _chapters_in_run() -> int:
-	var last: int = Siege.AFTER[Siege.AFTER.size() - 1]
-	return maxi(Siege.number_of(last, "B"), Siege.number_of(last, "O"))
+	var last: int = BolumSirasi.AFTER[BolumSirasi.AFTER.size() - 1]
+	return maxi(BolumSirasi.number_of(last, "B"), BolumSirasi.number_of(last, "O"))
 
 
 func intro_notice() -> void:
@@ -5000,7 +4937,7 @@ func _siege_menu() -> int:
 			return 0
 	clear_card()
 	# Liste 10'dan uzunsa sayfalar: 1–9, 0 bu sayfanın bölümleri; ← → sayfa değiştirir
-	var list := Siege.chapters(side)
+	var list := BolumSirasi.chapters(side)
 	var page := 0
 	while true:
 		clear_card()
@@ -5010,7 +4947,7 @@ func _siege_menu() -> int:
 			var ch: int = shown[i]
 			var own := "res://scenes/chapter%d%s.tscn" % [ch, "o" if side == "O" else "b"]
 			var key := "UI_CH%d%s_TITLE" % [ch, "O" if side == "O" else "B"] if ResourceLoader.exists(own) else "UI_CH%d_TITLE" % ch
-			add_card_line("[%d]  %s" % [(i + 1) % 10, tr(key).replace("{N}", str(Siege.NUMBER_BASE + page * 10 + i + 1))], 20, Color("f2e6c9"))
+			add_card_line("[%d]  %s" % [(i + 1) % 10, tr(key).replace("{N}", str(BolumSirasi.NUMBER_BASE + page * 10 + i + 1))], 20, Color("f2e6c9"))
 		add_card_line(tr("UI_DEV_SIEGE_HINT"), 18, C_ACCENT)
 		var turn := 0
 		while turn == 0:

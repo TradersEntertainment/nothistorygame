@@ -574,13 +574,20 @@ static func satir(anahtar: String) -> String:
 	return d
 
 
+## Bölümün varsayılan kipi: önce sahnenin kendi bilgisi (veri/bolum_bilgisi.gd "kip"), sonra BOLUM
+static func bolum_kipi(sahne: Node, betik: String) -> String:
+	var b := preload("res://scripts/veri/bolum_bilgisi.gd")
+	var yedek: String = BOLUM.get(betik, "")
+	return str(b.sahneden(sahne, "kip", yedek) if sahne != null else b.yoldan(betik, "kip", yedek))
+
+
 static func sahne_kipi(n: Node) -> String:
 	if n == null or not n.is_inside_tree():
 		return ""
 	var sc := n.get_tree().current_scene
 	if sc == null or sc.get_script() == null:
 		return ""
-	var kip: String = BOLUM.get(str(sc.get_script().resource_path.get_file()), "")
+	var kip := bolum_kipi(sc, str(sc.get_script().resource_path.get_file()))
 	for v in SAVAS_DEGISKEN:
 		var x = sc.get(v)
 		if (x is bool and x) or (x is Node3D and is_instance_valid(x) and (x as Node3D).is_inside_tree() and (x as Node3D).visible):

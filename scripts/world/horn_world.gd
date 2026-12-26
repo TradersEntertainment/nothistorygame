@@ -15,6 +15,7 @@ extends Node3D
 ##   · Tarih: Pınarlar Vadisi'ndeki kadırgalar ve kızak yolu 22 Nisan'dan önceki sayfalarda yok (Landmarks1453).
 ## Uzak görünüm; oynanış alanı değil. Bölgenin keep dikdörtgenlerine bir şey koymaz.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const DON := preload("res://scripts/level/donanma.gd")
 const STONE := Color("cdbd9e")
 const NEF_DUZ := Transform3D(Vector3(-1.2, 0, 0), Vector3(0, 1.2, 0), Vector3(0, 0, -1.2), Vector3.ZERO)      # nefin başı -z, sade ağınki +z
@@ -2584,7 +2585,7 @@ func _far_shores() -> void:
 	# Diplokionion (Beşiktaş): Osmanlı donanması Avrupa kıyısının önünde demirli (Nisan ortasından; 7–12 Nisan sayfalarında
 	# henüz yok). Kadırgalar gelişigüzel iki üç sıra, başları akıntıya.
 	var si := Landmarks1453.siege_index(self)
-	if si < 0 or si >= Siege.ORDER.find(41):
+	if si < 0 or si >= BolumSirasi.ORDER.find(41):
 		var fr := RandomNumberGenerator.new()
 		fr.seed = 1452
 		var gx: Array = []

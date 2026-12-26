@@ -61,6 +61,21 @@ const CHAPTER_HOLD := {
 const EMPTY_HAND := ["chapter20", "chapter20o", "chapter26", "chapter26o", "chapter28o", "chapter29", "chapter29o",
 	"chapter30", "chapter30o", "chapter36b", "chapter37o", "arena"]
 
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+
+
+## Bölümün eli: önce sahnenin kendi bilgisi (veri/bolum_bilgisi.gd "hold", "el_bos"), sonra yukarıdaki tablolar.
+## sc: sahne adı ("chapter7"); sahne: açıksa kendisi (metası okunur)
+static func bolum_eli(sc: String, sahne: Node = null) -> Array:
+	var yedek: Array = CHAPTER_HOLD.get(sc, [])
+	return BolumBilgisi.sahneden(sahne, "hold", yedek) if sahne != null else BolumBilgisi.yoldan(sc, "hold", yedek)
+
+
+static func el_bos(sc: String, sahne: Node = null) -> bool:
+	var yedek := sc in EMPTY_HAND
+	return bool(BolumBilgisi.sahneden(sahne, "el_bos", yedek) if sahne != null else BolumBilgisi.yoldan(sc, "el_bos", yedek))
+
+
 ## Çanta arayüzünde eşyanın rengi.
 const COLORS := {
 	"phone": Color("2b2f3a"),
