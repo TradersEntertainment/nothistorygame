@@ -368,12 +368,159 @@ func _build_paths() -> void:
 		if end == Vector3.ZERO and not is_nan(ys[3]):
 			end = Vector3(CITY_RAMP_X, ys[3], WALL_Z + 38.0)
 		break
+	_sokak(space)
 	if end == Vector3.ZERO:
 		return
 	var r2 := Props.ramp(self, Vector3(CITY_RAMP_X, WALK_Y + 0.02, WALL_Z + 1.6), end + Vector3(0, 0.05, 0.5), 2.4, Color.WHITE)
 	Props.set_pattern(r2, stone, "cobble")
 	city_ramp_top = Vector3(CITY_RAMP_X, WALK_Y + 0.8, WALL_Z + 2.6)
 	city_ramp_end = end
+
+
+## Deniz kapısının ardındaki basamaklı sokak (Petrion, Fener yamacı: gerçekte de merdivenli dar sokaklar). Açılan kapıdan çıplak
+## toprak yamaç görünüyordu. Yükseklikler dünyanın zemininden ışınla alınır; evler şehrin kendi ev modelleri, altları taş temel.
+const SOKAK_HW := 1.7
+const SOKAK_SON := WALL_Z + 14.8      # köşe: sokak burada iki yana döner, karşısında ev
+var _sokak_yol: Array = []            # kapıdan köşeye basamak üstleri (kaçan kentliler ve karaya çıkan tayfa)
+var _kentli: Array = []
+
+
+func _sokak(space: PhysicsDirectSpaceState3D) -> void:
+	var yer := func(x: float, z: float) -> float:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, WALK_Y + 40.0, z), Vector3(x, -20.0, z))
+		if player:
+			q.exclude = [player.get_rid()]
+		var hit := space.intersect_ray(q)
+		return (hit["position"] as Vector3).y if not hit.is_empty() else NAN
+	for i in 60:
+		if not is_nan(yer.call(GATE_X, WALL_Z + 5.0)) and not is_nan(yer.call(GATE_X, SOKAK_SON)):
+			break
+		await get_tree().create_timer(0.25, false).timeout
+	if is_nan(yer.call(GATE_X, WALL_Z + 5.0)) or is_nan(yer.call(GATE_X, SOKAK_SON)):
+		return
+	var tas := Color("a79a80")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3838
+	# Basamaklar: zeminin en yüksek yerinin hemen üstünde, hiç inmez
+	var liste: Array = []
+	var once := QUAY_Y
+	var z := WALL_Z + 4.0
+	_sokak_yol = [Vector3(GATE_X, QUAY_Y, WALL_Z + 3.8)]
+	var ayak := Vector3(GATE_X, QUAY_Y, WALL_Z + 3.9)
+	while z < SOKAK_SON + 1.2:
+		var son := z >= SOKAK_SON
+		var en := 0.42 if not son else 1.3
+		var ust := once
+		for x: float in [-SOKAK_HW + 0.1, 0.0, SOKAK_HW - 0.1]:
+			ust = maxf(ust, float(yer.call(GATE_X + x, z + (en if not son else 0.8))) + 0.05)
+		ust = minf(ust, once + 0.5)
+		var x0 := -SOKAK_HW if not son else -7.0
+		var x1 := SOKAK_HW if not son else 7.0
+		while x0 < x1 - 0.3:
+			var w := minf(rng.randf_range(0.95, 1.5), x1 - x0)
+			if x1 - x0 - w < 0.45:
+				w = x1 - x0
+			liste.append([Vector3(GATE_X + x0 + w * 0.5, ust - 0.7, z + en * 0.5 + 0.02), Vector3(w - 0.012, 0.7, en + 0.05), 0.0,
+				tas.darkened(rng.randf_range(0.0, 0.16))])
+			x0 += w
+		var yeni := Vector3(GATE_X, ust, z + en * 0.5)
+		if yeni.z - ayak.z > 1.9 or son:
+			gizli_rampa(ayak, yeni, SOKAK_HW * 2.0)
+			ayak = yeni
+			_sokak_yol.append(yeni)
+		once = ust
+		z += en
+	preload("res://scripts/level/kir_esya.gd").basamak(self, liste, 3839)
+	gizli_rampa(Vector3(GATE_X - 7.0, once, SOKAK_SON + 0.65), Vector3(GATE_X + 7.0, once, SOKAK_SON + 0.65), 1.3)
+	# Evler: iki yanda ikişer, köşenin karşısında bir
+	var eski_v2 := IstSehir.v2
+	IstSehir.v2 = true
+	var iki: Array = IstEvler.ornekler(2, 5.0, 5.0, 9.0)
+	var tek: Array = IstEvler.ornekler(1, 5.0, 5.0, 9.0)
+	for liste_ev: Array in [iki, tek]:
+		liste_ev.sort_custom(func(a: int, b: int) -> bool:
+			return int(IstEvModel.adaylar(a, "sira").is_empty()) < int(IstEvModel.adaylar(b, "sira").is_empty()))
+	var z1 := WALL_Z + 4.5
+	for e: Array in [[iki[0], GATE_X - SOKAK_HW - 0.05, z1 + 2.5, 90.0], [iki[1], GATE_X + SOKAK_HW + 0.05, z1 + 2.5, -90.0],
+			[tek[0], GATE_X - SOKAK_HW - 0.05, z1 + 7.6, 90.0], [iki[2 % iki.size()], GATE_X + SOKAK_HW + 0.05, z1 + 7.6, -90.0],
+			[iki[3 % iki.size()], GATE_X, SOKAK_SON + 1.35, 180.0]]:
+		_sokak_evi(int(e[0]), Vector3(float(e[1]), 0, float(e[2])), float(e[3]), yer)
+	IstSehir.v2 = eski_v2
+	# Kaçan kentliler: kapı kapalıyken basamakların dibinde beklerler, kapı açılınca yukarı koşarlar
+	for k in 4:
+		var t: Dictionary = [{"coat": Color("5a4a3a"), "pants": Color("3a3028"), "beard": true, "hat": "none", "hair": Color("3a2c20")},
+			{"coat": Color("7a4438"), "pants": Color("4a3a34"), "skirt": true, "hat": "scarf", "scarf": Color("d8ccb0")},
+			{"coat": Color("4a5a48"), "pants": Color("302a26"), "hat": "none", "hair": Color("8a8078"), "mustache": true},
+			{"coat": Color("3e4a62"), "pants": Color("34303a"), "skirt": true, "hat": "scarf", "scarf": Color("a89a84")}][k]
+		var kisi := Person.new(t)
+		add_child(kisi)
+		var i0 := clampi([1, 1, 2, 3][k], 0, _sokak_yol.size() - 1)
+		kisi.global_position = (_sokak_yol[i0] as Vector3) + Vector3([-0.7, 0.65, -0.2, 0.8][k], 0, 0)
+		kisi.set_meta("sokak_i", i0)
+		kisi.hide()
+		kisi.process_mode = Node.PROCESS_MODE_DISABLED
+		_kentli.append(kisi)
+
+
+func gizli_rampa(a: Vector3, b: Vector3, en: float) -> void:
+	load("res://scripts/world/ist/deniz_set.gd").gizle(Props.ramp(self, a, b, en, Color.WHITE), true)
+
+
+## Ön yüzünün ortası `on`da duran ev: kapısı basamakla aynı hizada, altı yamaca gömülü taş temel
+func _sokak_evi(v: int, on: Vector3, yon: float, yer: Callable) -> void:
+	var o := IstEvler.dims(v)
+	var ba := Basis(Vector3.UP, deg_to_rad(yon))
+	var orta := on - ba.z * (o.z * 0.5)
+	var alt := INF
+	var ust := -INF
+	for k: float in [-0.5, 0.0, 0.5]:
+		var p := on + ba.x * (o.x * k)
+		var h := float(yer.call(p.x - ba.z.x * 0.3, p.z - ba.z.z * 0.3))
+		if not is_nan(h):
+			alt = minf(alt, h)
+			ust = maxf(ust, h)
+	if alt == INF:
+		return
+	var taban := lerpf(alt, ust, 0.6) + 0.15
+	var yeri := Vector3(orta.x, taban, orta.z)
+	var ad := IstEvModel.sec(v, "sira", yeri)
+	var ev: Node3D = null
+	if ad != "" and not ad.contains("@"):
+		var ham := ad.get_slice("#", 0)
+		ev = GModel.koy(self, ham, yeri, yon, IstEvModel.hedef(ham))
+	if ev == null:
+		var mi := MeshInstance3D.new()
+		mi.mesh = IstEvler.mesh(v, "sira", 0)
+		add_child(mi)
+		mi.global_transform = Transform3D(ba, yeri)
+	var temel := Node3D.new()
+	temel.name = "SokakTemel"
+	add_child(temel)
+	temel.global_transform = Transform3D(ba, yeri)
+	var dip := alt - taban - 1.0
+	load("res://scripts/world/ist/deniz_set.gd").govde(temel, -o.x * 0.5 - 0.04, o.x * 0.5 + 0.04, {"zf": o.z * 0.5 + 0.06, "s": 1.0,
+		"T": o.z + 0.1, "H": 0.01, "dip": dip, "su": dip - 0.4, "kaide": 0.0, "lod": 0, "tohum": 3840 + int(on.z)})
+	var kutu := Props.solid(self, Vector3(o.x, o.y - dip, o.z), yeri + Vector3(0, (o.y + dip) * 0.5, 0), Color.WHITE)
+	kutu.rotation.y = deg_to_rad(yon)
+	load("res://scripts/world/ist/deniz_set.gd").gizle(kutu)
+
+
+## Kapı açılırken: kentliler basamaklardan yukarı kaçar, köşeden iki yana dağılır
+func _kentliler_kacar() -> void:
+	for k in _kentli.size():
+		var kisi: Person = _kentli[k]
+		if not is_instance_valid(kisi):
+			continue
+		kisi.show()
+		kisi.process_mode = Node.PROCESS_MODE_INHERIT
+		var yan := kisi.global_position.x - GATE_X
+		var yol: Array = []
+		for i in range(int(kisi.get_meta("sokak_i")) + 1, _sokak_yol.size()):
+			yol.append((_sokak_yol[i] as Vector3) + Vector3(yan, 0, 0))
+		if not yol.is_empty():
+			var kose: Vector3 = _sokak_yol[-1]
+			yol.append(Vector3(GATE_X + (6.4 if yan > 0.0 else -6.4), kose.y, SOKAK_SON + 0.65))
+		_kac(kisi, yol)
 
 
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
@@ -1957,6 +2104,9 @@ func _dawn() -> void:
 	# iki kuleye doğru koştukları görülür. "Kapı açıldı!": bakış kapıya
 	_look_soft(Vector3(4.0, WALK_Y + 0.8, WALL_Z - 1.6), 0.7)
 	hud.say_chain([["SPK_SAILOR", "D38O_S_03"]])
+	if is_instance_valid(sailor):
+		sailor.face_toward(Vector3(4.0, 3.0, WALL_Z))      # bağıran tayfa sura gösterir (kolları yanda duruyordu)
+		sailor.emote("point")
 	await get_tree().create_timer(0.5, false).timeout
 	var kac := 0
 	for n in get_children():
@@ -1973,6 +2123,7 @@ func _dawn() -> void:
 			tw.tween_callback(n.hide)
 	await get_tree().create_timer(1.9, false).timeout
 	_look_soft(Vector3(GATE_X, QUAY_Y + 1.6, WALL_Z - 1.5), 0.8)
+	_kentliler_kacar()
 	var gt := create_tween().set_parallel()
 	gt.tween_property(gate_l, "rotation:y", deg_to_rad(-80.0), 1.4)      # içeri (şehre) açılır: rıhtımdaki görüşü kapatmasın
 	gt.tween_property(gate_r, "rotation:y", deg_to_rad(80.0), 1.4)
@@ -2009,7 +2160,17 @@ func _dawn() -> void:
 		tw.tween_callback(r.remove_meta.bind("climber"))
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, lane), absf(from.x - gx) / 2.2 + 0.1)
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, WALL_Z), (WALL_Z - lane) / 2.2)
+		# Sokağı çıkar, köşede gözden kaybolur (kapının altında birden yok oluyordu)
+		var bas := Vector3(gx, QUAY_Y, WALL_Z)
+		for sy: Vector3 in _sokak_yol:
+			var q := sy + Vector3(gx - GATE_X, 0, 0)
+			tw.tween_property(r, "global_position", q, maxf(0.1, bas.distance_to(q) / 2.2))
+			bas = q
+		if not _sokak_yol.is_empty():
+			var kose := Vector3(GATE_X + (6.4 if i % 2 == 0 else -6.4), bas.y, SOKAK_SON + 0.65)
+			tw.tween_property(r, "global_position", kose, bas.distance_to(kose) / 2.2)
 		tw.tween_callback(_kurekci_sakla.bind(r))
+		r.set_meta("karaya", tw)
 	galley.set_meta("rowers", [])
 	await hud.say_chain([["SPK_PATROL", "D38O_R_04"]])
 	player.frozen = true
@@ -2062,6 +2223,9 @@ func _crew_back(n: int) -> void:
 		var sp: Vector3 = r.get_meta("seat_pos", r.position)
 		if sp.x > 0.0 and sp.z > OLD_POST.z - 1.0 and sp.z < 4.5:
 			continue
+		var yt: Variant = r.get_meta("karaya", null)      # daha sokağı çıkıyorsa yürüyüşü biter
+		if yt is Tween and (yt as Tween).is_valid():
+			(yt as Tween).kill()
 		r.reparent(galley)
 		r.position = r.get_meta("seat_pos", r.position)
 		r.rotation = Vector3.ZERO
@@ -2349,7 +2513,8 @@ func _rescue() -> void:
 			ayri = lerpf(-ACIK, DEGER, yk * yk)
 		_tekne_z(kiyi_z + ayri)
 		var sik := clampf((ayri + 0.9) / 1.3, 0.0, 1.0)
-		swimmer.global_position = water_at + Vector3(0, prog * 0.95 + sin(t * 3.0) * 0.07 - sik * 1.0, prog * 1.0 + sik * 0.3)
+		# (belinden aşağısı hep suda: ayakları suyun yüzüne çıkınca uçar gibi okunuyordu)
+		swimmer.global_position = water_at + Vector3(0, prog * 0.45 + sin(t * 3.0) * 0.07 - sik * 0.8, prog * 1.0 + sik * 0.3)
 		if gripping:
 			# Adam iki kolunu Tolga'nın eline uzatır; el onun bileğinde (yumruk boşluğu sıkıyordu)
 			var bil := _uzat(swimmer)
@@ -2390,33 +2555,37 @@ func _rescue() -> void:
 		# Yaşlı tayfa kancayla uzanır (eskiden yüzücü suyun içinden rıhtıma ışınlanıyordu)
 		if is_instance_valid(old_sailor):
 			old_sailor.reach_to(water_at + Vector3(0, 0.8, 0), 0.8)
-	# Tolga geri asılır, adam göğsünü kenara verir, dizini atıp çıkar ve rıhtımda oturur
+	# Bilek bileğe: adam suda kenara gelir, boş elini taşa dayar; Tolga geri asıldıkça önce yükselir, sonra dizini atıp çıkar
 	var once := swimmer.global_position
-	var kenar := Vector3(water_at.x + 0.2, QUAY_Y - 0.75, QUAY.position.y - 0.3)
+	var kenar := Vector3(water_at.x + 0.2, -0.45, QUAY.position.y - 0.3)
 	var rim := Vector3(water_at.x + 0.9, QUAY_Y, QUAY.position.y + 0.55)
 	var u := 0.0
-	var cekti := false
-	while u < 2.3:
+	var birakti := false
+	while u < 2.8:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
-		u += get_process_delta_time()
-		_tekne_z(move_toward(galley.position.z, kiyi_z - ACIK, get_process_delta_time() * 1.2))
-		if u < 1.3:
-			swimmer.global_position = once.lerp(kenar, smoothstep(0.2, 1.3, u))
-			var bil := _uzat(swimmer, u > 0.55)
-			if tolga_pulled:
-				_bilegi_tut(bil)
-				_bak_yavas(bil.lerp(swimmer.global_position + Vector3(0, 1.3, 0), 0.5), get_process_delta_time() * 4.0)
-			player.global_position.z = lerpf(QUAY.position.y + 0.3, QUAY.position.y + 1.0, smoothstep(0.4, 1.3, u))
+		var dk := get_process_delta_time()
+		u += dk
+		_tekne_z(move_toward(galley.position.z, kiyi_z - ACIK, dk * 1.2))
+		if u < 0.9:
+			swimmer.global_position = once.lerp(kenar, smoothstep(0.1, 0.9, u))
 		else:
-			if not cekti:
-				cekti = true
-				_bilegi_birak()
+			var k := smoothstep(0.9, 2.6, u)
+			var one := smoothstep(0.4, 1.0, k)
+			swimmer.global_position = Vector3(lerpf(kenar.x, rim.x, one), lerpf(kenar.y, rim.y, smoothstep(0.0, 0.65, k)), lerpf(kenar.z, rim.z, one))
+			if k > 0.5 and swimmer.activity != "crouch":
 				swimmer.set_activity("crouch")
-				_look_soft(rim + Vector3(0, 0.7, 0), 0.9)
-			var k := smoothstep(1.3, 2.2, u)
-			swimmer.global_position = kenar.lerp(rim, k) + Vector3(0, sin(k * PI) * 0.18, 0)
+		player.global_position.z = lerpf(QUAY.position.y + 0.3, QUAY.position.y + 1.1, smoothstep(0.8, 2.0, u))
+		if tolga_pulled and u < 2.0:
+			var bil := _uzat(swimmer, u > 0.5)
+			_bilegi_tut(bil)
+			_bak_yavas(bil.lerp(swimmer.global_position + Vector3(0, 1.2, 0), 0.5) + Vector3(0.1, -0.1, 0), dk * 4.0)
+		else:
+			if not birakti:
+				birakti = true
+				_bilegi_birak()
+				_look_soft(rim + Vector3(0, 0.7, 0), 0.7)
 			_kenara_yaslan(swimmer)      # iki eli rıhtımın taşında (kollarını iki yana açıp havada süzülüyordu)
 	swimmer.rig.lock = maxi(0, swimmer.rig.lock - 1)
 	_bilegi_birak()
@@ -2632,19 +2801,24 @@ func _chase() -> void:
 	player.frozen = false
 	var target := Node3D.new()
 	ships[1].add_child(target)
-	target.position = Vector3(0, 6.0, 0)
-	hud.set_objective(GameState.tr_pad("UI_OBJ38O_CHASE2"), target, 0.0)      # işaret gemiyle gider
+	target.position = Vector3(0, 9.0, 0)      # kaçan büyük geminin yelkenleri (6 m'de işaret öndeki kadırganın tentesine düşüyordu)
+	# İşler sırayla: önce kürekle yetiş, sonra küreği bırakıp fotoğrafla, sonra yine kürek (ikisi aynı anda isteniyor, vizör
+	# kürek göstergesinin ve hedef yazısının üstüne biniyordu)
+	var isler: PackedStringArray = GameState.tr_pad("UI_OBJ38O_CHASE2").split("\n")
+	hud.set_objective(isler[0], target, 0.0)      # işaret gemiyle gider
 	cam = TespitCam.new(player, hud, target, "siege38o")
 	hud.add_child(cam)
 	cam.max_dist = 220.0       # hedef gemi tam kürekte ~38 sn'de 160 m'yi aşıyordu (pencere 40 sn)
 	cam.cone_deg = 14.0
 	cam.taken.connect(func(path: String):
 		_photo = path
-		if meter.enabled:      # son saniyede çekilen fotoğraf biten işin yazısını geri getirmesin
+		if not _kovala_son:      # son saniyede çekilen fotoğraf biten işin yazısını geri getirmesin
+			meter.enabled = true
 			hud.set_objective(GameState.tr_pad("UI_OBJ38O_CHASE3"))
 		hud.bark("SPK_NIHAT", "D38O_N_PHOTO_OK", 3.0))
-	cam.start()
-	hud.bark("SPK_NIHAT", "D38O_N_PHOTO", 5.0)
+	var foto := false                # fotoğraf sırası geldi
+	var foto_t := 0.0
+	var cekis := 0.0                 # Tolga küreği bırakınca tayfa aynı tempoda çeker
 	var t := 0.0
 	var gun_t := 6.0
 	var ring_t := -1.0
@@ -2665,6 +2839,17 @@ func _chase() -> void:
 		var emir: bool = hud.chain_busy() and gun_t >= 6.0      # reis bağırırken gemiler daha yol alıyor, süre işlemez
 		if not emir:
 			t += dt
+		if not foto and t > 9.0 and ring_t < 0.0 and gun_t > 1.0:
+			foto = true
+			meter.enabled = false
+			cam.start()
+			hud.set_objective(isler[isler.size() - 1], target, 0.0)
+			hud.bark("SPK_NIHAT", "D38O_N_PHOTO", 5.0)
+		if foto and not cam.done and not emir:
+			foto_t += dt
+			if foto_t < 7.0:
+				gun_t = maxf(gun_t, 1.5)      # nişan alana kadar top susar
+		cekis = meter.phase if meter.enabled else fmod(cekis + dt / RowMeter.PERIOD, 1.0)
 		if Input.is_action_just_pressed("jump"):
 			meter.press()
 		while _strokes.size() > 0:
@@ -2677,7 +2862,7 @@ func _chase() -> void:
 		galley.rotation.y = _fusta_don(galley.global_position.x)
 		_filo_yurut(dt, speed / 8.5 if emir else 1.0)
 		_son_hiz = speed
-		SeaBattle.row_oars(galley, meter.phase, true)
+		SeaBattle.row_oars(galley, cekis, true)
 		_seat()
 		if GameState.autotest and not cam.done and t > 4.0:
 			player.face(target.global_position)
@@ -2698,7 +2883,7 @@ func _chase() -> void:
 			# Taş gülle kıç topundan halkaya kadar gözle izlenir
 			agiz = muzzle
 			gulle = EsyaModel.tas(self, 0.17, muzzle, Vector3.ONE, Color("8a857c"))
-		if not cam.done:
+		if foto and not cam.done:
 			cam.active = ring_t < 0.0 and not is_instance_valid(_banner)      # kart okunurken ve gülle gelirken makine iner: vizör, uyarı ve kürek göstergesi üst üste biniyordu
 		if ring_t >= 0.0:
 			ring_t += dt
