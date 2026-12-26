@@ -35,7 +35,7 @@ static func kur(kutu: Container, tablo: Dictionary, deger: Dictionary, o: Dictio
 		var t: Dictionary = tablo[a]
 		var cur: Variant = deger.get(a, t["varsayilan"])
 		var et := Label.new()
-		et.text = etiket("UI_KUM_A_", a)
+		et.text = etiket(String(o.get("on", "UI_KUM_A_")), a)
 		et.add_theme_font_size_override("font_size", 13)
 		et.modulate = Color(0.85, 0.88, 0.9)
 		kutu.add_child(et)
@@ -56,6 +56,15 @@ static func kur(kutu: Container, tablo: Dictionary, deger: Dictionary, o: Dictio
 					if le.text.strip_edges() != str(cur):
 						degisti.call(a, le.text.strip_edges()))
 				kutu.add_child(le)
+			"uzun":                      # çok satırlı yazı
+				var te := TextEdit.new()
+				te.text = str(cur)
+				te.custom_minimum_size = Vector2(0, 84)
+				te.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+				te.focus_exited.connect(func() -> void:
+					if te.text != str(cur):
+						degisti.call(a, te.text))
+				kutu.add_child(te)
 			"liste":
 				var hepsi: Array = t["secenek"]
 				var alan := String(t.get("alan", ""))

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Donem := preload("res://scripts/kum/donem.gd")
 const BOYLAR := "res://scripts/kum/veri/model_boy.json"
+const ESYA := "res://assets/models/g/esya/esya_katalog.json"
 const SOZCUK := "res://scripts/kum/veri/sozcuk.json"      # dosya adındaki sözcük → [Türkçesi, İngilizcesi]; olmayan olduğu gibi yazılır
 ## Katalog kategorisi / ad deseni → palet kategorisi (ilk uyan)
 const KAT := [["ortu_*", "bitki"], ["*agac*", "bitki"], ["cinar", "bitki"], ["servi", "bitki"], ["zeytin", "bitki"], ["incir", "bitki"], ["dut", "bitki"], ["nar", "bitki"],
@@ -42,6 +43,16 @@ static func tanim() -> Array:
 		out.append(K._r("gm_" + ad, _insan(ad, 0), _insan(ad, 1), pk, "", _iz(ad, v), "dışbükey gövde (GModel)",
 			{"modul": "varlik_model", "model": ad, "sinif": "serpme" if pk == "bitki" else "tekil", "olcek_aralik": [0.4, 2.5], "lod": [0, 1], "kutuphane": true,
 			"yerlesme": {"zemine_otur": pk != "bitki", "egim_sinir": 30.0 if pk == "bitki" else 12.0}, "yaslan": pk == "esya" or pk == "savas"}))
+	# Dönem eşyası (donem… üretim hattı): gerçek ölçüsünde yapılmış, ölçek tablosu istemez
+	var es: Variant = JSON.parse_string(FileAccess.get_file_as_string(ESYA)) if FileAccess.file_exists(ESYA) else null
+	if es is Dictionary:
+		for ad: String in es:
+			var v: Dictionary = es[ad]
+			if not String(v.get("istem", "")).begins_with("donem") or not EsyaModel.var_mi(ad):
+				continue
+			var kisa := ad.trim_prefix("esya_")
+			out.append(K._r("es_" + kisa, _insan(kisa, 0), _insan(kisa, 1), "savas" if kisa.contains("top_") else "esya", "", _iz(ad, v), "model kutusu",
+				{"modul": "varlik_model", "model": ad, "olcek_kilit": true, "lod": [0], "kutuphane": true, "yaslan": true}))
 	return out
 
 
@@ -98,6 +109,15 @@ static func arazi(kimlik: String, _a: Dictionary, _boy: float) -> Dictionary:
 static func kur(g: Node3D, kimlik: String, _a: Dictionary, _tohum: int, lod: int) -> void:
 	var k := KumKatalog.kayit(kimlik)
 	var ad := String(k["model"])
+	if ad.begins_with("esya_"):
+		var m := EsyaModel._sahne(ad).instantiate() as Node3D
+		m.name = "GModel"
+		g.add_child(m)
+		EsyaModel._malzeme(m, ad)
+		var kb := EsyaModel.kutu(g)
+		if maxf(kb.size.x, maxf(kb.size.y, kb.size.z)) > 0.35 and kb.size.y > 0.2:
+			KumKatalog._kutu(g, kb.size, kb.get_center())
+		return
 	var h := {}
 	if GModel.gercek_var(ad):
 		h = GModel.gercek_hedef(ad)

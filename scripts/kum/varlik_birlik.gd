@@ -56,6 +56,7 @@ static func kur(g: Node3D, _kimlik: String, a: Dictionary, tohum: int, _lod: int
 	ay["taraf_veri"] = {"ad": Donem.ad_sec(tv.get("ad"), String(a.get("taraf", ""))), "renkler": tv.get("renkler", []), "dusman": tv.get("dusman", [])}
 	ay["tohum"] = tohum
 	ay["durgun"] = true
+	ay["kademeli"] = true             # figürler önbellekte yoksa kare kare hazırlanır (editör donmaz)
 	var n: Node3D = b.call("kur", g, ay)
 	if n != null and n.has_method("yerel_kutu"):
 		g.set_meta("kum_kutu", n.call("yerel_kutu"))

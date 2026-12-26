@@ -1,0 +1,13 @@
+{
+ "saha": "ornek_1815.json",
+ "ad": "UI_KUM_ORNEK_AD3",
+ "muzik": "",
+ "ambiyans": "amb_battle_o",
+ "oyuncu": {"nokta": "baslangic", "fes": true},
+ "kareler": [["hat", "baslangic", "hat", 0.6], ["hat_onu", "hat_onu", "hat", 0.6], ["toplar", "top_arkasi", "toplar", 0.6]],
+ "adimlar": [
+  {"tur": "git", "varlik": "napolyon", "yari": 2.5, "hedef": "UI_KUM_ORNEK_6"},
+  {"tur": "bekle", "sn": 4.0},
+  {"tur": "bitir"}
+ ]
+}

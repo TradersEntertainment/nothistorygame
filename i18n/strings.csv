@@ -11265,3 +11265,61 @@ UI_OBJ2_TUTUN,Zincire yüz ve tutun,Swim to the chain and grab it
 UI_E_EL_KALDIR,[E] Ellerini kaldır,[E] Raise your hands
 UI_E_TUTUN,[E] Kütüğe tutun,[E] Grab the log
 UI_YOLIS_AKCE,+%d akçe,+%d akçe
+UI_CHASE2_ASKER,Askerler,Soldiers
+UI_KUM_ED_SENARYO,Senaryo,Script
+UI_KUM_SEN_EKLE,+ Adım ekle,+ Add step
+UI_KUM_SEN_SIL,Sil,Delete
+UI_KUM_SEN_BOLUM,Bölümün kendisi,The chapter
+UI_KUM_ST_GIT,Git,Go to
+UI_KUM_ST_KONUS,Konuş,Talk
+UI_KUM_ST_AL,Al,Take
+UI_KUM_ST_BIRAK,Bırak,Put down
+UI_KUM_ST_KULLAN,Kullan,Use
+UI_KUM_ST_BEKLE,Bekle,Wait
+UI_KUM_ST_YURU,Kişi yürür,Person walks
+UI_KUM_ST_GEZ,Gezen durur,Stop wandering
+UI_KUM_ST_DOVUS,Dövüş,Fight
+UI_KUM_ST_SAVAS,Taburlar savaşır,Battalions fight
+UI_KUM_ST_GOSTER,Ortaya çıkar,Show
+UI_KUM_ST_GIZLE,Sakla,Hide
+UI_KUM_ST_KART,Yazı kartı,Title card
+UI_KUM_ST_SES,Ses,Sound
+UI_KUM_ST_BITIR,Bitir,End
+UI_KUM_SA_YER,Yer,Place
+UI_KUM_SA_YARI,Ne kadar yakın (m),How close (m)
+UI_KUM_SA_KISI,Kişi,Person
+UI_KUM_SA_SATIRLAR,Satırlar (konuşan: söz),Lines (speaker: line)
+UI_KUM_SA_YAKLAS,Oyuncu yanına gitsin,Player walks up first
+UI_KUM_SA_VARLIK,Ne,What
+UI_KUM_SA_ISTEM,Tuşun yanındaki yazı,Prompt text
+UI_KUM_SA_TUKET,Bırakınca kaybolsun,Consumed when dropped
+UI_KUM_SA_SURE,Süre (sn),Duration (s)
+UI_KUM_SA_SN,Saniye,Seconds
+UI_KUM_SA_NOKTA,Nokta,Point
+UI_KUM_SA_HIZ,Hız (m/sn),Speed (m/s)
+UI_KUM_SA_BEKLEME,Yürürken sonraki adıma geç,Do not wait
+UI_KUM_SA_RAKIPLER,"Rakipler (adları, virgülle)","Opponents (names, commas)"
+UI_KUM_SA_USTALIK,Ustalık,Skill
+UI_KUM_SA_CAN,Can,Health
+UI_KUM_SA_DOST,Yanındaki dost sayısı,Allies beside you
+UI_KUM_SA_AD,Ad,Name
+UI_KUM_SA_DB,Ses düzeyi (dB),Volume (dB)
+UI_KUM_SA_SONRAKI,Sonraki sahne,Next scene
+UI_KUM_SA_HEDEF,Görev yazısı,Objective text
+UI_KUM_SA_KAYIT,Kayıt noktası,Checkpoint
+UI_KUM_SA_MUZIK,Müzik,Music
+UI_KUM_SA_AMBIYANS,Ortam sesi,Ambience
+UI_KUM_SA_GIZLI,"Başta saklı (adlar, virgülle)","Hidden at start (names, commas)"
+UI_KUM_SA_KISILER,Konuşanlar (ad: konuşan),Speakers (name: speaker)
+UI_KUM_S_SAHRA12,12 librelik sahra topu,12-pounder field gun
+UI_KUM_ORNEK_AD3,Örnek bölüm: 1815 hattı,Sample chapter: The line of 1815
+UI_KUM_ORNEK_6,Napolyon'un yanına git,Go to Napoleon
+UI_K15_H_SAAT,Harita masasındaki cep saatini al,Take the pocket watch on the map table
+UI_K15_SAAT_AL,Saati al (E),Take the watch (E)
+UI_K15_SAAT_KUR,E basılı: anahtarı çevir,Hold E: turn the key
+UI_K15_SAAT_11,Saat 11.30,11:30
+UI_K15_H_FITIL,Topçudan fitil çubuğunu al,Take the linstock from the gunner
+UI_K15_FITIL_AL,Fitil çubuğunu al (E),Take the linstock (E)
+UI_K15_H_DEGDIR,Fitili topun falyasına değdir,Touch the match to the gun's vent
+UI_K15_DEGDIR,Fitili değdir (E),Touch it off (E)
+UI_K15_DOSYA,DOSYA 1815-N · BEKLEMEDE. İlk topu kim attı? [kaynak belirtilmeli],FILE 1815-N · PENDING. Who fired the first shot? [citation needed]

@@ -5,6 +5,7 @@ extends RefCounted
 ## Ayarlar: tanim() tablosu. "_boy" çizgi boyu (m), "_zemin" Callable(x, z) → y (kökün yereli); belge yazmaz, KumSahne verir.
 
 const MSur := preload("res://scripts/world/ist/marmara_sur.gd")
+const SurDoku := preload("res://scripts/world/ist/sur_doku.gd")
 const Gedik := preload("res://scripts/level/sur_gedigi.gd")
 const Siper := preload("res://scripts/level/siper.gd")
 const Zemin := preload("res://scripts/level/zemin.gd")
@@ -86,14 +87,18 @@ static func kur(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: int) 
 	var boy := maxf(float(a.get("_boy", KumKatalog.kayit(kimlik).get("ayak_izi", Vector2(20, 5)).x)), 1.0)
 	var ters := String(a.get("dis", "sag")) == "sol"
 	match kimlik:
-		"sur": _sur(_orta(g, boy, ters), boy, k, a, tohum, lod)
+		"sur":
+			_sur(_orta(g, boy, ters), boy, k, a, tohum, lod)
+			SurDoku.uygula(g, 1)          # oyundaki sur taşı: dünya konumundan çizilir, tekrar etmez
 		"kule":
 			var d := MSur.dims(k)
-			MSur.build_run(g, float(d["TW"]) + 1.2, k, lod, {"kuleler": [0.0], "kapi": [], "merdiven": false, "tohum": tohum % 97})
+			MSur.build_run(g, float(d["TW"]) + 1.2, k, lod, {"kuleler": [0.0], "kapi": [], "merdiven": false, "uc_kes": true, "tohum": tohum % 97})
+			SurDoku.uygula(g, 1)
 		"kapi":
 			var L := _kapi_boy(k)
 			var x := L * 0.5 - float(MSur.dims(k)["TW"]) * 0.5 - 0.3
-			MSur.build_run(g, L, k, lod, {"kuleler": [-x, x], "kapi": [0.0], "kapali": String(a.get("kapi", "acik")) == "kapali", "merdiven": false, "tohum": tohum % 97})
+			MSur.build_run(g, L, k, lod, {"kuleler": [-x, x], "kapi": [0.0], "kapali": String(a.get("kapi", "acik")) == "kapali", "merdiven": false, "uc_kes": true, "tohum": tohum % 97})
+			SurDoku.uygula(g, 1)
 		"sur_kara": _sur_kara(_orta(g, boy, ters), boy, k, a, tohum, lod)
 		"gedik":
 			Gedik.kur(_orta(g, boy, ters), Transform3D(Basis(), Vector3(0, 0, float(MSur.dims(k)["T"]) * 0.5)), {"en": boy, "boy": float(GEDIK_BOY.get(String(a.get("boyut", "orta")), 4.55)), "kati": true, "tohum": tohum})
@@ -130,7 +135,7 @@ static func _sur(g: Node3D, L: float, k: float, a: Dictionary, tohum: int, lod: 
 	var ka := n / 2
 	if String(a.get("kapi", "yok")) != "yok" and acik / n > MSur.GATE_W + tw + 1.0:
 		kapi.append((float(xs[ka]) + float(xs[ka + 1])) * 0.5)
-	var o := {"kuleler": xs, "kapi": kapi, "kapali": String(a.get("kapi", "yok")) == "kapali", "tohum": tohum % 97, "merdiven": false}
+	var o := {"kuleler": xs, "kapi": kapi, "kapali": String(a.get("kapi", "yok")) == "kapali", "tohum": tohum % 97, "merdiven": false, "uc_kes": true}
 	if a.get("merdiven", true):
 		var basamak := int(ceil(float(d["H"]) / MSur.RISE)) * MSur.RUN
 		for i in n:

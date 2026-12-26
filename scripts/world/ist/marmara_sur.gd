@@ -132,7 +132,7 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 		_gate(root, gx, H, T, lod, opts.get("kapali", false), float(opts.get("tohum", 0)))
 	# --- kuleler
 	for i2 in xs.size():
-		_tower(root, xs[i2], d, lod, int(opts.get("tohum", 0)) + i2)
+		_tower(root, xs[i2], d, lod, int(opts.get("tohum", 0)) + i2, Vector2(x0, x1) if opts.get("uc_kes", false) else Vector2(-INF, INF))
 	# --- yürüme yolu: parapetler, mazgallar
 	var gap_x0 := -1e9
 	var gap_x1 := -1e9
@@ -372,7 +372,8 @@ static func _gate(root: Node3D, gx: float, H: float, T: float, lod: int, kapali 
 	IstMk.V(root, Vector3(0.6, 0.16, 0.08), Vector3(gx, gh + ar + 1.25, T * 0.5 + 0.04), IstMk.MARBLE)
 
 
-static func _tower(root: Node3D, x: float, d: Dictionary, lod: int, sira := 0) -> void:
+## sinir: sur parçasının uçları. Yanındaki sur bitiyorsa o yana basamak konmaz (opts "uc_kes": tek başına duran surda basamak boşlukta kalıyordu)
+static func _tower(root: Node3D, x: float, d: Dictionary, lod: int, sira := 0, sinir := Vector2(-INF, INF)) -> void:
 	var H: float = d["H"]
 	var T: float = d["T"]
 	var TW: float = d["TW"]
@@ -418,6 +419,8 @@ static func _tower(root: Node3D, x: float, d: Dictionary, lod: int, sira := 0) -
 	var zwc := (-T * 0.5 + 0.4 + (T * 0.5 - 0.5)) * 0.5
 	for sx: float in [-1.0, 1.0]:
 		var foot := Vector3(x + sx * (TW * 0.5 + NST * 0.5), H, zwc)
+		if foot.x < sinir.x or foot.x > sinir.y:
+			continue
 		var dir := Vector3(-sx, 0, 0)
 		var rise := DH / NST
 		# basamak üstleri H + rise … H + DH; kule gövdesine dayanır

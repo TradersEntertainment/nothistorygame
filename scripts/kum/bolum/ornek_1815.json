@@ -1,0 +1,610 @@
+{
+ "surum": 1,
+ "set": "ova",
+ "donem": "1815",
+ "zemin": {
+  "tur": "tepeli",
+  "yukseklik": 2.5,
+  "tohum": 21,
+  "siklik": 90
+ },
+ "hava": {
+  "saat": 11.5,
+  "hava": "bulutlu",
+  "sis": 0.1
+ },
+ "varliklar": [
+  {
+   "kimlik": "v0001",
+   "kayit": "asker_canli",
+   "konum": [
+    -8.98770983051103,
+    0.0,
+    -12.0
+   ],
+   "yaw": 181.4507219355644,
+   "olcek": 1.0,
+   "tohum": 100,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0002",
+   "kayit": "asker_canli",
+   "konum": [
+    -8.97048064344343,
+    0.0,
+    -11.05
+   ],
+   "yaw": 182.6547017026623,
+   "olcek": 1.0,
+   "tohum": 137,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0003",
+   "kayit": "asker_canli",
+   "konum": [
+    -8.196010142526008,
+    0.0,
+    -12.0
+   ],
+   "yaw": 182.5339499799925,
+   "olcek": 1.0,
+   "tohum": 174,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0004",
+   "kayit": "asker_canli",
+   "konum": [
+    -8.267099477171639,
+    0.0,
+    -11.05
+   ],
+   "yaw": 179.79373592626862,
+   "olcek": 1.0,
+   "tohum": 211,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0005",
+   "kayit": "asker_canli",
+   "konum": [
+    -7.395664328300168,
+    0.0,
+    -12.0
+   ],
+   "yaw": 180.89384731882154,
+   "olcek": 1.0,
+   "tohum": 248,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0006",
+   "kayit": "asker_canli",
+   "konum": [
+    -7.399909950824937,
+    0.0,
+    -11.05
+   ],
+   "yaw": 177.67923578791886,
+   "olcek": 1.0,
+   "tohum": 285,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0007",
+   "kayit": "asker_canli",
+   "konum": [
+    -6.663093095221784,
+    0.0,
+    -12.0
+   ],
+   "yaw": 178.47943699571897,
+   "olcek": 1.0,
+   "tohum": 322,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0008",
+   "kayit": "asker_canli",
+   "konum": [
+    -6.655623914076407,
+    0.0,
+    -11.05
+   ],
+   "yaw": 180.4436471275686,
+   "olcek": 1.0,
+   "tohum": 359,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0009",
+   "kayit": "asker_canli",
+   "konum": [
+    -5.92868858104111,
+    0.0,
+    -12.0
+   ],
+   "yaw": 178.3003788027831,
+   "olcek": 1.0,
+   "tohum": 396,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0010",
+   "kayit": "asker_canli",
+   "konum": [
+    -5.902051763398889,
+    0.0,
+    -11.05
+   ],
+   "yaw": 182.4980722308513,
+   "olcek": 1.0,
+   "tohum": 433,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0011",
+   "kayit": "asker_canli",
+   "konum": [
+    -5.073427454837086,
+    0.0,
+    -12.0
+   ],
+   "yaw": 177.95762527414823,
+   "olcek": 1.0,
+   "tohum": 470,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0012",
+   "kayit": "asker_canli",
+   "konum": [
+    -5.070285300856879,
+    0.0,
+    -11.05
+   ],
+   "yaw": 177.83260451039342,
+   "olcek": 1.0,
+   "tohum": 507,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0013",
+   "kayit": "asker_canli",
+   "konum": [
+    -4.308254747953389,
+    0.0,
+    -12.0
+   ],
+   "yaw": 177.76019539530162,
+   "olcek": 1.0,
+   "tohum": 544,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0014",
+   "kayit": "asker_canli",
+   "konum": [
+    -4.369822513779747,
+    0.0,
+    -11.05
+   ],
+   "yaw": 182.2284284683457,
+   "olcek": 1.0,
+   "tohum": 581,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0015",
+   "kayit": "asker_canli",
+   "konum": [
+    -3.569054361750488,
+    0.0,
+    -12.0
+   ],
+   "yaw": 178.29288701534838,
+   "olcek": 1.0,
+   "tohum": 618,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0016",
+   "kayit": "asker_canli",
+   "konum": [
+    -3.4917578891174075,
+    0.0,
+    -11.05
+   ],
+   "yaw": 182.2344465926208,
+   "olcek": 1.0,
+   "tohum": 655,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0017",
+   "kayit": "asker_canli",
+   "konum": [
+    -2.7810694832253073,
+    0.0,
+    -12.0
+   ],
+   "yaw": 182.7688679337005,
+   "olcek": 1.0,
+   "tohum": 692,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0018",
+   "kayit": "asker_canli",
+   "konum": [
+    -2.7560776531129187,
+    0.0,
+    -11.05
+   ],
+   "yaw": 181.06698286350354,
+   "olcek": 1.0,
+   "tohum": 729,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0019",
+   "kayit": "asker_canli",
+   "konum": [
+    -2.00952204854662,
+    0.0,
+    -12.0
+   ],
+   "yaw": 182.645856006528,
+   "olcek": 1.0,
+   "tohum": 766,
+   "ayar": {
+    "rol": "fr_er_sungu"
+   }
+  },
+  {
+   "kimlik": "v0020",
+   "kayit": "asker_canli",
+   "konum": [
+    -1.9609358058893087,
+    0.0,
+    -11.05
+   ],
+   "yaw": 182.79938587390316,
+   "olcek": 1.0,
+   "tohum": 803,
+   "ayar": {
+    "rol": "fr_er"
+   }
+  },
+  {
+   "kimlik": "v0021",
+   "kayit": "top_murettebat",
+   "konum": [
+    7,
+    0.0,
+    -14
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 840,
+   "ayar": {
+    "top": "sahra12",
+    "rol": "fr_topcu",
+    "menzil": 200.0
+   }
+  },
+  {
+   "kimlik": "v0022",
+   "kayit": "top_murettebat",
+   "konum": [
+    16,
+    0.0,
+    -14
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 877,
+   "ayar": {
+    "top": "sahra12",
+    "rol": "fr_topcu",
+    "menzil": 200.0
+   }
+  },
+  {
+   "kimlik": "v0023",
+   "kayit": "top_murettebat",
+   "konum": [
+    25,
+    0.0,
+    -14
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 914,
+   "ayar": {
+    "top": "sahra12",
+    "rol": "fr_topcu",
+    "menzil": 200.0
+   }
+  },
+  {
+   "kimlik": "v0024",
+   "kayit": "kisi",
+   "konum": [
+    2.6,
+    0.0,
+    -4.6
+   ],
+   "yaw": 180,
+   "olcek": 1.0,
+   "tohum": 951,
+   "ayar": {
+    "model": "napolyon",
+    "is": "hands_behind"
+   },
+   "ad": "napolyon"
+  },
+  {
+   "kimlik": "v0025",
+   "kayit": "ates",
+   "konum": [
+    -6,
+    0.0,
+    3
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 988,
+   "ayar": {
+    "tur": "kamp"
+   }
+  },
+  {
+   "kimlik": "v0026",
+   "kayit": "es_fr_sandik",
+   "konum": [
+    9.4,
+    0.0,
+    -10.4
+   ],
+   "yaw": 20,
+   "olcek": 1.0,
+   "tohum": 1025,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0027",
+   "kayit": "es_fr_kova",
+   "konum": [
+    8.6,
+    0.0,
+    -10.9
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 1062,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0028",
+   "kayit": "agac",
+   "konum": [
+    -34,
+    0.0,
+    -6
+   ],
+   "yaw": 196,
+   "olcek": 1.0,
+   "tohum": 1099,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0029",
+   "kayit": "agac",
+   "konum": [
+    -41,
+    0.0,
+    6
+   ],
+   "yaw": 152,
+   "olcek": 1.0,
+   "tohum": 1136,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0030",
+   "kayit": "agac",
+   "konum": [
+    -30,
+    0.0,
+    16
+   ],
+   "yaw": 11,
+   "olcek": 1.0,
+   "tohum": 1173,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0031",
+   "kayit": "agac",
+   "konum": [
+    38,
+    0.0,
+    4
+   ],
+   "yaw": 184,
+   "olcek": 1.0,
+   "tohum": 1210,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0032",
+   "kayit": "agac",
+   "konum": [
+    46,
+    0.0,
+    -8
+   ],
+   "yaw": 212,
+   "olcek": 1.0,
+   "tohum": 1247,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0033",
+   "kayit": "agac",
+   "konum": [
+    33,
+    0.0,
+    20
+   ],
+   "yaw": 84,
+   "olcek": 1.0,
+   "tohum": 1284,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0034",
+   "kayit": "agac",
+   "konum": [
+    -24,
+    0.0,
+    30
+   ],
+   "yaw": 74,
+   "olcek": 1.0,
+   "tohum": 1321,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0035",
+   "kayit": "agac",
+   "konum": [
+    22,
+    0.0,
+    34
+   ],
+   "yaw": 135,
+   "olcek": 1.0,
+   "tohum": 1358,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0036",
+   "kayit": "agac",
+   "konum": [
+    -55,
+    0.0,
+    -30
+   ],
+   "yaw": 33,
+   "olcek": 1.0,
+   "tohum": 1395,
+   "ayar": {}
+  },
+  {
+   "kimlik": "v0037",
+   "kayit": "agac",
+   "konum": [
+    60,
+    0.0,
+    -34
+   ],
+   "yaw": 169,
+   "olcek": 1.0,
+   "tohum": 1432,
+   "ayar": {}
+  }
+ ],
+ "noktalar": [
+  {
+   "ad": "baslangic",
+   "tur": "baslangic",
+   "konum": [
+    0,
+    0,
+    9
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "hat",
+   "tur": "bakis",
+   "konum": [
+    -5.5,
+    0,
+    -12
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "hat_onu",
+   "tur": "bakis",
+   "konum": [
+    -1.5,
+    0,
+    -17.5
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "toplar",
+   "tur": "bakis",
+   "konum": [
+    10,
+    0,
+    -13
+   ],
+   "yaw": 0.0
+  },
+  {
+   "ad": "top_arkasi",
+   "tur": "bakis",
+   "konum": [
+    4,
+    0,
+    -6
+   ],
+   "yaw": 0.0
+  }
+ ],
+ "tetikler": []
+}

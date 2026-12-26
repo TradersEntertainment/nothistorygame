@@ -80,7 +80,7 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("senaryo=") and not deneme:
 			senaryo_yolu = a.trim_prefix("senaryo=")
-	if senaryo_yolu != "":
+	if senaryo_yolu != "" and senaryo.is_empty():      # editör, kaydedilmemiş senaryoyu doğrudan verir
 		senaryo = senaryo_oku(senaryo_yolu)
 	if String(senaryo.get("ad", "")) != "":
 		set_meta("baslik", String(senaryo["ad"]))
@@ -100,7 +100,8 @@ func _ready() -> void:
 	player.frozen = true
 	hud.set_fade(1.0)
 	hud.set_fez(bool((senaryo.get("oyuncu", {}) as Dictionary).get("fes", true)))
-	hud.set_signal(0)
+	if senaryo.has("telsiz"):          # Zaman Bürosu'yla konuşulan bölümde sinyal göstergesi (0–4)
+		hud.set_signal(int(senaryo["telsiz"]))
 	kum = KumSahne.new()
 	kum.name = "Kum"
 	add_child(kum)
@@ -160,6 +161,16 @@ static func _giren(n: Node) -> void:
 
 ## Senaryodaki her ad belgede, her yazı çeviri tablosunda var mı
 func dogrula() -> Array:
+	return denetle(belge, senaryo, senaryo_yolu.get_base_dir())
+
+
+## Yazı alanı düz yazı da olabilir (denerken); BÜYÜK_HARFLİ_ANAHTAR ise strings.csv'de olmalı
+static func yazi_eksik(y: String) -> bool:
+	return y != "" and y == y.to_upper() and y.contains("_") and not y.contains(" ") and String(TranslationServer.translate(y)) == y
+
+
+@warning_ignore("shadowed_variable")
+static func denetle(belge: KumBelge, senaryo: Dictionary, klasor: String) -> Array:
 	var out: Array = []
 	var adlar := {}
 	for n: Dictionary in belge.noktalar:
@@ -180,7 +191,7 @@ func dogrula() -> Array:
 		for r: String in a.get("rakipler", []):
 			if not adlar.has(r):
 				out.append("adım %d (%s): belgede '%s' yok" % [i, tur, r])
-		if tur == "bitir" and String(a.get("sonraki", "")) != "" and not (String(a["sonraki"]).ends_with(".tscn") and ResourceLoader.exists(_yol(String(a["sonraki"])))):
+		if tur == "bitir" and String(a.get("sonraki", "")) != "" and not (String(a["sonraki"]).ends_with(".tscn") and ResourceLoader.exists(String(a["sonraki"]) if String(a["sonraki"]).contains("://") else klasor.path_join(String(a["sonraki"])))):
 			out.append("adım %d (bitir): sonraki sahne yok '%s'" % [i, a["sonraki"]])
 		var yazi: Array = []
 		for alan: String in ["hedef", "istem"]:
@@ -189,7 +200,7 @@ func dogrula() -> Array:
 		for s: Array in a.get("satirlar", []):
 			yazi.append_array([String(s[0]), String(s[1])] if tur == "konus" else [String(s[0])])
 		for y: String in yazi:
-			if tr(y) == y:
+			if yazi_eksik(y):
 				out.append("adım %d (%s): yazı yok '%s'" % [i, tur, y])
 		i += 1
 	return out
@@ -510,7 +521,16 @@ func _ele_al(k: Node3D, ad: String) -> void:
 	Carry.attach(player, k, {"weight": clampf(ab.size.length() * 0.7, 0.3, 1.0)})
 	var y := ab.position.y + ab.size.y * 0.45
 	player.hold_both(Vector3(ab.position.x, y, ab.get_center().z), Vector3(ab.end.x, y, ab.get_center().z), k)
-	player.speed_mult = 0.8
+	_yuk_hizi(true)
+
+
+## Yük elde: adlı çarpan (çamurun ya da başka işin yavaşlığını silmez)
+func _yuk_hizi(ac: bool) -> void:
+	if player.has_method("hiz_ver"):
+		if ac:
+			player.call("hiz_ver", "yuk", 0.8)
+		else:
+			player.call("hiz_al", "yuk")
 
 
 func _birak_yeri(a: Dictionary) -> Node3D:
@@ -522,7 +542,7 @@ func _elden_birak() -> void:
 	if _tasinan == null:
 		return
 	player.release_both()
-	player.speed_mult = 1.0
+	_yuk_hizi(false)
 	_tasinan.get_parent().remove_child(_tasinan)
 	kum.get_node("Varliklar").add_child(_tasinan)
 	_tasinan = null
@@ -755,7 +775,12 @@ func _bot_git(yer: Vector3, dur: float) -> void:
 		return
 	var p := player.global_position
 	player.global_position.y = maxf(kum.zemin_y(p.x, p.z), p.y if absf(p.y - yer.y) < 1.5 else -INF) + 0.05
-	player.face(yer + Vector3(0, 0.6, 0))
+	var yn := Vector3(yer.x - p.x, 0, yer.z - p.z)
+	if yn.length() < 1.2:             # vardı: ayağının dibine değil, ileriye bakar
+		yn = yn.normalized() if yn.length() > 0.1 else -player.global_basis.z
+		player.face(p + yn * 4.0 + Vector3(0, 1.3, 0))
+	else:
+		player.face(yer + Vector3(0, 0.6, 0))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 

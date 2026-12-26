@@ -3,6 +3,7 @@ extends RefCounted
 ## Kurulum: KumKatalog.kur(host, "ates", {"tur": "kazan"})  ·  "top_murettebat": iki topçu doldurur, atar (oyuncusuz döngü, YanTop)
 ## Ayarlar: tanim(). Tekne su düzeyinde yüzer (kayıtta "suda": true, KumSahne koyar).
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const YanTop := preload("res://scripts/combat/yan_top.gd")
 const Canli := preload("res://scripts/kum/varlik_canli.gd")
 const Donem := preload("res://scripts/kum/donem.gd")
@@ -10,7 +11,9 @@ const MUTFAK := preload("res://scripts/level/mutfak.gd")
 ## Tekne → [GModel, boy (m, en uzun), su kesimi m]
 const TEKNE := {"kayik": ["kayik", 5.5, 0.28], "kadirga": ["kadirga", 38.0, 0.9], "karaka": ["karaka", 32.0, 1.6]}
 ## Top → [ağız yüksekliği, ağız uzaklığı, menzil m]
-const TOP := {"kucuk": [0.7, 1.36, 60.0], "buyuk": [0.72, 2.7, 110.0]}
+const TOP := {"kucuk": [0.7, 1.36, 60.0], "buyuk": [0.72, 2.7, 110.0], "sahra12": [1.055, 1.18, 400.0]}
+## Tekerlekli sahra topunun modeli (parçaları adlı: Govde, TekerSol, TekerSag, Namlu; ağız +Z, gerçek ölçü)
+const SAHRA := "esya_fr_top_12lik"
 
 
 static func tanim() -> Array:
@@ -28,7 +31,7 @@ static func tanim() -> Array:
 	isik["ayarlar"] = {"renk": K._sec(["sicak", "soguk"], "sicak"), "guc": K._sayi(0.5, 6.0, 0.5, 2.0), "yukseklik": K._sayi(0.5, 8.0, 0.5, 2.5)}
 	isik["not"] = "Görünmez ışık kaynağı: pencere, kapı ağzı, dolunay parlaması için."
 	var tekip := o.duplicate(true)
-	tekip["ayarlar"] = {"top": K._sec(["kucuk", "buyuk"], "kucuk"), "rol": K._liste(Donem.hepsi("roller").keys(), "osm_topcu", "roller"), "ates": K._sec([true, false], true),
+	tekip["ayarlar"] = {"top": K._sec(TOP.keys(), "kucuk"), "rol": K._liste(Donem.hepsi("roller").keys(), "osm_topcu", "roller"), "ates": K._sec([true, false], true),
 		"hedef": K._ref("nokta"), "menzil": K._sayi(30.0, 200.0, 10.0, 80.0)}
 	tekip["not"] = "Mürettebat doldurur, geri çekilir, atar. hedef boşsa önündeki menzil uzaklığına atar."
 	var tekne := o.duplicate(true)
@@ -102,6 +105,8 @@ static func _kazan(g: Node3D, b: float) -> void:
 	for i in 3:
 		var u := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + 0.4) * 0.4 * b
 		GModel.koy(g, "tas_grubu_gri", u, i * 70.0, {"uyum": "boy", "boy": 0.46 * b, "gomme": 0.03})
+	var ab := GModel.kutu("kazan").size
+	Mutfak.corba(g, Vector3(0, 1.06 * b, 0), minf(ab.x, ab.z) / ab.y * 0.4 * b * 0.7, Color("a8763a"), 3)      # içi dolu: kaynayan çorba
 	Vfx.steam(g, Vector3(0, 1.25 * b, 0), true)
 
 
@@ -118,7 +123,23 @@ static func top_yap(g: Node3D, tur := "kucuk") -> Array:
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, -float((TOP[tur] as Array)[1]))
 	pv.add_child(mz)
-	if tur == "kucuk":
+	if tur == "sahra12":
+		var m := EsyaModel._sahne(SAHRA).instantiate() as Node3D
+		m.name = "GModel"
+		m.rotation.y = PI
+		t.add_child(m)
+		EsyaModel._malzeme(m, SAHRA)
+		var nl := m.find_child("Namlu", true, false) as Node3D
+		if nl:                       # namlu Pivot'a geçer: nişanda kalkar, geri tepmede kayar
+			var xf := m.transform * nl.transform
+			pv.position = xf.origin
+			nl.get_parent().remove_child(nl)
+			nl.owner = null
+			pv.add_child(nl)
+			nl.transform = Transform3D(xf.basis, Vector3.ZERO)
+		KumKatalog._kutu(g, Vector3(1.9, 1.35, 1.6), Vector3(0, 0.68, 0))
+		KumKatalog._kutu(g, Vector3(0.5, 0.6, 1.7), Vector3(0, 0.3, 1.5))
+	elif tur == "kucuk":
 		# EsyaModel modeli eski parçaların kutusuna oturtur: ölçü kutuları verilir, model gelince kalkar
 		var olcu := [_olcu(t, AABB(Vector3(-0.55, 0, -0.7), Vector3(1.1, 0.6, 1.8))), _olcu(pv, AABB(Vector3(-0.25, -0.25, -1.34), Vector3(0.5, 0.5, 1.84)))]
 		EsyaModel.top_kucuk(t, pv)

@@ -202,7 +202,7 @@ static func _tanimla() -> Array:
 			"carpisma_not": "Crowd.place(solid) kutusu (oyundaki donmuş askerlerle aynı); mızrak ucu kutunun dışında.",
 			"not": "Crowd donmuş figür (pişmiş Soldier/Person). Kaftan rengi tohumdan."}),
 		_r("top", "Top", "Cannon", "savas", "_kur_top", Vector2(1.2, 2.6), "kundak + namlu kutusu",
-			{"lod": [0], "olcek_kilit": true,
+			{"lod": [0], "olcek_kilit": true, "ayarlar": {"tur": _sec(["kucuk", "buyuk", "sahra12"], "kucuk")},
 			"not": "Boş top (kundak, Pivot, namlu, Muzzle). Mürettebatlısı: top_murettebat."}),
 	]
 
@@ -558,8 +558,8 @@ static func _kur_asker(g: Node3D, _kimlik: String, a: Dictionary, tohum: int, lo
 
 
 ## Boş top (oyunun küçük topu; namlu -Z)
-static func _kur_top(g: Node3D, _kimlik: String, _a: Dictionary, _tohum: int, _lod: int) -> void:
-	modul("varlik_ates").call("top_yap", g, "kucuk")
+static func _kur_top(g: Node3D, _kimlik: String, a: Dictionary, _tohum: int, _lod: int) -> void:
+	modul("varlik_ates").call("top_yap", g, String(a.get("tur", "kucuk")))
 
 
 static func _kutu(g: Node3D, boyut: Vector3, merkez: Vector3) -> StaticBody3D:

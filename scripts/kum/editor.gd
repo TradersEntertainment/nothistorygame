@@ -23,6 +23,8 @@ const UST_BOY := 44.0
 const Palet := preload("res://scripts/kum/editor_palet.gd")
 const Ayar := preload("res://scripts/kum/editor_ayar.gd")
 const Yerles := preload("res://scripts/kum/editor_yerles.gd")
+const Senaryo := preload("res://scripts/kum/editor_senaryo.gd")
+const BOLUM := "res://scripts/kum/bolum.gd"
 const Donem := preload("res://scripts/kum/donem.gd")
 const KumArazi := preload("res://scripts/kum/arazi.gd")
 const KumHava := preload("res://scripts/kum/hava.gd")
@@ -34,6 +36,7 @@ const NOKTA_ADLARI := {"baslangic": "UI_KUM_ED_NOKTA_BASLANGIC", "konusmaci": "U
 	"bakis": "UI_KUM_ED_NOKTA_BAKIS", "dogma": "UI_KUM_ED_NOKTA_DOGMA"}
 
 var belge := KumBelge.new()
+var senaryo := {}                # bölümün adımları (belgenin yanındaki .senaryo.json)
 var kum: KumSahne
 var cam: KumKamera
 var yol := VARSAYILAN
@@ -80,6 +83,7 @@ var _dosya_etiket: Label
 var _durum: Label
 var _arac_dugme := {}
 var _palet: Palet
+var _sen: Senaryo                # senaryo paneli (üst çubukta "Senaryo")
 var _on: MeshInstance3D          # çizgi, dizi ve fırça önizlemesi
 var _coklu_cer: MeshInstance3D
 var _kutu_sec: ReferenceRect
@@ -504,6 +508,8 @@ func kaydet(p := "") -> bool:
 	if p != "":
 		yol = p
 	var e := belge.yaz(yol)
+	if e == OK:
+		e = Senaryo.yaz_dosya(yol, senaryo)
 	if e != OK:
 		_durum_yaz(tr("UI_KUM_ED_KAYIT_HATA") % yol)
 		return false
@@ -521,6 +527,8 @@ func yukle(p := "") -> bool:
 		return false
 	var b := KumBelge.oku(yol)
 	belge = b
+	senaryo = Senaryo.oku(yol)
+	_sen.goster(senaryo)
 	if _palet.donem != belge.donem:
 		_palet.kur(belge.donem)
 	_geri.clear()
@@ -567,7 +575,7 @@ func _yazi_odakta() -> bool:
 func _ui_ustunde(p: Vector2) -> bool:
 	if not _ui.visible:
 		return false
-	for c: Control in [_sol, _sag, _ust, _dosya_panel]:
+	for c: Control in [_sol, _sag, _ust, _dosya_panel, _sen]:
 		if c and c.visible and c.get_global_rect().has_point(p):
 			return true
 	return _onay != null and _onay.visible
@@ -650,6 +658,8 @@ func _tus(k: InputEventKey) -> void:
 func _esc() -> void:
 	if _dosya_panel.visible:
 		_dosya_panel.visible = false
+	elif _sen.visible:
+		senaryo_ac(false)
 	elif _cizgi_a != null:
 		_vazgec()
 	elif _tetik_a != null or arac != "sec":
@@ -1231,7 +1241,7 @@ func _arayuz() -> void:
 	_dosya_etiket.clip_text = true
 	_dosya_etiket.custom_minimum_size = Vector2(120, 0)
 	ust.add_child(_dosya_etiket)
-	for d: Array in [["UI_KUM_ED_OYNAT", func() -> void: oynat()], ["UI_KUM_ED_KAYDET", func() -> void: kaydet()], ["UI_KUM_ED_YUKLE", func() -> void: _kirliyse_sor(func() -> void: yukle())],
+	for d: Array in [["UI_KUM_ED_OYNAT", func() -> void: oynat()], ["UI_KUM_ED_SENARYO", func() -> void: senaryo_ac(not _sen.visible)], ["UI_KUM_ED_KAYDET", func() -> void: kaydet()], ["UI_KUM_ED_YUKLE", func() -> void: _kirliyse_sor(func() -> void: yukle())],
 			["UI_KUM_ED_FARKLI", func() -> void: _dosya_ac("kaydet")], ["UI_KUM_ED_AC", func() -> void: _dosya_ac("ac")],
 			["UI_KUM_ED_GERI", func() -> void: geri_al()], ["UI_KUM_ED_YINELE", func() -> void: yinele()],
 			["UI_KUM_ED_CIK", func() -> void: cik()]]:
@@ -1290,6 +1300,29 @@ func _arayuz() -> void:
 	_sag_kutu = VBoxContainer.new()
 	_sag_kutu.custom_minimum_size = Vector2(SAG_EN - 28, 0)
 	_sag_kaydir.add_child(_sag_kutu)
+	_sen = Senaryo.new()
+	_sen.add_theme_stylebox_override("panel", stil)
+	_sen.anchor_left = 1.0
+	_sen.anchor_right = 1.0
+	_sen.offset_left = -Senaryo.EN
+	_sen.offset_top = UST_BOY + 4
+	_sen.visible = false
+	_ui.add_child(_sen)
+	_sen.kur(func() -> Dictionary:
+		var out := {}
+		for n: Dictionary in belge.noktalar:
+			out[String(n["ad"])] = "nokta"
+		for t: Dictionary in belge.tetikler:
+			out[String(t["ad"])] = "tetik"
+		for v: Dictionary in belge.varliklar:
+			if String(v.get("ad", "")) != "":
+				out[String(v["ad"])] = "varlik"
+		return out)
+	_sen.goster(senaryo)
+	_sen.degisti.connect(func() -> void:
+		kirli = true
+		_baslik_yaz()
+		_sen.uyar(load(BOLUM).call("denetle", belge, senaryo, yol.get_base_dir())))
 	# Alt durum satırı
 	var alt := PanelContainer.new()
 	alt.add_theme_stylebox_override("panel", stil)
@@ -1397,21 +1430,29 @@ func sahne_ayarla(ad: String, deger: Variant) -> void:
 # --- Oynat -----------------------------------------------------------------------------------------------------------
 
 ## Belgeyi (ve yanındaki .senaryo.json'u) oyuncu gözünden oynatır; Esc editöre döner
+func senaryo_ac(ac: bool) -> void:
+	_sen.visible = ac
+	_sag.visible = not ac
+	if ac:
+		_sen.goster(senaryo)       # adlar bu arada değişmiş olabilir
+		_sen.uyar(load(BOLUM).call("denetle", belge, senaryo, yol.get_base_dir()))
+
+
 func oynat() -> void:
 	if _oyun != null:
 		return
 	_vazgec()
 	_hayalet_kaldir()
 	arac_sec("sec")
-	var sy := yol.get_basename() + ".senaryo.json"
 	_ui.visible = false
 	for n: Node3D in [_cerceve, _coklu_cer, _on]:
 		n.visible = false
 	remove_child(kum)
 	kum.free()
-	_oyun = load("res://scripts/kum/bolum.gd").new()
+	_oyun = load(BOLUM).new()
 	_oyun.set("belge", belge.kopya())
-	_oyun.set("senaryo_yolu", sy if FileAccess.file_exists(sy) else "")
+	_oyun.set("senaryo", senaryo.duplicate(true))
+	_oyun.set("senaryo_yolu", Senaryo.dosya(yol) if not senaryo.is_empty() else "")
 	_oyun.set("deneme", true)
 	_oyun.connect("kapandi", oynat_bitir)
 	add_child(_oyun)
@@ -1723,10 +1764,7 @@ func _dosya_tamam() -> void:
 		var pk := ad.trim_prefix(PAKET)
 		_kirliyse_sor(func() -> void:
 			yukle(BOLUMLER + pk + ".json")
-			var sy := BOLUMLER + pk + ".senaryo.json"
-			yol = DIZIN + pk + ".kum"
-			if FileAccess.file_exists(sy) and not FileAccess.file_exists(DIZIN + pk + ".senaryo.json"):
-				DirAccess.copy_absolute(sy, ProjectSettings.globalize_path(DIZIN + pk + ".senaryo.json"))
+			yol = DIZIN + pk + ".kum"          # paketteki örnek değişmez: kaydedince (senaryosuyla) oyuncunun klasörüne yazılır
 			_baslik_yaz())
 		return
 	if not ad.ends_with(".kum"):
@@ -2035,12 +2073,39 @@ func _oto_araclar() -> void:
 	_esitle()
 	await _bekle(2)
 	_bak(kum.arazi.duz_mu() and belge.metin() == once and ks.size() > n0, "araclar_geri")
+	await _oto_senaryo()
 	# Oynat: oyuncu gözünden dener, kapanınca editöre döner
 	oynat()
 	var t0 := Time.get_ticks_msec()
 	while _oyun != null and Time.get_ticks_msec() - t0 < 60000:
 		await get_tree().process_frame
 	_bak(_oyun == null and kum.get_node("Varliklar").get_child_count() == belge.varliklar.size() and cam.current, "oynat_ve_don sn=%.1f" % ((Time.get_ticks_msec() - t0) / 1000.0))
+
+
+## Senaryo panelden kurulur, dosyaya gidip gelir; hemen ardından Oynat bu senaryoyu bota oynatır
+func _oto_senaryo() -> void:
+	senaryo_ac(true)
+	var nk := String(belge.noktalar[0]["ad"])
+	var tt := String(belge.tetikler[0]["ad"])
+	_sen.ekle("bitir")
+	_sen.secili = 0
+	_sen.ekle("git")
+	_sen.yaz(_sen.adimlar()[0], "yer", "yer", tt)
+	_sen.yaz(_sen.adimlar()[0], "hedef", "metin", "Kapının önüne git")
+	_sen.ekle("git", {"nokta": nk, "kayit": true})
+	_sen.ekle("bekle", {"sn": 0.5})
+	_sen.kaydir(-1)
+	_sen.goster(senaryo)
+	var turler: Array = senaryo["adimlar"].map(func(a: Dictionary) -> String: return String(a["tur"]))
+	_bak(turler == ["git", "bekle", "git", "bitir"] and String(senaryo["adimlar"][0].get("tetik", "")) == tt, "senaryo_paneli %s" % str(turler))
+	_bak((load(BOLUM).call("denetle", belge, senaryo, "") as Array).is_empty(), "senaryo_denetim")
+	var d := yol.get_base_dir().path_join("_oto_sen_%d.kum" % OS.get_process_id())
+	var ym := Senaryo.yaz_dosya(d, senaryo)
+	_bak(ym == OK and Senaryo.metin(Senaryo.oku(d)) == Senaryo.metin(JSON.parse_string(Senaryo.metin(senaryo))), "senaryo_gidisdonus")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Senaryo.dosya(d)))
+	await _bekle(2)
+	await _kare("52_senaryo_paneli", true)
+	senaryo_ac(false)
 
 
 func _oto_kareler() -> void:

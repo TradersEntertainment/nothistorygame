@@ -11,6 +11,8 @@ const Mizrakci := preload("res://scripts/npc/spear_loop.gd")
 const Yedek := preload("res://scripts/npc/reserve_loop.gd")
 const Kopek := preload("res://scripts/level/kopek.gd")
 const Kedi := preload("res://scripts/npc/kedi_ikili.gd")
+const TALIM := "res://scripts/kum/birlik_talim.gd"
+const EFEKT := "res://scripts/kum/birlik_efekt.gd"
 const OvaYolu := preload("res://scripts/level/ova_yolu.gd")
 
 ## Ayakta duruş ve işler (Person.set_activity); DurusKit.ADLAR arkasına eklenir
@@ -138,12 +140,36 @@ static func _esya_ver(p: Person, esya: String, tohum: int) -> void:
 		p.call(String(e[0]), String(e[1]))
 
 
+## Tüfekli er: silah ve bütün tutuşlar birliğin talim parçasından (scripts/kum/birlik_talim.gd). sakin değilse doldurup nişan alır, atar
+static func _tufek_ver(p: Person, rol: Dictionary, tohum: int, sakin: bool) -> void:
+	if not ResourceLoader.exists(TALIM):
+		return
+	var t: Node = load(TALIM).call("tak", p, String(rol["tufek"]), {"tohum": tohum, "sungu": bool(rol.get("sungu", false))})
+	if not sakin and t != null:
+		_tufek_dongu.call_deferred(t)
+
+
+static func _tufek_dongu(t: Node) -> void:
+	for ad: Array in [["tut", 0.0], ["hazir", 1.2], ["nisan", 1.6], ["ates", 1.4], ["doldur", 7.5]]:
+		if not is_instance_valid(t) or not t.is_inside_tree():
+			return
+		if ad[0] == "ates":
+			t.call("ates", "ates")
+			load(EFEKT).call("namlu", t.get_tree().current_scene, t.call("agiz"), t.call("yon"), {"tava": t.call("tava")})
+		else:
+			t.call("yap", ad[0])
+		var sn := float(ad[1]) if ad[0] != "tut" else randf_range(2.0, 6.0)
+		await t.get_tree().create_timer(sn, false).timeout
+	if is_instance_valid(t) and t.is_inside_tree():
+		_tufek_dongu(t)
+
+
 static func _asker(g: Node3D, a: Dictionary, tohum: int) -> void:
 	var rol: Dictionary = Donem.hepsi("roller").get(String(a.get("rol", "")), {})
 	if rol.is_empty():
 		push_error("KUMREF rol=%s" % a.get("rol", ""))
 		print("KUMREF rol=%s" % a.get("rol", ""))
-	var ml: Array = rol.get("model", [])
+	var ml: Array = (rol.get("model", []) as Array).filter(func(m: Variant) -> bool: return Esleme.var_mi(String(m)))      # sırada olan modeller gelince katılır
 	var p := kisi_yap(g, String(ml[tohum % ml.size()]) if not ml.is_empty() else "", tohum)
 	p.set_meta("no_talk", true)
 	p.set_meta("taraf", String(rol.get("taraf", "")))
@@ -152,6 +178,9 @@ static func _asker(g: Node3D, a: Dictionary, tohum: int) -> void:
 		p.equip(silah, Garrison.COATS[(tohum + 2) % Garrison.COATS.size()])
 	if String(rol.get("alet", "")) != "":
 		p.give_tool(String(rol["alet"]))
+	if String(rol.get("tufek", "")) != "":
+		_tufek_ver(p, rol, tohum, bool(a.get("sakin", true)))
+		return
 	var sakin: bool = a.get("sakin", true)
 	match String(rol.get("dongu", "")):
 		"okcu":
@@ -162,6 +191,7 @@ static func _asker(g: Node3D, a: Dictionary, tohum: int) -> void:
 			if sakin:
 				var y := Yedek.new()
 				y.wall = true
+				y.group = {"phase": "idle", "t": 0.0, "dur": 1e12, "at": -100.0}      # tehlike yok: çökmez, mızrağını doğrultmaz; dik tutar, bakınır
 				p.add_child(y)
 			else:
 				p.add_child(Mizrakci.new())

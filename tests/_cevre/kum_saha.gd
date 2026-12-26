@@ -2,6 +2,7 @@ extends Node3D
 ## KUMSAHA: Kum Havuzu'nun genişleyen kataloğu, zemini, havası ve başka sahneye gömülmesi (görüntüsüz mantık denemesi).
 ##   SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kum_saha.tscn            hepsi
 ##   … katalog=1 | belge=1 | saha=1 | arazi=1 → yalnız o bölüm (makine doluyken 240 sn'ye sığsın)
+##   … donem=1 → dönem paketlerinin bütün rolleri ve hazır girdileri kurulur (yeni dönem ya da model ekleyince koş)
 ##   … kutuphane=1 → yalnız model kütüphanesi (gm_*)      Çıktı: KUMSAHA ok/FAIL …, sonda KUMSAHA PASS/FAIL
 
 const KumArazi := preload("res://scripts/kum/arazi.gd")
@@ -26,6 +27,8 @@ func _arg(ad: String) -> bool:
 func _calis() -> void:
 	if _arg("kutuphane"):
 		await _katalog(true)
+	elif _arg("donem"):
+		await _donemler()
 	else:
 		var hepsi := not (_arg("katalog") or _arg("belge") or _arg("saha") or _arg("arazi"))
 		if hepsi or _arg("katalog"):
@@ -75,6 +78,36 @@ func _katalog(kutuphane: bool) -> void:
 		a.free()
 	g.free()
 	_bak(kotu.is_empty() and n > 0, "katalog n=%d %s" % [n, " ".join(kotu)])
+
+
+func _donemler() -> void:
+	const Donem := preload("res://scripts/kum/donem.gd")
+	for d: String in Donem.liste():
+		var pk := Donem.oku(d)
+		var is_ler: Array = []
+		for rol: String in pk.get("roller", {}):
+			is_ler.append([rol, "asker_canli", {"rol": rol}])
+		for h: Dictionary in pk.get("hazir", []):
+			is_ler.append([Donem.ad_sec(h["ad"]), String(h["kayit"]), h.get("ayar", {})])
+		var kotu: Array = []
+		for x: Array in is_ler:
+			var k := KumKatalog.kayit(x[1])
+			var ay := KumKatalog.ayar_tam(x[1], x[2]) if not k.is_empty() else {}
+			if x[1] == "tabur":
+				ay["sayi"] = 8
+			if bool(k.get("cizgi", false)):
+				ay["_boy"] = KumKatalog.boy_oturt(x[1], 24.0)
+			var a := KumKatalog.kur(self, x[1], ay, 3) if not k.is_empty() else null
+			for i in 3:
+				await get_tree().process_frame
+			var ab: AABB = a.get_meta("kum_aabb", AABB()) if a else AABB()
+			var silahsiz: bool = x[1] == "asker_canli" and a != null and String((pk["roller"][x[0]] as Dictionary).get("tufek", "")) != "" and a.find_child("Talim", true, false) == null
+			if ab.size.length() < 0.05 or silahsiz:
+				kotu.append(x[0])
+			print("KUMSAHA donem=%s %s kutu=%s" % [d, x[0], KumBelge._v3_s(ab.size)])
+			if a:
+				a.free()
+		_bak(kotu.is_empty(), "donem %s n=%d %s" % [d, is_ler.size(), " | ".join(kotu)])
 
 
 func _ornek(set_ad: String) -> KumBelge:

@@ -2,15 +2,22 @@
  "ad": {"tr": "1815 Napolyon", "en": "Napoleon, 1815"},
  "yil": 1815,
  "zemin": {"yore": "trakya"},
- "kadro": ["napolyon", "tolga*", "nihat*"],
- "modeller": ["top_sahra", "gulle_yigini*", "barut_fici", "fici", "sandik", "kagni2", "el_arabasi", "okuz_arabasi", "saman_yigini2", "ev2_*", "degirmen", "ambar", "han", "sundurma", "kuyu", "cesme", "ordugah_kazik_siper", "ordugah_sepet_siper", "ordugah_odun_yigini", "ordugah_kalas_yigini", "ordugah_saman_yigini", "ordugah_at_kazigi*", "asker_cadiri2", "ortu_*", "tas_*", "cinar", "kiraz", "badem", "dut", "kis_agaci_*", "kazan", "siper", "tas_kopru2", "kayik"],
+ "kadro": ["napolyon", "fr_*", "tolga*", "nihat*"],
+ "modeller": ["esya_fr_*", "top_sahra", "gulle_yigini*", "barut_fici", "fici", "sandik", "kagni2", "el_arabasi", "okuz_arabasi", "saman_yigini2", "ev2_*", "degirmen", "ambar", "han", "sundurma", "kuyu", "cesme", "ordugah_kazik_siper", "ordugah_sepet_siper", "ordugah_odun_yigini", "ordugah_kalas_yigini", "ordugah_saman_yigini", "ordugah_at_kazigi*", "asker_cadiri2", "ortu_*", "tas_*", "cinar", "kiraz", "badem", "dut", "kis_agaci_*", "kazan", "siper", "tas_kopru2", "kayik"],
  "birlikler": ["hat_piyade", "hafif_piyade", "suvari", "topcu"],
  "taraflar": {
   "fransiz": {"ad": {"tr": "Fransız", "en": "French"}, "renkler": ["#22346e", "#f2efe6", "#b3262d"], "dusman": ["muttefik"]},
   "muttefik": {"ad": {"tr": "Müttefik", "en": "Allied"}, "renkler": ["#a82a26", "#d8d4c8", "#4a4a50"], "dusman": ["fransiz"]}
  },
- "roller": {},
+ "roller": {
+  "fr_er": {"ad": {"tr": "Fransız hat eri", "en": "French line infantryman"}, "taraf": "fransiz", "model": ["fr_piyade", "fr_piyade2", "fr_piyade3"], "silah": "", "tufek": "fr_tufek", "dongu": "bekle"},
+  "fr_er_sungu": {"ad": {"tr": "Fransız eri, süngülü", "en": "French infantryman, bayonet fixed"}, "taraf": "fransiz", "model": ["fr_piyade", "fr_piyade2", "fr_piyade3"], "silah": "", "tufek": "fr_tufek", "sungu": true, "dongu": "bekle"},
+  "fr_topcu": {"ad": {"tr": "Fransız topçu", "en": "French gunner"}, "taraf": "fransiz", "model": ["fr_topcu", "fr_piyade"], "silah": "", "alet": "rammer", "dongu": "bekle"}
+ },
  "hazir": [
+  {"ad": {"tr": "Fransız hat eri", "en": "French line infantryman"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "fr_er"}},
+  {"ad": {"tr": "12 librelik top", "en": "12-pounder gun"}, "kategori": "savas", "kayit": "top", "ayar": {"tur": "sahra12"}},
+  {"ad": {"tr": "12 librelik top ve mürettebatı", "en": "12-pounder and crew"}, "kategori": "savas", "kayit": "top_murettebat", "ayar": {"top": "sahra12", "rol": "fr_topcu", "menzil": 200.0}},
   {"ad": {"tr": "Hat piyadesi taburu", "en": "Line infantry battalion"}, "kategori": "asker", "kayit": "tabur", "ayar": {"tur": "hat_piyade", "taraf": "fransiz", "sayi": 120, "duzen": "saf"}},
   {"ad": {"tr": "Napolyon", "en": "Napoleon"}, "kategori": "kisi", "kayit": "kisi", "ayar": {"model": "napolyon", "is": "hands_behind"}},
   {"ad": {"tr": "Kamp ateşi", "en": "Campfire"}, "kategori": "ates", "kayit": "ates", "ayar": {"tur": "kamp"}}
