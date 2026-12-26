@@ -606,6 +606,7 @@ func _dusk() -> void:
 	e.ambient_light_color = Color("c8a090")
 	e.ambient_light_energy = 0.55
 	e.fog_light_color = Color("c88a6a")
+	e.fog_density = minf(e.fog_density, 0.003)      # 130 m'deki sur turuncu pusta tek renge dönüyordu
 	SavasAlani.pus_renk(get_tree(), Color(0.86, 0.62, 0.5, 0.9))
 	if walls.moon:
 		walls.moon.light_color = Color("ff9a5a")
@@ -629,9 +630,13 @@ func _evening() -> void:
 	urban.global_position = gun.position + Vector3(-5.6, 0, -3.9)
 	Stage.face(urban, sur.gedik())
 	# Son atışın tozu ve dumanı gediğin ardında asılı: 130 m'den gedik arkadaki iç surla aynı renkte, seçilmiyordu
-	for dx: float in [-1.6, 1.8]:
+	for dx: float in [-3.4, -1.0, 1.4]:
 		var gz := sur.gedik().z - 3.5
-		_gedik_duman.append(Vfx.smolder(walls, Vector3(dx, sur.dis_zemin_y(dx, gz) + 1.0, gz), 2.0, false, true))
+		var dm := Vfx.smolder(walls, Vector3(dx, sur.dis_zemin_y(dx, gz) + 1.0, gz), 2.0, false, true)
+		for c in dm.get_children():
+			if c is CPUParticles3D:
+				(c as CPUParticles3D).color = Color(0.36, 0.32, 0.31)      # koyu: güneş vuran surun önünde gediğin biçimi okunur
+		_gedik_duman.append(dm)
 	await hud.fade_to(0.0, 0.8)
 	var target := Node3D.new()
 	walls.add_child(target)
