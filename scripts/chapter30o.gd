@@ -256,8 +256,61 @@ func _ok_yagdir(yon: Vector3, on: float, yan: float) -> void:
 
 # ================================================================ akış
 
+## Açılışın dört sözü sırayla, işin hızında akar. Nihat'ınki kartın üstünde başlar (telsiz); Paşa oyuncu yanına gelince
+## konuşur. Kesilecek yerde başlamaz: surun dibine yaklaşılmışsa Tolga'nın yanıtı tırmanışın başına, Paşa'nın "Urban'dan
+## istedim"i sondaki sözünün önüne kalır (ikisi olağan oyunda hiç duyulmuyordu)
+const SOZ_PAYI := 15.0          # sura bu kadar kala yeni açılış sözü başlamaz (taşırken 7,5 sn'lik söz sığar)
+var _acilis_sira := 0           # başlayan son açılış sözü (4: hepsi)
+var _pasada := false
+
+
+func _acilis_sozleri() -> void:
+	if not GameState.autotest:
+		await get_tree().create_timer(0.9, false).timeout
+	hud.soz_akisi([["SPK_NIHAT", "D30O_N_01", func() -> void: _acilis_sira = 1], ["SPK_ZAGANOS", "D30O_Z_01", func() -> void: _acilis_sira = 2],
+		["SPK_TOLGA", "D30O_T_01", func() -> void: _acilis_sira = 3], ["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void: _acilis_sira = 4]],
+		{"bekle": _acilis_beklesin})
+
+
+func _acilis_beklesin() -> bool:
+	if _acilis_sira == 1:
+		return not _pasada
+	return _acilis_sira >= 2 and (_sura_yakin() or (_acilis_sira == 3 and phase in ["intro", "gir"]))
+
+
+func _sura_yakin() -> bool:
+	return Vector2(player.global_position.x - PLANT.x, player.global_position.z - PLANT.z).length() < SOZ_PAYI
+
+
+## Testin "=oyuncu" koşusu: botun kestirmeleri kapalı (merdivene yürür, E'ye gerçekten basar, kuleden tutunup iner)
+func _kestirme() -> bool:
+	return GameState.autotest and GameState.autotest_variant != "oyuncu"
+
+
+func _bot_tus(ad: String, bas: bool) -> void:
+	var ev := InputEventAction.new()
+	ev.action = ad
+	ev.pressed = bas
+	Input.parse_input_event(ev)
+
+
+## =oyuncu: verilen yere döner, gerçek etkileşim tuşuna basar
+func _bot_e(bak: Vector3) -> void:
+	player.face(bak)
+	for k in 8:
+		await get_tree().physics_frame
+	_bot_tus("interact", true)
+	for k in 3:
+		await get_tree().physics_frame
+	_bot_tus("interact", false)
+	for k in 6:
+		await get_tree().physics_frame
+
+
 func _run() -> void:
 	hud.set_fade(1.0)
+	if not GameState.autotest:
+		_acilis_sozleri()
 	await hud.card([[tr("UI_CH30O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH30O_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	Audio.ambience("amb_wall_night")
@@ -272,17 +325,13 @@ func _run() -> void:
 	await hud.fade_to(0.0, 1.0)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ30O_PASA"), zaganos, 1.9)
-	# Tek zincir, işin hızında: Paşa oyuncu yanına gelince konuşur, Urban'ı merdiven omuzlanırken anlatır (D30O_Z_URBAN: Urban'ın
-	# topçusu neden Zağanos'un merdivencisi, 20o'dan geçiş). Oyuncu sözün bitmesini beklemeden omuz verebilir
-	var yakin := [false]
-	var sira := [0]
-	hud.soz_akisi([["SPK_NIHAT", "D30O_N_01", func() -> void: sira[0] = 1], ["SPK_ZAGANOS", "D30O_Z_01", func() -> void: sira[0] = 2],
-		["SPK_TOLGA", "D30O_T_01", func() -> void: sira[0] = 3], ["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void: sira[0] = 4]],
-		{"bekle": func() -> bool: return (sira[0] == 1 and not yakin[0]) or (sira[0] == 3 and phase in ["intro", "gir"])})
-	while (GameState.autotest and hud.chain_busy()) or (not GameState.autotest \
+	# Oyuncu sözün bitmesini beklemeden omuz verebilir
+	if GameState.autotest:
+		_acilis_sozleri()
+	while (_kestirme() and hud.chain_busy()) or (not GameState.autotest \
 			and Vector2(player.global_position.x - zaganos.global_position.x, player.global_position.z - zaganos.global_position.z).length() > 4.5):
 		await get_tree().process_frame
-	yakin[0] = true
+	_pasada = true
 	await _merdivene_gir()
 	await _carry_ladder()
 	await _climb()
@@ -307,8 +356,11 @@ func _merdivene_gir() -> void:
 	var ib := Props.interactable(self, "merdiven", Vector3(1.4, 1.6, 2.4), yer + Vector3(0.1, 1.1, 0))
 	hud.set_objective(tr("UI_OBJ30O_GIR"), yer + Vector3(0, 1.3, 0))
 	player.odak_yenile()
-	if GameState.autotest:
+	if _kestirme():
 		_on_interact("merdiven")
+	elif GameState.autotest:
+		player.global_position = yer + Vector3(1.5, 0.05, 0.4)
+		await _bot_e(yer + Vector3(0.1, 1.1, 0))
 	while phase == "gir":
 		await get_tree().process_frame
 	hud.set_prompt("")
@@ -455,8 +507,10 @@ func _arrow_volley(at: Vector3, bekle: float) -> void:
 		_slow_t = 1.3
 		player.hurt(6.0, at + Vector3(0, 1.0, 0), true)
 		player.shake(0.25)
-		if phase == "carry":       # "Merdiveni bırakmayın!": yaralı sırttayken ortada merdiven yok
-			hud.zincir_birak()
+		# "Merdiveni bırakmayın!": yaralı sırttayken ortada merdiven yok. Süren söz kesilmez (kalan sözler düşüyordu);
+		# bitmesine çok varsa bağırış bayat kalır, sonraki isabete saklanır
+		var ses := hud.ses_durum()
+		if phase == "carry" and (not hud.line_open or float(ses[2]) - float(ses[1]) < 1.5):
 			hud.bark("SPK_TOLGA", "D30O_T_ARROW", 2.0, true)
 
 
@@ -538,7 +592,8 @@ func _climb() -> void:
 	phase = "climb"
 	player.global_position = ladder.global_position + Vector3(0, 0.05, 1.0)
 	player.face(ladder.point_at(2.5))
-	hud.say_chain([["SPK_TOLGA", "D30O_T_CLIMB"]])      # basamakları sayarken tırmanır
+	# Basamakları sayarken tırmanır. Taşırken sığmadıysa Paşa'ya yanıtını "Çıkın, yukarı!"nın ardından verir
+	hud.say_chain(([["SPK_TOLGA", "D30O_T_01"]] if _acilis_sira < 3 else []) + [["SPK_TOLGA", "D30O_T_CLIMB"]])
 	hud.set_objective(tr("UI_OBJ30O_CLIMB"), ladder.point_at(ladder.height))
 	player.frozen = false
 	# Merdivenin yanındaki kazan: yarı yolda kaynar yağ
@@ -754,7 +809,7 @@ func _wall_fight() -> void:
 		# Emir gelmeden kuleye çıkıldı: tüfekçi kılıca davranıp dövüşe katılmıştı (vurulup indirildiyse kule alındı)
 		tower_won = gn.duelist == null or not is_instance_valid(gn.duelist) or not gn.duelist.alive()
 		if tower_won:
-			hud.say_chain([["SPK_TOLGA", "D30O_T_TOWER_WON"]])
+			hud.soz_akisi([["SPK_TOLGA", "D30O_T_TOWER_WON"]], {"is": true})      # E inmek içindir, sözü geçmez
 		await _kuleden_yuru()
 	elif _duel_won:
 		hud.say_chain([["SPK_TOLGA", "D30O_T_DUEL"], ["SPK_TOLGA", "D30O_T_TOWER"]])
@@ -930,6 +985,7 @@ func _tower_assault(gn: Gunner) -> void:
 	if GameState.autotest:
 		Input.action_release("move_forward")
 	hud.set_objective("")
+	hud.zincir_birak()      # tepede tüfekçinin karşısında "Tüfekçi hâlâ kulede" sürüyordu, o da ateş etmeden bekliyordu
 	_tepe_kapat()
 	# Tüfekçi tüfeği bırakır, kılıca davranır
 	# "Yaklaşma! Bu tüfek dolu!" tüfekçinin kendisi: konuşurken ateş etmez, sonra kılıca davranır (eskiden önce siliniyor,
@@ -972,7 +1028,7 @@ func _tower_assault(gn: Gunner) -> void:
 	if tower_won:
 		# Kuleden sur yoluna doğru bakar (yana atlayıp dövüşünce mazgala dönük kalabiliyordu: VISAUDIT wall)
 		player.face(player.global_position + Vector3(-10.0, 1.9, 0.0))
-		hud.say_chain([["SPK_TOLGA", "D30O_T_TOWER_WON"]])
+		hud.soz_akisi([["SPK_TOLGA", "D30O_T_TOWER_WON"]], {"is": true})
 		await _kuleden_yuru()
 
 
@@ -989,10 +1045,12 @@ func _yol_disi() -> bool:
 
 ## Kule alındı: oyuncu kısa merdivenden kendisi iner (kararıp aşağıda açılıyordu); inince merdiven kaldırılır
 func _kuleden_yuru() -> void:
-	if GameState.autotest:
+	if _kestirme():
 		await _kuleden_in()
 		return
 	player.frozen = false
+	if GameState.autotest:
+		_bot_kuleden()
 	tower_ladder.set("inilir", true)
 	hud.set_objective(tr("UI_OBJ30O_KULEDEN"), tower_ladder.point_at(tower_ladder.height) + Vector3(0, 0.4, 0))
 	var t := 0.0
@@ -1005,6 +1063,22 @@ func _kuleden_yuru() -> void:
 			return
 	hud.set_objective("")
 	_kule_kaldir()
+
+
+## =oyuncu: merdivenin tepesine geçer, E ile tutunur, S ile iner, inince altından çekilir
+func _bot_kuleden() -> void:
+	player.global_position = tower_ladder.top_exit() + Vector3(0, 0.05, 0)
+	for k in 20:
+		await get_tree().physics_frame
+	for n in 5:
+		if player.ladder == null:
+			await _bot_e(player.global_position + tower_ladder.front_dir() * -3.0 + Vector3(0, 3.0, 0))
+	Input.action_press("move_back")
+	while is_inside_tree() and _yol_disi():
+		await get_tree().process_frame
+	Input.action_release("move_back")
+	player.ladder = null
+	player.global_position = SUR_INIS
 
 
 func _kule_kaldir() -> void:
@@ -1428,21 +1502,27 @@ func _retreat() -> void:
 		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
 			await get_tree().process_frame
 		dus += get_process_delta_time()
-	var hedef := func() -> void: hud.set_objective(tr("UI_OBJ30O_WOUNDED"), wounded.global_position + Vector3(0, 1.0, 0))
+	# Hedef ve iş yaralı yalvarınca birlikte açılır (hedef gelmişken E işe yaramıyor, Paşa'nın sözünü geçiyordu)
+	var ac := func() -> void:
+		phase = "retreat"
+		hud.set_objective(tr("UI_OBJ30O_WOUNDED"), wounded.global_position + Vector3(0, 1.0, 0))
+		player.odak_yenile()
 	var satir: Array = []
 	if player.global_position.y > Blachernae.WALK_Y - 2.0:
 		await _flee_down()
-		# Paşa aşağıda bağırır: "yaralıları bırakmayın!" (iki söz merdiven başında bekletiyordu); hedef o sözle gelir
-		satir.append(["SPK_ZAGANOS", "D30O_Z_RETREAT", hedef])
+		# Paşa aşağıda bağırır: "yaralıları bırakmayın!" (iki söz merdiven başında bekletiyordu)
+		satir.append(["SPK_ZAGANOS", "D30O_Z_RETREAT"])
 	else:
 		await _retreat_fade()
-		hedef.call()
 	_okcu_don()
 	player.frozen = false
-	satir.append(["SPK_SOLDIER", "D30O_S_WOUNDED"])
-	await hud.say_chain(satir)
-	phase = "retreat"
-	player.odak_yenile()
+	satir.append(["SPK_SOLDIER", "D30O_S_WOUNDED", ac])
+	if GameState.autotest:
+		await hud.say_chain(satir)
+	else:
+		hud.say_chain(satir)
+	while phase != "retreat":
+		await get_tree().process_frame
 	while not carried:
 		await get_tree().process_frame
 		if GameState.autotest:
@@ -1474,6 +1554,8 @@ func _retreat() -> void:
 	await hud.say("SPK_SOLDIER", "D30O_S_THANKS")
 	# Paşa yamaçtan inip yanına gelir (9 m öteden konuşuyordu); yürürken yamaca basar
 	await Stage.approach(zaganos, player.global_position, 2.4, 1.6, Vector3.ZERO, func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z))
+	if _acilis_sira < 4:      # taşırken sırası gelmediyse
+		await hud.say("SPK_ZAGANOS", "D30O_Z_URBAN")
 	await hud.say("SPK_ZAGANOS", "D30O_Z_END")
 	await hud.say("SPK_NIHAT", "D30O_N_END")
 	_outcome = "30O.1"
@@ -1546,6 +1628,8 @@ func _retreat_fade() -> void:
 		var nd := n as Node3D
 		if nd and nd.is_visible_in_tree() and not (nd is Soldier and nd in reinforcements) and absf(nd.global_position.y - Blachernae.WALK_Y) < 2.0:
 			busy.append(nd.global_position)
+	for ox: float in OKCU_X:      # okçuların mazgalları boş kalır: yer bulamayıp gizleniyor, yaralı taşınırken hiç ok gelmiyordu
+		busy.append(Vector3(ox, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85))
 	# Dişlerin arasındaki açıklıklar (adım 1,9 m), korkuluğun ardı: 1,4 m'lik adımla yarısı dişin içinde duruyordu
 	var mx := -58.05 + 1.9 * ceilf((CLIMB_X - 25.0 + 58.05) / 1.9)
 	for i in reinforcements.size():
@@ -1632,13 +1716,17 @@ var _yol_acik := false         # azap indi: merdivene tutunulur
 
 ## Azap "Yetiştim! Kavga nerede? …Geri mi?" der, durumu görür, kayarak iner; merdiven o an boşalır
 func _azap_yol_ver(end: Vector3) -> void:
+	# Tolga'nın sözü bitsin: azap konuşmadan kayıp iniyor, "Yetiştim!" o aşağıdayken duyuluyordu
+	await hud.soz_bitsin()
+	if _flee_done or not is_inside_tree():
+		return
 	var soz := [false]
 	hud.say_chain([["SPK_AZAP", "D30O_A_LATE", func() -> void: soz[0] = true]])
 	if GameState.autotest:
 		player.face(_late.global_position + Vector3(0, 1.5, 0))
 	var t := 0.0
-	while (GameState.autotest and hud.chain_busy()) or (is_instance_valid(_late) and _late.has_meta("popping")) \
-			or (not GameState.autotest and (t < 2.3 or not soz[0]) and t < 9.0):
+	while (_kestirme() and hud.chain_busy()) or (is_instance_valid(_late) and _late.has_meta("popping")) \
+			or (not _kestirme() and (t < 2.3 or not soz[0]) and t < 9.0):
 		await get_tree().process_frame
 		if not is_inside_tree() or _flee_done:
 			return
@@ -2419,6 +2507,8 @@ func _autotest_report() -> void:
 	ok = ok and (fell if yenik else tower_won)
 	# Panik inişi: varsayılanda bot yavaş iner, muhafız merdiveni iter, merdivenle devrilir; sprint'te dibe yetişir, merdiven
 	# boş devrilir. Yenilgide (çalıdan) iniş yok.
+	if v == "oyuncu":      # kuleden tutunarak indi, merdiven arkasından itildi
+		ok = ok and _kule_yatti and not tower_ladder.is_in_group("ladder")
 	if v == "":
 		ok = ok and pushed and rode and not made_it and not shoved
 	elif v == "sprint":
