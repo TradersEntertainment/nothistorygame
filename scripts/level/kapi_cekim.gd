@@ -8,7 +8,7 @@ extends Node
 signal bitti
 
 const AYAR := {
-	"goz": Vector3(0.0, 0.91, 1.45), "hedef": Vector3(0.0, 0.30, 0.05), "fov": 62.0,
+	"goz": Vector3(0.0, 0.91, 1.45), "hedef": Vector3(0.0, 0.50, 0.0), "fov": 62.0,
 	"yaklas": 1.1, "bekle": 0.45, "cek": 1.7, "acilis": 0.9,      # göze oturma, tutulma, içeri çekilme, örtünün açılması
 	"dal": 0.60, "nefes": 9.0, "fov_son": 20.0,      # yolun ne kadarı yürünür, çekilmeden önce açılan açı, dipteki açı
 	"burgac": 1.0, "ortu": Color("f6ead0"), "ses": "esinti", "ses_db": -7.5, "ses_perde": 0.85, "geri": true}
