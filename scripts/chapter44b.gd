@@ -2509,7 +2509,7 @@ func _ipi_coz_isi() -> void:
 	var el := player._prop_item as Node3D
 	if is_instance_valid(el):
 		_kangal(el)
-		el.set_meta("tutus_sap", [Vector3(-0.075, 0, 0), Vector3.UP])
+		el.set_meta("tutus_sap", [Vector3(-0.09, 0.01, 0), Vector3.UP])
 	player.hand_tuck = true      # boş sağ el kadrajdan iner
 	player.frozen = GameState.autotest
 	yakovos.look_target = player
@@ -2552,8 +2552,14 @@ func _makara_ipsiz() -> void:
 	mak.mesh = m
 
 
-## Küçük ip kangalı (elde dik durur)
+## Küçük ip kangalı (elde dik durur): oyunun halat modeli, kuyu ipi boyunda
 func _kangal(kok: Node3D) -> void:
+	var m := Node3D.new()
+	kok.add_child(m)
+	m.scale = Vector3.ONE * 0.5
+	if EsyaModel.k38_el(m, "halat_kangali") != null:
+		return
+	m.free()
 	for k in 3:
 		Stage.rope_wrap(kok, Vector3(0, 0, -0.012 + 0.012 * k), 0.075 - 0.004 * k, -0.012, 0.012, 2.0, 0.0125, Color("a48a60"), k * 1.9).rotation_degrees.x = 90.0
 
