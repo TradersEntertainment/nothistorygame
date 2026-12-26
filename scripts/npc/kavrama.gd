@@ -1405,19 +1405,22 @@ static func arac_tablo(node: Node3D, t: Dictionary) -> Dictionary:
 
 ## G38: takılı modelin yerel +Z'deki `zc` noktasında kesiti ([merkez, yarıçap] ya da []; iki elli aletin alt eli, tüfeğin kabzası
 ## ve ön kundağı). 2 cm adımla ölçülür, anahtar + adım başına bir kez. En kalın KABZA_EN (değilse sap sayılmaz)
-static func kesit(w: Node3D, anahtar: String, zc: float) -> Array:
+## yerel: kesit w'nin kendi uzayında (tüfek kişinin çocuğu, omuzda durur); değilse w'nin durduğu düğümün uzayında (alet ağı)
+static func kesit(w: Node3D, anahtar: String, zc: float, yerel := false) -> Array:
 	var ad := roundi(zc / 0.02)
 	var key := "%s|%d" % [anahtar, ad]
 	if not _kabza.has(key):
-		var k := _kabza_olc(w, ad * 0.02)
+		var k := _kabza_olc(w, ad * 0.02, yerel)
 		_kabza[key] = k if k.size() == 2 and float(k[1]) > 0.006 and float(k[1]) < KABZA_EN else []
 	return _kabza[key]
 
 
 ## [kesitin merkezi (aletin yereli), yarıçap]: sap yerel +Z, tutuş noktası z 0
-static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
+static func _kabza_olc(w: Node3D, zc := 0.0, yerel := false) -> Array:
 	var ps := PackedVector2Array()
 	var f := _kabza_ucgen(w)
+	if yerel:
+		f = w.transform.affine_inverse() * f
 	# Beş düzlemin hepsi zc ± KABZA_YARI arasında: bütünüyle dışındaki üçgen hiçbirini kesmez
 	var alt := zc + KABZA_YARI * -2.0 * 0.5
 	var ust := zc + KABZA_YARI * 2.0 * 0.5

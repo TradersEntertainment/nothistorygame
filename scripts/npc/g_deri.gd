@@ -16724,7 +16724,7 @@ func _tufek_el(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var zl: float = m[1] if kabza else m[2]
 	var P := g.global_transform * Vector3(0, 0, zl)
 	var r := 0.026
-	var ks := Kavrama.kesit(g, "tufek", zl)
+	var ks := Kavrama.kesit(g, "tufek", zl, true)      # omuz yüksekliği iki kez ekleniyordu: tüfekçinin elleri başının üstündeydi
 	if not ks.is_empty():
 		P = g.global_transform * (ks[0] as Vector3)
 		r = float(ks[1]) * g.global_basis.z.length()
