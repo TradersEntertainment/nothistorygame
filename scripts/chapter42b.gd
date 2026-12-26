@@ -7,8 +7,9 @@ extends Node3D
 ## Kullanıcı: "biri bize savaşmayı öğretsin osmanlı kampında ve surların içinde farklı bölümler".
 ##   1-5 Kılıç dersleri (Drill): yön, siper, karşılama, tekme, bitirici (adı olmayan saman kukla ve okçu Leon)
 ##   6 Merdiven itme: ahşap iskeleye arkadaki rampadan çık, merdivenin başına geç. Leon'un adamları tırmanır; tepeye
-##     varmadan E basılı merdiveni it (merdiven devrilir, tırmanan samana düşer). İki kez; ikincisi daha hızlı. Geç
-##     kalınırsa adam iskeleye çıkar, tahta kılıçla dürter: yeniden.
+##     varmadan E basılı merdiveni it (merdiven devrilir, tırmanan samana düşer). İki kez; ikincisi daha hızlı. Alt üçte
+##     birde itilirse merdiven oynar, yerine oturur (E bırakılıp yeniden basılır). Geç kalınırsa adam iskeleye çıkar,
+##     tahta kılıçla dürter: yeniden.
 ##   7 Serbest talim: Leon gerçekten dövüşür (dört temiz darbe). Tespit karesi: talimi izleyen Giustiniani.
 ##   42.1 Talimi geçti (Leon'u yendi) · 42.2 Leon onu dövdü
 ## Dallanma: Bölüm 36 (Huruç) Leon'un ilk sözü talimi hatırlar.
@@ -36,6 +37,7 @@ const MEN := [
 	{"coat": Color("d8d0c0"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true},
 ]
 const PUSH_HOLD := 0.8
+const ITIS_ESIK := 0.34             # tırmanan merdivenin bu oranından aşağıdayken itilen merdiven oynar, geri oturur
 const YATIK := 63.0                 # itilen merdiven saman yığınının üstüne yatar (76° iken içinden geçiyordu)
 
 var walls: LandWalls
@@ -52,6 +54,8 @@ var kukla: Duelist
 var cam: TespitCam
 var climber: Person
 var yardimci: Person                # devrilen merdiveni tırmananla birlikte kaldıran gönüllü
+var siradaki: Person                # balyada sırasını bekleyen: oyuncudan sonra halkaya o girer
+var _erken_t := 0.0                 # "erken ittin" yazısının kalan süresi
 var _kuruldu := true                # merdiven dayalı, tırmanan dibinde
 var phase := "intro"
 var _outcome := ""
@@ -107,6 +111,9 @@ func _build() -> void:
 	yard.rotation.y = PI                # iskele iç sura dönük (yerel -z = dünya +z), giriş şehir tarafında
 	if TrainingYard.Talim.acik():
 		_mahalle()
+	# Sultan'ın ordusu dün geldi: sur yolunda ve kulelerde nöbet var (surun üstü bomboştu, talimin acelesi anlaşılmıyordu)
+	Garrison.land_walls(self, [], [], [Vector2(YARD_AT.x - 9.0, YARD_AT.x + 9.0)], 4207, 47.0, true, false, false, null if sur.eski_mi else sur)
+	Garrison.sakin_yap(self)      # daha hücum yok: bakınırlar
 	giust = Person.new(GIUST_LOOK)
 	giust.set_meta("spk", "SPK_GIUST")
 	giust.set_meta("no_yield", true)
@@ -151,6 +158,7 @@ func _build() -> void:
 		s.global_position = yard.at(TrainingYard.RING + Vector3(-TrainingYard.RING_R - 1.6, 0.0 if TrainingYard.Talim.acik() else 0.7, -1.0 + k * 1.0))
 		s.face_toward(yard.at(TrainingYard.RING))
 		s.set_activity("sit")
+		siradaki = s
 	# Merdivene tırmanacak gönüllü (Leon'un adamı): merdivenin dibinde bekler
 	climber = Person.new(MEN[5])
 	climber.set_meta("no_talk", true)
@@ -596,9 +604,11 @@ func _run() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ_TALIM_HOCA_B"), giust, 1.9)
 	hud.say_chain([["SPK_NIHAT", "D42B_N_01"]])
-	await drill.yaklas(giust, 4.6)
-	giust.look_target = player
-	hud.set_objective("")
+	# Varınca hedef biter, Giustiniani selam verir (Nihat'ın sözü bitene dek "yanına git" yazıyor, o susup bakıyordu)
+	await drill.yaklas(giust, 4.6, func() -> void:
+		giust.look_target = player
+		hud.set_objective("")
+		giust.emote("nod"))
 	player.frozen = true
 	await drill.teacher_near()      # selamı yanına gelip verir (SAYDIST)
 	await hud.say("SPK_GIUST", "D42B_H_HELLO")
@@ -719,6 +729,7 @@ func _push_drill() -> void:
 			_kur_yeniden()      # samandan kalkan gönüllüyle arkadaşı merdiveni yeniden dayar
 		if round_i == 0:
 			hud.set_objective("")
+			await hud.soz_bitsin()      # önce samandaki cevap versin
 			await hud.say("SPK_GIUST", "D42B_H_PUSH_OK" if ok else "D42B_H_FIN_SKIP")      # başaramayana "işte böyle" denmez
 			await hud.say("SPK_GIUST", "D42B_H_PUSH_TWO")
 			while not _kuruldu:
@@ -750,6 +761,8 @@ func _climb_round(speed: float) -> bool:
 	_climb_t = 0.0
 	hud.bark("SPK_VOLUNTEER", "D42B_P_CLIMB_%d" % (pushed % 2 + 1), 2.2)
 	_hold = 0.0
+	_erken_t = 0.0
+	var birakti := true      # erken itişten sonra yeniden basmak gerekir: basılı tutup beklemek itmek değil
 	var step_acc := 0.0
 	while _climb_t < l.height - 0.4:
 		await get_tree().process_frame
@@ -765,37 +778,102 @@ func _climb_round(speed: float) -> bool:
 		var press := Input.is_action_pressed("interact")
 		if GameState.autotest:
 			press = _climb_t > l.height * 0.45
+		if not press:
+			birakti = true
+		_erken_t = maxf(0.0, _erken_t - dt)
 		if near:
-			hud.set_prompt(GameState.tr_pad("UI_PROMPT42_PUSH"))
+			hud.set_prompt(GameState.tr_pad("UI_PROMPT42_ERKEN" if _erken_t > 0.0 else "UI_PROMPT42_PUSH"))
 		else:
 			hud.set_prompt("")
-		if near and press:
+		if near and press and birakti:
 			_hold += dt
+			l.rotation.x = deg_to_rad(3.0) * minf(1.0, _hold / PUSH_HOLD)      # ittikçe merdiven iskeleden ayrılır
 			hud.set_chase(tr("UI_CH42_PUSH"), _hold / PUSH_HOLD, false, false)      # iş çubuğu: kovalama müziği değil
 			if _hold >= PUSH_HOLD:
-				hud.set_prompt("")
 				hud.set_chase("", 0.0)
+				# Adam daha dipteyken bütün ağırlık aşağıda: merdiven oynar, yerine oturur; tur sürer
+				if _climb_t < l.height * ITIS_ESIK:
+					birakti = false
+					_hold = 0.0
+					_erken_t = 2.2
+					await _oynat()
+					continue
+				hud.set_prompt("")
 				await _push()
 				return true
 		else:
 			_hold = 0.0
+			l.rotation.x = move_toward(l.rotation.x, 0.0, dt * 0.35)
 			hud.set_chase("", 0.0)
 	# Geç kalındı: gönüllü iskeleye çıkar, tahta kılıçla oyuncuyu dürter
 	hud.set_prompt("")
 	hud.set_chase("", 0.0)
+	l.rotation.x = 0.0
 	_unplace_climber("")
 	climber.reparent(self)
 	climber.rotation = Vector3.ZERO
-	var tw := climber.create_tween()
-	tw.tween_property(climber, "global_position", l.top_exit(), 0.4)
-	await tw.finished
 	if climber.rig:
 		climber.rig.activity = ""
+	# Oyuncunun yanındaki boş yere basar (merdivenin başına, oyuncunun gövdesinin içine ve döşemenin 30 cm üstüne konuyordu)
+	var pl := yard.to_local(player.global_position)
+	var dos := TrainingYard.TOWER_H + 0.14
+	var yer := Vector3.INF
+	for x: float in [1.25, -1.25, 1.7, -1.7, 2.3, -2.3]:
+		var q := Vector3(x, dos, TrainingYard.TOWER.z + 0.45)
+		if absf(Vector2(q.x - pl.x, q.z - pl.z).length() - 1.45) < (absf(Vector2(yer.x - pl.x, yer.z - pl.z).length() - 1.45) if yer != Vector3.INF else INF) - 0.05:
+			yer = q
+	var bas := climber.global_position
+	var esik := yard.at(Vector3(signf(yer.x) * 0.45, dos + 0.12, TrainingYard.TOWER.z + TrainingYard.TOWER_D * 0.5 - 0.1))
+	climber.face_toward(yard.at(Vector3(yer.x, 0, yer.z)))
+	var tw := climber.create_tween()
+	tw.tween_property(climber, "global_position", esik, 0.35).from(bas)
+	tw.tween_property(climber, "global_position", yard.at(yer), 0.45)
+	await tw.finished
 	climber.face_toward(player.global_position)
-	climber.emote("point")
-	player.shake(0.3)
-	Audio.sfx("kick_metal", -8.0, 1.2)
+	await _durt()
 	return false
+
+
+## Merdivenin başına çıkan gönüllü belindeki tahta kılıcı çeker, oyuncunun omzuna dokunur; oyuncu bir adım geriler
+func _durt() -> void:
+	if climber.rig == null:
+		return
+	if climber.rig.elbow_r and climber.rig.elbow_r.get_node_or_null("Kilic") == null:
+		preload("res://scripts/level/battle_extras.gd").kilic_ver(climber)
+		var k: Node3D = climber.rig.elbow_r.get_node("Kilic")
+		if EsyaModel.k38_el(k, "tahta_kilic_duz") != null:
+			k.set_meta("gderi_silah", "tahta")
+		k.visible = false
+	var kl := climber.rig.elbow_r.get_node_or_null("Kilic") as Node3D if climber.rig.elbow_r else null
+	await Stage.reach(climber, climber.to_global(Vector3(0.18, 0.95, 0.12)), 0.05, false)      # eli beline gider
+	if kl:
+		kl.visible = true
+	var omuz := Stage.player_arm(player, climber.global_position.distance_to(player.camera.global_transform * Vector3(-0.3, 0, 0)) < climber.global_position.distance_to(player.camera.global_transform * Vector3(0.3, 0, 0)))
+	get_tree().create_timer(0.03 if GameState.autotest else 0.3, false).timeout.connect(func() -> void:
+		player.shake(0.3)
+		Audio.sfx("kick_metal", -8.0, 1.2)
+		var it := player.global_position - climber.global_position
+		it.y = 0.0
+		var h := yard.to_local(player.global_position + it.normalized() * 0.4)
+		h.x = clampf(h.x, -2.5, 2.5)
+		h.z = clampf(h.z, TrainingYard.TOWER.z - 0.8, TrainingYard.TOWER.z + 0.75)
+		var hd := yard.at(h)
+		player.create_tween().tween_property(player, "global_position", Vector3(hd.x, player.global_position.y, hd.z), 0.22).set_ease(Tween.EASE_OUT))
+	await Stage.reach(climber, omuz, 0.35, false)
+	if kl:
+		kl.visible = false      # yine beline sokar, merdivenden iner
+
+
+## Erken itiş: merdiven bir karış ayrılır, tırmanan tutunup bekler, merdiven yerine oturur
+func _oynat() -> void:
+	var l := yard.ladder
+	Audio.sfx_at("wood_creak", l, -2.0)
+	var tw := l.create_tween()
+	tw.tween_property(l, "rotation:x", deg_to_rad(8.0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "rotation:x", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	Audio.sfx_at("land_thud", l, -8.0)
+	Vfx.dust(self, l.point_at(l.height), 0.15)
 
 
 ## Gönüllü merdivenin üstünde (ortak tırmanma animasyonu): gövde merdivene paralel, eller ve ayaklar basamaklarda;
@@ -821,7 +899,9 @@ func _push() -> void:
 	var l := yard.ladder
 	Audio.sfx_at("wood_creak", l, 0.0)
 	Audio.sfx("whoosh_fly", -4.0, 0.6)
-	hud.bark("SPK_TOLGA", "D42B_T_PUSH", 1.6)
+	var ilk := pushed == 1
+	if ilk:      # ikinci merdivende aynı şaka yinelenmez
+		hud.say_chain([["SPK_TOLGA", "D42B_T_PUSH"]])
 	var tw := l.create_tween()
 	tw.tween_property(l, "rotation:x", deg_to_rad(YATIK), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await get_tree().create_timer(0.55, false).timeout
@@ -846,7 +926,9 @@ func _push() -> void:
 		await tw.finished
 	Audio.sfx_at("land_thud", l, 0.0)
 	await get_tree().create_timer(0.8, false).timeout
-	hud.bark("SPK_VOLUNTEER", "D42B_P_HAY", 2.4)
+	if ilk:      # "Samana inşallah" bitene dek samanda yatar, sonra kalkıp cevap verir (söz, adam kalktıktan sonra bitiyordu)
+		await hud.soz_bitsin()
+		hud.say_chain([["SPK_VOLUNTEER", "D42B_P_HAY"]])
 	climber.global_rotation = Vector3(0, climber.global_rotation.y, 0)
 	climber.emote("laugh")
 	await get_tree().create_timer(1.0, false).timeout
@@ -934,11 +1016,14 @@ func _geri_in() -> void:
 func _photo_phase() -> void:
 	phase = "photo"
 	player.frozen = false
+	_talim_surer()
 	await hud.say_chain([["SPK_NIHAT", "D42B_N_PHOTO"]])      # dinlerken yürür
+	while giust.get_meta("stage_walk", false):
+		await get_tree().process_frame
 	var target := Node3D.new()
 	giust.add_child(target)
 	target.position = Vector3(0, 1.5, 0)
-	hud.set_objective(tr("UI_OBJ42_PHOTO"), target.global_position)
+	hud.set_objective(tr("UI_OBJ42_PHOTO"), giust, 1.9)
 	cam = TespitCam.new(player, hud, target, "siege42")
 	hud.add_child(cam)
 	cam.max_dist = 25.0
@@ -955,8 +1040,68 @@ func _photo_phase() -> void:
 	hud.set_objective("")
 
 
+## Kare için talim sürer: sıradaki gönüllü balyadan kalkar, halkada Leon'la karşılaşır. Giustiniani halkanın sur yanına geçip
+## onları izler: halkadan bakınca arkasında surlar durur (gövdesiyle oyuncuya dönük bekliyor, halka boş kalıyordu)
+const IZLE_AT := Vector3(3.3, 0.0, -1.6)
+var rakip: Duelist
+
+func _talim_surer() -> void:
+	giust.look_target = null
+	drill._teacher_home = Vector3.INF
+	var orta := TrainingYard.RING + Vector3(0.6, 0, 0.9)
+	rakip = Duelist.new(Melee.look_of(siradaki), "spathion", 0.45, true)
+	rakip.practice = true
+	rakip.max_hp = 99999.0
+	rakip.hp = rakip.max_hp
+	rakip.damage = 0.0
+	rakip.set_meta("no_talk", true)
+	rakip.body.set_meta("gderi_tip", "biz_sivil")
+	siradaki.visible = false
+	siradaki.process_mode = Node.PROCESS_MODE_DISABLED
+	rakip.position = siradaki.global_position
+	add_child(rakip)
+	rakip.global_position = siradaki.global_position
+	rakip.rotation.y = siradaki.global_rotation.y
+	rakip.rise_from("sit")
+	TrainingYard.woodify(rakip.sword)
+	leon.drill = false
+	leon.drill_guard = -1
+	leon.practice = true
+	leon.damage = 0.0
+	leon.set_meta("home", yard.at(orta + Vector3(1.1, 0, 0)))
+	rakip.set_meta("home", yard.at(orta - Vector3(1.1, 0, 0)))
+	if GameState.autotest:
+		rakip.global_position = yard.at(orta - Vector3(1.1, 0, 0))
+		giust.global_position = yard.at(IZLE_AT)
+	else:
+		var yol: Array[Vector3] = [yard.at(Vector3(-5.2, 0, 6.9)), yard.at(Vector3(-2.4, 0, 9.0)), yard.at(Vector3(-0.4, 0, 7.6)), yard.at(orta - Vector3(1.1, 0, -0.8))]
+		rakip.run_speed = 2.6
+		rakip.path = yol
+		(func() -> void:
+			await Stage.approach(giust, yard.at(Vector3(5.2, 0, 0.4)), 0.0, 1.9)
+			await Stage.approach(giust, yard.at(IZLE_AT), 0.0, 1.9)
+			Stage.face(giust, yard.at(orta))
+			giust.look_target = leon.body).call()
+		var t := 0.0
+		while is_instance_valid(rakip) and not rakip.path.is_empty() and t < 14.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+	if not is_instance_valid(rakip) or phase != "photo":
+		return
+	for d: Duelist in [leon, rakip]:      # halkanın dışına kaymazlar
+		if not d in yard.sparrers:
+			yard.sparrers.append(d)
+	rakip.target = leon
+	leon.target = rakip
+	Stage.face(giust, yard.at(orta))
+
+
 func _end_talk(won: bool) -> void:
 	giust.look_target = player
+	if is_instance_valid(rakip):
+		phase = "end"
+		rakip.target = null
+		leon.target = null
 	# Kare için uzaklaşan oyuncu Giustiniani'nin yanına döner (25 metre öteden vedalaşıyordu)
 	if player.global_position.distance_to(giust.global_position) > 8.0 or absf(player.global_position.y - giust.global_position.y) > 1.0:
 		hud.set_objective(tr("UI_OBJ_TALIM_HOCA_B"), giust, 1.9)
