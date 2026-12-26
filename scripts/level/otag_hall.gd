@@ -681,8 +681,9 @@ func _build_people() -> void:
 	page.position = PAGE_HOME
 	page.set_meta("no_talk", true)
 	page.set_meta("no_chat", true)
-	# İç oğlanı asker değil: yeniçeri modelini giyer ama asker genişletmesini almaz (g_deri.gd SIVIL_META)
+	# İç oğlanı asker değil: muhafızın eşi yeniçeri modeliydi (börk, pala bıyık, kuşağında bıçak). Kadroda bıyıksız genç yok; sarıklı sivil giyer
 	page.set_meta("gderi_sivil", true)
+	page.set_meta("gderi_model", "osm_sarikli_sivil")
 	add_child(page)
 	scribe = Person.new({"coat": Color("3a4a3a"), "pants": Color("2a2a24"), "hat": "turban", "beard": true, "robe": Color("3a4a3a"), "skin": Color("d9a07a")})
 	scribe.set_meta("gderi_tip", "osm_ulema")      # G25b: kadro modeli tipi

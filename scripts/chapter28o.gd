@@ -1618,8 +1618,8 @@ func _on_focus(id: String) -> void:
 				k = "UI_PROMPT28O_ROLLER_TAKE"
 			elif id in ["roller_front", "halat"] and roller_held:
 				k = "UI_PROMPT28O_ROLLER_PUT"
-			elif id in ["roller_front", "halat"] and not _on_rope and not GameState.autotest:
-				k = "UI_PROMPT28O_ROPE"
+			elif id in ["roller_front", "halat"] and not _on_rope and not need_roller and not GameState.autotest:
+				k = "UI_PROMPT28O_ROPE"      # kütük öne konmadan halat işe yaramaz: istem oyuncuyu kütükten ayırıyordu
 		"shot":
 			if id == "yag_kup" and _yag == 1:
 				k = "UI_PROMPT28O_YAG_AL"
@@ -1670,7 +1670,7 @@ func _on_interact(id: String) -> void:
 				_kutuk_al()
 				_pick("roller")
 				_update_objective()
-			elif id in ["roller_front", "halat"] and not roller_held and not GameState.autotest:
+			elif id in ["roller_front", "halat"] and not roller_held and not need_roller and not GameState.autotest:
 				_halata_asil()
 			elif id in ["roller_front", "halat"] and roller_held:
 				roller_held = false

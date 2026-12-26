@@ -21,6 +21,8 @@ func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.make_dir_recursive_absolute(yer)
 	c.get_tree().root.add_child(self)
+	if c.get_parent() == get_tree().root:      # hud.spot işareti current_scene içinde arar: bölüm orada değilken işaretler boş kalıyordu
+		get_tree().current_scene = c
 	var g := GDScript.new()
 	g.source_code = FileAccess.get_file_as_string(senaryo)
 	if g.reload() != OK:
@@ -79,6 +81,7 @@ func yeni(bolum: String, sonuc := {}, bayrak := {}, canta: Array = []) -> void:
 	print("DO BOLUM ", bolum)
 	var c: Node = (load("res://scenes/chapter%s.tscn" % bolum) as PackedScene).instantiate()
 	get_tree().root.add_child(c)
+	get_tree().current_scene = c
 	while c.get("player") == null or c.get("hud") == null:
 		await get_tree().process_frame
 	ch = c
