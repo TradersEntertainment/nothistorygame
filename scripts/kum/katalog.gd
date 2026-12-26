@@ -581,6 +581,26 @@ static func _sekil(body: StaticBody3D, boyut: Vector3, merkez: Vector3) -> void:
 
 # --- Simge (önizlemeden; başsızda yok) ---------------------------------------------------------------------------------
 
+## Kendi görseli olmayan, zemini oyan kayıt (hendek): simgede küçük bir toprak parçasında oyuğuyla görünür
+static func _oyuk_onizle(kok: Node3D, kimlik: String, a: Dictionary) -> bool:
+	var m := String(kayit(kimlik).get("modul", ""))
+	if m != "varlik_sur":
+		return false
+	var oyuk: Array = (modul(m).call("arazi", kimlik, ayar_tam(kimlik, a), float(a.get("_boy", 6.0))) as Dictionary).get("oyuk", [])
+	if oyuk.is_empty():
+		return false
+	var t: RefCounted = load("res://scripts/kum/arazi.gd").new()
+	var kap := Node3D.new()
+	kok.add_child(kap)
+	var y: Vector2 = oyuk[0]["yari"]
+	kap.position = Vector3(oyuk[0]["c"].x, 0, oyuk[0]["c"].y)
+	for o: Dictionary in oyuk:
+		o["c"] = (o["c"] as Vector2) - Vector2(kap.position.x, kap.position.z)
+	t.call("ayarla", {"tur": "duz", "ot": false}, [], oyuk)
+	t.call("kur", kap, 0.5, y * 2.0 + Vector2(3, 5))
+	return true
+
+
 ## 128×128 simge: varlık kendi SubViewport'unda kurulur, tek kare çizilir. Başsız koşuda null (görüntü yok).
 static func simge(host: Node, kimlik: String, ayar := {}) -> Texture2D:
 	var anahtar := kimlik + ("" if ayar.is_empty() else str(ayar))
@@ -611,7 +631,9 @@ static func simge(host: Node, kimlik: String, ayar := {}) -> Texture2D:
 		a["_boy"] = boy_oturt(kimlik, 16.0)
 	var kok := kur(vp, kimlik, a)
 	var ab := gorsel_aabb(kok)
-	if ab.size.length() < 0.05 or bool(kayit(kimlik).get("canli", false)):      # ışık, duman, kişi: seçim kutusu
+	if ab.size.length() < 0.05 and _oyuk_onizle(kok, kimlik, a):
+		ab = gorsel_aabb(kok)
+	elif ab.size.length() < 0.05 or bool(kayit(kimlik).get("canli", false)):      # ışık, duman, kişi: seçim kutusu
 		ab = kok.get_meta("kum_aabb", ab)
 	var cam := Camera3D.new()
 	cam.fov = 35.0
