@@ -1351,6 +1351,7 @@ func _swim_back() -> void:
 	Vfx.water_ring(self, at, 0.0, 0.4, 2.2, 1.6, 0.5)
 	Vfx.water_drops(self, at, 0.0, 8)
 	Audio.sfx("splash", -10.0, 1.3)
+	player.su_y = 0.0      # kulaç, köpük, iz: scripts/player/yuzme.gd
 	player.floating = true
 	# Kıyıya: iskele başının yanındaki şevin dibi (köprü korkuluklu; fıçıların yanından yüzülür)
 	var sx := -1.0 if fall.x < 0.0 else 1.0
@@ -1374,15 +1375,10 @@ func _swim_back() -> void:
 			d = 4.0
 		var sw := create_tween()
 		sw.tween_property(player, "global_position", q, 0.05 if fast else clampf(d / 3.2, 0.3, 1.6)).set_trans(Tween.TRANS_SINE)
-		var strokes := int(d / 1.1)
-		for k in strokes:
-			get_tree().create_timer(0.05 if fast else (k + 0.5) * clampf(d / 3.2, 0.3, 1.6) / maxf(1.0, strokes), false).timeout.connect(func():
-				var p := player.global_position
-				Vfx.water_ring(self, Vector3(p.x, 0, p.z), 0.0, 0.3, 1.3, 1.1, 0.35)
-				Vfx.water_drops(self, Vector3(p.x, 0, p.z) - player.global_transform.basis.z * 0.5, 0.0, 4))
 		await sw.finished
 	# Şevden tırmanıp kıyıya çıkar (şev suya iner; ötesi kıyı zemini)
 	player.floating = false
+	player.su_y = INF
 	var out := Vector3(bx, GROUND_Y + 0.05, SHORE_Z - 0.6)
 	player.face(Vector3(out.x, 0.7, out.z - 4.0))
 	var cl := create_tween()

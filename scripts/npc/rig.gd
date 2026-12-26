@@ -3614,14 +3614,28 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(-0.05, sin(t * 0.6) * 0.15, 0), k)
 		"swim":
-			# Suda çırpınır: kollar sırayla suyun üstüne, baş yukarıda
-			arm_r.rotation = Vector3(-2.3 + sin(t * 5.0) * 0.6, 0, 0.45)
-			arm_l.rotation = Vector3(-2.3 - sin(t * 5.0) * 0.6, 0, -0.45)
-			_elbow(elbow_r, -0.4 + sin(t * 5.0) * 0.3)
-			_elbow(elbow_l, -0.4 - sin(t * 5.0) * 0.3)
-			body.rotation.x = lerpf(body.rotation.x, 0.3, k)
+			# Suda kulaç: el öne uzanır, suya girer, bedenin yanından geriye çeker, dirsek kırık yandan sudan çıkar (iki kol
+			# yarım tur arayla). Kollar iki yanda havada titriyordu. Sıçrama ve halka: yuzme.gd yuzucu (Person.set_activity)
+			for q: Array in [[arm_r, elbow_r, 1.0, 0.0], [arm_l, elbow_l, -1.0, 0.5]]:
+				var u := fposmod(t * 0.62 + float(q[3]), 1.0)
+				var kx := 0.0
+				var kz := 0.12
+				var kd := -0.25
+				if u < 0.58:
+					var c := smoothstep(0.0, 1.0, u / 0.58)
+					kx = lerpf(-1.95, 0.45, c)
+					kd = -0.2 - 0.55 * sin(PI * c)
+				else:
+					var c := smoothstep(0.0, 1.0, (u - 0.58) / 0.42)
+					kx = lerpf(0.45, -1.95, c)
+					kz = 0.12 + 1.0 * sin(PI * c)
+					kd = -0.2 - 1.15 * sin(PI * c)
+				(q[0] as Node3D).rotation = (q[0] as Node3D).rotation.lerp(Vector3(kx, 0, kz * float(q[2])), clampf(delta * 14.0, 0.0, 1.0))
+				_elbow(q[1], kd, clampf(delta * 14.0, 0.0, 1.0))
+			body.rotation.x = lerpf(body.rotation.x, 0.34, k)
+			body.rotation.z = lerpf(body.rotation.z, 0.1 * sin(t * 0.62 * TAU), k)
 			if head:
-				head.rotation = head.rotation.lerp(Vector3(-0.45, sin(t * 1.7) * 0.3, 0), k)
+				head.rotation = head.rotation.lerp(Vector3(-0.42, sin(t * 0.62 * TAU) * 0.2, 0), k)
 		"ride":
 			# Dizgin: iki el önde, alçakta. inceleme14 (28o Fatih atta, iki ajan 4–6/10: "iki kol dirsekte kilitli, zombi
 			# gibi öne uzanmış", "tavuk kanadı"): üst kol 43° öne, dirsek 57° → ön kol yukarı, eller göğüs hizasında ve omuz

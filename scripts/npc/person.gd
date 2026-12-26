@@ -612,6 +612,8 @@ func set_activity(a: String) -> void:
 	activity = a
 	if rig:
 		rig.activity = a
+	if a == "swim" and is_inside_tree():
+		(load("res://scripts/player/yuzme.gd") as GDScript).yuzucu(self)      # kulaçta sıçrama ve halka
 	if _elbow_r == null:
 		return
 	if IS_ALETI.has(a) and is_inside_tree():

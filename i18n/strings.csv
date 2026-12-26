@@ -10172,3 +10172,123 @@ UI_OBJ1_ARROW,Geri dönen terliğe bak,Look at the slipper that came back
 UI_OBJ1_TV,Kumandanın öbür düğmelerini televizyonda dene,Try the remote's other buttons on the television
 UI_PROMPT1_TV,Sağ tık / G · Kanal değiştir,Right click / G · Change the channel
 UI_PROMPT1_TV_PAD,RT · Kanal değiştir,RT · Change the channel
+UI_OBJ6A_OTAG,Yol açık: otağa yürü,The way is open: walk to the Sultan's tent
+UI_OBJ38O_FOOT,Pruvaya yürü: merdivenin ayağını tut,Walk to the bow: hold the foot of the ladder
+UI_OBJ38O_BACK,Boru çaldı: merdivenin ağzına dön,The horn has sounded: go back to the top of the ladder
+SIEGE_NOTE_38O_2B,"Haliç. Merdiven sallandı, güverte bir ara yandı, sur dayandı. Sabah şehir başka yerden düştü. Bir tayfayı rıhtımla tekne arasından çektim, bir mahallenin teslimini çevirdim. — T.","The Horn. The ladder wobbled, the deck burned for a while, and the wall held. At dawn the city fell somewhere else. I pulled a sailor out from between the quay and the hull and translated a quarter's surrender. — T."
+SIEGE_NOTE_38O_2C,"Haliç. Merdiven sallandı, sur dayandı. Sabah şehir başka yerden düştü. Suya düşen adamı yaşlı tayfa kancayla çekti; ben halatı tuttum. Kaçan gemilerin fotoğrafı yok. — T.",The Horn. The ladder wobbled and the wall held. At dawn the city fell somewhere else. The old sailor hauled out the man who fell in with his hook; I held the rope. There is no photo of the ships that got away. — T.
+UI_CH2_CHAIN_WAY,"Kıyı boyunca Haliç'in ağzına, zincire kadar yüzdün.",You swam along the shore to the chain at the mouth of the Golden Horn.
+UI_YOL_43O,Ateş başında ikindiyi bekle: Urban Sultan'a tuhaf bir kuş götürecek,Wait by the fire until afternoon: Urban is taking the Sultan a strange bird
+UI_YOL_25,Çadırında uyu: savaş meclisi 27 Mayıs gecesi toplanıyor,Sleep in your tent: the war council meets on the night of 27 May
+UI_YOL_HIDE,Nöbetçilere görünmeden çadırına sız ve saklan,Slip into your tent unseen by the guards and hide
+UI_YOL_KITCHEN,Kadri'nin mutfağına git: meclise şerbet çıkacak,Go to Kadri's kitchen: sherbet is going up to the council
+UI_YOL_WAIT,Daha vakit var: biraz dolaş,There is still time: look around a little
+UI_YOL_OPT,%s: isteğe bağlı,%s: optional
+UI_OBJ44_EUDOKIA,"Avluya gir, kuyunun başındaki Eudokia'yla konuş",Enter the courtyard and talk to Eudokia by the well
+UI_OBJ44_UNTIE,Kayığı sütundan çöz,Untie the boat from the column
+UI_PROMPT44_UNTIE,[E] İpi çöz,[E] Untie the rope
+UI_OBJ44_FOLLOW,Yakovos'un meşalesinin peşinden kürek çek: kovasına bakıyor,Row after Yakovos's torch: he is checking his bucket
+UI_OBJ44_BUCKET,Eudokia'nın kovasını Yakovos'tan al,Take Eudokia's bucket from Yakovos
+UI_PROMPT44_BUCKET,[E] Kovayı al,[E] Take the bucket
+UI_OBJ44_MEDUSA_B,Tespit et: dipteki taş yüz (ona bak ve E),Record it: the stone face on the bottom (look at it and press E)
+UI_OBJ44_MEDUSA_B_PAD,Tespit et: dipteki taş yüz (ona bak ve X),Record it: the stone face on the bottom (look at it and press X)
+UI_OBJ44_DOOR,Kilerin açık kapısından çık,Leave through the open cellar door
+UI_CH44_PLACE,İki sokak ötede · Eudokia'nın avlusu,Two streets away · Eudokia's courtyard
+UI_OBJ44_RETURN,Yakovos'la birlikte Eudokia'nın yanına git,Go to Eudokia together with Yakovos
+UI_CH44_STATS_B,Çarpma: %d   ·   Kayığa düşen taş: %d   ·   Dosya: %d/%d sayfa,Bumps: %d   ·   Stones that hit the boat: %d   ·   File: %d/%d pages
+UI_OBJ17_DON,Nihat'ın yanına dön,Go back to Nihat
+UI_OBJ17_ASANSOR,Nihat'la asansöre yürü,Walk to the lift with Nihat
+UI_CH17_MENZIL,Toplar menzili buluyor · %d sn,The guns are finding the range · %d s
+UI_CH24_BALANCE2,W: alayla yürü · A / D: sırığı dengede tut,W: walk with the procession · A / D: keep the pole steady
+UI_CH24_BALANCE2_PAD,Sol çubuk ileri: alayla yürü · sağa / sola: dengede tut,Left stick up: walk · left / right: keep the pole steady
+UI_OBJ24_LIFT,Kayan ikonayı keşişlerle birlikte kaldır,Raise the fallen icon together with the monks
+UI_QTE24_LIFT,[E] basılı tut: OMUZLA,[E] hold: LIFT
+UI_QTE24_BAR,İKONA,THE ICON
+UI_CH24_HAND,Eli kaydı! Koşma: çocuk suda sana yetişemiyor,His hand slipped! Don't run: he can't keep up in the water
+UI_OBJ24_CLIMB,Akşam olmadan rampa kulesinden Ayasofya'nın çatısına çık,Climb the ramp tower to the roof of Hagia Sophia before evening
+UI_OBJ20_ARROWS_2,"Hücum! Ok sandığını al (deponun solu, iç surun dibi)","Assault! Grab an arrow crate (left of the depot, under the inner wall)"
+SIEGE_NOTE_22_1B,Kule gece barut fıçılarıyla yakıldı; ateşi tanığın fıçısı tutuşturdu. Hasar: tam. Yapı: bir gecelik. — T.,The tower was burned at night with powder barrels; it was the witness's barrel that set it alight. Damage: total. Structure: one night old. — T.
+SIEGE_NOTE_21_1_T_G,"Lağım su kabıyla bulundu (tanığın kabı; gösterge de titredi) ve ateşle kapatıldı. 23 Mayıs'ta esir lağımcıbaşı, adamları çıkarılmadan tünellerin yakılmayacağı sözüyle öbür lağımların yerini söyledi. Tanık tercümandı. — T.","The mine was found with a bowl of water (the witness's bowl; the gauge shook too) and closed with fire. On 23 May the captured chief sapper revealed the other mines, on the promise that no tunnel would be burned with his men inside. The witness interpreted. — T."
+SIEGE_NOTE_21_1_I_G,Lağım su kabıyla bulundu (tanığın kabı; gösterge de titredi) ve ateşle kapatıldı. 23 Mayıs'ta esir lağımcıbaşı içeri götürüldü; sabah öbür lağımların yeri biliniyordu. Kaynaklar işkence yazar. — T.,The mine was found with a bowl of water (the witness's bowl; the gauge shook too) and closed with fire. On 23 May the captured chief sapper was taken inside; by morning the other mines were known. The sources say torture. — T.
+UI_CH13_HALAY,[E] basılı tut: HALAYA GİR,[E] hold: JOIN THE DANCE
+UI_CH13_HALAY_BAR,HALAY,DANCE
+UI_CH13_GEMI_DONDU,Gemi zincirden döndü. Kumanda Tolga'yı Galata'dan Urban'ın topunun başına çekti.,The ship turned back at the chain. The remote pulled Tolga from Galata to Urban's cannon.
+UI_CH13_GALATADAN,Kumanda Tolga'yı Galata'dan Urban'ın topunun başına çekti.,The remote pulled Tolga from Galata to Urban's cannon.
+UI_OBJ44_FOLLOW_2,Yakovos'un peşinden kuzeybatı köşeye kürek çek,Row after Yakovos to the north-west corner
+UI_OBJ17O_OGREN,"Topun başını öğren: barut, gülle, tokmak (%d/3)","Learn the gun's stations: powder, ball, rammer (%d/3)"
+UI_PROMPT17O_OGREN,[E] Öğren,[E] Learn
+UI_17O_OGREN_POWDER,"Barut: ilk bu girer, ardından tapa","Powder: goes in first, then the wad"
+UI_17O_OGREN_BALL,Gülle: tapadan sonra; ağırdır,Ball: after the wad; it is heavy
+UI_17O_OGREN_RAMMER,"Tokmak: en son, hepsini sıkıştırır","Rammer: last of all, packs it tight"
+UI_OBJ17O_KAYIK,"Karanlıkta bir kayık var, elinde ateş!","A boat in the dark, carrying fire!"
+SIEGE_NOTE_29_2_ATES,"İplerin hepsini kestim ama ateşe yetişemedim. Gemi yine de girdi, biraz kömür kokarak. Not: Tarih aynı, hasar raporu farklı.","I cut every rope but could not beat the fire. The ship still got in, smelling a little of charcoal. Note: Same history, different damage report."
+UI_OBJ12_YURU,Sultan'ın önüne yürü,Walk up to the Sultan
+UI_CH12_ADAM_A,'Yorgun. Ama dimdik ayakta.','Tired. But standing tall.'
+UI_CH12_ADAM_B,'Kibar. Beni sonuna kadar dinledi.','Courteous. He heard me out to the end.'
+UI_CH12_ADAM_C,'Kararını çoktan vermiş.','He made up his mind long ago.'
+UI_OBJ9_GATE,Otağ kapısına git ve huzura kabul için bekle. Yol üstündeki teklifler hikâyeyi başka yöne çevirir.,Go to the tent gate and wait to be received. Offers along the way turn the story elsewhere.
+UI_OFFER9_PASHA_FATIH,"✉️ Mektup cebinde: Fatih'e, otağ kapısına","✉️ Letter in your pocket: to Mehmed, at the tent gate"
+UI_CH9_BRANCH_SURE2,"✔ Evet, bu yoldan giderim (sıradaki bölüm değişir; otağ kapısında beklemezsin)","✔ Yes, I’ll take this road (the next chapter changes; you won’t wait at the tent gate)"
+UI_PROMPT9_SHOO,[E] Keçiyi kovala,[E] Chase the goat off
+UI_QTE9_EAR,[E] basılı tut: KULAĞINI TOPRAĞA DAYA,[E] hold: PUT YOUR EAR TO THE GROUND
+UI_QTE9_EAR2,Kazma sesinin geldiği yöne dön,Turn towards the sound of the pick
+UI_OBJ21_BACK,Geri çekil: lağımın girişine doğru yürü,Fall back: walk toward the tunnel mouth
+UI_YOL_RADIO,Telsizi dinle: Nihat arıyor,Listen to the radio: Nihat is calling
+UI_OBJ10O_ELCI,Elçi olarak otağın kapısına yürü,Walk to the gate as an envoy
+UI_OBJ10O_ICERI,Kapı açıldı: içeri gir,The gate is open: go in
+UI_CH16_WIN_SUB2,"Tolga döndü. Yanında, pazartesi sabahı garajda, bir tavuk.","Tolga made it back. And with him, in the garage on Monday morning, a chicken."
+FLOW_16_2B,Sinerji yetişemedi → {o:13.2},Synergy didn't make it → {o:13.2}
+UI_OBJ10A_FORM,Duvardaki forma bak,Look at the form on the wall
+UI_PROMPT10A_FORM,E · Forma yakından bak,E · Look closely at the form
+UI_PROMPT10A_RAF,E · Rafa koy: %s,E · Put on the shelf: %s
+UI_OBJ8_GUN,Babanın çiftesini duvardan indir,Take your father's shotgun down from the wall
+UI_PROMPT8_GUN,[E] Çifteyi indir,[E] Take down the shotgun
+UI_OBJ8_BOARD,Zamanatör'ün platformuna çık,Step onto the Chrono-Matic's platform
+UI_PROMPT26_UP,[E] Merdivene tutun,[E] Grab the ladder
+UI_HAUL_ROLLER_OUT,"Kütük çıkıyor, bekle!","Roller coming out, wait!"
+SIEGE_NOTE_28O_2C,"Kızak birkaç kez kaydı (kütük bende değildi, tamam, bendeydi). Top yine de yerine oturdu. İlk gülle sura indi. Not: Urban bana bir daha kütük vermeyecek.","The sled slipped a few times (I didn't have the roller; fine, I did). The gun still settled in. The first ball hit the wall. Note: Urban will never hand me a roller again."
+SIEGE_NOTE_28O_2CM,"Kızak birkaç kez kaydı (kütük bende değildi, tamam, bendeydi). Top yine de yerine oturdu. İlk gülle hendeğe düştü. Not: Urban bana bir daha kütük vermeyecek.","The sled slipped a few times (I didn't have the roller; fine, I did). The gun still settled in. The first ball fell in the ditch. Note: Urban will never hand me a roller again."
+UI_OBJ34O_IN,Merdivenden çukura in: kalıp aşağıda,Climb down the ladder into the pit: the mould is down there
+UI_OBJ34O_CIKRIK,"Çukurdan çık, çıkrığın başına geç",Climb out of the pit and take your place at the windlass
+UI_PROMPT34O_CIKRIK,E: çıkrığın kolunu tut,E: take hold of the windlass
+UI_OBJ34O_NAMLU,Namlunun ağzına git ve içine bak,Go to the muzzle and look inside
+UI_OBJ34O_OLUK,Gülle oluğuna git: taşçı seni bekliyor,Go to the ball chute: the mason is waiting for you
+UI_OBJ34O_NISAN,Tepedeki kırmızı bezli direğe nişan al,Aim at the post with the red cloth on the hill
+UI_OBJ34O_KACIS,"Ateş almadı! Toptan uzaklaş, duman bitene kadar bekle",Misfire! Get away from the gun and wait until the smoke stops
+UI_OBJ34O_KOS,İpin arkasına koş!,Run behind the rope!
+UI_OBJ34O_KIZAK,Kızak inerken önünü kes · %d/%d · %d sn,Cut the sled off on its way down · %d/%d · %d s
+UI_OBJ_TALIM_HOCA_O,Talim meydanındaki bölükbaşının yanına git,Go to the captain in the drill yard
+UI_OBJ_TALIM_HOCA_B,Meydandaki Giustiniani'nin yanına git,Go to Giustiniani in the square
+UI_OBJ_TALIM_KILIC,Tahta kılıcını al,Take your wooden sword
+UI_PROMPT_TALIM_KILIC,[E] Tahta kılıcı al,[E] Take the wooden sword
+UI_OBJ_TALIM_KUKLA,Halkaya gir ve kuklanın karşısına geç,Step into the ring and face the dummy
+UI_OBJ_TALIM_MERDIVEN,Turgut'la merdivenin dibine yürü,Walk with Turgut to the foot of the ladder
+UI_OBJ_TALIM_DON,İskeleden in ve halkaya dön: son iş orada,Come down from the platform and return to the ring for the last task
+UI_PROMPT26O_SWORD,[E] Kılıcı al,[E] Take the sword
+UI_OBJ26O_SWORD,Yerdeki kılıcı al,Take the sword on the ground
+UI_OBJ26O_MEVZI,Atış yerine geç,Move to the firing spot
+UI_OBJ26O_KOS,Hendek dolgusundan geç · merdivene koş,Cross the filled ditch · run to the ladder
+UI_OBJ26O_TOWER,Hasan'ın peşinden kuleye çık,Follow Hasan up to the tower
+UI_OBJ10G_BAS,Geminin başına geç: Haliç'in ağzına geliyorsunuz,Go to the bow: you are nearing the mouth of the Horn
+UI_YOL_32O,Çadırında uyu: sabah hendeğe ineceksin,Sleep in your tent: in the morning you go down to the moat
+UI_OBJ31O_ROOM,"Azabın yanına git, kirişe yüklen (E)",Go to the azap and get under the beam (E)
+UI_OBJ31O_ROOM_PAD,"Azabın yanına git, kirişe yüklen (X)",Go to the azap and get under the beam (X)
+UI_OBJ31O_DERVIS,Kıyıdaki dervişin yanına git,Go to the dervish on the shore
+UI_OBJ31O_SEYH,Dervişle birlikte Akşemseddin'in yanına yürü,Walk with the dervish to Akşemseddin
+UI_OBJ31O_YER,Üç işaretin gösterdiği yere git,Go to the place the three signs point to
+UI_OBJ31O_USTA,İskelenin dibindeki marangozun yanına git,Go to the carpenter at the foot of the scaffold
+SIEGE_NOTE_31O_1_B,"Fethin ertesi. Yanık evden bir çocuk ve bir azap çıktı, Eyüp'te bir rivayet kazıldı, şerefe ezana bağlandı, hasırlar kıbleye döndü. Her işe ben yetişemedim; yetişen oldu. Ek not: bir yeniçeri su içti, sonra gitti. Yazdım. — T.","The morning after. A child and an azap came out of the burnt house, a tradition was dug up at Eyüp, the balcony was lashed in time for the call, the mats were turned to the qibla. I didn't get to all of it myself; others did. Addendum: a Janissary drank some water, then went. I wrote it down. — T."
+UI_OBJ33O_KAYIK,Kayığa bin: Ceneviz gemisini gözleyeceksin,Board the boat: you are to inspect the Genoese ship
+UI_PROMPT33O_KAYIK,E: kayığa bin,E: board the boat
+UI_OBJ33O_MERDIVEN,Merdiven kırıldı: işçiler yenisini dayıyor,The ladder broke: the workmen are raising a new one
+FLOW33O_ISKELE,İskeleden kulenin tepesine,Up the scaffold to the top of the tower
+UI_QTE38O_COVER,OKLAR! C basılı tut: çömel,ARROWS! Hold C: crouch
+UI_QTE38O_COVER_PAD,OKLAR! LT basılı tut: çömel,ARROWS! Hold LT: crouch
+UI_OBJ20_GUNSPOT,Mazgaldaki basamağa çık,Step up at the battlement
+UI_OBJ37O_SHIELD3,Ok geliyor! Kalkan (C),Arrows! Shield (C)
+UI_OBJ10L_KAZMA,Dragan'ın uzattığı kazmayı al,Take the pick Dragan is holding out
+UI_PROMPT10L_KAZMA,[E] Kazmayı al,[E] Take the pick
+UI_OBJ10L_TAVAN,⚠ Tavan desteksiz: soldaki kütükleri dik,⚠ Roof unpropped: set the timbers on the left
+UI_CH10L_DINLE,Duvarı dinle,Listen at the wall
+UI_OBJ10L_EKMEK,Sofradan bir parça ekmek al,Take a piece of bread from the cloth
+UI_PROMPT10L_EKMEK,[E] Ekmek al,[E] Take some bread

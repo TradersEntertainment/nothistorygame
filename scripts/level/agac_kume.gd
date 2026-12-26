@@ -78,6 +78,9 @@ void fragment() {
 		if (t.a * (1.0 + d * 0.3) < 0.45) discard;
 		c *= mix(0.42, 1.4, t.r);
 		BACKLIGHT = c * vec3(0.75, 0.85, 0.4);      // ince yaprak: güneş arkadan geçer (gölge yanı kapkara duruyordu)
+	} else if (UV2.x > 0.1) {      // gövde ve dal: örnek rengi yapraklar içindir (uzaktan altın sarısı değnek gibi duruyordu)
+		float l = dot(c, vec3(0.3, 0.6, 0.1));
+		c = mix(vec3(1.06, 0.97, 0.86) * l, c, 0.3) * 0.8;
 	} else if (w_y > 0.02) {
 		BACKLIGHT = c * vec3(1.0, 1.15, 0.6);      // yaprak öbeğinin içi: ışık süzülür (kartların arasından kara delik görünüyordu)
 	}
@@ -143,7 +146,7 @@ class Ag:
 				var an := TAU * i / seg
 				var d := x * cos(an) + z * sin(an)
 				var r := lerpf(ra, rb, t) * (1.0 + 0.12 * sin(an * 3.0 + j * 1.3)) * (1.35 if j == 0 and ra > 0.15 else 1.0)
-				nokta(a.lerp(b, t) + d * r, d, renk.darkened(0.12 * float((i + j) % 2)), Vector2.ZERO, 0.0, 0.0)
+				nokta(a.lerp(b, t) + d * r, d, renk.darkened(0.12 * float((i + j) % 2)), Vector2.ZERO, 0.25, 0.0)      # 0.25: gövde, dal (kart değil)
 		for j in 3:
 			for i in seg:
 				var p := i0 + j * seg + i

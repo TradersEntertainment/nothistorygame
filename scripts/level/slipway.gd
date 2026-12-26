@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 	for b in _bob_nodes:
 		var bn: Node3D = b["node"]
 		if is_instance_valid(bn):
-			bn.position.y = b["base_y"] + sin(_t * 1.4 + b["phase"]) * 0.08
+			bn.position.y = b["base_y"] + sin(_t * 1.4 + b["phase"]) * float(b.get("boy", 0.08))
 			bn.rotation.z = sin(_t * 0.9 + b["phase"]) * 0.06
 
 
@@ -2763,6 +2763,7 @@ func _build_swim_scenery() -> void:
 			# Açık renkli kesik uçlar ve bir dal güdüğü: sualtından bakınca kütük düz koyu bir levha gibi görünüyordu (tur 3)
 			# G30d: dokulu kütüğün alnı halkalı (ayrı açık disk gerekmez)
 			var ax := Basis.from_euler(Vector3(deg_to_rad(90.0), deg_to_rad(lyaw), 0.0)) * Vector3.UP
+			node.position.y = water_y - 0.13      # ağaç suya gömülür, üstte sırtı kalır (yüzün üstünde duruyordu)
 			if kutuk(node, 0.3, 2.6, Vector3.ZERO, Vector3(90, lyaw, 0)) == null:
 				Props.cyl(node, 0.3, 2.6, Vector3.ZERO, C_LOG, Vector3(90, lyaw, 0), 10)
 				for e: float in [-1.0, 1.0]:
@@ -2775,20 +2776,28 @@ func _build_swim_scenery() -> void:
 			else:
 				Props.cyl(node, 0.4, 0.9, Vector3.ZERO, Color("7a5232"), Vector3(90, 0, 0), 10)
 		swim_debris.append(node)
-		_bob_nodes.append({"node": node, "base_y": node.position.y, "phase": rng.randf() * TAU})
+		_bob_nodes.append({"node": node, "base_y": node.position.y, "phase": rng.randf() * TAU, "boy": 0.045})
 	# Kayıp fes: başlangıçtan biraz sapınca bulunur
 	fez_float = Node3D.new()
 	var fz := start + Vector3(-8.0, 0, -9.0)
-	fez_float.position = Vector3(fz.x, water_y + 0.08, fz.z)
+	fez_float.position = Vector3(fz.x, water_y + 0.02, fz.z)
 	add_child(fez_float)
-	# Gerçek fes modeli, yarı batık yan yatmış (kırmızı silindirdi: plastik şamandıra sanılıyordu)
+	# Gerçek fes modeli, ağzı suda, hafif yan (yan yatınca kesik koni ve püskül görünmüyor, kırmızı elma ya da şamandıra
+	# sanılıyordu; sahibinin karesi 26.12)
 	var fesk := Node3D.new()
-	fesk.rotation_degrees = Vector3(12, 40, 64)
+	fesk.rotation_degrees = Vector3(9, 40, 13)
 	fez_float.add_child(fesk)
-	if MUTFAK.esya(fesk, "esya_yedek_fes", Vector3(0, -0.1, 0), Vector3(0.27, 0.23, 0.27), 20.0) == null:
+	if MUTFAK.esya(fesk, "esya_yedek_fes", Vector3(0, -0.06, 0), Vector3(0.24, 0.2, 0.24), 20.0) == null:
 		Props.cyl(fesk, 0.13, 0.2, Vector3.ZERO, Color("a3262a"), Vector3.ZERO, 20, 0.105)
 		Props.cyl(fesk, 0.006, 0.16, Vector3(0.05, 0.12, 0), Color("1a1a1a"), Vector3(0, 0, 60), 6)
-	_bob_nodes.append({"node": fez_float, "base_y": fez_float.position.y, "phase": 1.3})
+	# Islak keçe koyulaşır (kuru kırmızısı güneşte parlıyordu)
+	var isl := StandardMaterial3D.new()
+	isl.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	isl.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	isl.albedo_color = Color(0.05, 0.0, 0.01, 0.42)
+	for m in fesk.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = isl
+	_bob_nodes.append({"node": fez_float, "base_y": fez_float.position.y, "phase": 1.3, "boy": 0.035})
 
 
 func _anchored_galley(pos: Vector3, yaw: float) -> void:
@@ -2813,7 +2822,7 @@ func _anchored_galley(pos: Vector3, yaw: float) -> void:
 	_bob_nodes.append({"node": g, "base_y": g.position.y, "phase": pos.x * 0.1})
 
 
-## Ok uyarısı: suda kırmızımsı, büyüyen bir halka. Düşüş anında Chapter2 arrow_fall çağırır.
+## Ok uyarısı: suda kırmızımsı, daralan bir halka; ok, atan okçunun yayından gelir (arrow_shot).
 func arrow_warning(pos: Vector3, seconds: float) -> void:
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -2833,21 +2842,6 @@ func arrow_warning(pos: Vector3, seconds: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(ring, "scale", Vector3(0.35, 0.15, 0.35), seconds)
 	tw.tween_callback(ring.queue_free)
-
-
-## Ok suya saplanır: kısa bir süre yüzeyde kalır.
-func arrow_fall(pos: Vector3) -> void:
-	var a := Node3D.new()
-	a.position = Vector3(pos.x, water_y + 6.0, pos.z)
-	add_child(a)
-	Props.cyl(a, 0.025, 0.9, Vector3.ZERO, Color("6b4428"), Vector3(12, 0, 8), 4)
-	Props.box(a, Vector3(0.12, 0.2, 0.01), Vector3(0, 0.42, 0), Color("efe6cf"))
-	var tw := create_tween()
-	tw.tween_property(a, "position:y", water_y + 0.2, 0.22).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): splash(pos))
-	tw.tween_interval(2.5)
-	tw.tween_property(a, "position:y", water_y - 1.0, 1.0)
-	tw.tween_callback(a.queue_free)
 
 
 # ---------------------------------------------------------------- iş ekipleri (temas, tepki)

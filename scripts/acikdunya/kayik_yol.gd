@@ -1854,7 +1854,9 @@ func suya_dus(yan := 1.0) -> void:
 	Fx.trauma(0.25)
 	if hud:
 		hud.wet(3.0)
+	oyuncu.su_y = ortam.su_y      # kulaç, köpük, iz: scripts/player/yuzme.gd
 	oyuncu.floating = true
+	oyuncu.yuzme.esik = 1.75      # burada hızlı yüzüş 1,9 m/sn
 	oyuncu.pinned = true
 	oyuncu.fall_guard = false
 	durum = "suda"

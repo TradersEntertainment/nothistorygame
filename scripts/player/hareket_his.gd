@@ -41,6 +41,8 @@ var _cok_tut := 0.0
 var _nefes_k := 0.0              # tırmanırken yorgunluk 0..1 (Traversal verir): göz hizası nefesle iner kalkar
 var _nefes_faz := 0.0
 var _kamera := true
+var ek_y := 0.0                   # yüzerken göz yüksekliğine eklenen (m; yuzme.gd yazar)
+var ek_yatis := 0.0               # yüzerken başın yatışı (rad)
 var _ofs := Vector3.ZERO          # kameranın yerel konum ofseti (merdiven tepesi, kenardan çıkış: sıçramadan yetişir)
 # Düşüş
 var _dusus_t := 0.0
@@ -234,8 +236,8 @@ func adim(delta: float, horiz: float) -> void:
 
 func kamera_y() -> float:
 	if _nefes_k > 0.0 and _kamera:
-		return _cok + sin(_nefes_faz) * 0.012 * _nefes_k
-	return _cok
+		return _cok + sin(_nefes_faz) * 0.012 * _nefes_k + ek_y
+	return _cok + ek_y
 
 
 ## Tırmanırken yorgunluk (0..1): göz hizası nefesle iner kalkar, nefes azaldıkça hızlanır.
