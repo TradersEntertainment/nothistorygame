@@ -2397,7 +2397,7 @@ func _spread(leb := false) -> void:
 			ek.global_transform = player.camera.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.62, -0.3))
 			var el: Node = TepsiTasi.kur(player, ek, SOMUN_TUT)
 			var son := Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.20, 0, 0.29))
-			await Stage.walk_player(player, SOFRA + Vector3(-0.1, 0, 0.76), 0.0, son.origin + Vector3(0, 0.45, 0), 2.5)
+			await Stage.walk_player(player, SOFRA + Vector3(-0.1, 0, 0.70), 0.0, son.origin + Vector3(0, 0.45, 0), 2.5)
 			await _wait(0.35)
 			Audio.sfx("paper_tear", -14.0, 0.62)
 			var bol := ek.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -2407,7 +2407,7 @@ func _spread(leb := false) -> void:
 			await _wait(0.6)
 			for q: Array in [[oteki, 1.0], [_somun, -1.0]]:
 				(q[0] as Node3D).create_tween().tween_property(q[0], "rotation:z", 0.0, 0.7)
-			await el.koy(self, son, 0.95, 0.92)
+			await el.koy(self, son, 0.95, 1.0)
 			for n: Node3D in [oteki, _somun]:
 				var ng := n.global_transform
 				ek.remove_child(n)

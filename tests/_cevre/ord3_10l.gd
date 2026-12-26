@@ -127,7 +127,7 @@ func _sulh() -> void:
 
 ## Botun atladığı zorunlu işler, karesiz: kazma → iki kazı → dolan küfe kucağa → halata → kazma yeniden elde → destek → kazı.
 ## Sonuç günlüğe tek AUTOTEST satırı olarak düşer. Koşmak: ORD3P=9 bassiz.sh res://tests/_cevre/ord3_bul.tscn 10l oyna ord3_10l.gd 3
-func _is_dene() -> void:
+func _is_dene(cik := true) -> void:
 	var kusur: Array[String] = []
 	var bak := func(ad: String, tamam: bool) -> void:
 		print("IS ", "ok   " if tamam else "KUSUR ", ad)
@@ -165,7 +165,8 @@ func _is_dene() -> void:
 	await kaz()
 	bak.call("üçüncü kazı", ch._progress == 3 and ch._outcome == "")
 	print("AUTOTEST %s chapter=10l variant=is progress=%d kusur=%s" % ["PASS" if kusur.is_empty() else "FAIL", ch._progress, ", ".join(kusur)])
-	pl.get_tree().quit(0 if kusur.is_empty() else 1)
+	if cik:
+		pl.get_tree().quit(0 if kusur.is_empty() else 1)
 
 
 ## Yalnız sofra kurulur; ekmek ele geldiğinden bırakılana dek her 0,12 saniyede yeri yazılır
@@ -228,7 +229,7 @@ func k(oo, c, p) -> void:
 	o = oo
 	ch = c
 	pl = p
-	if OS.get_environment("ORD3P") in ["4", "6", "8"]:      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
+	if OS.get_environment("ORD3P") in ["4", "6"]:      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
 		o.gec = true
 		await o.kadar(func(): return ch.phase == "kazma", 40.0)
 		await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
@@ -250,8 +251,17 @@ func k(oo, c, p) -> void:
 		await kaz()
 		await kaz()
 		await _sulh()
-		if OS.get_environment("ORD3P") != "8":
-			await _cokus_kisa()
+		await _cokus_kisa()
+		return
+	if OS.get_environment("ORD3P") == "8":      # zorunlu işlerin denemesi, sonra sofra kareleri
+		o.gec = true
+		await _is_dene(false)
+		o.n = int(OS.get_environment("ORD3N"))
+		await kaz()
+		await destek()
+		await kaz()
+		await kaz()
+		await _sulh()
 		return
 	if OS.get_environment("ORD3P") == "9":      # zorunlu işler PASS / FAIL
 		await _is_dene()
