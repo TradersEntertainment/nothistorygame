@@ -1032,6 +1032,7 @@ static func _interact_live(n: Node3D) -> bool:
 func set_prompt(text: String) -> void:
 	if text == "" and tus.vizor:      # her karede kendi istemini silen bölüm deklanşörün istemini de siliyordu
 		return
+	tus.istem_yazildi(text)
 	# Kol kullanılıyorsa "E · ..." istemleri kol düğmesiyle gösterilir
 	_istem_ham = text
 	text = GameState.istem_text(text)      # kolda tuş adları kol düğmesiyle ([E] → [X], Space → A); atanmış tuş kendi adıyla

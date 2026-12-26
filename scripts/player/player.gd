@@ -803,6 +803,8 @@ const PERSON_R := 0.62
 func _separate_from_persons() -> void:
 	var here := global_position
 	var push := Vector3.ZERO
+	# İki elle taşınan kişi itmez (26'da ayaklarından tutulan komutan oyuncuyu her karede geri itiyor, kapıya hiç varılamıyordu)
+	var elde: Node = _both_target.get_ref() if _both_target != null else null
 	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):      # Soldier ayrı grupta: içinden geçiliyordu
 		var o := n as Node3D
 		if o == null:
@@ -811,7 +813,7 @@ func _separate_from_persons() -> void:
 		var d := Vector3(here.x - og.x, 0, here.z - og.z)
 		if absf(d.x) > PERSON_R or absf(d.z) > PERSON_R or absf(here.y - og.y) > 1.2:
 			continue
-		if not o.is_visible_in_tree() or o.has_meta("no_block") or is_ancestor_of(o):
+		if not o.is_visible_in_tree() or o.has_meta("no_block") or is_ancestor_of(o) or (elde != null and (o == elde or o.is_ancestor_of(elde))):
 			continue
 		var dl := d.length()
 		if dl >= PERSON_R:

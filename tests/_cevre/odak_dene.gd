@@ -22,6 +22,7 @@ func _ready() -> void:
 	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.6, 5), "", "içeriden dışarıya")
 	kutu.set_meta("interact_id", "npc:x")
 	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.0, 0), "", "kişi kutusunun içinden")
+	await _e_sahibi(pl)
 	print("ODAK_DENE ", "PASS" if kotu == 0 else "FAIL")
 	get_tree().quit(kotu)
 
@@ -35,3 +36,22 @@ func _bak(pl: Player, yer: Vector3, nokta: Vector3, beklenen: String, ad: String
 	var ok := pl.focus_id == beklenen
 	kotu += 0 if ok else 1
 	print("ODAK %s: \"%s\" beklenen \"%s\" %s" % [ad, pl.focus_id, beklenen, "tamam" if ok else "KÖTÜ"])
+
+
+## Donukken E kimin: istem donukken yazıldıysa işin; serbestken yazılıp ekranda kalan istem sözün önüne geçmez
+func _e_sahibi(pl: Player) -> void:
+	var hud := Hud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	hud.line_open = true
+	for d: Array in [[true, "donukken yazıldı", 1], [false, "serbestken yazıldı, sonra dondu", 2]]:
+		pl.frozen = false
+		hud.set_prompt("")
+		pl.frozen = d[0]
+		hud.set_prompt("[E] Deneme")
+		pl.frozen = true
+		hud.set_prompt("[E] Deneme")
+		var kim: int = hud.tus._bak(Time.get_ticks_msec())[0]
+		kotu += 0 if kim == d[2] else 1
+		print("ODAK E sahibi, %s: %d beklenen %d %s" % [d[1], kim, d[2], "tamam" if kim == d[2] else "KÖTÜ"])
+	hud.line_open = false
