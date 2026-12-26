@@ -1599,15 +1599,15 @@ func _fog_day() -> void:
 			continue
 		gez += get_process_delta_time()
 		# Işık kulenin tepesinde beklenir: kubbe oradan bütünüyle görünür (çatıda alnın duvarı ve yarım kubbe örtüyordu).
-		# Düzlüğün kubbeye bakan yarısına gelince başlar; orada oyalanan ya da çatıya sapan oyuncuda birkaç saniye sonra
+		# Düzlüğün kubbeye bakan köşesine gelince başlar; orada oyalanan ya da çatıya sapan oyuncuda birkaç saniye sonra
 		if player.global_position.y > (TERAS_Y - 0.3 if icte else 16.2):
 			tepede += get_process_delta_time()
-			if tepede > (6.0 if icte else 10.0) or (icte and player.global_position.z < KULE.z + 0.6):
+			if tepede > (6.0 if icte else 10.0) or (icte and player.global_position.z < KULE.z - 1.1 and player.global_position.x > KULE.x + 0.6):
 				break
 		var kulede := absf(player.global_position.x - KULE.x) < 4.4 and absf(player.global_position.z - KULE.z) < 4.4
 		if kulede != icte:
 			icte = kulede
-			hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + (Vector3(2.2, TERAS_Y + 1.6, -2.2) if icte else Vector3(0, 1.7, 5.0)))
+			hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + (Vector3(2.6, TERAS_Y + 1.5, -1.8) if icte else Vector3(0, 1.7, 5.0)))
 		var yolda := Vector2(player.global_position.x - KULE.x, player.global_position.z - KULE.z).length() < 13.0
 		var bitti: bool = sayfa != null and sayfa._dagildi and sayfa._items.is_empty()
 		var esik := 2.0 if GameState.autotest else (35.0 if bitti else 45.0)
@@ -1639,7 +1639,7 @@ func _fog_day() -> void:
 	_isik_yaz(0.0)
 	dome_light.visible = true
 	player.frozen = true
-	await Stage.oyuncu_don(player, KUBBE + Vector3(0, 2.9, 0) if yukarida else DOME_LIGHT, 0.0 if GameState.autotest else 1.0)
+	await Stage.oyuncu_don(player, KUBBE + Vector3(0, 0.9, 0) if yukarida else DOME_LIGHT, 0.0 if GameState.autotest else 1.0)
 	player.frozen = false
 	create_tween().tween_method(_isik_yaz, 0.0, 1.0, 11.0)
 	if yukarida and not GameState.autotest:
@@ -1685,7 +1685,7 @@ func _fog_day() -> void:
 
 ## Makarios oyuncu kulenin içindeyken tepedeki düzlüğe geçer: kubbeye bakan kenarda, oyuncunun önünde sol yanda
 func _monk_catiya() -> void:
-	_monk.global_position = KULE + Vector3(1.7, TERAS_Y, -3.3)
+	_monk.global_position = KULE + Vector3(2.45, TERAS_Y, -3.4)
 	_monk.look_target = null
 	_monk.rotation.y = atan2(KUBBE.x - _monk.global_position.x, KUBBE.z - _monk.global_position.z)
 
@@ -1765,7 +1765,7 @@ void fragment() {
 	float n = alev(q);
 	float d = el - bant;
 	float on = d > 0.0 ? smoothstep(0.05 + 0.42 * n * n, 0.0, d) : exp(d * mix(11.0, 5.0, n));
-	float iz = kor * step(d, 0.0) * (0.25 + 0.5 * n) * smoothstep(-1.0, 0.0, d);
+	float iz = kor * step(d, 0.0) * (0.25 + 0.5 * n) * smoothstep(-1.7, 0.0, d);
 	float k = clamp(on * (0.55 + 0.75 * n) + iz * 0.5, 0.0, 1.0);
 	// kurşunun dikişleri ışığı keser: örtü kubbenin kendisi gibi okunur
 	float dikis = smoothstep(0.02, 0.10, abs(fract(atan(y.x, y.z) * 6.3662) - 0.5));
@@ -1873,11 +1873,21 @@ func _isik_agi() -> void:
 	oz.name = "Oz"
 	var sutun := Flame.glow(dome_light, Vector3.ZERO, 1.0, 0.95, Color("ffc09a"), Color("ff4426"))      # göğe uzanan ince iz
 	sutun.name = "Sutun"
+	for m: MeshInstance3D in [hale, oz, sutun]:
+		_aksam_hale(m)
 	_isik_lamba = OmniLight3D.new()
 	_isik_lamba.light_color = Color("ff5a34")
 	_isik_lamba.omni_range = 42.0
 	_isik_lamba.omni_attenuation = 0.8
 	dome_light.add_child(_isik_lamba)
+
+
+## Flame'in haleleri gündüz söner (Flame.update_day); akşamın pembe göğü yarı gündüz sayılıyor, ışığın halesi ve ordugâh
+## ateşleri soluk kalıyordu. Kendi malzemesi olan hale sönmez
+func _aksam_hale(m: GeometryInstance3D) -> void:
+	var k := m.material_override.duplicate() as ShaderMaterial
+	k.set_shader_parameter("day", 0.0)
+	m.material_override = k
 
 
 ## Işığın yürüyüşü (0..1): pencereler tutuşur, halka etekten tepeye çıkar, orada toplanır, haçın üstüne yükselir.
@@ -1889,7 +1899,7 @@ func _isik_yaz(k: float) -> void:
 	var yuksel := smoothstep(0.80, 1.0, k)
 	_isik_m[0].set_shader_parameter("bant", bant)
 	_isik_m[0].set_shader_parameter("guc", dogus * lerpf(1.0, 0.85, yuksel))
-	_isik_m[0].set_shader_parameter("kor", smoothstep(0.1, 0.5, k) * lerpf(0.7, 0.45, yuksel))
+	_isik_m[0].set_shader_parameter("kor", smoothstep(0.1, 0.5, k) * lerpf(0.75, 0.9, yuksel))
 	_isik_m[1].set_shader_parameter("bant", minf(bant, 0.985))
 	_isik_m[1].set_shader_parameter("guc", dogus)
 	_isik_m[1].set_shader_parameter("boy", lerpf(lerpf(0.4, 1.9, dogus), 4.4, topla))
@@ -1903,7 +1913,9 @@ func _isik_yaz(k: float) -> void:
 	sutun.visible = yuksel > 0.02
 	sutun.scale = Vector3(1.5, lerpf(2.0, 34.0, yuksel), 1.5)
 	sutun.position = Vector3(0, sutun.scale.y * 0.30, 0)
-	_isik_lamba.light_energy = 7.0 * dogus
+	# Lamba alevin biraz üstünde: çatıya, korkuluğa, ellere ve yüzlere kızıllık vurur (korkuluğun altında kalıyordu); uzaklaştıkça güçlenir
+	_isik_lamba.position = Vector3(0, 2.4 * (1.0 - yuksel), 0)
+	_isik_lamba.light_energy = lerpf(6.0, 17.0, bant) * dogus
 	if _halk_isik:
 		_halk_isik.light_energy = 2.6 * dogus
 
@@ -1917,12 +1929,12 @@ func _kule_tepesi() -> void:
 	add_child(kok)
 	var tugla := Color("fff0e6")
 	var ic := Color("e8d8c4")
-	var tas := Color("ecdcc4")
+	var tas := Color("bfb29c")
 	var duvar := func(boy: Vector3, orta: Vector3, renk: Color, desen: String) -> void:
 		var b := Props.solid(kok, boy, KULE + orta, Color.WHITE)
 		b.set_meta("no_climb", true)
 		Props.set_pattern(b, renk, desen)
-	var ust := TERAS_Y + 0.42
+	var ust := TERAS_Y + 0.30      # alçak korkuluk: kenarda duran, kubbenin eteğini ve aşağıdaki meydanı görür
 	# Güney ve batı yüzleri 19 m'den yukarı; kuzey (çatıya açılan kapılı) ve doğu yüzleri çatıdan yukarı
 	duvar.call(Vector3(9.0, ust - 19.0, 0.6), Vector3(0, (ust + 19.0) * 0.5, 4.2), tugla, "brick")
 	duvar.call(Vector3(0.6, ust - 19.0, 9.0), Vector3(-4.2, (ust + 19.0) * 0.5, 0), tugla, "brick")
@@ -1930,14 +1942,14 @@ func _kule_tepesi() -> void:
 	for sx: float in [-1.0, 1.0]:
 		duvar.call(Vector3(3.3, ust - 16.4, 0.6), Vector3(sx * 2.85, (ust + 16.4) * 0.5, -4.2), tugla, "brick")
 	duvar.call(Vector3(2.4, ust - 19.0, 0.6), Vector3(0, (ust + 19.0) * 0.5, -4.2), tugla, "brick")
-	Props.box(kok, Vector3(2.9, 0.28, 0.72), KULE + Vector3(0, 19.05, -4.2), tas)
+	Props.set_pattern(Props.box(kok, Vector3(2.9, 0.28, 0.72), KULE + Vector3(0, 19.05, -4.2), tas), tas, "marble")
 	for sx: float in [-1.0, 1.0]:
-		Props.box(kok, Vector3(0.24, 2.5, 0.72), KULE + Vector3(sx * 1.24, 17.7, -4.2), tas)
+		Props.set_pattern(Props.box(kok, Vector3(0.24, 2.5, 0.72), KULE + Vector3(sx * 1.24, 17.7, -4.2), tas), tas, "marble")
 	# Saçak ve korkuluğun taş başlığı
 	for i in 4:
 		var bz := Basis(Vector3.UP, i * PI * 0.5)
-		Props.box(kok, Vector3(9.36, 0.22, 0.3), KULE + bz * Vector3(0, 0, 4.5) + Vector3(0, TERAS_Y - 0.25, 0), tas, Vector3(0, i * 90.0, 0))
-		Props.box(kok, Vector3(9.16, 0.12, 0.76), KULE + bz * Vector3(0, 0, 4.2) + Vector3(0, ust + 0.06, 0), tas, Vector3(0, i * 90.0, 0))
+		Props.set_pattern(Props.box(kok, Vector3(9.36, 0.22, 0.3), KULE + bz * Vector3(0, 0, 4.5) + Vector3(0, TERAS_Y - 0.25, 0), tas, Vector3(0, i * 90.0, 0)), tas, "marble")
+		Props.set_pattern(Props.box(kok, Vector3(9.16, 0.12, 0.76), KULE + bz * Vector3(0, 0, 4.2) + Vector3(0, ust + 0.06, 0), tas, Vector3(0, i * 90.0, 0)), tas, "marble")
 		# Korkuluktan aşağı atlanmaz
 		var g := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
@@ -1961,9 +1973,9 @@ func _kule_tepesi() -> void:
 	# Düzlük: rampanın çıktığı güneybatı köşe açık, çevresinde alçak duvar
 	for l: Rect2 in [Rect2(-3.9, -3.9, 7.8, 2.9), Rect2(-1.2, -1.0, 5.1, 2.2), Rect2(0.0, 1.2, 3.9, 2.7)]:
 		duvar.call(Vector3(l.size.x, 0.2, l.size.y), Vector3(l.get_center().x, TERAS_Y - 0.1, l.get_center().y), ic, "cobble")
-	duvar.call(Vector3(2.7, 0.62, 0.22), Vector3(-2.55, TERAS_Y + 0.21, -0.89), ic, "ashlar")
-	duvar.call(Vector3(0.22, 0.62, 2.2), Vector3(-1.09, TERAS_Y + 0.21, 0.1), ic, "ashlar")
-	duvar.call(Vector3(1.2, 0.62, 0.22), Vector3(-0.6, TERAS_Y + 0.21, 1.09), ic, "ashlar")
+	duvar.call(Vector3(2.7, 0.5, 0.22), Vector3(-2.55, TERAS_Y + 0.15, -0.89), ic, "ashlar")
+	duvar.call(Vector3(0.22, 0.5, 2.2), Vector3(-1.09, TERAS_Y + 0.15, 0.1), ic, "ashlar")
+	duvar.call(Vector3(1.2, 0.5, 0.22), Vector3(-0.6, TERAS_Y + 0.15, 1.09), ic, "ashlar")
 	var l := OmniLight3D.new()
 	l.position = KULE + Vector3(-2.6, 19.2, 0)
 	l.light_color = Color("ffc080")
@@ -2008,7 +2020,7 @@ func _ova_atesleri() -> void:
 		d.y = maxf(World1453.surface_h(d.x, d.z), 0.0) + 5.0
 		var b := rng.randf_range(5.0, 11.0)
 		xf.append(Transform3D(Basis.from_scale(Vector3(b, b, b)), ters * d))
-	Flame.scatter_glows(self, xf, 1.5, Color("ffe2a0"), Color("ff8a30"))
+	_aksam_hale(Flame.scatter_glows(self, xf, 1.5, Color("ffe2a0"), Color("ff8a30")))
 
 
 func _on_focus(id: String) -> void:
