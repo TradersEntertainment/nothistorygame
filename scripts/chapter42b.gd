@@ -576,109 +576,24 @@ func _sokak(dipler: Array) -> void:
 
 const YARDIM_AT := Vector3(-1.7, 0.0, -5.3)
 
-## Surun şehir yanı da boş durmaz (nöbetçiler ovaya bakıyor, meydandan görünmüyordu): siperin ardında iki mızraklı gezer,
-## sur merdiveninden üç kişi çuval ve fıçı çıkarır
+## Surun şehir yanı da boş durmaz (nöbetçiler ovaya bakıyor, meydandan görünmüyordu): iki mızraklı gezer, mazgal boşluğunda
+## durup meydana bakar; merdivenin başında biri nöbette; üç kişi çuval ve fıçı çıkarır. Yürüten: scripts/npc/sur_yasami.gd
+const SurYasami := preload("res://scripts/npc/sur_yasami.gd")
+const DEVRIYE_X := [Vector2(-25.2, -16.2), Vector2(-11.7, -1.8)]      # uçlar mazgal boşluğunda
+const DEVRIYE_Z := -5.27
 const MERDIVEN_Z := -7.15
-const MERDIVEN_X := Vector2(9.6, 32.0)
+const MERDIVEN_X := Vector2(9.6, 32.0)      # sur merdiveni bu aralıkta (ucu ölçülür)
+const YUK_X := 30.2                         # yükün bırakıldığı yer, siperin ardında
 
 func _sur_isi() -> void:
 	if sur.eski_mi:
 		return
-	for i in 3:
-		await get_tree().physics_frame
-	for k in 2:
-		var m := Garrison.man(self, Vector3([-30.0, -4.0][k], sur.ic_yol_y(), -5.3), 0.0, 71 + k, "spear")
-		_devriye(m, [Vector2(-34.0, -19.0), Vector2(-13.0, 1.0)][k], 2.0 + k * 3.0)
-	# Basamakların yüksekliği (her çeyrek metrede)
-	var boy: Array[float] = []
-	var uz := get_world_3d().direct_space_state
-	var x := MERDIVEN_X.x
-	while x < MERDIVEN_X.y:
-		var v := uz.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 16.0, MERDIVEN_Z), Vector3(x, -3.0, MERDIVEN_Z)))
-		var h: float = v["position"].y if v.has("position") else NAN
-		if is_nan(h) or (not boy.is_empty() and absf(h - boy[-1]) > 0.9):
-			break
-		boy.append(h)
-		if h > sur.ic_yol_y() - 0.15:
-			break
-		x += 0.25
-	if boy.size() < 20 or boy[-1] - boy[0] < 6.0:
-		return
-	preload("res://scripts/level/mutfak.gd").cuval(self, Vector3(MERDIVEN_X.x - 1.5, boy[0], MERDIVEN_Z - 0.2), Vector3(0.5, 0.62, 0.42), 0.4)
-	preload("res://scripts/level/mutfak.gd").cuval(self, Vector3(MERDIVEN_X.x - 1.9, boy[0], MERDIVEN_Z + 0.35), Vector3(0.46, 0.56, 0.4), 1.7)
-	preload("res://scripts/level/mutfak.gd").cuval(self, Vector3(MERDIVEN_X.x - 1.2, boy[0], MERDIVEN_Z - 0.75), Vector3(0.48, 0.5, 0.4), 2.6)
-	for k in 3:
-		_tasiyici(Garrison.man(self, Vector3(MERDIVEN_X.x, boy[0], MERDIVEN_Z), PI * 0.5, 81 + k, ""), boy, k)
-
-
-func _basamak_y(boy: Array[float], x: float) -> float:
-	var u := clampf((x - MERDIVEN_X.x) / 0.25, 0.0, boy.size() - 1.001)
-	var i := int(u)
-	return lerpf(boy[i], boy[i + 1], u - i)
-
-
-func _surda_yuru(p: Person, hedef: Vector3, hiz: float, boy: Array[float] = []) -> void:
-	while is_instance_valid(p):
-		await get_tree().process_frame
-		if get_tree().paused or not is_instance_valid(p):
-			continue
-		var dt := get_process_delta_time()
-		var d := hedef - p.global_position
-		d.y = 0.0
-		var n := p.global_position + d.normalized() * minf(hiz * dt, d.length())
-		if not boy.is_empty():
-			n.y = _basamak_y(boy, n.x)
-		p.global_position = n
-		if d.length() <= hiz * dt:
-			return
-		p.rotation.y = lerp_angle(p.rotation.y, atan2(d.x, d.z), 1.0 - exp(-9.0 * dt))
-
-
-func _devriye(p: Person, ara: Vector2, gec: float) -> void:
-	await get_tree().create_timer(gec, false).timeout
-	var ucta := false
-	while is_instance_valid(p):
-		ucta = not ucta
-		await _surda_yuru(p, Vector3(ara.y if ucta else ara.x, p.global_position.y, p.global_position.z), 0.95)
-		if not is_instance_valid(p):
-			return
-		p.create_tween().tween_property(p, "rotation:y", PI + (0.35 if ucta else -0.35), 0.6)      # siperden meydana bakar
-		await get_tree().create_timer(4.5, false).timeout
-
-
-func _tasiyici(p: Person, boy: Array[float], k: int) -> void:
-	var alt := Vector3(MERDIVEN_X.x, 0, MERDIVEN_Z)
-	var ust := Vector3(MERDIVEN_X.x + (boy.size() - 1) * 0.25, 0, MERDIVEN_Z)
-	var yuklu := k != 1      # biri inerken, ikisi çıkarken başlar
-	p.global_position = Vector3(lerpf(alt.x, ust.x, [0.18, 0.72, 0.6][k]), 0, MERDIVEN_Z - (0.28 if k == 1 else -0.22))
-	p.global_position.y = _basamak_y(boy, p.global_position.x)
-	if yuklu:
-		p.carry(["sack", "", "barrel"][k])
-	while is_instance_valid(p):
-		if yuklu:
-			await _surda_yuru(p, ust + Vector3(0, 0, 0.22), 0.6, boy)
-			if not is_instance_valid(p):
-				return
-			await _surda_yuru(p, Vector3(ust.x + 0.3, 0, -4.2), 0.8)      # sur yoluna girer, siperin ardında kalır
-			await get_tree().create_timer(1.0, false).timeout
-			if not is_instance_valid(p):
-				return
-			var c := p.drop_carry()
-			if c:
-				c.queue_free()
-			await get_tree().create_timer(2.5 + k, false).timeout
-			await _surda_yuru(p, ust + Vector3(0, 0, -0.28), 0.9)
-		yuklu = true
-		await _surda_yuru(p, alt + Vector3(0, 0, -0.28), 0.85, boy)
-		await _surda_yuru(p, alt + Vector3(-0.8, 0, -0.1), 0.85)
-		if not is_instance_valid(p):
-			return
-		p.set_activity("lean_down")
-		await get_tree().create_timer(1.1, false).timeout
-		if not is_instance_valid(p):
-			return
-		p.set_activity("")
-		p.carry(["sack", "sack", "barrel"][k])
+	var y := sur.ic_yol_y()
+	var dev: Array = []
+	for u: Vector2 in DEVRIYE_X:
+		dev.append({"yol": [Vector3(u.x, y, DEVRIYE_Z), Vector3(u.y, y, DEVRIYE_Z)], "gec": 2.0 + 3.0 * dev.size()})
+	SurYasami.kur(self, {"devriye": dev, "tasiyici": {"alt": Vector3(MERDIVEN_X.x, 0, MERDIVEN_Z), "ust": Vector3(MERDIVEN_X.y, y, MERDIVEN_Z),
+		"varis": Vector3(YUK_X, y, -4.2)}})
 
 
 func _climber_home() -> void:
@@ -815,6 +730,7 @@ func _push_drill() -> void:
 		await hud.say_chain([["SPK_GIUST", "D42B_H_LADDER_1"], ["SPK_GIUST", "D42B_H_LADDER_2"]])
 	while not _on_head():
 		await get_tree().process_frame
+	_kilic_kinina()
 	hud.set_objective(GameState.tr_pad("UI_OBJ42_PUSH"), _head() + Vector3(0, 1.2, 0))
 	if GameState.autotest:
 		player.face(yard.ladder.point_at(1.0))
@@ -905,6 +821,7 @@ func _climb_round(speed: float) -> bool:
 		if near and press and birakti:
 			_hold += dt
 			l.rotation.x = deg_to_rad(3.0) * minf(1.0, _hold / PUSH_HOLD)      # ittikçe merdiven iskeleden ayrılır
+			_iten(minf(1.0, _hold / PUSH_HOLD), dt)
 			hud.set_chase(tr("UI_CH42_PUSH"), _hold / PUSH_HOLD, false, false)      # iş çubuğu: kovalama müziği değil
 			if _hold >= PUSH_HOLD:
 				hud.set_chase("", 0.0)
@@ -922,6 +839,8 @@ func _climb_round(speed: float) -> bool:
 			_hold = 0.0
 			l.rotation.x = move_toward(l.rotation.x, 0.0, dt * 0.35)
 			hud.set_chase("", 0.0)
+			Itme.birak(player)
+	Itme.birak(player)
 	# Geç kalındı: gönüllü iskeleye çıkar, tahta kılıçla oyuncuyu dürter
 	hud.set_prompt("")
 	hud.set_chase("", 0.0)
@@ -998,9 +917,27 @@ func _oynat() -> void:
 	var tw := l.create_tween()
 	tw.tween_property(l, "rotation:x", deg_to_rad(8.0), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "rotation:x", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
+	while tw.is_running():
+		await get_tree().process_frame
+		_iten(1.0, get_process_delta_time())      # eller merdivenle gider, onunla geri gelir
+	Itme.birak(player)
 	Audio.sfx_at("land_thud", l, -8.0)
 	Vfx.dust(self, l.point_at(l.height), 0.15)
+
+
+## İten eller, eğilme, bakış ve devrilişi izleme ortak parçada (sayaç ve kural burada). Bot elle oynamaz
+const Itme := preload("res://scripts/level/merdiven_itme.gd")
+
+func _iten(oran: float, dt: float) -> void:
+	if not GameState.autotest and not get_tree().paused:
+		Itme.it(player, yard.ladder, oran, dt, [climber])
+
+
+## Kılıç kınına, kalkan sırta: merdiven de tespit makinesi de iki el ister
+func _kilic_kinina() -> void:
+	if drill.duel and is_instance_valid(drill.duel.sword_pivot):
+		drill.duel.stop()
+	player.sheathe_blade()
 
 
 ## Gönüllü merdivenin üstünde (ortak tırmanma animasyonu): gövde merdivene paralel, eller ve ayaklar basamaklarda;
@@ -1031,6 +968,8 @@ func _push() -> void:
 		hud.say_chain([["SPK_TOLGA", "D42B_T_PUSH"]])
 	var tw := l.create_tween()
 	tw.tween_property(l, "rotation:x", deg_to_rad(YATIK), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not GameState.autotest:
+		Itme.izle(player, l)
 	await get_tree().create_timer(0.55, false).timeout
 	# Gönüllü merdivenden kopar, samana düşer
 	_unplace_climber("fall")
@@ -1151,6 +1090,7 @@ func _geri_in() -> void:
 func _photo_phase() -> void:
 	phase = "photo"
 	player.frozen = false
+	_kilic_kinina()
 	_talim_surer()
 	await hud.say_chain([["SPK_NIHAT", "D42B_N_PHOTO"]])      # dinlerken yürür
 	while giust.get_meta("stage_walk", false):

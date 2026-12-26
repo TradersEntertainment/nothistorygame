@@ -245,8 +245,12 @@ func nefes(k: float) -> void:
 	_nefes_k = k
 
 
+## İşin istediği eğilme (oyuncunun yerelinde, m): parapetin üstünden uzanırken göz öne gider. Yazan iş bitince ZERO yapar.
+var uzan := Vector3.ZERO
+
+
 func kamera_ofs() -> Vector3:
-	return _ofs
+	return _ofs + uzan
 
 
 func yatis() -> float:
