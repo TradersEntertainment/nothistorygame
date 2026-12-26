@@ -94,6 +94,12 @@ var _it_yazdi := false
 var _alt_t := 0.0
 
 
+func _hedef_tepede() -> bool:
+	var hud := _hud()
+	var h: Variant = hud.marker.target_position() if hud != null and hud.marker != null else null
+	return h is Vector3 and h.y - p.global_position.y > 1.6
+
+
 func _duvar_yakin() -> bool:
 	var from := p.global_position + Vector3.UP * 1.1
 	for i in 8:
@@ -127,9 +133,9 @@ func _tirman_ogret(delta: float) -> void:
 		_it_t = 0.0
 		var bas := p.global_position
 		await hud.ogret(GameState.tr_pad("UI_CLIMB_KISA"), func() -> bool:
-			return not is_instance_valid(p) or state != "" or p.move_mode != "walk" or p.global_position.distance_to(bas) > 5.0)
-		if is_instance_valid(p) and state == "" and p.global_position.distance_to(bas) > 5.0:
-			_it_yazdi = false      # çıkmadan uzaklaştı: dönüp yine iterse yine yazılır
+			return not is_instance_valid(p) or state != "" or p.move_mode != "walk" or p.global_position.distance_to(bas) > 5.0 or not _hedef_tepede())
+		if is_instance_valid(p) and state == "":
+			_it_yazdi = false      # çıkmadan uzaklaştı ya da iş değişti: yine gerekirse yine yazılır
 
 
 ## Normal yürüyüşten sonra: iniş (yüksekten düşme, tente), oyun alanı sınırı, boşluğa düşme koruması.

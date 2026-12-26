@@ -134,6 +134,8 @@ func _gulle_sec(istem: String) -> bool:
 ## Oyun tuşu söylemezse (istem yok) geç anlar ve bulgu yazılır.
 var _tir_t := -1.0
 var _tir_dene := 0
+var _tir_bas := -1.0
+var _tir_son := -9.0
 func _tirman(dt: float) -> bool:
 	var tr: Traversal = b.pl.traversal
 	if tr == null or b.pl.frozen:
@@ -175,12 +177,25 @@ func _tirman(dt: float) -> bool:
 			en = y
 	if en == Vector3.ZERO:
 		return false
+	# Bir yerden olmuyorsa insan gibi yer değiştirir: işaretin önünden, duvarın dibinden, biraz yandan (4'er sn)
+	if _tir_bas < 0.0 or b.t - _tir_son > 3.0:
+		_tir_bas = b.t
+	_tir_son = b.t
+	var yer := int((b.t - _tir_bas) / 4.0) % 3
+	if yer != 1 and fmod(b.t - _tir_bas, 4.0) < 2.0:
+		var n := Vector3(h.x, b.pl.global_position.y, h.z) - en * 0.55 + (en.cross(Vector3.UP) * 1.8 if yer == 2 else Vector3.ZERO)
+		var g: Vector3 = n - b.pl.global_position
+		g.y = 0.0
+		if g.length() > 0.35:
+			b._bak(b.pl.camera.global_position + g.normalized() * 2.0, clampf(dt * 8.0, 0.05, 0.5))
+			b._tut(KEY_W, (-b.pl.global_transform.basis.z).angle_to(g.normalized()) < 0.5)
+			return true
 	b._bak(b.pl.camera.global_position + en * 2.0, clampf(dt * 8.0, 0.05, 0.5))
 	if (-b.pl.global_transform.basis.z).angle_to(en) > 0.35:
 		b._yurume_birak()
 		return true
 	b._tut(KEY_W, true)      # duvarı iter: oyunun tuş ipucu da böyle çıkar
-	if en_u < 0.85 and b.t > _tir_t:
+	if (en_u < 0.85 or yer != 1) and b.t > _tir_t:
 		_tir_t = b.t + 0.9
 		b.bas(KEY_SPACE)
 	return true
