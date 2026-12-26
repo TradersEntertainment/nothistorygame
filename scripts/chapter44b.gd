@@ -49,9 +49,12 @@ const ROW1_EVENTS := [0.2, 0.45, 0.7]  # ilk kürek evresinde olaylar yolun bu k
 const SHOT_GAP_START := 8.0        # sarsıntı evresinde top atışları arası (sn): başta
 const SHOT_GAP_END := 4.5          # … sonda (sıklaşır)
 const WARN_SECS := 1.6             # düşüşten önce toz sütunu, gölge ve halka uyarısı (sn)
-const HIT_RADIUS := 1.5            # küçük parça kayığa bu kadar yakın düşerse isabet (m)
+const FALL_SECS := 0.85            # tonozdan suya düşüş (sn)
+const HIT_YAN := 0.95              # küçük parça kayığın ortasından yanlara bu kadar, …
+const HIT_BOY := 2.1               # … pruvaya ya da kıça bu kadar yakın düşerse isabet (m): halkanın üstünde duran kayık
 const HIT_DARK_SECS := 2.5         # isabette ışık elden kayar: karanlık panik anı (sn)
-const HIT_SLOW := 0.1              # her isabette kayık su alır: en yüksek hız bu kadar düşer (en çok 3 kez)
+const HIT_SLOW := 0.45             # isabetten sonra kayık yalpalar: en yüksek hız bu kadar düşer, …
+const HIT_SLOW_SECS := 5.0         # … bu sürede yavaş yavaş düzelir
 const BIG_SIDE_MIN := 2.0          # büyük tonoz parçası kayığın yanına en az … (m; isabet etmez, kayığı sallar)
 const BIG_SIDE_MAX := 3.0          # … en çok
 const WAVE_PUSH := 0.8             # her atışta dalga kayığı yana iter (m/sn, sönerek)
@@ -146,6 +149,7 @@ var _flicker := 0.0
 var _sun: Dictionary = {}
 var _sun_light: OmniLight3D
 var _dark_left := 0.0               # isabetten sonra ışık elden kaymış (sn)
+var _agir_t := 0.0                  # isabetten sonra kayığın ağır kaldığı süre
 var _bilge := 0                     # kayığın aldığı su (isabet sayısı, en çok 3)
 var _bilge_mesh: MeshInstance3D
 var _hen_seen := false
@@ -1643,8 +1647,10 @@ func _cannon_shot() -> void:
 		_drop(boat.global_position, 4)
 		return
 	if _shot_n % 2 == 1:
-		var lat := Vector3(-f.z, 0, f.x) * randf_range(-0.8, 0.8)
-		_drop(boat.global_position + f * randf_range(3.5, 6.0) * spd + lat, 4 + randi() % 3)
+		# Kayığın bu hızla varacağı yere düşer: dümdüz giden altında kalır, halkayı görüp dönen ya da küreği bırakan kurtulur
+		# (kayık hep altından geçip gidiyordu, hiçbir taş hiçbir zaman değmiyordu)
+		var lat := Vector3(-f.z, 0, f.x) * randf_range(-0.5, 0.5)
+		_drop(boat.global_position + f * (spd * (WARN_SECS + FALL_SECS) + randf_range(0.4, 1.2)) + lat, 4 + randi() % 3)
 	else:
 		var at := boat.global_position + f * (1.2 + spd * WARN_SECS * 0.8) + side * randf_range(BIG_SIDE_MIN, BIG_SIDE_MAX) * 1.0
 		at += cis.call("push_out", at, 0.6) as Vector3
@@ -2918,7 +2924,8 @@ func _row_tick(delta: float) -> void:
 	var target := (0.8 + 2.4 * meter.speed_factor()) if rowing else 0.0
 	if bot and rowing:
 		target = 2.6
-	target *= 1.0 - HIT_SLOW * _bilge
+	_agir_t = maxf(0.0, _agir_t - delta)
+	target *= 1.0 - HIT_SLOW * _agir_t / HIT_SLOW_SECS
 	_boat_speed = move_toward(_boat_speed, target, delta * (1.2 if rowing else 0.6))
 	var turn := steer * delta * (0.9 + 0.25 * _boat_speed)
 	_boat_yaw += turn
@@ -3255,14 +3262,14 @@ func _bricks_tick(delta: float) -> void:
 
 
 ## Düşüş: tuğla ve harç parçaları tonozdan suya (büyükte iri tonoz parçası), suya çarpınca sütun gibi sıçrayan su,
-## iç içe halkalar, kayık sallanır; küçük parça kayığa HIT_RADIUS'tan yakın düşerse isabet.
+## iç içe halkalar, kayık sallanır; küçük parça kayığın üstüne düşerse isabet (HIT_YAN, HIT_BOY).
 ## Parçalar hacimli: köşesi kırık tuğla parçaları (3 boy), harç topakları, büyükte harçlı tuğla öbeği; dönerek düşer,
 ## yanında kırıntı yağar; suya çarpınca damlalar sıçrar (denetim 3: kâğıt gibi ince levhalar).
 func _brick_fall(b: Dictionary) -> void:
 	var at: Vector3 = b["at"]
 	var big: bool = b["big"]
 	var top := CisternLevel.IMPOST_Y + CisternLevel.VAULT_H - 0.5
-	var dur := 0.85
+	var dur := FALL_SECS
 	for k in int(b["n"]):
 		var kind := k % 4
 		if big and k < 3:
@@ -3299,8 +3306,27 @@ func _brick_fall(b: Dictionary) -> void:
 			_roll = 0.11
 			_wave = p_flat(boat.global_position - at).normalized() * WAVE_PUSH * 1.2
 			player.shake(0.3)
-		if dist < HIT_RADIUS and not big and phase == "quake":
-			_hit())
+		var yer := boat.to_local(Vector3(at.x, boat.global_position.y, at.z))
+		if not big and phase == "quake" and absf(yer.x) < HIT_YAN and absf(yer.z) < HIT_BOY:
+			_hit()
+			_kayikta_tas(yer))
+
+
+## Kayığa düşen parça içinde kalır: isabetin izi görünür
+func _kayikta_tas(yer: Vector3) -> void:
+	var z := clampf(yer.z, -1.0, 1.0)
+	var y := 0.2
+	for oturak: float in [-0.9, 0.35, 1.2]:      # oturağın üstüne denk gelen ondan kayıp önüne iner
+		if absf(z - oturak) < 0.24:
+			z = oturak - 0.34
+	var mi := MeshInstance3D.new()
+	mi.mesh = _chunk_mesh(hits % 3)
+	mi.material_override = _chunk_mat()
+	mi.rotation = Vector3(0.0, _vis_rng.randf() * TAU, 0.0)
+	boat.add_child(mi)
+	mi.position = Vector3(clampf(yer.x, -0.25, 0.25), y + 0.35, z)
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "position:y", y + 0.03, 0.14).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 var _vis_rng := RandomNumberGenerator.new()          # yalnız görsel çeşitlilik (oyun akışının rastgeleliğine dokunmaz)
@@ -3503,12 +3529,13 @@ func _splash_column(at: Vector3, h: float) -> void:
 	tw.tween_callback(mi.queue_free)
 
 
-## İsabet: kayık su alır (yavaşlar), ışık elden kayar: kısa karanlık panik; bakış Yakovos'un kandiline döner; sonra
+## İsabet: kayık sarsılır, su alır (kısa süre yavaşlar), ışık elden kayar: kısa karanlık panik; bakış Yakovos'un kandiline döner; sonra
 ## ışık kayığın dibinde bulunur. Kayıp yok.
 func _hit() -> void:
 	hits += 1
 	events.append("hit")
-	_boat_speed = 0.0
+	_boat_speed *= 0.25
+	_agir_t = HIT_SLOW_SECS
 	_roll = 0.14
 	player.shake(0.4)
 	Audio.sfx("land_thud", -3.0, 0.9)

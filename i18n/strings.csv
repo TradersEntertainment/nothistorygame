@@ -10717,3 +10717,14 @@ UI_PROMPT15_BINA,[E] Masayı değil binayı göster,"[E] Point at the building, 
 UI_PROMPT15_TELEFON,[E] Telefonu çıkar,[E] Take out your phone
 UI_CH15_S3_OFIS,Ofis · 08:30,The office · 8:30
 UI_CH15_ATOLYE,1453 · Urban'ın atölyesi,1453 · Urban's workshop
+UI_DRILL_SPAR_SAYIM,"Vurduğun %d, yediğin %d · %d sn: önde bitir","Landed %d, taken %d · %d s: finish ahead"
+UI_DRILL_SPAR_SON,Öndesin: son darbeyi indir,You're ahead: land the last blow
+UI_OBJ10G_GEMI,✉ Gemiye bin: iskele tahtasından güverteye çık,✉ Board the ship: walk up the gangplank
+UI_OBJ10G_SULTAN,✉ Mektubu Sultan'a ver,✉ Give the letter to the Sultan
+UI_PROMPT10G_VER,[E] Mektubu uzat,[E] Hand over the letter
+UI_CH10G_BURUN,"Galata surunun dışında, Haliç'in burnu","Outside Galata's walls, at the Horn's point"
+UI_HINT8Y_WIND,Rüzgâr! Havluyu A / D ile dik tut,Wind! Keep the towel up with A / D
+UI_HINT8Y_WAVE,"A / D: havluyu sola, sağa salla",A / D: wave the towel left and right
+UI_OBJ8Y_MARKET,Pazarın girişine yürü,Walk to the entrance of the market
+UI_OBJ9_GATE3,"Otağ kapısına git, huzur için sıra iste. Yoldaki teklifler hikâyeyi değiştirir.",Go to the pavilion gate and ask for a turn before the Sultan. The offers on the way change the story.
+UI_CH9_WAIT_GATE2,"Kapıda kal, teklifleri geri çevir",Stay at the gate and turn the offers down
