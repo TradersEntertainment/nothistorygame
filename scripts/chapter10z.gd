@@ -26,7 +26,7 @@ const MUTFAK := preload("res://scripts/level/mutfak.gd")
 ## Ziyafeti izleme yeri: tentenin ön sağ direğinin önünde; Kadri, sofra ve gelen Sultan aynı bakışta
 const ZIYAFET_TOLGA := Vector3(-10.9, 0.0, -4.6)
 const ZIYAFET_KADRI := Vector3(-9.35, 0.0, -4.05)
-const ZIYAFET_SULTAN := Vector3(-8.33, 0.0, -5.43)
+const ZIYAFET_SULTAN := Vector3(-8.33, 0.0, -5.0)      # tentenin germe halatı Tolga'nın gözünden Sultan'ın önünden geçmesin
 const ISTIF := Vector3(-13.85, 0.0, -8.62)      # iki kazanın arasında odun
 const KAZAN_CAP := [1.12, 0.94, 1.2]            # camp_day._build_kitchen ölçüleri
 ## Kazanın içi menüye göre: ham ve pişmiş renk, içinde yüzenler [renk, boy, adet]
@@ -57,6 +57,7 @@ var _termos: Node3D             # Kadri'ye verilen termos: tezgâhta durur
 var _sofra: Node3D              # akşamki ziyafet sofrası
 var _sultan_yer := Vector3.ZERO
 var _sofra_y := 0.4             # sofranın üstü (yerelde)
+var _kadri_yerde := [true]      # ziyafette sofrayı gören yerine vardı mı
 var _tabak: Node3D              # oyuncunun sofraya götürdüğü son tabak
 var _menu: Array[int] = []
 var _kaz: Array[Dictionary] = []      # kazanların içi: n (yüzey düğümü), m (boya), y, r, t (yüzenlerin boyası)
@@ -1570,7 +1571,8 @@ func _son_tabak() -> void:
 		Props.interactable(self, "son_tabak", Vector3(0.6, 0.5, 0.5), TABAK_YERI + Vector3(0, 0.12, 0))
 		hud.set_objective(tr("UI_OBJ10Z_TABAK"), _tabak, 0.3)
 		player.frozen = false
-		while phase != "don" or minf(_uzak(ZIYAFET_TOLGA) - 0.6, _uzak(ZIYAFET_KADRI) - 1.2) > 1.2:
+		# Kadri de yerine varmış olsun: yoldayken söz başlayınca bakış ona dönüyor, sofradan kalkan Sultan görünmüyordu
+		while phase != "don" or not _kadri_yerde[0] or minf(_uzak(ZIYAFET_TOLGA) - 0.6, _uzak(ZIYAFET_KADRI) - 1.2) > 1.2:
 			await get_tree().process_frame      # uzaklaşan ışınlanmaz: hedef işareti sofrayı gösterir, kendisi döner
 		player.frozen = true
 	phase = "sofra"
@@ -1597,7 +1599,8 @@ func _tabak_al() -> void:
 	hud.set_prompt("")
 	_tabak.get_parent().remove_child(_tabak)
 	player.camera.add_child(_tabak)
-	_kadri_yuru([false], [Vector3(-14.9, 0, -5.4), ZIYAFET_KADRI], 1.8)      # Kadri de sofrayı gören yere gelir
+	_kadri_yerde = [false]
+	_kadri_yuru(_kadri_yerde, [Vector3(-14.9, 0, -5.4), ZIYAFET_KADRI], 1.8)      # Kadri de sofrayı gören yere gelir
 	_tabak.position = Vector3(0.0, -0.33, -0.6)
 	player.hold_both(Vector3(-0.15, -0.35, -0.58), Vector3(0.15, -0.35, -0.58))
 	Audio.sfx("cloth", -16.0, 1.2)
