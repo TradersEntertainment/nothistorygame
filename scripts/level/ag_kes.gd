@@ -2,6 +2,7 @@ extends RefCounted
 ## AĞ KESME: hazır bir modelin ağında kapı/pencere boşluğu açar ya da birleşik ağın bir parçasını (tek raf, tek sandık) ayırır.
 ##   AgKes.kutu_ac(cadir, AABB(...), uzay)            # uzay: kutunun ekseni (varsayılan dünya); kenarlar düz kesilir
 ##   var p := AgKes.parca_ayir(mi, AABB(...))         # {"parca": ArrayMesh, "kalan": ArrayMesh, "tam": Mesh} ya da {}
+##   var s := AgKes.sec(mi, func(orta: Vector3) -> bool: return orta.y > 1.0)     # {"giden": ArrayMesh, "kalan": ArrayMesh} ya da {}
 ## Ayar: parca_ayir'da en_az (köşe), karart {"ust": y, "en_cok": 0-1} (y'nin üstünde pişmiş ışığın tavanı; parça yatınca parlamasın),
 ##   arka {"kutu": AABB, "yon": yüz yönü, "kal": kalınlık} (hazır ağda silinmiş arka yüz: kutudaki yüzün tersi eklenir)
 
@@ -99,6 +100,42 @@ static func _bol(c: Array, e: int, d: float, yon: float) -> Array:
 			var t := ua / (ua - ub)
 			o.append([(a[0] as Vector3).lerp(b[0], t), (a[1] as Vector3).lerp(b[1], t)])
 	return o
+
+
+## Üçgen seçer (kenar kesilmez): uyar(üçgenin ortası) doğruysa "giden"e, değilse "kalan"a. Orta, ağın yerelindedir; dunya: dünya uzayında.
+## Ağa dokunmaz, iki yeni ağ verir; hiç üçgen seçilmediyse {}. Köşeler kopyalanmaz (iki ağ da bütün köşeleri taşır): küçük ağ için
+static func sec(mi: MeshInstance3D, uyar: Callable, dunya := false) -> Dictionary:
+	if mi == null or not mi.mesh is ArrayMesh:
+		return {}
+	var g := mi.global_transform if dunya else Transform3D.IDENTITY
+	var kalan := ArrayMesh.new()
+	var giden := ArrayMesh.new()
+	for y in mi.mesh.get_surface_count():
+		var d := mi.mesh.surface_get_arrays(y)
+		if d.is_empty():
+			return {}
+		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		var ix := PackedInt32Array()
+		if d[Mesh.ARRAY_INDEX] != null:
+			ix = d[Mesh.ARRAY_INDEX]
+		if ix.is_empty():
+			ix = PackedInt32Array(range(v.size()))
+		var a := PackedInt32Array()
+		var b := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			var uc := PackedInt32Array([ix[i], ix[i + 1], ix[i + 2]])
+			if uyar.call(g * ((v[ix[i]] + v[ix[i + 1]] + v[ix[i + 2]]) / 3.0)):
+				b.append_array(uc)
+			else:
+				a.append_array(uc)
+		for q: Array in [[a, kalan], [b, giden]]:
+			if not (q[0] as PackedInt32Array).is_empty():
+				var e := d.duplicate()
+				e[Mesh.ARRAY_INDEX] = q[0]
+				var ag: ArrayMesh = q[1]
+				ag.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, e)
+				ag.surface_set_material(ag.get_surface_count() - 1, mi.mesh.surface_get_material(y))
+	return {"giden": giden, "kalan": kalan} if giden.get_surface_count() > 0 else {}
 
 
 ## Tek yüzlü birleşik ağdan, köşeleri kutunun içinde kalan üçgenler ayrı ağ olur (özel kanallar da taşınır). kutu: ağın yerelinde

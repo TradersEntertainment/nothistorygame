@@ -30,6 +30,11 @@ func k(oo, ch, p) -> void:
 		await tepsi(ch)
 		await gecis()
 		return
+	if OS.get_environment("ORD3P") == "6":      # tepsi ve elçi yolu
+		o.n = maxi(300, int(OS.get_environment("ORD3N")))
+		await tepsi(ch)
+		await elci_yolu()
+		return
 	if OS.get_environment("ORD3P") in ["3", "4"]:      # son denetim: elde tepsi, sonra perde
 		o.n = 200 if OS.get_environment("ORD3P") == "3" else maxi(300, int(OS.get_environment("ORD3N")))
 		await tepsi(ch)
@@ -165,13 +170,16 @@ func gecis(elci := true) -> void:
 	await o.seri("perde_kapa", 5, 0.4)
 	o.gec = true
 	await o.kadar(func(): return ch._outcome != "", 40.0)
-	if not elci:
-		return
+	if elci:
+		await elci_yolu()
+
+
+func elci_yolu() -> void:
 	# 3: elçi yolu
 	await o.yeni("10", {9: "9.6", 4: "4b.1", 6: "6b.1"})
-	ch = o.ch
+	var ch = o.ch
 	pl = o.pl
-	hud = ch.hud
+	var hud = ch.hud
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "free", 40.0)
 	await o.kare("elci_bas")

@@ -1989,22 +1989,10 @@ func _nihat_kazar(kim: Person, hole: Vector3, delik: ShaderMaterial) -> void:
 
 ## Deliğin üçgenleri ağdan da çıkar (yukarıdaki fenerin ışığı ve bakış delikten geçsin); kenarı malzeme kodu yuvarlar
 func _agdan_kes(g: MeshInstance3D, h: Vector3) -> void:
-	if not g.mesh is ArrayMesh or g.mesh.get_surface_count() != 1:
+	var s: Dictionary = preload("res://scripts/level/ag_kes.gd").sec(g, func(o: Vector3) -> bool: return o.y >= 1.8 and Vector2(o.x - h.x, o.z - h.z).length() <= 0.52, true)
+	if s.is_empty():
 		return
-	var dz: Array = g.mesh.surface_get_arrays(0)
-	var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
-	var eski: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
-	var yeni := PackedInt32Array()
-	for k in range(0, eski.size(), 3):
-		var o: Vector3 = g.global_transform * ((ver[eski[k]] + ver[eski[k + 1]] + ver[eski[k + 2]]) / 3.0)
-		if o.y < 1.8 or Vector2(o.x - h.x, o.z - h.z).length() > 0.52:
-			yeni.append_array([eski[k], eski[k + 1], eski[k + 2]])
-	if yeni.size() == eski.size():
-		return
-	dz[Mesh.ARRAY_INDEX] = yeni
-	var ag := ArrayMesh.new()
-	ag.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
-	g.mesh = ag
+	g.mesh = s["kalan"]
 	g.set_meta("birlesik", true)      # kutusu deliği de kapsar: görüş denetimi üçgenlere bakar
 
 
@@ -2477,19 +2465,15 @@ func _koy(kisi: Person, parca: Node3D, yer: Vector3) -> void:
 
 
 ## Sofranın parçaları (Lagim.sofra'nın ölçüleriyle), her biri ayrı elde taşınır
+const EKMEKLER := {"yarim": ["yarim", 0.72, 0.0], "yarim_sol": ["yarim", 0.72, PI], "ceyrek": ["ceyrek", 0.72, PI], "lokma": ["ceyrek", 0.42, 0.4]}      # Ekmek.kur'un değerleri
+
 static func _parca(ad: String) -> Node3D:
+	if EKMEKLER.has(ad):
+		return Ekmek.kur(EKMEKLER[ad][0], EKMEKLER[ad][1], EKMEKLER[ad][2])
 	var n := Node3D.new()
 	var o: RefCounted = Lagim.Ofis.new()
 	var d := Transform3D.IDENTITY
 	match ad:
-		"yarim":
-			return Ekmek.kur("yarim")
-		"yarim_sol":
-			return Ekmek.kur("yarim", 0.72, PI)
-		"ceyrek":
-			return Ekmek.kur("ceyrek", 0.72, PI)
-		"lokma":
-			return Ekmek.kur("ceyrek", 0.42, 0.4)
 		"peynir":
 			o.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 0.030, 0)), Vector3(0.15, 0.065, 0.11), 0.014, Color("efe6c8"))
 			o.kutu(Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.12, 0.014, -0.08)), Vector3(0.09, 0.028, 0.07), 0.010, Color("efe6c8"))

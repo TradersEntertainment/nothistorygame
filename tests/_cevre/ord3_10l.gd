@@ -155,7 +155,7 @@ func k(oo, c, p) -> void:
 	o = oo
 	ch = c
 	pl = p
-	if OS.get_environment("ORD3P") == "4":      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
+	if OS.get_environment("ORD3P") in ["4", "6"]:      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
 		o.gec = true
 		await o.kadar(func(): return ch.phase == "kazma", 40.0)
 		await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
