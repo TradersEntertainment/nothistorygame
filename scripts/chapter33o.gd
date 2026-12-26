@@ -284,6 +284,22 @@ func _bagir(l: Array) -> void:
 		hud.bark(q[0], q[1], q[2], true)
 
 
+var _yedek_kaldi := false      # yedek merdivenin sözü inişte söylenecek
+
+
+## Yedek merdivenin sözü, usta susunca. Oyuncu o ana dek merdivene atladıysa söz inişe kalır (aynı merdivenden inerken):
+## çıkarken söylenince kalaslara sarkıyor, "Kalas çatırdıyor" hiç duyulmuyordu
+func _yedek_sozu() -> void:
+	await get_tree().create_timer(0.1, false).timeout
+	await hud._wait_bark_voice(9.0)
+	if not is_inside_tree():
+		return
+	if not GameState.autotest and (player.ladder != null or player.global_position.y > Bogaz.DECK2_Y + 0.5):
+		_yedek_kaldi = true
+		return
+	hud.bark("SPK_TOLGA", "D33O_T_LADDER2", 3.0, true)
+
+
 # ================================================================ 1a. iskele
 
 var _plank_t: Array = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -314,7 +330,7 @@ func _scaffold() -> void:
 					# İkinci kata varıldı: önde tırmanan işçi merdivene çıkar, bakış ona döner (oyuncu serbest). Merdivenin üstünde
 					# basamak basamak (ortak tırmanma animasyonu; merdiven 2'nin basamak hattı: 0,4 m aralık, geriye yatık)
 					soz_t = 0.0
-					hud.set_objective(tr("UI_OBJ33O_CLIMB"), level.ladder2.global_position + Vector3(0, 2.0, 0))
+					hud.set_objective(tr("UI_OBJ33O_BEKLE"))      # merdiven dolu: çıkılamayan yere işaret koyulmaz
 					_bak_yumusak(climber.global_position + Vector3(0, 2.4, 0))
 					ca = CLIMB.attach(climber, null, 0.0, "33o")
 					ca.set_line(Vector3.ZERO, Vector3(0, 8.0, -0.48), Vector3(0, 0, 1), 0.3, 0.4, 0.7, level.ladder2)
@@ -322,7 +338,7 @@ func _scaffold() -> void:
 				elif soz_t >= 0.0:
 					soz_t += dt
 					# Basamak basamak: birinde durup bağını yoklar, sonra bir üsttekine geçer
-					var adim := clampf((soz_t - 1.4) / 3.6, 0.0, 2.4)
+					var adim := clampf((soz_t - 1.4) / 6.8, 0.0, 2.4)
 					ca.follow(minf(soz_t / 1.4, 1.0) * 2.0 + minf(floorf(adim) + smoothstep(0.0, 0.3, adim - floorf(adim)), 2.4))
 				# "Tepeye çıkıyorum" bitince (en çok 18 sn; E sözü geçer) altında merdiven kırılır
 				if soz_t > 1.4 and ((_ac >= 4 and not hud.line_open) or soz_t > 18.0):
@@ -360,7 +376,7 @@ func _scaffold() -> void:
 					# Usta yenisini getirtir: iki işçi dikme demetinin önüne yeni merdiveni dayar (serbest tırmanış yok;
 					# eskiden oyuncu dikmelere tutunup tırmanıyordu, düşüp takılıyordu)
 					await _raise_ladder()
-					_bagir([["SPK_TOLGA", "D33O_T_LADDER2", 3.0]])
+					_yedek_sozu()
 					player.frozen = false
 					stage = "climb"
 				if GameState.autotest:
@@ -391,7 +407,7 @@ func _scaffold() -> void:
 						Audio.sfx("wood_creak", -4.0, 1.0)
 						level.planks[on].position.y -= 0.02
 						Vfx.dust(self, level.planks[on].global_position, 0.2)
-					if not _kalasta and _ses_bos():      # bir kez; süren söz bitince, hâlâ kalaslardaysa
+					if not _kalasta and not (hud._bark_busy and hud._voice.playing):      # bir kez; ustanın bağırışı biter bitmez
 						_kalasta = true
 						hud.bark("SPK_TOLGA", "D33O_T_PLANK", 2.0, true)
 					_plank_t[on] += dt
@@ -887,6 +903,9 @@ func _sultana_in() -> void:
 		elif p.y > Bogaz.DECK2_Y - 0.6:
 			yer = level.ladder1.top_exit() + Vector3(0, 0.9, 0)
 		hud.set_objective(tr("UI_OBJ33O_IN"), yer)
+		if _yedek_kaldi and p.y < Bogaz.WALK_Y - 0.4 and _ses_bos():
+			_yedek_kaldi = false
+			hud.bark("SPK_TOLGA", "D33O_T_LADDER2", 3.0)
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
