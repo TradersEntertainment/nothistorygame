@@ -382,7 +382,8 @@ func _after_spar(won: bool) -> void:
 # ================================================================ merdiven talimi
 
 const TORBA_PAY := 0.30         # torba elden çıktıktan sonra durma payı (sn); 30o'daki taşla aynı
-const TIRMAN_HIZ := 2.2         # merdiven hızı (Player._ladder_physics)
+const TIRMAN_ORAN := 0.6         # talim merdiveni ağır çıkılır (Ladder.hiz): 2 sn'de tepeye varılıyor, Turgut'un dersi boyunca orada asılı bekleniyordu
+const TIRMAN_HIZ := 2.2 * TIRMAN_ORAN      # merdiven hızı (Player._ladder_physics)
 const SU_SINIR := 3.3           # su inene dek bundan yukarı çıkılmaz (kovayı döken azabın içine girilmesin)
 
 ## Merdivenden iskelenin üstüne çıkıldı mı. Yalnız yüksekliğe bakılırken yukarıda torba yiyip düşen de çıkmış sayılıyordu
@@ -401,6 +402,7 @@ func _ladder_drill() -> void:
 	drill._teacher_home = Vector3.INF
 	var yani := yard.at(yard.ladder_foot() + Vector3(1.5, 0, -1.3))
 	player.ladder_no_top = true
+	yard.ladder.hiz = TIRMAN_ORAN
 	if GameState.autotest:
 		turgut.global_position = yani
 		turgut.face_toward(yard.at(yard.ladder_foot()))
@@ -439,7 +441,7 @@ func _ladder_drill() -> void:
 		# Turgut anlatırken torba düşmeye başlar: "torba düşerken dur" denen an başının üstündedir (söz bitene dek
 		# merdivenin tepesinde boş duruluyor, sonra su gelince torba hiç görülmüyordu)
 		player.ladder_no_top = not _water_done or _bag_falling
-		if on and _water in ["warn", "pour"]:
+		if on and not _water_done:
 			player._ladder_t = minf(player._ladder_t, _su_sinir)
 		if on and _anlatildi and bags > 0 and not _water_done and _water == "" and not _bag_falling and player._ladder_t > TrainingYard.LADDER_H * 0.45:
 			_su_sinir = maxf(SU_SINIR, player._ladder_t)      # daha yukarıdaysa aşağı çekilmez
@@ -447,7 +449,7 @@ func _ladder_drill() -> void:
 		if on and _torba_olur and _water == "" and player._ladder_t > 0.6:
 			hz -= dt
 			if hz <= 0.0 and not _bag_falling:
-				hz = randf_range(1.6, 2.3)
+				hz = randf_range(0.8, 1.3)      # çıkış dur-kalk geçer: bir torba, bir metre, bir torba
 				_drop_bag()
 		if not on and player.global_position.y < top_y - 2.0 and t > 1.0:
 			hud.set_objective(GameState.tr_pad("UI_OBJ41O_TIRMAN"), yard.ladder.point_at(TrainingYard.LADDER_H))
@@ -490,14 +492,13 @@ var _su_sinir := SU_SINIR
 ## Torba ve su, sözünün söylendiği anda gelir (satırın ortasında geçiyorlar); söz geçilirse hemen. Oyuncu görünmez bir
 ## sınırda sözün bitmesini beklemez: torbalar merdiven boyunca Turgut konuşurken düşer
 func _merdiven_anlat() -> void:
+	_torba_olur = true           # yukarıdakiler sözü beklemez: ne yapılacağı torba düşerken ekranda yazar, Turgut üstüne anlatır
 	while drill._anlatiyor:      # bitiricilerin son sözü yürürken sürer
 		await get_tree().process_frame
-	get_tree().create_timer(4.6, false).timeout.connect(func() -> void: _torba_olur = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_1"]])
-	_torba_olur = true
 	while _azar_bekler:      # söz sürerken yenen torbanın azarı iki satırın arasına girer
 		await get_tree().process_frame
-	get_tree().create_timer(4.4, false).timeout.connect(func() -> void: _anlatildi = true)
+	get_tree().create_timer(2.6, false).timeout.connect(func() -> void: _anlatildi = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_2"]])
 	_anlatildi = true
 	hud.say_chain([["SPK_TOLGA", "D41O_T_LADDER"]])
@@ -634,7 +635,7 @@ func _pour() -> void:
 	pot_man.create_tween().tween_property(pot_man, "global_position", bas_yeri, 0.4)
 	var tw := _pot.create_tween()
 	tw.tween_property(_pot, "global_position", top, 0.4)
-	for i in 4:
+	for i in (10 if hud.line_open else 4):      # Turgut "kabı sallarlarsa" derken sallanır: söz bitmeden dökülmez
 		tw.tween_property(_pot, "rotation:z", 0.25, 0.15)
 		tw.tween_property(_pot, "rotation:z", -0.25, 0.15)
 	await tw.finished
