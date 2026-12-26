@@ -26,6 +26,7 @@ const Kopru := preload("res://scripts/level/kalas_koprusu.gd")
 const Kizak := preload("res://scripts/level/kalkan_kizak.gd")
 const OmuzYuku := preload("res://scripts/player/omuz_yuku.gd")
 const YolKosu := preload("res://scripts/npc/yol_kosusu.gd")
+const YamacIsareti := preload("res://scripts/level/yamac_isareti.gd")
 const BEATS := 16
 ## Eski setin (LandWalls) sayıları. Yeni sette (TAŞIMA-6) ovadakiler SurSet.ova_ofs ile yeni ovaya iner (aralarındaki
 ## mesafeler aynı), kalas setin kalas geçidine (x −17,9: parateikhion yalnız geçişlerde açık, poternanın önü) taşınır;
@@ -2869,7 +2870,7 @@ func _yuklen() -> void:
 	squad[3].set_meta("no_rally", true)      # dövüşe kalkmaz: gedikte vurulacak azap o
 	var g := _gecit()
 	var tepe := Vector3(g.x, _floor_y(g.x, BARREL_Z - 0.2), BARREL_Z - 0.2)
-	hud.set_objective(tr("UI_OBJ37O_RUSH"), tepe + Vector3(0, 1.4, 0))
+	var etek := Vector3(g.x, _floor_y(g.x, BARREL_Z + 6.9), BARREL_Z + 6.9)      # molozun yanı dik: önünden çıkılır
 	Audio.sfx("war_cry", -1.0, 0.95)
 	turgut.emote("cheer")
 	var bol: Array = [squad[3], squad[4], squad[5], _haulers[0], _haulers[1], _haulers[2], turgut]
@@ -2896,6 +2897,7 @@ func _yuklen() -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		var p := player.global_position
+		hud.set_objective(tr("UI_OBJ37O_RUSH"), YamacIsareti.yer(p, tepe, etek, 2.2) + Vector3(0, 1.4, 0))
 		if GameState.autotest:
 			var q := Vector3(move_toward(p.x, g.x, dt * 3.0), 0, move_toward(p.z, BARREL_Z + 1.4, dt * 4.0))
 			player.global_position = Vector3(q.x, _floor_y(q.x, q.z) + 0.05, q.z)

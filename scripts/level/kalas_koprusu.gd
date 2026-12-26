@@ -37,7 +37,7 @@ const HIZ_GELIS := 3.4                     # yığına yürüyüş, kalasla yür
 const HIZ_YUK := 2.4
 const SURE_EGIL := 0.45                    # yığına eğilme, omza kaldırma, omuzdan yere, yerden boşluğa sürüş (sn)
 const SURE_KALDIR := 0.8
-const SURE_INDIR := 0.7
+const SURE_INDIR := 1.0
 const SURE_SUR := 1.5
 const IT_ACI := 0.8                        # eğilen taşıyıcı kalasa bu kadar döner (rad), elleri bu kadar önündedir (m)
 const IT_ON := 0.32
@@ -74,7 +74,8 @@ static func kur(host: Node, yer: Vector3, secim := {}) -> Node3D:
 static func kalas(host: Node, secim := {}) -> Node3D:
 	var a := VARSAYILAN.merged(secim, true)
 	var n := Node3D.new()
-	host.add_child(n)
+	n.name = "Kalas"
+	host.add_child(n, true)
 	Props.box(n, Vector3(a["en"], a["kalin"], a["boy"]), Vector3.ZERO, a["renk"])
 	Props.strip_outlines(n)
 	EsyaModel.k38(n, a["model"], {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})
@@ -407,9 +408,11 @@ func sur(n: Node3D, kisi: Array) -> void:
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
-		n.transform = a.interpolate_with(b, smoothstep(0.0, SURE_INDIR, t))
+		var i := 1.0 - minf(t / SURE_INDIR, 1.0)
+		n.transform = a.interpolate_with(b, 1.0 - i * i)      # yere yaklaştıkça yavaşlar: eğilenlerin elleri yetişir
 		_yol_ver(n.global_position)
-		_iten(n, kisi, 0.0, get_process_delta_time())
+		if elde(n):
+			_iten(n, kisi, 0.0, get_process_delta_time())
 	Audio.sfx_at("wood_creak", n, -2.0)
 	var dizi: Array = _diziler[r]
 	dizi.append(n)

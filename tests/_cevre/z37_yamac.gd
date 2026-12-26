@@ -1,100 +1,75 @@
-extends Node
-## 37o yüklenme yolu: bölümün botu gediğe kadar oynar, sonra oyuncu yamacın dört ayrı yerinden W ile işarete yürür (bassiz.sh ile).
-## Yükseklik ızgarası, engel adları ve her yürüyüşün izi "ZY" satırlarında.
-var surucu := false
-var ch: Node3D
+extends Node3D
+## 37o yüklenme yolu, yalnız set ve devrilmiş üç fıçı: oyuncu yamacın beş ayrı yerinden W ile işarete dümdüz yürür (bassiz.sh ile).
+## Yükseklik ızgarası, eğim ve her yürüyüşün izi "ZY" satırlarında.
+const Mutfak_ := preload("res://scripts/level/mutfak.gd")
+const YamacIsareti := preload("res://scripts/level/yamac_isareti.gd")
+const BZ := 16.6
+var sur
 var pl: Player
 
-func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	if surucu:
-		return
-	var r: Node = load("res://tests/_cevre/z37_yamac.gd").new()
-	r.surucu = true
-	get_tree().root.add_child.call_deferred(r)
-	r.kos.call_deferred()
+func _yer(x: float, z: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 6.0, z), Vector3(x, -9.0, z), 1, [pl.get_rid()] if pl else [])
+	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	return h["position"].y if not h.is_empty() else -9.0
 
-func kos() -> void:
-	GameState.autotest = true
-	GameState.ensure_defaults_for(37)
-	GameState.skip_title = true
-	GameState.change_scene("res://scenes/chapter37o.tscn", false)
-	var son := ""
-	while true:
-		await get_tree().process_frame
-		var s := get_tree().current_scene
-		if s == null or s.get("phase") == null:
-			continue
-		if str(s.phase) != son:
-			son = str(s.phase)
-			print("ZY evre ", son, " ", Time.get_ticks_msec() / 1000)
-		if son == "yuklen" and s._yukleniyor:
-			ch = s
-			break
-	GameState.autotest = false
-	pl = ch.player
+func _ready() -> void:
+	sur = SurSet.sec("37o", false)
+	var w := SurSetSahne.al(self, sur, {"dolgu": 0.0, "kalas": false, "hendek_bolme": false, "gun_gate": true, "gun_gate_ayrinti": true})
+	w.set_repair(2)
+	for i in 4:
+		await get_tree().physics_frame
+	for k in 5:      # 0 ve 4 ayakta, 1-3 devrilmiş
+		var b := Node3D.new()
+		add_child(b)
+		Mutfak_.fici(b, Vector3.ZERO, k * 67.0, 1.16)
+		var yer: Vector2 = {2: Vector2(2.15, 2.5), 1: Vector2(-2.35, 2.7), 3: Vector2(3.0, 3.1)}.get(k, Vector2(-2.8 + k * 1.4, 0))
+		var p := Vector3(yer.x, 0, BZ + yer.y)
+		p.y = _yer(p.x, p.z) + (0.4 if k in [1, 2, 3] else 0.0)
+		b.position = p
+		if k in [1, 2, 3]:
+			b.rotation = Vector3(PI * 0.5 + atan2(_yer(p.x, p.z) - _yer(p.x, p.z + 1.0), 1.0), signf(yer.x) * 0.45, 0)
+		print("ZY fici %d %s carp=%d" % [k, p.snappedf(0.01), b.find_children("*", "CollisionShape3D", true, false).size()])
+	pl = Player.new()
+	add_child(pl)
+	pl.global_position = Vector3(0, _yer(0, 22) + 0.1, 22)
 	pl.frozen = false
-	await get_tree().create_timer(2.5).timeout
-	var g: Vector2 = ch._gecit()
-	print("ZY gecit ", g, " BARREL_Z ", ch.BARREL_Z)
-	for i in ch._barrels.size():
-		print("ZY fici %d %s down=%s" % [i, (ch._barrels[i] as Node3D).global_position.snappedf(0.01), ch._barrels[i].has_meta("down")])
-	var uz := ch.get_world_3d().direct_space_state
-	for z in range(14, 26):
-		var sat := "ZY z%d " % z
-		for xi in range(-8, 9):
-			sat += "%6.2f" % ch._floor_y(xi, z)
+	pl.enable_climb([Rect2(-32.0, 14.0, 64.0, 98.0)])
+	for i in 3:
+		await get_tree().physics_frame
+	for zi in range(0):
+		var sat := "ZY z%.1f " % (zi * 0.5)
+		for xi in range(-14, 9):
+			sat += "%5.1f" % _yer(xi * 0.5, zi * 0.5)
 		print(sat)
-	var sek := CapsuleShape3D.new()
-	sek.radius = 0.3
-	sek.height = 1.2
-	var adlar := {}
-	for xi in range(-14, 15):
-		for zi in range(28, 50):
-			var q := PhysicsShapeQueryParameters3D.new()
-			q.shape = sek
-			q.collision_mask = pl.collision_mask
-			q.exclude = [pl.get_rid()]
-			var p := Vector3(xi * 0.5, 0, zi * 0.5)
-			p.y = ch._floor_y(p.x, p.z) + 1.15
-			q.transform.origin = p
-			for h in uz.intersect_shape(q, 4):
-				var ad := str(ch.get_path_to(h["collider"]))
-				if not adlar.has(ad):
-					adlar[ad] = []
-				adlar[ad].append(Vector2(p.x, p.z))
-	for ad in adlar:
-		print("ZY engel %s n=%d %s" % [ad, adlar[ad].size(), str(adlar[ad]).left(260)])
-	for b: Vector2 in [Vector2(-5, 20), Vector2(-5, 18), Vector2(0, 23), Vector2(5, 20)]:
-		await _yuru(b, g)
+	for b: Vector2 in [Vector2(-5, 20), Vector2(-5.3, 18.5), Vector2(-3.5, 22), Vector2(0, 23), Vector2(5, 20), Vector2(5.2, 18.5), Vector2(-9, 19), Vector2(9, 21)]:
+		await _yuru(b)
 	get_tree().quit()
 
-func _yuru(b: Vector2, g: Vector2) -> void:
-	pl.global_position = Vector3(b.x, ch._floor_y(b.x, b.y) + 0.1, b.y)
+func _yuru(b: Vector2) -> void:
+	pl.global_position = Vector3(b.x, _yer(b.x, b.y) + 0.1, b.y)
 	pl.velocity = Vector3.ZERO
 	var iz := ""
 	var t := 0.0
 	var ara := 0.0
 	Input.action_press("move_forward")
-	while t < 7.0:
+	while t < 9.0:
 		await get_tree().physics_frame
-		if get_tree().paused:
-			get_tree().paused = false
 		pl.frozen = false
 		pl.hp = 100.0
 		var dt := get_physics_process_delta_time()
 		t += dt
 		ara -= dt
-		var h := Vector3(g.x, pl.global_position.y, ch.BARREL_Z)
-		pl.rotation.y = atan2(-(h.x - pl.global_position.x), -(h.z - pl.global_position.z))
+		var h: Vector3 = YamacIsareti.yer(pl.global_position, Vector3(0, 0, BZ - 0.2), Vector3(0, 0, BZ + 6.9), 2.2) - pl.global_position
+		pl.rotation.y = atan2(-h.x, -h.z)
 		if ara <= 0.0:
-			ara = 0.5
+			ara = 0.8
 			var car := []
 			for i in pl.get_slide_collision_count():
 				var c := pl.get_slide_collision(i)
-				car.append("%s n%.2f" % [c.get_collider().name if c.get_collider() else "?", c.get_normal().y])
-			iz += "\nZY   %.1f %s yer=%s %s" % [t, pl.global_position.snappedf(0.1), pl.is_on_floor(), str(car).left(170)]
-		if pl.global_position.z < ch.BARREL_Z + 3.0 and absf(pl.global_position.x - g.x) < 3.2:
+				var o := c.get_collider() as Node
+				car.append("%s/%s n%s" % [o.get_parent().name if o else "?", o.name if o else "?", c.get_normal().snappedf(0.1)])
+			iz += "\nZY   %.1f %s yer=%s %s" % [t, pl.global_position.snappedf(0.1), pl.is_on_floor(), str(car).left(210)]
+		if pl.global_position.z < BZ + 3.0 and absf(pl.global_position.x) < 3.2:
 			iz += "\nZY   VARDI %.1f sn %s" % [t, pl.global_position.snappedf(0.1)]
 			break
 	Input.action_release("move_forward")

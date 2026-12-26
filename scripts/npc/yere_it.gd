@@ -8,7 +8,7 @@ const EGIK := 1.25             # belin en büyük eğimi (rad), kalçanın en ç
 const COK := 0.3
 const KOL := Vector2(-0.9, 0.05)      # üst kolun açısı: ayakta öne, eğilince aşağı (rad)
 const HIZ := 7.0               # eğimin avuçla nokta arasındaki farka uyuşu (1/sn) ve en hızlı eğilme (tam eğim, 1/sn)
-const HIZ_EN := 2.4
+const HIZ_EN := 2.8
 const KAY_EN := 0.45           # yerine eklenen en büyük kayma (m)
 const DOGRUL := 0.45           # bırakınca doğrulma (sn)
 

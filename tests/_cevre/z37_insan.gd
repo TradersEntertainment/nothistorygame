@@ -115,12 +115,15 @@ func _kalas() -> void:
 	o.film = 0.9
 	await o.git(ch.PLANK_PILE + Vector3(2.0, 0, 0.6), 25.0, true, 0.5)
 	await o.bak(ch.PLANK_PILE + Vector3(0, 0.4, 0))
+	o.film = 0.22      # yığına eğilme ve omza kalkış sık karelerle
 	for i in 6:
 		if ch._carrying_plank:
 			break
 		await _bas("interact")
 		await o.bekle(0.4)
 	print("FO KALAS ELDE=%s" % ch._carrying_plank)
+	await o.bekle(1.6)
+	o.film = 0.9
 	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 7.6), 30.0, false, 0.6)
 	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 1.6), 9.0, false, 0.6)
 	for i in 8:
@@ -132,6 +135,10 @@ func _kalas() -> void:
 		print("FO KALAS INMEDI")
 		ch._on_interact("edge")
 	print("FO KOPRU n=%d ekip=%d t=%.1f" % [ch._kopru.dosenen, ch._kopru.alinan, o.t])
+	o.film = 0.3       # kıyıda eğilip sürüşleri
+	await o.bak(Vector3(ch.PLANK_X, ch.PLANK_Y + 0.3, ch.EDGE_Z + 1.5), 0.3)
+	await o.bekle(2.6)
+	o.film = 0.9
 	await o.bak(Vector3(ch.PLANK_X, ch.PLANK_Y, ch.EDGE_Z - 6.0), 0.5)
 	await o.kadar(func() -> bool: return ch._plank_down, 14.0)
 	print("FO KOPRU ACIK=%s n=%d t=%.1f" % [ch._plank_down, ch._kopru.dosenen, o.t])
