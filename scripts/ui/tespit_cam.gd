@@ -17,6 +17,7 @@ var target: Node3D
 var who := ""
 var kare_adi := ""                   # fotoğraf kartının altyazısı PHOTO_<kim>'den ayrıysa (26.3: komutan ve İmparator)
 var max_dist := 80.0
+var yakin := 0.86                      # 8 m'deki hedefte yakınlaştırma (küçüğü daha yakın); 8-11 m'deki tek kişi karede küçük kalıyorsa düşür
 var cone_deg := 9.0
 var active := false
 var done := false
@@ -144,7 +145,7 @@ func _process(delta: float) -> void:
 		if _player_ok():
 			# Uzak hedefte makine yakınlaştırır (29'da 80 m'deki Sultan karede seçilsin): 8 m'de 0,86, 60 m'de 0,5
 			# 60 m'den sonra biraz daha (140 m'de 0,38): 20o'da 129 m'deki gedik karede seçilmiyordu
-			player.camera_raise(now or far, lerpf(0.86, 0.5, clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0))
+			player.camera_raise(now or far, lerpf(yakin, minf(yakin, 0.5), clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0))
 	if _in or _far:
 		var ham := tr("UI_PROMPT_TESPIT") if _in else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist)
 		if _yazi == "" or hud.prompt_text() != _yazi:
