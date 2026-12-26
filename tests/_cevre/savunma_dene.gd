@@ -1,5 +1,5 @@
 extends Node3D
-## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel]
+## KENDİNİ KORUMA mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/savunma_dene.tscn [ok|dusus|duel|karsi]
 ## Düz bir alanda gerçek Player, Hud, Nisanci, DostTepki, Duel ve Melee. Satırlar: SAVUNMA …; sonuç SAVUNMADENE PASS/FAIL.
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
@@ -67,6 +67,9 @@ func _kos() -> void:
 		await _dusus()
 	if ne.is_empty() or "duel" in ne:
 		await _duel()
+	if ne.is_empty() or "karsi" in ne:
+		await _karsi()
+		await _kamera()
 	print("SAVUNMADENE %s hata=%d" % ["PASS" if _hata == 0 else "FAIL", _hata])
 	get_tree().quit(0 if _hata == 0 else 1)
 
@@ -208,8 +211,14 @@ func _dusus() -> void:
 	await _bekle(0.5)
 	r = await _dus("azap")
 	_bak("dost geriye ceker", r[1] > 2.0 and r[1] < 3.4 and r[2] < 0.4 and r[3] == 40.0 and r[4] == 1 and r[0] < 9.0)
-	await _bekle(6.0)
-	_bak("dost bosa cikti", not bool(azap.get_node("DostTepki").get("_tasiyor")))
+	# 2-3,5 sn çömelir, sonra yerine yürür: süre rastgele, bu yüzden ölçülür (sabit 6 sn ara sıra yetmiyordu)
+	var tasi := azap.get_node("DostTepki")
+	var gec := 0.0
+	while bool(tasi.get("_tasiyor")) and gec < 12.0:
+		await _bekle(0.25)
+		gec += 0.25
+	print("SAVUNMA olcum dost %.2f sn sonra bosta, yer=%s" % [gec, azap.global_position.snapped(Vector3.ONE * 0.1)])
+	_bak("dost bosa cikti", not bool(tasi.get("_tasiyor")))
 	# Arkası kapalı: yan yön ya da eski yol; duvara girmez
 	var k := _kutu(player.global_position + Vector3(0, 1.0, 1.4), Vector3(6, 2, 0.4))
 	await _bekle(0.3)
@@ -318,3 +327,117 @@ func _duel() -> void:
 	await _bekle(6.0)
 	_bak("iki kisilik dovuste son rakip kacmaz", d2.active and l2[1].alive())
 	d2.stop()
+
+
+func _kur(k: Vector3, yerler: Array, tavan := 2) -> Array:
+	player.global_position = k
+	player.hp = 100.0
+	player.face(k + Vector3(0, 1.5, -10))
+	await _bekle(0.4)
+	var duel := Duel.new()
+	duel.link_player = true
+	duel.god = true
+	hud.add_child(duel)
+	var melee := Melee.of(self, duel, player, "kilij")
+	melee.hud = hud
+	melee.max_on_player = tavan
+	var l: Array[Duelist] = []
+	for y: Vector3 in yerler:
+		l.append(StoryDuel.make(self, player, {"pos": k + y, "look": {"coat": Color("5a6a7a"), "hat": "helmet"}, "blade": "spathion", "hp": 200.0}, 0.3))
+	duel.start(player, l, "kilij")
+	for d in l:
+		melee.add_foe(d)
+	return [duel, melee, l]
+
+
+func _bosalt(k: Array) -> void:
+	(k[0] as Duel).stop()
+	for d in (k[2] as Array) + (k[1] as Melee).allies:
+		if is_instance_valid(d):
+			d.queue_free()
+	(k[1] as Melee).queue_free()
+	(k[0] as Duel).queue_free()
+	await _bekle(0.4)
+
+
+## Karşıda rakip var mı: duvarın ardındaki hedef olmaz, gösterge çıkmaz; dostlar hepsini tutsa da biri oyuncuya gelir;
+## boşta duran bakış yaklaşana döner, oyuncunun çevirdiği bakışa karışılmaz
+func _karsi() -> void:
+	var M := Vector3(-40, 0.05, 30)
+	var duvar := _kutu(M + Vector3(0, 2, -3), Vector3(16, 4, 0.5))
+	var k: Array = await _kur(M, [Vector3(0, 0, -6)])
+	(k[2][0] as Duelist).pinned = true
+	await _bekle(1.5)
+	var duel: Duel = k[0]
+	_bak("duvar ardindaki hedef degil, gosterge yok", duel.target == null and duel.arayuz < 0.05, "arayuz=%.2f" % duel.arayuz)
+	duvar.queue_free()
+	await _bekle(1.2)
+	_bak("gorununce hedef ve gosterge", duel.target == k[2][0] and duel.arayuz > 0.9, "arayuz=%.2f" % duel.arayuz)
+	await _bosalt(k)
+	# Yandan gelen: bakış döner
+	k = await _kur(M, [Vector3(14, 0, 0)])
+	(k[2][0] as Duelist).pinned = true
+	player.face(M + Vector3(0, 1.5, -10))
+	await _bekle(3.0)
+	var gel := (k[2][0] as Duelist).global_position - player.global_position
+	var sag := absf(wrapf(player.rotation.y - atan2(-gel.x, -gel.z), -PI, PI))
+	_bak("bakis yaklasana doner", sag < 0.3 and absf(gel.x) > 9.0, "fark=%.2f rakip=%s" % [sag, gel])
+	# Oyuncu bakışı çevirip duruyorsa karışılmaz
+	player.face(M + Vector3(0, 1.5, -10))
+	for i in 40:
+		player.rotation.y += 0.004 * (1 if i % 2 == 0 else -1)
+		await get_tree().process_frame
+	_bak("oyuncu cevirirken karisilmaz", absf(wrapf(player.rotation.y, -PI, PI)) < 0.2, "yon=%.2f" % player.rotation.y)
+	await _bosalt(k)
+	# Dostlar gelenlerin hepsini yolda tutuyor: biri yine oyuncuya gelir
+	k = await _kur(M, [Vector3(-1, 0, -11), Vector3(1, 0, -11)])
+	var melee: Melee = k[1]
+	for x: float in [-1.0, 1.0]:
+		var a := StoryDuel.make(self, player, {"pos": M + Vector3(x, 0, -9.0), "look": {"coat": Color("2f5fa8"), "hat": "azap"}, "blade": "kilij", "hp": 400.0}, 0.3)
+		melee.add_ally(a)
+	for i in 2:
+		(k[2][i] as Duelist).target = melee.allies[i]
+	var t := 0.0
+	var yakin := INF
+	while t < 12.0 and yakin > 3.2:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		for d: Duelist in k[2]:
+			if d.target == player:
+				yakin = minf(yakin, d.global_position.distance_to(player.global_position))
+	_bak("dostlar tutsa da biri oyuncuya gelir", yakin <= 3.2, "t=%.1f uzak=%.1f" % [t, yakin])
+	var ustunde: int = (k[2] as Array).filter(func(d: Duelist) -> bool: return d.target == player and not d.hold_back).size()
+	_bak("saldiri hakki asilmaz", ustunde <= 2, str(ustunde))
+	await _bosalt(k)
+
+
+## Bitirici kamerası dar sur yolunda mazgal deliğinden dışarı düşmez; açık yerde üçüncü şahıs sürer
+func _kamera() -> void:
+	var kutular: Array = []
+	var X := 50.0
+	for z: Array in [[-9.0, -1.2], [-0.4, 8.0]]:      # sol diş: aradaki 0,8 m mazgal
+		kutular.append(_kutu(Vector3(X - 1.5, 1.2, (z[0] + z[1]) * 0.5), Vector3(0.6, 2.4, z[1] - z[0])))
+	kutular.append(_kutu(Vector3(X - 1.5, 0.45, -0.8), Vector3(0.6, 0.9, 0.8)))
+	kutular.append(_kutu(Vector3(X + 1.5, 1.3, 0), Vector3(0.6, 2.6, 18)))
+	for dar: bool in [true, false]:
+		if not dar:
+			for b: Node in kutular:
+				b.queue_free()
+			await _bekle(0.3)
+		var k: Array = await _kur(Vector3(X, 0.05, 0), [Vector3(0, 0, -1.6)])
+		var duel: Duel = k[0]
+		var e: Duelist = k[2][0]
+		e.pinned = true
+		await _bekle(0.3)
+		duel.killcam = true
+		var ucuncu := duel._killcam_begin(e, Vector3(0, 0, -1))
+		var c := duel._fin_cam.global_position if ucuncu else Vector3.ZERO
+		if dar:
+			# Eski kural (tek ince ışın) mazgaldan dışarıyı en açık yön sayardı: deneme gerçekten o durumu kuruyor mu
+			var delik := duel._clearance(Vector3(X, 1.35, -0.8), Vector3.LEFT, 3.3)
+			_bak("deneme mazgal deligini kuruyor", delik > 2.5, "delik yonu acik=%.1f m" % delik)
+			_bak("kamera surun disina dusmez", not ucuncu or absf(c.x - X) < 1.2, "ucuncu=%s" % ucuncu)
+		else:
+			_bak("acik yerde ucuncu sahis surer", ucuncu, "yer=%s" % (c - Vector3(X, 0, 0)))
+		duel._end_killcam()
+		await _bosalt(k)

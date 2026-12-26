@@ -67,6 +67,16 @@ var _dodge_to := Vector3.INF
 ## Savaş katmanı (Melee): iki tarafın gerçek çarpışması. Hedef oyuncu ya da başka bir düellocu olabilir (dost ↔ düşman).
 var team := 1                    # 0: oyuncunun tarafı (dost), 1: düşman
 var hold_back := false           # oyuncunun çevresinde sırasını bekler: halkada dolaşır, saldırmaz
+## Sırasını bekleyen yana açılır (Melee verir): ±1 yan, eksen: oyuncudan saldırana. Saldırma hakkı değişmez, yalnız yeri
+const YAN_ACI := 1.25            # eksenden bu kadar (≈72°): arkaya geçmez, bakışın kenarında kalır
+var yan_ac := 0.0
+var yan_eksen := Vector3.ZERO
+var _yan_t := 0.0
+var _yan_acik := false
+## Dost, oyuncuyla rakibinin arasındaki çizgide durmaz, önünden geçmez (kamerayı kapatıyordu). Uçları Melee verir; INF: yok
+const HAT_ARA := 1.0
+var hat_a := Vector3.INF
+var hat_b := Vector3.INF
 ## Giriş yolu: gedikten, sur yolunun ucundan koşarak gelir (yoktan belirmez); yol bitmeden dövüşe girmez
 var path: Array[Vector3] = []
 var run_speed := 4.2
@@ -994,19 +1004,21 @@ func _process(delta: float) -> void:
 		if _strafe_t <= 0.0:
 			_strafe_t = randf_range(1.2, 2.8)
 			_strafe = [-1.0, 0.0, 1.0][randi() % 3]
-		if not drill:
+		if hold_back and yan_ac != 0.0 and _yana_acil(delta, to):
+			v += Vector3.UP.cross(Vector3(-to.x, 0, -to.z).normalized()) * _yan_yon * 1.5
+		elif not drill:
 			v += side * _strafe * 0.7
 		# Kişisel alan: öbür rakiplerden, dost askerlerden, ayaktaki herkesten ayrı durur (aynı halkaya gelen iki
 		# rakip, çarpışan iki dost iç içe giriyordu)
-		v += Unclip.push(body, global_position, 0.95) * 3.0
+		v += Unclip.push(body, global_position, 0.95) * 3.0 + _hattan()
 		_walk(v * delta)
 		global_position.y = _ground_y()
 		if body.rig:
 			body.rig.speed = v.length()
 		# Takılma: hedefe uzakken ilerleyemiyorsa (barikat, sandık, siper) yandan dolanır; o da olmazsa görüş dışında
 		# hedefin yakınına geçer (dalga uzakta takılı kalan biri yüzünden süre dolana dek sürüyordu)
-		if dist > want_r + 1.2:
-			if dist < _stuck_best - 0.15:
+		if dist > want_r + 1.2 or _ayri_kat():
+			if dist < _stuck_best - 0.15 and dist > want_r + 1.2:
 				_stuck_best = dist
 				_stuck_t = 0.0
 			else:
@@ -1044,7 +1056,7 @@ func _process(delta: float) -> void:
 	match state:
 		St.IDLE:
 			_think -= delta
-			if _think <= 0.0 and dist < RANGE + (1.0 if npc else 0.6) and not hold_back and not drill:
+			if _think <= 0.0 and dist < RANGE + (1.0 if npc else 0.6) and not hold_back and not drill and not _ayri_kat():
 				# Sersemlemiş ya da toparlanan rakibi ara sıra tekmeler: sendeler, arkası boşluksa düşer
 				if npc and (target as Duelist).state in [St.STAGGER, St.RECOVER] and dist < RANGE + 0.5 \
 						and randf() < 0.25 + skill * 0.2:
@@ -1378,7 +1390,7 @@ func _path_tick(delta: float) -> void:
 		path.clear()
 		_think = randf_range(0.3, 0.9)
 		return
-	var v := to / d * run_speed + Unclip.push(body, global_position, 0.8) * 2.0
+	var v := to / d * run_speed + Unclip.push(body, global_position, 0.8) * 2.0 + _hattan()
 	_walk(v * delta)
 	global_position.y = _ground_y()
 	global_rotation.y = lerp_angle(global_rotation.y, atan2(to.x, to.z), clampf(delta * 10.0, 0.0, 1.0))
@@ -1535,6 +1547,22 @@ var _stuck_best := INF
 var _unstick_n := 0
 
 
+## Oyuncuyla aralarında bir kat fark var (surun dibi, hendeğin içi): kılıç yetişmez, vuramaz; takılmış sayılır
+func _ayri_kat() -> bool:
+	return target is Player and absf(target.global_position.y - global_position.y) > 2.0
+
+
+func _gozden_acik(goz: Vector3) -> bool:
+	var ex := _excl()
+	if target is CollisionObject3D:
+		ex.append((target as CollisionObject3D).get_rid())
+	for h: float in [0.9, 1.6]:
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(goz, global_position + Vector3(0, h, 0), 1, ex))
+		if hit.is_empty() or _is_person_part(hit["collider"]):
+			return true
+	return false
+
+
 func _unstick(to: Vector3) -> void:
 	_stuck_t = 0.0
 	_stuck_best = INF
@@ -1554,9 +1582,10 @@ func _unstick(to: Vector3) -> void:
 			path.clear()
 			path.append(w)
 			return
-	# Son çare: ekranda değilse hedefin yakınında (görüş dışında kalan) boş bir yere geçer
+	# Son çare: ekranda değilse hedefin yakınında (görüş dışında kalan) boş bir yere geçer. Kadrajın içinde ama duvarın
+	# ardındaki de görünmez: surun öbür yüzünde takılan rakip 20 sn "ekranda" sayılıyordu
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam and cam.is_position_in_frustum(global_position + Vector3(0, 1.0, 0)) and _unstick_n < 8:
+	if cam and cam.is_position_in_frustum(global_position + Vector3(0, 1.0, 0)) and _unstick_n < 8 and _gozden_acik(cam.global_position):
 		return
 	var tp := target.global_position
 	for k in 12:
@@ -1707,6 +1736,48 @@ func _excl() -> Array[RID]:
 ## adım boyunca süpürülür; önü kapalıysa eksenlerden biri boyunca kayar, o da kapalıysa yerinde kalır.
 var _step_q: PhysicsShapeQueryParameters3D
 var _detour := 1.0         # engelin hangi yanından dolanılır
+
+## Oyuncu-rakip çizgisinden yana itiş (m/sn)
+func _hattan() -> Vector3:
+	if hat_a == Vector3.INF or team != 0:
+		return Vector3.ZERO
+	var ab := (hat_b - hat_a) * Vector3(1, 0, 1)
+	var ap := (global_position - hat_a) * Vector3(1, 0, 1)
+	var u := ab.length()
+	if u < 0.3 or ap.dot(ab) <= 0.0:
+		return Vector3.ZERO      # oyuncunun arkasında
+	var d := ap - ab * minf(ap.dot(ab) / (u * u), 1.0)
+	var l := d.length()
+	if l >= HAT_ARA:
+		return Vector3.ZERO
+	var yan := d / l if l > 0.05 else ab.cross(Vector3.UP).normalized() * (1.0 if get_instance_id() % 2 == 0 else -1.0)
+	return yan * (HAT_ARA - l) * 4.5
+
+
+## Sırasını beklerken yanına yürünecek mi (yönü _yan_yon'da). Yol kapalıysa ya da orada zemin yoksa (sur yolunun kenarı) açılmaz
+var _yan_yon := 1.0
+
+func _yana_acil(delta: float, to: Vector3) -> bool:
+	var ben := Vector3(-to.x, 0, -to.z)
+	if yan_eksen.length_squared() < 0.01 or ben.length() > RANGE + 3.5 or ben.length() < 0.3:
+		return false
+	var fark := wrapf(yan_ac * YAN_ACI - yan_eksen.signed_angle_to(ben, Vector3.UP), -PI, PI)
+	if absf(fark) < 0.12:
+		return false
+	_yan_yon = signf(fark)
+	_yan_t -= delta
+	if _yan_t <= 0.0:
+		_yan_t = 0.2
+		_yan_acik = true
+		var yon := Vector3.UP.cross(ben.normalized()) * _yan_yon
+		for u: float in [0.5, 1.0]:
+			var q := global_position + yon * u
+			var fy := Unclip.floor_y(self, q, 0.6, 1.0)
+			if is_nan(fy) or absf(fy - global_position.y) > 0.45 or Unclip.in_solid(self, Vector3(q.x, fy, q.z), 0.26):
+				_yan_acik = false
+				break
+	return _yan_acik
+
 
 func _walk(d: Vector3) -> void:
 	d.y = 0.0

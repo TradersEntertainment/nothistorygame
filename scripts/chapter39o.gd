@@ -16,6 +16,7 @@ extends Node3D
 ##   --autotest[=late|tezkire|pass|sailor_ok|sailor_bad]   (varsayılan: 39O.1; sailor_ok: 38O.1, sailor_bad: 38O.2)
 
 const Kir := preload("res://scripts/level/kir_esya.gd")
+const Yoldas := preload("res://scripts/npc/yoldas.gd")
 const FLAG_TIME := 180.0
 const DOOR_RATE := 2.0
 ## 38o'nun izi: kapıyı kaç balta indiriyor (38O.1'de yalnız biri)
@@ -157,7 +158,12 @@ func _run() -> void:
 	if GameState.autotest:
 		lines.append_array(is_sozu)
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_CAVUS"), cavus, 1.9)
+	# Çavuş konuşarak önden yürür, geride kalanı bekler (kapının ağzında durup yalnız "Dinle" deniyordu)
+	hud.set_objective(tr("UI_OBJ39O_ENTER"), cavus, 1.9)
+	if not GameState.autotest:
+		var yp: Array = []
+		yp.assign(city.street_path(cavus.global_position, Vector3(1.2, 0.0, Petrion.GATE_Z - 13.0)))
+		_cavus_yol = Yoldas.onden(cavus, player, yp, {"hiz": 1.5, "hizli": 3.0})
 	hud.say_chain(lines)
 	while hud.chain_busy():
 		await get_tree().process_frame
@@ -561,6 +567,7 @@ var _cavus_follow := false
 ## Misafir İzni (6b): kapıdaki Rum komşu Theodoros'un mührünü tanır, çavuşu kendisi koşup getirir. Çavuş kiliseye
 ## kendi yürür (molozun yanındaki aralıktan)
 var _cavus_called := false
+var _cavus_yol: Node            # açılışta önden yürüyüşü (Yoldas)
 var _tez_pause := 0.0
 var _struggle_req := false
 var _asked := false
@@ -582,6 +589,8 @@ func _zincir(lines: Array) -> void:
 
 func _church_door() -> void:
 	phase = "door"
+	if is_instance_valid(_cavus_yol):
+		_cavus_yol.dur()
 	for o in looters:
 		if is_instance_valid(o) and o.has_meta("spk"):
 			o.remove_meta("spk")
@@ -743,7 +752,7 @@ func _church_door() -> void:
 	_yuru(cavus, cto, 2.6, Vector3(1.0, 0.0, Petrion.CHURCH_Z + 3.0))
 	var gel := 0.0
 	while not GameState.autotest and player.global_position.distance_to(kapi) > 10.0 and gel < 60.0:
-		hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_CAVUS"), cavus, 2.2)
+		hud.set_objective(tr("UI_OBJ39O_GEL"), cavus, 2.2)
 		await get_tree().process_frame
 		if not get_tree().paused:
 			gel += get_process_delta_time()
@@ -754,7 +763,7 @@ func _church_door() -> void:
 	cavus.face_toward(sailors[0].global_position)
 	player.face(cavus.global_position + Vector3(0, 1.6, 0))
 	player.frozen = false      # çavuş tayfayı azarlarken gezilir (yarım dakika donuk bekleniyordu)
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_CAVUS"), cavus, 2.2)
+	hud.set_objective(tr("UI_OBJ39O_BALTA"), sailors[0], 2.2)
 	await _zincir([["SPK_CAVUS", "D39O_C_03"]] + ([["SPK_TOLGA", "D39O_T_DOOR_BROKE"]] if door_broke else []))
 	# Emri duyan tayfalar kapıdan çekilir, baltaları yere bırakır
 	await Stage.approach(sailors[0], Vector3(-1.5, 0.0, Petrion.CHURCH_Z - 0.7), 0.0, 1.0)
@@ -773,7 +782,14 @@ func _church_door() -> void:
 	# Kalan sözler yürürken: sekiz replik boyunca donuk bekleniyordu
 	phase = "talk"
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_PRIEST"), priest, 1.9)
+	# "İçeridekilere söyle": sözü çevirmek için rahibin yanına oyuncu gider, konuşma o zaman başlar
+	hud.set_objective(tr("UI_OBJ39O_CEVIR"), priest, 1.9)
+	var git := 0.0
+	while not GameState.autotest and git < 60.0 and player.global_position.distance_to(priest.global_position) > 3.4:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			git += get_process_delta_time()
+	priest.look_target = player
 	await _zincir([["SPK_TOLGA", "D39O_T_04"], ["SPK_PRIEST", "D39O_PR_02"], ["SPK_TOLGA", "D39O_T_05"]])
 	hud.set_objective("")
 
@@ -1469,7 +1485,7 @@ func _watch() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	t = 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 60.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # nöbetçiler yerinde: iş kendiliğinden kapanmaz
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue

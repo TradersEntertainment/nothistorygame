@@ -369,12 +369,129 @@ func _targetable(e: Duelist) -> bool:
 	return e.is_visible_in_tree() and not e.climbing()
 
 
+# ---------------------------------------------------------------- karşıda rakip var mı
+
+## Rakip oyuncunun karşısında: aynı düzeyde, KARSI_UZAK içinde, gözle gövdesi arasında duvar yok. Hedef, can çubuğu ve vuruş
+## okları yalnız böyle biri varken vardır (20, 22o: hedef barikatın ya da kulenin ardındaydı, oyuncu 20-50 sn boş duvara bakıp
+## havaya sallıyordu).
+const NisanciK := preload("res://scripts/combat/nisanci.gd")
+const KARSI_UZAK := 9.0
+const KARSI_DUSEY := 2.4
+const BAKIS_HIZ := 2.4         # rad/sn: boşta duran bakış yaklaşan rakibe bu hızla döner
+var arayuz := 0.0              # göstergelerin görünürlüğü (0..1)
+var _gor := {}                 # kişi no -> [son bakılan an, açık mı, son açık olduğu an]
+var _karsi_t := -9.0           # hedefin son kez kadrajda olduğu an
+var _bak_iz := Vector2.INF     # bakışın geçen karedeki yönü: değiştiyse oyuncu (fare, kol) çevirmiştir
+var _bak_el := -9.0            # oyuncunun bakışı son çevirdiği an
+
+
+func karsida(e: Duelist) -> bool:
+	if e == null or not is_instance_valid(e) or not e.alive() or not _targetable(e):
+		return false
+	var to := e.global_position - player.global_position
+	if absf(to.y) > KARSI_DUSEY or Vector2(to.x, to.z).length() > KARSI_UZAK + (1.5 if e == target else 0.0):
+		return false
+	return _goruluyor(e)
+
+
+## Göz hattı açık mı (0,15 sn'de bir bakılır; araya bir an direk girince düşmesin diye 0,6 sn unutulmaz)
+func _goruluyor(e: Duelist) -> bool:
+	var id := e.get_instance_id()
+	var k: Array = _gor.get(id, [-9.0, false, -9.0])
+	if _now - float(k[0]) > 0.15:
+		var ok := _hat_acik(e.global_position + Vector3(0, 1.2, 0)) or _hat_acik(e.global_position + Vector3(0, 1.6, 0))
+		k = [_now, ok, _now if ok else k[2]]
+		_gor[id] = k
+	return bool(k[1]) or _now - float(k[2]) < 0.6
+
+
+## Gözden noktaya katı (duvar, barikat, siper) girmiyor mu; insanlar ve görünmez sınırlar sayılmaz
+func _hat_acik(p: Vector3, goz := Vector3.INF) -> bool:
+	if goz == Vector3.INF:
+		goz = player.camera.global_position
+	var ex: Array[RID] = [player.get_rid()]
+	var space := player.get_world_3d().direct_space_state
+	for _i in 6:
+		var q := PhysicsRayQueryParameters3D.create(goz, p, 1, ex)
+		var h := space.intersect_ray(q)
+		if h.is_empty():
+			return true
+		var c := h["collider"] as CollisionObject3D
+		if c == null or (not Duelist._is_person_part(c) and NisanciK._kati(c)):
+			return false
+		ex.append(c.get_rid())
+	return true
+
+
+func _kadrajda(p: Vector3, esik := 0.62) -> bool:
+	return (-player.camera.global_basis.z).dot((p - player.camera.global_position).normalized()) > esik
+
+
+func _arayuz_tick(delta: float) -> void:
+	if killcam or (target != null and (_kadrajda(target.global_position + Vector3(0, 1.2, 0)) \
+			or (target.target == player and target.state == Duelist.St.WINDUP))):
+		_karsi_t = _now
+	var var_mi := _now - _karsi_t < 0.5
+	arayuz = move_toward(arayuz, 1.0 if var_mi else 0.0, delta * (6.0 if var_mi else 2.5))
+
+
+## Dövüşün başında bakış: görünen ilk rakibe; hiçbiri görünmüyorsa geleceği yolun görünen ilk noktasına. Duvara dönülmez.
+func gelene_bak() -> void:
+	var l := alive_enemies()
+	for e in l:
+		if e.is_visible_in_tree() and _hat_acik(e.global_position + Vector3(0, 1.4, 0)):
+			player.face(e.global_position + Vector3(0, 1.5, 0))
+			return
+	for e in l:
+		for p: Vector3 in e.path:
+			if p.distance_to(player.global_position) > 1.5 and _hat_acik(p + Vector3(0, 1.4, 0)):
+				player.face(p + Vector3(0, 1.5, 0))
+				return
+
+
+## Karşıda kimse yokken bakış görünen, yaklaşan rakibe yumuşakça döner. Oyuncu bakışı kendi çeviriyorsa karışmaz.
+func _bakis_tick(delta: float) -> void:
+	var simdi := Vector2(player.rotation.y, player.camera.rotation.x)
+	if _bak_iz != Vector2.INF and (absf(wrapf(simdi.x - _bak_iz.x, -PI, PI)) > 0.002 or absf(simdi.y - _bak_iz.y) > 0.002):
+		_bak_el = _now
+	_bak_iz = simdi
+	if arayuz > 0.6 or killcam or blocking or pstate != P.IDLE or player.frozen or player.is_down or _now - _bak_el < 0.9 \
+			or float(GameState.settings.get("fx", 1.0)) <= 0.0 or GameState.autotest:
+		return
+	var e := _yaklasan()
+	if e == null or not _goruluyor(e):
+		return
+	var to := e.global_position + Vector3(0, 1.3, 0) - player.camera.global_position
+	var yy := wrapf(atan2(-to.x, -to.z) - simdi.x, -PI, PI)
+	var ey := atan2(to.y, Vector2(to.x, to.z).length()) - simdi.y
+	if absf(yy) < 0.12:
+		return
+	var hiz := minf(BAKIS_HIZ, absf(yy) * 3.5 + 0.2)
+	player.rotation.y += signf(yy) * minf(absf(yy), hiz * delta)
+	player.camera.rotation.x += signf(ey) * minf(absf(ey), hiz * 0.5 * delta)
+	_bak_iz = Vector2(player.rotation.y, player.camera.rotation.x)
+
+
+## Oyuncuya gelen en yakın rakip (yolda koşan da)
+func _yaklasan() -> Duelist:
+	var best: Duelist = null
+	var bd := INF
+	for e in alive_enemies():
+		if not _targetable(e):
+			continue
+		var d := e.global_position.distance_to(player.global_position) + (0.0 if e.target == player else 4.0)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
 func _retarget_view() -> void:
 	var fwd := -player.camera.global_transform.basis.z
 	var best: Duelist = null
 	var bs := -INF
 	for e in alive_enemies():
-		if not _targetable(e):
+		if not karsida(e):
 			continue
 		var to := e.global_position + Vector3(0, 1.2, 0) - player.camera.global_position
 		var d := to.length()
@@ -389,7 +506,7 @@ func _retarget() -> void:
 	var best: Duelist = null
 	var bd := INF
 	for e in alive_enemies():
-		if not _targetable(e):
+		if not karsida(e):
 			continue
 		var d := e.global_position.distance_to(player.global_position)
 		if d < bd:
@@ -608,6 +725,7 @@ func _process(delta: float) -> void:
 	# Hedef: bakılan yöndeki en yakın rakip (kamera kilidi yok)
 	if not killcam:
 		_retarget_view()
+	_arayuz_tick(delta)
 	# Tekmenin kamera eğimi: yalnız fark uygulanır (fareyle bakış bozulmaz), tekme bitince sıfıra döner
 	if player.camera:
 		var want := _kick_cam(_pt) if pstate == P.KICK else 0.0
@@ -619,6 +737,7 @@ func _process(delta: float) -> void:
 		if pstate == P.IDLE and not blocking and not killcam:
 			attack(aim)
 	_his_tick(delta)
+	_bakis_tick(delta)
 	_pose_sword(delta)
 	queue_redraw()
 
@@ -888,13 +1007,18 @@ func _bot() -> void:
 		return
 	var e := target
 	if e == null:
-		for x in alive_enemies():
-			if _targetable(x):
-				e = x
-				break
-		target = e
-	if e == null:
-		_bot_walk(Vector3.ZERO)
+		# Karşıda kimse yok: yaklaşana yürür; göremiyorsa duvara dönmez, havaya sallamaz
+		blocking = false
+		e = _yaklasan()
+		if e == null:
+			_bot_walk(Vector3.ZERO)
+			return
+		var yol := e.global_position - player.global_position
+		yol.y = 0.0
+		if _goruluyor(e):
+			player.face(e.global_position + Vector3(0, 1.45, 0))
+		_bot_walk(yol.normalized() * 3.2 if e.path.is_empty() and e._climb.is_empty() and yol.length() > REACH - 0.2 \
+				and (_bot_home == Vector3.INF or e.global_position.distance_to(_bot_home) < 9.0) else Vector3.ZERO)
 		return
 	player.face(e.global_position + Vector3(0, 1.45, 0))
 	# Uzaktaki rakibe (dostlarla çarpışan, sırasını bekleyen) yürür: oyuncu da öyle yapar
@@ -933,7 +1057,7 @@ func _bot() -> void:
 			and e.global_position.distance_to(player.global_position) < KICK_REACH and (kicks == 0 or randf() < 0.3):
 		kick()
 		return
-	if not bot_no_attack and pstate == P.IDLE and e.state in [Duelist.St.STAGGER, Duelist.St.RECOVER, Duelist.St.IDLE] and stamina > (45.0 if want_kick else 30.0):
+	if not bot_no_attack and pstate == P.IDLE and gap.length() < REACH + 0.6 and e.state in [Duelist.St.STAGGER, Duelist.St.RECOVER, Duelist.St.IDLE] and stamina > (45.0 if want_kick else 30.0):
 		var d := (e.guard + 1) % 3
 		aim = d
 		attack(d)
@@ -1292,10 +1416,14 @@ func _draw() -> void:
 	# Yön okları: oyuncunun nişanı (beyaz), hedefin muhafızı (mavi yay), gelen saldırı (kırmızı, dolarak)
 	var inc := -1
 	var prog := 0.0
+	# Karşıda görünen rakip yokken ne çubuk ne ok; orta yazılar (BİTİRDİN) sürüyorsa göstergeler onlarla birlikte parlamaz
+	var yazi := _msg_t > 0.0 or _flash > 0.0
+	var goster := arayuz > (0.5 if yazi else 0.0)
+	modulate.a = 1.0 if yazi or not goster else arayuz
 	if target and target.state == Duelist.St.WINDUP and target.target == player:
 		inc = target.dir
 		prog = target.windup_progress()
-	for d in 3:
+	for d in (3 if goster else 0):
 		var ang: float = [PI, 0.0, -PI * 0.5][d]
 		var dv := Vector2(cos(ang), sin(ang))
 		var p := c + dv * 96.0
@@ -1343,11 +1471,12 @@ func _draw() -> void:
 	var orta_kay := maxf(0.0, c.y + 237.0 - ((taban - 38.0) if soz else (hy - 38.0)))
 	# Can ve dayanıklılık (sol alt)
 	var az := hp < 30.0
-	_cubuk(Rect2(Vector2(40, taban - 90), Vector2(300, 16)), hp / 100.0, _hp_iz / 100.0, Color("d83a2a").lerp(Color("ff7a5a"), (0.5 + 0.5 * sin(_now * 7.0)) if az else 0.0))
-	var bitik := _yorgun > 0.0 and fmod(_yorgun, 0.2) > 0.1
-	_cubuk(Rect2(Vector2(40, taban - 62), Vector2(300, 9)), stamina / 100.0, 0.0, Color("e0c040") if _guard_broken <= 0.0 else Color("806020"), Color("ff7a5a") if bitik else G.PIRINC)
+	if goster:
+		_cubuk(Rect2(Vector2(40, taban - 90), Vector2(300, 16)), hp / 100.0, _hp_iz / 100.0, Color("d83a2a").lerp(Color("ff7a5a"), (0.5 + 0.5 * sin(_now * 7.0)) if az else 0.0))
+		var bitik := _yorgun > 0.0 and fmod(_yorgun, 0.2) > 0.1
+		_cubuk(Rect2(Vector2(40, taban - 62), Vector2(300, 9)), stamina / 100.0, 0.0, Color("e0c040") if _guard_broken <= 0.0 else Color("806020"), Color("ff7a5a") if bitik else G.PIRINC)
 	# Hedefin canı (üst orta)
-	if target and target.alive():
+	if goster and target and target.alive():
 		var tb := Rect2(Vector2(c.x - 200, 60), Vector2(400, 12))
 		_cubuk(tb, target.hp / target.max_hp, _hedef_iz / target.max_hp, Color("d83a2a"))
 		G.yazi(self, font, tb.position + Vector2(0, -11), tr(target.name_key), 18, Color("f2e6c9"), 240.0, HORIZONTAL_ALIGNMENT_LEFT)
@@ -1369,13 +1498,20 @@ func _draw() -> void:
 		var edge_p := c + dv * minf(c.x, c.y) * 0.85
 		var pulse := 0.6 + 0.4 * sin(_now * 18.0)
 		_chevron(edge_p, ang, 40.0, Color(1.0, 0.23, 0.16, pulse), true)
+	# Karşıda kimse yok: yaklaşan rakip kadrajın dışındaysa hangi yandan geldiğini soluk bir ok söyler
+	if not goster and not killcam:
+		var y := _yaklasan()
+		if y and y.state != Duelist.St.WINDUP and not _kadrajda(y.global_position + Vector3(0, 1.2, 0), 0.7):
+			var yl := cam.global_basis.inverse() * (y.global_position + Vector3(0, 1.2, 0) - cam.global_position)
+			var ya := atan2(yl.z, yl.x)
+			_chevron(c + Vector2(cos(ya), sin(ya)) * minf(c.x, c.y) * 0.85, ya, 30.0, Color(1.0, 0.82, 0.5, 0.4 + 0.25 * sin(_now * 5.0)), true)
 	if _msg_t > 0.0:
 		# Yazı küçükten zıplayarak gelir, sönerken hafifçe yükselir
 		var zip := clampf((0.9 - _msg_t) / 0.1, 0.0, 1.0)
 		G.yazi(self, font, c + Vector2(-260, 146.0 - orta_kay - 10.0 * clampf(1.0 - _msg_t * 2.0, 0.0, 1.0)), _msg, int(lerpf(34.0, 27.0, zip)), Color(_msg_col, clampf(_msg_t * 2.0, 0.0, 1.0)), 520.0)
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_col, _flash * 0.18))
-	if not soz and _ipucu_a > 0.01:
+	if goster and not soz and _ipucu_a > 0.01:
 		_ipuclari(font, Vector2(40, vs.y - 122.0))
 
 
@@ -1549,6 +1685,8 @@ func _killcam_begin(e: Duelist, dir: Vector3) -> bool:
 		var aim_at := b + Vector3(0, 1.1, 0)
 		if _clearance(p, (aim_at - p).normalized(), p.distance_to(aim_at)) < p.distance_to(aim_at) - 0.3:
 			continue          # rakip kameradan görünmüyor (sütun, sandık)
+		if not _kadraj_acik(p, a, b) or not _kadraj_acik(p - c * 0.4 - Vector3(0, 0.1, 0), a, b):
+			continue          # mazgal deliğinden, köşe ardından: kadrajın çoğu taş
 		# Kamerayla hamle arasında duran ya da kameranın dibindeki kişiler (öbür rakipler, talimde hoca, seyirciler):
 		# az olan açı seçilir (41o'da hocanın kırmızı kaftanı kadrajın yarısını kapatıyordu)
 		var occ := _occluders(p, [aim_at, a + Vector3(0, 1.1, 0)], e).size()
@@ -1613,6 +1751,30 @@ func _killcam_begin(e: Duelist, dir: Vector3) -> bool:
 	_double_anim.fade = 0.0
 	_double_anim.play("Sword_Idle")
 	return true
+
+
+## Bitirici kamerası p'den iki dövüşçüyü gerçekten görüyor mu. Aday yön tek ince ışınla seçiliyordu: ışın mazgal açıklığından
+## dışarı çıkınca en açık yön o sayılıyor, kamera surun dışına düşüp delikten bakıyordu (26o: kadrajın %85'i taş).
+##   1) dövüşçülerin diz, göğüs, baş hizası ve yarım metre iki yanı: üçte birinden çoğu kapalıysa olmaz
+##   2) kadraja yayılan 5 x 3 ışın: dörtte birinden çoğu dövüşten çok önce katıya çarpıyorsa olmaz (yakındaki duvar, diş)
+func _kadraj_acik(p: Vector3, a: Vector3, b: Vector3) -> bool:
+	var orta := (a + b) * 0.5 + Vector3(0, 0.9, 0)
+	var ileri := (orta - p).normalized()
+	var sag := ileri.cross(Vector3.UP).normalized()
+	var kapali := 0
+	for t: Vector3 in [a, b]:
+		for h: float in [0.4, 1.1, 1.6]:
+			for s: float in [-0.5, 0.0, 0.5]:
+				kapali += int(not _hat_acik(t + Vector3(0, h, 0) + sag * s, p))
+	if kapali > 6:
+		return false
+	var ust := sag.cross(ileri)
+	var uz := p.distance_to(orta)
+	kapali = 0
+	for x: float in [-0.75, -0.38, 0.0, 0.38, 0.75]:
+		for y: float in [-0.25, 0.08, 0.4]:
+			kapali += int(not _hat_acik(p + (ileri + sag * x + ust * y).normalized() * uz * 0.7, p))
+	return kapali <= 3
 
 
 var _fin_hidden: Array[Node3D] = []

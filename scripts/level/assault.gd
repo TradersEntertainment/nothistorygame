@@ -29,6 +29,9 @@ var sur: SurSet = null
 ## TAŞIMA-8: yeni sette dekor merdivenlerinin konmayacağı x'ler (bölümün kendi merdivenleri; SurSet.hucum_merdivenleri
 ## kacin, ±2,1 m). build()'den önce verilir; varsayılan boş: aynı yerleşim.
 var merdiven_kacin: Array = []
+## İçeriden (Bizans yanından) bakılan bölüm: gediğe koşanlar sırtın ova yanında, ayrı yerlerde düşer ve yatık pozla yatar. Kapalıyken
+## hepsi gediğin sırtında üst üste, koşu pozuyla devrilmiş kalıyordu (ayak tabanları oyuncuya dönük)
+var icten := false
 var _ova: Node3D = self
 const UcanIz := preload("res://scripts/level/ucan_iz.gd")
 const VOLLEY_FLIGHT := 2.4        # okun havada kaldığı süre (yüksek yay, dik iniş)
@@ -521,6 +524,7 @@ func _wave_runners() -> void:
 	var coats := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68")]
 	var groups := {}
 	var idx := {}
+	var gedige := 0
 	for i in n:
 		var x := rng.randf_range(-wall_len * 0.45, wall_len * 0.45)
 		var from := Vector3(x + rng.randf_range(-3, 3), 0, rng.randf_range(40.0, 60.0))
@@ -541,6 +545,10 @@ func _wave_runners() -> void:
 			# Yeni sette sur dibine (dış kulenin önü değil) ya da gediğin moloz sırtına; yol hendeği dolgudan geçer
 			if absf(x) >= 18.0:
 				to = Vector3(sur.dis_yol_x(x), 0, sur.dis_sur_z1() + 1.0)
+			elif icten:
+				var z0: float = sur.moloz_sirti().z + 1.9
+				to = Vector3(-2.4 + (gedige % 6) * 0.96, 0, minf(z0 + (gedige / 6 % 3) * 1.4, sur.hendek_z0() - 3.0))
+				gedige += 1
 			else:
 				to = Vector3(to.x, 0, sur.gedik().z)
 			# Çıkış yeri blokların arasındaki geçitte: oradan hendeğin kıyısına iner, kıyı boyunca dolguya koşar. (Eskiden
@@ -579,8 +587,8 @@ func _wave_runners() -> void:
 		var xs: Array = groups[key]
 		var set_mm: Array = []
 		var hat: String = RUN_HATS.get(key, "bork")
-		for pose in RUN_POSES:
-			var om := Crowd.ottoman(Color(key), hat, "spear", pose)
+		for pose in (RUN_POSES + ["dead"] if icten else RUN_POSES):
+			var om := Crowd.ottoman(Color(key), hat, "" if pose == "dead" else "spear", pose)
 			set_mm.append(Scenery.scatter(self, om, xs, [], Crowd.mat_for(om)))
 		_runners.append([set_mm, idx[key]])
 	# Gece hücumunda her beş koşandan birinin sol elinde meşale (alev koşanla birlikte gider)
@@ -748,12 +756,12 @@ var _kam: Camera3D
 
 
 ## Yer oyuncunun gözü önünde mi (40 m'den yakın ve kadrajda): orada kimse belirmez, kaybolmaz. p bu düğümün koordinatında
-func _goz_onunde(p: Vector3) -> bool:
+func _goz_onunde(p: Vector3, uzak := 40.0) -> bool:
 	if _kam == null or not is_instance_valid(_kam):
 		return false
 	var g := to_global(p)
 	var u := _kam.global_position.distance_to(g)
-	return u < 5.0 or (u < 40.0 and (_kam.is_position_in_frustum(g + Vector3(0, 0.3, 0)) or _kam.is_position_in_frustum(g + Vector3(0, 1.7, 0))))
+	return u < 5.0 or (u < uzak and (_kam.is_position_in_frustum(g + Vector3(0, 0.3, 0)) or _kam.is_position_in_frustum(g + Vector3(0, 1.7, 0))))
 
 
 var _run_flame := {}      # koşan indeksi → meşale örneği
@@ -791,8 +799,14 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, 
 				left = 0.0
 		var k := clampf((DOWN_TIME - left) / 0.45, 0.0, 1.0)
 		p.y = ground_y(p.x, p.z) + 0.12 * k - 0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0)
-		xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5 * k), p)
-		pose = 1
+		var egim := 0.0
+		if mms.size() > 3:
+			# Kişiden kişiye değişen yön; gövde yamacın eğimine yaslanır
+			yaw += (fposmod(i * 0.618, 1.0) - 0.5) * 2.4 * k
+			var bas := p + Basis(Vector3.UP, yaw) * Vector3(0, 0, -1.7)
+			egim = clampf((ground_y(bas.x, bas.z) - ground_y(p.x, p.z)) / 1.7, -0.7, 0.7) * k
+		xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5 * k + egim), p)
+		pose = 3 if mms.size() > 3 and k > 0.6 else 1
 		if left <= 0.0:
 			_down.erase(i)
 			r[3] = 0.0
@@ -1687,8 +1701,9 @@ func _update_teams(delta: float) -> void:
 			tm["dur"] = float(tm["dur"]) - delta
 			if float(tm["dur"]) <= 0.0:
 				var oz := Vector3(0, 0, _oz())
-				if yon > 0.0 and not _goz_onunde(to + oz + Vector3(0, _ova.position.y if _ova != self else 0.0, 0)) \
-						and not _goz_onunde(from + oz + Vector3(0, _ova.position.y if _ova != self else 0.0, 0)):
+				# 90 m: açık ovada üç adam ve 7 m'lik merdiven 45 m'den de seçiliyor, bir karede yok oluyordu (26o)
+				if yon > 0.0 and not _goz_onunde(to + oz + Vector3(0, _ova.position.y if _ova != self else 0.0, 0), 90.0) \
+						and not _goz_onunde(from + oz + Vector3(0, _ova.position.y if _ova != self else 0.0, 0), 90.0):
 					tm["t"] = 0.0
 				else:
 					tm["yon"] = -yon

@@ -40,6 +40,14 @@ const GIRIS_T := 9.0
 const CEKIS_BEKLE := 1.0
 const CEKIS_T := 0.55
 
+const Olay := preload("res://scripts/level/deniz_olay.gd")
+const Nisanci := preload("res://scripts/combat/nisanci.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const DON := preload("res://scripts/level/donanma.gd")
+## Kürekte iki kez kıç topu atar: yolun bu oranlarında. Gülle, kadırganın o hızla varacağı yere gider; küreği tutan altında kalmaz
+const TOP_ESIK := [0.34, 0.66]
+const TOP_UYARI := 1.5
+
 var walls: SeaWalls
 var player: Player
 var hud: Hud
@@ -72,6 +80,15 @@ var _d := 0.0
 var _speed := 0.0
 var _photo := ""
 var _t := 0.0
+var _top: Node3D                     # karakanın kıçındaki küçük top (−z ağız)
+var _topcu: Person
+var _atilan := 0                     # kıç topunun attığı
+var _yedi := 0                       # gülle ya da taş yedi
+var _islak := 0.0                    # gülle dibine düşünce kürek ağırlaşır (sn)
+var _azap: Array[Person] = []        # Tolga'nın kadırgasında kanca atan iki azap
+var _tascilar: Array = []            # küpeşteden taş atanların Nisanci'leri
+var _baltali: Array[Person] = []     # küpeştede ip kesenler
+var _kesen := {}                     # kesilmekte olan ip -> baltacı
 
 
 func _ready() -> void:
@@ -151,10 +168,127 @@ func _build() -> void:
 	balta.rotation.y = PI
 	galley.add_child(balta)
 	balta.look_target = player
+	_savascilar()
 	var sh := SeaBattle.shore(self)
 	horse = sh["horse"]
 	sultan = sh["sultan"]
 	_place(galley, 0.0)
+
+
+## Karşı taraf: kıçta küçük top ve topçusu, küpeştede taş atan iki, balta tutan iki adam. Bizden iki azap kanca atar
+## (kanca ve taş işi tek başına Tolga'nındı; ipler kendiliğinden kopuyordu)
+func _savascilar() -> void:
+	_top = Node3D.new()
+	_top.name = "KicTopu"
+	carrack.add_child(_top)
+	_top.position = Vector3(-1.9, 8.05, 9.6)
+	var ag := preload("res://scripts/level/gemi.gd").Ag.new()
+	DON.silindir(ag, Vector3(0, 0.0, 0.55), Vector3(0, 0.0, -0.8), 0.15, 0.11, Color("7a5c2c"), 10)
+	DON.silindir(ag, Vector3(0, -0.95, 0.0), Vector3(0, -0.1, 0.0), 0.09, 0.07, Color("4a3622"), 8)
+	var Gemi := preload("res://scripts/level/gemi.gd")
+	Gemi._koy(_top, ag, Gemi._iki_yuz(), "Namlu")
+	_topcu = Person.new({"coat": Color("6a2a24"), "pants": Color("2a2226"), "hat": "none", "mustache": true, "beard": true})
+	_topcu.set_meta("gderi_tip", "venedik_denizci")
+	_topcu.set_meta("no_talk", true)
+	carrack.add_child(_topcu)
+	_topcu.position = Vector3(-1.2, 7.12, 9.0)
+	_topcu.rotation.y = -PI * 0.25
+	for i in 2:
+		var a := Person.new({"coat": [Color("8a6a4a"), Color("7a3a2a")][i], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": i == 1})
+		a.set_meta("no_talk", true)
+		galley.add_child(a)
+		a.position = [Vector3(0.0, DECK, -7.6), Vector3(0.0, DECK, 9.4)][i]
+		a.rotation.y = PI
+		_azap.append(a)
+	var sol: Array = []
+	for c: Node in carrack.get_meta("crew"):
+		if c is Person and (c as Person).position.x < 0.0:
+			sol.append(c)
+			DostTepki.tak(c as Person, player)
+	for i in sol.size():
+		if i == 0 or i == sol.size() - 1:
+			var n := Nisanci.tak(sol[i], player, {"silah": "tas", "dost": _azap, "pay": 0.6, "hasar": 0.0, "bekle": Vector2(3.0, 5.5),
+				"menzil": 14.0, "yurur": false})
+			n.connect("sonuc", _tas_sonuc)
+			n.call("dur")
+			_tascilar.append(n)
+		else:
+			_baltali.append(sol[i])
+
+
+func _tas_sonuc(ne: String) -> void:
+	if ne != "vurdu" or phase != "hooks":
+		return
+	_yedi += 1
+	_hook_cd = maxf(_hook_cd, 1.8)
+	player.shake(0.6)
+	Audio.sfx("land_thud", -6.0, 1.1)
+	hud._toast(tr("UI_29O_TAS_YEDI"), Color("ff9a6a"), 2.0)
+
+
+## Kürek yolunda kıç topu: önce topçu eğilir, fitil ışır, uyarı çıkar; gülle kadırganın varacağı yere gider
+func _kic_topu() -> void:
+	for esik: float in TOP_ESIK:
+		while is_inside_tree() and phase == "row" and _d < _total * esik:
+			await get_tree().process_frame
+		if not is_inside_tree() or phase != "row":
+			return
+		_atilan += 1
+		var ucus := clampf(_top.global_position.distance_to(galley.global_position) / 52.0, 0.5, 2.2)
+		var varis := _d + _speed * (TOP_UYARI + ucus)
+		var yon := (_yer(varis + 1.0) - _yer(varis - 1.0)).normalized()
+		var hedef := _yer(varis) + yon.cross(Vector3.UP) * 2.7 + yon * 1.0
+		hedef.y = 0.0
+		_top.look_at(hedef + Vector3(0, _top.global_position.distance_to(hedef) * 0.28, 0), Vector3.UP)
+		_topcu.activity = "lean_down"
+		var isik := OmniLight3D.new()
+		isik.light_color = Color("ffb060")
+		isik.light_energy = 3.0
+		isik.omni_range = 4.0
+		_top.add_child(isik)
+		isik.position = Vector3(0, 0.35, 0.5)
+		Audio.sfx_at("fuse_burn", isik, 2.0)
+		hud.set_qte(tr("UI_29O_TOP"))
+		await get_tree().create_timer(0.05 if Stage.fast() else TOP_UYARI, false).timeout
+		if not is_inside_tree():
+			return
+		isik.queue_free()
+		await Olay.gulle_at(self, _top.to_global(Vector3(0, 0, -0.85)), hedef, 0.0, 0.45, -3.0)
+		if not is_inside_tree():
+			return
+		hud.set_qte("")
+		_topcu.activity = ""
+		if absf(_d - varis) < 3.6 and not GameState.autotest:
+			_yedi += 1
+			_islak = 2.4
+			_speed *= 0.3
+			meter.streak = 0
+			player.shake(0.7)
+			meter.say(tr("UI_19O_ISLANDI"), Color("ff9a6a"), 2.2)
+		else:
+			player.shake(0.25)
+			meter.say(tr("UI_19O_KURTULDU"), Color("9fe08a"), 1.8)
+
+
+## Bizim azaplar da kanca atar; onlarınki de kesilir
+func _azap_kancasi() -> void:
+	var n := 0
+	while is_inside_tree() and phase == "hooks":
+		await get_tree().create_timer(randf_range(2.5, 4.5) if n > 0 else 1.2, false).timeout
+		if not is_inside_tree() or phase != "hooks":
+			return
+		var a := _azap[n % 2]
+		var z := clampf(carrack.to_local(a.global_position).z + randf_range(-1.0, 1.0), -7.2, 6.8)
+		var ust := carrack.to_global(Vector3(-SeaBattle.RAIL_X - 0.08, SeaBattle.RAIL_TOP, z))
+		await Olay.kanca_at(self, a, ust, 0.9, 2.4)
+		if not is_inside_tree():
+			return
+		if phase == "hooks":
+			Audio.sfx_at("kick_metal", a, -8.0, 1.5)
+			var h := SeaBattle.hook_line(self, ust, galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, galley.to_local(a.global_position).z)))
+			_hooks.append(h)
+			_cut_later(h, randf_range(3.5, 6.0))
+		n += 1
 
 
 static func _length(path: Array) -> float:
@@ -200,6 +334,17 @@ func _seat() -> void:
 	player.global_position = galley.to_global(Vector3(1.0, DECK + 0.05, 4.0))
 
 
+## Güvertede bir yere kendi ayağıyla gider; oturaklara takılırsa kısa kararmayla konur
+func _guvertede_yuru(yerel: Vector3, bak: Vector3) -> void:
+	var h := galley.to_global(yerel)
+	await Stage.walk_player(player, h, 0.0, bak, 3.0)
+	if Vector2(player.global_position.x - h.x, player.global_position.z - h.z).length() > 0.9:
+		await hud.fade_to(1.0, 0.25)
+		player.global_position = h
+		player.face(bak)
+		await hud.fade_to(0.0, 0.25)
+
+
 func _stand() -> void:
 	player.pinned = false
 	player.show_remote(true)             # ayağa kalkınca sağ el açık: kanca atar, eşya tutar (bölüm boyunca kapalıydı)
@@ -227,6 +372,7 @@ func _run() -> void:
 	meter.enabled = true
 	hud.set_objective(tr("UI_OBJ29O_ROW"), carrack.global_position + Vector3(0, 6, 0))
 	hud.say_chain([["SPK_NIHAT", "D29O_N_01"], ["SPK_BALTA", "D29O_B_01"], ["SPK_TOLGA", "D29O_T_01"], ["SPK_BALTA", "D29O_B_02"]])
+	_kic_topu()
 	if GameState.autotest:
 		player.frozen = true         # test botu bakmaz: konuşan görüşte kalsın diye sözler bitene dek donuk
 		while hud.chain_busy():
@@ -241,8 +387,8 @@ func _run() -> void:
 	while hud.chain_busy():          # kürek sözler bitmeden biterse sonraki replik üst üste binmesin
 		await get_tree().process_frame
 	phase = "alongside"
+	await hud.soz_akisi([["SPK_BALTA", "D29O_B_HOOK"]])
 	player.frozen = true
-	await hud.say("SPK_BALTA", "D29O_B_HOOK")
 	await _hooks_phase()
 	await _climb()
 	await _sultan()
@@ -253,15 +399,24 @@ func _run() -> void:
 
 ## 2. Kanca: küpeşteye nişan al, E. Takılan kancanın ipi birkaç saniye sonra yukarıdan kesilir.
 func _hooks_phase() -> void:
-	# Kürek başından küpeşteye karartmayla geçilir (3,6 m'lik ışınlanma göz önündeydi)
-	await hud.fade_to(1.0, 0.3)
-	_stand()
-	await hud.fade_to(0.0, 0.3)
+	# Kürekten kalkıp küpeşteye yürür (kararıp orada beliriyordu)
+	if Stage.fast():
+		_stand()
+	else:
+		player.pinned = false
+		player.show_remote(true)
+		create_tween().tween_property(player, "eye_height", Player.EYE, 0.5).set_trans(Tween.TRANS_SINE)
+		await _guvertede_yuru(Vector3(0.9, DECK + 0.05, 0.4), carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP, 0)))
 	phase = "hooks"
 	player.frozen = false
 	hud.bark("SPK_TOLGA", "D29O_T_HOOK", 3.0)
+	for n: Node in _tascilar:
+		n.call("surdur")
+	if not Stage.fast():
+		_azap_kancasi()
 	var t := 0.0
 	var auto := 0.0
+	var tas_soz := false
 	_update_hook_objective()
 	while hooks_caught < HOOK_GOAL and t < HOOK_TIME:
 		await get_tree().process_frame
@@ -270,6 +425,10 @@ func _hooks_phase() -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		_hook_cd -= dt
+		# İlk nişan alan taşçıda ne yapılacağı bir kez söylenir
+		if not tas_soz and _tascilar.any(func(n: Node) -> bool: return float(n.call("bana_nisan")) > 0.2):
+			tas_soz = true
+			hud._toast(tr("UI_29O_TAS"), Color("ffd27a"), 2.4)
 		if GameState.autotest:
 			auto -= dt
 			if auto <= 0.0 and GameState.autotest_variant != "lose":
@@ -285,13 +444,16 @@ func _hooks_phase() -> void:
 				break
 		elif Input.is_action_just_pressed("interact") and not player.frozen:
 			_throw()
-	player.frozen = true
+	phase = "hooks_son"
 	hud.set_prompt("")
+	for n: Node in _tascilar:
+		n.call("dur")
 	while _ucan > 0:                 # süre dolarken havada olan kanca da sayılır (hedefi geri getiriyor, söz eski sayıyla seçiliyordu)
 		await get_tree().process_frame
 	hud.set_objective("")
 	# Hiç kanca tutmadıysa "bu iplere ne oluyor" denmez (ortada ip yoktu)
-	await hud.say("SPK_BALTA", "D29O_B_HOOKS_OK" if hooks_caught >= 3 else ("D29O_B_HOOKS_BAD" if hooks_caught > 0 else "D29O_B_HOOKS_NONE"))
+	await hud.soz_akisi([["SPK_BALTA", "D29O_B_HOOKS_OK" if hooks_caught >= 3 else ("D29O_B_HOOKS_BAD" if hooks_caught > 0 else "D29O_B_HOOKS_NONE")]])
+	player.frozen = true
 
 
 func _update_hook_objective() -> void:
@@ -323,6 +485,15 @@ func _throw() -> void:
 		Audio.sfx("kick_metal", -8.0, 1.6)
 		_update_hook_objective()
 		_cut_later(h, randf_range(3.5, 6.0))
+		# Baltacının dibine düşen kanca onu ürkütür: kesmekte olduğu ip biraz daha tutar
+		for b in _baltali:
+			if is_instance_valid(b) and b.activity == "chop" and b.global_position.distance_to(top) < 1.9:
+				b.activity = ""
+				b.emote("surprise")
+				hud._toast(tr("UI_29O_BALTACI"), Color("9fe08a"), 2.0)
+		if hooks_caught == 2:      # yukarıdakiler sıkışınca taş sıklaşır
+			for n: Node in _tascilar:
+				n.set("bekle", Vector2(1.6, 3.2))
 	else:
 		# Iska: kanca suya
 		var iska := _iska(from, -c.global_transform.basis.z, r)
@@ -395,7 +566,45 @@ func _fly_hook(from: Vector3, to: Vector3, su := Vector3.INF, el := Callable()) 
 
 ## Yukarıdan balta: ip kopar, kanca suya
 func _cut_later(h: Node3D, secs: float) -> void:
-	await get_tree().create_timer(secs, false).timeout
+	if Stage.fast():
+		await get_tree().create_timer(secs, false).timeout
+		if is_instance_valid(h):
+			_kes(h)
+		return
+	await get_tree().create_timer(maxf(secs - 3.0, 0.4), false).timeout
+	# Boştaki en yakın baltacı ipin başına gelir, dört beş vuruşta keser
+	var k: Person = null
+	var son := 6.0
+	while is_instance_valid(h) and not h.has_meta("kesildi") and son > 0.0:
+		k = null
+		for b in _baltali:
+			if is_instance_valid(b) and not b.has_meta("gun_down") and not _kesen.values().has(b):
+				if k == null or b.global_position.distance_to(h.global_position) < k.global_position.distance_to(h.global_position):
+					k = b
+		if k != null:
+			break
+		await get_tree().create_timer(0.3, false).timeout
+		son -= 0.3
+	if not is_instance_valid(h) or h.has_meta("kesildi"):
+		return
+	if k != null:
+		_kesen[h] = k
+		var y := carrack.to_local(h.global_position)
+		await Stage.approach(k, carrack.to_global(Vector3(k.position.x, k.position.y, clampf(y.z, -7.0, 6.8))), 0.0, 2.4)
+		var vur := 0
+		while is_instance_valid(h) and not h.has_meta("kesildi") and is_instance_valid(k) and not k.has_meta("gun_down") and vur < 3:
+			k.face_toward(h.global_position)
+			if k.activity != "chop":
+				await get_tree().create_timer(0.0 if vur == 0 else 1.3, false).timeout      # ürktüyse toparlanır
+				if not is_instance_valid(k):
+					break
+				k.activity = "chop"
+			await get_tree().create_timer(0.55, false).timeout
+			Audio.sfx_at("pick_tap", h if is_instance_valid(h) else carrack, -6.0, randf_range(0.8, 1.0))
+			vur += 1
+		if is_instance_valid(k) and k.activity == "chop":
+			k.activity = ""
+		_kesen.erase(h)
 	if is_instance_valid(h):
 		_kes(h)
 
@@ -433,8 +642,10 @@ func _climb() -> void:
 		await get_tree().create_timer(0.5, false).timeout      # tutan ip görülsün; sonra konuşana dönülür
 	if hooks_caught >= 3 or GameState.autotest:
 		player.face(balta.global_position + Vector3(0, 1.5, 0))      # konuşan Baltaoğlu kadrajda (karakanın bordası vardı)
-	await hud.say("SPK_BALTA", "D29O_B_CLIMB" if hooks_caught >= 3 else "D29O_B_CLIMB_FEW")
-	await hud.say("SPK_TOLGA", "D29O_T_CLIMB")
+	if not GameState.autotest:
+		player.frozen = false
+	await hud.soz_akisi([["SPK_BALTA", "D29O_B_CLIMB" if hooks_caught >= 3 else "D29O_B_CLIMB_FEW"], ["SPK_TOLGA", "D29O_T_CLIMB"]])
+	player.frozen = true
 	# İpin dibine yürür (kanca atarken pruvaya giden oyuncu tek karede 9 m kayıyordu)
 	await Stage.walk_player(player, foot, 0.0, bakis)
 	player.pinned = true
@@ -488,6 +699,8 @@ func _climb() -> void:
 			if bas or bos >= bekle or GameState.autotest:
 				bekle = CEKIS_BEKLE if bas else 0.15
 				cekis += 1
+				if cekis in [2, 3] and not Stage.fast():
+					_yandan_tas(cekis, rail_pt)
 				f = 0.0
 				bos = 0.0
 				bas = false
@@ -545,8 +758,27 @@ func _climb() -> void:
 	hook.get_node("Line").visible = true
 	_kes(hook)                       # yukarıdakiler son ipi de keser (gözün önünde bir anda siliniyordu)
 	_stand()
-	await hud.say("SPK_TOLGA", "D29O_T_FELL")
-	await hud.say("SPK_NIHAT", "D29O_N_FELL")
+	player.frozen = false
+	await hud.soz_akisi([["SPK_TOLGA", "D29O_T_FELL"], ["SPK_NIHAT", "D29O_N_FELL"]])
+
+
+## Tırmanırken yukarıdan atılan taş Tolga'nın yanından geçer, aşağıda iki teknenin arasına düşer
+func _yandan_tas(n: int, ust: Vector3) -> void:
+	var yan := carrack.global_basis.z.normalized() * (0.75 if n == 2 else -0.6)
+	var tas := EsyaModel.tas(self, 0.15, Vector3.ZERO, Vector3(1.0, 0.8, 1.1), Color("6a6a6a"))
+	var a := ust + yan + Vector3(0, 0.6, 0)
+	tas.global_position = a
+	var son := Vector3(a.x, 0.05, a.z) - carrack.global_basis.x.normalized() * 0.35
+	Audio.sfx("whoosh_fly", -8.0, 0.9)
+	var tw := create_tween()
+	tw.tween_property(tas, "global_position", son, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	if not is_instance_valid(tas):
+		return
+	tas.queue_free()
+	Vfx.water_entry(self, son, 0.0, 0.5)
+	Audio.sfx("splash", -8.0, 1.1)
+	player.shake(0.2)
 
 
 ## Tırmanış ipinin kesiti (m): elden aşağı inen parça kameraya 35-50 cm'de kalıyor, 0,017'de alt köşede kalın krem şeritti
@@ -620,8 +852,11 @@ func _rope_clear(ends: Array, cam: Camera3D, min_d: float) -> Array:
 ## 4. Sultan kıyıdan atını denize sürer. Tespit karesi.
 func _sultan() -> void:
 	phase = "sultan"
-	player.face(sultan.global_position + Vector3(0, 1.8, 0))    # "Kıyıya bakın!" denirken kıyı kadrajda
-	await hud.say("SPK_BALTA", "D29O_B_SHORE")
+	if Stage.fast():
+		player.face(sultan.global_position + Vector3(0, 1.8, 0))    # "Kıyıya bakın!" denirken kıyı kadrajda
+	else:
+		_bak(sultan.global_position + Vector3(0, 1.8, 0), 0.7)
+	hud.soz_akisi([["SPK_BALTA", "D29O_B_SHORE"]])
 	var target := Node3D.new()
 	sultan.add_child(target)
 	target.position = Vector3(0, 1.6, 0)
@@ -652,30 +887,40 @@ func _sultan() -> void:
 	cam.stop()
 	if _photo != "":
 		GameState.bump_stat("horse_sea", 1, true)
-	player.frozen = true
 	hud.set_objective("")
-	await hud.say("SPK_TOLGA", "D29O_T_SULTAN")
-	await hud.say("SPK_NIHAT", "D29O_N_SULTAN")
+	await hud.soz_akisi([["SPK_TOLGA", "D29O_T_SULTAN"], ["SPK_NIHAT", "D29O_N_SULTAN"]])
 
 
 ## 5. Güvertedeki tayfaya tüfek
 func _gun() -> void:
 	phase = "gun"
-	player.face(balta.global_position + Vector3(0, 1.5, 0))
-	await hud.say("SPK_BALTA", "D29O_B_GUN")
-	await Handover.hand_rifle(self, player, balta)      # "Al şunu": tüfek Baltaoğlu'nun elinden (elde kendiliğinden beliriyordu)
-	# Bordanın dibinden küpeştenin ardı görünmez: kadırganın öbür bordasına geç (yukarıyı oradan görürsün), karartmayla
-	await hud.fade_to(1.0, 0.25)
-	player.global_position = galley.to_global(Vector3(-1.0, DECK + 0.05, 0.4))
-	player.face(carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.8, 0)))
-	await hud.fade_to(0.0, 0.25)
+	if Stage.fast():
+		player.face(balta.global_position + Vector3(0, 1.5, 0))
+	else:
+		_bak(balta.global_position + Vector3(0, 1.5, 0), 0.5)
+	var tufek := Handover.tufek_goster(balta)      # "Al şunu" derken tüfek Baltaoğlu'nun elinde
+	await hud.soz_akisi([["SPK_BALTA", "D29O_B_GUN"]])
+	player.frozen = true
+	await Handover.hand_rifle(self, player, balta, tufek)
+	# Bordanın dibinden küpeştenin ardı görünmez: tüfekle kadırganın öbür bordasına çekilir (yukarıyı oradan görür)
+	if Stage.fast():
+		player.global_position = galley.to_global(Vector3(-1.0, DECK + 0.05, 0.4))
+		player.face(carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.8, 0)))
+	else:
+		await _guvertede_yuru(Vector3(-1.0, DECK + 0.05, 0.4), carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.8, 0)))
 	var crew: Array = (carrack.get_meta("crew") as Array).filter(func(p): return p.position.x < 0.0)
+	for n: Node in _tascilar:            # kafa çıkaran taş atıyor: vurulan susar
+		if not GameState.autotest:
+			n.call("surdur")
 	var res: Dictionary = await GunRange.run(self, hud, player, {"targets": crew, "shots": 4, "limit": 24.0,
-		"objective": tr("UI_OBJ29O_GUN") % 4, "look": carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.6, 0))})
+		"objective": tr("UI_OBJ29O_GUN") % 4, "look": carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.6, 0)),
+		"son_soz": func(n: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if n >= 2 else "D29O_T_GUN_BAD"]])})      # tüfek daha eldeyken
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
-	player.frozen = true
-	await hud.say("SPK_TOLGA", "D20_T_GUN_GOOD" if gun_hits >= 2 else "D29O_T_GUN_BAD")
+	for n: Node in _tascilar:
+		if is_instance_valid(n):
+			n.call("dur")
+	player.frozen = false
 
 
 ## 6. Akşam rüzgârı: yelkenler kıpırdar; kısa kararmada akşam olur, gemiler zincirin hemen dışına gelir, kadırgalar geride
@@ -688,7 +933,8 @@ func _wind() -> void:
 	ruzgar.tween_method(func(k: float):
 		for s in ships:
 			SeaBattle.fill_sails(s, k), 0.0, 0.3, 2.4).set_trans(Tween.TRANS_SINE)
-	await hud.say("SPK_TOLGA", "D29O_T_WIND")
+	await hud.soz_akisi([["SPK_TOLGA", "D29O_T_WIND"]])
+	player.frozen = true
 	await hud.fade_to(1.0, 0.3)
 	ruzgar.kill()
 	SeaBattle.make_dusk(walls)
@@ -713,10 +959,7 @@ func _wind() -> void:
 	Audio.sfx("whoosh_fly", -4.0, 0.6)
 	await hud.fade_to(0.0, 0.4)
 	Audio.sfx("kick_metal", -6.0, 0.5)
-	await hud.say("SPK_BALTA", "D29O_B_END")
-	balta.look_target = player
-	await hud.say("SPK_TOLGA", "D29O_T_END")
-	await hud.say("SPK_NIHAT", "D29O_N_END")
+	await hud.soz_akisi([["SPK_BALTA", "D29O_B_END"], ["SPK_TOLGA", "D29O_T_END", func(): balta.look_target = player], ["SPK_NIHAT", "D29O_N_END"]])
 	while _giris < 5.0:              # sözleri geçen oyuncu da gemilerin zinciri aştığını görür
 		await get_tree().process_frame
 	player.frozen = true
@@ -750,7 +993,12 @@ func _process(delta: float) -> void:
 		_gemiler(_giris)
 	if phase == "row":
 		var target := (2.4 + 4.4 * meter.speed_factor()) if meter.enabled else 0.6
-		_speed = move_toward(_speed, target, delta * 1.5)
+		# Geri tuşu: küreği suda tutar, kadırga ağırlaşır (kıç topunun güllesi öne düşer)
+		var tut := meter.enabled and not player.frozen and not GameState.autotest and Input.is_action_pressed("move_back")
+		_islak = maxf(_islak - delta, 0.0)
+		if tut or _islak > 0.0:
+			target = 0.5
+		_speed = move_toward(_speed, target, delta * (4.5 if tut else 1.5))
 		_d = minf(_d + _speed * delta, _total)
 		if Input.is_action_just_pressed("jump") and not player.frozen:
 			meter.press()

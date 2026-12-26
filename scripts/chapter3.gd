@@ -368,6 +368,21 @@ func _anons(acik: bool) -> void:
 
 func _briefing() -> void:
 	_busy = true
+	# Yandan yanaşan oyuncu kâğıt dağlarının arkasında kalıyor, Saniye'yi brifing boyunca görmüyordu: masanın önüne bir iki adım
+	var yer := bureau.to_global(Bureau.VISITOR_POS)
+	yer.y = player.global_position.y
+	var yol := player.global_position.distance_to(yer)
+	if yol > 0.35 and not GameState.autotest:
+		player.frozen = true
+		player.velocity = Vector3.ZERO
+		var sure := clampf(yol / 1.8, 0.4, 1.4)
+		var tw := create_tween()
+		tw.tween_property(player, "global_position", yer, sure).set_trans(Tween.TRANS_SINE)
+		for k in ceili(sure / 0.45):
+			get_tree().create_timer(k * 0.45, false).timeout.connect(Audio.sfx.bind("footstep_wood_%d" % (k % 4 + 1), -12.0))
+		await tw.finished
+		await _yavas_bak(bureau.mufide.global_position + Vector3(0, 1.4, 0), 0.35)
+		player.frozen = false
 	while _yolda:
 		await get_tree().process_frame
 	player.frozen = true
@@ -1871,7 +1886,7 @@ var _mikrofon: Node3D               # Saniye'nin masasındaki duyuru mikrofonu
 func _cakar_kur() -> void:
 	# G26c (Büro "tavanda çift armatür"): çakarlar tavanın ortasında floresanlarla aynı hatta (z −8'de üstüne biniyor,
 	# −2/−14/−32'de bir metre yanında ikinci armatür) duruyordu. Artık duvarda, lambri üstünde, sırayla iki yanda; floresanların
-	# arasına denk gelir; yükseklik 3,1 (lento ve duvar bandı 2,85–3,4: her z'de arkası dolu). Işık ortada (aynı aydınlatma).
+	# arasına denk gelir; koridorda yükseklik 3,1 (lento ve duvar bandı 2,85–3,4: her z'de arkası dolu). Işık ortada (aynı aydınlatma).
 	var zi := 0
 	for z in [3.0, -0.5, -5.5, -10.5, -15.5, -20.5, -25.5, -30.5]:
 		var l := OmniLight3D.new()
@@ -1883,11 +1898,16 @@ func _cakar_kur() -> void:
 		var sx := 1.0 if zi % 2 == 0 else -1.0
 		zi += 1
 		var wx: float = sx * Bureau.COR_W * 0.5
-		Props.ball(bureau, 0.118, Vector3(wx - sx * 0.07, 3.1, z), Color("5a1814"), Vector3(0.6, 1, 1), 8, 0.0, false)
-		var b := Props.ball(bureau, 0.122, Vector3(wx - sx * 0.07, 3.1, z), Color("ff2a1a"), Vector3(0.6, 1, 1), 8, 3.0)
+		var hy := 3.1
+		if z > 0.0:      # Nihat'ın odası 6 m enli, 3 m yüksek: koridor ölçüsüyle tavanın içinde kalıyordu. Batı duvarında, saatin üstünde
+			sx = -1.0
+			wx = -Bureau.OFFICE_W * 0.5
+			hy = 2.74
+		Props.ball(bureau, 0.118, Vector3(wx - sx * 0.07, hy, z), Color("5a1814"), Vector3(0.6, 1, 1), 8, 0.0, false)
+		var b := Props.ball(bureau, 0.122, Vector3(wx - sx * 0.07, hy, z), Color("ff2a1a"), Vector3(0.6, 1, 1), 8, 3.0)
 		b.name = "AlarmBeacon"
 		b.visible = false
-		Props.box(bureau, Vector3(0.05, 0.2, 0.2), Vector3(wx - sx * 0.025, 3.1, z), Color("8a6a2a"))
+		Props.box(bureau, Vector3(0.05, 0.2, 0.2), Vector3(wx - sx * 0.025, hy, z), Color("8a6a2a"))
 		l.visible = false
 		bureau.add_child(l)
 		_cakarlar.append([l, b])

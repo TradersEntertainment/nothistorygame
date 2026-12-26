@@ -153,9 +153,9 @@ func seyir(a: PackedStringArray) -> void:
 			break
 		var dt := minf(get_process_delta_time(), 0.2)
 		t += dt
-		if ad.begins_with("13") and String(ch._outcome) != "":      # bölüm bitti: son karelerden sonra sıradaki yola
+		if (ad.begins_with("13") or ad.begins_with("14")) and String(ch._outcome) != "":      # bölüm bitti: son karelerden sonra sıradaki yola
 			bitis += dt
-			if bitis > 7.0:
+			if bitis > (7.0 if ad.begins_with("13") else 16.0):
 				break
 		var hud: Node = ch.hud
 		var tut := false
@@ -174,7 +174,9 @@ func seyir(a: PackedStringArray) -> void:
 		else:
 			Input.action_release("red_button")
 		if hud._choice_box.visible and hud._choice_box.get_child_count() > 0 and fmod(t, 2.0) < dt:
-			hud._choice_made.emit(0)
+			hud._choice_made.emit(mini(SEC.get(ad, 0), hud._choice_box.get_child_count() - 1))
+		if hud._typing and fmod(t, 0.22) < dt:
+			hud._type_hits += 1
 		# Serbestken konuşana bir kez dönülür (kim, nerede, ne yapıyor görünsün)
 		if not pl.frozen and hud.line_open and str(hud.simdiki.get("anahtar", "")) != soz:
 			soz = str(hud.simdiki.get("anahtar", ""))
@@ -288,11 +290,19 @@ func onbir() -> void:
 		await cek("11_yok_son")
 
 
+const SIC := "C:/oyun/kare/ajan/tarayici/sicil/"
+const SEC := {"14s": 1, "14f": 1, "14i": 1}      # seçimde ilki yerine alınan
+
 ## Tek açılışta birkaç yol: [bölüm, sonuçlar, bayraklar, seyir ayarı]
 const YOL := {
 	"14": ["14", {13: "13.3"}, {"tolga_fate": "T3"}, "seyir:14:110:3.5"],
 	"14s": ["14", {13: "13.1", 11: "11.1", 17: "17.1", 20: "20.1", 22: "22.1", 24: "24.1", 26: "26.1", 29: "29.1", 30: "30.1", 31: "31O.1"},
-		{"tolga_arrested": true, "nihat_seen": 1, "dossier": {"17": {}, "20": {}, "22": {}, "24": {}, "26": {}, "29": {}, "30": {}, "31": {}}}, "seyir:14s:150:4"],
+		{"tolga_arrested": true, "nihat_seen": 1, "edirne_vlad": "kebab", "dossier": {"17": {}, "20": {"photo": SIC + "20.jpg"}, "22": {"photo": SIC + "22o.jpg"},
+		"24": {}, "26": {"photo": SIC + "26.jpg"}, "29": {}, "30": {}, "31": {}}}, "seyir:14s:200:3"],
+	"14f": ["14", {13: "13.1", 17: "17.1", 20: "20.2"}, {"nihat_rulefree": true, "edirne_vlad": "policy", "dossier": {"17": {}, "20": {"photo": SIC + "20.jpg"}}},
+		"seyir:14f:170:3"],
+	"14i": ["14", {13: "13.1"}, {"hn_rel": 1}, "seyir:14i:120:3"],
+	"14y": ["14", {13: "13.1"}, {"nihat_dismissed": true}, "seyir:14y:90:3"],
 	"3": ["3", {}, {}, "seyir:3:330:4"],
 	"11": ["11", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "seyir:11:130:4"],
 	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:105:3"],
@@ -317,7 +327,8 @@ func zincir(ad: String) -> void:
 	GameState._snapshots.clear()      # aynı bölümün ikinci yolu ilkinin başlangıcına dönmesin
 	for k: int in y[1]:
 		GameState.chapter_outcomes[k] = y[1][k]
-	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate", "tolga_arrested", "nihat_seen", "dossier"]:
+	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate", "tolga_arrested", "nihat_seen", "dossier", "edirne_vlad", "nihat_rulefree", "hn_rel",
+			"nihat_dismissed", "hikmet_fate", "nihat_fate", "world_fixed"]:
 		GameState.flags.erase(k)
 	for k: String in y[2]:
 		GameState.flags[k] = y[2][k]

@@ -188,7 +188,17 @@ class Poterna extends Node3D:
 		for i in 5:
 			var hh := h - 0.05 - (0.12 if i in [0, 4] else 0.0)
 			kag.kutu(Vector3(tw * (i + 0.5), 0.0, -0.05), Vector3.RIGHT, Vector3.BACK, tw - 0.012, hh, 0.09, Color(1, 1, 1) if i % 2 == 0 else Color(0.9, 0.87, 0.82))
+		# tahtaların ortasında ince levha: aralıklardan dışarısı (gök, ateş) çizgi çizgi görünüyordu
+		kag.kutu(Vector3((w - 0.06) * 0.5, 0.0, -0.015), Vector3.RIGHT, Vector3.BACK, w - 0.07, h - 0.18, 0.02, Color(0.55, 0.52, 0.48))
 		kag.mesh_ekle(kanat, Props.mat(C_WOOD.darkened(0.15), 0.0, false, "wood"), "Ahsap_PoternaTahta")
+		# kapının kasası (geçidin içinde, kanadın dayandığı ahşap çerçeve): kanadın üst köşeleri kemere göre kısa, geçit düz
+		# tavanlı; kapı kapalıyken içeriden köşelerde ve menteşe yanında gök görünüyordu
+		var cag = KULE.Ag.new()
+		var cz := zo1 - 0.14 - 0.05 - 0.1
+		for s: float in [-1.0, 1.0]:
+			cag.kutu(Vector3(x + s * (w * 0.5 - 0.05), 0.0, cz), Vector3.RIGHT, Vector3.BACK, 0.12, h + 0.06, 0.09)
+		cag.kutu(Vector3(x, h - 0.2, cz + 0.004), Vector3.RIGHT, Vector3.BACK, w, 0.27, 0.09)
+		cag.mesh_ekle(self, Props.mat(C_WOOD.darkened(0.25), 0.0, false, "wood"), "Ahsap_PoternaKasa")
 		var dag = KULE.Ag.new()
 		for yy: float in [0.35, h - 0.55]:
 			dag.kutu(Vector3((w - 0.06) * 0.5, yy, 0.04), Vector3.RIGHT, Vector3.BACK, w - 0.16, 0.07, 0.025)

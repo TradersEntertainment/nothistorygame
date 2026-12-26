@@ -862,7 +862,8 @@ func _no_mans_land() -> void:
 		if _free(q.x, q.y, 0.5, true):
 			arrows.append(Vector3(q.x, 0.0, q.y))
 	Assault.ok_tarlasi(self, arrows, Vector3(0, 0, 1), 9)      # surdan atılmış
-	Scenery.ground_detail(self, Rect2(-300.0, 37.0, 600.0, 80.0), 1800, func(_x: float, _z: float) -> float: return 0.0, Color("7a7448"), 1453)
+	Scenery.ground_detail(self, Rect2(-300.0, 37.0, 600.0, 80.0), 1800, func(_x: float, _z: float) -> float: return 0.0, Color("7a7448"), 1453,
+		func(x: float, z: float) -> bool: return _free(x, z, 1.0, true))      # oynanan alana kaya düşmesin (36b'de yatan Leon'un kolu kayanın içindeydi)
 	if not near_works:
 		return
 	# Mantolar (tekerlekli ahşap perde) ve arkalarında okçular; sepet siper çiftleri

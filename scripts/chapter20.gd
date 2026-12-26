@@ -229,6 +229,7 @@ func _build() -> void:
 		bx.populate(lane[0], lane[1], lane[2], 0, 3, 0, 2000 + int(lane[0].x))
 	# Hücum: gece yarısı ovadan gediğe ve surlara koşan, merdiven dayayan ordu (başta gizli; hücumda görünür)
 	assault = Assault.new()
+	assault.icten = true
 	assault.sur = sur
 	# yeni sette ordu ova kaydırmasıyla aynı yerde dursun: alan hendeğin uzak yakasına kadar (eski 36 ↔ yeni ova_z0)
 	assault.keep = Rect2(-40.0, -10.0, 80.0, 36.0) if sur.eski_mi else Rect2(-40.0, -10.0, 80.0, 36.0 + sur.ova_ofs().z)
@@ -387,6 +388,9 @@ func _update_objective() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	IcMerdiven.elde_yuk(ic_merdiven, carrying != "")      # iki eli dolu merdivene tutunmaz
+	if phase in ["work", "assault", "duel"]:
+		Gecit.iceride_tut(player, hud, sur, delta)
 	if _duel_on and GameState.autotest and "--sonda6" in OS.get_cmdline_user_args():
 		_t6_iz -= delta
 		if _t6_iz <= 0.0:

@@ -95,6 +95,43 @@ static func yol(sur, player: Player, w: Dictionary, xler: Array, bas_z) -> void:
 		n += 1
 
 
+## Savunan oyuncu gedikten ovaya çıkamaz (26 oyuncu koşusu: dövüşürken yarıktan dışarı çıkıp surun dış dibinde kaldı, komutanın
+## vurulduğu sahneyi dışarıdan izledi). Sırtta yüklenen kalabalık onu geri iter; surdan ovaya düşen kısa bir kararmayla
+## gediğin içine çekilir. Her karede çağrılır.
+static func iceride_tut(player: Player, hud, sur, delta: float) -> void:
+	if sur.eski_mi or not is_instance_valid(player) or player.has_meta("iceri_cekiliyor"):
+		return
+	var p := player.global_position
+	var sinir: float = sur.moloz_sirti().z - 0.4
+	if p.z < sinir or p.y > sur.dis_yol_y() - 1.0:
+		return
+	if absf(p.x - sur.gedik().x) < sur.gedik_en() * 0.5 + 0.5 and p.z < sinir + 2.6:
+		player.velocity.z = minf(player.velocity.z, 0.0)
+		p.z = move_toward(p.z, sinir, (1.2 + (p.z - sinir) * 5.0) * delta)
+		p.y = maxf(p.y, sur.on_rubble(p).y + 0.02)
+		player.global_position = p
+		return
+	if player.frozen or not player.is_on_floor():
+		return
+	player.set_meta("iceri_cekiliyor", true)
+	await iceri_al(player, hud, sur, sur.gedik_onu())
+	if is_instance_valid(player):
+		player.frozen = false
+		player.remove_meta("iceri_cekiliyor")
+
+
+## Kısa kararmayla surun içindeki yere alınır, gediğe döner (dondurulmuş döner; açmak çağıranın işi)
+static func iceri_al(player: Player, hud, sur, yer: Vector3) -> void:
+	player.frozen = true
+	await hud.fade_to(1.0, 0.3)
+	if not is_instance_valid(player):
+		return
+	player.velocity = Vector3.ZERO
+	player.global_position = Person.clear_spot(player.get_tree(), sur.on_rubble(yer), null, 0.8) + Vector3(0, 0.05, 0)
+	player.face(sur.gedik() + Vector3(0, 1.4, 0))
+	await hud.fade_to(0.0, 0.35)
+
+
 ## Dalganın ilk rakibi yarıktan girene (ya da oyuncunun 4,5 m yakınına gelene) dek bekler; oyuncu serbesttir, başta gediğe
 ## döner. Rakip can çubuğu ve kilit ancak bundan sonra gelir.
 static func girsin(scene: Node3D, player: Player, sur, sn := 9.0) -> void:

@@ -16,6 +16,7 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Leke := preload("res://scripts/level/karadan_kit.gd")
 const RaporYaz := preload("res://scripts/level/rapor_yaz.gd")
+const SonRapor := preload("res://scripts/level/son_rapor.gd")
 const START_HOUR := 12.0
 const SUNSET := 17.0
 const TALK_COST := 0.5
@@ -181,8 +182,20 @@ func _process(_delta: float) -> void:
 		var d := player.global_position.distance_to((_traces[loc]["node"] as Node3D).global_position)
 		best = minf(best, d)
 	var v := clampf(1.0 - best / 22.0, 0.0, 1.0)
+	if _iz_tut >= 0.0:
+		v = _iz_tut
 	Player.Tarayici.gosterge(hud, v)     # yeşilden kırmızıya; kovalamaca müziği açmaz (bütün bölüm çalıyordu)
 	player.set_scanner(v)
+
+
+## Tarama sözü sürerken gösterge taranan izde kalır: "İz sıcak. Tarayıcı kırmızı." derken sıradaki uzak ize geçip yeşil
+## gösteriyordu
+var _iz_tut := -1.0
+
+func _iz_sozu(key: String) -> void:
+	_iz_tut = {"D7_N_HOT": 1.0, "D7_N_WARM": 0.6}.get(key, 0.05)
+	await hud.say_chain([["SPK_NIHAT", key]])
+	_iz_tut = -1.0
 
 
 func _kalan_izler() -> Array:
@@ -401,7 +414,9 @@ func _kapi_giydir() -> void:
 	for l in door.find_children("*", "Label3D", false, false):
 		(l as Label3D).position = Vector3(0, 1.84, -0.03)
 	# Modellerin boyu üstündekilerle birlikte: masa lambasıyla, daktilo kendi sehpasıyla (oyuncak kadar kalıyor, daktilo havada duruyordu)
-	GModel.koy(door, "buro_daktilo", Vector3(1.3, 0, -0.35), 180.0, {"uyum": "boy", "boy": 1.0, "kat": "metal"})
+	var dk := GModel.koy(door, "buro_daktilo", Vector3(1.3, 0, -0.35), 180.0, {"uyum": "boy", "boy": 1.0, "kat": "metal"})
+	if dk != null:
+		_kagit = SonRapor.yaprak(dk, Vector3(0.005, 0.889, -0.139), -29.4, Vector2(0.335, 0.215))      # kâğıt baştan dolu görünüyordu
 	GModel.koy(door, "buro_memur_masasi", Vector3(2.45, 0, -0.2), 165.0, {"uyum": "boy", "boy": 1.25, "kat": "ahsap"})
 
 
@@ -758,6 +773,22 @@ func _spend(hours: float) -> void:
 		_gunes_ilerlesin()
 
 
+var _kagit: Label3D      # daktilodaki kâğıdın yazısı: rapor yazıldıkça dolar
+
+## Raporu oyuncu yazar; harfler kâğıda da düşer
+func _raporu_yaz(metin: String) -> void:
+	var bas := tr("UI_CH7_REPORT_HEAD")
+	var dus := func(m: String) -> void:
+		if is_instance_valid(_kagit):
+			_kagit.text = bas + "\n" + m
+	hud.dizildi.connect(dus)
+	player.face(door.global_position + Vector3(1.3, 1.02, -0.2))
+	player._fov_to(0.7, 0.5)
+	await RaporYaz.yaz(hud, bas, metin, true, 0.03, 0.35)
+	player._fov_to(1.0, 0.5)
+	hud.dizildi.disconnect(dus)
+
+
 func _daktilo_basina() -> void:
 	player.velocity = Vector3.ZERO
 	player.global_position = door.global_position + Vector3(1.4, 0.05, -1.3)
@@ -844,7 +875,7 @@ func _scan(loc: String) -> void:
 	Lore.scatter(self, "7")
 	player.frozen = false
 	_busy = false
-	hud.say_chain([["SPK_NIHAT", son]])
+	_iz_sozu(son)
 	while GameState.autotest and hud.chain_busy():
 		await get_tree().process_frame
 	await _spend(SCAN_COST)
@@ -1484,9 +1515,10 @@ func _found(loc: String) -> void:
 	add_child(tolga)
 	var view := _clear_view(spot, tolga)      # önünde aşçı ya da çadır olmayan bir açı (aşçı kadrajı kaplıyordu)
 	player.global_position = view
-	player.face(spot + Vector3(0, 1.3, 0))
+	player.face(spot + Vector3(0, 1.1, 0))
 	tolga.rotation.y = atan2(view.x - spot.x, view.z - spot.z) + 1.3
 	await hud.fade_to(0.0, 0.6)
+	player._fov_to(0.42, 1.0)      # uzaktan ama ona bakar: Tolga kalabalıkta bir nokta kadardı, kimin bulunduğu seçilmiyordu
 	await _n("D7_N_FOUND")
 	# Mutfakta: leblebi, çakmak ya da (takasta) kaftanlı sigortacı; hiçbiri gösterilmediyse sessizce işini yapar
 	if _takas or _route != "A" or _kanit("kitchen"):
@@ -1496,6 +1528,7 @@ func _found(loc: String) -> void:
 	else:
 		await _wait(1.5)
 	await _n("D7_N_FOUND2")
+	player._fov_to(1.0, 0.5)
 
 
 ## Uzaktan bakış noktası: hedef kişiyle arası boş (görünür bir katı ya da başka biri yok) ilk açı.
@@ -1559,7 +1592,7 @@ func _file_report() -> void:
 	_daktilo_basina()
 	await hud.fade_to(0.0, 0.5)
 	var loc_name := tr("LOC7_" + _truth.to_upper())
-	await RaporYaz.yaz(hud, tr("UI_CH7_REPORT_HEAD"), tr(GameState.line_variant("UI_CH7_REPORT_TEXT")) % loc_name, false)     # fes kapalıysa "Fes: yok"
+	await _raporu_yaz(tr(GameState.line_variant("UI_CH7_REPORT_TEXT")) % loc_name)     # fes kapalıysa "Fes: yok"
 	await _n("D7_N_SEND_Q" if _truth in CAMP_LOCS else "D7_N_SEND_Q_PLAIN")     # "mutlu görünüyordu" yalnız uzaktan görüldüyse
 	var pick := 1 if GameState.autotest_variant in ["wall", "wallkeep"] else 0
 	var c := await hud.choose(["UI_CH7_SEND", "UI_CH7_DELAY"], 0.0, pick)

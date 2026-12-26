@@ -31,10 +31,10 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		melee.add_ladder(ln[0], ln[1])
 	for i in specs.size():
 		list.append(WaveRunner._enter(scene, player, melee, specs[i], wopt, skill, i))
-	player.face(list[0].global_position + Vector3(0, 1.5, 0))
 	var hedef: String = TranslationServer.translate("UI_OBJ_DUEL") % list.size()
 	hud.set_objective(hedef)
 	duel.start(player, list, p_blade)
+	duel.gelene_bak()
 	if list.size() > 1 or not list[0].path.is_empty():
 		Audio.sfx("war_cry", -4.0, randf_range(0.95, 1.05))
 	# Müzik göğüs göğüse çarpışma yoğunluğuna çıkar, sonra önceki seviyeye döner

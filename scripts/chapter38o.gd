@@ -22,7 +22,8 @@ const DOST := preload("res://scripts/combat/dost_tepki.gd")
 const WALL_Z := 62.0
 const WALK_Y := 9.6
 const DECK := SeaBattle.GALLEY_DECK
-const ROW_FROM := Vector3(-6.0, 0.0, 10.0)
+const ROW_FROM := Vector3(-6.0, 0.0, -30.0)
+const ROW_SOZ := 40.0            # açılış sözleri boyunca alınan yol (m): sonrası eskisi gibi 36 m, iki yaylım
 const ROW_TO := Vector3(-6.0, 0.0, 46.0)
 const HOLD_TIME := 45.0
 const QUAY := Rect2(6.0, 57.4, 18.0, 2.8)      # x, z, w, d (üstü y 1.2)
@@ -413,7 +414,8 @@ func _build_boat() -> void:
 	const DON := preload("res://scripts/level/donanma.gd")
 	DON.fener(galley, Vector3(0.0, DECK + 1.5, -2.6), 0.1)
 	DON.fener(galley, Vector3(0, 3.35, 6.95), 0.17)
-	for y: Array in [[Vector3(0.0, DECK + 1.6, -2.2), 0.9, 5.5], [Vector3(0.0, 2.9, 6.1), 1.5, 9.0]]:
+	DON.fener(galley, Vector3(1.0, DECK + 0.02, -8.6), 0.1)      # pruvada: kalkan merdiven ve tırmanan tayfa karanlık surun önünde seçilmiyordu
+	for y: Array in [[Vector3(0.0, DECK + 1.6, -2.2), 0.9, 5.5], [Vector3(0.0, 2.9, 6.1), 1.5, 9.0], [Vector3(0.95, DECK + 0.7, -8.0), 1.7, 9.5]]:
 		var l := OmniLight3D.new()
 		l.light_color = Color("ffa856")
 		l.light_energy = y[1]
@@ -780,7 +782,7 @@ func _row(giris: Array) -> void:
 			hud.set_objective(_fmt("UI_OBJ38O_ROW2", beats_good), Vector3(-6.0, 6.0, WALL_Z))
 		var target := (1.0 + 1.6 * meter.speed_factor()) if not crouch else 0.3
 		if hud.chain_busy():
-			target = minf(target, (0.16 if _row_d < 5.0 else 0.02) if _giris_soz else 1.3)      # reis konuşurken ağır ağır
+			target = minf(target, (0.62 if _row_d < ROW_SOZ else 0.1) if _giris_soz else 1.3)      # reis konuşurken ağır ağır
 		_row_speed = move_toward(_row_speed, target, dt * 1.2)
 		_row_d = minf(_row_d + _row_speed * dt, total)
 		galley.position = ROW_FROM.lerp(ROW_TO, _row_d / total) + Vector3(0, sin(_t * 1.3) * 0.05, 0)
@@ -790,7 +792,7 @@ func _row(giris: Array) -> void:
 		# İki ok yaylımı: biri yolun ortasında, biri sura yakın. Okçular mazgalda görünür biçimde nişan alır
 		if warn < 0.0:
 			next_volley -= dt
-			if next_volley <= 0.0 and not hud.chain_busy() and _row_d < total - 7.0 and (yaylim == 0 or (yaylim == 1 and _row_d > total * 0.6)):
+			if next_volley <= 0.0 and not hud.chain_busy() and _row_d < total - 7.0 and (yaylim == 0 or (yaylim == 1 and _row_d > ROW_SOZ + (total - ROW_SOZ) * 0.6)):
 				yaylim += 1
 				warn = 0.0
 				_yaylim()
@@ -1648,7 +1650,8 @@ func _drop_stone() -> void:
 		player.hurt(30.0, top)
 		hud.bark("SPK_TOLGA", "D38O_T_STONE_HIT", 2.5)
 	else:
-		hud.bark("SPK_SAILOR", "D38O_S_STONE_OK", 2.0)
+		if not hud.chain_busy():      # reisin sözünü bekleyip surun üstünde bayat söyleniyordu
+			hud.bark("SPK_SAILOR", "D38O_S_STONE_OK", 2.0)
 	_stone_falling = false
 	hud.set_qte("")
 	if is_instance_valid(stone):
@@ -1994,9 +1997,9 @@ func _rescue() -> void:
 		sailor.visible = false
 	swimmer.set_meta("climber", true)
 	add_child(swimmer)
-	const ACIK := 0.6
+	const ACIK := 1.7
 	var kiyi_z := galley.position.z
-	var water_at := Vector3(BOLLARD.x - 3.5, -1.0, QUAY.position.y - 0.5)      # kapıdan uzakta (kanatlar görüşü kesmesin)
+	var water_at := Vector3(BOLLARD.x - 3.5, -1.0, QUAY.position.y - 1.65)      # kapıdan uzakta (kanatlar görüşü kesmesin); yüzen gövde rıhtıma doğru yatar, başı 0,9 m açıkta kalır (rıhtımın kenarı örtüyordu)
 	# Oyuncu rıhtımda, kenardan biraz geride (adam da tekne de görünür); tayfa küpeşteden suya düşer.
 	# Yer değişimi karartmada (göz önünde 2,5 m kayıyordu)
 	player.frozen = true
@@ -2005,7 +2008,7 @@ func _rescue() -> void:
 	# Tekne dalgayla yarım metre açılır; "vuruyor" uyarısında o aralık kapanır
 	player.global_position = Vector3(water_at.x - 0.3, QUAY_Y + 0.05, QUAY.position.y + 0.5)
 	player.eye_height = 1.05
-	player.face(water_at + Vector3(0, 1.5, 0))
+	player.face(water_at + Vector3(0, 1.3, 1.15))      # adamın başı istem yazısının üstünde
 	galley.position.z -= ACIK
 	_halat_yenile()
 	var rail := galley.to_global(Vector3(1.4, DECK + 0.6, 0.0))
@@ -2065,13 +2068,13 @@ func _rescue() -> void:
 		if hold != gripping:
 			gripping = hold
 			if hold:
-				player.reach_grab(swimmer.global_position + Vector3(0, 1.1, 0.35))      # bileğinden
+				player.reach_grab(swimmer.global_position + Vector3(0, 1.25, 0.75))      # bileğinden
 			else:
 				player.release_grab()
 		# Adam suda kalır, çekildikçe rıhtım kenarına yanaşıp omzuna dek çıkar (eskiden 1,6 m havaya yükseliyordu);
 		# rıhtıma son çıkışı aşağıdaki tween yapar
-		swimmer.global_position = water_at + Vector3(0, prog * 0.8 + sin(t * 3.0) * 0.08, prog * 0.2)
-		hud.set_chase(tr("UI_CH38O_PULL"), prog, false)
+		swimmer.global_position = water_at + Vector3(0, prog * 0.8 + sin(t * 3.0) * 0.08, prog * 0.45)
+		hud.set_chase(tr("UI_CH38O_PULL"), prog, false, false)
 		if bump <= 0.0:
 			bump = 5.0
 			# Tekne rıhtıma vurur: gıcırtı, toz, sarsıntı; o an tutuyorsan el kayar
@@ -2079,7 +2082,7 @@ func _rescue() -> void:
 			Fx.trauma(0.4)
 			Vfx.dust(self, Vector3(water_at.x, QUAY_Y, QUAY.position.y), 0.6)
 			var tw := galley.create_tween()
-			tw.tween_property(galley, "position:z", kiyi_z - ACIK + 0.45, 0.15)
+			tw.tween_property(galley, "position:z", kiyi_z - ACIK + 0.9, 0.15)
 			tw.tween_property(galley, "position:z", kiyi_z - ACIK, 0.9)
 			warned = false
 			if hold:
@@ -2095,7 +2098,7 @@ func _rescue() -> void:
 	tolga_pulled = prog >= 1.0
 	if tolga_pulled:
 		if not gripping:
-			player.reach_grab(swimmer.global_position + Vector3(0, 1.1, 0.35))      # bileğinden
+			player.reach_grab(swimmer.global_position + Vector3(0, 1.25, 0.75))      # bileğinden
 		await hud.say("SPK_TOLGA", "D38O_T_PULL")
 	else:
 		player.release_grab()
@@ -2513,7 +2516,7 @@ func _run_shots() -> void:
 	hud.set_fade(0.0)
 	player.show_remote(false)
 	# Kürek: gece, sur ve mazgallar
-	galley.position = ROW_FROM.lerp(ROW_TO, 0.6)
+	galley.position = Vector3(ROW_TO.x, 0.0, 31.6)
 	player.pinned = true
 	_seat()
 	player.face(Vector3(-6.0, 7.0, WALL_Z))

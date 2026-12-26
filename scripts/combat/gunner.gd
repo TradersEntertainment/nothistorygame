@@ -277,6 +277,9 @@ func _muzzle() -> Vector3:
 	return soldier.global_position + soldier.global_transform.basis * Vector3(0.15, 1.39, 1.16)
 
 
+var _siperde := 0
+
+
 func _process(delta: float) -> void:
 	if state == "done" or player == null:
 		return
@@ -309,7 +312,19 @@ func _process(delta: float) -> void:
 		_t = maxf(_t, 0.45)
 	match state:
 		"wait":
+			if _t <= 0.0 and not GameState.autotest and _blocked(_muzzle()):
+				# Oyuncu siperde: uyarı ve nişan sesi yok (siperdeyken de "TÜFEKÇİ! siper al" çıkıyordu). Bekler; hep siperdeyse
+				# arada bir sipere sıkar (kurşun taşa), atış sayısı bölümde takılmaz
+				_t = 2.0
+				_siperde += 1
+				if _siperde >= 4:
+					_siperde = 0
+					_aim_from = player.global_position
+					_fire()
+					_t = _rng.randf_range(WAIT_MIN, WAIT_MAX)
+				return
 			if _t <= 0.0:
+				_siperde = 0
 				state = "aim"
 				_dive_arm(true)
 				_t = GameState.diff("gun_aim")

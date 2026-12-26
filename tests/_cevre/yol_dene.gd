@@ -9,6 +9,7 @@ extends "res://tests/_cevre/yol_p3_tam.gd"
 ## --asama=5  yol parçası olmayan eski kayıt (5), Vaka Dosyası'ndan geri dönüş (7), girdap satırı (küçük sahte bölümlerle),
 ##            tablonun tarihleri
 ## --asama=6  25'in sonu → çadır → 32o (yol_p3_tam.gd _d)
+## --asama=7  17o'nun sonu → atla konağa → uyku → 18: yürü, ıslıkla atı çağır, köprüye sür
 ## --asama=tarih  yalnız tarihler (başsız koşar)
 ## --film[=sn]    oyuncunun gözünden sıralı kareler (varsayılan 2 sn'de bir): D:/oyun_gecici/yol/film_<asama>/NNN_<sn>.jpg; her karede ekranda
 ##            yazan hedef, istem, söz ve oyuncunun yeri "FILM …" satırında (yolbot.sh: FILM=2)
@@ -310,12 +311,77 @@ func _kos() -> void:
 				parca = "DE"
 				await _d(T, await _baslat("chapter25", "yol_p3_25.gd"))
 				await _perdeyle("chapter32o")
+			"7":
+				await _yedi(T)
+			"8":
+				await _sekiz()
+			"9":
+				await _dokuz("9.1", "chapter10z")
+			"41":
+				await _kirkbir()
+			"7p":      # 17o'dan 18'e olağan yükleme perdesiyle: örtünün süresi bununla karşılaştırılır (ikisi de soğuk)
+				await _baslat("chapter17o", "yol_p6_17o.gd")
+				await _bek(20.0)
+				var t0 := Time.get_ticks_msec()
+				GameState.change_scene("res://scenes/chapter18.tscn")
+				await _acildi("chapter18", 200.0)
+				var t1 := Time.get_ticks_msec()
+				await _kadar(func() -> bool: return not GameState.get_children().any(func(x: Node) -> bool: return x is LoadingScreen), 90.0)
+				_yaz("17o'dan 18'e olağan perde: bölüm hazıra %d ms, perde kalkana %d ms" % [t1 - t0, Time.get_ticks_msec() - t0])
+			"9b":
+				await _dokuz("9.2", "chapter10b")
+			"9c":
+				await _dokuz("9.6", "chapter10")
 			"isik":
 				await _isik_bak()
+			"kase":
+				await _kase_olc()
 	_yaz("SONUÇ asama=%s hata=%d %s" % [asama, hata, "PASS" if hata == 0 else "FAIL"])
 	if asama == "4" and hata == 0:
 		GameState.get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)      # yolda pencere kapandı (son kazanç burada yazılır)
 	get_tree().quit(1 if hata else 0)
+
+
+## Çorba kâsesi iki avuçta: avuçların yeri denenir (parmak çorbadan çıkmasın). Bölüm kurulmaz; her aday göğüste ve ağızda çekilir
+func _kase_olc() -> void:
+	var s := Node3D.new()
+	add_child(s)
+	var g := DirectionalLight3D.new()
+	g.rotation = Vector3(-0.9, 0.5, 0)
+	s.add_child(g)
+	Props.box(s, Vector3(20, 0.2, 20), Vector3(0, -0.1, 0), Color("8a7350"))
+	var hud := Hud.new()
+	s.add_child(hud)
+	var pl := Player.new()
+	s.add_child(pl)
+	await _bek(2.0)
+	pl.camera.rotation.x = -0.35
+	var i := 0
+	for a: Array in [[-0.03, 0.075, 0.34], [-0.055, 0.075, 0.34], [-0.055, 0.03, 0.4], [-0.07, 0.05, 0.4], [-0.045, 0.0, 0.46], [-0.06, 0.0, 0.42], [-0.08, 0.02, 0.36], [-0.05, 0.05, 0.5]]:
+		var k := Node3D.new()
+		EsyaModel.k38_el(k, "corba_kasesi")
+		Props.strip_outlines(k)
+		var t := Node3D.new()
+		pl.camera.add_child(t)
+		t.add_child(k)
+		var kb: AABB = pl._yerel_kutu(k)
+		var o := kb.get_center()
+		var kol := Vector3(kb.size.x * a[2], 0, 0)
+		var alt := Vector3(o.x, kb.position.y + a[0], o.z + a[1])
+		pl.avuclarla(alt - kol, alt + kol, t)
+		for d: Array in [["gogus", Vector3(0.0, -0.24, -0.5), 0.12], ["agiz", Vector3(0.0, -0.15, -0.37), 0.5]]:
+			t.position = d[1]
+			k.rotation.x = d[2]
+			await _bek(0.8)
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			im.get_region(Rect2i(480, 400, 960, 680)).save_jpg(KARE + "kase_%d_%s.jpg" % [i, d[0]], 0.9)
+		if i == 0:
+			_yaz("kâsenin kutusu", kb)
+		pl.release_both()
+		t.queue_free()
+		await _bek(0.3)
+		i += 1
 
 
 # ------------------------------------------------------------------ ışık: gök devralınırken görünüş sıçramasın
@@ -651,6 +717,385 @@ func _uc(T: GDScript) -> void:
 	await _kadar(func() -> bool: return n.phase == "tray" and not sozler.is_empty(), 25.0)
 	_kimler("43O.2", n, CampDay.KITCHEN_SPAWN, 4.5)
 	_bak("43O.2 25 başladı", n.phase == "tray" and not sozler.is_empty() and perde < 0.05, [perde, sozler.map(func(x: Array) -> String: return x[0])])
+
+
+# ------------------------------------------------------------------ Haliç kıyısı: at, altın iz, konak
+
+func _yedi(T: GDScript) -> void:
+	onek = "7_"
+	var m := await _baslat("chapter17o", "yol_p6_17o.gd")
+	var pl: Player = m.player
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 20.0)
+	var y: Node3D = m.get_node_or_null("HalicYolu")
+	await _kadar(func() -> bool: return y != null and y.hazir, 90.0)      # deneme bölümü perdesiz kuruyor: yol karelere yayılır
+	_bak("7 kıyı yolu ve bağlı at kurulu", y != null and y.hazir and is_instance_valid(y.at) and y.at.kilit, y.olcum if y else "yok")
+	if y == null or y.at == null:
+		return
+	await _bek(2.5)      # dünyanın çalısı yoldan 1 sn sonra çekilir
+	_yol_acik(y, -1106.0, -500.0, "7 17o")
+	perde = 0.0
+	m.bitir()
+	await _bek(1.8)
+	_bak("7 17o bitti, kararmadı, serbest", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
+	perde = -1.0
+	await _cek("a_safak")
+	_bak("7 at işaretli ve açık", not y.at.kilit and _isaretler(_sc().hud).any(func(a: String) -> bool: return a.contains(tr("UI_YOL_HORSE"))), _isaretler(_sc().hud))
+	_bak("7 altın iz çizildi", await _kadar(func() -> bool: return is_instance_valid(Y._d._tarif) and Y._d._tarif.yol_var(), 25.0), Y._d._tarif.kalan_m() if is_instance_valid(Y._d._tarif) else "yok")
+	# Oyuncu gibi altın izi izler (düz çizgi top siperinin içinden geçiyor)
+	if is_instance_valid(Y._d._tarif):
+		var iz: PackedVector2Array = Y._d._tarif.yol().duplicate()
+		_yaz("7 altın iz noktaları", Array(iz.slice(0, 8)).map(func(q: Vector2) -> Vector3: return y.dunya(Vector3(q.x, 0, q.y)).snappedf(0.1)))
+		for q: Vector2 in iz.slice(1):
+			if y.at.yer().distance_to(pl.global_position) < 16.0:
+				break
+			await _yuru(pl, y.dunya(Vector3(q.x, 0, q.y)), 1.8, 25.0, func() -> bool: return y.at.yer().distance_to(pl.global_position) < 14.0)
+	await _bin(pl, y.at, "7 17o")
+	await _cek("b_atta")
+	if "--ikinci" in OS.get_cmdline_user_args():      # kısa deneme: yolun ilk yarısı atlanır, at konağa konur
+		y.at.birak()
+		y.at._yerles(y.nokta("konak")["yer"] + Vector3(9.0, 0, 9.0), 0.0)
+		pl.global_position = y.at.yer() + Vector3(1.6, 0.4, 0)
+		await _bek(1.0)
+		await _bin(pl, y.at, "7 konakta")
+	else:
+		await _sur(y, y.at, -1106.0, -634.0, "7 konağa")
+	await _cek("c_konakta")
+	await _tus("interact")
+	_bak("7 konakta attan indi", await _kadar(func() -> bool: return not pl.pinned, 8.0), [y.at.binili(), pl.focus_id, m.hud.prompt_text()])
+	var s: Dictionary = Y.satir()
+	await _yuru(pl, s["durak"]["yer"], 1.2, 40.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	if "--yarim" in OS.get_cmdline_user_args():      # başsız kısa deneme: yalnız ilk yarı
+		_bak("7 konakta uyku istemi", await _kadar(func() -> bool: return pl.focus_id == Y.ODAK and m.hud.prompt_text() != "", 6.0), [pl.focus_id, m.hud.prompt_text(), pl.global_position])
+		return
+	var n := await _uyu(m, "d_konak", "chapter18")
+	pl = n.player
+	y = n.get_node_or_null("HalicYolu")
+	_bak("7 18'de konakta uyandı", Y.evre() == 3 and not pl.frozen and y != null and pl.is_on_floor(), [Y.evre(), pl.global_position, n.hud._objective.text])
+	await _bek(1.5)
+	await _cek("e_sabah")
+	if y == null:
+		return
+	_yol_acik(y, -740.0, -110.0, "7 18")
+	_bak("7 at konakta bağlı bekliyor", is_instance_valid(y.at) and not y.at.kilit, _isaretler(_sc().hud))
+	perde = 0.0
+	sozler.clear()
+	# Yaya: yol boyundaki yerler ve ilk karşılaşma
+	Input.action_press("sprint")
+	for z: float in [-606.0, -580.0, -555.0, -530.0, -505.0]:
+		await _yuru(pl, y.dunya(Vector3(y.eksen_x(z), 0, z)), 2.5, 25.0)
+	Input.action_release("sprint")
+	_kare_yaz("7 18 kıyı yürüyüşü")
+	await _cek("f_yolda")
+	_bak("7 kıyıda en az bir olay çıktı", not olaylar.is_empty(), olaylar)
+	# Islık: E basılı tutulur, at gelir
+	Input.action_press("interact")
+	var e := InputEventAction.new()
+	e.action = "interact"
+	e.pressed = true
+	Input.parse_input_event(e)
+	var hal := func() -> Array: return [y.at._hal, y.at.son_at == y.at, pl.focus_id, y.at.kilit, y.at.girdi, _sc().hud.is_talking(), pl.pinned, pl.frozen, snappedf(y.at.yer().distance_to(pl.global_position), 0.1)]
+	_yaz("7 ıslık basıldı", hal.call())
+	await _bek(0.9)
+	Input.action_release("interact")
+	_yaz("7 ıslık bırakıldı", hal.call())
+	var geldi := await _kadar(func() -> bool: return y.at.yer().distance_to(pl.global_position) < 5.0, 60.0)
+	_bak("7 ıslığa at geldi", geldi, hal.call())
+	await _cek("g_islik")
+	await _bin(pl, y.at, "7 18")
+	var iz2: PackedVector2Array = Y._d._tarif.yol().duplicate() if is_instance_valid(Y._d._tarif) else PackedVector2Array()
+	_yaz("7 altın izin sonu", Array(iz2.slice(-8)).map(func(q: Vector2) -> Vector3: return y.dunya(Vector3(q.x, 0, q.y)).snappedf(0.1)))
+	await _sur(y, y.at, -505.0, -92.0, "7 köprüye", func() -> bool: return not pl.pinned, iz2)
+	await _cek("h_kopru")
+	_bak("7 görevin yerinde attan indi", await _kadar(func() -> bool: return not pl.pinned, 12.0), pl.global_position)
+	await _yuru(pl, Y.satir()["varis"]["yer"] if Y.yolda() else pl.global_position, 0.8, 40.0, func() -> bool: return Y.evre() == 0)
+	_bak("7 köprüye vardı", Y.evre() == 0, pl.global_position)
+	await _bek(1.0)
+	await _cek("i_varis")
+	_bak("7 18 başladı: ilk söz ve hedef", await _kadar(func() -> bool: return n.phase == "build" and not sozler.is_empty() and n.hud._objective.text != "", 25.0), [n.phase, sozler.slice(0, 2), n.hud._objective.text])
+	_bak("7 yolda ve varışta kararma yok", perde < 0.05, perde)
+	_bak("7 bölüm sürerken at kilitli", y.at.kilit, "")
+	await _bek(3.0)
+	await _cek("j_basladi")
+	perde = -1.0
+	await _perdeyle("chapter18")      # olağan açılışın süresi: örtününkiyle aynı makinede, aynı anda karşılaştırılır
+
+
+## 23 → 24 (Bizans): salondan çıkar, caddedeki eve girer, üç gece geçer, aynı şehirde kapıdan çıkıp alaya katılır
+func _sekiz() -> void:
+	onek = "8_"
+	GameState.flags["siege_side"] = "B"
+	var m := await _baslat("chapter23", "yol_p7_23.gd")
+	var pl: Player = m.player
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 30.0)
+	perde = 0.0
+	m.bitir()
+	await _bek(2.2)
+	_bak("8 23 bitti, kararmadı, serbest", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
+	perde = -1.0
+	await _cek("a_salon")
+	var s: Dictionary = Y.satir()
+	if s.is_empty():
+		return
+	var ev: Vector3 = s["durak"]["yer"]
+	for p: Vector3 in [Vector3(-18.0, 0, -13.8), Vector3(-13.0, 0, -13.8), Vector3(-11.8, 0, -7.5), Vector3(-2.6, 0, -7.5)]:
+		await _yuru(pl, p, 0.9, 25.0)
+	await _cek("b_cadde")
+	await _yuru(pl, ev, 0.7, 25.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	pl.face(ev + Vector3(-1.2, 1.3, 0))
+	var n := await _uyu(m, "c_ev", "chapter24")
+	pl = n.player
+	_bak("8 24'te evin kapısında", Y.evre() == 3 and not pl.frozen and pl.global_position.distance_to(ev) < 2.0, [Y.evre(), pl.global_position, n.hud._objective.text])
+	perde = 0.0
+	sozler.clear()
+	await _bek(1.2)
+	await _cek("d_sabah")
+	_bak("8 sedye caddenin başında bekliyor", n.litter.visible and n.litter.global_position.distance_to(Vector3(0, 0, -24)) < 1.5, n.litter.global_position)
+	for p: Vector3 in [Vector3(0.6, 0, -9.0), Vector3(1.9, 0, -18.0)]:
+		await _yuru(pl, p, 1.0, 25.0, func() -> bool: return Y.evre() == 0)
+	await _cek("e_alay")
+	await _yuru(pl, Y.satir()["varis"]["yer"] if Y.yolda() else pl.global_position, 0.8, 30.0, func() -> bool: return Y.evre() == 0)
+	_bak("8 alaya vardı", Y.evre() == 0, pl.global_position)
+	_bak("8 24 başladı: sırık omuzda, ilk söz", await _kadar(func() -> bool: return n.phase == "carry" and pl.pinned and not sozler.is_empty(), 30.0), [n.phase, sozler.slice(0, 2)])
+	_bak("8 yolda ve varışta kararma yok", perde < 0.05, perde)
+	await _bek(2.0)
+	await _cek("f_tasir")
+	perde = -1.0
+
+
+## 41o → 37o: talim meydanından çıkar, ovadaki çadırda uyur, ertesi gece aynı surun önünde büyük topun yanına yürür
+func _kirkbir() -> void:
+	onek = "41_"
+	var m := await _baslat("chapter41o", "yol_p5_41.gd")
+	var pl: Player = m.player
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 30.0)
+	await _bek(1.5)
+	var sur0: Node = m.walls
+	perde = 0.0
+	m.bitir()
+	await _bek(2.5)
+	_bak("41 41o bitti, kararmadı, serbest", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
+	perde = -1.0
+	await _cek("a_meydan")
+	var s: Dictionary = Y.satir()
+	if s.is_empty():
+		return
+	var cadir: Vector3 = s["durak"]["yer"]
+	for p: Vector3 in [m.yard.at(Vector3(1.0, 0, 18.5)), Vector3(-56.0, 0, 158.0)]:
+		await _yuru(pl, p, 1.2, 40.0)
+	await _cek("b_ova")
+	await _yuru(pl, cadir, 0.9, 40.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	var n := await _uyu(m, "c_cadir", "chapter37o")
+	pl = n.player
+	_bak("41 37o'da çadırın önünde uyandı", Y.evre() == 3 and not pl.frozen and pl.is_on_floor() and _yer(pl.global_position, cadir) < 2.0, [Y.evre(), pl.global_position, n.hud._objective.text])
+	_bak("41 sur taşındı, yeniden kurulmadı", n.walls == sur0, n.walls)
+	perde = 0.0
+	sozler.clear()
+	await _bek(1.5)
+	await _cek("d_gece")
+	_bak("41 bölük yerini almış", n.squad.size() > 0 and n.squad.all(func(a: Node3D) -> bool: return a.visible), n.squad.size())
+	await _yuru(pl, Vector3(-20.0, 0, 145.0), 2.0, 60.0, func() -> bool: return Y.evre() == 0)
+	await _cek("e_yolda")
+	await _yuru(pl, s["varis"]["yer"], 0.9, 60.0, func() -> bool: return Y.evre() == 0)
+	_bak("41 topun yanına vardı", Y.evre() == 0, pl.global_position)
+	await _bek(1.0)
+	await _cek("f_varis")
+	_bak("41 37o başladı: ilk söz ve hedef", await _kadar(func() -> bool: return n.phase == "cymbal" and not sozler.is_empty() and n.hud._objective.text != "", 30.0), [n.phase, sozler.slice(0, 2), n.hud._objective.text])
+	_bak("41 yolda ve varışta kararma yok", perde < 0.05, perde)
+	await _bek(4.0)
+	await _cek("g_basladi")
+	perde = -1.0
+
+
+## 9 → 10z (Kadri) ya da 10b (Urban): teklif kabul edildi, aynı ordugâhta ateş başında vakit geçer, işin başına yürür
+func _dokuz(sonuc: String, hedef: String) -> void:
+	onek = asama + "_"
+	GameState.chapter_outcomes[6] = "6a.1" if sonuc == "9.1" else "6a.3"
+	var m := await _baslat("chapter9", "yol_p8_9.gd")
+	var pl: Player = m.player
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 30.0)
+	await _bek(2.0)
+	perde = 0.0
+	if not GameState.has_item("chickpeas"):      # Tolga'nın kesesi yanında: tezgâhta leblebi de olur
+		GameState.bag.append("chickpeas")
+	m.bitir(sonuc)
+	await _bek(2.2)
+	_bak(asama + " 9 bitti, kararmadı, serbest", not pl.frozen and Y.evre() == 1 and perde < 0.05, [Y.evre(), perde, m.hud._objective.text])
+	perde = -1.0
+	await _cek("a_kabul")
+	var s: Dictionary = Y.satir()
+	if s.is_empty():
+		return
+	await _kese_dene(m, pl)
+	var oturak: Vector3 = s["cikis"]["yer"]
+	await _yuru(pl, oturak, 0.9, 40.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	pl.face((s["durak"]["yer"] as Vector3) + Vector3(0, 0.6, 0))
+	await _cek("b_ates")
+	var n := await _uyu(m, "c_ates", hedef)
+	pl = n.player
+	_bak(asama + " ateş başında kalktı", Y.evre() == 3 and not pl.frozen and pl.global_position.distance_to(oturak) < 2.0, [Y.evre(), pl.global_position, n.hud._objective.text])
+	_bak(asama + " aynı ordugâh taşındı", n.day != null and n.day.gece == false and n.day.find_children("ErzakKagnisi*", "", false, false).size() == 1, n.day)
+	perde = 0.0
+	sozler.clear()
+	await _bek(1.2)
+	await _cek("d_kalkti")
+	await _yuru(pl, s["varis"]["yer"], 0.8, 60.0, func() -> bool: return Y.evre() == 0)
+	_bak(asama + " işin başına vardı", Y.evre() == 0, pl.global_position)
+	await _bek(1.0)
+	await _cek("e_varis")
+	_bak(asama + " bölüm başladı: ilk söz ve hedef", await _kadar(func() -> bool: return not sozler.is_empty() and n.hud._objective.text != "", 30.0), [sozler.slice(0, 2), n.hud._objective.text])
+	_bak(asama + " yolda ve varışta kararma yok", perde < 0.05, perde)
+	await _bek(4.0)
+	await _cek("f_basladi")
+	perde = -1.0
+
+
+## Kesedeki akçeyle Kadri'nin tezgâhında çorba ve leblebi: fiyat kadar düşer, yetmeyince satış olmaz
+func _kese_dene(m: Node, pl: Player) -> void:
+	var kt := m.find_child("KeseTezgah", true, false) as Node3D
+	_bak(asama + " kese tezgâhı kuruldu", kt != null, "")
+	if kt == null:
+		return
+	GameState.flags["kese"] = 7
+	await _yuru(pl, kt.global_position + Vector3(-0.1, 0, 1.25), 0.35, 20.0)
+	for t: Array in [["corba", -0.2, 5], ["leblebi", 0.2, 2], ["leblebi", 0.2, 2]]:
+		var c: Dictionary = GameState.flags.get("charges", {})
+		c["chickpeas"] = 2
+		GameState.flags["charges"] = c
+		pl.face(kt.to_global(Vector3(t[1], 0.72, 0)))
+		await _kadar(func() -> bool: return pl.focus_id == "kese:" + String(t[0]), 3.0)
+		await _bek(0.4)
+		var yazi: String = m.hud.prompt_text()
+		await _cek("k_%s_%d" % [t[0], int(t[2])])
+		await _tus("interact")
+		for i in (7 if t[0] == "corba" else 1):
+			await _bek(0.45)
+			await _cek("k_%s_al%d" % [t[0], i])
+		_bak("%s kese: %s" % [asama, t[0]], int(GameState.flags["kese"]) == int(t[2]) and yazi != "", [yazi, GameState.flags["kese"], GameState.charge("chickpeas")])
+		await _bek(2.5)
+
+
+func _bin(pl: Player, at: Node3D, on: String) -> void:
+	await _yuru(pl, at.yer(), 0.9, 60.0, func() -> bool: return pl.focus_id.begins_with("binek:"))
+	pl.face(at.yer() + Vector3(0, 1.2, 0))
+	await _kadar(func() -> bool: return pl.focus_id.begins_with("binek:"), 3.0)
+	await _bek(0.3)
+	var yazi: String = _sc().hud.prompt_text()
+	await _tus("interact")
+	_bak(on + " ata bindi", await _kadar(func() -> bool: return at.binili(), 8.0), [yazi, pl.focus_id, at.yer().distance_to(pl.global_position)])
+	await _bek(1.5)
+
+
+## Yolun ekseni boyunca atın göğsü kadar bir kutu yürütülür: yolun ortasında duran her katı şey yazılır (kişi ve hayvan sayılmaz)
+func _yol_acik(y: Node3D, z0: float, z1: float, on: String) -> void:
+	var uz := y.get_world_3d().direct_space_state
+	var k := BoxShape3D.new()
+	k.size = Vector3(1.0, 0.9, 1.0)
+	var var_: Dictionary = {}
+	var bosluk: Array = []
+	var z := z0
+	while z < z1:
+		var x: float = y.eksen_x(z)
+		var ust: Vector3 = y.dunya(Vector3(x, y.y_al(x, z), z))
+		if uz.intersect_ray(PhysicsRayQueryParameters3D.create(ust + Vector3(0, 1.2, 0), ust - Vector3(0, 1.2, 0), 1)).is_empty():
+			bosluk.append(snappedf(z, 0.5))
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = k
+		q.collision_mask = 1
+		q.transform = Transform3D(Basis.IDENTITY, y.dunya(Vector3(x, y.y_al(x, z) + 1.15, z)))
+		for h: Dictionary in uz.intersect_shape(q, 8):
+			var c := h["collider"] as Node
+			if c == null or c is CharacterBody3D or c.is_in_group("binek") or str(_sc().get_path_to(c)).contains("Person"):
+				continue
+			var ad := str(_sc().get_path_to(c)).right(70)
+			if not var_.has(ad):
+				var_[ad] = [snappedf(z, 0.5), snappedf(z, 0.5)]
+			var_[ad][1] = snappedf(z, 0.5)
+		z += 0.5
+	_bak(on + " yol baştan sona boş", var_.is_empty(), var_)
+	_bak(on + " yolun altı baştan sona katı", bosluk.is_empty(), [bosluk.size(), bosluk.slice(0, 5)])
+
+
+## Atın durduğu yerde önü: yarım metrede bir zemin yüksekliği ve göğüs hizasında neye çarptığı
+func _on_kesit(at: Node3D) -> void:
+	var f: Vector3 = at.call("_on")
+	var uz := (at as CharacterBody3D).get_world_3d().direct_space_state
+	var kesit: Array = []
+	for i in 10:
+		var q: Vector3 = at.yer() + f * (i * 0.5)
+		var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3(0, 3.0, 0), q - Vector3(0, 4.0, 0), 1, [at.get_rid(), at._kati.get_rid(), at.oyuncu.get_rid()]))
+		kesit.append([snappedf(h["position"].y - at.yer().y, 0.01), str(h["collider"].get_parent().name).left(18)] if not h.is_empty() else "boş")
+	_yaz("   önünde zemin", kesit)
+	for yk: float in [0.5, 0.9, 1.4]:
+		for yan: float in [-0.4, 0.0, 0.4]:
+			var b: Vector3 = at.yer() + Vector3(0, yk, 0) + f.cross(Vector3.UP) * yan
+			var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(b, b + f * 4.0, 1, [at.get_rid(), at._kati.get_rid(), at.oyuncu.get_rid()]))
+			if not h.is_empty():
+				_yaz("   çarpan", [yk, yan, snappedf(b.distance_to(h["position"]), 0.01), str(_sc().get_path_to(h["collider"])).right(90), h["normal"].snappedf(0.01)])
+
+
+## Yolun ekseni boyunca, W ve A/D ile; düzlükte Shift
+## iz: altın izin noktaları (dünya x, z); verilirse at eksenin yerine onu izler, oyuncu gibi
+func _sur(y: Node3D, at: Node3D, z0: float, z1: float, on: String, bitti := Callable(), iz := PackedVector2Array()) -> void:
+	var t := Time.get_ticks_msec()
+	var durdu: Array = []
+	var dinle := func(neden: String) -> void: durdu.append([neden, at.yer()])
+	at.durdu.connect(dinle)
+	var hizli := 0.0
+	var son_yer: Vector3 = at.yer()
+	var son_t := t
+	var ok := false
+	while Time.get_ticks_msec() - t < 240000 and at.binili():
+		var p: Vector3 = y.global_transform.affine_inverse() * at.yer()
+		if p.z >= z1 or (bitti.is_valid() and bitti.call()):
+			ok = true
+			break
+		var z := minf(maxf(p.z, z0) + 11.0, z1 + 4.0)
+		var d: Vector3 = y.dunya(Vector3(y.eksen_x(z), 0, z)) - at.yer()
+		if iz.size() > 1:
+			var q := _iz_ileri(iz, Vector2(p.x, p.z), 9.0)
+			d = y.dunya(Vector3(q.x, 0, q.y)) - at.yer()
+		d.y = 0
+		var f: Vector3 = at.call("_on")
+		var a := atan2(f.cross(d).y, f.dot(d))
+		Input.action_press("move_forward")
+		for k: Array in [["move_left", a > 0.09], ["move_right", a < -0.09], ["sprint", absf(a) < 0.4 and z1 - p.z > 30.0]]:
+			if k[1]:
+				Input.action_press(k[0])
+			else:
+				Input.action_release(k[0])
+		hizli = maxf(hizli, at.hiz())
+		if Time.get_ticks_msec() - son_t > 6000:
+			if at.yer().distance_to(son_yer) < 2.0:
+				_yaz(on + " AT TAKILDI", [at.yer(), "eksenden", p.x - y.eksen_x(p.z), "z", p.z, "neden", durdu.slice(-3)])
+				_on_kesit(at)
+			son_yer = at.yer()
+			son_t = Time.get_ticks_msec()
+		await get_tree().physics_frame
+	for k: String in ["move_forward", "move_left", "move_right", "sprint"]:
+		Input.action_release(k)
+	at.durdu.disconnect(dinle)
+	_kare_yaz(on + " sürüş")
+	_bak(on + " atla vardı (%.0f sn, en hızlı %.1f m/sn)" % [(Time.get_ticks_msec() - t) / 1000.0, hizli], ok or not at.binili(), ["durdu", durdu.slice(0, 8), at.yer()])
+
+
+## İzin üstünde, p'ye en yakın yerden "ileri" metre ötedeki nokta
+func _iz_ileri(iz: PackedVector2Array, p: Vector2, ileri: float) -> Vector2:
+	var en := INF
+	var k := 0
+	var c := iz[0]
+	for i in iz.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, iz[i], iz[i + 1])
+		if q.distance_squared_to(p) < en:
+			en = q.distance_squared_to(p)
+			k = i
+			c = q
+	for i in range(k + 1, iz.size()):
+		var u := c.distance_to(iz[i])
+		if u >= ileri:
+			return c.move_toward(iz[i], ileri)
+		ileri -= u
+		c = iz[i]
+	return c
 
 
 # ------------------------------------------------------------------ tablonun tarihleri

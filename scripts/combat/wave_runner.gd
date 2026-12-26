@@ -91,8 +91,8 @@ static func run(scene: Node3D, hud: Hud, player: Player, waves: Array, p_blade :
 			if not won:
 				player.down()
 		duel.finished.connect(on_fin)
-		player.face(list[0].global_position + Vector3(0, 1.5, 0))
 		duel.start(player, list, p_blade)
+		duel.gelene_bak()
 		for d in list:
 			melee.add_foe(d)
 		Audio.intensity(3)
@@ -246,8 +246,9 @@ static func _hat_geri(melee: Melee, player: Player) -> void:
 		var yon := a.global_position - c
 		yon.y = 0.0
 		yon = yon.normalized() if yon.length() > 0.2 else (player.global_position - c).normalized()
-		for m: float in [4.0, 2.6]:
-			var p := a.global_position + yon * m
+		# Sur yolu gibi dar yerde doğru geri korkuluğa çıkar: açı açı aranır
+		for aci: Array in [[0.0, 4.0], [0.5, 4.0], [-0.5, 4.0], [0.0, 2.6], [0.9, 3.4], [-0.9, 3.4], [0.5, 2.2], [-0.5, 2.2], [0.0, 1.5]]:
+			var p: Vector3 = a.global_position + yon.rotated(Vector3.UP, aci[0]) * float(aci[1])
 			var fy := Unclip.floor_y(player, p, 1.2, 1.6)
 			if is_nan(fy) or Unclip.in_solid(player, Vector3(p.x, fy, p.z), 0.25) or not melee.walkable(a.global_position, Vector3(p.x, fy, p.z)):
 				continue
@@ -292,19 +293,37 @@ static func _yedek_yetisir(scene: Node3D, player: Player, melee: Melee, w: Dicti
 	melee.duel.god = true
 	melee.max_on_player = 0
 	var from: Vector3 = w.get("ally_from", Vector3.INF)
-	if from == Vector3.INF:
+	var once := melee._live(melee.allies)
+	var n := clampi(dost0 - once.size(), 1, 3)
+	Audio.sfx("horn", -5.0, 1.05)
+	if w.has("ally_ladder"):      # surda: oyuncunun merdiveninden çıkarlar (son birkaç basamak görünür)
+		var al: Dictionary = w["ally_ladder"]
+		melee.reinforce_climb(n, al["base"], al["top"], al["land"])
+		var i := 0
+		for d: Duelist in melee._live(melee.allies):
+			if d not in once and not d._climb.is_empty():      # tepenin 2,4 m altından başlar (saniyede 1,35 m çıkar)
+				d._climb["t"] = maxf(0.0, float(d._climb["len"]) - 2.4) / 1.35 - 0.2 - i * 1.3
+				i += 1
+	elif from == Vector3.INF:
 		var fo: Array[Duelist] = melee._live(melee.foes)
 		from = _behind(player, melee, fo if not fo.is_empty() else list)
-	var n := clampi(dost0 - melee._live(melee.allies).size(), 1, 3)
-	Audio.sfx("horn", -5.0, 1.05)
-	if from != Vector3.INF:
+	if from != Vector3.INF and not w.has("ally_ladder"):
 		var ileri := player.global_position - from
 		ileri.y = 0.0
 		melee.reinforce(n, from, player.global_position + ileri.normalized() * 1.6)
-	print("WAVEBOS yedek=%d yer=%s" % [n, from])
+	print("WAVEBOS yedek=%d yer=%s merdiven=%s" % [n, from, w.has("ally_ladder")])
 	await scene.get_tree().create_timer(0.7, false).timeout
 	if gone(scene):
 		return
+	# Merdivenden gelen ilk yedek sur yoluna atlayınca (en çok 6 sn)
+	var bek := 0.0
+	while w.has("ally_ladder") and bek < 6.0 and not melee._live(melee.allies).any(func(d: Duelist) -> bool:
+			return d not in once and melee._ready_to_fight(d)):
+		await scene.get_tree().process_frame
+		if gone(scene):
+			return
+		if not scene.get_tree().paused:
+			bek += scene.get_process_delta_time()
 	Audio.sfx("war_cry", -1.0, 0.95)
 	await scene.get_tree().create_timer(1.9, false).timeout
 	if gone(scene):

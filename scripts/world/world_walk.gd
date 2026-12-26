@@ -83,6 +83,17 @@ func _build() -> void:
 	var t0 := Time.get_ticks_msec()
 	var list: Array = []
 	_collect(world, list)
+	# Önce arazi: yer, üstündeki evlerden ve surlardan önce katılaşır (18'in kıyısında uyanan oyuncu boşluğa düşüyordu)
+	# ve en yakını en önce: oyuncunun bastığı parça ilk karelerde katı olur, örtü boşuna beklemez
+	var arazi := list.filter(func(n: Node) -> bool: return n.has_meta("terrain"))
+	var o := get_tree().get_first_node_in_group("player") as Node3D
+	if o != null and arazi.size() > 1:
+		var g := o.global_position
+		var uz := {}
+		for n: Node in arazi:
+			uz[n] = _yatay_uzak(n, g)
+		arazi.sort_custom(func(a: Node, b: Node) -> bool: return uz[a] < uz[b])
+	list = arazi + list.filter(func(n: Node) -> bool: return not n.has_meta("terrain"))
 	var inv := world.global_transform.affine_inverse()
 	var tick := Time.get_ticks_msec()
 	for n: Node in list:
@@ -115,6 +126,15 @@ func _build() -> void:
 		for e: Array in _en_cok.slice(0, 10):
 			print("WORLDWALK_EN_COK ucgen=%d %s" % e)
 		_en_cok.clear()
+
+
+## Ağın kutusunun p'ye yatay uzaklığı (içindeyse 0)
+static func _yatay_uzak(n: Node, p: Vector3) -> float:
+	var mi := n as MeshInstance3D
+	if mi == null or mi.mesh == null:
+		return 0.0
+	var k := mi.global_transform * mi.get_aabb()
+	return Vector2(p.x - clampf(p.x, k.position.x, k.end.x), p.z - clampf(p.z, k.position.z, k.end.z)).length()
 
 
 ## Çoklu ağ örneğinin dönüşümü: kurulumda yazılan "xforms" (başsız sunucu MultiMesh dönüşümünü saklamaz) ya da MultiMesh

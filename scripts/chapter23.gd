@@ -31,6 +31,9 @@ var _photo := ""
 var cam: TespitCam
 var _meter: Control
 var _meter_bar: ColorRect
+var _erkan: Array[Person] = []       # saray erkânı: sapmaya tepki verir
+var _engel: StaticBody3D             # görüşme sürerken kapı ağzı (salondan çıkıp sözleri sokaktan dinlemesin)
+var _police := false                 # "yangın poliçesi" eklendi mi (dosya notu)
 
 
 func _ready() -> void:
@@ -61,9 +64,11 @@ func _ready() -> void:
 	for n in ick.get_children():
 		if n is Person and str(n.get_meta("spk", "")) in ["SPK_NOTARAS", "SPK_ISIDORE", "SPK_BAILO"]:
 			n.visible = false
-	var ci := ick.get_node_or_null("Interact_ev:council")
-	if ci:
-		ci.queue_free()
+	# Etkileşimler kimliğiyle aranır (adında ':' olan düğüm yoldan bulunmuyordu): görünmez konsey konuşuyor, mangala taşları
+	# çeviri seçimlerini oyuncunun yerine yapıyordu
+	for b in city.find_children("*", "StaticBody3D", true, false):
+		if str(b.get_meta("interact_id", "")) in ["ev:council", "mg:mangala", "emperor"]:
+			b.queue_free()
 	_build()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
@@ -131,6 +136,16 @@ func _build() -> void:
 		cx.position = c + Vector3(1.2 + i * 1.7, 0, -6.4 if i % 2 == 0 else 6.7)
 		cx.rotation.y = 0.0 if i % 2 == 0 else PI
 		add_child(cx)
+		_erkan.append(cx)
+	_engel = StaticBody3D.new()
+	var es := CollisionShape3D.new()
+	var eb := BoxShape3D.new()
+	eb.size = Vector3(0.4, 3.0, 2.6)
+	es.shape = eb
+	_engel.add_child(es)
+	_engel.add_to_group("player_only")
+	add_child(_engel)
+	_engel.position = c + Vector3(10.8, 1.5, 0)
 	# Sapma göstergesi (sağ üst): tercümanın sözden ne kadar saptığı
 	_meter = VBoxContainer.new()
 	_meter.anchor_left = 1.0
@@ -202,7 +217,11 @@ func _run() -> void:
 	# Osmanlı tarafının tanığı İsmail'in heyetiyle gelir: elçinin yanında durur
 	var osm := Siege.side() == "O" or GameState.autotest_variant == "osm"
 	# Tercüman iki heyetin arasında ama biraz geride: ikisini de görür, kimse kameranın dibinde durmaz
-	player.global_position = HALL + (Vector3(5.6, 0.05, 0.9) if osm else Vector3(5.6, 0.05, -0.3))
+	# Heyet kapıdan girer, halı boyunca tahta yürür; tercüman da onlarla (hepsi baştan yerinde dikiliydi)
+	player.global_position = HALL + (Vector3(9.4, 0.05, 0.3) if osm else Vector3(8.6, 0.05, -0.7))
+	if not Stage.fast():
+		_heyet_girer(ismail, Vector3(8.0, 0, 1.0))
+		_heyet_girer(aide, Vector3(8.9, 0, 1.9))
 	player.face(city.emperor.global_position + Vector3(0, 1.5, 0))
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	_capture_mouse()
@@ -217,17 +236,24 @@ func _run() -> void:
 	lines.append(["SPK_THEODOROS", "D23_TH_01"])
 	lines.append(["SPK_TOLGA", "D23_T_01"])
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_THEODOROS"), theodoros, 1.9)
-	hud.say_chain(lines)
-	while hud.chain_busy():
+	var ara := HALL + Vector3(-0.1, 0, -0.5)
+	hud.set_objective(tr("UI_OBJ23_ARAYA"), ara + Vector3(0, 1.0, 0))
+	hud.soz_akisi(lines, {"is": true})
+	var bek := 0.0
+	while hud.chain_busy() or (not GameState.autotest and bek < 20.0 and _uzak(ara) > 2.4):
 		await get_tree().process_frame
+		if not get_tree().paused and not hud.chain_busy():
+			bek += get_process_delta_time()
+		if _uzak(ara) < 1.6:
+			hud.set_objective("")
 	player.frozen = true
 	hud.set_objective("")
 	# Bölüm 22: kule yanarken Tolga'nın kaşları da yandı. Theodoros fark eder
 	if not osm and GameState.flags.get("tolga_singed", false):
 		_singed = true
-		await _say("SPK_THEODOROS", "D23_TH_SINGED")
-		await _t("D23_T_SINGED")
+		player.frozen = false
+		await hud.soz_akisi([["SPK_THEODOROS", "D23_TH_SINGED"], ["SPK_TOLGA", "D23_T_SINGED"]], {"is": true})
+		player.frozen = true
 	# Misafir İzni (6b): Theodoros yortu iznindeki tek mührünü tanır, ikincisini basar: "saray tercümanı". Bölüm 25'teki
 	# son ayinde Tolga saray halkının arasında durur; İmparator helalliği ona ayrıca söyler
 	if not osm and GameState.in_pocket("guest_pass"):
@@ -252,63 +278,67 @@ func _run() -> void:
 	# Blakherna (30, Bizans): İmparator adını sordu, suru ona emanet etti (Osmanlı'nın 30O.x sonucu karışmaz)
 	met_emperor = met_emperor or Siege.outcome(30).begins_with("30.")
 	var met_sultan: bool = o12 != "" and not o12.begins_with("12B")
+	# Tanışıklık sözleri oyuncu iki heyetin arasında serbestken
+	var tanis: Array = []
 	if met_emperor:
-		await _say("SPK_EMPEROR", "D23_K_KNOWN")
+		tanis.append(["SPK_EMPEROR", "D23_K_KNOWN"])
 	if met_sultan:
-		await _say("SPK_ISMAIL", "D23_I_KNOWN")
+		if not osm:      # Osmanlı tarafında İsmail'in kendi kâtibidir: "seni tanıyorum" demez
+			tanis.append(["SPK_ISMAIL", "D23_I_KNOWN"])
 		# Bölüm 12: İmparator'un mektubunu Sultan'a Tolga götürdü; bugünkü teklif o mektubun cevabı
 		if GameState.flags.get("letter_delivered", false):
 			_letter = true
-			await _say("SPK_ISMAIL", "D23_I_LETTER")
+			tanis.append(["SPK_ISMAIL", "D23_I_LETTER"])
+	player.frozen = false
+	if not tanis.is_empty():
+		await hud.soz_akisi(tanis, {"is": true})
 	_meter.visible = true
 	phase = "translate"
 	var v := GameState.autotest_variant
-	# 1. Teklif
-	await _say("SPK_ISMAIL", "D23_I_OFFER_1")
-	await _say("SPK_ISMAIL", "D23_I_OFFER_2")
+	# 1. Teklif. Sözler oyuncu serbestken söylenir; çeviriyi karşı tarafın önüne geçip oyuncu yapar (üç dakika donuk dinleyip
+	# listeden seçiyordu)
+	player.frozen = false
+	await hud.soz_akisi([["SPK_ISMAIL", "D23_I_OFFER_1"], ["SPK_ISMAIL", "D23_I_OFFER_2"]], {"is": true})
+	await _sozu_tasi(city.emperor, "UI_OBJ23_IMPARATORA")
 	var c := await hud.choose(["UI_C23_1_TRUE", "UI_C23_1_SOFT", "UI_C23_1_ADD"], 0.0, 1 if v == "creative" else 0)
+	player.frozen = false
 	match c:
 		0:
-			await _t("D23_T_1_TRUE")
-			await _say("SPK_EMPEROR", "D23_K_1_TRUE")
+			await hud.soz_akisi([["SPK_TOLGA", "D23_T_1_TRUE"], ["SPK_EMPEROR", "D23_K_1_TRUE", _saray.bind(0)]])
 		1:
 			_deviate(1)
-			await _t("D23_T_1_SOFT")
-			await _say("SPK_THEODOROS", "D23_TH_1_SOFT")
-			await _t("D23_T_1_FIX")
+			await hud.soz_akisi([["SPK_TOLGA", "D23_T_1_SOFT"], ["SPK_THEODOROS", "D23_TH_1_SOFT", _saray.bind(1)], ["SPK_TOLGA", "D23_T_1_FIX"]])
 		2:
 			_deviate(2)
-			await _t("D23_T_1_ADD")
-			await _say("SPK_EMPEROR", "D23_K_1_ADD")
-			await _t("D23_T_1_FIX")
+			_police = true
+			await hud.soz_akisi([["SPK_TOLGA", "D23_T_1_ADD"], ["SPK_EMPEROR", "D23_K_1_ADD", _saray.bind(2)], ["SPK_TOLGA", "D23_T_1_FIX"]])
 	# 2. İmparator'un cevabı (tarihteki söz)
-	await _say("SPK_EMPEROR", "D23_K_ANSWER_1")
-	await _say("SPK_EMPEROR", "D23_K_ANSWER_2")
+	await hud.soz_akisi([["SPK_EMPEROR", "D23_K_ANSWER_1"], ["SPK_EMPEROR", "D23_K_ANSWER_2"]], {"is": true})
+	await _sozu_tasi(ismail, "UI_OBJ23_ELCIYE")
 	c = await hud.choose(["UI_C23_2_TRUE", "UI_C23_2_SOFT", "UI_C23_2_ADD"], 0.0, 2 if v == "creative" else 0)
+	player.frozen = false
 	match c:
 		0:
-			await _t("D23_T_2_TRUE")
-			await _say("SPK_ISMAIL", "D23_I_2_TRUE")
+			await hud.soz_akisi([["SPK_TOLGA", "D23_T_2_TRUE"], ["SPK_ISMAIL", "D23_I_2_TRUE", _saray.bind(0)]])
 		1:
 			_deviate(1)
 			GameState.flags["ch23_soft_emperor"] = true      # İmparator'un sözü yumuşatıldı (25'te "affettim")
-			await _t("D23_T_2_SOFT")
-			await _say("SPK_ISMAIL", "D23_I_2_SOFT")
+			await hud.soz_akisi([["SPK_TOLGA", "D23_T_2_SOFT"], ["SPK_ISMAIL", "D23_I_2_SOFT", _saray.bind(1)]])
 		2:
 			_deviate(2)
 			GameState.flags["ch23_soft_emperor"] = true
-			await _t("D23_T_2_ADD")
-			await _say("SPK_ISMAIL", "D23_I_2_ADD")
+			await hud.soz_akisi([["SPK_TOLGA", "D23_T_2_ADD"], ["SPK_ISMAIL", "D23_I_2_ADD", _saray.bind(2)]])
 	# 3. Elçinin tercümana söylediği: Sultan kararlı
-	await _say("SPK_ISMAIL", "D23_I_ASIDE")
+	await hud.soz_akisi([["SPK_ISMAIL", "D23_I_ASIDE"]], {"is": true})
+	await _sozu_tasi(city.emperor, "UI_OBJ23_SON")
 	c = await hud.choose(["UI_C23_3_TELL", "UI_C23_3_KEEP"], 0.0, 0)
+	player.frozen = false
 	if c == 0:
-		await _t("D23_T_3_TELL")
-		await _say("SPK_EMPEROR", "D23_K_3_TELL")
+		await hud.soz_akisi([["SPK_TOLGA", "D23_T_3_TELL"], ["SPK_EMPEROR", "D23_K_3_TELL", _saray.bind(0)]])
 	else:
 		_deviate(1)
 		await hud.think("SPK_TOLGA", "D23_T_3_KEEP")    # parantez içinde iç ses: söylenmez
-	await _say("SPK_EMPEROR", "D23_K_DISMISS")
+	await hud.soz_akisi([["SPK_EMPEROR", "D23_K_DISMISS"]])
 	_meter.visible = false
 	await _photo_step()
 	await _card_step()
@@ -317,14 +347,79 @@ func _run() -> void:
 	if osm:
 		await _say("SPK_ISMAIL", "D23O_I_END")
 		await _t("D23O_T_END")
-	await _delegation_leaves()
-	await hud.say("SPK_NIHAT", "D23_N_END_TRUE" if deviation == 0 else "D23_N_END_CREATIVE")
+	_delegation_leaves()
+	player.frozen = false      # heyetin ardından bakabilir
+	await hud.soz_akisi([["SPK_NIHAT", "D23_N_END_TRUE" if deviation == 0 else "D23_N_END_CREATIVE"]])
+	player.frozen = true
 	_outcome = "23.1" if deviation == 0 else "23.2"
 	if deviation > 0:
 		GameState.paradox += 5
 	GameState.flags["ch23_deviation"] = deviation
-	Siege.record(23, _photo, "SIEGE_NOTE_23_%s" % _outcome.split(".")[1])
+	# Yangın poliçesi notu yalnız onu söyleyene (hiç söylemeyen de okuyordu)
+	Siege.record(23, _photo, "SIEGE_NOTE_23_2B" if deviation > 0 and not _police else "SIEGE_NOTE_23_%s" % _outcome.split(".")[1])
 	await _end_chapter()
+
+
+func _uzak(p: Vector3) -> float:
+	return Vector2(player.global_position.x - p.x, player.global_position.z - p.z).length()
+
+
+func _heyet_girer(k: Person, bas: Vector3) -> void:
+	var yer := k.position
+	k.position = HALL + bas
+	k.face_toward(HALL)
+	await Stage.approach(k, yer, 0.0, 1.25)
+	if is_instance_valid(k) and is_instance_valid(city.emperor):
+		k.face_toward(city.emperor.global_position)
+
+
+## Tercümanın işi: duyduğu sözü karşı tarafa taşır. Oyuncu iki heyetin arasında döner ya da yürür, muhatabın önünde E'ye
+## basar. Susarsa salon bekler: önce Theodoros işaret eder, sonra erkân mırıldanır, en son söz kendiliğinden ondan beklenir.
+func _sozu_tasi(kime: Person, yazi: String) -> void:
+	if GameState.autotest:
+		return
+	hud.set_objective(tr(yazi), kime, 1.9)
+	var t := 0.0
+	var kademe := 0
+	while is_inside_tree() and t < 40.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		var yuz := kime.global_position + Vector3(0, 1.5, 0) - player.camera.global_position
+		var hazir := _uzak(kime.global_position) < 3.6 and rad_to_deg((-player.camera.global_basis.z).angle_to(yuz)) < 24.0
+		hud.set_prompt(tr("UI_PROMPT23_CEVIR") if hazir else "")
+		if hazir and Input.is_action_just_pressed("interact"):
+			break
+		if kademe == 0 and t > 13.0:
+			kademe = 1
+			theodoros.look_target = player
+			theodoros.emote("point")
+			Audio.sfx_at("cough", theodoros, -6.0)
+		elif kademe == 1 and t > 25.0:
+			kademe = 2
+			_saray(1)
+	hud.set_prompt("")
+	hud.set_objective("")
+	player.frozen = true
+	player.face(kime.global_position + Vector3(0, 1.5, 0))
+
+
+## Salonun tepkisi: 0 sadık söz (baş sallanır), 1 sapma (mırıltı), 2 uydurma (herkes tercümana döner)
+func _saray(n: int) -> void:
+	for i in _erkan.size():
+		var k := _erkan[i]
+		if n > 0:
+			k.look_target = player
+		get_tree().create_timer(0.15 + i * 0.22, false).timeout.connect(func():
+			if is_instance_valid(k):
+				k.emote("nod" if n == 0 else ("surprise" if n == 2 or i % 2 == 0 else "shrug")))
+	if n > 0:
+		Audio.sfx("crowd_gasp", -12.0 if n == 1 else -5.0, 0.9)
+		if n == 2:
+			theodoros.emote("facepalm")
+	else:
+		theodoros.emote("nod")
 
 
 ## Tespit karesi: iki heyet aynı karede (hedef: İmparator ile elçinin ortası; ikisi de kadrajda olmalı).
@@ -335,7 +430,7 @@ func _photo_step() -> void:
 	Lore.scatter(self, "23")
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ23_PHOTO"), target.global_position)
-	await _say("SPK_THEODOROS", "D23_TH_PHOTO")
+	hud.soz_akisi([["SPK_THEODOROS", "D23_TH_PHOTO"]], {"is": true})
 	cam = TespitCam.new(player, hud, target, "siege23")
 	hud.add_child(cam)
 	cam.max_dist = 14.0
@@ -343,7 +438,7 @@ func _photo_step() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 45.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # iki heyet yerinde bekliyor: görev süreyle kapanmaz
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
@@ -373,10 +468,25 @@ func _card_step() -> void:
 ## girişinde durduğu için bu, tahtın ardındaki saray cephesinin içine demekti; Osmanlı tarafında İsmail son sözünü
 ## binanın içinden söylüyor, kartında yüzü yerine duvar görünüyordu).
 func _delegation_leaves() -> void:
-	var ep := city.emperor.global_position
-	ismail.leave(ep, 7.0, 3.0, true)
-	aide.leave(ep, 7.0, 3.0, true)
+	if is_instance_valid(_engel):
+		_engel.queue_free()
+	for k in 2:
+		_kapidan_cik([ismail, aide][k], k)
 	await get_tree().create_timer(1.0, false).timeout
+
+
+## Halı boyunca kapıya, oradan avluya: sütunun önünde ya da salonun ortasında yok oluyorlardı
+func _kapidan_cik(k: Person, i: int) -> void:
+	if Stage.fast():
+		k.visible = false
+		return
+	await get_tree().create_timer(0.05 + i * 0.9, false).timeout
+	for p: Vector3 in [Vector3(4.6, 0, 1.5), Vector3(9.4, 0, 0.35 - i * 0.7), Vector3(11.4, 0, 0.3 - i * 0.6), Vector3(16.0, 0, 0.5 - i)]:
+		if not is_instance_valid(k):
+			return
+		await Stage.approach(k, HALL + p, 0.0, 1.7)
+	if is_instance_valid(k):
+		k.visible = false
 
 
 ## Konuşan kişi eşya alıp vermek için Tolga'nın yanına yürür (1,5 m'ye: daha yakında yüzü kadrajı kaplıyordu).

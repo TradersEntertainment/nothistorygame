@@ -878,7 +878,8 @@ static func trees(parent: Node3D, center: Vector3, r0: float, r1: float, count: 
 	var cyp: Array = []
 	var pla: Array = []
 	var tries := 0
-	while cyp.size() + pla.size() < count and tries < count * 6:
+	var atilan := 0
+	while cyp.size() + pla.size() + atilan < count and tries < count * 6:
 		tries += 1
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf_range(r0 * r0, r1 * r1))
@@ -890,7 +891,10 @@ static func trees(parent: Node3D, center: Vector3, r0: float, r1: float, count: 
 			continue      # suyun içi: serviler Haliç'in ortasında duruyordu (38o)
 		var s := rng.randf_range(0.8, 1.4)
 		var xf := _t(p, Vector3(0, rng.randf() * TAU, 0), Vector3(s, s * rng.randf_range(0.9, 1.3), s))
-		if rng.randf() < 0.6:
+		var servi := rng.randf() < 0.6
+		if cadir_degiyor(parent, p, 0.3, 0.0):
+			atilan += 1      # gövdesi bir çadırın içinden çıkan ağaç dikilmez; sayılır ki öbürlerinin yeri değişmesin
+		elif servi:
 			cyp.append(xf)
 		else:
 			pla.append(xf)
@@ -1089,7 +1093,9 @@ static func hagia_body(parent: Node3D, p: Vector3, s := 1.0) -> StaticBody3D:
 
 
 ## Yakın zemin ayrıntısı: çimen öbekleri, taşlar, kuru çalı (çarpışmasız; oynanışı engellemez).
-static func ground_detail(parent: Node3D, area: Rect2, count: int, height: Callable, grass := Color("5a8a3a"), seed := 21) -> void:
+## uygun(x, z) -> bool verilirse uymayan yere KAYA konmaz (ot kalır: içinden yürünür, zemin çıplak görünmesin); üretilip
+## sonra elendiği için öbürlerinin yeri değişmez
+static func ground_detail(parent: Node3D, area: Rect2, count: int, height: Callable, grass := Color("5a8a3a"), seed := 21, uygun := Callable()) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var tx: Array = []
@@ -1111,6 +1117,9 @@ static func ground_detail(parent: Node3D, area: Rect2, count: int, height: Calla
 			var v := rng.randi() % 3
 			(rocks[v] as Array).append([_t(p + Vector3(0, -(0.1 + 0.16 * fposmod(p.x * 7.3, 1.0)) * s, 0), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)), Vector3(s * rng.randf_range(0.9, 1.5), s, s * rng.randf_range(0.9, 1.4))),
 				Color("8e8878").lerp(Color("b4aa98"), rng.randf())])
+	if uygun.is_valid():
+		for v in 3:
+			rocks[v] = (rocks[v] as Array).filter(func(q: Array) -> bool: return uygun.call((q[0] as Transform3D).origin.x, (q[0] as Transform3D).origin.z))
 	# 32 m'lik karelere bölünür: Godot görünme uzaklığını düğümün ortasından ölçer; tek parçayken geniş alanların kenarında
 	# ayağın dibinde bile çimen yoktu, ortadan 70 m uzaklaşınca da hepsi birden siliniyordu
 	var kare := {}

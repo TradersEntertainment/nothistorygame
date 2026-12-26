@@ -1006,6 +1006,7 @@ func _house(pos: Vector3, length: float, depth: float, height: float, front: int
 	# Zemin kat: kemerli tahta kapı, küçük demir parmaklıklı pencere, eşik taşı
 	var dz := rng.randf_range(-length * 0.2, length * 0.2)
 	var dx := -front * dz
+	h.set_meta("kapi", Vector3(fx, 0.0, dz))      # açık dünya yolu bu kapıdan girer (yol_satir_p7.gd)
 	IstEvler._kapi(on, dx, 1.1, 1.9, fz + 0.01, pl, false, idx % 3 == 0)
 	IstEvler._tas(on, Vector3(1.6, 0.14, 0.5), Vector3(dx, 0.07, fz + 0.25), IstEvler.P_TAS[2])
 	var sw := dz + (1.6 if dz < 0.0 else -1.6)

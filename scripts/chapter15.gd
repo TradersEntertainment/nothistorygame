@@ -551,9 +551,14 @@ func _scene_monday() -> void:
 	# Durak
 	_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
 	if N == "N3":
-		var old := _nihat_person()
-		old.position = Monday.STOP + Vector3(-4.9, 0.13, -2.9)
-		add_child(old)
+		_eski_nihat = _nihat_person()
+		_eski_nihat.position = Monday.STOP + Vector3(-7.4, 0.13, -2.4)      # W8'in fötrlüsü ve gazete okuyan yolcuyla iç içe durmasın
+		add_child(_eski_nihat)
+		_eski_nihat.rotation.y = 0.0
+		# Telefonlu ve gazeteli iki yolcu durağın öbür yanında bekler: duraktan bakınca iki Nihat'ın önünü kapatıyorlardı
+		for p in monday.get_children():
+			if p is Person and p.position.z > -2.6 and p.position.x > Monday.STOP.x - 5.0 and p.position.x < Monday.STOP.x - 2.4:
+				p.position.x += 7.4
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	Audio.voice_space("outdoor")          # durak dışarıda (ofisin oda yankısı vardı)
@@ -580,13 +585,7 @@ func _scene_monday() -> void:
 	else:
 		await _durakta()
 	if N == "N3":
-		# Yeni Nihat durağın önünden geçer, eskisi ona bakar (yalnız kart vardı)
-		var nu := _nihat_person()
-		nu.position = Monday.STOP + Vector3(4.0, 0.13, -1.45)
-		add_child(nu)
-		nu.face_toward(Monday.STOP + Vector3(-8.0, 0.13, -1.45))
-		create_tween().tween_property(nu, "position", Monday.STOP + Vector3(-8.0, 0.13, -1.45), 0.05 if (GameState.autotest and not GameState.pace) else 6.0)
-		await _stage("D15_S_N3")      # betimleme: yeni Nihat'ın adı yok, eski Nihat'ın değil
+		await _iki_nihat()
 	if T != "T2":
 		await _servise_bin()
 	await hud.fade_to(1.0, 0.6)
@@ -668,7 +667,7 @@ func _durakta() -> void:
 		await _wait(1.2)
 	else:
 		# Servis yanaşırken kaldırımda durulur, etrafa bakılır
-		hud.set_objective(tr("UI_OBJ15_BUS"), monday.bus, 1.9)
+		hud.set_objective("")          # "Servise bin" servis durunca, kapısı açılabilirken çıkar
 		player.pinned = true
 		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru
 		var tw := create_tween()
@@ -700,7 +699,45 @@ func _durakta() -> void:
 		if monday.sapkali:
 			_free_walk(true)
 	else:
-		await hud.soz_akisi([["SPK_TOLGA", sk]])
+		hud.soz_akisi([["SPK_TOLGA", sk]])      # servise yürürken söylenir
+
+
+var _eski_nihat: Person
+
+
+## Yeni Nihat büfenin arkasından çıkıp eskisinin önünden geçer; durur, birbirlerine bakarlar, yoluna gider. Oyuncu bu an onlara bakar
+## (yazı "yanından geçer" derken bakılan yerde kimse yoktu, yenisi de göz önünde beliriyordu)
+func _iki_nihat() -> void:
+	var g := Monday.STOP + Vector3(0, 0.13, 0)
+	var hiz := 0.02 if Stage.fast() else 1.0
+	await hud.soz_bitsin()
+	hud.set_objective("")
+	if T != "T2":
+		_free_walk(false)
+		await _don(_eski_nihat.global_position + Vector3(0.0, 1.05, 0.4), 0.6)      # başları ekranın ortasındaki yazının üstünde kalır
+	var nu := _nihat_person()
+	nu.position = g + Vector3(-11.1, 0, -5.0)
+	nu.set_meta("no_yield", true)
+	add_child(nu)
+	var yol: Array[Vector3] = [Vector3(-10.95, 0, -1.7), Vector3(-7.3, 0, -1.45)]
+	var tw := create_tween()
+	var son := nu.position
+	for p: Vector3 in yol:
+		tw.tween_callback(nu.face_toward.bind(g + p))
+		tw.tween_property(nu, "position", g + p, son.distance_to(g + p) / 1.65 * hiz)
+		son = g + p
+	tw.tween_callback(func() -> void:
+		nu.look_target = _eski_nihat
+		_eski_nihat.look_target = nu)
+	tw.tween_interval(1.5 * hiz)
+	await _stage("D15_S_N3")      # betimleme: yeni Nihat'ın adı yok, eski Nihat'ın değil
+	if tw.is_running():
+		await tw.finished
+	nu.look_target = null
+	nu.face_toward(g + Vector3(8.0, 0, -1.2))
+	create_tween().tween_property(nu, "position", g + Vector3(8.0, 0, -1.2), 9.3 * hiz)
+	if T != "T2":
+		_free_walk(true)
 
 
 func _manset() -> void:
@@ -730,6 +767,7 @@ func _servise_bin() -> void:
 		Audio.sfx("door_open", -8.0)
 		await _wait(0.35)
 	hud.set_objective("")
+	await hud.soz_bitsin()
 	hud.marker_in_cinematic = false
 	_free_walk(false)
 	_cadde = false

@@ -39,11 +39,14 @@ func _ready() -> void:
 
 ## Yeni hedef verilince işaret büyükten yerine oturur ve bir halka yayılır: "şimdi oraya" göz ucuyla da görülür
 var _yeni_t := 1.0
+var _kat_yaz := false
+var _kat_son := ""
 
 
 func set_target(t: Variant, h := 1.6) -> void:
 	if t != null and not (typeof(t) == typeof(target) and t == target):
 		_yeni_t = 0.0
+		_kat_yaz = GameState.autotest
 	target = t
 	height = h
 	queue_redraw()
@@ -86,6 +89,79 @@ func choice_positions() -> Array:
 
 func _world_pos() -> Variant:
 	return _pos_of(target, height)
+
+
+const KAT_ESIK := 3.0      # hedef bu kadar aşağıda/yukarıdaysa (m) işaretin yanında ▼/▲
+
+## Hedef başka katta mı: -1 aşağıda, 1 yukarıda, 0 aynı kat. `goz`: bakanın göz yeri (hedefler de göz hizasına yakın verilir).
+## Yokuşun ucundaki uzak hedef kat sayılmaz (eğim payı); gökteki hedefte (ay) de ok yok.
+static func kat(goz: Vector3, hedef: Vector3) -> int:
+	var dy := hedef.y - goz.y
+	var flat := Vector2(hedef.x - goz.x, hedef.z - goz.z).length()
+	if absf(dy) < maxf(KAT_ESIK, flat * 0.15) or _gokte(goz, hedef):
+		return 0
+	return 1 if dy > 0.0 else -1
+
+
+static func _gokte(goz: Vector3, hedef: Vector3) -> bool:
+	return hedef.y - goz.y > maxf(20.0, Vector2(hedef.x - goz.x, hedef.z - goz.z).length() * 0.466)      # 25 dereceden yukarıda
+
+
+## Ana hedefin katı (mini harita): kat() ya da hedef yoksa 0
+func hedef_kati() -> int:
+	var p = _world_pos()
+	var cam := get_viewport().get_camera_3d()
+	return kat(cam.global_position, p) if p is Vector3 and cam else 0
+
+
+## Hedefe giden yol: ara geçitler (merdiven başı, merdiven dibi, kapı) SIRAYLA, son öğe hedefin kendisi. İşaret oyuncunun
+## daha geçmediği ilk geçidi gösterir. Kullanım: hud.set_objective(yazi, ObjectiveMarker.yol([bas, dip, kapi, hedef]))
+## Öğeler Node3D | Vector3 | Callable; yerler hedefler gibi göz hizasında verilir. Bir geçit yanından geçince (YOL_YAKIN)
+## geçilmiş sayılır. Oyuncu geri dönerse geçit yeniden gösterilir, başka yerden indiyse (düştü, atladı) kalanlar atlanır.
+## Bir hedef için BİR KEZ çağrılır (her karede çağrılırsa ilerleme sıfırlanır ve halka baştan yayılır).
+const YOL_YAKIN := 1.8
+const YOL_KAT := 2.4
+
+static func yol(noktalar: Array, yukseklik := 1.6) -> Callable:
+	var d := {"i": 0}
+	return func() -> Variant:
+		var pts: Array = []
+		for n in noktalar:
+			pts.append(_pos_of(n, yukseklik))
+		var hedef = pts.back() if not pts.is_empty() else null
+		var tr := Engine.get_main_loop() as SceneTree
+		var pl := tr.get_first_node_in_group("player") as Node3D if tr else null
+		if hedef == null or pl == null or null in pts:
+			return hedef
+		d["i"] = _yol_sirasi(pts, int(d["i"]), pl.global_position + Vector3(0, 1.5, 0))
+		return pts[d["i"]]
+
+
+static func _yol_sirasi(pts: Array, i: int, goz: Vector3) -> int:
+	var son := pts.size() - 1
+	var ayni := func(a: Vector3, b: Vector3) -> bool: return absf(a.y - b.y) < YOL_KAT
+	# Geçilen (ya da ilerideki) geçidin yanında: sıradakine
+	for j in range(son - 1, i - 1, -1):
+		var p: Vector3 = pts[j]
+		if Vector2(p.x - goz.x, p.z - goz.z).length() < YOL_YAKIN and ayni.call(p, goz):
+			return j + 1
+	# Hedefin katına başka yoldan varan: hedefe giden son kat değişimi geride kaldı
+	if not ayni.call(pts[0], pts[son]) and ayni.call(goz, pts[son]):
+		var k := son
+		while k > 0 and ayni.call(pts[k - 1], pts[son]):
+			k -= 1
+		return maxi(i, mini(k + 1, son))
+	# Geri dönen: üstünde olduğu parçanın katları arasında değil, ya da merdivenin başından uzaklaştı
+	if i > 0:
+		var a: Vector3 = pts[i - 1]
+		var b: Vector3 = pts[i]
+		var arada := goz.y > minf(a.y, b.y) - YOL_KAT and goz.y < maxf(a.y, b.y) + YOL_KAT
+		var basta: bool = not ayni.call(a, b) and ayni.call(goz, a) and Vector2(a.x - goz.x, a.z - goz.z).length() > 4.0
+		if not arada or basta:
+			for j in i:
+				if ayni.call(pts[j], goz):
+					return j
+	return i
 
 
 static func _pos_of(target: Variant, height: float) -> Variant:
@@ -137,11 +213,17 @@ func _update() -> bool:
 		_arrow = main["arrow"]
 		_angle = main["angle"]
 		_dist = main["dist"]
+		if _kat_yaz and int(main["kat"]) != 0 and (hud == null or hud._hedef_ham != _kat_son):      # sınama günlüğü: hangi hedef başka katta duruyor (yol() gerekir mi?)
+			_kat_yaz = false
+			_kat_son = hud._hedef_ham if hud else ""
+			print("KATLI HEDEF %s kat=%d uzaklik=%.0f yer=%s ara=%s" % [hud._hedef_ham if hud else "", main["kat"], _dist, (_world_pos() as Vector3).snappedf(0.1), target is Callable])
 	for c: Dictionary in choices:
 		var it := _item(cam, _pos_of(c["target"], c["h"]), c["color"], c["label"])
 		if it:
 			_items.append(it)
 	_spread()
+	if hud:
+		_kutulardan_kac(hud)
 	return not _items.is_empty()
 
 
@@ -184,7 +266,29 @@ func _item(cam: Camera3D, p: Variant, col: Color, label: String) -> Dictionary:
 	if not arrow:
 		a *= lerpf(0.45, 1.0, clampf((sp.distance_to(center) - 24.0) / 90.0, 0.0, 1.0))
 	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "label": label, "ana": col == GOLD,
-		"gok": pos.y - cam.global_position.y > maxf(20.0, flat * 0.466)}      # gökteki hedef (ay, kuyruklu yıldız): 25 dereceden yukarıda
+		"kat": kat(cam.global_position, pos), "gok": _gokte(cam.global_position, pos)}      # gökteki hedef (ay, kuyruklu yıldız)
+
+
+## Kenardaki ok mini haritanın ve hedef kutusunun altında kalmaz: haritanın soluna, kutunun altına (üst kenardaysa sağına)
+func _kutulardan_kac(hud: Hud) -> void:
+	for it: Dictionary in _items:
+		if not it["arrow"]:
+			continue
+		var s: Vector2 = it["screen"]
+		if hud.minimap and hud.minimap.visible:
+			var m := Rect2(hud.minimap.position, hud.minimap.size).grow(26.0)
+			if m.has_point(s):
+				s.x = m.position.x - 6.0
+		if hud._objective_box and hud._objective_box.visible:
+			var k := Rect2(hud._objective_box.position, hud._objective_box.size).grow(26.0)
+			if k.has_point(s):
+				if s.y <= EDGE + 1.0:
+					s.x = k.end.x
+				else:
+					s.y = k.end.y
+		it["screen"] = s
+		if it["ana"]:
+			_screen = s
 
 
 ## Kenarda (ya da ekranda) üst üste binen işaretler (yazılarıyla birlikte) kayar: her renk ayrı okunsun. Ekranda ve
@@ -252,7 +356,9 @@ func _draw_item(it: Dictionary) -> void:
 	elif dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
 		txt += "  · " + tr("UI_MARKER_FAR")
 	var fs := 18 if it["label"] == "" else 16
-	var w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var yazi_w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var kt: int = it.get("kat", 0)
+	var w := yazi_w + (22.0 if kt != 0 else 0.0)      # başka kattaki hedefte yazının yanında ▼/▲ ("29 m ▼")
 	var tp := sc + Vector2(-w / 2.0, 36.0)
 	if it["arrow"]:
 		tp = sc - Vector2.from_angle(ang) * 40.0 + Vector2(-w / 2.0, 6.0)
@@ -264,4 +370,14 @@ func _draw_item(it: Dictionary) -> void:
 		tp.y = cubuk.position.y - 8.0
 	draw_string_outline(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75 * c.a))
 	draw_string(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
+	if kt != 0:
+		kat_oku(self, tp + Vector2(yazi_w + 14.0, -fs * 0.36), kt, 8.0, c, Color(0, 0, 0, 0.75 * c.a))
+
+
+## Küçük dolu üçgen: kt 1 yukarı, -1 aşağı (yazı tipinde ▲▼ olmayabilir, çizilir)
+static func kat_oku(ci: CanvasItem, at: Vector2, kt: int, r: float, c: Color, golge: Color) -> void:
+	var s := float(kt)
+	for g: Array in [[r + 3.0, golge], [r, c]]:
+		var q: float = g[0]
+		ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q * s), at + Vector2(q * 0.86, q * 0.6 * s), at + Vector2(-q * 0.86, q * 0.6 * s)]), g[1])
 

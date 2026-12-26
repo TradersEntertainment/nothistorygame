@@ -917,6 +917,8 @@ func _slip() -> void:
 	hud.set_objective("")
 	_storm(true, true)
 	Audio.sfx("crowd_gasp", -2.0)
+	if not GameState.autotest or GameState.pace:
+		await _don(icon.global_position, 0.35)      # yana bakan oyuncu kayışı kaçırıyordu
 	var tw := create_tween()
 	tw.tween_property(icon, "rotation:x", deg_to_rad(-70), 0.35).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(icon, "position", Vector3(0, ICON_Y - 0.3, -0.9), 0.35)
@@ -929,6 +931,20 @@ func _slip() -> void:
 	_build_flood()
 	_set_flood(0.12)
 	await hud.say("SPK_MONK", "D24_M_STOP")
+
+
+## Bakış t sn'de noktaya döner
+func _don(nokta: Vector3, t: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	var yon := nokta - player.camera.global_position
+	var y1 := atan2(-yon.x, -yon.z)
+	var x1 := atan2(yon.y, Vector2(yon.x, yon.z).length())
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, k)
+		player.camera.rotation.x = lerpf(x0, x1, k), 0.0, 1.0, t).set_trans(Tween.TRANS_SINE)
+	await tw.finished
 
 
 ## Kayan ikona yerine omuz omuza kaldırılır (kaynaklarda: kurşun gibi ağırlaştı, güçlükle kaldırıldı). E basılı tutulur;
@@ -1118,13 +1134,13 @@ func _kid_step() -> void:
 		# Niko saçağa koşar (yerinden ışınlanıyordu); kapı kanadı o varınca yatar
 		var nto := SHELTER + Vector3(-1.4, 0, -2.2)
 		niko.face_toward(nto)
-		leaf.visible = false
+		leaf.rotation_degrees.z = -84.0      # kapı kanadı yerde yatıyor; Niko varınca su boyunca diker (birden beliriyordu)
 		var nt := create_tween()
 		nt.tween_property(niko, "global_position", nto, 0.05 if GameState.autotest else clampf(niko.global_position.distance_to(nto) / 4.0, 0.6, 2.5))
 		nt.tween_callback(func():
 			niko.global_rotation = Vector3(0, 0, 0)
-			leaf.visible = true
 			Audio.sfx("land_thud", -8.0, 0.8))
+		nt.tween_property(leaf, "rotation_degrees:z", -12.0, 0.05 if GameState.autotest else 0.45)
 		niko.look_target = player
 		get_tree().create_timer(3.2, false).timeout.connect(_niko_door_bark)
 	player.global_position = litter.to_global(Vector3(-1.4, 0.05, 2.2))

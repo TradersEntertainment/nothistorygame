@@ -25,18 +25,26 @@ const KONAK_Z := -620.0
 const GOR := 175.0        # yer bu uzaklıktan içeride görünür
 const UYAN := 120.0       # ve kişileri canlanır
 
-## Konak iki sahnede de aynı dünya yerinde: 17o'da yerel (−1150 − z, x + 920), 18'de (−90 − z, x + 762). y 0: yol.gd zemini bulur
+## Konak iki sahnede de aynı dünya yerinde: 17o'da yerel (−1150 − z, x + 920), 18'de (−90 − z, x + 762). y 0: yol.gd zemini bulur.
+## Çadırın kapısı yola (yerel +z) bakar: yon PI. "yer" kapının 2,5 m önü (z yanlışlıkla çadırın içiydi, uyanan da çadıra bakıyordu)
 const SATIR := [{
 	"id": "17o>18", "m": "chapter17o", "sonuc": [], "n": "chapter18", "bitis": [28, 4, 4.0],
-	"durak": {"tur": "cadir", "yer": Vector3(-530.0, 0.0, -43.2), "yon": 0.0, "r": 2.2, "hazir": true},
-	"emanet": "", "cikis": {"yer": Vector3(530.0, 0.0, -198.3), "yon": 0.0},
+	"durak": {"tur": "cadir", "yer": Vector3(-530.0, 0.0, -40.3), "yon": PI, "r": 2.2, "hazir": true},
+	"emanet": "", "cikis": {"yer": Vector3(530.0, 0.0, -198.3), "yon": PI},
 	"varis": {"yer": Vector3(0.8, 0.0, -3.5), "r": 3.0, "kart": "varis"},
-	"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "yazi_m": "UI_YOL_SLEEP", "yazi_n": "", "ek": {}}]
+	"kip": "yaya", "icerik": ["at", "iz", "yan_is", "karsilasma"],
+	"karsilasma": {"yer": "CAMP", "donem": "siege", "gece": false, "ilk": Vector2(9.0, 16.0)},
+	"yazi_m": "UI_YOL_18|UI_YOL_REST", "yazi_n": "UI_YOL_18N|UI_OBJ18_BARREL", "ek": {}}]
 
+const YOL_BOS := 2.7      # m: yolun ekseninden iki yana boş kalan
 var bolge := "springs"
 var gece := false
+var _sabah_oldu := false
+var _parlak: Array = []             # gece aydınlatılan dünya çalıları: [HornWorld, MultiMesh, örnek, kendi rengi]
+var _yaprakli: Array = []           # yolun kendi çalıları
 var oyuncu: Player
 var baglar: Array = []
+var at: Node3D                    # yolun atı (binek.gd): bağlı ve kilitli durur, oyuncu serbest kalınca yol.gd açar
 var yerler: Array = []            # [{ad, dugum, r}]
 var hazir := false
 var en_uzun_ms := 0.0             # kurulumun en uzun tek parçası
@@ -70,10 +78,24 @@ static func kur(ata: Node3D, p_oyuncu: Player, p_bolge: String, opt := {}) -> No
 	return k
 
 
+## Bölüm yamaçlara çadır ve ağaç serpmeden ÖNCE çağırır: yolun geçtiği yer çadır defterine yazılır. Yola değen çadır yandaki
+## boş yere geçer, gövdesi yola düşen ağaç ve ateş konmaz; öbürleri eski yerinde kalır (yolun ortasında çadır duruyordu)
+static func yer_ac(ata: Node3D, p_bolge: String) -> void:
+	if (load("res://scripts/acikdunya/yol_tablo.gd").kimlik("17o>18") as Dictionary).is_empty():
+		return
+	var xf := World1453.region(p_bolge).affine_inverse()
+	var z: float = EKSEN[0].y
+	while z < EKSEN[-1].y:
+		Scenery.cadir_kaydet(ata, xf * Vector3(eksen_x(z), 0, z), YOL_BOS)
+		z += 2.0
+
+
 ## Bölümün _build'inden çağrılır: yol tablosunda bu geçişin satırı yoksa hiçbir şey kurmaz (bölüm bugünkü gibi)
 static func gerekirse(ata: Node3D, p_oyuncu: Player, p_bolge: String, opt := {}) -> Node3D:
 	if (load("res://scripts/acikdunya/yol_tablo.gd").kimlik("17o>18") as Dictionary).is_empty():
 		return null
+	if p_bolge == "horn_bridge" and not load("res://scripts/acikdunya/yol.gd").yolda():
+		return null      # 18 menüden açıldı: bu yol yürünmeyecek, açılışı uzatmasın
 	return kur(ata, p_oyuncu, p_bolge, opt)
 
 
@@ -190,6 +212,8 @@ func _process(dt: float) -> void:
 	if _bekle <= 0.0:
 		_bekle = 0.35
 		_uyku()
+		if gece and not _sabah_oldu:
+			_sabah_bak()
 
 
 func _goz() -> Vector3:
@@ -344,7 +368,24 @@ func _yol_parca(za: float, zb: float) -> void:
 # ---------------------------------------------------------------- yerler: ilk yarı (17o)
 
 func _bas() -> void:
-	_bag(_yer(-1106.0, 4.4), -PI * 0.5, "at_17o")      # ordugâhın ucu, düz yer (öbür yanı dik yamaç)
+	var b := _bag(_yer(-1106.0, 4.4), -PI * 0.5, "at_17o")      # ordugâhın ucu, düz yer (öbür yanı dik yamaç)
+	if bolge == "springs":
+		_at_koy(b)
+
+
+## Yolun atı. Burada, yükleme perdesinin altında kurulur: Tolga'nın eyerdeki gövdesi ilk kurulumda saniyeler sürebilir
+func _at_koy(bag: Node3D) -> void:
+	if oyuncu == null:      # bölüm yolu oyuncudan önce kurduysa
+		oyuncu = get_tree().get_first_node_in_group("player") as Player
+	if oyuncu == null:
+		return
+	LoadingScreen.nabiz("yol_ati")
+	at = load("res://scripts/acikdunya/binek.gd").kur(get_parent(), oyuncu, bag.global_transform * (bag.get_meta("bag_yer") as Vector3),
+		bag.global_rotation.y, {"don": Color("7a4a2c"), "ortu": Color("6a2a26")})
+	at.set("kilit", true)
+	at.add_to_group("yol_ati")
+	at.call("bagla", bag)
+	LoadingScreen.nabiz("yol_ati")
 
 
 ## Kadırga bakımı: kaynayan zift, kıtık, tokmak; kaldırılmış tekneler yolun hemen yanında
@@ -501,7 +542,9 @@ func _konak() -> void:
 	var ka := global_transform.affine_inverse() * g.global_transform
 	_adlar["konak"] = [ka * _v(yl, 0.0, 2.9), g.rotation.y]
 	_adlar["cadir"] = [ka * _v(yl, 0.0, 0.0), g.rotation.y]
-	_bag(ka * _v(yl, 6.4, 5.4), g.rotation.y + PI, "at_konak")
+	var b := _bag(ka * _v(yl, 6.4, 5.4), g.rotation.y + PI, "at_konak")
+	if bolge == "horn_bridge":
+		_at_koy(b)      # gece burada bağlı kalan at
 
 
 # ---------------------------------------------------------------- yerler: ikinci yarı (18)
@@ -620,7 +663,11 @@ func _bitkiler() -> void:
 			var boy: float = {"cali": rn.randf_range(0.6, 1.7), "defne": rn.randf_range(1.8, 3.4), "cinar": rn.randf_range(6.0, 9.0), "servi": rn.randf_range(6.0, 9.0)}[tur]
 			(yer[tur] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * boy), Vector3(x, y - 0.1, z)))
 	DON.bitkiler(self, {"cinar": yer["cinar"], "servi": yer["servi"]}, 320.0)      # örnek rengi gövdeyi de boyar: ağaçlara verilmez
+	var once := get_children()
 	DON.bitkiler(self, {"cali": yer["cali"], "defne": yer["defne"]}, 320.0, _yaprak())
+	for c in get_children():
+		if c is MultiMeshInstance3D and c not in once:
+			_yaprakli.append(c)
 
 
 ## Dünyanın kendi çalıları yolun ve yerlerin önünü kapatmasın; gece kapkara kalan çalılar yolunkilerle aynı aydınlığa gelir.
@@ -646,8 +693,37 @@ func _dunya_calisi() -> void:
 					continue
 				if p.z > _z0 and p.z < _z1 and (absf(p.x - eksen_x(p.z)) < 3.0 or not _bos(p.x, p.z, 2.0)):
 					mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), t.origin - Vector3(0, 4.0, 0)))
-				elif gece and cali and mm.use_colors:
+				elif gece and not _sabah_oldu and cali and mm.use_colors:
+					_parlak.append([w, mm, i, mm.get_instance_color(i)])
 					mm.set_instance_color(i, mm.get_instance_color(i) * Color(1.75, 1.85, 1.7))
+
+
+## Gece için parlatılan yapraklar şafakta kendi rengine döner (17o biterken güneş doğuyor, çalılar neon yeşili kalıyordu).
+## Dünya kendi gece rengini sakladığı listeden geri yazar (HornWorld._yaprak): doğru renk o listede varsa oradan alınır
+func _sabah_bak() -> void:
+	var e := get_viewport().find_world_3d().environment
+	var gok := e.sky.sky_material as ProceduralSkyMaterial if e and e.sky else null
+	if gok == null or gok.sky_top_color.get_luminance() < 0.2:
+		return
+	_sabah_oldu = true
+	for p: Array in _parlak:
+		if not is_instance_valid(p[0]):
+			continue
+		var c: Color = p[3]
+		for y: Array in p[0].get("_yaprak"):
+			if y[0] == p[1]:
+				var r: PackedColorArray = y[1]
+				if r[p[2]].r > c.r * 1.5:      # liste parlatılmış rengi saklamış
+					r[p[2]] = c
+					y[1] = r
+				else:
+					c = r[p[2]]
+		(p[1] as MultiMesh).set_instance_color(p[2], c)
+	_parlak.clear()
+	for mi: MultiMeshInstance3D in _yaprakli:
+		if is_instance_valid(mi) and mi.multimesh.use_colors:
+			for i in mi.multimesh.instance_count:
+				mi.multimesh.set_instance_color(i, Color.WHITE)
 
 
 ## Dünyanın uzaktan bakılsın diye yapılmış sade çadırlarından yola 34 m'den yakın olanın yerine gerçek (katı) çadır gelir
@@ -708,9 +784,19 @@ func _yuruyenler() -> void:
 		_kafile_koy(k)
 
 
+const CEKIL_YAN := 3.0      # m: atlı gelince yolun kıyısına bu kadar açılırlar (atın "önümde insan var" payı 2,8)
+
 func _yurut(dt: float) -> void:
 	var o := _goz()
+	# Atlı yaklaşınca yoldan çekilirler: at, aynı yöne yürüyen hamalların ardında 175 m boyunca adım adım gidiyordu
+	var atli := Vector3.INF
+	if is_instance_valid(at) and at.call("binili"):
+		atli = global_transform.affine_inverse() * (at.call("yer") as Vector3)
 	for k: Dictionary in _yuruyen:
+		for i: Dictionary in k["kisi"]:
+			var kz := float(k["z"]) - float(i["ara"]) * float(k["yon"])
+			var yakin := atli != Vector3.INF and absf(kz - atli.z) < 20.0 and absf(atli.x - eksen_x(atli.z)) < 4.0
+			i["cekil"] = move_toward(float(i.get("cekil", 0.0)), 1.0 if yakin else 0.0, dt * (0.9 if yakin else 0.4))
 		k["z"] = float(k["z"]) + float(k["hiz"]) * float(k["yon"]) * dt
 		if float(k["z"]) > float(k["b"]) or float(k["z"]) < float(k["a"]):
 			var bas: float = k["a"] if float(k["yon"]) > 0.0 else k["b"]
@@ -729,7 +815,8 @@ func _kafile_koy(k: Dictionary, uz := 0.0) -> void:
 		if uz > GOR:
 			continue
 		var z := float(k["z"]) - float(i["ara"]) * float(k["yon"])
-		var p := _yer(z, float(i["yan"]))
+		var yan := float(i["yan"])
+		var p := _yer(z, lerpf(yan, signf(yan) * CEKIL_YAN, smoothstep(0.0, 1.0, float(i.get("cekil", 0.0)))))
 		if d is Horse:
 			(d as Horse).speed = 3.3 if z > float(k["a"]) + 0.5 else 0.0
 		d.position = p

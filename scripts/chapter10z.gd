@@ -61,8 +61,7 @@ func _ready() -> void:
 	hud.bag_locked = true
 	hud.update_bag(GameState.bag)
 	player.show_remote(true)
-	day = CampDay.new()
-	add_child(day)
+	day = CampDay.al(self, {"ates": load("res://scripts/acikdunya/yol.gd").yolda()})      # 9'dan yürüyerek gelindiyse aynı ordugâh
 	if day.ring_node:
 		day.ring_node.queue_free()
 	day.goat.chase = null

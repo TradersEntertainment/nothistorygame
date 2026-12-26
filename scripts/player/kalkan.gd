@@ -348,7 +348,8 @@ func _sapla(yol: Vector3) -> void:
 	# Kayış, tutamak ve el orta kuşakta: ok üst boşluğa girer, arada bir alt kenara
 	var a := randf_range(0.75, PI - 0.75)
 	var r := randf_range(0.17, 0.24)
-	var yer := Vector3(cos(a) * r, sin(a) * r * (1.0 if randf() < 0.75 else -1.0), 0.0)
+	var ust: bool = (pv.get_meta("oklar", []) as Array).is_empty() or randf() < 0.75      # ilk ok hep görünen yarıda
+	var yer := Vector3(cos(a) * r, sin(a) * r * (1.0 if ust else -1.0), 0.0)
 	var ok := MeshInstance3D.new()
 	ok.mesh = Assault.arrow_mesh()
 	ok.material_override = Crowd.material()

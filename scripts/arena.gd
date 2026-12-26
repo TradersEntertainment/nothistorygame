@@ -150,6 +150,7 @@ func _wave() -> void:
 	if melee == null:
 		melee = Melee.of(self, duel, player, "spathion" if side == "B" else "kilij")
 		melee.hud = hud
+		melee.cekilir = false      # arenada düşürülen sayılır: son rakip kaçmaz
 	melee.max_on_player = 2 if wave < 5 else 3
 	var list: Array[Duelist] = []
 	for i in n:

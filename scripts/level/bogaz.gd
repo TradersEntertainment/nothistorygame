@@ -829,6 +829,22 @@ func _tower() -> void:
 			dis_t.append([p + Vector3(0, -0.6 + k * 0.62, 0), Vector3(1.3 - 0.06 * k, 0.62 - 0.04 * (i % 2) * k, 0.9), rad_to_deg(a) + (i % 3 - 1) * 1.2, C_STONE.darkened(0.12 + 0.05 * ((i + k) % 3))])
 	Kit.yontma(self, dis_t, false, "KuleDis")
 	dis_t = []
+	# Kasımda biter: üstüne daha dar bir gövde yükselir, üç kulenin en yükseği Halil Paşa'nınkidir (sahibinin kararı; gerçekte de
+	# kıyıdaki kule en yüksektir). Ağustosta oyuncu daha bu katın dibinde çalışır.
+	var ust := Node3D.new()
+	ust.name = "KuleUstKat"
+	ust.visible = false
+	add_child(ust)
+	_bitmis.append(ust)
+	const UST_R := 6.4
+	const UST_Y := 24.5
+	Kit.orgu_kule(ust, TOWER, UST_R, TOP_Y - 0.3, UST_Y, C_STONE.lightened(0.28), 3377, 0.12)
+	var ud: Array = []
+	for i in 16:
+		var a := TAU * i / 16.0
+		for k in 2:
+			ud.append([TOWER + Vector3(sin(a) * (UST_R - 0.45), UST_Y - 0.1 + k * 0.6, cos(a) * (UST_R - 0.45)), Vector3(1.3 - 0.06 * k, 0.62, 0.85), rad_to_deg(a) + (i % 3 - 1) * 1.2, C_STONE.darkened(0.1 + 0.05 * ((i + k) % 3))])
+	Kit.yontma(ust, ud, false, "UstDis")
 	# Yuvanın altındaki taş sırası (yuvalar bu sıranın üstünde)
 	Props.box(self, Vector3(7.0, 0.3, 1.0), Vector3(0, TOP_Y + 0.0, TOWER.z + TOWER_R - 0.6), C_STONE.darkened(0.15))
 	# Perde duvar: kuleden yamaca (doğu ucu Zağanos kulesinin içine kadar: arada iki buçuk metre açıklık kalıyordu)

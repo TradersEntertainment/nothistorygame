@@ -23,6 +23,7 @@ const C_TAKEN := Color("c8262f")
 const C_SEEN := Color("7a6f60")
 const C_LOCKED := Color("b8ad96")
 const NODE_SIZE := Vector2(280, 46)
+const KENAR := 24.0      # kâğıdın çift çerçevesi 9 ve 14 px'te: uçtaki kutu üstüne biniyordu (14)
 
 
 ## "Hikmet ↔ Nihat: %d" ham sayı (-2…2) basıyordu: son boşluk, Bölüm 3 ve 5'teki gibi ilişkinin adını alır (iliski_adi).
@@ -50,7 +51,7 @@ func _node_rect(n: Dictionary) -> Rect2:
 		center.y = _band_y(center.y)
 	# Kenardaki düğüm ekrandan taşmasın (dar pencerede sol/sağ uçtaki kutu yarım kalıyordu)
 	var boy := Vector2(_en(n), NODE_SIZE.y)
-	center.x = clampf(center.x, boy.x * 0.5 + 8.0, size.x - boy.x * 0.5 - 8.0)
+	center.x = clampf(center.x, boy.x * 0.5 + KENAR, size.x - boy.x * 0.5 - KENAR)
 	return Rect2(center - boy * 0.5, boy)
 
 
@@ -61,7 +62,7 @@ func _en(n: Dictionary) -> float:
 	var xs: Array[float] = []
 	for m in nodes:
 		if absf(_sira_y(m) - y) < NODE_SIZE.y + 4.0:
-			xs.append((m["pos"] as Vector2).x * size.x)
+			xs.append(clampf((m["pos"] as Vector2).x * size.x, NODE_SIZE.x * 0.5 + KENAR, size.x - NODE_SIZE.x * 0.5 - KENAR))
 	xs.sort()
 	var en := NODE_SIZE.x
 	for i in range(1, xs.size()):

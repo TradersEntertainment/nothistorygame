@@ -243,7 +243,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 				ek = 0.8
 				if ist.contains("Konuş"):
 					ayni[ist] = int(ayni.get(ist, 0)) + 1
-				await bas("interact")
+				await bas("tespit" if ist.contains("Tespit") and InputMap.has_action("tespit") else "interact")
 			await get_tree().process_frame
 			continue
 		var h: Variant = hud.marker.target_position() if hud.marker else null

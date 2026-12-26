@@ -19,6 +19,8 @@ const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const YururSoz := preload("res://scripts/level/yurur_soz.gd")
 const RaporYaz := preload("res://scripts/level/rapor_yaz.gd")
+const SonRapor := preload("res://scripts/level/son_rapor.gd")
+const VakaDosya := preload("res://scripts/level/vaka_dosya.gd")
 var bureau: Bureau
 var player: Player
 var hud: Hud
@@ -26,6 +28,9 @@ var _outcome := ""
 var _sicil_31 := ""          # Nihat'ın raporundaki Cuma satırı (31O.1 / 31O.2), söylendiyse
 var _sicil_tier := ""         # Siege.sicil_tier(): good / mid / bad ("" kuşatma oynanmadıysa)
 var tolga_npc: Person
+var _rapor: SonRapor           # daktiloda duran, yazılan, mühürlenen, Saniye'nin okuduğu tek kâğıt
+var _foto: Texture2D           # vaka dosyasındaki Tolga
+var _ek: Array[String] = []    # Nihat'ın "yazıyorum" dediği cümleler: rapora da yazılır
 
 
 func _ready() -> void:
@@ -90,6 +95,10 @@ func _run() -> void:
 	var model: bool = GameState.flags.get("nihat_dismissed", false)
 	await hud.card([[tr("UI_CH14_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH14_SUB_NEW" if model else "UI_CH14_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
+	SonRapor.eski_sayfayi_cikar(bureau)
+	_rapor = SonRapor.new()
+	_rapor.kur(bureau)
+	_foto = await VakaDosya.vesikalik(hud)
 	if not GameState.autotest and GameState.shots_dir == "":      # imleç ekranda duruyor, fareyle bakılamıyordu
 		preload("res://scripts/autoload/fare.gd").kilitle()
 	await hud.fade_to(0.0, 1.0)
@@ -111,21 +120,25 @@ func _run() -> void:
 
 ## N3: Yeni model Nihat. Rapor kendiliğinden yazılır; eskisinin masada bir notu vardır.
 func _new_model() -> void:
+	# Eskisinin notu baştan masada, koltuğun önünde (Saniye "bir not var" dedikten sonra yoktan beliriyordu)
+	var np := Vector3(0.74, 0.828, 4.64)
+	_not = Node3D.new()
+	_not.position = np
+	bureau.add_child(_not)
+	if Mutfak.esya(_not, "esya/el/esya_not_yapragi", Vector3.ZERO, Vector3(0.12, 0.004, 0.16), 98.0, {"e": Mutfak.YATIK}) == null:
+		Props.box(_not, Vector3(0.16, 0.004, 0.12), Vector3.ZERO, Color("f4eed8"), Vector3(0, 8, 0))
+	Props.label(_not, "Kırmızımsı.", Vector3(0, 0.004, 0), 20, Color("8a2020"), Vector3(-90, 8, 0), 0.14)
 	_oda_isleri(true)
 	await _mufide_at_door()
 	await hud.say_chain([["SPK_MUFIDE", "D14_M_NEW_1"]])
-	# Eskisinin notu: masada, daktilonun yanında tek kâğıt
-	var np := Vector3(-0.35, 0.83, 4.15)
-	if Mutfak.esya(bureau, "esya/el/esya_not_yapragi", np, Vector3(0.12, 0.004, 0.16), 98.0, {"e": Mutfak.YATIK}) == null:
-		Props.box(bureau, Vector3(0.16, 0.004, 0.12), np, Color("f4eed8"), Vector3(0, 8, 0))
-	Props.label(bureau, "Kırmızımsı.", np + Vector3(0, 0.004, 0), 20, Color("8a2020"), Vector3(-90, 188, 0), 0.14)
 	await _oturmayi_bekle()
 	player.face(np)
 	_note_in_hand()
 	await _n("D14_NN_2")
 	await _say("SPK_MUFIDE", "D14_M_NEW_3")
 	await _n("D14_NN_4")
-	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), tr("UI_CH14_R_FIXED"), false)
+	await _yazdir(tr("UI_CH14_R_FIXED"), false)
+	await _turn_to(np)
 	# "(Notu çöpe atmaz...)": sahne notu Nihat'ın balonunda mırıltıyla okunuyordu; sessiz bir ara yazı
 	await hud.card([[tr("D14_NN_5"), 22, Color(1, 1, 1, 0.8)]], 2.4)
 	hud.clear_card()
@@ -165,9 +178,13 @@ func _waiting_room() -> void:
 		while player.global_position.distance_to(tolga_npc.global_position) > 2.8:
 			await get_tree().process_frame
 		hud.set_objective("")
-	await YururSoz.oyna(hud, player, [["SPK_TOLGA", "D14_T_W1"], ["SPK_NIHAT", "D14_N_W2"],
+	var satir: Array = [["SPK_TOLGA", "D14_T_W1"], ["SPK_NIHAT", "D14_N_W2"],
 		["SPK_TOLGA", "D14_T_W3" if GameState.flags.get("sinerji", false) else "D14_T_W3_NOSINERJI"],      # tavuk yalnız Sinerji yolunda
-		["SPK_NIHAT", "D14_N_W4"]], tolga_npc, 6.0)
+		["SPK_NIHAT", "D14_N_W4"]]
+	# 1444 dipnotu "sizinki", "kurdurmuşsunuz" diye Tolga'ya söylenir: odada Saniye'ye değil, burada yüzüne
+	if Siege.sicil_tier() != "" and _edirne_tolgaya():
+		satir.append(["SPK_NIHAT", "D14_N_SICIL_EDIRNE_" + _edirne()])
+	await YururSoz.oyna(hud, player, satir, tolga_npc, 6.0)
 	player.frozen = true
 	player.velocity = Vector3.ZERO
 	await hud.fade_to(1.0, 0.5)
@@ -178,9 +195,11 @@ func _waiting_room() -> void:
 	await hud.fade_to(0.0, 0.5)
 
 
-## Masanın arkası: sandalye (0, 0.48, 5.2), daktilo masanın sağında (0.45, 0.82, 4.25), tuşları sandalyeye dönük.
-const CHAIR := Vector3(0.02, 0.05, 5.22)
-const DAKTILO := Vector3(0.45, 1.12, 4.25)      # kâğıdın üst ucu: rapor yazısı üstte, daktilo altında kalır
+## Masanın arkası: odanın döner koltuğu (ortası 1.0, 5.35; eskiden 1 m yanındaki boş yere oturuluyordu), daktilo (0.45, 0.82,
+## 4.25), tuşları koltuğa dönük.
+const CHAIR := Vector3(0.97, 0.05, 5.30)
+const EGIL := Vector3(0.70, 0.05, 4.95)         # yazarken daktiloya eğilir: kâğıttaki satırlar okunur
+const DAKTILO := Vector3(0.45, 1.15, 4.12)      # kâğıdın üst ucu: rapor yazısı üstte, daktilo altında kalır
 const BEHIND_DESK := Vector3(1.5, 0.05, 5.2)
 
 
@@ -215,7 +234,7 @@ func _sit_at_desk() -> void:
 	player.velocity = Vector3.ZERO
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", CHAIR, 0.05 if GameState.autotest else 0.7)
-	player.face(Vector3(0.45, 1.0, 4.25))
+	player.face(DAKTILO)
 	await tw.finished
 	player.sit_view(true)
 	Audio.sfx("wood_creak", -12.0, 1.2)          # sandalye
@@ -226,31 +245,34 @@ func _sit_at_desk() -> void:
 
 ## Pnömatik boru: kapsül tavandan masanın köşesine iner, içinden dosya çıkar (boru bölüm boyunca işlevsizdi).
 func _tube_delivery() -> void:
+	_sicil_dosya = VakaDosya.sicil_kur(bureau, SICIL)
+	_sicil_dosya.visible = false
 	while _oturuyor:
 		await get_tree().process_frame
 	if player.frozen:
 		await _turn_to(Vector3(bureau.capsule.global_position.x, 1.3, bureau.capsule.global_position.z))      # masada otururken kapsüle döner
-	await _kapsul_in()
+	await _kapsul_in(_sicil_dosya)
 	# Dosyayı oyuncu açar: ayaktaysa masaya yürür, oturuyorsa önündedir
 	if _oturdu:
-		player.face(bureau.file_node.global_position + Vector3(0, 0.1, 0))
+		player.face(_sicil_dosya.global_position + Vector3(0, 0.1, 0))
 		await _press_e("UI_PROMPT3_FILE")
 	elif not GameState.autotest:
 		if not _vaka:      # kolu çekmeden gelen kapsül iki dosyayı birden getirir
 			_vaka = true
 			bureau._handlers.erase(BORU)
+			bureau.file_node.visible = true
+			bureau.dosya_katman(2)
 		_dosya_bekler = true
-		bureau.dosya_katman(2)
 		_hedef()
 		while _dosya_bekler:
 			await get_tree().process_frame
-		bureau.dosya_katman(0)
 		_hedef()
 	player.hand_gesture("reach")
 
 
 ## Eskisinin notu elde: "Kırmızımsı." okunur boyda (masada uzaktan okunmuyordu).
 func _note_in_hand() -> void:
+	_not.visible = false      # masadaki kopyası da duruyordu: aynı anda iki not
 	var n := Node3D.new()
 	Props.box(n, Vector3(0.16, 0.12, 0.003), Vector3.ZERO, Color("f4eed8"))
 	EsyaModel.k38_el(n, "not_kagidi")
@@ -260,6 +282,7 @@ func _note_in_hand() -> void:
 	n.position = Vector3(0.0, -0.06, -0.28)
 	Audio.sfx("paper_tear", -16.0, 1.6)
 	get_tree().create_timer(0.05 if (GameState.autotest and not GameState.pace) else 3.2, false).timeout.connect(func():
+		_not.visible = true
 		if is_instance_valid(n):
 			n.queue_free())
 
@@ -367,22 +390,18 @@ func _desk() -> void:
 		player.frozen = false
 		_t3_bekler = false
 		_hedef()
+		_ek.append("UI_CH14_EK_T3")
 		await hud.say_chain([["SPK_MUFIDE", "D14_M_T3"], ["SPK_NIHAT", "D14_N_T3"]])
+	# Form Z-1 masanın üstünde, tam karşıda: Saniye susunca bakış bir kez ona döner, söz o an gelir; yürümek serbest. Eskiden
+	# masanın arkasına geçilince, dibinden ve yandan görünürken söyleniyordu
+	if not _oturuyor and not _oturdu:
+		_donuyor = true
+		await Stage.oyuncu_don(player, Vector3(0, 1.95, 5.8), 0.7)
+		_donuyor = false
 	_saniye_bitti = true
 	_hedef()
-	# Masanın arkasına geçince karşısındaki duvarda Form Z-1 asılı: söz orada; önden oturan sandalyesinde döner
-	if GameState.autotest:
-		await _walk_to_chair()
-		await _turn_to(Vector3(0, 1.95, 5.8))
-		await hud.say_chain([["SPK_NIHAT", _z1_key()]])
-		await _sit_at_desk()
-	else:
-		while not _oturdu and (_oturuyor or player.global_position.z < 4.5):
-			await get_tree().process_frame
-		if _oturdu:
-			await _turn_to(Vector3(0, 1.95, 5.8))
-		await hud.say_chain([["SPK_NIHAT", _z1_key()]])
-		await _oturmayi_bekle()
+	await hud.say_chain([["SPK_NIHAT", _z1_key()]])
+	await _oturmayi_bekle()
 	await _turn_to(DAKTILO)
 	# Açık raporlar
 	var keys: Array = ["UI_CH14_R_FIXED_OPT"]
@@ -408,7 +427,8 @@ func _desk() -> void:
 	Audio.sfx("typewriter_bell", -14.0)
 	var av: String = {"recruit_bad": "recruit"}.get(GameState.autotest_variant, GameState.autotest_variant)
 	var want := av if av in ids else "fixed"
-	var c := await hud.choose(keys, 0.0, ids.find(want))
+	# Tek rapor açıksa seçim kutusu çıkmaz ("ne yazacağımı bilmiyorum"un ardından tek seçenekli soru geliyordu)
+	var c := await hud.choose(keys, 0.0, ids.find(want)) if ids.size() > 1 else 0
 	var pick: String = ids[maxi(c, 0)]
 	var text_key: String = {"fixed": "UI_CH14_R_FIXED", "forge": "UI_CH14_R_FORGE", "recruit": "UI_CH14_R_RECRUIT", "resign": "UI_CH14_R_RESIGN"}[pick]
 	# Öneri raporu sicile göre: temiz sicil övgüyle, lekeli sicil çekinceyle
@@ -419,28 +439,33 @@ func _desk() -> void:
 		text_key = "UI_CH14_R_RECRUIT_10A"
 	if text_key == "UI_CH14_R_FORGE" and not "chickpeas" in GameState.bag:
 		text_key = "UI_CH14_R_FORGE_NOLEB"
-	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), tr(text_key))     # raporu oyuncu yazar (v0.99.95; kendiliğinden diziliyordu)
+	var metin := tr(text_key)
+	# "Yazıyorum: ..." ve "Rapora dipnot düşerim" dediyse o cümle rapordadır (tahrifatta ve istifada çelişir)
+	if pick in ["fixed", "recruit"]:
+		for e in _ek:
+			metin += " " + tr(e)
+	await _yazdir(metin)     # raporu oyuncu yazar (v0.99.95; kendiliğinden diziliyordu)
 	hud.set_objective("")
+	_rapor.imza(pick == "forge")
+	player.hand_gesture("reach")
+	await _rapor.masaya(GameState.autotest and not GameState.pace)
 	if pick != "resign":
-		# Mühür: raporun altına, bir kez, sert. Oyuncu basar. Rapor daktilodan çıkıp sümenin üstüne konur (mühür boş sümene
-		# basılıyor, yazısı 13 mm havada duruyordu)
-		var sp := Vector3(-0.10, 0.824, 4.08)
-		player.hand_gesture("reach")
-		Audio.sfx("paper_tear", -14.0, 1.3)
-		if Mutfak.esya(bureau, "esya/el/esya_not_yapragi", sp, Vector3(0.21, 0.004, 0.3), 78.0, {"e": Mutfak.YATIK}) == null:
-			Props.box(bureau, Vector3(0.3, 0.004, 0.21), sp, Color("f4eed8"), Vector3(0, -12, 0))
-		await _turn_to(sp + Vector3(0, 0.05, 0))
+		# Mühür: raporun altına, bir kez, sert. Oyuncu basar; damga rapora gidip vurur, yazı vuruşta çıkar
+		await _turn_to(_rapor.global_position)
 		await _press_e("UI_PROMPT14_STAMP")
 		player.hand_gesture("reach")
-		Audio.sfx("stamp", -4.0)
-		Props.label(bureau, "1453-T", sp + Vector3(0, 0.0055, 0), 34, Color("c8262f"), Vector3(-90, 180 - 12, 0), 0.22)
-		if not GameState.autotest:
-			await get_tree().create_timer(0.8, false).timeout
-	# Müfide raporu masada okur: kapıdan masaya gelir (hüküm kapı eşiğinden veriliyordu; sahneleme raporu SAYDIST)
-	# Masanın önüne (masa z 3.8-4.8; Tolga arkasında oturuyor): Tolga'ya doğru yürüyünce masanın içinde duruyordu (VISAUDIT insolid)
-	await Stage.approach(bureau.mufide, bureau.mufide.get_parent().to_global(Vector3(0.1, 0, 3.3)), 0.0, 1.3)
+		await _muhurle()
+	# Saniye raporu eline alıp okur, sonra hüküm verir (okumadan, elleri boş konuşuyordu). Masanın önünde, koltuğun tam
+	# karşısında durur (masa z 3.8-4.8)
+	await Stage.approach(bureau.mufide, bureau.mufide.get_parent().to_global(Vector3(0.95, 0, 3.4)), 0.0, 1.3)
 	bureau.mufide.face_toward(player.global_position)
-	player.face(bureau.mufide.global_position + Vector3(0, 1.5, 0))
+	await _turn_to(bureau.mufide.global_position + Vector3(0, 1.4, 0))
+	if pick != "resign":
+		_rapor.get_parent().remove_child(_rapor)
+		_rapor.transform = Transform3D.IDENTITY
+		await Handover.pass_to(self, player, bureau.mufide, _rapor, true)
+		if not GameState.autotest:
+			await get_tree().create_timer(1.4, false).timeout
 	match pick:
 		"fixed":
 			await _say("SPK_MUFIDE", "D14_M_FIXED")
@@ -448,20 +473,23 @@ func _desk() -> void:
 			GameState.flags["nihat_fate"] = "N1"
 			GameState.flags["world_fixed"] = true
 			_outcome = "14.1"
+			await _vaka_kapandi()
 		"forge":
 			await _say("SPK_MUFIDE", "D14_M_FORGE")
 			await _n("D14_N_FORGE")
 			GameState.flags["nihat_fate"] = "N2"
 			_outcome = "14.2"
+			await _vaka_yok()
 		"recruit":
 			await _say("SPK_MUFIDE", "D14_M_RECRUIT")
 			await _n("D14_N_RECRUIT" if GameState.flags.get("tolga_arrested", false) else "D14_N_RECRUIT_10A")
 			GameState.flags["nihat_fate"] = "N1"
 			GameState.flags["tolga_fate"] = "T4"
 			_outcome = "14.3"
+			await _aday()
 		"resign":
 			# Rozet masaya: pirinç, altı köşe
-			var bp := Vector3(-0.2, 0.83, 4.0)
+			var bp := Vector3(0.74, 0.826, 4.63)      # koltuğun önünde, raporun yanında
 			await _press_e("UI_PROMPT14_BADGE")
 			player.hand_gesture("reach")
 			Props.cyl(bureau, 0.05, 0.012, bp, Color("c49a45"), Vector3.ZERO, 6)
@@ -469,11 +497,13 @@ func _desk() -> void:
 			Audio.sfx("kick_metal", -16.0, 1.8)          # rozet masaya bırakılır
 			player.face(bp + Vector3(0, 0.3, 0.2))
 			await _n("D14_N_RESIGN_1")
-			player.face(bureau.mufide.global_position + Vector3(0, 1.5, 0))
+			await _kalk()
 			await _say("SPK_MUFIDE", "D14_M_RESIGN")
+			_sapka_elde()
 			await _n("D14_N_RESIGN_2")
 			GameState.flags["nihat_fate"] = "N4"
 			_outcome = "14.4"
+			await _cik()
 
 
 ## Son söz öncesi oda Nihat'ın: konuşma akarken gezer, işini yapar (açılış 99 sn donuk dinleniyordu). Sıra: borudan vaka dosyası
@@ -481,9 +511,14 @@ func _desk() -> void:
 const ODA := Rect2(-9.0, 1.15, 18.0, 12.0)
 const SALON := Rect2(-1.9, -51.5, 3.1, 10.5)
 const BORU := "bur_tube"
+const SICIL := "c14:sicil"
+var _vaka_acildi := false      # vaka dosyasına bakıldı (bakmadan da oturulur)
+var _sicil_dosya: Node3D       # ikinci kapsülden düşen sicil dosyası
+var _not: Node3D               # yeni model yolunda eskisinin notu
+var _donuyor := false          # bakış Form Z-1'e dönüyor: o sırada oturulmaz
 var _sinir := Rect2()
 var _vaka := false             # vaka dosyası masada
-var _dosya_bekler := false     # borudan düşen dosya masada, açılmadı
+var _dosya_bekler := false     # tanığın sicil dosyası masada, açılmadı
 var _t3_bekler := false        # Saniye'nin elindeki ikinci dosya (T3) alınmadı: oturulmaz
 var _oturuyor := false
 var _oturdu := false
@@ -526,15 +561,17 @@ func _hedef() -> void:
 	if _oturuyor or _oturdu:
 		hud.set_objective("")
 	elif _dosya_bekler:
-		hud.set_objective(tr("UI_OBJ14_FILE"), bureau.file_node, 0.3)
+		hud.set_objective(tr("UI_OBJ14_FILE"), _sicil_dosya, 0.3)
 	elif not _vaka:
 		hud.set_objective(tr("UI_OBJ14_TUBE"), hud.spot(BORU), 0.3)
+	elif not _vaka_acildi and not _saniye_bitti:
+		hud.set_objective(tr("UI_OBJ14_OPEN"), bureau.file_node, 0.3)
 	elif _t3_bekler:
 		hud.set_objective(tr("UI_OBJ14_T3"), bureau.mufide, 0.9)
 	elif not _saniye_bitti:
 		hud.set_objective("")
 	else:
-		hud.set_objective(tr("UI_OBJ14_CHAIR"), _sandalye, 0.9)
+		hud.set_objective(tr("UI_OBJ14_CHAIR" if _not == null else "UI_OBJ14_NOTE"), _sandalye, 0.9)
 	_odak(player.focus_id)
 
 
@@ -543,14 +580,16 @@ var _saniye_bitti := false
 
 
 func _otur_olur() -> bool:
-	return _vaka and _saniye_bitti and not _dosya_bekler and not _t3_bekler and not _oturuyor and not _oturdu
+	return _vaka and _saniye_bitti and not _dosya_bekler and not _t3_bekler and not _oturuyor and not _oturdu and not _donuyor
 
 
 func _odak(id: String) -> void:
 	if id == "c14:sandalye" and _otur_olur():
 		hud.set_prompt(tr("UI_PROMPT31O_SIT"))
-	elif id == "file" and _dosya_bekler:
-		hud.set_prompt(tr("UI_PROMPT3_FILE"))
+	elif id == SICIL and _dosya_bekler:
+		hud.set_prompt(tr("UI_PROMPT14_OPEN"))
+	elif id == "file" and _vaka and not is_instance_valid(player._prop_item):
+		hud.set_prompt(tr("UI_PROMPT14_OPEN"))
 	else:
 		hud.set_prompt(bureau.prompt_for(id))
 
@@ -560,8 +599,12 @@ func _bas(id: String) -> void:
 		return
 	if id == "c14:sandalye" and _otur_olur():
 		_otur()
-	elif id == "file" and _dosya_bekler:
+	elif id == SICIL and _dosya_bekler:
 		_dosya_bekler = false
+	elif id == "file" and _vaka and not is_instance_valid(player._prop_item):
+		_vaka_acildi = true
+		VakaDosya.goster(player, _foto)
+		_hedef()
 
 
 ## Kol çekilir, kapsül iner, 1453-T dosyası masaya düşer (rapor onun önünde yazılır)
@@ -576,7 +619,9 @@ func _kol_cek() -> void:
 		var tw := create_tween()
 		tw.tween_property(kol, "rotation_degrees:x", -50.0, 0.2)
 		tw.tween_property(kol, "rotation_degrees:x", 0.0, 0.35).set_trans(Tween.TRANS_BACK)
-	await _kapsul_in()
+	await _kapsul_in(bureau.file_node)
+	if not _vaka:
+		bureau.dosya_katman(2)
 	_vaka = true
 	_hedef()
 
@@ -584,7 +629,8 @@ func _kol_cek() -> void:
 var _boru_dolu := false
 
 
-func _kapsul_in() -> void:
+## dosya: kapsülden çıkıp masaya düşen
+func _kapsul_in(dosya: Node3D = null) -> void:
 	var c := bureau.capsule
 	if c == null:
 		return
@@ -603,8 +649,156 @@ func _kapsul_in() -> void:
 	c.visible = false
 	c.position = top
 	_boru_dolu = false
-	bureau.file_node.visible = true
+	(dosya if dosya != null else bureau.file_node).visible = true
 	Audio.sfx("paper_tear", -16.0, 1.4)
+
+
+## Rapor daktiloda yazılır: Nihat eğilir, harfler ekrandaki yazıyla birlikte kâğıda düşer
+func _yazdir(metin: String, elle := true) -> void:
+	var yavas: bool = not GameState.autotest or GameState.pace
+	if yavas:
+		player._fov_to(0.72, 0.5)
+		var tw := create_tween().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(player, "global_position", EGIL, 0.5)
+		await tw.finished
+		await _turn_to(DAKTILO)
+	hud.dizildi.connect(_rapor.yazildi)
+	await RaporYaz.yaz(hud, tr("UI_CH14_REPORT_HEAD"), metin, elle, 0.03, 0.3)
+	hud.dizildi.disconnect(_rapor.yazildi)
+	if yavas:
+		player._fov_to(1.0, 0.5)
+		var tw2 := create_tween().set_trans(Tween.TRANS_SINE)
+		tw2.tween_property(player, "global_position", CHAIR, 0.5)
+		await tw2.finished
+
+
+## Damga yerinden kalkar, rapora vurur, yerine döner; yazı vuruş anında çıkar ve kâğıtla gider
+func _muhurle() -> void:
+	var d := bureau._of_stamp_node
+	if (GameState.autotest and not GameState.pace) or not is_instance_valid(d):
+		Audio.sfx("stamp", -4.0)
+		_rapor.muhur()
+		return
+	var yer := d.global_position
+	var vur := _rapor.muhur_yeri()
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(d, "global_position", yer + Vector3(0, 0.12, 0), 0.16)
+	tw.tween_property(d, "global_position", vur + Vector3(0, 0.13, 0), 0.28)
+	tw.tween_property(d, "global_position", vur, 0.09).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		Audio.sfx("stamp", -4.0)
+		_rapor.muhur())
+	tw.tween_interval(0.12)
+	tw.tween_property(d, "global_position", vur + Vector3(0, 0.13, 0), 0.2)
+	tw.tween_property(d, "global_position", yer, 0.3)
+	await tw.finished
+	await get_tree().create_timer(0.7, false).timeout
+
+
+# --- Raporun etkisi: hükümden sonra her sonuca bir an (hepsi aynı kadrajda bitiyor, fark yalnız şemadan okunuyordu)
+
+func _an(sn: float) -> void:
+	if not GameState.autotest:
+		await get_tree().create_timer(sn, false).timeout
+
+
+## 14.1: dosya kapanır, kapsül onu yukarı götürür
+func _vaka_kapandi() -> void:
+	bureau.file_node.visible = true
+	await _turn_to(bureau.file_node.global_position + Vector3(0, 0.08, 0))
+	Audio.sfx("stamp", -5.0)
+	Props.label(bureau.file_node, tr("UI_CH14_KAPANDI"), Vector3(0.0, 0.027, -0.03), 40, Color("a8242a"), Vector3(-90, 14, 0), 0.26)
+	await _an(1.3)
+	bureau.file_node.visible = false
+	Audio.sfx("whoosh_fly", -12.0, 1.2)
+	var c := bureau.capsule
+	if c != null and not GameState.autotest:
+		var ust := c.position
+		c.position.y = 1.0
+		c.visible = true
+		var tw := create_tween()
+		tw.tween_property(c, "position:y", ust.y, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_turn_to(Vector3(bureau.to_global(c.position).x, 1.35, bureau.to_global(c.position).z))
+		await tw.finished
+		c.visible = false
+		await _an(0.6)
+
+
+## 14.2: "Olay yaşanmamıştır": dosyanın adı silinir, geriye adsız bir dosya kalır
+func _vaka_yok() -> void:
+	bureau.file_node.visible = true
+	await _turn_to(bureau.file_node.global_position + Vector3(0, 0.08, 0))
+	await _an(0.5)
+	Audio.sfx("cloth", -12.0, 1.5)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_interval(0.05)
+	for l: Node in bureau.file_node.find_children("*", "Label3D", true, false):
+		tw.tween_property(l, "modulate:a", 0.0, 0.05 if GameState.autotest else 1.1)
+	await tw.finished
+	await _an(1.0)
+
+
+## 14.3: Saniye aday denetçi kartını masaya bırakır
+func _aday() -> void:
+	var yer := Vector3(0.92, 0.832, 4.38)
+	await _turn_to(yer)
+	bureau.mufide.emote("lean")
+	await _an(0.4)
+	Audio.sfx("paper_tear", -12.0, 1.5)
+	var k := VakaDosya.aday_karti(bureau, _foto, yer)
+	if not GameState.autotest:
+		k.position = yer + Vector3(0, 0.05, -0.45)
+		var tw := create_tween()
+		tw.tween_property(k, "position", yer, 0.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		await tw.finished
+	await _an(2.2)
+
+
+## 14.4: Nihat koltuğundan kalkar, şapkasını eline alır, takar ve kapıya yürür
+func _kalk() -> void:
+	player.sit_view(false)
+	Audio.sfx("wood_creak", -14.0, 1.1)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player, "global_position", Vector3(1.45, 0.05, 4.95), 0.05 if GameState.autotest else 0.8)
+	await tw.finished
+	await _turn_to(bureau.mufide.global_position + Vector3(0, 1.45, 0))
+
+
+func _sapka_elde() -> void:
+	if GameState.autotest:
+		return
+	var s := Node3D.new()
+	if Esya.acik():
+		Esya.fotr(s)
+	else:
+		Props.cyl(s, 0.2, 0.02, Vector3(0, 0.01, 0), Color("4a4038"), Vector3.ZERO, 10)
+		Props.cyl(s, 0.12, 0.12, Vector3(0, 0.08, 0), Color("4a4038"), Vector3.ZERO, 8, 0.1)
+	player.hold_model(s)
+	s.position = Vector3(0.10, -0.60, -0.62)
+	s.rotation_degrees = Vector3(12, 0, 0)
+	Audio.sfx("cloth", -12.0, 1.2)
+	create_tween().tween_property(s, "position", Vector3(0.10, -0.27, -0.62), 0.4).set_trans(Tween.TRANS_SINE)
+
+
+func _cik() -> void:
+	if GameState.autotest:
+		return
+	var s := player._prop_item
+	if is_instance_valid(s):
+		var tw := create_tween()
+		tw.tween_property(s, "position", Vector3(0.0, 0.34, -0.30), 0.35).set_trans(Tween.TRANS_SINE)
+		await tw.finished
+		player._prop_item = null
+		s.queue_free()
+	hud.set_fez(true)      # Nihat'ta bu katman fötrün kenarıdır
+	for p: Vector3 in [Vector3(1.7, 0.05, 3.2), Vector3(0.5, 0.05, 1.3)]:
+		await _turn_to(p + Vector3(0, 1.5, 0))
+		var sn := player.global_position.distance_to(p) / 1.7
+		for k in int(sn / 0.42):
+			get_tree().create_timer(k * 0.42, false).timeout.connect(Audio.sfx.bind("footstep_wood_%d" % (k % 4 + 1), -12.0))
+		var yur := create_tween()
+		yur.tween_property(player, "global_position", p, sn)
+		await yur.finished
 
 
 func _otur() -> void:
@@ -665,8 +859,10 @@ func _sicil() -> void:
 	player.frozen = true
 	hud.set_objective("")
 	await hud.fade_to(0.72, 0.3)      # oda kararır: yazı lambanın üstünde okunmuyordu
+	if not GameState.autotest:
+		VakaDosya.fotograflar.call_deferred(hud)      # kart kurulduktan sonra: dosyadaki son üç kare sayıların üstünde
 	await hud.card([[tr("UI_CH14_SICIL_HEAD"), 24, Color("f2e6c9")],
-		[tr("UI_CH14_SICIL") % [int(s["good"]), int(s["bad"])], 30, Color("ffd070")]], 2.6)
+		[tr("UI_CH14_SICIL") % [int(s["good"]), int(s["bad"])], 30, Color("ffd070")]], 3.2)
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.3)
 	player.frozen = not gezer
@@ -677,15 +873,30 @@ func _sicil() -> void:
 	match Siege.outcome(31):
 		"31O.1":
 			_sicil_31 = "31O.1"
+			_ek.append("UI_CH14_EK_31O1")
 			satir.append(["SPK_NIHAT", "D14_N_SICIL_31O_1"])
 		"31O.2":
 			_sicil_31 = "31O.2"
+			_ek.append("UI_CH14_EK_31O2")
 			satir.append(["SPK_NIHAT", "D14_N_SICIL_31O_2"])
 	# Ara bölüm (Edirne, 1444): kalibrasyon atlamasının dipnotu
-	var vl := str(GameState.flags.get("edirne_vlad", ""))
-	if vl != "":
-		satir.append(["SPK_NIHAT", "D14_N_SICIL_EDIRNE_" + vl.to_upper()])
+	var dipnot := [["SPK_NIHAT", "D14_N_SICIL_EDIRNE_" + _edirne()]]
+	if _edirne() != "" and not _edirne_tolgaya():
+		satir.append(dipnot[0])
 	await hud.say_chain(satir)
+	# Tolga'ya söylenen dipnot: tutukluysa Bekleme Salonu'nda yüzüne söylendi; değilse dosyadaki fotoğrafına bakarken
+	if _edirne_tolgaya() and not GameState.flags.get("tolga_arrested", false):
+		VakaDosya.goster(player, _foto, 5.0)
+		await hud.say_chain(dipnot)
+
+
+func _edirne() -> String:
+	return str(GameState.flags.get("edirne_vlad", "")).to_upper()
+
+
+## LEGEND dışındaki dipnotlar Tolga'ya seslenir ("sizinki", "kurdurmuşsunuz", "benzemişsiniz")
+func _edirne_tolgaya() -> bool:
+	return _edirne() in ["KEBAB", "POLICY", "NONE"]
 
 
 func _end_chapter() -> void:

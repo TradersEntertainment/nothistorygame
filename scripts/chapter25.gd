@@ -42,6 +42,10 @@ var caught := 0
 ## Sultan'ın tezkiresi (Bölüm 12) ilk yakalanışta gösterildi: nöbetçi tuğrayı görür, yamağı mutfağa göndermez
 var tez_shown := false
 var _cool := 0.0
+var _yakalaniyor := false            # nöbetçi kolundan tuttu: o sürerken ne yeniden görülür ne meclis ilerler
+var _yakalayan: Node3D               # yakalayan nöbetçi: halkadaki yerini sahne yazar (varınca geri sıçrıyordu)
+var _goturuluyor := false
+var _teslim_t := 0.0                 # tepsi içeri verilene dek kapının önündeki yamak yakalanmaz
 var _heard_all := false
 var candle_lit := false
 ## Bölüm 24'te selde saçaktan çekilen çocuk (Venedikli Marco) annesini bulmuş: mumluğun yanında Tolga'yı bekler
@@ -54,6 +58,7 @@ var _t := 0.0
 ## Bizans tarafı: ilk yarı ordugâhta değil, kara surlarında (27 Mayıs gecesi ordugâhın ışıkları surdan görülür)
 var byz := false
 var walls: LandWalls
+var _surdaki: Node3D                 # surda konuşan nöbetçi
 var _night: Node3D
 ## Bizans yarısının sur gecesi (dış sur yolunda yürü-konuş): bölüm bağdaştırıcısı. Eski: LandWalls sabitleri; yeni: İstanbul
 ## kara suru, Mesoteikhion kesimi (SurSetSahne; docs/SUR_SOZLESME.md). Ayin (ByzCity) ve Osmanlı yarısı (CampDay) surdan
@@ -63,6 +68,7 @@ var sur: SurSet
 const ESKI_SUR := false
 const Mutfak = preload("res://scripts/level/mutfak.gd")
 const YOL := preload("res://scripts/acikdunya/yol.gd")
+const TALIM := preload("res://scripts/npc/archer_loop.gd")
 ## Oyuncunun ve yanındaki nöbetçinin sur yolundaki x'i (gediğin solu; yeni sette gedik boşluğu 4,5 m, yol 1,7 m eninde)
 const YOL_OYUNCU_X := -9.2
 const YOL_NOBETCI_X := -7.4
@@ -150,12 +156,31 @@ func _build_camp() -> void:
 	# Ordugâhın kendi Kadri'si aynı yerde duruyordu: iki Kadri iç içe. Bölümün Kadri'si konuşur, öbürü gizlenir
 	if day and is_instance_valid(day.kadri):
 		day.kadri.visible = false
+	if is_instance_valid(day.ring_node):
+		day.ring_node.queue_free()        # 23 Nisan'ın kayıp yüzüğü 27 Mayıs gecesi pazarda parlıyordu
+	_yan_isler(false)
+	for c in day.get_children():          # gece karanlıkta hedefe ok atan talimci yok (sifirla() geri getirir)
+		if c is Person and c.get_children().any(func(x: Node) -> bool: return x.get_script() == TALIM):
+			(c as Person).visible = false
+			c.process_mode = Node.PROCESS_MODE_DISABLED
 	kadri.look_target = player
 	# Nöbetçiler: ikisi otağın çevresinde döner, biri kapıda durur
 	for i in 2:
 		var g := Soldier.new(Color("2f5fa8"), "stand", "bork")
 		g.set_meta("spk", "SPK_SOLDIER")          # yakalayan nöbetçi konuşur (kameraya en yakın)
 		add_child(g)
+		# Meşalesinin ışığı gözünün eriştiği yer kadardır: ışık sana değiyorsa görülürsün (görüş kuralı görünmüyordu)
+		g.equip("torch")
+		var uc := g.find_child("TorchTip", true, false) as Node3D
+		if uc:
+			Flame.tongue(uc, Vector3.ZERO, 0.15, 0.34)
+		var isik := OmniLight3D.new()
+		isik.position = Vector3(-0.3, 2.0, 0.9)
+		isik.light_color = Color("ffb060")
+		isik.light_energy = 1.7
+		isik.omni_range = 5.0
+		isik.shadow_enabled = false
+		g.add_child(isik)
 		guards.append(g)
 	door_guard = Soldier.new(Color("2f5fa8"), "stand", "bork")
 	door_guard.set_meta("spk", "SPK_SOLDIER")    # tepsiyi alan kapı nöbetçisi
@@ -173,11 +198,47 @@ func _build_camp() -> void:
 
 
 func _place_guards(delta: float) -> void:
+	var dagildi := phase in ["listened", "lights"]      # meclis bitti: devriye kapının iki yanında nöbete durur
 	for i in guards.size():
-		_guard_a[i] = fposmod(_guard_a[i] + delta * 0.16, TAU)
+		var kapi: float = [0.55, TAU - 0.35][i]
+		var durdu: bool = dagildi and absf(angle_difference(_guard_a[i], kapi)) < 0.03
+		if not durdu:
+			_guard_a[i] = fposmod(_guard_a[i] + delta * (0.24 if dagildi else 0.16), TAU)
+		if guards[i] == _yakalayan:
+			continue
 		var a: float = _guard_a[i]
-		guards[i].position = _gy(OTAG + Vector3(sin(a) * GUARD_R, 0, cos(a) * GUARD_R))
-		guards[i].rotation.y = a + PI * 0.5
+		var g := guards[i]
+		var yer := _gy(OTAG + Vector3(sin(a) * GUARD_R, 0, cos(a) * GUARD_R))
+		var yon := a if durdu else a + PI * 0.5
+		var d := yer - g.position
+		d.y = 0.0
+		if delta > 0.0 and d.length() > 0.5:      # yolundan ayrılan nöbetçi halkasına yürüyerek döner
+			yer = _gy(g.position + d.normalized() * minf(d.length(), 3.2 * delta))
+			yon = atan2(d.x, d.z)
+		g.position = yer
+		g.rotation.y = yon if delta <= 0.0 else lerp_angle(g.rotation.y, yon, minf(1.0, delta * 8.0))
+
+
+## Ordugâhın mini oyunları bölüm sürerken kapalı (elde tepsi, gece): kazan ve gülle pazarlığı bölüm bitince açılır
+func _yan_isler(on: bool) -> void:
+	if day == null:
+		return
+	for k: String in ["mg:cauldron", "mg:archery", "mg:haggle_urban"]:
+		if not (on and k == "mg:archery"):
+			day.nokta_ac(k, on)
+
+
+## Dolan iş çubuğu: tek renk, kovalamaca müziği yok (meclisi dinlemek kovalamaca parçasını açıyor, çubuk dolarken kızarıyordu)
+func _is_cubugu(yazi: String, v: float) -> void:
+	hud.set_chase(yazi, v, false, false)
+	hud._chase_bar.color = Color("7cc8ff")
+
+
+## Ayak üstü sözler sıradaki konuşmanın arkasına girer (iki zincir satır satır birbirine karışmasın)
+func _ardindan(satirlar: Array) -> void:
+	while hud.chain_busy():
+		await get_tree().process_frame
+	hud.say_chain(satirlar)
 
 
 ## Tolga dinleme yerinde mi (otağın arka yarısında, duvara yakın)?
@@ -218,13 +279,15 @@ func _run() -> void:
 	Audio.step_surface = "grass"         # ordugâh toprağı (taş adımı çalıyordu)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
-	# Açılış sözleri oyuncu serbestken söylenir (tepsi elde, hedef ekranda)
+	# Nihat'ın sözü Kadri'ye bakarken; öbürleri oyuncu serbestken söylenir (tepsi elde, hedef ekranda). Hepsi yolda söylenince
+	# zincir yürüyüşten uzun sürüyor, nöbetçinin sözü ve "arka taraf" ipucu hiç duyulmuyordu
+	await hud.say("SPK_NIHAT", "D25O_N_01")
 	_give_tray()
 	Lore.scatter(self, "25")
 	player.frozen = false
 	phase = "tray"
 	hud.set_objective(tr("UI_OBJ25_TRAY"), door_guard, 2.1)
-	var opening: Array = [["SPK_NIHAT", "D25O_N_01" if not byz else "D25_N_01"], ["SPK_KADRI", "D25_K_01"],
+	var opening: Array = [["SPK_KADRI", "D25_K_01"],
 		["SPK_TOLGA", "D25_T_01" if "chickpeas" in GameState.bag else "D25_T_01_NOLEB"], ["SPK_KADRI", "D25_K_02"]]
 	# 43O.2: Sultan iki gün önce "zincire vurun" demişti; şimdi otağa şerbet taşıyan yamak o (yalnız 32o'da anılıyordu)
 	if not byz and Siege.outcome(43) == "43O.2":
@@ -323,7 +386,8 @@ func _listen_phase() -> void:
 		acc += (GameState.voice_len(vs) if vs else 4.5) + 0.5
 	_listen_total = maxf(LISTEN_TIME, acc)
 	hud.set_objective(tr("UI_OBJ25_LISTEN"), _gy(OTAG + Vector3(0, 0, -LISTEN_R)) + Vector3(0, 1.4, 0))
-	hud.bark("SPK_TOLGA", "D25_T_LISTEN", 3.5)
+	_teslim_t = 5.5
+	_ardindan([["SPK_SOLDIER", "D25_G_TRAY"], ["SPK_TOLGA", "D25_T_LISTEN"]])
 	if GameState.autotest:
 		if GameState.autotest_variant in ["caught", "osm_caught", "osm_tez"]:
 			for i in 2:
@@ -339,7 +403,47 @@ func _listen_phase() -> void:
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
 	hud.set_prompt("")
-	player.frozen = true
+
+
+## Yakalanınca kesilen meclis satırı dönüşte baştan söylenir
+func _satir_geri() -> void:
+	if _line <= 0 or _line > _council_t.size():
+		return
+	var sonraki: float = _council_t[_line] if _line < _council_t.size() else _listen_total
+	if _listen < sonraki - 0.5:
+		_line -= 1
+		_listen = _council_t[_line]
+
+
+## Nöbetçi yamağı kolundan tutar, otağın çevresinden öne doğru yürütüp mutfağın yönünü gösterir (ekran kararıp oyuncu ışınlanıyordu)
+func _kolundan_gotur(gd: Node3D) -> void:
+	var p := player.global_position - OTAG
+	var a := atan2(p.x, p.z)                    # 0: kapının önü, ±PI: dinleme yeri
+	var son := move_toward(a, 0.0, 1.15)
+	_goturuluyor = true
+	_yaninda(gd)
+	for k in 3:
+		var q := lerpf(a, son, (k + 1) / 3.0)
+		await Stage.walk_player(player, _gy(OTAG + Vector3(sin(q) * 13.0, 0, cos(q) * 13.0)), 0.0, Vector3.INF, 4.0)
+	_goturuluyor = false
+	player.face(_gy(CampDay.KITCHEN_SPAWN) + Vector3(0, 1.6, 0))
+	if is_instance_valid(gd) and "rig" in gd and gd.rig:
+		gd.face_toward(_gy(CampDay.KITCHEN_SPAWN))
+		gd.rig.emote("point")
+	await get_tree().create_timer(0.7, false).timeout
+
+
+func _yaninda(gd: Node3D) -> void:
+	while _goturuluyor and is_instance_valid(gd):
+		var dt := get_process_delta_time()
+		var b := player.global_transform.basis
+		var h := player.global_position + b.x * 0.8 - b.z * 0.25
+		var d := h - gd.global_position
+		d.y = 0.0
+		if not get_tree().paused:
+			gd.global_position = _gy(gd.global_position + d.normalized() * minf(d.length(), 5.0 * dt))
+			gd.rotation.y = lerp_angle(gd.rotation.y, atan2(-b.z.x, -b.z.z), minf(1.0, dt * 8.0))
+		await get_tree().process_frame
 
 
 func _caught_once() -> void:
@@ -355,69 +459,121 @@ func _caught_once() -> void:
 				gd.face_toward(player.global_position)
 				if gd.rig:
 					gd.rig.emote("bow")
+				_yakalayan = gd      # eğilirken halkada kaymaz
+				get_tree().create_timer(2.8, false).timeout.connect(func() -> void:
+					if _yakalayan == gd and not _yakalaniyor:
+						_yakalayan = null)
 				break
-		hud.bark("SPK_SOLDIER", "D25_G_TEZKIRE", 4.0)
+		_satir_geri()
+		hud.bark("SPK_SOLDIER", "D25_G_TEZKIRE", 4.0, true)
 		GameState.pocket_use("tezkire", "tezkire_25")
 		return
 	caught += 1
 	_cool = 2.0
+	_yakalaniyor = true
+	player.frozen = true
+	hud.set_prompt("")
+	_satir_geri()
 	Audio.sfx("crowd_gasp", -8.0, 1.2)
-	hud.bark("SPK_SOLDIER", "D25_G_CAUGHT_%d" % mini(caught, 2), 3.0)
+	hud.bark("SPK_SOLDIER", "D25_G_CAUGHT_%d" % mini(caught, 2), 3.0, true)
 	# Yakalayan nöbetçi yanına gelir, kolundan tutup mutfağı gösterir (4 m öteden bağırıyordu); karartmada yerine döner
 	var gd: Node3D = null
 	for g in guards:
 		if g.global_position.distance_to(player.global_position) < 5.0 and (gd == null or
 				g.global_position.distance_to(player.global_position) < gd.global_position.distance_to(player.global_position)):
 			gd = g
-	var post := Transform3D()
+	_yakalayan = gd
 	if gd:
-		post = gd.global_transform
 		player.face(gd.global_position + Vector3(0, 1.6, 0))
-		await Stage.approach(gd, player.global_position, 1.2, 2.4)
+		await Stage.approach(gd, player.global_position, 1.0, 2.4)
 		await Stage.reach(gd, Stage.player_arm(player), 0.5)
-	# Karartmayla gönderilir (ışınlanma kesik görünmesin); bakışı mutfağın yönüne döner ("mutfağa geri")
-	await hud.fade_to(1.0, 0.4)
-	if gd:
-		gd.global_transform = post
-	player.global_position = _gy(OTAG + Vector3(0, 0, 16.0)) + Vector3(0, 0.05, 0)
-	player.face(_gy(CampDay.KITCHEN_SPAWN) + Vector3(0, 1.6, 0))
-	await hud.fade_to(0.0, 0.6)
+	if gd and not Stage.fast():
+		await _kolundan_gotur(gd)
+	else:
+		player.global_position = _gy(OTAG + Vector3(0, 0, 16.0)) + Vector3(0, 0.05, 0)
+		player.face(_gy(CampDay.KITCHEN_SPAWN) + Vector3(0, 1.6, 0))
+		await get_tree().create_timer(0.4, false).timeout
+	_yakalayan = null
+	_cool = 2.0
+	_yakalaniyor = false
+	player.frozen = false
 	if caught >= 2:
-		phase = "listened"
+		if phase == "listen":
+			phase = "listened"
 	else:
 		# İkinci yakalanış dinlemeyi bitirir: sınır söylenir (gizliydi)
 		hud.set_objective(tr("UI_OBJ25_LISTEN2"), _gy(OTAG + Vector3(0, 0, -LISTEN_R)) + Vector3(0, 1.4, 0))
 
 
+## Meclis dağılır: iki paşa otağdan çıkar, fenerlerin altından ordugâha yürür (dinlenen kişiler hiç görünmüyordu)
+func _pasalar_cikar() -> void:
+	for k in 2:
+		var spk: String = ["SPK_HALIL", "SPK_ZAGANOS"][k]
+		if not PortraitLooks.LOOKS.has(spk):
+			continue
+		var pa := Person.new(PortraitLooks.LOOKS[spk])
+		pa.set_meta("spk", spk)
+		pa.set_meta("no_talk", true)
+		pa.set_meta("no_chat", true)
+		pa.position = _gy(OTAG + Vector3(-0.4 + 0.5 * k, 0, 7.6))
+		add_child(pa)
+		_pasa_yolu(pa, -1.3 + 2.4 * k, 0.6 + 2.6 * k)
+
+
+func _pasa_yolu(pa: Person, x: float, gecikme: float) -> void:
+	pa.visible = false
+	await get_tree().create_timer(gecikme, false).timeout
+	if not is_instance_valid(pa):
+		return
+	pa.visible = true
+	for z: float in [11.5, 18.5, 25.5, 32.5, 39.0]:
+		if not is_instance_valid(pa) or not pa.is_inside_tree():
+			return
+		await Stage.approach(pa, _gy(OTAG + Vector3(x, 0, z)), 0.0, 1.25, Vector3.ZERO, CampDay.height)
+	if is_instance_valid(pa):
+		pa.face_toward(_gy(OTAG + Vector3(x * 4.0, 0, 60.0)))
+
+
 func _lights() -> void:
-	# Meclis dağılır; Sultan ordugâhı dolaşır, kandiller yanar. Tespit karesi.
-	# Dinleme yerinden kapının önüne geçiş karartmayla (ışınlanma kesik görünmesin)
-	await hud.fade_to(1.0, 0.6)
-	player.global_position = _gy(OTAG + Vector3(4.0, 0, 18.0)) + Vector3(0, 0.05, 0)
-	player.face(_gy(OTAG + Vector3(0, 0, 40.0)) + Vector3(0, 3.0, 0))
-	await hud.fade_to(0.0, 0.6)
-	await hud.say("SPK_TOLGA", "D25_T_HEARD" if _heard_all else "D25_T_HALF")
-	await hud.say("SPK_NIHAT", "D25_N_LIGHTS")
+	# Meclis dağılır; Sultan ordugâhı dolaşır, kandiller yanar. Tespit karesi. Oyuncu otağın önüne kendisi yürür (ekran
+	# kararıp öne ışınlanıyordu); vizör öne gelince açılır, arkadan yalnız çadır bezi görünür
+	phase = "lights"
+	_pasalar_cikar()
 	var target := Node3D.new()
 	add_child(target)
 	target.global_position = Vector3(0.0, 4.0, 20.0)
 	Lore.scatter(self, "25")
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ25_PHOTO"), target.global_position)
+	var on_yer := _gy(OTAG + Vector3(4.0, 0, 14.0)) + Vector3(0, 1.4, 0)
+	if GameState.autotest:
+		player.global_position = _gy(OTAG + Vector3(4.0, 0, 18.0)) + Vector3(0, 0.05, 0)
+		player.face(_gy(OTAG + Vector3(0, 0, 40.0)) + Vector3(0, 3.0, 0))
+	hud.set_objective(tr("UI_OBJ25_PHOTO"), on_yer)
+	_ardindan([["SPK_TOLGA", "D25_T_HEARD" if _heard_all else "D25_T_HALF"], ["SPK_NIHAT", "D25_N_LIGHTS"]])
 	cam = TespitCam.new(player, hud, target, "siege25")
 	hud.add_child(cam)
 	cam.max_dist = 200.0
 	cam.cone_deg = 25.0
 	cam.taken.connect(func(path: String): _photo = path)
-	cam.start()
+	var basladi := false
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 45.0):
+	var bekle := 0.0
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # ışıklar yerinde duruyor: iş kendiliğinden kapanmaz
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
-		t += get_process_delta_time()
+		var dt := get_process_delta_time()
+		if not basladi:
+			bekle += dt
+			if hud.chain_busy():
+				continue
+			if player.global_position.z > OTAG.z + 7.0 or bekle > 90.0:
+				basladi = true
+				hud.set_objective(tr("UI_OBJ25_PHOTO"), target.global_position)
+				cam.start()
+			continue
+		t += dt
 	cam.stop()
-	player.frozen = true
 	hud.set_objective("")
 	await hud.say("SPK_TOLGA", "D25_T_LIGHTS")
 
@@ -480,9 +636,13 @@ func _build_walls_night() -> void:
 	# Ayasofya'nın üstünde 8 m havada kalıyordu)
 	var d := Garrison.man(_night, Vector3(-7.4, LandWalls.OUTER_H, 14.75) if sur.eski_mi
 		else Vector3(_mazgal_x(YOL_NOBETCI_X), sur.dis_yol_y(), sur.dis_yol_ic_z()), 0.1, 2501, "spear")
+	_surdaki = d
 	d.set_meta("spk", "SPK_DEFENDER")
 	d.remove_meta("no_talk")
 	d.remove_meta("garrison")
+	for c in d.get_children():      # konuşurken mızrak dürtüp taş atıyor, oyuncuya tam dönmüyordu
+		if c.get_script() == preload("res://scripts/npc/spear_loop.gd"):
+			c.queue_free()
 	# Nöbetçinin mangalı: sur yolunda tek sıcak ışık yoktu, taşlar simsiyah kalıyordu (gece nöbetinin ateşi)
 	if not sur.eski_mi and Mutfak.acik():
 		for k in 2:
@@ -533,14 +693,14 @@ func _walls_night() -> void:
 	hud.clear_card()
 	Audio.sfx("crowd_camp", -2.0, 0.8)
 	await hud.fade_to(0.0, 1.2)
-	await hud.say("SPK_NIHAT", "D25B_N_1")
-	await hud.say("SPK_DEFENDER", "D25B_S_1")
-	await hud.say("SPK_TOLGA", "D25B_T_1")
+	# Sur yolunda yürünürken konuşulur (beş replik boyunca donuk bekleniyordu); vizör konuşma bitince açılır
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ25B_LOOK"), Vector3(0.0, 8.0, 330.0) + sur.ova_ofs())
+	await hud.say_chain([["SPK_NIHAT", "D25B_N_1"], ["SPK_DEFENDER", "D25B_S_1"], ["SPK_TOLGA", "D25B_T_1"]])
 	Audio.sfx("crowd_camp", -1.0, 0.7)
 	for k in 3:                         # "Davulları duyuyor musun?": karşıdan davul (yalnız kalabalık vardı)
 		get_tree().create_timer(0.2 + k * 0.9, false).timeout.connect(Audio.sfx.bind("drum_boom", -16.0, 0.75))
-	await hud.say("SPK_DEFENDER", "D25B_S_2")
-	await hud.say("SPK_TOLGA", "D25B_T_2")
+	await hud.say_chain([["SPK_DEFENDER", "D25B_S_2"], ["SPK_TOLGA", "D25B_T_2"]])
 	var target := Node3D.new()
 	add_child(target)
 	target.global_position = Vector3(0.0, 8.0, 330.0) + sur.ova_ofs()
@@ -561,12 +721,12 @@ func _walls_night() -> void:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
+		if t > 33.0 and not cam._busy:      # süre sessizce doluyordu
+			hud.set_objective("%s  ·  %d" % [tr("UI_OBJ25B_PHOTO"), ceili(45.0 - t)], target.global_position)
 	cam.stop()
-	player.frozen = true
 	hud.set_objective("")
 	_heard_all = cam.done
-	await hud.say("SPK_TOLGA", "D25B_T_3")
-	await hud.say("SPK_NIHAT", "D25B_N_2")
+	await hud.say_chain([["SPK_TOLGA", "D25B_T_3"], ["SPK_NIHAT", "D25B_N_2"]])      # sur yolunda gezerken
 
 
 ## Saray tercümanına helallik: İmparator Frenk'e döner. Bölüm 23'te sözlerini olduğu gibi taşıdıysa teşekkür eder,
@@ -707,42 +867,56 @@ func _liturgy() -> void:
 	hud.clear_card()
 	await hud.fade_to(0.0, 1.5)
 	Audio.sfx("church_bell", -8.0, 0.7)
-	await hud.say("SPK_NIHAT", "D25_N_AYA")
-	await hud.say("SPK_TOLGA", "D25_T_AYA")
+	player.frozen = false                 # Nihat anlatırken Ayasofya'da yürünür; İmparator girince durulur
+	var giris := player.global_position
+	await hud.say_chain([["SPK_NIHAT", "D25_N_AYA"], ["SPK_TOLGA", "D25_T_AYA"]])
+	player.frozen = true
+	# Cemaatin arasındaki yerine döner; İmparator'un geçeceği orta yol boş kalır
+	var uzak := player.global_position - AYA
+	if player.global_position.distance_to(giris) > 7.0 or (absf(uzak.x) < 1.7 and uzak.z > 1.0) or uzak.z < 4.0:
+		await Stage.walk_player(player, giris, 0.0, AYA + Vector3(0, 1.6, 12.0), 8.0)
 	await _cistern_neighbor()
 	# İmparator girer, ortaya yürür
+	player.pinned = true      # cemaatin arasında durur ama başını çevirebilir (kırk saniye donuk izleniyordu)
+	player.frozen = false
 	var tw := create_tween()
 	tw.tween_property(emperor, "position", AYA + Vector3(0, 0, 4.0), 5.0)
 	await tw.finished
 	emperor.face_toward(player.global_position)      # cemaate (Tolga'nın durduğu yana) döner; sırtı dönük konuşuyordu
 	player.face(emperor.global_position + Vector3(0, 1.6, 0))
 	emperor.talking = true
-	await hud.say("SPK_EMPEROR", "D25_K_1")
-	await hud.say("SPK_EMPEROR", "D25_K_2")
+	await hud.say_chain([["SPK_EMPEROR", "D25_K_1"], ["SPK_EMPEROR", "D25_K_2"]])
 	emperor.talking = false
 	if palace:
+		player.frozen = true      # İmparator doğrudan Tolga'ya konuşur
 		await _emperor_to_tolga()
-	await hud.say("SPK_ISIDORE", "D25_I_1")
-	player.face(isidore.global_position + Vector3(0, 1.6, 0))
-	await hud.say("SPK_NIHAT", "D25_N_ISI")      # kim olduğu: Bölüm 26'da esir kafilesinde yeniden görülür
+		player.frozen = false
+	await hud.say_chain([["SPK_ISIDORE", "D25_I_1"]])
+	player.pinned = false
 	GameState.flags["met_isidore"] = true
-	# Mum: isteğe bağlı
+	# Mum: isteğe bağlı. Kardinalin kim olduğu (Bölüm 26'da esir kafilesinde yeniden görülür) oyuncu yürürken anlatılır
+	for c in get_children():      # surda kalan sayfalar kalkar, yenileri burada dağılır
+		if c is Lore:
+			remove_child(c)
+			c.queue_free()
 	Lore.scatter(self, "25")
 	player.frozen = false
+	hud.say_chain([["SPK_NIHAT", "D25_N_ISI"]])
 	hud.set_objective(tr("UI_OBJ25_CANDLE"), stand + Vector3(0, 1.4, 0))
 	var t := 0.0
 	if GameState.autotest:
 		_on_interact("candle")
-	while not candle_lit and t < 30.0:
+	while (not candle_lit and t < 30.0) or hud.chain_busy():
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
 	player.frozen = true
 	hud.set_objective("")
 	hud.set_prompt("")
+	if candle_lit:      # mumun başında bir an durulur (Marco yoksa tek karede geçiyordu)
+		await get_tree().create_timer(2.6, false).timeout
 	if marco and candle_lit:
-		# Tolga'nın mumundan sonra: Tolga'nın repliği bitsin, sonra çocuk konuşur
-		await get_tree().create_timer(1.6, false).timeout
+		# Tolga'nın mumundan sonra çocuk konuşur
 		player.face(marco.global_position + Vector3(0, 0.8, 0))
 		marco.talking = true
 		await hud.say("SPK_KID", "D25_K_CANDLE")
@@ -751,14 +925,17 @@ func _liturgy() -> void:
 		_marco_spoke = true
 		await hud.say("SPK_TOLGA", "D25_T_MARCO")
 	# Çıkışta kapıya (+z) dönük yürür; eskiden sunağa bakar biçimde geri geri çıkıyordu
+	player.face(emperor.global_position + Vector3(0, 1.6, 0))      # oyuncu mumluğa dönük kalıyor, İmparator'un çıkışını görmüyordu
 	emperor.face_toward(AYA + Vector3(0, 0, 20.0))
 	var out := create_tween()
 	out.tween_property(emperor, "position", AYA + Vector3(0, 0, 20.0), 5.0)
-	await hud.say("SPK_TOLGA", "D25_T_EMPEROR")
+	player.frozen = false
+	await hud.say_chain([["SPK_TOLGA", "D25_T_EMPEROR"]])
 	if out.is_running():   # replik uzun okunduysa hareket çoktan bitmiştir (bitmiş tweeni beklemek sonsuza dek takılır)
 		await out.finished
 	emperor.visible = false
-	await hud.say("SPK_NIHAT", "D25_N_END")
+	await hud.say_chain([["SPK_NIHAT", "D25_N_END"]])
+	player.frozen = true
 	_outcome = "25.1" if _heard_all else "25.2"
 	GameState.flags["siege_candle"] = candle_lit
 	Siege.record(25, _photo, ("SIEGE_NOTE_25B_%s" if byz else "SIEGE_NOTE_25_%s") % _outcome.split(".")[1])
@@ -769,10 +946,12 @@ func _process(delta: float) -> void:
 	if day == null:
 		return
 	_place_guards(delta)
-	if phase != "listen":
+	if phase != "listen" or _yakalaniyor:
 		return
 	_cool = maxf(0.0, _cool - delta)
-	if _cool <= 0.0 and _seen():
+	_teslim_t = maxf(0.0, _teslim_t - delta)
+	var kapida := _teslim_t > 0.0 and player.global_position.z > OTAG.z + 6.0
+	if _cool <= 0.0 and not kapida and _seen():
 		_caught_once()
 		return
 	if _cool > 0.0:
@@ -783,10 +962,12 @@ func _process(delta: float) -> void:
 	for g in guards:
 		if g.global_position.distance_to(player.global_position) < 7.0:
 			guard_near = true
-	hud.set_prompt(tr("UI_PROMPT25_GUARD" if guard_near else "UI_PROMPT25_LISTEN") if near else "")
-	if near:
+	# Uyarı otağın çevresinde her yerde çıkar (yalnız arkada yazıyordu)
+	var cevrede := Vector2(player.global_position.x - OTAG.x, player.global_position.z - OTAG.z).length() < 15.0
+	hud.set_prompt(tr("UI_PROMPT25_GUARD") if guard_near and cevrede and not kapida else (tr("UI_PROMPT25_LISTEN") if near else ""))
+	if near and not hud.chain_busy():      # açılış sözleri sürerken meclis satırı kesilirdi
 		_listen += delta
-		hud.set_chase(tr("UI_CH25_LISTEN"), _listen / _listen_total)
+		_is_cubugu(tr("UI_CH25_LISTEN"), _listen / _listen_total)
 		if _line < _council.size() and _line < _council_t.size() and _listen >= _council_t[_line]:
 			hud.bark(_council_spk[_line], _council[_line], 4.2, true)
 			_line += 1
@@ -819,6 +1000,7 @@ func _cistern_neighbor() -> void:
 	var e := Person.new({"coat": Color("4a4a5a"), "pants": Color("3a3028"), "robe": Color("3a3a48"), "skirt": true,
 		"hat": "scarf", "scarf": Color("2a2a30"), "hair": Color("b0aca4"), "skin": Color("e0b896")})
 	e.set_meta("spk", "SPK_EUDOKIA")
+	e.set_meta("gderi_model", "biz_kadin")      # 44b'deki Eudokia ile aynı kadın
 	var fwd := -player.global_transform.basis.z
 	var side := player.global_transform.basis.x
 	# Sol önde (45°): İmparator ortadan, Isidoros sağdan gelir; Eudokia ikisinin görüş çizgisine girmez
@@ -829,7 +1011,9 @@ func _cistern_neighbor() -> void:
 	e.look_target = player
 	await get_tree().process_frame
 	e.talking = true
-	await hud.say("SPK_EUDOKIA", "D25_E_CISTERN_1" if o44 == "44.1" else "D25_E_CISTERN_2")
+	player.pinned = true      # yanı başındaki komşusunu dinlerken çevresine bakabilir
+	player.frozen = false
+	await hud.say_chain([["SPK_EUDOKIA", "D25_E_CISTERN_1" if o44 == "44.1" else "D25_E_CISTERN_2"]])
 	e.talking = false
 	_cistern_spoke = true
 
@@ -879,7 +1063,6 @@ func _on_interact(id: String) -> void:
 				return
 			_hand_tray()
 			hud.set_prompt("")
-			hud.bark("SPK_SOLDIER", "D25_G_TRAY", 3.0)
 			phase = "delivered"
 		"candle":
 			if candle_lit:
@@ -908,6 +1091,7 @@ func _yolda_serbest(_m: Node) -> void:
 
 func _end_chapter() -> void:
 	player.frozen = true
+	_yan_isler(true)
 	GameState.set_outcome(25, _outcome)
 	await Siege.show_page(hud, 25)
 	await hud.fade_to(1.0, 0.8)

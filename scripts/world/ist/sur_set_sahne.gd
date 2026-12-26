@@ -354,10 +354,17 @@ func _orticuler() -> void:
 	for seg in IstSurlar._segs(x0, x1, acik):
 		var sa := float(seg[0])
 		var sb := float(seg[1])
-		if sb - sa < 2.0:
-			continue
-		Props.occluder(o, Vector3(sb - sa, yi, float(d["T"])), Vector3((sa + sb) * 0.5, yi * 0.5, 0.0))
-		Props.occluder(o, Vector3(sb - sa, yo - yt, float(d["OT"])), Vector3((sa + sb) * 0.5, (yo + yt) * 0.5, (float(d["zo0"]) + float(d["zo1"])) * 0.5))
+		if sb - sa >= 2.0:
+			Props.occluder(o, Vector3(sb - sa, yi, float(d["T"])), Vector3((sa + sb) * 0.5, yi * 0.5, 0.0))
+	# Dış surda poterna boşluğu da kesilir: kapı kanadı ve ardı içeriden çizilmiyor, kapalı kapı açık görünüyordu (36b).
+	# Üstündeki duvar (kemerin üstü) örtmeye devam eder.
+	var pot := float((a.poterna() as Dictionary)["x"])
+	var zo := (float(d["zo0"]) + float(d["zo1"])) * 0.5
+	for seg in IstSurlar._segs(x0, x1, acik + [[pot - 1.2, pot + 1.2]]):
+		var sa := float(seg[0])
+		var sb := float(seg[1])
+		if sb - sa >= 2.0:
+			Props.occluder(o, Vector3(sb - sa, yo - yt, float(d["OT"])), Vector3((sa + sb) * 0.5, (yo + yt) * 0.5, zo))
 
 
 ## Depo: LandWalls._build_depot'un aynısı, yeni yerinde (SurSet.depo)

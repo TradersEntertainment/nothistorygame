@@ -21,6 +21,10 @@ var kok: Control
 var _yuz: ColorRect
 var _mat: ShaderMaterial
 var _ipucu: Label
+const GUN_SN := 1.7                          # sn: örtünün arkasında bir gün
+const GECE := Color(0.09, 0.12, 0.20)        # gecenin ışığı (gündüzünkinin payı)
+var _gunler := 0
+var _gun := Color.WHITE
 var _t := 0.0
 var _isik := Color(1.25, 1.12, 0.92)
 var _isik_hedef := Color(1.25, 1.12, 0.92)
@@ -38,7 +42,8 @@ var _cizgi_a := 0.0
 
 
 ## ek: ton (bezin rengi), doku (bez ya da tahta/taş dokusunun yolu), desenli (otağ kumaşı), baslik (1 sarık, 2 miğfer),
-## kor (dumanın dibindeki ateş ışığı), golge (false: arkada kimse yok), aralik (0–1: kapının tahta araları), ipucu (false: yazı çıkmaz)
+## kor (dumanın dibindeki ateş ışığı), golge (false: arkada kimse yok), aralik (0–1: kapının tahta araları), ipucu (false: yazı çıkmaz),
+## gunler (kapıda: örtü kapalıyken geçen gün sayısı)
 func kur(p_tur: String, ek := {}) -> void:
 	tur = p_tur if TURLER.has(p_tur) else "cadir"
 	layer = 119
@@ -66,6 +71,7 @@ func kur(p_tur: String, ek := {}) -> void:
 	_mat.set_shader_parameter("kolon", clampf(float(ek.get("aralik", 1.0)), 0.0, 1.0))
 	_mat.set_shader_parameter("kor", clampf(float(ek.get("kor", 0.35)), 0.0, 1.5))
 	_golgeli = bool(ek.get("golge", true)) and tur in ["cadir", "kapi"]
+	_gunler = maxi(0, int(ek.get("gunler", 0)))
 	_yuz = ColorRect.new()
 	_yuz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_yuz.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -157,7 +163,9 @@ func ciz(p: float, dt: float) -> void:
 	_golge = move_toward(_golge, _golge_hedef if p > 0.99 else 0.0, dt * 0.55)
 	_mat.set_shader_parameter("p", clampf(p, 0.0, 1.0))
 	_mat.set_shader_parameter("t", _t)
-	_mat.set_shader_parameter("isik", Vector3(_isik.r, _isik.g, _isik.b))
+	if p < 0.99:
+		_gun = _gun.lerp(Color.WHITE, clampf(dt * 4.0, 0.0, 1.0))
+	_mat.set_shader_parameter("isik", Vector3(_isik.r * _gun.r, _isik.g * _gun.g, _isik.b * _gun.b))
 	_mat.set_shader_parameter("golge", _golge)
 	_mat.set_shader_parameter("golge_x", _golge_x)
 
@@ -177,6 +185,10 @@ func goz(v: float) -> void:
 func bekleme(sn: float) -> void:
 	var dt := maxf(0.0, sn - _bek)
 	_bek = sn
+	# Evde geçen günler: kapının aralıklarından sızan ışık her gece söner, her sabah döner
+	if _gunler > 0:
+		var k := clampf((sn - 0.3) / GUN_SN, 0.0, _gunler)
+		_gun = GECE.lerp(Color.WHITE, smoothstep(0.12, 0.88, 0.5 + 0.5 * cos(k * TAU)))
 	if _golgeli:
 		var tut := fposmod(sn - 1.2, 11.0)
 		if sn < 1.2:

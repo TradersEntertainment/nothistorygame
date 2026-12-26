@@ -452,7 +452,21 @@ func _adaylar() -> Array:
 				n += Vector2(-d.y, d.x) * (maxf(1.2, float(ag.en[i]) * 0.5 - 1.0) * (1.0 if k % 2 == 0 else -1.0))
 				q = Vector3(n.x, gp.y, n.y)
 		out.append(q)
-	if ag == null and is_instance_valid(_yasam) and bool(_yasam.get("graph_ready")):
+	if ag == null and _yasam is IstHayatYakin and _yasam.graph_ready:      # yeni şehrin sokakları (dünya x-z, 32 m'lik hücrelerde)
+		var ist := _yasam as IstHayatYakin
+		for k in 24:
+			if out.size() > 6:
+				break
+			var a := ist.to_local(gp + ileri.rotated(Vector3.UP, randf_range(-1.2, 1.2)) * randf_range(YAKIN, UZAK))
+			var hucre: PackedInt32Array = ist._hash.get(Vector2i(floori(a.x / IstHayatYakin.HC), floori(a.z / IstHayatYakin.HC)), PackedInt32Array())
+			if hucre.is_empty():
+				continue
+			var n: Vector2 = ist._P[hucre[randi() % hucre.size()]]
+			var q := ist.to_global(Vector3(n.x, a.y, n.y))
+			var to := Vector3(q.x - gp.x, 0, q.z - gp.z)
+			if to.length() > YAKIN and to.length() < UZAK and to.normalized().dot(ileri) > 0.35:
+				out.push_front(q + to.normalized().cross(Vector3.UP) * (1.6 if k % 2 == 0 else -1.6))
+	elif ag == null and is_instance_valid(_yasam) and _yasam.get("nodes") is PackedVector3Array and bool(_yasam.get("graph_ready")):
 		var ns: PackedVector3Array = _yasam.get("nodes")
 		var w := _yasam.get("world") as Node3D
 		for k in 24:

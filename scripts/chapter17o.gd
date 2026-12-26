@@ -166,7 +166,7 @@ func _build() -> void:
 			c = c.lerp(Color("5e6a3e").lerp(Color("7a7048"), (0.5 + 0.5 * sin(w2.x * 0.011 + w2.z * 0.007)) * 0.5), 1.0 - smoothstep(6.0, 52.0, kenar))
 		return c
 	var tx1 := 120.0 if in_world else 200.0
-	add_child(LowPoly.solid(LowPoly.terrain(-170.0, tx1, -190.0, 8.0, 74, 50, lf, lcf)))      # vadi yürünür
+	add_child(LowPoly.solid(LowPoly.terrain(-170.0, tx1, -190.0, 8.0, 74, 50, lf, lcf, 0.8)))      # vadi yürünür
 	if in_world:      # vadinin yanları ve ardı dünyanın sırtlarına bağlanır (kenarda uçurum vardı)
 		kusak_kit.kur(self, "springs", Rect2(-170.0, -190.0, tx1 + 170.0, 190.0), lf, lcf)
 	if in_world:
@@ -416,6 +416,8 @@ func _build_valley_camp(lf: Callable) -> void:
 	if not in_world:
 		agac_disi.append(Rect2(-180.0, -30.0, 120.0, 200.0))
 	var avoid := agac_disi + ([Rect2(95.0, -400.0, 500.0, 420.0)] if in_world else [])
+	if in_world:
+		load("res://scripts/acikdunya/halic_yolu.gd").yer_ac(self, "springs")      # kıyı yolunun üstüne çadır, ağaç, ateş gelmesin
 	Scenery.camp(self, Vector3(10, 0, -40), 30.0, 150.0, 320, avoid, lf, 1705, true)
 	Scenery.trees(self, Vector3(10, 0, -40), 25.0, 170.0, 140, agac_disi, lf, 1706)
 	var fires: Array = []
@@ -426,7 +428,10 @@ func _build_valley_camp(lf: Callable) -> void:
 		if Scenery._blocked(p, avoid):
 			continue
 		p.y = lf.call(p.x, p.z)
-		fires.append(Scenery._t(p, Vector3.ZERO, Vector3.ONE * rng.randf_range(0.8, 1.6)))
+		var buyuk := rng.randf_range(0.8, 1.6)
+		if Scenery.cadir_degiyor(self, p, 0.5, 0.0):
+			continue      # ateş çadırın içinde ya da yolun üstünde yanmasın
+		fires.append(Scenery._t(p, Vector3.ZERO, Vector3.ONE * buyuk))
 	DON.atesler(self, fires)      # taş halkalı, odunlu, alevli (yerden 30 cm yukarıda duran parlak kürelerdi)
 
 
@@ -1150,28 +1155,46 @@ func _dawn() -> void:
 			_smoke.queue_free()
 			_smoke = null
 	# Yetişmediyse kıç hâlâ yanarken söylenir (süre dolunca alevler tek karede yok oluyordu)
-	await hud.say("SPK_TOPCU", "D17O_A_OUT" if quick else "D17O_A_BURNED")
+	player.frozen = false
+	await hud.soz_akisi([["SPK_TOPCU", "D17O_A_OUT" if quick else "D17O_A_BURNED"]])
+	player.frozen = true
 	await hud.fade_to(1.0, 1.0)
 	await hud.card([[tr("UI_CH17O_DAWN"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	_safak(quick)      # gök, ekran karanlıkken ağarır
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_TOPCU", "D17O_A_DAWN_SAVED" if quick else "D17O_A_DAWN")    # kurtulan kadırgaya "yandı" denmesin
-	await hud.say("SPK_TOLGA", "D17O_T_END")
+	player.frozen = false      # şafakta kıyı serbest (30 sn kilitli dinleniyordu)
+	await hud.soz_akisi([["SPK_TOPCU", "D17O_A_DAWN_SAVED" if quick else "D17O_A_DAWN"], ["SPK_TOLGA", "D17O_T_END"]])    # kurtulan kadırgaya "yandı" denmesin
 	if kadri:
-		# Tolga kıyıda Kadri'nin yanına gider (zincirdekilerin arasından değil, önünden bakar)
-		await hud.fade_to(1.0, 0.4)
 		kadri.set_activity("")
-		player.global_position = KADRI_AT + Vector3(-0.4, 0.05, -2.0)
-		player.face(kadri.global_position + Vector3(0, 1.5, 0))
 		kadri.look_target = player
-		await hud.fade_to(0.0, 0.4)
-		kadri.talking = true
-		await hud.say("SPK_KADRI", "D17O_K_DAWN" if quick else "D17O_K_DAWN_BURNED")
-		kadri.talking = false
-	await hud.say("SPK_NIHAT", "D17_N_END_ANY")     # kalan kayıt sayısı tarafa ve yola göre değişir (Siege.ORDER)
+		if GameState.autotest:
+			player.global_position = KADRI_AT + Vector3(-0.4, 0.05, -2.0)
+			player.face(kadri.global_position + Vector3(0, 1.5, 0))
+		else:
+			await _kadriye_git()
+		await hud.soz_akisi([["SPK_KADRI", "D17O_K_DAWN" if quick else "D17O_K_DAWN_BURNED"]], {"konusan": kadri, "menzil": 5.0})
+	await hud.soz_akisi([["SPK_NIHAT", "D17_N_END_ANY"]])     # kalan kayıt sayısı tarafa ve yola göre değişir (Siege.ORDER)
+	player.frozen = true
 	_outcome = "17O.1" if quick else "17O.2"
 	Siege.record(17, _photo, "SIEGE_NOTE_17O_%s" % _outcome.split(".")[1])
+
+
+## Kadri'nin yanına oyuncu kendi yürür (kararıp yanında beliriyordu); oyalanırsa Kadri gelir
+func _kadriye_git() -> void:
+	var t := 0.0
+	var geldi := false
+	hud.set_objective(tr("UI_PROMPT_TALK_TO") % tr("SPK_KADRI"), kadri, 1.9)
+	while player.global_position.distance_to(kadri.global_position) > 2.6 and t < 60.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if t > 25.0 and not geldi:
+			geldi = true
+			kadri.emote("wave")
+			Stage.approach(kadri, player.global_position, 1.8, 2.0)
+	hud.set_objective("")
 
 
 func _alev_kapa() -> void:

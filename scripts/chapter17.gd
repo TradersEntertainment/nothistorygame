@@ -352,7 +352,11 @@ func _build_bureau() -> void:
 	board.position = Vector3(-2.9, 1.65, 1.0)
 	board.rotation.y = PI / 2.0
 	bureau.add_child(board)
-	Props.box(board, Vector3(1.7, 1.2, 0.06), Vector3.ZERO, Color("f4f4f0"))
+	var esya := preload("res://scripts/level/buro_esya.gd")
+	if esya.acik():
+		esya.beyaz_pano(board, 1.7, 1.2)      # düz beyaz kutuydu (27'deki gibi çerçeveli)
+	else:
+		Props.box(board, Vector3(1.7, 1.2, 0.06), Vector3.ZERO, Color("f4f4f0"))
 	Props.label(board, tr("PROP17_WIKI_TITLE"), Vector3(-0.35, 0.44, 0.035), 28, Color("202122"), Vector3.ZERO)
 	for i in 5:
 		var y := 0.22 - i * 0.18

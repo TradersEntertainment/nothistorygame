@@ -172,9 +172,14 @@ func airborne() -> bool:
 	return altitude() > 0.25
 
 
+var _kalkis := Vector2.INF        # kalkış yeri: ekrandaki "UZ" buna göre (sahnenin sıfır noktasına göre yazılıyordu)
+
+
 ## Motorlar: çalışınca pervaneler döner, vızıltı başlar.
 func power(on: bool) -> void:
 	powered = on and not dead
+	if powered and _kalkis == Vector2.INF:
+		_kalkis = Vector2(global_position.x, global_position.z)
 	if powered and not _hum.playing:
 		_hum.play()
 	elif not powered:
@@ -528,7 +533,7 @@ func _update_ui() -> void:
 	if not _ui.visible:
 		return
 	_rec.visible = fmod(_blink, 1.2) < 0.8
-	var home := Vector2(global_position.x, global_position.z)
+	var home := Vector2(global_position.x, global_position.z) - (_kalkis if _kalkis != Vector2.INF else Vector2.ZERO)
 	_info.text = tr("UI_DRONE_INFO") % [int(round(battery)), altitude(), home.length()]
 	# Parazit yokken tam ekran saydam katman çizilmez; ölçü yalnız değişince yazılır
 	var parazit := clampf(static_amt + (0.25 if battery < 15.0 else 0.0), 0.0, 1.0)

@@ -110,6 +110,40 @@ func top_exit() -> Vector3:
 	return point_at(height) - front_dir() * 0.7 + Vector3(0, 0.1, 0)
 
 
+## Tepeden E ile tutunan W'yi basılı tutunca aşağı iner (yukarı çıkıp tepeye geri bırakılıyor, "Merdivenden in" hiç
+## bitmiyordu); başını iyice yukarı kaldıran W ile yeniden çıkar. Dibe W ile varan oyuncu sırtını merdivene döner: basılı W
+## yeniden tutundurmaz. S ile iniş ve alttan çıkış eskisi gibi.
+const YUKARI_BAKIS := 0.6
+var _tutunan := false
+var _inis := false
+
+
+func _physics_process(delta: float) -> void:
+	if not inilir:
+		return
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p == null or p.ladder != self:
+		_tutunan = false
+		return
+	if not _tutunan:
+		_tutunan = true
+		_inis = p._ladder_t > height - 0.9
+	var w := Input.get_axis("move_back", "move_forward")
+	if not _inis or w <= 0.3 or p.is_down or p.frozen or p.camera.rotation.x > YUKARI_BAKIS:
+		return
+	# Oyuncunun kendi adımı yukarı işler: iki katı geri alınır
+	p._ladder_t -= 2.0 * w * 2.2 * (1.5 if Input.is_action_pressed("sprint") else 1.0) * delta
+	if p._ladder_t > 0.0:
+		return
+	p._ladder_t = 0.0
+	p.ladder = null
+	p._ladder_cool = 0.8
+	var a0 := p.rotation.y
+	var on := front_dir()
+	var a1 := atan2(-on.x, -on.z)
+	create_tween().tween_method(func(k: float) -> void: p.rotation.y = lerp_angle(a0, a1, k), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+
+
 ## Gizlenen merdivenin ince gövdesi ve tırmanma alanı da kapanır: 26'da fetihten sonra gizlenen merdivenler surun
 ## dibinde görünmez duvar olarak kalıyordu
 func _notification(what: int) -> void:

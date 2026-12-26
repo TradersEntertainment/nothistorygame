@@ -1010,6 +1010,20 @@ func _top_model() -> bool:
 	return true
 
 
+## 34O.2'nin izi: namlunun ortasında üç demir çember ve aralarında sıkı ip sargısı (35o çağırır)
+func cember_sar() -> void:
+	var r := 0.62
+	if GModel.acik() and GModel.var_mi("esya_bombard_namlu"):
+		var nk := GModel.kutu("esya_bombard_namlu")
+		r = nk.size.y * (7.2 / nk.size.z) * 0.5
+	for k in 3:
+		var z := TOP_Z + 0.15 + k * 0.62
+		Props.ring(gun, r * 0.97, r * 1.07, Vector3(0, 0.8, z), Color("3c3a3c"), Vector3(90, 0, 0))
+	for k in 9:
+		if k % 5 != 4:
+			Props.ring(gun, r * 0.97, r * 1.035, Vector3(0, 0.8, TOP_Z + 0.27 + k * 0.115), Color("b89a6a"), Vector3(90, 0, 0))
+
+
 ## Eski Şahi (GMODEL=0): kutu kızak, düz silindir namlu
 func _top_eski() -> void:
 	Props.box(gun, Vector3(1.6, 0.25, 9.0), Vector3(0, 0.0, 0), C_WOOD.darkened(0.15))

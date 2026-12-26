@@ -83,6 +83,11 @@ var _yer36 := {}                   # kişi → siperin önündeki yeri
 var _leon_ok: Node                 # Leon'un ok atışı (çarpışma boyunca)
 var _leon_tw: Tween                # Leon'un vurulacağı yere yürüyüşü
 var _oku: Node3D                   # Leon'un bacağındaki ok
+const NISANCI := preload("res://scripts/combat/nisanci.gd")
+const DOST := preload("res://scripts/combat/dost_tepki.gd")
+## Alarmla sipere koşan iki azap okçu: Leon'u vuran ok bunlardan birinin yayından çıkar, geri çekilenlere de bunlar atar
+## (ok boş karanlıktan geliyordu)
+var _azap_ok: Array = []           # [{"p": Person, "n": Nisanci, "tw": Tween}]
 
 
 func _ready() -> void:
@@ -502,11 +507,9 @@ func _run() -> void:
 	player.show_remote(true)             # Tolga'nın eli açık (bölüm boyunca kapalıydı)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.2)
-	await hud.say("SPK_NIHAT", "D36_N_01")
-	await hud.say("SPK_GIUST", "D36_G_01")
-	# Kalan üç söz yürürken söylenir (elli saniye boyunca donuk bekleniyordu). Talim (42b) oynandıysa Leon tercümanı tanır
+	# Beş söz de yürürken söylenir (yirmi beş saniye donuk bekleniyordu). Talim (42b) oynandıysa Leon tercümanı tanır
 	var o42 := Siege.outcome(42)
-	var sozler: Array = [["SPK_TOLGA", "D36_T_01"], ["SPK_GIUST", "D36_G_02"],
+	var sozler: Array = [["SPK_NIHAT", "D36_N_01"], ["SPK_GIUST", "D36_G_01"], ["SPK_TOLGA", "D36_T_01"], ["SPK_GIUST", "D36_G_02"],
 		["SPK_LEON", "D36_L_01_T1" if o42 == "42.1" else ("D36_L_01_T2" if o42 == "42.2" else "D36_L_01")]]
 	# Çıkış: adamlar köprüden geçip siperin önüne yayılır; Tolga ardından
 	phase = "cross"
@@ -906,19 +909,63 @@ func _burn_phase() -> void:
 			await get_tree().process_frame
 	await hud.say("SPK_GIUST", "D36_G_BURN")
 	await _take_torch()
-	await hud.say("SPK_TOLGA", "D36_T_TORCH")
-	player.frozen = false
+	player.frozen = false      # meşale elde: söz siperlere yürürken
+	hud.say_chain([["SPK_TOLGA", "D36_T_TORCH"]])
 	_update_objective()
 	if GameState.autotest:
 		for i in 3:
 			player.global_position = (MANTLETS[i] as Vector3) + Vector3(0, 0.05, -2.2)
 			await get_tree().process_frame
 			_on_interact("mantlet_%d" % i)
+	# Boş durulursa iş beklemez: yarım dakika sonra adamlardan biri kendi meşalesiyle en yakın kalkanı yakar
+	var bos := 0.0
+	var son := burned
 	while burned < 3:
 		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		bos = bos + get_process_delta_time() if son == burned else 0.0
+		son = burned
+		if bos > 30.0:
+			bos = 0.0
+			_adam_yakar()
 	hud.set_prompt("")
 	_drop_torch()
 	walls.dawn_to(0.45, 60.0)
+
+
+func _adam_yakar() -> void:
+	var i := -1
+	for k in 3:
+		if not _burned[k] and (i < 0 or _yatay(MANTLETS[k], giust.global_position) < _yatay(MANTLETS[i], giust.global_position)):
+			i = k
+	var a: Person = null
+	for m in men:
+		if m != leon and is_instance_valid(m) and m.visible and (a == null or _yatay(m.global_position, MANTLETS[i]) < _yatay(a.global_position, MANTLETS[i])):
+			a = m
+	if a == null:
+		return
+	var mesale := Node3D.new()
+	Flame.add(mesale, Vector3(0, 0.27, 0), 0.16, 0.32, 0.7).name = "Alev"
+	EsyaModel.alet(mesale, "esya_mesale", 0.0, 0.0, AABB(Vector3(-0.05, -0.34, -0.05), Vector3(0.1, 0.64, 0.1)), ["Alev"])
+	a.hold_item(mesale, false, false)
+	var ev := a.global_position
+	for q: Vector3 in [MANTLETS[i] + Vector3(0.5, 0, -1.7), ev]:
+		q.y = _walk_y(q)
+		a.face_toward(q)
+		var tw := create_tween()
+		tw.tween_property(a, "global_position", q, maxf(0.2, a.global_position.distance_to(q) / 2.6))
+		await tw.finished
+		if not is_instance_valid(a) or phase != "burn":
+			break
+		if q != ev and not _burned[i]:
+			a.face_toward(MANTLETS[i])
+			a.emote("point")
+			await get_tree().create_timer(0.5, false).timeout
+			_burn_mantlet(i, false)
+			await get_tree().create_timer(0.8, false).timeout
+	if is_instance_valid(a):
+		a.release_item()
 
 
 func _take_torch() -> void:
@@ -974,13 +1021,13 @@ func _drop_torch() -> void:
 		_torch = null
 
 
-func _burn_mantlet(i: int) -> void:
+func _burn_mantlet(i: int, oyuncu := true) -> void:
 	if _burned[i]:
 		return
 	_burned[i] = true
 	burned += 1
 	var m := _mantlets[i]
-	if is_instance_valid(_torch):
+	if oyuncu and is_instance_valid(_torch):
 		# Meşale kalkana uzatılır, alev değince geri çekilir (E'ye basınca kalkan kendiliğinden yanıyordu)
 		var home := _torch.position
 		var hold := player.free_hold
@@ -1009,7 +1056,8 @@ func _burn_mantlet(i: int) -> void:
 	var it := m.get_node_or_null("Interact_mantlet_%d" % i)
 	if it:
 		it.queue_free()
-	hud.bark("SPK_TOLGA", "D36_T_BURN_%d" % burned, 2.2)
+	if oyuncu:
+		hud.bark("SPK_TOLGA", "D36_T_BURN_%d" % burned, 2.2)
 	_update_objective()
 
 
@@ -1020,9 +1068,10 @@ func _photo_phase() -> void:
 		_leon_ok.queue_free()
 		leon.set_activity("")
 	_leon_yerine()
+	_okcular_gelir()
 	_atlilar_belirir()             # "ordugâh uyanıyor": uzakta birer birer meşaleli atlılar
-	await hud.say("SPK_NIHAT", "D36_N_PHOTO")
-	player.frozen = false
+	player.frozen = false      # ordugâh uyanırken donuk beklenmez
+	hud.say_chain([["SPK_NIHAT", "D36_N_PHOTO"]])
 	var target := Node3D.new()
 	_mantlets[1].add_child(target)
 	target.position = Vector3(0, 2.0, 0)
@@ -1058,11 +1107,9 @@ func _retreat() -> void:
 		_melee.restore_now()       # dönüşü bitmemiş dost kalmasın: herkes köprüye
 	# Leon okla vurulur, siperin önüne düşer
 	await _leon_down(not Stage.fast())
-	player.frozen = true
-	await hud.say("SPK_GIUST", "D36_G_BACK")
-	await hud.say("SPK_LEON", "D36_L_HELP")
 	player.face(leon.global_position + Vector3(0, 0.6, 0))      # yardım isteyen Leon kadrajda (kamera ona dönmüyordu)
-	player.frozen = false
+	player.frozen = false      # tehlike sürerken donulmaz: emir ve yardım çağrısı koşarken duyulur
+	await hud.say_chain([["SPK_GIUST", "D36_G_BACK"], ["SPK_LEON", "D36_L_HELP"]])
 	# Yeni sette (TAŞIMA-7): köprünün uzak ucuna en yakın olan önce, sırayla; her biri şeridin önünde kendi sıra yerine
 	# (köprü ucundan 1,2 m arayla geriye) yürür, oradan tek sıra köprüye girer. Herkes aynı noktaya farklı yönlerden yürüyünce
 	# iki kişi oraya aynı anda varıp iç içe giriyordu (VISAUDIT overlap (−17,5; 47,7), sonda SONDA36YAKIN).
@@ -1110,6 +1157,7 @@ func _retreat() -> void:
 	_walk_bridge(giust, TOPLAN + (Vector3(-2.6, 0, 0.5) if sur.eski_mi else Vector3(-2.4, 0, 0.8)), 4.2, true, -0.45)
 	_donus_hedefi()
 	_ride_t = 0.0
+	_okcular_ates()
 	_sayac = true                  # süre ve çubuk konuşma bitince başlar (konuşurken ilerleyip başa sıçrıyordu)
 	if GameState.autotest:
 		if GameState.autotest_variant != "leave":
@@ -1140,6 +1188,79 @@ func _donus_hedefi() -> void:
 		sec = [[func(): return leon if not _leon_follow and not _taken and is_instance_valid(leon) and leon.visible else null,
 			GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]]
 	hud.set_objective(tr("UI_OBJ36_BACK"), RETURN + Vector3(0, 1.6, 0), 1.6, sec, tr("UI_OBJ36_POSTERN"))
+
+
+## Ordugâhtan iki okçu karanlıktan koşup sepetlerin ardına girer
+func _okcular_gelir() -> void:
+	if not _azap_ok.is_empty():
+		return
+	for i in 2:
+		var a := Person.new({"coat": [Color("7a5a3a"), Color("5a3a2a")][i], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": i == 1})
+		a.set_meta("no_talk", true)
+		var x := LANE_X + (-3.6 if i == 0 else 7.2)
+		var son := Vector3(x, 0.0, TRENCH_Z + 0.75)
+		var bas := Vector3(x + (0.6 if i == 0 else -0.6), 0.0, TRENCH_Z + 25.0 + i * 2.0)
+		add_child(a)
+		a.global_position = son if Stage.fast() else bas
+		a.global_position.y = _walk_y(a.global_position)
+		a.rotation.y = PI
+		var n: Node = NISANCI.tak(a, player, {"silah": "yay", "pay": 0.3, "hasar": 0.0, "bekle": Vector2(3.0, 5.0), "menzil": 40.0, "yurur": false,
+			"siper": func() -> bool: return not _sayac and _ride_t >= RIDE_TIME})
+		n.call("dur")
+		var kayit := {"p": a, "n": n, "tw": null}
+		if not Stage.fast():
+			var tw := a.create_tween()
+			tw.tween_interval(0.5 + 0.7 * i)
+			tw.tween_method(func(k: float) -> void:
+				var at := bas.lerp(son, k)
+				at.y = _walk_y(at)
+				a.global_position = at, 0.0, 1.0, bas.distance_to(son) / 3.6)
+			kayit["tw"] = tw
+		_azap_ok.append(kayit)
+
+
+## Geri çekilme boyunca okçular çekilenlere (arada oyuncuya) nişan alır; surdan yaylım gelince sepetlerin ardına siner
+func _okcular_ates() -> void:
+	for k: Dictionary in _azap_ok:
+		if k["tw"] is Tween and (k["tw"] as Tween).is_running():
+			continue
+		k["n"].set("dost", men.filter(func(m: Person) -> bool: return m != leon) + [giust])
+		k["n"].call("surdur")
+	for m: Person in men + [giust]:
+		if m != leon and is_instance_valid(m):
+			DOST.tak(m, player, {"is": true, "izle": false})
+
+
+## Leon'a en yakın okçu nişan alır ve atar; ok varana dek bekler. Atacak kimse yoksa false
+func _leona_at(hedef: Vector3) -> bool:
+	var sec: Dictionary = {}
+	for k: Dictionary in _azap_ok:
+		if sec.is_empty() or (k["p"] as Node3D).global_position.distance_to(hedef) < (sec["p"] as Node3D).global_position.distance_to(hedef):
+			sec = k
+	if sec.is_empty():
+		return false
+	if sec["tw"] is Tween and (sec["tw"] as Tween).is_valid():
+		(sec["tw"] as Tween).kill()
+	var n: Node = sec["n"]
+	n.call("surdur")
+	if not bool(n.call("at_simdi", hedef)):
+		return false
+	NISANCI.ses_at(sec["p"], "war_cry", -4.0, 1.1)
+	var cikti := [false]
+	n.connect("atti", func(_y: Vector3) -> void: cikti[0] = true, CONNECT_ONE_SHOT)
+	var t := 0.0
+	while not cikti[0] and t < 4.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	if not cikti[0]:
+		return false
+	await get_tree().create_timer(maxf(0.05, float(n.call("_ucus", n.call("_el_yeri"), hedef)) - 0.02), false).timeout
+	# Uçan ok Leon'un bacağındakine dönüşür
+	for u in (get_tree().current_scene if get_tree().current_scene else get_tree().root).get_children():
+		if "omur" in u and "atan" in u and u.get("atan") == sec["p"]:
+			u.queue_free()
+	return true
 
 
 ## Fotoğraf çekilirken Leon siperin önüne, vurulacağı yere yürür (davul çalınca iki buçuk metre öteye ışınlanıyordu)
@@ -1189,15 +1310,19 @@ func _leon_down(canli := false) -> void:
 	var takili := Transform3D(Basis.looking_at(-yon, Vector3.UP), OK_YER - yon * 0.4)
 	var zemin := Assault.ground_y(LEON_AT.x, LEON_AT.z)
 	if canli:
-		add_child(_oku)
 		var hedef: Vector3 = leon.global_transform * OK_YER
 		var cikis := hedef + Vector3(-3.0, 6.0, 26.0)
-		Audio.sfx("whoosh_fly", -6.0, 1.2)
+		var atildi: bool = await _leona_at(hedef)
+		for k: Dictionary in _azap_ok:
+			cikis = (k["p"] as Node3D).global_position + Vector3(0, 1.4, 0) if cikis.y > hedef.y + 3.0 else cikis
+		add_child(_oku)
+		_oku.visible = not atildi
 		var ot := _oku.create_tween()
 		ot.tween_method(func(k: float) -> void:
 			var at := cikis.lerp(hedef, k) + Vector3(0, 1.6 * k * (1.0 - k), 0)
-			_oku.global_transform = Transform3D(Basis.looking_at(-(hedef - cikis).normalized(), Vector3.UP), at), 0.0, 1.0, 0.45)
+			_oku.global_transform = Transform3D(Basis.looking_at(-(hedef - cikis).normalized(), Vector3.UP), at), 0.0, 1.0, 0.02 if atildi else 0.45)
 		await ot.finished
+		_oku.visible = true
 		remove_child(_oku)
 		leon.add_child(_oku)
 		_oku.transform = takili
@@ -1642,6 +1767,14 @@ func _back_inside() -> void:
 		if is_instance_valid(h):
 			h.queue_free()
 	riders.clear()
+	for k: Dictionary in _azap_ok:
+		if is_instance_valid(k["p"]):
+			(k["p"] as Node).queue_free()
+	_azap_ok.clear()
+	for d: Person in men + [giust]:
+		var dt := d.get_node_or_null("DostTepki")
+		if dt:
+			dt.queue_free()
 	_leon_follow = false
 	_esir = false
 	Duelist.dismiss_idle(self)
@@ -1684,12 +1817,14 @@ func _back_inside() -> void:
 		await hud.say("SPK_GIUST", "D36_G_ALL")
 		player.face(leon.global_position + Vector3(0, 1.0, 0))      # teşekkür eden Leon kadrajda olsun
 		leon.face_toward(player.global_position)      # oturduğu yerde Tolga'ya döner (sırtı dönük teşekkür ediyordu)
-		await hud.say("SPK_LEON", "D36_L_THANKS")
+		player.frozen = false      # içeride, güvende: kalan sözler gezerken
+		await hud.say_chain([["SPK_LEON", "D36_L_THANKS"]])
 	else:
 		await hud.say("SPK_GIUST", "D36_G_LEON")
-		await hud.say("SPK_TOLGA", "D36_T_LEON")
-	await hud.say("SPK_GIUST", "D36_G_ORDER")
-	await hud.say("SPK_NIHAT", "D36_N_END")
+		player.frozen = false
+		await hud.say_chain([["SPK_TOLGA", "D36_T_LEON"]])
+	await hud.say_chain([["SPK_GIUST", "D36_G_ORDER"], ["SPK_NIHAT", "D36_N_END"]])
+	player.frozen = true
 	GameState.flags["leon_saved"] = _outcome == "36.1"
 	Siege.record(36, _photo, "SIEGE_NOTE_36_%s" % _outcome.split(".")[1])
 

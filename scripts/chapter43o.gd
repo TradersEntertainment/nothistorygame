@@ -23,6 +23,7 @@ extends Node3D
 ##   --autotest[=bad|miss]   (varsayılan: 43O.1; bad: bahanelerin hepsi kötü → 43O.2; miss: kazana yetişilmez, kuş "uçar")
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      # Tolga'nın çadırının önü
 const YOL := preload("res://scripts/acikdunya/yol.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
@@ -75,6 +76,8 @@ func _ready() -> void:
 	hud.set_signal(0)
 	_yolda = YOL.yolda()
 	day = CampDay.al(self, {"ates": _yolda})
+	if is_instance_valid(day.ring_node):
+		day.ring_node.queue_free()        # 23 Nisan'ın kayıp yüzüğü hâlâ pazarda parlıyordu
 	if _yolda:            # Urban otağda, kutunun başında: dökümhanesinde onunla konuşulmaz, pazarlık edilmez
 		day.nokta_ac("urban", false)
 		day.nokta_ac("mg:haggle_urban", false)
@@ -130,6 +133,7 @@ func _build() -> void:
 	# Kuş surların/şehrin üstünde alçalırsa Bizans savunucuları ateş eder (DroneDefense)
 	defense = DroneDefense.new(self, drone, hud, player)
 	add_child(defense)
+	Props.interactable(self, "kutu", Vector3(0.9, 0.9, 0.9), _gy(STAGE) + Vector3(0.95, 0.42, -0.2))
 	Props.interactable(self, "drone", Vector3(1.2, 0.8, 1.2), _gy(STAGE) + Vector3(-0.3, 0.4, 0))
 	# Nihat: görünmez; yalnız havanın kırılması (kenarları parlayan bir titreşim) seçilir
 	nihat = _ghost()
@@ -195,7 +199,6 @@ func _run() -> void:
 	if _yolda:
 		await _radio_yolda()
 	else:
-		Audio.sfx("radio_static", -14.0)
 		await _radio_intro()
 	await _walk_to_otag()
 	await _box_scene()
@@ -208,13 +211,20 @@ func _run() -> void:
 	await _end_chapter()
 
 
+## Altı söz telsizden yürürken dinlenir (oyuncu yarım dakika donuk bekliyor, sonra 17 m'yi sessizce yürüyordu)
 func _radio_intro() -> void:
-	await hud.say("SPK_NIHAT", "D43O_N_01")
-	await hud.say("SPK_NIHAT", "D43O_N_02")
-	await hud.say("SPK_TOLGA", "D43O_T_01")
-	await hud.say("SPK_NIHAT", "D43O_N_03")
-	await hud.say("SPK_TOLGA", "D43O_T_02")
-	await hud.say("SPK_NIHAT", "D43O_N_04")
+	phase = "radio"
+	player.frozen = false
+	_capture_mouse()
+	await _radyo_sozleri()
+
+
+func _radyo_sozleri() -> void:
+	Audio.sfx("radio_static", -14.0)
+	hud.say_chain([["SPK_NIHAT", "D43O_N_01"], ["SPK_NIHAT", "D43O_N_02"], ["SPK_TOLGA", "D43O_T_01"], ["SPK_NIHAT", "D43O_N_03"], ["SPK_TOLGA", "D43O_T_02"]])
+	while hud.chain_busy():
+		await get_tree().process_frame
+	hud.say_chain([["SPK_NIHAT", "D43O_N_04"]])
 
 
 ## Yoldan gelen oyuncu donmaz: ateşten kalkar, aynı altı söz aynı sırayla telsizden çalar (~28 sn). İlk beşinde istediği gibi
@@ -225,11 +235,7 @@ func _radio_yolda() -> void:
 	_capture_mouse()
 	await YOL.ortu_acilsin()      # "acildi" sinyalini kaçırınca sözler hiç başlamıyordu
 	await get_tree().create_timer(1.2, false).timeout
-	Audio.sfx("radio_static", -14.0)
-	hud.say_chain([["SPK_NIHAT", "D43O_N_01"], ["SPK_NIHAT", "D43O_N_02"], ["SPK_TOLGA", "D43O_T_01"], ["SPK_NIHAT", "D43O_N_03"], ["SPK_TOLGA", "D43O_T_02"]])
-	while hud.chain_busy():
-		await get_tree().process_frame
-	hud.say_chain([["SPK_NIHAT", "D43O_N_04"]])
+	await _radyo_sozleri()
 
 
 func _walk_to_otag() -> void:
@@ -243,26 +249,39 @@ func _walk_to_otag() -> void:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
-		var d := Vector2(player.global_position.x - PLAYER_AT.x, player.global_position.z - PLAYER_AT.z).length()
-		if d < 2.4 and not (_yolda and hud.chain_busy()):
+		# Tetik alanı halının işaretiyle oyuncunun duracağı yerin ortasında: yandan gelen işaretin üstünde ipucusuz kalıyordu
+		var d := Vector2(player.global_position.x - 0.5, player.global_position.z + 45.7).length()
+		if d < 3.0 and not hud.chain_busy():
 			break
 		if GameState.autotest and t > 0.8:
 			player.global_position = _gy(PLAYER_AT) + Vector3(0, 0.05, 0)
 			break
 	hud.set_objective("")
 	player.frozen = true
-	player.global_position = _gy(PLAYER_AT) + Vector3(0, 0.05, 0)
+	await Stage.walk_player(player, _gy(PLAYER_AT), 0.0, fatih.global_position + Vector3(0, 1.5, 0), 4.0)
+	if player.global_position.distance_to(_gy(PLAYER_AT)) > 1.2:
+		player.global_position = _gy(PLAYER_AT) + Vector3(0, 0.05, 0)
 
 
 func _box_scene() -> void:
 	phase = "box"
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
-	urban.talking = true
-	await hud.say("SPK_URBAN", "D43O_U_01")
-	urban.talking = false
-	await hud.say("SPK_ZAGANOS", "D43O_Z_01")
-	await hud.say("SPK_FATIH", "D43O_F_01")
-	player.face(_gy(STAGE) + Vector3(0.95, 0.42, -0.2))
+	# Huzurda serbest durulur; "Oku" denince kutunun başına oyuncu gider, yazıyı E ile okur (on replik donuk dinleniyordu)
+	player.frozen = false
+	_capture_mouse()
+	await hud.soz_akisi([["SPK_URBAN", "D43O_U_01"], ["SPK_ZAGANOS", "D43O_Z_01"], ["SPK_FATIH", "D43O_F_01"]], {"konusan": fatih, "menzil": 11.0})
+	phase = "oku"
+	var kutu := _gy(STAGE) + Vector3(0.95, 0.42, -0.2)
+	hud.set_objective(tr("UI_OBJ43O_READ"), kutu + Vector3(0, 0.5, 0))
+	_on_focus(player.focus_id)
+	while phase == "oku":
+		await get_tree().process_frame
+		if GameState.autotest:
+			phase = "box"
+	hud.set_objective("")
+	hud.set_prompt("")
+	player.frozen = true
+	player.face(kutu)
 	await hud.say("SPK_TOLGA", "D43O_T_READ")
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
 	await hud.say("SPK_FATIH", "D43O_F_02")
@@ -277,10 +296,11 @@ func _box_scene() -> void:
 			await hud.say("SPK_ZAGANOS", "D43O_Z_LIE")
 		2:
 			await hud.say("SPK_FATIH", "D43O_F_UNSURE")
-	await hud.say("SPK_FATIH", "D43O_F_03")
-	await hud.say("SPK_ZAGANOS", "D43O_Z_03")
-	await hud.say("SPK_TOLGA", "D43O_T_03")
-	await hud.say("SPK_NIHAT", "D43O_N_05")
+	player.frozen = false
+	# "Uçur" denince iş başlar: kuşun hedefi sözle birlikte görünür (söz bitene dek hedef yoktu; uzaklaşan oyuncuyu söz
+	# bekliyor, geri çağıran bir şey olmadığı için bölüm duruyordu)
+	hud.soz_akisi([["SPK_FATIH", "D43O_F_03"], ["SPK_ZAGANOS", "D43O_Z_03"], ["SPK_TOLGA", "D43O_T_03"], ["SPK_NIHAT", "D43O_N_05"]],
+		{"konusan": fatih, "menzil": 11.0})
 
 
 ## Tolga kuşu çalıştırır ve uçurur: kalkış, meydanın üstünden mutfağa (Nihat kamerayı kapatır), yüksel ve surlara dön.
@@ -297,6 +317,7 @@ func _tolga_flies() -> void:
 		t += get_process_delta_time()
 		if GameState.autotest and t > 0.6:
 			_power_on()
+	await hud.soz_bitsin()      # pervaneler dönerken sözün kalanı; görüş ondan sonra kuşa geçer
 	hud.set_objective("")
 	player.frozen = true
 	player.face(drone.global_position + Vector3(0, 0.5, 0))
@@ -340,7 +361,7 @@ func _tolga_flies() -> void:
 		await _dive_test()
 	# 3 · yüksel ve surlara dön
 	var high := Vector3(drone.global_position.x, CampDay.height(drone.global_position.x, drone.global_position.z) + 31.0, drone.global_position.z)
-	hud.set_objective(tr("UI_OBJ43O_HIGH"), _gy(Vector3(WALLS_AT.x, 0, 400.0)) + Vector3(0, 14.0, 0), 0.0)
+	hud.set_objective(tr("UI_OBJ43O_HIGH"), _gy(Vector3(WALLS_AT.x, 0, 400.0)) + Vector3(0, 30.0, 0), 0.0)
 	await _until(func(): return drone.altitude() >= 28.0 and _facing_walls(), high, WALLS_AT)
 	hud.set_objective("")
 	await hud.say("SPK_FATIH", "D43O_F_WALLS")
@@ -358,6 +379,8 @@ func _sultan_learns() -> void:
 	fatih.face_toward(player.global_position)
 	await hud.say("SPK_FATIH", "D43O_F_GIVE")
 	await _give_remote(true)
+	drone.drain = 0.0          # Sultan uçururken ve fotoğraf çekilirken pil erimez; son uçuş 24 ile başlar
+	_kus_ordu_ustune()
 	await hud.say("SPK_TOLGA", "D43O_T_GIVE")
 	await hud.say("SPK_FATIH", "D43O_F_GIVE2")
 	_view_drone(true)
@@ -365,16 +388,17 @@ func _sultan_learns() -> void:
 	# Yükselme
 	var a := await hud.choose(["UI_C43O_UP_A", "UI_C43O_UP_B", "UI_C43O_UP_C"], 0.0, 1 if wrong else 0)
 	var p := drone.global_position
+	var ordu := p - (WALLS_AT - p) * Vector3(1, 0, 1)      # surların tam tersi: Sultan'ın ordusu
 	match a:
 		0:
 			lessons += 1
-			await drone.fly_to(p + Vector3(0, 6.0, 0), 4.0, WALLS_AT)
+			await drone.fly_to(p + Vector3(0, 6.0, 0), 4.0, ordu)
 			await hud.say("SPK_FATIH", "D43O_F_UP_OK")
 		1:
-			await drone.fly_to(p + Basis(Vector3.UP, drone.yaw) * Vector3(0, -8.0, -10.0), 9.0, WALLS_AT)
+			await drone.fly_to(p + Basis(Vector3.UP, drone.yaw) * Vector3(0, -8.0, -10.0), 9.0, ordu)
 			await hud.say("SPK_FATIH", "D43O_F_UP_B")
 			await hud.say("SPK_TOLGA", "D43O_T_FIX")
-			await drone.fly_to(p + Vector3(0, 6.0, 0), 5.0, WALLS_AT)
+			await drone.fly_to(p + Vector3(0, 6.0, 0), 5.0, ordu)
 		_:
 			# Sultan kumandayı başının üstüne kaldırır; kuş kıpırdamaz (oyuncu bunu kendi gözüyle görür)
 			_view_drone(false)
@@ -382,14 +406,14 @@ func _sultan_learns() -> void:
 			await hud.say("SPK_FATIH", "D43O_F_UP_C")
 			await hud.say("SPK_TOLGA", "D43O_T_FIX")
 			_view_drone(true)
-			await drone.fly_to(p + Vector3(0, 6.0, 0), 5.0, WALLS_AT)
+			await drone.fly_to(p + Vector3(0, 6.0, 0), 5.0, ordu)
 	# Dönme
 	await hud.say("SPK_FATIH", "D43O_F_TURN")
 	a = await hud.choose(["UI_C43O_TURN_A", "UI_C43O_TURN_B", "UI_C43O_TURN_C"], 0.0, 2 if wrong else 0)
 	match a:
 		0:
 			lessons += 1
-			await _spin(TAU, 1.6)
+			await _surlara_don()
 			await hud.say("SPK_FATIH", "D43O_F_TURN_OK")
 		1:
 			# Sultan kumandayla birlikte kendisi döner: oyuncu gözüyle görünür
@@ -402,12 +426,12 @@ func _sultan_learns() -> void:
 			fatih.face_toward(player.global_position)
 			await hud.say("SPK_TOLGA", "D43O_T_FIX")
 			_view_drone(true)
-			await _spin(TAU, 1.6)
+			await _surlara_don()
 		_:
 			await get_tree().create_timer(0.8, false).timeout
 			await hud.say("SPK_FATIH", "D43O_F_TURN_C")
 			await hud.say("SPK_TOLGA", "D43O_T_FIX")
-			await _spin(TAU, 1.6)
+			await _surlara_don()
 	# İleri: surlara
 	await hud.say("SPK_FATIH", "D43O_F_FWD")
 	a = await hud.choose(["UI_C43O_FWD_A", "UI_C43O_FWD_B", "UI_C43O_FWD_C"], 0.0, 1 if wrong else 0)
@@ -415,37 +439,66 @@ func _sultan_learns() -> void:
 	match a:
 		0:
 			lessons += 1
+			drone.fly_to(mid, 14.0, WALLS_AT)      # kuş giderken konuşulur (söz bitince kalkıyordu)
 			await hud.say("SPK_FATIH", "D43O_F_FWD_OK")
-			await drone.fly_to(mid, 14.0, WALLS_AT)
 		1:
 			var off := drone.global_position + Vector3(32.0, 6.0, 30.0)
 			await drone.fly_to(off, 15.0)
 			await hud.say("SPK_FATIH", "D43O_F_FWD_B")
 			await hud.say("SPK_TOLGA", "D43O_T_FIX")
-			await drone.fly_to(mid, 14.0, WALLS_AT)
+			drone.fly_to(mid, 14.0, WALLS_AT)
 		_:
 			await get_tree().create_timer(0.8, false).timeout
 			await hud.say("SPK_FATIH", "D43O_F_FWD_C")
 			await hud.say("SPK_TOLGA", "D43O_T_FIX")
-			await drone.fly_to(mid, 14.0, WALLS_AT)
+			drone.fly_to(mid, 14.0, WALLS_AT)
 	if lessons >= 2:
 		await hud.say("SPK_TOLGA", "D43O_T_PRO")
+	await _ucus_bitsin()
+
+
+## Uçuş sürerken konuşuldu: kuş varmadan sıradaki adıma geçilmez
+func _ucus_bitsin(kala := 0.0) -> void:
+	while drone.auto_target != Vector3.INF and drone.global_position.distance_to(drone.auto_target) > kala:
+		await get_tree().physics_frame
+
+
+## Kumanda el değiştirirken ekran kapalı: kuş ordugâhın üstünde, burnu orduya dönük bekler. Oyuncu onu surların önünde ya da
+## şehrin içinde bıraktıysa Sultan'ın ilk uçuşu geri geri, dakikalarca sürüyordu; surlara zaten dönük olduğu için de
+## "Surlara dönmek istiyorum" sözünde tam tur atıp aynı görüntüye geliyordu.
+func _kus_ordu_ustune() -> void:
+	drone.auto_target = Vector3.INF
+	drone.vel = Vector3.ZERO
+	if drone.global_position.z > 100.0 or drone.altitude() < 20.0:
+		drone.global_position = _gy(CAULDRON + Vector3(6.0, 0, 8.0)) + Vector3(0, 31.0, 0)
+	var d := WALLS_AT - drone.global_position
+	drone.yaw = atan2(d.x, d.z)
+	drone.pitch = deg_to_rad(-14.0)
+
+
+## Yarım tur: burnu ordudan surlara gelir
+func _surlara_don() -> void:
+	var d := WALLS_AT - drone.global_position
+	await _spin(PI + angle_difference(drone.yaw + PI, atan2(-d.x, -d.z)), 1.9)
 
 
 ## Sultan şehri görür: surların önüne, Büro kilidine kadar; Nihat pili gevşetir (görüntü karlanır).
 func _sultan_sees() -> void:
 	phase = "see"
 	var front := _gy(Vector3(2.0, 0, 352.0)) + Vector3(0, 50.0, 0)
-	await drone.fly_to(front, 14.0, WALLS_AT)
+	drone.fly_to(front, 14.0, WALLS_AT)
+	await _ucus_bitsin(85.0)      # surlar kadraja oturunca Sultan konuşur, kuş yaklaşmayı sürdürür
 	await hud.say("SPK_FATIH", "D43O_F_VIEW1")
 	await hud.say("SPK_ZAGANOS", "D43O_Z_VIEW1")
+	await _ucus_bitsin()
 	drone.fly_to(_gy(Vector3(24.0, 0, 356.0)) + Vector3(0, 44.0, 0), 4.0, WALLS_AT + Vector3(4.0, -6.0, 0))
 	await hud.say("SPK_FATIH", "D43O_F_VIEW2")
 	# Sultan kuşu surun üstünden şehrin içine geçirir (eskiden Büro kilidi burada durduruyordu)
 	drone.auto_target = Vector3.INF
 	await drone.fly_to(_gy(Vector3(20.0, 0, 470.0)) + Vector3(0, 42.0, 0), 10.0, _gy(Vector3(20.0, 0, 560.0)))
-	await hud.say("SPK_FATIH", "D43O_F_OVER")
-	await hud.say("SPK_TOLGA", "D43O_T_OVER")
+	if defense._spotted == 0:      # surdakiler az önce kuşa ok attıysa "kimse bakmıyor, kuş sanıyorlar" denmez
+		await hud.say("SPK_FATIH", "D43O_F_OVER")
+		await hud.say("SPK_TOLGA", "D43O_T_OVER")
 	await hud.say("SPK_FATIH", "D43O_F_FENCE2")
 	drone.pitch = deg_to_rad(-30.0)
 	await hud.say("SPK_FATIH", "D43O_F_VIEW3")
@@ -475,18 +528,22 @@ func _photo_phase() -> void:
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
 	# Sultan kumandanın ekranına eğilmiş, kuşun gözünden bakıyor (kumanda onda; Tolga'nın elinde yalnız Tespit makinesi)
 	fatih.face_toward(_gy(WALLS_AT))
-	await hud.say("SPK_NIHAT", "D43O_N_PHOTO")
 	player.frozen = false
+	hud.say_chain([["SPK_NIHAT", "D43O_N_PHOTO"]])
 	_capture_mouse()
-	hud.set_objective(tr("UI_OBJ43O_PHOTO"), fatih.global_position)
-	cam = TespitCam.new(player, hud, fatih, "siege43o")
+	# Hedef Sultan'ın göğsündeki kumanda (ayak ucuydu: yüzüne ya da kumandaya bakınca vizör açılmıyordu)
+	var gogus := Node3D.new()
+	fatih.add_child(gogus)
+	gogus.position = Vector3(0, 1.4, 0)
+	hud.set_objective(tr("UI_OBJ43O_PHOTO"), gogus, 0.0)
+	cam = TespitCam.new(player, hud, gogus, "siege43o")
 	hud.add_child(cam)
 	cam.max_dist = 14.0
 	cam.cone_deg = 22.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # Sultan kumandanın başında durur: iş kendiliğinden kapanmaz
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -501,20 +558,20 @@ func _photo_phase() -> void:
 ## Sultan Urban'a "yüz tane yap" der; Tolga son bir uçuş ister ve kuşu Kadri'nin kazanının üstüne getirir.
 func _last_flight() -> void:
 	phase = "last"
-	while drone.auto_target != Vector3.INF:
-		await get_tree().physics_frame
-	await hud.say("SPK_FATIH", "D43O_F_URBAN")
-	urban.talking = true
-	await hud.say("SPK_URBAN", "D43O_U_URBAN")
-	urban.talking = false
-	await hud.say("SPK_NIHAT", "D43O_N_06")
+	player.frozen = false      # kuş dönerken huzurda gezinerek dinlenir
+	hud.set_objective(tr("UI_OBJ43O_LAST"), fatih, 2.2)
+	await hud.soz_akisi([["SPK_FATIH", "D43O_F_URBAN"], ["SPK_URBAN", "D43O_U_URBAN"], ["SPK_NIHAT", "D43O_N_06"], ["SPK_TOLGA", "D43O_T_LAST"],
+		["SPK_FATIH", "D43O_F_LAST"]], {"konusan": fatih, "menzil": 11.0})
+	hud.set_objective("")
+	player.frozen = true
+	if player.global_position.distance_to(fatih.global_position) > 3.0:
+		await Stage.walk_player(player, fatih.global_position, 2.2, fatih.global_position + Vector3(0, 1.5, 0), 5.0)
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
-	await hud.say("SPK_TOLGA", "D43O_T_LAST")
-	await hud.say("SPK_FATIH", "D43O_F_LAST")
+	await _ucus_bitsin()      # kuş dönerken konuşuldu (25 sn sessiz bekleniyordu)
 	fatih.face_toward(player.global_position)
 	await _give_remote(false)
 	drone.set_static(0.0)
-	drone.battery = minf(drone.battery, 24.0)
+	drone.battery = 24.0      # oyalanan oyuncunun pili burada bitmiş oluyor, son uçuş ilk karede kapanıyordu
 	drone.drain = 0.45
 	drone.pilot(true)
 	_view_drone(true)
@@ -593,16 +650,18 @@ func _end_talk() -> void:
 	_outcome = "43O.2" if bad >= BAD_LIMIT else "43O.1"
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
 	if _outcome == "43O.1":
-		await hud.say("SPK_FATIH", "D43O_F_END_OK")
-		await hud.say("SPK_FATIH", "D43O_F_END_OK2")
+		player.frozen = false
+		await hud.say_chain([["SPK_FATIH", "D43O_F_END_OK"], ["SPK_FATIH", "D43O_F_END_OK2"]])
+		hud.set_objective(tr("UI_OBJ43O_CADIR"), _gy(CADIRIM) + Vector3(0, 1.4, 0))      # telsiz yürürken dinlenir; yol çadırda sürer
 	else:
 		await hud.say("SPK_ZAGANOS", "D43O_Z_END_BAD")
 		await hud.say("SPK_FATIH", "D43O_F_END_BAD")
 		await _chained()
 	Audio.sfx("radio_static", -14.0)
-	await hud.say("SPK_NIHAT", "D43O_N_END_SOUP" if soup else "D43O_N_END")      # çorbada eriyen kuşun kalanı
-	await hud.say("SPK_TOLGA", "D43O_T_END")
-	await hud.say("SPK_NIHAT", "D43O_N_END2")
+	await hud.say_chain([["SPK_NIHAT", "D43O_N_END_SOUP" if soup else "D43O_N_END"],      # çorbada eriyen kuşun kalanı
+		["SPK_TOLGA", "D43O_T_END"], ["SPK_NIHAT", "D43O_N_END2"]])
+	hud.set_objective("")
+	player.frozen = true
 
 
 ## Görev bitti, oyuncu serbest (açık dünya yolu). 43O.1: ordugâhın yan işleri açılır; Urban hâlâ otağda, pazarlığı kapalıdır.
@@ -650,11 +709,16 @@ func _end_chapter() -> void:
 # ================================================================ yardımcılar
 
 func _on_focus(id: String) -> void:
+	if phase == "oku" and id in ["kutu", "drone"]:
+		hud.set_prompt(tr("UI_PROMPT43O_READ"))
+		return
 	hud.set_prompt(GameState.tr_pad("UI_PROMPT43O_POWER") if phase == "power" and id == "drone" else "")
 
 
 func _on_interact(id: String) -> void:
-	if phase == "power" and id == "drone":
+	if phase == "oku" and id in ["kutu", "drone"]:
+		phase = "box"
+	elif phase == "power" and id == "drone":
 		_power_on()
 
 

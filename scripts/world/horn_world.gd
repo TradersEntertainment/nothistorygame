@@ -655,6 +655,7 @@ func _north_shore() -> void:
 	# x −700'e kadar: kara surları ovasının arazisiyle birleşir (Haliç'in ucunun kuzeyinde boşluk kalmasın)
 	add_child(LowPoly.terrain(-2600.0, -700.0, -2100.0, 900.0, 48, 75, hf, cf))
 	_halic_ucu()
+	LoadingScreen.nabiz("horn.kuzey")      # bu adım tek parçaydı: 17, 18 ve Haliç bölümlerinin açılışında perde saniyelerce donuyordu
 	var fleet := Landmarks1453.fleet_in_horn(self)
 	var asirma := _asirma_yolu() if fleet or region_name == "slipway" else PackedVector2Array()      # 2'de (22 Nisan) yol döşeli, gemiler üstünde
 	# Galata (Ceneviz kasabası): sur, evler, kule
@@ -667,7 +668,9 @@ func _north_shore() -> void:
 	GalataView.build(self, hf, Vector2(tw.x, tw.z), top, Vector2(gc.x, gc.z), 150.0, -1.6, 1453, night, keep,
 		func(list: Array) -> void: CityHouses.build(self, list, func(px: float, pz: float) -> float: return north_surf(px, pz), _free, gnd),
 		_deniz_bolge(), _galata_ucu())
+	LoadingScreen.nabiz("horn.kuzey")
 	_night.append(gnd.build(self))
+	LoadingScreen.nabiz("horn.kuzey")
 	# Osmanlı yakası: çadırlar, ateşler (Galata'nın çevresi boş)
 	var d := Dressing.new(331)
 	d.chunk = 240.0
@@ -689,6 +692,7 @@ func _north_shore() -> void:
 		if i % 3 == 0:
 			nd.glow(Vector3(1.0, 1.2, 1.0), Vector3(x + 4.0, y + 0.8, z), Color("ffa040"))
 	DON.cadirlar(self, cad, cadr)
+	LoadingScreen.nabiz("horn.kuzey")
 	# Pınarlar Vadisi: kıyıya çekilmiş kadırgalar (kızak yolundan gelenler) ve kızak yolu; 22 Nisan'dan önce yoklar
 	var sp: Vector3 = World1453.LANDMARKS["springs"]
 	var kad := [[], []]
@@ -704,7 +708,9 @@ func _north_shore() -> void:
 	for k in 2:
 		DON.gemiler(self, kad[k], ["osm", "osm2"][k])      # iki kutu, bir çubuktu
 		DON.gemi_katisi(self, kad[k], "kadirga")
+		LoadingScreen.nabiz("horn.kuzey")
 	_kizak_yolu(asirma)
+	LoadingScreen.nabiz("horn.kuzey")
 	d.build(self)
 	_night.append(nd.build(self))
 	# Kuzey kıyıda ağaçlar ve serviler (kızak yolunun üstü boş)
@@ -1114,7 +1120,7 @@ static func _kiyi_kaba(x: float, z: float) -> float:
 	return SiegeField.city_surf(x, z)
 
 
-func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing, merl: Array, nd: Dressing, gates: Array = []) -> void:
+func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing, merl: Array, nd: Dressing, gates: Array = [], kapi_kapali := false) -> void:
 	# Kendi rastgelesi: parça ve kule sayısı değişince sonraki kurucuların (kayalık, evler) dizilişi kaymasın
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150 + int(absf(a.x) + absf(a.z) + absf(b.z))
@@ -1158,7 +1164,7 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 		var gm := (g0 + g1) * 0.5
 		if _free(gm.x, gm.z, 6.0) and _free(g0.x, g0.z, 2.0) and _free(g1.x, g1.z, 2.0):
 			kapilar.append([g0, g1])
-			_kapi_kur(gm, dir, side, _wall_top(gm, side, h), kati, nd)
+			_kapi_kur(gm, dir, side, _wall_top(gm, side, h), kati, nd, kapi_kapali)
 	# Bölümün suruyla bu sur arasında 14 m'ye varan boşluk kalıyordu (kuşatılmış şehrin suru açık, evler görünüyordu):
 	# sınıra kadar bir ek parça ve birleştikleri yerde kule
 	var ekler: Array = _sur_ekleri(a, dir, len, cuts + kapilar)
@@ -1282,7 +1288,8 @@ func _kati_kur(ad: String, kutular: Array, yuzler := PackedVector3Array()) -> vo
 ## korkuluk ve dişler; geçidin iki yanına yaslı açık duran demir kuşaklı iki kanat, eşikten geçen taş döşeme, iki nöbetçi.
 ## Kemerin tepesi geçidin en yüksek zemininden 5,1 m yukarıda, sur kemerin en az 2,2 m üstünde (eskiden kemer sur boyunun
 ## sabit oranıydı: beş kapıda zeminin altında kalıyordu). g: kapının ortası; hh: yandaki surun tepesi
-func _kapi_kur(g: Vector3, dir: Vector3, side: Vector3, hh: float, kati: Array, nd: Dressing) -> void:
+## kapali: kuşatmada denize bakan kapı (Marmara) kapalıdır; yalnız sağ kanattaki küçük kapı aralık (kapi_kanat.gd)
+func _kapi_kur(g: Vector3, dir: Vector3, side: Vector3, hh: float, kati: Array, nd: Dressing, kapali := false) -> void:
 	var zl := INF
 	var zh := -INF
 	for i in 5:
@@ -1352,13 +1359,31 @@ func _kapi_kur(g: Vector3, dir: Vector3, side: Vector3, hh: float, kati: Array, 
 				var v: Vector3 = P.call(k.x, 0.0, k.y)
 				q.append(Vector3(v.x, kiyi_surf(v.x, v.z) + 0.07, v.z))
 			ag.quad(q[0], q[1], q[2], q[3], Vector3.UP, Color(0.72, 0.7, 0.66) if (i + j) % 2 == 0 else Color(0.8, 0.77, 0.72))
+	if kapali:      # kemerin içi (üzenginin üstü) taş alınlık: kapalı kanatlar düz bir lentoya dayanır
+		for s: float in [-1.0, 1.0]:
+			for i in 10:
+				var a0 := PI * i / 10.0
+				var a1 := PI * (i + 1) / 10.0
+				ag.quad(P.call(R * cos(a0), uz - 0.3, s * 0.3), P.call(R * cos(a1), uz - 0.3, s * 0.3), P.call(R * cos(a1), uz + R * sin(a1), s * 0.3), P.call(R * cos(a0), uz + R * sin(a0), s * 0.3), side * s, Color(0.9, 0.87, 0.82))
+		ag.quad(P.call(-R, uz - 0.3, -0.3), P.call(R, uz - 0.3, -0.3), P.call(R, uz - 0.3, 0.3), P.call(-R, uz - 0.3, 0.3), Vector3.DOWN, Color(0.7, 0.67, 0.62))
 	var mi: MeshInstance3D = ag.mesh_ekle(self, load("res://scripts/world/ist/sur_doku.gd").mat(1, Color("c9b89a"), false), "SurKapisi")
 	if mi:
 		mi.set_meta("no_walk", true)
+	if kapali:
+		var ey := kiyi_surf(g.x, g.z)
+		for e: float in [-0.5, 0.5]:      # eşik: geçidin en yüksek yeri (kanadın dibi toprağa girmesin)
+			var qe: Vector3 = P.call(e * R, 0.0, 0.0)
+			ey = maxf(ey, kiyi_surf(qe.x, qe.z))
+		load("res://scripts/world/ist/kapi_kanat.gd").kur(self, P.call(0.0, ey + 0.08, 0.0), atan2(-side.x, -side.z), R * 2.0, uz - 0.3 - ey - 0.08, true, 0, g.x)
 	# Kanatlar: geçidin yanlarına yaslı açık durur (dikey kalaslar, demir kuşaklar, halka)
 	var ka := DON.Gemi.Ag.new()
 	var en := 2.35
 	for e: float in [-1.0, 1.0]:
+		# nöbetçi: kapının şehir yanında, kanadın dışında
+		var np: Vector3 = P.call(e * (R + 1.3), 0.0, -T - 0.9)
+		_wall_men.append(Transform3D(Basis(Vector3.UP, atan2(-side.x, -side.z)), Vector3(np.x, kiyi_surf(np.x, np.z), np.z)))
+		if kapali:
+			continue
 		var men: Vector3 = P.call(e * (R - 0.12), 0.0, 1.0)
 		var kx := (-side).lerp(dir * -e, 0.16).normalized()        # menteşeden uca
 		var kz := kx.cross(Vector3.UP).normalized()
@@ -1375,10 +1400,7 @@ func _kapi_kur(g: Vector3, dir: Vector3, side: Vector3, hh: float, kati: Array, 
 		for f: float in [0.14, 0.5, 0.86]:
 			DON.kutu(ka, Transform3D(bas, Vector3(men.x, lerpf(ya, yb, f), men.z) + kx * en * 0.5), Vector3(en - 0.06, 0.13, 0.13), Color(Color("2b2826"), 0.0), 0.02)
 		kati.append([Transform3D(bas, Vector3(men.x, (ya + yb) * 0.5, men.z) + kx * en * 0.5), Vector3(en, yb - ya, 0.14)])
-		# nöbetçi: kapının şehir yanında, kanadın dışında
-		var np: Vector3 = P.call(e * (R + 1.3), 0.0, -T - 0.9)
-		_wall_men.append(Transform3D(Basis(Vector3.UP, atan2(-side.x, -side.z)), Vector3(np.x, kiyi_surf(np.x, np.z), np.z)))
-	var km: MeshInstance3D = DON.Gemi._koy(self, ka, DON.kiyi_mat(), "KapiKanadi")
+	var km: MeshInstance3D = null if kapali else DON.Gemi._koy(self, ka, DON.kiyi_mat(), "KapiKanadi")
 	if km:
 		km.set_meta("no_walk", true)
 	nd.glow(Vector3(0.3, 0.45, 0.3), P.call(R + 0.9, uz + 0.2, -T - 0.25), Color("ffb040"))
@@ -2406,7 +2428,7 @@ func _marmara_walls() -> void:
 		mg.append(ma.lerp(mb, f))
 	# Burundan güneye: _wall_run'ın dış yanı (yürüyüş yönünün sağı) denize baksın. Ters yönde kurulunca dişler, savunanlar
 	# ve kulelerin çıkıntısı şehre bakıyordu
-	_wall_run(mb, ma, 9.0, 58.0, d, merl, nd, mg)
+	_wall_run(mb, ma, 9.0, 58.0, d, merl, nd, mg, load("res://scripts/world/ist/eski_kapi.gd").kusatma_mi(IstBaglama.sahne_bolumu(), region_name))
 	# Kıyı kayalıkları: surun dışında, su çizgisinde (eskiden sur boyunca toprağın altındaydı)
 	var side := Vector3(-(mb - ma).z, 0, (mb - ma).x).normalized()
 	for i in 60:

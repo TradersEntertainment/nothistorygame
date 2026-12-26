@@ -764,6 +764,9 @@ func _varis_adim(d: float) -> void:
 	_dingin = _dingin + 1 if d < 0.09 else 0
 	if karanlik or (_t < 0.12 and not GameState.autotest):
 		return
+	# Uyanılan yerin zemini daha katılaşmadıysa örtü kapalı bekler (yol.gd ölçer; en çok YER_BEKLE)
+	if _t < 24.0 and not load("res://scripts/acikdunya/yol.gd").yer_hazir():
+		return
 	if _dingin < 3 and _t < 1.5 and not GameState.autotest and DisplayServer.get_name() != "headless":
 		return
 	if _oda:

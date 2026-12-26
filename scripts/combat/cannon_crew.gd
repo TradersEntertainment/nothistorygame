@@ -683,7 +683,18 @@ func _start_aim() -> void:
 	if on_aim.is_valid():
 		on_aim.call()
 	_sight.visible = true
+	# Nişan yerine süzülerek geçer (E'ye basınca görüntü bir karede 3,5 m öteye ve başka yöne atlıyordu)
+	var goz := player.camera.global_position
+	_gec_bas = Vector2(player.rotation.y, player.camera.rotation.x)
+	_gec_k = 1.0
 	_apply_aim()
+	if not player._instant():
+		player.his.kamera_yetis(goz, 7.0)
+		_gec_k = 0.0
+
+
+var _gec_k := 1.0                 # nişana geçiş (0 → 1)
+var _gec_bas := Vector2.ZERO      # geçişten önceki bakış (yön, eğim)
 
 
 func _dir() -> Vector3:
@@ -704,6 +715,11 @@ func _apply_aim() -> void:
 		var eye := muzzle.global_position - flat * aim_back - flat.cross(Vector3.UP) * aim_side   # namlunun sağında: düşüş yeri namlunun ardında kalmaz
 		player.global_position = Vector3(eye.x, _floor_y(eye) + 0.05, eye.z)
 		player.face(predicted if predicted != Vector3.INF else muzzle.global_position + d * 60.0)
+		if _gec_k < 1.0:
+			_gec_k = minf(1.0, _gec_k + get_process_delta_time() / 0.45)
+			var k := smoothstep(0.0, 1.0, _gec_k)
+			player.rotation.y = lerp_angle(_gec_bas.x, player.rotation.y, k)
+			player.camera.rotation.x = lerpf(_gec_bas.y, player.camera.rotation.x, k)
 
 
 ## Güllenin t anındaki yeri, kapalı biçimde (p0 + v0·t − ½·G·t²). Uçuş da öngörü de bunu izler: kare hızı ne olursa

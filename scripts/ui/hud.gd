@@ -2979,6 +2979,8 @@ func _turn_speaker(speaker_key: String) -> void:
 	var who := _speaker_body(speaker_key, p)
 	if who == null or who.get_meta("no_turn", false) or who.has_meta("afar") or not who.has_method("face_toward"):
 		return
+	if Unclip.lying(who):
+		return      # yerde yatan konuşan (26: vurulan Giustiniani) oyuncuya dönerken ayağa dikiliyordu
 	var act = who.get("activity")
 	var pose = who.get("pose")
 	var busy = who.get("_busy")
@@ -3674,6 +3676,8 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 		var c := n as Node3D
 		if c == null or c == known or not c.is_visible_in_tree() or c.get("look_target") != null:
 			continue
+		if Unclip.lying(c):
+			continue   # yatan (yaralı, uyuyan) söz sürerken dönmez: ayak ucundan savruluyor ya da ayağa dikiliyordu (37o, 31o)
 		if c.has_meta("garrison"):
 			continue   # nöbetteki asker (surda, sırada) konuşmaya dönmez
 		if c is Soldier and ((c as Soldier).pose != "stand" or ((c as Soldier).rig != null and (c as Soldier).rig.activity != "")):
@@ -3702,7 +3706,7 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 	# konuşanın bölümce verilmiş bir bakışı yoksa ve oyuncuya yakınsa, oyuncuya döner (sözü ona). Konuşan sahnede
 	# değilse (uzakta, görünmüyor) en yakındaki konuşur gibi yapar ve oyuncuya bakar.
 	if known and known.get("look_target") == null and known.get("rig") != null \
-			and (known.get("rig") as Rig).activity == "" and not known.has_meta("no_face_player") \
+			and (known.get("rig") as Rig).activity == "" and not known.has_meta("no_face_player") and not Unclip.lying(known) \
 			and known.global_position.distance_to(here) < 6.0:
 		known.look_target = me
 		known.set_meta("_hud_turned", true)
@@ -4424,6 +4428,7 @@ func typewriter(text: String, per_char := 0.08) -> void:
 	add_child(l)
 	if _fast():
 		l.text = text
+		dizildi.emit(text)
 		await get_tree().process_frame
 		l.queue_free()
 		if _crosshair and cross_was:
@@ -4438,13 +4443,16 @@ func typewriter(text: String, per_char := 0.08) -> void:
 			if n > 3 and not GameState.autotest and _pressed("advance"):
 				n = text.length()      # ilerleme tuşu yazıyı tamamlar
 				l.text = text
+				dizildi.emit(text)
 				break
 			while bek <= 0.0 and n < text.length():
 				n += 1
 				bek += maxf(per_char, 0.001)
 				if text[n - 1] != " ":
 					Audio.sfx("typewriter", -8.0, randf_range(0.92, 1.08))
-			l.text = text.substr(0, n)
+			if l.text.length() != n:
+				l.text = text.substr(0, n)
+				dizildi.emit(l.text)
 		await get_tree().process_frame
 	Audio.sfx("typewriter_bell", -8.0)
 	await _okuma_payi(1.6, 0.3)
@@ -4460,6 +4468,7 @@ func typewriter(text: String, per_char := 0.08) -> void:
 ## bitince zil. Dört saniye dokunulmazsa kendisi yavaşça yazmaya devam eder (takılıp kalınmaz). Otomatik testte anında.
 var _typing := false
 var _type_hits := 0
+signal dizildi(metin: String)      # typewriter ve typewriter_keys'in o ana dek yazdığı (14: daktilodaki kâğıda da düşer)
 
 func typewriter_keys(text: String) -> void:
 	if _fast():
@@ -4508,6 +4517,7 @@ func typewriter_keys(text: String) -> void:
 			var was := i
 			i = mini(text.length(), i + add)
 			l.text = text.substr(0, i)
+			dizildi.emit(l.text)
 			if text.substr(was, i - was).strip_edges() != "":
 				Audio.sfx("typewriter", -8.0, randf_range(0.92, 1.08))
 			if hint.modulate.a > 0.0 and idle == 0.0:

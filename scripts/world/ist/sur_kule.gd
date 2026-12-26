@@ -14,6 +14,8 @@ extends RefCounted
 
 const C_STONE := Color("cdbd9e")
 const C_DARK := Color("1a1612")
+const C_YARIK_ACIK := Color("5c5347")      # kopmuş taşın ışık alan yüzü
+const C_YARIK_GOLGE := Color("342f28")
 const C_BRICK := Color("6a4a3e")
 const C_WOOD := Color("6e4e30")
 const C_ROOF := Color("6e5446")          # soluk, eskimiş kiremit (doygun kırmızı değil)
@@ -418,25 +420,99 @@ static func _yarik(tas: Ag, koyu: Ag, o: Vector3, t: Vector3, nrm: Vector3, h: f
 		tas.kutu(o + Vector3.UP * h, t, nrm, 0.7, 0.22, 0.12)
 
 
-## Çatlak: yüzde kırık çizgi (zikzak, koyu ince şerit)
+## Çatlak: dipten yukarı kırıla kırıla incelen yarık ve dalları; ortası koyu, bir yanında kopmuş taşın açık yüzü, öbür yanında
+## gölge (Bölüm 18b'deki korkuluk çatlağının dili). Eskiden eşit kalınlıkta düz siyah şeritti, taşa çizilmiş gibi duruyordu.
 ## o: çizginin dibi, DUVAR ÇİZGİSİNDE (şevsiz plan kenarı); sev(y): duvar yüzünün o yükseklikte plandan ne kadar dışarıda
 ## olduğu; u0, u1: kenar boyunca (t) çizginin kalabileceği aralık (kenarın dışına, boşluğa çıkmasın)
-static func _catlak(koyu: Ag, o: Vector3, t: Vector3, nrm: Vector3, boy: float, seed: int, sev: Callable, u0: float, u1: float) -> void:
-	var u := clampf(0.0, u0, u1)
-	var y := 0.0
-	var p := o + t * u + nrm * (float(sev.call(o.y)) + 0.035)
-	var k := 0
-	while y < boy:
-		var dx := (fposmod(sin(float(k + seed) * 4.1) * 731.7, 1.0) - 0.5) * 1.1
-		var dy := 0.8 + fposmod(sin(float(k * 3 + seed) * 2.3) * 113.1, 1.0) * 0.9
-		u = clampf(u + dx, u0, u1)
-		var q := o + t * u + Vector3.UP * (y + dy) + nrm * (float(sev.call(o.y + y + dy)) + 0.035)
-		var wd := 0.07 * (1.0 - y / boy) + 0.025
-		var s := ((q - p).cross(nrm)).normalized() * wd
-		koyu.quad(p - s, p + s, q + s, q - s, nrm)
-		p = q
-		y += dy
-		k += 1
+static func _catlak(yar: Ag, o: Vector3, t: Vector3, nrm: Vector3, boy: float, seed: int, sev: Callable, u0: float, u1: float) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = seed * 7919 + 1453
+	var p := Vector2(clampf(0.0, u0, u1), 0.0)      # x: kenar boyunca, y: dipten yukarı
+	var ana: Array = [[p, 0.05, rn.randf(), rn.randf()]]      # [yer, en, iki kenarın kırıklığı]
+	var dallar: Array = []
+	var taraf := 1.0 if rn.randf() < 0.5 else -1.0
+	var egim := rn.randf_range(-0.16, 0.16)      # bütün çatlağın yatıklığı
+	while p.y < boy:
+		var dy := minf(rn.randf_range(0.14, 0.42), boy - p.y)
+		var du := taraf * rn.randf_range(0.03, 0.3) + egim * dy
+		if p.x + du < u0 or p.x + du > u1:
+			egim = -egim
+			du = -du
+		taraf = -taraf if rn.randf() < 0.72 else taraf
+		p = Vector2(clampf(p.x + du, u0, u1), p.y + maxf(dy, 0.02))
+		var k := clampf(p.y / boy, 0.0, 1.0)
+		var en := 0.17 * minf(1.0, 0.35 + k * 5.0) * pow(1.0 - k, 0.7) * rn.randf_range(0.65, 1.15)      # dibe ve tepeye doğru incelir
+		ana.append([p, en, rn.randf(), rn.randf()])
+		if rn.randf() < 0.24 and k > 0.06 and k < 0.85:      # yana ayrılan ince dal
+			var kol: Array = [[p, en * 0.55, 0.5, 0.5]]
+			var q := p
+			var yon := -signf(du) if du != 0.0 else 1.0
+			var kb := rn.randf_range(0.5, 1.3) * (1.0 - k * 0.5)
+			for i in 4:
+				q += Vector2(yon * rn.randf_range(0.12, 0.3), rn.randf_range(0.05, 0.34)) * kb
+				if q.x < u0 or q.x > u1 or q.y > boy:
+					break
+				kol.append([q, en * 0.55 * (0.72 - i * 0.24), rn.randf(), rn.randf()])
+			if kol.size() > 1:
+				(kol[-1] as Array)[1] = 0.0
+				dallar.append(kol)
+	(ana[-1] as Array)[1] = 0.0
+	for kol: Array in dallar:
+		_catlak_kol(yar, kol, o, t, nrm, sev, 0.029)
+	_catlak_kol(yar, ana, o, t, nrm, sev, 0.033)
+
+
+static func _catlak_kol(yar: Ag, l: Array, o: Vector3, t: Vector3, nrm: Vector3, sev: Callable, dis: float) -> void:
+	var kes: Array = []
+	for i in l.size():
+		var y := ((l[mini(i + 1, l.size() - 1)][0] as Vector2) - (l[maxi(i - 1, 0)][0] as Vector2)).orthogonal().normalized()
+		var w: float = l[i][1]
+		var c: Vector2 = l[i][0]
+		var s0 := c - y * w * lerpf(0.2, 0.6, float(l[i][2]))
+		var s1 := c + y * w * lerpf(0.2, 0.6, float(l[i][3]))
+		var n4: Array = []
+		for v: Vector2 in [s0 - y * w * lerpf(0.08, 0.6, float(l[i][3])), s0, s1, s1 + y * w * 0.25]:
+			n4.append(o + t * v.x + Vector3.UP * v.y + nrm * (float(sev.call(o.y + v.y)) + dis))
+		kes.append(n4)
+	for i in kes.size() - 1:
+		for k: Array in [[0, C_YARIK_ACIK], [1, C_DARK], [2, C_YARIK_GOLGE]]:
+			var j: int = k[0]
+			yar.quad(kes[i][j], kes[i][j + 1], kes[i + 1][j + 1], kes[i + 1][j], nrm, k[1])
+
+
+## Düşmüş taşın yeri: kenarı kırık oyuk; tepesi gölgede, dibinde ışık alan taş yüzü (eskiden düz siyah dikdörtgendi, levha
+## sanılıyordu). o: oyuğun dibinin ortası, duvar çizgisinde; sev(y): _catlak'taki gibi
+static func _eksik_tas(yar: Ag, o: Vector3, t: Vector3, nrm: Vector3, seed: int, sev: Callable) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = seed * 104729 + 53
+	var yer := func(v: Vector2, dis: float) -> Vector3:
+		return o + t * v.x + Vector3.UP * v.y + nrm * (float(sev.call(o.y + v.y)) + dis)
+	var ic: Array = []
+	var ds: Array = []
+	for q: Vector2 in [Vector2(-0.4, 0.02), Vector2(-0.14, 0.0), Vector2(0.18, 0.0), Vector2(0.41, 0.03), Vector2(0.43, 0.22), Vector2(0.39, 0.4), Vector2(0.1, 0.43), Vector2(-0.2, 0.41), Vector2(-0.42, 0.38), Vector2(-0.43, 0.18)]:
+		var v := q + Vector2(rn.randf_range(-0.05, 0.05), rn.randf_range(-0.035, 0.035))
+		ic.append(v)
+		var m := v - Vector2(0.0, 0.2)
+		ds.append(v + m.normalized() * rn.randf_range(0.03, 0.09))
+	var orta: Vector3 = yer.call(Vector2(0.0, 0.2), 0.022)
+	for i in ic.size():
+		var j := (i + 1) % ic.size()
+		yar.tri(orta, yer.call(ic[i], 0.022), yer.call(ic[j], 0.022), nrm, C_DARK)
+		var alt: bool = (ic[i] as Vector2).y + (ic[j] as Vector2).y < 0.24
+		yar.quad(yer.call(ic[i], 0.022), yer.call(ic[j], 0.022), yer.call(ds[j], 0.018), yer.call(ds[i], 0.018), nrm, C_YARIK_ACIK if alt else C_YARIK_GOLGE)
+
+
+static var _yarik_m: StandardMaterial3D
+
+## Çatlak ve oyuk ağının malzemesi: renk köşelerde
+static func _yarik_mat() -> StandardMaterial3D:
+	if _yarik_m == null:
+		_yarik_m = StandardMaterial3D.new()
+		_yarik_m.vertex_color_use_as_albedo = true
+		_yarik_m.vertex_color_is_srgb = true
+		_yarik_m.roughness = 1.0
+		_yarik_m.metallic_specular = 0.0
+	return _yarik_m
 
 
 ## Şev (batter): kaide üstünde (1,1 m) bat kadar dışarıda, beden üstünde (yf) 0
@@ -468,6 +544,7 @@ static func ic_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 	var c2 := _merkez(poly)
 	var tas := Ag.new()
 	var koyu := Ag.new()
+	var yar := Ag.new()      # çatlak ve oyuklar (renk köşede)
 	var tug := Ag.new()
 	var ahs := Ag.new()
 	var ys1 := 0.9 + (yf - 0.9) * 0.5
@@ -604,7 +681,7 @@ static func ic_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 			var nn := _dis_normal(a, b, c2)
 			var te := (b - a).normalized()
 			var kl := a.distance_to(b)
-			_catlak(koyu, _v3(a.lerp(b, 0.35), 1.3), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), yf - 2.2, seed,
+			_catlak(yar, _v3(a.lerp(b, 0.35), 1.3), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), yf - 2.2, seed,
 				func(yy: float) -> float: return _sev(bat, yf, yy), -kl * 0.35 + 0.2, kl * 0.65 - 0.2)
 		for i in 2 + int(hasar):
 			var ei3 := rng.randi_range(1, n - 1)
@@ -613,8 +690,9 @@ static func ic_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 			var nn := _dis_normal(a, b, c2)
 			var te := (b - a).normalized()
 			var yy := rng.randf_range(2.0, yf - 1.0)
-			var po := a.lerp(b, rng.randf_range(0.2, 0.8)) + nn * (_sev(bat, yf, yy) + 0.02)
-			koyu.quad(_v3(po - te * 0.4, yy), _v3(po + te * 0.4, yy), _v3(po + te * 0.4, yy + 0.4), _v3(po - te * 0.4, yy + 0.4), Vector3(nn.x, 0, nn.y))
+			var po := a.lerp(b, rng.randf_range(0.2, 0.8))
+			_eksik_tas(yar, _v3(po, yy), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), seed * 13 + i,
+				func(y2: float) -> float: return _sev(bat, yf, y2))
 		# dipte düşmüş taşlar (düzensiz blok, kutu değil: eğik, farklı boy)
 		for i in 3 + int(hasar * 2.0):
 			var ei4 := rng.randi_range(1, n - 1)
@@ -675,6 +753,7 @@ static func ic_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 		koyu.quad(_v3(mid - te * 0.5, yf + 1.2), _v3(mid + te * 0.5, yf + 1.2), _v3(mid + te * 0.5, yf + 3.0), _v3(mid - te * 0.5, yf + 3.0), Vector3(nn.x, 0, nn.y))
 	tas.mesh_ekle(p, _tas_mat(stone.darkened(0.02), lod), "Kule")
 	koyu.mesh_ekle(p, Props.mat(C_DARK), "KuleKoyu", false)
+	yar.mesh_ekle(p, _yarik_mat(), "KuleCatlak", false)
 	var tmi: MeshInstance3D = tug.mesh_ekle(p, IstSurlarKapi.kemer_mat(), "Tas_KuleKemer")     # TUR-14: sur taşı gölgelendiricisi
 	if tmi != null:
 		tmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -827,6 +906,7 @@ static func dis_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 	var c2 := _merkez(poly)
 	var tas := Ag.new()
 	var koyu := Ag.new()
+	var yar := Ag.new()      # çatlak ve oyuklar (renk köşede)
 	var bat := 0.22
 	var ys := OH * 0.5
 	# korkuluk geçidi (merdivenin indiği yer): yan kenarlar (1 ve son)
@@ -911,7 +991,7 @@ static func dis_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 			var te := (b - a).normalized()
 			var kl := a.distance_to(b)
 			var pay := minf(0.2, kl * 0.2)
-			_catlak(koyu, _v3(a.lerp(b, 0.5), 1.0), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), OTH - 3.2, seed,
+			_catlak(yar, _v3(a.lerp(b, 0.5), 1.0), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), OTH - 3.2, seed,
 				func(yy: float) -> float: return _sev2(bat, OTH, yy), -kl * 0.5 + pay, kl * 0.5 - pay)
 	elif lod == 1:
 		var prof1: Array = [[y0, bat + 0.2], [0.85, bat], [OTH - 0.4, 0.0], [OTH - 0.4, 0.3], [OTH + PARAPET_H, 0.3]]
@@ -927,6 +1007,7 @@ static func dis_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 		_disler_orta(tas, _otele(poly, 0.28), _otele(poly, -0.2), OTH + PARAPET_H, seed, hasar)
 	tas.mesh_ekle(p, _tas_mat(stone, lod), "DisKule")
 	koyu.mesh_ekle(p, Props.mat(C_DARK), "DisKuleKoyu", false)
+	yar.mesh_ekle(p, _yarik_mat(), "DisKuleCatlak", false)
 	if lod <= 1:
 		_carp_prizma(p, _otele(poly, 0.05), y0, OTH, true)
 		if lod == 0:

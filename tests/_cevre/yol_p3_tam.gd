@@ -77,6 +77,7 @@ func _yuru(pl: Player, hedef: Vector3, yakin: float, en: float, bitti := Callabl
 	Input.action_press("move_forward")
 	var ok := false
 	var son := pl.global_position
+	var bas_kare := Engine.get_physics_frames()
 	var takil := 0
 	var kac := 0                # üst üste kaçıncı takılma: yana, öbür yana, geriye doğru, her seferinde daha uzun
 	while is_instance_valid(pl) and pl.is_inside_tree() and Time.get_ticks_msec() - t < en * 1000.0:
@@ -89,9 +90,9 @@ func _yuru(pl: Player, hedef: Vector3, yakin: float, en: float, bitti := Callabl
 		pl.camera.rotation.x = lerpf(pl.camera.rotation.x, 0.0, 0.1)
 		await get_tree().physics_frame
 		takil = maxi(0, takil - 1)
-		if Engine.get_physics_frames() % 40 == 0:
+		if (Engine.get_physics_frames() - bas_kare) % 40 == 0:      # ilk bakış 40 kare sonra: daha adım atmadan "takıldı" deyip duvara sapıyordu
 			if pl.global_position.distance_to(son) < 0.3:
-				if takil <= 0 or Engine.get_physics_frames() % 80 == 0:
+				if takil <= 0 or (Engine.get_physics_frames() - bas_kare) % 80 == 0:
 					kac += 1
 				takil = 60 + 25 * mini(kac, 8)
 				_yaz("takıldı", pl.global_position)
@@ -186,7 +187,9 @@ func _gec(m: Node, on: String) -> Node:
 
 func _baslat(yol: String, betik: String) -> Node:
 	var m: Node = (load("res://scenes/%s.tscn" % yol) as PackedScene).instantiate()
-	m.set_script(load("res://tests/_cevre/" + betik))
+	var b: GDScript = load("res://tests/_cevre/" + betik)
+	b.take_over_path("res://tests/_cevre/%s.gd" % yol)      # oyun bölümü betiğinin adından tanır (IstBaglama.sahne_bolumu): yoksa 23 eski şehirde kuruluyor
+	m.set_script(b)
 	get_tree().root.add_child(m)
 	get_tree().current_scene = m
 	await _kadar(func() -> bool: return m.phase in ["son", "end"], 60.0)      # ısınma sürerken oyun durur: son an kurulana dek bekle

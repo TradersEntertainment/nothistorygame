@@ -22,12 +22,15 @@ const GUN_YOL := "res://scripts/acikdunya/gun_akisi.gd"
 const ODAK := "yol:durak"
 ## Durağın türü → örtü (ortulu_gecis HAREKET) ve istem. "buro" ve "kisi" satırlarını P8 kendi ek'iyle verir
 const TUR := {"cadir": "cadir", "ates": "sis", "kapi": "kapi", "tekne": "tekne", "egil": "egil", "buro": "kapi", "kisi": "sis", "yok": "sis"}
-const ISTEM := {"cadir": "UI_YOL_SLEEP", "ates": "UI_PROMPT39O_SIT", "tekne": "UI_YOL_BOATMAN"}
+const ISTEM := {"cadir": "UI_YOL_SLEEP", "ates": "UI_PROMPT39O_SIT", "tekne": "UI_YOL_BOATMAN", "kapi": "UI_YOL_HOUSE|UI_PROMPT31O_SIT"}
 const GERI_M := 8.0            # bölüm oyuncuyu bundan yakına koyduysa geldiği yerde kalır; uzaksa kısa göz kırpma
 const HAVADA := 2.0            # sn: yere değmeyen oyuncu son sağlam yere döner
 const KURULUM := 60.0          # sn: taşınacak dünyanın kurulumu en çok bu kadar beklenir (dinlenme yeri kilitli kalmaz)
+const YER_BEKLE := 20000         # ms: örtü, uyanılan yerin katılaşmasını en çok bu kadar bekler
 const KURULUM_MS := 30         # oyuncu durağın başında beklerken dünyanın kurulumuna bir karede ayrılan süre
 const YAN_YOL := "res://scripts/acikdunya/yan_is.gd"
+const ISLIK_UZAK := 14.0       # binilmiş at bu kadar geride kalınca ıslığın tuşu bir kez söylenir
+const TARIF_YOL := "res://scripts/acikdunya/yol_tarifi.gd"
 const YAN_EN_COK := 2          # hedefin yanında işaretlenen isteğe bağlı iş
 const YAN_UZAK := 90.0         # m: yolun başından bundan uzaktaki iş işaretlenmez
 
@@ -52,6 +55,7 @@ var _geri := {}                # karttan sonra geri konacak yer
 var _donuk := false
 var _bas := Transform3D.IDENTITY      # yolun başı (Yolun başına dön)
 var _saglam := Vector3.INF
+var _yer_yok := false            # yeni bölümde ayağın altı daha katılaşmadı: örtü kapalı, oyuncu yerinde durur
 var _hava := 0.0
 var _govde: Node3D             # durağın E alanı (yol_durak kendi alanını kurmadıysa)
 var _durak: Node               # yol_durak'ın kurduğu durak: "istendi" sinyali ve dinlen işlevi varsa vakti o geçirir
@@ -64,6 +68,10 @@ var _erken := false
 var _n_kaydi := 0.0            # "cikis" satırında N'nin ilk otomatik kaydına da yol yazılsın
 var _kayittan := false
 var _kars: Node
+var _at: Node                  # yolun atı (binek.gd; "yol_ati" kümesi), yalnız serbestken binilir
+var _atli := false             # bu yolda ata binildi: sabah konakta duran at da aynı at, ıslığa gelir
+var _islik_dedi := false       # ıslığın tuşu bir kez yazıldı
+var _tarif: Node               # altın iz (yol_tarifi.gd), satırın "iz" içeriği
 var _kural: Node               # aranan Tolga'nın yolunda yer kuralı (satırın "yer_kurali" ayarı)
 var _hedef_son := ""           # yolun ekrandaki hedef yazısı ve yanındaki işlerin adları (değişince yeniden yazılır)
 var _hedef_yan := []
@@ -249,8 +257,8 @@ static func gec() -> void:
 	var yon := float(h.get("yon", _d._pl.global_rotation.y))
 	if m and String(h.get("tur", "")) == "ates":       # "yer" ateşin ortası, "yon" oturanın baktığı yön: oturağın arkasına
 		yer -= Vector3(-sin(yon), 0, -cos(yon)) * clampf(float(h.get("r", 2.2)) - 0.2, 1.4, 2.3)
-	elif m and h.has("yon"):
-		yon += PI                                      # çadır, kapı: "yon" kapının baktığı yön, oyuncu kapıya bakar
+	elif m and h.has("yon") and String(h.get("tur", "")) != "kapi":
+		yon += PI                                      # çadır: "yon" kapının baktığı yön, oyuncu kapıya bakar (kapı: zaten içeri bakış)
 	_d._koy_goz(yer, yon)
 
 
@@ -302,7 +310,9 @@ static func degisiyor(yol: String) -> void:
 ## Eski sahne silinmeden hemen önce: ayakta kalacak dünya emanete alınır
 static func sahne_bosaliyor() -> void:
 	if evre() == Evre.ORTU and String(_d._s.get("emanet", "")) != "" and is_instance_valid(_d._m) and ResourceLoader.exists(EMANET_YOL):
-		load(EMANET_YOL).tut(_d._m)
+		var em := load(EMANET_YOL)
+		if not em.var_mi(String(_d._s["emanet"])):      # şehir kendini vermiş olabilir (IstBaglama._devret): ikinci tut onu silerdi
+			em.tut(_d._m)
 
 
 ## Yolda kazanılan akçe ve eşya kayda girer: her yan iş ve karşılaşma bitince, çıkmadan önce (menü, pencere)
@@ -425,8 +435,11 @@ func _sifirla() -> void:
 	_mesgul = false
 	_erken = false
 	_kayittan = false
+	_yer_yok = false
 	_hedef_son = ""
 	_hedef_yan = []
+	_atli = false
+	_islik_dedi = false
 	_n_kaydi = 0.0
 	_saglam = Vector3.INF
 	_hava = 0.0
@@ -558,10 +571,19 @@ func _dunya_hazir() -> bool:
 func _hedef_koy() -> void:
 	var m := _evre == Evre.M_SERBEST
 	var yer: Vector3 = _s["durak" if m else "varis"]["yer"]
-	var l := _yan_isler(yer)
+	var l := _secenekler(yer)
 	_hedef_son = _yazi(String(_s.get("yazi_m", "UI_YOL_REST") if m else _s.get("yazi_n", "")))
 	_hedef_yan = l.map(func(c: Array) -> String: return c[1])
 	_hud.set_objective(_hedef_son, yer + Vector3(0, 1.4, 0), 1.6, l)
+
+
+## Yolun isteğe bağlı şeyleri: önce bekleyen at (binilince işareti kalkar), sonra yan işler
+func _secenekler(hedef: Vector3) -> Array:
+	var l := _yan_isler(hedef)
+	if is_instance_valid(_at) and not _at.binili():
+		var kalip := tr("UI_YOL_OPT")
+		l.push_front([_at.at, kalip % tr("UI_YOL_HORSE") if kalip.contains("%s") else tr("UI_YOL_HORSE"), 2.3])
+	return l
 
 
 ## [[yer, "ad: isteğe bağlı"], …]: açık ve bitmemiş işler, yolun başına yakın olan önce (oyuncu yürürken sıra değişmesin)
@@ -572,6 +594,11 @@ func _yan_isler(hedef: Vector3) -> Array:
 	var l: Array = (load(YAN_YOL).noktalar(get_tree()) as Array).filter(func(n: Dictionary) -> bool:
 		return bool(n["acik"]) and not bool(n["bitti"]) and str(n["isim"]) != "" and _yatay(n["yer"], hedef) > 3.0 and _yatay(n["yer"], bas) < YAN_UZAK)
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _yatay(a["yer"], bas) < _yatay(b["yer"], bas))
+	var adlar := {}      # aynı iş iki kişiye de verilebiliyorsa (leblebi) yalnız en yakını: satır iki kez yazılıyordu
+	l = l.filter(func(n: Dictionary) -> bool:
+		var yeni := not adlar.has(n["isim"])
+		adlar[n["isim"]] = true
+		return yeni)
 	var kalip := tr("UI_YOL_OPT")
 	return l.slice(0, YAN_EN_COK).map(func(n: Dictionary) -> Array:
 		var ad: String = str(n["isim"]).split(" · ")[-1]      # "Talim · Hasan'la Okçuluk"
@@ -584,10 +611,11 @@ func _hedef_tazele(dt: float) -> void:
 	if _hedef_t > 0.0:
 		return
 	_hedef_t = 1.0
+	_at_bak()
 	if _hedef_son == "" or _hud._hedef_ham != _hedef_son:
 		return
 	var yer: Vector3 = _s["durak" if _evre == Evre.M_SERBEST else "varis"]["yer"]
-	if _yan_isler(yer).map(func(c: Array) -> String: return c[1]) != _hedef_yan:
+	if _secenekler(yer).map(func(c: Array) -> String: return c[1]) != _hedef_yan:
 		_hedef_koy()
 
 
@@ -646,7 +674,7 @@ func _m_adim(dt: float) -> void:
 	_erken_mi(uz)
 	if _durak != null and is_instance_valid(_durak) and _durak.has_signal("istendi"):
 		return
-	var yakin := uz < float(d.get("r", 2.2)) and absf(_pl.global_position.y - (d["yer"] as Vector3).y) < 2.5 and not _pl.frozen
+	var yakin := uz < float(d.get("r", 2.2)) and absf(_pl.global_position.y - (d["yer"] as Vector3).y) < 2.5 and not _pl.frozen and not _pl.pinned      # at üstünde uyunmaz
 	if bool(d.get("oto", false)):
 		if yakin and _dunya_hazir():
 			_dinlen()
@@ -783,6 +811,7 @@ func _n_basla(n: Node, hud: Hud, satirlar: Array) -> bool:
 	hud.clear_transient()
 	_koy(c["yer"], float(c.get("yon", 0.0)))
 	_bas = _pl.global_transform
+	_yer_yok = true
 	_durak_kur(n, Evre.N_YOLU)
 	_kuruldu(n)
 	if hemen:
@@ -825,6 +854,14 @@ func _kuruldu(n: Node) -> void:
 		_ilk = _simdi()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var bas_t := Time.get_ticks_msec()
+	while _n == n and _gecerli(n) and not _yer_oldu(n) and Time.get_ticks_msec() - bas_t < YER_BEKLE:
+		if _yatay(_pl.global_position, _bas.origin) < 2.0:
+			_pl.global_position = _bas.origin
+			_pl.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+	_yer_yok = false
+	print("YOL_YER %s bekledi_ms=%d" % [_s.get("id", ""), Time.get_ticks_msec() - bas_t])
 	if _n != n or not _gecerli(n):
 		return
 	var c: Vector3 = _s["cikis"]["yer"]
@@ -840,7 +877,29 @@ func _kuruldu(n: Node) -> void:
 	if bekler and _evre == Evre.N_YOLU:
 		var v: Dictionary = _s["varis"]
 		v["yer"] = _yere(v["yer"])
+		for c2: Array in _s.get("hazirla", []):      # bölümün kart sonrası dizdikleri (alay, sedye) oyuncu yoldayken de yerinde dursun
+			if n.has_method(String(c2[0])):
+				n.callv(String(c2[0]), c2.slice(1))
 		_hedef_koy()
+
+
+## Çıkışın altında basılacak yer var mı. Dünyanın zemini karelere yayılarak katılaşır (WorldWalk): beklerken hızlandırılır
+func _yer_oldu(n: Node) -> bool:
+	var suren := false
+	for w: Node in get_tree().get_nodes_in_group("world_walk"):
+		if n.is_ancestor_of(w) and not bool(w.get("done")):
+			w.set("butce", KURULUM_MS)
+			suren = true
+	if not suren:
+		return true
+	var c: Vector3 = _s["cikis"]["yer"]
+	var q := PhysicsRayQueryParameters3D.create(c + Vector3(0, 2.5, 0), c - Vector3(0, 14.0, 0), 1, [_pl.get_rid()])
+	return not _pl.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Örtü bunu bekler (ortulu_gecis._varis_adim)
+static func yer_hazir() -> bool:
+	return not is_instance_valid(_d) or not _d._yer_yok
 
 
 func _n_adim(dt: float) -> void:
@@ -851,6 +910,10 @@ func _n_adim(dt: float) -> void:
 		return
 	_hedef_tazele(dt)
 	var v: Dictionary = _s["varis"]
+	if is_instance_valid(_at) and _pl.pinned:      # görevin yerine atla girilmez: at yavaşlar, oyuncu iner, son adımları yürür
+		if _at.binili() and _yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) + 7.0:
+			_at.in_()
+		return
 	if _yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) and absf(_pl.global_position.y - (v["yer"] as Vector3).y) < 3.0:
 		_varis()
 
@@ -1014,6 +1077,8 @@ func _icerik(on: bool) -> void:
 		var o: Dictionary = (_s["yer_kurali"] as Dictionary).duplicate()
 		o["cadir"] = {"O": _bas.origin, "B": _bas.origin}
 		_kural = load("res://scripts/acikdunya/yer_kurali.gd").kur(_m, _pl, _hud, o)
+	_at_ac(on)
+	_iz_ac(on)
 	on = on and bool(_s.get("serbest", true))      # aranan ya da tutuklu: yolda iş ve sohbet yok
 	if "yan_is" in ic:
 		for y in get_tree().get_nodes_in_group("yan_is"):
@@ -1026,6 +1091,64 @@ func _icerik(on: bool) -> void:
 		for sig: String in ["bitti", "odul"]:
 			if _kars.has_signal(sig):
 				_kars.connect(sig, _kazanc)
+
+
+## Yolun atı açılır ya da kapanır. N'de yol örtünün altında kuruluyor: at o an yoksa _at_bak saniyede bir yeniden arar
+func _at_ac(on: bool) -> void:
+	if on:
+		_at = null
+		_at_bak()
+	elif is_instance_valid(_at):
+		if _at.binili():
+			_at.birak()
+		_at.set("kilit", true)
+		_at.set("girdi", false)
+		_at = null
+
+
+func _at_bak() -> void:
+	# Uyuyacağı çadırın önünde söylenmez: orada E uyutur, at da lazım değil
+	var uyuyor: bool = _evre == Evre.M_SERBEST and _yatay(_pl.global_position, _s["durak"]["yer"]) < 30.0
+	if is_instance_valid(_at) and _atli and not uyuyor and not _islik_dedi and not _pl.pinned and not _pl.frozen and _at.yer().distance_to(_pl.global_position) > ISLIK_UZAK:
+		_islik_dedi = true
+		_hud._toast(_yazi("UI_YOL_WHISTLE"), Hud.C_ACCENT, 6.0)
+	if is_instance_valid(_at) or not "at" in (_s.get("icerik", []) as Array) or not bool(_s.get("serbest", true)):
+		return
+	var kok := _m if _evre == Evre.M_SERBEST else _n
+	for a: Node in get_tree().get_nodes_in_group("yol_ati"):
+		if is_instance_valid(kok) and kok.is_ancestor_of(a):
+			_at = a
+			a.set("kilit", false)
+			a.set("girdi", true)
+			if _atli:
+				a.set("son_at", a)
+			a.connect("binildi", _at_degisti)
+			a.connect("inildi", _at_degisti)
+			return
+
+
+func _at_degisti() -> void:
+	_atli = _atli or (is_instance_valid(_at) and _at.binili())
+	if is_instance_valid(_tarif) and is_instance_valid(_at):
+		_tarif.set("kip", "at" if _at.binili() else "yaya")
+	if yolda() and _hedef_son != "" and _hud._hedef_ham == _hedef_son:
+		_hedef_koy()
+
+
+## Altın iz: yol ağının üstünden durağa ya da görevin yerine (mini harita, büyük harita, dönemeçte kazık)
+func _iz_ac(on: bool) -> void:
+	if is_instance_valid(_tarif):
+		_tarif.call("dur")
+		_tarif.queue_free()
+	_tarif = null
+	var kok := _m if _evre == Evre.M_SERBEST else _n
+	if not on or not "iz" in (_s.get("icerik", []) as Array) or not is_instance_valid(kok) or not ResourceLoader.exists(TARIF_YOL):
+		return
+	_tarif = load(TARIF_YOL).new()
+	kok.add_child(_tarif)
+	_tarif.call("baslat", _hud)
+	_tarif.call("taraf", String(_s.get("taraf", "osmanli")))
+	_tarif.call("hedef_ver", _s["durak" if _evre == Evre.M_SERBEST else "varis"]["yer"], 5.0)
 
 
 # ------------------------------------------------------------------ yer
@@ -1052,6 +1175,8 @@ func _yere(p: Vector3) -> Vector3:
 
 
 func _koy(yer: Vector3, yaw: float) -> void:
+	if is_instance_valid(_at) and _at.binili():
+		_at.birak()      # yoksa at oyuncuyu geri çeker
 	_pl.global_position = yer + Vector3(0, 0.05, 0)
 	_pl.velocity = Vector3.ZERO
 	_pl.global_rotation.y = yaw
@@ -1081,11 +1206,12 @@ func _tasi_kurtar(dt: float) -> void:
 		_hava = 0.0
 		return
 	_hava += dt
-	if _hava > HAVADA and _saglam != Vector3.INF:
-		_pl.global_position = _saglam + Vector3(0, 0.15, 0)
+	if _hava > HAVADA and (_saglam != Vector3.INF or _evre == Evre.N_YOLU):
+		var yer := _saglam if _saglam != Vector3.INF else _bas.origin      # hiç yere basmadıysa yolun başına
+		_pl.global_position = yer + Vector3(0, 0.15, 0)
 		_pl.velocity = Vector3.ZERO
 		_hava = 0.0
-		print("YOL_KURTAR %s" % _saglam)
+		print("YOL_KURTAR %s" % yer)
 
 
 ## "A|B": A yazı tablosuna girene dek B yazar

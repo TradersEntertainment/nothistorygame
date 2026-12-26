@@ -118,8 +118,13 @@ func emanet_temizle() -> void:
 
 ## Bölümün ordugâhın kendi kişilerine yaptığı her şey (gizleme, taşıma, eline eşya) geri alınır; ona bölüm eklenen eşya silinir
 func sifirla() -> void:
+	if not is_instance_valid(ring_node):
+		ring_node = null
 	for k: Array in _ilk_kisi:
 		if not is_instance_valid(k[0]):
+			continue
+		if k[0] is StaticBody3D:      # kişinin E alanı (9'da Çandarlı'nınki taşınıyor)
+			k[0].transform = k[1]
 			continue
 		var p := k[0] as Person
 		p.transform = k[1]
@@ -175,6 +180,9 @@ func serbest_ac(bolum: Node3D) -> void:
 		if p != Vector3.INF:
 			yan.call("kur", k, t[0], global_transform * Transform3D(Basis(), p), {"ad": t[2], "satici": "urban", "mevcut": true})
 	(load("res://scripts/acikdunya/gozcu_noktasi.gd") as GDScript).call("kur", k, {"donem": "kusatma", "gece": gece})
+	# Yan işlerden kazanılan akçe Kadri'de iş görür: tezgâhın önünde çorba ve leblebi (Kadri yerinden alınmadıysa)
+	if is_instance_valid(kadri) and kadri.visible and kadri.position.distance_to(KADRI_POS) < 1.0:
+		(load("res://scripts/acikdunya/kese_tezgah.gd") as GDScript).call("kur", k, to_global(Vector3(-14.7, CampDay.height(-14.7, -5.7), -5.7)))
 
 
 func _kisileri_kaydet() -> void:
@@ -182,6 +190,8 @@ func _kisileri_kaydet() -> void:
 	for c in get_children():
 		if c is Person:
 			_ilk_kisi.append([c, (c as Person).transform, (c as Person).visible, c.process_mode, (c as Person).activity])
+		elif c is StaticBody3D and String(c.name).begins_with("Interact_"):
+			_ilk_kisi.append([c, (c as StaticBody3D).transform])
 
 
 ## Önceki bölümün boş istediği alan çıplak kalmasın: 24o'nun fırtınada bağlanan üç çadırı bölümle birlikte gider, aynı yerde,
@@ -379,7 +389,8 @@ func make_night(festive := false) -> void:
 		(city_night.get_parent().get_node("Stream") as CityStream).set_night(true)
 	for z in [-10.0, -22.0, -34.0, -46.0]:
 		for sx in [-3.2, 3.2]:
-			lights.append(Night.torch(self, Vector3(sx, 0, z), 2.2))
+			# sağdaki ikinci meşale büyük topun namlusunun içindeydi: kızağın dışına alındı
+			lights.append(Night.torch(self, Vector3(5.6, 0, -22.4) if sx > 0.0 and z == -22.0 else Vector3(sx, 0, z), 2.2))
 	_ates_baslari()
 	if festive:
 		_illuminate()
@@ -424,6 +435,12 @@ static func _mesale_ag(bas: bool) -> ArrayMesh:
 				st.add_index(q)
 	st.generate_normals()
 	return st.commit()
+
+
+## Yol boyu fener dizisinin yeri: sağ sıra büyük topun kızağını dışından dolaşır (direk kızağın içindeydi)
+static func _fener_yer(sx: float, z: float) -> Vector3:
+	var k := clampf(1.0 - absf(z + 20.0) / 6.0, 0.0, 1.0) if sx > 0.0 else 0.0
+	return Vector3(sx + 2.2 * k, 0.0, z + 0.6 * k)
 
 
 ## Şenlik: yüzlerce fener (çadır tepelerinde, direklerde), uzakta büyük ateşler, yol boyunca fener dizileri,
@@ -483,7 +500,7 @@ func _illuminate() -> void:
 		var z := -8.0
 		while z > -60.0:
 			var sag := sin(fposmod(z, 6.0) / 6.0 * PI) * 0.5
-			var lp := Vector3(sx, 3.05 - sag, z)
+			var lp := _fener_yer(sx, z) + Vector3(0, 3.05 - sag, 0)
 			lan_xf.append(Transform3D(Basis(), lp))
 			lan_glow.append(Transform3D(Basis().scaled(Vector3.ONE * 1.1), lp))
 			rope_pts.append(lp + Vector3(0, 0.15, 0))
@@ -509,12 +526,13 @@ func _illuminate() -> void:
 	for sx in [-3.6, 3.6]:
 		var z2 := -8.0
 		while z2 > -60.0:
-			var fd := Props.cyl(self, 0.05, 3.6, Vector3(sx, 1.8, z2), Color("4a3020"), Vector3.ZERO, 5)
+			var fy := _fener_yer(sx, z2)
+			var fd := Props.cyl(self, 0.05, 3.6, fy + Vector3(0, 1.8, 0), Color("4a3020"), Vector3.ZERO, 5)
 			Props.make_solid(fd)
 			if Mutfak.acik():
 				fd.visible = false
-				fener_dir.append([Vector3(sx, -0.2, z2), Vector3(sx + 0.02, 3.62, z2), 0.058])
-				Stage.rope_wrap(self, Vector3(sx + 0.02, 3.2, z2), 0.066, 0.0, 0.1, 4.0, 0.009, Color("a08256"))
+				fener_dir.append([fy + Vector3(0, -0.2, 0), fy + Vector3(0.02, 3.62, 0), 0.058])
+				Stage.rope_wrap(self, fy + Vector3(0.02, 3.2, 0), 0.066, 0.0, 0.1, 4.0, 0.009, Color("a08256"))
 			z2 -= 6.0
 	if not fener_dir.is_empty():
 		Mutfak.direkler(self, fener_dir, Color("b08a5e"), 24)
@@ -748,7 +766,7 @@ func _bayrak_dibi(p: Vector3) -> void:
 ## sağda kilimde oturanlar ve göğü gösteren iki arkadaş, kenarda su arabası. Doğuş yerinden (0, 4) mutfağa, Tercüman'a,
 ## hattata ve otağa giden dört hat açık kalır: eşya bu hatların arasındaki üçgenlerde durur.
 func meydan_doldur() -> void:
-	if not Mutfak.acik():
+	if not Mutfak.acik() or has_node("ErzakKagnisi"):      # emanet ordugâhta önceki bölüm (9) doldurmuş olabilir
 		return
 	var k := Node3D.new()
 	k.name = "ErzakKagnisi"
@@ -1119,6 +1137,7 @@ func _build_kitchen() -> void:
 	kadri = Person.new({"face": "kadri", "coat": Color("f3efe4"), "pants": Color("6a5a48"), "hat": "cook", "mustache": true, "hair": Color("2a1e14"), "apron": Color("e8e2d4"), "skin": Color("d9a07a")})
 	kadri.position = KADRI_POS
 	kadri.scale = Vector3(1.12, 1.0, 1.12)
+	kadri.set_meta("no_unclip", true)      # tezgâhın ardındaki yeri elle verildi: birleşik ağın kutusu onu 2,4 m öteye, tezgâhın önüne itiyor, E ile konuşulamıyordu
 	add_child(kadri)
 	kadri.set_activity("chop")
 	# Satır elde, önünde tezgâhta kesme tahtası ve doğranan soğan (eskiden eli boş havayı doğruyordu)

@@ -10,11 +10,17 @@ extends Node3D
 ##   Dallanma v3: 20 Nisan'da (29o) kancaları tutan kürekçiye reis şafak kovalamasında beş atış verir, tutmayana iki.
 ##   --autotest[=silent|hooks_ok|hooks_bad]   (varsayılan: 19O.1; hooks_ok: 29O.1, hooks_bad: 29O.2)
 
-const PATROL_PATH := [Vector3(76, 0, 92), Vector3(52, 0, 70), Vector3(30, 0, 54), Vector3(18, 0, 50)]
-const BRIG_PATH := [Vector3(-12, 0, 10), Vector3(-4, 0, 30), Vector3(6, 0, 40), Vector3(14, 0, 44), Vector3(40, 0, 58), Vector3(120, 0, 80)]
-const CHASE_PATH := [Vector3(90, 0, 96), Vector3(56, 0, 74), Vector3(34, 0, 62), Vector3(18, 0, 56)]
-const MEET_BRIG := 38.0     # brigantinin yolu üzerinde karşılaşma noktası (m)
-const SPOT_AT := 0.55
+# Zincir yerel x ~104'te, Haliç'in içi +x: devriye dışarıda dolaşır, brigantin içeriden çıkıp açığa gider (yollar tersti)
+const PATROL_PATH := [Vector3(-84, 0, 124), Vector3(-40, 0, 108), Vector3(-4, 0, 96), Vector3(20, 0, 80), Vector3(42, 0, 66), Vector3(56, 0, 60)]
+const BRIG_PATH := [Vector3(128, 0, 38), Vector3(104, 0, 42), Vector3(70, 0, 50), Vector3(28, 0, 60), Vector3(-20, 0, 72), Vector3(-95, 0, 92)]
+const CHASE_PATH := [Vector3(-132, 0, 109), Vector3(-92, 0, 99), Vector3(-18, 0, 79.5), Vector3(30, 0, 67.5), Vector3(70, 0, 57.5), Vector3(94, 0, 52)]
+const DON_YOLU := [Vector3(94, 0, 52), Vector3(97, 0, 60), Vector3(90, 0, 70), Vector3(66, 0, 82), Vector3(10, 0, 98)]
+const MEET_BRIG := 62.0     # brigantinin yolu üzerinde karşılaşma noktası (m)
+const SPOT_AT := 0.79
+const ZINCIR_D := 24.0      # brigantin yolunun zinciri kestiği yer (m)
+const Olay := preload("res://scripts/level/deniz_olay.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const SeaBattle := preload("res://scripts/level/sea_battle.gd")
 const DECK_Y := 0.75
 const BRIG_DECK := 1.0
 const DON := preload("res://scripts/level/donanma.gd")
@@ -52,6 +58,16 @@ var gap := 0.0
 var _photo := ""
 var _stand_up := false        # tespitte kayıkta ayakta (oturunca öndeki kürekçinin başı kareye girer)
 var _t := 0.0
+var _el_acik := false         # telsiz eli açık mı (yalnız değişince yazılır: vizör kalkınca el yeniden fırlıyordu)
+var _atis := false            # tüfek sürüyor: iki tekne de ağır ağır kayar
+var _kovala_v := 0.0
+var _yanas := false           # kayık brigantine kürekle sokuluyor
+var _siya := 0.0              # kürekler suda tutuluyor (geri tuşu)
+var _islak := 0.0             # gülle dibine düştü: kayık yalpalar
+var _kapi: Node3D
+var _kapi_y := 0.0
+var sur_gulle := 0
+var sur_yedi := 0
 
 
 func _ready() -> void:
@@ -83,12 +99,13 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1903
 	var kad: Array = []
+	# Zincirin dışında, Boğaz'ın ağzında demirli: ızgara düzeninde (içeride, İtalyan gemilerinin arasındaydılar, bazıları iç içe)
 	for i in 16:
-		var gp := Vector3(rng.randf_range(150.0, 330.0), 0, rng.randf_range(60.0, 230.0))
-		kad.append([gp, rng.randf_range(-0.6, 0.6) + PI * 0.5])
+		var gp := Vector3(-160.0 - (i / 4) * 46.0 + rng.randf_range(-6.0, 6.0), 0, 62.0 + (i % 4) * 44.0 + rng.randf_range(-5.0, 5.0))
+		kad.append([gp, rng.randf_range(-0.3, 0.3) + PI * 0.5])
 	var kay: Array = []
 	for i in 6:
-		kay.append([Vector3(rng.randf_range(130.0, 260.0), 0, rng.randf_range(70.0, 200.0)), rng.randf() * TAU])
+		kay.append([Vector3(-183.0 - (i / 3) * 46.0 + rng.randf_range(-3.0, 3.0), 0, 84.0 + (i % 3) * 44.0 + rng.randf_range(-3.0, 3.0)), rng.randf() * TAU])
 	Horn.demirli_filo(self, kad, kay)
 	_set_path(PATROL_PATH)
 	_place(boat, _path, 0.0)
@@ -130,7 +147,8 @@ func _set_path(p: Array) -> void:
 func _place(n: Node3D, path: Array, d: float, flip := false) -> void:
 	var at: Array = _along(path, d)
 	var p: Vector3 = at[0]
-	var dir: Vector3 = at[1] * (-1.0 if flip else 1.0)
+	# Dönüş yola yayılır: köşede burun tek karede dönmez
+	var dir := (((_along(path, d + 6.0)[0] as Vector3) - (_along(path, d - 6.0)[0] as Vector3)) * Vector3(1, 0, 1)).normalized() * (-1.0 if flip else 1.0)
 	n.global_position = p + Vector3(0, sin(_t * 1.3 + n.get_index()) * 0.05, 0)
 	n.look_at(p + dir, Vector3.UP)
 	n.rotation.z = sin(_t * 0.9 + n.get_index()) * 0.02
@@ -261,24 +279,24 @@ func _run() -> void:
 	_seat()
 	player.face(reis.global_position + Vector3(0, 1.4, 0))
 	_capture_mouse()
+	_kapi = SeaBattle.zincir_kapisi(walls, 26.0, 60.0)
+	_kapi_y = _kapi.position.y if _kapi else 0.0
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_NIHAT", "D19O_N_01")
-	await hud.say("SPK_PATROL", "D19O_R_01")
-	await hud.say("SPK_TOLGA", "D19O_T_01")
-	await hud.say("SPK_PATROL", "D19O_R_02")
-	# Kürek: zincirin dışında devriye
+	# Kürek baştan elde: zincirin dışında devriye. Sözler çekerken duyulur (ilk kürek 36 sn sonra geliyordu)
 	phase = "row"
 	player.frozen = false
 	meter.enabled = true
 	hud.set_objective(GameState.tr_pad("UI_OBJ19O_ROW"))
-	while boat_d < _total * SPOT_AT:
+	hud.say_chain([["SPK_NIHAT", "D19O_N_01"], ["SPK_PATROL", "D19O_R_01"], ["SPK_TOLGA", "D19O_T_01"], ["SPK_PATROL", "D19O_R_02"]])
+	while boat_d < _total * SPOT_AT or hud.chain_busy():
 		await get_tree().process_frame
 	# Gözcülük: zincirin açıklığında bir gölge
 	phase = "watch"
 	meter.enabled = false
 	hud.set_objective(GameState.tr_pad("UI_OBJ19O_WATCH"))
-	await hud.say("SPK_PATROL", "D19O_R_WATCH")
+	hud.soz_akisi([["SPK_PATROL", "D19O_R_WATCH"]], {"is": true})      # reis konuşurken de aranır
 	if GameState.autotest:
+		await hud.soz_bitsin()
 		_spot()
 	var wt := 0.0
 	var marked := false
@@ -303,10 +321,13 @@ func _seat() -> void:
 	if player.pinned:
 		player.eye_height = Player.EYE if _stand_up else 1.15
 		# Kürekte iki el kürekte; ayağa kalkınca sağ el açılır (29O ile aynı kural)
-		if _stand_up != player._hand_shown:
+		if _stand_up != _el_acik:
+			_el_acik = _stand_up
 			player.show_remote(_stand_up)        # yeniden oturunca sağ el kürek için cebe
+		if _atis:      # tüfekte de ayakta: öndeki kürekçinin başı hedefi kapatıyordu
+			player.eye_height = Player.EYE
 		var x := 0.45
-		if _stand_up and is_instance_valid(captain):
+		if (_stand_up or _atis) and is_instance_valid(captain):
 			# Ayakta küpeşteye, brigantin tarafına geçer: öndeki kürekçinin başı kaptanı örtmesin
 			var cx := boat.to_local(captain.global_position).x
 			x = 0.8 * (1.0 if cx >= 0.0 else -1.0)
@@ -326,12 +347,20 @@ func _spot() -> void:
 	hud.bark("SPK_TOLGA", "D19O_T_SPOT", 3.0)
 
 
+## "Al şu tüfeği" derken tüfek reisin elindedir (söz bitince boş elde beliriyordu)
+var _tufek: Node3D
+
+func _tufek_goster() -> void:
+	if is_instance_valid(reis) and not is_instance_valid(_tufek):
+		_tufek = Handover.tufek_goster(reis)
+
+
 ## "Al şu tüfeği": reis tüfeği uzatır, Tolga'nın eline geçer (tüfek elde kendiliğinden beliriyordu)
 func _rifle_from_reis() -> void:
 	if not is_instance_valid(reis):
 		return
 	player.face(reis.global_position + Vector3(0, 1.4, 0))
-	await Handover.take_from(self, player, reis, Handover.rifle_model(), "rifle", 0.6)
+	await Handover.take_from(self, player, reis, _tufek if is_instance_valid(_tufek) else Handover.rifle_model(), "rifle", 0.6)
 
 
 ## Yanaşma: brigantin karşılaşma noktasında, devriye yanında durur.
@@ -339,9 +368,10 @@ func _meet() -> void:
 	phase = "meet"
 	player.frozen = true
 	# Brigantini karşılaşma noktasına getir; devriye yanına
-	while brig_d < MEET_BRIG:
-		brig_d = move_toward(brig_d, MEET_BRIG, 6.0 * get_process_delta_time())
-		boat_d = move_toward(boat_d, _total, 3.0 * get_process_delta_time())
+	_yanas = true
+	while brig_d < MEET_BRIG or boat_d < _total:
+		brig_d = move_toward(brig_d, MEET_BRIG, 5.0 * get_process_delta_time())
+		boat_d = move_toward(boat_d, _total, 5.0 * get_process_delta_time())
 		await get_tree().process_frame
 		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
 			await get_tree().process_frame
@@ -354,31 +384,32 @@ func _meet() -> void:
 	var q0 := boat.global_basis.get_rotation_quaternion()
 	var q1 := boat.global_transform.looking_at(to + (at[1] as Vector3), Vector3.UP).basis.get_rotation_quaternion()
 	var tw := create_tween()
-	tw.tween_property(boat, "global_position", to, 1.6)
-	tw.parallel().tween_method(func(k: float): boat.global_basis = Basis(q0.slerp(q1, k)), 0.0, 1.0, 1.6)
+	var ysn := 0.1 if Stage.fast() else clampf(boat.global_position.distance_to(to) / 4.0, 1.6, 5.0)      # kürekle, kayarak değil
+	tw.tween_property(boat, "global_position", to, ysn).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_method(func(k: float): boat.global_basis = Basis(q0.slerp(q1, k)), 0.0, 1.0, ysn).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): Audio.sfx("land_thud", -8.0, 0.7))      # bordalar değer
 	await tw.finished
+	_yanas = false
 	# Tespitte olduğu gibi ayakta: oturunca öndeki kürekçinin başı brigantini ve kaptanı kapatıyordu
 	_stand_up = true
 	_seat()
 	player.face(captain.global_position + Vector3(0, 1.5, 0))
-	await hud.say("SPK_PATROL", "D19_P_01")
-	await hud.say("SPK_BRIG", "D19O_C_ANSWER")
-	await hud.say("SPK_TOLGA", "D19O_T_NOTICE")
+	# Ayakta, serbest bakışla dinlenir: Tolga'nın fark ettiği sarığı, çizmeyi oyuncu da arayıp görsün
+	player.frozen = false
+	await hud.soz_bitsin()
+	await hud.soz_akisi([["SPK_PATROL", "D19_P_01"], ["SPK_BRIG", "D19O_C_ANSWER"], ["SPK_TOLGA", "D19O_T_NOTICE"]], {"is": true})
 	var c := await hud.choose(["UI_C19O_TELL", "UI_C19O_WISH", "UI_C19O_SILENT"], 12.0, 2 if GameState.autotest_variant == "silent" else 0)
+	player.frozen = false      # ayakta, iki gemiye de bakabilir
 	match c:
 		0:
 			told = true
-			await hud.say("SPK_TOLGA", "D19O_T_TELL")
-			await hud.say("SPK_PATROL", "D19O_R_TELL")
-			await hud.say("SPK_BRIG", "D19O_C_TELL")
+			await hud.soz_akisi([["SPK_TOLGA", "D19O_T_TELL"], ["SPK_PATROL", "D19O_R_TELL"], ["SPK_BRIG", "D19O_C_TELL"]], {"is": true})
 		1:
 			wished = true
-			await hud.say("SPK_TOLGA", "D19O_T_WISH")
-			await hud.say("SPK_BRIG", "D19O_C_WISH")
+			await hud.soz_akisi([["SPK_TOLGA", "D19O_T_WISH"], ["SPK_BRIG", "D19O_C_WISH"]], {"is": true})
 		_:
-			await hud.say("SPK_PATROL", "D19O_R_SILENT")
-	await hud.say("SPK_PATROL", "D19O_R_PASS")
+			await hud.soz_akisi([["SPK_PATROL", "D19O_R_SILENT"]], {"is": true})
+	await hud.soz_akisi([["SPK_PATROL", "D19O_R_PASS"]], {"is": true})
 	_stand_up = false
 	_seat()
 	phase = "leave"
@@ -393,7 +424,7 @@ func _photo_step() -> void:
 	_seat()
 	for i in 2:            # physics_frame oyuncunun fizik adımından önce gelir: göz ikinci adımda kalkmış olur
 		await get_tree().physics_frame
-	hud.set_objective(tr("UI_OBJ19O_PHOTO"), target.global_position)
+	hud.set_objective(tr("UI_OBJ19O_PHOTO"), target, 0.0)      # işaret gemiyle gider
 	player.frozen = false
 	cam = TespitCam.new(player, hud, target, "siege19o")
 	hud.add_child(cam)
@@ -408,11 +439,11 @@ func _photo_step() -> void:
 			continue
 		t += get_process_delta_time()
 	cam.stop()
-	player.frozen = true
 	_stand_up = false
 	_seat()
 	hud.set_objective("")
-	await hud.say("SPK_NIHAT", "D19O_N_GONE")
+	await hud.say_chain([["SPK_NIHAT", "D19O_N_GONE"]])      # geminin ardından bakabilir
+	player.frozen = true
 
 
 ## Yirmi gün sonra, şafak: brigantin döner; devriye ve iki kayık daha kovalar. Brigantin zincirin ardına girer.
@@ -422,38 +453,70 @@ func _chase() -> void:
 	hud.clear_card()
 	_make_dawn()
 	_set_path(CHASE_PATH)
-	boat_d = 0.0
-	brig_d = _length(BRIG_PATH) - 30.0
+	boat_d = 22.0
+	brig_d = _length(BRIG_PATH) - 26.0
 	for i in fleet.size():
 		fleet[i].visible = true
+	for q: Person in brig_crew:
+		DostTepki.tak(q, player, {"is": true})
 	phase = "chase_intro"
+	_place(boat, _path, boat_d)
+	_place(ship, BRIG_PATH, brig_d, true)
 	_seat()
 	player.face(ship.global_position + Vector3(0, 2.0, 0))
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_PATROL", "D19O_R_BACK")
-	await hud.say("SPK_TOLGA", "D19O_T_BACK")
-	# Kovalamacadan önce: reis tüfeği uzatır; brigantinin güvertesindeki tayfa (yelken ve kürek başındakiler).
+	# "Kürek! Yetişin!": bağırınca gerçekten çekilir (46 sn yalnız dinleniyordu); tüfek ondan sonra uzatılır
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ19O_CHASE"), ship, 4.0)
+	phase = "kovala"
+	_speed = 3.0
+	meter.enabled = true
+	hud.say_chain([["SPK_PATROL", "D19O_R_BACK"], ["SPK_TOLGA", "D19O_T_BACK"]])
+	var kt := 0.0
+	var tufek_soz := false
+	while (kt < (1.0 if GameState.autotest else 11.0) or hud.chain_busy()) and brig_d > 118.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			kt += get_process_delta_time()
+			if not tufek_soz and kt > 6.5:
+				tufek_soz = true
+				hud.soz_akisi([["SPK_PATROL", "D19O_R_GUN", _tufek_goster]], {"is": true})      # reis tüfeği uzatmadan kürek başında söyler
+	meter.enabled = false
+	hud.set_objective("")
+	# Reis tüfeği uzatır; brigantinin güvertesindeki tayfa (yelken ve kürek başındakiler).
 	# Vurulan her tayfa brigantini yavaşlatır (tarih aynı: yine zincirin ardına girer, ama ara daralır).
 	phase = "shoot"
-	await hud.say("SPK_PATROL", "D19O_R_GUN")
+	player.frozen = true
+	if tufek_soz:
+		await hud.soz_bitsin()
+	else:
+		_tufek_goster()
+		await hud.say("SPK_PATROL", "D19O_R_GUN")
 	await _rifle_from_reis()
 	await _hooks_memory()
+	_atis = true
 	var res: Dictionary = await GunRange.run(self, hud, player, {"targets": brig_crew, "shots": _rifle_shots,
 		"limit": 22.0 + maxf(0.0, _rifle_shots - 4) * 5.5,
-		"objective": tr("UI_OBJ19O_GUN") % _rifle_shots, "look": ship.global_position + Vector3(0, 2.0, 0)})
+		"objective": tr("UI_OBJ19O_GUN") % _rifle_shots, "look": ship})
+	_atis = false
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
 	brig_slow = 0.45 * gun_hits
 	GameState.bump_stat("osm_boat_gun", gun_hits, true)
-	await hud.say("SPK_TOLGA", "D19O_T_GUN_GOOD" if gun_hits >= 2 else "D19O_T_GUN_BAD")
+	hud.soz_akisi([["SPK_TOLGA", "D19O_T_GUN_GOOD" if gun_hits >= 2 else "D19O_T_GUN_BAD"]], {"is": true})      # küreğe otururken
 	phase = "chase"
 	meter.enabled = true
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ19O_CHASE"), ship, 4.0)   # brigantinin üstünde işaret
 	var start_gap := _gap()
 	gap = start_gap
-	while brig_d > 22.0:
+	_sur_atesi()
+	var kanca := false
+	while brig_d > ZINCIR_D + 6.0:
 		await get_tree().process_frame
+		if not kanca and brig_d < ZINCIR_D + 32.0 and _gap() < 24.0:
+			kanca = true
+			_son_kanca()      # son kulaçlar: reis kancayı savurur
 		var g := _gap()
 		gap = minf(gap, g)
 		hud.set_chase(tr("UI_CH19O_GAP") % int(g), clampf(1.0 - (g - 8.0) / maxf(1.0, start_gap - 8.0), 0.0, 1.0))
@@ -461,20 +524,31 @@ func _chase() -> void:
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
 	phase = "enter"
-	player.frozen = true
-	# Zincir bir an indirilir, brigantin içeri süzülür
+	# Zincir brigantinin arkasından kalkar; kayık önünde kalır, reis lafını ederken geri dönülür
 	Audio.sfx("kick_metal", -6.0, 0.5)
-	await hud.say("SPK_PATROL", "D19O_R_CHAIN")
-	while brig_d > 0.0:
-		brig_d = move_toward(brig_d, 0.0, 6.0 * get_process_delta_time())
+	hud.say_chain([["SPK_PATROL", "D19O_R_CHAIN"]])
+	while brig_d > 2.0:
+		brig_d = move_toward(brig_d, 0.0, 5.0 * get_process_delta_time())
 		await get_tree().process_frame
 		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
 			await get_tree().process_frame
+	while hud.chain_busy():
+		await get_tree().process_frame
+	phase = "don"
+	_set_path(DON_YOLU)
+	boat_d = 0.0
+	_speed = 0.0
+	meter.enabled = true
+	hud.set_objective(tr("UI_OBJ19O_DON"))
+	var soz: Array = []
 	if gap < 14.0:
-		await hud.say("SPK_PATROL", "D19O_R_CLOSE")
-	var end_line := "D19O_T_END_TOLD" if told else ("D19O_T_END_WISH" if wished else "D19O_T_END")
-	await hud.say("SPK_TOLGA", end_line)
-	await hud.say("SPK_NIHAT", "D19O_N_END")
+		soz.append(["SPK_PATROL", "D19O_R_CLOSE"])
+	soz.append(["SPK_TOLGA", "D19O_T_END_TOLD" if told else ("D19O_T_END_WISH" if wished else "D19O_T_END")])
+	soz.append(["SPK_NIHAT", "D19O_N_END"])
+	await hud.say_chain(soz)
+	meter.enabled = false
+	hud.set_objective("")
+	player.frozen = true
 	_outcome = "19O.1" if told else "19O.2"
 	Siege.record(19, _photo, "SIEGE_NOTE_19O_W" if wished and not told else "SIEGE_NOTE_19O_%s" % _outcome.split(".")[1])
 
@@ -489,6 +563,95 @@ func _hooks_memory() -> void:
 			_rifle_shots = 2
 			reis.emote("facepalm")
 			await hud.say("SPK_PATROL", "D19O_R_HOOKS_BAD")
+
+
+# ---------------------------------------------------------------- kovalamanın ortası ve sonu
+
+## Surdaki savunanlar dönen gemiyi korur: mazgaldan top atılır, gülle kayığın varacağı yere gelir. Küreği suda tutup (geri tuşu)
+## yavaşlayan kurtulur; çekmeyi sürdürenin dibine düşer, kürek ritmi bozulur. Üç atış, sonuncusu zincirin önünde.
+func _sur_atesi() -> void:
+	var yol := brig_d - ZINCIR_D
+	for esik: float in [0.78, 0.5, 0.24]:
+		while is_inside_tree() and phase == "chase" and brig_d - ZINCIR_D > yol * esik:
+			await get_tree().process_frame
+		if not is_inside_tree() or phase != "chase":
+			return
+		await _sur_topu()
+
+
+func _sur_topu() -> void:
+	var ileri := -boat.global_basis.z * Vector3(1, 0, 1)
+	ileri = ileri.normalized()
+	var agiz := Vector3(clampf(boat.global_position.x + 26.0, -40.0, 72.0), 14.6, -1.5)
+	sur_gulle += 1
+	# Önce mazgalda fitil ışır, uyarı çıkar; sonra atar
+	var isik := OmniLight3D.new()
+	isik.light_color = Color("ffb060")
+	isik.light_energy = 4.0
+	isik.omni_range = 9.0
+	add_child(isik)
+	isik.global_position = agiz + Vector3(0, 0.6, 1.2)
+	hud.set_qte(tr("UI_19O_SUR_TOPU"))
+	Audio.sfx_at("fuse_burn", isik, 0.0)
+	await get_tree().create_timer(0.05 if Stage.fast() else 0.7, false).timeout
+	var u := agiz.distance_to(boat.global_position)
+	var ucus := clampf(u / 52.0, 0.5, 2.2)      # Olay.gulle_at'in uçuş süresi
+	var hedef := boat.global_position + ileri * (_speed * (ucus + 0.1) + 1.0) + ileri.cross(Vector3.UP) * 2.4
+	hedef.y = 0.0
+	await Olay.gulle_at(self, agiz, hedef, 0.0, 0.5, -2.0)
+	if not is_inside_tree():
+		return
+	isik.queue_free()
+	hud.set_qte("")
+	var uz := boat.global_position.distance_to(hedef)
+	if uz < 4.6 and not GameState.autotest:
+		sur_yedi += 1
+		_islak = 2.2
+		_speed *= 0.35
+		meter.streak = 0
+		player.shake(0.7)
+		meter.say(tr("UI_19O_ISLANDI"), Color("ff9a6a"), 2.0)
+		for r in rowers:
+			if is_instance_valid(r) and r.get_parent() == boat and randf() < 0.6:
+				r.emote("shrug")
+	else:
+		player.shake(0.25)
+		meter.say(tr("UI_19O_KURTULDU"), Color("9fe08a"), 1.6)
+
+
+## Ara kapandıysa reis kancayı brigantinin kıçına savurur; ip gerilir, brigantinin tayfası keser
+func _son_kanca() -> void:
+	if not is_instance_valid(reis):
+		return
+	var kic := func() -> Vector3: return ship.to_global(Vector3(0.7, 2.25, 5.3))
+	reis.look_target = ship
+	await Olay.kanca_at(self, reis, kic.call(), 0.9, 3.4)
+	if not is_inside_tree() or not (phase in ["chase", "enter"]):
+		return
+	var ip := Stage.rope(self, reis.global_position + Vector3(0, 1.3, 0), kic.call(), 0.3, 0.022, Color("c8a878"))
+	Audio.sfx("wood_creak", -2.0, 0.8)
+	brig_slow += 0.9
+	var kesen: Person = brig_crew[4]
+	kesen.set_activity("lean_down")
+	var t := 0.0
+	while is_inside_tree() and t < 2.6 and (phase in ["chase", "enter"]):
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		Stage.rope_to(ip, Stage.sag_points(Olay.sag_el(reis), kic.call(), 0.12, 7))
+	if not is_inside_tree():
+		return
+	brig_slow -= 0.9
+	kesen.set_activity("")
+	kesen.emote("wave")
+	Audio.sfx("cloth", 0.0, 1.4)
+	var uc: Vector3 = kic.call()
+	var tw := create_tween()
+	tw.tween_method(func(k: float): Stage.rope_to(ip, Stage.sag_points(Olay.sag_el(reis), uc.lerp(Vector3(uc.x, 0.0, uc.z), k * k), 0.4, 7)), 0.0, 1.0, 0.5)
+	tw.tween_callback(ip.queue_free)
+	reis.look_target = null
+	reis.emote("facepalm")
 
 
 func _gap() -> float:
@@ -506,7 +669,9 @@ func _process(delta: float) -> void:
 				if Input.is_action_just_pressed("jump") and not player.frozen:
 					meter.press()
 			if phase == "watch":
-				brig_d = minf(brig_d + 3.0 * delta, MEET_BRIG)
+				brig_d = minf(brig_d + 3.0 * delta, MEET_BRIG - 14.0)
+				_speed = move_toward(_speed, 0.5, delta)
+				boat_d = minf(boat_d + _speed * delta, _total)
 			_place(boat, _path, boat_d)
 			_place(ship, BRIG_PATH, brig_d)
 			_seat()
@@ -519,22 +684,48 @@ func _process(delta: float) -> void:
 			brig_d = minf(brig_d + 4.0 * delta, _length(BRIG_PATH))
 			_place(ship, BRIG_PATH, brig_d)
 			_seat()
-		"chase_intro", "chase", "enter", "shoot":
-			if phase == "shoot":
-				brig_d = maxf(brig_d - 2.0 * delta, 0.0)       # brigantin ağır ağır zincire yanaşır
-			if phase == "chase":
-				var target := (3.0 + 5.0 * meter.speed_factor()) if meter.enabled else 1.0
-				_speed = move_toward(_speed, target, delta * 1.5)
+		"chase_intro", "kovala", "chase", "enter", "shoot", "don":
+			if phase == "shoot":      # iki tekne de ağırlaşır, ara korunur: beş atışın beşi de menzilde
+				_kovala_v = move_toward(_kovala_v, 1.1 if _atis else 1.6, delta * 1.6)
+				_speed = move_toward(_speed, _kovala_v, delta * 2.0)
 				boat_d = minf(boat_d + _speed * delta, _total)
-				brig_d = maxf(brig_d - (5.2 - brig_slow) * delta, 0.0)
+				brig_d = maxf(brig_d - _kovala_v * delta, 0.0)
+			if phase in ["kovala", "chase", "don"]:
+				_siya = move_toward(_siya, 1.0 if Input.is_action_pressed("move_back") and not player.frozen else 0.0, delta * 5.0)
+				_islak = maxf(0.0, _islak - delta)
+				var target := (3.0 + 5.0 * meter.speed_factor()) if meter.enabled else 1.0
+				if phase == "don":
+					target *= 0.55
+				if _islak > 0.0:
+					target = minf(target, 3.0)
+				target = lerpf(target, 0.4, _siya)
+				_speed = move_toward(_speed, target, delta * lerpf(1.5, 5.0, _siya))
+				boat_d = minf(boat_d + _speed * delta, _total)
+				if phase == "kovala":      # ilk bölüm: gemi önde, ara 28-40 m
+					_kovala_v = clampf(5.4 + (32.0 - _gap()) * 0.12, 3.5, 7.0)
+					brig_d = maxf(brig_d - _kovala_v * delta, 0.0)
+				elif phase == "chase":
+					_kovala_v = move_toward(_kovala_v, 5.2 - brig_slow, delta * 1.2)
+					brig_d = maxf(brig_d - _kovala_v * delta, 0.0)
 				if Input.is_action_just_pressed("jump") and not player.frozen:
 					meter.press()
 			_place(boat, _path, boat_d)
+			if _islak > 0.0:
+				boat.rotation.z += sin(_t * 6.0) * 0.09 * _islak / 2.2
 			_place(ship, BRIG_PATH, brig_d, true)
 			for i in fleet.size():
-				_place(fleet[i], _path, maxf(boat_d - 10.0 - i * 7.0, 0.0))
-				fleet[i].global_position += Vector3(4.0 + i * 3.0, 0, -3.0)
+				# Biri sağda altı, öbürü solda on metre geride (ikisi iç içe duruyordu)
+				var at: Array = _along(_path, boat_d)
+				var y: Vector3 = at[1]
+				var yan := y.cross(Vector3.UP)
+				_place(fleet[i], _path, boat_d)
+				fleet[i].global_position = (at[0] as Vector3) - y * (6.0 + i * 4.0) + yan * (8.5 if i == 0 else -8.5) + Vector3(0, sin(_t * 1.2 + i) * 0.05, 0)
 			_seat()
+	if _kapi:
+		var acik := absf(brig_d - ZINCIR_D) < 24.0 and brig_d > 1.0 and phase in ["watch", "meet", "chase", "enter"]
+		if phase in ["chase", "enter"] and brig_d < ZINCIR_D - 11.0:
+			acik = false
+		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y - (3.6 if acik else 0.0), delta * 2.4)
 	_animate_oars()
 
 
@@ -542,9 +733,11 @@ func _process(delta: float) -> void:
 ## temposuyla, durgunken kürek başında beklerler. Kürekleri ve elleri OarGrip sürer.
 func _animate_oars() -> void:
 	var ph := Rig.ROW_REST
-	if meter.enabled:
+	if _siya > 0.5:
+		ph = Rig.ROW_REST      # kürekler suda tutulur
+	elif meter.enabled:
 		ph = OarGrip.meter(meter.phase)
-	elif phase == "chase" and _speed > 0.3:          # zincirin ardında kayık durur: kürekler de (durgun kayıkta çekiliyordu)
+	elif (phase == "chase" and _speed > 0.3) or _yanas:          # zincirin ardında kayık durur: kürekler de (durgun kayıkta çekiliyordu)
 		ph = fmod(_t * 0.45, 1.0)
 	for r in rowers:
 		if r.rig:
@@ -552,7 +745,7 @@ func _animate_oars() -> void:
 	if _my_grip:
 		_my_grip.phase = ph
 	# Kürekteyken Tolga'nın eli sapta (kürek kendi kendine çekiliyordu); ayaktayken bırakır
-	player.oar_hold(_my_grip if phase in ["intro", "row", "watch", "chase_intro", "chase", "enter"] and not _stand_up else null)
+	player.oar_hold(_my_grip if (phase in ["intro", "row", "watch", "chase_intro", "kovala", "chase", "enter", "don"] or _yanas) and not _stand_up else null)
 
 
 # ================================================================ bölüm sonu

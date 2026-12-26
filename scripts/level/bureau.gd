@@ -1724,23 +1724,30 @@ func _door(side: int, z: float, year: String) -> void:
 	var x := side * (COR_W / 2 - 0.02)
 	var col: Color = ERA_COLORS.get(year, Color("e8d8b0"))
 	var rot := Vector3(0, -90 * side, 0)
-	# Kasa (ceviz)
-	Props.box(self, Vector3(0.06, 2.3, 0.08), Vector3(x, 1.15, z - 0.54), C_WALNUT)
-	Props.box(self, Vector3(0.06, 2.3, 0.08), Vector3(x, 1.15, z + 0.54), C_WALNUT)
-	Props.box(self, Vector3(0.06, 0.08, 1.16), Vector3(x, 2.3, z), C_WALNUT)
-	_door_alcove(side, z, year, col)
-	# Kanat: menteşe z+0,5'te, 45° koridora açık (aralıktan içerideki minyatür sahne görünür; 30°'de bir şerit kalıyordu)
-	var hinge := Node3D.new()
-	hinge.position = Vector3(x - side * 0.03, 0.0, z + 0.5)
-	hinge.rotation_degrees.y = side * 45.0
-	add_child(hinge)
-	Props.box(hinge, Vector3(0.05, 2.2, 1.0), Vector3(0, 1.1, -0.5), Color("5f4630"))
-	Props.box(hinge, Vector3(0.055, 0.5, 0.6), Vector3(0, 1.7, -0.5), col.lerp(Color("dfe8e0"), 0.55), Vector3.ZERO, 0.45)
-	if Koridor.acik():
-		Koridor.kapi(hinge, Color("5f4630"))
+	# Kasa ve kanat: oymalı model (door_scenes.gd, buro_kapi); yoksa eski kutular
+	var oymali := DoorScenes.kanat_var()
+	if oymali:
+		DoorScenes.pervaz(self, side, Vector3(side * COR_W / 2, 0, z))
 	else:
-		Props.ball(hinge, 0.04, Vector3(-side * 0.04, 1.05, -0.85), C_BRASS, Vector3.ONE, 6)
-	Props.label(hinge, year, Vector3(-side * 0.035, 1.7, -0.5), 48, Color("2a2a2a"), rot, 0.5)
+		Props.box(self, Vector3(0.06, 2.3, 0.08), Vector3(x, 1.15, z - 0.54), C_WALNUT)
+		Props.box(self, Vector3(0.06, 2.3, 0.08), Vector3(x, 1.15, z + 0.54), C_WALNUT)
+		Props.box(self, Vector3(0.06, 0.08, 1.16), Vector3(x, 2.3, z), C_WALNUT)
+	_door_alcove(side, z, year, col)
+	# Kanat: menteşe z+0,5'te, 78° koridora açık (45°'de kanat minyatür sahnenin beşte birini örtüyordu)
+	var hinge := Node3D.new()
+	hinge.position = Vector3(x - side * (0.055 if oymali else 0.03), 0.0, z + 0.5)
+	hinge.rotation_degrees.y = side * (165.0 if oymali and is_equal_approx(z, -8.5) else 78.0)      # MÖ 2560 duvara yaslı: kanat ucu Zeki'nin servis arabasının yolundaydı
+	add_child(hinge)
+	if oymali:
+		DoorScenes.kanat(hinge, year)
+	else:
+		Props.box(hinge, Vector3(0.05, 2.2, 1.0), Vector3(0, 1.1, -0.5), Color("5f4630"))
+		Props.box(hinge, Vector3(0.055, 0.5, 0.6), Vector3(0, 1.7, -0.5), col.lerp(Color("dfe8e0"), 0.55), Vector3.ZERO, 0.45)
+		if Koridor.acik():
+			Koridor.kapi(hinge, Color("5f4630"))
+		else:
+			Props.ball(hinge, 0.04, Vector3(-side * 0.04, 1.05, -0.85), C_BRASS, Vector3.ONE, 6)
+		Props.label(hinge, year, Vector3(-side * 0.035, 1.7, -0.5), 48, Color("2a2a2a"), rot, 0.5)
 	# Kanat ve açıklık katı: minyatüre bakmaya giden kapının içinden geçip boşluğa düşüyordu
 	_govde(self, Vector3(0.2, 2.34, 1.04), Vector3(side * (COR_W / 2 + 0.1), 1.17, z))
 	_govde(hinge, Vector3(0.06, 2.2, 1.0), Vector3(0, 1.1, -0.5))
@@ -2766,9 +2773,12 @@ func _mehter_tick() -> void:
 	if _mehter == null or _mehter.stream == null:
 		return
 	var yakin := is_visible_in_tree() and is_instance_valid(player) and player.global_position.distance_to(_mehter.global_position) < MEHTER_UZAK
-	if yakin and not _mehter.playing:
+	if not yakin:
+		_mehter.stream_paused = _mehter.playing or _mehter.stream_paused
+	elif _mehter.stream_paused:
+		_mehter.stream_paused = false      # kaldığı yerden sürer
+	elif not _mehter.playing:
 		_mehter.play()
-	_mehter.stream_paused = not yakin
 
 
 func _ld_mehter() -> void:

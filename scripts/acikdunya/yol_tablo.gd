@@ -5,10 +5,12 @@ extends RefCounted
 ##
 ## SATIR: "id" "43o>25" · "m" "chapter43o" · "sonuc" [] (boş: hepsi; ["43O.1"]) · "n" "chapter25" · "bitis" [ay günü, ay, saat]
 ##   "durak" {"tur": "cadir"|"ates"|"kapi"|"tekne"|"buro"|"kisi"|"yok", "yer": Vector3, "yon": yaw, "r": 2.2}   yerler DÜNYA konumu
+##       "yon": çadırda kapının baktığı yön, kapıda (ev) içeri bakış, ateşte oturanın baktığı yön
 ##   "emanet" "camp" (dünya ayakta) | "" (tam kurulum) · "cikis" {"yer", "yon"} N'de uyandığı yer
 ##   "varis" {"yer", "r": 3.0, "kart": "varis"|"cikis"}   "cikis": başlık hemen yazar, bölümün kendi yürüyüşü oynanır
 ##   "kip" "yaya" · "icerik" ["yan_is", "karsilasma"] · "yazi_m", "yazi_n" hedef yazısının anahtarı ("A|B": A tabloya girene
 ##   dek B), "yazi_bas" (kart "cikis"ken: bölüm kendi hedefini açana dek duran yazı) · "yer_kurali" {} aranan Tolga'nın yolunda (yer_kurali.gd ops) · "ek" {} ortulu_gecis'e
+##   "hazirla" [["_islev", değer…]] N'nin kart sonrası çağırdığı kurucular: yoldaki oyuncu görevin yerini hazır görür
 const DOSYALAR := ["yol_satir_p3.gd", "yol_satir_p5.gd", "yol_satir_p6.gd", "yol_satir_p7.gd", "yol_satir_p8.gd"]
 
 static var _hepsi: Array = []

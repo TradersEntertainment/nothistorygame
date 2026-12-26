@@ -16,6 +16,7 @@ const ECLIPSE_TIME := 75.0
 const TENTS := [Vector3(-33.0, 0.0, -13.0), Vector3(-33.5, 0.0, -5.5), Vector3(-33.0, 0.0, 2.0)]   # ordugâhın batı kenarı, mutfak ambarları
 const HOLD_TIME := 2.2
 const Mutfak = preload("res://scripts/level/mutfak.gd")
+const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      # Tolga'nın çadırının önü (43o ve 25 ile aynı çadır)
 const SERVIS := Vector3(-11.35, 0.0, -6.3)        # tezgâhın yanındaki fıçı: tepsi burada dolar, boşu buraya döner
 const YIKILAN := Vector3(-29.5, 0.0, -14.5)       # fırtınanın başında gözünün önünde devrilen dördüncü çadır
 const RUZGAR := Vector3(0.93, 0.0, -0.37)         # yağmur ve uçan bezle aynı yön (şehre doğru)
@@ -465,16 +466,21 @@ func _ay_doner() -> void:
 	if GameState.autotest:
 		player.global_position = _gy(SERVIS + Vector3(0, 0, 1.3)) + Vector3(0, 0.05, 0)
 	var verildi := false
+	var yatti := GameState.autotest
 	var bos := 0.0
-	while hud.chain_busy() or (not verildi and bos < 45.0):
+	while hud.chain_busy() or ((not verildi or not yatti) and bos < 45.0):
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		if not hud.chain_busy():
 			bos += get_process_delta_time()
+		# Tepsi bitince gece de biter: Tolga çadırına yürür, fırtına onu orada bulur (söz sürerken hedefsiz duruluyordu)
+		if verildi and not yatti and Vector2(player.global_position.x - CADIRIM.x, player.global_position.z - CADIRIM.z).length() < 2.6:
+			yatti = true
+			hud.set_objective("")
 		if not verildi and Vector2(player.global_position.x - SERVIS.x, player.global_position.z - SERVIS.z).length() < 1.9:
 			verildi = true
-			hud.set_objective("")
+			hud.set_objective("" if yatti else tr("UI_OBJ24O_YAT"), _gy(CADIRIM) + Vector3(0, 1.4, 0))
 			_tepsi_birak()
 
 

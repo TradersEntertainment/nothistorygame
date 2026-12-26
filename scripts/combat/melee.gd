@@ -78,6 +78,11 @@ func _process(delta: float) -> void:
 	if _t <= 0.0:
 		_t = 0.3
 		_assign()
+	_bozgun(delta)
+	var hat: Duelist = duel.target if duel != null and is_instance_valid(duel) and duel.active and is_instance_valid(duel.target) else null
+	for a in allies:
+		a.hat_a = player.global_position if hat != null else Vector3.INF
+		a.hat_b = hat.global_position if hat != null else Vector3.INF
 	_cheer_t = maxf(0.0, _cheer_t - delta)
 	_tick_return(delta)
 	if not ladders.is_empty():
@@ -180,8 +185,9 @@ func _assign() -> void:
 		on_ally[a] = 0
 	var on_player := 0
 	var rest: Array[Duelist] = []
+	_benim_sec(ready_f, p)
 	for d in ready_f:
-		if _engaged(d) and int(on_ally.get(d.target, 0)) < 2:
+		if d != _benim and _engaged(d) and int(on_ally.get(d.target, 0)) < 2:
 			on_ally[d.target] = int(on_ally[d.target]) + 1
 			continue
 		if on_player < max_on_player:
@@ -207,6 +213,7 @@ func _assign() -> void:
 		else:
 			_set_target(d, player)
 			d.hold_back = true
+	_yanlara_ac(ready_f, p)
 	# Yoldaki (koşarak gelen) rakipler: varınca kime gideceklerini bilsinler (bakış), dağıtım varınca yapılır
 	for d in foes:
 		if not _ready_to_fight(d) and d.target == null:
@@ -231,6 +238,8 @@ func _assign() -> void:
 			elif d.target == player:
 				s -= 2.0
 			s += int(foe_allies.get(d, 0)) * 4.0
+			if d == _benim:
+				s += 14.0          # oyuncunun rakibi: başka rakip varken dost ona gitmez
 			if s < ps:
 				ps = s
 				pick = d
@@ -240,6 +249,102 @@ func _assign() -> void:
 		elif a.target != null:
 			_clear_target(a)
 			_cheer(a)
+
+
+## Oyuncunun rakibi: gelenlerin hepsini dostlar yolda tutunca oyuncunun karşısına kimse çıkmıyordu (20'de 50 sn). Hazır
+## rakiplerin hepsi bir dostla göğüs göğüseyse oyuncuya en yakını dostu bırakıp ona yürür; saldırı hakkı (max_on_player) artmaz.
+var _benim: Duelist
+const BENIM_UZAK := 16.0
+
+func _benim_sec(hazir: Array[Duelist], p: Vector3) -> void:
+	if _benim != null and (not is_instance_valid(_benim) or not _benim.alive() or not _benim in hazir):
+		_benim = null
+	if max_on_player <= 0 or player.is_down:
+		_benim = null
+		return
+	if _benim != null or hazir.is_empty() or hazir.any(func(d: Duelist) -> bool: return not _engaged(d)):
+		return
+	for d in hazir:      # yakından uzağa sıralı
+		if absf(d.global_position.y - p.y) < 2.4 and d.global_position.distance_to(p) < BENIM_UZAK:
+			_benim = d
+			for a in allies:
+				if a.target == d and hazir.size() > 1:
+					a.swap_t = 0.0      # dost başka rakibe döner
+			return
+
+
+## Sırasını bekleyenler saldıranın arkasında yığılmaz, iki yana açılır (saldırı hakkı yine max_on_player kadardır)
+func _yanlara_ac(hazir: Array[Duelist], p: Vector3) -> void:
+	var eksen := Vector3.ZERO
+	var bekleyen: Array[Duelist] = []
+	for d in hazir:
+		if d.hold_back:
+			bekleyen.append(d)
+		else:
+			d.yan_ac = 0.0
+			if d.target == player:
+				eksen += (d.global_position - p) * Vector3(1, 0, 1)
+	if eksen.length() < 0.3:
+		return
+	eksen = eksen.normalized()
+	var yan := {1.0: 0, -1.0: 0}
+	for d in bekleyen:
+		if d.yan_ac != 0.0:
+			yan[d.yan_ac] += 1
+	for d in bekleyen:
+		d.yan_eksen = eksen
+		if d.yan_ac == 0.0:
+			var s := 1.0 if eksen.signed_angle_to((d.global_position - p) * Vector3(1, 0, 1), Vector3.UP) >= 0.0 else -1.0
+			if int(yan[s]) > int(yan[-s]):
+				s = -s
+			d.yan_ac = s
+			yan[s] += 1
+
+
+## Bozgun: kalabalık gelen bölükten (en az 4 kişi) son bir, 6 ve üstünden son iki kişi kalınca duraksar, kılıcını bırakıp
+## çekilir. withdraw() düelloyu kendi bitirmez (Duel._on_died "withdrawn" metasında döner): bitişi burası bir kez verir.
+const DURAKSAMA := 1.4
+var cekilir := true
+var _gorulen := {}               # bu dalgada dövüşe giren rakipler
+var _bozgun_t := 0.0
+var _bozuldu := false
+
+func _bozgun(delta: float) -> void:
+	if duel == null or not is_instance_valid(duel) or not duel.active:
+		_gorulen.clear()
+		_bozgun_t = 0.0
+		_bozuldu = false
+		return
+	for d in foes:
+		_gorulen[d.get_instance_id()] = true
+	if _bozuldu or not cekilir or player.is_down or duel.killcam or duel.reserve > 0 or pending_foes > 0:
+		return
+	var kalan := duel.alive_enemies()
+	if kalan.is_empty() or _gorulen.size() < 4 or kalan.size() > (2 if _gorulen.size() >= 6 else 1):
+		_bozgun_t = 0.0
+		return
+	for d in kalan:
+		if d._falling or d.finishing or d.climbing() or not d.path.is_empty() or d.state in [Duelist.St.WINDUP, Duelist.St.STRIKE, Duelist.St.KICK]:
+			return
+	for d in kalan:
+		d._think = maxf(d._think, 0.5)      # duraksar: yeni hamle başlatmaz
+	_bozgun_t += delta
+	if _bozgun_t >= DURAKSAMA:
+		_bozuldu = true
+		_cekilsinler(kalan)
+
+
+func _cekilsinler(kalan: Array[Duelist]) -> void:
+	duel._say_msg(tr("UI_DUEL_YIELD"), Color("ffd070"))
+	for d in kalan:
+		if is_instance_valid(d) and d.alive():
+			d.withdraw()
+			await get_tree().create_timer(0.4, false).timeout
+	await get_tree().create_timer(0.7, false).timeout
+	if is_instance_valid(duel) and duel.active and duel.alive_enemies().is_empty():
+		Audio.stinger("victory")
+		duel.stop()
+		duel.finished.emit(true)
 
 
 ## Bir dostla göğüs göğüse mi (hedefi canlı bir dost ve 3,5 m içinde)
@@ -496,6 +601,9 @@ func _make_risen(n: Node3D, team: int, foe_skill: float) -> Duelist:
 	var shield := byz or hash(n.name) % 2 == 0
 	var sk := clampf((0.42 if team == 0 else foe_skill) + GameState.diff("foe_skill") * (0.0 if team == 0 else 1.0), 0.1, 0.9)
 	var d := Duelist.new(look_of(n), "spathion" if byz else "kilij", sk, shield)
+	# Adı olan kişi (26o'da Hasan) dövüş gövdesinde de kendisi görünür (başka yüz ve giysiyle kuruluyordu)
+	if n.has_meta("dovus_spk"):
+		d.body.set_meta("spk", n.get_meta("dovus_spk"))
 	d.team = team
 	d.name_key = "SPK_DEFENDER" if byz else ("SPK_AZAP" if str(n.get("hat")) in ["azap", "turban"] else "SPK_JANISSARY")
 	if team == 0:
@@ -565,6 +673,9 @@ func _tick_return(delta: float) -> void:
 		r["t"] = float(r["t"]) + delta
 		if not is_instance_valid(d) or not d.alive():
 			r["back"] = false
+			continue
+		if d.has_meta("tasiyor"):
+			r["t"] = 0.0          # düşen oyuncuyu geriye çekiyor (Dusus): bitirince döner
 			continue
 		if d.path.is_empty() or float(r["t"]) > 6.0:
 			var n = r["src"]

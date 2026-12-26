@@ -16,6 +16,7 @@ var _mat: ShaderMaterial
 var _field: Node3D
 var _field_t := 0.0
 var _obj: Variant = null      # hedefin dünyadaki (x, z)'si ya da null
+var _obj_kat := 0            # -1 aşağıda, 1 yukarıda, 0 aynı kat
 var _obj_t := 0.0
 var _choice_pts: Array = []    # seçenekler: [(x, z), renk]
 var _pos := Vector2.ZERO      # oyuncunun dünyadaki (x, z)'si
@@ -115,6 +116,7 @@ func _process(delta: float) -> void:
 		var t = hud.marker.target_position() if hud.marker else null
 		if t is Vector3:
 			_obj = MapView.to_world(_field, t)
+			_obj_kat = hud.marker.hedef_kati()
 		_choice_pts.clear()
 		if hud.marker:
 			for cp: Array in hud.marker.choice_positions():
@@ -152,6 +154,9 @@ func _draw_over() -> void:
 		_draw_mark(cp[0], cp[1], ctr, r, scale)
 	if _obj is Vector2:
 		_draw_mark(_obj, GOLD, ctr, r, scale)
+		if _obj_kat != 0:      # hedef başka katta: baklavanın yanında küçük ▼/▲
+			var o := _to_screen(_obj - _pos, scale).limit_length(r - 26.0)
+			ObjectiveMarker.kat_oku(_over, ctr + o + Vector2(14.0 if o.x < 0.0 else -14.0, 0), _obj_kat, 6.0, GOLD, INK)
 	# Oyuncu: ortada ok; kamera yukarı bakar, ok gövdenin yönünü gösterir (kendine bakarken arkaya döner)
 	var a := _body - _heading
 	var fwd := Vector2(sin(a), -cos(a))

@@ -336,8 +336,11 @@ static func _mesh_blocker(n: Node3D, cam: Vector3, head: Vector3) -> Node:
 		# Gölgesi kapalı ağlar da sayılır (sur dibindeki kırık merdivenler, kalkan siperleri)
 		if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
 			continue
-		var m := mi.material_override as BaseMaterial3D
+		var mal: Material = mi.material_override if mi.material_override else (mi.get_active_material(0) if mi.mesh.get_surface_count() > 0 else null)
+		var m := mal as BaseMaterial3D
 		if m and (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+			continue
+		if mal is ShaderMaterial and _isik_agi((mal as ShaderMaterial).shader):
 			continue
 		var box := mi.get_aabb()
 		var gs := (mi.global_transform.basis.get_scale() * box.size).abs()
@@ -357,6 +360,20 @@ static func _mesh_blocker(n: Node3D, cam: Vector3, head: Vector3) -> Node:
 		if box.has_point(b) or box.intersects_segment(a, b) != null:
 			return mi
 	return null
+
+
+## Gölgelendiriciyle çizilen ışık (salonun pencere huzmesi, kandil halesi): görünür ama yüzü örtmez. Saray salonunda huzmenin
+## kutusu herkesi "kapalı" saydırıyor, kart yüze yapışıyordu (Theodoros'un yalnız gözleri görünüyordu).
+static var _isikli := {}                 # gölgelendiricinin kimliği -> ışık ağı mı
+
+
+static func _isik_agi(sh: Shader) -> bool:
+	if sh == null:
+		return false
+	var id := sh.get_instance_id()
+	if not _isikli.has(id):
+		_isikli[id] = sh.code.contains("blend_add")
+	return _isikli[id]
 
 
 ## Büyük birleşik ağlar (yeni surların kesimleri, mazgallar: 12b'de İmparator'un kartında yalnız duvar görünüyordu). Kutuları

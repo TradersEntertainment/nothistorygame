@@ -3,9 +3,10 @@ extends RefCounted
 ## ve daktilonun üstünde okunmuyordu.
 
 
-## elle: harfleri oyuncunun tuşları dizer; değilse kendiliğinden, harf başına `hiz` sn. Okuma payını hud verir
-static func yaz(hud: Hud, baslik: String, metin: String, elle := true, hiz := 0.03) -> void:
-	await hud.fade_to(0.6, 0.4)      # daktilo ve kâğıdı seçilsin
+## elle: harfleri oyuncunun tuşları dizer; değilse kendiliğinden, harf başına `hiz` sn. karart: yazarken odanın karanlığı
+## (14'te az: yazı daktilodaki kâğıtta da görünür, hud.dizildi). Okuma payını hud verir
+static func yaz(hud: Hud, baslik: String, metin: String, elle := true, hiz := 0.03, karart := 0.6) -> void:
+	await hud.fade_to(karart, 0.4)      # daktilo ve kâğıdı seçilsin
 	var vs := hud.get_viewport().get_visible_rect().size
 	var b := hud._label(baslik, 24, Color("ffd070"))
 	hud._outline(b, 6)

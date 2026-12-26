@@ -44,6 +44,16 @@ static func kur(sahne: Node3D, sur: SurSet, ix: float, zemin: Callable) -> Ladde
 	return m
 
 
+## İki eli dolu (fıçı, kalas, yaralı) kişi merdivene tutunmaz: yük varken kapalı
+static func elde_yuk(l: Ladder, dolu: bool) -> void:
+	if l == null or dolu != l.is_in_group("ladder"):
+		return
+	if dolu:
+		l.remove_from_group("ladder")
+	else:
+		l.add_to_group("ladder")
+
+
 ## İnişin işareti: tepedeyken tutunulan yer, merdivendeyken dip (tutunduktan sonra işaret yukarıda kalıyordu)
 static func inis_yeri(l: Ladder, sur: SurSet, player: Player) -> Vector3:
 	if player.ladder != null:

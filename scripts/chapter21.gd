@@ -143,6 +143,10 @@ func _build() -> void:
 	_meter.visible = false
 	_meter.draw.connect(_draw_meter)
 	hud.add_child(_meter)
+	# Setin gedik ve depo yığını kutuları bu bölümde kullanılmaz: önlerinde E'ye basınca kap konmuyor, uyarı da çıkmıyordu
+	for b in walls.find_children("Interact_*", "StaticBody3D", true, false):
+		if str(b.get_meta("interact_id", "")) in ["breach", "pile_barrel", "pile_earth", "pile_plank"]:
+			(b as StaticBody3D).collision_layer = 0
 	_build_tunnel()
 	# Garnizon: surlarda nöbetçiler; peribolosun uçlarında ateş başında yedekler (lağım dinlenen yerden uzak)
 	Garrison.land_walls(self, [], [Vector2(-32.0, 32.0)], [], 21, 47.0, true, false, false, null if sur.eski_mi else sur)
@@ -234,7 +238,7 @@ func _build_tunnel() -> void:
 		y.scale = Vector3(0.90, 0.90, 1.0)
 		_face.add_child(y)
 		Lagim.yuz(y)
-	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
+	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, -0.1))
 	# Kazı yüzünün ardı: kısa Osmanlı lağımı (kapalı, karanlık), madenci
 	var ot := t + Vector3(0, 0, -TUN_LEN - 3.4)
 	var ot0 := get_child_count()
@@ -322,16 +326,16 @@ func _run() -> void:
 	player.hold_now("phone")            # deprem ölçeri telefonda: kaplar boyunca telefon elde, sonra cebe
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
+	# Yalnız Grant'in ilk sözü (6 sn) donuk dinlenir (açılış 22 sn yere mıhlıydı); kalanı oyuncu serbestken söylenir, kap
+	# koyma (phase "bowls") sözler bitince başlar
+	var lines: Array = []
 	if _captive:
 		await hud.say("SPK_GRANT", "D21_G_01_CAPTIVE")
-		await hud.say("SPK_TOLGA", "D21_T_01_CAPTIVE")
-		await hud.say("SPK_NIHAT", "D21_N_01_CAPTIVE")
+		lines += [["SPK_TOLGA", "D21_T_01_CAPTIVE"], ["SPK_NIHAT", "D21_N_01_CAPTIVE"]]
 	else:
 		await hud.say("SPK_GRANT", "D21_G_01_KNOWN" if GameState.has_met("grant") else "D21_G_01")   # tünelin öbür ucu (10L)
-		await hud.say("SPK_TOLGA", "D21_T_01_KNOWN" if GameState.has_met("grant") else "D21_T_01")
-	await hud.say("SPK_GRANT", "D21_G_02")
-	# Kalan açılış sözleri oyuncu serbestken söylenir; kap koyma (phase "bowls") sözler bitince başlar
-	var lines: Array = []
+		lines.append(["SPK_TOLGA", "D21_T_01_KNOWN" if GameState.has_met("grant") else "D21_T_01"])
+	lines.append(["SPK_GRANT", "D21_G_02"])
 	# Deprem ölçeri telefonda; telefon çantada değilse (1. bölümde alınmadıysa) Büro kendi göstergesini ödünç verir
 	if not GameState.has_item("phone"):
 		lines.append(["SPK_NIHAT", "D21_N_01_NOPH"])
@@ -348,17 +352,19 @@ func _run() -> void:
 		lines.append(["SPK_TOLGA", "D21_T_EAR"])
 	Lore.scatter(self, "21")
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_GRANT"), grant, 1.9)
-	hud.say_chain(lines)
-	while hud.chain_busy():
-		await get_tree().process_frame
+	# İş hemen başlar: kaplar konurken Grant ile Nihat anlatır (27 sn boyunca tek hedef "dinle" idi). E kabı koyar, sözü geçmez
 	phase = "bowls"
 	_meter.visible = true
 	_update_objective()
+	hud.konusurken_is = true
+	hud.say_chain(lines)
 	if GameState.autotest:
 		_auto_bowls()
-	while phase == "bowls":
+	while phase == "bowls" or hud.chain_busy():
+		if not hud.chain_busy():
+			hud.konusurken_is = false
 		await get_tree().process_frame
+	hud.konusurken_is = false
 	player.frozen = true
 	await _found()
 	await _tunnel()
@@ -366,10 +372,11 @@ func _run() -> void:
 
 
 func _update_objective() -> void:
-	if phase == "bowls":
-		hud.set_objective(tr("UI_OBJ21_BOWLS") % bowls_left)
+	hud.set_objective(tr("UI_OBJ21_BOWLS_K") % bowls_left if phase == "bowls" else "")
 
 
+const BOS_SN := 100.0
+var _bos_t := 0.0          # son kaptan beri geçen süre
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 
@@ -395,16 +402,57 @@ func _canak_su(b: Node3D) -> MeshInstance3D:
 	return su
 
 
+## Kap duvarın içine ya da sur dibindeki toprak eteğin altına girmesin: ileride duvar varsa beri alınır, görünen zemine oturur.
+## Uzaklık (sıcak/soğuk) yine oyuncunun önündeki ilk noktadan ölçülür.
+func _kap_yeri(at: Vector3) -> Vector3:
+	var uzay := get_world_3d().direct_space_state
+	var p := Vector3(at.x, 0.0, at.z)
+	if GameState.autotest and player.global_position.distance_to(at) > 2.0:
+		var qt := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.6, 0), p - Vector3(0, 0.5, 0), 1, [player.get_rid()])
+		var ht := uzay.intersect_ray(qt)
+		return p if ht.is_empty() else Vector3(p.x, (ht["position"] as Vector3).y, p.z)
+	var goz := player.global_position + Vector3(0, 1.1, 0)
+	var ileri := Vector3(at.x - goz.x, 0, at.z - goz.z)
+	var q := PhysicsRayQueryParameters3D.create(goz, goz + ileri + ileri.normalized() * 0.3, 1, [player.get_rid()])
+	var h := uzay.intersect_ray(q)
+	if not h.is_empty():
+		var u := maxf(0.3, Vector2((h["position"] as Vector3).x - goz.x, (h["position"] as Vector3).z - goz.z).length() - 0.35)
+		p = Vector3(goz.x, 0, goz.z) + ileri.normalized() * u
+	var q2 := PhysicsRayQueryParameters3D.create(Vector3(p.x, goz.y, p.z), Vector3(p.x, player.global_position.y - 1.0, p.z), 1, [player.get_rid()])
+	var h2 := uzay.intersect_ray(q2)
+	p.y = (h2["position"] as Vector3).y if not h2.is_empty() else player.global_position.y
+	return p
+
+
+## Termosun çelik kapağı (seçenek "kapağını da toprağa koy" diyor, yere yine toprak çanak konuyordu)
+func _termos_kapagi(b: Node3D) -> void:
+	var by := Mutfak.Boya.new()
+	by.torna(Transform3D(), [Vector2(0.0, 0.0), Vector2(0.040, 0.0), Vector2(0.046, 0.006), Vector2(0.050, 0.058), Vector2(0.053, 0.062), Vector2(0.049, 0.062),
+		Vector2(0.044, 0.010), Vector2(0.0, 0.010)], func(_t: float, _a: float, _g: float) -> Color: return Color("b9bec4"), 24)
+	var g := Node3D.new()
+	b.add_child(g)
+	g.scale = Vector3.ONE * 1.35
+	by.kur(g, "TermosKapagi")
+
+
 func _place_bowl(at: Vector3) -> void:
 	if bowls_left <= 0 or phase != "bowls":
 		return
 	bowls_left -= 1
+	_bos_t = 0.0
 	var b := Node3D.new()
-	b.position = Vector3(at.x, 0.0, at.z)
+	b.position = _kap_yeri(at)
 	add_child(b)
-	_canak(b)
-	var water := _canak_su(b)
-	var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.17 if Mutfak.acik() else 0.119, 0), Color("c8e0f8"))      # halka suyun yüzünde yayılır (çanağın üstünde dik duruyordu)
+	var ic := b
+	if _thermos_used:
+		_termos_kapagi(b)
+		ic = Node3D.new()          # su ve halka kapağın çapında
+		b.add_child(ic)
+		ic.scale = Vector3(0.26, 0.47, 0.26)
+	else:
+		_canak(b)
+	var water := _canak_su(ic)
+	var ripple := Props.ring(ic, 0.05, 0.08, Vector3(0, 0.17 if Mutfak.acik() else 0.119, 0), Color("c8e0f8"))      # halka suyun yüzünde yayılır (çanağın üstünde dik duruyordu)
 	var d := Vector2(at.x - MINE.x, at.z - MINE.z).length()
 	var strength := clampf(1.0 - d / 10.0, 0.0, 1.0)
 	bowls.append({"node": b, "water": water, "ripple": ripple, "strength": strength})
@@ -429,8 +477,17 @@ func _place_bowl(at: Vector3) -> void:
 			phase = "found"
 	else:
 		var key := "D21_T_WARM" if strength > 0.55 else ("D21_T_TEPID" if strength > 0.25 else "D21_T_COLD")
-		hud.bark("SPK_TOLGA", key, 2.5)
+		_ipucu_soyle(key)
 	_update_objective()
+
+
+## Sıcak/soğuk ipucu: anlatım sürüyorsa onun bitmesini bekler; bu arada yeni kap konduysa eski ipucu söylenmez
+func _ipucu_soyle(key: String) -> void:
+	var n := bowls.size()
+	while hud.chain_busy():
+		await get_tree().process_frame
+	if phase == "bowls" and bowls.size() == n:
+		hud.bark("SPK_TOLGA", key, 2.5)
 
 
 ## Toprağa konan kaplar (termosun kapağı dahil).
@@ -461,9 +518,13 @@ func _found() -> void:
 	hud.set_objective("")
 	if found_by_bowl:
 		await get_tree().create_timer(0.6, false).timeout
+		await _grant_gel((bowls[-1]["node"] as Node3D).global_position)
 		await hud.say("SPK_GRANT", "D21_G_FOUND" if GameState.has_item("phone") else "D21_G_FOUND_NOPH")
 	else:
+		await _grant_gel(MINE)
+		grant.set_activity("crouch")          # kulağını yere koyar
 		await hud.say("SPK_GRANT", "D21_G_SELF")
+		grant.set_activity("")
 		var b := Node3D.new()
 		b.position = MINE
 		add_child(b)
@@ -487,7 +548,7 @@ func _found() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -498,6 +559,24 @@ func _found() -> void:
 	_meter.visible = false
 	player.hold_default()               # ölçer kapandı: telefon cebe (tünelde ve sorguda da elde kalıyordu)
 	await hud.say("SPK_GRANT", "D21_G_DIG")
+
+
+## Grant kabın yanına yürür (6 m öteden "kaba bak" diyordu, lağımı yerinden kıpırdamadan "buluyordu"). Fotoğrafı kapatmasın
+## diye kabın oyuncuya göre yan tarafında durur.
+func _grant_gel(kap: Vector3) -> void:
+	if sur.eski_mi:
+		return
+	var to := kap - player.global_position
+	to.y = 0.0
+	to = to.normalized() if to.length() > 0.3 else -player.global_basis.z
+	var yan := to.cross(Vector3.UP).normalized()
+	if yan.dot(grant.global_position - kap) < 0.0:
+		yan = -yan
+	player.frozen = false
+	await Stage.approach(grant, kap + yan * 1.15 + to * 0.25, 0.0, 3.0)
+	Stage.face(grant, kap)
+	player.frozen = true
+	hud.set_objective("")
 
 
 func _w(sec: float) -> void:
@@ -528,30 +607,41 @@ func _tunnel() -> void:
 	_give_candle()
 	_build_tunnel_life()
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_GRANT", "D21_G_TUNNEL")
-	await hud.say("SPK_NIHAT", "D21_N_MAP")
-	await hud.say("SPK_TOLGA", "D21_T_MAP")
 	Lore.scatter(self, "21")
+	# Tarif lağımda yürürken dinlenir (üç söz boyunca ağızda donuk bekleniyordu); yüze varılınca söz biter, sonra kazma
 	player.frozen = false
 	_taps_on = true
 	hud.set_objective(tr("UI_OBJ21_FACE"), _face.global_position + Vector3(0, 1.2, 0))
+	hud.say_chain([["SPK_GRANT", "D21_G_TUNNEL"], ["SPK_NIHAT", "D21_N_MAP"], ["SPK_TOLGA", "D21_T_MAP"]])
 	if GameState.autotest:
 		_on_interact("face")
-	while phase == "tunnel":
+	while phase == "tunnel" or hud.chain_busy():
 		await get_tree().process_frame
+	hud.bark("SPK_TOLGA", "D21_T_LISTEN", 2.5)      # tarif sürerken varılırsa üstüne binmez, ardından gelir
 	player.frozen = true
 	_taps_on = false
 	hud.set_objective("")
 	await _breakthrough()
-	await hud.say("SPK_NOVOMINER", "D21_M_1")
-	await hud.say("SPK_TOLGA", "D21_T_FACE")
-	await hud.say("SPK_NIHAT", "D21_N_WHO")
+	# Karşısında kazmalı bir adam varken 36 sn donuk dinlenmez: geri çekilir, yana kaçar; karar anında yüze döner
+	var yuz_yer := player.global_position
+	player.frozen = GameState.autotest
+	hud.say_chain([["SPK_NOVOMINER", "D21_M_1"], ["SPK_TOLGA", "D21_T_FACE"], ["SPK_NIHAT", "D21_N_WHO"]])
+	while hud.chain_busy():
+		await get_tree().process_frame
 	# Madencinin ardında, Osmanlı lağımının karanlığında bir kandil yaklaşır: yeniçeri seslenir
 	var jl := create_tween()
 	jl.tween_property(_jan_lamp, "light_energy", 1.2, _d(1.2))
-	await hud.say("SPK_JANISSARY", "D21_J_CALL")
+	hud.say_chain([["SPK_JANISSARY", "D21_J_CALL"]])
+	while hud.chain_busy():
+		await get_tree().process_frame
 	miner.emote("surprise")
-	await hud.say("SPK_NIHAT", "D21_N_DANGER")
+	hud.say_chain([["SPK_NIHAT", "D21_N_DANGER"]])
+	while hud.chain_busy():
+		await get_tree().process_frame
+	player.frozen = true
+	if player.global_position.distance_to(yuz_yer) > 0.8:
+		await Stage.walk_player(player, yuz_yer, 0.0, miner.global_position + Vector3(0, 1.5, 0), 3.0)
+	player.face(miner.global_position + Vector3(0, 1.5, 0))
 	var has_leb := "chickpeas" in GameState.bag
 	if not has_leb:
 		await hud.say_gone("chickpeas")     # leblebi bittiyse: sonuncusu nerede kaldı (sus işareti leblebisiz)
@@ -582,7 +672,10 @@ func _tunnel() -> void:
 	_outcome = "21.1" if found_by_bowl else "21.2"
 	GameState.flags["siege21_tunnel"] = _tunnel_way
 	GameState.flags["siege21_talk"] = _talk
-	Siege.record(21, _photo, "SIEGE_NOTE_21_%s_%s" % [_outcome.split(".")[1], "T" if _talk == "talk" else "I"])
+	var not_ := "SIEGE_NOTE_21_%s_%s" % [_outcome.split(".")[1], "T" if _talk == "talk" else "I"]
+	if _outcome == "21.1" and not GameState.has_item("phone"):
+		not_ += "_G"          # telefonu olmayanın dosyasında "telefon da titredi" yazıyordu (Büro göstergesi)
+	Siege.record(21, _photo, not_)
 
 
 ## Sus işareti: madenci bakar, anlar; arkasındaki yeniçeriye "kaya çıktı" diye bağırır (kendi tarafına yalan), çekilir.
@@ -605,6 +698,11 @@ func _tunnel_peace(leb: bool) -> void:
 	miner.emote("nod")
 	await hud.say("SPK_NIHAT", "D21_N_LIE")
 	# Madenci geri geri çekilir; kandilinin ışığı karanlıkta küçülür
+	if leb:
+		Handover.release(miner)
+	if miner.rig:
+		miner.rig.lock = 0          # kilitliyken bacakları adım atmıyor, kayıyordu
+	miner.set_meta("geri_yuru", true)
 	var back := create_tween()
 	back.tween_property(miner, "global_position", TUN + Vector3(0.2, 0, -TUN_LEN - 5.4), _d(3.2))
 	var ml := miner.find_child("Light", true, false) as OmniLight3D
@@ -615,6 +713,26 @@ func _tunnel_peace(leb: bool) -> void:
 	if back.is_running():
 		await back.finished
 	miner.visible = false
+	miner.remove_meta("geri_yuru")
+
+
+## Grant'in "yere yat"ı: sn içinde C'ye basan çöker (true); süre dolarsa ayakta kalır
+func _yere_yat(sn: float) -> bool:
+	var t := 0.0
+	hud.set_qte(tr("UI_QTE21_DUCK"))
+	while t < sn and not GameState.autotest:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if Input.is_action_pressed("dive"):
+			break
+	hud.set_qte("")
+	if t >= sn:
+		return false
+	var duck := create_tween()
+	duck.tween_property(player, "eye_height", 0.9, _d(0.25))
+	return true
 
 
 ## Arbede: madenci bağırır, yeniçeri mızrağıyla koşar; Grant arkadan yetişir, "Yere yat!" der ve ateş kabını gediğe
@@ -633,10 +751,9 @@ func _tunnel_fight() -> void:
 	gr.tween_property(grant, "global_position", player.global_position + Vector3(0.6, -0.05, 1.3), _d(1.3))
 	hud.bark("SPK_JANISSARY", "D21_J_ATTACK", 2.2)
 	await _w(1.2)
-	await hud.say("SPK_GRANT", "D21_G_POT")
-	# Tolga yere çöker; kap başının üstünden gediğe uçar
-	var duck := create_tween()
-	duck.tween_property(player, "eye_height", 0.9, _d(0.25))
+	# "Yere yat!": oyuncu kendi yatar (eskiden kendiliğinden çöküyordu). Yatmayanı patlama yere serer, yüzü ise bulanır.
+	hud.say_chain([["SPK_GRANT", "D21_G_POT"]])
+	var yatti := await _yere_yat(1.7)
 	var pot: Node3D = Mutfak.esya(self, "esya_toprak_comlek", Vector3.ZERO, Vector3(0.28, 0.27, 0.28)) if Mutfak.acik() else null
 	if pot == null:
 		pot = Props.ball(self, 0.13, Vector3.ZERO, Color("8a5a38"), Vector3(1, 1.1, 1), 8)
@@ -650,7 +767,12 @@ func _tunnel_fight() -> void:
 	pot.queue_free()
 	Audio.sfx("land_pot", -4.0, 0.7)
 	Audio.sfx("fuse_burn", -2.0, 0.8)
-	player.shake(0.5)
+	player.shake(0.5 if yatti else 1.4)
+	if not yatti:
+		hud.tolga_soot = true
+		create_tween().tween_property(player, "eye_height", 0.6, _d(0.2))
+	while hud.chain_busy():
+		await get_tree().process_frame
 	var wall_fire := Vfx.fire(self, p1 - Vector3(0, 0.8, 0), 1.2, Vector3(0, 0, -0.6))
 	# Madenci ve yeniçeri alevin ardında, dumanın içinde geri kaçar
 	for m: Person in [miner, jan]:
@@ -818,6 +940,7 @@ func _bind_kasim() -> void:
 ## 23 Mayıs. Tolga tercüman: Grant'in her sözünü aynen ya da yumuşatarak çevirir. Güven (_trust) 2'ye ulaşırsa Kasım,
 ## adamları çıkarılmadan tünellerin yakılmayacağı sözüyle konuşur; ulaşmazsa Grant onu içeri götürür (kapı kapanır).
 func _capture() -> void:
+	player.frozen = true
 	await hud.fade_to(1.0, 0.8)
 	_drop_candle()               # 23 Mayıs, sorgu odası: tünelin mumu elde kalmaz
 	_build_capture_room()
@@ -901,7 +1024,11 @@ func _capture() -> void:
 		kasim.position.y = CAP.y
 		kasim.position.z += 0.45        # taburenin önüne kalkar (taburenin içinde ayakta kalmasın: VISAUDIT sunk)
 		await _w(0.4)
-		_bind_kasim()
+		# Ayakta, eli arkada bağlı yürür (oturuş yeniden kuruluyor, oturur pozda havada kayıyordu)
+		if kasim.rig:
+			kasim.rig.lock = 0
+			kasim.rig.body.position.y = 0.0
+		kasim.set_activity("hands_behind")
 		# Kapıdaki iki asker gelip kollarından tutar, onu kapıya birlikte götürürler (kendi kendine kayıyordu)
 		for k in _door_guards.size():
 			var gd: Person = _door_guards[k]
@@ -1030,8 +1157,7 @@ func _breakthrough() -> void:
 	lean.tween_property(player, "global_position", _face.global_position + Vector3(-0.3, 0.05, 1.0), _d(0.8))
 	await lean.finished
 	player.face(_face.global_position + Vector3(0, 1.3, 0))
-	hud.bark("SPK_TOLGA", "D21_T_LISTEN", 2.5)
-	for i in 3:
+	for i in 3:          # "Tık... tık..." sözü yüze bakınca söylendi (iki kez üst üste okunuyordu)
 		_tap(true)
 		Vfx.dust(self, _face.global_position + Vector3(0.2, 1.3, 0.3), 0.3)
 		await _w(0.75)
@@ -1098,14 +1224,39 @@ func _breakthrough() -> void:
 	await _w(1.0)
 
 
+## "Geri! İkimiz de geri!": oyuncu kendi yürüyerek çekilir (KARAR; yüzü ileri dönükken 7 m geri kaydırılıyordu). Yıkılan yüzün
+## ardı kapalı; oyalanan oyuncuyu Grant'in süresi dolunca tünelin gerisinde buluruz. Çekildikten sonra yangına geri dönülmez.
+func _geri_cekil(face_z: float) -> void:
+	var son := TUN + Vector3(-0.75, 0.05, face_z + 8.0)
+	if not GameState.autotest:
+		var set_ := Props.solid(self, Vector3(3.0, 2.6, 0.2), TUN + Vector3(0, 1.3, face_z - 0.3), Color.BLACK)
+		set_.get_child(0).visible = false
+		set_.set_meta("no_climb", true)
+		set_.name = "YuzKapali"
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ21_BACK"), son + Vector3(0, 1.3, 0))
+		var t := 0.0
+		while t < 14.0 and player.global_position.z < TUN.z + face_z + 7.6:
+			await get_tree().process_frame
+			if get_tree().paused:
+				continue
+			t += get_process_delta_time()
+		hud.set_objective("")
+		if player.global_position.z >= TUN.z + face_z + 7.6:
+			set_.global_position.z = TUN.z + face_z + 6.4
+			return
+		player.frozen = true
+	var back := create_tween()
+	back.tween_property(player, "global_position", son, _d(1.6))
+	await back.finished
+	player.face(TUN + Vector3(0, 1.0, face_z + 2.0))
+
+
 ## Kapatma: iki adam çalı demetleri, biri zift kabı getirir; Grant meşaleyi atar. Ateş büyür, direkler kömürleşir,
 ## tavan çöker. Tolga girişe geri çekilmiş, yandan izler.
 func _seal_with_fire() -> void:
 	var face_z := TUN.z - TUN_LEN
-	var back := create_tween()
-	back.tween_property(player, "global_position", TUN + Vector3(-0.75, 0.05, face_z + 8.0), _d(1.6))
-	await back.finished
-	player.face(TUN + Vector3(0, 1.0, face_z + 2.0))
+	await _geri_cekil(face_z)
 	var men: Array[Person] = []
 	for i in 2:
 		var m := Person.new({"coat": [Color("5a4a3a"), Color("6a5a48")][i], "pants": Color("3a3028"), "hat": "none", "mustache": true,
@@ -1116,6 +1267,11 @@ func _seal_with_fire() -> void:
 		m.rotation.y = PI
 		add_child(m)
 		m.carry("sack" if i == 0 else "basket")
+		if Mutfak.acik() and is_instance_valid(m._carried):          # taşınan da yığılan da çalı demeti
+			for c in m._carried.get_children():
+				if c is Node3D:
+					(c as Node3D).visible = false
+			Mutfak.esya(m._carried, "ortu_dal_yigini", Vector3(0, -0.14, 0.02), Vector3(0.62, 0.34, 0.36), 0.0, {"doygunluk": 0.6})
 		men.append(m)
 	# Çalı demetlerini yüze taşırlar, bırakıp dönerler
 	for i in 2:
@@ -1134,18 +1290,32 @@ func _seal_with_fire() -> void:
 	Props.cyl(pile, 0.9, 0.02, Vector3(0, 0.01, 0.8), Color("141010"), Vector3.ZERO, 12)     # dökülen zift
 	for i in men.size():
 		var m := men[i]
-		for c in m._body.get_children():
-			if c is Node3D and c.position.z > 0.3 and c.position.y > 0.9:
-				c.queue_free()
+		var yuk := m.drop_carry()          # yük bırakılınca kollar da iner (boşluğu kucaklayarak dönüyorlardı)
+		if yuk:
+			yuk.queue_free()
 		var ret := create_tween()
 		ret.tween_property(m, "global_position", TUN + Vector3(0.6 - i * 1.1, 0, face_z + 12.5 + i * 0.6), _d(3.8))      # yan yana döner
 	await _w(2.4)
-	# Grant meşaleyi yakar ve atar
+	# Grant arkadan, elinde meşaleyle gelir ve atar (oyuncunun önünde birden beliriyordu)
+	grant.look_target = null
+	if grant.global_position.distance_to(TUN + Vector3(0.6, 0, face_z + 12.4)) > 2.0 and grant.global_position.z < TUN.z + face_z + 9.0:
+		grant.visible = false
+		grant.global_position = TUN + Vector3(0.62, 0, face_z + 12.4)
+		grant.visible = true
+	grant.rotation.y = PI
+	grant.equip("torch")
+	var gel := create_tween()
+	gel.tween_property(grant, "global_position", TUN + Vector3(0.62, 0, face_z + 7.2), _d(3.2))
+	await gel.finished
+	grant.rotation.y = PI
+	grant.emote("swing")
+	await _w(0.35)
+	var elde := grant.find_child("Torch", true, false) as Node3D
 	var torch := Node3D.new()
 	add_child(torch)
-	grant.global_position = TUN + Vector3(0.7, 0, face_z + 5.0)
-	grant.rotation.y = PI
-	torch.global_position = grant.global_position + Vector3(0.3, 1.2, -0.3)
+	torch.global_position = elde.global_position if elde else grant.global_position + Vector3(0.3, 1.2, -0.3)
+	if elde:
+		elde.queue_free()
 	if Mutfak.esya(torch, "esya_mesale", Vector3(0, -0.33, 0), Vector3(0.15, 0.66, 0.15)) == null:
 		Props.cyl(torch, 0.03, 0.6, Vector3.ZERO, Color("5a3a22"), Vector3.ZERO, 5)
 	Flame.add(torch, Vector3(0, 0.27, 0), 0.24, 0.44, 0.9)      # parlak top yerine dalgalı alev
@@ -1225,13 +1395,19 @@ func _process(delta: float) -> void:
 		var en := minf(0.4 + k * 2.2 * (0.3 + s), 2.95)      # çanağın içinde kalır
 		r.scale = Vector3(en, 0.45, en)
 		(bw["water"] as Node3D).position.y = (0.166 if Mutfak.acik() else 0.115) + sin(_t * 30.0) * 0.004 * s
-	if phase == "bowls":
+	if phase in ["bowls", "found"]:          # "Telefonun da titriyor" denirken çizgi donuk kalıyordu
 		var d := Vector2(player.global_position.x - MINE.x, player.global_position.z - MINE.z).length()
 		_heat = lerpf(_heat, clampf(1.0 - d / 14.0, 0.0, 1.0), delta * 3.0)
 		_meter.queue_redraw()
 	if phase in ["tunnel"]:
 		for i in _tunnel_lights.size():
 			(_tunnel_lights[i] as OmniLight3D).light_energy = 0.7 + sin(_t * 7.0 + i) * 0.1       # mum yakını aydınlatsın; tünel baştan sona aydınlıktı
+	if phase == "bowls" and not player.frozen and not GameState.autotest and not hud.line_open:
+		_bos_t += delta
+		if _bos_t > BOS_SN:          # hiç kap konmazsa Grant yeri kendi kulağıyla bulur (21.2)
+			found = true
+			phase = "found"
+			hud.set_prompt("")
 	if _candle_light:
 		# Mum titrer; yüze yaklaştıkça (hava azaldıkça) alev küçülür ve söner gibi olur
 		var d := player.global_position.distance_to(_face.global_position) if _face else 10.0
@@ -1292,7 +1468,6 @@ func _on_interact(id: String) -> void:
 	if id == "face" and phase == "tunnel":
 		phase = "breach"
 		Audio.sfx("timer_tick", -6.0, 0.6)
-		hud.bark("SPK_TOLGA", "D21_T_LISTEN", 2.5)
 
 
 # ================================================================ bölüm sonu

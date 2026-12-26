@@ -435,10 +435,10 @@ func kenar_egilme(der: float, yuksel: float) -> void:
 
 
 ## Kamera bir anda yer değiştirdi (merdiven tepesi, kenar): eski göz noktasından yumuşakça yetişir.
-func kamera_yetis(eski_goz: Vector3) -> void:
+func kamera_yetis(eski_goz: Vector3, en_cok := 1.6) -> void:
 	var yeni := p.camera.global_position
 	var d := p.global_transform.basis.inverse() * (eski_goz - yeni)
-	if d.length() < 1.6:
+	if d.length() < en_cok:
 		_ofs = d
 
 
