@@ -92,9 +92,57 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 		return true
 	if _merdiven_bak(dt):
 		return true
+	if _merdivene_bin(dt):
+		return true
 	if _tirman(dt):
 		return true
 	return _olcer()
+
+
+## Hedef "tırman" ya da "merdiven" diyor ve işaretin dibinde bir merdiven duruyorsa önüne geçer, yüzünü döner, üstüne yürür
+## (oyun ancak dönük yürüyeni bindirir). İşaret merdivenin ayağındayken yanında durup beklerdi (39o: 90 sn kiremit yedi)
+const BIN_HEDEF := 2.2            # işaret merdivenin ayağına bu kadar yakınsa o merdivendir (m, yatay)
+const BIN_UZAK := 5.0
+const BIN_ON := 0.7               # merdivenin önünde durulan yer (m)
+const BIN_SN := 6.0               # binemezse bırakır, BIN_ARA sn sonra yeniden dener
+const BIN_ARA := 5.0
+var _bin_t := -1.0
+var _bin_son := -99.0
+var _bin_onde := false
+func _merdivene_bin(dt: float) -> bool:
+	var h: Variant = b._hedef()
+	var y: String = b.hud._objective.text.to_lower()
+	var l: Ladder = null
+	if h is Vector3 and b.pl.ladder == null and not b.pl.frozen and b.pl.is_on_floor() and ("tırman" in y or "merdiven" in y) \
+			and h.y > b.pl.global_position.y + 1.2 and b.t - _bin_son > BIN_ARA:
+		var en := BIN_UZAK
+		for n in b.get_tree().get_nodes_in_group("ladder"):
+			var m := n as Ladder
+			if m == null or not m.is_visible_in_tree():
+				continue
+			var ayak: Vector3 = m.point_at(0.0)
+			var u := Vector2(ayak.x - b.pl.global_position.x, ayak.z - b.pl.global_position.z).length()
+			if u < en and absf(ayak.y - b.pl.global_position.y) < 1.0 and Vector2(ayak.x - h.x, ayak.z - h.z).length() < BIN_HEDEF:
+				en = u
+				l = m
+	if l == null:
+		_bin_t = -1.0
+		return false
+	if _bin_t < 0.0:
+		_bin_t = b.t
+		_bin_onde = false
+	if b.t - _bin_t > BIN_SN:
+		_bin_t = -1.0
+		_bin_son = b.t
+		return false
+	var git: Vector3 = l.point_at(0.0) + l.front_dir() * BIN_ON - b.pl.global_position
+	git.y = 0.0
+	_bin_onde = _bin_onde or git.length() < 0.4
+	var yon: Vector3 = -l.front_dir() if _bin_onde else git
+	b.pl.rotation.y = lerp_angle(b.pl.rotation.y, atan2(-yon.x, -yon.z), clampf(dt * 7.0, 0.03, 0.5))
+	b._tut(KEY_SHIFT, false)
+	b._tut(KEY_W, absf(angle_difference(b.pl.rotation.y, atan2(-yon.x, -yon.z))) < 0.5)
+	return true
 
 
 ## Merdivenin tepesine yaklaşırken bir kez karşıya, bir kez kendi ellerine bakar; çıkmayı bırakmaz. Film iki anı da kaydeder
