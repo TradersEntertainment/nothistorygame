@@ -489,6 +489,8 @@ func _tayfa() -> void:
 		var p := Person.new({"coat": [Color("3a5a6a"), Color("6a4a3a"), Color("4a5a3a")][_gemici.size()], "pants": Color("3a3a3a"), "hat": q[3], "mustache": _gemici.size() != 1})
 		p.set_meta("gderi_tip", "venedik_denizci")
 		p.set_meta("gderi_tohum", _gemici.size() * 7 + 1)
+		p.set_meta("no_talk", true)      # gemide işinin başında: E'ye basınca çarşı esnafı gibi "Şarap mı? Satarım" diyordu
+		p.set_meta("no_chat", true)
 		p.position = q[0]
 		p.rotation.y = q[1]
 		galata.ship.add_child(p)
