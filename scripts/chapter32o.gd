@@ -697,7 +697,7 @@ func _update_objective() -> void:
 			elif carrying == "bundle" or carrying == "earth":
 				hud.set_objective(tr("UI_OBJ32O_DROP") % [bundles, BUNDLES] if carrying == "bundle" else tr("UI_OBJ32O_EARTH"), Vector3(0, O.y + 1.0, EDGE_Z))
 			elif need_earth:
-				hud.set_objective(tr("UI_OBJ32O_EARTH"), EARTH + Vector3(0, 1.2, 0))
+				hud.set_objective(tr("UI_OBJ32O_KUFE"), EARTH + Vector3(0, 1.2, 0))
 			else:
 				hud.set_objective(tr("UI_OBJ32O_BUNDLE") % [bundles, BUNDLES], PILE + Vector3(0, 1.4, 0))
 		"rungs":
@@ -904,15 +904,52 @@ func _throw_in(kind: String, atan_x := INF) -> void:
 		n = preload("res://scripts/level/moloz.gd").topak(self, from, 0.75, Color("6a5236"))      # yassı top değil, kesek kesek toprak
 	var tw := n.create_tween()
 	tw.tween_property(n, "position", to, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func(): Vfx.dust(self, to, 0.6))
+	tw.tween_callback(func():
+		Vfx.dust(self, to, 0.6)
+		_atilan.append(n)
+		_dolgu_yuksel())
 	Audio.sfx("land_thud", -6.0, 0.8 if kind == "bundle" else 0.6)
+
+
+## Hendek görünür biçimde dolar: her demetle gedik önündeki dolgu bu yakaya bir basamak uzar (yarımdan onda sekize; tam dolusu
+## 29 Mayıs'ın hâli, oyuncu üstünden sura geçemez). Rum ateşi iki demet yakınca geri iner. Eskiden sayaç dolar, hendek aynı kalırdı.
+var _atilan: Array = []
+var _dolgu_adim := 6
+
+func _dolgu_yuksel() -> void:
+	if sur.eski_mi:
+		return
+	var adim := floori(lerpf(0.5, 0.85, float(bundles) / BUNDLES) * 12.0 + 0.001)
+	var kesim = walls.get("kesim")
+	if adim == _dolgu_adim or not kesim is Dictionary:
+		return
+	var d: Node3D = (kesim as Dictionary).get("parca", {}).get("dolgu")
+	if d == null:
+		return
+	_dolgu_adim = adim
+	d.call("doluluk", adim / 12.0)
+	load("res://scripts/level/savas_alani.gd").hendek(d)
+	for k in 3:
+		Vfx.dust(self, Vector3(randf_range(-4.0, 4.0), sur.ova_y() - 0.6, sur.hendek_z(adim / 12.0) + randf_range(-1.0, 0.6)), 1.4)
+	Audio.sfx("rubble", -12.0, 0.8)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	for n in _atilan:      # atılmış demetler toprağın altında kalmaz, üstüne çıkar
+		if is_instance_valid(n) and absf((n as Node3D).position.x) < 8.0:
+			var p: Vector3 = (n as Node3D).position
+			var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, sur.ova_y() + 2.0, p.z), Vector3(p.x, sur.hendek_dip_y() - 1.0, p.z), 1)
+			var h := get_world_3d().direct_space_state.intersect_ray(q)
+			if not h.is_empty():
+				(n as Node3D).create_tween().tween_property(n, "position:y", (h["position"] as Vector3).y + 0.22, 0.3)
 
 
 func _on_focus(id: String) -> void:
 	var k := ""
 	match id:
 		"pile":
-			if phase == "ditch" and carrying == "":
+			if phase == "ditch" and carrying == "" and not _toprak_lazim():
 				k = "UI_PROMPT32O_BUNDLE"
 		"earth":
 			if phase == "ditch" and carrying == "":
@@ -938,12 +975,22 @@ func _on_focus(id: String) -> void:
 	hud.set_prompt(tr(k) if k != "" else "")
 
 
+func _toprak_lazim() -> bool:
+	return (bundles > 0 and bundles % 2 == 0 and earth < bundles / 2) or _fire_t >= 0.0
+
+
+## İş yapılınca bakılan şeyin istemi yenilenir: demet atıldıktan sonra eller boşken "E: hendeğe at" yazısı kalıyordu
 func _on_interact(id: String) -> void:
+	_etkilesim(id)
+	if id in ["pile", "earth", "edge", "kadri"] or id.begins_with("fire_"):
+		player.odak_yenile()
+
+
+func _etkilesim(id: String) -> void:
 	match id:
 		"pile":
 			if phase == "ditch" and carrying == "":
-				var need_earth := (bundles > 0 and bundles % 2 == 0 and earth < bundles / 2) or _fire_t >= 0.0
-				if need_earth:
+				if _toprak_lazim():
 					hud.bark("SPK_AZAP", "D32O_AZ_EARTH", 3.5)
 					return
 				_pick("bundle")
@@ -999,6 +1046,7 @@ func _light_fire(i: int) -> void:
 	n.set_meta("lit", true)
 	_fire_lights.append(Night.campfire(self, n.global_position, 1.0, false))
 	fires_lit += 1
+	_ordugah_isigi(fires_lit)
 	Audio.sfx("fuse_burn", -6.0, 0.9)
 	if fires_lit == 1:
 		hud.bark("SPK_TOLGA", "D32O_T_FIRE_1", 3.5)
@@ -1173,6 +1221,7 @@ func _greek_fire_end(out: bool) -> void:
 	else:
 		fires_lost += 1
 		bundles = maxi(0, bundles - 2)
+		_dolgu_yuksel()
 		hud.bark("SPK_AZAP", "D32O_AZ_FIRE_LOST", 3.5)
 	_update_objective()
 
@@ -1198,8 +1247,11 @@ func _ladders() -> void:
 	usta.face_toward(BENCH + Vector3(0.4, 0.0, 4.0))      # tezgâha dönük, sırtı Tolga'ya konuşuyordu
 	var limp: bool = String(GameState.chapter_outcomes.get(22, "")).ends_with("2") if "chapter_outcomes" in GameState else false
 	# Usta, Tolga yanaşınca konuşur; Tolga dinlerken basamak çakar
-	sozler.ekle([["SPK_USTA", "D32O_U_01"], ["SPK_TOLGA", "D32O_T_U1"], ["SPK_USTA", "D32O_U_02"],
-		["SPK_SOLDIER", "D32O_S_CARP_LIMP" if limp else "D32O_S_CARP"]], {"konusan": usta, "menzil": 11.0, "is": true})
+	# İşi geride bırakan söz söylenmez ("çivi tam ortaya" dersi manto itilirken geliyordu)
+	var tezgahta := {"konusan": usta, "menzil": 11.0, "is": true, "gecerli": func() -> bool: return phase == "rungs"}
+	sozler.ekle([["SPK_USTA", "D32O_U_01"], ["SPK_TOLGA", "D32O_T_U1"]], tezgahta)
+	sozler.ekle([["SPK_USTA", "D32O_U_02"]], {"konusan": usta, "menzil": 11.0, "is": true, "gecerli": func() -> bool: return phase == "rungs" and rungs < RUNGS - 1})
+	sozler.ekle([["SPK_SOLDIER", "D32O_S_CARP_LIMP" if limp else "D32O_S_CARP"]], tezgahta)
 	phase = "rungs"
 	player.frozen = false
 	_update_objective()
@@ -1247,7 +1299,7 @@ func _ladders() -> void:
 				_basamak_koy()
 				Audio.sfx("pick_tap", -4.0, 1.0)
 				if rungs == 3:
-					sozler.ayak("SPK_USTA", "D32O_U_RUNG_OK", 3.0)
+					sozler.ayak("SPK_USTA", "D32O_U_RUNG_OK", 3.0, func() -> bool: return phase == "rungs")
 			else:
 				bad_rungs += 1
 				Audio.sfx("kick_metal", -8.0, 1.3)
@@ -1258,9 +1310,11 @@ func _ladders() -> void:
 	if is_instance_valid(_hammer):
 		_hammer.queue_free()
 	player.free_hold = Vector3.INF
-	_merdiven_tasi()                 # usta söylerken marangozlar merdiveni kaldırır, kıyıya götürür
-	sozler.ekle([["SPK_USTA", "D32O_U_CARRY"], ["SPK_USTA", "D32O_U_MANTLET"], ["SPK_TOLGA", "D32O_T_MANTLET"]])
+	_merdiven_tasi()                 # marangozlar merdiveni kaldırır, kıyıya götürür
+	# "Dört kişi bir merdiven, sen öndesin" (D32O_U_CARRY) burada söylenmez: Tolga merdiven taşımıyor, mantoyu itiyor
 	phase = "mantlet"
+	sozler.ekle([["SPK_USTA", "D32O_U_MANTLET"], ["SPK_TOLGA", "D32O_T_MANTLET"]], {"is": true,
+		"gecerli": func() -> bool: return phase == "mantlet" and mantlet.global_position.z > lerpf(MANTLET_TO.z, MANTLET_FROM.z, 0.15)})
 	var manto_ok := false
 	_update_objective()
 	t = 0.0
@@ -1411,9 +1465,14 @@ func _setup_gun_crew() -> void:
 	# Nişana geçerken siperlik halatlarla kalkar: oyuncu barikatı görür (kapalı kalasa bakarak nişan alıyordu)
 	gun_crew.on_aim = func(): walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02)
 	# Parlama ve duman topun sesiyle aynı anda (fitil yanmadan önce parlıyordu)
-	gun_crew.on_blast = func(): walls.fire_flash()
-	gun_crew.after_fire = func():
-		pass
+	gun_crew.on_blast = func():
+		walls.fire_flash()
+		_patlama = _t
+	gun_crew.ball_cam = true         # kamera gülleyi barikata kadar izler (isabet yalnız yazıda kalıyordu)
+	gun_crew.after_fire = func():      # kamera hâlâ barikattayken fıçılar, kalaslar dağılır
+		if gun_crew.counted:
+			walls.set_repair(maxi(0, LandWalls.STAGES - 2 - (hits + 1) * 3))
+			Vfx.dust(self, _gedik() + Vector3(0, 2.0, 1.0), 2.2)
 	gun_crew.setup()
 	drill.bind(gun_crew)
 
@@ -1462,6 +1521,24 @@ func _top_basi() -> void:
 			func(x: float, z: float) -> bool: return absf(x - g.x) > 3.4 or z - g.z > 7.0)
 
 
+var _patlama := -99.0
+
+## Atıştan sonra topçular siperliği yeniden kaldırır: "Barikat yarıldı!" denirken gedik namlunun ötesinde görünür (atışın kendi
+## kapanışı 4,1 sn sürer, sonra açılır)
+func _siperlik_ac() -> void:
+	while is_inside_tree() and _t - _patlama < 4.2:
+		await get_tree().process_frame
+	if is_inside_tree() and phase in ["drill", "guns"]:
+		walls.gun_screen(true, 0.6)
+
+
+## "Hedef şu: gedikteki barikat": siperlik kalkar, Ali eliyle gösterir
+func _hedef_goster() -> void:
+	walls.gun_screen(true, 0.8)
+	Stage.face(topcu, _gedik())
+	topcu.emote("point")
+
+
 func _guns() -> void:
 	phase = "guns"
 	await hud.fade_to(1.0, 0.6)
@@ -1484,7 +1561,7 @@ func _guns() -> void:
 	await hud.fade_to(0.0, 0.6)
 	await hud.say("SPK_TOPCU", "D32O_TP_01_HIT" if _marksman else "D32O_TP_01")
 	# Gerisi top doldurulurken söylenir (30 sn donuk dinleniyordu)
-	var l: Array = [["SPK_TOLGA", "D32O_T_TP1"], ["SPK_TOPCU", "D32O_TP_02"]]
+	var l: Array = [["SPK_TOLGA", "D32O_T_TP1"], ["SPK_TOPCU", "D32O_TP_02", _hedef_goster]]
 	# Bölüm 20o: soğutulmayan büyük top iki kez çatladıysa bugün susar; Tolga'nın şeridi namludaysa anılır
 	_gun_line = "D32O_TP_URBAN"
 	if int(GameState.flags.get("gun_cracks", 0)) >= 2:
@@ -1523,7 +1600,9 @@ func _guns() -> void:
 		if shot < SHOTS - 1:
 			await _cool_step()
 	await Stage.approach(topcu, player.global_position, 2.2, 1.6)
+	Stage.oyuncu_don(player, _gedik() + Vector3(0, 3.0, 0), 0.8)
 	await hud.say("SPK_TOPCU", "D32O_TP_END_OK" if hits >= 2 else "D32O_TP_END_BAD")
+	walls.gun_screen(false, 1.4)
 	player.frozen = false
 	sozler.ekle([["SPK_TOLGA", "D32O_T_GUNS"]])
 	await sozler.bitsin()
@@ -1545,6 +1624,7 @@ func _fire() -> void:
 		at = drill.last_impact
 	walls.impact(at)
 	Audio.sfx("explosion_big", -8.0)
+	_siperlik_ac()
 	if hit:
 		hits += 1
 		walls.set_repair(maxi(0, LandWalls.STAGES - 2 - hits * 3))
@@ -1670,16 +1750,18 @@ func _evening() -> void:
 	# _guns'taki ağarma (make_dawn: 35 sn'lik dawn_to) hâlâ sürüyordu ve geceyi her karede gündüze geri çeviriyordu.
 	# Önce gündüzü bitirip (make_day ağarmayı iptal eder) sonra geceye geçilir.
 	walls.make_day()
-	_make_night(0.01)
+	_aksam_goku()
 	for s in _marangoz:      # akşam iş biter: çekiçler bırakılır
 		if is_instance_valid(s):
 			s.drop_tools()
 			s.rig.activity = ""
 	_arife_kur()
-	player.global_position = KADRI_POT + Vector3(0, 0.05, -3.0)
-	player.face(kadri.global_position + Vector3(0, 1.5, 0))
+	player.global_position = KADRI_POT + Vector3(0.2, 0.05, -1.9)
+	player.face(kadri.global_position + Vector3(0, 1.4, 0))
+	var tas := _iftar_tasi()
 	await hud.fade_to(0.0, 0.8)
 	sozler.ekle([["SPK_KADRI", "D32O_K_IFTAR"], ["SPK_TOLGA", "D32O_T_IFTAR"], ["SPK_HERALD", "D32O_TL_04"]])
+	await _iftar(tas)
 	player.frozen = false
 	_update_objective()
 	var t := 0.0
@@ -1702,11 +1784,224 @@ func _evening() -> void:
 		if not _fire_spots[i].has_meta("lit"):
 			_fire_spots[i].set_meta("lit", true)
 			_fire_lights.append(Night.campfire(self, _fire_spots[i].global_position, 1.0, false))
+			_ordugah_isigi(i + 1)
 	hud.set_objective("")
 	_drop_carry()
+	if _aksam_tw and _aksam_tw.is_valid():      # Sultan gelirken gece tamamdır
+		_aksam_tw.set_speed_scale(8.0)
+	for d in _ikili:
+		_ikili_sussun(d)
 	Audio.intensity(1, "walls_night")
 	await hud.say("SPK_NIHAT", "D32O_N_LIGHTS")
 	await _sultan()
+
+
+## Gün batımı: gök alacakaranlıktan geceye, ateşler yakılırken yavaş yavaş kararır ("Güneş battı!" denirken yıldızlı zifiri geceydi)
+const AKSAM_SN := 55.0
+var _aksam_tw: Tween
+
+func _aksam_goku() -> void:
+	if _night_env.is_empty():
+		_make_night(0.01)
+		return
+	var e := walls.env.environment
+	var sm := e.sky.sky_material as ProceduralSkyMaterial
+	Look.refresh(walls.env)
+	walls.field.set_mode("night")
+	for l in _night_lights:
+		if is_instance_valid(l):
+			(l as OmniLight3D).light_energy = _night_lights[l]
+	var n := _night_env
+	var gece: Color = n["top"]
+	var tw := create_tween().set_parallel()
+	_aksam_tw = tw
+	tw.tween_property(sm, "sky_top_color", gece, AKSAM_SN).from(gece.lerp(Color("46609c"), 0.75))
+	tw.tween_property(sm, "sky_horizon_color", n["hor"], AKSAM_SN).from(Color("d98c5c"))
+	tw.tween_property(sm, "ground_horizon_color", n["gh"], AKSAM_SN).from(Color("7c5a4c"))
+	tw.tween_property(e, "ambient_light_color", n["amb"], AKSAM_SN).from(Color("b09a9c"))
+	tw.tween_property(e, "ambient_light_energy", n["amb_e"], AKSAM_SN).from(maxf(float(n["amb_e"]), 0.62))
+	tw.tween_property(e, "fog_light_color", n["fog"], AKSAM_SN).from(Color("9a7a6c"))
+	tw.tween_property(e, "fog_density", n["fog_d"], AKSAM_SN).from(0.0032)
+	# Güneş ufkun altında: önce son sıcak ışık söner, sonra ay kendi yerine doğru ufuktan yükselir (disk ışığın yönündedir)
+	var ay: Vector3 = n["moon_r"]
+	walls.moon.rotation_degrees = Vector3(3.0, 12.0, 0.0)
+	walls.moon.light_color = Color("ffb27a")
+	walls.moon.light_energy = 0.0
+	var dog := create_tween()
+	dog.tween_interval(AKSAM_SN * 0.35)
+	dog.tween_callback(func():
+		walls.moon.light_color = n["moon_c"]
+		walls.moon.rotation_degrees = Vector3(4.0, ay.y, ay.z))
+	dog.tween_property(walls.moon, "rotation_degrees", ay, AKSAM_SN * 0.6).set_trans(Tween.TRANS_SINE)
+	dog.parallel().tween_property(walls.moon, "light_energy", n["moon_e"], AKSAM_SN * 0.6)
+
+
+## Kadri'nin uzattığı su tası; kenarında iki hurma
+func _iftar_tasi() -> Node3D:
+	var t := Node3D.new()
+	Mutfak.esya(t, "esya/el/esya_corba_kasesi", Vector3(0, -0.04, 0), Vector3(0.17, 0.075, 0.17), 0.0)
+	Props.cyl(t, 0.068, 0.004, Vector3(0, 0.016, 0), Color("5c7884"), Vector3.ZERO, 18)
+	for i in 2:
+		var h := Props.ball(t, 0.012, Vector3(0.05 - 0.028 * i, 0.03, 0.052 + 0.012 * i), Color("4a2412"), Vector3(1.0, 0.9, 1.9), 10)
+		h.name = "Hurma%d" % i
+	Props.strip_outlines(t)
+	if kadri.rig:
+		kadri.rig.hold_item(t, false, false)
+	else:
+		add_child(t)
+	return t
+
+
+## "Bir hurma, bir yudum su": Kadri tası uzatır, Tolga iki eliyle alır, hurmaları yer, suyu içer (iftar yalnız sözdeydi)
+func _iftar(t: Node3D) -> void:
+	if Stage.fast() or not is_instance_valid(t):
+		if kadri.rig:
+			kadri.rig.release_item()
+		if is_instance_valid(t):
+			t.queue_free()
+		return
+	await get_tree().create_timer(1.5, false).timeout
+	var once := player.camera.global_transform * Vector3(0.0, -0.3, -0.62)
+	kadri._uzat(once, 0.45)
+	await get_tree().create_timer(0.45, false).timeout
+	if not is_instance_valid(t):
+		return
+	var g := t.global_transform
+	t.get_parent().remove_child(t)
+	player.camera.add_child(t)
+	t.global_transform = g
+	kadri.rig.release_item()
+	var al := t.create_tween().set_parallel()
+	al.tween_property(t, "position", Vector3(0.0, -0.27, -0.5), 0.4).set_trans(Tween.TRANS_SINE)
+	al.tween_property(t, "quaternion", Quaternion.IDENTITY, 0.4)
+	await al.finished
+	kadri._uzat_birak(0.4, true)
+	player.avuclarla(Vector3(-0.085, 0, 0.01), Vector3(0.085, 0, 0.01), t)
+	for i in 2:
+		await get_tree().create_timer(0.45, false).timeout
+		var h := t.get_node_or_null("Hurma%d" % i) as Node3D
+		if h:      # hurma ağza gider
+			var ye := h.create_tween()
+			ye.tween_property(h, "position", Vector3(0.0, 0.2, 0.34), 0.32).set_trans(Tween.TRANS_SINE)
+			ye.tween_callback(h.queue_free)
+	await get_tree().create_timer(0.8, false).timeout
+	var ic := t.create_tween()
+	ic.tween_property(t, "position", Vector3(0.0, -0.13, -0.3), 0.45).set_trans(Tween.TRANS_SINE)
+	ic.parallel().tween_property(t, "rotation:x", deg_to_rad(38.0), 0.45)
+	ic.tween_callback(Audio.sfx.bind("tea_sip", -9.0, 0.9))
+	ic.tween_interval(0.9)
+	ic.tween_property(t, "position", Vector3(0.0, -0.6, -0.42), 0.4).set_trans(Tween.TRANS_SINE)
+	ic.parallel().tween_property(t, "rotation:x", 0.0, 0.3)
+	await ic.finished
+	player.release_both()
+	t.queue_free()
+
+
+## "Her çadırın önünde meşale, her bölüğün başında ateş": oyuncu ateş yaktıkça ordugâh sıra sıra aydınlanır, altıncıda sırtlar boydan
+## boya ışır. Yalnız parıltı (sırada iki çizim), gerçek ışık yok.
+func _ordugah_isigi(sira: int) -> void:
+	var f := walls.field as Node3D
+	if f == null or f.has_node("Aksam%d" % sira):
+		return
+	var k := Node3D.new()
+	k.name = "Aksam%d" % sira
+	f.add_child(k)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3280 + sira
+	var alev: Array = []
+	var hale: Array = []
+	# İlk iki sıra topçu ordugâhının çadırları önünde meşale, sonrakiler geriye ve sırtlara doğru bölük ateşleri
+	var z0: float = [136.0, 140.0, 156.0, 176.0, 204.0, 246.0][clampi(sira - 1, 0, 5)]
+	var genis: float = [56.0, 74.0, 110.0, 150.0, 200.0, 260.0][clampi(sira - 1, 0, 5)]
+	var n: int = [9, 12, 18, 26, 38, 60][clampi(sira - 1, 0, 5)]
+	for i in n:
+		var x := lerpf(-genis, genis, (i + rn.randf_range(0.15, 0.85)) / n) + 8.0
+		var z := z0 + rn.randf_range(-5.0, 5.0) * (1.0 + sira * 0.35)
+		var y: float = SiegeField.surf(x, z)
+		var boy := rn.randf_range(0.8, 1.15) * (0.7 if sira <= 2 else 1.0 + sira * 0.12)
+		var yer := Vector3(x, y + (1.75 if sira <= 2 else 0.05), z)
+		alev.append(Transform3D(Basis.from_scale(Vector3(boy * 0.6, boy, boy * 0.6)), yer))
+		hale.append(Transform3D(Basis.from_scale(Vector3.ONE * boy * 3.4), yer + Vector3(0, boy * 0.45, 0)))
+		if sira <= 2:
+			Props.cyl(k, 0.035, 1.8, Vector3(x, y + 0.88, z), Color("4a3020"), Vector3.ZERO, 6)
+	Flame.scatter_flames(k, alev, 1.5)
+	Flame.scatter_glows(k, hale, 0.55, Color("ffd890"), Color("ff7a20"))
+
+
+## Ateş başında ayakta konuşan ikili susar: ateşin yanında yola, sura döner. Donmuş kopyalar olduğundan yalnız göz görmezken değişir
+func _ikili_degis(d: Dictionary) -> void:
+	d["sustu"] = true
+	(d["kok"] as Node3D).visible = false
+	(d["sus"] as Node3D).visible = true
+
+
+func _ikili_gorunur(d: Dictionary) -> bool:
+	var c := get_viewport().get_camera_3d()
+	var p: Vector3 = d["yer"] + Vector3(0, 1.2, 0)
+	return c != null and c.global_position.distance_to(p) < 45.0 and (c.is_position_in_frustum(p) or c.is_position_in_frustum(p + Vector3(0.9, 0, 0)) or c.is_position_in_frustum(p - Vector3(0.9, 0, 0)))
+
+
+func _ikili_sussun(d: Dictionary) -> void:
+	while is_inside_tree() and not d["sustu"]:
+		if not _ikili_gorunur(d):
+			_ikili_degis(d)
+			return
+		await get_tree().create_timer(0.15, false).timeout
+
+
+## "Herkes bölüğüne!": bakışın yeni yönündeki en yakın iki ikili gerçekten yürüyüp gider, ötekiler susmuş durur
+func _boluge() -> void:
+	var l := _ikili.duplicate()
+	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["yer"] as Vector3).distance_to(player.global_position) < (b["yer"] as Vector3).distance_to(player.global_position))
+	var giden := 0
+	for d: Dictionary in l:
+		if giden < 2 and _ikili_gorunur(d) and (d["yer"] as Vector3).distance_to(player.global_position) < 26.0:
+			giden += 1
+			d["sustu"] = true
+			(d["kok"] as Node3D).visible = false
+			(d["sus"] as Node3D).visible = false
+			for k in 2:
+				var sp: Dictionary = d["sp"][k]
+				var er := Person.new({"coat": sp["coat"], "pants": Color("3a3028"), "hat": sp["hat"], "mustache": true, "beard": sp["hat"] == "turban", "skin": Color("d9a07a")})
+				er.set_meta("no_talk", true)
+				add_child(er)
+				er.global_transform = d["xf"][k]
+				_gider(er, 1.6 + giden * 0.5 + k * 0.4)
+		elif not d["sustu"]:
+			_ikili_degis(d)
+
+
+func _gider(er: Person, bekle: float) -> void:
+	await get_tree().create_timer(bekle, false).timeout
+	if is_instance_valid(er):
+		er.leave(er.global_position + Vector3(randf_range(-1.5, 1.5), 0, -5.0), 24.0, 3.6)
+
+
+## Sultan geçerken yakındaki ateş başındakiler ayağa kalkıp ona döner, eğilir; uzaklaşınca işlerine dönerler (kimse aldırmıyordu)
+func _saygi_tick() -> void:
+	if not is_instance_valid(horse):
+		return
+	for p in _arife:
+		var dx := horse.global_position.x - p.global_position.x
+		if dx > -13.0 and dx < 9.0:
+			if not p.has_meta("saygi"):
+				p.set_meta("saygi", true)
+				p.set_activity("")
+				p.look_target = sultan
+			if absf(dx) < 11.0:
+				p.rotation.y = lerp_angle(p.rotation.y, atan2(dx, horse.global_position.z - p.global_position.z), minf(get_process_delta_time() * 3.0, 1.0))
+			if dx > -4.0 and not p.has_meta("egildi"):
+				p.set_meta("egildi", true)
+				p.emote("bow")
+		elif dx >= 9.0 and p.has_meta("saygi") and not p.has_meta("oturdu"):
+			p.set_meta("oturdu", true)
+			p.look_target = null
+			var isi: Array = p.get_meta("isi")
+			var y0 := p.rotation.y
+			var tw := p.create_tween()
+			tw.tween_interval(randf_range(0.5, 2.5))
+			tw.tween_method(func(u: float) -> void: p.rotation.y = lerp_angle(y0, isi[1], u), 0.0, 1.0, 0.8)
+			tw.tween_callback(p.set_activity.bind(isi[0]))
 
 
 func _sultan() -> void:
@@ -1754,6 +2049,7 @@ func _sultan() -> void:
 		t += dt
 		var p := from.lerp(to, t / dur)
 		horse.position = p
+		_saygi_tick()
 		for k in guards.size():
 			(guards[k] as Node3D).position = p + Vector3(-2.0 - k * 1.6, 0, -1.2 + k * 2.4)
 		hud.set_objective(tr("UI_OBJ32O_PHOTO"), p + Vector3(0, 2.6, 0))
@@ -1791,6 +2087,7 @@ func _sultan_gider(guards: Array, cik: Vector3) -> void:
 		if get_tree().paused or not is_instance_valid(at):
 			continue
 		at.position.x += hiz * get_process_delta_time()
+		_saygi_tick()
 		for k in guards.size():
 			(guards[k] as Node3D).position = at.position + Vector3(-2.0 - k * 1.6, 0, -1.2 + k * 2.4)
 	while is_instance_valid(at) and at.is_inside_tree() and get_viewport().get_camera_3d() != null and get_viewport().get_camera_3d().is_position_in_frustum(at.global_position + Vector3(0, 1.2, 0)) \
@@ -1807,6 +2104,7 @@ var _hasan_go := false
 
 
 var _arife: Array[Person] = []
+var _ikili: Array = []            # ateş başında ayakta konuşan ikililer: {yer, kok (konuşan), sus (susmuş), sp, xf, sustu}
 
 ## Hücumdan önceki gece, ateşlerin başı: okuyan, yontan, sura bakan askerler ve çatılmış silahlar. Hasan'ın ateşine giden yol (sultanın
 ## geçtiği yerden 70 m'ye varıyor) boş karanlıktı; şimdi her ateşte biri var, yanına varınca başını kaldırır, istersen konuşur.
@@ -1823,12 +2121,17 @@ func _arife_kur() -> void:
 		add_child(p)
 		p.face_toward(p.position + (Vector3(0, 0, -5) if a[4] else Vector3(f.x - p.position.x, 0, f.z - p.position.z)))
 		p.set_activity(a[3])
+		p.set_meta("isi", [a[3], p.rotation.y])
 		_arife.append(p)
 		if a[3] == "whittle":      # yontan er kütüğe oturur (havada oturuyordu)
 			var ark := Vector3(p.position.x - f.x, 0, p.position.z - f.z).normalized()
 			var yan := ark.cross(Vector3.UP)
 			var ot := p.position + ark * 0.04 + Vector3(0, 0.17, 0)
 			Mutfak.direkler(self, [[ot - yan * 0.62, ot + yan * 0.5, 0.2]], Color("5e4a34"), 700 + int(a[0]))
+	# Hasan ve ateşi baştan orada: Sükût'tan sonra oyuncunun gözü önünde yoktan beliriyordu
+	_hasan_fire = Night.campfire(self, HASAN_FIRE, 0.7)
+	hasan.visible = true
+	hasan.set_activity("sit_ground")
 	for k: Array in [[2, 2.7, 1.9], [4, -2.6, 2.1]]:
 		Mutfak.catma(self, _fire_spots[k[0]].global_position + Vector3(k[1], 0, k[2]), 3 + int(k[0]))
 	_ates_esya()
@@ -1847,6 +2150,7 @@ func _ates_esya() -> void:
 			GModel.koy(kok, "ordugah_kilim_yatak", p.position + Vector3(0, 0.012, 0), rad_to_deg(p.rotation.y) + rn.randf_range(-9, 9), {"ayak": Vector2(1.5, 0.85), "kat": "kumas"})
 	var kut: Array = []
 	var ayakta: Array = []
+	_ikili.clear()
 	for i in _fire_spots.size():
 		var f: Vector3 = _fire_spots[i].global_position
 		var yer := func(a: float, r: float, y := 0.0) -> Vector3: return f + Vector3(cos(deg_to_rad(a)) * r, y, sin(deg_to_rad(a)) * r)
@@ -1866,13 +2170,26 @@ func _ates_esya() -> void:
 			Mutfak.catma(kok, yer.call(62.0 + don, 2.9), 20 + i)
 		var o: Vector3 = yer.call([52.0, 118.0][i % 2], 3.9)      # ayaktakiler: yüz yüze iki er
 		var e := Vector3(0.7, 0, 0).rotated(Vector3.UP, rn.randf() * TAU)
+		var iki: Array = []
+		var sus: Array = []
 		for s: float in [-1.0, 1.0]:
 			var q := o + e * s
 			var sp: Dictionary = ([Scenery._H_KIRMIZI, Scenery._H_AZAP, Scenery._H_MAVI, Scenery._H_YESIL, Scenery._H_AZAP][(i * 2 + int(s > 0.0)) % 5] as Dictionary).duplicate()
-			sp["pose"] = [["sohbet_iki_el", "sohbet_dinle"], ["sohbet_el", "sohbet_gul"], ["goge_isaret", "goge_bak"]][i % 3][int(s > 0.0)]
-			ayakta.append([Transform3D(Basis(Vector3.UP, atan2(o.x - q.x, o.z - q.z)), q), sp])
+			# Göğe bakan ikili yok: Sultan önünden geçerken gökyüzünü gösteriyorlardı (24o'nun tutulmasında yeri var)
+			sp["pose"] = [["sohbet_iki_el", "sohbet_dinle"], ["sohbet_el", "sohbet_gul"], ["sohbet_dinle", "sohbet_el"]][i % 3][int(s > 0.0)]
+			iki.append([Transform3D(Basis(Vector3.UP, atan2(o.x - q.x, o.z - q.z)), q), sp])
+			var sp2 := sp.duplicate()
+			sp2["pose"] = "arms_folded" if (i + int(s > 0.0)) % 3 == 0 else ""
+			sus.append([Transform3D(Basis(Vector3.UP, PI + rn.randf_range(-0.35, 0.35)), q), sp2])
+		ayakta.append_array(iki)
+		var d := {"yer": o, "sustu": false, "sp": [iki[0][1], iki[1][1]], "xf": [iki[0][0], iki[1][0]], "kok": Node3D.new(), "sus": Node3D.new()}
+		for ad: String in ["kok", "sus"]:
+			kok.add_child(d[ad])
+		Crowd.idle_vary(Crowd.place(d["kok"], iki, false, false), {"max_mm": 2, "turn": 0.25})
+		Crowd.place(d["sus"], sus, false, false)
+		(d["sus"] as Node3D).visible = false
+		_ikili.append(d)
 	Mutfak.coklu(kok, "esya/el/esya_kutuk", kut)
-	Crowd.idle_vary(Crowd.place(kok, ayakta, false, false), {"max_mm": 2, "turn": 0.25})
 	Crowd.yumusak(kok, ayakta)
 	var h := func(_x: float, _z: float) -> float: return O.y
 	var orta := (_fire_spots[0].global_position + _fire_spots[-1].global_position) * 0.5
@@ -1888,12 +2205,34 @@ func _silence() -> void:
 	var fwd := -player.global_transform.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
-	# Yandan, kadrajın dışından yürüyerek gelir (5 m önde yoktan beliriyordu); sözü gelince söyler
-	var yan := fwd.cross(Vector3.UP)
-	var at := player.global_position + fwd * 3.0 + yan * 12.0
-	if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.2, 0) + yan, at + Vector3(0, 1.2, 0))).is_empty() == false:
-		yan = -yan
-		at = player.global_position + fwd * 3.0 + yan * 12.0
+	# Yandan, kadrajın dışından yürüyerek gelir (5 m önde yoktan beliriyordu); sözü gelince söyler. Duracağı yer ve yolu ateşlerden
+	# ve insanlardan uzak seçilir (başka bir yeniçerinin içine girip duruyordu)
+	var dolu: Array = []
+	for d in _ikili:
+		dolu.append_array([(d["xf"][0] as Transform3D).origin, (d["xf"][1] as Transform3D).origin])
+	for p in _arife:
+		dolu.append(p.global_position)
+	for n in _fire_spots:
+		dolu.append(n.global_position)
+	var at := Vector3.INF
+	var dur := Vector3.INF
+	var iyi := -INF
+	for a: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1]:
+		for s: float in [1.0, -1.0]:
+			var f := fwd.rotated(Vector3.UP, a)
+			var b := player.global_position + f * 2.3
+			var c := b + fwd.cross(Vector3.UP) * s * 11.0 + f * 1.0
+			var bos := 9.0
+			for q: Vector3 in dolu:
+				var y := Geometry3D.get_closest_point_to_segment(Vector3(q.x, b.y, q.z), b, c)
+				bos = minf(bos, Vector2(q.x - y.x, q.z - y.z).length())
+			if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(b + Vector3(0, 1.2, 0), c + Vector3(0, 1.2, 0))).is_empty():
+				bos -= 3.0
+			var puan := minf(bos, 1.4) - absf(a) * 0.1
+			if puan > iyi:
+				iyi = puan
+				at = c
+				dur = b
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 3.0, 0), at + Vector3(0, -6.0, 0)))
 	if not hit.is_empty():
 		at.y = (hit["position"] as Vector3).y
@@ -1901,23 +2240,18 @@ func _silence() -> void:
 	crier.set_meta("spk", "SPK_JANISSARY")
 	crier.position = at
 	add_child(crier)
-	await Stage.approach(crier, player.global_position + fwd * 1.6, 1.6, 2.4)
+	await Stage.approach(crier, dur, 0.0, 2.4)
 	crier.face_toward(player.global_position)
 	crier.look_target = player
 	player.face(LivePortrait.head_of(crier))
+	_boluge()
+	_atesler_kisilsin()
 	await hud.say("SPK_JANISSARY", "D32O_J_SILENCE")
 	crier.leave(player.global_position, 8.0, 5.0, true)
 	player.frozen = false
-	var tw := create_tween().set_parallel()
-	for l in _fire_lights:
-		if is_instance_valid(l):
-			tw.tween_property(l, "light_energy", (l as OmniLight3D).light_energy * 0.25, 2.5)
 	Audio.intensity(0, "walls_night")
 	Audio.sfx("church_bell", -18.0, 0.9)
 	sozler.ekle([["SPK_NIHAT", "D32O_N_SILENCE"]])      # Hasan'ın ateşine yürürken
-	_hasan_fire = Night.campfire(self, HASAN_FIRE, 0.7)
-	hasan.visible = true
-	hasan.set_activity("sit_ground")
 	phase = "hasan"
 	# Yakma işi bitti: ateşlerin etkileşim alanı kalkar, başındakilerle konuşulabilir (alan 2,2 m'den yakınken kişi konuşmaz)
 	for n in _fire_spots:
@@ -1940,8 +2274,11 @@ func _silence() -> void:
 	hud.set_prompt("")
 	await sozler.bitsin()
 	player.frozen = true
-	player.face(hasan.global_position + Vector3(0, 0.9, 0))
+	await Stage.walk_player(player, hasan.global_position, 1.75, hasan.global_position + Vector3(0, 0.8, 0), 2.5)
 	await hud.say("SPK_HASAN", "D32O_H_01")
+	# "Gel kâtip, otur": Tolga da çöker, göz göze konuşurlar (ayakta, tepeden bakıyordu)
+	player.sit_view(true)
+	Stage.oyuncu_don(player, hasan.global_position + Vector3(0, 0.95, 0), 0.6)
 	await hud.say("SPK_TOLGA", "D32O_T_H1")
 	await hud.say("SPK_HASAN", "D32O_H_02")
 	await hud.say("SPK_HASAN", "D32O_H_03")
@@ -1961,14 +2298,12 @@ func _silence() -> void:
 			# Su testisi elden ele geçer, Hasan ondan içer (Tolga elindeki keseyi kaldırıyor, ortada su kabı görünmüyordu)
 			var testi := Node3D.new()
 			Mutfak.esya(testi, "esya/el/esya_testi", Vector3(0, -0.13, 0), Vector3(0.18, 0.28, 0.18), 0.0)
-			await Stage.walk_player(player, hasan.global_position, 1.3, hasan.global_position + Vector3(0, 1.0, 0), 2.0)
 			await Handover.pass_to(self, player, hasan, testi)
 			await hud.say("SPK_HASAN", "D32O_H_WATER")
 			Handover.release(hasan)
 		"leb":
 			await hud.say("SPK_TOLGA", "D32O_T_LEB")
-			# Torba uzatılır, Hasan bir tane alır (leblebi elden sessizce siliniyordu); ateş başında oturan Hasan'a Tolga yaklaşır
-			await Stage.walk_player(player, hasan.global_position, 1.3, hasan.global_position + Vector3(0, 1.0, 0), 2.0)
+			# Torba uzatılır, Hasan bir tane alır (leblebi elden sessizce siliniyordu); ikisi yan yana oturuyor
 			await Handover.pass_to(self, player, hasan, Handover.item_model("chickpeas"))
 			GameState.spend("chickpeas", "hasan_leb_32o")
 			await hud.say("SPK_HASAN", "D32O_H_LEB")
@@ -1978,13 +2313,42 @@ func _silence() -> void:
 			await hud.say("SPK_HASAN", "D32O_H_SIT")
 	await hud.say("SPK_HASAN", "D32O_H_04")
 	await hud.say("SPK_TOLGA", "D32O_T_END")
+	hasan.set_activity("")      # "Bölüğüm çağırıyor": kalkar, sözü bitince ordugâha yürür
 	await hud.say("SPK_HASAN", "D32O_H_GO")
+	hasan.look_target = null
+	var hy := hasan.global_position + Vector3(-3.0, 0, 13.0)
+	Stage.walk_on_ground(hasan, hy, func(_x: float, _z: float) -> float: return O.y, 1.4)
+	Stage.oyuncu_don(player, hasan.global_position.lerp(hy, 0.45) + Vector3(0, 1.2, 0), 1.6)
 	await hud.say("SPK_NIHAT", "D32O_N_END")
+	player.sit_view(false)
 	var ok := bundles >= BUNDLES and hits >= 2
 	_outcome = "32O.1" if ok else "32O.2"
 	# Yalnız biri olduysa not ve çizelge öbürünü inkâr etmez (hendeği dolduran topta ıskalayınca "hendek yarım kaldı" yazıyordu)
 	_yarim = "" if ok or (bundles < BUNDLES and hits < 2) else ("H" if bundles >= BUNDLES else "B")
 	Siege.record(32, _photo, "SIEGE_NOTE_32O_%s%s" % [_outcome.split(".")[1], _yarim])
+
+
+## "Ateşler kısılsın": alevler de küçülür (yalnız ışık kısılıyor, alevler aynı boyda yanıyordu). Hasan'ın közü biraz canlı kalır
+func _atesler_kisilsin() -> void:
+	var tw := create_tween().set_parallel()
+	var l: Array = _fire_lights.duplicate()
+	l.append(_hasan_fire)
+	for i in l:
+		if not is_instance_valid(i):
+			continue
+		var hasanin: bool = i == _hasan_fire
+		var isik := i as OmniLight3D
+		tw.tween_property(isik, "light_energy", isik.light_energy * (0.75 if hasanin else 0.25), 3.0)
+		for c in isik.get_parent().get_children():
+			var g := c as GeometryInstance3D
+			if g == null or not (g.material_override is ShaderMaterial) or not (c is MultiMeshInstance3D or (c as MeshInstance3D).mesh == Flame.glow_mesh()):
+				continue
+			if g.material_override == Flame.mat("flame", 1.5) or (c is MeshInstance3D and (c as MeshInstance3D).mesh == Flame.glow_mesh()):
+				tw.tween_property(c, "scale", (c as Node3D).scale * (0.72 if hasanin else 0.34), 3.0).set_trans(Tween.TRANS_SINE)
+	for k in range(1, FIRES + 1):      # uzaktaki ordugâh ışıkları da sıra sıra söner
+		var n := (walls.field as Node3D).get_node_or_null("Aksam%d" % k) as Node3D
+		if n:
+			tw.tween_callback(func(): n.visible = k > 4).set_delay(1.0 + k * 0.7)
 
 
 var _yarim := ""                  # 32O.2'nin hâli: H hendek doldu, B barikat yarıldı

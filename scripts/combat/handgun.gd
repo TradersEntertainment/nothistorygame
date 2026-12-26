@@ -34,6 +34,7 @@ var player: Player
 var hud: Hud
 var targets: Callable             # () -> Array (Node3D)
 var active := false
+var kilit := false                 # tüfek elde durur ama ateş ve doldurma kapalı (kapanış sözü: GunRange "son_soz")
 var loaded := true
 var shots := 0
 var hits := 0
@@ -295,6 +296,8 @@ func _process(delta: float) -> void:
 		"ram":
 			ram_phase = fmod(ram_phase + delta * 0.9, 1.0)
 			hud.set_qte(GameState.tr_pad("UI_HGUN_RAM") + "  " + _gauge() + "  %d/%d" % [ram_good, RAM_NEED])
+	if kilit:
+		return
 	if GameState.autotest:
 		_bot(delta)
 		return

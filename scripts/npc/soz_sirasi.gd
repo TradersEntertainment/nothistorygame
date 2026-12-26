@@ -21,6 +21,7 @@ static func kur(p_hud: Hud) -> Node:
 	return n
 
 
+## opts "gecerli": Callable -> bool: sırası gelen satır işi bittiyse söylenmez (bitmiş işin tarifi yeni iş sürerken gelmesin)
 func ekle(satirlar: Array, opts := {}) -> void:
 	var sira := _verilen
 	_verilen += 1
@@ -34,7 +35,14 @@ func ekle(satirlar: Array, opts := {}) -> void:
 		o.erase("konusan")
 		var menzil := float(o.get("menzil", 9.0))
 		o["bekle"] = func() -> bool: return _uzakta(k, menzil, sira)
-	await hud.soz_akisi(satirlar, o)
+	if o.has("gecerli"):
+		var g: Callable = o["gecerli"]
+		o.erase("gecerli")
+		for l: Array in satirlar:
+			if g.call():
+				await hud.soz_akisi([l], o)
+	else:
+		await hud.soz_akisi(satirlar, o)
 	_biten = sira + 1
 
 

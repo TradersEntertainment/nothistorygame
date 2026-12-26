@@ -256,7 +256,8 @@ static func rifle_model() -> Node3D:
 
 ## "Al şunu": veren kişi tüfeği uzatır, Tolga'nın eline geçer (tüfek elde kendiliğinden beliriyordu). Veren uzaksa
 ## önce yanına gelir (eşya 2 m'den uzağa uçmaz).
-static func hand_rifle(scene: Node3D, player: Player, giver: Node3D) -> void:
+## model: tufek_goster'in önceden verenin eline koyduğu tüfek
+static func hand_rifle(scene: Node3D, player: Player, giver: Node3D, model: Node3D = null) -> void:
 	if giver == null or not is_instance_valid(giver) or not giver.is_inside_tree():
 		return
 	var to := player.global_position
@@ -269,7 +270,17 @@ static func hand_rifle(scene: Node3D, player: Player, giver: Node3D) -> void:
 		if _gitti(scene, player) or not is_instance_valid(giver):
 			return
 	player.face(giver.global_position + Vector3(0, 1.4, 0))
-	await take_from(scene, player, giver, rifle_model(), "rifle", 0.6)
+	await take_from(scene, player, giver, model if is_instance_valid(model) else rifle_model(), "rifle", 0.6)
+
+
+## "Al şunu" sözü başlarken tüfek verenin elindedir (söz bitince boş elde beliriyordu); döneni hand_rifle'a verilir
+static func tufek_goster(giver: Node3D) -> Node3D:
+	var rg := rig_of(giver)
+	if rg == null or instant():
+		return null
+	var m := rifle_model()
+	rg.hold_item(m, false, false)
+	return m
 
 
 ## Büro formu: gri başlıklı, satırlı kâğıt (Form Z-1, "toprak altında kalma formu").

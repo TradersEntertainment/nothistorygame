@@ -11,6 +11,8 @@ extends RefCounted
 ##   "crowd_box": AABB   bu kutudaki sur figürleri (Crowd.place) vurulabilen askere döner; okçular ve tüfekçiler karşılık
 ##              verir (WallCrowd). "crowd_side": "B" (düşman tarafı), "crowd_cap": 22
 ##   "shots": 4, "limit": 25.0, "speed": 2.1, "objective": metin, "look": Vector3 (hedef işareti)
+##              metindeki atış sayısı ("· 4 atış") her atışta azalır
+##   "son_soz": Callable (isabet)   atış bitince, tüfek daha eldeyken beklenen kapanış sözü (o sırada ateş kapalı)
 ## Döner: {"shots", "hits", "missed", "reached"}
 
 const PEEK_UP := 2.2          # mazgalda görünme süresi
@@ -80,6 +82,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	var ground: Callable = spec.get("ground", Callable())
 	if spec.has("objective"):
 		hud.set_objective(spec["objective"], spec.get("look", null))
+	var yazili := shots
 	var t := 0.0
 	var reached := 0
 	var isaret: Soldier = null      # hedef işareti görünen bir adamın üstünde durur (surun boş ortasını gösteriyordu)
@@ -121,7 +124,11 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 			var yeni := _isaretli(men, player, isaret)
 			if yeni != null:
 				isaret = yeni
-				hud.set_objective(spec["objective"], isaret.global_position + Vector3(0, 2.1, 0))
+				yazili = shots - gun.shots
+				hud.set_objective(_yazi(spec["objective"], shots, yazili), isaret.global_position + Vector3(0, 2.1, 0))
+		if spec.has("objective") and yazili != shots - gun.shots:
+			yazili = shots - gun.shots
+			hud.set_objective(_yazi(spec["objective"], shots, yazili), spec.get("look", null))
 		if reached + gun.hits >= men.size() + ext.size():
 			break
 	# Son atışın dumanı dağılsın
@@ -135,6 +142,16 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		res["missed"] = maxi(0, men.size() - gun.hits)
 		crowd.finish()
 	print("GUN shots=%d hits=%d missed=%d" % [gun.shots, gun.hits, res["missed"]])
+	if spec.has("son_soz"):
+		gun.kilit = true
+		hud.set_qte("")
+		hud.set_objective("")
+		for s: Soldier in men:
+			_cekil(s)
+		men = []
+		await (spec["son_soz"] as Callable).call(gun.hits)
+		if WaveRunner.gone(scene):
+			return res
 	gun.end()
 	gun.queue_free()
 	player.frozen = was_frozen
@@ -142,6 +159,13 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	for s: Soldier in men:
 		_cekil(s)
 	return res
+
+
+## Hedef metnindeki toplam atış sayısının yerine kalan yazılır
+static func _yazi(metin: String, toplam: int, kalan: int) -> String:
+	var ad := str(toplam)
+	var i := metin.rfind(ad)
+	return metin if i < 0 or kalan == toplam else metin.substr(0, i) + str(maxi(kalan, 0)) + metin.substr(i + ad.length())
 
 
 ## İşaretlenecek hedef: işaretli olan görünür kaldıkça o; siperlenince ya da vurulunca bakışa en yakın görünen

@@ -443,6 +443,25 @@ static func player_arm(player: Player, left := false) -> Vector3:
 	return player.camera.global_transform * Vector3(-0.3 if left else 0.3, -0.45, -0.15)
 
 
+## Oyuncu yerinden kıpırdamadan bakışını at'a yumuşakça çevirir (boru sesi, patlama: görülecek şey kadraja girsin). Testte anında
+static func oyuncu_don(player: Player, at: Vector3, sn := 1.0) -> void:
+	if fast() or sn <= 0.0:
+		player.face(at)
+		return
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(at)
+	var y1 := player.rotation.y
+	var x1 := player.camera.rotation.x
+	player.rotation.y = y0
+	player.camera.rotation.x = x0
+	var tw := player.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, u)
+		player.camera.rotation.x = lerpf(x0, x1, u), 0.0, 1.0, sn).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
 ## Oyuncu kendi ayağıyla (fizikle) bir noktaya yürür; aradaki tezgâh, masa, yığın dolaşılır (10Z: tezgâha dayanıp 3 sn
 ## yerinde yürüyor, kazanı 3 m öteden karıştırıyordu), takılırsa beklemeden durur. Target'ın stop metre önünde durur ve
 ## look'a döner. Sahne bir şeyi "Tolga yapar" diyorsa (çatlağa bant, namluya barut, fitile çakmak) 5 m öteden
