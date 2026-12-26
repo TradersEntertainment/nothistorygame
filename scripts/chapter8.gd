@@ -1391,13 +1391,7 @@ func _heist_finale() -> void:
 
 ## Karttaki fotoğraf: portre stüdyosundaki Hikmet (gözlüklü, pijamalı) tek kare çekilir. Testte portre yok
 func _vesikalik() -> Texture2D:
-	if GameState.autotest or hud._studio == null or not hud._studio.show_for("SPK_HIKMET", Color("9aa4b4")):
-		return null
-	await _bekle_sn(0.35)
-	await RenderingServer.frame_post_draw
-	var im: Image = hud._studio.get_texture().get_image()
-	hud._studio.stop()
-	return ImageTexture.create_from_image(im) if im != null and not im.is_empty() else null
+	return null if GameState.autotest or hud._studio == null else await hud._studio.vesikalik("SPK_HIKMET")
 
 
 ## Tamir tamam: garaj, 07:10. ⏱ Makineye bin ya da kal.

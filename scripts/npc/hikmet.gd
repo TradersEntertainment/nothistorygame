@@ -173,6 +173,12 @@ func kick(target: Vector3, stand := Vector3.INF) -> void:
 	_busy = false
 
 
+## Person.set_activity'nin aynısı: ortak kod Hikmet'e de aynı adla iş verir (olmayan çağrı 3.4'ün sonunda sahneyi yarıda kesiyordu)
+func set_activity(ne: String) -> void:
+	if rig:
+		rig.activity = ne
+
+
 func emote(kind: String) -> void:
 	if not _busy:
 		await rig.emote(kind)

@@ -1974,30 +1974,7 @@ func _kart_geri() -> void:
 
 ## Karttaki fotoğraf 8. bölümdeki gibi portre stüdyosundan, tek kare (kararma sürerken)
 func _vesikalik() -> Texture2D:
-	if GameState.autotest or hud._studio == null or not hud._studio.show_for("SPK_HIKMET", Color("9aa4b4")):
-		return null
-	# İlk kullanımda model ve ışık birkaç kare geç gelir (kartta fotoğraf kapkara çıkıyordu): dolu kare beklenir
-	var im: Image = null
-	var dolu := 0
-	for i in 240:
-		await RenderingServer.frame_post_draw
-		if not is_inside_tree():
-			return null
-		if i % 4 == 3:
-			im = hud._studio.get_texture().get_image()
-			if im != null and not im.is_empty():
-				# Zemin geldi, yüz daha gelmediyse kartta düz mavi kare kalıyordu: ortası köşesinden ayrı olmalı
-				var kose := im.get_pixel(im.get_width() / 8, im.get_height() / 8)
-				var yuz := im.get_pixel(im.get_width() / 2, int(im.get_height() * 0.45))
-				var fark := maxf(absf(kose.r - yuz.r), maxf(absf(kose.g - yuz.g), absf(kose.b - yuz.b)))
-				if kose.get_luminance() > 0.06 and fark > 0.15:
-					dolu += 1
-		if dolu >= 4:
-			break
-	hud._studio.stop()
-	if dolu == 0:
-		return null
-	return ImageTexture.create_from_image(im) if im != null and not im.is_empty() else null
+	return null if GameState.autotest or hud._studio == null else await hud._studio.vesikalik("SPK_HIKMET")
 
 
 var _ev_halka: Array[Node3D] = []

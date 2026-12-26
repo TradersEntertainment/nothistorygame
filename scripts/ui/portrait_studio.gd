@@ -126,6 +126,33 @@ func stop() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
+## Vesikalık: konuşmacının stüdyo portresini tek kare resim olarak verir (kimlik kartı, afiş). Model ve ışık ilk kullanımda birkaç kare geç
+## gelir: yüz zeminden ayrılana dek beklenir (en çok `en_cok` kare); gelmezse null (çağıran çizilmiş yüzü kullanır)
+func vesikalik(kim: String, zemin := Color("9aa4b4"), en_cok := 240) -> Texture2D:
+	if not show_for(kim, zemin):
+		return null
+	var im: Image = null
+	var dolu := 0
+	for i in en_cok:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return null
+		if i % 4 != 3:
+			continue
+		im = get_texture().get_image()
+		if im == null or im.is_empty():
+			continue
+		var kose := im.get_pixel(im.get_width() / 8, im.get_height() / 8)
+		var yuz := im.get_pixel(im.get_width() / 2, int(im.get_height() * 0.45))
+		var fark := maxf(absf(kose.r - yuz.r), maxf(absf(kose.g - yuz.g), absf(kose.b - yuz.b)))
+		if kose.get_luminance() > 0.06 and fark > 0.15:
+			dolu += 1
+		if dolu >= 4:
+			break
+	stop()
+	return ImageTexture.create_from_image(im) if dolu > 0 else null
+
+
 ## Önceden kur (bölüm başında boşta): ilk replikte kurulum takılması olmasın
 func prewarm(keys: Array) -> void:
 	for k: String in keys:
