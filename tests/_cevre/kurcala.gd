@@ -578,7 +578,7 @@ func _yuru(h: Vector3, dt: float) -> void:
 			_yurume_birak()
 			if beceri != null and istem_yok():
 				beceri.ara_ac()
-			_bak(_odak(h), 0.25)
+			_bak(_bakilan(h), 0.25)
 			takil_t = 0.0
 			if beceri != null and beceri.dibinde(h):      # dibinde ama istem yok: geri çekilip bakar
 				kac_yon = -son_yon
@@ -594,14 +594,14 @@ func _yuru(h: Vector3, dt: float) -> void:
 	if t < kac_t:
 		yon = kac_yon
 		if beceri != null and beceri.geri:      # işarete baka baka geriler
-			_bak(_odak(h), 0.2)
+			_bak(_bakilan(h), 0.2)
 			_tut(KEY_S, true)
 			birak(KEY_W)
 			return
 	elif yol.is_empty() and not pl.floating:
 		yon = _acik_yon(yon)
 	var goz := Vector3(p.x, p.y + 1.55, p.z)
-	_bak(_odak(h) if d.length() < 2.6 or (beceri != null and yon.dot(d.normalized()) > 0.97) else goz + yon * 5.0, clampf(dt * 7.0, 0.02, 0.6))
+	_bak(_bakilan(h) if d.length() < 2.6 or (beceri != null and yon.dot(d.normalized()) > 0.97) else goz + yon * 5.0, clampf(dt * 7.0, 0.02, 0.6))
 	var ileri := -pl.global_transform.basis.z
 	_tut(KEY_W, ileri.dot(yon) > 0.35)
 	if pl.floating and pl.yuzme != null:      # suda nefesine bakar: azalınca yavaşlar, dolunca yine hızlanır
@@ -742,6 +742,11 @@ func _odak(h: Vector3) -> Vector3:
 				en = u
 				iyi = k.global_position
 	return iyi
+
+
+func _bakilan(h: Vector3) -> Vector3:
+	var o := _odak(h)
+	return beceri.yuzu(h) if beceri != null and o == h else o
 
 
 ## Önü kapalıysa en küçük sapmayla açık yönü bulur; bir süre aynı yanda kalır

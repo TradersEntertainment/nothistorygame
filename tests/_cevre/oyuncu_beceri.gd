@@ -808,6 +808,21 @@ func onde(uzak: float) -> Node3D:
 	return null
 
 
+## İşaret bir kişinin başının üstündeyse yüzüne bakar (26: "Padişahı izle"de hep tavana bakıyordu)
+var _yuz_t := 0.0
+var _yuz_k: Node3D = null
+func yuzu(h: Vector3) -> Vector3:
+	if b.t > _yuz_t:
+		_yuz_t = b.t + 0.3
+		_yuz_k = null
+		for g: String in ["persons", "soldiers"]:
+			for n: Node in b.get_tree().get_nodes_in_group(g):
+				var k := n as Node3D
+				if k != null and k.is_visible_in_tree() and Vector2(k.global_position.x - h.x, k.global_position.z - h.z).length() < 0.6 and absf(k.global_position.y - h.y) < 3.0:
+					_yuz_k = k
+	return h if not is_instance_valid(_yuz_k) else _yuz_k.global_position + Vector3(0, 1.5 * _yuz_k.global_transform.basis.y.length(), 0)
+
+
 ## Hedef bir kişiyse iki adım öteden durur; orada 2,5 sn'de iş değişmezse yaklaşır
 var _kd_ad := ""
 var _kd_t := -1.0
@@ -831,9 +846,10 @@ func dur_uzak(h: Vector3, d: float) -> float:
 					_kd_kisi = true
 	if not _kd_kisi:
 		return 1.3
+	var izle: bool = b.hedef_ad.containsn("izle") or b.hedef_ad.containsn("peşinde") or b.hedef_ad.containsn("takip")      # ensesine girmez
 	if d < 2.1:
 		if _kd_t < 0.0:
 			_kd_t = b.t
-		elif b.t - _kd_t > 2.5 and b.hud._prompt.text == "" and not b.hud.is_talking():
+		elif not izle and b.t - _kd_t > 2.5 and b.hud._prompt.text == "" and not b.hud.is_talking():
 			_kd_ok = true
 	return 2.1
