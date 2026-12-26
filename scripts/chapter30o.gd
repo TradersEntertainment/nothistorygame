@@ -1690,7 +1690,7 @@ func _retreat() -> void:
 		await get_tree().process_frame
 		if GameState.autotest:
 			_on_interact("wounded")
-	hud.set_objective(tr("UI_OBJ30O_BACK"), Vector3(CLIMB_X, 1.0, SAFE_Z))
+	hud.set_objective(tr("UI_OBJ30O_BACK"), Vector3(CLIMB_X, 1.0, SAFE_Z + 1.5))      # işaret bitiş çizgisinin ötesinde: yanında duran çizgiyi geçmiştir
 	# Surdan hâlâ ok atılıyor: yaralıyla dönüş boş bir yürüyüş değil (kızaran yere ok düşer; isabet sendeletir, yavaşlatır)
 	var volley := 1.2
 	_slow_t = 0.0

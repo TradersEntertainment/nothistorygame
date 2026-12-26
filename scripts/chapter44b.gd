@@ -2361,8 +2361,9 @@ func _climb() -> void:
 	if GameState.autotest:
 		player.global_position = kapi + Vector3(0, 0.05, -0.3)
 	# Söz sürerken kilerde serbesttir, kapının ağzından avluya bakar (kapıya varınca donup rafa bakarak on beş saniye dinliyordu)
-	# Son söz başlayınca kapı geçilir, söz yolda sürer (kapının ağzında on saniye bekleniyordu)
-	while _flat(player.global_position - kapi) > 0.62 or (hud.chain_busy() and not str(hud.simdiki.get("anahtar", "")) in ["D44B_T_CLIMB", "D44B_N_MEDUSA"]):
+	# Son söz başlayınca kapı geçilir, söz yolda sürer (kapının ağzında on saniye bekleniyordu). Sınır, yer işaretinin
+	# gizlendiği 1,2 m'den büyüktür: kapının ağzında duran oyuncu işaretsiz ve sonuçsuz kalmasın
+	while _flat(player.global_position - kapi) > 1.25 or (hud.chain_busy() and not str(hud.simdiki.get("anahtar", "")) in ["D44B_T_CLIMB", "D44B_N_MEDUSA"]):
 		await get_tree().process_frame
 		if player.global_position.y < floor_y - 0.7:      # kuyunun ağzına atladıysa
 			player.global_position = stand + Vector3(0, 0.05, 0)
