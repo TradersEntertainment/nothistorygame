@@ -388,6 +388,9 @@ const SOKAK := preload("res://scripts/level/basamakli_sokak.gd")
 var sokak: Node3D
 
 
+const REIS_DUMEN := Vector3(0.9, DECK, 7.4)       # reisin yeri: dümenin yanı, ekseninin sancağı (pruvadakiyle arasına direk girmesin)
+const REIS_KUREK := Vector3(0.15, DECK, -0.4)     # kürekte: sıraların arasında, Tolga'nın ve bütün kürekçilerin gözü önünde
+const KUREKCI := preload("res://scripts/player/kurekci.gd")
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
 
 
@@ -457,8 +460,7 @@ func _build_boat() -> void:
 	Props.interactable(_sand, "sand", Vector3(1.0, 1.2, 1.0), Vector3(0, 0.6, 0))
 	reis = Person.new({"coat": Color("3a5a78"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "beard": true, "skin": Color("c89070")})
 	reis.set_meta("spk", "SPK_PATROL")
-	# Dümenin yanında, ekseninin sancak yanında: pruvadaki oyuncuyla arasına direk (x 0, z −3) girmesin
-	reis.position = Vector3(0.9, DECK, 7.4)
+	reis.position = REIS_DUMEN
 	galley.add_child(reis)
 	reis.look_target = player
 	old_sailor = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true,
@@ -711,6 +713,7 @@ func _kac(kim: Node3D, yol: Array) -> void:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	reis.position = REIS_KUREK      # kıçta, oyuncunun arkasında duruyordu: ona dönünce ne kürek ne kürekçiler ne sur görünüyordu
 	await hud.card([[tr("UI_CH38O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH38O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
 	player.pinned = true
@@ -721,8 +724,6 @@ func _run() -> void:
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D38O_N_01")
 	# Kalan açılış sözleri kürek çekilirken söylenir (kırk saniye yalnız "Dinle" yazıyordu); tekne sözler bitene dek ağır gider
-	if GameState.autotest:
-		player.face(reis.global_position + Vector3(0, 1.2, 0))      # test botu bakmaz: konuşan reis görüşte kalsın
 	_phase_banner("UI_B38O_ROW_T", "UI_B38O_ROW")
 	await _row([["SPK_TOLGA", "D38O_T_01"],
 		["SPK_PATROL", "D38O_R_01_TOLD" if str(GameState.chapter_outcomes.get(19, "")) == "19O.1" else "D38O_R_01"],
@@ -889,6 +890,7 @@ func _row(giris: Array) -> void:
 				yaylim += 1
 				warn = 0.0
 				_yaylim()
+				reis.set_activity("crouch")      # o da küpeştenin dibine iner
 				hud.set_qte(GameState.tr_pad("UI_QTE38O_COVER"))
 				hud.bark("SPK_SAILOR", "D38O_S_ARROW", 2.0, true)
 		else:
@@ -898,6 +900,7 @@ func _row(giris: Array) -> void:
 			if _yay_in <= 0.0 or warn > 6.0:
 				var geldi := _yay_in <= 0.0
 				warn = -1.0
+				reis.set_activity("")
 				_yay_in = INF
 				next_volley = 3.0
 				hud.set_qte("")
@@ -911,11 +914,21 @@ func _row(giris: Array) -> void:
 	hud.set_qte("")
 	hud.set_objective("")
 	SeaBattle.row_oars(galley, 0.0, false)
+	_reis_dumene()
 	player.frozen = true
 	player.eye_height = 1.15
 	_comelik = false
 	while hud.chain_busy():
 		await get_tree().process_frame
+
+
+## Yanaşınca reis sıraların arasından dümenine yürür (Tolga'nın oturağının iskelesinden geçer)
+func _reis_dumene() -> void:
+	reis.set_activity("")
+	for y: Vector3 in [Vector3(-0.1, DECK, 5.8), REIS_DUMEN]:
+		await Stage.approach(reis, galley.to_global(y), 0.0, 1.5)
+	if is_instance_valid(reis):
+		reis.look_target = player
 
 
 ## Çömelen Tolga küreği bırakır: sap küpeşteden dışarı kayar (göz hizasına kalkan sap görüşü kapatıyordu)
@@ -2850,8 +2863,22 @@ func _on_interact(id: String) -> void:
 		_throw_sand()
 
 
+func _kurek_tut(kavrama: OarGrip) -> void:
+	if kavrama == null or kavrama.oars.is_empty():
+		if is_instance_valid(_kurek_el):
+			_kurek_el.birak()
+			player.free_hold = Vector3.INF
+		_kurek_el = null
+		return
+	kavrama._cam_clear_on = false      # sap gözün altında: kameradan kaçmasına gerek yok (Kurekci ile aynı)
+	kavrama._cam_clear = 0.0
+	if not is_instance_valid(_kurek_el):
+		_kurek_el = KUREKCI.el_kur(player)
+		_kurek_el.kurekler.append(kavrama.oars[0]["node"])
+
+
 var _sand_t := -10.0      # kovanın alındığı an: aynı E basışı kumu da atmasın
-var _oar_on := false
+var _kurek_el: Node             # iki el kürekte (ortak parça: player/kurekci.gd)
 var _ladder_hand := false
 
 
@@ -2866,19 +2893,12 @@ func _process(delta: float) -> void:
 		SeaBattle.row_oars(galley, fposmod(_t * 0.4, 1.0), true)
 		_seat()
 	_place_banner()
-	# Kürek başında sol el kürek sapında (19O, 29O ile aynı): kalkınca el bırakır
+	# Kürek başında iki el sapta: çömelince, kalkınca bırakır
 	var phs: Array = galley.get_meta("phantoms", []) if is_instance_valid(galley) else []
 	var rowing := phase in ["intro", "row", "chase"] and player.pinned and not phs.is_empty()
 	if rowing == player._hand_shown:
 		player.show_remote(not rowing)
-	if rowing and _comelik:
-		player.free_hold = Vector3.INF
-	elif rowing:
-		player.oar_hold(phs[0])
-		_oar_on = true
-	elif _oar_on:
-		_oar_on = false
-		player.free_hold = Vector3.INF
+	_kurek_tut(phs[0] if rowing and not _comelik else null)
 	# Merdivenin ayağını tutarken sol el sol sırıkta (26O ile aynı); ateşe koşarken bırakır, kova alınca kovada
 	if phase == "ladder" and not _has_sand:
 		# İki el dikmelerde (yayma P3; sol el havadaydı). Bakış oyuncunun: girişte merdivenin yukarısına çevrildi,
