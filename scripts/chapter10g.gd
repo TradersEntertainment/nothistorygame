@@ -137,7 +137,11 @@ var _f_yer := Galata.FATIH_POINT
 func _zemin(p: Vector3) -> float:
 	var z := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
 		galata.to_global(Vector3(p.x, 30.0, p.z)), galata.to_global(Vector3(p.x, -8.0, p.z)), 1, [player.get_rid()]))
-	return galata.to_local(z["position"]).y if not z.is_empty() else p.y
+	var y: float = galata.to_local(z["position"]).y if not z.is_empty() else p.y
+	# Dünyanın zemini karelere yayılarak katılaşır (WorldWalk): görünen yüzeyin kendisi de sorulur
+	var bolge := World1453.region("galata")
+	var d := bolge * p
+	return maxf(y, (bolge.affine_inverse() * Vector3(d.x, HornWorld.north_surf(d.x, d.z), d.z)).y)
 
 
 func _fatih_yerine() -> void:
