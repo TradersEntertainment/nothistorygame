@@ -140,6 +140,11 @@ static func _esya_ver(p: Person, esya: String, tohum: int) -> void:
 		p.call(String(e[0]), String(e[1]))
 
 
+## Rolün hazır modelleri: listede olup daha gelmemiş model atlanır, gelince kendiliğinden katılır
+static func rol_modelleri(rol: Dictionary) -> Array:
+	return (rol.get("model", []) as Array).filter(func(m: Variant) -> bool: return Esleme.var_mi(String(m)))
+
+
 ## Tüfekli er: silah ve bütün tutuşlar birliğin talim parçasından (scripts/kum/birlik_talim.gd). sakin değilse doldurup nişan alır, atar
 static func _tufek_ver(p: Person, rol: Dictionary, tohum: int, sakin: bool) -> void:
 	if not ResourceLoader.exists(TALIM):
@@ -169,7 +174,7 @@ static func _asker(g: Node3D, a: Dictionary, tohum: int) -> void:
 	if rol.is_empty():
 		push_error("KUMREF rol=%s" % a.get("rol", ""))
 		print("KUMREF rol=%s" % a.get("rol", ""))
-	var ml: Array = (rol.get("model", []) as Array).filter(func(m: Variant) -> bool: return Esleme.var_mi(String(m)))      # sırada olan modeller gelince katılır
+	var ml := rol_modelleri(rol)
 	var p := kisi_yap(g, String(ml[tohum % ml.size()]) if not ml.is_empty() else "", tohum)
 	p.set_meta("no_talk", true)
 	p.set_meta("taraf", String(rol.get("taraf", "")))

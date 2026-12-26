@@ -176,7 +176,7 @@ static func _top_ekibi(g: Node3D, a: Dictionary, tohum: int) -> void:
 	nm.rotation.y = PI
 	(t[1] as Node3D).add_child(nm)
 	var rol: Dictionary = Donem.hepsi("roller").get(String(a.get("rol", "")), {})
-	var ml: Array = rol.get("model", [])
+	var ml := Canli.rol_modelleri(rol)
 	var adam: Array = []
 	for i in 2:
 		var kap := Node3D.new()
