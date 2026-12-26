@@ -20,6 +20,7 @@ extends Node3D
 ## aynı). Ovadaki her şey (siper, mantolar, kazıcılar, Leon'un düştüğü yer, atlılar) eski koordinat + SurSet.ova_ofs + şeridin
 ## x kayması (eski LANE_X −24 → poternanın x'i): aralarındaki mesafeler AYNI. Süreler (RIDE_TIME 34, dalga sınırı 75) aynı.
 const Omuz := preload("res://scripts/npc/omuz.gd")
+const Tutustur := preload("res://scripts/level/tutustur.gd")
 const LANE_X_E := -24.0
 const POSTERN := Vector3(LANE_X_E, 0.0, LandWalls.OUTER_Z1)     # dış surun ova yüzündeki gizli kapı (eski set)
 const RETURN_E := Vector3(LANE_X_E, 0.0, 17.2)                  # kapının önü (sur dibindeki set)
@@ -1487,21 +1488,7 @@ func _burn_mantlet(i: int, oyuncu := true) -> void:
 		tw.tween_interval(fast if fast > 0.0 else 0.3)
 		tw.tween_property(_torch, "position", home, fast if fast > 0.0 else 0.35).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(player, "free_hold", hold, fast if fast > 0.0 else 0.35).set_trans(Tween.TRANS_SINE)
-	Audio.sfx("fire_crackle", -4.0, 0.9 + i * 0.05)
-	Vfx.fire(m, Vector3(0, 0.4, 0.1), 1.1)
-	for c in m.get_children():
-		if c is MeshInstance3D:
-			var mi := c as MeshInstance3D
-			var mat := mi.get_active_material(0)
-			if mat is BaseMaterial3D:
-				var dm := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-				dm.albedo_color = dm.albedo_color.darkened(0.55)
-				mi.material_override = dm
-		elif c is MultiMeshInstance3D:      # perdenin kalasları (Mutfak.manto) da kararır
-			var mm := ((c as MultiMeshInstance3D).multimesh.duplicate()) as MultiMesh
-			for k in mm.instance_count:
-				mm.set_instance_color(k, mm.get_instance_color(k).darkened(0.6))
-			(c as MultiMeshInstance3D).multimesh = mm
+	Tutustur.kur(m, {"boy": 1.1, "perde": 0.9 + i * 0.05})
 	var it := m.get_node_or_null("Interact_mantlet_%d" % i)
 	if it:
 		it.queue_free()
