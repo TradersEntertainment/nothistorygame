@@ -2,7 +2,7 @@ extends Node3D
 ## SAHRA TOPU: iki büyük tekerli, kuyruklu, ayrı namlulu top (1815 on iki librelik; aynı düğüm adlarıyla kurulan her model olur).
 ##   const SahraTopu := preload("res://scripts/combat/sahra_topu.gd")
 ##   var top := SahraTopu.kur(host, Vector3(0, 0, 0), 0.0)      # namlu düğümün −Z'sine bakar, tekerler yere basar
-## Çocuklar: "Pivot" (muylu; yükseklik açısı bunun rotation.x'i), "Pivot/Muzzle" (ağız), "TekerSol", "TekerSag". CannonCrew'a olduğu gibi verilir.
+## Çocuklar: "Pivot" (muylu; yükseklik açısı bunun rotation.x'i), "Pivot/Muzzle" (ağız), "Pivot/Falya" (fitil deliği), "TekerSol", "TekerSag". CannonCrew'a olduğu gibi verilir.
 ##   top.yuvarla(m): kendi ekseninde m ilerlemiş gibi tekerleri döndürür   ·   top.jant(yan, açı): teker çemberinde tutulacak nokta (yerel)
 
 const MODEL := "esya_fr_top_12lik"
@@ -49,6 +49,10 @@ func _yap(model: String, aci: float, carpisma: bool) -> void:
 	pv.add_child(mz)
 	var k := ((ters * n.global_transform) * (n as MeshInstance3D).get_aabb()) if n is MeshInstance3D else AABB(Vector3(-0.2, 0.9, -1.2), Vector3(0.4, 0.4, 2.2))
 	mz.position = Vector3(0, 0, k.position.z - pv.position.z)
+	var fl := Node3D.new()
+	fl.name = "Falya"
+	pv.add_child(fl)
+	fl.position = Vector3(0, 0.165, k.end.z - pv.position.z - 0.26)      # kuyruk topuzunun önünde, üstte
 	pv.rotation.x = deg_to_rad(aci)
 	if carpisma:
 		var b := StaticBody3D.new()

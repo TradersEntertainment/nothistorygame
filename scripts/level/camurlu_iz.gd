@@ -4,16 +4,16 @@ extends MultiMeshInstance3D
 ##   var iz := CamurluIz.kur(host, [Vector3(…), Vector3(…)], {"islak": 0.0});  iz.islak = 1.0   # kurumuş → yeni basılmış
 ## Yol ebeveynin yerelinde, döşemenin üstünde (y). Burunlar yolun gidiş yönüne bakar. Adımlar düzgün cetvel gibi değildir (tohum).
 
-const AYAR := {"adim": 0.70, "aralik": 0.105, "islak": 0.0, "son": 0.22, "tohum": 1815, "kuru": Color(0.50, 0.40, 0.28), "yas": Color(0.13, 0.085, 0.05)}
+const AYAR := {"adim": 0.70, "aralik": 0.105, "islak": 0.0, "son": 0.30, "tohum": 1815, "zemin": Callable(), "kuru": Color(0.50, 0.40, 0.28), "yas": Color(0.13, 0.085, 0.05)}
 
 var a := {}
 var islak := 0.0:
 	set(v):
 		islak = clampf(v, 0.0, 1.0)
 		if _m:
-			_m.albedo_color = Color((a["kuru"] as Color).lerp(a["yas"], islak), lerpf(0.62, 0.95, islak))
-			_m.roughness = lerpf(0.95, 0.22, islak)
-			_m.metallic_specular = lerpf(0.15, 0.6, islak)
+			_m.albedo_color = Color((a["kuru"] as Color).lerp(a["yas"], islak), lerpf(0.80, 0.95, islak))
+			_m.roughness = lerpf(0.95, 0.42, islak)
+			_m.metallic_specular = lerpf(0.15, 0.35, islak)
 var _m: StandardMaterial3D
 static var _taban: ArrayMesh
 
@@ -36,6 +36,7 @@ func _yap(yol: Array) -> void:
 		c.add_point(yol[i], -t, t)
 	var boy := c.get_baked_length()
 	var n := int(boy / float(a["adim"]))
+	var z: Callable = a["zemin"]      # (yer) → döşemenin y'si: halı, eşik gibi yükseklik farkında iz altta kalmasın
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(a["tohum"])
 	var mm := MultiMesh.new()
@@ -50,7 +51,10 @@ func _yap(yol: Array) -> void:
 		var sol := i % 2 == 0
 		var yan := ileri.cross(Vector3.UP).normalized() * (-1.0 if sol else 1.0)
 		var b := Basis(Vector3.UP, atan2(ileri.x, ileri.z) + (0.12 if sol else -0.12) + rng.randf_range(-0.05, 0.05))
-		mm.set_instance_transform(i, Transform3D(b * Basis.from_scale(Vector3(-1.0 if sol else 1.0, 1.0, 1.0)), p + yan * (float(a["aralik"]) + rng.randf_range(-0.012, 0.012)) + Vector3(0, 0.004, 0)))
+		var q := p + yan * (float(a["aralik"]) + rng.randf_range(-0.012, 0.012)) + Vector3(0, 0.004, 0)
+		if z.is_valid():
+			q.y = float(z.call(q)) + 0.004
+		mm.set_instance_transform(i, Transform3D(b * Basis.from_scale(Vector3(-1.0 if sol else 1.0, 1.0, 1.0)), q))
 		mm.set_instance_color(i, Color(1, 1, 1, lerpf(1.0, float(a["son"]), pow(float(i) / maxf(n - 1, 1.0), 0.7)) * rng.randf_range(0.75, 1.0)))
 	multimesh = mm
 	_m = StandardMaterial3D.new()

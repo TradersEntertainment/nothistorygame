@@ -107,6 +107,8 @@ var adimlar: Array = []           # boş değilse yalnız bu doldurma adımları
 var yamak_adim: Array = []        # bu adımları yamaklar yapar, gerisi oyuncunun (ör. ["powder", "ram"])
 var yon_kilit := false            # nişanda yalnız yükseklik ayarlanır
 var esya_yap: Callable            # (adım) -> Node3D: başka dönemin malzemesi (null dönerse bu dosyanınki)
+var ucan_yap: Callable            # (yarıçap) -> Node3D: havadaki gülle (yoksa taş gülle)
+var tutus := {}                   # adım → [elde yeri (kameranın yereli), sol avuç, sağ avuç (eşyanın yereli)]: küçük eşya iki avuçta
 var hiz_carp := 1.0               # nişan tuşlarının hızı (1: derecede 14 yan, 7 dik)
 
 var state := "idle"               # powder | wad | ball | ram | aim | fly | done | idle
@@ -557,6 +559,11 @@ func _take(item: String) -> void:
 		else:
 			_held.position = Vector3(0.05, -0.22, -0.8)
 			player.hold_both(Vector3(0, -0.12, 0), Vector3(0, -0.47, 0), _held)
+	if tutus.has(item):
+		_two_hands = true
+		player.free_hold = Vector3.INF
+		_held.position = tutus[item][0]
+		player.avuclarla(tutus[item][1], tutus[item][2], _held)
 	_update_marker()
 	alindi.emit(item)
 
@@ -1279,10 +1286,13 @@ func _auto() -> void:
 
 
 ## Deneme ve yönetmenli an: nişan al, bu açıyla ateşle (oyuncu nişana geçmediyse geçer)
-func at_dogrudan(p_yaw: float, p_elev: float) -> void:
+## yerinde: oyuncu nişan yerine geçmez, durduğu yerden (fitili falyaya değdirerek) ateşler
+func at_dogrudan(p_yaw: float, p_elev: float, yerinde := false) -> void:
 	if state != "aim":
 		return
-	if not _aiming:
+	if yerinde:
+		_marker.visible = false
+	elif not _aiming:
 		_start_aim()
 	yaw = clampf(p_yaw, -yaw_limit, yaw_limit)
 	elev = clampf(p_elev, pitch_min, pitch_max)
@@ -1551,6 +1561,10 @@ func _supply_model(b: Node3D, kind: String) -> void:
 
 ## Taş gülle (uçan, makaradaki): model açıkken esya_gulle, değilse bugünkü top.
 func _ball_node(parent: Node3D, r: float, c: Color) -> Node3D:
+	if ucan_yap.is_valid():
+		var u: Node3D = ucan_yap.call(r)
+		parent.add_child(u)
+		return u
 	if EsyaModel.acik() and EsyaModel.var_mi("esya_gulle"):
 		var n := EsyaModel.kur("esya_gulle", AABB(Vector3(-r, -r, -r), Vector3.ONE * r * 2.0),
 			{"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0), "y": "merkez", "golge": true})

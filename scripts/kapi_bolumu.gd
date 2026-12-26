@@ -238,8 +238,12 @@ func _uyandir(pl: Player) -> void:
 	pl.tarayici_gizle(false)
 	pl.global_transform = _s["yer"]
 	pl.velocity = Vector3.ZERO
-	pl.rotation.y += PI            # kapıdan çıkıyor
-	pl.camera.rotation.x = 0.0
+	var bak: Variant = a.get("donus_bak")
+	if bak is Vector3 and buro is Node3D:      # kapıdan çıkınca göreceği yer (Büro'nun yerelinde)
+		pl.face((buro as Node3D).to_global(bak))
+	else:
+		pl.rotation.y += PI
+		pl.camera.rotation.x = 0.0
 	pl.camera.make_current()
 	var hud := ekran()
 	hud.meters.visible = _s["gosterge"]
@@ -258,11 +262,16 @@ func _ortam(giris: bool) -> void:
 		var f: Callable = a["ortam"]
 		if not f.is_valid():
 			return
+		# Birden çok ortam olabilir (kapı minyatürünün kendi küçük dünyası, yüklü öbür yer): ekranda geçerli olan değişir
+		var w := get_viewport().find_world_3d()
 		for we: WorldEnvironment in ev.find_children("*", "WorldEnvironment", true, false):
+			if we.environment == null or we.get_viewport() != get_viewport() or w.environment != we.environment:
+				continue
 			_s["we"] = we
 			_s["env"] = we.environment
 			we.environment = f.call()
 			Look.refresh(we)
 			return
+		push_error("KapiBolumu: geçerli ortam bulunamadı")
 	elif _s.has("we") and is_instance_valid(_s["we"]):
 		(_s["we"] as WorldEnvironment).environment = _s["env"]

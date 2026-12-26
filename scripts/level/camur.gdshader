@@ -1,0 +1,92 @@
+shader_type spatial;
+render_mode cull_back;
+// ÇAMUR TARLASI (camur.gd kurar): tek "islak" sayısı rengi, parlaklığı ve birikintinin boyunu yönetir. Birikinti biçimleri betikle aynı listeden.
+uniform sampler2DArray d_renk : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray d_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gurultu : filter_linear_mipmap, repeat_enable;
+uniform float islak : hint_range(0.0, 1.0) = 1.0;
+uniform float bulut : hint_range(0.0, 1.0) = 0.0;      // bulut gölgesinin koyuluğu
+uniform float bulut_yer = 0.0;                          // gölgelerin kaydığı yol (m)
+uniform int su_n = 0;
+uniform vec4 su_a[24];      // merkez xz, yarı boy xz
+uniform vec4 su_b[24];      // cos, sin, köşe yarıçapı, kuruyunca çekilme (m)
+uniform vec3 c_camur : source_color = vec3(0.225, 0.160, 0.102);
+uniform vec3 c_kuru : source_color = vec3(0.36, 0.285, 0.19);
+uniform vec3 c_ot : source_color = vec3(0.205, 0.245, 0.098);
+uniform vec3 c_ekin : source_color = vec3(0.36, 0.335, 0.165);
+varying vec3 yp;            // tarlanın yereli
+
+const vec3 ORT[4] = vec3[4](vec3(0.100, 0.320, 0.026), vec3(0.371, 0.247, 0.050), vec3(0.245, 0.116, 0.041), vec3(0.046, 0.032, 0.023));
+
+void vertex() {
+	yp = VERTEX;
+}
+
+vec3 doku(int i, vec2 p, float s) {
+	vec3 a = texture(d_renk, vec3(p / s, float(i))).rgb;
+	vec3 b = texture(d_renk, vec3(vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / (s * 1.7) + 0.31, float(i))).rgb;
+	return clamp(mix(a, b, 0.45) / ORT[i], vec3(0.2), vec3(2.4));
+}
+vec2 egim(int i, vec2 p, float s) {
+	return texture(d_normal, vec3(p / s, float(i))).rg * 2.0 - 1.0;
+}
+
+void fragment() {
+	vec2 p = yp.xz;
+	float uzak = length(VERTEX);
+	vec2 n1 = texture(gurultu, p / 6.7).rg;
+	vec2 n2 = texture(gurultu, p.yx / 23.0 + 0.37).rg;
+	vec2 n3 = texture(gurultu, p / 91.0 + 0.13).rg;
+	float ince = 1.0 - smoothstep(25.0, 110.0, uzak);
+
+	// Birikinti: betikteki listeden işaretli uzaklık, kenarı gürültüyle kırık
+	float d = 100.0;
+	for (int i = 0; i < su_n; i++) {
+		vec2 q = p - su_a[i].xy;
+		q = vec2(q.x * su_b[i].x - q.y * su_b[i].y, q.x * su_b[i].y + q.y * su_b[i].x);
+		vec2 e = abs(q) - su_a[i].zw + su_b[i].z;
+		float k = length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - su_b[i].z;
+		d = min(d, k + (1.0 - islak) * su_b[i].w);
+	}
+	d += (n1.x - 0.5) * 0.55 * mix(0.6, 1.0, ince);
+	float su = 1.0 - smoothstep(-0.05, 0.05, d);
+	float kiyi = (1.0 - smoothstep(0.0, 1.1, d)) * (1.0 - su);
+
+	// Ot: tümsekte (köşe rengi) ve uzakta ekin tarlaları; çiğnenmiş yerde çamur
+	float cignenmis = COLOR.g;
+	float ot = clamp(COLOR.r + smoothstep(0.52, 0.70, n2.x + (n1.y - 0.5) * 0.35) * (1.0 - cignenmis) * 0.85, 0.0, 1.0);
+	ot *= 1.0 - su;
+	ot *= 1.0 - kiyi * 0.7 * (1.0 - COLOR.r);
+	ot = smoothstep(0.25, 0.75, ot + (n1.x - 0.5) * 0.7);
+	vec2 hc = floor(vec2(p.x + p.y * 0.12, p.y - p.x * 0.05) / vec2(130.0, 90.0));
+	float tar = fract(sin(dot(hc, vec2(12.9898, 78.233))) * 43758.5453);
+
+	vec3 cam = doku(3, p, 2.6) * 0.55 + doku(2, p, 3.1) * 0.45;
+	vec3 toprak = c_camur * cam * mix(1.0, 0.86, islak);
+	toprak = mix(c_kuru * mix(cam, doku(2, p, 3.1), 0.6), toprak, smoothstep(0.05, 0.75, islak + (n1.y - 0.5) * 0.35 + kiyi * 0.4));
+	vec3 yesil = mix(c_ot, c_ekin, clamp(COLOR.b * smoothstep(0.35, 0.8, tar + n3.x * 0.3) + (n2.y - 0.45) * 0.8, 0.0, 1.0)) * mix(doku(0, p, 2.4), doku(1, p, 2.9), 0.45);
+	vec3 r = mix(toprak, yesil * mix(1.0, 0.82, islak), ot);
+	r *= mix(1.0, 0.62, kiyi * islak);
+	r *= 0.88 + 0.24 * n3.y;
+
+	// Yaş çamur yer yer parlar (sığ su filmi); gerçek birikinti gibi durmasın diye kısık ve yalnız yakında
+	float film = smoothstep(0.56, 0.72, n1.x * 0.6 + n2.y * 0.4) * islak * (1.0 - ot) * ince;
+	float pur = mix(mix(0.93, 0.66, islak), 0.96, ot);
+	pur = mix(pur, 0.34, film * 0.75);
+	pur = mix(pur, 0.42, kiyi * islak * 0.8);
+
+	vec2 eg = mix(egim(3, p, 2.6), egim(0, p, 2.4), ot) * mix(1.0, 0.45, film) * mix(0.35, 1.0, ince);
+	vec2 dal = (texture(gurultu, p / 1.9 + vec2(TIME * 0.018, TIME * 0.011)).rg + texture(gurultu, p.yx / 1.3 - vec2(TIME * 0.014, 0.0)).rg - 1.0) * 0.05 * ince;
+	eg = mix(eg * 1.15, dal, su);
+	vec3 ny = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(0.0, 1.0, 0.0));
+	vec3 nx = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(1.0, 0.0, 0.0));
+	vec3 nz = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(0.0, 0.0, 1.0));
+	vec3 n = normalize(mix(NORMAL, ny, su) + nx * eg.x * 0.9 + nz * eg.y * 0.9);
+	NORMAL = n;
+
+	float bl = smoothstep(0.42, 0.62, texture(gurultu, (p + vec2(bulut_yer, bulut_yer * 0.35)) / 260.0).r) * bulut;
+	ALBEDO = mix(r, c_camur * vec3(0.30, 0.29, 0.28), su) * (1.0 - 0.42 * bl);
+	ROUGHNESS = mix(pur, 0.045, su);
+	SPECULAR = mix(mix(0.25, 0.5, islak * (1.0 - ot)), 0.72, su);
+	METALLIC = 0.0;
+}
