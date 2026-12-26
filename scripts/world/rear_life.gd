@@ -685,7 +685,6 @@ func _pour(lever: Person, c: Dictionary) -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam and cam.global_position.distance_to(to) < 45.0:
 			Audio.sfx_at("yag", to, 3.0, 0.90)
-			Audio.sfx("yag", -7.0, 0.86)
 		for k in 3:
 			Vfx.dust(self, to_local(from.lerp(to, 0.25 + k * 0.25)), 0.3)
 		Vfx.dust(self, to_local(to) + Vector3(0, 0.3, 0), 1.2)

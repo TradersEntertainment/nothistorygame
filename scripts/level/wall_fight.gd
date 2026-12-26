@@ -145,7 +145,6 @@ func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay
 		if not is_inside_tree():
 			return
 		Audio.sfx_at("yag", to, 4.0, 0.90)
-		Audio.sfx("yag", -3.0, 0.86)
 		Vfx.dust(self, to + Vector3(0, 0.4, 0), 1.4)
 		Vfx.smolder(self, to, 1.2, true)
 		# Surdan dışarı: dökülen yerden uzağa (kara surlarında +Z, Haliç surunda kazan denize döner: -Z)

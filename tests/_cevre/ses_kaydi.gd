@@ -3,7 +3,7 @@ extends Node
 ##   bash C:/oyun/arac/ses_kaydi.sh 17 [bas_sn] [sn]   → D:/oyun_gecici/efekt_kayit/<bolum>_{hep,soz,efekt}.wav ve _gunluk.txt
 ## Kanallar: hep = Master, soz = Voice, efekt = SFX. Günlük: SES an ad dosya dB uzaklık · SAYAC çalan, düşen, kesilen, birleşen, yok.
 
-const YOLLAR := {"hep": "Master", "soz": "Voice", "efekt": "SFX"}
+const YOLLAR := {"hep": "Master", "soz": "Voice", "efekt": "SFX", "muzik": "Music"}
 
 const SON_AN := 218.0      # bassiz.sh 240 sn'de keser: kayıt ondan önce yazılır
 
@@ -52,6 +52,13 @@ func kos() -> void:
 	saat.stream = AudioStreamGenerator.new()
 	add_child(saat)
 	saat.play()
+	for yol in ["Voice", "SFX", "Music", "Master"]:      # susan veri yolu kaydı durdurur: duyulmayan 30 Hz (-50 dB) hepsini açık tutar
+		var u := AudioStreamPlayer.new()
+		u.stream = _ugultu()
+		u.volume_db = -50.0
+		u.bus = yol
+		add_child(u)
+		u.play()
 	var once: Dictionary = Audio.sayac.duplicate()
 	Audio.efekt_caldi.connect(func(ad: String, dosya: String, yer: Variant, db: float) -> void:
 		var kam := get_viewport().get_camera_3d()
@@ -67,7 +74,9 @@ func kos() -> void:
 	for ad: String in _kay:
 		var e: AudioEffectRecord = _kay[ad]
 		e.set_recording_active(false)
-		e.get_recording().save_to_wav(cikti + "_" + ad + ".wav")
+		var k := e.get_recording()
+		if k != null:
+			k.save_to_wav(cikti + "_" + ad + ".wav")
 	var s := "SAYAC"
 	for k: String in Audio.sayac:
 		s += " %s=%d" % [k, int(Audio.sayac[k]) - int(once.get(k, 0))]
@@ -75,3 +84,17 @@ func kos() -> void:
 	_g.close()
 	print("SES_KAYDI bitti ", cikti, " ", s)
 	get_tree().quit()
+
+
+func _ugultu() -> AudioStreamWAV:
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = 44100
+	var b := PackedByteArray()
+	b.resize(2940)
+	for i in 1470:
+		b.encode_s16(i * 2, int(30000.0 * sin(TAU * i / 1470.0)))
+	w.data = b
+	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	w.loop_end = 1470
+	return w
