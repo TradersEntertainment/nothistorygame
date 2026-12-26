@@ -2413,9 +2413,12 @@ var _ring_t := 0.0
 const KIYI_CIKIS := [-22.0, -12.0, -6.5, -3.4, 3.4, 6.5, 12.0, 22.0]
 
 func _su_kur() -> void:
-	var cikis: Array = []
-	for x: float in KIYI_CIKIS:
-		cikis.append(Vector3(x, GROUND_Y + 0.05, SHORE_Z - 0.6))
+	var cikis := func() -> Array:
+		var a: Array = []
+		for x: float in KIYI_CIKIS:      # kıyıdaki topun namlusunun dibine çıkılmaz
+			if not is_instance_valid(cannon) or cannon.position.z >= SHORE_Z or absf(x - cannon.position.x) > 2.2:
+				a.append(Vector3(x, GROUND_Y + 0.05, SHORE_Z - 0.6))
+		return a
 	var su: Node = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, 0.0, {"cikis": cikis, "halka": false,
 		"dip": func(x: float, z: float) -> float: return float(_kum_h.call(x, z)) + 0.27 if z < SHORE_Z + 6.4 and absf(x) < 58.0 else -INF})
 	su.connect("girdi", func() -> void:
