@@ -573,7 +573,7 @@ func _yuru(h: Vector3, dt: float) -> void:
 		if vardi_t < 0.0:
 			vardi_t = t
 		# Kapı, eşik gibi yer: E'lik bir şey yoksa durup beklemez, geldiği yönde içinden geçer
-		if t - vardi_t > 1.5 and pl.focus_id == "" and _odak(h) == h and (beceri == null or dur < 2.0 and not hud.is_talking()):
+		if t - vardi_t > 1.5 and pl.focus_id == "" and _odak(h) == h and (beceri == null or dur < 2.0 and not hud.line_open and (t - vardi_t > 5.0 or not hud.is_talking())):      # bağırışlar hiç susmayan savaşta sonsuza dek beklemez (37o kalas)
 			vardi_t = -1.0
 			kac_yon = son_yon
 			kac_t = t + 1.6
