@@ -576,6 +576,9 @@ func _on_item_used(target: String, item: String) -> bool:
 	if target == "emperor" and not _giust_done:
 		hud.bark("SPK_NIKO", "D6B_N_NOT_YET", 3.0)
 		return true
+	if target == "emperor" and not _emperor_done:
+		_emperor()      # önce huzur: eşya gösterildikten sonra "yolunu mu kaybettin, yabancı?" diye karşılıyordu
+		return true
 	_busy = true
 	player.frozen = true
 	var node := _npc_node(target)

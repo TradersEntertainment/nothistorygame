@@ -72,8 +72,7 @@ func _ready() -> void:
 	hud.bag_locked = true
 	hud.update_bag(GameState.bag)
 	player.show_remote(true)
-	day = CampDay.new()
-	add_child(day)
+	day = CampDay.al(self, {"ates": load("res://scripts/acikdunya/yol.gd").yolda()})      # 9'dan yürüyerek gelindiyse aynı ordugâh
 	day.meydan_doldur()
 	if day.ring_node:
 		day.ring_node.queue_free()
@@ -1327,7 +1326,7 @@ func _fatih_leaves(muhafizlar := true) -> void:
 		l.append([hasan, Vector3(12.0, 0, 5.0)])
 		l.append([huseyin, Vector3(13.6, 0, 5.6)])
 	for k: Array in l:
-		var who: Person = k[0]
+		var who = k[0]      # Fatih Person, nöbetçiler Soldier
 		who.look_target = null
 		Stage.approach(who, FATIH_AT + (k[1] as Vector3), 0.0, 1.6)
 
