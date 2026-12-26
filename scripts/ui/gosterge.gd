@@ -71,6 +71,15 @@ static func yazi(ci: CanvasItem, f: Font, p: Vector2, t: String, boy: int, renk:
 	ci.draw_string(f, p, t, hiza, en, boy, renk)
 
 
+## Yazı, altında koyu yuvarlak zeminle: açık gökte, kalabalıkta, sis önünde de okunur (26 filmi: "TÜFEKÇİ!" bulutta kayboluyordu)
+static func yazi_zemin(ci: CanvasItem, f: Font, p: Vector2, t: String, boy: int, renk: Color, en: float) -> void:
+	boy = sigan(f, t, boy, en)
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x + boy * 1.1
+	var h := boy * 1.5
+	ci.draw_style_box(kutu(Color(0.07, 0.045, 0.03, 0.78 * renk.a), Color(renk, 0.5 * renk.a), int(boy * 0.4), 2), Rect2(p + Vector2((en - w) * 0.5, -boy * 0.36 - h * 0.5), Vector2(w, h)))
+	yazi(ci, f, p, t, boy, renk, en)
+
+
 static func sigan(f: Font, t: String, boy: int, en: float) -> int:
 	while boy > 11 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x > en:
 		boy -= 1

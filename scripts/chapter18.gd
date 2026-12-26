@@ -743,9 +743,13 @@ func _move_piles() -> void:
 	if built < SECTIONS:
 		_lash_point.position = sections[built].position + Vector3(0, 0, 0)
 	if usta:
-		# Köprünün ucunda, sağ köşede durur: iş orada, kalası oradan çakar. İkizler varken köşeler onlarındır, usta geride bekler
-		var uz := head_z - (0.55 if hasan == null else 5.2)
-		_glide(usta, Vector3(1.55 if hasan == null else 0.7, _deck_y(uz), uz))
+		# Köprünün ucunda, sağ köşede durur: iş orada, kalası oradan çakar. İkizler varken köşeler onlarındır: usta kızağı itenin
+		# arkasında, korkulukta bekler, kalası çakmaya uca gelir (_usta_uca)
+		var uz := head_z - (0.55 if hasan == null or built == 0 else 5.6)
+		if hasan and built > 0 and _canli():
+			_usta_git([Vector3(0.5, 0, uz), Vector3(1.6, 0, uz)], 2.0)
+		else:
+			_glide(usta, Vector3(1.55, _deck_y(uz), uz))
 	if hasan and _tam:
 		for tw: Soldier in [hasan, huseyin]:      # iskele başının yanında topu seyrederler
 			tw.position = Vector3(1.85, DECK_Y, SHORE_Z + (3.0 if tw == hasan else 4.2))
@@ -801,9 +805,8 @@ func _run() -> void:
 	if _captive:
 		card.append([tr("UI_CH18_CAPTIVE"), 18, Color("ff8a70")])
 	await hud.card(card, 2.8)
-	# Nihat kapak resminin üstünde konuşur: usta oyuncu serbest kalınca başlar ("Sıra şu" ikinci fıçıdan sonraya kalıyordu)
+	# Nihat bölüm başlığının altında konuşur: usta oyuncu serbest kalınca başlar ("Sıra şu" ikinci fıçıdan sonraya kalıyordu)
 	var sfx := "_CAPTIVE" if _captive else ""
-	hud.bosalt(hud._card)
 	await hud.say("SPK_NIHAT", "D18_N_01" + sfx)
 	hud.clear_card()
 	player.global_position = Vector3(0.8, GROUND_Y + 0.05, SHORE_Z - 3.5)
@@ -1186,6 +1189,8 @@ func _tie() -> void:
 	_cek_halat = null
 	if lashes >= 2:
 		_ikiz_birak()
+	elif built >= 2 and hasan and _canli():      # iki fıçı da suda, yol boş: usta son bağ atılırken uca gelir
+		_usta_uca()
 	if ok:
 		Audio.sfx("land_pot", -8.0, 1.3)
 	else:
@@ -1329,6 +1334,30 @@ func _doseme_bitti(s: Node3D) -> void:
 	_istem_yenile()
 
 
+var _usta_yol := 0
+
+
+## Usta verilen noktalardan geçerek yürür; yeni yol eskisinin süren adımı bitince başlar
+func _usta_git(yol: Array, hiz: float) -> void:
+	_usta_yol += 1
+	var no := _usta_yol
+	while usta.has_meta("stage_walk"):
+		await get_tree().process_frame
+	for p: Vector3 in yol:
+		if no != _usta_yol:
+			return
+		usta.look_target = null
+		await Stage.walk_on_ground(usta, p, func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y, hiz)
+	if no == _usta_yol:
+		usta.look_target = player
+
+
+## İkizli yolda çakmaya gelir: kızağın (x 1,2-1,8) yanından dolanır, Hüseyin'in önünde durur
+func _usta_uca() -> void:
+	var h := _bas_z(built)
+	await _usta_git([Vector3(0.5, 0, h - 3.4), Vector3(0.9, 0, h - 0.55)], 3.0)
+
+
 ## Üçüncü bölümden sonra kalası usta çakar: köprünün ucunda durur, her tokmak vuruşunda bir küme kalas yerine iner (kalaslar
 ## kendiliğinden iniyor, usta sonradan bitmiş bölümün üstünde boşluğa vuruyordu). En çok 2,5 sn sürer.
 func _usta_doser(s: Node3D, deck: Node3D) -> bool:
@@ -1352,6 +1381,8 @@ func _usta_doser(s: Node3D, deck: Node3D) -> bool:
 		mm.set_instance_transform(i, (xs[i] as Transform3D).translated(Vector3(0, -40.0, 0)))
 	deck.visible = true
 	create_tween().tween_property(s.get_node("Rope"), "position:y", -0.085, 0.3)
+	if absf(usta.global_position.z - _bas_z(built)) > 1.5:
+		await _usta_uca()
 	usta.look_target = null
 	Stage.face(usta, Vector3(s.global_position.x, 0, s.global_position.z))
 	usta.give_tool("mallet", {"activity": "hammer"})
@@ -1967,6 +1998,10 @@ func _finish_bridge() -> void:
 	# Usta oyuncunun yanına gelir, sözler oyuncu köprüsünün üstünde serbestken söylenir (kararma ve ışınlama yok)
 	player.frozen = false
 	await _usta_gelsin()
+	if not Stage.fast():      # sözü söyleyen görünsün: bakış arkada kaldıysa bir kez ustaya döner
+		var yon := usta.global_position + Vector3(0, 1.5, 0) - player.camera.global_position
+		if (-player.camera.global_basis.z).angle_to(yon) > 0.6:
+			_don(usta.global_position + Vector3(0, 1.5, 0), 0.7)
 	await hud.say_chain([["SPK_USTA", "D18_U_END"], ["SPK_TOLGA", "D18_T_END_CAPTIVE" if _captive else "D18_T_END"], ["SPK_NIHAT", "D18_N_END_CAPTIVE" if _captive else "D18_N_END"]])
 	while _swimming_back:
 		await get_tree().process_frame
@@ -2118,7 +2153,9 @@ func _topu_it(end: Vector3) -> void:
 		var asil: bool = GameState.autotest or (not _swimming_back and Input.is_action_pressed("interact") and (_itiyor or player.focus_id == "it"))
 		if asil != _itiyor:
 			_it_tut(asil)
-		hiz = move_toward(hiz, 2.0 if asil else (0.0 if cannon.position.z < SHORE_Z + 1.5 else 0.75), dt * 1.5)
+		var on := player.global_position - cannon.global_position
+		var onunde := not asil and absf(on.x) < 1.25 and on.z > 0.0 and on.z < 3.9 and on.y < 1.2      # topun önünde duran ezilmez: beklerler
+		hiz = move_toward(hiz, 2.0 if asil else (0.0 if onunde or cannon.position.z < SHORE_Z + 1.5 else 0.75), dt * (6.0 if onunde else 1.5))
 		git = minf(uz, git + hiz * dt)
 		var z := z0 + git
 		var h0 := _deck_y(z - 1.0)
@@ -2183,7 +2220,7 @@ func _top_atesle() -> void:
 		_don(cannon.global_position + Vector3(0, 1.0, 0), 0.5)
 		var yer := cannon.to_global(Vector3(1.25, 0, -0.75))
 		await Stage.walk_on_ground(ates, yer, func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y, 1.8, falya)
-		ates.give_tool("handspike", {"aim": falya, "aim_world": true})
+		_fitil_cubugu(ates.give_tool("handspike", {"aim": falya, "aim_world": true}))
 		await get_tree().create_timer(0.35, false).timeout
 		Audio.sfx("fuse_burn", -8.0)
 		for k in 4:
@@ -2225,6 +2262,22 @@ func _top_atesle() -> void:
 	await get_tree().create_timer(2.6, false).timeout
 	create_tween().tween_property(player.camera, "fov", fov0, 0.6).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(0.35, false).timeout
+
+
+## Fitil çubuğu: manivelanın kalın gövdesi inceltilir (kılıç gibi okunuyordu), ucunda için için yanan fitil durur
+func _fitil_cubugu(t: Node3D) -> void:
+	if t == null:
+		return
+	for c in t.get_children():
+		if c is Node3D:
+			var n := c as Node3D
+			n.transform = Transform3D(Basis.from_scale(Vector3(0.45, 0.45, 1.0)), Vector3.ZERO) * n.transform
+	var uc := Vector3(0, 0, float(t.get_meta("len", 1.18)))
+	for q: Array in [[0.034, Color("4a3a2a"), Vector3(1, 1, 2.6), -0.05, 0.0], [0.03, Color("ff7a2a"), Vector3.ONE, 0.03, 2.6]]:
+		var f := Props.ball(t, float(q[0]), uc + Vector3(0, 0, float(q[3])), q[1], q[2], 8)
+		if float(q[4]) > 0.0:
+			f.material_override = Props.mat(q[1], float(q[4]), false, "", false)
+		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Usta konuşmaya oyuncunun yanına gelir; oyuncu yürürse ardından gider
@@ -2429,7 +2482,7 @@ func _draw_gauge() -> void:
 	_gauge.draw_rect(Rect2(r.position + Vector2(r.size.x * (_bant() - _win()), 0), Vector2(r.size.x * _win() * 2.0, r.size.y)), Color("5fcf6a"))
 	var x := r.position.x + r.size.x * _g
 	_gauge.draw_rect(Rect2(Vector2(x - 3, r.position.y - 6), Vector2(6, r.size.y + 12)), Color("fff3d6"))
-	_gauge.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, -12), tr("UI_CH18_ROPE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("f2e6c9"))
+	preload("res://scripts/ui/gosterge.gd").yazi_zemin(_gauge, ThemeDB.fallback_font, r.position + Vector2(0, -16), tr("UI_CH18_ROPE"), 17, Color("f2e6c9"), r.size.x)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2492,9 +2545,9 @@ func _auto() -> void:
 		while i == 4 and not cekildi:      # gerçek hızda (--pace): gülle düşer, çift sürüklenir, halatla çekilir
 			await get_tree().process_frame
 		for k in 2:
-			while not Stage.fast() and (step != "lash" or not _yuzuyor() or _g >= 0.0):
+			while not Stage.fast() and (step != "lash" or not _yuzuyor()):
 				await get_tree().process_frame
-			if not Stage.fast():
+			if not Stage.fast() and _g < 0.0:      # ikinci bağ kendiliğinden başlar
 				player.global_position = Vector3(0.0, DECK_Y + 0.05, _bas_z(built) - 0.7)
 				player.face(_lash_point.global_position + Vector3(0, 0.3, 0))
 				await get_tree().create_timer(0.7, false).timeout
