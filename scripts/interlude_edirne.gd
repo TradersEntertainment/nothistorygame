@@ -31,6 +31,8 @@ extends Node
 ##   edirne_legend    hizir, flat (yer), brutus, book, legend   (--bag=phone,book,selfie,cube)
 ##   edirne_none      time, dunno, veni, silent, none
 
+const KebapSisi := preload("res://scripts/level/kebap_sisi.gd")
+const Kovalayan := preload("res://scripts/npc/kovalayan.gd")
 const ORIGIN := Vector3(3000.0, 0.0, 0.0)
 const PICKS := {
 	"": {"who": "hizir", "answer": "dunno", "caesar": "veni", "future": "told", "vlad": "kebab"},
@@ -1514,27 +1516,9 @@ func _kebab() -> void:
 	grill.position = EdirnePalace.BRAZIER + Vector3(0, 0.64, 0)
 	for k in 5:
 		Props.cyl(grill, 0.006, 0.7, Vector3(0, 0, -0.24 + k * 0.12), Color("3a3634"), Vector3(0, 0, 90), 4)
-	var meat := Props.mat(Color("b4363a")).duplicate() as StandardMaterial3D
-	var onion := Props.mat(Color("f0e6d0")).duplicate() as StandardMaterial3D
 	var skewers: Array[Node3D] = []
-	var pisen: Array[ShaderMaterial] = []
 	for k in 4:
-		var sk := Node3D.new()
-		grill.add_child(sk)
-		sk.position = Vector3(-0.15 + k * 0.1, 0.035, 0)
-		Props.cyl(sk, 0.007, 0.8, Vector3.ZERO, Color("c8a878"), Vector3(90, 0, 0), 5)
-		for j in 5:
-			var piece := Props.box(sk, Vector3(0.045, 0.045, 0.05), Vector3(0, 0, -0.2 + j * 0.1), Color("b4363a"), Vector3(0, 0, j * 17.0))
-			piece.material_override = meat if j % 2 == 0 else onion
-		var sm := EsyaModel.k38_el(sk, "et_sisi", Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO))      # G38
-		if sm != null:
-			_sis_malz(sm, pisen)
-			# Şiş, Vlad'ın yonttuğu sopanın kendisi (halka saplı demir şişti)
-			var cop := Node3D.new()
-			sk.add_child(cop)
-			var tahta := Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.4, 1.1, 0.4)), Vector3(0, 0, 0.05))
-			if EsyaModel.k38_el(cop, "kazik", tahta) == null:
-				Props.cyl(cop, 0.007, 0.8, Vector3.ZERO, Color("c8a878"), Vector3(90, 0, 0), 5)
+		var sk := KebapSisi.kur(grill, Vector3(-0.15 + k * 0.1, 0.035, 0))      # çubuk, Vlad'ın yonttuğu sopa
 		sk.visible = false
 		skewers.append(sk)
 	for sk in skewers:
@@ -1546,7 +1530,7 @@ func _kebab() -> void:
 	var smoke := Vfx.steam(palace, EdirnePalace.BRAZIER + Vector3(0, 0.75, 0))
 	smoke.scale_amount_min = 0.3
 	smoke.scale_amount_max = 0.7
-	await _cook(skewers, meat, onion, smoke, pisen)
+	await _cook(skewers, smoke)
 	# Vlad bir şiş alır: koklar, ısırır
 	var mine := skewers[1]
 	var held := mine.duplicate() as Node3D
@@ -1577,63 +1561,11 @@ func _kebab() -> void:
 	smoke.emitting = false
 
 
-## Hazır şiş modeli 1444'e uydurulur: halka sap ve demir çubuk çizilmez (yerine tahta sopa gelir), yeşil biber halkaları soğana
-## döner (biber Amerika'dan geldi; konuşmada da et ve soğan geçiyor). renk: pişme çarpanı
-const SIS_SH := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D doku : source_color, filter_linear_mipmap;
-uniform vec4 renk : source_color = vec4(1.0);
-varying float boyu;
-void vertex() {
-	boyu = VERTEX.y;
-}
-void fragment() {
-	if (boyu < -0.168 || boyu > 0.119) {
-		discard;
-	}
-	vec3 c = texture(doku, UV).rgb;
-	float yesil = smoothstep(0.98, 1.12, c.g / max(c.r, 0.001));
-	float isik = dot(c, vec3(0.3, 0.59, 0.11));
-	c = mix(c, vec3(0.80, 0.69, 0.50) * (0.62 + 2.6 * isik), yesil);
-	ALBEDO = c * renk.rgb;
-	ROUGHNESS = 0.8;
-	SPECULAR = 0.3;
-}
-"""
-
-
-## Modelli şişlerin ortak malzemesi: pişerken birlikte kızarır (dokunun üstüne renk çarpanı)
-func _sis_malz(kok: Node3D, liste: Array[ShaderMaterial]) -> void:
-	var j := 0
-	for mi: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			if liste.size() <= j:
-				var m := ShaderMaterial.new()
-				m.shader = Shader.new()
-				m.shader.code = SIS_SH
-				var eski := mi.get_active_material(i) as BaseMaterial3D
-				if eski:
-					m.set_shader_parameter("doku", eski.albedo_texture)
-				liste.append(m)
-			mi.set_surface_override_material(i, liste[j])
-			j += 1
-
-
-## Yanık payı: etin o anki rengi beklenen pişme renginden koyuysa oranı (1 = beklenen)
-static func meat_oran(simdi: Color, beklenen: Color) -> Color:
-	var k := clampf(simdi.get_luminance() / maxf(beklenen.get_luminance(), 0.001), 0.5, 1.0)
-	return Color(k, k, k)
-
-
 ## Şişleri çevir (E basılı): basılı tutuldukça şişler kendi ekseninde döner, et kızarır (çiğ kırmızıdan kahveye),
 ## duman koyulaşır, cızırdar; Tolga'nın eli her çevirişte uzanır. Bırakınca durur; uzun süre çevrilmezse bir yüz
 ## kararır, alev parlar ve Vlad uyarır. Otomatik testte kendiliğinden çevrilir.
-func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMaterial3D, smoke: CPUParticles3D,
-		pisen: Array[ShaderMaterial] = []) -> void:
-	var raw := Color("b4363a")
-	var done := Color("5e3418")
-	onion.albedo_color = Color("f0e6d0")
+func _cook(skewers: Array[Node3D], smoke: CPUParticles3D) -> void:
+	var yanik := 1.0
 	var seconds := 2.6
 	hud.set_qte(tr("UI_QTE17E_TURN"))
 	var h := 0.0
@@ -1663,7 +1595,7 @@ func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMate
 			if idle > 4.0 and not warned:
 				# Çevrilmeyen yüz kararır, alev parlar
 				warned = true
-				meat.albedo_color = meat.albedo_color.darkened(0.35)
+				yanik = 0.65
 				Vfx.sparks(palace, EdirnePalace.BRAZIER + Vector3(0, 0.7, 0), 0.6)
 				Audio.sfx("fire_crackle", -4.0, 0.8)
 				hud.bark("SPK_VLAD", "D17E_V_BURN", 2.5)
@@ -1671,15 +1603,12 @@ func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMate
 		if _shot.is_valid() and snaps.size() > 0 and p >= snaps[0]:
 			await _snap("24_grill_%02d" % int(snaps.pop_front() * 100.0), 0.05)
 		if not warned or turning:
-			meat.albedo_color = meat.albedo_color.lerp(raw.lerp(done, p), clampf(dt * 6.0, 0.0, 1.0))
-			onion.albedo_color = Color("f0e6d0").lerp(Color("c8904a"), p)
-		for m in pisen:
-			m.set_shader_parameter("renk", Color(1.0, 0.66, 0.62).lerp(Color(0.86, 0.78, 0.7), p) * meat_oran(meat.albedo_color, raw.lerp(done, p)))
+			yanik = lerpf(yanik, 1.0, clampf(dt * 6.0, 0.0, 1.0))
+		KebapSisi.pisir(skewers, p, yanik)
 		smoke.scale_amount_min = lerpf(0.3, 1.0, p)
 		smoke.scale_amount_max = lerpf(0.7, 2.0, p)
 		hud.set_red_progress(p, tr("UI_BAR17E_COOK"))
-	meat.albedo_color = done
-	onion.albedo_color = Color("c8904a")
+	KebapSisi.pisir(skewers, 1.0)
 	hud.set_red_progress(0.0)
 	hud.set_qte("")
 	Audio.sfx("ui_confirm", -12.0, 1.3)
@@ -1904,7 +1833,7 @@ func _escape() -> void:
 	# Havuza koş: muhafızlar peşinde. Yakalanan da havuza atılır (yenilgi yok)
 	Audio.music("chase")
 	var pool_at := _p(EdirnePalace.POOL)
-	var caught := false
+	var caught := [false]
 	var suda := [false]
 	if GameState.autotest and not GameState.pace:
 		await hud.say("SPK_TOLGA", "D17E_T_SPY")
@@ -1921,9 +1850,8 @@ func _escape() -> void:
 			if not suda[0]:
 				hud.set_objective(tr("UI_OBJ17E_POOL"), pool_at + Vector3(0, 0.8, 0))]])
 		var bot: Array = [Vector3(-10.0, 0, -4.0), Vector3(-5.0, 0, -3.6), Vector3(-3.0, 0, -2.0)]
-		var atil := [0.0, 0.0]      # hamle süresi
-		var sendele := [0.0, 0.5]      # hamleyi kaçıran soluklanır; ikincisi yarım saniye sonra fırlar
-		var yon := [Vector3.ZERO, Vector3.ZERO]
+		var kov := Kovalayan.kur(self, guards, {"kes": pool_at})
+		kov.connect("yakaladi", func(_kim: Node3D) -> void: caught[0] = true)
 		var t := 0.0
 		while t < 40.0:
 			await get_tree().process_frame
@@ -1936,43 +1864,15 @@ func _escape() -> void:
 				break
 			if GameState.autotest and not bot.is_empty() and not _bot_adim(_p(bot[0]), 0.4, 4.6):
 				bot.pop_front()
-			# Biri peşinden koşar, öteki havuzla arasına girmeye çalışır; yaklaşınca atılırlar, yana kaçan kurtulur
-			var near := 99.0
-			for i in guards.size():
-				var g := guards[i]
-				var to := (player.global_position - g.global_position) * Vector3(1, 0, 1)
-				var uzak := to.length()
-				near = minf(near, uzak)
-				if atil[i] > 0.0:
-					atil[i] -= dt
-					g.global_position += (yon[i] as Vector3) * 6.0 * dt
-					if atil[i] <= 0.0:
-						sendele[i] = 0.9
-					continue
-				if sendele[i] > 0.0:
-					sendele[i] -= dt
-					continue
-				if uzak < 1.9:
-					atil[i] = 0.3
-					yon[i] = to.normalized()
-					Audio.sfx_at("cloth", g, -4.0, 0.8)
-					continue
-				var on := ((pool_at - player.global_position) * Vector3(1, 0, 1)).normalized() * minf(3.0, uzak * 0.6) if i == 1 else Vector3.ZERO
-				var git := to + on
-				g.global_position += git.normalized() * minf(git.length(), (3.9 if i == 0 else 4.2) * dt)
-				g.face_toward(g.global_position + git)
-			var ara := (guards[1].global_position - guards[0].global_position) * Vector3(1, 0, 1)
-			if ara.length() < 0.9 and ara.length() > 0.01:      # iç içe koşmazlar
-				guards[1].global_position += ara.normalized() * minf(0.9 - ara.length(), 2.0 * dt)
-			hud.set_chase(tr("UI_CHASE17E"), clampf(1.0 - near / 8.0, 0.0, 1.0))
-			if near < 0.85:
-				caught = true
+			hud.set_chase(tr("UI_CHASE17E"), float(kov.get("yakinlik")))
+			if caught[0]:
 				break
+		kov.call("dur")
 		suda[0] = true
 		hud.set_objective("")
 		hud.set_chase("", 0.0)
 		player.frozen = true
-		if caught or t >= 40.0:
+		if caught[0] or t >= 40.0:
 			# İki muhafız Tolga'yı kollarından tutar, sallar, havuza fırlatır
 			var here := player.global_position
 			var kos := 0.1
