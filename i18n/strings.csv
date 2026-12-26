@@ -10737,3 +10737,32 @@ UI_PROMPT42_ERKEN_PAD,"Erken: tırmanan ortaya gelsin. X'i bırak, sonra yeniden
 UI_CH9_WAIT_GATE3,Kapıda kal: huzur için sıra iste,Stay at the gate: ask for a turn before the Sultan
 UI_OBJ4A_DISHES,Kadri'nin bulaşığını yıka,Wash Kadri's dishes
 UI_HINT4A_WASH,A / D: sahanı ov,A / D: scrub the pan
+UI_OBJ9_LISTEN,Teklifi dinle: %s,Hear the offer: %s
+UI_OBJ6A_TEPSI,"Tepsiyi dökmeden otağa taşı: koşma, hızlı dönme · tas %d/%d","Carry the tray to the pavilion without spilling: don't run, don't spin · bowls %d/%d"
+UI_OBJ6A_TEPSI_BOS,Tepsi boşaldı: Kadri'ye dön,The tray is empty: go back to Kadri
+UI_OBJ6A_TEPSI_VER,Tepsiyi çavuşa ver,Give the tray to the sergeant
+UI_PROMPT6_TEPSI_VER,[E] Tepsiyi ver,[E] Hand over the tray
+UI_PROMPT6_TAS_AL,[E] Tasları yeniden diz,[E] Set the bowls again
+UI_OBJ6A_EGIL,Lütfi eğilince sen de eğil,"When Lütfi bows, bow with him"
+UI_PROMPT6_EGIL,[E] Eğil,[E] Bow
+UI_OBJ6A_YARIN,Çavuş geri çevirdi: Sultan yarın kabul ediyor,The sergeant turns you back: the Sultan receives tomorrow
+UI_OBJ6A_BARUT_AL,Urban'ın çırağısın: barut torbasını al · %d/%d,You are Urban's apprentice: pick up a powder bag · %d/%d
+UI_OBJ6A_BARUT_KOY,Barutu topun ağzına sür · %d/%d,Load the powder into the muzzle · %d/%d
+UI_PROMPT6_BARUT_AL,[E] Barut torbasını al,[E] Pick up the powder bag
+UI_PROMPT6_BARUT_KOY,[E] Topun ağzına sür,[E] Push it into the muzzle
+UI_OBJ6A_PAMUK,Urban'dan kulak pamuğunu al,Get cotton for your ears from Urban
+UI_PROMPT6_PAMUK,[E] Pamuğu al,[E] Take the cotton
+UI_OBJ6A_KECI,Keçiyi yularından tut: tüccara götür,Hold the goat's rope: lead it to the merchant
+UI_PROMPT6_MESGUL,%s işine döndü · az sonra yeniden dene,%s is back at work · try again in a moment
+UI_OBJ0_TAKE,Ok demetlerini al,Pick up the arrow bundles
+UI_OBJ0_ARROWS_K,Okçulara ok götür · %d/2,Bring arrows to the archers · %d/2
+UI_PROMPT0_TAKE,[E] Ok demetlerini al,[E] Pick up the arrow bundles
+UI_PROMPT17_CEK,[E] basılı tut: çek,[E] Hold: haul him in
+UI_PROMPT17_HALAT,[E] Halat at,[E] Throw the rope
+UI_CH17_CEK,Çekiyor…,Hauling…
+UI_OBJ17_COCO,Coco'ya yetiş! İbre yeşile gelince Space,Catch up with Coco! Press Space when the needle is in the green
+UI_DRILL_KICK_TRY,Kalkana saklandı: kılıçla geçmeyi dene (sol tık),He hides behind the shield: try your sword (left click)
+UI_OBJ12B_SUN2,Mazgal aralığından batan güneşe bak,Look at the setting sun through a gap in the wall
+UI_OBJ12B_TORCH1,"Hava kararıyor, gösterilen meşaleyi yak",It is getting dark: light the torch he points at
+UI_OBJ12B_TORCH2,Surun son meşalelerini yak · %d kaldı,Light the last torches on the wall · %d left
+UI_OBJ12B_LOOK,Mazgal aralığından ordugâha bak,Look at the camp through a gap in the wall
