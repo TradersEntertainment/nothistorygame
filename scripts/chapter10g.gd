@@ -390,7 +390,7 @@ func _kadeh_ver(p: Person) -> void:
 	player.free_hold = Vector3.INF
 
 
-## Kayıkçı bahşişi istemez: küreği bırakmış, rıhtıma dönük oturur, başını iki yana sallar (Tolga ensesine konuşuyordu)
+## Kayıkçı bahşişi istemez: küreği bırakmış, kayıkta rıhtıma dönük durur, başını iki yana sallar (Tolga ensesine konuşuyordu)
 var _kayikci: Person
 
 func _kayikci_hazirla() -> void:
@@ -408,7 +408,7 @@ func _kayikci_hazirla() -> void:
 			g.queue_free()
 	for k in kurek:
 		OarGrip.rest(k, Galata.WATER_Y)
-	_kayikci.set_activity("sit")
+	_kayikci.set_activity("")      # ayakta: oturunca rıhtım kenarı başından aşağısını örtüyordu
 	var d := Galata.SPAWN - (kayik.position + _kayikci.position)
 	_kayikci.rotation.y = atan2(d.x, d.z)
 	_kayikci.look_target = player
