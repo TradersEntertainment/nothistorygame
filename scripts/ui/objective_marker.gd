@@ -182,7 +182,8 @@ func _item(cam: Camera3D, p: Variant, col: Color, label: String) -> Dictionary:
 	var a := clampf((flat - hide_near) / 2.0, 0.15, 1.0)
 	if not arrow:
 		a *= lerpf(0.45, 1.0, clampf((sp.distance_to(center) - 24.0) / 90.0, 0.0, 1.0))
-	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "label": label, "ana": col == GOLD}
+	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "label": label, "ana": col == GOLD,
+		"gok": pos.y - cam.global_position.y > maxf(20.0, flat * 0.466)}      # gökteki hedef (ay, kuyruklu yıldız): 25 dereceden yukarıda
 
 
 ## Kenarda (ya da ekranda) üst üste binen işaretler (yazılarıyla birlikte) kayar: her renk ayrı okunsun. Ekranda ve
@@ -240,7 +241,11 @@ func _draw_item(it: Dictionary) -> void:
 		draw_colored_polygon(dia, c)
 	var dist: float = it["dist"]
 	var txt := "%d m" % int(round(dist))
-	if it["label"] != "":
+	if it.get("gok", false):      # aya yürünmez: uzaklık ve "görev geride" yazmaz, yalnız işaret (ve varsa adı)
+		txt = it["label"]
+		if txt == "":
+			return
+	elif it["label"] != "":
 		txt = "%s · %s" % [it["label"], txt]
 	# Her yer yürünür: görevden çok uzaklaşan oyuncuya yön hatırlatması (ceza yok)
 	elif dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
