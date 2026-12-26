@@ -4734,5 +4734,31 @@
    "sag": true,
    "sol": true
   }
+ },
+ "buro_kose": {
+  "dosya": "res://assets/models/g/kadro/buro_kose.glb",
+  "rol": "modern",
+  "tarif": "The sulking man in the Bureau's thinking corner: plain crumpled grey-brown civilian suit, white shirt, dark tie, dark side-parted hair, small square moustache",
+  "ucgen": 14170,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 3124576,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 287,
+   "sol_kose": 306,
+   "sag": true,
+   "sol": true
+  }
  }
 }

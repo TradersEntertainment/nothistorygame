@@ -636,40 +636,6 @@ func _kod_degisti(sid: int) -> void:
 			_bitti.erase(id)
 
 
-## BELLEK44: canlı hiçbir malzemenin kullanmadığı ışıklı eşler bırakılır (her biri sürücüde birkaç MB tutuyor, bölümler üst
-## üste oynandıkça birikiyordu). bellek.gd bölüm değişirken çağırır: biten bölümün ve ayakta kalan şehrin kullandıkları kalır.
-func supur() -> int:
-	var kodlar := {}
-	var ozgun := {}
-	for id: int in _bitti.keys():
-		if not is_instance_id_valid(id):
-			_bitti.erase(id)
-		elif _bitti[id] is String:
-			kodlar[_bitti[id]] = true
-		else:
-			ozgun[_bitti[id]] = true
-	for id: int in _ao_ok.keys():
-		if not is_instance_id_valid(id):
-			_ao_ok.erase(id)
-	var n := 0
-	for k: String in _kod.keys():
-		if not kodlar.has(k):
-			_kod.erase(k)
-			n += 1
-	var canli := {}
-	for sid: int in _yamali.keys():
-		if not ozgun.has(sid):
-			_yamali.erase(sid)
-		elif _yamali[sid] != null:
-			canli[(_yamali[sid] as Shader).get_instance_id()] = true
-	for d: Dictionary in [_es, _cikan]:
-		for k: int in d.keys():
-			if d[k] != null and not canli.has((d[k] as Shader).get_instance_id()):
-				d.erase(k)
-				n += int(is_same(d, _cikan))
-	return n
-
-
 ## Verilen spatial gölgelendirici koduna ortak ışığı ekler. "" → dokunulmaz (ışıksız, kendi light()'ı var, zaten is_l'li…)
 static func yama(c: String) -> String:
 	if not c.contains("shader_type spatial") or RegEx.create_from_string("\\bis_l\\b").search(c) != null or c.contains("void light") or not c.contains("void fragment"):

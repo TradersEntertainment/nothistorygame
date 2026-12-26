@@ -58,11 +58,12 @@ const SPK_AD := {
 	# 6 ordugâh pazarının tüccarı (keçi, yüzük, mektup işleri; kaftanı o verir): ordu pazarcısı modeli (sahne bütün
 	# eski bebeğe dönüyordu: ya hep ya hiç)
 	"SPK_MERCHANT": "ordu_pazarci",
+	# Büro'nun düşünme köşesi: sade sivil takımlı yetişkin (sahibi 26 Aralık: eski bebek kalmasın, sembol olmasın)
+	"SPK_HITLER": "buro_kose",
 }
 ## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
 ## "model iste" listesinde; "bilerek": hiç olmayacak.
 const SPK_NEDEN := {
-	"SPK_HITLER": "bilerek",
 }
 ## Adı olan ama kendi modeli olmayan yan kişiler: giysisi bir genel tipe birebir uyuyorsa o tip (karelerle seçildi).
 ## Uymayanlar SPK_NEDEN'de "iste" (Latin kaptanlar, kalpaklılar, Büro memurları, 1977 esnafı).

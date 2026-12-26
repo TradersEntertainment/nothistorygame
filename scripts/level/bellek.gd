@@ -26,7 +26,9 @@ const LISTE := {
 	"res://scripts/level/ayasofya_model.gd": ["_mal"],
 	"res://scripts/level/mekan_doku.gd": ["_mat", "_tas_mat"],
 	"res://scripts/world/world1453.gd": ["_srgb_mat"],
-	"res://scripts/world/ist/gorsel_dil.gd": ["_cache", "_shaders", "_enj"],
+	# _shaders ve _enj (gölgelendirici) SİLİNMEZ: ölçüldü (sonuc/bellek44.md), silinen gölgelendiricinin yeri geri gelmiyor, yalnız
+	# yeniden derleme takılması getiriyor. isik.gd'nin ışıklı eşleri de aynı nedenle durur.
+	"res://scripts/world/ist/gorsel_dil.gd": ["_cache"],
 	"res://scripts/world/ist/ev_model.gd": ["_ag", "_mat_ton", "_uzak"],
 	"res://scripts/world/ist/evler.gd": ["_mesh_cache", "_ob_mat"],
 	"res://scripts/world/ist/bizans_ic_kit.gd": ["_mal"],
@@ -73,9 +75,6 @@ static func supur() -> Array:
 		n += bu
 		if bu == 0:
 			break
-	var isik: Node = load("res://scripts/level/isik.gd").ornek
-	if isik != null:
-		n += isik.supur()
 	return [n, (Time.get_ticks_usec() - t0) / 1000]
 
 
