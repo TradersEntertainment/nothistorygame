@@ -113,6 +113,7 @@ var _carriers: Array = []        # [Soldier, demet, hedef] — yan bölük demet
 var _pushers: Array = []         # mantoyu iten iki asker
 const SIRIK_Y := 1.0             # mantonun itme sırığı
 const SIRIK_Z := 0.15
+var _fire_bekler := false        # ateş gelmek üzere: süren satır ve açık kart bitsin
 var _fire_t := -1.0              # Rum ateşi: hendekte yanan demetler (toprak dökülmezse)
 var _fire_node: Node3D
 var _fire_at := Vector3.ZERO
@@ -136,6 +137,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	sozler = SozSirasi.kur(hud)
+	sozler.dur = func() -> bool: return phase == "ditch" and (_fire_bekler or _fire_t >= 0.0)
 	hud.chase_music = "tension"
 	player = Player.new()
 	add_child(player)
@@ -646,7 +648,7 @@ func _ditch() -> void:
 	var t := 0.0
 	var limit := DITCH_TIME
 	var late := GameState.autotest_variant == "late"
-	while (bundles < BUNDLES or _fire_t >= 0.0) and t < limit:
+	while (bundles < BUNDLES or _fire_t >= 0.0 or _fire_bekler) and t < limit:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -661,6 +663,8 @@ func _ditch() -> void:
 	_drop_carry()
 	if _fire_t >= 0.0:
 		_greek_fire_end(true)
+	_fire_bekler = false
+	hud.kart_beklesin = false
 	_vwarn = -1.0
 	hud.set_qte("")
 	hud.set_chase("", 0.0)
@@ -671,6 +675,8 @@ func _ditch() -> void:
 
 ## Bot: demet al → kıyıya at; iki demette bir toprak. Yaylım uyarısında en yakın mantonun arkasına geçer.
 func _bot_ditch(late: bool) -> void:
+	if _fire_bekler:
+		return
 	if _vwarn >= 0.0:
 		var c: Vector3 = COVERS[0]
 		player.global_position = c + Vector3(0, 0.05, 1.4)
@@ -872,7 +878,7 @@ func _komsu_demet() -> void:
 	# Rum ateşi bu demetle birlikte geldiyse bölük onun sönmesini bekler (yoksa hendek dolmuş sayılıp ateş yanar hâlde kalıyordu)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	while _fire_t >= 0.0:
+	while _fire_t >= 0.0 or _fire_bekler:
 		if phase != "ditch":
 			return
 		await get_tree().process_frame
@@ -1093,7 +1099,7 @@ func _process(delta: float) -> void:
 				Stage.grip_hold(ps, mantlet, [Vector3(px - 0.22, SIRIK_Y, SIRIK_Z), Vector3(px + 0.22, SIRIK_Y, SIRIK_Z)], -1.0, 0.42, {"r": 0.05, "it": true})
 	if phase != "ditch" or player.frozen:
 		return
-	if not sozler.bos() and _vwarn < 0.0:
+	if (_fire_bekler or not sozler.bos()) and _vwarn < 0.0:
 		_volley = maxf(_volley, 8.0)      # açılış sözleri sürerken yaylım başlamaz (uyarı söze takılıp kayboluyordu)
 	if _fire_t >= 0.0:
 		_fire_t += delta
@@ -1170,8 +1176,23 @@ func _update_carriers(delta: float) -> void:
 ## Rum ateşi: surdan atılan çömlek hendekteki demetleri tutuşturur; GREEK_TIME içinde üstüne toprak dökülmezse
 ## son iki demet yanar (hendek geri boşalır)
 func _greek_fire() -> void:
-	if _fire_t >= 0.0:
+	if _fire_t >= 0.0 or _fire_bekler:
 		return
+	# Süren satır ve açık defter kartı bitsin, sonra uyarı gelir; kalan sözler ve yeni kart yangın sönünce (üçü üst üste biniyordu)
+	_fire_bekler = true
+	hud.kart_beklesin = true
+	var t := 0.0
+	while t < 12.0 and phase == "ditch" and _fire_bekler and (hud.line_open or _vwarn >= 0.0 or is_instance_valid(hud._lore_panel)):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	if phase != "ditch" or not _fire_bekler:
+		_fire_bekler = false
+		hud.kart_beklesin = false
+		return
+	_fire_bekler = false
 	_fire_t = 0.0
 	_fire_at = _hendek_p(clampf(player.global_position.x, -10.0, 10.0), 31.0, 0.5)
 	# Çömlek surdan yay çizerek gelir
@@ -1208,6 +1229,7 @@ func _greek_fire() -> void:
 
 func _greek_fire_end(out: bool) -> void:
 	_fire_t = -1.0
+	hud.kart_beklesin = false
 	hud.set_qte("")
 	if is_instance_valid(_fire_node):
 		if out:
@@ -1261,6 +1283,13 @@ func _ladders() -> void:
 	var t := 0.0
 	var bos := 0.0                 # oyuncu çekiç vurmadan geçen süre: usta seslenir, sonra basamağı kendisi çakar
 	var bos_n := 0
+	var olcer := BalanceMeter.new()      # oyunun öbür ibreli göstergeleri gibi (yazıyla çiziliyordu)
+	olcer.vurus = true
+	olcer.win = 0.28
+	olcer.label_text = tr("UI_QTE32O_RUNG")
+	olcer.visible = false
+	hud.add_child(olcer)
+	olcer.place_bottom()
 	while rungs < RUNGS:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -1290,14 +1319,14 @@ func _ladders() -> void:
 		var good := absf(v - 0.5) < 0.14
 		_rung_iyi = good and near
 		if near:
-			hud.set_qte(tr("UI_QTE32O_RUNG") + "  " + _meter(v))
-		else:
-			hud.set_qte("")
+			olcer.value = (v - 0.5) * 2.0
+		olcer.visible = near
 		if GameState.autotest and not _yuru_on():
 			_rung_press = good and fmod(t, 0.9) < dt * 3.0
 		if _rung_press and near:
 			_rung_press = false
 			_swing_hammer()
+			olcer.vur(good)
 			if good:
 				_basamak_koy()
 				Audio.sfx("pick_tap", -4.0, 1.0)
@@ -1309,7 +1338,7 @@ func _ladders() -> void:
 				hud.bark("SPK_USTA", "D32O_U_RUNG_BAD", 3.0)
 			_update_objective()
 		_rung_press = false
-	hud.set_qte("")
+	olcer.queue_free()
 	if is_instance_valid(_hammer):
 		_hammer.queue_free()
 	player.free_hold = Vector3.INF
@@ -1422,20 +1451,6 @@ func _swing_hammer() -> void:
 	tw.tween_property(_hammer, "rotation:x", deg_to_rad(15.0), 0.07)
 	tw.tween_property(_hammer, "rotation:x", 0.0, 0.18)
 	player.shake(0.15)
-
-
-func _meter(v: float) -> String:
-	var n := 13
-	var at := int(round(v * (n - 1)))
-	var s := "["
-	for i in n:
-		if i == at:
-			s += "●"
-		elif i >= 5 and i <= 7:
-			s += "▮"
-		else:
-			s += "·"
-	return s + "]"
 
 
 # ---------------------------------------------------------------- 3. son gülleler

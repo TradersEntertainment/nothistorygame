@@ -84,6 +84,7 @@ func begin(p: Player, h: Hud) -> void:
 func end() -> void:
 	active = false
 	state = "idle"
+	_olcer_kaldir()
 	if is_instance_valid(player):
 		player.combat = false
 		if is_instance_valid(player.camera):
@@ -295,7 +296,10 @@ func _process(delta: float) -> void:
 	match state:
 		"ram":
 			ram_phase = fmod(ram_phase + delta * 0.9, 1.0)
-			hud.set_qte(GameState.tr_pad("UI_HGUN_RAM") + "  " + _gauge() + "  %d/%d" % [ram_good, RAM_NEED])
+			_olcer_goster()
+		_:
+			if is_instance_valid(_olcer) and _olcer._isik <= 0.0:      # son vuruşun halkası sönünce kalkar
+				_olcer_kaldir()
 	if kilit:
 		return
 	if GameState.autotest:
@@ -316,15 +320,26 @@ func _process(delta: float) -> void:
 			_hint()
 
 
-## Harbi ritmi göstergesi: işaret ortadaki bölmedeyken bas
-func _gauge() -> String:
-	var n := 13
-	var k := clampi(int(ram_phase * n), 0, n - 1)
-	var s := ""
-	for i in n:
-		var mid := i >= 5 and i <= 7
-		s += ("●" if i == k else ("▮" if mid else "·"))
-	return "[" + s + "]"
+## Harbi ritmi göstergesi: ibre yeşildeyken bas (oyunun öbür ibreli göstergeleriyle aynı çubuk; eskiden yazıyla çiziliyordu)
+var _olcer: BalanceMeter
+
+func _olcer_goster() -> void:
+	if not is_instance_valid(_olcer):
+		_olcer = BalanceMeter.new()
+		_olcer.vurus = true
+		_olcer.win = 0.24
+		hud.add_child(_olcer)
+		_olcer.place_bottom()
+		tree_exiting.connect(_olcer.queue_free)
+		hud.set_qte("")
+	_olcer.label_text = GameState.tr_pad("UI_HGUN_RAM") + "  %d/%d" % [ram_good, RAM_NEED]
+	_olcer.value = (ram_phase - 0.5) * 2.0
+
+
+func _olcer_kaldir() -> void:
+	if is_instance_valid(_olcer):
+		_olcer.queue_free()
+	_olcer = null
 
 
 func _hint() -> void:
@@ -362,6 +377,8 @@ func _reload() -> void:
 func _ram_stroke() -> void:
 	var good := ram_phase > 0.38 and ram_phase < 0.62
 	Audio.sfx("pick_tap", -8.0 if good else -12.0, 1.1 if good else 0.7)
+	if is_instance_valid(_olcer):
+		_olcer.vur(good)
 	if good:
 		ram_good += 1
 	ram_phase = 0.0                           # harbi geri çekilir; yanlış anda vuruş sayılmaz

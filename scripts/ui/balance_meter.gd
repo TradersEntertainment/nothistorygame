@@ -14,6 +14,18 @@ var show_keys := false
 var win := 0.0
 ## Rüzgârın yönü ve gücü (-1..1): çubuğun altında o yöne akan oklar (24). 0: çizilmez
 var ruzgar := 0.0
+## Gidip gelen ibre (vuruş anı: 32o çivi, tüfeğin harbisi): kenarda düşme uyarısı yok, çubuk titremez, uçlar kızarmaz
+var vurus := false
+var _isik := 0.0
+var _isik_iyi := false
+var _isik_v := 0.0
+
+
+## Basıldı: ibrenin yerinde halka parlar (iyi yeşil, kötü kırmızı)
+func vur(iyi: bool) -> void:
+	_isik = 1.0
+	_isik_iyi = iyi
+	_isik_v = clampf(value, -1.0, 1.0)
 
 
 func _init() -> void:
@@ -26,7 +38,8 @@ var _uyari := 0.0          # kenara yaklaşınca nabız
 
 
 func _process(delta: float) -> void:
-	_uyari = move_toward(_uyari, clampf((absf(value) - 0.55) / 0.35, 0.0, 1.0), delta * 4.0)
+	_uyari = 0.0 if vurus else move_toward(_uyari, clampf((absf(value) - 0.55) / 0.35, 0.0, 1.0), delta * 4.0)
+	_isik = maxf(0.0, _isik - delta * 3.0)
 	queue_redraw()
 
 
@@ -43,11 +56,11 @@ func _draw() -> void:
 	for i in n + 1:
 		var f := float(i) / n * 2.0 - 1.0
 		pts.append(Vector2(bar.position.x + bar.size.x * i / n, bar.get_center().y))
-		var k := clampf(absf(f) * 1.3 - 0.2, 0.0, 1.0)
+		var k := 0.0 if vurus else clampf(absf(f) * 1.3 - 0.2, 0.0, 1.0)
 		cols.append(G.YESIL.lerp(G.KIRMIZI, k) if win <= 0.0 else G.ALTIN.darkened(0.35).lerp(G.KIRMIZI, k))
 	draw_polyline_colors(pts, cols, bar.size.y)
 	if win > 0.0:
-		G.bolge(self, bar, 0.5 - win * 0.5, 0.5 + win * 0.5, G.YESIL)
+		G.bolge(self, bar, 0.5 - win * 0.5, 0.5 + win * 0.5, G.YESIL, clampf(1.0 - absf(value) / 0.6, 0.0, 1.0) * 0.7 if vurus else 0.0)
 	draw_line(bar.position + Vector2(4, 4), bar.position + Vector2(bar.size.x - 4, 4), Color(1, 1, 1, 0.16), 3.0)
 	draw_line(Vector2(bar.get_center().x, bar.position.y - 4), Vector2(bar.get_center().x, bar.end.y + 4), Color(1, 1, 1, 0.7), 2.0)
 	if absf(ruzgar) > 0.12:
@@ -59,6 +72,8 @@ func _draw() -> void:
 				Color(0.75, 0.88, 1.0, clampf(absf(ruzgar) * 1.2, 0.25, 0.95)), 3.0, true)
 	var v := clampf(value, -1.0, 1.0)
 	G.ibre(self, bar, bar.position.x + bar.size.x * (v * 0.5 + 0.5), G.KREM.lerp(Color("ff6a4a"), _uyari * (0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.02))), _uyari * 0.6)
+	if _isik > 0.0:
+		G.halka(self, Vector2(bar.position.x + bar.size.x * (_isik_v * 0.5 + 0.5), bar.get_center().y), _isik, G.YESIL.lightened(0.35) if _isik_iyi else Color("ff6a4a"))
 	# Uçlarda tuşlar: A ibreyi sola, D sağa çeker (bütün denge bölümlerinde aynı yön). İbre kaçarken öbür tuş parlar
 	if show_keys:
 		var kl := "◀" if GameState.pad else GameState.key_name("move_left")

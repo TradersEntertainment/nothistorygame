@@ -1382,6 +1382,23 @@ func set_chase(label_text: String, v: float, chase := true, music := true) -> vo
 	_chase_track.queue_redraw()
 
 
+## Göstergede eşik çentiği ve altında kısa adı: oyuncu neye yetişmesi gerektiğini görür (11'dekinin ortak hâli)
+func gosterge_esik(oran: float, yazi: String) -> void:
+	_chase_track.custom_minimum_size.y = 38.0
+	var x := 6.0 + 348.0 * oran
+	var c := ColorRect.new()
+	c.color = Color("f2e6c9")
+	c.position = Vector2(x - 1.0, 2.0)
+	c.size = Vector2(2.0, 16.0)
+	_chase_track.add_child(c)
+	var l := _label(yazi, 14, Color("f2e6c9"))
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(120.0, 18.0)
+	l.position = Vector2(x - 60.0, 18.0)
+	_outline(l, 5)
+	_chase_track.add_child(l)
+
+
 ## Kovalama/sayaç çubuğu HEDEF kutusuyla çakışmasın: kutunun altına iner. Yerleşim yenilenince (_relayout) ve hedef
 ## değişince de çağrılır: eskiden yalnız set_chase'te hesaplanıyor, _relayout 112 px'e geri koyuyordu; 24O'da "Ay geri
 ## gelene kadar" sayacı hedef yazısının içine düşüyordu (görsel denetim)
@@ -1853,12 +1870,16 @@ func _is_gostergesi() -> bool:
 		return (c is BalanceMeter or c is RowMeter or c is MiniGame) and (c as CanvasItem).visible and (c as CanvasItem).modulate.a > 0.05)
 
 
+## Süreli iş sürüyor (32o Rum ateşi): defter kartı iş bitince açılır
+var kart_beklesin := false
+
+
 func lore_page(id: String) -> void:
 	# İş göstergesi (33o: denge çubuğunun A tuşu, hedef sayacı) ya da fotoğraf kartı ekrandayken kart bekler; sayfa zaten defterde
 	_lore_sira += 1
 	var sira := _lore_sira
 	var bek := 0.0
-	while not _fast() and bek < 60.0 and (_is_gostergesi() or is_instance_valid(_foto_kart)):
+	while bek < 60.0 and (kart_beklesin or (not _fast() and (_is_gostergesi() or is_instance_valid(_foto_kart)))):
 		await get_tree().process_frame
 		if not is_inside_tree() or sira != _lore_sira:      # sonraki sayfa geldi: yalnız o gösterilir
 			return
@@ -4107,10 +4128,14 @@ func _choice_style(bg: Color, tuslu := false, kenar := Color(0.79, 0.64, 0.29, 0
 ## Seçenekler açıkken HEDEF kutusu ve Tarih Defteri kartı saklanır (çok satırlı seçim yukarı çıkınca üst üste
 ## biniyordu); seçim bitince geri gelir.
 var _covers_hidden: Array = []
+var secimde_gosterge := false      # kararın kendisi göstergeye bağlıysa (12 merak): gösterge seçim açıkken de görünür
+
 func _choice_covers(hide: bool) -> void:
 	if hide:
 		_covers_hidden.clear()
 		for n in [_objective_box, _lore_panel, _held_label, _chase_box]:      # "Elde" ve gösterge ilk seçenekle çakışıyordu
+			if n == _chase_box and secimde_gosterge:
+				continue
 			if is_instance_valid(n) and n.visible:
 				n.visible = false
 				_covers_hidden.append(n)

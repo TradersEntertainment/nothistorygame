@@ -195,7 +195,14 @@ func _shoot() -> void:
 	if real:
 		player.camera_flash()
 		player.camera_visible(false)
+	# Uzaktaki hedefte kâğıda bütün ekran değil vizörün gördüğü düşer (130 m'deki gedik fotoğrafta nokta kalıyordu)
+	var f0 := player.camera.fov if real else 0.0
+	if real and _dist > 25.0:
+		var oran := lerpf(1.0, 0.56, clampf((_dist - 25.0) / 45.0, 0.0, 1.0))
+		player.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(f0) * 0.5) * oran))
 	var path: String = await hud.snap_photo(who, not real)
+	if real and _player_ok() and _dist > 25.0:
+		player.camera.fov = f0
 	_in = false
 	_far = false
 	queue_redraw()

@@ -11,6 +11,7 @@ extends Node
 var hud: Hud
 var _verilen := 0
 var _biten := 0
+var dur := Callable()      # true döndükçe sıradaki satır bekler (süreli iş sürerken sakin söz gelmez: 32o Rum ateşi); söylenen satır kesilmez
 
 
 static func kur(p_hud: Hud) -> Node:
@@ -29,6 +30,10 @@ func ekle(satirlar: Array, opts := {}) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
+	if dur.is_valid():      # satır satır: iş, zincirin ortasında başlarsa kalanı bekler
+		var g0: Callable = opts.get("gecerli", Callable())
+		var bekci := func() -> bool: return not g0.is_valid() or g0.call()
+		opts = opts.merged({"gecerli": bekci}, true)
 	var o := opts.duplicate()
 	var k = o.get("konusan")
 	if k is Node3D:
@@ -39,6 +44,10 @@ func ekle(satirlar: Array, opts := {}) -> void:
 		var g: Callable = o["gecerli"]
 		o.erase("gecerli")
 		for l: Array in satirlar:
+			while dur.is_valid() and dur.call():
+				await get_tree().process_frame
+				if not is_inside_tree():
+					return
 			if g.call():
 				await hud.soz_akisi([l], o)
 	else:
@@ -67,5 +76,7 @@ func bitsin() -> void:
 ## gecerli: sıra gelince söz hâlâ yerinde mi (altıncı demetten sonra "Bir. Hendek derin…" denmesin)
 func ayak(konusan: String, anahtar: String, sn := 3.5, gecerli := Callable()) -> void:
 	await bitsin()
+	while is_inside_tree() and dur.is_valid() and dur.call():
+		await get_tree().process_frame
 	if is_inside_tree() and (not gecerli.is_valid() or gecerli.call()):
 		hud.bark(konusan, anahtar, sn)

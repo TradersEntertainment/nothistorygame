@@ -613,6 +613,9 @@ func _dusk() -> void:
 		walls.moon.rotation_degrees = Vector3(-9, 15, 0)      # güneş batıda, ordunun ardında batar (güneydoğudan vuruyordu)
 
 
+var _gedik_duman: Array = []
+
+
 func _evening() -> void:
 	phase = "evening"
 	await hud.fade_to(1.0, 0.8)
@@ -625,6 +628,10 @@ func _evening() -> void:
 	player.face(sur.gedik() + Vector3(0, 4.0, 0))
 	urban.global_position = gun.position + Vector3(-5.6, 0, -3.9)
 	Stage.face(urban, sur.gedik())
+	# Son atışın tozu ve dumanı gediğin ardında asılı: 130 m'den gedik arkadaki iç surla aynı renkte, seçilmiyordu
+	for dx: float in [-1.6, 1.8]:
+		var gz := sur.gedik().z - 3.5
+		_gedik_duman.append(Vfx.smolder(walls, Vector3(dx, sur.dis_zemin_y(dx, gz) + 1.0, gz), 2.0, false, true))
 	await hud.fade_to(0.0, 0.8)
 	var target := Node3D.new()
 	walls.add_child(target)
@@ -678,6 +685,9 @@ func _assault() -> void:
 	await hud.card([[tr("UI_CH20O_NIGHT_HOLD" if _outcome == "20O.2" else "UI_CH20O_NIGHT"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	_make_night()
+	for n: Node in _gedik_duman:
+		n.queue_free()
+	_gedik_duman.clear()
 	# Hücum başlayınca gediği onaranlar içeri kaçmıştır (hamallar dövüşün ortasında yük taşıyordu)
 	if is_instance_valid(_onaran):
 		_onaran.queue_free()

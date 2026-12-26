@@ -67,6 +67,19 @@ static func _kur(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
 	return {"men": men, "crowd": crowd}
 
 
+## Tüfeği uzatana bakan oyuncu hedeflere döner (süre, ustanın yüzüne bakarken akmaya başlıyordu). Zaten o yana bakıyorsa dokunmaz.
+static func _don(player: Player, nokta: Vector3) -> void:
+	var to := nokta - player.global_position
+	var fark := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
+	if absf(fark) < 0.7:
+		return
+	player.frozen = true
+	var tw := player.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "rotation:y", player.rotation.y + fark, 0.6)
+	tw.tween_property(player.camera, "rotation:x", atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), 0.6)
+	await tw.finished
+
+
 static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Dictionary:
 	var hz: Dictionary = spec["hazir"] if spec.has("hazir") else _kur(scene, player, spec)
 	var men: Array = hz["men"]
@@ -76,6 +89,10 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		ext.append_array(crowd.men)
 		crowd.set_process(true)
 	var was_frozen := player.frozen
+	if spec.get("look") is Vector3 and not GameState.autotest:
+		await _don(player, spec["look"])
+		if WaveRunner.gone(scene):
+			return {"shots": 0, "hits": 0, "missed": 0, "reached": 0}
 	player.frozen = false
 	var gun := Handgun.new()
 	scene.add_child(gun)
@@ -117,15 +134,18 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 			var path: Array = s.get_meta("path")
 			var p := along(path, st * speed)
 			if p == Vector3.INF:
-				s.visible = false
 				reached += 1
+				if spec.get("kalsin", false):      # bölümün kendi adamı: yolun sonunda kalır, artık hedef değildir
+					s.set_meta("ducked", true)
+				else:
+					s.visible = false
 				continue
 			s.visible = true
 			if ground.is_valid():
 				p.y = ground.call(p.x, p.z)
 			s.global_position = p
 			s.face_toward(path[-1])
-			if s.rig:
+			if s.rig and not s.has_meta("shoulder_load"):      # omzunda merdiven olan taşıma duruşunda yürür
 				s.rig.activity = "run_a" if fmod(st * 2.6, 1.0) < 0.5 else "run_b"
 		if spec.has("objective") and not men.is_empty():
 			var yeni := _isaretli(men, player, isaret)
@@ -149,6 +169,8 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		res["missed"] = maxi(0, men.size() - gun.hits)
 		crowd.finish()
 	print("GUN shots=%d hits=%d missed=%d" % [gun.shots, gun.hits, res["missed"]])
+	if spec.get("kalsin", false):      # "kalsin": hedefler bölümündür (30'un merdiven bölükleri), atış bitince silinmez
+		men = []
 	if spec.has("son_soz"):
 		gun.kilit = true
 		hud.set_qte("")
