@@ -6,6 +6,7 @@ extends Node3D
 ## işçi yükü omuzlayıp sur dibine yürür, bırakır, döner; aşçı kazanı karıştırır, oturanlar konuşur gibi kıpırdar,
 ## ayaktakiler etrafına bakınır, ağırlık değiştirir. Kişiler uzaklaşınca figür geri gelir.
 
+const GDeri := preload("res://scripts/npc/g_deri.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const R := 46.0               # bu yarıçapın içindekiler canlanır
 const R_OUT := 54.0           # bunun dışına çıkan figüre döner
@@ -138,6 +139,8 @@ func _wake(i: int) -> void:
 			st["phase"] = "pick"
 		"lean_down":
 			p.set_activity("")
+	# Modeli şimdi giyer: bir sonraki kareye kalınca figür kalkıp yerinde bir karelik eski kukla görünüyordu
+	GDeri.hemen(p)
 	_live[i] = st
 
 
@@ -376,6 +379,7 @@ func _wake_spar(i: int) -> void:
 		dd.global_position = field.to_global(ends[k])
 		dd.set_meta("home", dd.global_position)
 		TrainingYard.woodify(dd.sword)
+		GDeri.hemen(dd.body)
 		duels.append(dd)
 	(duels[0] as Duelist).target = duels[1]
 	(duels[1] as Duelist).target = duels[0]

@@ -4,6 +4,8 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const SozSirasi := preload("res://scripts/npc/soz_sirasi.gd")
+const Yoldas := preload("res://scripts/npc/yoldas.gd")
 ## Bölüm 32 (yalnız Osmanlı tarafı) — Son Gün (Tolga · 28 Mayıs 1453, Lykos vadisi, hendeğin önü). docs/OTTOMAN_STORY.md §4.
 ##
 ## Meclisten (25) sonraki gün: Sultan 28 Mayıs'ı oruç ve dinlenme günü ilan etti, ama ordu bütün gün hücuma hazırlandı.
@@ -64,6 +66,8 @@ var walls: LandWalls
 var gun: Node3D
 var player: Player
 var hud: Hud
+var sozler: Node                  # oyuncu serbestken akan sözler (SozSirasi)
+var _azap_tepki: Node
 var drill: GunDrill
 var gun_crew: CannonCrew
 var cam: TespitCam
@@ -131,6 +135,7 @@ func _ready() -> void:
 		GameState.chapter_outcomes[25] = "25.2" if GameState.autotest_variant == "council_bad" else "25.1"
 	hud = Hud.new()
 	add_child(hud)
+	sozler = SozSirasi.kur(hud)
 	hud.chase_music = "tension"
 	player = Player.new()
 	add_child(player)
@@ -450,6 +455,7 @@ func _build_people() -> void:
 	azap.position = Vector3(2.0, 0, 46.0) + O
 	azap.rotation.y = PI
 	add_child(azap)
+	_azap_tepki = DostTepki.tak(azap, player, {})      # oklar yağarken dimdik duruyordu
 	usta = Person.new({"coat": Color("6a5a3a"), "pants": Color("3a3028"), "hat": "turban", "beard": true, "mustache": true,
 		"hair": Color("5a5a5a"), "apron": Color("8a7050"), "skin": Color("d9a07a")})
 	usta.set_meta("spk", "SPK_USTA")
@@ -542,10 +548,7 @@ func _run() -> void:
 	kadri.look_target = player
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D32O_N_01")
-	await hud.say("SPK_KADRI", "D32O_K_01")
-	await hud.say("SPK_TOLGA", "D32O_T_01")
-	await _council_memory()
-	Walker.go(kadri, pot_spot)
+	_acilis_soz(pot_spot)
 	await _herald()
 	await _ditch()
 	await _ladders()
@@ -563,27 +566,32 @@ func _run() -> void:
 var council_help := false
 var _council_said := ""
 
-func _council_memory() -> void:
+func _council_memory() -> Array:
 	var o := String(GameState.chapter_outcomes.get(25, ""))
 	if o == "":
-		return
-	kadri.look_target = player
+		return []
 	if o == "25.1":
 		council_help = true
 		_council_said = "ok"
-		await hud.say("SPK_KADRI", "D32O_K_25_OK")
-		await hud.say("SPK_TOLGA", "D32O_T_25_OK")
-	else:
-		_council_said = "bad"
-		await hud.say("SPK_KADRI", "D32O_K_25_BAD")
-		await hud.say("SPK_TOLGA", "D32O_T_25_BAD")
+		return [["SPK_KADRI", "D32O_K_25_OK"], ["SPK_TOLGA", "D32O_T_25_OK"]]
+	_council_said = "bad"
+	return [["SPK_KADRI", "D32O_K_25_BAD"], ["SPK_TOLGA", "D32O_T_25_BAD"]]
 
 
-## 0. Tellal: Tolga azaba yürürken tellal hattın önünden geçer ve bağırır (yürüyüş durmaz)
-func _herald() -> void:
-	phase = "herald"
-	player.frozen = false
-	hud.set_objective(tr("UI_OBJ32O_WALK"), azap.global_position + Vector3(0, 2.0, 0))
+## Açılış sözleri oyuncu yürürken akar (açılışta 25-45 sn donuk duruyordu): Kadri yanında yürürken konuşur, sözü bitince
+## kazanına döner; ardından tellal hattın önünden geçip bağırır.
+func _acilis_soz(pot_spot: Vector3) -> void:
+	var l: Array = [["SPK_KADRI", "D32O_K_01"], ["SPK_TOLGA", "D32O_T_01"]]
+	l.append_array(_council_memory())
+	var y: Node = Yoldas.yaninda(kadri, player, {"yan": 1.25})
+	await sozler.ekle(l, {"konusan": kadri, "menzil": 12.0})
+	if is_instance_valid(y):
+		y.dur()
+	Walker.go(kadri, pot_spot)
+	kadri.look_target = player
+
+
+func _tellal_yuru() -> void:
 	var tw := herald.create_tween()
 	tw.tween_property(herald, "position:x", 22.0, 22.0)
 	tw.tween_callback(func():
@@ -592,34 +600,33 @@ func _herald() -> void:
 	herald.rotation.y = PI * 0.5
 	if herald.rig:
 		herald.rig.activity = "walk"
-	var t := 0.0
-	var k := 0
-	# Üçüncü söz (TL_03) burada değil, _ditch'in başında: ikincisi uzun, azaba doğruca yürüyende bekleyip atılıyordu
-	while player.global_position.distance_to(azap.global_position) > 3.2 or t < 10.0:
+
+
+## 0. Tellal: Tolga azaba yürürken tellal hattın önünden geçer ve bağırır (yürüyüş durmaz)
+func _herald() -> void:
+	phase = "herald"
+	player.frozen = false
+	hud.set_objective(tr("UI_OBJ32O_WALK"), azap.global_position + Vector3(0, 2.0, 0))
+	sozler.ekle([["SPK_HERALD", "D32O_TL_01", _tellal_yuru], ["SPK_HERALD", "D32O_TL_02"]])
+	while player.global_position.distance_to(azap.global_position) > 3.2:
 		await get_tree().process_frame
-		if get_tree().paused:      # duraklatmada sayaç akmaz
+		if get_tree().paused:
 			continue
-		t += get_process_delta_time()
-		if k < 2 and t > 1.0 + k * 4.5:
-			hud.bark("SPK_HERALD", "D32O_TL_01" if k == 0 else "D32O_TL_02", 4.2)
-			k += 1
-		if GameState.autotest and t > 14.0 and not _yuru_on():
+		if GameState.autotest and not _yuru_on() and sozler.bos():
 			player.global_position = azap.global_position + Vector3(0, 0.05, 2.4)
-	hud.set_objective("")
-	player.frozen = true
-	player.face(azap.global_position + Vector3(0, 1.6, 0))
-	await hud._wait_bark_voice(4.0)      # tellalın sözü bitsin (say en çok 8 sn bekliyor, İngilizcede sonu kesiliyordu)
-	await hud.say("SPK_TOLGA", "D32O_T_02")
+	# Azabın sözü iş başlarken akar: ilk demetler konuşurken taşınır; ok yaylımı sözün bitmesini bekler (_process)
+	var l: Array = [["SPK_TOLGA", "D32O_T_02"]]
 	# Blakherna'yı hatırlayan azap: sırtında taşındıysa (30O.1) teşekkür, kâtip yerde kalıp esir düştüyse (30O.2) şaşkınlık
 	match Siege.outcome(30):
 		"30O.1":
-			await hud.say("SPK_AZAP", "D32O_AZ_01")
+			l.append(["SPK_AZAP", "D32O_AZ_01"])
 		"30O.2":
-			await hud.say("SPK_AZAP", "D32O_AZ_01_LOST")
+			l.append(["SPK_AZAP", "D32O_AZ_01_LOST"])
 		_:
-			await hud.say("SPK_AZAP", "D32O_AZ_01_NEW")
-	await hud.say("SPK_AZAP", "D32O_AZ_02")
-	await hud.say("SPK_TOLGA", "D32O_T_03")
+			l.append(["SPK_AZAP", "D32O_AZ_01_NEW"])
+	l.append(["SPK_AZAP", "D32O_AZ_02"])
+	l.append(["SPK_TOLGA", "D32O_T_03"])
+	sozler.ekle(l, {"konusan": azap, "menzil": 18.0})
 
 
 ## 1. Hendek: demet ve toprak; ok yaylımında mantonun arkasına
@@ -630,10 +637,10 @@ func _ditch() -> void:
 	sur_er.basla()
 	if council_help and bundles == 0:
 		bundles = 1                  # Kadri'nin yamağı ilk demeti attı (25.1)
-		_throw_in("bundle")
-		hud.bark("SPK_AZAP", "D32O_AZ_25_BUNDLE", 3.0)
+		_throw_in("bundle", -4.0)      # yamak atar, oyuncunun eli değil
+		sozler.ekle([["SPK_AZAP", "D32O_AZ_25_BUNDLE"]])
 	player.frozen = false
-	hud.bark("SPK_HERALD", "D32O_TL_03", 4.2)      # tellal hâlâ hatta; ilk ok yaylımı 8. saniyede
+	sozler.ekle([["SPK_HERALD", "D32O_TL_03"]])      # tellal hâlâ hatta; ilk ok yaylımı sözlerden 8 sn sonra
 	Lore.scatter(self, "32o")
 	_update_objective()
 	var t := 0.0
@@ -655,15 +662,11 @@ func _ditch() -> void:
 	if _fire_t >= 0.0:
 		_greek_fire_end(true)
 	_vwarn = -1.0
+	hud.set_qte("")
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
-	player.frozen = true
-	player.face(_hendek_p(0.0, 28.0, 2.0))
-	if bundles >= BUNDLES:
-		await hud.say("SPK_TOLGA", "D32O_T_DITCH")
-	else:
-		await hud.say("SPK_AZAP", "D32O_AZ_HALF")
-	await hud.say("SPK_NIHAT", "D32O_N_DITCH")
+	# Söz, Tolga ustanın tezgâhına yürürken akar
+	sozler.ekle([["SPK_TOLGA", "D32O_T_DITCH"] if bundles >= BUNDLES else ["SPK_AZAP", "D32O_AZ_HALF"], ["SPK_NIHAT", "D32O_N_DITCH"]])
 
 
 ## Bot: demet al → kıyıya at; iki demette bir toprak. Yaylım uyarısında en yakın mantonun arkasına geçer.
@@ -698,7 +701,7 @@ func _update_objective() -> void:
 			else:
 				hud.set_objective(tr("UI_OBJ32O_BUNDLE") % [bundles, BUNDLES], PILE + Vector3(0, 1.4, 0))
 		"rungs":
-			hud.set_objective(tr("UI_OBJ32O_RUNG") % [rungs, RUNGS], BENCH + Vector3(0, 1.4, 0))
+			hud.set_objective(tr("UI_OBJ32O_RUNG_M") % [rungs, RUNGS], BENCH + Vector3(0, 1.4, 0))
 		"mantlet":
 			hud.set_objective(GameState.tr_pad("UI_OBJ32O_MANTLET"), mantlet, 2.2)      # manto yürür: işaret onunla gider
 		"fires":
@@ -709,7 +712,7 @@ func _update_objective() -> void:
 				# Rüzgâr meşaleyi söndürdü: ne olduğu ve ne yapılacağı söylenir (eski iftar hedefi geri geliyordu)
 				hud.set_objective(tr("UI_OBJ32O_RELIGHT"), KADRI_POT + Vector3(0, 1.8, 0))
 			else:
-				hud.set_objective(tr("UI_OBJ32O_IFTAR"), KADRI_POT + Vector3(0, 1.8, 0))
+				hud.set_objective(tr("UI_OBJ32O_TORCH"), KADRI_POT + Vector3(0, 1.8, 0))
 
 
 func _covered() -> bool:
@@ -732,6 +735,10 @@ func _azap_carry() -> void:
 		return
 	_tasiniyor = true
 	player.frozen = true
+	if is_instance_valid(_azap_tepki):      # taşırken çömelmez
+		if _azap_tepki._siper >= 0.0:
+			_azap_tepki._kalk(azap.rig)
+		_azap_tepki.isli = true
 	if not player.is_down:
 		player.down(false)
 	var pl := player.global_position
@@ -763,6 +770,8 @@ func _azap_carry() -> void:
 		await get_tree().process_frame
 	player.frozen = false
 	_tasiniyor = false
+	if is_instance_valid(_azap_tepki):
+		_azap_tepki.isli = false
 	Stage.approach(azap, yer, 0.0, 2.0)                  # yerine döner
 
 
@@ -951,7 +960,7 @@ func _on_interact(id: String) -> void:
 					if (bundles == 3 or bundles == 5) and fires_out + fires_lost < 2:
 						_greek_fire.call_deferred()
 					if bundles == 1:
-						hud.bark("SPK_AZAP", "D32O_AZ_B1", 3.5)
+						sozler.ayak("SPK_AZAP", "D32O_AZ_B1", 3.5)
 					elif bundles == 3:
 						hud.bark("SPK_AZAP", "D32O_AZ_B3", 3.5)
 					elif bundles == 6:
@@ -1036,6 +1045,8 @@ func _process(delta: float) -> void:
 				Stage.grip_hold(ps, mantlet, [Vector3(px - 0.22, SIRIK_Y, SIRIK_Z), Vector3(px + 0.22, SIRIK_Y, SIRIK_Z)], -1.0, 0.42, {"r": 0.05, "it": true})
 	if phase != "ditch" or player.frozen:
 		return
+	if not sozler.bos() and _vwarn < 0.0:
+		_volley = maxf(_volley, 8.0)      # açılış sözleri sürerken yaylım başlamaz (uyarı söze takılıp kayboluyordu)
 	if _fire_t >= 0.0:
 		_fire_t += delta
 		if _vwarn < 0.0:      # ok uyarısı sürerken geri sayım onun üstüne yazmaz
@@ -1077,7 +1088,7 @@ func _process(delta: float) -> void:
 		_volley -= delta
 		if _volley <= 0.0:
 			_vwarn = 0.0
-			hud.set_qte(tr("UI_OBJ32O_COVER"))
+			hud.set_qte(tr("UI_OBJ32O_COVER_M"))
 			hud.bark("SPK_AZAP", "D32O_AZ_VOLLEY", VOLLEY_WARN)
 
 
@@ -1119,6 +1130,10 @@ func _greek_fire() -> void:
 	var pot := Node3D.new()      # ağzı alevli testi, dönerek düşer (düz küreydi; 37o'daki gibi)
 	add_child(pot)
 	pot.position = Vector3(_fire_at.x, _sur_ust_y() + 1.5, _sur_dis_z())
+	for y: Vector3 in sur_er.okcu_yerleri():      # surda gerçekten duran birinin elinden çıkar
+		if not pot.has_meta("atan") or absf(y.x - _fire_at.x) < absf(pot.position.x - _fire_at.x):
+			pot.position = y + Vector3(0, 0.4, 0.2)
+			pot.set_meta("atan", true)
 	if Mutfak.esya(pot, "esya/el/esya_testi", Vector3(0, -0.22, 0), Vector3(0.36, 0.46, 0.36), 0.0) == null:
 		Props.ball(pot, 0.2, Vector3.ZERO, Color("6a4a2a"), Vector3.ONE, 8)
 	Flame.add(pot, Vector3(0, 0.22, 0), 0.18, 0.38, 0.7)
@@ -1169,19 +1184,16 @@ var _rung_iyi := false            # işaret ortada ve tezgâhın yanında (yaln�
 
 
 func _ladders() -> void:
-	await hud.fade_to(1.0, 0.5)
-	# Hendekten Usta'nın tezgâhına geçiş başlıksızdı (öteki geçişlerde kart var: ikindi, gün batımı)
-	await hud.card([[tr("UI_CH32O_NOON"), 26, Color("f2e6c9")]], 1.6)
-	hud.clear_card()
-	player.global_position = BENCH + Vector3(0.4, 0.05, 4.0)
-	player.face(usta.global_position + Vector3(0, 1.5, 0))
-	usta.face_toward(player.global_position)      # tezgâha dönük, sırtı Tolga'ya konuşuyordu
-	await hud.fade_to(0.0, 0.5)
-	await hud.say("SPK_USTA", "D32O_U_01")
-	await hud.say("SPK_TOLGA", "D32O_T_U1")
-	await hud.say("SPK_USTA", "D32O_U_02")
+	# Tolga tezgâha kendisi yürür (kararıp tezgâhın başında beliriyordu; 30 m)
+	if GameState.autotest and not _yuru_on():
+		await sozler.bitsin()
+		player.global_position = BENCH + Vector3(0.4, 0.05, 4.0)
+		player.face(usta.global_position + Vector3(0, 1.5, 0))
+	usta.face_toward(BENCH + Vector3(0.4, 0.0, 4.0))      # tezgâha dönük, sırtı Tolga'ya konuşuyordu
 	var limp: bool = String(GameState.chapter_outcomes.get(22, "")).ends_with("2") if "chapter_outcomes" in GameState else false
-	hud.bark("SPK_SOLDIER", "D32O_S_CARP_LIMP" if limp else "D32O_S_CARP", 4.0)
+	# Usta, Tolga yanaşınca konuşur; Tolga dinlerken basamak çakar
+	sozler.ekle([["SPK_USTA", "D32O_U_01"], ["SPK_TOLGA", "D32O_T_U1"], ["SPK_USTA", "D32O_U_02"],
+		["SPK_SOLDIER", "D32O_S_CARP_LIMP" if limp else "D32O_S_CARP"]], {"konusan": usta, "menzil": 11.0, "is": true})
 	phase = "rungs"
 	player.frozen = false
 	_update_objective()
@@ -1212,7 +1224,7 @@ func _ladders() -> void:
 				rungs += 1
 				Audio.sfx("pick_tap", -4.0, 1.0)
 				if rungs == 3:
-					hud.bark("SPK_USTA", "D32O_U_RUNG_OK", 3.0)
+					sozler.ayak("SPK_USTA", "D32O_U_RUNG_OK", 3.0)
 			else:
 				bad_rungs += 1
 				Audio.sfx("kick_metal", -8.0, 1.3)
@@ -1223,14 +1235,10 @@ func _ladders() -> void:
 	if is_instance_valid(_hammer):
 		_hammer.queue_free()
 	player.free_hold = Vector3.INF
-	player.frozen = true
 	_merdiven_tasi()                 # usta söylerken marangozlar merdiveni kaldırır, kıyıya götürür
-	await hud.say("SPK_USTA", "D32O_U_CARRY")
-	await hud.say("SPK_USTA", "D32O_U_MANTLET")
-	await hud.say("SPK_TOLGA", "D32O_T_MANTLET")
+	sozler.ekle([["SPK_USTA", "D32O_U_CARRY"], ["SPK_USTA", "D32O_U_MANTLET"], ["SPK_TOLGA", "D32O_T_MANTLET"]])
 	phase = "mantlet"
 	var manto_ok := false
-	player.frozen = false
 	_update_objective()
 	t = 0.0
 	while mantlet.global_position.z > MANTLET_TO.z + 0.2:
@@ -1260,11 +1268,12 @@ func _ladders() -> void:
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
-	player.frozen = true
 	for ps in _pushers:
 		Stage.grip_release(ps)
 		(ps as Soldier).pose = "stand"
-	await hud.say("SPK_USTA", "D32O_U_END")
+	sozler.ekle([["SPK_USTA", "D32O_U_END"]])
+	await sozler.bitsin()
+	player.frozen = true
 
 
 ## İki marangoz bitmiş merdiveni kaldırıp hendeğin kıyısındaki yığına taşır (söz vardı, taşıyan yoktu). Merdiven kenarı
@@ -1451,26 +1460,30 @@ func _guns() -> void:
 		_yamak_kur()      # perde açılmadan: yamaklar Ali konuşurken namlunun ağzında birden beliriyordu
 	await hud.fade_to(0.0, 0.6)
 	await hud.say("SPK_TOPCU", "D32O_TP_01_HIT" if _marksman else "D32O_TP_01")
-	await hud.say("SPK_TOLGA", "D32O_T_TP1")
-	await hud.say("SPK_TOPCU", "D32O_TP_02")
+	# Gerisi top doldurulurken söylenir (30 sn donuk dinleniyordu)
+	var l: Array = [["SPK_TOLGA", "D32O_T_TP1"], ["SPK_TOPCU", "D32O_TP_02"]]
 	# Bölüm 20o: soğutulmayan büyük top iki kez çatladıysa bugün susar; Tolga'nın şeridi namludaysa anılır
 	_gun_line = "D32O_TP_URBAN"
 	if int(GameState.flags.get("gun_cracks", 0)) >= 2:
 		_gun_line = "D32O_TP_URBAN_CRACKED"
 	elif GameState.flags.get("gun_tape_20o", false):
 		_gun_line = "D32O_TP_URBAN_TAPED"
-	await hud.say("SPK_TOPCU", _gun_line)
+	l.append(["SPK_TOPCU", _gun_line])
 	# Bölüm 10B: Urban'ın topuna Tolga ad koyduysa (patlamadıysa) Ali o adı duymuştur
 	if GameState.flags.has("cannon_name") and not GameState.flags.get("big_bang", false):
 		var n := clampi(int(GameState.flags["cannon_name"]), 0, 3) + 1
-		await hud.say("SPK_TOPCU", "D32O_TP_NAME_%d" % n)
-		await hud.say("SPK_TOLGA", "D32O_T_NAME_4" if n == 4 else "D32O_T_NAME")
+		l.append(["SPK_TOPCU", "D32O_TP_NAME_%d" % n])
+		l.append(["SPK_TOLGA", "D32O_T_NAME_4" if n == 4 else "D32O_T_NAME"])
 		_named_line = true
+	sozler.ekle(l, {"konusan": topcu, "menzil": 16.0, "is": true})
+	if GameState.autotest:
+		await sozler.bitsin()
 	var late := GameState.autotest_variant == "late"
 	for shot in SHOTS:
 		phase = "drill"
-		player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
-		player.face(_gedik() + Vector3(0, 4.0, 0))
+		if GameState.autotest:      # oyuncu zaten topun başında: her atışta yeniden ışınlanmaz
+			player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
+			player.face(_gedik() + Vector3(0, 4.0, 0))
 		gun_crew.objective_head = tr("UI_OBJ32O_LOAD") % [shot + 1, SHOTS]
 		# Nişancı (17o): dolumu yamaklar yapar, Tolga yalnız nişan alır
 		gun_crew.helped = _marksman
@@ -1488,7 +1501,10 @@ func _guns() -> void:
 			await _cool_step()
 	await Stage.approach(topcu, player.global_position, 2.2, 1.6)
 	await hud.say("SPK_TOPCU", "D32O_TP_END_OK" if hits >= 2 else "D32O_TP_END_BAD")
-	await hud.say("SPK_TOLGA", "D32O_T_GUNS")
+	player.frozen = false
+	sozler.ekle([["SPK_TOLGA", "D32O_T_GUNS"]])
+	await sozler.bitsin()
+	player.frozen = true
 
 
 func _fire() -> void:
@@ -1555,9 +1571,9 @@ func _cool_step() -> void:
 	phase = "cool"
 	_cool = 0.0
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ32O_COOL"), gun.global_position + Vector3(0, 2.4, 0))
+	hud.set_objective(tr("UI_OBJ32O_COOL_B"), gun.global_position + Vector3(0, 2.4, 0))
 	Stage.approach(topcu, player.global_position, 2.2, 1.8)      # "soğut" emrini Tolga'nın yanına gelirken verir (6.5 m öteden)
-	await hud.say("SPK_TOPCU", "D32O_TP_COOL")
+	sozler.ekle([["SPK_TOPCU", "D32O_TP_COOL"]])      # emir söylenirken testi elde, iş başlar
 	_karsi_ates()
 	# Yağ testisi elde (20o'daki gibi; "[E basılı] Yağ dök" derken eli boştu)
 	var jug := Node3D.new()
@@ -1570,7 +1586,8 @@ func _cool_step() -> void:
 	player.free_hold = jug.position + Vector3(-0.06, 0.0, 0.04)
 	Carry.attach(player, jug, {"weight": 0.3})
 	var t := 0.0
-	while _cool < COOL_TIME and t < 10.0:
+	var limit := 14.0
+	while _cool < COOL_TIME and t < limit:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -1586,7 +1603,7 @@ func _cool_step() -> void:
 				Audio.sfx_at("fire_crackle", gun, -6.0)
 		else:
 			jug.rotation_degrees.x = 0.0
-		hud.set_chase(tr("UI_CH20O_COOL"), _cool / COOL_TIME, false, false)
+		hud.set_chase("%s · %d" % [tr("UI_CH20O_COOL"), ceili(limit - t)], _cool / COOL_TIME, false, false)      # kalan süre görünür
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -1639,9 +1656,7 @@ func _evening() -> void:
 	player.global_position = KADRI_POT + Vector3(0, 0.05, -3.0)
 	player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)
-	await hud.say("SPK_KADRI", "D32O_K_IFTAR")
-	await hud.say("SPK_TOLGA", "D32O_T_IFTAR")
-	hud.bark("SPK_HERALD", "D32O_TL_04", 4.0)
+	sozler.ekle([["SPK_KADRI", "D32O_K_IFTAR"], ["SPK_TOLGA", "D32O_T_IFTAR"], ["SPK_HERALD", "D32O_TL_04"]])
 	player.frozen = false
 	_update_objective()
 	var t := 0.0
@@ -1869,13 +1884,14 @@ func _silence() -> void:
 	player.face(LivePortrait.head_of(crier))
 	await hud.say("SPK_JANISSARY", "D32O_J_SILENCE")
 	crier.leave(player.global_position, 8.0, 5.0, true)
+	player.frozen = false
 	var tw := create_tween().set_parallel()
 	for l in _fire_lights:
 		if is_instance_valid(l):
 			tw.tween_property(l, "light_energy", (l as OmniLight3D).light_energy * 0.25, 2.5)
 	Audio.intensity(0, "walls_night")
 	Audio.sfx("church_bell", -18.0, 0.9)
-	await hud.say("SPK_NIHAT", "D32O_N_SILENCE")
+	sozler.ekle([["SPK_NIHAT", "D32O_N_SILENCE"]])      # Hasan'ın ateşine yürürken
 	_hasan_fire = Night.campfire(self, HASAN_FIRE, 0.7)
 	hasan.visible = true
 	hasan.set_activity("sit_ground")
@@ -1899,6 +1915,7 @@ func _silence() -> void:
 			player.global_position = hasan.global_position + Vector3(1.6, 0.05, 1.0)
 	hud.set_objective("")
 	hud.set_prompt("")
+	await sozler.bitsin()
 	player.frozen = true
 	player.face(hasan.global_position + Vector3(0, 0.9, 0))
 	await hud.say("SPK_HASAN", "D32O_H_01")
@@ -1918,10 +1935,13 @@ func _silence() -> void:
 	match hasan_choice:
 		"water":
 			await hud.say("SPK_TOLGA", "D32O_T_WATER")
-			player.hand_gesture("show")
-			Stage.reach(hasan, Stage.player_arm(player), 0.5)     # matarayı alır, içer
-			Audio.sfx("tea_sip", -8.0, 0.8)
+			# Su testisi elden ele geçer, Hasan ondan içer (Tolga elindeki keseyi kaldırıyor, ortada su kabı görünmüyordu)
+			var testi := Node3D.new()
+			Mutfak.esya(testi, "esya/el/esya_testi", Vector3(0, -0.13, 0), Vector3(0.18, 0.28, 0.18), 0.0)
+			await Stage.walk_player(player, hasan.global_position, 1.3, hasan.global_position + Vector3(0, 1.0, 0), 2.0)
+			await Handover.pass_to(self, player, hasan, testi)
 			await hud.say("SPK_HASAN", "D32O_H_WATER")
+			Handover.release(hasan)
 		"leb":
 			await hud.say("SPK_TOLGA", "D32O_T_LEB")
 			# Torba uzatılır, Hasan bir tane alır (leblebi elden sessizce siliniyordu); ateş başında oturan Hasan'a Tolga yaklaşır
@@ -1939,7 +1959,12 @@ func _silence() -> void:
 	await hud.say("SPK_NIHAT", "D32O_N_END")
 	var ok := bundles >= BUNDLES and hits >= 2
 	_outcome = "32O.1" if ok else "32O.2"
-	Siege.record(32, _photo, "SIEGE_NOTE_32O_%s" % _outcome.split(".")[1])
+	# Yalnız biri olduysa not ve çizelge öbürünü inkâr etmez (hendeği dolduran topta ıskalayınca "hendek yarım kaldı" yazıyordu)
+	_yarim = "" if ok or (bundles < BUNDLES and hits < 2) else ("H" if bundles >= BUNDLES else "B")
+	Siege.record(32, _photo, "SIEGE_NOTE_32O_%s%s" % [_outcome.split(".")[1], _yarim])
+
+
+var _yarim := ""                  # 32O.2'nin hâli: H hendek doldu, B barikat yarıldı
 
 
 var _hasan_fire: OmniLight3D
@@ -1978,7 +2003,7 @@ func _make_chart() -> Flowchart:
 		{"id": "lights", "key": "FLOW32O_LIGHTS", "pos": Vector2(0.5, 0.5)},
 		{"id": "silence", "key": "FLOW32O_SILENCE", "pos": Vector2(0.5, 0.6)},
 		{"id": "32O.1", "key": "FLOW_32O_1", "pos": Vector2(0.3, 0.72), "outcome": true},
-		{"id": "32O.2", "key": "FLOW_32O_2", "pos": Vector2(0.7, 0.72), "outcome": true},
+		{"id": "32O.2", "key": "FLOW_32O_2" + (_yarim if _outcome == "32O.2" else ""), "pos": Vector2(0.7, 0.72), "outcome": true},
 	]
 	c.edges = [["herald", "ditch"], ["ditch", "ladder"], ["ladder", "guns"], ["guns", "lights"], ["lights", "silence"],
 		["silence", "32O.1"], ["silence", "32O.2"]]

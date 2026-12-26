@@ -22,6 +22,7 @@ func bas(ch: Node, pl: Player, o: Dictionary) -> void:
 	var t := 0.0
 	var bak: float = pl.rotation.y
 	var tara := 0.0
+	RenderingServer.frame_pre_draw.connect(_kukla_bak)
 	while t < float(o.get("sure", 40.0)):
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
@@ -39,6 +40,7 @@ func bas(ch: Node, pl: Player, o: Dictionary) -> void:
 		if bool(o.get("don", false)):
 			pl.rotation.y = bak + sin(t * 0.5) * 0.8
 		_olc(t)
+	RenderingServer.frame_pre_draw.disconnect(_kukla_bak)
 	print("KIRP toplam kare=%d mm=%d" % [_kare, _mm.size()])
 	for k in _say:
 		print("KIRP %s x%d ör: %s" % [k, _say[k], _ornek[k]])
@@ -78,6 +80,7 @@ func _olc(t: float) -> void:
 		var p := k.global_position
 		if p.distance_to(c) > 60.0 or k.global_basis.get_scale().y < 0.5:
 			continue
+		_bildir(k)
 		var gd := k.find_child("GDeri", false, false)
 		if gd != null and gd.get("model") != null and not ((gd.get("model") as Node3D).is_visible_in_tree()):
 			continue
@@ -131,3 +134,48 @@ func _yaz(k: String, p: Vector3, c: Vector3, t: float) -> void:
 		_ornek[k] = "t=%.2f yer=%s uzak=%.1f" % [t, p, p.distance_to(c)]
 	elif int(_say[k]) <= 4:
 		_ornek[k] += " | t=%.2f yer=%s uzak=%.1f" % [t, p, p.distance_to(c)]
+
+
+## Çizilecek karede hâlâ eski kuklasıyla duran (modeli bir kare sonra kurulacak) kişi: gözün önünde bir karelik başka adam
+var _kukla_g := {}
+
+func _kukla_bak() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for g in load("res://scripts/npc/g_deri.gd")._kayit:
+		if not is_instance_valid(g) or g._hazir or g.is_queued_for_deletion() or not is_instance_valid(g.kisi):
+			continue
+		var k := g.kisi as Node3D
+		if k == null or not k.is_visible_in_tree() or not g.can_process() or _kukla_g.has(k.get_instance_id()):
+			continue
+		var p := k.global_position
+		if p.distance_to(cam.global_position) < 80.0 and _gorunur(cam, p):
+			_kukla_g[k.get_instance_id()] = true
+			_yaz("KUKLA " + str(k.get_parent().name).left(18), p, cam.global_position, 0.0)
+
+
+## Örtme elemesi (occlusion culling) kişiyi bir an saklıyor mu: motorun kendi görünürlük bildirimi (aynı eleme) çıkıp 1 sn
+## içinde geri gelirse ve kişi hep kadrajdaysa kırpmadır
+var _bildirim := {}
+
+func _bildir(k: Node3D) -> void:
+	if _bildirim.has(k.get_instance_id()):
+		return
+	var v := VisibleOnScreenNotifier3D.new()
+	v.aabb = AABB(Vector3(-0.45, 0.0, -0.45), Vector3(0.9, 1.8, 0.9))
+	k.add_child(v)
+	_bildirim[k.get_instance_id()] = v
+	v.screen_exited.connect(func() -> void:
+		v.set_meta("cikti", Time.get_ticks_msec())
+		var cam := get_viewport().get_camera_3d()
+		v.set_meta("kadraj", cam != null and _tam(cam, k.global_position)))
+	v.screen_entered.connect(func() -> void:
+		var dt := Time.get_ticks_msec() - int(v.get_meta("cikti", -99999))
+		var cam := get_viewport().get_camera_3d()
+		if dt < 1000 and bool(v.get_meta("kadraj", false)) and cam != null and _tam(cam, k.global_position):
+			_yaz("ORTME %s" % str(k.get_parent().name).left(18), k.global_position, cam.global_position, dt * 0.001))
+
+
+func _tam(cam: Camera3D, p: Vector3) -> bool:
+	return cam.is_position_in_frustum(p + Vector3(0, 0.1, 0)) and cam.is_position_in_frustum(p + Vector3(0, 1.7, 0))

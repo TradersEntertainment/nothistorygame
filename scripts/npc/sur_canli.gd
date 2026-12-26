@@ -86,13 +86,20 @@ func okcu_yerleri() -> Array:
 	return out
 
 
-## Bu x aralığındakiler çekilir / geri gelir (yalnız ekran karartıkken: atış sahnesinin hedefleri oraya dizilir)
-func bosalt(x0: float, x1: float, bos := true) -> void:
+## Bu x aralığındakiler çekilir / geri gelir (ekran karartıkken: atış sahnesinin hedefleri oraya dizilir).
+## dogrul: karartma yokken geri gelirler: siperin ardından teker teker doğrulurlar (aşağıdan bakana)
+func bosalt(x0: float, x1: float, bos := true, dogrul := false) -> void:
 	for a: Dictionary in on + gezen:
 		var p := a["p"] as Person
 		if is_instance_valid(p) and p.position.x > x0 and p.position.x < x1:
 			p.visible = not bos
 			p.process_mode = Node.PROCESS_MODE_DISABLED if bos else Node.PROCESS_MODE_INHERIT
+			if dogrul and not bos:
+				var y := p.position.y
+				p.position.y = y - 1.9
+				var tw := p.create_tween()
+				tw.tween_interval(_rng.randf_range(0.2, 2.2))
+				tw.tween_property(p, "position:y", y, 0.55).set_trans(Tween.TRANS_SINE)
 
 
 func tas_at(yer: Vector3) -> Node:

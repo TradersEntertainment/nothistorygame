@@ -48,6 +48,7 @@ var cracks := 0
 var _tape_held := false       # namludaki eski şerit (6a/10B) bir çatlağı tuttu
 var _taped_now := 0           # bu bölümde bantla sarılan çatlaklar
 var _yine_dedi := false       # Urban "Yine mi şerit?" dedi
+var _sogumadi := 0               # yetişilemeyen soğutma
 var _flawed := false           # 10B'nin kötü dökümü: top bir çatlakla başladı
 var _edirne_crack := false     # 34O.2: Edirne'de deneme güllesi kısa düştü, tunç orada yoruldu (top bir çatlakla başlar)
 var _bed := ""                 # 28o'da kızağın yatağı: "crooked" (28O.2, nişan bandı dar) / "sound" (28O.1, geniş)
@@ -188,25 +189,27 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH20O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH20O_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
-	# Urban'ın 3.4 m önü (5.7 m öteden tanışıyorlardı; sahneleme raporu SAYDIST). Namlu ikisinin arasına girmez.
-	player.global_position = gun.position + Vector3(3.2, 0.05, 7.4)
+	# Tolga topçu yerine arkadan gelir, Urban'a kendi yürür (testte ustanın 3.4 m önü: SAYDIST). Namlu ikisinin arasına girmez.
+	player.global_position = gun.position + (Vector3(3.2, 0.05, 7.4) if GameState.autotest else Vector3(2.6, 0.05, 11.6))
 	player.face(urban.global_position + Vector3(0, 1.5, 0))
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
-	await hud.say("SPK_NIHAT", "D20O_N_01")
-	await hud.say("SPK_URBAN", "D20O_U_01")
-	await hud.say("SPK_TOLGA", "D20O_T_01")
-	await hud.say("SPK_URBAN", "D20O_U_02")
+	# Açılış sözleri oyuncu serbestken akar (65 sn donuk dinliyordu): selam ustaya yürürken, ustanın tarifi top doldurulurken.
+	# Topun geçmişi (çatlak, nişan bandı) ilk doldurmadan önce kurulur, yalnız sözü sonra gelir.
 	# Büyük top günde en çok yedi kez atabilirdi (her atıştan sonra soğuma, yeniden doldurma saatler sürerdi)
-	urban.emote("nod")
-	await hud.say("SPK_URBAN", "D20O_U_SEVEN")
-	await _named_gun()
-	await _gun_history()
+	var tarif: Array = [["SPK_URBAN", "D20O_U_02"], ["SPK_URBAN", "D20O_U_SEVEN", urban.emote.bind("nod")]] + _named_gun() + _gun_history()
+	hud.set_objective(tr("UI_OBJ20O_URBAN"), urban, 1.9)
+	player.frozen = false
+	await hud.soz_akisi([["SPK_NIHAT", "D20O_N_01"], ["SPK_URBAN", "D20O_U_01"], ["SPK_TOLGA", "D20O_T_01"]], {"konusan": urban, "menzil": 9.0})
+	hud.soz_akisi(tarif, {"is": true})
+	if GameState.autotest:
+		await hud.soz_bitsin()      # test botu ışınlanır: konuşan görüşten çıkmasın
 	for shot in SHOTS:
 		phase = "drill"
-		player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
-		player.face(sur.gedik() + Vector3(0, 4.0, 0))
+		if GameState.autotest:      # oyuncu zaten topun başında: her atışta yeniden ışınlanmaz
+			player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
+			player.face(sur.gedik() + Vector3(0, 4.0, 0))
 		gun_crew.objective_head = tr("UI_OBJ20O_LOAD") % [shot + 1, SHOTS]
 		var wide := GameState.autotest_variant == "wide"
 		# Çatlak namluya tam barut konmaz: gülle kısa düşer
@@ -333,14 +336,28 @@ func _tally_mark(hit: bool) -> void:
 
 ## Namlunun çevresinde gri bir şerit (koli bandı): pivotun yerel z'sinde (namlu -z'ye bakar).
 ## Urban şeride uzanıp parmağıyla vurur, dinler (yalnız şaşırıyordu).
+## Önce namlunun yanına yürür (7 m öteden boşluğa uzanıyordu), namlunun yan yüzüne vurur; bekleyen sonra konuşturur.
 func _urban_tap(z: float) -> void:
 	var pv := gun.find_child("Pivot", true, false) as Node3D
 	if pv == null or urban == null:
 		return
-	var at := pv.to_global(Vector3(0, 1.05, z))
+	if _urban_yer == Vector3.INF:
+		_urban_yer = urban.global_position
+	var yan := pv.to_global(Vector3(1.75, 0, z))
+	yan.y = urban.global_position.y
+	await Stage.approach(urban, yan, 0.0, 2.6)
+	var at := pv.to_global(Vector3(1.05, 0.15, z))
 	Stage.face(urban, at)
 	Stage.reach(urban, at, 0.5)
 	get_tree().create_timer(0.45, false).timeout.connect(Audio.sfx.bind("kick_metal", -14.0, 1.6))
+
+
+var _urban_yer := Vector3.INF
+
+## Söz bitti: Urban topun kuyruğundaki yerine döner (dolduran oyuncunun önünden çekilir)
+func _urban_don() -> void:
+	if _urban_yer != Vector3.INF:
+		Stage.approach(urban, _urban_yer, 0.0, 2.0)
 
 
 func _tape_band(z: float) -> void:
@@ -357,42 +374,43 @@ func _eski_serit() -> bool:
 ## Bölüm 10B'de Tolga'nın ad koyduğu top (cannon_name): Urban onu adıyla anar. 10B.3'te (Büyük Patlama) o top patlamıştı;
 ## bu onun ağabeyidir. Döküm "Sırp kalıplarıyla" yapıldıysa (ch10b_quality < 2) tuncun karnında bir kabarcık vardır: top
 ## güne bir çatlakla başlar (barutu azalır; 32o'da iki çatlakla susar).
-func _named_gun() -> void:
+func _named_gun() -> Array:
 	if not GameState.flags.has("cannon_name"):
-		return
+		return []
 	if GameState.flags.get("big_bang", false):
-		await hud.say("SPK_URBAN", "D20O_U_NAME_GONE")
-		return
-	await hud.say("SPK_URBAN", "D20O_U_NAME_%d" % (clampi(int(GameState.flags["cannon_name"]), 0, 3) + 1))
+		return [["SPK_URBAN", "D20O_U_NAME_GONE"]]
+	var soz: Array = [["SPK_URBAN", "D20O_U_NAME_%d" % (clampi(int(GameState.flags["cannon_name"]), 0, 3) + 1)]]
 	if int(GameState.flags.get("ch10b_quality", 2)) < 2:
 		_flawed = true
 		cracks = 1
-		urban.emote("facepalm")
-		await hud.say("SPK_URBAN", "D20O_U_FLAW")
+		soz.append(["SPK_URBAN", "D20O_U_FLAW", urban.emote.bind("facepalm")])
+	return soz
 
 
 ## Dallanma v3 (docs/BRANCHING_V3.md §2.1): topun geçmişi burada hatırlanır. Ocak'ta Edirne'deki deneme güllesi kısa
 ## düştüyse (34O.2) tunç orada yorulmuştu: top güne bir çatlakla başlar (10B'nin kötü dökümü gibi; ikisi birden bir çatlak).
 ## 11 Nisan'da kızak kaydıysa (28O.2) topun yatağı eğri oturdu: nişan bandı dar; ilk seferde oturduysa (28O.1) geniş.
-func _gun_history() -> void:
+func _gun_history() -> Array:
+	var soz: Array = []
 	match Siege.outcome(34):
 		"34O.2":
 			if cracks == 0:
 				cracks = 1
 				_edirne_crack = true
-				urban.emote("facepalm")
-				await hud.say("SPK_URBAN", "D20O_U_EDIRNE_SHORT")
+				soz.append(["SPK_URBAN", "D20O_U_EDIRNE_SHORT", urban.emote.bind("facepalm")])
 		"34O.1":
-			await hud.say("SPK_URBAN", "D20O_U_EDIRNE_OK")
+			if not _flawed:      # "bir çatlakla başlıyor"un ardından "Tunç sağlam, yamak" demez
+				soz.append(["SPK_URBAN", "D20O_U_EDIRNE_OK"])
 	match Siege.outcome(28):
 		"28O.2":
 			_bed = "crooked"
 			gun_crew.tolerance = 11.0
-			await hud.say("SPK_URBAN", "D20O_U_BED_CROOKED")
+			soz.append(["SPK_URBAN", "D20O_U_BED_CROOKED"])
 		"28O.1":
 			_bed = "sound"
 			gun_crew.tolerance = 21.0
-			await hud.say("SPK_URBAN", "D20O_U_BED_SOUND")
+			soz.append(["SPK_URBAN", "D20O_U_BED_SOUND"])
+	return soz
 
 
 ## Namluyu zeytinyağıyla soğut: E basılı tutulur (Urban'ın topu sıcakken yeniden atılamazdı).
@@ -402,7 +420,7 @@ func _cool_step() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ20O_COOL"), gun.global_position + Vector3(0, 2.4, 0))
 	Lore.scatter(self, "20o")
-	await hud.say("SPK_URBAN", "D20O_U_COOL")
+	hud.say_chain([["SPK_URBAN", "D20O_U_COOL"]])      # söylenirken testi elde, iş başlar
 	# Yağ testisi elde (kap yoktu); döktükçe namlu cızırdar ("cızırtı bitti" deniyordu, ses yoktu)
 	var jug := Node3D.new()
 	player.camera.add_child(jug)
@@ -414,7 +432,7 @@ func _cool_step() -> void:
 	player.free_hold = jug.position + Vector3(-0.06, 0.0, 0.04)
 	Carry.attach(player, jug, {"weight": 0.3})
 	var t := 0.0
-	var limit := 10.0
+	var limit := 14.0                # sözün süresi içinde
 	while _cool < COOL_TIME and t < limit:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -432,7 +450,7 @@ func _cool_step() -> void:
 				jug.rotation_degrees.x = -35.0           # testi eğilir, yağ dökülür
 		else:
 			jug.rotation_degrees.x = 0.0
-		hud.set_chase(tr("UI_CH20O_COOL"), _cool / COOL_TIME, false, false)    # soğutma çubuğu kovalama müziği başlatmasın
+		hud.set_chase("%s · %d" % [tr("UI_CH20O_COOL"), ceili(limit - t)], _cool / COOL_TIME, false, false)    # soğutma çubuğu kovalama müziği başlatmasın
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -445,10 +463,14 @@ func _cool_step() -> void:
 		if _eski_serit() and not _tape_held:
 			# 6a/10B'de sarılan şerit hâlâ namlunun belinde: kıl payı çatlağı o tutar
 			_tape_held = true
-			_urban_tap(-1.2)                 # "(Namlunun belindeki gri şeride vurur.)"
+			await _urban_tap(0.15)           # "(Namlunun belindeki gri şeride vurur.)": şerit _tape_band(0.15)
 			await hud.say("SPK_URBAN", "D20O_U_TAPED")
+			_urban_don()
 			return
 		var use_tape := false
+		# Çatlak haberi seçimden önce (kimse çatlaktan söz etmeden "Çatlağı koli bandıyla sar" çıkıyordu)
+		_sogumadi += 1
+		await hud.say("SPK_URBAN", "D20O_U_CRACK")
 		if GameState.has_item("tape"):
 			var c := await hud.choose(["UI_C20O_TAPE", "UI_C20O_NOTAPE"], 0.0, 0)
 			use_tape = c == 0
@@ -466,7 +488,7 @@ func _cool_step() -> void:
 			await get_tree().create_timer(0.6, false).timeout
 			_tape_band(-2.6 + _taped_now * 0.9)
 			await hud.say("SPK_TOLGA", "D20O_T_TAPE")
-			_urban_tap(-2.6 + _taped_now * 0.9)      # "(Vurur, dinler.)"
+			await _urban_tap(-2.6 + _taped_now * 0.9)      # "(Vurur, dinler.)"
 			# Urban namlunun öbür yanında, kuyruk tarafında: Tolga namlu boyunca kuyruğun ardına çekilir, ustayı görür
 			# (bant sarılan yerden konuşunca usta namlunun ardında kalıyordu)
 			if pv:
@@ -488,10 +510,10 @@ func _cool_step() -> void:
 			else:
 				urban.emote("nod")            # aynı söz iki kez söylenmez
 				await get_tree().create_timer(0.9, false).timeout
+			_urban_don()
 			return
 		cracks += 1
 		preload("res://scripts/ui/tutanak.gd").yaz("namlu", 0.8)
-		await hud.say("SPK_URBAN", "D20O_U_CRACK")
 		await hud.say("SPK_URBAN", "D20O_U_LESS")
 	else:
 		await Stage.walk_player(player, urban.global_position, 2.2, urban.global_position + Vector3(0, 1.5, 0), 3.0)
@@ -524,12 +546,13 @@ func _evening() -> void:
 	_dusk()
 	await hud.card([[tr("UI_CH20O_EVENING"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
+	walls.gun_screen(true, 0.02)      # siperlik kalkık: fotoğraf kapalı kalaslara bakarak çekiliyordu
 	await hud.fade_to(0.0, 0.8)
 	var target := Node3D.new()
 	walls.add_child(target)
 	target.position = sur.gedik() + Vector3(0, 3.0, 0)
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ20O_PHOTO"), target.global_position)
+	hud.set_objective(tr("UI_OBJ20O_PHOTO" if hits >= 2 else "UI_OBJ20O_PHOTO_HOLD"), target.global_position)
 	cam = TespitCam.new(player, hud, target, "siege20o")
 	hud.add_child(cam)
 	cam.max_dist = 140.0
@@ -548,13 +571,15 @@ func _evening() -> void:
 	var opened := hits >= 2
 	await Stage.walk_player(player, urban.global_position, 2.2, urban.global_position + Vector3(0, 1.5, 0), 4.0)    # son söz yanında
 	await hud.say("SPK_URBAN", "D20O_U_END_OPEN" if opened else "D20O_U_END_HOLD")
-	await hud.say("SPK_TOLGA", "D20O_T_END")
-	await hud.say("SPK_NIHAT", "D20O_N_END")
+	player.frozen = false
+	await hud.say_chain([["SPK_TOLGA", "D20O_T_END"], ["SPK_NIHAT", "D20O_N_END"]])
+	player.frozen = true
 	_outcome = "20O.1" if opened else "20O.2"
 	# 32o'da Topçubaşı Ali büyük topu anar: iki çatlaksa o gün susar, şeritliyse şeridiyle konuşur
 	GameState.flags["gun_cracks"] = cracks
 	GameState.flags["gun_tape_20o"] = _tape_held or _taped_now > 0
-	Siege.record(20, _photo, "SIEGE_NOTE_20O_%s" % _outcome.split(".")[1])
+	var ek := "C" if opened and _sogumadi > 0 else ""      # soğutulmadıysa not "her atışta yağla soğutuldu" demez
+	Siege.record(20, _photo, "SIEGE_NOTE_20O_%s%s" % [_outcome.split(".")[1], ek])
 
 
 var gun_shots := 0
@@ -605,14 +630,22 @@ func _assault() -> void:
 		"objective": tr("UI_OBJ20O_GUN") % 4, "look": Vector3(0, y + 1.2, 15.3)})
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
-	await hud.say("SPK_TOLGA", "D20_T_GUN_GOOD" if gun_hits >= 2 else "D26O_T_GUN_BAD")
-	# Gedik: moloz dilinin üstünde, azaplarla birlikte (görünen moloz kutularının içine düşmeden)
-	await hud.fade_to(1.0, 0.4)
+	# Gedik: moloz dilinin üstünde, azaplarla birlikte (görünen moloz kutularının içine düşmeden). Tolga oraya dolgudan kendisi
+	# koşar (karartıp molozun dibine ışınlanıyordu); eski sette dolgu yok, orada karartma kalır
+	var soz: Array = [["SPK_TOLGA", "D20_T_GUN_GOOD" if gun_hits >= 2 else "D26O_T_GUN_BAD"],
+		["SPK_URBAN", "D20O_U_CHARGE" if _outcome == "20O.1" else "D20O_U_CHARGE_HOLD"]]
+	if sur.eski_mi or GameState.autotest:
+		await hud.say_chain(soz)
+		await hud.fade_to(1.0, 0.4)
+	else:
+		player.frozen = false
+		hud.say_chain(soz)
 	# gediğin önü: eski moloz dili (sur dibinin 3,6 m önü) ↔ yeni moloz yamacının teras ucu (azaplar dolgudan gelir)
 	var at := _clear_spot(LandWalls.BREACH + Vector3(0, 0, 4.6) if sur.eski_mi else Vector3(0, 0, sur.dis_sur_z1() + 3.4))
-	player.global_position = at + Vector3(0, 0.05, 0)
-	player.face(sur.gedik() + Vector3(0, 2.0, 0))
-	sur_er.bosalt(-12.5, 12.5, false)
+	if hud.is_faded():
+		player.global_position = at + Vector3(0, 0.05, 0)
+		player.face(sur.gedik() + Vector3(0, 2.0, 0))
+	sur_er.bosalt(-12.5, 12.5, false, not hud.is_faded())
 	# "Azaplar gediğe yükleniyor": dolgudan terasa koşan bölük (dövüşe karışmaz: dalganın dengesi aynı)
 	var dost_yer := Vector3.INF
 	if not sur.eski_mi:
@@ -624,8 +657,10 @@ func _assault() -> void:
 		add_child(kosan)
 		kosan.hit_every = 0.0
 		kosan.populate(Vector3(0, 0, sur.hendek_z1() + 5.0), Vector3(0, 0, sur.hendek_z0() - 0.6), 5.0, 6, 0, 0, 2077)
-	await hud.fade_to(0.0, 0.4)
-	await hud.say("SPK_URBAN", "D20O_U_CHARGE" if _outcome == "20O.1" else "D20O_U_CHARGE_HOLD")
+	if hud.is_faded():
+		await hud.fade_to(0.0, 0.4)
+	else:
+		await _gedige_kos(at)
 	var crest := sur.moloz_sirti()
 	var spots := [crest + Vector3(-1.2, 0, 0), crest + Vector3(1.2, 0, 0)]
 	var specs := []
@@ -663,9 +698,47 @@ func _assault() -> void:
 	if _duel_won:
 		Audio.sfx("horn", -6.0)      # Tolga "Geri çekilme borusu mu o?" diyor: boru çalar
 		GameState.bump_stat("osm_breach", 1, true)
+	# Boru çaldı, surdakiler sustu: son sözler oyuncu serbestken akar (15 sn donuktu)
+	player.frozen = false
+	await hud.say_chain([["SPK_TOLGA", "D20O_T_DUEL" if _duel_won else "D20O_T_LOST"], ["SPK_NIHAT", "D20O_N_NIGHT"]])
 	player.frozen = true
-	await hud.say("SPK_TOLGA", "D20O_T_DUEL" if _duel_won else "D20O_T_LOST")
-	await hud.say("SPK_NIHAT", "D20O_N_NIGHT")
+
+
+## Tolga azaplarla dolgudan gediğe koşar. Açıkta oyalanana surdakiler daha çok nişan alır, on saniyede bir çevresine yaylım iner.
+## Hendeğe düşen (dipten çıkış yok) kısa kararmayla dolgunun başına alınır.
+func _gedige_kos(at: Vector3) -> void:
+	phase = "rush"
+	hud.set_objective(tr("UI_OBJ20O_RUSH"), at + Vector3(0, 1.6, 0))
+	var en := INF
+	var bos := 0.0
+	while true:
+		var p := player.global_position
+		var d := Vector2(p.x - at.x, p.z - at.z).length()
+		if d < 4.0 and absf(p.y - at.y) < 2.0:
+			break
+		if p.y < sur.teras_y() - 2.6 and p.z > sur.hendek_z0() and not player.is_down:
+			player.frozen = true
+			await hud.fade_to(1.0, 0.3)
+			player.velocity = Vector3.ZERO
+			player.global_position = Vector3(0.0, sur.dis_zemin_y(0.0, sur.hendek_z1() + 2.0) + 0.05, sur.hendek_z1() + 2.0)
+			player.face(at + Vector3(0, 1.6, 0))
+			await hud.fade_to(0.0, 0.3)
+			player.frozen = false
+			en = INF
+		if d < en - 2.0:
+			en = d
+			bos = 0.0
+			sur_er.pay_ver(0.12)
+		elif not get_tree().paused:
+			bos += get_process_delta_time()
+			if bos > 10.0:
+				bos = 0.0
+				sur_er.pay_ver(0.5)
+				sur_er.yaylim(p, 8, 4.0, 1.4)
+		await get_tree().process_frame
+	sur_er.pay_ver(0.12)
+	hud.set_objective("")
+	phase = "assault"
 
 
 ## Barikat kapalıyken (aşama ≥ 3: 20O.2 "surlar dayandı") savunanların gelişi (TAŞIMA-4, sahibinin kararı: "düello çok
@@ -750,7 +823,7 @@ func _process(delta: float) -> void:
 			_incoming()
 
 
-var _incoming_t := 1.5
+var _incoming_t := 20.0          # ilk karşı ateş: Urban işi anlattıktan sonra
 
 
 ## Karşı ateş: sur yönünden ıslıkla gelen küçük gülle, topun 7-15 m ötesine düşer (yan, ön ya da arka).

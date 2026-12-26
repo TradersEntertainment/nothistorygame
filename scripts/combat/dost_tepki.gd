@@ -276,7 +276,8 @@ func cek(yarali: Node) -> void:
 	await get_tree().create_timer(0.35, false).timeout
 	var yol := 0.0
 	kisi.set_meta("geri_yuru", true)      # geri geri çeker: gövde gidiş yönüne dönmesin
-	while _iyi(y) and yol < 5.0:
+	var en: float = float(yarali.get("mesafe")) if yarali.get("mesafe") != null else 5.0      # oyuncu daha kısa çekilir
+	while _iyi(y) and yol < en:
 		var dt := get_process_delta_time()
 		var ad := g * 1.05 * dt
 		var np := kisi.global_position + ad

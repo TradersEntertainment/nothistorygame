@@ -1099,6 +1099,7 @@ static func crescent(parent: Node3D, pos: Vector3, r: float, flag_col: Color, th
 ## (Yunanca, İtalyanca tabelalar ve sayılar olduğu gibi kalır.)
 const LABEL_EN := {
 	"Kırmızımsı.": "Reddish.",
+	"BUGÜN · 7 ATIŞ": "TODAY · 7 SHOTS",
 	"ŞU ANKİ NUMARA": "NOW SERVING",
 	"KARA SURLARI RESTORASYONU\nMesoteichion'da taşların arasından 573 yıllık bir bant çıktı": "LAND WALLS RESTORATION\n573-year-old tape found between the stones at the Mesoteichion",
 	"SAÇAK KAFE · Yağmurda kapımız açık": "EAVES CAFÉ · Open when it rains",

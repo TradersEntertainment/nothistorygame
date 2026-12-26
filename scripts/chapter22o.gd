@@ -1219,7 +1219,7 @@ func _dawn() -> void:
 	player.global_position = TOWER + Vector3(7.0, 0.05, 14.0)
 	player.face(TOWER + Vector3(0, 7.0, 0))
 	await hud.fade_to(0.0, 0.8)
-	await hud.say("SPK_TOLGA", "D22O_T_DAWN")
+	hud.say_chain([["SPK_TOLGA", "D22O_T_DAWN"]])      # kuleye bakarken, serbest
 	var target := Node3D.new()
 	tower.add_child(target)
 	target.position = Vector3(0, 7.0, 0)
@@ -1238,17 +1238,39 @@ func _dawn() -> void:
 			continue
 		t += get_process_delta_time()
 	cam.stop()
-	player.frozen = true
 	hud.set_objective("")
-	await _to_hasan()
-	await hud.say("SPK_HASAN", "D22O_H_WALL")
+	await _kuleye()
 	await _tower_gun()
+
+
+## Kuleye oyuncu kendisi gider: Hasan yürürken anlatır, merdivenin dibinde E ile tırmanılır (karartıp tepeye ışınlanıyordu).
+## Merdivene tutunup kendi çıkan da kabul edilir.
+var _tirman := false
+
+func _kuleye() -> void:
+	phase = "tirman"
+	_tirman = GameState.autotest
+	if GameState.autotest:
+		player.frozen = true
+		await _to_hasan()
+		player.frozen = false
+	hud.say_chain([["SPK_HASAN", "D22O_H_WALL"], ["SPK_HASAN", "D22O_H_GUN"]])
+	if GameState.autotest:
+		await hud.soz_bitsin()
+	hud.set_objective(tr("UI_OBJ22O_CLIMB"), TOWER + Vector3(0, 1.5, 3.0))
+	while not _tirman and player.global_position.y < TOWER.y + 3.6:
+		await get_tree().process_frame
+	hud.set_objective("")
+	hud.set_prompt("")
+	player.frozen = true
+	phase = "dawn"
+	if not GameState.autotest:
+		Audio.sfx("wood_creak", -8.0, 1.1)
 
 
 ## Kule bunun için kuruldu: tepesinden surun yürüyüş yoluna bakılır. Tolga en üst kattan mazgaldakilere ateş eder;
 ## susturulamayanlar gece kulenin dibine çıkışa katılır (çıkış düellosu +1).
 func _tower_gun() -> void:
-	await hud.say("SPK_HASAN", "D22O_H_GUN")
 	await hud.fade_to(1.0, 0.4)
 	var top := TOWER + Vector3(0, 13.55, -1.2)
 	var rails: Array = []
@@ -1291,6 +1313,9 @@ func _tower_gun() -> void:
 ## Ertesi gece: Bizanslıların fıçıları kuleyi tutuşturur. Üst kattaki üç marangoz merdivenden indirilir.
 func _sortie_duel() -> void:
 	var p := player.global_position
+	var yer := TOWER + Vector3(1.5, 0.05, 8.0)      # serbestken uzaklaştıysa çıkış yine kulenin dibine gelir
+	if Vector2(p.x - yer.x, p.z - yer.z).length() > 6.0:
+		p = yer
 	var to := TOWER - p
 	to.y = 0.0
 	to = to.normalized() if to.length() > 0.1 else Vector3(0, 0, -1)
@@ -1301,13 +1326,14 @@ func _sortie_duel() -> void:
 		specs.append({"pos": p + to * (3.8 + (k / 2) * 1.6) + side * (-1.0 + (k % 2) * 2.0), "blade": "spathion", "shield": k == 1,
 			"name": "SPK_DEFENDER", "look": {"coat": [Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a")][k], "pants": Color("3a2a22"),
 			"hat": "helm", "mustache": true, "beard": k == 1}})
-	await hud.say("SPK_HASAN", "D22O_H_DUEL")
+	hud.bark("SPK_HASAN", "D22O_H_DUEL", 4.4)      # haykırış: rakipler koşarken
 	player.frozen = false
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "kilij", 0.4)
 	_duel_won = r["won"]
-	player.frozen = true
-	await hud.say("SPK_TOLGA", "D22O_T_DUEL" if _duel_won else "D22O_T_LOST")
-	player.face(TOWER + Vector3(0, 4.0, 0))
+	# Yangın sayacı işlerken söylenir (_kurtarma): iki söz, 7 sn, kilitli dinleniyordu
+	hud.say_chain([["SPK_TOLGA", "D22O_T_DUEL" if _duel_won else "D22O_T_LOST"], ["SPK_TOLGA", "D22O_T_FIRE"]])
+	if GameState.autotest:
+		await hud.soz_bitsin()
 
 
 func _fire_night() -> void:
@@ -1322,6 +1348,9 @@ func _fire_night() -> void:
 		p.rotation.y = PI
 	player.global_position = TOWER + Vector3(1.5, 0.05, 8.0)
 	player.face(TOWER + Vector3(0, 4.0, 0))
+	sur_er.pay_ver(0.0)          # fıçıları atanlar surda görünür; oyuncuya atmazlar (yangının süresi zaten sayılıyor)
+	sur_er.basla()
+	player.frozen = false
 	await hud.fade_to(0.0, 0.8)
 	# Fıçılar surdan yuvarlanır
 	for i in 2:
@@ -1342,9 +1371,8 @@ func _fire_night() -> void:
 		_burn(i + 1)
 		await get_tree().create_timer(0.4, false).timeout
 	# Haber patlamalardan hemen sonra gelir (kule tutuştu, üç usta üstte); sonra kulenin dibinde çıkış düellosu (StoryDuel)
-	await hud.say("SPK_HASAN", "D22O_H_FIRE")
+	await hud.say_chain([["SPK_HASAN", "D22O_H_FIRE"]])      # kule yanarken oyuncu kilitli dinlemez
 	await _sortie_duel()
-	await hud.say("SPK_TOLGA", "D22O_T_FIRE")
 	await _kurtarma()
 	await _cokus()
 
@@ -1375,6 +1403,7 @@ func _kurtarma() -> void:
 ## Yetişilemeyenlerin inişi ve kulenin çöküşü
 func _cokus() -> void:
 	phase = "after"
+	sur_er.sus()
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -1565,7 +1594,7 @@ func _process(delta: float) -> void:
 		_fire[i].scale.y = 1.0 + sin(_t * 9.0 + i) * 0.25
 	if _fire_light and _fire_light.light_energy > 0.0:
 		_fire_light.light_energy = maxf(1.0, _fire_light.light_energy + sin(_t * 17.0) * 0.4)
-	if phase in ["build", "rescue"] and not player.frozen and not _hendekte and player.global_position.y < O.y - 2.0:
+	if phase in ["build", "built", "rescue", "dawn", "tirman"] and not player.frozen and not _hendekte and player.global_position.y < O.y - 2.0:
 		_hendekten_al()
 	var e_down := Input.is_action_pressed("interact") or _auto_e
 	if phase == "build":
@@ -1636,10 +1665,14 @@ func _on_focus(id: String) -> void:
 		"ladder":
 			if phase == "rescue":
 				k = "UI_PROMPT22O_HELP"
+			elif phase == "tirman":
+				k = "UI_PROMPT22O_CLIMB"
 	hud.set_prompt(tr(k) if k != "" else "")
 
 
 func _on_interact(id: String) -> void:
+	if phase == "tirman" and id == "ladder":
+		_tirman = true
 	if phase != "build":
 		return
 	match id:

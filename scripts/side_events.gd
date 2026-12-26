@@ -40,7 +40,13 @@ static func crowd_set(tree: SceneTree) -> String:
 			return "GAL"
 		if c is CampDay or c is Camp or c is OtagHall:
 			return "CAMP"
+	# Osmanlı tarafının ova bölümleri (ordugâh kurulmaz): ateş başındaki sarıklı er Bizanslı kentli gibi konuşuyordu
+	if sc.scene_file_path.get_file().get_basename().trim_prefix("chapter") in OSM_OVA:
+		return "CAMP"
 	return "BYZ"
+
+
+const OSM_OVA := ["20o", "22o", "28o", "32o", "37o", "41o"]
 
 
 const CROWD_SPEAKER := {"BYZ": "SPK_TOWNSMAN", "GAL": "SPK_GENOESE", "CAMP": "SPK_SOLDIER"}
@@ -262,6 +268,8 @@ static func street_ctx(tree: SceneTree, night := false) -> Dictionary:
 	var tolga := pl != null and pl.hand_style == "tolga"
 	# Yer: oyuncunun bölüm sahnesine göre (sahne bir test sahnesinin içindeyse de doğru bölüm bulunur)
 	var place := crowd_set(tree)
+	if ch in OSM_OVA:
+		place = "CAMP"
 	var root: Node = pl.get_parent() if pl else null
 	if root != null and root != tree.current_scene:
 		for c in root.get_children():

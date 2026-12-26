@@ -681,8 +681,18 @@ static func _kati(c: CollisionObject3D) -> bool:
 		return false
 	for k in c.get_children():
 		if k is VisualInstance3D and not (k as VisualInstance3D).visible:
-			return false      # görünmez sınır duvarı (Props.solid, ağı gizli)
+			return _siper_boyu(c)      # ağı gizli kutu: sınır duvarı ya da görüneni ayrı kurulmuş siper (pavez, sepet, hasır)
 	return true
+
+
+## Görünmez kutu siper ölçüsünde mi (insan boyu, dar): ok saplanır. Sınır duvarları ve bölük kutuları (uzun, yüksek) geçirir
+static func _siper_boyu(c: CollisionObject3D) -> bool:
+	for k in c.get_children():
+		if k is CollisionShape3D and (k as CollisionShape3D).shape is BoxShape3D:
+			var s := ((k as CollisionShape3D).shape as BoxShape3D).size
+			if s.y <= 3.0 and maxf(s.x, s.z) <= 4.5 and minf(s.x, s.z) <= 1.6:
+				return true
+	return false
 
 
 func _yer_y(p: Vector3, yedek: float) -> float:
@@ -799,9 +809,12 @@ class Ucan extends Node3D:
 		# Oyuncu: ayaktan başa dikey çizgi
 		if is_instance_valid(oyuncu) and _yol > 1.0:
 			var o := oyuncu.global_position
-			var c := Geometry3D.get_closest_points_between_segments(a, b, o + Vector3(0, 0.15, 0), o + Vector3(0, 1.75, 0))
+			# Üst uç oyuncunun gerçek göz boyu: çömelen, yana atılıp yerde yuvarlanan oyuncunun üstünden geçer
+			var tepe := clampf((oyuncu.camera.global_position.y - o.y + 0.12) if oyuncu.camera else 1.75, 0.5, 1.9)
+			var c := Geometry3D.get_closest_points_between_segments(a, b, o + Vector3(0, 0.15, 0), o + Vector3(0, tepe, 0))
 			var d := c[0].distance_to(c[1])
-			if d < (0.55 if tas else 0.36) and (hasar > 0.0):
+			if d < (0.55 if tas else 0.36) and (hasar > 0.0 or (bana and bool(oyuncu.get_meta("kalkan_yukari", false)))) \
+					and _carp(a, c[0]).is_empty() and _acik(c[0], c[1]):      # aradaki siper oku tutar
 				_oyuncuya(c[0])
 				return
 			if d < 1.6 and not _islik and not tas:
@@ -833,8 +846,6 @@ class Ucan extends Node3D:
 				break
 			var c := h["collider"] as CollisionObject3D
 			if c == null or N._kati(c):
-				if (h["position"] as Vector3).y > Assault.ground_y(b.x, b.z) + 1.5:
-					print("NISANCI hava ", h["position"], " ", c.get_path() if c else "", " ", c.get_groups() if c else "", " ", c.get_meta_list() if c else "")
 				return h
 			ex.append(c.get_rid())
 		# Çarpışması olmayan arazide de yere saplanır
@@ -843,6 +854,22 @@ class Ucan extends Node3D:
 			if b.y <= gy and a.y > gy - 0.6:
 				return {"position": Vector3(b.x, gy, b.z), "normal": Vector3.UP}
 		return {}
+
+	## Okun geçtiği nokta ile gövde arasında katı yok (duvarın öbür yüzüne koşut geçen ok değmez)
+	func _acik(a: Vector3, b: Vector3) -> bool:
+		var N: GDScript = load(PATH)
+		var ex: Array[RID] = [oyuncu.get_rid()]
+		for _i in 5:
+			var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+			q.exclude = ex
+			var h := get_world_3d().direct_space_state.intersect_ray(q)
+			if h.is_empty():
+				return true
+			var c := h["collider"] as CollisionObject3D
+			if c == null or N._kati(c):
+				return false
+			ex.append(c.get_rid())
+		return true
 
 	func _oyuncuya(at: Vector3) -> void:
 		var korunur := false
