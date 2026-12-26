@@ -91,6 +91,12 @@ var _cekili := false                     # kancanın ipi gergin: kayık geminin 
 var _don_q := Quaternion.IDENTITY
 var _fdon_q: Array = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var _don_t := 0.0
+var _izle := false                       # final: Tolga ayağa kalkıp zincire bakar
+var _izle_k := 0.0
+var _izle_yan := -1.0
+var _kapi_acik := false
+var _kapi_gergin := 0.0                  # kalkan zincir gerilince bir an sudan çıkar
+var _surdakiler: Array[Person] = []
 
 
 func _ready() -> void:
@@ -317,10 +323,26 @@ func _yelken_bosalt(n: int) -> void:
 		return
 	var y := _yelkenler[1 if n == 1 else 0]
 	y.set_meta("bos", true)
+	y.set_meta("dolu", Vector2(y.position.y, (y.get_node("Bez") as Node3D).scale.x))
 	Audio.sfx_at("cloth", y, 4.0, 0.7)
 	var tw := y.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(y, "position:y", y.position.y - (1.0 if n == 1 else 1.4), 1.1)
 	tw.tween_property(y.get_node("Bez"), "scale:x", 0.2, 0.7)
+
+
+## Zincirin önünde tayfa halatlara yeniden asılır: gemi aradan dolu yelkenle geçer
+func _yelken_doldur() -> void:
+	for y in _yelkenler:
+		if not y.has_meta("dolu"):
+			continue
+		var d: Vector2 = y.get_meta("dolu")
+		y.remove_meta("dolu")
+		y.remove_meta("bos")
+		Audio.sfx_at("cloth", y, 6.0, 0.8)
+		var tw := y.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(y, "position:y", d.x, 1.0)
+		tw.tween_property(y, "rotation:y", 0.0, 0.4)
+		tw.tween_property(y.get_node("Bez"), "scale:x", d.y, 0.8)
 
 
 func _nobetci_kur() -> void:
@@ -449,6 +471,10 @@ func _seat() -> void:
 			# Ayakta küpeşteye, brigantin tarafına geçer: öndeki kürekçinin başı kaptanı örtmesin
 			var cx := boat.to_local(captain.global_position).x
 			x = 0.8 * (1.0 if cx >= 0.0 else -1.0)
+		if _izle_k > 0.0:      # finalde kürekten kalkar, zincirin yanındaki küpeşteye geçer: öndeki kürekçiler önünü kapatmaz
+			var k := smoothstep(0.0, 1.0, _izle_k)
+			player.eye_height = lerpf(1.15, Player.EYE, k)
+			x = lerpf(0.45, 0.8 * _izle_yan, k)
 		player.global_position = boat.to_global(Vector3(x, DECK_Y + 0.05, 1.0))
 
 
@@ -574,9 +600,10 @@ func _chase() -> void:
 	_make_dawn()
 	_set_path(CHASE_PATH)
 	_brig_yol = BRIG_DONUS
-	boat_d = 28.0
-	brig_d = 240.0
+	boat_d = 18.0
+	brig_d = 250.0
 	_safak_isi()
+	_surdakiler_kur()
 	for i in fleet.size():
 		fleet[i].visible = true
 		_fd[i] = boat_d - 6.0 - i * 4.0
@@ -598,7 +625,7 @@ func _chase() -> void:
 	# Sözlerin hepsi kürekte ve atışta akar; donukluk yalnız tüfeğin elden ele geçişinde (7-19 sn donuk dinleniyordu)
 	hud.say_chain([["SPK_PATROL", "D19O_R_BACK"], ["SPK_TOLGA", "D19O_T_BACK"], ["SPK_PATROL", "D19O_R_GUN", _tufek_goster]])
 	var kt := 0.0
-	while (kt < (1.0 if GameState.autotest else 9.0) or hud.chain_busy()) and brig_d > 150.0:
+	while (kt < (1.0 if GameState.autotest else 9.0) or hud.chain_busy()) and brig_d > 160.0:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			kt += get_process_delta_time()
@@ -633,10 +660,10 @@ func _chase() -> void:
 	gap = start_gap
 	_sur_atesi()
 	var kanca := false
-	while brig_d > ZINCIR_D + 6.0:
+	while brig_d > ZINCIR_D + 16.0 or (_cekili and brig_d > ZINCIR_D + 11.0):
 		await get_tree().process_frame
 		# Ara kapanınca ya da son kulaçlarda reis kancayı savurur (yalnız arası 24 m'den az olan görüyordu)
-		if not kanca and _reis_onde and ((_gap() < 16.5 and brig_d < ZINCIR_D + 62.0) or brig_d < ZINCIR_D + 30.0):
+		if not kanca and _reis_onde and ((_gap() < 16.5 and brig_d < ZINCIR_D + 72.0) or brig_d < ZINCIR_D + 42.0):
 			kanca = true
 			_son_kanca()
 		var g := _gap()
@@ -645,17 +672,7 @@ func _chase() -> void:
 	meter.enabled = false
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
-	phase = "enter"
-	# Zincir brigantinin arkasından kalkar; kayık önünde kalır, reis lafını ederken geri dönülür
-	Audio.sfx("kick_metal", -6.0, 0.5)
-	hud.say_chain([["SPK_PATROL", "D19O_R_CHAIN"]])
-	while brig_d > 2.0:
-		brig_d = move_toward(brig_d, 0.0, 5.0 * get_process_delta_time())
-		await get_tree().process_frame
-		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
-			await get_tree().process_frame
-	while hud.chain_busy():
-		await get_tree().process_frame
+	await _zincir_finali()
 	_don_kur()
 	phase = "don"
 	meter.enabled = true
@@ -695,9 +712,9 @@ func _hooks_memory() -> void:
 ## Surdaki savunanlar dönen gemiyi korur: mazgaldan top atılır, gülle kayığın varacağı yere gelir. Küreği suda tutup (geri tuşu)
 ## yavaşlayan kurtulur; çekmeyi sürdürenin dibine düşer, kürek ritmi bozulur. Üç atış, sonuncusu zincirin önünde.
 func _sur_atesi() -> void:
-	var yol := brig_d - ZINCIR_D
+	var yol := brig_d - ZINCIR_D - 10.0
 	for esik: float in [0.78, 0.5, 0.24]:
-		while is_inside_tree() and phase == "chase" and brig_d - ZINCIR_D > yol * esik:
+		while is_inside_tree() and phase == "chase" and brig_d - ZINCIR_D - 10.0 > yol * esik:
 			await get_tree().process_frame
 		if not is_inside_tree() or phase != "chase":
 			return
@@ -840,6 +857,144 @@ func _kaptan_keser() -> void:
 		captain.emote("wave"))
 
 
+# ---------------------------------------------------------------- final: zincir iner, brigantin aradan geçer, zincir ardından kalkar
+
+## Zincirin inip kalkan parçasındaki kütüklerin su yüzündeki yerleri (dünya)
+func _kapi_yerleri() -> Array:
+	var l: Array = []
+	var a: Vector3 = World1453.LANDMARKS["chain_s"]
+	var b: Vector3 = World1453.LANDMARKS["chain_n"]
+	var yer := World1453.region("horn_chain").affine_inverse()
+	var n := int(a.distance_to(b) / 6.0)
+	for k in n:
+		var p := yer * a.lerp(b, (k + 0.5) / n)
+		if p.z > 26.0 and p.z < 60.0:
+			l.append(walls.to_global(Vector3(p.x, 0.0, p.z)))
+	return l
+
+
+## Baklalar babadan boşanır ya da toplanır: demir gürültüsü, her kütüğün yerinde kalkan su ve halka
+func _zincir_yurur(yer: Array) -> void:
+	Audio.sfx("wood_creak", -4.0, 0.55)
+	for i in yer.size():
+		var p: Vector3 = yer[i]
+		Audio.sfx("kick_metal", -7.0, randf_range(0.42, 0.6))
+		if i % 2 == 0:
+			Audio.sfx("splash", -9.0, randf_range(0.7, 0.9))
+		DON.su_sutunu(self, p, 1.7)
+		Vfx.water_ring(self, p, 0.02, 0.8, 5.0, 2.4, 0.7)
+		await get_tree().create_timer(0.02 if Stage.fast() else 0.2, false).timeout
+		if not is_inside_tree():
+			return
+
+
+## Zincir gerildi: bir an sudan çıkar, baklalardan su boşalır; gemidekiler ve surdakiler bağırır
+func _zincir_gerildi(yer: Array) -> void:
+	Audio.sfx("kick_metal", -1.0, 0.4)
+	Audio.sfx("wood_creak", -2.0, 0.7)
+	var tw := create_tween()
+	tw.tween_property(self, "_kapi_gergin", 0.75, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(0.5)
+	tw.tween_property(self, "_kapi_gergin", 0.0, 1.1).set_trans(Tween.TRANS_SINE)
+	var boyu := Vector3(0, 0, 1)
+	if yer.size() > 1:
+		boyu = ((yer[1] as Vector3) - (yer[0] as Vector3)).normalized()
+	for p: Vector3 in yer:
+		for k: float in [-1.6, 0.2, 1.9]:
+			DON.su_savur(self, p + boyu * k + Vector3(0, 0.95, 0), p + boyu * (k + 0.3) + Vector3(-0.35, 0.0, 0), 0.55)
+		Vfx.water_ring(self, p, 0.02, 0.6, 3.6, 1.8, 0.6)
+	captain.activity = ""
+	for q: Person in [captain] + brig_crew + brig_ek:
+		if is_instance_valid(q) and not q.has_meta("gun_down"):
+			q.emote("cheer")
+	Audio.sfx("war_cry", -15.0, 1.08)
+	for tur in 3:
+		for q in _surdakiler:
+			if is_instance_valid(q):
+				q.get_tree().create_timer(randf_range(0.0, 0.5), false).timeout.connect(q.emote.bind("cheer"))
+		if tur == 1:
+			Audio.sfx("heave_shout", -15.0, 1.12)
+			reis.look_target = null
+			reis.emote("facepalm")
+		await get_tree().create_timer(0.05 if Stage.fast() else 1.5, false).timeout
+		if not is_inside_tree():
+			return
+
+
+## Zincirin iki yanındaki surda nöbetçiler: gemi içeri girince sevinirler
+func _surdakiler_kur() -> void:
+	var sp := get_world_3d().direct_space_state
+	for i in 7:
+		var x := 92.0 + i * 4.6
+		var yer := Vector3.INF
+		for z: float in [-1.0, -1.8, -2.6, -3.4]:
+			var u := walls.to_global(Vector3(x, 45.0, z))
+			var r := sp.intersect_ray(PhysicsRayQueryParameters3D.create(u, u + Vector3(0, -38.0, 0)))
+			if not r.is_empty() and (r["normal"] as Vector3).y > 0.85 and (yer == Vector3.INF or (r["position"] as Vector3).y < yer.y - 0.3):
+				yer = r["position"]
+		if yer == Vector3.INF:
+			continue
+		var n := Person.new({"coat": [Color("6a3a32"), Color("4a5a6a"), Color("7a5a3a")][i % 3], "pants": Color("3a3028"), "hat": "helm", "mustache": true, "beard": i % 2 == 0})
+		n.set_meta("gderi_tip", "biz_muhafiz")
+		n.set_meta("no_talk", true)
+		n.set_meta("no_chat", true)
+		add_child(n)
+		n.global_position = yer
+		_surdakiler.append(n)
+	print("ZINCIR surdaki=%d %s" % [_surdakiler.size(), _surdakiler[0].global_position if not _surdakiler.is_empty() else Vector3.ZERO])
+
+
+## Dokuz on saniyelik an: kayık zincire dönük süzülür, Tolga ayağa kalkar; zincir gürültüyle iner, brigantin dolu yelkenle aradan geçer,
+## zincir ardından kalkıp gerilir. (Gemi iki kürekçi ile reisin sırtının ardında kayboluyor, hedef yazısı da siliniyordu)
+func _zincir_finali() -> void:
+	phase = "enter"
+	var yer := _kapi_yerleri()
+	var orta := walls.to_global(Vector3(104.0, 0.0, 43.0))
+	_izle_yan = 1.0 if boat.to_local(orta).x >= 0.0 else -1.0
+	_izle = true
+	hud.set_objective(tr("UI_OBJ19O_ZINCIR"), orta + Vector3(0, 1.0, 0), 0.0)
+	_yelken_doldur()
+	_kapi_acik = true
+	_zincir_yurur(yer)
+	var fov := player.camera.fov
+	if not Stage.fast():
+		create_tween().tween_property(player.camera, "fov", fov * 0.74, 1.6).set_trans(Tween.TRANS_SINE)
+	player.frozen = true
+	await Stage.oyuncu_don(player, orta.lerp(ship.global_position, 0.35) + Vector3(0, 3.0, 0), 0.1 if Stage.fast() else 1.0)
+	player.frozen = false
+	var t := 1.0
+	var kap := -1.0
+	var soz := false
+	var gergin := false
+	while brig_d > 2.0 or kap < 5.2 or hud.chain_busy():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		brig_d = move_toward(brig_d, 2.0, 4.3 * dt)
+		if not soz and t > 1.4:
+			soz = true
+			hud.say_chain([["SPK_PATROL", "D19O_R_CHAIN"]])
+		if kap >= 0.0:
+			kap += dt
+			if kap > 1.7 and not gergin:
+				gergin = true
+				_zincir_gerildi(yer)
+		elif brig_d < ZINCIR_D - 8.0:      # kıçı zinciri geçti
+			kap = 0.0
+			_kapi_acik = false
+			_zincir_yurur(yer)
+	hud.set_objective("")
+	if not Stage.fast():
+		create_tween().tween_property(player.camera, "fov", fov, 0.8).set_trans(Tween.TRANS_SINE)
+	else:
+		player.camera.fov = fov
+	_izle = false
+
+
 ## Devriye yerine dönüş: yol kayığın o an durduğu yerden kurulur, burun birkaç saniyede döner (kayık tek karede zincirin dibine
 ## sıçrayıp 80 derece dönüyordu); dost kayıklar da kendi yerlerinden döner. Ucunda demirli nöbet kadırgası
 func _don_kur() -> void:
@@ -865,7 +1020,7 @@ func _dostlar(delta: float) -> void:
 	for i in fleet.size():
 		var v := 3.0
 		if phase != "don":
-			v = clampf((boat_d - (4.0 + i * 5.0) - _fd[i]) * 0.7 + _speed, 0.4, 6.2) if phase != "enter" else 0.0
+			v = clampf((boat_d - (4.0 + i * 5.0) - _fd[i]) * 0.7 + _speed, 0.4, 6.2) if phase != "enter" else clampf(boat_d - (6.0 + i * 5.0) - _fd[i], 0.0, 1.0) * _speed
 			if _siya > 0.3:
 				v = maxf(v, 2.6)
 			if _fd[i] > boat_d + (3.0 if i == 0 else -4.0):
@@ -953,8 +1108,8 @@ func _process(delta: float) -> void:
 					brig_d = maxf(brig_d - _kovala_v * delta, 0.0)
 				if Input.is_action_just_pressed("jump") and not player.frozen:
 					meter.press()
-			elif phase == "enter":      # zincir kalkarken kayık süzülüp durur
-				_speed = move_toward(_speed, 0.0, delta * 0.8)
+			elif phase == "enter":      # öbür kürekçiler kayığı zincirin önüne, bakılacak yere getirir
+				_speed = move_toward(_speed, clampf((_total - 20.0 - boat_d) * 0.4, 0.0, 4.6), delta * 1.6)
 				boat_d = minf(boat_d + _speed * delta, _total)
 			var yon := boat.global_rotation.y
 			_place(boat, _path, boat_d)
@@ -966,12 +1121,11 @@ func _process(delta: float) -> void:
 				boat.rotation.z += sin(_t * 6.0) * 0.09 * _islak / 2.2
 			_place(ship, _brig_yol, brig_d, true)
 			_dostlar(delta)
+			_izle_k = move_toward(_izle_k, 1.0 if _izle else 0.0, delta / 0.9)
 			_seat()
 	if _kapi:
-		var acik := absf(brig_d - ZINCIR_D) < 24.0 and brig_d > 1.0 and phase in ["watch", "meet", "chase", "enter"]
-		if phase in ["chase", "enter"] and brig_d < ZINCIR_D - 11.0:
-			acik = false
-		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y - (3.6 if acik else 0.0), delta * 2.4)
+		var acik := _kapi_acik if phase in ["enter", "don"] else absf(brig_d - ZINCIR_D) < 24.0 and brig_d > 1.0 and phase in ["watch", "meet"]
+		_kapi.position.y = move_toward(_kapi.position.y, _kapi_y + _kapi_gergin - (3.6 if acik else 0.0), delta * 2.6)
 	_animate_oars()
 
 
@@ -990,7 +1144,7 @@ func _animate_oars() -> void:
 		ph = Rig.ROW_REST      # kürekler suda tutulur
 	elif meter.enabled:
 		ph = OarGrip.meter(meter.phase)
-	elif (phase in ["chase", "shoot"] and _speed > 0.3) or _yanas:          # zincirin ardında kayık durur: kürekler de (durgun kayıkta çekiliyordu)
+	elif (phase in ["chase", "shoot"] and _speed > 0.3) or (phase == "enter" and _speed > 0.8) or _yanas:          # zincirin ardında kayık durur: kürekler de (durgun kayıkta çekiliyordu)
 		ph = fmod(_t * 0.45, 1.0)
 	for r in rowers:
 		if r.rig:
@@ -999,7 +1153,7 @@ func _animate_oars() -> void:
 	if _my_grip:
 		_my_grip.phase = ph
 	# Kürekteyken Tolga'nın eli sapta (kürek kendi kendine çekiliyordu); ayaktayken bırakır
-	player.oar_hold(_my_grip if (phase in ["intro", "row", "watch", "chase_intro", "kovala", "chase", "enter", "don"] or _yanas) and not _stand_up else null)
+	player.oar_hold(_my_grip if (phase in ["intro", "row", "watch", "chase_intro", "kovala", "chase", "enter", "don"] or _yanas) and not _stand_up and _izle_k < 0.2 else null)
 
 
 # ================================================================ bölüm sonu

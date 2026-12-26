@@ -369,7 +369,7 @@ func _azap_kancasi() -> void:
 			continue
 		var a := _azap[n % 2]
 		var z := clampf(carrack.to_local(a.global_position).z + randf_range(-1.0, 1.0), -7.2, 6.8)
-		var ust := carrack.to_global(Vector3(-SeaBattle.RAIL_X - 0.08, SeaBattle.RAIL_TOP, z))
+		var ust := _kup_yer(z)
 		await Olay.kanca_at(self, a, ust, 0.9, 2.4)
 		if not is_inside_tree():
 			return
@@ -390,7 +390,7 @@ func _azap_tirman() -> void:
 	var a := _azap[0]
 	var z := -6.4
 	var gz := galley.to_local(carrack.to_global(Vector3(0, 0, z))).z
-	var ust := carrack.to_global(Vector3(-SeaBattle.RAIL_X - 0.08, SeaBattle.RAIL_TOP, z))
+	var ust := _kup_yer(z)
 	var ev := a.position
 	await Olay.kanca_at(self, a, ust, 0.7, 2.4)
 	if not is_inside_tree():
@@ -561,6 +561,8 @@ func _kupesteye() -> void:
 ## yenisi atılır.
 func _hooks_phase() -> void:
 	phase = "hooks"
+	player.tuck_hand(true)      # telsiz cepte: elde atılacak kanca var
+	_el_kancasi_kur()
 	player.frozen = false
 	for n: Node in _tascilar:
 		n.call("surdur")
@@ -632,12 +634,23 @@ func _takili() -> Array:
 func _update_hook_objective() -> void:
 	var y := ""
 	if phase == "hooks":
-		y = tr("UI_OBJ29O_HOOK2") % [mini(_takili().size(), 9), HOOK_GOAL, ceili(TUT_SN - _tutma)]
+		y = tr("UI_OBJ29O_HOOK2") % [mini(_takili().size(), HOOK_GOAL), HOOK_GOAL, ceili(TUT_SN - _tutma)]
 	elif phase == "fell":
 		y = tr("UI_OBJ29O_HOOK3")
 	if y != _hedef_yazi or phase == "fell":
 		_hedef_yazi = y
 		hud.set_objective(y, carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP, 0)))
+
+
+## Karakanın görünen bordası (sea_battle.carrack'ın kesitleri; küpeştenin çarpışma kutusu bundan 17 cm içeride)
+const KUP_KS := [{"z": -9.0, "w": 3.0, "top": 6.5, "bottom": -1.0}, {"z": -3.0, "w": 3.62, "top": 5.72, "bottom": -1.7}, {"z": 4.0, "w": 3.6, "top": 5.74, "bottom": -1.6}, {"z": 9.0, "w": 3.1, "top": 7.3, "bottom": -0.8}]
+
+## Küpeştenin dış kenarı, asılı kalkanların arasındaki en yakın boşlukta (ip kırmızı bordanın içine girip yarı yolda bitiyordu)
+func _kup_yer(z: float) -> Vector3:
+	var k := clampi(roundi((z + 5.62) / 1.16), 0, 9)
+	var zz := -5.62 + k * 1.16 + randf_range(-0.12, 0.12)
+	var e := preload("res://scripts/level/gemi.gd").kesit_al(KUP_KS, zz)
+	return carrack.to_global(Vector3(-e.x - 0.05, e.y + 0.02, zz))
 
 
 func _throw() -> void:
@@ -655,8 +668,7 @@ func _throw() -> void:
 	q.exclude = [player.get_rid()]
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
 	if not r.is_empty() and (r["collider"] as Node).has_meta("rail"):
-		var top: Vector3 = r["position"]
-		top.y = maxf(top.y, carrack.to_global(Vector3(0, SeaBattle.RAIL_TOP, 0)).y - 0.1)
+		var top := _kup_yer(carrack.to_local(r["position"]).z)
 		var bottom := galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, galley.to_local(top).z))
 		await _fly_hook(c.global_transform * Vector3(0.2, -0.2, -0.5), top)     # kanca elden küpeşteye uçar
 		var h := SeaBattle.hook_line(self, top, bottom)      # burgulu ip küpeşteden kadırganın küpeştesine (yayma P3)
@@ -802,12 +814,12 @@ func _climb() -> void:
 	phase = "climb"
 	# Bütün noktalar karakanın yerelinde: gemi dünya eksenine göre 33 derece dönük (kova küpeştenin içinde, taş güvertede kalıyordu)
 	var ipte := is_instance_valid(_tirman) and not _tirman.has_meta("kesildi")
-	var hz := carrack.to_local(_tirman.global_position).z if ipte else 0.4
+	var rail_pt := _tirman.global_position if ipte else _kup_yer(0.4)
+	var hz := carrack.to_local(rail_pt).z
 	var gz := clampf(galley.to_local(carrack.to_global(Vector3(0, 0, hz))).z, -5.0, 5.0)
 	var foot := galley.to_global(Vector3(1.2, DECK + 0.05, gz))
 	var up := carrack.to_global(Vector3(-SeaBattle.RAIL_X - 0.95, 3.0, hz))
 	var bakis := carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.55, hz))
-	var rail_pt := carrack.to_global(Vector3(-SeaBattle.RAIL_X - 0.1, SeaBattle.RAIL_TOP, hz))
 	# İpin alt ucu kadırganın küpeştesindeki halkada (oyuncunun 0,55 m önü): düşerken ip kameranın önünden geçer,
 	# içinden değil (yayma P3 düzeltme turu: alt uç ayağın dibindeydi, düşüşte ip kameranın yanında krem şeritti)
 	var low_pt := galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, gz))
@@ -963,6 +975,30 @@ func _climb() -> void:
 		n.call("dur")
 	hud.set_objective("")
 	hud.set_prompt("")
+	if is_instance_valid(_el_kanca):
+		_el_kanca.queue_free()
+	player.tuck_hand(false)
+
+
+## Sıradaki kanca Tolga'nın sağ elinde: sapından tutar, ip parçası aşağı sarkar; atınca elinden çıkar, az sonra yenisini alır
+var _el_kanca: Node3D
+
+func _el_kancasi_kur() -> void:
+	_el_kanca = Node3D.new()
+	_el_kanca.name = "ElKancasi"
+	player.camera.add_child(_el_kanca)
+	SeaBattle.demir_kanca(_el_kanca, 0.8)
+	Stage.rope(_el_kanca, Vector3(0, -0.16, 0), Vector3(0.05, -0.62, 0.12), 0.04, 0.012, Color("b89a6a"))
+	_el_kanca.visible = false
+
+
+func _el_kancasi() -> void:
+	if not is_instance_valid(_el_kanca):
+		return
+	var el: Node3D = player.rig.socket if player.rig else null
+	_el_kanca.visible = el != null and el.is_visible_in_tree() and phase in ["hooks", "fell"] and _hook_cd < 0.35 and not player.pinned
+	if _el_kanca.visible:
+		_el_kanca.global_transform = Transform3D(player.camera.global_basis * Basis.from_euler(Vector3(-0.35, 0.3, 0.2)), el.global_position)
 
 
 ## Kovacı: baltacılardan biri baltasını bırakıp kovayı küpeşteye dayar, ipin üstünde bekler
@@ -981,13 +1017,14 @@ func _kovaci_gelir(hz: float) -> void:
 	for e in _kovaci.find_children("*", "Node3D", true, false):
 		if str(e.get_meta("esya_tur", "")) == "axe":
 			(e as Node3D).visible = false
-	await Stage.approach(_kovaci, carrack.to_global(Vector3(-SeaBattle.RAIL_X + 0.42, SeaBattle.CARRACK_DECK + SeaBattle.STEP_H, hz)), 0.0, 2.4)
+	await Stage.approach(_kovaci, carrack.to_global(Vector3(-SeaBattle.RAIL_X + 0.2, SeaBattle.CARRACK_DECK + SeaBattle.STEP_H, hz)), 0.0, 2.4)
 	if not is_instance_valid(_kovaci) or not is_inside_tree():
 		return
 	_kovaci.rotation.y = -PI * 0.5
 	_kova = Node3D.new()
 	carrack.add_child(_kova)
-	_kova.position = Vector3(-SeaBattle.RAIL_X - 0.1, SeaBattle.RAIL_TOP + 0.2, hz)
+	_kovaci.set_activity("lean_down")      # küpeştenin üstünden dışarı eğilir (ipteki Tolga yalnız saçını görüyordu)
+	_kova.position = Vector3(-SeaBattle.RAIL_X - 0.47, SeaBattle.RAIL_TOP + 0.24, hz)
 	Props.cyl(_kova, 0.14, 0.3, Vector3.ZERO, Color("6a4a2c"))
 	EsyaModel.k38(_kova, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"})
 	Stage.grip_hold(_kovaci, _kova, [Vector3(0, 0.02, -0.15), Vector3(0, 0.02, 0.15)], -1.0, 0.32, {"r": 0.02})
@@ -1004,19 +1041,20 @@ func _kova_bosalt() -> void:
 	tw.tween_callback(func():
 		if is_instance_valid(_kovaci):
 			Stage.grip_release(_kovaci)
+			_kovaci.set_activity("")
 			for e in _kovaci.find_children("*", "Node3D", true, false):
 				if str(e.get_meta("esya_tur", "")) == "axe":
 					(e as Node3D).visible = true
 			_kovaci = null
 		k.queue_free())
-	# Aşağı akan su: kovanın ağzından yüze (yukarı yükselen beyaz buhar çıkıyordu)
-	var agiz := k.global_position - carrack.global_basis.x.normalized() * 0.2
-	var yon := (player.camera.global_position - agiz).normalized()
-	var m := Vfx._mat(Color(0.8, 0.9, 0.97, 0.6))
+	# Su kovanın ağzından yüze ve göğse boşalır (yukarı yükselen beyaz buhar, sonra köpük topları görünüyordu)
+	await get_tree().create_timer(0.02 if Stage.fast() else 0.22, false).timeout
+	if not is_instance_valid(k):
+		return
+	var agiz := k.global_position - carrack.global_basis.x.normalized() * 0.16
+	var c := player.camera
 	for i in 3:
-		var p := Vfx._burst(self, agiz, 90, Vfx._sphere([0.012, 0.02, 0.03][i], m, 8), Vfx._grad([Color("f4f8ff"), Color("c8dcea"), Color(0.8, 0.88, 0.95, 0.2)]),
-			1.0, Vector2(1.0, 2.6), [7.0, 11.0, 5.0][i], Vector3(0, -9.8, 0), Vector2(0.6, 1.5), yon)
-		p.explosiveness = 0.35
+		DON.su_savur(self, agiz + Vector3(0, -0.04 * i, 0), c.global_position + c.global_basis * Vector3([-0.12, 0.14, 0.0][i], [-0.1, -0.25, -0.5][i], -0.28), 0.5 + i * 0.12)
 
 
 ## Tırmanırken taşçının attığı taş Tolga'nın yanından geçer, kadırganın güvertesine düşer
@@ -1250,6 +1288,7 @@ func _bak(nokta: Vector3, sn: float) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_kadirgalar(delta)
+	_el_kancasi()
 	if _giris >= 0.0 and _giris < GIRIS_T:
 		_giris = minf(_giris + delta, GIRIS_T)
 		_gemiler(_giris)
