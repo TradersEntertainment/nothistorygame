@@ -460,7 +460,7 @@ func _sunu_kur() -> void:
 	_sunu.add_child(k)
 	k.position = Vector3(-0.24, 0.03, 0.05)
 	k.rotation = Vector3(0, 0.25, -PI * 0.5 + 0.12)
-	EsyaModel.k38_el(k, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz")
+	EsyaModel.k38_el(k, Blades.bilgi(blade)["tahta"])
 	# Yumruk namlunun gerçek ortasında: eğri kılıçta tek sabit nokta bir karış boşta kalıyordu
 	var top := Vector3.ZERO
 	var say := 0

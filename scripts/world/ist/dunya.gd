@@ -1198,6 +1198,7 @@ func _ufuk() -> void:
 func _carpisma_kur() -> void:
 	_col_body = StaticBody3D.new()
 	_col_body.name = "AraziCarpisma"
+	_col_body.set_meta("gorunen_y", gorunen_y)      # ayağını çizilen zemine basmak isteyen buradan okur (ayak_hayvan.gd)
 	_col_shape = CollisionShape3D.new()
 	var hm := HeightMapShape3D.new()
 	hm.map_width = COL_N + 1
@@ -1209,6 +1210,29 @@ func _carpisma_kur() -> void:
 	var p := _bakan()
 	_col_job = _col_is(Vector2(p.x, p.z))
 	_carpisma_ilerle(1 << 62)
+
+
+## Çizilen ince arazi ağının (LOD 0, 6 m hücre) bu noktadaki yüksekliği, genel konumda. Çarpışma 2 m ızgarayla örülür: hücrenin
+## içinde ikisi 10 cm'yi aşkın ayrılabiliyor, çarpışmaya basan küçük hayvan görünen yola gömülüyordu.
+func gorunen_y(p: Vector3) -> float:
+	var l := to_local(p)
+	var c: float = LOD_CELL[0]
+	var fx := (l.x - CX0) / c
+	var fz := (l.z - CZ0) / c
+	var x := CX0 + floorf(fx) * c
+	var z := CZ0 + floorf(fz) * c
+	fx -= floorf(fx)
+	fz -= floorf(fz)
+	var b := IstGeo.h(x + c, z)
+	var d := IstGeo.h(x, z + c)
+	var y := 0.0
+	if fx + fz <= 1.0:      # üçgen bölünmesi _ag_ilerle evre 2 ile aynı
+		var a := IstGeo.h(x, z)
+		y = a + fx * (b - a) + fz * (d - a)
+	else:
+		var e := IstGeo.h(x + c, z + c)
+		y = e + (1.0 - fx) * (d - e) + (1.0 - fz) * (b - e)
+	return to_global(Vector3(l.x, y, l.z)).y
 
 
 func _col_is(p2: Vector2) -> Dictionary:

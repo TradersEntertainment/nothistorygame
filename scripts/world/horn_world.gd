@@ -363,6 +363,10 @@ static func _uc_yatak(_x: float, z: float) -> float:
 	return lerpf(-4.0, 0.15 + 2.6 * smoothstep(560.0, 900.0, z), smoothstep(UC_Z0, 552.0, z))
 
 
+## Haliç'in ucundaki sazlığın ağı: [imza, Mesh, Material]. Yerleri aynıysa sonraki bölüm onu yeniden örmez (saplar tek tek
+## hesaplanır, her Haliç bölümünün açılışında yinelenirdi)
+static var _saz: Array = []
+
 ## Haliç'in ucundaki düzlüğün ova yanı (x −700 … −675: ovanın arazisi orada hâlâ hendeğe iniyordu), iki dere ve sazlık
 func _halic_ucu() -> void:
 	var yz := func(x: float, z: float) -> float:
@@ -451,7 +455,20 @@ func _halic_ucu() -> void:
 				sl.append([Vector3(p.x, y, p.y), u, rn.randf_range(0.011, 0.019), 0.05, Color("8a8a4c").lerp(Color("a89a5e"), rn.randf())])
 				if j % 3 == 0:
 					sl.append([u - Vector3(0, 0.02, 0), u + Vector3(0, 0.2, 0) + eg * 0.05, 0.034, 0.03, Color("6a4a2e")])
-		var sm: MeshInstance3D = DON.Mutfak.direkler(self, sl, Color("9a9458"), 5603)
+		LoadingScreen.nabiz("horn.saz_yer")
+		var imza := hash(sl)
+		var sm: MeshInstance3D
+		if _saz.size() == 3 and _saz[0] == imza:
+			sm = MeshInstance3D.new()
+			sm.set_meta("birlesik", true)
+			sm.set_meta("no_bake", true)
+			sm.mesh = _saz[1]
+			sm.material_override = _saz[2]
+			add_child(sm)
+		else:
+			sm = DON.Mutfak.direkler(self, sl, Color("9a9458"), 5603)
+			_saz = [imza, sm.mesh, sm.material_override]
+		LoadingScreen.nabiz("horn.saz")
 		sm.name = "HalicSazi"
 		sm.visibility_range_end = 420.0
 		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -655,6 +672,7 @@ func _north_shore() -> void:
 		return c.darkened(clampf(steep * 0.5, 0.0, 0.25))
 	# x −700'e kadar: kara surları ovasının arazisiyle birleşir (Haliç'in ucunun kuzeyinde boşluk kalmasın)
 	add_child(LowPoly.terrain(-2600.0, -700.0, -2100.0, 900.0, 48, 75, hf, cf))
+	LoadingScreen.nabiz("horn.kuzey_arazi")
 	_halic_ucu()
 	LoadingScreen.nabiz("horn.kuzey")      # bu adım tek parçaydı: 17, 18 ve Haliç bölümlerinin açılışında perde saniyelerce donuyordu
 	var fleet := Landmarks1453.fleet_in_horn(self)

@@ -354,7 +354,7 @@ func _otag_yolu() -> void:
 		soz.push_front(["SPK_TOLGA", "D6A_T_KAFTAN"])      # "otağ yolunda kimse durdurmuyor": nöbetçiler eğildikten sonra (pazarda söyleniyordu)
 	if route in ["A", "C"]:
 		_yol_kisi.emote("wave")
-	while _telsizde and is_inside_tree():
+	while (_telsizde or (is_instance_valid(_tepsi) and _dolu_kase() == 0)) and is_inside_tree():      # boş tepsiyle "elimde leblebi tepsisi" denmez
 		await get_tree().process_frame
 	if _instant():
 		await hud.say_chain(soz)

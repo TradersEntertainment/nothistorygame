@@ -8,6 +8,7 @@ extends RefCounted
 
 const Ayak := preload("res://scripts/npc/ayak.gd")
 const LOD := 30.0
+const GORUNEN_EN := 0.4   # çizilen yüzey çarpışmadan bundan çok ayrıysa başka bir şeydir (m)
 const EGIM_EN := 0.3      # rad (~17°): binicinin eğimi POSEAUDIT sınırının (20°) altında kalsın
 
 var h: Node3D
@@ -108,5 +109,12 @@ func _zemin(pt: Transform3D, p: Vector3, ref_y: float) -> float:
 	if is_nan(y):
 		_t = minf(_t, 0.25)
 		return 0.0
+	# Bastığı katının çizilen yüzeyi çarpışmasından ayrıysa (şehir arazisi: "gorunen_y") göze görünen yüzeye basar
+	var q := PhysicsRayQueryParameters3D.create(Vector3(wp.x, y + 0.04, wp.z), Vector3(wp.x, y - 0.04, wp.z), 1)
+	var c := h.get_world_3d().direct_space_state.intersect_ray(q)
+	if not c.is_empty() and (c["collider"] as Object).has_meta("gorunen_y"):
+		var g: float = ((c["collider"] as Object).get_meta("gorunen_y") as Callable).call(wp)
+		if absf(g - y) < GORUNEN_EN:
+			y = g
 	var lp := pt.affine_inverse() * Vector3(wp.x, y, wp.z)
 	return clampf(lp.y - ref_y, -0.5, 0.4)

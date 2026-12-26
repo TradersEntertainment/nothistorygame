@@ -12,6 +12,7 @@ const Kaygan := preload("res://scripts/player/kaygan.gd")
 const Kovalayan := preload("res://scripts/npc/kovalayan.gd")
 const OkUcusu := preload("res://scripts/combat/ok_ucusu.gd")
 const YonSecimi := preload("res://scripts/ui/yon_secimi.gd")
+const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
 const Su := preload("res://scripts/player/su.gd")
 const BOW := 9.9                 # kadırga merkezinden pruvaya
 const LAND_S := -32.0            # gökten düştüğü yer: kızağın yukarı ucu
@@ -969,6 +970,7 @@ func _kovalamaca() -> Node3D:
 	var e := level.end_point()
 	var k: Node = Kovalayan.kur(self, _guards, {"kes": Vector3(e.x + KIYI_X[0], 0.0, player.global_position.z), "basla": 1.3, "arali": 0.7,
 		"hiz": 4.1, "kesen_hiz": 4.3, "zemin": func(x: float, z: float) -> float: return _alcak_ust(Vector3(x, 0.0, z), _kum_y(x, z)), "engel": 1, "gor": 14.0})
+	var yol := _okcular_cekil()
 	var tutan := [null]
 	k.yakaladi.connect(func(kim: Node3D) -> void: tutan[0] = kim)
 	var t := 0.0
@@ -989,6 +991,7 @@ func _kovalamaca() -> Node3D:
 		if bot:
 			_kacis_botu(t)
 	k.dur()
+	yol.queue_free()
 	if bot:
 		for a in ["move_forward", "sprint"]:
 			Input.action_release(a)
@@ -1004,6 +1007,24 @@ func _kovalamaca() -> Node3D:
 	while hud.chain_busy():      # "Ben casus değilim…" bitsin
 		await get_tree().process_frame
 	return tutan[0]
+
+
+## Karaya çıkanı askerler kovalar: okçular yayı indirip arkasından bakar, koştuğu çizgide duran kenara çekilir (dar kumsalda yolun
+## ortasında heykel gibi duruyor, kaçanın yüzüne giriyorlardı)
+func _okcular_cekil() -> Node:
+	var l: Array = []
+	for a: Dictionary in _archers:
+		if is_instance_valid(a["sol"]):
+			_archer_lock(a, false)
+			a["state"] = "birak"
+			(a["sol"] as Soldier).look_target = player
+			l.append(a["sol"])
+	return OnunuAc.kur(self, player, func() -> Vector3:
+		var v := player.velocity * Vector3(1, 0, 1)
+		return player.global_position + (v.normalized() if v.length() > 1.0 else Vector3.LEFT) * 11.0, l, {"en": 1.0, "bosluk": 0.45, "arka": 0.0, "hiz": 3.0, "bak": player,
+		"zemin": _kum_y, "uygun": func(q: Vector3) -> bool:
+			var y := _kum_y(q.x, q.z)
+			return y > level.water_y + 0.05 and absf(y - player.global_position.y) < 1.8 and _hat_bos(q, q)})
 
 
 ## Bot kaçışı: önce askerlerin geniş yanından geçer, sonra kızağa doğru koşar
@@ -2790,15 +2811,18 @@ func _swim_free() -> bool:
 		if _dal_t > 0.0:
 			_dal_t -= dt
 			hud.set_qte(_dive_prompt() if _dal_t > 0.0 and _dive_t <= 0.0 else "")
-		# Yüzen kütük ve fıçılar: çarpınca geri iter
+		# Yüzen kütüğe çarpan geri itilir; hafif fıçı yana kayar
+		Su.yana_it(player, level.swim_debris.filter(func(n: Node3D) -> bool: return not n.has_meta("kutuk")), dt)
 		for node in level.swim_debris:
+			if not node.has_meta("kutuk"):
+				continue
 			var dn := Vector2(player.global_position.x - node.global_position.x, player.global_position.z - node.global_position.z)
 			if dn.length() < 1.25 and bump_cd <= 0.0 and _dive_t <= 0.0:
 				bump_cd = 1.2
 				player.global_position += Vector3(dn.x, 0, dn.y).normalized() * 0.8
 				player.shake(0.35)
 				Audio.sfx("inis", -13.0, 1.10)
-				if not _swim_found.has("bump") and node.has_meta("kutuk"):
+				if not _swim_found.has("bump"):
 					_swim_found["bump"] = true
 					hud.bark("SPK_TOLGA", "D2_T_SWIM_BUMP", 2.2)
 		# Kayıp fes

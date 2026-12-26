@@ -137,7 +137,7 @@ func _yer(k: Vector2) -> Vector3:
 
 
 func _zemin(x: float, z: float, yoksa: float) -> float:
-	var c: Callable = a["zemin"]
+	var c: Callable = preload("res://scripts/level/yer_sor.gd").bic(a["zemin"])
 	return float(c.call(x, z)) if c.is_valid() else yoksa
 
 

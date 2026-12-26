@@ -969,7 +969,7 @@ func _climber_step(c: Dictionary, s: Soldier, delta: float) -> void:
 					s.rig.activity = "fall"
 				s.set_meta("no_turn", true)   # +z kayarken kendiliğinden yaw 0'a dönüp yüzüstü duvara devrilmesin
 				s.rotation.y = PI
-				s.position += Vector3(0, -9.0 * f * delta * 3.0, 0.9 * delta)   # yavaş yatay kayma: düşerken dönmesin
+				s.position += Vector3(0, -YIG.YERCEKIMI * f * delta, 0.9 * delta)   # yavaş yatay kayma: düşerken dönmesin; bez bebekle aynı ivme (27 m/s² ile bir karede 2,6 m iniyordu)
 				s.position.y = maxf(s.position.y, gy + 0.15)
 				s.rotation.x = -minf(f * 3.0, 1.4)
 				c["lie"] = 0.0

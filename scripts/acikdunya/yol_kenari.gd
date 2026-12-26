@@ -1,13 +1,14 @@
 extends Node3D
 ## ORTAK PARÇA · YOL KENARI: bir yolun iki yanına ağaç öbekleri, ot ve çiçek serer; yolun üstü boş kalır.
 ## Kurulur:  YolKenari.kur(host, PackedVector2Array([yolun noktaları (x, z), host yerelinde]), {"cicek": [["gelincik", 46]]})
-## Ayarlar:  zemin Callable(x, z) → y (verilmezse 0) · bos Callable(x, z, pay) → bool (başka eşyanın yeri; verilmezse her yer boş)
+## Ayarlar:  zemin (x, z) → y, dünya (YerSor; verilmezse bölümün zemini, o da yoksa düz) · bos Callable(x, z, pay) → bool (başka eşyanın yeri; verilmezse her yer boş)
 ##           agac (BitkiKit türü, "" = yok), agac_ara (m, en az–en çok), agac_yan (m, yolun ekseninden), agac_olcek, agac_en_az_y (su payı)
 ##           cicek [[Kir.cicek_ag türü, 34 m'deki sayı]…] · cicek_yan (m) · parlak (gece ağaç rengi çarpanı) · tohum
 ##           gor_agac, gor_cicek (m: bu uzaklıktan ötesi çizilmez)
 
 const Kir := preload("res://scripts/level/kir_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 const BITKI := preload("res://scripts/level/bitki_kit.gd")
 const AYAR := {"agac": "erguvan", "agac_ara": Vector2(26.0, 44.0), "agac_yan": Vector2(8.5, 24.0), "agac_olcek": Vector2(0.62, 0.95), "agac_en_az_y": -INF,
 	"cicek": [["ot", 150], ["gelincik", 46], ["papatya", 40]], "cicek_yan": Vector2(2.4, 9.0), "parlak": 1.0, "tohum": 1, "gor_agac": 340.0, "gor_cicek": 75.0}
@@ -53,8 +54,11 @@ func _nokta(s: float, yan: float) -> Vector2:
 
 
 func _y(q: Vector2) -> float:
-	var f: Callable = ayar.get("zemin", Callable())
-	return float(f.call(q.x, q.y)) if f.is_valid() else 0.0
+	var f := YerSor.bic(ayar.get("zemin", Callable()))
+	if not f.is_valid():
+		return 0.0
+	var p := global_transform * Vector3(q.x, 0, q.y)
+	return float(f.call(p.x, p.z)) - global_position.y
 
 
 func _bos(q: Vector2, pay: float) -> bool:

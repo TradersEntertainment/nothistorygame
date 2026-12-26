@@ -339,7 +339,7 @@ func _arrow(s: Soldier, yer := Vector3.INF) -> float:
 func _gun_shot(s: Soldier) -> void:
 	var at := s.global_position + s.global_transform.basis * Vector3(0.14, 1.4, 0.85)
 	var dir := (_aim() + (Vector3.ZERO if target else Vector3(0, 1.2, 0)) - at).normalized()
-	Handgun.blast_fx(get_parent() as Node3D, at, dir, -12.0)
+	Handgun.blast_fx(get_parent() as Node3D, at, dir, -12.0, 0.75, 0.8)
 	if target == null:
 		DostTepki.tehdit(get_tree(), _aim(), "kursun", 0.0, true)      # oyuncunun yanındaki dostlar da irkilir (tüfek patlarken kıpırdamıyorlardı)
 	var hit := _rng.randf() < GUN_HIT * hit_mult and (not GameState.autotest or target != null)

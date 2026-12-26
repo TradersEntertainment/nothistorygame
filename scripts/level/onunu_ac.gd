@@ -3,7 +3,7 @@ extends Node
 ## Kur: `OnunuAc.kur(self, player, top, kisiler, {"en_cok": 2.4})`. Hedef düğüm, Vector3 ya da Callable() -> Vector3
 ## (hedef değiştikçe yeni yol açılır; Vector3.INF: şimdilik yol yok). İş bitince `queue_free()`; hedef ya da göz silinirse kendi biter.
 ## Ayarlar: aşağıdaki AYAR + zemin(x, z) -> y · uygun(yer) -> bool (çekilinecek yer boş mu) · once(kişi) (yürümeden önce, örn. konvoydan ayırmak)
-## · bak Vector3 (çekilen kişi buraya döner; verilmezse hedefe)
+## · bak Vector3 (çekilen kişi buraya döner; verilmezse hedefe) ya da Node3D (ona döner, gözü üstünde kalır)
 
 const AYAR := {
 	"en": 0.75,         # açık tutulan yarım genişlik (m)
@@ -112,7 +112,10 @@ func _cekil(m: Node3D, yer: Vector3) -> void:
 	await Stage.approach(m, yer, 0.0, _a["hiz"], Vector3.ZERO, zemin)
 	if is_instance_valid(m):
 		m.remove_meta("cekiliyor")
-		if is_inside_tree() and _hedef_var():
+		if _a.get("bak") is Node3D:
+			if is_instance_valid(_a["bak"]) and "look_target" in m:
+				m.set("look_target", _a["bak"])
+		elif is_inside_tree() and _hedef_var():
 			var by: Vector3 = _a["bak"] if _a.has("bak") else _hedef_yeri()
 			if by != Vector3.INF:
 				Stage.face(m, by)

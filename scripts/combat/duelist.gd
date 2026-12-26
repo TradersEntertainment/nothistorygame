@@ -134,7 +134,7 @@ func _ready() -> void:
 	add_to_group("duellolar")           # HIZ 44: ölüler de kalır (SurSetSahne._kutudan_cikar)
 	body.set_meta("no_chat", true)
 	body.set_meta("no_yield", true)
-	if not devralindi and not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", "osm_asker" if String(get_meta("blade")) == "kilij" else "biz_asker")   # G27 KARAR 8: kadro modeli tarafı
+	if not devralindi and not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", Blades.bilgi(String(get_meta("blade")))["tip"])   # G27 KARAR 8: kadro modeli tarafı
 	# Yerleştirildikten sonra zemine otur (StoryDuel konumu oyuncunun yüksekliğinden verir: moloz, set, basamak)
 	(func(): global_position.y = _ground_y()).call_deferred()
 	# Kılıç sağ ön kola, kalkan sol ön kola
@@ -144,9 +144,9 @@ func _ready() -> void:
 		mount.position = Vector3(0, -0.26, 0.02)
 		mount.rotation_degrees = Vector3(90, 0, 0)
 		er.add_child(mount)
-		sword = Blades.kilij(mount) if String(get_meta("blade")) == "kilij" else Blades.spathion(mount)
+		sword = Blades.kilic(mount, String(get_meta("blade")))
 		sword.scale = Vector3.ONE * 1.25
-		mount.set_meta("esya_tur", "sword" if String(get_meta("blade")) == "kilij" else "spathion")   # G27 kavrama
+		mount.set_meta("esya_tur", Blades.bilgi(String(get_meta("blade")))["tutus"])   # G27 kavrama
 		mount.set_meta("esya_kok", sword)
 	var el: Node3D = body.rig.elbow_l if body.rig else null
 	if el and bool(get_meta("with_shield")):
@@ -231,7 +231,13 @@ func take_swing(from_dir: int, dmg: float, from := Vector3.INF, flank := false) 
 		return "blocked"
 	var mult := (1.6 if state == St.STAGGER else 1.0) * (1.4 if flank else 1.0)
 	hp -= dmg * mult
-	Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 1.3, 0), 0.25)
+	# Darbe yeri: vurana bakan yanda küçük toz, gerçek kılıçta biraz kan (gövdenin ortasından çıkan iri toz bulutu 2 sn
+	# havada kalıp rakibin yüzünü ve hamlesini örtüyordu)
+	var yon := Vector3(from.x - global_position.x, 0, from.z - global_position.z).normalized() if from != Vector3.INF else Vector3.ZERO
+	var yara := global_position + Vector3(0, 1.25, 0) + yon * 0.24
+	Vfx.dust(get_parent_node_3d(), yara, 0.1)
+	if not practice:
+		Duel.blood(get_parent_node_3d(), yara, yon + Vector3(0, 0.2, 0), 0.5)
 	if hp <= 0.0:
 		_die()
 		return "kill"

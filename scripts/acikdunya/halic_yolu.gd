@@ -18,22 +18,29 @@ const Kir := preload("res://scripts/level/kir_esya.gd")
 const DON := preload("res://scripts/level/donanma.gd")
 const Karadan := preload("res://scripts/level/karadan_kit.gd")
 const Pisir := preload("res://scripts/npc/hayvan_pisir.gd")
+const YolYeri := preload("res://scripts/acikdunya/yol_yeri.gd")      # büyük yerlerin arasındaki küçük yerler
+const YolKenari := preload("res://scripts/acikdunya/yol_kenari.gd")
+const VERI := preload("res://scripts/acikdunya/halic_eksen.gd")
+const Is := preload("res://scripts/acikdunya/yol_isi.gd")
+const Kutuk := preload("res://scripts/level/kutuk.gd")
+const TOMRUK := Color("a98056")      # kızak döşemesi: soyulmuş, yağlı
 
 ## Yolun ekseni (dünya x, z); z artar. Kadırgaların mahmuzlarının önünden, kıyının otuz metre içinden geçer
-const EKSEN := preload("res://scripts/acikdunya/halic_eksen.gd").EKSEN      # kıyı yolunun ekseni; yol ağı da onu kullanır
+const EKSEN := VERI.EKSEN      # kıyı yolunun ekseni; yol ağı da onu kullanır
 const KONAK_Z := -620.0
 const GOR := 175.0        # yer bu uzaklıktan içeride görünür
 const UYAN := 120.0       # ve kişileri canlanır
+const UYAN_ARA := 75.0    # küçük yerlerde daha yakından: keçi ve işçi bu uzaklıkta birkaç pikseldir, on iki yer kareyi yormasın
 
 ## Konak iki sahnede de aynı dünya yerinde: 17o'da yerel (−1150 − z, x + 920), 18'de (−90 − z, x + 762). y 0: yol.gd zemini bulur.
 ## Çadırın kapısı yola (yerel +z) bakar: yon PI. "yer" kapının 2,5 m önü (z yanlışlıkla çadırın içiydi, uyanan da çadıra bakıyordu)
 const SATIR := [{
 	"id": "17o>18", "m": "chapter17o", "sonuc": [], "n": "chapter18", "bitis": [28, 4, 4.0],
 	"durak": {"tur": "cadir", "yer": Vector3(-530.0, 0.0, -40.3), "yon": PI, "r": 2.2, "hazir": true},
-	"emanet": "", "cikis": {"yer": Vector3(530.0, 0.0, -198.3), "yon": PI},
-	"varis": {"yer": Vector3(0.8, 0.0, -3.5), "r": 3.0, "kart": "varis"},
-	"kip": "yaya", "icerik": ["at", "iz", "yan_is", "karsilasma"],
-	"karsilasma": {"yer": "CAMP", "donem": "siege", "gece": false, "ilk": Vector2(9.0, 16.0)},
+	"emanet": "", "cikis": {"yer": Vector3(530.0, 3.78, -198.3), "yon": PI},
+	"varis": {"yer": Vector3(0.8, 0.0, -3.5), "r": 3.0, "kart": "varis", "in": {"yer": Vector3(29.5, 0.0, -38.5), "r": 7.0}},      # fıçı yığınlarının önü
+	"kip": "yaya", "icerik": ["at", "iz", "yan_is", "karsilasma"], "kapi": ["kopru"],
+	"karsilasma": {"yer": "CAMP", "donem": "siege", "gece": false, "ilk": Vector2(5.0, 10.0)},
 	"yazi_m": "UI_YOL_18|UI_YOL_REST", "yazi_n": "UI_YOL_18N|UI_OBJ18_BARREL", "ek": {}}]
 
 const YOL_BOS := 2.7      # m: yolun ekseninden iki yana boş kalan
@@ -126,6 +133,12 @@ static func eksen_x(z: float) -> float:
 	return EKSEN[n - 1].x
 
 
+## Ortak parçalara verilen zemin: dünya (x, z) → dünya y (YerSor biçimi)
+func y_dunya(x: float, z: float) -> float:
+	var p := global_transform.affine_inverse() * Vector3(x, 0, z)
+	return (global_transform * Vector3(p.x, y_al(p.x, p.z), p.z)).y
+
+
 ## Dünya (x, z) → görünen zeminin dünya y'si: bölümün kendi arazisinin üstünde ışın, ötesinde dünyanın görünen yüzeyi
 func y_al(x: float, z: float) -> float:
 	if _uzay and _kendi.has_point(Vector2(x, z)):
@@ -171,7 +184,11 @@ func _basla(hemen: bool) -> void:
 			[-455.0, "balikci", _balikci], [-385.0, "tabya", _tabya], [-318.0, "kereste", _kereste], [-140.0, "varis", _varis]]:
 		if float(s[0]) >= _z0 - 5.0 and float(s[0]) <= _z1 + 5.0:
 			_isler.append([s[1], s[2]])
+	for s: Array in VERI.YERLER:
+		if s[3] == bolge:
+			_isler.append([s[0], _ara_yer.bind(s)])
 	_isler.append(["bitki", _bitkiler])
+	_isler.append(["bahar", _bahar])
 	_isler.append(["yuruyen", _yuruyenler])
 	if hemen or LoadingScreen.nabiz_acik():      # perde açıkken hepsi: oyun içinde takılma olmasın
 		while not _isler.is_empty():
@@ -248,6 +265,19 @@ func _alan(ad: String, z: float, yan: float, r: float) -> Array:
 	var s := sin(g.rotation.y)
 	var yl := func(lx: float, lz: float) -> float: return y_al(q.x + lx * c + lz * s, q.y - lx * s + lz * c) - y0
 	return [g, yl]
+
+
+## Yolun çapraz gittiği yerde de kenarda durur: yan, yolun o noktadaki yönüne dik
+func _ara_yer(s: Array) -> void:
+	var z: float = s[1]
+	var yan: float = s[2]
+	var dx := eksen_x(z + 0.5) - eksen_x(z - 0.5)
+	var n := sqrt(1.0 + dx * dx)
+	var q := Vector2(eksen_x(z) + yan / n, z - yan * dx / n)
+	LoadingScreen.nabiz("halic_yolu")
+	var g := YolYeri.kur(self, s[0], Vector3(q.x, y_al(q.x, q.y), q.y),
+		{"yon": (-PI * 0.5 if yan > 0.0 else PI * 0.5) + atan(dx), "zemin": y_dunya, "gece": gece, "gor": GOR, "uyan": UYAN_ARA})
+	yerler.append({"ad": s[0], "dugum": g, "r": YolYeri.yaricap(s[0])})
 
 
 static func _v(yl: Callable, x: float, z: float, h := 0.0) -> Vector3:
@@ -432,16 +462,13 @@ func _kizak() -> void:
 		var p := _v(yl, x, z, r * 0.35)
 		var e := (_v(yl, x + 1.5, z) - _v(yl, x - 1.5, z)).normalized()
 		var b := Basis(Quaternion(Vector3.UP, e)) * Basis(Vector3.UP, rn.randf() * TAU)
-		Slipway.kutuk_xf(kk, r, rn.randf_range(4.2, 5.0), Transform3D(b, p), Color("7a5634").darkened(rn.randf() * 0.18))
+		Slipway.kutuk_xf(kk, r, rn.randf_range(4.2, 5.0), Transform3D(b, p), TOMRUK.darkened(rn.randf() * 0.18))
 	# İstif: sökülen kütükler
 	var ist := _alt(g, _v(yl, 5.6, -1.6), 0.15)
-	for i in 10:
-		var kat := 0 if i < 4 else (1 if i < 7 else (2 if i < 9 else 3))
-		var s: int = i - [0, 4, 7, 9][kat]
-		Slipway.kutuk(ist, 0.17, 4.6 - 0.1 * (i % 3), Vector3((s - (3 - kat) * 0.5) * 0.36, 0.17 + kat * 0.31, 0.08 * sin(i * 2.0)), Vector3(90, 0, 0), Color("7a5634").darkened(0.05 * (i % 3)))
-	Slipway.kutuk_bitir(ist)
+	ist.rotation.y += PI * 0.5
+	Kutuk.istif(ist, {"alt": 4, "kat": 4, "r": 0.175, "boy": 4.6}, 21)
 	Slipway.kutuk_bitir(kk)
-	Mutfak.kati(g, Vector3(1.6, 1.3, 4.7), ist.position + Vector3(0, 0.6, 0), rad_to_deg(ist.rotation.y))
+	Mutfak.kati(g, Vector3(4.7, 1.3, 1.6), ist.position + Vector3(0, 0.6, 0), rad_to_deg(ist.rotation.y))
 	var yag: Array = []
 	for i in 16:
 		yag.append([_v(yl, rn.randf_range(-1.4, 1.4), -4.0 - i * 4.4, 0.05), Vector2(rn.randf_range(1.4, 2.8), rn.randf_range(3.0, 6.0)), Color(0.16, 0.13, 0.09, 0.55), rn.randf() * 0.4])
@@ -467,6 +494,7 @@ func _pinar() -> void:
 	Mutfak.fici(g, _v(yl, -3.1, 1.05), 70.0, 0.9)
 	for i in 3:
 		Mutfak.esya(g, "esya/el/esya_testi", _v(yl, -1.35 + i * 0.32, 0.55 + 0.2 * (i % 2)), Vector3(0.24, 0.42, 0.24), i * 70.0)
+	Is.kur(g, "su", _v(yl, 0.0, -1.08, 0.14), {"kutu": Vector3(1.3, 0.5, 1.0)})
 	var sk := _kisi(g, yl, 0.9, 0.55, -2.5, "crouch", Color("4a6a7a"))
 	sk.set_meta("ad_", "saka")
 	_isci(g, yl, "carry_basket", -1.4, 2.4, Vector3(-0.7, 0, 0.7))
@@ -621,14 +649,9 @@ func _kereste() -> void:
 	var a := _alan("kereste", -318.0, -9.0, 14.0)
 	var g: Node3D = a[0]
 	var yl: Callable = a[1]
-	Slipway.kutuk_ertele = true
-	var ist := _alt(g, _v(yl, -5.4, -2.6), 0.12)
-	for i in 10:
-		var kat := 0 if i < 4 else (1 if i < 7 else (2 if i < 9 else 3))
-		var s: int = i - [0, 4, 7, 9][kat]
-		Slipway.kutuk(ist, 0.19, 5.0 - 0.12 * (i % 3), Vector3((s - (3 - kat) * 0.5) * 0.4, 0.19 + kat * 0.34, 0.1 * sin(i * 2.0)), Vector3(90, 0, 0), Color("7a5634").darkened(0.05 * (i % 3)))
-	Slipway.kutuk_bitir(ist)
-	Mutfak.kati(g, Vector3(1.8, 1.4, 5.1), ist.position + Vector3(0, 0.65, 0), rad_to_deg(ist.rotation.y))
+	var ist := _alt(g, _v(yl, -5.4, -2.6), 0.12 + PI * 0.5)
+	Kutuk.istif(ist, {"alt": 4, "kat": 4, "r": 0.19, "boy": 5.0}, 22)
+	Mutfak.kati(g, Vector3(5.1, 1.4, 1.8), ist.position + Vector3(0, 0.65, 0), rad_to_deg(ist.rotation.y))
 	_isci(g, yl, "saw_log", -1.6, 0.4, Vector3(0.1, 0, 1), {"live": true})
 	_isci(g, yl, "hammer_log", 2.0, -0.6, Vector3(-0.2, 0, 1), {"live": true, "hat": "turban"})
 	_isci(g, yl, "chop_log", 5.0, 0.7, Vector3(-0.5, 0, 1), {"live": true})
@@ -670,6 +693,17 @@ func _bitkiler() -> void:
 			_yaprakli.append(c)
 
 
+## Baharın kendisi: Haliç'in yamacında açmış erguvanlar (nisan sonu, mayıs başı), yolun iki yanında ot, gelincik, papatya öbekleri.
+## Çiçekler yakında görünür, parça parça çizilir; ağaçlar uzaktan da seçilir
+func _bahar() -> void:
+	var c := PackedVector2Array()
+	var z := _z0
+	while z <= _z1:
+		c.append(Vector2(eksen_x(z), z))
+		z += 4.0
+	YolKenari.kur(self, c, {"zemin": y_dunya, "bos": _bos, "agac_en_az_y": 0.6, "parlak": 1.25 if gece else 1.0, "tohum": 1453})
+
+
 ## Dünyanın kendi çalıları yolun ve yerlerin önünü kapatmasın; gece kapkara kalan çalılar yolunkilerle aynı aydınlığa gelir.
 ## Dünya gece yaprağını açılıştan 0,3 sn sonra boyar (HornWorld._gece_yapragi): ondan sonra çağrılır
 func _dunya_calisi() -> void:
@@ -691,7 +725,7 @@ func _dunya_calisi() -> void:
 				var p := xf * t.origin
 				if p.z < _z0 - 60.0 or p.z > _z1 + 60.0:
 					continue
-				if p.z > _z0 and p.z < _z1 and (absf(p.x - eksen_x(p.z)) < 3.0 or not _bos(p.x, p.z, 2.0)):
+				if p.z > _z0 and p.z < _z1 and (absf(p.x - eksen_x(p.z)) < 4.4 or not _bos(p.x, p.z, 2.0)):
 					mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), t.origin - Vector3(0, 4.0, 0)))
 				elif gece and not _sabah_oldu and cali and mm.use_colors:
 					_parlak.append([w, mm, i, mm.get_instance_color(i)])
@@ -740,8 +774,27 @@ func _yakin_cadir(mi: MultiMeshInstance3D, ters: Transform3D) -> void:
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), mm.get_instance_transform(i).origin - Vector3(0, 6.0, 0)))
 		if absf(yan) < 7.0 or not _bos(p.x, p.z, 1.0):
 			continue
+		var dip := Scenery.cadir_zemini(y_al, p, 2.1)
+		if dip == INF:
+			continue
 		var kirmizi := c.r > c.g * 2.0
-		Night.tent(self, Vector3(p.x, y_al(p.x, p.z) - 0.06, p.z), 2.35, Color("e0d4b8") if kirmizi else c, Color("8a2b22")).rotation.y = -PI * 0.5 * signf(yan)      # kapı yola
+		Night.tent(self, Vector3(p.x, dip - 0.06, p.z), 2.35, Color("e0d4b8") if kirmizi else c, Color("8a2b22")).rotation.y = -PI * 0.5 * signf(yan)      # kapı yola
+
+
+## Karşılaşmanın denenecek yerleri: oyuncunun gittiği yönde, yolun kenarında (ortası ata açık kalır). İki yanı deniz ve
+## yamaç: önündeki yelpazeden rastgele seçilen nokta yola düşmüyor, 100 m yürüyen kimseyle karşılaşmıyordu
+func olay_yerleri(p: Vector3, ileri: Vector3, yakin: float, uzak: float) -> Array:
+	var l := global_transform.affine_inverse() * p
+	var s := signf((global_transform.basis.inverse() * ileri).z)
+	var out: Array = []
+	for k in 4:
+		var z := l.z + s * randf_range(lerpf(yakin, uzak, 0.55), uzak)      # yol boydan boya görünür: yakında beliren olmaz
+		if z < _z0 + 6.0 or z > _z1 - 6.0:
+			continue
+		var x := eksen_x(z) + randf_range(2.4, 3.8) * (1.0 if randf() < 0.5 else -1.0)      # yolun kenarı: at ortadan geçer
+		if _bos(x, z, 3.0):
+			out.append(global_transform * Vector3(x, y_al(x, z), z))
+	return out
 
 
 func _bos(x: float, z: float, pay: float) -> bool:
@@ -780,8 +833,37 @@ func _yuruyenler() -> void:
 	at.mount(ul)
 	at.speed = 3.3
 	_yuruyen.append({"kisi": [{"d": at, "ara": 0.0, "yan": 1.25}], "z": _z0 + (_z1 - _z0) * 0.55, "hiz": 3.3, "yon": -1.0, "a": _z0 + 30.0, "b": _z1 - 10.0})
+	_kutuk_ceken()
 	for k: Dictionary in _yuruyen:
 		_kafile_koy(k)
+
+
+## Köprüye kütük çeken bir çift öküz: önde yedekçi, arkada kütüğü kollayan. Kütük zincirle boyunduruğa bağlı, yerde sürünür
+func _kutuk_ceken() -> void:
+	const YAN := -3.0
+	var l: Array = []
+	for i in 2:
+		var o := Ox.new([Color("8a5a36"), Color("6e4a30")][i])
+		add_child(o)
+		l.append({"d": o, "ara": 0.0, "yan": YAN - 0.62 + i * 1.24, "cekil_yan": YAN - 0.62 + i * 1.24})
+	var b := Node3D.new()
+	add_child(b)
+	Mutfak.direkler(b, [[Vector3(-1.05, 1.32, 0.0), Vector3(1.05, 1.32, 0.0), 0.06]], Color("6b4a2e"), 65)
+	Stage.rope(b, Vector3(0, 1.26, 0), Vector3(0, 0.36, -2.75), 0.1, 0.022)
+	l.append({"d": b, "ara": -0.62, "yan": YAN, "cekil_yan": YAN})
+	var k := Node3D.new()
+	add_child(k)
+	Kutuk.kur(k, [[Vector3(0, 0.22, -2.2), Vector3(0, 0.22, 2.2), 0.23]], 23)
+	Mutfak.kati(k, Vector3(0.46, 0.46, 4.4), Vector3(0, 0.23, 0))
+	l.append({"d": k, "ara": 4.35, "yan": YAN, "cekil_yan": YAN})
+	for i in 2:
+		var p := Person.new({"coat": [Color("7a5232"), Color("8a6a4a")][i], "pants": Color("3a3028"), "hat": "turban", "mustache": true, "beard": i == 0, "skin": Color("d9a07a")})
+		p.set_meta("gderi_tip", "osm_isci")
+		p.set_meta("no_talk", true)
+		add_child(p)
+		var yn: float = YAN - [0.1, 0.65][i]
+		l.append({"d": p, "ara": [-2.5, 5.6][i], "yan": yn, "cekil_yan": yn})
+	_yuruyen.append({"kisi": l, "z": -1035.0 if bolge == "springs" else KONAK_Z + 165.0, "hiz": 0.75, "yon": 1.0, "a": _z0 + 30.0, "b": _z1 - 16.0})
 
 
 const CEKIL_YAN := 3.0      # m: atlı gelince yolun kıyısına bu kadar açılırlar (atın "önümde insan var" payı 2,8)
@@ -816,7 +898,7 @@ func _kafile_koy(k: Dictionary, uz := 0.0) -> void:
 			continue
 		var z := float(k["z"]) - float(i["ara"]) * float(k["yon"])
 		var yan := float(i["yan"])
-		var p := _yer(z, lerpf(yan, signf(yan) * CEKIL_YAN, smoothstep(0.0, 1.0, float(i.get("cekil", 0.0)))))
+		var p := _yer(z, lerpf(yan, float(i.get("cekil_yan", signf(yan) * CEKIL_YAN)), smoothstep(0.0, 1.0, float(i.get("cekil", 0.0)))))
 		if d is Horse:
 			(d as Horse).speed = 3.3 if z > float(k["a"]) + 0.5 else 0.0
 		d.position = p

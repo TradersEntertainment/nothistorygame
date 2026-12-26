@@ -87,6 +87,22 @@ func _ready() -> void:
 			await cek("yer_" + String(s["ad"]), y._yer(p.z - 7.0) + Vector3(0, 1.62, 0), p + Vector3(0, 0.9, 0), 64.0)
 			if s["ad"] != "kizak_kagni":
 				await cek("yer2_" + String(s["ad"]), y._yer(p.z + 4.0) + Vector3(0, 1.62, 0), p + Vector3(0, 0.8, 0), 52.0)
+	if "ara" in ne:      # yeni ara yerler, at üstündeki gözden (2,45 m): yaklaşırken ve yanından geçerken
+		for s: Array in load("res://scripts/acikdunya/halic_eksen.gd").YERLER:
+			if s[3] != y.bolge:
+				continue
+			var z: float = s[1]
+			var b: Array = y.yerler.filter(func(d: Dictionary) -> bool: return d["ad"] == s[0] and absf((d["dugum"] as Node3D).position.z - z) < 12.0)
+			if b.is_empty():
+				print("ARA YOK ", s)
+				continue
+			var g: Node3D = b[0]["dugum"]
+			await cek("ara_" + String(s[0]), y._yer(z - 17.0) + Vector3(0, 2.45, 0), y._yer(z + 6.0).lerp(g.position, 0.6) + Vector3(0, 1.2, 0), 70.0)
+			await cek("ara2_" + String(s[0]), y._yer(z - 5.0) + Vector3(0, 2.45, 0), g.position + Vector3(0, 0.8, 0), 70.0)
+		_dar_yer()
+		print("ARA olcum ", y.olcum.filter(func(a: Array) -> bool: return a[0] != "yol"))
+	if "is" in ne:
+		await _isler()
 	for s: Array in ozel:
 		await cek(s[0], y._yer(s[1], s[2]) + Vector3(0, s[3], 0), y._yer(s[4], s[5]) + Vector3(0, s[6], 0), s[7])
 	if kat_ara.size() == 3:
@@ -96,6 +112,55 @@ func _ready() -> void:
 		await _sur()
 	print("HALIC bitti")
 	get_tree().quit()
+
+
+## Yol kenarındaki kısa işler: oyuncu işin önünde durur, bakar, E'ye gerçekten basar; kareler oyuncunun kamerasından
+func _isler() -> void:
+	ch.set_process(false)
+	ch.set_physics_process(false)
+	pl.visible = true
+	pl.collision_layer = kat
+	pl.collision_mask = maske
+	pl.frozen = false
+	pl.camera.current = true
+	var hud = get_tree().get_first_node_in_group("hud")
+	if hud:
+		hud.visible = true
+	for n: Node3D in y.find_children("YolIsi_*", "Node3D", true, false):
+		var su: bool = n.tur == "su"
+		var hedef: Vector3 = n.global_position if su else n._kutuk.global_position
+		var yola := (n.get_parent() as Node3D).global_transform.basis.z.normalized()
+		pl.global_position = hedef + yola * (0.95 if su else 1.3)
+		pl.global_position.y = (y.global_transform * Vector3(0, y.y_al((y.global_transform.affine_inverse() * pl.global_position).x, (y.global_transform.affine_inverse() * pl.global_position).z), 0)).y + 0.05
+		pl.velocity = Vector3.ZERO
+		y.call("_uyku")
+		for i in 20:
+			pl.frozen = false
+			await get_tree().physics_frame
+		pl.face(hedef)
+		await get_tree().create_timer(0.6).timeout
+		var ad := "is_%s_%d" % [n.tur, int(-(n.get_parent() as Node3D).position.z)]
+		print("IS %s odak=%s istem=%s yer=%s" % [ad, pl.focus_id, hud.prompt_text() if hud else "", pl.global_position])
+		await kaydet(ad + "_0")
+		for tur in (1 if su else 3):
+			pl.frozen = false
+			pl.face(n.global_position if su else n._kutuk.global_position)
+			await get_tree().create_timer(0.3).timeout
+			for b in [true, false]:
+				var e := InputEventAction.new()
+				e.action = "interact"
+				e.pressed = b
+				Input.parse_input_event(e)
+				await get_tree().process_frame
+			for k in 6:
+				await get_tree().create_timer(0.42).timeout
+				await kaydet("%s_%d%d" % [ad, tur + 1, k])
+			var t0 := Time.get_ticks_msec()
+			while n._mesgul and Time.get_ticks_msec() - t0 < 12000:
+				await get_tree().process_frame
+			print("IS %s bitti kac=%s mesgul=%s kese=%s pinned=%s" % [ad, n._kac, n._mesgul, GameState.flags.get("kese", 0), pl.pinned])
+	if hud:
+		hud.visible = false
 
 
 ## Yolu at üstünde, gerçek girdiyle baştan sona sürer; kare sürelerini ve varış süresini yazar
@@ -252,3 +317,22 @@ func _katlar(z0: float, z1: float, adim: float, yan := 0.0) -> void:
 			q.exclude = q.exclude + [h["rid"]]
 		print("KAT z=%d%s | dunya=%.2f" % [int(z), s, HornWorld.north_surf(y.eksen_x(z) + yan, z)])
 		z += adim
+
+
+## Altın izin son parçası boyunca at geçer mi: 0,55 m'lik küre çizgi boyunca gezdirilir, değdiği yer ve eşya yazılır
+func _dar_yer() -> void:
+	var son: Array = [Vector2(y._yer(y._z1).x, y._z1)] + load("res://scripts/acikdunya/halic_eksen.gd").EK_YOL["son"]
+	var k := SphereShape3D.new()
+	k.radius = 0.55
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = k
+	q.collision_mask = 1
+	var u: PhysicsDirectSpaceState3D = y.get_world_3d().direct_space_state
+	for i in son.size() - 1:
+		var n := int(ceilf(son[i].distance_to(son[i + 1]) / 0.5))
+		for j in n:
+			var p: Vector2 = son[i].lerp(son[i + 1], float(j) / n)
+			q.transform = Transform3D(Basis(), y.global_transform * Vector3(p.x, y.y_al(p.x, p.y) + 1.15, p.y))
+			for h: Dictionary in u.intersect_shape(q, 4):
+				print("DAR ", q.transform.origin.snappedf(0.1), " ", (h["collider"] as Node).get_path())
+	print("DAR bitti")

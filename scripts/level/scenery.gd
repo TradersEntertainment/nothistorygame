@@ -519,6 +519,17 @@ static func cadir_kaydet(parent: Node, p: Vector3, r: float) -> void:
 	(df[k] as Array).append(Vector3(p.x, p.z, r))
 
 
+## Yamaçtaki çadırın eteği aşağı yanda havada kalıyor, altından içi görünüyordu: çadır eteğinin değdiği en alçak zemine oturur.
+## Döner: çadırın dibi (y); yer ETEK_DIK'ten dikse INF (oraya çadır kurulmaz)
+const ETEK_DIK := 1.0      # m: ortası ile eteğinin en alçak yeri arasında en çok
+static func cadir_zemini(height: Callable, p: Vector3, r: float) -> float:
+	var y: float = height.call(p.x, p.z)
+	var en := y
+	for o: Vector2 in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		en = minf(en, float(height.call(p.x + o.x, p.z + o.y)))
+	return INF if y - en > ETEK_DIK else en
+
+
 ## p'deki r yarıçaplı şey kayıtlı bir çadıra değiyor mu
 static func cadir_degiyor(parent: Node, p: Vector3, r: float, pay := 0.4) -> bool:
 	if not parent.has_meta("cadir_defteri"):
@@ -599,9 +610,10 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var yer := cadir_disina(parent, p, cr, yasak, rk)
 		if yer == Vector3.INF:
 			continue
-		if yer != p:
-			yer.y = height.call(yer.x, yer.z) - 0.1
-			xf.origin = yer
+		yer.y = (cadir_zemini(height, yer, cr * 0.9) if solid else float(height.call(yer.x, yer.z))) - 0.1      # yürünmeyen uzak dolguda etek görünmez
+		if yer.y == INF:
+			continue
+		xf.origin = yer
 		cadir_kaydet(parent, xf.origin, cr)
 		groups[g].append(xf)
 		gcols[g].append(col)
@@ -624,7 +636,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 	var pav: Array = []
 	for kk: Array in kosk:
 		var p: Vector3 = kk[0]
-		p.y = height.call(p.x, p.z) - 0.1
+		p.y = cadir_zemini(height, p, 3.0) - 0.1
+		if p.y == INF:
+			continue
 		pav.append(_t(p, Vector3(0, float(kk[1]), 0)))
 	if not pav.is_empty():
 		var pmesh := pavilion_mesh()

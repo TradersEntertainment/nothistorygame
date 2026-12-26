@@ -76,6 +76,7 @@ var _ladder_t := 0.0
 var _ladder_cool := 0.0
 ## Merdivende yana sarkma (A/D, -1 sol … 1 sağ, metre): kaynar yağ ve taş merdivenin ortasından iner
 var ladder_side := 0.0
+const SARKMA := 0.55                   # merdivende A/D ile yana sarkma (m)
 ## Tepeden çıkılmaz: W ile en üst basamakta kalınır (30o kaçışında merdivene tepeden tutunulur; W'ye basılı koşan oyuncu
 ## merdivenden yine sur yoluna çıkıp duruyordu)
 var ladder_no_top := false
@@ -883,7 +884,7 @@ func _ladder_hands_tick() -> void:
 	if not _ladder_hands and _both_r != Vector3.INF:
 		return            # bölüm iki eli başka yerde tutturuyor
 	_ladder_hands = true
-	var c := _ladder_t / ladder.aralik
+	var c := _el_basamakta(_ladder_t / ladder.aralik)
 	var n := floori(c)
 	var f := c - float(n)
 	if _ladder_rung >= 0 and n != _ladder_rung:
@@ -897,12 +898,56 @@ func _ladder_hands_tick() -> void:
 	var lk := hi if left_up else k0 + 1.0
 	var rk := k0 + 1.0 if left_up else hi
 	var lb := Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0))
-	var lp := lb * Vector3(-0.22, 0.3 + lk * ladder.aralik + 0.025, 0.03 + (lift if left_up else 0.0))
-	var rp := lb * Vector3(0.22, 0.3 + rk * ladder.aralik + 0.025, 0.03 + (0.0 if left_up else lift))
+	var sark := ladder_side / SARKMA
+	var le := _basamak_eli(lk, -sark)
+	var re := _basamak_eli(rk, sark)
+	var lp := lb * Vector3(-le.x, le.y, lift if left_up else 0.0)
+	var rp := lb * Vector3(re.x, re.y, 0.0 if left_up else lift)
 	if not _ladder_stowed:
 		_ladder_stowed = true
 		stow_hands(true)
-	hold_both(lp, rp, ladder)
+	# Basamakta başparmak içeri, sırıkta yukarı bakar
+	hold_both(lp, rp, ladder, lb * Vector3.RIGHT.slerp(Vector3.UP, _sirikta(le.x)), lb * Vector3.LEFT.slerp(Vector3.UP, _sirikta(re.x)))
+
+
+const EL_OTUR := 4.0                   # duran oyuncunun havadaki eli basamağına inerken (basamak/sn)
+var _el_c := 0.0                       # ellerin döngüsü (basamak): yürürken gövdeyle gider, durunca tam basamağa oturur
+var _el_t := 0.0
+
+## Duran oyuncunun bir eli iki basamağın arasında, havada kalıyordu: durunca döngü en yakın basamağa tamamlanır. Yeniden
+## yürüyünce gövde yetişene dek eller orada bekler (geri kaymaz)
+func _el_basamakta(c: float) -> float:
+	if _ladder_rung < 0:
+		_el_c = c
+		_el_t = c
+	var yon := signf(c - _el_t) if absf(c - _el_t) > 0.0005 else 0.0
+	_el_t = c
+	if yon == 0.0:
+		_el_c = move_toward(_el_c, roundf(c), EL_OTUR * get_physics_process_delta_time())
+	elif yon > 0.0:
+		_el_c = clampf(_el_c, c, c + 0.5)
+	else:
+		_el_c = clampf(_el_c, c - 0.5, c)
+	return maxf(_el_c, 0.0)
+
+
+const SIRIK_UCU := 0.09                # merdivenin başında el sırığın ucundan bu kadar aşağıyı tutar (m)
+const BASAMAK_YAN := 0.22              # elin basamakta merdivenin ortasına uzaklığı (m)
+
+## El ne kadar sırıkta: 0 basamakta, 1 sırıkta (x: _basamak_eli'nin verdiği yana uzaklık)
+func _sirikta(x: float) -> float:
+	return clampf((x - BASAMAK_YAN) / (Ladder.WIDTH * 0.5 - BASAMAK_YAN), 0.0, 1.0)
+
+
+## k. basamağı tutan elin yeri (merdivenin yereli: yana, yukarı). Son basamağın üstünde basamak yoktur: el sırığın ucuna geçer
+## (merdivenin başında iki yumruk boşlukta duruyordu); sırığı olmayan merdivende (agacsiz) son basamakta kalır.
+## sark: o elin yanına sarkma (0..1); sarkılan yandaki el sırığı tutar
+func _basamak_eli(k: float, sark := 0.0) -> Vector2:
+	var son := maxf(float(int(ladder.height / ladder.aralik)) - 1.0, 0.0)
+	var y := 0.3 + minf(k, son) * ladder.aralik
+	var w := 0.0 if ladder.agacsiz else clampf(k - son, 0.0, 1.0)
+	var yan := 0.0 if ladder.agacsiz else maxf(w, clampf(sark, 0.0, 1.0))
+	return Vector2(lerpf(BASAMAK_YAN, Ladder.WIDTH * 0.5, yan), lerpf(y, ladder.height - SIRIK_UCU, w))
 
 
 func _ladder_hands_off() -> void:
@@ -1005,7 +1050,7 @@ func _ladder_physics(delta: float) -> bool:
 		return false
 	_ladder_t = maxf(_ladder_t, 0.0)
 	var side_in := Input.get_axis("move_left", "move_right") if not is_down else 0.0
-	ladder_side = move_toward(ladder_side, side_in * 0.55, delta * 3.5)
+	ladder_side = move_toward(ladder_side, side_in * SARKMA, delta * 3.5)
 	var right := ladder.global_transform.basis.x.normalized()
 	global_position = ladder.point_at(_ladder_t) + ladder.front_dir() * 0.42 + right * ladder_side
 	velocity = Vector3.ZERO
@@ -1577,7 +1622,7 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		curl = -12.0
 	if show:
 		free_hand.visible = true
-	var w := clampf(delta * (14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
+	var w := clampf(delta * (EL_IZLE_MERDIVEN if _ladder_hands else 14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
 	free_hand.position = free_hand.position.lerp(pos, w)
 	if (free_hand.position - FREE_SHOULDER).length() > 0.01:
 		_kol_don(free_hand, _sol_q(free_hand.position, roll, tilt, sap), w)
@@ -4272,7 +4317,9 @@ var _both_grip := ""
 ## Örnek: player.hold_both(Vector3(-0.2, -0.22, -0.5), Vector3(0.2, -0.22, -0.5))      # önde bir şeyi iterken
 var _both_acti := false      # gizli sağ el (eli bilerek boş) yalnız iki elli iş için çıktı
 
-func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
+## sol_cubuk, sag_cubuk: elin tuttuğu çubuğun (basamak, sırık) yönü, başparmak ucuna doğru, target'ın yerelinde. Verilirse nokta bileğin
+## değil yumruğun içidir: parmaklar çubuğu sarar (verilmezse bilek noktaya gelir, eski davranış)
+func hold_both(left: Vector3, right: Vector3, target: Node3D = null, sol_cubuk := Vector3.ZERO, sag_cubuk := Vector3.ZERO) -> void:
 	if left == Vector3.INF or right == Vector3.INF:
 		release_both()
 		return
@@ -4306,6 +4353,7 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 	_both_l = left
 	_both_r = right
 	_both_target = weakref(target) if target else null
+	_cubuk = [sol_cubuk, sag_cubuk]
 	_hold_both_points()
 
 
@@ -4437,6 +4485,15 @@ func _sag_indir() -> void:
 			hand.visible = false)
 
 
+## İki elin gidebileceği kutu (kameranın yereli). Merdivende geniştir: ellerine bakan oyuncunun yumrukları iki basamağın
+## arasında boşlukta kalıyor, yana sarkınca iki el tek elde birleşiyordu
+const IKI_EL_KUTU := AABB(Vector3(-0.45, -0.42, -0.75), Vector3(0.9, 0.47, 0.45))
+const IKI_EL_MERDIVEN := AABB(Vector3(-0.8, -0.85, -0.95), Vector3(1.6, 1.3, 0.75))      # tepede eller belin yanına iner
+const EL_IZLE := 14.0                 # elin hedefine yetişme hızı (1/sn)
+const EL_IZLE_MERDIVEN := 40.0        # tutulan basamak yerinde durur: el gövdeyle birlikte kaymasın
+
+var _cubuk := [Vector3.ZERO, Vector3.ZERO]      # hold_both'a verilen çubuk yönleri: [sol, sağ]
+
 ## İki elin kameranın yerelindeki yeri: [sol, sağ] (INF: hedef silindi).
 func _hold_both_points() -> Array:
 	var l := _both_l
@@ -4447,10 +4504,20 @@ func _hold_both_points() -> Array:
 			return [Vector3.INF, Vector3.INF]
 		l = camera.to_local(tgt.to_global(_both_l))
 		r = camera.to_local(tgt.to_global(_both_r))
+		if _cubuk[0] != Vector3.ZERO and _cubuk[1] != Vector3.ZERO:
+			var don := camera.global_basis.inverse() * tgt.global_basis
+			free_eksen = (don * (_cubuk[0] as Vector3)).normalized()
+			_sag_eksen = (don * (_cubuk[1] as Vector3)).normalized()
+			var lt := l
+			var rt := r
+			for i in 4:
+				l = lt - _sol_q(l, -20.0, 30.0, free_eksen) * YUMRUK
+				r = rt - _sag_q(r, _sag_eksen) * YUMRUK
 	var out: Array = []
 	for q: Vector3 in [l, r]:
 		# Ekranın alt yarısında, kolun uzanabileceği kutuda (el kameraya girmez, kadrajdan uçmaz)
-		out.append(Vector3(clampf(q.x, -0.45, 0.45), clampf(q.y, -0.42, 0.05), clampf(q.z, -0.75, -0.3)))
+		var kutu := IKI_EL_MERDIVEN if _ladder_hands else IKI_EL_KUTU
+		out.append(q.clamp(kutu.position, kutu.end))
 	free_hold = out[0]
 	return out
 
@@ -4462,7 +4529,7 @@ func _hold_both_tick(delta: float) -> void:
 		return
 	if hand == null or not (_hand_shown or _both_acti) or (_hand_tween and _hand_tween.is_running()):
 		return
-	var w := clampf(delta * 14.0, 0.0, 1.0)
+	var w := clampf(delta * (EL_IZLE_MERDIVEN if _ladder_hands else EL_IZLE), 0.0, 1.0)
 	hand.position = hand.position.lerp(pts[1], w)
 	var aim := hand.position - Vector3(0.2, -0.45, 0.12)        # sağ omuz (FREE_SHOULDER'ın aynası)
 	if aim.length() > 0.01:

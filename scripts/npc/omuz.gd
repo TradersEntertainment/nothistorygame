@@ -2,12 +2,13 @@ extends Node
 ## Omuz: yaralı kişi oyuncunun omzuna yaslanıp onunla yürür: topallar, kolu omuzda, eli göğsünde. Yanında yer yoksa izden gelir.
 ## Kurulum: var o := Omuz.kur(host, player, kisi, {"zemin": yer_y}); o.kaldir(); … o.birak() (oyuncu yavaşlar, bırakınca düzelir)
 ##   (const Omuz := preload("res://scripts/npc/omuz.gd"); oyuncunun taşındığı karşılığı: koluna_gir.gd)
-## Ayarlar (hepsi isteğe bağlı): zemin (Callable(Vector3) -> y; verilmezse ışınla bulunur), arka (Callable() -> Vector3: yan
-##   doluyken durulacak yer), yer ([sol, ileri] m, öncelik sırasıyla), el (gözüne göre elinin yeri), dirsek (dirseğin yönü),
+## Ayarlar (hepsi isteğe bağlı): zemin ((x, z) -> y; verilmezse ışınla bulunur: level/yer_sor.gd), arka (Callable() -> Vector3: yan
+##   doluyken durulacak yer), yer ([sol, ileri] m, öncelik sırasıyla), el (gözüne göre elinin yeri), dirsek (dirseğin yönü), parmak (sarkan elinin yönü),
 ##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider), bilek (oyuncu sağ eliyle onun bileğini tutar), bilek_pay (bilekten dirseğe bu kadar içeriden)
 
 const AYAR := {"zemin": Callable(), "arka": Callable(), "yer": [Vector2(0.48, 0.16), Vector2(0.5, -0.1), Vector2(0.36, -0.42)],
-	"el": Vector3(0.03, -0.27, -0.37), "dirsek": Vector3(-0.1, 0.6, 0.35), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true, "bilek_pay": 0.3}
+	"el": Vector3(0.12, -0.2, -0.42), "dirsek": Vector3(-0.1, -0.7, 0.2), "parmak": Vector3(0.55, -0.8, -0.1), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true, "bilek_pay": 0.3}
+const Ik := preload("res://scripts/level/el_ik.gd")
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const ARKA := 1.2              # yan doluyken bu kadar geriden
 const TUTAR := 0.95            # bundan yakınken kolu omuzda
@@ -15,6 +16,7 @@ const COKUS := 0.05            # yaralı bacağa basınca bu kadar çöker (m)
 const YAN_HIZ := 4.6           # yanına yetişirken (m/sn)
 const IZ_HIZ := 3.0            # izden gelirken (m/sn)
 const SOL_EL := Vector3(-0.45, -0.42, -0.3)      # oyuncunun sol eli yaralının belinde: kadrajın dışında
+const GEVSEK := [[0.3, 0.4, 0.25], [0.4, 0.5, 0.3], [0.5, 0.55, 0.35], [0.6, 0.6, 0.35]]      # sarkan elin parmak bükümü (radyan)
 const TAKILDI := 2.0           # izde bu kadar sn kıpırdamazsa öne alınır
 
 var player: Player
@@ -27,6 +29,7 @@ var _y := INF
 var _topal := 0.0
 var _kol: Tween
 var _bilekte := false
+var _kolu := {}                # çizilen karede kolunun gerçek yeri: "el", "dirsek" (dünya)
 
 
 static func kur(host: Node, oyuncu: Player, yarali: Person, ayar := {}) -> Node:
@@ -98,11 +101,16 @@ func birak() -> void:
 	queue_free()
 
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
+func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_kol_yerlestir):
+		RenderingServer.frame_pre_draw.disconnect(_kol_yerlestir)
+
+
 func _zemin(p: Vector3) -> float:
-	var z: Callable = a["zemin"]
-	if z.is_valid():
-		return float(z.call(p))
-	return Stage._ground_under(kisi, p, Callable())
+	if (a["zemin"] as Callable).is_valid():
+		return YerSor.y(kisi, a["zemin"], p)
+	return Stage._ground_under(kisi, p, YerSor.zemin)
 
 
 ## Yan doluyken durulacak yer
@@ -213,34 +221,51 @@ func _kol_sar() -> void:
 	if not is_instance_valid(kisi) or kisi.rig == null or kisi.rig.arm_r == null:
 		return
 	var yakin := yatay(kisi.global_position, player.global_position) <= TUTAR and not kalkiyor
-	kisi._uzan_sol = false
+	var sol := Ik.taraf(kisi, "sag") == "l"      # gerçek sağ kolu: bebeğin "r"si kişinin soluydu, kol göğsünün önünden çapraz geliyordu
+	kisi._uzan_sol = sol
 	kisi._uzan_w = move_toward(kisi._uzan_w, 1.0 if yakin and a["ik"] else 0.0, 3.0 * get_process_delta_time())
 	if not yakin:
 		_bilek_birak()
 		return
+	if a["ik"] and not RenderingServer.frame_pre_draw.is_connected(_kol_yerlestir):
+		RenderingServer.frame_pre_draw.connect(_kol_yerlestir, CONNECT_ONE_SHOT)
 	if a["bilek"]:
 		_bilek_tut()
 	var b := player.global_transform
 	var el: Vector3 = b * ((a["el"] as Vector3) + Vector3(0, player.eye_height, 0))
 	kisi._uzan_hedef = el      # modelin eli tam oraya gider (bebeğin kol açısı modelde yirmi santim yukarı düşüyordu)
-	Rig.reach(kisi.rig.arm_r, kisi.rig.elbow_r, el, b.basis * (a["dirsek"] as Vector3))
+	Rig.reach(kisi.rig.arm_l if sol else kisi.rig.arm_r, kisi.rig.elbow_l if sol else kisi.rig.elbow_r, el, b.basis * (a["dirsek"] as Vector3))
+
+
+## Modelin kolu tam yerine gider, eli gevşek sarkar (çizimden hemen önce: süreç adımında okunan kemik ham kliptir)
+func _kol_yerlestir() -> void:
+	_kolu = {}
+	if not is_inside_tree() or not is_instance_valid(kisi) or not is_instance_valid(player) or kisi._uzan_w <= 0.0:
+		return
+	var k := Ik.kol(kisi.get_node_or_null("GDeri"), Ik.taraf(kisi, "sag"))
+	if k.is_empty():
+		return
+	var b := player.global_basis
+	var f := (b * (a["parmak"] as Vector3)).normalized()
+	var n := b.z - f * b.z.dot(f)      # ayası oyuncunun göğsüne bakar
+	n = n.normalized()
+	Ik.uygula(k, player.global_transform * ((a["el"] as Vector3) + Vector3(0, player.eye_height, 0)), b * (a["dirsek"] as Vector3), f, f.cross(n), smoothstep(0.0, 1.0, kisi._uzan_w))
+	for i in GEVSEK.size():
+		Ik.buk(k, ["Index", "Middle", "Ring", "Pinky"][i], GEVSEK[i], n)
+	Ik.bitir(k)
+	var s: Skeleton3D = k["skel"]
+	_kolu = {"el": s.global_transform * s.get_bone_global_pose(k["kem"][2]).origin, "dirsek": s.global_transform * s.get_bone_global_pose(k["kem"][1]).origin}
 
 
 ## Omzuna aldığı kolu bileğinden tutar: el, modelin gerçek ön kolunu izler. Kol kadrajdan çıkınca (yukarı, aşağı bakış) bırakır
 func _bilek_tut() -> void:
-	var gd = kisi.get_node_or_null("GDeri")
-	var sk: Skeleton3D = gd.skel if gd != null else null
-	if sk == null or player.camera == null or kisi._uzan_w < 0.9:
-		return
-	var el := sk.find_bone("R_Hand")
-	var on := sk.find_bone("R_Forearm")
-	if el < 0 or on < 0:
+	if _kolu.is_empty() or player.camera == null or kisi._uzan_w < 0.9:
 		return
 	var c := player.camera
-	var e := c.to_local(sk.global_transform * sk.get_bone_global_pose(el).origin)
-	var d := c.to_local(sk.global_transform * sk.get_bone_global_pose(on).origin)
+	var e := c.to_local(_kolu["el"])
+	var d := c.to_local(_kolu["dirsek"])
 	var p := e.lerp(d, float(a["bilek_pay"]))
-	if p.y < -0.44 or p.y > 0.06 or p.z > -0.26 or absf(p.x) > 0.45:
+	if p.y < -0.44 or p.y > 0.06 or p.z > -0.2 or absf(p.x) > 0.45:
 		_bilek_birak()
 		return
 	_bilekte = true

@@ -724,7 +724,7 @@ func _blast() -> void:
 
 
 ## Namlu ağzı (oyuncu ve düşman tüfekçisi): kısa ışık, yoğun beyaz barut dumanı. sound_db 99: ses yok.
-static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0, alev_boy := 0.75) -> void:
+static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0, alev_boy := 0.75, bulut := 0.0) -> void:
 	if sound_db < 50.0:
 		Audio.sfx_at("tufek", at, sound_db + 7.0)
 	var l := OmniLight3D.new()
@@ -741,6 +741,9 @@ static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0,
 	var puff := Vfx.puf(0.08)
 	Vfx._burst(world, at + fwd * 1.2, 30, puff, Vfx._grad([Color(0.92, 0.9, 0.86, 0.32), Color(0.8, 0.78, 0.74, 0.2), Color(0.8, 0.8, 0.78, 0.0)]),
 		2.2, Vector2(1.5, 5.0), 16.0, Vector3(0.4, 0.5, 0), Vector2(0.8, 2.4), fwd)
+	if bulut > 0.0:      # başkasının tüfeği: ağızda asılı kalan kara barut dumanı (uzaktan ateş edilen yer seçilir)
+		Vfx._burst(world, at + fwd * 0.35, 12, Vfx.puf(0.17 * bulut), Vfx._grad([Color(0.93, 0.91, 0.87, 0.5), Color(0.82, 0.8, 0.76, 0.32),
+			Color(0.8, 0.8, 0.78, 0.0)]), 3.2, Vector2(0.3, 1.2), 40.0, Vector3(0.25, 0.22, 0), Vector2(0.9, 2.6), fwd)
 
 
 # ---------------------------------------------------------------- bot

@@ -829,6 +829,13 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 	# Fizik-3: tutuş duruşunda ayaklar yere izdüşer: Rig.update kilitli kişide ayak IK'yı izdüşüm kipinde çalıştırır
 	# (Rig.update; öne eğilme orada da uygulanır: IK eğilmiş gövdeyle çözülür, sonradan eğilip ayağı kaydırmaz)
 	who.set_meta("grip_lean", lean)
+	# Oyuncunun bileğini tutan ona bakar (tut.bak: başka bakılacak kişi)
+	var bak: Node3D = tut.get("bak")
+	var ust: Node = frame
+	while bak == null and ust != null:
+		if ust is Player:
+			bak = ust
+		ust = ust.get_parent()
 	var tw := who.create_tween()
 	var apply := func(_t: float) -> void:
 		if is_instance_valid(who) and (frame == null or is_instance_valid(frame)):
@@ -840,6 +847,8 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 					c += frame.to_global(q) if frame else q
 				who.work_at = c / float(pts.size())
 			grip(who, frame, pts, tut)
+			if rg and rg.head and is_instance_valid(bak):
+				_tutan_bas(who, rg, bak)
 			# Fizik-3: kişinin kendi _process'i bu karede çalışmadıysa (süreci kapalı uzak/iş figürü) ayak izdüşümü burada:
 			# önce bir önceki karenin yazdıkları geri alınır (üst üste binmesin), sonra izdüşüm. Çalıştıysa Rig.update yaptı.
 			if rg and Rig.Ayak.etkin and who.is_inside_tree():
@@ -861,6 +870,20 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 		frame.set_meta("tutan", who)      # tutulan şey tutanını bilir (oyuncunun bileği yakalandıysa eli kadrajdan inmez)
 
 
+## İskeleti kilitli kişinin başını kimse çevirmez: tutanın başı tutmadan önceki yönde kalıyor, yakaladığına değil boşluğa bakıyordu
+static func _tutan_bas(who: Node3D, rg: Rig, bak: Node3D) -> void:
+	var kam = bak.get("camera")
+	var yer: Vector3 = (kam as Node3D).global_position if kam is Node3D else bak.global_position + Vector3(0, 1.55, 0)
+	var d: Vector3 = (rg.head.get_parent() as Node3D).global_basis.orthonormalized().inverse() * (yer - rg.head.global_position)
+	var duz := Vector2(d.x, d.z).length()
+	if duz < 0.2:
+		return
+	var b: Vector3 = who.get_meta("tutan_bas", rg.head.rotation)
+	b = b.lerp(Vector3(clampf(-atan2(d.y, duz), -0.45, 0.4), clampf(atan2(d.x, d.z), -1.05, 1.05), 0.0), 1.0 - exp(-5.0 * who.get_process_delta_time()))
+	who.set_meta("tutan_bas", b)
+	rg.head.rotation = b
+
+
 ## grip_hold'u bırakır (kol kişinin kendi pozuna döner).
 static func grip_release(who: Node3D) -> void:
 	if not is_instance_valid(who) or not who.has_meta("grip_tw"):
@@ -873,6 +896,8 @@ static func grip_release(who: Node3D) -> void:
 	if rg:
 		rg.lock = maxi(0, rg.lock - 1)
 	who.remove_meta("grip_lean")
+	if who.has_meta("tutan_bas"):
+		who.remove_meta("tutan_bas")
 	if "work_focus" in who:
 		who.work_focus = maxi(0, who.work_focus - 1)
 		if who.work_focus == 0:

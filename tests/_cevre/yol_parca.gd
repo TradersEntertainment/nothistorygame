@@ -37,6 +37,19 @@ func _ready() -> void:
 	_bak("iki iş de kendiliğinden kondu", isler.size() == 2, isler.map(func(n: Node) -> String: return n.name))
 	var issiz := YolYeri.kur(self, "kuyu", Vector3(-30, 0, 0), {"is": false})
 	_bak("is: false işi koymaz", issiz.find_children("YolIsi_*", "", true, false).is_empty())
+	var belge := YolYeri.kur(self, "res://tests/_cevre/_kum_altin.kum", Vector3(-90, 0, 0), {"r": 30.0})
+	_bak("yeni tür belgeden kurulur", belge != null and belge.get_child(0).get_child_count() >= 5, belge.get_child(0).get_child_count())
+	var yeni := YolYeri.Is.kur(self, "kapi", Vector3(-30, 1, 20), {"istem": "UI_YOLIS_SU", "yap": func(_p: Player, _h: Hud, _n: Node) -> void: pass})
+	_bak("yeni iş dışarıdan verilir", yeni.ek["kez"] == 1 and not yeni.bitti(), yeni.ek["istem"])
+	# Taşınmış ve döndürülmüş kökün altında da zemin dünya biçimiyle okunur
+	var kok := Node3D.new()
+	add_child(kok)
+	kok.position = Vector3(200, 5, 40)
+	kok.rotation.y = 0.7
+	var egik := func(x: float, z: float) -> float: return 0.1 * x - 0.05 * z
+	var yer := YolYeri.kur(kok, "fici", Vector3(3, 0, -2), {"zemin": egik, "yon": 0.4})
+	var g: Vector3 = yer.global_transform * Vector3(1.5, 0, 2.0)
+	_bak("eğik zemin dünya biçimiyle okunur", absf(float(yer.call("_yerel_zemin", 1.5, 2.0)) + yer.global_position.y - egik.call(g.x, g.z)) < 0.001, g)
 	var n0: int = Tablo.satirlar().size()
 	Tablo.ekle({"id": "deneme>1", "m": "kum_a", "n": "kum_b"})
 	Tablo.ekle({"id": "deneme>1", "m": "kum_a", "n": "kum_c"})
@@ -58,4 +71,52 @@ func _kareler(yerler: Array) -> void:
 		for j in 40:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg("%s/parca_%s.jpg" % [OS.get_environment("KARE"), n.get("tur")], 0.88)
+		_cek(n.get("tur"))
+	await _isler(k)
+
+
+func _cek(ad: String) -> void:
+	get_viewport().get_texture().get_image().save_jpg("%s/parca_%s.jpg" % [OS.get_environment("KARE"), ad], 0.9)
+
+
+## İki kısa iş oyuncunun gözünden, gerçek E tuşuyla: bölüm yok, yalnız Player ve Hud
+func _isler(k: Camera3D) -> void:
+	var pl := Player.new()
+	add_child(pl)
+	var hud := Hud.new()
+	add_child(hud)
+	pl.global_position = Vector3(0, 0.1, -10)
+	k.current = false
+	pl.camera.current = true
+	await get_tree().create_timer(1.6).timeout      # işler oyuncudan önce kuruldu: saniyede bir arayıp kendileri bağlanır
+	for n: Node3D in find_children("YolIsi_*", "Node3D", true, false):
+		var su: bool = n.get("tur") == "su"
+		if not su and n.get("tur") != "kutuk":
+			continue
+		var hedef := func() -> Vector3: return n.global_position if su else (n.get("_kutuk") as Node3D).global_position
+		var yola := (n.get_parent() as Node3D).global_basis.z.normalized()
+		pl.global_position = (hedef.call() as Vector3) + yola * (0.95 if su else 1.3)
+		pl.global_position.y = 0.05
+		pl.frozen = false
+		for i in 30:
+			await get_tree().physics_frame
+		for tur in 1 if su else 3:
+			pl.face(hedef.call())
+			await get_tree().create_timer(0.5).timeout
+			if tur == 0:
+				await RenderingServer.frame_post_draw
+				_cek("is_%s_0" % n.get("tur"))
+			for b in [true, false]:
+				var e := InputEventAction.new()
+				e.action = "interact"
+				e.pressed = b
+				Input.parse_input_event(e)
+				await get_tree().process_frame
+			for i in 8:
+				await get_tree().create_timer(0.34).timeout
+				await RenderingServer.frame_post_draw
+				_cek("is_%s_%d%d" % [n.get("tur"), tur + 1, i])
+			var t0 := Time.get_ticks_msec()
+			while n.get("_mesgul") and Time.get_ticks_msec() - t0 < 12000:
+				await get_tree().process_frame
+		_bak("E ile iş bitti: %s" % n.get("tur"), su or n.call("bitti"), [n.get("_kac"), GameState.flags.get("kese", 0)])

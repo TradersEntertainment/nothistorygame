@@ -319,6 +319,7 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)
 	for sx: float in [-1.0, 1.0]:
 		Mutfak.kati(g, Vector3(0.16, 0.55, 17.0), Vector3(sx * GALLEY_RAIL_X, GALLEY_DECK + 0.27, -0.5))
+	Mutfak.kati(g, Vector3(0.36, 3.2, 0.36), Vector3(0, GALLEY_DECK + 1.6, -3.0)).set_meta("wall", true)      # direk katı: içinden geçilmez, ardı görülmez
 	# Mahmuz (baş uzantısı), kıçta reisin tentesi, direk ve seren
 	Mutfak.direkler(g, [[Vector3(0, 1.15, -11.6), Vector3(0, 1.85, -15.6), 0.13, 0.3], [Vector3(0, GALLEY_DECK - 0.1, -3.0), Vector3(0, GALLEY_DECK + 9.9, -3.0), 0.14, 0.0, null, true],
 		[Vector3(0.12, GALLEY_DECK + 8.0 - 3.0, -3.0 - 5.2), Vector3(0.12, GALLEY_DECK + 8.0 + 3.0, -3.0 + 5.2), 0.085]], Color("5f442c"), 12)

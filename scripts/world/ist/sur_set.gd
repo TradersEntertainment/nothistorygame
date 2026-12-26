@@ -296,6 +296,21 @@ func dis_yol_bos(x: float) -> bool:
 	return true
 
 
+## Dış sur yolunda x'e en yakın boş mazgal açıklığının x'i (iki diş arası; dişler insan boyu, kişi ancak açıklıkta görünür).
+## en_cok: bu kadar yakında açıklık yoksa dis_yol_x
+func mazgal_x(x: float, en_cok := INF) -> float:
+	var best := dis_yol_x(x)
+	if eski_mi:
+		return best
+	var bd := en_cok
+	for m: Dictionary in a.mazgallar("dis"):
+		var mx: float = (m["ayak"]["yerel"] as Vector3).x + ofs.x
+		if absf(mx - x) < bd and dis_yol_bos(mx):
+			bd = absf(mx - x)
+			best = mx
+	return best
+
+
 ## İç sur yolunda x kullanılabilir mi (iç kulelerin dışında)
 func ic_yol_bos(x: float) -> bool:
 	for tx: float in ic_kuleler():

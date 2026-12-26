@@ -113,7 +113,8 @@ const TABLO := {
 	"lamba": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.02, "sec": "yakin", "boy": 0.36, "gercek": 0.36},
 	"ampul": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.017, "sec": "yakin", "boy": 0.18, "gercek": 0.18},
 	"elma": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.034, "sec": "yakin", "boy": 0.09, "gercek": 0.09},
-	"lokma": {"tur": "guc", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.02, "sec": "yakin", "boy": 0.06, "gercek": 0.06},
+	# Küçük şey ("uc"): başparmakla işaretin ucunda durur (GDeri._uc_tut); yumruktayken görünmüyor, yumruk ağzı ve burnu örtüyordu
+	"lokma": {"tur": "uc", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.011, "sec": "yakin", "boy": 0.06, "gercek": 0.06},
 	"kitap": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.024, "sec": "yakin", "boy": 0.22, "gercek": 0.22},
 	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
 }
@@ -624,8 +625,8 @@ static func cimdik_poz(bilgi: Dictionary, olc: float, ara := 0.0) -> Dictionary:
 ## Çimdikte el kemiğinin hedefi (iskelet uzayı): [konum, küresel dönme]. P: kâğıdın kenarına yakın çimdik noktası,
 ## N: kâğıdın normali (çimdik ekseni buna hizalanır; işareti burada seçilir), F: kenardan kâğıdın içine (parmak yönü).
 ## (Gösterilen yaprağın kart tutuşu kart_poz'dan; GDeri._goster_tutus)
-static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3) -> Array:
-	var cp := cimdik_poz(bilgi, olc)
+static func el_hedef_cimdik(bilgi: Dictionary, olc: float, P: Vector3, N: Vector3, F: Vector3, ara := 0.0) -> Array:
+	var cp := cimdik_poz(bilgi, olc, ara)
 	var hg: Transform3D = bilgi["hg"]
 	var u0: Vector3 = cp["u"]
 	var f0: Vector3 = bilgi["f0"]

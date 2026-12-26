@@ -118,7 +118,7 @@ func _bos(g: Node3D, yon: Vector3) -> bool:
 
 func _git(g: Node3D, adim: Vector3) -> void:
 	var q := g.global_position + adim
-	var z: Callable = ayar["zemin"]
+	var z: Callable = preload("res://scripts/level/yer_sor.gd").bic(ayar["zemin"])
 	if z.is_valid():
 		q.y = z.call(q.x, q.z)
 	g.global_position = q

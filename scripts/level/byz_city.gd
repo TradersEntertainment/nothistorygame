@@ -1051,7 +1051,7 @@ func _house(pos: Vector3, length: float, depth: float, height: float, front: int
 		alev.name = "KandilAlevi"
 		alev.visible = false
 		h.add_child(alev)
-		Props.ball(alev, 0.025, Vector3(lx, 2.44, lz), Color("ffc060"), Vector3(1, 2.2, 1), 5, 1.2)
+		Flame.mum(alev, Vector3(lx, 2.395, lz), 0.08)
 		var isik: OmniLight3D = null
 		if idx == 2 or idx == 6:
 			isik = OmniLight3D.new()
@@ -1792,6 +1792,7 @@ func _build_ayasofya_climb() -> void:
 	# Rampanın ağzından çatıya sahanlık (kuzeye, gövdenin üstüne)
 	var top := c + Vector3(0, ROOF_Y, -r)
 	Props.solid(_k, Vector3(2.4, 0.2, 2.2), top + Vector3(0, -0.1, -1.9), inner.darkened(0.1))   # rampanın dış kenarından başlar: altından geçilirken baş çarpmaz
+	load("res://scripts/level/kule_tepesi.gd").kur(_k)      # rampa çatıdan yukarı, seyir düzlüğüne döner
 	# Tabela: kapının yanında
 	_yon_tabelasi(c + Vector3(3.2, 0, 6.0), "ΑΝΑΒΑΘΡΑ ↑")
 	# Yolun başında yön tabelası (kançılaryanın arkası)

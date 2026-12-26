@@ -1,7 +1,9 @@
 extends Node3D
 ## ORTAK PARÇA · YOL KENARINDA BİR YER: iki durak arasındaki boş mesafeye bakılacak ya da kısa süre uğranacak bir yer koyar.
 ## Kurulur:  YolYeri.kur(host, "kuyu", Vector3(4, 0, 10), {"yon": 0.6})      türler: YolYeri.TURLER
-## Ayarlar:  yon (yaw; yerin yüzü yerel +z, yola bakar) · zemin Callable(x, z) → y, host yerelinde (verilmezse ışınla bulunur)
+## Yeni tür kod istemez: ad yerine Kum Havuzu belgesinin yolu verilir, kur(host, "res://…/yer.kum", yer, {"r": 6.0}); belgedeki her
+##           varlık kendi altındaki zemine oturur (belgenin ortası yerin kökü, yolu +z yanı)
+## Ayarlar:  yon (yaw; yerin yüzü yerel +z, yola bakar) · zemin (x, z) → y, dünya (YerSor; verilmezse bölümün zemini, o da yoksa ışın)
 ##           gece (ateş yanar, yaprak rengi) · kadro {"isci", "esnaf", "nefer", "er", "er2": kişi tarifi} · sancak (model adı)
 ##           is (false: E ile yapılan iş konmaz) · gor, uyan (m: bu uzaklıktan içeride görünür, kişileri canlanır; gor 0 = hep açık)
 ## Uzaktan görünenler pişmiş ağdır (Crowd.place, OY._hayvan); canlı kişi yalnız işi olanda.
@@ -12,6 +14,8 @@ const DON := preload("res://scripts/level/donanma.gd")
 const Karadan := preload("res://scripts/level/karadan_kit.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Is := preload("res://scripts/acikdunya/yol_isi.gd")
+const YerSor := preload("res://scripts/level/yer_sor.gd")
+const Kutuk := preload("res://scripts/level/kutuk.gd")
 const KOMUR := Color("1d1815")
 
 ## tür: [yarıçap (m), ad]
@@ -23,14 +27,17 @@ const YAPRAK_GECE := [Color(1.12, 1.07, 1.1), Color(1.04, 1.03, 1.08), Color(1.1
 
 var tur := ""
 var ayar := {}
+var _dunya_y := Callable()      # (x, z) → y, dünya
 var _ic: Node3D
 var _bekle := 0.0
 
 
 static func kur(host: Node3D, p_tur: String, yer: Vector3, p_ayar := {}) -> Node3D:
-	assert(TURLER.has(p_tur), "bilinmeyen yol yeri: " + p_tur)
+	if not TURLER.has(p_tur) and not p_tur.ends_with(".kum"):
+		push_error("YolYeri: bilinmeyen tür '%s'" % p_tur)
+		return null
 	var n: Node3D = (load("res://scripts/acikdunya/yol_yeri.gd") as GDScript).new()
-	n.name = "YolYeri_%s" % p_tur
+	n.name = "YolYeri_%s" % p_tur.get_file().get_basename()
 	var a := AYAR.duplicate(true)
 	a.merge(p_ayar, true)
 	var k: Dictionary = AYAR["kadro"].duplicate()
@@ -49,15 +56,38 @@ func _ready() -> void:
 	_ic = Node3D.new()
 	_ic.set_meta("no_walk", true)
 	add_child(_ic)
-	var yl: Callable = _yerel_zemin if (ayar.get("zemin", Callable()) as Callable).is_valid() else _isinla
-	(get_script() as Object).call(tur, _ic, yl, ayar)
+	_dunya_y = YerSor.bic(ayar.get("zemin", Callable()))
+	var yl: Callable = _yerel_zemin if _dunya_y.is_valid() else _isinla
+	if TURLER.has(tur):
+		(get_script() as Object).call(tur, _ic, yl, ayar)
+	else:
+		_belgeden(_ic, yl)
 	set_process(float(ayar["gor"]) > 0.0)
+
+
+## Yolun kenarından ya da ortasından bu yerin kapladığı yarıçap (m)
+static func yaricap(p_tur: String, p_ayar := {}) -> float:
+	return float(TURLER[p_tur][0]) if TURLER.has(p_tur) else float(p_ayar.get("r", 8.0))
+
+
+## Kum Havuzu belgesi: varlıklar katalogdan kurulur. Betikler yalnız burada yüklenir (belge kullanmayan yol onlara bağlı kalmasın)
+func _belgeden(g: Node3D, yl: Callable) -> void:
+	var b: Object = load("res://scripts/kum/belge.gd").oku(tur)
+	var katalog: GDScript = load("res://scripts/kum/katalog.gd")
+	for v: Dictionary in b.get("varliklar"):
+		var n: Node3D = katalog.kur(g, String(v["kayit"]), v["ayar"], int(v["tohum"]), float(v["olcek"]))
+		if n == null:
+			continue
+		var p: Vector3 = v["konum"]
+		n.position = _v(yl, p.x, p.z, p.y)
+		n.rotation.y = deg_to_rad(float(v["yaw"]))
+		LoadingScreen.nabiz("yol_yeri")
 
 
 ## Yerin kendi yerelindeki (x, z) → zeminin kök düğüme göre yüksekliği
 func _yerel_zemin(x: float, z: float) -> float:
-	var p := transform * Vector3(x, 0, z)
-	return float((ayar["zemin"] as Callable).call(p.x, p.z)) - position.y
+	var p := global_transform * Vector3(x, 0, z)
+	return float(_dunya_y.call(p.x, p.z)) - global_position.y
 
 
 func _isinla(x: float, z: float) -> float:
@@ -81,7 +111,7 @@ func _process(dt: float) -> void:
 	var c := get_viewport().get_camera_3d()
 	if c == null:
 		return
-	var u := Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length() - float(TURLER[tur][0])
+	var u := Vector2(c.global_position.x - global_position.x, c.global_position.z - global_position.z).length() - yaricap(tur, ayar)
 	_ic.visible = u < float(ayar["gor"])
 	_ic.process_mode = Node.PROCESS_MODE_INHERIT if u < float(ayar["uyan"]) else Node.PROCESS_MODE_DISABLED
 
@@ -251,13 +281,8 @@ static func keci(g: Node3D, yl: Callable, a: Dictionary) -> void:
 
 ## Kızağa ve köprüye kesilmiş kütükler: istif, don yağı fıçıları, kütük yağlayan. Yolda kalan son kütüğü oyuncu itebilir
 static func istif(g: Node3D, yl: Callable, a: Dictionary) -> void:
-	Slipway.kutuk_ertele = true
-	var ist := _alt(g, _v(yl, 0.0, -1.9))
-	for i in 9:
-		var kat := 0 if i < 4 else (1 if i < 7 else 2)
-		var s: int = i - [0, 4, 7][kat]
-		Slipway.kutuk(ist, 0.22, 3.5 - 0.12 * (i % 3), Vector3(0.07 * sin(i * 2.0), 0.2 + kat * 0.38, (s - (3 - kat) * 0.5) * 0.46), Vector3(0, 0, 90), Color("7a5634").darkened(0.06 * (i % 3)))
-	Slipway.kutuk_bitir(ist)
+	var ist := _alt(g, _v(yl, 0.0, -1.9, -0.03))
+	Kutuk.istif(ist, {"alt": 4, "kat": 3, "r": 0.21, "boy": 3.5}, 12)
 	Mutfak.kati(g, Vector3(3.6, 1.1, 1.9), ist.position + Vector3(0, 0.55, 0))
 	for i in 4:
 		Mutfak.fici(g, _v(yl, 3.0 + (i % 2) * 0.76, -2.4 + (i / 2) * 0.78), i * 50.0, [0.95, 0.9, 0.88, 0.94][i])
@@ -270,8 +295,8 @@ static func istif(g: Node3D, yl: Callable, a: Dictionary) -> void:
 	var kim: Array = st.get_meta("who", [])
 	var ters := g.global_transform.affine_inverse()
 	Is.kur(g, "kutuk", _v(yl, 0.0, 1.75), {"r": 0.24, "boy": 3.2, "yon": PI, "yol": 2.45, "isci": kim[0] if not kim.is_empty() else null,
-		"zemin": func(p: Vector3) -> float:
-			var q := ters * p
+		"zemin": func(x: float, z: float) -> float:
+			var q := ters * Vector3(x, g.global_position.y, z)
 			return (g.global_transform * _v(yl, q.x, q.z)).y})
 
 
@@ -293,7 +318,7 @@ static func kuyu(g: Node3D, yl: Callable, a: Dictionary) -> void:
 	Mutfak.su_ficisi(g, f, 0.44, 0.92)
 	if a["is"]:
 		Is.kur(g, "su", f + Vector3(0, 0.92, 0), {"kutu": Vector3(0.86, 0.4, 0.86)})
-	_isci(g, yl, "drink", 0.95, 1.35, Vector3(-0.5, 0, 1))
+	_isci(g, yl, "drink", 0.15, 1.05, Vector3(-0.5, 0, 1))      # fıçıya yaklaşan oyuncunun önünü kesmesin
 	for i in 2:
 		Mutfak.esya(g, "esya/el/esya_testi", _v(yl, 2.75, 0.2 + i * 0.36), Vector3(0.24, 0.42, 0.24), i * 80.0)
 	Karadan.lekeler(g, [[_v(yl, 1.2, 0.6, 0.04), Vector2(3.0, 2.2), Color(0.2, 0.16, 0.1, 0.6), 0.3], [_v(yl, -2.8, 0.2, 0.045), Vector2(3.0, 1.6), Color(0.22, 0.17, 0.11, 0.55), 0.1]])

@@ -40,7 +40,7 @@ func _init(p_scene: Node3D, p_duel: Duel, p_player: Player, blade := "spathion")
 	scene = p_scene
 	duel = p_duel
 	player = p_player
-	side = "osm" if blade == "kilij" else "byz"
+	side = Blades.bilgi(blade)["taraf"]
 	name = "Melee"
 
 

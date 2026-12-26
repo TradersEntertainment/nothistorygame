@@ -110,6 +110,8 @@ func _gecis(bl: PackedStringArray, tur: int) -> void:
 			await _sahne(b)
 			await _bekle(float(_a.get("dur", "8")))
 			_satir("GEC %d %s" % [i + 1, b])
+			if b == _a.get("yetim", ""):      # --yetim=<bölüm>: oraya her gelişte sahipsiz kalan düğümlerin adları
+				_yetimler(i + 1)
 			if not olc.has(b):
 				olc[b] = []
 			olc[b].append(_olcu())

@@ -516,6 +516,7 @@ func loop_at(name: String, at: Node3D, volume_db := -8.0) -> AudioStreamPlayer3D
 	if name in ["yangin", "ates"]:
 		p.add_to_group("ates_dongu")      # ates_sesi.gd aynı ateşi ikinci kez çalmaz
 	p.play(randf() * s.get_length())      # yan yana iki ateş aynı anda aynı çıtırtıyı çalmasın
+	efekt_caldi.emit(name, name, at, volume_db)      # film ve kayıt günlüğünde döngü de görünsün
 	return p
 
 

@@ -1234,7 +1234,6 @@ func _greek_fire() -> void:
 		return
 	# Süren satır ve açık defter kartı bitsin, sonra uyarı gelir; kalan sözler ve yeni kart yangın sönünce (üçü üst üste biniyordu)
 	_fire_bekler = true
-	hud.kart_beklesin = true
 	var t := 0.0
 	while t < 12.0 and phase == "ditch" and _fire_bekler and (hud.line_open or _vwarn >= 0.0 or is_instance_valid(hud._lore_panel)):
 		await get_tree().process_frame
@@ -1244,9 +1243,9 @@ func _greek_fire() -> void:
 			t += get_process_delta_time()
 	if phase != "ditch" or not _fire_bekler:
 		_fire_bekler = false
-		hud.kart_beklesin = false
 		return
 	_fire_bekler = false
+	hud.kart_beklesin = true      # beklemeden sonra: açık kartı da kapatır, okunması yukarıda beklendi
 	_fire_t = 0.0
 	_fire_at = _hendek_p(clampf(player.global_position.x, -10.0, 10.0), 31.0, 0.5)
 	# Çömlek surdan yay çizerek gelir

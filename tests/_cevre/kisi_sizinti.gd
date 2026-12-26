@@ -18,7 +18,7 @@ const DURUM := {      # ad → [kişinin bilgisi, etkinlik, oynatma]
 }
 ## Kişi olmayanlar: boş düğüme bu betiğin adı yazılı işleviyle kurulur
 const PARCA := {"hayvanlar": "_hayvanlar", "at": "_at", "donanma": "_donanma", "kalabalik": "_kalabalik", "ates": "_ates", "askerler": "_askerler",
-	"kopan parca": "_kopan", "sehirli ikizi": "_ikiz"}
+	"kopan parca": "_kopan", "sehirli ikizi": "_ikiz", "bolunmus hub": "_hub"}
 var _hata := 0
 var _dongu: Array = []      # denetim döngüleri (WeakRef); sonunda koparılır
 
@@ -45,7 +45,9 @@ func _ready() -> void:
 	for ad: String in DURUM.keys() + PARCA.keys():
 		var denetim: bool = DURUM.has(ad) and DURUM[ad][2] == "dongu"
 		var ilk := await _tur(ad)
+		var yetim := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 		var iki := await _tur(ad)
+		yetim = Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - yetim      # ağaç dışında unutulan düğüm
 		load("res://scripts/level/bellek.gd").supur()      # bölüm değişirken olduğu gibi: önbellekte bekleyen kullanılmayan kayıt sızıntı değildir
 		var kalan := {}
 		var kose := 0      # kalan ağların köşesi (köşe tamponu)
@@ -55,9 +57,11 @@ func _ready() -> void:
 				var o := instance_from_id(id)
 				for si in ((o as ArrayMesh).get_surface_count() if o is ArrayMesh else 0):
 					kose += (o as ArrayMesh).surface_get_array_len(si)
-		if denetim == kalan.is_empty():      # denetimde kalan bulunmalı, öbürlerinde bulunmamalı
+		var kaldi := not kalan.is_empty() or yetim > 0.0
+		if denetim != kaldi:      # denetimde kalan bulunmalı, öbürlerinde bulunmamalı
 			_hata += 1
-		print("KISISIZINTI %s %s: %d nesne tarandi, kalan %s kose=%d" % ["temiz" if kalan.is_empty() else ("bulundu" if denetim else "KALDI"), ad, ilk.size(), kalan, kose])
+		print("KISISIZINTI %s %s: %d nesne tarandi, kalan %s kose=%d yetim=%+d" % ["temiz" if not kaldi else ("bulundu" if denetim else "KALDI"), ad, ilk.size(),
+			kalan, kose, yetim])
 	for w: WeakRef in _dongu:
 		if w.get_ref() != null:
 			(w.get_ref() as Es).es = null
@@ -170,6 +174,29 @@ func _ikiz(n: Node3D) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = m
 		n.add_child(mi)
+
+
+## Bölünmüş hub: iki öğeden yalnız biri kurulur, ikinci kez de kurulur (oyuncu uzaklaşıp dönünce); şehir silinince yarısı kalmamalı
+func _hub(n: Node3D) -> void:
+	var s := IstSehir.new()
+	for i in 2:
+		for kat in 3:      # her katmanda başka yarı alınır
+			var t := Node3D.new()
+			n.add_child(t)
+			s._hub_parca_al(t, kat, "saray" if kat == 1 else "sur")
+	for l: int in s._hub_parca:
+		var kalan: Node = (s._hub_parca[l] as Dictionary).values()[0]
+		var bayt := 0
+		var gorulen := {}
+		for mi: MeshInstance3D in kalan.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh is ArrayMesh and not gorulen.has(mi.mesh):
+				gorulen[mi.mesh] = true
+				for si in mi.mesh.get_surface_count():
+					for d: Variant in mi.mesh.surface_get_arrays(si):
+						bayt += var_to_bytes(d).size() if d != null else 0
+		print("KISISIZINTI alinmayan yari: kat=%d %s dugum=%d ag=%d dizi=%.1f MB" % [l, (s._hub_parca[l] as Dictionary).keys()[0], kalan.find_children("*", "", true, false).size() + 1, gorulen.size(), bayt / 1048576.0])
+	s.free()
+
 
 
 ## Önden istenen eşya kullanıldı, süpürge kaydını bıraktı, sonraki bölüm yeniden istedi: boş dönmemeli (eşya elde görünmüyordu)

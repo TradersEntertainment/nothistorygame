@@ -2,6 +2,29 @@ extends "res://tests/_cevre/k2_oyna.gd"
 ## 22 oyuncu gibi. yol: "isabet" (iki isabet) | "karisik" (erken, olukta, kolonyalı erken) | "bos" (bir fıçı alıp oyalanır)
 ## | "kolonya" (şişe kapağa dökülür, erken bırakılan fıçı yanarak gider; sonra ikinci fıçıda oyalanır)
 
+## Şişe dökme (Dok) ayarları yan yana: önüne deneme fıçısı konur, her ayar bir kez döker
+func _dok_dene() -> void:
+	var on := -pl.global_basis.z
+	var b := Node3D.new()
+	ch.add_child(b)
+	b.scale = Vector3.ONE * 0.8
+	ch._powder_barrel(b)
+	b.global_position = Vector3(pl.global_position.x, ch.WALK_Y, pl.global_position.z) + Vector3(on.x, 0, on.z).normalized() * 0.6
+	var kapak := b.global_position + Vector3(0, 0.66, 0)
+	pl.frozen = true
+	await Stage.oyuncu_don(pl, kapak, 0.4, 2.0)
+	var i := 0
+	for v: Dictionary in [{}, {"egim": 0.34}, {"uzan": 0.85}, {"egim": 0.0, "yuk": 0.1}]:
+		pl.show_prop("cologne", 3.6)
+		preload("res://scripts/player/dok.gd").kur(pl, kapak, {"iz": b}.merged(v))
+		await bekle(1.9)
+		await buyuk("dok%d" % i)
+		await bekle(2.4)
+		i += 1
+	b.queue_free()
+	pl.frozen = false
+
+
 func _fici() -> void:
 	var al := ch.BARRELS + Vector3(0.7 * (3 - ch.barrels_left), 0, -0.3) as Vector3
 	await git(al + Vector3(-1.0, 0, 0.1), 0.3, 12.0)
@@ -63,6 +86,7 @@ func _oyna(yol: String) -> void:
 	await bekle(1.4)
 	await al("gece")
 	if yol == "kolonya":
+		await _dok_dene()
 		await _fici()
 		var u := 0.0
 		var h: Hud = ch.hud

@@ -176,6 +176,7 @@ func _barikat() -> void:
 	await o.bak(ch.giust.global_position + Vector3(0, 1.4, 0), 0.8)
 	await o.kare("on")
 	await o.bekle(1.5)
+	var yenil := OS.get_environment("Z37_YENIL") == "1"      # dövüşte elini kaldırmayan oyuncu: yenilgi yolunun kareleri
 	var foto := 0.0
 	var itildi := false
 	var son_hp := pl.hp
@@ -188,7 +189,7 @@ func _barikat() -> void:
 			print("FO ISABET %.0f -> %.0f yer=%s tas=%s" % [son_hp, pl.hp, pl.global_position.snapped(Vector3.ONE * 0.1), is_instance_valid(ch._tas_n)])
 		son_hp = pl.hp
 		var duel: bool = o.get_tree().get_first_node_in_group("active_duel") != null
-		GameState.autotest = duel
+		GameState.autotest = duel and not yenil
 		if duel or pl.frozen or pl.is_down or ch._sallying:
 			continue
 		if ch.phase == "yuklen":
@@ -241,6 +242,9 @@ func _barikat() -> void:
 func _cek() -> void:
 	await o.evre(["cekil", "drag"], 30.0)
 	var c0: float = o.t
+	if OS.get_environment("Z37_YENIL") == "1":      # geçit gerçekten kapandı mı
+		await o.bak(ch._barikat_orta() + Vector3(0, 1.0, 0), 0.4)
+		await o.kare("yenildi")
 	for q: Vector3 in [Vector3(-3.0, 0, 21.0), Vector3(ch.PLANK_X + 2.6, 0, float(ch.sur.teras()["z1"]) - 1.4), Vector3(ch.PLANK_X, 0, ch.FAR_Z - 0.6),
 			Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 0.6), ch.DRAG_FROM]:
 		if ch.phase == "cekil":

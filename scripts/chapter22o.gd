@@ -442,18 +442,6 @@ func _dolgu_uzak(f: float) -> void:
 	SurOyunAg.pis(_dolgu_kok)
 
 
-## Yeni sette sur yolunda verilen x'e en yakın dış mazgal açıklığının x'i (dişler insan boyu: figür ancak açıklıkta görünür)
-func _mazgal_x(x: float) -> float:
-	var best := sur.dis_yol_x(x)
-	var bd := INF
-	for m: Dictionary in sur.a.mazgallar("dis"):
-		var mx: float = (m["ayak"]["yerel"] as Vector3).x + sur.ofs.x
-		if absf(mx - x) < bd and sur.dis_yol_bos(mx):
-			bd = absf(mx - x)
-			best = mx
-	return best
-
-
 ## Kuleden tüfekle vurulan surdakilerin kutusu (WallCrowd): iç surdan dış surun ova yüzünün 1,4 m ötesine
 func _sur_kutusu() -> AABB:
 	if sur.eski_mi:
@@ -1327,7 +1315,7 @@ func _tower_gun() -> void:
 	for i in 4:
 		peek.append({"coat": [Color("7a2a24"), Color("8a8e96"), Color("5a6a7a"), Color("6a5a3a")][i], "hat": "helm",
 			"pos": Vector3(LandWalls.walk_x(xs[i]), y, LandWalls.OUTER_Z1 - 0.75) if sur.eski_mi
-				else Vector3(_mazgal_x(xs[i]), y, sur.dis_yol_on_z()), "face": top, "phase": i * 0.9})
+				else Vector3(sur.mazgal_x(xs[i]), y, sur.dis_yol_on_z()), "face": top, "phase": i * 0.9})
 	var atis := {"peek": peek, "limit": 28.0, "targets": sur_er.hedefler() if sur_er != null else [], "yakin": 0.5,
 		"crowd_box": _sur_kutusu(), "objective": tr("UI_OBJ20O_GUN") % 4, "karsi_hasar": 1.8,
 		"look": Vector3(TOWER.x, y + 1.2, LandWalls.OUTER_Z1 if sur.eski_mi else sur.dis_sur_z1()),
