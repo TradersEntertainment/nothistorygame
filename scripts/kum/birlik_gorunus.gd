@@ -183,7 +183,7 @@ func _top_kur(b: C.Birim, k: int) -> void:
 	var ad := str(b.top_veri.get("model", ""))
 	if ad.begins_with("esya/") and EsyaModel.var_mi(ad):
 		Props.cyl(g, 0.1, 1.0, Vector3.ZERO, Color("3a3a40"))      # modelin yerini alacağı parça (degistir siler)
-		var m := EsyaModel.degistir(g, ad, {})
+		var m := EsyaModel.degistir(g, ad, {"e": [Vector3.RIGHT, Vector3.UP]})      # eksen verilir: modelin kendi duruşu bozulmaz
 		if m != null:
 			m.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(b.top_veri.get("model_yon", 0.0)))), Vector3.ZERO)
 	else:
@@ -520,16 +520,26 @@ func asker_yeri(i: int) -> Vector3:
 
 
 ## Durağan diziliş (kum havuzu): birlik xf'e taşınır, herkes kendi evresinde dikilir. yer: Callable(Vector3) -> zemin y'si
+var _son_xf := Transform3D.IDENTITY
+
+## Durgun görünüşte bakan yaklaştı/uzaklaştı: ayrıntı basamakları yenilenir (yerler aynı)
+func kademe(kam: Vector3) -> void:
+	if _durgun:
+		dondur(_son_xf, Callable(), kam)
+
+
 func dondur(xf: Transform3D, yer: Callable, kam := Vector3.INF) -> void:
 	for g in gruplar:
 		g.say.fill(0)
 	_durgun = true
-	_toplari_yaz(xf, yer)
+	_son_xf = xf
+	if yer.is_valid():
+		_toplari_yaz(xf, yer)
 	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	var kt := AABB(xf.origin, Vector3.ZERO)
 	for i in _ka.size():
 		var w := xf * Vector3(c.poz[i].x, 0, c.poz[i].y)
-		var y: float = yer.call(w)
+		var y: float = yer.call(w) if yer.is_valid() else _y[i]
 		_y[i] = y
 		_ka[i] = K_DUR2 if _cesit[i] % 5 < 2 else K_DUR
 		_w0[i] = 1.0

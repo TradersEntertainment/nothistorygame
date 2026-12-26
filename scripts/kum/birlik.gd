@@ -62,11 +62,15 @@ static func hazir_mi(p_ayar: Dictionary) -> bool:
 static func hazirla(p_ayar: Dictionary, her := Callable()) -> void:
 	var l := _figurler(p_ayar)
 	for k in l.size():
-		if her.is_valid():
-			her.call(float(k) / l.size())
+		_bildir(her, float(k) / l.size())
 		await Gorunus.Figur.hazirla(l[k])
-	if her.is_valid():
-		her.call(1.0)
+	_bildir(her, 1.0)
+
+
+## Pişerken soran silinmiş olabilir (editörde sil / geri al): sahibi gitmiş çağrı atlanır, pişirme sürer
+static func _bildir(her: Callable, oran: float) -> void:
+	if her.is_valid() and is_instance_valid(her.get_object()):
+		her.call(oran)
 
 
 static func _figurler(a: Dictionary) -> Array:
@@ -146,7 +150,7 @@ func _ready() -> void:
 	set_notify_transform(true)
 	if bool(ayar["kademeli"]) and not hazir_mi(ayar):
 		_pisiyor = true
-		await hazirla(ayar, func(o: float) -> void: hazirlaniyor.emit(o))
+		await hazirla(ayar, _ilerle)
 		_pisiyor = false
 		if not is_inside_tree() or is_queued_for_deletion():
 			return
@@ -154,6 +158,10 @@ func _ready() -> void:
 	hazir.emit()
 	if _basla_bekler or not bool(ayar["durgun"]):
 		basla()
+
+
+func _ilerle(oran: float) -> void:
+	hazirlaniyor.emit(oran)
 
 
 func _notification(ne: int) -> void:
@@ -175,6 +183,20 @@ func _tasi() -> void:
 		return
 	var kam := get_viewport().get_camera_3d()
 	_on.dondur(global_transform.orthonormalized(), _zemin, kam.global_position if kam != null else Vector3.INF)
+
+
+var _kademe_t := 0.0
+var _kademe_yer := Vector3.INF
+
+func _process(dt: float) -> void:
+	_kademe_t += dt
+	if _kademe_t < 0.2 or _on == null or not _on.visible:
+		return
+	_kademe_t = 0.0
+	var kam := get_viewport().get_camera_3d()
+	if kam != null and (_kademe_yer == Vector3.INF or kam.global_position.distance_to(_kademe_yer) > 1.0):
+		_kademe_yer = kam.global_position
+		_on.kademe(_kademe_yer)
 
 
 func _zemin(p: Vector3) -> float:

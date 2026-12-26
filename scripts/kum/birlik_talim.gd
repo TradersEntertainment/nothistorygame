@@ -88,6 +88,8 @@ func _silah_kur(ad: String) -> void:
 		if ek.has("k"):
 			o["k"] = _v3(ek["k"])
 		Props.cyl(silah, 0.01, _boy, Vector3(0, 0, _boy * 0.5), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)      # modelin oturacağı eksen (degistir siler)
+		if bool(tanim.get("gercek", false)):
+			o["e"] = [Vector3.RIGHT, Vector3.UP]      # eksen verilir: model kendi duruşunda kalır (verilmezse en uzun eksene çevriliyor, ters geliyordu)
 		var gm := EsyaModel.degistir(silah, model, o)
 		if gm != null and bool(tanim.get("gercek", false)):
 			gm.transform = Transform3D.IDENTITY      # model gerçek metrede ve kökeni dipçikte: olduğu gibi durur
@@ -97,7 +99,7 @@ func _silah_kur(ad: String) -> void:
 			sn.name = "Sungu"
 			silah.add_child(sn)
 			Props.cyl(sn, 0.01, 0.4, Vector3(0, 0, _boy + 0.2), Color("8c8f96"), Vector3(90, 0, 0), 6, 0.0)
-			var sm := EsyaModel.degistir(sn, sg, {})
+			var sm := EsyaModel.degistir(sn, sg, {"e": [Vector3.RIGHT, Vector3.UP]})
 			if sm != null:
 				sm.transform = Transform3D.IDENTITY
 	else:

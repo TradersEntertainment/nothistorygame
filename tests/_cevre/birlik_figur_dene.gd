@@ -7,7 +7,7 @@ const Figur := preload("res://scripts/kum/birlik_figur.gd")
 const TANIM := [{"model": "asker_yeniceri_mavi", "silah": "kilic_kalkan"}, {"model": "fr_piyade", "silah": "tufek:fr_tufek+sungu"},
 	{"model": "sipahi", "silah": "kilic", "at": {"don": "#5a3a22", "ortu": "#b3262d"}},
 	{"model": "asker_yeniceri_mavi", "silah": "mizrak_kalkan"}, {"model": "asker_yeniceri_mavi", "silah": "yay"}]
-const GOSTER := ["dur", "yuru", "kos", "kac", "savun", "vur_a", "vur_b", "nisan", "ates", "doldur", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c"]
+const GOSTER := ["dur", "yuru", "kos", "kac", "savun", "vur_a", "vur_b", "nisan", "doldur", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c"]
 
 var yer := ""
 var kam: Camera3D
@@ -70,6 +70,7 @@ func _ready() -> void:
 
 ## Her satır sonlu mu, gövde boyu ve yeri akla yakın mı, döngüler dikişsiz mi
 func _sagla(f, ad: String) -> void:
+	var atli: bool = f.at != null
 	var im: Image = f.doku.get_image()
 	if im == null:
 		return
@@ -81,9 +82,30 @@ func _sagla(f, ad: String) -> void:
 	var kose: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
 	var ke: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]
 	var ag: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]
+	var sec := range(0, kose.size(), maxi(1, kose.size() / 500))      # seyrek köşe yeter (yoksa deneme dakikalar sürüyor)
+	# Yere basış: ilk satırda gövdenin en alçak köşeleri (tam ağ)
+	var a0: Array = f.aglar[0].surface_get_arrays(0)
+	var v0: PackedVector3Array = a0[Mesh.ARRAY_VERTEX]
+	var k0: PackedFloat32Array = a0[Mesh.ARRAY_CUSTOM0]
+	var w0: PackedFloat32Array = a0[Mesh.ARRAY_CUSTOM1]
+	var alt := []
+	for v in v0.size():
+		if int(k0[v * 4]) >= f.govde:
+			continue
+		var y := 0.0
+		for j in 4:
+			if w0[v * 4 + j] > 0.0:
+				var m := int(f.klip["dur"][0]) * gen + int(k0[v * 4 + j]) * 12 + 4
+				y += (d[m] * v0[v].x + d[m + 1] * v0[v].y + d[m + 2] * v0[v].z + d[m + 3]) * w0[v * 4 + j]
+		alt.append([snappedf(y, 0.001), int(k0[v * 4]), snappedf(w0[v * 4], 0.01), v0[v].snapped(Vector3.ONE * 0.01)])
+	alt.sort_custom(func(a, b) -> bool: return a[0] < b[0])
+	liste += "govde kemik %d kose %d; en alcak: %s %s %s %s; " % [f.govde, alt.size(), alt[0], alt[5], alt[mini(40, alt.size() - 1)], alt[mini(300, alt.size() - 1)]]
 	for k: String in f.klip:
 		var q: Array = f.klip[k]
+		var yer_en := Vector2(INF, -INF)      # her satırın en alçak gövde köşesi: en az, en çok
 		var bozuk := 0
+		var boylar := Vector2(INF, -INF)      # son satırda gövdenin yüksekliği
+		var ayak := Vector2(INF, -INF)        # en alçak köşelerin z gezintisi
 		var en := 0.0
 		var nerede := ""
 		var once := PackedVector3Array()
@@ -94,7 +116,7 @@ func _sagla(f, ad: String) -> void:
 					bozuk += 1
 			# Deriyi gerçekten yürüt: köşe sıçraması (m, iki satır arası)
 			var simdi := PackedVector3Array()
-			for v in kose.size():
+			for v: int in sec:
 				var p := Vector3.ZERO
 				for j in 4:
 					var w := ag[v * 4 + j]
@@ -104,11 +126,38 @@ func _sagla(f, ad: String) -> void:
 						p += Vector3(d[m] * x.x + d[m + 1] * x.y + d[m + 2] * x.z + d[m + 3], d[m + 4] * x.x + d[m + 5] * x.y + d[m + 6] * x.z + d[m + 7],
 							d[m + 8] * x.x + d[m + 9] * x.y + d[m + 10] * x.z + d[m + 11]) * w
 				simdi.append(p)
-				if i > 0 and p.distance_to(once[v]) > en:
-					en = p.distance_to(once[v])
+				var no := simdi.size() - 1
+				if i > 0 and p.distance_to(once[no]) > en:
+					en = p.distance_to(once[no])
 					nerede = "satir %d kemik %d yer %s" % [i, int(ke[v * 4]), p.snapped(Vector3.ONE * 0.01)]
 			once = simdi
+			var al := PackedVector3Array()
+			for v in simdi.size():
+				if int(ke[int(sec[v]) * 4]) < f.govde:
+					al.append(simdi[v])
+			if i == int(q[1]) - 1:
+				for p in al:
+					boylar = Vector2(minf(boylar.x, p.y), maxf(boylar.y, p.y))
+			var ea := INF
+			for p in al:
+				ea = minf(ea, p.y)
+			yer_en = Vector2(minf(yer_en.x, ea), maxf(yer_en.y, ea))
+			for p in al:
+				if p.y < 0.12:
+					ayak = Vector2(minf(ayak.x, p.z), maxf(ayak.y, p.z))
 		liste += "%s:%d/%.2fs/%.2f%s " % [k, q[1], q[3], en, (" (" + nerede + ")") if en > 0.35 else ""]
+		if yer_en.y > 0.09 or yer_en.x < -0.05:
+			liste += "[yer %.2f..%.2f] " % [yer_en.x, yer_en.y]
+			if not atli:
+				kusur.append("%s %s yere basmiyor %.2f..%.2f" % [ad, k, yer_en.x, yer_en.y])
+		if k in ["yuru", "kos", "kac"]:
+			liste += "[ayak izi %.2f] " % (ayak.y - ayak.x)
+			if ayak.y - ayak.x < (0.4 if k == "yuru" else 0.6) and not atli:
+				kusur.append("%s %s bacak oynamiyor %.2f" % [ad, k, ayak.y - ayak.x])
+		if k.begins_with("ol_"):
+			liste += "[son boy %.2f] " % (boylar.y - boylar.x)
+			if boylar.y - boylar.x > 0.95 and not atli and boylar.y > 0.95:
+				kusur.append("%s %s yere yatmiyor %.2f" % [ad, k, boylar.y - boylar.x])
 		if bozuk > 0:
 			kusur.append("%s %s bozuk sayi %d" % [ad, k, bozuk])
 	printerr("  ", ad, " ", liste)

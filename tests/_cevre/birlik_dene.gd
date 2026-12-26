@@ -62,6 +62,11 @@ func _ready() -> void:
 	if kd._on == null or (not vardi and (not o["hazir"] or o["son"] < 1.0)):
 		kusur.append("kademeli hazırlık bitmedi")
 	kd.queue_free()
+	# Pişerken silinen birlik hata vermez
+	var sil := KumBirlik.kur(self, {"tur": "sipahi", "sayi": 6, "yer": [0, 0, 80], "durgun": true, "cesit": 1, "kademeli": true})
+	await get_tree().process_frame
+	await get_tree().process_frame
+	sil.queue_free()
 	await get_tree().process_frame
 	t0 = Time.get_ticks_msec()
 	var a := KumBirlik.kur(self, {"tur": tur[0], "taraf": "a", "sayi": 50, "yer": [-14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
@@ -151,6 +156,8 @@ func _cek(s: Node, a: Node, b: Node, a2: Node, b2: Node) -> void:
 		bak(y + Vector3(7.0 * yan, 1.65, -3.5), y + Vector3(-1.0 * yan, 1.1, -1.8), 58)
 		await sn(0.45)
 		await kare("e%d_temas" % i)
+		printerr("YUK fps %d, ucgen %d, cizim %d" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	t = 0.0
 	while sonuc.is_empty() and t < 150.0:
 		await sn(1.0)
