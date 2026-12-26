@@ -12,8 +12,8 @@ const VARSAYILAN := {
 	"omuz": 3.0,           # iki uçta duvardan kalan kırık omuzun set üstündeki boyu
 	"kalin": 3.2,          # setin kalınlığı (duvarın dış yüzünden geriye)
 	"yamac": 4.6,          # molozun öne aktığı mesafe
-	"toprak": Color("6a5438"),
-	"tas": 150, "parca": 9, "govde": 16,      # saçılan taş, yamaçtaki duvar parçası, ağaç gövdesi
+	"toprak": Color("6e604c"),      # gündüz uzaktan altın sarısı okunmasın: taşa yakın, soluk
+	"tas": 190, "parca": 14, "govde": 16,      # saçılan taş, yamaçtaki duvar parçası, ağaç gövdesi
 	"kim": [], "kati": false, "tohum": 1453,
 }
 
@@ -83,7 +83,9 @@ static func _toprak(kok: Node3D, a: Dictionary, h: float, yuk: Callable) -> void
 	var mi := MeshInstance3D.new()
 	mi.name = "Toprak_Gedik"
 	mi.mesh = st.commit()
-	mi.material_override = Moloz.toprak_mat(a["toprak"])
+	var mat := Moloz.toprak_mat(a["toprak"]).duplicate() as ShaderMaterial      # ortak malzeme rengi sarıya çekiyor
+	mat.set_shader_parameter("ipucu", a["toprak"])
+	mi.material_override = mat
 	kok.add_child(mi)
 	if a["kati"]:
 		mi.create_trimesh_collision()
