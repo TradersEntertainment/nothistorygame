@@ -56,6 +56,14 @@ func yan(i: int) -> Node:
 	return _e[i]
 
 
+## Varınca yanlardakiler oyuncunun arkasına açılır: tüfekleri önünü kesmez
+func arkaya(yan_m := 1.7, geri_m := 1.4) -> void:
+	for i in _e.size():
+		var y: Vector2 = a["yanlar"][i]["yer"]
+		var s := 1.0 if y.x >= 0.0 else -1.0
+		_e[i].a["yerler"] = [Vector2(s * yan_m, geri_m), Vector2(s * (yan_m + 0.5), geri_m + 0.8)]
+
+
 func _process(delta: float) -> void:
 	if float(a["damla"]) <= 0.0:
 		return

@@ -66,8 +66,9 @@ func _oyna() -> void:
 	var iz := bureau.get_children().filter(func(q: Node) -> bool: return q.get_script() == preload("res://scripts/level/camurlu_iz.gd") or String(q.name).contains("CamurluIz")).size()
 	_bak("iki cift iz", iz == 2, str(iz))
 	if "--dogru" in OS.get_cmdline_user_args():
-		_bak("nihat panelde", await _bekle(func() -> bool: return nihat.position.distance_to(Bureau.NIHAT_PANEL_POS) < 0.6, 260.0), str(nihat.position))
-		await _yuru(Vector3(0.0, 0, 0.0))
+		await _yuru(Vector3(0.0, 0, 0.0))      # Nihat geride kalan oyuncuyu bekler: önce birlikte yürünür
+		await _yuru(Vector3(0.3, 0, -28.0))
+		_bak("nihat panelde", await _bekle(func() -> bool: return nihat.position.distance_to(Bureau.NIHAT_PANEL_POS) < 0.6, 90.0), str(nihat.position))
 		await _yuru(Vector3(0.0, 0, -34.0))
 		await _yuru(Bureau.LIFT_IN)
 		return

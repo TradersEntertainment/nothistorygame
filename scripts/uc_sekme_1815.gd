@@ -92,7 +92,7 @@ const YAKIN := {CA: 0.80, ER: 0.74, NI: 0.84, NA: 0.72, TO: 0.86}
 ## Toplardan ve arabalardan kalan tekerlek izleri (saha yereli: x, z → x, z)
 const TEKERLEK := [[-34.0, 17.0, -17.0, 11.5], [-17.0, 11.5, -4.0, 11.0], [-4.0, 11.0, 0.2, 7.4], [-14.0, 15.0, -13.2, 1.0], [-13.2, 1.0, -15.5, -13.0],
 	[0.2, 7.4, 0.35, 5.2], [-3.0, 13.0, 14.0, 9.0], [14.0, 9.0, 34.0, 11.0], [9.4, 12.5, 8.6, -6.0]]
-const ELDE_CAMUR := {"su_tonu": Vector3(0.40, 0.28, 0.19), "oynak": 2.6}      # düştükten sonra oyuncunun elleri
+const ELDE_CAMUR := {"su_tonu": Vector3(0.66, 0.51, 0.38), "oynak": 3.2}      # düştükten sonra oyuncunun elleri
 const ARA := 0.75                  # 11.15: anahtar durur, konuşulur
 
 const IT_YER := Vector3(0.86, 0, 1.38)      # topun yerelinde: sağ tekerin arkası, oyuncu burada iter
@@ -814,6 +814,7 @@ func _an_yol() -> void:
 	while not _bitti and is_inside_tree() and not (refakat.bitti and pl.global_position.distance_to(nap.global_position) < 5.2):
 		if refakat.bitti and not isaret:      # çavuş yana çekildi: son adımlar imparatora
 			isaret = true
+			refakat.arkaya()
 			hud.set_objective(tr("UI_K16_H_IZLE"), nap, 2.4)
 		await _kare()
 	hud.set_objective("")
@@ -822,6 +823,8 @@ func _an_yol() -> void:
 ## 5. Napolyon: "Kim bunlar?" Oyuncu serbestçe dinler; refakat dağılır
 func _an_kimlik() -> void:
 	_basla_an("kimlik")
+	if is_instance_valid(refakat):
+		refakat.arkaya()
 	cavus.look_target = nap
 	_bakilan = [NA]
 	_konusana(NA)
