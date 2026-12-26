@@ -157,6 +157,15 @@ func swim_start() -> Vector3:
 	return end_point() + Vector3(0, 0, -8)
 
 
+## Kıyıdaki iskelenin altı: 0 (uzak) … 1 (döşemenin altında). Yüzen oraya gelince başını eğer; başı döşemeye 3 cm değip
+## iskelenin dibinde 45 sn takılıyordu (çıkış yeri iskelenin öbür yanındaysa hedefe düz yüzen herkes)
+func iskele_alti(p: Vector3) -> float:
+	var e := end_point()
+	var dx := maxf(absf(p.x - (e.x + 22.0)) - 1.02, 0.0)
+	var dz := maxf(maxf((e.z - 9.0) - p.z, p.z - (e.z + 0.95)), 0.0)
+	return clampf((1.3 - Vector2(dx, dz).length()) / 0.7, 0.0, 1.0)
+
+
 func shore_point() -> Vector3:
 	return end_point() + Vector3(14, 0, -4)
 

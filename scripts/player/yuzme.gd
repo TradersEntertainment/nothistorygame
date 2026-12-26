@@ -1004,10 +1004,12 @@ void fragment() {
 static func sis(n: Node, on: bool) -> void:
 	if n == null or not n.is_inside_tree():
 		return
-	var sahne := n.get_tree().current_scene
-	var lv = sahne.get("level") if sahne else null
-	if lv is Node and (lv as Node).has_method("set_underwater"):
-		return
+	var ust := n      # bölüm açık dünyada ya da denemede current_scene olmayabilir: arayüzün üstündeki düğümlere sorulur
+	while ust != null:
+		var lv = ust.get("level")
+		if lv is Node and (lv as Node).has_method("set_underwater"):
+			return
+		ust = ust.get_parent()
 	var cam := n.get_viewport().get_camera_3d()
 	var env: Environment = null
 	if cam:

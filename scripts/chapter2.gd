@@ -1947,7 +1947,7 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 				hud.bark("SPK_TOLGA", "D2_T_SWIM_NOAIR", 2.0)
 		# Akıntı ve derinlik
 		player.global_position += CURRENT * dt
-		var target_y := surface_y - (1.55 if _dive_t > 0.0 else 0.0)
+		var target_y := surface_y - (1.55 if _dive_t > 0.0 else 0.17 * level.iskele_alti(player.global_position))      # iskelenin altından baş eğip geçilir
 		player.global_position.y = move_toward(player.global_position.y, target_y, dt * 5.0)
 		# Oklar: önce halka, sonra ok (dalınca isabet etmez)
 		arrow_in -= dt
