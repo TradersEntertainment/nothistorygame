@@ -607,6 +607,8 @@ func _istem_yenile() -> void:
 
 ## İstem yalnız E'nin o an GERÇEKTEN yapacağı işi yazar (_on_interact aynı işleve bakar)
 func _istem(id: String) -> String:
+	if phase == "watch":      # ateşin çevresinde oturanların kutusu ateşin önünü kesiyordu: hangisine bakılsa oturulur
+		return "UI_PROMPT39O_SIT" if not _sat and id in ["watchfire", "sailor", "oldman", "cavus"] else ""
 	if phase == "fire" and _ip_hazir and not _ip_elde:      # odak değişince siliniyor, geri gelmiyordu
 		return "UI_PROMPT39O_ROPE"
 	if id.begins_with("door_"):
@@ -633,14 +635,15 @@ func _istem(id: String) -> String:
 			return "UI_PROMPT39O_AXE" if door_hp < 25.0 and struggles_won == 0 else ""
 		"oldman":
 			return "UI_PROMPT39O_ARM" if phase == "fire" and not _man_follow and _odada(player.global_position) else ""
-		"watchfire":
-			return "UI_PROMPT39O_SIT" if phase == "watch" and not _sat else ""
 	return ""
 
 
 func _on_interact(id: String) -> void:
 	var ne := _istem(id)
 	if ne == "":
+		return
+	if ne == "UI_PROMPT39O_SIT":
+		_sat = true
 		return
 	if id.begins_with("door_") and phase == "flags" and not _planting:
 		var idx := int(id.trim_prefix("door_"))
@@ -676,10 +679,8 @@ func _on_interact(id: String) -> void:
 		"oldman":
 			if phase == "fire" and not _man_follow:
 				_man_follow = true
+				_e_birakildi = false
 				Audio.sfx("cough", -8.0, 0.9)
-		"watchfire":
-			if phase == "watch":
-				_sat = true
 		_:
 			if id.begins_with("town_") and phase == "door":
 				_ask(int(id.trim_prefix("town_")))
@@ -1085,8 +1086,9 @@ var _esik: Array[Person] = []            # eşikteki kadınla çocuk
 
 func _kapi_aralansin() -> void:
 	for k in 2:
-		var p := Person.new({"coat": Color("6b4a4a"), "pants": Color("3a3034"), "hat": "scarf", "scarf": Color("8a7a66"), "skin": Color("d8a888"), "female": true} if k == 0 else
+		var p := Person.new({"coat": Color("6b4a4a"), "pants": Color("3a3034"), "hat": "scarf", "scarf": Color("8a7a66"), "skin": Color("d8a888"), "skirt": true} if k == 0 else
 			{"coat": Color("5a6a7a"), "pants": Color("3a3028"), "child": true, "hair": Color("3a2a1e")})
+		p.set_meta("gderi_tip", "biz_kadin" if k == 0 else "biz_cocuk")      # tipsizken eski bebek (bereli, mavi kazaklı) çıkıyordu
 		p.set_meta("no_talk", true)
 		p.position = Vector3(-Petrion.HALF - 0.95, 0.045, Petrion.CHURCH_Z - 0.32) if k == 0 else Vector3(-Petrion.HALF - 0.62, 0.045, Petrion.CHURCH_Z + 0.02)
 		add_child(p)
@@ -1343,6 +1345,7 @@ func _struggle() -> void:
 var _man_follow := false
 var _ip_hazir := false      # ihtiyar pencerede, ip salınabilir
 var _ip_elde := false       # E basılı
+var _e_birakildi := true    # koluna girilen basış ipi başlatmaz: pencerenin yanında iki iş tek E ile oluyordu
 var _tile_n := 0
 var _lowered := false
 var _tile_t := 6.0
@@ -1399,13 +1402,16 @@ func _ip_sal(ilerleme: float, hedef: Vector3) -> void:
 ## Pencereye yanaşıp dışarı, aşağıdaki adama bakar (indirme boş pencereye bakmaktan ibaretti)
 var _bakis_t := 0.0
 
-func _pencereden_bak(dt: float) -> void:
+func _pencereden_bak(dt: float, asili: float, adam_yan: float) -> void:
 	var ic := signf(city.lower_window.x)
-	var yer := Vector3(city.lower_window.x + ic * 0.34, player.global_position.y, city.lower_window.z)
+	# İhtiyar eşikten geçerken Tolga yana çekilir, sonra pencerenin ortasına yanaşır
+	var yer := Vector3(city.lower_window.x + ic * 0.22, player.global_position.y, city.lower_window.z - adam_yan * 0.4 * (1.0 - smoothstep(0.75, 1.0, asili)))
 	player.global_position = player.global_position.lerp(yer, minf(1.0, dt * 5.0))
 	_bakis_t += dt
 	var c := player.camera.global_position
 	var h := old_man.global_position + Vector3(0, 1.35, 0) - c
+	if asili < 0.6:      # önce pencereye döner: ihtiyar yandan kadraja girer
+		h = Vector3(city.lower_window.x - ic * 1.2, Petrion.ROOM_Y + 1.0, city.lower_window.z) - c
 	var bak := -player.camera.global_basis.z
 	player.face(c + bak.slerp(h.normalized(), minf(1.0, dt * (4.5 if _bakis_t < 1.3 else 1.6))) * 4.0)
 
@@ -1468,6 +1474,17 @@ func _ipten_in() -> void:
 	Fx.trauma(0.12)
 	player.release_both()
 	player.show_remote(true)
+	# Duvardan sokağa, ihtiyara döner (yüzü duvara dayalı kalıyordu)
+	if not Stage.fast():
+		var b0 := -player.camera.global_basis.z
+		var dt2 := player.create_tween().set_trans(Tween.TRANS_SINE)
+		dt2.tween_method(func(u: float) -> void:
+			var c := player.camera.global_position
+			var h := (old_man.global_position + Vector3(0, 1.2, 0) - c).normalized()
+			var y := lerp_angle(atan2(b0.x, b0.z), atan2(h.x, h.z), u)
+			var p := lerpf(asin(clampf(b0.y, -1.0, 1.0)), asin(clampf(h.y, -1.0, 1.0)), u)
+			player.face(c + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * 4.0), 0.0, 1.0, 0.7)
+		await dt2.finished
 	player.pinned = false
 
 
@@ -1795,11 +1812,13 @@ func _fire() -> void:
 	roof_left = ROOF_TIME
 	var smoke_in := false
 	var ip_soz := false
+	var duman_dedi := false
 	var mbek := 0.0
 	var lower_prog := 0.0
 	var bal := 0.0
 	var asili := 0.0          # 0..1: adam odadan pencerenin dışına, ipin ucuna alındı
 	var asili_bas := Vector3.ZERO
+	var adam_yan := 1.0       # ihtiyar pencereye Tolga'nın hangi yanından geçiyor (üstünden, kameranın içinden geçiyordu)
 	var late := GameState.autotest_variant == "late"
 	var e := _env()
 	var fog0 := e.fog_density if e else 0.0
@@ -1826,7 +1845,8 @@ func _fire() -> void:
 				e.ambient_light_energy = amb0
 				e.ambient_light_color = ambc
 			city.oda_isigi(inside)
-			if inside:
+			if inside and not duman_dedi:      # her giriş çıkışta yineleniyordu
+				duman_dedi = true
 				hud.bark("SPK_TOLGA", "D39O_T_SMOKE", 3.0)
 		if inside:
 			var stoop := Input.is_action_pressed("dive") or GameState.autotest
@@ -1876,13 +1896,16 @@ func _fire() -> void:
 			else:
 				player.speed_mult = 1.0
 			_ip_hazir = (pencerede or _holder != null) and (_holder != null or old_man.global_position.distance_to(city.lower_window) < 3.7)
-			var hold := _ip_hazir and (Input.is_action_pressed("interact") or GameState.autotest)
+			if not Input.is_action_pressed("interact"):
+				_e_birakildi = true
+			var hold := _ip_hazir and ((Input.is_action_pressed("interact") and _e_birakildi) or GameState.autotest)
 			_ip_elde = hold
 			balance.visible = _ip_hazir
 			player.pinned = hold or _holder != null      # A/D ibreyi sürer; ip elindeyken pencereden ayrılamaz
 			if hold:
 				if _holder == null:
 					asili_bas = old_man.global_position
+					adam_yan = -1.0 if asili_bas.z < city.lower_window.z else 1.0
 					_start_rope()
 				var input := Input.get_axis("move_left", "move_right")
 				if GameState.autotest:
@@ -1906,14 +1929,14 @@ func _fire() -> void:
 				var ics := signf(city.lower_window.x)
 				var down := city.lower_window + Vector3(ics * -1.1, -minf(lower_prog, 1.0) * Petrion.ROOM_Y, bal * 0.12)
 				var su := smoothstep(0.0, 1.0, asili)
-				old_man.global_position = asili_bas.lerp(down, su) + Vector3(0, sin(su * PI) * 0.52, 0) if asili < 1.0 else down
+				old_man.global_position = asili_bas.lerp(down, su) + Vector3(0, sin(su * PI) * 0.52, adam_yan * sin(su * PI) * 0.2) if asili < 1.0 else down
 				# Eşikten çömelip geçer, sonra ipte asılı; yüzü yukarıdaki Tolga'ya
 				old_man.set_activity("crouch")
 				old_man.rig.poz_ek = [] if su < 0.72 else ASILI.duplicate()
 				old_man.rotation = Vector3(0.0, lerp_angle(old_man.rotation.y, atan2(ics, 0.0), minf(1.0, dt * 5.0)), bal * 0.1)
 				old_man.look_target = player
 				if not Stage.fast():
-					_pencereden_bak(dt)
+					_pencereden_bak(dt, asili, adam_yan)
 			if lower_prog >= 1.0:
 				_lowered = true
 		_istem_yenile()      # oyuncu odaya girip çıkınca da değişir
