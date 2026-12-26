@@ -16,6 +16,7 @@ extends Node3D
 ##   --autotest[=ride|caught|late|heist|call|rulefree|tea|known|unknown]   (varsayılan: 8.1)
 
 const Sepet := preload("res://scripts/level/hirdavat_sepet.gd")
+const SagUzan := preload("res://scripts/player/sag_uzan.gd")
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const START_MIN := 300.0            # 05:00
 const END_MIN := 450.0              # 07:30
@@ -403,28 +404,6 @@ func _ucur(n: Node3D, son: Transform3D, el: Vector3, sure: float) -> void:
 			x.origin = bas.origin.lerp(el, k).lerp(el.lerp(son.origin, k), k)
 			n.transform = x, 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-
-
-## Sağ el bir noktaya uzanır ve geri gelir (sol elde sepet var)
-func _sag_uzan(p: Vector3) -> void:
-	if Stage.fast() or player.hand == null or not player.hand.visible:
-		return
-	var l := player.camera.to_local(p)
-	l = l.normalized() * clampf(l.length() - 0.12, 0.45, 0.70)
-	l = Vector3(clampf(l.x, -0.12, 0.30), clampf(l.y, -0.30, 0.08), l.z)
-	if player._hand_tween and player._hand_tween.is_running():
-		player._hand_tween.kill()
-	# El kadrajın altında eğik saklanır; o açıyla geri dönünce dirsek kameranın önüne çıkıyordu: kendi dinlenme açısına döner
-	var durus := Quaternion.from_euler(player._hand_rot_base * (PI / 180.0))
-	var tw := player.create_tween()
-	player._hand_tween = tw
-	# Kol sağ omuzdan uzanır: el sola giderken dirsek de sola kayıp kolluk ekranı boydan boya kesiyordu
-	var q: Quaternion = player._sag_q(l)
-	tw.tween_property(player.hand, "position", l, 0.26).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(player.hand, "quaternion", q, 0.20)
-	tw.tween_interval(0.08)
-	tw.tween_property(player.hand, "position", player._hand_base, 0.40).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(player.hand, "quaternion", durus, 0.40)
 
 
 # ---------------------------------------------------------------- ajanlar
@@ -990,7 +969,7 @@ func _caught(agent: Person) -> void:
 					player.rotation.y = lerp_angle(player.rotation.y, y.x, w)
 					player.camera.rotation.x = lerpf(player.camera.rotation.x, y.y, w)
 	agent.look_target = player
-	await _don(agent.global_position + Vector3(0, 1.5, 0), 0.35)
+	await Stage.oyuncu_don(player, agent.global_position + Vector3(0, 1.5, 0), 0.35)
 	Stage.reach(agent, Stage.player_arm(player), 0.6)
 	if _catches >= MAX_CATCHES:
 		_sepete_el_koy(agent)
@@ -1038,23 +1017,6 @@ func _bakis_acisi(p: Vector3) -> Vector2:
 	player.rotation.y = y0
 	player.camera.rotation.x = x0
 	return son
-
-
-## Oyuncunun bakışı yumuşakça döner (konuşan başka koridordan geldiyse kamera tek karede sıçrıyordu)
-func _don(p: Vector3, sure: float) -> void:
-	if Stage.fast():
-		player.face(p)
-		return
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	var son := _bakis_acisi(p)
-	var y1 := son.x
-	var x1 := son.y
-	var tw := create_tween()
-	tw.tween_method(func(t: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, t)
-		player.camera.rotation.x = lerpf(x0, x1, t), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
-	await tw.finished
 
 
 ## Ekran karanlıkken: kasanın önünü gören ajan kendi devriyesinin arka durağına geçer. Yoksa perde açılır açılmaz oyuncu
@@ -1107,7 +1069,7 @@ func _sepete_koy(id: String) -> void:
 		return
 	if GameState.autotest:
 		player.face(n.global_position)
-	_sag_uzan(n.global_position)
+	SagUzan.uzan(player, n.global_position)
 	await _bekle_sn(0.26)
 	store.part_nodes.erase(id)
 	Audio.sfx("pick_tap", -10.0, 1.2)
@@ -1596,7 +1558,7 @@ func _tak(id: String) -> void:
 	if n == null:
 		Sepet.bitir(id, garage)
 		return
-	_sag_uzan(garage.to_global(yer))
+	SagUzan.uzan(player, garage.to_global(yer))
 	n.reparent(garage)
 	Audio.sfx("pick_tap", -12.0, 1.2)
 	await _ucur(n, Sepet.takili(id, garage), garage.to_local(player.camera.to_global(Vector3(0.10, -0.14, -0.52))), 0.55)
@@ -1630,7 +1592,7 @@ func _telsiz_ac() -> void:
 	await _e_bekle("telsiz8", tr("UI_PROMPT8_RADIO"), Vector3(-2.45, 0.05, -0.1), yer)
 	kutu.queue_free()
 	hud.set_objective("")
-	_sag_uzan(garage.to_global(yer))
+	SagUzan.uzan(player, garage.to_global(yer))
 	Audio.sfx("radio_static", -14.0)
 	await _bekle_sn(0.5)
 	await hud.soz_bitsin()           # "Halkalar dönüyor. Panel: 1453" yarıda kesilmez, telsiz cızırdar
@@ -1707,7 +1669,7 @@ func _ride() -> void:
 	tw2.tween_property(garage, "spin", 6.0, 2.2)
 	Audio.sfx("machine_spin", -4.0, 1.2)
 	await tw.finished
-	await _don(Garage.PLATFORM_POS + Vector3(0, 1.6, 4.0), 0.7)
+	await Stage.oyuncu_don(player, Garage.PLATFORM_POS + Vector3(0, 1.6, 4.0), 0.7)
 	await _h("D8_H_RIDE_2")
 	player.shake(0.8)
 	Audio.sfx("machine_jump", -2.0)
@@ -1720,7 +1682,7 @@ func _ride() -> void:
 func _take_gun() -> void:
 	if _wall_gun == null or not is_instance_valid(_wall_gun):
 		return
-	await _don(_wall_gun.global_position, 0.4)
+	await Stage.oyuncu_don(player, _wall_gun.global_position, 0.4)
 	await _h("D8_H_GUN_1")
 	# Çifte arka duvarda, 5,5 m ötede: oyuncu yanına yürüyüp kendisi indirir (karartmayla önüne konuyordu)
 	var kutu := Props.interactable(garage, "wallgun", Vector3(1.4, 0.7, 0.5), _wall_gun.position + Vector3(0.55, 0, 0.12))
@@ -1736,7 +1698,7 @@ func _take_gun() -> void:
 		adim.tween_property(player, "global_position", Vector3(-2.02, player.global_position.y, -1.80), 0.55).set_trans(Tween.TRANS_SINE)
 		Audio.sfx("footstep_stone_1", -14.0)
 		await adim.finished
-	await _don(_wall_gun.to_global(Vector3(0, 0.45, 0)), 0.25)
+	await Stage.oyuncu_don(player, _wall_gun.to_global(Vector3(0, 0.45, 0)), 0.25)
 	# Hikmet uzanıp duvardan indirir (çifte kendi kendine süzülüyordu); boynundan tutar
 	player.reach_grab(_wall_gun.to_global(Vector3(0, 0.38, 0)))
 	player.hand_gesture("reach")
