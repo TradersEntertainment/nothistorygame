@@ -643,8 +643,8 @@ func _fight() -> void:
 		if is_instance_valid(_boarded[k]):
 			_geri_in(_boarded[k])
 	player.frozen = false
-	# Rakip yan kulenin dibinden sur yolu boyunca koşup gelir (altı metre ötede birden beliriyordu)
-	var kule := -15.0 if player.global_position.x > 0.0 else 15.0
+	# Rakip yan kulenin kapısından çıkıp sur yolu boyunca koşup gelir (altı metre ötede birden beliriyordu)
+	var kule := -KAPI_X if player.global_position.x > 0.0 else KAPI_X
 	_kule_x = kule
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "spathion", 0.42, 75.0, {"from": Vector3(kule, WALK, 2.3)})
 	_duel_won = r["won"]
@@ -652,7 +652,8 @@ func _fight() -> void:
 	hud.say_chain([["SPK_TOLGA", "D30_T_DUEL" if _duel_won else "D30_T_LOST"]])
 
 
-var _kule_x := 15.0
+const KAPI_X := 15.5           # kulelerin sur yoluna açılan kapıları (30o'daki yer)
+var _kule_x := KAPI_X
 
 
 ## Düello rakibinin yeri: oyuncunun iki yanında, sur yolunun zemini olan, oyuncunun gözünden göğsüne engelsiz görülen,
@@ -706,8 +707,8 @@ func _emperor() -> void:
 		if not Unclip.crowded(emperor, c, 1.6) and not Unclip.in_solid(emperor, c, 0.3):
 			at = c
 			break
-	# Merdiven: rampa (x −14..−6). Dövüşten geri çekilenler (yenilgide rakipler) rampadan iner, sonra görünmez olur;
-	# İmparator aynı rampadan çıkıp sur yoluna yürür (eskiden sur yolunda aniden beliriyordu, rakipler birden yok oluyordu).
+	# Dövüşten geri çekilenler (yenilgide rakipler) geldikleri merdivenden ya da kule kapısından çıkar; İmparator taş
+	# rampadan (x −14..−6) çıkıp sur yoluna yürür (eskiden sur yolunda aniden beliriyordu, rakipler birden yok oluyordu).
 	var stair_lo := Vector3(-14.0, 0.0, Blachernae.WALL_Z0 - 6.0)
 	var stair_hi := Vector3(-6.0, WALK, Blachernae.WALL_Z0 - 0.2)
 	var retreating := false
@@ -723,8 +724,7 @@ func _emperor() -> void:
 		dn.set_meta("no_ground", true)
 		for pc in dn.find_children("*", "Person", true, false):
 			pc.set_meta("no_ground", true)
-		# Tek sıra hâlinde, aralıklı inerler: aynı noktaya aynı anda yürüyüp iç içe girmesinler (VISAUDIT overlap)
-		var lane := Vector3(0, 0, -0.9 * float(n_ret % 2))
+		# Aralıklı çıkarlar: aynı noktaya aynı anda yürüyüp iç içe girmesinler (VISAUDIT overlap)
 		var dw := dn.create_tween()
 		dw.tween_interval(0.9 * float(n_ret))
 		var kacis := _kacis_merdiveni(dn.global_position)
@@ -738,8 +738,9 @@ func _emperor() -> void:
 					(pc as Person).set_activity("climb_a"))
 			dw.tween_property(dn, "global_position", Vector3(kacis, 0.0, Blachernae.WALL_Z1 + (WALK + 0.6) * sin(deg_to_rad(TILT)) + 0.5), 4.0)
 		else:
-			dw.tween_property(dn, "global_position", stair_hi + lane, 1.6)
-			dw.tween_property(dn, "global_position", stair_lo + lane, 1.3)
+			# Sura dayalı merdiven kalmadıysa çıktığı kule kapısına kaçar
+			var kapi := Vector3(_kule_x, WALK, 2.3)
+			dw.tween_property(dn, "global_position", kapi, clampf(dn.global_position.distance_to(kapi) / 5.0, 0.4, 3.4))
 		dw.tween_callback(func(): dn.visible = false)
 		n_ret += 1
 	if retreating:
