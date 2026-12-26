@@ -46,7 +46,15 @@ func k(o_: Node, ch_: Node, pl_: Player) -> void:
 		print("FO KALKAN YOK zil=%s" % ch._zil_hazir)
 	while not ch._zil_hazir and u < 90.0:
 		var once: float = o.t
-		if pl.global_position.distance_to(ch.turgut.global_position) < 3.0:
+		if ch._kalkan_aldi:      # oturan oyuncu: yazı çıkınca kalkan kaldırır
+			if ch.hud._qte.visible:
+				Input.action_press("dive")
+				await o.bekle(0.9)
+				await o.kare("yoklama")
+			else:
+				Input.action_release("dive")
+				await o.bekle(0.2)
+		elif pl.global_position.distance_to(ch.turgut.global_position) < 3.0:
 			await o.bekle(0.5)
 		elif ch.urban.global_position.distance_to(ch.turgut.global_position) < 5.0:
 			await o.git(ch.turgut.global_position, 1.0, false, 1.9)
@@ -54,6 +62,7 @@ func k(o_: Node, ch_: Node, pl_: Player) -> void:
 			await o.git(func() -> Vector3: return ch.urban.global_position, 1.0, false, 2.6)
 			await o.bekle(0.05)
 		u += o.t - once
+	Input.action_release("dive")
 	print("FO URBAN u=%.1f urban=%s" % [u, ch.urban.global_position])
 	await o.git(func() -> Vector3: return ch.turgut.global_position, 8.0, true, 1.9)
 	if pl.global_position.distance_to(ch.turgut.global_position) > 3.0:
@@ -168,6 +177,7 @@ func _barikat() -> void:
 		if duel or pl.frozen or pl.is_down or ch._sallying:
 			continue
 		if ch.phase == "yuklen":
+			o.film = 0.7
 			if ch._yukleniyor and pl.global_position.z > ch.BARREL_Z + 1.0:
 				await o.git(Vector3(ch._gecit().x, 0, ch.BARREL_Z + 1.2), 0.4, true, 0.5)
 			continue
@@ -209,6 +219,7 @@ func _barikat() -> void:
 		elif ch.meter.enabled and ch.meter.phase + o.get_process_delta_time() * 1.6 / 1.5 > 0.78 and not ch.meter._pressed_this:
 			await _bas("jump")
 	GameState.autotest = false
+	o.film = 1.6
 	print("FO BARIKAT BITTI u=%.1f foto=%s" % [u, ch.cam.done if is_instance_valid(ch.cam) else "?"])
 
 
@@ -235,10 +246,13 @@ func _cek() -> void:
 	Input.action_release("move_forward")
 	await o.bak(pl.global_position + Vector3(0, 1.3, -5))
 	await o.evre("dawn", 40.0)
-	await o.bekle(6.0)
-	await o.git(ch.gun.position + Vector3(-11.4, 0, 7.6), 8.0, true, 1.0)
-	await o.git(ch.gun.position + Vector3(-15.1, 0, 2.0), 8.0, true, 1.0)
+	await o.bekle(5.0)
+	await o.kare("safak")
+	await o.kadar(func() -> bool: return not ch.hud.chain_busy(), 30.0)
+	await o.bekle(0.5)
 	await o.bak(ch._barikat_orta() + Vector3(0, 1.0, 0), 0.4)
+	await o.kare("safak_barikat")
+	await o.bekle(2.2)
 	await o.kare("safak_barikat")
 
 

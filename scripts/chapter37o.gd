@@ -1075,6 +1075,7 @@ var _hendek_merdiven := {}      # -1 / 1 (kalasın solu, sağı) → hendekten �
 
 func _plank_phase() -> void:
 	phase = "plank"
+	_yigin_kur()
 	player.frozen = false
 	# Kalas inmeden hendeğe düşen de tırmanıp çıkabilsin (tırmanma ancak kalastan sonra açılıyordu)
 	player.enable_climb([Rect2(-32.0, 14.0, 64.0, 98.0)])
@@ -1600,7 +1601,7 @@ func _nisan_ac() -> void:
 		onlar.append(p)
 	onlar.append(_baltaci)
 	for k in [4, 5]:
-		squad[k].equip("bow")
+		_kusan(squad[k], func(): squad[k].equip("bow"))
 		_nis.append(Nisanci.tak(squad[k], player, {"silah": "yay", "dost": onlar, "pay": 0.0, "bekle": Vector2(2.6, 5.5), "menzil": 34.0, "yurur": false}))
 	for b in bizim:
 		if b == squad[4] or b == squad[5]:      # okçular siperini kendi alır (Nisanci); iki tepki aynı gövdeyi çekiştirmesin
@@ -1774,9 +1775,114 @@ func _bolum_yerleri() -> Array:
 ## Bölük kalastan tek sıra geçer, barikatın önüne koşar
 func _karsiya_gec() -> void:
 	_make_haulers()
+	for k in [4, 5]:
+		_kusan(squad[k], func(): squad[k].equip("bow"))
+	_kusan(turgut, _turgut_kilic)
 	var l := _bolum_yerleri()
 	for k in l.size():
 		_gec_biri(l[k][0], l[k][1], l[k][2], k * 0.75)
+
+
+## Silah göz önünde yoktan belirmez: kişi kadrajdan çıkınca kuşanır (en geç 25 sn)
+func _kusan(who: Node3D, is_: Callable) -> void:
+	if who.has_meta("kusandi"):
+		return
+	who.set_meta("kusandi", true)
+	var t := 0.0
+	while not GameState.autotest and is_instance_valid(who) and t < 25.0 and who.visible \
+			and player.camera.is_position_in_frustum(who.global_position + Vector3(0, 1.0, 0)):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if is_instance_valid(who):
+		is_.call()
+
+
+## Bölükbaşı hücuma kılıç kalkanla çıkar; kılıcı gedikte kâtibe uzatır ("şu kılıcı al")
+func _turgut_kilic() -> void:
+	var er: Node3D = turgut.rig.elbow_r if turgut.rig else null
+	if er == null:
+		return
+	turgut.set_meta("armed", true)
+	_tkilic = Node3D.new()
+	_tkilic.name = "Kilic"
+	_tkilic.set_meta("esya_tur", "sword")
+	er.add_child(_tkilic)
+	_tkilic.position = Vector3(0, -0.28, 0.02)
+	_tkilic.rotation_degrees = Vector3(60, 0, 0)
+	Blades.kilij(_tkilic)
+	turgut.equip("shield")
+
+
+var _tkilic: Node3D
+var _yigin: Array[Node3D] = []      # terasta, ipçilerin bıraktığı kılıç kalkan
+
+## İpçiler iki elle ip çeker: kılıç kalkanları terasta, ayak altında olmayan yerde yatar; hücumda eğilip alırlar
+func _yigin_kur() -> void:
+	if sur.eski_mi or not _yigin.is_empty():
+		return
+	var z := float(sur.teras()["z1"]) - 1.1
+	for k in 3:
+		var x := 3.3 + k * 1.05
+		var n := Node3D.new()
+		n.position = Vector3(x, sur.dis_zemin_y(x, z) + 0.07, z + 0.15 * (k % 2))
+		n.rotation.y = 0.5 * (k - 1)
+		add_child(n)
+		var kl := Node3D.new()
+		kl.rotation_degrees = Vector3(-80.0, 0, 0)
+		n.add_child(kl)
+		_kalkan_modeli(kl)
+		var kk := Node3D.new()
+		kk.position = Vector3(0.52, -0.03, -0.25)
+		kk.rotation_degrees = Vector3(90.0, 12.0, 0)
+		n.add_child(kk)
+		Blades.kilij(kk)
+		_yigin.append(n)
+
+
+## İpi bırakan azap silahına koşar, eğilir, kuşanıp gediğe yüklenir
+func _silah_al(k: int) -> void:
+	var w := _haulers[k]
+	if k >= _yigin.size() or not is_instance_valid(_yigin[k]):
+		w.equip("sword_shield")
+		return
+	var y := _yigin[k]
+	await Stage.walk_on_ground(w, y.global_position + Vector3(-0.2, 0, -0.55), _floor_y, 4.2, y.global_position)
+	if not is_instance_valid(w):
+		return
+	w.rig.activity = "crouch"
+	await get_tree().create_timer(0.45, false).timeout
+	if is_instance_valid(y):
+		y.queue_free()
+	Audio.sfx_at("kick_metal", w, -14.0, 1.5)
+	w.equip("sword_shield")
+	await get_tree().create_timer(0.25, false).timeout
+	if is_instance_valid(w) and w.rig:
+		w.rig.activity = ""
+
+
+## "Kâtip, şu kılıcı al": Turgut yanına koşar, kılıcını uzatır; kılıç o an oyuncunun eline geçer. Kendisi baltasını çeker.
+func _kilic_uzat() -> void:
+	if not is_instance_valid(_tkilic):
+		turgut.equip("axe")
+		return
+	if not GameState.autotest:
+		var d := turgut.global_position - player.global_position
+		d.y = 0.0
+		if d.length() < 12.0:
+			if d.length() > 1.5:
+				var q := player.global_position + d.normalized() * 1.1
+				await Stage.walk_on_ground(turgut, q, _floor_y, 4.8, player.global_position)
+			turgut.face_toward(player.global_position)
+			turgut.reach_to(player.global_position + Vector3(0, 1.15, 0) + d.normalized() * 0.35, 0.35)
+			await get_tree().create_timer(0.5, false).timeout
+	if is_instance_valid(_tkilic):
+		_tkilic.queue_free()
+	player.hand_gesture("throw")
+	Audio.sfx("sword_clash", -14.0, 1.6)
+	get_tree().create_timer(0.6 if not GameState.autotest else 0.05, false).timeout.connect(func():
+		if is_instance_valid(turgut):
+			turgut.emote("swing")
+			turgut.equip("axe"))
 
 
 func _gec_biri(who: Node3D, hedef: Vector3, bak: Vector3, gecik: float) -> void:
@@ -2371,9 +2477,9 @@ func _sally() -> void:
 	_sallying = true      # devrilen fıçının ardından azapları ipe yürüten zamanlayıcı çıkışta onları düellocuların yoluna sokmasın
 	_clear_hook()
 	_isci_sakla()
-	turgut.equip("spear_shield")      # kılıcını kâtibe verdi: mızrağını alır (dövüşte eli boş dikiliyordu)
 	hud.bark("SPK_AZAPBASI", "D37O_AB_SALLY", 3.0)
 	hud.set_objective(tr("UI_OBJ37O_SALLY"))
+	await _kilic_uzat()
 	if _hizir:
 		# "Sol yanındayım": Hızır (mavi dolamalı) gerçekten sola gelir. Sözü bitince adsız asker olur, dövüşe kalkar
 		var hz := squad[3]
@@ -2485,16 +2591,16 @@ func _yuklen() -> void:
 		var w: Node3D = bol[k]
 		if not _ayakta(w):
 			continue
-		if k >= 1 and k < 6:
-			var ni := w.get_node_or_null("Nisanci")
-			if ni != null:
-				ni.call("dur")
-			w.remove_meta("no_rally")
-			(w as Soldier).equip("sword_shield")
+		if k == 1 or k == 2:      # okçular yayını bırakmaz: yamacın iki ucuna sokulup atışı sürdürür
+			_okcu_sokul(w as Soldier, clampf(g.x + (-3.4 if k == 1 else 3.4), -3.9, 3.9))
+			continue
 		# Ortadan oyuncu geçer: bölük yolun iki yanından tırmanır
 		var x: float = clampf(g.x + [-1.35, 1.35, 1.75, -1.7, -2.6, -1.9, 2.0][k], -3.6, 3.6)
 		var z: float = BARREL_Z + [0.9, 1.0, 2.2, 2.1, 3.9, 3.6, 4.3][k]
-		_kos(w, Vector3(x, 0, z), 0.12 * k)
+		if k >= 3 and k < 6:
+			_yuklenen_ipci(k - 3, Vector3(x, 0, z))
+		else:
+			_kos(w, Vector3(x, 0, z), 0.12 * k)
 	var t := 0.0
 	var vardi := false
 	while t < YUKLEN_SURE and not vardi:
@@ -2528,6 +2634,22 @@ func _yuklen() -> void:
 	await _takviye(vardi and _yuklen_won)
 	_yukleniyor = false
 	_tepede = false
+
+
+func _yuklenen_ipci(k: int, hedef: Vector3) -> void:
+	await _silah_al(k)
+	if is_instance_valid(_haulers[k]) and phase == "yuklen":
+		_haulers[k].remove_meta("no_rally")
+		_kos(_haulers[k], hedef, 0.0)
+
+
+func _okcu_sokul(w: Soldier, x: float) -> void:
+	var ni := w.get_node_or_null("Nisanci")
+	if ni != null:
+		ni.call("dur")
+	await Stage.walk_on_ground(w, Vector3(x, 0, BARREL_Z + 5.0), _floor_y, 3.8, _barikat_orta() + Vector3(0, 1.4, 0))
+	if is_instance_valid(w) and ni != null and is_instance_valid(ni) and phase == "yuklen":
+		ni.call("surdur")
 
 
 var _takv: Array[Person] = []      # iç meydandan yetişen yedek
@@ -3032,6 +3154,8 @@ func _throw_pot(at: Vector3) -> void:
 			var sh := Props.ball(self, 0.08, at + Vector3(0, 0.3, 0), Color("8a5a3a"), Vector3.ONE, 4)
 			var st := sh.create_tween()
 			st.tween_property(sh, "position", at + Vector3(randf_range(-1, 1), 0.05, randf_range(-1, 1)), 0.3)
+		if phase != "drag":      # çekiş bitti: havadaki son çömlek sönük düşer
+			return
 		var f := Vfx.fire(self, at, 1.0)
 		_pots.append([f, at, 8.0]))
 
