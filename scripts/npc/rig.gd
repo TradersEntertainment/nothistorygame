@@ -5036,7 +5036,7 @@ static func _fxd_irk_o(t: float) -> float:
 ## YUDUM: kol sabit açılarla kalkıyordu; elindeki kap ağza değil başın yanına gidiyor ve yan yatıyordu (24o çorba kâsesi, 10z, 17o).
 ## Artık kabın kenarı dudağa gelir, kap iniş bitene dek dik kalır. Kap bebeğin ön koluna bağlıdır: kol bebeğin ölçüsüyle çözülür,
 ## modelin eli kabı kavramasından izler. Ağız, modelin dudak kemiği (yoksa baş kemiğinin önü)
-static var YUDUM_YENI := OS.has_environment("RIG_YUDUM1")
+static var YUDUM_YENI := not OS.has_environment("RIG_YUDUM0")
 var _yudumda := false
 var _yd_bas := Vector3.INF
 var _yd_kap := [Vector3.ZERO, 0.035, 0.09]      # kabın ortası (kabın yereli), yarıçapı, boyu
@@ -5130,7 +5130,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.tween_method(_hac, 0.0, 1.0, HAC_SN).set_trans(Tween.TRANS_LINEAR)
 			if head:
 				tw.parallel().tween_property(head, "rotation:x", 0.24, HAC_SN * 0.45).set_delay(HAC_SN * 0.2)
-		"sip", "sip_su", "eat" when YUDUM_YENI and head != null and arm_r != null and elbow_r != null and not elbow_r.has_meta("bos_kol"):
+		"sip", "sip_su", "eat" when YUDUM_YENI and (kind == "eat" or _held == null) and head != null and arm_r != null and elbow_r != null and not elbow_r.has_meta("bos_kol"):
 			# Sağ eli dolu olan (7'nin mızraklı nöbetçileri) sol eliyle içer; elinde içilen kap olan ondan
 			var solda := elbow_l != null and arm_l != null and _held == null and _el_dolu(1) and not _el_dolu(0) \
 					and not elbow_r.get_children().any(func(c: Node) -> bool: return c.has_meta("icilen"))
