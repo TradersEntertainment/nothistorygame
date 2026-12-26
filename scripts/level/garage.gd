@@ -32,6 +32,7 @@ var spin := 1.0                     # halkaların dönüş hızı çarpanı
 ## Makinede biri duruyorsa (fragman, sahne): halkalar yatar ve gövdenin çevresinde, bel/göğüs/omuz hizasında
 ## hafif yalpalayarak döner; dikey dönen halkalar içinden geçmez. Ortadaki çekirdek (göğüs hizası) gizlenir.
 var occupied := false
+var takildi := false      # makine takıldı (bölüm 1): yatık halkalar diz boyuna düşer, içerideki paneli ve tekmeyi açık görür
 var _flicker_t := 0.0
 var _mirror_wall: Node3D
 ## Gece üçte yağmurlu sokak (Bölüm 1): garaj kapısı yarıya kadar açık, altından sokak görünür. Kapalıysa eski oda.
@@ -109,10 +110,10 @@ var _unwind := 0.0
 func _orbit_rings(delta: float) -> void:
 	if _core:
 		_core.visible = false
-	var hs := [0.75, 1.15, 1.55]
+	var hs := [0.3, 0.5, 0.7] if takildi else [0.75, 1.15, 1.55]
 	for i in rings.size():
 		_orbit_a[i] += delta * spin * (0.5 + i * 0.3) * (1.0 if i % 2 == 0 else -1.0)
-		var tilt := 0.16 * sin(_t * (1.3 + i * 0.4) + i)
+		var tilt := 0.07 * (i - 1) if takildi else 0.16 * sin(_t * (1.3 + i * 0.4) + i)
 		# Halka mesh'i i<2 için dik (X 90°) kurulu: -90° ile yatırılır
 		var flat := Basis(Vector3.RIGHT, -PI / 2.0) if i < 2 else Basis.IDENTITY
 		var target := Transform3D(Basis(Vector3.UP, _orbit_a[i]) * Basis(Vector3.FORWARD, tilt) * flat, Vector3(0, hs[i], 0))
@@ -260,6 +261,7 @@ func _build_furniture() -> void:
 		Props.box(self, Vector3(0.04, 0.45, 0.04), p, C_WOOD_DARK)
 	var chair := Props.solid(self, Vector3(0.48, 0.97, 0.48), Vector3(-2.2, 0.485, -0.9), Color.WHITE)      # sandalyenin içinden yürünmesin
 	chair.get_child(0).visible = false
+	sandalye_kati = chair
 
 
 func _build_machine() -> void:
@@ -827,6 +829,9 @@ static func _folded_cloth(size: Vector2, thick: float, seed: int) -> ArrayMesh:
 
 
 ## Arka duvarda iki çivi üstünde babadan kalma çifte (Bölüm 8: Hikmet 1453'e götürür).
+var sandalye_kati: Node3D      # Hikmet'in sandalyesinin gövdesi: oyuncu oturunca kapatılır (yoksa yarım metre yana itiliyor)
+
+
 func add_shotgun() -> Node3D:
 	var g := Blades.shotgun(self)
 	g.name = "WallShotgun"

@@ -238,6 +238,9 @@ func _update_me(p: Player, active: bool) -> void:
 		get_parent().add_child(_me)
 		_me.remove_from_group("persons")
 		_set_layers(_me)
+		_me_t = 0
+		if not get_tree().node_added.is_connected(_ek_katman):
+			get_tree().node_added.connect(_ek_katman)
 		_me.set_process(true)
 		# Rig bazı parçaları sonradan ekler
 		get_tree().process_frame.connect(func():
@@ -248,9 +251,21 @@ func _update_me(p: Player, active: bool) -> void:
 	if not _me.has_meta("g28_katman") and _me.find_child("GDeriModel", true, false) != null:
 		_me.set_meta("g28_katman", true)
 		_set_layers(_me)
+	# Model parçaları (yüz, saç) saniyeler sonra da takılabilir: katmanı kaçan parça oyuncunun gözünün önünde dev bir yüz oluyordu
+	_me_t += 1
+	if _me_t < 300 or _me_t % 20 == 0:
+		_set_layers(_me)
 	_me.visible = true
 	_me.global_position = p.global_position
 	_me.rotation.y = p.rotation.y + PI
+
+
+var _me_t := 0
+
+
+func _ek_katman(n: Node) -> void:
+	if n is VisualInstance3D and is_instance_valid(_me) and _me.is_ancestor_of(n):
+		(n as VisualInstance3D).layers = REFLECT_LAYER
 
 
 static func _set_layers(node: Node) -> void:

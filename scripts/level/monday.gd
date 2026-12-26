@@ -490,7 +490,7 @@ func _build_office() -> void:
 			p.set_meta("spk", "SPK_COWORKER_B")
 		add_child(p)
 		p.face_toward(m + Vector3(0, 0, sp.z - m.z))
-		p.rig.activity = "sit"
+		p.set_activity("sit")
 		p.look_target = manager
 		colleagues.append(p)
 	of.kur(self)
@@ -525,7 +525,7 @@ func _build_commuters() -> void:
 				p.rotation.y = 0.0
 				p.face_toward(s + Vector3(-2.0, 0, 3.0))
 				p.set_meta("no_unclip", true)      # bankın katısı onu camın arkasına itiyordu: bankın dışında havada oturuyordu
-				p.rig.activity = "sit"
+				p.set_activity("sit")      # yalnız rig'e yazınca ayakta sayılıyor, yanındakiyle laflarken bankta yan dönüyordu
 			"bag":
 				# Koltuğunun altında dosya (sarı kutu göğsünün önünde havada duruyordu)
 				var ds := Node3D.new()

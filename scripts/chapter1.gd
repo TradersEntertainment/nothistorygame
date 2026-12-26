@@ -72,6 +72,7 @@ func _ready() -> void:
 	player.position = Garage.SPAWN_POS
 	add_child(player)
 	hikmet.look_target = player
+	_ayaga_terlik()
 	hud = Hud.new()
 	add_child(hud)
 	player.interacted.connect(_on_interact)
@@ -167,19 +168,22 @@ func _run() -> void:
 	# Terlik ve kostüm: konuşma oyuncu serbestken, oklu terlik elindeyken akar
 	phase = "explore"
 	hud.show_controls(false)
-	_tezgah_kutu = Props.interactable(garage, "tezgah_terlik", Vector3(0.9, 0.7, 1.0), TERLIK_YERI + Vector3(0.1, 0.2, 0))
-	hud.set_objective(tr("UI_OBJ1_BENCH"), garage.to_global(TERLIK_YERI), 0.35)
 	if GameState.autotest:
 		player.face(hikmet.global_position + Vector3(0, 1.3, 0))
 	# İngilizce seslendirmede Tolga belgesel lafını ilk replikte söylüyor ("I've watched twenty
 	# documentaries!"); bu iki ara replik yalnız Türkçede var
-	var costume: Array = [["SPK_TOLGA", "D1_T_DEMO_3"], ["SPK_HIKMET", "D1_H_DEMO_4"], ["SPK_TOLGA", "D1_T_07"]]
-	if not TranslationServer.get_locale().begins_with("en"):
-		costume.append_array([["SPK_HIKMET", "D1_H_07B"], ["SPK_TOLGA", "D1_T_07C"]])
-	costume.append_array([["SPK_HIKMET", "D1_H_08"], ["SPK_TOLGA", "D1_T_09"]])
-	hud.say_chain(costume)
+	# Ok, elindeyken konuşulur; tezgâh işi ondan sonra açılır (terlik hemen bırakılıyor, "bu gerçek ok" boş elle deniyordu)
+	hud.say_chain([["SPK_TOLGA", "D1_T_DEMO_3"], ["SPK_HIKMET", "D1_H_DEMO_4"]])
 	while hud.chain_busy():
 		await get_tree().process_frame
+	_tezgah_kutu = Props.interactable(garage, "tezgah_terlik", Vector3(0.9, 0.7, 1.0), TERLIK_YERI + Vector3(0.1, 0.2, 0))
+	hud.set_objective(tr("UI_OBJ1_BENCH"), garage.to_global(TERLIK_YERI), 0.35)
+	var costume: Array = [["SPK_TOLGA", "D1_T_07"]]
+	if not TranslationServer.get_locale().begins_with("en"):
+		costume.append_array([["SPK_HIKMET", "D1_H_07B"], ["SPK_TOLGA", "D1_T_07C"]])
+	costume.append_array([["SPK_HIKMET", "D1_H_08", func() -> void: _ayna_vakti = true], ["SPK_TOLGA", "D1_T_09"]])
+	hud.say_chain(costume)
+	await _aynaya_gec()
 	player.frozen = true
 	hud.set_objective("")
 	await hud.fade_to(1.0, 0.8)
@@ -187,12 +191,15 @@ func _run() -> void:
 	hud.clear_card()
 	_terlik_tezgaha()
 	_dress_up()
-	player.global_position = Vector3(-0.6, 0, 0.8)
-	player.face(hikmet.global_position + Vector3(0, 1.3, 0))
+	garage.panel_screen.text = "----"      # terlik denemesinin yılı silinir: panele yılı oyuncu girecek
+	# Karartma aynanın önünde açılır: "Hiç yakışmadı" denirken Tolga kostümünü görür
+	player.global_position = AYNA_ONU
+	player.face(AYNA + Vector3(0, 1.3, 0))
 	player.show_sleeves(1.8)      # karartma açılınca kol takım kolu: değişim fark edilsin
 	await hud.fade_to(0.0, 0.6)
 	# Çanta: kostüm şakaları oyuncu çantayı doldururken akar (eskiden dört replik boyunca donuk bekleniyordu)
 	phase = "bag"
+	hud.last_blackout_ms = -100000      # kararmadan sonraki kendiliğinden dönüş (Player._on_released) oyuncuyu aynadan çevirmesin
 	player.frozen = false
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
@@ -221,13 +228,16 @@ func _run() -> void:
 	# Düğmelerin anlatımı oyuncu serbestken (29 sn donuktu); aşama "remote" kaldıkça R, panel ve çanta etkisiz:
 	# anlatım bitmeden yanlışlıkla erken dönüş olmaz
 	player.frozen = false
-	hud.say_chain([["SPK_HIKMET", "D1_H_17"], ["SPK_HIKMET", "D1_H_18"]])
-	# "Televizyonun kanalını değiştiriyor olabilir": oyuncu raftaki televizyonda dener (kumandayı doğrultup kullanmayı öğrenir)
+	hud.say_chain([["SPK_HIKMET", "D1_H_17"]])
+	while hud.chain_busy():
+		await get_tree().process_frame
+	# "Televizyonun kanalını değiştiriyor olabilir": oyuncu raftaki televizyonda dener (kumandayı doğrultup kullanmayı öğrenir).
+	# Hedef bu söz başlarken çıkar (kırmızı düğme anlatılırken çıkıyordu, "hangi televizyon?" dedirtiyordu)
+	hud.say_chain([["SPK_HIKMET", "D1_H_18"]])
 	await _tv_dene()
 	while hud.chain_busy():
 		await get_tree().process_frame
-	# Uyarılar panele yürürken dinlenir ("Hikmet Amca'yı dinle" tek başına hedefti); panel sözler bitince açılır
-	hud.set_objective(tr("UI_OBJ_PANEL"), garage.panel_node, 1.1)
+	# Panel hedefi uyarılar bitip panel gerçekten açılınca yazılır (16 sn boyunca çalışmayan paneli gösteriyordu)
 	hud.say_chain([["SPK_HIKMET", "D1_H_19"], ["SPK_TOLGA", "D1_T_20"],
 		["SPK_HIKMET", "D1_H_21"], ["SPK_HIKMET", "D1_H_SPARE"]])     # yedek kumanda (Bölüm 5'te aranır) burada anılır
 	while hud.chain_busy():
@@ -300,6 +310,40 @@ func _kumanda_kopya() -> Node3D:
 	return n
 
 
+## Hikmet'in ayağında fırlattığı terliğin eşi (mavi ekose): Tolga'nın getirdiği terlik onun (iki ayağında da gri terlik vardı)
+func _ayaga_terlik() -> void:
+	for i in 12:
+		await get_tree().process_frame
+	var gd := hikmet.get_node_or_null("GDeri") if is_instance_valid(hikmet) else null
+	if gd == null:
+		return
+	for z: Dictionary in gd._zincir:
+		if z["tur"] != "bacak" or z["yan"] != "l":
+			continue
+		var ba := BoneAttachment3D.new()
+		gd.skel.add_child(ba)
+		ba.bone_idx = z["kem"][2]
+		ba.global_transform = gd.skel.global_transform * gd.skel.get_bone_global_pose(z["kem"][2])
+		var t := _slipper_model()
+		ba.add_child(t)
+		# Ayakkabının üstüne, onun yönünde ve boyunda: bilekten parmak köküne doğru
+		var bilek := ba.global_position
+		var pi: int = gd.skel.find_bone("L_ToeBase")
+		var parmak: Vector3 = (gd.skel.global_transform * gd.skel.get_bone_global_pose(pi)).origin if pi >= 0 else bilek + hikmet.global_basis.z * 0.13
+		var ileri := Vector3(parmak.x - bilek.x, 0, parmak.z - bilek.z)
+		var boy := ileri.length() + 0.17
+		ileri = ileri.normalized()
+		var kutu := AABB()
+		for m: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false):
+			kutu = m.get_aabb() if kutu.size == Vector3.ZERO else kutu.merge(m.get_aabb())
+		var olc := Vector3(0.135 / maxf(kutu.size.x, 0.01), 1.25, boy / maxf(kutu.size.z, 0.01))
+		var taban := Basis(Vector3.UP.cross(ileri).normalized(), Vector3.UP, ileri) * Basis.from_scale(olc)
+		var orta := Vector3(bilek.x, hikmet.global_position.y + 0.003, bilek.z) + ileri * (boy * 0.5 - 0.075)
+		var k := kutu.get_center()
+		t.global_transform = Transform3D(taban, orta - taban * Vector3(k.x, kutu.position.y, k.z))
+		print("TERLIK kutu=", kutu, " boy=", boy, " olcek=", olc)
+
+
 ## Kırmızı düğme bırakılır: çubuk söner, başparmak kalkar (R basılıyken panele ya da platforma geçilirse çubuk donuyordu).
 func _kirmizi_birak() -> void:
 	red_hold = 0.0
@@ -318,6 +362,7 @@ func _departure() -> void:
 	hud.show_controls(false)
 	hud.toggle_bag(false)         # açık çanta kalkış boyunca ekranda kalıyordu (Tab bu aşamada çalışmaz)
 	_kirmizi_birak()
+	garage.occupied = true        # halkalar Tolga'nın çevresinde yatık döner (dik dönerken gözünün önünden geçiyordu)
 	player.face(garage.panel_node.global_position + Vector3(0, 1.2, 0))
 	# Makine ısınır
 	var tw := create_tween().set_parallel()
@@ -327,6 +372,7 @@ func _departure() -> void:
 	# ...ve takılır
 	tw.kill()
 	garage.spin = 0.0
+	garage.takildi = true         # halkalar diz boyuna düşer: panel, Hikmet ve tekme açıkta
 	garage.machine_light.light_energy = 0.4
 	garage.alarm = true
 	Vfx.dust(garage, Garage.PLATFORM_POS + Vector3(1.38, 2.2, -0.3), 0.8)
@@ -334,6 +380,11 @@ func _departure() -> void:
 	player.shake(0.8)
 	hud.bark("SPK_HIKMET", "D1_H_26", 5.0)
 	hud.set_objective(tr("UI_MACHINE_STUCK"))
+	# Önce bağıran Hikmet, sonra takılan panel: karar, tekmenin vurulacağı yere bakarken verilir (bakış duvarda kalıyordu)
+	if not Stage.fast():
+		await _don(hikmet.global_position + Vector3(0, 1.4, 0), 0.4)
+		await _wait_seconds(1.0)
+		await _don(garage.panel_node.global_position + Vector3(0, 0.95, 0), 0.45)
 	var pick := 0 if GameState.autotest_variant == "kick" else 1
 	var choice := await hud.choose(["UI_CHOICE_KICK_ME", "UI_CHOICE_KICK_HIKMET"], 5.0, pick)
 	hud.set_objective("")
@@ -355,6 +406,7 @@ func _departure() -> void:
 		await _h("D1_H_27")
 	GameState.set_outcome(1, _outcome)
 	garage.alarm = false
+	garage.takildi = false
 
 	# Kalkış
 	var tw2 := create_tween().set_parallel()
@@ -677,6 +729,8 @@ func _slipper_demo() -> void:
 	hud.fade_to(0.0, 0.5, Color("d8f8ff"))
 	Audio.sfx("whoosh_fly", -2.0, 0.7)
 	slipper.visible = false
+	# Dönüş sözden önce görülsün: işaret terlik kaybolur kaybolmaz platformda
+	hud.set_objective(tr("UI_OBJ1_WATCH"), Garage.PLATFORM_POS + Vector3(0.2, 1.0, 0.2))
 	player.shake(0.4)
 	var down := create_tween().set_parallel()
 	down.tween_property(garage, "spin", 1.0, 1.4)
@@ -697,21 +751,70 @@ func _slipper_demo() -> void:
 	slipper.scale = Vector3.ONE * 1.6
 	slipper.rotation = Vector3(0, 0.6, 0)
 	slipper.visible = true
-	Vfx.dust(garage, pad, 0.15)
+	# Girdabın ağzından düşer, platformun oyuncudan yana kenarına iner (kolun başında duran da görür)
+	var agiz := Garage.PLATFORM_POS + Vector3(0.1, 1.35, 0.1)
+	var inis := Garage.PLATFORM_POS + Vector3(0.38, 0.15, 0.36)
+	var dus := create_tween()
+	dus.tween_method(func(k: float) -> void:
+		slipper.global_position = agiz.lerp(inis, k) + Vector3(0, (0.35 * k - 1.2 * k * k + 0.85 * k), 0) * 0.35
+		slipper.rotation = Vector3(0, 0.6 + (1.0 - k) * 2.5, (1.0 - k) * 0.6), 0.0, 1.0, 0.05 if GameState.autotest else 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	await dus.finished
+	Vfx.dust(garage, inis, 0.15)
 	Audio.sfx("land_thud", -6.0)
 	create_tween().tween_property(garage, "portal", 0.0, 0.5)
 	create_tween().tween_property(garage.lever, "rotation:z", 0.0, 0.05 if GameState.autotest else 0.6).set_trans(Tween.TRANS_BACK)
-	await _wait_seconds(0.4)
-	await _h("D1_H_DEMO_2")
-	hikmet.look_target = player
-	# Oku saplı terliği Tolga eline alır; "bu gerçek ok" sözü (_run) elindekine bakarken söylenir
+	# Oku saplı terliği Tolga eline alır; "bu gerçek ok" sözü (_run) elindekine bakarken söylenir. İşaret ve E, terlik iner
+	# inmez açık; "...Döndü" sözü oyuncu terliği görünce (en geç 3 sn'de) başlar: yalnız altyazıdan öğreniliyordu
 	phase = "ok"
 	Props.interactable(slipper, "ok_terlik", Vector3(0.5, 0.6, 0.5), Vector3(0, 0.25, 0))
 	hud.set_objective(tr("UI_OBJ1_ARROW"), slipper, 0.6)
+	_on_focus(player.focus_id)
+	await _wait_seconds(0.4)
+	await _gorsun(slipper, 3.0)
+	hud.say_chain([["SPK_HIKMET", "D1_H_DEMO_2"]])
 	while not _ok_alindi and not GameState.autotest:
 		await get_tree().process_frame
 	hud.set_prompt("")
+	hud.set_objective("")
+	hikmet.look_target = player
 	_oklu_terlik_ele()
+	while hud.chain_busy():
+		await get_tree().process_frame
+
+
+## Oyuncu şeye bakana dek (en çok `en` sn) bekler; kamera çevrilmez
+func _gorsun(n: Node3D, en: float) -> void:
+	var t := 0.0
+	while t < en and not GameState.autotest and not _ok_alindi:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		var d := n.global_position + Vector3(0, 0.35, 0) - player.camera.global_position
+		if (-player.camera.global_basis.z).angle_to(d) < 0.6:
+			break
+
+
+## "O kıyafetle mi?": terlik tezgâha konunca oyuncu boy aynasına geçer, sözler orada biter ve kostüm karartması aynanın
+## önünde iner (eskiden terlik bırakıldıktan sonra 25 sn yapacak iş yoktu, kostüm de hiç görünmüyordu)
+const AYNA := Vector3(Garage.W / 2.0 - 0.13, 0.0, 1.9)
+const AYNA_ONU := Vector3(Garage.W / 2.0 - 1.4, 0.0, 1.62)
+var _ayna_vakti := false
+
+
+func _aynaya_gec() -> void:
+	var hedefte := false
+	var vardi := false
+	while true:
+		if _terlik_birakildi and _ayna_vakti and not hedefte:
+			hedefte = true
+			hud.set_objective(tr("UI_OBJ1_MIRROR"), AYNA + Vector3(0, 1.75, 0))
+		if hedefte and not vardi and Vector2(player.global_position.x - AYNA_ONU.x, player.global_position.z - AYNA_ONU.z).length() < 1.1:
+			vardi = true
+			hud.set_objective("")
+		if not hud.chain_busy() and (vardi or GameState.autotest):
+			return
+		await get_tree().process_frame
 
 
 ## Kolu oyuncu çeker: basılı tuttukça halkalar hızlanır, girdap açılır; erken bırakırsa makine söner, kol geri gelir.
@@ -724,6 +827,7 @@ func _kol_cek() -> void:
 	var k := 0.0
 	var tutuyor := false
 	var ses := 0.0
+	var yerde := slipper.global_position if is_instance_valid(slipper) else Vector3.INF
 	while k < 1.0:
 		await get_tree().process_frame
 		if get_tree().paused:
@@ -749,6 +853,10 @@ func _kol_cek() -> void:
 		garage.lever.rotation.z = deg_to_rad(-70.0) * smoothstep(0.0, 1.0, k)
 		garage.spin = lerpf(1.0, 11.0, k)
 		garage.portal = k * k
+		if yerde != Vector3.INF:      # girdap güçlenince terlik havalanır, içine çekilir (kaybolduğu görülsün)
+			var h := smoothstep(0.3, 1.0, k)
+			slipper.global_position = yerde.lerp(Garage.PLATFORM_POS + Vector3(0, 1.3, 0.1), h)
+			slipper.rotation += Vector3(0.6, 2.2, 0.4) * h * dt * 3.0
 		hud.set_red_progress(k, tr("UI_CH13_LEVER_BAR"))
 		if tutuyor and randf() < dt * 9.0 * k:
 			player.shake(0.12 + 0.2 * k)
@@ -825,12 +933,20 @@ func _halka_yokla() -> void:
 	if not hud.chain_busy():
 		return
 	_halka_kutu = Props.interactable(garage, "halka", Vector3(1.7, 1.9, 0.7), Garage.PLATFORM_POS + Vector3(0, 1.35, 0.25))
-	hud.set_objective(tr("UI_OBJ1_RING"), Garage.PLATFORM_POS + Vector3(0, 1.4, 0.4))
+	hud.set_objective(tr("UI_OBJ1_RING3") % 0, Garage.PLATFORM_POS + Vector3(0, 1.4, 0.4))
 	while hud.chain_busy():
 		await get_tree().process_frame
+	_halka_bitti()
+
+
+## Üç kez hızlandırınca (ya da söz bitince) iş kapanır: hedef ve istem kalkar (kaç kez çevrilse de ekranda kalıyordu)
+func _halka_bitti() -> void:
+	if not is_instance_valid(_halka_kutu):
+		return
 	_halka_kutu.queue_free()
 	_halka_kutu = null
 	hud.set_prompt("")
+	hud.set_objective("")
 
 
 func _halka_it() -> void:
@@ -842,7 +958,10 @@ func _halka_it() -> void:
 	_halka_tw = create_tween()
 	_halka_tw.tween_property(garage, "spin", minf(3.5 + _halka_itildi * 1.2, 8.0), 0.25)
 	_halka_tw.tween_property(garage, "spin", 1.0, 2.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	if _halka_itildi >= 3:      # hızlanınca makine silkinir
+	if _halka_itildi < 3:
+		hud.set_objective(tr("UI_OBJ1_RING3") % _halka_itildi, Garage.PLATFORM_POS + Vector3(0, 1.4, 0.4))
+	else:      # hızlanınca makine silkinir
+		_halka_bitti()
 		player.shake(0.25)
 		Vfx.dust(garage, Garage.PLATFORM_POS + Vector3(randf_range(-1.0, 1.0), 2.2, -0.3), 0.4)
 
@@ -1015,7 +1134,7 @@ func _tv_dene() -> void:
 		_kanal_degistir()
 		return
 	_tv_deniyor = true
-	hud.set_objective(tr("UI_OBJ1_TV"), garage.to_global(TV_YER), 0.0)
+	hud.set_objective(tr("UI_OBJ1_TV2"), garage.to_global(TV_YER), 0.0)
 	var t := 0.0
 	var acildi := 0.0
 	while t < 18.0 and acildi < 2.6:
@@ -1025,9 +1144,12 @@ func _tv_dene() -> void:
 		var dt := get_process_delta_time()
 		t += dt
 		if _tv_kanal > 0:
+			if acildi == 0.0:
+				hud.set_objective("")
 			acildi += dt
 			t = 0.0
 	_tv_deniyor = false
+	hud.set_objective("")
 
 
 ## Kalkışta odadaki kâğıtlar (mantar panodan kopan notlar) ve terlik girdaba savrulur.
@@ -1144,6 +1266,20 @@ func _hikmet_kick_spot() -> Vector3:
 	if n.dot(hikmet.global_position - k) < 0.0:
 		n = -n
 	return k + n * 0.8 - d.normalized() * 0.15
+
+
+## Bakış t sn'de noktaya döner
+func _don(nokta: Vector3, t: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	var yon := nokta - player.global_position
+	var y1 := atan2(-yon.x, -yon.z)
+	var x1 := atan2(yon.y - Player.EYE, Vector2(yon.x, yon.z).length())
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, k)
+		player.camera.rotation.x = lerpf(x0, x1, k), 0.0, 1.0, t).set_trans(Tween.TRANS_SINE)
+	await tw.finished
 
 
 func _look_toward(point: Vector3, delta: float) -> void:

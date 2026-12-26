@@ -261,7 +261,7 @@ func _draw() -> void:
 	if v > 0.0:
 		var en := _damga_en()
 		var olc := lerpf(1.7, 1.0, v * v)
-		draw_set_transform(Vector2(size.x - en * 0.5 - 34.0, size.y - 66.0 - 116.0 * float(_sigmaz(en))), -0.12, Vector2.ONE * olc)
+		draw_set_transform(_damga_yeri(en), -0.12, Vector2.ONE * olc)
 		var mur := Color(KIRMIZI, 0.8 * v)
 		draw_style_box(G.kutu(Color(KIRMIZI, 0.05 * v), mur, 6, 3), Rect2(Vector2(-en * 0.5, -29), Vector2(en, 58)))
 		draw_string(bfont, Vector2(-en * 0.5 + 8.0, -3), "ZAMAN BÜROSU", HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, 19, mur)
@@ -279,6 +279,43 @@ func _damga_en() -> float:
 		yari = maxf(yari, font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5)
 	var bos := size.x * 0.5 - yari - 52.0
 	return 340.0 if bos < 230.0 else minf(340.0, bos)
+
+
+## Damganın ortası: sağ alttan başlayıp yukarı ve sola doğru, hiçbir kutuya, kapak resmine ve alt bilgiye değmeyen ilk yer
+## (Bölüm 1'de "başka bir son var" diyen ? kutusunun üstüne basılıyordu)
+func _damga_yeri(en: float) -> Vector2:
+	var font := ThemeDB.fallback_font
+	var dolu: Array[Rect2] = [Rect2(0, 0, size.x, 76)]
+	if strip != null:
+		dolu.append(Rect2(24, 22, 66.0 * strip.get_width() / float(strip.get_height()), 66))
+	for n in nodes:
+		dolu.append(_node_rect(n))
+	for e in edges:      # yol çizgilerinin de üstüne basılmasın
+		var na := _find(e[0])
+		var nb := _find(e[1])
+		if na.is_empty() or nb.is_empty():
+			continue
+		var a := Vector2(_node_rect(na).get_center().x, _node_rect(na).end.y)
+		var b := Vector2(_node_rect(nb).get_center().x, _node_rect(nb).position.y)
+		var m := (a.y + b.y) * 0.5
+		for q: Array in [[a, Vector2(a.x, m)], [Vector2(a.x, m), Vector2(b.x, m)], [Vector2(b.x, m), b]]:
+			dolu.append(Rect2(q[0], Vector2.ZERO).expand(q[1]).grow(3.0))
+	var fy := size.y - 116.0
+	for line in footer_lines:
+		if line == "":
+			continue
+		var w := font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+		dolu.append(Rect2(size.x * 0.5 - w * 0.5, fy - 18.0, w, 24))
+		fy += 26.0
+	var yari := Vector2(en * 0.5 + 6.0, 32.0 + en * 0.06)
+	var yy := size.y - 66.0
+	while yy > 130.0:
+		for x: float in [size.x - en * 0.5 - 34.0, en * 0.5 + 34.0]:
+			var r := Rect2(Vector2(x, yy) - yari, yari * 2.0)
+			if not dolu.any(func(q: Rect2) -> bool: return q.intersects(r)):
+				return Vector2(x, yy)
+		yy -= 29.0
+	return Vector2(size.x - en * 0.5 - 34.0, size.y - 66.0 - 116.0 * float(_sigmaz(en)))
 
 
 ## Alt bilgi satırları damganın sütununa kadar uzuyorsa damga bir kat yukarı çıkar

@@ -153,6 +153,7 @@ func _setup_garage() -> void:
 		Props.box(_rug, Vector3(0.9, 0.02, 0.6), Vector3(0, 0.008, 0), Color("8a2b22"))
 	# Tezgâhta telsiz (Tolga'nınkinin eşi) ve kurabiye kutusu
 	var radio := Node3D.new()
+	_telsiz_n = radio
 	radio.position = Vector3(-3.35, 0.9, -0.35)
 	radio.rotation_degrees.y = 90
 	garage.add_child(radio)
@@ -706,6 +707,7 @@ var _makine_kutu: Node
 var _projektor: Node3D
 var _serit: MeshInstance3D
 var _telefon: Node3D
+var _telsiz_n: Node3D         # tezgâhtaki telsiz (itirafta Hikmet'in elinde)
 var _ipucu := ""
 const TELEFON := Vector3(-3.45, 0.90, -1.15)
 
@@ -1064,11 +1066,13 @@ func _confession() -> void:
 	await hud.fade_to(1.0, 0.35)
 	player.gravity_on = false
 	player.velocity = Vector3.ZERO
+	if garage.sandalye_kati:
+		garage.sandalye_kati.set("collision_layer", 0)      # gövdesi oyuncuyu yarım metre yana itiyordu: sandalyenin yanında oturuyordu
 	player.global_position = Vector3(-2.2, 0.0, -0.9)
-	player.face(Vector3(-3.35, 1.0, -0.35))
+	player.face(Vector3(-3.3, 0.8, 0.7))
 	player.sit_view(true)
+	_telsizi_al()
 	await hud.fade_to(0.0, 0.4)
-	player.reach_grab(Vector3(-3.3, 1.05, -0.35))      # tezgâhtaki telsizin mikrofonunu tutar
 	await _mandal()
 	if _tuned:
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
@@ -1103,13 +1107,31 @@ func _confession() -> void:
 		await _h("D5_H_AFTER_NO")
 		GameState.telsiz_bag = maxi(0, GameState.telsiz_bag - 2)
 		hud.set_signal(GameState.telsiz_bag)
+	# Telsizi tezgâha bırakır
+	player.drop_prop()
+	await _wait(0.35)
+	_telsiz_n.visible = true
+
+
+## Telsiz tezgâhtan ele geçer (bir metre ötedeki telsize boş yumruk uzatıp konuşuyordu)
+func _telsizi_al() -> void:
+	_telsiz_n.visible = false
+	var el := Node3D.new()
+	if Esya.acik():
+		Esya.telsiz(el)
+	else:
+		Props.box(el, Vector3(0.12, 0.2, 0.06), Vector3(0, 0.1, 0), Color("7d8794"))
+	el.set_meta("tutus_sap", [Vector3(-0.045, 0.06, 0.012), Vector3.UP])      # sol yumruk gövdenin kenarını sarar
+	player.hold_model(el)
+	el.position = Vector3(-0.12, -0.27, -0.46)
+	el.rotation_degrees = Vector3(-10, 12, 4)
 
 
 ## İtiraf oyuncunun elinden başlar: mandala o basar (basmayanı 15 sn sonra beklemez)
 func _mandal() -> void:
 	if GameState.autotest:
 		return
-	hud.set_objective(tr("UI_OBJ5_TALK"), Vector3(-3.3, 1.05, -0.35))
+	hud.set_objective(tr("UI_OBJ5_TALK"))
 	hud.set_prompt(tr("UI_PROMPT5_TALK"))
 	await get_tree().process_frame
 	var t := 0.0
@@ -1133,6 +1155,8 @@ func _card_call() -> void:
 	_called = true
 	player.shake(0.2)
 	# Tezgâhtaki kırmızı telefonun ahizesi: konuşma bitene dek kulakta (7 saniyede iniyordu)
+	player.drop_prop()                 # kartviziti indirir: el ahizeye gidince kart havada asılı kalıyordu
+	await _wait(0.35)
 	player.release_grab()
 	player.show_prop("handset", 90.0)
 	var ahize := _telefon.get_node_or_null("Ahize") as Node3D

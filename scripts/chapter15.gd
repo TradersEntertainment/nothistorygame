@@ -690,10 +690,15 @@ func _durakta() -> void:
 	if _servis_gec and sk in ["D15_S_W1", "D15_S_FIXED", "D15_S_W4"]:
 		pass                      # "Servis. 07:30. Dakik." denmez: servis gelmedi
 	elif tr(sk).begins_with("("):
-		if monday.sapkali:        # selam gerçekten verilir (yalnız yazıda kalıyordu)
+		if monday.sapkali:        # selam gerçekten verilir ve görülür: Tolga adama döner, sonra omzunun üstünden arkasına bakar
+			_free_walk(false)
 			monday.sapkali.face_toward(player.global_position)
+			await _don(monday.sapkali.global_position + Vector3(0, 1.45, 0), 0.5)
 			monday.sapkali.emote("hat")
+			_arkaya_bak(1.7)
 		await _stage(sk)          # yalnız sahne notu (W8): Tolga'nın balonunda mırıltıyla okunuyordu
+		if monday.sapkali:
+			_free_walk(true)
 	else:
 		await hud.soz_akisi([["SPK_TOLGA", sk]])
 
@@ -1566,6 +1571,22 @@ func _don(nokta: Vector3, t := 0.5) -> void:
 	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-yon.x, -yon.z) - player.rotation.y, -PI, PI), t).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(player.camera, "rotation:x", atan2(yon.y - player.eye_height, Vector2(yon.x, yon.z).length()), t).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+
+
+## Selamı başkasına sanan Tolga: `sonra` sn sonra arkasına döner, kimse yok, yeniden adama bakar
+func _arkaya_bak(sonra: float) -> void:
+	if Stage.fast():
+		return
+	await _wait(sonra)
+	if not is_inside_tree() or not is_instance_valid(monday.sapkali):
+		return
+	var on := monday.sapkali.global_position + Vector3(0, 1.45, 0)
+	var p := player.global_position
+	var arka := Vector3(2.0 * p.x - on.x, p.y + 1.35, 2.0 * p.z - on.z)
+	await _don(arka, 0.55)
+	await _wait(0.6)
+	if is_inside_tree() and is_instance_valid(monday.sapkali):
+		await _don(on, 0.5)
 
 
 ## Bir noktaya (yatayda r metre) varılmasını bekler. Testte önce ara noktadan (via) geçirilir, sonra hedefe konur.

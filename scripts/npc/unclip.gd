@@ -37,6 +37,11 @@ static func settle(ch: Node3D) -> void:
 			p.y = g
 			if not blocked(ch, p):
 				ch.global_position = p
+				# E ile konuşma alanı kişinin eski yerinde kalıyordu: o da birlikte gider
+				for b: Node in tree.get_nodes_in_group("interact_govde"):
+					var bn := b as Node3D
+					if bn and bn.get_parent() == ch.get_parent() and Vector2(bn.global_position.x - start.x, bn.global_position.z - start.z).length() < 0.35:
+						bn.global_position += p - start
 				return
 
 

@@ -23,6 +23,7 @@ const SPEAKERS := {"kadri": "SPK_KADRI", "lutfi": "SPK_LUTFI", "urban": "SPK_URB
 	"theodoros": "SPK_THEODOROS", "guards": "SPK_HASAN", "hikmet": "SPK_HIKMET", "candarli": "SPK_CANDARLI", "miner": "SPK_MINER"}
 const RESULT := {"kadri": "9.1", "urban": "9.2", "pasha": "9.3", "lutfi": "9.4", "theodoros": "9.5", "miner": "9.7"}
 ## Oynanabilir dal bölümleri (diğerleri "yakında")
+const YOL := preload("res://scripts/acikdunya/yol.gd")
 const NEXT_SCENE := {"9.1": "res://scenes/chapter10z.tscn", "9.2": "res://scenes/chapter10b.tscn", "9.3": "res://scenes/chapter10g.tscn", "9.4": "res://scenes/chapter10h.tscn", "9.5": "res://scenes/chapter10a.tscn", "9.7": "res://scenes/chapter10l.tscn", "9.6": "res://scenes/chapter10.tscn"}
 
 var day: CampDay
@@ -80,8 +81,7 @@ func _ready() -> void:
 	hud.bag_locked = true
 	hud.update_bag(GameState.bag)
 	player.show_remote(true)
-	day = CampDay.new()
-	add_child(day)
+	day = CampDay.al(self, {"ates": YOL.acik_mi()})      # açık dünya: teklifi alan, ateş başında bekleyip işe yürür
 	day.meydan_doldur()
 	day.goat.chase = player
 	day.kadri.look_target = player
@@ -283,7 +283,8 @@ func _run() -> void:
 		spawn.y = CampDay.height(spawn.x, spawn.z)
 		look = day.kadri.global_position + Vector3(0, 1.4, 0)
 	elif _route == "B":
-		spawn = CampDay.LUTFI_POS + Vector3(-2.6, 0, 1.8)
+		# Ateş yanıyorsa (açık dünya) başında ayakta duran asker eski yerin tam üstünde: oyuncu 1,6 m batıda başlar
+		spawn = CampDay.LUTFI_POS + (Vector3(-3.7, 0, 0.8) if YOL.acik_mi() else Vector3(-2.6, 0, 1.8))
 		spawn.y = CampDay.height(spawn.x, spawn.z)
 		look = day.lutfi.global_position + Vector3(0, 1.4, 0)
 	if _route == "Y" and GameState.flags.get("goat_caught", false):
@@ -391,6 +392,8 @@ func _update_objective() -> void:
 		else:
 			var who := String(o)
 			choices.append([func(): return _npc_node(who), label])
+	if phase == "radio":      # telsizde konuşurken kişilerle daha konuşulmaz: yalnız uzaktaki kapı gösterilir
+		choices.clear()
 	var head := tr("UI_OBJ9_GATE2")
 	if _offers.is_empty():
 		head = tr("UI_OBJ9_NONE")
@@ -854,11 +857,14 @@ func _end_chapter() -> void:
 	if is_instance_valid(hikmet_npc) and GameState.chapter_outcomes.get(8, "") == "8.4":
 		hikmet_npc.look_target = player
 		await hud.say("SPK_HIKMET", "D9_H2_URBAN")
-	await _farewell()
+	if not YOL.satir_var(scene_file_path, _outcome):      # iş aynı ordugâhtaysa ekran kararmaz, oyuncu serbest kalır
+		await _farewell()
 	await hud.fade_to(1.0, 0.8)
 	var chart := _make_chart()
 	var can_go := NEXT_SCENE.has(_outcome)
 	var result := await hud.show_flowchart(chart, can_go)
+	if YOL.dugum():
+		YOL.dugum().serbest.connect(func(_m: Node) -> void: day.serbest_ac(self), CONNECT_ONE_SHOT)
 	Engine.time_scale = 1.0
 	if GameState.autotest and GameState.autotest_variant == "next":
 		print("AUTOTEST chapter=9 -> 10 outcome=%s" % _outcome)
