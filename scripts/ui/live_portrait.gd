@@ -26,6 +26,7 @@ var _son_id := 0                    # son gösterilen kişi ve kartın kapandı�
 var _son_ms := 0
 var _sakin := Sakin.new()
 var _kapali := 0                    # seçili açı kaç denetimdir kapalı
+var _kolda := 0                     # kişinin kendi kolu kaç denetimdir yüzünün önünde
 var _ac := true                     # açı bu karede yeniden seçilsin (yeni kişi)
 
 ## Kart kamerası sakin mi (25 Aralık, sahibi: "sol alttaki konuşma baloncuklarında karakterler çok titriyor"). Kamera her
@@ -155,8 +156,13 @@ func _place(delta: float) -> void:
 			_swing = swing(target, p)
 			_ac = false
 			_kapali = 0
+			_kolda = 0
 		elif blocker(target, swung(p, _swing), p[1]) == null:
 			_kapali = 0
+			_kolda = _kolda + 1 if kol_ortuyor(target, swung(p, _swing), p[1]) else 0
+			if _kolda >= 5:      # gelip geçen el hareketi kamerayı oynatmaz; elini yüzünün önünde tutan 1,25 sn'de yandan görünür
+				_swing = swing(target, p)
+				_kolda = 0
 		else:
 			_kapali += 1
 			if _kapali >= 2:
@@ -173,6 +179,15 @@ static func pose(n: Node3D) -> Array:
 	var b := n.global_transform.basis.orthonormalized()
 	if b.y.y < 0.5:
 		var face := b.z if b.z.y > -0.2 else Vector3.UP      # yüzüstü yatıyorsa tepeden
+		# Başını yana çevirmiş yatan (30o'da sur dibindeki yaralı): kartta yalnız sarığı ve kulağı görünüyordu. Yüzü yerden yukarı
+		# bakıyorsa kamera gövdenin değil yüzün önünde
+		var yy := yuz_yonu(n)
+		if yy != Vector3.ZERO and yy.y > -0.1:
+			yy = yy - b.y * yy.dot(b.y)
+			if yy.length() > 0.3:
+				face = yy.normalized()
+				face = (face + Vector3.UP * maxf(0.0, 0.25 - face.y)).normalized()      # zemine sürünmesin
+				face = (face - b.y * face.dot(b.y)).normalized()
 		var hl := head_of(n) + b.y * AIM_UP.y
 		return [hl + face.normalized() * DIST + b.y * 0.06, hl, b.y]
 	var h := head_of(n) + AIM_UP
@@ -181,6 +196,49 @@ static func pose(n: Node3D) -> Array:
 	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.BACK
 	var side := fwd.cross(Vector3.UP).normalized()
 	return [h + fwd * DIST + side * 0.18 + Vector3(0, 0.06, 0), h, Vector3.UP]
+
+
+## Görünen modelin yüzünün baktığı yön (dünya); bilinmiyorsa sıfır
+static func yuz_yonu(n: Node3D) -> Vector3:
+	var g = n.get_node_or_null("GDeri")
+	if g == null or not (g.get("skel") is Skeleton3D) or int(g.get("_bas_i")) < 0:
+		return Vector3.ZERO
+	var sk := g.skel as Skeleton3D
+	if not sk.is_inside_tree():
+		return Vector3.ZERO
+	var i := int(g._bas_i)
+	var don := sk.get_bone_global_pose(i).basis.orthonormalized() * sk.get_bone_global_rest(i).basis.orthonormalized().inverse()
+	var on := (sk.global_basis.orthonormalized().inverse() * n.global_basis.orthonormalized().z).normalized()
+	return (sk.global_basis.orthonormalized() * (don * on)).normalized()
+
+
+## Kişinin kendi kolu ya da eli yüzünün önünde mi (30o'da ellerini kaldıran tüfekçinin kartında yalnız kolu görünüyordu): ön
+## kollar kameradan yüze giden çizgiye bu kadar yakınsa (m) yüz kapalı sayılır.
+const KOL_PAY := 0.1
+static func kol_ortuyor(n: Node3D, cam: Vector3, head: Vector3) -> bool:
+	var g = n.get_node_or_null("GDeri")
+	if g == null or not (g.get("skel") is Skeleton3D):
+		return false
+	var sk := g.skel as Skeleton3D
+	if not sk.is_inside_tree():
+		return false
+	var yol := (cam - head).normalized()
+	for ad: String in ["L_Hand", "R_Hand"]:
+		var el := sk.find_bone(ad)
+		if el < 0 or sk.get_bone_parent(el) < 0:
+			continue
+		var a: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.get_bone_parent(el)).origin
+		var b: Vector3 = sk.global_transform * sk.get_bone_global_pose(el).origin
+		var ust := sk.get_bone_parent(sk.get_bone_parent(el))
+		if ust >= 0 and a.distance_to(b) < 0.12:      # araya bükülme kemiği girmişse dirsek bir üsttekidir
+			a = sk.global_transform * sk.get_bone_global_pose(ust).origin
+		if a.distance_to(b) < 0.02 or a.distance_to(b) > 0.7:
+			continue
+		var uc := b + (b - a).normalized() * 0.14      # parmaklar
+		var c := Geometry3D.get_closest_points_between_segments(head, cam, a, uc)
+		if c[0].distance_to(c[1]) < KOL_PAY and (c[1] - head).dot(yol) > 0.1:
+			return true
+	return false
 
 
 ## Yüzün önü görünen bir engelle kapalıysa (tünelde yan duvara dönük lağımcı, duvar dibindeki konuşan) kamera başın
@@ -222,13 +280,16 @@ static func swing(n: Node3D, p: Array) -> Vector2:
 	var people := near_people(n, head)
 	# Ön açıksa (kişilere payısız bakılınca) dönülmez: payı yalnız yanındakini sıyıran ön bakış dönmeye yetmiyordu ama
 	# döndürüyordu (omuz omuza duranın salınımı ara sıra öndeki bakışı pay kadar sıyırıyordu)
-	if blocker(n, swung(p, Vector2(0.0, 1.0)), head, people, 0.0) == null:
+	if blocker(n, swung(p, Vector2(0.0, 1.0)), head, people, 0.0) == null and not kol_ortuyor(n, p[0], head):
 		return Vector2(0.0, 1.0)
-	for pad: float in [PAD, 0.0]:
+	for pad: float in [PAD, 0.0, -1.0]:      # -1: yalnız kendi kolunun önünden kaçılamıyorsa kola bakılmaz
 		for c: Array in plan:
 			if front.length() * float(c[1]) > float(c[2]):
 				continue
-			if blocker(n, swung(p, Vector2(c[0], c[1])), head, people, pad) == null:
+			var yer := swung(p, Vector2(c[0], c[1]))
+			if pad >= 0.0 and kol_ortuyor(n, yer, head):
+				continue
+			if blocker(n, yer, head, people, maxf(pad, 0.0)) == null:
 				return Vector2(c[0], c[1])
 	return Vector2(0.0, 0.3)
 
