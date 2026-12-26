@@ -524,6 +524,7 @@ func _build_commuters() -> void:
 				p.position.z = s.z - 2.8
 				p.rotation.y = 0.0
 				p.face_toward(s + Vector3(-2.0, 0, 3.0))
+				p.set_meta("no_unclip", true)      # bankın katısı onu camın arkasına itiyordu: bankın dışında havada oturuyordu
 				p.rig.activity = "sit"
 			"bag":
 				# Koltuğunun altında dosya (sarı kutu göğsünün önünde havada duruyordu)

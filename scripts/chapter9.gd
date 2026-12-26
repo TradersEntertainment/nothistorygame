@@ -391,7 +391,7 @@ func _update_objective() -> void:
 		else:
 			var who := String(o)
 			choices.append([func(): return _npc_node(who), label])
-	var head := tr("UI_OBJ9_GATE")
+	var head := tr("UI_OBJ9_GATE2")
 	if _offers.is_empty():
 		head = tr("UI_OBJ9_NONE")
 	var gate := tr("FLOW_9_6").get_slice(":", tr("FLOW_9_6").get_slice_count(":") - 1).strip_edges()

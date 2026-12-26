@@ -956,8 +956,8 @@ func _take_gun() -> void:
 	if GameState.autotest:
 		player.global_position = Vector3(_wall_gun.global_position.x - 0.06, 0.05, -1.95)
 	else:
-		var kutu := Props.interactable(garage, "wallgun", Vector3(1.4, 0.7, 0.5), _wall_gun.position + Vector3(0, 0, 0.12))
-		hud.set_objective(tr("UI_OBJ8_GUN"), _wall_gun, 0.25)
+		var kutu := Props.interactable(garage, "wallgun", Vector3(1.4, 0.7, 0.5), _wall_gun.position + Vector3(0.55, 0, 0.12))
+		hud.set_objective(tr("UI_OBJ8_GUN"), _wall_gun.to_global(Vector3(0, 0.55, 0.2)))
 		player.frozen = false
 		while not (player.focus_id == "wallgun" and Input.is_action_just_pressed("interact")):
 			hud.set_prompt(tr("UI_PROMPT8_GUN") if player.focus_id == "wallgun" else "")
@@ -966,9 +966,9 @@ func _take_gun() -> void:
 		hud.set_prompt("")
 		hud.set_objective("")
 		player.frozen = true
-	await _don(_wall_gun.global_position, 0.25)
-	# Hikmet uzanıp duvardan indirir (çifte kendi kendine süzülüyordu)
-	player.reach_grab(_wall_gun.global_position)
+	await _don(_wall_gun.to_global(Vector3(0, 0.45, 0)), 0.25)
+	# Hikmet uzanıp duvardan indirir (çifte kendi kendine süzülüyordu); boynundan tutar
+	player.reach_grab(_wall_gun.to_global(Vector3(0, 0.38, 0)))
 	player.hand_gesture("reach")
 	await Handover.wait(self, 0.35)
 	var tw := create_tween()

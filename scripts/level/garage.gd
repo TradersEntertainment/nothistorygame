@@ -830,9 +830,30 @@ static func _folded_cloth(size: Vector2, thick: float, seed: int) -> ArrayMesh:
 func add_shotgun() -> Node3D:
 	var g := Blades.shotgun(self)
 	g.name = "WallShotgun"
-	g.position = Vector3(-1.9, 2.05, -D / 2.0 + 0.09)
-	g.rotation_degrees = Vector3(0, 0, -90)
-	for x: float in [-1.55, -2.35]:
-		Props.box(self, Vector3(0.03, 0.03, 0.1), Vector3(x, 1.97, -D / 2.0 + 0.05), Color("2a2a2a"))
+	# Yandan asılı: dipçik solda, namlu sağda, tetik altta (sırtı odaya dönüktü, çiviler çiftenin yarım metre soluna ve altına
+	# çakılıydı: çifte havada duruyordu). Çivi, modelin o yerdeki alt kenarına değer.
+	var kok := Vector3(-1.95, 2.0, -D / 2.0 + 0.055)
+	g.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), kok)
+	var govde: Node3D = g.get_node_or_null("GModel")
+	if govde == null:
+		govde = g
+	for yer: float in [0.34, 0.86]:
+		var alt := INF
+		for mi: MeshInstance3D in govde.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or not mi.visible:
+				continue
+			var x := Transform3D.IDENTITY
+			var n: Node3D = mi
+			while n != g:
+				x = n.transform * x
+				n = n.get_parent()
+			for y in mi.mesh.get_surface_count():
+				for v: Vector3 in mi.mesh.surface_get_arrays(y)[Mesh.ARRAY_VERTEX]:
+					var p := x * v
+					if absf(p.y - yer) < 0.035:
+						alt = minf(alt, p.z)
+		if alt == INF:
+			alt = 0.0
+		Props.cyl(self, 0.011, 0.13, Vector3(kok.x + yer, kok.y + alt - 0.011, -D / 2.0 + 0.06), Color("2a2a2a"), Vector3(90, 0, 0), 8)
 	return g
 

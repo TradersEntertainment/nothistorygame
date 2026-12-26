@@ -196,7 +196,8 @@ func _run() -> void:
 	player.frozen = false
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
-	_flash_prompt(GameState.tr_pad("UI_FEZ_HINT"), 5.0)
+	# Tuş yazısı fes takılıp çıkarılana ya da çanta dolana dek durur (5 sn sonra okunmadan siliniyordu)
+	hud.ogret(GameState.tr_pad("UI_FEZ_HINT"), func() -> bool: return phase != "bag" or Input.is_action_pressed("fez"))
 	# "Şimdi çanta..." talimatı ikinci sırada (sondaydı: hedef çıktıktan ~12 sn sonra söyleniyordu). Seslendirilmiş sıra: değiştirme
 	hud.say_chain([["SPK_HIKMET", "D1_H_10"], ["SPK_HIKMET", "D1_H_13"], ["SPK_TOLGA", "D1_T_11"], ["SPK_HIKMET", "D1_H_12"]])
 	hud.marker.hide_near = 1.2      # eşyalar küçük ve yan yana: işaret biraz daha yakına kadar kalır
@@ -239,12 +240,12 @@ func _run() -> void:
 	_on_focus(player.focus_id)
 	hud.bark("SPK_HIKMET", "D1_H_22", 3.5)
 	hud.show_controls(true, "UI_RED_HINT")
-	get_tree().create_timer(10.0, false).timeout.connect(func(): if hud: hud.show_controls(false))
 	_hatirlat("panel", "D1_H_22", 24.0)
 	if GameState.autotest:
 		await _use_panel()
 	while phase == "panel":
 		await get_tree().process_frame
+	hud.show_controls(false)      # tuş satırı panel başına gelinene dek durur (10 sn'de kendiliğinden siliniyordu)
 	if phase == "done":
 		return
 

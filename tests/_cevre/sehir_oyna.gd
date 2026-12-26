@@ -37,6 +37,7 @@ func ac(bolum: String, en := 240.0) -> void:
 		ch.queue_free()
 		for i in 3:
 			await get_tree().process_frame
+	GameState._snapshots.clear()      # aynı bölüm ikinci kez açılınca eski başlangıca dönüyor, verilen bayraklar siliniyordu
 	GameState.skip_title = true
 	GameState.settings["timed_choices"] = false
 	ch = (load("res://scenes/chapter%s.tscn" % bolum) as PackedScene).instantiate()

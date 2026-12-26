@@ -10487,3 +10487,17 @@ UI_34O_BOSALDI,Çıkrığın boşa döndü: namlu geri indi,Your windlass ran ba
 UI_34O_KENAR,Namlu çukurun ağzında: mandal iki çekişte bir,The barrel is at the lip of the pit: pawl every second pull
 UI_OBJ15_PHOTO,Duvardaki düğün fotoğrafına bak,Look at the wedding photo on the wall
 UI_OBJ29_KUPESTE,Küpeşteye geç: kadırgalar kanca atacak,Go to the rail: the galleys will throw hooks
+UI_OBJ10Z_SU,"Mutfak yanıyor! Fıçıdan su al, ateşe at (%d)","The kitchen is on fire! Fill the bucket, throw it on the flames (%d)"
+UI_OBJ17_EKRAN,Nihat'ın gösterdiği ekrana bak,Look at the screen Nihat is pointing to
+UI_OBJ17_SOZLESME,Nihat'ın elindeki sözleşmeyi al,Take the contract from Nihat
+UI_PROMPT17_SOZLESME,E · Sözleşmeyi al,E · Take the contract
+UI_OBJ17_MAKINE,Tespit makinesini Nihat'tan al,Take the survey camera from Nihat
+UI_OBJ9_GATE2,"Otağ kapısına git, huzura çık · yoldaki teklifler hikâyeyi değiştirir",Go to the tent gate for your audience · offers on the way change the story
+UI_OBJ16_2,Kumandaya ulaş: kırmızı düğmeyi üç kez gagala · yakalanma,Reach the remote: peck the red button three times · don't get caught
+UI_YOL_24,Kaldığın evde üç gece geçir: 24 Mayıs'ta alay var,Spend three nights at your lodging: a procession on 24 May
+UI_YOL_24N,Sedyenin arkasına geç: sırığın ucu seni bekliyor,Go to the back of the litter: a pole is waiting for you
+UI_YOL_HOUSE,E: eve gir,E: go inside
+UI_OBJ22_CARRY,Fıçıyı oluğun başına taşı,Carry the barrel to the head of the chute
+UI_OBJ26_AYA,Padişahı izle,Watch the Sultan
+UI_PROMPT5_DROP,[E] Parçayı bodruma indir,[E] Lower the part into the cellar
+UI_PROMPT5_EMPTY,Bodrum kapağı · önce bir parça getir,Cellar hatch · bring a part first

@@ -1040,6 +1040,9 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 			var dl: Array[Vector4] = [Vector4(0, 3.33, 2.2, 0.078)]      # tamirhanenin önündeki yağmur oluğu
 			for q: Dictionary in j.yer:
 				var a2: String = q.ad
+				# Dükkân kipinde kurulmayan araba, moped ve ızgaranın gölgesi yolda kapkara leke olarak kalıyordu
+				if dukkan_kipi and q.p[2] < 6.5 and absf(q.p[0]) < 9.0 and a2 in ["araba", "moped", "izgara"]:
+					continue
 				if a2.begins_with("araba") and ot.size() < 10:
 					ot.append(Vector4(q.p[0], q.p[2], 2.02, 0.80))
 				elif a2 in ["moped", "bisiklet", "skuter", "cop"] and tm.size() < 6:

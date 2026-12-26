@@ -13,7 +13,7 @@ const Esya := preload("res://scripts/level/buro_esya.gd")
 const TIME := 90.0
 const START := Vector3(-11.0, 0.0, 10.0)
 const REMOTE := Vector3(11.0, 0.0, -7.0)
-const SACK := Vector3(5.6, 0.0, 0.6)      # KARARLAR: yolun ikinci yarısında, 2,7 m yanında (kadraj dışındaydı, kimse görmüyordu)
+const SACK := Vector3(4.3, 0.0, 3.1)      # KARARLAR: yolun ikinci yarısında, yürüyüş yolunun kenarında (kadraj dışındaydı; sonra odun yaran erin ardında kaldı, kimse görmüyordu)
 const TOLGA_CARRY := Vector3(4.0, 0.0, 14.0)
 ## Omuzda taşıma: iki muhafızın ortaya uzaklığı, Tolga'nın omuz çizgisine yan kayması ve gövde ekseninin yüksekliği
 const CARRY_GAP := 0.5
@@ -41,6 +41,7 @@ var _tick_s := -1         # son saniyelerde tik
 var _elapsed := 0.0       # gerçek geçen süre (yakalanma cezası sayılmaz)
 var _beak: Node3D         # Sinerji'nin gagası: kadrajın altında, gagalarken ileri uzanır
 var _cat_target := Vector3.ZERO
+var _cat_geri := 0.0            # pençeden sonra kedinin geri çekildiği süre
 var _yaw := 0.0           # devriye yönü: dönüşte yumuşak döner (eskiden 180° sıçrıyordu)
 var _last_pt := 0.0
 var _shove := Vector3.ZERO  # kedinin itişi: birkaç karede, duvara çarparak
@@ -256,7 +257,9 @@ func _process(delta: float) -> void:
 			_respawn(g)
 			break
 	# Kedi: kovalar, geri iter
-	if _shove.length() < 0.5 and Vector2(p.x - cat.position.x, p.z - cat.position.z).length() < 0.9:
+	_cat_geri = maxf(0.0, _cat_geri - delta)
+	if _cat_geri <= 0.0 and _shove.length() < 0.5 and Vector2(p.x - cat.position.x, p.z - cat.position.z).length() < 0.9:
+		_cat_geri = 1.6         # tavuk masaya sıkışınca kedi durmadan pençeliyordu: her pençeden sonra yerine çekilir
 		var away := (p - cat.position)
 		away.y = 0
 		_shove = away.normalized() * 9.0          # birkaç karede ~2 m geri savrulur, çite çarpınca durur
@@ -289,7 +292,7 @@ func _move_cat(delta: float) -> void:
 	var p := player.global_position
 	var to := _cat_target
 	var spd := 3.2
-	if Vector2(p.x - cat.position.x, p.z - cat.position.z).length() < 3.0 and p.distance_to(REMOTE) < 6.0:
+	if _cat_geri <= 0.0 and Vector2(p.x - cat.position.x, p.z - cat.position.z).length() < 3.0 and p.distance_to(REMOTE) < 6.0:
 		to = Vector3(p.x, 0, p.z)
 		spd = 2.3
 	var d := to - cat.position
@@ -460,7 +463,7 @@ func _run() -> void:
 	await hud.say("SPK_SINERJI", "D16_S_01")
 	await hud.say("SPK_SINERJI", "D16_S_02")
 	hud.marker_in_cinematic = true
-	hud.set_objective(tr("UI_OBJ16"), REMOTE + Vector3(0, 0.6, 0))
+	hud.set_objective(tr("UI_OBJ16_2"), REMOTE + Vector3(0, 0.6, 0))
 	phase = "free"
 	player.frozen = false
 	if GameState.autotest:
@@ -711,7 +714,7 @@ func _run_shots() -> void:
 	_place_actors(2.2)
 	player.global_position = Vector3(-5.0, 0.1, 7.5)
 	player.face(hasan.global_position + Vector3(1.0, 1.4, 0))
-	hud.set_objective(tr("UI_OBJ16"), REMOTE + Vector3(0, 0.6, 0))
+	hud.set_objective(tr("UI_OBJ16_2"), REMOTE + Vector3(0, 0.6, 0))
 	hud.set_chase(tr("UI_CH16_TIME") % 64, 0.3)
 	hud.bark("SPK_SINERJI", "D16_S_02", 30.0)
 	for i in 3:

@@ -134,6 +134,13 @@ func _process(delta: float) -> void:
 			_balance_step(delta)
 		"quay":
 			_quay_step(delta)
+		"gate":
+			if _tutulma:
+				player.global_position.z = clampf(player.global_position.z, SeaWalls.WALL_Z + 0.35, SeaWalls.QUAY_Z - 0.35)
+				player.global_position.x = clampf(player.global_position.x, SeaWalls.GATE_X - 12.0, SeaWalls.GATE_X + 2.4)
+			elif _iceri:
+				player.global_position.z = clampf(player.global_position.z, SeaWalls.WALL_Z - 2.6, SeaWalls.QUAY_Z - 0.35)
+				player.global_position.x = clampf(player.global_position.x, SeaWalls.GATE_X - 12.0, SeaWalls.GATE_X + 2.4)
 	if phase == "vista":
 		Night.flicker(_vista_lights, Time.get_ticks_msec() / 1000.0)
 
@@ -233,8 +240,11 @@ func _hint_4a() -> void:
 func _ipucu_4a(anahtar: String, oldu: Callable) -> void:
 	var ham := GameState.tr_pad(anahtar)
 	while phase == "sneak" and _outcome == "" and not oldu.call():
-		if not _busy and player.focus_id == "" and hud._istem_ham != ham:
+		var uygun := not _busy and not player.frozen and player.focus_id == ""
+		if uygun and hud._istem_ham != ham:
 			hud.set_prompt(ham)
+		elif not uygun and hud._istem_ham == ham:      # nöbetçinin karşısında, söz sürerken ipucu yüzlerini örtmesin
+			hud.set_prompt("")
 		await get_tree().process_frame
 	if hud and hud._istem_ham == ham:      # ekrandaki yazı tuş ya da aygıt değişince yenilenir: çevrilmemişiyle karşılaştır
 		hud.set_prompt("")
@@ -841,8 +851,6 @@ func _run_4b() -> void:
 	walls.niko.look_target = player
 	_capture_mouse()
 	await hud.fade_to(0.0, 0.6)
-	await _t("D4B_T_01")
-	await _t("D4B_T_01_DAY")          # 2.3 sabah zincirde bitiyordu, 4b gece başlıyor: aradaki gün
 	hud.set_objective(tr("UI_OBJ4B_CHAIN"))
 	_denge_ipucu()
 	var meter := BalanceMeter.new()
@@ -852,9 +860,11 @@ func _run_4b() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	meter.position = Vector2((vp.x - meter.size.x) / 2.0, vp.y * 0.24)   # hedef kutusunun altında (üstüne biniyordu)
 	phase = "balance"
-	# Son sözler zincirin başında, denge denenirken söylenir (_isinma): oynanış 30 sn donuk konuşmanın ardından daha erken
-	# başlar, söz de düşen oyuncunun çığlığıyla ortasından kesilmez. Yürüyüş ve düşme söz bitince başlar.
+	# Açılış sözlerinin hepsi denge kurulurken söylenir (_isinma): Tolga ağır ağır ilerler ama düşmez (söz çığlıkla
+	# kesilmesin); yürüyüşün hızı ve düşme söz bitince başlar. 30 sn donuk dinleniyordu.
 	_isinma = true
+	await _t("D4B_T_01")
+	await _t("D4B_T_01_DAY")          # 2.3 sabah zincirde bitiyordu, 4b gece başlıyor: aradaki gün
 	await _h("D4B_H_02")
 	if "selfie" in GameState.bag:
 		# Selfie çubuğu denge sırığı olur: elde tutulur
@@ -913,6 +923,8 @@ func _balance_step(delta: float) -> void:
 	var total := SeaWalls.CHAIN_START.distance_to(SeaWalls.CHAIN_END)
 	if not _isinma:
 		_chain_s += delta * 1.8
+	elif _chain_s < total * 0.2 and not GameState.autotest:
+		_chain_s += delta * 0.35      # söz sürerken ağır, tartarak ilk adımlar
 	var t := GameState.play_time      # duraklatmada akmaz
 	var noise := sin(t * 1.3) * 0.9 + sin(t * 2.9 + 1.0) * 0.6 + sin(t * 0.7 + 2.0) * 0.5
 	if "selfie" in GameState.bag:
@@ -948,7 +960,7 @@ func _balance_step(delta: float) -> void:
 		phase = "walked"
 	# Niko lafı
 	var progress := _chain_s / total
-	if progress > 0.15 and not GameState.flags.has("_n1"):
+	if progress > 0.15 and not _isinma and not GameState.flags.has("_n1"):
 		GameState.flags["_n1"] = true
 		hud.bark("SPK_NIKO", "D4B_N_01" if GameState.flags.get("fez", true) else "D4B_N_01_NOFEZ", 3.5)
 	elif progress > 0.55 and not GameState.flags.has("_n2"):
@@ -980,7 +992,7 @@ func _quay_step(delta: float) -> void:
 		_kapi_hedef = kapida
 		if kapida:
 			walls.niko.set_meta("afar", true)
-			hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_NIKO"), walls.niko, 1.9)
+			hud.set_objective(tr("UI_OBJ4B_DOOR"), walls.niko, 1.9)
 		else:
 			_kapi_hedefi()
 	if kapida:
@@ -1240,23 +1252,38 @@ func _gate() -> void:
 		hud.set_fez(true)
 	if f >= 0 and was_fez != GameState.flags.get("fez", true):
 		player.show_prop("fez", 1.0)        # fes elde: başından cebe ya da cepten başa
+	var yol: Array = []           # kapı açıldıktan sonra yürürken konuşulanlar
 	if GameState.flags.get("fez", true):
 		_outcome = "4b.1"
 		await _say("SPK_NIKO", "D4B_N_SPY")
-		await _t("D4B_T_SPY")
-		await _say("SPK_NIKO", "D4B_N_SPY2")
+		yol = [["SPK_TOLGA", "D4B_T_SPY"], ["SPK_NIKO", "D4B_N_SPY2"]]
 	else:
 		_outcome = "4b.2"
 		await _say("SPK_NIKO", "D4B_N_MERCHANT")
-		await _t("D4B_T_MERCHANT")
-		await _say("SPK_NIKO", "D4B_N_MERCHANT2")
+		yol = [["SPK_TOLGA", "D4B_T_MERCHANT"], ["SPK_NIKO", "D4B_N_MERCHANT2"]]
 	# "İstanbul": 1453'te Bizanslı için ad değil, Rumca "is tin Polin" (Şehre). Şehre yalnızca "Şehir" (hē Polis) denir;
 	# Türkler bu sözden "İstanbul"u yapmış, resmî ad ancak 1930'da olur (Bölüm 34O'da Fatih "Kostantiniyye" der).
-	await _t("D4B_T_ISTANBUL")
-	await _say("SPK_NIKO", "D4B_N_ISTANBUL")
-	await _t("D4B_T_ISTANBUL_2")
-	# Niko kapıyı açar
+	yol.append_array([["SPK_TOLGA", "D4B_T_ISTANBUL"], ["SPK_NIKO", "D4B_N_ISTANBUL"], ["SPK_TOLGA", "D4B_T_ISTANBUL_2"]])
+	# Niko kapıyı açar, önden girer; oyuncu ardından geçer, sözün kalanı yolda (40 sn kapalı kapının önünde dinleniyordu)
 	await _niko_opens_gate()
+	if GameState.autotest:
+		await hud.soz_akisi(yol)
+		return
+	const Yoldas := preload("res://scripts/npc/yoldas.gd")
+	Yoldas.onden(n, player, [Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y, SeaWalls.WALL_Z - 2.9)], {"hiz": 1.3})
+	hud.set_objective(tr("UI_OBJ4B_ENTER"), n, 1.9)
+	_iceri = true
+	player.frozen = false
+	hud.soz_akisi(yol, {"konusan": n, "menzil": 7.0})
+	while player.global_position.z > SeaWalls.WALL_Z - 1.0:
+		await get_tree().process_frame
+	hud.set_objective("")
+	await hud.soz_bitsin()
+	_iceri = false
+	player.frozen = true
+
+
+var _iceri := false           # kapı açık: Niko'nun ardından geçide yürünür (rıhtımın kenarından düşülmez, geçidin sonu şehir)
 
 
 ## Niko kanatlara döner, iki elini halkalara koyup iter ve kapıyla birlikte bir adım içeri girer; sonra Tolga'ya döner.
@@ -1308,6 +1335,9 @@ func _eclipse() -> void:
 		GameState.flags["eclipse_seen"] = true
 		return
 	player.face(moon.global_position)
+	# Ay kararırken oyuncu rıhtımda serbesttir (48 sn donuktu); suya düşülmez (_process'te kenar)
+	_tutulma = true
+	player.frozen = false
 	var t0 := GameState.play_time      # tutulma (tween) duraklatmada durur, bekleyiş de
 	moon.eclipse(true, 5.0)
 	await _say("SPK_NIKO", "D4B_N_ECLIPSE_1")
@@ -1319,7 +1349,9 @@ func _eclipse() -> void:
 	await _say("SPK_NIKO", "D4B_N_ECLIPSE_2")
 	# Işığı oyuncu yakar: söylediği eşya elinde görünür (elde leblebi varken "fenerimi açıyorum" diyordu)
 	var ek := _light_suffix()
+	hud.set_objective(tr("UI_OBJ4B_LIGHT"), walls.niko, 1.9)
 	await _isik_iste(tr({"": "UI_PHONE_TORCH", "_LIGHTER": Items.name_key("lighter"), "_REMOTE": "UI_HELD_REMOTE"}[ek]))
+	hud.set_objective("")
 	var secim := [GameState.flags.get("held_item", ""), GameState.flags.get("held_item_scene", "")]      # oyuncunun kendi seçimi
 	if ek == "_REMOTE":
 		player.select_item(0, true)
@@ -1350,7 +1382,23 @@ func _eclipse() -> void:
 	GameState.paradox += 5
 	if is_instance_valid(moon):
 		moon.eclipse(false, 8.0)
+	# Uzaklaşan oyuncu Niko'nun yanına kendisi döner (ışınlanmaz)
+	if _nikodan() > 3.0:
+		hud.set_objective(tr("UI_OBJ4B_DOOR"), walls.niko, 1.9)
+		while _nikodan() > 2.4:
+			await get_tree().process_frame
+		hud.set_objective("")
+	_tutulma = false
+	player.frozen = true
 	player.face(walls.niko.global_position + Vector3(0, 1.4, 0))
+
+
+var _tutulma := false         # rıhtımda ay tutulması: oyuncu serbest, rıhtımın kenarından düşmez
+
+
+func _nikodan() -> float:
+	var d := player.global_position - walls.niko.global_position
+	return Vector2(d.x, d.z).length()
 
 
 ## "[E] Fener / Çakmak / Telsiz-Kumanda" istemi: basılınca döner. Basmayan da takılmaz (12 sn).

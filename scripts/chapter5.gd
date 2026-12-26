@@ -393,8 +393,9 @@ func _run() -> void:
 func _part_spots() -> Array:
 	var names := {}
 	for id in PART_NAMES:
-		names[id] = tr(PART_NAMES[id])
-	return hud.spots(PART_NAMES.keys(), Callable(), names, 0.4)
+		if _parts.has(id) and (_parts[id] as Node3D).visible:      # saklanan parça listede kalmasın
+			names[id] = tr(PART_NAMES[id])
+	return hud.spots(names.keys(), Callable(), names, 0.4)
 
 
 func _update_objective() -> void:
@@ -453,7 +454,7 @@ func _check_beam() -> void:
 	_suspicion += 1
 	player.shake(0.3)
 	# 1: tespit · 2: ışıkta durma yasağı · 3: "kapıyı çalacağız" ve gerçekten çalınır · sonra: pijama
-	hud.bark("SPK_VAN", "D5_V_%d" % ([1, 3, 4, 2][mini(_suspicion, 4) - 1]), 3.5)
+	hud.bark("SPK_VAN", "D5_V_%d" % ([1, 3, 4, 2][mini(_suspicion, 4) - 1]), 3.5, true)      # süren sözü beklemez: neden yakalandığı o an duyulur
 	if _sokuyor:      # telaşla tornavida kayar: o parçaya baştan
 		_sokum_k = 0.0
 		Audio.sfx("kick_metal", -10.0, 0.8)
@@ -814,7 +815,7 @@ func _parca_iner(n: Node3D) -> void:
 	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
 		var kutu := (n as MeshInstance3D).mesh.get_aabb()
 		orta = n.global_transform * Vector3(kutu.get_center().x, kutu.position.y, kutu.get_center().z)
-	Vfx.dust(garage, Vector3(orta.x, maxf(0.15, orta.y), orta.z), 0.7)
+	Vfx.dust(garage, Vector3(orta.x, maxf(0.15, orta.y), orta.z), 0.28)      # 0,7'de toz bulutu sökülen makineyi örtüyordu
 	if GameState.autotest:
 		n.visible = false
 		return
@@ -1068,6 +1069,7 @@ func _confession() -> void:
 	player.sit_view(true)
 	await hud.fade_to(0.0, 0.4)
 	player.reach_grab(Vector3(-3.3, 1.05, -0.35))      # tezgâhtaki telsizin mikrofonunu tutar
+	await _mandal()
 	if _tuned:
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
 		hud.set_signal(GameState.telsiz_bag)
@@ -1101,6 +1103,23 @@ func _confession() -> void:
 		await _h("D5_H_AFTER_NO")
 		GameState.telsiz_bag = maxi(0, GameState.telsiz_bag - 2)
 		hud.set_signal(GameState.telsiz_bag)
+
+
+## İtiraf oyuncunun elinden başlar: mandala o basar (basmayanı 15 sn sonra beklemez)
+func _mandal() -> void:
+	if GameState.autotest:
+		return
+	hud.set_objective(tr("UI_OBJ5_TALK"), Vector3(-3.3, 1.05, -0.35))
+	hud.set_prompt(tr("UI_PROMPT5_TALK"))
+	await get_tree().process_frame
+	var t := 0.0
+	while t < 15.0 and not hud._pressed("interact"):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+	Audio.sfx("ui_select", -12.0, 0.7)
+	hud.set_prompt("")
+	hud.set_objective("")
 
 
 func _card_call() -> void:
@@ -1232,7 +1251,7 @@ func _on_focus(id: String) -> void:
 			elif id.begins_with("part:") and _carrying == "":
 				p = tr("UI_PROMPT5_PICK") % tr(PART_NAMES[id])
 			elif id == "hatch":
-				p = tr("UI_PROMPT5_HATCH")
+				p = tr("UI_PROMPT5_DROP") if _carrying != "" else tr("UI_PROMPT5_EMPTY")
 			elif id.begins_with("spot:") and not id in _searched:
 				p = tr("UI_PROMPT5_SEARCH")
 		elif phase == "to_radio" and id == "radio_set":

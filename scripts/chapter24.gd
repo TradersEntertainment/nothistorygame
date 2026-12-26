@@ -830,7 +830,7 @@ func _process(delta: float) -> void:
 
 ## Sel cadde boyunca akar: suyun içindeki oyuncuyu da sürükler, su yükseldikçe daha çok
 func _physics_process(delta: float) -> void:
-	if phase == "kid" and flood and not player.frozen and not player.pinned and player.global_position.y < _level + 0.1:
+	if phase == "kid" and not _kid_saved and flood and not player.frozen and not player.pinned and player.global_position.y < _level + 0.1:
 		player.move_and_collide(Vector3(0, 0, lerpf(0.35, 1.1, _level / FLOOD_TOP)) * delta)
 
 
@@ -1184,12 +1184,13 @@ func _kid_step() -> void:
 		kid.look_target = player
 		# "Bekle burada. Annen gelir": kamera çocuğa döner (alay caddede kalmıştı, bakış ona kilitliydi)
 		player.face(kid.global_position + Vector3(0, 0.9, 0))
-		await hud.say("SPK_KID", "D24_K_THANKS")
-		await hud.say("SPK_TOLGA", "D24_T_KID")
+		# Süre bitti, çocuk kuruda: söz sürerken oyuncu saçağın altında serbest
+		player.frozen = false
+		var son: Array = [["SPK_KID", "D24_K_THANKS"], ["SPK_TOLGA", "D24_T_KID"]]
 		if niko:
-			niko.talking = true
-			await hud.say("SPK_NIKO", "D24_NK_SAVED")
-			niko.talking = false
+			son.append(["SPK_NIKO", "D24_NK_SAVED"])
+		await hud.soz_akisi(son)
+		player.frozen = true
 	else:
 		# Caddeye çıkıp kuru yokuşa koşar; bakış onu izler (oyuncunun tersine koşunca duvara dayanıp 0,2 sn'de yok oluyordu)
 		player.face(kid.global_position + Vector3(0, 0.9, 0))
@@ -1309,7 +1310,7 @@ func _fog_day() -> void:
 	var sayfa := Lore.scatter(self, "24", [], [Vector3(-24.8, 0, -54.6), Vector3(-24.4, 0, -63.4), Vector3(4.5, 0, -64.0)])
 	player.frozen = false
 	# Bekleme değil iş: Nihat'ın dediği gibi tırmanılır. Işık çatıdan 25 m'den görülür. Akşam oyuncu çatıya varınca gelir;
-	# varmazsa 70. sn'de (rampadaysa çıkana dek beklenir), avludan da tespit edilebilir.
+	# varmazsa 45. sn'de, sayfaların hepsi toplandıysa 35.'de (kuleye yaklaştıysa çıkana dek beklenir); avludan da tespit edilebilir.
 	const KULE := Vector3(-26.5, 0.0, -69.5)
 	var gez := 0.0
 	var icte := false
@@ -1323,7 +1324,9 @@ func _fog_day() -> void:
 		if kulede != icte:
 			icte = kulede
 			hud.set_objective(tr("UI_OBJ24_CLIMB"), KULE + (Vector3(0, 17.2, -4.5) if icte else Vector3(0, 1.7, 5.0)))
-		if gez > (2.0 if GameState.autotest else 70.0) and (not kulede or gez > 130.0):
+		var yolda := Vector2(player.global_position.x - KULE.x, player.global_position.z - KULE.z).length() < 13.0
+		var bitti: bool = sayfa != null and sayfa._dagildi and sayfa._items.is_empty()
+		if gez > (2.0 if GameState.autotest else (35.0 if bitti else 45.0)) and (not yolda or gez > 110.0):
 			break
 	hud.set_objective("")
 	if player.global_position.y > 12.0:
@@ -1349,7 +1352,7 @@ func _fog_day() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 60.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (60 sn dolunca görev kendiliğinden kapanıyordu)
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue

@@ -1227,14 +1227,20 @@ func _recall_ending() -> void:
 	var tw := create_tween()
 	tw.tween_property(garage, "spin", 0.0, 2.0)
 	await _say("SPK_HIKMET", "D15_R_H_1", hikmet)
-	await _t("D15_R_T_2")
-	await _say("SPK_HIKMET", "D15_R_H_3", hikmet)
-	# Platformdan iner, duvardaki fotoğrafa bakar
-	await hud.fade_to(1.0, 0.3)
-	_cam(Vector3(-1.5, 0.0, -0.5), PHOTO + Vector3(0.35, -0.2, 0))
-	hikmet.position = Vector3(-2.0, 0, -2.4)
+	# Platformdan iner, duvardaki fotoğrafa kendisi yürür; Hikmet önden gider, söz yolda sürer (bakış fotoğrafın önüne
+	# ışınlanıyordu)
+	const Yoldas := preload("res://scripts/npc/yoldas.gd")
+	player.gravity_on = true
+	Yoldas.onden(hikmet, player, [Vector3(-1.8, 0, 0.5), Vector3(-1.9, 0, -2.2)], {"hiz": 1.4})
+	hud.set_objective(tr("UI_OBJ15_PHOTO"), PHOTO, 0.0)
+	_free_walk(true)
+	hud.soz_akisi([["SPK_TOLGA", "D15_R_T_2"], ["SPK_HIKMET", "D15_R_H_3"]])
+	await _wait_near(PHOTO + Vector3(0.9, 0, 1.1), 1.4)
+	await hud.soz_bitsin()
+	hud.set_objective("")
+	_free_walk(false)
 	hikmet.face_toward(PHOTO)
-	await hud.fade_to(0.0, 0.4)
+	await _don(PHOTO)
 	await _wait(0.8)
 	await _t("D15_R_T_4")
 	await _say("SPK_HIKMET", "D15_R_H_5", hikmet)
@@ -1546,6 +1552,18 @@ func _wait_interact(id: String, prompt_key: String, stand: Vector3) -> void:
 	player.interacted.disconnect(on_use)
 	player.focus_changed.disconnect(on_focus)
 	hud.set_prompt("")
+
+
+## Bakış yarım saniyede noktaya döner (tek karede sıçramaz)
+func _don(nokta: Vector3, t := 0.5) -> void:
+	if Stage.fast():
+		player.face(nokta)
+		return
+	var yon := nokta - player.global_position
+	var tw := player.create_tween().set_parallel()
+	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-yon.x, -yon.z) - player.rotation.y, -PI, PI), t).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player.camera, "rotation:x", atan2(yon.y - player.eye_height, Vector2(yon.x, yon.z).length()), t).set_trans(Tween.TRANS_SINE)
+	await tw.finished
 
 
 ## Bir noktaya (yatayda r metre) varılmasını bekler. Testte önce ara noktadan (via) geçirilir, sonra hedefe konur.
