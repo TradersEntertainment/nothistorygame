@@ -378,6 +378,7 @@ func _ready() -> void:
 	sv.add_child(_sub_speaker)
 	_sub_text = _label("", 24, Color.WHITE)
 	_sub_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sub_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING      # yazılan sözcük satır sonunda alta atlamasın
 	_sub_text.custom_minimum_size = Vector2(730, 0)
 	sv.add_child(_sub_text)
 	_sub_hint = _label("", 13, Color(1, 1, 1, 0.5))
@@ -1017,6 +1018,8 @@ static func _interact_live(n: Node3D) -> bool:
 
 
 func set_prompt(text: String) -> void:
+	if text == "" and tus.vizor:      # her karede kendi istemini silen bölüm deklanşörün istemini de siliyordu
+		return
 	# Kol kullanılıyorsa "E · ..." istemleri kol düğmesiyle gösterilir
 	_istem_ham = text
 	text = GameState.istem_text(text)      # kolda tuş adları kol düğmesiyle ([E] → [X], Space → A); atanmış tuş kendi adıyla
@@ -2172,6 +2175,8 @@ signal chain_done
 func say_chain(lines: Array) -> void:
 	_chain_running += 1
 	for l: Array in lines:
+		if _zincir_kes:
+			break
 		# Konuşanın ağzı oynasın (bölümlerin _h/_t yardımcılarındaki gibi)
 		var who := find_speaker(l[0])
 		var mouth := who != null and is_instance_valid(who) and "talking" in who
@@ -2181,7 +2186,20 @@ func say_chain(lines: Array) -> void:
 		if mouth and is_instance_valid(who):
 			who.set("talking", false)
 	_chain_running -= 1
+	if _chain_running == 0:
+		_zincir_kes = false
 	chain_done.emit()
+
+
+## Yürürken süren konuşma bırakılır: oyuncu birine yanaşıp onunla konuşmaya başladı (kişinin önünde sözün bitmesini
+## beklemez). Yalnız zincirin o anki satırı ve kalanı düşer; ana sahnenin sözüne dokunmaz.
+var _zincir_kes := false
+
+
+func zincir_birak() -> void:
+	if _chain_running > 0:
+		_zincir_kes = true
+		AudioAudit.cut_ok_until = Time.get_ticks_msec() + 600
 
 
 ## Arka plandaki konuşma sürüyor mu (bölümler bir sonraki ana sahneden önce bekleyebilir)
@@ -2326,6 +2344,8 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	var voice_len := GameState.voice_len(vs)
 	var page_start := 0.0
 	for pi in pages.size():
+		if _zincir_kes and _from_chain:
+			break
 		var last := pi == pages.size() - 1
 		var share := float(pages[pi].length()) / float(maxi(text_len, 1))
 		if pages.size() > 1:
@@ -2349,6 +2369,9 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 			await get_tree().process_frame
 			if get_tree().paused:
 				continue        # menü açıkken replik durur (ses de Audio.hold ile durur); menüdeki tıklama ilerletmez
+			if _zincir_kes and _from_chain:
+				tw.kill()
+				break
 			page_t += get_process_delta_time()
 			if _pressed("advance"):
 				if _voice.playing:

@@ -552,7 +552,7 @@ func _oyuncu(delta: float) -> void:
 
 
 func _tekme_serbest(p: Player) -> bool:
-	if p.frozen or p.move_mode != "walk" or p.focus_id != "" or p.hand_style != "tolga" or p.held != 0:
+	if p.frozen or p.combat or p.pinned or p.move_mode != "walk" or p.focus_id != "" or p.hand_style != "tolga" or p.held != 0:
 		return false
 	# konuşma ya da ara sahne sürerken tekme yok (tuş repliği geçirir; kick() gövdeyi tween'le geri çeker)
 	var hud := get_tree().get_first_node_in_group("hud")

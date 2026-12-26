@@ -8,6 +8,8 @@ extends RefCounted
 ##            Oyuncu serbestken Space de işindir: yürürken akan söz zıplayınca kesilmez.
 ##   IKISI    konuşma yok; ya da dövüş, kaçış, mini oyun: hiçbir tuş kilitlenmez
 ## Konuşma sürerken bir KİŞİYLE yeni konuşma başlatılmaz (istemi de o sırada saklanır): sırası gelince açılır.
+## Tespit vizörü açıkken (TespitCam) E yalnız deklanşördür: `interact` bölümden alınır, aynı tuş `tespit` eylemine bağlanır
+## (37o'da tek basış hem fotoğraf çekiyor hem kanca atıyordu). Dövüşte sol tık yalnız kılıcın/tüfeğindir, sözü geçmez.
 ## Tuş, InputMap'teki olayın aygıt numarası eşleşmez yapılarak alınır: tuş adları (GameState.key_name) ve ayarlar bozulmaz,
 ## yoklayan (Input.is_action_just_pressed) ve olayla dinleyen bütün bölümler birlikte korunur. Basılı tuşa dokunulmaz.
 
@@ -25,6 +27,10 @@ var _son_ms := -100000           # payı başlatan son basış
 var _satir_ms := -100000         # altyazıyı ya da kartı geçen son basış
 var _is_var := false             # uygulanmayı bekleyen tuş var (parmak hâlâ üstünde)
 var _pl: Node
+var kamera := false              # TespitCam yazar: vizör açık ve ekrandaki istem deklanşörün
+var vizor := false               # vizör açık (hedef uzakta olsa da): bölümün boş istemi deklanşörünkini silmez
+var _kamera_son := false
+var _kamera_kare := -1           # E'nin gerçekten deklanşöre geçtiği kare
 var _e_re := RegEx.new()
 var _b_re := RegEx.new()
 var _kisi_id := ""
@@ -55,8 +61,30 @@ func adim() -> void:
 		tik = yeni[2]
 		_is_var = true
 		hud.devam_yenile()
+	if kamera != _kamera_son:
+		_kamera_son = kamera
+		_kamera_kare = -1
+		if kamera:
+			_deklansor_kur()
+		_is_var = true
 	if _is_var:
 		_uygula()
+
+
+## Vizör açıkken deklanşöre basıldı mı. Tuş bölümden alınana dek (parmak hâlâ E'de, ya da aynı kare) sayılmaz.
+func deklansor() -> bool:
+	return kamera and _kamera_kare >= 0 and Engine.get_process_frames() > _kamera_kare and e != KONUSMA \
+		and Input.is_action_just_pressed("tespit")
+
+
+func _deklansor_kur() -> void:
+	if not InputMap.has_action("tespit"):
+		InputMap.add_action("tespit", 0.35)
+	InputMap.action_erase_events("tespit")
+	for a in InputMap.action_get_events("interact"):
+		var k: InputEvent = a.duplicate()
+		k.device = int(a.get_meta("aygit", 0)) if a.device == KAPALI else a.device
+		InputMap.action_add_event("tespit", k)
 
 
 ## [E'nin, Space'in, sol tıkın sahibi]
@@ -94,7 +122,7 @@ func _bak_e(donuk: bool, pay: bool, qte: String, b: int) -> Array:
 		return [IS, b, KONUSMA]
 	# Kaçış, dövüş, mini oyun: kilit yok
 	if (_pl != null and _pl.combat) or (hud._chase_box.visible and not donuk) or hud.mini_oyun_acik():
-		return [IKISI, b if b == IS else IKISI, IKISI]
+		return [IKISI, b if b == IS else IKISI, IS if _pl != null and _pl.combat else IKISI]
 	if pay or donuk:
 		return [KONUSMA, b, KONUSMA]
 	if _e_var(hud._istem_ham) and hud._prompt.text != "" and not _kisiye_bakiyor():
@@ -152,6 +180,13 @@ func _uygula() -> void:
 	_paylas("interact", e)
 	_paylas("jump", bosluk)
 	_paylas("kick", tik)
+	_paylas("sword_attack", tik)
+	_paylas("gun_fire", tik)
+	if kamera:
+		for a in InputMap.action_get_events("interact"):
+			_ver(a, false)
+		if not _is_var and _kamera_kare < 0:
+			_kamera_kare = Engine.get_process_frames()
 
 
 ## `advance` ile ortak tuşlar: IS iken konuşmadan, KONUSMA iken işten alınır
@@ -199,7 +234,11 @@ func _basili(ev: InputEvent) -> bool:
 
 ## Sahne değişirken tuşlar olduğu gibi geri verilir (InputMap bölümler arasında ortaktır)
 func birak() -> void:
-	for eylem in ["interact", "jump", "kick", "advance"]:
+	kamera = false
+	vizor = false
+	_kamera_son = false
+	_kamera_kare = -1
+	for eylem in ["interact", "jump", "kick", "advance", "sword_attack", "gun_fire"]:
 		for ev in InputMap.action_get_events(eylem):
 			if ev.device == KAPALI:
 				ev.device = int(ev.get_meta("aygit", 0))

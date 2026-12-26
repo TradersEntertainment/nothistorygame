@@ -637,6 +637,8 @@ func _tick_ladders(delta: float) -> void:
 		if Vector2(pp.x - land.x, pp.z - land.z).length() < 2.2 and absf(pp.y - land.y) < 1.5 and not _climbers_on(l).is_empty():
 			near = l
 	var active := duel != null and duel.active and not near.is_empty()
+	if duel != null and not GameState.autotest:
+		duel.e_iste = active
 	if not active:
 		if _ladder_prompt and hud:
 			hud.set_prompt("")

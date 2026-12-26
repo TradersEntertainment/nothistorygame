@@ -5,6 +5,8 @@ extends Control
 ## Hasar Tespit Dosyası'na gider, makinenin yuvasından baskı çıkar. Baskı çıkınca makine iner; `done` ve `taken` ancak
 ## o zaman gelir (bölüm hemen stop() derse baskı yarıda kesilmesin).
 ## Hedefin kadrajda olup olmadığını denetler: yanlış yöne çekilen fotoğraf sayılmaz.
+## Bir tuş tek iş: E'nin sahibi ekranda yazan istemdir. Bölümün "[E] …" istemi (eşya, kol, basılı tutma) duruyorsa vizör
+## kapanır, basış o işindir; vizör açıkken E yalnız deklanşördür, bölüm o basışı görmez (tus_sahibi.gd `kamera`).
 
 signal taken(path: String)
 signal shutter
@@ -23,6 +25,7 @@ var _far := false                    # hedef konide ama menzil dışında: vizö
 var _dist := 0.0
 var _t := 0.0
 var _busy := false
+var _yazi := ""                       # ekrana yazdığımız istem
 
 
 func _init(p_player: Player, p_hud: Hud, p_target: Node3D, p_who: String) -> void:
@@ -51,14 +54,21 @@ func start() -> void:
 
 
 func stop() -> void:
+	if _busy:
+		done = true      # süre dolmadan deklanşöre basıldı, baskı daha çıkıyor: kare çekildi ("Kaçırdınız" deniyor, sonra kare dosyaya giriyordu)
 	active = false
 	_in = false
+	_far = false
+	_birak()
 	if _player_ok():
 		player.camera_hold(false)
 	queue_redraw()
 
 
 func _exit_tree() -> void:
+	if hud and is_instance_valid(hud):
+		hud.tus.kamera = false
+		hud.tus.vizor = false
 	if active and _player_ok():
 		player.camera_hold(false)
 
@@ -120,28 +130,64 @@ func _process(delta: float) -> void:
 		if _in or _far:
 			_in = false
 			_far = false
+			_birak()
 			queue_redraw()
 		return
-	var aim := _aim()
+	var aim := _aim() if _sira_bende() else 0
 	var now := aim == 2
 	var far := aim == 1
 	if now != _in or far != _far:
 		_in = now
 		_far = far
-		hud.set_prompt(tr("UI_PROMPT_TESPIT") if now else (tr("UI_PROMPT_TESPIT_FAR") % int(max_dist) if far else ""))
+		if not now and not far:
+			_birak()
 		if _player_ok():
 			# Uzak hedefte makine yakınlaştırır (29'da 80 m'deki Sultan karede seçilsin): 8 m'de 0,86, 60 m'de 0,5
 			player.camera_raise(now or far, lerpf(0.86, 0.5, clampf((_dist - 8.0) / 52.0, 0.0, 1.0)))
+	if _in or _far:
+		var ham := tr("UI_PROMPT_TESPIT") if _in else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist)
+		if _yazi == "" or hud.prompt_text() != _yazi:
+			hud.set_prompt(ham)
+			_yazi = hud.prompt_text()
+	hud.tus.kamera = _in
+	hud.tus.vizor = _in or _far
 	queue_redraw()
-	if _in and not _busy and Input.is_action_just_pressed("interact"):
+	if _in and not _busy and hud.tus.deklansor():
 		_shoot()
+
+
+## E şu an deklanşörün mü: dövüşte, merdivende, yerdeyken, ekran kararmışken değil; ekranda başka bir işin "[E] …" istemi
+## duruyorsa da değil. Sokaktan geçen birinin (npc:) "E · Konuş" istemi kareyi engellemez.
+func _sira_bende() -> bool:
+	if player == null or not is_instance_valid(player) or player.combat or player.is_down or player.ladder != null or hud.is_faded():
+		return false
+	var p: String = hud.prompt_text()
+	if p == "" or p == _yazi or player.focus_id.begins_with("npc:"):
+		return true
+	return not hud.tus._e_var(hud._istem_ham)
+
+
+## Vizör kapandı: tuş bölüme döner, yalnız kendi yazdığımız istem silinir; bakılan şeyin istemi yeniden yazılsın
+func _birak() -> void:
+	if hud == null or not is_instance_valid(hud):
+		return
+	hud.tus.kamera = false
+	hud.tus.vizor = false
+	if _yazi != "" and hud.prompt_text() == _yazi:
+		hud.set_prompt("")
+		if _player_ok() and player.focus_id != "" and player.has_method("odak_yenile"):
+			player.call("odak_yenile")
+	_yazi = ""
 
 
 func _shoot() -> void:
 	if _busy or done:
 		return
 	_busy = true
+	hud.tus.kamera = false
+	hud.tus.vizor = false
 	hud.set_prompt("")
+	_yazi = ""
 	var real := not GameState.autotest and _player_ok()
 	shutter.emit()
 	if real:

@@ -298,7 +298,7 @@ func _process(delta: float) -> void:
 			if duel and duel.active:
 				_engage()
 				return
-	var held := player.frozen or player.pinned or _killcam()
+	var held := player.frozen or player.pinned or _killcam() or (hud != null and hud.is_faded())      # karanlıkta kurşun gelmez
 	if held and state == "wait":
 		_pose()
 		return

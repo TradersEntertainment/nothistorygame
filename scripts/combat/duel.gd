@@ -520,9 +520,13 @@ func _kick_cam(u: float) -> float:
 
 
 ## Bitirici darbe hazır mı: hedef sersemlemiş (savuşturma ya da tekmeyle) ya da yerde yatıyor, yakında ve önde
+## E başka bir işte (sura dayalı merdiveni itmek): bitirici o basışta gelmez, yazısı da çıkmaz (Melee yazar)
+var e_iste := false
+
+
 func _finish_ready() -> bool:
 	var e := target
-	if e == null or not e.alive() or pstate != P.IDLE or killcam or e.has_meta("no_finish") or e.has_meta("fin_cool"):
+	if e_iste or e == null or not e.alive() or pstate != P.IDLE or killcam or e.has_meta("no_finish") or e.has_meta("fin_cool"):
 		return false
 	var down := e.state == Duelist.St.DOWN and e._t > 0.45 and e._t < Duelist.DOWN_LIE
 	if e.state != Duelist.St.STAGGER and not down:

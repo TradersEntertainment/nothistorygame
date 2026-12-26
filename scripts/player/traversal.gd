@@ -133,7 +133,7 @@ func hands_empty() -> bool:
 ## Bu karede sol (-1) ya da sağ (1) tık. Elde eşya varsa da tırmanmaya gider (eşya cebe girer, eller duvara);
 ## bir kişiye ya da nesneye bakılıyorsa tık onundur.
 func _click() -> int:
-	if p.hand_style != "tolga" or p.focus_id != "":
+	if p.hand_style != "tolga" or p.focus_id != "" or p.combat:      # dövüşte tık kılıcın: duvara tırmanmaya kalkmasın
 		return 0
 	if Input.is_action_just_pressed("kick"):
 		if state == "" and EsyaFizik.tekme_var(p):
