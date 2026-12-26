@@ -70,6 +70,8 @@ func _kos() -> void:
 	if ne.is_empty() or "karsi" in ne:
 		await _karsi()
 		await _kamera()
+	if ne.is_empty() or "tufek" in ne:
+		await _tufekci()
 	if ne.is_empty() or "merdiven" in ne:
 		await _merdiven()
 	print("SAVUNMADENE %s hata=%d" % ["PASS" if _hata == 0 else "FAIL", _hata])
@@ -360,6 +362,45 @@ func _bosalt(k: Array) -> void:
 	(k[1] as Melee).queue_free()
 	(k[0] as Duel).queue_free()
 	await _bekle(0.4)
+
+
+## Siperdeki oyuncuya "TÜFEKÇİ!" uyarısı yok, can gitmez; tüfekçi yine arada sipere sıkar (takılmaz). Siper kalkınca nişan alır
+func _tufekci() -> void:
+	var M := Vector3(-40, 0.05, 30)
+	player.global_position = M
+	player.hp = 100.0
+	var duvar := _kutu(M + Vector3(0, 2, -2), Vector3(12, 4, 0.5))
+	await _bekle(0.5)
+	var g := Gunner.spawn(self, M + Vector3(0, 0, -14), player, hud, 0.5)
+	var nisan := 0.0
+	var t := 0.0
+	while t < 24.0:
+		player.global_position = M
+		if g.state == "aim":
+			nisan += get_process_delta_time()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_bak("siperdeyken tufekci uyarisi yok", nisan == 0.0, "nisan=%.2f sn" % nisan)
+	_bak("siperdeyken can gitmez", g.hits == 0 and player.hp > 99.0, "can=%.0f" % player.hp)
+	_bak("tufekci yine sikar, takilmaz", g.shots >= 1 and g.shots <= 3, "atis=%d" % g.shots)
+	duvar.queue_free()
+	g._t = 0.2
+	t = 0.0
+	while g.state != "aim" and t < 4.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_bak("siper kalkinca nisan alir", g.state == "aim", "t=%.1f" % t)
+	var h0 := g.hits
+	t = 0.0
+	while g.hits == h0 and t < 8.0:
+		player.global_position = M
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_bak("acikta duran vurulur", g.hits == h0 + 1, "can=%.0f" % player.hp)
+	g.stop()
+	g.queue_free()
+	player.hp = 100.0
+	await _bekle(0.5)
 
 
 ## sn boyunca bakışı yon'a kilitler (oyuncu oraya bakıyor)
