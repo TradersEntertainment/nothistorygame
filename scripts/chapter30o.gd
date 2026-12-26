@@ -768,7 +768,8 @@ func _wall_fight() -> void:
 	if not _duel_won:
 		if not fell:
 			await _surdan_at([])
-		await hud.soz_bitsin()
+		if GameState.autotest:      # oyuncu yatarken söz sürer, İmparator o sırada mazgala çıkar
+			await hud.soz_bitsin()
 		# Aşağıdan görülsün: İmparator mazgalların arasından bakar
 		emperor.position = Vector3(CLIMB_X + 0.35, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.3)
 	# İmparator sur yolunda, meşalelerin arasında: yürüyerek kareye girer (yerinde beliriyordu). Aşağıda yatan oyuncuya
@@ -811,9 +812,10 @@ func _wall_fight() -> void:
 	for g in guards:          # kaçış başlayana dek nöbetçiler bakar, dürtmez (_flee_loop yeniden açar)
 		g.active = false
 	hud.set_objective("")
-	if fell:
-		await hud.say_chain([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01"]])
-		_takviye()
+	if fell:      # yerde yatarken: İmparator seslenince yukarısı dolar, söz beklenmez
+		hud.say_chain([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01", _takviye]])
+		while _takviye_hal == 0:
+			await get_tree().process_frame
 		return
 	# Tolga gördüğünü kareyi çekince söyler, İmparator adamlarına seslenir; oyuncu serbesttir. Onun sözüyle kapılar açılır,
 	# "Sur yolu bir anda doldu" ilk muhafız çıkarken söylenir (herkes yerine dizildikten sonra söyleniyordu)
@@ -2189,21 +2191,39 @@ func _left_behind() -> void:
 	_takviye_hal = 3
 	_start_rout(false, [player.global_position])
 	await _boru()
+	# Boru çalınca o da kalkıp kaçmayı dener: istem hemen gelir, herkes yanından koşarken bacağı tutmaz (kalkma denemesi
+	# yirmi saniye söz dinledikten sonra geliyordu). "Hücum püskürtüldü" borunun ardından söylenir, bacağa cevap gibi durmaz
 	hud.bark("SPK_ZAGANOS", "D30O_Z_RETREAT", 4.5)
-	await get_tree().create_timer(4.0, false).timeout
-	await hud.say("SPK_NIHAT", "D30O_N_END")      # "hücum püskürtüldü" borunun ardından (Tolga'nın bacağına cevap gibi duruyordu)
-	await hud.say("SPK_TOLGA", "D30O_T_LEFT")
+	var bitti := [false]
+	_puskurtuldu(bitti)
 	hud.set_prompt(tr("UI_PROMPT30O_RISE"))
-	var t := 0.0
-	while t < 8.0:
+	var deneme := 0
+	var bos := 0.0
+	while not bitti[0] or (deneme == 0 and bos < 6.0):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
-		t += get_process_delta_time()
-		if Input.is_action_just_pressed("interact") or (GameState.autotest and t > 0.5):
-			break
+		if bitti[0]:
+			bos += get_process_delta_time()
+		if deneme < 3 and (Input.is_action_just_pressed("interact") or (GameState.autotest and deneme == 0)):
+			deneme += 1
+			hud.set_prompt("")
+			await _kalkmayi_dene()
+			if deneme < 3 and not bitti[0]:
+				hud.set_prompt(tr("UI_PROMPT30O_RISE"))
 	hud.set_prompt("")
-	# Doğrulmaya çalışır, bacak tutmaz, geri düşer
+	await hud.say("SPK_TOLGA", "D30O_T_LEG")
+	await hud.say("SPK_TOLGA", "D30O_T_LEFT")
+
+
+func _puskurtuldu(bitti: Array) -> void:
+	await get_tree().create_timer(4.0, false).timeout
+	await hud.soz_akisi([["SPK_NIHAT", "D30O_N_END"]], {"is": true})      # E kalkmanındır, sözü geçmez
+	bitti[0] = true
+
+
+## Doğrulmaya çalışır, bacak tutmaz, geri düşer
+func _kalkmayi_dene() -> void:
 	if not GameState.autotest:
 		var tw := create_tween()
 		tw.tween_property(player, "eye_height", 0.95, 0.5).set_ease(Tween.EASE_OUT)
@@ -2212,7 +2232,6 @@ func _left_behind() -> void:
 	Fx.edge(Color("ff2a1a"), 0.85, 1.0)
 	Audio.stinger("hurt", -4.0)
 	player.shake(0.4)
-	await hud.say("SPK_TOLGA", "D30O_T_LEG")
 
 
 ## Kaza rotası: surdan atılan, sonra yaralı taşıyan kâtip topallar. Gece ölüler toplanırken surdan bir Rum çıkışı
