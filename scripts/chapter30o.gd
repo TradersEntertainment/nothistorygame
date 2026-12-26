@@ -1300,6 +1300,17 @@ func _surdan_at(rakipler: Array) -> void:
 			g.path.clear()
 			g.target = player
 			g.state = Duelist.St.IDLE
+			# İç yana koşarken sırtı oyuncuya dönük kalıyordu: önce yüzünü döner, sonra tekmeler
+			t = 0.0
+			while is_instance_valid(g) and t < 0.32:
+				await get_tree().process_frame
+				if get_tree().paused:
+					continue
+				t += get_process_delta_time()
+				var o := player.global_position - g.global_position
+				g.global_rotation.y = lerp_angle(g.global_rotation.y, atan2(o.x, o.z), clampf(get_process_delta_time() * 14.0, 0.0, 1.0))
+				_cevre_ac(g)
+				_goz_cevir(g.global_position + Vector3(0, 1.4, 0), clampf(get_process_delta_time() * 10.0, 0.0, 1.0))
 			g.kick_player()
 			t = 0.0
 			while is_instance_valid(g) and t < LimbAnim.KICK_HIT:

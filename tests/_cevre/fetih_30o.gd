@@ -30,6 +30,62 @@ func _dene() -> void:
 		t += get_process_delta_time()
 	var pl = ch.player
 	print("D30 acilis %.0f evre=%s yer=%s" % [t, ch.phase, pl.global_position])
+	if OS.get_environment("D30") != "esir":      # D30=esir: yalnız yenilgi sonu (makine yavaşken süre yetmiyor)
+		await _zafer(ch, pl)
+	# Ateş sepetleri yerinde mi
+	for n in ch.find_children("AtesSepeti*", "Node3D", true, false):
+		print("D30 sepet %s" % n.global_position)
+	# Yenilgi sonu: el uzatan azap, sonra kâtibi kaldırıp götüren er
+	const KolunaGir := preload("res://scripts/npc/koluna_gir.gd")
+	pl.frozen = true
+	pl.free_look = true
+	pl.eye_height = 0.4
+	pl.global_position = Vector3(12.8, Blachernae.zemin_y(12.8, 11.3) + 0.05, 11.3)
+	ch._yat_yeri = pl.global_position
+	var az = Soldier.new(Color("6a4a3a"), "stand", "azap")
+	ch.add_child(az)
+	az.global_position = Vector3(11.65, Blachernae.zemin_y(11.65, 11.3), 11.3)
+	az.look_target = pl
+	for i in 60:
+		await get_tree().process_frame
+	pl.face(az.global_position + Vector3(0, 1.2, 0))
+	KolunaGir.el_uzat(az, pl, 1.4)
+	for k in 5:
+		await get_tree().create_timer(0.35, false).timeout
+		var el = az.rig.elbow_r
+		var av: Vector3 = el.to_global(el.get_meta("hand", Vector3(0, -0.27, 0)))
+		print("D30 el %d avuc=%s goz=%s uzak=%.2f ekranda=%s" % [k, av, pl.camera.global_position, av.distance_to(pl.camera.global_position), pl.camera.unproject_position(av)])
+	az.queue_free()
+	var grant = ch._captors(pl.global_position)
+	pl.face(grant.global_position + Vector3(0, 1.5, 0))
+	var kg = KolunaGir.kur(ch, pl, ch.hud, ch._kaldiran, {"istem": ch.tr("UI_PROMPT30O_OMUZ"), "hedef": ch.tr("UI_OBJ30O_ESIR"),
+		"yol": Vector3(-1.0, 0.0, -0.05), "onde": grant, "isikci": ch._mesaleci,
+		"zemin": func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)})
+	kg.gotur([["SPK_TOLGA", "D30O_T_CAPTIVE"], ["SPK_NIHAT", "D30O_N_CAPTIVE"]])
+	for i in 12:
+		await get_tree().process_frame
+	print("D30 kaldir istem='%s'" % ch.hud.prompt_text())
+	await _bas("interact")
+	Input.action_press("move_forward")
+	t = 0.0
+	var son := -9.0
+	while is_instance_valid(kg) and t < 40.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t - son > 1.5:
+			son = t
+			var o: Vector3 = pl.global_position
+			print("D30 yol %.1f oyuncu=%s goz=%.2f er=%s grant=%s isik=%s hedef='%s' soz=%s" % [t, o.snapped(Vector3.ONE * 0.01), pl.eye_height,
+				(ch._kaldiran.global_position - o).snapped(Vector3.ONE * 0.01), (grant.global_position - o).snapped(Vector3.ONE * 0.01),
+				(ch._mesaleci.global_position - o).snapped(Vector3.ONE * 0.01), ch.hud.get("_hedef_ham"), ch.hud.simdiki.get("anahtar", "")])
+		if t > 12.0:      # bırakınca er kendisi yürütür
+			Input.action_release("move_forward")
+	print("D30 goturme bitti %.1f sn yer=%s hedef='%s'" % [t, pl.global_position, ch.hud.get("_hedef_ham")])
+	get_tree().quit()
+
+
+func _zafer(ch, pl) -> void:
+	var t := 0.0
 	pl.global_position = ch.tower_ladder.top_exit() + Vector3(0, 0.1, 0)
 	for i in 30:
 		await get_tree().physics_frame
@@ -79,4 +135,3 @@ func _dene() -> void:
 		var sk = g.skel
 		for bn in ["L_Calf", "R_Calf", "L_Foot", "R_Foot"]:
 			print("D30   %s %s" % [bn, (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bn)).origin)])
-	get_tree().quit()
