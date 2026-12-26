@@ -1,12 +1,12 @@
 extends Node
 ## Kişinin uzattığı ön kola tüneyen hayvan ya da kuş (tavuk, doğan, papağan): kol öne uzanır, baş hayvana döner, hayvan çizilen
 ## kolun üstünde kare kare taşınır (küçük eşya gibi ele verilince kolun üstünde, havada duruyordu).
-## Kurulum: t = KolaTunek.kur(kisi, ayar) · await t.uzat() · hayvanı t.ustu() noktasına uçur · t.kondur(hayvan) · t.birak().
+## Kurulum: t = KolaTunek.kur(kisi, ayar) · await t.uzat() · hayvanı t.yeri(hayvan) noktasına uçur · t.kondur(hayvan) · t.birak().
 ## Ayarlar: VARSAYILAN.
 
 const VARSAYILAN := {
 	"yan": "l",                          # hangi kol: "l" / "r" (rig.arm_l / arm_r)
-	"kol": Vector3(-1.0, 0.0, 0.12),     # üst kolun açısı (radyan; z dışa doğru)
+	"kol": Vector3(-0.95, 0.0, 0.32),    # üst kolun açısı (radyan; z dışa doğru: hayvan kişinin yüzünü örtmesin)
 	"dirsek": -0.7,
 	"bas": Vector3(0.12, 0.4, 0.0),      # hayvana bakan baş (y tünediği yana)
 	"sure": 0.35,
@@ -20,6 +20,7 @@ var hayvan: Node3D
 var _kisi: Node3D
 var _g                                    # kişinin rig'i
 var _uzandi := false
+var _alt := 0.0                          # tüneyen hayvanın ayağı, köküne göre
 
 
 static func kur(kisi: Node3D, a := {}) -> Node:
@@ -53,6 +54,7 @@ func uzat() -> void:
 
 func kondur(h: Node3D) -> void:
 	hayvan = h
+	_alt = _taban(h)
 	if not get_tree().process_frame.is_connected(_tasi):
 		get_tree().process_frame.connect(_tasi)      # kare başı: kolun çizilen son hâli okunur
 	_tasi()
@@ -73,6 +75,25 @@ func birak() -> void:
 func _exit_tree() -> void:
 	if get_tree().process_frame.is_connected(_tasi):
 		get_tree().process_frame.disconnect(_tasi)
+
+
+## Hayvanın kökü nereye gelsin ki ayağı kola bassın (kök ile çizilen ayağın farkı: zemine uyum payı, gövde sekmesi)
+func yeri(h: Node3D) -> Vector3:
+	return ustu() - Vector3(0, _taban(h), 0)
+
+
+## Çizilen gövdenin en alçak noktası, köke göre (m)
+func _taban(h: Node3D) -> float:
+	var alt := INF
+	var ters := h.global_transform.affine_inverse()
+	for m: MeshInstance3D in h.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null or m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		var xf := ters * m.global_transform
+		var k := m.get_aabb()
+		for i in 8:
+			alt = minf(alt, (xf * k.get_endpoint(i)).y)
+	return alt if alt < INF else 0.0
 
 
 ## Uzanan ön kolun üstündeki nokta (dünya): modelin kol kemiği, yoksa bebeğin kolu
@@ -99,7 +120,7 @@ func ustu() -> Vector3:
 func _tasi() -> void:
 	if not is_instance_valid(hayvan) or not hayvan.is_inside_tree():
 		return
-	hayvan.global_position = ustu()
+	hayvan.global_position = ustu() - Vector3(0, _alt, 0)
 	hayvan.global_rotation = Vector3(0, lerp_angle(hayvan.global_rotation.y, _kisi.global_rotation.y - ayar["donuk"] * signf(_kol().position.x), 0.12), 0)
 
 

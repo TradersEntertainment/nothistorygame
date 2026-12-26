@@ -27,6 +27,7 @@ const YOL := preload("res://scripts/acikdunya/yol.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Towel := preload("res://scripts/chapter8y_towel.gd")
 const AskiGiysi := preload("res://scripts/level/aski_giysi.gd")
+const MizrakDik := preload("res://scripts/npc/mizrak_dik.gd")
 const NEXT_SCENE := {"9.1": "res://scenes/chapter10z.tscn", "9.2": "res://scenes/chapter10b.tscn", "9.3": "res://scenes/chapter10g.tscn", "9.4": "res://scenes/chapter10h.tscn", "9.5": "res://scenes/chapter10a.tscn", "9.7": "res://scenes/chapter10l.tscn", "9.6": "res://scenes/chapter10.tscn"}
 
 var day: CampDay
@@ -798,7 +799,7 @@ func _cube_back() -> void:
 	if GameState.given_to("cube") != "guards":
 		return
 	GameState.flags["cube_one_face"] = true                        # model bundan sonra bir yüzü tamam (EsyaModel.kup)
-	var mz := _mizrak_dik(huseyin)
+	var mz := MizrakDik.kur(huseyin, player)
 	huseyin.rig.hold_item(_item_model("cube"), false, false)       # küp Hüseyin'in elinde, "Al, kutun"
 	await _say("SPK_HUSEYIN", "D9_HU_CUBE_BACK")
 	await _say("SPK_HASAN", "D9_HA_CUBE_BACK")
@@ -808,7 +809,8 @@ func _cube_back() -> void:
 	else:
 		await _t("D9_T_CUBE_KEEP")
 		huseyin.rig.release_item()
-	_mizrak_al(huseyin, mz)
+	if mz:
+		mz.al()
 
 
 ## 4a'da çay molası verdiren termos ikizlerde kaldı (7'de "Bize termos vermedi" derken arkalarında parlıyordu): kapıda
@@ -816,7 +818,7 @@ func _cube_back() -> void:
 func _thermos_back() -> void:
 	if GameState.given_to("thermos") != "guards":
 		return
-	var mz := _mizrak_dik(hasan)
+	var mz := MizrakDik.kur(hasan, player)
 	hasan.rig.hold_item(_item_model("thermos"), false, false)          # "Al, sihirli testin"
 	await _say("SPK_HASAN", "D9_HA_THERMOS_BACK")
 	await _say("SPK_HUSEYIN", "D9_HU_THERMOS_BACK")
@@ -830,7 +832,8 @@ func _thermos_back() -> void:
 	else:
 		await _t("D9_T_THERMOS_KEEP")
 		hasan.rig.release_item()
-	_mizrak_al(hasan, mz)
+	if mz:
+		mz.al()
 
 
 func _hikmet() -> void:
@@ -1236,28 +1239,6 @@ func _ip_merdiven(k: Node3D, p: Vector3) -> void:
 ## Otağ kapısının yanında askıda duran kırmızı tören kaftanı: "Onur... şu kırmızı kaftan" (kapıda kırmızı kaftan yoktu)
 const KAFTAN_YER := Vector3(-2.35, 0, -1.4)
 var _kaftan: Node3D
-
-
-## Muhafızın mızrağı yanına dikilir: iki eliyle eşya verirken elinde kalmaz; döner: geri alınacak düğüm
-func _mizrak_dik(m: Soldier) -> Node3D:
-	var sp := m._elbow_r.get_node_or_null("Spear") as Node3D if m._elbow_r else null
-	if sp == null or _instant():
-		return null
-	sp.reparent(self, true)
-	var yan := m.global_position + m.global_transform.basis.x * (-0.62 if m == hasan else 0.62)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(sp, "global_position", Vector3(yan.x, m.global_position.y + 0.4, yan.z), 0.3).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sp, "global_rotation", Vector3(0, 0, deg_to_rad(-3.0)), 0.3)
-	return sp
-
-
-func _mizrak_al(m: Soldier, sp: Node3D) -> void:
-	if sp == null or not is_instance_valid(sp) or m._elbow_r == null:
-		return
-	sp.reparent(m._elbow_r, true)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(sp, "position", Vector3(0, -0.28, 0.06), 0.3).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sp, "rotation_degrees", Vector3(0, 0, -7), 0.3)
 
 
 ## Theodoros: bayrak sol elinde, sağ elinde eksik form (sözünü ettiği form ortada yoktu)

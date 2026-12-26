@@ -24,6 +24,7 @@ const Towel := preload("res://scripts/chapter8y_towel.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SIPER8 := preload("res://scripts/level/siper.gd")
 const Kapanis := preload("res://scripts/level/kapi_kapanis.gd")
+const MizrakDik := preload("res://scripts/npc/mizrak_dik.gd")
 const NO := 80
 const REGION := "gate8y"
 const GATE_X := 37.0
@@ -61,6 +62,9 @@ var _ova_y := -0.03
 const TRENCH_Z := 103.5
 const HASAN_AT := Vector3(-1.3, 0.0, 109.0)
 const HUSEYIN_AT := Vector3(1.3, 0.0, 109.0)
+const HIZ_HAVLU := 0.66      # sırık iki elde, havlu başın üstünde: ağır, temkinli adım (Player.speed_mult)
+const HIZ_OMUZ := 0.9        # sırık omuzda
+const HASAN_ONDE := 2.4      # pazara götüren Hasan'ın adımı (m/sn): peşindeki Tolga'nın biraz önünde
 const MARKET_AT := Vector3(-2.7, 0.0, 129.6)      # Hasan'ın durup pazarı gösterdiği yer (çadırların hizası)
 ## Ordugâh bölgesinin (CampDay) yerel z 0'ı bu bölümde: BYZ_SPAWN (yerel z 22) = END_AT
 const CAMP_Z0 := 162.0
@@ -1247,7 +1251,7 @@ func _hold_towel(pole: Node3D = null) -> void:
 	Props.strip_outlines(_pole)
 	player.stow_hands(true)
 	player.hold_both(Towel.LEFT_GRIP, Towel.RIGHT_GRIP, _pole)
-	player.speed_mult = 0.66         # sırık iki elde, havlu başın üstünde: ağır, temkinli adım
+	player.speed_mult = HIZ_HAVLU
 	_towel_up = true
 
 
@@ -1860,7 +1864,8 @@ func _process(delta: float) -> void:
 				_trench()
 		"lines":
 			# 0.99.126: Hasan pazara varmadan son sahne başlamaz (oyuncu donup beklemesin, serbest yürür)
-			if not _busy and pz > END_Z and not _hasan_walking:
+			# Hasan'ın sözü de biter: oyuncu donup dinlemez, pazarda gezinir
+			if not _busy and pz > END_Z and not _hasan_walking and not hud.chain_busy() and not hud.is_talking():
 				_finale()
 	_sozdeydi = _sozde()
 
@@ -1960,7 +1965,9 @@ func _don(nokta: Vector3, t := 0.5) -> void:
 func _open_gate() -> void:
 	var gy := Callable(self, "_gy")
 	guard.look_target = null
-	var spear := _plant_spear()        # iki eli işte: mızrağı yanına diker (elde kalırsa kapıdan/sürgüden geçiyordu)
+	var dik := guard.global_position + Vector3(0.6, 0.0, 0.1)
+	dik.y = _gy(dik.x, dik.z)
+	var spear := MizrakDik.kur(guard, player, {"yer": dik, "egim": -4.0, "gom": 0.0, "sure": _d(0.3)})        # iki eli işte: mızrağı yanına diker (elde kalırsa kapıdan/sürgüden geçiyordu)
 	await Stage.walk_on_ground(guard, GUARD_BAR, gy, 1.6, BAR_AT)
 	# İki elle sürgüyü yuvalarından kaldırır (eller sürgüde), sürgüyü taşıyarak kulenin dibine götürür, dikine yaslar
 	# Eller sürgünün kendi yerelinde (Stage.grip_hold her karede izler): kaldırırken ve taşırken sürgüde kalır
@@ -2016,28 +2023,9 @@ func _open_gate() -> void:
 	if not Stage.fast():
 		await Stage.settle(niko)
 	await _pull_leaves()
-	if spear != null and is_instance_valid(spear) and guard._elbow_r != null:      # mızrağını geri alır
-		spear.reparent(guard._elbow_r, true)      # yerdeki yerinden (dünya dönüşümü korunur) ele 0,3 sn'de gelir: tek karede ışınlanmaz
-		var stw := create_tween().set_parallel()
-		stw.tween_property(spear, "position", Vector3(0, -0.28, 0.06), _d(0.3)).set_trans(Tween.TRANS_SINE)
-		stw.tween_property(spear, "rotation_degrees", Vector3(0, 0, -7), _d(0.3))
+	if spear:
+		spear.al()
 	guard.look_target = player
-
-
-## Nöbetçinin elindeki mızrağı yanına, yere diker (Soldier.equip "spear" düğümü "Spear"). Mızrak yoksa null.
-func _plant_spear() -> Node3D:
-	if guard._elbow_r == null:
-		return null
-	var sp := guard._elbow_r.get_node_or_null("Spear") as Node3D
-	if sp == null:
-		return null
-	sp.reparent(self, true)
-	var at := guard.global_position + Vector3(0.6, 0.0, 0.1)
-	var ground := _gy(at.x, at.z)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(sp, "global_position", Vector3(at.x, ground + 0.4, at.z), _d(0.3)).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(sp, "global_rotation", Vector3(0.0, 0.0, deg_to_rad(-4.0)), _d(0.3))
-	return sp
 
 
 ## Sol kanadın menteşeden `r` metre ötesinde, kanat doğrultusundan `ang` derece "ilerisinde" (kanadın savrulduğu yönde) zemin noktası.
@@ -2412,8 +2400,11 @@ func _trench() -> void:
 	# Son sözler yola çıkarken: Hüseyin yerinden seslenir, Hasan kendi sözüyle öne düşer, hatların içinden (kazıcının,
 	# kazanın yanından) ordugâha yürür; hedef işareti onun üstünde. Havlu indi: sırık finale dek omuzda
 	_hasan_walking = true
-	hud.soz_akisi([["SPK_HUSEYIN", "D8Y_HUSEYIN_END"], ["SPK_HASAN", "D8Y_HASAN_END", _hasan_lead]])
-	player.speed_mult = 0.9
+	# Hasan hemen öne düşer, Tolga onun adımıyla yürür: iki söz 14,5 sn sürüyor, koşturan oyuncu "Pazar ileride"yi tezgâha
+	# çarpmışken duyuyordu. Söz başlayınca adım serbest (_pazar_sozu)
+	hud.soz_akisi([["SPK_HUSEYIN", "D8Y_HUSEYIN_END"], ["SPK_HASAN", "D8Y_HASAN_END"]])
+	_hasan_lead()
+	player.speed_mult = HIZ_HAVLU
 	phase = "lines"
 	hud.set_objective(tr("UI_OBJ8Y_LINES"), hasan, 2.0)
 	player.frozen = false
@@ -2467,8 +2458,8 @@ func _hasan_lead() -> void:
 		# Oyuncu öne geçtiyse dolaşmaz, doğruca yerine gelir
 		if q != MARKET_AT and player.global_position.z > hasan.global_position.z:
 			continue
-		# 0.99.126: oyuncunun yürüyüşüne yakın (3,2 m/sn); 1,35 m/sn ile yol ~24 sn sürüyor, oyuncu pazarda donup bekliyordu
-		await Stage.walk_on_ground(hasan, q, Callable(self, "_gy"), 2.8)
+		# HASAN_ONDE: Tolga bu arada havlulu adımıyla yürür (HIZ_HAVLU), Hasan hep birkaç adım önünde kalır
+		await Stage.walk_on_ground(hasan, q, Callable(self, "_gy"), HASAN_ONDE)
 	Stage.face(hasan, MARKET_AT + Vector3(0, 0, -6.0))
 	hasan.look_target = player
 	_hasan_vardi = true
@@ -2489,6 +2480,7 @@ func _pazar_sozu() -> void:
 	await hud.soz_bitsin()
 	hud.set_objective(tr("UI_OBJ8Y_MARKET"), _yer(END_AT.x, END_AT.z + 1.0))
 	hud.soz_akisi([["SPK_HASAN", "D8Y_HASAN_MARKET", _pazari_goster]])
+	player.speed_mult = HIZ_OMUZ
 	_hasan_walking = false
 
 

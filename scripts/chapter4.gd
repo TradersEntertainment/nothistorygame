@@ -1588,7 +1588,7 @@ func _tavuk_ortaya() -> void:
 	await _tunek.uzat()
 	if not is_instance_valid(c):
 		return
-	await _tavuk_ucar(c, _tunek.ustu(), 0.5)
+	await _tavuk_ucar(c, _tunek.yeri(c), 0.5)
 	if not is_instance_valid(c):
 		return
 	_sinerji_ah = c._ah
