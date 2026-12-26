@@ -32,6 +32,7 @@ const HIZ := 3.6
 const ISKOTA := Vector3(0.1, 3.65, 1.96)      # ön yelkenin alt köşesi (geminin yereli): halat buraya bağlı
 const BABA := Vector3(-1.64, 1.6, 0.55)       # tutulmadan önce halatın bağlı olduğu armadora çeliği (halat küpeştenin 30 cm berisinde, havada bitiyordu)
 const DECK_Y := 1.0
+const HALAT_EL := Vector3(-0.19, -0.3, -0.5)      # yelken halatını tutan yumruk (kameranın yereli): kadrajın altında kalıyordu
 const YANAS := 11.0            # devriyenin merkezi bu kadar yaklaşınca borda bordaya: yetişti
 const RIHTIM_X := 1.6          # x 1'deki babanın önü
 
@@ -1541,16 +1542,12 @@ func _take_sheet() -> void:
 	_sheet_rope = Node3D.new()
 	_sheet_rope.set_meta("transient", true)
 	player.camera.add_child(_sheet_rope)
-	# Eldeki kısa parça; gerisi _ip: elden ön yelkenin alt köşesine (kameraya yapışık 1,8 m'lik düz çubuktu)
-	Props.cyl(_sheet_rope, 0.016, 0.5, Vector3(0, -0.02, 0), Color("c8b48a"), Vector3.ZERO, 6)
-	Props.strip_outlines(_sheet_rope)
-	_sheet_rope.position = Vector3(-0.2, -0.42, -0.5)
-	_sheet_rope.rotation_degrees = Vector3(-38, 0, 15)
-	player.free_hold = Vector3(-0.2, -0.42, -0.5)
+	# Yumruğun içindeki kısa parça; gerisi _ip (çelikten gelen) ile _kuyruk (güverteye sarkan). 2 m'lik el modeli burada
+	# kullanılmaz: yumruktan havaya uzanıyor ya da kameranın içinden geçiyordu
+	Stage.rope(_sheet_rope, Vector3(0, -0.07, 0), Vector3(0, 0.07, 0), 0.0, 0.016)
+	_sheet_rope.position = HALAT_EL
+	player.sol_tut(HALAT_EL, Vector3.UP)
 	_kuyruk = Stage.rope(ship, BABA, BABA + Vector3(0, 0.1, 0), 0.0, 0.016)
-	# G38: bükümlü kendir, yumruğun içinden geçer; yumruktan iki yana 4 cm taşar, gerisi _ip ile _kuyruk (uzun parça kameraya giriyordu)
-	if EsyaModel.k38_el(_sheet_rope, "halat_duz", Transform3D(Basis.from_scale(Vector3(1, 0.34, 1)), Vector3.ZERO)) != null:
-		player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
 	Audio.sfx("ip_sur", -2.0, 0.96)
 	sheet_meter = BalanceMeter.new()
 	sheet_meter.label_text = tr("UI_CH19_SAIL")
@@ -1599,11 +1596,8 @@ func _sheet_step(dt: float) -> void:
 	var err := _trim - _wind
 	sheet_meter.value = clampf(err, -1.0, 1.0)
 	if is_instance_valid(_sheet_rope):
-		_sheet_rope.position = Vector3(-0.2 - _trim * 0.05, -0.42 - _trim * 0.05, -0.5 + _trim * 0.08)     # çekince el geri gelir, salınca gider
-		if _sheet_rope.has_node("GModel"):
-			player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
-		else:
-			player.free_hold = _sheet_rope.position
+		_sheet_rope.position = HALAT_EL + Vector3(-0.05, -0.05, 0.08) * _trim     # çekince el geri gelir, salınca gider
+		player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
 	# Boşa düşen yelken gözle görülür çırpınır
 	if is_instance_valid(_yelken):
 		var cr := smoothstep(0.35, 0.8, absf(err)) + (0.8 if _slow_t > 0.0 else 0.0)
