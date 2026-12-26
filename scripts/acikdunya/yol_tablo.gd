@@ -11,6 +11,8 @@ extends RefCounted
 ##   "kip" "yaya" · "icerik" ["yan_is", "karsilasma"] · "yazi_m", "yazi_n" hedef yazısının anahtarı ("A|B": A tabloya girene
 ##   dek B), "yazi_bas" (kart "cikis"ken: bölüm kendi hedefini açana dek duran yazı) · "yer_kurali" {} aranan Tolga'nın yolunda (yer_kurali.gd ops) · "ek" {} ortulu_gecis'e
 ##   "hazirla" [["_islev", değer…]] N'nin kart sonrası çağırdığı kurucular: yoldaki oyuncu görevin yerini hazır görür
+##   "kapi" ["kopru"] N'nin kendi kurduğu, yol ağında kapalı duran geçit: altın iz oradan geçsin
+##   "engel" [[orta, boy]…] görevin başında duran büyük eşya (sedye) yoldayken katıdır: oyuncu içinden geçip içinde durmaz
 const DOSYALAR := ["yol_satir_p3.gd", "yol_satir_p5.gd", "yol_satir_p6.gd", "yol_satir_p7.gd", "yol_satir_p8.gd"]
 
 static var _hepsi: Array = []
@@ -29,6 +31,16 @@ static func satirlar() -> Array:
 			if t is Array:
 				_hepsi.append_array((t as Array).duplicate(true))      # const dizi salt okunurdur; yol yerleri zemine oturtur
 	return _hepsi
+
+
+## Belgeden (Kum Havuzu) ya da başka oyundan satır ekler; aynı kimlik varsa yerine geçer. Alanlar yukarıdaki gibidir
+static func ekle(s: Dictionary) -> void:
+	var l := satirlar()
+	for i in l.size():
+		if String(l[i].get("id", "")) == String(s.get("id", "")):
+			l[i] = s.duplicate(true)
+			return
+	l.append(s.duplicate(true))
 
 
 ## Denemeler kendi satırını verir (dosyadakilerin yerine); [] tabloyu boşaltır
