@@ -929,8 +929,8 @@ func _dolgu_yuksel() -> void:
 	_dolgu_adim = adim
 	d.call("doluluk", adim / 12.0)
 	load("res://scripts/level/savas_alani.gd").hendek(d)
-	for k in 3:
-		Vfx.dust(self, Vector3(randf_range(-4.0, 4.0), sur.ova_y() - 0.6, sur.hendek_z(adim / 12.0) + randf_range(-1.0, 0.6)), 1.4)
+	for k in 2:
+		Vfx.dust(self, Vector3(-2.5 + 5.0 * k, sur.ova_y() - 0.8, sur.hendek_z(adim / 12.0) + randf_range(-0.6, 0.6)), 0.9)
 	Audio.sfx("rubble", -12.0, 0.8)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -1820,7 +1820,7 @@ func _aksam_goku() -> void:
 	tw.tween_property(sm, "sky_horizon_color", n["hor"], AKSAM_SN).from(Color("d98c5c"))
 	tw.tween_property(sm, "ground_horizon_color", n["gh"], AKSAM_SN).from(Color("7c5a4c"))
 	tw.tween_property(e, "ambient_light_color", n["amb"], AKSAM_SN).from(Color("b09a9c"))
-	tw.tween_property(e, "ambient_light_energy", n["amb_e"], AKSAM_SN).from(maxf(float(n["amb_e"]), 0.62))
+	tw.tween_property(e, "ambient_light_energy", n["amb_e"], AKSAM_SN).from(lerpf(float(n["amb_e"]), 0.6, 0.5))
 	tw.tween_property(e, "fog_light_color", n["fog"], AKSAM_SN).from(Color("9a7a6c"))
 	tw.tween_property(e, "fog_density", n["fog_d"], AKSAM_SN).from(0.0032)
 	# Güneş ufkun altında: önce son sıcak ışık söner, sonra ay kendi yerine doğru ufuktan yükselir (disk ışığın yönündedir)
@@ -1828,6 +1828,17 @@ func _aksam_goku() -> void:
 	walls.moon.rotation_degrees = Vector3(3.0, 12.0, 0.0)
 	walls.moon.light_color = Color("ffb27a")
 	walls.moon.light_energy = 0.0
+	# Batan güneşin ufuktaki son ışığı: yüzler dümdüz aydınlanmasın (gölgesiz, yarı yolda söner)
+	var son := DirectionalLight3D.new()
+	son.rotation_degrees = Vector3(-9.0, 12.0, 0.0)
+	son.light_color = Color("ff9e62")
+	son.light_energy = 0.5
+	son.shadow_enabled = false
+	son.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(son)
+	var sn := son.create_tween()
+	sn.tween_property(son, "light_energy", 0.0, AKSAM_SN * 0.45)
+	sn.tween_callback(son.queue_free)
 	var dog := create_tween()
 	dog.tween_interval(AKSAM_SN * 0.35)
 	dog.tween_callback(func():
@@ -1919,7 +1930,7 @@ func _ordugah_isigi(sira: int) -> void:
 		var x := lerpf(-genis, genis, (i + rn.randf_range(0.15, 0.85)) / n) + 8.0
 		var z := z0 + rn.randf_range(-5.0, 5.0) * (1.0 + sira * 0.35)
 		var y: float = SiegeField.surf(x, z)
-		var boy := rn.randf_range(0.8, 1.15) * (0.7 if sira <= 2 else 1.0 + sira * 0.12)
+		var boy := rn.randf_range(0.8, 1.15) * (0.8 if sira <= 2 else 1.1 + sira * 0.28)
 		var yer := Vector3(x, y + (1.75 if sira <= 2 else 0.05), z)
 		alev.append(Transform3D(Basis.from_scale(Vector3(boy * 0.6, boy, boy * 0.6)), yer))
 		hale.append(Transform3D(Basis.from_scale(Vector3.ONE * boy * 3.4), yer + Vector3(0, boy * 0.45, 0)))
@@ -2234,9 +2245,9 @@ func _silence() -> void:
 				iyi = puan
 				at = c
 				dur = b
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 3.0, 0), at + Vector3(0, -6.0, 0)))
-	if not hit.is_empty():
-		at.y = (hit["position"] as Vector3).y
+	# Ordugâh düzdür: zemin aşağı ışınla aranınca sepet siperin tepesi bulunuyor, yeniçeri havada yürüyordu
+	at.y = O.y
+	dur.y = O.y
 	var crier := Person.new(PortraitLooks.look("SPK_JANISSARY")["p"])
 	crier.set_meta("spk", "SPK_JANISSARY")
 	crier.position = at
@@ -2315,6 +2326,7 @@ func _silence() -> void:
 	await hud.say("SPK_HASAN", "D32O_H_04")
 	await hud.say("SPK_TOLGA", "D32O_T_END")
 	hasan.set_activity("")      # "Bölüğüm çağırıyor": kalkar, sözü bitince ordugâha yürür
+	Stage.oyuncu_don(player, hasan.global_position + Vector3(0, 1.45, 0), 1.1)
 	await hud.say("SPK_HASAN", "D32O_H_GO")
 	hasan.look_target = null
 	var hy := hasan.global_position + Vector3(-3.0, 0, 13.0)

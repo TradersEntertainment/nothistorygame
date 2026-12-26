@@ -1209,14 +1209,12 @@ func _dawn() -> void:
 	hud.set_prompt("")
 	for p in carpenters:
 		p.set_activity("")
-	if not GameState.autotest:      # "Bitti. Bak": Hasan kulenin yan önüne gelir, kule onun ardında görünür (çadırlara bakarak dinleniyordu)
-		Stage.approach(hasan, TOWER + Vector3(4.7, 0, -1.4), 0.0, 3.0)
-		await Stage.walk_player(player, TOWER + Vector3(7.4, 0, -2.4), 0.0, TOWER + Vector3(3.2, 3.4, -0.8), 5.0)
-		await Stage.oyuncu_don(player, TOWER + Vector3(3.2, 3.4, -0.8), 0.6)
-		Stage.face(hasan, player.global_position)
-		hasan.emote("point")
-	else:
-		await _to_hasan()
+	# "Bitti. Bak": Hasan kulenin yan önüne gelir, kule onun ardında görünür (çadırlara bakarak dinleniyordu)
+	Stage.approach(hasan, TOWER + Vector3(4.7, 0, -1.4), 0.0, 3.0)
+	await Stage.walk_player(player, TOWER + Vector3(7.8, 0, -2.6), 0.0, TOWER + Vector3(3.2, 3.4, -0.8), 5.0)
+	await Stage.oyuncu_don(player, TOWER + Vector3(3.2, 3.0, -0.8), 0.6, 1.5)
+	Stage.face(hasan, player.global_position)
+	hasan.emote("point")
 	await hud.say("SPK_HASAN", "D22O_H_DONE")
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH22O_DAWN"), 26, Color("f2e6c9")]], 1.8)
@@ -1407,7 +1405,7 @@ func _fire_night() -> void:
 	else:      # kulenin yan önü: gedikten dolgu boyunca gelen fıçılar da, kulenin dibi de görünür
 		player.global_position = TOWER + FICI_BAKIS
 		player.face(Vector3(TOWER.x + 1.0, sur.ova_y() + 1.0, TOWER.z - 11.5))
-		hasan.global_position = TOWER + Vector3(8.4, 0, -3.0)
+		hasan.global_position = TOWER + Vector3(10.0, 0, -1.9)      # oyuncunun sağında: gediği ve dolguyu kapatmaz
 		Stage.face(hasan, Vector3(0, 0, sur.dis_sur_z1()))
 	sur_er.pay_ver(0.0)          # fıçıları atanlar surda görünür; oyuncuya atmazlar (yangının süresi zaten sayılıyor)
 	sur_er.basla()

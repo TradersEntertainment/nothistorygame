@@ -22,9 +22,12 @@ func kos(p_ch: Node, p_pl: Player) -> void:
 		ch._throw_in("bundle", -3.0 + i * 1.2)
 		await get_tree().create_timer(1.6).timeout
 		if i in [2, 5]:
+			await get_tree().create_timer(5.0).timeout
 			await _al("hendek %d/6 adim=%d" % [i + 1, ch._dolgu_adim])
 	# 2. akşam
+	ch.sozler._biten = 999
 	ch.hud.zincir_birak()
+	pl.frozen = true
 	_akis()
 	var t := 0.0
 	var son := -9.0
@@ -65,7 +68,7 @@ func kos(p_ch: Node, p_pl: Player) -> void:
 					Input.action_release("move_forward")
 		if ch.hud.has_method("_input") and ch.hasan_choice == "" and ch.phase == "hasan" and pl.frozen and fmod(t, 3.0) < dt:
 			ch.hud._choice_made.emit(0)
-		if t - son > 3.0:
+		if t - son > (1.0 if t < 11.0 else 3.0):
 			son = t
 			await _al("t=%.1f faz=%s donuk=%s" % [t, ch.phase, pl.frozen])
 	var s := 5
