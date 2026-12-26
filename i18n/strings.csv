@@ -10941,3 +10941,4 @@ UI_OBJ44_IPVER,İpi Yakovos'a ver: yenisini buna göre örsün,Give the rope to 
 UI_PROMPT44_IPVER,E: ipi ver,E: hand over the rope
 UI_OBJ41O_SEHPA,Tahta kılıcı aldığın sehpaya bırak,Put the wooden sword back on the rack
 UI_PROMPT41O_SEHPA,E: tahta kılıcı bırak,E: put the wooden sword back
+UI_OBJ33O_BEKLE,Bekle: öndeki işçi merdivende,Wait: the workman ahead is on the ladder
