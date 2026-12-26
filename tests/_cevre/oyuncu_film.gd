@@ -2,6 +2,8 @@ extends Node
 ## Oyuncu filmi (arac/oyuncu_film.sh): kurcalayan bot --uslu --hiz=1 ile gerçek tuşlarla oynarken ekranı her `ara` saniyede
 ## ve her hedef değişiminde kaydeder; film.txt'ye zaman çizelgesi yazar: HEDEF, ISTEM, UYARI, REPLIK, TUS, SECIM, CAN, KARARMA,
 ## DONUK (oyuncunun elinden alınan süre), YIKILDI/KALKTI, ISINLANMA, EVRE, ANLAMADI, BULGU, SON.
+## Ses kulakla değil günlükten denetlenir: SES (efektin adı, dB, uzaklık), ADIM (ayağın altındaki zemin değişti), SESSIZ (hiçbir şey
+## duyulmayan süre), PATLADI (ses tavana vurdu), SES_YOK (dosyası yok); KARE satırındaki ses=, o aradaki en yüksek düzeydir (dB).
 ## Hızlı anlarda SIK saniyede bir çeker: oyuncu merdivendeyken ve her dövüşün ilk SIK_DOVUS saniyesinde.
 
 const TUS_AD := {KEY_E: "E", KEY_SPACE: "Boşluk", KEY_C: "C", KEY_F: "F", KEY_R: "R", KEY_G: "G", -1: "sol tık", -2: "sağ tık",
@@ -11,6 +13,17 @@ const SIK := 1.0
 const SIK_DOVUS := 5.0
 const DOVUS_ARA := 6.0        # bu kadar dövüşsüz geçince sonraki dövüş yenisi sayılır (sn)
 
+const SESSIZ_DB := -48.0      # bunun altı duyulmaz sayılır
+const SESSIZ_SN := 4.0
+const TAVAN_DB := -0.3
+const KENDI_ADIM := 2.2       # kameradan bu kadar yakındaki adım oyuncunundur (m)
+
+var _cal := {}                # çalar -> son konumu (yeni çalış geri sarmasından anlaşılır)
+var _adim := ""
+var _tepe := -80.0
+var _ses_t := 0.0
+var _tavan_t := -99.0
+var _yok := 0
 var _dov_bas := -99.0
 var _dov_son := -99.0
 var b
@@ -55,6 +68,14 @@ func _ready() -> void:
 			if d.begins_with("0") and d.ends_with(".jpg"):
 				DirAccess.remove_absolute(kl.path_join(d))
 	f = FileAccess.open(kl.path_join("film.txt"), FileAccess.WRITE)
+	if Audio.has_signal("efekt_caldi"):
+		Audio.connect("efekt_caldi", _efekt)
+	else:
+		for p in Audio._sfx:
+			_cal[p] = -1.0
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n is AudioStreamPlayer3D:
+			_cal[n] = -1.0)
 
 
 func yaz(tur: String, metin: String) -> void:
@@ -96,6 +117,7 @@ func _process(_d: float) -> void:
 	if _tus != -999 and b.t - _tus_t > 2.5:
 		_tus_dok()
 	_kare_say += 1
+	_sesler()
 	var yeni: String = h._hedef_ham if h._objective_box.visible else ""
 	if yeni != hedef:
 		if b.sade(yeni) != b.sade(hedef):
@@ -163,6 +185,51 @@ func _process(_d: float) -> void:
 		_cek()
 
 
+func _sesler() -> void:
+	for c in _cal.keys():
+		if not is_instance_valid(c):
+			_cal.erase(c)
+			continue
+		var y: float = c.get_playback_position() if c.playing else -1.0
+		if y >= 0.0 and (_cal[c] < 0.0 or y < _cal[c] - 0.02) and c.stream != null:
+			_efekt("", _ses_adi(c.stream), c.global_position if c is AudioStreamPlayer3D else null, c.volume_db)
+		_cal[c] = y
+	var say: Variant = Audio.get("sayac")
+	if say is Dictionary and int(say.get("yok", 0)) > _yok:
+		_yok = int(say["yok"])
+		yaz("SES_YOK", "dosyası olmayan efekt istendi (toplam %d)" % _yok)
+	var db := AudioServer.get_bus_peak_volume_left_db(0, 0)
+	_tepe = maxf(_tepe, db)
+	if db > TAVAN_DB and b.t - _tavan_t > 2.0:
+		_tavan_t = b.t
+		yaz("PATLADI", "ses tavana vurdu (%.1f dB)" % db)
+	if db > SESSIZ_DB or get_tree().paused:
+		if b.t - _ses_t > SESSIZ_SN:
+			yaz("SESSIZ", "%.0f sn hiçbir ses duyulmadı" % (b.t - _ses_t))
+		_ses_t = b.t
+
+
+## Oyun sesleri kopyalayarak çalar (yolu boş kalır): ad, ses önbelleğinden bulunur
+func _ses_adi(a: AudioStream) -> String:
+	var y: String = a.resource_path
+	if y == "":
+		var k: Variant = Audio._cache.find_key(a)
+		y = str(k).get_slice("#", 0) if k != null else ""
+	return y.get_file().get_basename().rstrip("0123456789").trim_suffix("_")
+
+
+func _efekt(istenen: String, dosya: String, nokta: Variant, db: float) -> void:
+	var kam := get_viewport().get_camera_3d()
+	var uz := kam.global_position.distance_to(nokta) if nokta is Vector3 and kam != null else 0.0
+	if dosya.begins_with("footstep_"):
+		var z := dosya.trim_prefix("footstep_")
+		if z != _adim and z != "slipper" and uz < KENDI_ADIM:
+			_adim = z
+			yaz("ADIM", "%s (%.0f dB)" % [z, db])
+	elif dosya != "":
+		yaz("SES", "%s%s %.0f dB%s" % [dosya, " (istenen %s)" % istenen if istenen != "" and istenen != dosya else "", db, " %.0f m" % uz if nokta is Vector3 else ""])
+
+
 func _hizli_an(p: Player) -> bool:
 	if p.combat or not get_tree().get_nodes_in_group("active_duel").is_empty():
 		if b.t - _dov_son > DOVUS_ARA:
@@ -184,7 +251,8 @@ func _cek() -> void:
 	var im := get_viewport().get_texture().get_image()
 	im.resize(960, 540, Image.INTERPOLATE_BILINEAR)
 	im.save_jpg(kl.path_join("%04d_%04ds.jpg" % [no, int(z)]), 0.86)
-	yaz("KARE", "%04d yer=(%.0f, %.1f, %.0f) yol=%.0f kare/sn=%.0f" % [no, yer.x, yer.y, yer.z, yol, hizi])
+	yaz("KARE", "%04d yer=(%.0f, %.1f, %.0f) yol=%.0f kare/sn=%.0f ses=%.0f" % [no, yer.x, yer.y, yer.z, yol, hizi, _tepe])
+	_tepe = -80.0
 
 
 func son_yaz(neden: String) -> void:
