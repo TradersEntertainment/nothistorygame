@@ -25,6 +25,11 @@ func aga_git(ch) -> void:
 func k(oo, ch, p) -> void:
 	o = oo
 	pl = p
+	if OS.get_environment("ORD3P") == "2":      # ilk parçanın kareleri görüldüyse: kapı, Fatih, elçi, tepsi
+		o.n = 100
+		await tepsi(ch)
+		await gecis()
+		return
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "free", 40.0)
 	await o.bekle(1.0)

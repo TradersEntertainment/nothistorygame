@@ -68,6 +68,7 @@ func yeni(bolum: String, sonuc := {}, bayrak := {}, canta: Array = []) -> void:
 	get_tree().paused = false
 	for k in 5:
 		await get_tree().process_frame
+	GameState._snapshots.clear()      # yoksa aynı bölümün ikinci açılışı ilk açılışın sonuçlarına döner
 	GameState.flags.clear()
 	GameState.chapter_outcomes.clear()
 	GameState.flags["fez"] = true

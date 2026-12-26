@@ -273,7 +273,7 @@ func _build_archive() -> void:
 		var d := Props.box(a, Vector3(0.55, 0.06, 0.4), TABLE + Vector3(-0.5, 0.94 + i * 0.07, -0.1), SHELF_COLORS[DOCS[i]].lightened(0.25))
 		_pile.append(d)
 	Props.interactable(a, "table", Vector3(3.2, 1.2, 1.8), TABLE + Vector3(0, 0.8, 0))
-	Props.interactable(a, "form", Vector3(0.7, 1.9, 1.5), FORM_AT + Vector3(0.25, -0.25, 0))
+	Props.interactable(a, "form", Vector3(1.5, 1.9, 1.5), FORM_AT + Vector3(0.65, -0.25, 0))      # iki kişinin ardından da bakılabilsin (3 m öteden istem çıkmıyordu)
 	# Form Z-1: çerçeveli, duvarda (Büro'nun odasındakinin aslı). Önce onaysız: mührü ve işareti yok, imza çizgisi boş
 	Props.box(a, Vector3(0.08, 1.5, 1.1), FORM_AT, Color("c8a040"))
 	_form_resmi = _belge(0.9, false)
@@ -476,10 +476,15 @@ func _kucak_kur() -> void:
 		var i := _el[_el.size() - 1 - k]
 		var d := Node3D.new()
 		var ton: Color = DERI.lightened(0.12) if i in KONULU else SHELF_COLORS[String(DOCS[i])].lightened(0.25)
-		Props.box(d, Vector3(0.05, 0.22, 0.3), Vector3.ZERO, ton)
-		EsyaModel.k38_el(d, "dosya", Transform3D.IDENTITY, {"ton": ton})
+		var kap := Props.box(d, Vector3(0.05, 0.22, 0.3), Vector3.ZERO, ton)
+		if i in KONULU or not BizansIc.var_mi("arsiv_dosya_" + String(DOCS[i])):
+			EsyaModel.k38_el(d, "dosya", Transform3D.IDENTITY, {"ton": ton})
+		else:      # rafta ve yerde duran ciltle aynı ağ: sırımı, etiketi elde de görünür (elde düz renk levhaydı)
+			BizansIc.dosya(kap, String(DOCS[i]), false)
+			kap.basis = Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0)).scaled(Vector3.ONE * 0.58)
+			kap.position = -(kap.basis * kap.mesh.get_aabb().get_center())
 		if i in KONULU:
-			_etiket(d, Vector3(-0.029, 0.03, 0), Vector3(0, -90, 0), i, 0.2)
+			_etiket(d, Vector3(-0.029, 0.062, -0.034), Vector3(0, -90, 0), i, 0.17)      # sağ alt köşeyi el örter
 		_held_doc.add_child(d)
 		d.position = Vector3(0.058 * k, 0.035 * k, -0.02 * k)
 		d.rotation.z = -0.05 * k
@@ -560,7 +565,7 @@ func _place(shelf: String) -> void:
 	doc.global_position = bas
 	var tw := create_tween()
 	tw.tween_property(doc, "position", spot, _d(0.35)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-	Vfx.dust(archive, spot + Vector3(0, 0.05, 0.2), 0.35)
+	_toz(spot + Vector3(0, 0.05, 0.2), 0.35)
 	Audio.sfx("stamp", -10.0)
 	_placed += 1
 	_rafta.append({"d": doc, "renk": shelf, "dosya": i})
@@ -727,6 +732,11 @@ static func _svg(s: String, olcek: float) -> Texture2D:
 	return ImageTexture.create_from_image(im)
 
 
+## Arşivin tozu boz: mum ışığında turuncu duman gibi okunuyordu
+func _toz(p: Vector3, boy: float) -> void:
+	Vfx.dust_puff(archive, p, boy, Color(0.6, 0.57, 0.53, 0.42))
+
+
 ## Yığının ipi çözülür: düğüm açılır, ip masanın kenarına kayar
 func _ip_coz() -> void:
 	if _ip_cozuldu:
@@ -764,9 +774,15 @@ func _renk_ac() -> void:
 		tw.tween_property(o, "position:y", 0.3, _d(0.75)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(o, "position:z", o.position.z + 0.35, _d(0.75))
 		tw.parallel().tween_property(o, "rotation:x", -1.25, _d(0.75))
-		tw.tween_property(o, "position:y", 0.03, _d(0.15))
-		tw.parallel().tween_property(o, "rotation:x", -1.54, _d(0.15))
-		Vfx.dust(archive, (SHELVES[id] as Vector3) + Vector3(0, 3.3, 0.6), 0.5)
+		# Yerde büzülür: kıvrımları kabarır, en alçak yeri döşemeye değer (dümdüz serilip döşemeye gömülüyor, kenarı yırtık görünüyordu)
+		var son := Vector3(0.7, 0.8, 2.4)
+		var alt := INF
+		for m: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
+			alt = minf(alt, (o.global_transform.affine_inverse() * m.global_transform * m.get_aabb()).position.z)
+		tw.tween_property(o, "position:y", 0.008 - alt * son.z if alt < INF else 0.09, _d(0.18))
+		tw.parallel().tween_property(o, "rotation:x", -PI * 0.5, _d(0.18))
+		tw.parallel().tween_property(o, "scale", son, _d(0.22))
+		_toz((SHELVES[id] as Vector3) + Vector3(0, 3.3, 0.6), 0.5)
 		await _wait(0.95)
 
 
@@ -956,7 +972,7 @@ func _tavuk_devir() -> void:
 		if is_instance_valid(_tavuk):
 			_tavuk.position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.7, 0)
 			_tavuk.rotation.y = lerp_angle(0.4, atan2(son.x - bas.x, son.z - bas.z), u), 0.0, 1.0, _d(1.3))
-	Vfx.dust(archive, bas + Vector3(0, 0.1, 0.3), 0.7)
+	_toz(bas + Vector3(0, 0.1, 0.3), 0.7)
 	# Önce mavi raftaki (tavuğun ayağının altındaki), sonra yanından geçtiği yeşil raftaki dosya düşer
 	for k in 2:
 		var renk: String = ["blue", "green"][k]
@@ -975,7 +991,7 @@ func _tavuk_devir() -> void:
 			dt.tween_property(d, "position", yer, _d(0.4)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			dt.parallel().tween_property(d, "rotation", Vector3(0, 0.5 + k * 0.9, 0), _d(0.4))
 			dt.tween_callback(Audio.sfx.bind("land_thud", -12.0, 1.5))
-			dt.tween_callback(func(): Vfx.dust(archive, yer, 0.4))
+			dt.tween_callback(func(): _toz(yer, 0.4))
 			_yerde.append({"d": d, "renk": renk, "no": _yer_no, "yer": yer, "dosya": no, "tavuk": true})
 			_yer_no += 1
 			break
@@ -1022,7 +1038,7 @@ func _yanlis_raf(shelf: String, bas: Vector3) -> void:
 	tw.parallel().tween_property(d, "rotation", Vector3(0, 0.3 + x, 0), _d(0.42))
 	tw.tween_callback(Audio.sfx.bind("land_thud", -10.0, 1.5))
 	tw.tween_callback(func() -> void:
-		Vfx.dust(archive, yer, 0.35)
+		_toz(yer, 0.35)
 		e["alan"] = Props.interactable(archive, "yerde_%d" % int(e["no"]), Vector3(1.0, 0.9, 1.0), yer + Vector3(0, 0.4, 0)))
 	_update_objective()
 
@@ -1406,7 +1422,7 @@ func _as() -> void:
 	await tw.finished
 	f.queue_free()
 	Audio.sfx("stamp", -6.0)
-	Vfx.dust(archive, FORM_AT + Vector3(0.2, -0.6, 0), 0.3)
+	_toz(FORM_AT + Vector3(0.2, -0.6, 0), 0.3)
 	nihat.look_target = _form_resmi
 	nihat.emote("bow")
 	theodoros.emote("cheer")

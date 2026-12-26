@@ -4,7 +4,10 @@ const SIRA := [["10", "ord3_10", {}], ["10l", "ord3_10l", {9: "9.7"}], ["10a", "
 
 func k(o, _ch, _pl) -> void:
 	var kok: String = o.yer
-	var iste := OS.get_environment("ORD3")      # "10,10a": yalnız bu bölümler (ilki --bolum ile açılan olmalı)
+	var iste := OS.get_environment("ORD3")
+	if iste == "10" and OS.get_environment("ORD3P") == "2":      # kısa parça: kalan sürede 10a da çekilir
+		iste = "10,10a"
+	# "10,10a": yalnız bu bölümler (ilki --bolum ile açılan olmalı)
 	var sira := SIRA.filter(func(s): return iste == "" or s[0] in iste.split(","))
 	for i in sira.size():
 		var s: Array = sira[i]
@@ -14,7 +17,7 @@ func k(o, _ch, _pl) -> void:
 		o.n = 0
 		DirAccess.make_dir_recursive_absolute(o.yer)
 		var g := GDScript.new()
-		g.source_code = FileAccess.get_file_as_string("res://tests/_cevre/%s.gd" % s[1])
+		g.source_code = FileAccess.get_file_as_string("C:/oyun/ot/tests/_cevre/%s.gd" % s[1])
 		if g.reload() != OK:
 			print("DO SENARYO BOZUK ", s[1])
 			continue

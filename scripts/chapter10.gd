@@ -231,6 +231,8 @@ func _kanat(leaf: Node3D, s: float) -> void:
 		var a := Vector3(-s * 0.12, q[0], 0.05)
 		var b := Vector3(-s * 1.88, q[1], 0.05)
 		l.append([Vector3(a.distance_to(b), 0.13, 0.045), (a + b) * 0.5, Color("5e4028"), Vector3(0, 0, rad_to_deg(atan2(b.y - a.y, b.x - a.x)))])
+	if s > 0:      # binişme çıtası: kapalı kanatların arasındaki 10 cm'lik aralıktan avlu görünüyordu
+		l.append([Vector3(0.15, 3.36, 0.045), Vector3(-s * 2.05, 1.75, 0.058), Color("5e4028")])
 	MK.kalaslar(leaf, l)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -1119,7 +1121,7 @@ func _aranir() -> void:
 		Stage.face(g, player.global_position)
 	var tp := Node3D.new()
 	var o: RefCounted = preload("res://scripts/level/ofis.gd").new()
-	o.torna(Transform3D.IDENTITY, [[0.0, 0.0], [0.19, 0.0], [0.225, 0.018], [0.232, 0.02], [0.216, 0.009], [0.19, 0.006], [0.0, 0.006]], Color("b0703a"), 30, "parlak")
+	o.torna(Transform3D.IDENTITY, [[0.0, 0.0], [0.19, 0.0], [0.225, 0.026], [0.234, 0.03], [0.234, 0.026], [0.214, 0.011], [0.19, 0.006], [0.186, 0.0085], [0.15, 0.0085], [0.146, 0.006], [0.0, 0.006]], Color("8a4f28"), 40, "parlak")      # kenarı kalkık, göbeği yivli bakır
 	o.kur(tp)
 	add_child(tp)
 	# Tepsi arkasından önüne gelir, iki eliyle tutar
@@ -1147,8 +1149,8 @@ func _aranir() -> void:
 		var hedef := tp.global_transform * Vector3(cos(a) * 0.11, 0.0, sin(a) * 0.11)
 		var et := create_tween().set_trans(Tween.TRANS_SINE)
 		et.tween_property(m, "global_position", hedef + Vector3(0, 0.12, 0), 0.32)
-		et.parallel().tween_property(m, "rotation:x", -PI * 0.5 if idler[k] == "phone" else 0.0, 0.32)
-		et.tween_property(m, "global_position", hedef + Vector3(0, _alt(m, idler[k] == "phone"), 0), 0.14)
+		et.parallel().tween_property(m, "rotation:x", 0.0, 0.32)      # telefonun modeli zaten sırtüstü yatar (dikiliyordu)
+		et.tween_property(m, "global_position", hedef + Vector3(0, _alt(m), 0), 0.14)
 		Audio.sfx("cloth", -16.0, 1.3)
 		esya.append(m)
 		await _bekle(0.55)
@@ -1190,14 +1192,14 @@ func _aranir() -> void:
 		Stage.face(g, g.global_position + Vector3(0, 0, 3))
 
 
-## Eşyanın tepsiye oturması için kökünün tepsi yüzünden yüksekliği (yatik: x çevresinde −90° döndü)
-func _alt(m: Node3D, yatik: bool) -> float:
+## Eşyanın tepsiye oturması için kökünün tepsi yüzünden yüksekliği
+func _alt(m: Node3D) -> float:
 	var y0 := INF
 	for n: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 		if not n.visible:
 			continue
 		var kb := (m.global_transform.affine_inverse() * n.global_transform) * n.get_aabb()
-		y0 = minf(y0, -kb.end.z if yatik else kb.position.y)
+		y0 = minf(y0, kb.position.y)
 	return 0.008 if y0 == INF else 0.008 - y0 * m.scale.y
 
 
