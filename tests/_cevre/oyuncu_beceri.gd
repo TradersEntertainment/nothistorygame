@@ -84,9 +84,50 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 		return true
 	if _uyari(qte):
 		return true
+	if _gulle_sec(istem):
+		return true
 	if _tirman(dt):
 		return true
 	return _olcer()
+
+
+## Kayık dümeni (A / D): gittiği yönle işaret arasındaki açıya göre kırar
+var _dum_t := 0.0
+var _dum_yer := Vector3.INF
+func _dumen() -> void:
+	if b.t < _dum_t:
+		return
+	_dum_t = b.t + 0.6
+	var p: Vector3 = b.pl.global_position
+	var h: Variant = b._hedef()
+	if _dum_yer != Vector3.INF and h is Vector3:
+		var v := Vector3(p.x - _dum_yer.x, 0, p.z - _dum_yer.z)
+		var d := Vector3(h.x - p.x, 0, h.z - p.z)
+		if v.length() > 0.1 and v.length() < 6.0:
+			var a := v.signed_angle_to(d, Vector3.UP)
+			if absf(a) > 0.2:
+				b.bas(KEY_A if a > 0.0 else KEY_D, clampf(absf(a) * 0.5, 0.15, 0.5))
+	_dum_yer = p
+
+
+## 34o: gülleyi çembere bakıp ayırır (E kabul · F geri); on gülleden sekizini doğru görür
+var _gul_t := -1.0
+func _gulle_sec(istem: String) -> bool:
+	if not (istem.containsn("kabul") and istem.contains("F:")) or not b.ilk.get("_sonraki") is Dictionary:
+		_gul_t = -1.0
+		return false
+	b._yurume_birak()
+	b.e_t = b.t + 1.0
+	if _gul_t < 0.0:
+		_gul_t = b.t + b.rng.randf_range(2.0, 3.5)
+	elif b.t > _gul_t:
+		_gul_t = b.t + 3.0
+		var s: Dictionary = b.ilk.get("_sonraki")
+		var iyi: bool = not (s.get("big", false) or s.get("crack", false))
+		if b.rng.randf() < 0.2:
+			iyi = not iyi
+		b.bas(KEY_E if iyi else KEY_F)
+	return true
 
 
 ## Tırmanış: işaret tepedeyse duvarın dibinde Space'e basar, sonra W ile çıkar; yorulmadan önce Space ile sıçrar.
@@ -404,10 +445,20 @@ func _uyari(qte: String) -> bool:
 func _olcer() -> bool:
 	var ham: String = b.hud._objective.text if b.hud._objective_box.visible else ""
 	var baska := ham.contains("(E)") and not ham.containsn("space")      # hedef başka iş istiyor (28o: önce kütük): ritme basmaz
+	var e_ile := ham.containsn("yeşildeyken E")      # 34o: tokmak ritmi E ile; istem ekrandayken, yeşilde
 	ritim_var = false
 	for m in b.get_tree().get_nodes_in_group("ritim_olcer"):
+		if e_ile:
+			if m.enabled and b.hud._prompt.visible and b.hud._prompt.text.containsn("yeşil"):
+				ritim_var = true
+				if _vakti(m.phase, 0.81, 0.05):
+					b.bas(KEY_E)
+				return true
+			continue
 		if m.enabled and not m.bekle and not baska:
 			ritim_var = true
+			if ham.containsn("dümen"):
+				_dumen()
 			if _vakti(m.phase, 0.81, 0.05):
 				b.bas(KEY_SPACE)
 				b.zipla_t = b.t
