@@ -649,7 +649,7 @@ func _scene_monday() -> void:
 	Audio.ambience("city_2026")           # Büro'nun floresan uğultusu ve müziği caddede de sürüyordu
 	Audio.music("theme", 1.5)
 	if T == "T2":
-		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru (otobüs sessizdi)
+		Audio.sfx_at("motor", monday.bus, 0.0)       # servisin motoru (otobüs sessizdi)
 		var tw := create_tween()
 		# Kamera gelen servise döner (otobüs kadrajın ~70° dışında kalıyordu)
 		player.face(Monday.STOP + Vector3(-6.0, 1.6, 0.6))
@@ -664,7 +664,7 @@ func _scene_monday() -> void:
 		# "Şoför omuz silkti ve gitti": servis gerçekten kalkar (durakta kalıyordu)
 		var go := create_tween()
 		go.tween_property(monday.bus, "position", monday.bus.position + Vector3(-14.0, 0, 0), 0.05 if (GameState.autotest and not GameState.pace) else 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		Audio.sfx_at("machine_spin", monday.bus, -8.0)
+		Audio.sfx_at("motor", monday.bus, 0.0)
 		await go.finished
 	else:
 		await _durakta()
@@ -723,9 +723,7 @@ func _toplanti() -> void:
 	player.gravity_on = true
 	await hud.fade_to(0.0, 0.8)
 	hud.marker_in_cinematic = true
-	hud.marker.hide_near = 1.4
 	_free_walk(true)
-	hud.set_objective(tr("UI_OBJ15_MEET"), Monday.MEET + Vector3(0, 1.35, -0.6))
 	var laf: Array = []
 	if W in ["W6", "W10", "W11", "W12"] and not fixed:
 		# Takvim değişti; ofiste kimse şaşırmıyor
@@ -736,11 +734,8 @@ func _toplanti() -> void:
 		laf = [["SPK_COWORKER_A", "D15_O_EVENING_A_PLAIN" if k == "EVENING" and not _wall_tape() else "D15_O_%s_A" % k], ["SPK_COWORKER_B", "D15_O_%s_B" % k]]
 	if not laf.is_empty():
 		hud.soz_akisi(laf)
-	await _wait_near(Monday.MEET_CAM, 0.9)
-	await hud.soz_bitsin()
-	hud.set_objective("")
-	_free_walk(false)
-	await Stage.oyuncu_don(player, monday.manager.global_position + Vector3(0, 1.45, 0), 0.5)
+	await _yere_git("UI_OBJ15_MEET", Monday.MEET_CAM, 1.5)
+	await _yanas(Monday.MEET_CAM, monday.manager.global_position + Vector3(0, 1.45, 0), 0.5)
 	await _say("SPK_MANAGER", "D15_O_Q", monday.manager)
 	for c in monday.colleagues:
 		c.look_target = player          # herkes Tolga'ya döner
@@ -779,10 +774,7 @@ func _masama() -> void:
 	Esya.dosya(monday, dosya, 7.0, 0.34, 0.25, Color("d8b878"))
 	var yer := Monday.TOLGA_DESK + Vector3(0.62, 0.0, 0.72)
 	_free_walk(true)
-	hud.set_objective(tr("UI_OBJ15_DESK"), Monday.TOLGA_DESK + Vector3(0, 1.3, 0))
-	await _wait_near(yer, 1.0)
-	hud.set_objective("")
-	_free_walk(false)
+	await _yere_git("UI_OBJ15_DESK", yer, 1.0)
 	if not l.is_empty():
 		await _hatira(l, yer)
 	var kagit := _kagitlar()
@@ -889,7 +881,7 @@ func _durakta() -> void:
 		hud.set_objective("")          # "Servise bin" servis durunca, kapısı açılabilirken çıkar
 		player.pinned = true
 		Stage.oyuncu_don(player, Vector3(16.0, 1.3, 0.45), 0.6)      # geldiği yöne bakar
-		Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru
+		Audio.sfx_at("motor", monday.bus, 0.0)       # servisin motoru
 		var tw := create_tween()
 		tw.tween_property(monday.bus, "position", SERVIS_YERI, 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		await tw.finished
@@ -994,7 +986,7 @@ func _servise_bin() -> void:
 		await _wait_interact("servis", "UI_PROMPT15_BUS", SERVIS_YERI + Vector3(-0.4, 0.13, -1.7))
 		kutu.queue_free()
 		player.hand_gesture("reach")
-		Audio.sfx("door_open", -8.0)
+		Audio.sfx("kapi_demir", 0.0)
 		await _wait(0.35)
 	hud.set_objective("")
 	await hud.soz_bitsin()
@@ -1349,7 +1341,7 @@ func _scene_1977() -> void:
 	await _t("D15_Y_T_04")
 	# 2. Acente; kahvehanenin önünden geçerken telsiz cızırdar
 	_free_walk(true)
-	hud.set_objective(tr("UI_OBJ15_AGENCY"), Street1977.AGENCY_DOOR + Vector3(0, 2.2, 0))
+	hud.set_objective(tr("UI_OBJ15_AGENCY"), Street1977.AGENCY_DOOR + Vector3(0, 1.8, -0.9))      # iş kapının içinde biter: işaret de orada
 	var heard := [false]
 	# Tetik caddenin iki yanını kaplar ve kahveden önce başlar (kahvenin önünden koşan oyuncu sözleri acentenin kapısında bekliyordu)
 	Props.trigger(street, Vector3(-6.5, 1.0, 0.0), Vector3(5.0, 2.0, 13.0), func():
@@ -1385,7 +1377,7 @@ func _scene_1977() -> void:
 	# "Şu masayı sigortala": satışı oyuncu yapar, masayı değil binayı gösterir (beklerse söz kendiliğinden sürer)
 	if await _e_bekle("UI_PROMPT15_BINA", 7.0):
 		player.hand_gesture("show")
-		Audio.sfx("pick_tap", -10.0, 0.7)
+		Audio.sfx("kapi_tik", -10.5, 0.90)
 	_binaya_bak(ferit)
 	await _t("D15_Y_T_07")
 	await _say("SPK_AGENCY", "D15_Y_F_04", ferit)
@@ -1581,7 +1573,7 @@ func _recall_ending() -> void:
 	hud.set_objective(tr("UI_OBJ15_PHOTO"), PHOTO, 0.0)
 	_free_walk(true)
 	hud.soz_akisi([["SPK_TOLGA", "D15_R_T_2"], ["SPK_HIKMET", "D15_R_H_3"]])
-	await _wait_near(PHOTO + Vector3(0.9, 0, 1.1), 1.4)
+	await _wait_near(PHOTO + Vector3(0.3, 0, 0.8), 1.7)      # fotoğrafın önünün iki yanı da sayılır
 	await hud.soz_bitsin()
 	hud.set_objective("")
 	_free_walk(false)
@@ -1711,7 +1703,7 @@ func _stay_ending(missed: bool) -> void:
 	await hud.fade_to(0.0, 0.8)
 	# Kulpu tutup çeker, sonra konuşur
 	await Stage.reach(hikmet, dr + Vector3(-0.08, 0, 0), 0.25)
-	Audio.sfx("wood_creak", -8.0, 1.2)
+	Audio.sfx("kapi_demir", 0.5, 1.07)
 	var ctw := create_tween()
 	ctw.tween_property(cek, "position:x", 0.0, 0.05 if Stage.fast() else 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	await ctw.finished
@@ -1947,6 +1939,18 @@ func _arkaya_bak(sonra: float) -> void:
 		await _wait(0.6)
 		if _arka_iptal or not is_inside_tree():
 			return
+
+
+## Oyuncuyu bir yere yollar, varınca durdurur. İşaret ile işin bittiği yer aynı noktadır ve işaret iş bitmeden sönmez (ayrı
+## yazılınca işaretin yanında duran oyuncu boşta kalıyordu). Yolda akan sözler de biter; o arada uzaklaşan geri gelir
+func _yere_git(metin: String, nokta: Vector3, r: float) -> void:
+	hud.marker.hide_near = r - 0.1
+	hud.set_objective(tr(metin), nokta + Vector3(0, 1.35, 0))
+	await _wait_near(nokta, r)
+	await hud.soz_bitsin()
+	await _wait_near(nokta, r)
+	hud.set_objective("")
+	_free_walk(false)
 
 
 ## Bir noktaya (yatayda r metre) varılmasını bekler. Testte önce ara noktadan (via) geçirilir, sonra hedefe konur.
