@@ -1,6 +1,6 @@
 extends Node
 ## KAP İÇİNDE DURAN KİŞİ (küp, fıçı, sepet, kuyu ağzı): kabın içinde kalan alt beden çizilmez, ağzın hizasındaki giysi kabın içine sığar ve
-## bacak kıpırdayınca savrulmaz (leğene bağlanır).
+## bacak kıpırdayınca ya da kol kalkınca savrulmaz (leğene ve gövdeye bağlanır).
 ## Gövde kabın içinde serbestçe sallanır (ölçülen ±5 cm), eller tuttuğu yerde kalır. Kişinin adına bakmaz; her model, her bölüm için.
 ## Kurulum tek satır: preload("res://scripts/npc/kap_ici.gd").kur(kisi, {"kesim": 0.80, "agiz": 0.99, "yaricap": 0.27})   (m, kişinin kökünden)
 ##   kesim: altı çizilmez (kabın iç karanlığı/tabanı bunun biraz üstünde olsun)  agiz: ağzın yüksekliği  yaricap: ağızda giysiye kalan yer
@@ -69,7 +69,12 @@ func _kirp(mi: MeshInstance3D, sk: Skeleton3D) -> Mesh:
 	var legen := -1
 	var kok := (get_parent() as Node3D).global_transform.affine_inverse() * sk.global_transform
 	var din: Array[Transform3D] = []      # bağ → dinlenmede kişinin kökünden yer
-	var alt := PackedByteArray()          # bağ → bacak ya da etek kemiği mi
+	var alt := PackedByteArray()          # bağ → 1 bacak ya da etek kemiği, 2 kol (belden çıkan ama başa gitmeyen dal), 0 gövde
+	var govde := {}                       # bel ile baş arasındaki kemikler
+	var bas := sk.find_bone("Head")
+	while bas >= 0:
+		govde[bas] = true
+		bas = sk.get_bone_parent(bas)
 	for b in mi.skin.get_bind_count():
 		var bi := mi.skin.get_bind_bone(b)
 		if bi < 0:
@@ -80,7 +85,13 @@ func _kirp(mi: MeshInstance3D, sk: Skeleton3D) -> Mesh:
 		var u := bi
 		while u >= 0 and u != bel:
 			u = sk.get_bone_parent(u)
-		alt.append(1 if u < 0 else 0)
+		var kol := u >= 0 and not govde.is_empty()
+		var w := bi
+		while kol and w >= 0 and w != bel:
+			if sk.get_bone_name(w) == "Head":
+				kol = false
+			w = sk.get_bone_parent(w)
+		alt.append(1 if u < 0 else (2 if kol and not govde.has(bi) else 0))
 	if bel < 0 or legen < 0:
 		return null
 	var im := ImporterMesh.new()
@@ -113,6 +124,21 @@ func _kirp(mi: MeshInstance3D, sk: Skeleton3D) -> Mesh:
 			for j in bpv:
 				if we[k * bpv + j] > 0.0 and alt[bo[k * bpv + j]] == 1:
 					bo[k * bpv + j] = legen
+			# Pelerinin bele inen ucu üst kola bağlı: kol kalkınca kabın dışına savruluyordu. Payı gövdeye geçer (elin, kolun kendisine dokunulmaz)
+			var kol_pay := 0.0
+			var hedef := -1
+			for j in bpv:
+				var w := we[k * bpv + j]
+				if w > 0.0 and alt[bo[k * bpv + j]] == 2:
+					kol_pay += w
+				elif w > 0.0 and (hedef < 0 or w > we[k * bpv + hedef]):
+					hedef = j
+			if hedef >= 0 and kol_pay > 0.0 and kol_pay < 0.5:
+				var pay := 1.0 - smoothstep(agiz, agiz + GECIS, p.y)
+				for j in bpv:
+					if we[k * bpv + j] > 0.0 and alt[bo[k * bpv + j]] == 2:
+						we[k * bpv + hedef] += we[k * bpv + j] * pay
+						we[k * bpv + j] *= 1.0 - pay
 			var r := Vector2(p.x, p.z).length()
 			var en := yari / maxf(1.0 - smoothstep(agiz, agiz + GECIS, p.y), 0.001)
 			if r > en:
@@ -131,6 +157,7 @@ func _kirp(mi: MeshInstance3D, sk: Skeleton3D) -> Mesh:
 			return null
 		arr[Mesh.ARRAY_VERTEX] = v
 		arr[Mesh.ARRAY_BONES] = bo
+		arr[Mesh.ARRAY_WEIGHTS] = we
 		arr[Mesh.ARRAY_INDEX] = yx
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, am.surface_get_material(si), "", am.surface_get_format(si) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	if atilan == 0:

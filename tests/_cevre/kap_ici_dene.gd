@@ -54,15 +54,18 @@ func _dene(model: String, acik: bool) -> Vector2i:
 			ana = n if n.skin != null and ana == null else ana
 		print("KAPICI yer kisi=", p.global_position, " iskelet=", sk.global_position, " ag=", ana.global_position, " hip dinlenme=", kok * sk.get_bone_global_rest(hb).origin, " hip simdi=", kok * sk.get_bone_global_pose(hb).origin, " olcek=", kok.basis.get_scale(), " donus=", kok.basis.get_euler(), " ag donus=", ana.global_basis.get_euler())
 	for poz: Array in [[0.0, 0.0], [0.5, 0.0], [-0.4, 0.0], [0.0, 0.5], [0.35, -0.4], [0.0, 0.0, 0.12], [0.0, 0.0, -0.12],
-			[0.0, 0.0, 0.0, 0.06, 0.0], [0.3, 0.2, 0.0, -0.06, 0.0], [0.0, 0.0, 0.0, 0.0, 0.05], [0.0, 0.0, 0.0, 0.0, -0.06]]:      # son iki sayı: kalça yana/öne (m), oyunda ölçülen salınım ±5 cm
+			[0.0, 0.0, 0.0, 0.06, 0.0], [0.3, 0.2, 0.0, -0.06, 0.0], [0.0, 0.0, 0.0, 0.0, 0.05], [0.0, 0.0, 0.0, 0.0, -0.06],
+			[0.0, 0.0, 0.0, 0.0, 0.0, 1.2], [0.0, 0.0, 0.0, 0.02, 0.0, 0.7], [0.0, 0.0, 0.0, -0.02, 0.0, -0.7]]:      # altıncı sayı: iki üst kol öne/arkaya (rad); dört ve beşinci: kalça yana/öne (m), oyunda ölçülen salınım ±5 cm
 		var eski := {}
-		for nm: String in ["L_Thigh", "R_Thigh", "Waist"]:
+		for nm: String in ["L_Thigh", "R_Thigh", "Waist", "L_Upperarm", "R_Upperarm"]:
 			var b := sk.find_bone(nm)
 			eski[b] = sk.get_bone_pose_rotation(b)
 			var bg := sk.get_bone_global_pose(b)
 			var aci: Basis = Basis(Vector3.RIGHT, float(poz[0])) * Basis(Vector3.BACK, float(poz[1]) * (1.0 if nm.begins_with("L") else -1.0))
 			if nm == "Waist":
 				aci = Basis(Vector3.RIGHT, float(poz[2]) if poz.size() > 2 else 0.0)
+			elif nm.ends_with("arm"):
+				aci = Basis(Vector3.RIGHT, -float(poz[5]) if poz.size() > 5 else 0.0)
 			sk.set_bone_pose_rotation(b, (sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.inverse() * aci * bg.basis).get_rotation_quaternion())
 		var hi := sk.find_bone("Hip")
 		var hy := sk.get_bone_pose_position(hi)
@@ -145,7 +148,7 @@ func _say(model: Node, sk: Skeleton3D, kok: Transform3D, yaz := false) -> Vector
 					if w > 0.0:
 						q += (tr[bo[k * bpv + j]] * v[k]) * w
 						el += w * kol[bo[k * bpv + j]]
-				d[k] = 1 if el < 0.3 and q.y < ust and q.y > 0.05 and Vector2(q.x, q.z).length() > dis else 0
+				d[k] = 1 if el < 0.5 and q.y < ust and q.y > 0.05 and Vector2(q.x, q.z).length() > dis else 0
 			if yaz and a.has("detay"):      # taşan köşeler: hangi kemikte, dinlenmede nerede, şimdi nerede
 				var say := {}
 				for k in v.size():
