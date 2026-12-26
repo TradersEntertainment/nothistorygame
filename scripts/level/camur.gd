@@ -313,6 +313,28 @@ func _exit_tree() -> void:
 
 const SIVAMA := preload("res://scripts/level/camur_sivama.gd")
 
+## Suya batan bez, çamura bulanan el: leke değil, bütünü yumuşak geçişle koyulaşır (sn: suyu çekme süresi). ayar: gölgelendiricinin
+## su_tonu (Vector3 çarpan) ve oynak'ı. Dönen malzemenin "kuru"su sonradan oynatılabilir; temizle() kaldırır
+static func islat(kok: Node3D, koyu := 1.0, sn := 0.5, ayar := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/level/islak_bez.gdshader")
+	m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
+	for g in kok.find_children("*", "MeshInstance3D", true, false):
+		(g as MeshInstance3D).material_overlay = m
+	for k: String in ayar:
+		m.set_shader_parameter(k, ayar[k])
+	kok.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("koyu", v), 0.0, koyu, sn)
+	return m
+
+
+static func temizle(kok: Node3D) -> void:
+	SIVAMA.sil(kok)
+	for g in kok.find_children("*", "MeshInstance3D", true, false):
+		var m := (g as MeshInstance3D).material_overlay as ShaderMaterial
+		if m and m.shader.resource_path.ends_with("islak_bez.gdshader"):
+			(g as MeshInstance3D).material_overlay = null
+
+
 ## Kişiye ya da eşyaya çamur sıçratır (altındaki doku durur; ayar: camur_sivama.gd). Dönen malzemenin "oran" ve "kuru"su sonradan oynatılabilir
 static func sivan(kok: Node3D, oran := 1.0, ayar := {}) -> ShaderMaterial:
 	return SIVAMA.kur(kok, oran, ayar)

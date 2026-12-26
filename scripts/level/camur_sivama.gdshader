@@ -63,7 +63,7 @@ void fragment() {
 		a = max(a, max(damla, iz) * olur * smoothstep(0.25, 0.60, yuz));
 	}
 	float ince = texture(gurultu, yp.xy * 6.3 + yp.z).g;
-	ALBEDO = mix(vec3(0.062, 0.040, 0.025), vec3(0.290, 0.228, 0.152), kuru) * (0.80 + 0.40 * ince) * mix(1.12, 0.92, a);
+	ALBEDO = mix(vec3(0.100, 0.068, 0.043), vec3(0.290, 0.228, 0.152), kuru) * (0.80 + 0.40 * ince) * mix(1.12, 0.92, a);
 	ROUGHNESS = mix(0.26, 0.95, kuru);
 	SPECULAR = mix(0.55, 0.15, kuru);
 	ALPHA = a * mix(0.95, 0.80, kuru);

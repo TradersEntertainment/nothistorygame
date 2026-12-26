@@ -52,7 +52,7 @@ vec4 tekerlek(vec2 p, float kir) {
 		float yana = dot(q, dik) + sin(boyuna * 0.55 + float(i)) * 0.10 + (kir - 0.5) * 0.10;
 		float k = abs(yana) - 0.74;
 		float uc = smoothstep(-0.6, 0.4, boyuna) * smoothstep(-0.6, 0.4, u - boyuna);
-		float o = (1.0 - smoothstep(0.035, 0.085, abs(k))) * uc;
+		float o = (1.0 - smoothstep(0.015, 0.085, abs(k) + (kir - 0.5) * 0.05)) * uc;
 		float s = smoothstep(0.075, 0.105, abs(k)) * (1.0 - smoothstep(0.12, 0.20, abs(k))) * uc;
 		if (o + s > r.x + r.y) {
 			r = vec4(o, s, dik * sign(yana) * sign(k) * (o * (1.0 - o) * 4.0 - s * 0.6));
@@ -119,7 +119,7 @@ void fragment() {
 	vec4 tk = tekerlek(p, n1.x) * (1.0 - su) * (1.0 - smoothstep(45.0, 90.0, uzak));
 	float ay = taban(p, ayak * smoothstep(0.40, 0.62, n2.x) * cignenmis * 0.75) * yakin * (1.0 - su) * (1.0 - ot) * (1.0 - tk.x);
 	r *= 1.0 - (0.52 * tk.x + 0.40 * ay) * mix(0.65, 1.0, islak);
-	r *= 1.0 + 0.20 * tk.y;
+	r *= 1.0 + 0.07 * tk.y;
 	r *= 0.88 + 0.24 * n3.y;
 
 	// Yaş çamur yer yer parlar (sığ su filmi); gerçek birikinti gibi durmasın diye kısık ve yalnız yakında
@@ -128,11 +128,11 @@ void fragment() {
 	float pur = mix(mix(0.93, 0.66, islak), 0.96, ot);
 	pur = mix(pur, 0.34, film * 0.75);
 	pur = mix(pur, 0.42, kiyi * islak * 0.8);
-	pur = mix(pur, 0.16, clamp(tk.x * smoothstep(0.42, 0.58, n1.y) + ay * 0.55, 0.0, 1.0) * islak);      // olukta ve tabanda su birikmiş
+	pur = mix(pur, 0.16, clamp(tk.x * smoothstep(0.50, 0.66, n1.y) + ay * 0.55, 0.0, 1.0) * islak);      // olukta ve tabanda su birikmiş
 
 	vec2 eg = mix(egim(3, p, 2.6), egim(0, p, 2.4), ot) * mix(1.0, 0.45, film) * mix(0.35, 1.0, ince);
 	vec2 dal = (texture(gurultu, p / 1.9 + vec2(TIME * 0.018, TIME * 0.011)).rg + texture(gurultu, p.yx / 1.3 - vec2(TIME * 0.014, 0.0)).rg - 1.0) * 0.05 * ince;
-	eg += tk.zw * 0.9;
+	eg += tk.zw * 0.5;
 	eg = mix(eg * 1.15, dal, su);
 	vec3 ny = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(0.0, 1.0, 0.0));
 	vec3 nx = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(1.0, 0.0, 0.0));

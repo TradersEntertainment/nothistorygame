@@ -92,6 +92,7 @@ const YAKIN := {CA: 0.80, ER: 0.74, NI: 0.84, NA: 0.72, TO: 0.86}
 ## Toplardan ve arabalardan kalan tekerlek izleri (saha yereli: x, z → x, z)
 const TEKERLEK := [[-34.0, 17.0, -17.0, 11.5], [-17.0, 11.5, -4.0, 11.0], [-4.0, 11.0, 0.2, 7.4], [-14.0, 15.0, -13.2, 1.0], [-13.2, 1.0, -15.5, -13.0],
 	[0.2, 7.4, 0.35, 5.2], [-3.0, 13.0, 14.0, 9.0], [14.0, 9.0, 34.0, 11.0], [9.4, 12.5, 8.6, -6.0]]
+const ELDE_CAMUR := {"su_tonu": Vector3(0.40, 0.28, 0.19), "oynak": 2.6}      # düştükten sonra oyuncunun elleri
 const ARA := 0.75                  # 11.15: anahtar durur, konuşulur
 
 const IT_YER := Vector3(0.86, 0, 1.38)      # topun yerelinde: sağ tekerin arkası, oyuncu burada iter
@@ -724,14 +725,14 @@ func _an_dogrul() -> void:
 func _eller_camurlu() -> void:
 	for h: Node3D in [pl.hand, pl.free_hand]:
 		if is_instance_valid(h):
-			_camurlu.append(Camur.sivan(h, 0.42, {"boy": 0.9}))
+			_camurlu.append(Camur.islat(h, 0.9, 0.05, ELDE_CAMUR))
 
 
 func _exit_tree() -> void:
 	if is_instance_valid(pl):
 		for h: Node3D in [pl.hand, pl.free_hand]:
 			if is_instance_valid(h):
-				Camur.SIVAMA.sil(h)
+				Camur.temizle(h)
 
 
 ## 3. Sekiz tüfek. Oyuncu ayakta ve serbest, dar bir alanda; namlular onu izler. Kimliği Nihat gösterir, nişan alınır, son anda bir karşılık
@@ -1267,7 +1268,7 @@ func _islat(delta: float) -> void:
 	if _basili >= 1.2:
 		barut_islak = true
 		hud.set_prompt("")
-		Camur.sivan(_torba, 0.55)
+		Camur.islat(_torba)
 		Vfx.drip(_torba, 6.0)
 		var tw := create_tween().set_parallel()
 		tw.tween_property(pl, "eye_height", pl.eye_rest, 0.5).set_trans(Tween.TRANS_SINE)

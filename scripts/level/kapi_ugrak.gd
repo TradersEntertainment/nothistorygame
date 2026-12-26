@@ -10,6 +10,7 @@ const KapiBolumu := preload("res://scripts/kapi_bolumu.gd")
 const Eslikci := preload("res://scripts/npc/eslikci.gd")
 const AYAR := {"sozler": {}, "kalk_z": -45.0, "don_z": -40.0, "asansor_z": -38.0,      # Büro'nun yereli: arkadaş kalkar, döner; asansör bekler
 	"yakin": 2.6,                    # arkadaş bu kadar yakındayken kapı içeri çeker (m)
+	"on_sn": 0.9,                    # kapı içeri çekmeden önce oyuncu sahnenin çizildiği göz noktasına süzülür (sahnenin "goz" damgası)
 	"tut_sn": 3.3,                   # "cekilirken" sözü başladıktan sonra arkadaşın koluna yapıştığı an
 	"tekrar": false}
 
@@ -87,6 +88,9 @@ func _soz(ad: String) -> void:
 ## Kapıda: konuşurlar, oyuncu eğilir; çekilirken arkadaşı kolundan yakalar
 func _once() -> void:
 	oyuncu.hiz_ver("kapi", 0.0)      # bakışı serbest, ayağı kapıda
+	await _onune()
+	if not is_instance_valid(oyuncu):
+		return
 	oyuncu.frozen = false
 	await _soz("kapida")
 	_soz("cekilirken")
@@ -100,6 +104,23 @@ func _once() -> void:
 	oyuncu.shake(0.12)
 	oyuncu.hiz_al("kapi")
 	oyuncu.frozen = true
+
+
+## Oyuncu kapının tam önüne süzülür: yandan bakınca kadrajı duvar dolduruyordu
+func _onune() -> void:
+	var st: Node3D = kapi.kapi_yeri()
+	if st == null or not st.has_meta("goz"):
+		return
+	var g: Vector3 = st.to_global(st.get_meta("goz"))
+	var v := st.to_global(Vector3(0, 0.55, 0)) - Vector3(g.x, oyuncu.camera.global_position.y, g.z)
+	oyuncu.frozen = true
+	oyuncu.velocity = Vector3.ZERO
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	var sn := float(a["on_sn"])
+	tw.tween_property(oyuncu, "global_position", Vector3(g.x, oyuncu.global_position.y, g.z), sn)
+	tw.tween_property(oyuncu, "rotation:y", oyuncu.rotation.y + angle_difference(oyuncu.rotation.y, atan2(-v.x, -v.z)), sn)
+	tw.tween_property(oyuncu.camera, "rotation:x", atan2(v.y, Vector2(v.x, v.z).length()), sn)
+	await tw.finished
 
 
 func _donuldu(_s: Dictionary) -> void:

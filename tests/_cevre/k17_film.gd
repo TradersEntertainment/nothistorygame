@@ -77,7 +77,6 @@ func _oyna() -> void:
 	await _cek("f01_izler_kapi")
 	await _sn(0.9)
 	await _yuru(Vector3(signf(st.position.x) * 0.2, 0, bureau.to_local(st.global_position).z), 8.0, 0.2)      # tam önüne, sonra bir adım yaklaş
-	await _yuru(Vector3(signf(st.position.x) * 0.95, 0, bureau.to_local(st.global_position).z), 4.0, 0.15)
 	await _don(st.global_position + Vector3(0, 0.85, 0), 0.7)
 	_bak("istem", await _bekle(func() -> bool: return player.focus_id == "door:1815" and bureau.prompt_for("door:1815") != "", 120.0), player.focus_id)
 	_bas("interact", true)
@@ -98,7 +97,6 @@ func _oyna() -> void:
 	await _sn(5.0)
 	await _cek("f91_islak_izler")
 	await _bekle(func() -> bool: return not hud.chain_busy(), 20.0)
-	await _yuru(Vector3(signf(st.position.x) * 0.7, 0, bureau.to_local(st.global_position).z), 4.0, 0.15)
 	await _don(st.global_position + Vector3(0, 0.45, 0), 1.0)
 	await _sn(1.6)
 	await _cek("f92_kucuk_er")
