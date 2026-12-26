@@ -131,10 +131,10 @@ func _kalas() -> void:
 	if not ch._kalas_iniyor and not ch._plank_down:
 		print("FO KALAS INMEDI")
 		ch._on_interact("edge")
-	print("FO KOPRU n=%d ekip=%d t=%.1f" % [ch._kopru_n, ch._ekip_i, o.t])
+	print("FO KOPRU n=%d ekip=%d t=%.1f" % [ch._kopru.dosenen, ch._kopru.alinan, o.t])
 	await o.bak(Vector3(ch.PLANK_X, ch.PLANK_Y, ch.EDGE_Z - 6.0), 0.5)
 	await o.kadar(func() -> bool: return ch._plank_down, 14.0)
-	print("FO KOPRU ACIK=%s n=%d t=%.1f" % [ch._plank_down, ch._kopru_n, o.t])
+	print("FO KOPRU ACIK=%s n=%d t=%.1f" % [ch._plank_down, ch._kopru.dosenen, o.t])
 	o.film = film0
 	await o.kadar(func() -> bool: return not pl.frozen, 20.0)
 	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 1.2), 12.0, false, 0.4)
@@ -152,7 +152,7 @@ func _kalas() -> void:
 		u += o.get_process_delta_time()
 	for t: String in ["move_forward", "move_left", "move_right"]:
 		Input.action_release(t)
-	print("FO GECTI n=%d dusme=%d t=%.1f" % [ch._kopru_n, ch.falls, o.t])
+	print("FO GECTI n=%d dusme=%d t=%.1f" % [ch._kopru.dosenen, ch.falls, o.t])
 	# Dönüp bölüğün geçişine bak
 	await o.bak(Vector3(ch.PLANK_X, 0.0, ch.EDGE_Z))
 	await o.bekle(2.0)
@@ -162,30 +162,9 @@ func _kalas() -> void:
 
 
 ## Terasın solunda (−8, 21 dolayı) turuncu-siyah lekeli bir öbek görünüyordu: çevredeki ağların adı ve yolu yazılır
-func _leke_ara() -> void:
-	for n: Node in o.get_tree().current_scene.find_children("*", "GeometryInstance3D", true, false) if o.get_tree().current_scene else ch.find_children("*", "GeometryInstance3D", true, false):
-		var g := n as GeometryInstance3D
-		if not g.is_visible_in_tree():
-			continue
-		var kutu: AABB = g.global_transform * g.get_aabb()
-		if g is MultiMeshInstance3D:
-			var mm := (g as MultiMeshInstance3D).multimesh
-			if mm == null or mm.mesh == null:
-				continue
-			for i in mm.instance_count:
-				var q: Vector3 = (g.global_transform * mm.get_instance_transform(i)).origin
-				if absf(q.x + 7.5) < 2.6 and absf(q.z - 20.8) < 2.2 and q.y < -1.5:
-					print("LEKE cok %s ag=%s yer=%s kutu=%s" % [str(g.get_path()).right(110), mm.mesh.resource_path, q.snapped(Vector3.ONE * 0.1), mm.mesh.get_aabb().size.snapped(Vector3.ONE * 0.01)])
-					break
-		elif kutu.size.length() < 6.0 and kutu.get_center().distance_to(Vector3(-7.5, -3.5, 20.8)) < 3.0:
-			var ag: Mesh = (g as MeshInstance3D).mesh if g is MeshInstance3D else null
-			print("LEKE tek %s ag=%s yer=%s boy=%s" % [str(g.get_path()).right(110), ag.resource_path if ag else "", kutu.get_center().snapped(Vector3.ONE * 0.1), kutu.size.snapped(Vector3.ONE * 0.01)])
-
-
 func _barikat() -> void:
 	await o.evre(["stockade"], 30.0)
 	await o.git(Vector3(ch.PLANK_X + 3.0, 0, 21.0), 12.0, true, 1.0)
-	_leke_ara()
 	await o.git(Vector3(0.3, 0, ch.SPOT_Z), 20.0, true, 0.8)
 	await o.bak(ch.giust.global_position + Vector3(0, 1.4, 0), 0.8)
 	await o.kare("on")
@@ -314,5 +293,22 @@ func _tepeden() -> void:
 	for k in 3:
 		await o.get_tree().process_frame
 	await o.kare("tepe")
+	# Ortak parçalar bölümden bağımsız, tek satırla: boş ovada hazır köprü ve boş kızak (kum havuzunda böyle konur)
+	var y: float = ch.O.y
+	var kp: Node3D = load("res://scripts/level/kalas_koprusu.gd").kur(o.get_tree().root, Vector3(34, y + 2.2, 100), {"hazir": true, "derinlik": 2.2, "yon": 90.0})
+	var kz: Node3D = load("res://scripts/level/kalkan_kizak.gd").kur(o.get_tree().root, Vector3(34, y, 104.5), {"yon": 90.0})
+	var is_ := OmniLight3D.new()
+	is_.omni_range = 22.0
+	is_.light_energy = 3.0
+	o.get_tree().root.add_child(is_)
+	is_.global_position = Vector3(34, y + 5.0, 108)
+	c.global_position = Vector3(31, y + 2.6, 112)
+	c.look_at(Vector3(34, y + 1.0, 101), Vector3.UP)
+	for k in 4:
+		await o.get_tree().process_frame
+	await o.kare("parca")
+	print("FO PARCA kopru acik=%s tamam=%s kalas=%d kizak=%s" % [kp.acik(), kp.tamam(), kp.dosenen, kz.halka_yeri().snapped(Vector3.ONE * 0.01)])
+	for n: Node in [kp, kz, is_]:
+		n.queue_free()
 	pl.camera.make_current()
 	c.queue_free()
