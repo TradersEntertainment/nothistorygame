@@ -1205,7 +1205,10 @@ func _depot_version() -> void:
 		_kart_geri()                        # "uzun uzun bakar": sözü bitince geri verir
 		Delil.kapi_ac(kapi)                 # "Geçin": geçiş kapısı açılır (kartın dünyada hiçbir sonucu yoktu)
 	var pn := _ev_ekran.get_parent() as Node3D
-	_don(Vector3(Delil.KAPI_X, 1.1, (Delil.KAPI_KUZEY + Delil.KAPI_GUNEY) * 0.5), 0.6)
+	if not GameState.autotest:      # önce açılan kapı, sonra "İşte orada. Makinem": söz lobiye bakarken geçiyordu
+		await _don(Vector3(Delil.KAPI_X, 1.1, (Delil.KAPI_KUZEY + Delil.KAPI_GUNEY) * 0.5), 0.5)
+		await _wait(0.5)
+		_don(_ev_ekran.global_position + Vector3(0, 0.25, 0), 0.6)
 	await _is_yap(pn, Vector3(1.5, 1.7, 1.5) , Vector3(0, 0.8, 0.1), "UI_OBJ13_RAF", "UI_PROMPT13_RAF",
 		[["SPK_HIKMET", "D13_H_FOUND"], ["SPK_HIKMET", "D13_H_TUNE_DEPOT_FIXED" if _fixed_remote() else "D13_H_TUNE_DEPOT"]], null, true, true)
 	_don(_ev_ekran.global_position, 0.35)
@@ -1388,7 +1391,12 @@ func _fitil_yak() -> void:
 	const YOL: Array[Vector3] = [Vector3(0.17, 0.06, -0.10), Vector3(0.12, 0.12, -0.09), Vector3(0.05, 0.13, -0.06), Vector3(0, 0.08, -0.01),
 		Vector3(-0.03, 0, 0.04), Vector3(-0.085, -0.1, 0.085), Vector3(-0.1, -0.2, 0.1)]      # ipin ucundan falyaya (camp_day "Fitil")
 	var uc := fit.global_transform * YOL[0]
-	Stage.oyuncu_don(player, uc, 0.3, 14.0)      # "ATEŞ!" diyen Urban'a dönmesin: fitile bakılır
+	var bak := uc
+	if "lighter" in GameState.bag:      # çakmak elde, kadrajın sağında yanar: fitilin ucu alevin üstüne gelsin
+		var goz := player.camera.global_position
+		var v := (uc - goz).rotated(Vector3.UP, deg_to_rad(18.0))
+		bak = goz + v + Vector3(0, v.length() * 0.09, 0)
+	Stage.oyuncu_don(player, bak, 0.3, 14.0)      # "ATEŞ!" diyen Urban'a dönmesin: fitile bakılır
 	# Çakmağı varsa Tolga çakmağıyla, yoksa topçunun yanan fitil sopasıyla yakar
 	var sopa: Node3D = null
 	if "lighter" in GameState.bag:
@@ -1422,6 +1430,8 @@ func _fitil_yak() -> void:
 	fit.visible = false
 	if is_instance_valid(sopa):
 		player.drop_prop()
+	else:
+		player.select_item(0)      # çakmak cebe: pencerenin önünde, Hikmet'in üstünde duruyordu
 	dur.queue_free()
 	await _wait(0.12)
 
@@ -1573,8 +1583,7 @@ func _w4_version() -> void:
 	t.look_target = player
 	add_child(t)
 	# Kapağı açık kumanda Tolga'nın elinde: "Kabloyu buradan değil, buradan geçirdi!" derken elleri boştu
-	var tamir := _acik_kumanda()
-	t.rig.hold_item(tamir, false, false)
+	_tolga_gosterir(t)
 	await hud.fade_to(0.0, 0.8, Color.WHITE)
 	var tw2 := create_tween()
 	tw2.tween_property(garage, "spin", 0.0, 2.0)
@@ -1582,7 +1591,7 @@ func _w4_version() -> void:
 	await _is_yap(t, Vector3(1.0, 1.9, 1.0), Vector3(0, 1.0, 0), "UI_OBJ13_TAMIR", "UI_PROMPT13_TAMIR", [["SPK_TOLGA", "D13_W4_3"]], t, true, true)
 	if not GameState.autotest:      # kumanda Hikmet'in eline gelir, kabloları göz hizasında döner; söz bitince geri verilir
 		Handover.release(t)
-		tamir = _acik_kumanda()
+		var tamir := _acik_kumanda()
 		player.hold_model(tamir)
 		tamir.position = Vector3(0.05, -0.42, -0.36)
 		tamir.rotation_degrees = Vector3(20, 0, 0)
@@ -1594,10 +1603,17 @@ func _w4_version() -> void:
 	await _h("D13_W4_4")
 	if not GameState.autotest:
 		player.drop_prop()
-		t.rig.hold_item(_acik_kumanda(), false, false)
+		_tolga_gosterir(t)
 	await _gezerek([["SPK_TOLGA", "D13_W4_5"]], t)
 	GameState.flags["tolga_fate"] = "T1"
 	_outcome = "13.1"
+
+
+## Açık kumanda avucunun önünde, içi karşısındakine dönük (parmaklarının arkasında kalıyor, elleri boş duruyordu)
+func _tolga_gosterir(t: Person) -> void:
+	var k := _acik_kumanda()
+	(k.get_child(0) as Node3D).position = Vector3(0, -0.01, 0.045)
+	t.rig.hold_item(k, false, false)
 
 
 ## Telsiz-Kumanda, arka kapağı sökülü: içinde üç kablo; kırmızısı Fatih'in geçirdiği yerden dolanır, ucu altın mühür mumlu
@@ -1932,7 +1948,7 @@ func _kart_cikar(foto: Texture2D) -> void:
 	_kart.position = Vector3(0.10, -0.44, -0.42)
 	_kart.rotation_degrees = Vector3(-10, 8, 4)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_kart, "position", Vector3(0.10, -0.085, -0.38), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_kart, "position", Vector3(0.09, -0.045, -0.38), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_kart, "rotation_degrees", Vector3(0, -8, 1), 0.4)
 	Audio.sfx("cloth", -14.0, 1.4)
 
@@ -1963,14 +1979,19 @@ func _vesikalik() -> Texture2D:
 	# İlk kullanımda model ve ışık birkaç kare geç gelir (kartta fotoğraf kapkara çıkıyordu): dolu kare beklenir
 	var im: Image = null
 	var dolu := 0
-	for i in 120:
+	for i in 240:
 		await RenderingServer.frame_post_draw
 		if not is_inside_tree():
 			return null
 		if i % 4 == 3:
 			im = hud._studio.get_texture().get_image()
-			if im != null and not im.is_empty() and im.get_pixel(im.get_width() / 8, im.get_height() / 8).get_luminance() > 0.06:
-				dolu += 1
+			if im != null and not im.is_empty():
+				# Zemin geldi, yüz daha gelmediyse kartta düz mavi kare kalıyordu: ortası köşesinden ayrı olmalı
+				var kose := im.get_pixel(im.get_width() / 8, im.get_height() / 8)
+				var yuz := im.get_pixel(im.get_width() / 2, int(im.get_height() * 0.45))
+				var fark := maxf(absf(kose.r - yuz.r), maxf(absf(kose.g - yuz.g), absf(kose.b - yuz.b)))
+				if kose.get_luminance() > 0.06 and fark > 0.15:
+					dolu += 1
 		if dolu >= 4:
 			break
 	hud._studio.stop()
