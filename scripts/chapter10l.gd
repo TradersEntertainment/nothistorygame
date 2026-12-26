@@ -345,7 +345,8 @@ func _run() -> void:
 		Audio.sfx("cloth", -14.0, 1.2)
 		phase = "free"
 		_update_objective()
-		hud.say_chain([["SPK_MINER", "D10L_D_03"], ["SPK_TOLGA", "D10L_T_04"], ["SPK_MINER", "D10L_D_05"]])
+		# "is": E kazıdır, sözü geçmez; konuşma sürerken de kazılır
+		hud.soz_akisi([["SPK_MINER", "D10L_D_03"], ["SPK_TOLGA", "D10L_T_04"], ["SPK_MINER", "D10L_D_05"]], {"is": true})
 		_dragan_gelir(_face.position.z + 2.8)
 	_update_objective()
 	if GameState.autotest:
@@ -392,7 +393,7 @@ func _dragan_gelir(z: float) -> void:
 func _kaz_basili(delta: float) -> void:
 	if phase != "free" or GameState.autotest or hud == null:
 		return
-	if not _busy and not player.frozen and not hud.chain_busy() and player.focus_id == "face" and Input.is_action_pressed("interact"):
+	if not _busy and not player.frozen and player.focus_id == "face" and Input.is_action_pressed("interact"):
 		var once := _kazi
 		_kazi += delta
 		player.shake(0.05)

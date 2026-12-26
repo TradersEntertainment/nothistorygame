@@ -702,7 +702,7 @@ func _item_cost(npc: String, item: String) -> void:
 func _tape_cannon() -> void:
 	var crack := day.cannon.get_node_or_null("Crack")
 	if crack:
-		Props.box(day.cannon, Vector3(0.1, 0.6, 1.1), Vector3(0.92, 1.6, -0.6), Garage.C_TAPE, Vector3(0, 0, 25))
+		preload("res://scripts/level/top_bandi.gd").sar(day.cannon, crack)      # öbür bölümlerdeki bandın aynısı (düz levhaydı)
 
 
 ## Açık bir yolu tamamla. Fes şartı: mutfak fessiz, tercüman fesli.

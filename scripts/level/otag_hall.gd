@@ -740,7 +740,7 @@ func huzura_yuru(pl: Player, hud: Hud) -> void:
 	hud.set_objective(tr("UI_OBJ12_YURU"), to_global(TOLGA_SPOT + Vector3(0, 0.1, 0)), 1.0)
 	pl.frozen = false
 	var fisildadi := false
-	while is_inside_tree() and to_local(pl.global_position).z > TOLGA_SPOT.z + 0.45:
+	while is_inside_tree() and to_local(pl.global_position).z > TOLGA_SPOT.z + 1.0:
 		await get_tree().process_frame
 		if not fisildadi and to_local(pl.global_position).z < 4.6:
 			fisildadi = true

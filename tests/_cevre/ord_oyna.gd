@@ -7,6 +7,7 @@ var pl: Player
 var yer := ""
 var n := 0
 var gec := true          # açık repliği geçer
+var gec_ara := 0.3       # iki geçiş arası (sn): 1,6 ile söz biraz akar, yürüyenler yetişir
 var t := 0.0
 var _gt := 0.0
 var _yt := 0.0
@@ -32,12 +33,14 @@ func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
 
 
 func _process(d: float) -> void:
-	if not is_instance_valid(pl):
+	if not is_instance_valid(pl) or not is_instance_valid(ch):
 		return
 	t += d
 	_gt += d
-	var hud: Node = pl.get_tree().get_first_node_in_group("hud") if pl.get_tree().has_group("hud") else ch.get("hud")
-	if gec and _gt > 0.3 and hud and hud.get("line_open"):
+	var hud: Node = ch.get("hud")
+	if hud == null:
+		return
+	if gec and _gt > gec_ara and hud and hud.get("line_open"):
 		_gt = 0.0
 		Input.action_press("advance")
 		await get_tree().process_frame
@@ -50,6 +53,36 @@ func _process(d: float) -> void:
 		_hedef = h
 		print("DO %.1f faz=%s yer=%s hp=%.0f donuk=%s istem='%s' hedef='%s'" % [t, ch.get("phase"), pl.global_position.snapped(Vector3.ONE * 0.1), pl.hp, pl.frozen,
 			hud.prompt_text() if hud else "", h.replace("\n", " / ")])
+
+
+## Aynı açılışta sıradaki bölüm (kuyruk doluyken bir koşuda iki üç bölüm). sonuc: {9: "9.2"}; bayrak: {"ad": değer}; canta: ["tape"]
+func yeni(bolum: String, sonuc := {}, bayrak := {}, canta: Array = []) -> void:
+	_birak()
+	var eski := ch
+	pl = null
+	ch = null
+	eski.queue_free()
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	for k in 5:
+		await get_tree().process_frame
+	GameState.flags.clear()
+	GameState.chapter_outcomes.clear()
+	GameState.flags["fez"] = true
+	for k in sonuc:
+		GameState.chapter_outcomes[int(k)] = str(sonuc[k])
+	for k in bayrak:
+		GameState.flags[k] = bayrak[k]
+	for id: String in canta:
+		if not id in GameState.bag:
+			GameState.bag.append(id)
+	print("DO BOLUM ", bolum)
+	var c: Node = (load("res://scenes/chapter%s.tscn" % bolum) as PackedScene).instantiate()
+	get_tree().root.add_child(c)
+	while c.get("player") == null or c.get("hud") == null:
+		await get_tree().process_frame
+	ch = c
+	pl = c.get("player")
 
 
 func bekle(s: float) -> void:
@@ -166,16 +199,26 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 	var yan := 0.0
 	var yon := 1
 	var son := pl.global_position
+	var iz := ""            # tıkanma: hedef, yer, söz, istem 30 sn hiç değişmediyse bırakılır (kuyruk ortak)
+	var iz_t := 0.0
 	while u < sure:
 		if bitti.is_valid() and bitti.call():
 			_birak()
 			return true
 		var dt := get_process_delta_time()
+		var yeni := "%s|%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", Vector3i(pl.global_position), hud.prompt_text(), hud.simdiki.get("anahtar", hud.simdiki.get("t0", 0))]
+		iz_t = 0.0 if yeni != iz or pl.frozen else iz_t + dt
+		iz = yeni
+		if iz_t > 30.0:
+			_birak()
+			await kare("tikandi")
+			print("DO TIKANDI ", yeni)
+			return false
 		u += dt
 		k -= dt
 		ek -= dt
 		if k <= 0.0:
-			k = ara
+			k = ara if iz_t < 6.0 else ara * 3.0
 			await kare(str(op.get("ad", "o")))
 		if hud._choice_box.visible and hud._choice_box.get_child_count() > 0:
 			_birak()
@@ -212,7 +255,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 			continue
 		var d := Vector2(h.x - pl.global_position.x, h.z - pl.global_position.z)
 		pl.face(Vector3(h.x, h.y if d.length() < 3.0 else pl.global_position.y + 1.5, h.z))
-		if d.length() > yakin:
+		if d.length() > (yakin if iz_t < 3.0 else 0.35):      # işarete varıp bir şey olmayınca biraz daha sokulur
 			Input.action_press("move_forward")
 			if op.get("kos", false):
 				Input.action_press("sprint")

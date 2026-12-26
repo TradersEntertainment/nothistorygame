@@ -477,19 +477,19 @@ func _kapidan_yuru() -> void:
 	lutfi.look_target = null
 	for i in 2:
 		var p: Person = [lutfi, envoy][i]
-		var yan := Vector3(-0.55 + 1.1 * i, 0, 0.5 * i)
+		var yan := Vector3(-1.35 + 2.7 * i, 0, 0.5 * i)      # iki yandan giderler: Lütfi'nin sırtı oyuncunun yolunu kapatıyordu
 		var w := Walker.go(p, YOL_1 + yan, 1.55)
 		w.arrived.connect(func():
 			if is_instance_valid(p):
 				Walker.go(p, YOL_2 + yan, 1.55).arrived.connect(func(): p.look_target = player))
 	hud.say_chain([["SPK_LUTFI", "D10H_L_02"], ["SPK_TOLGA", "D10H_T_03"]])
-	hud.set_objective(tr("UI_OBJ10H_YURU"), lutfi, 1.2)
+	hud.set_objective(tr("UI_OBJ10H_YURU"), YOL_2 + Vector3(0, 1.3, 0), 0.0)
 	player.frozen = false
 	while is_inside_tree():
 		await get_tree().process_frame
 		if hud.chain_busy():
 			continue
-		if lutfi.global_position.distance_to(YOL_2) < 1.4 and player.global_position.distance_to(lutfi.global_position) < 4.5:
+		if lutfi.global_position.distance_to(YOL_2) < 2.0 and player.global_position.distance_to(lutfi.global_position) < 4.5:
 			break
 	hud.set_objective("")
 
@@ -526,7 +526,7 @@ var _karsilandi := false      # İmparator'un karşılama sözü salonda yürür
 
 func _huzurda() -> bool:
 	var p := player.global_position - city.ic_global(HALL)
-	return p.x < 4.9 and absf(p.z) < 3.4
+	return p.x < 5.9 and absf(p.z) < 3.4      # işaretin dibinde durana yeter (4,9: hedefe varıp bekleyen oyuncu takılıyordu)
 
 
 ## Theodoros'un fısıltısı oyuncu serbestken (yanına sokulabilir); resmî teklif başlamadan huzurdaki yerine döner
