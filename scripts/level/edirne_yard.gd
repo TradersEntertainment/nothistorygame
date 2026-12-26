@@ -597,7 +597,8 @@ func _frame() -> void:
 			# G38: elle çevrilen çark kolları yontma ağaç (kutuydu)
 			var sb := Basis(Vector3.RIGHT, k * PI * 0.25)
 			Slipway.kutuk_ertele = k < 3      # HIZ: dört kolun ağı bir kez, sonuncuyla kurulur
-			var kol := Slipway.kutuk_xf(hub, 0.043, 1.5, Transform3D(sb, Vector3.ZERO), Color("8a6440"))
+			# Tolga'nın çarkının kolları kısa: namluya bakan gözün önünden geçmez
+			var kol := Slipway.kutuk_xf(hub, 0.043, 1.24 if wp == WIND_REAR else 1.5, Transform3D(sb, Vector3.ZERO), Color("8a6440"))
 			Slipway.kutuk_ertele = false
 			if kol == null:
 				var spoke := Props.box(hub, Vector3(0.08, 1.5, 0.08), Vector3.ZERO, C_WOOD.lightened(0.05))
@@ -1158,6 +1159,8 @@ func _chute() -> void:
 		_gizli_kati(Vector3(1.6, 0.95, 2.4), cp + Vector3(0, 0.48, 0))
 	else:
 		Props.make_solid(Props.box(self, Vector3(1.6, 0.5, 2.4), cp + Vector3(0, 0.7, 0), C_WOOD))
+	for k in 2:      # sabahtan yüklenmiş iki gülle ("Temiz. Arabaya." denirken araba bomboştu)
+		_gulle(0.34, cp + Vector3(0.0, 1.08, 0.42 - k * 0.76))
 	for k in 3:
 		_gulle(0.3, REJECT + Vector3(-0.4 + (k % 2) * 0.66, ground_y(REJECT.x, REJECT.z) + 0.28, 0.35 * k), true)
 	# İşçilerin ateşi (yamaç dibinde): karın üstünde alçak yanar; yanında közden alınmış çorba kazanı, odun
@@ -1392,18 +1395,22 @@ void fragment() {
 
 
 ## Kapanan çukurun döşemesi: enine yan yana kalaslar (tek parça düz kahverengi levhaydı). Çarpışmayı bölüm kurar
-func doseme() -> void:
+## parca verilirse n parçadan yalnız o sıra döner (bölüm sıra sıra döşer)
+func doseme(parca := -1, kac := 1) -> Node3D:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 3480
 	var l: Array = []
 	var n := 34
 	var en := (PIT_HZ * 2.0 + 0.5) / n
 	for i in n:
-		l.append([Vector3(PIT_HX * 2.0 + 0.55 + rn.randf_range(-0.12, 0.12), 0.09, en - 0.012), Vector3(rn.randf_range(-0.05, 0.05), -0.047 + rn.randf_range(-0.004, 0.004), -PIT_HZ - 0.25 + (i + 0.5) * en),
-				C_WOOD.lightened(rn.randf_range(0.0, 0.2)).darkened(rn.randf_range(0.0, 0.22)), Vector3(0, rn.randf_range(-0.35, 0.35), 0)])
+		var kl := [Vector3(PIT_HX * 2.0 + 0.55 + rn.randf_range(-0.12, 0.12), 0.09, en - 0.012), Vector3(rn.randf_range(-0.05, 0.05), -0.047 + rn.randf_range(-0.004, 0.004), -PIT_HZ - 0.25 + (i + 0.5) * en),
+				C_WOOD.lightened(rn.randf_range(0.0, 0.2)).darkened(rn.randf_range(0.0, 0.22)), Vector3(0, rn.randf_range(-0.35, 0.35), 0)]
+		if parca < 0 or i * kac / n == parca:
+			l.append(kl)
 	var m := Mutfak.kalaslar(self, l)
 	if m != null:
 		m.name = "Doseme"
+	return m
 
 
 func _town() -> void:
