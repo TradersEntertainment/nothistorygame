@@ -128,7 +128,37 @@ func _process(delta: float) -> void:
 const DURAK_X := 146.0
 var _bagli := false             # halatlar çözülmeden gemi kımıldamaz
 func _rota_z(x: float) -> float:
-	return lerpf(7.0, 11.0, smoothstep(19.0, 60.0, x))      # burnun önünden yakın geçer (kıyı z 6): Fatih'in yüzü seçilsin
+	return lerpf(7.0, 14.0, smoothstep(19.0, 60.0, x))      # daha yakını sığ: gemi kıyının eğimine otururdu
+
+
+## Burun dünyanın kıyı yamacının altında kalıyordu: Fatih ile muhafızları 3,5 m toprağa gömülüydü, ne gemiden ne kıyıdan
+## görünüyorlardı. Üçü de suya bakan yamaca, toprağın kendi yüksekliğine çıkar; gemiden göz göze gelinir
+var _f_yer := Galata.FATIH_POINT
+func _zemin(p: Vector3) -> float:
+	var z := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(
+		galata.to_global(Vector3(p.x, 30.0, p.z)), galata.to_global(Vector3(p.x, -8.0, p.z)), 1, [player.get_rid()]))
+	return galata.to_local(z["position"]).y if not z.is_empty() else p.y
+
+
+func _fatih_yerine() -> void:
+	for i in 2:
+		await get_tree().physics_frame
+	var y := Galata.FATIH_POINT
+	var k := 9.0
+	while k >= 0.0:      # sudan karaya doğru, sudan iki metre yüksek ilk yer (göz göze)
+		if _zemin(y + Vector3(0, 0, k)) >= Galata.WATER_Y + 2.2:
+			y.z += k
+			break
+		k -= 0.5
+	_f_yer = Vector3(y.x, _zemin(y), y.z)
+	galata.fatih.position = _f_yer + Vector3(0, -0.04, 0)
+	for i in galata.fatih_guards.size():
+		_muhafiz_yeri(galata.fatih_guards[i], Vector3(-1.6 if i == 0 else 1.6, 0, -0.8))
+
+
+func _muhafiz_yeri(m: Node3D, fark: Vector3) -> void:
+	var p := _f_yer + fark
+	m.position = Vector3(p.x, _zemin(p) - 0.04, p.z)
 
 
 func _gemi_yuru(delta: float) -> void:
@@ -161,6 +191,7 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH10G_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH10G_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
+	await _fatih_yerine()
 	player.global_position = Galata.SPAWN + Vector3(0, 0.1, 0)
 	# Teşekkür kayıkçıya: rıhtımın önündeki kayığa dönük açılır (yayma P2: kayıkçı oyuncunun arkasında kalıyordu)
 	player.face(Vector3(Galata.SPAWN.x + 3.0, Galata.WATER_Y + 0.9, 2.8))
@@ -634,16 +665,13 @@ func _to_fatih() -> void:
 	hud.clear_card()
 	var f := galata.fatih
 	var once := Stage.fast()
-	var yer: Vector3 = Galata.FATIH_POINT + (Vector3(-3.2, 0.1, 0.0) if once else Vector3(-8.4, 1.2, -2.4))
-	if not once:
-		var z := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(yer + Vector3(0, 3, 0), yer + Vector3(0, -6, 0), 1, [player.get_rid()]))
-		if not z.is_empty():
-			yer.y = (z["position"] as Vector3).y + 0.05
+	var yer: Vector3 = _f_yer + (Vector3(-3.2, 0, 0.0) if once else Vector3(-8.4, 0, -2.4))
+	yer.y = _zemin(yer) + 0.08
 	player.global_position = yer
 	# Soldaki muhafız bir adım geri çekilir (Tolga ile Fatih'in arasında kalıyordu)
 	var mh: Node3D = null if galata.fatih_guards.is_empty() else galata.fatih_guards[0]
 	if mh:
-		mh.position = Galata.FATIH_POINT + (Vector3(-1.5, 0, -2.4) if once else Vector3(-1.7, 0, 1.15))
+		_muhafiz_yeri(mh, Vector3(-1.5, 0, -2.4) if once else Vector3(-1.7, 0, 1.15))
 	f.look_target = player
 	player.face(f.global_position + Vector3(0, 1.6, 0))
 	await hud.fade_to(0.0, 0.8)
@@ -659,7 +687,9 @@ func _to_fatih() -> void:
 				cikti = true      # muhafız bir adım öne çıkar
 				Stage.face(mh, player.global_position)
 				var tw := mh.create_tween()
-				tw.tween_property(mh, "position", mh.position + Vector3(-0.62, 0, -0.12), 0.7)
+				var on := mh.position + Vector3(-0.62, 0, -0.12)
+				on.y = _zemin(on + Vector3(-0.35, 0, 0)) - 0.04      # kendi bedenine değil önündeki toprağa göre
+				tw.tween_property(mh, "position", on, 0.7)
 		player.frozen = true
 		hud.set_objective("")
 		hud.set_prompt("")
@@ -772,8 +802,16 @@ func _sail() -> void:
 		player._fov_to(1.0, 0.8)
 		player.face(k.global_position + Vector3(0, 1.5, 0))      # kaptan yanına geldi: söz arkadan geliyordu
 	await _say("SPK_CAPTAIN", "D10G_C_VENICE")
-	if not Stage.fast():      # "(Küpeşteye eğilir)": yana döner, denize bakar
-		var yan: Vector3 = galata.ship.global_basis.x * (1.0 if galata.ship.to_local(player.global_position).x > 0.0 else -1.0)
+	if not Stage.fast():      # "(Küpeşteye eğilir)": açık su yanındaki küpeşteye geçer, denize bakar (kıyıya bakıyordu)
+		var yon := 1.0 if galata.ship.global_basis.x.z > 0.0 else -1.0
+		var yan: Vector3 = galata.ship.global_basis.x * yon
+		player.face(player.global_position + yan * 4.0 + Vector3(0, 0.6, 0))
+		var gt := 0.0
+		while gt < 1.6 and absf(1.2 * yon - galata.ship.to_local(player.global_position).x) > 0.06:
+			await get_tree().process_frame
+			var dt := get_process_delta_time()
+			gt += dt
+			player.global_position += galata.ship.global_basis.x * clampf(1.2 * yon - galata.ship.to_local(player.global_position).x, -1.7 * dt, 1.7 * dt)
 		player.face(player.global_position + yan * 2.4 + Vector3(0, -0.6, 0))
 		player.duck(0.35, 3.0)
 	await _t("D10G_T_SEASICK")
@@ -994,6 +1032,7 @@ func _shot(file_name: String) -> void:
 func _run_shots() -> void:
 	DirAccess.make_dir_recursive_absolute(GameState.shots_dir)
 	hud.set_fade(0.0)
+	await _fatih_yerine()
 	await get_tree().create_timer(0.8, false).timeout
 	player.global_position = Galata.WINE + Vector3(-3.5, 0.1, 5.0)
 	player.face(Galata.WINE + Vector3(4.0, 2.0, -6.0))
