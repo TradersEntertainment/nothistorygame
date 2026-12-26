@@ -137,3 +137,7 @@ func sec(i: int, en := 30.0) -> void:
 	await bekle(1.2)
 	print("K2 SECIM %d" % i)
 	hud._choice_made.emit(i)
+	t = 0.0
+	while hud._choice_box.visible and t < 3.0:      # kutu kapanmadan sıradaki seçim aynı kutuya basmasın
+		await get_tree().process_frame
+		t += get_process_delta_time()

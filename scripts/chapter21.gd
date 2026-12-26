@@ -80,6 +80,8 @@ var jan: Person                  # madencinin arkasındaki yeniçeri
 var _jan_lamp: OmniLight3D
 var kasim: Person
 var _ropes: Array[Node3D] = []
+var _yuz_kose: Array[Vector3] = []
+var _bagli := false                  # Kasım direğe bağlı: gövdesi durur, başı izler
 var _tap_t := 1.5
 const LagimAgzi := preload("res://scripts/acikdunya/lagim_agzi.gd")
 const OT_BOY := 12.0                    # Osmanlı lağımının görünen boyu (kazı yüzünün ardı)
@@ -129,6 +131,7 @@ func _ready() -> void:
 		# depo yığınları lağımdan uzağa (7 m sola): lağım deponun dibindeydi (kalas yığınına 2,4 m, küçük fıçılara 1,3 m),
 		# kap konan yer kalabalıktı. Lağımın yeri ve kapların sıcak/soğuk dağılımı aynı; 21 depoyu kullanmaz (yük yok).
 		ss.depo_kaydir = DEPO_KAYDIR_21
+		ss.kalas = false         # 9 Nisan huruçunun köprüsü içeri alındı: hendeğin üstünde düşmana açık köprü durmaz (22'deki gibi)
 		walls = ss
 	add_child(walls)
 	if not sur.eski_mi:
@@ -867,6 +870,8 @@ func _tunnel() -> void:
 	var e := walls.env.environment
 	e.ambient_light_color = Color("5a3a24")
 	e.ambient_light_energy = 0.12
+	e.fog_light_color = Color("140c07")      # yeraltında gece göğünün sisi yok: lağımın ucu lacivert, gök gibi görünüyordu
+	e.fog_sky_affect = 1.0
 	walls.moon.light_energy = 0.0
 	Audio.ambience("amb_tunnel")
 	Audio.voice_space("room")              # dar karşı lağım: açık hava yankısı kalıyordu
@@ -1208,7 +1213,7 @@ func _build_capture_room() -> void:
 		Props.box(self, Vector3(0.9, 0.01, 0.6), c + Vector3(1.5, 0.83, 0.4), Color("e8dcc0"))
 		Props.box(self, Vector3(0.7, 0.012, 0.05), c + Vector3(1.5, 0.84, 0.3), Color("5a3a2a"))      # sur çizgisi
 	var lamp := OmniLight3D.new()
-	lamp.position = c + Vector3(1.9, 1.3, 0.3)
+	lamp.position = c + Vector3(1.45, 1.28, 0.1)      # kandilin üstünde, masanın içe bakan yanı: Grant'in yüzü karanlıkta kalıyordu
 	lamp.light_color = Color("ffb060")
 	lamp.light_energy = 1.8
 	lamp.omni_range = 7.0
@@ -1336,6 +1341,22 @@ func _bind_kasim() -> void:
 	kasim._arm_r.rotation = Vector3(0.62, 0.62, -0.10)
 	kasim._elbow_l.rotation = Vector3(-0.72, 0, 0)
 	kasim._elbow_r.rotation = Vector3(-0.72, 0, 0)
+	# Direğe bağlı adamın gövdesi dönmez, yalnız başı döner (_kasim_bakar): gövde oyuncuyu izledikçe ipler boşta kalıyordu
+	kasim.work_focus += 1
+	kasim.rotation.y = 0.0
+	_bagli = true
+
+
+## Bağlı Kasım'ın başı oyuncuyu izler
+func _kasim_bakar(delta: float) -> void:
+	if not _bagli or not is_instance_valid(kasim) or kasim.rig == null or kasim.rig.head == null or player.camera == null:
+		return
+	var h: Node3D = kasim.rig.head
+	var y := kasim.global_transform.basis.inverse() * (player.camera.global_position - h.global_position)
+	var b := Vector3(clampf(-atan2(y.y, Vector2(y.x, y.z).length()), -0.35, 0.3), clampf(atan2(y.x, y.z), -1.05, 1.05), 0.0)
+	if kasim.talking:
+		b += Vector3(sin(_t * 5.2) * 0.05, sin(_t * 1.3) * 0.05, 0.0)
+	h.rotation = h.rotation.lerp(b, 1.0 - exp(-4.0 * delta))
 
 
 ## 23 Mayıs. Tolga tercüman: Grant'in her sözünü aynen ya da yumuşatarak çevirir. Güven (_trust) 2'ye ulaşırsa Kasım,
@@ -1440,6 +1461,8 @@ func _capture() -> void:
 		await hud.say("SPK_GRANT", "D21_G_TAKE")
 		# Askerler onu kapıya götürür; kapı kapanır. Ekranda gösterilmez: kararır, Tolga dışarıda bekler.
 		kasim.look_target = null
+		_bagli = false
+		kasim.work_focus = maxi(0, kasim.work_focus - 1)
 		for r in _ropes:
 			r.visible = false            # ipler çözülür, kolları arkada bağlı kalır
 		# Ayağa kaldırılır: oturuş bırakılır, kollar arkada bağlı kalır
@@ -1688,6 +1711,94 @@ func _tap(strong := false) -> void:
 		player.shake(0.06 if not strong else 0.2)
 
 
+## Kazı yüzünün örgüsünde (Lagim.yuz) x, y'ye en yakın köşenin derinliği; örgü yoksa düz yüz
+func _yuz_z(x: float, y: float) -> float:
+	var m := _face.find_child("LagimYuz", true, false) as MeshInstance3D
+	if m == null:
+		return 0.21
+	if _yuz_kose.is_empty():
+		var g := _face.global_transform.affine_inverse() * m.global_transform
+		for v: Vector3 in (m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			_yuz_kose.append(g * v)
+	var en := INF
+	var z := 0.0
+	for v in _yuz_kose:
+		var u := Vector2(v.x - x, v.y - y).length_squared()
+		if u < en:
+			en = u
+			z = v.z
+	return z
+
+
+## Toprakta çatlak: kazma ucunun çıkacağı yerden dağılan, yüzeye yapışık kırık çizgiler (yüzün önünde havada duran çubuklardı)
+func _catlat() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 2118
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 7:
+		var a := TAU * k / 7.0 + r.randf_range(-0.3, 0.3)
+		var p := Vector2(-0.2, 1.35)
+		var n := r.randi_range(4, 7)
+		var on := PackedVector3Array()
+		for i in n + 1:
+			var yan := Vector2(-sin(a), cos(a)) * 0.013 * (1.0 - float(i) / n)
+			for q: Vector2 in [p + yan, p - yan]:
+				on.append(Vector3(q.x, q.y, _yuz_z(p.x, p.y) + 0.02))
+			a += r.randf_range(-0.6, 0.6)
+			p += Vector2(cos(a), sin(a)) * r.randf_range(0.06, 0.12)
+		for i in n:
+			for j: int in [0, 1, 2, 2, 1, 3]:
+				st.add_vertex(on[i * 2 + j])
+	var m := MeshInstance3D.new()
+	m.name = "Catlak"
+	m.mesh = st.commit()
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.albedo_color = Color("120a06")
+	m.material_override = mt
+	_face.add_child(m)
+
+
+## Yüzü delen madenci kazması: sivri ucu düğümün kökünde, sapı toprağın ardında (uçan dört köşe demirdi)
+func _kazma_ucu(tip: Node3D) -> void:
+	var k := Node3D.new()
+	tip.add_child(k)
+	Props.cyl(k, 0.02, 0.78, Vector3(0, 0.12, 0), Color("6a4a2c"), Vector3.ZERO, 5)
+	Props.box(k, Vector3(0.46, 0.05, 0.05), Vector3(0, 0.5, 0), Color("4a4a50"))
+	EsyaModel.k38(k, "esya_kazma", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"})
+	Props.strip_outlines(k)
+	k.scale = Vector3.ONE * 1.2
+	k.rotation.y = PI * 0.5
+	k.position = Vector3(0, -0.56, -0.27)
+
+
+## Göçükten düşen toprak keseği (yontma taş kalıbı kutu gibi duruyordu)
+func _kesek(boy: Vector3, at: Vector3, koyu: float, i: int) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = Nature.rock(i % 5)
+	m.material_override = Lagim.mat_topak(koyu)
+	m.scale = boy
+	add_child(m)
+	m.global_position = at
+	return m
+
+
+## Tavan inerken yanmış üç kiriş de kırılıp yığının üstüne düşer
+func _direk_devrilir(face_z: float) -> void:
+	if not Lagim.acik():
+		return
+	for q: Array in [[-0.5, 1.6, 0.75, 0.5, -0.35], [0.45, 2.6, 0.62, -0.7, 0.4], [0.0, 3.6, 0.42, 1.1, 0.22]]:
+		var n := Node3D.new()
+		add_child(n)
+		Lagim.kutuk(n, Vector3(-0.85, 0, 0), Vector3(0.75, 0, 0), 0.075, Color("1e1612"))
+		n.global_position = TUN + Vector3(q[0], 2.05, face_z + q[1])
+		var t := create_tween().set_parallel()
+		t.tween_property(n, "global_position:y", TUN.y + q[2], _d(0.5)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		t.tween_property(n, "rotation", Vector3(0, q[3], q[4]), _d(0.55))
+
+
 func _breakthrough() -> void:
 	# Tolga kulağını yüze dayar: üç net vuruş, sonra sessizlik
 	var lean := create_tween()
@@ -1700,18 +1811,16 @@ func _breakthrough() -> void:
 		await _w(0.75)
 	await _w(1.1)
 	# Çatlak yayılır
-	for k in 5:
-		var a := randf_range(-60.0, 60.0)
-		Props.box(_face, Vector3(0.03, randf_range(0.3, 0.7), 0.02), Vector3(-0.2 + randf_range(-0.4, 0.4), 1.3 + randf_range(-0.4, 0.4), 0.21 if not Lagim.acik() else 0.05), Color("1a120c"), Vector3(0, 0, a))
+	_catlat()
 	_tap(true)
 	await _w(0.4)
 	# Kazma ucu delip çıkar, geri çekilir
 	var tip := Node3D.new()
 	add_child(tip)
-	tip.global_position = _face.global_position + Vector3(-0.2, 1.35, -0.2)
-	Props.box(tip, Vector3(0.05, 0.06, 0.5), Vector3(0, 0, 0), Color("4a4a50"))
+	tip.global_position = _face.global_position + Vector3(-0.2, 1.35, -0.5)
+	_kazma_ucu(tip)
 	var poke := create_tween()
-	poke.tween_property(tip, "global_position:z", _face.global_position.z + 0.55, _d(0.12))
+	poke.tween_property(tip, "global_position:z", _face.global_position.z + 0.10, _d(0.12))
 	Audio.sfx("land_thud", -2.0, 1.4)
 	Vfx.dust(self, _face.global_position + Vector3(-0.2, 1.35, 0.5), 0.5)
 	await poke.finished
@@ -1738,7 +1847,7 @@ func _breakthrough() -> void:
 	rng.seed = 2116
 	for k in 14:
 		var from := _face.global_position + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.3, 2.0), 0.1)
-		var chunk := Lagim.topak(self, Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.15, 0.3), rng.randf_range(0.2, 0.4)), from, rng.randf() * 0.25) if Lagim.acik() else Props.box(self, Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.15, 0.3), rng.randf_range(0.2, 0.4)), from, Color("5a4430").darkened(rng.randf_range(0.0, 0.3)))
+		var chunk := _kesek(Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.2, 0.4), rng.randf_range(0.2, 0.4)), from, rng.randf() * 0.25, k) if Lagim.acik() else Props.box(self, Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.15, 0.3), rng.randf_range(0.2, 0.4)), from, Color("5a4430").darkened(rng.randf_range(0.0, 0.3)))
 		var to := Vector3(from.x * 0.7 + _face.global_position.x * 0.3, TUN.y + 0.1, _face.global_position.z + rng.randf_range(0.2, 1.6))
 		var ft := create_tween().set_parallel()
 		ft.tween_property(chunk, "global_position", to, _d(rng.randf_range(0.35, 0.6))).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -1929,11 +2038,16 @@ func _seal_with_fire() -> void:
 	player.shake(0.9)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2117
-	for k in 22:
+	_direk_devrilir(face_z)
+	for k in 34:
 		var from := TUN + Vector3(rng.randf_range(-1.1, 1.1), 2.2, face_z + rng.randf_range(0.2, 4.5))
-		var chunk := Lagim.topak(self, Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.9)), from, rng.randf_range(0.0, 0.35)) if Lagim.acik() \
+		if k >= 22:      # son yığın kemere dek dolar: üstünden karşı lağım görünüyordu
+			from = TUN + Vector3(-1.0 + 0.36 * ((k - 22) % 6) + rng.randf_range(-0.1, 0.1), 2.3, face_z + 0.5 + 0.5 * float(k >= 28))
+		var chunk := _kesek(Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.45, 0.8), rng.randf_range(0.4, 0.9)), from, rng.randf_range(0.0, 0.35), k) if Lagim.acik() \
 			else Props.box(self, Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.9)), from, Color("4a3828").darkened(rng.randf_range(0.0, 0.35)))
 		var to := Vector3(from.x, TUN.y + rng.randf_range(0.2, 1.8) * (1.0 - (from.z - face_z) / 5.0), from.z)
+		if k >= 22:
+			to.y = TUN.y + (1.25 if k >= 28 else 1.7) - 0.18 * absf(from.x - TUN.x)
 		var ct := create_tween().set_parallel()
 		ct.tween_property(chunk, "global_position", to, _d(rng.randf_range(0.3, 0.7))).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		ct.tween_property(chunk, "rotation_degrees", Vector3(rng.randf_range(-40, 40), rng.randf_range(-40, 40), rng.randf_range(-40, 40)), _d(0.6))
@@ -1952,6 +2066,7 @@ func _seal_with_fire() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_kasim_bakar(delta)
 	for bw in bowls:
 		var s: float = bw["strength"]
 		var r: MeshInstance3D = bw["ripple"]
@@ -2191,6 +2306,7 @@ func _run_shots() -> void:
 	var e := walls.env.environment
 	e.ambient_light_color = Color("5a3a24")
 	e.ambient_light_energy = 0.2
+	e.fog_light_color = Color("140c07")
 	walls.moon.light_energy = 0.0
 	_face.visible = false
 	miner.visible = true
