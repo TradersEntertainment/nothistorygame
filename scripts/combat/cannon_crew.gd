@@ -705,7 +705,11 @@ func _start_aim() -> void:
 	_gec_k = 1.0
 	_apply_aim()
 	if not player._instant():
+		# İlk kare de eski yerden, eski bakışla çizilir (bir karelik nişan görüntüsü çakıp geri dönüyordu)
+		player.rotation.y = _gec_bas.x
+		player.camera.rotation.x = _gec_bas.y
 		player.his.kamera_yetis(goz, 7.0)
+		player.camera.position += player.his.kamera_ofs()
 		_gec_k = 0.0
 
 
