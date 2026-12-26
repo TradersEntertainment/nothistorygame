@@ -4861,7 +4861,7 @@
   "dosya": "res://assets/models/g/kadro/fr_subay.glb",
   "rol": "lider",
   "tarif": "Marshal of the French Empire (Soult), Waterloo, 18 June 1815: black bicorne worn fore and aft with gold lace, white feather edging and tricolour cockade, dark blue coat with gold oak-leaf embroidery, gold epaulettes, red sash, gold waist sash, white breeches and tall black boots; clean-shaven, dark hair, about 46",
-  "ucgen": 16297,
+  "ucgen": 16310,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -4879,7 +4879,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 4736172,
+  "bayt": 4736400,
   "parmak": {
    "nakil": true,
    "sag_kose": 735,
@@ -4912,6 +4912,38 @@
    "slash"
   ],
   "bayt": 4847620,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_subay1": {
+  "dosya": "res://assets/models/g/kadro/fr_subay1.glb",
+  "rol": "lider",
+  "tarif": "General of artillery of the Imperial Guard (Drouot), Waterloo, 18 June 1815: plain black bicorne with gold lace and cockade worn fore and aft, dark blue coat with red cuffs and piping, gold epaulettes and waist sash, white breeches, tall black boots; clean-shaven, about 41",
+  "ucgen": 13538,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4422176,
   "parmak": {
    "nakil": true,
    "sag_kose": 735,
