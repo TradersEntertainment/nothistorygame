@@ -20,6 +20,13 @@ func _ready() -> void:
 		if a.begins_with("kare="):
 			yer = a.substr(5)
 	Props.outlines = false
+	# Kareli koşuda tek biletle üç deneme: tüfek hattı, savaş, figürler (tek=1 ise yalnız figürler)
+	if yer != "" and not "tek=1" in OS.get_cmdline_user_args():
+		for sahne: String in ["birlik_hat_dene", "birlik_dene"]:
+			var d: Node = load("res://tests/_cevre/%s.tscn" % sahne).instantiate()
+			add_child(d)
+			await d.tamam
+			await get_tree().process_frame
 	var w := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR

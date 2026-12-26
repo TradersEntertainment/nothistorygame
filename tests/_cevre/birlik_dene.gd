@@ -41,6 +41,26 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	var t0 := Time.get_ticks_msec()
 	var cs := 1 if yer == "" else 0
+	# Kare kare hazırlık: sinyaller gelir, tek kare uzun tutmaz
+	var o := {"son": -1.0, "hazir": false}
+	var kd := KumBirlik.kur(self, {"tur": "yeniceri", "sayi": 8, "yer": [0, 0, 80], "durgun": true, "cesit": cs, "kademeli": true})
+	kd.hazirlaniyor.connect(func(x: float) -> void: o["son"] = x)
+	kd.hazir.connect(func() -> void: o["hazir"] = true)
+	var vardi: bool = kd._on != null
+	var ust := 0
+	var kare_n := 0
+	var once := Time.get_ticks_msec()
+	while kd._on == null and Time.get_ticks_msec() - t0 < 120000:
+		await get_tree().process_frame
+		kare_n += 1
+		ust = maxi(ust, Time.get_ticks_msec() - once)
+		once = Time.get_ticks_msec()
+	printerr("KADEMELI toplam %d ms, kare %d, en uzun kare %d ms, oran %.1f, sinyal %s, onbellekten %s" % [Time.get_ticks_msec() - t0, kare_n, ust, o["son"], o["hazir"], vardi])
+	if kd._on == null or (not vardi and (not o["hazir"] or o["son"] < 1.0)):
+		kusur.append("kademeli hazırlık bitmedi")
+	kd.queue_free()
+	await get_tree().process_frame
+	t0 = Time.get_ticks_msec()
 	var a := KumBirlik.kur(self, {"tur": "yeniceri", "taraf": "a", "sayi": 50, "yer": [-14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
 	var a2 := KumBirlik.kur(self, {"tur": "azap", "taraf": "a", "sayi": 50, "yer": [14, 0, 30], "yon": 180, "durgun": true, "cesit": cs})
 	var b := KumBirlik.kur(self, {"tur": "bizans_muhafiz", "taraf": "b", "sayi": 60, "yer": [-12, 0, -30], "yon": 0, "durgun": true, "cesit": cs})
@@ -68,7 +88,7 @@ func _ready() -> void:
 		bt += 0.1
 	if not bas["v"]:
 		printerr("BIRLIKTEST FAIL savaş başlamadı, birlik ", s.birlikler().size())
-		get_tree().quit()
+		_cik()
 		return
 	printerr("SAVAS basladi, birlik ", s.birlikler().size(), " alan ", s.cekirdek.alan.en, "x", s.cekirdek.alan.boy, " engelli ", s.cekirdek.alan.engelli)
 	if yer == "":
@@ -94,7 +114,7 @@ func _ready() -> void:
 		kusur.append("durdur yerlesime donmedi")
 	a.dur()
 	printerr("BIRLIKTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])
-	get_tree().quit()
+	_cik()
 
 
 func _cek(s: Node, a: Node, b: Node, a2: Node, b2: Node) -> void:
@@ -145,6 +165,15 @@ func _cek(s: Node, a: Node, b: Node, a2: Node, b2: Node) -> void:
 	for i in 2:
 		await sn(0.5)
 		await kare("h%d_bitti" % i)
+	# Atlılar ve topçu: dizili
+	KumBirlik.kur(self, {"tur": "sipahi", "taraf": "a", "sayi": 12, "yer": [60, 0, 0], "yon": 180, "durgun": true, "cesit": 1})
+	KumBirlik.kur(self, {"tur": "osmanli_topcu", "taraf": "a", "sayi": 12, "yer": [80, 0, 0], "yon": 180, "durgun": true, "cesit": 1})
+	bak(Vector3(55, 1.65, -7), Vector3(61, 1.2, 0), 55)
+	await sn(0.3)
+	await kare("k0_atli")
+	bak(Vector3(76, 1.65, -6), Vector3(80.5, 0.9, 0), 55)
+	await sn(0.3)
+	await kare("k1_topcu")
 
 
 func _dunya() -> void:
@@ -198,3 +227,14 @@ func _dunya() -> void:
 	m.material_override = mt
 	z.add_child(m)
 	add_child(z)
+
+
+signal tamam
+
+## Tek başına koşuyorsa çıkar; toplu karede sıradaki denemeye bırakır
+func _cik() -> void:
+	if get_tree().current_scene == self:
+		get_tree().quit()
+	else:
+		tamam.emit()
+		queue_free()

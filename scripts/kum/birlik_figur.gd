@@ -84,14 +84,48 @@ const YERINE := {"comel": "irkil", "hucum": "kos", "dur2": "dur", "vur_b": "vur_
 
 
 static func al(tanim: Dictionary) -> F:
-	var key := JSON.stringify(tanim) + str(Props.outlines)
+	var key := _anahtar(tanim)
 	if _hazir.has(key):
 		return _hazir[key]
 	var ham := _oku(key)
 	if ham.is_empty():
-		ham = _pisir_atli(tanim) if tanim.has("at") else _pisir(tanim)
+		# Callable ile: bölünmeden çağrılınca hiç beklemez, sonucu hemen döner
+		ham = (_pisir_atli if tanim.has("at") else _pisir).call(tanim, false)
 		if not ham.is_empty():
 			_yaz(key, ham)
+	return _bitir(tanim, key, ham)
+
+
+static func _anahtar(tanim: Dictionary) -> String:
+	return JSON.stringify(tanim) + str(Props.outlines)
+
+
+## Beklemeden alınabilir mi (bellekte ya da önbellekte)
+static func hazir_mi(tanim: Dictionary) -> bool:
+	var key := _anahtar(tanim)
+	return _hazir.has(key) or FileAccess.file_exists(_dosya(key))
+
+
+static var _piser := {}
+
+## Kare kare pişirir (ilk kurulum donmasın): `await Figur.hazirla(tanim)`; sonra al() beklemeden verir
+static func hazirla(tanim: Dictionary) -> void:
+	var key := _anahtar(tanim)
+	var tree := Engine.get_main_loop() as SceneTree
+	while _piser.has(key):
+		await tree.process_frame
+	if hazir_mi(tanim):
+		return
+	_piser[key] = true
+	var ham: Dictionary = await (_pisir_atli if tanim.has("at") else _pisir).call(tanim, true)
+	_piser.erase(key)
+	if not ham.is_empty():
+		_yaz(key, ham)
+	if not _hazir.has(key):
+		_bitir(tanim, key, ham)
+
+
+static func _bitir(tanim: Dictionary, key: String, ham: Dictionary) -> F:
 	var f := _kur(ham, GDeriPisir.malzeme(str(tanim.get("model", "")))) if not ham.is_empty() else null
 	if f != null and ham.has("at"):
 		var a: Dictionary = (ham["at"] as Dictionary).merged({"klip": ham["klip"], "bayrak": [], "agiz": Vector3.ZERO})
@@ -181,7 +215,8 @@ static func takim(silah: String) -> String:
 	return {"kilic": "kilic", "kilic_kalkan": "kilic", "mizrak": "mizrak", "mizrak_kalkan": "mizrak", "yay": "yay"}.get(silah, "")
 
 
-static func _pisir(tanim: Dictionary) -> Dictionary:
+## bol: aşamalar ve klipler arasında bir kare bekler, ağ sadeleştirme iş parçacığında
+static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	var tasiyan: Node = tree.root.get_node_or_null("GameState")
 	if tasiyan == null:
@@ -211,6 +246,9 @@ static func _pisir(tanim: Dictionary) -> Dictionary:
 		for c in p.find_children("Sanc*", "", true, false):
 			s["kumas"] = c
 			break
+	if bol:
+		p.remove_from_group("persons")      # birkaç kare sahnede kalır: kimse onu kişi saymasın
+		await tree.process_frame
 	var parca := _parcalar(s)
 	var tarif: Dictionary = TEMEL.duplicate()
 	tarif.merge(TAKIM[takim(silah)], true)
@@ -219,6 +257,8 @@ static func _pisir(tanim: Dictionary) -> Dictionary:
 	var agiz := Vector3(0, 1.4, 0.9)
 	for ad: String in tarif:
 		var t: Dictionary = tarif[ad]
+		if bol:
+			await tree.process_frame
 		if ad == "ates" and talim != null:
 			talim.yap("nisan", 0.0)
 			talim._process(0.0)
@@ -229,9 +269,16 @@ static func _pisir(tanim: Dictionary) -> Dictionary:
 			vs = LimbAnim.hit_time(str(t["k"])) / maxf(LimbAnim.length(str(t["k"])), 0.01)
 		klipler[ad] = [satirlar.size(), (r[0] as Array).size(), bool(t.get("d", false)), r[1], r[2], clampf(vs, 0.2, 0.7)]
 		satirlar.append_array(r[0])
-	var aglar := _aglar(parca, satirlar[0])
 	tasiyan.remove_child(p)
 	p.queue_free()
+	var aglar := []
+	if bol:
+		var no := WorkerThreadPool.add_task(func() -> void: aglar.append_array(_aglar(parca, satirlar[0])))
+		while not WorkerThreadPool.is_task_completed(no):
+			await tree.process_frame
+		WorkerThreadPool.wait_for_task_completion(no)
+	else:
+		aglar = _aglar(parca, satirlar[0])
 	var ham := _paket(aglar, satirlar)
 	ham["klip"] = klipler
 	ham["bayrak"] = s["gonder"]
@@ -423,7 +470,7 @@ const ATLI := {
 }
 
 
-static func _pisir_atli(tanim: Dictionary) -> Dictionary:
+static func _pisir_atli(tanim: Dictionary, bol := false) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	var tasiyan: Node = tree.root.get_node_or_null("GameState")
 	if tasiyan == null:
@@ -462,6 +509,9 @@ static func _pisir_atli(tanim: Dictionary) -> Dictionary:
 		for c in p.find_children("Sanc*", "", true, false):
 			s["kumas"] = c
 			break
+	if bol:
+		p.remove_from_group("persons")
+		await tree.process_frame
 	var bp := _parcalar(s)
 	var ap := _parca_at(hm)
 	var klipler := {}
@@ -469,6 +519,8 @@ static func _pisir_atli(tanim: Dictionary) -> Dictionary:
 	var asat: Array[PackedFloat32Array] = []
 	for ad: String in ATLI:
 		var t: Dictionary = ATLI[ad]
+		if bol:
+			await tree.process_frame
 		var r := _klip_atli(s, h, bp, ap, t)
 		klipler[ad] = [bs.size(), (r[0] as Array).size(), bool(t.get("d", false)), r[2], r[3], 0.45]
 		bs.append_array(r[0])

@@ -113,4 +113,15 @@ func _ready() -> void:
 	if say["ates"] < 12 or say["ciliz"] > 0:
 		kusur.append("kuru yaylim")
 	print("HATTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])
-	get_tree().quit()
+	_cik()
+
+
+signal tamam
+
+## Tek başına koşuyorsa çıkar; toplu karede sıradaki denemeye bırakır
+func _cik() -> void:
+	if get_tree().current_scene == self:
+		get_tree().quit()
+	else:
+		tamam.emit()
+		queue_free()

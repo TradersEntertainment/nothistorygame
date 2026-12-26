@@ -11,18 +11,22 @@ const Alan := preload("res://scripts/kum/birlik_alan.gd")
 const Gorunus := preload("res://scripts/kum/birlik_gorunus.gd")
 
 const VARSAYILAN := {"tur": "yeniceri", "taraf": "a", "sayi": 40, "duzen": "", "en": 0.0, "emir": "general", "ates": "", "oyuncu": "yok",
-	"renk": "", "yakin": -1, "ad": "", "tohum": 1, "durgun": false, "cesit": 0}
+	"renk": "", "yakin": -1, "ad": "", "tohum": 1, "durgun": false, "cesit": 0, "kademeli": false}
 const EN_COK := 400
 
 signal durum_degisti(eski: String, yeni: String)
 signal dagildi
 signal bitti(sonuc: Dictionary)
+signal hazirlaniyor(oran: float)      # "kademeli": true iken, figürler ilk kez pişerken (0…1)
+signal hazir                          # görünüş yerinde
 
 var ayar := {}
 var birim: C.Birim                # savaş sürerken çekirdekteki kaydı
 var savas: Node                   # KumSavas (birlik_savas.gd)
 var _on: Node3D                   # durağan görünüş
 var _emirler: Array = []          # savaş kurulmadan verilenler
+var _pisiyor := false
+var _basla_bekler := false
 
 
 static func kur(host: Node3D, p_ayar := {}) -> Node3D:
@@ -45,6 +49,33 @@ static func kur(host: Node3D, p_ayar := {}) -> Node3D:
 	b.rotation.y = deg_to_rad(float(p_ayar.get("yon", 0.0)))
 	host.add_child(b)
 	return b
+
+
+# ------------------------------------------------------------------ önceden hazırlık
+
+## Birliğin figürleri önbellekte mi (değilse kur() ilk seferde birkaç saniye tutar)
+static func hazir_mi(p_ayar: Dictionary) -> bool:
+	return _figurler(p_ayar).all(func(t: Dictionary) -> bool: return Gorunus.Figur.hazir_mi(t))
+
+
+## Figürleri kare kare pişirir: yükleme ekranında `await KumBirlik.hazirla({"tur": "yeniceri"})`. her(oran) isteğe bağlı
+static func hazirla(p_ayar: Dictionary, her := Callable()) -> void:
+	var l := _figurler(p_ayar)
+	for k in l.size():
+		if her.is_valid():
+			her.call(float(k) / l.size())
+		await Gorunus.Figur.hazirla(l[k])
+	if her.is_valid():
+		her.call(1.0)
+
+
+static func _figurler(a: Dictionary) -> Array:
+	var o := []
+	for q: Array in Gorunus.tanimlar(Veri.tur(str(a.get("tur", a.get("rol", VARSAYILAN["tur"])))), int(a.get("cesit", 0))):
+		for t: Dictionary in q:
+			if not t in o:
+				o.append(t)
+	return o
 
 
 # ------------------------------------------------------------------ katalog
@@ -113,8 +144,15 @@ func yerel_kutu() -> AABB:
 
 func _ready() -> void:
 	set_notify_transform(true)
+	if bool(ayar["kademeli"]) and not hazir_mi(ayar):
+		_pisiyor = true
+		await hazirla(ayar, func(o: float) -> void: hazirlaniyor.emit(o))
+		_pisiyor = false
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	_dizil()
-	if not bool(ayar["durgun"]):
+	hazir.emit()
+	if _basla_bekler or not bool(ayar["durgun"]):
 		basla()
 
 
@@ -148,6 +186,9 @@ func _zemin(p: Vector3) -> float:
 
 ## Bütün savaşı başlatır (yanındaki birliklerle birlikte)
 func basla() -> void:
+	if _pisiyor:
+		_basla_bekler = true      # figürler hazır olunca başlar
+		return
 	if savas == null or not is_instance_valid(savas):
 		savas = load("res://scripts/kum/birlik_savas.gd").bul(self)
 	savas.kat(self)
@@ -156,6 +197,7 @@ func basla() -> void:
 
 ## Savaşı durdurur; herkes yerleştirildiği yere döner
 func dur() -> void:
+	_basla_bekler = false
 	if savas != null and is_instance_valid(savas):
 		savas.dur()
 
