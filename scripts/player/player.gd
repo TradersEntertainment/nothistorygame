@@ -1826,7 +1826,7 @@ func hold_default() -> void:
 
 ## Telsizden konuşma: kumanda cepten çıkar, konuşma bitince (secs) geri girer.
 func radio_listen(secs := 4.0) -> void:
-	if hand_style != "tolga" or _remote_model == null or (remote_out() and _radio_t == 0):
+	if hand_style != "tolga" or _remote_model == null or (remote_out() and _radio_t == 0 and (not hands_free or GameState.current_chapter < 2)):
 		return
 	# Elde eşya varken (küp, leblebi) telsiz konuşuyor, kumanda hiç görünmüyordu: eşya cebe iner, konuşma bitince geri gelir
 	if held > 0 and _radio_t == 0 and _stow_n == 0 and not GameState.autotest and _kept.is_empty() and _both_r == Vector3.INF \
@@ -1841,31 +1841,65 @@ func radio_listen(secs := 4.0) -> void:
 	_radio_t = id
 	if _radio_esya != "" and held > 0:
 		select_item(0, false)
+	_radyo_eli()
 	_sync_remote()
 	_refresh_held_label()
 	if not is_inside_tree():
 		return
 	await get_tree().create_timer(secs, false).timeout
-	if _radio_esya != "" and _radio_t == id:      # söz sürerken eşya geri çıkmaz
+	if (_radio_esya != "" or _radio_el) and _radio_t == id:      # söz sürerken eşya geri çıkmaz
 		var h := get_tree().get_first_node_in_group("hud") as Hud if is_inside_tree() else null
 		var bek := 0.0
 		while h != null and is_instance_valid(h) and h.is_talking() and bek < 12.0 and _radio_t == id and is_inside_tree():
 			await get_tree().create_timer(0.4, false).timeout
 			bek += 0.4
 	if _radio_t == id:
-		_radio_t = 0
-		var geri: int = GameState.bag.find(_radio_esya) + 1 if _radio_esya != "" else 0
-		_radio_esya = ""
-		if geri > 0 and held == 0 and not _remote_taken and _kept.is_empty() and is_inside_tree():
-			select_item(geri, false)
+		_radyo_kapan(true)
+
+
+## Süren telsiz dinlemesini hemen bitirir; cebe inen eşyayı ele geri koymaz (onu çağıran bölüm seçer)
+func radio_bitir() -> void:
+	_radyo_kapan(false)
+
+
+var _radio_el := false      # gizli el yalnız telsiz için açıldı
+var _radio_el_yut := false  # o el açıkken bölüm eli gizledi: "geri aç" dediğinde yine gizli kalır
+
+## Eli bilerek boş olan (12b, 20, 22o, 36b, 37o'nun açılışı ya da X): telsiz konuşurken kumanda çıkmıyordu, el görünmüyordu.
+## El başka işteyse (kılıç, merdiven, taşınan yük, fotoğraf makinesi) açılmaz
+func _radyo_eli() -> void:
+	if _hand_shown or not hands_free or GameState.autotest or combat or ladder != null or is_down or move_mode != "walk" or _stow_n > 0 \
+			or free_hold != Vector3.INF or _both_r != Vector3.INF or not _kept.is_empty() or is_instance_valid(_prop_item) or hand_tuck \
+			or _item_busy or _outfit_busy or (_cam != null and _cam.visible) or (traversal != null and traversal.state != ""):
+		return
+	_radio_el_yut = false
+	show_remote(true)
+	_radio_el = true
+
+
+func _radyo_kapan(esya_geri: bool) -> void:
+	_radio_t = 0
+	var geri: int = GameState.bag.find(_radio_esya) + 1 if _radio_esya != "" and esya_geri else 0
+	_radio_esya = ""
+	# Bu arada elini boşaltan (X), kumandayı seçen ya da eli bölümce gizlenen oyuncunun eline eşya geri konmaz
+	if geri > 0 and held == 0 and _hand_shown and not hands_free and not _remote_taken and _kept.is_empty() and is_inside_tree():
+		select_item(geri, false)
+	var indir := _radio_el and hands_free and _hand_shown and held == 0 and is_inside_tree()
+	_radio_el = false
+	if indir:
+		show_remote(false)      # kumandayla birlikte iner
+		get_tree().create_timer(0.55, false).timeout.connect(_sync_remote)
+	else:
 		_sync_remote()
-		_refresh_held_label()
+		if esya_geri:
+			_auto_hold()      # söz sürerken elini iki kez değiştirenin (X, X) eli açık ve boş kalmasın
+	_refresh_held_label()
 
 
 func _refresh_held_label() -> void:
 	var hud := get_tree().get_first_node_in_group("hud") as Hud if is_inside_tree() else null
 	if hud:
-		hud.set_held(held, held_item())
+		hud.set_held(-1 if hands_free and not _hand_shown else held, held_item())
 
 
 ## Gösterilen eşyayı erken bırakır (uzun süre tutulan denge sırığı gibi): aşağı iner ve silinir.
@@ -2459,6 +2493,13 @@ var _goster_tw: Tween
 func show_remote(on: bool) -> void:
 	if on:
 		sheathe_blade(true)
+		if _radio_el_yut:
+			_radio_el_yut = false
+			if hands_free:
+				return
+	elif _radio_el:
+		_radio_el_yut = true
+	_radio_el = false
 	if on == _hand_shown:
 		return
 	_hand_shown = on

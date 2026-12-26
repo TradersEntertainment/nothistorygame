@@ -398,6 +398,7 @@ func _radio() -> void:
 		return
 	# Kumanda elde: eldeki eşya (küp, telefon) cebe girer, söz bitince geri gelir
 	var elde := player.held
+	var bos := player.hands_free
 	player.select_item(0, false)
 	player.radio_listen(90.0)
 	await hud.soz_akisi([["SPK_HIKMET", "D9_H_CALL"]])
@@ -419,8 +420,12 @@ func _radio() -> void:
 		await _telsizde_yuru([["SPK_HIKMET", "D9_H_NO_ANSWER"]])
 		GameState.telsiz_bag = maxi(0, GameState.telsiz_bag - 1)
 	hud.set_signal(GameState.telsiz_bag)
-	player.radio_listen(0.3)
-	player.select_item(elde, false)
+	player.radio_bitir()
+	if not player.hands_free and player.held == 0:      # konuşurken elini boşaltanın (X) ya da eşya seçenin eli değişmez
+		if bos:
+			player.toggle_hands_free()
+		elif not player._remote_taken:
+			player.select_item(elde, false)
 
 
 ## Telsizde konuşurken yürünür (20 sn yerinde duruluyordu); kişilerle konuşmak söz bitince açılır, E bu sırada sözü geçer
