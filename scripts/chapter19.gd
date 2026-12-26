@@ -1236,7 +1236,7 @@ static func zincir_kur(host: Node3D, w: SeaWalls) -> Node:
 
 
 static func surdakiler(host: Node3D, w: SeaWalls) -> Node3D:
-	return DuvarHalki.kur(host, w.world, SUR_HATTI[0], SUR_HATTI[1], SUR_HALKI)
+	return DuvarHalki.kur(host, w.world, SUR_HATTI[0], SUR_HATTI[1], SUR_HALKI.merged({"sancak": [Color("8a1a2a"), Blachernae.palaiologos()]}))
 
 
 ## Zincir gemi geçince arkasından kalkar, devriye önünde kalır. Kaçışın bittiği yer görünsün: bakış kıça döner, tayfa sevinir
@@ -1360,6 +1360,8 @@ func _rihtim() -> void:
 		Stage.rope_wrap(self, Vector3(1.0, 0, -0.35), 0.215, SeaWalls.QUAY_Y + 0.34, SeaWalls.QUAY_Y + 0.48, 2.5)
 		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06, 8))
 		el.queue_free())
+	await tw.finished      # söz erken biterse de gemi yanaşır, Niko halatı babaya bağlar; tutanak ondan sonra gelir
+	await get_tree().create_timer(0.05 if Stage.fast() else 1.8, false).timeout
 	while hud.chain_busy():
 		await get_tree().process_frame
 	player.frozen = true

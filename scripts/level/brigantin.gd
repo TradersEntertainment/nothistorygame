@@ -158,6 +158,8 @@ static func yelken(g: Node3D, ayar := {}) -> Array[Node3D]:
 	return l
 
 
+const BAS_PAYI := 2.7      # inen serenin ucu güverteden en az bu kadar yukarıda kalır (sarılı bez gözün önüne düşüyordu)
+
 ## Yelkenler serene sarılır, seren biraz iner: yanaşırken ve bağlıyken. Döner: ön yelkenin toplanan köşesi (g yereli, halatın yeni ucu)
 static func yelken_sar(serenler: Array[Node3D], iner := 0.9) -> Vector3:
 	for sr in serenler:
@@ -166,7 +168,8 @@ static func yelken_sar(serenler: Array[Node3D], iner := 0.9) -> Vector3:
 		var u: Array = sr.get_meta("seren")
 		var alt := Vector3(0, 0.12, 0)
 		(sr.get_node("Bez") as Node3D).visible = false
-		sr.position.y -= iner
+		var uc := sr.position.y + minf((u[0] as Vector3).y, (u[1] as Vector3).y)
+		sr.position.y -= clampf(uc - (_guv(sr.get_parent()).y + BAS_PAYI), 0.0, iner)
 		Gemi.sarili(sr, (u[0] as Vector3).lerp(u[1], 0.04) - alt, (u[0] as Vector3).lerp(u[1], 0.96) - alt, 0.15, Color("d3c6a6")).name = "Sarili"
 	var on: Array = serenler[0].get_meta("seren")
 	return serenler[0].position + (on[0] as Vector3).lerp(on[1], 0.6)

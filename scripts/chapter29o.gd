@@ -984,11 +984,10 @@ var _el_kanca: Node
 func _el_kancasi_kur() -> void:
 	_el_kanca = preload("res://scripts/player/el_atisi.gd").kur(player, func(m: Node3D) -> void:
 		var demir := StandardMaterial3D.new()      # elde yakından: koyu bordanın önünde seçilsin, kenarı ışısın
-		demir.albedo_color = Color("6e6e74")
-		demir.roughness = 0.5
-		demir.metallic = 0.25
+		demir.albedo_color = Color("4d4b4a")
+		demir.roughness = 0.62
 		demir.rim_enabled = true
-		demir.rim = 0.7
+		demir.rim = 0.3
 		SeaBattle.demir_kanca(m, 0.8).material_override = demir
 		Stage.rope(m, Vector3(0, -0.16, 0), Vector3(0.06, -0.62, 0.1), 0.04, 0.012, Color("b89a6a")), {"sap": [Vector3(0, -0.07, 0), Vector3.UP]})
 
@@ -1155,7 +1154,7 @@ func _sultan() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 80.0
 	cam.cone_deg = 7.0
-	cam.yakin = 0.26      # 49 m'deki atlı karede nokta kalıyordu
+	cam.yakin = 0.22      # 49 m'deki atlı karede nokta kalıyordu
 	cam.taken.connect(func(path: String): _photo = path)
 	var suda := -1.0           # makinenin açıldığı an: at suya girince (29'daki gibi; kumsaldaki kare de başarımı açıyordu)
 	while (not cam.done or t < suda + 2.0) and t < (14.0 if GameState.autotest else 40.0):

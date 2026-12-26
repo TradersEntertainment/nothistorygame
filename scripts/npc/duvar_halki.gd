@@ -6,6 +6,8 @@ extends Node3D
 ## Ayarlar:  AYAR tablosu. "kim": [{Person seçenekleri}, …] sırayla dağıtılır, her birinde "tip" (kadro tipi) ya da "model" verilebilir
 
 const Donem := preload("res://scripts/kum/donem.gd")
+const Kumas := preload("res://scripts/world/ist/kumas.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const AYAR := {
 	"kim": [],                         # boşsa dönem paketindeki "rol"ün modelleri
 	"donem": "1453", "rol": "",        # rol boşsa paketin ilk nöbetçisi
@@ -16,10 +18,13 @@ const AYAR := {
 	"en_alcak": 5.0,                   # a noktasından en az bu kadar yüksek yere konur (m)
 	"geri": 0.35,                      # korkuluktan kaç metre içeride durur
 	"mazgal": 1.2,                     # yerinden sağa sola bu kadar kayıp korkuluğun en alçak yerine (mazgal boşluğuna) geçer: görünsün
+	"sancak": [],                      # [bez rengi, yamalar]: verilirse her "sancak_ara" kişiden biri iki eliyle sancak tutar, sevinince sallar
+	"sancak_ara": 4, "sancak_boy": 3.4,
 	"jest": "cheer", "ses": "war_cry", "ses_db": -15.0, "ses_ton": 1.08,
 }
 
 var kisiler: Array[Person] = []
+var sancaklar := {}      # kişi → sancağının sapı
 var _a := {}
 
 
@@ -37,13 +42,23 @@ func sevin(tur := 2, ara := 1.6) -> void:
 	if kisiler.is_empty():
 		return
 	Audio.sfx(_a["ses"], float(_a["ses_db"]), float(_a["ses_ton"]))
+	for q: Person in sancaklar:
+		_salla(sancaklar[q], tur * ara)
 	for i in tur:
 		for q in kisiler:
-			if is_instance_valid(q):
+			if is_instance_valid(q) and not sancaklar.has(q):
 				q.get_tree().create_timer(randf_range(0.0, 0.5), false).timeout.connect(q.emote.bind(String(_a["jest"])))
 		await get_tree().create_timer(0.05 if Stage.fast() else ara, false).timeout
 		if not is_inside_tree():
 			return
+
+
+func _salla(sap: Node3D, sn: float) -> void:
+	var tw := sap.create_tween()
+	for i in maxi(1, int(sn / 1.1)):
+		tw.tween_property(sap, "rotation:z", 0.26, 0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(sap, "rotation:z", -0.26, 0.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sap, "rotation:z", 0.0, 0.5).set_trans(Tween.TRANS_SINE)
 
 
 const ADIM := 0.25      # içeri tararken adım (m)
@@ -102,12 +117,22 @@ func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
 				if h[k] - a.y > float(_a["en_alcak"]) and basamak > bas.x and basamak < bas.y:
 					var uzak := absf(j - yan) * 0.01      # eşitse yerinde kalan
 					if basamak + uzak < en:
-						en = basamak + uzak
-						yer = a + yon * hat[n] + ic * (k * ADIM + float(_a["geri"]))
-						yer.y = h[k]
+						var y := a + yon * hat[n] + ic * (k * ADIM + float(_a["geri"]))
+						y.y = h[k]
+						if not _dolu(y):
+							en = basamak + uzak
+							yer = y
 					break
 		if en < INF:
 			_koy(kim[kisiler.size() % kim.size()], yer, -ic)
+
+
+## Orada zaten biri duruyor mu (surun kendi nöbetçisiyle iç içe girmesin)
+func _dolu(yer: Vector3) -> bool:
+	for q: Node in get_tree().get_nodes_in_group("persons"):
+		if q is Node3D and (q as Node3D).is_inside_tree() and (q as Node3D).global_position.distance_to(yer) < 0.8:
+			return true
+	return false
 
 
 ## Üçgenin u hattını kestiği parçayı yükseklik dizisine işler (üstte kalan yazılır)
@@ -150,3 +175,15 @@ func _koy(kim: Dictionary, yer: Vector3, bakis: Vector3) -> void:
 	n.global_position = yer
 	n.global_rotation.y = atan2(bakis.x, bakis.z)      # kişi +z'ye bakar
 	kisiler.append(n)
+	var sn: Array = _a["sancak"]
+	if sn.is_empty() or kisiler.size() % int(_a["sancak_ara"]) != 1:
+		return
+	var sap := Node3D.new()      # sapın dibi yerde, korkuluğun iç yüzünün önünde
+	add_child(sap)
+	sap.global_position = yer + bakis * 0.27
+	sap.global_rotation.y = n.global_rotation.y
+	var boy := float(_a["sancak_boy"])
+	Mutfak.direkler(sap, [[Vector3.ZERO, Vector3(0, boy, 0), 0.022]], Color("5f442c"), 10)
+	Kumas.bayrak(sap, Vector3(0, boy - 0.05, 0), Vector3.LEFT, 1.6, 1.05, sn[0], sn[1], 8, "Sancak")
+	Stage.grip_hold(n, sap, [Vector3(0, 1.0, 0), Vector3(0, 1.36, 0)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.024})
+	sancaklar[n] = sap
