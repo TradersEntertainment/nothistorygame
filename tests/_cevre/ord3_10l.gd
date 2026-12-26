@@ -87,7 +87,7 @@ func destek(ad := "") -> void:
 		await o.kare(ad + "_istem")
 	await o.bas("interact")
 	if ad != "":
-		await o.seri(ad, 4, 0.3)
+		await o.seri(ad, 10, 0.36)
 	await o.kadar(func(): return ch._cak_kalan > 0.0 or not ch._busy, 6.0)
 	var u := 0.0
 	var v := 0
@@ -108,10 +108,50 @@ func destek(ad := "") -> void:
 	if ad != "":
 		await o.kare(ad + "_bitti")
 
+func _sulh() -> void:
+	await o.seri("gedik", 4, 0.5)
+	o.gec = true
+	await o.sec(0)
+	o.gec = false
+	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "").begins_with("D10L_D_TRUCE"), 40.0)
+	await o.seri("sulh", 3, 1.3)
+	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_G_TRUCE", 30.0)
+	await o.bak(ch.SOFRA + Vector3(0, 0.4, 0))
+	await o.seri("sofra", 24, 0.3)
+	await o.kadar(func(): return ch.phase == "sofra", 25.0)
+	await o.git(ch.SOFRA + Vector3(0, 0, 1.3), 6.0, false, 0.35)
+	await o.bak(ch.SOFRA + Vector3(-0.2, 0.1, 0.1))
+	await o.kare("ekmek_istem")
+	await o.bas("interact")
+	await o.seri("yemek", 6, 1.1)
+
 func k(oo, c, p) -> void:
 	o = oo
 	ch = c
 	pl = p
+	if OS.get_environment("ORD3P") == "4":      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
+		o.gec = true
+		await o.kadar(func(): return ch.phase == "kazma", 40.0)
+		await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
+		await o.bak(ch.dragan.global_position + Vector3(0, 1.3, 0))
+		await o.bas("interact")
+		await o.kadar(func(): return ch.phase == "free", 30.0)
+		o.n = 300
+		await _yuze()
+		await o.kadar(func(): return not ch._acilis, 15.0)
+		await kaz()
+		await _yuze()
+		await kaz("k2")
+		await o.bekle(0.6)
+		await destek("destek")
+		await kufe()
+		await kaz()
+		await kaz()
+		await destek("d2")
+		await kaz()
+		await kaz()
+		await _sulh()
+		return
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "ver", 40.0)
 	await o.kare("bas")
@@ -150,21 +190,7 @@ func k(oo, c, p) -> void:
 	await kaz("k5")
 	await o.kare("mum_az")
 	await kaz("k6")
-	await o.seri("gedik", 4, 0.5)
-	o.gec = true
-	await o.sec(0)
-	o.gec = false
-	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "").begins_with("D10L_D_TRUCE"), 40.0)
-	await o.seri("sulh", 3, 1.3)
-	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_G_TRUCE", 30.0)
-	await o.bak(ch.SOFRA + Vector3(0, 0.4, 0))
-	await o.seri("sofra", 10, 0.7)
-	await o.kadar(func(): return ch.phase == "sofra", 25.0)
-	await o.git(ch.SOFRA + Vector3(0, 0, 1.3), 6.0, false, 0.35)
-	await o.bak(ch.SOFRA + Vector3(-0.2, 0.1, 0.1))
-	await o.kare("ekmek_istem")
-	await o.bas("interact")
-	await o.seri("yemek", 6, 1.1)
+	await _sulh()
 	if OS.get_environment("ORD3P") == "3":      # çöküş yolu önceki çekimde görüldü
 		return
 	# çöküş yolu

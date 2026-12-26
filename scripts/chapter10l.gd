@@ -19,6 +19,7 @@ const START := Vector3(0.0, 0.0, 0.0)
 const DIG_TIME := 1.4        # bir kazının (2 m) tamı; vuruşlar bunu paylaşır (PAY)
 const Moloz := preload("res://scripts/level/moloz.gd")
 const DarGecit := preload("res://scripts/npc/dar_gecit.gd")
+const ToprakDok := preload("res://scripts/level/toprak_dok.gd")
 
 var _pick: Node3D
 var player: Player
@@ -397,32 +398,49 @@ func _add_support(i: int) -> Node3D:
 func _hammer_support(i: int, once := 0) -> void:
 	var z := -i * SEG - SEG * 0.5
 	var spot := _tunnel.global_transform * Vector3(0.52, 0.0, z + 0.2)
+	var elde: Node3D = null
 	if not Stage.fast():
 		var dik := Vector3(-1.0, 1.35, z)
 		player.frozen = true
 		_kazma_dayar(Vector3(1.08, 0.42, z + 1.7))
-		player.hand_gesture("reach")
 		var al := 2
 		for c in _kutukler.get_children():
 			if al > 0 and c is MeshInstance3D and (c as MeshInstance3D).visible:
 				(c as MeshInstance3D).visible = false
 				al -= 1
+				if elde == null:
+					elde = _dikme_kucakla((c as MeshInstance3D).global_transform * (c as MeshInstance3D).get_aabb().get_center())
 		Audio.sfx("wood_creak", -10.0, 1.2)
 		Stage.walk_player(player, Vector3(-0.22, 0, z + 0.85), 0.0, dik, 1.4)
 	await _dragan_yuru(to_local(spot), 1.9, _dragan_no)
 	Stage.face(dragan, _tunnel.global_transform * Vector3(1.05, 1.0, z))
 	dragan.give_tool("mallet", {"activity": "hammer"})      # dikmeyi boş elle çakıyordu
 	dragan.is_hedefi(_tunnel.global_transform * Vector3(0.99, 1.2, z))
+	if is_instance_valid(elde):      # sol dikmeyi yerine diker, çerçevenin gerisi onun üstüne kalkar
+		player.release_both()
+		var g := elde.global_transform
+		player.camera.remove_child(elde)
+		add_child(elde)
+		elde.global_transform = g
+		var tk := create_tween().set_trans(Tween.TRANS_SINE)
+		tk.tween_property(elde, "global_transform", _tunnel.global_transform * Transform3D(Basis.IDENTITY, Vector3(-1.01, 1.035, z)), 0.45)
+		await tk.finished
+		Audio.sfx("land_thud", -14.0, 1.2)
 	var cerceve: Array = []
 	for b in once + 1:
 		var s := _add_support(i - b)
 		if Stage.fast():
 			continue
+		if b == 0 and is_instance_valid(elde) and Lagim.acik():
+			(s.get_child(0) as Node3D).visible = false      # sol dikme: oyuncunun diktiği
 		# Çerçeve yerden dikilir (dikmeler yerden bitki gibi büyüyordu), sonra çakıldıkça yerine oturur
 		cerceve.append([s, z + b * SEG])
 		create_tween().tween_method(func(a: float) -> void: s.transform = _egik(z + b * SEG, a), -1.35, 0.09, 0.8).set_trans(Tween.TRANS_QUAD)
 	if not Stage.fast():
 		await Handover.wait(self, 0.85)
+		if is_instance_valid(elde):
+			((cerceve[0][0] as Node3D).get_child(0) as Node3D).visible = true
+			elde.queue_free()
 		Audio.sfx("wood_creak", -8.0, 0.9)
 		player.face(Vector3(-1.0, 1.35, z))
 		await _cak(cerceve, z)
@@ -638,36 +656,26 @@ func _bolum_ac() -> void:
 			_yakilacak.append(m)
 
 
-## Kopan toprak: yuvarlak, topraklı topaklar öne dökülür, yerde bir kez seker (hazır parçalar düz boyalı küptü)
+## Yığından alınan kütük kucakta, iki yumruk gövdesinde (Dragan yanından geçerken boş yumrukla duvara bakıyordu)
+func _dikme_kucakla(yer: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.set_meta("transient", true)
+	Lagim.kutuk(n, Vector3(0, -1.085, 0), Vector3(0, 1.085, 0), 0.093)
+	Props.strip_outlines(n)
+	player.camera.add_child(n)
+	n.global_transform = Transform3D(Basis.IDENTITY, yer)
+	var b := Basis(Vector3.BACK, 0.62)
+	n.create_tween().tween_property(n, "transform", Transform3D(b, Vector3(-0.02, -0.24, -0.56)), 0.5).set_trans(Tween.TRANS_SINE)
+	get_tree().create_timer(0.3, false).timeout.connect(func() -> void:
+		if is_instance_valid(n) and n.get_parent() == player.camera:
+			player.hold_both(Vector3(-0.02, 0.21, 0.10), Vector3(0.02, -0.17, 0.10), n))
+	return n
+
+
+## Kopan toprak öne dökülür (hazır parçalar düz boyalı küptü)
 func _kesek(p: Vector3, adet := 9) -> void:
-	if Stage.fast():
-		return
-	if _kesek_mal.is_empty():
-		for k in 3:
-			_kesek_mal.append(Lagim.mat_topak(0.05 + 0.16 * k))
-	var kap := Node3D.new()
-	add_child(kap)
-	for k in adet:
-		var m := MeshInstance3D.new()
-		m.mesh = Nature.rock(k % 5)
-		m.material_override = _kesek_mal[k % 3]
-		var b := randf_range(0.05, 0.15) * (1.0 if k % 3 else 0.6)
-		m.basis = Basis.from_euler(Vector3(randf(), randf(), randf()) * TAU).scaled(Vector3(b, b * 0.8, b * 0.9))
-		m.position = p + Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), 0.0)
-		kap.add_child(m)
-		var son := Vector3(p.x + randf_range(-0.7, 0.7), b * 0.3, p.z + randf_range(0.35, 1.3))
-		var h0 := m.position
-		var b0 := m.basis
-		var tw := m.create_tween()
-		tw.tween_interval(0.12 + randf() * 0.35)
-		tw.tween_method(func(t: float) -> void:
-			m.position = Vector3(lerpf(h0.x, son.x, t), maxf(lerpf(h0.y, son.y, t * t) + 0.12 * sin(PI * minf(t * 1.4, 1.0)), son.y), lerpf(h0.z, son.z, t))
-			m.basis = Basis(Vector3(0.8, 0.3, 0.5).normalized(), 3.4 * (t - 0.3 * t * t)) * b0, 0.0, 1.0, randf_range(0.42, 0.62))
-		tw.tween_method(func(t: float) -> void: m.position = son + Vector3(0.0, 0.06 * sin(PI * t), 0.05 * t), 0.0, 1.0, 0.18)
-	get_tree().create_timer(9.0, false).timeout.connect(kap.queue_free)
+	ToprakDok.dok(self, p, {"adet": adet})
 
-
-var _kesek_mal: Array = []
 
 ## Kazmanın kaldırdığı toz, tünelin karanlığında toprağın renginde (mumun yanında parlak turuncu bulut oluyordu)
 func _toz(p: Vector3, boy: float) -> void:
@@ -2387,24 +2395,32 @@ func _spread(leb := false) -> void:
 			await _koy(dragan, _somun, y + Vector3(-0.36, 0, 0.12))
 		else:      # "Prim: bir somun ekmek"
 			var ek := Node3D.new()
+			ek.set_meta("tut_kip", "yok")
 			ek.add_child(oteki)
 			ek.add_child(_somun)
 			oteki.position.x = 0.085
 			_somun.position.x = -0.085
 			player.hold_model(ek)
-			ek.position = Vector3(0.02, -0.26, -0.5)
-			await _wait(0.9)
-			player.hand_gesture("reach")
-			for p: Array in [[oteki, Vector3(-0.19, 0, 0.10)], [_somun, Vector3(-0.36, 0, 0.12)]]:
-				var n: Node3D = p[0]
-				var g := n.global_transform
+			ek.position = Vector3(0.0, -0.62, -0.36)      # kuşağından çıkarır, iki avucunda uzatır
+			ek.create_tween().tween_property(ek, "position", Vector3(0.0, -0.25, -0.5), 0.5).set_trans(Tween.TRANS_SINE)
+			player.avuclarla(Vector3(-0.15, -0.02, 0.03), Vector3(0.15, -0.02, 0.03), ek)
+			await _wait(1.0)
+			var g := ek.global_transform
+			player.camera.remove_child(ek)
+			add_child(ek)
+			ek.global_transform = g
+			player.duck(0.6, 0.55)
+			var tw := create_tween().set_trans(Tween.TRANS_SINE)
+			tw.tween_property(ek, "global_transform", Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.275, 0, 0.11)), 0.6)
+			await _wait(0.38)
+			player.release_both()
+			await _wait(0.24)
+			for n: Node3D in [oteki, _somun]:
+				var ng := n.global_transform
 				ek.remove_child(n)
 				add_child(n)
-				n.global_transform = g
-				var tw := create_tween().set_trans(Tween.TRANS_SINE)
-				tw.tween_property(n, "global_transform", Transform3D(Basis(Vector3.UP, 0.4), y + (p[1] as Vector3)), 0.55)
+				n.global_transform = ng
 			ek.queue_free()
-			await _wait(0.6)
 			Audio.sfx("cloth", -14.0, 1.3)
 		for k: Person in [grant, dragan] + _kazmacilar:
 			k.set_activity("sit_ground")
@@ -2458,7 +2474,15 @@ static func _parca(ad: String) -> Node3D:
 	var d := Transform3D.IDENTITY
 	match ad:
 		"yarim":
-			o.torna(d, [[0.0, 0.0], [0.085, 0.004], [0.105, 0.030], [0.085, 0.062], [0.040, 0.078], [0.0, 0.080]], Color("b87a38"), 18)
+			# Köy ekmeği: altı yassı, kabarık; üstü koyu kabuk, kesiklerinden içi görünür (dümdüz turuncu, köşeli toptu)
+			o.torna(d, [[0.0, 0.0], [0.078, 0.0], [0.092, 0.005], [0.101, 0.014], [0.105, 0.025], [0.104, 0.036]], Color("a8763f"), 30)
+			o.torna(d, [[0.104, 0.036], [0.099, 0.047], [0.089, 0.058], [0.074, 0.067], [0.055, 0.074], [0.030, 0.079], [0.0, 0.081]], Color("8a5a2e"), 30)
+			for k: float in [-1.0, 0.0, 1.0]:
+				var ust := func(t: float) -> Vector3:
+					var v := Vector3(k * 0.042 + 0.012 * t, 0.0, t * 0.058)
+					return v + Vector3(0, 0.081 * sqrt(1.0 - v.length_squared() / 0.0135) + 0.0005, 0)
+				for q in 5:
+					o.boru(ust.call(-1.0 + q * 0.4), ust.call(-0.6 + q * 0.4), 0.0075 - 0.0016 * absf(q - 2.0), Color("d9bd8a"), "mat", 7)
 		"lokma":
 			o.torna(d, [[0.0, 0.0], [0.030, 0.002], [0.040, 0.016], [0.030, 0.034], [0.012, 0.040], [0.0, 0.040]], Color("c89048"), 12)
 		"peynir":

@@ -2,7 +2,8 @@ extends RefCounted
 ## AĞ KESME: hazır bir modelin ağında kapı/pencere boşluğu açar ya da birleşik ağın bir parçasını (tek raf, tek sandık) ayırır.
 ##   AgKes.kutu_ac(cadir, AABB(...), uzay)            # uzay: kutunun ekseni (varsayılan dünya); kenarlar düz kesilir
 ##   var p := AgKes.parca_ayir(mi, AABB(...))         # {"parca": ArrayMesh, "kalan": ArrayMesh, "tam": Mesh} ya da {}
-## Ayar: parca_ayir'da en_az (köşe), karart {"ust": y, "k": çarpan} (üst yüzün pişmiş ışığı; parça yatınca görünür)
+## Ayar: parca_ayir'da en_az (köşe), karart {"ust": y, "k": çarpan} (üst yüzün pişmiş ışığı; parça yatınca görünür),
+##   arka {"kutu": AABB, "yon": yüz yönü, "kal": kalınlık} (hazır ağda silinmiş arka yüz: kutudaki yüzün tersi eklenir)
 
 const ARADA := [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
 
@@ -148,6 +149,8 @@ static func parca_ayir(mi: MeshInstance3D, kutu: AABB, ayar := {}) -> Dictionary
 			if (rz[Mesh.ARRAY_NORMAL][k] as Vector3).y > 0.7 and (rz[Mesh.ARRAY_VERTEX][k] as Vector3).y > float(kr["ust"]):
 				rk[k] = Color(rk[k].r * float(kr["k"]), rk[k].g * float(kr["k"]), rk[k].b, rk[k].a)
 		rz[Mesh.ARRAY_COLOR] = rk
+	if ayar.has("arka"):
+		_arka_ekle(rz, ayar["arka"])
 	dz[Mesh.ARRAY_INDEX] = kalan
 	var ra := ArrayMesh.new()
 	ra.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rz, [], {}, bic)
@@ -156,3 +159,35 @@ static func parca_ayir(mi: MeshInstance3D, kutu: AABB, ayar := {}) -> Dictionary
 	ka.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz, [], {}, bic)
 	ka.surface_set_material(0, mi.mesh.surface_get_material(0))
 	return {"parca": ra, "kalan": ka, "tam": mi.mesh}
+
+
+static func _arka_ekle(rz: Array, a: Dictionary) -> void:
+	var yon: Vector3 = a["yon"]
+	var kutu: AABB = a["kutu"]
+	var ver: PackedVector3Array = rz[Mesh.ARRAY_VERTEX]
+	var nor: PackedVector3Array = rz[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = rz[Mesh.ARRAY_INDEX]
+	var kaynak := PackedInt32Array()
+	for t in range(0, ix.size(), 3):
+		if nor[ix[t]].dot(yon) > 0.7 and kutu.has_point(ver[ix[t]]) and kutu.has_point(ver[ix[t + 1]]) and kutu.has_point(ver[ix[t + 2]]):
+			kaynak.append_array([ix[t], ix[t + 2], ix[t + 1]])      # ters sarım: arkadan görünür
+	if kaynak.is_empty():
+		return
+	var n0 := ver.size()
+	for c in Mesh.ARRAY_MAX:
+		if rz[c] == null or c == Mesh.ARRAY_INDEX:
+			continue
+		var dizi: Variant = rz[c]
+		var bol: int = dizi.size() / n0
+		for i in kaynak:
+			for q in bol:
+				var deg: Variant = dizi[i * bol + q]
+				if c == Mesh.ARRAY_VERTEX:
+					deg -= yon * float(a.get("kal", 0.05))
+				elif c == Mesh.ARRAY_NORMAL:
+					deg = -deg
+				dizi.append(deg)
+		rz[c] = dizi
+	for i in kaynak.size():
+		ix.append(n0 + i)
+	rz[Mesh.ARRAY_INDEX] = ix

@@ -6,6 +6,30 @@ func _ready() -> void:
 		await _otag_bak()
 		get_tree().quit()
 		return
+	if a[0] == "raftepe":      # mavi rafın tepesi: yüz yönüne göre üçgenlerin yeri ve pişmiş rengi
+		var ag2: Mesh = load(load("res://scripts/world/ist/bizans_ic_kit.gd").KOK + "arsiv_raf.res")
+		var dz2: Array = ag2.surface_get_arrays(0)
+		var v2: PackedVector3Array = dz2[Mesh.ARRAY_VERTEX]
+		var n2: PackedVector3Array = dz2[Mesh.ARRAY_NORMAL]
+		var c2: PackedColorArray = dz2[Mesh.ARRAY_COLOR]
+		var i2: PackedInt32Array = dz2[Mesh.ARRAY_INDEX]
+		var g2 := {}
+		for t in range(0, i2.size(), 3):
+			var p := v2[i2[t]]
+			if absf(p.x) > 1.8 or p.z < -11.25 or p.z > -9.9 or minf(p.y, minf(v2[i2[t + 1]].y, v2[i2[t + 2]].y)) < 3.05:
+				continue
+			var nn := n2[i2[t]].round()
+			var an := "%s y%.2f" % [nn, snappedf(maxf(p.y, maxf(v2[i2[t + 1]].y, v2[i2[t + 2]].y)), 0.05)]
+			if not g2.has(an):
+				g2[an] = [0, AABB(p, Vector3.ZERO), Color(0, 0, 0, 0)]
+			for q in 3:
+				g2[an][1] = (g2[an][1] as AABB).expand(v2[i2[t + q]])
+				g2[an][2] += c2[i2[t + q]]
+			g2[an][0] += 1
+		for an in g2:
+			print("RAFTEPE ", an, " n=", g2[an][0], " kutu=", (g2[an][1] as AABB).position.snappedf(0.01), (g2[an][1] as AABB).end.snappedf(0.01), " renk=", g2[an][2] / (3.0 * g2[an][0]))
+		get_tree().quit()
+		return
 	if a[0] == "ag":      # ag <x y z> <yarı en, boy, yarı derinlik>: arşiv kitinin ağları, kutunun içindeki üçgenler
 		var K = load("res://scripts/world/ist/bizans_ic_kit.gd")
 		var m := Vector3(float(a[1]), float(a[2]), float(a[3]))

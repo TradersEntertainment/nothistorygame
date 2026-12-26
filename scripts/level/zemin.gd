@@ -634,6 +634,17 @@ static func ortu_ekle(ebeveyn: Node3D, alan: Rect2, yukseklik: Callable, renk :=
 	return o
 
 
+## Çiğnenmiş yer: kok'un altındaki her örtüde bos(x, z) -> true olan yerde ot, dal yığını, çalı, taş bitmez (yol, kapı önü, talim yeri).
+## Örtü kurulduktan sonra da çağrılabilir; önceki süzgeçler kalır. x, z: örtünün ebeveyninin yereli
+static func yol_ac(kok: Node, bos: Callable) -> void:
+	for o: Node in kok.find_children("ZeminOrtu", "", true, false):
+		var ayar := o.get("ayar") as Dictionary
+		var eski: Callable = ayar.get("tut", Callable())
+		ayar["tut"] = func(x: float, z: float) -> bool: return not bos.call(x, z) and (not eski.is_valid() or bool(eski.call(x, z)))
+		(o.get("_hucre") as Dictionary).clear()
+		o.set("_merkez", Vector2i(1 << 30, 0))
+
+
 class Ortu extends Node3D:
 	const HUCRE := 8.0
 	const YARICAP := 48.0

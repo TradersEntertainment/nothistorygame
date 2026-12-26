@@ -5,7 +5,6 @@ extends Node3D
 ## Ayarlar: AYAR tablosu. "kes" verilirse o modelin ağında gerçek kapı boşluğu açılır, "gecit" > 0 ise ardına loş geçit kurulur.
 
 const AgKes := preload("res://scripts/level/ag_kes.gd")
-const MekanDoku := preload("res://scripts/level/mekan_doku.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 
 const AYAR := {

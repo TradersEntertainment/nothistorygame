@@ -93,6 +93,33 @@ func k(oo, ch, p) -> void:
 		o.n = 100
 		await dizmece(ch, true)
 		return
+	if OS.get_environment("ORD3P") == "4":      # ortak parçalardan sonra: raf, belgeye bakış, imza
+		o.gec = true
+		await o.kadar(func(): return ch.phase == "giris", 40.0)
+		ch._ip_coz()
+		await o.kadar(func(): return ch.phase == "free", 60.0)
+		o.n = 300
+		await dizmece(ch, true)
+		await o.kadar(func(): return ch.phase == "form", 90.0)
+		await o.git(Vector3(-6.3, 0, -1.9), 16.0, false, 0.4)
+		await o.bak(ch.FORM_AT)
+		await o.kadar(func(): return pl.focus_id == "form", 6.0)
+		await o.bas("interact")
+		await o.kadar(func(): return ch.phase == "form_goruldu" or pl.camera.fov < 50.0, 6.0)
+		await o.bekle(0.5)
+		await o.kare("yakin")
+		await otag(ch, false)
+		await o.kadar(func(): return ch.hud._choice_box.visible, 90.0)
+		o.gec = false
+		await o.sec(0)
+		await o.kadar(func(): return ch.hud.prompt_text().contains("T."), 20.0)
+		await o.kare("kalem_hazir")
+		Input.action_press("interact")
+		await o.seri("imza", 6, 0.35)
+		Input.action_release("interact")
+		await o.bekle(0.6)
+		await o.kare("imza_son")
+		return
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "giris", 40.0)
 	await o.kare("bas")

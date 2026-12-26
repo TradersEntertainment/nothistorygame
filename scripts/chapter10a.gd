@@ -28,6 +28,7 @@ const Devrilir := preload("res://scripts/level/devrilir.gd")
 ## tomarların düştüğü yerler, tavuğun konduğu yer, devrik rafın gövdesi ve istem kutusu [boy, orta]
 const RAF := {
 	"eksen": Vector3(0.0, 0.0, -10.16), "kutu": AABB(Vector3(-1.75, -0.2, -11.22), Vector3(3.5, 4.1, 1.24)),
+	"levha": {"kutu": AABB(Vector3(-1.7, 3.12, -10.2), Vector3(3.4, 0.45, 0.05)), "yon": Vector3(0, 0, 1), "kal": 0.05},      # renk levhasının arkası (raf yatınca görünür)
 	"dosya": [Vector3(-2.3, 0.07, -5.95), Vector3(2.15, 0.07, -7.45)], "tomar": [Vector3(-3.0, 0, -7.9), Vector3(2.6, 0, -7.9), Vector3(-0.3, 0, -5.95)],
 	"tavuk": Vector3(2.9, 0.0, -5.9), "tavuk_bahce": Rect2(1.9, -6.6, 3.0, 3.0), "kacis_z": -5.2,
 	"govde": [Vector3(3.2, 0.86, 3.4), Vector3(0, 0.43, -8.42)], "istem": [Vector3(3.3, 1.3, 1.5), Vector3(0, 0.7, -6.9)],
@@ -1071,7 +1072,7 @@ func _raf_devrik() -> bool:
 ## Mavi rafın üçgenleri (üstündeki eski dosyalarla) ortak ağdan ayrılır; devrilene dek ortak ağ görünür
 func _rafi_ayir() -> void:
 	for mi: MeshInstance3D in archive.find_children("arsiv_raf*", "MeshInstance3D", true, false):
-		_raf_ag = AgKes.parca_ayir(mi, RAF["kutu"], {"en_az": 500, "karart": {"ust": 3.3, "k": 0.42}})
+		_raf_ag = AgKes.parca_ayir(mi, RAF["kutu"], {"en_az": 500, "karart": {"ust": 3.2, "k": 0.3}, "arka": RAF["levha"]})
 		if _raf_ag.is_empty():
 			continue
 		_raf_kit = mi
@@ -1621,7 +1622,7 @@ func _imza_at(nusha: Node3D) -> void:
 	var kl := _pen_model()
 	nusha.add_child(kl)
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(nusha, "position", Vector3(-0.045, 0.055, -0.36), 0.6)
+	tw.tween_property(nusha, "position", Vector3(-0.045, 0.035, -0.45), 0.6)
 	tw.tween_property(nusha, "rotation", Vector3(-0.22, 0.06, 0.02), 0.6)
 	tw.tween_property(nusha, "scale", Vector3.ONE, 0.6)
 	_kalem_koy(belge, kl, 0.0, 0.03)
@@ -1652,20 +1653,32 @@ func _imza_at(nusha: Node3D) -> void:
 					soz[0] = true
 				ak.call()
 		_kalem_koy(belge, kl, u, 0.0 if yaz else 0.012)
+		_yazan_eller(nusha, kl)
 	hud.konusurken_is = false
 	hud.set_prompt("")
 	var kt := kl.create_tween()
 	kt.tween_property(kl, "position", kl.position + Vector3(0.09, -0.05, 0.08), 0.5).set_trans(Tween.TRANS_SINE)
 	while not soz[0]:
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		_yazan_eller(nusha, kl)
+	player.release_both()
 	player.tuck_hand(false)
+
+
+## Sol el kâğıdın kenarında, sağ el kalemde (kalem havada kendi kendine yazıyordu)
+func _yazan_eller(nusha: Node3D, kl: Node3D) -> void:
+	if is_instance_valid(nusha) and is_instance_valid(kl) and nusha.get_parent() == player.camera:
+		var t := nusha.transform
+		player.iki_tut(t * Vector3(-0.085, -0.045, 0.004), t.basis.y, t * (kl.transform * Vector3(0, 0, 0.022)), -(t.basis * kl.basis.z))
 
 
 ## Kalemin ucu harfin u'daki noktasında, gövdesi yazanın eline (sağ alta, öne) yatık. kalk: ucun kâğıttan yüksekliği
 func _kalem_koy(belge: Node3D, kl: Node3D, u: float, kalk: float) -> void:
 	var y := belge.get_node("Yazi") as Node3D
 	var uc := belge.transform * (y.transform * _t_yaz(belge, u))
-	var d := Vector3(-0.5, 0.42, -0.75).normalized()      # uca doğru
+	var d := Vector3(-0.62, 0.48, -0.5).normalized()      # uca doğru
 	kl.transform = Transform3D(Basis.looking_at(d, Vector3.UP), uc - d * 0.088 + Vector3(0, 0, kalk))
 
 
@@ -1820,12 +1833,12 @@ func _on_interact(id: String) -> void:
 	_on_focus(player.focus_id)
 
 
-## Belgeye eğilip bakar: görüş iki saniye boş imza çizgisine yaklaşır
+## Belgeye eğilip bakar: görüş iki saniye belgeye yaklaşır; başlığı da boş imza çizgisi de kadrajda (yalnız alt yarısı görünüyordu)
 func _yakin_bak() -> void:
 	player.frozen = true
 	await Stage.walk_player(player, FORM_AT * Vector3(1, 0, 1) + Vector3(1.75, 0, 0.1), 0.0, FORM_AT + Vector3(0, -0.2, 0), 2.0)
-	await Stage.oyuncu_don(player, FORM_AT + Vector3(0, -0.36, -0.06), 0.4)
-	player._fov_to(0.42, 0.5)
+	await Stage.oyuncu_don(player, FORM_AT + Vector3(0, 0.02, 0.0), 0.4)
+	player._fov_to(0.62, 0.5)
 	await _wait(2.1)
 	player._fov_to(1.0, 0.4)
 	player.frozen = false

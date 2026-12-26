@@ -30,8 +30,8 @@ func k(oo, ch, p) -> void:
 		await tepsi(ch)
 		await gecis()
 		return
-	if OS.get_environment("ORD3P") == "3":      # son denetim: elde tepsi, sonra perde
-		o.n = 200
+	if OS.get_environment("ORD3P") in ["3", "4"]:      # son denetim: elde tepsi, sonra perde
+		o.n = 200 if OS.get_environment("ORD3P") == "3" else 300
 		await tepsi(ch)
 		await gecis(false)
 		return
