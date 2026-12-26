@@ -264,8 +264,8 @@ func seyir(a: PackedStringArray) -> void:
 
 ## 7: sıradaki iş (tanık, iz, "gor": Tolga'yı uzaktan görmek, rapor). Dönüş: gidilecek yer
 const SIRA7 := {"7": ["kadri", "trace:kitchen", "gor", "report"], "7cay": ["guards", "trace:artillery", "gor", "report"], "7kayip": ["trace:otag", "report"],
-	"7cadir": ["trace:tent", "gor", "report"], "7pazar": ["trace:market", "gor", "report"], "7dis": ["trace:outside", "report"],
-	"7hucre": ["giustiniani", "trace:cell", "report"], "7taniktan": ["lutfi", "report"], "7acele": ["trace:cell", "report"]}
+	"7cadir": ["trace:tent", "gor", "report"], "7pazar": ["trace:market", "gor", "report"], "7dis": ["trace:outside", "sicak", "report"],
+	"7hucre": ["giustiniani", "trace:cell", "sicak", "report"], "7taniktan": ["lutfi", "report"], "7acele": ["trace:cell", "sicak", "report"]}
 
 func yedi(ad: String) -> Variant:
 	if ch.phase != "free" or ch._busy:
@@ -279,6 +279,9 @@ func yedi(ad: String) -> Variant:
 				if ch._iz_tut < 0.0:
 					var tl: Node3D = ch._tolga
 					git(ch._clear_view(tl.global_position, tl), tl.global_position + Vector3(0, 1.1, 0))
+				return null
+		elif i == "sicak":      # sıcak izin başında durur: gördüğü sahne orada yaşanır (hemen uzaklaşınca sahne atlanıyordu)
+			if not ch._goruldu:
 				return null
 		elif i == "report":
 			return ch.door.global_position + Vector3(1.0, 0.55, -0.7)

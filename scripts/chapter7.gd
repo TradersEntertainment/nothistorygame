@@ -1650,6 +1650,23 @@ func _npc_node(npc: String) -> Node3D:
 
 # ---------------------------------------------------------------- rapor
 
+## Telsiz sürerken daktiloya basan oyuncu donuk beklemez (17 sn sürüyordu): kâğıdı takar, sözü gezinerek dinler; söz
+## bitince hâlâ daktilonun başındaysa rapor açılır
+var _rapor_bekler := false
+
+func _rapor_beklet() -> void:
+	if _rapor_bekler:
+		return
+	_rapor_bekler = true
+	player.hand_gesture("reach")
+	Audio.sfx("typewriter", -18.0)
+	while is_inside_tree() and phase == "free" and _outcome == "" and hud.chain_busy():
+		await get_tree().process_frame
+	_rapor_bekler = false
+	if is_inside_tree() and phase == "free" and not _busy and _outcome == "" and player.focus_id == "report":
+		_report()
+
+
 ## Daktilo başında: şüphelinin konumu. Doğruysa 7.1, yanlışsa 7.2.
 func _report() -> void:
 	_reporting = true
@@ -2196,7 +2213,10 @@ func _on_interact(id: String) -> void:
 	elif id.begins_with("trace:"):
 		_scan(id.trim_prefix("trace:"))
 	elif id == "report":
-		_report()
+		if hud.chain_busy() and not GameState.autotest:
+			_rapor_beklet()
+		else:
+			_report()
 	elif id.begins_with("gecis:"):
 		_gec(id == "gecis:sur")
 	elif id.begins_with("clerk:"):
