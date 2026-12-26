@@ -277,7 +277,7 @@ func _demet_var() -> bool:
 ## Sol yumruk ön sıradaki direklerin ortasında, bezin üst ucunda: demet azaldıkça el kalanların üstüne kayar
 func _demet_eli() -> Vector3:
 	var n := clampi(6 - flags_done - flags_lost, 1, 6)
-	return DEMET_YER + Vector3(0.0275 * (mini(n, 3) - 1), 0.205, -0.058 + (0.05 if n > 3 else 0.0))
+	return DEMET_YER + Vector3(0.0275 * ((n - 1) % 3), 0.205, -0.058 + (0.05 if n > 3 else 0.0))
 
 
 ## Demet ve kâğıt birlikteyken sol el demeti, sağ el kâğıdı tutar (sol el kâğıda gidince sancaklar havada kalıyordu);
@@ -286,6 +286,7 @@ func _elleri_koy() -> void:
 	var demet := _demet_var()
 	if is_instance_valid(_kagit_n):
 		var sag := KAGIT_YER + Vector3(0.082, -0.075, 0.004)
+		player.show_remote(true)      # demet taşınırken inmiş sağ el kâğıtla kalkar (kâğıt havada duruyordu)
 		if demet:
 			player.iki_tut(_demet_eli(), DEMET_SAP, sag, Vector3.UP)
 		else:
