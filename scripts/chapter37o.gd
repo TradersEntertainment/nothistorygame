@@ -3452,12 +3452,13 @@ func _dawn() -> void:
 	await hud.fade_to(0.0, 0.8)
 	player.frozen = false
 	var ok := barrels_down >= 3
-	hud.set_objective(tr("UI_OBJ37O_ANLAT"), urban)
 	var l: Array = [["SPK_URBAN", "D37O_U_03"], ["SPK_TOLGA", "D37O_T_U2"], ["SPK_URBAN", "D37O_U_04"]]
+	# Urban'la konuşurken gözü surda: söz bitene dek işsiz dinlenmez, onarılan barikatı kendi bulur
 	_soz(l)
-	await _soz_bitsin()
 	hud.set_objective(tr("UI_OBJ37O_BAK"), _barikat_orta() + Vector3(0, 1.4, 0))
 	await _barikata_bak()
+	await _soz_bitsin()
+	player._fov_to(0.3, 1.2)
 	_soz([["SPK_NIHAT", "D37O_N_END"]])
 	await _soz_bitsin()
 	hud.set_objective("")
@@ -3481,7 +3482,7 @@ func _barikata_bak() -> void:
 		s = s + get_process_delta_time() if a < 6.0 else 0.0
 	if t >= 14.0:
 		_bak_yumusak(_barikat_orta() + Vector3(0, 1.0, 0), 1.0)
-	player._fov_to(0.3, 1.2)
+	player._fov_to(0.6, 0.9)      # konuşan Urban da kadrajda kalır; sözler bitince barikata yaklaşır
 	hud.set_objective("")
 
 
