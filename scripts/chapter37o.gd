@@ -637,7 +637,7 @@ func _urban_yolda() -> void:
 		return
 	# Bataryanın yan kapısı, siperin ucu, bölüğün yanı
 	var yol: Array[Vector3] = [gun.position + Vector3(-11.4, 0, 7.6), gun.position + Vector3(-15.1, 0, 6.4), gun.position + Vector3(-15.1, 0, -9.0),
-		MARCH_FROM + Vector3(2.9, 0, 1.2)]
+		MARCH_FROM + Vector3(2.5, 0, -1.7)]
 	urban.look_target = null
 	hud.set_objective(tr("UI_OBJ37O_JOIN"), urban)
 	var n := 0
@@ -1172,6 +1172,9 @@ func _stockade() -> void:
 		# Taş: surdaki taşçı taşı kaldırıp atar; düşeceği yerde gölge büyür, yana çekil
 		_tas_dongu(dt)
 		_bos_durma(dt)
+		for k: int in [0, 1, 4]:
+			if k < _nis.size() and is_instance_valid(_nis[k]):
+				_nis[k].set("pay", 0.0 if _haul_held else NIS_PAY[k])
 		if barrels_down >= 1 and _gn == null:
 			_gn = Gunner.spawn(self, Vector3(5.6, LandWalls.OUTER_H, LandWalls.OUTER_Z1 - 0.6) if sur.eski_mi else Vector3(5.6, sur.dis_yol_y(), sur.dis_yol_on_z()), player, hud, 5.0, Color("7a2a24"), "helm")
 		# Test "trespass": bot barikatın ardına (peribolosa) atlar; savunucular yakalayıp dışarı atmalı
@@ -1327,7 +1330,7 @@ func _nisan_ac() -> void:
 	for i in BARRELS:
 		var n: Node = null
 		if i != 3 and is_instance_valid(_savunan[i]):
-			n = Nisanci.tak(_savunan[i], player, {"silah": ["yay", "arbalet", "mizrak", "", "yay"][i], "dost": bizim, "pay": [0.35, 0.3, 0.0, 0.0, 0.3][i],
+			n = Nisanci.tak(_savunan[i], player, {"silah": ["yay", "arbalet", "mizrak", "", "yay"][i], "dost": bizim, "pay": NIS_PAY[i],
 				"hasar": 8.0, "bekle": Vector2(4.0, 8.0), "menzil": 34.0, "yurur": false})
 		_nis.append(n)
 	for n in _tasci:
@@ -1521,10 +1524,28 @@ func _gec_biri(who: Node3D, hedef: Vector3, bak: Vector3, gecik: float) -> void:
 	for q: Vector3 in [Vector3(PLANK_X, 0, EDGE_Z + 0.4), Vector3(PLANK_X, 0, FAR_Z - 1.0), Vector3(PLANK_X + 2.6, 0, teras_z), Vector3(-3.4, 0, teras_z)]:
 		if not is_instance_valid(who):
 			return
+		await _yandan(who, q, 3.8)
 		await Stage.walk_on_ground(who, q, _floor_y, 3.8)
 	if is_instance_valid(who):
+		await _yandan(who, hedef, 3.4)
 		await Stage.walk_on_ground(who, hedef, _floor_y, 3.4, bak)
 		who.remove_meta("geciyor")
+
+
+## Yolunda duran oyuncunun içinden geçmez: yanından dolaşır (sur tarafından; kalasın üstünde dolaşılmaz)
+func _yandan(who: Node3D, q: Vector3, hiz: float) -> void:
+	var a := Vector2(who.global_position.x, who.global_position.z)
+	var b := Vector2(q.x, q.z)
+	var p := Vector2(player.global_position.x, player.global_position.z)
+	var y := Geometry2D.get_closest_point_to_segment(p, a, b)
+	if y.distance_to(p) > 0.75 or y.distance_to(a) < 0.3 or p.y > FAR_Z - 0.4:
+		return
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x)
+	if n.y > 0.0 or (absf(n.y) < 0.3 and n.x < 0.0):
+		n = -n
+	var m := p + n * 1.05
+	await Stage.walk_on_ground(who, Vector3(m.x, 0, m.y), _floor_y, hiz)
 
 
 ## Bizans'ın elindeki yer barikat çizgisinden başlar (peribolostan değil); gediğe yüklenirken birkaç adım içeri girilir
@@ -1776,6 +1797,7 @@ func _haul_off() -> void:
 ## İpi bırakan (x) ya da yerine yeni varan (y) azabın kolu önce iner, sonra ipe uzanır (sn): inerken uzanınca iki geçiş üst üste
 ## biniyor, gövde asılırken el ipten 25-60 cm geride geliyordu. Yürüyenin kolu yolda iner, beklemesi kısa
 const HALAT_DUR := Vector2(1.7, 0.4)
+const NIS_PAY := [0.35, 0.3, 0.0, 0.0, 0.3]      # savunanların oyuncuya attığı atış oranı
 
 ## Her kare (ucuz): yakın ip kameraya bağlı (ağ kurulmaz); uzak parça fıçıdan yakın parçanın ucuna, ucu 10 cm'den çok
 ## oynayınca kurulur. Azaplar yerindeyse iki eli ipin üstünde ("haul"), yürürken ayakta; kancanın ömrü boyunca yer
@@ -1868,23 +1890,30 @@ func _topple(i: int) -> void:
 	var a := b.position
 	var dx := a.x + randf_range(-0.5, 0.5)
 	var dz := a.z + 3.6
+	var yan := 0.25
+	if not sur.eski_mi:
+		# Yamacın iki yanına yuvarlanır, gediğin önü açık kalır (üçü yan yana durunca bölüğün de oyuncunun da yolunu kapatıyordu)
+		var yer: Vector2 = {2: Vector2(2.15, 2.5), 1: Vector2(-2.35, 2.7), 3: Vector2(3.0, 3.1)}.get(i, Vector2(signf(a.x) * 3.3, 2.4))
+		dx = yer.x + randf_range(-0.1, 0.1)
+		dz = a.z + yer.y
+		yan = signf(yer.x) * 0.45
 	var to := Vector3(dx, _floor_y(dx, dz) + 0.4, dz)
 	var tw := b.create_tween()
 	tw.tween_property(b, "rotation:x", deg_to_rad(92.0), 0.4).set_ease(Tween.EASE_IN)
 	# Yamaçtan aşağı, yere yapışık kayar (düz çizgide sırtın içinden geçiyordu)
 	tw.tween_method(func(k: float) -> void:
 		var z := lerpf(a.z, dz, k)
-		var x := lerpf(a.x, dx, k)
+		var x := lerpf(a.x, dx, pow(k, 1.5))
 		var y0 := _floor_y(x, z)
 		var y1 := _floor_y(x, z + 1.0)
 		b.position = Vector3(x, y0 + 0.4, z)
 		b.rotation.x = PI * 0.5 + atan2(y0 - y1, 1.0)
-		b.rotation.y = 0.25 * k, 0.0, 1.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		b.rotation.y = yan * k, 0.0, 1.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		Vfx.dust(self, to, 1.4)
 		Audio.sfx("land_thud", -2.0, 0.6)
 		# Kapağı açılır, toprak dökülür
-		Moloz.topak(self, to + Vector3(0, -0.42, 1.1), 0.85, Color("6a5236"), 7 + i))
+		Moloz.topak(self, to + Vector3(0.0 if sur.eski_mi else signf(yan) * 0.45, -0.42, 1.1), 0.85 if sur.eski_mi else 0.7, Color("6a5236"), 7 + i))
 	_orgu_goc(i)
 	if sur.eski_mi:
 		walls.set_repair(maxi(0, 4 - barrels_down))
@@ -2088,7 +2117,7 @@ func _sally() -> void:
 			dp.y = _floor_y(dp.x, dp.z)
 		specs.append({"pos": dp, "blade": "spathion", "shield": k != 1, "name": "SPK_GENOESE",
 			"look": {"coat": Color("8a8e96"), "pants": Color("3a2a22"), "hat": "helm", "mustache": true, "beard": k == 0}})
-	var dalga := {"specs": specs, "max_active": 2, "skill": 0.4 if not lose else 0.9, "allies": 2 if not lose else 0, "limit": 45.0}
+	var dalga := {"specs": specs, "max_active": 2, "skill": 0.4 if not lose else 0.9, "allies": 1 if not lose else 0, "limit": 45.0}
 	if not sur.eski_mi:
 		dalga.merge(_ic_yol())
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [dalga], "kilij")
@@ -2134,8 +2163,9 @@ func _yuklen() -> void:
 				ni.call("dur")
 			w.remove_meta("no_rally")
 			(w as Soldier).equip("sword_shield")
-		var x: float = clampf(g.x + [-1.5, 1.5, 0.2, -2.3, 2.3, -0.7, 0.9][k], -2.6, 2.6)
-		var z: float = BARREL_Z + [2.3, 2.4, 3.2, 3.3, 3.5, 4.3, 4.6][k]
+		# Ortadan oyuncu geçer: bölük yolun iki yanından tırmanır
+		var x: float = clampf(g.x + [-1.35, 1.35, 1.75, -1.7, -2.6, -1.9, 2.0][k], -3.6, 3.6)
+		var z: float = BARREL_Z + [0.9, 1.0, 2.2, 2.1, 3.9, 3.6, 4.3][k]
 		_kos(w, Vector3(x, 0, z), 0.12 * k)
 	var t := 0.0
 	var vardi := false
@@ -2149,7 +2179,7 @@ func _yuklen() -> void:
 		if GameState.autotest:
 			var q := Vector3(move_toward(p.x, g.x, dt * 3.0), 0, move_toward(p.z, BARREL_Z + 1.4, dt * 4.0))
 			player.global_position = Vector3(q.x, _floor_y(q.x, q.z) + 0.05, q.z)
-		vardi = p.z < BARREL_Z + 1.9 and absf(p.x - g.x) < 3.2 and p.y > 0.0
+		vardi = p.z < BARREL_Z + 3.0 and absf(p.x - g.x) < 3.2
 		if fmod(t, 6.0) < dt:
 			Audio.sfx("heave_shout" if randf() < 0.5 else "war_cry", -7.0, randf_range(0.9, 1.1))
 	if vardi:
@@ -2160,7 +2190,7 @@ func _yuklen() -> void:
 			dp.y = _floor_y(dp.x, dp.z)
 			specs.append({"pos": dp, "blade": "spathion", "shield": k != 0, "name": "SPK_GENOESE",
 				"look": {"coat": [Color("8a8e96"), Color("7a2a24"), Color("5a6a7a")][k], "pants": Color("3a2a22"), "hat": "helm", "mustache": true, "beard": k == 2}})
-		var dalga := {"specs": specs, "max_active": 2, "skill": 0.35 if not lose else 0.9, "allies": 3, "limit": 28.0}
+		var dalga := {"specs": specs, "max_active": 2, "skill": 0.35 if not lose else 0.9, "allies": 1, "limit": 28.0}
 		dalga.merge(_ic_yol())
 		var rr: Dictionary = await WaveRunner.run(self, hud, player, [dalga], "kilij")
 		_yuklen_won = rr["won"]
@@ -2174,10 +2204,17 @@ func _kos(who: Node3D, hedef: Vector3, gecik: float) -> void:
 	if not is_instance_valid(who):
 		return
 	await Stage.walk_on_ground(who, hedef, _floor_y, 4.2, _barikat_orta() + Vector3(0, 1.4, -3.0))
+	# Tepede itişme: bir hamle öne, bir adım geri; arada bağırır (dikilip beklemezler)
 	while is_instance_valid(who) and phase == "yuklen" and who.is_inside_tree() and who.visible:
-		await get_tree().create_timer(randf_range(0.6, 2.2), false).timeout
-		if is_instance_valid(who) and phase == "yuklen" and _yukleniyor and who.get("rig") != null and (who.get("rig") as Rig).lock == 0:
+		await get_tree().create_timer(randf_range(0.5, 1.6), false).timeout
+		if not is_instance_valid(who) or phase != "yuklen" or not _yukleniyor or not who.is_inside_tree() or who.get_parent() is Duelist \
+				or not _ayakta(who) or who.get("rig") == null or (who.get("rig") as Rig).lock > 0:
+			continue
+		if randf() < 0.3:
 			who.call("emote", "cheer")
+		else:
+			var q := hedef + Vector3(randf_range(-0.15, 0.15), 0, randf_range(-0.7, 0.35))
+			await Stage.walk_on_ground(who, q, _floor_y, 2.2, _barikat_orta() + Vector3(0, 1.4, -3.0))
 
 
 ## Boru çaldı: bölük yamaçtan kalasa doğru geri koşar
