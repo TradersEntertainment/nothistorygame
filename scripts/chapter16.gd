@@ -34,6 +34,10 @@ const KEDI_KACIS := Vector3(8.7, 0.0, -1.0)
 const CARRY_GAP := 0.5
 const CARRY_SIDE := 0.42
 const CARRY_Y := 1.58
+const TOPUK := 0.84       # Tolga'nın topukları ortanın bu kadar önünde: baldırı Hasan'ın, kürek kemiği Hüseyin'in omzunda
+## Taşıyanın yükü kavradığı yer, taşıyana göre: [yan, yükseklik, yarıçap]. Hasan dıştaki bileği, Hüseyin dıştaki kolu tutar
+var _tut_yer := [[0.52, 1.57, 0.052], [0.66, 1.55, 0.05]]
+var _tutamak: Array[MeshInstance3D] = []
 
 var day: CampDay
 var player: Player
@@ -157,6 +161,7 @@ func _build() -> void:
 		g.set_meta("shoulder_load", true)
 		g.set_meta("no_turn", true)      # yönü yük verir: yerinde dönerken gövde adımın yönüne sapmasın
 		g.rig.activity = "carry"
+		_tutamak.append(_tutamak_kur(_tut_yer[_tutamak.size()][2]))
 	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	add_child(tolga_npc)
 	# Sırt üstü, kaskatı (hasta sanılıyor): yürümez, kolları yanında
@@ -320,7 +325,28 @@ func _koy() -> void:
 	# Ayaklar önde, baş arkada; yüzü göğe; sırtı iki omzun üstünde
 	var up := -fwd
 	var face := Vector3.UP
-	tolga_npc.transform = Transform3D(Basis(up.cross(face), up, face), _mid + fwd * 0.64 + side * CARRY_SIDE + Vector3(0, CARRY_Y, 0))
+	tolga_npc.transform = Transform3D(Basis(up.cross(face), up, face), _mid + fwd * TOPUK + side * CARRY_SIDE + Vector3(0, CARRY_Y, 0))
+	for i in _tutamak.size():
+		var g: Tasiyan = [hasan, huseyin][i]
+		_tutamak[i].transform = Transform3D(Basis(side, fwd, side.cross(fwd)), g.position + fwd * 0.085 + side * float(_tut_yer[i][0]) + Vector3(0, float(_tut_yer[i][1]), 0))
+
+
+## Görünmez tutamak: GDeri omuz yükünü yakındaki ağlardan arar ve insanı yük saymaz (merdiven, sedye sırığı bulur). Yük burada
+## Tolga olduğundan el boşta kalıyor, kol başın arkasına bükülüyor, yeni içi boş bir boruya dönüyordu. Çizilmez, gölge atmaz
+func _tutamak_kur(r: float) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = 0.3
+	c.radial_segments = 8
+	c.rings = 1
+	var m := MeshInstance3D.new()
+	m.name = "Tutamak"
+	m.mesh = c
+	m.layers = 0
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+	return m
 
 
 ## Yakındaki ya da ötüşe dönmüş askerin başı tavuğu izler (tavuğu ancak yakalarken görüyorlardı)
@@ -1239,6 +1265,8 @@ func _win() -> void:
 	await hud.fade_to(0.9, 0.2, Color.WHITE)
 	Audio.sfx("machine_jump", 0.0)
 	tolga_npc.visible = false
+	for t in _tutamak:
+		t.visible = false
 	remote.visible = false                    # kumanda da Tolga'yla gitti
 	_girdap.visible = false
 	_girdap.set_process(false)
