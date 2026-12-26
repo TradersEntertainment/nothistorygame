@@ -1580,13 +1580,68 @@ func _tavuk_ortaya() -> void:
 		return
 	Audio.sfx("chicken", -10.0, 1.1)
 	# Niko'nun uzattığı kola uçar: yerde kalınca altyazının altında, görünmüyordu
-	await _tavuk_ucar(c, n.global_position - d * 0.32 + Vector3(0, 1.12, 0) - yan * 0.2, 0.5)
-	if not is_instance_valid(c) or n.rig == null:
+	if n.rig == null or n.rig.arm_l == null or n.rig.elbow_l == null:
+		return
+	await _kol_uzat(n, true)
+	if not is_instance_valid(c):
+		return
+	await _tavuk_ucar(c, _kol_ustu(n), 0.5)
+	if not is_instance_valid(c):
 		return
 	_sinerji_ah = c._ah
 	c._ah = null             # gövdeyi zemine oturtan yardımcı, kolda iken susar
-	n.hold_item(c, false, false)
-	n.look_target = c
+	c._body.rotation = Vector3.ZERO
+	_kolda = true
+	_tavuk_tuner(c, n)
+
+
+var _kolda := false
+
+
+## Tavuk Niko'nun ön koluna tüner: çizilen kolu kare kare izler (elde tutulan küçük eşya gibi verilince kolun 20 cm
+## üstünde, havada duruyordu)
+func _tavuk_tuner(c: Chicken, n: Person) -> void:
+	while _kolda and is_instance_valid(c) and is_instance_valid(n):
+		c.global_position = _kol_ustu(n)
+		c.global_rotation = Vector3(0, lerp_angle(c.global_rotation.y, n.global_rotation.y + 0.7, 0.12), 0)
+		await get_tree().process_frame
+
+
+## Niko'nun uzattığı ön kolun üstü (modelin kol kemiği; yoksa bebeğin kolu)
+func _kol_ustu(n: Person) -> Vector3:
+	var d: Node3D = n.rig.elbow_l
+	var a := d.global_position
+	var b: Vector3 = n.rig._em_bebek_el(d)
+	var gd := n.get_node_or_null("GDeri")
+	var sk: Skeleton3D = gd.get("skel") as Skeleton3D if gd != null and gd.has_method("giyili") and gd.giyili() else null
+	if sk != null:
+		var yan := n.to_local(n.rig.arm_l.global_position).x
+		for t: String in ["L_", "R_"]:
+			var on := sk.find_bone(t + "Forearm")
+			var el := sk.find_bone(t + "Hand")
+			if on < 0 or el < 0:
+				continue
+			var p := sk.global_transform * sk.get_bone_global_pose(on).origin
+			if signf(n.to_local(p).x) == signf(yan):
+				a = p
+				b = sk.global_transform * sk.get_bone_global_pose(el).origin
+	return a.lerp(b, 0.62) + Vector3(0, 0.035, 0)
+
+
+## Tolga'nın elindeki eşyanın örtmediği yandaki kol öne uzanır, baş tavuğa döner; bitince iner
+func _kol_uzat(n: Person, uzat: bool) -> void:
+	var g := n.rig
+	var s := signf(g.arm_l.position.x)
+	if uzat:
+		g.lock += 1
+	var tw := n.create_tween().set_parallel()
+	tw.tween_property(g.arm_l, "rotation", Vector3(-1.0, 0, 0.12 * s) if uzat else Vector3(0, 0, g.arm_rest_z * s), 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(g.elbow_l, "rotation:x", -0.7 if uzat else 0.0, 0.35).set_trans(Tween.TRANS_SINE)
+	if g.head:
+		tw.tween_property(g.head, "rotation", Vector3(0.12, 0.4 * s, 0) if uzat else Vector3.ZERO, 0.35)
+	await tw.finished
+	if not uzat and is_instance_valid(n):
+		g.lock = maxi(0, g.lock - 1)
 
 
 var _sinerji_ah
@@ -1611,13 +1666,10 @@ func _tavuk_secer() -> void:
 	if not is_instance_valid(c):
 		return
 	var n: Person = walls.niko
-	if n.is_ancestor_of(c):
+	if _kolda:
+		_kolda = false
 		var gt := c.global_transform
-		c.get_parent().remove_child(c)
-		walls.add_child(c)
-		c.global_transform = Transform3D(Basis(Vector3.UP, gt.basis.get_euler().y), gt.origin)
-		n.release_item()
-		n.look_target = player
+		_kol_uzat(n, false)
 		var p := player.global_position
 		var d := p - gt.origin
 		d.y = 0.0
