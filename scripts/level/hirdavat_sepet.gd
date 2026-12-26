@@ -18,7 +18,7 @@ const YER := {
 	"glass": [Vector3(0.0, 0.125, -0.085), Vector3(0, 90, 0), 0.55, Vector3(0.15, 0.225, 0)],
 	"tape": [Vector3(-0.055, 0.095, 0.055), Vector3(72, 0, 14), 0.8, Vector3(0.12, 0.273, 0)],
 	"cutter": [Vector3(0.02, 0.165, 0.02), Vector3(0, 14, 24), 0.55, Vector3.ZERO],
-	"laminator": [Vector3(0.0, 0.055, 0.0), Vector3(0, 0, 0), 0.62, Vector3.ZERO],
+	"laminator": [Vector3(0.0, 0.055, 0.0), Vector3(0, -90, 0), 0.62, Vector3.ZERO],
 	"raincoat": [Vector3(0.0, 0.115, -0.02), Vector3(0, 0, 0), 1.0, Vector3.ZERO],
 }
 
@@ -96,6 +96,7 @@ static func koy(s: Node3D, id: String) -> void:
 	s.add_child(n)
 	if id != "raincoat":
 		Hirdavat.parca(n, id)
+		Hirdavat.fisten_cek(n, 0.0)
 		if n.has_meta("sabit"):      # bandın çantası dükkânda kalır
 			(n.get_meta("sabit") as Node3D).queue_free()
 	otur(s, id, n)
@@ -108,14 +109,17 @@ static func parca(s: Node3D, id: String) -> Node3D:
 static func _katli_yagmurluk() -> Node3D:
 	var n := Node3D.new()
 	var o := Ofis.new()
-	var g := Color("6a6e76")
-	for k in 4:      # dört kat, her kat biraz kaymış; yaka ve düğmeler üstte
-		o.kutu(Transform3D(Basis(Vector3.UP, 0.03 * (k % 2) - 0.015), Vector3(0.004 * (k % 3), -0.030 + k * 0.021, 0.003 * (k % 2))),
-			Vector3(0.285 - k * 0.006, 0.024, 0.190 - k * 0.005), 0.0115, g.darkened(0.05 * (k % 2)))
+	var g := Hirdavat.YAGMURLUK_RENK
+	for k in 5:      # ince muşamba beş kat, her kat biraz kaymış; çıtçıtlı ön şerit ve kapüşon üstte
+		o.kutu(Transform3D(Basis(Vector3.UP, 0.03 * (k % 2) - 0.015), Vector3(0.004 * (k % 3), -0.032 + k * 0.015, 0.003 * (k % 2))),
+			Vector3(0.285 - k * 0.005, 0.0165, 0.190 - k * 0.004), 0.0080, g.darkened(0.06 * (k % 2)), "parlak")
+	o.kutu(Transform3D(Basis(), Vector3(0.0, 0.0375, 0.052)), Vector3(0.040, 0.0040, 0.078), 0.0018, g.lightened(0.10), "parlak")
+	for k in 2:
+		o.torna(Transform3D(Basis(), Vector3(0.0, 0.0390, 0.034 + k * 0.040)), [[0.0088, 0.0], [0.0088, 0.0022], [0.0060, 0.0040], [0.0, 0.0034]], Color("e8ebee"), 12, "parlak")
+	o.torna(Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.62)), Vector3(0, 0.034, -0.040)), [[0.098, 0.0], [0.100, 0.007], [0.092, 0.017], [0.066, 0.025], [0.030, 0.029], [0.0, 0.030]], g.lightened(0.04), 26, "parlak")
+	o.torna(Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.30)), Vector3(0, 0.0440, 0.012)), [[0.078, 0.0], [0.076, 0.006], [0.0, 0.008]], g.darkened(0.55), 22, "parlak")
 	for t: float in [-1.0, 1.0]:
-		o.kutu(Transform3D(Basis(Vector3.UP, t * 0.45) * Basis(Vector3.BACK, t * 0.10), Vector3(t * 0.045, 0.047, 0.045)), Vector3(0.085, 0.011, 0.050), 0.005, g.lightened(0.08))
-	for k in 3:
-		o.torna(Transform3D(Basis(), Vector3(0.0, 0.044, 0.010 - k * 0.034)), [[0.0, 0.0], [0.0075, 0.0], [0.0070, 0.003], [0.0, 0.0035]], Color("3a3d44"), 12, "parlak")
+		o.boru(Vector3(t * 0.066, 0.046, 0.016), Vector3(t * 0.050, 0.040, 0.082), 0.0026, Color("e8ebee"), "parlak", 6)
 	o.kur(n)
 	return n
 

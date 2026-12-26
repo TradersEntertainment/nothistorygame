@@ -31,6 +31,7 @@ const PARTS := {
 }
 
 var cemil: Person
+var defter: Node3D           # veresiye defteri (veresiye.gd): ac() / yaz() / birak()
 var part_nodes: Dictionary = {}
 var lights: Array[OmniLight3D] = []
 var tubes: Array[MeshInstance3D] = []
@@ -82,6 +83,13 @@ func _gun_boya() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	var kam := get_viewport().get_camera_3d()
+	if kam != null:      # işaret halkası hep oyuncuya döner (yandan bakınca havada sarı bir çubuk gibi duruyordu)
+		for id: String in part_nodes:
+			var m := (part_nodes[id] as Node3D).get_node_or_null("Marker") as Node3D
+			if m != null:
+				var yon := kam.global_position - m.global_position
+				m.basis = Basis(Vector3.UP, atan2(yon.x, yon.z)) * Basis(Vector3.RIGHT, PI * 0.5)
 	if _ortam != null and _gun != _gun_hedef:
 		_gun = move_toward(_gun, _gun_hedef, delta * 0.12)      # yakalanınca saat 10 dk atlar: gök sıçramasın
 		if absf(_gun - _gun_boyali) > 0.008 or _gun == _gun_hedef:
@@ -646,8 +654,9 @@ func _build_counter() -> void:
 		var el := preload("res://scripts/level/el_sabit.gd").new()
 		el.name = "ElTezgah"
 		add_child(el)
-		el.dayan(cemil, "l", COUNTER_POS + Vector3(0.46, 1.108, 0.30), Vector3(-1, 0, -0.22), 0.18)
-		el.dayan(cemil, "r", COUNTER_POS + Vector3(0.45, 1.108, -0.31), Vector3(-1, 0, 0.30), 0.22, func() -> bool: return is_instance_valid(cemil) and not cemil.talking)
+		el.dayan(cemil, "l", COUNTER_POS + Vector3(0.46, 1.108, 0.31), Vector3(-1, 0, -0.22), 0.18, func() -> bool: return not defter.mesgul())
+		el.dayan(cemil, "r", COUNTER_POS + Vector3(0.45, 1.108, -0.33), Vector3(-1, 0, 0.30), 0.22, func() -> bool: return is_instance_valid(cemil) and not cemil.talking and not defter.mesgul())
+		defter = preload("res://scripts/level/veresiye.gd").kur(self, COUNTER_POS + Vector3(0.385, 1.107, 0.085), cemil)
 	Props.interactable(self, "cemil", Vector3(1.4, 2.0, 1.4), COUNTER_POS + Vector3(0.4, 1.0, 0))
 
 
@@ -713,6 +722,7 @@ func hide_part(id: String) -> void:
 
 ## Parça ele alınırken: altın işaret halkası ve etkileşim kutusu dükkânda biter (halka elde de parlıyordu)
 func bare_part(n: Node3D) -> void:
+	Hirdavat.fisten_cek(n)
 	for c in n.get_children():
 		if c.name == "Marker" or str(c.name).begins_with("Interact"):
 			n.remove_child(c)

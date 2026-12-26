@@ -1299,7 +1299,9 @@ func _checkout() -> void:
 	hud.set_objective("")          # "Hepsi tamam: Cemil'e öde" garajda ve rozet sahnesinde kalıyordu
 	if GameState.autotest and player.global_position.distance_to(store.cemil.global_position) > 3.0:
 		player.global_position = HardwareStore.COUNTER_POS + Vector3(-1.3, 0.05, 0.4)     # bot tezgâha gelir
-	player.face(store.cemil.global_position + Vector3(0, 1.5, 0))
+	player.face(store.cemil.global_position + Vector3(0, 1.34, 0))      # Cemil de önündeki defter de kadrajda
+	# İki eli de iş görüyor (sepet, tezgâh): yedek kumanda cepte (Cemil'e kumanda uzatıyor gibi duruyordu)
+	player.set_holding_remote(false)
 	# Müşteri ödüyor, kontrol bitti: ajanlar minibüse döner (soygun planı onların yanında yüksek sesle anlatılıyordu)
 	_ajanlar_gider()
 	await _tezgaha_koy()
@@ -1310,8 +1312,15 @@ func _checkout() -> void:
 	elif not "tape" in _needed:
 		pay = "D8_C_PAY_NOTAPE"
 	await _say("SPK_CEMIL", pay)
+	# "Yazar mısın? Veresiye.": Cemil önündeki defteri açar, kalemi alır; "Kırk yıldır yazıyorum" derken yazar. Para yok, kasa kapalı
+	if store.defter != null:
+		store.defter.ac()
 	await _h("D8_H_PAY")
+	if store.defter != null:
+		store.defter.yaz()
 	await _say("SPK_CEMIL", "D8_C_PAY2")
+	if store.defter != null:
+		store.defter.birak()
 	if machine == "confiscated":
 		await _disari_ciksinlar(9.0)
 		await _heist_finale()
@@ -1347,6 +1356,7 @@ func _heist_finale() -> void:
 	if player.has_meta("bakis_tut"):
 		player.remove_meta("bakis_tut")
 	player.drop_prop()
+	await _sepet_al()      # yazılan malzeme tezgâhta kalmaz
 	GameState.flags["depot_plan"] = true
 	_outcome = "8.3"
 
@@ -1379,6 +1389,7 @@ func _garage_finale() -> void:
 	store = null
 	garage = Garage.new()
 	add_child(garage)
+	player.set_holding_remote(GameState.flags.get("backup_remote", false))      # tezgâhta cebe girmişti
 	_wall_gun = garage.add_shotgun()
 	garage.spin = 0.0
 	garage.panel_screen.text = "----"
