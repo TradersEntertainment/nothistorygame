@@ -724,7 +724,7 @@ func _run() -> void:
 	# Kürekte iki el kürekte (sağ eldeki eşya cepte); ayakta el açık (29O ile aynı kural, _process)
 	_seat()
 	for g: OarGrip in galley.get_meta("phantoms", []):
-		KurekYeri.bak(player, g, galley.to_global(REIS_KUREK), 0.0, 0.2)      # iki eli sapta, reis karşısında, sur arkada
+		KurekYeri.bak(player, g, galley.to_global(REIS_KUREK), 0.0, 0.34)      # iki eli sapta, reis karşısında, sur arkada
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D38O_N_01")
@@ -2428,6 +2428,7 @@ func _rescue() -> void:
 	await cek.cikar(tolga_pulled)
 	swimmer.set_activity("sit_ground")      # "sit" sandalye boyudur: havada oturuyordu
 	swimmer.look_target = player
+	_look_soft(swimmer.global_position + Vector3(0, 0.55, 0), 0.7)      # çöken adama bakar: teşekkürü karenin altında, kutunun ardında kalıyordu
 	Vfx.water_exit(swimmer, func(_x: float, _z: float) -> float: return QUAY_Y, 5.0)      # sırılsıklam: damlar, birikinti
 	while hud.chain_busy():
 		await get_tree().process_frame
@@ -2435,6 +2436,7 @@ func _rescue() -> void:
 	var don := create_tween().set_parallel(true)
 	don.tween_method(_tekne_z, galley.position.z, kiyi_z, 1.6).set_trans(Tween.TRANS_SINE)
 	don.tween_property(player, "eye_height", Player.EYE, 0.7)
+	_look_soft(swimmer.global_position + Vector3(0, 0.55 - (Player.EYE - player.eye_height), 0), 0.7)
 	await hud.say("SPK_SAILOR", "D38O_S_SAVED")
 	if don.is_running():
 		await don.finished

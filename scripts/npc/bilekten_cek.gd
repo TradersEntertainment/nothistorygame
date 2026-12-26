@@ -19,7 +19,8 @@ const AYAR := {
 	"cikis_suresi": 2.8,
 	"bekle_is": "swim", "cikis_is": "crouch",
 	"el": Vector3(0.02, -0.13, -0.5),     # bileklerin birleştiği yer (kameranın yereli)
-	"bakis": 11.0,                        # kişinin yüzü bakışın bu kadar üstünde kalır (derece)
+	"bakis": 3.0,                         # çekerken kişinin yüzü bakışın bu kadar üstünde kalır (derece); büyürse yüz üstteki çubuğun altına girer
+	"pay": 0.07,                          # kenetli eller kenar taşının bu kadar üstünden görünür (m)
 }
 const ERIM := 0.6             # kişinin kolu
 const OYUNCU_ERIM := 0.62     # oyuncunun kolu (kameradan)
@@ -155,7 +156,7 @@ func _bak(dt: float) -> void:
 	var c := oyuncu.camera
 	var to := kisi.global_position + _omuz_ofs + Vector3(0, 0.12, 0) - c.global_position
 	var k := clampf(dt * (5.0 if _cik < 0.0 else 9.0), 0.0, 1.0)      # kişi ayağa kalkarken yüzü kareden çıkmasın
-	var egim := atan2(to.y, maxf(0.05, Vector2(to.x, to.z).length())) - deg_to_rad(float(ayar["bakis"])) * smoothstep(0.0, 1.0, _yakin)
+	var egim := atan2(to.y, maxf(0.05, Vector2(to.x, to.z).length())) - deg_to_rad(float(ayar["bakis"])) * (smoothstep(0.0, 1.0, _yakin) if _cik < 0.0 else 0.0)
 	oyuncu.rotation.y = lerp_angle(oyuncu.rotation.y, atan2(-to.x, -to.z), k)
 	c.rotation.x = lerpf(c.rotation.x, clampf(egim, -1.32, 0.6), k)
 
@@ -185,6 +186,20 @@ func _process(_dt: float) -> void:
 		_rig.head.rotation.x = -0.5      # yukarı, çekene bakar
 
 
+## Kenetli eller kenarın taşının ardında kalmaz: gözden o yere giden çizgi taşın üstünden geçene dek yükselir
+func _gorunur(m: Vector3, goz: Vector3) -> Vector3:
+	var ters := kenar.affine_inverse()
+	var e := ters * m
+	var g := ters * goz
+	var pay: float = ayar["pay"]
+	if e.z >= 0.0:
+		e.y = maxf(e.y, pay)
+	elif g.z > 0.0:
+		var u := g.z / (g.z - e.z)      # çizginin kenarı geçtiği yer
+		e.y = maxf(e.y, (pay - g.y * (1.0 - u)) / u)
+	return kenar * e
+
+
 ## Bilek bileğe: oyuncunun yumruğu kişinin bileğinde, kişinin avucu oyuncunun bileğinde
 func _kenetlen(omuz: Vector3, c: Camera3D) -> void:
 	var m := c.global_transform * (ayar["el"] as Vector3)
@@ -195,11 +210,12 @@ func _kenetlen(omuz: Vector3, c: Camera3D) -> void:
 		if yerel.length() > OYUNCU_ERIM:
 			yeni = c.global_position + yerel.normalized() * OYUNCU_ERIM
 		m = yeni
-		var kalan := omuz.distance_to(m) - (ERIM - BILEK)
-		if kalan > 0.0:
-			var it := (m - omuz).normalized() * minf(kalan, 0.3)
-			kisi.global_position += it
-			omuz += it
+	m = _gorunur(m, c.global_position)
+	var kalan := omuz.distance_to(m) - (ERIM - BILEK)
+	if kalan > 0.0:
+		var it := (m - omuz).normalized() * minf(kalan, 0.3)
+		kisi.global_position += it
+		omuz += it
 	var y := c.to_local(m)
 	oyuncu.sol_tut(y)
 	var w := (m - omuz).normalized()
