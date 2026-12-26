@@ -971,7 +971,9 @@ func spots(ids: Array, skip := Callable(), labels := {}, h := 1.6) -> Array:
 	for id in ids:
 		var one := spot(id)
 		var sid = id
-		out.append([func(): return null if skip.is_valid() and skip.call(sid) else one.call(), str(labels.get(id, "")), h])
+		# Biten iş renk satırından da düşer: işareti kalkmış işin adı listede yapılacakmış gibi duruyordu (10h gecesi)
+		var ad := "" if skip.is_valid() and skip.call(sid) else str(labels.get(id, ""))
+		out.append([func(): return null if skip.is_valid() and skip.call(sid) else one.call(), ad, h])
 	return out
 
 
@@ -2136,6 +2138,9 @@ func snap_photo(who: String, polaroid := true) -> String:
 	var kartlar: Array = find_children("*", "CanvasLayer", true, false) + get_tree().root.get_children()
 	if get_tree().current_scene:
 		kartlar += get_tree().current_scene.get_children()
+		var oy = get_tree().current_scene.get("player")
+		if oy is Player:      # kalkanın "Sana nişan alıyor!" yazısı oyuncunun içinde
+			kartlar += (oy as Player).find_children("*", "CanvasLayer", true, false)
 	kartlar = kartlar.filter(func(k: Node) -> bool:
 		return k is CanvasLayer and k != self and k.visible and k.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).is_visible_in_tree()))
 	for k: CanvasLayer in kartlar:
@@ -3857,6 +3862,24 @@ func _bark_atildi(anahtar: String, neden: String) -> void:
 		ad._report("drop_line", anahtar, neden)
 
 
+## Aynı bağırış döngüde üst üste gelmesin (oyuncu filmleri: 26'da "Komutanı gemiye!" 49 kez, 39o'da "Kiremit!" 23 kez). Bir
+## iş sürerken ilk üçü olduğu gibi söylenir, sonra araları açılır (20, 40, 80 sn...); iş değişince baştan sayılır. Oyuncunun
+## bastığı tuşa yanıt olan söz (E, eşya) hep söylenir. Uyarının yazısı, işareti ve sesi bölümde, onlara dokunulmaz.
+var _bark_kac := {}                   # sözün anahtarı -> [iş, kaç kez söylendi, son söylendiği an (ms)]
+
+
+func _bark_fazla(anahtar: String) -> bool:
+	if anahtar == "" or GameState.autotest or not _bark_kac.has(anahtar) or Time.get_ticks_msec() - tus.is_ms < 700:
+		return false
+	var k: Array = _bark_kac[anahtar]
+	return k[0] == _bark_evre() and k[1] >= 3 and Time.get_ticks_msec() - int(k[2]) < 20000 * int(pow(2.0, mini(k[1] - 3, 6)))
+
+
+func _bark_say(anahtar: String, evre: String) -> void:
+	var k: Array = _bark_kac.get(anahtar, ["", 0, 0])
+	_bark_kac[anahtar] = [evre, int(k[1]) + 1 if k[0] == evre else 1, Time.get_ticks_msec()]
+
+
 ## Engellemeyen replik: kendi kendine kaybolur (eşya yorumları gibi).
 ## interrupt = true: çalan sözü bekleme, hemen söyle (çığlık, darbe anı).
 func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := false) -> void:
@@ -3872,6 +3895,10 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 	var gen := _cut_gen
 	var evre := _bark_evre()
 	var sokak := text_key != "" and (_bark_srcs.has(text_key) or _bark_srcs.has(GameState.line_variant(text_key)))
+	if not sokak and _bark_fazla(text_key):
+		_bark_atildi(text_key, "ust uste")
+		await get_tree().create_timer(seconds, false).timeout      # sözü bekleyen döngünün hızı değişmesin
+		return
 	if not sokak:
 		_bark_sira += 1
 	var sira := _bark_sira
@@ -3908,6 +3935,7 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 		return      # açık bir replik hâlâ sürüyor: ayak üstü söz onun sesini ve altyazısını kesmesin (atlanır)
 	_bark_id += 1
 	var my_id := _bark_id
+	_bark_say(text_key, evre)
 	if text_key != "":
 		text_key = GameState.line_variant(text_key)
 	_audit(speaker_key, text_key)

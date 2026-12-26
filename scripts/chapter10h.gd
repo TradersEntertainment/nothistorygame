@@ -1107,9 +1107,13 @@ func _gedik() -> void:
 	# "(Surun üstünden)": Niko bu sözü sur yolundan söyler; oyuncu gediğe dönükken çıkar, söz bitince yine nöbet yerine iner
 	var yerde := city.niko.global_transform
 	if city.sur_yeni and not GameState.autotest:
-		city.niko.global_position = city.sur_global(Vector3(33.1, preload("res://scripts/world/ist/sur_set_hub.gd").ic_yol_y(), BREACH.z + 5.0))
+		# Yolun şehir yanındaki kenarında, elinde meşale: on iki metre yukarıdaki oğlan surun dibinden hiç görünmüyordu.
+		# Oyuncu sese doğru birkaç adım geri çekilip yukarı bakar
+		city.niko.global_position = city.sur_global(Vector3(32.78, preload("res://scripts/world/ist/sur_set_hub.gd").ic_yol_y(), BREACH.z + 1.6))
 		city.niko.look_target = player
-		player.face(city.niko.global_position + Vector3(0, 1.4, 0))
+		city.niko.equip("torch")
+		await Stage.walk_player(player, city.sur_global(BREACH + Vector3(-8.4, 0, 0.6)), 0.3, city.niko.global_position + Vector3(0, 1.0, 0), 3.5)
+		player.face(city.niko.global_position + Vector3(0, 1.0, 0))
 	_niko_yolda = city.niko.global_transform != yerde
 	await _say("SPK_NIKO", "D10H_N_K" if GameState.flags.get("cannon_taped", false) else "D10H_N_K_ALT")
 	GameState.meet("niko")
@@ -1140,6 +1144,8 @@ func _niko_iner(yerde: Transform3D) -> void:
 	n.look_target = null
 	await _varsin(Walker.go(n, n.global_position + Vector3(2.4, 0, 0.6), 1.4), 3.0)
 	n.visible = false
+	n.unequip("Torch")
+	n.remove_meta("armed")
 	await _wait(2.5)
 	var t := 0.0
 	while is_inside_tree():
@@ -1151,6 +1157,8 @@ func _niko_iner(yerde: Transform3D) -> void:
 				await _varsin(Walker.go(n, yerde.origin, 1.9), 25.0)
 				n.global_transform = yerde
 				_niko_yolda = false
+				if phase == "free":
+					_update_objective()
 				_on_focus(player.focus_id)
 				return
 		t += get_process_delta_time()
