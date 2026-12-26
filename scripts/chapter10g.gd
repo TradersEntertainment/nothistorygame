@@ -58,6 +58,7 @@ func _ready() -> void:
 		(galata.npcs[id] as Person).look_target = player
 	_tayfa()
 	_halat_kur()
+	_ip_kur()
 	_can_kur()
 	_kayikci_hazirla()
 	if GameState.autotest:
@@ -517,6 +518,33 @@ func _halat_kur() -> void:
 		Stage.rope_wrap(self, (q[1] as Vector3) * Vector3(1, 0, 1), 0.215, 0.34, 0.48, 2.5)
 
 
+## İskele tahtasının ağzı kaptan izin verene dek iple kapalı: konuşmadan güverteye çıkan oyuncu, çan süresi dolunca giden geminin
+## üstünde kalıyordu
+const IP_A := Vector3(16.12, 0.86, 0.12)
+const IP_B := Vector3(17.92, 0.86, 0.12)
+var _ip: MeshInstance3D
+var _ip_kati: Node3D
+
+func _ip_kur() -> void:
+	Mutfak.direkler(self, [[Vector3(IP_A.x, -0.05, IP_A.z), Vector3(IP_A.x, 0.98, IP_A.z), 0.05], [Vector3(IP_B.x, -0.05, IP_B.z), Vector3(IP_B.x, 0.98, IP_B.z), 0.05]], Color("6a5038"), 1453)
+	Stage.rope_wrap(self, Vector3(IP_A.x, 0, IP_A.z), 0.058, 0.80, 0.90, 2.5)
+	_ip = Stage.rope(self, IP_A, IP_B, 0.10, 0.018)
+	_ip_kati = Mutfak.kati(self, Vector3(1.9, 1.05, 1.2), Vector3(17.02, 0.52, 0.72))      # tahtanın alçak yanlarından da çıkılmaz
+
+
+## İpin bir ucu çözülür, direğin dibine düşer
+func _ip_ac() -> void:
+	if not is_instance_valid(_ip_kati):
+		return
+	_ip_kati.queue_free()
+	Audio.sfx("cloth", -12.0, 0.8)
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var u := IP_B.lerp(IP_A + Vector3(0.34, -0.83, 0.05), smoothstep(0.0, 1.0, t))
+		u.y -= 0.12 * sin(t * PI)
+		Stage.rope_to(_ip, Stage.sag_points(IP_A, u, lerpf(0.10, 0.02, t), 8)), 0.0, 1.0, _d(0.7))
+
+
 ## Halatlar babadan kurtulur, ucu suya düşer, denizciler gemiye çeker
 func _halat_coz(sn: float) -> void:
 	Audio.sfx("wood_creak", -6.0, 0.8)
@@ -598,6 +626,7 @@ func _kacti() -> void:
 		await _t("D10G_T_MISSED")
 	else:
 		var esik := Mutfak.kati(self, Vector3(1.6, 1.6, 0.3), Vector3(17.0, 0.8, 0.1))      # tahta çekilirken üstüne çıkılmasın
+		_ip_ac()
 		hud.say_chain([["SPK_TOLGA", "D10G_T_MISSED"]])
 		await _kaptan_biner(2.7)
 		await _halat_coz(1.6)
@@ -722,6 +751,7 @@ func _bin() -> void:
 	var s := galata.ship
 	hud.set_objective(tr("UI_OBJ10G_GEMI"), Vector3(17.0, 2.9, 6.6))
 	player.frozen = false
+	_ip_ac()
 	_kaptan_biner(1.9)
 	while true:
 		await get_tree().process_frame
