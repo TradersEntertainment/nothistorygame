@@ -10946,3 +10946,22 @@ UI_OBJ10G_KUREK,Kaptan kürek uzatıyor: al,The captain is handing you an oar: t
 UI_PROMPT10G_KUREK,[E] Küreği al,[E] Take the oar
 UI_OBJ30O_SURUN,Merdivene sürün (W): bölük oradan inecek,Crawl to the ladder (W): the company will come down there
 UI_OBJ30O_TUTUN,Basamağa tutun: kalkmayı dene,Grab a rung: try to get up
+UI_YOLIS_SU,[E] Su iç,[E] Drink
+UI_YOLIS_KUTUK,[E] Kütüğü it,[E] Push the log
+UI_OBJ19O_ZINCIR,Bak: brigantin zincirin ardına kaçıyor,Watch: the brigantine is slipping behind the chain
+UI_OBJ10L_KUFE,"Küfe doldu: kuyudaki halata as, toprak yukarı çekilsin",The basket is full: hook it on the rope in the shaft and send the earth up
+UI_PROMPT10L_KUFE,[E] Dolu küfeyi kucakla,[E] Lift the full basket
+UI_PROMPT10L_KANCA,[E] Küfeyi halata as,[E] Hook the basket on the rope
+UI_OBJ10L_SARSINTI,"⚠ Yukarıda toplar patlıyor, tavan sallanıyor: kazmayı indir, bekle","⚠ Cannon overhead, the roof is shaking: lower the pick and wait"
+UI_OBJ37O_SIRA,Arkadan gelen kalas sırayı tamamlıyor,The next plank completes the row
+UI_OBJ35O_TAKOZ,İp yetmiyor: takozu tekerin önüne koy · %d sn,The rope is too short: put the chock in front of the wheel · %d s
+UI_PROMPT35O_TAKOZ_AL,[E] Takozu al,[E] Take the chock
+UI_PROMPT35O_TAKOZ_KOY,[E] Tekerin önüne koy,[E] Put it in front of the wheel
+UI_OBJ35O_IP3,Takoz tutuyor: üçüncü kazıkta ipi tut,The chock is holding: take the rope at the third post
+UI_PROMPT35O_DAYA,[Space] Ayağını kazığa daya,[Space] Brace your foot against the post
+UI_OBJ35O_BRAKE3,En dik yer: Urban asılırken E ile sen de asıl,The steepest part: when Urban pulls press E and pull with him
+UI_QTE5_BOLT,[E] ritimle bas: CIVATAYI GEVŞET,[E] tap in rhythm: LOOSEN THE BOLT
+UI_QTE5_TARP,[E] basılı tut: BRANDAYI ÇEK,[E] hold: PULL THE TARP OVER
+UI_OBJ30O_SAR,Bacağını kuşağıyla sar: kan dursun,Bind his leg with his sash: stop the bleeding
+UI_PROMPT30O_SAR,E: kuşağı sar,E: wrap the sash
+UI_PROMPT30O_SIK,E: sıkıca bağla,E: tie it tight

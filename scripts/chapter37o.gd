@@ -174,6 +174,7 @@ func _ready() -> void:
 		walls = SurSetSahne.al(self, sur, {"dolgu": 0.0, "kalas": false, "hendek_bolme": false, "gun_gate": true, "gun_gate_ayrinti": true})
 	if not sur.eski_mi:
 		_kalas_kopru = (walls as SurSetSahne).kesim["parca"].get("kalas")
+		_kopru_kur()
 	walls.set_repair(4 if sur.eski_mi else 6)      # yeni set: gediğin ardı da dolgulu (4'te ortası açık kuruluyor, yol baştan açıktı)
 	_beden_indir()
 	gun = walls.build_great_gun()
@@ -442,13 +443,12 @@ func _build_field() -> void:
 	for k in 3:
 		# ASCI 44: 16,5 m'lik üç düz kutuydu; ikişer boy kalas, uçları kademeli
 		for s: float in [-1.0, 1.0]:
-			var tahta := Node3D.new()
 			# ikisi yan yana yerde, biri üstlerinde (basamak gibi havada duruyorlardı)
-			tahta.position = PLANK_PILE + Vector3([0.0, 0.47, 0.25][k] + s * 0.03, [0.06, 0.06, 0.165][k], s * (4.2 + 0.18 * (k % 2)))
+			var tahta := _kalas_yap()
+			tahta.position = PLANK_PILE + Vector3([0.0, 0.36, 0.19][k] + s * 0.02, [0.06, 0.06, 0.165][k], s * (4.0 + 0.18 * (k % 2)))
 			tahta.rotation_degrees.y = s * (1.0 - k) * 0.8
-			add_child(tahta)
-			Props.box(tahta, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
-			EsyaModel.k38(tahta, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})
+			tahta.set_meta("no_bake", true)      # köprüye giden yığından eksilir
+			_kalaslar.append(tahta)
 	Props.interactable(self, "plank", Vector3(2.2, 1.4, 4.0), PLANK_PILE + Vector3(0.5, 0.7, 0))
 	Props.interactable(self, "edge", Vector3(3.0, 1.8, 1.6), Vector3(PLANK_X, PLANK_Y + 0.9, EDGE_Z + 0.4))
 	# Barikatın fıçıları (gediğin moloz tepesinde, toprak dolu)
@@ -1213,6 +1213,9 @@ func _plank_phase() -> void:
 	for i in 3:
 		Stage.walk_on_ground(squad[i], PLANK_PILE + Vector3(1.5, 0, [-2.6, -0.9, -4.2][i]), _ova_yer, 2.4, PLANK_PILE)
 	Stage.walk_on_ground(turgut, Vector3(PLANK_X - 2.6, 0, EDGE_Z + 2.2), _ova_yer, 2.4, Vector3(PLANK_X, O.y + 1.0, EDGE_Z + 4.0))
+	if _plank and not GameState.autotest:      # öteki üç azap ilk kalası hemen kaldırır: köprü oyuncunun gözü önünde kalas kalas kurulur
+		_ekip_var = true
+		_ekip_dongu([squad[3], squad[4], squad[5]])
 	var t := 0.0
 	while not _plank_down:
 		await get_tree().process_frame
@@ -1232,6 +1235,7 @@ func _plank_phase() -> void:
 				_on_interact("edge")
 	_soz([["SPK_TOLGA", "D37O_T_PLANK"]])
 	# Kalastan geç: A/D dengede tutar; ibre kenara giderse düşülür. Düşen hendekten tırmanır.
+	_kx = _sira_x(0) if _ekip_var else 0.0
 	hud.set_objective(tr("UI_OBJ37O_CROSS"), Vector3(PLANK_X, _far_y() + 1.0, FAR_Z))
 	player.enable_climb([Rect2(-32.0, 14.0, 64.0, 98.0)])
 	balance.show_keys = true
@@ -1253,6 +1257,9 @@ func _plank_phase() -> void:
 			gecti = true
 			_karsiya_gec()
 		var on := p.z < EDGE_Z - 0.6 and p.z > FAR_Z + 0.6 and p.y > PLANK_Y - 0.4 and absf(p.x - PLANK_X) < 0.8
+		var tek := _ekip_var and not _kopru_tamam()      # ikinci sıra gelene dek 32 cm'lik tek kalas: denge zor, kalas çok esner
+		_kx = move_toward(_kx, _sira_x(0) if tek else 0.0, dt * 0.3)
+		_kalas_esne(p.z if on else INF, 0.045 if tek else 0.025, dt)
 		balance.visible = on
 		player.speed_mult = 0.6 if on else 1.0      # dar kalasta koşulmaz
 		if on:
@@ -1275,10 +1282,11 @@ func _plank_phase() -> void:
 				if ok_var <= 0.0:
 					_bal -= ok_yan * randf_range(0.2, 0.35)
 			# Denge kendi hâline bırakılınca büyüyerek bozulur: A/D'ye hiç basmayan düşer, karşılayan geçer
-			_bal += (gust * 0.5 + _bal * 0.75 + input * 1.5) * dt
+			_bal += (gust * 0.5 + _bal * (0.9 if tek else 0.75) + input * 1.5) * dt
 			balance.value = _bal
 			# Oyuncu kalasın üstünde kalır; A/D yalnız dengeyi değiştirir, gövde yalpalar
-			player.global_position.x = PLANK_X + _bal * 0.2
+			player.global_position.x = PLANK_X + _kx + _bal * 0.2 if GameState.autotest \
+				else move_toward(p.x, PLANK_X + _kx + _bal * (0.12 if tek else 0.2), dt * 4.0)
 			player.camera.rotation.z = -_bal * 0.12
 			_plank.rotation.z = sin(t * 4.0) * 0.01 * absf(_bal)
 			if absf(_bal) >= 1.0:
@@ -1314,6 +1322,7 @@ func _plank_phase() -> void:
 	if GameState.autotest:
 		print("TASIMA6FAZ faz=kalas t=%.1f p=%s" % [t, player.global_position.snapped(Vector3.ONE * 0.1)])
 	player.camera.rotation.z = 0.0
+	_kalas_esne(INF, 0.0, 1.0)
 	player.disable_climb()
 	hud.set_objective("")
 	if not gecti:
@@ -1360,7 +1369,8 @@ func _kalas_tasi(dt: float) -> void:
 		player.iki_tut(cm.to_local(kok + d * 0.95 - sag * 0.17 - Vector3(0, 0.06, 0)), ek, cm.to_local(kok + d * 0.62 - sag * 0.12 - Vector3(0, 0.06, 0)), ek)
 	else:
 		player.release_both()
-	var yakin := uc.z < EDGE_Z + 2.0 and absf(uc.x - PLANK_X) < 2.6
+	var yakin := uc.z < EDGE_Z + 2.0 and absf(uc.x - PLANK_X) < 2.6 and not _kopru_mesgul      # öteki ekip kalas sürerken beklenir
+	_kiyida = uc.z < EDGE_Z + 3.0
 	if yakin and _istem == "":
 		hud.set_prompt(tr("UI_PROMPT37O_DROP"))
 		_istem = hud.prompt_text()
@@ -1751,13 +1761,24 @@ func _nisan_ac() -> void:
 		onlar.append(p)
 	onlar.append(_baltaci)
 	for k in [4, 5]:
-		_kusan(squad[k], func(): squad[k].equip("bow"))
-		_nis.append(Nisanci.tak(squad[k], player, {"silah": "yay", "dost": onlar, "pay": 0.0, "bekle": Vector2(2.6, 5.5), "menzil": 34.0, "yurur": false}))
+		_dost_okcu(squad[k], onlar)
 	for b in bizim:
 		if b == squad[4] or b == squad[5]:      # okçular siperini kendi alır (Nisanci); iki tepki aynı gövdeyi çekiştirmesin
 			_tepki_sok(b)
 		else:
 			DostTepki.tak(b, player, {"is": b is Soldier and b in _haulers})
+
+
+## Okçumuz ancak yerine varınca atar (kalas döşeyip geçerken yay germesin)
+func _dost_okcu(s: Soldier, onlar: Array) -> void:
+	var t := 0.0
+	while _ekip_var and s.has_meta("geciyor") and t < 45.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if not phase in ["plank", "stockade"] or not _ayakta(s):
+		return
+	_kusan(s, func(): s.equip("bow"))
+	_nis.append(Nisanci.tak(s, player, {"silah": "yay", "dost": onlar, "pay": 0.0, "bekle": Vector2(2.6, 5.5), "menzil": 34.0, "yurur": false}))
 
 
 func _tepki_sok(who: Node3D) -> void:
@@ -1935,11 +1956,20 @@ func _bolum_yerleri() -> Array:
 func _karsiya_gec() -> void:
 	_make_haulers()
 	for k in [4, 5]:
-		_kusan(squad[k], func(): squad[k].equip("bow"))
+		_yay_kusan(squad[k])
 	_kusan(turgut, _turgut_kilic)
 	var l := _bolum_yerleri()
 	for k in l.size():
 		_gec_biri(l[k][0], l[k][1], l[k][2], k * 0.75)
+
+
+## Kalas taşırken yay kuşanılmaz
+func _yay_kusan(s: Soldier) -> void:
+	var t := 0.0
+	while _ekip_var and not _kopru_tamam() and t < 40.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_kusan(s, func(): s.equip("bow"))
 
 
 ## Silah göz önünde yoktan belirmez: kişi kadrajdan çıkınca kuşanır (en geç 25 sn)
@@ -2071,8 +2101,15 @@ func _gec_biri(who: Node3D, hedef: Vector3, bak: Vector3, gecik: float) -> void:
 	who.set_meta("geciyor", true)
 	who.set("look_target", null)
 	await get_tree().create_timer(gecik, false).timeout
+	if _ekip_var and who is Soldier and (who as Soldier) in squad:      # ikinci sırayı döşeyenler iş bitince geçer
+		var bek := 0.0
+		while not _kopru_tamam() and bek < 40.0:
+			await get_tree().process_frame
+			bek += get_process_delta_time()
+		await get_tree().create_timer(0.2 + 0.7 * maxi(squad.find(who as Soldier) - 3, 0), false).timeout
 	var teras_z := float(sur.teras()["z1"]) - 1.4
-	for q: Vector3 in [Vector3(PLANK_X, 0, EDGE_Z + 0.4), Vector3(PLANK_X, 0, FAR_Z - 1.0), Vector3(PLANK_X + 2.6, 0, teras_z), Vector3(-3.4, 0, teras_z)]:
+	var kx := PLANK_X if _kopru_tamam() or not _ekip_var else PLANK_X + _sira_x(0)
+	for q: Vector3 in [Vector3(kx, 0, EDGE_Z + 0.4), Vector3(kx, 0, FAR_Z - 1.0), Vector3(PLANK_X + 2.6, 0, teras_z), Vector3(-3.4, 0, teras_z)]:
 		if not is_instance_valid(who):
 			return
 		await _yandan(who, q, 3.8)
@@ -3153,20 +3190,32 @@ func _yarali_kur() -> void:
 	add_child(_sled)
 	_sled.position = DRAG_FROM + Vector3(0, 0, -2.2)
 	# ASCI 44: düz diskti; sırtta taşınan kalkanın kendisi, yüzü yere (yaralı içinde yatar)
+	# Kalkan ters durur: göbeği yerde, içi yukarı, kenarı bir karış havada (sivri göbek yaralının karnından çıkıyordu)
 	var kizak := Node3D.new()
-	kizak.position.y = 0.1
-	kizak.rotation_degrees.x = -80.0
-	kizak.scale = Vector3.ONE * 1.3
+	kizak.position = Vector3(0, 0.171, 0.12)
+	kizak.rotation_degrees.x = 100.0
+	kizak.scale = Vector3.ONE * 1.6
 	_sled.add_child(kizak)
 	_kalkan_modeli(kizak)
+	_kalkan_canak(kizak)
+	# İpin bağlı olduğu demir halka, kalkanın öndeki kenarında
+	var halka := MeshInstance3D.new()
+	var hm := TorusMesh.new()
+	hm.inner_radius = 0.026
+	hm.outer_radius = 0.04
+	halka.mesh = hm
+	halka.material_override = Props.mat(Color("4a4a50"), 0.0, false, "", false)
+	halka.position = KALKAN_HALKA
+	halka.rotation_degrees = Vector3(62.0, 0, 0)
+	_sled.add_child(halka)
 	wounded.visible = true
 	_sled.visible = false
 	_yarali_goster()
 	wounded.position = Vector3.ZERO
 	remove_child(wounded)
 	_sled.add_child(wounded)
-	wounded.position = Vector3(0, 0.14, -1.05)
-	wounded.rotation = Vector3(-PI * 0.5, PI, 0)
+	wounded.position = Vector3(0, 0.27, -1.05)      # sırtı çanağın içinde, dizinin ardı kenarın üstünde
+	wounded.rotation = Vector3(-PI * 0.5 - 0.05, PI, 0)
 	# Göğe bakar. Kendi bakışı olmayan askeri HUD söz boyunca konuşana çeviriyor; yatan kişi ayak ucundan dönüp kalkanın
 	# bir metre ötesine savruluyor, kalkan boş görünüyordu
 	var gok := Node3D.new()
@@ -3175,7 +3224,67 @@ func _yarali_kur() -> void:
 	wounded.look_target = gok
 	wounded.set_meta("no_face_player", true)
 	wounded.set_meta("no_turn", true)
-	Mutfak.esya(_sled, "esya/el/esya_zil", Vector3(0.36, 0.14, 0.2), Vector3(0.24, 0.1, 0.24))      # "Zilini düşürmüşsün. Ben aldım"
+	Mutfak.esya(_sled, "esya/el/esya_zil", Vector3(0.4, 0.17, 0.26), Vector3(0.24, 0.1, 0.24))      # "Zilini düşürmüşsün. Ben aldım"
+
+
+const KALKAN_HALKA := Vector3(0, 0.215, 0.82)
+
+## Kalkanın ağı yaralı taşıyacak biçime getirilir: sivri göbek kubbeye, içteki kayışlar iç yüze bastırılır; içi deri kaplı
+## çanak olur. Ağ yalnız bu kopyada değişir. h: kalınlık (0 kayış yüzü … 1 göbeğin ucu), r: ortadan uzaklık; ikisi de yarıçap oranı
+func _kalkan_canak(k: Node3D) -> void:
+	var nn := Vector3(0, 0.1736, 0.9848)
+	var c := Vector3(0, 0.014, 0.079)
+	var R := 0.42
+	var ic := func(u: float) -> float: return 0.30 + 0.20 * (1.0 - u * u)
+	var dis := func(u: float) -> float: return 0.35 + 0.23 * (1.0 - u * u)
+	for n in k.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var T := k.global_transform.affine_inverse() * mi.global_transform
+		var Ti := T.affine_inverse()
+		var yeni := ArrayMesh.new()
+		for si in mi.mesh.get_surface_count():
+			var d := mi.mesh.surface_get_arrays(si)
+			if d.size() <= Mesh.ARRAY_VERTEX or not (d[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+				continue
+			var vv: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+			for i in vv.size():
+				var p := T * vv[i] - c
+				var h := p.dot(nn)
+				var yan := p - nn * h
+				var u := yan.length() / R
+				if u < 0.86:
+					h = clampf(h / R + 0.517, float(ic.call(u)), float(dis.call(u)))
+					vv[i] = Ti * (c + yan + nn * (h - 0.517) * R)
+			d[Mesh.ARRAY_VERTEX] = vv
+			yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+			yeni.surface_set_material(si, mi.get_active_material(si))
+		mi.mesh = yeni
+	# Deri iç yüz
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var t1 := Vector3.RIGHT
+	var t2 := nn.cross(t1)
+	for j in 9:
+		var u := 0.93 * j / 8.0
+		for i in 37:
+			var a := TAU * i / 36.0
+			var y := t1 * cos(a) + t2 * sin(a)
+			st.set_normal((-nn - y * 0.5 * u).normalized())
+			st.set_uv(Vector2(cos(a), sin(a)) * u * 0.8)
+			st.add_vertex(c + y * u * R + nn * (float(ic.call(u)) - 0.517 - 0.012) * R)
+	for j in 8:
+		for i in 36:
+			var q := j * 37 + i
+			for w: int in [q, q + 1, q + 37, q + 1, q + 38, q + 37]:
+				st.add_index(w)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	var mt := Props.mat(Color("5c3a28"), 0.0, false, "cloth", false)
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.material_override = mt
+	k.add_child(m)
 
 
 ## Aynı kişi iki yerde görünmez: düşen azap gözden çıkınca (ya da oyuncu kıyıya yaklaşırken) kalkandaki beden gelir
@@ -3263,7 +3372,7 @@ func _drag() -> void:
 		if _slipping < 0.0 and kay <= 0.0 and _sled.position.distance_to(tgt) > 0.2:
 			_sled.position = _sled.position.move_toward(tgt, dt * 1.4)
 		_geri_yuru(dt)
-		var a := _sled.position + Vector3(0, 0.15, 0.55)
+		var a := _sled.position + KALKAN_HALKA + Vector3(0, 0.01, 0.03)
 		_drag_root.global_transform = player.camera.global_transform
 		var join := player.camera.to_global(DRAG_L + Vector3(-0.12, -0.6, 0.45))
 		if join.distance_to(_drag_join) > 0.25 or a.distance_to(_drag_a) > 0.25:
@@ -3573,19 +3682,17 @@ func _on_interact(id: String) -> void:
 				hud.set_prompt("")      # "E: kalası omuzla" taşırken de duruyordu
 				player.speed_mult = 0.6
 				_kalas_yaw = player.rotation.y
-				_plank_carried = Node3D.new()
-				add_child(_plank_carried)
+				_plank_carried = _kalas_yap()
 				_plank_carried.global_position = PLANK_PILE + Vector3(0, 0.3, 0)
-				Props.box(_plank_carried, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
-				Props.strip_outlines(_plank_carried)
-				EsyaModel.k38(_plank_carried, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})      # G38
+				if _kalaslar.size() > 4:
+					_kalaslar[4].visible = false      # omuza alınan, yığının üstündeki
 				for i in 3:
 					squad[i].set_meta("shoulder_load", true)
 					if squad[i].rig:
 						squad[i].rig.activity = "carry"
 				Audio.sfx("wood_creak", -6.0, 0.9)
 		"edge":
-			if phase == "plank" and _carrying_plank:
+			if phase == "plank" and _carrying_plank and (GameState.autotest or not _kopru_mesgul):
 				_carrying_plank = false
 				player.speed_mult = 1.0
 				player.release_both()
@@ -3596,6 +3703,9 @@ func _on_interact(id: String) -> void:
 					squad[i].remove_meta("shoulder_load")
 					if squad[i].rig:
 						squad[i].rig.activity = ""
+				if _plank and _ekip_var and is_instance_valid(_plank_carried):
+					_oyuncu_kalasi()
+					return
 				if is_instance_valid(_plank_carried):
 					_plank_carried.queue_free()
 				if _kalas_kopru:
@@ -3619,43 +3729,291 @@ func _on_interact(id: String) -> void:
 					squad[i].position = Vector3(PLANK_X + [-1.4, 1.4, 2.4][i], 0.0, EDGE_Z + 1.6 + i * 0.6)
 
 
-## Yeni set: ekibin getirdiği kalas setin kalas köprüsüdür (SurOyunParca.KalasKopru, hendeği ayaklarıyla aşan ≥ 21,8 m kalas).
-## Köprünün ortasında bir mil (pivot) düğümüne alınır: eski kalas gibi ucu kalkık gelip kıyılara oturur, üstünde yürünürken
-## dengeyle hafifçe yalpalar (_plank.rotation.z). Çarpışması inince açılır (tak).
-func _kalas_indir() -> void:
-	var k := _kalas_kopru
+## KÖPRÜ, KALAS KALAS (sahibinin ilk şikâyeti: "kalas koyuyoruz, köprü varken"). Hendekte iki ağaç sehpa hazır bekler, üstleri
+## boştur. Kurulan şey taşınan kalasların kendisidir: her kalas (32 cm × 7,6 m) kıyıdan sürülür, önündekileri ileri iter; üçü
+## bir sıra olur ve karşıya yetişir. İkinci sıra yanına gelir. Üstünde yürünen genişlik o an döşeli kalaslardır.
+const KALAS_EN := 0.32
+const KALAS_BOY := 7.6
+const KALAS_GIRIS := 15.2              # kıyıda sürülmeye hazır kalasın ortası (köprü ortasından, +z)
+const YIGIN_SIRA := [5, 2, 0, 3, 1]    # ekiplerin yığından alma sırası; 4'ü oyuncu omuzlar
+var _kalaslar: Array[Node3D] = []
+var _siralar: Array = [[], []]
+var _kopru_n := 0
+var _kopru_mesgul := false
+var _ekip_var := false
+var _ekip_i := 0
+var _kiyida := false                   # oyuncunun kolu kalasla kıyıda bekliyor
+var _oyuncu_koydu := false
+var _kx := 0.0
+
+
+func _kopru_tamam() -> bool:
+	return _kopru_n >= 6 and not _kopru_mesgul
+
+
+func _sira_x(r: int) -> float:
+	return (KALAS_EN * 0.5 + 0.005) * (-1.0 if r == 0 else 1.0)
+
+
+func _kalas_yap() -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	Props.box(n, Vector3(KALAS_EN, 0.1, KALAS_BOY), Vector3.ZERO, Color("6a4a2c"))
+	Props.strip_outlines(n)
+	EsyaModel.k38(n, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})      # G38
+	return n
+
+
+## Setin hazır köprüsünün ağı gizli kalır (çarpışması ve "kalas takılı" bilgisi kullanılır); yerine iki sehpa
+func _kopru_kur() -> void:
+	if _kalas_kopru == null:
+		return
 	var orta := Vector3(PLANK_X, PLANK_Y, (sur.hendek_z0() + sur.hendek_z1()) * 0.5)
 	_plank = Node3D.new()
+	_plank.name = "KalasSirasi"
+	_plank.set_meta("no_bake", true)
 	add_child(_plank)
 	_plank.global_position = orta
+	var k := _kalas_kopru
 	var gt := k.global_transform
 	k.get_parent().remove_child(k)
 	_plank.add_child(k)
 	k.global_transform = gt
-	k.visible = true
+	for m in k.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).visible = false
+	var ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new()
+	var dip := sur.hendek_dip_y() - 0.15
+	for s: float in [-1.0, 1.0]:
+		var c := orta + Vector3(0, -0.055, s * KALAS_BOY * 0.5)      # kalasların ek yeri sehpanın başlığında
+		ag.kutu(c + Vector3(0, -0.18, -0.13), Vector3.RIGHT, Vector3.BACK, 1.5, 0.18, 0.26, Color.WHITE, true)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				_dikme(ag, Vector3(c.x + sx * 1.15, dip, c.z + sz * 0.7), c + Vector3(sx * 0.5, -0.12, sz * 0.05), 0.15)
+			_dikme(ag, Vector3(c.x + sx * 1.0, dip + 1.4, c.z - 0.52), Vector3(c.x + sx * 1.0, dip + 1.4, c.z + 0.52), 0.09)
+		_dikme(ag, Vector3(c.x - 0.98, dip + 1.7, c.z), Vector3(c.x + 0.68, dip + 4.4, c.z), 0.1)
+		_dikme(ag, Vector3(c.x + 0.98, dip + 1.7, c.z + 0.06), Vector3(c.x - 0.68, dip + 4.4, c.z + 0.06), 0.1)
+		for sx: float in [-1.0, 1.0]:      # ayakların içinden geçilmez
+			var b := StaticBody3D.new()
+			b.set_meta("no_climb", true)
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(0.35, 3.0, 1.2)
+			cs.shape = bs
+			b.add_child(cs)
+			add_child(b)
+			b.global_position = Vector3(c.x + sx * 1.0, dip + 1.5, c.z)
+	ag.mesh_ekle(self, Props.mat(Color("6a4a2c"), 0.0, false, "wood"), "KalasSehpa")
+
+
+static func _dikme(ag, a: Vector3, b: Vector3, t: float) -> void:
+	load("res://scripts/world/ist/sur_oyun_parca.gd").KalasKopru._dikme(ag, a, b, t)
+
+
+## Sınama ve ekipsiz yol: altı kalas birden yerinde
+func _kalas_indir() -> void:
 	_kalas_iniyor = true
-	# Kıyıdan ileri sürülür: 8 m'lik kalasın ardına ötekiler eklenir, uç karşıya yürür, ayaklar dibe iner. Çarpışma uç
-	# karşıya oturunca açılır (eskiden 22 m'lik köprü bir karede beliriyordu)
-	var yari := (sur.hendek_z1() - sur.hendek_z0()) * 0.5 + 0.9
-	var sur_ := func(q: float) -> void:
-		_plank.scale = Vector3(1, 1, q)
-		_plank.position = orta + Vector3(0, 0.5 * sin(PI * clampf(q, 0.0, 1.0)), yari * (1.0 - q))
-	sur_.call(0.34)
-	for i in 3:
-		var y: Vector3 = Vector3(PLANK_X + [-1.2, 1.2, 1.3][i], 0, EDGE_Z + [0.9, 0.9, 2.2][i])
-		Stage.walk_on_ground(squad[i], y, _ova_yer, 3.0, Vector3(PLANK_X, O.y + 1.0, FAR_Z))
 	Audio.sfx("wood_creak", -4.0, 0.75)
-	var tw := _plank.create_tween()
-	tw.tween_method(sur_, 0.34, 1.0, 1.5).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func():
-		_plank.scale = Vector3.ONE
-		_plank.position = orta
-		k.call("tak")
-		_plank_down = true
-		_kalas_iniyor = false
-		Vfx.dust(self, Vector3(PLANK_X, _far_y() + 0.1, FAR_Z), 0.6)
-		Vfx.dust(self, Vector3(PLANK_X, PLANK_Y + 0.1, EDGE_Z), 0.6)
-		Audio.sfx("land_thud", -2.0, 0.8))
+	await get_tree().create_timer(1.5, false).timeout
+	while _kopru_n < 6:
+		var n := _kalas_yap()
+		n.reparent(_plank, false)
+		n.position = Vector3(_sira_x(_kopru_n / 3), -0.005, (float(_kopru_n % 3) - 1.0) * KALAS_BOY)
+		(_siralar[_kopru_n / 3] as Array).append(n)
+		_kopru_n += 1
+	for t in _kalaslar:
+		t.visible = false
+	_kopru_carp()
+	_kopru_acildi()
+
+
+func _kopru_acildi() -> void:
+	_plank_down = true
+	_kalas_iniyor = false
+
+
+## Çarpışma o an döşeli kalasları izler: önündeki boşluğa adım atan düşer
+func _kopru_carp() -> void:
+	var a: Array = _siralar[0]
+	if a.is_empty():
+		return
+	_kalas_kopru.call("tak")
+	for m in _kalas_kopru.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).visible = false
+	var uc := INF
+	for n: Node3D in a:
+		uc = minf(uc, n.position.z - KALAS_BOY * 0.5)
+	var ard := 1.5 * KALAS_BOY
+	var cift := (_siralar[1] as Array).size() >= 3
+	var g := _kalas_kopru.get("govde") as StaticBody3D
+	var bs := (g.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	bs.size = Vector3(KALAS_EN * 2.0 + 0.1 if cift else KALAS_EN + 0.2, 0.12, ard - uc)
+	g.global_position = _plank.to_global(Vector3(0.0 if cift else _sira_x(0), 0.045 - 0.06, (ard + uc) * 0.5))
+
+
+## Üstünden geçilirken basılan açıklık çöker, ek yerlerinde (sehpada) düzelir
+func _kalas_esne(z: float, en_cok: float, dt: float) -> void:
+	if _plank == null or _kalas_kopru == null:
+		return
+	var h := 0.0
+	if z != INF:
+		var u := z - _plank.global_position.z
+		var b := KALAS_BOY * 0.5
+		var y := (sur.hendek_z1() - sur.hendek_z0()) * 0.5
+		if absf(u) < b:
+			h = sin(PI * (u + b) / (2.0 * b))
+		elif absf(u) < y:
+			h = sin(PI * (absf(u) - b) / (y - b))
+	_plank.global_position.y = move_toward(_plank.global_position.y, PLANK_Y - maxf(h, 0.0) * en_cok, dt * 0.12)
+
+
+## Oyuncunun kolu kalası kıyıya indirdi
+func _oyuncu_kalasi() -> void:
+	var n := _plank_carried
+	_plank_carried = null
+	var ekip: Array = [squad[0], squad[1], squad[2]]
+	_kalas_iniyor = true
+	_oyuncu_koydu = true
+	await _kopru_it(n, ekip)
+	if _kopru_n < 3:
+		hud.set_objective(tr("UI_OBJ37O_SIRA"), Vector3(PLANK_X, PLANK_Y + 1.0, EDGE_Z + 0.4))
+	_ekip_dongu(ekip)
+
+
+## Üç kişilik ekip yığından kalas alıp getirir, köprü bitene dek. Oyuncunun kalası gelmeden ilk sıra tamamlanmaz.
+func _ekip_dongu(kisi: Array) -> void:
+	while _ekip_i < YIGIN_SIRA.size() and is_inside_tree():
+		if _ekip_i >= 2 and not _oyuncu_koydu:
+			await get_tree().create_timer(0.2, false).timeout
+			continue
+		var t0 := _kalaslar[YIGIN_SIRA[_ekip_i]]
+		_ekip_i += 1
+		await _ekip_kalas(kisi, t0)
+	for i in kisi.size():      # iş bitti: kıyıda, geçişin iki yanında bekler
+		if _ayakta(kisi[i]) and not kisi[i].has_meta("geciyor"):
+			var yan := -1.0 if kisi[0] == squad[0] else 1.0
+			Stage.walk_on_ground(kisi[i], Vector3(PLANK_X + yan * (1.5 + i * 0.7), 0, EDGE_Z + 1.0 + i * 0.9), _ova_yer, 2.6, Vector3(PLANK_X, O.y + 1.0, FAR_Z))
+
+
+const EKIP_ARA := [-2.5, 0.0, 2.5]      # kalas boyunca üç kişi
+
+func _ekip_kalas(kisi: Array, t0: Node3D) -> void:
+	for i in 3:
+		Stage.walk_on_ground(kisi[i], Vector3(t0.global_position.x + 0.44, 0, t0.global_position.z + EKIP_ARA[i]), _ova_yer, 3.4, t0.global_position + Vector3(0, 0.3, EKIP_ARA[i]))
+	var t := 0.0
+	while t < 6.0 and kisi.any(func(k: Node3D) -> bool: return k.has_meta("stage_walk")):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	var n := _kalas_yap()
+	n.global_transform = t0.global_transform
+	t0.visible = false
+	for k: Soldier in kisi:
+		k.set_meta("shoulder_load", true)
+		if k.rig:
+			k.rig.activity = "carry"
+	Audio.sfx_at("wood_creak", n, -8.0)
+	var omuz := O.y + 1.47
+	var giris := _plank.global_position.z + KALAS_GIRIS
+	await _kalas_gotur(n, kisi, Vector3(n.global_position.x, omuz, n.global_position.z), 0.55)
+	var serit := Vector3(PLANK_X + 1.45, omuz, giris)      # kıyıda sıra beklenen yer
+	await _kalas_gotur(n, kisi, serit, maxf(n.global_position.distance_to(serit) / 2.4, 0.5))
+	while _kopru_mesgul or (_carrying_plank and _kiyida):
+		await get_tree().process_frame
+	_kopru_mesgul = true
+	await _kalas_gotur(n, kisi, Vector3(PLANK_X + _sira_x(0 if _kopru_n < 3 else 1), omuz, giris), 0.6)
+	await _kopru_it(n, kisi)
+
+
+## Omuzdaki kalası taşıyanlarıyla birlikte götürür (kalas kişilerin solunda, −z'ye doğru)
+func _kalas_gotur(n: Node3D, kisi: Array, hedef: Vector3, sure: float) -> void:
+	var a := n.global_position
+	var yb := n.rotation.y
+	var t := 0.0
+	while t < sure and is_instance_valid(n):
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		var q := clampf(t / sure, 0.0, 1.0)
+		q = q * q * (3.0 - 2.0 * q) if sure < 1.0 else q
+		n.global_position = a.lerp(hedef, q)
+		n.rotation.y = lerp_angle(yb, 0.0, q)
+		for i in 3:
+			var k := kisi[i] as Soldier
+			var y := Vector3(n.global_position.x + 0.42, O.y, n.global_position.z + EKIP_ARA[i])
+			k.global_position = k.global_position.move_toward(y, dt * 5.0)
+			k.rotation.y = lerp_angle(k.rotation.y, PI, clampf(dt * 8.0, 0.0, 1.0))
+		_yol_ver(n.global_position)
+
+
+## Kalas yere iner, kıyıdan sürülür: sıranın bütünü bir kalas boyu ileri gider
+func _kopru_it(n: Node3D, kisi: Array) -> void:
+	_kopru_mesgul = true
+	var r := 0 if _kopru_n < 3 else 1
+	n.reparent(_plank, true)
+	var a := n.transform
+	var b := Transform3D(Basis.IDENTITY, Vector3(_sira_x(r), 0.05, KALAS_GIRIS))
+	for k: Soldier in kisi:
+		k.remove_meta("shoulder_load")
+		if k.rig:
+			k.rig.activity = "push"
+	var t := 0.0
+	while t < 0.4:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		n.transform = a.interpolate_with(b, smoothstep(0.0, 0.4, t))
+		_yol_ver(n.global_position)
+		_iten_yer(n, kisi, 0.0, get_process_delta_time())
+	Audio.sfx_at("wood_creak", n, -2.0)
+	var sira: Array = _siralar[r]
+	sira.append(n)
+	var bas: Array = sira.map(func(m: Node3D) -> Vector3: return m.position)
+	t = 0.0
+	while t < 1.15:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		var q := clampf(t / 1.15, 0.0, 1.0)
+		q = q * q * (3.0 - 2.0 * q)
+		for i in sira.size():
+			var h: Vector3 = bas[i]
+			(sira[i] as Node3D).position = Vector3(h.x, lerpf(h.y, -0.005, q) + 0.1 * sin(PI * q), h.z - KALAS_BOY * q)
+		_yol_ver(n.global_position)
+		_iten_yer(n, kisi, q, get_process_delta_time())
+	_kopru_n += 1
+	var uc: Vector3 = _plank.to_global((sira[0] as Node3D).position - Vector3(0, 0, KALAS_BOY * 0.5))
+	Vfx.dust(self, uc + Vector3(0, 0.1, 0.4), 0.5)
+	Vfx.dust(self, Vector3(PLANK_X, PLANK_Y + 0.1, EDGE_Z), 0.4)
+	Audio.sfx_at("land_thud", n, -2.0)
+	for k: Soldier in kisi:
+		if k.rig:
+			k.rig.activity = ""
+	_kopru_carp()
+	_kopru_mesgul = false
+	if _kopru_n == 3:
+		_kopru_acildi()
+
+
+## İtenler kalasın sağında, eğilip kıyıya kadar birlikte yürür
+func _iten_yer(n: Node3D, kisi: Array, q: float, dt: float) -> void:
+	for i in 3:
+		var k := kisi[i] as Soldier
+		var z := maxf(_plank.global_position.z + KALAS_GIRIS + EKIP_ARA[i] - KALAS_BOY * q, EDGE_Z + 0.6 + i * 0.85)
+		k.global_position = k.global_position.move_toward(Vector3(n.global_position.x + 0.44, O.y, z), dt * 6.0)
+		k.rotation.y = lerp_angle(k.rotation.y, PI, clampf(dt * 8.0, 0.0, 1.0))
+
+
+## Kalasın yolunda dikilen oyuncu yana itilir: kalas ve taşıyanlar içinden geçmez
+func _yol_ver(orta: Vector3) -> void:
+	var p := player.global_position
+	if p.z < EDGE_Z + 0.1 or absf(p.z - orta.z) > KALAS_BOY * 0.5 + 0.4 or p.y > PLANK_Y + 1.2:
+		return
+	var d := p.x - orta.x
+	if d > -0.75 and d < 0.95:
+		player.global_position.x += (1.0 if d > 0.35 else -1.0) * get_process_delta_time() * 3.2
 
 
 var _ayak_t := 0.0

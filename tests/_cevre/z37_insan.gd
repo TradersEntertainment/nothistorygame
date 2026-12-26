@@ -111,6 +111,8 @@ func _yuru() -> void:
 
 func _kalas() -> void:
 	await o.kadar(func() -> bool: return not pl.frozen, 40.0)
+	var film0: float = o.film
+	o.film = 0.9
 	await o.git(ch.PLANK_PILE + Vector3(2.0, 0, 0.6), 25.0, true, 0.5)
 	await o.bak(ch.PLANK_PILE + Vector3(0, 0.4, 0))
 	for i in 6:
@@ -129,7 +131,11 @@ func _kalas() -> void:
 	if not ch._kalas_iniyor and not ch._plank_down:
 		print("FO KALAS INMEDI")
 		ch._on_interact("edge")
-	await o.kadar(func() -> bool: return ch._plank_down, 8.0)
+	print("FO KOPRU n=%d ekip=%d t=%.1f" % [ch._kopru_n, ch._ekip_i, o.t])
+	await o.bak(Vector3(ch.PLANK_X, ch.PLANK_Y, ch.EDGE_Z - 6.0), 0.5)
+	await o.kadar(func() -> bool: return ch._plank_down, 14.0)
+	print("FO KOPRU ACIK=%s n=%d t=%.1f" % [ch._plank_down, ch._kopru_n, o.t])
+	o.film = film0
 	await o.kadar(func() -> bool: return not pl.frozen, 20.0)
 	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 1.2), 12.0, false, 0.4)
 	var u := 0.0
@@ -146,6 +152,7 @@ func _kalas() -> void:
 		u += o.get_process_delta_time()
 	for t: String in ["move_forward", "move_left", "move_right"]:
 		Input.action_release(t)
+	print("FO GECTI n=%d dusme=%d t=%.1f" % [ch._kopru_n, ch.falls, o.t])
 	# Dönüp bölüğün geçişine bak
 	await o.bak(Vector3(ch.PLANK_X, 0.0, ch.EDGE_Z))
 	await o.bekle(2.0)
@@ -258,7 +265,13 @@ func _cek() -> void:
 	await o.kare("yarali")
 	await o.kadar(func() -> bool: return not pl.frozen, 40.0)
 	var u := 0.0
+	var arkaya := false
 	while ch.phase == "drag" and u < 60.0 and not (u > 5.0 and pl.frozen):
+		if u > 6.0 and not arkaya:      # çekerken dönüp yaralıya bakar: kalkanın içinde mi, ip kenarda mı
+			arkaya = true
+			Input.action_release("move_forward")
+			await o.bak(ch._sled.global_position + Vector3(0, 0.25, 0.2), 0.4)
+			await o.kare("yarali_yolda")
 		pl.face(Vector3(ch._dodge_x(), pl.global_position.y + 1.4, pl.global_position.z + 5.0))
 		Input.action_press("move_forward")
 		if ch._slipping >= 0.0:
