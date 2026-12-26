@@ -3,7 +3,7 @@ extends Node
 ## kapak.sh içinden açılır (bölüm hazır olunca --kod ile eklenir); bölümde olan kişi yerinde, olmayan boş stüdyoda çekilir:
 ## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/yuz_kare.tscn').instantiate()|n.ch = ch|ch.get_tree().root.add_child(n)"
 ## [--studyo=a,b: bölümde olsa da stüdyoda çek (görünmeyen yerde oturan)] [--uzak=1.2] [--ac=0;28;-55] [--boy=560] [--tam=1: tam kare de]  → kare/kapak/<et>.jpg
-## [--konus=1: kişi konuşurken, ağzı açıkken çek (en çok 5 sn beklenir)]
+## [--konus=1: kişi konuşurken, ağzı açıkken çek (en çok 5 sn beklenir); --konus=son: yalnız son açıda]
 var ch: Node
 var _a := {}
 
@@ -69,9 +69,11 @@ func _ready() -> void:
 		var st := k in studyo
 		c.environment = env if st else null
 		d.visible = st
-		if _a.has("konus"):
-			k.set("talking", true)
+		var ac_ := 0.0
 		for j in acl.size():
+			var kon: bool = _a.has("konus") and (_a["konus"] != "son" or j == acl.size() - 1)
+			if kon:
+				k.set("chatting", true)      # satırsız konuşma: hece salınımı (g_deri_yuz.gd _sohbet)
 			var bas := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head")).origin + Vector3(0, 0.07, 0)
 			var on := k.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(float(acl[j])))
 			c.global_position = bas + on * float(_a.get("uzak", "1.2")) + Vector3(0, 0.03, 0)
@@ -79,12 +81,10 @@ func _ready() -> void:
 			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(e as CanvasLayer).visible = false
 			await get_tree().create_timer(0.5 if j == 0 else 0.15).timeout
-			var son: Dictionary = preload("res://scripts/npc/g_deri_yuz.gd").son_agiz
-			for t in 300 if _a.has("konus") else 0:
-				if float(son.get(str(g.ad), 0.0)) > 0.3:
-					break
+			var bas_ms := Time.get_ticks_msec()
+			while kon and _acik(g) < 0.22 and Time.get_ticks_msec() - bas_ms < 5000:
 				await get_tree().process_frame
-			for t in 2:      # kişi kıpırdıyor: çekimden hemen önce yeniden nişanla
+			for t in 0 if kon else 2:      # kişi kıpırdıyor: çekimden hemen önce yeniden nişanla
 				bas = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head")).origin + Vector3(0, 0.07, 0)
 				on = k.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(float(acl[j])))
 				c.global_position = bas + on * float(_a.get("uzak", "1.2")) + Vector3(0, 0.03, 0)
@@ -92,15 +92,23 @@ func _ready() -> void:
 				await get_tree().process_frame
 			c.current = true
 			await RenderingServer.frame_post_draw
+			ac_ = maxf(ac_, _acik(g))
 			var im := get_viewport().get_texture().get_image()
 			im.convert(Image.FORMAT_RGB8)
 			if _a.has("tam") and j == 0:
 				im.save_jpg("%s/%s%s_tam.jpg" % [_a.get("out", "C:/oyun/kare/kapak"), String(_a.get("et", "")), str(g.ad)], 0.95)
 			o.blit_rect(im, Rect2i((im.get_width() - W) / 2, (im.get_height() - W) / 2, W, W), Vector2i(j * W, i * W))
 		if _a.has("konus"):
-			k.set("talking", false)
-		printerr("YUZKARE ", g.ad, " studyo" if st else " bolumde", " agiz=%.2f" % float(preload("res://scripts/npc/g_deri_yuz.gd").son_agiz.get(str(g.ad), -1.0)) if _a.has("konus") else "")
+			k.set("chatting", false)
+		printerr("YUZKARE ", g.ad, " studyo" if st else " bolumde", " agiz=%.2f" % ac_ if _a.has("konus") else "")
 	o.save_jpg("%s/%s.jpg" % [_a.get("out", "C:/oyun/kare/kapak"), String(_a.get("et", "x"))], 0.96)
 	printerr("YUZKARE BITTI")
 	OS.kill(OS.get_process_id())
 
+
+## Ağzın o anki açıklığı (yamalı yüzde karışım şekli, ötekilerde çene ağırlığı); yüzü olmayanda beklenmez
+func _acik(g) -> float:
+	var y = g._yuz
+	if y == null:
+		return 1.0
+	return float(y._yama_acik) if y._yama else float(y.w["agiz_ac"])
