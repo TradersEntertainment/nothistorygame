@@ -2347,13 +2347,15 @@ func _slope() -> void:
 	var slips_before := slips
 	var smoke_t := 0.0
 	var kazik_t := 0.0      # bu kazıkta geçen süre
+	var dene_t := 0.0
 	while t < SLOPE_TIME and s < S_FREN:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		var dt := get_process_delta_time()
-		if hud.chain_busy() and _post == 1 and t < 0.5 and not GameState.autotest:
+		if hud.chain_busy() and _post == 1 and t < 0.5 and dene_t < DENE_T and not GameState.autotest:
 			# Urban anlatırken konvoy durur, ip gergindir: oyuncu ipi ve ibreyi dener, kırmızıya giremez
+			dene_t += dt
 			balance.value = clampf(balance.value + (-0.5 if Input.is_action_pressed("interact") else 0.22) * dt, -0.6, 0.6)
 			_brake_lay(true, Input.is_action_pressed("interact"))
 			hud.set_objective(tr("UI_OBJ35O_BRAKE"), _post_pos() + Vector3(0, 1.4, 0))
@@ -2530,6 +2532,7 @@ var _urban_ipte := false
 # ---- ip elden kayar: ayağını kazığa daya
 
 const S_FREN := 119.0           # son araba yokuşun dibinde: fren biter, konvoy düze kendi iner
+const DENE_T := 8.0             # Urban'ın sözü: bu kadar süre ip durarak denenir, sonra konvoy yürür (Tolga'nın lafı inerken biter)
 const S_TAKOZ := 101.5          # ikinci kazıkta ipin boyu biter; arka teker üçüncü kazığa yaklaşmıştır
 const TUT_YER := Vector3(-0.9, 0.0, -1.15)      # kazığın yol yanı: öbür yanda kazık arabanın ve gergin ipin önünü kapatıyordu
 const TUT_YER3 := Vector3(-1.3, 0.0, -2.3)      # üçüncüde geride: kazıkla arasında Urban asılır
