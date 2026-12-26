@@ -281,6 +281,37 @@ func _kapi_onu() -> void:
 			{"ton": [Color(0.75, 0.2, 0.18), Color(0.24, 0.36, 0.62), Color(0.85, 0.7, 0.3), Color(0.25, 0.5, 0.34), Color(0.6, 0.24, 0.42)][i]})
 
 
+## Bölüm 9'da aynı kapıda duranlar: askıda kırmızı tören kaftanı ve ikizlerin mızrakları. Burada ikisi de insan taşır, tepsi
+## tutar: mızraklar yerlerinin yanında toprağa dikili bekler
+func _nobet_yeri() -> void:
+	const MK := preload("res://scripts/level/mutfak.gd")
+	for s: float in [-1.0, 1.0]:
+		var sp := Node3D.new()
+		sp.name = "NobetMizragi"
+		add_child(sp)
+		sp.position = _at(Vector3(s * 3.4, 0, GATE_Z - 0.75)) + Vector3(0, 0.28, 0)
+		sp.rotation_degrees = Vector3(-3.0, 0, -s * 2.5)
+		Blades.mizrak(sp, -0.4, 2.7, 0.025)
+	var k := Node3D.new()
+	k.name = "TorenKaftani"
+	add_child(k)
+	k.position = _at(Vector3(4.3, 0, GATE_Z - 0.6))
+	k.rotation.y = -0.3
+	MK.direkler(k, [[Vector3(-0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0, -0.05, 0.34), Vector3(0, 1.0, 0.0), 0.026],
+		[Vector3(0, 0.96, 0), Vector3(0, 1.93, 0), 0.028], [Vector3(-0.36, 1.78, 0), Vector3(0.36, 1.79, 0), 0.02]], Color("5a3a22"), 17)
+	var kr := preload("res://scripts/level/buro_koridor.gd")
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color("cc2a30"), "sus": Color("e2b44c"), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Kaftan"
+	mi.mesh = st.commit()
+	mi.material_override = kr._kumas_mal()
+	k.add_child(mi)
+	MK.kati(self, Vector3(0.8, 1.8, 0.5), k.position + Vector3(0, 0.9, 0))
+
+
 func _build_gate() -> void:
 	var gz := GATE_Z - 1.2
 	var gy := _gy(gz)
@@ -288,6 +319,7 @@ func _build_gate() -> void:
 	if yeni:
 		_kapi_yeni(gz, gy)
 		_kapi_onu()
+		_nobet_yeri()
 	# Ahşap kapı çerçevesi, sancaklar, kapı kanatları
 	for s in ([] if yeni else [-1, 1]):
 		Props.cyl(self, 0.18, 4.4, Vector3(s * 2.2, gy + 2.2, gz), Color("6a4028"), Vector3.ZERO, 8)
