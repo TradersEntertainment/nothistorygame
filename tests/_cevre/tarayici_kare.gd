@@ -433,21 +433,25 @@ const YOL := {
 }
 
 
-## 7: mutfaktaki Tolga kazanın başında (oyuncunun onu gördüğü yerden ve yakından): kepçe kazanın içinde mi
+## 7: Tolga dört yerde işinin başında (uzaktan, yandan, üstten): alet işin içinde mi, havada duran bir şey var mı
 func kazan() -> void:
 	var saha: GDScript = load("res://scripts/level/saha_tolga.gd")
-	var t: Person = saha.kur(ch, "kitchen", {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"), "hat": "fez"}, "")
 	ch.hud.visible = false
 	var kam := Camera3D.new()
 	kam.fov = 45.0
 	ch.add_child(kam)
 	kam.current = true
-	var bas := t.global_position + Vector3(0, 0.95, 0.4)
-	for a: Array in [["uzak", Vector3(5.6, 0.75, -4.6)], ["yan", Vector3(2.0, 0.55, 0.3)], ["ust", Vector3(1.0, 1.2, 1.5)]]:
-		kam.global_position = bas + a[1]
-		kam.look_at(bas)
-		await bek(3.0)
-		await cek("7kazan_" + a[0])
+	for loc: String in ["kitchen", "tent", "artillery", "market"]:
+		var t: Person = ch._tolga if loc == ch._truth and is_instance_valid(ch._tolga) \
+			else saha.kur(ch, loc, {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"), "hat": "fez"}, "")
+		var on := t.global_basis.z.normalized()
+		var yan := t.global_basis.x.normalized()
+		var bas := t.global_position + Vector3(0, 0.95, 0) + on * 0.4
+		for a: Array in [["uzak", yan * 5.0 - on * 1.5 + Vector3(0, 0.75, 0)], ["yan", yan * 2.1 + Vector3(0, 0.55, 0)], ["ust", on * 1.7 + yan * 0.9 + Vector3(0, 1.2, 0)]]:
+			kam.global_position = bas + a[1]
+			kam.look_at(bas)
+			await bek(2.5)
+			await cek("7kazan_%s_%s" % [loc, a[0]])
 
 
 ## 13'ün 1977 düğünü: balkondaki her komşunun yakın karesi (elleri korkulukta mı, kollar çapraz mı)

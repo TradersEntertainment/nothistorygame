@@ -34,7 +34,6 @@ static func kur(kok: Node3D, loc: String, kilik: Dictionary, ek: String) -> Pers
 			var kz := yer + on * 0.8
 			if Mutfak.kazan(kok, kz, 0.72, 35.0, {"ayak": 0.26, "icerik": Color("b98a4a")}) != null:
 				Mutfak.kati(kok, Vector3(0.7, 0.8, 0.7), kz + Vector3(0, 0.4, 0))
-			Mutfak.esya(kok, "esya_kazan", yer + on * 1.52 + Vector3(0, 1.02, 0), Vector3(0.46, 0.32, 0.46), 20.0)
 			t.give_tool("ladle", {"activity": "stir"})
 		"tent":      # kütükte oturur, elinde Lütfi'ye gösterdiği şey
 			if GModel.koy(kok, "edirne_kutuk_tabure", yer, 25.0, {"ayak": Vector2(0.5, 0.5), "boy": 0.45, "kat": "ahsap"}) == null:
