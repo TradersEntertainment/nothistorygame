@@ -1588,7 +1588,19 @@ func _sag_q(pos: Vector3, eksen := Vector3.ZERO) -> Quaternion:
 
 ## Kürekte sol el sapta: sapın ucuna yakın tutar; uç kameraya fazla yakınsa kürek boyunca biraz içeriden. grip null
 ## ya da makine eldeyse el bırakır. (Bölüm 17, 19O: kürek kendi kendine çekiliyordu.)
+## Ritim göstergesi açıkken (gerçekten çekerken) iki el sapta: ortak kürekçi eli (player/kurekci.gd El).
+var _kurek_el: Node
+
 func oar_hold(grip: OarGrip) -> void:
+	if grip != null and not grip.oars.is_empty() and _ritimde():
+		if not is_instance_valid(_kurek_el):
+			_kurek_el = load("res://scripts/player/kurekci.gd").el_kur(self)
+			for e: Dictionary in grip.oars.slice(0, 2):
+				_kurek_el.kurekler.append(e["node"])
+		return
+	if is_instance_valid(_kurek_el):
+		_kurek_el.birak()
+	_kurek_el = null
 	var hold := Vector3.INF
 	if grip and grip.handle_point != Vector3.INF and grip.lock_point != Vector3.INF and not (_cam != null and _cam.visible):
 		var lp := camera.to_local(grip.handle_point.lerp(grip.lock_point, 0.18))
