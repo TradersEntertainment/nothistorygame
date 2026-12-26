@@ -1233,8 +1233,8 @@ func _giust() -> void:
 	var picked: String = keys[maxi(c, 0)]
 	match picked:
 		"UI_CH10H_G_POWERBANK":
-			await _t("D10H_T_G_PB")
-			await Handover.pass_to(self, player, city.giustiniani, Handover.item_model("powerbank"))
+			await hud.say_ile("SPK_TOLGA", "D10H_T_G_PB",
+				func() -> void: await Handover.pass_to(self, player, city.giustiniani, Handover.item_model("powerbank")))
 			await _say("SPK_GIUST", "D10H_G_PB")
 			Handover.release(city.giustiniani)
 			# "Kutuyu omzuna yerleştirir": zırhın altında, omuzda kalır (yok oluyordu)
@@ -1269,8 +1269,8 @@ func _niko() -> void:
 	var c := await hud.choose(["UI_CH10H_N_PEAS", "UI_CH10H_N_LEAVE"], 0.0, 0)
 	if c != 0:
 		return
-	await _t("D10H_T_N_PEAS")
-	await Handover.pass_to(self, player, city.niko, Handover.item_model("chickpeas"))
+	await hud.say_ile("SPK_TOLGA", "D10H_T_N_PEAS",
+		func() -> void: await Handover.pass_to(self, player, city.niko, Handover.item_model("chickpeas")))
 	await _say("SPK_NIKO", "D10H_N_PEAS")
 	Handover.release(city.niko)
 	city.niko.emote("eat")

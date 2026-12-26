@@ -9,6 +9,7 @@ extends Node
 ##   Sohbet.halka([a, b, c], {"sessiz": true})        # ağız ve el oynamaz, yalnız bakışırlar (tören, nöbet)
 ## Bitirmek: dönen düğümü queue_free. Sahne kişiye look_target, talking, iş, yürüyüş ya da kilit verince o kişi halkadan çıkar, bitince döner.
 
+const Donus := preload("res://scripts/npc/donus.gd")
 const SIRA := Vector2(3.2, 6.5)      # bir kişinin konuşması (sn)
 const ARA := Vector2(0.4, 1.3)
 const DON_EN := 0.5                  # gövde öbeğin ortasından konuşana en çok bu kadar döner (rad)
@@ -135,7 +136,10 @@ func _process(dt: float) -> void:
 			var p := n.get_parent() as Node3D
 			if p != null:
 				y -= p.global_rotation.y
-			n.rotation.y = lerp_angle(n.rotation.y, y, 1.0 if _ilk else 1.0 - exp(-DON_HIZ * dt))
+			if _ilk:
+				n.rotation.y = y
+			else:
+				Donus.adim(n, y, dt, 0.12, DON_HIZ)
 	if not _yon.is_empty():
 		_ilk = false
 
@@ -151,6 +155,7 @@ func _karar(dt: float) -> void:
 			_yaklas()
 		var kay := _rng.randi() % 3
 		for i in kisiler.size():      # her dinleyen ayrı el duruşunda (sahne kendi duruşunu verdiyse o kalır)
+			(kisiler[i] as Node).set_meta(&"halka", true)      # bakışını bu parça yönetir (Dinle dokunmaz)
 			if not (kisiler[i] as Node).has_meta("el_tur"):
 				(kisiler[i] as Node).set_meta("halka_el", EL[(i + kay) % EL.size()])
 	var bos: Array = kisiler.filter(_bos_mu)
@@ -259,6 +264,7 @@ func _exit_tree() -> void:
 			if "halkada" in k:
 				k.set("halkada", false)
 			(k as Node).remove_meta("halka_el")
+			(k as Node).remove_meta(&"halka")
 			var r = k.get("rig")
 			if r is Rig:
 				r.bak_yer = Vector3.INF

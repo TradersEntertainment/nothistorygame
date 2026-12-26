@@ -1188,8 +1188,7 @@ func _depot_version() -> void:
 			[["SPK_HIKMET", "D13_H_DEPOT_1"], ["SPK_RIZA", "D13_R_CARD"]], null, false)      # kart istenince gösterilir
 		await Stage.oyuncu_don(player, bureau.riza.global_position + Vector3(0, 1.3, 0), 0.35)
 		_kart_cikar(foto)                   # "(Kartı uzatır)": fotoğraflı kart elde
-		await _h("D13_H_CARD")
-		await _kart_ver(foto)               # Asır'ın eline geçer; o okur
+		await hud.say_ile("SPK_HIKMET", "D13_H_CARD", func() -> void: await _kart_ver(foto), 0.8)      # Asır'ın eline geçer; o okur
 		await _say("SPK_RIZA", "D13_R_CARD_OK")
 		_kart_geri()                        # "uzun uzun bakar": sözü bitince geri verir
 		Delil.kapi_ac(kapi)                 # "Geçin": geçiş kapısı açılır (kartın dünyada hiçbir sonucu yoktu)

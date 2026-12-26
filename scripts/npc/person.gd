@@ -26,7 +26,13 @@ var pyjama := false
 ## Çocuk: yuvarlak yüz, küçük burun, iri gözler, ince kaş, gür saç; kafa gövdeye göre büyük (boyu çağıran küçültür)
 var child := false
 var talking := false
-var look_target: Node3D
+var look_target: Node3D:
+	set(v):
+		if v != null and v == look_target and has_meta(&"_hud_turned"):
+			remove_meta(&"_hud_turned")      # bölüm aynı bakışı kendisi de verdi: söz bitince geri alınmaz (Dinle.al)
+		look_target = v
+		bakis_kare = Engine.get_process_frames()
+var bakis_kare := -1       # bakışın en son verildiği kare (Dinle: bölümün bu söz için bilerek verdiği bakış ayırt edilir)
 ## İş odağı (Stage.grip_hold): >0 iken look_target gövdeyi çevirmez; work_at işin dünya noktasıdır (yoksa Vector3.INF).
 var work_focus := 0
 var work_at := Vector3.INF
@@ -1271,11 +1277,15 @@ func _process(delta: float) -> void:
 		if get_parent() is Node3D:   # taşıyıcının (kayık, gemi) dönüşüne göre yerel yön
 			to = (get_parent() as Node3D).global_transform.basis.inverse() * to
 		to.y = 0.0
+		var ham := to
 		to = Stage.gaze_dir(self, activity, talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
 		if to.length() > 0.1:
 			# yürüyüşün ilk 0,3 sn'sinde gövde hızlı döner (oyuncuya dönük durandan gidiş yönüne "ay yürüyüşü" yapmasın)
-			var turn := 10.0 if has_meta("gaze_walk_t") and GameState.play_time - float(get_meta("gaze_walk_t")) < 0.3 else 4.0
-			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * turn, 0.0, 1.0))
+			var yeni_yuru := has_meta("gaze_walk_t") and GameState.play_time - float(get_meta("gaze_walk_t")) < 0.3
+			if yeni_yuru or has_meta("gaze_walk"):
+				rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * (10.0 if yeni_yuru else 4.0), 0.0, 1.0))
+			else:
+				Donus.bakisla(self, look_target, to, to == ham, delta)      # önce baş, sonra gövde
 	rig.update(delta, talking or chatting, _busy)
 
 
@@ -1485,6 +1495,9 @@ var _chat_with: Person
 var _chat_t := -1.0
 
 
+const Donus := preload("res://scripts/npc/donus.gd")
+
+
 func _ambient_chat(delta: float) -> void:
 	if halkada:
 		if talking or look_target or _busy or (rig != null and rig.speed > 0.2):
@@ -1508,7 +1521,8 @@ func _ambient_chat(delta: float) -> void:
 			chatting = false
 			_chat_with = null
 		elif to.length() > 0.1:
-			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 3.0, 0.0, 1.0))
+			Donus.bak(self, _chat_with, chatting)
+			Donus.adim(self, atan2(to.x, to.z), delta, 0.3, 3.0)
 	if _chat_t > 0.0:
 		return
 	if chatting:

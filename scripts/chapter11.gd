@@ -1015,9 +1015,9 @@ func _ates() -> Vector3:
 
 func _tolga_helped() -> void:
 	# Surların içine giden (12B) Tolga'nın yanında Nihat yok: "yanınızdayım" demez
-	await _say("SPK_NIHAT", "D11_N_HELP_1" if _to_sultan() else ("D11_N_HELP_1_WALLS" if int(GameState.flags.get("direnc", 0)) >= 1 else "D11_N_HELP_1_ALT"))
-	# Nihat formu uzatır, Tolga alır (yardım dalında hiçbir şey el değiştirmiyordu)
-	await Handover.take_from(self, player, nihat_npc, Handover.form_model(), "form", 2.2)
+	# Nihat formu konuşurken uzatır, Tolga alır (yardım dalında hiçbir şey el değiştirmiyordu)
+	await hud.ile(func() -> void: await _say("SPK_NIHAT", "D11_N_HELP_1" if _to_sultan() else ("D11_N_HELP_1_WALLS" if int(GameState.flags.get("direnc", 0)) >= 1 else "D11_N_HELP_1_ALT")),
+		func() -> void: await Handover.take_from(self, player, nihat_npc, Handover.form_model(), "form", 2.2), 3.0)
 	await _t("D11_T_HELP_2")
 	await _say("SPK_NIHAT", "D11_N_HELP_3")
 	await _t("D11_T_HELP_4" if _to_sultan() else "D11_T_HELP_4_ALT")

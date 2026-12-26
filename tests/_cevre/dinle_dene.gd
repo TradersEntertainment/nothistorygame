@@ -1,0 +1,138 @@
+extends Node3D
+## Dinleyenler ve dönüş (scripts/npc/dinle.gd, donus.gd) + sözler arası ara ve son söz payı: görüntüsüz ölçüm.
+##   SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/dinle_dene.tscn
+const L := [["SPK_VLAD", "D17E_V_POL"], ["SPK_SEHZADE", "D17E_M_POL"], ["SPK_VLAD", "D17E_V_POL_2"], ["SPK_TOLGA", "D17E_T_POL_3"], ["SPK_VLAD", "D17E_V_POL_3"]]
+const Dinle := preload("res://scripts/npc/dinle.gd")
+var player: Player
+var hud: Hud
+var k := {}
+var iz := {}            # ad → [[kare, kök, görünen gövde, baş (dünya), konuşana açı, look_target adı]]
+var konusan := ""
+var kare := 0
+var durdu := -1.0
+var saat := 0.0
+var sesli := false
+var aralar: Array = []
+
+
+func _kisi(ad: String, spk: String, p: Vector3, yaw: float, n: Node3D) -> void:
+	add_child(n)
+	n.position = p
+	n.rotation.y = yaw
+	if spk != "":
+		n.set_meta("spk", spk)
+	n.set_meta("no_chat", true)
+	k[ad] = n
+	iz[ad] = []
+
+
+func _ready() -> void:
+	print("DENE hazir ", Time.get_ticks_msec())
+	Engine.max_fps = 60
+	GameState.autotest = false
+	var z := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	z.add_child(cs)
+	add_child(z)
+	player = Player.new()
+	add_child(player)
+	player.position = Vector3(0, 0, 2.6)
+	player.frozen = true
+	hud = Hud.new()
+	add_child(hud)
+	_kisi("vlad", "SPK_VLAD", Vector3(0, 0, 0), 0.0, Person.new({"face": "vlad", "coat": Color("3a2030")}))
+	_kisi("mehmed", "SPK_SEHZADE", Vector3(1.7, 0, 0.1), -0.6, Person.new({"coat": Color("203a60")}))
+	k["mehmed"].look_target = player      # bölümün olağan bakışı
+	_kisi("arkasi_donuk", "", Vector3(-1.6, 0, 1.0), -2.2, Person.new({"coat": Color("7a4a2a")}))
+	_kisi("asker", "", Vector3(-2.4, 0, 2.2), 2.9, Soldier.new())
+	_kisi("yarim", "", Vector3(1.9, 0, 2.0), -2.6, Person.new({"coat": Color("3c5a34")}))
+	_kisi("isci", "", Vector3(3.0, 0, 1.4), 0.4, Person.new({"coat": Color("8a6a4a")}))
+	k["isci"].set_activity("hammer")
+	_kisi("nobetci", "", Vector3(-3.0, 0, 0.3), 1.0, Soldier.new())
+	k["nobetci"].set_meta("garrison", true)
+	await get_tree().create_timer(2.5).timeout
+	print("DENE model_kol ", k.keys().map(func(a: String) -> String: return "%s=%s" % [a, k[a].rig.model_kol]))
+	for i in L.size():
+		konusan = L[i][0]
+		iz_bas(L[i][1])
+		await hud.say(L[i][0], L[i][1])
+		ozet(L[i])
+	var t0 := saat
+	hud.fade_to(1.0, 0.4)      # await'siz çağrı: sıra bozulmaz, kararma payla başlar
+	while hud._fade.color.a < 0.01 and saat - t0 < 2.0:
+		await get_tree().process_frame
+	print("DENE son soz -> kararma basladi %.2f sn (hedef 0,35)" % (saat - t0))
+	await get_tree().create_timer(3.2).timeout
+	print("DENE birakildi: ", k.keys().map(func(a: String) -> String: return "%s=%s" % [a, _ad(k[a].look_target)]))
+	print("DENE aralar ", aralar)
+	print("DENE bitti")
+	get_tree().quit()
+
+
+func _ad(n: Variant) -> String:
+	if n == null:
+		return "-"
+	if n == player:
+		return "oyuncu"
+	var f = k.find_key(n)
+	return str(f) if f != null else "?"
+
+
+func iz_bas(_a: String) -> void:
+	for a: String in iz:
+		iz[a] = []
+	kare = 0
+
+
+func _yaw(n: Node3D) -> float:
+	var v := n.global_basis.z
+	return atan2(v.x, v.z)
+
+
+func _process(d: float) -> void:
+	if hud == null or konusan == "":
+		return
+	saat += d
+	kare += 1
+	var c: bool = hud._voice.playing
+	if sesli and not c:
+		durdu = saat
+	if c and not sesli and durdu >= 0.0:
+		aralar.append(snappedf(saat - durdu, 0.01))
+	sesli = c
+	var h: Node3D = hud.simdiki.get("kisi") if hud.simdiki.get("kisi") != null else player
+	for a: String in k:
+		var n: Node3D = k[a]
+		var hedef: Vector3 = h.global_position - n.global_position
+		if n == h:
+			hedef = (hud._son_muhatap.global_position if hud._son_muhatap else player.global_position) - n.global_position
+		var yy := LivePortrait.yuz_yonu(n)
+		var bas := atan2(yy.x, yy.z) if yy != Vector3.ZERO else _yaw(n.rig.head)      # görünen modelin yüzü
+		iz[a].append([kare, rad_to_deg(_yaw(n)), rad_to_deg(_yaw(n.rig.body)), rad_to_deg(bas),
+			absf(rad_to_deg(wrapf(bas - atan2(hedef.x, hedef.z), -PI, PI))), _ad(n.look_target), hud.line_open])
+
+
+## Her kişi için: başın, kökün, görünen gövdenin kımıldamaya başladığı kare; en hızlı an dönüşün neresinde; konuşana bakış payı
+func ozet(l: Array) -> void:
+	print("DENE -- %s %s muhatap=%s" % [l[0], l[1], _ad(hud._son_muhatap)])
+	for a: String in iz:
+		var z: Array = iz[a].filter(func(x: Array) -> bool: return x[6])
+		if z.size() < 5:
+			continue
+		var bas := [-1, -1, -1]
+		for s in 3:
+			for i in range(1, z.size()):
+				if absf(rad_to_deg(wrapf(deg_to_rad(z[i][s + 1] - z[0][s + 1]), -PI, PI))) > 3.0:
+					bas[s] = z[i][0] - z[0][0]
+					break
+		var en := 0.0
+		var en_k := 0
+		for i in range(1, z.size()):
+			var v := absf(rad_to_deg(wrapf(deg_to_rad(z[i][2] - z[i - 1][2]), -PI, PI)))
+			if v > en:
+				en = v
+				en_k = z[i][0] - z[0][0]
+		var bakan := z.filter(func(x: Array) -> bool: return x[4] < 30.0).size()
+		print("DENE   %-13s bakis=%-8s bas@%d kok@%d govde@%d don=%.0f enhizli=%.1f/kare@%d bakiyor=%%%d" % [a, z[-1][5], bas[2], bas[0], bas[1],
+			rad_to_deg(wrapf(deg_to_rad(z[-1][2] - z[0][2]), -PI, PI)), en, en_k, 100 * bakan / z.size()])

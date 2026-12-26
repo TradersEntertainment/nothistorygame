@@ -1187,9 +1187,9 @@ func _library() -> void:
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_STARS"], ["SPK_TOLGA", "D17E_T_STARS"],
 		["SPK_SEHZADE", "D17E_M_STARS_2", func() -> void: mehmed.look_target = player]])
 	_birak()
-	await hud.think("SPK_TOLGA", "D17E_T_STARS_2")
-	mehmed.look_target = null
-	await _walk(mehmed, [EdirnePalace.MEHMED_LIB], 0.9)
+	await hud.ile(func() -> void: await hud.think("SPK_TOLGA", "D17E_T_STARS_2"), func() -> void:
+		mehmed.look_target = null
+		await _walk(mehmed, [EdirnePalace.MEHMED_LIB], 0.9))
 	mehmed.look_target = player
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_KAYSER"]])
 	var cae := await _choose(["UI_C17E_CAE_VENI", "UI_C17E_CAE_SALAD", "UI_C17E_CAE_BRUTUS"], ["veni", "salad", "brutus"], "caesar", mehmed)
@@ -1256,9 +1256,9 @@ func _library() -> void:
 			player.drop_prop()             # 0.99.139: şehzadenin defteri iner, sonra tarih kitabı (defter önde kalıyordu)
 			await _yanina(mehmed, "SPK_SEHZADE")
 			player.show_prop("book", 1.0)
-			await hud.say("SPK_TOLGA", "D17E_T_BOOK")
 			var b := Items.build("book")
-			await Handover.pass_to(palace, player, mehmed, b, true)      # elden ele (kitap havada uçuyordu)
+			await hud.say_ile("SPK_TOLGA", "D17E_T_BOOK",
+				func() -> void: await Handover.pass_to(palace, player, mehmed, b, true), 0.6)      # elden ele (kitap havada uçuyordu)
 			await _snap("15_book", 0.2, mehmed, 0.9)
 			await _beat(1.2)
 			await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_BOOK"]])

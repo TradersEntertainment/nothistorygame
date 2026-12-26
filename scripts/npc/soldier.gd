@@ -15,7 +15,13 @@ var _eyes: Node3D
 var _t := 0.0
 var _last_pos := Vector3.ZERO
 var talking := false
-var look_target: Node3D
+var look_target: Node3D:
+	set(v):
+		if v != null and v == look_target and has_meta(&"_hud_turned"):
+			remove_meta(&"_hud_turned")      # bölüm aynı bakışı kendisi de verdi: söz bitince geri alınmaz (Dinle.al)
+		look_target = v
+		bakis_kare = Engine.get_process_frames()
+var bakis_kare := -1       # bakışın en son verildiği kare (Dinle)
 var chatting := false      # sohbet halkasında sırası gelen (scripts/npc/sohbet.gd): el, baş ve dudak konuşur
 ## İş odağı (Stage.grip_hold): >0 iken look_target gövdeyi çevirmez; work_at işin dünya noktasıdır (yoksa Vector3.INF).
 var work_focus := 0
@@ -42,6 +48,7 @@ static func huseyin_hat() -> String:
 
 
 const Kumas := preload("res://scripts/npc/kumas.gd")
+const Donus := preload("res://scripts/npc/donus.gd")
 
 func _init(p_coat := Color("b3262d"), p_pose := "stand", p_hat := "bork") -> void:
 	coat = p_coat
@@ -455,9 +462,13 @@ func _process(delta: float) -> void:
 				if get_parent() is Node3D:   # taşıyıcının (kayık, gemi) dönüşüne göre yerel yön
 					to = (get_parent() as Node3D).global_transform.basis.inverse() * to
 				to.y = 0.0
+				var ham := to
 				to = Stage.gaze_dir(self, rig.activity if rig else "", talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
 				if to.length() > 0.1:
-					rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
+					if has_meta("gaze_walk"):
+						rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
+					else:
+						Donus.bakisla(self, look_target, to, to == ham, delta)      # önce baş, sonra gövde
 			rig.update(delta, talking or chatting, false)
 	# İş pozlarında da (halat, kürek, kova) el ve ayak bilekleri; kumaş
 	if rig and pose != "" and pose != "stand":

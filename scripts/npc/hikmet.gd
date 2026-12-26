@@ -10,7 +10,14 @@ const C_HAIR := Color("c9c9c9")
 
 var talking := false
 var _mouth: MeshInstance3D
-var look_target: Node3D
+var look_target: Node3D:
+	set(v):
+		if v != null and v == look_target and has_meta(&"_hud_turned"):
+			remove_meta(&"_hud_turned")      # bölüm aynı bakışı kendisi de verdi: söz bitince geri alınmaz (Dinle.al)
+		look_target = v
+		bakis_kare = Engine.get_process_frames()
+var bakis_kare := -1       # bakışın en son verildiği kare (Dinle)
+const Donus := preload("res://scripts/npc/donus.gd")
 var _head: Node3D
 var _mustache: MeshInstance3D
 var _body: Node3D
@@ -121,8 +128,10 @@ func _process(delta: float) -> void:
 		var to := look_target.global_position - global_position
 		to.y = 0.0
 		if to.length() > 0.1:
-			var target_yaw := atan2(to.x, to.z)
-			rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 4.0, 0.0, 1.0))
+			if rig != null and rig.speed > 0.35:
+				rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
+			else:
+				Donus.bakisla(self, look_target, to, true, delta)      # önce baş, sonra gövde
 
 
 ## Makineye tekme: yürür, sağ bacağını geri çeker, savurur (terlik uçar gibi olur), geri döner.

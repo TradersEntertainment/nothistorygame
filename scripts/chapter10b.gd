@@ -1612,8 +1612,8 @@ func _galata_shot() -> void:
 	else:          # namlunun baktığı yöne, Galata'ya: çıkış eğimi namlunun 20 derecesi
 		await _fly_ball(CANNON + _cannon_dir() * 1500.0 + Vector3(0, -6.0, 0), 1500.0 * tan(_egim) / PI, 4.8, true)
 	_ball.visible = false
-	await _t("D10B_T_B1_1")
-	await Stage.approach(urban, player.global_position, 2.0, 1.6)     # fitilden Tolga'nın yanına döner
+	await hud.say_ile("SPK_TOLGA", "D10B_T_B1_1",
+		func() -> void: await Stage.approach(urban, player.global_position, 2.0, 1.6))     # fitilden Tolga'nın yanına döner
 	player.face(urban.global_position + Vector3(0, 1.6, 0))
 	await _say("SPK_URBAN", "D10B_U_B1_2")
 	await _t("D10B_T_B1_3")

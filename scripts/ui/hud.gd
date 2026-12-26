@@ -780,11 +780,14 @@ func open_world_map() -> void:
 ## Seslide asıl ara sıradaki sözün başında beklenir (SozTempo: soru-cevap, laf kesme, espri vuruşu ayrı); burada yalnız
 ## sesin gerçekten bittiği görülür.
 func line_gap(voiced: bool) -> float:
-	return 0.06 if voiced else 0.5
+	return (0.06 if SozTempo.ACIK else 0.35) if voiced else 0.5
 
 
 const SozTempo := preload("res://scripts/ui/soz_tempo.gd")
-var _son_soz := {}                    # biten son sesli replik: {spk, key, ms}; oyuncu tuşla geçtiyse boş
+const Dinle := preload("res://scripts/npc/dinle.gd")
+const Donus := preload("res://scripts/npc/donus.gd")
+var _saat := 0.0                      # oyun saati (sn; menüde durur). Duvar saati film çekiminde ve takılmada sözler arasını bozuyordu
+var _son_soz := {}                    # biten son sesli replik: {spk, key, sn}; oyuncu tuşla geçtiyse boş
 var _birakilacak: Array = []          # son sözün dinleyenleri: hemen değil, konuşma sürmezse az sonra bırakılır
 var _birak_no := 0
 
@@ -792,17 +795,20 @@ var _birak_no := 0
 ## Önceki sözle bu söz arasındaki soluk. Önceki altyazı bu sürede ekranda kalır (yanıp sönmesin). Bölüm araya kendi esini
 ## ya da bir hareket koyduysa üstüne beklenmez.
 func _soz_arasi_bekle(speaker_key: String, text_key: String) -> void:
-	if _son_soz.is_empty():
+	if _son_soz.is_empty() or not SozTempo.ACIK:
 		return
 	var o := _son_soz
 	_son_soz = {}
-	var gecen := (Time.get_ticks_msec() - int(o["ms"])) / 1000.0
-	if gecen > 0.12 and not SozTempo.ES.has(text_key):
-		return
-	var kalan: float = SozTempo.ara(o["spk"], o["key"], speaker_key, text_key) - 0.14 - gecen      # 0,14: iki kaydın ucundaki sessizlik + bitişin görülmesi
+	var gecen := _saat - float(o["sn"])
+	var hemen := gecen <= maxf(0.12, 2.5 * get_process_delta_time())
+	var kalan := 0.0
+	if hemen or SozTempo.ES.has(text_key):
+		kalan = SozTempo.ara(o["spk"], o["key"], speaker_key, text_key) - 0.14 - gecen      # 0,14: iki kaydın ucundaki sessizlik + bitişin görülmesi
+	elif text_key in SozTempo.BOLUM_ESI:
+		kalan = SozTempo.BOLUM_PAY
 	if kalan < 0.02:
 		return
-	if gecen <= 0.12:
+	if hemen:
 		_sub_box.visible = true
 	while kalan > 0.0:
 		await get_tree().process_frame
@@ -813,6 +819,15 @@ func _soz_arasi_bekle(speaker_key: String, text_key: String) -> void:
 		kalan -= get_process_delta_time()
 		if _pressed("advance"):
 			return
+
+
+## Son sözün vuruşu kararmaya ve karta yenmesin: söz biteli SozTempo.SON_PAY dolmadıysa kalanı beklenir. Tuşla geçilen sözde beklenmez.
+func _son_soz_payi() -> void:
+	if _fast() or _son_soz.is_empty() or not SozTempo.ACIK:
+		return
+	var kalan: float = SozTempo.SON_PAY - (_saat - float(_son_soz["sn"]))
+	if kalan > 0.02:
+		await get_tree().create_timer(kalan, false).timeout
 
 
 func _fast() -> bool:
@@ -1032,6 +1047,8 @@ func set_prompt(text: String) -> void:
 	_istem_ham = text
 	text = GameState.istem_text(text)      # kolda tuş adları kol düğmesiyle ([E] → [X], Space → A); atanmış tuş kendi adıyla
 	_prompt.text = text
+	if text == "" and _istem_zemin != null:
+		_istem_zemin.visible = false      # yazı gidince zemini bir kare daha boş kutu olarak kalıyordu
 
 
 var _istem_ham := ""
@@ -1194,6 +1211,8 @@ var _fez_before_cine := false
 ## 0.99.139: konuşma sürerken (altyazı açık) ve kare çekiminde nişangâh saydamlaşır; görünürlüğü (visible) öbür yerler
 ## yönetir, bu yalnız saydamlıktır (çakışmaz).
 func _process(delta: float) -> void:
+	if not get_tree().paused:
+		_saat += delta
 	if _crosshair == null:
 		return
 	tus.adim()
@@ -1204,8 +1223,12 @@ func _process(delta: float) -> void:
 	_mini_bekle()
 	# "Elde: …" satırı eşya değişince okunacak kadar durur, sonra söner (bölüm boyunca sağ üstte asılı kalıyordu)
 	if _held_label != null and _held_label.is_visible_in_tree():
-		_held_kal -= delta
-		_held_label.self_modulate.a = move_toward(_held_label.self_modulate.a, 1.0 if _held_kal > 0.0 else 0.0, delta * (5.0 if _held_kal > 0.0 else 1.5))
+		var pl := get_tree().get_first_node_in_group("player") as Player if _held_label.self_modulate.a > 0.0 or _held_kal > 0.0 else null
+		if pl != null and pl._stow_n > 0:      # elde bölümün eşyası (kanca, tepsi, kâğıt) varken "Elde: Telsiz-Kumanda" yanlıştı; süresi de işlemez
+			_held_label.self_modulate.a = 0.0
+		else:
+			_held_kal -= delta
+			_held_label.self_modulate.a = move_toward(_held_label.self_modulate.a, 1.0 if _held_kal > 0.0 else 0.0, delta * (5.0 if _held_kal > 0.0 else 1.5))
 
 
 func set_cinematic(on: bool) -> void:
@@ -2468,6 +2491,38 @@ func ses_durum() -> Array:
 	return [_voice.stream.resource_path.get_file().get_basename(), maxf(p, 0.0), _voice.stream.get_length()]
 
 
+## SÖZ İŞİN ÜSTÜNDE: söz ile iş (eşya uzatma, yanına yürüme) birlikte sürer, ikisi de bitince döner; eskiden önce söz biter, iş
+## sessizlikte yapılırdı. İş, söz ekrana geldikten gec sn sonra başlar. ile(): sözü bölümün kendi işlevi söylüyorsa.
+##   await hud.say_ile("SPK_TOLGA", "ANAHTAR", func() -> void: await Handover.pass_to(self, player, kisi, esya))
+## SAYILE0=1 ve hızlı bot: sırayla
+static var SAYILE := not OS.has_environment("SAYILE0")
+
+func say_ile(kim: String, anahtar: String, is_yap: Callable, gec := 0.25) -> void:
+	await ile(func() -> void: await say(kim, anahtar), is_yap, gec)
+
+
+func ile(soz: Callable, is_yap: Callable, gec := 0.25) -> void:
+	if _fast() or not SAYILE:
+		await soz.call()
+		if is_inside_tree() and is_yap.is_valid():
+			await is_yap.call()
+		return
+	var bitti := [false]
+	var basla := func(_k: String) -> void:
+		if gec > 0.0:
+			await get_tree().create_timer(gec, false).timeout
+		if is_inside_tree() and is_yap.is_valid():
+			await is_yap.call()
+		bitti[0] = true
+	line_shown.connect(basla, CONNECT_ONE_SHOT)
+	await soz.call()
+	if line_shown.is_connected(basla):      # söz hiç açılmadı: iş yine de yapılır
+		line_shown.disconnect(basla)
+		basla.call("")
+	while is_inside_tree() and not bitti[0]:
+		await get_tree().process_frame
+
+
 func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	if not _from_chain:
 		_zincir_beklenen += 1
@@ -2567,7 +2622,8 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		_sub_box.visible = false
 		if _choice_box.visible:
 			_place_choices()
-		_release_listeners(turned)
+		_son_soz = {"spk": speaker_key, "key": text_key, "sn": _saat} if vs else {}
+		_dinleyen_ertele(turned)
 		sightline = PackedVector3Array()
 		line_open = false
 		if radio_card:
@@ -2638,7 +2694,7 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	_sub_box.visible = false
 	if _choice_box.visible:
 		_place_choices()
-	_son_soz = {"spk": speaker_key, "key": text_key, "ms": Time.get_ticks_msec()} if vs and not gecildi else {}
+	_son_soz = {"spk": speaker_key, "key": text_key, "sn": _saat} if vs and not gecildi else {}
 	_dinleyen_ertele(turned)
 	sightline = PackedVector3Array()
 	line_open = false
@@ -3120,12 +3176,13 @@ func _turn_speaker(speaker_key: String) -> void:
 	if _fast():
 		who.call("face_toward", p.global_position)
 		return
+	if Dinle.ACIK and Dinle.tur(who, true) == 2 and not who.has_meta("no_face_player"):
+		return      # sözünü söylediği kişiye Dinle döndürür (_dinle_ac)
 	var r0 := who.rotation
 	who.call("face_toward", p.global_position)
 	var r1 := who.rotation
 	who.rotation = r0
-	var tw := who.create_tween()
-	tw.tween_property(who, "rotation", Vector3(r1.x, r0.y + wrapf(r1.y - r0.y, -PI, PI), r1.z), 0.45).set_trans(Tween.TRANS_SINE)
+	Donus.cevir(who, r1.y)
 
 
 ## Sahneleme raporu (animasyon denetimi 2. tur; testi düşürmez): konuşan oyuncudan 4.5-20 m uzaktaysa SAYDIST, 8 m
@@ -3742,8 +3799,12 @@ func _dinleyen_ertele(turned: Array) -> void:
 	for n in turned:
 		if is_instance_valid(n):
 			n.talking = false
+	if _dinle != null:
+		_dinle.birak()
+		_son_konusan_sn = _saat
+		_son_bitis_kare = Engine.get_process_frames()
 	_birak_no += 1
-	get_tree().create_timer(0.8, false).timeout.connect(_dinleyen_birak.bind(_birak_no))
+	get_tree().create_timer(Dinle.BIRAK if _dinle != null else 0.8, false).timeout.connect(_dinleyen_birak.bind(_birak_no))
 
 
 func _dinleyen_birak(no: int) -> void:
@@ -3756,9 +3817,8 @@ func _dinleyen_birak(no: int) -> void:
 func _release_listeners(turned: Array) -> void:
 	for n in turned:
 		if is_instance_valid(n):
-			if n.get_meta("_hud_turned", false):
-				n.look_target = null      # yalnız bu replik için döndürülenler bırakılır (bölümün verdiği bakış kalır)
-				n.remove_meta("_hud_turned")
+			if _dinle == null:
+				Dinle.al(n)      # yalnız bu replik için döndürülenler bırakılır (bölümün verdiği bakış kalır)
 			n.talking = false
 			var r = n.get("rig")
 			if r is Rig:
@@ -3790,7 +3850,7 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 	var eski := _birakilacak
 	_birakilacak = []
 	_birak_no += 1
-	var yeni := _dinleyen_sec(speaker_key, text_key, eski)
+	var yeni := _dinle_ac(speaker_key, text_key) if Dinle.ACIK and not _fast() else _dinleyen_sec(speaker_key, text_key, eski)
 	# Önceki sözün dinleyenlerinden bu sözde yeri olmayan bırakılır; kalanın yüzü yeni söze göre
 	for n in eski:
 		if not is_instance_valid(n):
@@ -3802,6 +3862,139 @@ func _face_listeners(speaker_key: String, text_key := "") -> Array:
 	return yeni
 
 
+## Sözün çevresi Dinle parçasına verilir (scripts/npc/dinle.gd): dinleyenler kendi gecikmeleriyle konuşana, konuşan sözünü
+## söylediği kişiye bakar. Burada yalnız kim konuşuyor, kime söylüyor, kimler duyuyor bulunur. Döner: ağzı bu sözle oynayan
+var _dinle: Node
+var _son_konusan: Node3D
+var _son_konusan_sn := -99.0
+var _son_bitis_kare := 0
+var _son_muhatap: Node3D
+const MUHATAP_SN := 6.0      # iki söz arası bundan uzunsa yeni konuşma sayılır: ilk söz oyuncuya
+const DUYAR := 6.0           # m
+## Adı anılmadan seslenilenler (Türkçe metinde): kime
+const HITAP := {"Sultanım": "SPK_FATIH", "Hünkârım": "SPK_FATIH", "Şehzadem": "SPK_SEHZADE", "İmparatorum": "SPK_EMPEROR", "Efendimiz": "SPK_EMPEROR"}
+const HITAP_TOLGA := ["Frenk", "Evlât", "Evlat", "Kâtip", "Yabancı", "Sigortacı"]
+
+
+func _dinle_ac(speaker_key: String, text_key: String) -> Array:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or _inner:
+		return []      # içinden konuşuyor: kimse dönmez, bakanlar bakmayı sürdürür
+	var sc := get_tree().current_scene
+	var p = sc.get("player") if sc else null
+	var me: Node3D = p if p is Node3D and (p as Node3D).is_inside_tree() else cam
+	var oyuncu: bool = p is Player and _SPEAKER_STYLE.get(speaker_key, "") == (p as Player).hand_style
+	var kim: Node3D = me if oyuncu else _portrait_speaker(speaker_key)
+	var uzak := kim != null and kim.global_position.distance_to(me.global_position) > DUYAR
+	if not oyuncu and speaker_key in _SELF_SPEAKERS and (kim == null or uzak or kim.has_meta("cameo")):
+		return []      # telsizden gelen ses kimseyi döndürmez
+	if _dinle == null:
+		_dinle = Dinle.kur(self, [], null)
+		_dinle.process_mode = Node.PROCESS_MODE_PAUSABLE
+		_dinle.tut = func() -> bool: return _choice_box.visible      # sorusunu soran, cevabı beklerken bakmayı sürdürür
+	var adaylar: Array = []
+	var yakin: Node3D = null
+	var yd := 9.0
+	for n: Node in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
+		var c := n as Node3D
+		if c == null or c == kim or not c.is_visible_in_tree():
+			continue
+		var d := c.global_position.distance_to(me.global_position)
+		if d < DUYAR or (kim != null and c.global_position.distance_to(kim.global_position) < DUYAR):
+			adaylar.append(c)
+		if kim == null and d < yd and Dinle.tur(c) == 2 and (c.get("look_target") == null or Dinle.bizim_mi(c)):
+			yd = d
+			yakin = c
+	var out: Array = []
+	if kim == null:
+		kim = yakin      # konuşan sahnede yok ya da işaretsiz: en yakındaki konuşur gibi yapar
+		if kim == null:
+			return []
+	var muhatap: Node3D = null
+	if oyuncu:
+		# Oyuncuyu az önce konuştuğu kişiler dinler; yoldan geçen durup dönmez
+		var l: Array = _dinle.dinleyenler()
+		if _son_konusan != null and is_instance_valid(_son_konusan) and _saat - _son_konusan_sn < MUHATAP_SN:
+			l.append(_son_konusan)
+		adaylar = adaylar.filter(func(c: Node3D) -> bool: return c in l or c.get("look_target") == me)
+	else:
+		muhatap = _muhatap_bul(kim, me, text_key, adaylar)
+		if kim.get("talking") == false:
+			kim.set("talking", true)
+			out.append(kim)
+			var r = kim.get("rig")
+			if r is Rig and text_key != "":      # yüz ifadesi repliğe göre (Türkçe metinden; notlar ve noktalama)
+				r.mood = Rig.mood_of(speaker_key, _tr_metin(text_key))
+	_dinle.dinle(adaylar, kim, {"muhatap": muhatap, "genel": me, "taze": _son_bitis_kare, "obekler": _obekler(text_key),
+		"menzil": INF if uzak else Dinle.MENZIL})
+	_son_konusan = kim
+	_son_konusan_sn = _saat
+	_son_muhatap = muhatap
+	return out
+
+
+func _tr_metin(text_key: String) -> String:
+	var t := TranslationServer.get_translation_object("tr")
+	var s: String = t.get_message(text_key) if t else ""
+	return s if s != "" else tr(text_key)
+
+
+## Sözün kime söylendiği: adıyla seslenilen, yoksa az önce konuşan, konuşma yeni başlıyorsa ya da oyuncu konuştuysa oyuncu
+func _muhatap_bul(kim: Node3D, me: Node3D, text_key: String, yakinlar: Array) -> Node3D:
+	var metin := _tr_metin(text_key)
+	var adlar := [tr("SPK_TOLGA")] + HITAP_TOLGA
+	if me is Player and (me as Player).hand_style != "tolga":
+		adlar = []
+		for s: String in _SPEAKER_STYLE:
+			if _SPEAKER_STYLE[s] == (me as Player).hand_style:
+				adlar = [tr(s).get_slice(" ", 0)]
+	for ad: String in adlar:
+		if _seslenir(metin, ad):
+			return me
+	for h: String in HITAP:
+		if _seslenir(metin, h):
+			var b := _portrait_speaker(HITAP[h])
+			if b != null and b != kim and b in yakinlar:
+				return b
+	for c: Node3D in yakinlar:
+		var spk := str(c.get_meta("spk", c.get_meta("speaker", "")))
+		if spk == "" and str(c.get("face_id")) != "":
+			spk = str(SPEAKER_FACE.find_key(c.get("face_id")))
+		if spk.begins_with("SPK_") and _seslenir(metin, tr(spk).get_slice(" ", 0)):
+			return c
+	if _saat - _son_konusan_sn > MUHATAP_SN or _son_konusan == null or not is_instance_valid(_son_konusan):
+		return me
+	if _son_konusan == kim:
+		return _son_muhatap if is_instance_valid(_son_muhatap) and _son_muhatap.is_visible_in_tree() else me
+	return _son_konusan if _son_konusan == me or _son_konusan in yakinlar else me
+
+
+## Metinde bu adla sesleniliyor mu ("Hasan, bak", "Git, Tolga.", "Halil Paşa!"): ad cümlenin başında ya da virgülden sonra, ardı noktalama
+static func _seslenir(metin: String, ad: String) -> bool:
+	if ad.length() < 3 or metin.findn(ad) < 0:
+		return false
+	var re := RegEx.new()
+	re.compile("(?i)(?:^|[.,;:!?…—\\)\"]\\s*)" + ad + "(?:\\s(?:Bey|Beyim|Efendi|Paşa|Ağa|Usta|Reis|Hoca|Amca|Hatun|Çelebi|Aşçıbaşı))?\\s*(?:[.,;!?…]|$)")
+	return re.search(metin) != null
+
+
+## Sözün öbek sonları (sn): dinleyen orada başını sallar. Ses çizelgesindeki susmalardan; çizelge yoksa boş (Dinle kendi aralığını kullanır)
+func _obekler(text_key: String) -> Array:
+	var c := LipSync.cizelge(text_key)
+	var out: Array = []
+	if c.is_empty():
+		return out
+	var t: PackedFloat32Array = c["t"]
+	var v: PackedByteArray = c["v"]
+	for i in t.size() - 1:
+		if v[i] == LipSync.DINLENME and i > 0 and t[i + 1] - t[i] > 0.2:
+			out.append(t[i] / GameState.voice_speed())
+	if t.size() > 1:
+		out.append(t[t.size() - 1] / GameState.voice_speed())
+	return out
+
+
+## DINLE0=1 ve hızlı bot: dinleyenler aynı karede döner, söz bitince bırakılır
 func _dinleyen_sec(speaker_key: String, text_key: String, eski: Array) -> Array:
 	var out: Array = []
 	var cam := get_viewport().get_camera_3d()
@@ -3817,7 +4010,7 @@ func _dinleyen_sec(speaker_key: String, text_key: String, eski: Array) -> Array:
 		if p is Player and not _inner and _SPEAKER_STYLE.get(speaker_key, "") == (p as Player).hand_style:
 			for n in eski:
 				if is_instance_valid(n) and n is Node3D and n.has_meta("_hud_turned") and (n as Node3D).global_position.distance_to(me.global_position) < 6.0:
-					n.look_target = me
+					Dinle.ver(n, me)
 					out.append(n)
 		return out
 	var here := me.global_position
@@ -3862,13 +4055,11 @@ func _dinleyen_sec(speaker_key: String, text_key: String, eski: Array) -> Array:
 	if known and (known.get("look_target") == null or (known in eski and known.has_meta("_hud_turned"))) and known.get("rig") != null \
 			and (known.get("rig") as Rig).activity == "" and not known.has_meta("no_face_player") and not Unclip.lying(known) \
 			and known.global_position.distance_to(here) < 6.0:
-		known.look_target = me
-		known.set_meta("_hud_turned", true)
+		Dinle.ver(known, me)
 		if not known in out:
 			out.append(known)
 	for c in cands:
-		c.look_target = known if known else me
-		c.set_meta("_hud_turned", true)
+		Dinle.ver(c, known if known else me)
 		out.append(c)
 	if near:
 		near.talking = true
@@ -4378,6 +4569,13 @@ func fade_to(alpha: float, seconds: float, color := Color.BLACK) -> void:
 	if alpha <= 0.05:
 		var ysc := get_parent()
 		GameState.yol_gd().geri_koy(ysc.get("player") as Player if ysc else null)
+	elif alpha >= 0.5:
+		var bas := _saat
+		await _son_soz_payi()
+		if not is_inside_tree():
+			return
+		if seconds >= 0.6:      # pay kararmanın kendi süresinden düşülür: beklemeden çağıran bölümde bitiş anı kaymaz
+			seconds = maxf(seconds - (_saat - bas), 0.3)
 	_fade.color = Color(color.r, color.g, color.b, _fade.color.a)
 	if alpha >= 0.95:
 		clear_transient()
@@ -4404,6 +4602,9 @@ func set_fade(alpha: float, color := Color.BLACK) -> void:
 func card(lines: Array, hold: float) -> void:
 	# Açık dünya: oyuncu göreve yürüyorsa ilk kart kapıdır; varınca başlık canlı görüntünün üstünde yazar
 	if await GameState.yol_gd().kart_kapisi(self, lines):
+		return
+	await _son_soz_payi()
+	if not is_inside_tree():
 		return
 	clear_card()
 	clear_transient()

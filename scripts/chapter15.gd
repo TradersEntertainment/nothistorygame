@@ -1327,15 +1327,15 @@ func _scene_1977() -> void:
 	player.hold_model(note)
 	note.position = Vector3(0.05, -0.08, -0.3)
 	player.hand_gesture("show")
-	await _t("D15_Y_T_03")
 	# Para gazetecinin eline geçer (siliniyordu), o da gazeteyi uzatır (kâğıt ekranda kendiliğinden beliriyordu)
-	if is_instance_valid(note):
-		note.queue_free()
 	var bill := Node3D.new()
 	Props.box(bill, Vector3(0.14, 0.004, 0.07), Vector3.ZERO, Color("c8b8e0"))
 	EsyaModel.k38_el(bill, "banknot", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
 	Props.strip_outlines(bill)
-	await Handover.pass_to(self, player, street.newsagent, bill)
+	await hud.say_ile("SPK_TOLGA", "D15_Y_T_03", func() -> void:
+		if is_instance_valid(note):
+			note.queue_free()
+		await Handover.pass_to(self, player, street.newsagent, bill), 0.9)
 	await _say("SPK_NEWSAGENT", "D15_Y_K_02", street.newsagent)
 	Handover.release(street.newsagent)
 	var np := Node3D.new()
