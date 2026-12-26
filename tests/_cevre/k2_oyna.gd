@@ -11,7 +11,10 @@ var _n := 0
 var _bit := false
 var _t0 := 0.0
 
-func kos(p_ch: Node, p_pl: Player, yol := "") -> void:
+## yol: "kurtar" ya da tek açılışta sırayla: "kurtar;36b:k2_36b:sure;22:k2_22:bos" (sonrakiler bölüm:senaryo:yol)
+func kos(p_ch: Node, p_pl: Player, hepsi := "") -> void:
+	var yol := hepsi.get_slice(";", 0)
+	var kalan := hepsi.trim_prefix(yol).trim_prefix(";")
 	ch = p_ch
 	pl = p_pl
 	ch.get_tree().root.add_child(self)
@@ -23,7 +26,28 @@ func kos(p_ch: Node, p_pl: Player, yol := "") -> void:
 	_bit = true
 	_pano()
 	print("KAPAK %s BITTI" % ad)
-	get_tree().quit()
+	if kalan == "":
+		get_tree().quit()
+		return
+	for a in ["move_forward", "move_back", "tespit"]:
+		Input.action_release(a)
+	var p := kalan.get_slice(";", 0).split(":")
+	var son := kalan.trim_prefix(kalan.get_slice(";", 0)).trim_prefix(";")
+	ch.queue_free()
+	for k in 6:
+		await get_tree().process_frame
+	Engine.time_scale = 1.0
+	var y: Node = (load("res://scenes/chapter%s.tscn" % p[0]) as PackedScene).instantiate()
+	get_tree().root.add_child(y)
+	var t := 0.0
+	while t < 120.0 and not is_instance_valid(y.get("player")):
+		await bekle(0.5)
+		t += 0.5
+	await bekle(3.0)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	print("K2 SIRADAKI %s" % ":".join(p))
+	load("res://tests/_cevre/%s.gd" % p[1]).new().kos(y, y.get("player"), p[2] + (";" + son if son != "" else ""))
+	queue_free()
 
 func sn() -> float:
 	return Time.get_ticks_msec() / 1000.0 - _t0
@@ -50,6 +74,8 @@ func _gecer() -> void:
 	var t := 0.0
 	while not _bit:
 		await get_tree().process_frame
+		if _bit:
+			return
 		var hud: Hud = ch.get("hud")
 		if hud == null or not is_instance_valid(hud) or not hud.line_open or soz_sn <= 0.0:
 			t = 0.0

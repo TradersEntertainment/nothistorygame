@@ -87,6 +87,13 @@ func _oyna(yol: String) -> void:
 		if i != 1:
 			await bak(Vector3(ch.LANE_X - 1.0, ch.O.y + 1.0, ch.TRENCH_Z))
 			await al("isler")
+			if yol != "kurtar":
+				await bekle(2.5)
+				await bak(Vector3(ch.LANE_X - 3.8, ch.O.y + 1.1, ch.TRENCH_Z - 2.7))
+				await al("kalkan sirasi %d" % i)
+				await buyuk("sira%d" % i)
+				await bak(ch._kufeler[0].global_position + Vector3(0, 0.4, 0))
+				await al("kufe %d" % i)
 	await bekle(0.95)
 	await al("mesale atilir")
 	await evre(["photo"], 20.0)

@@ -336,7 +336,7 @@ func _kazilmis(t: Vector3) -> void:
 	for i in range(-1, 8):
 		Lagim.bolum(g, i, 2.0, INF, false)
 		Lagim.destek(g, -i * 2.0 - 1.0, i + 9)
-	_govde_kollu(g, -16.0, -28.4, KOL_Z)
+	_govde_kollu(g, -15.94, -28.4, KOL_Z)
 	Lagim.zemin(g, -1.42, 1.42, -16.0, KOL_Z + 1.0)
 	Lagim.zemin(g, -1.42, 1.42, KOL_Z + 1.0, KOL_Z - 1.0, 2.3)      # kolun ağzında duvar dibi döküntüsü yok
 	Lagim.zemin(g, -1.42, 1.42, KOL_Z - 1.0, -28.5)
@@ -366,8 +366,10 @@ func _govde_kollu(g: Node3D, z0: float, z1: float, kz: float) -> void:
 	var en := 1.24
 	var h := 2.47
 	var yer := func(u: float, v: float) -> Vector3:
-		var k := Lagim._kesit(clampf(u, 0.0, 1.0), en, h)
-		var p := Vector3(k.x, k.y, lerpf(z0, z1, v))
+		var pz := lerpf(z0, z1, v)
+		var agiz := 0.08 * (1.0 - smoothstep(0.05, 0.30, z0 - pz))      # ağzı bizim tünelin duvarının ardına açılır: aradan gök, kablo gibi lacivert çizgi görünüyordu
+		var k := Lagim._kesit(clampf(u, 0.0, 1.0), en + agiz, h + agiz)
+		var p := Vector3(k.x, k.y, pz)
 		var dis := Vector3(k.x / en, (k.y - 0.9) / h * 0.9, 0).normalized()
 		return p + dis * (Lagim._g(p) * 0.13 + Lagim._g(p + Vector3(7, 3, 1), 3.4) * 0.035 + 0.02)
 	var renk := func(p: Vector3, _u: float, _v: float) -> Color:
@@ -1223,11 +1225,14 @@ func _build_capture_room() -> void:
 		fl.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
 		Props.ball(self, 0.08, c + Vector3(1.9, 0.87, 0.3), Color("a0603a"), Vector3(1.0, 0.55, 1.25), 8)
 	# Direk ve tabure; lağımcıbaşı direğe bağlı oturur (eller arkada)
-	Props.cyl(self, 0.11, 2.6, c + Vector3(-0.6, 1.3, -1.25), Color("5a3e26"), Vector3.ZERO, 8)
+	if kaz:
+		Lagim.kutuk(self, c + Vector3(-0.6, -0.05, -1.25), c + Vector3(-0.6, 2.62, -1.25), 0.11, Color("735234"))
+	else:
+		Props.cyl(self, 0.11, 2.6, c + Vector3(-0.6, 1.3, -1.25), Color("5a3e26"), Vector3.ZERO, 8)
 	var tab := Props.solid(self, Vector3(0.45, 0.45, 0.45), c + Vector3(-0.6, 0.225, -0.95), Color("6b4428"))
-	if kaz:      # kesilmiş kütük
+	if kaz:
 		(tab.get_child(0) as Node3D).visible = false
-		Lagim.kutuk(self, c + Vector3(-0.6, -0.02, -0.95), c + Vector3(-0.6, 0.45, -0.95), 0.215, Color("7a5636"))
+		_tabure(c + Vector3(-0.6, 0.0, -0.95))
 	kasim = Person.new({"coat": Color("4a5a3a"), "pants": Color("3a3028"), "hat": "turban", "beard": true, "mustache": true,
 		"hair": Color("2a1e14"), "skin": Color("c89070"), "n": 2195})
 	kasim.set_meta("spk", "SPK_KASIM")
@@ -1236,11 +1241,102 @@ func _build_capture_room() -> void:
 	kasim.set_activity("sit")
 	for y: float in [0.82, 1.02]:          # oturan gövdenin karnı ve göğsü; halka önden görünür (gövdenin içinde kalıyordu)
 		if kaz:
-			_ropes.append(Lagim.dolama(self, c + Vector3(-0.6, y - 0.20, -1.09), 0.275 if y > 0.9 else 0.235, 0.29))
+			_ropes.append(_ip_dola(c + Vector3(-0.6, y - 0.20, -0.95), 0.275 if y > 0.9 else 0.235))
 			continue
 		var rope := Props.cyl(self, 0.3, 0.045, c + Vector3(-0.6, y, -1.0), Color("8a7450"), Vector3.ZERO, 12)
 		rope.scale = Vector3(0.95, 1.0, 1.0)
 		_ropes.append(rope)
+
+
+## Üç ayaklı kaba tabure (Kasım kalkınca düz boyalı bir silindir kalıyordu)
+func _tabure(p: Vector3) -> void:
+	var o := Lagim.Ofis.new()
+	o.agac = true
+	var renk := Color("7a5030")
+	o.torna(Transform3D(Basis(), p + Vector3(0, 0.395, 0)), [[0.0, 0.0], [0.195, 0.0], [0.212, 0.012], [0.214, 0.040], [0.202, 0.053], [0.0, 0.050]], renk, 24)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.5
+		var u := Vector3(cos(a), 0, sin(a))
+		o.boru(p + u * 0.205 + Vector3(0, -0.01, 0), p + u * 0.120 + Vector3(0, 0.40, 0), 0.023, renk.darkened(0.15), "mat", 9)
+	o.kur(self)
+
+
+## Gövdeyi direğe saran gergin ip, üç dolam ve önde düğüm. m: gövdenin ortası, direk 30 cm ardında; en: kolların yarı eni.
+## (Halka gövdeden açıkta, boğum boğum kamış gibi duruyordu)
+func _ip_dola(m: Vector3, en: float) -> Node3D:
+	var n := Node3D.new()
+	n.position = m
+	add_child(n)
+	var nk := PackedVector2Array()
+	for i in 32:
+		var a := TAU * i / 32.0
+		nk.append(Vector2(sin(a) * en, cos(a) * 0.155))
+		nk.append(Vector2(sin(a) * 0.125, cos(a) * 0.125 - 0.30))
+	var cev := Geometry2D.convex_hull(nk)      # ilk nokta sonda yinelenir
+	var boy := PackedFloat32Array([0.0])
+	for i in range(1, cev.size()):
+		boy.append(boy[i - 1] + cev[i].distance_to(cev[i - 1]))
+	var tam := boy[boy.size() - 1]
+	var yol := PackedVector3Array()
+	var ad := int(tam * 3.0 / 0.012)
+	for i in ad + 1:
+		var s := tam * 3.0 * i / ad
+		var q := fmod(s, tam)
+		var k := 1
+		while k < boy.size() - 1 and boy[k] < q:
+			k += 1
+		var p := cev[k - 1].lerp(cev[k], (q - boy[k - 1]) / maxf(boy[k] - boy[k - 1], 1e-5))
+		yol.append(Vector3(p.x, s / tam * 0.025 + 0.008 * sin(q / tam * TAU * 2.0 + floorf(s / tam)), p.y))
+	_halat(n, yol, Vector3.UP)
+	var dug := PackedVector3Array()
+	for i in 41:                                # düğüm: üç dolamı kavrayan iki sarım
+		var a := TAU * 2.0 * i / 40.0
+		dug.append(Vector3(0.035 - 0.012 * i / 40.0 + 0.02 * sin(a), 0.036 + 0.052 * cos(a), 0.160 + 0.020 * sin(a)))
+	_halat(n, dug, Vector3.RIGHT)
+	var uc := PackedVector3Array()
+	for i in 13:
+		var t := i / 12.0
+		uc.append(Vector3(0.025 - 0.03 * t + 0.008 * sin(t * 5.0), 0.0 - 0.15 * t, 0.176 + 0.006 * sin(t * 4.0)))
+	_halat(n, uc, Vector3.RIGHT)
+	return n
+
+
+## Üç kollu bükülmüş ip: yol boyunca
+func _halat(n: Node3D, yol: PackedVector3Array, yan: Vector3, r := 0.0066) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var renk := Color("a08a60")
+	const KENAR := 6
+	var ilk := 0
+	for kol in 3:
+		var uz := 0.0
+		for i in yol.size():
+			var ile := (yol[mini(i + 1, yol.size() - 1)] - yol[maxi(i - 1, 0)]).normalized()
+			if i > 0:
+				uz += yol[i].distance_to(yol[i - 1])
+			var x := yan.cross(ile).normalized()
+			var y := ile.cross(x)
+			var a := uz / 0.062 * TAU + TAU * kol / 3.0
+			var m := yol[i] + (x * cos(a) + y * sin(a)) * r
+			for q in KENAR:
+				var b := TAU * q / KENAR
+				var nr := x * cos(b) + y * sin(b)
+				st.set_color(renk.darkened(0.10 * kol))
+				st.set_normal(nr)
+				st.add_vertex(m + nr * r)
+		for i in yol.size() - 1:
+			for q in KENAR:
+				var a0 := ilk + i * KENAR + q
+				var a1 := ilk + i * KENAR + (q + 1) % KENAR
+				for t: int in [a0, a0 + KENAR, a1, a1, a0 + KENAR, a1 + KENAR]:
+					st.add_index(t)
+		ilk += yol.size() * KENAR
+	var mi := MeshInstance3D.new()
+	mi.name = "Halat"
+	mi.mesh = st.commit()
+	mi.material_override = Lagim.Ofis.malzeme("mat")
+	mi.set_meta("is_golgesiz", true)
+	n.add_child(mi)
 
 
 ## Sorgu odasının eşyası: kalas kapı, tahta masa ve üstünde surun krokisi, kandiller, duvar dibinde kazma, küfe, fıçı
@@ -1306,12 +1402,17 @@ func _sorgu_esyasi(o: Node3D) -> void:
 		var Y := Lagim.Ofis.new()
 		Y.boru(H * Vector3(q[0], 0.004, q[1]), H * Vector3(q[2], 0.004, q[3]), 0.0034, Color("b02a1c"), "mat", 5)
 		Y.kur(yn)
+		for m in yn.get_children():
+			m.set_meta("is_golgesiz", true)
 		yn.visible = false
 		_yollar.append(yn)
 	Props.interactable(o, "harita", Vector3(1.7, 0.7, 1.0), Vector3(1.55, 0.95, 0.4))
 	O.torna(Transform3D(Basis(), Vector3(2.22, 0.82, 0.62)), [[0.0, 0.0], [0.030, 0.0], [0.034, 0.03], [0.018, 0.045], [0.018, 0.052], [0.0, 0.052]], Color("2c2a30"), 14, "parlak")
 	O.boru(Vector3(2.22, 0.86, 0.62), Vector3(2.28, 1.06, 0.58), 0.003, Color("e8e0cc"), "mat", 6)
 	O.kur(o)
+	for m in o.get_children():      # yarım santimlik parşömen: eşyanın dip gölgesi üstüne binip haritayı karartıyordu
+		if m is MeshInstance3D and String(m.name).begins_with("Ofis_"):
+			m.set_meta("is_golgesiz", true)
 	Lagim.kandil(o, Vector3(1.90, 0.82, 0.30), 2.4, 0.0)
 	Lagim.kandil(o, Vector3(-3.0, 0.98, 0.9), 0.0, 1.0, 4.4)
 	Props.box(o, Vector3(0.34, 0.035, 0.26), Vector3(-3.05, 0.962, 0.9), Color("6d4e30"))
@@ -1463,8 +1564,8 @@ func _capture() -> void:
 		kasim.look_target = null
 		_bagli = false
 		kasim.work_focus = maxi(0, kasim.work_focus - 1)
-		for r in _ropes:
-			r.visible = false            # ipler çözülür, kolları arkada bağlı kalır
+		for r in _ropes:                 # ipler çözülüp direğin dibine düşer (göz önünde yok oluyordu)
+			r.create_tween().tween_property(r, "position:y", CAP.y + 0.02 + 0.03 * _ropes.find(r), _d(0.4)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		# Ayağa kaldırılır: oturuş bırakılır, kollar arkada bağlı kalır
 		if kasim.rig:
 			kasim.rig.lock = maxi(0, kasim.rig.lock - 1)
@@ -1665,8 +1766,8 @@ func _drop_candle() -> void:
 ## sepetler ve kürekler (kazılan toprak), direklerde kandil isi.
 func _build_tunnel_life() -> void:
 	var drop := SphereMesh.new()
-	drop.radius = 0.015
-	drop.height = 0.06
+	drop.radius = 0.0045      # 3 cm enli, yakından yumurta gibi düşüyordu
+	drop.height = 0.026
 	var dm := StandardMaterial3D.new()
 	dm.albedo_color = Color(0.7, 0.8, 0.9, 0.8)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1978,6 +2079,9 @@ func _seal_with_fire() -> void:
 		await get_tree().process_frame
 	await _w(2.3)                        # adamlar Grant'i geçer
 	_goster(pile.global_position + Vector3(0, 0.9, 0), 0.6)
+	grant.look_target = null
+	grant.work_focus += 1
+	await _don(grant, pile.global_position, 0.45)      # yüzü oyuncuya dönükken meşaleyi arkasına atıyordu
 	grant.emote("swing")
 	await _w(0.35)
 	var elde := grant.find_child("Torch", true, false) as Node3D
@@ -2020,6 +2124,7 @@ func _seal_with_fire() -> void:
 	roar.play()
 	for l in _tunnel_lights:
 		(l as OmniLight3D).light_energy = 0.4
+	grant.work_focus = maxi(0, grant.work_focus - 1)
 	_lagim_yuru(grant, [TUN + Vector3(-0.62, 0, face_z + 9.4)], 1.3)      # sıcaktan geri çekilir
 	await _w(2.8)
 	# Direkler kömürleşir, çatırdar
