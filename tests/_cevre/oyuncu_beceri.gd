@@ -739,8 +739,12 @@ func istem_bekle(istem: String) -> bool:
 
 
 ## Hedefin dibinde: 5 sn istem çıkmazsa bulgu yazar ve geriler. Doğru dönerse gerileme başlar
+var _dip_son := -9.0      # en son ne zaman dibindeydi
 func dibinde(h: Vector3) -> bool:
 	geri = false
+	if b.t - _dip_son > 0.6:      # ayrılıp döndü: süre baştan (34o'da istem yeni kapanmışken boş yere bulgu yazdı)
+		_dip_t = -1.0
+	_dip_son = b.t
 	if b.hud.prompt_text() != "" or b.tuslar.has(KEY_E):
 		_dip_t = -1.0
 		return false
