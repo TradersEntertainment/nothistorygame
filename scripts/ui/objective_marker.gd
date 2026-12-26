@@ -3,7 +3,9 @@ extends Control
 
 ## Hedef işaretçisi: hedefin ekrandaki yerinde altın bir baklava ve uzaklık ("12 m").
 ## Hedef ekranın dışında ya da arkadaysa kenara yapışır ve hedefi gösteren bir oka döner.
-## Hedef: Node3D (yerinden izlenir) ya da Vector3. Yakına gelince (HIDE_NEAR) kaybolur.
+## Hedef: Node3D (yerinden izlenir) ya da Vector3. Yakına gelince kaybolur: kişide 4 m, eşya ve yerde 1,2 m (kendi anlar).
+## Kurulum: Hud kendi içinde kurar (hud.marker); bölüm hud.set_objective(yazı, hedef) der, yeter.
+## Ayar: hide_near (elle uzaklık; HIDE_NEAR kalırsa kendi seçer) · metre · uzak_yazi · set_choices([[hedef, ad], …])
 ## Seçimli görevlerde (teklifler, iki yol) her seçenek kendi renginde ayrı bir işaret alır (`choices`): ekrandaysa renkli
 ## baklava ve adı, dışındaysa kenarda renkli ok; kenarda üst üste binenler yana kayar. Hepsi aynı anda görünür.
 
@@ -11,13 +13,14 @@ extends Control
 const FAR_HINT := 250.0
 const GOLD := Color("ffd24a")
 const EDGE := 46.0
-const HIDE_NEAR := 4.0   # hedefe bu kadar yakınken (m) işaret gizlenir: yüzlere binmesin
+const HIDE_NEAR := 4.0   # hedef bir kişiyken bu kadar yakında (m) işaret gizlenir: yüzüne binmesin
+const NESNE_NEAR := 1.2  # hedef eşya, kapı, yer ise (4 m'den küçük odada işaret hiç görünmüyordu: 1, 3, 5, 12b, 17, 34o)
 ## Seçenek renkleri (altın ana hedefe ayrılmış): birbirinden ve altından ayırt edilir
 const CHOICE_COLORS := [Color("4ad8ff"), Color("ff6ad5"), Color("7dff6a"), Color("ff9a3a"), Color("b48aff"), Color("ff5a5a"), Color("f2f2f2")]
 
 static var cubuk := Rect2()          # Nihat'ın güç çubuğunun ekrandaki yeri (NihatPowers yazar; yoksa boş)
 var target: Variant = null          # Node3D | Vector3 | Callable (-> Node3D/Vector3/null) | null
-## Bu kadar yakında gizlenir; bölüm küçültebilir (34o: kaçışan kalabalıkta hedef insanlar yakında da görünsün)
+## Bu kadar yakında gizlenir (HIDE_NEAR: hedefin kişi olup olmadığına göre kendi seçer); bölüm elle verebilir (34o: kaçışan kalabalıkta hedef insanlar yakında da görünsün)
 var hide_near := HIDE_NEAR
 var height := 1.6                   # Node3D hedeflerde baklavanın yerden yüksekliği
 var _screen := Vector2.ZERO
@@ -239,13 +242,35 @@ func _in_dialogue(_hud: Hud) -> bool:
 	return p == null or p.frozen
 
 
+## Bu hedefte işaret kaç metrede gizlenir. Hedefin yerinde duran biri var mı diye saniyede iki kez bakılır
+var _kisi_mi := {}                  # yer (yarım metreye yuvarlı) -> [ne zamana dek geçerli, orada biri var mı]
+func _gizlenme(pos: Vector3) -> float:
+	if hide_near != HIDE_NEAR:
+		return hide_near
+	var ad := pos.snappedf(0.5)
+	var k: Array = _kisi_mi.get(ad, [-1, false])
+	if Time.get_ticks_msec() > int(k[0]):
+		if _kisi_mi.size() > 24:
+			_kisi_mi.clear()
+		k = [Time.get_ticks_msec() + 500, false]
+		for g: String in ["persons", "soldiers"]:
+			for n: Node in get_tree().get_nodes_in_group(g):
+				var d := n as Node3D
+				if d != null and d.is_visible_in_tree() and Vector2(d.global_position.x - pos.x, d.global_position.z - pos.z).length() < 0.8 and absf(pos.y - d.global_position.y - 1.2) < 1.6:
+					k[1] = true
+					break
+		_kisi_mi[ad] = k
+	return HIDE_NEAR if k[1] else NESNE_NEAR
+
+
 ## Bir hedefin ekrandaki yeri; ekranın dışındaysa (ya da arkadaysa) kenardaki ok yeri
 func _item(cam: Camera3D, p: Variant, col: Color, label: String) -> Dictionary:
 	if p == null:
 		return {}
 	var pos: Vector3 = p
 	var flat := Vector2(pos.x - cam.global_position.x, pos.z - cam.global_position.z).length()
-	if flat < hide_near:
+	var sinir := _gizlenme(pos)
+	if flat < sinir:
 		return {}
 	var size := get_viewport_rect().size
 	var center := size / 2.0
@@ -266,7 +291,7 @@ func _item(cam: Camera3D, p: Variant, col: Color, label: String) -> Dictionary:
 		sp = center + d * k
 		ang = d.angle()
 	# Yaklaşınca birden kaybolmaz, son iki metrede solar; tam nişangâhın üstündeyse bakılan şeyi örtmez
-	var a := clampf((flat - hide_near) / 2.0, 0.15, 1.0)
+	var a := clampf((flat - sinir) / 2.0, 0.15, 1.0)
 	if not arrow:
 		a *= lerpf(0.45, 1.0, clampf((sp.distance_to(center) - 24.0) / 90.0, 0.0, 1.0))
 	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "label": label, "ana": col == GOLD,

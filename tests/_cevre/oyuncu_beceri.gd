@@ -86,9 +86,36 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 		return true
 	if _gulle_sec(istem):
 		return true
+	if _foto_yeri(istem, dt):
+		return true
 	if _tirman(dt):
 		return true
 	return _olcer()
+
+
+## Fotoğraf: "Duman dağılsın" yazınca bekler, "Önün kapalı: yana çekil" yazınca hedefe bakarak yana, sonra ileri çekilir
+const FOTO_ADIM := [KEY_D, KEY_D, KEY_A, KEY_A, KEY_A, KEY_W, KEY_W, KEY_D]
+var _foto_n := 0
+var _foto_t := -1.0
+func _foto_yeri(istem: String, dt: float) -> bool:
+	var h: Variant = b._hedef()
+	if h is Vector3 and istem == b.tr("UI_PROMPT_TESPIT_DUMAN"):
+		b._yurume_birak()
+		b._bak(h, clampf(dt * 4.0, 0.02, 0.3))
+		return true
+	if not h is Vector3 or b.pl.frozen or istem != b.tr("UI_PROMPT_TESPIT_KAPALI"):
+		if _foto_t >= 0.0:
+			_foto_t = -1.0
+			_foto_n = 0
+			b._yurume_birak()
+		return false
+	if b.t > _foto_t:
+		b._yurume_birak()
+		_foto_t = b.t + (0.9 if _foto_t >= 0.0 else 0.5)
+		b._tut(FOTO_ADIM[_foto_n % FOTO_ADIM.size()], true)
+		_foto_n += 1
+	b._bak(h, clampf(dt * 4.0, 0.02, 0.3))
+	return true
 
 
 ## Kayık dümeni (A / D): gittiği yönle işaret arasındaki açıya göre kırar
