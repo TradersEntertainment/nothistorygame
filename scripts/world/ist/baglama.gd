@@ -732,6 +732,7 @@ static func _temizle(region_name: String, alan: Rect2) -> void:
 				var h = it.get("holder")
 				if h is Node and is_instance_valid(h):
 					(h as Node).queue_free()
+				_bosalt(it.get("pre", []))      # ön-pişmiş katman ağaç dışında bekler, tutucusuyla silinmez
 				s.items.remove_at(i)
 				n_s += 1
 	var n_o := _ordu_suzulen        # ordugâh planı kurulmadan süzüldü (build)

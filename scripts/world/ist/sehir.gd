@@ -2286,7 +2286,7 @@ func _place_v2() -> void:
 		# kançılarya, meydan). İç mahallenin zemini kendi yüksekliğinde düzlenir (ikinci YAMA değil: IstGeo.duzle; hub'da ve
 		# uzak bölümlerde aynı arazi). Hub'ın düzlemesi (yukarıda) bilerek aynı: sur kesiminin oturduğu zemin değişmesin.
 		_hub_bol = load("res://scripts/world/ist/sur_set_hub.gd").uzak_yeni() and not ("--saray-eski" in OS.get_cmdline_user_args())
-		_hub_parca.clear()
+		_hub_parca_birak()
 		_v2_item("hub_sehir", hx.origin, 0.0, 50.0, _make_hub)
 		if _hub_bol:
 			var so := ByzCity.saray_ofs_v2()
@@ -2697,6 +2697,7 @@ func _make_hub_saray(n: Node3D, lod: int) -> void:
 
 func _hub_parca_al(n: Node3D, lod: int, ad: String) -> void:
 	if not _hub_parca.has(lod) or not (_hub_parca[lod] as Dictionary).has(ad):
+		_hub_parca_birak(lod)
 		_hub_parca[lod] = _hub_bolunmus_kur(lod)
 	var tut: Node3D = (_hub_parca[lod] as Dictionary)[ad]
 	(_hub_parca[lod] as Dictionary).erase(ad)
@@ -2706,6 +2707,23 @@ func _hub_parca_al(n: Node3D, lod: int, ad: String) -> void:
 	tut.free()
 	if (_hub_parca[lod] as Dictionary).is_empty():
 		_hub_parca.erase(lod)
+
+
+## Alınmamış yarı (öbür öğe o katmanda hiç kurulmadıysa ya da katman ikinci kez kurulunca) ağaç dışında durur: şehirle
+## birlikte kendiliğinden silinmez, her şehir kuruluşunda bellekte kalıyordu. lod < 0: hepsi
+func _hub_parca_birak(lod := -1) -> void:
+	for l: int in _hub_parca.keys():
+		if lod >= 0 and l != lod:
+			continue
+		for t: Variant in (_hub_parca[l] as Dictionary).values():
+			if is_instance_valid(t):
+				(t as Node).free()
+		_hub_parca.erase(l)
+
+
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE:
+		_hub_parca_birak()
 
 
 ## Bölünmüş hub'ın iki parçası (sur: hub yereli; saray: saray_kok yereli = hub yereli) ayrık tutucularda
