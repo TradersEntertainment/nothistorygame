@@ -1807,30 +1807,40 @@ func _kapi_surgule() -> void:
 	if walls == null or not is_instance_valid(_kapici):
 		return
 	# Kapı yalnız oyuncu surun içindeyken kapanır: rıhtıma geri dönen dışarıda kalıyor, Niko'nun sözü onu bekleyip bölüm hiç
-	# ilerlemiyordu. Kanatlar kapanırken dönerse kapıcı geri açar, girince yeniden kapatır
+	# ilerlemiyordu. Karar kapanış boyunca her karede verilir: dönen ya da kapıya doğru yürüyen varsa kapıcı geri açar; sürgü
+	# ancak kapı kapalıyken 0,6 sn kimse yanaşmazsa iner
 	var acik: Array[float] = []
 	for l: Node3D in walls.gate_leaves:
 		acik.append(l.rotation.y)
 	var k := 0.0
+	var kapali := 0.0
+	var oz := player.global_position.z
+	var hiz := 0.0              # oyuncunun kapıya yaklaşma hızı (yumuşatılmış, m/sn)
 	var kapaniyor := false
-	while k < 1.0:
+	while kapali < 0.6:
 		await get_tree().process_frame
 		if not is_inside_tree() or not is_instance_valid(walls) or phase != "gate":
 			return
 		if get_tree().paused:
 			continue
-		var iceride := player.global_position.z < SeaWalls.WALL_Z - 2.2
+		var gercek := get_process_delta_time()
+		var dt := minf(gercek, 0.05)      # takılan karede kapı bir anda kapanmasın
+		var z := player.global_position.z
+		hiz = lerpf(hiz, (z - oz) / maxf(gercek, 0.001), 1.0 - exp(-8.0 * dt))
+		oz = z
+		var iceride := z < SeaWalls.WALL_Z - 2.2 and not (z > SeaWalls.WALL_Z - 8.0 and hiz > 0.3)
 		if iceride != kapaniyor:
 			kapaniyor = iceride
 			if iceride or k > 0.0:
 				Audio.sfx("wood_creak", -6.0, 0.9)
-		k = move_toward(k, 1.0 if iceride else 0.0, get_process_delta_time() / (4.0 if GameState.autotest else 1.5))      # botun kapıcısı yürümez: geri dönecek süresi olsun
+		k = move_toward(k, 1.0 if iceride else 0.0, dt / 1.5)
+		kapali = kapali + dt if k >= 1.0 else 0.0
 		for i in walls.gate_leaves.size():
 			walls.gate_leaves[i].rotation.y = lerpf(acik[i], 0.0, smoothstep(0.0, 1.0, k))
 	_kapi_kapandi = true
 	Mutfak.kati(walls, Vector3(SeaWalls.KAPI_HW * 2.0, 3.0, 0.16), Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y + 1.4, SeaWalls.WALL_Z + 0.1))
 	Audio.sfx("door_metal", -8.0, 0.75)
-	await _wait(0.5)
+	await _wait(0.2)
 	Audio.sfx("kick_metal", -14.0, 0.6)
 
 

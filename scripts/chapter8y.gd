@@ -1914,21 +1914,31 @@ func _kapiyi_kapat() -> void:
 		Stage.walk_on_ground(niko, _kanat_yeri(1.0, 112.0), gy, 2.6)
 		await Stage.walk_on_ground(guard, _kanat_yeri(-1.0, 112.0), gy, 2.6)
 	# Kanatlar yalnız Tolga dışarıdayken kapanır: kapanırken içeri dönen iki surun arasında kapalı kalıyor, bölüm ilerlemiyordu.
-	# Dönerse geri açılır, çıkınca yeniden kapanır
+	# Karar kapanış boyunca her karede verilir: dönen ya da kapıya doğru yürüyen varsa kanatlar geri açılır; sürgü ancak
+	# kapı kapalıyken 0,6 sn kimse yanaşmazsa iner
 	var k := 0.0
+	var kapali := 0.0
+	var oz := player.global_position.z
+	var hiz := 0.0              # oyuncunun kapıdan uzaklaşma hızı (yumuşatılmış, m/sn)
 	var kapaniyor := false
-	while k < 1.0:
+	while kapali < 0.6:
 		await get_tree().process_frame
 		if not is_inside_tree() or phase in ["lines", "done"]:
 			return
 		if get_tree().paused:
 			continue
-		var disarida := player.global_position.z > GATE_Z + 1.4
+		var gercek := get_process_delta_time()
+		var dt := minf(gercek, 0.05)      # takılan karede kapı bir anda kapanmasın
+		var z := player.global_position.z
+		hiz = lerpf(hiz, (z - oz) / maxf(gercek, 0.001), 1.0 - exp(-8.0 * dt))
+		oz = z
+		var disarida := z > GATE_Z + 1.4 and not (z < GATE_Z + 6.0 and hiz < -0.3)
 		if disarida != kapaniyor:
 			kapaniyor = disarida
 			if disarida or k > 0.0:
 				Audio.sfx("wood_creak", -5.0, 0.8)
-		k = move_toward(k, 1.0 if disarida else 0.0, get_process_delta_time() / 2.0)      # botta da gerçek süre: geri dönen bot kapıyı kapanırken yakalasın
+		k = move_toward(k, 1.0 if disarida else 0.0, dt / 2.0)
+		kapali = kapali + dt if k >= 1.0 else 0.0
 		var a := lerpf(95.0, 0.0, smoothstep(0.0, 1.0, k))
 		_set_leaves(a)
 		guard.global_position = _kanat_yeri(-1.0, a + 17.0)
@@ -1936,7 +1946,7 @@ func _kapiyi_kapat() -> void:
 	_kapi_kapandi = true
 	_block(Vector3(HINGE_X * 2.0, 3.6, 0.4), Vector3(0, 1.7, GATE_Z))
 	Audio.sfx("door_metal", -5.0, 0.7)
-	await _wait(0.6)
+	await _wait(0.2)
 	Audio.sfx("wood_creak", -9.0, 1.2)      # sürgü yuvasına
 	_bar.position = BAR_AT
 	_bar.rotation = Vector3.ZERO
