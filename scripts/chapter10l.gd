@@ -1570,7 +1570,7 @@ func _kufe_al() -> void:
 	_kufe.visible = false
 	Audio.sfx("gicir_ince", -3.0, 0.96)
 	Audio.sfx("cloth", -12.0, 0.8)
-	player.speed_mult = 0.78      # dolu küfe ağır
+	player.hiz_ver("yuk", 0.78)      # dolu küfe ağır
 	_update_objective()
 
 
@@ -1596,7 +1596,7 @@ func _kufe_as() -> void:
 	hud.set_prompt("")
 	hud.set_objective("")
 	player.release_both()
-	player.speed_mult = 1.0
+	player.hiz_al("yuk")
 	var g := _yuk.global_transform
 	player.camera.remove_child(_yuk)
 	add_child(_yuk)
