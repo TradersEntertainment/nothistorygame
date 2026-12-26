@@ -280,7 +280,7 @@ func _build_yard() -> void:
 	yard.add_child(_yard_well)
 	# Ağız ortak parçadan: elle yontulmuş taş örgü, ip oluklu ağız taşları, dibinde yosun ve ıslaklık; içi gerçekten derin
 	# (döşeme levhası ağzın içinden geçiyordu: eğilip bakınca 80 cm aşağıda avlu taşı görünüyordu)
-	KuyuAgzi.kur(_yard_well, 4431, {"yer_y": 0.04, "dip": -9.0, "ip": Vector2(0.1, 0.0)})
+	KuyuAgzi.kur(_yard_well, 4431, {"yer_y": 0.04, "dip": -9.0, "ip": Vector2(99, 99) if phase == "end" else Vector2(0.1, 0.0)})
 	var curb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
@@ -291,6 +291,7 @@ func _build_yard() -> void:
 	curb.add_child(cs)
 	_yard_well.add_child(curb)
 	KuyuAgzi.makara(_yard_well)      # ip, makaranın oluğundan (x 0,1) ağza iner; öteki ucu dikmeye bağlı
+	_kuyu_ipi_kur(1.02 if phase == "end" else 0.08)      # dönüşte makarada kopuk, kısa bir uç kalmıştır ("ipin çürük")
 	Props.interactable(yard, "well", Vector3(1.8, 1.6, 1.8), WELL + Vector3(0, 0.8, 0))
 	eudokia = Person.new({"coat": Color("4a4a5a"), "pants": Color("3a3028"), "robe": Color("3a3a48"), "skirt": true,
 		"hat": "scarf", "scarf": Color("2a2a30"), "hair": Color("b0aca4"), "skin": Color("e0b896")})
@@ -348,12 +349,21 @@ func _run() -> void:
 	hud.set_prompt("")
 	eudokia.talking = true
 	await hud.say("SPK_EUDOKIA", "D44B_E_01")
+	# "İp boş geldi" anlatılırken ipin boş ucu yukarı çekilir; "İp sağlam mı?" sorusundan sonra ip tartılır (ip, neden
+	# ineceği daha söylenmeden deneniyordu)
+	_kuyu_is = "bos"
+	hud.set_objective(tr("UI_OBJ44_BOSIP"), WELL + Vector3(0.1, 1.3, 0))
+	player.odak_yenile()
+	if GameState.autotest:
+		_on_interact("well")
+	await hud.say("SPK_EUDOKIA", "D44B_E_02")
+	eudokia.talking = false
+	while _kuyu_is == "bos" or _kuyu_mesgul:
+		await get_tree().process_frame
+	await hud.say("SPK_TOLGA", "D44B_T_02")
 	_kuyu_is = "ip"
 	hud.set_objective(tr("UI_OBJ44_ROPE"), WELL + Vector3(0.1, 1.3, 0))
 	player.odak_yenile()
-	await hud.say("SPK_EUDOKIA", "D44B_E_02")
-	eudokia.talking = false
-	await hud.say("SPK_TOLGA", "D44B_T_02")
 	if kid:
 		await hud.say("SPK_KID", "D44B_K_01")
 		await hud.say("SPK_TOLGA", "D44B_T_KID")
@@ -414,6 +424,83 @@ func _kuyuya_bak() -> void:
 	_kuyu_mesgul = false
 
 
+var _kuyu_ip: MeshInstance3D      # makaradan ağza inen ip (boyu değişir)
+var _ip_uc: Node3D                # lifleri açılmış ucu
+var _ip_alt := 0.08
+
+
+## Makaranın ağza inen ipi ayrı parçadır: boş ucu yukarı çekilir, dönüşte kopuk ve kısadır (alt: ucun yüksekliği)
+func _kuyu_ipi_kur(alt: float) -> void:
+	var mak := _yard_well.get_node_or_null("Makara") as MeshInstance3D
+	if mak == null:
+		return
+	var a := mak.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var kalan := PackedInt32Array()
+	for i in range(0, ix.size() - 2, 3):
+		var ipte := true
+		for j in 3:
+			var q := v[ix[i + j]]
+			if q.y > 1.74 or absf(q.x - 0.1) > 0.02 or absf(q.z) > 0.02:
+				ipte = false
+				break
+		if not ipte:
+			for j in 3:
+				kalan.append(ix[i + j])
+	a[Mesh.ARRAY_INDEX] = kalan
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mak.mesh.surface_get_material(0))
+	mak.mesh = m
+	_kuyu_ip = Stage.rope(mak, Vector3(0.1, 1.735, 0), Vector3(0.1, alt, 0), 0.0, 0.0125, Color("a48a60"), 6)
+	_ip_uc = Node3D.new()
+	mak.add_child(_ip_uc)
+	for k in 6:      # açılmış lifler
+		var y := TAU * k / 6.0
+		Props.cyl(_ip_uc, 0.0035, 0.07 + 0.012 * (k % 3), Vector3(cos(y) * 0.011, -0.03, sin(y) * 0.011), Color("b79c70"), Vector3(sin(y) * 16.0, 0, -cos(y) * 16.0), 4)
+	_ip_boyu(alt)
+
+
+func _ip_boyu(alt: float) -> void:
+	_ip_alt = alt
+	if is_instance_valid(_kuyu_ip):
+		Stage.rope_to(_kuyu_ip, Stage.sag_points(Vector3(0.1, 1.735, 0), Vector3(0.1, alt, 0), 0.0, 6))
+	if is_instance_valid(_ip_uc):
+		_ip_uc.position = Vector3(0.1, alt, 0)
+
+
+## Boş ipi yukarı çeker: ucunda kova yok, lifleri açılmış; bakılır, geri bırakılır
+func _bos_ipi_cek() -> void:
+	_kuyu_is = ""
+	_kuyu_mesgul = true
+	hud.set_prompt("")
+	hud.set_objective("")
+	if GameState.autotest and not GameState.pace:
+		_kuyu_mesgul = false
+		return
+	player.frozen = true
+	player.face(WELL + Vector3(0.1, 1.15, 0))
+	for i in 3:
+		player.reach_grab(WELL + Vector3(0.1, 1.4, 0))
+		Audio.sfx("wood_creak", -9.0, 1.0 - 0.08 * i)
+		await get_tree().create_timer(0.55, false).timeout
+		player.release_grab()
+		if i == 2:
+			var tw := create_tween()
+			tw.tween_method(_ip_boyu, 0.08, 1.12, 0.8).set_trans(Tween.TRANS_SINE)
+			await tw.finished
+		else:
+			await get_tree().create_timer(0.25, false).timeout
+	player.frozen = false
+	await get_tree().create_timer(2.6, false).timeout      # ucu göz hizasında: kova yok
+	var tw2 := create_tween()
+	tw2.tween_method(_ip_boyu, 1.12, 0.08, 0.7).set_ease(Tween.EASE_IN)
+	Audio.sfx("cloth", -12.0, 0.8)
+	await tw2.finished
+	_kuyu_mesgul = false
+
+
 ## İpi kavrayıp iki kez asılır: makara gıcırdar, çatkı oynar
 func _ipi_dene() -> void:
 	_kuyu_is = ""
@@ -452,7 +539,7 @@ func _on_focus(id: String) -> void:
 		hud.set_prompt(tr("UI_PROMPT44_WELL"))
 	elif id == "well" and _kuyu_is == "bak":
 		hud.set_prompt(tr("UI_PROMPT44_LOOK"))
-	elif id == "well" and _kuyu_is == "ip":
+	elif id == "well" and _kuyu_is in ["ip", "bos"] and not _kuyu_mesgul:
 		hud.set_prompt(tr("UI_PROMPT44_ROPE"))
 	elif id == "ip" and phase == "untie":
 		hud.set_prompt(tr("UI_PROMPT44_UNTIE"))
@@ -470,6 +557,8 @@ func _on_interact(id: String) -> void:
 	if id == "well" and phase == "gate" and not _kuyu_mesgul:
 		if _kuyu_is == "bak":
 			_kuyuya_bak()
+		elif _kuyu_is == "bos":
+			_bos_ipi_cek()
 		elif _kuyu_is == "ip":
 			_ipi_dene()
 	elif id == "well" and phase == "yard":
@@ -511,6 +600,12 @@ func _descend() -> void:
 	cis.call("well_mouth_light", true)
 	var fw_well := Vector2i(CisternLevel.WELLS[0][0], CisternLevel.WELLS[0][1])
 	cis.call("beam_visible", fw_well, false)
+	# İp gözünün önünden iner, sol el onu tutar; kopunca alt parçası onunla düşer (el de ip de görünmüyor, kopuk uç
+	# baştan duruyor, Tolga onun altında boşlukta iniyordu)
+	var kopma := Vector3(fw.x - 0.04, crown + 0.5, fw.z - 0.3)
+	var inis_ip := Stage.rope(cis, kopma, Vector3(kopma.x, CisternLevel.WATER_Y + 0.4, kopma.z), 0.0, 0.017, Color("8a7450"), 10)
+	_ip_elde = true
+	_ip_tut(kopma)
 	await hud.fade_to(0.0, 0.5)
 	Audio.sfx("wood_creak", -8.0, 0.8)
 	if not GameState.autotest or GameState.pace:
@@ -537,6 +632,11 @@ func _descend() -> void:
 	else:
 		await hud.say("SPK_TOLGA", "D44B_T_DOWN")
 	Audio.sfx("paper_tear", -4.0, 0.5)          # ipin lifleri kopar
+	_ip_elde = false
+	player.free_hold = Vector3.INF
+	var itw := inis_ip.create_tween()
+	itw.tween_property(inis_ip, "position:y", inis_ip.position.y - 7.0, 0.05 if GameState.autotest else 0.85).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	itw.tween_callback(inis_ip.queue_free)
 	player.shake(0.25)
 	player.dusus_hissi(0.75, true)      # ortak düşüş hissi: kollar savrulur, rüzgâr, Bölüm 2'deki çığlık
 	var fall := create_tween()
@@ -555,6 +655,18 @@ func _descend() -> void:
 	player.set("su_y", CisternLevel.WATER_Y)      # yüzme (player/yuzme.gd) kolları su yüzünde atsın
 	player.floating = true
 	player.fall_guard = false
+
+
+var _ip_elde := false
+
+
+## İnerken sol el ipte: el ipin göğüs hizasındaki yerini tutar, bakış dönse de ipten ayrılmaz
+func _ip_tut(ip: Vector3) -> void:
+	while _ip_elde and is_inside_tree():
+		var c := player.camera
+		var yer := c.to_local(Vector3(ip.x, c.global_position.y + 0.12 + 0.5 * sin(c.rotation.x), ip.z))
+		player.free_hold = Vector3(clampf(yer.x, -0.3, 0.1), clampf(yer.y, -0.34, 0.1), minf(yer.z, -0.34))
+		await get_tree().process_frame
 
 
 ## Suya düşüşün ıslaklığı: ekranın kenarlarında küçük, yumuşak (çerçevesiz) damlalar ve hafif mavi buğu. Ortak
@@ -729,6 +841,9 @@ func _to_boat() -> void:
 	btw.tween_property(player.camera, "rotation:x", deg_to_rad(-6.0), bd)
 	await btw.finished
 	player.pinned = true
+	if light_on and light_kind == "phone":
+		player.hold_default()
+		_tel_koy()
 	player.eye_height = 1.12
 	_seat_player()
 	player.rotation.y = _boat_yaw
@@ -782,6 +897,7 @@ func _row_to_torch() -> void:
 	meter.enabled = true
 	hud.set_objective(GameState.tr_pad("UI_OBJ44_ROW"), yboat.global_position + Vector3(0, 1.6, 0))
 	_sonra_soyle([["SPK_TOLGA", "D44B_T_BOAT"]])
+	_yk_avla()
 	await get_tree().process_frame
 	var target := yboat.global_position + Vector3(2.9, 0, 0)
 	_route = _plan(boat.global_position, target)
@@ -907,7 +1023,8 @@ func _ev_far_shot() -> void:
 func _ev_splash() -> void:
 	events.append("splash")
 	var f := _fwd()
-	var at := boat.global_position + f * 3.0 - Vector3(-f.z, 0, f.x) * 6.5
+	var at := boat.global_position + f * 6.0 - Vector3(-f.z, 0, f.x) * 4.2
+	_sazan_sicra(at, f)      # "Balık deyip geçin": solda, ışığın kıyısında bir sazan sıçrar (şıpırtının görünen nedeni yoktu)
 	Audio.sfx("splash", -7.0, 1.2)
 	cis.call("ring", at, 1.4, 1.6)
 	cis.call("ring", at + Vector3(0.2, 0, 0.1), 0.7, 1.2)
@@ -915,8 +1032,46 @@ func _ev_splash() -> void:
 	hud.bark("SPK_NIHAT", "D44B_N_SPLASH", 4.0)
 
 
+func _sazan_sicra(at: Vector3, yon: Vector3) -> void:
+	var b := MeshInstance3D.new()
+	b.mesh = cis.call("carp_mesh")
+	b.material_override = cis.call("carp_mat")
+	add_child(b)
+	var tw := b.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		b.global_position = Vector3(at.x, CisternLevel.WATER_Y - 0.12 + 0.62 * 4.0 * k * (1.0 - k), at.z) + yon * (k - 1.0) * 1.1
+		b.global_basis = Basis.looking_at((yon + Vector3(0, (0.5 - k) * 2.2, 0)).normalized(), Vector3.UP).rotated(Vector3.UP, PI).scaled(Vector3.ONE * 1.15), 0.0, 1.0, 0.7)
+	tw.tween_callback(func() -> void:
+		if cis != null:
+			cis.call("ring", at, 1.0, 1.2)
+		b.queue_free())
+
+
+## Yakovos zıpkınla balık tutar: suya eğilir, zıpkını daldırır, doğrulur; oyuncu yaklaşınca ona döner
+func _yk_avla() -> void:
+	if GameState.autotest and not GameState.pace:
+		return
+	while phase == "row" and cis != null:
+		await get_tree().create_timer(2.4, false).timeout
+		if phase != "row" or _flat(boat.global_position - yboat.global_position) < 9.0:
+			break
+		yakovos.look_target = null
+		yakovos.set_activity("crouch")
+		await get_tree().create_timer(1.3, false).timeout
+		if cis == null:
+			return
+		Audio.sfx_at("splash", yboat, -8.0, 1.3)
+		cis.call("ring", yboat.to_global(Vector3(0.95, 0, -0.1)), 0.9, 1.2)
+		await get_tree().create_timer(1.6, false).timeout
+		yakovos.set_activity("")
+	if phase == "row":
+		yakovos.set_activity("")
+		yakovos.look_target = player
+
+
 func _meet_yakovos() -> void:
 	phase = "yakovos"
+	yakovos.set_activity("")
 	yakovos.look_target = player
 	var bk := 0.0
 	while not _soz_bos() and bk < 8.0:      # yoldaki söz yarım kalmasın
@@ -934,16 +1089,22 @@ func _meet_yakovos() -> void:
 	var kv: Vector3 = (ip["bucket"] as Node3D).global_position
 	var yanas := Vector3(kv.x - 0.86, 0, kv.z + 0.35)
 	phase = "follow"
-	# Düz yol yirmi metre, sözler kırk saniye: sütunların arasından dolaşır ("babamdan, dedemden kalma" suyunu gezdirir)
-	_yk_yol = [CisternLevel.bay(9, 8), CisternLevel.bay(11, 8), CisternLevel.bay(11, 11), yanas]
+	# Yolda yalnız iki söz; "ben kovayı çekerim" kovanın altında, oyuncu bakarken söylenir (çekiş sözden on iki sn sonraydı)
+	_yk_yol = [CisternLevel.bay(9, 8), CisternLevel.bay(9, 10), yanas]
 	if GameState.autotest and not GameState.pace:
 		_yk_yol = [CisternLevel.bay(9, 8), yanas]
 	meter.enabled = true
 	hud.set_objective(tr("UI_OBJ44_FOLLOW"), yboat, 2.2)
 	_route = _plan(boat.global_position, Vector3(kv.x, 0, kv.z - 3.4))
-	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_02"], ["SPK_TOLGA", "D44B_T_Y_02"], ["SPK_YAKOVOS", "D44B_Y_03"], ["SPK_TOLGA", "D44B_T_Y_03"]])
+	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_02"], ["SPK_TOLGA", "D44B_T_Y_02"]])
 	while not _yk_yol.is_empty():
 		await get_tree().process_frame
+	var bekle := 0.0
+	while hud.chain_busy() or (_flat(boat.global_position - yboat.global_position) > 7.0 and bekle < 18.0):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			bekle += get_process_delta_time()
+	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_03"], ["SPK_TOLGA", "D44B_T_Y_03"]])
 	await _kova_cek(ip)
 	while _flat(boat.global_position - yboat.global_position) > 4.3:
 		await get_tree().process_frame
@@ -954,6 +1115,8 @@ func _meet_yakovos() -> void:
 		await get_tree().process_frame
 	# Eudokia'nın kovası: Yakovos uzatır, oyuncu alır (E); sonra Tolga'nın kayığında durur
 	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_04_KID" if _kid_on else "D44B_Y_04"]])
+	_yk_don(player.global_position)      # yüzü Tolga'ya (kovayı yana bakarak veriyordu)
+	yakovos.look_target = player
 	await get_tree().create_timer(2.5, false).timeout
 	yakovos.hold_item(_kova, false, false)
 	phase = "kova"
@@ -1173,13 +1336,13 @@ func _kova_cek(ip: Dictionary) -> void:
 	var hizli := GameState.autotest and not GameState.pace
 	var tw := create_tween()
 	tw.tween_interval(0.05 if hizli else 0.5)
-	tw.tween_method(kaydir, y0, CisternLevel.WATER_Y - 0.2, 0.05 if hizli else 1.1).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(kaydir, y0, CisternLevel.WATER_Y - 0.2, 0.05 if hizli else 1.4).set_trans(Tween.TRANS_SINE)      # "Kova iner"
 	tw.tween_callback(func() -> void:
 		Audio.sfx("splash", -12.0, 1.1)
 		cis.call("ring", kv.global_position, 0.9, 1.4)
 		balik.visible = true)
-	tw.tween_interval(0.05 if hizli else 0.7)
-	tw.tween_method(kaydir, CisternLevel.WATER_Y - 0.2, y0 + 0.2, 0.05 if hizli else 1.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(0.05 if hizli else 1.3)      # "balık kovaya girer"
+	tw.tween_method(kaydir, CisternLevel.WATER_Y - 0.2, y0 + 0.2, 0.05 if hizli else 2.0).set_trans(Tween.TRANS_SINE)
 	var cirp := balik.create_tween().set_loops()
 	cirp.tween_property(balik, "rotation:z", 0.35, 0.09)
 	cirp.tween_property(balik, "rotation:z", -0.35, 0.12)
@@ -1197,6 +1360,12 @@ func _kova_cek(ip: Dictionary) -> void:
 	create_tween().tween_method(kaydir, y0 + 0.2, y0, 0.05 if hizli else 0.9).set_trans(Tween.TRANS_SINE)
 	await tb.finished
 	Stage.grip_release(yakovos)
+
+
+## Yakovos kayığında oturduğu yerde bir noktaya döner
+func _yk_don(p: Vector3) -> void:
+	var y := yboat.to_local(p) - yakovos.position
+	create_tween().tween_property(yakovos, "rotation:y", yakovos.rotation.y + angle_difference(yakovos.rotation.y, atan2(y.x, y.z)), 0.05 if GameState.autotest else 0.6).set_trans(Tween.TRANS_SINE)
 
 
 ## Kova Yakovos'un elinden Tolga'nın kayığına geçer: el uzanır, kova öndeki oturağa konur
@@ -1397,8 +1566,10 @@ func _mesale_dus(yan: Vector3) -> void:
 func _onden_git() -> void:
 	_yk_otur(true)
 	yakovos.look_target = player
-	while hud.chain_busy():
+	while hud.chain_busy() or _cokus_soz:
 		await get_tree().process_frame
+	if cis == null or phase != "quake" or rescued:
+		return
 	await hud.say_chain([["SPK_TOLGA", "D44B_T_LEAD"]])
 	if cis == null or phase != "quake":
 		return
@@ -1484,6 +1655,14 @@ func _cannon_shot() -> void:
 ## tonoz gözü çöker: hangi yoldan giderse gitsin oyuncu görür (eskiden yalnız köşenin sırasına girene çöküyordu, dümdüz
 ## kürek çeken hiç görmüyordu). Gözün kuzey ve güney kemeri tümüyle, batı kemeri kuzey ucunda GAP'lik bir geçit bırakarak
 ## suya iner (kırık kemer, devrilen bir sütun kasnağı, moloz). Yarıktan gün ışığı girer.
+## Söz bitmediyse beklenir ama köşeye COLLAPSE_SON kalınca söz sürse de çöker (söze bağlıyken iyi kürek çeken köşeye
+## varıyor, doruğu hiç görmüyordu). Uyarı satır arasında araya girer; çatırtı onunla başlar.
+const COLLAPSE_SON := 24.0      # köşeye bu kadar kala uyarı istenir
+const COLLAPSE_DIP := 18.5      # uyarı sırasını bulamadıysa burada kendiliğinden (göz köşeden 8, kayıktan 7 m uzakta olmalı)
+var _cokus_uyari := -1.0        # uyarı istendi: o andan beri geçen süre
+var _cokus_soz := false         # uyarı ve "Gün ışığı" söylenirken zincir bekler
+
+
 func _check_collapse() -> void:
 	var goal: Vector3 = cis.get("exit_well")
 	var gbx := int(floor((goal.x + CisternLevel.HALF_X) / CisternLevel.SX))
@@ -1494,10 +1673,10 @@ func _check_collapse() -> void:
 	var cbx := -1
 	var cbz := gbz
 	var kalan := _flat(p - goal)
-	var soz := _lamba_sozu or _qt >= COLLAPSE_LATEST      # Nihat'ın uyarısı sırada bayatlamasın
+	var soz := (_lamba_sozu and kalan <= _quake_d0 * COLLAPSE_PAY) or _qt >= COLLAPSE_LATEST or kalan <= COLLAPSE_SON
 	if soz and bz == gbz and bx - COLLAPSE_AHEAD >= gbx + 2:
 		cbx = bx - COLLAPSE_AHEAD
-	elif soz and bz != gbz and (kalan <= _quake_d0 * COLLAPSE_PAY or _qt >= COLLAPSE_LATEST):
+	elif soz and bz != gbz:
 		# Kayıkla köşe arasındaki göz: kayıktan 2-3, köşeden en az 2 göz ötede; kuyu bacası olan göz çökmez
 		var yon := p_flat(goal - p).normalized()
 		for uz: float in [13.0, 10.5, 15.5, 8.5]:
@@ -1513,8 +1692,25 @@ func _check_collapse() -> void:
 			break
 	if cbx < 0:
 		return
-	_collapsed = true
-	_collapse(cbx, cbz)
+	# Önce uyarı: sözü başlayınca (ya da yol tükenirken) tonoz çatırdar
+	if _cokus_uyari < 0.0:
+		_cokus_uyari = 0.0
+		_cokus_soz = true
+		hud.line_shown.connect(_uyari_basladi)
+		hud.bark("SPK_NIHAT", "D44B_N_COLLAPSE", 3.5, true)
+	_cokus_uyari += get_process_delta_time()
+	if _uyari_duyuldu or kalan <= COLLAPSE_DIP or _cokus_uyari > 9.0:
+		_collapsed = true
+		_collapse(cbx, cbz)
+
+
+var _uyari_duyuldu := false
+
+
+func _uyari_basladi(key: String) -> void:
+	if key.begins_with("D44B_N_COLLAPSE"):
+		_uyari_duyuldu = true
+		hud.line_shown.disconnect(_uyari_basladi)
 
 
 func _collapse(cbx: int, cbz: int) -> void:
@@ -1531,7 +1727,6 @@ func _collapse(cbx: int, cbz: int) -> void:
 	_flicker = FLICKER_SECS
 	for k in 6:
 		_dust(c + Vector3(randf_range(-hx, hx), 0, randf_range(-hz, hz)), 1.6, 40)
-	hud.bark("SPK_NIHAT", "D44B_N_COLLAPSE", 3.5)
 	await get_tree().create_timer(1.4, false).timeout
 	if cis == null:
 		return
@@ -1658,7 +1853,7 @@ func _sunburst(cbx: int, cbz: int) -> void:
 	tw.tween_property(_sun_light, "light_energy", SUN_REST, 3.0)
 	tw.parallel().tween_property(card_mat, "albedo_color:a", 0.5, 3.0)
 	tw.parallel().tween_method(_set_ambient, 2.2, 1.0, 3.0)
-	hud.bark("SPK_TOLGA", "D44B_T_SUN", 4.5)
+	_gunes_sozu()
 	# Nihat'ın yanıtı Tolga'nınki (7,9 sn) bitince: aynı anda istenince 6 sn'den çok bekleyip atılıyordu
 	get_tree().create_timer(8.0, false).timeout.connect(func():
 		if cis != null and phase == "quake":
@@ -1670,12 +1865,31 @@ func _sunburst(cbx: int, cbz: int) -> void:
 				_drop((_sun["pos"] as Vector3) + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2)), 4, true))
 
 
+## "Gün ışığı..." uyarının hemen ardından, ışık daha sönmeden (zincirin sonunu beklerse on beş saniye geç kalıyordu)
+func _gunes_sozu() -> void:
+	var u := 0.0
+	while hud.is_talking() and not hud.line_open and u < 6.0:      # Nihat'ın sözü kesilmesin
+		await get_tree().process_frame
+		if not get_tree().paused:
+			u += get_process_delta_time()
+	await get_tree().process_frame
+	hud.bark("SPK_TOLGA", "D44B_T_SUN", 4.5, true)
+	_cokus_soz = false
+
+
 ## Süre doldu: son büyük sarsıntı, fener de sönmüş; karanlıkta Yakovos'un sesi. İpini Tolga'nın kayığına bağlar,
 ## kendi kayığıyla sütunların arasından köşeye çeker (sayarak: "dokuz, on...").
 func _rescue(goal: Vector3) -> void:
 	player.frozen = true
 	await _tremor(1.0)
+	_roll = 0.14
+	if light_on and light_kind == "phone":
+		_tel_dus()
+		_tel_dipte = true
+		if not GameState.autotest or GameState.pace:
+			await get_tree().create_timer(0.45, false).timeout
 	_light_off()
+	_dark_left = 999.0          # telefon dipte: bulunana dek fener yanmaz, "ışık lazım" sözü araya girmez
 	cis.set("daylight", 0.25)
 	if GameState.autotest and not GameState.pace:
 		await hud.say("SPK_TOLGA", "D44B_T_LOST")
@@ -1685,6 +1899,7 @@ func _rescue(goal: Vector3) -> void:
 	await hud.fade_to(1.0, 0.8)
 	if is_instance_valid(_yedek_ip):
 		_yedek_ip.queue_free()
+	player.frozen = true
 	_boat_place(goal, _boat_yaw)
 	yboat.global_position = goal + Vector3(-2.4, 0, 0.3)
 	cis.set("daylight", 1.0)
@@ -1694,6 +1909,21 @@ func _rescue(goal: Vector3) -> void:
 
 
 var _yedek_ip: MeshInstance3D
+var _tel_dipte := false
+
+
+## Telefon kayığın dibinden alınır: ışık geri gelir (köşede kendiliğinden yanıyordu)
+func _tel_bul() -> void:
+	_tel_dipte = false
+	_dark_left = 0.0
+	if is_instance_valid(_tel):
+		player.reach_grab(boat.to_global(Vector3(0.1, 0.25, -0.42)))
+		if not GameState.autotest or GameState.pace:
+			await get_tree().create_timer(0.6, false).timeout
+		player.release_grab()
+	if not light_on:
+		_toggle_light()
+	hud.bark("SPK_TOLGA", "D44B_T_FOUND", 2.5)
 
 
 ## Yakovos öne geçer, ipini bağlar, "dokuz, on, on bir" diye sayarak karanlıkta çeker (eskiden söz bitince ekran kararıyordu)
@@ -1725,6 +1955,7 @@ func _yedekte(goal: Vector3) -> void:
 	Audio.sfx("wood_creak", -9.0, 1.1)
 	_yedek_ip = Stage.rope(cis, yboat.to_global(Vector3(0, 0.74, 1.72)), boat.to_global(IP_YERI), 0.1, 0.016, Color("9a835e"))
 	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_RESCUE"]])
+	player.frozen = false      # çekilirken çevresine bakabilir (kürek ve E zaten kapalı)
 	await get_tree().process_frame
 	while hud.chain_busy() and _flat(boat.global_position - goal) > 3.0:
 		await get_tree().process_frame
@@ -1737,10 +1968,9 @@ func _yedekte(goal: Vector3) -> void:
 		d.y = 0.0
 		var p := boat.global_position + d.normalized() * maxf(0.0, d.length() - 4.3) * minf(1.0, dt * 4.0)
 		p += cis.call("push_out", p, BOAT_R) as Vector3
+		var yaw_e := _boat_yaw
 		_boat_place(p, lerp_angle(_boat_yaw, atan2(-d.x, -d.z), minf(1.0, dt * 1.4)))
-		# Göz ona takılı
-		var g := yakovos.global_position + Vector3(0, 1.1, 0) - player.camera.global_position
-		player.rotation.y = lerp_angle(player.rotation.y, atan2(-g.x, -g.z), minf(1.0, dt * 3.0))
+		player.rotation.y += angle_difference(yaw_e, _boat_yaw)      # bakış kayıkla döner, gerisi oyuncunun
 		Stage.rope_to(_yedek_ip, Stage.sag_points(yboat.to_global(Vector3(0, 0.74, 1.72)), boat.to_global(IP_YERI), 0.1, 8))
 
 
@@ -1755,10 +1985,12 @@ func _medusa() -> void:
 	var heads: Array = cis.get("medusa")
 	var head: Node3D = heads[0]
 	var aim := head.get_node("Aim") as Node3D
-	if not light_on:
+	if _tel_dipte:
+		_tel_bul()
+	elif not light_on:
 		_toggle_light()
+	_dark_left = 0.0
 	_yk_follow = false
-	_yk_kalk()
 	for o: Node3D in _oars:
 		o.visible = false
 	var h2: Node3D = heads[1]
@@ -1772,25 +2004,41 @@ func _medusa() -> void:
 		player.rotation.y += y - _boat_yaw
 		_boat_yaw = y
 		boat.global_position = boat.global_position.lerp(stop, k), 0.0, 1.0, d)
-	var side_at := stop + Vector3(2.2, 0, 1.4)
-	tw.tween_property(yboat, "global_position", Vector3(side_at.x, yboat.global_position.y, side_at.z), d)
+	_yk_koseye(mid)
 	await tw.finished
 	# Yakovos'un kandili suya eğilir: ışık iki yüzün ARASINDA ve hemen önünde, yüzlere yandan (sıyırarak) vurur:
 	# kaş, göz çukuru, burun ve dudak gölge verir (önden düz ışıkta yüz "yumurta" gibi okunuyordu: denetim 2, K4)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color("ffbe78")
-	glow.light_energy = 3.0
+	glow.light_energy = 0.0
 	glow.omni_range = 5.5
 	glow.omni_attenuation = 1.3
 	glow.shadow_enabled = false
 	glow.name = "MedusaLamp"
 	cis.add_child(glow)
 	glow.global_position = Vector3(mid.x, CisternLevel.WATER_Y + 0.12, mid.z + 1.05)
-	cis.call("clear_water", mid + Vector3(0, 0, 0.4), 4.4)
 	var look_mid := Vector3(mid.x, CisternLevel.MEDUSA_Y - 0.1, mid.z + 0.4)
 	var fov0 := player.camera.fov
-	await _turn_to(look_mid, 1.4)
-	await hud.say("SPK_YAKOVOS", "D44B_Y_STONE")
+	await _turn_to(Vector3(mid.x, CisternLevel.WATER_Y + 0.5, mid.z + 0.6), 1.2)
+	# "İşte köşe, kuyum şurada": iki sütunun arasına, karşına gelir; "Dur, kandili suya eğeyim" derken çömelip kandili
+	# suya uzatır, çamur dağılır, yüzler açılır; "Bu ne?" ona denk gelir (kandil sahipsizdi, yüzler baştan görünüyordu)
+	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_STONE"]])
+	var yb := 0.0
+	while not _yk_kosede and yb < 9.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			yb += get_process_delta_time()
+	_yk_kandil_eg(Vector3(mid.x + 0.12, CisternLevel.WATER_Y + 0.42, mid.z + 1.3))
+	var hizli := GameState.autotest and not GameState.pace
+	create_tween().tween_property(glow, "light_energy", 3.0, 0.05 if hizli else 1.2).set_delay(0.0 if hizli else 0.5)
+	if not hizli:
+		await get_tree().create_timer(1.0, false).timeout
+	cis.call("clear_water", mid + Vector3(0, 0, 0.4), 4.4)
+	cis.call("silt_clear", 0.05 if hizli else 2.2)
+	Audio.sfx("splash", -20.0, 0.6)
+	await _turn_to(look_mid, 1.6)
+	while hud.chain_busy():
+		await get_tree().process_frame
 	hud.set_objective(GameState.tr_pad("UI_OBJ44_MEDUSA_B"), aim.global_position)
 	player.frozen = false
 	# Tespit: telefonun kamerası yakınlaştırır (yüz kadrajın beşte biri kadar: göz, burun, ağız seçilir)
@@ -1824,12 +2072,55 @@ func _medusa() -> void:
 	await _turn_to(look_mid, 0.8)
 	await hud.say("SPK_TOLGA", "D44B_T_MEDUSA_2")
 	player.camera.fov = fov0
+	Stage.grip_release(yakovos)
+	yakovos.set_activity("")
+	yakovos.look_target = player
 	# Yakovos'un ve Nihat'ın sözleri sürerken merdiven iner, oyuncu bakar ya da tırmanır
 	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_MEDUSA"], ["SPK_NIHAT", "D44B_N_MEDUSA"]])
 	_isik = glow
 
 
 var _isik: OmniLight3D
+var _yk_kosede := false
+var _kuyu_cekme: MeshInstance3D      # merdiveni tutan ip: Yakovos'un kuyusundan önüne sarkar
+
+
+## Yakovos sağdaki sütunun ardından dolaşıp iki taşın arasına, oyuncunun karşısına yanaşır (burnu ona dönük)
+func _yk_koseye(mid: Vector3) -> void:
+	_yk_kosede = false
+	var son := Vector3(mid.x, 0, mid.z - 0.35)
+	var goal: Vector3 = cis.get("exit_well")
+	_kuyu_cekme = Stage.rope(cis, Vector3(mid.x + 0.3, CisternLevel.IMPOST_Y + CisternLevel.VAULT_H + 0.6, goal.z - 0.6), Vector3(mid.x + 0.3, CisternLevel.WATER_Y + 1.25, goal.z - 0.6), 0.0, 0.014, Color("8a7450"), 6)
+	if GameState.autotest and not GameState.pace:
+		yboat.global_position = Vector3(son.x, yboat.global_position.y, son.z)
+	else:
+		var u := 0.0
+		for h: Vector3 in [Vector3(mid.x + 4.75, 0, mid.z + 2.3), Vector3(mid.x + 4.75, 0, mid.z - 2.5), Vector3(mid.x + 0.3, 0, mid.z - 2.7), son]:
+			while cis != null and u < 8.5 and not _yk_git(h, 3.6, get_process_delta_time()):
+				await get_tree().process_frame
+				if not get_tree().paused:
+					u += get_process_delta_time()
+		if cis == null:
+			return
+		var y0 := yboat.global_position
+		var a0 := yboat.rotation.y
+		var tw := create_tween()
+		tw.tween_method(func(k: float) -> void:
+			yboat.global_position = Vector3(lerpf(y0.x, son.x, k), yboat.global_position.y, lerpf(y0.z, son.z, k))
+			yboat.rotation.y = lerp_angle(a0, PI, k), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
+		await tw.finished
+	yboat.rotation.y = PI
+	_yk_kalk()
+	yakovos.position = Vector3(0, 0.2, -1.05)
+	yakovos.rotation = Vector3(0, PI, 0)
+	_yk_kosede = true
+
+
+## Pruvada çömelir, kandili suya uzatır
+func _yk_kandil_eg(p: Vector3) -> void:
+	yakovos.look_target = null
+	yakovos.set_activity("crouch")
+	Stage.grip_hold(yakovos, null, [p], -1.0, 0.3)
 
 
 ## Gecikmeli bakış (replik sürerken ikinci başa döner); arada başka bir bakış başladıysa (seq değişti) yapılmaz
@@ -1868,13 +2159,25 @@ func _turn_to(point: Vector3, secs: float) -> void:
 func _climb() -> void:
 	phase = "exit"
 	var goal: Vector3 = cis.get("exit_well")
+	cis.call("cellar_on", true, false)
+	var cabuk := GameState.autotest and not GameState.pace
+	player.frozen = false
+	# Yakovos kuyudan sarkan ipi çeker, merdiven açılır (yukarıda kimse yokken kendiliğinden iniyordu)
+	if is_instance_valid(_kuyu_cekme) and not cabuk:
+		var ucu := _kuyu_cekme.position
+		Stage.grip_hold(yakovos, null, [Vector3(goal.x + 0.3, CisternLevel.WATER_Y + 1.45, goal.z - 0.68)], 1.7, 0.22)
+		await get_tree().create_timer(0.7, false).timeout
+		create_tween().tween_property(_kuyu_cekme, "position", ucu - Vector3(0, 0.3, 0), 0.25)
+		Audio.sfx("wood_creak", -10.0, 1.1)
+	cis.call("ladder_down", 0.0 if cabuk else 1.2)
+	if not cabuk:
+		await get_tree().create_timer(1.2, false).timeout
 	var rungs := Props.interactable(cis, "rungs", Vector3(1.4, 2.4, 1.4), goal + Vector3(0, 1.2, 0))
 	rungs.name = "Rungs"
-	cis.call("cellar_on", true, false)
-	cis.call("ladder_down", 0.0 if GameState.autotest and not GameState.pace else 1.2)          # Yakovos ip merdiveni salar
 	if _sun_light:
 		_sun_light.visible = false          # ışık bütçesi: kilerin ışığı yanar, yarığın ışığı söner (uzakta kaldı)
-	hud.set_objective(tr("UI_OBJ44_CLIMB"), goal + Vector3(0, 2.0, 0))
+	hud.set_objective(tr("UI_OBJ44_MERDIVEN"), goal + Vector3(0, 2.0, 0))
+	player.odak_yenile()
 	player.frozen = false
 	if GameState.autotest:
 		_on_interact("rungs")
@@ -1894,6 +2197,8 @@ func _climb() -> void:
 	player.global_position = Vector3(goal.x, CisternLevel.WATER_Y + 0.25, goal.z + 0.12)
 	player.rotation.y = 0.0            # merdiven kuzey yüzde: ona dönük
 	player.camera.rotation.x = deg_to_rad(52.0)
+	if is_instance_valid(_tel):
+		_tel.visible = false
 	# Fener cebe: bacanın taşına 0,5 m'den vuran spot ekranda dev bir "yumurta" ışık lekesi yapıyordu (denetim 2, D3).
 	# Bacayı yukarıdaki kilerin ışığı ve tavandaki ağızdan inen ışık kartı aydınlatır; basamaklar paslı demir, açık renk.
 	_light_off()
@@ -2576,7 +2881,10 @@ func _toggle_light() -> void:
 				hud.bark("SPK_TOLGA", "D44B_T_BATTERY_0", 3.0)
 				return
 			light_on = true
-			player.hold_now("phone")          # fener elde: telefon görünür
+			if player.pinned:
+				_tel_koy()                    # iki eli kürekte: telefon öndeki oturakta durur, ışığı oradan gelir
+			else:
+				player.hold_now("phone")          # fener elde: telefon görünür
 			_spot.visible = true
 			_spot.light_energy = 6.0
 			_spot.spot_range = 45.0
@@ -2605,6 +2913,51 @@ func _toggle_light() -> void:
 			_spot.light_color = Color("a8c8ff")
 			_fill.visible = true
 			_fill.light_energy = 0.12
+
+
+const TEL_YERI := Vector3(-0.16, 0.405, -0.88)      # öndeki oturağın solunda, sırtı pruvaya
+var _tel: Node3D
+
+
+## Telefon öndeki oturakta, sarılı bir beze yaslı: arkasındaki ışık pruvaya bakar, ekranı oyuncuya
+func _tel_koy() -> void:
+	if boat == null or not is_instance_valid(boat):
+		return
+	if not is_instance_valid(_tel):
+		_tel = Node3D.new()
+		_tel.name = "KayikTelefonu"
+		boat.add_child(_tel)
+		var ic := Items.build("phone")
+		_tel.add_child(ic)
+		var kutu := AABB()
+		var ilk := true
+		for mi: Node in ic.find_children("*", "MeshInstance3D", true, false):
+			var g := (mi as MeshInstance3D)
+			var kb := ic.global_transform.affine_inverse() * g.global_transform * g.get_aabb()
+			kutu = kb if ilk else kutu.merge(kb)
+			ilk = false
+		var boy := maxf(0.01, kutu.get_longest_axis_size())
+		ic.scale = Vector3.ONE * (0.16 / boy)
+		ic.position = -kutu.get_center() * (0.16 / boy)
+	if _tel.has_meta("tw"):
+		var et: Variant = _tel.get_meta("tw")
+		if et is Tween and (et as Tween).is_valid():
+			(et as Tween).kill()
+	_tel.visible = true
+	_tel.position = TEL_YERI + Vector3(0, 0.08, 0)
+	_tel.rotation = Vector3(deg_to_rad(74.0), 0, 0)
+
+
+## Kayık sarsılır, telefon oturaktan kayıp dibe düşer: ışığın neden gittiği görünür
+func _tel_dus() -> void:
+	if not is_instance_valid(_tel) or not _tel.visible:
+		return
+	Audio.sfx("land_thud", -12.0, 1.9)
+	var hizli := GameState.autotest and not GameState.pace
+	var tw := _tel.create_tween().set_parallel()
+	_tel.set_meta("tw", tw)
+	tw.tween_property(_tel, "position", Vector3(0.1, 0.19, -0.42), 0.05 if hizli else 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(_tel, "rotation", Vector3(PI, 0.7, 0.1), 0.05 if hizli else 0.5)
 
 
 func _light_off() -> void:
@@ -3057,6 +3410,8 @@ func _hit() -> void:
 	if _dark_left > 0.0:
 		return
 	var was_on := light_on
+	if was_on and light_kind == "phone":
+		_tel_dus()
 	_light_off()
 	_dark_left = HIT_DARK_SECS
 	hud.bark("SPK_TOLGA", "D44B_T_DROP", 2.5)

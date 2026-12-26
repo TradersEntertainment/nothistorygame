@@ -10580,3 +10580,18 @@ UI_CH14_EK_T3,Dipnot: Şüpheli yanlış yılda. Doğru düğünde.,Footnote: Su
 UI_CH14_EK_31O1,"Tanık, yıkımdan sonra da çalıştı.",The witness kept working after the ruin.
 UI_YOL_10O,Ateş başında bekle: otağ kapısında sıra öğleden sonra başlıyor,Wait by the fire: the queue at the imperial tent starts this afternoon
 UI_YOL_10ON,Otağ kapısına git: huzura çıkmak için sıra başladı,Go to the gate of the imperial tent: the queue for an audience has begun
+UI_OBJ1_STUCK,Makine takıldı: panele bir tekme lazım,The machine is stuck: the panel needs a kick
+UI_34O_DENGE,Buz: dengeni koru (A/D),Ice: keep your balance (A/D)
+UI_34O_PARCA,Çatlaktan bir parça koptu,A piece broke off along the crack
+UI_34O_SON_CATLAK,Çatlak gülle ölçüden geçti: makarada bir parçası koptu.,The cracked ball passed your check: a piece broke off on the hoist.
+UI_34O_SON_BUYUK,Büyük gülle ölçüden geçti: namluda sıkıştı.,The oversized ball passed your check: it jammed in the barrel.
+UI_34O_SON_HALK,İpin önünde kalan %d kişiyi muhafızlar çekti.,Guards pulled back the %d people left in front of the rope.
+UI_OBJ10H_CEVAP,İmparator'a kendin cevap ver,Answer the Emperor yourself
+UI_OBJ10H_DEVRIYE,Devriyenin ışığına girme,Stay out of the patrol's light
+UI_OBJ10H_DISARI,Aralanan kapıdan dışarı yürü,Walk out through the opened gate
+UI_OBJ10H_DONUS,Heyetle birlikte saraydan ayrıl,Leave the palace with the delegation
+UI_CH10H_YAKALANDI,Devriye seni sokağın başına götürdü.,The patrol marched you back up the street.
+UI_OBJ44_BOSIP,İpi yukarı çek: ucunda kova var mı?,Pull the rope up: is the bucket still on it?
+UI_OBJ44_MERDIVEN,İp merdivenden kuyuya tırman,Climb the rope ladder up the well
+UI_OBJ38O_SANCAK,"Batıya, kulelerin üstüne bak: şehirde ne oluyor?","Look west, above the towers: what is happening in the city?"
+UI_OBJ38O_PETRION,İhtiyarların Rumcasını reise çevir: bilen tek sensin,Translate the elders' Greek for the captain: only you know it

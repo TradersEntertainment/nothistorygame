@@ -997,7 +997,7 @@ void fragment() {
 	sm2.radial_segments = 5
 	stub.mesh = sm2
 	stub.material_override = rope_mat
-	stub.position = Vector3(fc.x + 0.15, crown + 2.6, fc.z)
+	stub.position = Vector3(fc.x - 0.04, crown + 2.6, fc.z - 0.3)      # inenin gözünün önünde: alt parçası bölümde eklenir, kopunca düşer
 	stub.name = "BrokenRope"
 	add_child(stub)
 
@@ -2353,6 +2353,7 @@ func _build_medusa() -> void:
 		mi.position = Vector3(c.x, 0, c.z)
 		mi.material_override = _marble_single(Color("c8c4b8"))
 		add_child(mi)
+		_silt_yap(head)
 	# Köşenin dibi: su berraklaşınca görünen çamurlu taban (yalnız orada; yansımanın yerine)
 	var c0 := (column(MEDUSA[0][0], MEDUSA[0][1]) + column(MEDUSA[1][0], MEDUSA[1][1])) * 0.5
 	# Kenarı saydamlaşan çamur (dairesel sert kenar "kuru çukur" gibi okunuyordu: denetim 2, D6); ortada kaba dalgalı
@@ -2669,6 +2670,84 @@ func ring(at: Vector3, size := 0.6, secs := 1.4) -> void:
 
 
 ## Suyu bir noktanın çevresinde berraklaştırır (r = 0: kapalı)
+var _silt: Array[MeshInstance3D] = []
+static var _silt_sh: Shader
+
+
+## Taş yüzü örten çamur yığını: kandil suya eğilince dağılır (yüzler sarsıntı sürerken uzaktan seçiliyordu; "dipte
+## çamurdan başka şey görmedim" sözünün karşılığı da yoktu)
+func _silt_yap(head: Node3D) -> void:
+	if _silt_sh == null:
+		_silt_sh = Shader.new()
+		_silt_sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform float erime = 0.0;
+varying vec3 yp;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float n3(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void vertex() {
+	yp = VERTEX;
+	VERTEX.y -= erime * 0.35 * (VERTEX.y + 1.3);
+	VERTEX.xz *= 1.0 + erime * 0.18;
+}
+void fragment() {
+	float n = n3(yp * 6.0) * 0.6 + n3(yp * 17.0) * 0.4;
+	if (n < erime * 1.05) { discard; }
+	ALBEDO = mix(vec3(0.12, 0.11, 0.075), vec3(0.23, 0.205, 0.14), n);
+	ROUGHNESS = 0.97;
+	SPECULAR = 0.1;
+}
+"""
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var gurultu := FastNoiseLite.new()
+	gurultu.seed = 44
+	gurultu.frequency = 0.9
+	var na := 36
+	var nb := 18
+	for j in nb + 1:
+		for i in na + 1:
+			var a := TAU * i / na
+			var b := PI * j / nb
+			var d := Vector3(sin(b) * cos(a), cos(b), sin(b) * sin(a))
+			var g := pow(pow(absf(d.x), 4.0) + pow(absf(d.y), 4.0) + pow(absf(d.z), 4.0), 0.25)
+			var q := Vector3(d.x / g * (MEDUSA_HALF.x + 0.14), d.y / g * (MEDUSA_HALF.y + 0.005), d.z / g * (MEDUSA_HALF.z + 0.32))
+			var alt := clampf(-q.y / MEDUSA_HALF.y, 0.0, 1.0)
+			q.x *= 1.0 + 0.4 * alt
+			q.z *= 1.0 + 0.4 * alt
+			q += Vector3(d.x, 0.0, d.z) * gurultu.get_noise_3dv(q * 1.6) * 0.09
+			q.y -= absf(gurultu.get_noise_2d(q.x * 2.0 + 9.0, q.z * 2.0)) * 0.05
+			st.add_vertex(q)
+	for j in nb:
+		for i in na:
+			var k := j * (na + 1) + i
+			for v: int in [k, k + na + 1, k + 1, k + 1, k + na + 1, k + na + 2]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Camur"
+	mi.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = _silt_sh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.transform = head.transform
+	_silt.append(mi)
+
+
+func silt_clear(secs: float) -> void:
+	for mi in _silt:
+		if not is_instance_valid(mi) or not mi.visible:
+			continue
+		var tw := mi.create_tween()
+		tw.tween_property(mi.material_override, "shader_parameter/erime", 1.0, maxf(secs, 0.05)).from(0.0).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(mi.hide)
+
+
 func clear_water(at: Vector3, r: float) -> void:
 	var m := water.material_override as ShaderMaterial
 	m.set_shader_parameter("clear_pos", at)
