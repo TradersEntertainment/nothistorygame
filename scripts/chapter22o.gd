@@ -1035,8 +1035,7 @@ func _take(kind: String) -> void:
 			if _crew_at < 0:
 				_crew[k].set_activity("")
 	else:
-		Props.cyl(_carry, 0.18, 0.3, Vector3(0, 0, 0), Color("6a4a2c"), Vector3.ZERO, 8, 0.2)
-		Props.cyl(_carry, 0.17, 0.02, Vector3(0, 0.14, 0), Color("3a5a78"), Vector3.ZERO, 8)
+		_carry.position = Vector3(-0.3, -0.3, -0.8)
 	Props.strip_outlines(_carry)
 	# G28: yeni modeller açıkken taşınan sepet ve kova Tripo modeli (aynı yerde, aynı boyda)
 	if kind == "basket":
@@ -1047,10 +1046,8 @@ func _take(kind: String) -> void:
 		EsyaModel.k38(_carry, "esya_durulmus_deri", {"e": [Vector3(0, -0.174, 0.985), Vector3(0, 0.985, 0.174)], "k": Vector3(1, 0, 0),
 			"y": "merkez", "kutu": AABB(Vector3(-0.475, -0.15, -0.15), Vector3(0.95, 0.3, 0.3))})
 	else:
-		EsyaModel.degistir(_carry, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})
+		EsyaModel.kova_as(player, _carry, "kova", Vector3.ZERO)      # sol yumruk kulpta, kova elin altında asılı (29'daki gibi; kol kovanın ağzından suya yatıyordu)
 	player.speed_mult = _carry_mult
-	if kind == "bucket":
-		player.free_hold = _carry.position + Vector3(-0.14, 0.14, 0.06)    # sol el yükü tutar
 	Carry.attach(player, _carry, {"weight": 0.75, "balance": kind == "bucket"})
 	# Toprak dolu sepet ve dürülmüş deri iki elle taşınır (sağ el boş, havada duruyordu)
 	if kind == "basket":
@@ -1370,7 +1367,7 @@ func _sortie_duel() -> void:
 		specs.append({"pos": p + to * (3.8 + (k / 2) * 1.6) + side * (-1.0 + (k % 2) * 2.0), "blade": "spathion", "shield": k == 1,
 			"name": "SPK_DEFENDER", "look": {"coat": [Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a")][k], "pants": Color("3a2a22"),
 			"hat": "helm", "mustache": true, "beard": k == 1}})
-	hud.bark("SPK_HASAN", "D22O_H_DUEL", 4.4)      # haykırış: rakipler koşarken
+	hud.bark("SPK_HASAN", "D22O_H_DUEL", 4.4, true)      # haykırış: rakipler koşarken, Hasan'ın sözüyle Tolga'nınkinin arasında
 	player.frozen = false
 	_hasan_bagirir()
 	var opts := {}
@@ -1387,8 +1384,8 @@ func _sortie_duel() -> void:
 	_duel_won = r["won"]
 	_iticiler_kac()      # "Geri döndüler": dolgunun ucunda bekleyen fıçıcılar gediğe kaçar
 	player.sheathe_blade()
-	# Yangın sayacı işlerken söylenir (_kurtarma): iki söz, 7 sn, kilitli dinleniyordu
-	hud.say_chain([["SPK_TOLGA", "D22O_T_DUEL" if _duel_won else "D22O_T_LOST"], ["SPK_TOLGA", "D22O_T_FIRE"]])
+	# Yangın sayacı işlerken söylenir (_kurtarma). Tek satır: uzarsa hızlı oyuncuda "Biri indi!" sözü düşüyordu
+	hud.say_chain([["SPK_TOLGA", "D22O_T_DUEL" if _duel_won else "D22O_T_LOST"]])
 	if GameState.autotest:
 		await hud.soz_bitsin()
 
@@ -1462,12 +1459,12 @@ func _fire_night() -> void:
 		await get_tree().create_timer(0.4, false).timeout
 	# Haber patlamalardan hemen sonra gelir (kule tutuştu, üç usta üstte); sonra kulenin dibinde çıkış düellosu (StoryDuel)
 	if GameState.autotest or sur.eski_mi:
-		await hud.say_chain([["SPK_HASAN", "D22O_H_FIRE"]])      # kule yanarken oyuncu kilitli dinlemez
+		await hud.say_chain([["SPK_HASAN", "D22O_H_FIRE"], ["SPK_TOLGA", "D22O_T_FIRE"]])      # kule yanarken oyuncu kilitli dinlemez
 	else:      # Hasan yukarıdaki ustaları gösterir; çıkış bölüğü bu sırada gedikten koşmaya başlar
 		Stage.face(hasan, TOWER)
 		hasan.emote("point")
 		Stage.oyuncu_don(player, TOWER + Vector3(1.0, 6.4, 0), 0.9, 4.0)
-		hud.say_chain([["SPK_HASAN", "D22O_H_FIRE"]])
+		hud.say_chain([["SPK_HASAN", "D22O_H_FIRE"], ["SPK_TOLGA", "D22O_T_FIRE"]])
 		await get_tree().create_timer(3.0, false).timeout
 	await _sortie_duel()
 	await _kurtarma()
@@ -1595,6 +1592,8 @@ func _kurtarma() -> void:
 		if int(_fire_t * 2.0) % 9 == 0 and fmod(_fire_t, 0.5) < dt:
 			_burn(1)
 	hud.set_chase("", 0.0)
+	hud.set_prompt("")      # süre bitti: merdiven artık tutulmaz (_kurtarilir)
+	_hold = 0.0
 	_merdiven_tut(false)
 	while _inen > 0:      # son usta yere basmadan karartma gelmez
 		await get_tree().process_frame
@@ -1854,7 +1853,7 @@ func _usta_iner(p: Person, k: int) -> void:
 
 ## Hızlı çalışan oyuncuda söz işin gerisinde kalmasın: sırası gelene dek bir usta daha indiyse düşer
 func _kurtar_soz(n: int) -> void:
-	while is_inside_tree() and (hud.line_open or hud.chain_busy()) and saved == n and phase == "rescue":
+	while is_inside_tree() and (hud.line_open or hud.chain_busy() or (hud._bark_busy and hud._voice.playing)) and saved == n and phase == "rescue":
 		await get_tree().process_frame
 	if saved == n and phase == "rescue":
 		hud.bark("SPK_TOLGA", "D22O_T_RESCUE_%d" % n, 2.0)
@@ -1899,8 +1898,8 @@ func _process(delta: float) -> void:
 			if _hide_set:
 				_update_ropes()
 	# E basılı iş (yangın): üst kattaki adamı indirmek
-	_merdiven_tut(phase == "rescue" and player.focus_id == "ladder" and e_down and not GameState.autotest)
-	if phase == "rescue" and player.focus_id == "ladder" and e_down:
+	_merdiven_tut(_kurtarilir() and player.focus_id == "ladder" and e_down and not GameState.autotest)
+	if _kurtarilir() and player.focus_id == "ladder" and e_down:
 		_hold += delta
 		hud.set_chase(tr("UI_CH22O_HELP"), _hold / RESCUE_TIME, false, false)
 		if _hold >= RESCUE_TIME:      # çubuk kapatılmaz: yangın sayacı aynı kutuda sürer (kapanıp açılınca gerilim müziği baştan başlıyordu)
@@ -1908,6 +1907,11 @@ func _process(delta: float) -> void:
 			_rescue_done()
 	elif _hold > 0.0:
 		_hold = 0.0
+
+
+## Son usta inerken bölüm beklediği için süre dolduktan sonra da usta indirilebiliyordu
+func _kurtarilir() -> bool:
+	return phase == "rescue" and _fire_t > 0.0 and saved < _rescue_cap
 
 
 var _hendekte := false
@@ -1951,7 +1955,7 @@ func _on_focus(id: String) -> void:
 			elif _hide_set:
 				k = "UI_PROMPT22O_HIDE" if hides == 0 else "UI_PROMPT22O_HAUL"
 		"ladder":
-			if phase == "rescue":
+			if _kurtarilir():
 				k = "UI_PROMPT22O_HELP"
 			elif phase == "tirman":
 				k = "UI_PROMPT22O_CLIMB"
@@ -1982,6 +1986,9 @@ var _bos_n := 0
 ## Kule işinde boş duran oyuncu: önce Hasan el edip bağırır, sonra ırgatlar sepeti onsuz döker; iş deriye kaldıysa surdakiler
 ## açıkta dikilene yaylım atar. Elindeki, dökülen, çakılan değişince baştan sayılır.
 func _bos_bak(delta: float) -> void:
+	if hud.chain_busy() or hud.line_open:      # Hasan işi anlatırken dinleyen boş durmuyor
+		_bos_t = 0.0
+		return
 	var iz := [carrying, baskets, hides, wet, snappedf(_hide_p, 0.1)]
 	if iz != _bos_iz:
 		_bos_iz = iz
