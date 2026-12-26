@@ -221,9 +221,7 @@ func _build() -> void:
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, MUYLU_Z - 1.36)
 	pv.add_child(mz)
-	EsyaModel.top_kucuk(gun, pv)      # G28: yeni modeller açıkken namlu modelle (nişan, ateş noktası aynı)
-	if EsyaModel.acik():
-		TopYatagi.kur(gun, pv, {"muylu_z": MUYLU_Z, "eskiyi_kaldir": true})      # tekerlekli kundak sonraki yüzyılın ve ters duruyordu
+	EsyaModel.top_kucuk(gun, pv)      # namlu modelle, altında ağaç yatak (level/top_yatagi.gd); nişan ve ateş noktası aynı
 	for k in 3:
 		var gl := Node3D.new()
 		gl.position = Vector3([1.8, 1.965, 1.88][k], WALK_Y + GULLE_R + 0.01, WALL_Z + [0.42, 0.42, 0.565][k])
@@ -548,7 +546,6 @@ func _top_koy(k: float, yon: float) -> void:
 
 # ---------------------------------------------------------------- top yatağı ve barut kesesi
 
-const TopYatagi := preload("res://scripts/level/top_yatagi.gd")
 const BarutKesesi := preload("res://scripts/level/barut_kesesi.gd")
 const FitilCubugu := preload("res://scripts/level/fitil_cubugu.gd")
 const MUYLU_Z := 0.475      # muylunun (taşıma mili) namlu modelindeki yeri

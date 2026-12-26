@@ -1,12 +1,14 @@
 extends RefCounted
 ## Fitil çubuğu: topu ateşleyenin ince değneği; çatal ucuna yavaş yanan fitil sarılı, fitilin ucu için için kor, üstünde ince duman.
 ## Kur: FitilCubugu.ver(kisi, {"aim": falya, "aim_world": true}) → kişinin eline (eldeki aletler bırakılır; oyundaki tek satır)
-##      FitilCubugu.yap(host, 1.18) → yalnız çubuk (+Z ucu fitil; duvara dayalı, yere saplı, elde)
-## Ayar: aim, aim_world, hand, phase (Items.attach_tool gibi) · boy (m) · yanik (false: sönük) · duman (false: dumansız)
+##      FitilCubugu.kur(host, yer) → sivri dibi yere saplı durur, topun yanında bekler
+##      FitilCubugu.yap(host, 1.18) → yalnız çubuk (+Z ucu fitil; duvara dayamak, elde tutmak için)
+## Ayar: aim, aim_world, hand, phase (Items.attach_tool gibi) · boy (m) · yanik (false: sönük) · duman (false: dumansız) · yon (rad; kur)
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const R := 0.0125                      # değneğin yarıçapı
 const DIP := -0.14                     # elin arkasında kalan pay
+const EGIK := 0.09                     # yere saplı dururken eğimi (rad)
 const AGAC := Color("8a6a46")
 const FITIL := Color("a58e63")
 const FITIL_R := 0.0065
@@ -26,6 +28,12 @@ static func ver(kisi: Node3D, ayar := {}) -> Node3D:
 	var n := yap(t, float(ayar.get("boy", t.get_meta("len", 1.18))), ayar)
 	t.set_meta("gderi_silah", [n, []])      # Kavrama üstüne ikinci bir model takmaz
 	return t
+
+
+static func kur(host: Node3D, yer: Vector3, ayar := {}) -> Node3D:
+	var n := yap(host, float(ayar.get("boy", 1.18)), ayar)
+	n.transform = Transform3D(Basis(Vector3.UP, float(ayar.get("yon", 0.0))) * Basis(Vector3.RIGHT, -PI * 0.5 + EGIK), yer + Vector3(0, -DIP - 0.05, 0))
+	return n
 
 
 static func yap(host: Node3D, boy := 1.18, ayar := {}) -> Node3D:
