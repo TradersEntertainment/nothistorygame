@@ -13,7 +13,10 @@ extends Node3D
 ##   --autotest[=shame|save|save1|honest|open|next]   (varsayılan: 10H.1, itiraf yok)
 
 const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
-const BREACH := Vector3(32.4, 0.0, -26.0)
+const BREACH := Vector3(32.4, 0.0, -21.6)      # kapısız, düz sur yüzü (−26'da barikat sağlam kemerli kapının önüne çakılıyordu)
+const YOL_1 := Vector3(22.6, 0.0, -1.6)        # heyetin kapıdan caddeye yolu
+const YOL_2 := Vector3(21.0, 0.0, -12.6)
+const SALON_ON := 13.3                          # HALL'dan bu kadar doğuda kapının dışı
 const HALL := Vector3(-27.0, 0.0, -14.0)      # ByzCity.EMPEROR_POS
 const SPEAKERS := {"emperor": "SPK_EMPEROR", "lutfi": "SPK_LUTFI", "theodoros": "SPK_THEODOROS", "envoy": "SPK_ENVOY",
 	"niko": "SPK_NIKO", "giustiniani": "SPK_GIUST"}
@@ -31,6 +34,7 @@ var lutfi: Person
 var envoy: Person
 var theodoros: Person
 var _stockade: Node3D
+var _kat: Array[Node3D] = []      # barikatın aşamaları: her tokmakta bir kat çakılır
 
 
 func _ready() -> void:
@@ -126,6 +130,7 @@ func _build() -> void:
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
 	add_child(theodoros)
+	theodoros.visible = false      # sarayda bekler (bölüm açılırken surun önündeki çayırda tek başına dikiliyordu)
 	# Gedik: Urban'ın toplarının surda açtığı yarık. Savunucular her gece tahta, fıçı ve toprakla kapatır.
 	var k := BREACH
 	if not city.sur_yeni:
@@ -142,6 +147,7 @@ func _build() -> void:
 		# TAŞIMA-12: surun dibinde top yarasından düşmüş moloz: koyu, düzensiz, köşeli taş + tuğla kırığı + toz (yuvarlak soluk
 		# "kaya" topları yerine; tek ağ, çarpışmasız: oynanış, barikat ve etkileşim aynı)
 		_moloz_yeni(k)
+		_yarik(k)
 	# Yarım kalmış barikat: birkaç dikme ve fıçı
 	if Mutfak.acik():
 		_barikat(k)
@@ -185,12 +191,17 @@ func _barikat(k: Vector3) -> void:
 	_stockade = Node3D.new()
 	add_child(_stockade)
 	_stockade.visible = false
+	for i in 4:
+		var kn := Node3D.new()
+		_stockade.add_child(kn)
+		_kat.append(kn)
 	var kl: Array = []
 	for i in 8:
 		kl.append([Vector3(2.78 + 0.16 * ((i * 3) % 4), 0.29, 0.055), k + Vector3(-0.7 - 0.012 * (i % 2), 0.24 + i * 0.325, 0.05 * ((i * 5) % 3 - 1)), Color("94704a").darkened(0.07 * ((i * 2) % 4)), Vector3(0, 90, [1.2, -2.0, 0.6, 2.4, -1.0, -2.8, 1.6, -0.6][i])])
-	Mutfak.kalaslar(_stockade, kl)
+	for i in 3:
+		Mutfak.kalaslar(_kat[i], kl.slice(i * 3, mini(i * 3 + 3, 8)))
 	for i in 5:
-		Mutfak.esya(_stockade, "esya_barut_torbasi", k + Vector3(-1.42 - 0.05 * (i % 2), 0.0 if i < 3 else 0.27, [-0.58, 0.0, 0.58, -0.3, 0.3][i]), Vector3(0.4, 0.3, 0.6), 4.0 * (i % 3 - 1), {"doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})      # çarpışmasız: gizliyken yolu kesmesin
+		Mutfak.esya(_kat[2], "esya_barut_torbasi", k + Vector3(-1.42 - 0.05 * (i % 2), 0.0 if i < 3 else 0.27, [-0.58, 0.0, 0.58, -0.3, 0.3][i]), Vector3(0.4, 0.3, 0.6), 4.0 * (i % 3 - 1), {"doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})      # çarpışmasız: gizliyken yolu kesmesin
 	# koli bandı: iki çapraz, bir yatay şerit; kalasların yüzüne yapışık, hafif parlak
 	var bm := StandardMaterial3D.new()
 	bm.albedo_color = Color("c39a5c")
@@ -204,7 +215,56 @@ func _barikat(k: Vector3) -> void:
 		mi.mesh = q
 		mi.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(b[1])), k + Vector3(-0.752 - 0.002 * absf(b[1]) * 0.1, b[0], 0.0))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_stockade.add_child(mi)
+		_kat[3].add_child(mi)
+
+
+## Surdaki yarık: gülle çarpıp yüz taşlarını dökmüş. Ağzı kırık taş ve tuğla dişli, içi harçlı dolgudan karanlığa iner; dipten
+## adam boyunu aşan düzensiz oyuk (görev "yarığı kapat" diyordu, duvar sapasağlamdı). Tek ağ, sur yüzünün önünde
+func _yarik(k: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 210426
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 26
+	var o := k + Vector3(0.06, 1.15, 0.0)
+	var dis: Array[Vector3] = []
+	var orta: Array[Vector3] = []
+	var ic: Array[Vector3] = []
+	for i in n:
+		var a := TAU * i / n
+		var yk := (1.75 if sin(a) > 0.0 else 1.2) * rng.randf_range(0.84, 1.12)
+		var gn := 1.22 * rng.randf_range(0.82, 1.14)
+		var v := Vector3(0, sin(a) * yk, cos(a) * gn)
+		dis.append(o + v + Vector3(-0.012, 0, 0))
+		orta.append(o + v * rng.randf_range(0.74, 0.84) + Vector3(-0.02, 0, 0))
+		ic.append(o + v * rng.randf_range(0.42, 0.55) + Vector3(-0.026, 0, 0))
+	for i in n:
+		var j := (i + 1) % n
+		var c1 := Color("5a4a3a").darkened(rng.randf_range(0.0, 0.25))
+		_ucgen(st, dis[i], dis[j], orta[j], c1)
+		_ucgen(st, dis[i], orta[j], orta[i], c1)
+		var c2 := Color("2c231b").darkened(rng.randf_range(0.0, 0.2))
+		_ucgen(st, orta[i], orta[j], ic[j], c2)
+		_ucgen(st, orta[i], ic[j], ic[i], c2)
+		_ucgen(st, ic[i], ic[j], o + Vector3(-0.03, 0, 0), Color("0b0907"))
+	var tas := [Color("6e6656"), Color("5e584c"), Color("7a7060"), Color("686052")]
+	var tug := [Color("7a4434"), Color("6a3a2c"), Color("8a5040")]
+	for i in 46:      # ağzın dişleri: taş, arada tuğla sırası
+		var a := TAU * i / 46.0 + rng.randf_range(-0.05, 0.05)
+		if sin(a) < -0.8:
+			continue
+		var p := dis[int(round(a / TAU * n)) % n].lerp(o, rng.randf_range(-0.03, 0.12))
+		var t := rng.randf() < 0.35
+		var boy := Vector3(0.14, 0.06, rng.randf_range(0.18, 0.3)) if t else Vector3(rng.randf_range(0.12, 0.2), rng.randf_range(0.16, 0.3), rng.randf_range(0.2, 0.38))
+		var c: Color = tug[rng.randi() % 3] if t else tas[rng.randi() % 4]
+		_parca(st, rng, p, boy, Vector3(rng.randf_range(-0.35, 0.35), rng.randf_range(-0.2, 0.2), 0.0), c.darkened(rng.randf_range(0.0, 0.2)), 0.3)
+	var mi := MeshInstance3D.new()
+	mi.name = "GedikYarik"
+	mi.mesh = st.commit()
+	var m := Scenery._vc_mat()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)
 
 
 ## TAŞIMA-12: gedik molozu (yeni sur): k surun şehir yüzünün dibi (−x şehir). Yığın sura yaslanır (yüksekliği sura doğru
@@ -306,19 +366,28 @@ func _place_doorstep() -> void:
 		p.look_target = player
 
 
-func _place_audience() -> void:
+## isinla: oyuncu ile heyet de yerine konur (salon yürünerek girilince yalnız İmparator'un yanındakiler hazırlanır)
+func _place_audience(isinla := true) -> void:
 	# G22: saray avlusu iç mahallede (~430 m içeri): HALL iç grubun yerelinde
 	var c := city.ic_global(HALL)
+	theodoros.visible = true
+	theodoros.global_position = c + Vector3(2.3, 0, 1.7)      # Tolga'nın önünde, yanında fısıldar: kadrajda (kenarda yarım kesikti)
+	theodoros.look_target = player
+	if not isinla:
+		return
 	lutfi.global_position = c + Vector3(1.4, 0, -1.1)
 	envoy.global_position = c + Vector3(1.4, 0, 1.1)
-	theodoros.global_position = c + Vector3(2.3, 0, 1.7)      # Tolga'nın önünde, yanında fısıldar: kadrajda (kenarda yarım kesikti)
+	_heyet_doner()
+	player.global_position = c + Vector3(4.4, 0.05, 0.0)
+	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
+
+
+func _heyet_doner() -> void:
 	for p in [lutfi, envoy]:
 		p.look_at_from_position(p.position, city.emperor.global_position, Vector3.UP)
 		p.rotate_y(PI)
+	envoy.look_target = null
 	lutfi.look_target = city.emperor      # Lütfi tercümeyi İmparator'a yapıyor: bakışı İmparator'da (Tolga'ya değil)
-	theodoros.look_target = player
-	player.global_position = c + Vector3(4.4, 0.05, 0.0)
-	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
 
 
 # ================================================================ ana akış
@@ -338,12 +407,28 @@ func _run() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _say("SPK_ENVOY", "D10H_E_01")
-	await _say("SPK_LUTFI", "D10H_L_02")
-	await _t("D10H_T_03")
+	if GameState.autotest:
+		await _say("SPK_LUTFI", "D10H_L_02")
+		await _t("D10H_T_03")
+	else:
+		await _kapidan_yuru()
 	# "Kaftanını düzelt": kaftanı yoksa (pazar yolunda kazanılır) Lütfi kendi yedeğini giydirir
 	if not GameState.flags.get("has_kaftan", false):
 		lutfi.hold_item(Handover.kaftan_model(), false, false)      # "Al şu kaftanı": kaftan Lütfi'nin elinde
-		await _say("SPK_LUTFI", "D10H_L_KAFTAN")
+		if GameState.autotest:
+			await _say("SPK_LUTFI", "D10H_L_KAFTAN")
+		else:
+			# Lütfi uzatır, oyuncu alır (kaftan kendiliğinden giydiriliyordu)
+			hud.say_chain([["SPK_LUTFI", "D10H_L_KAFTAN"]])
+			phase = "kaftan"
+			var kn := Props.interactable(lutfi, "kaftan", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
+			hud.set_objective(tr("UI_OBJ10H_KAFTAN"), lutfi, 1.2)
+			while phase == "kaftan" or hud.chain_busy():
+				await get_tree().process_frame
+			kn.queue_free()
+			player.frozen = true
+			hud.set_objective("")
+			hud.set_prompt("")
 		# Kaftan Lütfi'nin elinden Tolga'ya geçer ve giyilir (bir anda üstünde beliriyordu)
 		await Handover.take_from(self, player, lutfi, Handover.kaftan_model(), "kaftan", 0.4)
 		GameState.flags["has_kaftan"] = true
@@ -351,6 +436,7 @@ func _run() -> void:
 			await get_tree().process_frame
 			await player.outfit_view()
 			player.set("_outfit_pending", false)
+	player.frozen = true
 	# G22: bölünmüş hub'da saray ~430 m içeride: "Bak, saray. Kaftanını düzelt." kapıda değil, kararmadan sonra avlunun
 	# kenarında çalar (repliğin çaldığı an değişti; metin ve ses aynı)
 	if city.saray_kok == null:
@@ -359,22 +445,117 @@ func _run() -> void:
 	if city.saray_kok != null and BizansIc.salon_var():
 		_place_doorstep()      # KARAR 12: "Bak, saray." kapının önünde çalar, salon açık kapının ardında görünür
 		await city.alan_gecis(player.global_position)
+		if GameState.autotest:
+			await hud.fade_to(0.0, 0.8)
+			await _say("SPK_LUTFI", "D10H_L_04")
+			_place_audience()
+		else:
+			_place_audience(false)
+			await hud.fade_to(0.0, 0.8)
+			await _huzura_yuru()
+	else:
+		_place_audience()
+		await city.alan_gecis(player.global_position)
 		await hud.fade_to(0.0, 0.8)
-		await _say("SPK_LUTFI", "D10H_L_04")
-		await hud.fade_to(1.0, 0.6)
-	_place_audience()
-	await city.alan_gecis(player.global_position)
-	await hud.fade_to(0.0, 0.8)
-	if city.saray_kok != null and not BizansIc.salon_var():
-		await _say("SPK_LUTFI", "D10H_L_04")
+		if city.saray_kok != null:
+			await _say("SPK_LUTFI", "D10H_L_04")
 	hud.set_objective(tr("UI_OBJ10H_AUDIENCE"))      # huzurda ne yapılacağı hiç söylenmiyordu
+	player.free_look = true
 	await _audience()
 	hud.set_objective("")
 	await _private()
+	player.free_look = false
+	await _disari()
 	if _helping:
 		await _night()
 	await _leave()
 	await _end_chapter()
+
+
+## Kapıdan şehre: Lütfi ile elçi önden yürür, oyuncu serbestçe yanlarında gider; söz yolda söylenir (26 saniye kilitliydi)
+func _kapidan_yuru() -> void:
+	lutfi.look_target = null
+	for i in 2:
+		var p: Person = [lutfi, envoy][i]
+		var yan := Vector3(-0.55 + 1.1 * i, 0, 0.5 * i)
+		var w := Walker.go(p, YOL_1 + yan, 1.55)
+		w.arrived.connect(func():
+			if is_instance_valid(p):
+				Walker.go(p, YOL_2 + yan, 1.55).arrived.connect(func(): p.look_target = player))
+	hud.say_chain([["SPK_LUTFI", "D10H_L_02"], ["SPK_TOLGA", "D10H_T_03"]])
+	hud.set_objective(tr("UI_OBJ10H_YURU"), lutfi, 1.2)
+	player.frozen = false
+	while is_inside_tree():
+		await get_tree().process_frame
+		if hud.chain_busy():
+			continue
+		if lutfi.global_position.distance_to(YOL_2) < 1.4 and player.global_position.distance_to(lutfi.global_position) < 4.5:
+			break
+	hud.set_objective("")
+
+
+## Salonun kapısından İmparator'un önüne: heyet önden girer, oyuncu kendisi yürür
+func _huzura_yuru() -> void:
+	var c := city.ic_global(HALL)
+	hud.say_chain([["SPK_LUTFI", "D10H_L_04"]])
+	hud.set_objective(tr("UI_OBJ10H_HUZUR"), c + Vector3(4.4, 0.1, 0.0), 1.0)
+	player.frozen = false
+	var girdi := false
+	while is_inside_tree():
+		await get_tree().process_frame
+		if not girdi and not hud.chain_busy():
+			girdi = true
+			for p: Person in [lutfi, envoy]:
+				p.look_target = null
+				Walker.go(p, c + Vector3(1.4, 0, -1.1 if p == lutfi else 1.1), 1.7)
+		if girdi and player.global_position.x - c.x < 4.9 and absf(player.global_position.z - c.z) < 3.4 \
+				and lutfi.global_position.x - c.x < 1.7 and envoy.global_position.x - c.x < 1.7:
+			break
+	player.frozen = true
+	hud.set_objective("")
+	_heyet_doner()
+	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
+
+
+## Huzurdan çıkış: oyuncu kapıya kendisi yürür. Mühür kapının dışında, heyetin arkası dönükken kırılır ("Kimse bakmıyorken";
+## Theodoros'un gözü önünde kırılıyordu); kovulan heyette Lütfi'nin sözü kapıda söylenir ("Kapıda, Tolga'ya")
+func _disari() -> void:
+	var c := city.ic_global(HALL)
+	var kapi: bool = BizansIc.salon_var()
+	if kapi:
+		for p: Person in [lutfi, envoy]:
+			if _outcome == "10H.2":
+				p.look_target = null
+				p.talking = false
+				Walker.go(p, c + Vector3(SALON_ON + 2.6, 0, -1.7 if p == lutfi else 1.7), 1.8)
+			p.visible = true
+		if GameState.autotest:
+			player.global_position = c + Vector3(SALON_ON + 0.4, 0.05, 0.0)
+		else:
+			hud.set_objective(tr("UI_OBJ10H_CIK"), c + Vector3(SALON_ON + 0.6, 0.1, 0.0), 1.0)
+			player.frozen = false
+			while is_inside_tree() and player.global_position.x - c.x < SALON_ON:
+				await get_tree().process_frame
+			player.frozen = true
+			hud.set_objective("")
+	if _outcome == "10H.2":
+		if kapi:
+			player.face(lutfi.global_position + Vector3(0, 1.5, 0))
+			lutfi.look_target = player
+		await _say("SPK_LUTFI", "D10H_L_SHAME")
+		return
+	var open := await hud.choose(["UI_CH10H_KEEP", "UI_CH10H_OPEN"], 0.0, 1 if GameState.autotest_variant == "open" else 0)
+	if open == 1:
+		GameState.flags["letter_opened"] = true
+		GameState.paradox += 10
+		Audio.sfx("paper_tear", -8.0, 1.1)    # mühür kırılır (mektup sahne notuyla elde: "(... mührü kırar)")
+		await _t("D10H_T_OPEN")
+		await hud.card([[tr("UI_CH10H_LETTER_HEAD"), 22, Color("f2e6c9")], [tr("UI_CH10H_LETTER_TEXT"), 20, Color(1, 1, 1, 0.9)]], 5.0)
+		hud.clear_card()
+		await _t("D10H_T_OPEN_2")
+	else:
+		Audio.sfx("cloth", -12.0, 1.2)        # kaftanın içine sokulur (mektup sahne notuyla bir an elde)
+		await _t("D10H_T_KEEP")
 
 
 # ---------------------------------------------------------------- huzur: üç tercüme
@@ -435,22 +616,9 @@ func _audience() -> void:
 		# Mektup Theodoros'un elinden Tolga'ya geçer (hiç görünmüyordu)
 		await Handover.take_from(self, player, theodoros, Handover.letter_model(), "letter", 2.6)
 		GameState.flags["byz_letter"] = true
-		var open := await hud.choose(["UI_CH10H_KEEP", "UI_CH10H_OPEN"], 0.0, 1 if v == "open" else 0)
-		if open == 1:
-			GameState.flags["letter_opened"] = true
-			GameState.paradox += 10
-			Audio.sfx("paper_tear", -8.0, 1.1)    # mühür kırılır (mektup sahne notuyla elde: "(... mührü kırar)")
-			await _t("D10H_T_OPEN")
-			await hud.card([[tr("UI_CH10H_LETTER_HEAD"), 22, Color("f2e6c9")], [tr("UI_CH10H_LETTER_TEXT"), 20, Color(1, 1, 1, 0.9)]], 5.0)
-			hud.clear_card()
-			await _t("D10H_T_OPEN_2")
-		else:
-			Audio.sfx("cloth", -12.0, 1.2)        # kaftanın içine sokulur (mektup sahne notuyla bir an elde)
-			await _t("D10H_T_KEEP")
 		_outcome = "10H.1"
 	else:
 		await _say("SPK_EMPEROR", "D10H_K_SHAME")
-		await _say("SPK_LUTFI", "D10H_L_SHAME")
 		GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) - 1
 		_outcome = "10H.2"
 
@@ -465,8 +633,8 @@ func _private() -> void:
 		for p: Person in [lutfi, envoy]:      # KARAR 12: kapıdan çıkarlar (duvara doğru değil)
 			p.look_target = null
 			p.talking = false
-			var w := Walker.go(p, city.ic_global(HALL) + Vector3(13.4, 0, -0.5 if p == lutfi else 0.5), 1.7)
-			w.arrived.connect(func(): p.visible = false)
+			# Kapının dışında, arkaları salona dönük beklerler (kapıda yok oluyorlardı)
+			Walker.go(p, city.ic_global(HALL) + Vector3(SALON_ON + 4.2, 0, -2.0 if p == lutfi else 2.0), 1.7)
 	else:
 		lutfi.leave(player.global_position, 6.0, 2.5, true)
 		envoy.leave(player.global_position, 6.0, 2.5, true)
@@ -503,10 +671,13 @@ func _private() -> void:
 func _night() -> void:
 	await hud.fade_to(1.0, 0.6)
 	city.make_night()      # gece: gökyüzü ve güneş gündüzden kalmasın (eskiden yalnız ekran karartılıyordu)
+	Audio.ambience("amb_wall_night")      # gece surda gündüz şehrinin sesi sürüyordu
 	Night.mesaleler(self, true)
 	await hud.card([[tr("UI_CH10H_NIGHT"), 30, Color("f2e6c9")], [tr("UI_CH10H_NIGHT_SUB"), 18, Color(1, 1, 1, 0.7)]], 2.4)
 	hud.clear_card()
 	theodoros.visible = false
+	lutfi.visible = false
+	envoy.visible = false
 	if city.saray_kok != null:
 		# G22: gece işleri (gedik, Giustiniani, Niko) ve çıkış surdaki parçada; Niko kapının nöbet yerinde (replikler onu
 		# sura koyuyor: "Gece gece surda ne arıyorsun?"). Gece sur parçasında, doğu-batı caddesinin sur ağzında başlar.
@@ -563,25 +734,57 @@ func _gedik() -> void:
 	var c := await hud.choose(["UI_CH10H_K_TAPE", "UI_CH10H_K_LEAVE"], 0.0, 0)
 	if c != 0:
 		return
-	player.show_prop("tape", 1.4)             # bant elde, gedikteki kazıklara sarılır
 	player.show_prop("plank", 1.4)            # kalas da elde, gedikteki kazıklara dayanır
 	player.hand_gesture("reach")
-	Stage.hammer_swings(player, 3)            # kalas tokmakla çakılır (beklenmez: karartmayla birlikte akar)
+	if GameState.autotest or _kat.is_empty():
+		_stockade.visible = true
+	else:
+		# Her tokmakta bir kat kalas çakılır, en son bant çekilir: barikat gözün önünde yükselir (kararmadan sonra hazır çıkıyordu)
+		for n in _kat:
+			n.visible = false
+		_stockade.visible = true
+		await _wait(0.9)
+		for i in 3:
+			await Stage.hammer_swings(player, 1)
+			_kat[i].visible = true
+			Audio.sfx("kick_metal", -12.0, 0.62 + 0.05 * i)
+			Vfx.dust(self, BREACH + Vector3(-0.8, 0.6 + 0.8 * i, 0.0), 0.35)
+		player.show_prop("tape", 1.4)             # bant elde, kalaslara çekilir
+		player.hand_gesture("reach")
+		await _wait(0.7)
+		_kat[3].visible = true
 	Audio.sfx("paper_tear", -6.0)
-	await hud.fade_to(0.7, _d(0.4))
-	_stockade.visible = true
-	await hud.fade_to(0.35, _d(0.4))
 	_done["gedik"] = true
 	GameState.flags["breach_taped"] = true
 	GameState.spend("tape", "barricade_10h")
 	await _t("D10H_T_K_2")
+	# "(Surun üstünden)": Niko bu sözü sur yolundan söyler; oyuncu gediğe dönükken çıkar, söz bitince yine nöbet yerine iner
+	var yerde := city.niko.global_transform
+	if city.sur_yeni and not GameState.autotest:
+		city.niko.global_position = city.sur_global(Vector3(33.1, preload("res://scripts/world/ist/sur_set_hub.gd").ic_yol_y(), BREACH.z + 5.0))
+		city.niko.look_target = player
+		player.face(city.niko.global_position + Vector3(0, 1.4, 0))
+	_niko_iner.call_deferred(yerde)
 	await _say("SPK_NIKO", "D10H_N_K" if GameState.flags.get("cannon_taped", false) else "D10H_N_K_ALT")
 	GameState.meet("niko")
 
 
+## Sözü bitince, oyuncu ona bakmazken Niko nöbet yerine döner
+func _niko_iner(yerde: Transform3D) -> void:
+	while is_inside_tree() and (_busy or (player.camera != null and player.camera.is_position_in_frustum(city.niko.global_position + Vector3(0, 1.2, 0)))):
+		await get_tree().process_frame
+	if is_inside_tree():
+		city.niko.global_transform = yerde
+
+
 func _giust() -> void:
 	if _done.has("giustiniani"):
-		await _say("SPK_GIUST", "D10H_G_DONE")
+		# "Omzum sıcak" yalnız ısıtıcıyı alana; uyarılan yalnız başıyla selam verir
+		if GameState.flags.get("giust_armored", false):
+			await _say("SPK_GIUST", "D10H_G_DONE")
+		else:
+			city.giustiniani.emote("nod")
+			await _wait(0.8)
 		return
 	player.face(city.giustiniani.global_position + Vector3(0, 1.5, 0))
 	# "Yine sen": Giustiniani'yle yalnız Bizans yolunda (Bölüm 6b) tanışılmıştı
@@ -785,6 +988,8 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
+	if phase == "kaftan" and id == "kaftan":
+		p = tr("UI_PROMPT10H_KAFTAN")
 	if not _busy and phase == "free":
 		match id:
 			"gedik": p = tr("UI_PROMPT10H_BREACH")
@@ -795,6 +1000,9 @@ func _on_focus(id: String) -> void:
 
 
 func _on_interact(id: String) -> void:
+	if phase == "kaftan" and id == "kaftan" and not hud.chain_busy():
+		phase = "intro"
+		return
 	if _busy or phase != "free":
 		return
 	if id in ["gedik", "giustiniani", "niko", "exit"]:

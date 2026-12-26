@@ -1319,6 +1319,9 @@ func _build_artillery() -> void:
 		Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, fy + 0.2, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4)
 	else:
 		_top_eski()
+	# Bölüm 6'da bantlandıysa top bütün ordugâh bölümlerinde bantlı durur (patlayan topun yenisi bantsızdır)
+	if GameState.flags.get("cannon_taped", false) and not GameState.flags.get("big_bang", false):
+		preload("res://scripts/level/top_bandi.gd").sar(cannon, cannon.get_node("Crack"))
 	# Kızak ve namlu katıdır (eskiden içinden yürünüyordu): görünmez kutular topla birlikte döner
 	for spec: Array in [[Vector3(2.6, 0.8, 7.6), Vector3(0, 0.4, 0)], [Vector3(1.9, 1.3, 7.0), Vector3(0, 1.3, -0.3)]]:
 		var cb := Props.solid(cannon, spec[0], spec[1], Color.WHITE)
