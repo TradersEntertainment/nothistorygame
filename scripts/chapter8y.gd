@@ -1880,21 +1880,21 @@ func _gate_scene() -> void:
 	await Stage.settle(niko)
 	guard.look_target = player
 	_rest_towel(true)        # sırık omza: nöbetçiyi ve kapıyı kendi kolu örtmesin
-	_don(guard.global_position + Vector3(0, 1.5, 0))
+	Stage.oyuncu_don(player, guard.global_position + Vector3(0, 1.5, 0), 0.5)
 	await _say("SPK_NIKO", "D8Y_NIKO_GATE")
 	await _say("SPK_CITY_GUARD", "D8Y_GUARD_GATE")
 	await _say("SPK_NIKO", "D8Y_NIKO_GATE2")
 	# Son sözle kamera Niko'daydı: nöbetçi sürgüyü kaldırırken oyuncu ona döner, iş sürerken etrafa da bakabilir
-	_don(BAR_AT)
+	Stage.oyuncu_don(player, BAR_AT, 0.5)
 	player.free_look = true
 	await _open_gate()
 	player.free_look = false
-	_don(niko.global_position + Vector3(0, 1.4, 0), 0.45)
+	Stage.oyuncu_don(player, niko.global_position + Vector3(0, 1.4, 0), 0.45)
 	await _say("SPK_NIKO", "D8Y_NIKO_RULES")
 	await _t("D8Y_T_BYE")
 	await _say("SPK_NIKO", "D8Y_NIKO_BYE")
 	_rest_towel(false)
-	_don(Vector3(0, 1.6, 30.0), 0.6)
+	Stage.oyuncu_don(player, Vector3(0, 1.6, 30.0), 0.6)
 	await _wait(0.6)
 	for a: Soldier in _archers:
 		a.look_target = player
@@ -1947,17 +1947,6 @@ func _kanat_yeri(yan: float, aci: float) -> Vector3:
 	var x := h.x - yan * LEAF_R * cos(a)
 	var z := h.z - LEAF_R * sin(a)
 	return Vector3(x, _gy(x, z), z)
-
-
-## Oyuncunun bakışı t sn'de noktaya döner (sahne aralarında; tek karede sıçramaz)
-func _don(nokta: Vector3, t := 0.5) -> void:
-	if Stage.fast():
-		player.face(nokta)
-		return
-	var yon := nokta - player.global_position
-	var tw := player.create_tween().set_parallel()
-	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-yon.x, -yon.z) - player.rotation.y, -PI, PI), t).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player.camera, "rotation:x", atan2(yon.y - player.eye_height, Vector2(yon.x, yon.z).length()), t).set_trans(Tween.TRANS_SINE)
 
 
 ## Nöbetçi sürgüye yürür, kaldırır ve kenara yere bırakır; kapının ortasına geçip iki kanadı kendine doğru çeker, sonra
@@ -2132,7 +2121,7 @@ func _bridge_scene() -> void:
 	_say("SPK_LOOKOUT", "D8Y_WALL_1")
 	await _wait(0.35)
 	_rest_towel(true)
-	_don(LOOKOUT_AT, 0.8)
+	Stage.oyuncu_don(player, LOOKOUT_AT, 0.8)
 	# Okçular gözcünün sözü başlayınca indirir (testte de görünür süre: replik karesi nişanı, sonraki indirmeyi yakalar)
 	await get_tree().create_timer(0.7, false).timeout
 	_cshot("yay_1_nisanda")
@@ -2142,7 +2131,7 @@ func _bridge_scene() -> void:
 	while hud.is_talking():
 		await get_tree().process_frame
 	await _say("SPK_LOOKOUT", "D8Y_WALL_2")
-	_don(player.global_position + Vector3(0, 1.5, 12.0), 0.8)
+	Stage.oyuncu_don(player, player.global_position + Vector3(0, 1.5, 12.0), 0.8)
 	_rest_towel(false)
 	await _t("D8Y_T_BRIDGE")
 	player.frozen = false
@@ -2188,7 +2177,7 @@ func _halt_scene() -> void:
 	huseyin.look_target = player
 	for a in _siper_okcu:
 		_okcu_nisan(a, 30.0)
-	_don(_yer((HASAN_AT.x + HUSEYIN_AT.x) * 0.5, HASAN_AT.z, 1.5), 0.5)
+	Stage.oyuncu_don(player, _yer((HASAN_AT.x + HUSEYIN_AT.x) * 0.5, HASAN_AT.z, 1.5), 0.5)
 	await _say("SPK_HASAN", "D8Y_HASAN_STOP")
 	_cshot("salla", 1.5)
 	if GameState.autotest:
@@ -2552,7 +2541,7 @@ func _havluyu_dayar() -> void:
 	if not Stage.fast():
 		await Stage.walk_player(player, yer, 1.25, yer + Vector3(0, 0.8, 0))      # fıçının yanına varır: sırık eliyle dayanır
 		player.frozen = true
-		_don(yer + Vector3(0, 0.8, 0), 0.4)
+		Stage.oyuncu_don(player, yer + Vector3(0, 0.8, 0), 0.4)
 		await _wait(0.4)
 	var p := _pole
 	_pole = null

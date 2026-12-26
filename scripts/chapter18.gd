@@ -2022,7 +2022,7 @@ func _finish_bridge() -> void:
 	if not Stage.fast():      # sözü söyleyen görünsün: bakış arkada kaldıysa bir kez ustaya döner
 		var yon := usta.global_position + Vector3(0, 1.5, 0) - player.camera.global_position
 		if (-player.camera.global_basis.z).angle_to(yon) > 0.75:
-			_don((usta.global_position + Vector3(0, 1.9, 0)).lerp(SUR_TOPU, 0.12), 0.8)
+			Stage.oyuncu_don(player, (usta.global_position + Vector3(0, 1.9, 0)).lerp(SUR_TOPU, 0.12), 0.8)
 	await hud.say_chain([["SPK_USTA", "D18_U_END"], ["SPK_TOLGA", "D18_T_END_CAPTIVE" if _captive else "D18_T_END"], ["SPK_NIHAT", "D18_N_END_CAPTIVE" if _captive else "D18_N_END"]])
 	while _swimming_back:
 		await get_tree().process_frame
@@ -2239,7 +2239,7 @@ func _top_atesle() -> void:
 	if not fast:
 		var ates := _pushers[0]
 		ates.look_target = null
-		_don(cannon.global_position + Vector3(0, 1.0, 0), 0.5)
+		Stage.oyuncu_don(player, cannon.global_position + Vector3(0, 1.0, 0), 0.5)
 		var yer := cannon.to_global(Vector3(-1.25, 0, -0.75))
 		await Stage.walk_on_ground(ates, yer, func(px: float, pz: float) -> float: return _on_ground(Vector3(px, 0, pz)).y, 1.8, falya)
 		_fitil_cubugu(ates.give_tool("handspike", {"aim": falya, "aim_world": true}))
@@ -2263,7 +2263,7 @@ func _top_atesle() -> void:
 	_salla = 1.0
 	create_tween().tween_property(self, "_salla", 0.0, 4.0)
 	await get_tree().create_timer(0.18, false).timeout
-	_don(SUR_TOPU + Vector3(0, -0.6, 0), 0.4)
+	Stage.oyuncu_don(player, SUR_TOPU + Vector3(0, -0.6, 0), 0.4)
 	# Uzaktaki mazgal seçilsin diye bakış daralır, sonra eski açısına döner
 	var fov0 := player.camera.fov
 	create_tween().tween_property(player.camera, "fov", fov0 * 0.55, 0.5).set_trans(Tween.TRANS_SINE)
@@ -2415,23 +2415,6 @@ func _usta_gelsin() -> void:
 	get_tree().create_timer(1.9, false).timeout.connect(func() -> void:
 		if is_instance_valid(usta) and is_instance_valid(player):
 			usta.look_target = player)
-
-
-## Oyuncunun başı yumuşakça döner (perde açıkken face tek karede sıçrar)
-func _don(p: Vector3, sure := 0.6) -> void:
-	if Stage.fast():
-		player.face(p)
-		return
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	player.face(p)
-	var y1 := player.rotation.y
-	var x1 := player.camera.rotation.x
-	player.rotation.y = y0
-	player.camera.rotation.x = x0
-	create_tween().tween_method(func(t: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, t)
-		player.camera.rotation.x = lerpf(x0, x1, t), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
 
 
 var _swimming_back := false
