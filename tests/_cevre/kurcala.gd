@@ -322,6 +322,15 @@ func _oyna(dt: float) -> void:
 			bas(KEY_1 + rng.randi() % maxi(1, mini(3, hud._choice_box.get_child_count())))
 		return
 	sec_t = 0.0
+	if hud._keypad_active:      # tuş takımı: hedefte yazan yılı girer
+		_yurume_birak()
+		var yil := RegEx.create_from_string("\\d{4}").search(hud._objective.text)
+		var yz: String = yil.get_string() if yil != null else "1453"
+		var n: int = hud._keypad_value.length()
+		if t > gec_t:
+			gec_t = t + rng.randf_range(0.35, 0.7)
+			bas(KEY_ENTER if n >= 4 else (KEY_0 + int(yz[n])))
+		return
 	if hud.line_open and t > gec_t and not uslu:      # sözü okuyup geçer: sırayla E, Space, sol tık
 		gec_t = t + rng.randf_range(1.6, 3.2)
 		if pl.frozen or rng.randf() < 0.3:
@@ -344,8 +353,12 @@ func _oyna(dt: float) -> void:
 		return
 	if _dovus():
 		return
-	if beceri != null and beceri.saskin(dt):
-		return
+	if beceri != null:
+		if beceri.saskin(dt) or beceri.soze_bak(dt):
+			return
+		if istem != "" and beceri.istem_bekle(istem):      # istemi gören durur, basar; yanından geçip gitmez
+			_yurume_birak()
+			return
 	_davran(dt)
 
 
@@ -528,7 +541,10 @@ func _yuru(h: Vector3, dt: float) -> void:
 		_tut(KEY_S, mer_yon < 0)
 		return
 	mer_yon = 0
-	birak(KEY_S)
+	if beceri != null and t >= kac_t:
+		beceri.geri = false
+	if beceri == null or not beceri.geri:
+		birak(KEY_S)
 	if d.length() < 1.3 and t >= kac_t:
 		if vardi_t < 0.0:
 			vardi_t = t
@@ -541,6 +557,9 @@ func _yuru(h: Vector3, dt: float) -> void:
 			_yurume_birak()
 			_bak(_odak(h), 0.25)
 			takil_t = 0.0
+			if beceri != null and beceri.dibinde(h):      # dibinde ama istem yok: geri çekilip bakar
+				kac_yon = -son_yon
+				kac_t = t + 1.6
 			return
 	elif d.length() >= 1.3:
 		vardi_t = -1.0
@@ -550,6 +569,11 @@ func _yuru(h: Vector3, dt: float) -> void:
 		yon = _yol_yonu(p, h, yon)
 	if t < kac_t:
 		yon = kac_yon
+		if beceri != null and beceri.geri:      # işarete baka baka geriler
+			_bak(_odak(h), 0.2)
+			_tut(KEY_S, true)
+			birak(KEY_W)
+			return
 	elif yol.is_empty():
 		yon = _acik_yon(yon)
 	var goz := Vector3(p.x, p.y + 1.55, p.z)

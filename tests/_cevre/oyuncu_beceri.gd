@@ -315,8 +315,10 @@ func _uyari(qte: String) -> bool:
 
 ## Kürek ritmi, güç çubuğu, denge ibresi: doğru dönerse öbür tuşlara basmaz
 func _olcer() -> bool:
+	var ham: String = b.hud._objective.text if b.hud._objective_box.visible else ""
+	var baska := ham.contains("(E)") and not ham.containsn("space")      # hedef başka iş istiyor (28o: önce kütük): ritme basmaz
 	for m in b.get_tree().get_nodes_in_group("ritim_olcer"):
-		if m.enabled and not m.bekle:
+		if m.enabled and not m.bekle and not baska:
 			if _vakti(m.phase, 0.81, 0.05):
 				b.bas(KEY_SPACE)
 				b.zipla_t = b.t
@@ -359,6 +361,55 @@ func konusur_mu() -> bool:
 	if not _npc.has(id):
 		_npc[id] = b.t if b.rng.randf() < 0.35 else -99.0
 	return b.t - float(_npc[id]) < 6.0
+
+
+# ---------------------------------------------------------------- bakış ve duruş
+
+var geri := false
+var _dip_t := -1.0
+var _dip_h := Vector3.INF
+var _bekle_ad := ""
+var _bekle_t := 0.0
+
+## Yanındaki biri konuşuyorsa durup yüzüne bakar (işi beklemiyorsa: hedefe 3 m'den yakınken ya da işaret yokken)
+func soze_bak(dt: float) -> bool:
+	if not b.hud.line_open or b.hud._prompt.visible:
+		return false
+	var k = b.hud.simdiki.get("kisi")
+	if not is_instance_valid(k) or not k is Node3D or not k.is_visible_in_tree():
+		return false
+	var u: float = k.global_position.distance_to(b.pl.global_position)
+	var h: Variant = b._hedef()
+	if u > 5.0 or (h is Vector3 and b.pl.global_position.distance_to(h) > 3.5):
+		return false
+	b._yurume_birak()
+	b._bak(k.global_position + Vector3(0, 1.62, 0), clampf(dt * 5.0, 0.02, 0.4))
+	return true
+
+
+## Yeni istem görününce en çok 1,2 sn durur (tepki süresi ve basış)
+func istem_bekle(istem: String) -> bool:
+	if istem != _bekle_ad:
+		_bekle_ad = istem
+		_bekle_t = b.t
+	return b.t - _bekle_t < 1.2 and (not b.pl.focus_id.begins_with("npc:") or konusur_mu())
+
+
+## Hedefin dibinde: 5 sn istem çıkmazsa bulgu yazar ve geriler. Doğru dönerse gerileme başlar
+func dibinde(h: Vector3) -> bool:
+	geri = false
+	if b.hud._prompt.visible or b.hud.line_open or b.tuslar.has(KEY_E):
+		_dip_t = -1.0
+		return false
+	if _dip_t < 0.0 or _dip_h.distance_to(h) > 1.5:
+		_dip_t = b.t
+		_dip_h = h
+	if b.t - _dip_t < 5.0:
+		return false
+	_dip_t = -1.0
+	b.yaz("DIBINDE_ISTEM_YOK", "hedefin dibinde 5 sn duruldu, istem çıkmadı, ne yapılacağı yazmıyor", b.hedef_ad)
+	geri = true
+	return true
 
 
 # ---------------------------------------------------------------- ne yapacağını anlıyor mu
