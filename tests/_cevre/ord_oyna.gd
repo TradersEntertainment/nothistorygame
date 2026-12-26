@@ -162,6 +162,10 @@ func sec(i: int, en := 30.0) -> bool:
 	if not await kadar(func(): return hud._choice_box.visible, en):
 		return false
 	await bekle(0.5)
+	if hud._choice_box.get_children().any(func(x: Node) -> bool: return x is Button and (x as Button).text == tr("UI_CH6_IGNORE")):      # araya giren telsiz çağrısı: cevaplanır, asıl seçim beklenir
+		hud._choice_made.emit(0)
+		await bekle(0.6)
+		return await sec(i, en)
 	print("DO SEC %d / %s" % [i, hud._choice_box.get_children().filter(func(x): return x is Button and not x.is_queued_for_deletion()).map(func(x): return x.text)])
 	hud._choice_made.emit(i)
 	await bekle(0.2)

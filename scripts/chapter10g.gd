@@ -206,7 +206,7 @@ func _run() -> void:
 	await hud.card([[tr("UI_CH10G_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH10G_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 	await _fatih_yerine(F_GEMI)
-	KumasBoya.kur(galata.fatih, {"doku": "fatih_Color"})      # "Kırmızı kaftan. O, Sultan!": kaftan turuncuydu
+	KumasBoya.kur(galata.fatih, {"doku": "fatih_Color", "renk": Color(0.43, 0.047, 0.056)})      # "Kırmızı kaftan. O, Sultan!": kaftan turuncuydu
 	player.global_position = Galata.SPAWN + Vector3(0, 0.1, 0)
 	# Teşekkür kayıkçıya: rıhtımın önündeki kayığa dönük açılır (yayma P2: kayıkçı oyuncunun arkasında kalıyordu)
 	player.face(Vector3(Galata.SPAWN.x + 3.0, Galata.WATER_Y + 0.9, 2.8))
@@ -888,17 +888,27 @@ func _guvertede(soz: Array) -> void:
 		await get_tree().process_frame
 
 
-## Kaptan küreği uzatmış bekler: oyuncu yanına gelip alır
+## Kaptan küreği uzatmış bekler: oyuncu yanına gelip alır. Denize bakarken arkadan gelmişse baş bir kez ona döner (istem boş denizin
+## ortasında çıkıyor, küreği uzatan görünmüyordu); istem ancak kaptan görüşteyken yazılır
 func _kurek_bekle(k: Person) -> void:
 	if GameState.autotest:
 		return
 	hud.set_objective(tr("UI_OBJ10G_KUREK"), k, 1.9)
+	Audio.sfx_at("wood_creak", k, -6.0, 1.2)
 	var yakin := false
+	var don := 1.4
 	while is_inside_tree():
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
-		var y := player.global_position.distance_to(k.global_position) < 2.4
+		var h := k.global_position + Vector3(0, 1.35, 0)
+		var goz := player.camera.global_position
+		var on := -player.camera.global_basis.z
+		var aci := rad_to_deg(on.angle_to((h - goz).normalized()))
+		if don > 0.0:
+			don = don - get_process_delta_time() if aci > 14.0 else 0.0
+			player.face(goz + on.lerp((h - goz).normalized(), 1.0 - exp(-5.0 * get_process_delta_time())).normalized() * 10.0)
+		var y := player.global_position.distance_to(k.global_position) < 2.4 and aci < 50.0
 		if y or yakin:
 			hud.set_prompt(tr("UI_PROMPT10G_KUREK") if y else "")
 		yakin = y
@@ -1114,7 +1124,7 @@ func _run_shots() -> void:
 	DirAccess.make_dir_recursive_absolute(GameState.shots_dir)
 	hud.set_fade(0.0)
 	await _fatih_yerine(F_GEMI)
-	KumasBoya.kur(galata.fatih, {"doku": "fatih_Color"})      # "Kırmızı kaftan. O, Sultan!": kaftan turuncuydu
+	KumasBoya.kur(galata.fatih, {"doku": "fatih_Color", "renk": Color(0.43, 0.047, 0.056)})      # "Kırmızı kaftan. O, Sultan!": kaftan turuncuydu
 	await get_tree().create_timer(0.8, false).timeout
 	player.global_position = Galata.WINE + Vector3(-3.5, 0.1, 5.0)
 	player.face(Galata.WINE + Vector3(4.0, 2.0, -6.0))
