@@ -183,7 +183,7 @@ func _build() -> void:
 		# İki kazmacı işçidir (miğferli, pelerinli muhafız gibi eli boş dikiliyorlardı): biri kazma vurur, öbürü kürekler
 		var d := Person.new({"coat": Color("7a6a58") if sx < 0.0 else Color("6a6452"), "pants": Color("3a3028"), "hat": "none", "mustache": true, "beard": sx > 0.0, "skin": Color("d9a07a")})
 		d.set_meta("gderi_tip", "biz_isci")
-		d.position = ch + Vector3(sx * 0.86, 0, 0.55)
+		d.position = ch + Vector3(sx * 0.72, 0, 0.55)
 		d.rotation.y = 0.0      # gediğin iki yanında, bize doğru kazıyorlar
 		add_child(d)
 		d.give_tool("pickaxe" if sx < 0.0 else "shovel", {"activity": "chop" if sx < 0.0 else "dig"})
@@ -262,7 +262,7 @@ func _mum_boyu() -> void:
 			if not l.has_meta("guc0"):
 				l.set_meta("guc0", l.get_meta("guc"))
 			if not l.has_meta("yanmadi"):
-				l.set_meta("guc", float(l.get_meta("guc0")) * _hava(0.36))
+				l.set_meta("guc", float(l.get_meta("guc0")) * _hava(0.26))
 			l.light_color = Color("ff8a34").lerp(Color("ffa650"), _hava(0.0))
 	if _lamp:
 		_lamp.light_color = Color("ff9440").lerp(Color("ffb060"), _hava(0.0))
@@ -392,6 +392,7 @@ func _hammer_support(i: int, once := 0) -> void:
 	if not Stage.fast():
 		var dik := Vector3(-1.0, 1.35, z)
 		player.frozen = true
+		_kazma_dayar(Vector3(1.08, 0.42, z + 1.7))
 		player.hand_gesture("reach")
 		var al := 2
 		for c in _kutukler.get_children():
@@ -419,17 +420,19 @@ func _hammer_support(i: int, once := 0) -> void:
 		Vfx.dust(self, _tunnel.global_transform * Vector3(0.0, 2.2, z), 0.2)
 		await Handover.wait(self, 0.25)
 	dragan.set_activity("")
+	_kazma_al()
 
 
 func _process(delta: float) -> void:
 	_kaz_basili(delta)
+	_pick_tut()
 	_esya_gelsin()
 	_tikirti(delta)
 	if Lagim.acik():
 		Lagim.titret(self)
 	if _lamp and player:
 		_lamp.global_position = player.global_position + Vector3(0.3, 1.5, -0.4)
-		_lamp.light_energy = 0.06 if _sondu else 1.7 * _hava(0.38) + sin(Time.get_ticks_msec() * 0.02) * 0.08
+		_lamp.light_energy = 0.06 if _sondu else 1.7 * _hava(0.28) + sin(Time.get_ticks_msec() * 0.02) * 0.08
 
 
 # ================================================================ ana akış
@@ -574,7 +577,7 @@ func _kandil_yak() -> void:
 		n.visible = true
 		if n is OmniLight3D:
 			n.remove_meta("yanmadi")
-			var g := float(n.get_meta("guc0")) * _hava(0.36)
+			var g := float(n.get_meta("guc0")) * _hava(0.26)
 			n.create_tween().tween_method(func(v: float) -> void: n.set_meta("guc", v), 0.0, g, 0.7)
 			Audio.sfx("cloth", -16.0, 1.7)
 	_yakilacak.clear()
@@ -605,6 +608,44 @@ func _bolum_ac() -> void:
 			_yakilacak.append(m)
 
 
+## Kopan toprak: yuvarlak, topraklı topaklar öne dökülür, yerde bir kez seker (hazır parçalar düz boyalı küptü)
+func _kesek(p: Vector3, adet := 9) -> void:
+	if Stage.fast():
+		return
+	if _kesek_mal.is_empty():
+		for k in 3:
+			_kesek_mal.append(Lagim.mat_topak(0.05 + 0.16 * k))
+	var kap := Node3D.new()
+	add_child(kap)
+	for k in adet:
+		var m := MeshInstance3D.new()
+		m.mesh = Nature.rock(k % 5)
+		m.material_override = _kesek_mal[k % 3]
+		var b := randf_range(0.05, 0.15) * (1.0 if k % 3 else 0.6)
+		m.basis = Basis.from_euler(Vector3(randf(), randf(), randf()) * TAU).scaled(Vector3(b, b * 0.8, b * 0.9))
+		m.position = p + Vector3(randf_range(-0.5, 0.5), randf_range(-0.5, 0.5), 0.0)
+		kap.add_child(m)
+		var son := Vector3(p.x + randf_range(-0.7, 0.7), b * 0.3, p.z + randf_range(0.35, 1.3))
+		var h0 := m.position
+		var b0 := m.basis
+		var tw := m.create_tween()
+		tw.tween_interval(0.12 + randf() * 0.35)
+		tw.tween_method(func(t: float) -> void:
+			m.position = Vector3(lerpf(h0.x, son.x, t), maxf(lerpf(h0.y, son.y, t * t) + 0.12 * sin(PI * minf(t * 1.4, 1.0)), son.y), lerpf(h0.z, son.z, t))
+			m.basis = Basis(Vector3(0.8, 0.3, 0.5).normalized(), 3.4 * (t - 0.3 * t * t)) * b0, 0.0, 1.0, randf_range(0.42, 0.62))
+		tw.tween_method(func(t: float) -> void: m.position = son + Vector3(0.0, 0.06 * sin(PI * t), 0.05 * t), 0.0, 1.0, 0.18)
+	get_tree().create_timer(9.0, false).timeout.connect(kap.queue_free)
+
+
+var _kesek_mal: Array = []
+
+## Kazmanın kaldırdığı toz, tünelin karanlığında toprağın renginde (mumun yanında parlak turuncu bulut oluyordu)
+func _toz(p: Vector3, boy: float) -> void:
+	var c := Color(0.36, 0.26, 0.17) * _hava(0.5)
+	c.a = 0.5
+	Vfx.dust_puff(self, p, boy, c)
+
+
 ## Basılı tutarak kazı: her vuruşta kazma iner, kesek kopar; süre dolunca iki metre açılır
 func _kaz_basili(delta: float) -> void:
 	if phase != "free" or GameState.autotest or hud == null:
@@ -626,11 +667,13 @@ func _kaz_basili(delta: float) -> void:
 		player.global_position.z = move_toward(player.global_position.z, minf(player.global_position.z, _face.position.z + 1.45), delta * 2.6)
 		player.shake(0.05)
 		if is_instance_valid(_pick):
-			_pick.rotation.x = 0.35 - 1.05 * absf(sin(_sal * PI / 0.47))
+			var v := absf(sin(_sal * PI / 0.47))
+			_pick.rotation.x = 0.35 - 1.05 * v
+			_pick.position = KAZMA_ELDE + Vector3(0, -0.04, -0.08) * v
 		if once == 0.0 or fmod(_sal, 0.47) < fmod(once, 0.47):
 			Audio.sfx("pick_tap", -6.0, randf_range(0.85, 1.05))
-			Lagim.kesek(self, _face.global_position + Vector3(randf_range(-0.4, 0.4), randf_range(1.0, 1.6), 0.15), 7)
-			Vfx.dust(self, _face.global_position + Vector3(randf_range(-0.5, 0.5), randf_range(0.7, 1.5), 0.1), 0.42)
+			_kesek(_face.global_position + Vector3(randf_range(-0.4, 0.4), randf_range(1.0, 1.6), 0.15), 7)
+			_toz(_face.global_position + Vector3(randf_range(-0.5, 0.5), randf_range(0.7, 1.5), 0.1), 2.0)
 			if _yiginlar.size() > 1:
 				_yigin_boy(_yiginlar.back(), adim / 3.0)
 		hud.set_chase(tr("UI_CH21O_DIG"), _kazi / DIG_TIME, false, false)
@@ -692,7 +735,7 @@ func _sus_bekle(delta: float) -> void:
 			Audio.sfx("cave_in", -12.0, 1.4)
 			Vfx.dust(self, _face.global_position + Vector3(0, 2.0, 0.7), 0.35)
 			if Lagim.acik():
-				Lagim.kesek(self, _face.global_position + Vector3(0.2, 1.9, 0.6), 7)
+				_kesek(_face.global_position + Vector3(0.2, 1.9, 0.6), 7)
 	if _sus <= 0.0:
 		_sus = 0.0
 		dragan.look_target = player
@@ -724,7 +767,9 @@ func _tikirti(delta: float) -> void:
 
 func _pick_dur() -> void:
 	if is_instance_valid(_pick):
-		create_tween().tween_property(_pick, "rotation:x", 0.3, 0.2)
+		var tw := _pick.create_tween().set_parallel()
+		tw.tween_property(_pick, "rotation:x", 0.3, 0.2)
+		tw.tween_property(_pick, "position", KAZMA_ELDE, 0.2)
 
 
 ## Kazı yüzünde bir iş: 0 kaz, 1 destek koy, 2 dinle. Oyuncu serbesttir, kısa sözler ayak üstü söylenir
@@ -751,6 +796,7 @@ func _work(is_no: int) -> void:
 			player.frozen = true
 			_candle -= 0.5
 			player.face(_face.global_position + Vector3(1.25, 1.0, 1.5))
+			_kazma_dayar(Vector3(1.02, 0.42, _face.global_position.z + 0.5))
 			player.duck(0.8, 2.0)            # çömelir, kulağını toprağa dayar
 			player.hand_gesture("ear")
 			await _t("D10L_T_LISTEN")
@@ -770,6 +816,7 @@ func _work(is_no: int) -> void:
 				await _dr("D10L_D_SILENT")
 		_:
 			await _dig()
+	_kazma_al()
 	if _outcome == "" and _candle <= 0.0:
 		await _candle_out()
 	if _outcome == "":
@@ -826,7 +873,7 @@ func _dig() -> void:
 	player.shake(0.25)
 	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.5)
 	if Lagim.acik():
-		Lagim.kesek(self, _face.global_position + Vector3(0, 1.3, 0.15))
+		_kesek(_face.global_position + Vector3(0, 1.3, 0.15))
 	_bolum_ac()
 	_progress += 1
 	_unsupported += 1
@@ -881,7 +928,7 @@ func _collapse() -> void:
 	for k in 3:
 		Audio.sfx("pick_tap", -8.0, 0.9 + k * 0.08)
 		Vfx.dust(self, hole + Vector3(0.0, 2.3, 0.0), 0.3)
-		Lagim.kesek(self, hole + Vector3(0.0, 2.2, 0.0), 4)
+		_kesek(hole + Vector3(0.0, 2.2, 0.0), 4)
 		await Handover.wait(self, 0.4)
 	var delik := _delik_ac(hole)
 	var nihat_m := Person.new({"face": "nihat", "coat": Color("4a4a52"), "pants": Color("4a4a52"), "hat": "fedora", "mustache": true})
@@ -893,7 +940,7 @@ func _collapse() -> void:
 	nihat_m.set_activity("crouch")
 	nihat_m.hold_item(Handover.form_model(), true, false)      # "Toprak altında kalma formu. Üç nüsha."
 	Audio.sfx("cave_in", -12.0, 1.4)
-	Lagim.kesek(self, hole + Vector3(0.0, 2.3, 0.0), 12)
+	_kesek(hole + Vector3(0.0, 2.3, 0.0), 12)
 	Vfx.dust(self, hole + Vector3(0.0, 1.6, 0.0), 0.5)
 	hud.fade_to(0.0, 0.9)
 	player.set_meta("bakis_tut", true)
@@ -923,14 +970,29 @@ func _collapse() -> void:
 		var cek := create_tween()
 		for h: Array in [[0.7, 0.35, 0.75], [1.3, 0.7, 0.7], [1.85, 0.95, 0.8]]:      # üç çekişte
 			cek.tween_property(player, "global_position", Vector3(0.0, y0 + h[0], lerpf(hole.z + 1.0, hole.z + 0.12, h[1])), h[2]).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			cek.parallel().tween_callback(Lagim.kesek.bind(self, hole + Vector3(0, 2.3, 0), 5))
+			cek.parallel().tween_callback(_kesek.bind(hole + Vector3(0, 2.3, 0), 5))
 			cek.tween_interval(0.12)
 		while cek.is_running() or not bitti[0]:
 			player.face(nihat_m.global_position + Vector3(0, 0.95, 0.2))
+			var el := player.camera.to_local(_avuc(nihat_m))      # Tolga da kolunu uzatır, bilek bileğe
+			if el.z < -0.15 and cek.is_running():
+				player.free_hold = (el - Vector3(0, 0.05, 0)).limit_length(0.6)
+			elif not cek.is_running():
+				player.free_hold = Vector3.INF
 			await get_tree().process_frame
 	GameState.paradox += 20
 	GameState.flags["buried"] = true
 	_outcome = "10L.3"
+
+
+## Kişinin çizilen sağ avucu (dünya)
+static func _avuc(kim: Person) -> Vector3:
+	var gd := kim.get_node_or_null("GDeri")
+	if gd != null and gd.has_method("avuc"):
+		var av: Array = gd.avuc("r")
+		if (av[1] as Vector3).is_finite():
+			return av[1]
+	return kim.rig.elbow_r.global_transform * (kim.rig.elbow_r.get_meta("hand", Vector3(0, -0.3, 0)) as Vector3)
 
 
 func _nihat_der(kim: Person, key: String) -> void:
@@ -955,7 +1017,7 @@ func _nihat_kazar(kim: Person, hole: Vector3, delik: ShaderMaterial) -> void:
 		Stage.reach(kim, yer, 0.12)
 		await _wait(0.36)
 		Audio.sfx("pick_tap", -6.0, 0.88 + 0.05 * (k % 3))
-		Lagim.kesek(self, yer + Vector3(0, -0.25, 0.1), 5)
+		_kesek(yer + Vector3(0, -0.25, 0.1), 5)
 		Vfx.dust(self, yer + Vector3(0, -0.2, 0.1), 0.25)
 		delik.set_shader_parameter("gedik", Vector4(hole.x, 2.4, hole.z, 0.56 + 0.03 * k))
 		await _wait(0.75)
@@ -1004,7 +1066,8 @@ func _delik_ac(h: Vector3) -> ShaderMaterial:
 			var a := u * TAU
 			var r := 0.66 + 0.75 * maxf(0.0, -sin(a)) * smoothstep(0.2, 0.36, v) * lerpf(1.0, 0.55, smoothstep(0.5, 1.0, v)) + 0.10 * smoothstep(0.3, 0.6, v)
 			var y := 2.36 + (v / 0.2 * 0.24 if v < 0.2 else (0.24 + (v - 0.2) * 0.12 if v < 0.36 else 0.26 + (v - 0.36) * 4.0))
-			var p := h + Vector3(cos(a) * r, y, sin(a) * r)
+			var dudak := maxf(0.0, 1.0 - v / 0.07)      # ağzı tavanın üstünde dışa yayılır: genişleyen deliğin kenarında kara boşluk kalmasın
+			var p := h + Vector3(cos(a) * (r + 0.5 * dudak), y + 0.2 * dudak, sin(a) * (r + 0.5 * dudak))
 			return p + Vector3(cos(a), 0, sin(a)) * Lagim._g(p, 2.0) * 0.09
 		var renk := func(_p: Vector3, _u: float, v: float) -> Color: return Color(lerpf(0.75, 1.0, v), 0.0, 0.35)
 		Lagim._ag(self, 44, 30, yer, renk, "KurtarmaDeligi").material_override = Lagim._iki_yuz()
@@ -1016,7 +1079,7 @@ func _delik_ac(h: Vector3) -> ShaderMaterial:
 	gok.rotation.x = PI * 0.5
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.albedo_color = Color(0.26, 0.32, 0.48)
+	gm.albedo_color = Color(0.11, 0.14, 0.25)
 	gm.disable_fog = true
 	gok.material_override = gm
 	add_child(gok)
@@ -1047,7 +1110,7 @@ func _gocuk() -> void:
 		var z := pz + (rng.randf_range(2.0, 3.6) if k < 19 else rng.randf_range(-0.2, 1.6))
 		if k >= 19:
 			x = signf(x) * rng.randf_range(0.85, 1.15)
-		var c := Lagim.topak(self, Vector3(rng.randf_range(0.35, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.35, 0.8)), Vector3(x, 2.5, z), rng.randf_range(0.0, 0.3))
+		var c := Lagim.topak(self, Vector3(rng.randf_range(0.35, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.35, 0.8)), Vector3(x, 2.5, z), rng.randf_range(0.18, 0.42))
 		var son := Vector3(x, rng.randf_range(0.1, 1.9) if k < 19 else 0.12, z)
 		var ct := create_tween().set_parallel()
 		ct.tween_property(c, "global_position", son, rng.randf_range(0.3, 0.75)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD).set_delay(rng.randf_range(0.0, 0.5))
@@ -1056,6 +1119,7 @@ func _gocuk() -> void:
 		Vfx.dust(self, Vector3(rng.randf_range(-0.7, 0.7), 1.3, pz + 2.4 + k * 0.5), 1.0)
 	await get_tree().create_timer(0.6, false).timeout
 	var d := Moloz.dolgu(self, Vector3(0, 0, pz + 2.9), 1.5, 1.7, Color("866545"), 40, 12)
+	(d.get_child(0) as MeshInstance3D).material_override = Lagim.mat_topak(0.22)      # tünelin toprağı (deri gibi parlak kızıl tepeydi)
 	d.scale = Vector3(1, 0.05, 1)
 	create_tween().tween_property(d, "scale", Vector3.ONE, 0.5)
 	Audio.sfx("land_thud", -3.0, 0.6)
@@ -1251,13 +1315,55 @@ func _yere_koy(tur: String, yer: Vector3, yaw: float) -> void:
 
 
 ## Kazma: Dragan'ın verdiği, Tolga'nın sağ elinde; kazınca savrulur.
+const KAZMA_ELDE := Vector3(0.2, -0.28, -0.56)
+
 func _give_pick() -> void:
 	if Handover.instant():
 		return
 	_pick = _kazma_model()
-	player.hold_model(_pick)
-	_pick.position = Vector3(0.22, -0.32, -0.5)
+	_pick.set_meta("transient", true)
+	player.camera.add_child(_pick)
+	_pick.position = KAZMA_ELDE
 	_pick.rotation = Vector3(0.3, 0, -0.35)
+	_pick_tut()
+
+
+## İki yumruk sapta: sağ el başa yakın, sol el aşağıda; kazma savruldukça sapla döner (tek yumruk sapın yanında duruyordu)
+func _pick_tut() -> void:
+	if not is_instance_valid(_pick) or _pick.get_parent() != player.camera:
+		return
+	var y := _pick.basis.y.normalized()
+	player.iki_tut(_pick.position - y * 0.15, y, _pick.position + y * 0.06, y)
+
+
+## Eller başka işe gerekince (tokmak, duvarı dinlemek) kazma duvara dayanır, iş bitince yine ele alınır
+func _kazma_dayar(yer: Vector3) -> void:
+	if not is_instance_valid(_pick) or _pick.get_parent() != player.camera:
+		return
+	player.stow_hands(true)
+	player.release_both()
+	var g := _pick.global_transform
+	player.camera.remove_child(_pick)
+	add_child(_pick)
+	_pick.global_transform = g
+	var son := Basis(Vector3.BACK, -0.28 * signf(yer.x)) * Basis(Vector3.UP, 1.2)
+	var tw := _pick.create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_pick, "global_transform", Transform3D(son.scaled(Vector3.ONE * 1.4), yer), 0.4)
+
+
+func _kazma_al() -> void:
+	if not is_instance_valid(_pick) or _pick.get_parent() == player.camera:
+		return
+	var g := _pick.global_transform
+	remove_child(_pick)
+	player.camera.add_child(_pick)
+	_pick.global_transform = g
+	var tw := _pick.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_pick, "position", KAZMA_ELDE, 0.35)
+	tw.tween_property(_pick, "rotation", Vector3(0.3, 0, -0.35), 0.35)
+	tw.tween_property(_pick, "scale", Vector3.ONE, 0.35)
+	player.stow_hands(false)
+	Audio.sfx("cloth", -16.0, 1.2)
 
 
 static func _kazma_model() -> Node3D:
@@ -1271,6 +1377,8 @@ static func _kazma_model() -> Node3D:
 
 func _drop_pick() -> void:
 	if is_instance_valid(_pick):
+		if _pick.get_parent() == player.camera:
+			player.release_both()
 		_pick.queue_free()
 
 
@@ -1290,7 +1398,7 @@ func _spread(leb := false) -> void:
 			var z := (v - 0.5) * 0.85
 			return Vector3(x, 0.016 + 0.036 * absf(Lagim._g(Vector3(x, 2, z), 7.0)), z)
 		var bm := StandardMaterial3D.new()
-		bm.albedo_color = Color("b8a47c")
+		bm.albedo_color = Color("8f7f60")
 		bm.roughness = 1.0
 		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
 		Lagim._ag(bez, 30, 22, yer, func(_p: Vector3, _u: float, _v: float) -> Color: return Color.WHITE, "SofraBezi").material_override = bm
@@ -1301,6 +1409,7 @@ func _spread(leb := false) -> void:
 			add_child(bez)
 			bez.global_position = at
 		else:
+			await _wait(0.75)      # ikisi de çöksün: eşya tutan kişinin duruşu kilitlenir, Grant ayakta kalıyordu
 			bez.scale = Vector3(0.24, 1.0, 0.2)      # dürülü bez
 			await _koy(grant, bez, at + Vector3(-0.42, 0, 0))
 			Audio.sfx("cloth", -8.0, 0.8)
@@ -1313,7 +1422,7 @@ func _spread(leb := false) -> void:
 		await _koy(grant, _parca("zeytin"), y + Vector3(0.10, 0, -0.18))
 		var mum := _parca("mum")
 		await _koy(grant, mum, y + Vector3(0, 0, -0.02))
-		Lagim.alev(mum, Vector3(0, 0.128, 0), 1.0, 1.35, 3.2)
+		Lagim.alev(mum, Vector3(0, 0.128, 0), 1.0, 0.85, 3.2)
 		Lagim._kaydet(mum)
 		_koy(grant, _parca("testi"), y + Vector3(-0.42, 0, -0.22))
 		_somun = _parca("yarim")
@@ -1423,13 +1532,13 @@ func _yari_al() -> void:
 	var l := _parca("lokma")
 	player.hold_model(l)
 	l.scale = Vector3.ONE * 1.25
-	l.position = Vector3(0.17, -0.24, -0.42)
+	l.position = Vector3(0.13, -0.1, -0.44)      # konuşma kutusunun üstünde, görünür yerde
 	l.rotation = Vector3(0.3, 0.4, 0.2)
 	await _wait(2.6)
 	if not is_instance_valid(l):
 		return
 	var tw := l.create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(l, "position", Vector3(0.03, -0.14, -0.2), 0.45)
+	tw.tween_property(l, "position", Vector3(0.03, -0.13, -0.22), 0.45)
 	tw.parallel().tween_property(l, "scale", Vector3.ONE * 0.5, 0.45)
 	tw.tween_callback(l.queue_free)
 
@@ -1441,8 +1550,39 @@ func _yesinler() -> void:
 			if phase == "done" or not is_instance_valid(k):
 				return
 			k.look_target = null
-			k.emote("eat")
-			await _wait(0.8)
+			_lokma_ye(k)
+			await _wait(0.9)
+
+
+## Lokmayı ağzına götürür: çizilen avuç ağzın önüne gelene dek kol düzeltilir (hazır tepkide Dragan'ın eli alnını kapatıyordu)
+func _lokma_ye(k: Person) -> void:
+	var rg: Rig = k.rig
+	if rg == null or rg.arm_r == null or rg.elbow_r == null or k.has_meta("yiyor"):
+		return
+	k.set_meta("yiyor", true)
+	var l := _parca("lokma")
+	l.scale = Vector3.ONE * 0.75
+	k.hold_item(l, false, false)
+	await _wait(0.45)
+	if not is_instance_valid(k):
+		return
+	var bas := k.to_local(rg._em_bebek_el(rg.elbow_r))
+	rg.arm_r.set_meta("uzan_kay", Vector3.ZERO)
+	var t := 0.0
+	while t < 2.0 and is_instance_valid(k) and k.is_inside_tree():
+		await get_tree().process_frame      # önceki karenin çizilmiş ağzı ve avucu okunur
+		t += get_process_delta_time()
+		var w := smoothstep(0.0, 0.6, t) * (1.0 - smoothstep(1.45, 2.0, t))
+		var ag := rg._agiz_yeri()
+		var yer: Vector3 = (ag[0] as Vector3) + (ag[1] as Vector3) * 0.07 - Vector3(0, 0.05, 0)
+		rg._el_uzan(rg.arm_r, rg.elbow_r, bas.lerp(k.to_local(yer), w), 1.0, 0.12 * w)
+		if t > 1.2 and is_instance_valid(l):
+			l.visible = false
+	if not is_instance_valid(k):
+		return
+	rg.arm_r.set_meta("uzan_kay", Vector3.ZERO)
+	k.release_item()
+	k.remove_meta("yiyor")
 
 
 # ================================================================ bölüm sonu
