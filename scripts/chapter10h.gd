@@ -725,7 +725,7 @@ func _disari() -> void:
 		if GameState.autotest:
 			player.global_position = c + Vector3(SALON_ON + 0.4, 0.05, 0.0)
 		else:
-			hud.set_objective(tr("UI_OBJ10H_CIK"), c + Vector3(SALON_ON + 0.6, 0.1, 0.0), 1.0)
+			hud.set_objective(tr("UI_OBJ10H_CIK"), c + Vector3(SALON_ON + 1.8, 0.1, 0.0), 1.0)      # çizginin epey ötesi: işaretin dibinde duran da çıkmış sayılır
 			player.frozen = false
 			while is_inside_tree() and player.global_position.x - c.x < SALON_ON:
 				await get_tree().process_frame
