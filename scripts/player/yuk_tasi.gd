@@ -15,6 +15,9 @@ const TUR := {
 	# 1,8 m yontma kazık: sağ omuzda, iki yumruk önde
 	"kazik": {"tutus": "omuz", "model": "kazik", "olcek": Vector3(1.75, 2.05, 1.75), "boy": 1.5, "kalin": 0.04, "renk": Color("8a6a44"),
 		"hiz": 0.85, "ses": "land_pot", "surt": "", "toz": 0.0, "agirlik": 0.6, "kisi_boy": 1.8, "kisi_kalin": 0.075},
+	# 2 m'lik destek direği (lağım, iskele): kişinin omzunda bütün boyuyla
+	"direk": {"tutus": "surukle", "model": "direk", "olcek": Vector3.ONE, "boy": 2.0, "kalin": 0.08, "renk": Color("7d5c3a"),
+		"hiz": 0.75, "ses": "land_pot", "surt": "wood_creak", "toz": 0.2, "agirlik": 0.85, "kisi_olcek": Vector3.ONE, "kisi_boy": 2.0, "kisi_kalin": 0.08},
 }
 ## Sürüklenen yükün kameradaki iki ucu; omuzdaki yükün iki yumruğu (kamera yereli)
 const SUR_ON := Vector3(0.1, -0.5, -0.92)

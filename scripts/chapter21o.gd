@@ -18,7 +18,7 @@ const Moloz := preload("res://scripts/level/moloz.gd")
 const LagimAgzi := preload("res://scripts/acikdunya/lagim_agzi.gd")
 const TekTween := preload("res://scripts/level/tek_tween.gd")
 const IsKandili := preload("res://scripts/level/is_kandili.gd")
-const OmuzYuku := preload("res://scripts/level/omuz_yuku.gd")
+const YukTasi := preload("res://scripts/player/yuk_tasi.gd")
 const SEG := 2.5
 const HAZIR := 4                   # madencilerin günlerdir kazdığı yer: oyuncu gelince tünel 12,7 m (2,7 m'ydi, "günlerdir" deniyordu)
 const GOAL := 6
@@ -573,7 +573,7 @@ func _dragan_diker() -> void:
 			_place_crew()
 		return
 	_beam_birak()
-	OmuzYuku.ver(dragan, "direk")
+	YukTasi.omuzla(dragan, "direk")
 	Audio.sfx("cloth", -10.0, 0.9)
 	need_support = false      # kazı yüzü o dikerken de kazılabilir
 	_update_objective()
@@ -581,7 +581,7 @@ func _dragan_diker() -> void:
 	await Stage.approach(dragan, Vector3(0.45, dragan.position.y, yuz.z + 1.7), 0.0, 1.7)
 	if not is_inside_tree() or not is_instance_valid(dragan):
 		return
-	var omuz := OmuzYuku.al(dragan)
+	var omuz := dragan.drop_carry()
 	if omuz:
 		omuz.queue_free()
 	_dragan_yolda = false
