@@ -1349,12 +1349,15 @@ func _sag_tutar() -> String:
 
 
 ## Eşyayı ya da aleti sol el tutuyor (gösterilen eşya, sol_tut), sağ elin eşyası cepte: boş sağ el kadrajdan iner (işin yanında
-## açık pençe gibi duruyordu). Merdiven, yüzme, denge ve dövüşte sağ el kendi işinde
+## açık pençe gibi duruyordu). Çanta boşken de iner: parmak bütün bölüm havayı gösteriyordu (28o). Merdiven, yüzme, denge ve
+## dövüşte sağ el kendi işinde
 func _sag_bos() -> bool:
-	if _stow_n <= 0 or combat or ladder != null or floating or _balance != INF or _tarayici_elde() or (traversal != null and traversal.state != ""):
+	if combat or ladder != null or floating or _balance != INF or _flail_t > 0.0 or _tarayici_elde() or (traversal != null and traversal.state != ""):
 		return false
 	var goster := is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _prop_item.get_parent() == camera and _prop_item.visible
-	if not goster and free_hold == Vector3.INF:
+	# Bölüm 2: iki asker kolları iki yandan tutar, sağ bilek onun yumruğunda
+	var bos := rig != null and rig.palm != null and rig.grip == "open" and not (free_hold != Vector3.INF and GameState.current_chapter == 2)
+	if (_stow_n <= 0 or (not goster and free_hold == Vector3.INF)) and not bos:
 		return false
 	if rig != null and rig.socket != null:
 		for c in rig.socket.get_children():

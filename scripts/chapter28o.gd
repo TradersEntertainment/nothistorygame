@@ -1297,6 +1297,9 @@ func _first_shot() -> void:
 		hud.soz_akisi(soz, {"is": true})
 	drill.start(0.25, 0.16)
 	while drill.active:
+		if gun_crew.state == "fly" and gun_crew.objective_head != "":      # gülle uçarken "doldur ve nişan al" kalmasın
+			gun_crew.objective_head = ""
+			hud.set_objective("")
 		await get_tree().process_frame
 	hud.set_objective("")
 	if not drill.physical:
@@ -1372,6 +1375,7 @@ func _first_shot() -> void:
 			toz = 1.3
 			Vfx.dust(self, at + Vector3(randf_range(-0.8, 0.8), randf_range(0.0, 0.8), 0.2), 2.0)
 	cam.stop()
+	hud.set_objective("")      # kare çekildi: Urban'ın sözü sürerken "Tespit" asılı kalmasın
 	if not GameState.autotest:
 		await hud.soz_bitsin()
 	if siper:
@@ -1391,6 +1395,8 @@ func _first_shot() -> void:
 		player.frozen = false
 		urban.look_target = null
 		Stage.approach(urban, gun.position + Vector3(-1.6, 0, 8.2), 0.0, 1.9, Vector3.ZERO, gy)
+		if Vector2(player.velocity.x, player.velocity.z).length() < 0.5:      # duran oyuncu, sözü söyleyen Sultan'a döner
+			Stage.oyuncu_don(player, sultan.global_position + Vector3(0, 1.5, 0), 0.9)
 		await hud.soz_akisi([["SPK_FATIH", "D28O_F_02"], ["SPK_URBAN", "D28O_U_SEVEN", func():
 				urban.look_target = horse
 				_yag_basla()],
@@ -1533,6 +1539,8 @@ func _usta_atisi() -> void:
 	urban.look_target = null
 	urban.face_toward(gun.to_global(Vector3(0, 0, 1.0)))
 	urban.emote("point")
+	if not GameState.autotest:      # atış kadrajda: oyuncu geri çekilirken ordugâha bakıyordu
+		Stage.oyuncu_don(player, gun.to_global(Vector3(1.0, 1.4, 1.5)), 0.7)
 
 
 func _setup_gun_crew() -> void:
