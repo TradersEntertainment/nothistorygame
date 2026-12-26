@@ -17,6 +17,10 @@ func _arg(ad: String) -> String:
 var evre := "nef"      # "eyup": Eyüp evresi; "nef": şerefe ve nef
 
 
+func _enter_tree() -> void:
+	scene_file_path = "res://scenes/chapter31o.tscn"      # bölüm adına bakan kod (camiye çevrilmiş Ayasofya) gerçek 31o'daki gibi kursun
+
+
 func _run() -> void:
 	await get_tree().process_frame
 	if _arg("evre") != "":
@@ -28,6 +32,7 @@ func _run() -> void:
 		load("res://tests/_cevre/%s.gd" % kos).new().basla(self, player, _arg("senaryo"), "user://f2")
 	if evre == "eyup":
 		await _eyup_phase()
+		phase = "eyup_bitti"
 		print("M SONUC eyup gunes=%s" % sun_ok)
 		return
 	await _scaffold_phase()

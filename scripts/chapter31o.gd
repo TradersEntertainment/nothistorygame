@@ -2310,6 +2310,20 @@ func _yuru_yol(p: Person, yol: Array, hiz: float) -> void:
 		if not is_instance_valid(p):
 			return
 		await Walker.go(p, d, hiz).arrived
+		if _kamet:      # olduğu yerde saf tuttu
+			return
+
+
+## Kamette hâlâ yürüyen, olduğu yerde kıbleye döner ve saf tutar (karışık yönlere bakıp dikiliyorlardı)
+func _oldugun_yerde(p: Person) -> void:
+	for w in _stage.get_children():
+		if w is Walker and (w as Walker).person == p:
+			(w as Walker)._goal_t = 0.0
+	p.look_target = null
+	p.set_meta("no_chat", true)
+	p.set_meta("safta", true)
+	var y0 := p.rotation.y
+	p.create_tween().tween_method(func(u: float) -> void: p.rotation.y = lerp_angle(y0, PI - deg_to_rad(QIBLA_DEG), u), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 
 
 ## Cemaatten biri: görünmeyen yerde doğar, kapıdan girip yerine yürür, oturur
@@ -2329,7 +2343,7 @@ func _gelen(p: Person, hedef: Vector3, hiz: float) -> void:
 	p.global_position = yer
 	p.visible = true
 	await _yuru_yol(p, _nef_yolu(yer, hedef) + _sira_yolu(hedef), hiz)
-	if is_instance_valid(p):
+	if is_instance_valid(p) and not p.has_meta("safta"):
 		_safa_otur(p, hedef)
 
 
@@ -2340,7 +2354,9 @@ func _safa_otur(p: Person, hedef: Vector3) -> void:
 	p.look_target = null
 	p.set_meta("no_chat", true)      # safta yanındakiyle sohbete dönmez
 	p.rotation.y = PI - deg_to_rad(QIBLA_DEG)      # yüzü ipin gösterdiği yöne; kamette saflarla kalkar
-	if not _kamet:
+	if _kamet:      # sonradan varan ayakta, yüzü kıbleye (son adımın yönü gövdeyi geri çeviriyordu)
+		_oldugun_yerde(p)
+	else:
 		p.set_meta("safta", true)
 		p.set_activity("sit_ground")
 
@@ -2376,8 +2392,9 @@ func _yardimci(p: Person, gec: float) -> void:
 		ru.position = Vector3(0, 1.02, 0.36)
 		Stage.grip_hold(p, ru, [Vector3(-0.3, -0.1, 0.02), Vector3(0.3, -0.1, 0.02)])
 		var i := -1
-		for k in range(MATS - 1, -1, -1):
-			if not bool(_mat_slots[k][2]) and not bool(_mat_slots[k][3]) and k != _active_slot:
+		var onun := _next_slot() if is_instance_valid(_carry_mat) else -1      # oyuncunun hasırla yürüdüğü yer onun
+		for k in MATS:
+			if not bool(_mat_slots[k][2]) and not bool(_mat_slots[k][3]) and k != _active_slot and k != onun:
 				i = k
 				break
 		if i >= 0:
@@ -2504,6 +2521,11 @@ func _alay_gelsin() -> void:
 				if k == 1:
 					yol.pop_back()
 			await _yuru_yol(p, yol + [hedef], [1.6, 1.8, 1.6][k])
+			for _d in 6:      # yerinin önünden biri geçiyordu: bekler, yerine öyle geçer
+				if _kamet or not is_instance_valid(p) or _flat_d(p.global_position, hedef) < 0.3:
+					break
+				await get_tree().create_timer(0.6, false).timeout
+				await _yuru_yol(p, [hedef], 1.2)
 			if not is_instance_valid(p):
 				return
 			if k == 1:      # hatip cemaate döner
@@ -2532,13 +2554,14 @@ func _mats_phase() -> void:
 	var civiler: Array[Node3D] = []
 	for sgn: float in [-1.0, 1.0]:
 		civiler.append(Props.cyl(_stage, 0.03, 0.2, rope_c + Vector3(sin(-q) * 7.0 * sgn, 0.06, cos(q) * 7.0 * sgn), Color("6a6a6a"), Vector3.ZERO, 6))
-	# Hasır yerleri: ipe dik sıralar (iki sıra x dört), hayalet dikdörtgen
+	# Hasır yerleri: ipe dik sıralar (iki sıra x dört), hayalet dikdörtgen. Önce ön saf serilir ve dolar (arka sıra önce
+	# dolunca öne gidenler ortadaki geçitte tıkanıyor, kamette dokuz kişi ortada karışık duruyordu)
 	var across := Vector3(cos(q), 0, sin(q))          # ipe dik (saf yönü)
 	var along := Vector3(-sin(q), 0, cos(q))
 	for i in MATS:
 		var row := i / 4
 		var col := i % 4
-		var c := rope_c + across * (-4.5 + col * 3.0) + along * (2.0 - row * 2.2)
+		var c := rope_c + across * (-4.5 + col * 3.0) + along * (-0.2 + row * 2.2)
 		var ghost := Props.box(_stage, Vector3(2.6, 0.02, 1.2), c + Vector3(0, 0.02, 0), Color(1, 1, 1, 0.25), Vector3(0, -QIBLA_DEG, 0))
 		ghost.material_override = Props.mat(Color(1, 1, 1, 0.22), 0.2, true, "", false)
 		_mat_slots.append([c, ghost, false, false, null])
@@ -2820,11 +2843,16 @@ func _mats_phase() -> void:
 	az.face_toward(rope_c)
 	# Hutbe, Sultan ve hatip yerlerine varınca (üç kişi yürürken okunmaz)
 	var bk := 0.0
-	while not GameState.autotest and bk < 20.0 and not (_alay[0].has_meta("safta") and _alay[1].has_meta("yerinde")):
+	while not GameState.autotest and bk < 45.0 and not (_alay[0].has_meta("safta") and _alay[1].has_meta("yerinde")):
 		await get_tree().process_frame
 		bk += get_process_delta_time()
 	_alay[1].set_activity("sohbet_el")
 	await hud.say("SPK_NIHAT", "D31O_N_KHUTBE")
+	# Yolda olan cemaat yerini alsın (en çok sekiz saniye)
+	bk = 0.0
+	while not GameState.autotest and bk < 8.0 and _rows.any(func(r): return is_instance_valid(r) and (r as Person).visible and not (r as Person).has_meta("safta")):
+		await get_tree().process_frame
+		bk += get_process_delta_time()
 	# Hatip kıbleye döner: artık safların önündeki imam
 	_alay[1].set_activity("")
 	var im_y := _alay[1].rotation.y
@@ -2836,6 +2864,8 @@ func _mats_phase() -> void:
 		if is_instance_valid(r) and (r as Person).has_meta("safta"):
 			(r as Person).set_activity("")
 			(r as Person).rotation.y = PI - q
+		elif is_instance_valid(r) and (r as Person).visible and _flat_d((r as Person).global_position, _nef_ip) < 9.0:
+			_oldugun_yerde(r)
 	if az.rig:      # yanındaki azap da saflarla kalkar
 		az.set_activity("")
 		az.rotation.y = PI - q
