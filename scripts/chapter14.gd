@@ -627,6 +627,7 @@ func _kol_cek() -> void:
 	if is_instance_valid(kol):
 		var tw := create_tween()
 		tw.tween_property(kol, "rotation_degrees:x", -50.0, 0.2)
+		tw.tween_callback(Audio.sfx_at.bind("kapi_tik", kol, -2.0, 0.9))
 		tw.tween_property(kol, "rotation_degrees:x", 0.0, 0.35).set_trans(Tween.TRANS_BACK)
 	await _kapsul_in(bureau.file_node)
 	if not _vaka:

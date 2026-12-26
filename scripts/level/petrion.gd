@@ -899,6 +899,9 @@ func _kilise_cephe(z: float) -> void:
 	add_child(kb)
 
 
+var _ic_ses := true      # kapının göçmesi bir kez duyulur
+
+
 ## Kilise kapısında yarık: 0 sağlam … 3 kırık
 func set_door_damage(stage: int) -> void:
 	while door_crack.size() < stage:
@@ -907,9 +910,13 @@ func set_door_damage(stage: int) -> void:
 		var kn: Node3D = church_l if k % 2 == 0 else church_r
 		var cr := Kir.balta_yarigi(kn, Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(16.0 * (k - 1))), Vector3(0.105, 1.35 + k * 0.22, (0.75 if k % 2 == 0 else -0.62) + 0.1 * k)), 0.95 - k * 0.1, 39 + k)
 		door_crack.append(cr)
+		Audio.sfx_at("tahta_kir", kn, 2.0)
 	# Çağıran (39o) her kare çağırır: kanatlar hedefine 0,1 derece kala yeni tween kurulmaz, başlamış olanlar tam yerine götürür
 	if stage >= 3 and (absf(church_l.rotation.y - deg_to_rad(-80.0)) > 0.0017 or absf(church_r.rotation.y - deg_to_rad(80.0)) > 0.0017):
 		_ic.visible = true
+		if _ic_ses:
+			_ic_ses = false
+			Audio.sfx_at("kapi_kapan", church_l, 6.0, 0.9)      # kapı içeri göçer
 		var tw := create_tween().set_parallel()
 		tw.tween_property(church_l, "rotation:y", deg_to_rad(-80.0), 0.5)
 		tw.tween_property(church_r, "rotation:y", deg_to_rad(80.0), 0.5)
