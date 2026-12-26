@@ -960,7 +960,7 @@ func _on_interact(id: String) -> void:
 					if (bundles == 3 or bundles == 5) and fires_out + fires_lost < 2:
 						_greek_fire.call_deferred()
 					if bundles == 1:
-						sozler.ayak("SPK_AZAP", "D32O_AZ_B1", 3.5)
+						sozler.ayak("SPK_AZAP", "D32O_AZ_B1", 3.5, func() -> bool: return bundles < 3)
 					elif bundles == 3:
 						hud.bark("SPK_AZAP", "D32O_AZ_B3", 3.5)
 					elif bundles == 6:
@@ -1183,6 +1183,12 @@ var _rung_press := false
 var _rung_iyi := false            # işaret ortada ve tezgâhın yanında (yalnız =yuru botu okur)
 
 
+func _basamak_koy() -> void:
+	var bx := -2.2 + rungs * 1.06
+	Mutfak.direkler(_rung_root, [[Vector3(bx, 0.045, -0.44), Vector3(bx + 0.015, 0.05, 0.45), 0.03]], Color("7a5836"), 80 + rungs)
+	rungs += 1
+
+
 func _ladders() -> void:
 	# Tolga tezgâha kendisi yürür (kararıp tezgâhın başında beliriyordu; 30 m)
 	if GameState.autotest and not _yuru_on():
@@ -1198,12 +1204,31 @@ func _ladders() -> void:
 	player.frozen = false
 	_update_objective()
 	var t := 0.0
+	var bos := 0.0                 # oyuncu çekiç vurmadan geçen süre: usta seslenir, sonra basamağı kendisi çakar
+	var bos_n := 0
 	while rungs < RUNGS:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		var dt := get_process_delta_time()
 		t += dt
+		bos += dt
+		if _rung_press or player.frozen:
+			bos = 0.0
+			bos_n = 0
+		elif bos > (16.0 if bos_n == 0 else 12.0) and not GameState.autotest:
+			bos = 0.0
+			bos_n += 1
+			if bos_n == 1:
+				Audio.sfx_at("heave_shout", usta, -4.0, 1.0)
+				usta.emote("wave")
+			else:
+				usta.face_toward(BENCH)
+				usta.emote("swing")
+				Audio.sfx_at("pick_tap", usta, -2.0, 0.95)
+				_basamak_koy()
+				_update_objective()
+				continue
 		var near := player.global_position.distance_to(BENCH) < 4.5
 		# İşaret: çivi yeri gidip gelir; ortadayken E
 		var v := 0.5 + 0.5 * sin(t * 3.2)
@@ -1219,9 +1244,7 @@ func _ladders() -> void:
 			_rung_press = false
 			_swing_hammer()
 			if good:
-				var bx := -2.2 + rungs * 1.06
-				Mutfak.direkler(_rung_root, [[Vector3(bx, 0.045, -0.44), Vector3(bx + 0.015, 0.05, 0.45), 0.03]], Color("7a5836"), 80 + rungs)
-				rungs += 1
+				_basamak_koy()
 				Audio.sfx("pick_tap", -4.0, 1.0)
 				if rungs == 3:
 					sozler.ayak("SPK_USTA", "D32O_U_RUNG_OK", 3.0)

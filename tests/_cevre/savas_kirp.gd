@@ -37,15 +37,22 @@ func bas(ch: Node, pl: Player, o: Dictionary) -> void:
 					var h := mi.multimesh.mesh.get_aabb().size.y
 					if h > 1.2 and h < 3.2 and mi.material_override != null and (mi.material_override == Crowd.material() or mi.material_override == Crowd.mat_for(mi.multimesh.mesh)):
 						_mm.append(mi)
+		if ch.get("hud") != null and ch.get("hud").is_faded():      # kararmış ekranda yer değiştirenler sayılmaz
+			_kare = 1
+			continue
 		if bool(o.get("don", false)):
 			pl.rotation.y = bak + sin(t * 0.5) * 0.8
 		_olc(t)
 	RenderingServer.frame_pre_draw.disconnect(_kukla_bak)
+	rapor()
+	print("KAPAK kirp")
+	get_tree().quit()
+
+
+func rapor() -> void:
 	print("KIRP toplam kare=%d mm=%d" % [_kare, _mm.size()])
 	for k in _say:
 		print("KIRP %s x%d ör: %s" % [k, _say[k], _ornek[k]])
-	print("KAPAK kirp")
-	get_tree().quit()
 
 
 func _hucre(p: Vector3) -> Vector2i:
@@ -141,7 +148,7 @@ var _kukla_g := {}
 
 func _kukla_bak() -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null:
+	if cam == null or _kare < 2:
 		return
 	for g in load("res://scripts/npc/g_deri.gd")._kayit:
 		if not is_instance_valid(g) or g._hazir or g.is_queued_for_deletion() or not is_instance_valid(g.kisi):

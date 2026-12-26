@@ -1089,11 +1089,13 @@ func _hide_done() -> void:
 
 
 ## Sepet oyuncunun önünden hendeğe boşalır: toprak kıyıdan aşağı dökülür, toz kalkar
-func _tip_earth() -> void:
+func _tip_earth(yer := Vector3.INF) -> void:
 	var fwd := -player.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3.FORWARD
 	var at := player.global_position + Vector3(0, 0.9, 0) + fwd * 0.5
+	if yer != Vector3.INF:
+		at = yer      # ırgatın sepeti
 	var edge := Vector3(at.x, O.y, minf(at.z, 36.4 + O.z))
 	# Kıyıdan dibe (ya da dolgunun şevine) düşüş: eski hendek 2,9 m (toprak 3,2 m düşer), yeni 6 m
 	var dus := 3.2 if sur.eski_mi else edge.y - sur.hendek_dip_y() - _dolgu_f * 4.0
@@ -1232,7 +1234,7 @@ func _dawn() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var t := 0.0
-	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
+	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -1328,12 +1330,33 @@ func _sortie_duel() -> void:
 			"hat": "helm", "mustache": true, "beard": k == 1}})
 	hud.bark("SPK_HASAN", "D22O_H_DUEL", 4.4)      # haykırış: rakipler koşarken
 	player.frozen = false
+	_hasan_bagirir()
 	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "kilij", 0.4)
+	_duello = false
 	_duel_won = r["won"]
 	# Yangın sayacı işlerken söylenir (_kurtarma): iki söz, 7 sn, kilitli dinleniyordu
 	hud.say_chain([["SPK_TOLGA", "D22O_T_DUEL" if _duel_won else "D22O_T_LOST"], ["SPK_TOLGA", "D22O_T_FIRE"]])
 	if GameState.autotest:
 		await hud.soz_bitsin()
+
+
+var _duello := false
+
+## Tolga dövüşürken Hasan elleri önünde bekliyordu: yukarıdaki ustalara seslenir, eliyle iner diye çağırır, Tolga'yı kollar
+func _hasan_bagirir() -> void:
+	_duello = true
+	var k := 0
+	while _duello and is_instance_valid(hasan) and is_inside_tree():
+		if k % 3 == 2:
+			hasan.face_toward(player.global_position)
+			hasan.emote("point")
+		else:
+			hasan.face_toward(TOWER)
+			hasan.emote(["wave", "offer2"][k % 3])
+			if k % 3 == 0:
+				Audio.sfx_at("heave_shout", hasan, -5.0, randf_range(0.95, 1.05))
+		k += 1
+		await get_tree().create_timer(randf_range(2.2, 3.4), false).timeout
 
 
 func _fire_night() -> void:
@@ -1456,13 +1479,32 @@ func _cokus() -> void:
 	Audio.sfx("land_thud", 0.0, 0.5)
 	Vfx.dust(self, TOWER + Vector3(0, 2.0, 0), 2.0)
 	var tw2 := create_tween()
-	tw2.tween_property(tower, "rotation_degrees:x", -18.0, 1.6).set_ease(Tween.EASE_IN)
+	# Önce sura doğru yatar, sonra bütün boyuyla dolgunun üstüne devrilir (18 derecede durup yanan bir kule kalıyordu)
+	tw2.tween_method(_kule_yatir, 0.0, -14.0, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw2.tween_callback(Audio.sfx.bind("wood_creak", 0.0, 0.55))
+	tw2.tween_method(_kule_yatir, -14.0, -84.0, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw2.finished
-	await hud.say("SPK_TOLGA", "D22O_T_END")
-	await hud.say("SPK_NIHAT", "D22O_N_END")
+	Audio.sfx("explosion_big", -4.0, 0.7)
+	Audio.sfx("land_thud", 2.0, 0.45)
+	player.shake(0.9)
+	for i in 4:
+		Vfx.dust(self, TOWER + Vector3(randf_range(-1.6, 1.6), 0.8, -3.0 - i * 3.6), 1.6)
+	player.frozen = false            # yıkıntının başında dolaşırken dinler
+	await hud.say_chain([["SPK_TOLGA", "D22O_T_END"], ["SPK_NIHAT", "D22O_N_END"]])
+	player.frozen = true
 	GameState.flags["hasan_carried"] = _duel_won and saved < 3      # düello kaybedilince Hasan kimseyi indirmez (26o)
 	_outcome = "22O.1" if saved >= 3 else "22O.2"
 	Siege.record(22, _photo, _kayip_yazi("SIEGE_NOTE_22O_%s" % _outcome.split(".")[1]))
+
+
+## Kule ön tekerlerinin üstünde (yerel z -2,4) sura doğru yatar; alevler dik kalır
+func _kule_yatir(derece: float) -> void:
+	var b := Basis(Vector3.RIGHT, deg_to_rad(derece))
+	var on := Vector3(0, 0, -2.4)
+	tower.transform = Transform3D(b, TOWER + on - b * on)
+	for f in _fire:
+		if is_instance_valid(f):
+			f.rotation.x = -deg_to_rad(derece)
 
 
 ## Düello kaybedildi: yukarıda kalanlar birinci katın arka kenarına inmiş, merdiven yandığı için daha aşağı inemiyor
@@ -1598,6 +1640,8 @@ func _process(delta: float) -> void:
 		_hendekten_al()
 	var e_down := Input.is_action_pressed("interact") or _auto_e
 	if phase == "build":
+		if not player.frozen and not player.is_down and not GameState.autotest:
+			_bos_bak(delta)
 		_volley_tick(delta)
 		_zone_tick()
 		_crew_relocate()
@@ -1670,6 +1714,51 @@ func _on_focus(id: String) -> void:
 	hud.set_prompt(tr(k) if k != "" else "")
 
 
+func _sepet_dokuldu(yer := Vector3.INF) -> void:
+	baskets += 1
+	if sur.eski_mi:
+		_fill.position.y = -3.0 + baskets * 0.5
+		_fill.scale.y = 1.0 + baskets * 0.6
+	else:
+		_dolgu_uzak(baskets * DOLGU_SEPET)
+	_tip_earth(yer)
+	Audio.sfx("land_thud", -6.0, 0.8)
+	hud.bark("SPK_HASAN", "D22O_H_BASKET_%d" % baskets, 2.5)
+	if baskets >= 3:
+		_show_levels(2)      # ilk derinin üst kenarını tutacak usta birinci katta durur
+	_update_objective()
+	_refresh_prompt()
+	_check_done()
+
+
+var _bos_t := 0.0
+var _bos_iz: Array = []
+var _bos_n := 0
+
+## Kule işinde boş duran oyuncu: önce Hasan el edip bağırır, sonra ırgatlar sepeti onsuz döker; iş deriye kaldıysa surdakiler
+## açıkta dikilene yaylım atar. Elindeki, dökülen, çakılan değişince baştan sayılır.
+func _bos_bak(delta: float) -> void:
+	var iz := [carrying, baskets, hides, wet, snappedf(_hide_p, 0.1)]
+	if iz != _bos_iz:
+		_bos_iz = iz
+		_bos_t = 0.0
+		_bos_n = 0
+		return
+	_bos_t += delta * (0.5 if player.velocity.length() > 1.0 else 1.0)
+	if _bos_t < 20.0:
+		return
+	_bos_t = 0.0
+	_bos_n += 1
+	if _bos_n == 1:
+		hasan.face_toward(player.global_position)
+		hasan.emote("wave")
+		Audio.sfx_at("heave_shout", hasan, -3.0, 1.0)
+	elif baskets < 3 and carrying == "":
+		_sepet_dokuldu(DROP + Vector3(1.6, 0.9, 0))
+	else:
+		sur_er.yaylim(player.global_position, 6, 4.0, 1.2)
+
+
 func _on_interact(id: String) -> void:
 	if phase == "tirman" and id == "ladder":
 		_tirman = true
@@ -1683,20 +1772,7 @@ func _on_interact(id: String) -> void:
 		"drop":
 			if carrying == "basket":
 				_drop_carry()
-				baskets += 1
-				if sur.eski_mi:
-					_fill.position.y = -3.0 + baskets * 0.5
-					_fill.scale.y = 1.0 + baskets * 0.6
-				else:
-					_dolgu_uzak(baskets * DOLGU_SEPET)
-				_tip_earth()
-				Audio.sfx("land_thud", -6.0, 0.8)
-				hud.bark("SPK_HASAN", "D22O_H_BASKET_%d" % baskets, 2.5)
-				if baskets >= 3:
-					_show_levels(2)      # ilk derinin üst kenarını tutacak usta birinci katta durur
-				_update_objective()
-				_refresh_prompt()
-				_check_done()
+				_sepet_dokuldu()
 		"hidepile":
 			if carrying == "" and baskets >= 3 and hides < 3 and not _hide_set:
 				_take("hide")

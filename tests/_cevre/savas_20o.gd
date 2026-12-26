@@ -9,6 +9,8 @@ func kos(ch: Node, pl: Player, isabet := 3) -> void:
 	ch.set("_outcome", "20O.1" if isabet >= 2 else "20O.2")
 	ch.walls.set_repair(maxi(0, LandWalls.STAGES - isabet * 4))
 	ch._assault()
+	var kirp: Node = load("res://tests/_cevre/savas_kirp.gd").new()      # aynı koşuda: gözün önünde kaybolan/kukla görünen kişi
+	kirp.bas(ch, pl, {"sure": 9999.0})
 	var kl: Array = []
 	var t := 0.0
 	var son := -9.0
@@ -34,6 +36,8 @@ func kos(ch: Node, pl: Player, isabet := 3) -> void:
 		else:
 			Input.action_release("move_forward")
 			Input.action_release("sprint")
+			if kos_t == 0.0 and t > 12.0:
+				pl.face(Vector3(0, ch.sur.dis_yol_y() + 1.2, 15.3))
 			if kos_t > 0.0:
 				kos_t += dt
 				if kos_t > 40.0:
@@ -51,5 +55,6 @@ func kos(ch: Node, pl: Player, isabet := 3) -> void:
 	for i in kl.size():
 		yap.blit_rect(kl[i], Rect2i(0, 0, 800, 450), Vector2i((i % s) * 800, (i / s) * 450))
 	yap.save_jpg("C:/oyun/kare/kapak/izle_20o_kos.jpg", 0.85)
+	kirp.rapor()
 	print("KAPAK izle_20o_kos n=%d" % kl.size())
 	get_tree().quit()

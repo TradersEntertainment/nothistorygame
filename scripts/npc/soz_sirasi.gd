@@ -56,7 +56,8 @@ func bitsin() -> void:
 		await get_tree().process_frame
 
 
-func ayak(konusan: String, anahtar: String, sn := 3.5) -> void:
+## gecerli: sıra gelince söz hâlâ yerinde mi (altıncı demetten sonra "Bir. Hendek derin…" denmesin)
+func ayak(konusan: String, anahtar: String, sn := 3.5, gecerli := Callable()) -> void:
 	await bitsin()
-	if is_inside_tree():
+	if is_inside_tree() and (not gecerli.is_valid() or gecerli.call()):
 		hud.bark(konusan, anahtar, sn)

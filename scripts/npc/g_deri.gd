@@ -467,6 +467,21 @@ static func giydir(n: Node3D, r: Rig) -> void:
 		return true)
 	_kayit.append(g)
 	n.add_child(g)
+	# Oynanırken sahneye giren kişi modelini aynı karenin sonunda giyer: ilk _process'e kalınca bir kare eski kukla çiziliyordu
+	# (sahibi: "arada askerler silikleşip yok oluyor saliselik"). Perde açıkken kurulum eskisi gibi. GDERI_KUKLA1=1: eskisi
+	if not KUKLA1 and not LoadingScreen.nabiz_acik():
+		g._kare_sonu.call_deferred()
+
+
+static var KUKLA1 := OS.has_environment("GDERI_KUKLA1")
+
+func _kare_sonu() -> void:
+	if _hazir or not is_inside_tree() or is_queued_for_deletion() or not can_process() or not is_instance_valid(kisi) or not kisi.is_visible_in_tree():
+		return
+	_aynasiz(true)
+	_kur()
+	if is_instance_valid(self) and not is_queued_for_deletion():
+		_aynasiz(false)
 
 
 ## ---------------------------------------------------------------------------------------------------------------------
