@@ -403,9 +403,6 @@ func _ucur(n: Node3D, son: Transform3D, el: Vector3, sure: float) -> void:
 	await tw.finished
 
 
-var _el_durus := Quaternion.IDENTITY
-
-
 ## Sağ el bir noktaya uzanır ve geri gelir (sol elde sepet var)
 func _sag_uzan(p: Vector3) -> void:
 	if Stage.fast() or player.hand == null or not player.hand.visible:
@@ -415,8 +412,8 @@ func _sag_uzan(p: Vector3) -> void:
 	l = Vector3(clampf(l.x, -0.12, 0.30), clampf(l.y, -0.30, 0.08), l.z)
 	if player._hand_tween and player._hand_tween.is_running():
 		player._hand_tween.kill()
-	else:
-		_el_durus = player.hand.quaternion
+	# El kadrajın altında eğik saklanır; o açıyla geri dönünce dirsek kameranın önüne çıkıyordu: kendi dinlenme açısına döner
+	var durus := Quaternion.from_euler(player._hand_rot_base * (PI / 180.0))
 	var tw := player.create_tween()
 	player._hand_tween = tw
 	# Kol sağ omuzdan uzanır: el sola giderken dirsek de sola kayıp kolluk ekranı boydan boya kesiyordu
@@ -425,7 +422,7 @@ func _sag_uzan(p: Vector3) -> void:
 	tw.parallel().tween_property(player.hand, "quaternion", q, 0.20)
 	tw.tween_interval(0.08)
 	tw.tween_property(player.hand, "position", player._hand_base, 0.40).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(player.hand, "quaternion", _el_durus, 0.40)
+	tw.parallel().tween_property(player.hand, "quaternion", durus, 0.40)
 
 
 # ---------------------------------------------------------------- ajanlar

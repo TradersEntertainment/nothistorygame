@@ -28,6 +28,8 @@ var ayar := AYAR
 var _bakis := Vector3.ZERO
 var _bakti := false
 var _kendi := false
+var _uc := Vector3.INF            # kalem ucunun yeri (yerel); INF: kalem elde değil
+var _avuc := Vector3.ZERO         # kalem yokken parmak uçlarının hedefi (yerel)
 var acik := false
 var yaziyor := false
 var _asama := ""          # "" | ac | al | bekle | yaz | koy
@@ -230,6 +232,7 @@ func _process(dt: float) -> void:
 		return
 	_dt += dt
 	_t += dt
+	_adim()
 	if not RenderingServer.frame_pre_draw.is_connected(_son):
 		RenderingServer.frame_pre_draw.connect(_son, CONNECT_ONE_SHOT)
 	if is_instance_valid(kim) and kim.rig != null and _asama != "" and not (_asama == "ac" and _t < 0.2):      # gözü yazdığında
@@ -263,15 +266,10 @@ func _exit_tree() -> void:
 		RenderingServer.frame_pre_draw.disconnect(_son)
 
 
-## Çizimden hemen önce: derinin son yazımından sonra iki kol yerine gider, kalem parmakların arasına oturur
-func _son() -> void:
-	var dt := minf(_dt, 0.1)
-	_dt = 0.0
-	_kare += 1
-	if not is_inside_tree() or not is_instance_valid(kim):
-		return
-	var uc := Vector3.INF            # kalem ucunun yeri (yerel); INF: kalem elde değil
-	var avuc := Vector3.ZERO         # kalem yokken parmak uçlarının hedefi (yerel)
+## İşin adımı: kapak, kalem ucunun ve avucun hedefi, görünen sözcükler (çizimden bağımsız: ekran çizilmese de iş ilerler)
+func _adim() -> void:
+	var uc := Vector3.INF
+	var avuc := Vector3.ZERO
 	match _asama:
 		"ac":      # el kapağın kenarına, sonra kapak açılır
 			var a := PI * smoothstep(0.55, 1.45, _t)
@@ -323,6 +321,19 @@ func _son() -> void:
 				_asama = ""
 	if uc != Vector3.INF and _asama != "koy":
 		_kalem.set_meta("son", uc)
+	_uc = uc
+	_avuc = avuc
+
+
+## Çizimden hemen önce: derinin son yazımından sonra iki kol yerine gider, kalem parmakların arasına oturur
+func _son() -> void:
+	var dt := minf(_dt, 0.1)
+	_dt = 0.0
+	_kare += 1
+	if not is_inside_tree() or not is_instance_valid(kim):
+		return
+	var uc := _uc
+	var avuc := _avuc
 	_w = move_toward(_w, 1.0 if _asama != "" else 0.0, dt * 2.4)
 	_wl = move_toward(_wl, 1.0 if _asama in ["bekle", "yaz"] or (_asama == "al" and _t > 0.4) else 0.0, dt * 1.8)
 	var gd: Node = kim.get_node_or_null("GDeri")
