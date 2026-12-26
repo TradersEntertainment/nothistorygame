@@ -1208,8 +1208,7 @@ func _fire_gun(gd: Dictionary) -> void:
 	var tb := ball.create_tween()
 	tb.tween_method(func(k: float): ball.global_position = start.lerp(peak, k).lerp(peak.lerp(hit, k), k), 0.0, 1.0, 1.4)
 	tb.tween_callback(func():
-		Vfx.explosion(self, hit, 0.8)
-		Vfx.dust(self, hit + Vector3(0, -1.0, 1.0), 1.4)
+		preload("res://scripts/level/gulle_izi.gd").tas(self, hit, 0.8)      # taş gülle patlamaz: kırık taş ve kireç tozu (alev topu çıkıyordu)
 		for k in 5:
 			var st := _kirik_tas(rng.randf_range(0.2, 0.45), hit) if _yeni() else Props.box(self, Vector3.ONE * rng.randf_range(0.2, 0.45), hit, Color("cdbd9e"))
 			var v := Vector3(rng.randf_range(-3, 3), rng.randf_range(2, 5), rng.randf_range(2, 6))

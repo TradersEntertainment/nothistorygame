@@ -9,6 +9,17 @@ extends RefCounted
 ## yüzünde kalıp "dövüşüyor", oyuncu dakikalarca toprak sete bakıyordu.
 
 const EN := 2.6
+const GulleIzi := preload("res://scripts/level/gulle_izi.gd")
+
+
+## Hücum sürerken uzağa düşen gülle: taş gülle patlamaz; sura çarpınca taş kırığı ve toz, toprağa inince toprak savurur
+## (havada, ovanın üstünde alev topları açılıyordu)
+static func gulle_duser(walls: Node3D, sur, x0: float, x1: float, boy := 0.6) -> void:
+	var x := randf_range(x0, x1)
+	if randf() < 0.4 and absf(x - sur.gedik().x) > sur.gedik_en() * 0.5 + 1.0:
+		GulleIzi.tas(walls, Vector3(x, lerpf(sur.teras_y(), sur.dis_yol_y(), randf_range(0.15, 0.75)), sur.dis_sur_z1() + 0.15), boy)
+	else:
+		GulleIzi.toprak(walls, Vector3(x, sur.teras_y(), randf_range(sur.dis_sur_z1() + 2.5, maxf(sur.dis_sur_z1() + 3.0, sur.hendek_z0() - 0.6))), boy, false)
 
 
 ## Yarığı açar. Set kapalıysa (aşama 3-4) ortası devrilir; aşama 1-2'de geçit zaten açık. Açıldıysa true.
