@@ -18,6 +18,7 @@ const CANDLE := 14.0
 const START := Vector3(0.0, 0.0, 0.0)
 const DIG_TIME := 1.4        # bir kazının (2 m) tamı; vuruşlar bunu paylaşır (PAY)
 const Moloz := preload("res://scripts/level/moloz.gd")
+const DarGecit := preload("res://scripts/npc/dar_gecit.gd")
 
 var _pick: Node3D
 var player: Player
@@ -593,22 +594,9 @@ func _dragan_gelir(z: float) -> void:
 		dragan.look_target = player
 
 
-## Dar tünelde Dragan oyuncunun yanından geçer: karşı duvara yanaşıp geçer (kazma başındaki oyuncunun yüzünün
-## içinden geçiyordu)
+## Dar tünelde Dragan oyuncunun yanından geçer (kazma başındaki oyuncunun yüzünün içinden geçiyordu)
 func _dragan_yuru(h: Vector3, hiz: float, no: int) -> void:
-	const YAN := 0.84
-	var d := to_local(dragan.global_position)
-	var o := to_local(player.global_position)
-	if not Stage.fast() and absf(h.z - d.z) > 0.3 and ((o.z - d.z) * (o.z - h.z) < 0.0 or absf(o.z - d.z) < 0.7):
-		var s := 1.0 if o.x < 0.12 else -1.0
-		var yon := signf(h.z - d.z)
-		if absf(d.x - s * YAN) > 0.12:
-			await Stage.approach(dragan, to_global(Vector3(s * YAN, 0, d.z + yon * 0.12)), 0.0, hiz)
-		if is_instance_valid(dragan) and no == _dragan_no:
-			o = to_local(player.global_position)
-			await Stage.approach(dragan, to_global(Vector3(s * YAN, 0, o.z + yon * 0.95)), 0.0, hiz)
-	if is_instance_valid(dragan) and no == _dragan_no:
-		await Stage.approach(dragan, to_global(h), 0.0, hiz)
+	await DarGecit.gec(dragan, player, to_global(h), {"hiz": hiz, "eksen": global_transform, "iptal": func() -> bool: return no != _dragan_no})
 
 
 ## Yeni kazılan bölümün duvar kandili: kap da alev de Dragan gelince konur (toprak açılırken yanar hâlde çıkıyordu)

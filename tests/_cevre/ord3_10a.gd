@@ -11,7 +11,7 @@ func dizmece(ch, kareli: bool) -> void:
 		await o.kadar(func(): return not ch._busy or ch.phase != "free", 15.0)
 		if ch.phase != "free":
 			break
-		if ch._raf_devrik:      # devrilen raf: önüne gelip E, üç asılışta kalkar
+		if ch._raf_devrik():      # devrilen raf: önüne gelip E, üç asılışta kalkar
 			await o.git(Vector3(0.2, 0, -5.5), 12.0, false, 0.4)
 			await o.bak(Vector3(0, 0.6, -7.2))
 			if kareli:
@@ -19,9 +19,9 @@ func dizmece(ch, kareli: bool) -> void:
 			await o.bas("interact")
 			await o.bekle(0.3)
 			if kareli:
-				await o.kadar(func(): return ch._raf_pivot.rotation.x < 1.55, 8.0)
+				await o.kadar(func(): return ch._raf.rotation.x < 1.55, 8.0)
 				await o.seri("kaldir", 9, 0.42)
-			await o.kadar(func(): return not ch._raf_devrik, 12.0)
+			await o.kadar(func(): return not ch._raf_devrik(), 12.0)
 			if kareli:
 				await o.bekle(0.5)
 				await o.kare("raf_kalkti")
@@ -70,7 +70,7 @@ func dizmece(ch, kareli: bool) -> void:
 			await o.kare("tavuk_son")
 			if OS.get_environment("ORD3P") == "2":
 				o.set_meta("raf_goruldu", true)
-		if o.has_meta("raf_goruldu") and not ch._raf_devrik and not ch._busy and ch._yerde.is_empty():
+		if o.has_meta("raf_goruldu") and not ch._raf_devrik() and not ch._busy and ch._yerde.is_empty():
 			o.remove_meta("raf_goruldu")
 			return
 
