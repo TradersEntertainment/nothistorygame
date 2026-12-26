@@ -1,0 +1,116 @@
+extends RefCounted
+## Gedik dövüşlerinde (20 ve 26) rakip gerçekten gedikten içeri girer. Kullanım:
+##   const Gecit := preload("res://scripts/level/gedik_gecidi.gd")
+##   Gecit.ac(walls)                      # gülle barikatın ortasını yarar (iki yanı ayakta kalır)
+##   Gecit.yol(sur, player, dalga, xler, bas_z)   # WaveRunner dalgasına giriş yeri, yol ve varış yazar
+##   await Gecit.girsin(self, player, sur)        # "intro" içinde: ilk rakip yarıktan girene dek oyuncu serbest, gediğe bakar
+##   Gecit.kapat(walls)                   # ekip yarığı doldurdu
+## Eskiden set boydan boya kapalıyken yol barikatın ucundan geçiyordu; orada gövde sığacak yer yoktu, rakipler ova
+## yüzünde kalıp "dövüşüyor", oyuncu dakikalarca toprak sete bakıyordu.
+
+const EN := 2.6
+
+
+## Yarığı açar. Set kapalıysa (aşama 3-4) ortası devrilir; aşama 1-2'de geçit zaten açık. Açıldıysa true.
+static func ac(walls: Node3D, en := EN) -> bool:
+	var g = walls.get("gedik_onarim") if walls else null
+	if g == null or int(g.get("asama_n")) < 3 or float(g.get("yarik")) > 0.0:
+		return false
+	g.set("yarik", en)
+	g.call("asama", int(g.get("asama_n")))
+	return true
+
+
+## Onarım sayacını ve yarığın enini birlikte kurar (en 0: yarık kapanır). Barikat tek kez yeniden örülür.
+static func kur(walls: Node3D, n: int, en := 0.0) -> void:
+	var g = walls.get("gedik_onarim")
+	if g == null:
+		walls.call("set_repair", n)
+		return
+	var fark := absf(float(g.get("yarik")) - en) > 0.01
+	var once := int(g.get("asama_n"))
+	g.set("yarik", en)
+	walls.call("set_repair", n)
+	if fark and once == int(g.get("asama_n")) and once >= 3:
+		g.call("asama", once)
+		if walls.has_method("_kutudan_cikar"):
+			walls.call("_kutudan_cikar")
+
+
+static func acik(walls: Node3D) -> bool:
+	var g = walls.get("gedik_onarim") if walls else null
+	return g != null and float(g.get("yarik")) > 0.0
+
+
+static func kapat(walls: Node3D) -> void:
+	if not acik(walls):
+		return
+	var g = walls.get("gedik_onarim")
+	g.set("yarik", 0.0)
+	g.call("asama", int(g.get("asama_n")))
+	if walls.has_method("_kutudan_cikar"):
+		walls.call("_kutudan_cikar")
+
+
+## Yarığın iç ağzı (peribolos yanı): rakibin sete takılmadan içeri bastığı yer
+static func ic_agiz(sur) -> Vector3:
+	return sur.on_rubble(sur.gedik() + Vector3(0, 0, sur.dis_sur_z0() - 2.6 - sur.gedik().z))
+
+
+## Dalganın giriş yeri, yolu ve varış yeri. xler: başlangıç x'leri (sırayla dağıtılır), bas_z: başlangıcın z'si (sayı ya da xler
+## boyunda dizi)
+static func yol(sur, player: Player, w: Dictionary, xler: Array, bas_z) -> void:
+	var gx: float = sur.gedik().x
+	var z0: float = sur.dis_sur_z0()
+	var etek_z: float = sur.hendek_z0() - 2.6
+	var bas: Array = []
+	var via: Array = []
+	for i in xler.size():
+		var x: float = xler[i]
+		var bz: float = bas_z[i] if bas_z is Array else bas_z
+		var yan := signf(x) if x != 0.0 else 1.0
+		bas.append(Vector3(gx + x, sur.zemin_y(gx + x, bz), bz))
+		var ara: Array = []
+		if bz > etek_z + 0.5:
+			ara.append(Vector3(gx + x * 0.8, sur.zemin_y(gx + x * 0.8, etek_z), etek_z))
+		ara.append(sur.on_rubble(Vector3(gx + x * 0.4, 0.0, sur.moloz_sirti().z)))
+		ara.append(sur.on_rubble(Vector3(gx + yan * 0.45, 0.0, z0 + 0.4)))
+		ara.append(sur.on_rubble(Vector3(gx + yan * 0.4, 0.0, z0 - 2.5)))
+		via.append(ara)
+	w["from"] = bas
+	w["via"] = via
+	# Varış: oyuncunun yarıktan yana 2,8 m ötesi; oyuncu yarığın ağzındaysa yarığın içi
+	var ic := ic_agiz(sur)
+	var p := player.global_position
+	var to := ic - p
+	to.y = 0.0
+	var n := 0
+	for sp: Dictionary in w["specs"]:
+		var s := -0.8 if n % 2 == 0 else 0.8
+		if to.length() > 3.4:
+			var d := to.normalized()
+			sp["pos"] = sur.on_rubble(p + d * 2.8 + d.cross(Vector3.UP) * s)
+		else:
+			sp["pos"] = sur.on_rubble(Vector3(gx + s * 0.6, 0.0, z0 - 1.4))
+		n += 1
+
+
+## Dalganın ilk rakibi yarıktan girene (ya da oyuncunun 4,5 m yakınına gelene) dek bekler; oyuncu serbesttir, başta gediğe
+## döner. Rakip can çubuğu ve kilit ancak bundan sonra gelir.
+static func girsin(scene: Node3D, player: Player, sur, sn := 9.0) -> void:
+	player.face(sur.moloz_sirti() + Vector3(0, 1.4, 0))
+	var esik: float = sur.dis_sur_z0() - 1.6
+	var t := 0.0
+	while t < sn:
+		await scene.get_tree().process_frame
+		if not is_instance_valid(scene) or not scene.is_inside_tree() or not is_instance_valid(player):
+			return
+		if scene.get_tree().paused:
+			continue
+		t += scene.get_process_delta_time()
+		for n in scene.get_tree().get_nodes_in_group("duellolar"):
+			var d := n as Duelist
+			if d == null or d.team == 0 or not d.alive() or not d.visible:
+				continue
+			if d.global_position.z < esik or d.global_position.distance_to(player.global_position) < 4.5:
+				return

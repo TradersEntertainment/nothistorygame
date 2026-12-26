@@ -948,6 +948,8 @@ func _is_barikat(p: Person, h: Vector3) -> Node3D:
 ## İşçi yerinden ayrıldıysa (replikte görüşten çekilme, itilme) işi yanında yeniden kurulur; 12 cm'den azı sürer (vuruş açıları
 ## Rig._vurus'ta yeniden çözülür)
 func _is_izle(delta: float) -> void:
+	if paydos or cekil:
+		return
 	_is_t += delta
 	if _is_t < 0.5:
 		return
@@ -958,7 +960,7 @@ func _is_izle(delta: float) -> void:
 			continue
 		if is_instance_valid(_is[p]["n"]):
 			(_is[p]["n"] as Node3D).visible = p.visible
-		if not p.visible or not _is[p].has("is"):
+		if not p.visible or not _is[p].has("is") or p.has_meta("isci_yer"):
 			continue
 		# W22: savrulan ya da düşen işçinin işi yeniden kurulmaz (bölüm 0 patlaması: donma karesinden önce yere geri konuyordu)
 		if p.has_meta("no_audit") or (p.rig != null and p.rig.activity == "fall"):
@@ -1006,6 +1008,84 @@ func geri_cek(on: bool) -> void:
 			c.erase("cekik")
 			c["t"] = 0.0
 			p.set_activity("carry")
+	_isciler_cek(on)
+
+
+## Barikatın dibindeki işçiler de silahsız: dövüş gediğe girince tokmağı bırakmadan geriye koşar, iki yanda siner; bitince
+## işlerinin başına döner (kılıçların arasında kazık çakmayı sürdürüyor, oyuncuyla rakibin arasını kapatıyorlardı)
+var _cek_no := 0
+
+func _isciler_cek(on: bool) -> void:
+	_cek_no += 1
+	for i in builders.size():
+		var p: Person = builders[i] if is_instance_valid(builders[i]) else null
+		if p == null or not p.is_inside_tree() or (not on and not p.has_meta("isci_yer")):
+			continue
+		if on and not p.has_meta("isci_yer"):
+			p.set_meta("isci_yer", [p.global_position, p.rotation.y, String(p.activity)])
+		_isci_git(p, i, on, _cek_no)
+
+
+func _isci_siginak(i: int, yer: Vector3) -> Vector3:
+	var yan := -1.0 if i % 2 == 0 else 1.0
+	var s := Vector3(yan * (8.2 + (i / 2) * 1.3), 0.0, yer.z - 4.4 - (i / 2) * 0.5)
+	if sur != null:
+		s.x += sur.gedik().x
+	return Person.clear_spot(get_tree(), s, null)
+
+
+func _isci_git(p: Person, i: int, on: bool, no: int) -> void:
+	var k: Array = p.get_meta("isci_yer")
+	p.set_activity("")
+	await Stage.approach(p, _isci_siginak(i, k[0]) if on else k[0], 0.0, 3.4 if on else 2.0, Vector3.ZERO,
+		func(x: float, z: float) -> float: return _ry(x, z) + global_position.y)
+	if not is_instance_valid(p) or no != _cek_no:
+		return
+	if on:
+		if sur != null:
+			p.face_toward(sur.gedik() + Vector3(0, 1.0, 0))
+		p.set_activity("crouch")
+	else:
+		p.global_position = k[0]
+		p.rotation.y = k[1]
+		p.set_activity(k[2])
+		p.remove_meta("isci_yer")
+
+
+## İş bitti: ekip yükünü ve aletini bırakmış, iki yanda durup kapanan gediğe bakar (ekran karanlıkken çağrılır)
+var paydos := false
+
+func paydos_yap(gorunen: Array = []) -> void:
+	paydos = true
+	_cek_no += 1
+	var n := 0
+	for c: Dictionary in crew:
+		var p: Person = c["node"]
+		if not is_instance_valid(p):
+			continue
+		_yuk_hali(p, false)
+		p.set_activity("")
+		p.visible = n < 3 or p in gorunen
+		_paydos_yeri(p, Vector3(-7.4 - n * 1.15, 0.0, 8.6 - (n % 2) * 0.9))
+		n += 1
+	for i in builders.size():
+		var p: Person = builders[i] if is_instance_valid(builders[i]) else null
+		if p == null:
+			continue
+		p.set_activity("")
+		_paydos_yeri(p, Vector3((-6.2 if i % 2 == 0 else 7.6) - (0.0 if i % 2 == 0 else -1.2) * (i / 2), 0.0, 7.2 - (i / 2) * 1.1))
+		if _is.has(p) and is_instance_valid(_is[p]["n"]):
+			(_is[p]["n"] as Node3D).visible = false
+
+
+func _paydos_yeri(p: Person, yer: Vector3) -> void:
+	if sur != null:
+		yer.x += sur.gedik().x
+	yer = Person.clear_spot(get_tree(), yer, p)
+	yer.y = _ry(yer.x, yer.z) + global_position.y
+	p.global_position = yer
+	if sur != null:
+		p.face_toward(sur.gedik() + Vector3(0, 1.0, 0))
 
 
 func set_crew_active(on: bool) -> void:
@@ -1119,7 +1199,7 @@ const EKIP_UZAK := 150.0
 var _ekip_dt := 0.0
 
 func _update_crew(delta: float) -> void:
-	if crew.is_empty():
+	if crew.is_empty() or paydos:
 		return
 	# Oyuncu uzaktayken (açık dünya) taşıyıcılar 4 karede bir ilerler
 	var kam := get_viewport().get_camera_3d()
