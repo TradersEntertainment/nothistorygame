@@ -46,6 +46,8 @@ const ESKI_SUR := false
 const OKCU_SIRA := [1, 2, 3, 5]
 ## Demet götürülen iki okçu (OKCU_SIRA'daki yeri): önce gediğin öbür yanındaki, sonra siperin yanındaki
 const DEMET_OKCU := [2, 0]
+## Okçuya bu kadar yaklaşınca demet ona iner (1,9 m'de savunucuların arasında sıkışan oyuncu işaretin dibinde bekliyordu)
+const TESLIM_M := 2.5
 ## Gözcünün bağırışından topun ateşine kadar oyuncunun sipere koşma süresi (sn)
 const SIPER_SN := 3.6
 ## Hiç kımıldamayan oyuncu: büyük top yine ateşlenir (sn)
@@ -62,7 +64,7 @@ const SERIT_YENI_EK := [[Vector3(-10.9, 0, 11.4), Vector3(-8.2, 0, 11.7), 0.6, 0
 	[Vector3(-7.0, 0, 2.9), Vector3(-5.2, 0, 3.3), 0.5, 0, 3, 0, 3180]]         # donma karesinin sağı, kalas yığınının yanı (yoldan ≥ 2,2 m)
 ## Gedikten sızanlarla göğüs göğüse çarpışan iki çift (Osmanlı, savunucu): biri setin yarığında, biri gediğin sağında, oyuncunun
 ## yolundan ≥ 2,5 m (soldaki çift oyuncunun saklanacağı siperin tam dibinde dövüşüyordu, kimse de aldırmıyordu)
-const CARPISAN_YENI := [[Vector3(0.7, 0, 13.7), Vector3(-0.55, 0, 13.0)], [Vector3(8.6, 0, 9.65), Vector3(7.0, 0, 9.4)]]
+const CARPISAN_YENI := [[Vector3(0.75, 0, 14.3), Vector3(-0.5, 0, 13.7)], [Vector3(8.6, 0, 9.65), Vector3(7.0, 0, 9.4)]]
 ## Yeni sette donma karesinde kameradan bu uzaklığın (m) ötesindeki figüranlar gizlenir (bütçe; bkz. _freeze)
 const DONMA_UZAK_YENI := 22.0
 ## Yeni sette donma kadrajının sağındaki iç kulenin batı yüzüne (x −2,8) dayalı merdiven: ayak, tepe (oyuncu yolundan ≥ 2 m)
@@ -629,7 +631,7 @@ func _process(delta: float) -> void:
 	if _alindi and not _yagmur:      # oklar havadayken teslim olmaz: önce kalkan
 		for i: int in DEMET_OKCU:
 			var k := _okcular[i]
-			if not k in _alan and Vector2(player.global_position.x - k.global_position.x, player.global_position.z - k.global_position.z).length() < 1.9:
+			if not k in _alan and Vector2(player.global_position.x - k.global_position.x, player.global_position.z - k.global_position.z).length() < TESLIM_M:
 				_ver(k)
 				break
 	if phase == "run" and _kosu_t > BEKLEME_SN and not hud.line_open:
@@ -764,23 +766,25 @@ func _sipere_kos() -> bool:
 	hud.set_objective(tr("UI_QTE20_COVER"), yer + Vector3(0, 1.2, -0.8))
 	Audio.sfx("church_bell", -10.0, 1.6)
 	var t := 0.0
+	var vardi := false      # sipere varan sayılır: son 0,7 sn'de yarım adım kayan yine "açıkta" sayılıyordu
 	while t < SIPER_SN:
 		await get_tree().process_frame
 		if get_tree().paused:      # menüde süre işlemez
 			continue
 		t += get_process_delta_time()
-		var p := player.global_position
 		if _siperde(yer):
+			vardi = true
 			t = maxf(t, SIPER_SN - 0.7)      # siperde: top hemen patlar, boş bekleme olmaz
 	hud.set_qte("")
 	hud.set_objective("")
 	var k: Node = player.get("kalkan")
-	return _siperde(yer) or (is_instance_valid(k) and bool(k.get("yukari")))
+	return (vardi and player.global_position.distance_to(yer) < 4.0) or (is_instance_valid(k) and bool(k.get("yukari")))
 
 
+## Siperin dibinde sinmiş savunucular da var: onların yanına çöken oyuncu da siperdedir (1,4 m'de sayılmıyordu, koşan yine savruluyordu)
 func _siperde(yer: Vector3) -> bool:
 	var p := player.global_position
-	return absf(p.x - yer.x) < 1.4 and p.z < yer.z + 0.7 and p.z > yer.z - 2.0
+	return absf(p.x - yer.x) < 2.1 and p.z < yer.z + 0.7 and p.z > yer.z - 2.4
 
 
 ## Kare donar: Tolga havada, arkasında patlama; renk solar; isim yazısı; Tolga seyirciye konuşur; Nihat araya girer.
@@ -813,6 +817,7 @@ func _freeze(saklandi := false) -> void:
 				n.visible = false
 	# Üçüncü kişi: Tolga havada; yüzü kameraya (seyirciye konuşacak), başı öne: patlama onu kameraya doğru savurdu
 	var tolga := Person.new(TOLGA)
+	_tolga = tolga
 	tolga.set_meta("no_audit", true)      # patlamanın donmuş karesinde havada: kasıtlı (fizik denetimi saymaz)
 	world.add_child(tolga)
 	var to_cam := cam_p - tp
@@ -822,20 +827,14 @@ func _freeze(saklandi := false) -> void:
 	tolga.rotate_object_local(Vector3.RIGHT, 0.3)
 	tolga.rotate_object_local(Vector3.FORWARD, -0.12)
 	if saklandi and tolga.rig:
-		# Dizler karna çekili, kalkan sol ön kolda göğsün önünde, sağ kol başının üstünde
+		# Dizler karna çekili, kalkan sol ön kolda göğsün önünde, sağ kol yüzünü korur
 		tolga.equip("shield")
+		# Oyuncunun taşıdığı Bizans kalkanı (Tolga'nın modeline kendiliğinden Osmanlı kalkanı takılıyordu: karede yuvarlak hasır kalkan)
+		var ks: Node3D = tolga.rig.arm_shield
+		if is_instance_valid(ks) and load("res://scripts/npc/kavrama.gd").model_tak(ks, "shield_biz") != null:
+			ks.get_child(0).set_meta("gderi_silah", ks.get_meta("gderi_silah"))
 		tolga.rig.lock += 1
-		tolga.rig.arm_l.rotation = Vector3(-1.35, 0, 0.25)
-		tolga.rig.arm_r.rotation = Vector3(-2.7, 0, -0.25)
-		if tolga.rig.elbow_l:
-			tolga.rig.elbow_l.rotation.x = -1.15
-			tolga.rig.elbow_r.rotation.x = -1.25
-		if tolga.rig.leg_l:
-			tolga.rig.leg_l.rotation = Vector3(-1.75, 0, -0.12)
-			tolga.rig.leg_r.rotation = Vector3(-1.45, 0, 0.14)
-			if tolga.rig.knee_l:
-				tolga.rig.knee_l.rotation.x = 1.9
-				tolga.rig.knee_r.rotation.x = 1.75
+		_poz_yaz(POZ_SIPER)
 		tolga.rig.mood = "surprised"
 		# Gülleyi yiyen siper yerinden sökülmüş, arkasında dönerek uçuyor
 		var sn := _siper_dugumu()
@@ -843,21 +842,11 @@ func _freeze(saklandi := false) -> void:
 			_geri.append([sn, sn.global_transform])
 			sn.global_position = stage_p + Vector3(2.7 * _ayna, 1.15, 1.75)
 			sn.rotate(Vector3(0.35, 0.2, 1.0).normalized(), 0.75)
-	# Kollar tam patlama karesinde havaya (önceden kalkmaz); kalkan elden uçar
+	# Kollar tam patlama karesinde havaya (önceden kalkmaz); kalkan elden uçar. Bacaklar da savrulur: biri öne kalkık ve
+	# bükük, öbürü geride
 	if tolga.rig and not saklandi:
 		tolga.rig.lock += 1
-		tolga.rig.arm_l.rotation = Vector3(-2.9, 0, -0.55)
-		tolga.rig.arm_r.rotation = Vector3(-2.9, 0, 0.55)
-		if tolga.rig.elbow_l:
-			tolga.rig.elbow_l.rotation.x = -0.25
-			tolga.rig.elbow_r.rotation.x = -0.25
-		# Bacaklar da savrulur (ayakta dimdik havada asılı duruyordu): biri öne kalkık ve bükük, öbürü geride
-		if tolga.rig.leg_l:
-			tolga.rig.leg_l.rotation = Vector3(-0.95, 0, -0.16)
-			tolga.rig.leg_r.rotation = Vector3(0.42, 0, 0.24)
-			if tolga.rig.knee_l:
-				tolga.rig.knee_l.rotation.x = 1.15
-				tolga.rig.knee_r.rotation.x = 0.75
+		_poz_yaz(POZ_SAVRUL)
 		tolga.rig.mood = "surprised"
 	if not saklandi:
 		var fsh := Node3D.new()
@@ -891,16 +880,11 @@ func _freeze(saklandi := false) -> void:
 					var yuk := (n as Person).drop_carry()
 					yuk.global_position += away * randf_range(0.45, 0.7) + Vector3(0, randf_range(0.3, 0.6), 0)
 					yuk.rotate(Vector3.UP.cross(away).normalized(), randf_range(0.7, 1.2))
+					_ucan_yuk.append(yuk)
 				var nr: Variant = n.get("rig")
 				if nr is Rig:
 					(nr as Rig).yuk_egim = 0.0
 					(nr as Rig).activity = "fall"
-	# Savrulurken kadrajın önüne düşen de gizlenir: iri bir sırt kahramanın önünü ve patlamayı kapatıyordu
-	for n in world.find_children("*", "Node3D", true, false):
-		if (n is Person or n is Soldier) and n != tolga and n.visible:
-			var np: Vector3 = (n as Node3D).global_position + Vector3(0, 0.9, 0)
-			if np.distance_to(cam_p) < 4.2 or np.distance_to(Geometry3D.get_closest_point_to_segment(np, cam_p, blast + Vector3(0, 1.5, 0))) < 1.5:
-				n.visible = false
 	# Aynı yere savrulan ikisi iç içe geçmesin: ikincisi yana, biraz da yükseğe
 	var savrulan: Array[Node3D] = []
 	for n in world.find_children("*", "Node3D", true, false):
@@ -909,6 +893,12 @@ func _freeze(saklandi := false) -> void:
 				if (n as Node3D).global_position.distance_to(o.global_position) < 1.1:
 					(n as Node3D).global_position += Vector3(0.9 * _ayna, 0.55, -1.1)
 			savrulan.append(n)
+	# Savrulurken kadrajın önüne düşen de gizlenir: iri bir sırt kahramanın önünü ve patlamayı kapatıyordu
+	for n in world.find_children("*", "Node3D", true, false):
+		if (n is Person or n is Soldier) and n != tolga and n.visible:
+			var np: Vector3 = (n as Node3D).global_position + Vector3(0, 0.9, 0)
+			if np.distance_to(cam_p) < 4.2 or np.distance_to(Geometry3D.get_closest_point_to_segment(np, cam_p, blast + Vector3(0, 1.5, 0))) < 1.5:
+				n.visible = false
 	# Kahraman ışığı: patlama arkadan vurunca yüzü ve kolları simsiyah kalıyordu
 	for k: Array in [[Vector3(0.2, 1.3, 0.4), Color("ffd9b0"), 2.2], [Vector3(0.0, -0.5, 0.0), Color("ff9a50"), 0.9]]:
 		var kl := OmniLight3D.new()
@@ -941,7 +931,7 @@ func _freeze(saklandi := false) -> void:
 	var once := world.get_children()
 	Vfx.explosion(world, blast, 1.0)
 	Vfx.dust(world, blast, 1.3)
-	Vfx.frozen_blast(world, blast, 1.0, 0.13, Vector3(cam_p.x - blast.x, 0, cam_p.z - blast.z).normalized())
+	var heykel := Vfx.frozen_blast(world, blast, 1.0, 0.13, Vector3(cam_p.x - blast.x, 0, cam_p.z - blast.z).normalized())
 	_patlama = world.get_children().filter(func(c: Node) -> bool: return c is Node3D and not c in once)
 	Audio.sfx("explosion_big", 2.0)
 	Audio.music("", 0.0)
@@ -952,17 +942,26 @@ func _freeze(saklandi := false) -> void:
 	player.gravity_on = false      # dünya DISABLED: zemin çarpışmaları kapandı, donmuş oyuncu boşluğa düşmesin
 	player.velocity = Vector3.ZERO
 	froze = true
+	# Donan karede yalnız patlamanın heykeli kalır: kısa ömürlü alev ve duman öbekleri donmuş resimde birer birer yok oluyordu
+	for n in _patlama:
+		if is_instance_valid(n) and n != heykel and not n is Light3D:
+			(n as Node3D).visible = false
 	_unstack_frozen()
+	# Kaydırma adımlarından SONRA, kameranın gideceği iki uç için: Tolga'nın siluetine kimse değmez
+	for k: float in [0.0, 1.0]:
+		_siluet_temiz(_don_yer(k, cam_p))
+	_ciglik(tolga, 1.0)
+	for g: Array in _geri:
+		if is_instance_valid(g[0]) and (g[0] is Person or g[0] is Soldier) and g[0] != tolga:
+			_ciglik(g[0], 0.8)
 	Audio.sfx("stamp", 0.0)
 	_overlay.visible = true
-	var orta := freeze_cam.unproject_position(tolga.global_position + Vector3(0, 0.95, 0))
-	var ust := freeze_cam.unproject_position(tolga.global_position + Vector3(0, 2.35, 0))
-	var vps := get_viewport().get_visible_rect().size
-	var yari := absf(orta.y - ust.y) / vps.y * (52.0 / 48.0)
-	_mat.set_shader_parameter("tolga_yer", ((orta - vps * 0.5) * (52.0 / 48.0) + vps * 0.5) / vps)
-	_mat.set_shader_parameter("tolga_boy", Vector2(yari * 0.62 * vps.y / vps.x, yari))
-	create_tween().tween_method(func(v: float): _mat.set_shader_parameter("amount", v), 0.0, 1.0, 0.25)
 	freeze_cam.fov = 48.0
+	_maske()
+	create_tween().tween_method(func(v: float): _mat.set_shader_parameter("amount", v), 0.0, 1.0, 0.25)
+	# Donmuş dünyanın çevresinde yavaş dolanış (16 sn kıpırdamayan resimdi); Tolga ekrandaki yerinde kalır
+	_don_tw = create_tween()
+	_don_tw.tween_method(_don_kam.bind(cam_p, bakis), 0.0, 1.0, 17.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_show_caption()
 	await get_tree().create_timer(0.8, false).timeout
 	if _kare_on:
@@ -980,6 +979,87 @@ func _freeze(saklandi := false) -> void:
 	await hud.say("SPK_TOLGA", "D0_T_FREEZE_2")
 	Audio.sfx("radio_static", -6.0)
 	await hud.say("SPK_NIHAT", "D0_N_FREEZE")
+
+
+## Donan karenin duruşları: [sol kol, sağ kol, sol dirsek, sağ dirsek, sol bacak, sağ bacak, sol diz, sağ diz]. Kol omuzdan
+## yana açılır; başın üstüne dik kalkan kolda (−2,9) ceketin omzu çöküyor, kollar kopuk iki boru gibi duruyordu
+const POZ_SAVRUL := [Vector3(-0.3, 0, -1.95), Vector3(-0.3, 0, 1.95), -0.5, -0.5, Vector3(-0.95, 0, -0.16), Vector3(0.42, 0, 0.24), 1.15, 0.75]
+const POZ_SIPER := [Vector3(-1.35, 0, 0.25), Vector3(-1.75, 0, 0.15), -1.15, -1.7, Vector3(-1.75, 0, -0.12), Vector3(-1.45, 0, 0.14), 1.9, 1.75]
+const DON_ACI := -0.16      # dolanış (radyan): kamera siperden uzağa, surların arasındaki boşluğa kayar
+var _tolga: Person
+var _don_tw: Tween
+var _ucan_yuk: Array[Node3D] = []
+
+func _poz_yaz(p: Array) -> void:
+	var r: Rig = _tolga.rig
+	r.arm_l.rotation = p[0]
+	r.arm_r.rotation = p[1]
+	if r.elbow_l:
+		r.elbow_l.rotation.x = p[2]
+		r.elbow_r.rotation.x = p[3]
+	if r.leg_l:
+		r.leg_l.rotation = p[4]
+		r.leg_r.rotation = p[5]
+		if r.knee_l:
+			r.knee_l.rotation.x = p[6]
+			r.knee_r.rotation.x = p[7]
+
+
+func _don_yer(k: float, kam: Vector3) -> Vector3:
+	var o := Vector3(_tolga.global_position.x, 0.0, _tolga.global_position.z)
+	return o + Basis(Vector3.UP, DON_ACI * _ayna * k) * ((kam - o) * Vector3(1.0 - 0.07 * k, 1.0, 1.0 - 0.07 * k))
+
+
+func _don_kam(k: float, kam: Vector3, bakis: Vector3) -> void:
+	var o := Vector3(_tolga.global_position.x, 0.0, _tolga.global_position.z)
+	freeze_cam.global_position = _don_yer(k, kam)
+	freeze_cam.look_at(o + Basis(Vector3.UP, DON_ACI * _ayna * k) * (bakis - o))
+	_maske()
+
+
+## Renkli kalan leke (Tolga) ekrandaki yerini izler
+func _maske() -> void:
+	var vps := get_viewport().get_visible_rect().size
+	var orta := freeze_cam.unproject_position(_tolga.global_position + Vector3(0, 0.95, 0))
+	var ust := freeze_cam.unproject_position(_tolga.global_position + Vector3(0, 2.35, 0))
+	var yari := absf(orta.y - ust.y) / vps.y
+	_mat.set_shader_parameter("tolga_yer", orta / vps)
+	_mat.set_shader_parameter("tolga_boy", Vector2(yari * 0.62 * vps.y / vps.x, yari))
+
+
+## Tolga'nın siluetine ekranda değen (önündeki ya da arkasındaki) gizlenir: arkasına düşenin elleri belinin iki yanından,
+## bacağı ceketinin altından çıkıyor, Tolga dört kollu görünüyordu
+func _siluet_temiz(kam: Vector3) -> void:
+	var t := Vector2(_tolga.global_position.x - kam.x, _tolga.global_position.z - kam.z)
+	var td := t.length()
+	var degiyor := func(np: Vector3, pay: float) -> bool:
+		var v := Vector2(np.x - kam.x, np.z - kam.z)
+		var ileri := v.dot(t) / td
+		return ileri >= 0.2 and ileri <= 12.0 and absf(v.cross(t)) / td / ileri * td < 0.95 + pay * td / ileri
+	Night.mesale_gizle(world, degiyor.bind(0.3))      # elinin dibindeki meşale başı kara bir yumruk gibi duruyordu
+	for n in world.find_children("*", "Node3D", true, false) + _ucan_yuk:
+		var yuk: bool = n in _ucan_yuk
+		if not is_instance_valid(n) or n == _tolga or not (yuk or n is Person or n is Soldier) or not n.visible:
+			continue
+		if degiyor.call((n as Node3D).global_position, 0.35 if yuk else 0.85):
+			n.visible = false
+
+
+## Çığlık: ağız açık, kaşlar yukarıda (dünya durduktan sonra yazılır, üstüne yazan olmaz). Yüzler vesikalık gibi sakindi
+func _ciglik(k: Node3D, ac: float) -> void:
+	var g: Node = k.get_node_or_null("GDeri")
+	var y: Variant = g.get("_yuz") if g else null
+	if y == null or not bool(y.get("var_mi")) or (y.get("w") as Dictionary).is_empty():
+		return
+	y.w["agiz_ac"] = ac
+	y.w["kas_kalk"] = 1.0
+	y.w["goz_kirp"] = 0.0
+	if y._yama and is_instance_valid(y._yama):
+		y._yama_w.fill(0.0)
+		y._yama_w[2] = ac      # "a": çene tam açık
+		y._yama_acik = y.Yama.cene_payi(y._yama_w, y._yama_cene)
+		y.Yama.yaz(y._yama, y._yama_w, 0.0)
+	y._uygula()
 
 
 ## Gediğin solundaki tekerlekli siperin düğümü (set dekoru kurar; yerinden bulunur)
@@ -1012,6 +1092,8 @@ func _place_out() -> void:
 ## Kaset gibi geri sarma, beyaz ışık, garaj.
 func _rewind() -> void:
 	phase = "rewind"
+	if _don_tw:
+		_don_tw.kill()
 	if _caption:
 		_caption.queue_free()
 	Audio.sfx("machine_spin", -2.0, 2.2)

@@ -193,6 +193,21 @@ static func canli_gece(dugum: Node, gece := true) -> void:
 			c.set("night", gece)
 
 
+## Kadraja giren meşaleyi bütün parçalarıyla gizler (ışığı kalır). kosul: Callable(dibi, dünya konumu) -> bool
+## Örnek: Night.mesale_gizle(world, func(yer: Vector3) -> bool: return yer.distance_to(p) < 1.0)
+static func mesale_gizle(kok: Node, kosul: Callable) -> void:
+	for m: Array in _mesaleler:
+		if not is_instance_valid(m[0]) or not kok.is_ancestor_of(m[0]) or not (m[0] as Node).has_meta("dip"):
+			continue
+		var alev: Node3D = m[0]
+		if not kosul.call((alev.get_parent() as Node3D).to_global(alev.get_meta("dip"))):
+			continue
+		alev.visible = false
+		for p in alev.get_meta("parca"):
+			if is_instance_valid(p) and p is Node3D:
+				(p as Node3D).visible = false
+
+
 static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true, alev: Node3D = null) -> OmniLight3D:
 	var kayit: Array = []
 	if alev == null:
@@ -201,6 +216,7 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 		parent.add_child(alev)
 		kayit = [alev, null, null]
 		_mesaleler.append(kayit)
+	var ilk := parent.get_child_count()
 	var dr := Props.cyl(parent, 0.05, height, pos + Vector3(0, height / 2, 0), Color("4a3020"), Vector3.ZERO, 5)
 	Props.make_solid(dr)      # direğin içinden yürünmesin
 	var mf: GDScript = load("res://scripts/level/mutfak.gd")
@@ -233,6 +249,9 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 	# Kâsedeki zifte sarılı bezden yükselen alev (eskiden tek turuncu koni)
 	if dr.visible:
 		Flame.add(alev, pos + Vector3(0, height + 0.06, 0), 0.24, 0.48, 1.0)
+	if not kayit.is_empty():      # mesale_gizle: direği, bağları, başı ve dibi
+		alev.set_meta("parca", parent.get_children().slice(ilk))
+		alev.set_meta("dip", pos)
 	if not with_light:
 		return null
 	var light := OmniLight3D.new()
