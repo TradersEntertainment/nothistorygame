@@ -216,50 +216,98 @@ func _ready() -> void:
 
 
 ## Gedikte surdan kalan sıra: görünen ağ basamak basamak 2–4 m'ye çıkıyordu, katısı ise düz 1 m. Barikatın yan fıçıları,
-## savunanlar ve dövüşenler taşın içinde duruyordu. Bu bölümde görünen de katı kadar: üstü kırık alçak sıra, iki uçta
-## sağlam bedene doğru yükselen kırık taşlar. Asıl ağ gizlenir, bölümden çıkarken geri gelir (set sonraki bölümle ortak).
+## savunanlar ve dövüşenler taşın içinde duruyordu. Bu bölümde görünen de katı kadar: gedikteki taşın üstü kırpılır, iki uçta
+## sağlam bedene yaslanan kırık taşlar yükselir. Set sonraki bölümle ortak: asıl ağ bölümden çıkarken geri gelir.
 func _beden_indir() -> void:
 	if sur.eski_mi:
 		return
-	var m: MeshInstance3D = null
-	for q: MeshInstance3D in walls.find_children("GedikBeden*", "MeshInstance3D", true, false):
-		var c := (q.global_transform * q.get_aabb()).get_center()
-		if absf(c.x) < 1.0 and absf(c.z - BARREL_Z) < 3.0:
-			m = q
-	if m == null:
-		print("BEDEN bulunamadi")
+	var z0 := sur.dis_sur_z0()
+	var z1 := sur.dis_sur_z1()
+	var kutu := AABB(Vector3(-3.9, 1.55, z0 + 0.1), Vector3(7.8, 2.0, z1 - z0 - 0.2))
+	var mat: Material = null
+	var kirpilan := 0
+	var onarim := (walls as SurSetSahne).gedik_onarim
+	for m: MeshInstance3D in walls.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or (onarim != null and onarim.is_ancestor_of(m)):
+			continue
+		if not (m.global_transform * m.get_aabb()).intersects(kutu):
+			continue
+		var n := _beden_kirp(m, z0 - 0.03, z1 + 0.03)
+		if n > 0:
+			kirpilan += n
+			if mat == null:
+				mat = m.material_override if m.material_override != null else m.get_active_material(0)
+	print("BEDEN37O kirpilan=%d" % kirpilan)
+	if mat == null:
 		return
-	var ab := m.global_transform * m.get_aabb()
-	m.visible = false
-	tree_exiting.connect(func():
-		if is_instance_valid(m):
-			m.visible = true)
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 3741
 	var ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new()
-	var z0 := ab.position.z
-	var en := ab.size.z
-	var alt := ab.position.y
-	var uc := 0.3      # sağlam bedene yaslanan kırık uç
-	var h := ab.size.x * 0.5 - uc
-	var n := 11
-	for i in n:
-		var g := h * 2.0 / n
-		var o := rn.randf_range(-0.05, 0.02)
-		ag.kutu(Vector3(-h + g * (i + 0.5), alt, z0 - o), Vector3.RIGHT, Vector3.BACK, g, GUDUK_Y - rn.randf_range(0.0, 0.035) - alt, en + o + rn.randf_range(-0.05, 0.02))
+	var en := z1 - z0
 	for sx: float in [-1.0, 1.0]:
 		for k in 5:
-			var dz := en / 5.0
-			ag.kutu(Vector3(sx * (h + uc * 0.5), alt, z0 + dz * k), Vector3.RIGHT, Vector3.BACK, uc, rn.randf_range(1.9, 3.4) - alt, dz)
-	ag.mesh_ekle(self, m.material_override, "GedikBeden37o")
+			ag.kutu(Vector3(sx * 3.87, 0.2, z0 + en / 5.0 * k), Vector3.RIGHT, Vector3.BACK, 0.26, rn.randf_range(1.6, 3.2), en / 5.0)
+	ag.mesh_ekle(self, mat, "GedikBeden37o")
 	var tas: Array = []
 	for i in 22:
-		var tx := (1.0 if i % 2 == 0 else -1.0) * rn.randf_range(1.7, h - 0.1)
+		var tx := (1.0 if i % 2 == 0 else -1.0) * rn.randf_range(1.9, 3.6)
 		tas.append([Vector3(tx, GUDUK_Y - 0.03, rn.randf_range(z0 + 0.12, z0 + 0.62)), rn.randf_range(0.06, 0.17), rn.randf() < 0.25])
 	var kok := Node3D.new()
 	kok.name = "GudukTas"
 	add_child(kok)
 	Moloz.serp(kok, tas, rn, "GudukTas_Tas")
+
+
+## m'nin gedik ağzındaki (|x| < 4, z0…z1) üçgenlerinden 1,55 m'yi aşanların üstünü GUDUK_Y'ye indirir; kaç üçgen kırpıldı
+func _beden_kirp(m: MeshInstance3D, z0: float, z1: float) -> int:
+	var g := m.global_transform
+	var gi := g.affine_inverse()
+	var eski := m.mesh
+	var dizi: Array = []
+	var n := 0
+	for si in eski.get_surface_count():
+		var a := eski.surface_get_arrays(si)
+		dizi.append(a)
+		if a.is_empty() or a[Mesh.ARRAY_VERTEX] == null:
+			continue
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix := PackedInt32Array()
+		if a[Mesh.ARRAY_INDEX] != null:
+			ix = a[Mesh.ARRAY_INDEX]
+		var dv := g * v
+		var say := (ix.size() if not ix.is_empty() else v.size()) / 3
+		var degisti := false
+		for t in say:
+			var i0 := ix[t * 3] if not ix.is_empty() else t * 3
+			var p0 := dv[i0]
+			if absf(p0.x) > 4.02 or p0.z < z0 or p0.z > z1:
+				continue
+			var i1 := ix[t * 3 + 1] if not ix.is_empty() else t * 3 + 1
+			var i2 := ix[t * 3 + 2] if not ix.is_empty() else t * 3 + 2
+			var p1 := dv[i1]
+			var p2 := dv[i2]
+			if absf(p1.x) > 4.02 or absf(p2.x) > 4.02 or p1.z < z0 or p1.z > z1 or p2.z < z0 or p2.z > z1:
+				continue
+			if absf(p0.x + p1.x + p2.x) > 11.96 or maxf(p0.y, maxf(p1.y, p2.y)) < 1.55:
+				continue
+			for i: int in [i0, i1, i2]:
+				if dv[i].y > GUDUK_Y:
+					v[i] = gi * Vector3(dv[i].x, GUDUK_Y - 0.005, dv[i].z)
+			degisti = true
+			n += 1
+		if degisti:
+			a[Mesh.ARRAY_VERTEX] = v
+	if n == 0:
+		return 0
+	var ym := ArrayMesh.new()
+	for si in eski.get_surface_count():
+		ym.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dizi[si])
+		ym.surface_set_material(ym.get_surface_count() - 1, eski.surface_get_material(si))
+	m.mesh = ym
+	tree_exiting.connect(func():
+		if is_instance_valid(m):
+			m.mesh = eski)
+	return n
 
 
 ## Gedik molozunun eteği iç meydanın toprağına keskin, köşeli bir çizgiyle bitiyordu: çizgi boyunca dökülmüş kırık taş, çakıl ve
@@ -1336,8 +1384,9 @@ func _stockade() -> void:
 	hud.add_child(cam)
 	cam.max_dist = 40.0
 	cam.cone_deg = 7.0
-	cam.shutter.connect(func():      # deklanşöre hemen basılsa da baskıda yüzü seçilir
-		player._fov_to(0.42, 0.01))
+	cam.shutter.connect(func():      # deklanşöre hemen basılsa da baskıda yüzü seçilir ve ortadadır
+		player.face(target.global_position - Vector3(0, 0.2, 0))
+		player._fov_to(0.27, 0.01))
 	cam.taken.connect(func(path: String):
 		_photo = path
 		hud.bark("SPK_NIHAT", "D37O_N_PHOTO_OK", 3.0))
@@ -1386,7 +1435,7 @@ func _stockade() -> void:
 			if cam._in != _kare_yakin:      # 8–11 m'deki yüz baskıda seçilsin
 				_kare_yakin = cam._in
 				if _kare_yakin:
-					player._fov_to(0.42, 0.3)
+					player._fov_to(0.36, 0.3)
 		# Bot: fotoğraf, nişan, kanca, çekiş
 		if GameState.autotest and not (GameState.autotest_variant == "trespass" and player.global_position.z < (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0())):
 			if not cam.done and t > 1.0:
