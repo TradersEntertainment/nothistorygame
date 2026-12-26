@@ -5,6 +5,7 @@ extends RefCounted
 
 const Donem := preload("res://scripts/kum/donem.gd")
 const BOYLAR := "res://scripts/kum/veri/model_boy.json"
+const SOZCUK := "res://scripts/kum/veri/sozcuk.json"      # dosya adındaki sözcük → [Türkçesi, İngilizcesi]; olmayan olduğu gibi yazılır
 ## Katalog kategorisi / ad deseni → palet kategorisi (ilk uyan)
 const KAT := [["ortu_*", "bitki"], ["*agac*", "bitki"], ["cinar", "bitki"], ["servi", "bitki"], ["zeytin", "bitki"], ["incir", "bitki"], ["dut", "bitki"], ["nar", "bitki"],
 	["erguvan", "bitki"], ["badem", "bitki"], ["kiraz", "bitki"], ["defne", "bitki"], ["gul", "bitki"], ["edirne_cinar", "bitki"], ["edirne_servi", "bitki"], ["edirne_*_tarhi", "bitki"],
@@ -17,6 +18,7 @@ const DISARI := ["hayvan"]
 const YAPI_SERI := ["seri", "mekan2", "istanbul2026", "edirne"]
 
 static var _boylar := {}
+static var _sozcuk := {}
 
 
 static func boylar() -> Dictionary:
@@ -37,11 +39,22 @@ static func tanim() -> Array:
 		if DISARI.has(String(v.get("kategori", ""))) or not (GModel.gercek_var(ad) or boylar().has(ad)):
 			continue
 		var pk := _kategori(ad)
-		var insan := ad.replace("_", " ").capitalize()
-		out.append(K._r("gm_" + ad, insan, insan, pk, "", _iz(ad, v), "dışbükey gövde (GModel)",
+		out.append(K._r("gm_" + ad, _insan(ad, 0), _insan(ad, 1), pk, "", _iz(ad, v), "dışbükey gövde (GModel)",
 			{"modul": "varlik_model", "model": ad, "sinif": "serpme" if pk == "bitki" else "tekil", "olcek_aralik": [0.4, 2.5], "lod": [0, 1], "kutuphane": true,
 			"yerlesme": {"zemine_otur": pk != "bitki", "egim_sinir": 30.0 if pk == "bitki" else 12.0}, "yaslan": pk == "esya" or pk == "savas"}))
 	return out
+
+
+## Model dosya adından okunur ad: "deniz_kapi" → "Deniz kapı" / "Sea gate"
+static func _insan(ad: String, dil: int) -> String:
+	if _sozcuk.is_empty():
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(SOZCUK))
+		_sozcuk = v if v is Dictionary else {"": ["", ""]}
+	var out := PackedStringArray()
+	for s: String in ad.split("_", false):
+		out.append(String((_sozcuk[s] as Array)[dil]) if _sozcuk.has(s) else s)
+	var y := " ".join(out)
+	return ("İ" if dil == 0 and y.begins_with("i") else y.left(1).to_upper()) + y.substr(1)
 
 
 static func _kategori(ad: String) -> String:

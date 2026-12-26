@@ -4,12 +4,14 @@
  "zemin": {"yore": "trakya"},
  "kadro": ["napolyon", "tolga*", "nihat*"],
  "modeller": ["top_sahra", "gulle_yigini*", "barut_fici", "fici", "sandik", "kagni2", "el_arabasi", "okuz_arabasi", "saman_yigini2", "ev2_*", "degirmen", "ambar", "han", "sundurma", "kuyu", "cesme", "ordugah_kazik_siper", "ordugah_sepet_siper", "ordugah_odun_yigini", "ordugah_kalas_yigini", "ordugah_saman_yigini", "ordugah_at_kazigi*", "asker_cadiri2", "ortu_*", "tas_*", "cinar", "kiraz", "badem", "dut", "kis_agaci_*", "kazan", "siper", "tas_kopru2", "kayik"],
+ "birlikler": ["hat_piyade", "hafif_piyade", "suvari", "topcu"],
  "taraflar": {
   "fransiz": {"ad": {"tr": "Fransız", "en": "French"}, "renkler": ["#22346e", "#f2efe6", "#b3262d"], "dusman": ["muttefik"]},
   "muttefik": {"ad": {"tr": "Müttefik", "en": "Allied"}, "renkler": ["#a82a26", "#d8d4c8", "#4a4a50"], "dusman": ["fransiz"]}
  },
  "roller": {},
  "hazir": [
+  {"ad": {"tr": "Hat piyadesi taburu", "en": "Line infantry battalion"}, "kategori": "asker", "kayit": "tabur", "ayar": {"tur": "hat_piyade", "taraf": "fransiz", "sayi": 120, "duzen": "saf"}},
   {"ad": {"tr": "Napolyon", "en": "Napoleon"}, "kategori": "kisi", "kayit": "kisi", "ayar": {"model": "napolyon", "is": "hands_behind"}},
   {"ad": {"tr": "Kamp ateşi", "en": "Campfire"}, "kategori": "ates", "kayit": "ates", "ayar": {"tur": "kamp"}}
  ]

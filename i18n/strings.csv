@@ -11232,3 +11232,23 @@ UI_KUM_ORNEK_3,Baskın var: siperin ağzına koş,Raid: run to the gap in the tr
 UI_KUM_ORNEK_4,Kazanın başına dön,Go back to the cauldron
 UI_KUM_ORNEK_AD,Örnek bölüm: Kazan başı,Sample chapter: At the cauldron
 UI_K15_H_SU,Gülleyi Napolyon'un önündeki suya düşür,Drop the ball in the water in front of Napoleon
+UI_KIZAK_CEK,Davul vurunca Space: bölük asılır (ibre yeşilde) · %d m kaldı,Space on the drum: the crew heaves (needle in the green) · %d m to go
+UI_KIZAK_ASIL,Kızağın burnunda halata asıl (E): bölük seni bekliyor,Take the rope at the sled's nose (E): the crew is waiting for you
+UI_KIZAK_KUTUK,"Kızağın arkasından kütük çıktı, burnu boşta: kütüğü al (E)",A roller came out the back and the nose is hanging: pick up the roller (E)
+UI_KIZAK_KUTUK_KOY,Kütüğü kızağın önüne koy (E): kütüksüz çekilirse kızak kayar,Put the roller under the front of the sled (E): pull without it and the sled slips
+UI_KIZAK_YARDIMCI,"Kütüğü yardımcı öne götürüyor, bekle","The helper is carrying the roller to the front, wait"
+UI_KIZAK_E_ASIL,E: halata asıl,E: take the rope
+UI_KIZAK_E_AL,E: kütüğü al,E: take the roller
+UI_KIZAK_E_KOY,E: kütüğü öne koy,E: put the roller in front
+UI_KIZAK_E_BIRAK,Yürü: halatı bırak,Walk: let go of the rope
+UI_TOP_CEKIL,Namlunun ağzından geriye çekil: top ateşleniyor,Step back from the muzzle: the gun is about to fire
+UI_TOP_YAG_AL,Küpten yağ al: kızgın tunç yağsız çatlar,Take oil from the jar: hot bronze cracks without it
+UI_TOP_YAG_DOK,Yağı kızgın namluya dök,Pour the oil over the hot barrel
+UI_TOP_YAG_E_AL,E: testiyi yağla doldur,E: fill the jug with oil
+UI_TOP_YAG_E_DOK,E: yağı namluya dök,E: pour the oil on the barrel
+UI_KAZIK_E_VUR,E: vur (tokmak tepedeyken),E: strike (when the maul is at the top)
+UI_KUM_ORNEK_AD2,Örnek bölüm: İki tabur,Sample chapter: Two battalions
+UI_KUM_ORNEK_5,Taburların çarpışmasını izle,Watch the battalions clash
+UI_OBJ28O_YARA,"Siperliğin altına geç, surdaki yaraya bak",Go under the raised screen and look at the scar on the wall
+UI_OBJ28O_YARA_YOK,"Siperliğin altına geç, güllenin düştüğü yere bak",Go under the raised screen and look where the ball came down
+UI_KUM_ED_IPUCU2,WASD kaydır · tekerlek yakınlaş · Q/E dön · F odaklan · G göz hizası · Shift çoklu seç · R döndür · T yere oturt · Ctrl+D çoğalt · Del sil · Ctrl+Z geri al · F6 oynat,WASD pan · wheel zoom · Q/E turn · F focus · G eye level · Shift multi-select · R rotate · T drop to ground · Ctrl+D duplicate · Del delete · Ctrl+Z undo · F6 play

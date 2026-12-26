@@ -157,7 +157,7 @@ func _ready() -> void:
 	if GameState.autotest:
 		yol = DIZIN + "_oto_%d.kum" % OS.get_process_id()
 		_otomatik.call_deferred()
-	_durum_yaz(tr("UI_KUM_ED_IPUCU"))
+	_durum_yaz(tr("UI_KUM_ED_IPUCU2"))
 
 
 # --- Belge ↔ sahne ---------------------------------------------------------------------------------------------------
@@ -1013,6 +1013,14 @@ func palet_sec(kayit: String, ayar := {}, anahtar := "") -> void:
 	arac_sec("koy")
 	koy_kayit = kayit
 	koy_ayar = KumKatalog.ayar_tam(kayit, ayar)
+	# Seçilmemiş liste ayarı (rol, taraf, model) sahnenin döneminden başlar
+	var tablo: Dictionary = KumKatalog.kayit(kayit).get("ayarlar", {})
+	for a: String in tablo:
+		var t: Dictionary = tablo[a]
+		if belge.donem != "" and String(t.get("tur", "")) == "liste" and not ayar.has(a):
+			var uyan := Donem.suz(t["secenek"], belge.donem, String(t["alan"]))
+			if not uyan.is_empty() and not uyan.has(koy_ayar[a]):
+				koy_ayar[a] = uyan[0]
 	var iz: Vector2 = KumKatalog.kayit(kayit)["ayak_izi"]
 	dizi_aralik = snappedf(maxf(iz.x, iz.y) * 1.15 + 0.3, 0.1)
 	_palet.isaretle(anahtar if anahtar != "" else kayit)

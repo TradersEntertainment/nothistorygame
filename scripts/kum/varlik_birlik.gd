@@ -25,6 +25,13 @@ static func tanim() -> Array:
 		if not GIZLI.has(k):
 			ay[k] = t[k]
 			ilk[k] = (t[k] as Dictionary).get("varsayilan")
+	var tur: Array = (t["tur"] as Dictionary)["secenek"]
+	ay["tur"] = K._liste(tur, ilk["tur"], "birlikler")
+	var adlar := {}
+	for x: String in tur:
+		adlar[x] = b.call("tur_adi", x)
+	(ay["tur"] as Dictionary)["adlar"] = adlar
+	ay["en"] = K._sayi(0.0, 120.0, 2.0, 0.0)
 	var tl: Array = Donem.hepsi("taraflar").keys()
 	ay["taraf"] = K._liste(tl, tl[0] if not tl.is_empty() else "", "taraflar")
 	var iz: Vector2 = b.call("ayak_izi", ilk)

@@ -13,7 +13,7 @@ extends Node3D
 ##   kullan {varlik, istem, sure}                             E (sure > 0: basılı tut)
 ##   bekle  {sn | tetik}         yuru {kisi, nokta, hiz, bekleme}         gez {kisi, dur}
 ##   dovus  {rakipler: [varlık adı…], silah, ustalik, can, dost, sure}    yenilgide son kayda döner
-##   savas  {}                   belgedeki taburlar çarpışır, bitince geçer (KumSavas)
+##   savas  {sure}               belgedeki taburlar çarpışır; biri dağılınca ya da süre dolunca geçer (KumSavas)
 ##   goster / gizle {varlik}     ses {ad, db}     kart {satirlar: [[anahtar, punto, renk]…], sn}
 ##   kod    {ad}                 ozel["ad"] Callable'ı beklenir: hazır adımların yetmediği yer
 ##   bitir  {sonraki}            sonraki sahne (.tscn); boşsa ana menü (denemede editör)
@@ -48,6 +48,7 @@ var _eski_meta := {}
 var _bastan := false
 static var _cikan := ""         # az önce kapanan bölümün sahnesi: hemen aynısı açılırsa "başa dön"dür, kayıttan sürmez
 static var _bot_hata := false
+static var _bot_yenildi := false      # ilk dövüşü bot bir kez yenilmiş sayar: kayıttan yeniden başlama denenir
 static var _bot_asama := 0      # bot üç kez açar: başa dön, kayıttan sürdür, bitir
 
 
@@ -236,6 +237,8 @@ func _calis() -> void:
 			if not is_inside_tree():
 				return
 			i = _kayit_adim
+			if GameState.autotest:
+				_bak(player.global_position.distance_to(_kayit_yer) < 3.0 and _tasinan == null and not player.frozen, "yenilince_kayittan adim=%d" % i)
 			continue
 		i += 1
 		if bool(a.get("kayit", false)):
@@ -285,7 +288,7 @@ func _adim(a: Dictionary) -> bool:
 		"dovus":
 			return await _dovus(a, hedef)
 		"savas":
-			await _savas(hedef)
+			await _savas(a, hedef)
 		"goster", "gizle":
 			_goster(String(a["varlik"]), tur == "goster")
 		"ses":
@@ -598,11 +601,19 @@ func _dovus(a: Dictionary, hedef: String) -> bool:
 		return true
 	if GameState.autotest:
 		get_tree().create_timer(1.5, false).timeout.connect(_kare.bind("%02d_dovus" % adim))
-	var r: Dictionary = await StoryDuel.fight(self, hud, player, tanim, String(a.get("oyuncu_silahi", "kilij")), float(a.get("ustalik", 0.35)), float(a.get("sure", 90.0)),
+	if hedef != "":
+		hud.set_objective(hedef)
+	var r := {}
+	if GameState.autotest and not deneme and not _bot_yenildi:
+		_bot_yenildi = true
+	else:
+		r = await StoryDuel.fight(self, hud, player, tanim, String(a.get("oyuncu_silahi", "kilij")), float(a.get("ustalik", 0.35)), float(a.get("sure", 90.0)),
 		{"allies": int(a.get("dost", 0)), "rally": 0.0})
 	if not is_inside_tree():
 		return true
-	print("KUMBOLUM dovus kazandi=%s sure=%.1f %s" % [r.get("won"), float(r.get("time", 0.0)), hedef])
+	if hedef != "":
+		hud.set_objective("")
+	print("KUMBOLUM dovus kazandi=%s sure=%.1f" % [r.get("won"), float(r.get("time", 0.0))])
 	if not bool(r.get("won", false)):
 		for t: Dictionary in tanim:
 			if is_instance_valid(t["duelist"]):
@@ -613,16 +624,30 @@ func _dovus(a: Dictionary, hedef: String) -> bool:
 	return true
 
 
-func _savas(hedef: String) -> void:
+func _savas(a: Dictionary, hedef: String) -> void:
 	if not ResourceLoader.exists(SAVAS):
 		print("KUMREF savas parcasi yok")
 		return
 	if hedef != "":
 		hud.set_objective(hedef)
-	var s: Node = load(SAVAS).call("oynat", kum)
-	if s:
-		var k: Variant = await s.bitti
-		print("KUMBOLUM savas kazanan=%s" % str(k))
+	var gd: GDScript = load(SAVAS)
+	var s: Node = gd.call("bul", kum)
+	gd.call("oynat", kum)
+	if GameState.autotest:
+		get_tree().create_timer(12.0, false).timeout.connect(_kare.bind("%02d_savas" % adim))
+	var st := {"kazanan": "", "bitti": false}
+	s.connect("bitti", func(k: String) -> void:
+		st["kazanan"] = k
+		st["bitti"] = true, CONNECT_ONE_SHOT)
+	var kalan := float(a.get("sure", 240.0)) if not GameState.autotest else minf(float(a.get("sure", 240.0)), 90.0)
+	while is_inside_tree() and not _kapaniyor and not st["bitti"] and kalan > 0.0:
+		await get_tree().process_frame
+		kalan -= get_process_delta_time()
+	if not is_inside_tree():
+		return
+	if not st["bitti"]:
+		gd.call("durdur", kum)
+	print("KUMBOLUM savas bitti=%s kazanan=%s sayim=%s" % [st["bitti"], st["kazanan"], str(s.call("sayim")) if s.has_method("sayim") else ""])
 	if hedef != "" and is_inside_tree():
 		hud.set_objective("")
 

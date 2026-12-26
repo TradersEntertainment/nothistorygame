@@ -4,6 +4,7 @@
  "zemin": {"yore": "ordugah"},
  "kadro": ["fatih", "aksemseddin", "asker_yeniceri*", "azap*", "balikci", "baltaoglu", "biz_*", "bizans_pecheli", "cavus", "ceneviz_*", "dervis", "deveci", "dragan", "edirneli_kadin", "firuz", "galata_*", "giustiniani*", "grant", "gurani", "halil*", "hamal*", "hasan", "huseyin", "imparator", "isidoros", "ismail_hamza", "kadri", "karaca_bey", "kasim", "latin_*", "leon", "lutfi", "macar_elci", "minotto", "niko*", "notaras", "novo_madenci", "ordu_pazarci", "osm_*", "osmanli_isci", "radu", "rizzo", "sehzade*", "sfrancis", "sipahi", "sorucu_aga", "tellal", "theodoros", "tolga*", "nihat*", "topcubasi", "tuccar", "ulak", "urban", "usta_mahmud", "venedik_*", "vezir*", "vlad*", "yakovos", "zaganos"],
  "modeller": ["ordugah_*", "cadir_*", "asker_cadiri2", "otag*", "ev1_*", "ev2_*", "ev2k_*", "sur_*", "deniz_*", "galata_*", "biz_*", "blakherna_*", "silah_*", "lagim_*", "ortu_*", "tas_*", "saman_yigini2", "gulle_yigini*", "esya_*", "kagni2", "sancak*", "tug2", "sahi_top", "top_sahra", "urban_*", "kazan", "fici", "barut_fici", "sandik", "kayik", "kadirga", "karaka", "mancinik", "kusatma_kulesi", "siper", "kuyu", "cesme", "okuz_arabasi", "el_arabasi", "tezgah", "demirci", "degirmen", "ambar", "sundurma", "merdiven", "rulo_rafi2", "sedir2", "harita_masasi2", "duvar_kandili2", "cinar", "servi", "zeytin", "incir", "dut", "nar", "erguvan", "badem", "kiraz", "defne", "gul", "kis_agaci_*", "edirne_*"],
+ "birlikler": ["yeniceri*", "azap", "sipahi", "osmanli_topcu", "bizans_*"],
  "taraflar": {
   "osmanli": {"ad": {"tr": "Osmanlı", "en": "Ottoman"}, "renkler": ["#a8302a", "#2f6b3a", "#c9a23a"], "dusman": ["bizans"]},
   "bizans": {"ad": {"tr": "Bizans", "en": "Byzantine"}, "renkler": ["#5a2a6a", "#c9a23a", "#7a2a24"], "dusman": ["osmanli"]}
@@ -21,6 +22,7 @@
   "cen_mizrakci": {"ad": {"tr": "Ceneviz askeri", "en": "Genoese soldier"}, "taraf": "bizans", "model": ["ceneviz_asker"], "silah": "spear", "dongu": "nobet"}
  },
  "hazir": [
+  {"ad": {"tr": "Yeniçeri birliği", "en": "Janissary company"}, "kategori": "asker", "kayit": "tabur", "ayar": {"tur": "yeniceri", "taraf": "osmanli", "sayi": 60}},
   {"ad": {"tr": "Yeniçeri nöbetçi", "en": "Janissary sentry"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "osm_nobetci"}},
   {"ad": {"tr": "Osmanlı okçu", "en": "Ottoman archer"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "osm_okcu"}},
   {"ad": {"tr": "Osmanlı kazıcı", "en": "Ottoman digger"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "osm_kurekci"}},

@@ -1,9 +1,11 @@
 extends RefCounted
 ## KUM AYAR PANELİ: bir kaydın ayar tablosundan (KumKatalog kaydı "ayarlar") denetimleri kurar: seçenek, sayı, yazı, uzun liste, ad.
 ## Kurulum: Ayar.kur(kutu: Container, tablo: Dictionary, degerler: Dictionary, {"donem": "1453", "adlar": [..]}, func(ad, deger): …)
+##   Seçeneğin adı tabloda da gelebilir: {"adlar": {seçenek: {tr, en}}} (birlik türleri, taraflar)
 ## Ayarlar: tablo türleri KumKatalog._sec / _sayi / _metin / _liste / _ref. Etiketler strings.csv'de UI_KUM_A_<AD>, UI_KUM_S_<SEÇENEK> (yoksa ham ad)
 
 const Donem := preload("res://scripts/kum/donem.gd")
+const SOZLUK := ["roller", "taraflar"]      # dönem paketinde kimlik → {ad…} olanlar; ötekiler desen listesi
 
 
 static func etiket(on: String, ad: String) -> String:
@@ -12,14 +14,16 @@ static func etiket(on: String, ad: String) -> String:
 	return String(t) if String(t) != k else ad.replace("_", " ").capitalize()
 
 
-static func secenek_ad(x: Variant, alan := "") -> String:
+static func secenek_ad(x: Variant, alan := "", adlar := {}) -> String:
+	if adlar.has(x):
+		return Donem.ad_sec(adlar[x], str(x))
 	if x is bool:
 		return etiket("UI_KUM_S_", "true" if x else "false")
 	if x is String:
 		if x == "":
 			return etiket("UI_KUM_S_", "bos")
-		if alan == "roller":
-			return Donem.ad_sec((Donem.hepsi("roller").get(x, {}) as Dictionary).get("ad"), x)
+		if alan in SOZLUK:
+			return Donem.ad_sec((Donem.hepsi(alan).get(x, {}) as Dictionary).get("ad"), x)
 		if alan != "":
 			return String(x).replace("_", " ").capitalize()
 		return etiket("UI_KUM_S_", x)
@@ -57,8 +61,8 @@ static func kur(kutu: Container, tablo: Dictionary, deger: Dictionary, o: Dictio
 				var alan := String(t.get("alan", ""))
 				var donem := String(o.get("donem", ""))
 				var sec: Array = []
-				if alan == "roller":
-					var r: Dictionary = Donem.hepsi("roller")
+				if alan in SOZLUK:
+					var r: Dictionary = Donem.hepsi(alan)
 					sec = hepsi.filter(func(x: Variant) -> bool: return donem == "" or String((r.get(x, {}) as Dictionary).get("donem", "")) == donem)
 				else:
 					sec = Donem.suz(hepsi.filter(func(x: Variant) -> bool: return String(x) != ""), donem, alan)
@@ -66,7 +70,7 @@ static func kur(kutu: Container, tablo: Dictionary, deger: Dictionary, o: Dictio
 						sec.push_front("")
 				if not sec.has(cur):
 					sec.push_front(cur)
-				kutu.add_child(_secici(sec, cur, alan, func(x: Variant) -> void: degisti.call(a, x)))
+				kutu.add_child(_secici(sec, cur, alan, func(x: Variant) -> void: degisti.call(a, x), t.get("adlar", {})))
 			"ref":
 				var sec: Array = [""] + (o.get("adlar", []) as Array)
 				if not sec.has(cur):
@@ -80,13 +84,13 @@ static func kur(kutu: Container, tablo: Dictionary, deger: Dictionary, o: Dictio
 				kutu.add_child(_secici(t["secenek"], cur, "", func(x: Variant) -> void: degisti.call(a, x)))
 
 
-static func _secici(sec: Array, cur: Variant, alan: String, secti: Callable) -> OptionButton:
+static func _secici(sec: Array, cur: Variant, alan: String, secti: Callable, adlar := {}) -> OptionButton:
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
 	ob.clip_text = true
 	ob.fit_to_longest_item = false
 	for i in sec.size():
-		ob.add_item(secenek_ad(sec[i], alan))
+		ob.add_item(secenek_ad(sec[i], alan, adlar))
 		if str(sec[i]) == str(cur) or (sec[i] is float and cur is float and is_equal_approx(sec[i], cur)):
 			ob.select(i)
 	ob.item_selected.connect(func(i: int) -> void: secti.call(sec[i]))
