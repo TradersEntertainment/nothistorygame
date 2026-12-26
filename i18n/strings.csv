@@ -10563,3 +10563,20 @@ UI_OBJ24O_YAT,Gece bitti: çadırına dön ve yat,The night is over: go back to 
 UI_OBJ_SOZ_BITMEDI,"Söz bitmedi: %s seni bekliyor, dön",Not done talking: go back to %s
 UI_OBJ26O_GUN_K,Mazgaldaki savunucuları vur · %d atış,Shoot the defenders in the crenels · %d shots
 UI_OBJ21_BOWLS_K,Kabı toprağa koy (E): en güçlü dalga nerede? · %d kap,Put a bowl down (E): where is the strongest ripple? · %d bowls
+UI_OBJ28O_YAG_AL,Küpten zeytinyağı al: kızgın tunç yağsız çatlar,Take olive oil from the jar: hot bronze cracks without it
+UI_OBJ28O_YAG_DOK,Yağı kızgın namluya dök,Pour the oil over the hot barrel
+UI_PROMPT28O_YAG_AL,E: testiyi yağla doldur,E: fill the jug with oil
+UI_PROMPT28O_YAG_DOK,E: yağı namluya dök,E: pour the oil on the barrel
+UI_OBJ43O_LAST,Sultan'ın yanında kal: son bir uçuş iste,Stay by the Sultan: ask for one last flight
+UI_OBJ43O_CADIR,Çadırına dön: Nihat telsizde,Head back to your tent: Nihat is on the radio
+UI_OBJ14_OPEN,Vaka dosyasını aç: raporun buna dayanacak,Open the case file: your report rests on it
+UI_PROMPT14_OPEN,[E] Dosyayı aç,[E] Open the file
+UI_OBJ14_NOTE,Masana otur: eskisinin notunu oku,Sit at your desk: read your predecessor's note
+UI_CH14_SICIL_AD,HASAR TESPİT,DAMAGE FILE
+UI_CH14_KAPANDI,KAPANDI,CLOSED
+UI_CH14_ADAY,ADAY DENETÇİ,TRAINEE INSPECTOR
+UI_CH14_EK_31O2,Tanık: 'Yorgun.',Witness: 'Tired.'
+UI_CH14_EK_T3,Dipnot: Şüpheli yanlış yılda. Doğru düğünde.,Footnote: Suspect in the wrong year. At the right wedding.
+UI_CH14_EK_31O1,"Tanık, yıkımdan sonra da çalıştı.",The witness kept working after the ruin.
+UI_YOL_10O,Ateş başında bekle: otağ kapısında sıra öğleden sonra başlıyor,Wait by the fire: the queue at the imperial tent starts this afternoon
+UI_YOL_10ON,Otağ kapısına git: huzura çıkmak için sıra başladı,Go to the gate of the imperial tent: the queue for an audience has begun

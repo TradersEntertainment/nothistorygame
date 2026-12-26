@@ -28,6 +28,7 @@ const ROPE_X0 := -16.0
 const ROPE_X1 := 24.0
 const CHUTE_TOP := Vector3(-26.0, 0.0, -21.0)
 const CHUTE_BOT := Vector3(-26.0, 0.0, -1.5)
+const CHUTE_UST := 1.3                        # oluğun yukarı ucu yerden (2,6 m'ye yarım tonluk taşı çıkaracak bir şey yoktu)
 const RING := Vector3(-26.0, 0.0, 0.2)         # çember kalıp (takozun hemen önü)
 const CART := Vector3(-29.0, 0.0, 1.0)
 const REJECT := Vector3(-22.6, 0.0, 1.4)
@@ -1069,19 +1070,20 @@ func _komur() -> void:
 
 
 func _chute() -> void:
-	var top := CHUTE_TOP + Vector3(0, ground_y(CHUTE_TOP.x, CHUTE_TOP.z) + 2.6, 0)
+	var top := CHUTE_TOP + Vector3(0, ground_y(CHUTE_TOP.x, CHUTE_TOP.z) + CHUTE_UST, 0)
 	var bot := CHUTE_BOT + Vector3(0, ground_y(CHUTE_BOT.x, CHUTE_BOT.z) + 0.55, 0)
 	var len := top.distance_to(bot)
 	var pitch := rad_to_deg(atan2(top.y - bot.y, bot.z - top.z))
 	var mid := (top + bot) * 0.5
 	# Oluk katı (yokuşun altından/içinden geçilmesin)
-	_gizli_kati(Vector3(0.9, 0.08, len), mid, Vector3(-pitch, 0, 0))
+	# Eğim ters verilmişti: oluğun aşağı ucu yukarı kalkıyor, gülle tahtaların içinden geçiyordu
+	_gizli_kati(Vector3(0.9, 0.08, len), mid, Vector3(pitch, 0, 0))
 	for sx: float in [-0.45, 0.45]:
-		_gizli_kati(Vector3(0.08, 0.28, len), mid + Vector3(sx, 0.12, 0), Vector3(-pitch, 0, 0))
+		_gizli_kati(Vector3(0.08, 0.28, len), mid + Vector3(sx, 0.12, 0), Vector3(pitch, 0, 0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3421
 	# Oluk: üç uzun taban tahtası, iki yan tahta (ekli), altında kuşaklar
-	var eg := Basis.from_euler(Vector3(deg_to_rad(-pitch), 0, 0))
+	var eg := Basis.from_euler(Vector3(deg_to_rad(pitch), 0, 0))
 	var ol: Array = []
 	for b in 4:
 		var L := len / 4.0
@@ -1103,6 +1105,9 @@ func _chute() -> void:
 		sh.append([Vector3(p.x - 0.62, ust - 0.04, p.z), Vector3(p.x + 0.62, ust - 0.04, p.z), 0.055])
 		if ust - gy > 1.0:
 			sh.append([Vector3(p.x - 0.4 - ac * 0.7, gy + (ust - gy) * 0.22, p.z + 0.07), Vector3(p.x + 0.4 + ac * 0.25, gy + (ust - gy) * 0.8, p.z + 0.07), 0.04])
+	# Tezgâhtan oluğun ağzına iki kızak kütüğü: gülle manivelayla bunların üstünden çıkarılır
+	for sx: float in [-0.24, 0.24]:
+		sh.append([Vector3(top.x + sx, ground_y(top.x, CHUTE_TOP.z - 1.35) + 0.6, CHUTE_TOP.z - 1.35), Vector3(top.x + sx, top.y + 0.02, CHUTE_TOP.z + 0.1), 0.075])
 	Mutfak.direkler(self, sh, Color("6e5236"), 61)
 	# Taşçı tezgâhı: kalın kalaslı alçak sehpa, üstünde yontulan gülle; yanında yontulmuşlar, ham taş blokları, yonga
 	var bench := CHUTE_TOP + Vector3(0, ground_y(CHUTE_TOP.x, CHUTE_TOP.z), -2.0)
@@ -1184,7 +1189,7 @@ func _gulle(r: float, pos: Vector3, kati := false) -> void:
 
 
 func chute_top() -> Vector3:
-	return CHUTE_TOP + Vector3(0, ground_y(CHUTE_TOP.x, CHUTE_TOP.z) + 2.6 + 0.32, 0)
+	return CHUTE_TOP + Vector3(0, ground_y(CHUTE_TOP.x, CHUTE_TOP.z) + CHUTE_UST + 0.32, 0)
 
 
 func chute_bot() -> Vector3:
