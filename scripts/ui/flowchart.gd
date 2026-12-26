@@ -49,8 +49,29 @@ func _node_rect(n: Dictionary) -> Rect2:
 	if _band.y > _band.x:
 		center.y = _band_y(center.y)
 	# Kenardaki düğüm ekrandan taşmasın (dar pencerede sol/sağ uçtaki kutu yarım kalıyordu)
-	center.x = clampf(center.x, NODE_SIZE.x * 0.5 + 8.0, size.x - NODE_SIZE.x * 0.5 - 8.0)
-	return Rect2(center - NODE_SIZE * 0.5, NODE_SIZE)
+	var boy := Vector2(_en(n), NODE_SIZE.y)
+	center.x = clampf(center.x, boy.x * 0.5 + 8.0, size.x - boy.x * 0.5 - 8.0)
+	return Rect2(center - boy * 0.5, boy)
+
+
+## Kutunun eni: aynı sıradaki (boyca birbirine değen) en yakın iki kutunun arasına sığar (Bölüm 3, 4 ve 11'de kutular
+## birbirinin yazısını kesiyordu). Bütün sıra aynı eni alır; yazı G.sigan ile kutuya göre küçülür.
+func _en(n: Dictionary) -> float:
+	var y := _sira_y(n)
+	var xs: Array[float] = []
+	for m in nodes:
+		if absf(_sira_y(m) - y) < NODE_SIZE.y + 4.0:
+			xs.append((m["pos"] as Vector2).x * size.x)
+	xs.sort()
+	var en := NODE_SIZE.x
+	for i in range(1, xs.size()):
+		en = minf(en, xs[i] - xs[i - 1] - 18.0)
+	return maxf(en, 120.0)
+
+
+func _sira_y(n: Dictionary) -> float:
+	var y := (n["pos"] as Vector2).y * size.y
+	return _band_y(y) if _band.y > _band.x else y
 
 
 var _band := Vector2.ZERO        # düğüm merkezlerinin sığacağı y aralığı (_draw hesaplar)
@@ -238,7 +259,7 @@ func _draw() -> void:
 	# Damga (eğik): sağ altta, düğümlerin ve alt bilgilerin dışında
 	var v := 1.0 if GameState.autotest else clampf((_t - ACILIS + 0.12) / 0.16, 0.0, 1.0)
 	if v > 0.0:
-		var en := 340.0
+		var en := _damga_en()
 		var olc := lerpf(1.7, 1.0, v * v)
 		draw_set_transform(Vector2(size.x - en * 0.5 - 34.0, size.y - 66.0 - 116.0 * float(_sigmaz(en))), -0.12, Vector2.ONE * olc)
 		var mur := Color(KIRMIZI, 0.8 * v)
@@ -247,6 +268,17 @@ func _draw() -> void:
 		var alt := tr("UI_FLOW_STAMP")
 		draw_string(font, Vector2(-en * 0.5 + 8.0, 17), alt, HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, G.sigan(font, alt, 13, en - 26.0), mur)
 		draw_set_transform(Vector2.ZERO)
+
+
+## Damga alt bilgilerin sağındaki boşluğa sığacak kadar daralır (Bölüm 3'te yukarı çıkıp son kutunun üstüne basılıyordu);
+## 230'dan dar yerde bir kat yukarı çıkar (_sigmaz)
+func _damga_en() -> float:
+	var font := ThemeDB.fallback_font
+	var yari := 0.0
+	for line in footer_lines:
+		yari = maxf(yari, font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5)
+	var bos := size.x * 0.5 - yari - 52.0
+	return 340.0 if bos < 230.0 else minf(340.0, bos)
 
 
 ## Alt bilgi satırları damganın sütununa kadar uzuyorsa damga bir kat yukarı çıkar
