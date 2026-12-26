@@ -377,7 +377,6 @@ func _crew_jobs() -> void:
 			Stage.rope_to(r, pts)
 			Stage.rope_coil(carrack, coil, 0.24, 3.0, 0.024)
 			Stage.grip_hold(p, carrack, [hl, hr], -1.0, -0.12, {"r": 0.024})      # geriye yaslanıp çeker
-			p.set_meta("no_yield", true)      # yeri ipin yanı: kovasını dolduran tayfa itince elleri boşlukta kalıyordu
 			_halat.append({"r": r, "p": p, "far": far_pt, "rail": rail, "post": post_top})
 		else:
 			p.give_tool("bucket")
@@ -1745,8 +1744,6 @@ func _halat_kes(id: String) -> void:
 	_halat_hedef()
 	Audio.sfx("pick_tap", -4.0, 0.8)
 	Stage.grip_release(h["p"])
-	if is_instance_valid(h["p"]):
-		(h["p"] as Person).remove_meta("no_yield")
 	if is_instance_valid(h["kutu"]):
 		h["kutu"].queue_free()
 	# Kopan ip yandaki geminin küpeştesinden sarkar; babada kısa bir ucu kalır

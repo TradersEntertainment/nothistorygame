@@ -766,6 +766,10 @@ static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, l
 	if not is_instance_valid(who) or not who.is_inside_tree():
 		return
 	grip_release(who)
+	# Bir şeye tutunan yol vermez: yanından geçen itince elleri boşlukta kalıyordu (29'da halatı çeken tayfa 1,2 m kaymıştı)
+	if seconds < 0.0 and frame != null and frame != who and not who.has_meta("no_yield"):
+		who.set_meta("no_yield", true)
+		who.set_meta("grip_yol", true)
 	var rg := Handover.rig_of(who)
 	if rg:
 		rg.lock += 1      # rig'in kendi kol jesti (konuşma, işaret) araya girmesin
@@ -810,6 +814,9 @@ static func grip_release(who: Node3D) -> void:
 		return
 	var tw = who.get_meta("grip_tw")
 	who.remove_meta("grip_tw")
+	if who.has_meta("grip_yol"):
+		who.remove_meta("grip_yol")
+		who.remove_meta("no_yield")
 	if tw is Tween and (tw as Tween).is_valid():
 		(tw as Tween).kill()
 	var rg := Handover.rig_of(who)
