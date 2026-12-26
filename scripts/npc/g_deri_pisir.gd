@@ -54,7 +54,7 @@ static func tuz() -> String:
 	if _tuz == "":
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
-		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
+		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_kadro_1453.gd", "res://scripts/npc/g_deri_pisir.gd",
 				"res://scripts/npc/kavrama.gd", "res://scripts/npc/kol_kalkan.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd",
 				"res://scripts/npc/g_deri_durus.gd", "res://scripts/npc/g_deri_durus_veri.gd", "res://scripts/npc/g_deri_kucak.gd"]:
 			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
@@ -70,7 +70,7 @@ static func tuz() -> String:
 		var adlar := k.keys()
 		adlar.sort()
 		for a in adlar:
-			s += "%s%d" % [a, int((k[a] as Dictionary).get("bayt", 0))]
+			s += "%s%d%s" % [a, int((k[a] as Dictionary).get("bayt", 0)), (k[a] as Dictionary).get("beden", "")]
 		# 26 Aralık: katalog baytı kaynak dosyanındır; pişen ağ içe aktarılmış dosyadan gelir (ice_iz.gd)
 		for kl in ["kadro", "esya", "silah"]:
 			s += IceIz.klasor(kl)

@@ -5090,6 +5090,10 @@ func _agiz_oku() -> void:
 	_yd_ag = [owner.to_local(ay[0]), (owner.global_basis.inverse() * (ay[1] as Vector3)).normalized()]
 
 
+## Dudak kemiği olmayan modelde ağzın baş kemiğine göre yeri (dudaklı 11 modelin ölçülen ortalaması; 13 cm aşağıda sayılıyordu)
+const AGIZ_PAY := Vector3(0, 0.08, 0.13)
+
+
 ## [ağız, yüzün yönü] (dünya)
 func _agiz_yeri() -> Array:
 	var ileri := owner.global_basis.z.normalized()
@@ -5101,7 +5105,7 @@ func _agiz_yeri() -> Array:
 			var bas := sk.global_transform * sk.get_bone_global_pose(bi).origin
 			var di := sk.find_bone("DudakAlt")
 			if di < 0:
-				return [bas + owner.global_basis * Vector3(0, -0.05, 0.11), ileri]
+				return [bas + owner.global_basis * AGIZ_PAY, ileri]
 			var ag := sk.global_transform * sk.get_bone_global_pose(di).origin
 			var y := (ag - bas) * Vector3(1, 0, 1)
 			return [ag, y.normalized() if y.length() > 0.03 else ileri]

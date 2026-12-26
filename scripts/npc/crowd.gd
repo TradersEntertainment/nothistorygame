@@ -148,7 +148,7 @@ static func _cache_path(key: String) -> String:
 			parts += _ozet(f)
 		parts += GDeriPisir.tuz()
 		if not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
-			for f in ["g_deri", "g_deri_esleme", "g_deri_pisir", "kavrama", "g_ayak"]:
+			for f in ["g_deri", "g_deri_esleme", "g_deri_kadro_1453", "g_deri_pisir", "kavrama", "g_ayak"]:
 				parts += _ozet("res://scripts/npc/%s.gd" % f)
 		_salt = parts.md5_text()
 	return CACHE_DIR.path_join((key + _salt).md5_text() + ".res")

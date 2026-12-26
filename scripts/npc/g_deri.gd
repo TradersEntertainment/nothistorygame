@@ -2091,7 +2091,7 @@ func _kur() -> void:
 			rig.body.scale = Vector3.ONE * COCUK_BOY
 		elif ad in Esleme.COCUK_MODEL:
 			olcek *= COCUK_BOY
-		elif ad in ASKER_MODEL:
+		elif _asker_beden():
 			olcek *= BOY_ASKER
 		if not ad in Esleme.COCUK_MODEL:
 			olcek *= float(ces[2])
@@ -2452,6 +2452,11 @@ func en_carpan() -> float:
 	return 1.0 + (_en_carpan_eski() - 1.0) * EN_PAY
 
 
+## Asker boyu ve eni alır mı: listede ya da katalogdaki satırında "beden": "asker" (yeni er yalnız katalogla gelir)
+func _asker_beden() -> bool:
+	return ad in ASKER_MODEL or str((Esleme.katalog().get(ad, {}) as Dictionary).get("beden", "")) == "asker"
+
+
 func _en_carpan_eski() -> float:
 	if OS.has_environment("GDERI_OLCEK0"):
 		return 1.0
@@ -2459,7 +2464,7 @@ func _en_carpan_eski() -> float:
 		return EN_INCE
 	if OS.has_environment("GDERI_EN_TEK"):
 		return EN_ERKEK
-	if ad in ASKER_MODEL and not (is_instance_valid(kisi) and kisi.has_meta(SIVIL_META)):
+	if _asker_beden() and not (is_instance_valid(kisi) and kisi.has_meta(SIVIL_META)):
 		return maxf(EN_ASKER, float(EN_MODEL.get(ad, 0.0)))
 	return float(EN_MODEL.get(ad, EN_ERKEK))
 
@@ -16699,7 +16704,8 @@ func _iki_el_on(tn: Node3D) -> void:
 ## G38 TÜFEK (Soldier "handgun", Gunner): tüfek kişinin KÖKÜNÜN çocuğu ve bebeğin omuz yerinde duruyordu; modelin omzu, kolu
 ## başka yerde olduğundan tüfek göğsün önünde havada, eller boşta kalıyordu. Dipçik modelin omzuna dayanır (tüfeğin durduğu
 ## yandaki omuz), o yandaki el kabzayı üstten, öbür el ön kundağı alttan kavrar. Yön tüfeğin kendi yönü (nişan aynı).
-## "tufek" meta'sı (Blades.tufek): [dipçik, kabza, ön kundak] yerel z. GDERI_TUFEK0=1: eski yol
+## "tufek" meta'sı (Blades.tufek): [dipçik, kabza, ön kundak] yerel z. Yeni tüfek (çakmaklı, süngülü) yalnız bu işaretle tutulur: kalınlık
+## modelden ölçülür. Aynı ölçülü iki ayrı model varsa "tufek_ad" ile ayrılır. GDERI_TUFEK0=1: eski yol
 static var TUFEK := not OS.has_environment("GDERI_TUFEK0")
 var _tuf: Node3D = null
 var _tuf_n := -1
@@ -16753,7 +16759,7 @@ func _tufek_el(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var zl: float = m[1] if kabza else m[2]
 	var P := g.global_transform * Vector3(0, 0, zl)
 	var r := 0.026
-	var ks := Kavrama.kesit(g, "tufek", zl, true)      # omuz yüksekliği iki kez ekleniyordu: tüfekçinin elleri başının üstündeydi
+	var ks := Kavrama.kesit(g, "tufek%s%s" % [g.get_meta("tufek_ad", ""), m], zl, true)      # omuz yüksekliği iki kez ekleniyordu: tüfekçinin elleri başının üstündeydi
 	if not ks.is_empty():
 		P = g.global_transform * (ks[0] as Vector3)
 		r = float(ks[1]) * g.global_basis.z.length()
@@ -17847,6 +17853,8 @@ func _ortak_yuk() -> void:
 		_ory_say += 1
 		_ory = _ortak_ara(S, ileri, dis)
 		if _ory.is_empty():
+			_ory = _ortak_ara(S, ileri, dis, true)
+		if _ory.is_empty():
 			return
 		n = _ory["n"]
 	var T := (n as Node3D).global_transform
@@ -17865,7 +17873,12 @@ func _ortak_yuk() -> void:
 	_kalas_tut = [Pw, dis, _ory["ry"], u, (Vector3.UP - u * u.y).normalized(), _ory["rx"]]
 
 
-func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3) -> Dictionary:
+## yassi: sırık bulunamadıysa eni YASSI_EN'e, yüksekliği YASSI_BOY'a dek olan yük (omuzdaki kalas) da sayılır; el dış kenarını kavrar
+const YASSI_EN := 0.5
+const YASSI_BOY := 0.15
+const YASSI_KENAR := 0.035      # kenarda elin sardığı payın yarısı
+
+func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3, yassi := false) -> Dictionary:
 	var F := Transform3D(Basis(dis, Vector3.UP, ileri), S)
 	var Fi := F.affine_inverse()
 	var en := {}
@@ -17887,7 +17900,7 @@ func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3) -> Dictionary:
 		var M := Fi * mi.global_transform
 		var ks: Array[Array] = []
 		for z0: float in [0.27, 0.34, 0.2, 0.42, 0.12]:
-			var k := _kesit(yz, M, z0)
+			var k := _kesit(yz, M, z0, yassi)
 			if k.size != Vector2.ZERO:
 				ks.append([z0, k])
 				if ks.size() == 2:
@@ -17902,6 +17915,8 @@ func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3) -> Dictionary:
 		if eg.length() > 0.8 or uz >= enu:
 			continue
 		enu = uz
+		if a.size.x > 0.2:
+			a = Rect2(a.end.x - YASSI_KENAR * 2.0, a.position.y, YASSI_KENAR * 2.0, a.size.y)
 		var Mi := mi.global_transform.affine_inverse()
 		en = {"n": mi, "p": Mi * (F * Vector3(a.get_center().x, a.get_center().y, ks[0][0])),
 			"u": Mi.basis * (F.basis * Vector3(eg.x, eg.y, 1.0).normalized()), "rx": maxf(a.size.x * 0.5, 0.015), "ry": maxf(a.size.y * 0.5, 0.015),
@@ -17913,7 +17928,7 @@ func _ortak_ara(S: Vector3, ileri: Vector3, dis: Vector3) -> Dictionary:
 
 
 ## Üçgenlerin z = z0 düzlemiyle kesiti: omza en yakın kümenin kutusu (yanal, yükseklik); sırık kalınlığında değilse boş
-static func _kesit(yz: PackedVector3Array, M: Transform3D, z0: float) -> Rect2:
+static func _kesit(yz: PackedVector3Array, M: Transform3D, z0: float, yassi := false) -> Rect2:
 	var pt := PackedVector2Array()
 	for t in range(0, yz.size(), 3):
 		var q := [M * yz[t], M * yz[t + 1], M * yz[t + 2]]
@@ -17926,6 +17941,9 @@ static func _kesit(yz: PackedVector3Array, M: Transform3D, z0: float) -> Rect2:
 				uc.append(Vector2(p.x, p.y))
 		if uc.size() == 2 and minf(uc[0].x, uc[1].x) < 0.6 and maxf(uc[0].x, uc[1].x) > -0.16 and absf(uc[0].y) < 0.5:
 			pt.append_array([uc[0], (uc[0] + uc[1]) * 0.5, uc[1]])
+			if yassi:      # geniş yüzün köşeleri birbirinden uzak: kenar boyunca sık nokta, yoksa küme kopuyordu
+				for i in range(1, ceili(uc[0].distance_to(uc[1]) / 0.025)):
+					pt.append(uc[0].move_toward(uc[1], i * 0.025))
 	if pt.size() < 6:
 		return Rect2()
 	var ilk := 0
@@ -17942,6 +17960,8 @@ static func _kesit(yz: PackedVector3Array, M: Transform3D, z0: float) -> Rect2:
 		if y == r:
 			break
 		r = y
+	if yassi:
+		return r if r.size.x > 0.05 and r.size.x < YASSI_EN and r.size.y < YASSI_BOY else Rect2()
 	return r if maxf(r.size.x, r.size.y) < 0.2 and maxf(r.size.x, r.size.y) > 0.015 else Rect2()
 
 
