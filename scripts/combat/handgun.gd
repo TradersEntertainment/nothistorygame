@@ -11,6 +11,7 @@ extends Node
 
 signal fired(hit: Node3D)
 
+const Alev := preload("res://scripts/level/namlu_alevi.gd")
 const AIM_SPREAD := 0.6          # derece
 const HIP_SPREAD := 3.5
 const RANGE := 80.0
@@ -707,10 +708,7 @@ func _down(n: Node3D) -> void:
 
 
 func _pan_flash() -> void:
-	var f := Props.ball(_vm, 0.03, Vector3(0.035, 0.06, 0.06), Color("fff0a0"), Vector3.ONE, 6, 4.0)
-	var tw := f.create_tween()
-	tw.tween_property(f, "scale", Vector3.ONE * 2.5, 0.2)
-	tw.tween_callback(f.queue_free)
+	Alev.tava(_vm, Vector3(0.035, 0.05, 0.06))
 
 
 ## Namlu ağzı: kısa alev, ışık, yoğun beyaz barut dumanı (dünyada kalır, oyuncu içinden geçer)
@@ -719,16 +717,11 @@ func _blast() -> void:
 	var at := _muzzle.global_position
 	var fwd := -player.camera.global_transform.basis.z
 	Audio.sfx_at("tufek", at, 1.5, 1.05)
-	Audio.sfx("explosion_small", -12.0, 1.7)
-	var fl := Props.ball(_vm, 0.06, _muzzle.position + Vector3(0, 0, -0.06), Color("ffe080"), Vector3(1, 1, 2.2), 8, 5.0)
-	var tw := fl.create_tween()
-	tw.tween_property(fl, "scale", Vector3.ONE * 1.8, 0.05)
-	tw.tween_callback(fl.queue_free)
-	blast_fx(world, at, fwd, 99.0)
+	blast_fx(world, at, fwd, 99.0, 0.55)
 
 
 ## Namlu ağzı (oyuncu ve düşman tüfekçisi): kısa ışık, yoğun beyaz barut dumanı. sound_db 99: ses yok.
-static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0) -> void:
+static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0, alev_boy := 0.75) -> void:
 	if sound_db < 50.0:
 		Audio.sfx_at("tufek", at, sound_db + 7.0)
 	var l := OmniLight3D.new()
@@ -740,6 +733,7 @@ static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0)
 	var lt := l.create_tween()
 	lt.tween_property(l, "light_energy", 0.0, 0.15)
 	lt.tween_callback(l.queue_free)
+	Alev.namlu(world, at, fwd, alev_boy)
 	# Duman namlunun önünde açılır, yükselip yana dağılır (gözün önünü bir an örter ama kapatmaz)
 	var puff := Vfx.puf(0.08)
 	Vfx._burst(world, at + fwd * 1.2, 30, puff, Vfx._grad([Color(0.92, 0.9, 0.86, 0.32), Color(0.8, 0.78, 0.74, 0.2), Color(0.8, 0.8, 0.78, 0.0)]),
