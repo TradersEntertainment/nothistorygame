@@ -6,7 +6,8 @@ extends Node3D
 
 const MK := preload("res://scripts/level/mutfak.gd")
 const ElYazi := preload("res://scripts/level/el_yazi.gd")
-const BuroKoridor := preload("res://scripts/level/buro_koridor.gd")
+const AskiGiysi := preload("res://scripts/level/aski_giysi.gd")
+const Pileli := preload("res://scripts/level/pileli.gd")
 
 const AYAR := {
 	"yazi": "", "direk": Color("6a4028"),
@@ -14,7 +15,7 @@ const AYAR := {
 	"kumas": "otag_kumas", "kumas_renk": Color(1.0, 0.93, 0.88), "zokak_direk": Color("8a2f26"),
 	"cit": 4.55,                                                        # kapının iki yanını kapatan görünmez çit (0: yok)
 	"mizrak": Vector3.INF, "kaftan": Vector3.INF,                       # kapıya göre yerleri (INF: yok); mızrak iki yana aynalanır
-	"kaftan_renk": Color(0.56, 0.05, 0.055), "kaftan_sus": Color(0.68, 0.42, 0.13),
+	"kaftan_renk": Color(0.86, 0.05, 0.025), "kaftan_sus": Color(0.95, 0.68, 0.24),      # askıda kırmızı bezden ayrılsın diye açık
 	"zemin": Callable(), "aci": 1.5, "ac_sn": 1.5, "ses": "wood_creak",
 }
 
@@ -120,7 +121,7 @@ func _zokak() -> void:
 			for i in n:
 				var p := a.lerp(b, float(i) / n)
 				var q := a.lerp(b, float(i + 1) / n)
-				OtagHall.pileli(self, p + Vector3(0, 0, 0), q, 0.03, 2.02, ayar["kumas"], ayar["kumas_renk"],
+				Pileli.kur(self, p + Vector3(0, 0, 0), q, 0.03, 2.02, ayar["kumas"], ayar["kumas_renk"],
 					{"karo": 2.4, "u0": u, "pile": 1.4, "derin": 0.035, "sark": 0.05, "aski": 3})
 				u += p.distance_to(q) / 2.4
 				if i > 0 or k > 0:
@@ -197,26 +198,4 @@ func _mizraklar() -> void:
 
 ## Askıda tören kaftanı
 func _kaftan_as() -> void:
-	var k := Node3D.new()
-	k.name = "TorenKaftani"
-	add_child(k)
-	k.position = _yer(ayar["kaftan"])
-	k.rotation.y = -0.3
-	MK.direkler(k, [[Vector3(-0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0, -0.05, 0.34), Vector3(0, 1.0, 0.0), 0.026],
-		[Vector3(0, 0.96, 0), Vector3(0, 1.93, 0), 0.028], [Vector3(-0.36, 1.78, 0), Vector3(0.36, 1.79, 0), 0.02]], Color("5a3a22"), 17)
-	var kr := BuroKoridor
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": ayar["kaftan_renk"], "sus": ayar["kaftan_sus"], "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "Kaftan"
-	mi.mesh = st.commit()
-	# Kumaş malzemesi arka yüzü karartır; giysi ağının dışı ters sarılı: kaftan siyaha dönüyordu (9'daki gibi)
-	var mal := kr._kumas_mal().duplicate() as ShaderMaterial
-	var sh := Shader.new()
-	sh.code = mal.shader.code.replace("if (!FRONT_FACING) c *= 0.35;", "")
-	mal.shader = sh
-	mi.material_override = mal
-	k.add_child(mi)
-	MK.kati(self, Vector3(0.8, 1.8, 0.5), k.position + Vector3(0, 0.9, 0))
+	AskiGiysi.kur(self, _yer(ayar["kaftan"]), {"yaw": -0.3, "renk": ayar["kaftan_renk"], "sus": ayar["kaftan_sus"]})

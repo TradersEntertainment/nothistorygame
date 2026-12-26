@@ -1246,8 +1246,11 @@ func _ceremony() -> void:
 	else:
 		aga.look_target = null
 		_yuru(aga, [kenar], 1.6)
-	# "(Hasan ile Hüseyin birbirine çarpar)": ikisi aynı anda selama koşup çarpışır, toparlanır; kapı ONDAN SONRA açılır
+	# "Kapıyı açın! (Hasan ile Hüseyin birbirine çarpar)": sözün sonunda ikisi birden kapıya koşup çarpışır, toparlanır; kapı
+	# ONDAN SONRA açılır. Sözün başındaydı: yana çekilen Ağa çarpışmayı örtüyordu
 	var kapi := func() -> void:
+		if not Stage.fast():
+			await _bekle(1.6)
 		await _twins_bump()
 		await _open_gate()
 	kapi.call()

@@ -93,7 +93,7 @@ func k(oo, ch, p) -> void:
 		o.n = 100
 		await dizmece(ch, true)
 		return
-	if OS.get_environment("ORD3P") in ["4", "6"]:      # ortak parçalardan sonra: raf, belgeye bakış, imza
+	if OS.get_environment("ORD3P") in ["4", "6", "8"]:      # ortak parçalardan sonra: raf, belgeye bakış, imza
 		o.gec = true
 		await o.kadar(func(): return ch.phase == "giris", 40.0)
 		ch._ip_coz()
@@ -109,9 +109,10 @@ func k(oo, ch, p) -> void:
 		await o.bekle(0.5)
 		await o.kare("yakin")
 		await otag(ch, false)
-		if OS.get_environment("ORD3P") == "6":      # form iç oğlanının elinde Sultan'a
+		if OS.get_environment("ORD3P") in ["6", "8"]:      # form iç oğlanının elinde Sultan'a
 			o.gec = false
-			await o.seri("arz", 14, 0.55)
+			await o.kadar(func(): return ch._arz_bitti, 60.0)
+			await o.seri("arz", 20, 0.45)
 			o.gec = true
 		await o.kadar(func(): return ch.hud._choice_box.visible, 90.0)
 		o.gec = false

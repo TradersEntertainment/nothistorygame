@@ -117,13 +117,86 @@ func _sulh() -> void:
 	await o.seri("sulh", 3, 1.3)
 	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_G_TRUCE", 30.0)
 	await o.bak(ch.SOFRA + Vector3(0, 0.4, 0))
-	await o.seri("sofra", 24, 0.3)
+	await o.seri("sofra", 34, 0.2)
 	await o.kadar(func(): return ch.phase == "sofra", 25.0)
 	await o.git(ch.SOFRA + Vector3(0, 0, 1.3), 6.0, false, 0.35)
 	await o.bak(ch.SOFRA + Vector3(-0.2, 0.1, 0.1))
 	await o.kare("ekmek_istem")
 	await o.bas("interact")
 	await o.seri("yemek", 6, 1.1)
+
+## Botun atladığı zorunlu işler, karesiz: kazma → iki kazı → dolan küfe kucağa → halata → kazma yeniden elde → destek → kazı.
+## Sonuç günlüğe tek AUTOTEST satırı olarak düşer. Koşmak: ORD3P=9 bassiz.sh res://tests/_cevre/ord3_bul.tscn 10l oyna ord3_10l.gd 3
+func _is_dene() -> void:
+	var kusur: Array[String] = []
+	var bak := func(ad: String, tamam: bool) -> void:
+		print("IS ", "ok   " if tamam else "KUSUR ", ad)
+		if not tamam:
+			kusur.append(ad)
+	await o.kadar(func(): return ch.phase == "kazma", 40.0)
+	await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
+	await o.bak(ch.dragan.global_position + Vector3(0, 1.3, 0))
+	await o.bas("interact")
+	await o.kadar(func(): return ch.phase == "free" and not ch._acilis, 40.0)
+	bak.call("kazma Dragan'dan alındı", ch.phase == "free" and is_instance_valid(ch._pick) and ch._pick.get_parent() == pl.camera)
+	await kaz()
+	await kaz()
+	bak.call("iki kazı", ch._progress == 2)
+	await o.kadar(func(): return ch._kufe_is == 1, 8.0)
+	bak.call("küfe doldu", ch._kufe_is == 1)
+	var y: Vector3 = ch._kufe.global_position
+	await o.git(y + Vector3(-0.9, 0, 0.2), 10.0, true, 0.4)
+	await o.bak(y + Vector3(0, 0.35, 0))
+	await o.bas("interact")
+	await o.bekle(0.7)
+	bak.call("küfe kucakta", ch._kufe_is == 2)
+	bak.call("hedef yazısı küfe", String(ch.hud._hedef_ham).begins_with(ch.tr("UI_OBJ10L_KUFE")))
+	bak.call("işaret kancada", ch.hud.marker.target is Vector3 and (ch.hud.marker.target as Vector3).distance_to(ch.KANCA) < 0.1)
+	await o.git(Vector3(0.0, 0, -1.6), 14.0, false, 0.4)
+	await o.git(Vector3(0.1, 0, 0.75), 8.0, false, 0.4)
+	await o.bak(ch.KANCA)
+	await o.bekle(0.3)
+	await o.bas("interact")
+	await o.kadar(func(): return ch._kufe_is == 0, 14.0)
+	bak.call("küfe halata asıldı", ch._kufe_is == 0)
+	await destek()
+	bak.call("destek kondu", ch._unsupported == 0)
+	bak.call("kazma yeniden elde", is_instance_valid(ch._pick) and ch._pick.get_parent() == pl.camera)
+	await kaz()
+	bak.call("üçüncü kazı", ch._progress == 3 and ch._outcome == "")
+	print("AUTOTEST %s chapter=10l variant=is progress=%d kusur=%s" % ["PASS" if kusur.is_empty() else "FAIL", ch._progress, ", ".join(kusur)])
+	pl.get_tree().quit(0 if kusur.is_empty() else 1)
+
+
+## Yalnız sofra kurulur; ekmek ele geldiğinden bırakılana dek her 0,12 saniyede yeri yazılır
+func _ekmek_olc() -> void:
+	await o.kadar(func(): return ch.phase == "ver", 40.0)
+	ch.grant.visible = true
+	ch.grant.global_position = ch.SOFRA + Vector3(-0.98, 0, -0.12)
+	ch.dragan.global_position = ch.SOFRA + Vector3(0.98, 0, 0)
+	var zemin := StaticBody3D.new()      # sofra odası daha açılmadı: ölçüm için geçici yer
+	var kutu := CollisionShape3D.new()
+	kutu.shape = BoxShape3D.new()
+	(kutu.shape as BoxShape3D).size = Vector3(8, 0.2, 8)
+	zemin.add_child(kutu)
+	ch.add_child(zemin)
+	zemin.global_position = ch.SOFRA + Vector3(0, -0.1, 0)
+	pl.global_position = ch.SOFRA + Vector3(0.1, 0.02, 1.4)
+	ch._sofra_hazir = false
+	ch._somun = null
+	ch._spread(false)
+	var t := 0.0
+	while t < 40.0 and (ch._somun == null or not ch._sofra_hazir):
+		if ch._somun != null and ch._somun.is_inside_tree():
+			var s: Node3D = ch._somun
+			var c: Camera3D = pl.camera
+			var y: Vector3 = c.to_local(s.global_position)
+			print("EKMEK t=%.2f goz=%.2f egim=%.2f dunya=%s kamera=%s ekran=%s gorunur=%s ana=%s el=%s" % [t, c.global_position.y, c.global_rotation.x, s.global_position.snappedf(0.01), y.snappedf(0.01), c.unproject_position(s.global_position).round() if y.z < 0.0 else "arkada", s.is_visible_in_tree(), s.get_parent().name, pl.hand.position.snappedf(0.01)])
+		await o.bekle(0.12)
+		t += 0.12
+	print("EKMEK bitti t=%.1f" % t)
+	pl.get_tree().quit()
+
 
 ## Çöküş ve kurtarma: üç desteksiz kazma (planksız tünelde, oyundaki yerinde)
 func _cokus_kisa(yeni := true) -> void:
@@ -155,7 +228,7 @@ func k(oo, c, p) -> void:
 	o = oo
 	ch = c
 	pl = p
-	if OS.get_environment("ORD3P") in ["4", "6"]:      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
+	if OS.get_environment("ORD3P") in ["4", "6", "8"]:      # ortak parçalardan sonra: topaklar, elde dikme, ekmek
 		o.gec = true
 		await o.kadar(func(): return ch.phase == "kazma", 40.0)
 		await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
@@ -177,7 +250,14 @@ func k(oo, c, p) -> void:
 		await kaz()
 		await kaz()
 		await _sulh()
-		await _cokus_kisa()
+		if OS.get_environment("ORD3P") != "8":
+			await _cokus_kisa()
+		return
+	if OS.get_environment("ORD3P") == "9":      # zorunlu işler PASS / FAIL
+		await _is_dene()
+		return
+	if OS.get_environment("ORD3P") == "7":      # ekmeği bölüp koyma, sayıyla: ekmek ve eller kameraya göre nerede
+		await _ekmek_olc()
 		return
 	if OS.get_environment("ORD3P") == "5":      # yalnız çöküş ve kurtarma
 		o.n = 400

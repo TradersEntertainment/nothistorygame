@@ -6,6 +6,7 @@ extends Node3D
 
 const AgKes := preload("res://scripts/level/ag_kes.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Pileli := preload("res://scripts/level/pileli.gd")
 
 const AYAR := {
 	"yari_en": 1.28, "alt": 0.03, "ust": 3.3,                       # açıklığın yarı eni, kumaşın alt ve üst kenarı (m)
@@ -70,7 +71,7 @@ func _kur() -> void:
 		k.position = Vector3(s * w, 0, 0.02)
 		add_child(k)
 		var on := 0.035 if s > 0.0 else 0.0      # sağ kanat öne biner: arada ışık çizgisi kalmaz
-		OtagHall.pileli(k, Vector3(0, 0, on), Vector3(-s * (w + 0.06), 0, on), ayar["alt"], ayar["ust"], ayar["kumas"], ayar["renk"], ayar["pile"]).cast_shadow = \
+		Pileli.kur(k, Vector3(0, 0, on), Vector3(-s * (w + 0.06), 0, on), ayar["alt"], ayar["ust"], ayar["kumas"], ayar["renk"], ayar["pile"]).cast_shadow = \
 			GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		kanatlar.append(k)
 	if ayar["kes"] is Node:
@@ -85,8 +86,8 @@ func _kur() -> void:
 func _gecit_kur(w: float, d: float, h: float) -> void:
 	var ton: Color = ayar["ic_renk"]
 	for s: float in [-1.0, 1.0]:
-		OtagHall.pileli(self, Vector3(s * w, 0, -0.03), Vector3(s * w, 0, -d), 0.0, h, ayar["kumas"], ton, ayar["ic_pile"])
-	OtagHall.pileli(self, Vector3(-w - 0.04, 0, -d + 0.05), Vector3(w + 0.04, 0, -d + 0.05), 0.0, h, ayar["kumas"], ton, ayar["ic_pile"])
+		Pileli.kur(self, Vector3(s * w, 0, -0.03), Vector3(s * w, 0, -d), 0.0, h, ayar["kumas"], ton, ayar["ic_pile"])
+	Pileli.kur(self, Vector3(-w - 0.04, 0, -d + 0.05), Vector3(w + 0.04, 0, -d + 0.05), 0.0, h, ayar["kumas"], ton, ayar["ic_pile"])
 	MekanDoku.zemin(self, Vector3(0, h - 0.04, -d * 0.5), Vector2(w * 2.0 + 0.22, d + 0.1), ayar["kumas"], ton, -1.0, 0.0, true)
 	if ayar["hali"] != Vector2.ZERO:
 		Mutfak.hali(self, Vector3(0, 0.014, -d * 0.52), 90.0, ayar["hali"])

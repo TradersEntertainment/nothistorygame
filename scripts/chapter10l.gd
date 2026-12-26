@@ -549,15 +549,14 @@ func _update_objective() -> void:
 	if kritik:
 		line += "\n" + tr("UI_OBJ10L_TAVAN")
 	var sec: Array = []
-	if not kritik and _unsupported > 0:
+	if not kritik and _unsupported > 0 and _kufe_is != 2:      # yük elindeyken destek konmaz
 		sec.append([_kutukler, tr("UI_CH10L_SUPPORT")])
-	if _dinle_ac and not _heard and not hud.chain_busy():      # işe yaradığı yerde, istemi de açıkken görünür
+	if _dinle_ac and not _heard and _kufe_is != 2 and not hud.chain_busy():      # işe yaradığı yerde, istemi de açıkken görünür
 		sec.append([_face.get_node("Interact_dinle"), tr("UI_CH10L_DINLE")])
-	if _kufe_is in [1, 2] and not kritik:      # dolan küfe kazıyı bekletir: önce kuyuya
-		if _kufe_is == 1:
-			hud.set_objective(tr("UI_OBJ10L_KUFE"), _kufe, 0.6, sec)
-		else:
-			hud.set_objective(tr("UI_OBJ10L_KUFE"), KANCA, 0.3, sec)
+	if _kufe_is == 2:      # küfe kucakta: tavan desteksiz de olsa tek açık iş onu halata asmak
+		hud.set_objective(tr("UI_OBJ10L_KUFE") + ("\n" + tr("UI_OBJ10L_TAVAN") if kritik else ""), KANCA, 0.3, sec)
+	elif _kufe_is == 1 and not kritik:      # dolan küfe kazıyı bekletir: önce kuyuya
+		hud.set_objective(tr("UI_OBJ10L_KUFE"), _kufe, 0.6, sec)
 	else:
 		hud.set_objective(line, _kutukler if kritik else _face, 1.1, sec, tr("UI_CH10L_SUPPORT") if kritik else tr("UI_CH10L_DIG"))
 	_mum_goster()
@@ -2629,7 +2628,7 @@ func _on_focus(id: String) -> void:
 					"destek": p = "[E] " + tr("UI_CH10L_SUPPORT").trim_prefix("🪵 ") if _kufe_is < 2 else ""
 					"kufe": p = tr("UI_PROMPT10L_KUFE") if _kufe_is == 1 else ""
 					"kanca": p = tr("UI_PROMPT10L_KANCA") if _kufe_is == 2 else ""
-					"dinle": p = "" if hud.chain_busy() or _heard else "[E] " + tr("UI_CH10L_LISTEN").trim_prefix("👂 ")
+					"dinle": p = "" if hud.chain_busy() or _heard or _kufe_is == 2 else "[E] " + tr("UI_CH10L_LISTEN").trim_prefix("👂 ")
 	hud.set_prompt(p)
 
 

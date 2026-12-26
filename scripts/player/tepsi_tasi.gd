@@ -2,7 +2,7 @@ extends Node
 ## TEPSİ TAŞIMA: tepsi oyuncunun elinde yere paralel durur, iki avuç altında yan kenarlarını tutar; yürüyünce, dönünce, durunca
 ## kâselerdeki sıvı çalkalanır, sert dönüşte kenardan damlar. Bakış aşağı inince tepsi karna iner, eller kopmaz.
 ##   var t := TepsiTasi.kur(player, tepsi)      # tepsi dünyada dururken: yerinden ele gelir; silinince ya da elden çıkınca eller kendisi bırakır
-##   await t.koy(host, Transform3D(…), 0.7)      # dünyadaki yere bırakır: eller yere kadar tutar. İki avuçta taşınan her yük olur (ekmek, bohça)
+##   await t.koy(host, Transform3D(…), 0.7, 0.9)      # dünyadaki yere bırakır; 4.: gövde bu kadar (m) eğilir. İki avuçta taşınan her yük olur (ekmek, bohça)
 ## Ayarlar: AYAR tablosu (kur'un üçüncü değeriyle değişir). Kâseler: tepsinin adı "kase" ayarıyla başlayan çocukları.
 
 const Ofis := preload("res://scripts/level/ofis.gd")
@@ -12,6 +12,7 @@ const AYAR := {
 	"yay": 110.0, "sonum": 3.2, "en_cok": 0.17,                     # sıvının yayı, sönümü, en büyük eğimi (rad)
 	"damla": 0.145, "damla_ara": 0.5, "damla_ses": "splash",
 	"kase": "Kase", "sivi_alt": 0.0195, "sivi_ust": 0.026, "sivi_r": 0.069,      # kâse ağında sıvı yüzeyinin aralığı (corba_kasesi)
+	"dogrul": 0.45,                                                 # koyunca doğrulma süresi (sn)
 	"iz_kesit": [[0.071, 0.028], [0.066, 0.012], [0.052, 0.002], [0.0, 0.0]], "iz_renk": Color("b98a4a"),
 }
 
@@ -29,6 +30,9 @@ var _egim_v := Vector2.ZERO
 var _damla_t := 0.0
 var _ky := Vector3.INF
 var _birak := false
+var _once := Vector3.INF      # yükün kameraya göre bir önceki yeri
+var _yere := 0.0              # koyarken 0 → 1: avuçlar altından yanlarına kayar
+const EL_HIZ := 14.0          # Player._hold_both_tick'in el yumuşatması
 
 
 static func kur(p: Player, t: Node3D, degis := {}) -> Node:
@@ -55,31 +59,52 @@ static func kur(p: Player, t: Node3D, degis := {}) -> Node:
 	return n
 
 
-## Yükü dünyadaki yere indirir; bırakılan düğüm host'un çocuğu olur
-func koy(host: Node, hedef: Transform3D, sn := 0.7) -> void:
+## Yükü dünyadaki yere indirir; bırakılan düğüm host'un çocuğu olur. egil: göz yükle birlikte bu kadar iner, bakış yükü izler
+## (Player.duck 0,12 sn'de iniyor: yük kadrajın üstünde kalıyor, boş avuçlar görünüyordu)
+func koy(host: Node, hedef: Transform3D, sn := 0.7, egil := 0.0) -> void:
 	_birak = true
 	var g := tepsi.global_transform
 	tepsi.get_parent().remove_child(tepsi)
 	host.add_child(tepsi)
 	tepsi.global_transform = g
+	var goz := player.eye_height
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_method(func(a: float) -> void:
-		if is_instance_valid(tepsi):
-			tepsi.global_transform = g.interpolate_with(hedef, a), 0.0, 1.0, sn)
+		if not is_instance_valid(tepsi):
+			return
+		tepsi.global_transform = g.interpolate_with(hedef, a)
+		_yere = a
+		if egil > 0.0:
+			player.eye_height = goz - egil * a
+			player.face(tepsi.global_position)
+			var u := smoothstep(0.0, 0.6, a)
+			player.rotation.y = lerp_angle(y0, player.rotation.y, u)
+			player.camera.rotation.x = lerpf(x0, player.camera.rotation.x, u), 0.0, 1.0, sn)
 	await tw.finished
+	if egil > 0.0:
+		await get_tree().create_timer(0.15, false).timeout
+		player.create_tween().tween_property(player, "eye_height", goz, float(ayar["dogrul"])).set_trans(Tween.TRANS_SINE)
 	player.release_both()
 	queue_free()
 
 
-func _tut() -> void:
-	var e := Vector3(ayar["kenar"], -float(ayar["el_alt"]), 0.03)
-	player.avuclarla(Vector3(-e.x, e.y, e.z), e, tepsi)
+## Eller yükün altında. Oyuncunun el yumuşatması geriden gelir: hedef, yükün kameraya göre hızı kadar öne alınır, avuç yükten ayrılmaz
+func _tut(delta: float) -> void:
+	var c := player.camera
+	var k := c.to_local(tepsi.global_position)
+	var on := ((k - _once) / (delta * EL_HIZ)).limit_length(0.2) if _once != Vector3.INF and delta > 0.0 else Vector3.ZERO
+	_once = k
+	on = tepsi.global_basis.inverse() * (c.global_basis * on)
+	var e := Vector3(float(ayar["kenar"]) + 0.02 * _yere, -float(ayar["el_alt"]) * (1.0 - _yere), 0.03)
+	player.avuclarla(Vector3(-e.x, e.y, e.z) + on, e + on, tepsi)
 
 
 func _process(delta: float) -> void:
 	if _birak:
 		if is_instance_valid(tepsi) and tepsi.is_inside_tree():
-			_tut()
+			_tut(delta)
 		return
 	if not is_instance_valid(tepsi) or tepsi.is_queued_for_deletion() or tepsi.get_parent() != player.camera:
 		player.release_both()
@@ -110,11 +135,11 @@ func _process(delta: float) -> void:
 	var h := Transform3D(yaw * yatis, c.global_position + yaw * Vector3(0.006 * sin(_adim), -float(ayar["alcak"]) + 0.008 * absf(cos(_adim)), -float(ayar["onde"])))
 	var ky := c.to_local(h.origin)      # aşağı bakınca karnına iner: eller kenarından kopmaz
 	ky.y = minf(ky.y, -0.05)
-	_ky = ky if _ky == Vector3.INF else _ky.lerp(ky, minf(1.0, delta * 14.0))      # el yumuşatmasıyla aynı hız: bakış ani inip kalkınca el tepsiden ayrılmaz
+	_ky = ky if _ky == Vector3.INF else _ky.lerp(ky, minf(1.0, delta * EL_HIZ))      # el yumuşatmasıyla aynı hız: bakış ani inip kalkınca el tepsiden ayrılmaz
 	h.origin = c.to_global(_ky)
 	tepsi.global_transform = _bas.interpolate_with(h, smoothstep(0.0, 1.0, _gel))
 	if _gel > 0.4:
-		_tut()
+		_tut(delta)
 	_damla_t -= delta
 	if _egim.length() > float(ayar["damla"]) and _damla_t <= 0.0 and not _sivi.is_empty():
 		_damla_t = ayar["damla_ara"]

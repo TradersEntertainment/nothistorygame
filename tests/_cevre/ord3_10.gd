@@ -30,7 +30,7 @@ func k(oo, ch, p) -> void:
 		await tepsi(ch)
 		await gecis()
 		return
-	if OS.get_environment("ORD3P") == "6":      # tepsi ve elçi yolu
+	if OS.get_environment("ORD3P") in ["6", "8"]:      # tepsi ve elçi yolu
 		o.n = maxi(300, int(OS.get_environment("ORD3N")))
 		await tepsi(ch)
 		await elci_yolu()
@@ -186,9 +186,15 @@ func elci_yolu() -> void:
 	await o.git(Vector3(0.3, 0, -40.5), 12.0, false)
 	await o.bak(Vector3(0, 1.4, -49))
 	await o.kare("elci_yol")
+	var kf: Node = ch.find_child("AskiGiysi", true, false)      # tören kaftanı kapının yanında askıda
+	if kf != null:
+		await o.git((kf as Node3D).global_position + Vector3(-0.3, 0, 2.6), 10.0, false)
+		await o.bak((kf as Node3D).global_position + Vector3(0, 1.2, 0))
+		await o.kare("kaftan")
 	await o.git(Vector3(0.3, 0, -43.9), 8.0, false)
 	await o.bak(Vector3(0, 1.4, -49))
-	await o.seri("elci_carpis", 9, 0.4)
+	await o.bekle(1.4)
+	await o.seri("elci_carpis", 18, 0.16)
 	await o.kadar(func(): return not pl.frozen and str(hud._hedef_ham) != "", 20.0)
 	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
 	await o.kadar(func(): return pl.frozen, 3.0)

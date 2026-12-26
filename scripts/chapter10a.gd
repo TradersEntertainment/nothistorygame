@@ -23,6 +23,7 @@ const OTAG_OFFSET := Vector3(300.0, 0.0, 0.0)
 const MK := preload("res://scripts/level/mutfak.gd")
 const SOZ := preload("res://scripts/ui/serbest_soz.gd")
 const AgKes := preload("res://scripts/level/ag_kes.gd")
+const Pileli := preload("res://scripts/level/pileli.gd")
 const Devrilir := preload("res://scripts/level/devrilir.gd")
 ## Tavuğun devirdiği mavi raf (arşivin uzayında): devrilme ekseni, ortak raf ağından ayrılacak kutu, saçılan dosyaların ve
 ## tomarların düştüğü yerler, tavuğun konduğu yer, devrik rafın gövdesi ve istem kutusu [boy, orta]
@@ -673,7 +674,7 @@ func _daginik_kur() -> void:
 		var o := Node3D.new()
 		o.position = p + Vector3(0, 3.35, 0.5)
 		archive.add_child(o)
-		OtagHall.pileli(o, Vector3(-1.62, 0, 0), Vector3(1.62, 0, 0), -0.27, 0.25, "otag_tavan", Color(0.86, 0.8, 0.68), {"karo": 1.6, "dik": 0.4, "pile": 1.6, "derin": 0.03, "sark": 0.04, "aski": 4})
+		Pileli.kur(o, Vector3(-1.62, 0, 0), Vector3(1.62, 0, 0), -0.27, 0.25, "otag_tavan", Color(0.86, 0.8, 0.68), {"karo": 1.6, "dik": 0.4, "pile": 1.6, "derin": 0.03, "sark": 0.04, "aski": 4})
 		_ortu[id] = o
 	for i: int in KONULU:
 		_konulu_yap(_pile[i], i, true)
