@@ -344,7 +344,9 @@ static func _mesh_blocker(n: Node3D, cam: Vector3, head: Vector3) -> Node:
 			continue
 		var box := mi.get_aabb()
 		var gs := (mi.global_transform.basis.get_scale() * box.size).abs()
-		if maxf(gs.x, maxf(gs.y, gs.z)) > 25.0:
+		var en := maxf(gs.x, maxf(gs.y, gs.z))
+		# Birleşik mobilya da (salonun taht takımı: 9 m'lik kutuda taht, şamdanlar ve aradaki boş yer) üçgenleriyle denenir
+		if en > 25.0 or (en > 5.0 and mi.has_meta("birlik_yok")):
 			if _buyuk_engel(mi, w, head, cam):
 				return mi
 			continue
@@ -410,9 +412,13 @@ static func _buyuk_engel(mi: MeshInstance3D, w: World3D, a: Vector3, b: Vector3)
 				PhysicsServer3D.body_add_shape(g, sh.get_rid())
 				PhysicsServer3D.body_set_space(g, _uzay)
 				PhysicsServer3D.body_set_state(g, PhysicsServer3D.BODY_STATE_TRANSFORM, mi.global_transform)
-				_uzay_ag[id] = [g, sh]
-	if (_uzay_ag[id] as Array).is_empty():
+				_uzay_ag[id] = [g, sh, mi.global_transform]
+	var kayit: Array = _uzay_ag[id]
+	if kayit.is_empty():
 		return false
+	if kayit[2] != mi.global_transform:      # yerinden oynayan (gemi, araba): gövdesi de taşınır
+		kayit[2] = mi.global_transform
+		PhysicsServer3D.body_set_state(kayit[0], PhysicsServer3D.BODY_STATE_TRANSFORM, kayit[2])
 	var st := PhysicsServer3D.space_get_direct_state(_uzay)
 	if st == null:
 		return false
