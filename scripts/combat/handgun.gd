@@ -113,6 +113,7 @@ func alive_targets() -> Array:
 func _build() -> void:
 	_vm = Node3D.new()
 	player.camera.add_child(_vm)
+	_vm.position = Vector3(0.17, -0.75, -0.40)      # aşağıdan kalkarak gelir (ilk anda dipçik gözün içinde, bütün ekranı kaplıyordu)
 	var wood := Color("5a3a22")
 	var iron := Color("2a2622")
 	# Kundak (namlu -Z yönünde), demir namlu, ağızda kalınlaşma, arka gez

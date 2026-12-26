@@ -1713,8 +1713,9 @@ void vertex() {
 void fragment() {
 	float n = n2(vec2(UV.x * 14.0, UV.y * 5.0 - t * 5.0), 14.0) * 0.6 + n2(vec2(UV.x * 34.0, UV.y * 13.0 - t * 11.0), 34.0) * 0.4;
 	float kes = mix(0.12, 0.72, yy) + smoothstep(0.35, 1.0, t) * 0.5;
-	ALPHA = smoothstep(kes - 0.18, kes + 0.22, n + 0.1) * 0.85 * (1.0 - smoothstep(0.8, 1.0, t));
-	ALBEDO = mix(vec3(0.62, 0.74, 0.8), vec3(0.96, 0.98, 1.0), n);
+	// köpük kırık beyaz: gündüz ışığında bembeyaz parlıyor, yakında buz duvarı gibi duruyordu
+	ALPHA = smoothstep(kes - 0.18, kes + 0.22, n + 0.1) * 0.7 * (1.0 - smoothstep(0.8, 1.0, t));
+	ALBEDO = mix(vec3(0.42, 0.52, 0.57), vec3(0.74, 0.78, 0.8), n);
 	ROUGHNESS = 1.0;
 }
 """
