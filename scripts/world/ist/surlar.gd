@@ -1501,7 +1501,17 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 		var xb := gx - h + gwg * float(i + 1) / n
 		var t := absf((xa + xb) * 0.5 - gx) / h
 		var hk := lerpf(0.8, OH * 0.7, t * t) + rng.randf_range(-0.3, 0.3)
+		# Oyun gediği boydan boya yürünür (katısı 1 m): görünen taş uçlara doğru 2-4 m'ye çıkıyor, duran ve dövüşen taşın içinde kalıyordu
+		if sade:
+			hk = minf(hk, 1.02 + 0.08 * float(i % 2))
 		ag.kutu(Vector3((xa + xb) * 0.5, -0.5, zo0), Vector3.RIGHT, Vector3.BACK, xb - xa, hk + 0.5, zo1 - zo0)
+	if sade and lod <= 2:      # iki uçta ayakta kalan bedene yaslanan kırık taşlar (dümdüz kesik durmasın)
+		var rk := RandomNumberGenerator.new()
+		rk.seed = 3741
+		var en := (zo1 - zo0) / 5.0
+		for yn: float in [-1.0, 1.0]:
+			for k in 5:
+				ag.kutu(Vector3(gx + yn * (h - 0.13), 0.2, zo0 + en * k), Vector3.RIGHT, Vector3.BACK, 0.26, rk.randf_range(1.6, 3.2), en)
 	if lod <= 1:
 		carp_only = true
 		_s(root, Vector3(gx - h, 0, zo0), Vector3(gx + h, 1.0, zo1), stone, "ashlar", lod, true)
