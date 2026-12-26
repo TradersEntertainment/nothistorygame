@@ -31,6 +31,7 @@ const KEDI_YERI := Vector3(10.1, 0.0, -6.25)      # kumandanın önünde oturur
 const KEDI_KACIS := Vector3(8.7, 0.0, -1.0)
 const KEDI_H := 0.36                     # tombul
 const KEDI_BOYA := Color(1.0, 0.76, 0.52)      # kendi tekiri, turuncuya çalar
+const BOS_YER := preload("res://scripts/level/bos_yer.gd")
 const OMUZDA := preload("res://scripts/npc/omuzda_insan.gd")      # ölçüler parçanın AYAR tablosunda
 var _yuk: Node3D
 
@@ -90,10 +91,9 @@ func _ready() -> void:
 		day.ring_node.queue_free()
 	day.goat.chase = null
 	day.meydan_doldur()      # gündüz ordugâhı: yük indirenler, kilimde yiyenler
-	# Tavuk hattatla konuşmaz, okçuluk oynamaz: ordugâhın Tolga'ya ait etkileşimleri kapalı
-	for b in get_tree().get_nodes_in_group("interact_govde"):
-		if day.is_ancestor_of(b) and b is CollisionObject3D:
-			(b as CollisionObject3D).collision_layer = 0
+	# Ordugâhın kendi yerleşimi ateş başını tavuğun başladığı yere kurabiliyordu: tavuk kazanla oturan erlerin arasında sıkışıyordu
+	BOS_YER.kur(self, [START, REMOTE, SACK])
+	_noktalari_kapat()
 	_build()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
@@ -101,6 +101,18 @@ func _ready() -> void:
 		_run_shots()
 	else:
 		_run()
+
+
+## Tavuk hattatla konuşmaz, okçuluk oynamaz: ordugâhın Tolga'ya ait etkileşimleri kapanır. Otomatik yerleşim (Dressing.auto, iki
+## fizik karesi sonra) o noktaların önünü boş tutmak için onlara bakar: hemen kapatılınca yükler oraya da yığılabiliyordu
+func _noktalari_kapat() -> void:
+	for i in 5:
+		await get_tree().physics_frame
+	if not is_instance_valid(day):
+		return
+	for b in get_tree().get_nodes_in_group("interact_govde"):
+		if day.is_ancestor_of(b) and b is CollisionObject3D:
+			(b as CollisionObject3D).collision_layer = 0
 
 
 func _build() -> void:
@@ -527,17 +539,6 @@ func _bak_adim(p: Vector3, delta: float, hiz := 9.0) -> void:
 	player.camera.rotation.x = lerpf(player.camera.rotation.x, atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), k)
 
 
-func _don(p: Vector3, sure := 0.5) -> void:
-	if Stage.fast():
-		player.face(p)
-		return
-	var to := p - player.global_position
-	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI), sure)
-	tw.tween_property(player.camera, "rotation:x", atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), sure)
-	await tw.finished
-
-
 func _bakiyor(p: Vector3, dibi: float, aci: float) -> bool:
 	var d := p - player.global_position
 	d.y = 0.0
@@ -747,7 +748,7 @@ func _pence() -> void:
 	var d := Vector3(p.x - cat.position.x, 0, p.z - cat.position.z)
 	var bas := cat.position
 	var son := bas + d.normalized() * maxf(-0.3, d.length() - 0.62)      # yüzü ve pençesi kadrajda kalır
-	_don(cat.position + Vector3(0, 0.22, 0), 0.14)      # neyin vurduğu görülsün
+	Stage.oyuncu_don(player, cat.position + Vector3(0, 0.22, 0), 0.14)      # neyin vurduğu görülsün
 	await _ucus(0.2, func(k: float) -> void: cat.position = bas.lerp(son, k) + Vector3(0, sin(k * PI) * 0.22, 0))
 	cat.position.y = 0.0
 	if phase == "free" and not _respawning:
@@ -1343,7 +1344,7 @@ func _garage_epilogue() -> void:
 	if GameState.chapter_outcomes.get(8, "") == "8.3":
 		soz.append_array([func() -> void:
 				hk.look_target = garage.panel_node
-				_don(garage.panel_node.global_position + Vector3(-0.45, 0.95, 0.0), 0.7),
+				Stage.oyuncu_don(player, garage.panel_node.global_position + Vector3(-0.45, 0.95, 0.0), 0.7),
 			["SPK_HIKMET", "D13_H_BACK_DEPOT"]])      # makineye el konmuştu: garaja nasıl döndüğü (13'teki gibi)
 	soz.append_array([
 		func() -> void:
@@ -1351,14 +1352,14 @@ func _garage_epilogue() -> void:
 			Audio.sfx("chicken", -6.0)
 			_tavuk_yuru(hen, ayak)
 			hk.look_target = hen
-			_don(ayak + Vector3(0, 0.5, 0), 0.6),
+			Stage.oyuncu_don(player, ayak + Vector3(0, 0.5, 0), 0.6),
 		["SPK_HIKMET", "D16_H_SINERJI"], ["SPK_TOLGA", "D16_T_SINERJI"]])
 	await YururSoz.oyna(hud, player, soz, hk)
 	if "chickpeas" in GameState.bag:      # çanta kimliği chickpeas ("leblebi" hiç eşleşmiyordu, ödül oynamıyordu)
 		# Cebinde leblebi varsa bir tane yere bırakır: Sinerji gagalar (ödül; ordugâhta çuvala dalmamıştı)
 		player.frozen = true
 		player.velocity = Vector3.ZERO
-		await _don(hen.global_position + Vector3(0, 0.3, 0), 0.35)
+		await Stage.oyuncu_don(player, hen.global_position + Vector3(0, 0.3, 0), 0.35)
 		player.hand_gesture("show")
 		var pea := Node3D.new()
 		Props.ball(pea, 0.025, Vector3.ZERO, Color("e8d0a0"), Vector3.ONE, 5)
