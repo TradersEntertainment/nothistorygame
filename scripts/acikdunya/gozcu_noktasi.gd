@@ -809,7 +809,7 @@ func bak() -> void:
 	add_child(kam)
 	kam.global_transform = goz.global_transform
 	kam.make_current()
-	Audio.sfx("whoosh_fly", -14.0, 0.7)
+	Audio.sfx("esinti", -13.5, 0.90)
 	var sakin := not bool(GameState.settings.get("hareket_kamera", true))
 	var orta: Vector3 = kayit["orta"]
 	var yor := float(kayit["yor"])
@@ -1119,8 +1119,8 @@ func _atlayis(p: Player) -> void:
 	await tw.finished
 	if not is_inside_tree():
 		return
-	Audio.sfx("cloth", -4.0, 0.7)
-	Audio.sfx("land_thud", -18.0, 0.8)
+	Audio.sfx("bez", 3.5, 0.90)
+	Audio.sfx("inis", -22.0, 0.93)
 	p.shake(0.25)
 	_ot_sac(b + Vector3(0, 0.4, 0))
 	# Samana gömülüp yaylanır, sonra kenardan iner
@@ -1173,7 +1173,7 @@ func _kayis(p: Player) -> void:
 	await tw.finished
 	if not is_inside_tree():
 		return
-	Audio.sfx("ship_haul", -12.0, 1.4)
+	Audio.sfx("ip_sur", -2.5, 1.14)
 	p.dusus_hissi(L / 7.0, false)
 	var t2 := create_tween()
 	t2.tween_method(func(k: float) -> void:
@@ -1186,7 +1186,7 @@ func _kayis(p: Player) -> void:
 		return
 	p.release_both()
 	p.stow_hands(false)
-	Audio.sfx("land_thud", -16.0, 1.0)
+	Audio.sfx("inis", -19.5)
 	p.shake(0.2)
 
 

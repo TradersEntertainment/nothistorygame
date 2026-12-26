@@ -335,7 +335,7 @@ func _demet_al() -> void:
 	if is_instance_valid(_demet):
 		_demet.queue_free()
 	hud.set_prompt("")
-	Audio.sfx("land_thud", -14.0, 1.5)
+	Audio.sfx("cuval", -18.0, 1.18)
 	player.hand_gesture("reach")
 	_carry = Node3D.new()
 	_carry.position = Vector3(0.27, -0.27, -0.52)      # sağ avucun üstünde
@@ -376,7 +376,7 @@ func _ver(k: Person) -> void:
 		tw.tween_property(bd, "global_position", yer + Vector3(0, 0.55, 0), _hizli(0.22))
 		tw.tween_property(bd, "global_position", yer, _hizli(0.16)).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_property(bd, "global_rotation", Vector3(0, k.global_rotation.y + 0.3, 0), _hizli(0.16))
-		tw.tween_callback(func() -> void: Audio.sfx_at("land_thud", k, -10.0, 1.3))
+		tw.tween_callback(func() -> void: Audio.sfx_at("cuval", k, -14.5, 1.10))
 	k.emote("nod")
 	var s := _okcular.find(k)
 	_okcu_atar(k, 0.55)
@@ -537,7 +537,7 @@ func _komsu_dus() -> void:
 	if phase != "run" or not is_instance_valid(d):
 		return
 	d.set_meta("corpse", true)
-	Audio.sfx_at("land_thud", d, -4.0, 0.9)
+	Audio.sfx_at("dus_govde", d, -9.5, 0.96)
 	Yigilma.baslat(d, {"itme": Vector3(0.2, 0, -1.7), "h": 1.35, "diz": 0.7, "sure": 2.5})
 
 
@@ -626,7 +626,7 @@ func _process(delta: float) -> void:
 		_volley_t = randf_range(2.2, 3.4)
 		var p := player.global_position + Vector3(randf_range(-5, 5), 0, randf_range(1.5, 6.0))
 		assault.volley(Vector3(p.x, 0, p.z), 4.5, 9, true)
-		Audio.sfx("whoosh_fly", -14.0, 1.4)
+		Audio.sfx("ok_gec", -9.5, 1.14)
 	_kosu_t += delta
 	if _alindi and not _yagmur:      # oklar havadayken teslim olmaz: önce kalkan
 		for i: int in DEMET_OKCU:
@@ -660,7 +660,7 @@ func _ustune_yagdir() -> void:
 	var ucus: float = assault.volley(yer, YAGMUR_YARICAP, 18, true, YAGMUR_UCUS)
 	if _yagmur_tuttu == 0 and not GameState.autotest:
 		Fx.slowmo(0.4, 1.5, 0.3)
-	Audio.sfx("whoosh_fly", -6.0, 0.8)
+	Audio.sfx("ok_gec", -4.5, 0.93)
 	if _yagmur_tuttu == 0:
 		hud.set_qte(GameState.pad_text(tr("UI_QTE0_SHIELD")))
 	await get_tree().create_timer(ucus, false).timeout
@@ -670,7 +670,7 @@ func _ustune_yagdir() -> void:
 	_yagmur_t = randf_range(6.5, 8.5)
 	if phase != "run":
 		return
-	Audio.sfx("land_thud", -13.0, 1.7)
+	Audio.sfx("ok_yer", -16.5, 1.24)
 	var p := player.global_position
 	if Vector2(p.x - yer.x, p.z - yer.z).length() > YAGMUR_YARICAP + 0.5 or _siper_ardinda(p):
 		return
@@ -726,7 +726,7 @@ func _hit() -> bool:
 	var saklandi := await _sipere_kos()
 	player.frozen = true
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	# Top surun ardında: gökyüzü turuncu parlar, yer sarsılır
 	player.face(sur.gedik() + Vector3(0, 16.0, 40.0))
 	player.shake(0.8)
@@ -764,7 +764,7 @@ func _sipere_kos() -> bool:
 	player.frozen = false
 	hud.set_qte(tr("UI_QTE20_COVER"))
 	hud.set_objective(tr("UI_QTE20_COVER"), yer + Vector3(0, 1.2, -0.8))
-	Audio.sfx("church_bell", -10.0, 1.6)
+	Audio.sfx("can_kucuk", 2.5, 1.21)
 	var t := 0.0
 	var vardi := false      # sipere varan sayılır: son 0,7 sn'de yarım adım kayan yine "açıkta" sayılıyordu
 	while t < SIPER_SN:
@@ -933,7 +933,7 @@ func _freeze(saklandi := false) -> void:
 	Vfx.dust(world, blast, 1.3)
 	var heykel := Vfx.frozen_blast(world, blast, 1.0, 0.13, Vector3(cam_p.x - blast.x, 0, cam_p.z - blast.z).normalized())
 	_patlama = world.get_children().filter(func(c: Node) -> bool: return c is Node3D and not c in once)
-	Audio.sfx("explosion_big", 2.0)
+	Audio.sfx_at("patlama", blast, 9.0)
 	Audio.music("", 0.0)
 	await get_tree().create_timer(0.16, false).timeout
 	# DON: dünya durur, ağızdaki söz de yarıda donar (sonraki replik onu beklemesin)
@@ -1097,7 +1097,7 @@ func _rewind() -> void:
 	if _caption:
 		_caption.queue_free()
 	Audio.sfx("machine_spin", -2.0, 2.2)
-	Audio.sfx("whoosh_fly", -4.0, 0.6)
+	Audio.sfx("esinti", -4.5, 0.86)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_method(func(v: float): _mat.set_shader_parameter("rewind", v), 0.0, 1.0, 0.4)
 	tw.tween_property(freeze_cam, "global_position", freeze_cam.global_position + (freeze_cam.global_transform.basis.z * 7.0) + Vector3(0, 2.5, 0), 1.3)

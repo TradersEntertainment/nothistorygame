@@ -275,7 +275,7 @@ func _ates(pl: Player, hud: Hud) -> Dictionary:
 			_eller(pl, t)
 		if t > ses:
 			ses += randf_range(0.9, 1.6)
-			Audio.sfx("fire_crackle", -17.0 + randf_range(-3.0, 0.0), randf_range(0.92, 1.1))
+			Audio.sfx("cit", -17.0 + randf_range(-3.0, 0.0) + 1.0)
 		var k := clampf((t - gec - 0.1) / (sure - gec - 0.45), 0.0, 1.0)
 		var h := Gecis.saatte(egri, lerpf(k, smoothstep(0.0, 1.0, k), 0.75))
 		if h > son or k >= 1.0:

@@ -36,7 +36,7 @@ const TOP_HEDEF := Vector3(0, 0, -55)    # top talimi: hedef yığın (yerel)
 ## Vurulabilir saman hedef (tüfek): kurşunu yiyince geriye yaslanır; kur() yeniden diker.
 class Hedef extends Node3D:
 	func shot(_from: Vector3) -> void:
-		Audio.sfx_at("chop", self, -4.0)
+		Audio.sfx_at("ok_tahta", self, -2.5)
 		Vfx.dust(get_parent(), global_position + Vector3(0, 1.1, 0), 0.35)
 		create_tween().tween_property(self, "rotation:x", deg_to_rad(-72.0), 0.4).set_ease(Tween.EASE_IN)
 

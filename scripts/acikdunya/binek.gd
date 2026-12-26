@@ -667,7 +667,7 @@ func _binis(d: float) -> void:
 		elif s < 0.62:
 			if not _tokez_oldu:
 				_tokez_oldu = true
-				Audio.sfx("land_thud", -12.0, 1.1)
+				Audio.sfx("inis", -15.5, 1.04)
 				oyuncu.shake(0.5)
 				_ay("ay")
 			k = 0.02

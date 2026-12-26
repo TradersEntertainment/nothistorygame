@@ -156,7 +156,7 @@ func _cikar() -> void:
 	if _g == null:
 		_birak()
 		return
-	Audio.sfx("whoosh_fly", -13.0, 0.62)
+	Audio.sfx("esinti", -13.5, 0.87)
 	_g.kapandi.connect(_ortuldu)
 	_g.sahne_hazir.connect(_yeni_sahne)
 	_g.acildi.connect(_inis_basla)
@@ -291,7 +291,7 @@ func _inis_basla() -> void:
 	_t = 0.0
 	_yer_ver(1.0, _bas)
 	_fes(0.0)
-	Audio.sfx("whoosh_fly", -16.0, 0.5)
+	Audio.sfx("esinti", -18.0, 0.82)
 	if bool(ek.get("govde", true)):
 		_govde = _pl._me_person()
 		_govde.set_meta("no_talk", true)

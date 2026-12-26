@@ -72,7 +72,7 @@ func _dokun(pl: Player) -> void:
 	await get_tree().create_timer(0.0 if Stage.fast() else 0.35, false).timeout
 	if is_instance_valid(pl) and pl.is_inside_tree():
 		pl.shake(0.05)
-		Audio.sfx("cloth", -19.0, randf_range(0.9, 1.15))
+		Audio.sfx("bez", -11.0)
 
 
 func _silk(pl: Player) -> void:

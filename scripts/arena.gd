@@ -206,7 +206,7 @@ func _shahi_loop(w: int) -> void:
 			return
 		walls.fire_flash()
 		walls.impact(at + Vector3(0, 0.6, 0))
-		Audio.sfx("explosion_big", -3.0)
+		Audio.sfx_at("gulle_duvar", at, -1.5)
 		if player.global_position.distance_to(at) < 2.2:
 			duel.hp = maxf(0.0, duel.hp - 25.0)
 			Fx.edge(Color("ff2a1a"), 0.8, 0.6)

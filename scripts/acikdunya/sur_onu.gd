@@ -178,10 +178,10 @@ func _ok_at(q: Vector3, hedef: Vector3, gecik := 0.0) -> void:
 		a.global_transform = Transform3D(Basis.looking_at(-yon, Vector3.UP if absf(yon.y) < 0.95 else Vector3.RIGHT), c - yon * 0.39)
 	var tw := a.create_tween()
 	tw.tween_interval(maxf(0.01, gecik))
-	tw.tween_callback(func() -> void: Audio.sfx("whoosh_fly", -8.0, 1.3))
+	tw.tween_callback(func() -> void: Audio.sfx("ok_gec", -3.5, 1.10))
 	tw.tween_method(uc, 0.0, 1.0, clampf(u / 34.0, 0.35, 1.1))
 	tw.tween_callback(func() -> void:
-		Audio.sfx("pick_tap", -5.0, 1.8)
+		Audio.sfx("ok_yer", -5.0, 1.28)
 		Vfx.dust(sahne, hedef, 0.3))
 	tw.tween_interval(OK_KALIR)
 	tw.tween_callback(a.queue_free)
@@ -207,7 +207,7 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 	await y.get_tree().create_timer(1.35, false).timeout
 	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
 		return
-	Audio.sfx("cloth", -2.0, 0.8)
+	Audio.sfx("ok_gec", 6.5, 0.93)
 	Fx.trauma(0.3)
 	await y.hud.fade_to(1.0, 0.3)
 	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:

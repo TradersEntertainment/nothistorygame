@@ -676,7 +676,7 @@ func _niko_interrupts() -> void:
 	var hen := Chicken.new()
 	hen.position = niko.position + Vector3(0, 1.4, 0)
 	add_child(hen)
-	Audio.sfx("chicken", -4.0, 1.2)        # fırlatılan tavuk çığlık atar (sessizdi)
+	Audio.sfx("tavuk_urk", 3.5, 1.07)        # fırlatılan tavuk çığlık atar (sessizdi)
 	niko.emote("swing")
 	# Yay çizip şapkaya konar ve orada kalır (oyuncunun o anki yerinin üstünde, boşlukta asılı kalıyordu)
 	var h0 := hen.global_position
@@ -688,7 +688,7 @@ func _niko_interrupts() -> void:
 		0.0, 1.0, 0.7 if not GameState.autotest else 0.05)
 	await tw.finished
 	_sapka = Gece.sapkada(player.camera, hen)
-	Audio.sfx("cloth", -8.0, 1.2)
+	Audio.sfx("kanat", -1.0, 1.07)
 	player.shake(0.4)
 	# Nihat tavukla uğraşırken Tolga kaçar
 	_tolga_flee()
@@ -1131,7 +1131,7 @@ func _tolga_arrested() -> void:
 func _arrested() -> void:
 	hud.set_chase("", 0.0)
 	# Bilek formla bağlanır: kâğıt hışırtısı ve düğüm ("kelepçe yerine" denirken iki metal kelepçe sesi çalıyordu)
-	Audio.sfx("newspaper", -8.0, 1.25)
+	Audio.sfx("ip_sur", -3.0, 1.09)
 	get_tree().create_timer(0.7, false).timeout.connect(Audio.sfx.bind("cloth", -8.0, 0.8))
 	if _tolga_at == KITCHEN_TOLGA and day.kadri:
 		day.kadri.look_target = player

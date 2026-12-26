@@ -491,7 +491,7 @@ func _departure() -> void:
 	garage.machine_light.light_energy = 0.4
 	garage.alarm = true
 	Vfx.dust(garage, Garage.PLATFORM_POS + Vector3(1.38, 2.2, -0.3), 0.8)
-	Audio.sfx("fuse_burn", -8.0)
+	Audio.sfx("ark", -4.0)
 	player.shake(0.8)
 	hud.bark("SPK_HIKMET", "D1_H_26", 5.0)
 	hud.set_objective(tr("UI_OBJ1_STUCK"))
@@ -670,7 +670,7 @@ func _bedroom() -> void:
 			var sl := bed.get_children().filter(func(n): return n is Node3D and n.find_child("Interact_bed_slipper", false, false) != null)
 			for n in sl:
 				(n as Node3D).queue_free()
-			Audio.sfx("paper_tear", -18.0, 1.8)
+			Audio.sfx("al", -13.5, 1.28)
 			_hold_slipper()
 	player.interacted.connect(took)
 	var prompt := func(id: String) -> void:
@@ -955,7 +955,7 @@ func _slipper_demo() -> void:
 	await _terlik_gider()
 	hud.set_fade(0.8, Color("d8f8ff"))
 	hud.fade_to(0.0, 0.5, Color("d8f8ff"))
-	Audio.sfx("whoosh_fly", -2.0, 0.7)
+	Audio.sfx("esinti", -1.5, 0.90)
 	slipper.visible = false
 	slipper.scale = Vector3.ONE
 	player.frozen = false
@@ -1175,7 +1175,7 @@ func _oklu_terlik_ele() -> void:
 	slipper.position = Vector3(-0.16, -0.2, -0.55)
 	slipper.rotation_degrees = Vector3(28, -35, 24)
 	player.hold_model(slipper)
-	Audio.sfx("paper_tear", -18.0, 1.8)
+	Audio.sfx("al", -13.5, 1.28)
 
 
 ## Kostüm karartmasında oklu terlik tezgâhın ucuna bırakılır (kalkışta girdaba buradan savrulur)
@@ -1588,7 +1588,7 @@ func _player_kick() -> bool:
 			break
 		Vfx.dust(garage, garage.panel_node.global_position + Vector3(0, 1.1, 0), 0.4 + 0.3 * tries)
 		garage.panel_screen.modulate = Color("6ff2c8").darkened(0.28 * tries)      # ekran her zayıf tekmede biraz daha söner
-		Audio.sfx("fuse_burn", -14.0, 1.0 - 0.15 * tries)
+		Audio.sfx("ark", -10.0, lerpf(1.0, 1.0 - 0.15 * tries, 0.35))
 		if tries >= 3:
 			break
 		await _h("D1_H_KICK_WEAK" if tries == 1 else "D1_H_KICK_WEAK2")
@@ -1899,7 +1899,7 @@ func _pick(id: String) -> void:
 		return
 	GameState.bag.append(id)
 	garage.set_item_visible(id, false, true)
-	Audio.sfx("paper_tear", -18.0, 1.8)
+	Audio.sfx("al", -13.5, 1.28)
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
 	if GameState.bag.size() == 5:

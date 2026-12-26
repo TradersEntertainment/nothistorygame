@@ -691,7 +691,7 @@ func _alkisla(kim: Person, hedef: Vector3) -> void:
 		if Input.is_action_just_pressed("interact") and ara <= 0.0:
 			ara = 0.18
 			hak = minf(1.0, hak + 0.22)
-			Audio.sfx("chop", -9.0, randf_range(1.55, 1.75))
+			Audio.sfx("el_cirp", -6.0, randf_range(1.19, 1.26))
 			player.hand_gesture("reach")
 			if hak > 0.6:
 				_girl.emote("clap")
@@ -1343,7 +1343,7 @@ func _kumanda_dolsun(top: Node3D, sira: Array, n: int) -> void:
 			var d := top.global_position - player.global_position
 			if d.length() < 5.0:
 				Vfx.sparks(self, player.global_position + d.limit_length(1.2) + Vector3(0, 1.1, 0), 0.3)
-				Audio.sfx("radio_static", -20.0, 1.2 + v * 0.5)
+				Audio.sfx("ark", -11.5, lerpf(1.0, 1.2 + v * 0.5, 0.35))
 			_lamba(1.0 + 5.0 * v)
 	hud.set_chase("", 0.0)
 	Audio.sfx("radio_beep", -8.0)
@@ -1815,7 +1815,7 @@ func _bayil() -> void:
 		cam.rotation.x = lerpf(x0, 0.05, k)
 		cam.rotation.z = deg_to_rad(64.0) * k * k, 0.0, 1.0, 0.95)
 	await tw.finished
-	Audio.sfx("land_thud", -6.0)
+	Audio.sfx("dus_govde", -11.0)
 	player.shake(0.3)
 	_lamba_yanip(7.0)
 	for k in 2:

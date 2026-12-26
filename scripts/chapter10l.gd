@@ -342,7 +342,7 @@ func _esya_gelsin() -> void:
 ## Hava bitti: mum, kandiller, Tolga'nın ışığı söner; yalnız kuyudan sızan gün ışığı kalır
 func _sondur() -> void:
 	_sondu = true
-	Audio.sfx("cloth", -12.0, 1.6)
+	Audio.sfx("nefes_ver", -6.0, 1.21)
 	if _mum_alev:
 		_mum_alev.visible = false
 	for m: MeshInstance3D in _tunnel.find_children("*", "MeshInstance3D", true, false):
@@ -428,7 +428,7 @@ func _hammer_support(i: int, once := 0) -> void:
 		var tk := create_tween().set_trans(Tween.TRANS_SINE)
 		tk.tween_property(elde, "global_transform", _tunnel.global_transform * Transform3D(Basis.IDENTITY, Vector3(-1.01, 1.035, z)), 0.45)
 		await tk.finished
-		Audio.sfx("land_thud", -14.0, 1.2)
+		Audio.sfx("tokmak", -18.5, 1.07)
 	var cerceve: Array = []
 	for b in once + 1:
 		var s := _add_support(i - b)
@@ -449,7 +449,7 @@ func _hammer_support(i: int, once := 0) -> void:
 		await _cak(cerceve, z)
 	for k in (2 if Stage.fast() else 0):
 		await Handover.wait(self, 0.45)
-		Audio.sfx("kick_metal", -10.0, 0.7 + k * 0.1)
+		Audio.sfx("tokmak", -9.5, lerpf(1.0, 0.7 + k * 0.1, 0.35))
 		Vfx.dust(self, _tunnel.global_transform * Vector3(0.0, 2.2, z), 0.2)
 		await Handover.wait(self, 0.25)
 	dragan.set_activity("")
@@ -629,7 +629,7 @@ func _kandil_yak() -> void:
 			n.remove_meta("yanmadi")
 			var g := float(n.get_meta("guc0")) * _hava(0.26)
 			n.create_tween().tween_method(func(v: float) -> void: n.set_meta("guc", v), 0.0, g, 0.7)
-			Audio.sfx("cloth", -16.0, 1.7)
+			Audio.sfx("tutus", -10.0, 1.24)
 	_yakilacak.clear()
 
 
@@ -772,11 +772,11 @@ func _darbe(iyi: bool) -> void:
 	player.shake(0.12 if iyi else 0.05)
 	Audio.sfx("pick_tap", -3.0 if iyi else -9.0, randf_range(0.82, 0.95) if iyi else randf_range(1.1, 1.25))
 	if p in [2, 3]:      # taşa değen demir çınlar; şaşan vuruş kıvılcım çıkarır
-		Audio.sfx("kick_metal", -18.0 if iyi else -11.0, randf_range(1.5, 1.75))
+		Audio.sfx("kazma_tas", -16.5 if iyi else -9.5, randf_range(1.18, 1.26))
 		if not iyi:
 			Vfx.sparks(self, yer + Vector3(0, 0, 0.06), 0.35)
 	elif p == 4:
-		Audio.sfx("splash", -22.0, randf_range(1.6, 1.9))
+		Audio.sfx("camur", -17.0, randf_range(1.21, 1.31))
 		Vfx.water_drops(self, yer + Vector3(0, 0, 0.1), 0.03, 7 if iyi else 4, 1.1, 0.010)
 	_kesek(yer, 9 if iyi else 4)
 	_toz(yer, 2.2 if iyi else 1.2)
@@ -964,7 +964,7 @@ func _kopar(n: Node3D) -> void:
 		n.position = Vector3(lerpf(g.origin.x, son.x, t), maxf(lerpf(g.origin.y, son.y, t * t) + 0.10 * sin(PI * minf(t * 1.4, 1.0)), son.y), lerpf(g.origin.z, son.z, t))
 		n.quaternion = q0.slerp(q1, t), 0.0, 1.0, randf_range(0.42, 0.56))
 	tw.tween_callback(func() -> void:
-		Audio.sfx("land_thud", -18.0, randf_range(1.3, 1.7))
+		Audio.sfx("tas", -22.0, randf_range(1.10, 1.24))
 		_toz(son + Vector3(0, 0.05, 0), 0.6))
 
 
@@ -988,7 +988,7 @@ func _yuz_yik() -> void:
 	for x: float in [-0.5, 0.05, 0.55]:
 		_toz(on + Vector3(x, 1.2 + 0.3 * absf(x), 0.1), 3.2)
 	player.shake(0.3)
-	Audio.sfx("cave_in", -15.0, 1.5)
+	Audio.sfx("moloz", -16.5, 1.18)
 
 
 # ---------------------------------------------------------------- yüzün içindekiler
@@ -1457,7 +1457,7 @@ func _cak(cerceve: Array, _z: float) -> void:
 		d_vur -= dt
 		if d_vur <= 0.0:
 			d_vur = RowMeter.PERIOD
-			Audio.sfx_at("kick_metal", dragan, -14.0, 0.78)
+			Audio.sfx_at("tokmak", dragan, -13.5, 0.92)
 		if t > 7.0:
 			_cak_kalan -= dt * 0.6
 		egim = move_toward(egim, 0.09 * maxf(0.0, _cak_kalan) / 3.0, dt * 0.35)
@@ -1474,8 +1474,8 @@ func _cak(cerceve: Array, _z: float) -> void:
 
 func _tokmak_indi(iyi: bool) -> void:
 	_cak_kalan = maxf(0.0, _cak_kalan - (1.0 if iyi else 0.5))
-	Audio.sfx("kick_metal", -8.0 if iyi else -14.0, 0.68 if iyi else 0.95)
-	Audio.sfx("chop", -12.0, 0.8)
+	Audio.sfx("tokmak", -7.5 if iyi else -13.5, lerpf(1.0, 0.68 if iyi else 0.95, 0.35))
+	Audio.sfx("tokmak", -11.5, 0.93)
 	player.shake(0.10 if iyi else 0.04)
 	var z := player.global_position.z - 0.85
 	Vfx.dust(self, Vector3(-0.7, 2.2, z), 0.22 if iyi else 0.12)
@@ -1537,7 +1537,7 @@ func _halat_yuru(son: float, asilis: int) -> void:
 	for k in asilis:
 		var tw := create_tween()
 		tw.tween_property(_halat, "position:y", lerpf(bas, son, float(k + 1) / asilis), 0.62).set_trans(Tween.TRANS_SINE)
-		Audio.sfx_at("wood_creak", _halat, -9.0, randf_range(0.7, 0.85))
+		Audio.sfx_at("ip_ger", _halat, -2.0, randf_range(0.90, 0.95))
 		await tw.finished
 		await _wait(0.08)
 		if not is_inside_tree():
@@ -1568,7 +1568,7 @@ func _kufe_al() -> void:
 	_yuk.global_transform = _yuk_bas
 	_yuk_gel = 0.0
 	_kufe.visible = false
-	Audio.sfx("wood_creak", -10.0, 0.9)
+	Audio.sfx("gicir_ince", -3.0, 0.96)
 	Audio.sfx("cloth", -12.0, 0.8)
 	player.speed_mult = 0.78      # dolu küfe ağır
 	_update_objective()
@@ -1607,7 +1607,7 @@ func _kufe_as() -> void:
 	var tw := _yuk.create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_yuk, "global_transform", Transform3D(Basis(Vector3.UP, g.basis.get_euler().y), Vector3(KANCA.x, 0.05, KANCA.z)), 0.5)
 	await tw.finished
-	Audio.sfx("wood_creak", -8.0, 1.1)
+	Audio.sfx("ip_ger", 0.5, 1.04)
 	if not is_inside_tree():
 		return
 	remove_child(_yuk)
@@ -1628,7 +1628,7 @@ var _titreme := 0.0
 
 ## Yukarıda Şahi ateşler: tavan titrer, toprak dökülür, kandiller kısılıp açılır
 func _tavan_salla() -> void:
-	Audio.sfx("cannon", -15.0, randf_range(0.40, 0.46))
+	Audio.sfx("top_uzak", -7.0, randf_range(0.79, 0.81))
 	player.shake(0.3)
 	_titreme = 1.0
 	for k in 3:
@@ -1680,7 +1680,7 @@ func _sus_bekle(delta: float) -> void:
 		_tavan_salla()
 	elif _sus_tik <= 0.0:
 		_sus_tik = 0.42
-		Audio.sfx_at("pick_tap", _face, -6.0, randf_range(0.6, 0.68))
+		Audio.sfx_at("kazma_uzak", _face, -0.5, randf_range(0.86, 0.89))
 	if vuruyor and _sus_vurus >= 0.0:
 		_sus_vurus += delta
 		if _sus_vurus > 0.7:
@@ -1689,7 +1689,7 @@ func _sus_bekle(delta: float) -> void:
 				_candle -= 0.5
 			_mum_boyu()
 			player.shake(0.3)
-			Audio.sfx("cave_in", -12.0, 1.4)
+			Audio.sfx("moloz", -14.0, 1.14)
 			_toz(_face.global_position + Vector3(0, 2.0, 0.6), 1.6)
 			if Lagim.acik():
 				_kesek(_face.global_position + Vector3(0.2, 1.9, 0.6), 7)
@@ -1719,7 +1719,7 @@ func _tikirti(delta: float) -> void:
 	_tik -= delta
 	if _tik <= 0.0:
 		_tik = 0.45 if randf() < 0.6 else 2.6
-		Audio.sfx_at("pick_tap", _face.get_node("Interact_dinle"), -16.0, randf_range(0.6, 0.68))
+		Audio.sfx_at("kazma_uzak", _face.get_node("Interact_dinle"), -10.5, randf_range(0.86, 0.89))
 
 
 func _pick_dur() -> void:
@@ -1762,14 +1762,14 @@ func _work(is_no: int) -> void:
 			await _t("D10L_T_LISTEN")
 			if _progress >= 3 and not GameState.autotest:
 				for k in 3:
-					Audio.sfx_at("pick_tap", _face.get_node("Interact_dinle"), -5.0, 0.62)
+					Audio.sfx_at("kazma_uzak", _face.get_node("Interact_dinle"), 0.5, 0.87)
 					await _wait(0.42)
 				if not _heard:
 					_duydu()      # sözün gerisi oyuncu serbestken
 			elif _progress >= 3:
 				_heard = true
 				GameState.flags["ch10l_heard"] = true
-				Audio.sfx("kick_metal", -20.0, 0.5)
+				Audio.sfx("kazma_uzak", -14.0, 0.82)
 				await _t("D10L_T_HEARD")
 				await _dr("D10L_D_HEARD")
 			else:
@@ -1829,7 +1829,7 @@ func _kisa_soyle() -> void:
 
 
 func _dig() -> void:
-	Audio.sfx("kick_metal", -8.0, 0.6)
+	Audio.sfx("kazma", -8.0, 0.86)
 	player.shake(0.25)
 	_toz(_face.global_position + Vector3(0, 1.1, 0.15), 2.2)      # top top toz öbeği bu yakınlıkta patlamış mısır gibi duruyordu
 	if Lagim.acik():
@@ -1869,7 +1869,7 @@ func _dig() -> void:
 ## Tavan çöker: toz, karanlık, ve Nihat bir formla kazıp çıkarır.
 func _collapse() -> void:
 	player.shake(1.0)
-	Audio.sfx("cave_in", -2.0)          # tavan çöker (top sesi çalıyordu)
+	Audio.sfx("toprak_cok", 0.5)          # tavan çöker (top sesi çalıyordu)
 	player.frozen = true
 	if Stage.fast():      # bot kazı yüzüne yürümez: çöküş oyundaki yerinde denensin
 		player.global_position = Vector3(0.0, player.global_position.y, _face.position.z + 1.95)
@@ -1903,7 +1903,7 @@ func _collapse() -> void:
 	add_child(nihat_m)
 	nihat_m.set_activity("crouch")
 	nihat_m.hold_item(Handover.form_model(), true, false)      # "Toprak altında kalma formu. Üç nüsha."
-	Audio.sfx("cave_in", -12.0, 1.4)
+	Audio.sfx("toprak_cok", -8.0, 1.14)
 	_kesek(hole + Vector3(0.0, 2.3, 0.0), 12)
 	Vfx.dust(self, hole + Vector3(0.0, 1.6, 0.0), 0.5)
 	hud.fade_to(0.0, 0.9)
@@ -2077,7 +2077,7 @@ func _gocuk() -> void:
 	(d.get_child(0) as MeshInstance3D).material_override = Lagim.mat_topak(0.22)      # tünelin toprağı (deri gibi parlak kızıl tepeydi)
 	d.scale = Vector3(1, 0.05, 1)
 	create_tween().tween_property(d, "scale", Vector3.ONE, 0.5)
-	Audio.sfx("land_thud", -3.0, 0.6)
+	Audio.sfx("toprak_cok", -2.5, 0.86)
 	player.shake(0.6)
 	await get_tree().create_timer(1.1, false).timeout
 	dragan.visible = false
@@ -2098,7 +2098,7 @@ func _breakthrough() -> void:
 	GameState.bump_stat("tunnel_met", 1, true)      # "Yeraltı Diplomasisi": karşı kazıcıyla gerçekten karşılaştı
 	player.frozen = true
 	player.shake(0.6)
-	Audio.sfx("cave_in", -8.0, 1.3)
+	Audio.sfx("toprak_cok", -4.5, 1.10)
 	if not Stage.fast():      # yıkılan duvarın topakları ayak dibine dökülür
 		for k in 12:
 			var c := ToprakDok.parca(self, Vector3(randf_range(0.2, 0.42), randf_range(0.15, 0.3), randf_range(0.2, 0.4)), _face.global_position + Vector3(randf_range(-0.9, 0.9), randf_range(0.4, 2.0), 0.1), randf() * 0.25)
@@ -2237,7 +2237,7 @@ func _truce() -> void:
 func _top_gurler() -> void:
 	for k in 3:
 		await _wait(0.6 if k == 0 else 1.7)
-		Audio.sfx("cannon", -20.0, 0.42 + k * 0.03)
+		Audio.sfx("top_uzak", -12.0, lerpf(1.0, 0.42 + k * 0.03, 0.35))
 		player.shake(0.12)
 		Vfx.dust(self, Vector3(-0.8 + k * 0.8, 2.3, SOFRA.z), 0.22)
 
@@ -2248,7 +2248,7 @@ func _kazma_iner() -> void:
 	if not is_instance_valid(dragan):
 		return
 	dragan.set_activity("")
-	Audio.sfx("kick_metal", -16.0, 0.9)
+	Audio.sfx("demir_kucuk", -15.0, 0.96)
 	_yere_koy("pickaxe", dragan.global_position + Vector3(0.8, 0, 0.1), 0.3)
 
 
@@ -2371,7 +2371,7 @@ func _spread(leb := false) -> void:
 			await _wait(0.75)      # ikisi de çöksün: eşya tutan kişinin duruşu kilitlenir, Grant ayakta kalıyordu
 			bez.scale = Vector3(0.24, 1.0, 0.2)      # dürülü bez
 			await _koy(grant, bez, at + Vector3(-0.42, 0, 0))
-			Audio.sfx("cloth", -8.0, 0.8)
+			Audio.sfx("bez", 0.5, 0.93)
 			var tw := create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_property(bez, "scale", Vector3.ONE, 0.7)
 			tw.tween_property(bez, "global_position", at, 0.7)
@@ -2400,7 +2400,7 @@ func _spread(leb := false) -> void:
 			var son := Transform3D(Basis(Vector3.UP, 0.12), y + Vector3(-0.20, 0, 0.29))
 			await Stage.walk_player(player, SOFRA + Vector3(-0.1, 0, 0.70), 0.0, son.origin + Vector3(0, 0.45, 0), 2.5)
 			await _wait(0.35)
-			Audio.sfx("paper_tear", -14.0, 0.62)
+			Audio.sfx("yirt", -5.5, 0.87)
 			var bol := ek.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			for q: Array in [[oteki, 1.0], [_somun, -1.0]]:
 				bol.tween_property(q[0], "position:x", 0.032 * float(q[1]), 0.3)
@@ -2496,7 +2496,7 @@ func _yari_al() -> void:
 		for c in _somun.get_children():
 			c.queue_free()
 		_somun.add_child(_parca("ceyrek"))      # yarının yarısı oyuncunun elinde
-	Audio.sfx("paper_tear", -16.0, 0.7)
+	Audio.sfx("yirt", -7.5, 0.90)
 	var l := _parca("lokma")
 	player.hold_model(l)
 	l.position = Vector3(0.13, -0.1, -0.44)      # konuşma kutusunun üstünde, görünür yerde

@@ -1020,7 +1020,7 @@ func _kovala() -> void:
 		if String(k["gorev"]) != "yok":
 			k["gorev"] = "kova"
 	if ilk:
-		Audio.sfx("war_cry", -8.0, 1.15)
+		Audio.sfx("bagir", -1.0, 1.05)
 		_soyle(_goren, "kova")
 		if _sahip() == "B" and String(_kisi.get("taraf", "")) == "O" and int(izin["kademe"]) == Yer.YASAK:
 			_qte_yaz(tr("UI_TRESPASS_WARN"))

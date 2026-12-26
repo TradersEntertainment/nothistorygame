@@ -1304,7 +1304,7 @@ func _mesaleye_uzan(t: Node3D, cakmak: bool) -> void:
 	if cakmak:
 		_cakmak_ele()                            # yolda telefona, kolonyaya geçtiyse ya da eli boşalttıysa: yaklaşırken çakmağı alır
 	await _yuru_bak(yer, bas, 0.4)
-	Audio.sfx("fuse_burn", -14.0, 1.6)
+	Audio.sfx("cakmak", -13.0, 1.21)
 	if GameState.autotest and not GameState.pace:
 		return
 	# Başın oyuncuya bakan alt yüzü: ateş önünden yalar (tam ortasına uzanan el ve alev başın arkasında kayboluyordu)

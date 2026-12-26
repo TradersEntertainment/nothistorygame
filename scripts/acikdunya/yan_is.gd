@@ -779,7 +779,7 @@ func _kilic() -> Dictionary:
 			_tepki("clap" if s.isabet < 4 else "cheer", 1))
 	d.finished_move.connect(func(ad_: String, _e: Duelist) -> void: s.son = ad_)
 	yaz.call()
-	Audio.sfx("war_cry", -10.0, 1.1)
+	Audio.sfx("bagir", -3.0, 1.04)
 	var yenen := d.hits_taken
 	var t0 := Time.get_ticks_msec()
 	var t := 0.0
@@ -947,7 +947,7 @@ func _bitir(puan: int, kazandi: bool) -> void:
 		GameState.bump_stat("yi_yildiz_" + ad, y, true)
 	_tepki("cheer" if y >= 2 else ("clap" if kazandi else "shrug"), 6)
 	if kazandi and is_instance_valid(_ortam):
-		Audio.sfx_at("heave_shout", _ortam, -8.0)
+		Audio.sfx_at("sevinc", _ortam, -2.0)
 	var s := "★".repeat(y) + "☆".repeat(3 - y) + "  " + isim() + ": " + str(puan)
 	if odul > 0:
 		s += "  ·  +" + tr("MG_HAG_AKCE") % odul

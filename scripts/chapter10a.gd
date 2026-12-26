@@ -766,7 +766,7 @@ func _ip_coz() -> void:
 	_ip_cozuldu = true
 	hud.set_prompt("")
 	player.hand_gesture("reach")
-	Audio.sfx("cloth", -12.0, 1.4)
+	Audio.sfx("ip_sur", -5.5, 1.14)
 	for m in _ip:
 		var tw := m.create_tween()
 		tw.tween_property(m, "position", m.position + Vector3(0, 0.05, 0.12), _d(0.3)).set_trans(Tween.TRANS_SINE)
@@ -790,7 +790,7 @@ func _renk_ac() -> void:
 		if o == null or not is_instance_valid(o):
 			continue
 		_ortu.erase(id)
-		Audio.sfx("cloth", -9.0, 0.9)
+		Audio.sfx("bez", -1.0, 0.96)
 		var tw := o.create_tween()
 		tw.tween_property(o, "rotation:z", 0.16 if id != "blue" else -0.16, _d(0.22)).set_trans(Tween.TRANS_SINE)
 		tw.tween_property(o, "position:y", 0.3, _d(0.75)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -983,7 +983,7 @@ func _tavuk_devir() -> void:
 	await _wait(0.5)
 	if not is_inside_tree():
 		return
-	Audio.sfx("chicken", -2.0)
+	Audio.sfx("tavuk_urk", 5.5)
 	theodoros.look_target = _tavuk
 	theodoros.emote("surprise")
 	for s in _scribes:
@@ -1153,7 +1153,7 @@ func _yanlis_raf(shelf: String, bas: Vector3) -> void:
 	var i: int = _el.pop_back()
 	_kucak_kur()
 	player.hand_gesture("reach")
-	Audio.sfx("wood_creak", -14.0, 1.7)
+	Audio.sfx("gicir_ince", -4.5, 1.24)
 	var p: Vector3 = SHELVES[shelf]
 	var x := randf_range(-0.7, 0.7)
 	var yer := p + Vector3(x, 0.05, 1.75)

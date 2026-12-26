@@ -559,12 +559,12 @@ static func _t_araba(m: Node3D, o: Olay, dt: float) -> void:
 				if float(o.v["ses"]) <= 0.0:
 					o.v["ses"] = 1.1
 					Audio.sfx_at("wood_creak", a, -4.0)
-					Audio.sfx_at("heave_shout", s, -9.0)
+					Audio.sfx_at("zorlan", s, -3.0)
 			else:
 				it = maxf(0.0, it - dt * 0.5)
 				if o.uzak(s) < 12.0 and not o.v.has("cagri"):      # zorlanışı duyulur
 					o.v["cagri"] = true
-					Audio.sfx_at("heave_shout", s, -6.0)
+					Audio.sfx_at("zorlan", s, 0.0)
 			if tutuyor or it > 0.0 or o.v.get("cubuk", false):
 				m._hud.set_red_progress(it, m.yazi("UI_KRS_CUBUK", " "))
 				o.v["cubuk"] = it > 0.0
@@ -576,7 +576,7 @@ static func _t_araba(m: Node3D, o: Olay, dt: float) -> void:
 				m._hud.set_red_progress(0.0)
 				o.v["cubuk"] = false
 				_alan_sil(o, "araba")
-				Audio.sfx_at("land_thud", a, -2.0)
+				Audio.sfx_at("agir_otur", a, -1.0)
 				Vfx.dust(m, o.kok.to_global(Vector3(-0.4, 0.1, 0.45)), 0.4)
 				o.v["son"] = m.yerel_y(o.kok, -1.5, 0.0)
 				var tas := o.v["tas"] as Node3D
@@ -712,7 +712,7 @@ static func _t_top(m: Node3D, o: Olay, _dt: float) -> void:
 	match o.faz:
 		"bekle":
 			if o.uzak(a) < 15.0 and not m._hud.line_open:
-				Audio.sfx("cannon", -13.0, 0.72)
+				Audio.sfx("top_uzak", -4.0, 0.90)
 				Audio.sfx("rumble", -14.0)
 				o.pl.shake(0.16)
 				# Yakındaki herkes sese döner

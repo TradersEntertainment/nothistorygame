@@ -313,7 +313,7 @@ func _git(v: float) -> void:
 		_tw.kill()
 	Audio.sfx_at("door_metal", self, -5.0)
 	if v > 0.5:
-		Audio.sfx_at("typewriter_bell", self, -14.0)
+		Audio.sfx_at("zil_kucuk", self, -12.0)
 	_tw = create_tween()
 	_tw.tween_method(_oran_yaz, oran, v, 0.9 * absf(v - oran) + 0.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_tw.tween_callback(func() -> void: (acildi if v > 0.5 else kapandi).emit())

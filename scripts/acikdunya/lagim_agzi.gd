@@ -578,7 +578,7 @@ func _gicir(delta: float, perde: float) -> void:
 	_ses -= delta
 	if _ses <= 0.0 and not GameState.autotest:
 		_ses = randf_range(1.6, 2.6)
-		Audio.sfx_at("wood_creak", _cikrik, -16.0, perde * randf_range(0.9, 1.1))
+		Audio.sfx_at("cark", _cikrik, -9.0, lerpf(1.0, perde * randf_range(0.9, 1.1), 0.35))
 
 
 const KOD := """shader_type spatial;

@@ -131,8 +131,8 @@ func adim(dt: float) -> void:
 	if _centik < hedef:
 		if int(_centik) >= _ses_n:
 			_ses_n = int(_centik) + 1
-			Audio.sfx("chop", -21.0, 1.75)
-			Audio.sfx("wood_creak", -25.0, 1.5)
+			Audio.sfx("yont", -18.0, 1.26)
+			Audio.sfx("gicir_ince", -16.0, 1.18)
 		_centik = minf(minf(floorf(_centik) + 1.0, hedef), _centik + d * 5.0)
 	if _sabah and _kalk < 0.0 and saat_gecti >= _uzun - 0.02 and _centik >= _safak.size() and _faz > YATIS:
 		_kalk = 0.0

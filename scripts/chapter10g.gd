@@ -277,7 +277,7 @@ func _talk(id: String) -> void:
 				await _t("D10G_T_W_%d" % (maxi(c, 0) + 1))
 				p.look_target = player
 				if c == 0 and not Handover.instant():      # "parasını ödedin": kese şarapçının eline geçer
-					Audio.sfx("tea_stir", -12.0, 1.7)
+					Audio.sfx("para", -6.0, 1.24)
 					await Handover.pass_to(self, player, p, load("res://scripts/ui/pazarlik_sonu.gd").call("_kese"))
 					Handover.release(p)
 					_kadeh_ver(p)
@@ -365,7 +365,6 @@ func _can_basla() -> void:
 
 ## İskele başındaki gemi çanı: ağaç direkte küçük tunç çan (kilise çanı yönsüz çalıyordu, iskelede çan yoktu)
 var _can: Node3D
-var _can_ses: AudioStreamPlayer3D
 
 func _can_kur() -> void:
 	var y := Vector3(14.5, 0, 0.78)
@@ -383,17 +382,10 @@ func _can_kur() -> void:
 	o.torna(Transform3D(Basis.IDENTITY, Vector3(0, -0.305, 0)), [[0.001, 0.0], [0.020, 0.010], [0.021, 0.024], [0.001, 0.034]], Color("3a3632"), 12, "metal")
 	o.kur(_can)
 	Stage.rope(_can, Vector3(0, -0.30, 0), Vector3(0.015, -0.62, 0.0), 0.0, 0.007, Color("a08256"))
-	_can_ses = AudioStreamPlayer3D.new()
-	_can_ses.stream = Audio._load(Audio.SFX_DIR + "church_bell.ogg", false)
-	_can_ses.pitch_scale = 1.35
-	_can_ses.unit_size = 14.0
-	_can_ses.max_distance = 140.0
-	_can_ses.bus = "SFX"
-	_can.add_child(_can_ses)
 
 
 func _can_cal() -> void:
-	_can_ses.play()
+	Audio.sfx_at("can_kucuk", _can, 8.0, 1.0, 14.0, 140.0)
 	var tw := _can.create_tween()
 	for k in 5:
 		tw.tween_property(_can, "rotation:x", (0.34 - k * 0.07) * (1.0 if k % 2 == 0 else -1.0), 0.28).set_trans(Tween.TRANS_SINE)
@@ -550,7 +542,7 @@ func _ip_ac() -> void:
 	if not is_instance_valid(_ip_kati):
 		return
 	_ip_kati.queue_free()
-	Audio.sfx("cloth", -12.0, 0.8)
+	Audio.sfx("ip_sur", -3.5, 0.93)
 	var tw := create_tween()
 	tw.tween_method(func(t: float) -> void:
 		var u := IP_B.lerp(IP_A + Vector3(0.34, -0.83, 0.05), smoothstep(0.0, 1.0, t))
@@ -560,7 +552,7 @@ func _ip_ac() -> void:
 
 ## Halatlar babadan kurtulur, ucu suya düşer, denizciler gemiye çeker
 func _halat_coz(sn: float) -> void:
-	Audio.sfx("wood_creak", -6.0, 0.8)
+	Audio.sfx("ip_ger", 1.0, 0.93)
 	for i in 2:
 		var g := _gemici[0 if i == 0 else 1]
 		if i == 0:
@@ -786,7 +778,7 @@ func _bin() -> void:
 	_can_cal()      # "Çan ikinci kez çalınca kalkıyoruz"
 	await galata.iskele_al(1.6)
 	Audio.sfx("wood_creak", -6.0, 0.8)       # gemi iskeleden ayrılır: halat, gövde, dalga
-	Audio.sfx("splash", -10.0, 0.7)
+	Audio.sfx("kurek", -4.5, 0.90)
 	_yol_t = 0.0
 	_bagli = false
 	while hud.chain_busy():
@@ -897,7 +889,7 @@ func _kurek_bekle(k: Person) -> void:
 	if GameState.autotest:
 		return
 	hud.set_objective(tr("UI_OBJ10G_KUREK"), k, 1.9)
-	Audio.sfx_at("wood_creak", k, -6.0, 1.2)
+	Audio.sfx_at("gicir_ince", k, 2.5, 1.07)
 	var uzatiyor := [true]
 	_yuzu_oyuncuda(k, uzatiyor)
 	await _wait(0.7)
@@ -962,7 +954,7 @@ func _kurek_al(k: Person, kr: Node3D) -> void:
 	tw.tween_property(kr, "position", son.origin, 0.5)
 	tw.tween_property(kr, "quaternion", son.basis.get_rotation_quaternion(), 0.5)
 	await tw.finished
-	Audio.sfx("wood_creak", -10.0, 1.2)
+	Audio.sfx("gicir_ince", -1.5, 1.07)
 	var e := son.basis.z.normalized()
 	player.iki_tut(son.origin - e * 0.20, e, son.origin + e * 0.12, e)
 
