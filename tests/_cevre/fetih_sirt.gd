@@ -27,7 +27,15 @@ func _dene() -> void:
 			var k := tan(deg_to_rad(c.fov) * 0.5)
 			print("SIRT %s %s yerel=%s ekran_x=%.2f ekran_y=%.2f (-1..1, x 1.78 kenar)" % [h.scale.x, ad, y, y.x / maxf(-y.z, 0.001) / k, y.y / maxf(-y.z, 0.001) / k])
 		print("SIRT model=%s det=%.2f" % [h.model_mi(), h.transform.basis.determinant()])
+	pl.rotation.y = 1.2
+	pl.global_position += Vector3(2, 0, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("SIRT adam gorunur=%s yerel=%s yuz=%.2f grab=%s metalar=%s" % [s.visible, pl.to_local(s.global_position), wrapf(s.global_rotation.y - pl.global_rotation.y, -PI, PI), pl._grab, s.has_meta("no_block")])
 	n.birak()
+	s.global_position = Vector3(5, 0, 5)
+	await get_tree().process_frame
+	print("SIRT birakinca adam=%s no_block=%s" % [s.global_position, s.has_meta("no_block")])
 	await get_tree().create_timer(0.8, false).timeout
 	print("SIRT birakti kaldi=%s hiz=%.2f pivot=%s" % [is_instance_valid(n), pl.speed_mult, pl.camera.get_node_or_null("CarryPivot")])
 	get_tree().quit()

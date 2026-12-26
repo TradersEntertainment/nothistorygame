@@ -668,6 +668,8 @@ func _descend() -> void:
 	player.camera.rotation.x = deg_to_rad(4.0)
 	player.set("su_y", CisternLevel.WATER_Y)      # yüzme (player/yuzme.gd) kolları su yüzünde atsın
 	player.floating = true
+	if player.yuzme:
+		player.yuzme.set("kuru_el", "phone")      # fener telefonun ışığı: yüzerken sağ el onu suyun üstünde tutar
 	player.fall_guard = false
 
 
