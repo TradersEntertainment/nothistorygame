@@ -324,8 +324,8 @@ func _run() -> void:
 	if not GameState.autotest:
 		dragan.give_tool("pickaxe", {"activity": "carry"})
 	await _dr("D10L_D_01")
-	await _t("D10L_T_02")
 	if GameState.autotest:
+		await _t("D10L_T_02")
 		await _dr("D10L_D_03")
 		await _t("D10L_T_04")
 		await _dr("D10L_D_05")
@@ -337,7 +337,7 @@ func _run() -> void:
 		var kn := Props.interactable(dragan, "kazma", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
 		hud.set_objective(tr("UI_OBJ10L_KAZMA"), dragan, 1.2)
 		player.frozen = false
-		hud.soz_akisi([["SPK_MINER", "D10L_D_03"]], {"is": true})
+		hud.soz_akisi([["SPK_TOLGA", "D10L_T_02"], ["SPK_MINER", "D10L_D_03"]], {"is": true})
 		while phase == "kazma":
 			await get_tree().process_frame
 		kn.queue_free()
