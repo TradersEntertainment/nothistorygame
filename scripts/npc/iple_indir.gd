@@ -20,6 +20,7 @@ const TUTUS := [0.08, 0.2]     # kişinin iki eli düğümden ne kadar yukarıda
 ## Bacakların salınımı: [duruş (kalça), duruş (diz), gecikme]
 const BACAK := [[-0.34, 0.62, 0.0], [-0.14, 0.42, 2.1]]
 const SALINIM := 3.1
+const DUSUS := 1.9             # ipin düşüp yığılması (sn)
 ## İlmek: göğsün çevresi, Spine02 kemiğinin ekseninde (çocuk modelinden ölçüldü; önden başlar, 15°'de bir)
 const ILMEK: Array[Vector3] = [Vector3(0.005, 0.037, -0.117), Vector3(-0.035, 0.038, -0.112), Vector3(-0.063, 0.038, -0.102),
 	Vector3(-0.088, 0.037, -0.091), Vector3(-0.112, 0.034, -0.069), Vector3(-0.130, 0.031, -0.043), Vector3(-0.145, 0.026, -0.005),
@@ -52,6 +53,8 @@ var _el: Array = [Vector3(0.03, 1.1, 0.19), Vector3(0.03, 1.24, 0.2)]      # ki�
 var _bacak: Tween
 var _iskelet: Skeleton3D
 var _olc_kendi := true
+var _dusen: Array = []         # bırakılan ipin ilk çizgisi
+var _dus_t := 0.0
 
 
 static func kur(host: Node3D, k: Person, ayar := {}) -> Node3D:
@@ -172,26 +175,36 @@ func birak() -> void:
 		son = Vector3(0, 0.12, 0) - disa * 0.055 + kenar
 	elif is_instance_valid(oyuncu):
 		son = oyuncu.camera.to_global(EL_ON)
-	var ilk: Array = Stage.sag_points((ip.get_meta("rope_pts") as Array)[0], son, 0.0, 14)
-	var tw := create_tween()
-	tw.tween_method(func(t: float) -> void:
-		if not is_instance_valid(ip) or not is_instance_valid(ilmek):
-			return
-		var d := kisi.to_global(ilmek.transform * (DUGUM * olcu))
-		ilmek.transform = _gogus()
-		var ps: Array = []
-		for i in ilk.size():
-			var u := float(i) / (ilk.size() - 1)
-			var p: Vector3 = ilk[i] + disa * u * minf(t, 0.8) * 0.9
-			p.y -= 4.9 * t * t
-			# Yerdeki yığın: düğümden sarkan uç, sonra ayakucunda iki halka
-			var yer := kisi.global_position - disa * 0.42 + Vector3(cos(u * 11.0) * 0.17, r, sin(u * 11.0) * 0.17)
-			var k := minf(u * 3.0, 1.0)
-			var sark := lerpf(d.y, yer.y, k)
-			if p.y <= sark:
-				p = Vector3(lerpf(d.x, yer.x, k), sark, lerpf(d.z, yer.z, k))
-			ps.append(p if i > 0 else d)
-		Stage.rope_to(ip, ps), 0.0, 1.9, 1.9)
+	_dusen = Stage.sag_points((ip.get_meta("rope_pts") as Array)[0], son, 0.0, 14)
+	_dus_t = 0.0
+	if not get_tree().process_frame.is_connected(_dus):
+		get_tree().process_frame.connect(_dus)
+
+
+## Bırakıldıktan sonra: ip düşer, ilmek kişinin göğsünde kalır. Kare başında okunur: serbest kişinin iskeleti karenin sonunda
+## yerine oturuyor, ortasında okununca halka göğsün 20 cm yanında duruyordu
+func _dus() -> void:
+	if not is_inside_tree() or not is_instance_valid(kisi) or not is_instance_valid(ip) or not is_instance_valid(ilmek):
+		return
+	ilmek.transform = _gogus()
+	if _dus_t > DUSUS or get_tree().paused:
+		return
+	_dus_t += get_process_delta_time()
+	var t := _dus_t
+	var d := kisi.to_global(ilmek.transform * (DUGUM * olcu))
+	var ps: Array = []
+	for i in _dusen.size():
+		var u := float(i) / (_dusen.size() - 1)
+		var p: Vector3 = _dusen[i] + disa * u * minf(t, 0.8) * 0.9
+		p.y -= 4.9 * t * t
+		# Yerdeki yığın: düğümden sarkan uç, sonra ayakucunda iki halka
+		var yer := kisi.global_position - disa * 0.42 + Vector3(cos(u * 11.0) * 0.17, r, sin(u * 11.0) * 0.17)
+		var k := minf(u * 3.0, 1.0)
+		var sark := lerpf(d.y, yer.y, k)
+		if p.y <= sark:
+			p = Vector3(lerpf(d.x, yer.x, k), sark, lerpf(d.z, yer.z, k))
+		ps.append(p if i > 0 else d)
+	Stage.rope_to(ip, ps)
 
 
 func kaldir() -> void:
