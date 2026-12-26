@@ -1361,7 +1361,9 @@ func _rihtim() -> void:
 		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06, 8))
 		el.queue_free())
 	await tw.finished      # söz erken biterse de gemi yanaşır, Niko halatı babaya bağlar; tutanak ondan sonra gelir
-	await get_tree().create_timer(0.05 if Stage.fast() else 1.8, false).timeout
+	player.frozen = true
+	await Stage.oyuncu_don(player, Vector3(1.25, SeaWalls.QUAY_Y + 0.55, -0.35), 0.9)      # halatın babaya sarılışı küpeştenin altında kalıyordu
+	await get_tree().create_timer(0.05 if Stage.fast() else 1.4, false).timeout
 	while hud.chain_busy():
 		await get_tree().process_frame
 	player.frozen = true

@@ -413,7 +413,7 @@ func _run() -> void:
 	player.pinned = true
 	player.show_remote(false)
 	_seat()
-	KurekYeri.bak(player, _my_grip, reis.global_position, 0.0)      # iki eli sapta, reis karşısında (ne el ne kürek görünüyordu)
+	KurekYeri.bak(player, _my_grip, reis.global_position, 0.0, 0.17)      # iki eli sapta, reis karşısında (ne el ne kürek görünüyordu)
 	_capture_mouse()
 	_kapi = B19.zincir_kur(self, walls)
 	await hud.fade_to(0.0, 1.0)

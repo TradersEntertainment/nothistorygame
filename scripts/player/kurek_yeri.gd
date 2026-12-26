@@ -3,12 +3,13 @@ extends RefCounted
 ## Kurulum: const KurekYeri := preload("res://scripts/player/kurek_yeri.gd")   (kavrama: OarGrip.phantom'un döndürdüğü)
 ##   KurekYeri.cevir(kavrama, true)            oturuş pruvaya döner, sap itilir (false: kıça döner, çekilir); ekran kararıkken çağrılır
 ##   await KurekYeri.bak(player, kavrama, hedef)   baş küreğe döner; hedef yandaysa en çok YAN_EN kadar ona kayar, teknenin dönüşüne uyar
+##   (dördüncü ayar süre, 0: hemen; beşinci bakışın inişi: karşıda ayakta biri varsa yüzü kadrajda kalsın diye azaltılır)
 ## Ayarlar: aşağıdaki dört sayı
 
 const ARA := 0.5          # ıskarmozun koltuktan uzaklığı (m): sap oturanın önünden geçer
 const DIKME := 0.16       # ıskarmoz dikmesinin boyu (m)
 const EGIM := 0.24        # bakışın ufkun altına inişi (rad): eller karenin altında, ufuk üst üçte birde
-const YAN_EN := 0.45      # bakışın küreğin yönünden en çok sapması (rad)
+const YAN_EN := 0.32      # bakışın küreğin yönünden en çok sapması (rad)
 
 
 static func cevir(g: OarGrip, pruva: bool) -> void:
@@ -28,7 +29,7 @@ static func cevir(g: OarGrip, pruva: bool) -> void:
 	g._boat = null      # OarGrip koltuğu yeniden okur
 
 
-static func bak(oyuncu: Player, g: OarGrip, hedef: Vector3, sn := 0.9) -> void:
+static func bak(oyuncu: Player, g: OarGrip, hedef: Vector3, sn := 0.9, egim := EGIM) -> void:
 	var tekne := g.frame.get_parent() as Node3D
 	var on := g.frame.rotation.y + PI      # küreğe bakan yön, teknenin yerelinde (oyuncu -Z'sine bakar)
 	var to := hedef - oyuncu.global_position
@@ -36,7 +37,7 @@ static func bak(oyuncu: Player, g: OarGrip, hedef: Vector3, sn := 0.9) -> void:
 	var r1 := on + clampf(yan, -YAN_EN, YAN_EN)
 	if Stage.fast() or sn <= 0.0:
 		oyuncu.rotation.y = tekne.global_rotation.y + r1
-		oyuncu.camera.rotation.x = -EGIM
+		oyuncu.camera.rotation.x = -egim
 		return
 	var r0 := oyuncu.rotation.y - tekne.global_rotation.y
 	var x0 := oyuncu.camera.rotation.x
@@ -44,5 +45,5 @@ static func bak(oyuncu: Player, g: OarGrip, hedef: Vector3, sn := 0.9) -> void:
 	tw.tween_method(func(u: float) -> void:
 		if is_instance_valid(tekne):
 			oyuncu.rotation.y = tekne.global_rotation.y + lerp_angle(r0, r1, u)
-			oyuncu.camera.rotation.x = lerpf(x0, -EGIM, u), 0.0, 1.0, sn).set_trans(Tween.TRANS_SINE)
+			oyuncu.camera.rotation.x = lerpf(x0, -egim, u), 0.0, 1.0, sn).set_trans(Tween.TRANS_SINE)
 	await tw.finished
