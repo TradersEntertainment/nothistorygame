@@ -9,6 +9,8 @@ var ks: Array = []
 var olc := PackedFloat32Array()
 var son := 0
 var ab := false
+var _us := 0             # önceki karenin anı (µs)
+var _ms := 0.0           # bu karenin süresi; Performance.TIME_PROCESS saniyede bir yenilenir ve o saniyenin en kötü karesidir, burada işe yaramaz
 var _ev := -1            # evre: 24 karelik dilim
 var _kapali := false
 var _ab := {}            # bayrak -> [açık süreler, kapalı süreler]
@@ -39,7 +41,7 @@ func _ab_adim() -> void:
 	elif f % 24 >= 6:      # ilk altı kare geçiş
 		if not _ab.has(ad):
 			_ab[ad] = [PackedFloat32Array(), PackedFloat32Array()]
-		_ab[ad][1 if _kapali else 0].append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		_ab[ad][1 if _kapali else 0].append(_ms)
 
 
 func _ab_yaz() -> void:
@@ -74,6 +76,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	t += delta
+	var us := Time.get_ticks_usec()
+	_ms = (us - _us) / 1000.0
+	_us = us
 	for i in ks.size():
 		ks[i].talking = t > 6.0 and (i % 2 == 0 if n <= 10 else i % 12 == 0)
 	if ab and t > 8.0:
@@ -83,7 +88,7 @@ func _process(delta: float) -> void:
 			OS.kill(OS.get_process_id())
 		return
 	if t > 8.0:
-		olc.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		olc.append(_ms)
 	if t > 20.0:
 		olc.sort()
 		print("HAREKETHIZ n=%d kare=%d ortanca=%.2f ms en iyi %%10=%.2f ms %%90=%.2f ms" % [n, olc.size(), olc[olc.size() / 2], olc[olc.size() / 10], olc[olc.size() * 9 / 10]])

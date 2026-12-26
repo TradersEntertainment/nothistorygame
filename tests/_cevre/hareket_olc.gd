@@ -15,6 +15,8 @@ const KISI := [
 	{"ad": "bos_erkek", "m": "biz_erkek"},
 	{"ad": "oturan", "m": "nihat2", "is": "sit", "konus": true},
 	{"ad": "cekic", "m": "biz_erkek", "is": "hammer"},
+	{"ad": "konus_firuz", "m": "firuz", "konus": true},
+	{"ad": "konus_form", "m": "nihat2", "form": true, "konus": true},
 ]
 const KEM := ["Hip", "Waist", "Spine02", "Head", "L_Upperarm", "R_Upperarm", "L_Hand", "R_Hand", "L_Foot", "R_Foot"]
 var out := ""
@@ -45,6 +47,8 @@ func _ready() -> void:
 		add_child(p)
 		if d.has("esya"):
 			p.equip(d["esya"])
+		if d.has("form"):
+			p.hold_item(preload("res://scripts/level/handover.gd").form_model(), false, false)
 		if d.has("is"):
 			p.set_activity(d["is"])
 		ks.append(p)

@@ -758,10 +758,20 @@ func _isle(delta: float) -> void:
 	# #0-#5 sy=0 jr 0,32 -> 1,0 görünmez, #5 -> #6 el yandan karına)
 	if _GECIS and _seyrek == 0 and _seyrek_t > 0.0 and kisi.is_visible_in_tree():
 		_seyrek_t = 0.0
+	if KADRAJ:
+		var ic := _kadrajda()
+		if ic and not _kadraj:
+			_seyrek_t = 0.0      # kadraja giriyor: hemen sık
+			if _kg != null:
+				_kg.ilk = true
+		_kadraj = ic
+		rig.kadraj_disi = not ic
 	_seyrek_t -= delta
 	if _seyrek_t <= 0.0:
 		_seyrek_t = 0.5
 		_seyrek = _seyrek_hesap()
+		if not _kadraj and _seyrek > 0:
+			_seyrek = maxi(_seyrek, KADRAJ_SEYREK)
 		_cati_kontrol()
 	_kare += 1
 	_acc += delta
@@ -1019,6 +1029,41 @@ func _kol_anlik_taze(z: Dictionary) -> bool:
 
 ## Kameraya uzaklığa göre kaç karede bir güncellenir (0: hiç, görünmüyor). Yarım saniyede bir: bebeğin başına sonradan
 ## eklenen ağlar (ölü gözleri "DeadEyes", şapka çıkarınca kalan takke) gizlenir: baş modelindir
+## KADRAJ DIŞI: oyuncunun kamerasında görünmeyen kişi (4 m'den uzakta, kadrajın 1,5 m dışında) üç karede bir güncellenir, jesti ve canlı
+## gövdesi hesaplanmaz; kadraja girdiği karede yeniden sıklaşır. Konuşma kartındaki kişi görünür sayılır. GDERI_KADRAJ0=1 kapatır
+static var KADRAJ := not OS.has_environment("GDERI_KADRAJ0")
+const KADRAJ_SEYREK := 3
+const KADRAJ_YAKIN := 4.0
+const KADRAJ_PAY := 1.5
+static var _kdr := {}      # kamera kimliği -> [kare, ters dönüşüm, yatay eğim, dikey eğim]
+var _kadraj := true
+
+
+func _kadrajda() -> bool:
+	if _yuz != null and _yuz.kartta():
+		return true
+	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if kam == null or kam.projection != Camera3D.PROJECTION_PERSPECTIVE:
+		return true
+	var kk := kam.get_instance_id()
+	var b: Array = _kdr.get(kk, [])
+	var f := Engine.get_process_frames()
+	if b.is_empty() or int(b[0]) != f:
+		var bo := kam.get_viewport().get_visible_rect().size
+		var en := bo.x / maxf(bo.y, 1.0)
+		var td := tan(deg_to_rad(kam.fov) * 0.5)
+		var ty := td if kam.keep_aspect == Camera3D.KEEP_HEIGHT else td / en
+		if _kdr.size() > 8:
+			_kdr.clear()
+		b = [f, kam.global_transform.affine_inverse(), ty * en, ty]
+		_kdr[kk] = b
+	var v: Vector3 = (b[1] as Transform3D) * (kisi.global_position + Vector3(0, 0.9, 0))
+	if v.length_squared() < KADRAJ_YAKIN * KADRAJ_YAKIN:
+		return true
+	var z := maxf(-v.z, 0.0)
+	return -v.z > -KADRAJ_PAY and absf(v.x) < z * float(b[2]) + KADRAJ_PAY * (1.0 + float(b[2])) and absf(v.y) < z * float(b[3]) + KADRAJ_PAY * (1.0 + float(b[3]))
+
+
 func _seyrek_hesap() -> int:
 	var bas_say := rig.head.get_child_count()
 	if bas_say != _bas_cocuk:
@@ -15440,7 +15485,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	else:
 		var don := _goster_donuk(skel_inv, s, asagi, ileri, dis)
 		var yon := (ileri * cos(don) + dis * sin(don)).normalized()
-		U = (-asagi - yon * GOSTER_YATIK).normalized()
+		U = (-asagi - yon * (KonusGovde.KAGIT_YATIK if KonusGovde.JEST_TUR else GOSTER_YATIK)).normalized()
 		N = (yon - U * yon.dot(U)).normalized()
 	var M := -dis
 	M = (M - N * M.dot(N) - U * M.dot(U)).normalized()
@@ -15512,6 +15557,9 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	if yandan and not oku:
 		# Yaprak göğüs hizasında kalır (GOSTER_YAN_KALDIR)
 		var kaldir := U * ((float(ol[0]) * GOSTER_YAN_KALDIR_ORAN + GOSTER_YAN_KALDIR) * io)
+		if KonusGovde.JEST_TUR:
+			# Göğüs hizasında karşıdakine yüzün altını ve göğsü kapatıyordu: belle göğüs arasında durur
+			kaldir += asagi * a * KonusGovde.KAGIT_INIS
 		H += kaldir
 		C += kaldir
 	var kt := _koltuk_esya()
@@ -19583,6 +19631,8 @@ func _klip_yolu(dt: float) -> float:
 		x = float(_durus_v[5]) * KonusGovde.YAN_PAY
 	else:
 		_ky_an = ""
+	if rig._kb != null and rig._kb.agir_w > 0.0:      # konuşan ağırlığını öbek başlarında bir bacaktan öbürüne geçirir
+		x = lerpf(x, rig._kb.agir, smoothstep(0.0, 1.0, rig._kb.agir_w))
 	_ky_son = x if _ky_son == INF else move_toward(_ky_son, x, KonusGovde.YOL_HIZ * dt)
 	return _ky_son
 

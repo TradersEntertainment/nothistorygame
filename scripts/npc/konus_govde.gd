@@ -400,7 +400,9 @@ class Jest extends RefCounted:
 		s = h + (x + c * dt) * e
 		_v = (_v - c * (JG_W * dt)) * e
 		var v := Vector2(vur.x * clampf(s.x, 0.0, 1.0), vur.y * clampf(s.y, 0.0, 1.0))
-		rig.gk = Vector3(0.01 + 0.035 * maxf(s.x, s.y) + JG_KAPAN * VURUS_GUC * maxf(v.x, v.y), JG_DON * (s.y - s.x) + nefes.x,
+		# Anlatan kol yokken gövde öbeğin kendi yönüne döner; ikisi birden GOVDE_DON_EN'i aşmaz
+		var don: float = JG_DON * (s.y - s.x) + nefes.x + (rig._kb.govde * (1.0 - 0.7 * clampf(maxf(s.x, s.y), 0.0, 1.0)) if rig._kb != null else 0.0)
+		rig.gk = Vector3(0.01 + 0.035 * maxf(s.x, s.y) + JG_KAPAN * VURUS_GUC * maxf(v.x, v.y), clampf(don, -GOVDE_DON_EN, GOVDE_DON_EN),
 				JG_YAT * (s.x - s.y) + nefes.y) * guc
 		rig.gk_omuz = Vector4((JG_OMUZ.x * s.y + JG_OMUZ_VUR * v.y + JG_OMUZ_ES * s.x) * esya.y, JG_OMUZ.y * s.y * esya.y,
 				(JG_OMUZ.x * s.x + JG_OMUZ_VUR * v.x + JG_OMUZ_ES * s.y) * esya.x, JG_OMUZ.y * s.x * esya.x) * guc
@@ -425,15 +427,27 @@ const TUR_BICIM := {"soru": 0, "isaret": 3, "ret": 0, "sayi": 2}
 const POZ_EK := [
 	[-0.22, 0.08, -0.06, 0.04, -1.75, -0.35, -0.4, 0.0, 1.0, 0.1],      # 11 sağ avuç yukarı ve karşıya açık (soru)
 	[-0.06, 0.04, 0.0, 0.12, -0.35, -2.1, 0.0, -0.35, 0.1, 1.0],        # 12 sol
-	[-0.3, 0.16, -0.06, 0.04, -1.15, -0.35, -0.1, 0.0, 0.4, 0.1],       # 13 sağ el yana ve öne açılıp yönü gösterir
-	[-0.06, 0.04, -0.25, 0.15, -0.35, -1.25, 0.0, -0.1, 0.1, 0.4],      # 14 sol
+	[-0.3, 0.26, -0.06, 0.04, -1.05, -0.35, 0.1, 0.0, 0.4, 0.1],       # 13 sağ el yana ve öne açılıp yönü gösterir
+	[-0.06, 0.04, -0.25, 0.25, -0.35, -1.15, 0.0, 0.1, 0.1, 0.4],      # 14 sol
 	[-0.05, 0.08, -0.06, 0.04, -1.75, -0.35, -0.45, 0.0, -0.6, 0.1],    # 15 sağ avuç karşıya, yana süpürür (ret)
 	[-0.06, 0.04, 0.05, 0.1, -0.35, -2.1, 0.0, -0.45, 0.1, -0.6],       # 16 sol
 ]
 const POZ_EK_EL := ["r", "l", "r", "l", "r", "l"]
-const GOSTER := [0.12, 0.16, 0.2, -0.38]   # öbür elinde bir şey gösterirken anlatan kol: öne, yana, dirsek, dışa burulma (rad); el eşyanın arkasında kalmasın
+const GOSTER := [0.10, 0.07, 0.2, -0.5]   # öbür elinde bir şey gösterirken anlatan kol: öne, yana, dirsek, dışa burulma (rad); el eşyanın arkasında kalmasın
 const GOSTER_DIRSEK := -1.5
-const EL_TAVAN := 2.05                   # rad, üst kol ile ön kolun aşağıdan toplam kalkışı; üstünde parmaklar çeneye geliyor
+## Jestin yeri: art arda jestler göğsün önünde aynı noktada duruyordu (Firuz 33o: el 10 sn göğüste). Biri içte ve yüksek, sonraki
+## alçak ve dışa açık (rad: üst kol öne, yana, dirsek, dışa burulma)
+const YER_ALCAK := Vector4(-0.04, 0.12, 0.42, 0.45)
+const YER_YUKSEK := Vector4(0.0, 0.0, 0.08, 0.05)
+const TUR_PUAN := 4.0                    # yön, sayı, ret, soru sözcüğü olan öbeğin jest seçiminde ek puanı
+const EL_DEGIS := 0.7                    # aynı elle iki jestten sonra araya giren jestin öbür ele geçme olasılığı
+const ISARET_BAK := Vector2(0.3, 0.45)   # rad: yön gösterirken göz de o yana gider, sonra muhataba döner
+const ISARET_BAK_SN := Vector2(0.8, 5.0) # sn: süresi; iki bakış arası en az
+const DIN_EN := 1.5                      # sn, söz sürerken jestsiz ara (kolun iniş ve kalkışı içinde); aşan yere tek elli kısa jest konur
+const BOSLUK_SN := Vector2(1.1, 1.8)     # sn, o jestin süresi
+const KAGIT_INIS := 0.55                 # karşıdakine gösterilen yaprak (form, ferman) göğüs hizasından üst kolun bu payı kadar aşağıda
+const KAGIT_YATIK := 0.40                # geriye yatması (eğim); eskisi GDeri.GOSTER_YATIK
+const EL_TAVAN := 1.90                   # rad, üst kol ile ön kolun aşağıdan toplam kalkışı; üstünde parmaklar çeneye geliyor
 const EL_TAVAN_SOL := 0.3                # Rig'in sol dirseği modelde az bükülür
 const RET_YOL := 0.4                    # rad, süpürmenin yarı yolu (üst kolun burulması)
 const IKI_PAY := 0.35                   # iki elle anlatma olasılığının çarpanı
@@ -487,6 +501,19 @@ const ONAY_BAYAT := 0.3                 # sn, bu kadar geciken onay oynatılmaz
 const OBEK_BAS := -0.05                 # rad, öbek başında kalkış
 const OBEK_SON := 0.06                  # rad, öbek sonunda iniş
 const OBEK_YAT := Vector2(0.05, 0.10)   # rad, yana yatış
+## Konuşanın gövdesi öbekten öbeğe başka yana döner, vurguda o yana biraz daha; ağırlığı öbek başında öbür bacağa geçer; baş öbek
+## sonunda muhataba küçük bir onay verir. Elinde bir şey gösteren satırda bir kez ona bakar
+const GOVDE_DON := Vector2(0.06, 0.11)  # rad
+const GOVDE_VUR := 0.05                 # rad
+const GOVDE_DON_W := 3.6                # 1/sn, yay
+const GOVDE_DON_EN := 0.17              # rad, jestin dönüşüyle toplamı
+const AGIR_SN := Vector2(3.0, 6.0)      # sn, iki geçiş arası en az
+const AGIR_PAY := 0.9                   # GDeri.DOGAL_SAL'ın payı
+const AGIR_W := 3.0                     # 1/sn, yay
+const OBEK_ONAY := 0.65                 # olasılık
+const OBEK_ONAY_GUC := Vector2(0.07, 0.12)
+const ESYA_BAK := Vector2(0.12, 0.85)   # sn, öbek başından ne kadar sonra, ne kadar sürer
+const ESYA_BAK_PAY := Vector2(0.6, 0.75)      # başın payı (eğilme, dönme); kalanı göz
 const OBEK_ARA := 0.16                  # sn, sesin bu kadar sustuğu yer yeni öbektir
 const KACIS_SN := Vector2(0.6, 1.4)
 const KACIS := Vector2(0.25, 0.40)      # rad
@@ -520,6 +547,20 @@ class Bas extends RefCounted:
 	var _uzak := false
 	var _uzak_t := 0.0
 	var _dinler := not OS.has_environment("RIG_JESTTUR0")
+	var govde := 0.0                    # gövdenin öbek dönüşü (rad; Rig jestin dönüşüne ekler)
+	var agir := 0.0                     # ağırlığın durduğu yan (-1..1) ve payı (GDeri._klip_yolu)
+	var agir_w := 0.0
+	var _gv := 0.0
+	var _gh := 0.0
+	var _gyon := 1.0
+	var _ob := -1e9                     # süren öbeğin başladığı an
+	var _av := 0.0
+	var _ah := 1.0
+	var _at := 0.0
+	var _esya_t := -1e9                 # eldeki eşyaya bakışın başı
+	var _esya_bakti := false
+	var _isr_t := -1e9                  # gösterdiği yöne bakışın başı ve yönü
+	var _isr_y := 0.0
 	var _din := Vector3.ZERO            # dinleyenin baş kıpırtısı, hızı, hedefi
 	var _din_v := Vector3.ZERO
 	var _din_h := Vector3.ZERO
@@ -531,6 +572,8 @@ class Bas extends RefCounted:
 		var o = r.owner
 		_r.seed = hash([str(o.name), Vector3i((o.position * 10.0).round())]) if o != null else 1
 		_yan = 1.0 if _r.randf() < 0.5 else -1.0
+		_gyon = 1.0 if _r.randf() < 0.5 else -1.0
+		_ah = 1.0 if _r.randf() < 0.5 else -1.0
 
 	## Rig satırın sesini çözdü: bas/son/duraklar/tepeler satır saatinde (sn). ses boşsa öbekler süreye yayılır
 	## (gec: satır açılalı geçen süre; ses çözümü birkaç kare gecikebilir)
@@ -563,6 +606,7 @@ class Bas extends RefCounted:
 					_tepe.append([float(p[0]), g])
 		if soru and not _obek.is_empty():
 			_obek[-1][5] = true
+		_esya_bakti = false
 
 	func _ekle(a: float, b: float) -> void:
 		var ilk := _obek.is_empty()
@@ -612,6 +656,45 @@ class Bas extends RefCounted:
 		if f < 0.2 or absf(y) > en:
 			return Vector3.ZERO
 		return Vector3(clampf(-atan2(d.y, f), -0.35, 0.3), clampf(y, -0.9, 0.9), 0.0)
+
+	## Öbek başı: gövde başka yana döner, sırası geldiyse ağırlık öbür bacağa geçer; öbek sonuna küçük onay
+	func _yeni_obek(b: Array) -> void:
+		_ob = _t0 + float(b[0])
+		if _r.randf() < 0.75:
+			_gyon = -_gyon
+		_gh = _gyon * _r.randf_range(GOVDE_DON.x, GOVDE_DON.y)
+		if _t >= _at:
+			_ah = -_ah
+			_at = _t + _r.randf_range(AGIR_SN.x, AGIR_SN.y)
+		if not b[5] and float(b[1]) - float(b[0]) > 0.8 and _r.randf() < OBEK_ONAY:
+			_onay.append([_t0 + float(b[1]), _r.randf_range(OBEK_ONAY_GUC.x, OBEK_ONAY_GUC.y)])
+
+	## Eliyle bir yanı gösteriyor (yan: -1 anatomik sağ, 1 sol): göz ve gövde kısa süre o yana gider
+	func goster(yan: float) -> void:
+		if _t < _isr_t + ISARET_BAK_SN.y:
+			return
+		_isr_t = _t
+		_isr_y = yan * _r.randf_range(ISARET_BAK.x, ISARET_BAK.y)
+		_gyon = yan
+		_gh = yan * GOVDE_DON.y
+
+	## Elindeki eşyaya bakan başın dönüşü
+	func _esyaya() -> Vector3:
+		var o = rg.owner
+		if o == null or not is_instance_valid(rg._held) or not rg._held.is_inside_tree():
+			return Vector3.INF
+		var d: Vector3 = o.global_transform.basis.inverse() * (rg._held.global_position - rg.head.global_position)
+		var f := Vector2(d.x, d.z).length()
+		if f < 0.05:
+			return Vector3.INF
+		return Vector3(clampf(-atan2(d.y, f) * ESYA_BAK_PAY.x, 0.0, 0.5), clampf(atan2(d.x, d.z) * ESYA_BAK_PAY.y, -0.6, 0.6), 0.0)
+
+	## Kritik sönümlü yay (tam çözüm): (yer, hız)
+	static func _yay(x0: float, v0: float, h: float, w: float, dt: float) -> Vector2:
+		var x := x0 - h
+		var c := v0 + x * w
+		var e := exp(-w * dt)
+		return Vector2(h + (x + c * dt) * e, (v0 - c * (w * dt)) * e)
 
 	static func _goz(n: Node3D) -> Vector3:
 		var k = n.get("camera")
@@ -681,13 +764,25 @@ class Bas extends RefCounted:
 			var lt := _t - _t0
 			var hed := Vector3.ZERO
 			var kac := Vector2.ZERO
-			for b: Array in _obek:
+			var esya := Vector3.INF
+			for i in _obek.size():
+				var b: Array = _obek[i]
 				if lt >= float(b[0]) - 0.12 and lt < float(b[1]) + 0.1:
 					var u := clampf((lt - float(b[0])) / maxf(float(b[1]) - float(b[0]), 0.1), 0.0, 1.0)
 					hed = Vector3(lerpf(OBEK_BAS, OBEK_BAS if b[5] else OBEK_SON, u), 0.0, float(b[2]))
 					if lt < float(b[4]):
 						kac = b[3]
+					if absf(_t0 + float(b[0]) - _ob) > 0.01:
+						_yeni_obek(b)
+						if not _esya_bakti and (i > 0 or _obek.size() == 1) and is_instance_valid(rg._held) and not rg._held_read \
+								and not rg._held.has_meta("devir_q"):
+							_esya_bakti = true
+							_esya_t = _t + ESYA_BAK.x
 					break
+			if _t < _isr_t + ISARET_BAK_SN.x:
+				kac = Vector2(_isr_y, 0.0)
+			if _t >= _esya_t and _t < _esya_t + ESYA_BAK.y:
+				esya = _esyaya()
 			for p: Array in _tepe:
 				var d := _darbe(lt - float(p[0]), VURGU_IN, VURGU_DON)
 				if d > v:
@@ -698,6 +793,8 @@ class Bas extends RefCounted:
 			if rg._held_read:
 				bak = Vector3(0.2, bak.y * 0.3, 0.0)
 			var tam := bak + ek
+			if esya != Vector3.INF:
+				tam = Vector3(esya.x, esya.y, hed.z)
 			tam.y = clampf(tam.y, -1.0, 1.0)
 			# Kritik sönümlü yay (tam çözüm)
 			var x := don - tam
@@ -712,6 +809,16 @@ class Bas extends RefCounted:
 				_obek.clear()
 				_tepe.clear()
 		_konus = konus
+		# Gövdenin öbek dönüşü ve ağırlık (yaylar; susunca yerine döner)
+		var gy := _yay(govde, _gv, _gh * ag + (_gyon * GOVDE_VUR * v * ag if konus else 0.0), GOVDE_DON_W, dt)
+		govde = gy.x
+		_gv = gy.y
+		var ay := _yay(agir, _av, _ah * AGIR_PAY, AGIR_W, dt)
+		agir = ay.x
+		_av = ay.y
+		agir_w = move_toward(agir_w, ag if konus else 0.0, dt / (1.0 if konus else 1.8))
+		if not konus:
+			_gh = 0.0
 		_din_t -= dt
 		if konus or rg.stare_t <= 0.0 or not _dinler:
 			_din_h = Vector3.ZERO
@@ -733,4 +840,4 @@ class Bas extends RefCounted:
 				onx += _darbe(u, ONAY_IN, ONAY_DON) * float(_onay[i][1])
 		rg.vurgu = v * minf(ag * 4.0, 1.0)
 		rg.bas_ek = Vector3((bas_x + onx) * ag, 0.0, 0.0) + _din * ag
-		suruyor = konus or not _onay.is_empty() or not rg._onaylar.is_empty() or _din.length() > 0.002
+		suruyor = konus or agir_w > 0.0 or absf(govde) > 0.002 or not _onay.is_empty() or not rg._onaylar.is_empty() or _din.length() > 0.002

@@ -44,6 +44,8 @@ var bak_yer := Vector3.INF      # stare_t sürerken oyuncu yerine bakılan düny
 var vurgu := 0.0
 ## Bekleyen baş onayları: [kalan gecikme (sn), güç (rad)]; başı _konus_bas katmanı oynatır
 var _onaylar: Array = []
+var _jyer := randf()            # süren jestin yeri: 0 içte ve yüksek, 1 alçak ve dışa açık (KonusGovde.YER_*); başladığı an
+var _jyer_b := -1e9
 var _jgez := Vector3.ZERO      # tutulan elin o anki kayması (KonusGovde.GEZ)
 var _jgez_t := 0.0
 ## KONUŞMA BAŞI (ortak parça konus_govde.gd, Bas): bas_ek = vurgu ve onay inişi (rad, başın kendi uzayında; GDeri iki katmanda da ekler)
@@ -1109,7 +1111,7 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 		if int(o[2]) < 3 or minf(float(o[1]) + 0.15, sure - 0.35) - maxf(float(o[0]), _jilk + JP_HAZIR) < 0.6:
 			continue
 		var a := float(o[2]) + (3.0 if o[3] in ["?", "!"] else 0.0) + (0.0 if k != 0 or _jgenel else (-2.0 if _fxa0 else FXA_ILK_PUAN)) \
-				+ (2.0 if o[5] and JP_POZ else 0.0)
+				+ (2.0 if o[5] and JP_POZ else 0.0) + (KonusGovde.TUR_PUAN if KonusGovde.JEST_TUR and o.size() > 6 and String(o[6]) != "" else 0.0)
 		aday.append([a * randf_range(0.6, 1.4), k])
 	aday.sort_custom(func(x, y): return x[0] > y[0])
 	var secili := {}
@@ -1218,11 +1220,54 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 				gi = -1
 		if gi < 0:
 			_jart = 0
+	if KonusGovde.JEST_TUR and not _jgenel and not (r_dolu and l_dolu):
+		_jplan_bosluk(obekler, sure, r_dolu, l_dolu)
 	# Kısa arada (< 0,45 sn) el inip hemen yeniden kalkmasın (seğirme): önceki jest sonrakinin hazırlığına dek tutulur
 	for i in range(_jplan.size() - 1):
 		var ara := float(_jplan[i + 1][0]) - JP_HAZIR - float(_jplan[i][1])
 		if ara > 0.0 and ara < 0.45:
 			_jplan[i][1] = float(_jplan[i + 1][0]) - JP_HAZIR
+
+
+## Söz sürerken eller KonusGovde.DIN_EN'den uzun dinlenmez (Firuz 33o: 3 sn el kemerde konuşuyordu): araya, o sırada söylenen öbeğin
+## vurgularıyla tek elli kısa jest konur. Sessiz araya ve satırın son 0,35 sn'sine konmaz
+func _jplan_bosluk(obekler: Array, sure: float, r_dolu: bool, l_dolu: bool) -> void:
+	for tur in 6:
+		var t := 0.0
+		var yer := -1
+		var yeni: Array = []
+		for i in _jplan.size() + 1:
+			var arada := i < _jplan.size()
+			var son: float = float(_jplan[i][0]) if arada else sure - 0.35
+			if son - t > KonusGovde.DIN_EN:
+				for o: Array in obekler:
+					var a0 := maxf(maxf(float(o[0]), t + (randf_range(0.7, 1.2) if i > 0 else 0.0)), _jilk + JP_HAZIR)
+					var a1 := minf(minf(float(o[1]) + 0.15, son - (JP_HAZIR if arada else 0.0)), a0 + randf_range(KonusGovde.BOSLUK_SN.x, KonusGovde.BOSLUK_SN.y))
+					if a1 - a0 >= 0.6:
+						yer = i
+						yeni = [a0, a1, o]
+						break
+			if yer >= 0 or not arada:
+				break
+			t = maxf(t, float(_jplan[i][1]))
+		if yer < 0:
+			return
+		var el := _el_baskin if randf() < 0.6 else ("l" if _el_baskin == "r" else "r")
+		if yer >= 2 and JEST_EL[int(_jplan[yer - 1][2])] == JEST_EL[int(_jplan[yer - 2][2])] and JEST_EL[int(_jplan[yer - 1][2])] != "iki" \
+				and randf() < KonusGovde.EL_DEGIS:
+			el = "r" if JEST_EL[int(_jplan[yer - 1][2])] == "l" else "l"
+		el = "l" if r_dolu else ("r" if l_dolu else el)
+		var gi := (7 if randf() < 0.5 else 10) if el == "l" else (5 if randf() < 0.5 else 8)
+		if (yer > 0 and int(_jplan[yer - 1][2]) == gi) or (yer < _jplan.size() and int(_jplan[yer][2]) == gi):
+			gi = {8: 5, 5: 8, 10: 7, 7: 10}[gi]
+		if yeni[2].size() > 6 and String(yeni[2][6]) != "":
+			gi = KonusGovde.TUR_POZ[yeni[2][6]][el]
+		_jplan.insert(yer, [yeni[0], yeni[1], gi, randf_range(0.5, 1.0), _el_bicimi(gi, String(yeni[2][3]))])
+		var ilk := true
+		for tv: float in yeni[2][4]:
+			if tv > float(yeni[0]) - 0.1 and tv < float(yeni[1]):
+				_jvur.append([tv - 0.05, el, JP_VURUS * (KonusGovde.VURUS_ILK if ilk else KonusGovde.VURUS_SONRA)])
+				ilk = false
 
 
 ## Metinsiz konuşmada dinlenme öbeği en çok bu kadar (sn; jest öbeği 0,9-2,2). Dinlenme de 2,2 sn'ye çıkınca art arda
@@ -1466,9 +1511,24 @@ func _vurgu_ileri(t: float) -> Vector2:
 	return o
 
 
+var kadraj_disi := false       # GDeri yazar: oyuncunun kamerasında görünmüyor (jest üç karede bir ilerler)
+var _kdr_t := 0.0
+var _kdr_n := 0
+
+
 ## Konuşurken kollar (model): plana göre hedef poz, yay, vuruş, tutuşta canlılık, dinlenen elde nefes.
 ## yalniz_sol: Rig 'r' eli eşya gösteriyor (_tutarken_jest), o kola dokunulmaz.
 func _konus_jest(delta: float, yalniz_sol := false) -> void:
+	if kadraj_disi and _jy.size() == 12:
+		_kdr_t += delta
+		_kdr_n += 1
+		if _kdr_n < 3:
+			_jy_son = _t
+			_jw_tut = _t
+			return
+	delta = maxf(delta, _kdr_t) if _kdr_n > 0 else delta
+	_kdr_t = 0.0
+	_kdr_n = 0
 	if _jy.size() != 12:
 		_jy.resize(12)
 		_jv.resize(12)
@@ -1601,6 +1661,24 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		if _t >= _jgez_t or _t < _jgez_t - 2.0:
 			_jgez_t = _t + randf_range(KonusGovde.GEZ_SN.x, KonusGovde.GEZ_SN.y)
 			_jgez = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 0.7), randf_range(-1.0, 1.0)) * KonusGovde.GEZ
+		if j0 > -1e8 and absf(_jbas + j0 - _jyer_b) > 0.05:
+			_jyer_b = _jbas + j0
+			_jyer = randf_range(0.65, 1.0) if _jyer < 0.5 else randf_range(0.0, 0.3)
+			if gi in [13, 14] and _kb != null:
+				_kb.goster(1.0 if gi == 13 else -1.0)
+		if gi in [5, 7, 8, 10]:
+			# Öbür elinde eşya gösterenin boş eli hep alçakta ve açıkta: yüksekte kâğıdın arkasında kalıyor, dirseği yana açılıyordu
+			var yr := KonusGovde.YER_YUKSEK.lerp(KonusGovde.YER_ALCAK, maxf(_jyer, 0.65) if yalniz_sol else _jyer)
+			if el != "l":
+				hd[0] += yr.x
+				hd[1] += yr.y
+				hd[4] += yr.z
+				hd[6] += yr.w
+			if el != "r":
+				hd[2] += yr.x
+				hd[3] -= yr.y
+				hd[5] += yr.z
+				hd[7] += yr.w
 		var sup := 0.0
 		if gi in [15, 16] and j0 > -1e8:
 			sup = KonusGovde.RET_YOL * lerpf(-1.0, 1.0, smoothstep(j0 - 0.1, j0 + 0.5, lt))
@@ -2599,6 +2677,8 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			_tut_yurudu = _tut_topla(k, false)
 		_tut_w = 0.0
 		_tutarken_jest(delta)
+		if KonusGovde.KONUS_BAS and _kb != null and head != null:
+			_konus_bas_yaz(delta)      # baş da konuşur (eşyaya bir bakış, sonra muhataba); bu dalda hiç yazılmıyordu
 		return
 	# W19Y (plan adım 14): gösterilen eşyayı tutarken (hold_item: lock 1, okuma değil) YÜRÜYEN yürüyüş dalından geçer
 	# (bacak adımı, boş arm_l'nin salınımı); arm_r/elbow_r (bebeğin r'si = modelin anatomik SOL kolu) ve baş eşyada kalır.
