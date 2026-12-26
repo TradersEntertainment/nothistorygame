@@ -10,7 +10,7 @@ extends Node
 ## IsDurumu işini (scripts/level/is_durumu.gd) dünyada oyuncusuz bitirir, hedef hemen değişiyor mu bakar (IS ekibi)
 ## Kip bulguları: BOS_SONUCSUZ (45 sn boş durdu, dünyada bir şey olmadı), ISSIZ_ILERLEDI (hedef oyuncusuz değişti; haklı olabilir),
 ## ERKEN_KALDI (dünya bitti, hedef sürüyor), ERKEN_YOK (iş IsDurumu'na bağlı ama "erken" vermemiş)
-## Bulgular: KARARMA, ISINLANDI, KISI_BELIRDI, KISI_KAYBOLDU, KISI_SICRADI, KISI_HAVADA, HAVADA, HEDEF60, HEDEF_GIZLI, E_ISLEMEDI, CIFT_TUS,
+## Bulgular: KARARMA, ISINLANDI, KISI_BELIRDI, KISI_KAYBOLDU, KISI_SICRADI, KISI_HAVADA, YUZ_KAMERADA, HAVADA, HEDEF60, HEDEF_GIZLI, E_ISLEMEDI, CIFT_TUS,
 ## KARANLIKTA_HASAR, KARANLIKTA_SES, DONUK, TAKILDI, DUSTU, COK_KARE (oyun durdu)
 
 const YARAMAZ := ["bekle", "ters", "dolas", "dusman", "yarim"]
@@ -964,6 +964,8 @@ func _gorunur(k: Node3D, nokta: Vector3) -> bool:
 	return (c.position as Vector3).distance_to(nokta) < 0.7 or (is_instance_valid(k) and c.collider is Node and k.is_ancestor_of(c.collider))
 
 
+const YUZ_YAKIN := 0.45      # birinin başı kameraya bu kadar yakınsa ekranı yüz kaplar (37o'da ekran bir azabın başının içindeydi)
+
 func _kisi_denet(a: float) -> void:
 	var simdi := {}
 	var arasi := maxf(t - kisi_son, 0.05)      # ağır karede iki bakış arası uzar: koşan kişi sıçramış sayılmasın
@@ -978,6 +980,8 @@ func _kisi_denet(a: float) -> void:
 		var p := k.global_position
 		var e: Array = kisiler.get(id, [])
 		var bilgi := "%s spk=%s %s" % [k.name if e.is_empty() else e[2], k.get_meta("spk", ""), Hud.audit_src(k).left(90)] if e.is_empty() or g != e[0] or p.distance_to(e[1]) > 1.2 else str(e[3])
+		if acik and g and k.global_basis.y.y > 0.8 and (k.global_transform * Vector3(0, 1.6, 0)).distance_to(pl.camera.global_position) < YUZ_YAKIN:
+			yaz("YUZ_KAMERADA", "%s, oyuncu %s, donuk=%s" % [bilgi, "yürüyor" if pl.horizontal_speed() > 0.5 else "duruyor", pl.frozen], "yuz" + str(id))
 		if acik and kara_t < t - 1.5 and not e.is_empty():
 			if g and not e[0] and _gorunur(k, p + Vector3(0, 1.2, 0)):
 				yaz("KISI_BELIRDI", "%.0f m önde: %s" % [p.distance_to(pl.global_position), bilgi], bilgi)
