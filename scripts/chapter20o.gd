@@ -223,6 +223,7 @@ func _run() -> void:
 		hud.set_objective("")
 		await _fire()
 		if shot < SHOTS - 1:
+			_gun_ilerle(shot)
 			await _cool_step()
 	await _evening()
 	# Gece yarısı hücumu (7 Mayıs gecesi azaplar gediğe yüklendi): Bölüm 20'nin Osmanlı aynası
@@ -435,6 +436,16 @@ func _gun_history() -> Array:
 	return soz
 
 
+## Büyük top saatlerce soğur (günde yedi atış): her atıştan sonra güneş ilerler. Sabah şehrin üstünde, öğle güneyde, ikindi ordunun
+## ardında; surun yüzü ve gölgeler atıştan atışa değişir
+func _gun_ilerle(atis: int) -> void:
+	if not is_instance_valid(walls.moon):
+		return
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(walls.moon, "rotation_degrees", [Vector3(-62, 88, 0), Vector3(-32, 32, 0)][mini(atis, 1)], 9.0).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(walls.moon, "light_color", [Color("fff4e0"), Color("ffdcae")][mini(atis, 1)], 9.0)
+
+
 ## Namluyu zeytinyağıyla soğut: E basılı tutulur (Urban'ın topu sıcakken yeniden atılamazdı).
 func _cool_step() -> void:
 	phase = "cool"
@@ -559,7 +570,7 @@ func _dusk() -> void:
 	if walls.moon:
 		walls.moon.light_color = Color("ff9a5a")
 		walls.moon.light_energy = 0.75
-		walls.moon.rotation_degrees = Vector3(-10, 120, 0)
+		walls.moon.rotation_degrees = Vector3(-9, 15, 0)      # güneş batıda, ordunun ardında batar (güneydoğudan vuruyordu)
 
 
 func _evening() -> void:
@@ -707,8 +718,8 @@ func _assault() -> void:
 	if dost_yer != Vector3.INF:
 		w1["ally_from"] = dost_yer
 		w2["ally_from"] = dost_yer
-	if not sur.eski_mi and SurSet.asama_of((walls as SurSetSahne).onarim) >= 3:
-		_savunan_yolu(w1, w2)
+	if not sur.eski_mi:
+		_savunan_yolu(w1, w2, SurSet.asama_of((walls as SurSetSahne).onarim) < 3)
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [w1, w2], "kilij")
 	await gn.settle_test()
 	gunner_shots = gn.shots
@@ -814,10 +825,11 @@ func _gedige_kos(at: Vector3) -> void:
 ## ötesinde, gediğin içinde aranır; kapalı barikattan geçen yol bulunamayınca (walkable) giriş yok sayılır ve savunan
 ## oyuncunun 3 m önünde, moloz sırtında doğar. Şimdi peribolostan koşarak gelir: siperin ardından, barikatın ucundan
 ## dolanıp gedik ağzından sırta çıkar, yamaçtan oyuncuya iner; bölük kademeli katılır, 2. dalgada önce iki kişi gelir
-## ve düşenin yerine sıradaki aynı yoldan koşar. Açık gedikte (20O.1) auto_entry zaten içeriden getiriyor: değişmez.
+## ve düşenin yerine sıradaki aynı yoldan koşar. Açık gedikte (20O.1) auto_entry gediğin ortasında, oyuncunun
+## 14 m önünde yoktan çıkarıyordu: iki dalga da ayaktaki surun ardından (gedik ağzının iki yanı) koşarak girer.
 const SAVUNAN_ARA_1 := 1.0
 const SAVUNAN_ARA_2 := 3.0
-func _savunan_yolu(w1: Dictionary, w2: Dictionary) -> void:
+func _savunan_yolu(w1: Dictionary, w2: Dictionary, acik := false) -> void:
 	var hw := sur.gedik_en() * 0.5
 	var z0 := sur.dis_sur_z0()
 	var from: Array = []
@@ -837,6 +849,10 @@ func _savunan_yolu(w1: Dictionary, w2: Dictionary) -> void:
 		via1.append((via[k] as Array).slice(1))
 	w1["from"] = from1
 	w1["via"] = via1
+	if acik:
+		w2["from"] = from1
+		w2["via"] = via1
+		return
 	w1["stagger"] = SAVUNAN_ARA_1
 	w2["stagger"] = SAVUNAN_ARA_2
 	w2["group"] = 2

@@ -49,6 +49,8 @@ func kos(ch: Node, pl: Player, isabet := 3) -> void:
 			im.convert(Image.FORMAT_RGB8)
 			im.resize(800, 450, Image.INTERPOLATE_LANCZOS)
 			kl.append(im)
+			if kos_t > 0.0:
+				_kim(ch, pl)
 			print("S20O kare=%d t=%.1f faz=%s yer=%s can=%.0f donuk=%s" % [kl.size(), t, ch.phase, pl.global_position, pl.health if "health" in pl else -1.0, pl.frozen])
 	var s := 4
 	var yap := Image.create(800 * s, 450 * ceili(float(kl.size()) / s), false, Image.FORMAT_RGB8)
@@ -58,3 +60,17 @@ func kos(ch: Node, pl: Player, isabet := 3) -> void:
 	kirp.rapor()
 	print("KAPAK izle_20o_kos n=%d" % kl.size())
 	get_tree().quit()
+
+
+## Gediğin çevresindeki kişiler: katının içinde mi, yatan mı, kimin çocuğu
+var _yazildi := {}
+func _kim(ch: Node, pl: Player) -> void:
+	for p in ch.find_children("*", "Node3D", true, false):
+		if not (p is Person or p is Soldier) or not p.is_visible_in_tree() or p.global_position.distance_to(pl.global_position) > 14.0:
+			continue
+		var g: Vector3 = p.global_position
+		var d := Unclip.solid_depth(p, g, 0.2)
+		var olu: bool = p.has_meta("corpse")
+		if (d > 0.08 or olu) and not _yazildi.has(p):
+			_yazildi[p] = true
+			print("S20O KATI %s %s yer=%s derin=%.2f olu=%s ust=%s donus=%s" % [p.name, p.get_class(), g, d, olu, p.get_parent().get_path(), p.global_rotation_degrees])

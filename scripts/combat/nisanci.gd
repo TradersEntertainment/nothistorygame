@@ -782,6 +782,7 @@ class Ucan extends Node3D:
 	var _yol := 0.0
 	var _bitti := false
 	var _islik := false
+	var _dt := 0.0
 
 	func baslat(a: Vector3) -> void:
 		global_position = a
@@ -792,15 +793,23 @@ class Ucan extends Node3D:
 			return
 		model.global_position = global_position
 		if tas:
-			model.rotate_x(get_process_delta_time() * 6.0)
+			model.rotate_x(_dt * 6.0)
 		elif v.length() > 0.1:
 			var s := model.scale
 			var d := v.normalized()
 			model.global_basis = Basis.looking_at(-d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT) * Basis.from_scale(s)
 
+	## Kısa adımlarla uçar: düşük kare hızında ilk adım 8 m'ydi, ok atanın kendi mazgalına değmiş sayılıyor, duran oyuncuyu bile
+	## hep ıskalıyordu (4 karede 6 okun 6'sı)
 	func _process(delta: float) -> void:
-		if _bitti:
-			return
+		var n := clampi(ceili(delta * 60.0 - 0.2), 1, 20)
+		for _i in n:
+			if _bitti:
+				return
+			_ilerle(delta / n)
+
+	func _ilerle(delta: float) -> void:
+		_dt = delta
 		_t += delta
 		var a := global_position
 		v.y -= 9.8 * delta
