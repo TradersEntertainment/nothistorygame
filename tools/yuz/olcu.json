@@ -85,6 +85,7 @@
    ]
   ],
   "kaynak": "yuzsuz",
+  "kis": 0.5,
   "kose_ek": 427,
   "kose_ic": -0.22,
   "kose_on": 0.4,
@@ -4688,6 +4689,7 @@
   ],
   "kaynak": "yuzsuz",
   "kose_ek": 166,
+  "kose_ic": -0.18,
   "koyu": 51.7,
   "neden": "",
   "oto": true,
@@ -11110,7 +11112,7 @@
    ]
   ],
   "kaynak": "yuzsuz",
-  "kis": 0.35,
+  "kis": 0.5,
   "kose_ek": 165,
   "koyu": 57.7,
   "neden": "",
@@ -11549,6 +11551,7 @@
   ],
   "kaynak": "yuzsuz",
   "kose_ek": 197,
+  "kose_ic": -0.18,
   "koyu": 57.7,
   "neden": "",
   "oto": true,
@@ -12642,7 +12645,7 @@
    ]
   ],
   "kaynak": "yuzsuz",
-  "kis": 0.5,
+  "kis": 0.8,
   "kose_ek": 165,
   "koyu": 58.1,
   "neden": "",
@@ -13492,7 +13495,7 @@
    ]
   ],
   "kaynak": "yuzsuz",
-  "kis": 0.35,
+  "kis": 0.45,
   "kose_ek": 161,
   "koyu": 57.6,
   "neden": "",
@@ -16446,7 +16449,7 @@
   "agiz_yar": 0.01205,
   "agiz_yontem": "yerel",
   "burun_agiz": 0.01472,
-  "cene_a": 0.601,
+  "cene_a": 0.8,
   "dar": true,
   "dis": false,
   "dis_bandi": true,
@@ -18302,7 +18305,6 @@
    ]
   ],
   "kaynak": "yuzsuz",
-  "kis": 0.35,
   "kose_ek": 166,
   "koyu": 57.7,
   "neden": "",
@@ -18511,7 +18513,7 @@
    ]
   ],
   "kaynak": "yuzsuz",
-  "kis": 0.6,
+  "kis": 0.9,
   "kose_ek": 167,
   "koyu": 58.1,
   "neden": "",
@@ -18754,7 +18756,7 @@
    ]
   ],
   "kaynak": "yuzsuz",
-  "kis": 0.6,
+  "kis": 0.8,
   "kose_ek": 151,
   "koyu": 57.8,
   "neden": "",
