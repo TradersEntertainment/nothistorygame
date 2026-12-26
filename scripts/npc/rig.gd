@@ -40,6 +40,18 @@ var lock := 0
 ## Sokak gözü (scripts/street_eye.gd): bu kadar saniye oyuncuya bakar (uzaktan da; baş omuz üstünden döner, gövde dönmez)
 var stare_t := 0.0
 var bak_yer := Vector3.INF      # stare_t sürerken oyuncu yerine bakılan dünya noktası (scripts/npc/sohbet.gd her 0,12 sn'de yazar)
+## Konuşanın o andaki söz vurgusu (0-1; tepe vurgulu hecede). Yüz katmanı okur (kaş). Konuşmayanda 0
+var vurgu := 0.0
+## Bekleyen baş onayları: [kalan gecikme (sn), güç (rad)]; başı _konus_bas katmanı oynatır
+var _onaylar: Array = []
+
+
+## Kilitsiz küçük baş sallama (dinleyenin "evet"i): guc rad (0,08-0,15), gecikme sn. Kolu, işi ve kilidi etkilemez
+func onay(guc := 0.11, gecikme := 0.0) -> void:
+	if _onaylar.size() < 3:
+		_onaylar.append([maxf(gecikme, 0.0), clampf(guc, 0.0, 0.2)])
+
+
 var speed := 0.0
 ## Sürekli iş hareketi: "" (yok), "sit" (tabureye), "sit_ground" (yere bağdaş), "stir" (kazan karıştırır),
 ## "hammer" (çekiç), "chop" (doğrar), "write" (yere oturmuş yazar), "paint" (fırça), "carry" (önünde yük; yürürken de),
