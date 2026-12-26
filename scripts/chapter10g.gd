@@ -895,26 +895,8 @@ func _kurek_bekle(k: Person) -> void:
 		return
 	hud.set_objective(tr("UI_OBJ10G_KUREK"), k, 1.9)
 	Audio.sfx_at("wood_creak", k, -6.0, 1.2)
-	var yakin := false
-	var don := 1.4
-	while is_inside_tree():
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		var h := k.global_position + Vector3(0, 1.35, 0)
-		var goz := player.camera.global_position
-		var on := -player.camera.global_basis.z
-		var aci := rad_to_deg(on.angle_to((h - goz).normalized()))
-		if don > 0.0:
-			don = don - get_process_delta_time() if aci > 14.0 else 0.0
-			player.face(goz + on.lerp((h - goz).normalized(), 1.0 - exp(-5.0 * get_process_delta_time())).normalized() * 10.0)
-		var y := player.global_position.distance_to(k.global_position) < 2.4 and aci < 50.0
-		if y or yakin:
-			hud.set_prompt(tr("UI_PROMPT10G_KUREK") if y else "")
-		yakin = y
-		if y and Input.is_action_just_pressed("interact"):
-			break
-	hud.set_prompt("")
+	await preload("res://scripts/npc/uzak_hedef.gd").e_bekle(hud, player, func() -> Vector3: return k.global_position, 2.4,
+		tr("UI_PROMPT10G_KUREK"), {"gor": 50.0, "don": 1.4})
 	hud.set_objective("")
 	player.frozen = true
 

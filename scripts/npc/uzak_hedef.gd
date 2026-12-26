@@ -27,14 +27,35 @@ static func _sil(hud: Node, yazi: String) -> void:
 
 
 ## Oyuncu yer'e r metre yaklaşıp E'ye basana dek bekler, istemi gösterir (test: hemen döner)
-static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String) -> void:
+##   await Uzak.e_bekle(hud, player, func(): return kisi.global_position, 2.4, tr("…"), {"gor": 50.0, "don": 1.4})
+## ayar: gor (derece; verilirse istem yalnız yer görüşteyken yazılır), don (sn; yer görüşte değilse baş baştan bir kez ona döner:
+## biri arkadan gelip bir şey uzatınca istem boşlukta çıkıyordu), boy (bakılan noktanın yer'den yüksekliği)
+static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String, ayar := {}) -> void:
+	var gor := float(ayar.get("gor", 360.0))
+	var don := float(ayar.get("don", 0.0))
+	var boy := Vector3(0, float(ayar.get("boy", 1.35)), 0)
+	var yazili := false      # yalnız kendi istemini siler: uzaktayken başka işin istemine dokunmaz
 	while is_instance_valid(player) and player.is_inside_tree() and not GameState.autotest:
 		await player.get_tree().process_frame
 		if player.get_tree().paused:
 			continue
-		var ara: Vector3 = (yer.call() as Vector3) - player.global_position
+		var p: Vector3 = yer.call()
+		var ara := p - player.global_position
 		var yakin := Vector2(ara.x, ara.z).length() < r and absf(ara.y) < 2.4
-		hud.call("set_prompt", istem if yakin else "")
+		if gor < 360.0 or don > 0.0:
+			var kam: Camera3D = player.get("camera")
+			var h := (p + boy - kam.global_position).normalized()
+			var on := -kam.global_basis.z
+			var aci := rad_to_deg(on.angle_to(h))
+			yakin = yakin and aci < gor
+			if don > 0.0:
+				var dt := player.get_process_delta_time()
+				don = don - dt if aci > 14.0 else 0.0
+				player.call("face", kam.global_position + on.lerp(h, 1.0 - exp(-5.0 * dt)).normalized() * 10.0)
+		if yakin or yazili:
+			hud.call("set_prompt", istem if yakin else "")
+		yazili = yakin
 		if yakin and Input.is_action_just_pressed("interact"):
 			break
-	hud.call("set_prompt", "")
+	if is_instance_valid(hud):
+		hud.call("set_prompt", "")

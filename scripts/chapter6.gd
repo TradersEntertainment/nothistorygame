@@ -539,18 +539,7 @@ func _e_bekle(nokta: Callable, r: float, istem: String) -> void:
 			if _hdist(nokta.call()) > r + 0.6:
 				printerr("AUTOTEST: işin yerine varılamadı: " + istem)
 		return
-	var yakin := false
-	while is_inside_tree():
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		var y := _hdist(nokta.call()) < r
-		if y or yakin:
-			hud.set_prompt(tr(istem) if y else "")
-		yakin = y
-		if y and Input.is_action_just_pressed("interact"):
-			hud.set_prompt("")
-			return
+	await preload("res://scripts/npc/uzak_hedef.gd").e_bekle(hud, player, nokta, r, tr(istem))
 
 
 # ---------------------------------------------------------------- mutfak yolu: tepsi
