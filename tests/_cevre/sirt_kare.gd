@@ -1,7 +1,7 @@
 extends Node
 ## Sırt galerisi: kişiyi yandan ve arkadan, oyunun hazırladığı son biçimiyle çeker (sırt düz mü, kavisli mi). kapak.sh içinden:
 ## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/sirt_kare.gd').new()|n.ch = ch|ch.get_tree().root.add_child(n)"
-## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] → kare/kapak/<et>.jpg
+## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] [--bak=0.9: bakılan yükseklik, --uzak=1.2: uzaklık (bilek, etek)] → kare/kapak/<et>.jpg
 var ch: Node
 var _a := {}
 
@@ -71,7 +71,7 @@ func _ready() -> void:
 		on = on.normalized()
 		for j in acl.size():
 			var y := on.rotated(Vector3.UP, deg_to_rad(float(acl[j])))
-			var h := k.global_position + Vector3.UP * (1.12 if i < kim.size() else 0.8)
+			var h := k.global_position + Vector3.UP * (float(_a.get("bak", "1.12")) if i < kim.size() else 0.8)
 			c.global_position = h + y * float(_a.get("uzak", "1.9")) + Vector3.UP * 0.12
 			c.look_at(h)
 			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):

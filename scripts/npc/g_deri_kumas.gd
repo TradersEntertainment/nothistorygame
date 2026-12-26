@@ -60,6 +60,7 @@ static func _anahtar(p: Vector3) -> int:
 
 
 static var IZ := false      # deneme: ilk yerinden bulunan köşe sayısını yazar
+static var DOK := ""        # deneme (IZ ile): köşelerin arandığı andaki yerleri bu klasöre yazılır (arac/kadro/kumas_esle.py yenile bununla anahtarları tazeler)
 
 ## Yüzey dizilerini yerinde düzeltir. bag: bağ sırası → kemik adı. Döner: uygulandı mı
 ## ilk: köşelerin GLB'deki yeri. El küçültme, omuz ve genişlik düzeltmesi köşeyi önceden oynatıyor; veri özgün yerden tanıdığı için
@@ -103,6 +104,16 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int, ilk
 			bulunan[i] = true
 	if IZ:
 		print("KUMAS43IZ %s dugum=%d/%d ilk_yerinden=%d kose" % [ad, bulunan.size(), n, kac])
+		if DOK != "":
+			var f := FileAccess.open(DOK.path_join(ad + ".bin"), FileAccess.WRITE)
+			f.store_32(v.size())
+			f.store_32(ilk.size())
+			f.store_32(ix.size())
+			f.store_buffer(ilk.to_byte_array())
+			f.store_buffer(v.to_byte_array())
+			f.store_buffer((arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).to_byte_array())
+			f.store_buffer(ix.to_byte_array())
+			f.close()
 	if bulunan.size() < n * 0.9:
 		push_warning("KUMAS43 %s: model değişmiş (%d/%d köşe tuttu), giysi düzeltmesi uygulanmadı" % [ad, bulunan.size(), n])
 		return false
