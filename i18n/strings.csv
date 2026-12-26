@@ -10109,3 +10109,66 @@ UI_YOL_DISMOUNT,E: attan in,E: dismount
 UI_YOL_BOATMAN,E: kayıkçıyla geç,E: cross with the boatman
 UI_YOL_DOOR,Büro kapısına git,Go to the Bureau door
 UI_SET_YOL,Görevler arasında dünyada kal,Stay in the world between missions
+UI_TARA_AD,Paradoks Tarayıcısı,Paradox Scanner
+UI_TARA_NE,"Tolga'nın bıraktığı izleri bulur: ize yaklaştıkça ekranı yeşilden kırmızıya döner, sık öter.","Finds the traces Tolga left: the closer you get, the redder the screen and the faster the beep."
+UI_TARA_TUS,[%s] Dalga yay: yakındaki izler parlar,[%s] Send a pulse: nearby traces light up
+UI_TARA_DENE,Tarayıcıyı dene: [%s] ile dalga yay,Try the scanner: send a pulse with [%s]
+UI_TARA_POW,%s · Tarayıcı dalgası,%s · Scanner pulse
+UI_TARA_YOK,İZ YOK,NO TRACE
+UI_TARA_UZAK,İZ UZAK,TRACE FAR
+UI_TARA_YAKIN,İZ YAKIN,TRACE NEAR
+UI_TARA_DIP,İZ BURADA,TRACE HERE
+UI_TARA_KAYIT,KAYDEDİLDİ,LOGGED
+UI_TARA_SICAK,SICAK İZ,HOT TRACE
+UI_TARA_ILIK,ILIK İZ,WARM TRACE
+UI_TARA_SOGUK,SOĞUK İZ,COLD TRACE
+UI_TARA_BULUNDU,Tarayıcı: %s,Scanner: %s
+UI_IZ_PAGE,Yırtık sayfa,Torn page
+UI_IZ_SOOT,Kurum lekesi,Soot mark
+UI_IZ_THREAD,Kopuk iplik,Loose thread
+UI_IZ_INK,Mürekkep lekesi,Ink stain
+UI_IZ_WAX,Mühür mumu,Sealing wax
+UI_IZ_STAIN,Kolonya lekesi,Cologne stain
+UI_IZ_TEA,Çay lekesi,Tea stain
+UI_IZ_DISH,Yıkanmış kâseler,Washed bowls
+UI_IZ_BUTTON,Kaftan düğmesi,Kaftan button
+UI_IZ_TASSEL,Püskül ipliği,Tassel thread
+UI_IZ_STICKER,Küp çıkartması,Cube sticker
+UI_IZ_PHONE,Telefon izi,Phone mark
+UI_IZ_CARD,Kartvizit,Business card
+UI_IZ_FLAG,Beyaz bez,White cloth
+UI_IZ_FEATHER,Tavuk tüyü,Chicken feather
+UI_OBJ39O_LOOTER,"Bir gemici listedeki kapıya koşuyor (!): yolunu kes, tezkireyi göster (E)","A sailor is running for a listed door (!): cut him off, show the warrant (E)"
+FLOW_39O_1B,"Kapılar emanette, kilise kapısı dayandı",The doors in trust; the church door held
+FLOW_39O_2B,Emanet eksik kaldı,The trust fell short
+SIEGE_NOTE_39O_1B,"Petrion. Beş kapıya sancak diktik, birine geç kaldım; kilisenin kapısı dayandı; yanan evden bir adamı iple indirdik. Şehrin geri kalanını kimse tutamadı. Bu sayfa yalnız bir sokağı kapsar. — T.",Petrion. We put banners on five doors and I was too late for one; the church door held; we lowered a man on a rope from a burning house. No one could hold the rest of the city. This page covers one street only. — T.
+SIEGE_NOTE_39O_2B,"Petrion. Bazı kapılara geç kaldım; başkasının sancağı dikilmişti. Kilisenin kapısı dayandı, içeridekilere dokunulmadı. Kapsam: bir sokak, eksik. — T.","Petrion. I was too late for some doors; another man's banner was already up. The church door held and nobody inside was touched. Coverage: one street, incomplete. — T."
+SIEGE_NOTE_39O_2K,"Petrion. Kilisenin kapısı baltalara dayanmadı; ama çavuş eşikte durdu, içeridekilere dokunulmadı. Kapsam: bir sokak, eksik. — T.","Petrion. The church door gave way to the axes; but the çavuş stood on the threshold and nobody inside was touched. Coverage: one street, incomplete. — T."
+SIEGE_NOTE_39O_2C,"Petrion. Kilisenin kapısı dayandı; yanan evde ise çatı bizden önce indi. Yaşlı adamı yeniçeriler çıkardı, sağ. Kapsam: bir sokak, eksik. — T.","Petrion. The church door held; in the burning house the roof came down before we did. The Janissaries got the old man out, alive. Coverage: one street, incomplete. — T."
+UI_OBJ26_ARROWS_LAST,Son demet: gedikteki okçulara ya da merdiven dibindeki sur okçusuna,"Last bundle: to the archers at the breach, or to the wall archer at the foot of the ladder"
+UI_PROMPT26_GIVE_WALL,[E] Sur okçusuna ver,[E] Give it to the wall archer
+UI_OBJ26_CLIMB,Merdivenden sura çık,Climb the ladder to the wall
+UI_OBJ26_DOWN,Merdivenden gediğe in,Climb down to the breach
+UI_PROMPT26_TAKE_EARTH,[E] Toprak sepetini al (ağır · gülleyi yutar),[E] Take the basket of earth (heavy · swallows cannonballs)
+UI_PROMPT26_TAKE_BARREL,[E] Fıçıyı al (gülle dağıtabilir),[E] Take the barrel (a cannonball can scatter it)
+UI_PROMPT26_TAKE_PLANK,[E] Kalası al (hafif · gülle dağıtır),[E] Take the plank (light · a cannonball will scatter it)
+SIEGE_NOTE_26_1A,"Üç dalga. Ok taşındı, barikat örüldü, yol açıldı. Giustiniani gemiye götürüldü. Burçta sancak görüldü. Öğleden sonra Ayasofya: son kare çekildi. — T.","Three waves. Arrows carried, the stockade rebuilt, a path cleared. Giustiniani taken to his ship. A banner seen on the tower. Afternoon, Hagia Sophia: the last frame taken. — T."
+SIEGE_NOTE_26_2A,"Üç dalga. Ok taşındı, barikat örüldü, yol açıldı. Giustiniani gemiye götürüldü. Burçta sancak görüldü. Ayasofya'da son kare çekilmedi: bazı şeyler fotoğrafla değil tanıkla kaydedilir. — T.","Three waves. Arrows carried, the stockade rebuilt, a path cleared. Giustiniani taken to his ship. A banner seen on the tower. In Hagia Sophia no last frame was taken: some things are recorded by a witness, not a photograph. — T."
+UI_PROMPT26_DOWN,[E] Merdivenden in,[E] Climb down the ladder
+UI_OBJ37O_RUSH,Yol açıldı! Bölükle birlikte gediğe yüklen,The way is open! Charge the breach with your company
+UI_OBJ37O_CLIMBOUT2,"Hendekten çık: duvardaki merdivene git, W ile tırman","Get out of the moat: go to the ladder on the wall, climb with W"
+UI_OBJ37O_SHIELD2,Ok! Kalkanı kaldır (C basılı); zile oklar geçince dön,Arrows! Raise your shield (hold C); back to the cymbal once they pass
+UI_OBJ37O_CARRY,"Kalası hendeğin kıyısına taşı, indir (E)",Carry the plank to the edge of the moat and lower it (E)
+FLOW_37O_2B,Söktüğün fıçılar sabaha yerindeydi; barikat çizik almamış gibi,The barrels you pulled were back by morning; as if the stockade never took a scratch
+UI_C26_OK_GEDIK,Gedik okçuları (gediğe az düşman girer),Breach archers (fewer enemies get through the breach)
+UI_C26_OK_SUR,Sur okçusu (merdivenden az düşman çıkar),Wall archer (fewer enemies get up the ladder)
+UI_PROMPT1_SLEEP,[E] basılı tut: GÖZLERİNİ KAPAT,[E] hold: CLOSE YOUR EYES
+UI_PROMPT1_SLEEP_PAD,[X] basılı tut: GÖZLERİNİ KAPAT,[X] hold: CLOSE YOUR EYES
+UI_OBJ1_GIVE,Terliği Hikmet Amca'ya ver,Give Hikmet his slipper
+UI_PROMPT1_GIVE,E · Terliği ver,E · Hand over the slipper
+UI_OBJ1_LEVER,Zamanatör'ün kolunu çek,Pull the Chrono-Matic's lever
+UI_PROMPT1_OFFPAD,Önce platformdan in,Step off the platform first
+UI_OBJ1_ARROW,Geri dönen terliğe bak,Look at the slipper that came back
+UI_OBJ1_TV,Kumandanın öbür düğmelerini televizyonda dene,Try the remote's other buttons on the television
+UI_PROMPT1_TV,Sağ tık / G · Kanal değiştir,Right click / G · Change the channel
+UI_PROMPT1_TV_PAD,RT · Kanal değiştir,RT · Change the channel
