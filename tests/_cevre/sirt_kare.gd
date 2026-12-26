@@ -2,7 +2,7 @@ extends Node
 ## Sırt galerisi: kişiyi yandan ve arkadan, oyunun hazırladığı son biçimiyle çeker (sırt düz mü, kavisli mi). kapak.sh içinden:
 ## bash C:/oyun/arac/kadro/sirt/cek.sh <etiket> <ad,ad>   (hangi oyunun kadrosu olursa olsun; kişi listesi yalnız argümandan)
 ## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] [--bak=0.9: bakılan yükseklik, --uzak=1.2: uzaklık (bilek, etek)] → kare/kapak/<et>.jpg
-## [--kemik=R_Forearm: kamera o kemiğe bakar (dirsek, bilek)] [--goz=1.65: kamera oyuncunun göz hizasında] [--bekle=4: kareler arası sn; ac=90;90;90 ile zaman dizisi] Aynı koşuda başka galeri: --is=<dosya> (yoksa kare/kapak/<et>.is), her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
+## [--kemik=R_Forearm: kamera o kemiğe bakar (dirsek, bilek)] [--goz=1.65: kamera oyuncunun göz hizasında] [--bekle=4: kareler arası sn; ac=90;90;90 ile zaman dizisi] [--cagir=bureau._fg_face:dio:6: her kareden önce bölümün işlevi çağrılır (konuşurken çekmek için)] Aynı koşuda başka galeri: --is=<dosya> (yoksa kare/kapak/<et>.is), her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
 var ch: Node
 var _a := {}
 
@@ -100,6 +100,15 @@ func _galeri() -> void:
 			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(e as CanvasLayer).visible = false
 			c.current = true
+			if _a.has("cagir") and ch:
+				var par := str(_a["cagir"]).split(":")
+				var nes: Variant = ch
+				for ozellik in par[0].split(".").slice(0, -1):
+					nes = nes.get(ozellik) if nes else null
+				if nes:
+					nes.callv(par[0].get_slice(".", par[0].get_slice_count(".") - 1), Array(par.slice(1)).map(func(x: String) -> Variant: return float(x) if x.is_valid_float() else x))
+				else:
+					print("SIRT cagir: bulunamadı ", _a["cagir"])
 			await get_tree().create_timer(0.4 if j == 0 else float(_a.get("bekle", "0.15"))).timeout
 			await RenderingServer.frame_post_draw
 			var im := get_viewport().get_texture().get_image()

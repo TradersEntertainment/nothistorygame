@@ -131,6 +131,9 @@ static func _pithos(p: Person) -> void:
 	var clay := Color("b06a40")
 	o.torna(t, [[0.0, 0.0], [0.27, 0.0], [0.285, 0.02], [0.30, 0.08], [0.355, 0.22], [0.415, 0.40], [0.435, 0.55], [0.425, 0.68], [0.39, 0.80], [0.355, 0.875], [0.342, 0.915], [0.350, 0.935]], clay, 48)
 	o.torna(t, [[0.350, 0.935], [0.385, 0.945], [0.398, 0.962], [0.394, 0.982], [0.372, 0.994], [0.350, 0.990], [0.338, 0.972], [0.330, 0.940]], clay.lightened(0.07), 48)
+	# Etek küpün yanından ve karnından dışarı çıkıyordu (konuşurken dizler öne geliyor): küpün içindeki kısmı çizilmez. Küple birlikte kurulur:
+	# modelli kişi _diogenes'e uğramıyor, yalnız küpü alıyor
+	KapIci.kur(p, {"kesim": 0.80, "agiz": 0.99, "yaricap": 0.27})
 	# İçin karanlığı ağzın 17 cm altında: gövde ondan çıkar, altı çizilmez (KapIci)
 	o.torna(t, [[0.330, 0.940], [0.335, 0.88], [0.350, 0.82]], clay.darkened(0.55), 48)
 	o.torna(t, [[0.350, 0.82], [0.0, 0.825]], Color("140c08"), 48)
@@ -573,8 +576,6 @@ static func _socrates(p: Person) -> void:
 static func _diogenes(p: Person) -> void:
 	# Fıçısında (pithos: yatık değil, dik duran büyük küp) bele kadar; elinde gündüz yanan fener, yamalı kahverengi pelerin
 	_pithos(p)
-	# Etek küpün yanından ve karnından dışarı çıkıyordu (bacak kıpırdayınca savruluyor): küpün içindeki kısmı çizilmez
-	KapIci.kur(p, {"kesim": 0.80, "agiz": 0.99, "yaricap": 0.27})
 	var b: Node3D = p._body
 	Props.box(b, Vector3(0.48, 0.3, 0.06), Vector3(0, 1.15, -0.2), Color("6a4a30"), Vector3(-8, 0, 0))
 	Props.box(b, Vector3(0.1, 0.1, 0.02), Vector3(-0.1, 1.05, 0.225), Color("8a6a40"))
