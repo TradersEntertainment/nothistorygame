@@ -94,11 +94,26 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 ## Kayık dümeni (A / D): gittiği yönle işaret arasındaki açıya göre kırar
 var _dum_t := 0.0
 var _dum_yer := Vector3.INF
+var _dum_son := Vector3.INF
+var _dum_sn := 0.0
+var _dum_yan := 0
 func _dumen() -> void:
 	if b.t < _dum_t:
 		return
 	_dum_t = b.t + 0.6
 	var p: Vector3 = b.pl.global_position
+	# Sütuna dayandıysa (4 sn'de yarım metre) bir süre bir yana kırar, sonra yine işarete döner
+	if _dum_son == Vector3.INF or p.distance_to(_dum_son) > 0.8:
+		_dum_son = p
+		_dum_sn = b.t
+	elif b.t - _dum_sn > 4.0:
+		if _dum_yan == 0:
+			_dum_yan = KEY_A if b.rng.randf() < 0.5 else KEY_D
+		if b.t - _dum_sn < 7.0:
+			b.bas(_dum_yan, 0.55)
+			return
+		_dum_yan = 0
+		_dum_son = Vector3.INF
 	var h: Variant = b._hedef()
 	if _dum_yer != Vector3.INF and h is Vector3:
 		var v := Vector3(p.x - _dum_yer.x, 0, p.z - _dum_yer.z)
