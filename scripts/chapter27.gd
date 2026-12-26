@@ -449,15 +449,20 @@ func _talk(id: String) -> void:
 			stayed += 1
 			stayed_undecided += 1
 			_advised[id] = "stay"
-			await _t("D27_T_%s_STAY" % k)
-			await _say(spk, "D27_%s_STAY" % k)
 		else:
 			_advised[id] = "go"
-			await _t("D27_T_%s_GO" % k)
-			await _say(spk, "D27_%s_GO" % k)
+		# Karşılığı dinlerken oyuncu serbesttir (her kararsızda yarım dakika donuktu); Nihat'ın sözü sıradakine yürürken gelir
+		var son := "STAY" if c == 0 else "GO"
+		if not GameState.autotest:
+			hud.set_objective("")
+		await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [["SPK_TOLGA", "D27_T_%s_%s" % [k, son]], [spk, "D27_%s_%s" % [k, son]]], 7.0)
+		if c != 0:
 			_kuyruga(p, id)
 		if _advised.size() == 1:
-			await hud.say("SPK_NIHAT", "D27_N_ADVICE")
+			if GameState.autotest:
+				await hud.say("SPK_NIHAT", "D27_N_ADVICE")
+			else:
+				hud.say_chain([["SPK_NIHAT", "D27_N_ADVICE"]])
 	elif id in UNDECIDED:
 		await _say(spk, "D27_%s_AGAIN" % KEY[id])
 	elif id == "captain":
