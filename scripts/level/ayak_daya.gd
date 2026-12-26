@@ -9,7 +9,9 @@ const AYAR := {
 	"sure": 1.6,            # basmak için verilen süre (sn)
 	"dayan": 1.2,           # ayak kazıkta kaldığı süre
 	"yaricap": 0.25,        # kazığın yarıçapı
-	"yukseklik": 0.84,      # tabanın bastığı yer (kazığın dibinden)
+	"yukseklik": 0.95,      # tabanın bastığı yer (kazığın dibinden)
+	"yan": 1.2,             # taban kazığın bakılan yana dönük yüzüne basar (0: tam oyuncuya dönük yüzü; kadrajın dışında kalır)
+	"egil": 9.0,            # dayanırken bakış öne iner (derece): bastığı ayağını görür, bırakınca geri kalkar
 	"cekis": 0.3,           # dayanmazsa kazığa çekildiği yol (m)
 	"cekis_dayali": 0.12,
 	"tus": "jump",
@@ -28,6 +30,7 @@ var _t := 0.0
 var _cek := 0.0
 var _dip := Vector3.ZERO
 var _yer := Vector3.ZERO
+var _egik := 0.0            # bakışa eklenen eğim (radyan); oyuncunun kendi bakışı bozulmaz
 
 
 static func kur(host: Node3D, p: Player, hud: Node, yazi: String, ayar := {}) -> Node:
@@ -99,6 +102,9 @@ func _process(dt: float) -> void:
 
 ## Oyuncunun bacağı (tekmedeki) aşağıdan uzanır, tabanı kazığa basar
 func _bacak_koy() -> void:
+	var e := deg_to_rad(float(_a["egil"])) * smoothstep(0.0, 1.0, bacak)
+	_p.camera.rotation.x -= e - _egik
+	_egik = e
 	var leg: Node3D = _p.leg
 	if leg == null:
 		return
@@ -111,7 +117,8 @@ func _bacak_koy() -> void:
 	leg.visible = true
 	var cam := _p.camera.global_position
 	var to := (_dip - cam).slide(Vector3.UP).normalized()
-	var ayak := _dip - to * float(_a["yaricap"]) + Vector3(0, _a["yukseklik"], 0)
+	var yan := (-_p.global_basis.z).slide(Vector3.UP).slide(to).normalized() * float(_a["yan"])
+	var ayak := _dip + (yan - to).normalized() * float(_a["yaricap"]) + Vector3(0, _a["yukseklik"], 0)
 	var kalca := cam + Vector3(0, -0.78, 0) - to * 0.05
 	var y := Vector3.UP.slerp((kalca - ayak).normalized(), bacak).normalized()
 	var burun := to.lerp(Vector3.UP, bacak)

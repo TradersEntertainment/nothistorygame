@@ -2667,7 +2667,7 @@ func _takoz_evresi(s: float) -> float:
 	Fx.trauma(0.25)
 	Audio.sfx("land_thud", 0.0, 0.6)
 	Audio.sfx("wood_creak", -2.0, 0.7)
-	Vfx.dust(self, yere, 1.0)
+	Vfx.dust(self, yere, 0.6)
 	for k in level.oxen.size():
 		if k % 5 == 0:
 			level.oxen[k].bellow()

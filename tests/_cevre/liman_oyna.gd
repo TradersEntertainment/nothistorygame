@@ -96,6 +96,10 @@ func git(h: Vector3, sure := 25.0, kos := true, yakin := 0.6) -> bool:
 
 func bas(ad: String, s := 0.12) -> void:
 	# yalnız olay: action_press aynı karede "yeni basıldı"yı yakıp bölümün process_frame döngüsünden gizliyordu
+	# Vizör açıkken E'nin karşılığı "tespit" eylemidir (gerçek tuş ikisini de basar, tek eylem olayı basmaz)
+	var hud: Node = ch.get("hud") if is_instance_valid(ch) else null
+	if ad == "interact" and hud and hud.get("tus") and bool(hud.get("tus").get("kamera")):
+		ad = "tespit"
 	var e := InputEventAction.new()
 	e.action = ad
 	e.pressed = true
@@ -114,6 +118,11 @@ func bak(p: Vector3) -> void:
 
 
 func kare(ad: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		n += 1
+		print("DO KARE %02d_%s t=%.1f" % [n, ad, t])
+		await get_tree().process_frame
+		return
 	await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.resize(960, 540, Image.INTERPOLATE_BILINEAR)

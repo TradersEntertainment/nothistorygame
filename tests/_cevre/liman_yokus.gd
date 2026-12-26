@@ -30,6 +30,16 @@ func _yaz() -> void:
 		if h != _son:
 			_son = h
 			print("%.1f s=%.1f ibre=%.2f p=%s urban=%s %s" % [_u, level.convoy_s, balance.value, player.global_position.snapped(Vector3.ONE * 0.1), urban.global_position.snapped(Vector3.ONE * 0.1), h])
+			if is_instance_valid(_takoz) and _takoz.elde:
+				await get_tree().create_timer(0.6, false).timeout
+				var kb: AABB = _takoz.kutu()
+				for x: Vector3 in [kb.get_center() - Vector3(0, 0, kb.size.z * 0.5), kb.get_center() + Vector3(0, 0, kb.size.z * 0.5), kb.get_center() + Vector3(0, kb.size.y * 0.5, 0)]:
+					print("  TAKOZ ekranda ", player.camera.unproject_position(_takoz.to_global(x)), " boy=", kb.size)
+				print("  ELLER ekranda ", player._hold_both_points().map(func(q: Vector3) -> Vector2: return player.camera.unproject_position(player.camera.to_global(q))))
+		if is_instance_valid(_daya) and _daya.bacak >= 1.0:
+			var l := player.leg
+			print("  BACAK taban=%s bilek=%s diz=%s ekran=%s dip=%s" % [player.camera.unproject_position(l.to_global(Vector3(0, -1.14, 0))), player.camera.unproject_position(l.to_global(Vector3(0, -0.95, 0))),
+				player.camera.unproject_position(l.to_global(Vector3(0, -0.55, 0))), player.get_viewport().get_visible_rect().size, player.camera.unproject_position(_daya._dip + Vector3(0, 0.95, 0))])
 		await get_tree().process_frame
 
 
@@ -49,6 +59,8 @@ func _oyna() -> void:
 	var geri := "gec" in OS.get_cmdline_user_args()      # takoza hiç gitmeyen oyuncu
 	while phase == "slope" and is_instance_valid(_daya):
 		await get_tree().process_frame
+		if not is_instance_valid(_daya) or _daya.is_queued_for_deletion():
+			break
 		var istem: String = hud.prompt_text()
 		if _daya.durum == "kayiyor" and _daya._t > 0.5:
 			await _bas("jump")
