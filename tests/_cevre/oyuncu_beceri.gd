@@ -98,9 +98,9 @@ func adim(istem: String, qte: String, dt: float) -> bool:
 
 
 ## Merdivenin tepesine yaklaşırken bir kez karşıya, bir kez kendi ellerine bakar; çıkmayı bırakmaz. Film iki anı da kaydeder
-const MER_TEPE := 1.8             # tepeye bu kadar kala başlar (m)
+const MER_TEPE := 2.4             # tepeye bu kadar kala başlar (m)
 const MER_BAKIS := [["karşıya", 0.0], ["ellerine", -0.75]]      # ne, kamera eğimi
-const MER_SURE := 1.3
+const MER_SURE := 0.9
 var _mer_l: Node3D
 var _mer_i := 9
 var _mer_t := 0.0
@@ -110,6 +110,7 @@ func _merdiven_bak(dt: float) -> bool:
 	if l == null or b.pl.frozen or b.mer_yon <= 0:
 		if l == null:
 			_mer_l = null
+			b.mer_yon = 0      # tepede hemen inişe geçerse yönü yeniden seçsin
 		return false
 	if l != _mer_l:
 		if b.pl._ladder_t < l.height - MER_TEPE:
