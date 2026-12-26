@@ -10798,3 +10798,22 @@ UI_OBJ13_TAMIR,Tolga'nın elindeki kumandaya bak: Fatih'in tamiri,Look at the re
 UI_PROMPT13_TAMIR,[E] Kumandaya yakından bak,[E] Look closely at the remote
 UI_CH13_ALKIS,[E] ALKIŞLA: Hikmet cesaret bulsun,[E] CLAP: give Hikmet courage
 UI_CH13_TEMPO,[E] AYAĞINI VUR: davula uy,[E] STAMP YOUR FOOT: follow the drum
+UI_OBJ12_YAKLAS,"Sultan'a yaklaş, kürsünün önünde dur","Step closer to the Sultan, stop before the dais"
+UI_OBJ12_ESIK,Sultan'ın merakı uyandı: asıl sorusu geliyor,The Sultan is curious now: his real question is coming
+UI_OBJ12_KILIT,Sultan'ın sorusunu cevapla: sonunu bu belirler,Answer the Sultan: this decides your fate
+UI_OBJ17E_MINDER,Minderine otur,Sit on your cushion
+UI_OBJ17E_KITAP,Raftaki kırmızı kitabı al,Take the red book from the shelf
+UI_PROMPT17E_KITAP,[E] Kitabı al,[E] Take the book
+UI_OBJ17E_VER,Kitabı Mehmed'e ver,Give the book to Mehmed
+UI_PROMPT17E_VER,[E] Kitabı ver,[E] Give the book
+UI_OBJ17E_USTURLAP,Usturlabı çevir,Turn the astrolabe
+UI_PROMPT17E_CEVIR,[E] Çevir,[E] Turn
+UI_OBJ17E_MANGAL,Mangalın başına geç,Go to the brazier
+UI_OBJ25B_KULE,Kaydetmeden kuleye yürü,Walk to the tower without recording
+UI_OBJ21_LIGHT,Kıpırdama: madencinin ardından bir ışık yaklaşıyor,Hold still: a light is coming up behind the miner
+UI_OBJ19_FENER,Güverte fenerlerini söndür: gemi karanlıkta geçecek · %d/2,Put out the deck lanterns: the ship goes past in the dark · %d/2
+UI_PROMPT19_FENER,E: feneri söndür,E: put out the lantern
+UI_OBJ19_PEKSIMET,Karar beklerken tayfaya peksimet dağıt · %d/3,Hand out ship's biscuit while the crew decides · %d/3
+UI_PROMPT19_PEKSIMET,E: peksimet ver,E: give a biscuit
+UI_CH19_YETISTI,Devriye yetişti. Yelken çırpınmasın: kovalamaca baştan,The patrol caught you. Keep the sail full: the chase starts over
+UI_OBJ19_KAPANDI,Zincir arkanızdan kapanıyor: devriye dışarıda kaldı,The chain is closing behind you: the patrol is shut out
