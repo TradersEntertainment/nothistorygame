@@ -232,7 +232,7 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 			await sec(i, 1.0)
 			continue
 		var ist: String = hud.prompt_text()
-		var olur := ist != "" and not pl.frozen and (ist.contains("[E") or ist.begins_with("E"))
+		var olur := ist != "" and (not pl.frozen or hud.konusurken_is) and (ist.contains("[E") or ist.begins_with("E"))
 		for y: String in op.get("yasak", []):
 			olur = olur and not ist.contains(y)
 		olur = olur and int(ayni.get(ist, 0)) < 2

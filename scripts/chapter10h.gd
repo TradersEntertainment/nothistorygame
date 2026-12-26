@@ -985,9 +985,10 @@ func _update_objective() -> void:
 	var lines := PackedStringArray([tr("UI_OBJ10H_NIGHT")])
 	# Eşyası çantada olmayan iş yapılamaz: listede "✗", işareti yok (olmayan bantla gediğe yollanıyordu)
 	var cant := {"gedik": not GameState.has_item("tape"), "niko": not GameState.has_item("chickpeas")}
+	# Yapılacaklar aşağıdaki renkli satırda; burada yalnız biten ve yapılamayan (aynı liste iki kez, sekiz satır yazıyordu)
 	for id in ["gedik", "giustiniani", "niko"]:
-		lines.append(("✓ " if _done.has(id) else ("✗ " if cant.get(id, false) else "· ")) + tr("UI_OBJ10H_" + id.to_upper()))
-	lines.append(tr("UI_OBJ10H_EXIT"))
+		if _done.has(id) or cant.get(id, false):
+			lines.append(("✓ " if _done.has(id) else "✗ ") + tr("UI_OBJ10H_" + id.to_upper()))
 	if _devriye != null:
 		lines.append(tr("UI_OBJ10H_DEVRIYE"))
 	# Kapı (çıkış) altın; yapılmamış işlerin hepsi kendi renginde, adlarıyla (eskiden yalnız en yakını gösteriliyordu)

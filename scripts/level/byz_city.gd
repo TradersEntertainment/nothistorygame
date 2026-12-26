@@ -2553,8 +2553,12 @@ func _build_giust_yeri(x: float) -> void:
 		for sz: float in [-0.34, 0.34]:
 			ml.append([MUTFAK.kalas_xf(Vector3(0.075, 0.7, 0.075), GIUST_POS + Vector3(-1.4 + sx, 0.35, 1.6 + sz)), Color("6f5236")])
 	MUTFAK.kalaslar(_k, ml)
-	Props.box(_k, Vector3(1.2, 0.02, 0.8), GIUST_POS + Vector3(-1.4, 0.81, 1.6), Color("efe6cf"), Vector3(0, 8, 0))
-	Props.label(_k, "CONTRATTO", GIUST_POS + Vector3(-1.4, 0.83, 1.6), 24, Color("5a2a2a"), Vector3(-90, 8, 0), 0.9)
+	# Sözleşme kâğıt boyunda (masa kadar bir levhaydı): altta iki yaprak, üstte başlığı ve satırları olan
+	for q: Array in [[Vector3(-1.72, 0.8, 1.54), -14.0], [Vector3(-1.4, 0.8, 1.6), 8.0]]:
+		Props.box(_k, Vector3(0.3, 0.004, 0.42), GIUST_POS + q[0], Color("efe6cf"), Vector3(0, q[1], 0))
+	Props.label(_k, "CONTRATTO", GIUST_POS + Vector3(-1.42, 0.805, 1.46), 11, Color("5a2a2a"), Vector3(-90, 8, 0), 0.25)
+	for k in 7:
+		Props.box(_k, Vector3(0.22 - 0.05 * float(k == 6), 0.001, 0.004), GIUST_POS + Vector3(-1.4, 0.803, 1.6) + Vector3(0, 0, -0.07 + k * 0.035).rotated(Vector3.UP, deg_to_rad(8.0)), Color("6a5444"), Vector3(0, 8, 0))
 	for k in 3:
 		Props.solid(_k, Vector3(0.6, 1.0, 0.4), Vector3(x - 3.0, 0.5, GIUST_POS.z + 5.0 + k * 0.9), Color("8a6440")).get_child(0).visible = false      # sandıklar katı
 		var ust := 0.0
