@@ -49,6 +49,7 @@ const HIZ_EN := 3.4
 ## parçanın yolu varınca aranır: hesap karelere yayılır), her adımda ayak zemine basar. "stage_walk" bitince çağıran kaldırır
 static func _git(who: Node3D, to: Vector3, speed: float, ground: Callable, sinir: float) -> void:
 	who.set_meta("stage_walk", true)
+	_kay_kur(who, to)
 	var from := who.global_position
 	var uz := Vector2(to.x - from.x, to.z - from.z).length()
 	var hiz := clampf(uz / sinir, maxf(speed, 0.1), maxf(speed, HIZ_EN))
@@ -67,6 +68,55 @@ static func _git(who: Node3D, to: Vector3, speed: float, ground: Callable, sinir
 			return
 
 
+## OYUNCUNUN İÇİNDEN GEÇİLMEZ: approach ve walk_on_ground ile yürüyen kişinin yolu oyuncuya değiyorsa YOL_PAY kadar açıktan dolanır
+## (10z: ocağa geçen Kadri'nin yüzü kameranın içindeydi). Bilerek dibine gelen (donmuş oyuncuyu tutan, eline bir şey veren)
+## dolanmaz: varacağı yer zaten oyuncunun dibidir. Kurulum yok, her yürüyüşte kendiliğinden. STAGE_KAY0=1: eski hâl
+const YOL_PAY := 0.65
+static var _kay_ac := not OS.has_environment("STAGE_KAY0")
+
+
+static func _yoldaki_oyuncu(who: Node3D) -> Player:
+	var pl := who.get_tree().get_first_node_in_group("player") as Player
+	if pl == null or pl == who or who.is_ancestor_of(pl) or pl.camera == null or not pl.camera.current \
+			or absf(pl.global_position.y - who.global_position.y) > 1.2:
+		return null
+	return pl
+
+
+static func _kay_kur(who: Node3D, to: Vector3) -> void:
+	who.remove_meta("yol_kay")
+	who.remove_meta("yol_dibine")
+	var pl := _yoldaki_oyuncu(who) if _kay_ac else null
+	if pl and pl.frozen and Vector2(to.x - pl.global_position.x, to.z - pl.global_position.z).length() < YOL_PAY:
+		who.set_meta("yol_dibine", true)
+
+
+static func _kay(who: Node3D, q: Vector3, a: Vector3, b: Vector3) -> Vector3:
+	if not _kay_ac or who.has_meta("yol_dibine"):
+		return q
+	var ofs: Vector3 = who.get_meta("yol_kay", Vector3.ZERO)
+	var ist := Vector3.ZERO
+	var pl := _yoldaki_oyuncu(who)
+	var u := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	if pl and u != Vector3.ZERO:
+		var r := Vector3(pl.global_position.x - q.x, 0, pl.global_position.z - q.z)
+		var ileri := r.dot(u)
+		var kalan := Vector2(b.x - q.x, b.z - q.z).length()
+		var yan := Vector3(u.z, 0, -u.x)
+		var l := -r.dot(yan)
+		# Kalan yolun oyuncuya en yakın yeri; dolanma yarım metre önceden başlar
+		if (r - u * clampf(ileri, 0.0, kalan)).length() < YOL_PAY:
+			var uzak := maxf(0.0, absf(ileri) - 0.5)
+			var ger := sqrt(maxf(0.0, YOL_PAY * YOL_PAY - uzak * uzak))
+			if absf(l) < ger:
+				ist = yan * ((ger if l >= 0.0 else -ger) - l)
+	if ofs == Vector3.ZERO and ist == Vector3.ZERO:
+		return q
+	ofs = ofs.move_toward(ist, 3.5 * who.get_process_delta_time())
+	who.set_meta("yol_kay", ofs)
+	return q + ofs
+
+
 ## Asker dövüşe kalktı, gövdesi düellocunun elinde (combat/devir.gd): sahne yürüyüşü onu artık yürütmez ve çevirmez
 static func dovuste(who: Node3D) -> bool:
 	return who.get_parent() is Duelist
@@ -75,7 +125,7 @@ static func dovuste(who: Node3D) -> bool:
 static func _adim(k: float, who: Node3D, a: Vector3, b: Vector3, ground: Callable, haric: Array[RID], pay: float) -> void:
 	if not is_instance_valid(who) or dovuste(who):
 		return
-	var q := a.lerp(b, k)
+	var q := _kay(who, a.lerp(b, k), a, b)
 	if ground.is_valid():
 		q.y = float(ground.call(q.x, q.z))
 	elif not is_nan(pay):
@@ -1372,10 +1422,10 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 			pp.name = "Rapor"
 			a._elbow_r.add_child(pp)
 			pp.position = a._elbow_r.get_meta("hand", Vector3(0, -0.27, 0.01)) + Vector3(-0.05, 0.1, 0.06)
-			pp.rotation_degrees.x = -20.0
+			pp.basis = Basis(Vector3.RIGHT, deg_to_rad(-20.0)) * Basis(Vector3.BACK, PI)      # üstü okuyandan uzakta (yazı ona baş aşağı kalıyordu)
 			Props.box(pp, Vector3(RAPOR_BOY.x, RAPOR_BOY.y, 0.006), Vector3.ZERO, Color("efe6cf"))
 			EsyaModel.k38(pp, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-1, 0, 0)], "k": Vector3(0, 1, 0), "y": "merkez"})
-			load("res://scripts/player/el_kagidi.gd").yaz(pp, {"boy": RAPOR_BOY * 0.94, "satir": 9, "yuz": -1.0, "tohum": rng.randi() % 9999})
+			load("res://scripts/player/el_kagidi.gd").yaz(pp, {"boy": RAPOR_BOY * Vector2(0.78, 0.94), "satir": 9, "tohum": rng.randi() % 9999})
 			var b := Soldier.new(Color("b3262d"), "stand", "azap")
 			root.add_child(b)
 			b.position = on_ground.call(Vector3(0.55, 0, 0))

@@ -156,12 +156,20 @@ static func _oyuncu_tolga(hud: Hud) -> bool:
 	return pl == null or pl.hand_style == "tolga"
 
 
+## Küçük sahne bir bölümde bir kez izlenir: sürerken, izlendikten sonra ve hikâye sözü açıkken istemi çıkmaz (10b: E'ye her
+## basışta elçi aynı sözleri baştan söylüyor, istem ocağa giden oyuncunun önünde hiç kapanmıyordu). Player._update_focus sorar
+static func sahne_kapali(id: String, hud: Hud) -> bool:
+	var ev := id.trim_prefix("ev:")
+	return hud != null and id.begins_with("ev:") and SCENES.has(ev) and (hud.has_meta("sahne_" + ev) or hud.yabanci_susar())
+
+
 static func _play_scene(ev: String, hud: Hud) -> void:
 	# Sahne sürerken bölüm değişirse döngü yarıda kalıyor, kilit oyun kapanana dek açık kalıp sonraki sahneleri susturuyordu
 	if _playing and _sahne_hud != null and _sahne_hud.get_ref() != null and (_sahne_hud.get_ref() as Node).is_inside_tree():
 		return
 	_playing = true
 	_sahne_hud = weakref(hud)
+	hud.set_meta("sahne_" + ev, true)
 	var tolga: bool = _oyuncu_tolga(hud)
 	var sc: Dictionary = SCENES[ev]
 	var tree := hud.get_tree()

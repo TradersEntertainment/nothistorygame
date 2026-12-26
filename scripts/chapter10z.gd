@@ -672,6 +672,7 @@ func _cooking() -> void:
 	else:
 		await _k("D10Z_K_STOVE")
 	var meter := KickMeter.new()
+	meter.visible = false      # ilk kazana yürürken boş çubuk ekranda duruyordu
 	meter.add_to_group("is_olcer")      # çubuk açıkken E çubuğundur: söz sürerken basış çubuğu durdurmuyor, cümleyi geçiyordu
 	hud.add_child(meter)
 	var vp := get_viewport().get_visible_rect().size

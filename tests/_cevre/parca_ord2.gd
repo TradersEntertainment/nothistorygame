@@ -9,6 +9,34 @@ func _uzak(p: Vector3, a: Vector3, b: Vector3) -> float:
 	return q.distance_to(Vector3(p.x, 0, p.z))
 
 
+## Yürüyen kişi oyuncunun içinden geçmiyor mu (Stage._kay): tam üstünden geçen yol, dibinde biten yol, bilerek dibine gelen
+func _icinden(player: Player) -> void:
+	player.global_position = Vector3(40, 0.05, 40)
+	player.camera.make_current()
+	var p := Person.new({"coat": Color("7a3a2a"), "hat": "turban"})
+	add_child(p)
+	for d: Array in [["gecen", Vector3(37, 0, 40.02), Vector3(43, 0, 40.0), true], ["donen", Vector3(37, 0, 39.8), Vector3(40.0, 0, 43.0), true],
+			["ustune", Vector3(37, 0, 40), Vector3(40.2, 0, 40.1), false], ["bilerek", Vector3(37, 0, 40), Vector3(40.4, 0, 40.0), true]]:
+		player.frozen = d[3]
+		p.global_position = d[1]
+		await get_tree().process_frame
+		var bit := [false]
+		var git := func() -> void:
+			await Stage.approach(p, d[2], 0.0, 2.2)
+			bit[0] = true
+		git.call()
+		var en := INF
+		var sicrama := 0.0
+		var once := p.global_position
+		while not bit[0]:
+			await get_tree().process_frame
+			en = minf(en, Vector2(p.global_position.x - player.global_position.x, p.global_position.z - player.global_position.z).length())
+			sicrama = maxf(sicrama, once.distance_to(p.global_position) / maxf(get_process_delta_time(), 0.001))
+			once = p.global_position
+		print("ORD YOL %s en_yakin=%.2f en_hizli=%.1f son=%s" % [d[0], en, sicrama, p.global_position.snapped(Vector3.ONE * 0.01)])
+	p.queue_free()
+
+
 func _ready() -> void:
 	GameState.autotest = false
 	var hud := Hud.new()
@@ -70,5 +98,10 @@ func _ready() -> void:
 	await KazikCak.cak(player, kz, 0.6)
 	bas[0] = true
 	print("ORD KAZIK y=%.2f egik=%.1f uzak=%.2f donuk=%s" % [kz.global_position.y, kz.rotation_degrees.z, Vector2(player.global_position.x - 20.0, player.global_position.z).length(), player.frozen])
+	await _icinden(player)
+	# Tokmak sehpası nişan bakışının dışına kayıyor mu (sehpa gözün 1,2 m önüne istendi)
+	var t2 := TopIsi.kur(self, Vector3(0, 0, 80), {"hedef": Vector3(0, 1, 40), "topcu": [], "ekip": {"aim_back": 6.0, "aim_side": 2.0},
+		"yerler": {"powder": Vector3(-2.2, 0, 1.8), "ball": Vector3(1.3, 0, 1.2), "wad": Vector3(2.4, 0, 1.8), "rammer": Vector3(-2.0, 0, 3.3)}})
+	print("ORD SEHPA yer=%s (istenen (-2.0, 0, 3.3), x en cok -3.5)" % t2.top.to_local(t2.crew.supplies["rammer"]).snapped(Vector3.ONE * 0.01))
 	print("ORD BITTI")
 	get_tree().quit()

@@ -707,6 +707,7 @@ func _cast() -> void:
 	hud.set_objective(tr("UI_OBJ10B_CAST"))
 	await _say("SPK_URBAN", "D10B_U_CAST_INTRO")
 	var meter := KickMeter.new()
+	meter.visible = false
 	meter.add_to_group("is_olcer")      # çubuk açıkken E çubuğundur: söz sürerken basış çubuğu durdurmuyor, cümleyi geçiyordu
 	hud.add_child(meter)
 	var vp := get_viewport().get_visible_rect().size

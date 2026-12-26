@@ -1132,6 +1132,8 @@ func _istem_ciz() -> void:
 
 
 var _istem_tuslu := false
+var _istem_vizor := false
+const VIZOR_ALT := 0.694      # tespit makinesinin çerçevesinin alt kenarı / ekran boyu (tespit_cam._draw): istem oraya iner, çekilen kişinin gövdesini örtmez
 var _istem_k: Array = []      # son çizimdeki değerler
 
 
@@ -1144,6 +1146,9 @@ func _istem_tick(delta: float) -> void:
 	var sus: bool = tus.e == TUS.KONUSMA and tus._e_var(_istem_ham)
 	var var_mi := _prompt.text != "" and not sus
 	_istem_t = move_toward(_istem_t, 1.0 if var_mi else 0.0, delta * 9.0)
+	if tus.vizor != _istem_vizor:
+		_istem_vizor = tus.vizor
+		_place_prompt()
 	_prompt.self_modulate.a = 0.0 if (_istem_tuslu and var_mi) or sus else _istem_t
 	_istem_zemin.visible = var_mi and _prompt.visible
 	if _istem_zemin.visible:
@@ -2313,7 +2318,7 @@ func _place_prompt() -> void:
 		cx = minf(cx, right - pw * 0.5)
 	_prompt.custom_minimum_size.x = pw
 	_prompt.size.x = pw
-	_prompt.position = Vector2(cx - pw * 0.5, vs.y * 0.5 + 36)
+	_prompt.position = Vector2(cx - pw * 0.5, vs.y * VIZOR_ALT - 46.0 if tus.vizor else vs.y * 0.5 + 36.0)
 
 
 ## Açık çanta paneli sağa yaslanır: en uzun eşya adı ve şarjı da ekranda kalır (önceden sol kenarı sabitti, uzun satır
@@ -3769,6 +3774,10 @@ func _focus_speaker(speaker_key: String) -> void:
 	# bakis_tut: bölüm bakışı bir şeyde tutuyor (3: telsiz). konusurken_is: el işi sürüyor, konuşan arkadaysa baş işten kalkmaz
 	# (28o: kazık çakan oyuncu "Kâtip!" deyince geriye dönüyor, tokmak boşa sallanıyordu)
 	if not p.frozen or p.camera == null or not p.camera.current or p.has_meta("bakis_tut") or konusurken_is:
+		return
+	# Ekranda iş göstergesi açık (10z ateş çubuğu, 10b döküm): baş yine işte kalır. Aşçı konuşunca bakış ona dönüyor, taşan kazan
+	# kadrajın dışında kalıyordu
+	if tus != null and tus._gosterge_acik():
 		return
 	if _SPEAKER_STYLE.get(speaker_key, "") == p.hand_style:
 		return

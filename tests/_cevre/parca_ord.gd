@@ -23,6 +23,21 @@ func _ready() -> void:
 	var bas: Vector3 = k.sled.global_position
 	print("ORD KIZAK bas=%s halatci=%d ileri=%s" % [bas.snapped(Vector3.ONE * 0.01), k.haulers.size(), (k.yerde(5.0) as Vector3).snapped(Vector3.ONE * 0.01)])
 	k.basla()
+	for i in 20:
+		await get_tree().process_frame
+	# Halat ellerde mi: halatçı kendi halatının yanında (Soldier.HALAT_YAN), halatın yük ucu kızak tarafında
+	var acik := 0.0
+	var ters := 0
+	for d: Dictionary in k.haulers:
+		var s: Soldier = d["s"]
+		var a0: Vector3 = s.get_parent_node_3d().to_global(s.rope[0])
+		var a1: Vector3 = s.get_parent_node_3d().to_global(s.rope[1])
+		var u := (a1 - a0).normalized()
+		var f := s.global_position + Vector3(0, Soldier.HALAT_Y, 0) - a0
+		acik = maxf(acik, (f - u * f.dot(u)).length())
+		if (a0 - s.global_position).dot(bas - s.global_position) < 0.0:
+			ters += 1
+	print("ORD HALAT acik=%.2f (en cok 0.35) ters=%d %s" % [acik, ters, "TAMAM" if acik < 0.35 and ters == 0 else "HATA"])
 	var t := 0.0
 	while not k.bitti and t < 150.0:
 		await get_tree().process_frame

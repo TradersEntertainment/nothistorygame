@@ -984,7 +984,7 @@ func _ladder_physics(delta: float) -> bool:
 		velocity = ladder.front_dir() * 2.0 + Vector3.UP * 1.5
 		ladder = null
 		return false
-	var spd := 2.2 * (1.5 if Input.is_action_pressed("sprint") else 1.0)
+	var spd := 2.2 * ladder.hiz * (1.5 if Input.is_action_pressed("sprint") else 1.0)
 	_ladder_t += fwd_in * spd * delta
 	if ladder_no_top and _ladder_t > ladder.height - 0.5:
 		_ladder_t = ladder.height - 0.5
@@ -1401,6 +1401,9 @@ func _sag_bos() -> bool:
 	var bos := rig != null and rig.palm != null and rig.grip == "open"
 	# Eldeki eşya cepte ya da karşıdakinde: eşyanın boş pençesi (12: küp Sultan'dayken yumruk havada duruyordu)
 	var pence := _stow_n > 0 and rig != null and rig.palm != null and rig.grip in [_held_id, "remote"]
+	# Kumandası olmayan el (8, 5, 12, 13: Hikmet; set_holding_remote(false)): boş "kumanda" pençesi bütün bölüm havada duruyordu
+	if rig != null and rig.palm != null and rig.grip == "remote" and is_instance_valid(_remote_model) and not _remote_model.visible:
+		pence = true
 	if (_stow_n <= 0 or (not goster and free_hold == Vector3.INF)) and not bos and not pence:
 		return false
 	if rig != null and rig.socket != null:
@@ -1529,6 +1532,8 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 			roll = AVUC_SOL.x
 			tilt = AVUC_SOL.y
 			curl = -22.0
+		elif _avuc_duz:
+			curl = DAYAN_KIVRIM
 	elif _flail_t <= 0.0 and cam_held:
 		# Makine sol avucun üstünde durur (bilek yanındayken el gövdenin içinde kalıyordu): avuç yukarı, parmaklar önden çıkar
 		var alt := _cam.position + _cam.basis * _cam_taban()
@@ -2291,6 +2296,8 @@ func _update_focus() -> void:
 		var h := get_tree().get_first_node_in_group("hud") as Hud
 		if h and h.yabanci_susar():
 			id = ""
+	if id.begins_with("ev:") and SideEvents.sahne_kapali(id, get_tree().get_first_node_in_group("hud") as Hud):
+		id = ""
 	if odak_kapali:
 		id = ""
 		_odak_g = null
@@ -4262,6 +4269,7 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 		return
 	_sag_eksen = Vector3.ZERO
 	_avuc_ust = false
+	_avuc_duz = false
 	if _sag_kip != "":
 		_sag_gec("")
 	if _both_r == Vector3.INF and rig and rig.palm:
@@ -4293,6 +4301,16 @@ static var AVUC_SAG := Quaternion(Vector3(0, 0, 1), deg_to_rad(-165.0)) * Quater
 func avuclarla(l: Vector3, r: Vector3, hedef: Node3D = null) -> void:
 	hold_both(l, r, hedef)
 	_avuc_ust = _both_r != Vector3.INF
+
+
+## Büyük, sarılamayan yüke iki avuçla dayanıp yüklenme (kütük, fıçı, araba, kapı): hold_both'un parmakları açık hâli; yumruk
+## yüke gömülmez, avuç yüzeye yatar. Noktalar yüzeyin 3-4 cm dışında verilir
+var _avuc_duz := false
+const DAYAN_KIVRIM := -24.0
+
+func dayan(l: Vector3, r: Vector3, hedef: Node3D = null) -> void:
+	hold_both(l, r, hedef)
+	_avuc_duz = _both_r != Vector3.INF
 
 
 ## Katlı giysi elden ele (Handover.take_from: 10h, 6, 9). Kör tur 3: "katlı giysi elden kopuk, havada dik duran kare levhaya dönüyor":
@@ -4357,6 +4375,7 @@ func release_both() -> void:
 	_both_r = Vector3.INF
 	_sag_eksen = Vector3.ZERO
 	_avuc_ust = false
+	_avuc_duz = false
 	_both_target = null
 	free_hold = Vector3.INF
 	var bs := hand.get_node_or_null("BothSleeve") if hand else null
@@ -4400,4 +4419,4 @@ func _hold_both_tick(delta: float) -> void:
 		var q := _sag_q(hand.position, _sag_eksen) if not _avuc_ust else Quaternion(Basis.looking_at(aim.normalized(), Vector3.UP)) * AVUC_SAG
 		_kol_don(hand, q, w)
 	if rig and rig.palm:
-		rig.curl(-85.0 if not _avuc_ust else -22.0)
+		rig.curl(DAYAN_KIVRIM if _avuc_duz else (-85.0 if not _avuc_ust else -22.0))

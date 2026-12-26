@@ -722,7 +722,9 @@ func _halat_ser() -> void:
 		Stage.rope_to(_ropes[i], pts)
 		for d: Dictionary in haulers:
 			if float(d["side"]) == side:
-				(d["s"] as Soldier).rope = [p1, hb]
+				# Halatın iki ucu halatçının ebeveynine göre (Soldier.rope): dünya yeri verilince eller kızağın tersine uzanıyordu
+				var ust := (d["s"] as Soldier).get_parent_node_3d()
+				(d["s"] as Soldier).rope = [ust.to_local(p1), ust.to_local(hb)] if ust else [p1, hb]
 
 
 func _asil_hepsi(amp: float) -> void:
