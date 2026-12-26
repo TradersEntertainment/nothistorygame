@@ -3,6 +3,7 @@ extends Node
 ## kapak.sh içinden açılır (bölüm hazır olunca --kod ile eklenir); bölümde olan kişi yerinde, olmayan boş stüdyoda çekilir:
 ## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/yuz_kare.tscn').instantiate()|n.ch = ch|ch.get_tree().root.add_child(n)"
 ## [--studyo=a,b: bölümde olsa da stüdyoda çek (görünmeyen yerde oturan)] [--uzak=1.2] [--ac=0;28;-55] [--boy=560] [--tam=1: tam kare de]  → kare/kapak/<et>.jpg
+## [--konus=1: kişi konuşurken, ağzı açıkken çek (en çok 5 sn beklenir)]
 var ch: Node
 var _a := {}
 
@@ -68,6 +69,8 @@ func _ready() -> void:
 		var st := k in studyo
 		c.environment = env if st else null
 		d.visible = st
+		if _a.has("konus"):
+			k.set("talking", true)
 		for j in acl.size():
 			var bas := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head")).origin + Vector3(0, 0.07, 0)
 			var on := k.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(float(acl[j])))
@@ -76,6 +79,11 @@ func _ready() -> void:
 			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(e as CanvasLayer).visible = false
 			await get_tree().create_timer(0.5 if j == 0 else 0.15).timeout
+			var son: Dictionary = preload("res://scripts/npc/g_deri_yuz.gd").son_agiz
+			for t in 300 if _a.has("konus") else 0:
+				if float(son.get(str(g.ad), 0.0)) > 0.3:
+					break
+				await get_tree().process_frame
 			for t in 2:      # kişi kıpırdıyor: çekimden hemen önce yeniden nişanla
 				bas = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head")).origin + Vector3(0, 0.07, 0)
 				on = k.global_basis.z.normalized().rotated(Vector3.UP, deg_to_rad(float(acl[j])))
@@ -89,7 +97,9 @@ func _ready() -> void:
 			if _a.has("tam") and j == 0:
 				im.save_jpg("%s/%s%s_tam.jpg" % [_a.get("out", "C:/oyun/kare/kapak"), String(_a.get("et", "")), str(g.ad)], 0.95)
 			o.blit_rect(im, Rect2i((im.get_width() - W) / 2, (im.get_height() - W) / 2, W, W), Vector2i(j * W, i * W))
-		printerr("YUZKARE ", g.ad, " studyo" if st else " bolumde")
+		if _a.has("konus"):
+			k.set("talking", false)
+		printerr("YUZKARE ", g.ad, " studyo" if st else " bolumde", " agiz=%.2f" % float(preload("res://scripts/npc/g_deri_yuz.gd").son_agiz.get(str(g.ad), -1.0)) if _a.has("konus") else "")
 	o.save_jpg("%s/%s.jpg" % [_a.get("out", "C:/oyun/kare/kapak"), String(_a.get("et", "x"))], 0.96)
 	printerr("YUZKARE BITTI")
 	OS.kill(OS.get_process_id())
