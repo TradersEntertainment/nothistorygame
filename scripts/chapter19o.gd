@@ -16,6 +16,7 @@ const BRIG_PATH := [Vector3(128, 0, 38), Vector3(104, 0, 42), Vector3(70, 0, 50)
 # Şafakta gemi açıktan, Boğaz'dan kıvrılıp gelir (düz yolda son kovalama 5-13 saniyeye sıkışıyordu)
 const BRIG_DONUS := [Vector3(128, 0, 38), Vector3(104, 0, 42), Vector3(70, 0, 50), Vector3(28, 0, 60), Vector3(-20, 0, 72), Vector3(-62, 0, 90), Vector3(-88, 0, 122), Vector3(-98, 0, 158)]
 const CHASE_PATH := [Vector3(-96, 0, 198), Vector3(-90, 0, 160), Vector3(-80.5, 0, 125), Vector3(-57.5, 0, 97), Vector3(-18, 0, 79.5), Vector3(30, 0, 67.5), Vector3(70, 0, 57.5), Vector3(94, 0, 52)]
+const KurekYeri := preload("res://scripts/player/kurek_yeri.gd")
 const NOBET_YERI := Vector3(54, 0, 87)      # devriyenin döndüğü yer: demirli nöbet kadırgasının bordası
 const MEET_BRIG := 62.0     # brigantinin yolu üzerinde karşılaşma noktası (m)
 const SPOT_AT := 0.79
@@ -412,7 +413,7 @@ func _run() -> void:
 	player.pinned = true
 	player.show_remote(false)
 	_seat()
-	player.face(reis.global_position + Vector3(0, 1.4, 0))
+	KurekYeri.bak(player, _my_grip, reis.global_position, 0.0)      # iki eli sapta, reis karşısında (ne el ne kürek görünüyordu)
 	_capture_mouse()
 	_kapi = B19.zincir_kur(self, walls)
 	await hud.fade_to(0.0, 1.0)
@@ -613,8 +614,9 @@ func _chase() -> void:
 	phase = "chase_intro"
 	_place(boat, _path, boat_d)
 	_place(ship, _brig_yol, brig_d, true)
+	KurekYeri.cevir(_my_grip, true)      # gündüz pruvaya bakar: küreği arkasında kalıyordu
 	_seat()
-	player.face(ship.global_position + Vector3(0, 2.0, 0))
+	KurekYeri.bak(player, _my_grip, ship.global_position, 0.0)
 	await hud.fade_to(0.0, 1.0)
 	# "Kürek! Yetişin!": bağırınca gerçekten çekilir (46 sn yalnız dinleniyordu); tüfek ondan sonra uzatılır
 	player.frozen = false
@@ -653,6 +655,7 @@ func _chase() -> void:
 	hud.soz_akisi([["SPK_TOLGA", "D19O_T_GUN_GOOD" if gun_hits >= 2 else "D19O_T_GUN_BAD"]], {"is": true})      # küreğe otururken
 	phase = "chase"
 	_reis_pruvaya()
+	KurekYeri.bak(player, _my_grip, ship.global_position, 0.8)      # tüfekten küreğe döner
 	meter.enabled = true
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ19O_CHASE"), ship, 4.0)   # brigantinin üstünde işaret
@@ -673,6 +676,7 @@ func _chase() -> void:
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
 	await _zincir_finali()
+	await KurekYeri.bak(player, _my_grip, boat.to_global(Vector3(0.45, 0, -20.0)), 0.9)      # ayakta zincire bakıyordu, küreğe oturur
 	_don_kur()
 	phase = "don"
 	meter.enabled = true

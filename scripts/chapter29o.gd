@@ -29,6 +29,7 @@ const YURUYEN := [[5, 5.0], [2, 5.5]]
 const FILO_FINAL := Vector3(-10.0, 0.0, -6.0)
 ## Tolga'nın kadırgasının yolu (karakanın yereli, z +: kıç): açıktan gemilerin kıçına doğru çekilir, geniş bir yayla döner,
 ## bordaya düz yanaşır. Yay kıça bundan yakın biterse pruvadaki mahmuz gövdeye girer
+const KurekYeri := preload("res://scripts/player/kurek_yeri.gd")
 const YOL_BOY := 88.9
 const YAY_R := 10.0
 const YAY_ACI := 135.0
@@ -305,6 +306,11 @@ func _tas_dustu(yer: Vector3) -> void:
 		hud._toast(tr("UI_29O_TAS_YEDI"), Color("ff9a6a"), 2.0)
 
 
+## Baş küreğe döner (iki el sapta görünür), gemi yandaysa o yana kayık kalır
+func _kurege_bak(sn: float) -> void:
+	KurekYeri.bak(player, galley.get_meta("phantoms")[0], carrack.global_position, sn)
+
+
 ## Kürek yolunda kıç topu: önce topçu eğilir, fitil ışır, uyarı çıkar; gülle kadırganın varacağı yere gider
 func _kic_topu() -> void:
 	for esik: float in TOP_ESIK:
@@ -313,10 +319,12 @@ func _kic_topu() -> void:
 		if not is_inside_tree() or phase != "row":
 			return
 		_atilan += 1
+		var dondu := false
 		# Oyuncu başka yana bakıyorsa başı topa döner (yay çizerken top görüşün dışında kalıyordu)
 		var on := -player.camera.global_basis.z * Vector3(1, 0, 1)
 		if not GameState.autotest and on.angle_to((_top.global_position - player.global_position) * Vector3(1, 0, 1)) > deg_to_rad(38.0):
 			_bak(_top.global_position, 0.7)
+			dondu = true
 		var ucus := clampf(_top.global_position.distance_to(galley.global_position) / 52.0, 0.5, 2.2)
 		var varis := _d + _speed * (TOP_UYARI + ucus)
 		var yon := (_yer(varis + 1.0) - _yer(varis - 1.0)).normalized()
@@ -353,6 +361,9 @@ func _kic_topu() -> void:
 		else:
 			player.shake(0.25)
 			meter.say(tr("UI_19O_KURTULDU"), Color("9fe08a"), 1.8)
+		# Başını çeviren oyun, gülle düşünce küreğe geri çevirir (oyuncu bu arada başka yana baktıysa karışmaz)
+		if dondu and phase == "row" and player.camera.global_basis.z.angle_to(player.camera.global_position - _top.global_position) < deg_to_rad(35.0):
+			_kurege_bak(1.0)
 
 
 ## Bizim azaplar da kanca atar; onlarınki de kesilir
@@ -506,6 +517,7 @@ func _run() -> void:
 	phase = "row"
 	player.frozen = false
 	meter.enabled = true
+	_kurege_bak(1.3)
 	hud.set_objective(tr("UI_OBJ29O_ROW2"), carrack.global_position + Vector3(0, 6, 0))
 	hud.say_chain([["SPK_NIHAT", "D29O_N_01"], ["SPK_BALTA", "D29O_B_01"], ["SPK_TOLGA", "D29O_T_01"], ["SPK_BALTA", "D29O_B_02"]])
 	_kic_topu()

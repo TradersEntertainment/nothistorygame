@@ -37,6 +37,22 @@ func _ready() -> void:
 	# Yüksek zeminde (a.y 30) aynı duvar bulunmaz; brigantinin çarpışması ve işleri tablodan gelir
 	if not (load("res://scripts/npc/duvar_halki.gd").kur(self, duvar, Vector3(12, 30, -10), Vector3(-12, 30, -10)).get("kisiler") as Array).is_empty():
 		kusur.append("en_alcak")
+	# Sarılan yelkenin bezi güvertede dolaşan adamın başının üstünde kalır (bordadan içeride, güverteden 2,2 m)
+	var BR: GDScript = load("res://scripts/level/brigantin.gd")
+	BR.call("yelken_sar", g.get("yelkenler"))
+	var guv: float = (BR.call("_guv", g) as Vector3).y
+	for sr: Node3D in g.get("yelkenler"):
+		var sm := sr.get_node("Sarili") as MeshInstance3D
+		var dip := 99.0
+		var dy := Vector3.ZERO
+		for v in sm.mesh.get_faces():
+			var w := g.to_local(sm.to_global(v))
+			if absf(w.x) < 1.4 and absf(w.z) < 5.0 and w.y < dip:
+				dip = w.y
+				dy = w
+		print("LIMANPARCA sarılı bez en alçak ", snappedf(dip - guv, 0.01), " m, ", dy.snapped(Vector3.ONE * 0.1), " seren ", sr.get_meta("seren"), " y ", snappedf(sr.position.y, 0.01))
+		if dip - guv < 2.2:
+			kusur.append("sarılı bez %.2f" % (dip - guv))
 	var yk: Person = g.get("tayfa")["ek"][4]
 	var yalniz := Node3D.new()
 	add_child(yalniz)
