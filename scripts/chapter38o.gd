@@ -1341,7 +1341,8 @@ func _ladder_phase() -> void:
 	if Siege.outcome(29) == "29O.2":
 		hud.bark("SPK_SAILOR2", "D38O_S2_HOOKS_EVEN" if ladder_slips == 0 else "D38O_S2_HOOKS_AGAIN", 3.0)
 	else:
-		hud.bark("SPK_SAILOR", "D38O_S_HOLD_DONE" if ladder_slips == 0 else "D38O_S_HOLD_SOSO", 2.2)
+		hud.bark("SPK_SAILOR", "D38O_S_HOLD_DONE" if ladder_slips == 0 else "D38O_S_HOLD_SOSO", 2.0)
+	await get_tree().create_timer(1.9, false).timeout      # "Sen de çık, kâtip!" oyuncu daha dipteyken söylensin
 	if _helper:
 		_old_sailor_to(OLD_POST, "")
 
@@ -1944,28 +1945,32 @@ func _dawn() -> void:
 	if is_instance_valid(old_sailor):
 		old_sailor.face_toward(Vector3(-86.0, 3.0, WALL_Z + 32.0))
 		old_sailor.emote("point")
+	# Sancak sözleri açıkta söylenir (yaklaşınca sur örter), sonra rıhtıma kürek kesilir
 	var yol := create_tween()
-	yol.tween_method(_yanasma, 0.0, 1.0, 18.0 if not GameState.autotest else 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	yol.tween_interval(7.0 if not GameState.autotest else 0.5)
+	yol.tween_method(_yanasma, 0.0, 1.0, 14.0 if not GameState.autotest else 4.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await hud.say_chain([["SPK_SAILOR2", "D38O_S2_02"], ["SPK_NIHAT", "D38O_N_02"], ["SPK_TOLGA", "D38O_T_03"]])
 	hud.set_objective("")
-	if yol.is_running():
-		await yol.finished
-	_yanasma(1.0)
-	# "Surdakiler kaçıyor!": bakış mazgala, "Kapı açıldı!": kapıya
-	_look_soft(Vector3(5.0, WALK_Y + 1.0, WALL_Z - 1.6), 0.7)
+	# "Surdakiler kaçıyor!": tekne daha 15 m açıktayken (dipten bakınca siper herkesi örtüyordu); mazgalların arasından
+	# iki kuleye doğru koştukları görülür. "Kapı açıldı!": bakış kapıya
+	_look_soft(Vector3(4.0, WALK_Y + 0.8, WALL_Z - 1.6), 0.7)
 	hud.say_chain([["SPK_SAILOR", "D38O_S_03"]])
-	await get_tree().create_timer(0.8, false).timeout
-	# Surdakiler dönüp mazgalları bırakır, kapı açılır, tayfa karaya atlar
+	await get_tree().create_timer(0.5, false).timeout
+	var kac := 0
 	for n in get_children():
 		if (n is Person or n is WallGuard or n is Soldier) and n.global_position.y > WALK_Y - 0.5:
 			if n is WallGuard:
 				(n as WallGuard).player = null      # oyuncuya dönük geri geri gidiyordu
+			var dogu: bool = n.global_position.x > 2.0
+			var yer := Vector3(17.2 if dogu else -17.2, WALK_Y, WALL_Z - 0.9 + (kac % 3) * 0.8)
+			kac += 1
 			var tw := n.create_tween()
-			tw.tween_property(n, "rotation:y", wrapf(0.6, n.rotation.y - PI, n.rotation.y + PI), 0.3)
-			tw.tween_property(n, "global_position", Vector3(n.global_position.x + 1.6, WALK_Y, WALL_Z + 1.7), 1.0)
+			tw.tween_interval(0.12 * (kac % 4))
+			tw.tween_property(n, "rotation:y", n.rotation.y + wrapf(PI * (0.5 if dogu else -0.5) - n.rotation.y, -PI, PI), 0.25)
+			tw.tween_property(n, "global_position", yer, n.global_position.distance_to(yer) / 3.6)
 			tw.tween_callback(n.hide)
-	await get_tree().create_timer(1.1, false).timeout
-	_look_soft(Vector3(GATE_X, QUAY_Y + 1.6, WALL_Z - 1.5), 0.7)
+	await get_tree().create_timer(1.9, false).timeout
+	_look_soft(Vector3(GATE_X, QUAY_Y + 1.6, WALL_Z - 1.5), 0.8)
 	var gt := create_tween().set_parallel()
 	gt.tween_property(gate_l, "rotation:y", deg_to_rad(-80.0), 1.4)      # içeri (şehre) açılır: rıhtımdaki görüşü kapatmasın
 	gt.tween_property(gate_r, "rotation:y", deg_to_rad(80.0), 1.4)
@@ -1974,6 +1979,9 @@ func _dawn() -> void:
 	Audio.sfx("door_open", -4.0, 0.7)
 	while hud.chain_busy():
 		await get_tree().process_frame
+	if yol.is_running():
+		await yol.finished
+	_yanasma(1.0)
 	# Kapıya en yakın olan önce kalkar, her biri bir öncekinden 0,6 sn sonra: aynı şeritte aynı hızla yürüdüklerinden
 	# aralık korunur (rastgele gecikmeyle uzaktan gelen yakındakine yetişip içine giriyordu, VISAUDIT)
 	var leaving: Array = (galley.get_meta("rowers", []) as Array).filter(func(r): return is_instance_valid(r))
@@ -2297,6 +2305,7 @@ func _rescue() -> void:
 	var ring_t := 0.0
 	var vur := 9.0                  # son vuruştan beri geçen süre
 	var el_t := 0.0
+	var soyledi := false
 	while prog < 1.0 and t < 30.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -2343,6 +2352,10 @@ func _rescue() -> void:
 		if gripping:
 			# Adam iki kolunu Tolga'nın eline uzatır; el onun bileğinde (yumruk boşluğu sıkıyordu)
 			var bil := _uzat(swimmer)
+			_bak_yavas(bil + Vector3(0, 0.12, 0), dt * 5.0)
+			if prog > 0.74 and not soyledi and bump > 2.2 and not GameState.autotest:
+				soyledi = true
+				hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])      # "Tuttum! Elini ver!": çekerken; "Tamam" rıhtımda
 			el_t -= dt
 			if el_t <= 0.0:
 				el_t = 0.15
@@ -2371,7 +2384,8 @@ func _rescue() -> void:
 		swimmer.rig.lock += 1
 	if tolga_pulled:
 		player.reach_grab(_uzat(swimmer))
-		hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])      # "Tuttum! Elini ver!": çekerken söylenir, "Tamam" karada
+		if not soyledi:
+			hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])
 	else:
 		player.release_grab()
 		await hud.say("SPK_SAILOR2", "D38O_S2_HOOK")
@@ -2406,7 +2420,7 @@ func _rescue() -> void:
 			swimmer.global_position = kenar.lerp(rim, k) + Vector3(0, sin(k * PI) * 0.18, 0)
 	player.release_grab()
 	swimmer.global_position = rim
-	swimmer.set_activity("sit")
+	swimmer.set_activity("sit_ground")      # "sit" sandalye boyudur: havada oturuyordu
 	swimmer.look_target = player
 	Vfx.water_exit(swimmer, func(_x: float, _z: float) -> float: return QUAY_Y, 5.0)      # sırılsıklam: damlar, birikinti
 	while hud.chain_busy():
@@ -2419,6 +2433,14 @@ func _rescue() -> void:
 		await don.finished
 	_halat_yenile()
 	player.eye_height = Player.EYE
+
+
+## Donmuş oyuncunun bakışı bir noktaya yavaşça kayar (çekilen adam kadrajın ortasında kalsın, eller birleşsin)
+func _bak_yavas(p: Vector3, k: float) -> void:
+	var to := p - player.camera.global_position
+	k = clampf(k, 0.0, 1.0)
+	player.rotation.y = lerp_angle(player.rotation.y, atan2(-to.x, -to.z), k)
+	player.camera.rotation.x = lerpf(player.camera.rotation.x, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.35, 0.6), k)
 
 
 ## Sudaki adamın iki eli oyuncunun yüzüne doğru uzanır; döner: bileğinin yeri (oyuncunun eli buraya gider)
@@ -2735,6 +2757,7 @@ func _on_interact(id: String) -> void:
 				_carry.position = Vector3(-0.3, -0.62, -0.8)
 				player.camera.add_child(_carry)
 				player.free_hold = Vector3(-0.3, -0.32, -0.8)       # sol el kovanın kulpunda
+				hud.set_prompt("")      # kova eldeyken "kum kovasını al" kalıyordu
 				_sand.visible = false                                # güvertedeki kova alındı (iki kez görünmesin)
 				Props.cyl(_carry, 0.17, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.19)
 				Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("d8c08a"), Vector3.ZERO, 10)
