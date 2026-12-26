@@ -18,6 +18,7 @@ extends Node3D
 
 const KolunaGir := preload("res://scripts/npc/koluna_gir.gd")
 const Yerde := preload("res://scripts/player/yerde.gd")
+const YereYatir := preload("res://scripts/npc/yere_yatir.gd")
 const Ofis := preload("res://scripts/level/ofis.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
@@ -26,6 +27,9 @@ const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const YaraSar := preload("res://scripts/npc/yara_sar.gd")
 const AtesSepeti := preload("res://scripts/level/ates_sepeti.gd")
 const CLIMB_X := 10.0
+## Sur dibinde vurulan yaralı: sura boylu boyunca, başı ovaya hafif dönük (başı surun eteğinin içinde kalıyordu)
+const YARALI_AYAK := Vector3(CLIMB_X + 2.4, 0.0, Blachernae.WALL_Z1 + 1.6)
+const YARALI_BAS := Vector3(0.955, 0.0, 0.296)
 ## Tırmanışın iki yanına mazgaldan sarkan ateş sepetleri: x, surdan aşağı (m) (karanlık tırmanışta düşen taş seçilmiyordu)
 const ATES_SEPETLERI := [[CLIMB_X + 1.3, 3.1], [CLIMB_X - 0.95, 7.0]]
 const TILT := 16.0
@@ -179,15 +183,18 @@ func _build() -> void:
 	wounded.set_meta("climber", true)
 	wounded.set_meta("no_turn", true)      # yatıyor: konuşurken yerde ayaklarının çevresinde oyuncuya dönmesin
 	wounded.work_focus = 1
-	wounded.position = Vector3(CLIMB_X + 2.4, 0.1 + Blachernae.zemin_y(CLIMB_X + 2.4, Blachernae.WALL_Z1 + 1.6), Blachernae.WALL_Z1 + 1.6)
-	wounded.rotation = Vector3(deg_to_rad(-80), 0.6, 0)
 	add_child(wounded)
+	YereYatir.koy(wounded, YARALI_AYAK, YARALI_BAS, {"zemin": _zemin_y})
 	wounded.visible = false
 	Props.interactable(wounded, "wounded", Vector3(1.6, 1.0, 1.6), Vector3(0, 0.3, 0))
 	player.interacted.connect(_on_interact)
 	player.focus_changed.connect(func(id: String): hud.set_prompt(tr("UI_PROMPT30O_LIFT") if id == "wounded" and phase == "retreat" and not carried
 		else (tr("UI_PROMPT30O_GIR") if id == "merdiven" and phase == "gir" else "")))
 	_okcu_kur()
+
+
+func _zemin_y(x: float, z: float) -> float:
+	return Blachernae.zemin_y(x, z)
 
 
 # ---------------------------------------------------------------- surdaki okçular
@@ -1768,11 +1775,12 @@ func _yarali_birak() -> void:
 	if yan.dot(-player.global_transform.basis.z) < 0.0:
 		yan = -yan                       # kameranın zaten baktığı yana
 	var ayak := p + (yan + yol) * 0.72      # 1 m: konuşurken kamera başının üstüne kalkmaz (Hud._focus_speaker 1,2 m)
-	ayak.y = Blachernae.zemin_y(ayak.x, ayak.z) + 0.1
+	ayak.y = Blachernae.zemin_y(ayak.x, ayak.z)
 	var bas := (yan * 0.76 - yol * 0.65).normalized()
 	var bak := ayak + bas * 1.15 + Vector3(0, 0.25, 0)
 	var sirt := is_instance_valid(_carry)
-	wounded.rotation = Vector3(deg_to_rad(-80), atan2(-bas.x, -bas.z), 0)
+	YereYatir.koy(wounded, ayak, bas, {"zemin": _zemin_y, "sakin": false})
+	ayak = wounded.position
 	if not GameState.autotest:
 		var to := bak - p
 		var tw := create_tween().set_parallel(true)
