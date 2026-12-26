@@ -622,7 +622,7 @@ func _run() -> void:
 func _halkaya_yuru() -> void:
 	phase = "walk"
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+	hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), giust, 1.9)      # kılıç daha yok: önce halkaya
 	if GameState.autotest:
 		player.global_position = yard.at(Vector3(-0.6, 0.05, 7.0))
 	_giust_onden()

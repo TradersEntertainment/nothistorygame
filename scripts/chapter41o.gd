@@ -164,6 +164,14 @@ func _build() -> void:
 	# İskelenin üstünde kum torbası ve su kabıyla bekleyen iki azap
 	# Kulenin üstündekiler talim çiftleri ve okçularla aynı kılıkta olmasın (aynı adam iki yerde görünüyordu)
 	bag_man = _top_man(BAG_AT, AZAPS[0].merged({"coat": Color("8a6a3a")}, true))
+	# Ardında torba yığını: "kum torbası atacaklar" denince aşağıdan görülür (torba elinde birden beliriyordu)
+	for k in 5:
+		var ty := Node3D.new()
+		add_child(ty)
+		Props.box(ty, Vector3(0.36, 0.22, 0.26), Vector3.ZERO, Color("b89a6a"))
+		EsyaModel.k38_el(ty, "kum_torbasi")
+		ty.global_position = bag_man.global_position + [Vector3(-0.5, 0.11, 0.18), Vector3(-0.5, 0.11, -0.12), Vector3(-0.52, 0.11, -0.42), Vector3(-0.5, 0.31, 0.05), Vector3(-0.51, 0.31, -0.27)][k]
+		ty.rotation.y = 0.12 * (k - 2)
 	pot_man = _top_man(POT_AT, AZAPS[5].merged({"coat": Color("4a5a3a"), "beard": true}, true))
 	_pot = Node3D.new()
 	add_child(_pot)
@@ -243,7 +251,7 @@ var _kukla_hazir := false
 func _halkaya_yuru() -> void:
 	phase = "walk"
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+	hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), turgut, 1.9)      # kukla daha yerde yatıyor, kılıç da yok: önce halkaya
 	if GameState.autotest:
 		player.global_position = yard.at(Vector3(-0.6, 0.05, 7.0))
 	_turgut_onden()
@@ -268,8 +276,10 @@ func _halkaya_yuru() -> void:
 ## Hızır'ın işi: önce kılıç (sehpadan alır, getirir), sonra kukla, en son kendi kılıcı
 func _hizir_isi() -> void:
 	await drill.kilic_getir()
-	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+	hud.set_objective("")
 	await _kukla_dik()
+	if phase == "walk":
+		hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
 	_kukla_hazir = true
 	if not Stage.fast():
 		await drill.kendi_kilici()
@@ -352,7 +362,6 @@ func _after_spar(won: bool) -> void:
 
 const TORBA_PAY := 0.30         # torba elden çıktıktan sonra durma payı (sn); 30o'daki taşla aynı
 const TIRMAN_HIZ := 2.2         # merdiven hızı (Player._ladder_physics)
-const TORBA_SINIR := TrainingYard.LADDER_H - 2.95      # ilk torba düşmeden ve anlatılmadan bundan yukarı çıkılmaz
 const SU_SINIR := 3.3           # su inene dek bundan yukarı çıkılmaz (kovayı döken azabın içine girilmesin)
 
 ## Merdivenden iskelenin üstüne çıkıldı mı. Yalnız yüksekliğe bakılırken yukarıda torba yiyip düşen de çıkmış sayılıyordu
@@ -409,11 +418,10 @@ func _ladder_drill() -> void:
 		# Turgut anlatırken torba düşmeye başlar: "torba düşerken dur" denen an başının üstündedir (söz bitene dek
 		# merdivenin tepesinde boş duruluyor, sonra su gelince torba hiç görülmüyordu)
 		player.ladder_no_top = not _water_done or _bag_falling
-		if on and (not _anlatildi or bags < 1):
-			player._ladder_t = minf(player._ladder_t, TORBA_SINIR)
-		elif on and _water in ["warn", "pour"]:
-			player._ladder_t = minf(player._ladder_t, SU_SINIR)
+		if on and _water in ["warn", "pour"]:
+			player._ladder_t = minf(player._ladder_t, _su_sinir)
 		if on and _anlatildi and bags > 0 and not _water_done and _water == "" and not _bag_falling and player._ladder_t > TrainingYard.LADDER_H * 0.45:
+			_su_sinir = maxf(SU_SINIR, player._ladder_t)      # daha yukarıdaysa aşağı çekilmez
 			_pour()
 		if on and _torba_olur and _water == "" and player._ladder_t > 0.6:
 			hz -= dt
@@ -439,7 +447,8 @@ func _ladder_drill() -> void:
 		return
 	yard.ladder.inilir = true
 	hud.set_objective(tr("UI_OBJ_TALIM_DON"), hizir, 1.9)
-	hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_TOP" if bag_hits + water_hits == 0 else "D41O_H_LADDER_TOP_2"]])
+	_inis_istemi()
+	hud.soz_akisi([["SPK_AZAPBASI", "D41O_H_LADDER_TOP" if bag_hits + water_hits == 0 else "D41O_H_LADDER_TOP_2"]], {"is": true})
 	get_tree().create_timer(2.5, false).timeout.connect(func() -> void: Stage.approach(turgut, yard.at(TURGUT_AT), 0.0, 1.9))
 	await drill.varinca(TrainingYard.PARTNER + Vector3(0, 0, 2.9), 2.6)
 	while hud.chain_busy() or hud.line_open:
@@ -450,10 +459,15 @@ func _ladder_drill() -> void:
 
 var _torba_olur := false      # "Yukarıdakiler sana kum torbası atacak" dendi: atarlar
 var _anlatildi := false
+var _su_sinir := SU_SINIR
 
+## Torba ve su, sözünün söylendiği anda gelir (satırın ortasında geçiyorlar); söz geçilirse hemen. Oyuncu görünmez bir
+## sınırda sözün bitmesini beklemez: torbalar merdiven boyunca Turgut konuşurken düşer
 func _merdiven_anlat() -> void:
+	get_tree().create_timer(4.6, false).timeout.connect(func() -> void: _torba_olur = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_1"]])
 	_torba_olur = true
+	get_tree().create_timer(4.4, false).timeout.connect(func() -> void: _anlatildi = true)
 	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_2"]])
 	_anlatildi = true
 	hud.say_chain([["SPK_TOLGA", "D41O_T_LADDER"]])
@@ -485,7 +499,7 @@ func _bot_climb(t: float) -> void:
 ## anında hesaplanıyordu: yazıya uyup duran vuruluyor, W'yi hiç bırakmayan aralığın dışına çıkıp kurtuluyordu.
 func _drop_bag() -> void:
 	var l := yard.ladder
-	if player._ladder_t > l.height - 2.8 or bags >= 5:
+	if bags >= 5 or (bags > 0 and player._ladder_t > l.height - 1.3):
 		return
 	bags += 1
 	_bag_falling = true
@@ -506,14 +520,13 @@ func _drop_bag() -> void:
 		bag_man.rig.activity = "throw_down"
 	var y1: float = player._ladder_t
 	# Duranın başının az üstündeki basamak; merdivenin boyunu aşıyorsa torba basamağa değmeden başının üstünden geçer
-	var at := l.global_position + l.up_dir() * (y1 + 2.3) + l.front_dir() * 0.4
+	var at := l.global_position + l.up_dir() * minf(y1 + 2.3, l.height + 1.0) + l.front_dir() * 0.4
 	Audio.sfx("whoosh_fly", -6.0, 0.6)
 	var tw := bag.create_tween()
 	tw.tween_property(bag, "global_position", at, 0.75).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(bag, "rotation", Vector3(1.6, 0.8, 0.4), 0.75)
 	await tw.finished
-	var hit := player.ladder == l and (player._ladder_t - y1 > TORBA_PAY * TIRMAN_HIZ
-		or (player._ladder_t >= TORBA_SINIR - 0.05 and not _anlatildi and Input.is_action_pressed("move_forward")))
+	var hit := player.ladder == l and player._ladder_t - y1 > TORBA_PAY * TIRMAN_HIZ
 	if hit:
 		bag_hits += 1
 		Audio.sfx("land_thud", -2.0, 1.1)
@@ -525,7 +538,7 @@ func _drop_bag() -> void:
 		player.ladder = null
 		player._ladder_cool = 0.8
 		player.velocity = l.front_dir() * 2.4 + Vector3.UP * 1.0
-		hud.bark("SPK_AZAPBASI", "D41O_H_LADDER_HIT", 2.8)
+		_tepki("D41O_H_LADDER_HIT", 2.8)
 	_bag_falling = false
 	hud.set_qte("")
 	if bag_man.rig:
@@ -537,10 +550,37 @@ func _drop_bag() -> void:
 		if y1 + 2.3 < l.height:
 			Audio.sfx("land_thud", -8.0, 1.2)
 		tw2.tween_property(bag, "global_position", at + dis * 0.95 + Vector3(0, 0.1, 0), 0.12).set_ease(Tween.EASE_OUT)
-	tw2.tween_property(bag, "global_position", l.global_position + dis * (1.3 if hit else 2.2) + Vector3(0, 0.12, 0), 0.45).set_ease(Tween.EASE_IN)
+	# Düştüğü yerde kalır (dört saniye sonra yok oluyordu); üst üste binmesinler diye her biri başka yana
+	var yana: Vector3 = Vector3(dis.z, 0, -dis.x) * float([0.15, -0.55, 0.7, -1.05, 1.2][(bags - 1) % 5])
+	tw2.tween_property(bag, "global_position", l.global_position + dis * (1.3 if hit else 2.2) + yana + Vector3(0, 0.12, 0), 0.45).set_ease(Tween.EASE_IN)
+	tw2.parallel().tween_property(bag, "rotation", Vector3(0, 0.6 * bags, 0), 0.45)
 	tw2.tween_callback(func(): Audio.sfx_at("land_thud", bag, -10.0))
-	tw2.tween_interval(4.0)
-	tw2.tween_callback(bag.queue_free)
+
+
+## Turgut'un övgüsü ve azarı olaya bağlıdır: süren satır iki buçuk saniyede bitmezse söylenmez (on saniye geç geliyordu)
+func _tepki(key: String, sn: float) -> void:
+	var u := 0.0
+	while hud.line_open and u < 2.5:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			u += get_process_delta_time()
+	if not hud.line_open and phase == "ladder":
+		hud.bark("SPK_AZAPBASI", key, sn, true)
+
+
+## Merdivenin başındayken nasıl inileceği yazar
+func _inis_istemi() -> void:
+	var acik := false
+	while phase == "ladder" and is_inside_tree():
+		var ust := yard.ladder.top_exit()
+		var yakin := player.ladder == null and absf(player.global_position.y - ust.y) < 1.0 \
+			and Vector2(player.global_position.x - ust.x, player.global_position.z - ust.z).length() < 1.2
+		if yakin != acik:
+			acik = yakin
+			hud.set_prompt(GameState.tr_pad("UI_PROMPT26_DOWN") if yakin else "")
+		await get_tree().process_frame
+	if acik:
+		hud.set_prompt("")
 
 
 ## Su: azap kabı kaldırır, sallar (uyarı), merdivenin ortasından aşağı boşaltır. Ortada kalan ıslanır.
@@ -611,9 +651,9 @@ func _pour() -> void:
 		water_hits += 1
 		hud.wet(2.5)
 		Audio.sfx("splash", -2.0, 1.0)
-		hud.bark("SPK_AZAPBASI", "D41O_H_LADDER_WET", 2.8)
+		_tepki("D41O_H_LADDER_WET", 2.8)
 	elif player.ladder == l:      # boş merdivene dökülen su için övülmez
-		hud.bark("SPK_AZAPBASI", "D41O_H_LADDER_DRY", 2.2)
+		_tepki("D41O_H_LADDER_DRY", 2.2)
 	Vfx.splash(self, b, 0.5)
 	stream.queue_free()
 	var back := _pot.create_tween()

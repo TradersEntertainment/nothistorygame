@@ -1749,7 +1749,28 @@ func _near_gap(x: float, r: float) -> bool:
 ## Yürüyenler yalnız boş yollarda gider (bölüklerin, ateşlerin, çadırların içinden geçmesinler):
 ##   · setin ardındaki yol (z = LANE_Z), büyük topun alanını kesmeden x boyunca
 ##   · siperdeki geçitlerden ordugâha giden yollar (x = geçit), z 100–148
+## Yol, bölümün boş bıraktığı alanlardan (keep: talim meydanı, topun döşemesi) geçmez: askerler talim halkasının ve
+## merdiven iskelesinin içinden yürüyordu. Uygun yer bulunmazsa asker o parçada durur.
 func _walk_point(from := Vector3.INF) -> Vector3:
+	for k in 24:
+		var p := _walk_aday(from)
+		if not _keep_keser(p if from == Vector3.INF else from, p):
+			return p
+	return from if from != Vector3.INF else Vector3(-210.0, 0, LANE_Z)
+
+
+func _keep_keser(a: Vector3, b: Vector3) -> bool:
+	var n := maxi(1, int(a.distance_to(b) / 1.2))
+	for r: Rect2 in keep:
+		var g := r.grow(0.5)
+		for i in n + 1:
+			var q := a.lerp(b, float(i) / n)
+			if g.has_point(Vector2(q.x, q.z)):
+				return true
+	return false
+
+
+func _walk_aday(from := Vector3.INF) -> Vector3:
 	for tries in 40:
 		if from != Vector3.INF and absf(from.z - LANE_Z) < 0.8 and rng.randf() < 0.7:
 			# Aynı yolda devam (topun alanını geçmeden)
