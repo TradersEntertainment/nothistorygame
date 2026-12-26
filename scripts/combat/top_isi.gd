@@ -76,8 +76,24 @@ static func kur(host: Node3D, yer: Vector3, ayar := {}) -> Node3D:
 	return n
 
 
-## Kundaklı küçük top (namlu -Z): "Pivot" muylu ekseni, "Muzzle" ağız; kendi çarpışmasıyla
-static func kucuk_top(host: Node3D, yer: Vector3, yon := 0.0) -> Node3D:
+## Tokmak sehpası nişan bakışının önünde durmaz: gözün önündeki açıya düşüyorsa toptan uzağa, yana kayar (28o: tokmağın sapı
+## nişangâhın tam ortasındaydı)
+func _sehpa_acikta(yerler: Dictionary) -> void:
+	if not yerler.has("rammer") or a["usta_nisan"]:
+		return
+	var ileri := crew.muzzle.global_position - crew.pivot.global_position
+	ileri = Vector3(ileri.x, 0, ileri.z).normalized()
+	var yan := ileri.cross(Vector3.UP)
+	var goz := crew.muzzle.global_position - ileri * crew.aim_back - yan * crew.aim_side
+	var d: Vector3 = yerler["rammer"] - goz
+	var on := d.dot(ileri)
+	var ger := 1.0 + on * 0.75
+	if on > 0.2 and on < 8.0 and absf(d.dot(yan)) < ger:
+		yerler["rammer"] += yan * ((-ger if crew.aim_side >= 0.0 else ger) - d.dot(yan))
+
+
+## Kundaklı küçük top (namlu -Z): "Pivot" muylu ekseni, "Muzzle" ağız; kati: kendi çarpışmasıyla
+static func kucuk_top(host: Node3D, yer: Vector3, yon := 0.0, kati := true) -> Node3D:
 	var g := Node3D.new()
 	g.name = "Top"
 	g.position = yer
@@ -97,6 +113,8 @@ static func kucuk_top(host: Node3D, yer: Vector3, yon := 0.0) -> Node3D:
 	mz.position = Vector3(0, 0, -1.36)
 	pv.add_child(mz)
 	EsyaModel.top_kucuk(g, pv)
+	if not kati:
+		return g
 	var govde := StaticBody3D.new()
 	g.add_child(govde)
 	for q: Array in [[Vector3(1.1, 0.9, 1.8), Vector3(0, 0.45, 0.2)], [Vector3(0.5, 0.5, 1.9), Vector3(0, 0.7, -0.4)]]:
@@ -135,6 +153,7 @@ func _ready() -> void:
 		crew.zemin = a["zemin"]
 	for k: String in a["ekip"]:
 		crew.set(k, a["ekip"][k])
+	_sehpa_acikta(yerler)
 	crew.master_aims = a["usta_nisan"]
 	crew.usta_bekle = _usta_atisi
 	crew.on_aim = _nisana_gecildi

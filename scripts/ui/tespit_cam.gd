@@ -11,7 +11,7 @@ extends Control
 ## Kurulum: `var c := TespitCam.kur(self, hedef, "kapi")` sonra `var yol := await c.bekle()` (sahnede Player ve Hud yeter;
 ## hedef düğüm ya da nokta olabilir). Çekilmezse yol "" döner.
 ## Ayar: {max_dist: menzil m, cone_deg: nişan konisi, yakin: 8 m'de yakınlaştırma, hepsi: [başı vizörde olması gerekenler],
-## kare_adi: kartın yazısı} · bekle(sn): en çok bu kadar oyun saniyesi bekler (menüde durur; boşsa çekilene dek)
+## boy: hedefin metre boyu (kişide 1,8 kendiliğinden; uzakta vizörü en az VIZOR_DOLU kadar doldurur), kare_adi: kartın yazısı} · bekle(sn): en çok bu kadar oyun saniyesi bekler (menüde durur; boşsa çekilene dek)
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal taken(path: String)
@@ -26,6 +26,7 @@ var hepsi: Array = []                 # kişiler: verilirse hepsinin başı viz�
 var max_dist := 80.0
 var yakin := 0.86                      # 8 m'deki hedefte yakınlaştırma (küçüğü daha yakın); 8-11 m'deki tek kişi karede küçük kalıyorsa düşür
 var cone_deg := 9.0
+var boy := 0.0                        # hedefin metre boyu; 0: kişiyse KISI_BOY, değilse yalnız uzaklığa bakılır
 var active := false
 var done := false
 var _in := false
@@ -62,7 +63,7 @@ static func kur(host: Node, p_hedef: Variant, kim: String, ayar := {}) -> Tespit
 		d.global_position = p_hedef
 	var c := TespitCam.new(agac.get_first_node_in_group("player") as Player, h, d, kim)
 	for ad: String in ayar:
-		assert(ad in ["max_dist", "cone_deg", "yakin", "hepsi", "kare_adi"], "TespitCam ayarı yok: " + ad)
+		assert(ad in ["max_dist", "cone_deg", "yakin", "hepsi", "kare_adi", "boy"], "TespitCam ayarı yok: " + ad)
 		c.set(ad, ayar[ad])
 	c.taken.connect(func(p: String) -> void: c._yol = p)
 	h.add_child(c)
@@ -383,9 +384,7 @@ func _process(delta: float) -> void:
 		if not now and not far:
 			_birak()
 		if _player_ok():
-			# Uzak hedefte makine yakınlaştırır (29'da 80 m'deki Sultan karede seçilsin): 8 m'de 0,86, 60 m'de 0,5
-			# 60 m'den sonra biraz daha (140 m'de 0,38): 20o'da 129 m'deki gedik karede seçilmiyordu
-			player.camera_raise(now or far, lerpf(yakin, minf(yakin, 0.5), clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0))
+			player.camera_raise(now or far, _yakinlik())
 	if _in or _far:
 		var ham := tr("UI_PROMPT_TESPIT") if _in else (tr("UI_PROMPT_TESPIT_DUMAN" if _duman else "UI_PROMPT_TESPIT_KAPALI") if _kapali else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist))
 		if _yazi == "" or ham != _ham or hud.prompt_text() != _yazi:      # uzaktan menzile yürüyünce "Çok uzak" yazısı kalıyordu
@@ -397,6 +396,27 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	if _in and not _busy and hud.tus.deklansor():
 		_shoot()
+
+
+const KISI_BOY := 1.8
+const VIZOR_ORAN := 0.488             # vizörün yüksekliği / ekran yüksekliği (_draw)
+const KONI_PAY := 7.0                 # koni bundan dar olsa da yakınlık bunu kâğıtta tutar (29: vizör açılınca koni 4,5'ten 7'ye çıkar)
+const VIZOR_DOLU := 0.2               # boyu bilinen hedef vizörün en az bu kadarını doldurur
+
+## Makine kalkınca görüşün çarpanı. Uzaklığa göre: 8 m'de `yakin`, 60 m'de 0,5, 140 m'de 0,38. Hedefin boyu biliniyorsa
+## karede nokta kalmayacak kadar daha yakın; ama nişan konisinin kenarındaki hedef kâğıdın dışına düşecek kadar değil.
+func _yakinlik() -> float:
+	var k := lerpf(yakin, minf(yakin, 0.5), clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0)
+	var b := boy if boy > 0.0 else (KISI_BOY if hepsi.is_empty() and not _kisiler().is_empty() else 0.0)
+	if b <= 0.0 or _dist < 1.0:
+		return k
+	var yari := maxf(b * 0.5 / _dist / (VIZOR_ORAN * VIZOR_DOLU), tan(deg_to_rad(maxf(cone_deg, KONI_PAY))) / _kagit_orani())
+	return minf(k, rad_to_deg(2.0 * atan(yari)) / float(GameState.settings.get("fov", 72.0)))
+
+
+## Kâğıda düşen alan / ekran: uzaktaki hedefte bütün ekran değil vizörün gördüğü (130 m'deki gedik fotoğrafta nokta kalıyordu)
+func _kagit_orani() -> float:
+	return lerpf(1.0, 0.56, clampf((_dist - 25.0) / 45.0, 0.0, 1.0))
 
 
 ## E şu an deklanşörün mü: dövüşte, merdivende, yerdeyken, ekran kararmışken değil; ekranda başka bir işin "[E] …" istemi
@@ -436,11 +456,9 @@ func _shoot() -> void:
 	if real:
 		player.camera_flash()
 		player.camera_visible(false)
-	# Uzaktaki hedefte kâğıda bütün ekran değil vizörün gördüğü düşer (130 m'deki gedik fotoğrafta nokta kalıyordu)
 	var f0 := player.camera.fov if real else 0.0
 	if real and _dist > 25.0:
-		var oran := lerpf(1.0, 0.56, clampf((_dist - 25.0) / 45.0, 0.0, 1.0))
-		player.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(f0) * 0.5) * oran))
+		player.camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(f0) * 0.5) * _kagit_orani()))
 	var path: String = await hud.snap_photo(who, not real)
 	if real and _player_ok() and _dist > 25.0:
 		player.camera.fov = f0

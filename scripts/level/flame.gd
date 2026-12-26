@@ -119,6 +119,14 @@ static func glow(parent: Node3D, pos: Vector3, size := 0.8, energy := 0.9, core 
 	return _inst(parent, glow_mesh(), mat("glow", energy, core, edge), pos, Vector3.ONE * size)
 
 
+## Akşamın pembe göğü yarı gündüz sayılır, haleler solar: ufuktaki büyük ateşin halesi hep yansın diye kendi malzemesini alır
+static func sonmez(m: GeometryInstance3D) -> GeometryInstance3D:
+	var k := m.material_override.duplicate() as ShaderMaterial
+	k.set_shader_parameter("day", 0.0)
+	m.material_override = k
+	return m
+
+
 static func _scatter(parent: Node3D, mesh: Mesh, m: Material, xforms: Array) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

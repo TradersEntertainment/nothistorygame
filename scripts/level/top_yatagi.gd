@@ -3,9 +3,11 @@ extends Node3D
 ## kuyruğun altında takoz; namlu kalkıp indikçe takoz kendiliğinden sürülür.
 ## Kur: TopYatagi.kur(top, namlu, {"muylu_z": 0.475}) — namlu, muylunun ekseninde dönen düğüm (top'un çocuğu, yatağın tabanı y = 0)
 ## Ayar: muylu_z (milin namlu yerelindeki z'si) · kuyruk (namlu kuyruğunun altı, namlu yerelinde) · renk, koyu, ip (renkler) ·
+##      olcek (namlu 1,84 m'den büyükse yatak da o oranda büyür ve muylunun altına kendisi oturur; EsyaModel.top_kucuk bunu verir) ·
 ##      eskiyi_kaldir (top'un namludan başka çocukları silinir) · MUYLU_Y dışında duran namlu için yatak o kadar yükselir
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const MUYLU_Z0 := -0.275      # milin yatağın ortasına göre yeri
 const MUYLU_Y := 0.7           # milin tabandan yüksekliği: ölçüler buna göre
 const MESE := Color("5e4630")
 const KOYU := Color("4c3826")
@@ -29,6 +31,13 @@ static func kur(top: Node3D, p_namlu: Node3D, ayar := {}) -> Node3D:
 			if c != p_namlu:
 				c.queue_free()
 	top.add_child(n)
+	if ayar.has("olcek"):
+		var o: float = ayar["olcek"]
+		n.scale = Vector3.ONE * o
+		n.kuyruk = Vector3(0, -0.186, 0.745) * o
+		n.position = p_namlu.position - Vector3(0, MUYLU_Y, MUYLU_Z0) * o
+		n._yap(MUYLU_Z0, ayar.get("renk", MESE), ayar.get("koyu", KOYU), ayar.get("ip", IP_RENK))
+		return n
 	n.position.y = p_namlu.position.y - MUYLU_Y
 	n._yap(p_namlu.position.z, ayar.get("renk", MESE), ayar.get("koyu", KOYU), ayar.get("ip", IP_RENK))
 	return n

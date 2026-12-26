@@ -1201,14 +1201,32 @@ static func agi_degistir(mi: MeshInstance3D, ad: String, opts := {}) -> Node3D:
 const _DUZ_E := [Vector3(1, 0, 0), Vector3(0, 1, 0)]
 
 
-## Küçük top (18B Bizans surundaki, arena): kundak esya_top_kundak_kucuk, namlu esya_top_namlu_kucuk (KARAR 6). gun:
-## topun kökü (kundak ağları onun çocukları), pv: "Pivot" (namlu ağları ve "Muzzle"). Nişan, geri tepme, ateş noktası
-## aynı düğümler. Namlu ağzı -Z'de (modelde de -Z).
+## Küçük top (sur topu, arena, yan iş, Boğaz bataryası): namlu esya_top_namlu_kucuk, altında ağaç yatak (level/top_yatagi.gd; tekerlekli
+## kundak sonraki yüzyılın ve ters duruyordu). gun: topun kökü (yer tutan ağlar onun çocukları), pv: "Pivot" (namlu ağları ve "Muzzle").
+## Pivot muylunun eksenine alınır: namlu kalkıp inerken mil yuvasında döner; namlunun ve ağzın yeri değişmez. Ağız -Z'de (modelde de).
 static func top_kucuk(gun: Node3D, pv: Node3D) -> void:
-	if not acik():
+	if not acik() or not var_mi("esya_top_namlu_kucuk"):
 		return
-	degistir(gun, "esya_top_kundak_kucuk", {"e": _DUZ_E, "k": Vector3(1, 0, 1), "keep": [pv.name]})
+	var eski := _ilkeller(pv, ["Muzzle"])
+	if eski.is_empty():
+		return
+	var kutu := _kutu_liste(pv, eski)
 	degistir(pv, "esya_top_namlu_kucuk", {"e": _DUZ_E, "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle"]})
+	var o := kutu.size.z / TOP_BOY
+	var muylu := kutu.get_center().z - TOP_MUYLU * o
+	if absf(muylu) > 0.02:
+		pv.position += pv.basis * Vector3(0, 0, muylu)
+		for c in pv.get_children():
+			if c is Node3D:
+				(c as Node3D).position.z -= muylu
+	_ilkelleri_kaldir(gun, _ilkeller(gun, [pv.name]))
+	var Y = load("res://scripts/level/top_yatagi.gd")
+	pv.position.y = maxf(pv.position.y, Y.MUYLU_Y * o)      # yatak yere gömülmesin
+	Y.kur(gun, pv, {"olcek": o})
+
+
+const TOP_BOY := 1.84        # küçük namlunun boyu (yatağın ölçüsü buna göre)
+const TOP_MUYLU := 0.055     # milin namlu ortasından öne uzaklığı
 
 
 ## Büyük bombard (17O vadideki üç top): kızak esya_bombard_kizak (çarpışma kutuları gizlenip kalır), namlu

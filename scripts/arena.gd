@@ -349,24 +349,10 @@ func _gun_wave() -> void:
 
 func _build_gun(out: float) -> void:
 	var at := LandWalls.on_rubble(LandWalls.BREACH + Vector3(-2.5, 0, 0))
-	_gun = Node3D.new()
-	add_child(_gun)
-	_gun.global_position = at
-	_gun.rotation.y = PI if out > 0.0 else 0.0           # namlu -Z: Bizans'ta ovaya (+z), Osmanlı'da şehre (-z)
-	Props.box(_gun, Vector3(0.9, 0.35, 1.8), Vector3(0, 0.3, 0.2), Color("5a3e26"))
-	for sx: float in [-0.5, 0.5]:
-		Props.cyl(_gun, 0.3, 0.1, Vector3(sx, 0.3, 0.6), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-	var pv := Node3D.new()
-	pv.name = "Pivot"
-	pv.position = Vector3(0, 0.7, 0.2)
-	_gun.add_child(pv)
-	Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, -0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
-	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
-	var mz := Node3D.new()
-	mz.name = "Muzzle"
-	mz.position = Vector3(0, 0, -1.36)
-	pv.add_child(mz)
-	EsyaModel.top_kucuk(_gun, pv)      # G28: yeni modeller açıkken kundak ve namlu modelle
+	# namlu -Z: Bizans'ta ovaya (+z), Osmanlı'da şehre (-z)
+	_gun = load("res://scripts/combat/top_isi.gd").kucuk_top(self, to_local(at), 180.0 if out > 0.0 else 0.0, false)
+	var pv: Node3D = _gun.get_node("Pivot")
+	var mz: Node3D = pv.get_node("Muzzle")
 	_crew = CannonCrew.new()
 	add_child(_crew)
 	_crew.player = player

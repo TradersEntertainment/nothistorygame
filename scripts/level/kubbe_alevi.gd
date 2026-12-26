@@ -129,10 +129,7 @@ static func kur(ust: Node3D, yer: Vector3, ayar := {}) -> Node3D:
 ## Flame'in haleleri gündüz söner (Flame.update_day) ve akşamın pembe göğü yarı gündüz sayılır: büyük ışığın halesi soluk kalıyordu.
 ## Kendi malzemesi olan hale sönmez
 static func sonmez(m: GeometryInstance3D) -> GeometryInstance3D:
-	var k := m.material_override.duplicate() as ShaderMaterial
-	k.set_shader_parameter("day", 0.0)
-	m.material_override = k
-	return m
+	return Flame.sonmez(m)
 
 
 ## Işıkla birlikte güçlenen lamba (aşağıdaki kalabalığın üstüne düşen kızıllık); yer eteğe göre

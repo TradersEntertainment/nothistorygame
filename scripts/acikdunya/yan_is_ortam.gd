@@ -260,25 +260,7 @@ static func _cit(o: Node3D, n: Node3D, a: Vector3, b: Vector3) -> void:
 static func _top(yi: Node3D, o: Node3D) -> Array[Callable]:
 	return [
 		func() -> void:
-			var g := Node3D.new()
-			g.name = "Top"
-			g.position = yer(o, 0, 0)
-			o.add_child(g)
-			# Yer tutan gövde: EsyaModel.top_kucuk bunların yerine kundak ve namlu modelini koyar (arena.gd ile aynı)
-			Props.box(g, Vector3(0.9, 0.35, 1.8), Vector3(0, 0.3, 0.2), Color("5a3e26"))
-			for sx: float in [-0.5, 0.5]:
-				Props.cyl(g, 0.3, 0.1, Vector3(sx, 0.3, 0.6), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-			var pv := Node3D.new()
-			pv.name = "Pivot"
-			pv.position = Vector3(0, 0.7, 0.2)
-			g.add_child(pv)
-			Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, -0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
-			Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
-			var mz := Node3D.new()
-			mz.name = "Muzzle"
-			mz.position = Vector3(0, 0, -1.36)
-			pv.add_child(mz)
-			EsyaModel.top_kucuk(g, pv)
+			var g: Node3D = load("res://scripts/combat/top_isi.gd").kucuk_top(o, yer(o, 0, 0), 0.0, false)
 			Mutfak.kati(o, Vector3(0.9, 1.0, 1.7), g.position + Vector3(0, 0.5, 0.1))
 			yi.top = g,
 		func() -> void:

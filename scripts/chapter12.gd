@@ -237,10 +237,9 @@ func _tepsi_eline() -> void:
 	Props.cyl(_tepsi, 0.26, 0.02, Vector3.ZERO, Color("b0703a"), Vector3.ZERO, 18)
 	EsyaModel.kase_tepsisi(_tepsi, 0.24, ["corba_kasesi", "corba_kasesi"])
 	Props.strip_outlines(_tepsi)
-	player.hold_model(_tepsi)
-	_tepsi.position = Vector3(0.0, -0.26, -0.5)
-	_tepsi.rotation = Vector3(0.5, 0, 0)
-	_tepsi.scale = Vector3.ONE * 0.6
+	add_child(_tepsi)
+	_tepsi.global_position = player.global_position + Vector3(0, 1.3, 0)
+	load("res://scripts/player/tepsi_tasi.gd").kur(player, _tepsi, {"gelis": 0.01})      # 10'daki gibi: yere paralel, iki avuç altında, çorba çalkalanır
 
 
 ## İç oğlanı tepsiyi Tolga'nın elinden alır; sandığın üstüne koyması beklenmez
