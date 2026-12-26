@@ -1,0 +1,213 @@
+extends RefCounted
+## DENİZ OLAYI: ateş çömleği, kanca ve gülle boşluktan değil, görünen bir kişinin elinden ya da görünen bir toptan çıkar
+## (sahibi, 26 Aralık: "kafamıza ok yağarken bize nişan alan yok"; "karşı taraf yok"). LIMAN ekibi: 17o, 29, 29o, 19o.
+##   const Olay := preload("res://scripts/level/deniz_olay.gd")
+##   await Olay.comlek_at(self, azap, hedef)          # yakar, başının üstüne kaldırır, atar; düşünce döner
+##   await Olay.kanca_at(self, azap, kupeste)         # kancayı çevirir, savurur, ip peşinden gider; küpeşteye varınca döner
+##   await Olay.gulle_at(self, agiz, hedef, su_y)     # parlama, uçan gülle, su sütunu ya da toprak; düşünce döner
+
+const DON := preload("res://scripts/level/donanma.gd")
+const FLAME := preload("res://scripts/level/flame.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const G := 9.8
+
+
+## Kişinin duruşu (Person ve Soldier)
+static func is_ver(kisi: Node3D, a: String) -> void:
+	if not is_instance_valid(kisi):
+		return
+	if kisi is Person:
+		(kisi as Person).activity = a
+	var r := kisi.get("rig") as Rig
+	if r != null:
+		r.activity = a
+
+
+static func _avuc(kisi: Node3D, yan: String) -> Vector3:
+	var gd := kisi.find_child("GDeri", true, false)
+	if gd == null or not gd.has_method("avuc") or not bool(gd.call("giyili")):
+		return Vector3.INF
+	var a: Array = gd.call("avuc", yan)
+	return Vector3.INF if a[0] == Vector3.INF else ((a[0] as Vector3) + (a[1] as Vector3)) * 0.5
+
+
+## İki avucun ortası (dünya); model yoksa göğsün önü
+static func iki_el(kisi: Node3D) -> Vector3:
+	var l := _avuc(kisi, "l")
+	var r := _avuc(kisi, "r")
+	if l != Vector3.INF and r != Vector3.INF:
+		return (l + r) * 0.5
+	return kisi.global_transform * Vector3(0, 1.75, 0.25)
+
+
+static func sag_el(kisi: Node3D) -> Vector3:
+	var r := _avuc(kisi, "r")
+	return r if r != Vector3.INF else kisi.global_transform * Vector3(-0.3, 1.6, 0.2)
+
+
+static func _don(kisi: Node3D, yer: Vector3, k: float) -> void:
+	var to := yer - kisi.global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		kisi.global_rotation.y = lerp_angle(kisi.global_rotation.y, atan2(to.x, to.z), clampf(k, 0.0, 1.0))
+
+
+## Oyun zamanıyla (menüde duran) bir kare bekler; geçen süreyi verir
+static func _kare(host: Node) -> float:
+	await host.get_tree().process_frame
+	while host.is_inside_tree() and host.get_tree().paused:
+		await host.get_tree().process_frame
+	return host.get_process_delta_time() if host.is_inside_tree() else 0.0
+
+
+## Alevli çömlek (elde ve havada): ağzında alev, ışığı karanlıkta atanın yüzünü gösterir
+static func comlek(host: Node3D) -> Node3D:
+	var pot := Node3D.new()
+	pot.name = "AtesComlegi"
+	host.add_child(pot)
+	Props.ball(pot, 0.15, Vector3.ZERO, Color("8a4a2a"), Vector3.ONE, 8)
+	EsyaModel.k38(pot, "esya_toprak_comlek", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"})
+	FLAME.tongue(pot, Vector3(0, 0.12, 0), 0.26, 0.5, 2.2)
+	var l := OmniLight3D.new()
+	l.light_color = Color("ff9a48")
+	l.light_energy = 2.2
+	l.omni_range = 7.0
+	pot.add_child(l)
+	return pot
+
+
+## Kişi çömleği iki eliyle başının üstüne kaldırır (kaldir sn, gözle görülür), hedefe savurur. hedef: Vector3. Düşünce döner.
+static func comlek_at(host: Node3D, kisi: Node3D, hedef: Vector3, kaldir := 1.1, tepe := 4.0) -> void:
+	if not is_instance_valid(kisi):
+		return
+	var hizli := Stage.fast()
+	var pot := comlek(host)
+	pot.global_position = iki_el(kisi)
+	is_ver(kisi, "throw_up")
+	var t := 0.0
+	while t < (0.05 if hizli else kaldir):
+		var d: float = await _kare(host)
+		if not is_instance_valid(kisi) or not is_instance_valid(pot):
+			return
+		t += maxf(d, 0.0005)
+		_don(kisi, hedef, d * 7.0)
+		pot.global_position = iki_el(kisi) + Vector3(0, 0.12, 0)
+	var a := pot.global_position
+	is_ver(kisi, "throw_down")
+	Audio.sfx_at("heave_shout", kisi, -8.0, 1.15)
+	Audio.sfx_at("whoosh_fly", kisi, -6.0, 0.8)
+	var sure := 0.05 if hizli else clampf(a.distance_to(hedef) / 9.0, 0.8, 1.7)
+	await _uc(host, pot, a, hedef, sure, tepe)
+	if is_instance_valid(pot):
+		pot.queue_free()
+	if is_instance_valid(kisi) and kisi.get("rig") != null and (kisi.get("rig") as Rig).activity == "throw_down":
+		is_ver(kisi, "")
+
+
+static func _uc(host: Node3D, n: Node3D, a: Vector3, b: Vector3, sure: float, tepe: float) -> void:
+	var t := 0.0
+	while t < sure:
+		var d: float = await _kare(host)
+		if not is_instance_valid(n):
+			return
+		t += maxf(d, 0.0005)
+		var k := minf(t / sure, 1.0)
+		n.global_position = a.lerp(b, k) + Vector3(0, sin(k * PI) * tepe, 0)
+		n.rotation = Vector3(k * 5.0, n.rotation.y, k * 2.0)
+
+
+## Kişi kancayı ipinden tutup yanında çevirir (cevir sn), küpeşteye savurur; ip elinden kancaya uzanır. Varınca döner:
+## bölüm yerine SeaBattle.hook_line koyar. ust: küpeştedeki nokta (dünya).
+static func kanca_at(host: Node3D, kisi: Node3D, ust: Vector3, cevir := 0.9, tepe := 2.2) -> void:
+	if not is_instance_valid(kisi):
+		return
+	var hizli := Stage.fast()
+	var kn := Node3D.new()
+	kn.name = "UcanKanca"
+	host.add_child(kn)
+	var c := Color("3a3a40")
+	Props.cyl(kn, 0.03, 0.3, Vector3(0, 0.0, 0), c, Vector3.ZERO, 5)
+	for k in 3:
+		var a := TAU * k / 3.0
+		Props.cyl(kn, 0.024, 0.24, Vector3(cos(a) * 0.09, -0.17, sin(a) * 0.09), c, Vector3(sin(a) * 60.0, 0, -cos(a) * 60.0), 4)
+	Props.strip_outlines(kn)
+	var ip := Stage.rope(host, Vector3.ZERO, Vector3(0, -0.4, 0), 0.0, 0.02, Color("c8a878"))
+	is_ver(kisi, "throw_up")
+	var t := 0.0
+	while t < (0.05 if hizli else cevir):
+		var d: float = await _kare(host)
+		if not is_instance_valid(kisi) or not is_instance_valid(kn) or not is_instance_valid(ip):
+			return
+		t += maxf(d, 0.0005)
+		_don(kisi, ust, d * 7.0)
+		var e := sag_el(kisi)
+		var ileri := kisi.global_basis.z.normalized()
+		var ac := t * 11.0
+		kn.global_position = e + (Vector3.UP * cos(ac) + ileri * sin(ac)) * 0.62
+		Stage.rope_to(ip, [ip.to_local(e), ip.to_local(kn.global_position)])
+	var a0 := kn.global_position
+	is_ver(kisi, "throw_down")
+	Audio.sfx_at("whoosh_fly", kisi, -4.0, 1.1)
+	var sure := 0.05 if hizli else 0.75
+	t = 0.0
+	while t < sure:
+		var d: float = await _kare(host)
+		if not is_instance_valid(kn) or not is_instance_valid(ip) or not is_instance_valid(kisi):
+			break
+		t += maxf(d, 0.0005)
+		var k := minf(t / sure, 1.0)
+		kn.global_position = a0.lerp(ust, k) + Vector3(0, sin(k * PI) * tepe, 0)
+		kn.rotation = Vector3(k * 6.0, 0, 0)
+		Stage.rope_to(ip, Stage.sag_points(ip.to_local(sag_el(kisi)), ip.to_local(kn.global_position), 0.5 * (1.0 - k) + 0.1, 7))
+	if is_instance_valid(kn):
+		kn.queue_free()
+	if is_instance_valid(ip):
+		ip.queue_free()
+	is_ver(kisi, "")
+
+
+## Görünen toptan (gemi başı, kıyı topu) atış: ağızda parlama ve duman, uçan gülle ve izi, düştüğü yerde su sütunu
+## (su_y'nin altında) ya da toprak. Yakındaki askerler siner (DostTepki). Düşünce döner; oyuncuya hasar vermez.
+static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, guc := 0.55, ses_db := -4.0) -> void:
+	var yon := (hedef - agiz).normalized()
+	Vfx.explosion(host, agiz + yon * 0.8, guc)
+	var kaynak := Node3D.new()
+	host.add_child(kaynak)
+	kaynak.global_position = agiz
+	Audio.sfx_at("cannon", kaynak, ses_db, randf_range(0.92, 1.05))
+	kaynak.get_tree().create_timer(4.0, false).timeout.connect(kaynak.queue_free)
+	var b := Node3D.new()
+	host.add_child(b)
+	EsyaModel.gulle(Props.ball(b, 0.16, Vector3.ZERO, Color("2a2624"), Vector3.ONE, 8))
+	var u := agiz.distance_to(hedef)
+	var sure := 0.05 if Stage.fast() else clampf(u / 52.0, 0.5, 2.2)
+	var tepe := u * 0.07
+	var t := 0.0
+	var iz := 0.0
+	while t < sure:
+		var d: float = await _kare(host)
+		if not is_instance_valid(b):
+			return
+		t += maxf(d, 0.0005)
+		var k := minf(t / sure, 1.0)
+		b.global_position = agiz.lerp(hedef, k) + Vector3(0, sin(k * PI) * tepe, 0)
+		iz -= d
+		if iz <= 0.0 and k < 0.95:
+			iz = 0.05
+			var p := MeshInstance3D.new()
+			p.mesh = Vfx.puf(0.34, Color(0.8, 0.78, 0.74, 0.5), false)
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			host.add_child(p)
+			p.global_position = b.global_position
+			var tw := p.create_tween()
+			tw.tween_property(p, "scale", Vector3.ONE * 1.9, 0.8)
+			tw.tween_callback(p.queue_free)
+	if is_instance_valid(b):
+		b.queue_free()
+	if hedef.y <= su_y + 0.3:
+		DON.su_sutunu(host, Vector3(hedef.x, su_y, hedef.z), 6.0)
+		Audio.sfx("splash", -4.0, randf_range(0.8, 1.0))
+	else:
+		Vfx.dust(host, hedef, 1.3)
+		Vfx.explosion(host, hedef, 0.3)
+		Audio.sfx("land_thud", -2.0, 0.7)
+	DostTepki.tehdit(host.get_tree(), hedef, "top")

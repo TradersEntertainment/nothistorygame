@@ -10464,3 +10464,26 @@ UI_OBJ23_ELCIYE,Cevabı elçiye çevir: İsmail Bey'e dön,Translate the answer 
 UI_OBJ23_SON,Elçinin son sözünü İmparator'a götür,Take the envoy's last word to the Emperor
 UI_PROMPT23_CEVIR,[E] Çevir,[E] Translate
 SIEGE_NOTE_23_2B,"Teklif ve ret, tarihteki gibi. Tercüme yer yer saptı. Sonuç değişmedi. — T.","Offer and refusal, as in history. The translation strayed here and there. The outcome did not change. — T."
+UI_YOL_WHISTLE,"E (basılı tut): ıslık çal, at gelsin","E (hold): whistle, the horse comes"
+UI_YOL_WHISTLE_PAD,"X (basılı tut): ıslık çal, at gelsin","X (hold): whistle, the horse comes"
+key,tr,en
+UI_OBJ10A_TAVUK,Tavuk rafı devirdi: yerdeki %d dosyayı topla (%d/%d),The hen upset the shelf: pick up %d fallen files (%d/%d)
+UI_PROMPT10A_YERDEN,[E] Yerden al: %s dosya,[E] Pick up the %s file
+UI_OBJ10A_AS,İmzalı formu duvardaki çerçeveye as,Hang the signed form in the frame on the wall
+UI_PROMPT10A_AS,[E] İmzalı formu as,[E] Hang the signed form
+UI_OBJ4B_DOOR,Kapıya yanaş: Niko seni içeri alacak,Go to the gate: Niko will let you in
+UI_OBJ4B_LIGHT,Ay karardı: Niko'ya ışık tut,The moon is dark: give Niko some light
+UI_OBJ4B_ENTER,Niko'nun ardından kapıdan geç,Follow Niko through the gate
+UI_OBJ5_TALK,Mandala bas: Tolga'ya gerçeği anlat,Press the switch: tell Tolga the truth
+UI_PROMPT5_TALK,[E] Mandala bas,[E] Press the talk switch
+UI_29O_TOP,Gemiden top! Küreği tut: geri tuşu (S),Gun on the ship! Hold water: back key (S)
+UI_29O_TAS,Taş geliyor: yana çekil,Stone coming: step aside
+UI_29O_TAS_YEDI,Taş çarptı: kancayı toparlıyorsun,The stone hit you: gathering the hook again
+UI_29O_BALTACI,Baltacı ürktü: ip biraz daha tutar,The axeman flinched: the rope holds longer
+UI_PROMPT10A_TOPLA,E · Yerden al: %s dosya,E · Pick up the %s file
+UI_PROMPT10A_ASIL,E · İmzalı formu as,E · Hang the signed form
+UI_34O_BAKLA,Ön zincir bakla atladı! Çıkrığını tut: E basılı,The front chain jumped a link! Hold your windlass: keep E pressed
+UI_34O_BOSALDI,Çıkrığın boşa döndü: namlu geri indi,Your windlass ran back: the barrel dropped again
+UI_34O_KENAR,Namlu çukurun ağzında: mandal iki çekişte bir,The barrel is at the lip of the pit: pawl every second pull
+UI_OBJ15_PHOTO,Duvardaki düğün fotoğrafına bak,Look at the wedding photo on the wall
+UI_OBJ29_KUPESTE,Küpeşteye geç: kadırgalar kanca atacak,Go to the rail: the galleys will throw hooks
