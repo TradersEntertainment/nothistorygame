@@ -2131,8 +2131,19 @@ func snap_photo(who: String, polaroid := true) -> String:
 		return ""
 	var was := visible
 	visible = false
+	# Ayrı katmandaki yazılı kartlar (tutanak kartı gibi) HUD'la gizlenmiyor, kareye giriyordu
+	var kartlar: Array = find_children("*", "CanvasLayer", true, false) + get_tree().root.get_children()
+	if get_tree().current_scene:
+		kartlar += get_tree().current_scene.get_children()
+	kartlar = kartlar.filter(func(k: Node) -> bool:
+		return k is CanvasLayer and k != self and k.visible and k.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).is_visible_in_tree()))
+	for k: CanvasLayer in kartlar:
+		k.visible = false
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
+	for k in kartlar:
+		if is_instance_valid(k):
+			(k as CanvasLayer).visible = true
 	if not is_inside_tree():
 		return ""
 	var img := get_viewport().get_texture().get_image()
@@ -2704,7 +2715,6 @@ const LINE_PROPS := {
 	"D6B_T_LETTER": ["letter", "self"],
 	"D6B_T_SEALED": ["letter", "self"],
 	"D8_H_PHONE": ["card", "self"],
-	"D15_G_W8": ["card", "any"],
 	"D10H_K_LETTER": ["letter", "any"],
 	"D10A_T_04_CUBE": ["cube", "self"],
 	"D4B_T_SELFIE": ["pole", "self"],
