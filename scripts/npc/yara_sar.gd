@@ -25,6 +25,8 @@ static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}
 	var tamam := true
 	for k in 2:
 		tamam = await Uzak.e_bekle(hud, player, baldir, MENZIL, String(a["istem"][k]), {"surer": a["surer"]}) and is_instance_valid(yarali)
+		if Uzak.gitti([host, hud, player]):
+			return false
 		if not tamam:
 			break
 		var yer: Vector3 = baldir.call()
@@ -32,8 +34,12 @@ static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}
 			Stage.oyuncu_don(player, yer, 0.35)
 			player.duck(0.75, 0.9)
 			await host.get_tree().create_timer(0.3, false).timeout
+			if Uzak.gitti([host, hud, player, yarali]):
+				return false
 			player.reach_grab(yer)
 			await host.get_tree().create_timer(0.55, false).timeout
+			if Uzak.gitti([host, hud, player, yarali]):
+				return false
 			player.release_grab()
 		Audio.sfx("cloth", -8.0, 0.9 if k == 0 else 1.15)
 		var kn: Node3D = diz.call()
@@ -41,6 +47,8 @@ static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}
 			Stage.rope_wrap(kn, Vector3(0, float(a["yer"]) + 0.07 * k, 0), float(a["r"]) - 0.004 * k, 0.0, 0.075, SARIM, 0.03, a["renk"], 1.3 * k)
 		if not Stage.fast():
 			await host.get_tree().create_timer(0.55, false).timeout
+			if Uzak.gitti([host, hud, player, yarali]):
+				return false
 	if String(a["hedef"]) != "":
 		hud.set_objective("")
 	if tamam and yarali.has_method("emote"):

@@ -83,6 +83,8 @@ static func run(hud: Hud, player: Player, auto := false) -> bool:
 	hud.set_qte(w.tr("UI_CH7_TEAR"))
 	while t < SECONDS and presses < PRESSES:
 		await w.get_tree().process_frame
+		if not is_instance_valid(w) or not w.is_inside_tree() or not is_instance_valid(player):      # bölüm menüden kapandı
+			return false
 		if w.get_tree().paused:      # duraklatma menüsünde süre akmaz
 			continue
 		var dt := w.get_process_delta_time()

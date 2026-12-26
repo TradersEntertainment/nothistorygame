@@ -552,6 +552,8 @@ static func show_page(hud: Hud, ch: int) -> void:
 	tw.tween_property(paper, "modulate:a", 1.0, 0.4)
 	await tw.finished
 	await hud.get_tree().create_timer(0.8, false).timeout
+	if not is_instance_valid(hud) or not hud.is_inside_tree():
+		return
 	stamp.scale = Vector2.ONE * 2.2
 	var st := hud.create_tween().set_parallel()
 	st.tween_property(stamp, "modulate:a", 0.9, 0.12)

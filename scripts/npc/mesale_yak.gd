@@ -17,6 +17,8 @@ static func yap(host: Node, hud: Hud, player: Player, veren: Node3D, sonuk: Node
 	veren.set("look_target", player)
 	hud.set_objective(String(a["al"][0]), veren, float(a["isaret"]))
 	await Uzak.e_bekle(hud, player, func() -> Vector3: return veren.global_position, float(a["al_r"]), String(a["al"][1]))
+	if Uzak.gitti([host, hud, player, veren, sonuk]):
+		return
 	hud.set_objective("")
 	Stage.oyuncu_don(player, veren.global_position + Vector3(0, 1.3, 0), 0.4, 0.3)
 	var mes := veren.find_child("Torch", true, false) as Node3D
@@ -24,6 +26,8 @@ static func yap(host: Node, hud: Hud, player: Player, veren: Node3D, sonuk: Node
 		player.reach_grab(mes.global_position)
 	if not Stage.fast():
 		await agac.create_timer(0.45, false).timeout
+		if Uzak.gitti([host, hud, player, veren, sonuk]):
+			return
 	player.release_grab()
 	if mes:
 		mes.visible = false
@@ -37,12 +41,16 @@ static func yap(host: Node, hud: Hud, player: Player, veren: Node3D, sonuk: Node
 	if not (a["sozler"] as Array).is_empty():
 		hud.soz_akisi(a["sozler"], {"is": true})      # E meşalenindir, sözü geçmez
 	await Uzak.e_bekle(hud, player, func() -> Vector3: return sonuk.global_position, float(a["yak_r"]), String(a["yak"][1]))
+	if Uzak.gitti([host, hud, player, sonuk]):
+		return
 	hud.set_objective("")
 	# Elde yanan meşale eğilip başa uzanır, ateş değince tutuşur
 	var es := player._prop_item as Node3D
 	if is_instance_valid(es) and not Stage.fast():
 		Stage.oyuncu_don(player, sonuk.global_position + Vector3(0, float(a["bas"]), 0), 0.35, 0.35)
 		await agac.create_timer(0.35, false).timeout
+		if Uzak.gitti([host, hud, player, sonuk, es]):
+			return
 		var y0 := es.position
 		var tw := es.create_tween()
 		tw.tween_property(es, "position", y0 + UZAT, 0.35).set_trans(Tween.TRANS_SINE)
@@ -51,6 +59,8 @@ static func yap(host: Node, hud: Hud, player: Player, veren: Node3D, sonuk: Node
 		tw.tween_property(es, "position", y0, 0.4).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(es, "rotation_degrees:x", 0.0, 0.4)
 		await agac.create_timer(0.5, false).timeout
+		if Uzak.gitti([host, hud, player, sonuk]):
+			return
 	Audio.sfx("fuse_burn", -12.0, 1.4)
 	Audio.sfx_at("fire_crackle", sonuk, -8.0, 1.2)
 	Night.mesaleler(sonuk, true)

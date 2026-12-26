@@ -6,19 +6,7 @@ extends RefCounted
 static func vesikalik(hud: Hud) -> Texture2D:
 	if GameState.autotest or DisplayServer.get_name() == "headless" or hud._studio == null:
 		return null
-	var s := hud._studio
-	var kutu := s.box
-	s.box = null
-	if not s.show_for("SPK_TOLGA"):
-		s.box = kutu
-		return null
-	for i in 12:
-		await hud.get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	var im := s.get_texture().get_image()
-	s.stop()
-	s.box = kutu
-	return ImageTexture.create_from_image(im) if im != null and not im.is_empty() else null
+	return await hud._studio.vesikalik("SPK_TOLGA")
 
 
 ## Beyaz kenarlı fotoğraf (+z yüzü)

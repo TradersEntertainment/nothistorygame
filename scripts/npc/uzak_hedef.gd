@@ -26,6 +26,14 @@ static func _sil(hud: Node, yazi: String) -> void:
 		hud.call("set_objective", "")
 
 
+## Static beklemelerde her await'ten sonra: düğümlerden biri silindi ya da sahneden çıktı mı (öyleyse iş bırakılır)
+static func gitti(dugumler: Array) -> bool:
+	for n: Variant in dugumler:
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree():
+			return true
+	return false
+
+
 ## Oyuncu yer'e r metre yaklaşıp E'ye basana dek bekler, istemi gösterir (test: hemen döner)
 ##   await Uzak.e_bekle(hud, player, func(): return kisi.global_position, 2.4, tr("…"), {"gor": 50.0, "don": 1.4})
 ## ayar: gor (derece; verilirse istem yalnız yer görüşteyken yazılır), don (sn; yer görüşte değilse baş baştan bir kez ona döner:
@@ -38,8 +46,12 @@ static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: S
 	var don := float(ayar.get("don", 0.0))
 	var boy := Vector3(0, float(ayar.get("boy", 1.35)), 0)
 	var yazili := false      # yalnız kendi istemini siler: uzaktayken başka işin istemine dokunmaz
-	while is_instance_valid(player) and player.is_inside_tree() and not GameState.autotest:
+	while not GameState.autotest:
+		if gitti([hud, player]):      # bölüm menüden kapandı: static bekleme sahneyle birlikte düşmez
+			return false
 		await player.get_tree().process_frame
+		if gitti([hud, player]):
+			return false
 		if surer.is_valid() and not bool(surer.call()):
 			break
 		if player.get_tree().paused:

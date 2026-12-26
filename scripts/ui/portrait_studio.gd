@@ -129,7 +129,10 @@ func stop() -> void:
 ## Vesikalık: konuşmacının stüdyo portresini tek kare resim olarak verir (kimlik kartı, afiş). Model ve ışık ilk kullanımda birkaç kare geç
 ## gelir: yüz zeminden ayrılana dek beklenir (en çok `en_cok` kare); gelmezse null (çağıran çizilmiş yüzü kullanır)
 func vesikalik(kim: String, zemin := Color("9aa4b4"), en_cok := 240) -> Texture2D:
+	var kutu := box
+	box = null      # altyazı kutusu kapalıyken stüdyo kendini durdurur (_process): çekim sürerken kutuya bakılmaz
 	if not show_for(kim, zemin):
+		box = kutu
 		return null
 	var im: Image = null
 	var dolu := 0
@@ -150,6 +153,7 @@ func vesikalik(kim: String, zemin := Color("9aa4b4"), en_cok := 240) -> Texture2
 		if dolu >= 4:
 			break
 	stop()
+	box = kutu
 	return ImageTexture.create_from_image(im) if dolu > 0 else null
 
 

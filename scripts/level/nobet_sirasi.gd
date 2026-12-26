@@ -5,6 +5,8 @@ extends RefCounted
 ## sıra no, silah, model) -> Person, "no": ilk kişinin numarası (görünüş tohumu), "oynama": bakışların küçük farkı (radyan).
 
 static func kur(host: Node3D, kok: Vector3, siralar: Array, ayar := {}) -> Array:
+	if not ayar.has("kisi") and not ayar.has("yap"):
+		push_warning("NobetSirasi: 'kisi' ya da 'yap' verilmedi, dönemin askeri bilinmiyor")
 	var kisi: Array = ayar.get("kisi", [["spear", ""]])
 	var yap: Callable = ayar.get("yap", _yap)
 	var no := int(ayar.get("no", 0))

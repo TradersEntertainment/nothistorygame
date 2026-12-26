@@ -34,6 +34,8 @@ static func oyna(hud: Hud, player: Player, satirlar: Array, yaninda: Node3D = nu
 		while yaninda != null and not GameState.autotest and is_instance_valid(yaninda) and is_instance_valid(player) \
 				and not player.frozen and player.global_position.distance_to(yaninda.global_position) > menzil:
 			await hud.get_tree().process_frame
+			if not is_instance_valid(hud) or not hud.is_inside_tree():      # bölüm menüden kapandı
+				return
 			# Uzaklaşan oyuncu sözün onu beklediğini bilmiyordu (hedef boş, bölüm sessizce duruyordu): başka hedef yoksa
 			# konuşanı gösterir, dönünce kaldırır (hud.soz_akisi'ndeki gibi)
 			bekledi += hud.get_process_delta_time()
