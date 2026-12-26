@@ -10501,3 +10501,9 @@ UI_OBJ22_CARRY,Fıçıyı oluğun başına taşı,Carry the barrel to the head o
 UI_OBJ26_AYA,Padişahı izle,Watch the Sultan
 UI_PROMPT5_DROP,[E] Parçayı bodruma indir,[E] Lower the part into the cellar
 UI_PROMPT5_EMPTY,Bodrum kapağı · önce bir parça getir,Cellar hatch · bring a part first
+UI_PROMPT10H_CAK,[E] Kalası çak,[E] Nail the plank
+UI_PROMPT10H_BANT,[E] Kalasları bantla,[E] Tape the planks
+UI_YOL_10Z,Ateş başında öğleyi bekle: akşama ziyafet pişecek,Wait by the fire until noon: there is a feast to cook tonight
+UI_YOL_10ZN,Kadri'nin tezgâhına git: yüz kişilik ziyafet başlıyor,Go to Kadri's counter: a feast for a hundred begins
+UI_YOL_10B,Ateş başında bekle: Urban bronzu eritiyor,Wait by the fire: Urban is melting the bronze
+UI_YOL_10BN,Urban'ın topuna git: döküm başlıyor,Go to Urban's cannon: the casting begins

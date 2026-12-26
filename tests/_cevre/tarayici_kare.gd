@@ -11,7 +11,11 @@ func kos(c: Node, p: Node, is_: String) -> void:
 	c.get_tree().root.add_child(self)
 	DirAccess.make_dir_recursive_absolute(out)
 	if is_.begins_with("zincir"):
-		for ad in is_.split(":").slice(1):
+		# "zincir:liste": yollar koşu başlarken dosyadan okunur (sırada beklerken değiştirilebilsin)
+		var l := is_.split(":").slice(1)
+		if l[0] == "liste":
+			l = FileAccess.get_file_as_string("C:/oyun/log/ekip/tarayici_liste.txt").strip_edges().split(":")
+		for ad in l:
 			await zincir(ad)
 	elif is_.begins_with("seyir"):
 		await seyir(is_.split(":"))
@@ -140,6 +144,9 @@ func seyir(a: PackedStringArray) -> void:
 	var no := 0
 	var gitti := 0.0
 	var bitis := 0.0
+	var soz := ""
+	var iz := ""
+	var ayni := 0.0
 	while t < sure:
 		await get_tree().process_frame
 		if not is_instance_valid(ch) or not is_instance_valid(pl):
@@ -168,12 +175,31 @@ func seyir(a: PackedStringArray) -> void:
 			Input.action_release("red_button")
 		if hud._choice_box.visible and hud._choice_box.get_child_count() > 0 and fmod(t, 2.0) < dt:
 			hud._choice_made.emit(0)
-		if not pl.frozen and is_instance_valid(hud.marker) and is_instance_valid(hud.marker.get("target")):
+		# Serbestken konuşana bir kez dönülür (kim, nerede, ne yapıyor görünsün)
+		if not pl.frozen and hud.line_open and str(hud.simdiki.get("anahtar", "")) != soz:
+			soz = str(hud.simdiki.get("anahtar", ""))
+			var kisi: Variant = hud.simdiki.get("kisi")
+			if is_instance_valid(kisi) and kisi != pl and pl.global_position.distance_to(kisi.global_position) < 14.0:
+				pl.face(kisi.global_position + Vector3(0, 1.3, 0))
+				await bek(0.7)
+				await cek("%s_soz_%s" % [ad, soz])
+		var hd: Variant = hedef(hud)
+		# Aynı hedefte söz de yokken 40 sn: yol takıldı, sıradakine geçilir
+		var im := "%s|%s|%s" % [hud._objective.text if hud.get("_objective") else "", hd, soz]
+		ayni = ayni + dt if im == iz and not hud.line_open else 0.0
+		iz = im
+		if ayni > 40.0 and tarz == "":
+			print("TAKILDI %s: %s odak=%s donuk=%s" % [ad, im, pl.focus_id, pl.frozen])
+			await cek("%s_takildi" % ad)
+			break
+		if not pl.frozen and hd != null:
 			gitti += dt
 			if gitti > 3.0:
-				var h: Node3D = hud.marker.get("target")
-				git(Vector3(h.global_position.x, 0.05, h.global_position.z) + Vector3(0.0, 0, 0.9), h.global_position + Vector3(0, 0.7, 0))
+				var hp: Vector3 = hd
+				var hy := hp + Vector3(0, 0.12 if hp.y > 0.5 else 0.7, 0)
+				git(yanas(hp, hy, 0.0 if ad.begins_with("14") or ad.begins_with("13") or ad.begins_with("3") else 0.4), hy)
 				await bek(0.3)
+				print("ODAK %s hedef=%s yer=%s odak=%s" % [ad, hp, pl.global_position, pl.focus_id])
 				await cek("%s_odak" % ad)
 				await bas("interact")
 				gitti = 0.0
@@ -185,6 +211,44 @@ func seyir(a: PackedStringArray) -> void:
 			son = t
 			await cek("%s_%02d_%03d" % [ad, no, int(t)])
 			no += 1
+
+
+## Hedefin yanında, onu gören ve bir şeyin içinde olmayan yer (duvarın dibine düşüyordu)
+func yanas(hp: Vector3, bak: Vector3, yuk: float) -> Vector3:
+	var ham := Vector3(pl.global_position.x - hp.x, 0, pl.global_position.z - hp.z)
+	var y: float = pl.global_position.y + yuk
+	var d: PhysicsDirectSpaceState3D = pl.get_world_3d().direct_space_state
+	var ilk := atan2(ham.x, ham.z)
+	for r: float in [1.3, 1.8, 0.9]:
+		for k: int in [0, 1, -1, 2, -2, 3, -3, 4]:
+			var a := ilk + k * PI / 4.0
+			var p := Vector3(hp.x + sin(a) * r, y, hp.z + cos(a) * r)
+			var bos := PhysicsShapeQueryParameters3D.new()
+			var s := SphereShape3D.new()
+			s.radius = 0.3
+			bos.shape = s
+			bos.transform.origin = p + Vector3(0, 0.75, 0)
+			bos.collision_mask = 1
+			bos.exclude = [pl.get_rid()]
+			if not d.intersect_shape(bos, 1).is_empty():
+				continue
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.6, 0), bak, 1, [pl.get_rid()])
+			var c := d.intersect_ray(q)
+			if c.is_empty() or (c["position"] as Vector3).distance_to(bak) < 0.6:
+				return p
+	return Vector3(hp.x, y, hp.z) + ham.limit_length(1.5)
+
+
+## Hedef işaretinin yeri: düğüm, nokta ya da işlev
+func hedef(hud: Node) -> Variant:
+	if not is_instance_valid(hud.marker):
+		return null
+	var h: Variant = hud.marker.get("target")
+	if h is Callable:
+		h = (h as Callable).call()
+	if h is Vector3:
+		return h
+	return (h as Node3D).global_position if is_instance_valid(h) and h is Node3D and h.is_inside_tree() else null
 
 
 ## 11: gece ordugâh. Arama başlayınca alet elde, dalga, Tolga'ya yaklaşma; büyük patlamada çukur; iz yoksa üç ateş
@@ -225,6 +289,13 @@ func onbir() -> void:
 ## Tek açılışta birkaç yol: [bölüm, sonuçlar, bayraklar, seyir ayarı]
 const YOL := {
 	"14": ["14", {13: "13.3"}, {"tolga_fate": "T3"}, "seyir:14:110:3.5"],
+	"14s": ["14", {13: "13.1", 11: "11.1", 17: "17.1", 20: "20.1", 22: "22.1", 24: "24.1", 26: "26.1", 29: "29.1", 30: "30.1", 31: "31O.1"},
+		{"tolga_arrested": true, "nihat_seen": 1, "dossier": {"17": {}, "20": {}, "22": {}, "24": {}, "26": {}, "29": {}, "30": {}, "31": {}}}, "seyir:14s:150:4"],
+	"3": ["3", {}, {}, "seyir:3:210:4"],
+	"11": ["11", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "seyir:11:130:4"],
+	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:110:4"],
+	"11yok": ["11", {6: "6a.1", 7: "7.2", 10: "10Z.1"}, {}, "seyir:11yok:70:4"],
+	"7": ["7", {4: "4a.1", 6: "6a.1"}, {}, "seyir:7:120:4"],
 	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
 	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:60:3"],
 	"13meclis": ["13", {8: "8.4", 12: "12.6"}, {}, "seyir:13meclis:40:3"],
@@ -241,15 +312,17 @@ func zincir(ad: String) -> void:
 		ch.queue_free()
 		await bek(0.5)
 	GameState.chapter_outcomes.clear()
+	GameState._snapshots.clear()      # aynı bölümün ikinci yolu ilkinin başlangıcına dönmesin
 	for k: int in y[1]:
 		GameState.chapter_outcomes[k] = y[1][k]
-	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate"]:
+	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate", "tolga_arrested", "nihat_seen", "dossier"]:
 		GameState.flags.erase(k)
 	for k: String in y[2]:
 		GameState.flags[k] = y[2][k]
 	var t0 := Time.get_ticks_msec()
 	ch = (load("res://scenes/chapter%s.tscn" % y[0]) as PackedScene).instantiate()
 	get_tree().root.add_child(ch)
+	get_tree().current_scene = ch      # hud.spot sahneyi oradan arar
 	await get_tree().process_frame
 	pl = ch.player
 	print("ZINCIR %s kuruldu %d sn" % [ad, (Time.get_ticks_msec() - t0) / 1000])

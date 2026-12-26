@@ -16,6 +16,8 @@ extends Node3D
 ## Nihat raporu masasında yazar: masanın arkasından dolaşıp sandalyesine oturur, daktilonun başında kalır.
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const YururSoz := preload("res://scripts/level/yurur_soz.gd")
 var bureau: Bureau
 var player: Player
 var hud: Hud
@@ -34,7 +36,7 @@ func _ready() -> void:
 	player.hand_style = "nihat"   # Nihat oynanır: Tolga'nın çantası elde olmaz
 	add_child(player)
 	player.frozen = true
-	player.show_remote(true)      # Nihat'ın eli (tarayıcı) görünür: kâğıt takma, mühür, rozet elsizdi
+	player.show_remote(true)      # Nihat'ın eli: kâğıt takar, mühür basar, rozet bırakır (tarayıcının burada işi yok: cepte)
 	hud.set_nihat_mode(true)
 	hud.set_fez(false)
 	hud.meters.loyalty = float(GameState.flags.get("sadakat", 60))
@@ -87,13 +89,20 @@ func _run() -> void:
 	var model: bool = GameState.flags.get("nihat_dismissed", false)
 	await hud.card([[tr("UI_CH14_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH14_SUB_NEW" if model else "UI_CH14_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
+	if not GameState.autotest and GameState.shots_dir == "":      # imleç ekranda duruyor, fareyle bakılamıyordu
+		preload("res://scripts/autoload/fare.gd").kilitle()
 	await hud.fade_to(0.0, 1.0)
 	if model:
 		await _new_model()
 	else:
-		await _n("D14_N_01")
+		_sinir = ODA
 		if GameState.flags.get("tolga_arrested", false):
+			await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D14_N_01"]])
 			await _waiting_room()
+			_oda_isleri()
+		else:
+			_oda_isleri()
+			await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D14_N_01"]])
 		await _desk()
 		hud.set_objective("")
 	await _end_chapter()
@@ -101,15 +110,15 @@ func _run() -> void:
 
 ## N3: Yeni model Nihat. Rapor kendiliğinden yazılır; eskisinin masada bir notu vardır.
 func _new_model() -> void:
-	_mufide_at_door()
-	player.face(bureau.mufide.global_position + Vector3(0, 1.5, 0))
-	await _say("SPK_MUFIDE", "D14_M_NEW_1")
+	_oda_isleri(true)
+	await _mufide_at_door()
+	await hud.say_chain([["SPK_MUFIDE", "D14_M_NEW_1"]])
 	# Eskisinin notu: masada, daktilonun yanında tek kâğıt
 	var np := Vector3(-0.35, 0.83, 4.15)
-	Props.box(bureau, Vector3(0.16, 0.004, 0.12), np, Color("f4eed8"), Vector3(0, 8, 0))
+	if Mutfak.esya(bureau, "esya/el/esya_not_yapragi", np, Vector3(0.12, 0.004, 0.16), 98.0, {"e": Mutfak.YATIK}) == null:
+		Props.box(bureau, Vector3(0.16, 0.004, 0.12), np, Color("f4eed8"), Vector3(0, 8, 0))
 	Props.label(bureau, "Kırmızımsı.", np + Vector3(0, 0.004, 0), 20, Color("8a2020"), Vector3(-90, 188, 0), 0.14)
-	await _walk_to_chair()
-	await _sit_at_desk()
+	await _oturmayi_bekle()
 	player.face(np)
 	_note_in_hand()
 	await _n("D14_NN_2")
@@ -128,6 +137,7 @@ func _new_model() -> void:
 
 ## 11.1: Bekleme Salonu. Tolga sırada.
 func _waiting_room() -> void:
+	player.frozen = true
 	await hud.fade_to(1.0, 0.5)
 	player.global_position = Vector3(-0.3, 0.05, -42.6)
 	player.face(Vector3(1.4, 1.0, -46.0))
@@ -148,11 +158,21 @@ func _waiting_room() -> void:
 	await hud.card([[tr("UI_CH14_WAITING"), 28, Color("f2e6c9")]], 1.2)
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.5)
-	await _t("D14_T_W1")
-	await _n("D14_N_W2")
-	await _t("D14_T_W3" if GameState.flags.get("sinerji", false) else "D14_T_W3_NOSINERJI")      # tavuk yalnız Sinerji yolunda
-	await _n("D14_N_W4")
+	# Yanına oyuncu yürür, konuşma yanında dururken akar (30 sn uzaktan donuk dinleniyordu)
+	_sinir = SALON
+	player.frozen = false
+	if not GameState.autotest:
+		hud.set_objective(tr("UI_OBJ14_WAIT"), tolga_npc, 0.9)
+		while player.global_position.distance_to(tolga_npc.global_position) > 2.8:
+			await get_tree().process_frame
+		hud.set_objective("")
+	await YururSoz.oyna(hud, player, [["SPK_TOLGA", "D14_T_W1"], ["SPK_NIHAT", "D14_N_W2"],
+		["SPK_TOLGA", "D14_T_W3" if GameState.flags.get("sinerji", false) else "D14_T_W3_NOSINERJI"],      # tavuk yalnız Sinerji yolunda
+		["SPK_NIHAT", "D14_N_W4"]], tolga_npc, 6.0)
+	player.frozen = true
+	player.velocity = Vector3.ZERO
 	await hud.fade_to(1.0, 0.5)
+	_sinir = ODA
 	Audio.ambience("fluorescent")
 	player.global_position = Bureau.SPAWN_POS + Vector3(0, 0.05, 0)
 	player.face(Vector3(0, 1.2, 4.3))
@@ -204,24 +224,27 @@ func _sit_at_desk() -> void:
 
 ## Pnömatik boru: kapsül tavandan masanın köşesine iner, içinden dosya çıkar (boru bölüm boyunca işlevsizdi).
 func _tube_delivery() -> void:
-	if bureau.capsule == null:
-		return
-	var c := bureau.capsule
-	var top := c.position
-	c.visible = true
-	Audio.sfx("whoosh_fly", -12.0, 1.4)
-	var tw := create_tween()
-	tw.tween_property(c, "position:y", 1.0, 0.05 if (GameState.autotest and not GameState.pace) else 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
-	Audio.sfx("kick_metal", -14.0, 1.6)
-	player.face(c.global_position + Vector3(0, -0.1, 0))
-	if not GameState.autotest:
-		await get_tree().create_timer(0.4, false).timeout
-	c.visible = false
-	c.position = top
-	bureau.file_node.visible = true
-	Audio.sfx("paper_tear", -16.0, 1.4)
-	player.face(bureau.file_node.global_position + Vector3(0, 0.3, 0))
+	while _oturuyor:
+		await get_tree().process_frame
+	if player.frozen:
+		await _turn_to(Vector3(bureau.capsule.global_position.x, 1.3, bureau.capsule.global_position.z))      # masada otururken kapsüle döner
+	await _kapsul_in()
+	# Dosyayı oyuncu açar: ayaktaysa masaya yürür, oturuyorsa önündedir
+	if _oturdu:
+		player.face(bureau.file_node.global_position + Vector3(0, 0.1, 0))
+		await _press_e("UI_PROMPT3_FILE")
+	elif not GameState.autotest:
+		if not _vaka:      # kolu çekmeden gelen kapsül iki dosyayı birden getirir
+			_vaka = true
+			bureau._handlers.erase(BORU)
+		_dosya_bekler = true
+		bureau.dosya_katman(2)
+		_hedef()
+		while _dosya_bekler:
+			await get_tree().process_frame
+		bureau.dosya_katman(0)
+		_hedef()
+	player.hand_gesture("reach")
 
 
 ## Eskisinin notu elde: "Kırmızımsı." okunur boyda (masada uzaktan okunmuyordu).
@@ -241,17 +264,23 @@ func _note_in_hand() -> void:
 
 ## Saniye Hanım Nihat'ın odasının kapısına gelir ("Kapıdan" der).
 func _mufide_at_door() -> void:
-	if bureau.mufide.position.distance_to(Vector3(0.15, 0, -0.15)) > 0.5:
+	# Eşiğin iç yanında durur: tam eşikteyken konuşma kartının kamerası odayı engel sayıp kulağını gösteriyordu
+	if bureau.mufide.position.distance_to(Vector3(0.15, 0, 0.3)) > 0.5:
 		Audio.sfx("door_open", -12.0, 1.1)       # "Kapıdan": kapı aralanır
-	# Yerinden kapıya yürür (tek karede kapıya ışınlanıyordu)
-	await Stage.approach(bureau.mufide, bureau.mufide.get_parent().to_global(Vector3(0.15, 0, -0.15)), 0.0, 1.3)
+		# Kapı duvarının arkasından girer: yeri 26 m ötedeydi, duvarların içinden koşar hızda geliyor, sözünü görünmeden söylüyordu
+		var bas: Vector3 = bureau.mufide.get_parent().to_global(Vector3(1.4, 0, -1.9))
+		bureau.mufide.discount_move(bas - bureau.mufide.global_position)
+		bureau.mufide.global_position = bas
+		if player.frozen:
+			_turn_to(bureau.mufide.get_parent().to_global(Vector3(0.15, 1.5, 0.3)))
+	await Stage.approach(bureau.mufide, bureau.mufide.get_parent().to_global(Vector3(0.15, 0, 0.3)), 0.0, 1.3)
 	bureau.mufide.face_toward(bureau.mufide.get_parent().to_global(Vector3(0, 0, 3.0)))
 	bureau.mufide.look_target = player
 
 
 ## Bekleme Salonu: her çağdan sıra bekleyenler. Tolga'nın yanında 1204'ten beri bekleyen bir Haçlı şövalyesi
 ## ("Burada biri 1204'ten beri bekliyormuş"); karşı bankta bir keşiş, peçeli bir kadın, 1920'lerden şapkalı bir adam.
-## Duvarda numaratör: şu an 117. Tolga 4.582.119.
+## Duvarda numaratör: şu an 1453 (Büro'nun bekleme odasındaki gibi, hiç değişmez). Tolga 4.582.119.
 func _waiting_crowd() -> void:
 	if Esya.acik():
 		Esya.bank(self, Vector3(1.57, 0, -50.0), -90.0, 2.6)
@@ -296,34 +325,60 @@ func _waiting_crowd() -> void:
 		Esya.levha(self, Vector3(-1.996, 3.0, -44.8), 90.0, 1.24, 0.17)
 	else:
 		Props.box(self, Vector3(0.1, 0.5, 1.2), Vector3(-1.9, 2.4, -44.8), Color("15171c"))
-	Props.label(self, "117", Vector3(-1.878, 2.62, -44.8) if Esya.acik() else Vector3(-1.84, 2.4, -44.8), 64, Color("ff3a2a"), Vector3(0, 90, 0), 0.9)
+	Props.label(self, "1453", Vector3(-1.878, 2.62, -44.8) if Esya.acik() else Vector3(-1.84, 2.4, -44.8), 64, Color("ff3a2a"), Vector3(0, 90, 0), 0.9)
 	Props.label(self, "ŞU ANKİ NUMARA", Vector3(-1.972, 3.0, -44.8) if Esya.acik() else Vector3(-1.84, 2.8, -44.8), 22, Color("f2e6c9"), Vector3(0, 90, 0), 1.2)
 
 
 func _desk() -> void:
-	hud.set_objective(tr("UI_OBJ14"))
-	# Saniye Hanım kapıda belirir; Nihat döner
-	_mufide_at_door()
-	player.face(bureau.mufide.global_position + Vector3(0, 1.5, 0))
-	await _say("SPK_MUFIDE", "D14_M_02")
-	await _n("D14_N_03")              # "Yukarısı bekliyor" → "Yukarısı hep bekler" (araya hava sahası dosyası giriyordu)
+	if GameState.autotest:
+		hud.set_objective(tr("UI_OBJ14"))
+	# Saniye Hanım kapıda belirir; sözleri Nihat odadaki işini yaparken akar. T3: Tolga 1453'te değil, 1977'de (Bölüm 13, yanlış yıl)
+	var t3: bool = GameState.flags.get("tolga_fate", "") == "T3"
+	_t3_bekler = t3 and not GameState.autotest
+	if GameState.autotest:
+		await _kapsul_in()
+	await _mufide_at_door()
+	if not GameState.autotest:
+		await get_tree().create_timer(0.6, false).timeout      # odaya dönmeden konuşunca kartta kulağı görünüyordu
+	var satir: Array = [["SPK_MUFIDE", "D14_M_02"], ["SPK_NIHAT", "D14_N_03"]]      # "Yukarısı bekliyor" → "Yukarısı hep bekler" (araya hava sahası dosyası giriyordu)
 	# Uçarken görüldüyse: hava sahası ihlali dosyası
 	if int(GameState.flags.get("nihat_seen", 0)) > 0:
-		await _say("SPK_MUFIDE", "D14_M_SEEN_LEGEND" if GameState.flags.get("flying_legend", false) else "D14_M_SEEN")
-		await _n("D14_N_SEEN")
+		satir.append(["SPK_MUFIDE", "D14_M_SEEN_LEGEND" if GameState.flags.get("flying_legend", false) else "D14_M_SEEN"])
+		satir.append(["SPK_NIHAT", "D14_N_SEEN"])
+	await hud.say_chain(satir)
 	await _sicil()
-	# T3: Tolga 1453'te değil, 1977'de (Bölüm 13, yanlış yıl): rapor bunu bilerek yazılır
-	if GameState.flags.get("tolga_fate", "") == "T3":
-		# "(Kapıdan, bir dosya daha uzatır)": bir adım gelir, dosya elden ele (yalnız boş el uzanıyordu)
+	if t3:
+		# "(Kapıdan, bir dosya daha uzatır)": Nihat kapıya gelip alır; oyalanırsa Saniye bir adım gelir, dosya elden ele
+		var t := 0.0
+		while not GameState.autotest and t < 15.0 and player.global_position.distance_to(bureau.mufide.global_position) > 1.9:
+			await get_tree().process_frame
+			if not get_tree().paused:
+				t += get_process_delta_time()
+		player.frozen = true
+		player.velocity = Vector3.ZERO
 		await Stage.approach(bureau.mufide, player.global_position, 1.1, 1.3)
-		Handover.take_from(self, player, bureau.mufide, Handover.form_model(), "form", 2.2)
-		await _say("SPK_MUFIDE", "D14_M_T3")
-		await _n("D14_N_T3")
-	# Masanın arkasından dolaşır; sandalyenin arkasındaki Form Z-1'e bakar, sonra oturur
-	await _walk_to_chair()
-	player.face(Vector3(0, 1.95, 5.8))
-	await _n(_z1_key())
-	await _sit_at_desk()
+		player.face(bureau.mufide.global_position + Vector3(0, 1.4, 0))
+		await Handover.take_from(self, player, bureau.mufide, Handover.form_model(), "form", 2.2)
+		player.frozen = false
+		_t3_bekler = false
+		_hedef()
+		await hud.say_chain([["SPK_MUFIDE", "D14_M_T3"], ["SPK_NIHAT", "D14_N_T3"]])
+	_saniye_bitti = true
+	_hedef()
+	# Masanın arkasına geçince karşısındaki duvarda Form Z-1 asılı: söz orada; önden oturan sandalyesinde döner
+	if GameState.autotest:
+		await _walk_to_chair()
+		await _turn_to(Vector3(0, 1.95, 5.8))
+		await hud.say_chain([["SPK_NIHAT", _z1_key()]])
+		await _sit_at_desk()
+	else:
+		while not _oturdu and (_oturuyor or player.global_position.z < 4.5):
+			await get_tree().process_frame
+		if _oturdu:
+			await _turn_to(Vector3(0, 1.95, 5.8))
+		await hud.say_chain([["SPK_NIHAT", _z1_key()]])
+		await _oturmayi_bekle()
+		await _turn_to(Vector3(0.45, 0.9, 4.25))
 	# Açık raporlar
 	var keys: Array = ["UI_CH14_R_FIXED_OPT"]
 	var ids: Array = ["fixed"]
@@ -343,11 +398,8 @@ func _desk() -> void:
 	if int(GameState.flags.get("hn_rel", 0)) >= 1 and GameState.flags.get("hikmet_fate", "H1") != "H3":
 		keys.append("UI_CH14_R_RESIGN_OPT")
 		ids.append("resign")
-	# "(Kâğıdı takar...)": sahne notu mırıltıyla okunuyordu; kâğıt gerçekten takılır, zil çalar
+	# "(Kâğıdı takar...)": sahne notu mırıltıyla okunuyordu; zil çalar, yazmaya başlar
 	player.hand_gesture("reach")
-	Audio.sfx("paper_tear", -16.0, 1.6)
-	if not GameState.autotest:
-		await get_tree().create_timer(0.4, false).timeout
 	Audio.sfx("typewriter_bell", -14.0)
 	var av: String = {"recruit_bad": "recruit"}.get(GameState.autotest_variant, GameState.autotest_variant)
 	var want := av if av in ids else "fixed"
@@ -366,12 +418,20 @@ func _desk() -> void:
 	await hud.typewriter_keys(tr(text_key))     # raporu oyuncu yazar (v0.99.95; kendiliğinden diziliyordu)
 	hud.clear_card()
 	if pick != "resign":
-		# Mühür: raporun altına, bir kez, sert. Oyuncu basar
-		await _press_e("UI_PROMPT14_STAMP")
-		Audio.sfx("stamp", -4.0)
-		var sp := Vector3(-0.05, 0.835, 4.05)        # raporun üstünde, daktilonun yanında (daktilonun altında kalıyordu)
-		Props.label(bureau, "1453-T", sp, 34, Color("c8262f"), Vector3(-90, 180 - 12, 0), 0.4)       # okunur boyda (neredeyse görünmüyordu)
+		# Mühür: raporun altına, bir kez, sert. Oyuncu basar. Rapor daktilodan çıkıp sümenin üstüne konur (mühür boş sümene
+		# basılıyor, yazısı 13 mm havada duruyordu)
+		var sp := Vector3(-0.10, 0.824, 4.08)
 		player.hand_gesture("reach")
+		Audio.sfx("paper_tear", -14.0, 1.3)
+		if Mutfak.esya(bureau, "esya/el/esya_not_yapragi", sp, Vector3(0.21, 0.004, 0.3), 78.0, {"e": Mutfak.YATIK}) == null:
+			Props.box(bureau, Vector3(0.3, 0.004, 0.21), sp, Color("f4eed8"), Vector3(0, -12, 0))
+		await _turn_to(sp + Vector3(0, 0.05, 0))
+		await _press_e("UI_PROMPT14_STAMP")
+		player.hand_gesture("reach")
+		Audio.sfx("stamp", -4.0)
+		Props.label(bureau, "1453-T", sp + Vector3(0, 0.0055, 0), 34, Color("c8262f"), Vector3(-90, 180 - 12, 0), 0.22)
+		if not GameState.autotest:
+			await get_tree().create_timer(0.8, false).timeout
 	# Müfide raporu masada okur: kapıdan masaya gelir (hüküm kapı eşiğinden veriliyordu; sahneleme raporu SAYDIST)
 	# Masanın önüne (masa z 3.8-4.8; Tolga arkasında oturuyor): Tolga'ya doğru yürüyünce masanın içinde duruyordu (VISAUDIT insolid)
 	await Stage.approach(bureau.mufide, bureau.mufide.get_parent().to_global(Vector3(0.1, 0, 3.3)), 0.0, 1.3)
@@ -398,10 +458,10 @@ func _desk() -> void:
 		"resign":
 			# Rozet masaya: pirinç, altı köşe
 			var bp := Vector3(-0.2, 0.83, 4.0)
-			Props.cyl(bureau, 0.05, 0.012, bp, Color("c49a45"), Vector3.ZERO, 6)
-			Props.cyl(bureau, 0.03, 0.014, bp + Vector3(0, 0.002, 0), Color("8a6a2a"), Vector3.ZERO, 12)
 			await _press_e("UI_PROMPT14_BADGE")
 			player.hand_gesture("reach")
+			Props.cyl(bureau, 0.05, 0.012, bp, Color("c49a45"), Vector3.ZERO, 6)
+			Props.cyl(bureau, 0.03, 0.014, bp + Vector3(0, 0.002, 0), Color("8a6a2a"), Vector3.ZERO, 12)
 			Audio.sfx("kick_metal", -16.0, 1.8)          # rozet masaya bırakılır
 			player.face(bp + Vector3(0, 0.3, 0.2))
 			await _n("D14_N_RESIGN_1")
@@ -410,6 +470,167 @@ func _desk() -> void:
 			await _n("D14_N_RESIGN_2")
 			GameState.flags["nihat_fate"] = "N4"
 			_outcome = "14.4"
+
+
+## Son söz öncesi oda Nihat'ın: konuşma akarken gezer, işini yapar (açılış 99 sn donuk dinleniyordu). Sıra: borudan vaka dosyası
+## (kolu çeker), varsa ardından düşen tanık sicili, sandalye. Odadan çıkılmaz: kapıda Saniye durur.
+const ODA := Rect2(-9.0, 1.15, 18.0, 12.0)
+const SALON := Rect2(-1.9, -51.5, 3.1, 10.5)
+const BORU := "bur_tube"
+var _sinir := Rect2()
+var _vaka := false             # vaka dosyası masada
+var _dosya_bekler := false     # borudan düşen dosya masada, açılmadı
+var _t3_bekler := false        # Saniye'nin elindeki ikinci dosya (T3) alınmadı: oturulmaz
+var _oturuyor := false
+var _oturdu := false
+var _sandalye: Node3D
+
+
+func _process(_delta: float) -> void:
+	if _sinir.size == Vector2.ZERO or player == null or player.frozen:
+		return
+	var p := player.global_position
+	var q := Vector2(clampf(p.x, _sinir.position.x, _sinir.end.x), clampf(p.z, _sinir.position.y, _sinir.end.y))
+	if q != Vector2(p.x, p.z):
+		player.global_position = Vector3(q.x, p.y, q.y)
+
+
+## Oda işleri başlar. dosyasiz: yeni model Nihat'ın raporu kendiliğinden yazılır, yalnız oturur
+func _oda_isleri(dosyasiz := false) -> void:
+	if GameState.autotest:
+		return
+	_sinir = ODA
+	player.frozen = false
+	_sandalye = Node3D.new()
+	_sandalye.position = Vector3(CHAIR.x, 0, CHAIR.z)
+	add_child(_sandalye)
+	Props.interactable(_sandalye, "c14:sandalye", Vector3(0.9, 1.3, 0.9), Vector3(0, 0.65, 0))
+	player.focus_changed.connect(_odak)
+	player.interacted.connect(_bas)
+	if dosyasiz:
+		_vaka = true
+		_saniye_bitti = true
+	else:
+		bureau._handlers[BORU] = _kol_cek
+		bureau._prompts[BORU] = "UI_PROMPT14_TUBE"
+	_hedef()
+
+
+func _hedef() -> void:
+	if GameState.autotest or _sandalye == null:
+		return
+	if _oturuyor or _oturdu:
+		hud.set_objective("")
+	elif _dosya_bekler:
+		hud.set_objective(tr("UI_OBJ14_FILE"), bureau.file_node, 0.3)
+	elif not _vaka:
+		hud.set_objective(tr("UI_OBJ14_TUBE"), hud.spot(BORU), 0.3)
+	elif _t3_bekler:
+		hud.set_objective(tr("UI_OBJ14_T3"), bureau.mufide, 0.9)
+	elif not _saniye_bitti:
+		hud.set_objective("")
+	else:
+		hud.set_objective(tr("UI_OBJ14_CHAIR"), _sandalye, 0.9)
+	_odak(player.focus_id)
+
+
+## Saniye'nin sözleri bitmeden oturulmaz: oturan 45 sn yerinden kalkamadan dinliyordu
+var _saniye_bitti := false
+
+
+func _otur_olur() -> bool:
+	return _vaka and _saniye_bitti and not _dosya_bekler and not _t3_bekler and not _oturuyor and not _oturdu
+
+
+func _odak(id: String) -> void:
+	if id == "c14:sandalye" and _otur_olur():
+		hud.set_prompt(tr("UI_PROMPT31O_SIT"))
+	elif id == "file" and _dosya_bekler:
+		hud.set_prompt(tr("UI_PROMPT3_FILE"))
+	else:
+		hud.set_prompt(bureau.prompt_for(id))
+
+
+func _bas(id: String) -> void:
+	if player.frozen:
+		return
+	if id == "c14:sandalye" and _otur_olur():
+		_otur()
+	elif id == "file" and _dosya_bekler:
+		_dosya_bekler = false
+
+
+## Kol çekilir, kapsül iner, 1453-T dosyası masaya düşer (rapor onun önünde yazılır)
+func _kol_cek() -> void:
+	if _vaka:
+		return
+	bureau._handlers.erase(BORU)
+	hud.set_prompt("")
+	player.hand_gesture("reach")
+	var kol := bureau._of_lever
+	if is_instance_valid(kol):
+		var tw := create_tween()
+		tw.tween_property(kol, "rotation_degrees:x", -50.0, 0.2)
+		tw.tween_property(kol, "rotation_degrees:x", 0.0, 0.35).set_trans(Tween.TRANS_BACK)
+	await _kapsul_in()
+	_vaka = true
+	_hedef()
+
+
+var _boru_dolu := false
+
+
+func _kapsul_in() -> void:
+	var c := bureau.capsule
+	if c == null:
+		return
+	while _boru_dolu:
+		await get_tree().process_frame
+	_boru_dolu = true
+	var top := c.position
+	c.visible = true
+	Audio.sfx("whoosh_fly", -12.0, 1.4)
+	var tw := create_tween()
+	tw.tween_property(c, "position:y", 1.0, 0.05 if (GameState.autotest and not GameState.pace) else 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	Audio.sfx("kick_metal", -14.0, 1.6)
+	if not GameState.autotest:
+		await get_tree().create_timer(0.4, false).timeout
+	c.visible = false
+	c.position = top
+	_boru_dolu = false
+	bureau.file_node.visible = true
+	Audio.sfx("paper_tear", -16.0, 1.4)
+
+
+func _otur() -> void:
+	_oturuyor = true
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	hud.set_prompt("")
+	_hedef()
+	if player.global_position.z < 4.6:      # hâlâ masanın önünde
+		await _walk_to_chair()
+	await _sit_at_desk()
+	_oturuyor = false
+	_oturdu = true
+
+
+## Oturana dek bekler, sonra oda işlerini kapatır
+func _oturmayi_bekle() -> void:
+	if GameState.autotest:
+		await _walk_to_chair()
+		await _sit_at_desk()
+		return
+	while not _oturdu:
+		await get_tree().process_frame
+	_sinir = Rect2()
+	player.focus_changed.disconnect(_odak)
+	player.interacted.disconnect(_bas)
+	hud.set_prompt("")
+	hud.set_objective("")
+	_sandalye.queue_free()
+	_sandalye = null
 
 
 ## Oyuncunun eli: istem görünür, E beklenir (mühür, rozet). Dokunulmazsa 8 sn sonra kendiliğinden (takılıp kalınmaz).
@@ -434,24 +655,31 @@ func _sicil() -> void:
 	if _sicil_tier == "":
 		return
 	var s := Siege.sicil()
-	await _say("SPK_MUFIDE", "D14_M_SICIL")
+	await hud.say_chain([["SPK_MUFIDE", "D14_M_SICIL"]])
 	await _tube_delivery()               # dosya pnömatik borudan masaya düşer (kapıdan 5 m "uzatılıyordu")
+	var gezer := not player.frozen
+	player.frozen = true
+	hud.set_objective("")
+	await hud.fade_to(0.72, 0.3)      # oda kararır: yazı lambanın üstünde okunmuyordu
 	await hud.card([[tr("UI_CH14_SICIL_HEAD"), 24, Color("f2e6c9")],
 		[tr("UI_CH14_SICIL") % [int(s["good"]), int(s["bad"])], 30, Color("ffd070")]], 2.6)
 	hud.clear_card()
-	await _n("D14_N_SICIL_" + _sicil_tier.to_upper())
+	await hud.fade_to(0.0, 0.3)
+	player.frozen = not gezer
+	var satir: Array = [["SPK_NIHAT", "D14_N_SICIL_" + _sicil_tier.to_upper()]]
 	# Fethin ertesi üç gün (31o, yalnız Osmanlı tarafı): Nihat raporuna bir satır daha yazar
 	match Siege.outcome(31):
 		"31O.1":
 			_sicil_31 = "31O.1"
-			await _n("D14_N_SICIL_31O_1")
+			satir.append(["SPK_NIHAT", "D14_N_SICIL_31O_1"])
 		"31O.2":
 			_sicil_31 = "31O.2"
-			await _n("D14_N_SICIL_31O_2")
+			satir.append(["SPK_NIHAT", "D14_N_SICIL_31O_2"])
 	# Ara bölüm (Edirne, 1444): kalibrasyon atlamasının dipnotu
 	var vl := str(GameState.flags.get("edirne_vlad", ""))
 	if vl != "":
-		await _n("D14_N_SICIL_EDIRNE_" + vl.to_upper())
+		satir.append(["SPK_NIHAT", "D14_N_SICIL_EDIRNE_" + vl.to_upper()])
+	await hud.say_chain(satir)
 
 
 func _end_chapter() -> void:
