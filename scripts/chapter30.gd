@@ -21,6 +21,7 @@ const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const RAMPA_DIP := Vector3(-13.6, 0.05, Blachernae.WALL_Z0 - 5.7)      # sura çıkan taş merdivenin ayağı
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
+const MesaleYak := preload("res://scripts/npc/mesale_yak.gd")
 const MAZGAL := Vector3(1.0, WALK, Blachernae.WALL_Z1 - 1.0)
 
 var walls: Blachernae
@@ -1110,45 +1111,9 @@ var nobet_yakti := false
 
 
 func _nobet() -> void:
-	var m: Soldier = _muhafiz[1]
-	m.look_target = player
-	hud.set_objective(tr("UI_OBJ30_MESALE"), m, 2.0)
-	await Uzak.e_bekle(hud, player, func() -> Vector3: return m.global_position, 2.2, tr("UI_PROMPT30_MESALE"))
-	hud.set_objective("")
-	Stage.oyuncu_don(player, m.global_position + Vector3(0, 1.3, 0), 0.4, 0.3)
-	var mes := m.find_child("Torch", true, false) as Node3D
-	if mes:
-		player.reach_grab(mes.global_position)
-	if not Stage.fast():
-		await get_tree().create_timer(0.45, false).timeout
-	player.release_grab()
-	if mes:
-		mes.visible = false
-	player.show_prop("torch", 600.0)
-	if is_instance_valid(player._prop_item):
-		player._prop_item.set_meta("tutus_sap", [Vector3(0, -0.09, 0), Vector3.UP])
-	player.hand_tuck = true      # boş sağ el kadrajdan iner
-	m.emote("nod")
-	hud.set_objective(tr("UI_OBJ30_YAK"), SONUK_YER + Vector3(0, 2.0, 0))
-	hud.soz_akisi([["SPK_NIHAT", "D30_N_END", _imparator_gider]], {"is": true})      # E meşalenindir, sözü geçmez
-	await Uzak.e_bekle(hud, player, func() -> Vector3: return _sonuk.global_position, 1.7, tr("UI_PROMPT30_YAK"))
-	hud.set_objective("")
-	# Elde yanan meşale eğilip başa uzanır, ateş değince tutuşur
-	var es := player._prop_item as Node3D
-	if is_instance_valid(es) and not Stage.fast():
-		Stage.oyuncu_don(player, _sonuk.global_position + Vector3(0, 1.9, 0), 0.35, 0.35)
-		await get_tree().create_timer(0.35, false).timeout
-		var y0 := es.position
-		var tw := create_tween()
-		tw.tween_property(es, "position", y0 + Vector3(-0.05, 0.1, -0.22), 0.35).set_trans(Tween.TRANS_SINE)
-		tw.parallel().tween_property(es, "rotation_degrees:x", -32.0, 0.35)
-		tw.tween_interval(0.3)
-		tw.tween_property(es, "position", y0, 0.4).set_trans(Tween.TRANS_SINE)
-		tw.parallel().tween_property(es, "rotation_degrees:x", 0.0, 0.4)
-		await get_tree().create_timer(0.5, false).timeout
-	Audio.sfx("fuse_burn", -12.0, 1.4)
-	Audio.sfx_at("fire_crackle", _sonuk, -8.0, 1.2)
-	Night.mesaleler(_sonuk, true)
+	await MesaleYak.yap(self, hud, player, _muhafiz[1], _sonuk, {
+		"al": [tr("UI_OBJ30_MESALE"), tr("UI_PROMPT30_MESALE")], "yak": [tr("UI_OBJ30_YAK"), tr("UI_PROMPT30_YAK")],
+		"sozler": [["SPK_NIHAT", "D30_N_END", _imparator_gider]]})
 	nobet_yakti = true
 	for d in _savunucular:      # surdakiler ışığa döner
 		if is_instance_valid(d) and (d as Node3D).global_position.distance_to(SONUK_YER) < 14.0:
