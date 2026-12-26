@@ -1765,5 +1765,100 @@
   "istem": "donem1815: fr_top_12lik",
   "durum": "onayli",
   "kalibrasyon": null
+ },
+ "esya_fr_tokmak": {
+  "dosya": "res://assets/models/g/esya/esya_fr_tokmak.glb",
+  "kategori": "esya",
+  "ucgen": 1080,
+  "kutu_min": [
+   -0.06247,
+   -0.06077,
+   -1.275
+  ],
+  "kutu_max": [
+   0.05961,
+   0.0602,
+   1.27898
+  ],
+  "bayt": 111116,
+  "istem": "donem1815: fr_tokmak",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fr_levye": {
+  "dosya": "res://assets/models/g/esya/esya_fr_levye.glb",
+  "kategori": "esya",
+  "ucgen": 500,
+  "kutu_min": [
+   -0.03265,
+   -0.03265,
+   -0.875
+  ],
+  "kutu_max": [
+   0.03265,
+   0.06932,
+   0.875
+  ],
+  "bayt": 79944,
+  "istem": "donem1815: fr_levye",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fr_kova": {
+  "dosya": "res://assets/models/g/esya/esya_fr_kova.glb",
+  "kategori": "esya",
+  "ucgen": 1592,
+  "kutu_min": [
+   -0.14977,
+   0.0,
+   -0.13368
+  ],
+  "kutu_max": [
+   0.14977,
+   0.45795,
+   0.1265
+  ],
+  "bayt": 130200,
+  "istem": "donem1815: fr_kova",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fr_sandik": {
+  "dosya": "res://assets/models/g/esya/esya_fr_sandik.glb",
+  "kategori": "esya",
+  "ucgen": 6712,
+  "kutu_min": [
+   -0.51038,
+   0.0,
+   -0.2623
+  ],
+  "kutu_max": [
+   0.51038,
+   0.507,
+   0.26241
+  ],
+  "bayt": 415948,
+  "istem": "donem1815: fr_sandik",
+  "durum": "onayli",
+  "kalibrasyon": null
+ },
+ "esya_fr_saat": {
+  "dosya": "res://assets/models/g/esya/esya_fr_saat.glb",
+  "kategori": "esya",
+  "ucgen": 3870,
+  "kutu_min": [
+   -0.0264,
+   -0.0264,
+   -0.009
+  ],
+  "kutu_max": [
+   0.0264,
+   0.04377,
+   0.0302
+  ],
+  "bayt": 279944,
+  "istem": "donem1815: fr_saat",
+  "durum": "onayli",
+  "kalibrasyon": null
  }
 }
