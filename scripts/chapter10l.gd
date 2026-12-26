@@ -979,7 +979,7 @@ func _yuz_yik() -> void:
 				kopan += 1
 				_kopar(c)
 	for k in 6:
-		var c := Lagim.topak(self, Vector3(randf_range(0.16, 0.34), randf_range(0.12, 0.24), randf_range(0.16, 0.32)), on + Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 2.1), 0.1), randf() * 0.25)
+		var c := ToprakDok.parca(self, Vector3(randf_range(0.16, 0.34), randf_range(0.12, 0.24), randf_range(0.16, 0.32)), on + Vector3(randf_range(-0.8, 0.8), randf_range(0.6, 2.1), 0.1), randf() * 0.25)
 		var ct := create_tween().set_parallel()
 		ct.tween_property(c, "global_position", Vector3((-1.0 if k % 2 == 0 else 1.0) * randf_range(0.68, 1.02), 0.05, on.z + randf_range(-0.9, 0.7)), randf_range(0.35, 0.55)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	_kesek(on + Vector3(0, 1.4, 0.1), 14)
@@ -2070,7 +2070,7 @@ func _gocuk() -> void:
 		var z := pz + (rng.randf_range(2.0, 3.6) if k < 19 else rng.randf_range(-0.2, 1.6))
 		if k >= 19:
 			x = signf(x) * rng.randf_range(0.85, 1.15)
-		var c := Lagim.topak(self, Vector3(rng.randf_range(0.35, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.35, 0.8)), Vector3(x, 2.5, z), rng.randf_range(0.18, 0.42))
+		var c := ToprakDok.parca(self, Vector3(rng.randf_range(0.35, 0.8), rng.randf_range(0.3, 0.6), rng.randf_range(0.35, 0.8)), Vector3(x, 2.5, z), rng.randf_range(0.18, 0.42))
 		var son := Vector3(x, rng.randf_range(0.1, 1.9) if k < 19 else 0.12, z)
 		var ct := create_tween().set_parallel()
 		ct.tween_property(c, "global_position", son, rng.randf_range(0.3, 0.75)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD).set_delay(rng.randf_range(0.0, 0.5))
@@ -2106,7 +2106,7 @@ func _breakthrough() -> void:
 	Audio.sfx("cave_in", -8.0, 1.3)
 	if not Stage.fast():      # yıkılan duvarın topakları ayak dibine dökülür
 		for k in 12:
-			var c := Lagim.topak(self, Vector3(randf_range(0.2, 0.42), randf_range(0.15, 0.3), randf_range(0.2, 0.4)), _face.global_position + Vector3(randf_range(-0.9, 0.9), randf_range(0.4, 2.0), 0.1), randf() * 0.25)
+			var c := ToprakDok.parca(self, Vector3(randf_range(0.2, 0.42), randf_range(0.15, 0.3), randf_range(0.2, 0.4)), _face.global_position + Vector3(randf_range(-0.9, 0.9), randf_range(0.4, 2.0), 0.1), randf() * 0.25)
 			var ct := create_tween().set_parallel()
 			ct.tween_property(c, "global_position", Vector3(signf(c.global_position.x) * randf_range(0.55, 1.1), 0.08, _face.global_position.z + randf_range(-0.3, 1.2)), randf_range(0.35, 0.6)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	_toz(_face.global_position + Vector3(0, 1.2, -0.6), 2.6)      # toz duvarın ötesinde (kamerayı kapatıyordu)

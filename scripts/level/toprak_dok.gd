@@ -1,6 +1,7 @@
 extends RefCounted
 ## TOPRAK DÖKÜLMESİ: kazmanın, sarsıntının, göçüğün kopardığı yuvarlak topaklar öne dökülür, yerde bir kez seker, sonra silinir.
 ##   ToprakDok.dok(self, yer, {"adet": 9})      # yer: koptuğu nokta, host'un uzayında
+##   ToprakDok.parca(self, boy, dunya_yeri, 0.2)      # tek topak, kendin oynatırsın (göçük, yıkılan duvar); son sayı koyuluk
 ## Ayarlar: AYAR tablosu. mal: malzemeler (boşsa toprak dokusu, üç koyulukta)
 
 const Lagim := preload("res://scripts/level/lagim_model.gd")
@@ -50,6 +51,18 @@ static func dok(host: Node3D, yer: Vector3, degis := {}) -> void:
 	host.get_tree().create_timer(float(a["kal"]), false).timeout.connect(func() -> void:
 		if is_instance_valid(kap):
 			kap.queue_free())
+
+
+## Tek topak; boy metre olarak eni, yüksekliği, derinliği. Olduğu yerde durur, hareketi ve ömrü çağıranındır
+static func parca(host: Node3D, boy: Vector3, dunya: Vector3, koyu := 0.0) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = topak(randi() % CESIT)
+	m.material_override = Lagim.mat_topak(koyu)
+	m.scale = boy
+	m.rotation = Vector3(randf(), randf(), randf()) * TAU
+	host.add_child(m)
+	m.global_position = dunya
+	return m
 
 
 ## Yumru yumru toprak topağı (çapı 1 m, ölçeklenir): düz yüzü yok, havada dönerken küp gibi görünmez

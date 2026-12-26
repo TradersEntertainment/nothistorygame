@@ -125,6 +125,30 @@ func _sulh() -> void:
 	await o.bas("interact")
 	await o.seri("yemek", 6, 1.1)
 
+## Çöküş ve kurtarma, kazı beklenmeden: sahne açılınca doğrudan bölümün çöküşü çağrılır
+func _cokus_kisa(yeni := true) -> void:
+	if yeni:
+		await o.yeni("10l", {9: "9.7"})
+		ch = o.ch
+		pl = o.pl
+	o.gec = true
+	await o.kadar(func(): return ch.phase == "kazma", 40.0)
+	await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
+	await o.bak(ch.dragan.global_position + Vector3(0, 1.3, 0))
+	await o.bas("interact")
+	await o.kadar(func(): return ch.phase == "free" and not ch._acilis, 40.0)
+	await o.git(ch._face.global_position + Vector3(0, 0, 1.9), 6.0, false, 0.4)
+	o.gec = false
+	ch._collapse()
+	await o.seri("cokus", 7, 0.45)
+	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_N_DIG_1", 30.0)
+	await o.seri("nihat", 3, 1.2)
+	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_N_DIG_2", 30.0)
+	await o.seri("kazar", 5, 1.0)
+	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_N_DECLARED", 30.0)
+	await o.seri("ceker", 11, 0.45)
+
+
 func k(oo, c, p) -> void:
 	o = oo
 	ch = c
@@ -151,6 +175,11 @@ func k(oo, c, p) -> void:
 		await kaz()
 		await kaz()
 		await _sulh()
+		await _cokus_kisa()
+		return
+	if OS.get_environment("ORD3P") == "5":      # yalnız çöküş ve kurtarma
+		o.n = 400
+		await _cokus_kisa(false)
 		return
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "ver", 40.0)
