@@ -27,7 +27,7 @@ const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      #
 const YOL := preload("res://scripts/acikdunya/yol.gd")
 const BurcNobeti := preload("res://scripts/level/burc_nobeti.gd")
 const SurGedigi := preload("res://scripts/level/sur_gedigi.gd")
-const KepceDaldir := preload("res://scripts/npc/kepce_daldir.gd")
+const UzanipAl := preload("res://scripts/npc/uzanip_al.gd")
 const KoyuSicrama := preload("res://scripts/level/koyu_sicrama.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
@@ -44,12 +44,13 @@ const ZAGANOS_KAPI := Vector3(0.5, 0.0, -53.1)
 const MUHAFIZ := [Vector3(-2.35, 0.0, -54.1), Vector3(2.35, 0.0, -54.1)]
 ## Kazanın başı (kuş mercimeğe düşünce Sultan ve yanındakiler buraya gelir): yol ve herkesin yeri
 const KAZAN_YOL := [Vector3(-1.2, 0.0, -36.0), Vector3(-5.8, 0.0, -30.0), Vector3(-11.0, 0.0, -29.0), Vector3(-14.0, 0.0, -25.5), Vector3(-14.0, 0.0, -14.5), Vector3(-15.6, 0.0, -13.0)]
-const KAZAN_YER := [Vector3(-19.2, 0.0, -10.2), Vector3(-19.4, 0.0, -11.7), Vector3(-17.57, 0.0, -10.05), Vector3(-21.0, 0.0, -10.6), Vector3(-20.8, 0.0, -12.0)]      # Sultan, Zağanos, Urban, iki muhafız
+const KAZAN_YER := [Vector3(-19.2, 0.0, -10.2), Vector3(-19.4, 0.0, -11.7), Vector3(-17.50, 0.0, -9.99), Vector3(-21.0, 0.0, -10.6), Vector3(-20.8, 0.0, -12.0)]      # Sultan, Zağanos, Urban, iki muhafız
 ## Son uçuşta Sultan'a gösterilen birliklerin sancakları
 const SANCAKLAR := [Vector3(15.0, 0.0, -31.0), Vector3(21.0, 0.0, 2.0), Vector3(-8.0, 0.0, 13.0)]
 const CAULDRON := Vector3(-16.6, 0.0, -9.2)
 const URBAN_DOLAN := Vector3(-17.9, 0.0, -11.4)      # tentenin kazığını (-17.05, -10.95) dolanır
-const KEPCE := {"cap": 1.42, "ayak": 0.4}      # camp_day'in kurduğu kazanın ölçüsü
+const KAZAN_R := 0.71           # camp_day'in kurduğu kazan: ağzının yarıçapı ve yüksekliği
+const KAZAN_AGIZ := 1.45
 ## Kara surları ordugâhın yerel +z'sinde: hendek ≈ z 382, dış sur ≈ 400, iç sur ≈ 420 (World1453 "camp": dünya z =
 ## 418 − yerel z). Lykos vadisindeki gedik (Mesoteichion) yerel x ≈ 20. Kuşun baktığı nokta:
 const WALLS_AT := Vector3(20.0, 10.0, 405.0)
@@ -920,7 +921,7 @@ func _last_flight() -> void:
 		await _kazan_basina()
 		fatih.emote("laugh")
 		await hud.say("SPK_FATIH", "D43O_F_SOUP")
-		await _urban_kepce()
+		await _urban_alir()
 		await hud.say("SPK_URBAN", "D43O_U_SOUP")
 		_urban_birak()
 	else:
@@ -968,7 +969,8 @@ func _kazana_yuru() -> void:
 func _kazan_basina() -> void:
 	_hold_remote(false)      # kuş çorbada: kumanda cebe girer, el boş yumruk kalmaz
 	var l: Array[Person] = [fatih, zaganos, urban, muhafizlar[0], muhafizlar[1]]
-	_kepce = KepceDaldir.kur(self, _gy(CAULDRON), (KAZAN_YER[2] as Vector3) - CAULDRON, KEPCE)
+	day.nokta_ac("mg:cauldron", false)      # sözü ilerleten E kazan oyununu açmasın
+	_kolu_as()
 	if GameState.autotest:
 		player.global_position = _gy(Vector3(-18.3, 0, -7.5)) + Vector3(0, 0.05, 0)
 	else:
@@ -1004,13 +1006,13 @@ func _kazan_basina() -> void:
 	kadri.face_toward(_gy(CAULDRON))
 
 
-var _kepce: Node3D
-var _parca: Node3D
+var _asili: Node3D      # kazanın ağzından sarkan kol
+var _parca: Node3D      # Urban'ın elindeki
 
 
 ## Kuşun kazandan çıkan kolu: Urban borusundan tutar; dışa eğilmiş ucunda motor ve sarkmış pervane, altında kopuk kablolar. Avuca
 ## sığan kara topaktı: elin ve sakalın önünde ne olduğu anlaşılmıyordu
-func _erimis_parca() -> Node3D:
+func _erimis_parca(asili := false) -> Node3D:
 	var pc := Node3D.new()
 	var o := preload("res://scripts/level/ofis.gd").new()
 	var gri := Color("9a9fa5")
@@ -1029,20 +1031,30 @@ func _erimis_parca() -> Node3D:
 			o.kutu(m * Transform3D(Basis(Vector3.BACK, -0.85), Vector3(boy + 0.030, 0.038, 0.0)), Vector3(0.10, 0.006, 0.027), 0.002, kanat.darkened(0.35), "mat")
 	o.boru(Vector3(0.0, -0.075, 0.0), Vector3(0.022, -0.19, 0.014), 0.0045, Color("c23a2c"), "mat", 6)
 	o.boru(Vector3(0.0, -0.075, 0.0), Vector3(-0.020, -0.165, 0.018), 0.0045, Color("1a1a1a"), "mat", 6)
+	if asili:      # kablolar ağzın üstünden çorbaya iner
+		for a: Array in [[Vector3(0.022, -0.19, 0.014), Color("c23a2c")], [Vector3(-0.020, -0.165, 0.018), Color("1a1a1a")]]:
+			var u: Vector3 = a[0]
+			var ust := Vector3(u.x, -0.175, -0.035)
+			o.boru(u, ust, 0.0045, a[1], "mat", 6)
+			o.boru(ust, Vector3(u.x * 1.6, 0.02, -0.16), 0.0045, a[1], "mat", 6)
 	o.kur(pc)
 	return pc
 
 
-## Urban kepçeyi kazana daldırır, erimiş çarkı çıkarır, eline alıp Sultan'a gösterir; kepçe kazanda kalır
-func _urban_kepce() -> void:
+## Kuş batarken kopan kol, kablolarından kazanın ağzına takılıp Urban'ın geleceği yanda sarkar
+func _kolu_as() -> void:
+	var d := ((KAZAN_YER[2] as Vector3) - CAULDRON).normalized()
+	_asili = _erimis_parca(true)
+	add_child(_asili)
+	_asili.global_transform = Transform3D(Basis(Vector3.DOWN.cross(d), Vector3.DOWN, d), _gy(CAULDRON) + d * (KAZAN_R + 0.03) + Vector3(0, KAZAN_AGIZ - 0.16, 0))
+
+
+## Urban kazanın ağzından sarkan erimiş kolu alır, Sultan'a gösterir
+func _urban_alir() -> void:
 	urban.face_toward(_gy(CAULDRON))
-	Audio.sfx("doldur", -8.5)
-	var cikan := _erimis_parca()
-	await KepceDaldir.cikar(_kepce, urban, cikan)
+	await get_tree().create_timer(0.05 if GameState.autotest else 0.5, false).timeout
 	_parca = _erimis_parca()
-	urban.hold_item(_parca, false, false)
-	cikan.queue_free()      # aynı parça şimdi sağ elinde
-	await KepceDaldir.birak(_kepce, urban)
+	await UzanipAl.al(urban, _asili, _parca)
 	urban.face_toward(fatih.global_position.lerp(player.global_position, 0.35))
 	await get_tree().create_timer(0.1 if GameState.autotest else 0.6, false).timeout
 
@@ -1060,7 +1072,7 @@ func _urban_birak() -> void:
 	p.global_position = bas
 	var son := _gy(CAULDRON) + Vector3(-0.1, 1.0, 0.0)
 	var tw := p.create_tween()
-	tw.tween_method(func(u: float) -> void: p.global_position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.35, 0), 0.0, 1.0, 0.5)
+	tw.tween_method(func(u: float) -> void: p.global_position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.6, 0), 0.0, 1.0, 0.5)
 	await tw.finished
 	p.queue_free()
 	Audio.sfx("doldur", -10.5)
@@ -1126,6 +1138,7 @@ func _yolda_serbest(_m: Node) -> void:
 	else:
 		day.nokta_ac("urban", false)
 		day.nokta_ac("mg:haggle_urban", false)
+		day.nokta_ac("mg:cauldron", true)
 	if not (YOL.satir().get("icerik", []) as Array).is_empty():
 		day.serbest_ac(self)
 
