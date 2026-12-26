@@ -634,11 +634,19 @@ func _fisilti(sozler: Array) -> void:
 		await hud.soz_akisi(sozler)
 		return
 	player.frozen = false
-	await hud.soz_akisi(sozler, {"konusan": theodoros, "menzil": 5.0})
-	if not _huzurda():
-		hud.set_objective(tr("UI_OBJ10H_HUZUR"), city.ic_global(HALL) + Vector3(4.4, 0.1, 0.0), 1.0)
-		while is_inside_tree() and not _huzurda():
-			await get_tree().process_frame
+	hud.soz_akisi(sozler, {"konusan": theodoros, "menzil": 5.0})
+	# Uzaklaşan oyuncuda fısıltı susup bekler: işaret hemen çıkar (söz bitmeden hiçbir şey geri çağırmıyordu)
+	var uzak := false
+	while is_inside_tree() and (hud.chain_busy() or not _huzurda()):
+		var u: bool = not _huzurda() or player.global_position.distance_to(theodoros.global_position) > (4.0 if uzak else 5.0)
+		if u != uzak:
+			uzak = u
+			if uzak:
+				hud.set_objective(tr("UI_OBJ10H_HUZUR"), city.ic_global(HALL) + Vector3(4.4, 0.1, 0.0), 1.0)
+			else:
+				hud.set_objective(tr("UI_OBJ10H_AUDIENCE"))
+		await get_tree().process_frame
+	if uzak:
 		hud.set_objective(tr("UI_OBJ10H_AUDIENCE"))
 	player.frozen = true
 	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
