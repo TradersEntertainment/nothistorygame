@@ -1220,6 +1220,7 @@ func _ear_ring(on: bool) -> void:
 ## Hikmet telsizden: pencere için hazırlanıyor.
 func _radio() -> void:
 	await _wait(0.6)
+	player.frozen = GameState.autotest      # telsiz oyuncu top sahasında serbestken konuşur (39 sn donuk kapanış)
 	if not await _radio_ok():
 		return
 	await hud.say("SPK_HIKMET", "D10B_H_RADIO_1")

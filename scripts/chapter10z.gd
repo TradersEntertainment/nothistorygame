@@ -40,6 +40,7 @@ var _yanik: Array[int] = []     # yanan kazanlar (sırayla): son yanan patlar
 var _kasikta := false           # Kadri'nin elinde tadım kaşığı
 var _termos: Node3D             # Kadri'ye verilen termos: tezgâhta durur
 var _sofra: Node3D              # akşamki ziyafet sofrası
+var _sultan_yer := Vector3.ZERO
 var _sofra_y := 0.4             # sofranın üstü (yerelde)
 var _tabak: Node3D              # oyuncunun sofraya götürdüğü son tabak
 var _menu: Array[int] = []
@@ -77,6 +78,7 @@ func _ready() -> void:
 	if not GModel.acik():      # kaftan modelinin kendi şeridi var; bu çıta önünde boyalı levha gibi duruyordu
 		Props.box(fatih, Vector3(0.06, 1.1, 0.02), Vector3(0, 0.95, 0.25), Color("d8b040"))
 	_tezgah_cevresi()
+	preload("res://scripts/level/mutfak.gd").su_ficisi(self, SU_FICISI)      # mutfağın suyu: yangında kova buradan dolar
 	player.interacted.connect(_on_interact)
 	player.focus_changed.connect(_on_focus)
 	if GameState.autotest:
@@ -118,9 +120,21 @@ func _run() -> void:
 	player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
+	for id in ["mg:cauldron", "mg:archery", "mg:haggle_urban"]:      # iş başındayken oyuna dalınmaz
+		day.nokta_ac(id, false)
 	await _k("D10Z_K_01")
-	await _t("D10Z_T_02")
-	await _k("D10Z_K_03")
+	if GameState.autotest:
+		await _t("D10Z_T_02")
+		await _k("D10Z_K_03")
+	else:
+		# Gerisi oyuncu serbestken: söz bitince menü Kadri'nin yanında kurulur
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ10Z_MENU"), kadri, 2.0)
+		await hud.soz_akisi([["SPK_TOLGA", "D10Z_T_02"], ["SPK_KADRI", "D10Z_K_03"]], {"konusan": kadri, "menzil": 8.0})
+		while _uzak(kadri.global_position) > 3.4:
+			await get_tree().process_frame
+		player.frozen = true
+		player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	await _menu_planning()
 	await _cooking()
 	if _burnt >= 2:
@@ -334,6 +348,7 @@ func _cooking() -> void:
 		var val := 0.0
 		var auto_at := 0.93 if (v in ["fire", "thermos"] and i < 2) else 0.7
 		var steam := Vfx.steam(self, stove + Vector3(0, 1.2, 0))
+		var alev := Flame.add(self, stove + Vector3(0, 0.12, 0.12), 0.62, 0.7, 1.2)      # ateş çubuğun dediği kadar yanar
 		var since := 0.0      # ilk yarım saniyede tuş sayılmaz: aynı tuş repliği de geçiyor, çubuk 0'da duruyordu
 		while true:
 			if get_tree().paused:      # duraklatma menüsünde ateş çubuğu durur
@@ -349,6 +364,7 @@ func _cooking() -> void:
 			if GameState.autotest and (absf(val - auto_at) < 0.05 or (prev_val - auto_at) * (val - auto_at) <= 0.0):
 				val = auto_at
 			meter.value = val
+			alev.scale = Vector3.ONE * lerpf(0.35, 1.55, val)
 			if GameState.autotest and val == auto_at:
 				break
 			if since > 0.5 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("kick")):
@@ -356,6 +372,7 @@ func _cooking() -> void:
 			await get_tree().process_frame
 		meter.flash = 1.0
 		steam.queue_free()
+		get_tree().create_timer(2.5, false).timeout.connect(alev.queue_free)
 		await _wait(0.2)
 		meter.visible = false
 		match KickMeter.zone(val):
@@ -471,13 +488,142 @@ func _fire() -> void:
 	for i in _yanik:
 		if i != son:
 			Vfx.smolder(self, STOVES[i] + Vector3(0, 1.1, 0), 0.35, false, true)
-	await _wait(1.6)
+	await _yangin_sondur(stove)
 	if await _radio_ok():
-		await hud.say("SPK_HIKMET", "D10Z_H_FIRE")
-		await _t("D10Z_T_FIRE_4" + _peas())
+		await hud.soz_akisi([["SPK_HIKMET", "D10Z_H_FIRE"], ["SPK_TOLGA", "D10Z_T_FIRE_4" + _peas()]])
+	player.frozen = true
 	GameState.paradox += 30
 	GameState.flags["kitchen_fire"] = true
 	_outcome = "10Z.2"
+
+
+## "SU! SU GETİRİN!": suyu oyuncu getirir. Fıçıdan kova doldurur, tezgâhın önünden ateşe atar; üç kova. Oyalanırsa alev büyür,
+## saçak boyunca yürür; iyice gecikirse Kadri kendi kovasıyla koşar
+const SU_FICISI := Vector3(-16.1, 0.0, -4.5)
+var _kova: Node3D
+var _su_kalan := 0
+var _yangin_t := 0.0
+
+func _yangin_sondur(stove: Vector3) -> void:
+	var y := get_node_or_null("Yangin") as Node3D
+	if y == null:
+		return
+	_su_kalan = 3
+	if GameState.autotest:
+		while _su_kalan > 0:
+			_kova_al()
+			_su_at(stove, y)
+		await _wait(0.5)
+		return
+	phase = "yangin"
+	Props.interactable(self, "su_ficisi", Vector3(1.0, 1.3, 1.0), SU_FICISI + Vector3(0, 0.65, 0))
+	Props.interactable(self, "yangin", Vector3(2.6, 2.0, 1.2), Vector3(stove.x, 1.0, -6.6))
+	_su_hedef(stove)
+	player.frozen = false
+	_yangin_t = 0.0
+	var dalga := 9.0
+	var kadri_kosar := false
+	while _su_kalan > 0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		_yangin_t += get_process_delta_time()
+		dalga -= get_process_delta_time()
+		if dalga <= 0.0:      # her gecikme görünür: alev kabarır, saçakta yeni bir yer tutuşur
+			dalga = 9.0
+			Audio.sfx("fire_crackle", -2.0, 1.2)
+			y.create_tween().tween_property(y, "scale", Vector3(1, minf(y.scale.y * 1.12, 1.4), 1), 0.8)
+			if y.get_child_count() < 14:
+				var f := Flame.add(y, Vector3(clampf(stove.x + randf_range(-2.4, 2.4), -16.1, -9.9), 2.78, -10.1 + randf() * 1.6), 0.45, 0.8, 1.0)
+				f.scale = Vector3.ONE * 0.1
+				f.create_tween().tween_property(f, "scale", Vector3.ONE, 1.4)
+			kadri.emote("point")
+		if _yangin_t > 45.0 and not kadri_kosar:
+			kadri_kosar = true
+			_kadri_su(stove, y)
+	phase = "sondu"
+	hud.set_prompt("")
+	hud.set_objective("")
+	_kova_birak()
+
+
+func _su_hedef(stove: Vector3) -> void:
+	hud.set_objective(tr("UI_OBJ10Z_SU") % _su_kalan, (Vector3(stove.x, 1.1, -6.2) if _kova else SU_FICISI + Vector3(0, 1.0, 0)), 0.0)
+
+
+func _kova_al() -> void:
+	if _kova or _su_kalan <= 0:
+		return
+	_kova = Node3D.new()
+	preload("res://scripts/level/mutfak.gd").esya(_kova, "esya_kova", Vector3(0, -0.16, 0), Vector3(0.34, 0.36, 0.34))
+	Props.cyl(_kova, 0.125, 0.015, Vector3(0, 0.1, 0), Color("4a7aa8"), Vector3.ZERO, 14)
+	player.hold_model(_kova)
+	_kova.position = Vector3(-0.02, -0.4, -0.66)
+	player.hold_both(Vector3(-0.19, -0.36, -0.62), Vector3(0.16, -0.36, -0.62))
+	Audio.sfx("splash", -12.0, 1.5)
+	Vfx.water_drops(self, SU_FICISI + Vector3(0, 1.0, 0), 1.0, 6, 1.0, 0.016)
+
+
+func _kova_birak() -> void:
+	if is_instance_valid(_kova):
+		_kova.queue_free()
+	if _kova != null:
+		player.release_both()
+	_kova = null
+
+
+func _su_at(stove: Vector3, y: Node3D) -> void:
+	if not is_instance_valid(_kova) or _su_kalan <= 0:
+		return
+	var k := _kova
+	var tw := k.create_tween()
+	tw.tween_property(k, "rotation:x", -1.3, _d(0.2)).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func():
+		if is_instance_valid(player):
+			_kova_birak())
+	_su_dok(stove, y)
+
+
+## Bir kova su: alevin üçte biri söner, buhar kalkar
+func _su_dok(stove: Vector3, y: Node3D) -> void:
+	_su_kalan -= 1
+	var yer := stove + Vector3(0, 1.2, 0) if _su_kalan != 1 else Vector3(stove.x, 2.7, -10.0)
+	Vfx.splash(self, yer, 0.9)
+	Vfx.steam(self, yer + Vector3(0, 0.3, 0), false, 3.0)
+	Audio.sfx("splash", -4.0, 1.1)
+	Audio.sfx("fuse_burn", -12.0, 0.7)
+	if not is_instance_valid(y):
+		return
+	var cocuk := y.get_children()
+	var n := cocuk.size()
+	for i in n:
+		if _su_kalan <= 0 or i % 3 == _su_kalan:
+			var c := cocuk[i] as Node3D
+			if c:
+				var t := c.create_tween()
+				t.tween_property(c, "scale", Vector3.ONE * 0.05, _d(0.7))
+				t.tween_callback(c.queue_free)
+	if _su_kalan <= 0:
+		Vfx.smolder(self, stove + Vector3(0, 1.1, 0), 0.4, false, true)
+		Vfx.smolder(self, Vector3(stove.x, 2.9, -10.2), 0.4, false, true)
+
+
+## Oyuncu oyalandı: Kadri fıçıya koşar, kalan suyu kendisi atar
+func _kadri_su(stove: Vector3, y: Node3D) -> void:
+	while _su_kalan > 0 and is_inside_tree():
+		await Stage.approach(kadri, SU_FICISI + Vector3(0.9, 0, -0.3), 0.0, 3.4)
+		var kv := Node3D.new()
+		preload("res://scripts/level/mutfak.gd").esya(kv, "esya_kova", Vector3(0, -0.16, 0), Vector3(0.32, 0.34, 0.32))
+		kadri.hold_item(kv, false, false)
+		await Stage.approach(kadri, Vector3(stove.x - 0.6, 0, -5.55), 0.0, 3.4)
+		kadri.face_toward(stove)
+		kadri.emote("point")
+		await _wait(0.5)
+		if _su_kalan > 0:
+			_su_dok(stove, y)
+		kadri.release_item()
+		if _su_kalan > 0:
+			_su_hedef(stove)
 
 
 ## İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda. İlk kazanda tek çıkış Tolga'nın arkasındaki geçit:
@@ -580,6 +726,7 @@ func _ziyafet_yeri() -> void:
 	fatih.rotation.y = k.rotation.y
 	fatih.visible = true
 	fatih.set_activity("sit_ground")
+	_sultan_yer = fatih.position
 	# Sofranın çevresi: ibrik ve leğen, ekmek sepeti, testi
 	GModel.koy(k, "otag_ici_ibrik_legen", Vector3(1.75, 0.02, -0.95), 30.0, {"uyum": "boy", "boy": 0.34, "kat": "metal"})
 	MU.esya(k, "esya_sepet", Vector3(-1.7, 0.02, -0.85), Vector3(0.5, 0.24, 0.5), 20.0)
@@ -649,6 +796,12 @@ func _feast() -> void:
 	await hud.say("SPK_KADRI", "D10Z_BOTH")
 	await _f("D10Z_F_STAY")
 	await _t("D10Z_T_TITLE")
+	# Sultan tabağıyla sofrasına döner, oyuncu serbest kalır (38 sn donuk kapanış)
+	if _sofra and not GameState.autotest:
+		fatih.look_target = null
+		var don := [false]
+		_sultan_yuru(_sultan_yer + Vector3(-0.2, 0, 1.0), don)
+		player.frozen = false
 	await _k("D10Z_K_TITLE" if _leblebi else "D10Z_K_TITLE_PLAIN")      # "Gelecek" unvanı yalnız leblebi tadı varsa
 	if GameState.telsiz_bag > 0:
 		if _leblebi:
@@ -662,6 +815,7 @@ func _feast() -> void:
 	if await _radio_ok():
 		await hud.say("SPK_HIKMET", "D10Z_H_RADIO")
 		await _t("D10Z_T_RADIO")
+	player.frozen = true
 	GameState.flags["world10"] = "W7"
 	GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) + 1
 	GameState.paradox += 10
@@ -777,6 +931,8 @@ func _on_focus(id: String) -> void:
 		hud.set_prompt(tr("UI_PROMPT_TAKE") % tr("UI_CH10Z_%s_OLD_%d" % [YEMEK[i], _menu[i] if i < _menu.size() else 1]))
 	elif id == "sofra" and phase == "tasi":
 		hud.set_prompt(tr("UI_PROMPT26_GIVE"))
+	elif phase == "yangin":
+		hud.set_prompt(tr("UI_PROMPT29_FILL") if id == "su_ficisi" and _kova == null else tr("UI_PROMPT29_POUR") if id == "yangin" and _kova else "")
 	elif phase in ["tabak", "tasi", "don"] and not (id.begins_with("npc:") or id.begins_with("ev:")):
 		hud.set_prompt("")
 
@@ -786,6 +942,17 @@ func _on_interact(id: String) -> void:
 		_tabak_al()
 	elif id == "sofra" and phase == "tasi":
 		_tabak_koy()
+	elif phase == "yangin":
+		var stove: Vector3 = STOVES[_yanik.back() if not _yanik.is_empty() else 1]
+		if id == "su_ficisi" and _kova == null:
+			_kova_al()
+			_su_hedef(stove)
+		elif id == "yangin" and _kova:
+			_su_at(stove, get_node_or_null("Yangin") as Node3D)
+			hud.set_prompt("")
+			get_tree().create_timer(0.3, false).timeout.connect(func():
+				if phase == "yangin":
+					_su_hedef(stove))
 
 
 # ================================================================ bölüm sonu
@@ -847,7 +1014,7 @@ func _make_chart() -> Flowchart:
 
 func _k(key: String) -> void:
 	# Kadri kadrajda değilse ona dönülür (arkadan bağırıyordu: "Yamak, o kazan...")
-	if not player.camera.is_position_in_frustum(kadri.global_position + Vector3(0, 1.5, 0)):
+	if player.frozen and not player.camera.is_position_in_frustum(kadri.global_position + Vector3(0, 1.5, 0)):
 		player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	kadri.talking = true
 	await hud.say("SPK_KADRI", key)

@@ -534,16 +534,29 @@ func _prologue_intro() -> void:
 		lines.append(["SPK_NIHAT", "D17_N_INTRO_2"])
 	if GameState.flags.get("tolga_arrested", false) or GameState.chapter_outcomes.get(11, "") == "11.1":
 		lines.append(["SPK_NIHAT", "D17_N_ARREST"])
-	lines.append_array([["SPK_NIHAT", "D17_N_02"],
+	# "Şu ekrana bakın": Nihat gösterir, oyuncu ekrana kendisi gider. "Sözleşme hazırladım": kâğıt Nihat'ın elinde, oyuncu alır
+	lines.append_array([["SPK_NIHAT", "D17_N_02", func(): nihat.emote("point")],
 		["SPK_TOLGA", "D17_T_PRO_1" if "chickpeas" in GameState.bag else "D17_T_PRO_1_NOLEB"],
-		["SPK_NIHAT", "D17_N_03"], ["SPK_NIHAT", "D17_N_04"], ["SPK_TOLGA", "D17_T_WINDOW"], ["SPK_NIHAT", "D17_N_BACK"]])
+		["SPK_NIHAT", "D17_N_03"],
+		["SPK_NIHAT", "D17_N_04", func():
+			nihat.hold_item(Handover.form_model(), false, false)
+			hud.set_objective(tr("UI_OBJ17_SOZLESME"), nihat, 1.9)],
+		["SPK_TOLGA", "D17_T_WINDOW"], ["SPK_NIHAT", "D17_N_BACK"]])
 	# Büro konuşması oyuncu serbestken dinlenir; seçimden önce yeniden donar ve Nihat'a döner
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_NIHAT"), nihat, 1.9)
+	hud.set_objective(tr("UI_OBJ17_EKRAN"), wiki_board, 0.0)
 	hud.say_chain(lines)
 	while hud.chain_busy():
 		await get_tree().process_frame
-	await _nihata_don()
+	if not GameState.autotest:
+		var alan := Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
+		phase = "sozlesme"
+		while phase == "sozlesme":
+			await get_tree().process_frame
+		phase = "intro"
+		alan.queue_free()
+		hud.set_prompt("")
+	hud.set_objective("")
 	player.frozen = true
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	var pick := await hud.choose(["UI_C17_SIGN", "UI_C17_READ", "UI_C17_POLICY"], 0.0, 0)
@@ -554,11 +567,17 @@ func _prologue_intro() -> void:
 		2:
 			await hud.say("SPK_TOLGA", "D17_T_POLICY")
 			await hud.say("SPK_NIHAT", "D17_N_POLICY")
+	# Sözleşme elden ele geçer, Tolga imzalar, Nihat damgalar (kâğıt hiç görünmüyordu, yalnız damga sesi vardı)
+	if not GameState.autotest:
+		nihat.release_item()
+		await Handover.take_from(self, player, nihat, Handover.form_model(), "form", 1.2)
+		player.hand_gesture("write")
+		Audio.sfx("paper_tear", -16.0, 1.4)
+		await get_tree().create_timer(0.6, false).timeout
 	Audio.sfx("stamp", -4.0)
 	GameState.flags["siege_contract"] = true
-	await hud.say("SPK_NIHAT", "D17_N_05")
-	await hud.say("SPK_TOLGA", "D17_T_05")
-	await hud.say("SPK_NIHAT", "D17_N_06")
+	player.frozen = false      # gerisi serbestken (seçimden sonra 43 sn donuk sürüyordu)
+	await hud.soz_akisi([["SPK_NIHAT", "D17_N_05"], ["SPK_TOLGA", "D17_T_05"], ["SPK_NIHAT", "D17_N_06"]], {"konusan": nihat, "menzil": 9.0})
 	# Kayıtlar Büro'nun tespit makinesiyle çekilir (telefon gerekmez): Nihat çekmeceden çıkarıp uzatır, ilk kare deneme
 	await _give_camera()
 
@@ -1316,6 +1335,7 @@ func _surface() -> void:
 	tw.tween_callback(func():
 		hud.set_underwater(false)
 		player.su_y = 0.0
+		player.su_y = 0.0      # su çizgisi (scripts/player/yuzme.gd)
 		player.floating = true
 		Vfx.water_ring(self, Vector3(up.x, 0, up.z), 0.0, 0.4, 2.0, 1.4, 0.5)
 		Vfx.water_drops(self, Vector3(up.x, 0, up.z), 0.0, 8))
@@ -1397,14 +1417,19 @@ func _on_stroke(good: bool) -> void:
 
 
 func _on_focus(id: String) -> void:
-	if id.begins_with("swim_"):
+	if phase == "sozlesme":
+		hud.set_prompt(tr("UI_PROMPT17_SOZLESME") if id == "sozlesme" else "")
+	elif id.begins_with("swim_"):
 		hud.set_prompt(tr("UI_PROMPT17_PULL"))
 	elif phase == "rescue":
 		hud.set_prompt("")
 
 
 func _on_interact(id: String) -> void:
-	if id.begins_with("swim_"):
+	if phase == "sozlesme":
+		if id == "sozlesme":
+			phase = "imza"
+	elif id.begins_with("swim_"):
 		_pull(int(id.trim_prefix("swim_")))
 
 
@@ -1473,6 +1498,14 @@ func _give_camera() -> void:
 	Audio.sfx("wood_creak", -14.0, 1.8)        # masanın çekmecesi
 	nihat.hold_item(cam, false, false)         # yürürken elinde topaç gibi dönüyordu: merceği Tolga'ya dönük durur
 	cam.rotation.y = PI
+	# Tanıtım oyuncu serbestken; makineyi almaya oyuncu gelir
+	if not GameState.autotest:
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ17_MAKINE"), nihat, 1.9)
+		await hud.soz_akisi([["SPK_NIHAT", "D17_N_CAM_1"], ["SPK_TOLGA", "D17_T_CAM_1"], ["SPK_NIHAT", "D17_N_CAM_2"]], {"konusan": nihat, "menzil": 9.0})
+		await _nihata_don()
+		player.frozen = true
+		player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	# Makine elde, Nihat masadan Tolga'nın önüne yürür (makine 2,3 m havada uçuyordu)
 	var to := player.global_position
 	to.y = nihat.global_position.y
@@ -1485,16 +1518,20 @@ func _give_camera() -> void:
 		for k in int(secs / 0.5):
 			get_tree().create_timer(0.25 + k * 0.5, false).timeout.connect(func(): Audio.sfx_at("footstep_wood_%d" % randi_range(1, 4), nihat, -10.0))
 		await wt.finished
-	await hud.say("SPK_NIHAT", "D17_N_CAM_1")
-	await hud.say("SPK_TOLGA", "D17_T_CAM_1")
-	await hud.say("SPK_NIHAT", "D17_N_CAM_2")
+	if GameState.autotest:
+		await hud.say("SPK_NIHAT", "D17_N_CAM_1")
+		await hud.say("SPK_TOLGA", "D17_T_CAM_1")
+		await hud.say("SPK_NIHAT", "D17_N_CAM_2")
 	cam.reparent(self, true)
 	nihat.release_item()
 	nihat.emote("offer2")
 	Audio.sfx("cloth", -8.0, 1.1)
 	player.camera_hold(true, cam)
 	await get_tree().create_timer(0.1 if GameState.autotest else 0.7, false).timeout
-	await hud.say("SPK_NIHAT", "D17_N_CAM_3")
+	player.frozen = false
+	hud.soz_akisi([["SPK_NIHAT", "D17_N_CAM_3"]])      # "Bana doğrultun": söylenirken makine elde, denenir
+	if GameState.autotest:
+		await hud.soz_bitsin()
 	var face := Node3D.new()
 	nihat.add_child(face)
 	face.position = Vector3(0, 1.62, 0)
@@ -1504,7 +1541,6 @@ func _give_camera() -> void:
 	tc.shutter.connect(func(): nihat.shut_eyes(0.7))          # "Gözümü kapatmışım": flaşta gözünü kırpar
 	hud.add_child(tc)
 	hud.set_objective(tr("UI_OBJ17_TEST"), face)
-	var was_frozen := player.frozen
 	player.frozen = false
 	player.face(face.global_position)
 	tc.start()
@@ -1517,7 +1553,8 @@ func _give_camera() -> void:
 	if not tc.done:
 		tc.stop()
 	hud.set_objective("")
-	player.frozen = was_frozen
+	await hud.soz_bitsin()
+	player.frozen = true
 	await get_tree().create_timer(0.1 if GameState.autotest else 1.6, false).timeout
 	var shot := tc.done
 	tc.queue_free()

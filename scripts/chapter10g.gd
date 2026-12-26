@@ -144,8 +144,9 @@ func _run() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _t("D10G_T_01" if "chickpeas" in GameState.bag else "D10G_T_01_CARD")
-	player.face(Vector3(0, 1.6, -6.0))
-	await _t("D10G_T_02")
+	if GameState.autotest:
+		player.face(Vector3(0, 1.6, -6.0))
+		await _t("D10G_T_02")
 	phase = "free"
 	Lore.scatter(self, "10g")
 	# Serbest dolaşma: duvara, çatıya tırmanılır (kule meydanı ve sokaklar, liman); gemiye binince ya da kaçırınca kapanır
@@ -154,6 +155,8 @@ func _run() -> void:
 	_update_objective()
 	if GameState.autotest:
 		await _auto()
+	else:
+		hud.say_chain([["SPK_TOLGA", "D10G_T_02"]])      # rıhtımda yürürken
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:

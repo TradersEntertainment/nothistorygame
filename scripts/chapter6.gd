@@ -231,13 +231,16 @@ func _run_6a() -> void:
 		_met["kadri"] = true
 		await _say("SPK_KADRI", "D6A_KADRI_KITCHEN")
 	await _t("D6A_T_01")
-	await _radio_call()
+	if GameState.autotest:
+		await _radio_call()
 	phase = "free"
 	Lore.scatter(self, branch)
 	player.frozen = false
 	_update_objective()
 	if GameState.autotest:
 		await _auto_6a()
+	else:
+		_radio_yolda(6.0)
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:
@@ -361,13 +364,32 @@ func _lutfi_yuru(delta: float) -> void:
 		l.rotation.y = lerp_angle(l.rotation.y, atan2(o.x, o.z), clampf(delta * 3.0, 0.0, 1.0))
 
 
+## Telsiz oyuncu yoldayken çağırır (bölüm başında donuk dinleniyordu): kimseyle konuşmadığı ilk anda. Yalnız çağrı ve seçim
+## durdurur, cevap yürürken söylenir
+func _radio_yolda(sonra: float) -> void:
+	await _wait(sonra)
+	while is_inside_tree() and (_busy or player.frozen or phase != "free" or hud.chain_busy() or hud.line_open or get_tree().paused):
+		await get_tree().process_frame
+	if not is_inside_tree() or _outcome != "":
+		return
+	_busy = true
+	player.frozen = true
+	await _radio_call(true)
+
+
 ## Hikmet'in telsiz çağrısı (Bölüm 5'te frekans bulunduysa). ⏱ cevap ver / verme.
-func _radio_call() -> void:
+func _radio_call(yolda := false) -> void:
+	var birak := func():
+		if yolda:
+			_busy = false
+			player.frozen = false
 	if GameState.chapter_outcomes.get(5, "5.1") == "5.4":
+		birak.call()
 		await _t("D6_T_RADIO_DEAD")
 		return
 	await _h("D6_H_CALL")      # "(Telsiz)": bip ve cızırtıyı hud çalar
 	var c := await hud.choose(["UI_CH6_ANSWER", "UI_CH6_IGNORE"], 5.0, 0)
+	birak.call()
 	if c == 0:
 		GameState.telsiz_bag = mini(5, GameState.telsiz_bag + 1)
 		player.hand_gesture("ear", 2.4)
@@ -924,10 +946,11 @@ func _run_6b() -> void:
 	await hud.fade_to(0.0, 1.0)
 	if cell:
 		await _say("SPK_NIKO", "D6B_N_CELL_MORNING")
-	await _t("D6B_T_01")
-	if not cell:
-		await _t("D6B_T_01_NIGHT")      # 4b.1/4b.2: gece kapıdan girilmişti, sabaha kadar nerede olunduğu söylenmiyordu
-	await _radio_call()
+	if GameState.autotest:
+		await _t("D6B_T_01")
+		if not cell:
+			await _t("D6B_T_01_NIGHT")      # 4b.1/4b.2: gece kapıdan girilmişti, sabaha kadar nerede olunduğu söylenmiyordu
+		await _radio_call()
 	# Niko kançılaryanın önünde bekler
 	phase = "free"
 	# Serbest tırmanma: cadde boyunca evlerin duvarları ve çatıları (sınır: iki ev sırası)
@@ -936,13 +959,24 @@ func _run_6b() -> void:
 	Lore.scatter(self, branch, ROOF_PAGES)
 	player.frozen = false
 	_update_objective()
-	hud.bark("SPK_NIKO", "D6B_N_CALL", 4.0)
 	if GameState.autotest:
+		hud.bark("SPK_NIKO", "D6B_N_CALL", 4.0)
 		await _auto_6b()
+	else:
+		# İç konuşma sokağa bakarken; telsiz oyuncu yoldayken gelir (24 sn donuktu)
+		hud.say_chain([["SPK_TOLGA", "D6B_T_01"]] if cell else [["SPK_TOLGA", "D6B_T_01"], ["SPK_TOLGA", "D6B_T_01_NIGHT"]])
+		_niko_cagir()
+		_radio_yolda(20.0)
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:
 		await get_tree().process_frame
+
+
+func _niko_cagir() -> void:
+	await hud.soz_bitsin()
+	if is_inside_tree() and phase == "free" and not _busy:
+		hud.bark("SPK_NIKO", "D6B_N_CALL", 4.0)
 
 
 var vistas_seen := 0

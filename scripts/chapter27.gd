@@ -637,8 +637,9 @@ func _epilogue() -> void:
 		Handover.release(nihat)
 		GameState.lose("phone", "bureau_return")
 		GameState.flags.erase("bureau_phone")
-	await hud.say("SPK_NIHAT", "D26_N_RETURN")
-	await hud.say("SPK_TOLGA", "D26_T_RETURN")
+	player.frozen = GameState.autotest
+	await hud.soz_akisi([["SPK_NIHAT", "D26_N_RETURN"], ["SPK_TOLGA", "D26_T_RETURN"]])
+	player.frozen = true
 	GameState.flags["siege_done"] = true
 	Siege.fes_geri()
 	await hud.fade_to(1.0, 1.0)

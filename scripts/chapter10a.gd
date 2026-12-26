@@ -37,7 +37,15 @@ var archive: Node3D
 var _env: WorldEnvironment
 var hall: OtagHall
 var _pile: Array[MeshInstance3D] = []
+var _alinan := 0                # masadaki yığından alınan dosya
+var _rafta: Array[Dictionary] = []      # {d, renk}
+var _yerde: Array[Dictionary] = []      # tavuğun düşürdükleri {d, renk, no, yer, alan}
+var _tavuk_devirdi := false
+var _tavuk: Chicken
+var _imzali: Node3D              # toplantıda elde taşınan imzalı form
 var _form_resmi: Node3D
+var _form_yazi: Node3D
+var _form_t: Label3D
 var _on_shelf := {}
 
 
@@ -233,6 +241,7 @@ func _build_archive() -> void:
 	hen.rotation.y = 0.4
 	hen.scale = Vector3.ONE * 1.5
 	a.add_child(hen)
+	_tavuk = hen
 	# Masa, mühür, dosya yığını
 	var ms := Props.solid(a, Vector3(3.2, 0.9, 1.6), TABLE + Vector3(0, 0.45, 0), Color("6a4a30"))
 	# G26b: masa sehpalı ahşap tezgâh (`ordugah_tezgah` ×1,2: 2,4 × 0,87 m, üstü 0,9 m; belge yığını ve mühür üstünde)
@@ -249,6 +258,15 @@ func _build_archive() -> void:
 	Props.box(a, Vector3(0.08, 1.5, 1.1), FORM_AT, Color("c8a040"))
 	if ResourceLoader.exists("res://assets/art/posters/form_z1.svg"):
 		_form_resmi = Props.picture(a, "res://assets/art/posters/form_z1.svg", 0.9, FORM_AT + Vector3(0.06, 0, 0), Vector3(0, 90, 0))
+		# Resmin yazıları oyunda çizilmiyor (svg yazısı): başlığı burada. İmza yeri boş; "T." toplantıda, Tolga asınca gelir
+		_form_yazi = Node3D.new()
+		a.add_child(_form_yazi)
+		_form_yazi.position = FORM_AT + Vector3(0.068, 0, 0)
+		_form_yazi.rotation_degrees = Vector3(0, 90, 0)
+		Props.label(_form_yazi, "ZAMAN BÜROSU", Vector3(0, 0.49, 0), 26, Color("1d2330"), Vector3.ZERO, 0.6)
+		Props.label(_form_yazi, "FORM Z-1", Vector3(0, 0.395, 0), 52, Color("1d2330"), Vector3.ZERO, 0.62)
+		_form_t = Props.label(_form_yazi, "T.", Vector3(0.16, -0.385, 0), 60, Color("20264a"), Vector3(0, 0, 8), 0.3)
+		_form_t.visible = false
 	else:
 		Props.box(a, Vector3(0.02, 1.3, 0.9), FORM_AT + Vector3(0.05, 0, 0), Color("efe6cf"))
 	# Mumlar ve pencere ışığı
@@ -334,17 +352,18 @@ func _run() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _t("D10A_T_00_GATE")          # 9.5: ordugâhtan arşive geçiş (cephe hattı hiç anılmıyordu)
-	await _th("D10A_TH_01")
-	player.face(HEN_AT + Vector3(0, 0.2, 0))
-	await _t("D10A_T_02")
-	await _th("D10A_TH_03")
-	player.face(theodoros.global_position + Vector3(0, 1.5, 0))
 	var cube := "cube" in GameState.bag
-	# Son iki replik oyuncu serbestken, hedef ekrandayken söylenir (34 sn donuk giriş; iş en sonda söyleniyordu)
+	# Sözün gerisi oyuncu serbestken, hedef ekrandayken söylenir (34 sn donuk giriş; iş en sonda söyleniyordu). Tavuğu
+	# Theodoros gösterir: oyuncunun başı zorla çevrilmez
 	phase = "free"
 	player.frozen = false
 	_update_objective()
-	hud.say_chain([["SPK_TOLGA", "D10A_T_04_CUBE" if cube else "D10A_T_04"], ["SPK_THEODOROS", "D10A_TH_05"]])
+	hud.soz_akisi([["SPK_THEODOROS", "D10A_TH_01"], ["SPK_TOLGA", "D10A_T_02"],
+		["SPK_THEODOROS", "D10A_TH_03", func():
+			theodoros.look_target = _tavuk
+			theodoros.emote("point")],
+		["SPK_TOLGA", "D10A_T_04_CUBE" if cube else "D10A_T_04", func(): theodoros.look_target = player],
+		["SPK_THEODOROS", "D10A_TH_05"]], {"konusan": theodoros, "menzil": 14.0})
 	if GameState.autotest:
 		while hud.chain_busy():      # test botu ışınlanır: konuşan görüşten çıkmasın
 			await get_tree().process_frame
@@ -361,6 +380,11 @@ func _run() -> void:
 
 func _update_objective() -> void:
 	var line := tr("UI_OBJ10A") % [_placed, DOCS.size()]
+	if not _yerde.is_empty():
+		line = tr("UI_OBJ10A_TAVUK") % [_yerde.size(), _placed, DOCS.size()]
+		if _doc < 0:
+			hud.set_objective(line, (_yerde[0]["d"] as Node3D).global_position + Vector3(0, 0.35, 0), 0.0)
+			return
 	if _doc >= 0:
 		line += "\n" + tr("UI_OBJ10A_HOLD") % tr("UI_CH10A_COLOR_" + String(DOCS[_doc]).to_upper())
 	# Elde dosya yokken masayı göster; rafı bulmak (renk eşleştirme) oyuncuda
@@ -370,11 +394,32 @@ func _update_objective() -> void:
 # ---------------------------------------------------------------- dosya düzeni
 
 func _take() -> void:
-	if _doc >= 0 or _placed >= DOCS.size():
+	if _doc >= 0 or _alinan >= DOCS.size():
 		return
 	# Yığının en üstünden alınır (alttan alınca üsttekiler havada kalıyordu)
-	_doc = DOCS.size() - 1 - _placed
+	_doc = DOCS.size() - 1 - _alinan
+	_alinan += 1
 	_pile[_doc].visible = false
+	_ele_al()
+
+
+## Tavuğun düşürdüğü dosya yerden alınır
+func _yerden(i: int) -> void:
+	if _doc >= 0:
+		return
+	for k in _yerde.size():
+		var y: Dictionary = _yerde[k]
+		if int(y["no"]) != i:
+			continue
+		_yerde.remove_at(k)
+		_doc = DOCS.find(String(y["renk"]))
+		(y["alan"] as Node).queue_free()
+		(y["d"] as Node).queue_free()
+		_ele_al()
+		return
+
+
+func _ele_al() -> void:
 	Audio.sfx("paper_tear", -16.0, 1.6)
 	# Dosya elde taşınır (yığından kaybolup rafta beliriyordu)
 	player.hand_gesture("reach")
@@ -416,7 +461,11 @@ func _place(shelf: String) -> void:
 	Audio.sfx("stamp", -10.0)
 	_placed += 1
 	_doc = -1
+	_rafta.append({"d": doc, "renk": shelf})
 	_update_objective()
+	if _placed == 4 and not _tavuk_devirdi:
+		_tavuk_devirdi = true
+		_tavuk_devir()
 	if _placed == 2:
 		hud.bark("SPK_THEODOROS", "D10A_TH_PROGRESS", 3.5)
 	if _placed >= DOCS.size():
@@ -427,6 +476,64 @@ func _place(shelf: String) -> void:
 		await _t("D10A_T_DONE")
 		phase = "sorted"
 		_busy = false
+
+
+## "O tavuk 1204'ten beri orada": dördüncü dosyanın gürültüsüne uyanır, raftan uçar, iki dosyayı yere devirir. Oyuncu onları
+## toplayıp yeniden dizer (altı kez aynı işti, hiçbir şey ters gitmiyordu)
+func _tavuk_devir() -> void:
+	_busy = true
+	hud.set_prompt("")
+	await _wait(0.5)
+	Audio.sfx("chicken", -2.0)
+	theodoros.look_target = _tavuk
+	theodoros.emote("surprise")
+	for s in _scribes:
+		s.look_target = _tavuk
+	var son := Vector3(2.7, 0.0, -6.4)
+	_tavuk.flapping = true
+	var bas := _tavuk.position
+	var tw := create_tween()
+	tw.tween_method(func(u: float):
+		if is_instance_valid(_tavuk):
+			_tavuk.position = bas.lerp(son, u) + Vector3(0, sin(u * PI) * 0.7, 0)
+			_tavuk.rotation.y = lerp_angle(0.4, atan2(son.x - bas.x, son.z - bas.z), u), 0.0, 1.0, _d(1.3))
+	Vfx.dust(archive, bas + Vector3(0, 0.1, 0.3), 0.7)
+	# Önce mavi raftaki (tavuğun ayağının altındaki), sonra yanından geçtiği yeşil raftaki dosya düşer
+	for k in 2:
+		var renk: String = ["blue", "green"][k]
+		for i in range(_rafta.size() - 1, -1, -1):
+			if _rafta[i]["renk"] != renk:
+				continue
+			var d: MeshInstance3D = _rafta[i]["d"]
+			_rafta.remove_at(i)
+			_placed -= 1
+			_on_shelf[renk] = int(_on_shelf.get(renk, 1)) - 1
+			var yer := (SHELVES[renk] as Vector3) + Vector3(-0.5 + k * 0.3, 0.07, 2.0)
+			var dt := d.create_tween()
+			dt.tween_interval(_d(0.25 + k * 0.5))
+			dt.tween_property(d, "position", d.position + Vector3(0, 0.05, 0.5), _d(0.16))
+			dt.tween_property(d, "position", yer, _d(0.4)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			dt.parallel().tween_property(d, "rotation", Vector3(0, 0.5 + k * 0.9, 0), _d(0.4))
+			dt.tween_callback(Audio.sfx.bind("land_thud", -12.0, 1.5))
+			dt.tween_callback(func(): Vfx.dust(archive, yer, 0.4))
+			_yerde.append({"d": d, "renk": renk, "no": k, "yer": yer})
+			break
+	await _wait(1.7)
+	if not is_inside_tree():
+		return
+	for e: Dictionary in _yerde:
+		e["alan"] = Props.interactable(archive, "yerde_%d" % int(e["no"]), Vector3(1.0, 0.9, 1.0), (e["yer"] as Vector3) + Vector3(0, 0.4, 0))
+	if is_instance_valid(_tavuk):
+		_tavuk.flapping = false
+		_tavuk.position = son
+		_tavuk.yard = Rect2(1.6, -7.6, 3.0, 3.2)      # yerde gezinir: "Tavuk hariç"
+		_tavuk._catch_cd = 1.0e9
+	theodoros.look_target = player
+	for s in _scribes:
+		s.look_target = null
+	_busy = false
+	_update_objective()
+	_on_focus(player.focus_id)
 
 
 ## Yanlış raf: dosya rafa uzanır, geri çekilir (Theodoros'un sözü konuşma sürerken gecikebiliyor, hiçbir şey olmamış gibiydi)
@@ -444,8 +551,15 @@ func _yanlis_raf() -> void:
 
 
 func _auto_sort() -> void:
-	for i in DOCS.size():
-		_take()
+	while _placed < DOCS.size():
+		while _busy:
+			await get_tree().process_frame
+		if phase != "free":
+			return
+		if _yerde.is_empty():
+			_take()
+		else:
+			_yerden(int(_yerde[0]["no"]))
 		await _wait(0.1)
 		await _place(String(DOCS[_doc]))
 		await _wait(0.1)
@@ -501,6 +615,7 @@ func _nihat_arrives() -> void:
 		await _n("D10A_N_INTRO")
 	else:
 		Stage.approach(nihat, player.global_position, 2.0)      # tanışma 6.6 m öteden olmasın: konuşarak Tolga'nın yanına gelir (6 sn susup yürüyordu)
+		player.frozen = false      # Nihat gelirken oyuncu serbest
 		await _n("D10A_N_INTRO")
 		await Stage.settle(nihat)
 	await _n("D10A_N_03")
@@ -534,8 +649,10 @@ func _nihat_arrives() -> void:
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	await _n("D10A_N_FORM_3")
 	await _t("D10A_T_FORM_4")
+	player.frozen = GameState.autotest
 	await _th("D10A_TH_FORM_5")
 	await _n("D10A_N_FORM_6")
+	player.frozen = true
 
 
 ## "Yerel makam onayı": otağda Fatih formu okur ve imzalar.
@@ -565,12 +682,13 @@ func _otag() -> void:
 	await hud.fade_to(0.0, 0.8)
 	if yuru:
 		var nw := Walker.go(nihat, OTAG_OFFSET + Vector3(1.3, 0, -2.6), 1.35)
+		_nihat_arz(nw)
 		await hall.huzura_yuru(player, hud)
 		player.face(hall.fatih.global_position + Vector3(0, 1.7, 0))
-		if is_instance_valid(nw):
-			await nw.arrived
-		nihat.look_target = hall.fatih
-	await _n("D10A_N_OTAG_1")
+		while not _arz_bitti:
+			await get_tree().process_frame
+	else:
+		await _n("D10A_N_OTAG_1")
 	# "(Formu alır, okur)": form Nihat'ın elinden Fatih'e geçer
 	# Nihat Sultan'a yürümez: iç oğlanı formu elinden alıp tahtın önünde sunar (form 4 m havada uçuyordu)
 	var hand_at := nihat.global_position + Vector3(0, 1.3, 0)
@@ -591,6 +709,19 @@ func _otag() -> void:
 	hall.fatih.talking = true
 	await hud.say("SPK_FATIH", "D10A_F_3")
 	hall.fatih.talking = false
+
+
+var _arz_bitti := false
+
+## Nihat yerine varınca, oyuncu daha halıda yürürken arzını söyler
+func _nihat_arz(nw: Variant) -> void:
+	if is_instance_valid(nw):
+		await nw.arrived
+	if not is_inside_tree():
+		return
+	nihat.look_target = hall.fatih
+	await _n("D10A_N_OTAG_1")
+	_arz_bitti = true
 
 
 ## Kurucunun imzası: "T."
@@ -647,22 +778,72 @@ func _sign() -> void:
 	nihat.look_target = player
 	await hud.card([[tr("UI_CH10A_MEETING"), 28, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
+	# Çerçeve boş: imzalı form Tolga'nın elinde, toplantı sürerken yerine o asar (43 sn donuk dinleniyordu)
+	if _form_resmi:
+		_form_resmi.visible = false
+		_form_yazi.visible = false
+	_imzali = Handover.form_model()
+	Props.label(_imzali, "T.", Vector3(0.05, -0.115, 0.004), 14, Color("20264a"), Vector3(0, 0, 8), 0.08)
+	player.hold_model(_imzali)
+	_imzali.position = Vector3(0.16, -0.2, -0.42)
+	_imzali.rotation = Vector3(-0.35, -0.25, 0.05)
 	await hud.fade_to(0.0, 0.8)
-	await _n("D10A_N_MEET_1")
-	await _th("D10A_TH_MEET_2")
-	await _t("D10A_T_MEET_3")
-	await _n("D10A_N_MEET_4")
+	hud.soz_akisi([["SPK_NIHAT", "D10A_N_MEET_1"], ["SPK_THEODOROS", "D10A_TH_MEET_2"], ["SPK_TOLGA", "D10A_T_MEET_3"],
+		["SPK_NIHAT", "D10A_N_MEET_4"]])
+	if GameState.autotest:
+		_as()
+	else:
+		phase = "as"
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ10A_AS"), FORM_AT, 0.0)
+	await hud.soz_bitsin()
 	Audio.sfx("typewriter", -12.0)      # "Arkada daktilo sesi mi var?"
 	if GameState.telsiz_bag <= 0 and str(GameState.chapter_outcomes.get(8, "")) != "8.4":
 		Audio.sfx("radio_static", -8.0)
 	if await _radio_ok():
 		await hud.say("SPK_HIKMET", "D10A_H_RADIO")
 		await _t("D10A_T_RADIO")
+	while phase == "as":
+		await get_tree().process_frame
+	await _wait(0.8)
 	await _n("D10A_N_MEET_5")
+	player.frozen = true
 	GameState.flags["world10"] = "W8"
 	GameState.paradox += 10
 	GameState.chapter_outcomes[11] = "11.2"
 	_outcome = "10A.1"
+
+
+## İmzalı form çerçevesine: Büro'nun duvarındakinin aslı. Kırk yıl sonra Nihat her sabah buna günaydın diyecek
+func _as() -> void:
+	phase = "asildi"
+	hud.set_prompt("")
+	hud.set_objective("")
+	if not is_instance_valid(_imzali):
+		return
+	var f := _imzali
+	_imzali = null
+	var g := f.global_transform
+	player.hand_gesture("reach")
+	f.get_parent().remove_child(f)      # el boşalır (Player._stow)
+	add_child(f)
+	f.global_transform = g
+	var son := Transform3D(Basis.from_euler(Vector3(0, PI * 0.5, 0)).scaled(Vector3.ONE * 4.2), FORM_AT + Vector3(0.07, 0, 0))
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(f, "global_transform", son, _d(0.7))
+	await tw.finished
+	f.queue_free()
+	if _form_resmi:
+		_form_resmi.visible = true
+		_form_yazi.visible = true
+		_form_t.visible = true
+	Audio.sfx("stamp", -6.0)
+	Vfx.dust(archive, FORM_AT + Vector3(0.2, -0.6, 0), 0.3)
+	nihat.look_target = _form_resmi
+	nihat.emote("bow")
+	theodoros.emote("cheer")
+	for s in _scribes:
+		s.emote("nod")
 
 
 # ================================================================ bölüm sonu
@@ -728,12 +909,18 @@ func _make_chart() -> Flowchart:
 func _on_focus(id: String) -> void:
 	var p := ""
 	if not _busy and phase == "free":
-		if id == "table" and _doc < 0 and _placed < DOCS.size():
+		if id.begins_with("yerde_") and _doc < 0:
+			for e: Dictionary in _yerde:
+				if "yerde_%d" % int(e["no"]) == id:
+					p = tr("UI_PROMPT10A_TOPLA") % tr("UI_CH10A_COLOR_" + String(e["renk"]).to_upper())
+		elif id == "table" and _doc < 0 and _alinan < DOCS.size():
 			p = tr("UI_PROMPT10A_TAKE")
 		elif id.begins_with("shelf_"):
 			p = tr("UI_PROMPT10A_RAF") % tr("UI_CH10A_COLOR_" + id.trim_prefix("shelf_").to_upper())
 	elif phase == "form" and id == "form":
 		p = tr("UI_PROMPT10A_FORM")
+	elif phase == "as" and id == "form":
+		p = tr("UI_PROMPT10A_ASIL")
 	hud.set_prompt(p)
 
 
@@ -743,9 +930,14 @@ func _on_interact(id: String) -> void:
 		hud.set_prompt("")
 		player.face(FORM_AT)
 		return
+	if phase == "as" and id == "form":
+		_as()
+		return
 	if _busy or phase != "free":
 		return
-	if id == "table":
+	if id.begins_with("yerde_"):
+		_yerden(int(id.trim_prefix("yerde_")))
+	elif id == "table":
 		_take()
 	elif id.begins_with("shelf_"):
 		await _place(id.trim_prefix("shelf_"))
