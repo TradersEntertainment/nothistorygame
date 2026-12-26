@@ -74,6 +74,19 @@ func k(oo, ch, p) -> void:
 	await aga_git(ch)
 	await sec("UI_CH10O_Q3_%s_B" % str(ch._q3).to_upper())
 	await o.kadar(func(): return ch.phase == "mutfak", 60.0)
+	await _mutfak(ch)
+	await gecis()
+
+
+func tepsi(ch) -> void:
+	await o.kadar(func(): return ch.phase == "free" and not ch._aga_mesgul, 40.0)
+	await o.git(Vector3(0.3, 0, -43.5), 25.0, true, 0.5)
+	o.bul(Vector3(-0.8, 0.2, -47.9), 0.9)
+	ch._fail()
+	await _mutfak(ch)
+
+
+func _mutfak(ch) -> void:
 	o.gec = false
 	await o.bekle(1.6)
 	await o.seri("kadri", 3, 1.2)
@@ -83,6 +96,11 @@ func k(oo, ch, p) -> void:
 	await o.oyna(bit, 70.0, {"ara": 3.0, "ad": "mutfak", "yakin": 1.2})
 	await o.bekle(1.0)
 	await o.kare("tepsi_elde")
+
+
+func gecis() -> void:
+	var ch
+	var hud
 	# 2: geçiş yolu (kapı, Fatih)
 	await o.yeni("10", {9: "9.6", 6: "6a.1"})
 	ch = o.ch
@@ -100,7 +118,7 @@ func k(oo, ch, p) -> void:
 	await o.kare("kapi_acilir")
 	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.kare("kapi_acik")
-	await o.git(Vector3(0, 0, -46.6), 12.0, false, 0.3)
+	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
 	await o.seri("arama", 11, 0.65)
 	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.git(Vector3(0, 0, -50.2), 12.0, false, 0.4)
@@ -126,7 +144,7 @@ func k(oo, ch, p) -> void:
 	await o.bak(Vector3(0, 1.4, -49))
 	await o.seri("elci_carpis", 7, 0.5)
 	await o.kadar(func(): return not pl.frozen and str(hud._hedef_ham) != "", 20.0)
-	await o.git(Vector3(0, 0, -46.6), 12.0, false, 0.3)
+	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
 	await o.kadar(func(): return pl.frozen, 3.0)
 	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.git(Vector3(0, 0, -51.2), 15.0, false, 0.4)

@@ -296,3 +296,18 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 func _birak() -> void:
 	for a: String in ["move_forward", "sprint", "move_left", "move_right", "interact"]:
 		Input.action_release(a)
+
+
+## Bir noktanın çevresindeki görünen ağları yazar (kareye giren sahipsiz eşyayı bulmak için)
+func bul(m: Vector3, r: float) -> void:
+	for x: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if x is MultiMeshInstance3D and x.multimesh != null:
+			for i in x.multimesh.instance_count:
+				var p: Vector3 = (x.global_transform * x.multimesh.get_instance_transform(i)).origin
+				if p.distance_to(m) < r:
+					print("DO BUL çoklu ", x.get_path(), " #", i, " ", p, " ", x.multimesh.mesh.resource_path if x.multimesh.mesh else "")
+					break
+		elif x is MeshInstance3D and x.mesh != null:
+			var b: AABB = x.global_transform * x.get_aabb()
+			if b.get_center().distance_to(m) < r and b.size.length() < 4.0:
+				print("DO BUL ağ ", x.get_path(), " ", b.position.snappedf(0.01), " ", b.size.snappedf(0.01), " ", x.mesh.resource_path)

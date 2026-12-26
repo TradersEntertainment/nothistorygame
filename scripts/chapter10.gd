@@ -23,7 +23,7 @@ const HUSEYIN_EV := Vector3(2.75, 0.0, GATE_Z - 0.4)
 const SIRA_X := -1.9
 const SIRA_ARA := 1.5
 const FATIH_POS := Vector3(0.0, 0.0, -54.35)
-const TEPSI_POS := Vector3(-10.45, 0.0, -5.05)      # mutfağın önündeki fıçı
+const TEPSI_POS := Vector3(-8.8, 0.0, -6.9)      # mutfağın doğu yanındaki fıçı: kapıdan gelenle arasına çadır direği ve gergi ipi girmez
 const MAX_TRIES := 3
 const Q_TIME := 9.0
 const Q3_IDS := ["camel", "poles", "kavuk"]
@@ -1237,7 +1237,7 @@ func _fail() -> void:
 	await w.arrived
 	player.frozen = false
 	var yola := func() -> void:
-		preload("res://scripts/npc/yoldas.gd").onden(kadri, player, [_at(Vector3(0.9, 0, -34.0)), _at(Vector3(0.6, 0, -24.0)), _yer(-1.5, -14.0), _yer(-6.0, -5.0), _yer(-9.0, -4.0), _yer(-11.7, -4.7)], {"hiz": 2.3})
+		preload("res://scripts/npc/yoldas.gd").onden(kadri, player, [_at(Vector3(0.9, 0, -34.0)), _at(Vector3(0.6, 0, -24.0)), _yer(-1.5, -14.0), _yer(-5.6, -9.4), _yer(-8.7, -8.1)], {"hiz": 2.3})
 		hud.set_objective(tr("UI_OBJ24O_TRAY"), _tepsi, 0.5)
 	hud.soz_akisi([["SPK_KADRI", "D10O_K_COME"], ["SPK_TOLGA", "D10O_T_KITCHEN", yola], ["SPK_AGA", "D10O_A_BYE", func() -> void:
 		aga.set_meta("afar", true)      # giden adamın ardından seslenir
