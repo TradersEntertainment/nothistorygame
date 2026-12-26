@@ -219,9 +219,15 @@ func _run() -> void:
 	hud.toggle_bag(false)
 	hud.update_bag(GameState.bag)
 	player.frozen = true
-	_hikmet_don()
 	player.face(hikmet.global_position + Vector3(0, 1.3, 0))
+	var geldi := [false]
+	var gel := func() -> void:
+		await _hikmet_gel()
+		geldi[0] = true
+	gel.call()
 	await _h("D1_H_15")
+	while not geldi[0]:
+		await get_tree().process_frame
 	await _kumanda_teslim()
 	remote_given = true
 	hud.set_signal(GameState.telsiz_bag)
@@ -234,6 +240,7 @@ func _run() -> void:
 	# "Televizyonun kanalını değiştiriyor olabilir": oyuncu raftaki televizyonda dener (kumandayı doğrultup kullanmayı öğrenir).
 	# Hedef bu söz başlarken çıkar (kırmızı düğme anlatılırken çıkıyordu, "hangi televizyon?" dedirtiyordu)
 	hud.say_chain([["SPK_HIKMET", "D1_H_18"]])
+	_hikmet_git(Garage.HIKMET_POS, 0.0)      # makinenin önündeki yerine döner: tekmeye oradan çıkar
 	await _tv_dene()
 	while hud.chain_busy():
 		await get_tree().process_frame
@@ -471,7 +478,7 @@ func _departure() -> void:
 	if Stage.fast():
 		player.face(garage.panel_node.global_position + Vector3(0, 1.2, 0))
 	else:
-		await _don(garage.panel_node.global_position + Vector3(0, 1.2, 0), 0.4)
+		await Stage.oyuncu_don(player, garage.panel_node.global_position + Vector3(0, 1.2, 0), 0.4)
 	# Makine ısınır
 	var tw := create_tween().set_parallel()
 	tw.tween_property(garage, "spin", 6.0, 1.5)
@@ -490,9 +497,9 @@ func _departure() -> void:
 	hud.set_objective(tr("UI_OBJ1_STUCK"))
 	# Önce bağıran Hikmet, sonra takılan panel: karar, tekmenin vurulacağı yere bakarken verilir (bakış duvarda kalıyordu)
 	if not Stage.fast():
-		await _don(hikmet.global_position + Vector3(0, 1.4, 0), 0.4)
+		await Stage.oyuncu_don(player, hikmet.global_position + Vector3(0, 1.4, 0), 0.4)
 		await _wait_seconds(1.0)
-		await _don(garage.panel_node.global_position + Vector3(0, 0.95, 0), 0.45)
+		await Stage.oyuncu_don(player, garage.panel_node.global_position + Vector3(0, 0.95, 0), 0.45)
 	var pick := 0 if GameState.autotest_variant == "kick" else 1
 	var choice := await hud.choose(["UI_CHOICE_KICK_ME", "UI_CHOICE_KICK_HIKMET"], 5.0, pick)
 	hud.set_objective("")
@@ -1101,24 +1108,14 @@ func _kol_cek() -> void:
 		panel_kutu.collision_layer = 2
 
 
-## Hikmet terliği almak için bir iki adım yaklaşır (2 m öteden uzanınca kolu başının üstüne kalkıyordu); platformun içinden geçmez
+## Hikmet terliği almak için yanına gelir (2 m öteden uzanınca kolu başının üstüne kalkıyordu; makine aradaysa hiç gelmiyordu)
 func _hikmet_yanas() -> void:
 	var d := player.global_position - hikmet.global_position
 	d.y = 0.0
-	if GameState.autotest or d.length() < 1.25:
-		return
-	var yer := player.global_position - d.normalized() * 1.1
-	yer.y = hikmet.global_position.y
-	var pm := Vector2(Garage.PLATFORM_POS.x, Garage.PLATFORM_POS.z)
-	if Geometry2D.get_closest_point_to_segment(pm, Vector2(hikmet.global_position.x, hikmet.global_position.z), Vector2(yer.x, yer.z)).distance_to(pm) < 1.3:
+	if d.length() < ELDEN_ARA + 0.1:
 		return
 	player.frozen = true
-	hikmet.look_target = null
-	var tw := create_tween()
-	tw.tween_property(hikmet, "rotation:y", hikmet.rotation.y + wrapf(atan2(d.x, d.z) - hikmet.rotation.y, -PI, PI), 0.15)
-	tw.tween_property(hikmet, "global_position", yer, clampf((yer - hikmet.global_position).length() / 1.4, 0.2, 1.8))
-	await tw.finished
-	hikmet.look_target = player
+	await _hikmet_git(player.global_position, ELDEN_ARA)
 	player.frozen = false
 
 
@@ -1133,7 +1130,7 @@ func _terlik_gider() -> void:
 	var on := player.camera.global_position - agiz
 	on.y = 0.0
 	var once := agiz + on.normalized() * 0.62 + Vector3(0, -0.12, 0)
-	await _don(Garage.PLATFORM_POS + Vector3(0, 0.95, 0.1), 0.4)
+	await Stage.oyuncu_don(player, Garage.PLATFORM_POS + Vector3(0, 0.95, 0.1), 0.4)
 	Audio.sfx("machine_jump", -12.0, 1.3)
 	var r0 := slipper.rotation
 	var tw := create_tween()
@@ -1325,31 +1322,36 @@ func _hikmet_calis() -> void:
 	hikmet.rig.activity = ""
 
 
-## İşi bırakır, makinenin önündeki yerine yürür, oyuncuya döner (sütunun dibinde kalınca tekmeye halkaların içinden gidiyordu)
-func _hikmet_don() -> void:
+const ELDEN_ARA := 1.15            # m: elden ele eşya verirken aralarındaki açıklık (daha yakında yüzü ekranı kaplıyor)
+const HIKMET_HIZ := 1.4              # m/sn, terlikle
+const MAKINE_ACIK := 1.3             # m: halkaların çevresinde yürünmeyen yarıçap
+const MAKINE_ONU := Vector3(0.0, 0.0, 0.05)
+
+## İşi bırakır, oyuncunun yanına gelir (kendi yerine yürüyordu: çanta garajın öbür ucunda dolunca kumanda 5 m uçuyordu)
+func _hikmet_gel() -> void:
 	_hikmet_isi = false
 	hikmet.rig.activity = ""
 	if _hikmet_tw and _hikmet_tw.is_valid():
 		_hikmet_tw.kill()
-	# Oyuncu o yerin dibindeyse 1,1 m açığına geçer (kumandayı verirken yüzü ekranı kaplıyordu)
-	var yeri := Garage.HIKMET_POS
-	var ac := yeri - player.global_position
+	var ac := hikmet.global_position - player.global_position
 	ac.y = 0.0
-	if ac.length() < 1.1:
-		ac = (ac.normalized() if ac.length() > 0.1 else Vector3(-0.6, 0, 0.8)) * 1.1
-		yeri = Vector3(clampf(player.global_position.x + ac.x, -1.8, 1.4), 0.0, player.global_position.z + ac.z)
-		if Vector2(yeri.x - player.global_position.x, yeri.z - player.global_position.z).length() < 1.0:
-			yeri.z = player.global_position.z + 1.05
-	var yol := yeri - hikmet.global_position
-	yol.y = 0.0
-	if GameState.autotest or yol.length() < 0.15:
-		hikmet.look_target = player
-		return
+	if ac.length() < ELDEN_ARA - 0.15:
+		ac = ac.normalized() if ac.length() > 0.1 else Vector3(-0.6, 0, 0.8)
+		await _hikmet_git(player.global_position + ac * ELDEN_ARA, 0.0)
+	else:
+		await _hikmet_git(player.global_position, ELDEN_ARA)
+	await Stage.oyuncu_don(player, hikmet.global_position + Vector3(0, 1.35, 0), 0.3)
+
+
+## Hikmet yer'in dur metre önüne yürür, varınca oyuncuya bakar; düz yol dönen halkalardan geçiyorsa makinenin önünden dolaşır
+func _hikmet_git(yer: Vector3, dur: float) -> void:
 	hikmet.look_target = null
-	_hikmet_tw = create_tween()
-	_hikmet_tw.tween_property(hikmet, "rotation:y", hikmet.rotation.y + wrapf(atan2(yol.x, yol.z) - hikmet.rotation.y, -PI, PI), 0.3)
-	_hikmet_tw.tween_property(hikmet, "global_position", Vector3(yeri.x, hikmet.global_position.y, yeri.z), maxf(0.3, yol.length() / 1.1))
-	await _hikmet_tw.finished
+	var y := Garage.PLATFORM_POS.y
+	var a := Vector3(hikmet.global_position.x, y, hikmet.global_position.z)
+	var p := Geometry3D.get_closest_point_to_segment(Garage.PLATFORM_POS, a, Vector3(yer.x, y, yer.z))
+	if p.distance_to(Garage.PLATFORM_POS) < MAKINE_ACIK:
+		await Stage.approach(hikmet, MAKINE_ONU, 0.0, HIKMET_HIZ)
+	await Stage.approach(hikmet, yer, dur, HIKMET_HIZ)
 	hikmet.look_target = player
 
 
@@ -1371,7 +1373,7 @@ func _hikmet_yuru(yer: Vector3, bak: Vector3) -> void:
 	_hikmet_tw = create_tween()
 	_hikmet_tw.tween_property(hikmet, "global_position", Vector3(yer.x, hikmet.global_position.y, yer.z), maxf(0.3, yol.length() / 1.1))
 	var tw := _hikmet_tw
-	while tw.is_valid() and tw.is_running():      # yarıda bırakılırsa (_hikmet_don) burada takılmaz
+	while tw.is_valid() and tw.is_running():      # yarıda bırakılırsa (_hikmet_gel) burada takılmaz
 		await get_tree().process_frame
 	if _hikmet_isi:
 		await don.call(bak - hikmet.global_position, 0.35)
@@ -1603,6 +1605,7 @@ func _player_kick() -> bool:
 
 ## Hikmet tekme atar: kamera onu takip eder.
 func _hikmet_kick() -> void:
+	await Stage.settle(hikmet)      # yerine dönüşü sürüyorsa biter
 	hikmet.kick_hit.connect(func(): _panel_hit(0.8), CONNECT_ONE_SHOT)
 	hikmet.kick(garage.panel_node.global_position, _hikmet_kick_spot())
 	await get_tree().process_frame
@@ -1626,20 +1629,6 @@ func _hikmet_kick_spot() -> Vector3:
 	if yer.z < -0.4 or Vector2(yer.x - Garage.PLATFORM_POS.x, yer.z - Garage.PLATFORM_POS.z).length() < 1.3:
 		yer = Vector3(0.95, k.y, -0.2)
 	return yer
-
-
-## Bakış t sn'de noktaya döner
-func _don(nokta: Vector3, t: float) -> void:
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	var yon := nokta - player.global_position
-	var y1 := atan2(-yon.x, -yon.z)
-	var x1 := atan2(yon.y - Player.EYE, Vector2(yon.x, yon.z).length())
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, k)
-		player.camera.rotation.x = lerpf(x0, x1, k), 0.0, 1.0, t).set_trans(Tween.TRANS_SINE)
-	await tw.finished
 
 
 func _look_toward(point: Vector3, delta: float) -> void:
