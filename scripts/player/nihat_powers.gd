@@ -846,6 +846,10 @@ func _process(delta: float) -> void:
 	else:
 		energy = minf(1.0, energy + CLOAK_RECHARGE * delta)
 	_bar.value = energy
+	# Tarih kartında (beyaz/siyah perde), bölüm sonu şemasında ve arayüz gizliyken güç çubuğu yazının üstünde durmasın
+	var ust := _hud()
+	(_bar.get_parent().get_parent() as Control).visible = ust == null or (ust.visible and not ust.cinematic
+			and ust._fade.color.a < 0.6 and not (ust.get_child(-1) is Flowchart))
 	if flying and not _view_shown and _alt > 25.0:
 		_view_shown = true
 		var key := "D_NIHAT_VIEW_%d" % chapter
