@@ -899,11 +899,12 @@ func _wall_fight() -> void:
 		return
 	# Tolga gördüğünü kareyi çekince söyler, İmparator adamlarına seslenir; oyuncu serbesttir. Onun sözüyle kapılar açılır,
 	# "Sur yolu bir anda doldu" ilk muhafız çıkarken söylenir (herkes yerine dizildikten sonra söyleniyordu)
-	await hud.say_chain([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01"]])
 	if _yol_disi():      # kulenin ardındaki geçitteyse: muhafızlar tam oradan çıkacak
 		await _kuleden_in()
-	_takviye()
-	hud.set_objective(tr("UI_OBJ30O_GERI"), ladder.point_at(ladder.height) + Vector3(0, 0.8, 0))
+	var dolar := func() -> void:      # İmparator seslenirken kapılar açılır, oyuncunun işi de başlar (on dört saniye hedefsizdi)
+		_takviye()
+		hud.set_objective(tr("UI_OBJ30O_GERI"), ladder.point_at(ladder.height) + Vector3(0, 0.8, 0))
+	await hud.say_chain([["SPK_TOLGA", "D30O_T_EMPEROR"], ["SPK_EMPEROR", "D30O_E_01", dolar]])
 	hud.say_chain([["SPK_TOLGA", "D30O_T_FLOOD"]])
 
 
@@ -1105,7 +1106,7 @@ func _tower_assault(gn: Gunner) -> void:
 
 
 ## Sur yolunun oynanan parçası: iki kulenin kapıları arası. Kule alınınca Tolga SUR_INIS'e iner
-const YOL_UC := 13.6
+const YOL_UC := 14.4         # kule merdiveninin dibi 13,9: oradan fotoğraf çeken kararıp ışınlanmaz
 const SUR_INIS := Vector3(12.75, Blachernae.WALK_Y + 0.05, Blachernae.WALL_Z1 - 2.1)
 
 
@@ -1696,17 +1697,20 @@ func _retreat() -> void:
 	var satir: Array = []
 	if player.global_position.y > Blachernae.WALK_Y - 2.0:
 		await _flee_down()
-		# Paşa aşağıda bağırır: "yaralıları bırakmayın!" (iki söz merdiven başında bekletiyordu)
+		# Ayağı yere değince yaralı yanı başında yatar, iş o an açılır; Tolga'nın ve Paşa'nın ("yaralıları bırakmayın!") sözü
+		# yolda akar (on altı saniye hedefsiz dinleniyordu)
+		satir.append(["SPK_TOLGA", _inis_sozu, ac])
 		satir.append(["SPK_ZAGANOS", "D30O_Z_RETREAT"])
 	else:
 		await _retreat_fade()
 	_okcu_don()
 	player.frozen = false
-	satir.append(["SPK_SOLDIER", "D30O_S_WOUNDED", ac])
+	satir.append(["SPK_SOLDIER", "D30O_S_WOUNDED"] if not satir.is_empty() else ["SPK_SOLDIER", "D30O_S_WOUNDED", ac])
 	if GameState.autotest:
 		await hud.say_chain(satir)
+		_ilk_sozler = true
 	else:
-		hud.say_chain(satir)
+		_ilk_akis(satir)
 	while phase != "retreat":
 		await get_tree().process_frame
 	while not carried:
@@ -1728,7 +1732,7 @@ func _retreat() -> void:
 		if _acilis_sira < 4:
 			yolda.push_front(["SPK_ZAGANOS", "D30O_Z_URBAN", func() -> void: tesekkur[0] = true])
 		_acilis_sira = 4
-		hud.soz_akisi(yolda, {"bekle": func() -> bool: return tesekkur[0] and player.global_position.z < SAFE_Z - 13.0})
+		hud.soz_akisi(yolda, {"bekle": func() -> bool: return not _ilk_sozler or (tesekkur[0] and player.global_position.z < SAFE_Z - 13.0)})
 		_pasa_karsilar(pasa_geldi)
 	while player.global_position.z < SAFE_Z:
 		await get_tree().process_frame
@@ -1768,6 +1772,11 @@ func _retreat() -> void:
 	_outcome = "30O.1"
 	GameState.bump_stat("blachernae_held", 1, true)
 	Siege.record(30, _photo, "SIEGE_NOTE_30O_%s" % _outcome.split(".")[1])
+
+
+func _ilk_akis(satir: Array) -> void:
+	await hud.soz_akisi(satir, {"is": true})      # E yaralıyı kaldırmanındır
+	_ilk_sozler = true
 
 
 var _karsiladi := false
@@ -1951,12 +1960,11 @@ func _flee_down() -> void:
 			s.face_toward(s.global_position + Vector3(0, 0, 5.0))
 			if s.rig:
 				s.rig.activity = "throw_down" if i % 2 == 0 else "lean_down"
-	if rode:
-		await hud.say("SPK_TOLGA", "D30O_T_RIDE")
-	elif shoved:
-		await hud.say("SPK_TOLGA", "D30O_T_SHOVED")
-	else:
-		await hud.say("SPK_TOLGA", "D30O_T_DOWN_OK")
+	_inis_sozu = "D30O_T_RIDE" if rode else ("D30O_T_SHOVED" if shoved else "D30O_T_DOWN_OK")
+
+
+var _inis_sozu := ""           # yere inince Tolga'nın sözü: yaralıya yürürken söylenir
+var _ilk_sozler := false       # iniş, "geri!" ve yaralının yalvarışı bitti
 
 
 var _yol_acik := false         # azap indi: merdivene tutunulur
