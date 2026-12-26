@@ -10517,3 +10517,16 @@ UI_34O_EGIM,Namlunun eğimi: ortada tut,Barrel tilt: keep it centred
 UI_OBJ10L_SUS,"⚠ Karşıdan kazma sesi: kazmayı bırak, bekle",⚠ Digging on the other side: stop and wait
 UI_YOL_37O,Çadırda uyu: yarın gece ilk hücum var,Sleep in the tent: the first assault is tomorrow night
 UI_YOL_37ON,Büyük topun yanına git: Urban seni bekliyor,Go to the great gun: Urban is waiting for you
+UI_KEYPAD_ESC,Esc / Start: vazgeç,Esc / Start: cancel
+SIEGE_DATE_20O,"7 Mayıs 1453, gündüz","7 May 1453, daytime"
+SIEGE_EV_20O,Urban'ın büyük topu Mesoteichion'u gün boyu döver. Savunucular açılan yerleri gece kapatır; gece hücumu püskürtülür.,Urban's great gun batters the Mesoteichion all day. By night the defenders close what it opened; a night assault is repulsed.
+SIEGE_DATE_22O,"17–18 Mayıs 1453, gece","17–18 May 1453, night"
+SIEGE_EV_24O,"22 Mayıs gecesi ay tutulur; iki taraf da bunu işaret sayar. 24 Mayıs'ta fırtına ve dolu ordugâhı döver, ertesi gün sis iner.","On the night of 22 May the moon is eclipsed; both sides take it as a sign. On 24 May storm and hail beat down on the camp, and the next day fog settles."
+SIEGE_DATE_25O,"27 Mayıs 1453, gece","27 May 1453, night"
+SIEGE_EV_25O,"Osmanlı meclisi: Çandarlı Halil barışı, Zağanos Paşa hücumu savunur; Sultan hücuma karar verir. Ordugâh kandillerle aydınlanır.","The Ottoman council: Çandarlı Halil argues for peace, Zaganos Pasha for the assault; the Sultan decides on the assault. The camp is lit with lamps."
+SIEGE_EV_25B,Ordugâhta kandiller yanar; surdakiler hücumun yaklaştığını anlar. 28 Mayıs akşamı Ayasofya'da Rumlarla Latinlerin son ortak ayini.,"Lamps burn across the Ottoman camp; on the walls they know the assault is near. On the evening of 28 May, the last joint liturgy of Greeks and Latins in Hagia Sophia."
+LORE_26O_2_V2,"Sphrantzes'in adıyla bilinen, sonradan genişletilmiş vakayiname, surlara ilk çıkanlardan Ulubatlı Hasan adında iri yapılı bir yeniçeriyi anlatır. Hasan otuz kadar arkadaşıyla surun tepesine ulaştı, oklar ve taşlar altında düşüp öldü; ama arkasından gelenler suru tuttu.","The enlarged chronicle that goes under the name of Sphrantzes describes a huge Janissary named Hasan of Ulubat among the first onto the walls. With about thirty companions he reached the top, and fell and died under arrows and stones, but the men behind him held the wall."
+UI_OBJ3_FILE2,Odandaki masadan dosyayı al,Take the file from the desk in your office
+UI_OBJ27_OGUT,"Kararsızlara öğüt ver: kalsınlar mı, gitsinler mi (%d/%d)",Advise the undecided: stay or leave (%d/%d)
+UI_OBJ27_MEYDAN,Kule meydanına çık: ahitname okunacak,Go up to the tower square: the charter will be read
+UI_OBJ6A_YOL,Seni otağa sokacak birini bul: %s,Find someone to get you into the Sultan's tent: %s
