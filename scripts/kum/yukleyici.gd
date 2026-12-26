@@ -255,6 +255,7 @@ func _zemin_kur(c: Node3D, ortam: bool) -> void:
 	c.add_child(kap)
 	var sinir: Vector2 = _cevre_ayar.get("sinir", Vector2.ZERO)
 	var yore := String(z.get("yore", "ordugah"))
+	kap.set_meta("adim", {"kusatma": "soft", "kiyi": "sand", "kurak": "soft", "kar": "mud"}.get(yore, "grass"))      # adım sesi: çıplak arazi taş gibi duyuluyordu
 	if arazi.duz_mu():
 		cevre["zemin"] = KumOva.levha(kap, {"ortam": ortam, "sinir": sinir, "yore": yore})
 	else:

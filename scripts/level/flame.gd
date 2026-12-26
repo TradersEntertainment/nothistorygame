@@ -9,6 +9,7 @@ extends RefCounted
 
 const SHADER := preload("res://scripts/level/alev.gdshader")
 const Gok := preload("res://scripts/level/gok.gd")
+const AtesSesi := preload("res://scripts/ses/ates_sesi.gd")
 
 static var _mats := {}
 static var _flame_mesh: QuadMesh
@@ -102,6 +103,7 @@ static func add(parent: Node3D, pos: Vector3, w := 0.5, h := 0.9, glow_size := -
 	var gs := glow_size if glow_size > 0.0 else maxf(w, h) * 2.6
 	_inst(f, glow_mesh(), mat("glow", 0.55, Color("ffd890"), Color("ff7a20")), Vector3(0, h * 0.4, 0), Vector3.ONE * gs)
 	f.set_meta("flame", true)
+	AtesSesi.kaydet(f, [[Vector3(0, h * 0.3, 0), h]])
 	return f
 
 
@@ -163,7 +165,9 @@ static func _scatter(parent: Node3D, mesh: Mesh, m: Material, xforms: Array) -> 
 
 
 static func scatter_flames(parent: Node3D, xforms: Array, energy := 1.5) -> MultiMeshInstance3D:
-	return _scatter(parent, flame_mesh(), mat("flame", energy), xforms)
+	var mi := _scatter(parent, flame_mesh(), mat("flame", energy), xforms)
+	AtesSesi.kaydet(mi, xforms.map(func(x: Transform3D) -> Array: return [x.origin, x.basis.y.length()]))
+	return mi
 
 
 static func scatter_glows(parent: Node3D, xforms: Array, energy := 0.9, core := Color("ffe0a0"), edge := Color("ff8a28")) -> MultiMeshInstance3D:

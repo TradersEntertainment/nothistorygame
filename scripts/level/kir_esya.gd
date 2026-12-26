@@ -10,6 +10,7 @@ const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const SU := preload("res://scripts/level/pinar_su.gdshader")
 const ALEV := preload("res://scripts/level/yangin_alevi.gdshader")
 const KUMAS_YER := preload("res://scripts/level/yer_kumasi.gdshader")
+const AtesSesi := preload("res://scripts/ses/ates_sesi.gd")
 const TAS := Color("a29a88")
 const YOSUN := Color("5e6a3c")
 
@@ -659,6 +660,7 @@ static func yangin(kok: Node3D, y: float, r: float, h: float, energy := 1.15) ->
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_walk", true)
 	kok.add_child(mi)
+	AtesSesi.kaydet(mi, [[Vector3(0, y + h * 0.3, 0), h]])
 	return mi
 
 
@@ -682,6 +684,7 @@ static func yangin_coklu(kok: Node3D, liste: Array, energy := 1.15) -> MultiMesh
 		kt = kt.merge(AABB((l[0] as Vector3) - Vector3(o.x * 2.2, 0.1, o.x * 2.2), Vector3(o.x * 4.4, o.y * 1.3 + 0.2, o.x * 4.4)))
 	mm.custom_aabb = kt
 	mi.multimesh = mm
+	AtesSesi.kaydet(mi, liste.map(func(l: Array) -> Array: return [l[0], float(l[2])]))
 	return mi
 
 

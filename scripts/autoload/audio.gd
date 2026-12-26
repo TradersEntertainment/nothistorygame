@@ -83,6 +83,9 @@ func _ready() -> void:
 	var isci := preload("res://scripts/ses/is_sesi.gd").new()      # çalışan kişilerin çekiç, kürek, süpürge sesi
 	isci.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(isci)
+	var ates := preload("res://scripts/ses/ates_sesi.gd").new()      # yakındaki alevler çıtırdar
+	ates.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(ates)
 	_soz_onceligi()
 
 
@@ -208,7 +211,7 @@ func intensity_level() -> int:
 const STINGERS := {
 	"parry": [["kilic", 0.5, 1.0, 0.0], ["demir_kucuk", -5.0, 1.15, 0.06]],
 	"hit": [["darbe", -7.0, 1.05, 0.0]],
-	"hurt": [["darbe", -6.6, 0.85, 0.0], ["davul", -5.0, 1.15, 0.0]],
+	"hurt": [["darbe", -6.6, 0.85, 0.0], ["davul", -7.0, 1.15, 0.0]],
 	"kill": [["davul", 0.4, 0.97, 0.0], ["savur", -7.4, 0.9, 0.05]],
 	"victory": [["davul", 1.8, 0.95, 0.0], ["davul", 0.0, 0.95, 0.35], ["sevinc", -1.0, 1.0, 0.4]],
 	"cannon": [["gumbur", 0.7, 0.9, 0.0]],
@@ -464,6 +467,18 @@ func _soz_onceligi() -> void:
 	k.attack_us = 20000.0
 	k.release_ms = 350.0
 	AudioServer.add_bus_effect(i, k, 0)
+	# Top, şahi ve göçük: duyulmayan 40 Hz altı karışımın yerini yiyordu (bölüm 20'de efektler sözün 3 dB üstünde), atılır; çok gür
+	# an yarı yarıya basılır, hafif sesler aynı kalır
+	var alt := AudioEffectHighPassFilter.new()
+	alt.cutoff_hz = 40.0
+	alt.db = AudioEffectFilter.FILTER_12DB
+	AudioServer.add_bus_effect(i, alt, 0)
+	var g := AudioEffectCompressor.new()
+	g.threshold = -12.0
+	g.ratio = 2.0
+	g.attack_us = 4000.0
+	g.release_ms = 250.0
+	AudioServer.add_bus_effect(i, g)
 
 
 ## Çeşitli sesin sıradaki numarası: kaç dosyası varsa o kadar, aynısı arka arkaya gelmez
@@ -498,6 +513,8 @@ func loop_at(name: String, at: Node3D, volume_db := -8.0) -> AudioStreamPlayer3D
 	p.max_distance = 40.0
 	p.bus = "SFX"
 	at.add_child(p)
+	if name in ["yangin", "ates"]:
+		p.add_to_group("ates_dongu")      # ates_sesi.gd aynı ateşi ikinci kez çalmaz
 	p.play(randf() * s.get_length())      # yan yana iki ateş aynı anda aynı çıtırtıyı çalmasın
 	return p
 

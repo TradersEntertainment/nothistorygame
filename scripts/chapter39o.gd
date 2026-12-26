@@ -2100,7 +2100,7 @@ func _drop_tile(at: Vector3) -> void:
 	if _tile_n <= 3:      # sonra yalnız kopan kiremidin sesi (aynı söz yirmi kez duyuluyordu)
 		hud.bark("SPK_SAILOR", "D39O_S_TILE", 1.4)
 	else:
-		Audio.sfx("comlek", -5.5, 1.12)
+		Audio.sfx_at("comlek", Vector3(at.x, 6.0, at.z), -1.0, 1.12)
 	# Düşeceği yerde yumuşak gölge (kapkara diskti)
 	var g := MeshInstance3D.new()
 	g.mesh = Nature.detail_mesh("ash")
@@ -2121,7 +2121,7 @@ func _drop_tile(at: Vector3) -> void:
 	if is_instance_valid(g):
 		g.queue_free()
 	Vfx.dust(self, Vector3(at.x, 0.1, at.z), 0.4)
-	Audio.sfx("comlek", -4.5, 0.90)
+	Audio.sfx_at("comlek", at, -3.0, 0.90)
 	if is_instance_valid(tile):
 		tile.queue_free()
 	if Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length() < 0.7 and phase == "fire":

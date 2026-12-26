@@ -1619,7 +1619,8 @@ func _setup_buses() -> void:
 			has_limiter = true
 	if not has_limiter:
 		var lim := AudioEffectHardLimiter.new()
-		lim.ceiling_db = -0.5
+		lim.ceiling_db = -1.2      # örnek arası tepe de -1 dB'yi aşmasın
+		lim.pre_gain_db = -2.0     # ses karışımı -16 LUFS dolayı (ölçüm: bölüm 17 -15,2, 20 -12,6 idi)
 		AudioServer.add_bus_effect(master, lim)
 
 
