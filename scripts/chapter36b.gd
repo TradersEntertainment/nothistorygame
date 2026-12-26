@@ -1187,7 +1187,12 @@ func _donus_hedefi() -> void:
 	if not _leon_follow and not _taken:
 		sec = [[func(): return leon if not _leon_follow and not _taken and is_instance_valid(leon) and leon.visible else null,
 			GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]]
-	hud.set_objective(tr("UI_OBJ36_BACK"), RETURN + Vector3(0, 1.6, 0), 1.6, sec, tr("UI_OBJ36_POSTERN"))
+	# İşaret hendeğin üstünden düz çizgide poternayı gösteriyordu: önce köprünün iki ucu, sonra poterna
+	var yol: Array = []
+	if player.global_position.distance_to(RETURN) > _kopru_once().distance_to(RETURN) + 0.5:
+		yol = [_kopru_sonra() + Vector3(0, 1.5, 0), _kopru_once() + Vector3(0, 1.5, 0)]
+	yol.append(RETURN + Vector3(0, 1.6, 0))
+	hud.set_objective(tr("UI_OBJ36_BACK"), ObjectiveMarker.yol(yol), 1.6, sec, tr("UI_OBJ36_POSTERN"))
 
 
 ## Ordugâhtan iki okçu karanlıktan koşup sepetlerin ardına girer
