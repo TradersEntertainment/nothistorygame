@@ -30,6 +30,8 @@ var _ritim_son := 9.0
 var _ritim_hedef := 0.5
 var _ritim_bas := false
 var ritim_var := false
+var gosterge_t := -9.0
+var _gerili := true
 var _npc := {}
 # ilerleme
 var _iz := ""
@@ -284,6 +286,8 @@ func _nisan_top() -> bool:
 ## Uyarı kutusundaki sözü izler; yürümeyi kestiyse doğru döner
 func _uyari(qte: String) -> bool:
 	var q := qte.to_lower().replace("i̇", "i")
+	if b.hud._objective_box.visible and b._c_re.search(b.hud._objective.text) != null and tepki("hedef C"):      # "Dumanda eğil (C basılı)"
+		b.bas(KEY_C, 0.35)
 	if q == "":
 		_yan.clear()
 		for k in _gor.keys():
@@ -338,8 +342,21 @@ func _olcer() -> bool:
 				b.e_t = b.t + 0.8
 			_ib_v = m.value
 			return true
-		if m is BalanceMeter and m.is_visible_in_tree() and absf(m.value) > 0.22:
-			b.bas(KEY_A if m.value > 0.0 else KEY_D, 0.14)
+		if m is BalanceMeter and m.is_visible_in_tree():
+			gosterge_t = b.t
+			if m.show_keys:      # iki ucunda A ve D yazan ibre
+				if absf(m.value) > 0.22:
+					b.bas(KEY_A if m.value > 0.0 else KEY_D, 0.14)
+			elif ham.containsn("bırak"):      # fren ipi (35o): E sıkınca ibre sola, bırakınca sağa gider; ortada tutar
+				if m.value < -0.12:
+					_gerili = false
+				elif m.value > 0.12:
+					_gerili = true
+				if _gerili:
+					b.bas(KEY_E, 0.3)
+				else:
+					b.birak(KEY_E)
+				b.e_t = b.t + 0.3
 	unut("ibre")
 	return false
 

@@ -24,6 +24,8 @@ var donuk_top := 0.0
 var kara_top := 0.0
 var yikildi := false
 var yer := Vector3.INF
+var goz := Vector3.INF
+var seri := 0
 var yol := 0.0
 var hud: Node
 var _tus := -999
@@ -130,13 +132,19 @@ func _process(_d: float) -> void:
 		if b.t - donuk >= 1.0:
 			yaz("DONUK", "%.1f sn%s" % [b.t - donuk, " (konuşma)" if donuk_soz else ""])
 		donuk = -1.0
+	var g: Vector3 = p.camera.global_position
 	if yer != Vector3.INF:
-		var m := yer.distance_to(p.global_position)
-		yol += minf(m, 1.0)
+		var m := goz.distance_to(g)      # gözün sıçraması (gövde atlayıp kamera süzülüyorsa oyuncu görmez)
+		yol += minf(yer.distance_to(p.global_position), 1.0)
 		if m > 3.0:
 			yaz("ISINLANMA", "%.1f m%s" % [m, " (kararmada)" if k else ""])
+			seri = 0 if k else 3
 	yer = p.global_position
-	if b.t - son >= ara:
+	goz = g
+	if seri > 0:      # göz önünde sıçrama: art arda üç kare daha
+		seri -= 1
+		_cek()
+	elif b.t - son >= ara:
 		son = b.t
 		_cek()
 
@@ -151,9 +159,9 @@ func _cek() -> void:
 	_kare_say = 0
 	_kare_t = Time.get_ticks_msec() / 1000.0
 	await RenderingServer.frame_post_draw
-	var g := get_viewport().get_texture().get_image()
-	g.resize(960, 540, Image.INTERPOLATE_BILINEAR)
-	g.save_jpg(kl.path_join("%04d_%04ds.jpg" % [no, int(z)]), 0.86)
+	var im := get_viewport().get_texture().get_image()
+	im.resize(960, 540, Image.INTERPOLATE_BILINEAR)
+	im.save_jpg(kl.path_join("%04d_%04ds.jpg" % [no, int(z)]), 0.86)
 	yaz("KARE", "%04d yer=(%.0f, %.1f, %.0f) yol=%.0f kare/sn=%.0f" % [no, yer.x, yer.y, yer.z, yol, hizi])
 
 

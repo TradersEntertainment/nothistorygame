@@ -64,6 +64,7 @@ var film_yol := ""
 var film_ara := 4.0
 var oyun_sure := INF            # --oyun=SN: oyun saatiyle süre sınırı
 var son_istem := ""
+var tut_son := -9.0
 var _in_re := RegEx.create_from_string("(?i)merdiven(den)?( \\S+)? in(?=$|\\W)|climb down")
 var vizor_gor := false
 var kalan: Array = []           # [bakılacak an, istem, hedef, ne] son etkileşim
@@ -384,6 +385,11 @@ func _isler(istem: String, qte: String) -> void:
 	if beceri != null and sade(y) != son_istem:
 		beceri.unut("i:" + son_istem)
 		son_istem = sade(y)
+	# İstem tutunca kayboluyor (39o: "E basılı: ipi sal") ama gösterge sürüyor: bırakmaz
+	if beceri != null and istem == "" and t - tut_son < 0.6 and t - beceri.gosterge_t < 0.3:
+		bas(KEY_E, 0.4)
+		tut_son = t
+		return
 	if y == "" or t < e_t:
 		return
 	if beceri != null:
@@ -391,6 +397,7 @@ func _isler(istem: String, qte: String) -> void:
 			return
 		if _e_var(y) and (y.containsn("basılı") or y.containsn("hold")):      # istem durdukça tutar
 			bas(KEY_E, 0.4)
+			tut_son = t
 			return
 	if y.containsn("space") or y.containsn("boşluk"):
 		e_t = t + 0.5
