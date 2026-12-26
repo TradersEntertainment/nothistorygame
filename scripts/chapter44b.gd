@@ -73,7 +73,8 @@ const AMBIENT_DARK := 0.08         # gözler alışmadan ortam ışığı
 const AMBIENT_LIT := 0.75          # gözler alışınca (fener konisinin dışı tam siyah olmasın)
 const MEDUSA_STOP := 3.3           # kayık Medusa'lı iki sütunun kaç m güneyinde durur (iki yüz aynı kadrajda)
 const MEDUSA_FOV := 36.0           # tespit karesi ve yakın bakış: telefonun kamerası yakınlaştırır (görüş açısı, derece)
-const CLIMB_SECS := 6.5            # ip merdiven + demir basamaklar, sudan kilere
+const CLIMB_SECS := 6.5            # ip merdiven + demir basamaklar, sudan kilere (yalnız tempo ölçümü; oyuncu kendisi tırmanır)
+const CIKIS_PAYI := 1.25           # kilerin döşemesine bu kadar kala tırmanan bileziği aşar
 
 const SEAT := Vector3(0.0, 0.42, 0.35)
 const BOAT_R := 0.62
@@ -2291,6 +2292,7 @@ func _climb() -> void:
 	while phase == "exit":
 		await get_tree().process_frame
 	phase = "climb"
+	rungs.queue_free()
 	if is_instance_valid(_isik):
 		_isik.visible = false
 	hud.set_objective("")
@@ -2314,7 +2316,9 @@ func _climb() -> void:
 	var stand := Vector3(goal.x + 1.3, floor_y, goal.z - 0.9)
 	var look_dir := Vector3(-0.78, 0.0, 0.63).normalized()
 	var stand_yaw := atan2(-look_dir.x, -look_dir.z)
-	if not GameState.autotest or GameState.pace:
+	if not GameState.autotest:
+		await _kuyudan_cik(floor_y, stand_yaw)
+	elif GameState.pace:
 		var tw := create_tween()
 		tw.tween_property(player, "global_position:y", floor_y + 0.05, CLIMB_SECS).set_trans(Tween.TRANS_SINE)
 		tw.parallel().tween_property(player.camera, "rotation:x", deg_to_rad(20.0), CLIMB_SECS * 0.3).set_delay(CLIMB_SECS * 0.5)
@@ -2326,6 +2330,7 @@ func _climb() -> void:
 			get_tree().create_timer(0.45 * k, false).timeout.connect(Audio.sfx.bind("footstep_stone_%d" % (k % 4 + 1), -10.0, 0.8))
 		get_tree().create_timer(CLIMB_SECS * 0.6, false).timeout.connect(cis.call.bind("cellar_on", true, true))
 		await tw.finished
+	if not cabuk:
 		# Kilerin ağzından çıkar, bileziğin yanına basar, kileri görür
 		var tw2 := create_tween().set_parallel()
 		tw2.tween_property(player, "global_position", stand, 1.0).set_trans(Tween.TRANS_SINE)
@@ -2360,6 +2365,45 @@ func _climb() -> void:
 	player.frozen = true
 	player.speed_mult = 1.0
 	await hud.fade_to(1.0, 0.5)
+
+
+## Kuyuyu oyuncu tırmanır (W; eller sırayla basamakta), söz bu sırada sürer. Kendi kendine altı saniyede yükseliyor, sonra kilerin
+## kapısında sözün bitmesi bekleniyordu. Ağza bir adım kala bileziği aşar, bakış kilere açılır
+func _kuyudan_cik(floor_y: float, yaw: float) -> void:
+	var bitis := floor_y - CIKIS_PAYI - CisternLevel.MERDIVEN_DIP
+	var m: Ladder = cis.call("kuyu_merdiveni", bitis + 1.0)
+	player.gravity_on = true
+	player.floating = false
+	player.camera.rotation.x = deg_to_rad(38.0)
+	player._ladder_t = 0.0
+	player.ladder = m
+	player.frozen = false
+	hud.set_objective(GameState.tr_pad("UI_OBJ44B_CIK"))
+	var t := 0.0
+	var isikli := false
+	while t < bitis:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if get_tree().paused:
+			continue
+		if player.ladder != m:      # Boşluk'la ya da dipte S ile bırakan suya düşmez, basamağında kalır
+			player.ladder = m
+			player._ladder_t = t
+		t = player._ladder_t
+		if not isikli and t > bitis * 0.45:      # kilerin ışığı bacaya iner
+			isikli = true
+			cis.call("cellar_on", true, true)
+	hud.set_objective("")
+	player.frozen = true
+	player.ladder = null
+	player.gravity_on = false
+	m.queue_free()
+	var tw := create_tween().set_parallel()
+	tw.tween_property(player, "global_position:y", floor_y + 0.05, 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player.camera, "rotation:x", deg_to_rad(-8.0), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player, "rotation:y", player.rotation.y + angle_difference(player.rotation.y, yaw), 0.9).set_trans(Tween.TRANS_SINE)
+	await tw.finished
 
 
 ## Avluya dönüş: Yakovos'un kilerinden çıkılır; Eudokia, komşular. Seçim: sırrı koru ya da ağzından kaçır.

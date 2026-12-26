@@ -17,6 +17,8 @@ var tilt := 15.0
 var color := Color("6a4a2c")
 var aralik := RUNG          # basamak aralığı (30o: basamakları sayan replik tutsun); çarpışma ve tırmanma hızı değişmez
 var inilir := false         # tepede E ile yeniden tutunup inilir (Player.merdiven_inis); "yukarı çıktı mı" bekleyen sahneler açmaz
+var hiz := 1.0              # tırmanma hızının çarpanı (sallanan ip merdiven, ıslak demir basamak ağır çıkılır)
+var agacsiz := false        # ahşabı ve gövdesi kurulmaz: sahnenin kendi ip merdiveni ya da demir basamakları tırmanılır (add_child'dan önce verilir)
 var zone: Area3D
 
 
@@ -70,11 +72,12 @@ func _ready() -> void:
 	var frame := Node3D.new()
 	frame.rotation_degrees = Vector3(-tilt, 0, 0)
 	add_child(frame)
-	agac(frame, height, color, WIDTH, aralik)
-	# İnce katı gövde: merdivenin içine yürünmez
-	var body := Props.solid(frame, Vector3(WIDTH + 0.1, height, 0.12), Vector3(0, height * 0.5, -0.06), Color.WHITE)
-	body.get_child(0).visible = false
-	body.set_meta("no_climb", true)
+	if not agacsiz:
+		agac(frame, height, color, WIDTH, aralik)
+		# İnce katı gövde: merdivenin içine yürünmez
+		var body := Props.solid(frame, Vector3(WIDTH + 0.1, height, 0.12), Vector3(0, height * 0.5, -0.06), Color.WHITE)
+		body.get_child(0).visible = false
+		body.set_meta("no_climb", true)
 	# Tırmanma alanı (önünde)
 	zone = Area3D.new()
 	zone.collision_layer = 0
@@ -132,7 +135,7 @@ func _physics_process(delta: float) -> void:
 	if not _inis or w <= 0.3 or p.is_down or p.frozen or p.camera.rotation.x > YUKARI_BAKIS:
 		return
 	# Oyuncunun kendi adımı yukarı işler: iki katı geri alınır
-	p._ladder_t -= 2.0 * w * 2.2 * (1.5 if Input.is_action_pressed("sprint") else 1.0) * delta
+	p._ladder_t -= 2.0 * w * 2.2 * hiz * (1.5 if Input.is_action_pressed("sprint") else 1.0) * delta
 	if p._ladder_t > 0.0:
 		return
 	p._ladder_t = 0.0
@@ -156,3 +159,52 @@ func _notification(what: int) -> void:
 ## Oyuncu bu merdivenin alanında mı
 func has_body(b: Node3D) -> bool:
 	return zone != null and zone.overlaps_body(b)
+
+
+# ---------------------------------------------------------------- merdiveni iten eller (oyuncu, surun üstünden)
+
+## Oyuncu surdan merdiveni iterken: kılıç ile kalkan iner, iki avuç merdivenin iki dikmesine dayanır, oran (0..1) arttıkça kollar
+## uzanır; merdiven devrilirken de dikmeleri izler. Her karede çağrılır. acik = false: eller bırakır, kılıç ile kalkan geri gelir
+## (tutmuyorsa bir şey yapmaz). İtme çubuğu dolarken ekranda yalnız duvar ve kalkan vardı (26, 30o, 42b).
+## Örnek: Ladder.it_elleri(player, merdiven, basili / 0.8)      # ... bitince: Ladder.it_elleri(player, null, 0.0, false)
+static func it_elleri(p: Player, l: Ladder, oran: float, acik := true) -> void:
+	if not is_instance_valid(p) or not p.is_inside_tree() or p.camera == null:
+		return
+	if not acik or not is_instance_valid(l):
+		if p.has_meta("merdiven_it"):
+			for n in p.get_meta("merdiven_it"):
+				if is_instance_valid(n):
+					(n as Node3D).visible = true
+			p.remove_meta("merdiven_it")
+			p.release_both()
+			p.stow_hands(false)
+		return
+	if not p.has_meta("merdiven_it"):
+		var inen: Array = []
+		var d := p.get_tree().get_first_node_in_group("active_duel")
+		if d != null:
+			for ad: String in ["sword_pivot", "shield_pivot"]:
+				var n: Variant = d.get(ad)
+				if is_instance_valid(n) and (n as Node3D).visible:
+					(n as Node3D).visible = false
+					inen.append(n)
+		p.set_meta("merdiven_it", inen)
+		p.stow_hands(true)
+	for n in p.get_meta("merdiven_it"):      # kalkan yeni indirildiyse kendi betiği bir kez daha gösterir
+		if is_instance_valid(n):
+			(n as Node3D).visible = false
+	# Dikmenin göğüs hizasındaki yeri; el, gözden o noktaya giden çizginin üstünde, kolun yetiştiği uzaklıkta
+	var ust := l.point_at(l.height)
+	var goz := p.camera.global_position
+	var dik := maxf(l.up_dir().y, 0.2)
+	var t := clampf(l.height - (ust.y - (goz.y - 0.3)) / dik, l.height - 1.6, l.height - 0.1)
+	var orta := l.point_at(t)
+	var yan := l.global_basis.x.normalized() * WIDTH * 0.5
+	if yan.dot(p.camera.global_basis.x) < 0.0:
+		yan = -yan
+	var uzak := lerpf(0.46, 0.68, clampf(oran, 0.0, 1.0))
+	var el: Array = []
+	for sx: float in [-1.0, 1.0]:
+		var q := p.camera.to_local(orta + yan * sx)
+		el.append(q * (minf(uzak, absf(q.z)) / maxf(absf(q.z), 0.05)) if q.z < -0.05 else Vector3(0.24 * sx, -0.2, -uzak))
+	p.hold_both(el[0], el[1])

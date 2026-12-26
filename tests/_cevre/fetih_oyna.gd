@@ -64,6 +64,26 @@ func _gec_adim() -> void:
 		_gec_tusu(true)
 
 
+## Yük altında Dummy ses sürücüsü ağırlaşıyor (4,8 sn'lik söz 76 sn "çalıyor" görünüyordu): sesin kendi boyu dolunca kesilir,
+## böylece filmde ölçülen süre oyuncununkidir
+var _ses_ak: AudioStream = null
+var _ses_t := 0.0
+func _ses_sinir(h: Node, d: float) -> void:
+	var v := h.get("_voice") as AudioStreamPlayer if h else null
+	if v == null or not v.playing or v.stream == null or get_tree().paused:
+		if v == null or not v.playing:
+			_ses_ak = null
+		return
+	if v.stream != _ses_ak:
+		_ses_ak = v.stream
+		_ses_t = 0.0
+	_ses_t += d
+	if _ses_t > v.stream.get_length() / maxf(v.pitch_scale, 0.1) + 0.3:
+		print("FO ses kesildi: %.1f sn'lik söz %.1f yerinde" % [v.stream.get_length(), v.get_playback_position()])
+		v.stop()
+		_ses_ak = null
+
+
 func hud() -> Node:
 	return ch.get("hud") if is_instance_valid(ch) else null
 
@@ -73,6 +93,7 @@ func _process(d: float) -> void:
 		return
 	t += d
 	var h := hud()
+	_ses_sinir(h, d)
 	_yt += d
 	var hd := str(h.get("_hedef_ham")) if h else ""
 	var sz := ""
@@ -82,8 +103,10 @@ func _process(d: float) -> void:
 		_yt = 0.0
 		_hedef = hd
 		_soz = sz
-		print("FO %.1f faz=%s yer=%s donuk=%s istem='%s' hedef='%s' soz='%s'%s" % [t, ch.get("phase"), pl.global_position.snapped(Vector3.ONE * 0.1), pl.frozen,
-			h.prompt_text() if h else "", hd.replace("\n", " / "), sz.replace("\n", " "), " " + str(ek.call()) if ek.is_valid() else ""])
+		var v := h.get("_voice") as AudioStreamPlayer if h else null      # ses gerçekten ilerliyor mu (yük altında Dummy sürücü ağırlaşıyor)
+		var ss := " ses=%.1f/%.1f" % [v.get_playback_position(), v.stream.get_length()] if v and v.playing and v.stream else ""
+		print("FO %.1f faz=%s yer=%s donuk=%s istem='%s' hedef='%s' soz='%s'%s%s" % [t, ch.get("phase"), pl.global_position.snapped(Vector3.ONE * 0.1), pl.frozen,
+			h.prompt_text() if h else "", hd.replace("\n", " / "), sz.replace("\n", " "), ss, " " + str(ek.call()) if ek.is_valid() else ""])
 	if film > 0.0:
 		_ft += d
 		if _ft >= film and not _cekiyor:
@@ -143,14 +166,12 @@ func git(hd: Variant, sure := 25.0, kos := true, yakin := 0.6) -> bool:
 
 
 func bas(ad: String, s := 0.12) -> void:
-	await get_tree().process_frame      # basış karenin başında olsun: is_action_just_pressed aynı karede görür
-	Input.action_press(ad)
+	# Yalnız olayla basılır: action_press ile aynı karede bekleyen arayüz (seçim kutusu) basışı "yeni" görmüyordu
 	var e := InputEventAction.new()
 	e.action = ad
 	e.pressed = true
 	Input.parse_input_event(e)
 	await get_tree().create_timer(s, false).timeout
-	Input.action_release(ad)
 	var e2 := InputEventAction.new()
 	e2.action = ad
 	e2.pressed = false

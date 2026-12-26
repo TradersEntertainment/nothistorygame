@@ -11323,3 +11323,5 @@ UI_K15_FITIL_AL,Fitil çubuğunu al (E),Take the linstock (E)
 UI_K15_H_DEGDIR,Fitili topun falyasına değdir,Touch the match to the gun's vent
 UI_K15_DEGDIR,Fitili değdir (E),Touch it off (E)
 UI_K15_DOSYA,DOSYA 1815-N · BEKLEMEDE. İlk topu kim attı? [kaynak belirtilmeli],FILE 1815-N · PENDING. Who fired the first shot? [citation needed]
+UI_OBJ44B_CIK,W'yi basılı tut: kuyudan kilere tırman,Hold W: climb the well to the cellar
+UI_OBJ44B_CIK_PAD,Sol çubuğu ileri it: kuyudan kilere tırman,Push the left stick up: climb the well to the cellar

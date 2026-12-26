@@ -62,6 +62,8 @@ var _mud_floor: MeshInstance3D
 var _cellar_glow: Array[MeshInstance3D] = []
 var _cellar_door_light: OmniLight3D
 var _rope_ladder: MeshInstance3D
+const BASAMAK_ARA := 0.4
+const MERDIVEN_DIP := WATER_Y + 0.25      # ilk basamak bunun 30 cm üstünde (Ladder ile aynı)
 var _exit_shaft_mat: ShaderMaterial
 var _kiler_kapi_mat: ShaderMaterial
 var _kiler_gunes: SpotLight3D      # kapıdan eğik giren güneş (gölgesiz, dar koni) ve havadaki hüzmesi
@@ -1132,7 +1134,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	# Bacada demir basamaklar (kuzey yüzde): paslı, kalın
 	var top := crown - 0.3      # ip merdiven ilk demir basamağa bağlı (27 cm aşağıda boşlukta başlıyordu)
 	st.set_color(Color("a08068"))
-	var yy3 := crown - 0.3
+	var yy3 := crown - 0.25      # ip merdivenin basamak sırasını sürdürür (BASAMAK_ARA): tırmanan elin aralığı değişmez
 	while yy3 < y0 - 0.2:
 		_box(st, Vector3(c.x, yy3, c.z - 0.5), Vector3(0.44, 0.05, 0.12))
 		# Ayaklar bacanın taşına girer: baca ağza doğru genişler, boyları o yükseklikteki yarıçaptan (_build_wells'teki torna)
@@ -1141,7 +1143,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 		var arka := sqrt(br * br - 0.04) + 0.05
 		for sx: float in [-0.2, 0.2]:
 			_box(st, Vector3(c.x + sx, yy3 + 0.01, c.z - (0.5 + arka) * 0.5), Vector3(0.04, 0.06, arka - 0.5))
-		yy3 += 0.45
+		yy3 += BASAMAK_ARA
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -1155,7 +1157,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	# İp merdiven: tonozun ağzından suya (ayrı ağ; tepesi dayanak, salınınca aşağı uzanır)
 	var lst := SurfaceTool.new()
 	lst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bot := WATER_Y + 0.35
+	var bot := MERDIVEN_DIP + 0.1
 	lst.set_color(Color("8a7450"))
 	for sx: float in [-0.22, 0.22]:
 		_box(lst, Vector3(sx, -(top - bot) * 0.5, 0), Vector3(0.03, top - bot, 0.03))
@@ -1168,7 +1170,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	var yy2 := 0.2
 	while yy2 < top - bot:
 		_box(lst, Vector3(0, -(top - bot) + yy2, 0), Vector3(0.5, 0.045, 0.06))
-		yy2 += 0.4
+		yy2 += BASAMAK_ARA
 	lst.generate_normals()
 	_rope_ladder = MeshInstance3D.new()
 	_rope_ladder.mesh = lst.commit()
@@ -1798,6 +1800,17 @@ func cellar_on(on: bool, door := true) -> void:
 	if _kiler_gunes:
 		_kiler_gunes.visible = on and door
 		_kiler_huzme.visible = on and door
+
+
+## Kilerin kuyusundaki ip merdiven ile demir basamakları tırmanılır yapan ortak Ladder (ahşapsız); boy: dipten kaç metre
+func kuyu_merdiveni(boy: float) -> Ladder:
+	var m := Ladder.new(boy, 0.0, Color.WHITE, BASAMAK_ARA)
+	m.agacsiz = true
+	m.hiz = 0.5
+	m.name = "KuyuMerdiveni"
+	m.position = Vector3(exit_well.x, MERDIVEN_DIP, exit_well.z - 0.42)
+	add_child(m)
+	return m
 
 
 ## İp merdiveni salar: tepesinden aşağı uzanır (secs sn; 0: hemen)
