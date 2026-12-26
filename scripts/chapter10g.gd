@@ -838,10 +838,13 @@ func _sail() -> void:
 	await _t("D10G_T_FATIH_2")
 	await _wait(0.8)
 	_bak_f = false
-	if not Stage.fast():
+	if Stage.fast():
+		await _say("SPK_CAPTAIN", "D10G_C_VENICE")
+	else:
 		player._fov_to(1.0, 0.8)
 		player.face(k.global_position + Vector3(0, 1.5, 0))      # kaptan yanına geldi: söz arkadan geliyordu
-	await _say("SPK_CAPTAIN", "D10G_C_VENICE")
+		await _guvertede([["SPK_CAPTAIN", "D10G_C_VENICE"]])
+		player.frozen = true
 	if not Stage.fast():      # "(Küpeşteye eğilir)": açık su yanındaki küpeşteye geçer, denize bakar (kıyıya bakıyordu)
 		var yon := 1.0 if galata.ship.global_basis.x.z > 0.0 else -1.0
 		var yan: Vector3 = galata.ship.global_basis.x * yon
@@ -857,8 +860,12 @@ func _sail() -> void:
 	await _t("D10G_T_SEASICK")
 	if await _radio_ok():
 		var kr: Node3D = null if Stage.fast() else _kurek_uzat(k)
-		await hud.say("SPK_HIKMET", "D10G_H_RADIO")
+		if Stage.fast():
+			await hud.say("SPK_HIKMET", "D10G_H_RADIO")
+		else:
+			await _guvertede([["SPK_HIKMET", "D10G_H_RADIO"]])
 		if kr:
+			await _kurek_bekle(k)
 			await _kurek_al(k, kr)
 		await _t("D10G_T_RADIO")
 	GameState.flags["world10"] = "W6"
@@ -866,6 +873,35 @@ func _sail() -> void:
 	# Nihat Tolga'yı bu gece bulamaz: Bölüm 11 atlanır
 	GameState.chapter_outcomes[11] = "11.4"
 	_outcome = "10G.1"
+
+
+## Fatih geçtikten sonra oyuncu güvertede serbesttir, söz o yürürken akar (kırk saniye donuk dinleniyordu)
+func _guvertede(soz: Array) -> void:
+	player.frozen = false
+	hud.say_chain(soz)
+	while hud.chain_busy():
+		await get_tree().process_frame
+
+
+## Kaptan küreği uzatmış bekler: oyuncu yanına gelip alır
+func _kurek_bekle(k: Person) -> void:
+	if GameState.autotest:
+		return
+	hud.set_objective(tr("UI_OBJ10G_KUREK"), k, 1.9)
+	var yakin := false
+	while is_inside_tree():
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var y := player.global_position.distance_to(k.global_position) < 2.4
+		if y or yakin:
+			hud.set_prompt(tr("UI_PROMPT10G_KUREK") if y else "")
+		yakin = y
+		if y and Input.is_action_just_pressed("interact"):
+			break
+	hud.set_prompt("")
+	hud.set_objective("")
+	player.frozen = true
 
 
 ## Kaptan güvertede oyuncunun yanına yürür (gemi giderken: yerel). Direğin iskele yanından geçer
