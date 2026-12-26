@@ -1328,7 +1328,7 @@ func _tower_gun() -> void:
 		peek.append({"coat": [Color("7a2a24"), Color("8a8e96"), Color("5a6a7a"), Color("6a5a3a")][i], "hat": "helm",
 			"pos": Vector3(LandWalls.walk_x(xs[i]), y, LandWalls.OUTER_Z1 - 0.75) if sur.eski_mi
 				else Vector3(_mazgal_x(xs[i]), y, sur.dis_yol_on_z()), "face": top, "phase": i * 0.9})
-	var atis := {"peek": peek, "limit": 28.0,
+	var atis := {"peek": peek, "limit": 28.0, "targets": sur_er.hedefler() if sur_er != null else [], "yakin": 0.5,
 		"crowd_box": _sur_kutusu(), "objective": tr("UI_OBJ20O_GUN") % 4, "karsi_hasar": 1.8,
 		"look": Vector3(TOWER.x, y + 1.2, LandWalls.OUTER_Z1 if sur.eski_mi else sur.dis_sur_z1()),
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D26O_T_GUN_BAD"]])}      # "bu alet" derken tüfek elde

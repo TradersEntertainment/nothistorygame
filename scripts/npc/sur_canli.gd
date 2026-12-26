@@ -6,7 +6,7 @@ extends Node3D
 ##   var sur_er := Garrison.karsi_sur(self, sur, player, {"dost": azaplar})
 ##   sur_er.yaylim(merkez, 10)      # okçular o yere hep birlikte atar (uyarıyla çağır: okların inişi ~2,4 sn sonra)
 ##   sur_er.tas_at(yer)             # o yere en yakın taşçı taş kaldırıp atar; döner: Nisanci ya da null (kimse uygun değil)
-##   sur_er.sus() / sur_er.basla()
+##   sur_er.sus() / sur_er.basla()   ·   GunRange'e "targets": sur_er.hedefler()   (görünen herkes tüfekle vurulabilir)
 
 const Yigilma := preload("res://scripts/npc/yigilma.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
@@ -138,6 +138,18 @@ func gulle(yer: Vector3, sn := 0.9) -> void:
 	tw.tween_callback(top.queue_free)
 
 
+## Oyuncunun tüfeğine hedef olarak bu surdakiler (GunRange "targets"): mazgalda gözle görülen herkes vurulabilir; vurulan siperin
+## ardına yığılır, bir süre sonra yerine başkası kalkar
+func hedefler() -> Array:
+	var out: Array = []
+	for a: Dictionary in on:
+		var p := a["p"] as Person
+		if is_instance_valid(p):
+			p.set_meta("vuruldu", _dus.bind(p))
+			out.append(p)
+	return out
+
+
 func sus() -> void:
 	sustu = true
 	for n in nisancilar():
@@ -202,7 +214,13 @@ func _vur() -> void:
 		return is_instance_valid(a["p"]) and (a["p"] as Person).rig != null and (a["p"] as Person).rig.lock == 0 and not (a["p"] as Person).has_meta("yigilma"))
 	if ad.size() < 6:
 		return
-	var p := (ad[_rng.randi() % ad.size()] as Dictionary)["p"] as Person
+	_dus(Vector3.INF, (ad[_rng.randi() % ad.size()] as Dictionary)["p"] as Person)
+
+
+func _dus(_atan: Vector3, p: Person) -> void:
+	if not is_instance_valid(p) or p.has_meta("yigilma"):
+		return
+	p.set_meta("ducked", true)      # yığılmışken yeniden vurulmaz
 	var y: Node = Yigilma.baslat(p, {"itme": Vector3(_rng.randf_range(-0.4, 0.4), 0.3, -1.4), "h": 1.4, "v0": Vector3(0, 0, -0.3), "diz": 1.0, "sure": 2.0})
 	if y == null:
 		return
@@ -215,6 +233,7 @@ func _vur() -> void:
 		if not is_instance_valid(p):
 			return
 	Yigilma.birak_kisi(p)
+	p.remove_meta("ducked")
 	p.set_activity("crouch")
 	await get_tree().create_timer(_rng.randf_range(1.0, 2.5), false).timeout
 	if is_instance_valid(p) and p.rig != null and p.rig.activity == "crouch":

@@ -334,7 +334,7 @@ func _ortu_kur() -> void:
 			for j in NZ:
 				var a := t0 + i * (NZ + 1) + j
 				var b := a + NZ + 1
-				for q: int in ([a, b, b + 1, a, b + 1, a + 1] if k == 0 else [a, b + 1, b, a, a + 1, b + 1]):
+				for q: int in ([a, b + 1, b, a, a + 1, b + 1] if k == 0 else [a, b, b + 1, a, b + 1, a + 1]):
 					st.add_index(q)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()

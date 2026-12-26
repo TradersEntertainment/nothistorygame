@@ -26,7 +26,7 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SurYikim := preload("res://scripts/level/sur_yikim.gd")
 const KarsiAtes := preload("res://scripts/combat/karsi_ates.gd")
 const DipKurtar := preload("res://scripts/player/dip_kurtar.gd")
-const OmuzdaYarali := preload("res://scripts/player/omuzda_yarali.gd")
+const Omuz := preload("res://scripts/npc/omuz.gd")
 const IsiIbresi := preload("res://scripts/ui/isi_ibresi.gd")
 const SHOTS := 3
 const COOL_TIME := 2.4
@@ -931,17 +931,19 @@ func _assault() -> void:
 	for i in 4:
 		peek.append({"coat": [Color("7a2a24"), Color("8a8e96"), Color("5a6a7a"), Color("6a5a3a")][i], "hat": "helm",
 			"pos": Vector3(sur.dis_yol_x(xs[i]), y, 15.25 if sur.eski_mi else sur.dis_yol_on_z() - 0.5), "face": Vector3(xs[i], y, 40.0 + oz), "phase": i * 0.9})
-	var atis := {"peek": peek, "limit": 28.0,
+	var atis := {"peek": peek, "limit": 28.0, "targets": sur_er.hedefler(), "yakin": 0.5,
 		"crowd_box": AABB(Vector3(0.0 - 32.0, sur.dis_yol_y() - 1.5, (LandWalls.INNER_Z0 if sur.eski_mi else sur.ic_sur_z1() - float(sur.d["T"])) - 3.0), Vector3(64.0, 11.5, 25.0)),
 		"mesale": true, "karsi_hasar": 2.2,
 		"objective": tr("UI_OBJ20O_GUN") % 4, "look": Vector3(0, y + 1.2, 15.3),
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D26O_T_GUN_BAD"]])}      # "bu alet" derken tüfek elde
 	if not sur.eski_mi:
 		_akin_kur()
-	if yikim:      # mazgalın ardındaki ateş kazanı: başını çıkaran alevin önünde kapkara seçilir (40 m'de nokta gibiydiler)
-		for i in 4:
-			var ka := Vfx.fire(self, Vector3(sur.dis_yol_x(xs[i]) - 0.25, y + 0.55, sur.dis_sur_z0() + 0.75), 1.15)
-			(ka.get_meta("light") as OmniLight3D).omni_range = 8.0
+	if yikim:      # iki mazgalın arasında, dişin ardında ateş kazanı: başını çıkaranı yandan aydınlatır, koyu gökte seçilir (hedefin
+		for x: float in [-8.75, 8.75]:      # tam ardındayken adam alevin içinde kayboluyordu)
+			var ka := Vfx.fire(self, Vector3(x, y + 0.1, sur.dis_sur_z0() + 0.9), 0.85)
+			var isik := ka.get_meta("light") as OmniLight3D
+			isik.omni_range = 7.0
+			isik.light_energy *= 1.6
 	atis["hazir"] = await GunRange.hazirla(self, player, atis)      # surdakiler kararmış ekranda kurulur (gözün önünde bir an kaybolup kukla görünüyorlardı)
 	await hud.fade_to(0.0, 0.6)
 	Audio.intensity(2, "walls_night")
@@ -1228,7 +1230,7 @@ func _sirt_isigi() -> void:
 
 
 var _yarali: Person
-var _sirtta: Node3D
+var _sirtta: Node                 # Omuz: yaralı oyuncunun omzuna yaslanmış yürüyor
 var tasidi := false
 
 ## Boru çaldı: geri çekilişi oyuncu oynar (zaferden sonra 16 sn boş ovaya bakıyordu). Molozdan inip dolgudan ovaya, ok altında,
@@ -1237,6 +1239,8 @@ func _geri_don() -> void:
 	phase = "geri"
 	_dip.yer = _dolgu_basi
 	_dip.bak = urban
+	urban.set_activity("")      # usta siperden doğrulur, dönenleri bekler
+	urban.look_target = player
 	_geri_cekil()
 	var ev := Vector3(2.0, sur.ova_y(), sur.hendek_z1() + 11.0)
 	player.frozen = false
@@ -1329,7 +1333,7 @@ func _yarali_dus() -> void:
 
 
 func _yarali_bak() -> void:
-	if not is_instance_valid(_yarali) or not _yarali.visible:
+	if not is_instance_valid(_yarali) or _sirtta != null:
 		return
 	var yakin := player.global_position.distance_to(_yarali.global_position) < 2.6
 	hud.set_prompt(tr("UI_PROMPT20O_YARALI") if yakin else "")
@@ -1340,16 +1344,15 @@ func _yarali_bak() -> void:
 func _yarali_al() -> void:
 	hud.set_prompt("")
 	tasidi = true
-	_sirtta = OmuzdaYarali.al(player, _yarali)
+	_sirtta = Omuz.kur(self, player, _yarali, {"zemin": func(p: Vector3) -> float: return sur.dis_zemin_y(p.x, p.z), "hiz": 0.75})
+	_sirtta.kaldir()
 	hud.set_objective(tr("UI_OBJ20O_YARALI"), Vector3(2.0, sur.ova_y() + 1.6, sur.hendek_z1() + 11.0))
 
 
 func _yarali_indir() -> void:
-	var on := -player.global_basis.z
-	var p := player.global_position + Vector3(on.x, 0, on.z).normalized() * 1.5
-	p.y = sur.dis_zemin_y(p.x, p.z)
-	_sirtta.call("birak", p)
+	_sirtta.birak()
 	_sirtta = null
+	_yarali.set_activity("sit_ground")
 
 
 ## Barikat kapalıyken (aşama ≥ 3: 20O.2 "surlar dayandı") savunanların gelişi (TAŞIMA-4, sahibinin kararı: "düello çok

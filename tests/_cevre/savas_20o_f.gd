@@ -23,6 +23,8 @@ func kos(c: Node, p: Player) -> void:
 		if f != evre:
 			evre = f
 			son = 0
+		if ch.phase == "geri":      # omuzdaki yaralının kolu yalnız gerçek hızda sarılır
+			GameState.pace = true
 		var simdi := Time.get_ticks_msec()
 		for t in ch.get_children():      # nişan anı: mazgaldaki 40 m öteden seçiliyor mu
 			if t is Handgun and float(t.get("_aim")) > 0.85 and simdi - int(get_meta("nisan", 0)) > 1200 and int(n_evre.get("nisan", 0)) < 5:

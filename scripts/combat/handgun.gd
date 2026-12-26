@@ -44,6 +44,7 @@ var ram_good := 0
 var _t := 0.0
 var _aim := 0.0                   # 0 kalça .. 1 nişan
 var _base_fov := 72.0
+var nisan_fov := 0.66             # nişanda görüş açısı bu çarpanla daralır (uzak hedefli sahne küçültür: GunRange "yakin")
 var _hand_back := false          # atış başında el açıktıysa bitince yeniden açılır
 var _vm: Node3D                   # görünen tüfek (kamera çocuğu)
 var _muzzle: Node3D
@@ -285,7 +286,7 @@ func _process(delta: float) -> void:
 		want_aim = 1.0
 	if state != "fire":                       # ateşlenirken duruş korunur (fitil gecikmesinde tüfek inmesin)
 		_aim = move_toward(_aim, want_aim, delta * 5.0)
-	player.camera.fov = lerpf(_base_fov, _base_fov * 0.66, _aim)
+	player.camera.fov = lerpf(_base_fov, _base_fov * nisan_fov, _aim)
 	var p := _pose()
 	var follow := minf(delta * (8.0 if state in ["powder", "ball", "ram"] or _rod_k > 0.0 else 14.0), 1.0)
 	_vm.position = _vm.position.lerp(p[0], follow)
@@ -328,12 +329,13 @@ func _olcer_goster() -> void:
 	if not is_instance_valid(_olcer):
 		_olcer = BalanceMeter.new()
 		_olcer.vurus = true
-		_olcer.win = 0.24
+		_olcer.win = _ram_pay * 2.0
 		hud.add_child(_olcer)
 		_olcer.place_bottom()
 		tree_exiting.connect(_olcer.queue_free)
 		hud.set_qte("")
 	_olcer.label_text = GameState.tr_pad("UI_HGUN_RAM") + "  %d/%d" % [ram_good, RAM_NEED]
+	_olcer.win = _ram_pay * 2.0
 	_olcer.value = (ram_phase - 0.5) * 2.0
 
 
@@ -373,10 +375,20 @@ func _reload() -> void:
 	_rt = 0.0
 	ram_phase = 0.0
 	ram_good = 0
+	_ram_kacan = 0
+	_ram_pay = RAM_PAY
 
+
+## Üst üste kaçıran takılıp kalmaz: üçüncü denemede yeşil bölge genişler, beşincide bir daha (tutan için aynı)
+const RAM_PAY := 0.12
+var _ram_pay := RAM_PAY
+var _ram_kacan := 0
 
 func _ram_stroke() -> void:
-	var good := ram_phase > 0.38 and ram_phase < 0.62
+	var good := absf(ram_phase - 0.5) < _ram_pay
+	_ram_kacan = 0 if good else _ram_kacan + 1
+	if _ram_kacan >= 2:
+		_ram_pay = 0.21 if _ram_kacan < 4 else 0.32
 	Audio.sfx("pick_tap", -8.0 if good else -12.0, 1.1 if good else 0.7)
 	if is_instance_valid(_olcer):
 		_olcer.vur(good)
@@ -478,6 +490,8 @@ var _rig_r: HandRig
 const P_SAG := [Vector3(0, 0, 1), Vector3(0.8, -0.6, 0), Vector3(0.6, 0.8, 0)]         # avuç çerçevesi (x, y, z), tüfek yereli
 const P_SOL := [Vector3(0, 0, 1), Vector3(0.26, -0.966, 0), Vector3(-0.966, -0.26, 0)]  # sol el (aynalı: det −1)
 const KOL_SAG := Vector3(0.35, -0.3, 0.9)
+const P_HARBI := P_SAG      # harbiyi kundak gibi sağdan sarar: başparmak yukarıda, bilek oyuncuya dönük
+const KOL_HARBI := Vector3(0.5, 0.62, 0.6)      # ön kol oyuncuya doğru iner (ileri uzanınca kolun kesik ucu ekranda asılı duruyordu)
 const KOL_SOL := Vector3(-0.3, -0.5, 0.8)
 const TUT_SAG := Vector3(0.007, -0.055, 0.27)   # kundağın bileği (sağ elin tuttuğu nokta; model kundağın kesit ortası)
 const TUT_SOL := Vector3(0.007, -0.01, -0.22)    # ön kundak (namlu altı; model kesitinin ortası: avuç altta, parmaklar sağdan sarar)
@@ -527,8 +541,16 @@ func _model_eller_yerles() -> void:
 		var tut: Vector3 = TUT_SOL if i == 0 else TUT_SAG
 		# el dinlenme yerindeyken tüfeğin tutma noktası; doldururken el düğümünü izler
 		var yerel := hn.position + (tut - rest)
+		var kol := KOL_SOL if i == 0 else KOL_SAG
+		if i == 1 and _rod_k > 0.0:
+			# Harbide: yumruk çubuğu üstten sarar, ön kol sağ alttan bileğe gelir. El kundağı tutar gibi çevrili kalıyordu:
+			# kolun ağzı boş, el kolun yanından kopuk çıkıyordu
+			var e := smoothstep(0.0, 1.0, _rod_k)
+			P = A * Basis(Basis(pc[0], pc[1], pc[2]).get_rotation_quaternion().slerp(Basis(P_HARBI[0], P_HARBI[1], P_HARBI[2]).get_rotation_quaternion(), e))
+			kol = kol.lerp(KOL_HARBI, e)
+			yerel = yerel.lerp(_rod.position + Vector3(0, 0, -ROD_LEN * 0.5 + 0.09), e)
 		var hedef := _arms.to_local(_vm.global_transform * yerel)
-		r.yerlestir(P, A * (KOL_SOL if i == 0 else KOL_SAG), hedef)
+		r.yerlestir(P, A * kol, hedef)
 
 
 ## Önkollar: elden omuza doğru (ekranın altına ve geriye) 26 cm kol yeni
@@ -659,6 +681,9 @@ func _invisible(col: Node) -> bool:
 
 ## Vurulan hedef: kendi tepkisi varsa o; yoksa atıcıdan uzağa geriye devrilir, bir süre yatar, kaybolur
 func _down(n: Node3D) -> void:
+	if n.has_meta("vuruldu"):      # Callable(atıcının yeri): düşmesini de kalkmasını da sahibi yönetir (SurCanli.hedefler)
+		(n.get_meta("vuruldu") as Callable).call(player.global_position)
+		return
 	n.set_meta("gun_down", true)
 	if n.has_method("shot"):
 		n.call("shot", player.global_position)

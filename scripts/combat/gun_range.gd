@@ -13,6 +13,7 @@ extends RefCounted
 ##   "shots": 4, "limit": 25.0, "speed": 2.1, "objective": metin, "look": Vector3 (hedef işareti)
 ##              metindeki atış sayısı ("· 4 atış") her atışta azalır
 ##   "mesale": true   gece: mazgaldaki her hedefin yanında meşale yanar (40 m'den karanlıkta seçilmiyor, işaret boş mazgalda sanılıyordu)
+##   "yakin": 0.66   nişanda görüş açısının çarpanı (40 m'den uzak hedefte 0.5: adam büyür, isabet açısı aynı kalır)
 ##   "karsi_hasar": 1.0   surdan gelen karşı ateşin can bedelinin çarpanı (WallCrowd)
 ##   "son_soz": Callable (isabet)   atış bitince, tüfek daha eldeyken beklenen kapanış sözü (o sırada ateş kapalı)
 ##   "kosar_biter": true   atış bitince vurulmayan koşanlar yolunun sonuna dek koşar (yoksa ovanın ortasında yok olurlar)
@@ -101,6 +102,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	player.frozen = false
 	var gun := Handgun.new()
 	scene.add_child(gun)
+	gun.nisan_fov = float(spec.get("yakin", gun.nisan_fov))      # uzak hedef (40 m öteden sur): nişanda daha yakın görünür, isabet açısı aynı
 	gun.targets = func() -> Array: return men + ext
 	gun.begin(player, hud)
 	if crowd:
