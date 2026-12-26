@@ -1922,15 +1922,14 @@ func _kapiyi_kapat() -> void:
 	var hiz := 0.0              # oyuncunun kapıdan uzaklaşma hızı (yumuşatılmış, m/sn)
 	var kapaniyor := false
 	while kapali < 0.6:
-		await get_tree().process_frame
+		await get_tree().physics_frame
 		if not is_inside_tree() or phase in ["lines", "done"]:
 			return
 		if get_tree().paused:
 			continue
-		var gercek := get_process_delta_time()
-		var dt := minf(gercek, 0.05)      # takılan karede kapı bir anda kapanmasın
+		var dt := get_physics_process_delta_time()      # oyuncunun yürüdüğü saat: takılan ya da yavaş karede kapı onu geçmez
 		var z := player.global_position.z
-		hiz = lerpf(hiz, (z - oz) / maxf(gercek, 0.001), 1.0 - exp(-8.0 * dt))
+		hiz = lerpf(hiz, (z - oz) / dt, 1.0 - exp(-8.0 * dt))
 		oz = z
 		var disarida := z > GATE_Z + 1.4 and not (z < GATE_Z + 6.0 and hiz < -0.3)
 		if disarida != kapaniyor:
