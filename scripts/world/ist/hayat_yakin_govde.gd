@@ -281,6 +281,7 @@ static func animal(kind: String, seed: int) -> Node3D:
 		var ko := DortAyak.yeni(tur, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur)["H"]), fur)
 		n.add_child(ko)
 		n.set_meta("hm", ko)
+		_zemine_uy(n, ko)
 		n.set_meta("legs", [])
 		return n
 	# G30: gerçek modele geçen tür (eşek, köpek) modelle; yürüme hızı konum farkından (animate), ayak kaymasız
@@ -288,6 +289,7 @@ static func animal(kind: String, seed: int) -> Node3D:
 		var hm := HayvanModel.yeni(tur, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur)["H"]), {"renk": fur})
 		n.add_child(hm)
 		n.set_meta("hm", hm)
+		_zemine_uy(n, hm)
 		n.set_meta("legs", [])
 		return n
 	var kit: Dictionary = preload("res://scripts/world/ist/canli_kit.gd").dugum(tur, opt)
@@ -301,6 +303,13 @@ static func animal(kind: String, seed: int) -> Node3D:
 
 
 ## Adım: moving iken çapraz bacaklar sallanır; kuyruk hafif oynar
+## Yürüyüş yüksekliği arazi formülünden gelir; ayak ise görünen zemine basar (toprak şeritte pati gömülüyordu)
+static func _zemine_uy(n: Node3D, g: Node3D) -> void:
+	var az: Vector2 = g.ayak_z()
+	n.set_meta("ah", preload("res://scripts/npc/ayak_hayvan.gd").kur(n, [g], az.x, az.y))
+	n.add_to_group("canli_hayvan")      # canli_hayvan.gd: yanına gelene yer verir
+
+
 static func animate(n: Node3D, t: float, moving: bool) -> void:
 	var hm = n.get_meta("hm", null)
 	if hm != null:
@@ -310,6 +319,9 @@ static func animate(n: Node3D, t: float, moving: bool) -> void:
 		if dt > 0.0:
 			var v := Vector2(n.position.x - lp.x, n.position.z - lp.z).length() / dt if moving else 0.0
 			hm.hiz = lerpf(hm.hiz, v, 0.35)
+			var ah = n.get_meta("ah", null)
+			if ah != null:
+				ah.guncelle(dt)
 		n.set_meta("lp", n.position)
 		n.set_meta("lt", t)
 		return
@@ -334,7 +346,10 @@ static var _salt2 := ""
 static func _key(kind: String) -> String:
 	if _salt2 == "":
 		var f := "res://scripts/world/ist/hayat_yakin_govde.gd"
-		_salt2 = FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
+		_salt2 = Crowd._ozet(f)
+		for h: String in ["dort_ayak", "kedi_ayakta", "kucuk_hayvan", "tavuk_model", "hayvan_model"]:      # hayvan ikizinin rengi ve duruşu
+			_salt2 += Crowd._ozet("res://scripts/npc/%s.gd" % h)
+		_salt2 = _salt2.md5_text()
 	return "HY|%s|%s" % [kind, _salt2]
 
 

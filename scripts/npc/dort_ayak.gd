@@ -72,7 +72,7 @@ static func yeni(p_tur: String, H: float, renk := Color.TRANSPARENT) -> Node3D:
 	return n
 
 
-## Rengin çarpanı (doğrusal): dokunun ortalamasından istenen dona, ölçülü; desen, burun ve göz kalır
+## Rengin çarpanı (dokunun sRGB değerine uygulanır): dokunun ortalamasından istenen dona, ölçülü; desen, burun ve göz kalır
 static func carpan(p_tur: String, renk: Color) -> Vector3:
 	var v: Dictionary = VERI[p_tur]
 	if renk.a <= 0.0 or v.has("boyasiz"):
@@ -253,6 +253,6 @@ static func ikiz_renk(ag: ArrayMesh, doku: Texture2D, c: Vector3) -> PackedColor
 		im.decompress()
 	var out := PackedColorArray()
 	for t: Vector2 in ag.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]:
-		var k := im.get_pixel(int(fposmod(t.x, 1.0) * (im.get_width() - 1)), int(fposmod(t.y, 1.0) * (im.get_height() - 1))).srgb_to_linear()
-		out.append(Color(minf(k.r * c.x, 0.8), minf(k.g * c.y, 0.8), minf(k.b * c.z, 0.8)).linear_to_srgb())
+		var k := im.get_pixel(int(fposmod(t.x, 1.0) * (im.get_width() - 1)), int(fposmod(t.y, 1.0) * (im.get_height() - 1)))
+		out.append(Color(minf(k.r * c.x, 0.8), minf(k.g * c.y, 0.8), minf(k.b * c.z, 0.8)))      # yakın gölgelendirici gibi sRGB'de
 	return out

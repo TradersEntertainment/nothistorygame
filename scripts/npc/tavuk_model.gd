@@ -159,12 +159,12 @@ static func ikiz_renk(don: String) -> PackedColorArray:
 	var cr: Vector3 = DON[don][1]
 	var out := PackedColorArray()
 	for i in uv.size():
-		var k := im.get_pixel(int(fposmod(uv[i].x, 1.0) * (im.get_width() - 1)), int(fposmod(uv[i].y, 1.0) * (im.get_height() - 1))).srgb_to_linear()
+		var k := im.get_pixel(int(fposmod(uv[i].x, 1.0) * (im.get_width() - 1)), int(fposmod(uv[i].y, 1.0) * (im.get_height() - 1)))
 		var c := Vector3(k.r, k.g, k.b)
 		var tuy := pay[i].r * smoothstep(0.12, 0.2, c.y / maxf(c.x, 0.001))
 		var acik := cr * clampf(pow(c.dot(Vector3(0.2126, 0.7152, 0.0722)) / 0.13, 0.55) * 0.5, 0.05, 0.7)
 		var b := c.lerp((c * cr.lerp(Vector3.ONE, ak)).lerp(acik, ak), tuy)
-		out.append(Color(b.x, b.y, b.z).linear_to_srgb())
+		out.append(Color(b.x, b.y, b.z))      # yakın gölgelendirici gibi sRGB'de
 	return out
 
 

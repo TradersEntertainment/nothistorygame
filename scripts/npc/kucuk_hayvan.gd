@@ -16,17 +16,19 @@ render_mode diffuse_toon, specular_toon, cull_back;
 uniform sampler2D doku : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 renk : source_color = vec4(0.0);
 void fragment() {
-	vec3 c = texture(doku, UV).rgb;
+	// Compatibility çizici doku ve rengi sRGB değeriyle verir (bkz. g_deri.gd): hesap doğrusalda, sonuç yine sRGB
+	vec3 s = texture(doku, UV).rgb;
+	vec3 c = pow(s, vec3(2.2));
+	vec3 rl = pow(renk.rgb, vec3(2.2));
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	float tuy = max(clamp((0.985 - c.g / max(c.r, 0.001)) / 0.07, 0.0, 1.0), 1.0 - smoothstep(0.02, 0.05, l)) * renk.a;
-	// Çizgi koyu ve kızıl, tüy tek ton, göğüs ak. Parlaklık tavanla kesilince çizgiler siliniyordu; en parlak kanal 0,51'i
-	// geçmez (geçince turuncu güneşte neon sarı-yeşil oluyordu)
+	// Çizgi koyu ve kızıl, tüy tek ton, göğüs ak. Tüyün en parlak kanalı 0,55'i geçmez (geçince turuncu güneşte neon oluyordu)
 	float g = log2(max(l, 0.004));
 	float a = smoothstep(-6.5, -4.5, g);
-	vec3 r = renk.rgb * min(1.0, 0.69 / max(max(renk.r, renk.g), max(renk.b, 0.001)));
+	vec3 r = rl * min(1.0, 0.69 / max(max(rl.r, rl.g), max(rl.b, 0.001)));
 	vec3 b = r * (0.24 + 0.36 * a + 0.14 * clamp((g + 4.5) / 2.2, 0.0, 1.0)) * mix(vec3(1.0, 0.8, 0.7), vec3(1.0), a);
 	b += max(l - 0.22, 0.0) * 0.7;
-	ALBEDO = min(mix(c * 1.25, b, tuy), vec3(0.7));
+	ALBEDO = min(mix(s * 1.25, pow(b, vec3(0.4545)) * 0.75, tuy), vec3(0.7));
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.12;
 }
@@ -52,15 +54,16 @@ static func _kedi_kur() -> bool:
 
 ## Gölgelendiricideki boyanın aynısı, tek renk (pişmiş ağ ve uzak ikiz)
 static func _kedi_boya(p: Color, renk: Color) -> Color:
-	var c := p.srgb_to_linear()
-	var l := c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-	var tuy := maxf(clampf((0.985 - c.g / maxf(c.r, 0.001)) / 0.07, 0.0, 1.0), 1.0 - smoothstep(0.02, 0.05, l)) if renk.a > 0.0 else 0.0
-	var h := renk.srgb_to_linear()
+	var c := Vector3(pow(p.r, 2.2), pow(p.g, 2.2), pow(p.b, 2.2))
+	var l := c.x * 0.2126 + c.y * 0.7152 + c.z * 0.0722
+	var tuy := maxf(clampf((0.985 - c.y / maxf(c.x, 0.001)) / 0.07, 0.0, 1.0), 1.0 - smoothstep(0.02, 0.05, l)) if renk.a > 0.0 else 0.0
+	var h := Vector3(pow(renk.r, 2.2), pow(renk.g, 2.2), pow(renk.b, 2.2))
 	var g := log(maxf(l, 0.004)) / log(2.0)
 	var a := smoothstep(-6.5, -4.5, g)
-	var k := (0.24 + 0.36 * a + 0.14 * clampf((g + 4.5) / 2.2, 0.0, 1.0)) * minf(1.0, 0.69 / maxf(maxf(h.r, h.g), maxf(h.b, 0.001)))
-	var e := maxf(l - 0.22, 0.0) * 0.7
-	return Color(minf(lerpf(c.r * 1.25, h.r * k + e, tuy), 0.7), minf(lerpf(c.g * 1.25, h.g * k * lerpf(0.8, 1.0, a) + e, tuy), 0.7), minf(lerpf(c.b * 1.25, h.b * k * lerpf(0.7, 1.0, a) + e, tuy), 0.7)).linear_to_srgb()
+	var k := (0.24 + 0.36 * a + 0.14 * clampf((g + 4.5) / 2.2, 0.0, 1.0)) * minf(1.0, 0.69 / maxf(maxf(h.x, h.y), maxf(h.z, 0.001)))
+	var b := h * k * Vector3(1.0, lerpf(0.8, 1.0, a), lerpf(0.7, 1.0, a)) + Vector3.ONE * maxf(l - 0.22, 0.0) * 0.7
+	b = Vector3(pow(b.x, 0.4545), pow(b.y, 0.4545), pow(b.z, 0.4545)) * 0.75
+	return Color(minf(lerpf(p.r * 1.25, b.x, tuy), 0.7), minf(lerpf(p.g * 1.25, b.y, tuy), 0.7), minf(lerpf(p.b * 1.25, b.z, tuy), 0.7))
 
 
 static func _kedi_renk(uv: PackedVector2Array, renk: Color, im: Image = null) -> PackedColorArray:
@@ -223,8 +226,8 @@ static func birikim(tur: String, lod: int, opt: Dictionary) -> CK.Acc:
 		var im := _goruntu(tur, DortAyak._doku[tur])
 		var k: Vector3 = DortAyak.carpan(tur, renk)
 		for t: Vector2 in uv:
-			var p := im.get_pixel(int(fposmod(t.x, 1.0) * (im.get_width() - 1)), int(fposmod(t.y, 1.0) * (im.get_height() - 1))).srgb_to_linear()
-			c.append(Color(minf(p.r * k.x, 0.8), minf(p.g * k.y, 0.8), minf(p.b * k.z, 0.8)).linear_to_srgb())
+			var p := im.get_pixel(int(fposmod(t.x, 1.0) * (im.get_width() - 1)), int(fposmod(t.y, 1.0) * (im.get_height() - 1)))
+			c.append(Color(minf(p.r * k.x, 0.8), minf(p.g * k.y, 0.8), minf(p.b * k.z, 0.8)))      # yakın gölgelendirici gibi sRGB'de
 		var bp: Vector3 = DortAyak._yer(tur, 1)
 		bas = Transform3D(Basis(Vector3.UP, float(vr["duz"]) + by) * Basis(Vector3.RIGHT, 0.85 if otla else 0.0), Vector3.ZERO)
 		bas = Transform3D(bas.basis, bp - bas.basis * bp)
@@ -250,10 +253,10 @@ static func _tavuk_renk(don: String, uv: PackedVector2Array, w: PackedColorArray
 	var cr: Vector3 = Tavuk.DON[don][1]
 	var out := PackedColorArray()
 	for i in uv.size():
-		var k := im.get_pixel(int(fposmod(uv[i].x, 1.0) * (im.get_width() - 1)), int(fposmod(uv[i].y, 1.0) * (im.get_height() - 1))).srgb_to_linear()
+		var k := im.get_pixel(int(fposmod(uv[i].x, 1.0) * (im.get_width() - 1)), int(fposmod(uv[i].y, 1.0) * (im.get_height() - 1)))
 		var c := Vector3(k.r, k.g, k.b)
 		var tuy := w[i].g * smoothstep(0.12, 0.2, c.y / maxf(c.x, 0.001))
 		var acik := cr * clampf(pow(c.dot(Vector3(0.2126, 0.7152, 0.0722)) / 0.13, 0.55) * 0.5, 0.05, 0.7)
 		var b := c.lerp((c * cr.lerp(Vector3.ONE, ak)).lerp(acik, ak), tuy)
-		out.append(Color(b.x, b.y, b.z).linear_to_srgb())
+		out.append(Color(b.x, b.y, b.z))
 	return out

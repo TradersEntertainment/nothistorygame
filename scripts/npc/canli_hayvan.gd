@@ -24,12 +24,15 @@ const UZAK := 45.0            # bundan uzakta düşünmez (m)
 const GEL_DUR := 1.2          # "gel": kişiye bu kadar kala durur
 const BIKMA := Vector2(7.0, 14.0)      # ilgisi: sürer, sonra dinlenir (sn)
 const DONUS := 3.5            # rad/sn
+const GRUP := "canli_hayvan"      # bu gruptaki hayvanlar birbirinin içine girmez (gezen kalabalık hayvanı da gruptadır)
+const KOMSU_PAY := 0.3        # iki hayvanın merkezleri arasında gövdelerden artan boşluk (m)
 const YER_ARA: Array[float] = [0.0, 0.4, 0.8, 1.3, 2.0]      # konduğu yer doluysa çevresinde aranan uzaklıklar (m)
 
 var ayar := {}
 var govde: Node3D             # kedi_ikili, dort_ayak ya da HayvanModel
 var ev := Vector3.INF
-var hal := "dur"              # dur, git, kac, gel
+var hal := "dur"              # dur, git, kac, gel, yol (yanına sokulana yer verir)
+var _komsu_t := 0.0
 var _pes
 var _ah
 var _hedef := Vector3.ZERO
@@ -57,6 +60,7 @@ static func kur(host: Node, yer: Vector3, ayarlar := {}) -> Node3D:
 	n._govde_kur()
 	n.position = yer
 	n.rotation.y = deg_to_rad(float(n.ayar["yon"]))
+	n.add_to_group(GRUP)
 	host.add_child(n)
 	return n
 
@@ -159,6 +163,10 @@ func _sec(delta: float, goz: Vector3, uz: float) -> void:
 		"bak":
 			if _ilgi > 0.0 and hal == "git":
 				_dur()
+	_komsu_t -= delta
+	if _komsu_t <= 0.0 and hal in ["dur", "gel"]:
+		_komsu_t = 0.4
+		_yol_ver()
 	if hal == "dur" and _t <= 0.0 and _ilgi <= 0.0:
 		var gez: float = ayar["gez"]
 		if gez <= 0.0:
@@ -167,8 +175,24 @@ func _sec(delta: float, goz: Vector3, uz: float) -> void:
 		_hedef = ev + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * gez * sqrt(randf())
 		_t = 14.0
 		hal = "git"
-	elif hal in ["git", "kac"] and _t <= 0.0:
+	elif hal in ["git", "kac", "yol"] and _t <= 0.0:
 		_dur()
+
+
+## Başka bir hayvan gövdesine girecek kadar sokulduysa yana çekilir (yerinde duran da)
+func _yol_ver() -> void:
+	for d in get_tree().get_nodes_in_group(GRUP):
+		var k := d as Node3D
+		if k == null or k == self or not k.is_visible_in_tree() or (k.get("hal") == "yol"):
+			continue
+		var y := Vector3(global_position.x - k.global_position.x, 0, global_position.z - k.global_position.z)
+		var en := float(ayar["r"]) * 2.0 + float(ayar["H"]) * 0.6 + KOMSU_PAY
+		if y.length() < en and absf(global_position.y - k.global_position.y) < 1.0:
+			y = y.normalized() if y.length() > 0.02 else global_basis.x.normalized()
+			_hedef = global_position + y * (en + 0.3)
+			hal = "yol"
+			_t = 2.5
+			return
 
 
 func _dur() -> void:
@@ -186,7 +210,7 @@ func _yuru(delta: float) -> void:
 		var fark := wrapf(atan2(y.x, y.z) - global_rotation.y, -PI, PI)
 		rotation.y += clampf(fark, -DONUS * delta, DONUS * delta) * (2.0 if hal == "kac" else 1.0)
 		ist *= clampf(1.4 - absf(fark), 0.15, 1.0)
-	elif hal in ["git", "kac"]:
+	elif hal in ["git", "kac", "yol"]:
 		_dur()
 	_v = move_toward(_v, ist, delta * 6.0)
 	var gidilen := 0.0
