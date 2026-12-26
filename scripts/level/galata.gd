@@ -689,8 +689,14 @@ func _build_tower_climb() -> void:
 			l.light_energy = 1.1
 			l.omni_range = 4.5
 			add_child(l)
-			Props.box(self, Vector3(0.12, 0.3, 0.12), t + Vector3(sin(a) * 3.62, pa.y - t.y + 1.8, cos(a) * 3.62), Color("3a2a1a"))
-			Props.ball(self, 0.08, t + Vector3(sin(a) * 3.58, pa.y - t.y + 2.0, cos(a) * 3.58), Color("ffb060"), Vector3.ONE, 6, 3.0)
+			# Duvara eğik takılı meşale (kutunun üstünde sarı parlak bir toptu)
+			var dis := Vector3(sin(a), 0, cos(a))
+			var ust := t + dis * 3.46 + Vector3(0, pa.y - t.y + 1.95, 0)
+			var alt := t + dis * 3.66 + Vector3(0, pa.y - t.y + 1.55, 0)
+			var sap := Props.cyl(self, 0.02, alt.distance_to(ust), (alt + ust) * 0.5, Color("4a321e"), Vector3.ZERO, 8, 0.028)
+			sap.basis = Basis(Quaternion(Vector3.UP, (ust - alt).normalized()))
+			Props.cyl(self, 0.05, 0.1, ust, Color("2a2420"), Vector3.ZERO, 10, 0.06)
+			Flame.add(self, ust + Vector3(0, 0.03, 0), 0.16, 0.3, 0.7)
 	var arrive := wrapf(door_a + TAU * turns, 0.0, TAU)
 
 	# --- 4. kat döşemesi: çekirdeğin üstü ve geçidin ağzı dışındaki halka (ahşap)

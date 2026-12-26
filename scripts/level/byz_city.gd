@@ -1051,7 +1051,7 @@ func _house(pos: Vector3, length: float, depth: float, height: float, front: int
 		alev.name = "KandilAlevi"
 		alev.visible = false
 		h.add_child(alev)
-		Props.ball(alev, 0.025, Vector3(lx, 2.44, lz), Color("ffc060"), Vector3(1, 2.2, 1), 5, 1.2)
+		Flame.mum(alev, Vector3(lx, 2.395, lz), 0.08)
 		var isik: OmniLight3D = null
 		if idx == 2 or idx == 6:
 			isik = OmniLight3D.new()

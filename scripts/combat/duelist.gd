@@ -231,7 +231,14 @@ func take_swing(from_dir: int, dmg: float, from := Vector3.INF, flank := false) 
 		return "blocked"
 	var mult := (1.6 if state == St.STAGGER else 1.0) * (1.4 if flank else 1.0)
 	hp -= dmg * mult
-	Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 1.3, 0), 0.25)
+	# Darbe yeri: vurana bakan yanda küçük toz, gerçek kılıçta biraz kan (gövdenin ortasından çıkan iri toz bulutu 2 sn
+	# havada kalıp rakibin yüzünü ve hamlesini örtüyordu)
+	var yon := Vector3(from.x - global_position.x, 0, from.z - global_position.z).normalized() if from != Vector3.INF else Vector3.ZERO
+	var yara := global_position + Vector3(0, 1.25, 0) + yon * 0.24
+	Vfx._burst(get_parent_node_3d(), yara, 8, Vfx.puf(0.05, Color(1, 1, 1, 0.6)), Vfx._grad([Color(0.78, 0.69, 0.56, 0.55), Color(0.62, 0.55, 0.45, 0.0)]),
+		0.45, Vector2(0.6, 1.7), 60.0, Vector3(0, -0.8, 0), Vector2(0.7, 1.8), yon if yon != Vector3.ZERO else Vector3.UP)
+	if not practice:
+		Duel.blood(get_parent_node_3d(), yara, yon + Vector3(0, 0.2, 0), 0.5)
 	if hp <= 0.0:
 		_die()
 		return "kill"

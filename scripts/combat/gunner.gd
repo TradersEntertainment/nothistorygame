@@ -223,6 +223,12 @@ func draw_sword(opts := {}) -> Duelist:
 	var par := get_parent() as Node3D
 	if b == null or not is_instance_valid(b) or par == null:
 		return null
+	# Yeni ateş ettiyse geri tepmeyi bir an omuzda tutar (tüfek patladığı karede elinden düşüyordu)
+	var kalan := 0.45 - (Time.get_ticks_msec() - _ates_ms) / 1000.0
+	if _ates_ms > 0 and kalan > 0.0:
+		await get_tree().create_timer(kalan, false).timeout
+		if not is_instance_valid(b) or not is_instance_valid(par):
+			return null
 	Audio.sfx("kilic_cek", -5.5, 1.14)
 	if is_instance_valid(_gun):
 		var gx := _gun.global_transform
@@ -308,6 +314,7 @@ func _muzzle() -> Vector3:
 
 
 var _siperde := 0
+var _ates_ms := 0
 
 
 func _process(delta: float) -> void:
@@ -398,7 +405,10 @@ func _fire() -> void:
 	_spark.visible = false
 	_fuse.light_energy = 0.0
 	var at := _muzzle()
-	Handgun.blast_fx(get_parent() as Node3D, at, (player.global_position - at).normalized(), -8.0)
+	_ates_ms = Time.get_ticks_msec()
+	# Alev ve duman namlunun baktığı yöne çıkar (oyuncunun ayağına, yere doğru çıkıyordu)
+	var ileri := _gun.global_transform.basis.z.normalized() if is_instance_valid(_gun) else (player.global_position + Vector3(0, 1.3, 0) - at).normalized()
+	Handgun.blast_fx(get_parent() as Node3D, at, ileri, -8.0, 0.75, 1.0)
 	var moved := Vector2(player.global_position.x - _aim_from.x, player.global_position.z - _aim_from.z).length()
 	# Ateş hattına dik kayma: kurşun eski yere gider; bir gövde genişliği yana çekilen kurtulur (dar sur yolunda da)
 	var line := _aim_from - at
