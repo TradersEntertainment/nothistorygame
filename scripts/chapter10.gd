@@ -1214,7 +1214,7 @@ func _toren_kur() -> void:
 		bd.sancak(_at(Vector3(s * 3.35, 0, GATE_Z + 4.6)), 3.6, 1.3, 0.9, Color("b3262d"))
 		bd.build(self)
 		var dv := Soldier.new(Color("8a2b22") if s < 0 else Color("2f5fa8"), "stand", "turban")
-		dv.position = _at(Vector3(s * 4.05, 0, GATE_Z + 1.0))
+		dv.position = _at(Vector3(s * 5.3, 0, GATE_Z + 1.5))      # sancağın önünde; 4,05'te askıdaki tören kaftanına yaslanıyordu
 		add_child(dv)
 		dv.rotation.y = -s * 0.45
 		DrumBeat.attach(dv, Color("b8542e") if s < 0 else Color("c8a070"))

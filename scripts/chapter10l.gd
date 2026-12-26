@@ -2211,7 +2211,7 @@ func _truce() -> void:
 		player.frozen = true
 		hud.set_objective("")
 		hud.set_prompt("")
-		Stage.walk_player(player, SOFRA + Vector3(0, 0, 1.02), 0.0, SOFRA + Vector3(-0.2, 0.1, 0.1), 1.2)
+		Stage.walk_player(player, SOFRA + Vector3(-0.22, 0, 1.08), 0.0, SOFRA + Vector3(-0.2, 0.1, 0.1), 1.2)
 		player.duck(0.75, 14.0)
 		await _wait(0.5)
 		player.hand_gesture("reach")

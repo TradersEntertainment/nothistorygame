@@ -99,7 +99,7 @@ func k(oo, ch, p) -> void:
 		ch._ip_coz()
 		await o.kadar(func(): return ch.phase == "free", 60.0)
 		o.n = maxi(300, int(OS.get_environment("ORD3N")))
-		await dizmece(ch, true)
+		await dizmece(ch, OS.get_environment("ORD3P") != "8")
 		await o.kadar(func(): return ch.phase == "form", 90.0)
 		await o.git(Vector3(-6.3, 0, -1.9), 16.0, false, 0.4)
 		await o.bak(ch.FORM_AT)

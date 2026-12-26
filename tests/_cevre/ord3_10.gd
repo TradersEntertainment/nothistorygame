@@ -116,7 +116,10 @@ func _mutfak(ch) -> void:
 	pl.camera.rotation.x = -0.75      # aşağı bakınca: eller kenarda, çorba kâsede
 	await o.bekle(0.3)
 	await o.kare("tepsi_asagi")
-	pl.camera.rotation.x = -0.25
+	for i in 8:      # fareyle başını kaldırır: 0,13 sn'de
+		pl.camera.rotation.x += 0.0625
+		await pl.get_tree().process_frame
+	await o.kare("tepsi_kalkti")
 	Input.action_press("move_back")      # 6 m yürüyünce bölüm biter
 	await o.seri("tepsi_yuru", 3, 0.3)
 	Input.action_release("move_back")
@@ -188,7 +191,7 @@ func elci_yolu() -> void:
 	await o.kare("elci_yol")
 	var kf: Node = ch.find_child("AskiGiysi", true, false)      # tören kaftanı kapının yanında askıda
 	if kf != null:
-		await o.git((kf as Node3D).global_position + Vector3(-0.3, 0, 2.6), 10.0, false)
+		await o.git((kf as Node3D).global_position + Vector3(-1.2, 0, 6.3), 10.0, false)      # tören çizgisinin dışından
 		await o.bak((kf as Node3D).global_position + Vector3(0, 1.2, 0))
 		await o.kare("kaftan")
 	await o.git(Vector3(0.3, 0, -43.9), 8.0, false)

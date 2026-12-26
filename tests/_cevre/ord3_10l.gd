@@ -117,13 +117,35 @@ func _sulh() -> void:
 	await o.seri("sulh", 3, 1.3)
 	await o.kadar(func(): return ch.hud.simdiki.get("anahtar", "") == "D10L_G_TRUCE", 30.0)
 	await o.bak(ch.SOFRA + Vector3(0, 0.4, 0))
-	await o.seri("sofra", 34, 0.2)
+	await o.seri("sofra", 24, 0.3)
 	await o.kadar(func(): return ch.phase == "sofra", 25.0)
 	await o.git(ch.SOFRA + Vector3(0, 0, 1.3), 6.0, false, 0.35)
 	await o.bak(ch.SOFRA + Vector3(-0.2, 0.1, 0.1))
 	await o.kare("ekmek_istem")
 	await o.bas("interact")
 	await o.seri("yemek", 6, 1.1)
+
+## Tüneli sofraya kadar açar: kazı ve destek bölümün kendi işlevleriyle iner, ritim ve yürüme atlanır
+func _kisa_yol() -> void:
+	await o.kadar(func(): return ch.phase == "kazma", 40.0)
+	await o.git(ch.dragan.global_position + Vector3(-0.2, 0, 1.2), 5.0, false, 0.5)
+	await o.bak(ch.dragan.global_position + Vector3(0, 1.3, 0))
+	await o.bas("interact")
+	await o.kadar(func(): return ch.phase == "free" and not ch._acilis, 40.0)
+	while ch._progress < ch.GOAL and ch.phase == "free":
+		pl.global_position = Vector3(0, 0.05, ch._face.global_position.z + 1.7)
+		if ch._unsupported >= 2:
+			ch._add_support(ch._progress - 1)
+			ch._add_support(ch._progress)
+			ch._unsupported = 0
+		if ch._progress + 1 >= ch.GOAL:
+			ch._dig()      # son kazı buluşmayı da oynatır: beklenmez
+			break
+		await ch._dig()
+		if ch._kufe_is == 1:
+			ch._kufe_is = 0
+		await o.bekle(0.4)
+
 
 ## Botun atladığı zorunlu işler, karesiz: kazma → iki kazı → dolan küfe kucağa → halata → kazma yeniden elde → destek → kazı.
 ## Sonuç günlüğe tek AUTOTEST satırı olarak düşer. Koşmak: ORD3P=9 bassiz.sh res://tests/_cevre/ord3_bul.tscn 10l oyna ord3_10l.gd 3
@@ -253,14 +275,10 @@ func k(oo, c, p) -> void:
 		await _sulh()
 		await _cokus_kisa()
 		return
-	if OS.get_environment("ORD3P") == "8":      # zorunlu işlerin denemesi, sonra sofra kareleri
+	if OS.get_environment("ORD3P") == "8":      # kısa yol: kazı oyuncusuz iner, yalnız buluşma ve sofra kareleri
 		o.gec = true
-		await _is_dene(false)
+		await _kisa_yol()
 		o.n = int(OS.get_environment("ORD3N"))
-		await kaz()
-		await destek()
-		await kaz()
-		await kaz()
 		await _sulh()
 		return
 	if OS.get_environment("ORD3P") == "9":      # zorunlu işler PASS / FAIL
