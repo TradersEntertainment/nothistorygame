@@ -419,7 +419,7 @@ static func rihtim(n: Node3D, x0: float, x1: float, ze: float, zi: float, y_ust:
 
 ## Deniz kapısı süsü (yüzde, çarpışmasız): mermer söveler ve lento, üstünde dönüşümlü tuğla/taş boşaltma kemeri, kemer
 ## içinde kör timpan (bir ton koyu). gx, hw (açıklığın yarı eni), y0 (eşik), h (açıklık yüksekliği); g: zf, s.
-## opt: "kitabe" (bool: lentonun üstünde mermer kitabe levhası yeri; yazı çağıranda), "soveler" (bool).
+## opt: "kitabe" (bool: lentonun üstünde mermer kitabe levhası yeri; yazı çağıranda), "soveler" (bool), "mermer" (Color).
 static func kapi_kemer(n: Node3D, gx: float, hw: float, y0: float, h: float, g: Dictionary, opt := {}) -> void:
 	var s: float = g["s"]
 	var zf: float = g["zf"] + s * float(opt.get("yuz", 0.0))
@@ -452,7 +452,7 @@ static func kapi_kemer(n: Node3D, gx: float, hw: float, y0: float, h: float, g: 
 	kem.mesh_ekle(n, SURDOKU.mat(1, Color.WHITE, true), "DenizKapiKemer", false)
 	if opt.get("kitabe", false):
 		mer.kutu(Vector3(gx, cy + r + IstSurlarKapi.HALKA + 0.17 + 0.15, zf), Vector3.RIGHT, ns, 2.4, 0.5, 0.11)
-	mer.mesh_ekle(n, Props.mat(SURKULE.C_MARBLE.darkened(0.12), 0.0, false, "marble"), "DenizKapiMermer")     # TUR-14: gece parlak beyaz okunmasın
+	mer.mesh_ekle(n, Props.mat(opt.get("mermer", SURKULE.C_MARBLE.darkened(0.12)), 0.0, false, "marble"), "DenizKapiMermer")     # TUR-14: gece parlak beyaz okunmasın
 	tug.mesh_ekle(n, Props.mat(SURKULE.C_BRICK, 0.0, false, "brick"), "DenizKapiTugla")
 	tas.mesh_ekle(n, _mat(g.get("lod", 0), g.get("tas", TAS)), "DenizKapiTas")
 

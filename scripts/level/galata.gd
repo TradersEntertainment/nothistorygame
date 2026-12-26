@@ -1117,9 +1117,20 @@ func _fatih_point() -> void:
 	# duruyordu: yükseklikleri ayrı ve kaba hesaplanıyordu)
 	# Fatih'in önü ve geminin geldiği yan açık
 	var bos := [Rect2(FATIH_POINT.x - 24.0, FATIH_POINT.z - 3.0, 38.0, 20.0)]
-	Scenery.trees(self, hc * Vector3(1, 0, 1), 4.0, 16.0, 14, bos, tepe_h, 77, 0.6)
+	# Dünyanın kıyı yamacı burnun 3-4 m üstünde: ağaçlar yarı beline kadar toprağa gömülüydü, görünen toprağa dikilir
+	if in_world:
+		for i in 2:
+			await get_tree().physics_frame
+	var uz := get_world_3d().direct_space_state
+	var ust := func(x: float, zz: float) -> float:
+		var h: float = tepe_h.call(x, zz)
+		if not in_world:
+			return h
+		var v := uz.intersect_ray(PhysicsRayQueryParameters3D.create(to_global(Vector3(x, 30.0, zz)), to_global(Vector3(x, h - 0.5, zz)), 1))
+		return maxf(h, to_local(v["position"]).y) if not v.is_empty() else h
+	Scenery.trees(self, hc * Vector3(1, 0, 1), 4.0, 16.0, 14, bos, ust, 77, 0.6)
 	for mid: Vector3 in neck:
-		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, bos, tepe_h, 78, 0.6)
+		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, bos, ust, 78, 0.6)
 
 
 func _build_people() -> void:

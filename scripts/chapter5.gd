@@ -1653,7 +1653,6 @@ func _telefon_ac() -> void:
 		ahize.visible = false
 	Audio.sfx("ui_select", -10.0, 0.7)
 	player.show_prop("handset", 120.0)
-	_ahize_boya()
 	await _wait(0.5)
 	if not GameState.autotest:
 		await _parmak_uzat()
@@ -1676,22 +1675,6 @@ func _telefon_ac() -> void:
 
 var _kordonda := false
 var _kadran: Node3D
-
-
-## Eldeki ahize tezgâhtaki kırmızı telefonun rengindedir (bej çıkıyordu). Malzemenin kopyası boyanır: eşyanın ortak malzemesi değişmez
-func _ahize_boya() -> void:
-	var el: Node3D = player._prop_item
-	if not is_instance_valid(el):
-		return
-	for mi: MeshInstance3D in el.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null:
-			continue
-		for i in mi.mesh.get_surface_count():
-			var m := mi.get_active_material(i) as BaseMaterial3D
-			if m:
-				var k := m.duplicate() as BaseMaterial3D
-				k.albedo_color = Color(m.albedo_color.r * 0.80, m.albedo_color.g * 0.15, m.albedo_color.b * 0.15, m.albedo_color.a)
-				mi.set_surface_override_material(i, k)
 
 
 ## Telefon kordonu: ahize eldeyken telefondan 1,5 m'den uzağa gidilmez

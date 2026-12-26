@@ -19,8 +19,10 @@ void fragment() {
 	vec3 c = texture(doku, UV).rgb;
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	float tuy = clamp((0.985 - c.g / max(c.r, 0.001)) / 0.07, 0.0, 1.0) * renk.a;
-	vec3 b = renk.rgb * clamp(pow(l / 0.113, 0.62), 0.12, 2.3) + max(l - 0.3, 0.0) * 0.6;
-	ALBEDO = min(mix(c * 1.25, b, tuy), vec3(0.8));
+	vec3 b = renk.rgb * clamp(pow(l / 0.113, 0.62), 0.12, 2.3);
+	b *= min(1.0, 0.5 / max(max(b.r, b.g), max(b.b, 0.001)));      // kanal kanal kesilince turuncu tüy güneşte neon sarı-yeşil oluyordu
+	b += max(l - 0.3, 0.0) * 0.5;
+	ALBEDO = min(mix(c * 1.25, b, tuy), vec3(0.7));
 	ROUGHNESS = 0.92;
 	SPECULAR = 0.12;
 }
@@ -51,8 +53,9 @@ static func _kedi_boya(p: Color, renk: Color) -> Color:
 	var tuy := clampf((0.985 - c.g / maxf(c.r, 0.001)) / 0.07, 0.0, 1.0) if renk.a > 0.0 else 0.0
 	var h := renk.srgb_to_linear()
 	var k := clampf(pow(l / 0.113, 0.62), 0.12, 2.3)
-	var e := maxf(l - 0.3, 0.0) * 0.6
-	return Color(minf(lerpf(c.r * 1.25, h.r * k + e, tuy), 0.8), minf(lerpf(c.g * 1.25, h.g * k + e, tuy), 0.8), minf(lerpf(c.b * 1.25, h.b * k + e, tuy), 0.8)).linear_to_srgb()
+	k *= minf(1.0, 0.5 / maxf(maxf(h.r, h.g) * k, maxf(h.b * k, 0.001)))
+	var e := maxf(l - 0.3, 0.0) * 0.5
+	return Color(minf(lerpf(c.r * 1.25, h.r * k + e, tuy), 0.7), minf(lerpf(c.g * 1.25, h.g * k + e, tuy), 0.7), minf(lerpf(c.b * 1.25, h.b * k + e, tuy), 0.7)).linear_to_srgb()
 
 
 static func _kedi_renk(uv: PackedVector2Array, renk: Color) -> PackedColorArray:

@@ -1265,7 +1265,7 @@ const GOSTER := {
 	"fez": ["esya_yedek_fes", {"e": [Vector3(1, 0, 0), Vector3(0, 0.94, 0.342)], "k": Vector3(0, 1, 0), "y": "merkez",
 		"kutu": AABB(Vector3(-0.075, -0.07, -0.075), Vector3(0.15, 0.14, 0.15))}],
 	"ring": ["esya_yuzuk", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
-	"handset": ["esya_ahize", {"e": [Vector3(0, 1, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
+	"handset": ["esya_ahize", {"e": [Vector3(0, 1, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez", "ton": Color(0.80, 0.15, 0.15)}],      # tezgâhtaki telefon kırmızı (5, 8)
 	"screwdriver": ["esya_tornavida", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	# 0.99.139: katlı peştemal (çizgili, saçaklı) ekrana dönük: altı kutu şeritli düz dikdörtgen yerine (17e havlu)
 	"towel": ["esya_pestemal", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(1, 1, 0), "y": "merkez"}],

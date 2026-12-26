@@ -153,8 +153,14 @@ func _build_quay() -> void:
 				d.wall_lantern(2.6)
 			k += 1
 		x += 1.9
+	var baba_mat: StandardMaterial3D = null
 	for bx in [1.0, 6.0, 11.0, 15.5]:
 		DON.baba(self, Vector3(bx, QUAY_Y, -0.35))
+		var tas := get_child(get_child_count() - 1) as MeshInstance3D      # gece karanlık surun önünde beyaz parlıyordu: islenmiş, sıcak gri taş
+		if baba_mat == null:
+			baba_mat = tas.material_override.duplicate()
+			baba_mat.albedo_color = Color(0.4, 0.37, 0.33)
+		tas.material_override = baba_mat
 		_silindir_kati(Vector3(bx, QUAY_Y, -0.35), 0.24, 0.74)
 	d.build(self)
 	if not am.v.is_empty():
@@ -525,7 +531,7 @@ func _build_gate() -> void:
 func _yeni_kapi(g: Vector3, hw: float, spring: float) -> void:
 	var D := load(DENIZ_YOL)
 	var k := _kesit()
-	D.kapi_kemer(_gor, g.x, hw, g.y, spring, k, {"kitabe": true})
+	D.kapi_kemer(_gor, g.x, hw, g.y, spring, k, {"kitabe": true, "mermer": Color("948a7a")})      # gece fener altında bembeyaz, yapıştırma gibi duruyordu
 	var Ag = load("res://scripts/world/ist/sur_kule.gd").Ag
 	var moz = Ag.new()
 	var hac = Ag.new()

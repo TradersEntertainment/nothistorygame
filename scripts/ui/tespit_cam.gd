@@ -222,6 +222,8 @@ func _process(delta: float) -> void:
 			_in = false
 			_far = false
 			_birak()
+			if not done and _player_ok():      # bölüm vizörü dışarıdan kapattı: görüş yakınlaşmış kalıyordu
+				player.camera_raise(false)
 			queue_redraw()
 		return
 	var aim := _aim() if _sira_bende() else 0
