@@ -9,7 +9,7 @@ extends Node3D
 ##   kenet (sol bileğin sağdan farkı), sikma (parmak kıvrımı, derece), gel_sn (kolların gelişi)
 
 const AYAR := {"hiz": 0.0, "agirlik": 1.0, "kol": "kol_tolga_kaftan", "renk": Color.WHITE, "yen": Color("8e2f2a"), "ten": Color("c98f6c"),
-	"bilek": Vector3(0.075, -0.245, -0.36), "dirsek": Vector3(0.31, -0.25, 0.02), "kenet": Vector3(0.01, -0.03, 0.01), "sikma": -52.0, "gel_sn": 0.45}
+	"bilek": Vector3(0.08, -0.185, -0.45), "dirsek": Vector3(0.31, -0.19, -0.03), "kenet": Vector3(0.01, -0.03, 0.01), "sikma": -52.0, "gel_sn": 0.45}
 
 var oyuncu: Player
 var kisi: Node3D
