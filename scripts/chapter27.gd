@@ -366,7 +366,11 @@ func _run() -> void:
 		lines.append(["SPK_NIHAT", "D27_N_BRIG"])        # yirmi gün aynı güvertede olunan kaptan
 	if genoese:
 		lines.append(["SPK_NIHAT", "D27_N_GENOESE"])     # Boğazkesen'in gümrüğünden geçen tüccar
-	# Açılış sözleri oyuncu serbestken söylenir; sohbetler zincir bitince açılır
+	# İlk söz durarak dinlenir, gerisi rıhtımda yürürken: şarapçının yanına varıldığında sohbet açıktır (hedef ekrandayken yanında
+	# on beş saniye istemsiz bekleniyordu)
+	if not GameState.autotest:
+		await hud.say(lines[0][0], lines[0][1])
+		lines.pop_front()
 	phase = "free"
 	Lore.scatter(self, "27")
 	player.frozen = false
