@@ -75,6 +75,9 @@ func _ready() -> void:
 	add_child(player)
 	player.interacted.connect(_on_interact)
 	player.focus_changed.connect(_on_focus)
+	hud.chain_done.connect(func():      # yolda söylenen söz bitince, bakılan kişinin istemi kendiliğinden gelir
+		if phase in ["free", "walk"] and not _busy and not player.frozen:
+			_on_focus(player.focus_id))
 	player.frozen = true
 	hud.set_fez(false)
 	hud.set_signal(0)
