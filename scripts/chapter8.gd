@@ -1065,6 +1065,7 @@ func _pick(id: String) -> void:
 	_busy = false
 	_update_objective()
 	_aldim.append("D8_H_GOT_" + id.to_upper())      # yürürken, sırası gelince söylenir
+	_ajan_hazir = false
 	_on_focus(player.focus_id)
 
 
