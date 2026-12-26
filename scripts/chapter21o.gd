@@ -95,7 +95,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	GModel.on_yukle(["duvar_kandili2", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["duvar_kandili2", "lagim_destek_cercevesi", "lagim_toprak_sepeti", "lagim_su_kovasi"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -171,7 +171,7 @@ func _build() -> void:
 		_temel_ve_su()
 	Props.interactable(self, "supports", Vector3(1.1, 1.2, 2.0), DIREKLER + Vector3(0, 0.6, 0))
 	# G26: giriş kuyusunda lağımcı eşyası (duvar diplerinde; oyuncunun ve Zağanos'un yeri açık)
-	GModel.koy(self, "lagim_kazma_kurek", Vector3(0.95, 0, 3.45), -90.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"})
+	preload("res://scripts/level/tahta_kurek.gd").dayali(self, Vector3(0.93, 0, 3.45), -90.0)
 	if _kaz:
 		Lagim.Mutfak.toprak_kufe(self, Vector3(0.88, 0, 0.62), Vector3(0.48, 0.42, 0.48), 0.4, Color("866545"), 5)
 	else:

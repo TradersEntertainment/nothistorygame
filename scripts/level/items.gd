@@ -426,6 +426,15 @@ static func _alet_modeli(n: Node3D, kind: String) -> void:
 		# Kulp avuçta (y 0), gövde altında asılı
 		EsyaModel.k38_el(n, "kova")          # katalogdaki kovanın ipi yana düşmüş (yerde duran kova); elde asılı kova kodla yapıldı
 		return
+	if kind in ["shovel", "handspike"]:
+		# Dönemin aleti kodla: çelik ağızlı kürek ve demir D tutamaklı manivela bugünün bahçe aletiydi
+		for c in n.get_children():
+			c.free()
+		var ln := float(n.get_meta("len", 1.05))
+		var tk: GDScript = load("res://scripts/level/tahta_kurek.gd")
+		var m: Node3D = tk.elde(n, ln) if kind == "shovel" else tk.manivela(n, ln)
+		n.set_meta("gderi_silah", [m, []])      # Kavrama ikinci bir model takmasın
+		return
 	EsyaModel.Kavrama.model_tak(n, "arac")
 
 

@@ -78,7 +78,7 @@ const MODEL := {
 	"dukkan": ["istanbul2026_gri_minibus", "dukkan_rafi_1977"],
 	"edirne": ["urban_firin", "urban_kalip", "edirne_eski_cami", "edirne_edirne_evi", "edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "kis_agaci_1", "kis_agaci_2", "kis_agaci_3"],
 	"arsiv": ["rulo_rafi2", "ordugah_tezgah", "arsiv_samdan", "arsiv_tavan_kandili", "arsiv_ikona", "arsiv_kursu", "arsiv_yazi_masasi", "arsiv_muhur_presi", "arsiv_belge_sandigi", "arsiv_kodeks_yigini", "arsiv_tomar_sepeti", "arsiv_harita_masasi"],
-	"lagim": ["duvar_kandili2", "lagim_destek_cercevesi", "lagim_kazma_kurek", "lagim_toprak_sepeti", "lagim_su_kovasi"],
+	"lagim": ["duvar_kandili2", "lagim_destek_cercevesi", "lagim_toprak_sepeti", "lagim_su_kovasi"],
 }
 const KURAN := {
 	"chapter1": ["garaj"],

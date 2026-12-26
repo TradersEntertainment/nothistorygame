@@ -932,8 +932,8 @@ func _usta_iner() -> void:
 	for p: Vector3 in [Vector3(-24.5, 0, -21.62), Vector3(-27.5, 0, -21.62), Vector3(-27.5, 0, -10.0), USTA_YER]:
 		await Stage.walk_on_ground(mason, p, g, 1.9)
 	mason.rotation.y = PI * 0.5
-	mason.give_tool("handspike")
 	mason.look_target = player
+	_takoz_ipi_kur()
 
 
 # ================================================================ 2. gülle oluğu
@@ -951,7 +951,7 @@ var _kabul_n := 0
 var _kabul_l: Array = []         # kabul edilenler: [gülle, yarıçap, çatlak mı, büyük mü]; ikindi biri topa girer
 var _geri_n := 0
 
-const USTA_YER := Vector3(-27.15, 0.0, -0.75)
+const USTA_YER := Vector3(-27.6, 0.0, -0.9)      # takozun hizasında, ipin boyu kadar geride
 const MASA_Y := 0.55             # ölçü masasının döşemesi, yerden (oluğun ucuyla bir)
 
 
@@ -1047,14 +1047,55 @@ func _oyuncuyu_it(b: Node3D, r: float) -> void:
 		player.move_and_collide(v.normalized() * (r + 0.37 - v.length()))
 
 
-## Takoz: gülleyi oluğun ucunda tutan kama; karar verilince usta çeker, sonra yerine sürer
+var _takoz_ip: MeshInstance3D      # takozun ipi: ucu ustanın iki elinde
+var _takoz_el: Node3D
+
+
+## Usta takozu ipinden çeker (elindeki demir saplı manivela oluğun içinden geçiyor, takoz kendiliğinden kayıyordu)
+func _takoz_ipi_kur() -> void:
+	if not phase in ["break", "crank", "balls_walk", "balls", "runaway"] or not is_instance_valid(level.chock) or is_instance_valid(_takoz_el):
+		return
+	_takoz_el = Node3D.new()
+	add_child(_takoz_el)
+	_takoz_el.global_transform = Transform3D(Basis(Vector3.RIGHT, Vector3.UP, Vector3.BACK), mason.to_global(Vector3(0, 0.98, 0.36)))
+	_takoz_ip = Stage.rope(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.013, Color("c8b080"))
+	Stage.grip_hold(mason, _takoz_el, [Vector3(-0.1, 0, 0), Vector3(0.12, 0, 0)])
+	while is_instance_valid(_takoz_el) and is_instance_valid(level.chock):
+		var a: Vector3 = level.chock.to_global(Vector3(-0.17, 0.13, 0))
+		var e := _takoz_el.global_position + Vector3(0.12, 0, 0)
+		var pts: Array = Stage.sag_points(a, e, clampf((1.05 - a.distance_to(e)) * 0.55, 0.02, 0.3), 7)
+		var k := _takoz_el.global_position + Vector3(-0.1, 0, 0)
+		pts.append_array([k, k + Vector3(-0.05, -0.12, 0.05), k + Vector3(0.02, -0.42, 0.08), k + Vector3(-0.02, -0.7, 0.05)])
+		Stage.rope_to(_takoz_ip, pts)
+		await get_tree().process_frame
+
+
+func _takoz_ipi_birak() -> void:
+	if not is_instance_valid(_takoz_el):
+		return
+	Stage.grip_release(mason)
+	_takoz_el.queue_free()
+	_takoz_ip.queue_free()
+
+
+## Takoz: gülleyi oluğun ucunda tutan kama; karar verilince usta ipinden çeker, sonra yerine sürer
 func _takoz(acik: bool) -> void:
 	if not is_instance_valid(level.chock):
 		return
 	if not level.chock.has_meta("ev"):
 		level.chock.set_meta("ev", level.chock.position)
 	var ev: Vector3 = level.chock.get_meta("ev")
-	level.chock.create_tween().tween_property(level.chock, "position", ev + (Vector3(-0.72, 0.02, 0.0) if acik else Vector3.ZERO), 0.22)
+	var tw: Tween = level.chock.create_tween()      # yan tahtanın üstünden aşar (içinden geçiyordu)
+	if acik:
+		tw.tween_property(level.chock, "position", ev + Vector3(-0.3, 0.18, 0.0), 0.12)
+		tw.tween_property(level.chock, "position", ev + Vector3(-0.68, 0.17, 0.0), 0.16)
+		Audio.sfx_at("wood_creak", level.chock, -8.0, 1.3)
+	else:
+		tw.tween_property(level.chock, "position", ev + Vector3(-0.3, 0.18, 0.0), 0.18)
+		tw.tween_property(level.chock, "position", ev, 0.14)
+	if is_instance_valid(_takoz_el):
+		var el := mason.to_global(Vector3(0, 1.04, 0.2) if acik else Vector3(0, 0.98, 0.36))
+		_takoz_el.create_tween().tween_property(_takoz_el, "global_position", el, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _ball_yakin() -> bool:
@@ -1113,6 +1154,7 @@ func _balls() -> void:
 		_ball_i = i
 		await _one_ball(i)
 	phase = "balls_done"
+	_takoz_ipi_birak()
 	hud.set_objective("")
 	hud.set_prompt("")
 	if calls_ok == BALLS:
@@ -1166,7 +1208,6 @@ func _one_ball(i: int) -> void:
 		calls_ok += 1
 	_gulle_sal(i + 1)
 	_takoz(true)
-	mason.reach_to(_ball.global_position, 0.6)      # manivelayla dürter
 	var y0 := _ball.global_position.y
 	var x0 := EdirneYard.RING.x
 	var yer := func(x: float, z: float) -> Vector3: return Vector3(x, EdirneYard.ground_y(x, z) + r, z)
@@ -1215,14 +1256,12 @@ var _kacis_soz := false
 func _runaway_ball() -> void:
 	phase = "runaway"
 	hud.bark("SPK_MASON", "D34O_M_RUN", 3.0)
-	# Takozun üstünden sıçrar, masanın açık yanından yere düşer (yarım metre öteye ışınlanıyordu)
-	_takoz(true)
+	# Takozun üstünden sıçrar, masanın açık yanından yere düşer (yarım metre öteye ışınlanıyordu); takozu kimse çekmedi
 	var b0 := _ball.global_position
 	var b1 := _gy(Vector3(-24.75, 0, 0.55)) + Vector3(0, 0.34, 0)
 	var ziplat := _ball.create_tween()
 	ziplat.tween_method(func(k: float): _ball.global_position = b0.lerp(b1, k) + Vector3(0, sin(k * PI) * 0.35, 0), 0.0, 1.0, 0.6)
 	await ziplat.finished
-	_takoz(false)
 	Audio.sfx_at("land_thud", _ball, 2.0, 0.7)
 	Vfx.dust(self, b1, 0.6)
 	if not _kacis_soz:      # her kaçan güllede aynı söz yineleniyordu

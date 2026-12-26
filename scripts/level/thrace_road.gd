@@ -28,6 +28,7 @@ const SLOPE_Z0 := 40.0
 const SLOPE_Z1 := 110.0
 const SLOPE_DROP := 15.0
 const POST1 := Vector3(3.9, 0.0, 44.0)
+const POST3 := Vector3(3.9, 0.0, 84.0)      # yokuşun en dik yerinde: top ikinci kazıktan 45 m uzaklaşıp gözden küçülüyordu
 const POST2 := Vector3(3.9, 0.0, 64.0)      # ilk kazıktan 20 m aşağıda (6 m arayla dikiliydi: ip niye taşınıyor belli değildi, top uzakta noktaydı)
 const CAMP := Vector3(0.0, 0.0, 138.0)
 const STAKES_Z := 150.0
@@ -849,7 +850,7 @@ func bundle_node(k: int) -> Node3D:
 
 func _slope() -> void:
 	# Fren kazıkları: kalın meşe direk, halat sarılı
-	for pp: Vector3 in [POST1, POST2]:
+	for pp: Vector3 in [POST1, POST2, POST3]:
 		var y := ground_y(pp.x, pp.z)
 		Props.cyl(self, 0.24, 1.6, Vector3(pp.x, y + 0.7, pp.z), Color("4a3424"), Vector3.ZERO, 10)
 		# Kazığa iki buçuk tur sarılı ip (volta): fren ipi buradan arabaya ve oyuncunun eline gider (eskiden üç düz halka)

@@ -22,7 +22,7 @@ const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const KurtSesi := preload("res://scripts/level/kurt_sesi.gd")
 const BRIDGE_TIME := 240.0
 const ROW_GOAL := 12.0
-const SLOPE_TIME := 75.0
+const SLOPE_TIME := 90.0
 const NIGHT_TIME := 120.0
 const S_MUD := ThraceRoad.MUD_Z + 1.6
 const CROSS_S0 := -34.0       # konvoy geçişe köprünün 16 m gerisinden başlar (öndeki çift s + 17,9'da)
@@ -2162,9 +2162,9 @@ func _brake_lay(held: bool, squeeze: bool) -> void:
 	var w_in := post + to_w * 0.27 + Vector3(0, 0.98, 0)
 	var w_out := post + to_p * 0.27 + Vector3(0, 1.22, 0)
 	var pts: Array = Stage.sag_points(axle, w_in, 0.05 if squeeze else 0.22, 10)
-	if _usta_hal == "arka":      # kazığın önünde, gergin ipin üstünde
-		var yn := (axle - w_in).normalized()
-		_usta_ipe(w_in + yn * 1.5 + Vector3(0, -0.02, 0), yn)
+	if _usta_hal in ["kos", "tek", "getir"]:      # takoz evresi: ip Urban'da, oyuncunun elleri boş
+		_ip_ustada(axle, post, w_in, pts)
+		return
 	if _tasiyor:
 		# İp ilk kazıkta sarılı: kuyruğunu Urban tutar, boş ucu oyuncunun elinde ardından sürünür
 		var up := urban.global_position
@@ -2205,6 +2205,12 @@ func _brake_lay(held: bool, squeeze: bool) -> void:
 			_brake_coil.global_position = cp
 		var below := r + (r - l).normalized() * 0.1 + Vector3(0, -0.3, 0)
 		var pts_near: Array = Stage.sag_points(w_out, l, 0.02 if squeeze else 0.1, 6)
+		if _usta_hal == "arka":      # Urban aynı ipte, kazıkla oyuncunun arasında: çekince elleri geri gelir
+			var yn := (w_out - l).normalized()
+			var uq := w_out.lerp(l, 0.4) - yn * (0.2 * _usta_cek) + Vector3(0, -0.04, 0)
+			_usta_ipe(uq, yn)
+			pts_near = [w_out, uq + yn * 0.2, uq - yn * 0.2]
+			pts_near.append_array(Stage.sag_points(uq - yn * 0.2, l, 0.02 if squeeze else 0.06, 5).slice(1))
 		pts_near.append_array([r])
 		pts_near.append_array(Stage.sag_points(r, cp + Vector3(0, 0.1, 0), 0.0, 1).slice(1))
 		pts_near.insert(pts_near.size() - 1, below)
@@ -2216,6 +2222,38 @@ func _brake_lay(held: bool, squeeze: bool) -> void:
 		var cp: Vector3 = _brake_coil.global_position if is_instance_valid(_brake_coil) else g0
 		_tube(_brake_near, [w_out, g0, cp + Vector3(0, 0.06, 0)])
 	Stage.rope_to(_brake_rope, pts)
+
+
+## Takoz evresinde ip Urban'da: ikinci kazıkta kuyruğu tek başına tutar ("kos": oraya varana dek yerde), takozdan sonra ucunu
+## üçüncü kazığa taşır ("getir")
+func _ip_ustada(axle: Vector3, post: Vector3, w_in: Vector3, pts: Array) -> void:
+	var up := urban.global_position
+	var yer := func(p: Vector3) -> Vector3: return _gy(p) + Vector3(0, 0.03, 0)
+	if _usta_hal == "getir":
+		var el := urban.to_global(Vector3(0, 1.0, 0.36))
+		var yon := Vector3(axle.x - el.x, 0, axle.z - el.z).normalized()
+		_usta_ipe(el, yon)
+		var bol: Array = [axle]
+		for j in range(1, 10):
+			var q := axle.lerp(el, j / 10.0)
+			q.x += 0.2 * sin(j * 1.7)
+			q.y = maxf((yer.call(q) as Vector3).y, q.y - 1.6 * sin(PI * j / 10.0))
+			bol.append(q)
+		bol.append(el)
+		Stage.rope_to(_brake_rope, bol)
+		var g := yer.call(up - yon * 0.5) as Vector3
+		_tube(_brake_near, [el + yon * 0.2, el - yon * 0.2, el - yon * 0.32 + Vector3(0, -0.35, 0), g, yer.call(up - yon * 1.4 + Vector3(0.12, 0, 0))])
+		return
+	Stage.rope_to(_brake_rope, pts)
+	var kangal: Vector3 = _brake_coil.global_position
+	if _usta_hal == "kos" or up.distance_to(post) > 3.0:
+		var w := post + (up - post).slide(Vector3.UP).normalized() * 0.27 + Vector3(0, 1.22, 0)
+		_tube(_brake_near, [w, yer.call(post + (kangal - post).slide(Vector3.UP).normalized() * 0.5), kangal + Vector3(0, 0.06, 0)])
+		return
+	var to_u := (up - post).slide(Vector3.UP).normalized()
+	var el2 := post + to_u * 0.86 + Vector3(0, 1.08, 0)
+	_usta_ipe(el2, -to_u)
+	_tube(_brake_near, [post + to_u * 0.27 + Vector3(0, 1.22, 0), el2, el2 + to_u * 0.25 + Vector3(0, -0.3, 0), yer.call(up + to_u * 0.5), kangal + Vector3(0, 0.06, 0)])
 
 
 ## Yakın plan ip (yayma P4, 2. tur): kameraya yarım metre yakında Stage.rope'un altı köşeli, dış çizgili, şeritli
@@ -2283,6 +2321,8 @@ func _slope() -> void:
 	_brake_coil = _tube_node(Color("c8b080"))
 	_brake_coil.mesh = ThraceRoad.tube_mesh(ThraceRoad.coil_points(0.28, 3.5, 0.018), 0.017, Color("c8b080"))
 	_brake_lay(true, false)
+	_tut_p = player.global_position
+	_takoz_kur()
 	await hud.fade_to(0.0, 0.6)
 	# İp eldeyken anlatılır: konvoy yürümeye başlamıştır, tümsekler sözden sonra gelir (12 sn donuk dinleniyordu)
 	phase = "slope"
@@ -2302,7 +2342,8 @@ func _slope() -> void:
 	var transfer_t := -1.0
 	var slips_before := slips
 	var smoke_t := 0.0
-	while t < SLOPE_TIME and s < S_SLOPE1:
+	var kazik_t := 0.0      # bu kazıkta geçen süre
+	while t < SLOPE_TIME and s < S_FREN:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -2314,6 +2355,7 @@ func _slope() -> void:
 			hud.set_objective(tr("UI_OBJ35O_BRAKE"), _post_pos() + Vector3(0, 1.4, 0))
 			continue
 		t += dt
+		kazik_t += dt
 		_yokus_t = t
 		# İbre: yerçekimi sağa iter; E basılıyken sola (sık)
 		var holding := Input.is_action_pressed("interact")
@@ -2335,9 +2377,11 @@ func _slope() -> void:
 					Vfx.dust(self, _post_pos() + Vector3(0, 0.9, 0), 0.25)
 					Audio.sfx("ship_haul", -12.0, 1.5)
 		else:
-			balance.value += (0.22 + randf_range(-0.1, 0.1)) * dt
+			# Üçüncü kazık en dik yerde: yük artar, ipte iki kişi vardır; Urban'ın asıldığı an basan onunla birlikte çeker
+			_usta_asil(kazik_t if _post == 3 else -1.0, dt)
+			balance.value += ((0.34 if _post == 3 else 0.22) + randf_range(-0.1, 0.1)) * dt
 			if holding:
-				balance.value -= 0.6 * dt
+				balance.value -= (0.6 if _post < 3 else 0.55 + 0.6 * _usta_cek) * dt
 				smoke_t -= dt
 				if smoke_t <= 0.0:
 					smoke_t = 0.35
@@ -2345,7 +2389,7 @@ func _slope() -> void:
 		bump_t -= dt
 		if bump_t <= 0.0:
 			# Dibe yaklaşınca yol bozulur: tümsekler sıklaşır, Urban gelip ipin ucuna girer
-			bump_t = randf_range(3.0, 5.0) if s < S_SLOPE1 - 18.0 else randf_range(2.2, 3.2)
+			bump_t = randf_range(3.0, 5.0) if _post < 3 else randf_range(2.6, 3.6)
 			balance.value += 0.28
 			# Tümsek görünür: arabalar ve top sarsılır, tekerlerden toz kalkar (yalnız kısık bir ses vardı)
 			level.sarsinti = 1.0
@@ -2354,21 +2398,36 @@ func _slope() -> void:
 			for k in 3:
 				Vfx.dust(self, level.wagons[k * 2].global_position + Vector3(randf_range(-1.0, 1.0), 0.15, 0.4), 0.8)
 		balance.value = clampf(balance.value, -1.2, 1.2)
-		s += (0.85 + 0.55 * balance.value) * dt
+		var hiz := (0.85 if _post < 3 else 1.05) + 0.55 * balance.value
+		s += hiz * dt
 		level.update_convoy(s)
-		if s > S_SLOPE1 - 18.0 and _post == 2 and not _urban_ipte:
-			_urban_ipte = true
-			_urban_ipe()
-		level.spin_wheels((0.85 + 0.55 * balance.value) * dt)
-		_brake_lay(transfer_t < 0.0, holding)
-		# Karaca Bey gelir: at 8,5. sn'de yola çıkar, sözleri 11,5'te başlar (üç söz 16-19 sn sürer: 30. sn'deki kazık
-		# aktarmasından önce biter); atın ürkmesi 21. sn'de ibreyi bir kez sert iter
-		if not _karaca_gecti and t > 8.5:
+		level.spin_wheels(hiz * dt)
+		if transfer_t < 0.0:
+			_dayan_tick(dt)
+		_brake_lay(transfer_t < 0.0, holding or _day_k > 0.5)
+		# İkinci kazıkta arka teker çukura düşer: araba birden yüklenir, ip elden kayar
+		if _post == 2 and transfer_t < 0.0 and not _cukur and kazik_t > 1.5 and s > S_TAKOZ - 6.0:
+			_cukur = true
+			level.sarsinti = 1.0
+			Audio.sfx("land_thud", -2.0, 0.6)
+			Vfx.dust(self, _son_teker(), 1.0)
+			_ip_kayar()
+		# İpin boyu bitti: takoz, sonra üçüncü kazık
+		if _post == 2 and transfer_t < 0.0 and kazik_t > 4.0 and s > S_TAKOZ and _day_t < 0.0:
+			s = await _takoz_evresi(s)
+			kazik_t = 0.0
+			bump_t = 3.0
+			_red_r = 0.0
+			_red_l = 0.0
+			continue
+		# Karaca Bey gelir: at 3. sn'de yola çıkar, sözleri 6'da başlar (üç söz 16-19 sn sürer: 25. sn'deki kazık
+		# aktarmasından önce biter); atın ürkmesi 15. sn'de ibreyi bir kez sert iter
+		if not _karaca_gecti and t > 3.0:
 			_karaca_gecti = true
 			_karaca()
 		# Aktarma
 		# (son araba ikinci kazığı geçince: ip aşağıdaki kazığa ancak o zaman sarılır)
-		if _post == 1 and t > 30.0 and s > ThraceRoad.POST2.z + 20.0 and transfer_t < 0.0:
+		if _post == 1 and t > 25.0 and _day_t < 0.0 and s > ThraceRoad.POST2.z + 20.0 and transfer_t < 0.0:
 			transfer_t = 0.0
 			hud.bark("SPK_URBAN", "D35O_U_POST", 3.0)
 			player.frozen = false
@@ -2385,20 +2444,21 @@ func _slope() -> void:
 				near = true
 			if (near and Input.is_action_just_pressed("interact")) or bot_go or transfer_t > AKTAR_T + 7.0:
 				_post = 2
+				_tut_p = _gy(ThraceRoad.POST2 + Vector3(0.8, 0, -1.0)) + Vector3(0, 0.05, 0)
+				kazik_t = 0.0
 				_tasiyor = false
 				_usta_birak()
 				# Zamanında saran ibreyi ortaya yakın bulur; geç kalan kaçmaya başlamış arabayı tutar
 				balance.value = minf(balance.value, 0.3) if transfer_t < AKTAR_T else clampf(balance.value, 0.6, 0.72)
 				transfer_t = -1.0
 				player.frozen = true
-				if not near:      # süre doldu: ip onu kazığa çeker (nerede duruyorsa orada donup kalıyordu)
-					var yer := _gy(ThraceRoad.POST2 + Vector3(0.8, 0, -1.0)) + Vector3(0, 0.05, 0)
-					create_tween().tween_property(player, "global_position", yer, clampf(player.global_position.distance_to(yer) / 8.0, 0.3, 1.2))
+				# Kazığın başındaki yerine geçer (süre dolduysa ip onu çeker; nerede duruyorsa orada donup kalıyordu)
+				_yere_gec(_tut_p)
 				_bak(_gy(Vector3(0, 0, 76.0)) + Vector3(0, 1.0, 0), 0.7, true)      # bundan sonra yine kilitli: konvoya dönük olsun
 				hud.set_prompt("")
 				Audio.sfx("ship_haul", -6.0, 1.1)
 		else:
-			hud.set_objective(tr("UI_OBJ35O_BRAKE"), _post_pos() + Vector3(0, 1.4, 0))
+			hud.set_objective(tr("UI_OBJ35O_BRAKE" if _post < 3 else "UI_OBJ35O_BRAKE3"), _post_pos() + Vector3(0, 1.4, 0))
 		# Kırmızı bölgeler
 		if balance.value > 0.8:
 			_red_r += dt
@@ -2429,12 +2489,19 @@ func _slope() -> void:
 	# Sona
 	var tw := create_tween()
 	# W20 (#64): süre yola göre (ibre hep geride kalınca konvoy kalan 20–30 m'yi 2 sn'de "uçuyordu")
-	tw.tween_method(func(v: float): level.update_convoy(v), s, S_SLOPE1, maxf(2.0, (S_SLOPE1 - s) / 3.0))
+	var son_v := {"v": s}
+	tw.tween_method(func(v: float):
+		level.update_convoy(v)
+		level.spin_wheels(v - float(son_v["v"]))
+		son_v["v"] = v
+		_brake_lay(true, false), s, S_SLOPE1, maxf(2.0, (S_SLOPE1 - s) / 3.0))
 	await tw.finished
 	balance.visible = false
 	player.free_look = false
 	hud.set_objective("")
 	hud.set_prompt("")
+	_day_t = -1.0
+	_bacak_koy(0.0)
 	_usta_birak()
 	_brake_rope.queue_free()
 	if is_instance_valid(_brake_near):
@@ -2455,24 +2522,353 @@ func _slope() -> void:
 var _urban_ipte := false
 
 
-## Son on sekiz metre: Urban kazığın başına koşar, oyuncunun yanında ipe asılır (birlikte tutulur)
-func _urban_ipe() -> void:
-	if not is_instance_valid(_brake_rope):
+# ---- ip elden kayar: ayağını kazığa daya
+
+const S_FREN := 119.0           # son araba yokuşun dibinde: fren biter, konvoy düze kendi iner
+const S_TAKOZ := 101.5          # ikinci kazıkta ipin boyu biter; arka teker üçüncü kazığa yaklaşmıştır
+const DAY_T := 1.6
+var _day_t := -1.0              # ipin kaymaya başlamasından beri geçen süre
+var _day_basti := false
+var _day_k := 0.0               # bacağın kazığa uzanması 0..1
+var _day_cek := 0.0             # ipin oyuncuyu kazığa doğru çektiği yol (m)
+var _tut_p := Vector3.ZERO      # oyuncunun kazık başındaki yeri
+var _cukur := false
+
+
+## Yük birden biner (at ürkünce, teker çukura düşünce): ip avuçtan kayar, oyuncuyu kazığa çeker
+func _ip_kayar() -> void:
+	if _day_t >= 0.0 or phase != "slope" or _tasiyor or _post == 3 or player.frozen == false:
 		return
+	_day_t = 0.0
+	_day_basti = false
+	Audio.sfx("ship_haul", -3.0, 1.5)
+	Audio.sfx("wood_creak", -4.0, 0.7)
+	player.shake(0.3)
+
+
+func _dayan_tick(dt: float) -> void:
+	if _day_t >= 0.0:
+		_day_t += dt
+		if fmod(_day_t, 0.3) < dt:
+			Vfx.dust(self, _post_pos() + Vector3(0, 1.0, 0), 0.2)      # kazıkta sürtünen ip tüter
+		if _day_basti:
+			balance.value = move_toward(balance.value, 0.1, 0.9 * dt)
+			if _day_t > 1.2:
+				_day_t = -1.0
+		else:
+			hud.set_prompt(tr("UI_PROMPT35O_DAYA"))
+			balance.value += 0.5 * dt
+			if Input.is_action_just_pressed("jump") or (GameState.autotest and _day_t > 0.3):
+				_day_basti = true
+				_day_t = 0.0
+				hud.set_prompt("")
+				Audio.sfx("land_thud", -6.0, 1.2)
+			elif _day_t > DAY_T:      # dayanamadı: kazığa çarpar, araba hızlanmış olur
+				_day_t = -1.0
+				hud.set_prompt("")
+				balance.value = maxf(balance.value, 0.7)
+				player.shake(0.7)
+				Fx.trauma(0.35)
+				Audio.sfx("land_thud", -1.0, 0.9)
+	var acik := _day_t >= 0.0
+	_day_k = move_toward(_day_k, 1.0 if acik and _day_basti else 0.0, dt * (6.0 if acik else 3.0))
+	_day_cek = move_toward(_day_cek, (0.12 if _day_basti else 0.3) if acik else 0.0, dt * (0.9 if acik else 0.5))
+	if _day_cek > 0.0:
+		var to := (_post_pos() - _tut_p).slide(Vector3.UP).normalized()
+		player.global_position.x = _tut_p.x + to.x * _day_cek
+		player.global_position.z = _tut_p.z + to.z * _day_cek
+	_bacak_koy(_day_k)
+
+
+## Tolga'nın bacağı (tekmedeki) aşağıdan uzanır, tabanı sarılı ipin hemen altında kazığa basar
+func _bacak_koy(k: float) -> void:
+	var leg: Node3D = player.leg
+	if leg == null:
+		return
+	if k <= 0.02:
+		if leg.has_meta("dayali"):
+			leg.remove_meta("dayali")
+			leg.visible = false
+		return
+	leg.set_meta("dayali", true)
+	leg.visible = true
+	var cam := player.camera.global_position
+	var post := _post_pos()
+	var to := (post - cam).slide(Vector3.UP).normalized()
+	var ayak := post - to * 0.25 + Vector3(0, 0.84, 0)
+	var kalca := cam + Vector3(0, -0.78, 0) - to * 0.05
+	var y := Vector3.UP.slerp((kalca - ayak).normalized(), k).normalized()
+	var burun := to.lerp(Vector3.UP, k)
+	var z := -(burun - y * burun.dot(y)).normalized()
+	var kok := kalca.lerp(ayak + y * 1.14, k)
+	leg.global_transform = Transform3D(Basis(y.cross(z), y, z), kok)
+
+
+# ---- takoz: ikinci kazıktan üçüncüye
+
+const TAKOZ_T := 14.0
+const TAKOZ_YER := Vector3(2.95, 0.0, 84.9)      # üçüncü kazığın yol yanı
+var _takoz: Node3D
+var _yedek: Node3D                               # yetişemeyen oyuncunun yerine ip adamının getirdiği takoz
+var _takoz_elde := false
+var _usta_geldi := false
+var _usta_cek := 0.0                             # Urban'ın asılışı 0..1
+
+
+func _takoz_kur() -> void:
+	_takoz = _takoz_dugum(self)
+	_takoz.position = _gy(TAKOZ_YER)
+	_takoz.rotation_degrees = Vector3(8, 35, 0)
+
+
+func _takoz_dugum(kime: Node3D) -> Node3D:
+	var n := Node3D.new()
+	kime.add_child(n)
+	EsyaModel.k38_el(n, "takoz", Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3.ONE * 1.1), Vector3(0, 0.125, 0)))
+	return n
+
+
+## İp adamı arabadaki yedek takozu tekerin önüne götürür
+func _adam_takoz(m: Person) -> void:
+	m.set_meta("serbest", true)
+	m.set_activity("")
+	Stage.grip_release(m)
+	var n := _takoz_dugum(m)
+	n.position = Vector3(0, 0.86, 0.36)
+	n.rotation.y = PI * 0.5
+	Stage.grip_hold(m, n, [Vector3(0, 0.08, 0.2), Vector3(0, 0.08, -0.2)])
 	var gz := func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y
-	var rear := level.wagons[5].global_position
-	var post := _gy(ThraceRoad.POST2)
-	var yn := Vector3(rear.x - post.x, 0, rear.z - post.z).normalized()
-	var yan := Vector3(yn.z, 0, -yn.x)
-	yan *= signf(yan.x)      # ipin yoldan uzak yanında
-	await Stage.approach(urban, _gy(post + yn * 1.85 + yan * 0.42), 0.0, 2.8, Vector3.ZERO, gz)
-	if phase == "slope" and is_instance_valid(urban) and is_instance_valid(_brake_rope):
-		urban.look_target = null
-		urban.face_toward(level.wagons[5].global_position)
-		_usta_hal = "arka"
-		_brake_lay(true, false)
-		urban.set_activity("lean")
-		Stage.grip_hold(urban, _usta_tut, [Vector3(0.14, 0, 0), Vector3(-0.14, 0, 0)])
+	for k in 3:
+		var y := _son_teker() + Vector3(0.75, 0, 1.0)
+		if (m.global_position - y).slide(Vector3.UP).length() > 0.5:
+			await Stage.approach(m, y, 0.0, 3.0, Vector3.ZERO, gz)
+	Stage.grip_release(m)
+	_yedek = n
+
+
+## Son arabanın oyuncuya yakın tekerinin yere bastığı yer
+func _son_teker() -> Vector3:
+	var w: Node3D = level.wagons[5]
+	var o: Vector3 = w.get_meta("on_teker", Vector3(-1.2, 0.0, 1.6))
+	var p := w.to_global(Vector3(absf(o.x), 0.0, o.z))
+	return Vector3(p.x, ThraceRoad.road_y(p.x, p.z), p.z)
+
+
+## Oyuncu kazık başındaki yerine kayar değil adımlar: kısa yol, bakışı bozulmaz
+func _yere_gec(yer: Vector3) -> void:
+	var u := player.global_position.distance_to(yer)
+	if u > 0.05:
+		create_tween().tween_property(player, "global_position", yer, clampf(u / (8.0 if u > 2.5 else 2.2), 0.2, 1.2))
+
+
+## İp ikinci kazıkta biter. Urban kuyruğu tek başına tutar, araba ağır ağır iner; oyuncu takozu arka tekerin önüne koyar.
+## Teker takoza dayanınca konvoy durur, Urban ipi üçüncü kazığa getirip sarar, oyuncu ucunu tutunca ip adamı takozu çeker.
+## Yetişemezse takozu ip adamı koyar, araba hızlanmış olur. Döner: konvoyun yeni yeri
+func _takoz_evresi(s: float) -> float:
+	hud.set_prompt("")
+	player.release_both()
+	player.frozen = false
+	_usta_tek()
+	var adam: Person = level.men[11]      # son arabanın oyuncu yanındaki ip adamı
+	var t := 0.0
+	var cagri := false
+	var gec := false
+	var kondu := false
+	while not kondu:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		_yokus_t += dt
+		if t > TAKOZ_T and t - dt <= TAKOZ_T:
+			hud.bark("SPK_URBAN", "D35O_U_RUN", 2.0, true)
+			urban.emote("surprise")
+		balance.value = minf(balance.value + (0.1 if t < TAKOZ_T else 0.5) * dt, 0.6 if t < TAKOZ_T else 0.78)
+		var hiz := 0.4 if t < TAKOZ_T else 1.0
+		if fmod(t, 0.7) < dt:
+			Vfx.dust(self, _post_pos() + Vector3(0, 0.95, 0), 0.2)
+		s += hiz * dt
+		level.update_convoy(s)
+		level.spin_wheels(hiz * dt)
+		_brake_lay(false, false)
+		var teker := _son_teker()
+		var hedef := teker + Vector3(0.0, 0.3, 0.6) if _takoz_elde else _takoz.global_position + Vector3(0, 0.3, 0)
+		var yakin := (player.global_position - hedef).slide(Vector3.UP).length() < 1.9
+		hud.set_objective(tr("UI_OBJ35O_TAKOZ") % maxi(0, ceili(TAKOZ_T - t)), hedef)
+		hud.set_prompt(tr("UI_PROMPT35O_TAKOZ_KOY" if _takoz_elde else "UI_PROMPT35O_TAKOZ_AL") if yakin else "")
+		if yakin and Input.is_action_just_pressed("interact"):
+			if _takoz_elde:
+				kondu = true
+			else:
+				_takoz_al()
+		if GameState.autotest and t > 2.5:
+			player.global_position = _gy(teker + Vector3(1.2, 0, 1.0)) + Vector3(0, 0.05, 0)
+			kondu = true
+		if t > TAKOZ_T + 2.0 and not cagri:
+			cagri = true
+			_adam_takoz(adam)
+		if is_instance_valid(_yedek) and not kondu:
+			gec = true
+			kondu = true
+			if _takoz_elde:      # elindekini bırakır
+				_takoz_elde = false
+				_takoz.reparent(self)
+				_takoz.global_position = _gy(player.global_position - player.global_basis.z * 0.7)
+				_takoz.rotation = Vector3(0, 0.5, 0)
+				player.release_both()
+				player.speed_mult = 1.0
+			_takoz = _yedek
+	hud.set_prompt("")
+	hud.set_objective("")
+	# Takoz tekerin önünde: ince ucu tekere bakar
+	var tk := _son_teker()
+	var kz := tk.z + 0.62
+	var yon := atan2(ThraceRoad.road_y(tk.x, kz - 0.3) - ThraceRoad.road_y(tk.x, kz + 0.3), 0.6)
+	var nereden := _takoz.global_position
+	if _takoz_elde:
+		_takoz_elde = false
+		player.release_both()
+		player.speed_mult = 1.0
+	if _takoz.get_parent() != self:
+		_takoz.reparent(self)
+	var yere := Vector3(tk.x, ThraceRoad.road_y(tk.x, kz), kz)
+	adam.set_meta("serbest", true)
+	adam.set_activity("")
+	Stage.grip_release(adam)
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		_takoz.global_position = nereden.lerp(yere, k) + Vector3(0, 0.15 * sin(PI * k), 0)
+		_takoz.rotation = Vector3(yon * k, lerp_angle(_takoz.rotation.y, 0.0, k), 0), 0.0, 1.0, 0.3)
+	Audio.sfx("land_pot", -6.0, 0.7)
+	while _son_teker().z < kz - 0.4:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		s += 0.55 * get_process_delta_time()
+		level.update_convoy(s)
+		level.spin_wheels(0.55 * get_process_delta_time())
+		_brake_lay(false, false)
+	level.sarsinti = 1.0
+	Fx.trauma(0.25)
+	Audio.sfx("land_thud", 0.0, 0.6)
+	Audio.sfx("wood_creak", -2.0, 0.7)
+	Vfx.dust(self, yere, 1.0)
+	for k in level.oxen.size():
+		if k % 5 == 0:
+			level.oxen[k].bellow()
+	balance.visible = false
+	var gz := func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y
+	Stage.approach(adam, yere + Vector3(0.95, 0, 0.25), 0.0, 2.2, Vector3.ZERO, gz)
+	# Urban ipi üçüncü kazığa getirir
+	_usta_geldi = false
+	_usta_getir()
+	var tut := _gy(ThraceRoad.POST3 + Vector3(1.6, 0, -2.4)) + Vector3(0, 0.05, 0)
+	t = 0.0
+	while true:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		_brake_lay(false, false)
+		if fmod(t, 2.2) < get_process_delta_time():      # takoz yükün altında gıcırdar
+			Audio.sfx("wood_creak", -10.0, 0.8)
+		hud.set_objective(tr("UI_OBJ35O_IP3"), tut + Vector3(0, 0.9, 0))
+		var yakin := (player.global_position - tut).slide(Vector3.UP).length() < 2.4
+		hud.set_prompt(tr("UI_PROMPT35O_IP") if yakin and _usta_geldi else "")
+		if _usta_geldi and ((yakin and Input.is_action_just_pressed("interact")) or GameState.autotest or t > 18.0):
+			break
+	hud.set_prompt("")
+	hud.set_objective("")
+	_tut_p = tut
+	player.frozen = true
+	_yere_gec(tut)
+	_usta_hal = "arka"
+	_brake_lay(true, false)
+	Stage.grip_hold(urban, _usta_tut, [Vector3(0.14, 0, 0), Vector3(-0.14, 0, 0)], -1.0, 0.1)
+	_bak(_gy(Vector3(0, 0, 97.0)) + Vector3(0, 1.0, 0), 0.7, true)
+	Audio.sfx("ship_haul", -6.0, 1.1)
+	# İki kişi yükü alır, ip adamı takozu çekip yerine döner
+	await _tutarken(0.9)
+	adam.reach_to(_takoz.global_position + Vector3(0, 0.2, 0), 0.7)
+	var kenar := _gy(Vector3(3.3, 0, _takoz.global_position.z + 0.3))
+	var tw2 := create_tween()
+	tw2.tween_property(_takoz, "global_position", kenar, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw2.parallel().tween_property(_takoz, "rotation", Vector3(0.1, 0.7, 0), 0.55)
+	Audio.sfx("wood_creak", -4.0, 1.2)
+	await _tutarken(0.6)
+	_adam_donsun(11)
+	await _tutarken(0.9)
+	balance.visible = true
+	balance.value = 0.65 if gec else 0.1
+	return s
+
+
+## Beklerken ip iki kişinin elinde çizilir
+func _tutarken(sn: float) -> void:
+	var t := 0.0
+	while t < sn:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+			_brake_lay(true, true)
+
+
+func _takoz_al() -> void:
+	_takoz_elde = true
+	_takoz.reparent(player.camera)
+	var tw := create_tween()
+	tw.tween_property(_takoz, "transform", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.0, -0.5, -0.62)), 0.25)
+	player.avuclarla(Vector3(-0.24, -0.5, -0.6), Vector3(0.24, -0.5, -0.6))
+	player.speed_mult = 0.85
+	Audio.sfx("land_pot", -10.0, 0.7)
+
+
+## Urban ikinci kazığa sıçrar, ipin kuyruğunu tek başına tutar
+func _usta_tek() -> void:
+	_urban_ipte = true
+	urban.look_target = null
+	_usta_hal = "kos"
+	var gz := func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y
+	await Stage.approach(urban, _gy(ThraceRoad.POST2 + Vector3(1.25, 0, 0.35)), 0.0, 3.4, Vector3.ZERO, gz)
+	if _usta_hal == "kos":
+		_usta_kavra("tek")
+
+
+func _usta_kavra(hal: String) -> void:
+	urban.face_toward(_post_pos())
+	_usta_hal = hal
+	_brake_lay(false, false)
+	urban.set_activity("lean")
+	Stage.grip_hold(urban, _usta_tut, [Vector3(0.14, 0, 0), Vector3(-0.14, 0, 0)])
+
+
+func _usta_getir() -> void:
+	urban.set_activity("")
+	Stage.grip_release(urban)
+	_usta_hal = "getir"
+	_brake_lay(false, false)
+	Stage.grip_hold(urban, _usta_tut, [Vector3(0.14, 0, 0), Vector3(-0.14, 0, 0)])
+	var gz := func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y
+	await Stage.approach(urban, _gy(ThraceRoad.POST3 + Vector3(0.29, 0, -1.19)), 0.0, 4.2, Vector3.ZERO, gz)
+	Stage.grip_release(urban)
+	_post = 3
+	_brake_coil.global_position = _gy(ThraceRoad.POST3 + Vector3(1.0, 0, -1.7))
+	_usta_kavra("tek")
+	Audio.sfx("ship_haul", -6.0, 1.1)
+	_usta_geldi = true
+
+
+## Üçüncü kazıkta Urban 2,6 sn'de bir asılır: elleri geri gelir, sesi duyulur; oyuncu o an basarsa ikisi birden çeker
+func _usta_asil(t: float, dt: float) -> void:
+	if t < 0.0:
+		_usta_cek = 0.0
+		return
+	var f := fmod(t + 1.4, 2.6)
+	if f < dt:
+		Audio.sfx("heave_shout", -8.0)
+		Vfx.dust(self, _post_pos() + Vector3(0, 1.0, 0), 0.25)
+	_usta_cek = smoothstep(0.0, 0.2, f) * (1.0 - smoothstep(0.75, 1.1, f))
 
 
 const AKTAR_T := 12.0
@@ -2498,7 +2894,7 @@ func _usta_kaziga() -> void:
 
 
 func _post_pos() -> Vector3:
-	return _gy(ThraceRoad.POST1 if _post == 1 else ThraceRoad.POST2)
+	return _gy([ThraceRoad.POST1, ThraceRoad.POST2, ThraceRoad.POST3][_post - 1])
 
 
 
@@ -2529,11 +2925,11 @@ func _karaca() -> void:
 	_at_z = 95.0
 	_at_v = 4.0
 	_karaca_durur = true
-	# Sohbet kazık aktarmasından önce bitmeyecekse (ertesi gün yeniden geldi, ağır konuşma hızı) ikinci kazıktan görünen yerde
+	# Sohbet kazık aktarmasından önce bitmeyecekse (ertesi gün yeniden geldi, ağır konuşma hızı) sonraki kazıktan görünen yerde
 	var son := _yokus_t + 3.0
 	for soz: Array in KARACA_SOZ:
 		son += GameState.voice_len(hud.voice_stream(soz[1]))
-	_at_dur = 51.5 if son < 31.5 else ThraceRoad.POST2.z + 7.0
+	_at_dur = 51.5 if son < 26.5 and _post == 1 else _gy([ThraceRoad.POST2, ThraceRoad.POST2, ThraceRoad.POST3][_post - 1]).z + 7.0
 	_karaca_soz = false
 	_karaca_no += 1
 	_at_adim(0.0)
@@ -2547,7 +2943,7 @@ func _karaca_konus() -> void:
 	urban.look_target = _at
 	for soz: Array in KARACA_SOZ:
 		var sn := GameState.voice_len(hud.voice_stream(soz[1]))
-		while no == _karaca_no and _post == 1 and _yokus_t + sn > 31.5:
+		while no == _karaca_no and _post == 1 and _yokus_t + sn > 26.5:
 			await get_tree().process_frame
 		await _ses_bitsin()
 		if no != _karaca_no:
@@ -2629,7 +3025,8 @@ func _spook() -> void:
 	level.sarsinti = 1.0
 	await get_tree().create_timer(0.35, false).timeout
 	if phase == "slope":
-		balance.value += 0.45
+		balance.value += 0.2
+		_ip_kayar()
 
 
 ## Kayma: araba yan hendeğe kayar, 10° yatar; adamlar halata asılır, çıkarılır. İlkinde "sabaha kadar çıkarırız" denir ve
@@ -2639,6 +3036,11 @@ func _slide(s: float) -> void:
 	slides += 1
 	print("SLIP %d" % slips) if GameState.autotest else null
 	_red_r = 0.0
+	if _day_t >= 0.0:
+		_day_t = -1.0
+		hud.set_prompt("")
+	_day_k = 0.0
+	_bacak_koy(0.0)
 	Fx.trauma(0.6)
 	Audio.sfx("rumble", -2.0, 0.8)
 	var ilk := slides == 1
@@ -3254,6 +3656,50 @@ func _hold_tick(dt: float) -> void:
 			hud.bark("SPK_TOLGA", "D35O_T_MUDFALL", 4.0)
 
 
+## Fotoğraf çekilirken oyuncuyla top arasına giren kenara çekilir (arabacı topun ağzını kapatıyordu)
+func _onu_ac(hedef: Node3D) -> void:
+	var gz := func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y
+	var kisiler: Array = [urban, level.drover]
+	kisiler.append_array(level.men)
+	kisiler.append_array(_nobet)
+	while is_instance_valid(hedef) and is_instance_valid(cam) and not cam.done and not player.frozen:
+		var p := player.global_position
+		var d := (hedef.global_position - p).slide(Vector3.UP)
+		var boy := d.length()
+		d = d.normalized()
+		var yan := Vector3(d.z, 0, -d.x)
+		for m: Node3D in kisiler:
+			if not is_instance_valid(m) or m.has_meta("cekiliyor"):
+				continue
+			var v := (m.global_position - p).slide(Vector3.UP)
+			var u := v.dot(d)
+			var genis := 0.55 + 0.3 * clampf(u, 0.0, boy)      # topun boyu da kadrajda: bakış uzaklaştıkça genişler
+			if u < 0.2 or u > boy + 0.5 or absf(v.dot(yan)) > minf(genis, 2.4):
+				continue
+			var en := Vector3.INF
+			for k: float in [1.0, -1.0, 1.35, -1.35, 1.8, -1.8]:
+				var q := p + d * u + yan * k * (minf(genis, 2.4) + 0.35)
+				if absf(q.x) > 2.1 and (en == Vector3.INF or q.distance_to(m.global_position) < en.distance_to(m.global_position)):      # arabaların üstüne çıkmaz
+					en = q
+			if en != Vector3.INF:
+				_kenara(m, _gy(en), hedef, gz)
+		await get_tree().create_timer(0.3, false).timeout
+
+
+func _kenara(m: Node3D, yer: Vector3, bak: Node3D, gz: Callable) -> void:
+	m.set_meta("cekiliyor", true)
+	m.set_meta("serbest", true)
+	if "look_target" in m:
+		m.set("look_target", null)
+	if m.has_method("set_activity"):
+		m.call("set_activity", "")
+	await Stage.approach(m, yer, 0.0, 1.9, Vector3.ZERO, gz)
+	if is_instance_valid(m):
+		m.remove_meta("cekiliyor")
+		if is_instance_valid(bak):
+			Stage.face(m, bak.global_position)
+
+
 func _photo_gun() -> void:
 	player.frozen = false
 	var target := Node3D.new()
@@ -3266,6 +3712,8 @@ func _photo_gun() -> void:
 	cam.cone_deg = 12.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
+	if not GameState.autotest:
+		_onu_ac(target)
 	var t := 0.0
 	while not cam.done and (t < 3.0 or not GameState.autotest):
 		await get_tree().process_frame

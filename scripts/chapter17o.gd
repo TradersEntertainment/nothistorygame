@@ -116,7 +116,10 @@ func _build() -> void:
 	Night.environment(self, 0.008)
 	if in_world:
 		var tw: Vector3 = World1453.LANDMARKS["galata_tower"]
-		galata_light = World1453.region("springs").affine_inverse() * Vector3(tw.x, HornWorld.north_h(tw.x, tw.z, true) + 33.0, tw.z)
+		# Işık şerefede, taş gövdenin dışında ve bataryaya bakan yanda yanar (17'deki gibi; gövdenin içinde kalıyor, kule
+		# kapkaranlık görünüyordu)
+		galata_light = World1453.region("springs").affine_inverse() * Vector3(tw.x, World1453.galata_top(tw) - 1.2, tw.z)
+	galata_light += (GUN - galata_light).slide(Vector3.UP).normalized() * 7.2 + Vector3(0, 1.6, 0)
 	var w := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(500, 400)
@@ -307,6 +310,7 @@ func _build() -> void:
 	# Kara tarafı açık: vadi ve ötesi (Pınarlar, Galata sırtları) yürünür
 	lantern = Node3D.new()
 	lantern.position = galata_light
+	lantern.scale = Vector3.ONE * 1.5
 	lantern.visible = false
 	add_child(lantern)
 	DON.isaret_feneri(lantern)      # parlayan küreydi
@@ -319,6 +323,9 @@ func _build() -> void:
 	coco_boat = _enemy(Vector3(30.0, 0, 120.0), 9.0)
 	for i in 2:
 		ships.append(_enemy(Vector3(24.0 + i * 16.0, 0, 140.0), 16.0))
+	for g: Node3D in [coco_boat, ships[0], ships[1]]:      # karanlıkta gemiyi pruvasının ve küreklerinin köpüğü ele verir
+		var hb: float = g.get_meta("h")
+		Vfx.wake(g, WATER_Y, {"stern": Vector3(0, 0, hb + 0.8), "bow": Vector3(0, 0, -hb - 1.0), "width": hb * 0.5, "far": 160.0})
 	if in_world:      # 17o→18 kıyı yolu; yol tablosunda satırı yoksa kurulmaz
 		load("res://scripts/acikdunya/halic_yolu.gd").gerekirse(self, player, "springs")
 
@@ -547,6 +554,7 @@ func _run() -> void:
 	_ogren_bitir()
 	# Galata'da ışık: tespit
 	lantern.visible = true
+	_isaret_ver()
 	Audio.sfx("radio_beep", -10.0)
 	# Topçubaşı ışığa dönüp gösterir; tespit sözle aynı anda açılır (ışık oyuncunun arkasında kalıyor, hedef söz bitince çıkıyordu)
 	topcu.look_target = null
@@ -583,6 +591,7 @@ func _run() -> void:
 	_coco_yol(80.0, 15.0)
 	hud.set_objective(GameState.tr_pad("UI_OBJ17O_WATCH"))
 	Stage.face(topcu, coco_boat.global_position)
+	_onu_ac()
 	if GameState.autotest:
 		await hud.say("SPK_TOPCU", "D17O_A_WATCH")
 		_spot()
@@ -707,6 +716,52 @@ func _yamaklar_doldurur() -> void:
 	gun_crew.helped = true
 
 
+## Galata'nın işareti: ışık iki kez kısılıp açılır, birkaç saniye yanar, yineler (geç dönen oyuncu da görür)
+func _isaret_ver() -> void:
+	while is_inside_tree() and lantern.visible:
+		var tw := lantern.create_tween()
+		for k in 2:
+			tw.tween_property(lantern, "scale", Vector3.ONE * 0.12, 0.35)
+			tw.tween_interval(0.25)
+			tw.tween_property(lantern, "scale", Vector3.ONE * 1.5, 0.3)
+			tw.tween_interval(0.35)
+		await tw.finished
+		await get_tree().create_timer(3.5, false).timeout
+
+
+## Gözcülükte topçular da denize bakar; oyuncuyla gemi arasına giren kenara çekilir (yeniçeri nişan noktasını kapatıyordu)
+func _onu_ac() -> void:
+	for s in crew + [topcu]:
+		if is_instance_valid(s) and s != topcu:
+			Stage.face(s, coco_boat.global_position)
+	var g := func(_x: float, _z: float) -> float: return 0.0
+	while is_inside_tree() and phase == "watch" and not _spotted:
+		var p := player.global_position
+		var d := (coco_boat.global_position - p).slide(Vector3.UP).normalized()
+		var yan := Vector3(d.z, 0, -d.x)
+		for s: Node3D in crew + [topcu]:
+			var v := (s.global_position - p).slide(Vector3.UP)
+			if v.dot(d) < 0.2 or v.dot(d) > 7.0 or absf(v.dot(yan)) > 0.75 or s.has_meta("cekiliyor"):
+				continue
+			var en := Vector3.INF
+			for k: float in [1.1, -1.1, 1.5, -1.5, 2.2, -2.2]:
+				var q := p + d * v.dot(d) + yan * k
+				var bos := true
+				for t: Array in _toplar:      # topun üstüne çıkmaz
+					bos = bos and absf(q.x - (t[0] as Node3D).global_position.x) > 1.05
+				if bos and (en == Vector3.INF or q.distance_to(s.global_position) < en.distance_to(s.global_position)):
+					en = q
+			if en == Vector3.INF:
+				continue
+			s.set_meta("cekiliyor", true)
+			s.set("look_target", null)
+			await Stage.approach(s, en, 0.0, 1.8, Vector3.ZERO, g)
+			Stage.face(s, coco_boat.global_position)
+			s.remove_meta("cekiliyor")
+			break
+		await get_tree().create_timer(0.25, false).timeout
+
+
 ## Coco'nun fustası `z`ye `sn` saniyede sokulur
 func _coco_yol(z: float, sn: float) -> void:
 	_coco_git = minf(z, _coco_z)
@@ -737,7 +792,7 @@ func _ogren_al(k: String) -> void:
 	hud.set_prompt("")
 	if _ogren.is_empty():
 		topcu.emote("cheer")
-		hud.set_objective(tr("UI_OBJ17O_SIPER"), GUN + Vector3(2.6, 0.6, -0.9), 0.4)      # iş bitti, söz sürüyor: "dinle" değil, sıradaki iş
+		hud.set_objective(tr("UI_OBJ17O_SIPER"), GUN + Vector3(2.0, 0.6, -0.9), 0.4)      # iş bitti, söz sürüyor: "dinle" değil, sıradaki iş
 		_siperde()
 	else:
 		hud.set_objective(tr("UI_OBJ17O_OGREN") % _ogrendi, hud.spot(["ogren_powder", "ogren_ball", "ogren_rammer"]))
@@ -746,7 +801,7 @@ func _ogren_al(k: String) -> void:
 ## Siperin başına varınca o hedef biter (varılsa da yazı kalıyordu)
 func _siperde() -> void:
 	while is_inside_tree() and phase == "intro" and not lantern.visible:
-		var v := player.global_position - (GUN + Vector3(2.6, 0, -0.9))
+		var v := player.global_position - (GUN + Vector3(2.0, 0, -0.9))
 		if Vector2(v.x, v.z).length() < 1.7:
 			hud.set_objective("")
 			Audio.sfx("land_thud", -16.0, 1.6)

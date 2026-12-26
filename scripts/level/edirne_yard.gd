@@ -1144,6 +1144,7 @@ func _chute() -> void:
 	add_child(chock)
 	chock.position = CHUTE_BOT + Vector3(0, ground_y(CHUTE_BOT.x, CHUTE_BOT.z) + 0.55, 0.55)
 	Props.prism(chock, Vector3(0.7, 0.25, 0.3), Vector3(0, 0.12, 0), C_WOOD.darkened(0.25))
+	EsyaModel.k38_el(chock, "takoz", Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3.ONE * 1.1), Vector3(0, 0.128, 0)))      # yontulmuş meşe kama (düz kahverengi kutuydu); ince ucu gelen güllenin altına bakar
 	var rp := RING + Vector3(0, ground_y(RING.x, RING.z), 0)
 	var kd: Array = []
 	for sx: float in [-0.75, 0.75]:

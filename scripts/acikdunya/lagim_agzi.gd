@@ -348,7 +348,7 @@ func _cevre() -> void:
 	for q: Transform3D in sx:
 		Mutfak.esya(self, "esya_sepet", q.origin, Vector3(0.54, 0.46, 0.54), rad_to_deg(q.basis.get_euler().y))
 	Mutfak.toprak_kufe(self, _p(4.45, 3.3), Vector3(0.54, 0.46, 0.54), 15.0, Color("6a543a"), 21)
-	GModel.koy(self, "lagim_kazma_kurek", _p(-3.62, 3.9), 90.0, {"uyum": "boy", "boy": 1.0, "kat": "ahsap"})
+	preload("res://scripts/level/tahta_kurek.gd").dayali(self, _p(-3.36, 3.85), 90.0, -41.0)      # kütük yığınına yaslı
 	GModel.koy(self, "lagim_su_kovasi", _p(-1.95, uz + 0.28), 40.0, {"uyum": "boy", "boy": 0.42, "kat": "ahsap"})
 	Stage.rope_coil(self, _p(-2.45, uz - 0.35, 0.02), 0.27, 4.0, 0.026, HALAT)
 
