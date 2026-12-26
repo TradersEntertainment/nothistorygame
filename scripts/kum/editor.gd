@@ -2148,6 +2148,16 @@ func _oto_kareler() -> void:
 	cam.goz_bak(Vector3(-8, 0, -38), Vector3(-10, 4.0, -60))
 	await _kare("51_sur_merdiven")
 	cam.goz_kapat()
+	# Ocakta pişen kazan: aşçının gözünden, içi ve altındaki alev
+	var kz := KumKatalog.kur(kum, "ates", {"tur": "kazan"})
+	kz.position = Vector3(-14, kum.zemin_y(-14, 14), 14)
+	await _bekle(20)
+	cam.goz_ac(kz.position + Vector3(0.9, 1.68, 1.3), false)
+	cam.global_position = kz.position + Vector3(0.9, 1.68, 1.3)
+	cam.look_at(kz.position + Vector3(0, 0.75, 0), Vector3.UP)
+	await _kare("54_kazan")
+	cam.goz_kapat()
+	kz.free()
 
 
 func _kareler() -> void:

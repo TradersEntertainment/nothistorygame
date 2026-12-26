@@ -62,11 +62,13 @@ static func kur(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: int) 
 	var b := float(a.get("boyut", 1.0))
 	match kimlik:
 		"ates":
-			Night.campfire(g, Vector3.ZERO, b)
 			if String(a.get("tur", "kamp")) == "kazan":
 				_kazan(g, b)
-			Vfx.smoke_wisp(g, Vector3(0, 0.9 * b, 0), 3.0 * b)
-			g.set_meta("kum_kutu", AABB(Vector3(-0.8, 0, -0.8) * b, Vector3(1.6, 1.7, 1.6) * b))
+				g.set_meta("kum_kutu", AABB(Vector3(-0.75, 0, -0.75) * b, Vector3(1.5, 1.2, 1.5) * b))
+			else:
+				Night.campfire(g, Vector3.ZERO, b)
+				Vfx.smoke_wisp(g, Vector3(0, 0.9 * b, 0), 3.0 * b)
+				g.set_meta("kum_kutu", AABB(Vector3(-0.8, 0, -0.8) * b, Vector3(1.6, 1.7, 1.6) * b))
 		"mesale":
 			Night.torch(g, Vector3.ZERO, float(a.get("boy", 2.2)))
 			g.set_meta("kum_kutu", AABB(Vector3(-0.25, 0, -0.25), Vector3(0.5, float(a.get("boy", 2.2)) + 0.4, 0.5)))
@@ -99,15 +101,22 @@ static func kur(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: int) 
 			GModel.koy(g, String(t[0]), Vector3.ZERO, 0.0, {"uyum": "olcek", "olcek": float(t[1]) / maxf(maxf(ab.size.x, ab.size.z), 0.01), "gomme": float(t[2]), "kabuk": false}, lod)
 
 
-## Kazan üç ayak taşının üstünde, alevin tepesinde
+## Ocakta pişen kazan: aşçı sahnelerinin ortak parçası (Mutfak.kazan: sacayağı, içi dolu çorba, dibini yalayan alçak alev) + taş halka, ışık, gövde
 static func _kazan(g: Node3D, b: float) -> void:
-	GModel.koy(g, "kazan", Vector3(0, 0.42 * b, 0), 0.0, {"uyum": "boy", "boy": 0.8 * b, "gomme": 0.0})
-	for i in 3:
-		var u := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 3.0 + 0.4) * 0.4 * b
-		GModel.koy(g, "tas_grubu_gri", u, i * 70.0, {"uyum": "boy", "boy": 0.46 * b, "gomme": 0.03})
-	var ab := GModel.kutu("kazan").size
-	Mutfak.corba(g, Vector3(0, 1.06 * b, 0), minf(ab.x, ab.z) / ab.y * 0.4 * b * 0.7, Color("a8763a"), 3)      # içi dolu: kaynayan çorba
-	Vfx.steam(g, Vector3(0, 1.25 * b, 0), true)
+	if Mutfak.kazan(g, Vector3.ZERO, 0.95 * b, 0.0, {"ayak": 0.34 * b}) == null:
+		Night.campfire(g, Vector3.ZERO, b)
+		GModel.koy(g, "kazan", Vector3(0, 0.42 * b, 0), 0.0, {"uyum": "boy", "boy": 0.8 * b, "gomme": 0.0})
+		return
+	Mutfak.ocak_taslari(g, 0.66 * b, 10, 1)
+	Mutfak.kati(g, Vector3(1.0, 1.04, 1.0) * b, Vector3(0, 0.52 * b, 0)).set_meta("no_climb", true)
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 0.35 * b, 0)      # alevin içinde: çevreyi alttan aydınlatır
+	l.light_color = Color("ff9a40")
+	l.light_energy = 1.8 * b
+	l.omni_range = 7.0 * b
+	l.set_meta("base", l.light_energy)
+	g.add_child(l)
+	Vfx.steam(g, Vector3(0, 1.1 * b, 0), true)
 
 
 ## Kundak ve namlu (yerel −Z ağız; bütün oyunun küçük topuyla aynı düğüm düzeni: Pivot, Muzzle). Döner: [kök, pivot]
