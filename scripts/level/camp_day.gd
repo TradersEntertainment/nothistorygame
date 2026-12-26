@@ -1335,7 +1335,13 @@ func _build_artillery() -> void:
 		if fy == -INF:
 			fy = eks + nr
 		Props.cyl(cannon, 0.05, 0.08, Vector3(0, fy, -2.9), Color("2a2a2e"), Vector3.ZERO, 6)
-		Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, fy + 0.2, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4).name = "Fitil"
+		# Falyadan çıkıp kıvrılan bükümlü fitil ipi (düz, açık renk dört köşe çubuktu)
+		var fit := MeshInstance3D.new()
+		fit.name = "Fitil"
+		fit.position = Vector3(0.1, fy + 0.2, -3.0)
+		fit.mesh = Stage.rope_mesh([Vector3(-0.1, -0.2, 0.1), Vector3(-0.085, -0.1, 0.085), Vector3(-0.03, 0.0, 0.04), Vector3(0.0, 0.08, -0.01),
+			Vector3(0.05, 0.13, -0.06), Vector3(0.12, 0.12, -0.09), Vector3(0.17, 0.06, -0.1)], 0.014, Color("94794c"))
+		cannon.add_child(fit)
 	else:
 		_top_eski()
 	# Bölüm 6'da bantlandıysa top bütün ordugâh bölümlerinde bantlı durur (patlayan topun yenisi bantsızdır)

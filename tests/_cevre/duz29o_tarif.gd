@@ -102,9 +102,9 @@ func _process(dt: float) -> void:
 		_at -= dt / Engine.time_scale
 		if _at <= 0.0 and ch.hud.line_open:
 			_at = 0.12
-			Input.action_press("advance")
+			_gec_tusu(true)
 			await get_tree().process_frame
-			Input.action_release("advance")
+			_gec_tusu(false)
 
 
 func _olc(ad: String) -> void:
@@ -308,3 +308,11 @@ func _kus(ad: String, nereden: Vector3, nereye: Vector3) -> void:
 	ch.hud.visible = true
 	pl.camera.current = true
 	kam.queue_free()
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)

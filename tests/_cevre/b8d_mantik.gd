@@ -45,9 +45,9 @@ func _bas_kare() -> void:      # process_frame'de: hud da orada bakar
 	if ch.hud._choice_box.visible and _n % 8 == 0:
 		ch.hud._choice_made.emit(sec)
 	if bas and _n % 2 == 0:
-		Input.action_press("advance")
+		_gec_tusu(true)
 	else:
-		Input.action_release("advance")
+		_gec_tusu(false)
 
 
 func _bak(ad: String, ok: bool, olan: Variant = "") -> void:
@@ -264,3 +264,11 @@ func _garaj() -> void:
 	_bak("cifte yakindan alinir", uz > 0.0 and uz < 1.6, "%.2f m" % uz)
 	_bak("sutunun icinden gecmez", sut == 0, sut)
 	_bak("sonuc", ch._outcome == "8.4", ch._outcome)
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)

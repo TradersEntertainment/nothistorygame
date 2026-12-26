@@ -56,10 +56,10 @@ func _gecer() -> void:
 		t += get_process_delta_time()
 		if t > soz_sn:
 			t = 0.0
-			Input.action_press("advance")
+			_gec_tusu(true)
 			await get_tree().process_frame
 			await get_tree().process_frame
-			Input.action_release("advance")
+			_gec_tusu(false)
 
 func al(ne: String) -> void:
 	await RenderingServer.frame_post_draw
@@ -148,3 +148,11 @@ func foto() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	Input.action_release("tespit")
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)

@@ -47,7 +47,7 @@ var _gec_bas := false
 func _gec_adim() -> void:
 	if _gec_bas:
 		_gec_bas = false
-		Input.action_release("advance")
+		_gec_tusu(false)
 		return
 	var h := hud()
 	if not gec or h == null or not h.get("line_open") or get_tree().paused:
@@ -61,7 +61,7 @@ func _gec_adim() -> void:
 	if _gt > gec_sn * Engine.time_scale:
 		_gt -= 0.25
 		_gec_bas = true
-		Input.action_press("advance")
+		_gec_tusu(true)
 
 
 func hud() -> Node:
@@ -184,3 +184,11 @@ func seri(ad: String, adet: int, ara: float) -> void:
 	for i in adet:
 		await kare("%s%d" % [ad, i])
 		await bekle(ara)
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)

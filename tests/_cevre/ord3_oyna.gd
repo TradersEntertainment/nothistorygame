@@ -44,10 +44,10 @@ func _process(d: float) -> void:
 		return
 	if gec and _gt > gec_ara and hud and hud.get("line_open"):
 		_gt = 0.0
-		Input.action_press("advance")
+		_gec_tusu(true)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		Input.action_release("advance")
+		_gec_tusu(false)
 	_yt += d
 	var h := str(hud.get("_hedef_ham")) if hud else ""
 	if _yt > 2.0 or h != _hedef:
@@ -311,3 +311,11 @@ func bul(m: Vector3, r: float) -> void:
 			var b: AABB = x.global_transform * x.get_aabb()
 			if b.get_center().distance_to(m) < r and b.size.length() < 4.0:
 				print("DO BUL ağ ", x.get_path(), " ", b.position.snappedf(0.01), " ", b.size.snappedf(0.01), " ", x.mesh.resource_path)
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)

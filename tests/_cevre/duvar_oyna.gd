@@ -39,10 +39,10 @@ func _process(d: float) -> void:
 	var hud: Node = pl.get_tree().get_first_node_in_group("hud") if pl.get_tree().has_group("hud") else ch.get("hud")
 	if gec and _gt > 0.3 and hud and hud.get("line_open"):
 		_gt = 0.0
-		Input.action_press("advance")
+		_gec_tusu(true)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		Input.action_release("advance")
+		_gec_tusu(false)
 	_yt += d
 	var h := str(hud.get("_hedef_ham")) if hud else ""
 	if _yt > 2.0 or h != _hedef:
@@ -141,3 +141,11 @@ func seri(ad: String, adet: int, ara: float) -> void:
 	for i in adet:
 		await kare("%s%d" % [ad, i])
 		await bekle(ara)
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)

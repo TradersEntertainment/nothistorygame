@@ -44,10 +44,10 @@ func _process(d: float) -> void:
 		return
 	if gec and _gt > gec_ara and hud and hud.get("line_open"):
 		_gt = 0.0
-		Input.action_press("advance")
+		_gec_tusu(true)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		Input.action_release("advance")
+		_gec_tusu(false)
 	_yt += d
 	var h := str(hud.get("_hedef_ham")) if hud else ""
 	if _yt > 2.0 or h != _hedef:
@@ -296,3 +296,11 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 func _birak() -> void:
 	for a: String in ["move_forward", "sprint", "move_left", "move_right", "interact"]:
 		Input.action_release(a)
+
+
+## Konuşmayı geçen tuş olayla basılır: _process içinde action_press, bekleyen arayüze o karede "yeni basıldı" görünmüyordu
+func _gec_tusu(basili: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = "advance"
+	e.pressed = basili
+	Input.parse_input_event(e)
