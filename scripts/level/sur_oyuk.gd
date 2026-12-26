@@ -1,15 +1,104 @@
 extends RefCounted
-## SURDA GÜLLE OYUĞU (18): isabette surdan gerçek bir parça eksilir. Birleşik sur ağından eğik kutular düşülür (dişler, korkuluk ve
-## yüz taşları gider, arkasından gök görünür); oyuğun içi aynı taşla örülür, kırık kenarına moloz oturur. Çarpışma değişmez.
-## (18 filmi: dev alev, duman; duman dağılınca surda tek taş bile oynamamış, iz yoktu.)
-##   var o := SurOyuk.hazirla(self, get_node("HornDenizSur"), kutular, dolu)      # bölüm açılırken: sur sağlam görünür
-##   SurOyuk.ac(o)                                                               # isabet: oyuk açılır
-## kutular: birim kutunun Transform3D'leri (ebeveynin uzayı) · dolu: surun dolu hacimleri (AABB): oyuğun içi yalnız burada görünür
+## DUVARDA GÜLLE OYUĞU: isabette surdan gerçek bir parça eksilir. Birleşik duvar ağından eğik kutular düşülür (dişler, korkuluk,
+## yüz taşları gider, arkasından gök görünür), içi aynı taşla örülür, kenarına moloz oturur; taşlar suya ya da yere dökülür.
+##   var o := SurOyuk.kur(self, yer, {"agac": sur_dugumu, "yon": Vector3(0, 0, -1)})      # bölüm açılırken: duvar sağlam görünür
+##   SurOyuk.vur(self, o)                                                                  # isabet: oyuk, toz, taş, ses
+## yer: vurulacak nokta (duvarın yüzünde, dünya) · yon: duvarın yüzünden dışarı · ayarlar AYAR tablosunda. Çarpışma değişmez.
+## Oyuğun biçimini kendi verecek olan `hazirla` ile kutuları (Transform3D) ve duvarın dolu hacimlerini (AABB) yazar.
 
+const AYAR := {
+	"agac": null,              # duvarın ağlarının altında olduğu düğüm (boş: host)
+	"yon": Vector3(0, 0, -1),
+	"en": 3.2, "boy": 2.6, "derin": 1.9,
+	"kalin": 3.0,              # duvarın kalınlığı (oyuğun içi bu kadar derine örülür)
+	"tepe": INF,               # duvarın yürünen üstünün y'si (boş: ışınla bulunur)
+	"tas": 9, "toz": 2.0,
+	"su": -INF,                # altı suysa su kotu: taş suya düşer, kaybolur; değilse yerde kalır
+	"tohum": 7,
+}
 const Moloz := preload("res://scripts/level/moloz.gd")
 const KATKI := {Mesh.ARRAY_NORMAL: true, Mesh.ARRAY_COLOR: true, Mesh.ARRAY_TEX_UV: true, Mesh.ARRAY_TEX_UV2: true}
 
 
+static func kur(host: Node3D, yer: Vector3, p_ayar := {}) -> Dictionary:
+	var a := (AYAR as Dictionary).merged(p_ayar, true)
+	var dis := ((a["yon"] as Vector3) * Vector3(1, 0, 1)).normalized()
+	var b := Basis(Vector3.UP.cross(-dis), Vector3.UP, -dis)      # z: duvarın içine
+	var en := float(a["en"])
+	var boy := float(a["boy"])
+	var der := float(a["derin"])
+	var ters := host.global_transform.affine_inverse()
+	var kutular: Array = []
+	for k: Array in [[Vector3(0, 0.25, 0.3), Vector3(1.0, 1.0, 1.0), 0.1], [Vector3(-0.06, -0.34, 0.12), Vector3(0.56, 0.6, 0.84), 0.65],
+			[Vector3(0.45, 0.16, 0.18), Vector3(0.4, 0.62, 0.88), -0.4], [Vector3(-0.45, 0.2, 0.18), Vector3(0.38, 0.6, 0.88), 0.5]]:
+		var olc := Vector3(en, boy, der)
+		kutular.append(ters * Transform3D(b * Basis(Vector3.BACK, k[2]) * Basis.from_scale((k[1] as Vector3) * olc), yer + b * ((k[0] as Vector3) * olc)))
+	var tepe := float(a["tepe"])
+	if tepe == INF:
+		var ust := yer - dis * float(a["kalin"]) * 0.5
+		var h := host.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(ust + Vector3(0, 6, 0), ust - Vector3(0, 6, 0)))
+		tepe = (h["position"] as Vector3).y if not h.is_empty() else yer.y
+	var dolu: Array = []
+	var kose := ters * (yer - b.x * en * 2.0)
+	var kutu := AABB(Vector3(kose.x, (ters * Vector3(yer.x, yer.y - boy * 3.0, yer.z)).y, kose.z), Vector3.ZERO)
+	kutu = kutu.expand(ters * (Vector3(yer.x, tepe, yer.z) + b.x * en * 2.0 - dis * float(a["kalin"])))
+	dolu.append(kutu)
+	var agac: Node = a["agac"] if is_instance_valid(a["agac"]) else host
+	var o := hazirla(host, agac, kutular, dolu, int(a["tohum"]))
+	o.merge(a)
+	o["yer"] = yer
+	return o
+
+
+## İsabet anı. ek: bu vuruşa özel ayar (yer, yon, yari, tas, toz, su)
+static func vur(host: Node3D, o: Dictionary, ek := {}) -> void:
+	var a := (AYAR as Dictionary).merged(o, true).merged(ek, true)
+	var yer: Vector3 = a["yer"]
+	var dis := ((a["yon"] as Vector3) * Vector3(1, 0, 1)).normalized()
+	ac(o)
+	var toz := float(a["toz"])
+	Audio.sfx("land_thud", -2.0, 0.5)
+	Audio.sfx("collapse", -7.0 - 5.0 * clampf(2.0 - toz, 0.0, 1.0), 1.1)
+	Vfx.masonry(host, yer, 0.8 * toz, dis + Vector3(0, 0.8, 0))
+	Vfx.dust(host, yer + Vector3(0, 0.4, 0) - dis * 0.4, toz)
+	Vfx.dust(host, yer + Vector3.UP.cross(dis) * -1.6 + Vector3(0, -1.0, 0) + dis * 0.3, toz * 0.75)
+	tas_dok(host, yer, dis, float(a.get("yari", float(a["en"]) * 0.45)), int(a["tas"]), float(a["su"]))
+
+
+## Kopan taşlar duvarın dibine dökülür: suda sıçratıp batar, yerde seker ve kalır
+static func tas_dok(host: Node3D, yer: Vector3, dis: Vector3, yari: float, n: int, su := -INF) -> void:
+	var yan := Vector3.UP.cross(dis)
+	var uz := host.get_world_3d().direct_space_state
+	for i in n:
+		var r := randf_range(0.2, 0.46)
+		var p0 := yer + yan * randf_range(-yari, yari) + Vector3(0, randf_range(-0.7, 0.9), 0) + dis * randf_range(-0.3, 0.2)
+		var v := yan * randf_range(-1.1, 1.1) + dis * randf_range(1.4, 3.6) + Vector3(0, randf_range(0.0, 3.2), 0)
+		var alt := su
+		if su == -INF:
+			var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(p0 + dis * (1.0 + v.dot(dis) * 1.1), p0 + dis * (1.0 + v.dot(dis) * 1.1) - Vector3(0, 40, 0)))
+			alt = (h["position"] as Vector3).y + r * 0.6 if not h.is_empty() else p0.y - 12.0
+		var t := EsyaModel.tas(host, r, host.to_local(p0))
+		var sure := (v.y + sqrt(maxf(0.0, v.y * v.y + 19.6 * (p0.y - alt)))) / 9.8
+		var don := Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5))
+		var tw := t.create_tween()
+		tw.tween_interval(randf_range(0.0, 0.22))
+		tw.tween_method(func(s: float) -> void:
+			t.global_position = p0 + v * s - Vector3(0, 4.9 * s * s, 0)
+			t.rotation = don * s, 0.0, sure, sure)
+		tw.tween_callback(func() -> void:
+			if su > -INF:
+				Vfx.splash(host, Vector3(t.global_position.x, su + 0.05, t.global_position.z), 0.7 + r)
+				if randf() < 0.4:
+					Audio.sfx_at("splash", t, -8.0, randf_range(0.8, 1.1))
+				t.queue_free()
+			else:
+				Vfx.dust(host, t.global_position, 0.4)
+				if randf() < 0.5:
+					Audio.sfx_at("land_thud", t, -12.0, randf_range(1.1, 1.5)))
+
+
+## Kutuları elle verenler için. kutular: birim kutunun Transform3D'leri (ebeveynin uzayı) · dolu: duvarın dolu hacimleri (AABB):
+## oyuğun içi yalnız burada görünür
 static func hazirla(ebeveyn: Node3D, agac: Node, kutular: Array, dolu: Array, tohum := 7) -> Dictionary:
 	var o := {"es": [], "ic": null}
 	if agac == null or kutular.is_empty():

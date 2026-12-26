@@ -19,6 +19,7 @@ const IsDurumu := preload("res://scripts/level/is_durumu.gd")
 const SUR_TOPU := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 0.55)      # Haliç surundaki küçük topun ağzı (18B'deki mazgal)
 const SUR_TOP_Z := World1453.BRIDGE_W + 0.75      # topun yeri: surun üstü (yüzün 1,4 m önünde, boşlukta duruyordu)
 const SurOyuk := preload("res://scripts/level/sur_oyuk.gd")
+const Irkil := preload("res://scripts/npc/irkil.gd")
 const SECTIONS := 6            # Tolga'nın kurduğu bölümler
 const UZUN := 11               # biten köprü: kalanını ustanın adamları kurar; boyu ve topun yeri 18b'deki gibi (uç z 35)
 const SEC_LEN := 3.0
@@ -133,6 +134,7 @@ func _build() -> void:
 	kum.position.y = 0.27
 	add_child(kum)
 	_kum_h = DON.kumsal(kum, -60.0, 60.0, SHORE_Z - 0.4, SHORE_Z + 2.9, 0.03 - 0.27, Color("6e5e42"), 18, Color("3b3226"), Callable(), 0.16)
+	_su_kur()
 	# Çalışma alanının iki yanında fıçı istifleri (katı; aralarında geçit: ötesi kıyı ve ordugâh, yürünür); su kenarında
 	# görünmez korkuluk
 	var dd := Dressing.new(1802)
@@ -2252,7 +2254,8 @@ func _top_atesle() -> void:
 		Vfx.explosion(self, agiz, 0.8)
 		return
 	_namlu_atesi(agiz)
-	_irkil()
+	Irkil.kur(self, _pushers + _salci + [hasan, huseyin, usta], cannon.to_global(Vector3(0, 0, 0.8)), {"bak": _sur_hedef, "sevinc": true,
+		"yer": func(q: Vector3) -> Vector3: return _on_ground(Vector3(clampf(q.x, -1.9, 1.9), q.y, q.z))})
 	var tz := cannon.position.z
 	var tep := create_tween()
 	tep.tween_property(cannon, "position:z", tz - 0.5, 0.1).set_ease(Tween.EASE_OUT)
@@ -2272,16 +2275,10 @@ func _top_atesle() -> void:
 	await uc.finished
 	g.queue_free()
 	# Dişler, korkuluk ve yüz taşları gider: oyuk kalır, taşlar suya dökülür (duman dağılınca surda tek taş oynamamıştı)
-	Audio.sfx("land_thud", -2.0, 0.5)
-	SurOyuk.ac(_oyuk[0])
-	Vfx.masonry(self, vur, 1.6, Vector3(0, 0.8, -1.0))
-	Vfx.dust(self, vur + Vector3(0, 0.4, 0.4), 2.0)
-	Vfx.dust(self, vur + Vector3(1.6, -1.0, -0.3), 1.5)
-	_tas_dok(Vector3(-0.2, 9.8, World1453.BRIDGE_W + 0.2), 1.9, 9)
+	SurOyuk.vur(self, _oyuk[0], {"yer": vur, "yari": 1.9, "su": 0.0})
 	var dev := _sur_top.create_tween().set_parallel()
 	dev.tween_property(_sur_top, "rotation", Vector3(-0.5, 0.5, 1.25), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	dev.tween_property(_sur_top, "position", _sur_top.position + Vector3(-0.3, -0.5, 0.25), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	Audio.sfx("collapse", -7.0, 1.1)
 	_sur_sin()
 	player.frozen = false      # oyuncu isabeti görür görmez serbest; geri kalanı o dolaşırken sürer
 	_top_sonrasi()
@@ -2313,57 +2310,6 @@ func _namlu_atesi(agiz: Vector3) -> void:
 	tw.tween_callback(isik.queue_free)
 
 
-## Top patlayınca yanındakiler geri sıçrar, büzülür, sonra vurulan mazgala bakar; gülle değince bağrışırlar
-func _irkil() -> void:
-	var yakin: Array = []
-	for w: Node3D in _pushers + _salci + [hasan, huseyin, usta]:
-		if is_instance_valid(w) and not w.has_meta("stage_walk") and w.global_position.distance_to(cannon.global_position) < 8.0:
-			yakin.append(w)
-	for w: Node3D in yakin:
-		var uz := (w.global_position - cannon.to_global(Vector3(0, 0, 0.8))) * Vector3(1, 0, 1)
-		var q := w.global_position + uz.normalized() * 0.4
-		q.x = clampf(q.x, -1.9, 1.9)
-		w.set("look_target", null)
-		create_tween().tween_property(w, "global_position", _on_ground(q), 0.16).set_ease(Tween.EASE_OUT)
-		w.get("rig").activity = "crouch"
-	await get_tree().create_timer(0.85, false).timeout
-	for w: Node3D in yakin:
-		if is_instance_valid(w) and w.get("rig").activity == "crouch":
-			w.get("rig").activity = ""
-			w.set("look_target", _sur_hedef)
-	await get_tree().create_timer(0.55, false).timeout
-	Audio.sfx_at("heave_shout", cannon, 0.0, 1.12)
-	for i in yakin.size():
-		if is_instance_valid(yakin[i]):
-			yakin[i].emote("cheer")
-			await get_tree().create_timer(0.13, false).timeout
-	Audio.sfx_at("heave_shout", cannon, -4.0, 1.25)
-
-
-## Oyuktan kopan taşlar surun dibindeki suya düşer
-func _tas_dok(yer: Vector3, yari: float, n: int) -> void:
-	for i in n:
-		var r := randf_range(0.2, 0.46)
-		var t := EsyaModel.tas(self, r, yer + Vector3(randf_range(-yari, yari), randf_range(-0.7, 0.9), randf_range(-0.2, 0.3)))
-		var y0 := t.position.y
-		var vx := randf_range(-1.1, 1.1)
-		var vy := randf_range(0.0, 3.2)
-		var vz := randf_range(-3.6, -1.4)
-		var p0 := t.position
-		var sure := (vy + sqrt(vy * vy + 19.6 * y0)) / 9.8
-		var don := Vector3(randf_range(-5, 5), randf_range(-3, 3), randf_range(-5, 5))
-		var tw := t.create_tween()
-		tw.tween_interval(randf_range(0.0, 0.22))
-		tw.tween_method(func(s: float) -> void:
-			t.position = p0 + Vector3(vx * s, vy * s - 4.9 * s * s, vz * s)
-			t.rotation = don * s, 0.0, sure, sure)
-		tw.tween_callback(func() -> void:
-			Vfx.splash(self, Vector3(t.position.x, 0.05, t.position.z), 0.7 + r)
-			if randf() < 0.4:
-				Audio.sfx_at("splash", t, -8.0, randf_range(0.8, 1.1))
-			t.queue_free())
-
-
 ## Surdakiler: hepsi siner; oyuğun iki yanındakiler ve topçu kaçar, ötekiler az sonra başını çıkarır
 func _sur_sin() -> void:
 	var yol := func(_x: float, _z: float) -> float: return 9.6
@@ -2388,10 +2334,7 @@ func _top_sonrasi() -> void:
 	await get_tree().create_timer(2.9, false).timeout
 	var yer := Vector3(-3.7, 10.2, World1453.BRIDGE_W + 0.2)
 	(_oyuk[0]["ic"] as Node3D).visible = false
-	SurOyuk.ac(_oyuk[1])
-	Audio.sfx("collapse", -12.0, 1.2)
-	Vfx.dust(self, yer, 1.5)
-	_tas_dok(yer, 0.9, 6)
+	SurOyuk.vur(self, _oyuk[1], {"yer": yer, "yari": 0.9, "su": 0.0, "tas": 6, "toz": 1.0})
 	await get_tree().create_timer(1.3, false).timeout
 	if phase != "done" or not is_instance_valid(cannon):
 		return
@@ -2485,87 +2428,20 @@ func _don(p: Vector3, sure := 0.6) -> void:
 var _swimming_back := false
 var _ring_t := 0.0
 
-## Suya düşen Tolga (yayma P2: kararma + ışınlamaydı): suyun yüzünde sıçrama ve halkalar, kısa dalış (boğuk ses),
-## yüzeye çıkış, kıyıya yüzüş (köprünün yanından, iskele başının yanındaki şeve), şevden çıkış; sonra damlayan giysi ve
-## ıslak ayak izleri. Kesme yok. Varış yeri ve oynanış aynı (kıyıda, iskele başının yanında, oyuncu yeniden serbest).
-func _swim_back() -> void:
-	_swimming_back = true
-	_islandi = false      # damlayan giysi aşağıda, bir kez
-	var was := player.frozen
-	player.frozen = true
-	player.pinned = true
-	player.velocity = Vector3.ZERO
-	player.stow_hands(true)
-	player.flail(1.2)
-	var fall := player.global_position
-	var at := Vector3(fall.x, 0.0, fall.z)
-	# Halka ve damla (Vfx.water_entry'nin köpük küreleri oyuncunun kendi düşüşünde kameranın içinde dev küre oluyordu)
-	Audio.sfx("splash", -2.0, 0.9)
-	Vfx.water_ring(self, at, 0.0, 0.5, 2.4, 1.2, 0.55)
-	for k in 4:
-		var a := k * TAU / 4.0 + 0.4
-		Vfx.water_drops(self, at + Vector3(cos(a), 0, sin(a)) * 1.2, 0.0, 5)
-	player.shake(0.5)
-	var eye := Player.EYE
-	var surf := Vector3(fall.x, -eye + 0.22, fall.z)
-	var fast := GameState.autotest and not GameState.pace
-	hud.set_underwater(true)
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", Vector3(fall.x, -eye - 1.0, fall.z), 0.05 if fast else 0.35).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.05 if fast else 0.35)
-	tw.tween_property(player, "global_position", surf, 0.05 if fast else 0.5).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-	hud.set_underwater(false)
-	Vfx.water_ring(self, at, 0.0, 0.4, 2.2, 1.6, 0.5)
-	Vfx.water_drops(self, at, 0.0, 8)
-	Audio.sfx("splash", -10.0, 1.3)
-	player.su_y = 0.0      # kulaç, köpük, iz: scripts/player/yuzme.gd
-	player.floating = true
-	# Kıyıya: iskele başının yanındaki şevin dibi (köprü korkuluklu; fıçıların yanından yüzülür)
-	var sx := -1.0 if fall.x < 0.0 else 1.0
-	var bx := sx * clampf(absf(fall.x), 3.4, 22.0)      # açıkta suya giren kendi hizasından çıkar
-	if is_instance_valid(cannon) and cannon.position.z < SHORE_Z and absf(bx - cannon.position.x) < 2.2:
-		bx = cannon.position.x + (2.4 if bx > cannon.position.x else -2.4)      # topun namlusunun dibine çıkmasın
-	var bank := Vector3(bx, -eye + 0.22, SHORE_Z + 3.7)
-	var mid := Vector3(sx * maxf(absf(fall.x), 3.4), -eye + 0.22, fall.z)      # önce yana: köprünün altından geçilmez
-	var path: Array = [mid, bank]
-	for q: Vector3 in path:
-		player.face(Vector3(q.x, 0.8, q.z))
-		var d := player.global_position.distance_to(q)
-		if d < 0.05:
-			continue
-		if d > 12.0 and not fast:      # köprünün uzak ucundan: yolun ortası kısa perdede geçer (15 m'yi 1,6 sn'de yüzüyordu)
-			var ilk := create_tween()
-			ilk.tween_property(player, "global_position", player.global_position.move_toward(q, 3.0), 1.0)
-			Audio.sfx("splash", -14.0, 1.3)
-			await ilk.finished
-			await hud.fade_to(1.0, 0.3)
-			player.global_position = q.move_toward(player.global_position, 4.0)
-			await hud.fade_to(0.0, 0.4)
-			d = 4.0
-		var sw := create_tween()
-		sw.tween_property(player, "global_position", q, 0.05 if fast else clampf(d / 3.2, 0.3, 1.6)).set_trans(Tween.TRANS_SINE)
-		await sw.finished
-	# Şevden tırmanıp kıyıya çıkar (şev suya iner; ötesi kıyı zemini)
-	player.floating = false
-	player.su_y = INF
-	var out := Vector3(bx, GROUND_Y + 0.05, SHORE_Z - 0.6)
-	player.face(Vector3(out.x, 0.7, out.z - 4.0))
-	var cl := create_tween()
-	cl.tween_property(player, "global_position", Vector3(bank.x, 0.16, SHORE_Z + 1.6), 0.05 if fast else 0.45).set_trans(Tween.TRANS_SINE)
-	cl.tween_property(player, "global_position", out, 0.05 if fast else 0.5).set_trans(Tween.TRANS_SINE)
-	await cl.finished
-	Vfx.water_exit(player, func(_x: float, _z: float) -> float: return GROUND_Y, 6.0, player.camera)
-	player.velocity = Vector3.ZERO
-	player.pinned = false
-	player.stow_hands(false)
-	player.frozen = was
-	_swimming_back = false
+## Suya düşen Tolga yüzer; köprünün kenarına ya da kıyıya çıkar. Yüzmenin kendisi ortak parçada (scripts/player/su.gd), burada
+## yalnız su kotu, kumsalın dibi ve kıyıdaki çıkışlar var.
+const KIYI_CIKIS := [-22.0, -12.0, -6.5, -3.4, 3.4, 6.5, 12.0, 22.0]
 
-
-## Altında kumsal var ve ona yakın (dalınacak derinlik yok)
-func _dipte(p: Vector3) -> bool:
-	return _kum_h.is_valid() and p.z < SHORE_Z + 6.4 and absf(p.x) < 58.0 and p.y > float(_kum_h.call(p.x, p.z)) + 0.27 - 0.35
+func _su_kur() -> void:
+	var cikis: Array = []
+	for x: float in KIYI_CIKIS:
+		cikis.append(Vector3(x, GROUND_Y + 0.05, SHORE_Z - 0.6))
+	var su: Node = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, 0.0, {"cikis": cikis, "halka": false,
+		"dip": func(x: float, z: float) -> float: return float(_kum_h.call(x, z)) + 0.27 if z < SHORE_Z + 6.4 and absf(x) < 58.0 else -INF})
+	su.connect("girdi", func() -> void:
+		_swimming_back = true
+		_islandi = false)
+	su.connect("cikti", func(_yer: Vector3) -> void: _swimming_back = false)
 
 
 ## Köprünün ucu ilk iki bölümde kıyıya yakındır: oradan inen yüzmez, bileğine dek suda yürür. Su kenarındaki görünmez sınır
@@ -2601,10 +2477,6 @@ func _process(delta: float) -> void:
 	_sin = maxf(0.0, _sin - delta)
 	if player and not _swimming_back and _kum_h.is_valid():
 		_sig_su(delta)
-	# Suya düşen oyuncu kıyıya döner (boşluğa düşmesin). Altında kumsal varsa dalmaz: ayağı dibe basar, yürür (birinci
-	# bölümün ucunda dibe değmeden önceki karede dalış başlıyor, kamera kumun altına iniyordu)
-	if player and player.global_position.y < -0.5 and not _swimming_back and not player.is_on_floor() and not _dipte(player.global_position):
-		_swim_back()
 	# Yüzen fıçıların çevresinde seyrek halka (su onlara değsin)
 	_ring_t -= delta
 	var duran := UZUN if _tam else built
