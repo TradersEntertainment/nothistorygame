@@ -77,6 +77,8 @@ var ladder_side := 0.0
 ## Tepeden çıkılmaz: W ile en üst basamakta kalınır (30o kaçışında merdivene tepeden tutunulur; W'ye basılı koşan oyuncu
 ## merdivenden yine sur yoluna çıkıp duruyordu)
 var ladder_no_top := false
+## Merdivene tutunulmaz: iki elle birini taşırken (26: Giustiniani kucaktayken merdivene tutunup sura çıkılıyordu)
+var merdiven_yok := false
 var _hand_shown := false
 var _hand_base := Vector3(0.24, -0.19, -0.4)
 var _hand_rot_base := Vector3(12, -14, 0)
@@ -890,7 +892,7 @@ func _ladder_hands_off() -> void:
 ## Merdivenin tepesinde E: yüzü merdivene döner, son basamaklara tutunur; geri tuşu indirir (kendiliğinden tutunmaz).
 ## Yalnız Ladder.inilir olan merdivende.
 func merdiven_inis() -> bool:
-	if ladder != null or is_down or frozen or pinned or floating or not is_on_floor():
+	if ladder != null or merdiven_yok or is_down or frozen or pinned or floating or not is_on_floor():
 		return false
 	var hk := get_tree().get_first_node_in_group("hud") as Hud
 	if hk and (hk.line_open or hk.chain_busy()):
@@ -928,7 +930,7 @@ func _ladder_physics(delta: float) -> bool:
 	var fwd_in := Input.get_axis("move_back", "move_forward")
 	_ladder_cool = maxf(0.0, _ladder_cool - delta)
 	if ladder == null:
-		if fwd_in <= 0.3 or _ladder_cool > 0.0 or is_down:
+		if fwd_in <= 0.3 or _ladder_cool > 0.0 or is_down or merdiven_yok:
 			return false
 		for n in get_tree().get_nodes_in_group("ladder"):
 			var l := n as Ladder
@@ -2015,6 +2017,8 @@ func _update_focus() -> void:
 			_odak_g = c
 	if id == "" and not frozen and zone_focus == "":
 		id = _yakin_odak()
+		if id == "":
+			id = _icinde_odak()
 	if not frozen and zone_focus != "":
 		id = zone_focus
 		_odak_g = null
@@ -2087,6 +2091,36 @@ func _yakin_odak() -> String:
 		return ""
 	_odak_g = c
 	return id
+
+
+## Göz E kutusunun içindeyse ışın onu görmez: işin dibine sokulan oyuncu istemi yitiriyordu (10L: kazı duvarı). Kutunun
+## ortası bakış yönündeyse odak odur; kişiler sayılmaz.
+func _icinde_odak() -> String:
+	if camera == null or not camera.is_inside_tree() or not camera.current:
+		return ""
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = camera.global_position
+	q.collision_mask = 2
+	q.exclude = [get_rid()]
+	var en := 0.5
+	var iyi := ""
+	for v in get_world_3d().direct_space_state.intersect_point(q, 6):
+		var c := v["collider"] as Node3D
+		if c == null or not c.has_meta("interact_id") or str(c.get_meta("interact_id")).begins_with("npc:"):
+			continue
+		var orta := c.global_position
+		for k in c.get_children():
+			if k is CollisionShape3D:
+				orta = (k as Node3D).global_position
+				break
+		var d := orta - camera.global_position
+		d.y *= 0.4      # kutunun ortası çoğu kez göz hizasının altındadır
+		var uy := 1.0 if d.length() < 0.12 else (-camera.global_basis.z).dot(d.normalized())
+		if uy > en:
+			en = uy
+			iyi = str(c.get_meta("interact_id"))
+			_odak_g = c
+	return iyi
 
 
 var _odak_g: Object = null
@@ -2869,11 +2903,12 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			item.add_child(fl)
 			target = Vector3(0.07, -0.12, -0.4)
 		"handset":
-			# Sabit hattın ahizesi (8): kulağa götürülür, ekranın sağ kenarında dik durur
+			# Sabit hattın ahizesi (8, 5): sol yumruk ortasından tutar, sol kulağa götürür (sağ kenarda elsiz, havada duruyordu)
 			Props.box(item, Vector3(0.045, 0.2, 0.035), Vector3.ZERO, Color("a82a30"))
 			Props.box(item, Vector3(0.055, 0.05, 0.055), Vector3(0, 0.085, -0.02), Color("a82a30"))
 			Props.box(item, Vector3(0.055, 0.05, 0.055), Vector3(0, -0.085, -0.02), Color("a82a30"))
-			target = Vector3(0.27, 0.0, -0.22)
+			target = Vector3(-0.23, -0.04, -0.27)
+			item.set_meta("tutus_sap", [Vector3.ZERO, Vector3.UP])
 		"hammer":
 			# Tokmak (kazık çakmak, 28O): sap ve ahşap baş
 			Props.cyl(item, 0.014, 0.32, Vector3(0, -0.06, 0), Color("6a4a2c"), Vector3.ZERO, 6)

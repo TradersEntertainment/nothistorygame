@@ -64,6 +64,7 @@ var film_yol := ""
 var film_ara := 4.0
 var oyun_sure := INF            # --oyun=SN: oyun saatiyle süre sınırı
 var son_istem := ""
+var _in_re := RegEx.create_from_string("(?i)merdiven(den)?( \\S+)? in(?=$|\\W)|climb down")
 var vizor_gor := false
 var kalan: Array = []           # [bakılacak an, istem, hedef, ne] son etkileşim
 var vardi_t := -1.0
@@ -351,7 +352,7 @@ func _oyna(dt: float) -> void:
 	if pl.frozen or pl.is_down:
 		_yurume_birak()
 		return
-	if _dovus():
+	if (beceri == null or istem == "") and _dovus():
 		return
 	if beceri != null:
 		if beceri.saskin(dt) or beceri.ritimde(dt) or beceri.soze_bak(dt):
@@ -537,6 +538,8 @@ func _yuru(h: Vector3, dt: float) -> void:
 	if pl.ladder != null:      # merdivende: binince yönünü seçer, inene dek değiştirmez (işaret çoğu kez merdivenin ortasında)
 		if mer_yon == 0:
 			mer_yon = 1 if h.y > p.y - 1.5 else -1
+			if _in_re.search(hud._objective.text) != null or _in_re.search(son_istem) != null:      # "Merdivenden in": işaret merdivenin başında olsa da iner
+				mer_yon = -1
 		_tut(KEY_W, mer_yon > 0)
 		_tut(KEY_S, mer_yon < 0)
 		return
@@ -580,7 +583,7 @@ func _yuru(h: Vector3, dt: float) -> void:
 	_bak(_odak(h) if d.length() < 2.6 or (beceri != null and yon.dot(d.normalized()) > 0.97) else goz + yon * 5.0, clampf(dt * 7.0, 0.02, 0.6))
 	var ileri := -pl.global_transform.basis.z
 	_tut(KEY_W, ileri.dot(yon) > 0.35)
-	_tut(KEY_SHIFT, d.length() > 14.0)
+	_tut(KEY_SHIFT, d.length() > 14.0 and not hud._objective.text.containsn("koşma,"))      # "koşma, sert dönme" (26: yaralı taşırken)
 	# Takılma: 2 sn'de 0,5 m gidemediyse zıplar ve yana kaçar
 	takil_t += dt
 	if takil_t > 2.0:

@@ -128,6 +128,9 @@ func _duello() -> bool:
 			gelen = x
 	if yakin == null:
 		return false
+	if en > 3.6 and gelen == null and b.hud._prompt.visible and b._e_var(b.hud._prompt.text):      # rakip gelmeden ekrandaki işi yapar (26: merdiveni it)
+		b._yurume_birak()
+		return false
 	var kim: Duelist = d.target if d.target != null and is_instance_valid(d.target) and d.target.alive() else yakin
 	b._bak(kim.global_position + Vector3(0, 1.4, 0), 0.25)
 	if gelen != null:

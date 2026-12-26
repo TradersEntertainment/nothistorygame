@@ -1,0 +1,37 @@
+extends Node3D
+## Odak denemesi: göz E kutusunun dışında, içinde (ortasına ve tersine bakarken) ve kişi kutusunun içindeyken istem.
+##   N=0 SURE=120 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/odak_dene.tscn
+var kotu := 0
+
+
+func _ready() -> void:
+	var zemin := StaticBody3D.new()
+	var sh := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(20, 1, 20)
+	sh.shape = bs
+	sh.position.y = -0.5
+	zemin.add_child(sh)
+	add_child(zemin)
+	var pl := Player.new()
+	add_child(pl)
+	pl.global_position = Vector3(0, 0.05, 3.0)
+	var kutu := Props.interactable(self, "is_yeri", Vector3(1.6, 2.2, 1.6), Vector3(0, 1.0, 0))
+	await _bak(pl, Vector3(0, 0.05, 2.2), Vector3(0, 1.0, 0), "is_yeri", "dışarıdan")
+	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.0, 0), "is_yeri", "içeriden ortaya")
+	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.6, 5), "", "içeriden dışarıya")
+	kutu.set_meta("interact_id", "npc:x")
+	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.0, 0), "", "kişi kutusunun içinden")
+	print("ODAK_DENE ", "PASS" if kotu == 0 else "FAIL")
+	get_tree().quit(kotu)
+
+
+func _bak(pl: Player, yer: Vector3, nokta: Vector3, beklenen: String, ad: String) -> void:
+	pl.global_position = yer
+	pl.velocity = Vector3.ZERO
+	pl.face(nokta)
+	for i in 12:
+		await get_tree().physics_frame
+	var ok := pl.focus_id == beklenen
+	kotu += 0 if ok else 1
+	print("ODAK %s: \"%s\" beklenen \"%s\" %s" % [ad, pl.focus_id, beklenen, "tamam" if ok else "KÖTÜ"])
