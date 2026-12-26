@@ -10965,3 +10965,11 @@ UI_QTE5_TARP,[E] basılı tut: BRANDAYI ÇEK,[E] hold: PULL THE TARP OVER
 UI_OBJ30O_SAR,Bacağını kuşağıyla sar: kan dursun,Bind his leg with his sash: stop the bleeding
 UI_PROMPT30O_SAR,E: kuşağı sar,E: wrap the sash
 UI_PROMPT30O_SIK,E: sıkıca bağla,E: tie it tight
+UI_OBJ10A_RAF,Tavuk rafı devirdi: rafı kaldır (%d/%d),The hen knocked the shelf over: lift it back up (%d/%d)
+UI_OBJ_LIFT_IN,Kapının kapanmasını bekle,Wait for the doors to close
+UI_PROMPT10A_KALDIR,E · Rafı kaldır,E · Lift the shelf
+UI_OBJ26_TUT,Gediği tut · yarıktan giriyorlar,Hold the breach · they're coming through the gap
+UI_OBJ10_TEPSI,Tepsiyi dökmeden otağa doğru taşı,Carry the tray toward the pavilion without spilling
+UI_PROMPT30O_OMUZ,E: omzuna tutun ve kalk,E: take his shoulder and stand
+UI_OBJ30O_ESIR,Grant'in ardından topalla (W),Limp after Grant (W)
+UI_PROMPT_YAG_DOK,[E] Kaynar yağı dök,[E] Pour the boiling oil

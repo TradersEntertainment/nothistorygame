@@ -16,13 +16,17 @@ extends Node3D
 ##   --autotest[=lose|sprint|kuledus]   (varsayılan: 30O.1, merdivenle devrilir; sprint: koşarak iner, merdiven boş
 ##   devrilir; kuledus: dalgalar kazanılır, yalnız kuledeki düello kaybedilir)
 
+const KolunaGir := preload("res://scripts/npc/koluna_gir.gd")
 const Ofis := preload("res://scripts/level/ofis.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
-const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
+const YaraSar := preload("res://scripts/npc/yara_sar.gd")
+const AtesSepeti := preload("res://scripts/level/ates_sepeti.gd")
 const CLIMB_X := 10.0
+## Tırmanışın iki yanına mazgaldan sarkan ateş sepetleri: x, surdan aşağı (m) (karanlık tırmanışta düşen taş seçilmiyordu)
+const ATES_SEPETLERI := [[CLIMB_X + 1.3, 3.1], [CLIMB_X - 0.95, 7.0]]
 const TILT := 16.0
 const START := Vector3(10.0, 0.0, 40.0)
 const PLANT := Vector3(10.0, 0.0, 8.0)
@@ -125,8 +129,8 @@ func _build() -> void:
 	tower_ladder.rotation.y = -PI * 0.5
 	add_child(tower_ladder)
 	_kule_mesaleleri()
-	_ates_sepeti(CLIMB_X + 1.3, 3.1)
-	_ates_sepeti(CLIMB_X - 0.95, 7.0)
+	for sp: Array in ATES_SEPETLERI:
+		walls.lights.append(AtesSepeti.kur(self, Vector3(sp[0], Blachernae.WALK_Y + 0.35, Blachernae.WALL_Z1 + 0.85), sp[1]))
 	_tower_fence()
 	# Sur dibinde çalılar (sur yolundan ya da kuleden düşen BUSH'a düşer)
 	# Hücumun geçtiği toprak: çamur yollar, çukurlar, kırık kalaslar (merdivenin yolu, çalı ve başlangıç boş)
@@ -1421,55 +1425,6 @@ func _kule_mesaleleri() -> void:
 	walls.lights.append(Night.torch(self, Vector3(TOWER_X - 3.75, Blachernae.WALL_H + 5.0, KULE_MER_Z + 1.05), 1.7))
 
 
-## Savunucuların gece sur dibini görmek için dişten zincirle sarkıttığı ateş sepeti: merdivenin iki yanında, biri yukarıda biri
-## aşağıda (on iki metrelik tırmanış karanlıktı, düşen taş duvardan seçilmiyordu)
-func _ates_sepeti(x: float, inis: float) -> void:
-	var kol_y := Blachernae.WALK_Y + 0.35
-	var z := Blachernae.WALL_Z1 + 0.85
-	var demir := Color("2c2a2a")
-	Props.cyl(self, 0.03, 1.25, Vector3(x, kol_y, z - 0.55), demir, Vector3(90, 0, 0), 6)
-	Props.cyl(self, 0.022, 0.8, Vector3(x, kol_y - 0.3, z - 0.55), demir, Vector3(-52, 0, 0), 6)
-	var y := kol_y - inis
-	Stage.chain(self, Vector3(x, kol_y - 0.02, z), Vector3(x, y + 0.62, z), 0.0, 0.07, demir, 0.2)
-	var k := Node3D.new()
-	add_child(k)
-	k.position = Vector3(x, y, z)
-	for i in 3:      # üç askı zinciri halkaya iner
-		var a := TAU * i / 3.0
-		var u := Vector3(cos(a) * 0.2, 0.3, sin(a) * 0.2)
-		var o := Props.cyl(k, 0.008, u.distance_to(Vector3(0, 0.62, 0)), (u + Vector3(0, 0.62, 0)) * 0.5, demir, Vector3.ZERO, 5)
-		o.quaternion = Quaternion(Vector3.UP, (Vector3(0, 0.62, 0) - u).normalized())
-	for h: Array in [[0.3, 0.21], [0.16, 0.19], [0.03, 0.14]]:      # çemberler
-		var t := TorusMesh.new()
-		t.inner_radius = float(h[1]) - 0.012
-		t.outer_radius = float(h[1]) + 0.012
-		t.rings = 16
-		t.ring_segments = 5
-		var mi := MeshInstance3D.new()
-		mi.mesh = t
-		mi.material_override = Props.mat(demir)
-		k.add_child(mi)
-		mi.position.y = float(h[0])
-	for i in 8:      # dikme çubukları
-		var a := TAU * i / 8.0
-		var ust := Vector3(cos(a) * 0.21, 0.32, sin(a) * 0.21)
-		var alt := Vector3(cos(a) * 0.13, 0.0, sin(a) * 0.13)
-		var c := Props.cyl(k, 0.009, ust.distance_to(alt), (ust + alt) * 0.5, demir, Vector3.ZERO, 5)
-		c.quaternion = Quaternion(Vector3.UP, (ust - alt).normalized())
-	for i in 5:      # çıra odunları
-		var a := TAU * i / 5.0 + 0.4
-		Props.cyl(k, 0.028, 0.34, Vector3(cos(a) * 0.06, 0.16, sin(a) * 0.06), Color("3a2a1c"), Vector3(18.0 * sin(a), 0, -18.0 * cos(a)), 6)
-	Flame.add(k, Vector3(0, 0.2, 0), 0.42, 0.7)
-	var l := OmniLight3D.new()
-	l.light_color = Color("ff9a40")
-	l.light_energy = 2.2
-	l.omni_range = 6.5
-	l.set_meta("base", l.light_energy)
-	k.add_child(l)
-	l.position = Vector3(0, 0.55, 0.15)
-	walls.lights.append(l)
-
-
 ## Kulenin tepesinde görünmez korkuluk (düello kuleden düşmekle bitmesin; batı yüzü merdiven tarafı açık)
 func _tower_fence() -> void:
 	var top := Blachernae.WALL_H + 5.0
@@ -1832,30 +1787,9 @@ func _yarali_birak() -> void:
 		player.show_remote(true)
 
 
-## Son iş oyuncunun: yaralının belindeki kuşağı baldırına sarar (iki sarış), sonra başını Paşa'ya kaldırır
+## Son iş oyuncunun: yaralının baldırını kuşakla sarar, sonra başını Paşa'ya kaldırır
 func _yarayi_bagla(bagli: Array) -> void:
-	var baldir := func() -> Vector3:
-		var kn := wounded.rig.knee_r if wounded.rig else null
-		return kn.to_global(Vector3(0, -0.16, 0)) if is_instance_valid(kn) else wounded.global_position + Vector3(0, 0.15, 0)
-	hud.set_objective(tr("UI_OBJ30O_SAR"), wounded, 0.6)
-	for k in 2:
-		await Uzak.e_bekle(hud, player, baldir, 2.6, tr("UI_PROMPT30O_SAR") if k == 0 else tr("UI_PROMPT30O_SIK"))
-		var yer: Vector3 = baldir.call()
-		if not Stage.fast():
-			Stage.oyuncu_don(player, yer, 0.35)
-			player.duck(0.75, 0.9)
-			await get_tree().create_timer(0.3, false).timeout
-			player.reach_grab(yer)
-			await get_tree().create_timer(0.55, false).timeout
-			player.release_grab()
-		Audio.sfx("cloth", -8.0, 0.9 if k == 0 else 1.15)
-		var kn := wounded.rig.knee_r if wounded.rig else null
-		if is_instance_valid(kn):
-			Stage.rope_wrap(kn, Vector3(0, -0.2 + 0.07 * k, 0), 0.082 - 0.004 * k, 0.0, 0.075, 3.0, 0.03, Color("d9cfb8"), 1.3 * k)
-		if not Stage.fast():
-			await get_tree().create_timer(0.55, false).timeout
-	hud.set_objective("")
-	wounded.emote("nod")
+	await YaraSar.sar(self, hud, player, wounded, {"hedef": tr("UI_OBJ30O_SAR"), "istem": [tr("UI_PROMPT30O_SAR"), tr("UI_PROMPT30O_SIK")]})
 	bagli[0] = true
 	if not Stage.fast() and is_instance_valid(zaganos):
 		Stage.oyuncu_don(player, zaganos.global_position + Vector3(0, 1.5, 0), 0.7)
@@ -2703,8 +2637,7 @@ func _yer_iner(s: Soldier, uzatan: bool) -> void:
 			if bool((e[1] as Node).call("at_simdi", ok)):
 				sn = float((e[1] as Node).call("varis_sn", ok))
 				break
-		Stage.reach(s, Stage.player_arm(player), sn + 0.2)
-		await get_tree().create_timer(sn, false).timeout
+		await KolunaGir.el_uzat(s, player, sn)
 		player.shake(0.15)
 		await get_tree().create_timer(0.45, false).timeout
 		if not is_instance_valid(s):
@@ -2816,13 +2749,22 @@ func _captured() -> void:
 	player.face(grant.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)
 	await hud.say("SPK_GRANT", "D30O_G_CAPTIVE")
-	await hud.say("SPK_TOLGA", "D30O_T_CAPTIVE")
-	await hud.say("SPK_NIHAT", "D30O_N_CAPTIVE")
+	# "Kaldırın onu": er omuz verir, kâtip Grant'in ardından topallar; Tolga'nın ve Nihat'ın sözü yolda akar (kimse
+	# kaldırmıyordu, yerden yirmi saniye söz dinleniyordu)
+	await KolunaGir.kur(self, player, hud, _kaldiran, {"istem": tr("UI_PROMPT30O_OMUZ"), "hedef": tr("UI_OBJ30O_ESIR"),
+		"yol": Vector3(-1.0, 0.0, -0.05), "onde": grant, "isikci": _mesaleci,
+		"zemin": func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)}) \
+		.gotur([["SPK_TOLGA", "D30O_T_CAPTIVE"], ["SPK_NIHAT", "D30O_N_CAPTIVE"]])
 	player.free_look = false
 
 
+var _kaldiran: Soldier = null
+var _mesaleci: Soldier = null
+
+
 ## Kararmış ekranda konuşulmaz: surun dibi, meşale ışığı. Kâtip düştüğü yerde yatıyor; Grant önünde (sur tarafında),
-## çıkış kolunun iki mızraklısı iki yanında, biri elinde meşale (21'deki gibi: önlüklü, sakallı mühendis).
+## çıkış kolundan biri solunda (eli boş: onu kaldıracak), biri sağında meşaleyle; mızraklı üçüncüsü az ötede ovayı gözler
+## (21'deki gibi: önlüklü, sakallı mühendis).
 func _captors(at: Vector3) -> Person:
 	at.y = Blachernae.zemin_y(at.x, at.z)
 	var grant := Person.new({"coat": Color("5a5a62"), "pants": Color("3a3a40"), "hat": "none", "beard": true, "hair": Color("8a5a2a"),
@@ -2832,16 +2774,22 @@ func _captors(at: Vector3) -> Person:
 	var gz := at.z - 1.7
 	grant.global_position = Vector3(at.x - 0.2, Blachernae.zemin_y(at.x - 0.2, gz), gz)
 	grant.look_target = player
-	for k in 2:
-		var m := Soldier.new([Color("7a2a24"), Color("5a6a7a")][k], "stand", "helm")
+	for k in 3:
+		var m := Soldier.new([Color("7a2a24"), Color("5a6a7a"), Color("6a5a3a")][k], "stand", "helm")
 		m.set_meta("no_talk", true)
 		m.set_meta("climber", true)
 		add_child(m)
-		var mz := at.z - 0.6 + k * 0.5
-		m.global_position = Vector3(at.x - 1.3 + 2.6 * k, Blachernae.zemin_y(at.x - 1.3 + 2.6 * k, mz), mz)
-		m.face_toward(at)
-		m.equip("spear" if k == 0 else "torch")
+		var mz: float = at.z + [-0.6, -0.1, 1.9][k]
+		var mx: float = at.x + [-1.3, 1.3, 3.0][k]
+		m.global_position = Vector3(mx, Blachernae.zemin_y(mx, mz), mz)
+		m.face_toward(at if k < 2 else Vector3(mx - 2.0, 0, mz + 12.0))
+		if k == 0:
+			_kaldiran = m
+		elif k == 2:
+			m.equip("spear")
 		if k == 1:
+			_mesaleci = m
+			m.equip("torch")
 			var tip := m.find_child("TorchTip", true, false) as Node3D
 			if tip:
 				Flame.add(tip, Vector3.ZERO, 0.2, 0.38, 0.9)
