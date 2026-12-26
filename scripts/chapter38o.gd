@@ -2116,7 +2116,7 @@ func _rope_phase() -> void:
 	player.face(BOLLARD + Vector3(0.3, 0.2, -0.6))
 	await hud.fade_to(0.0, 0.3)
 	player.frozen = true
-	_phase_banner("UI_B38O_ROPE_T", "UI_B38O_ROPE")
+	_phase_banner("UI_B38O_ROPE_T", "UI_B38O_ROPE", 6.0, true)
 	# Halat (yayma P3): tekneden babaya burgulu halat; oyuncunun elindeki ucu babadan iki yumruğa, oradan ayağının
 	# dibindeki kangala. Elden çıkan parça yuvarlak kesitli, dış çizgisiz ağ (yakın planda düz silindir/çubuktu).
 	_rope = MeshInstance3D.new()
@@ -2306,7 +2306,6 @@ func _rescue() -> void:
 	var warned := false
 	var ring_t := 0.0
 	var vur := 9.0                  # son vuruştan beri geçen süre
-	var el_t := 0.0
 	var soyledi := false
 	while prog < 1.0 and t < 30.0:
 		await get_tree().process_frame
@@ -2339,7 +2338,7 @@ func _rescue() -> void:
 			gripping = hold
 			swimmer.rig.lock = maxi(0, swimmer.rig.lock + (1 if hold else -1))
 			if not hold:
-				player.release_grab()
+				_bilegi_birak()
 		# Adam suda kalır, çekildikçe rıhtım kenarına yanaşıp omzuna dek çıkar (eskiden 1,6 m havaya yükseliyordu);
 		# rıhtıma son çıkışı aşağıdaki tween yapar
 		# Tekne: açıkta bekler, uyarıda yaklaşır, vurunca küpeştesi rıhtıma değer; aradaki adam suyun altına itilir
@@ -2354,14 +2353,11 @@ func _rescue() -> void:
 		if gripping:
 			# Adam iki kolunu Tolga'nın eline uzatır; el onun bileğinde (yumruk boşluğu sıkıyordu)
 			var bil := _uzat(swimmer)
-			_bak_yavas(bil + Vector3(0, 0.03, 0), dt * 5.0)
+			_bak_yavas(bil + Vector3(0.16, -0.2, 0), dt * 5.0)      # adam nişangâhın ve istemin üstünde, yüzü açıkta
 			if prog > 0.74 and not soyledi and bump > 2.2 and not GameState.autotest:
 				soyledi = true
 				hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])      # "Tuttum! Elini ver!": çekerken; "Tamam" rıhtımda
-			el_t -= dt
-			if el_t <= 0.0:
-				el_t = 0.15
-				player.reach_grab(bil)
+			_bilegi_tut(bil)
 		hud.set_chase(tr("UI_CH38O_PULL"), prog, false, false)
 		if bump <= 0.0:
 			bump = 5.0
@@ -2385,11 +2381,11 @@ func _rescue() -> void:
 	if not gripping:
 		swimmer.rig.lock += 1
 	if tolga_pulled:
-		player.reach_grab(_uzat(swimmer))
+		_bilegi_tut(_uzat(swimmer))
 		if not soyledi:
 			hud.say_chain([["SPK_TOLGA", "D38O_T_PULL"]])
 	else:
-		player.release_grab()
+		_bilegi_birak()
 		await hud.say("SPK_SAILOR2", "D38O_S2_HOOK")
 		# Yaşlı tayfa kancayla uzanır (eskiden yüzücü suyun içinden rıhtıma ışınlanıyordu)
 		if is_instance_valid(old_sailor):
@@ -2410,26 +2406,27 @@ func _rescue() -> void:
 			swimmer.global_position = once.lerp(kenar, smoothstep(0.2, 1.3, u))
 			var bil := _uzat(swimmer, u > 0.55)
 			if tolga_pulled:
-				player.reach_grab(bil)
+				_bilegi_tut(bil)
 				_bak_yavas(bil.lerp(swimmer.global_position + Vector3(0, 1.3, 0), 0.5), get_process_delta_time() * 4.0)
 			player.global_position.z = lerpf(QUAY.position.y + 0.3, QUAY.position.y + 1.0, smoothstep(0.4, 1.3, u))
 		else:
 			if not cekti:
 				cekti = true
-				player.release_grab()
+				_bilegi_birak()
 				swimmer.set_activity("crouch")
 				_look_soft(rim + Vector3(0, 0.7, 0), 0.9)
 			var k := smoothstep(1.3, 2.2, u)
 			swimmer.global_position = kenar.lerp(rim, k) + Vector3(0, sin(k * PI) * 0.18, 0)
 			_kenara_yaslan(swimmer)      # iki eli rıhtımın taşında (kollarını iki yana açıp havada süzülüyordu)
 	swimmer.rig.lock = maxi(0, swimmer.rig.lock - 1)
-	player.release_grab()
+	_bilegi_birak()
 	swimmer.global_position = rim
 	swimmer.set_activity("sit_ground")      # "sit" sandalye boyudur: havada oturuyordu
 	swimmer.look_target = player
 	Vfx.water_exit(swimmer, func(_x: float, _z: float) -> float: return QUAY_Y, 5.0)      # sırılsıklam: damlar, birikinti
 	while hud.chain_busy():
 		await get_tree().process_frame
+	await get_tree().create_timer(0.7, false).timeout      # oturup soluklanır; kart kamerası da yüzüne iner (kartta deniz görünüyordu)
 	var don := create_tween().set_parallel(true)
 	don.tween_method(_tekne_z, galley.position.z, kiyi_z, 1.6).set_trans(Tween.TRANS_SINE)
 	don.tween_property(player, "eye_height", Player.EYE, 0.7)
@@ -2448,6 +2445,16 @@ func _bak_yavas(p: Vector3, k: float) -> void:
 	player.camera.rotation.x = lerpf(player.camera.rotation.x, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.35, 0.6), k)
 
 
+## Tolga'nın sol yumruğu adamın bileğini içine alır (reach_grab bileği hedefe koyuyor, yumruk el kadar üstte boşta kalıyordu)
+func _bilegi_tut(bil: Vector3) -> void:
+	var y := player.camera.to_local(bil)
+	player.sol_tut(y.normalized() * clampf(y.length(), 0.4, 0.58))
+
+
+func _bilegi_birak() -> void:
+	player.free_hold = Vector3.INF
+
+
 ## Sudaki adamın iki eli oyuncunun yüzüne doğru uzanır; döner: bileğinin yeri (oyuncunun eli buraya gider)
 ## sol: sol eli rıhtımın kenarına dayanır (son çıkışta bir eli taşta, bir eli Tolga'da)
 func _uzat(kim: Person, sol := false) -> Vector3:
@@ -2459,7 +2466,9 @@ func _uzat(kim: Person, sol := false) -> Vector3:
 		Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, _tas_ustu(kim.rig.arm_l), Vector3.DOWN)
 	else:
 		Rig.reach(kim.rig.arm_l, kim.rig.elbow_l, el + yan, Vector3.DOWN)
-	Rig.reach(kim.rig.arm_r, kim.rig.elbow_r, el - yan, Vector3.DOWN)
+	# Tolga'ya uzanan eli yüzünden yana açıktır: tutan kol yüzünü örtüyordu
+	el = omuz + (yon - kim.global_transform.basis.x * 0.42).normalized() * 0.62
+	Rig.reach(kim.rig.arm_r, kim.rig.elbow_r, el, Vector3.DOWN)
 	# Oyuncunun eli hesaplanan yere değil, adamın ekranda görünen eline gider (yirmi santim üstünü tutuyordu)
 	var gd := kim.get_node_or_null("GDeri")
 	if gd != null and gd.has_method("el_cizilen") and gd.call("giyili"):
@@ -2617,7 +2626,7 @@ func _chase() -> void:
 	player.frozen = false      # kürek başında; kaçan gemilere bakarken dinler
 	await hud.say_chain([["SPK_SAILOR2", "D38O_S2_03"]])
 	hud.say_chain([["SPK_PATROL", "D38O_R_07"]])      # "Kürek!" denince kürek başlar, hedef görünür
-	_phase_banner("UI_B38O_CHASE_T", "UI_B38O_CHASE")
+	_phase_banner("UI_B38O_CHASE_T", "UI_B38O_CHASE", 4.0)
 	_strokes.clear()
 	meter.enabled = true
 	player.frozen = false
@@ -2690,7 +2699,7 @@ func _chase() -> void:
 			agiz = muzzle
 			gulle = EsyaModel.tas(self, 0.17, muzzle, Vector3.ONE, Color("8a857c"))
 		if not cam.done:
-			cam.active = ring_t < 0.0      # gülle gelirken makine iner: vizör, uyarı ve kürek göstergesi üst üste biniyordu
+			cam.active = ring_t < 0.0 and not is_instance_valid(_banner)      # kart okunurken ve gülle gelirken makine iner: vizör, uyarı ve kürek göstergesi üst üste biniyordu
 		if ring_t >= 0.0:
 			ring_t += dt
 			if is_instance_valid(ring):
