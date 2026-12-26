@@ -2389,10 +2389,11 @@ func _yard_end() -> void:
 	while hud.chain_busy():      # kilerde başlayan söz bitsin
 		await get_tree().process_frame
 	# Konuşma boyunca bakış konuşana döner (seçim gelene dek)
-	player.frozen = true
+	player.frozen = GameState.autotest      # seçime dek avluda serbest dinler (on sekiz saniye donuktu)
 	eudokia.talking = true
 	_heed(eudokia)
-	await hud.say("SPK_EUDOKIA", "D44B_E_BACK")
+	var yanda := {"konusan": eudokia, "menzil": 8.0}
+	await hud.soz_akisi([["SPK_EUDOKIA", "D44B_E_BACK"]], yanda)
 	eudokia.talking = false
 	_heed(yakovos)
 	# "Kovan, Eudokia": kova elden ele geçer
@@ -2404,7 +2405,7 @@ func _yard_end() -> void:
 			yakovos.release_item()
 			eudokia.receive_item(kova, g, false, false)
 	devir.call()
-	await hud.say("SPK_YAKOVOS", "D44B_Y_BUCKET_KID" if _kid_on else "D44B_Y_BUCKET")
+	await hud.soz_akisi([["SPK_YAKOVOS", "D44B_Y_BUCKET_KID" if _kid_on else "D44B_Y_BUCKET"]], yanda)
 	if _kid_on:
 		_heed(kid)
 		var at := kova.get_node_or_null("TahtaAt") as Node3D
@@ -2417,9 +2418,10 @@ func _yard_end() -> void:
 			at.position = Vector3(0, -0.06, 0.02)
 			at.rotation.y = PI * 0.5
 			kid.hold_item(tut, false, false)
-		await hud.say("SPK_KID", "D44B_K_HORSE")
+		await hud.soz_akisi([["SPK_KID", "D44B_K_HORSE"]], yanda)
 	_heed(_yard_tw[0])
-	await hud.say("SPK_TOWNSMAN", "D44B_TW_DJINN")
+	await hud.soz_akisi([["SPK_TOWNSMAN", "D44B_TW_DJINN"]], yanda)
+	player.frozen = true
 	_heed(player)
 	var pick := 1 if GameState.autotest and GameState.autotest_variant == "blab" else 0
 	var c := await hud.choose(["UI_CH44_KEEP", "UI_CH44_BLAB"], 0.0, pick)
