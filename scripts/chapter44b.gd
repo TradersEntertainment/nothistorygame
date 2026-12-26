@@ -2428,6 +2428,7 @@ func _yard_end() -> void:
 	eudokia.talking = true
 	_heed(eudokia)
 	var yanda := {"konusan": eudokia, "menzil": 8.0}
+	preload("res://scripts/npc/uzak_hedef.gd").izle(hud, player, eudokia, tr("UI_OBJ44_EUDOKIA"), 8.0, func() -> bool: return not player.frozen)
 	await hud.soz_akisi([["SPK_EUDOKIA", "D44B_E_BACK"]], yanda)
 	eudokia.talking = false
 	_heed(yakovos)
