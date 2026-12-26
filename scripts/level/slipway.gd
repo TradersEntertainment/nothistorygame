@@ -2341,7 +2341,7 @@ func _build_bottom() -> void:
 		tah.append([Vector3(0.14, 0.17, 9.9), isk + Vector3(sx, 0.31, -4.05), Color("5f4730"), Vector3.ZERO])
 	MUTFAK.kalaslar(self, tah)
 	var kzk: Array = []
-	for zz: float in [-8.7, -5.9, -3.1, -0.6]:
+	for zz: float in [-8.7, -4.3, -0.6]:      # kıyıya yüzenin düz yolu (z −6) iki kazığın ortasından geçer; -5,9'daki kazığa burun buruna takılıyordu
 		for sx: float in [-0.98, 0.98]:
 			kzk.append([isk + Vector3(sx * 1.04, -2.6, zz), isk + Vector3(sx, 0.78 + ir.randf_range(-0.1, 0.16), zz + ir.randf_range(-0.05, 0.05)), 0.105])
 		kzk.append([isk + Vector3(-1.05, 0.2, zz + 0.12), isk + Vector3(1.05, 0.2, zz + 0.12), 0.06])
@@ -2835,15 +2835,19 @@ func _anchored_galley(pos: Vector3, yaw: float) -> void:
 func arrow_warning(pos: Vector3, seconds: float) -> void:
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.9
+	tm.inner_radius = 0.95
 	tm.outer_radius = 1.1
-	tm.rings = 20
+	tm.rings = 40
 	tm.ring_segments = 4
 	ring.mesh = tm
 	var rm := StandardMaterial3D.new()
 	rm.albedo_color = Color(1.0, 0.35, 0.25, 0.8)
 	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Halkanın içindeyken göze değen kenarı ekranı kırmızı bir levha gibi boydan boya kapatıyordu
+	rm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	rm.distance_fade_min_distance = 0.35
+	rm.distance_fade_max_distance = 1.3
 	ring.material_override = rm
 	ring.position = Vector3(pos.x, water_y + 0.06, pos.z)
 	ring.scale = Vector3(1.4, 0.15, 1.4)

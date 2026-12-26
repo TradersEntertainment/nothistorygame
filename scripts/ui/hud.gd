@@ -1033,6 +1033,20 @@ func prompt_text() -> String:
 	return _prompt.text
 
 
+## Tuş öğretimi: yazı oyuncu işi yapana dek (`oldu` doğru dönene dek) istem yerinde durur, süreyle silinmez. Bakılan şeyin
+## istemi, vizör, söz ve kararma önde gelir; öğretim onlar bitince yeniden görünür. Bölüm biterken `oldu` doğru dönmeli.
+##   hud.ogret(GameState.tr_pad("UI_FEZ_HINT"), func() -> bool: return phase != "bag" or Input.is_action_pressed("fez"))
+func ogret(yazi: String, oldu: Callable) -> void:
+	if GameState.autotest:
+		return
+	while is_inside_tree() and oldu.is_valid() and not oldu.call():
+		if _prompt.text == "" and not tus.vizor and not line_open and not is_faded():
+			set_prompt(yazi)
+		await get_tree().process_frame
+	if is_inside_tree() and _istem_ham == yazi:
+		set_prompt("")
+
+
 const G := preload("res://scripts/ui/gosterge.gd")
 var _istem_zemin: Control
 var _istem_t := 0.0          # istem açılışı 0..1 (yazı ve zemin birlikte belirir)
@@ -1374,8 +1388,9 @@ func set_underwater(on: bool) -> void:
 
 
 ## "Bütçe yetmedi" haritası: ok çizilir, Hikmet yorum yapar.
-func budget_map(title_text: String, from_text: String, to_text: String, seconds := 3.0) -> void:
+func budget_map(title_text: String, from_text: String, to_text: String, seconds := 3.0, kuzeyden := false) -> void:
 	var m := BudgetMap.new()
+	m.kuzeyden = kuzeyden
 	m.title = title_text
 	m.from_label = from_text
 	m.to_label = to_text

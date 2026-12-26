@@ -1853,6 +1853,7 @@ const DIVE_SECONDS := 1.6
 var _breath := 1.0
 var _dive_t := 0.0
 var _swim_found := {}
+var _swim_sure := 0.0          # bot: serbest yüzüş kaç sn sürdü
 
 
 ## Otomatik testte eski senaryolu yüzme; --autotest=swimshore / swimchain serbest yüzmeyi botla dener.
@@ -2067,6 +2068,7 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	if bot:
 		Input.action_release("move_forward")
 		print("SWIM route=%s hits=%d boat_hit=%s time=%.1f found=%s" % [route, hits, boat_hit, elapsed, _swim_found.keys()])
+		_swim_sure = elapsed
 	# Hedefe kayık açılmadan varıldıysa: uyarı yazısı (uzaktan, her şeyin önünde görünür) gider, kayık devriyesine döner
 	var tag_left := level.boat.get_node_or_null("PatrolTag")
 	if tag_left:
@@ -2098,7 +2100,7 @@ func _dive_prompt() -> String:
 func _budget() -> void:
 	await hud.fade_to(1.0, 0.6)
 	_delayed_bark(1.2, "SPK_HIKMET", "D2_H_17", 3.0)
-	await hud.budget_map(tr("UI_BUDGET_TITLE"), tr("UI_BUDGET_FROM"), tr("UI_BUDGET_TO"), 4.0)
+	await hud.budget_map(tr("UI_BUDGET_TITLE"), tr("UI_BUDGET_FROM"), tr("UI_BUDGET_TO"), 4.0, true)
 
 
 func _delayed_bark(delay: float, speaker: String, key: String, seconds: float) -> void:
@@ -2247,6 +2249,9 @@ func _autotest_report() -> void:
 		ok = _outcome in ["2.1", "2.2"]
 	elif GameState.autotest_variant == "swimchain":
 		ok = _outcome == "2.3"
+	if _swim_sure > 65.0:      # akıntı yardımı 70 sn'de gelir: ona kalan yüzücü bir yere takılmıştır (iskele kazığı)
+		ok = false
+		printerr("AUTOTEST: yüzüş %.0f sn sürdü, yolda takılıyor" % _swim_sure)
 	if not ok:
 		printerr("AUTOTEST: beklenen sonuç %s, gelen %s" % [expected, _outcome])
 	if GameState.autotest_variant == "perfect" and hits != 0:
