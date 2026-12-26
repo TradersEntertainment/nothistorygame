@@ -509,27 +509,31 @@ func _to_square() -> void:
 func _ceremony() -> void:
 	phase = "ceremony"
 	Audio.sfx("crowd_gasp", -12.0)
+	var flas := false
 	var soz: Array = [["SPK_ZAGANOS", "D27_Z_01"], ["SPK_ZAGANOS", "D27_Z_02"], ["SPK_ZAGANOS", "D27_Z_03"], ["SPK_ZAGANOS", "D27_Z_04"],
 		["SPK_PODESTA", "D27_P_01"], ["SPK_TOLGA", "D27_T_GREEK"], ["SPK_ZAGANOS", "D27_Z_05"], ["SPK_NIHAT", "D27_N_PHOTO"]]
 	if GameState.autotest:
 		for s: Array in soz.slice(0, 7):
 			await _say(s[0], s[1])
 	else:
-		# Oyuncu ferman okunurken serbesttir: kalabalığın içinde dolaşır, kareyi çekeceği yeri seçer (52 saniye donuk izliyordu)
-		hud.set_objective(tr("UI_OBJ27_DINLE"), scroll.global_position + Vector3(0, 0.3, 0))
+		# Ahitname okunurken oyuncunun işi vardır: kareyi istediği an çeker (elli saniye yalnız dinliyordu). Flaşa podesta o cümlenin
+		# sonunda şaşırır; söz bitene dek çekmeyene Nihat hatırlatır
+		hud.set_objective(tr("UI_OBJ27_KARE"), scroll.global_position + Vector3(0, 0.3, 0))
 		player.frozen = false
-		await hud.say_chain(soz)
-	# Tespit karesi: ahitname masada, paşa ile podesta başında
-	hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll.global_position + Vector3(0, 0.3, 0))
+		_kamera_kur()
+		for s: Array in soz.slice(0, 7):
+			await hud.say_chain([s])
+			if cam.done and not flas:
+				flas = true
+				await hud.say_chain([["SPK_PODESTA", "D27_P_FLASH"]])
+		if not cam.done:
+			hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll.global_position + Vector3(0, 0.3, 0))
+			await hud.say_chain([soz[7]])
 	player.frozen = false
 	if GameState.autotest:
+		hud.set_objective(tr("UI_OBJ27_PHOTO"), scroll.global_position + Vector3(0, 0.3, 0))
 		await hud.say("SPK_NIHAT", "D27_N_PHOTO")
-	cam = TespitCam.new(player, hud, scroll, "siege27")
-	hud.add_child(cam)
-	cam.max_dist = 16.0
-	cam.cone_deg = 12.0
-	cam.taken.connect(func(path: String): _photo = path)
-	cam.start()
+		_kamera_kur()
 	var t := 0.0
 	while not cam.done and t < (3.0 if GameState.autotest else INF):      # kare çekilene dek beklenir (45 sn dolunca sayfa fotoğrafsız kapanıyor, Nihat yine "kareniz dosyada" diyordu)
 		await get_tree().process_frame
@@ -539,7 +543,7 @@ func _ceremony() -> void:
 	hud.set_objective("")
 	hud.set_prompt("")
 	var son: Array = []
-	if cam.done:
+	if cam.done and not flas:
 		son.append(["SPK_PODESTA", "D27_P_FLASH"])
 	son.append_array([["SPK_NIHAT", "D27_N_END_STAY" if stayed >= 2 else "D27_N_END_GO"], ["SPK_TOLGA", "D27_T_END"], ["SPK_NIHAT", "D27_N_LONDON"]])
 	if GameState.autotest:
@@ -550,6 +554,18 @@ func _ceremony() -> void:
 		_halk_dagilir()
 		await hud.say_chain(son)
 		player.frozen = true
+
+
+## Tespit karesi: ahitname masada, paşa ile podesta başında
+func _kamera_kur() -> void:
+	cam = TespitCam.new(player, hud, scroll, "siege27")
+	hud.add_child(cam)
+	cam.max_dist = 16.0
+	cam.cone_deg = 12.0
+	cam.taken.connect(func(path: String):
+		_photo = path
+		hud.set_objective(tr("UI_OBJ27_SONU"), zaganos))
+	cam.start()
 
 
 ## Tören bitti: paşa ile podesta selamlaşır, halk onaylar (herkes kare çekildikten sonra da aynı duruşta kalıyordu)
@@ -606,7 +622,10 @@ func _epilogue() -> void:
 	await hud.card([[tr("UI_CH26_WED"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	await hud.fade_to(0.0, 1.0)
-	var soz: Array = [["SPK_NIHAT", "D26_N_EPI_1"], ["SPK_NIHAT", "D26_N_EPI_ALL" if left == 0 else "D26_N_EPI_SOME"]]
+	# "Ekrana bakın": Nihat panoya döner ve eliyle gösterir; kendi teşekküründe yine Tolga'ya bakar
+	var soz: Array = [["SPK_NIHAT", "D26_N_EPI_1"], ["SPK_NIHAT", "D26_N_EPI_ALL" if left == 0 else "D26_N_EPI_SOME", func():
+		nihat.look_target = board
+		nihat.emote("point")]]
 	if GameState.autotest:
 		for s: Array in soz:
 			await hud.say(s[0], s[1])
@@ -631,6 +650,7 @@ func _epilogue() -> void:
 		await hud.say("SPK_NIHAT", "D26_N_EPI_2")
 	else:
 		Handover.release(nihat)
+		nihat.look_target = player
 		await hud.say_chain([["SPK_TOLGA", "D26_T_EPI"], ["SPK_NIHAT", "D26_N_EPI_2"]])
 		player.frozen = true
 	# Büro'nun zimmet telefonu (17'de telefonu olmayana verildi) iade edilir
