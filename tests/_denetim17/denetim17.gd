@@ -7,11 +7,13 @@ extends Node
 ##      bir ağ yüzeyi var mı (görünen ağlar ayrı bir fizik uzayına üçgen olarak kopyalanır, tests/phys_audit.gd yöntemi).
 ##   3. ALETAUDIT: Stage.station işçisinin aletinin ucu işin noktasında mı ("is_noktasi"/"is_yaricap" metası).
 ##   4. DONUKAUDIT (yalnız PACE): oyuncu donuk, meşru sebep yok, konumu ve kamerası kıpırdamıyor, > 4 sn (gerçek zaman).
+##   5. Yatan (VISAUDIT yatan_gomuk / yatan_havada): yerde yatan kişinin başı ya da kalçası görünen bir yüzeyin içinde mi
+##      (duvar, toprak), ya da altı boş mu. Öbür kişi denetimleri yatanları atlar; 30o'da yaralının başı sur eteğindeydi.
 ## Satırlar önce "_ADAY" ekiyle basılır (paketi düşürmez); bir türün sayımı 0 olunca KESIN'de true yapılır.
 ## G30: hayvan denetimi derili ağda o anki kemik pozundan ölçer, iç içe (katı ya da başka hayvanın gövdesi) denetimi
 ## eklendi (`VISAUDIT icice`); hayvan KESIN (tam paket: docs/_kanit_hayvan30/rapor.md).
 
-const KESIN := {"hayvan": true, "zemin": true, "alet": true, "donuk": true}
+const KESIN := {"hayvan": true, "zemin": true, "alet": true, "donuk": true, "yatan": false}
 
 var hud: Node
 var _scene: Node
@@ -111,6 +113,7 @@ func _process(_d: float) -> void:
 	_pismis(now)
 	_zemin(pl, now)
 	_alet(eyes, now)
+	_yatan(eyes, now)
 
 
 func _near(p: Vector3, eyes: Array[Vector3], r: float) -> bool:
@@ -973,3 +976,61 @@ func _flow_open() -> bool:
 		if c.get_script() != null and str((c.get_script() as Script).get_global_name()) == "Flowchart" and c is CanvasItem and (c as CanvasItem).visible:
 			return true
 	return false
+
+
+# ================================================================ 5. yatanlar
+
+var _yt_since := {}            # id -> [yer, başlangıç ms]
+var _yt_seen := {}
+
+func _yatan(eyes: Array[Vector3], now: int) -> void:
+	for n: Node3D in hud.call("_audit_chars"):
+		var id := n.get_instance_id()
+		if _yt_seen.has(id) or n.has_meta("no_audit") or not _near(n.global_position, eyes, 25.0):
+			continue
+		if n.global_basis.y.normalized().y > 0.6 or not n.is_visible_in_tree():
+			_yt_since.erase(id)
+			continue
+		# kıpırdayan (düşen, taşınan, sedyedeki) ölçülmez: 1,5 sn aynı yerde yatan
+		var st: Array = _yt_since.get(id, [])
+		if st.is_empty() or (st[0] as Vector3).distance_to(n.global_position) > 0.05:
+			_yt_since[id] = [n.global_position, now]
+			continue
+		if now - int(st[1]) < 1500:
+			continue
+		_yt_seen[id] = true
+		var bas := LivePortrait.head_of(n)
+		var kalca := n.global_position.lerp(bas, 0.53)
+		var bel := kalca + Vector3(0, 0.55, 0)
+		var kusur := ""
+		for e: Array in [["bas", bas], ["kalca", kalca]]:
+			var p: Vector3 = e[1]
+			var ust := _yt_isin(p + Vector3(0, 0.6, 0), p + Vector3(0, 0.03, 0))
+			# yalnız üstten kapalı olan (yorgan, ranza, çadır eteği) gömük değildir: yandan bakan ışın da çarpmalı
+			var yan := _yt_isin(bel, p + (bel - p).normalized() * 0.05) if e[0] == "bas" else ust
+			if ust != "" and yan != "":
+				kusur = "yatan_gomuk %s=%s by=%s" % [e[0], _g(p), yan]
+				break
+		if kusur == "" and _yt_isin(kalca + Vector3(0, 0.1, 0), kalca - Vector3(0, 0.45, 0)) == "" and is_nan(float(_floor_under(n, kalca, 0.1, 0.45)[0])):
+			kusur = "yatan_havada kalca=%s" % _g(kalca)
+		if kusur != "":
+			_say("yatan", "VISAUDIT %s scene=%s spk=%s act=%s at=%s src=%s" % [kusur, _sc_name(), n.get_meta("spk", ""), _act(n), _g(n.global_position), Hud.audit_src(n)])
+
+
+## a'dan b'ye giderken çarpılan görünen yüzeyin sahibi; yoksa ""
+func _yt_isin(a: Vector3, b: Vector3) -> String:
+	_vis_build_at(a.lerp(b, 0.5), maxf(0.4, a.distance_to(b) * 0.6))
+	var excl: Array[RID] = []
+	for i in 6:
+		var q := PhysicsRayQueryParameters3D.create(a, b, 1, excl)
+		q.hit_back_faces = true
+		var hh := _vstate.intersect_ray(q)
+		if hh.is_empty():
+			return ""
+		var info = _vinfo.get(hh["rid"])
+		if info == null or not _still_visible(info, b):
+			excl.append(hh["rid"])
+			continue
+		var kim = (info[1] as WeakRef).get_ref()
+		return Hud.audit_src(kim) if kim else "?"
+	return ""
