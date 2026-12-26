@@ -12,7 +12,7 @@
   "en": "[worried] [over a crackling radio] Son! Can you hear me? Did you get there?"
  },
  "D2_T_03": {
-  "tr": "[confused] Bir yokuştayım. [disgusted] Yokuş yağlı. [nervous] Tepeden... [pause] [terrified] bir gemi geliyor.",
+  "tr": "[nervous] Bir yokuştayım, yokuş da yağlı. Tepeden... bir gemi geliyor.",
   "en": "[confused] I'm on a hill. [disgusted] The hill is greased. [nervous] And coming down it... [pause] [terrified] there's a ship."
  },
  "D2_H_04": {
@@ -24,7 +24,7 @@
   "en": "[panicked] [out of breath] [shouting while running] This bit was slower in the documentary!"
  },
  "D2_S_06": {
-  "tr": "[surprised] Hey! [angry] [shouting] Kızağın üstünde ne arıyorsun?! Çekil!",
+  "tr": "[shouting] Bre, kızağın üstünde ne arıyorsun?! Çekil!",
   "en": "[surprised] Oi! What are you doing on the slipway?! Move!"
  },
  "D2_H_07": {
@@ -84,11 +84,11 @@
   "en": "[gasps] [spluttering] Water! [shivering] Cold! [teeth chattering] [indignant] The Golden Horn is cold in April!"
  },
  "D2_H_09": {
-  "tr": "[calm] [thinking] Yakınlarda kıyı var [worried] ama askerler de var. [squinting] Uzakta bir zincir görüyorum... [pause] [sheepish] Yani sen görüyorsun.",
+  "tr": "[worried] Yakında kıyı var ama asker de var. Uzakta bir zincir görüyorum... Yani sen görüyorsun.",
   "en": "[calm] [thinking] There's a shore nearby, [worried] but there are soldiers too. [squinting] I can see a chain in the distance... [pause] [sheepish] Well, you can."
  },
  "D2_T_CURRENT": {
-  "tr": "[sheepish] Karar veremedim. [resigned] [sighs] Akıntı verdi.",
+  "tr": "[dry] Karar veremedim, akıntı verdi.",
   "en": "[sheepish] I couldn't decide. [resigned] [sighs] The current decided for me."
  },
  "D2_H_SWIM_HELP": {
@@ -108,7 +108,7 @@
   "en": "[gasping for air] [panicked] No breath left! [out of breath] Breathe first, dive later!"
  },
  "D2_T_SWIM_BUMP": {
-  "tr": "[startled] Kütük! [dry] [sarcastic] 1453'te trafik de var.",
+  "tr": "[out of breath] Kütük! 1453'te de trafik var.",
   "en": "[startled] A log! [dry] [sarcastic] Even 1453 has traffic."
  },
  "D2_S_LOG": {
@@ -116,7 +116,7 @@
   "en": "[shouting] [alarmed] Log! Log!"
  },
  "D2_T_AMPHORA": {
-  "tr": "[curious] Aşağıda bir amfora... [intrigued] Belki içinde şarap vardır. [hesitant] Belki de bin yıllık su. [firm] Açmıyorum.",
+  "tr": "[curious] Aşağıda bir amfora... İçinde şarap da olabilir, bin yıllık su da. Açmıyorum.",
   "en": "[curious] An amphora down there... [intrigued] Maybe wine inside. [hesitant] Maybe thousand-year-old water. [firm] Not opening it."
  },
  "D2_T_FEZ_FOUND": {
@@ -124,11 +124,11 @@
   "en": "[overjoyed] [shouting] My fez! It found me! [thoughtful] Or I found it. [emotional] [sentimental] The Golden Horn reunited us."
  },
  "D2_T_FEZ_SPARE": {
-  "tr": "[surprised] Yüzen bir fes. [pleased] Yedeğim oldu. [proud] [chuckles] Artık iki fesli bir adamım.",
+  "tr": "[amused] Yüzen bir fes, al sana yedek. Artık iki fesli bir adamım.",
   "en": "[surprised] A floating fez. [pleased] Now I have a spare. [proud] [chuckles] I am a man of two fezzes."
  },
  "D2_T_10": {
-  "tr": "[out of breath] [whispers] Kimse görmedi. [relieved] Harika. [curious] Şimdi... burası pazar yeri mi?",
+  "tr": "[whispers] Kimse görmedi, harika. Şimdi... burası pazar yeri mi?",
   "en": "[out of breath] [whispers] Nobody saw me. [relieved] Brilliant. [curious] Now... is this a market?"
  },
  "D2_HA_11": {
@@ -172,7 +172,7 @@
   "en": "[straining] [shouting] The chain! [triumphant] Got it! [pause] [confused] ...Now what?"
  },
  "D2_H_19": {
-  "tr": "[calm] [instructing] Şehir tarafına yürü. Zincirin üstünde. Zincir şehri kapatıyor; üstünden geçersen surların içine girersin. Padişah'a sonra yol buluruz. Dengeni koru.",
+  "tr": "[urgent] Zincirin üstünden şehir tarafına yürü. Şehri kapatan zincir bu; geçersen surların içine girersin. Padişah'a sonra bir yol buluruz. Sen dengeni koru.",
   "en": "[calm] [instructing] Walk to the city side. On the chain. The chain closes off the city; cross it and you're inside the walls. We'll find a way to the Sultan later. Keep your balance."
  },
  "D2_T_20": {
@@ -200,7 +200,7 @@
   "en": "[terrified] [shouting] An arrow! They shot an arrow at me! [indignant] Who shoots an insurance agent?!"
  },
  "D2_T_ARROW_2": {
-  "tr": "[shocked] Fese sıyırdı! [pause] [impressed] Fes zırhmış meğer.",
+  "tr": "[startled] Fesi sıyırdı! Fes zırhmış meğer.",
   "en": "[shocked] It grazed the fez! [pause] [impressed] Turns out the fez is armour."
  },
  "D2_T_ARROW_2_NOFEZ": {
@@ -261,7 +261,7 @@
   "en": "[sleepy] [pleading] Can't it wait till morning? [whiny] I've got a policy meeting at nine..."
  },
  "D1P_H_06": {
-  "tr": "[philosophical] Sabah dokuz... Ne kadar da göreceli bir kavram. [firm] Beş dakikan var evlât.",
+  "tr": "[amused] Sabah dokuz dediğin... göreceli bir şey evlât. Beş dakikan var.",
   "en": "[philosophical] Nine in the morning... Such a relative concept. [firm] You have five minutes."
  },
  "D1P_T_07": {
@@ -337,7 +337,7 @@
   "en": "[dry] [teasing] Did they say which period?"
  },
  "D1_T_MIRROR": {
-  "tr": "[looking in the mirror] Ceket, saçlar dağınık. [wry] Hikmet Amca'nın 'o kıyafetle mi?' sorusu bence haksız değildi.",
+  "tr": "[thoughtful] Üstümde ceket, saç baş dağınık. Hikmet Amca 'o kıyafetle mi?' derken haksız değilmiş.",
   "en": "[looking in the mirror] Jacket, hair all over the place. [wry] Uncle Hikmet's 'in those clothes?' wasn't an unfair question."
  },
  "D1_T_MIRROR_FEZ": {
@@ -345,11 +345,11 @@
   "en": "[pleased] The fez suits me too. [hesitant] Sort of. Halfway... [sighs] [resigned] Fine, it doesn't. [stubborn] But it's period!"
  },
  "D1_H_13": {
-  "tr": "[businesslike] Şimdi çanta. Etrafta işe yarar ne varsa al. [warning] Ama beşten fazlası sığmaz.",
+  "tr": "[casual] Şimdi sıra çantada. Etrafta işe yarar ne varsa al ama beşten fazlası sığmaz.",
   "en": "[businesslike] Now, the bag. Take anything useful. [warning] But it won't fit more than five."
  },
  "D1_H_14": {
-  "tr": "[serious] Beşten fazla sığmaz. Ben denedim, dikişleri patladı. Koli bandı ondan.",
+  "tr": "[casual] Beşten fazla sığmaz evlât. Denedim, dikişleri patladı; koli bandı ondan.",
   "en": "[serious] It won't take more than five. I tried. [grim] The bag exploded. [matter-of-fact] That's why there's duct tape."
  },
  "D1_H_15": {
@@ -357,7 +357,7 @@
   "en": "[remembering] Wait, one more thing."
  },
  "D1_H_16": {
-  "tr": "[proud] Bak: bu taraf telsiz, bu taraf kumanda. Koli bandıyla birleştirdim.",
+  "tr": "[proud] Bak, bu tarafı telsiz, bu tarafı kumanda. Koli bandıyla birleştirdim.",
   "en": "[proud] This is a radio. This is a remote. [very proud] I've taped them together."
  },
  "D1_H_17": {
@@ -369,7 +369,7 @@
   "en": "[uncertain] The other buttons... [shrugs] might change the channel."
  },
  "D1_H_19": {
-  "tr": "[stern] Bir de: o kırmızı düğmeye sakın basma. [deadly serious] Ciddiyim.",
+  "tr": "[serious] Ha, bir de o kırmızı düğmeye sakın basma. Ciddiyim.",
   "en": "[stern] And one more thing: don't press the red button. [deadly serious] I mean it."
  },
  "D1_T_20": {
@@ -513,7 +513,7 @@
   "en": "[stern] Guest. [pause] [probing] You tell me: what shape is the world?"
  },
  "D17E_G_DODGE": {
-  "tr": "[grudgingly impressed] Çevik. [cold] Ama cahil. [dry] Çevik cahil daha tehlikelidir.",
+  "tr": "[dry] Çevik ama cahil. Cahilin çeviği daha tehlikelidir.",
   "en": "[grudgingly impressed] Quick. [cold] But ignorant. [dry] A quick ignoramus is the more dangerous kind."
  },
  "D17E_G_DUNNO": {
@@ -625,7 +625,7 @@
   "en": "[cool] The council isn't waiting for me, it's waiting for Halil Pasha. And I'm waiting for my lesson."
  },
  "D17E_M_DRACUL": {
-  "tr": "[lowered voice] Babalarının adı Dracul: ejderha. Ejderha Tarikatı'nın şövalyesi.",
+  "tr": "[matter-of-fact] Babalarının adı Dracul, yani ejderha. Ejderha Tarikatı'nın şövalyesi.",
   "en": "[lowered voice] Their father is called Dracul: the dragon. A knight of the Order of the Dragon."
  },
  "D17E_M_DUNNO": {
@@ -745,7 +745,7 @@
   "en": "[writing] Lift. Noted. I'll ask my teacher for the Arabic."
  },
  "D17E_M_TO_AVLU": {
-  "tr": "[eager] Gel, seni arkadaşlarımla tanıştıracağım. Biri pek acayiptir.",
+  "tr": "[cheerful] Gel, seni arkadaşlarımla tanıştırayım. Biri pek acayiptir.",
   "en": "[eager] Come, I'll introduce you to my friends. One of them is very interesting."
  },
  "D17E_M_VAMP": {
@@ -873,7 +873,7 @@
   "en": "[dazed] [slowly] There was a pool. There was a prince. [nervous laugh] And… Wallachia."
  },
  "D17E_T_BOOK": {
-  "tr": "[proudly] Al. Tarih kitabı. [smug] Her şey yazıyor.",
+  "tr": "[casual] Al, tarih kitabı. Her şey yazıyor.",
   "en": "[proudly] Here. A history book. [smug] It's all in there."
  },
  "D17E_T_BRUTUS": {
@@ -881,7 +881,7 @@
   "en": "[storytelling] [dramatic] Caesar was stabbed in the back by his closest man. His last words: [theatrical] 'Et tu, Brute?'"
  },
  "D17E_T_BRUTUS_2": {
-  "tr": "[whispers] [horrified] Bunu söylememeliydim. [panicked] Hiç ama hiç söylememeliydim.",
+  "tr": "[muttering, nervous] Bunu söylemeyecektim. Hiç ama hiç söylemeyecektim.",
   "en": "[whispers] [horrified] I shouldn't have said that. [panicked] I absolutely should not have said that."
  },
  "D17E_T_BYE": {
@@ -889,11 +889,11 @@
   "en": "[softly] [moved] …We will."
  },
  "D17E_T_CAL_1": {
-  "tr": "[relieved] Boş tarla. Güzel. [joking] Söz, tarlaya sigorta satmam.",
+  "tr": "[cheerful] Boş tarla, güzel. Söz, tarlaya sigorta satmam.",
   "en": "[relieved] An empty field. Lovely. [joking] I promise not to sell insurance to a field."
  },
  "D17E_T_CUBE": {
-  "tr": "[proudly] Rubik küpü. Kimse çözemez. [sheepish] Ben de çözemem.",
+  "tr": "[casual] Rubik küpü. Kimse çözemez, ben de çözemem.",
   "en": "[proudly] A Rubik's cube. Nobody can solve it. [sheepish] I certainly can't."
  },
  "D17E_T_CUBE_2": {
@@ -945,7 +945,7 @@
   "en": "[nervous] [half-joking] Did Aristotle use a rod?"
  },
  "D17E_T_KEB": {
-  "tr": "[friendly] [persuasive] Vlad. O sopalarla başka bir şey yapalım. [tempting] Bir parça et, biraz soğan, ateş…",
+  "tr": "[cheerful] Vlad, gel o sopalarla başka bir şey yapalım. Bir parça et, biraz soğan, ateş…",
   "en": "[friendly] [persuasive] Vlad. Let's do something else with those sticks. [tempting] A bit of meat, an onion, a fire…"
  },
  "D17E_T_KEB_2": {
@@ -957,7 +957,7 @@
   "en": "[nervous] I eat leblebi when I'm nervous. Just the one… [gasps] Oops! [panicked] It got away."
  },
  "D17E_T_LEG": {
-  "tr": "[spooky storytelling] [slowly] Bir şato düşün. Gece. Yarasalar. [whispers] Pelerinli bir kont, kan içiyor. [dramatic] Sarımsaktan korkuyor…",
+  "tr": "[whispers, dramatic] Bir şato düşün, gece, yarasalar... Pelerinli bir kont, kan içiyor. Ama sarımsaktan korkuyor…",
   "en": "[spooky storytelling] [slowly] Picture a castle. Night. Bats. [whispers] A count in a cape, drinking blood. [dramatic] Afraid of garlic…"
  },
  "D17E_T_LEG_2": {
@@ -969,7 +969,7 @@
   "en": "[innocent] [too quickly] Game? What game?"
  },
  "D17E_T_NONE": {
-  "tr": "[defensive] [talking fast] Karışmıyorum. Ben tanığım. Sözleşme var. [nervous] İmzaladım.",
+  "tr": "[muttering] Karışmıyorum. Ben tanığım, sözleşme var, imzaladım.",
   "en": "[defensive] [talking fast] I'm not getting involved. I'm a witness. There's a contract. [nervous] I signed it."
  },
  "D17E_T_NONE_2": {
@@ -977,15 +977,15 @@
   "en": "[nervous] No. [forced compliment] Nice… stick."
  },
  "D17E_T_PANIC": {
-  "tr": "[panicked] [muttering to himself] Sivri sopalar. Ejderhanın oğlu. Eflak. [rising panic] Tolga, bir şey yap. Tarih seni izliyor.",
+  "tr": "[nervous, muttering] Sivri sopalar, ejderhanın oğlu, Eflak... Tolga, bir şey yap. Tarih seni izliyor.",
   "en": "[panicked] [muttering to himself] Sharpened sticks. Son of the dragon. Wallachia. [rising panic] Tolga, do something. History is watching."
  },
  "D17E_T_PHONE": {
-  "tr": "[startled] Annem arıyor. [confused] Burada nasıl çekiyor bu?",
+  "tr": "[surprised] Annem arıyor. Burada nasıl çekiyor ya bu?",
   "en": "[startled] It's my mum. [confused] How is there even signal here?"
  },
  "D17E_T_POL": {
-  "tr": "[salesman voice] [enthusiastic] Vlad. Bir gün kalen olacak, değil mi? [concerned] Kalen yanarsa, yıkılırsa? [pitching] Kale Kasko: yangın, deprem, Osmanlı…",
+  "tr": "[persuasive] Vlad, senin bir gün kalen olacak, değil mi? Ya yanarsa, ya yıkılırsa? Kale Kasko: yangın, deprem, Osmanlı…",
   "en": "[salesman voice] [enthusiastic] Vlad. You'll have a castle one day, right? [concerned] What if it burns, collapses? [pitching] Castle Comprehensive: fire, earthquake, Ottomans…"
  },
  "D17E_T_POL_2": {
@@ -1049,11 +1049,11 @@
   "en": "[storytelling] [proudly] Julius Caesar. He said 'veni, vidi, vici': I came, I saw, I conquered."
  },
  "D17E_T_WHAT_KEBAB": {
-  "tr": "[proudly] [excited] Kebap öğrettim. Kazık yerine şiş. [beaming] İyilik yaptım!",
+  "tr": "[defensive] Kebap öğrettim ya, kazık yerine şiş. İyilik yaptım!",
   "en": "[proudly] [excited] I taught him kebab. Skewers instead of stakes. [beaming] I did a good deed!"
  },
  "D17E_T_WHAT_LEGEND": {
-  "tr": "[sheepish] Bir hikâye anlattım. Vampirli. [nervous] Not aldı.",
+  "tr": "[nervous] Vampirli bir hikâye anlattım. Not aldı.",
   "en": "[sheepish] I told a story. With a vampire. [nervous] He took notes."
  },
  "D17E_T_WHAT_NONE": {
@@ -1061,7 +1061,7 @@
   "en": "[defensive] [shouting] Nothing! I didn't interfere! [sheepish] I just got a bit wet."
  },
  "D17E_T_WHAT_POLICY": {
-  "tr": "[proudly] Poliçe sattım. Vlad'a. [nervous] O da… [wincing] kazığı sevdi.",
+  "tr": "[nervous] Vlad'a poliçe sattım. O da… kazığı sevdi.",
   "en": "[proudly] I sold a policy. To Vlad. [nervous] He… [wincing] liked the stake."
  },
  "D17E_V_01": {
@@ -1125,19 +1125,19 @@
   "en": "[gruff] [proud] The ball that landed at the foot of the post in Edirne came out of this barrel. [fatherly] The bronze is sound, lad; keep your hands sound too."
  },
  "D20O_U_EDIRNE_SHORT": {
-  "tr": "[gruff] [worried] Edirne'de kısa düşen gülleyi hatırlıyor musun, yamak? Tunç orada yoruldu. [grave] Bak, namlunun karnında ince bir çizgi: bu top güne bir çatlakla başlıyor.",
+  "tr": "[serious] Edirne'de kısa düşen gülleyi hatırlıyor musun, yamak? Tunç orada yoruldu işte. Bak, namlunun karnında incecik bir çizgi: bu top güne çatlakla başlıyor.",
   "en": "[gruff] [worried] Remember the short shot in Edirne, lad? The bronze tired there. [grave] Look, a thin line on the barrel's belly: this gun starts the day with a crack."
  },
  "D26_F_EDIRNE_GREEK": {
-  "tr": "[warm recognition] [slight smile] Sirtaki. [triumphant] Dediğim gibi: Kostantiniyye'de.",
+  "tr": "[amused] Sirtaki. Demiştim sana: Kostantiniyye'de.",
   "en": "[warm recognition] [slight smile] Sirtaki. [triumphant] As I said: in Constantinople."
  },
  "D26_F_EDIRNE_HIZIR": {
-  "tr": "[warm recognition] [slight smile] Hızır. [triumphant] Dediğim gibi: Kostantiniyye'de.",
+  "tr": "[warmly] Hızır. Demiştim sana: Kostantiniyye'de.",
   "en": "[warm recognition] [slight smile] Hızır. [triumphant] As I said: in Constantinople."
  },
  "D26_F_EDIRNE_TIME": {
-  "tr": "[warm recognition] [slight smile] Asansörlü. [triumphant] Dediğim gibi: Kostantiniyye'de.",
+  "tr": "[amused] Asansörlü. Demiştim sana: Kostantiniyye'de.",
   "en": "[warm recognition] [slight smile] Lift man. [triumphant] As I said: in Constantinople."
  },
  "D28O_U_EDIRNE_OK": {
@@ -1157,38 +1157,38 @@
   "en": "[stunned] You… the pool at Edirne! [delighted] Hızır! [amazed] Eight years, and you haven't aged a day. [awed] So you did find the water of life."
  },
  "D33O_F_EDIRNE_TIME": {
-  "tr": "[delighted] [laughs] Asansörlü! Sekiz yıl oldu. [amused] Arapçasını hâlâ bulamadım; Farsçası da yok.",
+  "tr": "[calling out, amused] Asansörlü! Sekiz yıl oldu, Arapçasını hâlâ bulamadım; Farsçası da yok.",
   "en": "[delighted] [laughs] The lift man! Eight years. [amused] I still haven't found the Arabic for it; there's no Persian either."
  },
  "REACT_CAMELEER_BOOK": {
-  "tr": "[curious] [hopeful] Deve resmi var mı? [disappointed] Yok mu? Kırk okkalık deve, kimsenin kitabına girmiyor. [sulking] Haksızlık."
+  "tr": "[indignant] Deve resmi var mı? Yok mu? Kırk okkalık deve kimsenin kitabına girmemiş, haksızlık bu."
  },
  "REACT_CAMELEER_CHICKPEAS": {
-  "tr": "[excited] Leblebi! [talking fast] [worried] Deveye vermeyeyim, deve leblebiyi sever, sonra kırk bir okka olur, Ağa'nın cevabı değişir."
+  "tr": "[worried] Leblebi! Deveye vermeyeyim, bayılır, sonra kırk bir okka olur, Ağa'nın cevabı değişir."
  },
  "REACT_CAMELEER_COLOGNE": {
-  "tr": "[sniffs] [amazed] Deve kokusu gitti! Üç gündür gitmiyordu! [awed] Bu ne büyü!"
+  "tr": "[amazed] (Koklar) Deve kokusu gitti! Üç gündür gitmiyordu! Ne büyüsü bu!"
  },
  "REACT_CAMELEER_CUBE": {
-  "tr": "[counting] Altı yüzü var. [thoughtful] Devenin kaç yüzü var? Bir. [proudly] Ama iki hörgücü var. [nervous] İnşallah Ağa bunu sormaz."
+  "tr": "[worried] Altı yüzü var. Devenin kaç yüzü var? Bir. Ama iki hörgücü var, inşallah Ağa bunu sormaz."
  },
  "REACT_CAMELEER_LIGHTER": {
   "tr": "[surprised] Çakmaktaşı bu kadar küçük olur mu? [boasting] Benimki deve kadar... [flustered] yani deve kadar değil. [nervous laugh] Heyecandan."
  },
  "REACT_CAMELEER_PHONE": {
-  "tr": "[gasps] [excited] Işıklı taş! Deveye göstersem deve şaşırır mı? [thoughtful] Şaşırmaz. Deve hiçbir şeye şaşırmaz. [laughs] Ben şaşırırım."
+  "tr": "[excited] Işıklı taş! Deveye göstersem şaşırır mı? Şaşırmaz, deve hiçbir şeye şaşırmaz. Ben şaşırırım."
  },
  "REACT_CAMELEER_POWERBANK": {
-  "tr": "[curious] Ağır mı bu? Kaç okka? [weighing it in his hand] Deveye yük olmaz. [groans] Bana olur."
+  "tr": "[curious] Ağır mı bu? Kaç okka? (Tartar) Deveye yük olmaz, bana olur."
  },
  "REACT_CAMELEER_SELFIE": {
-  "tr": "[delighted] Resmimi mi yaptın? [excited] Deveyi de yap! Deve resimde iyi çıkar. [shy] Ben çıkmam, heyecandan."
+  "tr": "[excited] Resmimi mi yaptın? Deveyi de yap! O resimde iyi çıkar. Ben çıkmam, heyecandan."
  },
  "REACT_CAMELEER_TAPE": {
   "tr": "[curious] Bununla devenin yularını bağlasam kopmaz mı? [excited] Kopmaz mı? [breathless] Heyecanlandım."
  },
  "REACT_CAMELEER_THERMOS": {
-  "tr": "[delighted] Sıcak çay! [dreamy] Çölde bu olsa... [sheepish] Ben çöle hiç gitmedim. Deve gitti. Ben dinledim."
+  "tr": "[wistful] Sıcak çay! Çölde bu olsa... Ben çöle hiç gitmedim. Deve gitti, ben dinledim."
  },
  "D3_R_11": {
   "tr": "[bored] 1453 mü? [rummaging] Bakayım... Fötr şapka, yelek, daktilo. [matter-of-fact] Paket bu."
@@ -1197,10 +1197,10 @@
   "tr": "[unbothered] Yönetmelik 500 yıl tolerans tanıyor. [shrugging] Yuvarlıyoruz."
  },
  "D3_R_14B": {
-  "tr": "[dry] O fes yanlış rafta. 1829 rafında olacaktı. [sighs] Depoda da anomali var ama onu kimse denetlemiyor."
+  "tr": "[grumbling] O fes yanlış rafta, 1829 rafında olacaktı. Depoda da anomali var ama denetleyen yok."
  },
  "D3_R_15": {
-  "tr": "[sly] Şapka size yakıştı. 1453'te kimse fark etmez. [chuckles] Ya da herkes sizi başka biri sanar. [shrugging] Her ikisi de olur."
+  "tr": "[casual] Şapka size yakıştı. 1453'te ya kimse fark etmez ya da herkes sizi başka biri sanar. İkisi de olur."
  },
  "D3_R_IDLE": {
   "tr": "[bored] [slowly] İade yok. Değişim yok. [dry] Zaman da yok."
@@ -1209,7 +1209,7 @@
   "tr": "[lazily] Bir de yeni yönetmelik paketi var: Kaldırma Formu Z-9 ve Zaman Perdesi. [matter-of-fact] Formla uçulur, Perde'yle görünmez olunur."
  },
  "D3_R_KIT_3": {
-  "tr": "[warning] Görünürken uçmayın. İnsanlar görür, efsane olur. [weary] Efsane de iş çıkarır. [knowing] Ben bilirim, depoda üç efsane duruyor."
+  "tr": "[weary] Görünürken uçmayın. İnsanlar görür, efsane olur, o da iş çıkarır. Bilirim, depoda üç efsane duruyor."
  },
  "D8_A2_ENTER": {
   "tr": "[formal] Görevdeyiz. [wistful] ...Ama sonra olabilir. Sonra. Görevden sonra. [softly] Şekersiz."
@@ -1228,7 +1228,7 @@
   "tr": "[weary] Yine siz. [polite suspicion] Bu sepette ne var? ...Bir kondansatör? Ne için? [formal] Not ediyorum. Kasaya."
  },
  "D10G_C_1": {
-  "tr": "[impressed] Çandarlı'nın mührü! [lowered voice] [looks around] Bu mektubu ancak ben Venedik'e götürürüm. [firm] Ama taşıyan da gelir. Kural bu."
+  "tr": "[startled, hushed] Çandarlı'nın mührü! (Etrafına bakar) Bu mektubu Venedik'e ancak ben götürürüm. Ama taşıyan da gelir, kural bu."
  },
  "D10G_C_3": {
   "tr": "[impatient] Pazartesi ne? Çan ikinci kez çalınca kalkıyoruz. [blunt] Ya bin ya mektubu geri götür."
@@ -1249,10 +1249,10 @@
   "tr": "[hearty] Venedik'e hoş geldin, Frenk. Üç ay sürer. [chuckles] İyi denizciysen iki buçuk."
  },
  "D10O_CAMELEER_1": {
-  "tr": "[anxious] [talking fast] Üçüncü kez sıradayım. Üçüncü soruda hep yanıyorum. Geçen sefer deveyi sordu, bilemedim. [exasperated] Devem biliyor ama o konuşmuyor."
+  "tr": "[weary] Üçüncü kez sıradayım, hep üçüncü soruda yanıyorum. Geçen sefer deveyi sordu, bilemedim. Devem biliyor ama o da konuşmuyor."
  },
  "D10O_CAMELEER_2": {
-  "tr": "[excited] Kırk okka. Kırk! Her gün sayıyorum. [sheepish] Ağa'ya söylemeyi hiç akıl edemedim. [nervous laugh] Heyecandan."
+  "tr": "[excited, sheepish] Kırk okka. Kırk! Her gün sayıyorum. Ağa'ya söylemek hiç aklıma gelmedi ki, heyecandan."
  },
  "D13_R_CARD": {
   "tr": "[bored] Kart lütfen."
@@ -1261,10 +1261,10 @@
   "tr": "[long pause] [squinting] ...Fotoğrafta pijama var. [grudgingly impressed] Ama laminasyon kusursuz. Geçin. [solemn] Laminasyona saygım var."
  },
  "D13_R_OPEN": {
-  "tr": "[lazily] Kapı açık. Nihat Bey açık bırakmış. 'Yaşlı bir beyefendi gelecek' dedi. [skeptical] Siz misiniz? [dry] Pijamayla?"
+  "tr": "[curious] Kapı açık, Nihat Bey açık bıraktı. 'Yaşlı bir beyefendi gelecek' dedi. Siz misiniz? Pijamayla?"
  },
  "D27_C_1": {
-  "tr": "[gruff] Venedik gemisi, Venedik yolcusu. Yer kalmadı, sormayın. [pointed] Bu sefer kaçak yolcu da yok."
+  "tr": "[annoyed] Venedik gemisi bu, Venedik yolcusu alır. Yer kalmadı, sormayın; bu sefer kaçak yolcu da yok."
  },
  "D17O_K_COME": {
   "en": "[shouting] [excited] Lad! We've emptied the pots and brought the buckets! [commanding] Boys, get in line!"
@@ -2244,7 +2244,7 @@
   "en": "[pained] [indignant] That fall was not in the policy."
  },
  "D_CLIMB_LEAP": {
-  "tr": "[straining] Hop! [out of breath] ...Bunu bir daha yapmayacağım. [nervous laugh] Muhtemelen yapacağım.",
+  "tr": "[out of breath, thrilled] Hop! ...Bir daha yapmam bunu. Yani... muhtemelen yaparım.",
   "en": "[straining] Hup! [out of breath] ...I'm never doing that again. [nervous laugh] I'll probably do it again."
  },
  "D_CLIMB_TIRED_1": {
@@ -2256,7 +2256,7 @@
   "en": "[out of breath] [complaining] This wall wasn't in the policy."
  },
  "D_CLIMB_TIRED_3": {
-  "tr": "[straining] [whining] Benim kollarım kalem tutar, duvar tutmaz ki.",
+  "tr": "[out of breath] Bu kollar kalem tutar, duvar tutmaz ki.",
   "en": "[straining] [whining] My arms were built for holding pens, not walls."
  },
  "D_FORM_1": {
@@ -2324,7 +2324,7 @@
   "en": "[flat] The veil has run out. I'm visible. [sighs] Regrettably."
  },
  "D_NIHAT_CLOAK_TALK": {
-  "tr": "[dry] Görünmezken sorgu olmaz. [deadpan] Karşıdaki boşlukla konuşuyor sanır.",
+  "tr": "[matter-of-fact] Görünmezken sorgu olmaz. Karşıdaki, boşlukla konuştuğunu sanır.",
   "en": "[dry] No questioning while invisible. [deadpan] They'd think they were talking to thin air."
  },
  "D_NIHAT_EDGE": {
@@ -2412,7 +2412,7 @@
   "en": "[stammering] That... that's not a bird. [baffled] Birds don't wear ties."
  },
  "REACT_CROWD_BYZ_ANY": {
-  "tr": "[amazed] Konstantinopolis'te her şeyi gördüm sanıyordum. [chuckles] Bunu görmemiştim.",
+  "tr": "[amazed] Konstantinopolis'te her şeyi gördüm sanıyordum, bunu görmemiştim.",
   "en": "[amazed] I thought I'd seen everything in Constantinople. [chuckles] I hadn't seen that."
  },
  "REACT_CROWD_BYZ_CHICKPEAS": {
@@ -2420,7 +2420,7 @@
   "en": "[excited] Roasted chickpeas! In a siege they're worth gold. [pleading] Give me a handful and I'll pray for you."
  },
  "REACT_CROWD_BYZ_COLOGNE": {
-  "tr": "[sniffs] [nostalgic] Limon kokusu! Rahmetli karım gibi kokuyorsun. [warmly] İyi anlamda söylüyorum.",
+  "tr": "[wistful] Limon kokusu! Rahmetli karım gibi kokuyorsun. İyi manada söylüyorum.",
   "en": "[sniffs] [nostalgic] Lemon! You smell like my late wife. [warmly] That's a good thing, don't worry."
  },
  "REACT_CROWD_BYZ_CUBE": {
@@ -2448,7 +2448,7 @@
   "en": "[delighted] Chickpeas! [eager] Give me a handful and I'm your man till dawn."
  },
  "REACT_CROWD_CAMP_COLOGNE": {
-  "tr": "[surprised] Kolonya mı? [laughs] Üç gündür yıkanmadım, dökebilirsin.",
+  "tr": "[casual] Kolonya mı? Üç gündür yıkanmadım, dök dök.",
   "en": "[surprised] Cologne? I haven't washed in three days. [laughs] Go ahead."
  },
  "REACT_CROWD_CAMP_CUBE": {
@@ -2460,7 +2460,7 @@
   "en": "[amazed] It lights itself! [laughs] If Urban sees it he'll bolt it onto his cannon."
  },
  "REACT_CROWD_CAMP_PHONE": {
-  "tr": "[suspicious] Bu ne? İçinden ses geliyor. [nervous] Hocaya götür, okusun.",
+  "tr": "[alarmed] Bu ne, içinden ses geliyor! Hocaya götür, okusun.",
   "en": "[suspicious] What's this? There's a voice inside. [nervous] Take it to the imam, let him read over it."
  },
  "REACT_CROWD_CAMP_SELFIE": {
@@ -2484,11 +2484,11 @@
   "en": "[delighted] A coloured puzzle! [scheming] I'll sell it to the Venetians and keep them busy for a year."
  },
  "REACT_CROWD_GAL_LIGHTER": {
-  "tr": "[impressed] Ateşi cebinde taşıyan adam! [scheming] Bununla barut ticareti yaparız.",
+  "tr": "[impressed] Ateşi cebinde taşıyorsun ha! Seninle barut ticareti yaparız.",
   "en": "[impressed] A man who carries fire in his pocket! [scheming] We could do the powder trade with this."
  },
  "REACT_CROWD_GAL_PHONE": {
-  "tr": "[curious] Bu ne? Kaç akçe? [haggling] Bin dukaya alırım. [quickly] Tamam, bin iki yüz.",
+  "tr": "[eager, talking fast] Bu ne, kaç akçe? Bin dukaya alırım. Tamam, bin iki yüz.",
   "en": "[curious] What's this? [haggling] How much? I'll give you a thousand ducats. [quickly] Fine, twelve hundred."
  },
  "REACT_CROWD_GAL_SELFIE": {
@@ -2500,7 +2500,7 @@
   "en": "[commanding] Clerk! You'll carry my ladder. [proud] The palace is there, its lights are on. [determined] By morning we'll be the ones lighting them."
  },
  "D30O_Z_END": {
-  "tr": "[exhausted] [bitter] Bu gece olmadı. Bu sur bu gece bize geçit vermedi. [grim] Hünkâr'a arz edeceğim: saray tarafı merdivenle aşılmaz, çok yüksek.",
+  "tr": "[grim] Olmadı. Bu sur bu gece bize geçit vermedi. Hünkâr'a arz edeceğim: saray tarafı merdivenle aşılmaz, çok yüksek.",
   "en": "[exhausted] [bitter] Not tonight. This wall didn't fall tonight. [grim] I'll tell the Sultan: the palace side is too high."
  },
  "D30O_Z_PLANT": {
@@ -2516,7 +2516,7 @@
   "en": "[confident] If the Sultan can't go over the walls, [smirks] he goes under them. [commanding] Dragan, this man is yours. [dismissive] He's the Bureau's clerk, they say; clerks dig too."
  },
  "D25_Z_1": {
-  "tr": "[scornful] Hangi donanma? Gözcüler bir yelken görmedi. [dismissive] Frenkler kendi aralarında bölük pörçük. [fierce] Surlar yıkılıyor, askerin yüreği sağlam.",
+  "tr": "[scoffing] Hangi donanma? Gözcüler tek yelken görmedi! Frenkler birbirine düşmüş. Surlar yıkılıyor, askerin yüreği sağlam.",
   "en": "[scornful] What fleet? The lookouts have not seen a single sail. [dismissive] The Franks are divided among themselves. [fierce] The walls are crumbling, the army's heart is strong."
  },
  "D25_Z_2": {
@@ -2548,11 +2548,11 @@
   "en": "[impatient] Master! Halil Pasha's tower is two courses ahead of us. [threatening] If this hill falls behind his, you'll hear about it, and so will I."
  },
  "D25_H_1": {
-  "tr": "[measured] [grave] Sultanım, elli gündür surların önündeyiz. [worried] Macar ordusu yolda, Venedik donanması denizde, derler. [pleading] Haraca razı olalım, dönelim.",
+  "tr": "[grave] Sultanım, elli gündür surların önündeyiz. Macar ordusu yoldaymış, Venedik donanması denizdeymiş. Haraca razı olalım, dönelim.",
   "en": "[measured] [grave] My Sultan, we have been before these walls for fifty days. [worried] They say a Hungarian army is on the road and a Venetian fleet at sea. [pleading] Let us accept tribute and go home."
  },
  "D25_H_2": {
-  "tr": "[grave] Sultanım, bir yenilgi yıllarca kazanılanı götürür. [quietly] Ben devletin yarınını düşünüyorum.",
+  "tr": "[earnest] Sultanım, tek yenilgi yılların kazancını götürür. Ben devletin yarınını düşünüyorum.",
   "en": "[grave] My Sultan, one defeat can take away the gains of years. [quietly] I am thinking of the state's tomorrow."
  }
 }
