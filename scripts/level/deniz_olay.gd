@@ -245,5 +245,5 @@ static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, 
 		Audio.sfx_at("sutun", hedef, 2.5)
 	else:
 		kiymik(host, hedef)
-		Audio.sfx("tahta_kir", -7.5, 0.90)
+		Audio.sfx_at("tahta_kir", hedef, -1.5, 0.90)
 	DostTepki.tehdit(host.get_tree(), hedef, "top")

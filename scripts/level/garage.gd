@@ -668,6 +668,7 @@ func _machine_fx(delta: float) -> void:
 	if _spark_t <= 0.0 and _strip_sparks:
 		_spark_t = randf_range(4.0, 9.0)
 		_strip_sparks.restart()
+		Audio.sfx_at("kivilcim", _strip_sparks, -10.0)
 		_strip_sparks.emitting = true
 
 

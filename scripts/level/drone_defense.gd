@@ -87,7 +87,7 @@ func _fark_et() -> void:
 	crowd.set_meta("bagirdi", true)
 	_spotted += 1
 	hud.bark("SPK_DEFENDER", "D43O_B_SPOT" if _spotted == 1 else ("D43O_B_SHOOT" if _spotted == 2 else "D43O_B_AGAIN"), 2.5)
-	Audio.sfx("bagir", -7.0, 1.04)
+	Audio.sfx_at("bagir", crowd, 2.0, 1.04)
 
 
 ## Surlar seyrek (her burçta iki üç adam): kuş alçalınca yakındaki okçular koşup gelir. Kuşun arkasına ve yanlarına
@@ -149,7 +149,7 @@ func _hit(_from: Vector3) -> void:
 		return
 	hits += 1
 	_low_t = 0.0                    # "15 sn oklara yakalanma": isabet sayacı baştan başlatır
-	Audio.sfx("demir_kucuk", -4.5, 1.21)
+	Audio.sfx_at("demir_kucuk", drone, 1.5, 1.21)
 	drone.vel += Vector3(randf_range(-3, 3), -1.5, randf_range(-3, 3))
 	drone.battery = maxf(minf(26.0, drone.battery), drone.battery - 6.0)      # 26'nın altına indirmez ama azalmış pili de doldurmaz
 	drone.set_static(0.85)

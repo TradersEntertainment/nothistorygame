@@ -178,10 +178,10 @@ func _ok_at(q: Vector3, hedef: Vector3, gecik := 0.0) -> void:
 		a.global_transform = Transform3D(Basis.looking_at(-yon, Vector3.UP if absf(yon.y) < 0.95 else Vector3.RIGHT), c - yon * 0.39)
 	var tw := a.create_tween()
 	tw.tween_interval(maxf(0.01, gecik))
-	tw.tween_callback(func() -> void: Audio.sfx("ok_gec", -3.5, 1.10))
+	tw.tween_callback(func() -> void: Audio.sfx_at("ok_gec", a, 1.5, 1.10))
 	tw.tween_method(uc, 0.0, 1.0, clampf(u / 34.0, 0.35, 1.1))
 	tw.tween_callback(func() -> void:
-		Audio.sfx("ok_yer", -5.0, 1.28)
+		Audio.sfx_at("ok_yer", hedef, 0.0, 1.28)
 		Vfx.dust(sahne, hedef, 0.3))
 	tw.tween_interval(OK_KALIR)
 	tw.tween_callback(a.queue_free)

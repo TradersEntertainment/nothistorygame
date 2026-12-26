@@ -5,7 +5,9 @@ extends Node
 
 const YOLLAR := {"hep": "Master", "soz": "Voice", "efekt": "SFX"}
 
-var bas := 45.0
+const SON_AN := 218.0      # bassiz.sh 240 sn'de keser: kayıt ondan önce yazılır
+
+var bas := 6.0
 var sn := 90.0
 var cikti := ""
 var surucu := false
@@ -33,7 +35,11 @@ func _ready() -> void:
 
 func kos() -> void:
 	_g = FileAccess.open(cikti + "_gunluk.txt", FileAccess.WRITE)
-	await get_tree().create_timer(bas, true, false, true).timeout
+	while get_tree().get_nodes_in_group("persons").is_empty() or get_viewport().get_camera_3d() == null:      # bölüm kurulana dek
+		await get_tree().create_timer(0.5, true, false, true).timeout
+	var ac := Time.get_ticks_msec() / 1000.0
+	while Time.get_ticks_msec() / 1000.0 < ac + bas:
+		await get_tree().create_timer(0.25, true, false, true).timeout
 	for ad: String in YOLLAR:
 		var e := AudioEffectRecord.new()
 		e.format = AudioStreamWAV.FORMAT_16_BITS
@@ -42,6 +48,10 @@ func kos() -> void:
 		e.set_recording_active(true)
 		_kay[ad] = e
 	var t0 := Time.get_ticks_msec()
+	var saat := AudioStreamPlayer.new()      # ses saati: dolu makinede ekransız ses sürücüsü duvar saatinden yavaş akar
+	saat.stream = AudioStreamGenerator.new()
+	add_child(saat)
+	saat.play()
 	var once: Dictionary = Audio.sayac.duplicate()
 	Audio.efekt_caldi.connect(func(ad: String, dosya: String, yer: Variant, db: float) -> void:
 		var kam := get_viewport().get_camera_3d()
@@ -51,8 +61,9 @@ func kos() -> void:
 				u = kam.global_position.distance_to(yer)
 			elif is_instance_valid(yer) and (yer as Node).is_inside_tree():
 				u = kam.global_position.distance_to((yer as Node3D).global_position)
-		_g.store_line("SES %.2f %s %s %.1f %.1f" % [(Time.get_ticks_msec() - t0) / 1000.0, ad, dosya, db, u]))
-	await get_tree().create_timer(sn, true, false, true).timeout
+		_g.store_line("SES %.2f %s %s %.1f %.1f" % [saat.get_playback_position(), ad, dosya, db, u]))
+	while Time.get_ticks_msec() < t0 + sn * 1000.0 and Time.get_ticks_msec() < SON_AN * 1000.0:
+		await get_tree().create_timer(0.25, true, false, true).timeout
 	for ad: String in _kay:
 		var e: AudioEffectRecord = _kay[ad]
 		e.set_recording_active(false)

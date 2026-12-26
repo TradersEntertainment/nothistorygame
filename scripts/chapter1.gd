@@ -1642,6 +1642,9 @@ func _look_toward(point: Vector3, delta: float) -> void:
 
 ## Panele darbe: kıvılcım, panel sallanır, makine ışığı titrer. power 0..1.
 func _panel_hit(power: float) -> void:
+	# Oyunun ilk tekmesi sessizdi: sac panel gürler
+	Audio.sfx_at("kapi_demir", garage.panel_node, lerpf(-5.0, 3.0, power), lerpf(1.12, 0.95, power))
+	Audio.sfx_at("demir", garage.panel_node, lerpf(-12.0, -5.0, power))
 	var p := CPUParticles3D.new()
 	var m := SphereMesh.new()
 	m.radius = 0.02

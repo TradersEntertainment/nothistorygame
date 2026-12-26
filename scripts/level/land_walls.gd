@@ -1105,7 +1105,7 @@ func gun_screen(open: bool, secs := 0.6) -> float:
 	var tw := screen.create_tween()
 	tw.tween_property(screen, "rotation:x", deg_to_rad(78.0) if open else 0.0, secs).set_trans(Tween.TRANS_SINE)
 	if open:
-		Audio.sfx("door_metal", -14.0, 0.6)
+		Audio.sfx_at("kapi_ahsap", screen, -4.0, 0.88)      # siper kapağı ahşaptır
 	return secs
 
 

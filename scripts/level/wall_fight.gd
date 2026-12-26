@@ -137,7 +137,7 @@ func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay
 	get_tree().create_timer(delay + 0.2, false).timeout.connect(func():
 		if not is_inside_tree():
 			return
-		Audio.sfx("yag", -0.5, 0.90)
+		Audio.sfx_at("yag", to, 4.0, 0.90)
 		Audio.sfx("yag", -3.0, 0.86)
 		Vfx.dust(self, to + Vector3(0, 0.4, 0), 1.4)
 		Vfx.smolder(self, to, 1.2, true)
@@ -415,7 +415,7 @@ func _tutustur(s: Soldier, away: Vector3) -> Soldier:
 	s.add_child(light)
 	burning.append({"node": s, "flames": flames, "light": light, "t": 0.0,
 		"dir": (away + away.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4)).normalized(), "speed": rng.randf_range(2.4, 3.6)})
-	Audio.sfx("crowd_gasp", -14.0, rng.randf_range(0.8, 1.2))
+	Audio.sfx_at("crowd_gasp", s, -9.0, rng.randf_range(0.8, 1.2))
 	return s
 
 

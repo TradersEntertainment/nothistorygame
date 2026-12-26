@@ -2798,6 +2798,7 @@ func kick(target: Vector3, power: float, on_hit: Callable) -> void:
 	var swing := lerpf(82.0, 105.0, power)
 	var dur := lerpf(0.2, 0.12, power)
 	var tw := create_tween()
+	Audio.sfx("savur", -9.0, 0.95)      # tekmenin kumaş ve hava sesi
 	tw.tween_property(leg, "rotation_degrees:x", -15.0, 0.14).set_ease(Tween.EASE_OUT)
 	tw.tween_property(leg, "rotation_degrees:x", swing, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(leg, "position", Vector3(0.03, -0.2, -0.05), dur)
@@ -3830,6 +3831,7 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 			create_tween().tween_property(hand, "quaternion", duz, 0.14)
 	_hand_tween = create_tween()
 	_jest = _hand_tween
+	Audio.el(kind)
 	match kind:
 		"reach":
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.08, 0.06, -0.14), 0.12).set_ease(Tween.EASE_OUT)

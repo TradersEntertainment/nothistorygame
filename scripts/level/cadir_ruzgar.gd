@@ -84,7 +84,7 @@ func ucur(ip_ucu := Vector3.INF) -> void:
 		_c.position = p0 + orta - r * orta + git + Vector3(0, yuksek, 0), 0.0, 1.0, sure)
 	tw.tween_callback(_c.hide)
 	Audio.sfx_at(ayar["ses_kop"], _c, 2.5)
-	Audio.sfx(ayar["ses_uc"], -3.5)
+	Audio.sfx_at(ayar["ses_uc"], _c, 1.5)
 
 
 ## Çevredekiler başını çevirip izler, `gosteren` sırayla eliyle gösterir; sonra eski işlerine (sonra[kişi] varsa ona) döner

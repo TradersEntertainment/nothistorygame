@@ -264,7 +264,7 @@ func _dolu(p: Vector3) -> bool:
 
 func _caught(pl: Player) -> void:
 	_catch_cd = 4.0
-	Audio.sfx("cartoon_boing", -8.0)
+	Audio.sfx_at("cartoon_boing", self, -7.0)
 	# Kanat çırpıp kümesin öbür ucuna kaçar (çitten ve kulübeden uzakta boş bir yere; bulamazsa yerinde kalır)
 	var a := _alan()
 	var far := global_position

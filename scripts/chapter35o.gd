@@ -3485,6 +3485,7 @@ func _grab() -> void:
 			# Atılıp ipi iki eliyle yakalar (eşya cebe; eskiden iki yumruk havadaydı)
 			player.hold_both(Vector3(-0.15, -0.16, -0.6), Vector3(0.08, -0.2, -0.5))
 			(r["end"] as Node3D).visible = false
+			Audio.sfx("ip_sur", -6.0)      # ipi yakalar
 			player.shake(0.2)
 			r["soz"] = false
 			return

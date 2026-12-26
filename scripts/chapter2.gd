@@ -2542,6 +2542,7 @@ func _chain_scripted(start: Vector3, cp: Vector3) -> bool:
 		if in_window and want and not dived:
 			dived = true
 			hud.set_qte("")
+			Audio.sfx("dalis", 0.5)
 			level.splash(player.global_position + Vector3(0, Player.EYE, 0))
 			swim_tw.kill()
 			var down := create_tween()
@@ -2603,6 +2604,7 @@ func _yuz_adim(dt: float, bot := false) -> void:
 		_breath = maxf(0.0, _breath - dt * 0.3)
 		if _dive_t <= 0.0 or _breath <= 0.0:
 			_dive_t = 0.0
+			Audio.sfx("sicrama", -5.0)      # yüze çıkar
 			level.splash(player.global_position)
 	elif sprinting:
 		_breath = maxf(0.0, _breath - dt * 0.2)

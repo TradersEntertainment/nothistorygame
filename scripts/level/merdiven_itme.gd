@@ -234,7 +234,7 @@ static func bak(p: Player, yer: Vector3, hiz: float, dt: float, alt := -1.15) ->
 ## Merdiven dışa yatar, yere vurunca ses ve toz; yerde: Callable (vurduğu an)
 static func yatir(m: Ladder, yati := 78.0, yerde := Callable()) -> void:
 	Audio.sfx_at("wood_creak", m, 0.0)
-	Audio.sfx("whoosh_fly", -4.0, 0.6)
+	Audio.sfx_at("whoosh_fly", m, 0.0, 0.6)
 	var disa := disari(m)
 	var tw := m.create_tween()
 	tw.tween_property(m, "rotation:x", deg_to_rad(yati), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

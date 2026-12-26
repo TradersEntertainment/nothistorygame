@@ -41,7 +41,7 @@ static func kur(host: Node3D, duvar: Node, a: Vector3, b: Vector3, ayar := {}) -
 func sevin(tur := 2, ara := 1.6) -> void:
 	if kisiler.is_empty():
 		return
-	Audio.sfx(_a["ses"], float(_a["ses_db"]), float(_a["ses_ton"]))
+	Audio.sfx_at(_a["ses"], kisiler[kisiler.size() / 2], float(_a["ses_db"]) + 6.0, float(_a["ses_ton"]))
 	for q: Person in sancaklar:
 		_salla(sancaklar[q], tur * ara)
 	for i in tur:

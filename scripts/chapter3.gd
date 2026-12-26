@@ -2474,6 +2474,7 @@ func _confiscate_fx() -> void:
 	m.visible = false
 	garage.panel_node.visible = false
 	garage.machine_light.light_energy = 0.0
+	Audio.sfx("atla", -6.0)      # makine sessizce yok oluyordu
 	player.shake(0.6)
 	GameState.flags["machine"] = "confiscated"
 
@@ -2493,6 +2494,7 @@ func _seal_fx() -> void:
 	var tag := Props.label(m, tr("UI_CH3_TAG_SEALED"), Vector3(0, 1.25, 1.16), 36, Color("fff3d8"), Vector3.ZERO, 1.0)
 	tag.outline_size = 8
 	garage.spin = 0.0
+	Audio.sfx("muhur", -4.0)      # mühür şeridi vurulur
 	player.shake(0.3)
 	GameState.flags["machine"] = "sealed"
 	await _wait(0.5)

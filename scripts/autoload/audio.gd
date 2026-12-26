@@ -333,6 +333,19 @@ func efekt(ad: String, yer: Variant = null, db_ek := 0.0, perde_ek := 1.0) -> No
 	return _cal(ad, yer, db_ek + (float(Tablo.AILE[ad][1]) if Tablo.AILE.has(ad) else 0.0), perde_ek)
 
 
+var _son_cal := 0      # son efektin anı (ms)
+
+
+## Oyuncunun el hareketi (Player.hand_gesture: reach, show, give, throw, pour, write, rub, mouth): o işin kendi sesi yoksa hafif el sesi
+func el(tur: String) -> void:
+	const EL := {"reach": "el_uzan", "show": "el_ver", "give": "el_ver", "throw": "el_at", "toss": "el_at", "pour": "el_dok", "write": "el_yaz", "rub": "el_sur", "mouth": "el_agiz"}
+	if not EL.has(tur):
+		return
+	await get_tree().create_timer(0.14, false).timeout
+	if Time.get_ticks_msec() - _son_cal > 320:
+		efekt(EL[tur])
+
+
 ## Ekranın önünde çalan efekt (oyuncunun kendi eli, arayüz). Ayak sesi gibi çeşitli olanların adı "_1".."_8" olmadan verilir.
 func sfx(name: String, volume_db := -6.0, pitch := 1.0) -> void:
 	_cal(name, null, volume_db, pitch)
@@ -404,6 +417,9 @@ func _cal_simdi(ad: String, aile: String, a: Array, dugum: Variant, nokta: Vecto
 	_bilgi[p] = [int(a[5]), ms, dugum if is_instance_valid(dugum) else null]
 	_son[aile] = [ms, p, nokta]
 	p.play()
+	var kam := get_viewport().get_camera_3d()
+	if not konumlu or (kam != null and kam.global_position.distance_to(nokta) < 3.0):
+		_son_cal = ms
 	sayac["calan"] += 1
 	efekt_caldi.emit(ad, aile, nokta if konumlu else null, db)
 	return p

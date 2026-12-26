@@ -124,7 +124,7 @@ func _beat(delta: float) -> void:
 			var cam := get_viewport().get_camera_3d()
 			var p := get_parent() as Node3D
 			if cam and p and cam.global_position.distance_to(p.global_position) < 22.0:
-				Audio.sfx(["war_cry", "heave_shout"][randi() % 2], -15.0, randf_range(0.9, 1.1))
+				Audio.sfx_at(["war_cry", "heave_shout"][randi() % 2], p, -8.0, randf_range(0.9, 1.1))
 
 
 ## Yerinde bir adım (evinden en çok 0,4 m): yol boşsa ve yanındakinin yerine değilse

@@ -1638,6 +1638,7 @@ func _sultan_yurur() -> void:
 		if not girdi and SeaBattle.denizde(horse):
 			girdi = true
 			Vfx.splash(self, Vector3(horse.position.x, sea_y + 0.1, horse.position.z - 1.0), 1.2)
+			Audio.sfx_at("dalis", horse, 5.0, 0.93)      # atın suya girişi sessizdi
 
 
 ## Güvertede kalanlar (dövüşten sonra nefeslenen dost askerler, yatan düşmanlar, düşen kılıçlar) gemiyle birlikte

@@ -301,13 +301,20 @@ func _kac(r: Dictionary, p: Vector3, pp: Vector3) -> bool:
 	return false
 
 
+## Kameranın çevresinde rastgele bir yön: bağırış hep başka taraftan gelir
+func _cevre_yeri() -> Vector3:
+	var kam := get_viewport().get_camera_3d()
+	var y := kam.global_position if kam else Vector3.ZERO
+	return y + Vector3(_rng.randf_range(14.0, 22.0), 1.0, 0.0).rotated(Vector3.UP, _rng.randf() * TAU)
+
+
 ## Kargaşanın sesi: uzaktan narası, kılıç şakırtısı, bağırış, düşenin çığlığı; şehrin çanları
 func _sounds(delta: float) -> void:
 	_cry_t -= delta
 	if _cry_t <= 0.0:
 		_cry_t = _rng.randf_range(2.2, 5.5)
 		var pick := _rng.randi() % 4
-		Audio.sfx(["war_cry", "heave_shout", "sword_clash", "fall_scream"][pick], [-19.0, -17.0, -21.0, -23.0][pick], _rng.randf_range(0.88, 1.12))
+		Audio.sfx_at(["war_cry", "heave_shout", "sword_clash", "fall_scream"][pick], _cevre_yeri(), [-9.0, -7.0, -8.0, -13.0][pick], _rng.randf_range(0.88, 1.12))
 	if bells:
 		_bell_t -= delta
 		if _bell_t <= 0.0:

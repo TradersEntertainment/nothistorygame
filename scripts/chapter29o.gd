@@ -1182,6 +1182,7 @@ func _sultan() -> void:
 		if not girdi and (SeaBattle.denizde(horse) or t > 8.0):      # atın ayağı suya değince
 			girdi = true
 			Vfx.splash(self, Vector3(horse.position.x, 0.1, horse.position.z - 1.0), 1.2)
+			Audio.sfx_at("dalis", horse, 5.0, 0.93)      # atın suya girişi sessizdi
 			hud.bark("SPK_FATIH", "D29O_F_SEA", 4.0)
 			_ileri_hedef = 1.0      # "Yaklaşın!": iki kadırga gerçekten yaklaşır
 	SeaBattle.ride_in(horse, 1.0)

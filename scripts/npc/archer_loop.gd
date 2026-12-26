@@ -137,7 +137,7 @@ func _loose(p: Person) -> void:
 	_arrows.append([mi, v, 18.0 + t, to.y])
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(from) < 14.0:
-		Audio.sfx("yay", -11.5, randf_range(1.07, 1.18))
+		Audio.sfx_at("yay", from, -6.5, randf_range(1.07, 1.18))
 
 
 func _nisana(p: Person) -> void:
@@ -157,7 +157,7 @@ func _nisana(p: Person) -> void:
 	_arrows.append([mi, v, 45.0, -INF, sure, b])
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(a) < 14.0:
-		Audio.sfx("yay", -11.5, randf_range(1.07, 1.18))
+		Audio.sfx_at("yay", a, -6.5, randf_range(1.07, 1.18))
 
 
 func _fly(delta: float) -> void:

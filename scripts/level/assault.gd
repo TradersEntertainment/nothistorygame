@@ -1905,7 +1905,7 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 		_maybe_flame(mi)
 		_flying.append([mi, v, t + 0.05, "arrow", to.y])
 		if i % 8 == 0:
-			Audio.sfx("ok_gec", -14.5, rng.randf_range(0.96, 1.14))
+			Audio.sfx_at("ok_gec", from, -8.5, rng.randf_range(0.96, 1.14))
 	return flight
 
 

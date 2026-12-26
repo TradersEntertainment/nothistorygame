@@ -251,7 +251,8 @@ const IS := {
 	"islak_barut": ["pif", 0.0, 1.0], "top_atar": ["top", 0.0, 1.0], "sahi_atar": ["sahi", 0.0, 1.0], "suya_dalar": ["dalis", 0.0, 1.0],
 	"kurek_ceker": ["kurek", 0.0, 1.0], "kova_dok": ["dok", 0.0, 1.0], "kova_doldur": ["doldur", 0.0, 1.0], "egil": ["kumas", -4.0, 0.92],
 	"dogrul": ["kumas", -5.0, 1.08], "para_say": ["para", 0.0, 1.0], "muhur_bas": ["muhur", 0.0, 1.0], "kagit_ac": ["kagit", 0.0, 1.0],
-	"bant_sar": ["bant", 0.0, 1.0],
+	"bant_sar": ["bant", 0.0, 1.0], "el_uzan": ["al", -6.0, 1.0], "el_ver": ["kumas", -7.0, 1.05], "el_at": ["savur", -6.0, 1.1],
+	"el_dok": ["dok", -7.0, 1.0], "el_yaz": ["kagit", -7.0, 1.0], "el_sur": ["kumas", -6.0, 1.15], "el_agiz": ["kumas", -9.0, 1.0],
 }
 
 ## Eski kaydın verilen perdedeki seviyesi (dBA)
