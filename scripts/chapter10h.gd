@@ -1047,18 +1047,29 @@ func _update_objective() -> void:
 	var lines := PackedStringArray([tr("UI_OBJ10H_NIGHT")])
 	# Eşyası çantada olmayan iş yapılamaz: listede "✗", işareti yok (olmayan bantla gediğe yollanıyordu)
 	var cant := {"gedik": not GameState.has_item("tape"), "niko": not GameState.has_item("chickpeas")}
-	# Yapılacaklar aşağıdaki renkli satırda; burada yalnız biten ve yapılamayan (aynı liste iki kez, sekiz satır yazıyordu)
+	# Her iş tek yerde: yapılacak olan aşağıdaki renkli satırda, biten ve yapılamayan burada kısa adıyla yan yana
+	# (aynı liste iki kez, sekiz satır yazıyordu)
+	var kisa := PackedStringArray()
 	for id in ["gedik", "giustiniani", "niko"]:
 		if _done.has(id) or cant.get(id, false):
-			lines.append(("✓ " if _done.has(id) else "✗ ") + tr("UI_OBJ10H_" + id.to_upper()))
-	if _devriye != null:
+			var ad := tr("UI_OBJ10H_" + id.to_upper()).split(":")[0]
+			for r: String in ["📦 ", "🔋 ", "🥜 "]:
+				ad = ad.trim_prefix(r)
+			kisa.append(("✓ " if _done.has(id) else "✗ ") + (tr("SPK_NIKO") if id == "niko" else ad))
+	var cik := tr("UI_OBJ10H_EXIT").get_slice(":", 1).strip_edges()
+	if kisa.size() == 3:      # yapılacak iş kalmadı: tek hedef kapı
+		hud.set_objective(cik.left(1).to_upper() + cik.substr(1), hud.spot("exit"), 0.9)
+		return
+	if not kisa.is_empty():
+		lines.append("   ".join(kisa))
+	elif _devriye != null:      # ilk iş bitene dek (sonra öğrenildi)
 		lines.append(tr("UI_OBJ10H_DEVRIYE"))
 	# Kapı (çıkış) altın; yapılmamış işlerin hepsi kendi renginde, adlarıyla (eskiden yalnız en yakını gösteriliyordu)
 	var names := {}
 	for id in ["gedik", "giustiniani", "niko"]:
 		names[id] = tr("UI_OBJ10H_" + id.to_upper()).split(":")[0].trim_prefix("📦 ").trim_prefix("🔋 ").trim_prefix("🥜 ")
 	var tasks := hud.spots(["gedik", "giustiniani", "niko"], func(id): return _done.has(id) or cant.get(str(id), false) or (id == "niko" and _niko_yolda), names, 0.9)
-	hud.set_objective("\n".join(lines), hud.spot("exit"), 0.9, tasks, tr("UI_OBJ10H_EXIT").get_slice(":", 1).strip_edges())
+	hud.set_objective("\n".join(lines), hud.spot("exit"), 0.9, tasks, cik)
 
 
 func _gedik() -> void:

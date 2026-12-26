@@ -524,6 +524,14 @@ func _ready() -> void:
 	var cl := _label("", 17, Color("ffd2c8"))       # açık renk, kalın kontur: kırmızı sancak önünde de okunur
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_outline(cl, 7)
+	# Yazının altında koyu zemin, yazının kendi genişliğinde (24o: geri sayım askerin yüzünde ve yıldızlarda okunmuyordu)
+	var czemin := G.kutu(Color(0.07, 0.045, 0.03, 0.74), Color(0.79, 0.64, 0.36, 0.4), 8, 1)
+	czemin.content_margin_left = 12
+	czemin.content_margin_right = 12
+	czemin.content_margin_top = 2
+	czemin.content_margin_bottom = 3
+	cl.add_theme_stylebox_override("normal", czemin)
+	cl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_chase_box.add_child(cl)
 	# Öbür göstergelerle aynı çizim (Gosterge): koyu oluk, pirinç kenar. _chase_bar yalnız boyu ve rengi tutar.
 	_chase_track = Control.new()
@@ -971,8 +979,11 @@ func spots(ids: Array, skip := Callable(), labels := {}, h := 1.6) -> Array:
 	for id in ids:
 		var one := spot(id)
 		var sid = id
-		# Biten iş renk satırından da düşer: işareti kalkmış işin adı listede yapılacakmış gibi duruyordu (10h gecesi)
-		var ad := "" if skip.is_valid() and skip.call(sid) else str(labels.get(id, ""))
+		# Biten iş renk satırından da düşer: işareti kalkmış işin adı listede yapılacakmış gibi duruyordu (10h gecesi).
+		# Adını "✓" ile kendisi yazan liste (8'in parçaları) kalır
+		var ad := str(labels.get(id, ""))
+		if skip.is_valid() and skip.call(sid) and not ad.begins_with("✓"):
+			ad = ""
 		out.append([func(): return null if skip.is_valid() and skip.call(sid) else one.call(), ad, h])
 	return out
 
