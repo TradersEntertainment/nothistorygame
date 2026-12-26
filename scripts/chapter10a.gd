@@ -13,6 +13,7 @@ extends Node3D
 
 const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
 const TABLE := Vector3(0.0, 0.0, -2.0)
+const KATIP_YERI: Array[Vector3] = [Vector3(3.2, 0.0, -3.6), Vector3(-4.2, 0.0, -4.0)]      # ayakta yazan iki kâtip; kürsüleri arşivin hazır ağında bu yerlerin önündedir
 const SHELVES := {"red": Vector3(-6.2, 0.0, -8.0), "blue": Vector3(0.0, 0.0, -10.6), "green": Vector3(6.2, 0.0, -8.0)}
 const SHELF_COLORS := {"red": Color("c8323a"), "blue": Color("2f5fa8"), "green": Color("3a8a4a")}
 const DOCS := ["red", "blue", "green", "blue", "red", "green"]
@@ -104,7 +105,7 @@ func _ready() -> void:
 	theodoros.look_target = player
 	archive.add_child(theodoros)
 	# Kâtipler: yüksek pulpitlerde kopya çıkarırlar (Nihat belirince dönüp bakarlar)
-	for spec in [[TABLE + Vector3(3.2, 0, -1.6), Color("3a4a6a")], [TABLE + Vector3(-4.2, 0, -2.0), Color("6a4a2a")]]:
+	for spec in [[KATIP_YERI[0], Color("3a4a6a")], [KATIP_YERI[1], Color("6a4a2a")]]:
 		var sc := Person.new({"coat": spec[1], "pants": (spec[1] as Color).darkened(0.3), "robe": spec[1], "hat": "hood", "beard": true})
 		sc.set_meta("gderi_tip", "biz_kesis")      # G25b: kadro modeli tipi
 		sc.position = spec[0]
@@ -824,7 +825,7 @@ func _topla(g: int) -> void:
 	k.set_meta("tasiyor", true)
 	k.set_activity("")
 	k.look_target = null
-	var ev: Vector3 = [TABLE + Vector3(3.2, 0, -1.6), TABLE + Vector3(-4.2, 0, -2.0)][no]
+	var ev: Vector3 = KATIP_YERI[no]
 	await Stage.approach(k, archive.to_global(y.position), 0.75, 1.5)
 	k.emote("bow")
 	await _wait(0.9)
