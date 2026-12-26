@@ -229,6 +229,9 @@ func _clue(node: Node3D, id: String, size: Vector3) -> void:
 
 # ================================================================ ana akış
 
+const YururSoz := preload("res://scripts/level/yurur_soz.gd")
+
+
 func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH3_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH3_SUB"), 20, Color(1, 1, 1, 0.7)]], 1.8)
@@ -238,6 +241,7 @@ func _run() -> void:
 
 	# Nihat'ın odası: pnömatik tüp
 	phase = "office"
+	player.frozen = false      # ilk iki söz odada gezerken duyulur (dosyaya dek 15 sn donuktu)
 	await _n("D3_N_01")
 	bureau.capsule.visible = true
 	var tw := create_tween()
@@ -246,9 +250,8 @@ func _run() -> void:
 	player.shake(0.3)
 	bureau.file_node.visible = true
 	bureau.dosya_katman(2)
-	await _n("D3_N_02")
-	player.frozen = false
 	_objective("UI_OBJ3_FILE", hud.spot("file"), 0.3)
+	await _n("D3_N_02")
 	await _step("file", _take_file)
 	_objective("UI_OBJ3_MUFIDE", hud.spot("mufide"), 0.9)
 	phase = "bureau"
@@ -308,7 +311,6 @@ func _step(id: String, handler: Callable) -> void:
 
 func _take_file() -> void:
 	_busy = true
-	player.frozen = true
 	bureau.file_node.visible = false
 	bureau.dosya_katman(0)
 	Audio.sfx("newspaper", -12.0, 1.2)
@@ -319,7 +321,6 @@ func _take_file() -> void:
 	# kontrol oyuncuda: dosyanın ayrıntısı ve alarm serbestken çalar (dosyadan sonra 31 sn donuktu, hedef çoktan "rapor ver"
 	# diyordu). Kırmızı çakarlara, koridordaki tavuğa bakılır, Başdenetçi'ye yürünür. _busy sürdükçe brifing başlamaz.
 	await _n("D3_N_03")
-	player.frozen = false
 	await _n("D3_N_04")
 	await _alarm_start()
 	_done["file"] = true
@@ -331,36 +332,63 @@ func _briefing() -> void:
 	player.frozen = true
 	player.face(bureau.mufide.global_position + Vector3(0, 1.4, 0))
 	await _m("D3_M_05")
-	await _n("D3_N_06")
-	await _m("D3_M_07")
-	await _m("D3_M_08")
+	# Brifing donuk dinlenmez (30 sn'ydi): söz akarken odada gezilir, yalnız seçimde durulur; Saniye'den uzaklaşana söz bekler
+	await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D3_N_06"], ["SPK_MUFIDE", "D3_M_07"], ["SPK_MUFIDE", "D3_M_08"]], bureau.mufide)
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	player.face(bureau.mufide.global_position + Vector3(0, 1.4, 0))
 	var c := await hud.choose(["UI_CH3_TONE_RULE", "UI_CH3_TONE_SOFT"], 10.0, 0)
-	if c == 1:
-		_add_loyalty(-5)
-		await _m("D3_M_09B")
-	else:
-		_add_loyalty(5)
-		await _m("D3_M_09A")
-	await bureau.mufide.stamp()
-	await _m("D3_M_10")
+	_add_loyalty(-5 if c == 1 else 5)
 	player.frozen = false
+	_brifing_sonu("D3_M_09B" if c == 1 else "D3_M_09A")
+	while GameState.autotest and _saniye_soyler:
+		await get_tree().process_frame
 	_done["mufide"] = true
 	_busy = false
 
 
+## Saniye'nin son sözleri ve mührü Nihat depoya yürürken arkasından duyulur; depodaki konuşma bunun bitmesini bekler
+var _saniye_soyler := false
+
+func _brifing_sonu(cevap: String) -> void:
+	_saniye_soyler = true
+	await hud.say_chain([["SPK_MUFIDE", cevap]])
+	await bureau.mufide.stamp()
+	await hud.say_chain([["SPK_MUFIDE", "D3_M_10"]])
+	_saniye_soyler = false
+	_on_focus(player.focus_id)
+
+
+## Şapkayı tezgâhtan oyuncu kendi alır (E)
+var _sapka_bekle := false
+
 func _depot() -> void:
 	_busy = true
-	player.frozen = true
+	while _saniye_soyler:
+		await get_tree().process_frame
 	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
 	# Paket tezgâhta, Asır saymaya başlamadan önce (eskiden şapka replikten sonra beliriyordu)
 	bureau.fedora_node.visible = true
-	await _say("SPK_RIZA", "D3_R_11")
-	await _n("D3_N_12")
-	await _say("SPK_RIZA", "D3_R_13")
+	await YururSoz.oyna(hud, player, [["SPK_RIZA", "D3_R_11"], ["SPK_NIHAT", "D3_N_12"], ["SPK_RIZA", "D3_R_13"]], bureau.riza)
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
 	var c := await hud.choose(["UI_CH3_TAKE_HAT", "UI_CH3_ASK_FEZ"], 10.0, 0)
-	if c == 1:
-		await _say("SPK_RIZA", "D3_R_14B")
-	await _n("D3_N_14")
+	await YururSoz.oyna(hud, player, ([["SPK_RIZA", "D3_R_14B"]] if c == 1 else []) + [["SPK_NIHAT", "D3_N_14"]], bureau.riza)
+	if not GameState.autotest:
+		var tut := Props.interactable(bureau.fedora_node, "sapka", Vector3(0.5, 0.4, 0.5), Vector3(0, 0.12, 0))
+		var kapali := YururSoz.yalniz_bu(tut)
+		_sapka_bekle = true
+		hud.set_objective(tr("UI_OBJ3_HAT"), bureau.fedora_node, 0.3)
+		_on_focus(player.focus_id)
+		while _sapka_bekle:
+			await get_tree().process_frame
+		tut.queue_free()
+		YururSoz.ac(kapali)
+		hud.set_prompt("")
+		hud.set_objective("")
+	player.frozen = true
+	player.velocity = Vector3.ZERO
 	# Şapkayı alır ve başına koyar: tezgâhtan kameraya doğru kalkar
 	var hat_home := bureau.fedora_node.global_position
 	# Tezgâha bir adım: şapka kol boyunda alınır (2,6 m öteden başa uçuyordu)
@@ -383,14 +411,13 @@ func _depot() -> void:
 	bureau.fedora_node.global_position = hat_home
 	Audio.sfx("cloth", -10.0)
 	hud.set_fez(true)
-	await _say("SPK_RIZA", "D3_R_15")
+	await YururSoz.oyna(hud, player, [["SPK_RIZA", "D3_R_15"]])
 	# Yeni yönetmelik paketi: Kaldırma Formu Z-9 (uçuş) ve Zaman Perdesi (görünmezlik). Güçler hemen elde; Asır
 	# anlatırken oyuncu yürüyüp deneyebilir (eskiden üç replik boyunca donuk dinleniyordu)
 	var pw := player.enable_nihat_powers(3)
 	pw.witnessed.connect(_on_witnessed)
 	pw.eavesdrop.connect(_on_eavesdrop)
 	pw.veil_changed.connect(_on_veil)
-	player.frozen = false
 	hud.say_chain([["SPK_RIZA", "D3_R_KIT_1"], ["SPK_NIHAT", "D3_N_KIT_2"], ["SPK_RIZA", "D3_R_KIT_3"]])
 	# "Deneyelim. Koridorda." daveti kaldırıldı (v0.99.109): sayaç işlerken üçüncü bir istek oluyordu; tuşlar panelde yazıyor
 	_done["riza"] = true
@@ -417,21 +444,23 @@ func _lift() -> void:
 	await bureau.open_lift()
 	# Asır yeni paketi hâlâ anlatıyorsa kapı açık, oyuncu serbest bekler (kabine binebilir): depodan doğruca gelen 18-21 sn
 	# donuk kalıyor, "Zamanında..." sözü de sırada bayatlayıp hiç söylenmiyordu
-	if hud.chain_busy():
-		hud.set_objective(tr("UI_OBJ_LIFT"), bureau.to_global(Bureau.LIFT_IN) + Vector3(0, 1.0, 0))
-		player.frozen = false
-		while hud.chain_busy():
-			await get_tree().process_frame
-		player.frozen = true
-		hud.set_objective("")
-		if player.powers:
-			player.powers.set_flying(false)
-			player.powers.set_cloak(false)
+	# Binmeden önceki iki söz de kapının önünde serbestken (12 sn donuktu)
+	hud.set_objective(tr("UI_OBJ_LIFT"), bureau.to_global(Bureau.LIFT_IN) + Vector3(0, 1.0, 0))
+	player.frozen = false
+	while hud.chain_busy():
+		await get_tree().process_frame
+	var son: Array = [["SPK_NIHAT", "D3_N_16"]]
 	if late:
-		await _m_remote("D3_M_LATE")
+		son.push_front(["SPK_MUFIDE", "D3_M_LATE"])
 	elif not GameState.autotest:
-		await _n("D3_N_ONTIME")
-	await _n("D3_N_16")
+		son.push_front(["SPK_NIHAT", "D3_N_ONTIME"])
+	await hud.say_chain(son)
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	hud.set_objective("")
+	if player.powers:
+		player.powers.set_flying(false)
+		player.powers.set_cloak(false)
 	# Asansör (v0.99.6): kabine girilir, kadran 2026'yı bulur, kapı kapanır, girdap; eskiden yalnız ağarıyordu
 	await bureau.ride_lift(player, hud, null, "2026", "", tr("UI_JUMP_CAP_3"), false)
 	await hud.fade_to(1.0, 0.1, Color.WHITE)
@@ -529,15 +558,13 @@ func _tarayici_cikar() -> void:
 	t.izler = _kalan_izler
 	t.tanit(hud)
 	_deneme = true
-	var s := 0.0
-	while phase == "garage" and t.dalga_oldu == 0 and _clues.is_empty() and s < 25.0:
+	# Süreyle kapanmaz: ilk dalga, ilk tarama ya da sorgu
+	while phase == "garage" and t.dalga_oldu == 0 and _clues.is_empty() and not _done.has("hikmet"):
 		await get_tree().process_frame
 		if not is_instance_valid(t):
 			return
-		if not get_tree().paused:
-			s += get_process_delta_time()
 	_deneme = false
-	if phase == "garage" and _clues.size() + _lost.size() < 3:
+	if phase == "garage" and not _done.has("hikmet") and _clues.size() + _lost.size() < 3:
 		_trace_objective()
 
 
@@ -2254,10 +2281,12 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if not _busy and phase in ["office", "bureau", "garage"]:
+	if _sapka_bekle and id == "sapka":
+		p = tr("UI_PROMPT3_HAT")
+	elif not _busy and phase in ["office", "bureau", "garage"]:
 		if id == "file" and not _done.has("file"):
 			p = tr("UI_PROMPT3_FILE")
-		elif id == "mufide" and _done.has("file") and (not _done.has("mufide") or not _seconds_told):
+		elif id == "mufide" and not _saniye_soyler and _done.has("file") and (not _done.has("mufide") or not _seconds_told):
 			p = tr("UI_PROMPT3_TALK") % tr("SPK_MUFIDE")
 		elif id == "riza" and _done.has("mufide") and not _done.has("riza"):
 			p = tr("UI_PROMPT3_TALK") % tr("SPK_RIZA")
@@ -2279,7 +2308,10 @@ func _on_focus(id: String) -> void:
 
 
 func _on_interact(id: String) -> void:
-	if _busy:
+	if _sapka_bekle and id == "sapka":
+		_sapka_bekle = false
+		return
+	if _busy or (id == "mufide" and _saniye_soyler):
 		return
 	if id == "file" and not _done.has("file"):
 		_take_file()

@@ -252,6 +252,7 @@ func tara_bitti(ad: String, alt := "", sure := 6.0) -> void:
 	_ad = ad
 	_alt = alt if alt != "" else tr("UI_TARA_KAYIT")
 	_bulundu_t = sure
+	_kart_kapat()
 
 
 func tara_sil() -> void:
@@ -279,6 +280,8 @@ const KALK_DON := Vector3(20, 7, 0)      # ekran göze döner
 func _el(delta: float) -> void:
 	if sahip == null:
 		return
+	if not isi and _kart != null:
+		_kart_kapat()
 	var ister := isi and (_durum != "" or _dalga_t > 0.0 or not _konusuyor())
 	_cikis = move_toward(_cikis, 1.0 if ister else 0.0, delta * 3.2)
 	var kalkik := ister and (_durum == "tara" or _dalga_t > 0.0 or _yon_t > 0.6 or (_durum == "bulundu" and _bulundu_t > 2.6))
@@ -324,7 +327,28 @@ func tanit(hud: Node) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 380
 		k.add_child(l)
-	hud.kose_koy(p, 8.0 if bilir else 13.0)
+	_kart_kapat()
+	_kart = p
+	hud.kose_koy(p, 3600.0)      # süreyle değil, oyuncu yapınca kapanır: ilk dalga ya da ilk biten tarama
+
+
+## Tanıtım kartı: işi görüldü (dalga yayıldı, iz tarandı) ya da tarayıcının işi bitti
+var _kart: Control
+
+
+func _kart_kapat() -> void:
+	var p := _kart
+	_kart = null
+	if p == null or not is_instance_valid(p) or p.is_queued_for_deletion():
+		return
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(p.queue_free)
+
+
+func _exit_tree() -> void:
+	if _kart != null and is_instance_valid(_kart):
+		_kart.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -364,6 +388,7 @@ func dalga() -> bool:
 	_bekle = DALGA_ARA
 	_dalga_t = 1.4
 	dalga_oldu += 1
+	_kart_kapat()
 	if _durum == "bulundu":
 		_durum = ""
 	Audio.sfx("radio_beep", -9.0, 0.72)
