@@ -638,7 +638,7 @@ var _bekle_t := 0.0
 
 ## Yanındaki biri konuşuyorsa durup yüzüne bakar (işi beklemiyorsa: hedefe 3 m'den yakınken ya da işaret yokken)
 func soze_bak(dt: float) -> bool:
-	if not b.hud.line_open or b.hud._prompt.visible:
+	if not b.hud.line_open or b.hud.prompt_text() != "":
 		return false
 	var k = b.hud.simdiki.get("kisi")
 	if not is_instance_valid(k) or not k is Node3D or not k.is_visible_in_tree():
@@ -677,7 +677,7 @@ func istem_bekle(istem: String) -> bool:
 ## Hedefin dibinde: 5 sn istem çıkmazsa bulgu yazar ve geriler. Doğru dönerse gerileme başlar
 func dibinde(h: Vector3) -> bool:
 	geri = false
-	if b.hud._prompt.visible or b.tuslar.has(KEY_E):
+	if b.hud.prompt_text() != "" or b.tuslar.has(KEY_E):
 		_dip_t = -1.0
 		return false
 	if _dip_t < 0.0 or _dip_h.distance_to(h) > 1.5:
@@ -805,7 +805,7 @@ var _gz_hdf := Vector2.ZERO
 var _gz_son := -9.0
 func goz_gez(dt: float) -> bool:
 	var pl = b.pl
-	if not b.hud.line_open or b.hud.is_choosing() or b.hud._prompt.visible or (pl.frozen and not pl._dialogue_look()):
+	if not b.hud.line_open or b.hud.is_choosing() or b.hud.prompt_text() != "" or (pl.frozen and not pl._dialogue_look()):
 		return false
 	var y: float = pl.rotation.y
 	var p: float = pl.camera.rotation.x

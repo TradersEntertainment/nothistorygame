@@ -10973,3 +10973,6 @@ UI_OBJ10_TEPSI,Tepsiyi dökmeden otağa doğru taşı,Carry the tray toward the 
 UI_PROMPT30O_OMUZ,E: omzuna tutun ve kalk,E: take his shoulder and stand
 UI_OBJ30O_ESIR,Grant'in ardından topalla (W),Limp after Grant (W)
 UI_PROMPT_YAG_DOK,[E] Kaynar yağı dök,[E] Pour the boiling oil
+UI_BUR_LEAN,Eğilip bak (E),Lean in closer (E)
+UI_PROMPT_TESPIT_DUMAN,Duman dağılsın,Wait for the smoke to clear
+UI_CAM_DUMAN,DUMAN,SMOKE

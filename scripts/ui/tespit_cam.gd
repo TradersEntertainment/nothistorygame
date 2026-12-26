@@ -7,6 +7,11 @@ extends Control
 ## Hedefin kadrajda olup olmadığını denetler: yanlış yöne çekilen fotoğraf sayılmaz.
 ## Bir tuş tek iş: E'nin sahibi ekranda yazan istemdir. Bölümün "[E] …" istemi (eşya, kol, basılı tutma) duruyorsa vizör
 ## kapanır, basış o işindir; vizör açıkken E yalnız deklanşördür, bölüm o basışı görmez (tus_sahibi.gd `kamera`).
+##
+## Kurulum: `var c := TespitCam.kur(self, hedef, "kapi")` sonra `var yol := await c.bekle()` (sahnede Player ve Hud yeter;
+## hedef düğüm ya da nokta olabilir). Çekilmezse yol "" döner.
+## Ayar: {max_dist: menzil m, cone_deg: nişan konisi, yakin: 8 m'de yakınlaştırma, hepsi: [başı vizörde olması gerekenler],
+## kare_adi: kartın yazısı} · bekle(sn): en çok bu kadar oyun saniyesi bekler (menüde durur; boşsa çekilene dek)
 
 signal taken(path: String)
 signal shutter
@@ -25,12 +30,15 @@ var done := false
 var _in := false
 var _far := false                    # hedef konide ama menzil dışında ya da önü kapalı: vizör kırmızı, deklanşör kapalı
 var _kapali := false                 # hedefin önünü burnumuzun dibindeki bir şey örtüyor
+var _duman := false                  # önündeki barut dumanı daha dağılmadı
 var _kap_t := 0.0                    # sıradaki bakışa kalan süre
+var _duman_son := false
 var _kap_son := false
 var _kap_sure := 0.0                 # toplam kapalı süre: bir yerden sonra yine de çekilir, görev kilitlenmez
 var _dist := 0.0
 var _t := 0.0
 var _busy := false
+var _yol := ""                        # çekilen karenin yolu (kur/bekle ile kullanılınca)
 var _yazi := ""                       # ekrana yazdığımız istem
 
 
@@ -39,6 +47,39 @@ func _init(p_player: Player, p_hud: Hud, p_target: Node3D, p_who: String) -> voi
 	hud = p_hud
 	target = p_target
 	who = p_who
+
+
+## Tek satırla kurar ve başlatır; ayar adları yukarıdaki değişkenlerdir
+static func kur(host: Node, p_hedef: Variant, kim: String, ayar := {}) -> TespitCam:
+	var agac := host.get_tree()
+	var h := agac.get_first_node_in_group("hud") as Hud
+	var d: Node3D = p_hedef if p_hedef is Node3D else null
+	if d == null:
+		d = Node3D.new()
+		host.add_child(d)
+		d.global_position = p_hedef
+	var c := TespitCam.new(agac.get_first_node_in_group("player") as Player, h, d, kim)
+	for ad: String in ayar:
+		assert(ad in ["max_dist", "cone_deg", "yakin", "hepsi", "kare_adi"], "TespitCam ayarı yok: " + ad)
+		c.set(ad, ayar[ad])
+	c.taken.connect(func(p: String) -> void: c._yol = p)
+	h.add_child(c)
+	c.start()
+	return c
+
+
+## Kare çekilene (ya da süre dolana) dek bekler, makineyi kaldırır, karenin yolunu verir. Menü açıkken süre akmaz;
+## süre dolarken basılmış deklanşör yarıda kesilmez.
+func bekle(en_cok := INF) -> String:
+	var gecen := 0.0
+	while not done and (_busy or gecen < en_cok):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			gecen += get_process_delta_time()
+	stop()
+	var y := _yol
+	queue_free()
+	return y
 
 
 func _ready() -> void:
@@ -150,6 +191,10 @@ func _onu_kapali(delta: float) -> bool:
 	if _kap_t > 0.0:
 		return _kap_son
 	_kap_t = 0.3
+	_duman = _dumanda(player.camera.global_position, target.global_position)
+	if _duman:
+		_kap_son = true
+		return true
 	if _yuzu_kapali(player.camera.global_position):
 		_kap_son = true
 		return true
@@ -227,6 +272,27 @@ func _duvar_var(goz: Vector3, uc: Vector3) -> bool:
 	return false
 
 
+const DUMAN_HIZ := 2.2                # vizör açıkken rüzgâr dumanı bu hızla dağıtır
+const DUMAN_AZ := 0.85                # bulutun ömrünün bu kadarı geçince ardı görünür
+
+## Hedefle göz arasında barut dumanı duruyor mu (28o, 20o: "surdaki ilk toz" yerine ak duman çekiliyordu). Bulut
+## "duman_bulutu" grubunda durur, işaretleri: dogum (ms), yaricap (m); Vfx.gun_blast bunları kendi koyar.
+func _dumanda(goz: Vector3, uc: Vector3) -> bool:
+	var var_mi := false
+	for n: Node in get_tree().get_nodes_in_group("duman_bulutu"):
+		var d := n as CPUParticles3D
+		if d == null or not d.is_visible_in_tree():
+			continue
+		var m := d.global_position
+		if Geometry3D.get_closest_point_to_segment(m, goz, uc).distance_to(m) > float(d.get_meta("yaricap", 5.0)):
+			continue
+		d.speed_scale = maxf(d.speed_scale, DUMAN_HIZ)
+		var gecen := (Time.get_ticks_msec() - int(d.get_meta("dogum", 0))) / 1000.0
+		if gecen * d.speed_scale / d.lifetime < DUMAN_AZ:
+			var_mi = true
+	return var_mi
+
+
 func _bakis_kapali(goz: Vector3, uc: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(goz, uc)
 	q.exclude = [player.get_rid()]
@@ -291,8 +357,9 @@ func _process(delta: float) -> void:
 	var kapali := aim == 2 and _onu_kapali(delta)
 	if kapali:
 		aim = 1
-	if kapali != _kapali:
+	if kapali != _kapali or _duman != _duman_son:
 		_kapali = kapali
+		_duman_son = _duman
 		_yazi_sil()
 	var now := aim == 2
 	var far := aim == 1
@@ -306,7 +373,7 @@ func _process(delta: float) -> void:
 			# 60 m'den sonra biraz daha (140 m'de 0,38): 20o'da 129 m'deki gedik karede seçilmiyordu
 			player.camera_raise(now or far, lerpf(yakin, minf(yakin, 0.5), clampf((_dist - 8.0) / 52.0, 0.0, 1.0)) - 0.12 * clampf((_dist - 60.0) / 80.0, 0.0, 1.0))
 	if _in or _far:
-		var ham := tr("UI_PROMPT_TESPIT") if _in else (tr("UI_PROMPT_TESPIT_KAPALI") if _kapali else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist))
+		var ham := tr("UI_PROMPT_TESPIT") if _in else (tr("UI_PROMPT_TESPIT_DUMAN" if _duman else "UI_PROMPT_TESPIT_KAPALI") if _kapali else tr("UI_PROMPT_TESPIT_FAR") % int(max_dist))
 		if _yazi == "" or hud.prompt_text() != _yazi:
 			hud.set_prompt(ham)
 			_yazi = hud.prompt_text()
@@ -416,7 +483,7 @@ func _draw() -> void:
 	draw_string(font, r.position + Vector2(36, 28), "Z-0", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
 	var label := tr("UI_CAM_TEST")
 	if _far:
-		label = tr("UI_CAM_KAPALI") if _kapali else tr("UI_CAM_FAR") % int(_dist)
+		label = tr("UI_CAM_DUMAN" if _duman else "UI_CAM_KAPALI") if _kapali else tr("UI_CAM_FAR") % int(_dist)
 	elif who != "siege_test":
 		label = "%s %d/%d" % [tr("UI_CAM_FRAME"), mini(Siege.page_count() + 1, Siege.page_total()), Siege.page_total()]
 	var lw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

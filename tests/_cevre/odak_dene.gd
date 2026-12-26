@@ -24,6 +24,7 @@ func _ready() -> void:
 	await _bak(pl, Vector3(0, 0.05, 0.5), Vector3(0, 1.0, 0), "", "kişi kutusunun içinden")
 	await _e_sahibi(pl)
 	await _tespit_kur(pl)
+	await _duman_bekle(pl)
 	print("ODAK_DENE ", "PASS" if kotu == 0 else "FAIL")
 	get_tree().quit(kotu)
 
@@ -76,3 +77,24 @@ func _tespit_kur(pl: Player) -> void:
 	var ok := ayar_ok and cekildi and yol == "" and not is_instance_valid(c) and not is_instance_valid(d)
 	kotu += 0 if ok else 1
 	print("ODAK tespit kur: ayar %s, çekildi %s, süre dolunca \"%s\", kalktı %s %s" % [ayar_ok, cekildi, yol, not is_instance_valid(d), "tamam" if ok else "KÖTÜ"])
+
+
+## Top atıldıktan sonra fotoğraf: önde barut dumanı varken deklanşör kapalı, dağılınca açılır; yandaki duman engellemez
+func _duman_bekle(pl: Player) -> void:
+	var hedef := pl.global_position + Vector3(0, 1.5, -60.0)
+	pl.look_at(Vector3(hedef.x, pl.global_position.y, hedef.z))
+	Vfx.gun_blast(self, pl.global_position + Vector3(25.0, 1.5, -10.0), 1.0, Vector3.INF, true)
+	var c := TespitCam.kur(self, hedef, "siege22", {"max_dist": 100.0})
+	await get_tree().process_frame
+	var yandaki: bool = c._dumanda(pl.camera.global_position, hedef)
+	Vfx.gun_blast(self, pl.global_position + Vector3(0, 1.5, -10.0), 1.0, Vector3.INF, true)
+	var ondeki: bool = c._dumanda(pl.camera.global_position, hedef)
+	var t0 := Time.get_ticks_msec()
+	while c._dumanda(pl.camera.global_position, hedef) and Time.get_ticks_msec() - t0 < 9000:
+		await get_tree().process_frame
+	var sn := (Time.get_ticks_msec() - t0) / 1000.0
+	c.stop()
+	c.queue_free()
+	var ok := not yandaki and ondeki and sn > 1.5 and sn < 5.0
+	kotu += 0 if ok else 1
+	print("ODAK duman: yandaki %s, öndeki %s, %.1f sn sonra açıldı %s" % [yandaki, ondeki, sn, "tamam" if ok else "KÖTÜ"])

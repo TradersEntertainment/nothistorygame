@@ -290,6 +290,12 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 		0.7, Vector2(1.5, 4.0) * size, 180.0, Vector3(0, 1.0, 0), Vector2(2.4, 4.2) * size)
 	var alev := _alev_parcacik("patlama_buyuk" if size >= 1.0 else "patlama_kucuk")
 	if alev:
+		var yer := _zemin_alti(parent, pos)
+		if not is_nan(yer):      # her patlamanın yeri başka: ağ ve malzeme bu patlamaya özel
+			alev = alev.duplicate()
+			alev.material = alev.material.duplicate()
+			(alev.material as ShaderMaterial).set_shader_parameter("zemin", yer)
+			(alev.material as ShaderMaterial).set_shader_parameter("erime", 0.6 * size)
 		for k: Array in [[7, 0.95, Vector2(2.0, 5.0), Vector2(2.4, 3.6)], [9, 1.35, Vector2(4.5, 8.5), Vector2(1.5, 2.8)]]:
 			var ap := _burst(parent, pos + Vector3(0, 0.4 * size, 0), k[0], alev, _grad([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0.8)]),
 				k[1], (k[2] as Vector2) * size, 120.0, Vector3(0, 1.8, 0), (k[3] as Vector2) * size)
@@ -318,6 +324,17 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	tw.tween_callback(light.queue_free)
 
 
+## pos'un altındaki zeminin dünya yüksekliği (yoksa NAN)
+static func _zemin_alti(parent: Node, pos: Vector3) -> float:
+	var p3 := parent as Node3D
+	if p3 == null or not p3.is_inside_tree():
+		return NAN
+	var g := p3.global_transform * pos
+	var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 0.3, 0), g - Vector3(0, 30.0, 0))
+	var v := p3.get_world_3d().direct_space_state.intersect_ray(q)
+	return NAN if v.is_empty() else (v["position"] as Vector3).y + 0.02
+
+
 ## Bulut karesi yere girdiği yerde eriyerek biter (zeminle kesiştiği yerde cetvelle çizilmiş gibi kesiliyordu). Zemin, pos'tan
 ## aşağı bir ışınla bulunur; d: erime yüksekliği (m). Motorun kendi "proximity fade"i bu çizicide bulutu bütünüyle siliyor.
 static var _puf_yer: Shader
@@ -326,10 +343,8 @@ static func _yere_eri(ag: Mesh, d: float, parent: Node, pos: Vector3) -> void:
 	var p3 := parent as Node3D
 	if m == null or p3 == null or not p3.is_inside_tree() or _puf_doku.is_empty():
 		return
-	var g := p3.global_transform * pos
-	var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 0.3, 0), g - Vector3(0, 30.0, 0))
-	var v := p3.get_world_3d().direct_space_state.intersect_ray(q)
-	if v.is_empty():
+	var yer := _zemin_alti(p3, pos)
+	if is_nan(yer):
 		return
 	if _puf_yer == null:
 		_puf_yer = Shader.new()
@@ -364,7 +379,7 @@ void fragment() {
 	s.set_shader_parameter("renk", m.albedo_color)
 	s.set_shader_parameter("doku", _puf_doku[0])
 	s.set_shader_parameter("ndoku", _puf_doku[1])
-	s.set_shader_parameter("zemin", (v["position"] as Vector3).y + 0.02)
+	s.set_shader_parameter("zemin", yer)
 	s.set_shader_parameter("erime", d)
 	(ag as QuadMesh).material = s
 
@@ -760,6 +775,15 @@ static func sheet(parent: Node3D, pos: Vector3, file: String, cols: int, rows: i
 		var kam := s.get_viewport().get_camera_3d() if s.is_inside_tree() else null
 		if kam and kam.global_position.distance_to(s.global_position) > height * 0.8:
 			s.global_position += s.global_position.direction_to(kam.global_position) * height * 0.3
+		var yer := _zemin_alti(parent, pos)
+		if not is_nan(yer):
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://scripts/level/alev_levha.gdshader")
+			m.render_priority = 1
+			m.set_shader_parameter("doku", s.texture)
+			m.set_shader_parameter("zemin", yer)
+			m.set_shader_parameter("erime", height * 0.14)
+			s.material_override = m
 	var frames := cols * rows
 	var tw := s.create_tween().set_loops(loops)
 	tw.tween_property(s, "frame", frames - 1, seconds).from(0)
@@ -958,6 +982,10 @@ static func gun_blast(parent: Node3D, pos: Vector3, size := 1.0, light_at := Vec
 	var col := _burst(parent, pos + Vector3(0, 3.0 * s, 0), 16 if day else 22, smoke, col_g,
 		7.0 if day else 10.0, Vector2(2.0, 5.0) * s, 25.0, Vector3(0, 0.6, 0), Vector2(1.2, 2.6))
 	col.explosiveness = 0.5
+	for bulut: CPUParticles3D in [low, col]:      # görüşü örten bulut kendini tanıtır (tespit_cam.gd dağılmasını bekler)
+		bulut.add_to_group("duman_bulutu")
+		bulut.set_meta("dogum", Time.get_ticks_msec())
+		bulut.set_meta("yaricap", 4.5 * s)
 	# Kıvılcımlar
 	var spark := koz(0.055 * s)
 	_burst(parent, pos, 40, spark, _grad([Color("fff4c0"), Color("ffb040"), Color(1, 0.4, 0.1, 0.0)]),

@@ -42,6 +42,11 @@ var _secim := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100
+	# Koşucu yarıda kalan denemeyi yeniden açar: önceki denemenin kareleri bu filme karışmasın
+	if kl.contains("/film_o/"):
+		for d in DirAccess.get_files_at(kl):
+			if d.begins_with("0") and d.ends_with(".jpg"):
+				DirAccess.remove_absolute(kl.path_join(d))
 	f = FileAccess.open(kl.path_join("film.txt"), FileAccess.WRITE)
 
 
