@@ -5,14 +5,26 @@ extends Node3D
 ## karşılık verir (fitil parlar, duman, çatırtı); oklar oyuncunun çevresine saplanır, ara sıra biri değer. Eskiden yalnız
 ## dört "mazgaldan bakan" vurulabiliyordu; surdaki öteki herkes süstü ve kimse karşılık vermiyordu.
 ## Sahne bitince vurulmayanlar yine figür olur; vurulanların figürü gizli kalır.
+## Ateş etmeyen oyuncunun sonucu görünür (IsDurumu, `katilim`): yanındaki dost bağırır, sonra karşı ateş dostları düşürür.
+## Oyuncuyu MIN_HP altına indirecek atış da boşa gitmez: yanındaki dosta gider. Oyuncunun canı ve olasılıklar aynı.
 
 const HIDDEN := Transform3D(Basis(Vector3(0.001, 0, 0), Vector3(0, 0.001, 0), Vector3(0, 0, 0.001)), Vector3(0, -200, 0))
 const ARROW_HIT := 0.18        # okun oyuncuya değme olasılığı
 const GUN_HIT := 0.22
 const MIN_HP := 30.0           # karşılık ateşi oyuncuyu bu canın altına indirmez (sahne yenilgiyle bitmez)
 
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+const IsDurumu := preload("res://scripts/level/is_durumu.gd")
+const BOS_SES := 8.0           # sn: hiç ateş etmeyen oyuncuya dost bağırır
+const BOS_DUSER := 14.0        # karşı ateş yanındaki dostu bulur; sonra BOS_TEKRAR sn'de bir
+const BOS_TEKRAR := 8.0
+const DOST_R := 18.0           # "yanındaki" dost: oyuncudan en çok bu kadar uzakta (m)
+
 var men: Array[Soldier] = []
 var player: Player
+var dusen_dost := 0            # karşı ateşin düşürdüğü dostlar (bölüm okuyabilir)
+var _dost_t := 0.0
+var _yan := "B"                # kalabalığın tarafı (make'in side'ı)
 ## Hedef oyuncu değilse (43O: Büro'nun dronu alçaktan geçince): askerler ona nişan alır, isabet on_hit(nereden) çağırır.
 ## Iskalayan ok havada kalmaz, yay çizip yere iner. hit_mult: isabet olasılığının çarpanı (hızlı geçen dron zor vurulur)
 var target: Node3D
@@ -31,6 +43,7 @@ static func make(scene: Node3D, p: Player, box: AABB, side := "B", cap := 22, se
 	var w := WallCrowd.new()
 	w.player = p
 	w.target = tgt
+	w._yan = side
 	w._rng.seed = seed + 1453
 	scene.add_child(w)
 	w._convert(scene, box, side, cap, avoid)
@@ -111,6 +124,83 @@ func _convert(scene: Node3D, box: AABB, side: String, cap: int, avoid: Array) ->
 				_hide(twin, ti)
 
 
+## Oyuncunun ateşini sayar (atis: Callable() -> int): boş durursa dost bağırır, sonra düşer (GunRange bağlar)
+func katilim(atis: Callable, hud: Hud) -> void:
+	if _dostlar().is_empty():
+		_tepki_tak()
+	IsDurumu.tak(self, {"ad": "sur_atesi", "oyuncu": player, "hud": hud, "say": func() -> int: return men.size() - _alive().size(),
+		"iz": func() -> int: return int(atis.call()),
+		"canli": func() -> bool: return is_processing() and not player.frozen and not player.is_down and not hud.is_faded(),
+		"kademeler": [
+			[BOS_SES, func() -> void: IsDurumu.seslen(_dostlar().map(func(n: Node) -> Node3D: return n.get("kisi")), player)],
+			[BOS_DUSER, func() -> void: _dosta()]], "tekrar": BOS_TEKRAR})
+
+
+## Bölüm yanında tepkili dost bırakmadıysa (26o şafağı) en yakın adsız dört askere takılır: boş durana kimse seslenmiyordu
+func _tepki_tak() -> void:
+	var dost := "osm" if _yan == "B" else "byz"
+	var l: Array = []
+	for n: Node in get_parent().find_children("*", "Node3D", true, false):
+		if not (n is Soldier or n is Person) or n.get_parent() == self or Melee.side_of(n) != dost or not (n as Node3D).is_visible_in_tree() \
+				or str(n.get("face_id")) not in ["", "<null>"] or n.get("rig") == null or (n.get("rig") as Rig).lock > 0 \
+				or ["spk", "speaker", "climber", "corpse", "airborne", "carried", "named", "yarali"].any(func(m: String) -> bool: return n.has_meta(m)):
+			continue
+		var a := n.get_parent()
+		while a != null and not (a is Assault or a is CannonCrew or a is Duelist):      # bunları kendi düzenekleri yürütür
+			a = a.get_parent()
+		if a == null and (n as Node3D).global_position.distance_to(player.global_position) < DOST_R:
+			l.append(n)
+	var y := IsDurumu.yakindan(l, player)
+	var geri := player.global_position - _aim() if men.is_empty() else player.global_position - men[0].global_position
+	geri.y = 0.0
+	for k: Node3D in y.slice(0, 4):
+		DostTepki.tak(k, player, {"geri": geri if geri.length() > 0.1 else Vector3(0, 0, 1)})
+	print("WALLCROWD tepki takildi n=%d" % mini(4, y.size()))
+
+
+## Oyuncunun yanındaki tepkili dostlar (DostTepki takılı, ayakta, adsız, işi olmayan), yakından uzağa
+func _dostlar() -> Array:
+	var y: Array = get_tree().get_nodes_in_group("dost_tepki").filter(func(n: Node) -> bool:
+		var k := n.get("kisi") as Node3D
+		return bool(n.call("saglam")) and not bool(n.call("mesgul")) and not bool(n.get("isli")) and not k.has_meta("spk") \
+			and k.global_position.distance_to(player.global_position) < DOST_R)
+	y.sort_custom(func(a: Node, b: Node) -> bool: return (a.get("kisi") as Node3D).global_position.distance_squared_to(player.global_position) \
+		< (b.get("kisi") as Node3D).global_position.distance_squared_to(player.global_position))
+	return y
+
+
+## Atış oyuncunun yanındaki dostu bulur: dibine saplanır, yanındakiler siper alır. Bölümün "vurulabilir" dediği asker
+## vurulup düşer, arkadaşı onu geri çeker (öbürlerini bölüm sonra koşturabilir: düşen adam ayağa fırlardı)
+func _dosta(from := Vector3.INF) -> void:
+	if _dost_t > 0.0:
+		return
+	var y := _dostlar()
+	if y.is_empty():
+		return
+	_dost_t = 6.0
+	var k := y[0].get("kisi") as Node3D
+	# Surdan bir okçu ona nişan alır: ok dibine saplanır, yanındakiler ok havadayken çöker
+	var okcu := _alive().filter(func(s: Soldier) -> bool: return s.get_meta("role", "") == "bow")
+	var yer := k.global_position + Vector3(0.6, 0, 0.3)
+	yer.y = _ground_y(yer)
+	var sn := 0.0
+	if from == Vector3.INF and not okcu.is_empty():
+		from = (okcu[0] as Soldier).global_position
+		(okcu[0] as Soldier).face_toward(k.global_position)
+		sn = _arrow(okcu[0], yer)
+	DostTepki.tehdit(get_tree(), yer, "ok", sn)
+	y = y.filter(func(n: Node) -> bool: return bool(n.get("vurulabilir")))
+	if y.is_empty():
+		print("WALLCROWD dost siper aldi")
+		return
+	dusen_dost += 1
+	var d: Node = y[0]
+	get_tree().create_timer(maxf(sn, 0.05), false).timeout.connect(func() -> void:      # ok ona varınca
+		if is_instance_valid(d) and bool(d.call("saglam")):
+			d.call("vurul", from)
+			print("WALLCROWD dost dustu n=%d" % dusen_dost))
+
+
 ## Figürü olmayan bir okçu ekler (43O: dronu görüp burca/sokağa koşan savunucu); finish() onu da kaldırır
 func add_archer(at: Vector3, coat: Color, face: Vector3, spk := "") -> Soldier:
 	var s := Soldier.new(coat, "stand", "helm")
@@ -189,6 +279,7 @@ func _alive() -> Array[Soldier]:
 
 func _process(delta: float) -> void:
 	_fly(delta)
+	_dost_t = maxf(0.0, _dost_t - delta)
 	if player == null or not is_instance_valid(player):
 		return
 	_t -= delta
@@ -211,13 +302,14 @@ func _process(delta: float) -> void:
 
 
 ## Ok: oyuncunun çevresine (çoğu kez ıska) yay çizerek iner, değdiği yere saplanır
-func _arrow(s: Soldier) -> void:
+## yer: verilirse ok oraya saplanır (yanındaki dostun dibi). Döner: uçuş süresi (0: ok atılamadı)
+func _arrow(s: Soldier, yer := Vector3.INF) -> float:
 	if _flying.size() >= 24:
-		return
+		return 0.0
 	var from := s.global_position + Vector3(0, 1.45, 0)
-	var hit := _rng.randf() < ARROW_HIT * hit_mult and (not GameState.autotest or target != null)
+	var hit := yer == Vector3.INF and _rng.randf() < ARROW_HIT * hit_mult and (not GameState.autotest or target != null)
 	var aim := _aim() + (Vector3.ZERO if target else Vector3(0, 1.0, 0))
-	var to := aim if hit else _miss_point()
+	var to := aim if hit else (yer if yer != Vector3.INF else _miss_point())
 	var t := clampf(from.distance_to(to) / 26.0, 0.7, 1.9)
 	var stick_y := to.y
 	var stop_t := t
@@ -235,6 +327,7 @@ func _arrow(s: Soldier) -> void:
 	mi.global_position = from
 	_flying.append([mi, v, t + 8.0, stick_y, hit, stop_t])
 	Audio.sfx("whoosh_fly", -14.0, _rng.randf_range(1.2, 1.5))
+	return t
 
 
 ## Tüfek: fitil parlar, namludan alev ve duman, gecikmeli çatırtı; kurşun yanından geçer ya da değer
@@ -262,6 +355,7 @@ func _wound(amount: float, from: Vector3) -> void:
 	if player.hp - amount < MIN_HP:
 		Fx.trauma(0.25)
 		Audio.sfx("pick_tap", -6.0, 2.0)
+		_dosta(from)
 		return
 	player.hurt(amount, from, true)
 

@@ -49,10 +49,16 @@ func _kare(h):
 		ch.meter.press()
 	if mod == "oyna" or bak == "": return
 	var k = null
-	if bak == "melee":      # yanındaki dosta bakar
+	if bak.begins_with("melee"):      # yanındaki dosta bakar; "melee+": rakipler ölmez, dalga süre sonuna dek sürer
+		if mod == "dur": pl.hp = maxf(pl.hp, 60.0)      # yalnız bakış için: düşmeden süre sonunu da görelim
 		var m = ch.get_node_or_null("Melee")
 		if m and is_instance_valid(m):
-			var y = IsDurumu.yakindan(m.allies.filter(func(a): return is_instance_valid(a) and a.alive()), pl)
+			if bak == "melee+" and mod == "dur":
+				for f in m.foes:
+					if is_instance_valid(f) and f.alive(): f.hp = f.max_hp
+			# Adsız dost (düşebilecek olan) burnunun dibinde değilse o, yoksa rakip
+			var y = IsDurumu.yakindan(m.allies.filter(func(a): return is_instance_valid(a) and a.alive() and a.max_hp <= 1000.0 \
+				and not (a.body and a.body.has_meta("spk")) and a.global_position.distance_to(pl.global_position) > 1.3), pl)
 			if y.is_empty(): y = IsDurumu.yakindan(m.foes.filter(func(a): return is_instance_valid(a) and a.alive()), pl)
 			if not y.is_empty(): k = y[0]
 	elif bak == "dost":
