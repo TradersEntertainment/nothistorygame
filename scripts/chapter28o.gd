@@ -360,10 +360,12 @@ func _mevzi_bos(bos: bool) -> void:
 		for cs in n.find_children("*", "CollisionShape3D", true, false):
 			(cs as CollisionShape3D).set_deferred("disabled", bos)
 	if bos and _kazicilar.is_empty():
+		var kac := 0
 		for q: Array in [[Vector3(5.6, 0, 114.6), -2.6, "azap"], [Vector3(8.6, 0, 113.9), 2.9, "turban"], [Vector3(12.0, 0, 114.8), 2.4, "azap"]]:
 			var kp: Vector3 = q[0] + O
 			kp.y = gy(kp.x, kp.z)
-			var s := Soldier.new([Color("6a4a3a"), Color("b3262d"), Color("6a5040")][_kazicilar.size()], "stand", q[2])
+			var s := Soldier.new([Color("6a4a3a"), Color("b3262d"), Color("6a5040")][kac], "stand", q[2])
+			kac += 1
 			s.set_meta("no_talk", true)
 			add_child(s)
 			s.global_position = kp
@@ -741,7 +743,7 @@ func _lay_ropes() -> void:
 			if _on_rope and side == _rope_side:
 				# Oyuncu ilk halatçının önünde: halat iki yumruğunun içinden geçer (eller bakışla oynarsa halat da onlarla)
 				var q := sled.to_global(Vector3(5.2, 0, side * 1.13))
-				_tutma.global_position = Vector3(q.x, gy(q.x, q.z) + 1.16, q.z)
+				_tutma.global_position = Vector3(q.x, gy(q.x, q.z) + 1.3, q.z)
 				var on := Vector3(0, 0, -0.17)
 				var geri := Vector3(0, 0, 0.15)
 				player.hold_both(on if side > 0.0 else geri, geri if side > 0.0 else on, _tutma)
@@ -1081,7 +1083,7 @@ func _halata_asil() -> void:
 	_davul_evre = 0.0
 	Audio.sfx("ship_haul", -14.0, 1.1)
 	var ileri := player.camera.global_position - player.camera.global_basis.z * 3.0
-	var hedef := func(k: float): player.face(ileri.lerp(sled.to_global(Vector3(-0.5, 1.45, _rope_side * 0.3)), k))
+	var hedef := func(k: float): player.face(ileri.lerp(sled.to_global(Vector3(-0.5, 0.55, _rope_side * 0.75)), k))      # iki yumruk ve halat kadrajda
 	create_tween().tween_method(hedef, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
 	_update_objective()
 
@@ -1595,8 +1597,8 @@ func _update_objective() -> void:
 				hud.set_objective(tr("UI_OBJ28O_ROLLER"), at)
 			elif not _on_rope and not GameState.autotest:
 				hud.set_objective(tr("UI_OBJ28O_ROPE"), sled.to_global(Vector3(5.5, 1.2, 1.5 if sled.to_local(player.global_position).z >= 0.0 else -1.5)))
-			else:
-				hud.set_objective(tr("UI_OBJ28O_HAUL") % maxi(0, ceili(HAUL_TO - haul_x)), sled.global_position + Vector3(0, 2.0, 0))
+			else:      # halat eldeyken gidilecek yer yok: işaret kızağın arkasını gösterip oyuncuyu halattan ayırıyordu
+				hud.set_objective(tr("UI_OBJ28O_HAUL") % maxi(0, ceili(HAUL_TO - haul_x)), sled.global_position + Vector3(0, 2.0, 0) if GameState.autotest else null)
 
 
 func _on_focus(id: String) -> void:
@@ -1808,6 +1810,7 @@ func _hammer_in(st: Node3D, depth: float) -> void:
 	var yan := 1.0 if randf() < 0.5 else -1.0
 	var k := 0
 	if not f:
+		hud.konusurken_is = true      # E tokmağındır: söz sürerken basış vuruşu yutup cümleyi geçiyordu
 		hud.set_prompt(tr("UI_PROMPT28O_VUR"))
 	while inen < 0.99 and k < 12 and is_instance_valid(st):
 		var v := 0.0
@@ -1846,6 +1849,8 @@ func _hammer_in(st: Node3D, depth: float) -> void:
 				_maul_pose(hm, 0.0, st)
 				await get_tree().process_frame
 	hud.set_prompt("")
+	if not f:
+		hud.konusurken_is = false
 	player.release_both()
 	player.stow_hands(false)
 	hm.queue_free()
@@ -2067,7 +2072,8 @@ func _rope_tick(dt: float) -> void:
 			var p := player.global_position
 			var h := Vector3(y.x, p.y, y.z)
 			player.global_position = p.move_toward(h, dt * maxf(2.5, p.distance_to(h) * 7.0))
-			if Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.3:
+			var tus := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+			if absf(tus.x) > 0.3 or tus.y < -0.3:      # geri tuşu halatı bıraktırmaz: asılan geri geri yürür
 				_rope_yuru += dt
 			else:
 				_rope_yuru = maxf(0.0, minf(_rope_yuru, 0.0))
