@@ -383,7 +383,7 @@ func _tufek(dt: float) -> bool:
 	b.birak(KEY_W)
 	b.birak(KEY_SHIFT)
 	if g.state == "ram":
-		if _vakti(g.ram_phase, 0.5, 0.07):
+		if _vakti(g.ram_phase, 0.5, 0.07, 0.12):
 			b.bas(KEY_R)
 		return true
 	if g.state != "idle":
@@ -445,7 +445,7 @@ func _nisan_top() -> bool:
 	if c.state == "ram" and c.carrying == "rammer" and c._near(c.muzzle.global_position, c.load_radius):
 		b._yurume_birak()
 		b._bak(c.muzzle.global_position, 0.2)
-		if _vakti(c.ram_phase, 0.5, 0.07):
+		if _vakti(c.ram_phase, 0.5, 0.07, 0.12):
 			b.bas(KEY_E)
 		return true
 	if c.state != "aim" or not c._aiming:
@@ -537,7 +537,7 @@ func _olcer() -> bool:
 		if e_ile:
 			if m.enabled and b.hud._prompt.visible and b.hud._prompt.text.containsn("yeşil"):
 				ritim_var = true
-				if _vakti(m.phase, 0.81, 0.05):
+				if _vakti(m.phase, 0.81, 0.05, 0.09):
 					b.bas(KEY_E)
 				return true
 			continue
@@ -545,7 +545,7 @@ func _olcer() -> bool:
 			ritim_var = true
 			if ham.containsn("dümen"):
 				_dumen()
-			if _vakti(m.phase, 0.81, 0.05):
+			if _vakti(m.phase, 0.81, 0.05, 0.09):
 				b.bas(KEY_SPACE)
 				b.zipla_t = b.t
 			return false
@@ -578,13 +578,24 @@ func _olcer() -> bool:
 
 
 ## Dönüp duran ibre (evre 0..1): her turda bir kez, `orta` dolayında basar. Tuş bir kare sonra işlendiği için o kadar önden
-func _vakti(evre: float, orta: float, pay: float) -> bool:
+## genis: yeşilin yarısı. Kare hızı düşükken ibre bir karede yeşilin üstünden atlar (26_sv: 2-3 kare/sn'de R'ye 116 kez bastı,
+## hiçbiri tutmadı): tuşun işleneceği karede ibre yeşilde olmayacaksa o turda basmaz, sonrakini bekler
+var _ritim_adim := 0.0
+func _vakti(evre: float, orta: float, pay: float, genis := 0.06) -> bool:
 	if evre < _ritim_son - 0.02:
 		_ritim_hedef = orta + b.rng.randfn(0.0, pay)
 		_ritim_bas = false
-	var adim_k := maxf(0.0, evre - _ritim_son)
+	elif evre > _ritim_son:
+		_ritim_adim = minf(evre - _ritim_son, 0.6)
 	_ritim_son = evre
-	if _ritim_bas or evre + adim_k < _ritim_hedef:
+	var inis := evre + _ritim_adim      # tuş bir kare sonra işlenir
+	var kaba := _ritim_adim > genis
+	if _ritim_bas:
+		return false
+	if kaba:
+		if absf(inis - orta) > genis * 0.9:
+			return false
+	elif inis < _ritim_hedef:
 		return false
 	_ritim_bas = true
 	return true
