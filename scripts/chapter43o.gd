@@ -27,6 +27,7 @@ const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      #
 const YOL := preload("res://scripts/acikdunya/yol.gd")
 const BurcNobeti := preload("res://scripts/level/burc_nobeti.gd")
 const SurGedigi := preload("res://scripts/level/sur_gedigi.gd")
+const KoyuSicrama := preload("res://scripts/level/koyu_sicrama.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
 const FATIH_AT := Vector3(-1.4, 0.0, -50.6)
@@ -1003,24 +1004,27 @@ var _kepce: Node3D
 var _parca: Node3D
 
 
-## Kuşun kazandan çıkan kolu: Urban borusundan tutar; eğilmiş ucunda motor ve sarkmış pervane, altında kopuk kablolar. Avuca sığan
-## kara topaktı, elin arkasında kalıyor, ne olduğu anlaşılmıyordu
+## Kuşun kazandan çıkan kolu: Urban borusundan tutar; dışa eğilmiş ucunda motor ve sarkmış pervane, altında kopuk kablolar. Avuca
+## sığan kara topaktı: elin ve sakalın önünde ne olduğu anlaşılmıyordu
 func _erimis_parca() -> Node3D:
 	var pc := Node3D.new()
 	var o := preload("res://scripts/level/ofis.gd").new()
-	var gri := Color("5e6268")
-	var kanat := Color("b9bcc0")
-	o.boru(Vector3(0.0, -0.07, 0.0), Vector3(0.0, 0.15, 0.0), 0.013, gri, "mat", 8)
-	o.boru(Vector3(0.0, 0.15, 0.0), Vector3(0.045, 0.215, 0.012), 0.012, gri.darkened(0.25), "mat", 8)
-	var m := Transform3D(Basis(Vector3.BACK, -0.45), Vector3(0.05, 0.215, 0.012))
-	o.torna(m, [[0.0, 0.0], [0.030, 0.002], [0.032, 0.026], [0.024, 0.044], [0.0, 0.047]], Color("24221f"), 14, "parlak")
+	var gri := Color("9a9fa5")
+	var kanat := Color("d6d8da")
+	var dirsek := Vector3(0.05, 0.12, 0.02)
+	var uc := Vector3(0.16, 0.20, 0.045)
+	o.boru(Vector3(0.0, -0.08, 0.0), dirsek, 0.016, gri, "mat", 10)
+	o.boru(Vector3(0.022, 0.01, 0.0088), Vector3(0.034, 0.055, 0.0136), 0.0175, Color("d8a828"), "mat", 10)      # Büro şeridi
+	o.boru(dirsek, uc, 0.015, gri.darkened(0.3), "mat", 10)
+	var m := Transform3D(Basis(Vector3.BACK, -0.35), uc)
+	o.torna(m, [[0.0, -0.012], [0.036, -0.008], [0.038, 0.030], [0.028, 0.052], [0.0, 0.055]], Color("2c2a27"), 16, "parlak")
 	for y: float in [1.0, -1.0]:      # iki kanat: biri uzun ve erimiş, öbürü yarıdan kopuk
-		var boy := 0.085 if y > 0.0 else 0.06
-		o.kutu(m * Transform3D(Basis(Vector3.BACK, y * 0.12), Vector3(y * boy * 0.5, 0.053, 0.0)), Vector3(boy, 0.004, 0.024), 0.0015, kanat, "mat")
+		var boy := 0.13 if y > 0.0 else 0.09
+		o.kutu(m * Transform3D(Basis(Vector3.BACK, y * 0.14), Vector3(y * boy * 0.5, 0.063, 0.0)), Vector3(boy, 0.006, 0.032), 0.002, kanat, "mat")
 		if y > 0.0:
-			o.kutu(m * Transform3D(Basis(Vector3.BACK, -0.75), Vector3(boy + 0.026, 0.036, 0.0)), Vector3(0.075, 0.004, 0.020), 0.0015, kanat.darkened(0.3), "mat")
-	o.boru(Vector3(0.0, -0.065, 0.0), Vector3(0.018, -0.15, 0.012), 0.0035, Color("b0342a"), "mat", 6)
-	o.boru(Vector3(0.0, -0.065, 0.0), Vector3(-0.016, -0.13, 0.016), 0.0035, Color("1a1a1a"), "mat", 6)
+			o.kutu(m * Transform3D(Basis(Vector3.BACK, -0.85), Vector3(boy + 0.030, 0.038, 0.0)), Vector3(0.10, 0.006, 0.027), 0.002, kanat.darkened(0.35), "mat")
+	o.boru(Vector3(0.0, -0.075, 0.0), Vector3(0.022, -0.19, 0.014), 0.0045, Color("c23a2c"), "mat", 6)
+	o.boru(Vector3(0.0, -0.075, 0.0), Vector3(-0.020, -0.165, 0.018), 0.0045, Color("1a1a1a"), "mat", 6)
 	o.kur(pc)
 	return pc
 
@@ -1524,7 +1528,7 @@ func _cut_izle() -> void:
 
 func _soup_fx() -> void:
 	var c := _gy(CAULDRON) + Vector3(0, 1.1, 0)
-	Vfx.splash(self, c, 0.6)
+	KoyuSicrama.kur(self, c + Vector3(0, 0.2, 0), {"en": 0.45})      # su damlasıydı: mercimek görünmüyordu
 	Audio.sfx("splash", -4.0)
 	var tw := create_tween()
 	tw.tween_property(drone, "global_position:y", drone.global_position.y - 0.45, 1.2)
