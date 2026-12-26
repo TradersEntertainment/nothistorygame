@@ -2252,7 +2252,8 @@ func _climb() -> void:
 	if GameState.autotest:
 		player.global_position = kapi + Vector3(0, 0.05, -0.3)
 	# Söz sürerken kilerde serbesttir, kapının ağzından avluya bakar (kapıya varınca donup rafa bakarak on beş saniye dinliyordu)
-	while _flat(player.global_position - kapi) > 0.62 or hud.chain_busy():
+	# Son söz başlayınca kapı geçilir, söz yolda sürer (kapının ağzında on saniye bekleniyordu)
+	while _flat(player.global_position - kapi) > 0.62 or (hud.chain_busy() and hud.simdiki.get("anahtar", "") != "D44B_T_CLIMB"):
 		await get_tree().process_frame
 		if player.global_position.y < floor_y - 0.7:      # kuyunun ağzına atladıysa
 			player.global_position = stand + Vector3(0, 0.05, 0)
@@ -2325,6 +2326,8 @@ func _yard_end() -> void:
 	Stage.walk_on_ground(yakovos, YARD + Vector3(-2.95, 0, 1.55), func(_x: float, _z: float) -> float: return 0.0, 1.3, eudokia.position)
 	await _yaklas(eudokia, 3.1)
 	hud.set_objective("")
+	while hud.chain_busy():      # kilerde başlayan söz bitsin
+		await get_tree().process_frame
 	# Konuşma boyunca bakış konuşana döner (seçim gelene dek)
 	player.frozen = true
 	eudokia.talking = true

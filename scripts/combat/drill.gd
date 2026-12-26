@@ -77,6 +77,9 @@ func _process(delta: float) -> void:
 	_halkada_tut(delta)
 	_hoca_yol_ver(delta)
 	_ark_canli(delta)
+	# Derste tahta kılıç yalnız canını yakar: çubuk kendini toplar (karşılamayı öğrenen dakikalarca bitik çubukla geziyordu)
+	if duel and duel.active and phase != "spar" and not duel.link_player and not duel.killcam:
+		duel.hp = minf(100.0, duel.hp + 9.0 * delta)
 	if _snap_dir != "":
 		_snap_watch()
 
@@ -991,6 +994,7 @@ func _bot_kick_down() -> void:
 ## A/D'siz kabza), yerde saplama (kol kalkınca tekme → yerdeyken E). Her biri öldürme kamerasında baştan sona oynar.
 ## Takılan oyuncuyu hoca bir süre sonra bir sonrakine geçirir.
 const FIN_STEPS := ["thrust", "slash", "ground"]
+const FIN_SURE := 40.0          # bir hamle için en çok (sn): bir dakika aynı şey denenmez, hoca "yarın" der geçer
 var fin_done: Array[String] = []
 var _kacan := 0      # kesiş dersinde art arda karşılanamayan darbe
 
@@ -1040,10 +1044,10 @@ func finishing() -> void:
 		var t := 0.0
 		var gap := 1.4
 		var told := false
-		while t < 60.0:
+		while t < FIN_SURE:
 			if wrong > 0:      # hoca anlatırken yapılan hamle de sayılır
 				got["kind"] = ""
-			while got["kind"] == "" and t < 60.0:
+			while got["kind"] == "" and t < FIN_SURE:
 				await scene.get_tree().process_frame
 				if scene.get_tree().paused:      # duraklatmada sayaç akmaz
 					continue

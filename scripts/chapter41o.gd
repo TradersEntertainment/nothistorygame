@@ -684,7 +684,11 @@ func _pour() -> void:
 func _photo_phase() -> void:
 	phase = "photo"
 	player.frozen = false
-	await hud.say_chain([["SPK_NIHAT", "D41O_N_PHOTO"]])      # dinlerken yürür
+	if Stage.fast():
+		await hud.say_chain([["SPK_NIHAT", "D41O_N_PHOTO"]])
+	else:      # dinlerken yürür, hedef baştan görünür; Hızır eşlerin yanına, talime döner (kadrajın ortasında dikiliyordu)
+		hud.say_chain([["SPK_NIHAT", "D41O_N_PHOTO"]])
+		_hizir_talime()
 	var target := Node3D.new()
 	yard.add_child(target)
 	target.position = Vector3(7.6, 1.4, -2.0)
@@ -703,6 +707,14 @@ func _photo_phase() -> void:
 		t += get_process_delta_time()
 	cam.stop()
 	hud.set_objective("")
+
+
+func _hizir_talime() -> void:
+	hizir.target = null
+	await Stage.settle(hizir)
+	await Stage.approach(hizir, yard.at(Vector3(5.0, 0.0, -0.6)), 0.0, 1.7)
+	if is_instance_valid(hizir):
+		Stage.face(hizir, yard.at(Vector3(7.6, 0.0, -2.0)))
 
 
 func _end_talk(won: bool) -> void:
