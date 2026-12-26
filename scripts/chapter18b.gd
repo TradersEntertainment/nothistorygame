@@ -764,8 +764,9 @@ func _photo_step() -> void:
 	gunner.look_target = player
 	hud.set_objective("")
 	await hud.say("SPK_DEFENDER", "D18B_G_END_HIT" if hits > 0 else "D18B_G_END_MISS")
-	await hud.say("SPK_TOLGA", "D18B_T_END")
-	await hud.say("SPK_NIHAT", "D18B_N_END")
+	player.frozen = false      # topçunun sözü bitti: gerisi surun üstünde yürürken
+	await hud.say_chain([["SPK_TOLGA", "D18B_T_END"], ["SPK_NIHAT", "D18B_N_END"]])
+	player.frozen = true
 	_outcome = "18B.1" if hits > 0 else "18B.2"
 	Siege.record(18, _photo, "SIEGE_NOTE_18B_%s" % _outcome.split(".")[1])
 

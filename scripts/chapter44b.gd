@@ -921,7 +921,8 @@ func _meet_yakovos() -> void:
 	var bk := 0.0
 	while not _soz_bos() and bk < 8.0:      # yoldaki söz yarım kalmasın
 		await get_tree().process_frame
-		bk += get_process_delta_time()
+		if not get_tree().paused:
+			bk += get_process_delta_time()
 	await _turn_to(yakovos.global_position + Vector3(0, 1.3, 0), 1.2)
 	await hud.say("SPK_YAKOVOS", "D44B_Y_01")
 	await hud.say("SPK_TOLGA", "D44B_T_Y_01")

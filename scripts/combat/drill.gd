@@ -75,6 +75,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_bark_t = maxf(0.0, _bark_t - delta)
 	_halkada_tut(delta)
+	_hoca_yol_ver(delta)
 	if _snap_dir != "":
 		_snap_watch()
 
@@ -146,6 +147,90 @@ func teacher_near() -> void:
 	if _teacher_home == Vector3.INF:
 		_teacher_home = teacher.global_position
 	await Stage.approach(teacher, player.global_position, 2.2, 2.2)
+
+
+## Hoca anlatırken oyuncu serbest: yürür, kılıcını, kalkanını dener (ders aralarında donup yarım dakika dinleniyordu).
+## Dövüşte tık kılıcındır, sözü geçmez. satirlar: [[konuşan, ek], …]
+var _anlatiyor := false
+
+func _anlat(satirlar: Array) -> void:
+	if Stage.fast():
+		player.frozen = true
+		for l: Array in satirlar:
+			if l[0] == teacher_spk:
+				await _say_h(l[1])
+			else:
+				await hud.say(l[0], _key(l[1]))
+		player.frozen = false
+		return
+	player.frozen = false
+	_anlatiyor = true
+	if satirlar.any(func(l: Array) -> bool: return l[0] == teacher_spk):
+		_hoca_git(_hoca_yeri(true))
+	var z: Array = []
+	for l: Array in satirlar:
+		z.append([l[0], _key(("h_" if l[0] == teacher_spk else "") + String(l[1]))])
+	await hud.say_chain(z)
+	_anlatiyor = false
+
+
+## Hocanın duracağı yer (meydanın yereli). yakin: anlatırken oyuncunun yan önünde, arkadaşı örtmeden; değilse dövüşün
+## yanında, halkanın kenarında (dövüşenlerin arasında dikilip rakibi kapatıyordu)
+func _hoca_yeri(yakin: bool) -> Vector3:
+	var a := yard.to_local(player.global_position)
+	var rakip := kukla if phase == "dir" else partner
+	var b := yard.to_local(rakip.global_position) if is_instance_valid(rakip) else a + Vector3.FORWARD
+	a.y = 0.0
+	b.y = 0.0
+	var ax := (b - a).normalized() if a.distance_to(b) > 0.4 else Vector3.FORWARD
+	var s := Vector3(-ax.z, 0, ax.x)
+	var h := yard.to_local(teacher.global_position)
+	if (h - a).dot(s) < 0.0:
+		s = -s
+	var en := Vector3.INF
+	var en_n := -INF
+	for yan: float in [1.0, -1.0]:
+		var q := a + ax * 1.7 + s * yan * 2.1 if yakin else (a + b) * 0.5 + s * yan * 3.2
+		var m := q - TrainingYard.RING
+		m.y = 0.0
+		q = TrainingYard.RING + m.limit_length(TrainingYard.RING_R - 0.5)
+		q.y = 0.0
+		var n := q.distance_to(Geometry3D.get_closest_point_to_segment(q, a, b)) + (0.7 if yan > 0.0 else 0.0)
+		if n > en_n:
+			en_n = n
+			en = q
+	return en
+
+
+var _hoca_yolda := false
+var _yol_t := 0.0
+
+func _hoca_git(yer: Vector3) -> void:
+	if _hoca_yolda or teacher == null or not is_instance_valid(teacher) or not teacher.is_inside_tree():
+		return
+	_hoca_yolda = true
+	await Stage.settle(teacher)
+	await Stage.approach(teacher, yard.at(yer), 0.0, 2.2)
+	if is_instance_valid(teacher):
+		Stage.face(teacher, player.global_position)
+	_hoca_yolda = false
+
+
+## Dövüş hocaya doğru kayınca kenara çekilir
+func _hoca_yol_ver(delta: float) -> void:
+	_yol_t -= delta
+	if _yol_t > 0.0 or Stage.fast() or _anlatiyor or _hoca_yolda or duel == null or not duel.active or duel.killcam \
+			or teacher == null or not is_instance_valid(teacher) or not teacher.is_inside_tree():
+		return
+	_yol_t = 0.4
+	var rakip := kukla if phase == "dir" else partner
+	if not is_instance_valid(rakip):
+		return
+	var h := Vector3(teacher.global_position.x, 0, teacher.global_position.z)
+	var a := Vector3(player.global_position.x, 0, player.global_position.z)
+	var b := Vector3(rakip.global_position.x, 0, rakip.global_position.z)
+	if h.distance_to(Geometry3D.get_closest_point_to_segment(h, a, b)) < 2.0:
+		_hoca_git(_hoca_yeri(false))
 
 
 func _home_teacher() -> void:
@@ -284,17 +369,38 @@ func kilic_getir() -> void:
 	await Stage.approach(partner, yard.at(SEHPA_ONU), 0.0, 1.6)
 	Stage.face(partner, yard.at(SEHPA_ONU + Vector3(2, 0, 0)))
 	await scene.get_tree().create_timer(0.5, false).timeout
-	partner.sword.visible = true
 	Audio.sfx_at("wood_creak", partner, -10.0)
+	_sunu_kur()
 	hud.set_objective(tr("UI_OBJ_TALIM_KILIC"), partner, 1.9)
 	_kilic_kutu = Props.interactable(partner, "talim_kilic", Vector3(1.1, 1.7, 1.1), Vector3(0, 1.0, 0))
+	# Oyuncuya yürür, iki adım kala durur (oyuncu da ona doğru gelince burun buruna kalıyorlardı)
 	while not kilic_elde:
+		await scene.get_tree().process_frame
+		if scene.get_tree().paused:
+			continue
 		var d := player.global_position - partner.global_position
-		if Vector2(d.x, d.z).length() > 2.0:
-			await Stage.approach(partner, player.global_position, 1.4, 1.8)
-		else:
-			Stage.face(partner, player.global_position)
-			await scene.get_tree().process_frame
+		d.y = 0.0
+		if d.length() > 2.1:
+			partner.global_position += d.normalized() * minf(1.8 * scene.get_process_delta_time(), d.length() - 1.9)
+			var yp := yard.to_local(partner.global_position)
+			partner.global_position.y = yard.at(Vector3(yp.x, 0, yp.z)).y
+		Stage.face(partner, player.global_position)
+
+
+## Kılıcı uzatır: sırtından tutar, kabzası oyuncuya açık, göğüs hizasında (kendi kılıcını kuşanmış gibi duruyor, alınacak
+## bir şey görünmüyordu)
+var _sunu: Node3D
+
+func _sunu_kur() -> void:
+	_sunu = Node3D.new()
+	partner.add_child(_sunu)
+	_sunu.position = Vector3(0.12, 1.16, 0.46)
+	var k := Node3D.new()
+	_sunu.add_child(k)
+	k.position = Vector3(-0.24, 0.03, 0.05)
+	k.rotation = Vector3(0, 0.25, -PI * 0.5 + 0.12)
+	EsyaModel.k38_el(k, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz")
+	Stage.grip_hold(partner.body, _sunu, [Vector3(0.05, 0.0, 0.02)])
 
 
 func _kilic_odak(id: String) -> void:
@@ -312,6 +418,9 @@ func _kilic_ver() -> void:
 		_kilic_kutu.queue_free()
 	_kilic_kutu = null
 	hud.set_prompt("")
+	if is_instance_valid(_sunu):
+		Stage.grip_release(partner.body)
+		_sunu.queue_free()
 	partner.sword.visible = false
 	Audio.sfx("cloth", -6.0, 0.9)
 	kilic_elde = true
@@ -442,10 +551,7 @@ func directions() -> void:
 	_teacher_watch()
 	await place_player(TrainingYard.DRILL_AT, kukla)
 	_start_duel([kukla] as Array[Duelist])
-	player.frozen = true
-	await _say_h("dir_1")
-	await _say_h("dir_2")
-	player.frozen = false
+	await _anlat([[teacher_spk, "dir_1"], [teacher_spk, "dir_2"]])
 	for g: int in [Duelist.DIR_TOP, Duelist.DIR_LEFT, Duelist.DIR_RIGHT]:
 		kukla.drill_guard = g
 		yard.set_guard_visual(g)
@@ -463,6 +569,8 @@ func directions() -> void:
 				_bark_h("dir_help", 3.4)
 		# Övgü yalnız vurana: 45 sn'de hiç vuramayana da baş sallanıp "Açık yeri buldun" deniyordu
 		if _hit_flag:
+			if g == Duelist.DIR_RIGHT:
+				yard.kukla_fall()      # son darbe kuklayı devirir: iş görünür, kukla sonraki derslerin ortasında dikilmez
 			if teacher:
 				teacher.emote("nod")
 			hud.bark(teacher_spk, _key("h_dir_ok_%d" % g), 2.0)
@@ -486,11 +594,9 @@ func blocking() -> void:
 	partner.drill_guard = Duelist.DIR_TOP
 	await place_player(_partner_front(), partner)
 	_start_duel([partner] as Array[Duelist])
-	player.frozen = true
-	await hud.say(partner_spk, _key("p_block"))
-	await _say_h("block_1")
-	player.frozen = false
 	var need := 3
+	hud.set_objective(GameState.tr_pad("UI_DRILL_BLOCK") % [0, need])
+	await _anlat([[partner_spk, "p_block"], [teacher_spk, "block_1"]])
 	var b0 := duel.blocks + duel.parries
 	var h0 := duel.hits_taken
 	var gap := 1.0
@@ -513,20 +619,16 @@ func blocking() -> void:
 	blocks = duel.blocks + duel.parries - b0
 	hud.set_objective("")
 	await _wait_idle()
-	player.frozen = true
-	await _say_h("block_ok" if blocks >= need else "block_miss")      # hiç tutmayana "Tamam. Kalkan tutar." denmez
-	# Kalkanın arkasına gömülen oyuncuyu usta rakip tekmeler (Duel.player_kicked): hoca önceden söyler
-	await _say_h("block_turtle")
-	player.frozen = false
+	# Hiç tutmayana "Tamam. Kalkan tutar." denmez. Kalkanın arkasına gömülen oyuncuyu usta rakip tekmeler
+	# (Duel.player_kicked): hoca önceden söyler
+	await _anlat([[teacher_spk, "block_ok" if blocks >= need else "block_miss"], [teacher_spk, "block_turtle"]])
 
 
 func parrying() -> void:
 	_set_phase("parry")
-	player.frozen = true
-	await _say_h("parry_1")
-	await _say_h("parry_2")
-	player.frozen = false
 	var need := 2
+	hud.set_objective(GameState.tr_pad("UI_DRILL_PARRY") % [0, need])
+	await _anlat([[teacher_spk, "parry_1"], [teacher_spk, "parry_2"]])
 	var p0 := duel.parries
 	var tries := 0
 	var gap := 1.2
@@ -553,7 +655,7 @@ func parrying() -> void:
 	if parry_ok:
 		hud.bark(teacher_spk, _key("h_parry_ok"), 2.2)
 	else:
-		await _say_h("parry_soft")
+		await _anlat([[teacher_spk, "parry_soft"]])
 
 
 ## Bu saldırı karşılanmadan tutulduysa (kalkan erken kalktı) hoca "erken" der
@@ -615,14 +717,38 @@ func _demo_kick() -> void:
 	_snap("kick_demo_2", LimbAnim.KICK_HIT + 0.3)
 	partner.target = teacher          # tekmeyi yiyince savrulsun (hedefsiz düellocu kıpırdamıyor)
 	await Duelist.person_kick(teacher, partner)
-	await scene.get_tree().create_timer(0.5, false).timeout
-	partner.target = null
-	await hud.say(partner_spk, _key("p_kick_demo"))
+	# Savrulan kadrajdan çıkıyordu: bakış onu izler, sonra oyuncu serbest dinler
+	if Stage.fast():
+		await scene.get_tree().create_timer(0.5, false).timeout
+		partner.target = null
+		await hud.say(partner_spk, _key("p_kick_demo"))
+	else:
+		await _bakisla_izle(partner, 1.2)
+		partner.target = null
+		player.frozen = false
+		hud.say_chain([[partner_spk, _key("p_kick_demo")]])
 	var w2 := Walker.go(teacher, home, 1.6)
 	if w2:
 		await w2.arrived
 	teacher.look_target = looked
 	await _wait_idle()
+
+
+## Oyuncunun bakışı bir kişiyi yumuşakça izler (gösteri donukken)
+func _bakisla_izle(kim: Node3D, sure: float) -> void:
+	if Stage.fast():
+		return
+	var t0 := 0.0
+	while t0 < sure and is_instance_valid(kim) and player.frozen:
+		await scene.get_tree().process_frame
+		var dt := scene.get_process_delta_time()
+		t0 += dt
+		var r0 := player.rotation.y
+		var c0 := player.camera.rotation.x
+		player.face(kim.global_position + Vector3(0, 1.2, 0))
+		var u := clampf(dt * 5.0, 0.0, 1.0)
+		player.rotation.y = lerp_angle(r0, player.rotation.y, u)
+		player.camera.rotation.x = lerp_angle(c0, player.camera.rotation.x, u)
 
 
 func kicking() -> void:
@@ -635,17 +761,14 @@ func kicking() -> void:
 		duel.stop()
 	# Gösteriyi bir adım geriden izler (ikisi birden kadraja girsin)
 	await place_player(_partner_front() + Vector3(0, 0, 1.2), partner)
+	await _anlat([[partner_spk, "p_kick"], [teacher_spk, "kick_demo"]])
 	player.frozen = true
-	await hud.say(partner_spk, _key("p_kick"))
-	await _say_h("kick_demo")
 	await _demo_kick()
 	await place_player(_partner_front(), partner)
 	_start_duel([partner] as Array[Duelist])
-	player.frozen = true
-	await _say_h("kick_1")
-	player.frozen = false
 	# 4a: kalkanı tekmeyle aç, sendelerken vur (açık kalan yere)
 	hud.set_objective(GameState.tr_pad("UI_DRILL_KICK"))
+	await _anlat([[teacher_spk, "kick_1"]])
 	var k0 := duel.kicks
 	var follow_ok := false
 	var t := 0.0
@@ -686,15 +809,9 @@ func kicking() -> void:
 	if GameState.autotest:
 		print("DRILL kick ok=%s follow=%s kicks=%d t=%.1f" % [kick_ok, follow_ok, duel.kicks, t])
 	await _wait_idle()
-	player.frozen = true
-	if follow_ok:
-		await hud.say(partner_spk, _key("p_kick_ouch"))
-		await _say_h("kick_follow_ok")
-	else:
-		await _say_h("kick_soft")
 	# 4b: kolu kalkmışken tekme yere serer
-	await _say_h("kick_down_1")
-	player.frozen = false
+	await _anlat(([[partner_spk, "p_kick_ouch"], [teacher_spk, "kick_follow_ok"]] if follow_ok else [[teacher_spk, "kick_soft"]])
+		+ [[teacher_spk, "kick_down_1"]])
 	var need_down := false
 	var tries := 0
 	var gap := 1.2
@@ -723,12 +840,7 @@ func kicking() -> void:
 	if GameState.autotest:
 		print("DRILL kick_down ok=%s tries=%d t=%.1f" % [need_down, tries, t])
 	await scene.get_tree().create_timer(0.8, false).timeout
-	player.frozen = true
-	if need_down:
-		await _say_h("kick_down_ok")
-		await hud.say("SPK_TOLGA", _key("t_kick_down"))
-	else:
-		await _say_h("kick_down_soft")
+	await _anlat([[teacher_spk, "kick_down_ok"], ["SPK_TOLGA", "t_kick_down"]] if need_down else [[teacher_spk, "kick_down_soft"]])
 	await _wait_idle()
 	partner.drill_guard = Duelist.DIR_TOP
 
@@ -785,17 +897,16 @@ func finishing() -> void:
 	await place_player(_partner_front(), partner)
 	if not duel.active:
 		_start_duel([partner] as Array[Duelist])
-	player.frozen = true
-	await _say_h("fin_1")
+	await _anlat([[teacher_spk, "fin_1"]])
 	fin_done.clear()
 	var got := {"kind": ""}
 	var cb := func(k: String, _e: Duelist): got["kind"] = k
 	duel.finished_move.connect(cb)
 	for step: String in FIN_STEPS:
 		await _yeniden_diz()
-		player.frozen = true
-		await _say_h("fin_" + step)
-		player.frozen = false
+		hud.set_objective(GameState.tr_pad("UI_DRILL_FIN_" + step.to_upper()))
+		got["kind"] = ""
+		await _anlat([[teacher_spk, "fin_" + step]])
 		duel.bot_no_kick = step != "thrust"         # kol kalkınca tekmeyi yerde saplama dersinde _bot_finish atar
 		duel.bot_no_attack = step != "thrust"
 		var kind := ""
@@ -804,7 +915,8 @@ func finishing() -> void:
 		var gap := 1.4
 		var told := false
 		while t < 60.0:
-			got["kind"] = ""
+			if wrong > 0:      # hoca anlatırken yapılan hamle de sayılır
+				got["kind"] = ""
 			while got["kind"] == "" and t < 60.0:
 				await scene.get_tree().process_frame
 				if scene.get_tree().paused:      # duraklatmada sayaç akmaz
@@ -847,19 +959,16 @@ func finishing() -> void:
 		if GameState.autotest:
 			print("DRILL finisher step=%s kind=%s wrong=%d" % [step, kind, wrong])
 		await scene.get_tree().create_timer(0.6, false).timeout
-		player.frozen = true
 		if kind == "" or (kind != step and step != "slash"):
-			await _say_h("fin_skip")      # başka hamleyle geçildi: ayakta saplanan "Yerdeyken de mi?" demesin (kesiş sözü hepsine uyar)
+			await _anlat([[teacher_spk, "fin_skip"]])      # başka hamleyle geçildi: ayakta saplanan "Yerdeyken de mi?" demesin (kesiş sözü hepsine uyar)
 		else:
-			await hud.say(partner_spk, _key("p_fin_" + step))
-			if step == "slash" and kind == "bash":
-				await _say_h("fin_bash")
+			await _anlat([[partner_spk, "p_fin_" + step]] + ([[teacher_spk, "fin_bash"]] if step == "slash" and kind == "bash" else []))
 		await _wait_up()
 	duel.finished_move.disconnect(cb)
 	duel.bot_no_kick = false
 	duel.bot_no_attack = false
 	partner.set_meta("no_finish", true)
-	await _say_h("fin_ok" if fin_done.size() >= 2 else "fin_soft")
+	await _anlat([[teacher_spk, "fin_ok" if fin_done.size() >= 2 else "fin_soft"]])
 	if duel.active:
 		duel.stop()
 	partner.target = null          # ders dışında oyuncunun peşine takılmaz
@@ -960,9 +1069,7 @@ func spar(lose := false) -> bool:
 	partner.practice = true
 	# Serbest talimde bitirici de olur: sersemleyen arkadaşa E talimi hemen kazandırır (yere serilir, kalkar)
 	partner.remove_meta("no_finish")
-	player.frozen = true
-	await _say_h("spar_1")
-	await hud.say(partner_spk, _key("p_spar"))
+	await _anlat([[teacher_spk, "spar_1"], [partner_spk, "p_spar"]])
 	_start_duel([partner] as Array[Duelist])
 	duel.bot_idle = lose
 	spar_hits = 0

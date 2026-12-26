@@ -86,9 +86,12 @@ func _ready() -> void:
 		ss.sur = sur
 		ss.dolgu = 0.0           # 17 Nisan: hendek boş, köprü yok (ertesi gece 37o'da bölük getirir); dolu hendekle kuruluyordu
 		ss.kalas = false
+		ss.gun_gate = true       # bu üçü 37o'nun setiyle aynı: oyuncu oraya yürürken sur yeniden kurulmaz (açık dünya, emanet "sur")
+		ss.gun_gate_ayrinti = true
+		ss.hendek_bolme = false
 		walls = ss
 		O = sur.ova_ofs()
-	walls.field_keep = [Rect2(YARD_AT.x - 13.0, YARD_AT.z - 15.0, 26.0, 30.0)]
+	walls.field_keep = [Rect2(YARD_AT.x - 13.0, YARD_AT.z - 15.0, 26.0, 30.0), Rect2(-53.0, 128.0, 10.0, 11.5)]      # talim meydanı; yolun çadırı (yol_satir_p5.gd)
 	add_child(walls)
 	walls.set_repair(3)
 	walls.make_day()
@@ -349,6 +352,7 @@ func _after_spar(won: bool) -> void:
 
 const TORBA_PAY := 0.30         # torba elden çıktıktan sonra durma payı (sn); 30o'daki taşla aynı
 const TIRMAN_HIZ := 2.2         # merdiven hızı (Player._ladder_physics)
+const TORBA_SINIR := TrainingYard.LADDER_H - 2.95      # ilk torba düşmeden ve anlatılmadan bundan yukarı çıkılmaz
 const SU_SINIR := 3.3           # su inene dek bundan yukarı çıkılmaz (kovayı döken azabın içine girilmesin)
 
 ## Merdivenden iskelenin üstüne çıkıldı mı. Yalnız yüksekliğe bakılırken yukarıda torba yiyip düşen de çıkmış sayılıyordu
@@ -374,6 +378,7 @@ func _ladder_drill() -> void:
 		player.face(yard.ladder.point_at(2.4))
 		await hud.say("SPK_AZAPBASI", "D41O_H_LADDER_1")
 		await hud.say("SPK_AZAPBASI", "D41O_H_LADDER_2")
+		_torba_olur = true
 		_anlatildi = true
 		player.frozen = false
 		hud.say_chain([["SPK_TOLGA", "D41O_T_LADDER"]])
@@ -384,7 +389,7 @@ func _ladder_drill() -> void:
 		_merdiven_anlat()
 		while player.ladder != yard.ladder and yard.to_local(player.global_position).distance_to(yard.ladder_foot()) > 2.4:
 			await get_tree().process_frame
-	hud.set_objective(GameState.tr_pad("UI_OBJ41O_CLIMB"), yard.ladder.point_at(TrainingYard.LADDER_H))
+	hud.set_objective(GameState.tr_pad("UI_OBJ41O_TIRMAN"), yard.ladder.point_at(TrainingYard.LADDER_H))
 	var hz := 0.25          # ilk torba 1 m dolayında (1,2 iken W'yi bırakmayan tek torba görmeden tepeye varıyordu)
 	var t := 0.0
 	var was_on := false
@@ -401,18 +406,22 @@ func _ladder_drill() -> void:
 			hz = 0.25      # "Yeniden!": düşen, ikinci çıkışta da torbayla sınanır
 		was_on = on
 		# Su dökülmeden ve torba havadayken tepeye çıkılmaz: ders boş geçilmesin, torbadan yukarı kaçılmasın
+		# Turgut anlatırken torba düşmeye başlar: "torba düşerken dur" denen an başının üstündedir (söz bitene dek
+		# merdivenin tepesinde boş duruluyor, sonra su gelince torba hiç görülmüyordu)
 		player.ladder_no_top = not _water_done or _bag_falling
-		if on and (_water in ["warn", "pour"] or not _anlatildi):
+		if on and (not _anlatildi or bags < 1):
+			player._ladder_t = minf(player._ladder_t, TORBA_SINIR)
+		elif on and _water in ["warn", "pour"]:
 			player._ladder_t = minf(player._ladder_t, SU_SINIR)
-		if on and _anlatildi and not _water_done and _water == "" and not _bag_falling and player._ladder_t > TrainingYard.LADDER_H * 0.45:
+		if on and _anlatildi and bags > 0 and not _water_done and _water == "" and not _bag_falling and player._ladder_t > TrainingYard.LADDER_H * 0.45:
 			_pour()
-		if on and _anlatildi and _water == "" and player._ladder_t > 0.6:
+		if on and _torba_olur and _water == "" and player._ladder_t > 0.6:
 			hz -= dt
 			if hz <= 0.0 and not _bag_falling:
 				hz = randf_range(1.6, 2.3)
 				_drop_bag()
 		if not on and player.global_position.y < top_y - 2.0 and t > 1.0:
-			hud.set_objective(GameState.tr_pad("UI_OBJ41O_CLIMB"), yard.ladder.point_at(TrainingYard.LADDER_H))
+			hud.set_objective(GameState.tr_pad("UI_OBJ41O_TIRMAN"), yard.ladder.point_at(TrainingYard.LADDER_H))
 		if GameState.autotest:
 			_bot_climb(t)
 	if GameState.autotest:
@@ -439,10 +448,13 @@ func _ladder_drill() -> void:
 	await Stage.settle(turgut)
 
 
+var _torba_olur := false      # "Yukarıdakiler sana kum torbası atacak" dendi: atarlar
 var _anlatildi := false
 
 func _merdiven_anlat() -> void:
-	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_1"], ["SPK_AZAPBASI", "D41O_H_LADDER_2"]])
+	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_1"]])
+	_torba_olur = true
+	await hud.say_chain([["SPK_AZAPBASI", "D41O_H_LADDER_2"]])
 	_anlatildi = true
 	hud.say_chain([["SPK_TOLGA", "D41O_T_LADDER"]])
 
@@ -500,7 +512,8 @@ func _drop_bag() -> void:
 	tw.tween_property(bag, "global_position", at, 0.75).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(bag, "rotation", Vector3(1.6, 0.8, 0.4), 0.75)
 	await tw.finished
-	var hit := player.ladder == l and player._ladder_t - y1 > TORBA_PAY * TIRMAN_HIZ
+	var hit := player.ladder == l and (player._ladder_t - y1 > TORBA_PAY * TIRMAN_HIZ
+		or (player._ladder_t >= TORBA_SINIR - 0.05 and not _anlatildi and Input.is_action_pressed("move_forward")))
 	if hit:
 		bag_hits += 1
 		Audio.sfx("land_thud", -2.0, 1.1)

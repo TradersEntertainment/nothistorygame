@@ -425,7 +425,7 @@ func kukla_fall() -> void:
 		return
 	_wobble = 0.0
 	var tw := sw.create_tween()
-	tw.tween_property(sw, "rotation:x", -1.45, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(sw, "rotation:x", -1.38, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		Audio.sfx_at("land_thud", kukla_root, -2.0)
 		Vfx.dust(self, to_local(kukla_root.global_position) + Vector3(0, 0.2, -1.2), 0.6))

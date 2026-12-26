@@ -10532,3 +10532,24 @@ UI_OBJ27_MEYDAN,Kule meydanına çık: ahitname okunacak,Go up to the tower squa
 UI_OBJ6A_YOL,Seni otağa sokacak birini bul: %s,Find someone to get you into the Sultan's tent: %s
 UI_QTE0_KALKAN,Ok yağmuru! Ctrl basılı: kalkanı başına kaldır,Arrows overhead! Hold Ctrl: raise your shield
 UI_OBJ24O_BACK2,Tepsiyi Kadri'nin mutfağına geri götür,Take the tray back to Kadri's kitchen
+UI_OBJ39O_ENTER,Çavuşla mahalleye gir: sancakları sen dikeceksin,Walk in with the çavuş: you will plant the banners
+UI_OBJ39O_GEL,"Çavuşun yanına, kilisenin kapısına dön",Go back to the çavuş at the church door
+UI_OBJ39O_BALTA,Çavuşun yanında dur: gemiciler baltaları bıraksın,Stand by the çavuş until the sailors drop their axes
+UI_OBJ39O_CEVIR,Rahibin yanına git: çavuşun sözünü çevir,Go to the priest and translate the çavuş's words
+UI_OBJ25B_LOOK,Mazgaldan karşı ordugâha bak: yangın mı?,Look at the camp from the battlement: is it a fire?
+UI_OBJ1_WATCH,Platformu izle: terlik geri gelecek mi?,Watch the platform: will the slipper come back?
+UI_OBJ1_MIRROR,Boy aynasında üstüne bak: bu kıyafetle olmaz,Check yourself in the mirror: these clothes won't do
+UI_OBJ1_RING3,Makineyi yokla: halkayı elinle hızlandır · %d/3,Try the machine: speed the ring up by hand · %d/3
+UI_OBJ1_TV2,Kumandayı raftaki eski televizyonda dene,Try the remote on the old TV on the shelf
+UI_OBJ37O_KALKAN,Yerdeki kalkanı al (E),Pick up the shield on the ground (E)
+UI_PROMPT37O_KALKAN,E: kalkanı al,E: take the shield
+UI_OBJ37O_KALKAN2,Kalkanı dene: C basılı tut,Try the shield: hold C
+UI_OBJ37O_CEKIL,Geri çekil: kalastan ovaya dön,Fall back: cross the plank to the plain
+UI_OBJ37O_YARALI,Kıyıda bekleyen yaralıya git,Go to the wounded man past the bank
+UI_OBJ37O_BALTA,Balta ipte! Ritmi kaçırma,Axe on the rope! Keep the rhythm
+UI_OBJ37O_ANLAT,Urban'a gece gördüğünü anlat,Tell Urban what you saw tonight
+UI_OBJ37O_BAK,Barikata bak: sabaha yine ayakta,Look at the barricade: it stands again
+UI_OBJ35O_GEC,"Köprüyü geç, konvoya yol ver","Cross the bridge, make way for the convoy"
+UI_OBJ3_7C,Makineye bak: Tolga bununla mı dönecek?,Look at the machine: is this how Tolga gets back?
+UI_OBJ41O_TIRMAN,"Merdivene tırman (W): torba düşerken dur, suda yana sarkıl","Climb the ladder (W): stop under a sandbag, lean from the water"
+UI_OBJ41O_TIRMAN_PAD,"Merdivene tırman (sol çubuk): torba düşerken dur, suda yana sarkıl","Climb the ladder (left stick): stop under a sandbag, lean from the water"
