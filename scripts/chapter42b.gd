@@ -114,6 +114,7 @@ func _build() -> void:
 	# Sultan'ın ordusu dün geldi: sur yolunda ve kulelerde nöbet var (surun üstü bomboştu, talimin acelesi anlaşılmıyordu)
 	Garrison.land_walls(self, [], [], [Vector2(YARD_AT.x - 9.0, YARD_AT.x + 9.0)], 4207, 47.0, true, false, false, null if sur.eski_mi else sur)
 	Garrison.sakin_yap(self)      # daha hücum yok: bakınırlar
+	_sur_isi()
 	giust = Person.new(GIUST_LOOK)
 	giust.set_meta("spk", "SPK_GIUST")
 	giust.set_meta("no_yield", true)
@@ -575,6 +576,111 @@ func _sokak(dipler: Array) -> void:
 
 const YARDIM_AT := Vector3(-1.7, 0.0, -5.3)
 
+## Surun şehir yanı da boş durmaz (nöbetçiler ovaya bakıyor, meydandan görünmüyordu): siperin ardında iki mızraklı gezer,
+## sur merdiveninden üç kişi çuval ve fıçı çıkarır
+const MERDIVEN_Z := -7.15
+const MERDIVEN_X := Vector2(9.6, 32.0)
+
+func _sur_isi() -> void:
+	if sur.eski_mi:
+		return
+	for i in 3:
+		await get_tree().physics_frame
+	for k in 2:
+		var m := Garrison.man(self, Vector3([-30.0, -4.0][k], sur.ic_yol_y(), -5.3), 0.0, 71 + k, "spear")
+		_devriye(m, [Vector2(-34.0, -19.0), Vector2(-13.0, 1.0)][k], 2.0 + k * 3.0)
+	# Basamakların yüksekliği (her çeyrek metrede)
+	var boy: Array[float] = []
+	var uz := get_world_3d().direct_space_state
+	var x := MERDIVEN_X.x
+	while x < MERDIVEN_X.y:
+		var v := uz.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 16.0, MERDIVEN_Z), Vector3(x, -3.0, MERDIVEN_Z)))
+		var h: float = v["position"].y if v.has("position") else NAN
+		if is_nan(h) or (not boy.is_empty() and absf(h - boy[-1]) > 0.9):
+			break
+		boy.append(h)
+		if h > sur.ic_yol_y() - 0.15:
+			break
+		x += 0.25
+	if boy.size() < 20 or boy[-1] - boy[0] < 6.0:
+		return
+	preload("res://scripts/level/mutfak.gd").cuval(self, Vector3(MERDIVEN_X.x - 1.5, boy[0], MERDIVEN_Z - 0.2), Vector3(0.5, 0.62, 0.42), 0.4)
+	preload("res://scripts/level/mutfak.gd").cuval(self, Vector3(MERDIVEN_X.x - 1.9, boy[0], MERDIVEN_Z + 0.35), Vector3(0.46, 0.56, 0.4), 1.7)
+	preload("res://scripts/level/mutfak.gd").cuval(self, Vector3(MERDIVEN_X.x - 1.2, boy[0], MERDIVEN_Z - 0.75), Vector3(0.48, 0.5, 0.4), 2.6)
+	for k in 3:
+		_tasiyici(Garrison.man(self, Vector3(MERDIVEN_X.x, boy[0], MERDIVEN_Z), PI * 0.5, 81 + k, ""), boy, k)
+
+
+func _basamak_y(boy: Array[float], x: float) -> float:
+	var u := clampf((x - MERDIVEN_X.x) / 0.25, 0.0, boy.size() - 1.001)
+	var i := int(u)
+	return lerpf(boy[i], boy[i + 1], u - i)
+
+
+func _surda_yuru(p: Person, hedef: Vector3, hiz: float, boy: Array[float] = []) -> void:
+	while is_instance_valid(p):
+		await get_tree().process_frame
+		if get_tree().paused or not is_instance_valid(p):
+			continue
+		var dt := get_process_delta_time()
+		var d := hedef - p.global_position
+		d.y = 0.0
+		var n := p.global_position + d.normalized() * minf(hiz * dt, d.length())
+		if not boy.is_empty():
+			n.y = _basamak_y(boy, n.x)
+		p.global_position = n
+		if d.length() <= hiz * dt:
+			return
+		p.rotation.y = lerp_angle(p.rotation.y, atan2(d.x, d.z), 1.0 - exp(-9.0 * dt))
+
+
+func _devriye(p: Person, ara: Vector2, gec: float) -> void:
+	await get_tree().create_timer(gec, false).timeout
+	var ucta := false
+	while is_instance_valid(p):
+		ucta = not ucta
+		await _surda_yuru(p, Vector3(ara.y if ucta else ara.x, p.global_position.y, p.global_position.z), 0.95)
+		if not is_instance_valid(p):
+			return
+		p.create_tween().tween_property(p, "rotation:y", PI + (0.35 if ucta else -0.35), 0.6)      # siperden meydana bakar
+		await get_tree().create_timer(4.5, false).timeout
+
+
+func _tasiyici(p: Person, boy: Array[float], k: int) -> void:
+	var alt := Vector3(MERDIVEN_X.x, 0, MERDIVEN_Z)
+	var ust := Vector3(MERDIVEN_X.x + (boy.size() - 1) * 0.25, 0, MERDIVEN_Z)
+	var yuklu := k != 1      # biri inerken, ikisi çıkarken başlar
+	p.global_position = Vector3(lerpf(alt.x, ust.x, [0.18, 0.72, 0.6][k]), 0, MERDIVEN_Z - (0.28 if k == 1 else -0.22))
+	p.global_position.y = _basamak_y(boy, p.global_position.x)
+	if yuklu:
+		p.carry(["sack", "", "barrel"][k])
+	while is_instance_valid(p):
+		if yuklu:
+			await _surda_yuru(p, ust + Vector3(0, 0, 0.22), 0.6, boy)
+			if not is_instance_valid(p):
+				return
+			await _surda_yuru(p, Vector3(ust.x + 0.3, 0, -4.2), 0.8)      # sur yoluna girer, siperin ardında kalır
+			await get_tree().create_timer(1.0, false).timeout
+			if not is_instance_valid(p):
+				return
+			var c := p.drop_carry()
+			if c:
+				c.queue_free()
+			await get_tree().create_timer(2.5 + k, false).timeout
+			await _surda_yuru(p, ust + Vector3(0, 0, -0.28), 0.9)
+		yuklu = true
+		await _surda_yuru(p, alt + Vector3(0, 0, -0.28), 0.85, boy)
+		await _surda_yuru(p, alt + Vector3(-0.8, 0, -0.1), 0.85)
+		if not is_instance_valid(p):
+			return
+		p.set_activity("lean_down")
+		await get_tree().create_timer(1.1, false).timeout
+		if not is_instance_valid(p):
+			return
+		p.set_activity("")
+		p.carry(["sack", "sack", "barrel"][k])
+
+
 func _climber_home() -> void:
 	_unplace_climber("")
 	if climber.get_parent() != self:
@@ -860,6 +966,13 @@ func _durt() -> void:
 	await Stage.reach(climber, climber.to_global(Vector3(0.18, 0.95, 0.12)), 0.05, false)      # eli beline gider
 	if kl:
 		kl.visible = true
+	# Kılıcı çekerken yana döndü: yüzünü yeniden oyuncuya verir (sırtı dönük kalıyordu)
+	var by := climber.rotation.y
+	climber.face_toward(player.global_position)
+	var hy := climber.rotation.y
+	climber.rotation.y = by
+	climber.create_tween().tween_method(func(u: float) -> void: climber.rotation.y = lerp_angle(by, hy, u), 0.0, 1.0, 0.2)
+	await get_tree().create_timer(0.03 if GameState.autotest else 0.22, false).timeout
 	var omuz := Stage.player_arm(player, climber.global_position.distance_to(player.camera.global_transform * Vector3(-0.3, 0, 0)) < climber.global_position.distance_to(player.camera.global_transform * Vector3(0.3, 0, 0)))
 	get_tree().create_timer(0.03 if GameState.autotest else 0.3, false).timeout.connect(func() -> void:
 		if not _iskelede() or player.global_position.distance_to(climber.global_position) > 2.4:      # bu arada uzaklaştı
@@ -1014,6 +1127,13 @@ func _geri_in() -> void:
 		_kuruldu = true
 		return
 	var l := yard.ladder
+	# Döşemeden merdivenin başına yürür, sonra tutunur
+	var kenar := yard.at(Vector3(0.45 * signf(yard.to_local(climber.global_position).x), TrainingYard.TOWER_H + 0.14, TrainingYard.TOWER.z + TrainingYard.TOWER_D * 0.5 - 0.15))
+	if climber.global_position.distance_to(kenar) < 3.5:
+		climber.face_toward(kenar)
+		var yt := climber.create_tween()
+		yt.tween_property(climber, "global_position", kenar, climber.global_position.distance_to(kenar) / 1.7)
+		await yt.finished
 	climber.reparent(l)
 	_climb_t = l.height - 0.4
 	while _climb_t > 0.3:
