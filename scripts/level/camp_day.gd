@@ -1518,27 +1518,20 @@ func fire_cannon(fast := false) -> void:
 	tw.tween_callback(ball.queue_free)
 
 
-## Zaman penceresi çatlakta açılır: mavi ışık, dönen halka, kıvılcımlar.
-func open_window_at_crack() -> Node3D:
+## Zaman penceresi çatlakta açılır: bütün pencerelerdeki ışık girdabı (düz camgöbeği simit halkalardı), yüzü `bakan`a dönük.
+func open_window_at_crack(bakan := Vector3.INF) -> Node3D:
 	var crack := cannon.get_node_or_null("Crack") as Node3D
 	var at := crack.global_position if crack else cannon.global_position + Vector3(0, 1.8, 0)
 	if crack and crack is MeshInstance3D:
 		(crack as MeshInstance3D).material_override = Props.mat(Color("5ad0ff"), 4.0, false, "", false)
-	var w := Node3D.new()
+	var w := preload("res://scripts/level/pencere_isik.gd").new()
+	w.boy = 2.5
 	add_child(w)
-	w.global_position = at + Vector3(0, 1.6, 0)
-	var l := OmniLight3D.new()
-	l.light_color = Color("7ad8ff")
-	l.light_energy = 4.0
-	l.omni_range = 9.0
-	w.add_child(l)
-	for k in 3:
-		var r := Props.ring(w, 0.9 + k * 0.35, 1.0 + k * 0.35, Vector3.ZERO, Color("1e8cff"), Vector3(90, 0, 0), 1.6 - k * 0.3)
-		var spin := r.create_tween().set_loops()
-		spin.tween_property(r, "rotation:z", TAU * (1.0 if k % 2 == 0 else -1.0), 2.5 + k)
-	var disc := Props.cyl(w, 0.9, 0.02, Vector3.ZERO, Color(0.5, 0.85, 1.0, 0.5), Vector3(90, 0, 0), 24)
-	disc.material_override = Props.mat(Color(0.12, 0.5, 1.0, 0.55), 1.2, true, "", false)
-	Vfx.stars(self, at + Vector3(0, 1.6, 0))
+	w.global_position = at + Vector3(0, 1.3, 0)
+	if bakan != Vector3.INF:
+		w.rotation.y = atan2(bakan.x - at.x, bakan.z - at.z) - global_rotation.y
+	w.ac(0.05 if Stage.fast() else 0.8)
+	Vfx.stars(self, w.global_position)
 	return w
 
 

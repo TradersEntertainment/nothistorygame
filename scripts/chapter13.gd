@@ -1285,14 +1285,16 @@ func _h3_version() -> void:
 	camp.fire_cannon(GameState.autotest)
 	player.shake(1.2)
 	camp.urban.emote("cheer")
+	_sendele()
 	await _wait(0.9)
-	camp.open_window_at_crack()
+	var pencere := camp.open_window_at_crack(player.global_position)
 	if GameState.autotest:
 		player.face(camp.cannon.global_position + Vector3(0, 2.6, 0))
-	else:      # pencere çatlağın üstünde; yanında Hikmet'le Urban
-		var pen := (camp.cannon.get_node("Crack") as Node3D).global_position + Vector3(0, 1.6, 0)
-		var pay := hikmet_npc.global_position + Vector3(0, 1.45, 0)
-		Stage.oyuncu_don(player, pen.lerp(pay, 0.45), 0.5, 9.0)
+	else:      # pencere çatlağın üstünde; yanında Hikmet'le Urban. Bakış ufka yakın: ikisi de söz kutusunun üstünde kalır
+		var orta := pencere.global_position.lerp(hikmet_npc.global_position, 0.45)
+		var goz := player.camera.global_position
+		orta.y = goz.y + Vector2(orta.x - goz.x, orta.z - goz.z).length() * 0.05
+		Stage.oyuncu_don(player, orta, 0.5, 9.0)
 	Audio.sfx("machine_spin", -6.0)
 	await _say("SPK_HIKMET", "D13_H3_OPEN")
 	# ⏱ Birlikte mi, Hikmet kalsın mı?
@@ -1383,7 +1385,9 @@ func _fitil_yak() -> void:
 	if player.global_position.distance_to(yer) < 3.0 and Stage._acik_mi(player, yer):
 		create_tween().tween_property(player, "global_position", yer + Vector3(0, 0.05, 0), 0.5).set_trans(Tween.TRANS_SINE)
 	await _wait(0.5)
-	var uc := fit.global_transform * Vector3(0, 0.25, 0)
+	const YOL: Array[Vector3] = [Vector3(0.17, 0.06, -0.10), Vector3(0.12, 0.12, -0.09), Vector3(0.05, 0.13, -0.06), Vector3(0, 0.08, -0.01),
+		Vector3(-0.03, 0, 0.04), Vector3(-0.085, -0.1, 0.085), Vector3(-0.1, -0.2, 0.1)]      # ipin ucundan falyaya (camp_day "Fitil")
+	var uc := fit.global_transform * YOL[0]
 	Stage.oyuncu_don(player, uc, 0.3, 14.0)      # "ATEŞ!" diyen Urban'a dönmesin: fitile bakılır
 	# Çakmağı varsa Tolga çakmağıyla, yoksa topçunun yanan fitil sopasıyla yakar
 	var sopa: Node3D = null
@@ -1400,8 +1404,10 @@ func _fitil_yak() -> void:
 	camp.urban.emote("cheer")
 	var son := [-1.0]
 	var yan_is := func(k: float) -> void:
-		if is_instance_valid(sopa):      # ucu fitile değer
-			sopa.position = Vector3(0.30, -0.78, -0.30).lerp(Vector3(0.24, -0.72, -0.62), smoothstep(0.0, 0.2, k))
+		if is_instance_valid(sopa):      # yanan ucu fitilin ucuna değer
+			var son_yer := player.camera.to_local(uc) - sopa.basis * Vector3(0, 1.385, 0)
+			var esas := Vector3(0.24, -0.72, -0.62)
+			sopa.position = Vector3(0.30, -0.78, -0.30).lerp(esas + (son_yer - esas).limit_length(0.6), smoothstep(0.0, 0.2, k))
 		if k <= 0.04:
 			son[0] = -1.0
 			return
@@ -1409,7 +1415,8 @@ func _fitil_yak() -> void:
 			Audio.sfx("fuse_burn", -6.0, 1.2)
 		if k - son[0] > 0.12 or son[0] < 0.0:
 			son[0] = k
-			Vfx.sparks(self, fit.global_transform * Vector3(0, lerpf(0.25, -0.2, k), 0), 0.35)
+			var i := mini(int(k * 6.0), 5)      # kıvılcım ipin kendisinde ilerler
+			Vfx.sparks(self, fit.global_transform * YOL[i].lerp(YOL[i + 1], clampf(k * 6.0 - i, 0.0, 1.0)), 0.35)
 	await _hold_qte("UI_CH13_FIRE", "interact", 2.0, true, "UI_CH13_FIRE_BAR", yan_is)
 	hud.konusurken_is = false
 	fit.visible = false
@@ -1417,6 +1424,20 @@ func _fitil_yak() -> void:
 		player.drop_prop()
 	dur.queue_free()
 	await _wait(0.12)
+
+
+## Topun gümbürtüsü oyuncuyu bir buçuk adım geri savurur: falyanın dibinde pencere tepede, kadrajın dışında kalıyordu
+func _sendele() -> void:
+	if GameState.autotest:
+		return
+	var cat := (camp.cannon.get_node("Crack") as Node3D).global_position
+	var geri := ((player.global_position - cat) * Vector3(1, 0, 1)).normalized()
+	for m: float in [1.9, 1.4, 0.9]:
+		var y := player.global_position + geri * m
+		if Stage._acik_mi(player, y):
+			y.y = CampDay.height(y.x, y.z) + 0.05
+			create_tween().tween_property(player, "global_position", y, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			return
 
 
 ## Topa göre bir yer (topun kendi ölçüsünde), yerde

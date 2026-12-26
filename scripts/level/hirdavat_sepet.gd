@@ -207,7 +207,7 @@ static func kart(foto: Texture2D) -> Node3D:
 	for i in 26:
 		var a0 := 0.5 + i * 0.215
 		var a1 := a0 + 0.215
-		var m := Vector3(0.066, -0.034, 0.0014)
+		var m := Vector3(0.002, -0.038, 0.0014)
 		var r := 0.0205 + 0.0004 * sin(i * 1.7)
 		o.boru(m + Vector3(cos(a0), sin(a0), 0) * r, m + Vector3(cos(a1), sin(a1), 0) * r, 0.0007 + 0.0005 * absf(sin(i * 0.9)), Color("9a6a3c"), "mat", 5)
 	o.kur(c)
@@ -215,7 +215,7 @@ static func kart(foto: Texture2D) -> Node3D:
 	var qm := QuadMesh.new()
 	qm.size = Vector2(0.056, 0.066)
 	q.mesh = qm
-	q.position = Vector3(-0.060, -0.013, 0.0016)
+	q.position = Vector3(0.060, -0.013, 0.0016)      # sağda: kartı sol alt köşesinden tutan el fotoğrafı örtüyordu
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mt.albedo_color = Color("9aa4b4") if foto == null else Color(0.86, 0.86, 0.86)
@@ -225,8 +225,8 @@ static func kart(foto: Texture2D) -> Node3D:
 	q.material_override = mt
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	c.add_child(q)
-	for s: Array in [["ZAMAN BÜROSU", Vector3(0, 0.049, 0.0022), Color("f2ead8"), 0.13], ["AJAN H.", Vector3(0.030, 0.014, 0.0018), Color("2a2a30"), 0.075],
-			["GİRİŞ KARTI", Vector3(0.018, -0.008, 0.0018), Color("5a5a64"), 0.060]]:
+	for s: Array in [["ZAMAN BÜROSU", Vector3(0, 0.049, 0.0022), Color("f2ead8"), 0.13], ["AJAN H.", Vector3(-0.034, 0.016, 0.0018), Color("2a2a30"), 0.075],
+			["GİRİŞ KARTI", Vector3(-0.034, -0.006, 0.0018), Color("5a5a64"), 0.060]]:
 		Props.label(c, s[0], s[1], 32, s[2], Vector3.ZERO, s[3])
 	Props.strip_outlines(c)
 	return c
