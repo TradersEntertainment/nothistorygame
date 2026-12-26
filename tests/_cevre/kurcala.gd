@@ -2,7 +2,8 @@ extends Node
 ## Kurcalayan bot: bölümü otomatik test kapalıyken, gerçek tuş olaylarıyla (InputEventKey / fare), hiç ışınlanmadan oynar ve
 ## bilerek yaramazlık yapar: 60 sn bekler, hedefin tersine gider, engelin yanından dolaşır, düşmanın dibine girer, işi yarıda
 ## bırakır. Gördüğü aksaklığı kendisi yazar. Hüküm vermez: "KB <bölüm> …" satırları okunup kareyle doğrulanır.
-##   N=4000 SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kurcala.tscn --bolum=37o [--sure=222] [--tohum=1] [--hiz=3] [--yan=O]
+##   N=4000 SURE=240 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/kurcala.tscn --bolum=37o [--sure=222] [--tohum=1] [--hiz=3] [--yan=O] [--evre=stockade]
+## --evre: bölümün kendi botu (autotest) o evreye kadar hızla oynar, sonra yönetim kurcalayana geçer (derin evreler için)
 ## Bulgular: KARARMA, ISINLANDI, KISI_BELIRDI, KISI_KAYBOLDU, KISI_SICRADI, HAVADA, HEDEF60, HEDEF_GIZLI, E_ISLEMEDI, CIFT_TUS,
 ## KARANLIKTA_HASAR, KARANLIKTA_SES, DONUK, TAKILDI, DUSTU, COK_KARE (oyun durdu)
 
@@ -10,6 +11,7 @@ const YARAMAZ := ["bekle", "ters", "dolas", "dusman", "yarim"]
 const GORUS := 32.0
 
 var surucu := false
+var evre := ""                  # doluysa: buraya kadar bölümün kendi botu oynar
 var bolum := "37o"
 var sure := 222.0
 var hiz := 3.0
@@ -26,6 +28,7 @@ var davranis := "normal"
 var dav_son := 0.0
 var dav_yer := Vector3.ZERO
 var sira: Array = []
+var yapildi := {}
 var hedef_ad := ""
 var hedef_t := 0.0
 var hedef_uzak := 0.0
@@ -51,6 +54,7 @@ var serbest_t := -9.0           # oyuncunun en son serbest olduğu an
 var son_yer := Vector3.INF
 var kisiler := {}
 var kisi_t := 0.0
+var kisi_son := 0.0
 var esya := {}
 var esya_t := 0.0
 var denet_t := 0.0
@@ -62,11 +66,13 @@ var e_vizor := false
 var e_soz := ""
 var bitti := false
 var _e_re := RegEx.new()
+var _c_re := RegEx.new()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_e_re.compile("(^|[\\s(\\[])E($|[\\s)\\]·:])")
+	_c_re.compile("(^|[\\s(\\[])C($|[\\s)\\]·:!])")
 	if surucu:
 		return
 	var r: Node = load("res://tests/_cevre/kurcala.gd").new()
@@ -85,12 +91,13 @@ func kos() -> void:
 			"--sure": sure = float(v)
 			"--hiz": hiz = float(v)
 			"--tohum": tohum = int(v)
+			"--evre": evre = v
 			"--yan": GameState.flags["siege_side"] = v
 	rng.seed = tohum * 7919
 	sira = YARAMAZ.duplicate()
 	for i in tohum - 1:      # başka tohum başka yaramazlıkla başlar
 		sira.append(sira.pop_front())
-	GameState.autotest = false
+	GameState.autotest = evre != ""
 	GameState.ensure_defaults_for(maxi(1, bolum.to_int()))
 	get_tree().node_added.connect(_eklendi)
 	t0_ms = Time.get_ticks_msec()
@@ -168,7 +175,8 @@ func _process(dt: float) -> void:
 		hud = sc.get("hud")
 		pl = sc.get("player")
 		pl.hurt_taken.connect(func(a: float):
-			if hud.is_faded() or pl.frozen:
+			# Donukken: ekranda yapılacak bir tuş (kalkan, eğil) yazıyorsa haklıdır
+			if hud.is_faded() or (pl.frozen and not hud._qte.visible and not hud._objective_box.visible):
 				yaz("KARANLIKTA_HASAR", "%.0f can gitti (%s)" % [a, "kararma" if hud.is_faded() else "donuk"], "h"))
 		pl.interacted.connect(func(id: String):      # tek E basışı iki iş mi yaptı
 			if t - e_basis < 0.12 and e_vizor:
@@ -179,6 +187,14 @@ func _process(dt: float) -> void:
 	if sc != ilk:
 		_bitir("SAHNE_DEGISTI " + sc.scene_file_path.get_file())
 		return
+	if evre != "":
+		if str(sc.get("phase")) != evre:
+			return
+		evre = ""
+		GameState.autotest = false
+		for a in ["move_forward", "move_back", "move_left", "move_right", "sprint", "interact", "jump", "dive"]:
+			Input.action_release(a)
+		print("KB %s evre basladi: %s (%d sn)" % [bolum, sc.get("phase"), (Time.get_ticks_msec() - t0_ms) / 1000])
 	if Engine.time_scale >= 0.99 and not is_equal_approx(Engine.time_scale, hiz):
 		Engine.time_scale = hiz
 	if get_tree().paused:
@@ -244,6 +260,8 @@ func _isler(istem: String, qte: String) -> void:
 			bas(KEY_SPACE)
 			zipla_t = t
 			return
+	if _c_re.search(qte) != null:      # kalkan, çömelme
+		bas(KEY_C, 0.9)
 	var y := qte if _e_var(qte) or qte.containsn("space") or qte.containsn("boşluk") else istem
 	if y == "" or t < e_t:
 		return
@@ -348,8 +366,8 @@ func _davran(dt: float) -> void:
 	if davranis != "normal" and t > dav_son:
 		davranis = "normal"
 		hedef_t = maxf(hedef_t, t - 20.0)      # yaramazlık hedefin süresine tam sayılmaz
-	if davranis == "normal" and hedef_ad != "" and t - hedef_t > 3.0 and not has_meta("y_" + hedef_ad) and not sira.is_empty():
-		set_meta("y_" + hedef_ad, true)
+	if davranis == "normal" and hedef_ad != "" and t - hedef_t > 3.0 and not yapildi.has(hedef_ad) and not sira.is_empty():
+		yapildi[hedef_ad] = true      # her hedefte bir yaramazlık
 		var y: String = sira.pop_front()
 		sira.append(y)
 		if y == "yarim":
@@ -533,7 +551,7 @@ func _hedef_denet() -> void:
 		e_say = 0
 	if ad == "":
 		return
-	if pl.frozen or hud.is_faded():
+	if pl.frozen or hud.is_faded() or davranis == "bekle":
 		return
 	if t - hedef_t > 60.0 * (hedef_yaz + 1):
 		hedef_yaz += 1
@@ -556,6 +574,8 @@ func _gorunur(k: Node3D, nokta: Vector3) -> bool:
 
 func _kisi_denet(a: float) -> void:
 	var simdi := {}
+	var arasi := maxf(t - kisi_son, 0.05)      # ağır karede iki bakış arası uzar: koşan kişi sıçramış sayılmasın
+	kisi_son = t
 	var acik := a < 0.3 and not hud.is_faded() and t > 4.0
 	for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
 		var k := n as Node3D
@@ -571,7 +591,7 @@ func _kisi_denet(a: float) -> void:
 				yaz("KISI_BELIRDI", "%.0f m önde: %s" % [p.distance_to(pl.global_position), bilgi], bilgi)
 			elif not g and e[0] and _gorunur(k, (e[1] as Vector3) + Vector3(0, 1.2, 0)):
 				yaz("KISI_KAYBOLDU", "%.0f m önde: %s" % [(e[1] as Vector3).distance_to(pl.global_position), bilgi], bilgi)
-			elif g and e[0] and p.distance_to(e[1]) > 2.2 and _gorunur(k, p + Vector3(0, 1.2, 0)) and _gorunur(k, (e[1] as Vector3) + Vector3(0, 1.2, 0)):
+			elif g and e[0] and p.distance_to(e[1]) > maxf(2.2, 14.0 * arasi) and _gorunur(k, p + Vector3(0, 1.2, 0)) and _gorunur(k, (e[1] as Vector3) + Vector3(0, 1.2, 0)):
 				yaz("KISI_SICRADI", "%.1f m: %s" % [p.distance_to(e[1]), bilgi], bilgi)
 		elif acik and kara_t < t - 1.5 and e.is_empty() and g and not kisiler.is_empty() and _gorunur(k, p + Vector3(0, 1.2, 0)):
 			yaz("KISI_BELIRDI", "yeni kuruldu, %.0f m önde: %s" % [p.distance_to(pl.global_position), bilgi], bilgi)
@@ -608,7 +628,7 @@ func _esya_denet() -> void:
 		else:
 			e[2] += 1
 		e[0] = p
-		if e[1] >= 2 and e[2] == 3 and p.distance_to(pl.global_position) < 45.0:
+		if e[1] >= 2 and e[2] == 5 and p.distance_to(pl.global_position) < 45.0:
 			var k := _kutu(n)
 			if k.size == Vector3.ZERO or k.size.length() > 6.0:
 				continue
@@ -621,9 +641,12 @@ func _esya_denet() -> void:
 			for c in pl.get_world_3d().direct_space_state.intersect_shape(q, 8):
 				if not n.is_ancestor_of(c.collider) and c.collider != n:
 					degen = true
-			if not degen:
-				e[3] = true
-				yaz("HAVADA", "%s %s boy %s" % [Hud.audit_src(n).left(100), p.snappedf(0.1), k.size.snappedf(0.1)], str(n.name).rstrip("0123456789"))
+			var alt := pl.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(k.get_center(), k.get_center() + Vector3(0, -12, 0)))
+			if not degen and not alt.is_empty():      # altında hiç çarpışma yoksa (uzak ova) zemin bilinmez, sayılmaz
+				var bosluk: float = k.position.y - (alt.position as Vector3).y
+				if bosluk > 0.35:
+					e[3] = true
+					yaz("HAVADA", "%s %s boy %s, altı %.1f m boş (%s)" % [Hud.audit_src(n).left(100), p.snappedf(0.1), k.size.snappedf(0.1), bosluk, (alt.collider as Node).name], str(n.name).rstrip("0123456789") + str(k.size.snappedf(0.2)))
 
 
 func _kutu(n: Node3D) -> AABB:
