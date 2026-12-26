@@ -37,11 +37,25 @@ func _dene() -> void:
 		print("D30 sepet %s" % n.global_position)
 	# Yenilgi sonu: el uzatan azap, sonra kâtibi kaldırıp götüren er
 	const KolunaGir := preload("res://scripts/npc/koluna_gir.gd")
-	pl.frozen = true
-	pl.free_look = true
-	pl.eye_height = 0.4
-	pl.global_position = Vector3(12.8, Blachernae.zemin_y(12.8, 11.3) + 0.05, 11.3)
-	ch._yat_yeri = pl.global_position
+	pl.global_position = Vector3(12.8, Blachernae.zemin_y(12.8, 11.3) + 0.05, 12.05)
+	ch._lie_injured()
+	var y0: Vector3 = pl.global_position
+	ch._yat.kalk_olur = true
+	pl.face(ch.ladder.point_at(1.2))
+	for i in 5:
+		await get_tree().process_frame
+	print("D30 yerde yer=%s istem='%s' dayanak_uzak=%.2f" % [y0, ch.hud.prompt_text(), Vector2(y0.x - ch.ladder.point_at(0.0).x, y0.z - ch.ladder.point_at(0.0).z).length()])
+	Input.action_press("move_forward")
+	await get_tree().create_timer(9.0, false).timeout
+	Input.action_release("move_forward")
+	print("D30 surundu %.2f m hedef='%s' goz=%.2f" % [pl.global_position.distance_to(y0), ch.hud.get("_hedef_ham"), pl.eye_height])
+	await _bas("interact")
+	await get_tree().create_timer(1.0, false).timeout
+	print("D30 dogruluyor goz=%.2f deniyor=%s istem='%s'" % [pl.eye_height, ch._yat.deniyor, ch.hud.prompt_text()])
+	await get_tree().create_timer(1.8, false).timeout
+	print("D30 dustu goz=%.2f deneme=%d istem='%s'" % [pl.eye_height, ch._yat.deneme, ch.hud.prompt_text()])
+	ch._yat.birak()
+	pl.global_position = y0
 	var az = Soldier.new(Color("6a4a3a"), "stand", "azap")
 	ch.add_child(az)
 	az.global_position = Vector3(11.65, Blachernae.zemin_y(11.65, 11.3), 11.3)
