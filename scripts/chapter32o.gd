@@ -105,6 +105,9 @@ var _acc := 0.0
 var _cool := 0.0
 var _volley := VOLLEY_EVERY
 var _vwarn := -1.0
+var _yaylim_bekler := false     # yaylım zamanı geldi, süren satırın bitmesini bekliyor
+var _yaylim_son := -9.0         # son yaylımın indiği an (_t)
+var yaylim_n := 0               # başlayan ok uyarısı (bot özeti)
 var _fire_spots: Array[Node3D] = []
 var _fire_lights: Array = []
 var _night_env := {}
@@ -137,7 +140,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	sozler = SozSirasi.kur(hud)
-	sozler.dur = func() -> bool: return phase == "ditch" and (_fire_bekler or _fire_t >= 0.0)
+	sozler.dur = _soz_dursun
 	hud.chase_music = "tension"
 	player = Player.new()
 	add_child(player)
@@ -580,17 +583,37 @@ func _council_memory() -> Array:
 	return [["SPK_KADRI", "D32O_K_25_BAD"], ["SPK_TOLGA", "D32O_T_25_BAD"]]
 
 
-## Açılış sözleri oyuncu yürürken akar (açılışta 25-45 sn donuk duruyordu): Kadri yanında yürürken konuşur, sözü bitince
-## kazanına döner; ardından tellal hattın önünden geçip bağırır.
+## Açılış sözleri oyuncu yürürken akar (açılışta 25-45 sn donuk duruyordu): önce tellal bağırır, Kadri yanında yürürken emri söyler.
+## Oyuncu azaba varınca azabın sözü öne geçer (iş tarifi üçüncü demette geliyordu); Kadri'nin dün geceye dair sözü ondan sonra,
+## arkadaki mantonun ardında söylenir, sonra kazanına döner.
 func _acilis_soz(pot_spot: Vector3) -> void:
-	var l: Array = [["SPK_KADRI", "D32O_K_01"], ["SPK_TOLGA", "D32O_T_01"]]
-	l.append_array(_council_memory())
+	sozler.ekle([["SPK_HERALD", "D32O_TL_01"]], {"one": 1})
 	var y: Node = Yoldas.yaninda(kadri, player, {"yan": 1.25})
-	await sozler.ekle(l, {"konusan": kadri, "menzil": 12.0})
+	var eski := _council_memory()
+	_kadri_siper(y, pot_spot if eski.is_empty() else (COVERS[2] as Vector3) + Vector3(1.0, 0, 1.6))
+	if not eski.is_empty():
+		await sozler.ekle(eski, {"one": 1, "konusan": kadri, "menzil": 18.0})
+		Walker.go(kadri, pot_spot)
+		kadri.look_target = player
+
+
+func _kadri_siper(y: Node, yer: Vector3) -> void:
+	await sozler.ekle([["SPK_KADRI", "D32O_K_01"]], {"one": 1})
 	if is_instance_valid(y):
 		y.dur()
-	Walker.go(kadri, pot_spot)
+	Walker.go(kadri, yer)
 	kadri.look_target = player
+
+
+## Sakin söz bekler: Rum ateşi yanarken, ok yaylımı gelirken ve hemen ardından ("Geçti", "Ah!" duyulsun); Ali'nin isabet sözü
+## barikat dağılırken söylensin diye gülle havadayken de
+func _soz_dursun() -> bool:
+	match phase:
+		"ditch":
+			return _fire_bekler or _fire_t >= 0.0 or _yaylim_bekler or _vwarn >= 0.0 or _t - _yaylim_son < 4.0
+		"drill":
+			return gun_crew != null and gun_crew.state in ["fly", "done"]
+	return false
 
 
 func _tellal_yuru() -> void:
@@ -609,15 +632,15 @@ func _herald() -> void:
 	phase = "herald"
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ32O_WALK"), azap.global_position + Vector3(0, 2.0, 0))
-	sozler.ekle([["SPK_HERALD", "D32O_TL_01", _tellal_yuru], ["SPK_HERALD", "D32O_TL_02"]])
+	_tellal_yuru()      # hedef "tellalın ardından" diyor: tellal, Kadri susana dek yerinde duruyordu
 	while player.global_position.distance_to(azap.global_position) > 3.2:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		if GameState.autotest and not _yuru_on() and sozler.bos():
 			player.global_position = azap.global_position + Vector3(0, 0.05, 2.4)
-	# Azabın sözü iş başlarken akar: ilk demetler konuşurken taşınır; ok yaylımı sözün bitmesini bekler (_process)
-	var l: Array = [["SPK_TOLGA", "D32O_T_02"]]
+	# Azabın sözü iş başlarken akar, bekleyen açılış sözlerinin önüne geçer; ilk demetler konuşurken taşınır
+	var l: Array = []
 	# Blakherna'yı hatırlayan azap: sırtında taşındıysa (30O.1) teşekkür, kâtip yerde kalıp esir düştüyse (30O.2) şaşkınlık
 	match Siege.outcome(30):
 		"30O.1":
@@ -628,7 +651,7 @@ func _herald() -> void:
 			l.append(["SPK_AZAP", "D32O_AZ_01_NEW"])
 	l.append(["SPK_AZAP", "D32O_AZ_02"])
 	l.append(["SPK_TOLGA", "D32O_T_03"])
-	sozler.ekle(l, {"konusan": azap, "menzil": 18.0})
+	sozler.ekle(l, {"one": 2, "konusan": azap, "menzil": 22.0})
 
 
 ## 1. Hendek: demet ve toprak; ok yaylımında mantonun arkasına
@@ -640,9 +663,10 @@ func _ditch() -> void:
 	if council_help and bundles == 0:
 		bundles = 1                  # Kadri'nin yamağı ilk demeti attı (25.1)
 		_throw_in("bundle", -4.0)      # yamak atar, oyuncunun eli değil
-		sozler.ekle([["SPK_AZAP", "D32O_AZ_25_BUNDLE"]])
+		sozler.ekle([["SPK_AZAP", "D32O_AZ_25_BUNDLE"]], {"gecerli": func() -> bool: return phase == "ditch"})
 	player.frozen = false
-	sozler.ekle([["SPK_HERALD", "D32O_TL_03"]])      # tellal hâlâ hatta; ilk ok yaylımı sözlerden 8 sn sonra
+	# Hattın ucuna varan tellal işin üstünden bağırır, Tolga ona ve Kadri'nin emrine laf atar
+	sozler.ekle([["SPK_HERALD", "D32O_TL_02"], ["SPK_TOLGA", "D32O_T_02"], ["SPK_TOLGA", "D32O_T_01"], ["SPK_HERALD", "D32O_TL_03"]])
 	Lore.scatter(self, "32o")
 	_update_objective()
 	var t := 0.0
@@ -665,12 +689,16 @@ func _ditch() -> void:
 		_greek_fire_end(true)
 	_fire_bekler = false
 	hud.kart_beklesin = false
+	_yaylim_bekler = false
 	_vwarn = -1.0
 	hud.set_qte("")
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
-	# Söz, Tolga ustanın tezgâhına yürürken akar
-	sozler.ekle([["SPK_TOLGA", "D32O_T_DITCH"] if bundles >= BUNDLES else ["SPK_AZAP", "D32O_AZ_HALF"], ["SPK_NIHAT", "D32O_N_DITCH"]])
+	# Hendek sözü ustanın sözlerinin önünü kesmez: iş azken biter, dersi düşüyordu. Nihat'ınki manto itilirken gelir.
+	if bundles >= BUNDLES:
+		sozler.ekle([["SPK_TOLGA", "D32O_T_DITCH"]], {"one": 1})
+	else:
+		sozler.ekle([["SPK_AZAP", "D32O_AZ_HALF"]], {"one": 3})
 
 
 ## Bot: demet al → kıyıya at; iki demette bir toprak. Yaylım uyarısında en yakın mantonun arkasına geçer.
@@ -1013,7 +1041,7 @@ func _etkilesim(id: String) -> void:
 					if (bundles == 3 or bundles == 5) and fires_out + fires_lost < 2:
 						_greek_fire.call_deferred()
 					if bundles == 1:
-						sozler.ayak("SPK_AZAP", "D32O_AZ_B1", 3.5, func() -> bool: return bundles < 3)
+						sozler.ekle([["SPK_AZAP", "D32O_AZ_B1"]], {"one": 3, "gecerli": func() -> bool: return phase == "ditch" and bundles < 3})
 					elif bundles == 3:
 						hud.bark("SPK_AZAP", "D32O_AZ_B3", 3.5)
 					elif bundles == 6:
@@ -1099,8 +1127,9 @@ func _process(delta: float) -> void:
 				Stage.grip_hold(ps, mantlet, [Vector3(px - 0.22, SIRIK_Y, SIRIK_Z), Vector3(px + 0.22, SIRIK_Y, SIRIK_Z)], -1.0, 0.42, {"r": 0.05, "it": true})
 	if phase != "ditch" or player.frozen:
 		return
-	if (_fire_bekler or not sozler.bos()) and _vwarn < 0.0:
-		_volley = maxf(_volley, 8.0)      # açılış sözleri sürerken yaylım başlamaz (uyarı söze takılıp kayboluyordu)
+	if _fire_bekler and _vwarn < 0.0:
+		_volley = maxf(_volley, 8.0)
+		_yaylim_bekler = false
 	if _fire_t >= 0.0:
 		_fire_t += delta
 		if _vwarn < 0.0:      # ok uyarısı sürerken geri sayım onun üstüne yazmaz
@@ -1120,17 +1149,27 @@ func _process(delta: float) -> void:
 		if _vwarn >= VOLLEY_WARN:
 			_vwarn = -1.0
 			_volley = VOLLEY_EVERY
+			_yaylim_son = _t
 			Audio.sfx("whoosh_fly", -4.0)
 			hud.set_qte("")
 			if not _covered():
 				arrows += 1
 				player.stagger(0.8)
-				player.hurt(30.0, Vector3(player.global_position.x, _sur_ust_y(), _sur_dis_z()))
 				# Elinde demetle açıkta yenen üçüncü ok yere serer (can iki yaylım arasında dolduğu için hiç düşülmüyordu).
-				# O okta Tolga'nın 7 sn'lik sözü söylenmez, azabınkini düşürürdü.
-				var serer: bool = carrying == "bundle" and (player.is_down or (arrows >= 3 and not GameState.flags.get("azap_carried_32o", false)))
+				# O okta Tolga'nın 7 sn'lik sözü söylenmez, azabınkini düşürürdü. Yere seren oku azap karşılar: hurt() kendi
+				# düşüşünü başlatmaz (Dusus aynı azabı ikinci kez çağırıyor, ekran kararmadığı için sıçraması görünüyordu).
+				var kurtariliyor := player.has_node("Dusus")
+				var can := 30.0 * GameState.diff("hazard")
+				var serer: bool = carrying == "bundle" and not kurtariliyor and (player.is_down or player.hp <= can
+					or (arrows >= 3 and not GameState.flags.get("azap_carried_32o", false)))
+				var atis := Vector3(player.global_position.x, _sur_ust_y(), _sur_dis_z())
+				if serer:
+					player.hurt(can, atis, true)
+				else:
+					player.hurt(30.0, atis)
 				if not serer:
-					hud.bark("SPK_TOLGA", "D32O_T_HIT_1" if arrows == 1 else "D32O_T_HIT_2", 3.0)
+					if not player.is_down:
+						hud.bark("SPK_TOLGA", "D32O_T_HIT_1" if arrows == 1 else "D32O_T_HIT_2", 3.0)
 				else:
 					_drop_carry()
 					# "Sıra bende" yalnız Blakherna'da Tolga onu taşıdıysa (30O.1)
@@ -1140,8 +1179,12 @@ func _process(delta: float) -> void:
 				hud.bark("SPK_AZAP", "D32O_AZ_SAFE", 2.5)
 	else:
 		_volley -= delta
-		if _volley <= 0.0:
+		# Uyarı süren satırın bitmesini bekler (sıra o arada durur: _soz_dursun); en çok 10 sn
+		_yaylim_bekler = _volley <= 0.0
+		if _yaylim_bekler and (_volley < -10.0 or not (hud.line_open or (hud._bark_busy and hud._voice.playing))):
+			_yaylim_bekler = false
 			_vwarn = 0.0
+			yaylim_n += 1
 			hud.set_qte(tr("UI_OBJ32O_COVER_M"))
 			hud.bark("SPK_AZAP", "D32O_AZ_VOLLEY", VOLLEY_WARN)
 
@@ -1257,7 +1300,30 @@ var _rung_press := false
 var _rung_iyi := false            # işaret ortada ve tezgâhın yanında (yalnız =yuru botu okur)
 
 
+var _gevsek: Node3D               # sıradaki basamak: yerine konmuş, eğri duruyor, çivi bekliyor
+
+
+## Marangoz sıradaki basamağı sırıkların üstüne koyar; Tolga onu çakar
+func _marangoz_koyar() -> void:
+	if rungs >= RUNGS:
+		return
+	if _marangoz.size() > 1:
+		_marangoz[1].emote("nod")
+	await get_tree().create_timer(0.7, false).timeout
+	if rungs >= RUNGS or is_instance_valid(_gevsek) or not is_instance_valid(_rung_root):
+		return
+	_gevsek = Node3D.new()
+	_rung_root.add_child(_gevsek)
+	_gevsek.position = Vector3(-2.2 + rungs * 1.06, 0.3, 0.0)
+	_gevsek.rotation.y = 0.17
+	Mutfak.direkler(_gevsek, [[Vector3(0, 0.045, -0.44), Vector3(0.015, 0.05, 0.45), 0.03]], Color("7a5836"), 80 + rungs)
+	_gevsek.create_tween().tween_property(_gevsek, "position:y", 0.02, 0.22).set_ease(Tween.EASE_IN)
+	Audio.sfx_at("wood_creak", _gevsek, -6.0, 1.2)
+
+
 func _basamak_koy() -> void:
+	if is_instance_valid(_gevsek):
+		_gevsek.free()
 	var bx := -2.2 + rungs * 1.06
 	Mutfak.direkler(_rung_root, [[Vector3(bx, 0.045, -0.44), Vector3(bx + 0.015, 0.05, 0.45), 0.03]], Color("7a5836"), 80 + rungs)
 	rungs += 1
@@ -1273,13 +1339,16 @@ func _ladders() -> void:
 	var limp: bool = String(GameState.chapter_outcomes.get(22, "")).ends_with("2") if "chapter_outcomes" in GameState else false
 	# Usta, Tolga yanaşınca konuşur; Tolga dinlerken basamak çakar
 	# İşi geride bırakan söz söylenmez ("çivi tam ortaya" dersi manto itilirken geliyordu)
-	var tezgahta := {"konusan": usta, "menzil": 11.0, "is": true, "gecerli": func() -> bool: return phase == "rungs"}
-	sozler.ekle([["SPK_USTA", "D32O_U_01"], ["SPK_TOLGA", "D32O_T_U1"]], tezgahta)
-	sozler.ekle([["SPK_USTA", "D32O_U_02"]], {"konusan": usta, "menzil": 11.0, "is": true, "gecerli": func() -> bool: return phase == "rungs" and rungs < RUNGS - 1})
-	sozler.ekle([["SPK_SOLDIER", "D32O_S_CARP_LIMP" if limp else "D32O_S_CARP"]], tezgahta)
+	# Usta Tolga'yı yürürken çağırır (30 m), marangoz ve ders tezgâhta gelir; hepsi sırada kalmış hendek sözlerinin önünde
+	var is_surer := func() -> bool: return phase == "rungs"
+	sozler.ekle([["SPK_USTA", "D32O_U_01"]], {"one": 2, "is": true, "gecerli": is_surer})
+	sozler.ekle([["SPK_SOLDIER", "D32O_S_CARP_LIMP" if limp else "D32O_S_CARP"], ["SPK_USTA", "D32O_U_02"]],
+		{"one": 2, "konusan": usta, "menzil": 11.0, "is": true, "gecerli": is_surer})
+	sozler.ekle([["SPK_TOLGA", "D32O_T_U1"]], {"one": 1, "is": true, "gecerli": func() -> bool: return phase in ["rungs", "mantlet"]})
 	phase = "rungs"
 	player.frozen = false
 	_update_objective()
+	_marangoz_koyar()
 	var t := 0.0
 	var bos := 0.0                 # oyuncu çekiç vurmadan geçen süre: usta seslenir, sonra basamağı kendisi çakar
 	var bos_n := 0
@@ -1290,6 +1359,7 @@ func _ladders() -> void:
 	olcer.visible = false
 	hud.add_child(olcer)
 	olcer.place_bottom()
+	var sirada := 0.0              # marangoz sıradaki basamağı yerine koyarken ibre yok
 	while rungs < RUNGS:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -1313,7 +1383,8 @@ func _ladders() -> void:
 				_basamak_koy()
 				_update_objective()
 				continue
-		var near := player.global_position.distance_to(BENCH) < 4.5
+		sirada = maxf(0.0, sirada - dt)
+		var near := player.global_position.distance_to(BENCH) < 4.5 and sirada <= 0.0
 		# İşaret: çivi yeri gidip gelir; ortadayken E
 		var v := 0.5 + 0.5 * sin(t * 3.2)
 		var good := absf(v - 0.5) < 0.14
@@ -1330,8 +1401,12 @@ func _ladders() -> void:
 			if good:
 				_basamak_koy()
 				Audio.sfx("pick_tap", -4.0, 1.0)
+				if not GameState.autotest or _yuru_on():
+					sirada = 1.2
+					_marangoz_koyar()
 				if rungs == 3:
-					sozler.ayak("SPK_USTA", "D32O_U_RUNG_OK", 3.0, func() -> bool: return phase == "rungs")
+					sozler.ekle([["SPK_USTA", "D32O_U_RUNG_OK"]], {"one": 2, "is": true, "gecerli": func() -> bool:
+						return phase in ["rungs", "mantlet"] and player.global_position.distance_to(BENCH) < 14.0})
 			else:
 				bad_rungs += 1
 				Audio.sfx("kick_metal", -8.0, 1.3)
@@ -1345,8 +1420,9 @@ func _ladders() -> void:
 	_merdiven_tasi()                 # marangozlar merdiveni kaldırır, kıyıya götürür
 	# "Dört kişi bir merdiven, sen öndesin" (D32O_U_CARRY) burada söylenmez: Tolga merdiven taşımıyor, mantoyu itiyor
 	phase = "mantlet"
-	sozler.ekle([["SPK_USTA", "D32O_U_MANTLET"], ["SPK_TOLGA", "D32O_T_MANTLET"]], {"is": true,
+	sozler.ekle([["SPK_USTA", "D32O_U_MANTLET"], ["SPK_TOLGA", "D32O_T_MANTLET"]], {"one": 3, "is": true,
 		"gecerli": func() -> bool: return phase == "mantlet" and mantlet.global_position.z > lerpf(MANTLET_TO.z, MANTLET_FROM.z, 0.15)})
+	sozler.ekle([["SPK_NIHAT", "D32O_N_DITCH"]], {"one": 2, "is": true})
 	var manto_ok := false
 	_update_objective()
 	t = 0.0
@@ -1380,6 +1456,7 @@ func _ladders() -> void:
 	for ps in _pushers:
 		Stage.grip_release(ps)
 		(ps as Soldier).pose = "stand"
+	sozler.birak()      # hızlı oynayanın arkasında kalmış laf atışları: boş ovada bitmeleri beklenmez
 	sozler.ekle([["SPK_USTA", "D32O_U_END"]])
 	await sozler.bitsin()
 	player.frozen = true
@@ -1616,6 +1693,7 @@ func _guns() -> void:
 			break
 		if shot < SHOTS - 1:
 			await _cool_step()
+	phase = "guns"      # "drill" kalırsa söz sırası durur (_soz_dursun)
 	await Stage.approach(topcu, player.global_position, 2.2, 1.6)
 	Stage.oyuncu_don(player, _gedik() + Vector3(0, 3.0, 0), 0.8, 5.0)
 	await hud.say("SPK_TOPCU", "D32O_TP_END_OK" if hits >= 2 else "D32O_TP_END_BAD")
@@ -1694,7 +1772,7 @@ func _cool_step() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ32O_COOL_B"), gun.global_position + Vector3(0, 2.4, 0))
 	Stage.approach(topcu, player.global_position, 2.2, 1.8)      # "soğut" emrini Tolga'nın yanına gelirken verir (6.5 m öteden)
-	sozler.ekle([["SPK_TOPCU", "D32O_TP_COOL"]])      # emir söylenirken testi elde, iş başlar
+	hud.bark("SPK_TOPCU", "D32O_TP_COOL", 3.5, true)      # emir iki satırın arasına girer; söylenirken testi elde, iş başlar
 	_karsi_ates()
 	# Yağ testisi elde (20o'daki gibi; "[E basılı] Yağ dök" derken eli boştu)
 	var jug := Node3D.new()
@@ -2496,6 +2574,7 @@ func _autotest_report() -> void:
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s foto=%s basamak=%d ateş=%d demet=%d toprak=%d ok=%d isabet=%d)" % [expected, _outcome,
 			not page.is_empty(), cam != null and cam.done, rungs, fires_lit, bundles, earth, arrows, hits])
+	print("SOZ32O yaylim=%d dusen=%s" % [yaylim_n, sozler.dusen])
 	print("AUTOTEST %s chapter=32o variant=%s outcome=%s bundles=%d/%d earth=%d arrows=%d rungs=%d bad=%d hits=%d/%d fires=%d greek=%d/%d hasan=%s sur=%s" % [
 		"PASS" if ok else "FAIL", v, _outcome, bundles, BUNDLES, earth, arrows, rungs, bad_rungs, hits, SHOTS, fires_lit,
 		fires_out, fires_out + fires_lost, hasan_choice, "eski" if sur.eski_mi else "yeni"])
@@ -2734,9 +2813,12 @@ func _yuru_bitir() -> void:
 	print("TASIMA32OYURU OZET set=%s bacak=%d takilma=%d dusme=%d tus_yok=%d sure=%.1f yol=%.1f siper=%d ok=%d demet=%d/%d toprak=%d rum_ates=%d/%d basamak=%d/%d kotu=%d manto=%s" % [
 		"eski" if sur.eski_mi else "yeni", _yz["bacak"], _yz["takilma"], _yz["dusme"], _yz["tus_yok"], _yz["sure"], _yz["yol"], _yz["siper"],
 		arrows, bundles, BUNDLES, earth, fires_out, fires_out + fires_lost, rungs, RUNGS, bad_rungs, mantlet.global_position.z <= MANTLET_TO.z + 0.3])
+	# PACE=1 ile sözler gerçek süresinde akar: oyuncuya hiç yaylım gelmediyse ya da ustanın dersi düştüyse kaldı
+	var ok: bool = not GameState.pace or (yaylim_n > 0 and not "D32O_U_01" in sozler.dusen and not "D32O_U_02" in sozler.dusen)
+	print("SOZ32O yaylim=%d dusen=%s %s" % [yaylim_n, sozler.dusen, "PASS" if ok else "FAIL"])
 	if _kare_mi():
 		print("TASIMA32OKARE BITTI")
-	get_tree().quit(0)
+	get_tree().quit(0 if ok else 1)
 
 
 ## Gerçek etkileşim tuşu (bas, 3 kare, bırak)

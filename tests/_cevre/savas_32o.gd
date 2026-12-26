@@ -26,7 +26,7 @@ func kos(p_ch: Node, p_pl: Player, kisa := false) -> void:
 			await get_tree().create_timer(5.0).timeout
 			await _al("hendek %d/6 adim=%d" % [i + 1, ch._dolgu_adim])
 	# 2. akşam
-	ch.sozler._biten = 999
+	ch.sozler.birak()
 	ch.hud.zincir_birak()
 	pl.frozen = true
 	_akis()
