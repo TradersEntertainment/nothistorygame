@@ -58,7 +58,7 @@ var _through_solid := 0             # testte: ajan bir engelin içine girdi (kar
 var _alert := 1.0                   # ajanların dikkati (Bölüm 5'teki minibüs şüphesine göre 0,7 / 1 / 1,4)
 var _saat_acik := false             # saat ve yakalanma ajanlar girince başlar
 var _bant_acik := false             # bandın yerini Cemil söyledi: çantadan alınabilir
-var _ajan_hazir := false            # giriş sözleri bitti, iki ajan da devriyede
+var _ajan_hazir := false            # akan sözlerin hepsi söylendi
 var _saat_kutu: PanelContainer      # sağ üstte küçük saat ve yakalanma sayısı
 var _sepet: Node3D                  # tel sepet: tezgâhta, sonra sol elde
 var _sepet_elde := false
@@ -132,6 +132,7 @@ func _process(delta: float) -> void:
 	if hud == null:
 		return
 	_process_space()
+	_e_cemilin()
 	if store != null:
 		store.gun_agar((_clock - 375.0) / 75.0)      # 06:15'ten sonra dışarısı ağarır (07:30'da servis gelirken hâlâ geceydi)
 	if phase == "store":
@@ -218,8 +219,6 @@ func _run() -> void:
 ## içeride dükkân ile pijama (hepsi başta sıraya giriyordu: Cemil'in önünde 15 sn bekleniyordu). Cemil'le konuşma başlayınca kesilir
 func _sokak_sozu() -> void:
 	var kalan: Array[String] = ["VAN", "DUKKAN", "PIJAMA"]
-	if "tape" in GameState.bag:
-		kalan.append("BANT")
 	while phase == "street" and not _busy and not kalan.is_empty():
 		var p := player.global_position
 		var iceri := p.z < -0.3
@@ -227,9 +226,12 @@ func _sokak_sozu() -> void:
 		if GameState.autotest:
 			sira = kalan.duplicate()
 		elif iceri:
-			sira = ["DUKKAN", "PIJAMA", "BANT"]
+			if player.focus_id == "cemil":      # önünde yeni söz başlamaz: E onunla konuşur
+				await get_tree().process_frame
+				continue
+			sira = ["DUKKAN", "PIJAMA"]
 		elif p.x > -3.4:
-			sira = ["DUKKAN", "BANT"]
+			sira = ["DUKKAN"]
 		else:
 			sira = ["VAN"]
 		var ad := ""
@@ -249,8 +251,6 @@ func _sokak_sozu() -> void:
 				await hud.soz_akisi([["SPK_HIKMET", "D8_H_01"]])
 			"PIJAMA":
 				await hud.soz_akisi([["SPK_HIKMET", "D8_H_PAJAMA"]])
-			"BANT":
-				await hud.soz_akisi([["SPK_HIKMET", "D8_H_TAPE"]])
 
 
 func _physics_process(_delta: float) -> void:
@@ -322,6 +322,7 @@ func _enter_store() -> void:
 	await Stage.walk_player(player, store.cemil.global_position, 2.2, store.cemil.global_position + Vector3(0, 1.5, 0), 4.0)
 	player.face(store.cemil.global_position + Vector3(0, 1.5, 0))
 	await _say("SPK_CEMIL", "D8_C_01")
+	_ajanlar_gelir()
 	await _h("D8_H_C_02")
 	await _say("SPK_CEMIL", "D8_C_03")
 	# Liste sayılırken oyuncu serbest ve parçalar alınır (hedef ve işaretler, E çalışmazken bir dakika erken çıkıyordu)
@@ -332,18 +333,8 @@ func _enter_store() -> void:
 	_update_objective()
 	player.frozen = false
 	_busy = false
-	var liste: Array = [["SPK_HIKMET", "D8_H_LIST_HEIST" if machine == "confiscated" else "D8_H_LIST"]]
-	# Bölüm 5'in sonucu: 5.2 yedek kumanda (soygunun anlamı), 5.1 bodruma saklanan parçalar
-	if machine == "confiscated" and GameState.flags.get("backup_remote", false):
-		liste.append(["SPK_HIKMET", "D8_H_BACKUP"])
-	elif machine != "confiscated" and GameState.flags.get("machine_hidden", false):
-		liste.append(["SPK_HIKMET", "D8_H_HIDDEN"])
-	liste.append(["SPK_CEMIL", "D8_C_WHERE_HEIST" if machine == "confiscated" else "D8_C_WHERE"])
-	if GameState.autotest:
-		await hud.soz_akisi(liste)
-	else:
-		hud.soz_akisi(liste)
-	_ajanlar_gelir()
+	_sira_kur()
+	_dukkan_sozu()
 	_on_focus(player.focus_id)
 
 
@@ -439,24 +430,28 @@ func _sag_uzan(p: Vector3) -> void:
 
 # ---------------------------------------------------------------- ajanlar
 
-## Ajanların girişi: ilk parça alınınca, en geç 3 sn sonra minibüsün arkasından çıkıp kaldırımdan kapıya yürürler (kapının önünde
-## yoktan beliriyorlardı). Saat, yakalanma ve arka reyonların loşluğu onlarla başlar; oyuncu bu sırada serbesttir
+## Ajanların gelişi: Cemil'le konuşma sürerken minibüsün arkasından çıkıp kaldırımdan ağır ağır kapıya yürürler, oyuncu serbest kalınca
+## hızlanıp içeri girerler (kapının önünde yoktan beliriyorlardı; geç gelince alışveriş kimse görmeden bitiyordu)
 func _ajanlar_gelir() -> void:
-	var t := 0.0
-	while not Stage.fast() and phase == "store" and _have.is_empty() and t < 3.0:
-		await get_tree().process_frame
-		if not get_tree().paused:
-			t += get_process_delta_time()
-	if phase != "store":
-		return
+	# Bölüm 5: garajda minibüsün ışığına kaç kez yakalanıldı. Kapı çalındıysa (3+) ajanlar Hikmet'i tanır, gözleri
+	# üstündedir; hiç yakalanmadıysa garajdaki adamın o olduğunu bilmezler, dikkatleri gevşektir
+	var sus := int(GameState.flags.get("van_suspicion", 1))
+	_alert = 1.4 if sus >= 3 else (0.7 if sus == 0 else 1.0)
 	_spawn_agents(true)
 	if not Stage.fast():
 		var van := HardwareStore.van_yeri()
+		var yolda: Array[Tween] = []
 		for k in 2:
 			var yol: Array[Vector3] = [Vector3(van.x + 3.15, -0.15, van.z + 1.35), Vector3(van.x + 3.2, -0.15, 2.3), Vector3(van.x + 3.5, 0, 1.72), Vector3(-0.35 + k * 0.7, 0, 1.1)]
-			var tw := _yuru(_agents[k], yol, 1.75)
-			if k == 1:
-				await _varsin(tw)
+			yolda.append(_yuru(_agents[k], yol, 1.1))
+		while yolda.any(func(tw: Tween) -> bool: return tw.is_valid() and tw.is_running()):
+			if phase == "store":
+				for tw in yolda:
+					if tw.is_valid():
+						tw.set_speed_scale(1.8)
+			await get_tree().process_frame
+	while phase == "street":           # kapının önünde: oyuncu daha Cemil'le konuşuyor
+		await get_tree().process_frame
 	if phase != "store":
 		return
 	Audio.sfx("door_open", -8.0)
@@ -472,69 +467,153 @@ func _ajanlar_gelir() -> void:
 	for a in _agents:
 		if is_instance_valid(a):
 			a.look_target = store.cemil
-	# Cemil'in "nerede" sözü biter bitmez selam verirler. Hikmet'in sıradaki "aldım" mırıltıları başlamadan düşer: ajanlar girince
-	# susar (hepsi beklenirken ilk ajan selamsız devriyeye çıkıp yakalıyor, giriş sözleri yakalanmanın üstüne biniyordu)
-	while hud.chain_busy():
-		if str(hud.simdiki.get("anahtar", "")).begins_with("D8_H_GOT_") and hud.satir_konum() < 0.4:
-			hud.zincir_birak()
-		await get_tree().process_frame
+	_ajan_icerde = true
+	if _uzandi:
+		_ajan_ac(0)
+
+
+# ---------------------------------------------------------------- akan sözler
+
+## Dükkânda sözlerin tek sırası. Oyuncu sözü beklemez, söz ona yetişir: liste biter bitmez (ajanlar girince) fener uyarısı gelir, sonra
+## selam ve o an işine yarayan söz. Cemil'le ya da telefonla konuşma, yakalanma süren sözü keser; yarıda kalan sonra baştan söylenir.
+## [ad, konuşan, anahtar]
+var _sira: Array = []
+var _aldim: Array[String] = []      # alınan parçaların sözleri: sırası gelince
+var _suren: Array = []
+var _suren_kesildi := false
+var _dendi: Array[String] = []      # sonuna dek söylenenler
+var _soylenen := 0                  # başlayan söz sayısı (test: yakalanmanın üstüne söz binmesin)
+var _ajan_icerde := false
+var _uzandi := false                # oyuncu ilk parçaya uzandı
+var _uyarildi := false              # fener uyarısı söylendi: ceza bundan sonra
+var _selamlasti := false
+var _bant_one := false              # Cemil'e gidip bant soruldu
+
+
+func _sira_kur() -> void:
+	var soygun := machine == "confiscated"
+	_sira = [["liste", "SPK_HIKMET", "D8_H_LIST_HEIST" if soygun else "D8_H_LIST"]]
+	# Bölüm 5'in sonucu: 5.2 yedek kumanda (soygunun anlamı), 5.1 bodruma saklanan parçalar
+	if soygun and GameState.flags.get("backup_remote", false):
+		_sira.append(["once", "SPK_HIKMET", "D8_H_BACKUP"])
+	elif not soygun and GameState.flags.get("machine_hidden", false):
+		_sira.append(["once", "SPK_HIKMET", "D8_H_HIDDEN"])
+	_sira.append(["uyari", "SPK_HIKMET", "D8_H_AGENTS"])
+	_sira.append(["selam", "SPK_AGENT1", "D8_A1_ENTER"])
+	_sira.append(["nerede", "SPK_CEMIL", "D8_C_WHERE_HEIST" if soygun else "D8_C_WHERE"])
+	if "tape" in _needed:      # listeden sonra: "Bir de bant lazım" / "Bant mı? Bitti." (liste okunmadan, sokakta söyleniyordu)
+		_sira.append(["bant", "SPK_HIKMET", "D8_H_TAPE"])
+		_sira.append(["bant", "SPK_CEMIL", "D8_C_TAPE"])
+	_sira.append(["cay", "SPK_CEMIL", "D8_C_TEA"])
+	_sira.append(["cay", "SPK_AGENT2", "D8_A2_ENTER"])
+	var sus := int(GameState.flags.get("van_suspicion", 1))
+	if sus >= 3:
+		_sira.append(["cay", "SPK_AGENT1", "D8_A1_KNOWN"])
+	elif sus == 0:
+		_sira.append(["cay", "SPK_AGENT2", "D8_A2_UNKNOWN"])
+
+
+func _sirada(ad: String) -> Array:
+	for s: Array in _sira:
+		if s[0] == ad:
+			return s
+	return []
+
+
+## Banttan başka her şey sepette mi
+func _bant_kaldi() -> bool:
+	for id in _needed:
+		if id != "tape" and not _have.has(id):
+			return false
+	return true
+
+
+## Şimdi söylenecek söz; [] = yok. Bayatlayan söz düşer (alınmış parçanın yeri, gitmiş ajanın selamı)
+func _siradaki() -> Array:
+	if _ajan_icerde and _agents.is_empty():
+		_sira = _sira.filter(func(s: Array) -> bool: return not s[0] in ["uyari", "selam", "cay"])
+	if _bant_kaldi():
+		_sira = _sira.filter(func(s: Array) -> bool: return s[0] != "nerede")
+	if _have.has("antenna"):
+		_sira = _sira.filter(func(s: Array) -> bool: return s[2] != "D8_H_HIDDEN")      # "Anten paslanmış; yenisi lazım"
+	var alinan: Array = ["aldim", "SPK_HIKMET", _aldim[0]] if not _aldim.is_empty() else []
+	if not _sirada("liste").is_empty():
+		return _sirada("liste")
+	if not _sirada("uyari").is_empty():
+		if _ajan_icerde and (_uzandi or _sirada("once").is_empty()):
+			return _sirada("uyari")
+		return alinan if _uzandi else _sirada("once")
+	if not _sirada("selam").is_empty():
+		return _sirada("selam")
+	if not _sirada("bant").is_empty() and (_bant_one or _bant_kaldi()):
+		return _sirada("bant")
+	if not alinan.is_empty():
+		return alinan
+	if not _sirada("once").is_empty():
+		return _sirada("once")
+	return _sira[0] if not _sira.is_empty() else []
+
+
+func _dukkan_sozu() -> void:
+	while phase == "store":
+		var s: Array = []
+		# Ödemeye gelen oyuncunun önünde yeni söz başlamaz
+		if not _busy and not hud.chain_busy() and not hud.line_open and not (_all_parts() and player.focus_id == "cemil"):
+			s = _siradaki()
+			_ajan_hazir = _ajan_icerde and _sira.is_empty() and _aldim.is_empty()
+		if s.is_empty():
+			await get_tree().process_frame
+			continue
+		if s[0] == "aldim":
+			_aldim.pop_front()
+		else:
+			_sira.erase(s)
+		_suren = s
+		_suren_kesildi = false
+		_soylenen += 1
+		if s[0] == "uyari":
+			_ajan_ac(0)
+		elif s[2] == "D8_C_TAPE":
+			_bant_ac()
+		await hud.soz_akisi([[s[1], s[2]]])
+		_suren = []
 		if phase != "store":
 			return
-	await hud.soz_bitsin()
-	if phase != "store":
-		return
-	# Bölüm 5: garajda minibüsün ışığına kaç kez yakalanıldı. Kapı çalındıysa (3+) ajanlar Hikmet'i tanır, gözleri
-	# üstündedir; hiç yakalanmadıysa garajdaki adamın o olduğunu bilmezler, dikkatleri gevşektir
-	var sus := int(GameState.flags.get("van_suspicion", 1))
-	_alert = 1.4 if sus >= 3 else (0.7 if sus == 0 else 1.0)
-	if GameState.autotest:
-		player.face(Vector3(0, 1.6, 1.0))
-	# Sözler oyuncu gezerken akar; sözünü bitiren ajan devriyeye çıkar
-	var soz: Array = [["SPK_AGENT1", "D8_A1_ENTER"]]
-	if "tape" in _needed:
-		soz.append(["SPK_CEMIL", "D8_C_TAPE", _ajan_ac.bind(0)])      # bandı ajanlar almış: onlar girdikten sonra söylenir
-		soz.append(["SPK_CEMIL", "D8_C_TEA", _bant_ac])
-	else:
-		soz.append(["SPK_CEMIL", "D8_C_TEA", _ajan_ac.bind(0)])
-	soz.append(["SPK_AGENT2", "D8_A2_ENTER"])
-	if sus >= 3:
-		soz.append(["SPK_AGENT1", "D8_A1_KNOWN", _ajan_ac.bind(1)])
-	elif sus == 0:
-		soz.append(["SPK_AGENT2", "D8_A2_UNKNOWN"])
-	soz.append(["SPK_HIKMET", "D8_H_AGENTS", _ajan_ac.bind(1)])
-	await _giris_sozu(soz)
-	_ajan_hazir = true
-	_on_focus(player.focus_id)
+		if _suren_kesildi and s[0] != "selam":
+			if s[0] == "aldim":
+				_aldim.push_front(s[2])
+			else:
+				_sira.push_front(s)
+			continue
+		_dendi.append(s[2])
+		if s[0] == "uyari":
+			_uyarildi = true
+		elif s[0] == "selam":
+			_selamlasti = true
+			_ajan_ac(1)
+		_on_focus(player.focus_id)
 
 
-## Giriş sözleri: yakalanma ya da Cemil'le konuşma zinciri keserse kalan satırlar o iş bitince sürer (fener uyarısı ve 5. bölümün
-## sonucunu anlatan satır kayboluyordu). Ajanlar ve bant kesildiği anda açılır
-func _giris_sozu(soz: Array) -> void:
-	var zincir: Array = []
-	for i in soz.size():
-		var s: Array = soz[i]
-		zincir.append([s[0], s[1], _giris_satiri.bind(i + 1, s[2] if s.size() > 2 else Callable())])
-	_giris_i = 0
-	_giris_n = soz.size()
-	for tur in soz.size():
-		await hud.soz_akisi(zincir.slice(_giris_i))
-		_ajan_ac(0)
-		_ajan_ac(1)
-		_bant_ac()
-		while phase == "store" and _giris_i < _giris_n and (_busy or hud.chain_busy() or hud.line_open):
-			await get_tree().process_frame
-		if phase != "store" or _giris_i >= _giris_n:
-			return
+## Süren söz bırakılır; yarıdan çoğu duyulmadıysa sonra yeniden söylenir
+func _sozu_kes() -> void:
+	if not _suren.is_empty() and hud.chain_busy():
+		_suren_kesildi = hud.satir_konum() < 0.6 * float(hud.simdiki.get("sure", 0.0))
+	hud.zincir_birak()
 
 
-var _giris_i := 0                   # söylenmeye başlayan giriş satırı sayısı
-var _giris_n := 0
+## Akan söz sürerken Cemil'e bakan oyuncunun E'si sözü geçmez, onunla konuşur (22 sn önünde bekleniyordu). Sözü Cemil söylüyorsa
+## E yine sözü geçer; ödeme her an açıktır
+var _cemil_e := false
 
 
-func _giris_satiri(sira: int, is_: Callable) -> void:
-	_giris_i = sira
-	if is_.is_valid():
-		is_.call()
+func _e_cemilin() -> void:
+	var e := false
+	if not _busy and not player.frozen and player.focus_id == "cemil":
+		e = phase == "street" or phase == "store" and _tezgah_acik() \
+			and (_all_parts() or (_suren.is_empty() or _suren[1] != "SPK_CEMIL" and _suren[0] != "bant"))
+	if e != _cemil_e:
+		_cemil_e = e
+		hud.konusurken_is = e
 
 
 ## Ajan k devriyeye başlar: görüşü ve saat onunla açılır
@@ -767,8 +846,8 @@ func _patrol(delta: float) -> void:
 			if _through_solid == 1:
 				printerr("AUTOTEST: ajan %d rafın/tezgâhın içinde: (%.2f, %.2f)" % [k, a.position.x, a.position.z])
 		# Görüş: mesafe, açı ve raflar
-		# Görmeleri "ışıklarına yakalanmayayım" sözüyle başlar: önce uyarı, sonra ceza
-		if not _busy and not GameState.autotest and _state[-1]["aktif"]:
+		# Devriyeye çıkan görür. Uyarı sözü bitene dek dikkat en çok 0,9'a dolar: çubuk uyarır, ceza gelmez
+		if not _busy and not GameState.autotest:
 			var eye := a.global_position + Vector3(0, 1.5, 0)
 			var p := player.global_position
 			var dv := p - a.global_position
@@ -776,7 +855,7 @@ func _patrol(delta: float) -> void:
 			var fwd := Vector3(sin(a.rotation.y), 0, cos(a.rotation.y))
 			var seen := dv.length() < VIEW_DIST and rad_to_deg(fwd.angle_to(dv.normalized())) < VIEW_ANGLE * 0.6 \
 				and not HardwareStore.blocked(eye, p) and _yatay(p, HardwareStore.COUNTER_POS + Vector3(-1.3, 0, 0.3)) > KASA_PAYI
-			st["aware"] = clampf(float(st["aware"]) + (delta * 1.5 * _alert if seen else -delta * 0.6), 0.0, 1.0)
+			st["aware"] = clampf(float(st["aware"]) + (delta * 1.5 * _alert if seen else -delta * 0.6), 0.0, 1.0 if _uyarildi else 0.9)
 			worst = maxf(worst, st["aware"])
 			if st["aware"] >= 1.0:
 				st["aware"] = 0.0
@@ -862,7 +941,7 @@ func _caught(agent: Person) -> void:
 	if _busy:
 		return
 	_busy = true
-	hud.zincir_birak()            # ajanların giriş sözü sürüyorsa bırakılır
+	_sozu_kes()
 	for st: Dictionary in _state:
 		st["aktif"] = true
 	player.frozen = true
@@ -899,10 +978,10 @@ func _caught(agent: Person) -> void:
 	Stage.reach(agent, Stage.player_arm(player), 0.6)
 	if _catches >= MAX_CATCHES:
 		_sepete_el_koy(agent)
-	var giris := _giris_i
+	var once := _soylenen
 	await _say(spk, key)
-	if GameState.autotest and _giris_i != giris:
-		_bot_kusur("ajanların giriş sözü yakalanmanın üstüne bindi")
+	if GameState.autotest and _soylenen != once:
+		_bot_kusur("akan söz yakalanmanın üstüne bindi")
 	if _catches >= MAX_CATCHES:
 		_busy = false
 		await _fail("caught")
@@ -976,16 +1055,16 @@ func _pick(id: String) -> void:
 	if _busy or _have.has(id) or not id in _needed or not _alinabilir(id):
 		return
 	_busy = true                   # yalnız uzanıp sepete koyarken (bir saniye): görüş ve saat söz boyunca durmaz
+	if not _uzandi:                # ilk uzanışta ajanlar içerideyse görmeye başlar, uyarı sözü sıradakinin önüne geçer
+		_uzandi = true
+		if _ajan_icerde:
+			_ajan_ac(0)
 	hud.set_prompt("")
 	await _sepete_koy(id)
 	_have[id] = true
 	_busy = false
 	_update_objective()
-	var soz := [["SPK_HIKMET", "D8_H_GOT_" + id.to_upper()]]
-	if GameState.autotest:
-		await hud.soz_akisi(soz)
-	else:
-		hud.soz_akisi(soz)         # yürürken söylenir
+	_aldim.append("D8_H_GOT_" + id.to_upper())      # yürürken, sırası gelince söylenir
 	_on_focus(player.focus_id)
 
 
@@ -1021,12 +1100,17 @@ func _bekle_sn(s: float) -> void:
 func _talk_cemil() -> void:
 	if _busy:
 		return
-	hud.zincir_birak()
+	_sozu_kes()
 	if phase == "store" and _all_parts():
 		await _checkout()
 		return
+	# Bandın yeri daha söylenmediyse önce onu söyler (oyuncu serbest): "Bir de bant lazım" / "Bant mı? Bitti."
+	if not _sirada("bant").is_empty() and not _bant_one:
+		_bant_one = true
+		return
 	_busy = true
 	player.frozen = true
+	await hud.soz_bitsin()
 	if phase == "store" and not _tea_used and _agents.size() > 0:
 		var c := await hud.choose(["UI_CH8_TEA", "UI_CH8_HINT"], 0.0, 0 if GameState.autotest else 1)
 		if c == 0:
@@ -1143,10 +1227,13 @@ func _fener(a: Person, yanik: bool) -> void:
 func _phone(auto_pick := -1) -> void:
 	if _busy or _called:
 		return
+	_busy = true
+	_sozu_kes()
+	await hud.soz_bitsin()
 	if not GameState.flags.get("nihat_card", false):
 		hud.bark("SPK_HIKMET", "D8_H_NO_CARD", 3.0)
+		_busy = false
 		return
-	_busy = true
 	player.frozen = true
 	var ph := store.get_node_or_null("Phone") as Node3D
 	if ph:
@@ -1706,7 +1793,8 @@ func _auto() -> void:
 	player.global_position = Vector3(0, 0.05, -2.0)
 	var v := GameState.autotest_variant
 	# Yakalanma, ajanların giriş sözleri akarken denenir: söz çakışması yalnız o anda çıkıyordu
-	while phase != "store" or not (_ajan_hazir or v == "caught" and _state.size() == 2 and _state[0]["aktif"]):
+	# Gerçek hızda bot, oyuncu gibi sözler akarken toplar
+	while phase != "store" or not (_ajan_hazir or v == "caught" and _uyarildi or GameState.pace and not v in ["caught", "call", "rulefree", "tea"]):
 		await get_tree().process_frame
 	if v in ["call", "rulefree"]:
 		await _phone(0)
@@ -1721,18 +1809,34 @@ func _auto() -> void:
 				await _caught(_agents[i % _agents.size()])
 			while i == 0 and not _ajan_hazir:      # kesilen giriş sözleri sürer
 				await get_tree().process_frame
-		if _giris_i < _giris_n:
-			_bot_kusur("ajanların giriş sözlerinin %d satırı söylenmedi" % (_giris_n - _giris_i))
+		_soz_denetle()
 		return
 	if v == "late":
 		await _pick(_needed[0])
 		await _fail("late")
 		return
 	for id in _needed:
+		while not _alinabilir(id):
+			await get_tree().process_frame
 		if GameState.pace:
 			await _bot_yanina(id)
 		await _pick(id)
-	await _checkout()
+	while phase == "store" and not (_ajan_hazir and _suren.is_empty()):
+		await get_tree().process_frame
+	_soz_denetle()
+	if _outcome == "":
+		await _checkout()
+
+
+## Testte: sıradaki her söz ve alınan her parçanın sözü sonuna dek söylendi mi
+func _soz_denetle() -> void:
+	if not _uyarildi or not _selamlasti:
+		_bot_kusur("fener uyarısı ya da selam söylenmedi")
+	for id: String in _have:
+		if not "D8_H_GOT_" + id.to_upper() in _dendi:
+			_bot_kusur("'%s' parçasının sözü söylenmedi" % id)
+	if not _sira.is_empty() or not _aldim.is_empty():
+		_bot_kusur("%d akan söz söylenmedi" % (_sira.size() + _aldim.size()))
 
 
 ## Gerçek hızlı test koşusunda bot parçanın önüne geçer (12 m öteden alıyordu)
@@ -1827,10 +1931,10 @@ func _make_chart() -> Flowchart:
 
 # ================================================================ etkileşim
 
-## Cemil: ajanlar yerleşene dek zaten anlatıyor (istem çıkmaz); kasaya "buyur" edilene ve parçaları tamamlayana hep açık.
-## Telefon ajanların giriş sözleri bitince açılır (basınca o sözlerin bitmesi donuk bekleniyordu)
+## Cemil: ajanlar selam verene dek zaten konuşuluyor (istem çıkmaz); kasaya "buyur" edilene ve parçaları tamamlayana hep açık.
+## Telefon fener uyarısından sonra açılır ("iki ajanınız beni kovalıyor"); basınca süren söz kesilir, beklenmez
 func _tezgah_acik() -> bool:
-	return _ajan_hazir or _all_parts() or _catches > 0
+	return _selamlasti or _all_parts() or _catches > 0
 
 
 func _on_focus(id: String) -> void:
@@ -1840,7 +1944,7 @@ func _on_focus(id: String) -> void:
 	elif not _busy and phase == "store":      # tanışmadan önce camın arkasından telefon açılıyor, Cemil'le konuşuluyordu
 		if id == "cemil" and _tezgah_acik():
 			p = tr("UI_PROMPT3_TALK") % tr("SPK_CEMIL")
-		elif id == "phone" and _ajan_hazir:
+		elif id == "phone" and _uyarildi:
 			p = tr("UI_PROMPT8_PHONE")
 		elif id.begins_with("part:") and _alinabilir(id.trim_prefix("part:")):
 			p = tr("UI_PROMPT5_PICK") % tr(PART_KEYS[id.trim_prefix("part:")])
@@ -1855,7 +1959,7 @@ func _on_interact(id: String) -> void:
 		return
 	if id == "cemil" and _tezgah_acik():
 		_talk_cemil()
-	elif id == "phone" and _ajan_hazir:
+	elif id == "phone" and _uyarildi:
 		_phone()
 	elif id.begins_with("part:"):
 		_pick(id.trim_prefix("part:"))

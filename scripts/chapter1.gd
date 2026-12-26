@@ -600,17 +600,17 @@ func _bedroom() -> void:
 	hud.set_prompt("")
 	bed.set_ringing(false)
 	Audio.sfx("ui_select", -8.0)
-	# Replik geçmek hiç öğretilmiyordu (ipucu altyazı kutusunda küçük gri yazı): oyunun ilk iki repliğinde ortada da durur
+	# Replik geçmek hiç öğretilmiyordu (ipucu altyazı kutusunda küçük gri yazı): oyunun ilk repliğinde ortada da durur
 	if not fast:
 		hud.set_qte(GameState.tr_pad("UI_CONTINUE"))
 	await _t("D1P_T_01")
-	await _h("D1P_H_02")
 	hud.set_qte("")
-	# Telefon komodinde hoparlörde: Tolga kalkar, konuşma sürerken odada yürür, pencereden karşıdaki garaja bakar, "sabah konuşsak"
-	# deyince yatağa döner (oyunun ilk yarım dakikası yatakta donuk dinleniyordu)
+	# Telefon komodinde hoparlörde: Hikmet cevap verirken Tolga kalkar, konuşma sürerken odada yürür, pencereden karşıdaki garaja
+	# bakar, "sabah konuşsak" deyince yatağa döner (oyunun ilk yarım dakikası yatakta donuk dinleniyordu)
+	hud.soz_akisi([["SPK_HIKMET", "D1P_H_02"], ["SPK_TOLGA", "D1P_T_03"], ["SPK_HIKMET", "D1P_H_04"], ["SPK_TOLGA", "D1P_T_05"],
+		["SPK_HIKMET", "D1P_H_06"]])
 	_yatak_cam = null
 	await _yataktan_kalk(bed, cam, Bedroom.WINDOW)
-	hud.soz_akisi([["SPK_TOLGA", "D1P_T_03"], ["SPK_HIKMET", "D1P_H_04"], ["SPK_TOLGA", "D1P_T_05"], ["SPK_HIKMET", "D1P_H_06"]])
 	await _odada_gez(bed)
 	# "Beş dakika daha": yatağa uzanır, pencereye döner, gözlerini kapatır (ekran kararır)...
 	bas.look_at(bed.world(Bedroom.LIE_LOOK))
