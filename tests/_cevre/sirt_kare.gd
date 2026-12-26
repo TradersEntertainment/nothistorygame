@@ -1,8 +1,8 @@
 extends Node
 ## Sırt galerisi: kişiyi yandan ve arkadan, oyunun hazırladığı son biçimiyle çeker (sırt düz mü, kavisli mi). kapak.sh içinden:
-## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/sirt_kare.gd').new()|n.ch = ch|ch.get_tree().root.add_child(n)"
+## bash C:/oyun/arac/kadro/sirt/cek.sh <etiket> <ad,ad>   (hangi oyunun kadrosu olursa olsun; kişi listesi yalnız argümandan)
 ## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] [--bak=0.9: bakılan yükseklik, --uzak=1.2: uzaklık (bilek, etek)] → kare/kapak/<et>.jpg
-## Aynı koşuda başka galeri: D:/oyun_gecici/sirt/<et>.is, her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
+## [--kemik=R_Forearm: kamera o kemiğe bakar (dirsek, bilek)] Aynı koşuda başka galeri: --is=<dosya> (yoksa kare/kapak/<et>.is), her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
 var ch: Node
 var _a := {}
 
@@ -14,7 +14,9 @@ func _ready() -> void:
 		if s.begins_with("--") and i > 0:
 			_a[s.substr(2, i - 2)] = s.substr(i + 1)
 	await _galeri()
-	var isler := "D:/oyun_gecici/sirt/%s.is" % str(_a.get("et", "sirt"))
+	var isler := str(_a.get("is", ""))
+	if isler == "":
+		isler = "C:/oyun/kare/kapak/%s.is" % str(_a.get("et", "sirt"))
 	if FileAccess.file_exists(isler):
 		for st in FileAccess.get_file_as_string(isler).split("\n", false):
 			_a = {"boy": "640"}
@@ -88,7 +90,10 @@ func _galeri() -> void:
 		for j in acl.size():
 			var y := on.rotated(Vector3.UP, deg_to_rad(float(acl[j])))
 			var h := k.global_position + Vector3.UP * (float(_a.get("bak", "1.12")) if i < kim.size() else 0.8)
-			c.global_position = h + y * float(_a.get("uzak", "1.9")) + Vector3.UP * 0.12
+			if _a.has("kemik"):
+				var sk: Skeleton3D = k.get_node("GDeri").skel
+				h = sk.global_transform * sk.get_bone_global_pose(maxi(sk.find_bone(str(_a["kemik"])), 0)).origin
+			c.global_position = h + y * float(_a.get("uzak", "1.9")) + Vector3.UP * (0.0 if _a.has("kemik") else 0.12)
 			c.look_at(h)
 			for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
 				(e as CanvasLayer).visible = false
