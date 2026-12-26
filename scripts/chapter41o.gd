@@ -36,8 +36,14 @@ const AZAPS := [
 	{"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true},
 	{"coat": Color("6a5a3a"), "pants": Color("d8d0c0"), "hat": "azap"},
 ]
-const BASLANGIC := Vector3(1.0, 0.0, 36.0)        # yerel: oyuncu ovadan gelir; Nihat'ın sözü bu yolda biter
-const SELAM_YERI := Vector3(0.5, 0.0, 5.0)         # yerel: halkanın içi, Turgut'un oyuncuyu götürdüğü yer
+# Açılış yürüyüşü (yerel): oyuncu ovadan gelir, Nihat'ın sözü yolda sürer; Turgut meydanın dışında karşılar, halkaya birlikte
+# yürürler, onun sözleri de bu yolda söylenir (halkanın içinde yirmi dört saniye durup dinleniyordu)
+const BASLANGIC := Vector3(1.0, 0.0, 54.0)
+const KARSILAMA := Vector3(2.6, 0.0, 26.0)
+const MEYDAN_YOLU := [Vector3(1.4, 0.0, 19.5), Vector3(0.9, 0.0, 13.5), Vector3(0.6, 0.0, 8.2), Vector3(0.5, 0.0, 5.0)]
+const YOL_ADIMI := 1.35                            # Turgut'un yürüyüşü (m/sn)
+const YOL_ARA := 4.5                               # oyuncu bundan geride kalırsa durup bekler (m)
+const YOL_BOS := Rect2(YARD_AT.x - 4.0, YARD_AT.z + 15.0, 10.0, 43.0)      # bu yola ova eşyası konmaz
 const HIZIR_CAGRI := 4.6                           # "Hızır! Tahta kılıçları getir" sözün kaçıncı saniyesinde
 const FOTO_AT := Vector3(-7.2, 1.2, 5.6)           # yerel: bir çift talimde, iki okçu, iki oturan aynı karede (tek çift görünüyordu)
 const BAG_AT := Vector3(-1.3, 0.0, 0.5)     # iskelenin üstünde kum torbası atan azap (iskeleye göre)
@@ -96,7 +102,7 @@ func _ready() -> void:
 		ss.hendek_bolme = false
 		walls = ss
 		O = sur.ova_ofs()
-	walls.field_keep = [Rect2(YARD_AT.x - 13.0, YARD_AT.z - 15.0, 26.0, 30.0), Rect2(-53.0, 128.0, 10.0, 11.5)]      # talim meydanı; yolun çadırı (yol_satir_p5.gd)
+	walls.field_keep = [Rect2(YARD_AT.x - 13.0, YARD_AT.z - 15.0, 26.0, 30.0), Rect2(-53.0, 128.0, 10.0, 11.5), YOL_BOS]      # talim meydanı; yolun çadırı (yol_satir_p5.gd)
 	add_child(walls)
 	walls.set_repair(3)
 	walls.make_day()
@@ -228,6 +234,10 @@ func _run() -> void:
 	# Oyuncu ovadan meydana kendisi yürür; Nihat'ın sözü yolda sürer (yirmi beş saniye kıpırdamadan dinliyordu)
 	var bas := yard.at(BASLANGIC)
 	player.global_position = Vector3(bas.x, SiegeField.surf(bas.x - O.x, bas.z - O.z) + O.y + 0.12, bas.z)
+	if not GameState.autotest:
+		var ks := yard.at(KARSILAMA)
+		turgut.global_position = Vector3(ks.x, SiegeField.surf(ks.x - O.x, ks.z - O.z) + O.y, ks.z)
+		turgut.face_toward(player.global_position)
 	player.face(turgut.global_position + Vector3(0, 1.5, 0))
 	player.show_remote(true)        # el açık: elde eşya (düelloda kapanır, bitince geri açılır)
 	_capture_mouse()
@@ -243,14 +253,14 @@ func _run() -> void:
 		await drill.teacher_near()      # selamı halkanın kenarından değil, yanına gelip verir (5.5 m; SAYDIST)
 		await hud.say("SPK_AZAPBASI", "D41O_H_HELLO")
 	else:
-		# Nihat kulakta sözünü bitirirken ve Turgut selam verirken oyuncu serbest, sıradaki hedef belli (on beş saniye
-		# hedefsiz dikiliyordu)
-		hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), yard.at(SELAM_YERI), 1.9)
+		# Nihat kulakta sözünü bitirirken ve Turgut selam verirken oyuncu serbest
+		_dinle_hedefi()
 		await drill.teacher_near()
 		hud.say_chain([["SPK_AZAPBASI", "D41O_H_HELLO"]])
 		while hud.chain_busy() and hud.simdiki.get("anahtar", "") != "D41O_H_HELLO":
 			await get_tree().process_frame
 		await get_tree().create_timer(2.5, false).timeout
+		drill._teacher_home = yard.at(TURGUT_AT)      # derste halkanın girişinde durur, karşıladığı yere dönmez
 	await _halkaya_yuru()
 	await drill.directions()
 	await drill.blocking()
@@ -298,12 +308,16 @@ func _halkaya_yuru() -> void:
 		drill.karanlikta = _ders_hazir
 
 
+func _dinle_hedefi() -> void:
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_AZAPBASI"), turgut, 1.9)
+
+
 ## Oyuncu halkaya girince "halkaya gir" yazısı kalkar (söz sürerken yirmi iki saniye bitmiş işi gösteriyordu)
 func _halkada_bitir() -> void:
 	var yer := yard.at(TrainingYard.RING)
 	while phase == "walk" and not _isi_basladi:
 		if Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < TrainingYard.RING_R - 0.4:
-			hud.set_objective("")
+			_dinle_hedefi()
 			return
 		await get_tree().process_frame
 
@@ -336,13 +350,17 @@ func _hizir_isi() -> void:
 
 ## Turgut halkanın girişinden geçip kuklanın karşısına yürür; oyuncu geride kalırsa durup bekler
 func _turgut_onden() -> void:
-	for p: Vector3 in [Vector3(0.6, 0.0, 8.2), SELAM_YERI]:
-		await Stage.approach(turgut, yard.at(p), 0.0, 1.5)
-		Stage.face(turgut, player.global_position)
-		while phase == "walk" and player.global_position.distance_to(turgut.global_position) > 3.6:
-			await get_tree().process_frame
+	for p: Vector3 in MEYDAN_YOLU:
+		if GameState.autotest and p.z > 9.0:
+			continue
+		await Stage.approach(turgut, yard.at(p), 0.0, YOL_ADIMI)
+		if phase == "walk" and player.global_position.distance_to(turgut.global_position) > YOL_ARA:
+			Stage.face(turgut, player.global_position)
+			while phase == "walk" and player.global_position.distance_to(turgut.global_position) > YOL_ARA:
+				await get_tree().process_frame
 		if phase != "walk":
 			return
+	Stage.face(turgut, player.global_position)
 
 
 ## Hızır yerde yatan kuklanın yanına çömelir, kazığından tutup diker, yerine döner
