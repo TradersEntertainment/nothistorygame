@@ -25,6 +25,8 @@ const CROWD_TIME := 90.0
 const HIT_DIST := 25.0
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
+const CarkTut := preload("res://scripts/player/cark_tut.gd")      # iki elle kollu çark (ortak parça)
 const DISARI_T := 60.0          # kalıbı kırmaya inmeyen oyuncuyu bu kadar bekler, sonra işçiler bitirir
 
 var level: EdirneYard
@@ -512,43 +514,11 @@ var _bad_tilted := false
 var _gun_base_y := 0.0
 
 
-## Tolga'nın iki eli çarkın kollarında: kol döndükçe onunla iner (sol) ve çıkar (sağ), sonra sıradaki kola geçer. Eskiden çark
-## kendi dönüyor, Tolga'nın elinde kumanda duruyordu
-const EL_BAS := [0.86, 0.08]         # sol ve sağ elin yeni kola uzandığı açı (rad; 0 yukarı, artı sola): iki komşu kol
-const EL_YOL := [0.62, 0.34]         # el kolu bu kadar götürür, sonra bırakır; iki el sırayla bırakır (ikisi birden havada kalmasın)
 ## Çıkrıkta duruş: çarkın önündeki basamakta, bakış yükselen namluya; çark altta kalır (oyuncu 40-90 sn kendi çarkına bakıyordu)
 const CARK_YER := Vector3(1.6, 0.2, -0.08)      # iki el de kolların üstüne yetişir (sağ el erimin ucunda, kolun yanında havada kalıyordu)
 const CARK_BAK := Vector3(-0.743, -0.2, 0.669)
-var _el_k := [99, 99]
-var _el_p := [Vector3.INF, Vector3.INF]
-var _el_don := INF
-
-
-func _eller_carkta(dt: float) -> void:
-	var hub: Node3D = level.drums[0]
-	var don := hub.rotation.x
-	# El kameranın yerelinde yumuşatılarak gelir, çark da bu kareden sonra döner: dönen kolun 8 cm gerisinde, havada kalıyordu.
-	# Hedef o gecikme kadar önde verilir
-	var hiz := 0.0 if _el_don == INF or dt <= 0.0 else (don - _el_don) / dt
-	_el_don = don
-	var ondeki := clampf(hiz * dt / clampf(dt * 14.0, 0.05, 1.0), -0.35, 0.35)
-	for s in 2:
-		if int(_el_k[s]) == 99:
-			_el_k[s] = roundi((float(EL_BAS[s]) - don) / (PI * 0.25))
-		while int(_el_k[s]) * PI * 0.25 + don - float(EL_BAS[s]) > float(EL_YOL[s]):
-			_el_k[s] = int(_el_k[s]) - 1
-		while int(_el_k[s]) * PI * 0.25 + don - float(EL_BAS[s]) < float(EL_YOL[s]) - PI * 0.25 - 0.06:
-			_el_k[s] = int(_el_k[s]) + 1
-		var k := int(_el_k[s]) * PI * 0.25 + ondeki
-		var h := hub.to_global(Vector3(0.0, cos(k), sin(k)) * 0.49)
-		_el_p[s] = h if _el_p[s] == Vector3.INF else (_el_p[s] as Vector3).move_toward(h, dt * 7.0)
-	# Yumruğun içi kolun ekseninde: bilek değil avuç kolda, parmaklar kolun çevresinde
-	var cam := player.camera
-	var ek: Array[Vector3] = []
-	for s in 2:
-		var k := int(_el_k[s]) * PI * 0.25
-		ek.append((cam.global_basis.inverse() * (hub.global_basis * Vector3(0.0, cos(k), sin(k)))).normalized())
-	player.iki_tut(cam.to_local(_el_p[0]), ek[0], cam.to_local(_el_p[1]), ek[1])
+const CARK_AYAR := {"kol": 8, "yari": 0.49, "sol": 0.785, "sag": 0.0}
+var _cark: Node      # iki eli kollarda, çarkı döndüren parça (player/cark_tut.gd)
 
 
 func _set_gun_lift() -> void:
@@ -585,6 +555,7 @@ func _crank() -> void:
 	await get_tree().create_timer(1.0, false).timeout
 	await Stage.oyuncu_don(player, gz, 0.4)      # çark altta, yükselen namlu ortada
 	player.frozen = true
+	_cark = CarkTut.kur(player, level.drums[0], CARK_AYAR)
 	meter.enabled = true
 	balance.visible = true
 	balance.show_keys = false
@@ -602,7 +573,6 @@ func _crank() -> void:
 			continue
 		var dt := get_process_delta_time()
 		left -= dt
-		_eller_carkta(dt)
 		var orta := (_rear + _front) * 0.5
 		# Yolun ortasında ön zincir bir bakla atlar: iş değişir, oyuncu çevirmez, çıkrığını tutar; ustabaşı arayı kapatır.
 		# Tutmazsa kendi tamburu da geri boşalır (dört tur birbirinin aynıydı)
@@ -627,7 +597,7 @@ func _crank() -> void:
 				_turn(1)
 			if not (Input.is_action_pressed("interact") or GameState.autotest) and _rear > _front:
 				_rear = maxf(_front, _rear - dt * 0.22)
-				(level.drums[0] as Node3D).rotation.x -= dt * 5.0
+				_cark.kaydir(-dt * 5.0)
 				_set_gun_lift()
 				if not bosaldi:
 					bosaldi = true
@@ -670,8 +640,7 @@ func _crank() -> void:
 				# Tambur geri boşalır
 				hud.set_qte("")
 				_rear = maxf(0.0, _rear - 0.5)
-				var hub: Node3D = level.drums[0]
-				hub.create_tween().tween_property(hub, "rotation:x", hub.rotation.x - PI * 3.0, 0.5)
+				_cark.don(-PI * 3.0, 0.5)
 				Audio.sfx("cark", 6.5, 1.21)
 				hud.bark("SPK_URBAN", "D34O_U_PAWL", 3.0)
 				_set_gun_lift()
@@ -695,7 +664,7 @@ func _crank() -> void:
 		hud.set_objective(tr("UI_OBJ34O_CRANK") % [int((_rear + _front) * 0.5), int(EdirneYard.LIFT)])
 	meter.enabled = false
 	meter.bekle = false
-	player.release_both()
+	_cark.birak()
 	_tut = false
 	for w: Person in _workers:
 		if _kenar and w.activity == "haul":
@@ -736,8 +705,11 @@ func _turn(side: int) -> void:
 	else:
 		_front += STEP_UP
 		foreman.set_activity("row")
-	var hub: Node3D = level.drums[side]
-	hub.create_tween().tween_property(hub, "rotation:x", hub.rotation.x + PI * (0.25 if side == 0 else 0.5), 0.35)      # Tolga'nın eli kolla birlikte döner
+	if side == 0:
+		_cark.don(PI * 0.25, 0.35)      # Tolga'nın eli kolla birlikte döner
+	else:
+		var hub: Node3D = level.drums[side]
+		hub.create_tween().tween_property(hub, "rotation:x", hub.rotation.x + PI * 0.5, 0.35)
 	Audio.sfx("cark", -5.5, lerpf(1.0, 1.0 + side * 0.2, 0.35))
 	_set_gun_lift()
 
@@ -2277,6 +2249,8 @@ func _after_blast() -> void:
 		hud.bark("SPK_URBAN", "D34O_U_BLAST", 4.0)
 
 
+const SULTAN_YANI := 3.5      # maiyetin durduğu yer (m): fotoğrafta yerinden oynatılmaz
+
 func _photo_sultan() -> void:
 	player.frozen = false
 	var target := Node3D.new()
@@ -2291,6 +2265,12 @@ func _photo_sultan() -> void:
 	cam.start()
 	level.set_snow(false)
 	_ince_duman()
+	# Oyuncuyla Sultan'ın arasına giren kenara çekilir (kolunu kaldıran muhafız kareyi kapatıyordu); Sultan'ın yanındakiler durur
+	var onde: Array = find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool:
+		return n is Person and not n.get_parent() is Horse and (n as Person).is_visible_in_tree() and (n as Person).global_position.distance_to(fatih.global_position) > SULTAN_YANI)
+	var ac := OnunuAc.kur(self, player, target, onde, {"en": 0.6, "koni": 0.06, "arka": -SULTAN_YANI,
+		"zemin": func(x: float, z: float) -> float: return _gy(Vector3(x, 0, z)).y,
+		"once": func(m: Node3D) -> void: _yuruyen = _yuruyen.filter(func(y: Dictionary) -> bool: return y["p"] != m)})
 	var t := 0.0
 	# Sultan yerinde duruyor: görev oyuncuda süreyle kapanmaz (15 sn sonra sessizce kaçıyordu)
 	while not cam.done and t < (3.0 if GameState.autotest else INF):
@@ -2302,6 +2282,7 @@ func _photo_sultan() -> void:
 			player.global_position = _gy(EdirneYard.SULTAN_SPOT + Vector3(5.0, 0, 3.0)) + Vector3(0, 0.05, 0)
 			player.face(target.global_position)
 	cam.stop()
+	ac.queue_free()
 	hud.set_objective("")
 	if not _photo.is_empty():
 		hud.bark("SPK_TOLGA", "D34O_T_PHOTO", 3.5)
