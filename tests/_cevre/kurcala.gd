@@ -289,6 +289,8 @@ func _process(dt: float) -> void:
 	if t > oyun_sure:
 		_bitir("SURE_DOLDU evre=%s hedef=%s" % [ilk.get("phase"), hedef_ad.left(60)])
 		return
+	if beceri != null:
+		beceri.ses_saati(dt)
 	_denetle(dt)
 	_oyna(dt)
 
@@ -532,6 +534,7 @@ func _davran(dt: float) -> void:
 	if not h is Vector3:
 		if beceri != null and (hud.is_talking() or t - hedef_t < 8.0):      # işaret yokken konuşanı dinler, bekler
 			_yurume_birak()
+			beceri.ara_ac()
 			beceri.ufuk(dt)
 			return
 		if t > dav_son or dav_yer.distance_to(pl.global_position) < 1.5:      # işaret yok: çevrede dolaşır
@@ -539,6 +542,10 @@ func _davran(dt: float) -> void:
 			dav_yer = pl.global_position + Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
 		h = dav_yer
 	_yuru(h, dt)
+
+
+func istem_yok() -> bool:
+	return not hud._prompt.visible or hud._prompt.text == ""
 
 
 func _yuru(h: Vector3, dt: float) -> void:
@@ -558,23 +565,26 @@ func _yuru(h: Vector3, dt: float) -> void:
 		beceri.geri = false
 	if beceri == null or not beceri.geri:
 		birak(KEY_S)
-	if d.length() < 1.3 and t >= kac_t:
+	var dur: float = 1.3 if beceri == null else beceri.dur_uzak(h, d.length())
+	if d.length() < dur and t >= kac_t:
 		if vardi_t < 0.0:
 			vardi_t = t
 		# Kapı, eşik gibi yer: E'lik bir şey yoksa durup beklemez, geldiği yönde içinden geçer
-		if t - vardi_t > 1.5 and pl.focus_id == "" and _odak(h) == h:
+		if t - vardi_t > 1.5 and pl.focus_id == "" and _odak(h) == h and (beceri == null or dur < 2.0 and not hud.is_talking()):
 			vardi_t = -1.0
 			kac_yon = son_yon
 			kac_t = t + 1.6
 		else:
 			_yurume_birak()
+			if beceri != null and istem_yok():
+				beceri.ara_ac()
 			_bak(_odak(h), 0.25)
 			takil_t = 0.0
 			if beceri != null and beceri.dibinde(h):      # dibinde ama istem yok: geri çekilip bakar
 				kac_yon = -son_yon
 				kac_t = t + 1.6
 			return
-	elif d.length() >= 1.3:
+	elif d.length() >= dur:
 		vardi_t = -1.0
 	var yon := d.normalized()
 	if t >= kac_t:

@@ -119,25 +119,51 @@ func _tirman(dt: float) -> bool:
 		_tir_t = b.t + 5.0
 		b.yaz("NE_YAPACAGINI_ANLAMADI", "hedef 'tırman' diyor, hangi tuş olduğu ekranda yazmıyor", "tirman")
 		return false
-	# en yakın tutunulacak duvara döner
+	# en yakın tutunulacak duvara yürür, dibine gelince Space (işaret havada, duvar 1-2 m yanda olabilir)
 	var en := Vector3.ZERO
-	var en_d := INF
+	var en_u := 3.2
+	var goz: Vector3 = b.pl.global_position + Vector3.UP * 1.1
 	for i in 16:
 		var y := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
-		if tr._wall(y, 1.1, 0.6).is_empty() and tr._wall(y, 0.45, 0.6).is_empty():
+		var v: Dictionary = tr._ray(goz, goz + y * 3.2)
+		if v.is_empty() or absf((v["normal"] as Vector3).y) > 0.4 or not tr.climbable(v["collider"]):
 			continue
-		var puan := y.angle_to(d.normalized()) if d.length() > 0.3 else 0.0
-		if puan < en_d:
-			en_d = puan
+		var u: float = goz.distance_to(v["position"])
+		if u < en_u:
+			en_u = u
 			en = y
 	if en == Vector3.ZERO:
 		return false
-	b._yurume_birak()
 	b._bak(b.pl.camera.global_position + en * 2.0, clampf(dt * 8.0, 0.05, 0.5))
-	if (-b.pl.global_transform.basis.z).angle_to(en) < 0.3 and b.t > _tir_t:
+	if (-b.pl.global_transform.basis.z).angle_to(en) > 0.35:
+		b._yurume_birak()
+		return true
+	b._tut(KEY_W, true)      # duvarı iter: oyunun tuş ipucu da böyle çıkar
+	if en_u < 0.85 and b.t > _tir_t:
 		_tir_t = b.t + 0.9
 		b.bas(KEY_SPACE)
 	return true
+
+
+## Yüklü makinede Dummy ses sürücüsü 2,5-3 kat yavaş çalıyor, sözler olduğundan uzun duruyordu (5,9 sn'lik söz 16 sn).
+## Kaydın gerçek uzunluğu oyun saatinde dolunca ses durdurulur: süreler oyuncununkiyle aynı olur.
+var _ses_a: AudioStream
+var _ses_k := ""
+var _ses_t := 0.0
+func ses_saati(dt: float) -> void:
+	var v: AudioStreamPlayer = b.hud._voice
+	if v == null or not v.playing or v.stream == null or v.stream_paused:
+		_ses_a = null
+		return
+	var k: String = b.hud._sub_text.text
+	if v.stream != _ses_a or (k != _ses_k and v.get_playback_position() < 0.3):
+		_ses_a = v.stream
+		_ses_t = 0.0
+	_ses_k = k
+	_ses_t += dt
+	if _ses_t > v.stream.get_length() / maxf(v.pitch_scale, 0.1) + 0.05:
+		v.stop()
+		_ses_a = null
 
 
 # ---------------------------------------------------------------- dövüş
@@ -459,8 +485,7 @@ func soze_bak(dt: float) -> bool:
 	if u > 5.0 or (h is Vector3 and b.pl.global_position.distance_to(h) > 3.5):
 		return false
 	b._yurume_birak()
-	if u < 1.3 and not b.pl.frozen:      # burun buruna durmaz: bir adım geri çekilir
-		b._tut(KEY_S, true)
+	ara_ac()
 	b._bak(k.global_position + Vector3(0, 1.62, 0), clampf(dt * 5.0, 0.02, 0.4))
 	return true
 
@@ -605,3 +630,60 @@ func ufuk(dt: float) -> void:
 	if absf(c.rotation.x) > 0.12:
 		var y: Vector3 = -b.pl.global_transform.basis.z
 		b._bak(c.global_position + y * 5.0 + Vector3(0, -0.2, 0), clampf(dt * 2.0, 0.01, 0.2))
+
+
+## Burun buruna durmaz: önünde 1,2 m'den yakın biri varsa bir adım geri çekilir (kareler göğüs düğmeleriyle doluyordu)
+var _ara_sn := 0.0
+var _ara_var := false
+func ara_ac() -> void:
+	if b.pl.frozen:
+		return
+	if b.t > _ara_sn:
+		_ara_sn = b.t + 0.2
+		_ara_var = onde(1.25) != null
+	if _ara_var:
+		b._tut(KEY_S, true)
+
+
+func onde(uzak: float) -> Node3D:
+	var y: Vector3 = -b.pl.global_transform.basis.z
+	for g: String in ["persons", "soldiers", "garrison"]:
+		for n: Node in b.get_tree().get_nodes_in_group(g):
+			var k := n as Node3D
+			if k == null or not k.is_visible_in_tree():
+				continue
+			var d: Vector3 = k.global_position - b.pl.global_position
+			if absf(d.y) < 1.5 and Vector2(d.x, d.z).length() < uzak and y.dot(Vector3(d.x, 0, d.z).normalized()) > 0.5:
+				return k
+	return null
+
+
+## Hedef bir kişiyse iki adım öteden durur; orada 2,5 sn'de iş değişmezse yaklaşır
+var _kd_ad := ""
+var _kd_t := -1.0
+var _kd_ok := false
+var _kd_sn := 0.0
+var _kd_kisi := false
+func dur_uzak(h: Vector3, d: float) -> float:
+	if b.hedef_ad != _kd_ad:
+		_kd_ad = b.hedef_ad
+		_kd_t = -1.0
+		_kd_ok = false
+	if _kd_ok or d > 4.0:
+		return 1.3
+	if b.t > _kd_sn:
+		_kd_sn = b.t + 0.3
+		_kd_kisi = false
+		for g: String in ["persons", "soldiers"]:
+			for n: Node in b.get_tree().get_nodes_in_group(g):
+				var k := n as Node3D
+				if k != null and k.is_visible_in_tree() and Vector2(k.global_position.x - h.x, k.global_position.z - h.z).length() < 0.8:
+					_kd_kisi = true
+	if not _kd_kisi:
+		return 1.3
+	if d < 2.1:
+		if _kd_t < 0.0:
+			_kd_t = b.t
+		elif b.t - _kd_t > 2.5 and b.hud._prompt.text == "" and not b.hud.is_talking():
+			_kd_ok = true
+	return 2.1

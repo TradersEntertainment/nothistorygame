@@ -91,6 +91,18 @@ func physics(delta: float) -> bool:
 ## (39o: "Cumbaya tırman" tuşu söylemiyordu; oyuncu evin dibinde kiremit yiyip duruyordu)
 var _it_t := 0.0
 var _it_yazdi := false
+var _alt_t := 0.0
+
+
+func _duvar_yakin() -> bool:
+	var from := p.global_position + Vector3.UP * 1.1
+	for i in 8:
+		var v := _ray(from, from + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 2.2)
+		if not v.is_empty() and absf((v["normal"] as Vector3).y) < 0.4 and climbable(v["collider"]):
+			return true
+	return false
+
+
 func _tirman_ogret(delta: float) -> void:
 	if state != "":
 		_it_yazdi = true
@@ -103,6 +115,13 @@ func _tirman_ogret(delta: float) -> void:
 	var itiyor: bool = h is Vector3 and Input.is_action_pressed("move_forward") and p.horizontal_speed() < 0.6 \
 		and h.y - p.global_position.y > 2.4 and Vector2(h.x - p.global_position.x, h.z - p.global_position.z).length() < 4.0
 	_it_t = _it_t + delta if itiyor and (_it_t > 0.0 or wall_ahead()) else maxf(0.0, _it_t - delta * 0.5)
+	# İşaretin tam altında dikilip kaldı, duvar bir iki adım ötede: iki buçuk saniye sonra yine yazılır
+	var alt: bool = h is Vector3 and h.y - p.global_position.y > 2.4 and Vector2(h.x - p.global_position.x, h.z - p.global_position.z).length() < 1.8
+	_alt_t = _alt_t + delta if alt else 0.0
+	if _alt_t > 2.5:
+		_alt_t = 0.0
+		if _duvar_yakin():
+			_it_t = 1.0
 	if _it_t > 0.9:
 		_it_yazdi = true
 		_it_t = 0.0
