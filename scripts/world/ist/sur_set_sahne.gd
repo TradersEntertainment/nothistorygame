@@ -86,6 +86,10 @@ class HaritaAlani extends Node3D:
 	var night_build: bool:
 		get:
 			return not bool(get_parent().get("is_day"))
+	var kip: String:      # bölüm içinde değişen saat (SiegeField.set_mode)
+		get:
+			var f = get_parent().get("field")
+			return str(f.get("kip")) if f is Node and is_instance_valid(f) else ""
 
 var _harita_v2 := false
 
