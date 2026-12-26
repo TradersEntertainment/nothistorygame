@@ -1,7 +1,7 @@
 extends Node
 ## Temel tabloların dökümü (TEMEL ekibi, kalıcı araç): bölüm bilgisi, bölüm sırası, konuşmacılar, kadro, zemin, silah, takvim,
 ## harita, güncelleme bildirimi. Bir tabloyu ayırmadan önce ve sonra koş, iki dosyayı karşılaştır: davranış değişmediyse aynıdır.
-##   bash C:/oyun/arac/bassiz.sh res://tests/_cevre/temel_dok.tscn --dok=D:/oyun_gecici/temel/once.txt
+##   bash C:/oyun/arac/bassiz.sh res://tests/_cevre/temel_dok.tscn --dok=D:/oyun_gecici/temel/once.txt [--bolum=zemin,silah]
 
 const HUD := "res://scripts/ui/hud.gd"
 const TARAF := ["B", "O"]
@@ -10,23 +10,21 @@ var _f: FileAccess
 
 func _ready() -> void:
 	var yol := ""
+	var bolum := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dok="):
 			yol = a.trim_prefix("--dok=")
+		if a.begins_with("--bolum="):
+			bolum = a.trim_prefix("--bolum=")
 	_f = FileAccess.open(yol, FileAccess.WRITE)
 	if _f == null:
 		print("TEMELDOK dosya yok: ", yol)
 		get_tree().quit(1)
 		return
-	_bolum()
-	_sira()
-	_konusmaci()
-	_kadro()
-	_zemin()
-	_silah()
-	_takvim()
-	_harita()
-	_guncelleme()
+	for ad in ["bolum", "sira", "konusmaci", "kadro", "zemin", "silah", "takvim", "harita", "guncelleme"]:
+		if bolum == "" or ad in bolum.split(","):
+			call("_" + ad)
+			_f.flush()
 	_f.close()
 	preload("res://tests/_cevre/temel_dene.gd").kos(self)
 	print("TEMELDOK BITTI satir=", FileAccess.get_file_as_string(yol).count("\n"))
