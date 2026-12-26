@@ -863,6 +863,8 @@ func _kutuk_birak() -> void:
 		bas = _elde.yer()
 	_yuk_birak()
 	_kutuk_koy(bas)
+	_istem("")      # "kütüğü öne koy" ekranda kalıyordu; bakılan yerin yeni istemi hemen yazılır
+	player.odak_yenile()
 	if not _kondu_soz:
 		_kondu_soz = true
 		_soz("kondu")
