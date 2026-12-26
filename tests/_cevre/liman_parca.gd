@@ -1,5 +1,5 @@
 extends Node3D
-## Liman parçaları boş sahnede tek başına kurulur mu: brigantin, açılır zincir, duvar halkı, eldeki atışlık, açık görüş yeri
+## Liman parçaları boş sahnede tek başına kurulur mu: brigantin, açılır zincir, duvar halkı, eldeki atışlık, açık görüş yeri, kürek yeri
 
 func _ready() -> void:
 	var kusur: Array[String] = []
@@ -53,6 +53,23 @@ func _ready() -> void:
 		print("LIMANPARCA sarılı bez en alçak ", snappedf(dip - guv, 0.01), " m, ", dy.snapped(Vector3.ONE * 0.1), " seren ", sr.get_meta("seren"), " y ", snappedf(sr.position.y, 0.01))
 		if dip - guv < 2.2:
 			kusur.append("sarılı bez %.2f" % (dip - guv))
+	# Kürek yeri: oturuş hangi yöne dönerse dönsün sap oturanın önünde, erişilecek yükseklikte
+	var tk := Node3D.new()
+	add_child(tk)
+	tk.position = Vector3(-60, 0, 0)
+	tk.rotation.y = 0.7
+	var kr := OarGrip.make_oar(tk, Vector3(0.95, 0.75, 1.5), 1.0, 0.85, 2.4, 0.035, Vector2(0.55, 0.2), 0.12)
+	var kv := OarGrip.phantom(tk, Transform3D(Basis(), Vector3(0.45, 0.25, 1.0)), [[kr, "both"]])
+	for pruva: bool in [true, false, true]:
+		load("res://scripts/player/kurek_yeri.gd").cevir(kv, pruva)
+		for ev: float in [0.0, 0.4, 0.8]:
+			kv.phase = ev
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var sp := tk.to_local(kv.handle_point) - Vector3(0.45, 0.25, 1.0)
+			var on := -sp.z if pruva else sp.z
+			if on < 0.1 or on > 1.0 or sp.y < 0.4 or sp.y > 1.1:
+				kusur.append("kürek %s %.1f %s" % [pruva, ev, sp])
 	var yk: Person = g.get("tayfa")["ek"][4]
 	var yalniz := Node3D.new()
 	add_child(yalniz)
