@@ -1721,7 +1721,7 @@ func _tepsi_tut(m: Node3D) -> void:
 		return
 	await get_tree().process_frame
 	if not is_instance_valid(m) or m != _prop_item or m.get_parent() != camera or _both_r != Vector3.INF or free_hold != Vector3.INF \
-			or m.has_meta("tutus_sap") or m.has_meta("tutus") or m.has_meta("kutu") or String(m.get_meta("tut_kip", "")) != "" or _tarayici_elde():
+			or m.has_meta("tutus_sap") or m.has_meta("tutus") or String(m.get_meta("tut_kip", "")) != "" or _tarayici_elde():
 		return
 	var b := _yerel_kutu(m)
 	if b.size.x < 0.3 or b.size.z < 0.24 or b.size.y > 0.22 or b.size.y > b.size.x * 0.5:

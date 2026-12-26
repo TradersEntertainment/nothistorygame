@@ -40,7 +40,7 @@ const TUT := {
 	},
 }
 
-## Eşya türü → tutuş. Burada olmayan: tutus_sap varsa (sağdaysa) "sap", ince yapraksa "kagit", değilse sol el
+## Eşya türü → tutuş. Burada olmayan: ince yapraksa "kagit", değilse sol el
 const KIP := {
 	"letter": "kagit", "form": "kagit", "tezkire": "kagit", "guest_pass": "kagit", "card": "kagit", "tolga_card": "kagit", "badge": "kagit",
 	"policy": "kagit", "newspaper": "kagit", "ring": "kagit",
@@ -65,13 +65,10 @@ static func kip(it: Node3D) -> String:
 	if it.has_meta("tut_kip"):      # "yok": bölüm eli kendisi yönetir
 		return "" if String(it.get_meta("tut_kip")) == "yok" else String(it.get_meta("tut_kip"))
 	var k := ""
-	var ts: Array = it.get_meta("tutus_sap", [])
-	if ts.size() == 2:
-		k = "sap" if (it.transform * (ts[0] as Vector3)).x > -0.02 else ""
-	elif it.has_meta("tutus"):
-		k = ""
-	elif KIP.has(String(it.get_meta("tur", ""))):
+	if KIP.has(String(it.get_meta("tur", ""))):
 		k = KIP[String(it.get_meta("tur", ""))]
+	elif it.has_meta("tutus_sap") or it.has_meta("tutus"):
+		k = ""      # bölümün sol ele verdiği (sepet, telsiz); sağ yumruk için "tut_kip" = "sap" yazılır
 	else:
 		var b: AABB = kutu(it)
 		var ni := b.get_shortest_axis_index()

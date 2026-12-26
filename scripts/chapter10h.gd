@@ -1316,6 +1316,7 @@ func _task(id: String) -> void:
 				Props.strip_outlines(flag)
 				# Sağ yumruk gönderi sarar (SagTut): direk bileğin arkasından geçiyor, el boşta açık duruyordu
 				flag.set_meta("tutus_sap", [Vector3(0, 0.09, 0), Vector3.UP])
+				flag.set_meta("tut_kip", "sap")
 				player.hold_model(flag)
 				flag.position = Vector3(0.13, -0.34, -0.47)
 				flag.rotation = Vector3(0.12, 0.2, -0.13)
