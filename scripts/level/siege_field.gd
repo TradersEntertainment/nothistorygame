@@ -73,6 +73,7 @@ var world := true
 var region_name := ""
 var horn: HornWorld
 var night_build := true
+var kip := ""                      # son set_mode ("night" | "dawn" | "day"): küçük harita gündüz sarı, gece gri
 ## Şehir ve ova zemini kıyılarda suya iner (yalnız tek harita kuruluyken)
 static var world_on := false:
 	set(v):
@@ -2080,6 +2081,7 @@ func _byz_sancak(fd: Dressing, ust: Vector3, renk: Color) -> void:
 
 ## "night": ateşler yanar, bölükler çadırda · "dawn": ateşler hâlâ yanar, bölükler dizilmiş · "day": ateş yok.
 func set_mode(mode: String) -> void:
+	kip = mode
 	if horn:
 		horn.set_mode(mode)
 	CityHouses.gece(mode == "night")
@@ -2112,8 +2114,10 @@ func _process(delta: float) -> void:
 		var b: Vector3 = f[2]
 		n.global_position = a.lerp(b, t) + Vector3(0, sin(t * PI) * a.distance_to(b) * 0.12, 0)
 		if t >= 1.0:
-			Vfx.explosion(self, b, 0.7)
-			Vfx.dust(self, b + Vector3(0, -0.6, 0.8), 1.3)
+			# taş gülle patlamaz: kırık taş ve kireç tozu, geldiği yana doğru (alev topu çıkıyordu)
+			var geri := a - b
+			geri.y = 0.0
+			preload("res://scripts/level/gulle_izi.gd").tas(self, b, 0.8, geri.normalized() + Vector3(0, 0.6, 0))
 			n.queue_free()
 			_flying.remove_at(k)
 

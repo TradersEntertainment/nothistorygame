@@ -1192,6 +1192,9 @@ func _greek_fire() -> void:
 		pot.queue_free()
 		Audio.sfx("explosion_small", -4.0, 0.8)
 		Vfx.explosion(self, _fire_at + Vector3(0, 0.4, 0), 0.7)
+		if _fire_t < 0.0:      # toprak çömlek havadayken döküldü: ateş tutunmaz (yoksa bölüm boyu sönmeden yanıyordu)
+			Vfx.dust(self, _fire_at, 1.2)
+			return
 		_fire_node = Node3D.new()
 		add_child(_fire_node)
 		_fire_node.global_position = _fire_at
@@ -1496,8 +1499,7 @@ func _top_basi() -> void:
 			GModel.koy(k, "ordugah_kilim_yatak", Vector3(a[0], 0.012, a[1]), rad_to_deg(yon) + 4.0, {"ayak": Vector2(1.5, 0.85), "kat": "kumas"})
 	Crowd.idle_vary(Crowd.place(k, l, false, true), {"max_mm": 2, "turn": 0.25})
 	Mutfak.esya(k, "esya/el/esya_testi", Vector3(-6.75, 0, 7.75), Vector3(0.23, 0.38, 0.23), 30.0)
-	for i in 2:
-		Mutfak.esya(k, "esya/el/esya_corba_kasesi", Vector3(-6.1 - 0.32 * i, 0, 7.0 + 0.24 * i), Vector3(0.17, 0.075, 0.17), i * 70.0)
+	# (oturanların önünde iki dolu çorba kâsesi vardı: gündüz bütün ordu oruçlu)
 	Mutfak.esya(k, "esya_sepet", Vector3(-7.7, 0, 7.4), Vector3(0.46, 0.36, 0.46), 25.0)
 	Mutfak.su_ficisi(k, Vector3(-4.7, 0, -1.7), 0.46, 1.0)      # namluyu serinleten sünger suyu
 	Mutfak.kova(k, Vector3(-4.0, 0, -1.3), 0.18, 0.31, Color("4a5a5c"))

@@ -215,6 +215,10 @@ func _run() -> void:
 			player.face(sur.gedik() + Vector3(0, 4.0, 0))
 		gun_crew.objective_head = tr("UI_OBJ20O_LOAD") % [shot + 1, SHOTS]
 		var wide := GameState.autotest_variant == "wide"
+		# Üçüncü doldurma öncekilerin aynısı değil: iki topçu barutu ve tapayı koyar, Tolga'ya gülle, tokmak ve nişan kalır
+		gun_crew.helped = shot == SHOTS - 1 and not GameState.autotest
+		gun_crew.help_kadar = "ball"
+		gun_crew.on_help = _yamak_adim
 		# Çatlak namluya tam barut konmaz: gülle kısa düşer
 		drill.start(0.25 + shot * 0.1, 0.16, 1.0 - 0.1 * cracks)
 		while drill.active:
@@ -225,6 +229,8 @@ func _run() -> void:
 		await _fire()
 		if shot < SHOTS - 1:
 			_gun_ilerle(shot)
+			if shot == SHOTS - 2 and not GameState.autotest:
+				_yamak_gel()
 			await _cool_step()
 	await _evening()
 	# Gece yarısı hücumu (7 Mayıs gecesi azaplar gediğe yüklendi): Bölüm 20'nin Osmanlı aynası
@@ -264,6 +270,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.on_blast = func(): walls.fire_flash()
 	gun_crew.after_fire = func():
 		pass     # siperlik fire_flash'ten sonra kendiliğinden iner
+	gun_crew.help_from = gun.to_global(Vector3(1.35, 1.25, -5.4))
 	gun_crew.ball_cam = true       # ateşte kamera gülleyi sura kadar izler
 	gun_crew.setup()
 	drill.bind(gun_crew)
@@ -449,6 +456,36 @@ func _gun_ilerle(atis: int) -> void:
 	tw.tween_property(walls.moon, "light_color", [Color("fff4e0"), Color("ffdcae")][mini(atis, 1)], 9.0)
 
 
+const YAMAK := [2, 0]                  # crew sırası: sağdaki barut kepçesini, soldaki tokmağı tutar
+const YAMAK_IS := [Vector3(1.8, 0, -5.4), Vector3(-1.8, 0, -5.4)]
+const YAMAK_YOL := [Vector3(6.2, 0, -3.6), Vector3(-5.4, 0, -3.2)]      # gülle yığınının ve küpün dışından
+
+## İkinci soğutma sürerken iki topçu namlunun ağzına gelir; barutla tapa konunca yerlerine döner
+func _yamak_gel() -> void:
+	for i in 2:
+		_yamak_yuru(i, [YAMAK_YOL[i], YAMAK_IS[i]])
+
+
+func _yamak_yuru(i: int, yol: Array) -> void:
+	var s := crew[YAMAK[i]]
+	var yer := func(_x: float, _z: float) -> float: return gun.global_position.y
+	for q: Vector3 in yol:
+		if not is_instance_valid(s):
+			return
+		await Stage.walk_on_ground(s, gun.position + q, yer, 2.4, gun_crew.muzzle.global_position)
+
+
+func _yamak_adim(adim: String) -> void:
+	var agiz := gun_crew.muzzle.global_position
+	var dik := Vector3(0.25, 3.0, 0.6)
+	var is_ := adim in ["powder", "wad"]
+	gun_crew._crew_tool(crew[YAMAK[0]], "powder_ladle", agiz if is_ else dik, is_)
+	gun_crew._crew_tool(crew[YAMAK[1]], "rammer", dik, false)
+	if not is_:
+		_yamak_yuru(0, [YAMAK_YOL[0], Vector3(6.6, 0, 2.4)])
+		_yamak_yuru(1, [YAMAK_YOL[1], Vector3(-6.2, 0, 2.4)])
+
+
 ## Namluyu zeytinyağıyla soğut: E basılı tutulur (Urban'ın topu sıcakken yeniden atılamazdı).
 func _cool_step() -> void:
 	phase = "cool"
@@ -583,6 +620,11 @@ func _evening() -> void:
 	await hud.card([[tr("UI_CH20O_EVENING"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	walls.gun_screen(true, 0.02)      # siperlik kalkık: fotoğraf kapalı kalaslara bakarak çekiliyordu
+	# Fotoğraf siperliğin açık ağzından: topun arkasından çekilince karede gedik değil namlu ve siperlik çıkıyordu
+	player.global_position = gun.position + Vector3(-2.5, 0.05, -5.2)
+	player.face(sur.gedik() + Vector3(0, 4.0, 0))
+	urban.global_position = gun.position + Vector3(-5.6, 0, -3.9)
+	Stage.face(urban, sur.gedik())
 	await hud.fade_to(0.0, 0.8)
 	var target := Node3D.new()
 	walls.add_child(target)
@@ -659,6 +701,7 @@ func _assault() -> void:
 			"pos": Vector3(sur.dis_yol_x(xs[i]), y, 15.25 if sur.eski_mi else sur.dis_yol_on_z() - 0.5), "face": Vector3(xs[i], y, 40.0 + oz), "phase": i * 0.9})
 	var atis := {"peek": peek, "limit": 28.0,
 		"crowd_box": AABB(Vector3(0.0 - 32.0, sur.dis_yol_y() - 1.5, (LandWalls.INNER_Z0 if sur.eski_mi else sur.ic_sur_z1() - float(sur.d["T"])) - 3.0), Vector3(64.0, 11.5, 25.0)),
+		"mesale": true,
 		"objective": tr("UI_OBJ20O_GUN") % 4, "look": Vector3(0, y + 1.2, 15.3),
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D26O_T_GUN_BAD"]])}      # "bu alet" derken tüfek elde
 	if not sur.eski_mi:
