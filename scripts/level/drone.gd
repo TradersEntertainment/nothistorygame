@@ -46,6 +46,12 @@ var auto_speed := 7.0
 var auto_face := Vector3.INF
 var fenced := false                 # bu karede Büro kilidine dayandı (bölüm "kuş geçmiyor" der)
 var traveled := 0.0
+## Kumanda acemi bir elde (43o: Sultan'ın eli, Tolga yol gösterir): kuş yana ve yukarı-aşağı kayar (m/sn); 0: kaymaz
+var sapma := 0.0
+## Oyuncunun uçurduğu kuşun hız çarpanı (uzun yol: 1'den büyük; gösterilen yere bakarken: küçük)
+var hiz_kat := 1.0
+var kondu := false                  # düştü ve durdu (crashed yayıldı)
+var _sapma_t := 0.0
 var _auto_best := INF
 var _auto_stall := 0.0
 ## Otomatik uçuşta önüne duvar çıkınca: kalan tırmanma süresi ve bu uçuşta tırmanarak geçen toplam süre
@@ -299,9 +305,14 @@ func _physics_process(delta: float) -> void:
 		elif piloted:
 			var mv := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 			var spd := FAST if Input.is_action_pressed("sprint") else SPEED
+			spd *= hiz_kat
 			want = Basis(Vector3.UP, yaw) * Vector3(mv.x, 0.0, mv.y) * spd
 			var up := (1.0 if Input.is_action_pressed("jump") else 0.0) - (1.0 if Input.is_action_pressed("dive") else 0.0)
 			want.y = up * CLIMB
+			if sapma > 0.0 and airborne():
+				_sapma_t += delta
+				want += Basis(Vector3.UP, yaw) * Vector3(sin(_sapma_t * 0.9), 0.35 * sin(_sapma_t * 1.7), 0.0) * sapma
+				yaw += sin(_sapma_t * 0.6) * sapma * 0.03 * delta
 			var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 			yaw -= look.x * 2.2 * delta
 			pitch = clampf(pitch - look.y * 1.5 * delta, deg_to_rad(-80), deg_to_rad(15))
@@ -406,6 +417,7 @@ func _disari(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D,
 func _land(at: Vector3) -> void:
 	global_position = at
 	vel = Vector3.ZERO
+	kondu = true
 	set_physics_process(false)
 	Audio.sfx_at("drone_crash", self, 2.0)
 	crashed.emit(at)
@@ -450,17 +462,18 @@ func _build_ui() -> void:
 			root.add_child(r)
 	_rec = _label(root, "● REC", Vector2(64, 52), Color("ff3a2a"), 22)
 	_brand = _label(root, tr("UI_DRONE_BRAND"), Vector2(170, 52), Color(1, 1, 1, 0.8), 18)
-	_info = _label(root, "", Vector2(64, 0), Color(1, 1, 1, 0.9), 20)
-	_info.anchor_top = 1.0
-	_info.anchor_bottom = 1.0
-	_info.position = Vector2(64, -96)
+	# REC satırının altında. Ekrana eklenmiş yazının çapası değişip sonra "position" verilince yer ekranın üstüne (y −96)
+	# düşüyordu: pil, yükseklik ve uzaklık hiç görünmüyordu
+	_info = _label(root, "", Vector2(64, 84), Color(1, 1, 1, 0.9), 20)
 	_warn = _label(root, "", Vector2(0, 0), Color("ffcc33"), 30)
 	_warn.anchor_left = 0.5
 	_warn.anchor_right = 0.5
 	_warn.anchor_top = 0.3
 	_warn.anchor_bottom = 0.3
-	_warn.position = Vector2(-260, 0)
-	_warn.size = Vector2(520, 40)
+	_warn.offset_left = -260.0       # "position" değil: çapalı yazıda ekranın sol kenarından taşıyordu
+	_warn.offset_right = 260.0
+	_warn.offset_top = 0.0
+	_warn.offset_bottom = 40.0
 	_warn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_warn.visible = false
 	_cross = Control.new()
@@ -619,16 +632,48 @@ static func canta(parent: Node3D, xf: Transform3D, yazi: String) -> Node3D:
 	for i in 9:
 		for j in 8:
 			o.torna(kp * _yer(Vector3((i - 4) * 0.066, B.z * 0.5 + (j - 3.5) * 0.068, 0.011), Vector3(90, 0, 0)), [[0.031, 0.0], [0.020, 0.012], [0.0, 0.017]], sunger.lightened(0.05), 8)
-	o.kutu(kp * _yer(Vector3(0, B.z * 0.5, 0.030)), Vector3(0.40, 0.15, 0.004), 0.0015, Color("e9e6da"))
-	o.kutu(kp * _yer(Vector3(0, B.z * 0.5 + 0.062, 0.0325)), Vector3(0.40, 0.018, 0.002), 0.0008, Color("c8a030"))
+	var alt := yazi.get_slice_count("\n") > 2      # üçüncü satır: küçük punto uyarı yazısı
+	var lv := Vector2(0.46, 0.20) if alt else Vector2(0.40, 0.15)
+	o.kutu(kp * _yer(Vector3(0, B.z * 0.5, 0.030)), Vector3(lv.x, lv.y, 0.004), 0.0015, Color("e9e6da"))
+	o.kutu(kp * _yer(Vector3(0, B.z * 0.5 + lv.y * 0.5 - 0.013, 0.0325)), Vector3(lv.x, 0.018, 0.002), 0.0008, Color("c8a030"))
 	o.kur(k)
 	var t := Label3D.new()
-	t.text = yazi
+	t.text = yazi.get_slice("\n", 0) + "\n" + yazi.get_slice("\n", 1) if alt else yazi
 	t.font_size = 44
 	t.pixel_size = 0.00098
 	t.modulate = Color("2a2a30")
 	t.outline_size = 0
-	t.transform = kp * _yer(Vector3(0, B.z * 0.5 - 0.010, 0.0335))
+	t.transform = kp * _yer(Vector3(0, B.z * 0.5 + (0.012 if alt else -0.010), 0.0335))
 	k.add_child(t)
+	if alt:
+		var u := t.duplicate() as Label3D
+		u.text = yazi.get_slice("\n", 2)
+		u.font_size = 40
+		u.pixel_size = 0.00045
+		u.modulate = Color("7a1e16")
+		u.transform = kp * _yer(Vector3(0, B.z * 0.5 - 0.066, 0.0335))
+		k.add_child(u)
+	Props.strip_outlines(k)
+	return k
+
+
+## Çantanın kapalı hâli (elde taşınır): kök kutunun ortası, kulp önde (+z)
+static func canta_kapali(parent: Node3D) -> Node3D:
+	var k := Node3D.new()
+	parent.add_child(k)
+	const B := Vector3(0.66, 0.21, 0.62)
+	var renk := Color("c9c6ba")
+	var koyu := Color("3a3c42")
+	var o := Ofis.new()
+	o.kutu(_yer(Vector3(0, -0.022, 0)), Vector3(B.x, 0.166, B.z), 0.014, renk, "parlak")
+	o.kutu(_yer(Vector3(0, 0.083, 0)), Vector3(B.x, 0.044, B.z), 0.012, renk, "parlak")
+	o.kutu(_yer(Vector3(0, 0.061, 0)), Vector3(B.x - 0.006, 0.006, B.z - 0.006), 0.002, koyu)      # kapağın contası
+	for e: float in [-1.0, 1.0]:
+		o.kutu(_yer(Vector3(e * 0.21, 0.050, B.z * 0.5 + 0.004)), Vector3(0.045, 0.060, 0.012), 0.004, koyu, "parlak")
+		o.boru(Vector3(e * 0.072, 0.0, B.z * 0.5 - 0.002), Vector3(e * 0.072, 0.0, B.z * 0.5 + 0.032), 0.007, koyu, "parlak", 8)
+		for z: float in [-0.17, 0.17]:
+			o.kutu(_yer(Vector3(e * (B.x * 0.5 + 0.002), -0.02, z)), Vector3(0.010, 0.13, 0.030), 0.004, renk.darkened(0.06), "parlak")
+	o.boru(Vector3(-0.075, 0.0, B.z * 0.5 + 0.030), Vector3(0.075, 0.0, B.z * 0.5 + 0.030), 0.009, koyu, "parlak", 10)
+	o.kur(k)
 	Props.strip_outlines(k)
 	return k
