@@ -124,12 +124,7 @@ static func kanca_at(host: Node3D, kisi: Node3D, ust: Vector3, cevir := 0.9, tep
 	var kn := Node3D.new()
 	kn.name = "UcanKanca"
 	host.add_child(kn)
-	var c := Color("3a3a40")
-	Props.cyl(kn, 0.03, 0.3, Vector3(0, 0.0, 0), c, Vector3.ZERO, 5)
-	for k in 3:
-		var a := TAU * k / 3.0
-		Props.cyl(kn, 0.024, 0.24, Vector3(cos(a) * 0.09, -0.17, sin(a) * 0.09), c, Vector3(sin(a) * 60.0, 0, -cos(a) * 60.0), 4)
-	Props.strip_outlines(kn)
+	load("res://scripts/level/sea_battle.gd").demir_kanca(kn).rotation.x = PI      # kollar aşağıda, ip halkada
 	var ip := Stage.rope(host, Vector3.ZERO, Vector3(0, -0.4, 0), 0.0, 0.02, Color("c8a878"))
 	is_ver(kisi, "throw_up")
 	var t := 0.0
@@ -163,6 +158,13 @@ static func kanca_at(host: Node3D, kisi: Node3D, ust: Vector3, cevir := 0.9, tep
 	if is_instance_valid(ip):
 		ip.queue_free()
 	is_ver(kisi, "")
+
+
+## Taş gülle tekneye vurunca: tahta kıymıkları ve toz (taş gülle patlamaz, alev çıkarmaz)
+static func kiymik(host: Node, yer: Vector3, guc := 1.0) -> void:
+	Vfx.dust(host, yer, 1.3 * guc)
+	Vfx._burst(host, yer, int(22 * guc), Vfx._kirik(3), Vfx._grad([Color("8a6a44"), Color("6a4a2c"), Color("4a3422")]),
+		1.6, Vector2(4.0, 9.0) * guc, 60.0, Vector3(0, -11.0, 0), Vector2(0.06, 0.18) * guc)
 
 
 ## Görünen toptan (gemi başı, kıyı topu) atış: ağızda parlama ve duman, uçan gülle ve izi, düştüğü yerde su sütunu
@@ -207,7 +209,6 @@ static func gulle_at(host: Node3D, agiz: Vector3, hedef: Vector3, su_y := -INF, 
 		DON.su_sutunu(host, Vector3(hedef.x, su_y, hedef.z), 6.0)
 		Audio.sfx("splash", -4.0, randf_range(0.8, 1.0))
 	else:
-		Vfx.dust(host, hedef, 1.3)
-		Vfx.explosion(host, hedef, 0.3)
+		kiymik(host, hedef)
 		Audio.sfx("land_thud", -2.0, 0.7)
 	DostTepki.tehdit(host.get_tree(), hedef, "top")

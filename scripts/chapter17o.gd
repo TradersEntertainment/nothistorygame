@@ -540,26 +540,33 @@ func _run() -> void:
 	await hud.fade_to(0.0, 1.0)
 	# Topçubaşı'nın sözleri oyuncu serbestken (30 sn donuk açılış); ışık ancak söz bitince görünür
 	player.frozen = false
-	_ogren_kur()
-	# 29o'da Baltaoğlu'nun kürekçisiydi: neden kıyı topçusunun yamağı olduğu (öteki Osmanlı sayfaları gibi Nihat açar)
-	hud.say_chain([["SPK_NIHAT", "D17O_N_01"], ["SPK_TOPCU", "D17O_A_01"], ["SPK_TOLGA", "D17O_T_01"], ["SPK_TOPCU", "D17O_A_02"]])
+	hud.set_objective(tr("UI_OBJ17O_TOPCU"), topcu, 2.0)
+	_acilis_sozu()
 	while hud.chain_busy():
 		await get_tree().process_frame
 	_ogren_bitir()
 	# Galata'da ışık: tespit
 	lantern.visible = true
 	Audio.sfx("radio_beep", -10.0)
-	await hud.say("SPK_TOPCU", "D17O_A_LIGHT")
-	hud.bark("SPK_NIHAT", "D17_N_RADIO_LIGHT", 5.0)
+	# Topçubaşı ışığa dönüp gösterir; tespit sözle aynı anda açılır (ışık oyuncunun arkasında kalıyor, hedef söz bitince çıkıyordu)
+	topcu.look_target = null
+	Stage.face(topcu, galata_light)
+	topcu.emote("point")
 	player.frozen = false
 	hud.set_objective(GameState.tr_pad("UI_OBJ17_LIGHT"), galata_light)
 	Lore.scatter(self, "17o")
+	if GameState.autotest:
+		await hud.say("SPK_TOPCU", "D17O_A_LIGHT")
 	cam = TespitCam.new(player, hud, lantern, "siege17")
 	hud.add_child(cam)
 	cam.max_dist = 260.0
 	cam.cone_deg = 8.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
+	if not GameState.autotest:
+		await hud.soz_akisi([["SPK_TOPCU", "D17O_A_LIGHT"]], {"is": true})
+	if not cam.done:
+		hud.bark("SPK_NIHAT", "D17_N_RADIO_LIGHT", 5.0)
 	var t := 0.0
 	while not cam.done and (t < (3.0 if GameState.autotest else 22.0) or cam._busy):      # son anda basılan kare de sayılır
 		await get_tree().process_frame
@@ -569,14 +576,19 @@ func _run() -> void:
 	cam.stop()
 	lantern.visible = false
 	hud.set_objective("")
+	topcu.look_target = player
 	await hud.say("SPK_TOLGA", "D17O_T_SHOT" if cam.done else "D17O_T_MISSED")
 	# Gözcülük: karanlıkta yaklaşan gemiyi gör
 	phase = "watch"
 	_coco_yol(80.0, 15.0)
 	hud.set_objective(GameState.tr_pad("UI_OBJ17O_WATCH"))
-	await hud.say("SPK_TOPCU", "D17O_A_WATCH")
+	Stage.face(topcu, coco_boat.global_position)
 	if GameState.autotest:
+		await hud.say("SPK_TOPCU", "D17O_A_WATCH")
 		_spot()
+	else:
+		hud.soz_akisi([["SPK_TOPCU", "D17O_A_WATCH"]], {"is": true})      # söz sürerken de bağırılabilir
+		_kurek_sesi()
 	# Karanlıkta gemiyi göremeyen oyuncu burada sonsuza dek kalıyordu (işaret, hatırlatma, süre yoktu): 25 sn'de işaret
 	# belirir, 60 sn'de gözcü kendisi görür
 	var wt := 0.0
@@ -589,30 +601,46 @@ func _run() -> void:
 		if wt > 25.0 and not marked:
 			marked = true
 			hud.set_objective(GameState.tr_pad("UI_OBJ17O_WATCH"), coco_boat, 2.0)
-		if wt > 60.0:
+		var gor := _looking_at(coco_boat.global_position + Vector3(0, 1, 0), 10.0)
+		hud.set_prompt(tr("UI_PROMPT17O_BAGIR") if gor else "")
+		if wt > 60.0:      # gözcüler görür: önce davul çalar, askerler gemiye döner, Tolga ondan sonra seslenir
 			_spot()
-		if Input.is_action_just_pressed("interact") and _looking_at(coco_boat.global_position + Vector3(0, 1, 0), 10.0):
+			await get_tree().create_timer(1.8, false).timeout
+		if Input.is_action_just_pressed("interact") and gor:
 			_spot()
+	hud.set_prompt("")
 	hud.set_objective("")
+	await hud.soz_bitsin()
 	# Top: iki atış. Oyuncu olduğu yerden kendi yürür (topun arkasına ışınlanıyordu); yan toplar ve gemiler o arada savaşır
 	_savas()
 	for shot in 2:
 		phase = "drill"
-		hud.say_chain([["SPK_TOPCU", "D17O_A_LOAD_%d" % (shot + 1)]])
+		hud.say_chain(([["SPK_TOLGA", "D17O_T_SPOT"]] if shot == 0 else []) + [["SPK_TOPCU", "D17O_A_LOAD_%d" % (shot + 1)]])
 		gun_crew.objective_head = tr("UI_OBJ17O_GUN")
 		drill.start(0.3 + shot * 0.15, 0.2)
-		_coco_yol(64.0 if shot == 0 else 53.0, 20.0)
+		gun_crew.helped = false
+		if shot == 1 and not GameState.autotest:
+			_barut_hazir()
+		# Fusta doldurma boyunca durmadan sokulur (20 sn'de gelip topun önünde oyuncuyu bekliyordu)
+		_coco_yol(64.0 if shot == 0 else 53.0, 20.0 if GameState.autotest else 45.0)
 		var bos := 0.0
 		var son_is := ""
 		while drill.active:
 			await get_tree().process_frame
 			if get_tree().paused or GameState.autotest:
 				continue
-			# Topun başına hiç gelmeyen oyuncuyu gemi sonsuza dek beklemez: Topçubaşı yandaki topa döner
+			if _coco_z <= _coco_git + 0.05 and _coco_z > 47.0:
+				_coco_yol(46.0, 60.0)
+			# Topun başına hiç gelmeyen oyuncuya yamaklar doldurur, nişan ona kalır; nişanda da durursa yandaki top atar
 			var is_: String = gun_crew.state + gun_crew.carrying
+			if gun_crew.state == "aim":
+				is_ += "%d %d" % [roundi(gun_crew.yaw), roundi(gun_crew.elev)]
 			bos = bos + get_process_delta_time() if is_ == son_is else 0.0
 			son_is = is_
 			if bos > BOS_T and gun_crew.state in ["powder", "wad", "ball", "ram"]:
+				bos = 0.0
+				_yamaklar_doldurur()
+			elif bos > NISAN_T and gun_crew.state == "aim":
 				_last_acc = 0.0
 				drill.stop()
 				shot = 1
@@ -625,7 +653,58 @@ func _run() -> void:
 	await _end_chapter()
 
 
-const BOS_T := 60.0              # doldurmada bu kadar sn hiçbir şey yapılmazsa yandaki top atar
+const BOS_T := 60.0              # doldurmada bu kadar sn hiçbir şey yapılmazsa yamaklar doldurur
+const NISAN_T := 45.0            # nişanda bu kadar sn hiç kıpırdamayan oyuncunun yerine yandaki top atar
+
+
+## "Barut nerede, gülle nerede, öğren" denince öğrenme başlar (üç yer Nihat daha konuşurken bitiyor, emir işten sonra geliyordu)
+func _acilis_sozu() -> void:
+	await hud.soz_akisi([["SPK_NIHAT", "D17O_N_01"]])
+	await hud.soz_akisi([["SPK_TOPCU", "D17O_A_01", _ogren_kur], ["SPK_TOLGA", "D17O_T_01"], ["SPK_TOPCU", "D17O_A_02"]], {"is": true})
+
+
+## Karanlıktan kürek sesi: fustanın yönünden, yaklaştıkça açılır ("küreğin şapırtısı" deniyor, hiç ses gelmiyordu)
+func _kurek_sesi() -> void:
+	var yer := Node3D.new()
+	add_child(yer)
+	while is_inside_tree() and phase in ["watch", "drill"] and not _coco_sunk:
+		var v := coco_boat.global_position - player.global_position
+		var yakin := clampf(1.0 - (v.length() - 45.0) / 80.0, 0.0, 1.0)
+		yer.global_position = player.camera.global_position + v.normalized() * 14.0
+		if phase == "watch":
+			Audio.sfx_at("splash", yer, lerpf(-14.0, -5.0, yakin), randf_range(1.5, 1.75))
+			get_tree().create_timer(0.42, false).timeout.connect(func():
+				if is_instance_valid(yer):
+					Audio.sfx_at("wood_creak", yer, lerpf(-22.0, -12.0, yakin), 1.5))
+		await get_tree().create_timer(1.35, false).timeout
+	yer.queue_free()
+
+
+## İkinci atış: barutla tapayı Topçubaşı koyar, oyuncu gülleden sürdürür (aynı beş adım baştan yineleniyordu)
+func _barut_hazir() -> void:
+	var ev := topcu.global_position
+	var g := func(_x: float, _z: float) -> float: return 0.0
+	await Stage.walk_on_ground(topcu, GUN + Vector3(-1.35, 0, 1.2), g, 3.4, gun_muzzle.global_position)
+	for ad: String in ["powder", "wad"]:
+		if drill.active and gun_crew.state == ad and gun_crew.carrying == "":
+			topcu.emote("bow")
+			await get_tree().create_timer(0.5, false).timeout
+			if drill.active and gun_crew.state == ad and gun_crew.carrying == "":
+				gun_crew._help_step()
+				Audio.sfx("land_thud", -10.0, 1.2)
+			await get_tree().create_timer(0.5, false).timeout
+	await Stage.walk_on_ground(topcu, ev, g, 2.4, coco_boat.global_position)
+
+
+## Oyuncu topun başına gelmedi: elindekini bırakır, yamaklar doldurur
+func _yamaklar_doldurur() -> void:
+	gun_crew.carrying = ""
+	if is_instance_valid(gun_crew._held):
+		gun_crew._held.queue_free()
+		gun_crew._held = null
+	gun_crew._release_two()
+	player.free_hold = Vector3.INF
+	gun_crew.helped = true
 
 
 ## Coco'nun fustası `z`ye `sn` saniyede sokulur
@@ -659,8 +738,20 @@ func _ogren_al(k: String) -> void:
 	if _ogren.is_empty():
 		topcu.emote("cheer")
 		hud.set_objective(tr("UI_OBJ17O_SIPER"), GUN + Vector3(2.6, 0.6, -0.9), 0.4)      # iş bitti, söz sürüyor: "dinle" değil, sıradaki iş
+		_siperde()
 	else:
 		hud.set_objective(tr("UI_OBJ17O_OGREN") % _ogrendi, hud.spot(["ogren_powder", "ogren_ball", "ogren_rammer"]))
+
+
+## Siperin başına varınca o hedef biter (varılsa da yazı kalıyordu)
+func _siperde() -> void:
+	while is_inside_tree() and phase == "intro" and not lantern.visible:
+		var v := player.global_position - (GUN + Vector3(2.6, 0, -0.9))
+		if Vector2(v.x, v.z).length() < 1.7:
+			hud.set_objective("")
+			Audio.sfx("land_thud", -16.0, 1.6)
+			return
+		await get_tree().process_frame
 
 
 func _ogren_bitir() -> void:
@@ -705,7 +796,7 @@ func _gemi_atesi() -> void:
 	var n := 0
 	await get_tree().create_timer(7.0, false).timeout
 	while is_inside_tree() and not _kaciyor and phase == "drill":
-		var g := ships[n % 2]
+		var g: Node3D = coco_boat if n % 3 == 2 and not _coco_sunk else ships[n % 2]      # öndeki fusta da atar
 		# Üçte biri kumsala, kalanı kıyının önündeki suya; oyuncunun üstüne düşmez
 		var yer := Vector3(randf_range(-20.0, -14.0), 0.0, randf_range(-6.0, -3.0)) if n % 3 == 1 else Vector3(randf_range(-13.0, 9.0), WATER_Y, randf_range(7.0, 15.0))
 		if yer.distance_to(player.global_position) < 8.0:
@@ -725,12 +816,18 @@ var _kayik: Node3D
 const KAYIK_ATIS := Vector3(9.5, 0.0, 18.0)
 
 ## Ateş çömleği yoktan patlamaz: karanlıktan küçük bir kayık sokulur, içindeki gemici yanan çömleği kaldırıp atar
-func _kundakci() -> void:
+var _kayik_at: Person
+var _kayik_vardi := false
+var _haber := false
+
+func _kundakci_kur() -> void:
+	if is_instance_valid(_kayik):
+		return
 	var g := Node3D.new()
 	g.name = "KundakciKayik"
 	add_child(g)
 	_kayik = g
-	g.position = Vector3(2.0, WATER_Y, 47.0) if not Stage.fast() else KAYIK_ATIS + Vector3(0, WATER_Y, 0)
+	g.position = Vector3(-16.0, WATER_Y, 92.0) if not Stage.fast() else KAYIK_ATIS + Vector3(0, WATER_Y, 0)
 	DON.kayik_ic(g, Color("2a2018"), Color("2a3a5a"), {"esya": false, "kurek": false, "tohum": 5})
 	var kur := Person.new({"coat": Color("3a4250"), "pants": Color("2e2a28"), "hat": "none", "beard": true})
 	var at := Person.new({"coat": Color("5a3a30"), "pants": Color("2e2a28"), "hat": "none", "mustache": true})
@@ -749,14 +846,47 @@ func _kundakci() -> void:
 	OarGrip.attach(kur, ok)
 	var fn := Olay.comlek(self)      # yaklaşırken çömlek elinde yanar: karanlıkta önce bu ışık görülür
 	_elde(fn, at)
-	hud.set_objective(tr("UI_OBJ17O_KAYIK"), g, 1.8)
+	_kayik_at = at
+	await _kayik_sur(g, Vector3(2.0, 0, 47.0), 5.2)
 	await _kayik_sur(g, KAYIK_ATIS, 5.2)
+	_kayik_vardi = true
 	if is_instance_valid(fn):
 		fn.queue_free()
+
+
+## Oyuncu kayığı görünce haber verir: yan toplar ona döner, askerler kovalara önceden koşar (yalnız seyrediyordu)
+func _haber_ver() -> void:
+	_haber = true
+	hud.set_prompt("")
+	Audio.sfx("drum_boom", -6.0, 1.3)
+	Stage.face(topcu, _kayik.global_position)
+	topcu.emote("point")
+	for y in _yan:
+		y.call("at_simdi", _kayik.global_position + Vector3(randf_range(-6.0, 6.0), 0.0, randf_range(3.0, 7.0)))
+	_start_brigade()
+	hud.set_objective(tr("UI_OBJ17O_KOVAKOS"), BUCKETS + Vector3(0, 1.0, 0))
+
+
+func _kundakci() -> void:
+	_kundakci_kur()
+	var g := _kayik
+	var at := _kayik_at
+	if not _kayik_vardi:
+		hud.set_objective(tr("UI_OBJ17O_KAYIK2"), g, 1.8)
+	while not _kayik_vardi and is_instance_valid(g):
+		await get_tree().process_frame
+		if _haber or get_tree().paused:
+			continue
+		var gor := _looking_at(g.global_position + Vector3(0, 0.8, 0), 12.0)
+		hud.set_prompt(tr("UI_PROMPT17O_HABER") if gor else "")
+		if gor and Input.is_action_just_pressed("interact"):
+			_haber_ver()
+	hud.set_prompt("")
 	if not is_instance_valid(at):
 		return
 	await Olay.comlek_at(self, at, FIRE_GALLEY + Vector3(-1.6, YANGIN_Y - 0.6, 0.2), 0.9, 3.6)
-	hud.set_objective("")
+	if not _haber:
+		hud.set_objective("")
 	_kayik_kac(g)
 
 
@@ -799,12 +929,15 @@ func _spot() -> void:
 	# Alarm davulla verilir (1453 ordugâhında kilise çanı çalıyordu)
 	Audio.sfx("drum_boom", -6.0, 1.2)
 	get_tree().create_timer(0.3, false).timeout.connect(Audio.sfx.bind("drum_boom", -6.0, 1.2))
-	hud.bark("SPK_TOLGA", "D17O_T_SPOT", 3.0)
 	for s in crew:
 		s.look_target = coco_boat
 
 
+var _atesledi := false            # oyuncu topu en az bir kez kendi ateşledi
+const YAKIN_ACC := 0.88           # gülle fustanın 9 m yakınına düştü (0,5: 20 m)
+
 func _on_fired(acc: float) -> void:
+	_atesledi = true
 	_acc = maxf(_acc, acc)
 	_last_acc = acc
 
@@ -825,10 +958,10 @@ func _shot(n: int) -> void:
 	# İlk atış tam isabetse gemi o anda batar ("İSABET!" yazıp patlayan gemiye "Yakın! Bir daha!" deniyordu)
 	if n == 0 and not (drill.physical and _vurdu()):
 		if not drill.physical:
-			Vfx.explosion(self, hitp + Vector3(randf_range(-6, 6), 0.3, randf_range(-6, 6)), 0.5)
+			DON.su_sutunu(self, Vector3(hitp.x + randf_range(-6, 6), WATER_Y, hitp.z + randf_range(-6, 6)), 6.0)
 			Audio.sfx("splash", -2.0)
 		# "Nişanı sola" yalnız gülle sağa kaçtıysa; öteki ıskada yönü ekrandaki ölçü söyler
-		if _last_acc >= 0.5:
+		if _last_acc >= (YAKIN_ACC if drill.physical else 0.5):
 			await hud.say("SPK_TOPCU", "D17O_A_NEAR")
 		elif not drill.physical or gun_crew.miss_dir == "right":
 			await hud.say("SPK_TOPCU", "D17O_A_MISS")
@@ -838,11 +971,23 @@ func _shot(n: int) -> void:
 	if drill.physical and not _vurdu():
 		# Iskaladık: yandaki top, kendi adamlarıyla ateşler ve Coco'nun fustasını o vurur
 		_yan[0].set("acik", false)
+		player.frozen = false
+		hud.set_objective(tr("UI_OBJ17O_BAK"), coco_boat, 2.0)
+		Stage.face(topcu, coco_boat.global_position)
+		topcu.emote("point")
+		var bt := 0.0      # oyuncu fustaya dönsün: bölümün en önemli anı arkasında oluyordu
+		while not Stage.fast() and bt < 4.5 and not (bt > 0.8 and _looking_at(coco_boat.global_position, 26.0)):
+			await get_tree().process_frame
+			if not get_tree().paused:
+				bt += get_process_delta_time()
 		await _yan[1].call("at_simdi", coco_boat.global_position + Vector3(0, 0.8, 0))
 		hitp = coco_boat.global_position      # fusta o arada yol aldı
 	# Coco'nun fustası vurulur (tarih). Kimin topuyla olduğunu isabet belirler.
-	Vfx.explosion(self, hitp + Vector3(0, 0.6, 0), 1.2)
-	Audio.sfx("explosion_big", -2.0)
+	Olay.kiymik(self, hitp + Vector3(0, 0.6, 0), 1.8)      # taş gülle patlamaz: bordayı kırar, su fışkırır
+	DON.su_sutunu(self, Vector3(hitp.x, WATER_Y, hitp.z - 1.2), 7.0)
+	Audio.sfx_at("land_thud", coco_boat, 4.0, 0.6)
+	Audio.sfx("explosion_big", -9.0, 1.5)
+	# Alev, geminin taşıdığı ateş çömleklerinden: donanmayı yakmaya geliyordu
 	var fire := OmniLight3D.new()
 	fire.light_color = Color("ff8a3a")
 	fire.light_energy = 5.0
@@ -861,13 +1006,21 @@ func _shot(n: int) -> void:
 	var tw := create_tween().set_parallel()
 	if crackle:
 		tw.tween_property(crackle, "volume_db", -40.0, 6.5)
-	tw.tween_property(coco_boat, "rotation:x", deg_to_rad(-20), 5.0)
-	tw.tween_property(coco_boat, "position:y", -3.0, 7.0)
+	# Önce yana yatar ("Fusta yan yattı!"), sonra dalar
+	tw.tween_property(coco_boat, "rotation:z", deg_to_rad(36), 3.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(coco_boat, "rotation:x", deg_to_rad(-16), 4.0).set_delay(2.6)
+	tw.tween_property(coco_boat, "position:y", -3.6, 5.6).set_delay(2.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(fire, "light_energy", 0.0, 7.0)
 	for tn: Node3D in coco_boat.get_meta("tayfa", []):
 		tw.tween_property(tn, "visible", false, 0.01).set_delay(5.0)      # batan gövdede kürek çekmeyi sürdürmezler
 	GameState.flags["siege_gun_hit"] = _vurdu()
-	await hud.say("SPK_TOPCU", "D17O_A_HIT_YOU" if _vurdu() else "D17O_A_HIT_OTHER")
+	if not Stage.fast():
+		_kundakci_kur()      # sözler sürerken uzaktan, karanlıktan sokulur (47 m'de birden beliriyordu)
+	hud.set_objective("")
+	if _vurdu():
+		await hud.say("SPK_TOPCU", "D17O_A_HIT_YOU")
+	elif not drill.physical or (_atesledi and _last_acc >= YAKIN_ACC):      # "Seninki de yakındı": yalnız gerçekten yakına düştüyse
+		await hud.say("SPK_TOPCU", "D17O_A_HIT_OTHER")
 	await hud.say("SPK_TOLGA", "D17O_T_HIT")
 
 
@@ -908,13 +1061,25 @@ func _fire_step() -> void:
 	_alevler(fp, true)
 	# Duman ve kıvılcım sütunu (yangın söndükçe azalır)
 	_smoke = Vfx.smolder(self, fp + Vector3(0, 0.5, 0), 1.4, true)
-	await hud.say("SPK_TOPCU", "D17O_A_FIRE")
+	if GameState.autotest:
+		await hud.say("SPK_TOPCU", "D17O_A_FIRE")
 	player.frozen = false
 	phase = "fire"
 	_fire_t = FIRE_TIME
 	_pours = 0.0
 	_start_brigade()
 	_update_fire_objective()
+	if not GameState.autotest:
+		# "Kovaları kapın!" denirken kovalar çalışır; süre ve asker zinciri söz bitince işler (denge aynı)
+		_fire_bekle = true
+		player.odak_yenile()
+		await hud.soz_akisi([["SPK_TOPCU", "D17O_A_FIRE"]], {"is": true})
+		_fire_bekle = false
+		_chain_t = 1.8
+	for s in _chain:
+		s.look_target = fire_nodes[0] if not fire_nodes.is_empty() else null
+	if Siege.kadri_ally():
+		_kadri_arrives()
 	if GameState.autotest:
 		var v := GameState.autotest_variant
 		var n := 1 if v in ["slow", "kadri", "alone"] else 4
@@ -930,10 +1095,12 @@ func _fire_step() -> void:
 			_pours = POUR_GOAL
 	while phase == "fire":
 		await get_tree().process_frame
-	_stop_brigade()
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
 	hud.set_prompt("")
+	if _pours < POUR_GOAL and not Stage.fast():
+		await _son_kovalar()
+	_stop_brigade()
 	player.frozen = true
 	if carrying:
 		_drop()
@@ -961,8 +1128,38 @@ func _last_bucket_bot() -> void:
 		_on_interact("galley_fire")
 
 
+var _fire_bekle := false          # "Kovalar!" sözü sürüyor: süre daha işlemez
+var _alev_g := 1.0                # süre geçtikçe kalan alevler büyür
+
+
+## Süre doldu: zincir bırakmaz, kalan alevleri art arda dört kovayla söndürür (kıç yanarken herkes durup "kurtardık" deniyordu)
+func _son_kovalar() -> void:
+	for k in 4:
+		if fire_nodes.is_empty() or _chain.is_empty():
+			return
+		var son: Soldier = _chain[_chain.size() - 1 - (k % 2)]
+		son.rig.egil(-0.18, 0.15, 0.3)
+		var yer := _siradaki_alev()
+		_water_arc(son.global_position + Vector3(0, 1.25, 0.3), yer)
+		await get_tree().create_timer(0.45, false).timeout
+		Vfx.steam(self, yer, true, 3.0)
+		Audio.sfx("splash", -7.0, randf_range(0.8, 1.05))
+		for j in ceili(fire_nodes.size() / float(4 - k)):
+			(fire_nodes.pop_back() as Node3D).queue_free()
+		if _fire_light:
+			_fire_light.light_energy *= 0.55
+		await get_tree().create_timer(0.55, false).timeout
+
+
+## Sıradaki (en önce sönecek) alevin yeri: su hep geminin ortasına dökülüyor, kıçtaki kendi kendine sönüyordu
+func _siradaki_alev() -> Vector3:
+	if fire_nodes.is_empty():
+		return FIRE_GALLEY + Vector3(0, YANGIN_Y, -0.2)
+	return (fire_nodes[-1] as Node3D).global_position + Vector3(randf_range(-0.3, 0.3), 0.1, randf_range(-0.25, 0.25))
+
+
 func _update_fire_objective() -> void:
-	var done := mini(int(round(_pours)), POUR_GOAL)
+	var done := mini(int(_pours + 0.001), POUR_GOAL)      # aşağı yuvarlanır: 9,6'da "10/10" yazıp iş bitmiyordu
 	if carrying:
 		hud.set_objective(tr("UI_OBJ17O_POUR") % [done, POUR_GOAL], FIRE_GALLEY + Vector3(0, 1.4, -2.6))
 	else:
@@ -984,15 +1181,17 @@ var _brigade_on := false
 
 
 func _start_brigade() -> void:
+	if _brigade_on:      # kayık haber verildiyse önceden koştular
+		return
 	_brigade_on = true
 	_chain_t = 1.8
+	_el_kur()
 	var coats := [Color("2f5fa8"), Color("6a4a3a"), Color("8a6a4a"), Color("b3262d"), Color("3a6b3a")]
 	for i in CHAIN_PTS.size():
 		var s := Soldier.new(coats[i % coats.size()], "stand", "bork" if i % 2 == 0 else "turban")
 		# Bataryadan ve ordugâhtan koşarak gelirler
-		s.position = GUN + Vector3(-6.0 + i * 1.7, 0, -6.0 - (i % 3) * 1.5)
+		s.position = Vector3(9.5 + i * 0.7 if i < 4 else 16.2 + i * 0.7, 0, -23.0 - (i % 3) * 1.4)      # çadırların arasından (topların dibinde beliriyorlardı)
 		add_child(s)
-		s.rig.activity = "carry"
 		_chain.append(s)
 		var to: Vector3 = CHAIN_PTS[i]
 		# İskeledekiler (y 0,5) önce iskelenin başına (z -0,5) koşar, oradan kalasa basar: eskiden iskelenin ayak izinde
@@ -1001,31 +1200,105 @@ func _start_brigade() -> void:
 		s.rotation.y = atan2(mid.x - s.position.x, mid.z - s.position.z)
 		var d := s.position.distance_to(mid)
 		var tw := create_tween()
-		tw.tween_property(s, "position", mid, d / 4.5 if not GameState.autotest else 0.05)
+		tw.tween_property(s, "position", mid, d / 5.6 if not GameState.autotest else 0.05)
 		tw.tween_callback(func(): s.rotation.y = atan2(to.x - mid.x, to.z - mid.z))
 		if to.y > 0.1:
 			tw.tween_property(s, "position", Vector3(to.x, to.y, -0.45), 0.25 if not GameState.autotest else 0.05)
 		tw.tween_property(s, "position", to, 0.4 if not GameState.autotest else 0.05)
-		tw.tween_callback(func(): s.look_target = fire_nodes[0] if not fire_nodes.is_empty() else null)
-	# Topçubaşı da bağırarak yönetir
-	topcu.look_target = _chain[0]
-	if Siege.kadri_ally():
-		_kadri_arrives()
+		tw.tween_callback(func(): _zincire_gir(i))
+	# Topçubaşı da iskelenin başına koşar, oradan yönetir (sözleri 20 m geriden geliyordu)
+	topcu.look_target = null
+	Stage.walk_on_ground(topcu, Vector3(14.6, 0, -2.7), func(_x: float, _z: float) -> float: return 0.0, 4.4, FIRE_GALLEY)
+
+
+## Zincirdekilerin elleri: boş beklerken belde hazır durur, kova gelince ona uzanır ve onunla gider (kova, elleri havada
+## duran sekiz kişinin önünden kendi kendine kayıyordu)
+var _eller: Array[Node3D] = []
+var _kovalar: Array[Node3D] = []
+var _boslar: Array[Node3D] = []      # iskelenin ucuna bırakılan boş kovalar
+const KOVA_EL := 0.17                # iki elin kovanın yanlarındaki açıklığı
+
+
+func _el_kur() -> void:
+	for e in _eller:
+		if is_instance_valid(e):
+			e.queue_free()
+	_eller.clear()
+	for i in CHAIN_PTS.size():
+		var e := Node3D.new()
+		add_child(e)
+		_eller.append(e)
+
+
+## Kovanın i. kişinin önündeki yeri: kişinin kendi yüzünün önü
+func _kova_yeri(i: int) -> Vector3:
+	var s: Soldier = _chain[i]
+	var on := s.global_basis.z * Vector3(1, 0, 1)
+	return s.global_position + on.normalized() * 0.4 + Vector3(0, 1.0, 0)
+
+
+func _zincire_gir(i: int) -> void:
+	if i >= _chain.size() or not is_instance_valid(_chain[i]) or not _brigade_on:
+		return
+	var s := _chain[i]
+	# Kovanın geldiği yana değil suya ve gemiye dönük: ikişer ikişer karşılıklı dururlar
+	var h := FIRE_GALLEY if i >= 4 else (CHAIN_PTS[i] as Vector3) + Vector3(0.9, 0, 2.0)
+	s.rotation.y = atan2(h.x - s.position.x, h.z - s.position.z)
+	var e := _eller[i]
+	e.global_transform = Transform3D(Basis(Vector3.UP, s.rotation.y), _kova_yeri(i) - Vector3(0, 0.12, 0))
+	Stage.grip_hold(s, e, [Vector3(-KOVA_EL, 0, 0), Vector3(KOVA_EL, 0, 0)])
+
+
+func _eller_tick(dt: float) -> void:
+	for i in _eller.size():
+		if i >= _chain.size() or not is_instance_valid(_chain[i]) or not _chain[i].has_meta("grip_tw"):
+			continue
+		var dur := _kova_yeri(i)
+		var h := dur - Vector3(0, 0.12, 0)
+		for b in _kovalar:
+			if is_instance_valid(b) and b.global_position.distance_to(dur) < 0.55:
+				h = b.global_position
+		var e := _eller[i]
+		e.global_position = e.global_position.lerp(h, minf(1.0, dt * 16.0))
 
 
 ## Kovalarla koşup gelir: varış noktasının 9 m gerisinden (mutfak tarafı) koşar.
 func _run_in(p: Person, to: Vector3) -> void:
 	# Koşu topların önündeki toprak siperin (x −6..6, z 0..1,6; satır 145) içinden başlamasın: başlangıç siperin doğu
 	# ucunun ötesinde (Kadri x 4'ten koşuyor, siperin içinden geçiyordu: PACE VISAUDIT insolid)
-	var back := 9.0
-	if absf(to.z - (GUN.z + 1.8)) < 1.3:
-		back = minf(back, maxf(to.x - 6.6, 0.5))
-	p.position = to - Vector3(sin(p.rotation.y), 0, cos(p.rotation.y)) * back
+	# Ordugâh yanından, ikişer metre arayla (üçü de aynı noktadan iç içe doğup siperin önünden kayıyordu)
 	if Stage.fast():
 		p.position = to
 		return
+	var son := p.rotation.y
+	p.position = to + Vector3(-2.6 + _kadri_crew.size() * 0.8, 0, -10.5 - _kadri_crew.size() * 1.6)
+	var v := to - p.position
+	p.rotation.y = atan2(v.x, v.z)
 	var tw := p.create_tween()
-	tw.tween_property(p, "position", to, 2.6)
+	tw.tween_property(p, "position", to, v.length() / 4.1)
+	tw.tween_callback(func(): p.rotation.y = son)
+
+
+## Kadri ile yamakları kovayı denize daldırır, zincirin başındakine uzatır (varınca kovayla dikiliyorlardı)
+func _kadri_is() -> void:
+	await get_tree().create_timer(3.4, false).timeout
+	var n := 0
+	var l: Array[Person] = [kadri]
+	l.append_array(_kadri_crew)
+	while is_inside_tree() and _brigade_on:
+		var p := l[n % l.size()]
+		p.face_toward(p.global_position + Vector3(0.1, 0, 1.0))
+		p.emote("bow")
+		Vfx.water_ring(self, p.global_position + Vector3(0, 0, 0.9), WATER_Y, 0.2, 0.8, 1.0, 0.45)
+		Audio.sfx_at("splash", p, -14.0, 1.3)
+		await get_tree().create_timer(0.75, false).timeout
+		if not is_inside_tree() or not is_instance_valid(p):
+			return
+		var al: Node3D = _chain[mini(n % l.size(), _chain.size() - 1)]
+		p.face_toward(al.global_position)
+		p.reach_to(p.global_position.lerp(al.global_position, 0.45) + Vector3(0, 1.05, 0), 0.7)
+		await get_tree().create_timer(0.5, false).timeout
+		n += 1
 
 
 ## Kadri ve iki yamağı mutfaktan kovalarla koşar: kıyının kenarında dururlar, zincir onlarla hızlanır.
@@ -1049,6 +1322,8 @@ func _kadri_arrives() -> void:
 		_run_in(y, KADRI_AT + Vector3(1.3 + k * 1.3, 0, -0.05 - k * 0.1))
 		_kadri_crew.append(y)
 	hud.bark("SPK_KADRI", "D17O_K_COME", 3.5)
+	if not Stage.fast():
+		_kadri_is()
 
 
 ## G38: kovayla koşar (elleri boş, yük taşır gibi uzanmıştı; repliği "kovaları getirdik"). GDERI_KOVA170=1: eskisi
@@ -1065,13 +1340,14 @@ func _stop_brigade() -> void:
 	_brigade_on = false
 	for s in _chain:
 		if is_instance_valid(s):
-			s.rig.activity = ""
+			Stage.grip_release(s)
 			s.look_target = null
 
 
 func _brigade_tick(delta: float) -> void:
 	if not _brigade_on:
 		return
+	_eller_tick(delta)
 	_chain_t -= delta
 	if _chain_t > 0.0:
 		return
@@ -1089,25 +1365,50 @@ func _brigade_tick(delta: float) -> void:
 	Vfx.water_ring(self, dip, WATER_Y, 0.2, 0.9, 1.0, 0.45)      # kova suya daldırılır (yayma P2)
 	Vfx.water_drops(self, Vector3(dip.x, WATER_Y, dip.z), WATER_Y, 4)
 	var tw := create_tween()
-	tw.tween_property(b, "position", (CHAIN_PTS[0] as Vector3) + Vector3(0, 1.05, 0.3), 0.35)
+	_kovalar.append(b)
+	tw.tween_property(b, "global_position", _kova_yeri(0), 0.35)
 	for i in range(1, CHAIN_PTS.size()):
-		tw.tween_property(b, "position", (CHAIN_PTS[i] as Vector3) + Vector3(0, 1.05, 0.3), 0.26).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(0.07)
+		tw.tween_property(b, "global_position", _kova_yeri(i), 0.22).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func(): _npc_throw(b))
 
 
 func _npc_throw(b: Node3D) -> void:
 	if not _brigade_on or fire_nodes.is_empty():
+		_kovalar.erase(b)
 		b.queue_free()
 		return
 	var last: Soldier = _chain[_chain.size() - 1]
 	last.rig.egil(-0.18, 0.15, 0.3)
-	var aim := FIRE_GALLEY + Vector3(randf_range(-2.5, 2.5), YANGIN_Y, randf_range(-0.8, 0.6))
+	var aim := _siradaki_alev()
 	_water_arc(b.global_position + Vector3(0, 0.2, 0), aim)
-	b.queue_free()
+	_bosalt(b, last)
 	await get_tree().create_timer(0.45, false).timeout
 	if phase != "fire":      # yangın o arada bitti: silinen hedef geri yazılmasın
 		return
+	if _pours >= POUR_GOAL - 1.0:      # son birim oyuncunun: asker kovası alevi yalnız bastırır
+		Vfx.steam(self, aim, true, 3.0)
+		Audio.sfx("splash", -9.0, 1.0)
+		return
 	_extinguish(NPC_POUR, aim)
+
+
+## Kova ateşe doğru devrilir, boşalınca iskelenin ucuna bırakılır (su savrulurken kova elde yok oluyordu)
+func _bosalt(b: Node3D, kim: Soldier) -> void:
+	var on := (kim.global_basis.z * Vector3(1, 0, 1)).normalized()
+	var yan := on.cross(Vector3.UP).normalized()
+	var tw := b.create_tween()
+	tw.tween_property(b, "global_position", b.global_position + on * 0.22 + Vector3(0, 0.12, 0), 0.14)
+	tw.parallel().tween_property(b, "quaternion", Quaternion(yan, -1.5), 0.16)
+	tw.tween_interval(0.12)
+	tw.tween_property(b, "quaternion", Quaternion.IDENTITY, 0.2)
+	tw.tween_callback(func(): _kovalar.erase(b))
+	var n := _boslar.size()
+	var yer := Vector3(19.0 - (n % 3) * 0.42, 0.67, 4.36 - (0.42 if n % 6 >= 3 else 0.0))
+	tw.tween_property(b, "global_position", yer, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_boslar.append(b)
+	if n >= 6 and is_instance_valid(_boslar[n - 6]):      # aynı yere konan eskisi kalkar
+		tw.tween_callback(_boslar[n - 6].queue_free)
 
 
 ## Su yayı: kovadan savrulan damlalar parabolle ateşe düşer.
@@ -1124,7 +1425,7 @@ func _extinguish(amount: float, at: Vector3) -> void:
 	if int(_pours) > before:
 		var remove := int(_pours) - before
 		for i in remove:
-			if fire_nodes.size() > int(float(POUR_GOAL - int(_pours)) * 0.6) and not fire_nodes.is_empty():
+			if fire_nodes.size() > ceili(float(POUR_GOAL - int(_pours)) * 0.6) and not fire_nodes.is_empty():
 				var f: Node3D = fire_nodes.pop_back()
 				f.queue_free()
 		if _fire_light:
@@ -1142,6 +1443,7 @@ func _drop() -> void:
 		_carry.queue_free()
 		_carry = null
 		player.free_hold = Vector3.INF
+		player.show_remote(true)
 	player.speed_mult = 1.0
 
 
@@ -1297,11 +1599,19 @@ func _process(delta: float) -> void:
 				s.position += Vector3(-0.12, 0, -0.45) * delta
 	for f in fire_nodes:
 		if f.visible:
-			f.scale.y = 1.0 + sin(_t * 9.0 + f.position.x) * 0.25
+			f.scale = Vector3(sqrt(_alev_g), _alev_g * (1.0 + sin(_t * 9.0 + f.position.x) * 0.25), sqrt(_alev_g))
+	for g: Node3D in [coco_boat] + ships:      # kürekler çekilir (donuk duruyorlardı)
+		var kr := g.get_node_or_null("BosKurekler") as Node3D if is_instance_valid(g) else null
+		if kr != null and not (g == coco_boat and _coco_sunk):
+			var fz := _t * 4.6 + g.position.x
+			kr.position = Vector3(0, 0.1 * maxf(cos(fz), -0.2), 0.32 * sin(fz))
 	if phase == "fire":
-		_fire_t -= delta
+		if not _fire_bekle:
+			_fire_t -= delta
+		_alev_g = 1.0 + 0.9 * (1.0 - clampf(_fire_t / FIRE_TIME, 0.0, 1.0))      # "Yangın yayılıyor": kalan alevler büyür
 		hud.set_chase(tr("UI_CH17O_TIME") % maxi(0, int(ceil(_fire_t))), 1.0 - _fire_t / FIRE_TIME)
-		_brigade_tick(delta)
+		if not _fire_bekle:
+			_brigade_tick(delta)
 		if _fire_t <= 0.0 or _pours >= POUR_GOAL:
 			phase = "fire_done"
 
@@ -1347,6 +1657,7 @@ func _on_interact(id: String) -> void:
 				_carry.scale = Vector3.ONE
 				_carry.position = Vector3(-0.3, -0.3, -0.8)
 				player.sol_tut(_carry.position, Vector3.RIGHT)
+			player.show_remote(false)      # boştaki sağ el havada yumruk duruyordu
 			player.speed_mult = 0.8
 			_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 			Audio.sfx("splash", -12.0, 1.2)
@@ -1358,7 +1669,7 @@ func _on_interact(id: String) -> void:
 			var fill := _carry_c.fill if is_instance_valid(_carry_c) else 1.0     # yolda dökülen su söndürmez
 			_drop()
 			_water += 1
-			var aim := FIRE_GALLEY + Vector3(randf_range(-1.5, 1.5), YANGIN_Y, -0.4)
+			var aim := _siradaki_alev()
 			_water_arc(player.camera.global_position + Vector3(0, -0.3, 0) - player.camera.global_basis.z * 0.6, aim)
 			Audio.sfx("splash", -2.0, 0.9)
 			_extinguish(fill, aim)
@@ -1400,8 +1711,9 @@ func _make_chart() -> Flowchart:
 		{"id": "17O.2", "key": "FLOW_17O_2", "pos": Vector2(0.7, 0.52), "outcome": true},
 	]
 	c.edges = [["light", "gun"], ["gun", "17O.1"], ["gun", "17O.2"]]
-	for k in ["gun", _outcome]:
-		c.taken[k] = true
+	c.taken[_outcome] = true
+	if _atesledi:      # topu hiç ateşlemeyene "Kıyı topu ateşlendi" denmesin
+		c.taken["gun"] = true
 	if cam and cam.done:
 		c.taken["light"] = true
 	for n in c.nodes:

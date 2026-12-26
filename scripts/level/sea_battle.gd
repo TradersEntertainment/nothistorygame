@@ -306,7 +306,7 @@ const GALLEY_KS := [
 
 ## Osmanlı savaş kadırgası: uzun, alçak; yürünür güverte, alçak katı küpeşte, iki yanda kürekler ve kürekçiler.
 ## Döner: düğüm; meta "rowers", "oars", "captain" (kıçtaki reis yerinin yerel konumu).
-static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true, flag := true) -> Node3D:
+static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true, flag := true, istralya := true) -> Node3D:
 	var g := Node3D.new()
 	parent.add_child(g)
 	g.position = pos
@@ -328,7 +328,8 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	var car: Array = []
 	for sx: float in [-1.0, 1.0]:
 		car.append([Vector3(0, GALLEY_DECK + 9.0, -3.0), [Vector3(sx * 1.85, 1.45, -2.4), Vector3(sx * 1.86, 1.45, -1.9)]])
-	car.append([Vector3(0, GALLEY_DECK + 9.4, -3.0), [Vector3(0, 1.8, -11.9)]])
+	if istralya:
+		car.append([Vector3(0, GALLEY_DECK + 9.4, -3.0), [Vector3(0, 1.8, -11.9)]])
 	Gemi.carmih(g, car, 0.018)
 	if flag:
 		# TUR-12: ince çift yüzlü, rüzgârda dalgalanan sancak; hilal kumaşa işli (eski: 4 cm'lik kutu + ayrı hilal)
@@ -501,21 +502,74 @@ static func hook(parent: Node3D, top: Vector3, bottom: Vector3) -> Node3D:
 	var h := Node3D.new()
 	parent.add_child(h)
 	h.global_position = top
-	var iron := Color("3a3a40")
-	Props.cyl(h, 0.04, 0.5, Vector3(0, 0.1, 0), iron, Vector3.ZERO, 5)
-	for k in 3:
-		var a := TAU * k / 3.0
-		Props.cyl(h, 0.03, 0.32, Vector3(cos(a) * 0.12, 0.32, sin(a) * 0.12), iron, Vector3(sin(a) * 60.0, 0, -cos(a) * 60.0), 4)
+	demir_kanca(h, 1.15)
 	var d := bottom - top
 	var rope := Props.cyl(h, 0.025, d.length(), Vector3.ZERO, Color("b89a6a"), Vector3.ZERO, 4)
 	rope.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, d.normalized())), top + d * 0.5)
 	return h
 
 
+## Dövme demir çengel: sapın ucunda halka, tepesinden çıkıp dışa ve geriye kıvrılan üç sivri kol (kollar gövdeye değmeyen
+## ayrı çubuklardı). Sap y ekseninde: halka −0,2, kolların kökü +0,2. Döner: ağ düğümü
+static var _kanca_ag: ArrayMesh
+
+static func demir_kanca(parent: Node3D, olcek := 1.0) -> MeshInstance3D:
+	if _kanca_ag == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_cubuk(st, [Vector3(0, -0.17, 0), Vector3(0, 0.0, 0), Vector3(0, 0.2, 0)], 0.021, 0.026)
+		var hal: Array = []
+		for i in 11:
+			var a := TAU * i / 10.0
+			hal.append(Vector3(cos(a) * 0.036, -0.2 + sin(a) * 0.036, 0))
+		_cubuk(st, hal, 0.01, 0.01)
+		for k in 3:
+			var d := Vector3(cos(TAU * k / 3.0), 0, sin(TAU * k / 3.0))
+			_cubuk(st, [Vector3(0, 0.17, 0), d * 0.03 + Vector3(0, 0.235, 0), d * 0.09 + Vector3(0, 0.265, 0), d * 0.15 + Vector3(0, 0.235, 0),
+				d * 0.178 + Vector3(0, 0.165, 0), d * 0.172 + Vector3(0, 0.09, 0), d * 0.155 + Vector3(0, 0.045, 0)], 0.021, 0.004)
+		st.generate_normals()
+		_kanca_ag = st.commit()
+	return _kanca_koy(parent, _kanca_ag, olcek)
+
+
+static func _kanca_koy(parent: Node3D, ag: ArrayMesh, olcek := 1.0) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = ag
+	m.material_override = Props.mat(Color("3a3a40"))
+	m.scale = Vector3.ONE * olcek
+	parent.add_child(m)
+	return m
+
+
+## Yol boyunca incelen yuvarlak demir çubuk
+static func _cubuk(st: SurfaceTool, yol: Array, r0: float, r1: float, kose := 6) -> void:
+	var hal: Array = []
+	var yan := Vector3.ZERO
+	for i in yol.size():
+		var p: Vector3 = yol[i]
+		var t := ((yol[mini(i + 1, yol.size() - 1)] as Vector3) - (yol[maxi(i - 1, 0)] as Vector3)).normalized()
+		yan = (yan - t * yan.dot(t)) if yan != Vector3.ZERO else t.cross(Vector3.RIGHT if absf(t.x) < 0.8 else Vector3.UP)
+		yan = yan.normalized()
+		var ust := t.cross(yan)
+		var r := lerpf(r0, r1, float(i) / float(yol.size() - 1))
+		var h: Array = []
+		for k in kose:
+			var a := TAU * k / float(kose)
+			h.append(p + (yan * cos(a) + ust * sin(a)) * r)
+		hal.append(h)
+	for i in yol.size() - 1:
+		for k in kose:
+			var n := (k + 1) % kose
+			for v: Vector3 in [hal[i][k], hal[i][n], hal[i + 1][n], hal[i][k], hal[i + 1][n], hal[i + 1][k]]:
+				st.add_vertex(v)
+
+
 ## Kanca ve ipi (yayma P3): hook() gibi, ama ip Stage'in burgulu, hafif sarkan halatıdır ve kancanın sapından aşağıdaki
 ## teknenin küpeştesine bağlıdır (düz silindir çubuk karede seçilmiyordu). Noktalar dünya koordinatı. Döner: düğüm
 ## (meta "bottom": ipin alt ucu; cut_hook ile kesilir). hook()'u kullanan öbür bölümler (37o) değişmez.
 ## Örnek: var h := SeaBattle.hook_line(self, kupeste, kadirga_kupestesi)
+static var _kanca_yatik: ArrayMesh
+
 static func hook_line(parent: Node3D, top: Vector3, bottom: Vector3, sag := 0.06, over := Vector3.ZERO) -> Node3D:
 	var h := Node3D.new()
 	parent.add_child(h)
@@ -534,11 +588,17 @@ static func hook_line(parent: Node3D, top: Vector3, bottom: Vector3, sag := 0.06
 		var ring := over * 0.3 + Vector3(0, 0.035, 0)
 		iron.position = ring
 		iron.basis = Basis.looking_at(-inn, Vector3.UP)      # yerel +z: içeri
-		Props.cyl(iron, 0.028, 0.22, Vector3(0, 0.005, 0.09), c, Vector3(90, 0, 0), 5)          # sap küpeştenin üstünde
 		Props.ring(iron, 0.03, 0.05, Vector3(0, 0.0, -0.03), c, Vector3(0, 90, 0))               # sapın halkası
-		for sx: float in [-0.07, 0.07]:
-			Props.cyl(iron, 0.022, 0.22, Vector3(sx, -0.09, 0.21), c, Vector3(-12, 0, 0), 4)    # iç yüzden aşağı kıvrılan dişler
-		Props.cyl(iron, 0.022, 0.2, Vector3(0, 0.08, 0.24), c, Vector3(35, 0, 0), 4)              # üçüncü diş yukarı
+		if _kanca_yatik == null:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_cubuk(st, [Vector3(0, 0.0, -0.01), Vector3(0, 0.005, 0.08), Vector3(0, 0.005, 0.18)], 0.02, 0.026)      # sap küpeştenin üstünde
+			for sx: float in [-1.0, 1.0]:      # iç yüzden aşağı kıvrılan iki diş
+				_cubuk(st, [Vector3(0, 0.005, 0.16), Vector3(sx * 0.04, 0.012, 0.215), Vector3(sx * 0.068, -0.025, 0.245), Vector3(sx * 0.074, -0.1, 0.245), Vector3(sx * 0.074, -0.18, 0.215)], 0.021, 0.004)
+			_cubuk(st, [Vector3(0, 0.005, 0.16), Vector3(0, 0.045, 0.22), Vector3(0, 0.11, 0.235), Vector3(0, 0.18, 0.2)], 0.021, 0.004)      # üçüncü diş yukarı
+			st.generate_normals()
+			_kanca_yatik = st.commit()
+		_kanca_koy(iron, _kanca_yatik)
 		var side := inn.cross(Vector3.UP).normalized()
 		var w := over.length()            # küpeştenin genişliği: iç kenar inn * w
 		var rr := 0.026                   # ipin yarıçapı + pay: küpeştenin üstünde yatan parça gömülmez
@@ -555,10 +615,7 @@ static func hook_line(parent: Node3D, top: Vector3, bottom: Vector3, sag := 0.06
 		Stage.rope_to(lnc, pts)
 		lnc.name = "Line"
 		return h
-	Props.cyl(iron, 0.035, 0.42, Vector3(0, 0.06, 0), c, Vector3.ZERO, 5)
-	for k in 3:
-		var a := TAU * k / 3.0
-		Props.cyl(iron, 0.026, 0.3, Vector3(cos(a) * 0.11, 0.26, sin(a) * 0.11), c, Vector3(sin(a) * 60.0, 0, -cos(a) * 60.0), 4)
+	demir_kanca(iron, 1.1).position.y = 0.08
 	var ln := Stage.rope(h, Vector3(0, -0.14, 0), h.to_local(bottom), sag, 0.024, Color("b89a6a"))
 	ln.name = "Line"
 	return h
@@ -578,7 +635,8 @@ static func cut_hook(h: Node3D, water_y := 0.0) -> void:
 			ch.queue_free()
 	var bottom: Vector3 = h.get_meta("bottom")
 	var top := h.global_position
-	var out := Vector3(top.x - bottom.x, 0, top.z - bottom.z)
+	# Küpeştenin üstünden dışarı, ipin çektiği yana aşar (gemiye doğru savrulup tahtanın içinden geçiyordu)
+	var out := Vector3(bottom.x - top.x, 0, bottom.z - top.z)
 	out = out.normalized() if out.length() > 0.01 else Vector3.RIGHT
 	# Kanca kadırganın bordasıyla karakanın arasındaki suya düşer (ipin boyu kadar uzağa gidemez)
 	var land := Vector3(lerpf(top.x, bottom.x, 0.55), water_y + 0.05, lerpf(top.z, bottom.z, 0.55))
@@ -587,7 +645,7 @@ static func cut_hook(h: Node3D, water_y := 0.0) -> void:
 	tw.tween_method(func(k: float):
 		if not is_instance_valid(h) or not is_instance_valid(ln):
 			return
-		var p := top.lerp(land, k * k) + out * sin(k * PI) * 0.4
+		var p := top.lerp(land, k * k) + out * sin(k * PI) * 0.4 + Vector3.UP * 0.35 * sin(minf(k * 3.0, 1.0) * PI)
 		h.global_position = p
 		h.rotation.z = k * 2.4
 		var b := h.to_local(bottom)

@@ -380,7 +380,7 @@ const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (t
 
 
 func _build_boat() -> void:
-	galley = SeaBattle.war_galley(self, ROW_FROM, PI)
+	galley = SeaBattle.war_galley(self, ROW_FROM, PI, true, true, false)      # baş ıstralyası yok: merdivenin ortasından geçiyordu
 	# Oyuncunun oturduğu yerin çevresindeki kürekçi çıkarılır
 	var seat := Vector3(1.0, DECK, 4.0)
 	var keep: Array = []

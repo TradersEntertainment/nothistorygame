@@ -509,15 +509,34 @@ func _run() -> void:
 	await hud.fade_to(0.0, 1.2)
 	# Beş söz de yürürken söylenir (yirmi beş saniye donuk bekleniyordu). Talim (42b) oynandıysa Leon tercümanı tanır
 	var o42 := Siege.outcome(42)
-	var sozler: Array = [["SPK_NIHAT", "D36_N_01"], ["SPK_GIUST", "D36_G_01"], ["SPK_TOLGA", "D36_T_01"], ["SPK_GIUST", "D36_G_02"],
+	var sozler: Array = [["SPK_TOLGA", "D36_T_01"], ["SPK_GIUST", "D36_G_02"],
 		["SPK_LEON", "D36_L_01_T1" if o42 == "42.1" else ("D36_L_01_T2" if o42 == "42.2" else "D36_L_01")]]
 	# Çıkış: adamlar köprüden geçip siperin önüne yayılır; Tolga ardından
 	phase = "cross"
 	walls.dawn_to(0.12, 60.0)
-	_advance_men()
 	Lore.scatter(self, "36b")
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ36_CROSS"), Vector3(LANE_X, O.y + 1.2, CROSS_Z + 1.0))
+	# Önce silah: Giustiniani köprünün başına yürürken Tolga yere saplı kılıcı ve kalkanı alır. Eskiden köprüyü on
+	# saniyede geçip karşıda bir dakika boş bekliyordu; "Kalas köprüden geçin" sözü de o geçtikten sonra geliyordu
+	_kusam_kur()
+	hud.set_objective(tr("UI_OBJ36_KUSAN"), _kusam.global_position + Vector3(0, 1.0, 0))
+	hud.say_chain([["SPK_NIHAT", "D36_N_01"], ["SPK_GIUST", "D36_G_01"]])
+	_giust_basa()
+	if GameState.autotest:
+		_on_interact("kusam")
+	var erken := func() -> bool: return player.global_position.z > _kopru_once().z + 1.5
+	var bos := 0.0
+	while (not _kusandi or hud.chain_busy()) and not erken.call():
+		await get_tree().process_frame
+		if get_tree().paused or _kusandi or hud.chain_busy():
+			continue
+		bos += get_process_delta_time()
+		if bos > 12.0:              # almadı: adamlardan biri getirip verir
+			await _kusam_getir()
+	_advance_men()
+	hud.set_objective(tr("UI_OBJ36_CROSS"), ObjectiveMarker.yol([_kopru_once() + Vector3(0, 1.5, 0), _kopru_sonra() + Vector3(0, 1.5, 0),
+		Vector3(LANE_X, O.y + 1.2, CROSS_Z + 1.0)]))
+	await hud.soz_bitsin()
 	hud.say_chain(sozler)
 	if GameState.autotest:
 		while hud.chain_busy():
@@ -531,6 +550,93 @@ func _run() -> void:
 	await _retreat()
 	await _back_inside()
 	await _end_chapter()
+
+
+var _kusam: Node3D
+var _kusandi := false
+
+## Tolga'nın silahı: toprağa saplı kılıç, yanına dayalı kalkan (dövüşte elinde yoktan beliriyordu)
+func _kusam_kur() -> void:
+	_kusam = Node3D.new()
+	_kusam.name = "Kusam"
+	add_child(_kusam)
+	_kusam.global_position = _yerde(TOPLAN + (Vector3(-2.2, 0, 1.0) if sur.eski_mi else Vector3(-3.3, 0, 2.3)))
+	var k := Node3D.new()
+	k.name = "Kilic"
+	_kusam.add_child(k)
+	var Mut := preload("res://scripts/level/mutfak.gd")
+	k.position = Vector3(0.24, 0.0, 0)
+	Mut.coklu(k, "silah/silah_spathion", [Mut._yasli_kilic(Vector3(0.05, 0.84, 0.02), Vector3(-0.02, -0.12, 0))])      # ucu toprakta
+	var g := Node3D.new()
+	g.name = "Kalkan"
+	_kusam.add_child(g)
+	g.position = Vector3(-0.2, 0.0, 0.1)
+	var yat := Basis(Vector3.RIGHT, -0.3) * Basis(Vector3.UP, -PI * 0.5)
+	Mut.coklu(g, "silah/silah_bizans_kalkan", [Transform3D(yat * Basis.from_scale(Vector3(0.32, 0.95, 0.62)), yat * Vector3(0, 0.475, 0))], {"duz": true})
+	var kaz := Node3D.new()      # kalkanın dayandığı kazık
+	_kusam.add_child(kaz)
+	Mut.direkler(kaz, [[Vector3(-0.2, -0.1, -0.16), Vector3(-0.2, 0.92, -0.2), 0.035]], Color("5a4028"), 8)
+	Props.interactable(_kusam, "kusam", Vector3(1.2, 1.3, 1.2), Vector3(0, 0.65, 0))
+
+
+func _kusan() -> void:
+	if _kusandi:
+		return
+	_kusandi = true
+	hud.set_prompt("")
+	var it := _kusam.get_node_or_null("Interact_kusam")
+	if it:
+		it.queue_free()
+	if not Stage.fast():
+		for ad: String in ["Kalkan", "Kilic"]:
+			var n := _kusam.get_node_or_null(ad) as Node3D
+			if n == null:
+				continue
+			player.reach_grab(n.global_position + Vector3(0, 0.6, 0))
+			await get_tree().create_timer(0.28, false).timeout
+			Audio.sfx("sword_clash" if ad == "Kilic" else "cloth", -16.0 if ad == "Kilic" else -10.0, 1.3)
+			var tw := n.create_tween().set_parallel()
+			tw.tween_property(n, "global_position", player.camera.global_transform * Vector3(0.45 if ad == "Kilic" else -0.5, -0.75, -0.3), 0.35).set_trans(Tween.TRANS_SINE)
+			await tw.finished
+			n.visible = false
+			player.release_grab()
+	_kusam.visible = false
+	if phase == "cross" and player.global_position.z < _kopru_once().z:
+		hud.set_objective(tr("UI_OBJ36_BASA"), _kopru_once() + Vector3(0, 1.5, 0))
+
+
+## Boş duran oyuncuya silahını yakındaki bir savunucu getirir
+func _kusam_getir() -> void:
+	var a: Person = null
+	for m in men:
+		if m != leon and (a == null or _yatay(m.global_position, _kusam.global_position) < _yatay(a.global_position, _kusam.global_position)):
+			a = m
+	if a:
+		var q := _yerde(_kusam.global_position + Vector3(0.9, 0, 0.2))
+		a.face_toward(q)
+		var tw := a.create_tween()
+		tw.tween_property(a, "global_position", q, maxf(0.2, a.global_position.distance_to(q) / 2.2))
+		await tw.finished
+		if _kusandi or not is_instance_valid(a):
+			return
+		a.emote("reach")
+		await get_tree().create_timer(0.4, false).timeout
+	_kusan()
+
+
+## Giustiniani önden köprünün başına yürür, geçenlerin yolunun kenarında durup bekler
+func _giust_basa() -> void:
+	if sur.eski_mi or Stage.fast():
+		return
+	var q := _yerde(_kopru_once() + Vector3(-1.75, 0, -0.5))
+	await get_tree().create_timer(2.5, false).timeout
+	giust.face_toward(q)
+	var tw := giust.create_tween()
+	var p0 := giust.global_position
+	tw.tween_method(func(k: float) -> void: giust.global_position = _yerde(p0.lerp(q, k)), 0.0, 1.0, p0.distance_to(q) / 1.9)
+	await tw.finished
+	if not _walking.has(giust):
+		giust.face_toward(player.global_position + Vector3(0, 1.5, 0))
 
 
 ## Adamlar köprüden geçip siperin önüne yayılır (yürüyerek; kendi şeritlerinde)
@@ -548,6 +654,9 @@ func _advance_men() -> void:
 	var order := range(all.size())
 	var bas := _kopru_once()
 	order.sort_custom(func(a: int, b: int): return all[a].global_position.distance_to(bas) < all[b].global_position.distance_to(bas))
+	if not sur.eski_mi and not Stage.fast():
+		order.erase(all.size() - 1)      # Giustiniani köprünün başında emrini verir, en son o geçer
+		order.append(all.size() - 1)
 	for k in order.size():
 		var i: int = order[k]
 		var yan := -0.45 if k % 2 == 0 else 0.45
@@ -1105,6 +1214,7 @@ func _retreat() -> void:
 	walls.dawn_to(0.7, RIDE_TIME + 10.0)
 	if is_instance_valid(_melee):
 		_melee.restore_now()       # dönüşü bitmemiş dost kalmasın: herkes köprüye
+	_leon_onu_acilir()
 	# Leon okla vurulur, siperin önüne düşer
 	await _leon_down(not Stage.fast())
 	player.face(leon.global_position + Vector3(0, 0.6, 0))      # yardım isteyen Leon kadrajda (kamera ona dönmüyordu)
@@ -1357,6 +1467,29 @@ func _leon_down(canli := false) -> void:
 		leon.add_child(_oku)
 		_oku.transform = takili
 	Props.interactable(self, "leon", Vector3(1.6, 1.4, 1.6), LEON_AT + Vector3(0, 0.6, 0))
+
+
+## Oyuncuyla Leon'un arasında duran bir adım yana çekilir (vuruluşu ve düşüşü bir savunucunun arkasında kalıyordu)
+func _leon_onu_acilir() -> void:
+	var a := player.global_position
+	var b := leon.global_position
+	var yon := Vector3(b.x - a.x, 0, b.z - a.z)
+	if yon.length() < 1.5:
+		return
+	var boy := yon.length()
+	yon /= boy
+	var sag := yon.cross(Vector3.UP)
+	for m: Person in men + [giust]:
+		if m == leon or not is_instance_valid(m) or not m.visible or _walking.has(m):
+			continue
+		var v := m.global_position - a
+		var ileri := v.x * yon.x + v.z * yon.z
+		var yan := v.x * sag.x + v.z * sag.z
+		if ileri < 0.4 or ileri > boy + 0.4 or absf(yan) > 1.1:
+			continue
+		var q := m.global_position + sag * ((1.5 if yan >= 0.0 else -1.5) - yan)
+		q.y = _walk_y(q)
+		m.create_tween().tween_property(m, "global_position", q, 0.7).set_trans(Tween.TRANS_SINE)
 
 
 ## Yay elinden düşer, yanında yerde kalır
@@ -1697,6 +1830,15 @@ func _leon_step(delta: float) -> void:
 	if d > 0.05:
 		leon.look_at(leon.global_position + adim, Vector3.UP)
 		leon.rotate_y(PI)
+		# Yaralı bacağına basınca yana çöker, sağlam bacağıyla doğrulur (sapasağlam yürüyordu)
+		_topal += delta * 6.4
+		var cok := maxf(0.0, sin(_topal))
+		leon.rotation.x = 0.13 + 0.05 * cok
+		leon.rotation.z = 0.05 + 0.13 * cok
+		leon.global_position.y -= 0.05 * cok
+
+
+var _topal := 0.0
 
 
 static func _yatay(a: Vector3, b: Vector3) -> float:
@@ -1849,6 +1991,8 @@ func _next_mantlet() -> Vector3:
 func _on_focus(id: String) -> void:
 	if id.begins_with("mantlet_") and phase == "burn":
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT36_BURN"))
+	elif id == "kusam" and not _kusandi:
+		hud.set_prompt(GameState.tr_pad("UI_PROMPT36_KUSAN"))
 	elif id == "leon" and phase == "retreat" and not _leon_follow:
 		hud.set_prompt(GameState.tr_pad("UI_PROMPT36_LEON"))
 	else:
@@ -1858,6 +2002,8 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	if id.begins_with("mantlet_") and phase == "burn":
 		_burn_mantlet(int(id.trim_prefix("mantlet_")))
+	elif id == "kusam":
+		_kusan()
 	elif id == "leon" and phase == "retreat" and not _leon_follow and not _taken and leon.visible:
 		_leon_follow = true
 		_trail.clear()

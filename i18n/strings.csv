@@ -10728,3 +10728,7 @@ UI_HINT8Y_WAVE,"A / D: havluyu sola, sağa salla",A / D: wave the towel left and
 UI_OBJ8Y_MARKET,Pazarın girişine yürü,Walk to the entrance of the market
 UI_OBJ9_GATE3,"Otağ kapısına git, huzur için sıra iste. Yoldaki teklifler hikâyeyi değiştirir.",Go to the pavilion gate and ask for a turn before the Sultan. The offers on the way change the story.
 UI_CH9_WAIT_GATE2,"Kapıda kal, teklifleri geri çevir",Stay at the gate and turn the offers down
+UI_OBJ36_KUSAN,Yere saplı kılıcı ve kalkanı al: dışarısı düşman,Take the planted sword and shield: enemies wait outside
+UI_PROMPT36_KUSAN,E: Kılıcı ve kalkanı al,E: Take the sword and shield
+UI_PROMPT36_KUSAN_PAD,X: Kılıcı ve kalkanı al,X: Take the sword and shield
+UI_OBJ36_BASA,Köprünün başında Giustiniani'ye katıl,Join Giustiniani at the head of the bridge

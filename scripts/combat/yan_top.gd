@@ -158,6 +158,21 @@ func _git(w: Node3D, yer: Vector3, bak: Vector3) -> void:
 ## Adamlar çekilip çömelir, fitil yanar, top atar. Gülle düşünce döner.
 func at_simdi(yer: Vector3) -> void:
 	_mesgul = true
+	var don0 := kok.rotation.y
+	if not Stage.fast():
+		# Önce top hedefe döner (namlu dümdüz bakarken gülle 30-40 derece yana çıkıyordu); adamlar kuyruğu iter
+		var v := yer - kok.global_position
+		var f := namlu.global_basis.z
+		var fark := clampf(wrapf(atan2(v.x, v.z) - atan2(f.x, f.z), -PI, PI), -0.75, 0.75)
+		if absf(fark) > 0.04:
+			Audio.sfx_at("wood_creak", kok, -8.0, 0.8)
+			for w: Variant in adam:
+				Olay.is_ver(w, "lean_down")
+			var dt := create_tween()
+			dt.tween_property(kok, "rotation:y", don0 + fark, clampf(absf(fark) * 1.6, 0.35, 0.9)).set_trans(Tween.TRANS_SINE)
+			await dt.finished
+			if not _var():
+				return
 	for i in adam.size():
 		var w: Node3D = adam[i]
 		if is_instance_valid(w):
@@ -194,5 +209,7 @@ func at_simdi(yer: Vector3) -> void:
 			Olay.is_ver(w, "")
 			if randf() < 0.5 and w.has_method("emote"):
 				w.call("emote", ["point", "cheer"][randi() % 2])
+	if not Stage.fast() and absf(kok.rotation.y - don0) > 0.02:
+		create_tween().tween_property(kok, "rotation:y", don0, 1.2).set_trans(Tween.TRANS_SINE)
 	await _bekle_sn(0.8)
 	_mesgul = false
