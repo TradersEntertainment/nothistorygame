@@ -178,10 +178,12 @@ func _dosta(from := Vector3.INF) -> void:
 	if y.is_empty():
 		return
 	_dost_t = 6.0
-	var k := y[0].get("kisi") as Node3D
+	# Ok, düşecek olana gelir (en yakına saplanıp başkası düşüyordu); vurulabilir kimse yoksa en yakının dibine
+	var kurban := y.filter(func(n: Node) -> bool: return bool(n.get("vurulabilir")))
+	var k := ((y[0] if kurban.is_empty() else kurban[0]) as Node).get("kisi") as Node3D
 	# Surdan bir okçu ona nişan alır: ok dibine saplanır, yanındakiler ok havadayken çöker
 	var okcu := _alive().filter(func(s: Soldier) -> bool: return s.get_meta("role", "") == "bow")
-	var yer := k.global_position + Vector3(0.6, 0, 0.3)
+	var yer := k.global_position + (Vector3(0.6, 0, 0.3) if kurban.is_empty() else Vector3(0.15, 0, 0.1))
 	yer.y = _ground_y(yer)
 	var sn := 0.0
 	if from == Vector3.INF and not okcu.is_empty():
@@ -189,12 +191,11 @@ func _dosta(from := Vector3.INF) -> void:
 		(okcu[0] as Soldier).face_toward(k.global_position)
 		sn = _arrow(okcu[0], yer)
 	DostTepki.tehdit(get_tree(), yer, "ok", sn)
-	y = y.filter(func(n: Node) -> bool: return bool(n.get("vurulabilir")))
-	if y.is_empty():
+	if kurban.is_empty():
 		print("WALLCROWD dost siper aldi")
 		return
 	dusen_dost += 1
-	var d: Node = y[0]
+	var d: Node = kurban[0]
 	get_tree().create_timer(maxf(sn, 0.05), false).timeout.connect(func() -> void:      # ok ona varınca
 		if is_instance_valid(d) and bool(d.call("saglam")):
 			d.call("vurul", from)

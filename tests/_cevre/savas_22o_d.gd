@@ -8,9 +8,12 @@ func kos(ch: Node, pl: Player) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	await get_tree().create_timer(6.0).timeout
 	ch._show_levels(4)
-	ch.walls.make_dawn(0.1)
-	ch.phase = "dawn"
-	ch._tower_gun()
+	for i in 3:
+		ch._hides[i].visible = true
+	ch.baskets = 3
+	ch.hides = 3
+	ch.wet = true
+	ch.phase = "dawn"      # bölümün kendi akışı sürer: şafak, kule
 	var t := 0.0
 	var son := 0.0
 	var tufek := -1.0
@@ -18,11 +21,15 @@ func kos(ch: Node, pl: Player) -> void:
 	var once := 0
 	var dusen: Node3D = null
 	var ayakta: Array = []
-	while t < 90.0 and kl.size() < 16:
+	while t < 150.0 and kl.size() < 15:
 		await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
 		if tufek < 0.0:
+			if ch.cam != null and not ch.cam.done and t > 14.0:
+				ch.cam.done = true
+			if ch.phase == "tirman" and not ch._tirman:
+				ch._tirman = true
 			if ch.get_children().any(func(c: Node) -> bool: return c is Handgun):
 				tufek = t
 				wc = ch.find_children("*", "WallCrowd", true, false).front() if not ch.find_children("*", "WallCrowd", true, false).is_empty() else null

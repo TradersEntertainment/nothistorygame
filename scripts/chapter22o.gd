@@ -1285,6 +1285,28 @@ func _kuleye() -> void:
 		Audio.sfx("wood_creak", -8.0, 1.1)
 
 
+## Kulenin tepesinde Tolga yalnız değil: bir yeniçeri okçusu sağında sura atar. Tolga tüfekle boş durursa önce o seslenir, sonra
+## surdan gelen ok onu düşürür (WallCrowd.katilim; en yakın vurulabilir dost 25 m'de, arkadaydı: boş durmanın sonucu görülmüyordu)
+func _kule_okcusu() -> Person:
+	var ar := Person.new({"coat": Color("3a6b3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": false, "skin": Color("d9a07a"), "n": 52})
+	ar.set_meta("gderi_tip", "osm_asker")
+	ar.set_meta("no_talk", true)
+	ar.position = TOWER + Vector3(1.7, 13.5, -2.0)
+	ar.rotation.y = PI
+	add_child(ar)
+	ar.equip("bow")
+	DostTepki.tak(ar, player, {"izle": false, "vurulabilir": true})
+	var al := preload("res://scripts/npc/archer_loop.gd").new()
+	al.reach = Vector2(22.0, 30.0)
+	if not sur.eski_mi:
+		var yuz := ar.position.z - sur.dis_sur_z1()
+		al.reach = Vector2(yuz - 0.05, yuz + 0.05)
+		al.inis = Vector2(sur.teras_y() + 3.0, sur.dis_yol_y() + 1.0)
+	al.yan = 3.0
+	ar.add_child(al)
+	return ar
+
+
 ## Kule bunun için kuruldu: tepesinden surun yürüyüş yoluna bakılır. Tolga en üst kattan mazgaldakilere ateş eder;
 ## susturulamayanlar gece kulenin dibine çıkışa katılır (çıkış düellosu +1).
 func _tower_gun() -> void:
@@ -1297,7 +1319,8 @@ func _tower_gun() -> void:
 		var w := Props.solid(tower, r[0], r[1], Color.WHITE)
 		w.get_child(0).visible = false
 		rails.append(w)
-	player.global_position = top
+	player.global_position = top + Vector3(0, 0, 1.0)      # yanındaki okçu kadrajda kalsın
+	var yoldas_okcu := _kule_okcusu()
 	sur_er.bosalt(-13.5, 13.5)       # atış hedefleri bu mazgallara dizilir
 	var y := LandWalls.OUTER_H if sur.eski_mi else sur.dis_yol_y()
 	player.face(Vector3(TOWER.x, y + 1.2, (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()) + 1.2))
@@ -1320,6 +1343,8 @@ func _tower_gun() -> void:
 	GameState.bump_stat("osm_tower_gun", gun_hits, true)
 	player.frozen = true
 	await hud.fade_to(1.0, 0.4)
+	if is_instance_valid(yoldas_okcu):
+		yoldas_okcu.queue_free()
 	for w in rails:
 		w.queue_free()
 	sur_er.bosalt(-13.5, 13.5, false)
