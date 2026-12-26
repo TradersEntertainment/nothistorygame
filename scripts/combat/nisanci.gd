@@ -11,7 +11,8 @@ extends Node
 ## atılan atış oranı, 0..1), "hasar", "bekle" (Vector2 sn, iki atış arası), "menzil" (m), "siper" (Callable -> bool: şu an
 ## saklanmalı mı), "kalkan" (Callable -> bool: oyuncunun kalkanı kalkık mı; verilmezse oyuncunun "kalkan_yukari" metası),
 ## "yururdu" (yer değiştirebilir mi, varsayılan true), "nisan" (nişan süresi, sn), "isaret" (oyuncuya nişan ekranda
-## işaretlensin mi, varsayılan true).
+## işaretlensin mi, varsayılan true), "bos" (Vector2 m: hedef yokken önündeki bu uzaklıktaki yere atar; verilmezse atmaz),
+## "alev" (0..1: gece, atılan okların bu kadarının ucu yanar).
 ## Oyuncu nişan kilitlendikten sonra yana çekilirse, arkasına saklanacak bir şey bulursa ya da kalkan kaldırırsa ıskalar.
 ## at_simdi ile atılan taş ve ok oyuncuya hasar VERMEZ (bölüm kendi gölgesiyle ölçer); at_simdi(yer, true) verir.
 
@@ -46,6 +47,8 @@ var siper := Callable()
 var kalkan := Callable()
 var yurur := true
 var isaret := true
+var bos := Vector2.ZERO
+var alev := 0.0
 var nisan_sn := 1.35
 
 var durum := "bek"                # bek | gor | al (taşı yerden alır) | nisan | birak | sip | yer | dur
@@ -92,7 +95,7 @@ static func tak(p_kisi: Node3D, p_oyuncu: Player, opts := {}) -> Node:
 	n.set("kisi", p_kisi)
 	n.set("oyuncu", p_oyuncu)
 	for a: Array in [["silah", "silah"], ["dost", "dost"], ["pay", "pay"], ["hasar", "hasar"], ["bekle", "bekle"], ["menzil", "menzil"],
-			["siper", "siper"], ["kalkan", "kalkan"], ["yurur", "yurur"], ["isaret", "isaret"]]:
+			["siper", "siper"], ["kalkan", "kalkan"], ["yurur", "yurur"], ["isaret", "isaret"], ["bos", "bos"], ["alev", "alev"]]:
 		if opts.has(a[0]):
 			n.set(a[1], opts[a[0]])
 	n.set("nisan_sn", maxf(NISAN_EN_AZ, float(opts.get("nisan", n.get("nisan_sn")))))
@@ -110,6 +113,8 @@ func _ready() -> void:
 			_loops.append(c)
 	_sure = _rng.randf_range(0.4, maxf(bekle.x, 0.6))
 	_silahlan()
+	if isaret and oyuncu != null:
+		preload("res://scripts/combat/nisan_isaret.gd").kur(oyuncu)
 
 
 func _silahlan() -> void:
@@ -389,6 +394,14 @@ func _hedef_sec() -> bool:
 			_nokta.y = _yer_y(_nokta, d.global_position.y)
 			_kilitli = true
 			return true
+	if bos.y > 0.0:
+		var on := Vector3(sin(_ev_yaw), 0, cos(_ev_yaw))
+		_nokta = kisi.global_position + on * _rng.randf_range(bos.x, bos.y) + on.cross(Vector3.UP) * _rng.randf_range(-0.12, 0.12) * bos.y
+		_nokta.y = Assault.ground_y(_nokta.x, _nokta.z)
+		_zorla = _nokta
+		_zorla_hasar = false
+		_kilitli = true
+		return true
 	return false
 
 
@@ -553,6 +566,8 @@ func _at() -> void:
 		if silah == "arbalet":
 			mi.scale = Vector3(1.5, 1.5, 0.5)
 		_sahne().add_child(mi)
+		if alev > 0.0 and silah == "yay" and _rng.randf() < alev:
+			Flame.add(mi, Vector3(0, -0.02, 0.38), 0.12, 0.26, 0.5).name = "Flame"
 		u.model = mi
 	_sahne().add_child(u)
 	u.baslat(el)
@@ -561,7 +576,7 @@ func _at() -> void:
 		_son = GameState.play_time
 	_ses("whoosh_fly", -9.0 if silah != "tas" else -14.0, _rng.randf_range(1.2, 1.5) if silah != "tas" else 0.8)
 	atti.emit(yer)
-	DostTepki.tehdit(get_tree(), Vector3(yer.x, _yer_y(yer, yer.y - (1.15 if _bana else 0.0)), yer.z), "tas" if silah == "tas" else "ok")
+	DostTepki.tehdit(get_tree(), Vector3(yer.x, _yer_y(yer, yer.y - (1.15 if _bana else 0.0)), yer.z), "tas" if silah == "tas" else "ok", ucus)
 	if is_instance_valid(_arb):
 		_arbalet_kur(_arb, false)
 	_is("throw_down" if silah == "tas" else ("aim" if silah == "arbalet" else ""))
@@ -792,7 +807,7 @@ class Ucan extends Node3D:
 			if d < 1.6 and not _islik and not tas:
 				_islik = true
 				Audio.sfx("whoosh_fly", -8.0, randf_range(1.5, 1.8))      # kulağının dibinden geçti
-		if _yol > 1.8:
+		if _yol > 2.8:      # kendi siperinin üstüne sürten ok sayılmaz
 			var h := _carp(a, b)
 			if not h.is_empty():
 				global_position = h["position"]
@@ -818,6 +833,8 @@ class Ucan extends Node3D:
 				break
 			var c := h["collider"] as CollisionObject3D
 			if c == null or N._kati(c):
+				if (h["position"] as Vector3).y > Assault.ground_y(b.x, b.z) + 1.5:
+					print("NISANCI hava ", h["position"], " ", c.get_path() if c else "", " ", c.get_groups() if c else "", " ", c.get_meta_list() if c else "")
 				return h
 			ex.append(c.get_rid())
 		# Çarpışması olmayan arazide de yere saplanır

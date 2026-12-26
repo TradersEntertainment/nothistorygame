@@ -2,6 +2,7 @@ extends Node3D
 
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 ## Bölüm 22 (Osmanlı tarafı) — Kule (Tolga · 17–19 Mayıs 1453, hendeğin önü).
 ##
 ## Barbaro'nun anlattığı "bir gecede kurulan kule"nin öbür yüzü. Tolga yeniçeri Hasan'ın yanında gece çalışır:
@@ -101,6 +102,11 @@ var saved := 0
 var _rescue_cap := 3         # bu gece kurtarılacak en çok usta: düello kaybedilirse 2 (üçüncüsü kulede kalır)
 var _hold := 0.0
 var _volley := VOLLEY_EVERY
+var sur_er: Node3D                    # surdaki canlı savunucular (Garrison.karsi_sur)
+var _sur_atar := false
+var _okcular: Array = []            # pavezlerin ardındaki okçularımız
+var _yaylim_ok := false               # bu uyarının okları surdan bırakıldı
+var _yaylim_yer := Vector3.ZERO
 var _warn_time := VOLLEY_WARN         # 30O.1: Hasan erken bağırır
 var _carry_mult := 0.75               # 30O.2: surdan atıldığından beri topallar
 var _warn := -1.0
@@ -239,7 +245,8 @@ func _build() -> void:
 	# bölükler (azaplar solda, yeniçeriler sağda) sancaklarıyla. Bölüklerin içinden geçilmesin: görünmez sınır.
 	# Yeni sette dış surun dişleri insan boyu: yolun iç yanındaki nöbetçiler ovadan görünmüyordu (kare c22o_yeni an_01: sur
 	# tepesi boş; eskide kalabalık). Garrison'un "dense" seçeneği dış yana (mazgallara) da dizer.
-	Garrison.land_walls(self, [], [], [], 2210, 47.0, true, not sur.eski_mi, false, null if sur.eski_mi else sur)
+	# 26 Aralık: gediğin iki yanı canlı (okçu, taşçı, mızraklı; Nisanci oyuncuya ve dostlara atar), ötesi döngülü ekip
+	sur_er = Garrison.karsi_sur(self, sur, player, {"tohum": 2210, "atis": false, "pay": 0.0, "hasar": 5.0, "alev": 0.4})
 	for i in 8:
 		var x: float = [-28.0, -25.5, -23.0, -20.5, 17.5, 20.0, 22.5, 25.0][i]
 		var z := 39.4 + (i % 2) * 0.3 + O.z
@@ -263,6 +270,8 @@ func _build() -> void:
 		ar.rotation.y = PI
 		add_child(ar)
 		ar.equip("bow")
+		_okcular.append(ar)
+		DostTepki.tak(ar, player, {"izle": false, "vurulabilir": i in [2, 5]})      # yanına ok düşünce pavezin ardına çöker
 		var al := preload("res://scripts/npc/archer_loop.gd").new()
 		al.reach = Vector2(22.0, 30.0)
 		if not sur.eski_mi:      # yeni set: dış surun yüzü ~33 m ötede; oklar hendeğin kenarına düşüyordu
@@ -931,6 +940,8 @@ func _run() -> void:
 	player.face(hasan.global_position + Vector3(0, 1.5, 0))
 	player.frozen = false
 	phase = "build"
+	sur_er.dostlar(_okcular)
+	sur_er.basla()
 	Lore.scatter(self, "22o")
 	_update_objective()
 	hud.say_chain(lines)
@@ -1118,38 +1129,34 @@ func _covered() -> bool:
 	return false
 
 
+func _yaylim_sn() -> float:
+	return sur_er.varis_sn(player.global_position)
+
+
 func _volley_tick(delta: float) -> void:
 	if GameState.autotest:
 		return
 	if hud.chain_busy():
 		return                       # açılış sözleri sürerken yaylım başlamaz (uyarı sözleri keser)
+	if not _sur_atar:
+		_sur_atar = true
+		sur_er.pay_ver(0.25)      # açılış sözleri bitti: surdakiler artık oyuncuya da nişan alır
 	for ch in chains:
 		ch.duck = _warn >= 0.0
 	if _warn >= 0.0:
 		_warn += delta
-		if _warn >= _warn_time:
+		# Okları surdaki okçular atar (Garrison.karsi_sur): yay gerilir, oklar havada görünür, uyarı bitince yere iner.
+		# Eskiden oklar atansız, yerde saplı beliriyordu
+		if not _yaylim_ok and _warn >= _warn_time - _yaylim_sn():
+			_yaylim_ok = true
+			_yaylim_yer = player.global_position + Vector3(player.velocity.x, 0, player.velocity.z).limit_length(4.0)
+			sur_er.yaylim(_yaylim_yer, 10, 5.0, 2.4 if _covered() else 1.0)
+		if _warn >= maxf(_warn_time, _yaylim_sn()):
 			_warn = -1.0
+			_yaylim_ok = false
 			_volley = VOLLEY_EVERY
 			_update_objective()
 			Audio.sfx("whoosh_fly", -4.0)
-			var ok_rn := RandomNumberGenerator.new()
-			ok_rn.randomize()
-			# İlk öbek oyuncunun yanına: açıkta vurulan, oku nereden yediğini görsün
-			var yan := 3.0 if _covered() else 1.2
-			var obek: Array = [Vector3(player.global_position.x + randf_range(-yan, yan), 0, player.global_position.z - randf_range(1.0, 1.0 + yan * 0.7))]
-			for i in 2:
-				obek.append(Vector3(randf_range(-14, 12), 0, randf_range(38, 58)) + O)
-			for i in 10:
-				var a := MeshInstance3D.new()      # tüylü ok, yere saplı (çıplak ince silindirdi)
-				a.mesh = Assault.arrow_mesh()
-				a.material_override = Crowd.material()
-				a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(a)
-				# Surdan gelir: üç öbek, ucu gerçek zeminde (temreni havaya bakıyor, hendeğin üstünde boşlukta kalabiliyordu)
-				var q: Vector3 = (obek[mini(i / 4, 2)] as Vector3) + Vector3(ok_rn.randfn(0.0, 0.6), 0, ok_rn.randfn(0.0, 0.9))
-				q.y = O.y if sur.eski_mi else sur.zemin_y(q.x, q.z)
-				a.transform = Assault.sapli(q, Vector3(0, 0, 1), ok_rn, 0.0)
-				get_tree().create_timer(12.0, false).timeout.connect(a.queue_free)
 			if not _covered():
 				arrows += 1
 				# İlk ok fese saplanır: sıyırır ("kafama değil" denirken 30 can gidiyordu); fes yoksa gerçek yara
@@ -1195,6 +1202,7 @@ func _dawn() -> void:
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH22O_DAWN"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
+	sur_er.sus()                 # şafak: iki taraf da soluklanır
 	for c in _crew:              # deri ustaları işini bitirdi (gece kule boşalır; yangında yalnız marangozlar): karartmada çekilirler
 		c.visible = false
 	walls.make_dawn(2.0)          # 35 sn'lik ağarma sonraki gece sahnesine kadar sürüyordu: şafak 2 sn'de oturur
@@ -1251,6 +1259,7 @@ func _tower_gun() -> void:
 		w.get_child(0).visible = false
 		rails.append(w)
 	player.global_position = top
+	sur_er.bosalt(-13.5, 13.5)       # atış hedefleri bu mazgallara dizilir
 	var y := LandWalls.OUTER_H if sur.eski_mi else sur.dis_yol_y()
 	player.face(Vector3(TOWER.x, y + 1.2, (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()) + 1.2))
 	var peek: Array = []
@@ -1274,6 +1283,7 @@ func _tower_gun() -> void:
 	await hud.fade_to(1.0, 0.4)
 	for w in rails:
 		w.queue_free()
+	sur_er.bosalt(-13.5, 13.5, false)
 	player.global_position = TOWER + Vector3(7.0, 0.05, 14.0)
 	await hud.fade_to(0.0, 0.4)
 

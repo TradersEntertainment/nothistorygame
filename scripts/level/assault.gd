@@ -46,6 +46,8 @@ var _es: Array = []               # merdiven başına aynı kayıtlar, _climb s�
                                   # soruları bütün tırmananları değil yalnız aynı merdivendekileri gezer
 static var _fxb0 := OS.has_environment("GDERI_FXB0")
 var _guns: Array = []             # {node, muzzle, timer}
+## Yaylımın okları bu yerlerden çıkar (Garrison.karsi_sur: SurCanli.okcu_yerleri); boşsa surun üstünde rastgele
+var atanlar: Array = []
 var _flying: Array = []           # [node, vel, life]
 ## Yere saplanan oklar (HIZ): ok saplanınca kendi düğümünden, aynı duruşla OK_GOZ m'lik gözün çoklu ağına geçer (ağ, malzeme,
 ## gölge aynı; ok başına bir çizim yerine göz başına bir). Göz küçüktür: ışıklar nesne başına seçilir. Yanan ok alevi
@@ -953,6 +955,10 @@ func _climber_step(c: Dictionary, s: Soldier, delta: float) -> void:
 				s.rotation.x = -PI * 0.5
 				c["lie"] = float(c.get("lie", 0.0)) + delta
 				var lie: float = c["lie"]
+				# Oyuncunun gözü önünde toprağa gömülüp yok olmaz, dibe ışınlanmaz: bakış çevrilene dek yatar (koşanlarla aynı kural)
+				if lie > 2.2 and (_goz_onunde(s.position) or _goz_onunde(_climb_from(c))):
+					lie = 2.2
+					c["lie"] = lie
 				if lie > 2.2:
 					s.position.y = gy + 0.15 - (lie - 2.2) * 0.6
 				if lie > 3.0:
@@ -1848,6 +1854,8 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 			from = Vector3(target.x + rng.randf_range(-14, 14), rng.randf_range(0.8, 2.6), rng.randf_range(27.0, 42.0))
 			if _yeni():
 				from = Vector3(from.x, sur.ova_y() + rng.randf_range(0.8, 2.6), sur.ova_z0() + rng.randf_range(0.5, 6.0))
+		elif not atanlar.is_empty():
+			from = (atanlar[i % atanlar.size()] as Vector3) + Vector3(_ok_rn.randf_range(-0.2, 0.2), _ok_rn.randf_range(0.0, 0.3), 0.2)
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf()) * radius
 		var to := target + Vector3(cos(a) * r, 0, sin(a) * r)

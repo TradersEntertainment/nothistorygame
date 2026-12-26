@@ -18,6 +18,8 @@ extends Node3D
 ##                     (SurSetSahne + bölüm bağdaştırıcısı SurSet; Bölüm 20 ile aynı sahne ve çerçeve)
 
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
+const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
+var sur_er: Node3D                # surdaki canlı savunucular (Garrison.karsi_sur)
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")      # topun çevresi: çiğnenmiş toprak, iş yeri, toz, duman
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SHOTS := 3
@@ -146,6 +148,7 @@ func _ready() -> void:
 		o.position = gun.position + Vector3(-7.5 + i * 2.6 + (i % 2) * 0.4, 0, 13.0 + (i % 3) * 0.5)
 		o.rotation.y = PI + (i - 3) * 0.08
 		add_child(o)
+		DostTepki.tak(o, player, {"kalkan": false})      # surdan gelen gülleye eğilir, sesin geldiği yere bakar
 		if i % 3 == 1:
 			o.equip("spear")
 		elif not Scenery.HALK0:      # ASCI 44: seyirciler sıra hâlinde dikilmez: ikişer konuşur, biri elini siper edip bakar
@@ -159,7 +162,8 @@ func _ready() -> void:
 			else:
 				o.position = gun.position + (Vector3(4.6, 0, 12.9) if i == 5 else Vector3(6.6, 0, 13.5))
 				o.rotation.y = PI + (0.0 if i == 5 else 0.5)
-	Garrison.land_walls(self, [], [], [], 2010, 47.0, true, false, false, sur)
+	# 26 Aralık: surdakiler canlı; gece hücumunda gerçekten atarlar (gündüz top 120 m ötede: atış yok, siperde iş görürler)
+	sur_er = Garrison.karsi_sur(self, sur, player, {"tohum": 2010, "atis": false, "pay": 0.12, "hasar": 5.0, "bos": Vector2(12.0, 34.0), "alev": 0.4})
 	# Karşıda gedikte Bizanslılar gündüz de onarır: kazık çakanlar, toprak ve kalas taşıyanlar (top vurdukça)
 	var fight := WallFight.new()
 	fight.sur = sur
@@ -581,6 +585,7 @@ func _assault() -> void:
 	var oz := sur.ova_z0() - 36.0
 	player.global_position = Vector3(2.0, sur.ova_y() + 0.05, 41.0 + oz)
 	player.face(Vector3(0, y + 1.2, 15.3))
+	sur_er.bosalt(-12.5, 12.5)       # atış hedefleri bu mazgallara dizilir
 	urban.global_position = Vector3(4.2, sur.ova_y(), 42.5 + oz)
 	urban.look_target = player
 	await hud.fade_to(0.0, 0.6)
@@ -589,6 +594,7 @@ func _assault() -> void:
 		player.face(urban.global_position + Vector3(0, 1.5, 0))     # "Al şunu" diyen usta kadrajda
 	await hud.say("SPK_URBAN", "D20O_U_GUN")
 	await Handover.hand_rifle(self, player, urban)
+	sur_er.basla()
 	var peek: Array = []
 	var xs := [-10.0, -7.5, 7.5, 10.0]
 	for i in 4:
@@ -606,6 +612,18 @@ func _assault() -> void:
 	var at := _clear_spot(LandWalls.BREACH + Vector3(0, 0, 4.6) if sur.eski_mi else Vector3(0, 0, sur.dis_sur_z1() + 3.4))
 	player.global_position = at + Vector3(0, 0.05, 0)
 	player.face(sur.gedik() + Vector3(0, 2.0, 0))
+	sur_er.bosalt(-12.5, 12.5, false)
+	# "Azaplar gediğe yükleniyor": dolgudan terasa koşan bölük (dövüşe karışmaz: dalganın dengesi aynı)
+	var dost_yer := Vector3.INF
+	if not sur.eski_mi:
+		dost_yer = Vector3(1.5, 0, sur.hendek_z0() + 2.5)
+		dost_yer.y = sur.dis_zemin_y(dost_yer.x, dost_yer.z)
+		var kosan := BattleExtras.new()
+		kosan.side = "osm"
+		kosan.set_meta("no_rally", true)
+		add_child(kosan)
+		kosan.hit_every = 0.0
+		kosan.populate(Vector3(0, 0, sur.hendek_z1() + 5.0), Vector3(0, 0, sur.hendek_z0() - 0.6), 5.0, 6, 0, 0, 2077)
 	await hud.fade_to(0.0, 0.4)
 	await hud.say("SPK_URBAN", "D20O_U_CHARGE" if _outcome == "20O.1" else "D20O_U_CHARGE_HOLD")
 	var crest := sur.moloz_sirti()
@@ -622,12 +640,17 @@ func _assault() -> void:
 			"mustache": true, "beard": k % 2 == 1}})
 	player.frozen = false
 	var gn := Gunner.spawn(self, Vector3(8.4, y, 15.4) if sur.eski_mi else Vector3(sur.dis_yol_x(8.4), y, sur.dis_yol_z()), player, hud, 6.0, Color("7a2a24"), "helm")
-	var w1 := {"specs": specs, "max_active": 2, "skill": 0.4, "limit": 60.0}
+	# Birinci dalgada da iki azap dövüşür (sahibinin kararı); ikisi de dolgudan koşarak gelir (arkada boş yer bulunamayınca
+	# hiç gelmiyorlardı: kayıtlarda allies=0+0)
+	var w1 := {"specs": specs, "max_active": 2, "skill": 0.4, "allies": 2, "limit": 60.0}
 	var w2 := {"specs": more, "max_active": 2, "skill": 0.45, "allies": 2, "limit": 60.0,
 		"intro": func():
 			# Dövüşün ortasında haykırış (Tolga kılıç sallarken Urban'a dönmez)
 			hud.bark("SPK_URBAN", "D20O_U_MORE", 3.5)
 			await get_tree().create_timer(1.5, false).timeout}
+	if dost_yer != Vector3.INF:
+		w1["ally_from"] = dost_yer
+		w2["ally_from"] = dost_yer
 	if not sur.eski_mi and SurSet.asama_of((walls as SurSetSahne).onarim) >= 3:
 		_savunan_yolu(w1, w2)
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [w1, w2], "kilij")
@@ -636,7 +659,9 @@ func _assault() -> void:
 	gunner_dodged = gn.dodged
 	gn.stop()
 	_duel_won = r["won"]
+	sur_er.sus()
 	if _duel_won:
+		Audio.sfx("horn", -6.0)      # Tolga "Geri çekilme borusu mu o?" diyor: boru çalar
 		GameState.bump_stat("osm_breach", 1, true)
 	player.frozen = true
 	await hud.say("SPK_TOLGA", "D20O_T_DUEL" if _duel_won else "D20O_T_LOST")
@@ -736,6 +761,12 @@ func _incoming() -> void:
 	if Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length() < 5.0:
 		at += (at - player.global_position).normalized() * 5.0
 		at.y = sur.ova_y()
+	sur_er.gulle(at, 1.3)      # kule tepesindeki küçük top parlar, gülle havada görünür
+	await get_tree().create_timer(0.55, false).timeout
+	if not is_inside_tree():
+		return
+	Audio.sfx("cannon", -18.0, 1.35)
+	await get_tree().create_timer(0.3, false).timeout
 	Audio.sfx("whoosh_fly", -10.0, 1.6)
 	await get_tree().create_timer(0.45, false).timeout
 	if not is_inside_tree():

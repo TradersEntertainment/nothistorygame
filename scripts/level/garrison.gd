@@ -106,7 +106,7 @@ static func land_walls(parent: Node3D, skip: Array, near: Array, inner_near: Arr
 				var yaw := rng.randf_range(-0.35, 0.35)
 				if _in(x, near):
 					man(root, p, yaw, i + seed, ARMS[i % ARMS.size()])
-				elif crew and rng2.randf() < 0.6:
+				elif crew and (rng2.randf() < 0.6 or absf(x) < 60.0):      # 60 m içinde donuk figür yok
 					var c: Color = COATS[rng2.randi() % COATS.size()]
 					if rng2.randf() < 0.55:
 						crew.add(Transform3D(Basis(Vector3.UP, yaw), p), {"side": "B", "coat": c, "arm": "bow"}, "archer")
@@ -223,7 +223,7 @@ static func _land_walls_sur(parent: Node3D, sur: SurSet, skip: Array, near: Arra
 				var yaw := rng.randf_range(-0.35, 0.35)
 				if _in(x, near):
 					man(root, p, yaw, i + seed, ARMS[i % ARMS.size()])
-				elif crew and rng2.randf() < 0.6:
+				elif crew and (rng2.randf() < 0.6 or absf(x) < 60.0):      # 60 m içinde donuk figür yok
 					var c: Color = COATS[rng2.randi() % COATS.size()]
 					if rng2.randf() < 0.55:
 						crew.add(Transform3D(Basis(Vector3.UP, yaw), p), {"side": "B", "coat": c, "arm": "bow"}, "archer")
@@ -395,6 +395,122 @@ static func _uzak_sur(root: Node3D, parent: Node3D, sur: SurSet, seed: int) -> v
 				life.spots.append({"xf": t * gx, "yer": gx.origin, "spec": mmi.get_meta("crowd_spec"), "do": "wall_watch", "still": [[mmi, i]]})
 	life.transform = root.global_transform.affine_inverse() * f.global_transform
 	root.add_child(life)
+
+
+## Yeni surun mazgal aralığı (dişsiz yer): surlar.gd _parapet_x dişleri kesimin başından 1,8 m arayla dizer, aralıklar tam
+## ortalarında. Dişin ardında duranın yalnız miğferinin tepesi görünüyordu
+static func mazgal_x(sur: SurSet, x: float) -> float:
+	var ks: Dictionary = sur.a.kesim
+	var g := IstSurlar.GEDIK_W * 0.5
+	var u0 := sur.ofs.x - float(ks["kapi"]["L"]) * 0.5
+	var u1 := sur.ofs.x + float(ks["kapi"]["L"]) * 0.5
+	var yar := float(sur.d["OTW"]) * 0.5
+	var a := u0
+	var b := u1
+	var kes: Array = [Vector2(-g, g)]
+	for tx: float in sur.dis_kuleler():
+		kes.append(Vector2(tx - yar, tx + yar))
+	for k: Vector2 in kes:
+		if k.y <= x:
+			a = maxf(a, k.y)
+		elif k.x >= x:
+			b = minf(b, k.x)
+	var m := floori((b - a) / 1.8)
+	var off := ((b - a) - m * 1.8) * 0.5
+	return a + off + roundf((x - a - off) / 1.8) * 1.8
+
+
+## SURUN KARŞIDAN GÖRÜNÜŞÜ (Osmanlı tarafındaki hücumlar: 20o, 22o, 32o, 37o). land_walls near boş ve busy kapalı çağrıldığı için
+## bütün savunucular tek duruşta donmuş uzak figürdü ("siperin üstündeki askerler dümdüz, hep aynı hareketi yapıyor").
+## Gediğin iki yanı (±yari) canlı kişiler (SurCanli: okçu, arbaletli, taşçı, mızraklı, demet taşıyan, bölükbaşı, vurulan),
+## ötesi döngülü ekip (PoseCrew). Canlılar mazgal aralığında, ahşap basamağın üstünde durur: aşağıdan baş, omuz ve silah
+## görünür. opts: "yari" (30), "tohum", "span" (47), "inner" (true), "dost" (Array: oyuncudan başka hedefler), "pay" (0.35),
+## "hasar" (9), "menzil" (52), "gece" (bool), "alev" (0..1 ucu yanan ok), "atis" (true: hemen atmaya başlar), "bos" (Vector2: hedefsiz ok uzaklığı),
+## "skip" (Array[Vector2]). Döner: SurCanli
+static func karsi_sur(parent: Node3D, sur: SurSet, oyuncu: Player, opts := {}) -> Node3D:
+	var yari: float = opts.get("yari", 30.0)
+	var tohum: int = opts.get("tohum", 2210)
+	var atla: Array = (opts.get("skip", []) as Array).duplicate()
+	var c: Node3D = load("res://scripts/npc/sur_canli.gd").new()
+	c.name = "SurCanli"
+	c.add_to_group("garrison")
+	c.set("oyuncu", oyuncu)
+	parent.add_child(c)
+	if sur == null or sur.eski_mi:
+		land_walls(parent, atla, [Vector2(-yari, yari)], [], tohum, float(opts.get("span", 47.0)), bool(opts.get("inner", true)), true, true)
+		return c
+	land_walls(parent, atla + [Vector2(-yari, yari)], [], [], tohum, float(opts.get("span", 47.0)), bool(opts.get("inner", true)), true, true, sur)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum + 3
+	const BAS := 0.3                # ahşap basamağın yüksekliği
+	var oy := sur.dis_yol_y()
+	var z1 := sur.dis_sur_z1() - IstSurlar.PARAPET_T
+	var tahta: Array = []
+	var onlar: Array = []
+	var sira := ["yay", "spear", "tas", "yay", "spear_shield", "arbalet", "yay", "tas", "spear"]
+	var i := 0
+	for sx: float in [-1.0, 1.0]:
+		# Basamak: bu yandaki kesintisiz açıklık
+		var dolu: Array = []
+		var x := sx * (sur.gedik_bosluk() + 0.6)
+		while absf(x) < yari:
+			if sur.dis_yol_bos(x) and not _in(x, atla):
+				dolu.append(x)
+			x += sx * 0.6
+		if dolu.is_empty():
+			continue
+		var a := minf(dolu[0], dolu[-1]) - 0.3
+		var b := maxf(dolu[0], dolu[-1]) + 0.3
+		var kati := Props.solid(c, Vector3(b - a, BAS, 1.1), Vector3((a + b) * 0.5, oy + BAS * 0.5, z1 - 0.57), Color("6a5236"))
+		kati.get_child(0).visible = false
+		var tx := a
+		while tx < b - 0.2:
+			var boy := minf(rng.randf_range(1.9, 2.6), b - tx)
+			for k in 3:
+				tahta.append([Vector3(boy - 0.02, 0.05, 0.34), Vector3(tx + boy * 0.5, oy + BAS - 0.025, z1 - 0.2 - k * 0.36), Color("7a6040").darkened(rng.randf_range(0.0, 0.25))])
+			tahta.append([Vector3(0.09, BAS - 0.05, 1.05), Vector3(tx + 0.1, oy + (BAS - 0.05) * 0.5, z1 - 0.57), Color("5a4630")])
+			tx += boy
+		# Ön sıra: mazgal aralığında, 1-2 aralıkta bir; yan yana aynı iş yok
+		var mx := mazgal_x(sur, sx * (sur.gedik_bosluk() + 1.1))
+		var once := ""
+		while absf(mx) < yari:
+			if sur.dis_yol_bos(mx) and not _in(mx, atla) and mx > a + 0.2 and mx < b - 0.2:
+				var rol: String = sira[i % sira.size()]
+				if rol == once:
+					i += 1
+					rol = sira[i % sira.size()]
+				once = rol
+				var p := man(c, Vector3(mx, oy + BAS, z1 - 0.4 + rng.randf_range(-0.05, 0.05)), rng.randf_range(-0.3, 0.3), i + tohum,
+					{"yay": "bow", "spear": "spear", "spear_shield": "spear_shield"}.get(rol, ""))
+				var n: Node = null
+				if rol in ["yay", "tas", "arbalet"]:
+					n = preload("res://scripts/combat/nisanci.gd").tak(p, oyuncu, {"silah": rol, "dost": opts.get("dost", []), "pay": opts.get("pay", 0.35),
+						"hasar": opts.get("hasar", 9.0), "menzil": opts.get("menzil", 52.0), "alev": opts.get("alev", 0.0),
+						"bekle": Vector2(2.4, 6.0) if rol != "tas" else Vector2(4.0, 9.0),
+						"bos": opts.get("bos", Vector2(22.0, 40.0)) if rol != "tas" else Vector2(2.2, 4.5)})
+				onlar.append({"p": p, "n": n, "rol": rol})
+				i += 1
+			mx += sx * 1.8 * (1.0 if rng.randf() < 0.55 else 2.0)
+		# Arka sıra: demet taşıyan ve bölükbaşı
+		if b - a > 8.0:
+			for k in 2:
+				var orta := (a + b) * 0.5
+				var gx0 := a + 0.8 if k == 0 else orta + 0.8
+				var gx1 := orta - 0.8 if k == 0 else b - 0.8
+				var bas: bool = k == (0 if sx > 0.0 else 1)
+				var p := man(c, Vector3(rng.randf_range(gx0, gx1), oy + BAS, z1 - 0.95), 0.0, 60 + i + tohum, "")
+				if not bas:
+					p.carry("basket" if sx > 0.0 else "crate")
+				(c.get("gezen") as Array).append({"p": p, "x0": gx0, "x1": gx1, "hiz": 1.3 if bas else 2.1, "hedef": rng.randf_range(gx0, gx1),
+					"dur": rng.randf_range(0.2, 2.0), "rol": "bas" if bas else "demet"})
+				i += 1
+	preload("res://scripts/level/mutfak.gd").kalaslar(c, tahta)
+	c.set("on", onlar)
+	for tx: float in sur.dis_kuleler_kurulu():
+		(c.get("toplar") as Array).append(sur.dis_kule_tepe(tx) + Vector3(0, 0.9, 3.0))
+	if not bool(opts.get("atis", true)):
+		c.call_deferred("sus")
+	return c
 
 
 ## Uzaktaki savunanlar: gerçek savunan modelinin kopyaları (Crowd; 150 m ötesi siluet).

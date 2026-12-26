@@ -62,6 +62,12 @@ func _process(delta: float) -> void:
 		_state = "rest"
 		_fly(delta)
 		return
+	# Vurulup düşen ya da siperine çöken okçu yay germez (yerde yatan ok atıyordu)
+	if p.has_meta("yigilma") or p.has_meta("yarali") or p.rig.activity == "crouch":
+		_state = "rest"
+		_t = 0.0
+		_fly(delta)
+		return
 	_t += delta
 	var bow := _esyam(p)
 	match _state:
