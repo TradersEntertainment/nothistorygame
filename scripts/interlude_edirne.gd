@@ -306,7 +306,7 @@ func _step(who: Person, a: Vector3, b: Vector3, spd: float, gen := -1) -> void:
 	await tw.finished
 
 
-## Biri yol boyunca yürür, oyuncu ardından gelir (hedefi işaretli). Oyuncu gelmezse (25 sn) yerine konur: sahne
+## Biri yol boyunca yürür, oyuncu ardından gelir (hedefi işaretli). Oyuncu gelene dek beklenir; yol arkadaşı takılırsa yerine konur: sahne
 ## beklemesin. Otomatik testte kişi yürür, oyuncu ışınlanır.
 func _go_together(who: Person, path: Array, player_to: Vector3, obj_key: String) -> void:
 	if GameState.autotest:
@@ -318,7 +318,7 @@ func _go_together(who: Person, path: Array, player_to: Vector3, obj_key: String)
 	player.frozen = false
 	hud.set_objective(tr(obj_key), _p(player_to) + Vector3(0, 1.0, 0))
 	var t := 0.0
-	while player.global_position.distance_to(_p(player_to)) > 2.2 and t < 25.0:
+	while player.global_position.distance_to(_p(player_to)) > 2.2 and (t < 25.0 or not GameState.autotest):      # oyuncu gelene dek beklenir (25 sn dolunca ışınlanıyordu)
 		await get_tree().process_frame
 		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
 			await get_tree().process_frame

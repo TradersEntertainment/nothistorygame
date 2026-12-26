@@ -454,7 +454,7 @@ func _to_square() -> void:
 	hud.set_objective(tr("UI_OBJ27_SQUARE"), CER + Vector3(0, 1.6, 0))
 	player.frozen = false
 	var t := 0.0
-	var limit := 0.5 if GameState.autotest else 90.0
+	var limit := 0.5 if GameState.autotest else INF      # oyuncu gelene dek tören başlamaz (90 sn dolunca kararıp ışınlanıyordu)
 	while t < limit and Vector2(player.global_position.x - CER.x, player.global_position.z - CER.z).length() > 11.0:
 		await get_tree().process_frame
 		if not get_tree().paused:

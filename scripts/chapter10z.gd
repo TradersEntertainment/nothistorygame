@@ -722,14 +722,7 @@ func _son_tabak() -> void:
 		hud.set_objective(tr("UI_CH10Z_EVENING"), _tabak, 0.3)
 		player.frozen = false
 		while phase != "don" or minf(_uzak(TOLGA_AT) - 0.6, _uzak(KADRI_AT) - 1.2) > 1.8:
-			await get_tree().process_frame
-			if _uzak(Vector3(-9.5, 0, -6.0)) > 19.0:      # ziyafetten uzaklaşan geri döner
-				player.frozen = true
-				await hud.fade_to(1.0, 0.35)
-				player.global_position = TOLGA_AT + Vector3(0.6, 0.1, 0.4)
-				player.face(SOFRA + Vector3(0, 1.0, 0))
-				await hud.fade_to(0.0, 0.35)
-				player.frozen = false
+			await get_tree().process_frame      # uzaklaşan ışınlanmaz: hedef işareti sofrayı gösterir, kendisi döner
 		player.frozen = true
 	phase = "sofra"
 	hud.set_prompt("")
