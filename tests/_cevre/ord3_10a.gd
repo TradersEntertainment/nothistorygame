@@ -11,6 +11,23 @@ func dizmece(ch, kareli: bool) -> void:
 		await o.kadar(func(): return not ch._busy or ch.phase != "free", 15.0)
 		if ch.phase != "free":
 			break
+		if ch._raf_devrik:      # devrilen raf: önüne gelip E, üç asılışta kalkar
+			await o.git(Vector3(0.2, 0, -5.5), 12.0, false, 0.4)
+			await o.bak(Vector3(0, 0.6, -7.2))
+			if kareli:
+				await o.kare("raf_istem")
+			await o.bas("interact")
+			await o.bekle(0.3)
+			if kareli:
+				await o.kadar(func(): return ch._raf_pivot.rotation.x < 1.55, 8.0)
+				await o.seri("kaldir", 9, 0.42)
+			await o.kadar(func(): return not ch._raf_devrik, 12.0)
+			if kareli:
+				await o.bekle(0.5)
+				await o.kare("raf_kalkti")
+				await o.bekle(2.2)
+				await o.kare("katip_toplar")
+			continue
 		if ch._el.is_empty() and not ch._yerde.is_empty():
 			var y: Dictionary = ch._yerde[0]
 			await o.kadar(func(): return y.has("alan"), 5.0)
@@ -47,9 +64,15 @@ func dizmece(ch, kareli: bool) -> void:
 			await o.kare("yanlis0")
 			await o.bekle(0.5)
 			await o.kare("yanlis1")
-		if ch._tavuk_devirdi and ch._busy and kareli:
-			await o.bak(ch.HEN_AT)
-			await o.seri("tavuk", 4, 0.5)
+		if ch._tavuk_devirdi and ch._busy and kareli:      # görüşü oyun çevirir
+			await o.seri("tavuk", 15, 0.28)
+			await o.kadar(func(): return not ch._busy, 8.0)
+			await o.kare("tavuk_son")
+			if OS.get_environment("ORD3P") == "2":
+				o.set_meta("raf_goruldu", true)
+		if o.has_meta("raf_goruldu") and not ch._raf_devrik and not ch._busy and ch._yerde.is_empty():
+			o.remove_meta("raf_goruldu")
+			return
 
 func otag(ch, kareli: bool) -> void:
 	await o.kadar(func(): return ch.hall != null and not pl.frozen, 90.0)
@@ -62,6 +85,14 @@ func otag(ch, kareli: bool) -> void:
 func k(oo, ch, p) -> void:
 	o = oo
 	pl = p
+	if OS.get_environment("ORD3P") == "2":      # kısa parça: yalnız devrilen raf
+		o.gec = true
+		await o.kadar(func(): return ch.phase == "giris", 40.0)
+		ch._ip_coz()
+		await o.kadar(func(): return ch.phase == "free", 60.0)
+		o.n = 100
+		await dizmece(ch, true)
+		return
 	o.gec = false
 	await o.kadar(func(): return ch.phase == "giris", 40.0)
 	await o.kare("bas")

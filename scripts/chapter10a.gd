@@ -1922,7 +1922,7 @@ func _on_focus(id: String) -> void:
 		elif id == "table" and _el.size() < 2 and _alinan < DOCS.size():
 			p = tr("UI_PROMPT10A_TAKE" if _el.is_empty() else "UI_PROMPT10A_TAKE2")
 		elif id == "raf_kaldir" and _raf_devrik:
-			p = tr("UI_PROMPT10A_RAF")
+			p = tr("UI_PROMPT10A_KALDIR")
 		elif id.begins_with("shelf_") and not _el.is_empty() and not (_raf_devrik and id == "shelf_blue"):      # rafın rengini levhası söyler; eli boşken istem yok
 			p = tr("UI_PROMPT10A_KOY")
 	elif phase == "giris" and id == "table" and not _ip_cozuldu:

@@ -1110,7 +1110,7 @@ func _golge_kur() -> void:
 
 var _perdeler: Array[Node3D] = []
 var _golge_mal: ShaderMaterial
-const GOLGE_LAMBA := 1.45      # kandilin perdeye uzaklığı (m): Fatih arada kalır, gölgesi perdede büyür
+const GOLGE_LAMBA := 2.0      # kandilin perdeye uzaklığı (m): Fatih arada kalır, gölgesi perdede büyür
 const GOLGE_BOY := 3.5         # gölge resminin perdedeki eni ve boyu (m)
 
 ## Kandilin gözünden Fatih'in karaltısı bir kez çekilir, perdenin kumaşına vurulur: gölge gerçek duruşundan gelir, kavuğu
@@ -1121,7 +1121,7 @@ func _golge_vur() -> void:
 	await _bekle(0.9)      # duruşu otursun
 	if not is_instance_valid(fatih):
 		return
-	const KAT := 1 << 15
+	const KAT := 1 << 13
 	for v in fatih.find_children("*", "VisualInstance3D", true, false):
 		(v as VisualInstance3D).layers |= KAT
 	var vp := SubViewport.new()
@@ -1215,6 +1215,8 @@ func _otagi_kes(k: AABB) -> void:
 			continue
 		var dz: Array = mi.mesh.surface_get_arrays(0)
 		var ver: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+		if not (dz[Mesh.ARRAY_TEX_UV] is PackedVector2Array) or not (dz[Mesh.ARRAY_NORMAL] is PackedVector3Array) or not (dz[Mesh.ARRAY_INDEX] is PackedInt32Array):
+			continue      # dokusuz ağ (UV yok): hata verip kesmeyi yarıda bırakıyordu, kapının içinde kumaş kalıyordu
 		var nor: PackedVector3Array = dz[Mesh.ARRAY_NORMAL]
 		var uv: PackedVector2Array = dz[Mesh.ARRAY_TEX_UV]
 		var ix: PackedInt32Array = dz[Mesh.ARRAY_INDEX]
@@ -1432,6 +1434,7 @@ func _tepsi_al() -> void:
 	hud.set_prompt("")
 	hud.set_objective("")
 	_tepsi_bas = _tepsi.global_transform
+	_tepsi.set_meta("tut_kip", "yok")      # eli de tepsiyi de _tepsi_tut yönetir
 	player.hold_model(_tepsi)
 	_tepsi.global_transform = _tepsi_bas
 	_tepsi_gel = 0.0
@@ -1480,9 +1483,12 @@ func _tepsi_tut(delta: float) -> void:
 			k.rotation = Vector3(_calka.x, 0.0, _calka.y)
 	var egim := Basis(Vector3.RIGHT, -0.20 * _calka.x) * Basis(Vector3.BACK, 0.014 * sin(_tepsi_adim) - 0.20 * _calka.y)
 	var h := Transform3D(yaw * egim, c.global_position + yaw * Vector3(0.006 * sin(_tepsi_adim), -0.262 + 0.008 * absf(cos(_tepsi_adim)), -0.56))
+	var ky := c.to_local(h.origin)      # aşağı bakınca karnına iner: eller kenarından kopmaz
+	ky.y = minf(ky.y, -0.05)
+	h.origin = c.to_global(ky)
 	_tepsi.global_transform = _tepsi_bas.interpolate_with(h, smoothstep(0.0, 1.0, _tepsi_gel))
-	if _tepsi_gel > 0.4:
-		player.hold_both(Vector3(-0.245, 0.012, 0.03), Vector3(0.245, 0.012, 0.03), _tepsi)
+	if _tepsi_gel > 0.4:      # iki avuç altında, yan kenarlarında
+		player.avuclarla(Vector3(-0.212, -0.034, 0.04), Vector3(0.212, -0.034, 0.04), _tepsi)
 	_damla_t -= delta
 	if _calka.length() > 0.145 and _damla_t <= 0.0 and not _corbalar.is_empty():
 		_damla_t = 0.5

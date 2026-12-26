@@ -1,12 +1,12 @@
 extends RefCounted
 ## ORDUGAH3: 10, 10l ve 10a'nın çekim senaryoları art arda tek koşuda (kuyruk ortak); süre dolunca kalan bölüm sonraki koşuya kalır.
-const SIRA := [["10", "ord3_10", {}], ["10l", "ord3_10l", {9: "9.7"}], ["10a", "ord3_10a", {9: "9.5", 6: "6b.1", 4: "4b.1"}]]
+const SIRA := [["10", "ord3_10", {}], ["10a", "ord3_10a", {9: "9.5", 6: "6b.1", 4: "4b.1"}], ["10l", "ord3_10l", {9: "9.7"}]]
 
 func k(o, _ch, _pl) -> void:
 	var kok: String = o.yer
 	var iste := OS.get_environment("ORD3")
 	if iste == "10" and OS.get_environment("ORD3P") == "2":      # kısa parça: kalan sürede 10a da çekilir
-		iste = "10,10a"
+		iste = "10,10a,10l"
 	# "10,10a": yalnız bu bölümler (ilki --bolum ile açılan olmalı)
 	var sira := SIRA.filter(func(s): return iste == "" or s[0] in iste.split(","))
 	for i in sira.size():

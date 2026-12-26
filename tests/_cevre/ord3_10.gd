@@ -99,8 +99,23 @@ func _mutfak(ch) -> void:
 	o.gec = true
 	var bit := func(): return ch._tepsi_alindi
 	await o.oyna(bit, 70.0, {"ara": 3.0, "ad": "mutfak", "yakin": 1.2})
-	await o.bekle(1.0)
+	await o.seri("tepsi_gelir", 3, 0.25)
+	await o.bekle(0.5)
 	await o.kare("tepsi_elde")
+	var ex: float = pl.camera.rotation.x
+	pl.camera.rotation.x = -0.75      # aşağı bakınca: eller kenarda, çorba kâsede
+	await o.bekle(0.3)
+	await o.kare("tepsi_asagi")
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await o.seri("tepsi_yuru", 3, 0.3)
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	for i in 14:      # sert dönüş: çorba çalkalanır
+		pl.rotation.y += 0.09 if i < 7 else -0.09
+		await o.get_tree().process_frame
+	await o.seri("tepsi_calka", 4, 0.1)
+	pl.camera.rotation.x = ex
 
 
 func gecis() -> void:
@@ -130,8 +145,15 @@ func gecis() -> void:
 	await o.kare("esik")
 	o.gec = false
 	await o.git(Vector3(0, 0, -51.2), 6.0, false, 0.4)
-	await o.bekle(1.6)
-	await o.seri("fatih", 3, 2.0)
+	await o.kadar(func(): return hud.simdiki.get("anahtar", "") != "", 8.0)
+	await o.seri("golge", 3, 0.9)
+	await o.kadar(func(): return hud.simdiki.get("anahtar", "") == "D10O_T_ASK_WHEN", 30.0)
+	await o.seri("perde_ac", 6, 0.3)
+	await o.kadar(func(): return hud.simdiki.get("anahtar", "") == "D10O_F_TOMORROW", 20.0)
+	await o.bekle(0.6)
+	await o.kare("fatih_yarin")
+	await o.kadar(func(): return hud.simdiki.get("anahtar", "") == "D10O_T_END", 20.0)
+	await o.seri("perde_kapa", 5, 0.4)
 	o.gec = true
 	await o.kadar(func(): return ch._outcome != "", 40.0)
 	# 3: elçi yolu
