@@ -609,7 +609,7 @@ func _bedroom() -> void:
 	# Telefon komodinde hoparlörde: Tolga kalkar, konuşma sürerken odada yürür, pencereden karşıdaki garaja bakar, "sabah konuşsak"
 	# deyince yatağa döner (oyunun ilk yarım dakikası yatakta donuk dinleniyordu)
 	_yatak_cam = null
-	await _yataktan_kalk(bed, cam)
+	await _yataktan_kalk(bed, cam, Bedroom.WINDOW)
 	hud.soz_akisi([["SPK_TOLGA", "D1P_T_03"], ["SPK_HIKMET", "D1P_H_04"], ["SPK_TOLGA", "D1P_T_05"], ["SPK_HIKMET", "D1P_H_06"]])
 	await _odada_gez(bed)
 	# "Beş dakika daha": yatağa uzanır, pencereye döner, gözlerini kapatır (ekran kararır)...
@@ -647,7 +647,7 @@ func _bedroom() -> void:
 	shake.tween_property(cam, "rotation:z", 0.0, 0.05)
 	await _h("D1P_H_08")
 	# Kalkar: terliği alıp kapıya
-	await _yataktan_kalk(bed, cam)
+	await _yataktan_kalk(bed, cam, Bedroom.SLIPPER_REST)
 	bas.queue_free()
 	player.show_sleeves(1.6)      # ayağa kalkınca kolun pijama olduğu görünsün
 	# Kontrol kalkar kalkmaz oyuncuda: Tolga söylenirken ("...kravatımı takayım") terliğe yürünür (eskiden bu söz de
@@ -699,9 +699,9 @@ func _bedroom() -> void:
 
 
 ## Yataktan kalkar: kamera yastıktan oyuncunun gözüne geçer
-func _yataktan_kalk(bed: Bedroom, cam: Camera3D) -> void:
+func _yataktan_kalk(bed: Bedroom, cam: Camera3D, bak: Vector3) -> void:
 	player.global_position = bed.world(Bedroom.STAND)
-	player.face(bed.world(Bedroom.SLIPPER_REST))
+	player.face(bed.world(bak))
 	var sit := create_tween()
 	sit.tween_property(cam, "global_transform", player.camera.global_transform, 0.2 if GameState.autotest else 0.9).set_trans(Tween.TRANS_SINE)
 	await sit.finished

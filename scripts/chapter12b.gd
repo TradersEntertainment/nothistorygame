@@ -59,7 +59,7 @@ func _ready() -> void:
 	hud.bag_locked = true
 	hud.update_bag(GameState.bag)
 	hud.set_cinematic(true)
-	player.show_remote(true)
+	player.hands_free = true      # açılışta el boş: İmparator'un karşısında çakmak tutuyordu; meşale işinde ele gelir, çantadan seçilebilir
 	city = ByzCity.new()
 	add_child(city)
 	_yeni_yerler()
@@ -80,6 +80,10 @@ func _ready() -> void:
 		env.fog_light_color = Color("b86a48")
 		env.fog_density = 0.006
 		env.ambient_light_energy = 0.42      # 0.28: alçak güneşte yatay zemin kömür gibi kalıyordu
+		if city.sur_yeni:
+			# Kit göğü gölgelendirici: ışığı küresel ışığa geçmez (isik.gd), güneş sönünce gölge zifiri kalıyordu
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			env.ambient_light_color = Color("c8a8a0")
 	# İmparator surun üstünde, iki mazgalın arasından dışarıya (ordugâha) bakar. G22: bölünmüş hub'da İmparator iç mahallede
 	# (saray_kok) kurulur: surda doğrudan city'nin altına alınır (konum tweeni sur çerçevesinde)
 	if city.emperor.get_parent() != city:
@@ -420,6 +424,7 @@ func _build_camp_view_yeni() -> void:
 			l.omni_range = 16.0
 			fire.add_child(l)
 	_ordugah_halki(dx)
+	_uzak_atesler(dx)
 	for i in 9:
 		var hp := Vector3(330.0 + dx + rng.randf_range(-20.0, 20.0), 0.0, -200.0 + i * 50.0)
 		hp.y = _oy(hp.x, hp.z) - 6.0
@@ -446,6 +451,40 @@ func _ocak_yeri(rng: RandomNumberGenerator, i: int) -> Vector3:
 		if acik:
 			break
 	return p
+
+
+## Ordunun geri kalanı: ova boyunca yüzlerce küçük ateş. Sayım bitince, gece inerken çoğalır (sayılanlar yalnız _fires)
+const UZAK_ATES := 420
+var _uzak: Array[MultiMeshInstance3D] = []
+
+
+func _uzak_atesler(dx: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4773
+	var alev: Array = []
+	var hale: Array = []
+	while alev.size() < UZAK_ATES:
+		var p := Vector3(dx + 84.0 + pow(rng.randf(), 0.7) * 236.0, 0.0, rng.randf_range(-190.0, 170.0))
+		var acik := true
+		for d: Array in _cadirlar:
+			var dp: Vector3 = d[0]
+			if Vector2(p.x - dp.x, p.z - dp.z).length() < float(d[1]) + 1.4:
+				acik = false
+				break
+		if not acik:
+			continue
+		p.y = _oy(p.x, p.z)
+		var b := rng.randf_range(0.8, 1.35)
+		alev.append(Transform3D(Basis.from_scale(Vector3(0.55, 0.95, 0.55) * b), p))
+		hale.append(Transform3D(Basis.from_scale(Vector3.ONE * 3.4 * b), p + Vector3(0, 0.45 * b, 0)))
+	_uzak = [Flame.scatter_flames(self, alev, 1.6), Flame.scatter_glows(self, hale, 0.8)]
+	_uzak_ates_say(0.0)
+
+
+func _uzak_ates_say(oran: float) -> void:
+	for m in _uzak:
+		m.visible = oran > 0.0
+		m.multimesh.visible_instance_count = int(oran * UZAK_ATES)
 
 
 ## Ordugâh boş değil: ön sıradaki ateşlerin başında oturanlar, topların yanında topçular; birkaç ocağın ince dumanı
@@ -520,7 +559,8 @@ func _aksam_yuru(delta: float) -> void:
 	var u := _aksam_u
 	e.tonemap_exposure = lerpf(0.9, 0.68, u)
 	e.background_energy_multiplier = lerpf(1.0, 0.78, u)
-	e.ambient_light_energy = lerpf(0.42, 0.50, u)      # yüzler okunur kalır
+	e.ambient_light_energy = lerpf(0.42, 0.46, u)      # yüzler okunur kalır
+	_uzak_ates_say(smoothstep(0.76, 1.0, u))
 	e.ambient_light_color = Color("c8a8a0").lerp(Color("8f92bc"), u)
 	e.fog_light_color = Color("b86a48").lerp(Color("5c4862"), u)
 	g.light_energy = lerpf(1.05, 0.16, u)
@@ -871,7 +911,8 @@ func _gorus_acik(yon: Vector3) -> bool:
 
 
 ## Ovaya açık bir yerden bakılana dek (en çok sn) bekler. İşaret, bakış taşta kalırken en yakın aralığı gösterir.
-func _ovaya_baksin(yazi: String, nokta: Vector3, sn: float, aci: float) -> bool:
+## yakin: aralığa en çok bu kadar uzaktan (dış korkuluktan, m) bakılmış sayılır
+func _ovaya_baksin(yazi: String, nokta: Vector3, sn: float, aci: float, yakin := 99.0) -> bool:
 	hud.marker_in_cinematic = true
 	hud.marker.hide_near = 0.9
 	hud.marker.metre = false
@@ -889,7 +930,9 @@ func _ovaya_baksin(yazi: String, nokta: Vector3, sn: float, aci: float) -> bool:
 			ara = _yakin_aralik()
 			hud.set_objective(yazi, _aralik_nokta(ara))
 		var bakis := -player.camera.global_basis.z
-		bakti = bakti + dt if bakis.angle_to(nokta - player.camera.global_position) < aci and _gorus_acik(bakis) else 0.0
+		var gp := player.global_position
+		var dibinde := yakin > 90.0 or _dis_x - gp.x < yakin and absf(gp.z - ara) < 0.8
+		bakti = bakti + dt if dibinde and bakis.angle_to(nokta - player.camera.global_position) < aci and _gorus_acik(bakis) else 0.0
 	hud.marker.metre = true
 	return bakti >= 0.8
 
@@ -917,13 +960,18 @@ func _son_bakis() -> void:
 		return
 	player.frozen = false
 	_yolda = true
+	if _mesaleci != null:                    # işi bitti: şehir yanından güney kulesine döner, mazgalların önü boş kalır
+		var x := SurHub.ic_yol_x()
+		_mesaleci.look_target = null
+		_yuru_kisi(_mesaleci, [Vector3(x - 0.7, DOOR.y, _mesaleci.position.z - 1.0), Vector3(x - 0.5, DOOR.y, YOL.z - 0.4), Vector3(x - 0.45, DOOR.y, YOL.z - 4.4)], 1.4)
 	await _wait(0.5)
-	var bakti := await _ovaya_baksin(tr("UI_OBJ12B_LOOK"), ova, 14.0, 0.5)
+	# Aralığın dibine gelir: 3 m geriden ordugâh iki dişin arasında bir karış görünüyordu
+	var bakti := await _ovaya_baksin(tr("UI_OBJ12B_LOOK"), ova, 14.0, 0.5, _dis_x - YOL.y + 0.55)
 	hud.set_objective("")
 	hud.marker_in_cinematic = false
 	if not bakti:
 		player.frozen = true
-		await _yuru_bak(Vector3(_dis_x - 1.3, player.global_position.y, _yakin_aralik()), ova, 1.6)
+		await _yuru_bak(Vector3(minf(_dis_x - 0.95, YOL.y), player.global_position.y, _yakin_aralik()), ova, 1.6)
 		player.frozen = false
 
 
@@ -1131,6 +1179,7 @@ func _light_torches_yourself(tek := false) -> void:
 		return
 	var sure := 30.0 if tek else 90.0
 	var with_lighter := "lighter" in GameState.bag
+	var bos_el: bool = player.hands_free
 	_verecek = false                         # çakmaksız oyuncu nöbetçinin meşalesini alır (yanına gelince)
 	if with_lighter:
 		_cakmak_ele()
@@ -1206,7 +1255,10 @@ func _light_torches_yourself(tek := false) -> void:
 	_verecek = false
 	_gosteriyor = false
 	if with_lighter:
-		player.hold_default()
+		if bos_el and player._hand_shown:
+			player.toggle_hands_free()       # çakmak cebe girer, el yine boş
+		else:
+			player.hold_default()
 	else:
 		player.hand_tuck = false
 		player.drop_prop()
