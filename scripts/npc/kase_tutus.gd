@@ -15,9 +15,10 @@ const AYAR := {
 	"tek_yan": 0.5,               # tek elle tutuşta kap o omza doğru (0 orta, 1 omuz)
 	"erim": 0.5,                  # kabı omzundan en çok bu kadar uzaktan alır (m)
 	"kaldir": 0.6, "yudum": 1.1, "indir": 0.65,      # içiş (sn)
-	"egim": 26.0,                 # içerken kabın yatışı (derece)
+	"egim": 12.0,                 # içerken kabın yatışı (derece)
+	"ic_in": 0.02,                # içerken eller kabın bu kadar aşağısında (m): parmaklar kenarı aşıp gözü örtmesin
 	"bas_kalk": -0.1,             # içerken başın açısı (eksi: geriye)
-	"dudak": Vector2(0.004, -0.006),      # kenarın dudağa payı: öne, yukarı (m)
+	"dudak": Vector2(0.004, -0.018),      # kenarın dudağa payı: öne, yukarı (m); gözler kabın üstünden görünür
 	"ses": "tea_sip", "ses_db": -10.0,
 }
 
@@ -245,7 +246,7 @@ func _eller(yer: Vector3, B: Basis, yon: Basis) -> void:
 		var sx := signf((ko.global_position - kisi.global_position).dot(yon.x))
 		# elden kaba yön: yandan içe ve yukarı
 		var N := (B * Vector3(-sx * sqrt(1.0 - alt * alt), alt, 0.0)).normalized()
-		var avuc := yer - N * _r * 0.92
+		var avuc := yer - N * _r * 0.92 - Vector3.UP * float(ayar["ic_in"]) * _ic
 		var hedef := (kisi.to_global(_bas[k]) as Vector3).lerp(avuc, smoothstep(0.0, 1.0, _al))
 		Rig.reach(ko, _dirsek(k), hedef, yon * Vector3(sx * 0.55, -0.8, -0.35))
 		if _al > 0.25:
