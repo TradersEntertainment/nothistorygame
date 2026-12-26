@@ -175,6 +175,13 @@ func _build() -> void:
 	cat.add_child(_kedi_kit)
 	_kedi_otur = preload("res://scripts/npc/kucuk_hayvan.gd").kedi_dugum(0.36, Color("a8541c"))
 	if _kedi_otur:
+		# Ortak kedi boyası güneşte patlıyor (neon sarı-yeşil): burada kendi tekir dokusu, turuncuya çalan düz boyayla
+		var km := StandardMaterial3D.new()
+		km.albedo_texture = ((_kedi_otur as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("doku")
+		km.albedo_color = Color(1.0, 0.76, 0.52)
+		km.roughness = 0.95
+		km.metallic_specular = 0.15
+		(_kedi_otur as MeshInstance3D).material_override = km
 		cat.add_child(_kedi_otur)
 	cat.position = KEDI_YERI
 	_yaw = atan2(UC[1].x - UC[0].x, UC[1].z - UC[0].z)
@@ -427,14 +434,15 @@ var _yem_mm: MultiMesh
 var _yedi := 0.0          # 0..1
 var _yiyor := false
 var _ye_t := 0.0
-const YEM_N := 110
+const YEM_N := 340
+var _yem_tepe: MeshInstance3D
 
 
 func _yem_kur() -> void:
 	var tane := SphereMesh.new()
-	tane.radius = 0.021
-	tane.height = 0.037
-	tane.radial_segments = 8
+	tane.radius = 0.0135
+	tane.height = 0.0235
+	tane.radial_segments = 10
 	tane.rings = 5
 	_yem_mm = MultiMesh.new()
 	_yem_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -447,8 +455,8 @@ func _yem_kur() -> void:
 		# İlk sıradakiler en son yenir: kenara saçılanlar; sondakiler yığının tepesi
 		var k := float(i) / YEM_N
 		var u := r.randf() * TAU
-		var d := lerpf(0.34, 0.03, k) * sqrt(r.randf_range(0.35, 1.0))
-		var y := 0.018 + 0.085 * k * (1.0 - d / 0.36)
+		var d := lerpf(0.36, 0.03, k) * sqrt(r.randf_range(0.3, 1.0))
+		var y := 0.011 + 0.074 * sqrt(maxf(0.0, 1.0 - pow(d / 0.215, 2.0)))
 		_yem_mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf() * TAU, r.randf() * TAU, 0)), Vector3(cos(u) * d, y, sin(u) * d)))
 		_yem_mm.set_instance_color(i, Color("d9b46c").lerp(Color("b98a48"), r.randf()))
 	var m := StandardMaterial3D.new()
@@ -460,10 +468,25 @@ func _yem_kur() -> void:
 	mi.position = YEM
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# Tanelerin altındaki yığın: arasından toprak görünmesin
+	var tepe := SphereMesh.new()
+	tepe.radius = 1.0
+	tepe.height = 2.0
+	_yem_tepe = MeshInstance3D.new()
+	_yem_tepe.mesh = tepe
+	var tm := StandardMaterial3D.new()
+	tm.albedo_color = Color("9a7440")
+	tm.roughness = 0.9
+	_yem_tepe.material_override = tm
+	_yem_tepe.position = YEM
+	_yem_tepe.scale = Vector3(0.21, 0.076, 0.21)
+	_yem_tepe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_yem_tepe)
 
 
 func _yem_ciz() -> void:
-	_yem_mm.visible_instance_count = roundi(YEM_N * (1.0 - _yedi) + 9.0 * _yedi)      # birkaç kırıntı kalır
+	_yem_mm.visible_instance_count = roundi(YEM_N * (1.0 - _yedi) + 26.0 * _yedi)      # birkaç kırıntı kalır
+	_yem_tepe.scale = Vector3(0.21, 0.076, 0.21) * maxf(0.02, 1.0 - _yedi * 1.05)
 
 
 ## Leblebiye dalmak: E basılı tutuldukça yer, bırakan vazgeçer, bitiren pencereyi kaçırır
@@ -582,8 +605,8 @@ func _process(delta: float) -> void:
 		_caught += 1
 		_time -= 8.0
 		_respawn()
-	var near_sack := (_yatay(p, YEM) < 1.0 and _bakiyor(YEM, 0.45, 0.6)) or _yiyor
-	var near_remote := not near_sack and _yatay(p, REMOTE) < 1.1 and _bakiyor(REMOTE, 0.35, 0.65) and p.y < 0.35 \
+	var near_sack := (_yatay(p, YEM) < 1.1 and _bakiyor(YEM, 0.6, 0.75)) or _yiyor
+	var near_remote := not near_sack and _yatay(p, REMOTE) < 1.35 and _bakiyor(REMOTE, 0.45, 0.7) and p.y < 0.35 \
 			and _dugme_ic <= 0.0 and not _kedi_engel()
 	if _respawning or _gaga_mesgul:
 		_istem("")
