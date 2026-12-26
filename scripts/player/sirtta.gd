@@ -11,7 +11,7 @@ extends Node3D
 const AYAR := {"hiz": 0.0, "agirlik": 1.0, "kol": "kol_tolga_kaftan", "renk": Color.WHITE, "yen": Color("8e2f2a"), "ten": Color("c98f6c"),
 	"bilek": Vector3(0.08, -0.165, -0.45), "dirsek": Vector3(0.31, -0.18, -0.03), "kenet": Vector3(0.01, -0.03, 0.01), "sikma": -52.0, "gel_sn": 0.45,
 	"sirt": Vector3(0.0, 0.2, 0.42)}      # sirt: kişinin ayak yeri, oyuncunun yerelinde (yukarı, geri)
-const IM := ["no_yield", "no_block", "no_turn", "no_talk"]
+const IM := ["no_yield", "no_block", "no_turn", "no_talk", "no_ground", "no_unclip"]
 
 var oyuncu: Player
 var kisi: Node3D
