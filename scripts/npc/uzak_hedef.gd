@@ -4,6 +4,8 @@ extends RefCounted
 ##   var bitti := [false]
 ##   Uzak.izle(hud, player, emperor, tr("UI_OBJ30_KONUS"), 9.0, func() -> bool: return not bitti[0])
 
+const Donus := preload("res://scripts/npc/donus.gd")
+
 
 static func izle(hud: Node, player: Node3D, kim: Node3D, yazi: String, menzil: float, surer: Callable) -> void:
 	var uzak := false
@@ -38,13 +40,15 @@ static func gitti(dugumler: Array) -> bool:
 ##   await Uzak.e_bekle(hud, player, func(): return kisi.global_position, 2.4, tr("…"), {"gor": 50.0, "don": 1.4})
 ## ayar: gor (derece; verilirse istem yalnız yer görüşteyken yazılır), don (sn; yer görüşte değilse baş baştan bir kez ona döner:
 ## biri arkadan gelip bir şey uzatınca istem boşlukta çıkıyordu), boy (bakılan noktanın yer'den yüksekliği), surer (Callable -> bool:
-## yanlış olunca iş kapanır, istem silinir). Döner: E'ye basıldı mı (iş kapandıysa false; test: true)
+## yanlış olunca iş kapanır, istem silinir), veren (Node3D: eşyayı uzatan kişi; beklerken yüzü oyuncuda kalır, sırtı dönük uzatmaz).
+## Döner: E'ye basıldı mı (iş kapandıysa false; test: true)
 static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String, ayar := {}) -> bool:
 	var surer: Callable = ayar.get("surer", Callable())
 	var basti: bool = GameState.autotest
 	var gor := float(ayar.get("gor", 360.0))
 	var don := float(ayar.get("don", 0.0))
 	var boy := Vector3(0, float(ayar.get("boy", 1.35)), 0)
+	var veren: Node3D = ayar.get("veren")
 	var yazili := false      # yalnız kendi istemini siler: uzaktayken başka işin istemine dokunmaz
 	while not GameState.autotest:
 		if gitti([hud, player]):      # bölüm menüden kapandı: static bekleme sahneyle birlikte düşmez
@@ -56,6 +60,12 @@ static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: S
 			break
 		if player.get_tree().paused:
 			continue
+		if is_instance_valid(veren) and veren.is_inside_tree():
+			var y := player.global_position - veren.global_position
+			var ust := veren.get_parent() as Node3D      # güverte gibi dönen yerde: ebeveyn çerçevesinde
+			if ust:
+				y = ust.global_basis.inverse() * y
+			Donus.adim(veren, atan2(y.x, y.z), player.get_process_delta_time())
 		var p: Vector3 = yer.call()
 		var ara := p - player.global_position
 		var yakin := Vector2(ara.x, ara.z).length() < r and absf(ara.y) < 2.4

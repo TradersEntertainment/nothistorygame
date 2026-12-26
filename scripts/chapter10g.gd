@@ -14,7 +14,6 @@ extends Node3D
 const KumasBoya := preload("res://scripts/npc/kumas_boya.gd")
 const BELL_TIME := 20.0          # sahibinin kararı: koşturan süre (45 sn'de kimse koşmuyordu)
 const Serbest := preload("res://scripts/ui/serbest_soz.gd")
-const Donus := preload("res://scripts/npc/donus.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Ofis := preload("res://scripts/level/ofis.gd")
 const SPEAKERS := {"fishmonger": "SPK_FISHMONGER", "wine": "SPK_WINE", "notary": "SPK_NOTARY", "double": "SPK_DOUBLE",
@@ -892,22 +891,10 @@ func _kurek_bekle(k: Person) -> void:
 		return
 	hud.set_objective(tr("UI_OBJ10G_KUREK"), k, 1.9)
 	Audio.sfx_at("gicir_ince", k, 2.5, 1.07)
-	var uzatiyor := [true]
-	_yuzu_oyuncuda(k, uzatiyor)
-	await _wait(0.7)
 	await preload("res://scripts/npc/uzak_hedef.gd").e_bekle(hud, player, func() -> Vector3: return k.global_position, 2.4,
-		tr("UI_PROMPT10G_KUREK"), {"gor": 50.0, "don": 1.4})
-	uzatiyor[0] = false
+		tr("UI_PROMPT10G_KUREK"), {"gor": 50.0, "don": 1.4, "veren": k})
 	hud.set_objective("")
 	player.frozen = true
-
-
-## Kürek uzatan kaptan oyuncuya döner, oyuncu güvertede dolaşırsa onunla döner (sırtı dönük uzatıyordu)
-func _yuzu_oyuncuda(k: Person, uzatiyor: Array) -> void:
-	while uzatiyor[0] and is_inside_tree() and is_instance_valid(k):
-		var d := galata.ship.to_local(player.global_position) - k.position
-		Donus.adim(k, atan2(d.x, d.z), get_process_delta_time())
-		await get_tree().process_frame
 
 
 ## Kaptan güvertede oyuncunun yanına yürür (gemi giderken: yerel). Direğin iskele yanından geçer
