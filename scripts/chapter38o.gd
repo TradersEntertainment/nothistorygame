@@ -401,6 +401,8 @@ func _sokak(space: PhysicsDirectSpaceState3D) -> void:
 	var tas := Color("a79a80")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3838
+	var t0 := Time.get_ticks_msec()
+	var en_uzun := 0                  # en uzun tek adım (ms): iş karelere bölünür, kürek çekerken takılma olmasın
 	# Basamaklar: zeminin en yüksek yerinin hemen üstünde, hiç inmez
 	var liste: Array = []
 	var once := QUAY_Y
@@ -432,6 +434,7 @@ func _sokak(space: PhysicsDirectSpaceState3D) -> void:
 		z += en
 	preload("res://scripts/level/kir_esya.gd").basamak(self, liste, 3839)
 	gizli_rampa(Vector3(GATE_X - 7.0, once, SOKAK_SON + 0.65), Vector3(GATE_X + 7.0, once, SOKAK_SON + 0.65), 1.3)
+	print("SOKAK basamak=%d yol=%s ms=%d" % [liste.size(), str(_sokak_yol), Time.get_ticks_msec() - t0])
 	# Evler: iki yanda ikişer, köşenin karşısında bir
 	var eski_v2 := IstSehir.v2
 	IstSehir.v2 = true
@@ -440,12 +443,27 @@ func _sokak(space: PhysicsDirectSpaceState3D) -> void:
 	for liste_ev: Array in [iki, tek]:
 		liste_ev.sort_custom(func(a: int, b: int) -> bool:
 			return int(IstEvModel.adaylar(a, "sira").is_empty()) < int(IstEvModel.adaylar(b, "sira").is_empty()))
-	var z1 := WALL_Z + 4.5
-	for e: Array in [[iki[0], GATE_X - SOKAK_HW - 0.05, z1 + 2.5, 90.0], [iki[1], GATE_X + SOKAK_HW + 0.05, z1 + 2.5, -90.0],
-			[tek[0], GATE_X - SOKAK_HW - 0.05, z1 + 7.6, 90.0], [iki[2 % iki.size()], GATE_X + SOKAK_HW + 0.05, z1 + 7.6, -90.0],
-			[iki[3 % iki.size()], GATE_X, SOKAK_SON + 1.35, 180.0]]:
-		_sokak_evi(int(e[0]), Vector3(float(e[1]), 0, float(e[2])), float(e[3]), yer)
 	IstSehir.v2 = eski_v2
+	var z1 := WALL_Z + 4.5
+	var evler: Array = [[iki[0], GATE_X - SOKAK_HW - 0.05, z1 + 2.5, 90.0], [iki[1], GATE_X + SOKAK_HW + 0.05, z1 + 2.5, -90.0],
+			[tek[0], GATE_X - SOKAK_HW - 0.05, z1 + 7.6, 90.0], [iki[2 % iki.size()], GATE_X + SOKAK_HW + 0.05, z1 + 7.6, -90.0],
+			[iki[3 % iki.size()], GATE_X, SOKAK_SON + 1.35, 180.0]]
+	# Modeller iş parçacığında yüklenir, hazır olunca kurulur
+	var adlar: Array = []
+	for e: Array in evler:
+		var a := IstEvModel.sec(int(e[0]), "sira", Vector3(float(e[1]), 0, float(e[2])) - Basis(Vector3.UP, deg_to_rad(float(e[3]))).z * (IstEvler.dims(int(e[0])).z * 0.5))
+		if a != "" and not a.contains("@"):
+			adlar.append(a.get_slice("#", 0))
+	GModel.on_yukle(adlar)
+	while not GModel.hazir_mi(adlar):
+		await get_tree().process_frame
+	for e: Array in evler:
+		var t1 := Time.get_ticks_msec()
+		IstSehir.v2 = true
+		_sokak_evi(int(e[0]), Vector3(float(e[1]), 0, float(e[2])), float(e[3]), yer)
+		IstSehir.v2 = eski_v2
+		en_uzun = maxi(en_uzun, Time.get_ticks_msec() - t1)
+		await get_tree().process_frame
 	# Kaçan kentliler: kapı kapalıyken basamakların dibinde beklerler, kapı açılınca yukarı koşarlar
 	for k in 4:
 		var t: Dictionary = [{"coat": Color("5a4a3a"), "pants": Color("3a3028"), "beard": true, "hat": "none", "hair": Color("3a2c20")},
@@ -460,6 +478,8 @@ func _sokak(space: PhysicsDirectSpaceState3D) -> void:
 		kisi.hide()
 		kisi.process_mode = Node.PROCESS_MODE_DISABLED
 		_kentli.append(kisi)
+		await get_tree().process_frame
+	print("SOKAK bitti ev=%s en_uzun=%d ms" % [str(adlar), en_uzun])
 
 
 func gizli_rampa(a: Vector3, b: Vector3, en: float) -> void:
