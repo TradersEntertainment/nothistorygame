@@ -751,7 +751,11 @@ func _build_tomruk(end: Vector3) -> void:
 	Props.bake_static(kok, kok.get_children())
 	Stage.rope(kok, Vector3(end.x + TOMRUK_X[0] - 0.3, water_y + 0.5, end.z - 4.3), Vector3(end.x + TOMRUK_X[1] + 0.5, water_y + 0.5, end.z - 4.3), 0.62, 0.025)
 	var en: float = TOMRUK_X[1] - TOMRUK_X[0]
-	Props.solid(self, Vector3(en, 1.8, 2.0), Vector3(end.x + TOMRUK_X[0] + en * 0.5, water_y - 0.8, end.z - 3.3), Color.WHITE).get_child(0).visible = false
+	# Tomrukların dış kenarından dibe inen ağ (dalyan gibi): dalan da altına giremez. Katısı dibe dek: altına dalan yüzeye
+	# çıkamayıp orada kalıyordu
+	for k in 3:
+		Kit.balik_agi(kok, Vector3(end.x + TOMRUK_X[0] + en * k / 3.0, water_y - 0.12, end.z - 4.32), Vector3(end.x + TOMRUK_X[0] + en * (k + 1) / 3.0, water_y - 0.12, end.z - 4.32), 3.6, Color("7d7252"), 60 + k)
+	Props.solid(self, Vector3(en, 7.2, 2.0), Vector3(end.x + TOMRUK_X[0] + en * 0.5, water_y - 3.5, end.z - 3.3), Color.WHITE).get_child(0).visible = false
 
 
 ## Kıyı karakolu: yakalanan oyuncunun önünde, askerlerin geldiği yönde (kızaktan uzağa, kıyı boyunca).
@@ -2478,13 +2482,18 @@ func _kur_istif(o: Dictionary) -> void:
 
 
 func _tick_istif(bow: float) -> void:
+	# Kaçan yanından geçiyorsa kütükler öbür yana savrulur: dev kütük kameranın önünden geçip yolu kapatıyordu
+	var pl := get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
+	var kacan := 0.0
+	if pl and world_to_s(pl.global_position) < float(ISTIF_S[1]) + 6.0:
+		kacan = world_to_x(pl.global_position) - (float(ISTIF_X[0]) + float(ISTIF_X[1])) * 0.5
 	for l: Dictionary in _istif:
 		if not l["on"] or bow < float(l["s"]) - 1.5:
 			continue
 		l["on"] = false
 		var n: Node3D = l["n"]
 		var a: Vector3 = l["home"]
-		var yan := signf(a.x - 0.4 + randf_range(-0.6, 0.6))
+		var yan := signf(a.x - 0.4 + randf_range(-0.6, 0.6)) if kacan == 0.0 else -signf(kacan)
 		var b := Vector3(yan * randf_range(5.6, 9.0), 0.45, a.z - randf_range(1.0, 7.0))
 		var don := Vector3(randf_range(-1.5, 1.5), randf_range(-2.4, 2.4), yan * -4.0)
 		var yay := randf_range(1.3, 2.0)
@@ -2583,6 +2592,17 @@ func halat_kop() -> void:
 	Audio.sfx("wood_creak", 0.0, 0.6)
 	if ship:
 		Audio.sfx_at("explosion_small", ship, -4.0, 1.7)
+
+
+## Kopan halat suya düşer ve batar: yüzenin gözünün önünde havada asılı kalıyordu
+func halat_bat() -> void:
+	if _kop_t < 0.0 or _kopuk == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(_kopuk, "position", _kopuk.position + Vector3(0, -4.5, 0), 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_callback(func() -> void:
+		_kopuk.visible = false
+		_kopuk.position = Vector3.ZERO)
 
 
 func halat_sifirla() -> void:

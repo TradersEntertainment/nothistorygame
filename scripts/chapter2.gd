@@ -12,6 +12,7 @@ const Kaygan := preload("res://scripts/player/kaygan.gd")
 const Kovalayan := preload("res://scripts/npc/kovalayan.gd")
 const OkUcusu := preload("res://scripts/combat/ok_ucusu.gd")
 const YonSecimi := preload("res://scripts/ui/yon_secimi.gd")
+const Su := preload("res://scripts/player/su.gd")
 const BOW := 9.9                 # kadırga merkezinden pruvaya
 const LAND_S := -32.0            # gökten düştüğü yer: kızağın yukarı ucu
 const ILK_ARA := 7.4             # Tolga düştüğünde pruva ile arası (m); açılışta kadırga dura kalka sokulur
@@ -676,6 +677,8 @@ func _swim() -> void:
 	await _plunge(_atladi)
 	# Yokuşta hiç tökezlemeyen suya görülmeden girer: okçular yalnız suyu tarar (_tara_adim)
 	_gorundu = hits > 0
+	if _gorundu:
+		_muhafiz_kos()
 	_tara_on = not _gorundu
 	_tara_t = 0.0
 	if _scripted_swim():
@@ -845,6 +848,7 @@ func _plunge(temiz: bool) -> void:
 	await air.finished
 	# Şap! Çığlık suyla kesilir
 	_dive_uw = true
+	level.halat_bat()
 	hud.cut_voice()
 	Audio.sfx("splash", -5.0 if temiz else 0.0, 1.0 if temiz else 0.8)
 	level.splash(surf + fwd * 1.8, not temiz)      # çarpış sütunu gözün dibinde değil, biraz önde (iri damlalar kameraya yapışıyordu)
@@ -949,6 +953,9 @@ func _kovalamaca() -> Node3D:
 		await _t("D2_T_15")
 		return _guards[0]
 	(_guards[0] as Soldier).emote("point")
+	# Ateşin başındaki ikizler irkilip yoldan çekilir
+	for w in _watchers():
+		Stage.walk_on_ground(w, w.global_position + Vector3(0.4, 0.0, 1.9), _kum_y, 2.6, player.global_position)
 	hud.soz_akisi([["SPK_SOLDIER", "D2_S_14" if GameState.flags.get("fez", true) else "D2_S_14_NOFEZ"], ["SPK_TOLGA", "D2_T_15"]], {"is": true})
 	hud.set_objective(tr("UI_OBJ2_KIYI"))
 	player.gravity_on = false      # yüksekliği _kara_adim verir: görünen kum çarpışma yüzeyiyle aynı değil
@@ -960,7 +967,7 @@ func _kovalamaca() -> Node3D:
 	_karada = true
 	_teslim = false
 	var e := level.end_point()
-	var k: Node = Kovalayan.kur(self, _guards, {"kes": Vector3(e.x + KIYI_X[0], 0.0, player.global_position.z), "basla": 1.8, "arali": 0.7,
+	var k: Node = Kovalayan.kur(self, _guards, {"kes": Vector3(e.x + KIYI_X[0], 0.0, player.global_position.z), "basla": 1.3, "arali": 0.7,
 		"hiz": 4.1, "kesen_hiz": 4.3, "zemin": _kum_y, "engel": 1, "gor": 14.0})
 	var tutan := [null]
 	k.yakaladi.connect(func(kim: Node3D) -> void: tutan[0] = kim)
@@ -1042,13 +1049,53 @@ func _kum_y(x: float, z: float) -> float:
 	return g if g - h < 0.6 else h
 
 
+## Suda yakalanan kolundan kuma çekilir: asker suyun içinde, boyu Tolga'nın göğsünde kalıyordu
+func _kuma_cek(tutan: Node3D) -> void:
+	var q := player.global_position
+	for i in 14:
+		if _kum_y(q.x, q.z) > level.water_y + 0.12:
+			break
+		q.z += 0.4
+	q.y = _kum_y(q.x, q.z) + 0.03
+	var uz := q.distance_to(player.global_position)
+	if uz < 0.3:
+		return
+	if Stage.fast():
+		player.global_position = q
+		return
+	Stage.walk_on_ground(tutan, q + (tutan.global_position - q).normalized() * 1.1, _kum_y, 2.4, q)
+	player.shake(0.4)
+	Audio.sfx("splash", -10.0, 1.1)
+	var tw := create_tween()
+	tw.tween_property(player, "global_position", q, uz / 2.2).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+## Tutanın duracağı yan: ona en yakın yönler içinde zemini oyuncununkiyle aynı yükseklikte ve boş olanı
+func _duz_yan(at: Vector3, tutan: Node3D) -> Vector3:
+	var v := (tutan.global_position - at) * Vector3(1, 0, 1)
+	v = v.normalized() if v.length() > 0.05 else _cam_fwd(at)
+	var en := v
+	var en_p := INF
+	for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.3, -2.3, PI]:
+		var y := v.rotated(Vector3.UP, a)
+		var q := at + y * 1.15
+		var gy := _kum_y(q.x, q.z)
+		var puan := absf(gy - at.y) * 4.0 + absf(a) * 0.25 + (1.5 if gy < level.water_y + 0.05 else 0.0) + (3.0 if not _hat_bos(q, q) else 0.0)
+		if puan < en_p:
+			en_p = puan
+			en = y
+	return en
+
+
 ## Yakalanış: tutan asker önüne gelip bir kolundan kavrar, öbürü iki adım geride durur (ikisi birden kameranın dibine
 ## girince biri yüzüyle öbürü göğsüyle ekranı kapatıyordu)
 func _yakala(tutan: Node3D, soz: String, tut_sn: float, bekle: float) -> void:
+	await _kuma_cek(tutan)
 	var at := player.global_position
 	var oteki: Node3D = _guards[1] if tutan == _guards[0] else _guards[0]
 	if not Stage.fast():
-		await _turn_to(tutan.global_position + Vector3(0, 1.3, 0), 0.35, -0.06)
+		await _turn_to(at + _duz_yan(at, tutan) * 3.0 + Vector3(0, 1.3, 0), 0.4, -0.06)
 	player.look_lock = true       # asker yerleşene dek (en çok ~3 sn) bakış sabit; sonra _seize_release_lock
 	_lock_t0 = Time.get_ticks_msec()
 	var fwd := _cam_fwd(at)
@@ -2087,6 +2134,38 @@ func _karakol_askerleri() -> void:
 	_guards[1].face_toward(_guards[0].global_position)
 
 
+## Yüzen görülünce karakolun iki askeri kıyı boyunca koşup çıkacağı yerin ötesinde bekler: karaya çıkanın önü açık, arkası
+## kapalı kalır, kızağa doğru kaçar (karşıdan gelince kaçış 3 saniyede bitiyordu)
+func _muhafiz_kos() -> void:
+	if _kosuldu or _guards.size() < 2:
+		return
+	_kosuldu = true
+	var l := _shore_landing()
+	for i in 2:
+		_muhafiz_git(_guards[i], l, i)
+
+
+var _kosuldu := false
+
+func _muhafiz_git(g: Soldier, l: Vector3, i: int) -> void:
+	var yer := l + Vector3(4.2, 0.0, 1.4)
+	for o: Vector2 in [Vector2(4.2 - 0.6 * i, 1.0 + 1.5 * i), Vector2(3.6, 1.8 + 1.2 * i), Vector2(3.0, 2.2 + 1.2 * i), Vector2(2.6, 3.0 + 1.0 * i)]:
+		var q := l + Vector3(o.x, 0.0, o.y)
+		q.y = _kum_y(q.x, q.z)
+		if absf(q.y - l.y) < 1.1 and q.y > level.water_y + 0.05 and _hat_bos(q, q):
+			yer = q
+			break
+	g.look_target = null
+	await _wait(0.6 + 0.5 * i)
+	# Çardaktan iner, ateşle fıçıların kara yanından dolanır
+	for q: Vector3 in [Vector3(l.x - 6.0, 0.0, l.z + 3.2 + 0.8 * i), yer]:
+		if not is_instance_valid(g) or _karada or _yol == "chain":
+			return
+		await Stage.walk_on_ground(g, q, _kum_y, 4.2, player.global_position)
+	if is_instance_valid(g):
+		g.look_target = player
+
+
 ## Zincirden düşüp kıyıya sürüklenen Tolga'nın başına gelirler (kararmada, 6,5 m önüne)
 func _shore_guards(at: Vector3, look_at_p: Vector3) -> void:
 	_karakol_askerleri()
@@ -2350,6 +2429,7 @@ func _gorul() -> void:
 		g.face_toward(player.global_position)
 		g.emote("point")
 	hud.bark("SPK_SOLDIER", "D2_S_BLOCK", 1.4)
+	_muhafiz_kos()
 	if GameState.autotest:
 		print("SWIM gorundu")
 
@@ -2528,8 +2608,13 @@ func _yuz_adim(dt: float, bot := false) -> void:
 	# Akıntı ve derinlik
 	player.global_position += CURRENT * dt
 	var target_y := _water(Vector3.ZERO).y - (1.55 if _dive_t > 0.0 else 0.17 * level.iskele_alti(player.global_position))      # iskelenin altından baş eğip geçilir
+	_altta_t = _altta_t + dt if _dive_t <= 0.0 and player.global_position.y < target_y - 0.3 else 0.0
 	player.global_position.y = move_toward(player.global_position.y, target_y, dt * 5.0)
+	if _altta_t > 0.45:      # kayığın, iskelenin altında yüzeye çıkamıyor: açık suya kayar
+		player.global_position += Su.acik_yon(player, target_y) * 1.9 * dt
 
+
+var _altta_t := 0.0
 
 const YAYLIM_SN := 4.6         # okçuların yaylımları arası (sn): kıyı yolunda en az üç dört yaylım
 const YAY_GER := 0.8           # halka belirince okçu bu kadar gerer, ok OK_UCUS saniyede gelir: dalmaya 1,25 sn
@@ -2612,12 +2697,20 @@ func _swim_free() -> bool:
 			continue
 		var dt := get_process_delta_time()
 		if bot:
-			var to := (zy if bot_yol == 1 else goal - player.global_position) if _yol == "" else goal - player.global_position
+			var varis := goal
+			if (bot_yol == 0 if _yol == "" else _yol == "shore") and player.global_position.x < level.end_point().x + 24.0:
+				varis = level.end_point() + Vector3(24.5, 0.0, -6.4)      # iskelenin iki kazığının ortasından
+			var to := zy if bot_yol == 1 and _yol == "" else varis - player.global_position
 			player.rotation.y = atan2(-to.x, -to.z)
 			if boat_state == "crossing" and _dive_t <= 0.0 and Vector2(player.global_position.x - level.boat.global_position.x, player.global_position.z - level.boat.global_position.z).length() < 5.0:
 				Input.action_press("dive")
 
 		elapsed += dt
+		# Yukarıdaki pruvadan başını çevirince bakış ufka iner (kıyı ve işaret ekranın dibinde kalıyordu)
+		if elapsed < 5.0 and player.camera.rotation.x > 0.02:
+			var pruva := level.end_point() - player.global_position
+			if absf(wrapf(atan2(-pruva.x, -pruva.z) - player.rotation.y, -PI, PI)) > 0.6:
+				player.camera.rotation.x = lerpf(player.camera.rotation.x, 0.0, 1.0 - exp(-dt * 2.2))
 		bump_cd = maxf(0.0, bump_cd - dt)
 		var pos := player.global_position
 		if _yol == "":

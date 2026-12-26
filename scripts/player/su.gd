@@ -44,6 +44,7 @@ var _sn := 0.0
 var _yol := 0.0
 var _iter := 0.0
 var _takili := 0.0
+var _altinda := 0.0
 var _en_yakin := INF
 var _altta := false
 var _cikiyor := false
@@ -227,6 +228,9 @@ func _yuz(d: float) -> void:
 	var hedef := yuz - (DALIS_M if _dal > 0.0 else 0.0)
 	_vy += ((hedef - q.y) * 9.0 - _vy * 4.4) * d
 	q.y = maxf(q.y + _vy * d, dip + 0.02)
+	_altinda = _altinda + d if _dal <= 0.0 and _sn > 1.2 and q.y < yuz - 0.35 else 0.0
+	if _altinda > 0.5:      # üstünde tekne ya da sal var: altından açığa kayar
+		q += acik_yon(_p, yuz, int(ayar["maske"])) * 1.9 * d
 	if not _p.frozen:
 		q += (ayar["akinti"] as Vector3) * d
 		var acik := (_giris - q) * Vector3(1, 0, 1)
@@ -266,6 +270,30 @@ func _yuz(d: float) -> void:
 	_iter = _iter + d if k != Vector3.INF else 0.0
 	if _iter > 0.18 or (k != Vector3.INF and Input.is_action_just_pressed("jump")):
 		_tirman(k)
+
+
+## Kayığın, salın, tomruğun altında kalıp yüzeye çıkamayan yüzene açık suyun yatay yönü; üstü açıksa ZERO. y: yüzerken ayağın
+## duracağı yükseklik. Kendi yüzüşünü süren bölüm de çağırır (Bölüm 2)
+static func acik_yon(p: CharacterBody3D, y: float, maske := 1) -> Vector3:
+	var s := PhysicsShapeQueryParameters3D.new()
+	var k := CapsuleShape3D.new()
+	k.radius = 0.3
+	k.height = 1.5
+	s.shape = k
+	s.collision_mask = maske
+	s.exclude = [p.get_rid()]
+	var uz := p.get_world_3d().direct_space_state
+	var o := Vector3(p.global_position.x, y + 0.9, p.global_position.z)
+	s.transform = Transform3D(Basis(), o)
+	if uz.intersect_shape(s, 1).is_empty():
+		return Vector3.ZERO
+	for m: float in [0.5, 1.0, 1.6, 2.4, 3.4]:
+		for i in 12:
+			var yon := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 12.0)
+			s.transform = Transform3D(Basis(), o + yon * m)
+			if uz.intersect_shape(s, 1).is_empty():
+				return yon
+	return Vector3.ZERO
 
 
 ## En yakın çıkışa yüzer; varınca kenara çıkar. Bitti mi

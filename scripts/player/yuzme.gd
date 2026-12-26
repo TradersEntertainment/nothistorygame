@@ -5,6 +5,7 @@ extends Node3D
 ##   ilerlerken kulaç: el sudan çıkar, uzanır, suya girer, çeker; hızlıyken (hiz > esik) sık ve sıçratan stil
 ##   dalışta    kurbağalama; eller ve ağızdan kabarcık
 ## Bölümün verdiği: Player.su_y (su yüzü, dünya; yoksa gözün 22 cm altı) · nefes (0..1) · esik (hızlı stil sınırı, m/sn).
+## kuru_el: bu eşya eldeyse ("phone" gibi) sağ el onu suyun üstünde tutar, yalnız sol kol çeker (44b: sarnıçta telefon feneri).
 ## Yüzen kişiler (17, 17O, 33O, 38O denizcileri) için: Yuzme.yuzucu(kisi, su_y).
 
 const SES_K := "splash"
@@ -39,6 +40,9 @@ var p: Player
 var nefes := 1.0
 var esik := 2.6
 var su_y := 0.0
+var kuru_el := ""
+
+const KURU_Y := 0.13          # kuru elin sudan yüksekliği (m)
 
 var _acik := false
 var _el_k := 0.0              # kollar bizde mi (0: oyuncunun kendi duruşu)
@@ -294,6 +298,21 @@ func _serbest() -> bool:
 			and not (p._hand_tween and p._hand_tween.is_running())
 
 
+## Sağ elde ıslanmaması gereken eşya var mı
+func _kuru() -> bool:
+	return kuru_el != "" and p._hand_shown and p._stow_n == 0 and p.held_item() == kuru_el
+
+
+## Kuru el oyuncunun her günkü tutuşunda kalır (eşya düzgün durur), yalnız suyun üstüne kaldırılır; dalışta göz hizasında
+func _kuru_tut(nd: Node3D, k: float) -> void:
+	_tut = p.rig.grip
+	var g := nd.global_position
+	var y := su_y + KURU_Y + 0.02 * sin(_t * 1.35)
+	if _altta or g.y >= y:
+		return
+	nd.global_position = g + Vector3(0, (y - g.y) * k, 0)
+
+
 func _kol_sur(d: float, ileri: Vector3, hizli: bool) -> void:
 	var on_k := _el_k
 	_el_k = move_toward(_el_k, 1.0 if _serbest() else 0.0, d * 4.0)
@@ -310,8 +329,13 @@ func _kol_sur(d: float, ileri: Vector3, hizli: bool) -> void:
 	var govde := Basis(yan, Vector3.UP, -ileri)
 	var taban := Vector3(cx.origin.x, minf(su_y, cx.origin.y + 0.05), cx.origin.z)      # dalarken kollar yüzde kalmasın
 	var k := _el_k * _el_k * (3.0 - 2.0 * _el_k)
+	var kuru := _kuru()
 	for kol: Dictionary in _kollar:
 		var s: float = kol["yan"]
+		if kuru and s > 0.0:
+			_kuru_tut(kol["node"], k)
+			(_sizan[1] as CPUParticles3D).emitting = false
+			continue
 		var ku := _ornek("kulac", KULAC, fmod(_faz + (0.0 if s > 0.0 else 0.5), 1.0))
 		var kb := _ornek("kurbaga", KURBAGA, _kfaz)
 		# Su çırpma: avuçlar suyun hemen altında dışa ve içe süpürür (sekiz çizer)
@@ -468,7 +492,7 @@ func _el_yeri(i: int) -> Vector3:
 
 
 func _el_girdi(i: int, ileri: Vector3, hizli: bool) -> void:
-	if _el_k < 0.5:
+	if _el_k < 0.5 or (i == 1 and _kuru()):
 		return
 	var e := _el_yeri(i)
 	e.y = su_y
@@ -486,7 +510,7 @@ func _el_girdi(i: int, ileri: Vector3, hizli: bool) -> void:
 
 
 func _el_cikti(i: int) -> void:
-	if _el_k < 0.5:
+	if _el_k < 0.5 or (i == 1 and _kuru()):
 		return
 	var nd: Node3D = p.free_hand if i == 0 else p.hand
 	var e := nd.global_position
