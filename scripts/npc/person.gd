@@ -726,6 +726,8 @@ var _shave_t := 0.0
 func _drop_tools() -> void:
 	for t in _tools:
 		if is_instance_valid(t):
+			if t.has_meta("tool_tw") and t.get_meta("tool_tw") is Tween:      # alet gidince döngüsü silinmiş alete bakıp hata yazıyordu
+				(t.get_meta("tool_tw") as Tween).kill()
 			t.queue_free()
 	_tools.clear()
 	_tip = null

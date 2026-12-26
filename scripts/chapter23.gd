@@ -179,7 +179,8 @@ func _build() -> void:
 		if absf(y.x + 1.0) < 0.1 and absf(absf(y.z) - 2.2) < 0.1:
 			_muhafiz.append(n)
 			(n as Person).set_meta("no_chat", true)
-			(n as Person).equip("spear_shield", Color("9a1a22"))
+			if not n.has_meta("armed"):      # salon artık kendisi kuşandırıyor (byz_city.gd)
+				(n as Person).equip("spear_shield", Color("9a1a22"))
 		elif absf(y.x - 12.15) < 0.1 and absf(y.z + 2.15) < 0.1:
 			_kapici = n
 	_engel = StaticBody3D.new()

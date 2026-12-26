@@ -89,8 +89,11 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		ext.append_array(crowd.men)
 		crowd.set_process(true)
 	var was_frozen := player.frozen
-	if spec.get("look") is Vector3 and not GameState.autotest:
-		await _don(player, spec["look"])
+	var bak: Variant = spec.get("look")
+	if bak is Node3D and is_instance_valid(bak):      # kişi ya da eşya da verilebilir (dönüş atlanıyordu)
+		bak = (bak as Node3D).global_position
+	if bak is Vector3 and not GameState.autotest:
+		await _don(player, bak)
 		if WaveRunner.gone(scene):
 			return {"shots": 0, "hits": 0, "missed": 0, "reached": 0}
 	player.frozen = false

@@ -41,11 +41,15 @@ var _rng := RandomNumberGenerator.new()
 var _gun: Node3D
 var _floor_sword: Node3D
 var _look_n := 0
+var _gidiyor := false
 static var total_dodged := 0      # bölüm boyunca (başarım ve karne)
 
 
 static func spawn(scene: Node3D, at: Vector3, p: Player, h: Hud, first_wait := 4.0, coat := Color("2f5fa8"), hat := "bork",
 		p_look := {}) -> Gunner:
+	for eski in scene.get_tree().get_nodes_in_group("gunner_susan"):      # aynı yerde bekleyen susmuş tüfekçi: iki gövde iç içe girmesin
+		if (eski as Node3D).global_position.distance_to(at) < 1.5:
+			eski.queue_free()
 	var g := Gunner.new()
 	g.player = p
 	g.hud = h
@@ -97,6 +101,24 @@ func stop() -> void:
 		_warn.queue_free()
 	if GameState.autotest:
 		print("GUNNER shots=%d dodged=%d hits=%d" % [shots, dodged, hits])
+	if GameState.autotest or engaged or not is_inside_tree() or not is_instance_valid(soldier) or not soldier is Person:
+		queue_free()
+		return
+	_gorunmeyince_git()
+
+
+## Çarpışma bitti: tüfekçi susar ama yerinde kalır, oyuncunun gözü başka yerdeyken kalkar (gövde göz önünde yok oluyordu)
+func _gorunmeyince_git() -> void:
+	if _gidiyor:
+		return
+	_gidiyor = true
+	if is_instance_valid(_spark):
+		_spark.visible = false
+	if is_instance_valid(_fuse):
+		_fuse.light_energy = 0.0
+	add_to_group("gunner_susan")
+	while is_inside_tree() and is_instance_valid(soldier) and (soldier as Person)._goruluyor():
+		await get_tree().create_timer(0.3, false).timeout
 	queue_free()
 
 
