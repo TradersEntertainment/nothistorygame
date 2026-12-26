@@ -824,7 +824,7 @@ func _raporu_yaz(metin: String) -> void:
 	var dus := func(m: String) -> void:
 		if is_instance_valid(_kagit):
 			_kagit.text = bas + "\n" + m
-	player.face(door.global_position + Vector3(1.3, 1.02, -0.2))
+	_bak(door.global_position + Vector3(1.3, 1.02, -0.2), 0.4)
 	player._fov_to(0.7, 0.5)
 	await RaporYaz.yaz(hud, bas, metin, true, 0.03, 0.35, dus)
 	player._fov_to(1.0, 0.5)
@@ -1038,19 +1038,7 @@ func _tolga_seyret() -> void:
 
 ## Baş yumuşakça döner (ışınlanır gibi çevriliyordu)
 func _bak(p: Vector3, sure := 0.55) -> void:
-	if Stage.fast():
-		player.face(p)
-		return
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	player.face(p)
-	var y1 := player.rotation.y
-	var x1 := player.camera.rotation.x
-	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_method(func(u: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, u)
-		player.camera.rotation.x = lerpf(x0, x1, u), 0.0, 1.0, sure)
-	await tw.finished
+	await Stage.oyuncu_don(player, p, sure)
 
 
 ## Hologram sözde anlatılanı yapar: leblebiyi döker, kitabı sallar, bandı dolar, poliçeyi gösterir, bayrağı sallar
@@ -1641,7 +1629,7 @@ func _report() -> void:
 	phase = "report"
 	player.frozen = true
 	hud.set_prompt("")
-	player.face(door.global_position + Vector3(1.4, 0.9, -0.3))
+	await _bak(door.global_position + Vector3(1.4, 0.9, -0.3), 0.4)
 	Audio.sfx("typewriter", -12.0)
 	player.hand_gesture("write", 2.4)     # daktiloda yazar
 	await _n("D7_N_REPORT")

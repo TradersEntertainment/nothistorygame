@@ -394,13 +394,19 @@ func _desk() -> void:
 		await hud.say_chain([["SPK_MUFIDE", "D14_M_T3"], ["SPK_NIHAT", "D14_N_T3"]])
 	# Form Z-1 masanın üstünde, tam karşıda: Saniye susunca bakış bir kez ona döner, söz o an gelir; yürümek serbest. Eskiden
 	# masanın arkasına geçilince, dibinden ve yandan görünürken söyleniyordu
+	# Sicil yorumu sürerken dönülüyor, söz geldiğinde oyuncu oturmuş kapıya bakıyordu: önce yorum biter, sonra belgeye bakılır
 	if not _oturuyor and not _oturdu:
+		_z1_bekler = not GameState.autotest
+		_hedef()
+		while _z1_bekler and hud.chain_busy():
+			await get_tree().process_frame
 		_donuyor = true
 		await Stage.oyuncu_don(player, Vector3(0, 1.95, 5.8), 0.7)
 		_donuyor = false
+	await hud.say_chain([["SPK_NIHAT", _z1_key()]])
+	_z1_bekler = false
 	_saniye_bitti = true
 	_hedef()
-	await hud.say_chain([["SPK_NIHAT", _z1_key()]])
 	await _oturmayi_bekle()
 	await _turn_to(DAKTILO)
 	# Açık raporlar
@@ -515,6 +521,7 @@ const SICIL := "c14:sicil"
 var _vaka_acildi := false      # vaka dosyasına bakıldı (bakmadan da oturulur)
 var _sicil_dosya: Node3D       # ikinci kapsülden düşen sicil dosyası
 var _not: Node3D               # yeni model yolunda eskisinin notu
+var _z1_bekler := false         # duvardaki Form Z-1'in sözü gelecek
 var _donuyor := false          # bakış Form Z-1'e dönüyor: o sırada oturulmaz
 var _sinir := Rect2()
 var _vaka := false             # vaka dosyası masada
@@ -568,6 +575,8 @@ func _hedef() -> void:
 		hud.set_objective(tr("UI_OBJ14_OPEN"), bureau.file_node, 0.3)
 	elif _t3_bekler:
 		hud.set_objective(tr("UI_OBJ14_T3"), bureau.mufide, 0.9)
+	elif _z1_bekler:
+		hud.set_objective(tr("UI_OBJ14_Z1"), Vector3(0, 1.95, 5.75), 0.1)
 	elif not _saniye_bitti:
 		hud.set_objective("")
 	else:
