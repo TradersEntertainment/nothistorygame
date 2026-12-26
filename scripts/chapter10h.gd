@@ -1066,24 +1066,28 @@ func _gedik() -> void:
 	var c := await hud.choose(["UI_CH10H_K_TAPE", "UI_CH10H_K_LEAVE"], 0.0, 0)
 	if c != 0:
 		return
-	player.show_prop("plank", 1.4)            # kalas da elde, gedikteki kazıklara dayanır
-	player.hand_gesture("reach")
 	if GameState.autotest or _kat.is_empty():
+		player.show_prop("plank", 1.4)            # kalas da elde, gedikteki kazıklara dayanır
+		player.hand_gesture("reach")
 		_stockade.visible = true
 	else:
 		# Her tokmakta bir kat kalas çakılır, en son bant çekilir: barikat gözün önünde yükselir (kararmadan sonra hazır çıkıyordu)
 		for n in _kat:
 			n.visible = false
 		_stockade.visible = true
-		await _wait(0.6)
 		for i in 3:
+			player.show_prop("plank", 120.0)     # kalas elde bekler (çakarken elde koli bandı duruyordu)
+			await _wait(0.5)
 			await _elle("UI_PROMPT10H_CAK")      # her kalası oyuncu çakar (kendiliğinden yükseliyordu)
-			await Stage.hammer_swings(player, 1)
-			_kat[i].visible = true
-			Audio.sfx("kick_metal", -12.0, 0.62 + 0.05 * i)
-			Vfx.dust(self, BREACH + Vector3(-0.8, 0.6 + 0.8 * i, 0.0), 0.35)
+			player.drop_prop()
+			_kat[i].visible = true               # kalas gediğe dayanır, sonra tokmak iner
+			await Stage.hammer_swings(player, 2, func(_n: int) -> void:
+				Audio.sfx("kick_metal", -12.0, 0.62 + 0.05 * i)
+				Vfx.dust(self, BREACH + Vector3(-0.8, 0.6 + 0.8 * i, 0.0), 0.35))
+		player.show_prop("tape", 120.0)          # bant elde, kalaslara çekilir
+		await _wait(0.4)
 		await _elle("UI_PROMPT10H_BANT")
-		player.show_prop("tape", 1.4)             # bant elde, kalaslara çekilir
+		player.drop_prop()
 		player.hand_gesture("reach")
 		await _wait(0.7)
 		_kat[3].visible = true
