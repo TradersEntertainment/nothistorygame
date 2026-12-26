@@ -545,6 +545,28 @@ func _fisilti(sozler: Array) -> void:
 	player.face(city.emperor.global_position + Vector3(0, 1.4, 0))
 
 
+## Huzurdaki sözler oyuncu serbestken akar (yüz saniye kıpırdayamıyordu); yalnız seçimde durur. Uzaklaşan geri çağrılır
+func _huzur(sozler: Array, hedef := "UI_OBJ10H_AUDIENCE") -> void:
+	if GameState.autotest or not _karsilandi:
+		for s: Array in sozler:
+			if s.size() > 2:
+				(s[2] as Callable).call()
+			await _say(s[0], s[1])
+		return
+	player.frozen = false
+	hud.soz_akisi(sozler, {"konusan": theodoros, "menzil": 12.0})
+	var uzak := false
+	while is_inside_tree() and (hud.chain_busy() or not _huzurda()):
+		if _huzurda() == uzak:
+			uzak = not uzak
+			if uzak:
+				hud.set_objective(tr("UI_OBJ10H_HUZUR"), city.ic_global(HALL) + Vector3(4.4, 0.1, 0.0), 1.0)
+			else:
+				hud.set_objective(tr(hedef) if hedef != "" else "")
+		await get_tree().process_frame
+	player.frozen = true
+
+
 ## Huzurdan çıkış: oyuncu kapıya kendisi yürür. Mühür kapının dışında, heyetin arkası dönükken kırılır ("Kimse bakmıyorken";
 ## Theodoros'un gözü önünde kırılıyordu); kovulan heyette Lütfi'nin sözü kapıda söylenir ("Kapıda, Tolga'ya")
 func _disari() -> void:
@@ -605,50 +627,40 @@ func _audience() -> void:
 		_truth += 1
 	await _fisilti(fis)
 	# 1. Sultan'ın teklifi: Lütfi "ev almak istiyor" diye çevirir
-	await _say("SPK_ENVOY", "D10H_E_OFFER")
-	await _say("SPK_LUTFI", "D10H_L_OFFER")
-	await _say("SPK_THEODOROS", "D10H_TH_OFFER")
+	await _huzur([["SPK_ENVOY", "D10H_E_OFFER"], ["SPK_LUTFI", "D10H_L_OFFER"], ["SPK_THEODOROS", "D10H_TH_OFFER"]])
 	var c := await hud.choose(["UI_CH10H_FIX_1", "UI_CH10H_LEAVE", "UI_CH10H_RENT"], 8.0, fix)
+	var cevap: Array = []
 	match c:
 		0:
 			_truth += 1
-			await _t("D10H_T_FIX_1")
-			await _say("SPK_LUTFI", "D10H_L_FIXED_1")
-			await _say("SPK_EMPEROR", "D10H_K_FIXED_1")
+			cevap = [["SPK_TOLGA", "D10H_T_FIX_1"], ["SPK_LUTFI", "D10H_L_FIXED_1"], ["SPK_EMPEROR", "D10H_K_FIXED_1"]]
 		2:
-			await _t("D10H_T_RENT")
-			await _say("SPK_EMPEROR", "D10H_K_RENT")
+			cevap = [["SPK_TOLGA", "D10H_T_RENT"], ["SPK_EMPEROR", "D10H_K_RENT"]]
 		_:
-			await _say("SPK_EMPEROR", "D10H_K_HOUSE")
+			cevap = [["SPK_EMPEROR", "D10H_K_HOUSE"]]
 	# 2. İmparator'un cevabı: Lütfi "güçlü bir belki" diye çevirir
-	await _say("SPK_EMPEROR", "D10H_K_ANSWER")
-	await _say("SPK_LUTFI", "D10H_L_ANSWER")
-	await _say("SPK_THEODOROS", "D10H_TH_ANSWER")
+	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_ANSWER"], ["SPK_LUTFI", "D10H_L_ANSWER"], ["SPK_THEODOROS", "D10H_TH_ANSWER"]])
 	c = await hud.choose(["UI_CH10H_FIX_2", "UI_CH10H_LEAVE"], 8.0, fix)
 	if c == 0:
 		_truth += 1
-		await _t("D10H_T_FIX_2")
-		await _say("SPK_ENVOY", "D10H_E_FIXED_2")
+		cevap = [["SPK_TOLGA", "D10H_T_FIX_2"], ["SPK_ENVOY", "D10H_E_FIXED_2"]]
 	else:
-		await _say("SPK_ENVOY", "D10H_E_MAYBE")
+		cevap = [["SPK_ENVOY", "D10H_E_MAYBE"]]
 	# 3. Frenk danışmana soru
-	await _say("SPK_EMPEROR", "D10H_K_FRANK")
-	await _say("SPK_THEODOROS", "D10H_TH_FRANK")
+	await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_FRANK"], ["SPK_THEODOROS", "D10H_TH_FRANK"]])
 	c = await hud.choose(["UI_CH10H_FRANK_1", "UI_CH10H_FRANK_2", "UI_CH10H_FRANK_3"], 8.0, 0 if v in ["shame", "pass"] else 2)
-	await _t("D10H_T_FRANK_%d" % (maxi(c, 0) + 1))
-	await _say("SPK_EMPEROR", "D10H_K_FRANK_%d" % (maxi(c, 0) + 1))
+	cevap = [["SPK_TOLGA", "D10H_T_FRANK_%d" % (maxi(c, 0) + 1)], ["SPK_EMPEROR", "D10H_K_FRANK_%d" % (maxi(c, 0) + 1)]]
 	if c == 2:
 		_truth += 1
 	GameState.flags["ch10h_truth"] = _truth
 	if _truth >= 1:
-		await _say("SPK_EMPEROR", "D10H_K_LETTER")
-		await _say("SPK_THEODOROS", "D10H_TH_LETTER")
+		await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_LETTER"], ["SPK_THEODOROS", "D10H_TH_LETTER"]])
 		# Mektup Theodoros'un elinden Tolga'ya geçer (hiç görünmüyordu)
 		await Handover.take_from(self, player, theodoros, Handover.letter_model(), "letter", 2.6)
 		GameState.flags["byz_letter"] = true
 		_outcome = "10H.1"
 	else:
-		await _say("SPK_EMPEROR", "D10H_K_SHAME")
+		await _huzur(cevap + [["SPK_EMPEROR", "D10H_K_SHAME"]])
 		GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) - 1
 		_outcome = "10H.2"
 
@@ -677,9 +689,7 @@ func _private() -> void:
 		await _t("D10H_T_SAFE")
 		await _say("SPK_EMPEROR", "D10H_K_SAFE")
 		return
-	await _t("D10H_T_CONFESS")
-	await _say("SPK_THEODOROS", "D10H_TH_CONFESS")
-	await _say("SPK_EMPEROR", "D10H_K_CONFESS")
+	await _huzur([["SPK_TOLGA", "D10H_T_CONFESS"], ["SPK_THEODOROS", "D10H_TH_CONFESS"], ["SPK_EMPEROR", "D10H_K_CONFESS"]], "")
 	GameState.paradox += 10
 	c = await hud.choose(["UI_CH10H_CANT_SAY", "UI_CH10H_HELP"], 10.0, 0 if v == "honest" else 1)
 	if c == 0:
@@ -690,9 +700,8 @@ func _private() -> void:
 		return
 	if GameState.has_item("tape"):
 		player.show_prop("tape", 2.6)          # İmparator "o yapışkan bez"i görür
-	await _t("D10H_T_HELP")
-	await _say("SPK_EMPEROR", "D10H_K_HELP" if GameState.has_item("tape") else "D10H_K_HELP_NOTAPE")
-	await _say("SPK_THEODOROS", "D10H_TH_HELP")
+	await _huzur([["SPK_TOLGA", "D10H_T_HELP"], ["SPK_EMPEROR", "D10H_K_HELP" if GameState.has_item("tape") else "D10H_K_HELP_NOTAPE"],
+		["SPK_THEODOROS", "D10H_TH_HELP"]], "")
 	_helping = true
 
 
@@ -773,12 +782,14 @@ func _gedik() -> void:
 		for n in _kat:
 			n.visible = false
 		_stockade.visible = true
-		await _wait(0.9)
+		await _wait(0.6)
 		for i in 3:
+			await _elle("UI_PROMPT10H_CAK")      # her kalası oyuncu çakar (kendiliğinden yükseliyordu)
 			await Stage.hammer_swings(player, 1)
 			_kat[i].visible = true
 			Audio.sfx("kick_metal", -12.0, 0.62 + 0.05 * i)
 			Vfx.dust(self, BREACH + Vector3(-0.8, 0.6 + 0.8 * i, 0.0), 0.35)
+		await _elle("UI_PROMPT10H_BANT")
 		player.show_prop("tape", 1.4)             # bant elde, kalaslara çekilir
 		player.hand_gesture("reach")
 		await _wait(0.7)
@@ -797,6 +808,14 @@ func _gedik() -> void:
 	_niko_iner.call_deferred(yerde)
 	await _say("SPK_NIKO", "D10H_N_K" if GameState.flags.get("cannon_taped", false) else "D10H_N_K_ALT")
 	GameState.meet("niko")
+
+
+## Bir basışlık el işi: istem görünür, oyuncu E'ye basınca sürer
+func _elle(istem: String) -> void:
+	hud.set_prompt(tr(istem))
+	while is_inside_tree() and not Input.is_action_just_pressed("interact"):
+		await get_tree().process_frame
+	hud.set_prompt("")
 
 
 ## Sözü bitince, oyuncu ona bakmazken Niko nöbet yerine döner

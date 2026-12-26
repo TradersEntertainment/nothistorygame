@@ -386,16 +386,21 @@ func _run() -> void:
 	if _envoy:
 		await _ceremony()
 	else:
-		await _t("D10O_T_01")
-		Crowd.look_at_event([cameleer, tailor, hasan, huseyin], aga, 3.5, 0.8)     # bağırınca sıra Ağa'ya döner
-		await _say("SPK_AGA", "D10O_A_SHOUT")
-		await _t("D10O_T_02")
+		var don := func() -> void: Crowd.look_at_event([cameleer, tailor, hasan, huseyin], aga, 3.5, 0.8)     # bağırınca sıra Ağa'ya döner
+		if GameState.autotest:
+			await _t("D10O_T_01")
+			don.call()
+			await _say("SPK_AGA", "D10O_A_SHOUT")
+			await _t("D10O_T_02")
 		phase = "free"
 		Lore.scatter(self, "10")
 		player.frozen = false
 		_update_objective()
 		if GameState.autotest:
 			await _auto()
+		else:
+			# İlk sözler sıraya yürürken söylenir (on saniye yerinde bekliyordu)
+			hud.say_chain([["SPK_TOLGA", "D10O_T_01"], ["SPK_AGA", "D10O_A_SHOUT", don], ["SPK_TOLGA", "D10O_T_02"]])
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:

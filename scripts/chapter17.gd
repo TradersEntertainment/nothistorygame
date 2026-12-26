@@ -422,19 +422,25 @@ func _run() -> void:
 	if is_instance_valid(trevisano):
 		player.face(trevisano.global_position + Vector3(0, 1.5, 0))
 	await hud.say("SPK_TREVISANO", "D17_TR_01")
-	await hud.say("SPK_TOLGA", "D17_T_01")
-	await hud.say("SPK_TREVISANO", "D17_TR_02")
-	await hud.say("SPK_TOLGA", "D17_T_02")
-	if is_instance_valid(coco):
-		player.face(coco.global_position + Vector3(0, 1.5, 0))
-	await hud.say("SPK_COCO", "D17_CO_01")
+	if GameState.autotest:
+		await hud.say("SPK_TOLGA", "D17_T_01")
+		await hud.say("SPK_TREVISANO", "D17_TR_02")
+		await hud.say("SPK_TOLGA", "D17_T_02")
+		if is_instance_valid(coco):
+			player.face(coco.global_position + Vector3(0, 1.5, 0))
+		await hud.say("SPK_COCO", "D17_CO_01")
 	player.face(boat.global_position + (-boat.global_transform.basis.z) * 20.0 + Vector3(0, 1.0, 0))
 	player.frozen = false
 	hud.set_objective(GameState.tr_pad("UI_OBJ17_ROW"))
-	hud.bark("SPK_TOLGA", "D17_HINT_ROW", 5.0)
 	meter.enabled = true
 	_idle_from = _t
 	phase = "row"
+	if GameState.autotest:
+		hud.bark("SPK_TOLGA", "D17_HINT_ROW", 5.0)
+	else:
+		# Brifingin kalanı kürek çekerken söylenir (yarım dakika kıpırdamadan dinleniyordu); kayık bu sırada ağır gider
+		hud.soz_akisi([["SPK_TOLGA", "D17_T_01"], ["SPK_TREVISANO", "D17_TR_02"], ["SPK_TOLGA", "D17_T_02"], ["SPK_COCO", "D17_CO_01"],
+			["SPK_TOLGA", "D17_HINT_ROW"]], {"is": true})
 	while phase == "row":
 		await get_tree().process_frame
 		if boat_d >= LIGHT_AT:
@@ -1152,6 +1158,8 @@ func _process(delta: float) -> void:
 			# Kayığı gerçekten oyuncunun kürek ritmi yürütür: basmayı bırakınca tayfa da durur, kayık süzülüp yavaşlar
 			var rowing := meter.enabled and _t - _last_press < RowMeter.PERIOD * 1.3
 			var target := (0.9 + 5.2 * meter.speed_factor()) if rowing else 0.25
+			if phase == "row" and hud.chain_busy():
+				target = minf(target, 1.6)      # brifing bitmeden ışığın yandığı yere varılmaz
 			# Küreği 4 sn bırakana, en çok 12 sn'de bir (ışıktan sonra kürek açılır açılmaz ve tek vuruş kaçırana da söyleniyordu)
 			if meter.enabled and _t - maxf(_last_press, _idle_from) > 4.0 and _t - _idle_warn_t > 12.0 and not hud.is_talking():
 				_idle_warn_t = _t
