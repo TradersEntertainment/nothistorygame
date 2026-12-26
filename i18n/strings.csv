@@ -10830,3 +10830,42 @@ UI_OBJ10A_DUSTU,Yanlış raf: %d dosya yere düştü. Topla (%d/%d),Wrong shelf:
 UI_PROMPT10A_IMZA,E basılı tut: 'T.' yaz,Hold E: write 'T.'
 UI_CH10A_IMZA,İmza,Signature
 UI_CH10A_Z1_ALT,KURULUŞ BELGESİ,FOUNDING DOCUMENT
+UI_OBJ10B_SAP,"Potanın demir sapını tut, kalıba dök","Take the crucible's iron bar, pour the mold"
+UI_PROMPT10B_SAP,[E] Sapı tut ve dök,[E] Grab the bar and pour
+UI_OBJ10B_KAPAK,İkinci kalıbın kapağını kaldır,Lift the lid off the second mold
+UI_PROMPT10B_KAPAK,[E] Kapağı kaldır,[E] Lift the lid
+UI_OBJ10B_KORUK,Tunç soğuyor: körüğe bas · %d/4,The bronze is cooling: pump the bellows · %d/4
+UI_PROMPT10B_KORUK,[E] Körüğe bas,[E] Pump the bellows
+UI_OBJ10B_GERI,Gülle sürülüyor: namlunun önünden çekil,They are loading the ball: step away from the muzzle
+UI_OBJ22_GO,"Mazgala yürü, ovaya bak",Walk to the battlement and look out
+UI_OBJ22_FILL,Kulenin önündeki dolguya bak,Look at the filled moat before the tower
+UI_OBJ22_TAKE2,Barut fıçısını al · isabet %d/2 · kalan fıçı %d,Take a powder barrel · hits %d/2 · barrels left %d
+UI_OBJ22_TAKE3,"Su döküp söndürüyorlar, bir fıçı daha! · isabet %d/2 · kalan %d","They are dousing the fire, one more barrel! · hits %d/2 · left %d"
+UI_OBJ22_CHUTE2,"Fıçıyı oluğa koy, fitili yak · isabet %d/2 · kalan %d","Put the barrel in the chute, light the fuse · hits %d/2 · left %d"
+UI_PROMPT22_WAIT,[E] için yeşili bekle,[E] Wait for the green
+UI_PROMPT22_NOW,[E] BIRAK!,[E] LET GO!
+UI_PROMPT22_LATE,"[E] Geç kalıyorsun, bırak!","[E] Too late, let go!"
+UI_19O_ILK,İbre yeşile gelince Space,Press Space when the needle is on green
+UI_19O_ILK_PAD,İbre yeşile gelince A,Press A when the needle is on green
+UI_19O_SUR_DUYDU,Sur duydu: meşale kalktı. Kürek şapırdamasın,The wall heard that: a torch is up. Keep the oars quiet
+UI_19O_KANCA,Kanca tuttu! Çek!,The hook holds! Pull!
+UI_19O_KESTI,Kaptan ipi baltayla kesti,The captain cut the rope with an axe
+UI_19O_KISA,"Kanca kısa kaldı, suya düştü",The hook fell short into the water
+UI_OBJ18_GIT,Ustanın yanına git,Go to the foreman
+UI_OBJ18_USTA,Usta kalasları çakıyor (bölüm %d/%d),The foreman is nailing the planks (section %d/%d)
+UI_OBJ18_IT,Topu işçilerle birlikte köprünün ucuna it,Help the crew push the cannon to the end of the bridge
+UI_PROMPT18_IT,[E] Basılı tut: topu it,[E] Hold: push the cannon
+UI_OBJ29O_ROW2,Kürek çek (ibre yeşildeyken Space) · Ceneviz gemisine yanaş,Row (Space when the needle is green) · come alongside the Genoese ship
+UI_OBJ29O_YER,Küpeştede kancayı atacağın yeri seç,Pick your spot on the rail for the hook
+UI_OBJ29O_HOOK2,Küpeşteye kanca at (E) · takılı ip %d/%d · üçü birden %d sn daha tutsun,Throw hooks at the rail (E) · ropes holding %d/%d · keep three at once for %d s more
+UI_OBJ29O_HOOK3,Savaş sürüyor: azaplara kanca atarak yardım et (E),The fight goes on: help the azabs throw hooks (E)
+UI_29O_TAS_NISAN,Taş çarptı: nişanın kaydı,The stone hit you: your aim slipped
+UI_CH29O_AKSAM,Akşama doğru,Towards evening
+SIEGE_NOTE_29O_1B,"Kancalar tuttu, ipler kesildi, kancalar yine tuttu. Bir karakanın bordası, bir kadırganınkinin üç katı. Kıyıda Sultan suyun içindeydi. Not: Tarih yüksekte kalanı yazmış.","The hooks held, the ropes were cut, the hooks held again. A carrack's side is three times as high as a galley's. The Sultan was in the water on the shore. Note: History sided with the higher deck."
+UI_OBJ44B_INIS,S'yi basılı tut: ipten ağır ağır in,Hold S: climb down the rope slowly
+UI_OBJ44B_INIS_PAD,Sol çubuğu geri çek: ipten ağır ağır in,Hold the left stick back: climb down the rope slowly
+UI_OBJ36_HAZIR,Siperin önünde sin: adamlar yayılıyor,Keep low before the trench: the men are spreading out
+UI_OBJ36_PHOTO2,"Kalkanların siper tarafına geç: yanan kalkanlar, arkada surlar","Go round to the trench side: the burning screens, the walls behind"
+UI_OBJ36_DOOR,"Leon hâlâ dışarıda: dön, kaldır ya da kapıdan gir","Leon is still out there: go back and lift him, or go in"
+UI_PROMPT36_DOOR,"E: Leon'u bırak, içeri gir","E: Leave Leon, go in"
+UI_PROMPT36_DOOR_PAD,"X: Leon'u bırak, içeri gir","X: Leave Leon, go in"

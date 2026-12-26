@@ -585,7 +585,11 @@ func _on_interact(id: String) -> void:
 func _descend() -> void:
 	player.frozen = true
 	player.face(WELL + Vector3(0, 0.4, 0))
-	await hud.say("SPK_TOLGA", "D44B_T_ROPE")
+	var elle := not GameState.autotest      # ipten kendisi iner; sözler inerken sürer (on üç saniye donuk izleniyordu)
+	if elle:
+		hud.say_chain([["SPK_TOLGA", "D44B_T_ROPE"]])
+	else:
+		await hud.say("SPK_TOLGA", "D44B_T_ROPE")
 	player.reach_grab(WELL + Vector3(0.1, 1.4, 0))
 	await hud.fade_to(1.0, 0.6)
 	player.release_grab()
@@ -612,7 +616,9 @@ func _descend() -> void:
 	_ip_tut(kopma)
 	await hud.fade_to(0.0, 0.5)
 	Audio.sfx("wood_creak", -8.0, 0.8)
-	if not GameState.autotest or GameState.pace:
+	if elle:
+		await _ipten_in(crown + 3.7 - player.eye_height, crown - 1.1 - player.eye_height)
+	elif GameState.pace:
 		# Yukarı bakarak iner: ağzın ışığı küçülür
 		var tw := create_tween()
 		tw.tween_property(player, "global_position:y", crown + 1.3 - player.eye_height, 3.4).set_trans(Tween.TRANS_SINE)
@@ -662,6 +668,41 @@ func _descend() -> void:
 
 
 var _ip_elde := false
+var _inis_u := 0.0
+
+## Kuyuya iniş oyuncunun elinde: S basılıyken iner, bırakınca ip gıcırdayarak azar azar kayar. Bakış inişle döner: önce
+## küçülen ağza, ortada aşağı (sütun sıraları ve su çizgisi), sonda ufka. Söz bitmeden ip kopmaz.
+func _ipten_in(y0: float, y1: float) -> void:
+	hud.set_objective(GameState.tr_pad("UI_OBJ44B_INIS"))
+	var x0 := player.camera.rotation.x
+	var hiz := 0.0
+	var gicir := 0.4
+	var genis := false
+	_inis_u = 0.0
+	while _inis_u < 1.0 or hud.chain_busy():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		var basili := Input.is_action_pressed("move_back") or Input.is_action_pressed("move_forward")
+		hiz = move_toward(hiz, 0.75 if basili else 0.16, dt * 1.6)
+		var once := _inis_u
+		_inis_u = minf(1.0, _inis_u + hiz * dt / (y0 - y1))
+		player.global_position.y = lerpf(y0, y1, _inis_u)
+		var bak := lerpf(x0, deg_to_rad(-34.0), smoothstep(0.12, 0.55, _inis_u)) if _inis_u < 0.6 \
+				else lerpf(deg_to_rad(-34.0), deg_to_rad(-12.0), smoothstep(0.6, 0.98, _inis_u))
+		player.camera.rotation.x = lerpf(player.camera.rotation.x, bak, clampf(dt * 6.0, 0.0, 1.0))
+		gicir -= dt * (1.0 if _inis_u > once and basili else 0.45)
+		if gicir <= 0.0:
+			gicir = 0.9
+			Audio.sfx("wood_creak", -13.0, randf_range(0.65, 0.9))
+		if _inis_u > 0.45 and not genis:      # ağız genişler, tonozun karanlığı açılır
+			genis = true
+			create_tween().tween_method(_set_ambient, 0.0, 0.38, 3.0)
+			hud.say_chain([["SPK_TOLGA", "D44B_T_DOWN"]])
+	hud.set_objective("")
 
 
 ## İnerken sol el ipte: el ipin göğüs hizasındaki yerini tutar, bakış dönse de ipten ayrılmaz
@@ -669,7 +710,7 @@ func _ip_tut(ip: Vector3) -> void:
 	while _ip_elde and is_inside_tree():
 		var c := player.camera
 		var yer := c.to_local(Vector3(ip.x, c.global_position.y + 0.12 + 0.5 * sin(c.rotation.x), ip.z))
-		player.free_hold = Vector3(clampf(yer.x, -0.3, 0.1), clampf(yer.y, -0.34, 0.1), minf(yer.z, -0.34))
+		player.free_hold = Vector3(clampf(yer.x, -0.3, 0.1), clampf(yer.y + 0.06 * sin(_inis_u * 30.0), -0.34, 0.1), minf(yer.z, -0.34))
 		await get_tree().process_frame
 
 
@@ -2028,7 +2069,8 @@ func _medusa() -> void:
 	await _turn_to(Vector3(mid.x, CisternLevel.WATER_Y + 0.5, mid.z + 0.6), 1.2)
 	# "İşte köşe, kuyum şurada": iki sütunun arasına, karşına gelir; "Dur, kandili suya eğeyim" derken çömelip kandili
 	# suya uzatır, çamur dağılır, yüzler açılır; "Bu ne?" ona denk gelir (kandil sahipsizdi, yüzler baştan görünüyordu)
-	hud.say_chain([["SPK_YAKOVOS", "D44B_Y_STONE"]])
+	hud.soz_akisi([["SPK_YAKOVOS", "D44B_Y_STONE"]], {"is": true})      # E fotoğrafındır, sözü geçmez
+	player.free_look = true
 	var yb := 0.0
 	while not _yk_kosede and yb < 9.0:
 		await get_tree().process_frame
@@ -2042,9 +2084,12 @@ func _medusa() -> void:
 	cis.call("clear_water", mid + Vector3(0, 0, 0.4), 4.4)
 	cis.call("silt_clear", 0.05 if hizli else 2.2)
 	Audio.sfx("splash", -20.0, 0.6)
+	player.free_look = false
 	await _turn_to(look_mid, 1.6)
-	while hud.chain_busy():
+	while GameState.autotest and hud.chain_busy():
 		await get_tree().process_frame
+	if not hizli:      # çamur dağılınca iş başlar, Yakovos'un sözü sürer (on altı saniye donuk dinleniyordu)
+		await get_tree().create_timer(0.7, false).timeout
 	hud.set_objective(GameState.tr_pad("UI_OBJ44_MEDUSA_B"), aim.global_position)
 	if not hizli:      # yakınlaşan kamera iki taşın arasındaki kayığa değil yüze bakar; son düzeltmeyi oyuncu yapar
 		await _turn_to(aim.global_position.lerp(look_mid, 0.25), 0.9)
@@ -2072,6 +2117,21 @@ func _medusa() -> void:
 	var face1 := head.to_global(Vector3(0, 0, 0.3))
 	var face2 := h2.to_global(Vector3(0, 0, 0.3))
 	await _turn_to(face1, 0.8)
+	if not GameState.autotest:
+		# İki yüze sırayla bakar, sonra serbesttir: Tolga'nın ve ötekilerin sözü merdiven inerken sürer (kareden sonra
+		# yirmi beş saniye donuk dinleniyordu)
+		hud.say_chain([["SPK_TOLGA", "D44B_T_MEDUSA_1"], ["SPK_TOLGA", "D44B_T_MEDUSA_2"], ["SPK_YAKOVOS", "D44B_Y_MEDUSA"], ["SPK_NIHAT", "D44B_N_MEDUSA"]])
+		await get_tree().create_timer(1.8, false).timeout
+		await _turn_to(face2, 0.9)
+		await get_tree().create_timer(1.6, false).timeout
+		_zoom(fov0, 0.8)
+		await _turn_to(look_mid, 0.8)
+		player.camera.fov = fov0
+		Stage.grip_release(yakovos)
+		yakovos.set_activity("")
+		yakovos.look_target = player
+		_isik = glow
+		return
 	_look_seq += 1
 	_turn_later(face2, 2.4, 0.9, _look_seq)
 	await hud.say("SPK_TOLGA", "D44B_T_MEDUSA_1")
