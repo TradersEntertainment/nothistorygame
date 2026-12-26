@@ -249,6 +249,8 @@ func _bark_h(k: String, secs := 2.6) -> void:
 
 func _set_phase(id: String) -> void:
 	phase = id
+	if duel:      # siper ve karşılama dersinde kırmızı okun üstünde tekme tuşu yanıp sönüyor, oyuncu kalkan yerine ona basıyordu
+		duel.tekme_ipucu = id in ["kick", "finish", "spar"]
 	phase_changed.emit(id)
 	if GameState.autotest:
 		print("DRILL phase=%s" % id)
@@ -394,13 +396,33 @@ var _sunu: Node3D
 func _sunu_kur() -> void:
 	_sunu = Node3D.new()
 	partner.add_child(_sunu)
-	_sunu.position = Vector3(0.12, 1.16, 0.46)
+	_sunu.position = Vector3(0.1, 1.27, 0.44)
 	var k := Node3D.new()
 	_sunu.add_child(k)
 	k.position = Vector3(-0.24, 0.03, 0.05)
 	k.rotation = Vector3(0, 0.25, -PI * 0.5 + 0.12)
 	EsyaModel.k38_el(k, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz")
-	Stage.grip_hold(partner.body, _sunu, [Vector3(0.05, 0.0, 0.02)])
+	# Yumruk namlunun gerçek ortasında: eğri kılıçta tek sabit nokta bir karış boşta kalıyordu
+	var top := Vector3.ZERO
+	var say := 0
+	for mi: Node in k.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		if g.mesh == null:
+			continue
+		var x := k.global_transform.affine_inverse() * g.global_transform
+		for v: Vector3 in g.mesh.get_faces():
+			var q := x * v
+			if q.y > 0.27 and q.y < 0.35:
+				top += q
+				say += 1
+	var tut := Vector3(0.05, 0.0, 0.02) if say == 0 else k.transform * (top / say)
+	# Kalkanı da o getirir: kayışından aynı elde, kılıcın altında (oyuncunun kolunda kendiliğinden beliriyordu)
+	var kl := Node3D.new()
+	_sunu.add_child(kl)
+	kl.position = tut + Vector3(0.05, -0.3, -0.04)
+	kl.scale = Vector3.ONE * 0.85
+	Blades.shield(kl, Color("7a2a24") if blade == "spathion" else Color("2f5a4a"))
+	Stage.grip_hold(partner.body, _sunu, [tut])
 
 
 func _kilic_odak(id: String) -> void:
@@ -530,6 +552,8 @@ func _on_swung(dir: int, result: String, e: Duelist) -> void:
 			"hit":
 				if phase == "spar":
 					spar_hits += 1
+					# İnen darbe çubukta görünür (dört darbe boyunca dolu duruyordu); üçte birin üstünde kalır, tekme kuralı değişmez
+					partner.hp = partner.max_hp * [1.0, 0.78, 0.57, 0.36, 0.02][mini(spar_hits, 4)]
 					_spar_yaz()
 				elif phase == "kick" and partner.state in [Duelist.St.STAGGER, Duelist.St.FLINCH]:
 					_kick_hit = true
@@ -595,8 +619,7 @@ func blocking() -> void:
 	await place_player(_partner_front(), partner)
 	_start_duel([partner] as Array[Duelist])
 	var need := 3
-	hud.set_objective(GameState.tr_pad("UI_DRILL_BLOCK") % [0, need])
-	await _anlat([[partner_spk, "p_block"], [teacher_spk, "block_1"]])
+	await _anlat([[partner_spk, "p_block"], [teacher_spk, "block_1"]])      # hedef darbeler başlayınca yazılır (on bir saniye boşuna kalkan tutuluyordu)
 	var b0 := duel.blocks + duel.parries
 	var h0 := duel.hits_taken
 	var gap := 1.0
@@ -627,7 +650,6 @@ func blocking() -> void:
 func parrying() -> void:
 	_set_phase("parry")
 	var need := 2
-	hud.set_objective(GameState.tr_pad("UI_DRILL_PARRY") % [0, need])
 	await _anlat([[teacher_spk, "parry_1"], [teacher_spk, "parry_2"]])
 	var p0 := duel.parries
 	var tries := 0
@@ -647,7 +669,7 @@ func parrying() -> void:
 				tries += 1
 				partner.drill_attack(randi() % 3, 1.05)
 				# Erken kaldırılan kalkan karşılamaz, yalnız tutar: hoca söyler
-				_watch_early(duel.parries, duel.blocks)
+				_watch_early(duel.parries, duel.blocks, duel.kicks)
 	parries = duel.parries - p0
 	parry_ok = parries >= need
 	hud.set_objective("")
@@ -659,9 +681,9 @@ func parrying() -> void:
 
 
 ## Bu saldırı karşılanmadan tutulduysa (kalkan erken kalktı) hoca "erken" der
-func _watch_early(p_before: int, b_before: int) -> void:
+func _watch_early(p_before: int, b_before: int, k_before: int) -> void:
 	await scene.get_tree().create_timer(1.25, false).timeout
-	if not is_instance_valid(partner) or phase != "parry":
+	if not is_instance_valid(partner) or phase != "parry" or duel.kicks > k_before:      # tekme atana "geç kaldın" denmez
 		return
 	if duel.parries == p_before and duel.blocks > b_before:
 		_bark_h("parry_early")
@@ -768,14 +790,14 @@ func kicking() -> void:
 	_start_duel([partner] as Array[Duelist])
 	# 4a: kalkanı tekmeyle aç, sendelerken vur (açık kalan yere)
 	hud.set_objective(GameState.tr_pad("UI_DRILL_KICK"))
+	var k0 := duel.kicks      # hedef yazıldığı andan sayılır: söz sürerken atılan tekme ve ardından inen darbe boşa gidiyordu
+	_kick_hit = false
 	await _anlat([[teacher_spk, "kick_1"]])
-	var k0 := duel.kicks
 	var follow_ok := false
 	var t := 0.0
 	var opened := false
 	var open_t := 0.0
 	var yardim := 16.0
-	_kick_hit = false
 	while not follow_ok and t < 70.0:
 		await scene.get_tree().process_frame
 		if scene.get_tree().paused:      # duraklatmada sayaç akmaz
@@ -799,7 +821,7 @@ func kicking() -> void:
 				k0 = duel.kicks
 				hud.set_objective(GameState.tr_pad("UI_DRILL_KICK"))
 				_bark_h("kick_late")
-		if t > yardim and duel.kicks == 0 and _bark_t <= 0.0:
+		if t > yardim and duel.kicks == k0 and _bark_t <= 0.0:
 			yardim = t + 9.0
 			_bark_h("kick_hint")
 		if GameState.autotest:
@@ -886,6 +908,25 @@ func _bot_kick_down() -> void:
 ## Takılan oyuncuyu hoca bir süre sonra bir sonrakine geçirir.
 const FIN_STEPS := ["thrust", "slash", "ground"]
 var fin_done: Array[String] = []
+var _kacan := 0      # kesiş dersinde art arda karşılanamayan darbe
+
+
+## Kesiş dersinde darbeyi karşılayamayan oyuncu altmış saniye sessizce dayak yiyordu: ikinci kaçışta hoca işi yineler,
+## sonra her ikincide neyi yanlış yaptığını söyler
+func _kesis_izle(p_before: int, b_before: int) -> void:
+	await scene.get_tree().create_timer(1.35, false).timeout
+	if GameState.autotest or phase != "finish" or not is_instance_valid(partner) or duel.killcam:
+		return
+	if duel.parries > p_before or partner.state in [Duelist.St.STAGGER, Duelist.St.DOWN]:
+		_kacan = 0
+		return
+	_kacan += 1
+	if _kacan % 2 == 1:
+		return
+	if _kacan % 6 == 2:
+		_bark_h("fin_wrong_slash", 3.0)
+	else:
+		_bark_h("parry_early" if duel.blocks > b_before else "parry_late")
 
 
 func finishing() -> void:
@@ -909,6 +950,8 @@ func finishing() -> void:
 		await _anlat([[teacher_spk, "fin_" + step]])
 		duel.bot_no_kick = step != "thrust"         # kol kalkınca tekmeyi yerde saplama dersinde _bot_finish atar
 		duel.bot_no_attack = step != "thrust"
+		duel.tekme_ipucu = step != "slash"          # kesiş dersinde yalnız karşılama istenir: okun üstünde F yanmaz
+		_kacan = 0
 		var kind := ""
 		var wrong := 0
 		var t := 0.0
@@ -934,6 +977,8 @@ func finishing() -> void:
 					if gap <= 0.0:
 						gap = 2.0
 						partner.drill_attack(randi() % 3, 1.15 if step == "slash" else 1.6)
+						if step == "slash":
+							_kesis_izle(duel.parries, duel.blocks)
 				if open and duel._finish_ready() and not told:
 					told = true
 					_bark_h("fin_now", 1.6)
@@ -1105,6 +1150,7 @@ func spar(lose := false) -> bool:
 		it.y = 0.0
 		partner.knock_down((it.normalized() if it.length() > 0.05 else -player.global_transform.basis.z) * 2.0)
 	await _wait_up()
+	partner.hp = partner.max_hp
 	if duel.active:
 		duel.stop()
 	hud.set_objective("")
