@@ -346,7 +346,7 @@ func _dikme_tak() -> void:
 			return
 		for i in [4, 5]:
 			(d.get_child(i) as Node3D).visible = true
-		Audio.sfx("kick_metal", -10.0, 0.75)
+		Audio.sfx("tokmak", -9.5, 0.91)
 		Vfx.dust(self, Vector3(0.7, 1.9, son.origin.z), 0.4)
 		_doseme_ac(HAZIR + dug)
 	if Stage.fast():
@@ -387,7 +387,7 @@ func _support(z: float) -> void:
 		s.create_tween().tween_property(s, "scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_BACK)
 		if is_instance_valid(digger):
 			digger.emote("swing")
-		Audio.sfx("kick_metal", -10.0, 0.75)
+		Audio.sfx("tokmak", -9.5, 0.91)
 
 
 func _place_face() -> void:
@@ -514,7 +514,7 @@ func _dig_done() -> void:
 	dug += 1
 	_place_face()
 	_place_crew()
-	Audio.sfx("land_thud", -8.0, 0.8)
+	Audio.sfx("moloz", -13.5, 0.93)
 	need_support = dug % 2 == 0 and dug < GOAL
 	if need_support:
 		_destek_hazirla()
@@ -541,7 +541,7 @@ func _ekip_kazar() -> void:
 		need_support = false
 		_istiften_al()
 		_support(_face_goal().z + 1.15)
-		Audio.sfx("land_pot", -8.0, 0.8)
+		Audio.sfx("kalas", -2.0, 0.93)
 		_update_objective()
 	else:
 		_dig_done()
@@ -586,7 +586,7 @@ func _dragan_diker() -> void:
 		omuz.queue_free()
 	_dragan_yolda = false
 	_support(yuz.z + 1.15)
-	Audio.sfx("land_pot", -8.0, 0.8)
+	Audio.sfx("kalas", -2.0, 0.93)
 	if phase == "dig":
 		hud.bark("SPK_MINER", "D21O_D_SUPPORT", 2.0)
 		await get_tree().create_timer(1.2, false).timeout
@@ -628,8 +628,8 @@ func _raid() -> void:
 	hud.set_prompt("")
 	var fz := _face_goal().z
 	var hole := Vector3(-1.1, 1.0, fz + 2.2)
-	Audio.sfx("land_thud", 0.0, 0.6)
-	Audio.sfx("cave_in", -6.0, 1.2)
+	Audio.sfx("toprak_cok", 0.5, 0.86)
+	Audio.sfx("toprak_cok", -2.5, 1.07)
 	Vfx.dust(self, hole, 1.0)
 	# Yan duvarda açıklık (kopan parça, koyu boşluk): karşı lağımcılar oradan girer
 	_dragan_siper(fz)
@@ -689,7 +689,7 @@ func _raid() -> void:
 		hud.bark("SPK_MINER", "D21O_DIG_3", 2.5)      # kazanan oyuncuda hiç duyulmuyordu
 	else:
 		# Çarpışmada destek kırıldı: son kazılan bölüm çöker, yeniden kazılacak
-		Audio.sfx("cave_in", -2.0, 0.9)
+		Audio.sfx("toprak_cok", 0.0, 0.96)
 		Vfx.dust(self, Vector3(0, 1.4, fz + 1.2), 1.2)
 		player.frozen = true
 		dug = maxi(dug - 1, 0)
@@ -784,7 +784,7 @@ func _gedik_kapat(p: Vector3) -> void:
 		var tw := n.create_tween()
 		tw.tween_method(func(t: float) -> void: n.transform = yerde.interpolate_with(yer, t), 0.0, 1.0, 0.55).set_trans(Tween.TRANS_SINE)
 		await get_tree().create_timer(0.6, false).timeout
-		Audio.sfx("kick_metal", -11.0, 0.75 + 0.05 * k)
+		Audio.sfx("tokmak", -10.5, lerpf(1.0, 0.75 + 0.05 * k, 0.35))
 		digger.emote("swing")
 		await get_tree().create_timer(0.55, false).timeout
 	_kapatiyor = false
@@ -796,7 +796,7 @@ func _gedik_kapat(p: Vector3) -> void:
 ## Toz kalkarken delik toprakla dolar: ağı, arkasındaki karanlık ve duvar gövdesindeki boşluk kalkar
 func _gedik_ort(p: Vector3) -> void:
 	Vfx.dust(self, p + Vector3(0.35, 0.2, 0), 1.5)
-	Audio.sfx("cave_in", -5.0, 1.0)
+	Audio.sfx("toprak_cok", -2.5)
 	if not Stage.fast():
 		await get_tree().create_timer(0.35, false).timeout
 	if is_instance_valid(_gedik):
@@ -882,7 +882,7 @@ func _breach() -> void:
 		if tik <= 0.0:
 			tik = 1.1
 			var uz := absf(player.global_position.z - _face_goal().z)
-			Audio.sfx("pick_tap", lerpf(-12.0, -34.0, clampf((uz - 1.0) / 6.0, 0.0, 1.0)), 0.6)
+			Audio.sfx("kazma_uzak", lerpf(-12.0, -34.0, clampf((uz - 1.0) / 6.0, 0.0, 1.0)) + 5.5, 0.86)
 	phase = "dinle"
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -892,7 +892,7 @@ func _breach() -> void:
 		await Stage.walk_player(player, _face_goal(), 0.85, _face_goal() + Vector3(0.5, 1.45, 0), 2.0)
 		player.duck(0.18, 2.6)
 		for k in 3:
-			Audio.sfx("pick_tap", -9.0 + k * 3.0, 0.62)
+			Audio.sfx("kazma_uzak", -9.0 + k * 3.0 + 5.5, 0.87)
 			await get_tree().create_timer(0.55, false).timeout
 	player.frozen = false      # sözleri donuk dinlemez; duvar açılırken uzaktaysa yüze döner
 	if _heard_first:
@@ -903,7 +903,7 @@ func _breach() -> void:
 		await Stage.walk_player(player, _face_goal() + Vector3(0.3, 0, 2.2), 0.1, _face_goal() + Vector3(0, 1.5, 0), 4.0)
 	player.frozen = true
 	# Duvar açılır: karşıda Grant'in adamlarından biri, elinde fener
-	Audio.sfx("land_thud", 0.0, 0.7)
+	Audio.sfx("toprak_cok", 0.5, 0.90)
 	Vfx.dust(self, face.global_position + Vector3(0, 1.2, 0.3), 1.2)
 	face.visible = false
 	_doseme_ac(HAZIR + GOAL)
@@ -1040,7 +1040,7 @@ func _ates_gelsin(yer: Vector3) -> void:
 	tw.tween_method(func(k: float) -> void: pot.position = a.lerp(yer, k) + Vector3(0, 0.5 * sin(PI * k), 0), 0.0, 1.0, 0.65)
 	await tw.finished
 	pot.queue_free()
-	Audio.sfx("land_pot", -3.0, 0.7)
+	Audio.sfx("comlek", 3.5, 0.90)
 	Audio.sfx("fire_crackle", -2.0, 0.9)
 	Vfx.sparks(self, yer + Vector3(0, 0.2, 0), 0.8)
 	Vfx.fire(self, yer, 0.75, Vector3(0, 0, 1))
@@ -1099,7 +1099,7 @@ func _duman_yuru() -> void:
 
 ## Kaçışta tavan yolun ortasına dökülür: önde, bir yanı açık kalan yığın (çevresinden dolanılır; KARARLAR: yola düşen toprak)
 func _yola_dokul(z: float, yan: float) -> void:
-	Audio.sfx("cave_in", -4.0, randf_range(0.9, 1.1))
+	Audio.sfx("toprak_cok", -1.5)
 	Fx.trauma(0.3)
 	Vfx.dust(self, Vector3(yan * 0.6, 1.8, z), 1.3)
 	_kesek_dussun(z, 9, yan * 0.62)
@@ -1250,7 +1250,7 @@ func _suruklen() -> void:
 		player.duck(0.4, 3.0)
 		Stage.grip_hold(dragan, player.camera, [Vector3(-0.13, -0.30, -0.34), Vector3(0.13, -0.30, -0.34)], -1.0, 0.25)
 		await get_tree().create_timer(0.45, false).timeout
-		Audio.sfx("cloth", -4.0, 0.8)
+		Audio.sfx("bez", 3.5, 0.93)
 		var gz := minf(pz + 3.4, 1.0)
 		var tw := create_tween().set_parallel()
 		tw.tween_property(player, "global_position:z", gz, 1.9).set_trans(Tween.TRANS_SINE)
@@ -1376,7 +1376,7 @@ func _ortam(y: float) -> void:
 
 ## Oyuncunun geçtiği yer arkasından dökülür: kesekler tavandan düşer, toz kalkar, o yerin kandili söner
 func _arkada_cok(z: float) -> void:
-	Audio.sfx("cave_in", -7.0, randf_range(0.85, 1.15))
+	Audio.sfx("toprak_cok", -4.5)
 	Fx.trauma(0.22)
 	Vfx.dust(self, Vector3(0, 1.5, z), 1.4)
 	_kesek_dussun(z, 7)
@@ -1412,7 +1412,7 @@ func _kandil_son(i: int) -> void:
 func _tavan_sarsil() -> void:
 	_sarsildi = true
 	Audio.sfx("rumble", -2.0, 0.7)
-	Audio.sfx("cave_in", -12.0, 1.2)
+	Audio.sfx("moloz", -14.5, 1.07)
 	Fx.trauma(0.5)
 	player.shake(0.6)
 	var z := player.global_position.z
@@ -1566,7 +1566,7 @@ func _on_interact(id: String) -> void:
 		_istiften_al()
 		player.hiz_ver("direk", 0.75)
 		Carry.attach(player, _beam, {"weight": 0.8})
-		Audio.sfx("land_pot", -10.0, 0.8)
+		Audio.sfx("kalas", -4.0, 0.93)
 		_update_objective()
 		if GameState.autotest:
 			_place_beam()
@@ -1588,7 +1588,7 @@ func _place_beam() -> void:
 	need_support = false
 	_support(_face_goal().z + 1.15)
 	player.hand_gesture("reach")
-	Audio.sfx("land_pot", -8.0, 0.8)
+	Audio.sfx("kalas", -2.0, 0.93)
 	hud.bark("SPK_MINER", "D21O_D_SUPPORT", 2.0)
 	_update_objective()
 

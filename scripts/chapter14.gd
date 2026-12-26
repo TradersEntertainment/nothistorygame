@@ -237,7 +237,7 @@ func _sit_at_desk() -> void:
 	player.face(DAKTILO)
 	await tw.finished
 	player.sit_view(true)
-	Audio.sfx("wood_creak", -12.0, 1.2)          # sandalye
+	Audio.sfx("gicir_ince", -3.5, 1.07)          # sandalye
 	if not GameState.autotest:
 		await get_tree().create_timer(0.5, false).timeout      # duraklatmada akmaz
 	await _turn_to(DAKTILO)
@@ -291,7 +291,7 @@ func _note_in_hand() -> void:
 func _mufide_at_door() -> void:
 	# Eşiğin iç yanında durur: tam eşikteyken konuşma kartının kamerası odayı engel sayıp kulağını gösteriyordu
 	if bureau.mufide.position.distance_to(Vector3(0.15, 0, 0.3)) > 0.5:
-		Audio.sfx("door_open", -12.0, 1.1)       # "Kapıdan": kapı aralanır
+		Audio.sfx("kapi_oda", -3.5, 1.04)       # "Kapıdan": kapı aralanır
 		# Kapı duvarının arkasından girer: yeri 26 m ötedeydi, duvarların içinden koşar hızda geliyor, sözünü görünmeden söylüyordu
 		var bas: Vector3 = bureau.mufide.get_parent().to_global(Vector3(1.4, 0, -1.9))
 		bureau.mufide.discount_move(bas - bureau.mufide.global_position)
@@ -500,7 +500,7 @@ func _desk() -> void:
 			player.hand_gesture("reach")
 			Props.cyl(bureau, 0.05, 0.012, bp, Color("c49a45"), Vector3.ZERO, 6)
 			Props.cyl(bureau, 0.03, 0.014, bp + Vector3(0, 0.002, 0), Color("8a6a2a"), Vector3.ZERO, 12)
-			Audio.sfx("kick_metal", -16.0, 1.8)          # rozet masaya bırakılır
+			Audio.sfx("zil_kucuk", -14.5, 1.28)          # rozet masaya bırakılır
 			player.face(bp + Vector3(0, 0.3, 0.2))
 			await _n("D14_N_RESIGN_1")
 			await _kalk()
@@ -648,11 +648,11 @@ func _kapsul_in(dosya: Node3D = null) -> void:
 	_boru_dolu = true
 	var top := c.position
 	c.visible = true
-	Audio.sfx("whoosh_fly", -12.0, 1.4)
+	Audio.sfx("tup", -7.5, 1.14)
 	var tw := create_tween()
 	tw.tween_property(c, "position:y", 1.0, 0.05 if (GameState.autotest and not GameState.pace) else 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
-	Audio.sfx("kick_metal", -14.0, 1.6)
+	Audio.sfx("demir_kucuk", -12.5, 1.21)
 	if not GameState.autotest:
 		await get_tree().create_timer(0.4, false).timeout
 	c.visible = false
@@ -717,7 +717,7 @@ func _vaka_kapandi() -> void:
 	await _an(1.3)
 	player._fov_to(1.0, 0.4)
 	bureau.file_node.visible = false
-	Audio.sfx("whoosh_fly", -12.0, 1.2)
+	Audio.sfx("kagit", -8.0, 1.07)
 	var c := bureau.capsule
 	if c != null and not GameState.autotest:
 		var ust := c.position
@@ -782,7 +782,7 @@ func _aday() -> void:
 ## 14.4: Nihat koltuğundan kalkar, şapkasını eline alır, takar ve kapıya yürür
 func _kalk() -> void:
 	player.sit_view(false)
-	Audio.sfx("wood_creak", -14.0, 1.1)
+	Audio.sfx("gicir_ince", -6.0, 1.04)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(player, "global_position", Vector3(1.45, 0.05, 4.95), 0.05 if GameState.autotest else 0.8)
 	await tw.finished

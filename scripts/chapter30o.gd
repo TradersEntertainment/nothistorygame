@@ -483,7 +483,7 @@ func _carry_ladder() -> void:
 	for k in 2:
 		carriers[k].pose = "stand"
 		Stage.grip_hold(carriers[k], null, [_dikme(k, lup, 1.5), _dikme(k, lup, 1.2)], -1.0, 0.0, {"eksen": lup, "r": Ladder.DIKME_R})
-	Audio.sfx("land_thud", -2.0, 0.8)
+	Audio.sfx("merdiven", -7.5, 0.93)
 	# Üçüncüsü yanda sırasını bekler; ikisi tırmanış boyunca dikmeleri tutar (üçü de oyuncunun önünde bir karede yok
 	# oluyordu). Oyuncu sur yoluna çıkınca çekilirler (_ekip_cekil)
 	carriers[2].pose = "stand"
@@ -516,13 +516,13 @@ func _arrow_volley(at: Vector3, bekle: float) -> void:
 	if not is_inside_tree() or not phase in ["carry", "retreat"]:
 		return
 	var mark := SavasAlani.isaret(self, at, 0.8)
-	Audio.sfx("whoosh_fly", -12.0, 1.3)
+	Audio.sfx("ok_gec", -7.5, 1.10)
 	await get_tree().create_timer(0.8, false).timeout
 	if not is_instance_valid(mark):
 		return
 	mark.queue_free()
 	Vfx.dust(self, at, 0.4)
-	Audio.sfx("pick_tap", -6.0, 1.8)
+	Audio.sfx("ok_yer", -6.0, 1.28)
 	var d := Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length()
 	if d < 1.1 and (phase == "carry" or (phase == "retreat" and carried)):
 		arrow_hits += 1
@@ -710,7 +710,7 @@ func _drop_stone() -> void:
 			man.rig.activity = "throw_up"
 		stone = EsyaModel.tas(self, 0.2, man.global_position + Vector3(0, 2.08, 0.2))
 		Stage.grip_hold(man, stone, [Vector3(-0.17, -0.05, 0), Vector3(0.17, -0.05, 0)], -1.0, 0.0, {"top": true})      # G38: taş iki avucunun arasında
-		Audio.sfx("land_pot", -10.0, 0.6)
+		Audio.sfx("al", -3.0, 0.86)
 		_tas_elde = true
 		await get_tree().create_timer(0.45, false).timeout
 		_tas_elde = false
@@ -738,12 +738,12 @@ func _drop_stone() -> void:
 	if is_instance_valid(stone) and player.ladder == l and (player._ladder_t - y1 > TAS_PAY * TIRMAN_HIZ or GameState.autotest_variant == "stonehit"):
 		stone_hits += 1
 		player.hurt(30.0, top)
-		Audio.sfx("land_thud", -2.0, 1.1)
+		Audio.sfx("tas", -6.5, 1.04)
 	_stone_falling = false
 	hud.set_qte("")
 	if is_instance_valid(stone):
 		# Basamağa çarpıp dışarı seker, oyuncunun arkasından yere iner (yüzünün içinden geçiyordu)
-		Audio.sfx("pick_tap", -8.0, 0.7)
+		Audio.sfx("tas", -8.5, 0.90)
 		var tw2 := stone.create_tween()
 		tw2.tween_property(stone, "global_position", at + Vector3(0, 0.12, 0.95), 0.12).set_ease(Tween.EASE_OUT)
 		tw2.tween_property(stone, "global_position", l.global_position + Vector3(0, 0.2, 2.4), 0.5).set_ease(Tween.EASE_IN)
@@ -767,7 +767,7 @@ func _top_leave() -> void:
 		if is_instance_valid(m):
 			m.equip("sword_shield", Color("7a2a24"))
 			m.face_toward(ladder.top_exit())
-			Audio.sfx("sword_clash", -14.0, 1.6))
+			Audio.sfx("kilic_cek", -8.0, 1.21))
 
 
 ## 3. Sur yolu: iki dalga, kuleden tüfekçi. Sonra İmparator meşalelerle gelir (tespit karesi).
@@ -946,7 +946,7 @@ func _hat_kur() -> void:
 			if is_instance_valid(g.soldier):
 				g.soldier.remove_meta("geri_yuru"))
 	if not l.is_empty():
-		Audio.sfx_at("war_cry", l[0], -9.0, 0.9)
+		Audio.sfx_at("bagir", l[0], -3.0, 0.96)
 
 
 ## Merdiveni tutan azaplar yolun iki kenarında, yüzleri İmparator'un adamlarına: aralarından öteki uç görünür
@@ -1033,7 +1033,7 @@ func _imp_canli() -> void:
 			emperor.look_target = er
 			emperor.emote("nod")
 			er.emote("cheer")
-			Audio.sfx_at("war_cry", er, -14.0, randf_range(0.95, 1.1))
+			Audio.sfx_at("bagir", er, -7.5)
 			await get_tree().create_timer(1.5, false).timeout
 			if _imp_dur or not is_inside_tree():
 				return
@@ -1196,7 +1196,7 @@ func _kule_kaldir() -> void:
 	await Stage.walk_on_ground(m, ust, func(_x: float, _z: float) -> float: return tepe, 2.6, ust + Vector3(-5.0, 0, 0))
 	if not is_inside_tree() or _kule_yatti:
 		return
-	Audio.sfx_at("heave_shout", m, 0.0, 1.05)
+	Audio.sfx_at("zorlan", m, 6.0)
 	var bas := tower_ladder.global_transform
 	var w := 0.0
 	var tak := 0
@@ -1218,7 +1218,7 @@ func _kule_kaldir() -> void:
 	var tw := tower_ladder.create_tween()
 	tw.tween_method(func(k: float) -> void: tower_ladder.global_transform = _kule_egik(bas, KULE_DUSUS * k, k), 0.0, 1.0, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
-		Audio.sfx("land_thud", -3.0, 0.9)
+		Audio.sfx("merdiven", -8.5, 0.96)
 		Audio.sfx("wood_creak", -6.0, 0.7)
 		Vfx.dust(self, Vector3(10.6, Blachernae.WALK_Y + 0.1, 1.2), 0.5)
 		player.shake(0.2)
@@ -1327,8 +1327,8 @@ func _surdan_at(rakipler: Array) -> void:
 					t += get_process_delta_time()
 					_cevre_ac(g)
 					_goz_cevir(g.global_position + Vector3(0, 1.4, 0), clampf(get_process_delta_time() * 10.0, 0.0, 1.0))
-			Audio.sfx("land_thud", -2.0, 0.9)
-			Audio.sfx("kick_metal", -8.0, 0.8)
+			Audio.sfx("darbe", -7.5, 0.96)
+			Audio.sfx_at("kalkan_darbe", g, -7.5, 0.93)
 			Fx.hitstop(0.06)
 			player.shake(0.6)
 	Audio.sfx("fall_scream", -3.0, 1.0)
@@ -1390,7 +1390,7 @@ func _fall_off(lost := true, atan: Node3D = null) -> void:
 	tw.tween_method(ucus, p, edge, 0.35).set_ease(Tween.EASE_OUT)
 	tw.tween_method(ucus, edge, land + Vector3(0, 0.75, 0), 0.9 if on_tower else 0.75).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	await tw.finished
-	Audio.sfx("land_thud", 0.0, 0.8)
+	Audio.sfx("dus_govde", -5.5, 0.93)
 	player.shake(0.8)
 	player.stagger(0.8)
 	player.global_position = land + Vector3(0, 0.1, 0)
@@ -1802,7 +1802,7 @@ func _yarali_birak() -> void:
 		var iner := create_tween()
 		iner.tween_property(wounded, "global_position", ayak, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await iner.finished
-	Audio.sfx("land_pot", -12.0, 0.6)
+	Audio.sfx("dus_govde", -5.0, 0.86)
 	await Handover.wait(self, 0.6)
 
 
@@ -2138,7 +2138,7 @@ func _push_ladder(g: Soldier, gec := 0.0) -> void:
 	if g:
 		g.face_toward(Vector3(CLIMB_X, g.global_position.y, Blachernae.WALL_Z1 + 2.0))
 	hud.bark("SPK_DEFENDER", "D30O_D_PUSH", 1.6)
-	Audio.sfx("heave_shout", -4.0, 1.1)
+	Audio.sfx("zorlan", 2.0, 1.04)
 	if player.ladder == ladder:
 		get_tree().create_timer(0.6, false).timeout.connect(func():
 			if player.ladder == ladder:
@@ -2206,7 +2206,7 @@ func _ride() -> void:
 	_crash_fx()
 	if fly and fly.is_running():
 		await fly.finished
-	Audio.sfx("land_thud", 0.0, 0.8)
+	Audio.sfx("dus_govde", -5.5, 0.93)
 	Vfx.dust(self, land, 0.6)
 	player.global_position = land + Vector3(0, 0.1, 0)
 	player.shake(0.9)
@@ -2234,7 +2234,7 @@ func _topple_empty() -> void:
 
 ## Merdiven yere çarpar: boyunca toz, gümleme
 func _crash_fx() -> void:
-	Audio.sfx("land_thud", -2.0, 0.7)
+	Audio.sfx("merdiven", -7.5, 0.90)
 	for u: float in [0.3, 0.6, 0.9]:
 		var at := ladder.point_at(ladder.height * u)
 		Vfx.dust(self, Vector3(at.x, 0.1, at.z), 0.5)
@@ -2258,7 +2258,7 @@ func _shoved_off(g: Soldier) -> void:
 		g.face_toward(player.global_position)
 		if g.rig:
 			g.rig.activity = "thrust_b"
-	Audio.sfx("heave_shout", -3.0, 1.0)
+	Audio.sfx("zorlan", 3.0)
 	Audio.sfx("fall_scream", -3.0, 1.1)
 	var from := g.global_position if g and is_instance_valid(g) else player.global_position
 	await _fall_off(false, g)
@@ -2307,7 +2307,7 @@ func _azap_pop(s: Soldier) -> void:
 
 ## Durumu görür, kayarak iner (basamaklara basmadan), dipte sendeler, ordugâha koşar
 func _azap_slide(s: Soldier, end: Vector3) -> void:
-	Audio.sfx_at("whoosh_fly", s, -4.0)
+	Audio.sfx_at("ip_sur", s, -1.0)
 	var t0 := ladder.height
 	var u := 0.0
 	var sca: Node = CLIMB.of(s)
@@ -2324,7 +2324,7 @@ func _azap_slide(s: Soldier, end: Vector3) -> void:
 	sca = CLIMB.of(s)
 	if sca:
 		sca.release(true, "")
-	Audio.sfx_at("land_thud", s, -6.0)
+	Audio.sfx_at("inis", s, -9.5)
 	Vfx.dust(self, s.global_position, 0.35)
 	if s.rig:
 		s.rig.activity = "lean_down"
@@ -2449,7 +2449,7 @@ func _leap(n: Node3D, cx: float) -> void:
 	await tw.finished
 	if is_instance_valid(n):
 		n.global_position = land
-		Audio.sfx_at("land_thud", n, -4.0)
+		Audio.sfx_at("inis", n, -7.5)
 		Vfx.dust(self, land, 0.45)
 
 
@@ -2573,7 +2573,7 @@ func _yer_iner(s: Soldier, uzatan: bool) -> void:
 	var ca: Node = CLIMB.of(s)
 	if ca:
 		ca.sliding = true
-		Audio.sfx_at("whoosh_fly", s, -4.0)
+		Audio.sfx_at("ip_sur", s, -1.0)
 		var t0: float = ca.at_m() + 1.55
 		var tw := s.create_tween()
 		tw.tween_method(func(t: float) -> void: _on_ladder(s, t), t0, 1.0, maxf(0.3, (t0 - 1.0) / 6.5)).set_ease(Tween.EASE_IN)
@@ -2581,7 +2581,7 @@ func _yer_iner(s: Soldier, uzatan: bool) -> void:
 		ca = CLIMB.of(s)
 		if ca:
 			ca.release(true, "")
-		Audio.sfx_at("land_thud", s, -6.0)
+		Audio.sfx_at("inis", s, -9.5)
 		Vfx.dust(self, s.global_position, 0.35)
 	var son := Vector3(CLIMB_X - 9.0 + (4.0 if uzatan else 0.0), 0.0, SAFE_Z + 8.0)
 	var zemin := func(x: float, z: float) -> float: return Blachernae.zemin_y(x, z)

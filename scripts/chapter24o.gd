@@ -173,7 +173,7 @@ func _build() -> void:
 		var snd := Node3D.new()
 		add_child(snd)
 		snd.position = _gy(FIRES[i]) + Vector3(0, 0.4, 0)
-		Audio.loop_at.call_deferred("fire_crackle", snd, -12.0)     # ateş başları çıtırdar (sessizdi)
+		Audio.loop_at.call_deferred("ates", snd, -11.0)     # ateş başları çıtırdar (sessizdi)
 	dervish = Person.new({"coat": Color("6a5a48"), "pants": Color("4a4038"), "hat": "turban", "beard": true, "robe": Color("7a6a50"),
 		"hair": Color("8a8a88"), "skin": Color("c89070")})
 	dervish.set_meta("spk", "SPK_DERVISH")
@@ -452,7 +452,7 @@ func _kase_doldur() -> void:
 		return
 	_doluyor = true
 	var b := _bowls[_kase_dolu]
-	Audio.sfx("splash", -20.0, 1.7)      # çorba kâseye dolar
+	Audio.sfx("doldur", -15.5, 1.24)      # çorba kâseye dolar
 	# Kâse kazana dalar, dolu çıkar, tepsideki yerine konur; Tolga'nın eli üstünde (tepside bir anda beliriyordu)
 	if not Handover.instant():
 		var son := b.position
@@ -473,7 +473,7 @@ func _kase_doldur() -> void:
 		player.release_grab()
 	b.visible = true
 	_kase_dolu += 1
-	Audio.sfx("land_pot", -14.0, 1.3)
+	Audio.sfx("kap", -10.0, 1.10)
 	_doluyor = false
 	_update_objective()
 	_on_focus(player.focus_id)
@@ -521,7 +521,7 @@ func _tepsi_birak(hemen := false) -> void:
 		tray.global_transform = yer
 		return
 	await _tasi.koy(self, yer, 0.6)
-	Audio.sfx("land_pot", -12.0, 0.9)
+	Audio.sfx("kap", -6.5, 0.96)
 
 
 ## Derviş oyuncunun yanında yürür
@@ -762,7 +762,7 @@ func _talk(i: int) -> void:
 	await _step_to(g[0])      # önce karşısına geçilir, sonra konuşulur (kâse elden ele geçsin)
 	while _dervis_konusur or hud.chain_busy():
 		await get_tree().process_frame
-	Audio.sfx("land_pot", -10.0, 1.1)
+	Audio.sfx("kap", -5.0, 1.04)
 	if i == 2:      # "Rumlar surda dua ediyor, duyuyor musun?": yanındaki surları gösterir
 		_don(g[1], (g[1] as Node3D).global_position + Vector3(0.6, 0, 6.0))
 		(g[1] as Person).set_activity("")
@@ -1055,7 +1055,7 @@ func _storm() -> void:
 	hud.clear_card()
 	rain.emitting = true
 	hail.emitting = true
-	Audio.sfx("explosion_big", -16.0, 0.45)
+	Audio.sfx("gok", -9.5, 0.81)
 	player.global_position = _gy(Vector3(-28.5, 0, -8.0)) + Vector3(0, 0.05, 0)      # arabanın önü: ardındayken ilk ipe koşan kasaya takılıyordu
 	player.face(_gy(Vector3(-28.2, 0, -15.0)) + Vector3(0, 1.3, 0))
 	# Kadri bağırırken oyuncu serbesttir: karşısındaki çadır devrilir, herkes koşuşturur, üç çadırın ipi boştadır
@@ -1266,8 +1266,8 @@ func _tie(i: int) -> void:
 	# Kazık yere çakılır
 	var tw := create_tween()
 	tw.tween_property(_stakes[i], "position:y", _stakes[i].position.y - 0.18, 0.25).set_trans(Tween.TRANS_BACK)
-	Audio.sfx("pick_tap", -6.0, 0.9)
-	Audio.sfx("land_thud", -10.0, 1.4)
+	Audio.sfx("tokmak", -7.0, 0.96)
+	Audio.sfx("tokmak", -14.0, 1.14)
 	hud.bark("SPK_TOLGA", "D24O_T_TIED_%d" % (tent_state.count(1)), 2.0)
 	_update_objective()
 	_on_focus(player.focus_id)
@@ -1427,7 +1427,7 @@ func _process(delta: float) -> void:
 			if tent_state[k] == 0:
 				_ip_eller(k)
 				if _tent_hold[k] == 0.0 or fmod(_tent_hold[k], 0.7) < delta:
-					Audio.sfx("wood_creak", -14.0, randf_range(1.2, 1.5))    # ip gerilir
+					Audio.sfx("ip_ger", -4.5, randf_range(1.07, 1.18))    # ip gerilir
 				_tent_hold[k] += delta
 				_gust[k] = maxf(0.0, _gust[k] - delta * 0.3)
 				_rope(k, _tent_hold[k] / HOLD_TIME)
@@ -1441,7 +1441,7 @@ func _on_item(target: String, item: String) -> bool:
 	if phase == "storm" and target.begins_with("rope_") and item == "tape":
 		var k := int(target.trim_prefix("rope_"))
 		if tent_state[k] == 0 and GameState.spend("tape", "tent_24o"):
-			Audio.sfx("paper_tear", -8.0, 0.7)
+			Audio.sfx("bant", 0.5, 0.90)
 			_tie(k)
 			return true
 	return false

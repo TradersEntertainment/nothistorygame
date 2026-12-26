@@ -314,7 +314,7 @@ func _kazik_devir() -> void:
 		var tw := st.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_property(st, "position", Vector3(0.35, 0.09, 0.8), 0.45)
 		tw.tween_property(st, "rotation_degrees", Vector3(-88.0, 24.0, 0), 0.45)
-		tw.chain().tween_callback(func(): Audio.sfx_at("land_thud", h, -4.0, 1.2))
+		tw.chain().tween_callback(func(): Audio.sfx_at("kalas", h, -8.5, 1.07))
 		Fx.trauma(0.4)
 		_update_objective()
 		player.odak_yenile()
@@ -329,8 +329,8 @@ func _kazik_devir() -> void:
 func _surdan_gulle(yer: Vector3, inince := Callable()) -> void:
 	var k := Vector3(yer.x * 0.4 + randf_range(-9.0, 9.0), sur.dis_yol_y() + 1.1, sur.dis_sur_z1() + 0.3)
 	Vfx.dust(self, k + Vector3(0, 0, 1.0), 1.6)
-	Audio.sfx("cannon", -17.0, 1.35)
-	Audio.sfx("whoosh_fly", -12.0, 0.8)
+	Audio.sfx_at("top_orta", k, 0.0)
+	Audio.sfx("gulle_gec", -10.0, 0.93)
 	DostTepki.tehdit(get_tree(), yer, "top", 1.2)
 	hud.bark("SPK_SOLDIER", "D28O_S_BALL", 1.6)
 	player.duck(0.3, 0.9)           # "Gülle! Eğil!": Tolga da eğilir
@@ -432,7 +432,7 @@ func _azap_vur(st: Node3D, n: int, derinlik: float) -> void:
 		st.position.y -= derinlik / n
 		var tp := st.to_global(Vector3(0, 0.9, 0))
 		Vfx.dust(self, tp, 0.05)
-		Audio.sfx_at("pick_tap", st, 0.0, 0.75 + 0.05 * (i % 3))
+		Audio.sfx_at("balta", st, -1.0, lerpf(1.0, 0.75 + 0.05 * (i % 3), 0.35))
 	_azap.rig.is_dinlen = true
 
 
@@ -453,7 +453,7 @@ func _azap_kazik() -> void:
 	await _azap_git([pile + Vector3(1.6, 0, 1.3)])
 	_yigindan()
 	YukTasi.omuzla(_azap, "kazik")
-	Audio.sfx_at("land_pot", _azap, -8.0, 0.7)
+	Audio.sfx_at("kalas", _azap, -1.5, 0.90)
 	var hp := h.global_position
 	var yer := hp + Vector3(0.46, 0, 0.6)
 	# Topun döşemesinin öbür yanına mevzinin arkasından dolanır (oyuncu yolun üstündeyse onun da arkasından)
@@ -708,7 +708,7 @@ func _first_shot() -> void:
 	await top_isi.atis(0.25, 0.16)
 	if not drill.physical:
 		walls.fire_flash()
-		Audio.sfx("cannon", 2.0, 0.75)
+		Audio.sfx_at("sahi", gun, 2.5)
 		Vfx.explosion(self, gun.position + Vector3(0, 1.6, -5.0), 1.6)
 		player.shake(1.0)
 		await get_tree().create_timer(1.6, false).timeout
@@ -723,7 +723,7 @@ func _first_shot() -> void:
 	if drill.physical and drill.last_impact != Vector3.INF:
 		at = drill.last_impact
 	walls.impact(at)
-	Audio.sfx("explosion_big", -8.0)
+	Audio.sfx_at("gulle_duvar", at, -6.5)
 	# Barut dumanını rüzgâr çabuk dağıtır: dokuz saniye duruyor, surdaki ilk toz tespit karesinde dumanın ardında kalıyordu
 	for c in walls.get_children():
 		if c is CPUParticles3D and (c as CPUParticles3D).one_shot and (c as CPUParticles3D).lifetime > 5.0:
@@ -1003,7 +1003,7 @@ func _process(delta: float) -> void:
 			if _ball_n == 1 or (_ball_n % 3 == 0 and at.distance_to(player.global_position) < 13.0):
 				_surdan_gulle(at)
 			else:      # uzağa düşen: yalnız kendisi görünür (aynı söz altı saniyede bir yineleniyordu)
-				Audio.sfx("whoosh_fly", -14.0, 0.8)
+				Audio.sfx("gulle_gec", -12.0, 0.93)
 				DostTepki.tehdit(get_tree(), at, "top", 1.2)
 				GulleIzi.ucur(self, Vector3(at.x * 0.4 + randf_range(-9.0, 9.0), sur.dis_yol_y() + 1.1, sur.dis_sur_z1() + 0.3), at, 1.2, 0.16,
 					_gyf, player.global_position, func(): Fx.trauma(0.2))

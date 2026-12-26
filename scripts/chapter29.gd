@@ -419,7 +419,7 @@ func _stone_loop(p: Person) -> void:
 				st.global_position = from.lerp(land, k * k) + Vector3(0, sin(k * PI) * 0.35, 0), 0.0, 1.0, 0.75)
 		tw.tween_callback(func():
 			if is_instance_valid(st):
-				Audio.sfx("land_thud", -16.0, 1.3)
+				Audio.sfx("tas", -20.5, 1.10)
 				get_tree().create_timer(5.0, false).timeout.connect(st.queue_free))      # güvertede kalır, sonra silinir
 		await get_tree().create_timer(randf_range(1.2, 2.0), false).timeout
 
@@ -553,7 +553,7 @@ func _spawn_hook() -> void:
 	Props.interactable(n, id, Vector3(1.0, 1.4, 1.0), Vector3(0.6, -0.4, 0)).global_position = top + carrack.global_transform.basis.x * 0.6 - Vector3(0, 0.4, 0)
 	_hooks[id] = {"node": n, "life": HOOK_LIFE, "z": z, "stand": _deck(Vector3(-SeaBattle.RAIL_X + 1.0, 0.05, z)),
 		"tirman": TIRMAN_SON if sira > 4 else TIRMAN_T}
-	Audio.sfx("kick_metal", -6.0, 1.5)
+	Audio.sfx("kanca", -4.5, 1.18)
 	_ipe_bak(n, z)
 	# İki kancada bir seslenilir (altısında da aynı söz); kaptan konuşurken onun sözü yeter
 	if _kanca_soz == 0 or sira - _kanca_soz >= 2:
@@ -650,7 +650,7 @@ func _cut(id: String) -> void:
 		_dusur(_hooks[id]["azap"])
 	_hooks.erase(id)
 	cut += 1
-	Audio.sfx("pick_tap", -4.0, 0.8)
+	Audio.sfx("balta", -5.0, 0.93)
 	_tasci_diz()
 	SeaBattle.cut_hook(n, sea_y)       # kopan ip kadırgadan sarkar, kanca suya düşer (yayma P3; anında siliniyordu)
 	for c: Node in carrack.get_meta("crew"):
@@ -694,7 +694,7 @@ func _it(id: String) -> void:
 			_asili.erase(az)
 			if is_instance_valid(az["kutu"]):
 				az["kutu"].queue_free()
-			Audio.sfx("land_thud", -10.0, 1.5)
+			Audio.sfx("darbe", -14.0, 1.18)
 			_dusur(az)
 			SeaBattle.cut_hook(az["ip"], sea_y)
 			_tasci_diz()
@@ -777,7 +777,7 @@ func _dusur(az: Dictionary) -> void:
 			p.global_position = Vector3(lerpf(from.x, to.x, t), lerpf(from.y, to.y, t * t), lerpf(from.z, to.z, t))
 			p.rotation.x = -t * 1.3, 0.0, 1.0, 0.05 if Stage.fast() else 0.9)
 	tw.tween_callback(func():
-		Audio.sfx("land_thud", -10.0)
+		Audio.sfx("dus_govde", -15.0)
 		if is_instance_valid(p):
 			p.queue_free())
 
@@ -786,7 +786,7 @@ func _tasla_dusur(az: Dictionary) -> void:
 	_taslanan.append(az)            # _asili'ye giremez: dövüş 3 yerine 4-5 kişiyle başlıyordu
 	await get_tree().create_timer(1.4, false).timeout
 	_taslanan.erase(az)
-	Audio.sfx("land_thud", -6.0, 1.3)
+	Audio.sfx("darbe", -10.5, 1.10)
 	_dusur(az)
 	SeaBattle.cut_hook(az["ip"], sea_y)
 
@@ -1006,7 +1006,7 @@ func _birini_at(d: Node3D, el: Array) -> void:
 			o.y = b.origin.y + 0.75 * sin(minf(k / 0.45, 1.0) * PI * 0.5) if k < 0.45 else lerpf(b.origin.y + 0.75, su.y, pow((k - 0.45) / 0.55, 2.0))
 			d.global_transform = Transform3D(Basis(ek2, -k * 1.4) * b.basis, o), 0.0, 1.0, 0.05 if Stage.fast() else 1.3)
 	await tw2.finished
-	Audio.sfx("splash", -6.0, 0.9)
+	Audio.sfx("dalis", -0.5, 0.96)
 	Vfx.splash(self, Vector3(su.x, sea_y + 0.1, su.z), 1.0)
 	Vfx.water_ring(self, Vector3(su.x, sea_y, su.z), sea_y, 0.3, 1.8, 1.4, 0.5)
 	if is_instance_valid(d):
@@ -1088,7 +1088,7 @@ func _esya_dustu(n: Node) -> void:
 ## Yanaşmış kadırgadaki azabın elinden çıkar (denizin üstünde, dost geminin üstünde havada beliriyordu).
 func _pot_flies(at: Vector3) -> void:
 	await Olay.comlek_at(self, _atan, at, 0.8, 4.0)      # başının üstüne kaldırır, küpeşteyi ve tayfayı aşırır
-	Audio.sfx("land_thud", -8.0)        # çömlek güverteye çarpar
+	Audio.sfx("comlek", -13.0)        # çömlek güverteye çarpar
 	DostTepki.tehdit(get_tree(), at, "tas")
 
 
@@ -1313,7 +1313,7 @@ func _kova_turu(p: Person, j: int) -> void:
 				p.set_meta("kovali", true)
 				p.give_tool("bucket")
 			p.reach_to(_deck(Vector3(1.2, 0.95, 2.6)), 0.6)
-			Audio.sfx_at("splash", p, -14.0, 1.5)
+			Audio.sfx_at("doldur", p, -9.0, 1.18)
 			await get_tree().create_timer(1.4, false).timeout
 			dolu = true
 			continue
@@ -1333,7 +1333,7 @@ func _kova_turu(p: Person, j: int) -> void:
 		await get_tree().create_timer(0.25, false).timeout
 		dolu = false
 		Vfx.splash(self, at + Vector3(0, 0.3, 0), 0.5)
-		Audio.sfx("splash", -10.0, 1.2)
+		Audio.sfx("dok", -5.0, 1.07)
 		if phase == "fire" and _fires.has(id):
 			_ates_tut(_fires[id]["node"], 0.82)
 		await get_tree().create_timer(0.9, false).timeout
@@ -1460,7 +1460,7 @@ func _sondur(p: Person, atesler: Array) -> void:
 		p.reach_to(at + Vector3(0, 0.5, 0), 0.4)
 		Vfx.splash(self, at + Vector3(0, 0.3, 0), 0.5)
 		Vfx.steam(self, at + Vector3(0, 0.3, 0), true, 3.0)
-		Audio.sfx("splash", -8.0, 1.2)
+		Audio.sfx("sondur", -3.0, 1.07)
 		var tw := n.create_tween()
 		tw.tween_property(n, "scale", Vector3.ONE * 0.05, 0.05 if Stage.fast() else 0.6)
 		tw.tween_callback(n.queue_free)
@@ -1742,7 +1742,7 @@ func _halat_kes(id: String) -> void:
 		hud.set_chase("", 0.0)
 		hud.set_prompt("")
 	_halat_hedef()
-	Audio.sfx("pick_tap", -4.0, 0.8)
+	Audio.sfx("balta", -5.0, 0.93)
 	Stage.grip_release(h["p"])
 	if is_instance_valid(h["kutu"]):
 		h["kutu"].queue_free()
@@ -1796,7 +1796,7 @@ func _wind() -> void:
 	# Yaralı girişte "sıfır kayıp" denmez (güvertede kılıç ve ateş varken de söyleniyordu)
 	_outcome = "29.1" if boarders <= 1 and fires_left == 0 and _duel_won else "29.2"
 	await hud.fade_to(0.0, 0.5)
-	Audio.sfx("whoosh_fly", -4.0, 0.6)
+	Audio.sfx("esinti", -4.5, 0.86)
 	player.free_look = true              # gemi giderken başını çevirebilir (9 sn kilitliydi)
 	var t := 0.0
 	var acildi := false
@@ -1814,7 +1814,7 @@ func _wind() -> void:
 			kapi.position.y = -3.6 * pow(clampf((t - 1.2) / 3.2, 0.0, 1.0), 1.7)      # ağır ağır batar: oyuncu açılışını görür
 		if not acildi and t > 0.8:
 			acildi = true
-			Audio.sfx("kick_metal", -6.0, 0.5)
+			Audio.sfx("zincir", -6.0, 0.82)
 			captain.emote("point")
 		if not soz and t > 2.0:              # zincir gözünün önünde batarken
 			soz = true
@@ -1829,7 +1829,7 @@ func _wind() -> void:
 ## Rüzgâr göz önünde gelir: ses, bütün gemilerde dolan yelkenler; baş yandaki geminin yelkenlerine ve halatların olduğu yana
 ## bir kez döner (küpeştede kıyıya bakan oyuncunun arkasında kalıyordu)
 func _ruzgar_gelir() -> void:
-	Audio.sfx("whoosh_fly", -4.0, 0.6)
+	Audio.sfx("esinti", -4.5, 0.86)
 	# Kendi ana yelkeni (küpeşteden yandaki gemiye bakınca yelkenler yandan, ip gibi görünüyordu)
 	var ana: Node3D = null
 	for s: Node3D in carrack.get_meta("sails", []):
@@ -1849,7 +1849,7 @@ func _ruzgar_gelir() -> void:
 			SeaBattle.fill_sails(ships[i], clampf(k * 1.4 - 0.1 * i, 0.0, 1.0)), 0.0, 1.0, 0.05 if Stage.fast() else RUZGAR_T)
 	if not Stage.fast():
 		await get_tree().create_timer(1.2, false).timeout
-		Audio.sfx("cloth", -4.0, 0.6)
+		Audio.sfx("esinti", 5.0, 0.86)
 
 
 # ================================================================ etkileşim
@@ -1881,12 +1881,12 @@ func _on_interact(id: String) -> void:
 		_pour((_fires[id]["node"] as Node3D).global_position + Vector3(0, 0.3, 0), empty)
 		_drop()
 		if empty:
-			Audio.sfx("splash", -14.0, 1.6)
+			Audio.sfx("doldur", -9.0, 1.21)
 			hud.bark("SPK_TOLGA", "D_CARRY_EMPTY", 2.4)
 			_update_objective()
 			_on_focus(_focus)             # elde su yok: "suyu dök" yazısı kalmasın
 			return
-		Audio.sfx("splash", -6.0, 1.2)
+		Audio.sfx("dok", -1.0, 1.07)
 		_dokulen += 1
 		_ates_dok(id)
 		_on_focus(_focus)
@@ -1901,7 +1901,7 @@ func _pick() -> void:
 	EsyaModel.kova_as(player, _carry, "kova", Vector3.ZERO)
 	Props.strip_outlines(_carry)
 	_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
-	Audio.sfx("splash", -14.0, 1.6)
+	Audio.sfx("doldur", -9.0, 1.21)
 	# Kova fıçıya daldırılınca fıçının suyu dalgalanır (yayma P3)
 	var wtop := carrack.to_global(Vector3(1.2, DECK + 1.045, 2.6))
 	Vfx.water_ring(self, wtop, wtop.y, 0.06, 0.36, 0.9, 0.6)

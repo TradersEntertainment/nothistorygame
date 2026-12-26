@@ -327,7 +327,7 @@ func _setup_gun_crew() -> void:
 func _fire() -> void:
 	if not drill.physical:
 		walls.fire_flash()
-		Audio.sfx("cannon", 2.0, 0.75)
+		Audio.sfx_at("sahi", gun, 2.5)
 		Vfx.explosion(self, gun.position + Vector3(0, 1.6, -5.0), 1.6)
 		player.shake(1.0)
 		var tw := create_tween()
@@ -343,7 +343,7 @@ func _fire() -> void:
 		at = drill.last_impact
 	if yikim == null or not drill.physical:
 		walls.impact(at)
-		Audio.sfx("explosion_big", -8.0)
+		Audio.sfx_at("gulle_duvar", at, -6.5)
 	_tally_mark(hit)
 	if yikim:
 		_carpti(hit, at)
@@ -356,7 +356,7 @@ func _fire() -> void:
 			if is_instance_valid(c):
 				c.emote("cheer")
 		urban.emote("cheer")
-		Audio.sfx("crowd_camp", -4.0, 1.15)
+		Audio.sfx("sevinc", 1.0, 1.05)
 		await hud.say("SPK_URBAN", "D20O_U_HIT_%d" % mini(hits, 3))
 	elif _hendege_dustu():
 		await hud.say("SPK_URBAN", "D20O_U_MISS")
@@ -618,7 +618,7 @@ func _catlak_ciz(k: int, yeni := true) -> void:
 ## Tunç çatlıyor: tok bir tık, çatlaktan fışkıran buhar
 func _catlak_ani() -> void:
 	_catlak_ciz(cracks)
-	Audio.sfx("door_metal", 0.0, 1.7)
+	Audio.sfx("demir", 2.5, 1.24)
 	Audio.sfx("kick_metal", -2.0, 0.6)
 	Fx.trauma(0.32)
 	for i in 3:
@@ -670,7 +670,7 @@ func _cool_step(sicak := false) -> void:
 			if fmod(_cool, 0.8) < dt:
 				# Buhar namlunun üstünde, seyrek: kadrajın üst yarısını kaplıyordu
 				Vfx.steam(self, gun.global_position + Vector3(randf_range(-0.6, 0.6), 1.9, randf_range(-3.0, -0.5)), false, 1.5)
-				Audio.sfx_at("fire_crackle", gun, -6.0)
+				Audio.sfx_at("cizir", gun, -8.0)
 				jug.rotation_degrees.x = -35.0           # testi eğilir, yağ dökülür
 		else:
 			jug.rotation_degrees.x = 0.0
@@ -684,7 +684,7 @@ func _cool_step(sicak := false) -> void:
 		tik -= dt * (0.5 + 2.5 * isi)
 		if tik <= 0.0:
 			tik = randf_range(0.8, 1.6)
-			Audio.sfx_at("kick_metal", gun, -13.0 + 7.0 * isi, randf_range(1.8, 2.5))
+			Audio.sfx_at("demir_kucuk", gun, -13.0 + 7.0 * isi + 1.5, randf_range(1.28, 1.52))
 		duman -= dt
 		if duman <= 0.0 and isi > 0.35:
 			duman = 1.1
@@ -733,7 +733,7 @@ func _cool_step(sicak := false) -> void:
 				await Stage.walk_player(player, band_at, 1.6, band_at, 3.0)
 			player.show_prop("tape", 2.2)
 			player.hand_gesture("reach")
-			Audio.sfx("paper_tear", -6.0, 0.8)
+			Audio.sfx("bant", 2.0, 0.93)
 			await get_tree().create_timer(0.6, false).timeout
 			_tape_band(-2.6 + _taped_now * 0.9)
 			await hud.say("SPK_TOLGA", "D20O_T_TAPE")
@@ -1476,15 +1476,15 @@ func _incoming() -> void:
 	await get_tree().create_timer(0.55, false).timeout
 	if not is_inside_tree():
 		return
-	Audio.sfx("cannon", -18.0, 1.35)
+	Audio.sfx("top_uzak", -7.5, 1.12)
 	await get_tree().create_timer(0.3, false).timeout
-	Audio.sfx("whoosh_fly", -10.0, 1.6)
+	Audio.sfx("gulle_gec", -4.5, 1.21)
 	await get_tree().create_timer(0.45, false).timeout
 	if not is_inside_tree():
 		return
 	Vfx.dust(self, at + Vector3(0, 0.3, 0), 1.4)
 	Vfx.explosion(self, at, 0.35)
-	Audio.sfx("explosion_small", -6.0, randf_range(0.85, 1.1))
+	Audio.sfx_at("gulle_yer", at, 3.0)
 	Fx.trauma(clampf(0.5 - at.distance_to(player.global_position) / 40.0, 0.08, 0.35))
 	for c in crew:
 		if is_instance_valid(c) and c.global_position.distance_to(at) < 9.0:

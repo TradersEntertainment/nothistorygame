@@ -953,7 +953,7 @@ func _throw_in(kind: String, atan_x := INF) -> void:
 		Vfx.dust(self, to, 0.6)
 		_atilan.append(n)
 		_dolgu_yuksel())
-	Audio.sfx("land_thud", -6.0, 0.8 if kind == "bundle" else 0.6)
+	Audio.sfx("cuval", -11.5, lerpf(1.0, 0.8 if kind == "bundle" else 0.6, 0.35))
 
 
 ## Hendek görünür biçimde dolar: her demetle gedik önündeki dolgu bu yakaya bir basamak uzar (yarımdan onda sekize; tam dolusu
@@ -976,7 +976,7 @@ func _dolgu_yuksel() -> void:
 	load("res://scripts/level/savas_alani.gd").hendek(d)
 	for k in 2:
 		Vfx.dust(self, Vector3(-2.5 + 5.0 * k, sur.ova_y() - 0.8, sur.hendek_z(adim / 12.0) + randf_range(-0.6, 0.6)), 0.9)
-	Audio.sfx("land_thud", -8.0, 0.7)      # "rubble" diye ses dosyası yok: hendek sessiz doluyordu
+	Audio.sfx("moloz", -13.5, 0.90)      # "rubble" diye ses dosyası yok: hendek sessiz doluyordu
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if not is_inside_tree():
@@ -1073,7 +1073,7 @@ func _etkilesim(id: String) -> void:
 				_drop_carry()
 				_pick("torch")
 				torch_lit = true
-				Audio.sfx("fuse_burn", -8.0, 1.2)
+				Audio.sfx("tutus", -5.5, 1.07)
 				_update_objective()
 		"hasan":
 			if phase == "hasan":
@@ -1092,7 +1092,7 @@ func _light_fire(i: int) -> void:
 	_fire_lights.append(Night.campfire(self, n.global_position, 1.0, false))
 	fires_lit += 1
 	_ordugah_isigi(fires_lit)
-	Audio.sfx("fuse_burn", -6.0, 0.9)
+	Audio.sfx("tutus", -2.0, 0.96)
 	if fires_lit == 1:
 		hud.bark("SPK_TOLGA", "D32O_T_FIRE_1", 3.5)
 	elif fires_lit == 3:
@@ -1100,7 +1100,7 @@ func _light_fire(i: int) -> void:
 		# Rüzgâr meşaleyi söndürür: Kadri'nin kazanının ateşinden yeniden yakılır
 		torch_lit = false
 		_drop_carry()
-		Audio.sfx("whoosh_fly", -6.0, 0.6)
+		Audio.sfx("tutus", -6.5, 0.86)
 	elif fires_lit == FIRES:
 		hud.bark("SPK_TOLGA", "D32O_T_FIRE_6", 3.5)
 	_update_objective()
@@ -1161,7 +1161,7 @@ func _process(delta: float) -> void:
 			_vwarn = -1.0
 			_volley = VOLLEY_EVERY
 			_yaylim_son = _t
-			Audio.sfx("whoosh_fly", -4.0)
+			Audio.sfx("ok_gec", -1.0)
 			hud.set_qte("")
 			if not _covered():
 				arrows += 1
@@ -1265,7 +1265,7 @@ func _greek_fire() -> void:
 	tw.tween_property(pot, "position", _fire_at, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		pot.queue_free()
-		Audio.sfx("explosion_small", -4.0, 0.8)
+		Audio.sfx_at("tutus", _fire_at, 0.0, 0.9, 6.0, 60.0)
 		Vfx.explosion(self, _fire_at + Vector3(0, 0.4, 0), 0.7)
 		if _fire_t < 0.0:      # toprak çömlek havadayken döküldü: ateş tutunmaz (yoksa bölüm boyu sönmeden yanıyordu)
 			Vfx.dust(self, _fire_at, 1.2)
@@ -1397,7 +1397,7 @@ func _ladders() -> void:
 			else:
 				usta.face_toward(BENCH)
 				usta.emote("swing")
-				Audio.sfx_at("pick_tap", usta, -2.0, 0.95)
+				Audio.sfx_at("cekic", usta, -3.0)
 				_basamak_koy()
 				_update_objective()
 				continue
@@ -1418,7 +1418,7 @@ func _ladders() -> void:
 			olcer.vur(good)
 			if good:
 				_basamak_koy()
-				Audio.sfx("pick_tap", -4.0, 1.0)
+				Audio.sfx("cekic", -4.5)
 				if not GameState.autotest or _yuru_on():
 					sirada = 1.2
 					_marangoz_koyar()
@@ -1427,7 +1427,7 @@ func _ladders() -> void:
 						return phase in ["rungs", "mantlet"] and player.global_position.distance_to(BENCH) < 14.0})
 			else:
 				bad_rungs += 1
-				Audio.sfx("kick_metal", -8.0, 1.3)
+				Audio.sfx("zirh", -6.5, 1.10)
 				hud.bark("SPK_USTA", "D32O_U_RUNG_BAD", 3.0)
 			_update_objective()
 		_rung_press = false
@@ -1756,7 +1756,7 @@ func _guns() -> void:
 func _fire() -> void:
 	if not drill.physical:
 		walls.fire_flash()
-		Audio.sfx("cannon", 2.0, 0.75)
+		Audio.sfx_at("sahi", gun, 2.5)
 		Vfx.explosion(self, gun.position + Vector3(0, 1.6, -5.0), 1.6)
 		player.shake(1.0)
 		await get_tree().create_timer(1.6, false).timeout
@@ -1767,7 +1767,7 @@ func _fire() -> void:
 	if drill.physical and drill.last_impact != Vector3.INF:
 		at = drill.last_impact
 	walls.impact(at)
-	Audio.sfx("explosion_big", -8.0)
+	Audio.sfx_at("gulle_duvar", at, -6.5)
 	_siperlik_ac()
 	if hit:
 		hits += 1
@@ -1854,7 +1854,7 @@ func _cool_step() -> void:
 			jug.rotation_degrees.x = -35.0           # testi eğilir, yağ dökülür
 			if fmod(_cool, 0.8) < dt:
 				Vfx.steam(self, gun.global_position + Vector3(randf_range(-0.6, 0.6), 1.9, randf_range(-3.0, -0.5)), false, 1.5)
-				Audio.sfx_at("fire_crackle", gun, -6.0)
+				Audio.sfx_at("cizir", gun, -8.0)
 			ibre.bas = true
 		else:
 			jug.rotation_degrees.x = 0.0
@@ -1865,7 +1865,7 @@ func _cool_step() -> void:
 		tik -= dt * (0.5 + 2.5 * isi)
 		if tik <= 0.0:
 			tik = randf_range(0.8, 1.6)
-			Audio.sfx_at("kick_metal", gun, -13.0 + 7.0 * isi, randf_range(1.8, 2.5))
+			Audio.sfx_at("demir_kucuk", gun, -13.0 + 7.0 * isi + 1.5, randf_range(1.28, 1.52))
 		duman -= dt
 		if duman <= 0.0 and isi > 0.35:
 			duman = 1.1
@@ -1890,13 +1890,13 @@ func _karsi_ates() -> void:
 	var y := gun.global_position + Vector3(-9.5, 0.0, -5.0)
 	sur_er.gulle(y, 1.2)       # kule tepesindeki küçük top parlar, gülle havada görünür
 	await get_tree().create_timer(0.4, false).timeout
-	Audio.sfx("cannon", -14.0, 1.35)
+	Audio.sfx("top_uzak", -3.5, 1.12)
 	await get_tree().create_timer(0.8, false).timeout
 	if phase != "cool":
 		return
 	Vfx.explosion(self, y + Vector3(0, 0.4, 0), 0.7)
 	Vfx.dust(self, y + Vector3(0, 0.3, 0), 1.8)
-	Audio.sfx("land_thud", 0.0, 0.7)
+	Audio.sfx_at("gulle_yer", y, 0.5, 0.90)
 	player.shake(0.55)
 
 

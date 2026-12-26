@@ -837,7 +837,7 @@ func _run() -> void:
 	# İş durunca usta seslenir (köprünün ucunda bekleyen oyuncuya kimse bir şey demiyordu)
 	IsDurumu.tak(self, {"ad": "kopru", "bitti": func() -> bool: return built >= SECTIONS, "iz": func() -> Array: return [built, step, lashes, _surukle < 0.9],
 		"canli": func() -> bool: return not hud.chain_busy() and not player.frozen and not _swimming_back,
-		"kademeler": [[20.0, func() -> void: IsDurumu.seslen([usta], player, "heave_shout", -8.0)]], "tekrar": 20.0})
+		"kademeler": [[20.0, func() -> void: IsDurumu.seslen([usta], player, "bagir", -3.0)]], "tekrar": 20.0})
 	if GameState.autotest:
 		while hud.chain_busy():      # test botu ışınlanır: konuşan görüşten çıkmasın
 			await get_tree().process_frame
@@ -1872,7 +1872,7 @@ func _karsi_atis(yan: float, uzak: float, surukle := false, gecik := 0.9, gozdag
 	var agiz := SUR_TOPU
 	var su := Vector3(yan * uzak, 0.03, SHORE_Z + (11.0 if uzak > 5.5 else 6.5) + SEC_LEN * built)
 	Vfx.explosion(self, agiz, 0.45)
-	Audio.sfx("top_orta", -0.5, 1.09)
+	Audio.sfx_at("top", agiz, -2.0, 1.05)
 	if is_instance_valid(_sur_top):      # geri teper
 		var tz := SUR_TOP_Z
 		var tep := create_tween()
@@ -1891,7 +1891,7 @@ func _karsi_atis(yan: float, uzak: float, surukle := false, gecik := 0.9, gozdag
 	await tw.finished
 	g.queue_free()
 	DON.su_sutunu(self, su, 5.5)
-	Audio.sfx("sutun", 2.5, 0.91)
+	Audio.sfx_at("sutun", su, 2.5, 0.91)
 	if gozdagi:
 		player.shake(0.15)
 		var sl := create_tween()
@@ -2236,7 +2236,7 @@ func _top_atesle() -> void:
 		for k in 4:
 			Vfx.sparks(self, falya, 0.8)
 			await get_tree().create_timer(0.25, false).timeout
-	Audio.sfx("cannon", -2.0)
+	Audio.sfx_at("top", agiz, 2.0)
 	player.shake(0.4)
 	if fast:
 		Vfx.explosion(self, agiz, 0.8)

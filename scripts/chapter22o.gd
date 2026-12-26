@@ -652,7 +652,7 @@ func _give_hide() -> void:
 	_ropes[2].visible = false      # halatın oyuncuya inen parçası _rope_far/_rope_near (ince yuvarlak ip)
 	_pose_hide(hides, 0.0)
 	_update_ropes()
-	Audio.sfx("land_thud", -14.0, 1.3)
+	Audio.sfx("bez", -18.5, 1.10)
 	_update_objective()
 	_refresh_prompt()
 
@@ -771,12 +771,12 @@ func _hide_tick(delta: float) -> void:
 		_hammer.rotation.x = -0.2 - absf(sin(_t * 7.5)) * 1.1
 		if _nail_t > 0.42:
 			_nail_t = 0.0
-			Audio.sfx("land_thud", -12.0, 1.6)
+			Audio.sfx("cekic", -16.0, 1.21)
 			player.shake(0.05)
 	else:
 		if _nail_t > 0.9:
 			_nail_t = 0.0
-			Audio.sfx("wood_creak", -14.0, randf_range(0.9, 1.1))
+			Audio.sfx("gicir_ince", -6.5)
 		if _hide_p > 0.7:
 			for k in [1, 2]:
 				if _crew[k].activity != "hammer":
@@ -871,7 +871,7 @@ var _fire_snd: AudioStreamPlayer3D
 
 func _burn(level: int) -> void:
 	if _fire_snd == null:
-		_fire_snd = Audio.loop_at("fire_crackle", tower, 0.0)     # kule sessiz yanıyordu
+		_fire_snd = Audio.loop_at("yangin", tower, 1.0)     # kule sessiz yanıyordu
 	for i in 4 * level:
 		var f := Flame.blaze(tower, randf_range(0.4, 0.9), randf_range(1.2, 2.6), Vector3(randf_range(-2.2, 2.2), randf_range(0.8, 5.0 + level * 3.0), randf_range(-2.4, -1.6)))      # alev (eskiden turuncu koni)
 		_fire.append(f)
@@ -1054,7 +1054,7 @@ func _take(kind: String) -> void:
 		player.hold_both(Vector3(-0.33, 0.2, 0.06), Vector3(0.33, 0.2, 0.06), _carry)
 	elif kind == "hide":
 		player.avuclarla(Vector3(-0.27, -0.12, 0.04), Vector3(0.27, -0.21, 0.04), _carry)
-	Audio.sfx("land_pot", -10.0, 0.8)
+	Audio.sfx("al", -4.0, 0.93)
 	_update_objective()
 
 
@@ -1087,7 +1087,7 @@ func _hide_done() -> void:
 	hides += 1
 	# Bir üst kat görünür: sıradaki derinin üst kenarını tutacak usta orada durur
 	_show_levels(mini(4, 2 + hides))
-	Audio.sfx("kick_metal", -10.0, 1.4)
+	Audio.sfx("cekic", -8.5, 1.14)
 	if hides == 2:
 		hud.bark("SPK_HASAN", "D22O_H_HIDE_2", 2.5)
 	_update_objective()
@@ -1121,7 +1121,7 @@ func _wet() -> void:
 	wet = true
 	for i in 4:
 		Vfx.steam(self, TOWER + Vector3(randf_range(-2.0, 2.0), randf_range(1.5, 9.0), -2.6), false, 3.0)
-	Audio.sfx("splash", -8.0)
+	Audio.sfx("dok", -2.5)
 	hud.bark("SPK_HASAN", "D22O_H_WET", 3.0)
 	_update_objective()
 	_check_done()
@@ -1165,7 +1165,7 @@ func _volley_tick(delta: float) -> void:
 			_yaylim_ok = false
 			_volley = VOLLEY_EVERY
 			_update_objective()
-			Audio.sfx("whoosh_fly", -4.0)
+			Audio.sfx("ok_gec", -1.0)
 			if not _covered():
 				arrows += 1
 				# İlk ok fese saplanır: sıyırır ("kafama değil" denirken 30 can gidiyordu); fes yoksa gerçek yara
@@ -1406,7 +1406,7 @@ func _hasan_bagirir() -> void:
 			hasan.face_toward(TOWER)
 			hasan.emote(["wave", "offer2"][k % 3])
 			if k % 3 == 0:
-				Audio.sfx_at("heave_shout", hasan, -5.0, randf_range(0.95, 1.05))
+				Audio.sfx_at("bagir", hasan, 1.0)
 		k += 1
 		await get_tree().create_timer(randf_range(2.2, 3.4), false).timeout
 
@@ -1454,7 +1454,7 @@ func _fire_night() -> void:
 		tw.tween_property(b, "global_position", TOWER + Vector3(randf_range(-0.8, 0.8), 0.4, -2.9), 0.8)
 		await tw.finished
 		Vfx.explosion(self, b.global_position + Vector3(0, 0.5, 0), 1.3)
-		Audio.sfx("explosion_big", -2.0)
+		Audio.sfx_at("patlama", b.global_position, 6.0)
 		player.shake(0.5)
 		b.queue_free()
 		_burn(i + 1)
@@ -1537,7 +1537,7 @@ func _fici_yolla(i: int) -> void:
 		s += v * dt
 		don.rotation.x += v * dt / FICI_R
 	Vfx.explosion(self, b.global_position + Vector3(0, 0.4, 0), 1.3)
-	Audio.sfx("explosion_big", -2.0)
+	Audio.sfx_at("patlama", b.global_position, 6.0)
 	player.shake(0.5)
 	b.queue_free()
 	_burn(i + 1)
@@ -1654,7 +1654,7 @@ func _cokus() -> void:
 		for i in range(saved, carpenters.size()):
 			_atla(carpenters[i], i - saved)
 		await get_tree().create_timer(0.1 if Stage.fast() else 0.55, false).timeout
-	Audio.sfx("land_thud", 0.0, 0.5)
+	Audio.sfx_at("tahta_kir", TOWER, -5.5, 0.82)
 	Vfx.dust(self, TOWER + Vector3(0, 2.0, 0), 2.0)
 	var tw2 := create_tween()
 	# Önce sura doğru yatar, sonra bütün boyuyla dolgunun üstüne devrilir (18 derecede durup yanan bir kule kalıyordu)
@@ -1663,8 +1663,8 @@ func _cokus() -> void:
 	tw2.tween_callback(Audio.sfx.bind("wood_creak", 0.0, 0.55))
 	tw2.tween_method(_kule_yatir, -14.0, -84.0, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw2.finished
-	Audio.sfx("explosion_big", -4.0, 0.7)
-	Audio.sfx("land_thud", 2.0, 0.45)
+	Audio.sfx_at("cokme", TOWER + Vector3(0, 0.8, -8.0), 0.0, 0.90, 14.0, 200.0)
+	Audio.sfx_at("tahta_kir", TOWER + Vector3(0, 0.8, -8.0), 0.0, 0.81, 14.0, 200.0)
 	player.shake(0.9)
 	for i in 4:
 		Vfx.dust(self, TOWER + Vector3(randf_range(-1.6, 1.6), 0.8, -3.0 - i * 3.6), 1.6)
@@ -1731,7 +1731,7 @@ func _atla(p: Person, k: int) -> void:
 	p.remove_meta("no_audit")
 	p.remove_meta("airborne")
 	p.set_activity("crouch")
-	Audio.sfx("land_thud", -3.0, 1.1)
+	Audio.sfx("inis", -6.5, 1.04)
 	Vfx.dust(self, b, 0.6)
 	player.shake(0.12)
 	await get_tree().create_timer(1.6, false).timeout
@@ -1976,7 +1976,7 @@ func _sepet_dokuldu(yer := Vector3.INF) -> void:
 	else:
 		_dolgu_uzak(baskets * DOLGU_SEPET)
 	_tip_earth(yer)
-	Audio.sfx("land_thud", -6.0, 0.8)
+	Audio.sfx("moloz", -11.5, 0.93)
 	hud.bark("SPK_HASAN", "D22O_H_BASKET_%d" % baskets, 2.5)
 	if baskets >= 3:
 		_show_levels(2)      # ilk derinin üst kenarını tutacak usta birinci katta durur
@@ -2009,7 +2009,7 @@ func _bos_bak(delta: float) -> void:
 	if _bos_n == 1:
 		hasan.face_toward(player.global_position)
 		hasan.emote("wave")
-		Audio.sfx_at("heave_shout", hasan, -3.0, 1.0)
+		Audio.sfx_at("bagir", hasan, 3.0)
 	elif baskets < 3 and carrying == "":
 		_sepet_dokuldu(DROP + Vector3(1.6, 0.9, 0))
 	else:

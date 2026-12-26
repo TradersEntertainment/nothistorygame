@@ -188,7 +188,7 @@ func _kosu_bas() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ_RUN"), level.end_point() + Vector3(0, 1.4, 0))
 	hud.show_controls(true, "UI_WARRANTY_HINT" if _warned and warranty else "UI_RUN2_HINT")
-	Audio.sfx("heave_shout", -2.0)
+	Audio.sfx("zorlan", 4.0)
 	Audio.sfx("wood_creak", 0.0, 0.7)
 	var asagi := player.global_position + level.down_dir() * 40.0
 	if Stage.fast():
@@ -547,7 +547,7 @@ func _stumble(o: Dictionary) -> void:
 	stumble_t = 0.9
 	player.shake(1.0)
 	player.flail(0.7)
-	Audio.sfx("land_thud", -8.0, 1.1)
+	Audio.sfx("dus_govde", -13.0, 1.04)
 	var lines := ["D2_T_STUMBLE_1", "D2_T_STUMBLE_2", "D2_T_STUMBLE_3"]
 	var line: String = lines[_stumble_i % lines.size()]
 	# Koşunun sözleri sürüyorsa araya girer (yalnız başlarda: sona doğru garantiye ve "Yokuş bitiyor"a yer kalsın)
@@ -850,7 +850,7 @@ func _plunge(temiz: bool) -> void:
 	_dive_uw = true
 	level.halat_bat()
 	hud.cut_voice()
-	Audio.sfx("splash", -5.0 if temiz else 0.0, 1.0 if temiz else 0.8)
+	Audio.sfx("dalis", 0.5 if temiz else 5.5, lerpf(1.0, 1.0 if temiz else 0.8, 0.35))
 	level.splash(surf + fwd * 1.8, not temiz)      # çarpış sütunu gözün dibinde değil, biraz önde (iri damlalar kameraya yapışıyordu)
 	# Çarpışın halkaları: biri hızla, biri yavaşça açılır (köpük suyun yüzünde bir süre kalır)
 	level.ripple(surf + fwd * 0.5, 0.4, 2.6, 1.1, 0.55)
@@ -878,7 +878,7 @@ func _plunge(temiz: bool) -> void:
 	_breath = 1.0 if temiz else 0.35
 	level.splash(surf - fwd * 0.9)
 	level.ripple(surf, 0.4, 2.6, 1.8, 0.55)
-	Audio.sfx("splash", -10.0, 1.3)
+	Audio.sfx("dok", -5.0, 1.10)
 	player.floating = true
 	player.camera.rotation.z = 0.0
 	# Başı sudan çıktı: saçından gözünün önüne su damlar
@@ -1082,7 +1082,7 @@ func _kuma_cek(tutan: Node3D) -> void:
 		return
 	Stage.walk_on_ground(tutan, q + (tutan.global_position - q).normalized() * 1.1, _kum_y, 2.4, q)
 	player.shake(0.4)
-	Audio.sfx("splash", -10.0, 1.1)
+	Audio.sfx("dok", -4.5, 1.04)
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", q, uz / 2.2).set_trans(Tween.TRANS_SINE)
 	await tw.finished
@@ -2459,7 +2459,7 @@ func _ok_yedi() -> void:
 	_breath = maxf(0.0, _breath - 0.25)
 	_agir_t = 0.7
 	player.shake(0.6)
-	Audio.sfx("land_thud", -6.0)
+	Audio.sfx("darbe", -11.0)
 	if GameState.flags.get("fez", true):
 		hud.fez.knock(0.6)
 	if _arrow_hits <= 3:
@@ -2795,7 +2795,7 @@ func _swim_free() -> bool:
 				bump_cd = 1.2
 				player.global_position += Vector3(dn.x, 0, dn.y).normalized() * 0.8
 				player.shake(0.35)
-				Audio.sfx("land_thud", -10.0, 1.3)
+				Audio.sfx("inis", -13.0, 1.10)
 				if not _swim_found.has("bump") and node.has_meta("kutuk"):
 					_swim_found["bump"] = true
 					hud.bark("SPK_TOLGA", "D2_T_SWIM_BUMP", 2.2)
@@ -2861,7 +2861,7 @@ func _swim_free() -> bool:
 					_kurek = true
 					player.shake(1.2)
 					level.splash(player.global_position)
-					Audio.sfx("splash", -4.0)
+					Audio.sfx("dalis", 1.5)
 					hud.set_qte("")
 					# Kürek sıyırır: nefes boşalır, kol savrulur, kalan yolda ağır çeker; zincirde de zor tutunur
 					_breath = 0.0

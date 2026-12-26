@@ -503,7 +503,7 @@ func _ye_adim(delta: float, yakin: bool) -> void:
 	if _ye_t <= 0.0:
 		_ye_t = 0.42
 		_gaga_vur()
-		Audio.sfx("chop", -11.0, randf_range(1.5, 1.8))
+		Audio.sfx("esya_koy", -8.0, randf_range(1.18, 1.28))
 		_yedi = minf(1.0, _yedi + 0.15)
 		_yem_ciz()
 		if _yedi >= 1.0:
@@ -758,7 +758,7 @@ func _pence() -> void:
 		player.shake(0.3)
 		hud.bark("SPK_SINERJI", "D16_S_CAT", 1.5)
 		Audio.sfx("cartoon_boing", -10.0, 0.8)     # kedinin pençesi
-		Audio.sfx("chicken", -2.0, 1.3)
+		Audio.sfx("tavuk_urk", 5.0, 1.10)
 	_kedi_gec("cekil", 1.6)      # her pençeden sonra yerine çekilir (masaya sıkışan tavuğu durmadan pençeliyordu)
 
 
@@ -910,7 +910,7 @@ func _peck() -> void:
 	await _ucus(0.07, func(_k: float) -> void: pass)
 	_pecks += 1
 	Audio.sfx("chicken", -6.0, 1.2)
-	Audio.sfx("pick_tap", -8.0, 1.6)            # gaga plastiğe değer
+	Audio.sfx("esya_koy", -8.0, 1.21)            # gaga plastiğe değer
 	var rt := create_tween()
 	rt.tween_property(_red, "scale:y", 0.3, 0.05)
 	if _pecks == 1:
@@ -1004,7 +1004,7 @@ func _respawn() -> void:
 		g._uzan_w = lerpf(0.7, 1.0, k)
 		_ele_koy(g, on)
 		_bak_adim(yuz.call(), get_process_delta_time(), 14.0))
-	Audio.sfx("cloth", -8.0, 1.3)
+	Audio.sfx("kanat", -1.0, 1.10)
 	var ust := kok + on * 0.56 + bos * 0.1 + Vector3(0, 1.22, 0)
 	await _ucus(0.4, func(k: float) -> void:
 		player.global_position = kap.lerp(ust, smoothstep(0.0, 1.0, k))
@@ -1022,7 +1022,7 @@ func _respawn() -> void:
 		player.global_position = ust.lerp(gergin, smoothstep(0.0, 1.0, k))
 		_ele_koy(g, on))
 	Audio.sfx("whoosh_fly", -8.0, 1.2)
-	Audio.sfx("chicken", -2.0, 1.25)
+	Audio.sfx("tavuk_urk", 5.0, 1.09)
 	await _ucus(0.13, func(k: float) -> void:
 		player.global_position = gergin.lerp(cik, k)
 		_ele_koy(g, on))
@@ -1038,12 +1038,12 @@ func _respawn() -> void:
 		player.camera.rotation.z = sin(k * 34.0) * 0.12 * (1.0 - k)
 		if int(k * 9.0) != _kanat:
 			_kanat = int(k * 9.0)
-			Audio.sfx("cloth", -10.0, 1.7))
+			Audio.sfx("kanat", -4.0, 1.24))
 	player.camera.rotation.z = 0.0
 	player.global_position = son
 	player.gravity_on = true
 	player.shake(0.4)
-	Audio.sfx("land_thud", -8.0, 1.4)
+	Audio.sfx("inis", -11.0, 1.14)
 	if phase == "free":
 		player.frozen = false
 	_respawning = false
@@ -1093,7 +1093,7 @@ func _tavuk_isi(delta: float) -> void:
 		var k := int(_t * 7.0)
 		if k != _kanat:
 			_kanat = k
-			Audio.sfx("cloth", -14.0, 1.8)
+			Audio.sfx("kanat", -8.5, 1.28)
 	_bakan_t -= delta
 	if _bakan_t > 0.0:
 		return
@@ -1236,7 +1236,7 @@ func _omuzdan_cek() -> void:
 	_girdap.ac(0.8)
 	if Stage.fast():
 		return
-	Audio.sfx("cloth", -8.0, 1.7)
+	Audio.sfx("kanat", -2.0, 1.24)
 	create_tween().tween_property(player, "eye_height", 0.95, 0.6).set_trans(Tween.TRANS_SINE)
 	await _ucus(0.55, func(_k: float) -> void: _bak_adim(_girdap.global_position, get_process_delta_time(), 7.0))
 	var t0 := tolga_npc.global_transform
@@ -1372,7 +1372,7 @@ func _garage_epilogue() -> void:
 		await pt.finished
 		hen.peck()
 		Audio.sfx("chicken", -8.0, 1.2)
-		Audio.sfx("chop", -14.0, 1.8)
+		Audio.sfx("esya_koy", -11.0, 1.28)
 		await get_tree().create_timer(0.05 if Stage.fast() else 0.8, false).timeout
 		pea.queue_free()
 	hen.follow = player      # artık peşinde

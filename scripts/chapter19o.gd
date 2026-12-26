@@ -311,7 +311,7 @@ func _tayfa_sindi(p: Person) -> void:
 	Brigantin.birak(p)
 	p.set_activity("crouch")
 	Olay.kiymik(self, ship.to_global(Vector3(signf(p.position.x) * 1.45, 1.75, p.position.z)), 0.7)
-	Audio.sfx_at("kick_metal", p, -8.0, 0.6)
+	Audio.sfx_at("tahta_kir", p, -8.0, 0.86)
 	brig_slow = 0.45 * _sinen      # gemi isabet anında ağırlaşır
 	_yelken_bosalt(_sinen)
 
@@ -326,7 +326,7 @@ func _yelken_bosalt(n: int) -> void:
 	y.set_meta("bos", true)
 	_bosalan += 1
 	y.set_meta("dolu", Vector2(y.position.y, (y.get_node("Bez") as Node3D).scale.x))
-	Audio.sfx_at("cloth", y, 4.0, 0.7)
+	Audio.sfx_at("yelken", y, 2.5, 0.90)
 	var tw := y.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(y, "position:y", y.position.y - (1.0 if n == 1 else 1.4), 1.1)
 	tw.tween_property(y.get_node("Bez"), "scale:x", 0.2, 0.7)
@@ -340,7 +340,7 @@ func _yelken_doldur() -> void:
 		var d: Vector2 = y.get_meta("dolu")
 		y.remove_meta("dolu")
 		y.remove_meta("bos")
-		Audio.sfx_at("cloth", y, 6.0, 0.8)
+		Audio.sfx_at("yelken", y, 2.5, 0.93)
 		var tw := y.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
 		tw.tween_property(y, "position:y", d.x, 1.0)
 		tw.tween_property(y, "rotation:y", 0.0, 0.4)
@@ -372,7 +372,7 @@ func _sur_duydu() -> void:
 	meter.noise = 0.25
 	meter.streak = 0
 	meter.say(tr("UI_19O_SUR_DUYDU"), Color("ff9a6a"), 3.0)
-	Audio.sfx("fire_whoosh", -10.0, 0.8)
+	Audio.sfx("tutus", -6.0, 0.93)
 	var tw := _nobet_isik.create_tween()
 	tw.tween_property(_nobet_isik, "light_energy", 7.0, 0.35)
 	tw.tween_interval(3.5)
@@ -532,7 +532,7 @@ func _meet() -> void:
 	var ysn := 0.1 if Stage.fast() else clampf(boat.global_position.distance_to(to) / 4.0, 1.6, 5.0)      # kürekle, kayarak değil
 	tw.tween_property(boat, "global_position", to, ysn).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_method(func(k: float): boat.global_basis = Basis(q0.slerp(q1, k)), 0.0, 1.0, ysn).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func(): Audio.sfx("land_thud", -8.0, 0.7))      # bordalar değer
+	tw.tween_callback(func(): Audio.sfx("tekne", -13.0, 0.90))      # bordalar değer
 	await tw.finished
 	_yanas = false
 	# Tespitte olduğu gibi ayakta: oturunca öndeki kürekçinin başı brigantini ve kaptanı kapatıyordu
@@ -815,7 +815,7 @@ func _son_kanca() -> void:
 	ship.add_child(kn)
 	kn.position = Vector3(0.7, 2.25, 5.3)
 	SeaBattle.demir_kanca(kn).rotation.x = PI
-	Audio.sfx("kick_metal", -2.0, 1.3)
+	Audio.sfx("kanca", -0.5, 1.10)
 	Audio.sfx("wood_creak", -2.0, 0.8)
 	player.shake(0.3)
 	meter.say(tr("UI_19O_KANCA"), Color("9fe08a"), 2.4)
@@ -834,7 +834,7 @@ func _son_kanca() -> void:
 	_cekili = false
 	brig_slow -= 0.9
 	_speed *= 0.5
-	Audio.sfx("cloth", 0.0, 1.4)
+	Audio.sfx("ip_sur", 4.5, 1.14)
 	player.shake(0.35)
 	meter.say(tr("UI_19O_KESTI"), Color("ff9a6a"), 2.6)
 	var uc: Vector3 = kic.call()
@@ -854,7 +854,7 @@ func _kaptan_keser() -> void:
 	tw.tween_callback(func(): captain.activity = "chop")
 	for i in 3:
 		tw.tween_interval(0.02 if Stage.fast() else 0.62)
-		tw.tween_callback(func(): Audio.sfx_at("pick_tap", captain, 2.0, randf_range(0.8, 1.0)))
+		tw.tween_callback(func(): Audio.sfx_at("balta", captain, 1.0))
 	tw.tween_interval(0.02 if Stage.fast() else 0.5)
 	tw.tween_callback(func():
 		captain.activity = ""
@@ -872,7 +872,7 @@ func _sevinc() -> void:
 	_surdakiler.call("sevin", 3, 1.5)
 	for tur in 3:
 		if tur == 1:
-			Audio.sfx("heave_shout", -15.0, 1.12)
+			Audio.sfx("sevinc", -9.0, 1.04)
 			reis.look_target = null
 			reis.emote("facepalm")
 		await get_tree().create_timer(0.05 if Stage.fast() else 1.5, false).timeout

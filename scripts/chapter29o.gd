@@ -296,7 +296,7 @@ func _tas_dustu(yer: Vector3) -> void:
 	_yedi += 1
 	_hook_cd = maxf(_hook_cd, 1.8)
 	player.shake(0.9)
-	Audio.sfx("land_thud", -3.0, 1.1)
+	Audio.sfx("tas", -7.5, 1.04)
 	if phase == "gun":
 		var c := player.camera
 		var tw := c.create_tween()
@@ -385,7 +385,7 @@ func _azap_kancasi() -> void:
 		if not is_inside_tree():
 			return
 		if phase in suren:
-			Audio.sfx_at("kick_metal", a, -8.0, 1.5)
+			Audio.sfx_at("kanca", a, -6.5, 1.18)
 			var h := SeaBattle.hook_line(self, ust, galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, galley.to_local(a.global_position).z)))
 			_cut_later(h, randf_range(3.5, 6.0))
 		n += 1
@@ -406,7 +406,7 @@ func _azap_tirman() -> void:
 	await Olay.kanca_at(self, a, ust, 0.7, 2.4)
 	if not is_inside_tree():
 		return
-	Audio.sfx_at("kick_metal", a, -6.0, 1.5)
+	Audio.sfx_at("kanca", a, -4.5, 1.18)
 	var ip := SeaBattle.hook_line(self, ust, galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, gz)), 0.0)
 	var tw := a.create_tween()
 	tw.tween_property(a, "position", Vector3(1.32, DECK, gz), 1.0)
@@ -427,7 +427,7 @@ func _azap_tirman() -> void:
 	tw = a.create_tween()
 	tw.tween_property(a, "position", Vector3(1.0, DECK, gz), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await tw.finished
-	Audio.sfx_at("land_thud", a, 0.0, 0.9)
+	Audio.sfx_at("inis", a, -4.0, 0.96)
 	Olay.is_ver(a, "crouch")
 	await get_tree().create_timer(1.8, false).timeout
 	if is_instance_valid(a):
@@ -685,7 +685,7 @@ func _throw() -> void:
 		var h := SeaBattle.hook_line(self, top, bottom)      # burgulu ip küpeşteden kadırganın küpeştesine (yayma P3)
 		_hooks.append(h)
 		hooks_caught += 1
-		Audio.sfx("kick_metal", -8.0, 1.6)
+		Audio.sfx("kanca", -6.5, 1.21)
 		_update_hook_objective()
 		_cut_later(h, randf_range(3.5, 6.0))
 		# Baltacının dibine düşen kanca onu ürkütür: kesmekte olduğu ip biraz daha tutar
@@ -803,7 +803,7 @@ func _cut_later(h: Node3D, secs: float) -> void:
 					break
 				k.activity = "chop"
 			await get_tree().create_timer(0.55, false).timeout
-			Audio.sfx_at("pick_tap", h if is_instance_valid(h) else carrack, -6.0, randf_range(0.8, 1.0))
+			Audio.sfx_at("balta", h if is_instance_valid(h) else carrack, -7.0)
 			vur += 1
 		if is_instance_valid(k) and k.activity == "chop":
 			k.activity = ""
@@ -816,7 +816,7 @@ func _kes(h: Node3D) -> void:
 	if h.has_meta("kesildi"):
 		return
 	h.set_meta("kesildi", true)
-	Audio.sfx("pick_tap", -6.0, 0.8)
+	Audio.sfx("balta", -7.0, 0.93)
 	SeaBattle.cut_hook(h)        # kopan ip kadırgadan sarkar, kanca suya (yayma P3; anında siliniyordu)
 
 
@@ -843,7 +843,7 @@ func _climb() -> void:
 		var bel := balta.to_global(Vector3(-0.5, 1.4, 1.2))
 		Audio.sfx("whoosh_fly", -10.0, 1.3)
 		await _fly_hook(bel, rail_pt, Vector3.INF, func(k: float) -> Vector3: return bel.lerp(low_pt, smoothstep(0.4, 1.0, k)))
-		Audio.sfx("kick_metal", -8.0, 1.6)
+		Audio.sfx("kanca", -6.5, 1.21)
 	var hook: Node3D = _tirman if ipte else SeaBattle.hook_line(self, rail_pt, low_pt, 0.0)
 	hook.set_meta("kalsin", true)
 	if not ipte:
@@ -915,7 +915,7 @@ func _climb() -> void:
 				f = 0.0
 				bos = 0.0
 				bas = false
-				Audio.sfx("cloth", -12.0, 0.8)
+				Audio.sfx("ip_sur", -3.5, 0.93)
 		if f < 1.0:
 			f = minf(f + dt / CEKIS_T, 1.0)
 		var kk := (maxi(cekis - 1, 0) + (smoothstep(0.0, 1.0, f) if cekis > 0 else 0.0)) / 4.0
@@ -931,7 +931,7 @@ func _climb() -> void:
 	_kova_bosalt()
 	await get_tree().create_timer(0.05 if Stage.fast() else 0.5, false).timeout
 	player.shake(0.8)
-	Audio.sfx("splash", 0.0, 0.9)
+	Audio.sfx("dalis", 5.5, 0.96)
 	climbed = true
 	var tasci: Node = null
 	for n: Node in _tascilar:
@@ -949,7 +949,7 @@ func _climb() -> void:
 		n.call("dur")
 	Fx.trauma(0.5)
 	player.release_both()            # taş isabet eder: eller ipten kayar
-	Audio.sfx("land_thud", -2.0)
+	Audio.sfx("darbe", -7.0)
 	# Düşüş: eller ipten kayar, ip gerilip kameranın önünde (en az 25 cm) kalır, ince kesit
 	var fall := create_tween()
 	fall.tween_property(player, "global_position", foot, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1071,7 +1071,7 @@ func _yandan_tas(n: int, hz: float) -> void:
 	t.call("at_simdi", yer)
 	await get_tree().create_timer(sn, false).timeout
 	if is_inside_tree():
-		Audio.sfx("land_thud", -8.0, 1.2)
+		Audio.sfx("tas", -12.5, 1.07)
 		player.shake(0.2)
 
 
@@ -1282,9 +1282,9 @@ func _wind() -> void:
 	player.face(Vector3(105.0, 5.0, 152.0))
 	player.frozen = false            # yerinde durur ama başını çevirebilir (9 sn kilitli bakıyordu)
 	_giris = 0.0
-	Audio.sfx("whoosh_fly", -4.0, 0.6)
+	Audio.sfx("esinti", -4.5, 0.86)
 	await hud.fade_to(0.0, 0.8)
-	Audio.sfx("kick_metal", -6.0, 0.5)
+	Audio.sfx("zincir", -6.0, 0.82)
 	await hud.soz_akisi([["SPK_BALTA", "D29O_B_END"], ["SPK_TOLGA", "D29O_T_END", func(): balta.look_target = player], ["SPK_NIHAT", "D29O_N_END"]])
 	while _giris < 5.0:              # sözleri geçen oyuncu da gemilerin zinciri aştığını görür
 		await get_tree().process_frame

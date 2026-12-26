@@ -347,7 +347,7 @@ func _fener_sondur(i: int) -> void:
 			c.queue_free()
 	DON.fener(g, Vector3.ZERO, 0.1, false, 0.0)
 	Vfx.smoke_wisp(g, Vector3(0, 0.38, 0), 0.8)
-	Audio.sfx_at("cloth", g, -8.0, 1.5)
+	Audio.sfx_at("nefes_ver", g, -1.5, 1.18)
 
 
 func _fener_isi() -> void:
@@ -515,7 +515,7 @@ func _patrol_scene() -> void:
 	patrol_reis.look_target = player
 	player.free_look = true
 	player.face(patrol.global_position + Vector3(0, 1.0, 0))
-	Audio.sfx("splash", -16.0, 0.8)
+	Audio.sfx("kurek", -10.5, 0.93)
 	var ptw := create_tween()
 	var psn := 0.05 if Stage.fast() else clampf(start.distance_to(ship.global_position) / 5.5, 3.0, 9.0)
 	ptw.tween_method(func(k: float):
@@ -945,7 +945,7 @@ func _gemi_don() -> void:
 	_take_sheet()
 	hud.set_objective(tr("UI_OBJ19_SHEET"))
 	Audio.sfx("wood_creak", -4.0, 0.8)
-	Audio.sfx("cloth", -4.0, 0.8)
+	Audio.sfx("yelken", 2.5, 0.93)
 	var y0 := ship.rotation.y
 	_donus = 0.0
 	var ses := false
@@ -966,7 +966,7 @@ func _gemi_don() -> void:
 			_yelkenler[i].get_node("Bez").scale.x = g if absf(g) > 0.04 else 0.04 * (1.0 if g >= 0.0 else -1.0)
 		if k > 0.45 and not ses:
 			ses = true
-			Audio.sfx("cloth", 0.0, 0.7)
+			Audio.sfx("yelken", 2.5, 0.90)
 			player.shake(0.12)
 	hud.set_objective("")
 	await get_tree().create_timer(0.05 if Stage.fast() else 1.2, false).timeout
@@ -1199,7 +1199,7 @@ func _yetisti() -> void:
 	Stage.oyuncu_don(player, patrol_reis.global_position + Vector3(0, 1.3, 0), 0.6)
 	patrol_reis.look_target = ship
 	await Olay.kanca_at(self, patrol_reis, ship.to_global(Vector3(0.75, 2.2, 5.1)), 0.5, 1.6)
-	Audio.sfx("land_thud", -2.0, 0.7)
+	Audio.sfx("tekne", -7.0, 0.90)
 	player.shake(0.4)
 	await hud.fade_to(1.0, 0.7)
 	await hud.card([[tr("UI_CH19_YETISTI"), 26, Color("f2e6c9")]], 2.4)
@@ -1250,7 +1250,7 @@ func _zincir_kapandi() -> void:
 	_drop_sheet()
 	var orta := Vector3(104.0, 1.2, 43.0)
 	hud.set_objective(tr("UI_OBJ19_KAPANDI"), orta, 0.6)
-	Audio.sfx("kick_metal", -4.0, 0.5)
+	Audio.sfx("zincir", -4.0, 0.82)
 	Audio.sfx("wood_creak", -2.0, 0.6)
 	Stage.oyuncu_don(player, orta + Vector3(-6, 1.0, 0), 1.3)
 	for p: Person in [crew[1], crew[4], _tayfa_ek[0], _tayfa_ek[2], _tayfa_ek[3], captain]:
@@ -1353,7 +1353,7 @@ func _rihtim() -> void:
 		_yanas_z = lerpf(z0, 2.2, k)
 		Stage.rope_to(ip, Stage.sag_points(ship.to_global(hy), el.global_position, 0.18 * (1.0 - k) + 0.05, 8)), 0.0, 1.0, 0.05 if Stage.fast() else 4.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_callback(func():
-		Audio.sfx("land_thud", -6.0, 0.7)
+		Audio.sfx("tekne", -11.0, 0.90)
 		player.shake(0.12)
 		Stage.grip_release(walls.niko)
 		walls.niko.reach_to(Vector3(1.05, SeaWalls.QUAY_Y + 0.5, -0.35), 0.05 if Stage.fast() else 1.0)
@@ -1551,7 +1551,7 @@ func _take_sheet() -> void:
 	# G38: bükümlü kendir, yumruğun içinden geçer; yumruktan iki yana 4 cm taşar, gerisi _ip ile _kuyruk (uzun parça kameraya giriyordu)
 	if EsyaModel.k38_el(_sheet_rope, "halat_duz", Transform3D(Basis.from_scale(Vector3(1, 0.34, 1)), Vector3.ZERO)) != null:
 		player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
-	Audio.sfx("cloth", -10.0, 0.9)
+	Audio.sfx("ip_sur", -2.0, 0.96)
 	sheet_meter = BalanceMeter.new()
 	sheet_meter.label_text = tr("UI_CH19_SAIL")
 	sheet_meter.show_keys = true
@@ -1623,7 +1623,7 @@ func _luff() -> void:
 	if phase == "sail":
 		_luff_pre += 1
 	_slow_t = 2.0
-	Audio.sfx("cloth", -2.0, 0.7)
+	Audio.sfx("yelken", 2.5, 0.90)
 	Audio.sfx("wood_creak", -8.0, 0.9)
 	player.shake(0.15)
 	# Uyarı konuşmanın iki satırı arasına girer (söz zinciri bekletip düşürüyordu); "Fener bize döndü" yalnız fener dönünce

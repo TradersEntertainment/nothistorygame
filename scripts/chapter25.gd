@@ -278,7 +278,7 @@ func _kandiller_yansin() -> void:
 func _halka_yak(h: int) -> void:
 	if day == null:
 		return
-	Audio.sfx("fuse_burn", -10.0 - 2.0 * h, 0.75)
+	Audio.sfx("tutus", -10.0 - 2.0 * h + 4.5, 0.91)
 	Audio.sfx("crowd_camp", -16.0 + 2.0 * h, 1.05)
 	for q: Array in _halkalar[h]:
 		if not is_instance_valid(q[0]):
@@ -1712,7 +1712,7 @@ func _on_interact(id: String) -> void:
 func _mum_yak() -> void:
 	var yer := AYA + Vector3(-5.5, 1.055, 7.5)      # tepsinin ortası
 	if not Ayasofya.Model.acik():
-		Audio.sfx("fuse_burn", -16.0, 1.8)
+		Audio.sfx("cakmak", -15.5, 1.28)
 		Props.cyl(self, 0.012, 0.24, yer + Vector3(0, 0.125, 0), Color("f4ecd0"), Vector3.ZERO, 5)
 		Flame.tongue(self, yer + Vector3(0, 0.235, 0), 0.05, 0.1)
 		return
@@ -1759,7 +1759,7 @@ func _mum_yak() -> void:
 		player.reach_grab(p + m.global_basis.y * 0.02)
 		if not yandi and t > 1.25:
 			yandi = true
-			Audio.sfx("fuse_burn", -16.0, 1.8)        # fitil tutuşur
+			Audio.sfx("tutus", -15.5, 1.28)        # fitil tutuşur
 			Flame.tongue(m, Vector3(0, 0.272, 0), 0.022, 0.055)
 	player.release_grab()
 	player.frozen = false

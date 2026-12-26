@@ -659,7 +659,7 @@ func _ip_firlat(ipk: Node3D) -> void:
 		ipk.rotation.z = u * 5.0, 0.0, 1.0, 0.9)
 	tw.tween_callback(func() -> void:
 		ipk.rotation = Vector3(-PI * 0.5, 0, 0)
-		Audio.sfx_at("cloth", ipk, -8.0))
+		Audio.sfx_at("ip_sur", ipk, 0.0))
 
 
 ## Yanık ev: zemin kat dolu (kapısı çökük), üst katta yarı çökük oda (çatı yok, közler); öne bakan duvarda
@@ -1096,7 +1096,7 @@ func _house_loop() -> bool:
 					# Hep cadde yanına düşer (sağa düşen sarayın ya da evin dolu gövdesine konuyordu)
 					player.global_position = Vector3(minf(on.x - 1.3, 3.9), on.y - 1.0, on.z)
 					player.frozen = false
-					Audio.sfx("land_thud", -2.0, 0.7)
+					Audio.sfx("kalas", -7.5, 0.90)
 					await get_tree().create_timer(0.7, false).timeout
 					player.hurt(25.0, Vector3.INF, true)
 					player.enable_climb([Rect2(2.0, -72.5, 3.8, 17.0)])
@@ -1144,7 +1144,7 @@ func _house_loop() -> bool:
 						tw2.parallel().tween_property(_fallen_beam, "rotation:z", 0.0, 0.15)
 						lift = 0
 						Vfx.dust(self, _fallen_beam.global_position, 0.6)
-						Audio.sfx("land_thud", -6.0, 0.9)
+						Audio.sfx("kalas", -11.5, 0.96)
 				if lift >= 3:
 					meter.enabled = false
 					hud.set_qte("")
@@ -1206,7 +1206,7 @@ func _house_loop() -> bool:
 				if absf(bal) >= 1.0:
 					bal = 0.0
 					house_left -= 4.0
-					Audio.sfx("cloth", -4.0, 0.8)
+					Audio.sfx("bez", 3.5, 0.93)
 				if hold and not (_kadri_yolda and lower > 0.6):      # Kadri altına varmadan yere inmez
 					lower = minf(lower + dt / 6.0, 1.0)
 				_sal = lerpf(_sal, bal, 1.0 - exp(-6.0 * dt))
@@ -1577,7 +1577,7 @@ func _eyup_phase() -> void:
 					_root_missed = true
 					prog = maxf(prog - 0.3, 0.0)          # yan toprak çöker; kök yerinde
 					Vfx.dust(self, DIG + Vector3(0, 0.3, 0), 0.6)
-					Audio.sfx("land_thud", -8.0, 0.8)
+					Audio.sfx("moloz", -13.5, 0.93)
 			continue
 		if hold:
 			prog += dt / 7.0
@@ -2015,7 +2015,7 @@ func _scaffold_phase() -> void:
 					gust_t = randf_range(7.0, 9.0)
 					gust = 1.0
 					hud.bark("SPK_SOLDIER", "D31O_CARP_GUST", 2.0)
-					Audio.sfx("cloth", -2.0, 0.7)
+					Audio.sfx("esinti", 7.0, 0.90)
 				gust = maxf(0.0, gust - dt * 0.4)
 				var crouch := Input.is_action_pressed("dive") or (GameState.autotest and gust > 0.0)
 				var input := Input.get_axis("move_left", "move_right")
@@ -2036,7 +2036,7 @@ func _scaffold_phase() -> void:
 					player.camera.rotation.z = 0.0
 					player.global_position = Vector3(px, 10.8, fz - 2.0)
 					player.hurt(25.0, Vector3.INF, true)
-					Audio.sfx("land_thud", -2.0, 0.8)
+					Audio.sfx("dus_govde", -7.5, 0.93)
 					stage = "climb"
 					bot_t = 3.0
 					continue
@@ -2053,7 +2053,7 @@ func _scaffold_phase() -> void:
 						wrap_t = 0.0
 						wrap += 1
 						_wrap_ring(lp, wrap)
-						Audio.sfx("cloth", -8.0, 1.2)
+						Audio.sfx("ip_sur", -1.0, 1.07)
 						if wrap >= 3:
 							_strokes.clear()
 							meter.enabled = true
@@ -2068,12 +2068,12 @@ func _scaffold_phase() -> void:
 						if good and not (_late() and lashes == 1 and lash_misses == 0):
 							lashes += 1
 							_rings.clear()      # biten bağ kalır (sonraki düğüm kayınca o da siliniyordu)
-							Audio.sfx("cloth", -6.0, 0.85)      # düğüm sıkılır
+							Audio.sfx("ip_sur", 2.5, 0.95)      # düğüm sıkılır
 							hud.bark("SPK_SOLDIER", "D31O_CARP_KNOT_OK", 2.0)
 							IpSargi.dugum(_stage, lp + Vector3(0, BAG_Y, 0), BAG.merged({"on": Vector3.FORWARD, "govde": _serefe_direk}))
 						else:
 							lash_misses += 1
-							Audio.sfx("cloth", -8.0, 1.45)      # halat kayar
+							Audio.sfx("ip_sur", -1.5, 1.16)      # halat kayar
 							hud.bark("SPK_SOLDIER", "D31O_CARP_KNOT_BAD", 2.0)
 							for r in _rings:
 								if is_instance_valid(r):

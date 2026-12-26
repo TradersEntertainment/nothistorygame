@@ -467,7 +467,7 @@ func _kaplari_al() -> void:
 		b.collision_layer = 0
 	hud.set_prompt("")
 	player.hand_gesture("reach")
-	Audio.sfx("land_pot", -16.0, 1.6)
+	Audio.sfx("kap", -13.5, 1.21)
 	_meter.visible = true
 	_bos_t = 0.0
 	_yigin_ciz()
@@ -607,7 +607,7 @@ func _place_bowl(at: Vector3) -> void:
 		var bt := b.create_tween()
 		bt.tween_property(b, "position", end, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	player.hand_gesture("reach")
-	Audio.sfx("splash", -18.0, 1.6)
+	Audio.sfx("doldur", -13.0, 1.21)
 	if d <= FOUND_R:
 		found = true
 		found_by_bowl = true
@@ -745,7 +745,7 @@ func _grant_arar() -> void:
 		var water := _canak_su(b)
 		var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.17 if Mutfak.acik() else 0.119, 0), Color("c8e0f8"))
 		bowls.append({"node": b, "water": water, "ripple": ripple, "strength": 1.0 if son else clampf(1.0 - p.distance_to(mine) / 10.0, 0.0, 1.0)})
-		Audio.sfx("splash", -18.0, 1.6)
+		Audio.sfx("doldur", -13.0, 1.21)
 	if sur.eski_mi:
 		Stage.face(grant, mine)
 	else:
@@ -1157,8 +1157,8 @@ func _tunnel_fight(dondu: bool) -> void:
 	fly.tween_method(func(k: float): pot.global_position = p0.lerp(p1, k) + Vector3(0, sin(k * PI) * 0.4, 0), 0.0, 1.0, _d(0.6))
 	await fly.finished
 	pot.queue_free()
-	Audio.sfx("land_pot", -4.0, 0.7)
-	Audio.sfx("fuse_burn", -2.0, 0.8)
+	Audio.sfx("comlek", 2.5, 0.90)
+	Audio.sfx("tutus", 2.0, 0.93)
 	player.shake(0.5 if yatti else 1.4)
 	if not yatti:
 		hud.tolga_soot = true
@@ -1568,11 +1568,11 @@ func _grant_isaretler() -> void:
 func _kapi_oynat(ac: bool) -> void:
 	if _kapi == null:
 		return
-	Audio.sfx("wood_creak", -4.0, 0.8 if ac else 0.65)
+	Audio.sfx("kapi_ahsap", 2.5, lerpf(1.0, 0.8 if ac else 0.65, 0.35))
 	var tw := create_tween()
 	tw.tween_property(_kapi, "rotation:y", -1.75 if ac else 0.0, _d(0.8 if ac else 0.6)).set_trans(Tween.TRANS_SINE)
 	if not ac:
-		tw.tween_callback(func() -> void: Audio.sfx("door_metal", -6.0, 0.6))
+		tw.tween_callback(func() -> void: Audio.sfx("kapi_kapan", 0.5, 0.86))
 
 
 func _d(sec: float) -> float:
@@ -1661,7 +1661,7 @@ func _build_tunnel_life() -> void:
 ## Yüzün ardındaki kazı: kazma vuruşu, yüzden ve tavandan toz; Tolga'ya yaklaştıkça yüksek.
 func _tap(strong := false) -> void:
 	var d := player.global_position.distance_to(_face.global_position)
-	Audio.sfx("pick_tap", clampf(-4.0 - d * 1.1, -24.0, 0.0) + (4.0 if strong else 0.0), randf_range(0.85, 1.15))
+	Audio.sfx("kazma_uzak", (clampf(-4.0 - d * 1.1, -24.0, 0.0) + (4.0 if strong else 0.0)) + 5.5)
 	var at := _face.global_position + Vector3(randf_range(-0.6, 0.6), 2.1, 0.8)
 	Vfx.dust(self, at, 0.25 if not strong else 0.5)
 	if d < 6.0:
@@ -1778,7 +1778,7 @@ func _breakthrough() -> void:
 	_kazma_ucu(tip)
 	var poke := create_tween()
 	poke.tween_property(tip, "global_position:z", _face.global_position.z + 0.10, _d(0.12))
-	Audio.sfx("land_thud", -2.0, 1.4)
+	Audio.sfx("kazma", -6.0, 1.14)
 	Vfx.dust(self, _face.global_position + Vector3(-0.2, 1.35, 0.5), 0.5)
 	await poke.finished
 	# Delikten kandil ışığı sızar
@@ -1794,7 +1794,7 @@ func _breakthrough() -> void:
 	tip.queue_free()
 	await _w(0.6)
 	# Duvar yıkılır: parçalar yuvarlanıp Tolga'nın ayaklarına dökülür
-	Audio.sfx("cave_in", -4.0, 1.3)
+	Audio.sfx("toprak_cok", -0.5, 1.10)
 	player.shake(0.5)
 	_face.visible = false
 	for ch in _face.get_children():
@@ -1886,7 +1886,7 @@ func _cali_tasi(i: int) -> void:
 		var yt := yuk.create_tween()
 		yt.tween_property(yuk, "global_position", _cali.global_position + Vector3(0.3 - i * 0.6, 0.35, 0), _d(0.35)).set_ease(Tween.EASE_IN)
 		yt.tween_callback(yuk.queue_free)
-	Audio.sfx("cloth", -8.0, 0.7)
+	Audio.sfx("cuval", 1.0, 0.90)
 	var el := _cali.to_local(m.global_position + Vector3(0, 0.95, -0.45))
 	var j := 0
 	for k in ([0, 1, 2, 3] if i == 0 else [4, 5, 6, 7, 8]):      # çalı demetleri (altıgen kütüklerdi): bağlı dal yığını
@@ -1965,13 +1965,13 @@ func _seal_with_fire() -> void:
 	await throw.finished
 	torch.queue_free()
 	# Ateş: zift tutuşur, alevler çalıyı sarar, is tavanda Tolga'ya doğru yayılır
-	Audio.sfx("fuse_burn", -2.0, 0.7)
+	Audio.sfx("tutus", 2.5, 0.90)
 	var fire := Vfx.fire(self, pile.global_position + Vector3(0, 0.2, 0), 1.0, Vector3(0, 0, 0.9))
 	fire.scale = Vector3.ONE * 0.2
 	var grow := create_tween()
 	grow.tween_property(fire, "scale", Vector3.ONE * 1.35, _d(3.0)).set_ease(Tween.EASE_OUT)
 	var roar := AudioStreamPlayer3D.new()
-	var st := (load("res://assets/audio/sfx/fire_crackle.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	var st := (load("res://assets/audio/sfx/yangin.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	st.loop = true
 	roar.stream = st
 	roar.unit_size = 6.0
@@ -1990,12 +1990,12 @@ func _seal_with_fire() -> void:
 		if n is MeshInstance3D and (n as MeshInstance3D).global_position.z < TUN.z - TUN_LEN + 5.0 and absf((n as MeshInstance3D).global_position.x - TUN.x) < 1.3 \
 				and (n as MeshInstance3D).global_position.y > TUN.y and (n as MeshInstance3D).global_position.y < TUN.y + 2.4 and (n as MeshInstance3D).mesh is CylinderMesh:
 			(n as MeshInstance3D).material_override = char_mat
-	Audio.sfx("land_thud", -6.0, 0.6)
+	Audio.sfx("toprak_cok", -5.5, 0.86)
 	player.shake(0.2)
 	_goster(TUN + Vector3(0, 1.3, face_z + 2.0), 0.5)
 	await _w(1.4)
 	# Tavan çöker: toprak ve kalas yüzü doldurur
-	Audio.sfx("cave_in", 0.0)
+	Audio.sfx("toprak_cok", 2.5)
 	player.shake(0.9)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2117

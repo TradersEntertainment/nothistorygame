@@ -421,7 +421,7 @@ func _process(delta: float) -> void:
 			_warn = true
 			hud.bark("SPK_LOOKOUT", "D20_L_WARN_%d" % (randi() % 3 + 1), 3.0)
 			Audio.stinger("warn", -9.0)
-			Audio.sfx("church_bell", -10.0, 1.6)
+			Audio.sfx("can_kucuk", 2.5, 1.21)
 			BattleExtras.cover_briefly(self, 5.4)      # ekip de çömelir (uyarı yalnız oyuncuya değil), gülle düşünce işine döner
 			_acik = false
 			# Siper koşusu ağır çekimde: gülle gelene dek zaman yavaşlar (uyarıdan ateşe ~4 sn gerçek, daha uzun hissedilir)
@@ -445,7 +445,7 @@ func _process(delta: float) -> void:
 				repair += 1
 				_niko_loads += 1
 				Gecit.kur(walls, repair)
-				Audio.sfx("land_thud", -10.0, 1.1)
+				Audio.sfx("cuval", -15.0, 1.04)
 				if _nk_selam and not _nk_dendi:      # selamdan sonraki ilk yükte: açılış sözleri sürerken gelen yük bu sözü yutuyordu
 					_nk_dendi = true
 					hud.bark("SPK_NIKO", "D20_NK_DROP", 3.0)
@@ -476,11 +476,11 @@ func _fire() -> void:
 	_gun_t = randf_range(24.0, 30.0)
 	hud.set_qte("")
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	await get_tree().create_timer(1.1, false).timeout
 	var at := sur.gedik() + Vector3(randf_range(-2.5, 2.5), 2.0, 0.6)
 	walls.impact(at)
-	Audio.sfx("explosion_big", -4.0)
+	Audio.sfx_at("gulle_duvar", at, -2.5)
 	player.shake(0.5)
 	if not phase in ["work", "assault"]:
 		return          # gecenin son saniyesindeki gülle şafak konuşmasının üstüne düşüp donuk oyuncuyu deviriyordu
@@ -508,7 +508,7 @@ func _knock() -> void:
 	_knocks += 1
 	player.stagger(1.2)
 	player.hurt(40.0, sur.gedik() + Vector3(0, 2.0, 30.0))
-	Audio.sfx("land_thud", 0.0)
+	Audio.sfx("dus_govde", -5.0)
 	if carrying != "":
 		_drop(true)
 	_time -= 5.0
@@ -561,7 +561,6 @@ func _start_assault() -> void:
 			side += 1
 		if randf() < 0.02:
 			Gecit.gulle_duser(walls, sur, -12.0, 12.0, 0.5)
-			Audio.sfx("explosion_small", -12.0)
 	_ok_bitti = true
 	_update_objective()
 	if not _arrows_ok:
@@ -571,7 +570,6 @@ func _start_assault() -> void:
 			_drop()
 	for i in 4:
 		Gecit.gulle_duser(walls, sur, -10.0, 10.0, 0.7)
-		Audio.sfx("explosion_small", -6.0)
 		await get_tree().create_timer(0.35, false).timeout
 	await _gun_phase()
 	_komutan_silahlanir()
@@ -790,10 +788,10 @@ func _yarik_ac() -> void:
 		return
 	player.face(sur.moloz_sirti() + Vector3(0, 1.4, 0))
 	walls.fire_flash()
-	Audio.sfx("cannon", 0.0, 0.8)
+	Audio.sfx_at("sahi", walls.to_global(walls.CANNON), 2.5)
 	await get_tree().create_timer(1.1, false).timeout
 	walls.impact(sur.gedik() + Vector3(0, 2.0, 0.6))
-	Audio.sfx("explosion_big", -4.0)
+	Audio.sfx_at("gulle_duvar", sur.gedik() + Vector3(0, 2.0, 0.6), -2.5)
 	player.shake(0.6)
 	Vfx.dust(self, sur.barikat(), 1.4)
 	if repair >= LandWalls.STAGES:
@@ -1103,7 +1101,7 @@ func _pick(kind: String) -> void:
 		return
 	carrying = kind
 	_carry_node = Yuk.al(player, kind, {"yer": Vector3(0.3, -0.78, -1.05), "el": Vector3(0.1, -0.5, -0.82), "hiz": 0.75,
-		"agirlik": 0.8 if kind in ["barrel", "plank"] else 0.6, "ses": "land_pot", "ses_db": -10.0, "ton": 0.8})
+		"agirlik": 0.8 if kind in ["barrel", "plank"] else 0.6, "ses": "al", "ses_db": -4.0, "ton": 0.93})
 	_update_objective()
 
 ## fall: top oyuncuyu devirdiğinde yük sessizce silinmez; elden fırlar, yere düşer, "güm" diye yatar, birkaç sn sonra kalkar.
@@ -1127,7 +1125,7 @@ func _deliver() -> void:
 		# Sıra, yük taşınırken değişebilir (top bir sırayı yıkar, Niko bir sıra getirir): eldeki yük yere bırakılır.
 		# Eskiden ne teslim edilebiliyor ne bırakılabiliyordu; oyuncu yanlış yükle kalıyordu.
 		hud.bark("SPK_GIUST", "D20_G_WRONG_" + needed().to_upper(), 3.0)
-		Audio.sfx("land_thud", -10.0, 0.9)
+		Audio.sfx("sandik", -15.5, 0.96)
 		_drop()
 		return
 	# Yük elden gediğe iner (anında siliniyordu); barikat o inince bir sıra yükselir
@@ -1139,7 +1137,7 @@ func _deliver() -> void:
 	_drop()
 	repair += 1
 	Gecit.kur(walls, repair)          # güllenin açtığı yarık da bu yükle kapanır
-	Audio.sfx("land_thud", -6.0, 1.2)
+	Audio.sfx("cuval", -10.5, 1.07)
 	_benim = _benim + 1 if tur == _benim_tur else 1
 	_benim_tur = tur
 	if _benim >= 2 and needed() == tur and repair < LandWalls.STAGES and not GameState.autotest:
@@ -1182,7 +1180,7 @@ func _ekip_tamamlar(tur: String) -> void:
 		return
 	repair += 1
 	Gecit.kur(walls, repair)
-	Audio.sfx("land_thud", -8.0, 1.1)
+	Audio.sfx("cuval", -13.0, 1.04)
 	Vfx.dust(self, _teslim() + Vector3(0, 0.6, 0), 0.4)
 	_update_objective()
 
@@ -1255,7 +1253,7 @@ func _dawn() -> void:
 			band.scale = Vector3(0.02, 1, 1)
 			for k in 3:
 				player.hand_gesture("reach")
-				Audio.sfx("paper_tear", -4.0, 0.7 + k * 0.08)
+				Audio.sfx("bant", 4.5, lerpf(1.0, 0.7 + k * 0.08, 0.35))
 				var btw := create_tween()
 				btw.tween_property(band, "scale:x", (k + 1) / 3.0, 0.05 if Stage.fast() else 0.55)
 				await btw.finished

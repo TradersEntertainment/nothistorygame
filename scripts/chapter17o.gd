@@ -672,10 +672,10 @@ func _kurek_sesi() -> void:
 		var yakin := clampf(1.0 - (v.length() - 45.0) / 80.0, 0.0, 1.0)
 		yer.global_position = player.camera.global_position + v.normalized() * 14.0
 		if phase == "watch":
-			Audio.sfx_at("splash", yer, lerpf(-14.0, -5.0, yakin), randf_range(1.5, 1.75))
+			Audio.sfx_at("kurek", yer, lerpf(-14.0, -5.0, yakin) + 5.0, randf_range(1.18, 1.26))
 			get_tree().create_timer(0.42, false).timeout.connect(func():
 				if is_instance_valid(yer):
-					Audio.sfx_at("wood_creak", yer, lerpf(-22.0, -12.0, yakin), 1.5))
+					Audio.sfx_at("gicir_ince", yer, lerpf(-22.0, -12.0, yakin) + 9.0, 1.18))
 		await get_tree().create_timer(1.35, false).timeout
 	yer.queue_free()
 
@@ -691,7 +691,7 @@ func _barut_hazir() -> void:
 			await get_tree().create_timer(0.5, false).timeout
 			if drill.active and gun_crew.state == ad and gun_crew.carrying == "":
 				gun_crew._help_step()
-				Audio.sfx("land_thud", -10.0, 1.2)
+				Audio.sfx("harbi", -14.5, 1.07)
 			await get_tree().create_timer(0.5, false).timeout
 	await Stage.walk_on_ground(topcu, ev, g, 2.4, coco_boat.global_position)
 
@@ -746,7 +746,7 @@ func _ogren_al(k: String) -> void:
 	_ogren.erase(k)
 	b.queue_free()
 	_ogrendi += 1
-	Audio.sfx("land_thud", -10.0, {"powder": 1.5, "ball": 0.8, "rammer": 1.25}[k])
+	Audio.sfx("sandik", -14.0, lerpf(1.0, {"powder": 1.5, "ball": 0.8, "rammer": 1.25}[k], 0.35))
 	hud._toast(tr(OGREN[k]), Color("f2e6c9"), 3.5)
 	hud.set_prompt("")
 	if _ogren.is_empty():
@@ -763,7 +763,7 @@ func _siperde() -> void:
 		var v := player.global_position - (GUN + Vector3(2.0, 0, -0.9))
 		if Vector2(v.x, v.z).length() < 1.7:
 			hud.set_objective("")
-			Audio.sfx("land_thud", -16.0, 1.6)
+			Audio.sfx("inis", -18.5, 1.21)
 			return
 		await get_tree().process_frame
 
@@ -957,7 +957,7 @@ func _vurdu() -> bool:
 func _shot(n: int) -> void:
 	# Elle atışta (CannonCrew) alev, duman, geri tepme ve güllenin düştüğü yer zaten gösterildi
 	if not drill.physical:
-		Audio.sfx("cannon", 0.0)
+		Audio.sfx_at("top", GUN + Vector3(0, 1.0, 2.6), 4.0)
 		Vfx.explosion(self, GUN + Vector3(0, 1.0, 2.6), 0.7)
 		player.shake(0.6)
 		await get_tree().create_timer(1.0, false).timeout
@@ -966,7 +966,7 @@ func _shot(n: int) -> void:
 	if n == 0 and not (drill.physical and _vurdu()):
 		if not drill.physical:
 			DON.su_sutunu(self, Vector3(hitp.x + randf_range(-6, 6), WATER_Y, hitp.z + randf_range(-6, 6)), 6.0)
-			Audio.sfx("splash", -2.0)
+			Audio.sfx_at("sutun", Vector3(hitp.x, WATER_Y, hitp.z), 2.5)
 		# "Nişanı sola" yalnız gülle sağa kaçtıysa; öteki ıskada yönü ekrandaki ölçü söyler
 		if _last_acc >= (YAKIN_ACC if drill.physical else 0.5):
 			await hud.say("SPK_TOPCU", "D17O_A_NEAR")
@@ -992,8 +992,8 @@ func _shot(n: int) -> void:
 	# Coco'nun fustası vurulur (tarih). Kimin topuyla olduğunu isabet belirler.
 	Olay.kiymik(self, hitp + Vector3(0, 0.6, 0), 1.8)      # taş gülle patlamaz: bordayı kırar, su fışkırır
 	DON.su_sutunu(self, Vector3(hitp.x, WATER_Y, hitp.z - 1.2), 7.0)
-	Audio.sfx_at("land_thud", coco_boat, 4.0, 0.6)
-	Audio.sfx("explosion_big", -9.0, 1.5)
+	Audio.sfx_at("tahta_kir", coco_boat, -1.5, 0.86)
+	Audio.sfx("tahta_kir", -7.0, 1.18)
 	# Alev, geminin taşıdığı ateş çömleklerinden: donanmayı yakmaya geliyordu
 	var fire := OmniLight3D.new()
 	fire.light_color = Color("ff8a3a")
@@ -1011,12 +1011,12 @@ func _shot(n: int) -> void:
 	_coco_sunk = true
 	_kaciyor = true         # öteki iki gemi döner, karanlığa çekilir
 	_wreck_swimmers()
-	var crackle := Audio.loop_at("fire_crackle", coco_boat, -6.0)
+	var crackle := Audio.loop_at("yangin", coco_boat, -5.0)
 	Audio.sfx_at("wood_creak", coco_boat, -2.0)
 	for k in 3:
 		get_tree().create_timer(1.6 + k * 1.9, false).timeout.connect(func():
 			if is_instance_valid(coco_boat):
-				Audio.sfx_at("splash", coco_boat, -4.0 - k * 2.0))
+				Audio.sfx_at("dalis", coco_boat, -4.0 - k * 2.0 + 5.5))
 	var tw := create_tween().set_parallel()
 	if crackle:
 		tw.tween_property(crackle, "volume_db", -40.0, 6.5)
@@ -1063,7 +1063,7 @@ func _fire_step() -> void:
 		y.set("acik", true)
 	await _kundakci()
 	Vfx.explosion(self, fp + Vector3(-1.6, 0, 0), 0.8)
-	Audio.sfx("explosion_small", -2.0)
+	Audio.sfx_at("patlama", fp, -6.0)
 	DostTepki.tehdit(get_tree(), fp, "top")
 	_fire_light = OmniLight3D.new()
 	_fire_light.position = fp + Vector3(0, 1.0, 0)
@@ -1071,7 +1071,7 @@ func _fire_step() -> void:
 	_fire_light.light_energy = 6.0
 	_fire_light.omni_range = 18.0
 	add_child(_fire_light)
-	_fire_snd = Audio.loop_at("fire_crackle", _fire_light, -2.0)    # kadırga 40 sn çıtırtısız yanıyordu
+	_fire_snd = Audio.loop_at("yangin", _fire_light, -1.0)    # kadırga 40 sn çıtırtısız yanıyordu
 	_alevler(fp, true)
 	# Duman ve kıvılcım sütunu (yangın söndükçe azalır)
 	_smoke = Vfx.smolder(self, fp + Vector3(0, 0.5, 0), 1.4, true)
@@ -1157,7 +1157,7 @@ func _son_kovalar() -> void:
 		_water_arc(son.global_position + Vector3(0, 1.25, 0.3), yer)
 		await get_tree().create_timer(0.45, false).timeout
 		Vfx.steam(self, yer, true, 3.0)
-		Audio.sfx("splash", -7.0, randf_range(0.8, 1.05))
+		Audio.sfx("sondur", -1.5)
 		for j in ceili(fire_nodes.size() / float(4 - k)):
 			(fire_nodes.pop_back() as Node3D).queue_free()
 		if _fire_light:
@@ -1304,7 +1304,7 @@ func _kadri_is() -> void:
 		p.face_toward(p.global_position + Vector3(0.1, 0, 1.0))
 		p.emote("bow")
 		Vfx.water_ring(self, p.global_position + Vector3(0, 0, 0.9), WATER_Y, 0.2, 0.8, 1.0, 0.45)
-		Audio.sfx_at("splash", p, -14.0, 1.3)
+		Audio.sfx_at("doldur", p, -9.0, 1.10)
 		await get_tree().create_timer(0.75, false).timeout
 		if not is_inside_tree() or not is_instance_valid(p):
 			return
@@ -1374,7 +1374,7 @@ func _brigade_tick(delta: float) -> void:
 	if KOVA:
 		EsyaModel.degistir(b, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})      # elden ele geçen kova da model
 	b.position = (CHAIN_PTS[0] as Vector3) + Vector3(0, 0.3, 0.9)
-	Audio.sfx("splash", -20.0, 1.3)
+	Audio.sfx("doldur", -15.0, 1.10)
 	var dip := (CHAIN_PTS[0] as Vector3) + Vector3(0, 0, 0.9)
 	Vfx.water_ring(self, dip, WATER_Y, 0.2, 0.9, 1.0, 0.45)      # kova suya daldırılır (yayma P2)
 	Vfx.water_drops(self, Vector3(dip.x, WATER_Y, dip.z), WATER_Y, 4)
@@ -1402,7 +1402,7 @@ func _npc_throw(b: Node3D) -> void:
 		return
 	if _pours >= POUR_GOAL - 1.0:      # son birim oyuncunun: asker kovası alevi yalnız bastırır
 		Vfx.steam(self, aim, true, 3.0)
-		Audio.sfx("splash", -9.0, 1.0)
+		Audio.sfx("sondur", -3.5)
 		return
 	_extinguish(NPC_POUR, aim)
 
@@ -1435,7 +1435,7 @@ func _extinguish(amount: float, at: Vector3) -> void:
 	var before := int(_pours)
 	_pours += amount
 	Vfx.steam(self, at, true, 3.0)
-	Audio.sfx("splash", -8.0, randf_range(0.8, 1.1))
+	Audio.sfx("sondur", -2.5)
 	if int(_pours) > before:
 		var remove := int(_pours) - before
 		for i in remove:
@@ -1710,7 +1710,7 @@ func _on_interact(id: String) -> void:
 			player.show_remote(false)      # boştaki sağ el havada yumruk duruyordu
 			player.hiz_ver("kova", 0.8)
 			_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
-			Audio.sfx("splash", -12.0, 1.2)
+			Audio.sfx("doldur", -7.0, 1.07)
 			_update_fire_objective()
 			_on_focus(player.focus_id)      # "[E] Kovayı doldur" bakış dönene dek kalıyordu
 		"galley_fire":
@@ -1721,7 +1721,7 @@ func _on_interact(id: String) -> void:
 			_water += 1
 			var aim := _siradaki_alev()
 			_water_arc(player.camera.global_position + Vector3(0, -0.3, 0) - player.camera.global_basis.z * 0.6, aim)
-			Audio.sfx("splash", -2.0, 0.9)
+			Audio.sfx("dok", 3.5, 0.96)
 			_extinguish(fill, aim)
 			# Yalnız yangın gerçekten söndüğünde "Söndü!"; 3. kovadan sonra nötr replik (sayı sabitlenmesin)
 			var line := "D17O_T_POUR_OUT" if _pours >= POUR_GOAL else ("D17O_T_POUR_%d" % _water if _water <= 2 else "D17O_T_POUR_MORE")

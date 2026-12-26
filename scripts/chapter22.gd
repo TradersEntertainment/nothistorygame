@@ -317,7 +317,7 @@ func _burn(level: int) -> void:
 	_fire.append_array(SiegeTower.burn(tower, level))
 	_disa_yansin(level)
 	if _fire_snd == null:
-		_fire_snd = Audio.loop_at("fire_crackle", tower, 0.0)     # kule sessiz yanıyordu
+		_fire_snd = Audio.loop_at("yangin", tower, 1.0)     # kule sessiz yanıyordu
 
 
 ## Yangın derinin DIŞ yüzünde, oyuncuya bakan yanda görünür (SiegeTower.burn alevleri derinin ardında doğuyor: "yanan kule"
@@ -577,7 +577,7 @@ func _su_doker(s: Soldier, yer: Vector3, hemen: bool, k: int) -> void:
 		p.initial_velocity_max = 1.7
 		p.gravity = Vector3(0, -9.8, 0)
 		p.emitting = true
-		Audio.sfx_at("splash", s, -10.0, 1.15)
+		Audio.sfx_at("dok", s, -5.0, 1.05)
 		get_tree().create_timer(3.0, false).timeout.connect(p.queue_free)
 		if _yangin_sv > 0:      # su közde buhar olur
 			Vfx.steam(tower, Vector3(yer.x, 4.0, -2.9), true, 1.6)
@@ -1020,7 +1020,7 @@ func _roll(result: String) -> Array:
 	if result == "chute":
 		await get_tree().create_timer(0.2, false).timeout
 		Vfx.explosion(self, _oluk_nokta(0.8, 0.3), 0.6)
-		Audio.sfx("explosion_small", 0.0)
+		Audio.sfx_at("patlama_kucuk", _oluk_nokta(0.8, 0.3), -9.0)
 		player.shake(1.0)
 		b.queue_free()
 		_giust_irkil()
@@ -1044,7 +1044,7 @@ func _roll(result: String) -> Array:
 		end.y = _yer(end.x, end.z) + yari
 	var uc := _oluk_nokta(2.95, yari)
 	var iz_b := _yuvarlanma_izi(mid, end, yari)
-	Audio.sfx_at("rumble", b, -9.0, 1.5)
+	Audio.sfx_at("fici_yuvarlan", b, -9.0, 1.18)
 	# Göz oluğu ve kulenin dibini birlikte görür: fıçı oluktan hızlanarak iner, ucundan fırlar. (Oluk çeyrek saniyede geçiliyor,
 	# bakış da oluğun kapattığı yamacın dibine iniyordu: fıçı bırakıldığı an gözden siliniyordu)
 	_bak(Vector3(CHUTE.x, player.global_position.y + player.eye_height - 9.1, player.global_position.z + 14.0), 0.35)
@@ -1058,14 +1058,14 @@ func _roll(result: String) -> Array:
 	if result == "late":
 		await tw.finished
 		Vfx.explosion(self, b.global_position, 0.7)      # yamacın üstünde, oluğun hemen ötesinde: görülür
-		Audio.sfx("explosion_small", -2.0)
+		Audio.sfx_at("patlama_kucuk", b.global_position, -9.0)
 		b.queue_free()
 		await get_tree().create_timer(0.7, false).timeout
 		return [["SPK_GIUST", "D22_G_LATE"]]
 	tw.tween_callback(func() -> void:
 		_bak(end + Vector3(0, 1.2, 0), 0.7)
 		Vfx.dust(self, mid - Vector3(0, yari, 0), 0.8)
-		Audio.sfx_at("land_thud", b, 2.0, 0.7))
+		Audio.sfx_at("fici", b, -3.5, 0.90))
 	tw.tween_method(_yuvarla.bind(b, don, iz_b, yari, 0.55), 0.0, 1.0, 1.2)
 	if tw.is_running():
 		await tw.finished
@@ -1124,12 +1124,12 @@ func _roll(result: String) -> Array:
 				for s in pushers:
 					s.queue_free()
 			Vfx.explosion(self, b.global_position, 0.5)
-			Audio.sfx("explosion_small", -8.0)
+			Audio.sfx_at("patlama_kucuk", b.global_position, -14.0)
 			b.queue_free()
 			await get_tree().create_timer(0.5, false).timeout
 			return [["SPK_GIUST", "D22_G_EARLY"]]
 	Vfx.explosion(self, end + Vector3(0, 0.5, 0), 1.3)
-	Audio.sfx("explosion_big", -2.0)
+	Audio.sfx_at("patlama", end, 6.0)
 	player.shake(0.5)
 	b.queue_free()
 	_nobetci_kac()
@@ -1339,7 +1339,7 @@ func _adam_birak(a: Person) -> void:
 		tw.tween_property(f, "global_position", _oluk_nokta(OLUK_Z0, FICI_R * MEN_FICI), 0.45).set_trans(Tween.TRANS_SINE)
 		await tw.finished
 		f.queue_free()
-	Audio.sfx("fuse_burn", -8.0)
+	Audio.sfx("tutus", -4.0)
 	Stage.face(a, TOWER)
 	await _roll("men")
 

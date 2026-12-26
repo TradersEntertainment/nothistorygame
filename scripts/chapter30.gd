@@ -272,7 +272,7 @@ func _merdiven_dustu(l: Dictionary) -> void:
 	var tw := create_tween()
 	tw.tween_method(func(u: float) -> void: lad.global_transform = ilk.interpolate_with(son, u), 0.0, 1.0, 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func() -> void:
-		Audio.sfx_at("land_thud", lad, -6.0, 0.8)
+		Audio.sfx_at("merdiven", lad, -11.5, 0.93)
 		Vfx.dust(self, lad.global_position + Vector3(0, 0.2, 0), 0.5)
 		if bas.rig:
 			bas.rig.activity = "dead")
@@ -620,7 +620,7 @@ func _carry_step(l: Dictionary, dt: float) -> void:
 			l["stage"] = "climb"
 			l["t"] = 0.0
 			_kati(lad, true)
-			Audio.sfx("land_thud", -4.0, 0.8)
+			Audio.sfx("merdiven", -9.5, 0.93)
 			Vfx.dust(self, base + Vector3(0, 0.2, -0.3), 0.6)
 
 
@@ -635,7 +635,7 @@ func _push(l: Dictionary) -> void:
 	var ltw := create_tween()
 	ltw.tween_property(lad, "rotation:x", deg_to_rad(88.0 + TILT), 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	ltw.tween_callback(func():
-		Audio.sfx("land_thud", -2.0, 0.7)
+		Audio.sfx("merdiven", -7.5, 0.90)
 		Vfx.dust(self, Vector3(float(l["x"]), 0.2, Blachernae.WALL_Z1 + 8.0), 1.0))
 	_tirmanan_duser(l["climber"])
 	# Dipte tutan ikisi merdiven devrilince geri kaçar
@@ -653,7 +653,7 @@ func _push(l: Dictionary) -> void:
 				en = sv
 		if en != null:
 			en.emote("cheer")
-			Audio.sfx_at("war_cry", en, -8.0, 1.15)
+			Audio.sfx_at("bagir", en, -1.0, 1.05)
 	_update_objective()
 
 
@@ -734,7 +734,7 @@ func _board(l: Dictionary) -> void:
 	tw.tween_property(c, "global_position", top + Vector3(0, 0.4, 0), 0.35)
 	tw.tween_property(c, "global_position", walk, 0.4).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
-		Audio.sfx("land_thud", -8.0, 1.1)
+		Audio.sfx("inis", -11.5, 1.04)
 		c.set_meta("no_turn", false)
 		_kapis(c))
 	_boarded.append(c)
@@ -769,7 +769,7 @@ func _kapis(c: Soldier) -> void:
 		var vuran: Soldier = [c, d][sira % 2]
 		vuran.emote("swing")
 		await get_tree().create_timer(0.35, false).timeout
-		Audio.sfx_at("sword_clash", c, -8.0, randf_range(0.9, 1.15))
+		Audio.sfx_at("kilic", c, -1.0)
 		await get_tree().create_timer(randf_range(0.6, 1.0), false).timeout
 		sira += 1
 	d.look_target = null
