@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhigsofbo2iw6"
-path="res://.godot/imported/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg-2cc70685c41abc26798f54752c266789.ctex"
+path.bptc="res://.godot/imported/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg-2cc70685c41abc26798f54752c266789.bptc.ctex"
+path.astc="res://.godot/imported/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg-2cc70685c41abc26798f54752c266789.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b2674080843066d66f74afcd493b32de"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg"
-dest_files=["res://.godot/imported/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg-2cc70685c41abc26798f54752c266789.ctex"]
+dest_files=["res://.godot/imported/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg-2cc70685c41abc26798f54752c266789.bptc.ctex", "res://.godot/imported/osmanli_isci_Color_53f41ef4-975f-4713-b638-e794fc0009ce.jpg-2cc70685c41abc26798f54752c266789.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

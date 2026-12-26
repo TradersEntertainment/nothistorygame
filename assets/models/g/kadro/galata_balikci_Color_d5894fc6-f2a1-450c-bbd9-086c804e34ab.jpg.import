@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bw1xw5hqt8p8y"
+path.bptc="res://.godot/imported/galata_balikci_Color_d5894fc6-f2a1-450c-bbd9-086c804e34ab.jpg-3bf8c7593627bf024b56d26fbaf4f40f.bptc.ctex"
+path.astc="res://.godot/imported/galata_balikci_Color_d5894fc6-f2a1-450c-bbd9-086c804e34ab.jpg-3bf8c7593627bf024b56d26fbaf4f40f.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "7da196b66e046c12c9a5596afcf44a93"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/galata_balikci_Color_d5894fc6-f2a1-450c-bbd9-086c804e34ab.jpg"
+dest_files=["res://.godot/imported/galata_balikci_Color_d5894fc6-f2a1-450c-bbd9-086c804e34ab.jpg-3bf8c7593627bf024b56d26fbaf4f40f.bptc.ctex", "res://.godot/imported/galata_balikci_Color_d5894fc6-f2a1-450c-bbd9-086c804e34ab.jpg-3bf8c7593627bf024b56d26fbaf4f40f.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

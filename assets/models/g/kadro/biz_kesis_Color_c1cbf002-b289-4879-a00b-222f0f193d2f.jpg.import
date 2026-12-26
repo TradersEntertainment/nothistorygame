@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://4w1prpma8m2c"
-path="res://.godot/imported/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg-2b67506f77b98665f7f39273074df7be.ctex"
+path.bptc="res://.godot/imported/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg-2b67506f77b98665f7f39273074df7be.bptc.ctex"
+path.astc="res://.godot/imported/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg-2b67506f77b98665f7f39273074df7be.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2d89d52d89aaa9cf799e5dcae6d7c800"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg"
-dest_files=["res://.godot/imported/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg-2b67506f77b98665f7f39273074df7be.ctex"]
+dest_files=["res://.godot/imported/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg-2b67506f77b98665f7f39273074df7be.bptc.ctex", "res://.godot/imported/biz_kesis_Color_c1cbf002-b289-4879-a00b-222f0f193d2f.jpg-2b67506f77b98665f7f39273074df7be.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
