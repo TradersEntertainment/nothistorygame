@@ -13,7 +13,8 @@ const AYAR := {
 	"kayma": 2.5,                # devrilirken rüzgâr yönüne (m)
 	"ucus": 9.0,                 # gözden kaybolana dek (sn)
 	"uzaga": 70.0,               # uçarken gittiği yol (m)
-	"yukari": 13.0,              # en çok yükseldiği (m): izleyenin göz hizasından çok kaçmaz
+	"yukari": 3.0,               # ilk savruluşta yükseldiği (m)
+	"tirman": 0.2,               # sonra gittiği her metrede yükseldiği (m): arkasından bakanın karesinde kalır
 	"orta": 1.4,                 # dönme merkezinin yüksekliği (m)
 	"ip_renk": Color("c09a68"),
 	"ses_kop": "paper_tear", "ses_uc": "whoosh_fly", "ses_kir": "wood_creak", "ses_dus": "land_thud",
@@ -70,13 +71,16 @@ func ucur(ip_ucu := Vector3.INF) -> void:
 	var eks := Vector3.UP.cross(yon).normalized()
 	var orta := Vector3(0, float(ayar["orta"]), 0)
 	var sure: float = ayar["ucus"]
+	var yatay := yon * float(ayar["uzaga"])
 	var tw := create_tween()
 	tw.tween_method(func(k: float) -> void:
 		var sn := k * sure
 		var sis := smoothstep(0.0, 0.8, sn) * (1.0 - smoothstep(1.2, 2.4, sn))
 		var r := Basis(Vector3.UP, 4.4 * k) * Basis(eks, 0.55 * smoothstep(0.1, 1.0, sn) + 1.9 * k + 0.16 * sin(sn * 4.0))
 		_c.basis = r * b0 * Basis.from_scale(Vector3(1.0 + 0.10 * sis, 1.0 + 0.16 * sis, 1.0 + 0.10 * sis))
-		_c.position = p0 + orta - r * orta + yon * float(ayar["uzaga"]) * pow(k, 1.7) + Vector3(0, float(ayar["yukari"]) * (1.0 - (1.0 - k) * (1.0 - k)), 0), 0.0, 1.0, sure)
+		var git := yatay * pow(k, 1.7)
+		var yuksek := float(ayar["yukari"]) * smoothstep(0.0, 1.7, sn) + float(ayar["tirman"]) * git.length()
+		_c.position = p0 + orta - r * orta + git + Vector3(0, yuksek, 0), 0.0, 1.0, sure)
 	tw.tween_callback(_c.hide)
 	Audio.sfx_at(ayar["ses_kop"], _c, 0.0, 0.5)
 	Audio.sfx(ayar["ses_uc"], -4.0, 0.7)

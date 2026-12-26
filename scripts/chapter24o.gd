@@ -80,21 +80,13 @@ var _tepsi_alindi := false
 var _tasi: Carry
 var _yikilan: Node3D
 const RUZGAR_BEZI := preload("res://scripts/level/cadir_ruzgar.gd")
+const KASE := preload("res://scripts/npc/kase_tutus.gd")      # çorba kâsesini iki eliyle tutan ve içen
+var _uctu_soz := false
 var _bez := {}                               # çadır → rüzgâr parçası (çırpınma, devrilme, uçma)
 var _kadri_ilk := []                         # [yeri, yönü, işi]: fırtınadan sonra tezgâhına döner
 
 
-## Çorba ağızdan içilir: rig.gd'nin yeni yudum duruşu (kabın kenarı dudağa gelir) bu bölümde açıktır
-static func _yudum_kipi(ac: bool) -> void:
-	(load("res://scripts/npc/rig.gd") as Script).set("YUDUM_YENI", ac or OS.has_environment("RIG_YUDUM1"))
-
-
-func _exit_tree() -> void:
-	_yudum_kipi(false)
-
-
 func _ready() -> void:
-	_yudum_kipi(true)
 	GameState.snapshot(24)
 	if GameState.autotest:
 		match GameState.autotest_variant:
@@ -404,7 +396,8 @@ func _run() -> void:
 			_eclipse_t -= get_process_delta_time()
 			if not _dervis_yolda and (_eclipse_t < 20.0 or calmed.count(true) == 2):
 				_dervis_ugrar()
-		hud.set_chase(tr("UI_CH24O_MOON") % maxi(0, int(ceil(_eclipse_t))), 1.0 - _eclipse_t / ECLIPSE_TIME, false, false)      # ay dönüyor: tehlike değil, dolan süre
+		# Ay dönüyor: tehlike değil, dolan süre. Konuşurken ay da beklediğinden gösterge kalkar (askerin gözünün üstüne biniyordu)
+		hud.set_chase("" if _in_talk else tr("UI_CH24O_MOON") % maxi(0, int(ceil(_eclipse_t))), 1.0 - _eclipse_t / ECLIPSE_TIME, false, false)
 	while hud.is_talking() or _in_talk:
 		await get_tree().process_frame
 	phase = "moon_back"
@@ -622,7 +615,7 @@ func _dervis_ugrar() -> void:
 		return
 	var kase := Node3D.new()      # kâsesi yola çıkarken elinde
 	EsyaModel.k38_el(kase, "corba_kasesi")
-	dervish.hold_item(kase, false, false)
+	KASE.kur(dervish, kase)
 	for adim in 4:      # Stage.approach tek seferde 6 sn yürütür: uzun yol parça parça
 		if phase != "calm" or not is_instance_valid(dervish):
 			return
@@ -638,12 +631,13 @@ func _dervis_ugrar() -> void:
 		return
 	s.set_activity("")
 	_don(s, dervish.global_position)
-	dervish.release_item()
-	var k2 := Node3D.new()
-	EsyaModel.k38_el(k2, "corba_kasesi")
-	await s.receive_item(k2, dervish.global_position + dervish.global_transform.basis.z * 0.4 + Vector3(0, 1.05, 0), false, false)
+	var alan = KASE.gecir(dervish, s)
+	if alan:
+		await alan.alinsin()
 	if not _in_talk:
 		await _oturt(i)
+		if is_instance_valid(alan):
+			alan.ic(2)
 
 
 func _moon_photo() -> void:
@@ -794,19 +788,19 @@ func _talk(i: int) -> void:
 		Props.cyl(cup, 0.034, 0.01, Vector3(0, 0.035, 0), Color("a0582a"), Vector3.ZERO, 10)
 		EsyaModel.k38_el(cup, "kil_bardak")
 		player.hand_gesture("show")
-		await (g[0] as Person).receive_item(cup, player.camera.global_transform * Vector3(0.05, -0.2, -0.6), false, false)
+		await KASE.kur(g[0], cup, {"nereden": player.camera.global_transform * Vector3(0.05, -0.2, -0.6)}).alinsin()
+		_icsin(g[0])
 		await hud.say("SPK_SOLDIER", "D24O_S_TEA")
-		(g[0] as Person).release_item()
 	else:
 		var koy := i == 0 and c == 1      # "Koy şuraya": bu sözde kâse sonra verilir (elinde dolu kâseyle söylüyordu)
 		if not koy:
 			await _serve(g[0])     # "Çorba ver, konuş": Tolga tepsiden bir kâse alıp askere uzatır
-			(g[0] as Person).emote("sip")      # Tolga konuşurken ilk yudum ("Mercimek mi bu?" diyen tatmış olur)
+			_icsin(g[0])      # Tolga konuşurken ilk yudum ("Mercimek mi bu?" diyen tatmış olur)
 		await hud.say("SPK_TOLGA", ["D24O_T_SCIENCE", "D24O_T_SOUP", "D24O_T_JOKE"][c])
 		await hud.say("SPK_SOLDIER", "D24O_S_%d_%s" % [i + 1, ["SCIENCE", "SOUP", "JOKE"][c]])
 		if koy:
 			await _serve(g[0])
-			(g[0] as Person).emote("sip")
+			_icsin(g[0])
 	_tepsi_kay(TEPSI_EL)
 	calmed[i] = true
 	_in_talk = false
@@ -834,28 +828,37 @@ func _yatis(i: int, c: int) -> void:
 	if phase not in YATISMA:
 		return
 	await _oturt(i)
-	if c != 3:
-		_kase_dolasir(groups[i], c)
+	_kase_dolasir(groups[i])
+
+
+## Elindeki kâseden içer (elinde kâse yoksa hiçbir şey olmaz)
+func _icsin(s: Person, kez := 1) -> void:
+	var t = KASE.tutan(s)
+	if t:
+		await t.ic(kez)
+
+
+## Elindeki kâseyi ve eşyayı bırakır
+func _eli_bos(s: Person) -> void:
+	KASE.birak(s)
+	s.release_item()
 
 
 ## Konuşma bitince asker bir yudum daha alır, kâseyi yanındakine geçirir; o da içer (kâse elinde yok oluyordu)
-func _kase_dolasir(g: Array, _c: int) -> void:
+func _kase_dolasir(g: Array) -> void:
 	var bir := g[0] as Person
 	var iki := g[1] as Person
 	await get_tree().create_timer(0.6, false).timeout
 	if phase not in YATISMA or not is_instance_valid(bir):
 		return
-	await bir.emote("sip")
+	await _icsin(bir)
 	await get_tree().create_timer(1.0, false).timeout
 	if phase not in YATISMA or not is_instance_valid(iki):
 		return
-	var kase := Node3D.new()
-	EsyaModel.k38_el(kase, "corba_kasesi")
 	_don(bir, iki.global_position)
-	bir.release_item()
-	await iki.receive_item(kase, bir.global_position + bir.global_transform.basis.z * 0.4 + Vector3(0, 0.75, 0), false, false)
-	while phase in YATISMA and is_instance_valid(iki):
-		await iki.emote("sip")
+	var alan = KASE.gecir(bir, iki)
+	while phase in YATISMA and is_instance_valid(alan):
+		await alan.ic()
 		await get_tree().create_timer(5.0, false).timeout
 
 
@@ -892,7 +895,7 @@ func _eldeki_kase() -> Vector3:
 	return player.camera.global_transform * Vector3(0.1, -0.3, -0.62)
 
 
-## Tepsideki bir kâse askerin eline uçar (receive_item). Tepsi boşsa ya da yoksa hiçbir şey olmaz.
+## Tepsideki bir kâseyi Tolga uzatır, asker iki eliyle alır. Tepsi boşsa ya da yoksa hiçbir şey olmaz.
 func _serve(s: Person) -> void:
 	if _bowls.is_empty() or not is_instance_valid(tray):
 		return
@@ -915,8 +918,7 @@ func _serve(s: Person) -> void:
 			u += get_process_delta_time()
 			bowl.global_position = from.lerp(_eldeki_kase(), smoothstep(0.0, 0.45, u))
 		from = bowl.global_position
-		remove_child(bowl)
-	await s.receive_item(bowl, from, false, false)      # yemek elde döndürülüp incelenmez (kâse dönüyor, dirsek gövdeye giriyordu)
+	await KASE.kur(s, bowl, {"nereden": from}).alinsin()
 
 
 ## Kadri termosla ateşin başına geçer (oyuncu aya bakarken): ateşin çevresinde boş, düz bir yer; elinde kırmızı termos.
@@ -976,7 +978,7 @@ func _firtina_kisileri() -> void:
 		var y: Person = groups[i][1]
 		y.visible = true
 		y.process_mode = Node.PROCESS_MODE_INHERIT
-		y.release_item()
+		_eli_bos(y)
 		y.look_target = null
 		y.global_position = _gy((TENTS[i] as Vector3) + YARDIM_YON * 3.6)
 		_turn(y, TENTS[i])
@@ -1004,7 +1006,7 @@ func _kosanlar() -> void:
 				continue
 			s.visible = true
 			s.process_mode = Node.PROCESS_MODE_INHERIT
-			s.release_item()
+			_eli_bos(s)
 			s.look_target = null
 			s.set_activity("")
 			if bezde < 2:
@@ -1110,6 +1112,10 @@ func _storm() -> void:
 				if s.activity == "carry":
 					_yuk_birak(s)
 				s.set_activity("")
+	var bekle := 0.0
+	while _uctu_soz and bekle < 6.0:      # "Gitti!" bitmeden "ikisi uçtu" başlamaz
+		await get_tree().process_frame
+		bekle += get_process_delta_time()
 	if lost < 3:      # üçü de uçtuysa "ikisi uçtu" denmez; Kadri giden her çadırda zaten bağırdı
 		await hud.say_chain([["SPK_KADRI", "D24O_K_LOST_%d" % lost]])
 	player.frozen = true
@@ -1283,7 +1289,7 @@ func _fly(i: int) -> void:
 	_bez[t].ucur(_rope_top[i])
 	_rope_taut[i].visible = false
 	_rope_loose[i].visible = false
-	hud.bark("SPK_KADRI", "D24O_K_FLY", 2.5)
+	_uctu_de()
 	if _yardim_ip[i]:
 		(_yardim_ip[i] as Node3D).visible = false
 	if _yardim[i]:      # ip elinden kaçtı: uçan çadırın ardından bakar
@@ -1291,6 +1297,15 @@ func _fly(i: int) -> void:
 	_ucana_bak(t, _yardim[i])
 	_update_objective()
 	_on_focus(player.focus_id)
+
+
+## Kadri'nin "Gitti!" sözü: ikinci çadır peş peşe uçarsa söz sıraya girmez ("İkisi uçtu"dan sonra yeniden söyleniyordu)
+func _uctu_de() -> void:
+	if _uctu_soz:
+		return
+	_uctu_soz = true
+	await hud.bark("SPK_KADRI", "D24O_K_FLY", 2.5)
+	_uctu_soz = false
 
 
 ## Kadri, ipi kaçıran asker ve yakında duranlar başını çevirip uçan çadırı izler
@@ -1344,14 +1359,15 @@ func _sabah_kisileri() -> void:
 		var s: Person = groups[1][n]
 		s.visible = true
 		s.process_mode = Node.PROCESS_MODE_INHERIT
-		s.release_item()
+		_eli_bos(s)
 		s.set_activity("")
 		s.look_target = null
 		s.global_position = _gy(CampDay.KADRI_FRONT + Vector3(2.6 + 1.0 * n, 0, 0.7 + 0.5 * n))
 		s.face_toward(k.global_position)
 		var kase := Node3D.new()
 		EsyaModel.k38_el(kase, "corba_kasesi")
-		s.hold_item(kase, false, false)
+		KASE.kur(s, kase)
+		_icsin(s, 3)
 
 
 ## "Bir aşçı çadır sayıyor": Kadri tezgâhın başında batıdaki çadırlara dönük, birini gösterir, ötekine geçer
