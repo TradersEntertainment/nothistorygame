@@ -29,6 +29,7 @@ const SCAFF_TIME := 210.0
 const MAT_TIME := 150.0
 const MATS := 8
 const Hasir := preload("res://scripts/level/hasir_model.gd")
+const IpSargi := preload("res://scripts/level/ip_sargi.gd")
 var _rulolar: Array = []      # narteksteki dürülü hasırlar (alındıkça eksilir)
 const QIBLA_DEG := 30.0
 
@@ -495,8 +496,10 @@ func _ev_onu() -> void:
 		_nobetciler.append(p)
 
 
+## Molozu sökenler: [durduğu yer, kazdığı yer]. Kapının önünde ateş yanıyor (3,4; -76): ondan uzak yanda çalışırlar
+const MOLOZ_ISI := [[Vector3(2.95, 0, -74.35), Vector3(3.8, 0, -75.3)], [Vector3(3.85, 0, -73.6), Vector3(4.1, 0, -74.8)]]
+
 func _moloza_kos() -> void:
-	var zc := (HZ0 + HZ1) * 0.5
 	for k in _nobetciler.size():
 		(func(p: Person, yer: Vector3, is_: Vector3, gec: float) -> void:
 			await get_tree().create_timer(gec, false).timeout
@@ -506,7 +509,7 @@ func _moloza_kos() -> void:
 			if is_instance_valid(p):
 				p.unequip("Spear")
 				p.set_activity("dig")
-				p.give_tool("shovel")).call(_nobetciler[k], Vector3([2.75, 3.0][k], 0, [zc + 0.5, zc + 1.7][k]), Vector3([3.9, 4.1][k], 0, [zc + 0.1, zc + 0.8][k]), 0.8 + 0.5 * k)
+				p.give_tool("shovel")).call(_nobetciler[k], MOLOZ_ISI[k][0], MOLOZ_ISI[k][1], 0.8 + 0.5 * k)
 
 
 ## Kadri kazanın başından pencerenin altına koşar (34 m öteden ışınlanıyordu); çocuk kucağa alınınca yola çıkar
@@ -1778,23 +1781,7 @@ func _iskele(sx: float, fz: float) -> void:
 	for k in 8:
 		kl.append([Vector3(3.72 + r.randf_range(-0.1, 0.16), 0.065, 0.225), Vector3(sx + r.randf_range(-0.05, 0.05), 5.265, fz + 0.13 + k * 0.248), Color("8f6d49").darkened(r.randf() * 0.25), Vector3(0, r.randf_range(-0.8, 0.8), 0)])
 	Mutfak.kalaslar(_stage, kl)
-	_sargi(sr, 0.1)
-
-
-## Düğüm yerlerinde kendir sargı: üç sarım halka (tek çoklu ağ)
-func _sargi(yer: Array, r: float) -> void:
-	var t := TorusMesh.new()
-	t.inner_radius = r - 0.012
-	t.outer_radius = r + 0.022
-	t.rings = 18
-	t.ring_segments = 6
-	var xf: Array = []
-	var c: Array = []
-	for p: Vector3 in yer:
-		for k in 4:
-			xf.append(Transform3D(Basis.from_euler(Vector3(0.12 * sin(k * 2.0), k, 0.1 * cos(k * 3.0))), p + Vector3(0, -0.06 + k * 0.036, 0)))
-			c.append(Color("b0946a").darkened(0.08 * (k % 2)))
-	Scenery.scatter(_stage, t, xf, c, Dressing._material())
+	IpSargi.kur(_stage, sr, {"r": 0.086, "ip": 0.015, "sarim": 6})
 
 
 ## Şerefe: çatının kenarından taşan kalas döşeme, altında kirişler, önünde korkuluk (üç dikme bağ noktaları); gövde aynı
@@ -2080,9 +2067,10 @@ func _scaffold_phase() -> void:
 						hud.set_qte("")
 						if good and not (_late() and lashes == 1 and lash_misses == 0):
 							lashes += 1
+							_rings.clear()      # biten bağ kalır (sonraki düğüm kayınca o da siliniyordu)
 							Audio.sfx("cloth", -6.0, 0.85)      # düğüm sıkılır
 							hud.bark("SPK_SOLDIER", "D31O_CARP_KNOT_OK", 2.0)
-							Props.ball(_stage, 0.08, lp + Vector3(0, 0.9, 0.05), Color("b89a6a"), Vector3.ONE, 6)
+							IpSargi.dugum(_stage, lp + Vector3(0, BAG_Y, 0), BAG.merged({"on": Vector3.FORWARD}))
 						else:
 							lash_misses += 1
 							Audio.sfx("cloth", -8.0, 1.45)      # halat kayar
@@ -2131,6 +2119,8 @@ func _muezzin_cikar(pc: Vector3) -> void:
 	if not is_instance_valid(_muezzin) or not is_instance_valid(player):
 		return
 	Crowd.look_at_event(_avlu, _muezzin, 0.0, 0.5)
+	if player.global_position.y > CATI_Y - 0.5:      # yanımızdan geçti: işin sonucu arkada kalıyordu
+		Stage.oyuncu_don(player, _muezzin.global_position + Vector3(0, 1.4, 0), 0.8)
 	var kulak := func(sag: float) -> Vector3: return _muezzin.global_position + Vector3(0, 1.62, 0) + _muezzin.global_basis.x * 0.15 * sag + _muezzin.global_basis.z * 0.05
 	Stage.reach(_muezzin, kulak.call(1.0), 6.0)
 	Stage.reach(_muezzin, kulak.call(-1.0), 6.0, true)
@@ -2156,9 +2146,17 @@ var wrap_t := 0.0
 var _rings: Array = []
 
 
+const BAG := {"r": 0.062, "kiris": Vector3(0.035, 0, 0), "sarim": 4}      # dikme ile alt korkuluğun düğüm yeri
+const BAG_Y := 0.62                    # alt korkuluğun döşemeden yüksekliği
+
+
+## Dikme korkuluğa bağlanır: kirişin altında bant, üstünde bant, sonra köşeden köşeye çapraz
 func _wrap_ring(lp: Vector3, n: int) -> void:
-	var r := Props.ring(_stage, 0.07, 0.1, lp + Vector3(0, 0.55 + n * 0.12, 0), Color("b89a6a"))
-	_rings.append(r)
+	var yer := lp + Vector3(0, BAG_Y, 0)
+	match n:
+		1: _rings.append(IpSargi.kur(_stage, yer - Vector3(0, 0.077, 0), BAG))
+		2: _rings.append(IpSargi.kur(_stage, yer + Vector3(0, 0.077, 0), BAG))
+		_: _rings.append(IpSargi.capraz(_stage, yer, BAG))
 
 
 # ================================================================ 4. hasır ve saf (1 Haziran öğle)
@@ -2453,6 +2451,11 @@ func _derv_yuru(yol: Array, hiz: float) -> bool:
 
 ## Sultan ile yanındakiler: ön safın ortasında ayrılmış seccade, imam safın önünde, vezir Sultan'ın ardında. İmamın kim
 ## olduğu söylenmez (Nihat: "kimin okuduğu kesin değil")
+const SECCADE := Vector2(1.18, 0.72)
+const SECCADE_Y := 0.036               # nefin mermeri 0,03
+const HASIR_ARA := [-4.7, -1.7, 1.7, 4.7]      # hasırların safta yeri; ortada seccade payı
+
+
 func _alay_kur() -> void:
 	_alay.clear()
 	var s := Person.new(PortraitLooks.LOOKS["SPK_FATIH"])
@@ -2468,8 +2471,8 @@ func _alay_kur() -> void:
 		p.global_position = _aya() + Vector3([-2.6, -3.3, -2.0][_alay.size()], 0, [23.6, 24.4, 24.6][_alay.size()])      # kapıların arasındaki duvarın ardı
 		p.visible = false
 		_alay.append(p)
-	# Ayrılmış yer: tek kişilik seccade
-	Kir.yer_bezleri(_stage, [[_saf_yeri(0, -0.2) + Vector3(0, 0.045, 0), PI - deg_to_rad(QIBLA_DEG), Vector2(0.72, 1.15), Color("7a2430")]], 3122)
+	# Ayrılmış yer: tek kişilik seccade, ortadaki iki hasırın arasında (buruşuk yer bezi delik deşik paçavra gibi duruyordu)
+	MekanDoku.kilim(_stage, _saf_yeri(0, -0.2) + Vector3(0, SECCADE_Y, 0), SECCADE, 90.0 - QIBLA_DEG)
 
 
 func _alay_gelsin() -> void:
@@ -2527,7 +2530,7 @@ func _mats_phase() -> void:
 	for i in MATS:
 		var row := i / 4
 		var col := i % 4
-		var c := rope_c + across * (-4.5 + col * 3.0) + along * (-0.2 + row * 2.2)
+		var c := rope_c + across * float(HASIR_ARA[col]) + along * (-0.2 + row * 2.2)
 		var ghost := Props.box(_stage, Vector3(2.6, 0.02, 1.2), c + Vector3(0, 0.02, 0), Color(1, 1, 1, 0.25), Vector3(0, -QIBLA_DEG, 0))
 		ghost.material_override = Props.mat(Color(1, 1, 1, 0.22), 0.2, true, "", false)
 		_mat_slots.append([c, ghost, false, false, null])
