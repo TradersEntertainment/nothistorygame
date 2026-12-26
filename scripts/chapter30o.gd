@@ -695,6 +695,7 @@ func _wall_fight() -> void:
 					continue
 				wt += get_process_delta_time()
 				dw = hud.find_speaker("SPK_DEFENDER")
+			_imparator_belirir()
 			if dw:
 				player.face(LivePortrait.head_of(dw))
 			await hud.say("SPK_DEFENDER", "D30O_D_EMPEROR")}], "kilij")
@@ -714,6 +715,7 @@ func _wall_fight() -> void:
 		gunner_shots = gn.shots
 		gunner_dodged = gn.dodged
 		gn.stop()
+	await Stage.settle(emperor)
 	if not _duel_won:
 		var on_tower := player.global_position.y > Blachernae.WALK_Y + 3.0
 		await _fall_off()
@@ -723,8 +725,11 @@ func _wall_fight() -> void:
 		emperor.position = Vector3(CLIMB_X + 0.35, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.3)
 	# İmparator sur yolunda, meşalelerin arasında: yürüyerek kareye girer (yerinde beliriyordu). Aşağıda yatan oyuncuya
 	# mazgal aralığından, arkadan çıkar: yandan gelince üç dişin içinden geçiyordu
-	var eto := emperor.position
-	emperor.position = eto + (Vector3(0, 0, -2.2) if fell else Vector3(-5.0, 0, 0))
+	var eto := emperor.position if fell else IMP_YER
+	if fell:
+		emperor.position = eto + Vector3(0, 0, -2.2)
+	elif not emperor.visible:
+		emperor.position = eto + Vector3(-5.0, 0, 0)
 	emperor.visible = true
 	emperor.look_target = player
 	hud.set_objective(tr("UI_OBJ30O_PHOTO"), emperor, 2.0)
@@ -767,6 +772,20 @@ func _wall_fight() -> void:
 		player.frozen = false
 		hud.set_objective(tr("UI_OBJ30O_GERI"), ladder.point_at(ladder.height) + Vector3(0, 0.8, 0))
 	await hud.say("SPK_TOLGA", "D30O_T_EMPEROR")
+
+
+const IMP_YER := Vector3(-3.0, Blachernae.WALK_Y, Blachernae.WALL_Z0 + 2.4)      # tespit karesindeki yeri
+
+## "İmparator sura çıkıyor!" dendiği an batı kulesinin kapısından çıkar, dövüşenlerin ardında meşalesiyle görünür (söz
+## söyleniyor, kendisi ancak iki dövüş sonra geliyordu)
+func _imparator_belirir() -> void:
+	if emperor.visible:
+		return
+	emperor.position = IMP_YER + Vector3(-11.2, 0, 0)
+	emperor.visible = true
+	await Stage.approach(emperor, emperor.get_parent().to_global(IMP_YER + Vector3(-5.6, 0, 0)), 0.0, 1.2)
+	if is_instance_valid(emperor):
+		emperor.look_target = player
 
 
 func _gunner_spot() -> Vector3:

@@ -169,21 +169,32 @@ func _run() -> void:
 func _gun() -> void:
 	phase = "gun"
 	hud.set_objective("")
-	hud.say_chain([["SPK_DEFENDER", "D30_D_GUN"]])      # söz, tüfek uzatılırken sürer
-	# Tüfek yakındaki savunucunun elinden alınır (20 ve 26'daki gibi), sonra savunucu yerine döner
-	if is_instance_valid(_gun_giver):
-		var home := _gun_giver.global_position
-		await Handover.hand_rifle(self, player, _gun_giver)
-		var back := create_tween()
-		back.tween_property(_gun_giver, "global_position", home, 0.05 if Stage.fast() else 1.2)
-	# Haliç'teki topçu (18b): köprüyü vurduysa beş atış, gülleleri suya düştüyse üç
+	# Haliç'teki topçu (18b): köprüyü vurduysa beş atış, gülleleri suya düştüyse üç. Tüfek baştan savunucunun elinde; "Al
+	# sana beş atış" derken uzatır (18b oynanmadıysa ilk sözüyle)
+	var satir: Array = [["SPK_DEFENDER", "D30_D_GUN"]]
 	match Siege.outcome(18):
 		"18B.1":
 			_rifle_shots = 5
-			hud.say_chain([["SPK_DEFENDER", "D30_D_GUNNER_OK"]])
+			satir.append(["SPK_DEFENDER", "D30_D_GUNNER_OK"])
 		"18B.2":
 			_rifle_shots = 3
-			hud.say_chain([["SPK_DEFENDER", "D30_D_GUNNER_BAD"]])
+			satir.append(["SPK_DEFENDER", "D30_D_GUNNER_BAD"])
+	if is_instance_valid(_gun_giver):
+		var home := _gun_giver.global_position
+		var tufek := Handover.tufek_goster(_gun_giver)
+		var ver := [false]
+		(satir.back() as Array).append(func() -> void: ver[0] = true)
+		hud.say_chain(satir)
+		var bk := 0.0
+		while not ver[0] and bk < 12.0:
+			await get_tree().process_frame
+			if not get_tree().paused:
+				bk += get_process_delta_time()
+		await Handover.hand_rifle(self, player, _gun_giver, tufek)
+		var back := create_tween()
+		back.tween_property(_gun_giver, "global_position", home, 0.05 if Stage.fast() else 1.2)
+	else:
+		hud.say_chain(satir)
 	var runners: Array = []
 	for i in 4:
 		var x: float = LADDERS[i]
@@ -191,11 +202,11 @@ func _gun() -> void:
 			"path": [Vector3(x + 6.0, 0, 46.0), Vector3(x + 2.0, 0, 26.0), Vector3(x, 0, Blachernae.WALL_Z1 + 3.0)], "delay": i * 1.6, "ladder": true})
 	var res: Dictionary = await GunRange.run(self, hud, player, {"runners": runners, "shots": _rifle_shots,
 		"limit": 26.0 + maxf(0.0, _rifle_shots - 4) * 5.5, "speed": 2.4, "objective": tr("UI_OBJ30_GUN") % _rifle_shots,
-		"look": Vector3(0, 1.0, 30.0), "ground": Blachernae.zemin_y})
+		"look": Vector3(0, 1.0, 30.0), "ground": Blachernae.zemin_y,
+		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D30_T_GUN_BAD"]])})      # "bu alet" derken tüfek elde
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
 	player.frozen = false
-	hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if gun_hits >= 2 else "D30_T_GUN_BAD"]])
 
 
 ## 2. Merdivenler: vurulmayan bölüklerin merdivenleri sura dayanır. Başına gidip E basılı tut: merdiven devrilir.

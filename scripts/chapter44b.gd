@@ -1425,7 +1425,7 @@ func _quake_tick(delta: float) -> void:
 		_check_collapse()
 	if _current_t > 0.0:
 		_current_t -= delta
-	if not _hen_seen and phase == "quake":
+	if not _hen_seen and phase == "quake" and not rescued and not player.frozen:      # yedekte çekilirken sütun geride kalmıştı, sözü Medusa'nın yanında duyuluyordu
 		var he := CisternLevel.column(CisternLevel.HEN_EYE[0], CisternLevel.HEN_EYE[1])
 		if _flat(boat.global_position - he) < 8.5 and _soz_bos():
 			_hen_seen = true
@@ -2270,6 +2270,31 @@ static func _hull_mesh(col: Color) -> Mesh:
 				for v: Vector3 in tri:
 					st.set_color(rib)
 					st.add_vertex(v)
+	# Farş tahtaları: su yüzünün az üstünde (dipten sarnıcın suyu görünüyordu, sandal dipsiz duruyordu)
+	var fy := 0.165
+	var yari := func(z: float) -> float:
+		var u := (z - (z0 + z1) * 0.5) / ((z1 - z0) * 0.5)
+		var w := 0.66 * pow(maxf(0.0, 1.0 - u * u), 0.55) + 0.03
+		var top := 0.6 + 0.14 * u * u
+		var bot := -0.05 + 0.42 * pow(absf(u), 3.0)
+		var c := 1.0 - (fy - bot - 0.035) / (top - bot - 0.035)
+		return -1.0 if c >= 1.0 else (w - 0.035) * sqrt(1.0 - c * c)
+	for i in ns:
+		var za := lerpf(z0, z1, float(i) / ns)
+		var zb := lerpf(z0, z1, float(i + 1) / ns)
+		var ha: float = maxf(0.0, yari.call(za))
+		var hb: float = maxf(0.0, yari.call(zb))
+		if ha <= 0.0 and hb <= 0.0:
+			continue
+		for k in 5:
+			var xa := (float(k) / 5.0 * 2.0 - 1.0)
+			var xb := (float(k + 1) / 5.0 * 2.0 - 1.0)
+			var bosluk := 0.012 if k < 4 else 0.0
+			var tc := Color("7a5c3c").lerp(Color("5e452c"), fposmod(float(k) * 0.37, 1.0))
+			for v: Vector3 in [Vector3(xa * ha, fy, za), Vector3(xa * hb, fy, zb), Vector3(xb * hb - bosluk, fy, zb),
+					Vector3(xa * ha, fy, za), Vector3(xb * hb - bosluk, fy, zb), Vector3(xb * ha - bosluk, fy, za)]:
+				st.set_color(tc)
+				st.add_vertex(v)
 	# Oturaklar (tahta), ıskarmozlar (küpeştede kürek yuvası: iki ahşap çivi), kova, ağ yığını
 	var wood := Color("8a6a44")
 	for z: float in [-0.9, 0.35, 1.2]:
