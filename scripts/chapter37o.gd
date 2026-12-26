@@ -3224,7 +3224,8 @@ func _drag() -> void:
 			dedi = true
 			hud.bark("SPK_TOLGA", "D37O_T_DRAG", 3.0)
 		# Kalaslar geçildi, burası düzlük: son sözler ip çekilirken söylenir (çekiş bitince durup 12 sn dinleniyordu)
-		if not _son_soz and not GameState.autotest and _sled.position.z > DRAG_TO.z - 10.0 and not hud.chain_busy():
+		if not _son_soz and not GameState.autotest and _sled.position.z > DRAG_TO.z - 10.0 and not hud.chain_busy() \
+				and not (_hizir and (slips >= 3 or t >= 120.0)):      # yetişemeyen Hızır'ın vedası çekiş bitince, başında
 			_son_sozler(t)
 	hud.set_prompt("")
 	hud.set_objective("")
