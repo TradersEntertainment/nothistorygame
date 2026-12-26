@@ -68,14 +68,30 @@ func _ready() -> void:
 	_ambience.volume_db = AMBIENCE_DB
 	_ambience.bus = "SFX"
 	add_child(_ambience)
-	for i in 6:
+	for i in HAVUZ:
 		var s := AudioStreamPlayer.new()
 		s.bus = "SFX"
 		add_child(s)
 		_sfx.append(s)
+	for i in HAVUZ_3D:
+		var u := AudioStreamPlayer3D.new()
+		u.bus = "SFX"
+		u.process_mode = Node.PROCESS_MODE_PAUSABLE      # oyun durunca dünyanın sesi de durur
+		u.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		add_child(u)
+		_sfx3.append(u)
+	var isci := preload("res://scripts/ses/is_sesi.gd").new()      # çalışan kişilerin çekiç, kürek, süpürge sesi
+	isci.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(isci)
+	_soz_onceligi()
 
 
 func _process(_delta: float) -> void:
+	for u in _sfx3:      # konumlu ses kaynağıyla birlikte gider
+		if u.playing:
+			var n: Variant = (_bilgi[u] as Array)[2]
+			if is_instance_valid(n) and (n as Node3D).is_inside_tree():
+				u.global_position = (n as Node3D).global_position
 	# Sahne değişince bölümün müziğine geç
 	var scene := get_tree().current_scene
 	if scene == null or scene.get_instance_id() == _scene_id:
@@ -87,6 +103,8 @@ func _process(_delta: float) -> void:
 	for p in _sfx:
 		if p.playing and p.stream and p.stream.get_length() > 4.0:
 			p.stop()
+	for u in _sfx3:
+		u.stop()
 	set_underwater(false)
 	ambience(scene.get_meta("ambience") if scene.has_meta("ambience") else _level_ambience(scene, CHAPTER_AMBIENCE.get(key, "")))
 	_ambience.volume_db = ROOM_DB if _ambience_name == "" else AMBIENCE_DB      # önceki sahne kısıp gittiyse (10b) aynı adlı ses kısık kalıyordu
@@ -188,15 +206,15 @@ func intensity_level() -> int:
 
 ## Kısa vurgu sesi (stinger): efektlerin bileşimi; o sırada müzik bir an kısılır (Music bus'ına eklenen yükseltici).
 const STINGERS := {
-	"parry": [["kick_metal", -1.0, 1.9, 0.0], ["kick_metal", -6.0, 2.6, 0.06]],
-	"hit": [["land_thud", -3.0, 1.4, 0.0]],
-	"hurt": [["land_thud", -1.0, 0.7, 0.0], ["drum_boom", -14.0, 1.6, 0.0]],
-	"kill": [["drum_boom", -4.0, 0.9, 0.0], ["whoosh_fly", -8.0, 0.7, 0.05]],
-	"victory": [["drum_boom", -2.0, 0.8, 0.0], ["drum_boom", -4.0, 0.8, 0.35], ["crowd_camp", -6.0, 1.1, 0.4]],
-	"cannon": [["drum_boom", -2.0, 0.6, 0.0]],
-	"banner": [["drum_boom", -2.0, 0.7, 0.0], ["drum_boom", -2.0, 0.7, 0.45], ["crowd_camp", -2.0, 1.0, 0.5], ["church_bell", -14.0, 0.5, 0.9]],
-	"heart": [["drum_boom", -10.0, 0.45, 0.0], ["drum_boom", -14.0, 0.45, 0.22]],
-	"warn": [["timer_tick", -4.0, 0.8, 0.0], ["drum_boom", -8.0, 1.2, 0.0]],
+	"parry": [["kilic", 0.5, 1.0, 0.0], ["demir_kucuk", -5.0, 1.15, 0.06]],
+	"hit": [["darbe", -7.0, 1.05, 0.0]],
+	"hurt": [["darbe", -6.6, 0.85, 0.0], ["davul", -5.0, 1.15, 0.0]],
+	"kill": [["davul", 0.4, 0.97, 0.0], ["savur", -7.4, 0.9, 0.05]],
+	"victory": [["davul", 1.8, 0.95, 0.0], ["davul", 0.0, 0.95, 0.35], ["sevinc", -1.0, 1.0, 0.4]],
+	"cannon": [["gumbur", 0.7, 0.9, 0.0]],
+	"banner": [["davul", 0.4, 0.9, 0.0], ["davul", 0.4, 0.9, 0.45], ["sevinc", 3.0, 1.0, 0.5], ["can", -4.4, 0.85, 0.9]],
+	"heart": [["davul", -13.0, 0.75, 0.0], ["davul", -17.0, 0.75, 0.22]],
+	"warn": [["saat", -1.8, 0.93, 0.0], ["davul", -0.2, 1.07, 0.0]],
 }
 var _duck: AudioEffectAmplify
 var _duck_tw: Tween
@@ -205,9 +223,9 @@ var _duck_tw: Tween
 func stinger(name: String, duck_db := -7.0) -> void:
 	for e in STINGERS.get(name, []):
 		if float(e[3]) <= 0.0:
-			sfx(e[0], e[1], e[2])
+			_cal(e[0], null, e[1], e[2], 0.0, 0.0, true)
 		else:
-			get_tree().create_timer(float(e[3]), true, false, true).timeout.connect(sfx.bind(e[0], e[1], e[2]))
+			get_tree().create_timer(float(e[3]), true, false, true).timeout.connect(_cal.bind(e[0], null, e[1], e[2], 0.0, 0.0, true))
 	duck(duck_db, 0.45)
 
 
@@ -295,26 +313,141 @@ func held() -> bool:
 	return not _held.is_empty()
 
 
-## Tek seferlik efekt. Ayak sesi gibi varyasyonlu olanlar için ad "_1".."_8" olmadan verilir.
+## Efektler tabloyla çalar (scripts/ses/efekt_tablo.gd): ad bir iş ("cuval_birak"), kayıt ailesi ("cuval") ya da eski ad ("land_thud") olabilir.
+## Havuz öncelikli: doluysa en önemsiz, en eski ses yerini verir (eskiden 6 çalar doluyken yeni ses sessizce düşüyordu).
+## Aynı ses 60 ms içinde aynı yerden ikinci kez gelirse üst üste binmez, yüksek olanı kalır.
+const Tablo := preload("res://scripts/ses/efekt_tablo.gd")
+const HAVUZ := 20
+const HAVUZ_3D := 28
+const BINME_MS := 60
+signal efekt_caldi(ad: String, dosya: String, yer: Variant, db: float)      # ses günlüğü (film, denetim)
+var sayac := {"calan": 0, "dusen": 0, "kesilen": 0, "birlesen": 0, "yok": 0}
+var _sfx3: Array[AudioStreamPlayer3D] = []
+var _bilgi := {}        # çalar → [öncelik, başladığı an (ms), izlediği düğüm]
+var _son := {}          # aile → [an (ms), çalar, yer]
 var _sfx_tek := {}      # ad → tek dosyası var mı (yoksa _1, _2, …); her çağrıda diske sorulmaz
 
 
+## Yeni bölümler bunu çağırır: Audio.efekt("cuval_birak", dugum). yer: düğüm ya da nokta (boş: ekranın önünde); db_ek tablodaki seviyeye eklenir
+func efekt(ad: String, yer: Variant = null, db_ek := 0.0, perde_ek := 1.0) -> Node:
+	return _cal(ad, yer, db_ek + (float(Tablo.AILE[ad][1]) if Tablo.AILE.has(ad) else 0.0), perde_ek)
+
+
+## Ekranın önünde çalan efekt (oyuncunun kendi eli, arayüz). Ayak sesi gibi çeşitli olanların adı "_1".."_8" olmadan verilir.
 func sfx(name: String, volume_db := -6.0, pitch := 1.0) -> void:
-	var path := SFX_DIR + name + ".ogg"
-	if not _sfx_tek.has(name):
-		_sfx_tek[name] = ResourceLoader.exists(path)
-	if not _sfx_tek[name]:
-		path = SFX_DIR + "%s_%d.ogg" % [name, _cesit(name)]
-	var s := _load(path, false)
+	_cal(name, null, volume_db, pitch)
+
+
+func _cal(ad: String, yer: Variant, db: float, perde: float, birim := 0.0, menzil := 0.0, vurgu := false) -> Node:
+	var c: Array = Tablo.coz(ad, perde)
+	var aile: String = c[0]
+	var a: Array = c[3]
+	db += float(c[1])
+	perde = float(c[2]) * randf_range(1.0 - float(a[2]), 1.0 + float(a[2]))
+	var nokta := Vector3.ZERO
+	var dugum: Node3D = null
+	var gec := 0.0
+	if yer != null:
+		if yer is Vector3:
+			nokta = yer
+		elif is_instance_valid(yer) and yer is Node3D and (yer as Node3D).is_inside_tree():
+			dugum = yer
+			nokta = dugum.global_position
+		else:
+			return null
+		var kam := get_viewport().get_camera_3d()
+		var uz := kam.global_position.distance_to(nokta) if kam else 0.0
+		for u: Array in Tablo.UZAK.get(aile, []):
+			if uz >= float(u[0]):
+				aile = u[1]
+				a = Tablo.AILE[aile]
+				break
+		if menzil <= 0.0:
+			birim = float(a[3])
+			menzil = float(a[4])
+		if uz > menzil:
+			return null
+		if uz > 17.0 and aile in Tablo.GECIKEN:      # önce ışık ve duman, sonra ses
+			gec = uz / 340.0
+	db = minf(db, float(a[6]))
+	if gec > 0.0:
+		get_tree().create_timer(gec, false).timeout.connect(_cal_simdi.bind(ad, aile, a, dugum, nokta, true, db, perde, birim, menzil, true, _scene_id))
+		return null
+	return _cal_simdi(ad, aile, a, dugum, nokta, yer != null, db, perde, birim, menzil, vurgu, _scene_id)
+
+
+func _cal_simdi(ad: String, aile: String, a: Array, dugum: Variant, nokta: Vector3, konumlu: bool, db: float, perde: float, birim: float, menzil: float, vurgu: bool, sahne: int) -> Node:
+	if sahne != _scene_id:
+		return null
+	var ms := Time.get_ticks_msec()
+	if _son.has(aile) and not vurgu:
+		var o: Array = _son[aile]
+		if ms - int(o[0]) < BINME_MS and (o[1] as Node).is_class("AudioStreamPlayer3D") == konumlu and (not konumlu or (o[2] as Vector3).distance_to(nokta) < 4.0):
+			o[1].volume_db = maxf(o[1].volume_db, db)
+			sayac["birlesen"] += 1
+			return o[1]
+	var s := _akis(aile)
 	if s == null:
+		sayac["yok"] += 1
+		return null
+	var p: Node = _yer_ac(_sfx3 if konumlu else _sfx, int(a[5]))
+	if p == null:
+		return null
+	p.stream = s
+	p.volume_db = db
+	p.pitch_scale = perde
+	if konumlu:
+		p.unit_size = birim
+		p.max_distance = menzil
+		p.max_db = db + (1.5 if birim < 5.0 else 0.0)      # burun dibindeki kaynak 8 dB yükselip sözü bastırıyordu
+		p.global_position = nokta
+	_bilgi[p] = [int(a[5]), ms, dugum if is_instance_valid(dugum) else null]
+	_son[aile] = [ms, p, nokta]
+	p.play()
+	sayac["calan"] += 1
+	efekt_caldi.emit(ad, aile, nokta if konumlu else null, db)
+	return p
+
+
+## Boş çalar; hepsi doluysa yeni sesten önemsiz (ya da eşit) olanların en eskisi susar
+func _yer_ac(havuz: Array, onem: int) -> Node:
+	var aday: Node = null
+	var en := [99, 0]
+	for p: Node in havuz:
+		if p.stream_paused:
+			continue
+		if not p.playing:
+			return p
+		var b: Array = _bilgi.get(p, [1, 0, null])
+		if int(b[0]) < int(en[0]) or (int(b[0]) == int(en[0]) and int(b[1]) < int(en[1])):
+			en = b
+			aday = p
+	if aday == null or int(en[0]) > onem:
+		sayac["dusen"] += 1
+		return null
+	sayac["kesilen"] += 1
+	aday.stop()
+	return aday
+
+
+func _akis(aile: String) -> AudioStream:
+	if not _sfx_tek.has(aile):
+		_sfx_tek[aile] = ResourceLoader.exists(SFX_DIR + aile + ".ogg")
+	return _load(SFX_DIR + (aile if _sfx_tek[aile] else "%s_%d" % [aile, _cesit(aile)]) + ".ogg", false)
+
+
+## Konuşma sürerken efekt ve ortam sesi hafif iner (söz bastırılmasın); müzikteki kompresörün yumuşağı
+func _soz_onceligi() -> void:
+	var i := AudioServer.get_bus_index("SFX")
+	if i < 0 or AudioServer.get_bus_index("Voice") < 0:
 		return
-	for p in _sfx:
-		if not p.playing and not p.stream_paused:
-			p.stream = s
-			p.volume_db = volume_db
-			p.pitch_scale = pitch
-			p.play()
-			return
+	var k := AudioEffectCompressor.new()
+	k.sidechain = &"Voice"
+	k.threshold = -32.0
+	k.ratio = 1.5
+	k.attack_us = 20000.0
+	k.release_ms = 350.0
+	AudioServer.add_bus_effect(i, k, 0)
 
 
 ## Çeşitli sesin sıradaki numarası: kaç dosyası varsa o kadar, aynısı arka arkaya gelmez
@@ -335,7 +468,7 @@ func _cesit(name: String) -> int:
 
 
 ## Konumlu döngü (yangın çıtırtısı): düğüme bağlı çalar, düğümle birlikte gider. Döndürülen çaların sesi kısılıp
-## silinebilir.
+## silinebilir. Döngü dosyaları: ates, yangin, teker, kizak, ruzgar ve eski döngüler (adı tablodan çevrilmez).
 func loop_at(name: String, at: Node3D, volume_db := -8.0) -> AudioStreamPlayer3D:
 	if at == null or not at.is_inside_tree():
 		return null
@@ -349,27 +482,15 @@ func loop_at(name: String, at: Node3D, volume_db := -8.0) -> AudioStreamPlayer3D
 	p.max_distance = 40.0
 	p.bus = "SFX"
 	at.add_child(p)
-	p.play()
+	p.play(randf() * s.get_length())      # yan yana iki ateş aynı anda aynı çıtırtıyı çalmasın
 	return p
 
 
-## Konumlu efekt: uzaktaki karakterin çay karıştırması kulağa dibimizde gibi gelmesin.
-func sfx_at(name: String, at: Node3D, volume_db := -6.0, pitch := 1.0) -> void:
-	if at == null or not at.is_inside_tree():
-		return
-	var s := _load(SFX_DIR + name + ".ogg", false)
-	if s == null:
-		return
-	var p := AudioStreamPlayer3D.new()
-	p.stream = s
-	p.volume_db = volume_db
-	p.pitch_scale = pitch
-	p.unit_size = 2.5
-	p.max_distance = 18.0
-	p.bus = "SFX"
-	at.add_child(p)
-	p.finished.connect(p.queue_free)
-	p.play()
+## Konumlu efekt: uzaktaki karakterin çay karıştırması kulağa dibimizde gibi gelmesin. at: düğüm ya da nokta.
+## birim, menzil (m) verilmezse tablodan gelir; top ve tüfek uzaklığa göre başka kayıtla, ışığından sonra duyulur.
+func sfx_at(name: String, at: Variant, volume_db := -6.0, pitch := 1.0, birim := 0.0, menzil := 0.0) -> void:
+	if at != null:
+		_cal(name, at, volume_db, pitch, birim, menzil)
 
 
 ## Adım: zemin ayağın altından okunur (scripts/ses/zemin_ses.gd), çarpan kişinin ayağındakinden gelir. "Çim" örneği tiz bir çınlamaydı ve

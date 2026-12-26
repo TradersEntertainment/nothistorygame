@@ -145,6 +145,7 @@ func _ready() -> void:
 	Props.share_meshes = true          # aynı ölçülü parçalar kişiler arasında paylaşılır (kurulum hızı)
 	_t = randf() * 10.0
 	add_to_group("persons")
+	set_meta("dogum_kare", Engine.get_process_frames())
 	Unclip.settle(self)
 	_crowd_talk.call_deferred()
 	_body = Node3D.new()
@@ -838,7 +839,7 @@ func _read_tick(delta: float) -> void:
 		return
 	_read_t = 0.0
 	Items.flip_pages(_tools[0], 1, 0.45)
-	Audio.sfx_at("paper_tear", self, -26.0)
+	Audio.sfx_at("kitap", self, -18.5)
 
 
 ## Yontarken sopa sol elden sağ eldeki bıçağa doğru uzanır (iki el ne yapıyorsa sopa ona göre durur; bıçak sopanın
@@ -1842,7 +1843,10 @@ func unequip(node_name: String) -> void:
 			var n := el.get_node_or_null(node_name)
 			if n:
 				n.queue_free()
+				IsSesi.kusan(self, node_name, true)
 
+
+const IsSesi := preload("res://scripts/ses/is_sesi.gd")
 
 ## Silah kuşan (sur garnizonu): "spear" (dik mızrak), "bow" (sol elde yay), "shield" (sol kolda yuvarlak kalkan),
 ## "spear_shield"; "rod" (hocanın değneği). _ready'den sonra da çağrılabilir (CharKit.bake parçaları birleştirdikten sonra eklenir).
@@ -1851,6 +1855,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 		ready.connect(func(): equip(kind, shield_color), CONNECT_ONE_SHOT)
 		return
 	set_meta("armed", true)     # elinde eşya var: Rig boşta kıpırdanmada eşyayı gövdeye sokan kol hareketlerini yapmaz
+	IsSesi.kusan(self, kind)
 	match kind:
 		"lamp":
 			# Kandil: pişmiş topraktan yağ kandili (gövde, emzik, kulp), emzikte alev ve sıcak ışık

@@ -59,6 +59,7 @@ func _init(p_coat := Color("b3262d"), p_pose := "stand", p_hat := "bork") -> voi
 func _ready() -> void:
 	Props.share_meshes = true          # aynı ölçülü parçalar kişiler arasında paylaşılır (kurulum hızı)
 	add_to_group("soldiers")
+	set_meta("dogum_kare", Engine.get_process_frames())
 	Unclip.settle(self)
 	_t = randf() * 10.0
 	_body = Node3D.new()
@@ -580,6 +581,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 		ready.connect(func(): equip(kind, shield_color), CONNECT_ONE_SHOT)
 		return
 	set_meta("armed", true)     # Rig: elinde eşya varken boşta kıpırdanma kolları gövdeye/başa sokmaz
+	preload("res://scripts/ses/is_sesi.gd").kusan(self, kind)
 	match kind:
 		"spear":
 			var sp := Node3D.new()
