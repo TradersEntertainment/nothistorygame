@@ -26,9 +26,14 @@ static func kur(host: Node3D, tepeler: Array, ayar := {}) -> Node3D:
 			liste.append([Transform3D(Basis(Vector3.UP, bakis), orta + Vector3(o.x * yari.x, 0.0, o.y * yari.y)), kim[liste.size() % kim.size()]])
 	var dugum := Crowd.place(kok, liste)
 	if ayar.get("kipir", true):
-		var sal := preload("res://scripts/level/far_sway.gd").new()
-		kok.add_child(sal)
-		for m in dugum:
-			if m is MultiMeshInstance3D:
-				sal.add(m)
+		kipirdat(kok, dugum)
 	return kok
+
+
+## Crowd.place'in döndürdüğü figürler yerinde eğilip doğrulur, yana kayar (donuk durmazlar)
+static func kipirdat(kok: Node3D, dugum: Array) -> void:
+	var sal := preload("res://scripts/level/far_sway.gd").new()
+	kok.add_child(sal)
+	for m in dugum:
+		if m is MultiMeshInstance3D:
+			sal.add(m)

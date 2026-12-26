@@ -6,6 +6,7 @@ extends RefCounted
 
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kutuk := preload("res://scripts/level/kutuk.gd")
+const BurcNobeti := preload("res://scripts/level/burc_nobeti.gd")
 const VARSAYILAN := {
 	"en": 18.0,            # açıklık (m)
 	"boy": 4.55,           # setin yüksekliği
@@ -42,7 +43,7 @@ static func kur(host: Node3D, yer: Transform3D, ayar := {}) -> Node3D:
 		var x := float(k[0]) * h
 		kim.append([Transform3D(Basis(Vector3.UP, float(k[2])), Vector3(x, float(yuk.call(x, float(k[1]))) - 0.04, float(k[1]))), k[3]])
 	if not kim.is_empty():
-		Crowd.place(kok, kim)
+		BurcNobeti.kipirdat(kok, Crowd.place(kok, kim))
 	return kok
 
 
