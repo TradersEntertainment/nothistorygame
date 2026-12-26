@@ -4,6 +4,7 @@ extends Node
 ##   var e := preload("res://scripts/level/el_sabit.gd").new(); parent.add_child(e)
 ##   e.dayan(kisi, "r", nokta, parmak_yonu, 0.25)      # avuç aşağı, nokta parmak dibinin altı
 ##   e.el_ele(anne, "r", cocuk, "l")
+## Kol adı: "sag" / "sol" kişinin gerçek kolu (yeni kodda bunu kullan); "r" / "l" bebeğin harfi ("r" = +x yanı = kişinin SOLU)
 
 const Ik := preload("res://scripts/level/el_ik.gd")
 const UZAK := 24.0
@@ -54,7 +55,7 @@ func _son() -> void:
 		var p = s["a"]
 		if not is_instance_valid(p) or not p.is_inside_tree() or (kam and kam.global_position.distance_to(p.global_position) > UZAK):
 			continue
-		var k := Ik.kol(p.get_node_or_null("GDeri"), s["ya"])
+		var k := Ik.kol(p.get_node_or_null("GDeri"), Ik.taraf(p, s["ya"]))
 		if k.is_empty():
 			continue
 		if s["tur"] == "dayan":
@@ -71,7 +72,7 @@ func _son() -> void:
 		var q = s["b2"]
 		if not is_instance_valid(q) or not q.is_inside_tree():
 			continue
-		var k2 := Ik.kol(q.get_node_or_null("GDeri"), s["yb"])
+		var k2 := Ik.kol(q.get_node_or_null("GDeri"), Ik.taraf(q, s["yb"]))
 		if k2.is_empty():
 			continue
 		var o1 := Ik.omuz(k)

@@ -5,6 +5,8 @@ extends RefCounted
 ## Düzen, engeller ve çarpışma HardwareStore'daki gibi. class_name YOK, preload kullan.
 const Ofis := preload("res://scripts/level/ofis.gd")
 const Koridor := preload("res://scripts/level/buro_koridor.gd")
+const YagmurlukAsili := preload("res://scripts/level/yagmurluk_asili.gd")
+const Laminasyon := preload("res://scripts/level/laminasyon.gd")
 const HW := 7.0
 const DIP := -16.0
 
@@ -1121,213 +1123,6 @@ static func _sabit(n: Node3D, o: Ofis) -> Node3D:
 	return s
 
 
-## Izgara yüzey: f(u, v) → nokta; v çevreyi dolanıyorsa sar. ters: içe bakan yüz (kapüşonun astarı)
-static func _kabuk(o: Ofis, xf: Transform3D, f: Callable, nu: int, nv: int, renk: Callable, sar := true, ters := false) -> void:
-	var p: Array = []
-	for i in nu + 1:
-		var s: Array = []
-		for j in nv + 1:
-			s.append(xf * (f.call(float(i) / nu, float(j) / nv) as Vector3))
-		p.append(s)
-	var nr: Array = []
-	for i in nu + 1:
-		var s: Array = []
-		for j in nv + 1:
-			var a: Vector3 = p[mini(i + 1, nu)][j] - p[maxi(i - 1, 0)][j]
-			var sag := (1 if j == nv else j + 1) if sar else mini(j + 1, nv)
-			var sol := (nv - 1 if j == 0 else j - 1) if sar else maxi(j - 1, 0)
-			var b: Vector3 = p[i][sag] - p[i][sol]
-			s.append(b.cross(a).normalized() * (-1.0 if ters else 1.0))
-		nr.append(s)
-	var st := o._al("parlak")
-	for i in nu:
-		for j in nv:
-			var c: Color = renk.call((i + 0.5) / nu, (j + 0.5) / nv)
-			o._ucgen(st, [p[i][j], p[i][j + 1], p[i + 1][j + 1]], [nr[i][j], nr[i][j + 1], nr[i + 1][j + 1]], c)
-			o._ucgen(st, [p[i][j], p[i + 1][j + 1], p[i + 1][j]], [nr[i][j], nr[i + 1][j + 1], nr[i + 1][j]], c)
-
-
-const YAGMURLUK_RENK := Color("a4acb6")
-
-## İnce muşamba yağmurluk: arkaya düşmüş kapüşon (ağzı açık, bağcıklı), omuz kapağı, çıtçıtlı ön şerit, kapaklı cepler, lastikli
-## kol ağzı. xf: askı çengelinin dibi; ön yüz +z, etek 1,0 m aşağıda
-static func _yagmurluk(o: Ofis, xf: Transform3D) -> void:
-	var g := YAGMURLUK_RENK
-	var govde := func(t: float, v: float) -> Vector3:
-		var a := TAU * v
-		var om := smoothstep(0.0, 0.085, t)
-		var en := lerpf(lerpf(lerpf(0.062, 0.200, om), 0.196, smoothstep(0.12, 0.35, t)), 0.262, smoothstep(0.40, 1.0, t))
-		var de := lerpf(lerpf(lerpf(0.052, 0.060, om), 0.068, smoothstep(0.12, 0.35, t)), 0.098, smoothstep(0.40, 1.0, t))
-		var kv := smoothstep(0.22, 1.0, t)
-		var k := 1.0 + kv * (0.10 * sin(a * 6.0 + 0.7) + 0.06 * sin(a * 11.0 + 2.1 + t * 3.0)) + 0.014 * sin(a * 5.0 + t * 16.0)
-		var y := -maxf(t, lerpf(0.050, 0.085, minf(t / 0.085, 1.0)))      # yaka kapüşonun dibinde biter
-		return Vector3(cos(a) * en * k, y - absf(cos(a)) * 0.05 * om * (1.0 - smoothstep(0.1, 0.3, t)), sin(a) * de * k)
-	_kabuk(o, xf, govde, 34, 56, func(t: float, v: float) -> Color:
-		if t > 0.972:
-			return g.darkened(0.14)
-		return g.darkened(0.16 * smoothstep(0.22, 1.0, t) * (0.5 - 0.5 * sin(TAU * v * 6.0 + 0.7))))
-	# Gövdenin üstüne dikilen parçalar: aynı yüzeyi birkaç mm dışından izler, kenarı gövdeye iner
-	var yama := func(t0: float, t1: float, v0: float, v1: float, kal: float, renk: Color, nu: int, nv: int) -> void:
-		_kabuk(o, xf, func(u: float, v: float) -> Vector3:
-			var vv := lerpf(v0, v1, v)
-			var p: Vector3 = govde.call(lerpf(t0, t1, u), vv)
-			var k := kal * (1.0 - pow(absf(2.0 * v - 1.0), 8.0)) * (1.0 - pow(absf(2.0 * u - 1.0), 14.0))
-			return p + Vector3(cos(TAU * vv) * 0.4, 0.0, sin(TAU * vv)).normalized() * k,
-			nu, nv, func(_u: float, _v: float) -> Color: return renk, false)
-	yama.call(0.075, 0.215, 0.015, 0.485, 0.008, g.lightened(0.05), 8, 36)        # omuz kapağı
-	yama.call(0.055, 0.965, 0.232, 0.268, 0.012, g.lightened(0.10), 34, 6)        # ön şerit
-	for k in 7:
-		var dp: Vector3 = govde.call(0.115 + k * 0.118, 0.25)
-		o.torna(xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), dp + Vector3(0, 0, 0.011)), [[0.0088, 0.0], [0.0088, 0.0022], [0.0060, 0.0040], [0.0, 0.0034]], Color("e8ebee"), 14, "parlak")
-	for s: float in [-1.0, 1.0]:
-		var v0 := 0.25 + s * 0.070
-		var v1 := 0.25 + s * 0.185
-		yama.call(0.575, 0.705, minf(v0, v1), maxf(v0, v1), 0.005, g.darkened(0.05), 8, 12)
-		yama.call(0.555, 0.605, minf(v0, v1) - 0.004, maxf(v0, v1) + 0.004, 0.011, g.lightened(0.05), 5, 12)
-		# Kol: omuzdan aşağı boş sarkar, dirsekte kırışır, ağzı lastikli
-		var kol := func(t: float, v: float) -> Vector3:
-			var a := TAU * v
-			var bas := smoothstep(0.0, 0.18, t)
-			var rr := lerpf(0.060, 0.054, t) * (1.0 + 0.09 * sin(t * 19.0 + a * 2.0 + s) + 0.05 * sin(a * 3.0 + t * 8.0)) * lerpf(0.12, 1.0, sqrt(bas))
-			rr *= 1.0 - 0.22 * smoothstep(0.90, 0.95, t)
-			var orta := Vector3(s * lerpf(0.150, 0.205 + 0.050 * sin(t * 1.6), sqrt(bas)), -0.120 - t * 0.545, 0.012 * sin(t * 4.0) + 0.035 * t)
-			return orta + Vector3(cos(a) * rr * 0.80, 0.0, sin(a) * rr)
-		_kabuk(o, xf, kol, 20, 18, func(t: float, _v: float) -> Color: return g.darkened(0.16 if t > 0.91 else 0.05 + 0.07 * t))
-		# Kapüşon bağcığı ve boncuğu
-		o.boru(xf * Vector3(s * 0.040, -0.066, 0.064), xf * Vector3(s * 0.050, -0.205, 0.082), 0.0028, Color("e8ebee"), "parlak", 6)
-		o.torna(xf * Transform3D(Basis(), Vector3(s * 0.0495, -0.200, 0.082)), [[0.0, -0.012], [0.0070, -0.009], [0.0070, 0.009], [0.0, 0.012]], Color("3a3f46"), 10, "parlak")
-		o.boru(xf * Vector3(s * 0.120, -0.110, 0), xf * Vector3(0, -0.050, 0), 0.009, Color("7a5a38"))
-	# Kapüşon: ağzı öne ve yukarı bakan yumuşak torba, içi koyu, kenarı kıvrık
-	var kb := Transform3D(Basis(Vector3.RIGHT, -0.45), Vector3(0, 0, -0.030))
-	var kap := func(u: float, v: float, kc: float) -> Vector3:
-		var th := 2.0 * u
-		var ph := TAU * v
-		var r := kc * (1.0 + 0.030 * sin(ph * 5.0 + th * 3.0) + 0.020 * sin(ph * 3.0 - th * 6.0))
-		return kb * (Vector3(sin(th) * cos(ph) * 0.126, sin(th) * sin(ph) * 0.105, -cos(th) * 0.110) * r)
-	_kabuk(o, xf, func(u: float, v: float) -> Vector3: return kap.call(u, v, 1.0), 14, 28, func(_u: float, _v: float) -> Color: return g)
-	_kabuk(o, xf, func(u: float, v: float) -> Vector3: return kap.call(u, v, 0.955), 14, 28, func(u: float, _v: float) -> Color: return g.darkened(0.62 - 0.22 * u), true, true)
-	for k in 28:
-		o.boru(xf * (kap.call(1.0, k / 28.0, 0.985) as Vector3), xf * (kap.call(1.0, (k + 1) / 28.0, 0.985) as Vector3), 0.0065, g.lightened(0.05), "parlak", 7)
-	# Askı çengeli kapüşonun önünden çıkar
-	var ce := Color("b8b4aa")
-	o.boru(xf * Vector3(0, -0.050, 0), xf * Vector3(0, 0.115, 0), 0.004, ce, "parlak", 6)
-	for k in 6:
-		var a0 := PI * (1.0 - k / 6.0 * 1.15)
-		var a1 := PI * (1.0 - (k + 1) / 6.0 * 1.15)
-		o.boru(xf * Vector3(0.016 + 0.016 * cos(a0), 0.132 + 0.016 * sin(a0), 0), xf * Vector3(0.016 + 0.016 * cos(a1), 0.132 + 0.016 * sin(a1), 0), 0.004, ce, "parlak", 6)
-	o.boru(xf * Vector3(0, 0.112, 0), xf * Vector3(0, 0.133, 0), 0.004, ce, "parlak", 6)
-
-
-## Masa üstü laminasyon makinesi: önünde ısıtmalı ağız ve merdane, ağızdan çıkan plastik kart, ısı düğmesi, açma tuşu, yanan iki
-## ışık, arkadan duvardaki prize giden kablo. Raftan alınınca fişi çekilir (fisten_cek): ışık söner, kablo toplanır. (Düz beyaz kutuydu.)
-static func _laminasyon(n: Node3D, o: Ofis) -> void:
-	var R := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)      # ağzı dükkânın içine (+x) bakar
-	var acik := Color("e4e0d4")
-	var koyu := Color("3c4148")
-	var siyah := Color("101215")
-	var k := func(p: Vector3, s: Vector3, r: float, renk: Color, tur := "parlak", ex := 0.0) -> void:
-		o.kutu(R * Transform3D(Basis(Vector3.RIGHT, ex), p), s, r, renk, tur)
-	# Duvardaki priz ve masadaki örnek kartlar dükkânda kalır
-	o.kutu(Transform3D(Basis(), Vector3(-0.936, 0.10, 0.10)), Vector3(0.030, 0.090, 0.090), 0.010, Color("e8e4d8"), "parlak")
-	o.torna(Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(-0.9225, 0.10, 0.10)), [[0.030, 0.0], [0.030, 0.003], [0.024, 0.003], [0.022, 0.0005], [0.0, 0.0005]], Color("d8d4c6"), 20, "parlak")
-	for i in 3:
-		var kx := Transform3D(Basis(Vector3.UP, 0.25 - 0.3 * i), Vector3(0.300 - 0.012 * i, -0.0585 + 0.0016 * i, -0.215 + 0.010 * i))
-		o.kutu(kx, Vector3(0.060, 0.0012, 0.092), 0.0005, Color("f4efe0"))
-		o.kutu(kx * Transform3D(Basis(), Vector3(-0.022, 0.0008, 0)), Vector3(0.014, 0.0006, 0.088), 0.0002, [Color("b8342c"), Color("2f66a8"), Color("4d8a58")][i])
-	_sabit(n, o)
-	for a: float in [-0.185, 0.185]:
-		for b: float in [-0.070, 0.070]:
-			k.call(Vector3(a, -0.056, b), Vector3(0.030, 0.010, 0.022), 0.003, siyah, "mat")
-	k.call(Vector3(0, -0.032, 0), Vector3(0.440, 0.044, 0.190), 0.014, koyu)
-	k.call(Vector3(0, 0.012, -0.006), Vector3(0.424, 0.056, 0.172), 0.024, acik)
-	# Ağız: iki dudak arasında koyu yarık, içinde merdane
-	k.call(Vector3(-0.030, -0.004, 0.082), Vector3(0.332, 0.017, 0.022), 0.003, siyah, "mat")
-	k.call(Vector3(-0.030, 0.0085, 0.089), Vector3(0.346, 0.008, 0.016), 0.0035, Color("9aa1a8"), "metal")
-	k.call(Vector3(-0.030, -0.0155, 0.092), Vector3(0.346, 0.007, 0.018), 0.003, Color("9aa1a8"), "metal")
-	o.boru(R * Vector3(-0.190, -0.0095, 0.088), R * Vector3(0.130, -0.0095, 0.088), 0.0052, Color("8a3a2c"), "mat", 10)
-	k.call(Vector3(-0.030, -0.040, 0.142), Vector3(0.330, 0.004, 0.104), 0.0015, Color("565c64"), "parlak", 0.14)      # çıkış tablası
-	for a: float in [-0.196, 0.136]:
-		k.call(Vector3(a, -0.036, 0.142), Vector3(0.006, 0.014, 0.104), 0.002, koyu, "parlak", 0.14)
-	# Üstte ısı ızgarası, sarı sıcak uyarısı, sağda düğmeler
-	for i in 9:
-		k.call(Vector3(-0.150 + i * 0.026, 0.0402, -0.036), Vector3(0.017, 0.0016, 0.052), 0.0006, Color("8e8a7e"), "mat")
-	k.call(Vector3(-0.150, 0.0402, 0.036), Vector3(0.040, 0.0014, 0.024), 0.0005, Color("e0b020"))
-	k.call(Vector3(0.166, 0.0402, -0.004), Vector3(0.066, 0.0030, 0.138), 0.0014, koyu)
-	o.torna(R * Transform3D(Basis(), Vector3(0.166, 0.0415, -0.040)), [[0.0, 0.0], [0.0215, 0.0], [0.0205, 0.004], [0.0150, 0.005], [0.0138, 0.016], [0.0, 0.017]], Color("d8d4c8"), 22, "parlak")
-	k.call(Vector3(0.166, 0.0588, -0.047), Vector3(0.0030, 0.0012, 0.013), 0.0005, Color("b8342c"))
-	k.call(Vector3(0.166, 0.0440, 0.004), Vector3(0.022, 0.0070, 0.030), 0.0025, Color("b8342c"), "parlak", 0.10)
-	for i in 2:
-		k.call(Vector3(0.150 + i * 0.032, 0.0425, 0.044), Vector3(0.014, 0.0050, 0.014), 0.0022, siyah)
-	# Ağızdan çıkan kart: saydam kılıf, içinde vesikalıklı kimlik
-	var K := R * Transform3D(Basis(Vector3.RIGHT, 0.10), Vector3(-0.045, -0.0085, 0.142))
-	o.kutu(K, Vector3(0.118, 0.0012, 0.120), 0.0004, Color(0.92, 0.97, 1.0, 0.42), "cam")
-	o.kutu(K * Transform3D(Basis(), Vector3(0, 0, 0.006)), Vector3(0.098, 0.0017, 0.072), 0.0005, Color("f6f1e2"), "parlak")
-	o.kutu(K * Transform3D(Basis(), Vector3(0, 0.0010, -0.023)), Vector3(0.098, 0.0006, 0.013), 0.0002, Color("2f66a8"), "parlak")
-	o.kutu(K * Transform3D(Basis(), Vector3(-0.031, 0.0010, 0.012)), Vector3(0.026, 0.0006, 0.034), 0.0002, Color("9fb4c8"), "parlak")
-	o.torna(K * Transform3D(Basis(), Vector3(-0.031, 0.0013, 0.006)), [[0.0070, 0.0], [0.0070, 0.0004], [0.0, 0.0004]], Color("d9a07a"), 14, "parlak")
-	o.kutu(K * Transform3D(Basis(), Vector3(-0.031, 0.0013, 0.0225)), Vector3(0.020, 0.0006, 0.011), 0.0002, Color("3a4658"), "parlak")
-	for i in 4:
-		o.kutu(K * Transform3D(Basis(), Vector3(0.017 - (0.008 if i == 3 else 0.0), 0.0010, -0.006 + i * 0.0105)), Vector3(0.048 - (0.016 if i == 3 else 0.0), 0.0006, 0.0030), 0.0002, Color("6a7078"), "parlak")
-	var ad := Props.label(n, "LAMİNASYON A4", R * Vector3(-0.030, 0.0418, 0.036), 26, Color("3c4148"), Vector3.ZERO, 0.150)
-	ad.basis = Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)) * Basis.from_scale(ad.scale)      # üstte yatar, önden okunur
-	ad.double_sided = false
-	ad.outline_size = 0
-	# Fişteyken: yanan ışıklar ve prize giden kablo (kökü makinenin arkasında, oraya toplanır)
-	var fis := Node3D.new()
-	fis.name = "Fiste"
-	fis.position = Vector3(-0.094, -0.036, 0.100)
-	n.add_child(fis)
-	var kb := Ofis.new()
-	var yol: Array[Vector3] = [Vector3(0.004, 0, 0), Vector3(-0.060, -0.018, 0.012), Vector3(-0.190, -0.0195, 0.030), Vector3(-0.316, -0.0165, 0.018), Vector3(-0.372, -0.045, 0.014),
-		Vector3(-0.470, -0.165, 0.008), Vector3(-0.590, -0.215, 0.002), Vector3(-0.700, -0.140, 0.0), Vector3(-0.762, 0.010, 0.0), Vector3(-0.790, 0.118, 0.0), Vector3(-0.806, 0.136, 0.0)]
-	var onc := yol[0]
-	for i in yol.size() - 1:
-		var a := yol[maxi(i - 1, 0)]
-		var d := yol[mini(i + 2, yol.size() - 1)]
-		for j in 5:
-			var q := yol[i].cubic_interpolate(yol[i + 1], a, d, (j + 1) / 5.0)
-			kb.boru(onc, q, 0.0042, siyah, "mat", 7)
-			onc = q
-	kb.torna(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-0.800, 0.136, 0.0)), [[0.0, 0.0], [0.010, 0.0], [0.019, 0.012], [0.019, 0.026], [0.0, 0.028]], siyah, 16, "parlak")
-	kb.kur(fis)
-	for i in 2:
-		Props.box(fis, Vector3(0.0085, 0.0040, 0.0085), R * Vector3(0.150 + i * 0.032, 0.0452, 0.044) - fis.position, Color("ff5038") if i == 0 else Color("58f08a"), Vector3.ZERO, 1.6)
-	var sar := Node3D.new()      # fişi çekilince: kablo kangal olur, telle bağlı
-	sar.name = "Sarili"
-	sar.visible = false
-	n.add_child(sar)
-	var sa := Ofis.new()
-	for i in 3:
-		var yc := Vector3(-0.112 - 0.006 * i, -0.028 + 0.004 * i, 0.100 + 0.004 * i)
-		for j in 18:
-			var a0 := TAU * j / 18.0
-			var a1 := TAU * (j + 1) / 18.0
-			sa.boru(yc + Vector3(0, sin(a0) * 0.024, cos(a0) * 0.046), yc + Vector3(0, sin(a1) * 0.024, cos(a1) * 0.046), 0.0042, siyah, "mat", 6)
-	sa.kutu(Transform3D(Basis(), Vector3(-0.118, -0.024, 0.104)), Vector3(0.026, 0.060, 0.010), 0.004, Color("d8d4c8"), "mat")
-	sa.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.118, -0.036, 0.148)), [[0.0, 0.0], [0.010, 0.0], [0.017, 0.010], [0.017, 0.022], [0.0, 0.024]], siyah, 14, "parlak")
-	sa.kur(sar)
-
-
-## Laminasyon makinesi raftan alınınca: fiş prizden çıkar, ışıklar söner, kablo makineye toplanır
-static func fisten_cek(n: Node3D, sure := 0.25) -> void:
-	var f := n.get_node_or_null("Fiste") as Node3D
-	var s := n.get_node_or_null("Sarili") as Node3D
-	if f == null or s == null:
-		return
-	if sure <= 0.0 or not n.is_inside_tree():
-		f.queue_free()
-		s.visible = true
-		return
-	for c in f.get_children():
-		if not String(c.name).begins_with("Ofis_"):
-			c.queue_free()
-	var tw := n.create_tween()
-	tw.tween_property(f, "scale", Vector3.ONE * 0.05, sure).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(func() -> void:
-		s.visible = true
-		f.queue_free())
-
-
 ## Dönen değer: işaret halkasının parçaya göre kayması
 static func parca(n: Node3D, id: String) -> Vector3:
 	var o := Ofis.new()
@@ -1377,12 +1172,12 @@ static func parca(n: Node3D, id: String) -> Vector3:
 				o.torna(Transform3D(Basis(), Vector3(-0.235, -0.018, t * 0.016)), [[0.0, 0.0], [0.013, 0.0], [0.013, 0.036], [0.0, 0.038]], cel, 8, "parlak")
 			o.kutu(Transform3D(Basis(), Vector3(-0.235, 0.013, 0)), Vector3(0.05, 0.008, 0.075), 0.003, Color("5a5e64"), "parlak")
 		"laminator":
-			_laminasyon(n, o)
+			Laminasyon.kur(n, Vector3.ZERO, {"yon": PI * 0.5, "sabit": _sabit(n, o)})      # ağzı dükkânın içine bakar; priz duvarda kalır
 		"raincoat":      # duvar askısında gri yağmurluk (düğmeli yün palto gibi duruyordu)
 			o.kutu(Transform3D(Basis(), Vector3(-0.41, 0.55, 0)), Vector3(0.030, 0.10, 0.60), 0.008, Color("6e4426"))
 			o.boru(Vector3(-0.41, 0.555, 0), Vector3(-0.26, 0.560, 0), 0.008, cel, "parlak", 7)
 			_sabit(n, o)      # askı tahtası duvarda kalır
-			_yagmurluk(o, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-0.28, 0.42, 0)))
+			YagmurlukAsili.kur(n, Vector3(-0.28, 0.42, 0), {"yon": PI * 0.5})
 			kay = Vector3(-0.28, 0.25, 0)
 	o.kur(n)
 	return kay

@@ -44,6 +44,16 @@ static func omuz(k: Dictionary) -> Vector3:
 	return s.global_transform * s.get_bone_global_pose(k["kem"][0]).origin
 
 
+## Kişinin GERÇEK sağ/sol kolu: "sag" ya da "sol" → kol() harfi. Bebeğin "r" kolu +x yanındadır, yani kişinin SOL kolu
+## (GDERI_AYNA açılınca sağ olur): "r" yazıp sağ el sanınca kollar göğsün önünde çaprazlanıyordu. "l"/"r" verilirse aynen döner.
+static func taraf(kisi: Node3D, yan: String) -> String:
+	if yan.length() == 1:
+		return yan
+	var k := kol(kisi.get_node_or_null("GDeri"), "r")
+	var r_sol := k.is_empty() or (omuz(k) - kisi.global_position).dot(kisi.global_transform.basis.x) > 0.0
+	return "r" if r_sol == (yan == "sol") else "l"
+
+
 ## Kemiği, iskelet uzayında verilen dönüşle (yerinde) çevirir
 static func _don(s: Skeleton3D, i: int, q: Quaternion) -> void:
 	var g := s.get_bone_global_pose(i)

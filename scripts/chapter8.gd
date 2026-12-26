@@ -973,6 +973,12 @@ func _caught(agent: Person) -> void:
 			st["gel"] = yol
 			while is_instance_valid(agent) and not (st["gel"] as Array).is_empty():
 				await get_tree().process_frame
+				# Gelen ajan gözle izlenir (kamera ilk gördüğü yöne bakıp kalıyordu, ajan kadraja yandan giriyordu)
+				if is_instance_valid(agent) and not HardwareStore.blocked(agent.global_position, player.global_position):
+					var y := _bakis_acisi(agent.global_position + Vector3(0, 1.5, 0))
+					var w := 1.0 - exp(-5.0 * get_process_delta_time())
+					player.rotation.y = lerp_angle(player.rotation.y, y.x, w)
+					player.camera.rotation.x = lerpf(player.camera.rotation.x, y.y, w)
 	agent.look_target = player
 	await _don(agent.global_position + Vector3(0, 1.5, 0), 0.35)
 	Stage.reach(agent, Stage.player_arm(player), 0.6)
@@ -1011,17 +1017,27 @@ func _sepete_el_koy(agent: Person) -> void:
 	await _tasi(_sepet, son, 0.6)
 
 
-## Oyuncunun bakışı yumuşakça döner (konuşan başka koridordan geldiyse kamera tek karede sıçrıyordu)
-func _don(p: Vector3, sure: float) -> void:
+## p'ye bakmak için gereken dönüş (x: gövdenin yönü, y: başın eğimi); bakışı değiştirmez
+func _bakis_acisi(p: Vector3) -> Vector2:
 	var y0 := player.rotation.y
 	var x0 := player.camera.rotation.x
 	player.face(p)
-	if Stage.fast():
-		return
-	var y1 := player.rotation.y
-	var x1 := player.camera.rotation.x
+	var son := Vector2(player.rotation.y, player.camera.rotation.x)
 	player.rotation.y = y0
 	player.camera.rotation.x = x0
+	return son
+
+
+## Oyuncunun bakışı yumuşakça döner (konuşan başka koridordan geldiyse kamera tek karede sıçrıyordu)
+func _don(p: Vector3, sure: float) -> void:
+	if Stage.fast():
+		player.face(p)
+		return
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	var son := _bakis_acisi(p)
+	var y1 := son.x
+	var x1 := son.y
 	var tw := create_tween()
 	tw.tween_method(func(t: float) -> void:
 		player.rotation.y = lerp_angle(y0, y1, t)

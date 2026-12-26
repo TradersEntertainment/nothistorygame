@@ -234,6 +234,32 @@ func boru(a: Vector3, b: Vector3, r: float, renk: Color, tur := "mat", n := 8) -
 	torna(Transform3D(Basis(x, y, x.cross(y)), a), [[0.0, 0.0], [r, 0.0], [r, a.distance_to(b)], [0.0, a.distance_to(b)]], renk, n, tur)
 
 
+## Izgara yüzey: f(u, v) → nokta; v çevreyi dolanıyorsa sar. ters: içe bakan yüz (kapüşonun astarı)
+func kabuk(xf: Transform3D, f: Callable, nu: int, nv: int, renk: Callable, sar := true, ters := false, tur := "parlak") -> void:
+	var p: Array = []
+	for i in nu + 1:
+		var s: Array = []
+		for j in nv + 1:
+			s.append(xf * (f.call(float(i) / nu, float(j) / nv) as Vector3))
+		p.append(s)
+	var nr: Array = []
+	for i in nu + 1:
+		var s: Array = []
+		for j in nv + 1:
+			var a: Vector3 = p[mini(i + 1, nu)][j] - p[maxi(i - 1, 0)][j]
+			var sag := (1 if j == nv else j + 1) if sar else mini(j + 1, nv)
+			var sol := (nv - 1 if j == 0 else j - 1) if sar else maxi(j - 1, 0)
+			var b: Vector3 = p[i][sag] - p[i][sol]
+			s.append(b.cross(a).normalized() * (-1.0 if ters else 1.0))
+		nr.append(s)
+	var st := _al(tur)
+	for i in nu:
+		for j in nv:
+			var c: Color = renk.call((i + 0.5) / nu, (j + 0.5) / nv)
+			_ucgen(st, [p[i][j], p[i][j + 1], p[i + 1][j + 1]], [nr[i][j], nr[i][j + 1], nr[i + 1][j + 1]], c)
+			_ucgen(st, [p[i][j], p[i + 1][j + 1], p[i + 1][j]], [nr[i][j], nr[i + 1][j + 1], nr[i + 1][j]], c)
+
+
 func _yer(p: Vector3, yaw := 0.0, egim := Vector3.ZERO) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(egim * (PI / 180.0)), p)
 
