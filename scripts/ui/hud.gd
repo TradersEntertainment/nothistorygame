@@ -487,9 +487,16 @@ func _ready() -> void:
 	add_child(_keypad_box)
 
 	# Kontroller ipucu (alt)
-	_controls = _label("", 14, Color(1, 1, 1, 0.55))
+	_controls = _label("", 14, Color(1, 1, 1, 0.85))
+	var ksb := StyleBoxFlat.new()      # koyu zemin: yazı halının ve makinenin üstünde kayboluyordu
+	ksb.bg_color = Color(0.05, 0.05, 0.06, 0.6)
+	ksb.set_corner_radius_all(6)
+	ksb.set_content_margin_all(5)
+	ksb.content_margin_left = 10
+	ksb.content_margin_right = 10
+	_controls.add_theme_stylebox_override("normal", ksb)
 	_controls.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_controls.position = Vector2(24, -34)
+	_controls.position = Vector2(18, -40)
 	_controls.visible = false
 	add_child(_controls)
 
@@ -1151,6 +1158,7 @@ func show_controls(on: bool, key := "UI_CONTROLS") -> void:
 	_controls_key = key
 	_controls.text = GameState.tus_satiri(key)
 	_controls.visible = on
+	_controls.reset_size()      # zemini yazı kadar olsun (önceki uzun satırın boyunda kalıyordu)
 
 
 func _on_pad_changed(_on: bool) -> void:
@@ -3588,7 +3596,7 @@ func _focus_speaker(speaker_key: String) -> void:
 	if not (pl is Player):
 		return
 	var p := pl as Player
-	if not p.frozen or p.camera == null or not p.camera.current:
+	if not p.frozen or p.camera == null or not p.camera.current or p.has_meta("bakis_tut"):      # bölüm bakışı bir şeyde tutuyor (3: telsiz)
 		return
 	if _SPEAKER_STYLE.get(speaker_key, "") == p.hand_style:
 		return
@@ -3598,7 +3606,7 @@ func _focus_speaker(speaker_key: String) -> void:
 	var head := who.global_position + Vector3(0, 1.5 * who.scale.y, 0)
 	var eye := p.camera.global_position
 	var d := eye.distance_to(head)
-	if d < 1.2 or d > 28.0:
+	if d < 1.2 or d > 28.0 or (who.has_meta("cameo") and d > 5.0):      # koridordaki Nihat: replik telsizden (24: alay başlarken bakış duvarın ardındaki ona dönüyordu)
 		return
 	var fwd := -p.camera.global_transform.basis.z
 	if fwd.angle_to((head - eye).normalized()) < deg_to_rad(22.0):
