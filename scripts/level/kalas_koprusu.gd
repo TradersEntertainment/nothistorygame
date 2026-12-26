@@ -13,6 +13,7 @@ signal acildi
 signal bitti
 
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
+const YereIt := preload("res://scripts/npc/yere_it.gd")
 const VARSAYILAN := {
 	"yon": 0.0,               # derece
 	"boy": 7.6, "en": 0.32, "kalin": 0.1,      # tek kalas (m)
@@ -34,8 +35,12 @@ const EKIP_ARA := [-2.5, 0.0, 2.5]         # kalas boyunca üç taşıyıcı
 const EKIP_YAN := 0.42                     # taşıyıcının kalasa uzaklığı
 const HIZ_GELIS := 3.4                     # yığına yürüyüş, kalasla yürüyüş (m/sn)
 const HIZ_YUK := 2.4
-const SURE_INDIR := 0.4                    # omuzdan yere, yerden boşluğa sürüş (sn)
-const SURE_SUR := 1.15
+const SURE_EGIL := 0.45                    # yığına eğilme, omza kaldırma, omuzdan yere, yerden boşluğa sürüş (sn)
+const SURE_KALDIR := 0.8
+const SURE_INDIR := 0.7
+const SURE_SUR := 1.5
+const IT_ACI := 0.8                        # eğilen taşıyıcı kalasa bu kadar döner (rad), elleri bu kadar önündedir (m)
+const IT_ON := 0.32
 const YIGIN_X := [0.0, 0.36, 0.19]         # yığın: ikisi yan yana yerde, biri üstlerinde
 const YIGIN_Y := [0.06, 0.06, 0.165]
 
@@ -278,8 +283,8 @@ func _yurut(k: Node3D, is_: String) -> void:
 		rg.activity = is_
 
 
-func _don(k: Node3D, dt: float) -> void:
-	var d := -global_basis.z
+func _don(k: Node3D, dt: float, aci := 0.0) -> void:
+	var d := global_basis * Vector3(-sin(aci), 0, -cos(aci))
 	k.global_rotation.y = lerp_angle(k.global_rotation.y, atan2(d.x, d.z), clampf(dt * 8.0, 0.0, 1.0))
 
 
@@ -311,11 +316,7 @@ func _getir(kisi: Array, t0: Node3D, bekle: Callable) -> void:
 	var n := kalas(get_parent(), ayar)
 	n.global_transform = t0.global_transform
 	t0.visible = false
-	for k: Node3D in kisi:
-		k.set_meta("shoulder_load", true)
-		_yurut(k, "carry")
-	Audio.sfx_at("wood_creak", n, -8.0)
-	await _gotur(n, kisi, n.global_position * Vector3(1, 0, 1) + Vector3(0, global_position.y + OMUZ, 0), 0.55)
+	await _kaldir(n, kisi)
 	var sirada := to_global(Vector3(1.45, OMUZ, _giris()))      # kıyıda sıra beklenen yer
 	await _gotur(n, kisi, sirada, maxf(n.global_position.distance_to(sirada) / HIZ_YUK, 0.5))
 	while mesgul or (bekle.is_valid() and bool(bekle.call())):
@@ -323,6 +324,46 @@ func _getir(kisi: Array, t0: Node3D, bekle: Callable) -> void:
 	mesgul = true
 	await _gotur(n, kisi, to_global(Vector3(dizi_x(_siradaki()), OMUZ, _giris())), 0.6)
 	await sur(n, kisi)
+
+
+## Üçü kalasa eğilir, tutar, omuzlarına kaldırır
+func _kaldir(n: Node3D, kisi: Array) -> void:
+	var y0 := n.global_position.y
+	var t := -SURE_EGIL
+	while t < SURE_KALDIR and is_instance_valid(n):
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		if t < 0.0 and t + dt >= 0.0:
+			Audio.sfx_at("wood_creak", n, -8.0)
+		t += dt
+		n.global_position.y = lerpf(y0, global_position.y + OMUZ, smoothstep(0.0, SURE_KALDIR, t))
+		for i in kisi.size():
+			if elde(n):
+				yaninda(kisi[i], n, EKIP_ARA[i], dt)
+			else:
+				omuzla(kisi[i])
+
+
+## Kalas elle tutulacak alçaklıkta mı (üstüne omuz girer)
+func elde(n: Node3D) -> bool:
+	return n.global_position.y < global_position.y + OMUZ * 0.55
+
+
+func omuzla(k: Node3D) -> void:
+	if not k.has_meta("shoulder_load"):
+		YereIt.birak(k)
+		k.set_meta("shoulder_load", true)
+		_yurut(k, "carry")
+
+
+## Kişi kalasın yanında (kalas boyunca z'de) eğilir, elleri kalasın üstündedir
+func yaninda(k: Node3D, n: Node3D, z: float, dt: float) -> void:
+	k.remove_meta("shoulder_load")
+	var kay := YereIt.sur(k, n.to_global(Vector3(0.1, float(ayar["kalin"]), z - IT_ON)), dt)
+	k.global_position = k.global_position.move_toward(_basina(n.to_global(Vector3(EKIP_YAN + 0.1, 0, z)) + kay), dt * 6.0)
+	_don(k, dt, IT_ACI)
 
 
 func _siradaki() -> int:
@@ -360,9 +401,6 @@ func sur(n: Node3D, kisi: Array) -> void:
 	n.reparent(_dosek, true)
 	var a := n.transform
 	var b := Transform3D(Basis.IDENTITY, Vector3(dizi_x(r), 0.05, _giris()))
-	for k: Node3D in kisi:
-		k.remove_meta("shoulder_load")
-		_yurut(k, "push")
 	var t := 0.0
 	while t < SURE_INDIR:
 		await get_tree().process_frame
@@ -394,6 +432,7 @@ func sur(n: Node3D, kisi: Array) -> void:
 	Vfx.dust(get_parent(), to_global(Vector3(0, 0.1, _yaka())), 0.4)
 	Audio.sfx_at("land_thud", n, -2.0)
 	for k: Node3D in kisi:
+		YereIt.birak(k)
 		_yurut(k, "")
 	_carp()
 	mesgul = false
@@ -409,8 +448,12 @@ func _iten(n: Node3D, kisi: Array, q: float, dt: float) -> void:
 	for i in kisi.size():
 		var k := kisi[i] as Node3D
 		var z := maxf(_giris() + EKIP_ARA[i] - float(ayar["boy"]) * q, _yaka() + 0.6 + i * 0.85)
-		k.global_position = k.global_position.move_toward(_basina(to_global(Vector3(to_local(n.global_position).x + EKIP_YAN + 0.02, 0, z))), dt * 6.0)
-		_don(k, dt)
+		var zn := z - to_local(n.global_position).z
+		if zn - IT_ON < float(ayar["boy"]) * 0.5 - 0.05:
+			yaninda(k, n, zn, dt)
+		elif k.has_meta("yere_it"):      # kalasın ucu ellerinden geçti: doğrulur
+			YereIt.birak(k)
+			_yurut(k, "")
 
 
 ## Kalasın yolunda dikilen oyuncu yana itilir: kalas ve taşıyanlar içinden geçmez

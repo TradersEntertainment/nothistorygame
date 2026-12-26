@@ -24,6 +24,8 @@ const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const Kopru := preload("res://scripts/level/kalas_koprusu.gd")
 const Kizak := preload("res://scripts/level/kalkan_kizak.gd")
+const OmuzYuku := preload("res://scripts/player/omuz_yuku.gd")
+const YolKosu := preload("res://scripts/npc/yol_kosusu.gd")
 const BEATS := 16
 ## Eski setin (LandWalls) sayıları. Yeni sette (TAŞIMA-6) ovadakiler SurSet.ova_ofs ile yeni ovaya iner (aralarındaki
 ## mesafeler aynı), kalas setin kalas geçidine (x −17,9: parateikhion yalnız geçişlerde açık, poternanın önü) taşınır;
@@ -1334,7 +1336,8 @@ func _ova_yer(_x: float, _z: float) -> float:
 
 const KALAS_SAPMA := 0.6         # rad
 var _kalas_yaw := 0.0
-var _kalas_al := 1.0           # yığından omuza kalkış (0..1)
+var _kalas_al := 1.0           # yığından omuza kalkış (0..1; eksi: ekip daha eğiliyor)
+var _kalas_yatan: Transform3D  # yığında yattığı yer
 var _kalas_iniyor := false
 
 ## Kalas dört omuzda: oyuncu arka ucu sağ omzunda tutar, üç azap önde kalasın altında yürür. Kalas ağırdır: dönüşü geç
@@ -1354,25 +1357,23 @@ func _kalas_tasi(dt: float) -> void:
 		p.z += EDGE_Z + 0.5 - uc.z
 		player.global_position.z = p.z
 	var kok := Vector3(p.x, O.y + 1.47, p.z) + sag * 0.36
-	_kalas_al = minf(_kalas_al + dt * 1.8, 1.0)
+	_kalas_al = minf(_kalas_al + dt * 1.4, 1.0)
 	var omuzda := Transform3D(Basis(sag, Vector3.UP, -d), kok + d * 3.3)
-	_plank_carried.global_transform = omuzda if _kalas_al >= 1.0 else _plank_carried.global_transform.interpolate_with(omuzda, _kalas_al)
+	_plank_carried.global_transform = _kalas_yatan.interpolate_with(omuzda, smoothstep(0.0, 1.0, _kalas_al))
+	var elde: bool = _kopru != null and _kalas_al < 1.0 and _kopru.elde(_plank_carried)
 	for i in 3:
 		var s := squad[i]
+		if elde:      # önce yığına eğilip tutarlar, kalas elleriyle kalkar
+			_kopru.yaninda(s, _plank_carried, [1.3, -1.0, -3.3][i], dt)
+			continue
+		if _kopru:
+			_kopru.omuzla(s)
 		var y: Vector3 = kok + d * [2.0, 4.3, 6.6][i] + sag * 0.42
 		y.y = O.y
 		var uz := Vector2(s.global_position.x - y.x, s.global_position.z - y.z).length()
 		s.global_position = s.global_position.move_toward(y, dt * (5.0 if uz > 0.4 else 12.0))
 		s.rotation.y = lerp_angle(s.rotation.y, atan2(d.x, d.z), clampf(dt * 8.0, 0.0, 1.0))
-	# Oyuncunun iki eli kalasın yanında; başka yana bakınca eller iner
-	var cm := player.camera
-	var bak := -cm.global_basis.z
-	bak.y = 0.0
-	if bak.normalized().dot(d) > 0.9:
-		var ek := cm.global_basis.inverse() * d
-		player.iki_tut(cm.to_local(kok + d * 0.95 - sag * 0.17 - Vector3(0, 0.06, 0)), ek, cm.to_local(kok + d * 0.62 - sag * 0.12 - Vector3(0, 0.06, 0)), ek)
-	else:
-		player.release_both()
+	OmuzYuku.tut(player, _plank_carried, dt)      # iki el kalasın kenarında; başka yana bakınca iner
 	var yakin := _kalas_al >= 1.0 and uc.z < EDGE_Z + 2.0 and absf(uc.x - PLANK_X) < 2.6 and not (_kopru and _kopru.mesgul)      # öteki ekip kalas sürerken beklenir
 	_kiyida = uc.z < EDGE_Z + 3.0
 	if yakin and _istem == "":
@@ -3124,11 +3125,10 @@ func _kac(who: Node3D, yol: Array, gecik: float) -> void:
 	who.set_meta("geciyor", true)
 	await get_tree().create_timer(gecik, false).timeout
 	await _devir_bitsin(who)
-	for q: Vector3 in yol:
-		if not is_instance_valid(who) or not phase in ["yuklen", "stockade", "cekil", "drag"]:
-			break
-		await _yandan(who, q, 5.8)      # oyuncudan hızlı: kalasta tam önünde koşup görüşü kapatıyordu
-		await Stage.walk_on_ground(who, q, _floor_y, 5.8)
+	# Oyuncudan hızlı koşar, yanından açılıp geçer: yüzünün içine giriyordu. Kalasta dar: ardında bekler
+	await YolKosu.kos(who, yol, {"oyuncu": player, "zemin": _floor_y, "hiz": 5.8,
+		"sur": func() -> bool: return phase in ["yuklen", "stockade", "cekil", "drag"],
+		"dar": func(p: Vector3) -> bool: return p.z > FAR_Z - 0.6 and p.z < EDGE_Z + 0.4})
 	if is_instance_valid(who):
 		who.remove_meta("geciyor")
 
@@ -3246,7 +3246,9 @@ func _drag() -> void:
 	_soz([["SPK_AZAPBASI", "D37O_AB_05"], ["SPK_AZAP", ("D37O_HZ_01_T1" if Siege.outcome(41) == "41O.1" else "D37O_HZ_01") if _hizir else "D37O_AZ_01"]])
 	player.frozen = false
 	player.hold_both(DRAG_L, DRAG_R)      # iki el kalkanın ipinde (varsayılan eşya cebe)
-	hud.set_objective(tr("UI_OBJ37O_DRAG"), DRAG_TO + Vector3(0, 1.4, 0))
+	# İşaret, kızağın duracağı yerin 1,8 m ötesinde: işarete varan oyuncunun ardındaki kızak da varmış olur
+	# (işarete bir adım kala durunca 12 sn hiçbir şey olmuyordu)
+	hud.set_objective(tr("UI_OBJ37O_DRAG"), DRAG_TO + Vector3(0, 1.4, 1.8))
 	var t := 0.0
 	var pot_t := 5.0
 	var said := false
@@ -3577,7 +3579,7 @@ func _on_focus(id: String) -> void:
 			if phase == "cymbal" and not _kalkan_aldi and not _zil_hazir:
 				k = "UI_PROMPT37O_KALKAN"
 		"plank":
-			if phase == "plank" and not _carrying_plank and not _plank_down:
+			if phase == "plank" and not _carrying_plank and not _plank_down and not _kalas_iniyor:
 				k = "UI_PROMPT37O_PLANK"
 		"edge":
 			if phase == "plank" and _carrying_plank:
@@ -3606,12 +3608,13 @@ func _on_interact(id: String) -> void:
 				# Kalas yığında yattığı yönde (hendeğe doğru) omuza kalkar; oyuncu da oraya döner. Oyuncunun baktığı yöne
 				# birden savruluyor, taşıyanların kolu yüzünün önünden geçiyordu
 				_kalas_yaw = 0.0
-				_kalas_al = 0.0
+				_kalas_al = -0.6 if _kopru else 0.0
 				_plank_carried = Kopru.kalas(self)
-				_plank_carried.global_transform = _kalaslar[4].global_transform      # yığının üstündeki
+				_kalas_yatan = _kalaslar[4].global_transform      # yığının üstündeki
+				_plank_carried.global_transform = _kalas_yatan
 				_kalaslar[4].visible = false
 				_bak_yumusak(Vector3(player.global_position.x, O.y + 1.4, EDGE_Z - 12.0), 0.6)
-				for i in 3:
+				for i in (3 if _kopru == null else 0):
 					squad[i].set_meta("shoulder_load", true)
 					if squad[i].rig:
 						squad[i].rig.activity = "carry"
@@ -3620,7 +3623,7 @@ func _on_interact(id: String) -> void:
 			if phase == "plank" and _carrying_plank and (GameState.autotest or not (_kopru and _kopru.mesgul)):
 				_carrying_plank = false
 				player.speed_mult = 1.0
-				player.release_both()
+				OmuzYuku.birak(player)
 				if _istem != "":
 					hud.set_prompt("")
 					_istem = ""
@@ -3695,9 +3698,10 @@ func _oyuncu_kalasi() -> void:
 	var kol: Array = [squad[0], squad[1], squad[2]]
 	_kalas_iniyor = true
 	_oyuncu_koydu = true
+	player.odak_yenile()      # yığına bakıyorsa "kalası omuzla" istemi silinir: onun kalası indi
 	await _kopru.sur(n, kol)
 	if not _kopru.acik():
-		hud.set_objective(tr("UI_OBJ37O_SIRA"), Vector3(PLANK_X, PLANK_Y + 1.0, EDGE_Z + 0.4))
+		hud.set_objective(tr("UI_OBJ37O_SIRA"))      # beklenir, gidilecek yer yok: işaret kıyıda boşa duruyordu
 	_ekip_dongu(kol)
 
 
