@@ -731,7 +731,7 @@ func _azap_cikar(z: float) -> Dictionary:
 	var az := {"p": p, "ca": ca, "z": z, "k": k, "duck": 0.0, "k_yol": 0.25, "cek": 0.0}
 	# Küpeşteye varırken bacakları aşağı sallanır (basamakta gibi bükülü dizi ve kaftanı bordadan güverteye taşıyordu)
 	var rg: Rig = p.rig
-	var tw := p.create_tween().set_loops()
+	var tw := ca.create_tween().set_loops()      # tırmanış bitince (ca silinince) kendiliğinden durur
 	tw.tween_method(func(_t: float):
 		if not is_instance_valid(p) or not is_instance_valid(ca) or ca.state == "off":
 			return
