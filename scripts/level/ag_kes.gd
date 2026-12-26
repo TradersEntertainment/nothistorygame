@@ -2,7 +2,7 @@ extends RefCounted
 ## AĞ KESME: hazır bir modelin ağında kapı/pencere boşluğu açar ya da birleşik ağın bir parçasını (tek raf, tek sandık) ayırır.
 ##   AgKes.kutu_ac(cadir, AABB(...), uzay)            # uzay: kutunun ekseni (varsayılan dünya); kenarlar düz kesilir
 ##   var p := AgKes.parca_ayir(mi, AABB(...))         # {"parca": ArrayMesh, "kalan": ArrayMesh, "tam": Mesh} ya da {}
-## Ayar: parca_ayir'da en_az (köşe), karart {"ust": y, "k": çarpan} (üst yüzün pişmiş ışığı; parça yatınca görünür),
+## Ayar: parca_ayir'da en_az (köşe), karart {"ust": y, "en_cok": 0-1} (y'nin üstünde pişmiş ışığın tavanı; parça yatınca parlamasın),
 ##   arka {"kutu": AABB, "yon": yüz yönü, "kal": kalınlık} (hazır ağda silinmiş arka yüz: kutudaki yüzün tersi eklenir)
 
 const ARADA := [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]
@@ -143,11 +143,11 @@ static func parca_ayir(mi: MeshInstance3D, kutu: AABB, ayar := {}) -> Dictionary
 		rz[c] = kop
 	rz[Mesh.ARRAY_INDEX] = raf
 	var kr: Dictionary = ayar.get("karart", {})
-	if not kr.is_empty() and rz[Mesh.ARRAY_COLOR] is PackedColorArray and rz[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+	if not kr.is_empty() and rz[Mesh.ARRAY_COLOR] is PackedColorArray:
 		var rk: PackedColorArray = rz[Mesh.ARRAY_COLOR]
 		for k in rk.size():
-			if (rz[Mesh.ARRAY_NORMAL][k] as Vector3).y > 0.7 and (rz[Mesh.ARRAY_VERTEX][k] as Vector3).y > float(kr["ust"]):
-				rk[k] = Color(rk[k].r * float(kr["k"]), rk[k].g * float(kr["k"]), rk[k].b, rk[k].a)
+			if (rz[Mesh.ARRAY_VERTEX][k] as Vector3).y > float(kr["ust"]):
+				rk[k] = Color(minf(rk[k].r, kr["en_cok"]), minf(rk[k].g, kr["en_cok"]), rk[k].b, rk[k].a)
 		rz[Mesh.ARRAY_COLOR] = rk
 	if ayar.has("arka"):
 		_arka_ekle(rz, ayar["arka"])

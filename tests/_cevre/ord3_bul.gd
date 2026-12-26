@@ -8,6 +8,12 @@ func _ready() -> void:
 		return
 	if a[0] == "raftepe":      # mavi rafın tepesi: yüz yönüne göre üçgenlerin yeri ve pişmiş rengi
 		var ag2: Mesh = load(load("res://scripts/world/ist/bizans_ic_kit.gd").KOK + "arsiv_raf.res")
+		if a.size() > 1:      # "kes": bölümün ayırdığı parça ölçülür
+			var R: Dictionary = load("res://scripts/chapter10a.gd").RAF
+			var mk := MeshInstance3D.new()
+			mk.mesh = ag2
+			ag2 = load("res://scripts/level/ag_kes.gd").parca_ayir(mk, R["kutu"], {"en_az": 500, "karart": {"ust": 3.1, "en_cok": 0.2}, "arka": R["levha"]})["parca"]
+			mk.free()
 		var dz2: Array = ag2.surface_get_arrays(0)
 		var v2: PackedVector3Array = dz2[Mesh.ARRAY_VERTEX]
 		var n2: PackedVector3Array = dz2[Mesh.ARRAY_NORMAL]

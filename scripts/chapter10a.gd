@@ -1072,7 +1072,7 @@ func _raf_devrik() -> bool:
 ## Mavi rafın üçgenleri (üstündeki eski dosyalarla) ortak ağdan ayrılır; devrilene dek ortak ağ görünür
 func _rafi_ayir() -> void:
 	for mi: MeshInstance3D in archive.find_children("arsiv_raf*", "MeshInstance3D", true, false):
-		_raf_ag = AgKes.parca_ayir(mi, RAF["kutu"], {"en_az": 500, "karart": {"ust": 3.2, "k": 0.3}, "arka": RAF["levha"]})
+		_raf_ag = AgKes.parca_ayir(mi, RAF["kutu"], {"en_az": 500, "karart": {"ust": 3.1, "en_cok": 0.2}, "arka": RAF["levha"]})
 		if _raf_ag.is_empty():
 			continue
 		_raf_kit = mi
