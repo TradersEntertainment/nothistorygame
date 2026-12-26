@@ -139,6 +139,16 @@ void fragment() {
 
 	mat.set_shader_parameter("boy", size)
 
+	# Yalnız aynadaki Tolga'yı aydınlatan yumuşak ışık (oda değişmez): koyu redingot loş garajda kapkara bir lekeydi
+	var isik := OmniLight3D.new()
+	isik.position = Vector3(0.5, 0.75, 0.75)
+	isik.omni_range = 3.6
+	isik.light_energy = 1.5
+	isik.light_color = Color("ffe4bd")
+	isik.light_cull_mask = REFLECT_LAYER
+	isik.shadow_enabled = false
+	add_child(isik)
+
 	_notifier = VisibleOnScreenNotifier3D.new()
 	_notifier.aabb = AABB(Vector3(-size.x / 2, -size.y / 2, -0.05), Vector3(size.x, size.y, 0.1))
 	add_child(_notifier)

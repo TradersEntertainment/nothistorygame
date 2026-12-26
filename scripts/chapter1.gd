@@ -326,22 +326,79 @@ func _ayaga_terlik() -> void:
 		ba.global_transform = gd.skel.global_transform * gd.skel.get_bone_global_pose(z["kem"][2])
 		var t := _slipper_model()
 		ba.add_child(t)
-		# Ayakkabının üstüne, onun yönünde ve boyunda: bilekten parmak köküne doğru
-		var bilek := ba.global_position
-		var pi: int = gd.skel.find_bone("L_ToeBase")
-		var parmak: Vector3 = (gd.skel.global_transform * gd.skel.get_bone_global_pose(pi)).origin if pi >= 0 else bilek + hikmet.global_basis.z * 0.13
-		var ileri := Vector3(parmak.x - bilek.x, 0, parmak.z - bilek.z)
-		var boy := ileri.length() + 0.17
-		ileri = ileri.normalized()
+		# Ayakkabının üstüne, onun yönünde ve boyunda: yön ve ölçü ayakkabının köşelerinden okunur (kemik yönü ayakkabıya uymuyor)
 		var kutu := AABB()
 		for m: MeshInstance3D in t.find_children("*", "MeshInstance3D", true, false):
 			kutu = m.get_aabb() if kutu.size == Vector3.ZERO else kutu.merge(m.get_aabb())
-		var olc := Vector3(0.135 / maxf(kutu.size.x, 0.01), 1.25, boy / maxf(kutu.size.z, 0.01))
+		var ad := str(gd.skel.get_bone_name(z["kem"][2]))
+		var olcu := _ayakkabi_olc(gd.skel, [z["kem"][2], gd.skel.find_bone(ad.replace("Foot", "ToeBase"))])
+		if olcu.is_empty():
+			ba.queue_free()
+			return
+		var ileri: Vector3 = olcu["ileri"]
+		var olc := Vector3(float(olcu["en"]) * 1.14 / maxf(kutu.size.x, 0.01), 1.3, float(olcu["boy"]) * 1.07 / maxf(kutu.size.z, 0.01))
 		var taban := Basis(Vector3.UP.cross(ileri).normalized(), Vector3.UP, ileri) * Basis.from_scale(olc)
-		var orta := Vector3(bilek.x, hikmet.global_position.y + 0.003, bilek.z) + ileri * (boy * 0.5 - 0.075)
+		var orta: Vector3 = olcu["orta"]
+		orta.y = hikmet.global_position.y + 0.003
 		var k := kutu.get_center()
 		t.global_transform = Transform3D(taban, orta - taban * Vector3(k.x, kutu.position.y, k.z))
-		print("TERLIK kutu=", kutu, " boy=", boy, " olcek=", olc)
+		return
+
+
+## Verilen kemiklere bağlı köşelerden (yerden 10 cm'ye kadar) ayakkabının ortası, yönü, boyu ve eni (dünya)
+func _ayakkabi_olc(skel: Skeleton3D, kemikler: Array) -> Dictionary:
+	var p := PackedVector2Array()
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh == null:
+			continue
+		var bagli := {}
+		for b in mi.skin.get_bind_count():
+			var kb := mi.skin.get_bind_bone(b)
+			if kb < 0:
+				kb = skel.find_bone(mi.skin.get_bind_name(b))
+			if kb >= 0 and kb in kemikler:
+				bagli[b] = skel.global_transform * skel.get_bone_global_pose(kb) * mi.skin.get_bind_pose(b)
+		if bagli.is_empty():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			if not (arr[Mesh.ARRAY_BONES] is PackedInt32Array):
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			@warning_ignore("integer_division")
+			var n := bo.size() / maxi(1, v.size())
+			for i in v.size():
+				if w[i * n] > 0.5 and bagli.has(bo[i * n]):
+					var q: Vector3 = (bagli[bo[i * n]] as Transform3D) * v[i]
+					if q.y < hikmet.global_position.y + 0.1:
+						p.append(Vector2(q.x, q.z))
+	if p.size() < 12:
+		return {}
+	var o := Vector2.ZERO
+	for q in p:
+		o += q / p.size()
+	var xx := 0.0
+	var yy := 0.0
+	var xy := 0.0
+	for q in p:
+		xx += (q.x - o.x) * (q.x - o.x)
+		yy += (q.y - o.y) * (q.y - o.y)
+		xy += (q.x - o.x) * (q.y - o.y)
+	var yon := Vector2.from_angle(0.5 * atan2(2.0 * xy, xx - yy))
+	var on := Vector2(hikmet.global_basis.z.x, hikmet.global_basis.z.z)
+	if yon.dot(on) < 0.0:
+		yon = -yon
+	var a := Vector2(INF, -INF)
+	var e := Vector2(INF, -INF)
+	for q in p:
+		var d := q - o
+		a = Vector2(minf(a.x, d.dot(yon)), maxf(a.y, d.dot(yon)))
+		e = Vector2(minf(e.x, d.dot(yon.orthogonal())), maxf(e.y, d.dot(yon.orthogonal())))
+	var c := o + yon * (a.x + a.y) * 0.5 + yon.orthogonal() * (e.x + e.y) * 0.5
+	print("AYAKKABI boy=%.3f en=%.3f kose=%d" % [a.y - a.x, e.y - e.x, p.size()])
+	return {"orta": Vector3(c.x, 0, c.y), "ileri": Vector3(yon.x, 0, yon.y), "boy": a.y - a.x, "en": e.y - e.x}
 
 
 ## Kırmızı düğme bırakılır: çubuk söner, başparmak kalkar (R basılıyken panele ya da platforma geçilirse çubuk donuyordu).
@@ -798,7 +855,7 @@ func _gorsun(n: Node3D, en: float) -> void:
 ## "O kıyafetle mi?": terlik tezgâha konunca oyuncu boy aynasına geçer, sözler orada biter ve kostüm karartması aynanın
 ## önünde iner (eskiden terlik bırakıldıktan sonra 25 sn yapacak iş yoktu, kostüm de hiç görünmüyordu)
 const AYNA := Vector3(Garage.W / 2.0 - 0.13, 0.0, 1.9)
-const AYNA_ONU := Vector3(Garage.W / 2.0 - 1.4, 0.0, 1.62)
+const AYNA_ONU := Vector3(Garage.W / 2.0 - 1.8, 0.0, 1.8)      # yansıma camın ortasında (kutuların önünde)
 var _ayna_vakti := false
 
 
