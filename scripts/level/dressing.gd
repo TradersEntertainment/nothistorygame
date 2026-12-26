@@ -263,7 +263,9 @@ func build(parent: Node3D) -> Node3D:
 	root.set_meta("yigin", get_instance_id())     # EsyaFizik: bu yığının kayıtları
 	root.set_meta("dressing", true)     # aynı ebeveynde ikinci Dressing'in adı "@Node3D@…" olur: tanıma işaretle
 	parent.add_child(root)
+	LoadingScreen.nabiz("giydir_bas")
 	for k in _chunks:
+		LoadingScreen.nabiz("giydir_ag")
 		var c: Dictionary = _chunks[k]
 		if (c["v"] as PackedVector3Array).is_empty():
 			continue
@@ -291,6 +293,7 @@ func build(parent: Node3D) -> Node3D:
 			cs.transform = s[0]
 			body.add_child(cs)
 	for hk: Vector2i in _cati:      # kiremit çatılar: hücre başına tek ağ
+		LoadingScreen.nabiz("giydir_cati")
 		var cv := PackedVector3Array()
 		var cn := PackedVector3Array()
 		var cu := PackedVector2Array()
@@ -318,25 +321,33 @@ func build(parent: Node3D) -> Node3D:
 		ci.material_override = Props.cati_mat()
 		root.add_child(ci)
 	for y: Transform3D in _yalaklar:
+		LoadingScreen.nabiz("giydir_yalak")
 		Mutfak.yalak(root, y, not kagni)
 	for kk: Vector2i in _kalas:
+		LoadingScreen.nabiz("giydir_kalas")
 		Mutfak.kalaslar(root, _kalas[kk])
 	for sk: Vector2i in _sepet:
+		LoadingScreen.nabiz("giydir_sepet")
 		Mutfak.sepetler(root, _sepet[sk])
 	for k: String in _kumeli:
+		LoadingScreen.nabiz("giydir_kume")
 		Mutfak.coklu(root, _kumeli[k][0], _kumeli[k][2], _kumeli[k][1])
 	for hk: Vector2i in _direk:
+		LoadingScreen.nabiz("giydir_direk")
 		Mutfak.direkler(root, _direk[hk], Color("6e5238"), hash(hk)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for o: Transform3D in _ocaklar:
+		LoadingScreen.nabiz("giydir_ocak")
 		Mutfak.ocak(root, o)
 	for y: Array in _yalaklar2:
 		Mutfak.yalak(root, y[0], false, y[1])
+	LoadingScreen.nabiz("giydir_kiyi")
 	if not (_babalar.is_empty() and _sepetler.is_empty()):
 		var kiyi: GDScript = load("res://scripts/level/donanma.gd")
 		kiyi.baba_toplu(root, _babalar)
 		kiyi.sepet_toplu(root, _sepetler)
 	if not _amforalar.is_empty():
 		load("res://scripts/level/amfora.gd").toplu(root, _amforalar)
+	LoadingScreen.nabiz("giydir_kandil")
 	_kandil_yak(root)
 	for i: Array in _isler:      # Mutfak'ın hazır parçaları (gölgelik, zırh askısı, bileği): kendi düğümünde kurulur
 		var ik := Node3D.new()
@@ -1661,6 +1672,7 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 	var step := 1.0
 	var z := rect.position.y
 	while z <= rect.end.y:
+		LoadingScreen.nabiz("giydir_tara")      # yükleme örtüsü canlı kalsın (kare olarak bölünmez: fizik adımı araya girmez)
 		var x := rect.position.x
 		while x <= rect.end.x:
 			var g := _ground(space, Vector3(x, 0, z) + o, y_max + o.y, o.y - 3.0)
@@ -1713,6 +1725,7 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 	var opens: Array[Vector3] = []
 	z = rect.position.y + 1.5
 	while z <= rect.end.y:
+		LoadingScreen.nabiz("giydir_ara")
 		var x := rect.position.x + 1.5
 		while x <= rect.end.x:
 			var g := _ground(space, Vector3(x, 0, z) + o, y_max + o.y, o.y - 3.0)

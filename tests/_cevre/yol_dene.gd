@@ -220,6 +220,10 @@ func _uyu(m: Node, on: String, n_ad: String) -> Node:
 	_bak(on + " durakta istem", pl.focus_id == Y.ODAK and m.hud.prompt_text() != "", [pl.focus_id, m.hud.prompt_text(), pl.global_position])
 	await _cek(on + "_durak")
 	_kare_yaz(on + " yürüyüş")
+	if pl.focus_id != Y.ODAK:      # kaldı (hata sayıldı); kuyruk uzun: gerisi de görülsün diye bot durağa konur
+		pl.global_position = (Y.satir()["cikis"]["yer"] as Vector3) + Vector3(0, 0.1, 0)
+		pl.face((Y.satir()["durak"]["yer"] as Vector3) + Vector3(sin(float(Y.satir()["cikis"]["yon"])), 1.2, cos(float(Y.satir()["cikis"]["yon"]))))
+		await _kadar(func() -> bool: return pl.focus_id == Y.ODAK, 6.0)
 	var G: GDScript = load("res://scripts/acikdunya/ortulu_gecis.gd")
 	var t1 := Time.get_ticks_msec()
 	en_uzun = 0
@@ -290,6 +294,49 @@ func _kos() -> void:
 	_yaz("tablo", T.satirlar().map(func(s: Dictionary) -> String: return s["id"]))
 	GameState.settings["playtest"] = false
 	GameState.settings["yol"] = true
+	# "9c+41": birden çok aşama tek açılışta (kuyruk uzun). Her biri kendi SONUÇ satırını yazar, sonuncusu toplamdır
+	var liste := asama.split("+")
+	var toplam := 0
+	var ilk := {}
+	for k: String in ["flags", "bag", "chapter_outcomes"]:
+		ilk[k] = GameState.get(k).duplicate(true)
+	for i in liste.size():
+		asama = liste[i]
+		hata = 0
+		if i > 0:
+			await _temizle(ilk)
+		await _asama_kos(T)
+		_yaz("SONUÇ asama=%s hata=%d %s" % [asama, hata, "PASS" if hata == 0 else "FAIL"])
+		toplam += hata
+	if liste.size() > 1:
+		_yaz("SONUÇ asama=%s toplam hata=%d %s" % ["+".join(liste), toplam, "PASS" if toplam == 0 else "FAIL"])
+	hata = toplam
+	if asama == "4" and hata == 0:
+		GameState.get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)      # yolda pencere kapandı (son kazanç burada yazılır)
+	get_tree().quit(1 if hata else 0)
+
+
+## Aşamalar arası: açık bölüm silinir, yol ve kayıt durumu baştaki hâline döner
+func _temizle(ilk: Dictionary) -> void:
+	perde = -1.0
+	if is_instance_valid(Y._d):
+		Y._d._sifirla()
+	var s := _sc()
+	if s != null:
+		get_tree().current_scene = null
+		s.queue_free()
+	Engine.time_scale = 1.0
+	await _bek(1.5)
+	for k: String in ilk:
+		GameState.set(k, ilk[k].duplicate(true))
+	sozler.clear()
+	kareler.clear()
+	olaylar.clear()
+	en_uzun = 0
+	_film_no = 0
+
+
+func _asama_kos(T: GDScript) -> void:
 	if asama == "tarih":
 		_tarih(T)
 	else:
@@ -336,10 +383,6 @@ func _kos() -> void:
 				await _isik_bak()
 			"kase":
 				await _kase_olc()
-	_yaz("SONUÇ asama=%s hata=%d %s" % [asama, hata, "PASS" if hata == 0 else "FAIL"])
-	if asama == "4" and hata == 0:
-		GameState.get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)      # yolda pencere kapandı (son kazanç burada yazılır)
-	get_tree().quit(1 if hata else 0)
 
 
 ## Çorba kâsesi iki avuçta: avuçların yeri denenir (parmak çorbadan çıkmasın). Bölüm kurulmaz; her aday göğüste ve ağızda çekilir
@@ -349,11 +392,21 @@ func _kase_olc() -> void:
 	var g := DirectionalLight3D.new()
 	g.rotation = Vector3(-0.9, 0.5, 0)
 	s.add_child(g)
-	Props.box(s, Vector3(20, 0.2, 20), Vector3(0, -0.1, 0), Color("8a7350"))
+	Props.solid(s, Vector3(20, 0.2, 20), Vector3(0, -0.1, 0), Color("8a7350"))
+	var we := WorldEnvironment.new()
+	we.environment = Environment.new()
+	we.environment.background_mode = Environment.BG_COLOR
+	we.environment.background_color = Color("9fb4c4")
+	we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	we.environment.ambient_light_color = Color.WHITE
+	we.environment.ambient_light_energy = 0.6
+	s.add_child(we)
 	var hud := Hud.new()
 	s.add_child(hud)
 	var pl := Player.new()
 	s.add_child(pl)
+	pl.global_position = Vector3(0, 0.05, 0)
+	hud.set_fade(0.0)
 	await _bek(2.0)
 	pl.camera.rotation.x = -0.35
 	var i := 0
@@ -382,6 +435,8 @@ func _kase_olc() -> void:
 		t.queue_free()
 		await _bek(0.3)
 		i += 1
+	s.queue_free()
+	await _bek(0.5)
 
 
 # ------------------------------------------------------------------ ışık: gök devralınırken görünüş sıçramasın
@@ -837,10 +892,10 @@ func _sekiz() -> void:
 	if s.is_empty():
 		return
 	var ev: Vector3 = s["durak"]["yer"]
-	for p: Vector3 in [Vector3(-18.0, 0, -13.8), Vector3(-13.0, 0, -13.8), Vector3(-11.8, 0, -7.5), Vector3(-2.6, 0, -7.5)]:
-		await _yuru(pl, p, 0.9, 25.0)
+	for p: Vector3 in [Vector3(-18.0, 0, -13.8), Vector3(-13.0, 0, -13.8), Vector3(-11.8, 0, -8.2), Vector3(-7.0, 0, -8.2), Vector3(-2.2, 0, -8.2)]:
+		await _yuru(pl, p, 0.6, 60.0)
 	await _cek("b_cadde")
-	await _yuru(pl, ev, 0.7, 25.0, func() -> bool: return pl.zone_focus == Y.ODAK)
+	await _yuru(pl, ev, 0.7, 60.0, func() -> bool: return pl.zone_focus == Y.ODAK)
 	pl.face(ev + Vector3(-1.2, 1.3, 0))
 	var n := await _uyu(m, "c_ev", "chapter24")
 	pl = n.player
@@ -850,8 +905,8 @@ func _sekiz() -> void:
 	await _bek(1.2)
 	await _cek("d_sabah")
 	_bak("8 sedye caddenin başında bekliyor", n.litter.visible and n.litter.global_position.distance_to(Vector3(0, 0, -24)) < 1.5, n.litter.global_position)
-	for p: Vector3 in [Vector3(0.6, 0, -9.0), Vector3(1.9, 0, -18.0)]:
-		await _yuru(pl, p, 1.0, 25.0, func() -> bool: return Y.evre() == 0)
+	for p: Vector3 in [Vector3(-0.4, 0, -8.0), Vector3(-1.9, 0, -16.0), Vector3(-1.9, 0, -20.5)]:
+		await _yuru(pl, p, 1.0, 60.0, func() -> bool: return Y.evre() == 0)
 	await _cek("e_alay")
 	await _yuru(pl, Y.satir()["varis"]["yer"] if Y.yolda() else pl.global_position, 0.8, 30.0, func() -> bool: return Y.evre() == 0)
 	_bak("8 alaya vardı", Y.evre() == 0, pl.global_position)
@@ -893,9 +948,9 @@ func _kirkbir() -> void:
 	await _bek(1.5)
 	await _cek("d_gece")
 	_bak("41 bölük yerini almış", n.squad.size() > 0 and n.squad.all(func(a: Node3D) -> bool: return a.visible), n.squad.size())
-	await _yuru(pl, Vector3(-20.0, 0, 145.0), 2.0, 60.0, func() -> bool: return Y.evre() == 0)
+	await _yuru(pl, Vector3(-20.0, 0, 145.0), 2.0, 90.0, func() -> bool: return Y.evre() == 0)
 	await _cek("e_yolda")
-	await _yuru(pl, s["varis"]["yer"], 0.9, 60.0, func() -> bool: return Y.evre() == 0)
+	await _yuru(pl, s["varis"]["yer"], 0.9, 90.0, func() -> bool: return Y.evre() == 0)
 	_bak("41 topun yanına vardı", Y.evre() == 0, pl.global_position)
 	await _bek(1.0)
 	await _cek("f_varis")

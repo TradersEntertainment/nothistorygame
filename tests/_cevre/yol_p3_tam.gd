@@ -74,6 +74,8 @@ func _cek(ad: String) -> void:
 ## Gerçek tuşla yürür: başını hedefe çevirir, W basılı; takılırsa biraz yana döner
 func _yuru(pl: Player, hedef: Vector3, yakin: float, en: float, bitti := Callable()) -> bool:
 	var t := Time.get_ticks_msec()
+	var rota := _rota(pl, hedef)
+	var no := 0
 	Input.action_press("move_forward")
 	var ok := false
 	var son := pl.global_position
@@ -81,24 +83,119 @@ func _yuru(pl: Player, hedef: Vector3, yakin: float, en: float, bitti := Callabl
 	var takil := 0
 	var kac := 0                # üst üste kaçıncı takılma: yana, öbür yana, geriye doğru, her seferinde daha uzun
 	while is_instance_valid(pl) and pl.is_inside_tree() and Time.get_ticks_msec() - t < en * 1000.0:
-		var d := hedef - pl.global_position
-		d.y = 0
-		if d.length() < yakin or (bitti.is_valid() and bitti.call()):
+		if _yer2(pl.global_position, hedef) < yakin or (bitti.is_valid() and bitti.call()):
 			ok = true
 			break
-		pl.rotation.y = lerp_angle(pl.rotation.y, atan2(-d.x, -d.z) + ([1.35, -1.35, 2.3, -2.3][kac % 4] if takil > 0 else 0.0), 0.25)
+		while no < rota.size() - 1 and _yer2(pl.global_position, rota[no]) < 0.6:
+			no += 1
+		var d := (rota[no] if no < rota.size() - 1 else hedef) - pl.global_position
+		pl.rotation.y = lerp_angle(pl.rotation.y, atan2(-d.x, -d.z) + ([1.35, -1.35, 2.3, -2.3][kac % 4] if takil > 0 else 0.0), 0.35)
 		pl.camera.rotation.x = lerpf(pl.camera.rotation.x, 0.0, 0.1)
 		await get_tree().physics_frame
 		takil = maxi(0, takil - 1)
+		if takil == 1:      # yana kaçtı: oradan yeniden bakar
+			rota = _rota(pl, hedef)
+			no = 0
 		if (Engine.get_physics_frames() - bas_kare) % 40 == 0:      # ilk bakış 40 kare sonra: daha adım atmadan "takıldı" deyip duvara sapıyordu
 			if pl.global_position.distance_to(son) < 0.3:
 				if takil <= 0 or (Engine.get_physics_frames() - bas_kare) % 80 == 0:
 					kac += 1
-				takil = 60 + 25 * mini(kac, 8)
-				_yaz("takıldı", pl.global_position)
+				takil = 30 + 15 * mini(kac, 6)
+				var neye := []      # neye çarptı: ad, üst düğüm, çarpışma kutusu
+				for c in pl.get_slide_collision_count():
+					var sc := pl.get_slide_collision(c)
+					if sc.get_normal().y < 0.6 and sc.get_collider() is Node3D:
+						var cn := sc.get_collider() as Node3D
+						var ks := sc.get_collider_shape() as CollisionShape3D
+						neye.append([str(cn.get_path()).right(70), ks.shape.size if ks != null and ks.shape is BoxShape3D else (ks.shape if ks != null else null), ks.global_position if ks != null else cn.global_position])
+				_yaz("takıldı", [pl.global_position, neye])
 			son = pl.global_position
 	Input.action_release("move_forward")
 	return ok
+
+
+static func _yer2(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+const GOZ := 0.6      # yol bulma ızgarası (m)
+
+## Oyuncunun yürüyebileceği yol: 0,6 m'lik ızgarada katı cisimlere bakarak yayılır (zemin, en çok 0,45 m basamak, gövde
+## boşluğu), sonra düz görüşle kısaltılır. Hedefe hiç varılamıyorsa söyler ve en yakın yere götürür.
+func _rota(pl: Player, hedef: Vector3) -> PackedVector3Array:
+	var a := pl.global_position
+	if _yer2(a, hedef) < 1.5:
+		return PackedVector3Array([hedef])
+	var uz := pl.get_world_3d().direct_space_state
+	var sk := CylinderShape3D.new()
+	sk.radius = 0.36
+	sk.height = 1.1
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sk
+	q.collision_mask = pl.collision_mask
+	q.exclude = [pl.get_rid()]
+	var kutu := Rect2(a.x, a.z, 0, 0).expand(Vector2(hedef.x, hedef.z)).grow(16.0)
+	# Göz → zemin yüksekliği (NAN: girilmez). Komşudan gelinen yüksekliğe göre bakılır
+	var zemin := {Vector2i.ZERO: a.y}
+	var onceki := {Vector2i.ZERO: Vector2i.ZERO}
+	var kuyruk: Array[Vector2i] = [Vector2i.ZERO]
+	var i := 0
+	var iyi := Vector2i.ZERO
+	var iyi_u := _yer2(a, hedef)
+	while i < kuyruk.size() and i < 26000:
+		var h := kuyruk[i]
+		i += 1
+		var y: float = zemin[h]
+		var p := Vector3(a.x + h.x * GOZ, y, a.z + h.y * GOZ)
+		var u := _yer2(p, hedef)
+		if u < iyi_u:
+			iyi_u = u
+			iyi = h
+			if u < GOZ:
+				break
+		for k: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var n := h + k
+			if zemin.has(n):
+				continue
+			var np := Vector3(a.x + n.x * GOZ, y, a.z + n.y * GOZ)
+			if not kutu.has_point(Vector2(np.x, np.z)):
+				continue
+			var r := uz.intersect_ray(PhysicsRayQueryParameters3D.create(np + Vector3(0, 1.0, 0), np - Vector3(0, 1.2, 0), pl.collision_mask, [pl.get_rid()]))
+			if r.is_empty() or absf((r["position"] as Vector3).y - y) > 0.45 or (r["normal"] as Vector3).y < 0.7:
+				continue
+			np.y = (r["position"] as Vector3).y
+			q.transform = Transform3D(Basis(), np + Vector3(0, 0.95, 0))
+			if not uz.intersect_shape(q, 1).is_empty():
+				continue
+			zemin[n] = np.y
+			onceki[n] = h
+			kuyruk.append(n)
+	if iyi_u > 1.6:
+		_yaz("YOL YOK: en yakın %.1f m" % iyi_u, [a, hedef, Vector3(a.x + iyi.x * GOZ, zemin[iyi], a.z + iyi.y * GOZ)])
+	var iz: Array[Vector2i] = [iyi]
+	while iz[-1] != Vector2i.ZERO:
+		iz.append(onceki[iz[-1]])
+	iz.reverse()
+	# Kısaltma: arada kapalı göz yoksa düz gidilir
+	var out := PackedVector3Array()
+	var c := 0
+	while c < iz.size() - 1:
+		var e := mini(iz.size() - 1, c + 40)
+		while e > c + 1:
+			var acik := true
+			var adim := maxi(absi(iz[e].x - iz[c].x), absi(iz[e].y - iz[c].y)) * 2
+			for m in range(1, adim):
+				var o := Vector2(iz[c]).lerp(Vector2(iz[e]), float(m) / adim)
+				if not zemin.has(Vector2i(roundi(o.x), roundi(o.y))):
+					acik = false
+					break
+			if acik:
+				break
+			e -= 1
+		c = e
+		out.append(Vector3(a.x + iz[c].x * GOZ, zemin[iz[c]], a.z + iz[c].y * GOZ))
+	out.append(hedef)
+	return out
 
 
 func _yollar(pl: Player, noktalar: Array) -> void:
