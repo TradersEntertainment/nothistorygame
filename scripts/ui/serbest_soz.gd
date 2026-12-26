@@ -36,3 +36,4 @@ static func soyle(ch: Node, kim: Node3D, sozler: Array, menzil := 5.5) -> void:
 		else:
 			hud.set_objective("")
 	player.frozen = true
+	player.odak_yenile()      # donukken odak boşalır: serbest kalınca istem yeniden yazılır

@@ -1087,6 +1087,7 @@ func _dawn() -> void:
 	son.append_array([["SPK_TREVISANO", "D17_TR_COCO"], ["SPK_TOLGA", "D17_T_END"], ["SPK_NIHAT", "D17_N_END_ANY"]])
 	if is_instance_valid(trevisano):
 		player.pinned = false
+		player.eye_height = Player.EYE
 		await preload("res://scripts/ui/serbest_soz.gd").soyle(self, trevisano, son, 9.0)
 	else:
 		await hud.soz_akisi(son)

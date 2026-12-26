@@ -518,6 +518,8 @@ func _work(is_no: int) -> void:
 		_update_objective()
 		player.frozen = false
 	_busy = false
+	if phase == "free" and not player.frozen:
+		player.odak_yenile()      # açılan toprağı izleyen oyuncunun odağı hiç değişmiyordu: "Kaz" yazısı bir daha gelmiyordu
 
 
 ## Dragan'ın iş başı sözü: oyuncu beklemeden sürdürür (testte sırayla)
