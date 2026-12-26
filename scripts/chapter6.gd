@@ -428,14 +428,12 @@ func _egilme(k: Node3D) -> void:
 		return
 	var g: Person = k.get("kisiler")[1]
 	hud.set_objective(tr("UI_OBJ6A_EGIL"), day.lutfi, 2.0)
-	var t0 := 0.0
-	while t0 < 4.0 and day.lutfi.global_position.distance_to(player.global_position) > 3.2:      # Lütfi yetişsin
-		await get_tree().process_frame
-		t0 += get_process_delta_time()
+	await _lutfi_yetissin()
 	while true:
 		await _wait(0.9)
 		var uzak := false
 		while player.global_position.distance_to(k.global_position) > 6.5 or k.to_local(player.global_position).z < 0.0:
+			_yoldas_dur = false      # eğilmeyi kaçırıp ayrılanın yanında Lütfi de yürür (nöbette donup kalıyor, otağın kapısına gelmiyordu)
 			if k == kapi and _nobeti_gecti():      # ilk nöbetin yanından geçip gitti: selam otağın kapısında
 				_yol_hedefi()
 				return
@@ -445,6 +443,7 @@ func _egilme(k: Node3D) -> void:
 			await get_tree().process_frame
 		if uzak:
 			hud.set_objective(tr("UI_OBJ6A_EGIL"), day.lutfi, 2.0)
+			await _lutfi_yetissin()
 		_yoldas_dur = true
 		day.lutfi.face_toward(g.global_position)
 		await _wait(0.35)
@@ -469,6 +468,13 @@ func _egilme(k: Node3D) -> void:
 		await _basini_salla(g)
 	_yoldas_dur = false
 	_yol_hedefi()
+
+
+func _lutfi_yetissin() -> void:
+	var t := 0.0
+	while t < 7.0 and day.lutfi.global_position.distance_to(player.global_position) > 3.2:
+		await get_tree().process_frame
+		t += 0.0 if get_tree().paused else get_process_delta_time()
 
 
 ## Baş iki yana: "olmaz"
