@@ -4,7 +4,8 @@ extends Node3D
 ## Ayarlar: yaw, yatis (derece), boy (ölçek). Kendisi kural bilmez: ne zaman alınacağına, tekerin nerede olduğuna çağıran karar verir.
 
 const TEKER_PAY := 0.38      # tekerin yere bastığı yer, takozun ortasına bu kadar kala durur
-const EL_YER := Vector3(0.0, -0.5, -0.62)      # taşırken kameraya göre
+const EL_YER := Vector3(0.0, -0.31, -0.64)      # taşırken takozun ortası, kameraya göre
+const EL_EGIM := 0.22                            # üstü biraz oyuncuya dönük (radyan)
 
 var elde := false
 var _p: Player
@@ -24,10 +25,25 @@ func al(p: Player) -> void:
 	elde = true
 	_p = p
 	reparent(p.camera)
-	create_tween().tween_property(self, "transform", Transform3D(Basis(Vector3.UP, PI * 0.5), EL_YER), 0.25)
-	p.avuclarla(EL_YER + Vector3(-0.24, 0, 0.02), EL_YER + Vector3(0.24, 0, 0.02))
+	# İki avuç takozun iki ucunda: model ortasından tutulmuyordu, sağ el odunun içinde kayboluyordu
+	var kb := kutu()
+	var b := Basis(Vector3.RIGHT, EL_EGIM) * Basis(Vector3.UP, PI * 0.5)
+	create_tween().tween_property(self, "transform", Transform3D(b, EL_YER - b * kb.get_center()), 0.25)
+	var uc := Vector3(kb.size.z * 0.5 + 0.015, 0, 0)
+	p.avuclarla(EL_YER - uc + Vector3(0, -0.05, 0.03), EL_YER + uc + Vector3(0, -0.05, 0.03))
 	p.hiz_ver("takoz", 0.85)
 	Audio.sfx("land_pot", -10.0, 0.7)
+
+
+## Modelin kutusu (takozun kendi yerelinde)
+func kutu() -> AABB:
+	var ters := global_transform.affine_inverse()
+	var kb := AABB()
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		if m.mesh:
+			var a: AABB = ters * m.global_transform * m.get_aabb()
+			kb = a if kb.size == Vector3.ZERO else kb.merge(a)
+	return kb
 
 
 func _elden(host: Node) -> void:
