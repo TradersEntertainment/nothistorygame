@@ -1335,7 +1335,7 @@ func _build_artillery() -> void:
 		if fy == -INF:
 			fy = eks + nr
 		Props.cyl(cannon, 0.05, 0.08, Vector3(0, fy, -2.9), Color("2a2a2e"), Vector3.ZERO, 6)
-		Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, fy + 0.2, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4)
+		Props.cyl(cannon, 0.015, 0.5, Vector3(0.1, fy + 0.2, -3.0), Color("e8d8b0"), Vector3(0, 0, 30), 4).name = "Fitil"
 	else:
 		_top_eski()
 	# Bölüm 6'da bantlandıysa top bütün ordugâh bölümlerinde bantlı durur (patlayan topun yenisi bantsızdır)

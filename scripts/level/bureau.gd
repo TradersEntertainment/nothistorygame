@@ -1811,6 +1811,12 @@ func _door_talk(year: String) -> void:
 
 # ---------------------------------------------------------------- kostüm deposu
 
+## Bölüm 13: el konulan makine deponun kuzey ucunda, ağır yük rafında durur; tezgâhla duvarın arasında geçiş kapısı var
+## (level/delil_rafi.gd kurar). add_child'dan önce verilir.
+var delil_yeri := false
+const DELIL_KAPI_Z0 := -12.2
+const DELIL_ASKI_Z := -13.15
+
 func _build_depot() -> void:
 	var x0 := COR_W / 2
 	var x1 := x0 + 4.4
@@ -1832,9 +1838,12 @@ func _build_depot() -> void:
 	l.light_energy = 1.3
 	l.omni_range = 6.0
 	add_child(l)
-	# Tezgâh
-	Props.set_pattern(Props.solid(self, Vector3(0.6, 1.05, dz - 1.2), Vector3(x0 + 1.4, 0.525, zc), C_WOOD), C_WOOD, "wood")
-	Props.box(self, Vector3(0.7, 0.05, dz - 1.1), Vector3(x0 + 1.4, 1.07, zc), C_WOOD_DARK)
+	# Tezgâh (delil_yeri: kuzey ucu geçiş kapısına dek kısalır, askılar da oraya girmez)
+	var tz := (zc - (dz - 1.2) * 0.5 + DELIL_KAPI_Z0) * 0.5 if delil_yeri else zc
+	var tu := (DELIL_KAPI_Z0 - tz) * 2.0 if delil_yeri else dz - 1.2
+	Props.set_pattern(Props.solid(self, Vector3(0.6, 1.05, tu), Vector3(x0 + 1.4, 0.525, tz), C_WOOD), C_WOOD, "wood")
+	Props.box(self, Vector3(0.7, 0.05, tu + 0.1), Vector3(x0 + 1.4, 1.07, tz), C_WOOD_DARK)
+	var aski_z := DELIL_ASKI_Z if delil_yeri else zc + (dz - 1.0) * 0.5
 	# Zil ve damga
 	if Esya.acik():
 		Esya.zil(self, Vector3(x0 + 1.3, 1.095, zc + 1.5))
@@ -1860,11 +1869,13 @@ func _build_depot() -> void:
 	for r in 2:
 		var rx := x1 - 0.5 - r * 1.3
 		if Esya.acik():
-			Esya.aski_borusu(self, Vector3(rx, 1.9, zc - (dz - 1.0) * 0.5), Vector3(rx, 1.9, zc + (dz - 1.0) * 0.5), COR_H)
+			Esya.aski_borusu(self, Vector3(rx, 1.9, zc - (dz - 1.0) * 0.5), Vector3(rx, 1.9, aski_z), COR_H)
 		else:
 			Props.cyl(self, 0.025, dz - 1.0, Vector3(rx, 1.9, zc), C_METAL, Vector3(90, 0, 0), 6)
 		for k in 9:
 			var cz := DEPOT_Z1 + 0.9 + k * (dz - 1.8) / 8.0
+			if cz > aski_z - 0.3:
+				continue
 			var c: Color = coats[(k + r * 3) % coats.size()]
 			if Koridor.acik():      # askıda gerçek kıyafet: omuz, kol, kıvrımlı etek, kuşak, yaka
 				var f := k * 2.7 + r * 1.3

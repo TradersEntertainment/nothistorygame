@@ -896,13 +896,14 @@ func _scan(loc: String) -> void:
 	if ta:
 		player.tarayici_ac(true)
 		ta.tara_basla(node)
+	hud.set_prompt("")
 	for i in 5:
-		hud.set_prompt(tr("UI_SCANNING") + " " + "▮".repeat(i + 1) + "▯".repeat(4 - i))
+		hud.set_red_progress((i + 1) / 5.0, tr("UI_SCANNING"))
 		if is_instance_valid(ta):
 			ta.tara_ilerle((i + 1) / 5.0)
 		Audio.sfx("radio_beep", -20.0, 1.5 + i * 0.12)      # tarayıcı her adımda öter (sessizdi)
 		await _wait(0.2)
-	hud.set_prompt("")
+	hud.set_red_progress(0.0)
 	_scanned[loc] = true
 	var marker := node.get_node_or_null("Marker")
 	if marker:

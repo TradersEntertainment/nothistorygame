@@ -1441,13 +1441,14 @@ func _scan(id: String) -> void:
 	if t:
 		player.tarayici_ac(true)
 		t.tara_basla(node)
+	hud.set_prompt("")
 	for i in 5:
-		hud.set_prompt(tr("UI_SCANNING") + " " + "▮".repeat(i + 1) + "▯".repeat(4 - i))
+		hud.set_red_progress((i + 1) / 5.0, tr("UI_SCANNING"))
 		Audio.sfx("radio_beep", -16.0, 1.0 + i * 0.12)
 		if is_instance_valid(t):
 			t.tara_ilerle((i + 1) / 5.0)
 		await _wait(0.24)
-	hud.set_prompt("")
+	hud.set_red_progress(0.0)
 	# Bulundu: çıt sesi; izin adı tarayıcının ekranında yazar
 	Audio.sfx("typewriter_bell", -10.0)
 	if is_instance_valid(t):
@@ -2304,8 +2305,9 @@ func _machine_resists(seize := false) -> void:
 				player.shake(0.05)
 			else:
 				held = maxf(0.0, held - dt * 0.5)
-			var n := int(held / 1.6 * 10.0)
-			hud.set_prompt(GameState.tr_pad("UI_CH3_HOLD_SEIZE" if seize else "UI_CH3_HOLD_STAMP") + "  " + "▮".repeat(n) + "▯".repeat(10 - n))
+			hud.set_prompt(GameState.tr_pad("UI_CH3_HOLD_SEIZE" if seize else "UI_CH3_HOLD_STAMP"))
+			hud.set_red_progress(held / 1.6, " ")
+		hud.set_red_progress(0.0)
 		hud.set_prompt("")
 	Audio.sfx("stamp", 0.0)
 	player.shake(0.5)

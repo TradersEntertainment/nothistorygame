@@ -16,8 +16,10 @@ extends Node3D
 
 const YururSoz := preload("res://scripts/level/yurur_soz.gd")
 const MekanModel := preload("res://scripts/level/mekan_model.gd")
-const EsyaBuro := preload("res://scripts/level/buro_esya.gd")
 const PencereIsik := preload("res://scripts/level/pencere_isik.gd")
+const Delil := preload("res://scripts/level/delil_rafi.gd")
+const Yagmurluk := preload("res://scripts/level/yagmurluk.gd")
+const Sepet := preload("res://scripts/level/hirdavat_sepet.gd")
 const TUNE_TIME := 19.0   # zor bir ayar: rahat yetişilsin (+5 sn)
 const HOLD_RED := 1.2
 
@@ -137,6 +139,8 @@ func _load_garage(spin := 0.0) -> void:
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = spin
+	if version == "depot":
+		Delil.garaja(garage)      # "Üç etiket hâlâ üstünde": garajda etiketsizdi
 	if spin > 0.0:
 		_place_audio("garage", "fluorescent")      # garaja dönüş: kendi müziği ve floresan uğultusu
 	garage.panel_screen.text = "----"
@@ -151,15 +155,16 @@ func _garage_version() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _is_yap(garage.panel_node, Vector3(0.9, 1.3, 0.9), Vector3(0, 1.1, 0), "UI_OBJ13_PANEL", "UI_PROMPT13_PANEL",
-		[["SPK_HIKMET", "D13_H_01"], ["SPK_HIKMET", "D13_H_02"]])
-	player.face(garage.panel_node.global_position + Vector3(0, 1.2, 0))
-	await _open_window("D13_H_TUNE")
+		[["SPK_HIKMET", "D13_H_01"], ["SPK_HIKMET", "D13_H_02"], ["SPK_HIKMET", "D13_H_TUNE"]], null, true, true)
+	_don(garage.panel_node.global_position + Vector3(0, 1.2, 0), 0.3)
+	await _open_window()
 	await _tolga_moment()
 
 
 ## Oyuncunun kendi yaptığı iş: yer işaretlenir, sözler yürürken akar (açılışlar 25-50 sn donuk dinleniyordu), E ile yapılır; sözler
 ## bitince sıradaki adıma geçilir. Ulaşılamazsa 90 sn sonra kendiliğinden sürer. erken: iş sözler sürerken de yapılabilir.
-func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: String, satirlar: Array, yaninda: Node3D = null, erken := true) -> void:
+## hemen: E'ye basılınca iş o an başlar, kalan sözler işin üstünde akar (basıştan sonra 15-25 sn hiçbir şey olmuyordu).
+func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: String, satirlar: Array, yaninda: Node3D = null, erken := true, hemen := false) -> void:
 	if GameState.autotest:
 		await YururSoz.oyna(hud, player, satirlar, yaninda)
 		player.frozen = true
@@ -169,12 +174,15 @@ func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: Str
 	var yapti := [false]
 	var soyledi := [false]      # sözler arasında zincir bir kare boş görünür: bitiş ondan okunmaz
 	var odak := func(id: String) -> void:
-		hud.set_prompt(tr(istem) if id == "c13:is" and not yapti[0] and (erken or soyledi[0]) else "")
+		var hazir: bool = id == "c13:is" and not yapti[0] and (erken or soyledi[0])
+		hud.konusurken_is = hazir      # E işindir, sözü geçmez
+		hud.set_prompt(tr(istem) if hazir else "")
 	var bas := func(id: String) -> void:
 		if id == "c13:is" and not yapti[0] and (erken or soyledi[0]):
 			yapti[0] = true
 			player.hand_gesture("reach")
 			Audio.sfx("ui_select", -12.0, 0.8)
+			hud.konusurken_is = false
 			hud.set_prompt("")
 			hud.set_objective("")
 	player.focus_changed.connect(odak)
@@ -183,6 +191,10 @@ func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: Str
 	hud.set_objective(tr(hedef if erken else hedef + "0"), yer, orta.y)
 	player.frozen = false
 	var soyle := func() -> void:
+		if hemen:
+			soyledi[0] = true
+			hud.soz_akisi(satirlar, {"konusan": yaninda, "menzil": 8.0} if yaninda != null else {})
+			return
 		await YururSoz.oyna(hud, player, satirlar, yaninda)
 		soyledi[0] = true
 		if not erken:
@@ -196,6 +208,7 @@ func _is_yap(yer: Node3D, boy: Vector3, orta: Vector3, hedef: String, istem: Str
 			t += get_process_delta_time()
 	while not soyledi[0]:
 		await get_tree().process_frame
+	hud.konusurken_is = false
 	player.focus_changed.disconnect(odak)
 	player.interacted.disconnect(bas)
 	govde.queue_free()
@@ -214,23 +227,43 @@ func _gezerek(satirlar: Array, yaninda: Node3D = null) -> void:
 
 
 ## Frekans + kol: pencere açılır. 8.2'de (parça eksik) frekans daha zor; kaçarsa yanlış yıl.
-func _open_window(line: String) -> void:
-	await _h(line)
+## Kadran hemen açılır; sözün kalanı ayar yapılırken akar, ayar bitince susar.
+func _open_window() -> void:
+	hud.konusurken_is = true
 	var parts_missing: bool = GameState.chapter_outcomes.get(8, "") == "8.2"
 	var ok := await _tune(TUNE_TIME * (0.6 if parts_missing else 1.0), not GameState.autotest_variant in ["wrong", "wrong_next"])
+	hud.konusurken_is = false
+	if _fixed_remote():
+		await hud.soz_bitsin()      # kadran kendiliğinden, bir saniyede kilitlenir: "Fatih'in tamiri" sözü yutulmasın
+	else:
+		hud.zincir_birak()
 	if garage:
 		garage.panel_screen.text = "1453" if ok else "1977"
 	elif _ev_ekran and is_instance_valid(_ev_ekran):
 		_ev_ekran.text = "1453" if ok else "1977"
 	_wrong_year = _wrong_year or not ok
-	# Kol sözler sürerken çekilir ("Kolu çekiyorum. Ellerim titremesin." derken eli koldadır)
-	var soz: Array = [["SPK_HIKMET", "D13_H_TUNED" if ok else "D13_H_WRONG"], ["SPK_HIKMET", "D13_H_LEVER"]]
+	# Önce "Şimdi kol", sonra kol: "Kolu çekiyorum. Ellerim titremesin." derken kol elinin altında titreyerek iner (söz
+	# kolun gerisinde kalıyordu: pencere açıkken hâlâ "kolu çekiyorum" diyordu)
+	await _h("D13_H_TUNED" if ok else "D13_H_WRONG")
+	var kol: Node3D = garage.lever if garage else _ev_kol
+	if kol:
+		_don(kol.global_position + Vector3(0, 0.25, 0), 0.35)
 	if GameState.autotest:
-		await hud.say_chain(soz)
+		await _h("D13_H_LEVER")
 	else:
-		hud.say_chain(soz)
+		hud.konusurken_is = true
+		hud.soz_akisi([["SPK_HIKMET", "D13_H_LEVER"]])
 	player.hand_gesture("reach")
-	await _hold_qte("UI_CH13_LEVER", "interact", 1.5, true, "UI_CH13_LEVER_BAR")
+	var indir := func(k: float) -> void:
+		if is_instance_valid(kol):
+			kol.rotation.z = deg_to_rad(-62.0 * smoothstep(0.0, 1.0, k) + (1.6 * sin(Time.get_ticks_msec() * 0.043) if k > 0.02 and k < 0.98 else 0.0))
+	await _hold_qte("UI_CH13_LEVER", "interact", 3.4, true, "UI_CH13_LEVER_BAR", indir)
+	hud.konusurken_is = false
+	hud.zincir_birak()
+	if garage:
+		_don(Garage.PLATFORM_POS + Vector3(0, 1.3, 0), 0.6)
+	elif is_instance_valid(_evidence):
+		_don(_evidence.global_position + Vector3(0, 1.3 * Delil.OLCEK, 0), 0.6)
 	Audio.sfx("kick_metal", -10.0, 0.7)          # kol yerine oturur (kol, makine ve pencere sessizdi)
 	if garage:
 		var tw := create_tween()
@@ -353,7 +386,10 @@ func _tolga_moment() -> void:
 		hud.bark("SPK_HIKMET", "D13_H_PRESS", 3.0)
 	var pressed := await _red_button()
 	if not pressed and is_instance_valid(_pencere):
-		_pencere.kapan(_d(0.6))
+		if _gidak:      # 16'da daha 90 sn açık: sönmez, kısılıp titrer (önce kapanıyor, sonra "kapanmak üzere" yazıyordu)
+			create_tween().tween_property(_pencere, "guc", 0.5, _d(0.8))
+		else:
+			_pencere.kapan(_d(0.6))
 	if pressed:
 		await _t("D13_T_PRESSED")
 		if _wrong_year:
@@ -419,9 +455,10 @@ func _red_button() -> bool:
 	hud.set_chase("", 0.0)
 	hud.set_red_progress(0.0)
 	player.press_red(0.0)
-	if hold < HOLD_RED:
+	if hold < HOLD_RED and not _gidak:
 		_lamba(0.0)                      # "Işık söndü"
-	Audio.sfx("radio_beep" if hold >= HOLD_RED else "machine_jump", -6.0 if hold >= HOLD_RED else -10.0)   # kilit ya da pencere kapanır
+	if hold >= HOLD_RED or not _gidak:
+		Audio.sfx("radio_beep" if hold >= HOLD_RED else "machine_jump", -6.0 if hold >= HOLD_RED else -10.0)   # kilit ya da pencere kapanır
 	return hold >= HOLD_RED
 
 
@@ -487,6 +524,20 @@ func _don(p: Vector3, sure := 0.5) -> void:
 	await tw.finished
 
 
+## "Makineyi de raftan geri getirdim. Üç etiket hâlâ üstünde." derken ikisi de makineye bakar (oyuncu kepenge bakıyordu)
+func _etiket_sozu() -> Array:
+	return [func() -> void:
+			if is_instance_valid(garage):
+				var n := garage.panel_node
+				hikmet_npc.look_target = n
+				_don(n.global_position + Vector3(-0.45, 0.95, 0.0), 0.7),
+		["SPK_HIKMET", "D13_H_BACK_DEPOT"],
+		func() -> void:
+			if is_instance_valid(hikmet_npc):
+				hikmet_npc.look_target = player
+				_don(hikmet_npc.global_position + Vector3(0, 1.4, 0), 0.6)]
+
+
 func _return_scene() -> void:
 	await hud.fade_to(1.0, 0.6, Color.WHITE)
 	_clear_levels()
@@ -502,7 +553,7 @@ func _return_scene() -> void:
 	tw.tween_property(garage, "spin", 0.0, 2.0)
 	var soz: Array = [["SPK_HIKMET", "D13_H_BACK_1" if GameState.flags.get("has_kaftan", false) else "D13_H_BACK_1_NOKAFTAN"]]
 	if version == "depot":
-		soz.append(["SPK_HIKMET", "D13_H_BACK_DEPOT"])       # makine Büro deposundaydı: garajda dönüyor olması açıklansın
+		soz.append_array(_etiket_sozu())       # makine Büro deposundaydı: garajda dönüyor olması açıklansın
 	soz.append_array([["SPK_TOLGA", "D13_T_BACK_2"], ["SPK_HIKMET", "D13_H_BACK_3"], ["SPK_TOLGA", "D13_T_BACK_4"]])
 	await _gezerek(soz, hikmet_npc)
 	GameState.flags["tolga_fate"] = "T1"
@@ -553,14 +604,7 @@ func _wrong_year_scene() -> void:
 	_izle = young      # kıza yürüyüşünü, mendili alışını, halaya girişini oyuncu görür (kamera boş tabureye bakıyordu)
 	var meet := _girl.global_position + (young.global_position - _girl.global_position).normalized() * 0.8
 	meet.y = 0.0
-	var tw := create_tween()
-	tw.tween_property(young, "position", meet, _d(2.6))
-	if not GameState.autotest:
-		for k in 6:
-			get_tree().create_timer(k * 0.42, false).timeout.connect(func():
-				if is_instance_valid(young):
-					Audio.sfx_at("footstep_stone_%d" % (k % 4 + 1), young, -12.0))
-	await tw.finished
+	await _alkisla(young, meet)
 	young.face_toward(_girl.global_position)
 	_girl.emote("laugh")
 	await _wait(1.0)
@@ -569,7 +613,9 @@ func _wrong_year_scene() -> void:
 	_izle = lead
 	lead.set_activity("halay")
 	lead.emote("wave")
-	await _wait(0.8)
+	await _wait(0.6)
+	_izle = young
+	await _mendil_al(young, lead)
 	# İkisi halayın başına girer; Hikmet mendili sallar
 	_halay.push_front(_girl)
 	_halay.push_front(young)
@@ -579,10 +625,6 @@ func _wrong_year_scene() -> void:
 	_izle = young
 	for d in [young, _girl]:
 		d.set_meta("no_yield", true)
-	young.set_meta("mendil", true)
-	if lead.has_node("Mendil"):
-		lead.get_node("Mendil").queue_free()      # mendil el değiştirir (eskisinin elinde de kalıyordu)
-	_add_mendil(young)
 	for d in [young, _girl]:
 		d.rig.halay_bpm = 88.0
 	_halay_join = 0.0
@@ -604,22 +646,144 @@ func _wrong_year_scene() -> void:
 	await hud.fade_to(1.0, 0.5, Color.WHITE)
 	player.gravity_on = false
 	player.show_remote(false)      # elleri halayda: kumanda cepte
+	_fotografci_yeri()
 	_tolga_in_halay = true
 	_tolga_t = 0.0
+	_halay_bak = null
 	await hud.fade_to(0.0, 0.8, Color.WHITE)
-	await _wait(3.5)
-	# Düğün fotoğrafçısı: flaş
+	await _wait(0.7)
+	_halay_bak = young
+	await _ayak_vur()
+	# Düğün fotoğrafçısı: önce ona dönülür, flaş kadrajda patlar (boş avluya bakılırken patlıyordu)
+	_halay_bak = _foto
+	await _wait(1.0)
 	_flash()
 	await _wait(0.6)
+	get_tree().create_timer(_d(3.4), false).timeout.connect(func() -> void:
+		if is_instance_valid(young):
+			_halay_bak = young)
 	await _t("D13_T_1977_8")
-	await _wait(2.0)
+	await _wait(1.4)
 	_tolga_in_halay = false
 	player.gravity_on = true
 	GameState.flags["tolga_fate"] = "T3"
 
 
+## Hikmet kalktı ama çekiniyor: oyuncu alkışladıkça kıza yürür (kalktıktan sonrası baştan sona seyirdi). Alkışlamayanı
+## bekletmez, ağırdan yine yürür
+func _alkisla(kim: Person, hedef: Vector3) -> void:
+	if GameState.autotest:
+		kim.position = hedef
+		return
+	hud.set_qte(GameState.tr_pad("UI_CH13_ALKIS"))
+	var yol := kim.position.distance_to(hedef)
+	var hak := 0.25
+	var adim := 0.0
+	var ara := 0.0
+	while kim.position.distance_to(hedef) > 0.03:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		ara = maxf(0.0, ara - dt)
+		hak = minf(1.0, hak + dt * 0.10)
+		if Input.is_action_just_pressed("interact") and ara <= 0.0:
+			ara = 0.18
+			hak = minf(1.0, hak + 0.22)
+			Audio.sfx("chop", -9.0, randf_range(1.55, 1.75))
+			player.hand_gesture("reach")
+			if hak > 0.6:
+				_girl.emote("clap")
+		var kalan := kim.position.distance_to(hedef)
+		if 1.0 - kalan / yol < hak:
+			kim.position = kim.position.move_toward(hedef, dt * 1.35)
+			adim -= dt
+			if adim <= 0.0:
+				adim = 0.42
+				Audio.sfx_at("footstep_stone_%d" % randi_range(1, 4), kim, -12.0)
+	hud.set_qte("")
+
+
+## Hikmet halaybaşının yanına yürür; mendil iki elin arasında el değiştirir (eskisinin elinde silinip uzaktaki Hikmet'te beliriyordu)
+func _mendil_al(young: Person, lead: Person) -> void:
+	young.set_meta("mendil", true)
+	var t := 0.0
+	while not GameState.autotest and t < 6.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		var ic := (HALAY_C - lead.position) * Vector3(1, 0, 1)
+		var y := lead.position - ic.normalized() * 0.95      # halkanın dışından yanaşır
+		young.position = young.position.move_toward(Vector3(y.x, 0, y.z), dt * 1.7)
+		if young.position.distance_to(Vector3(y.x, 0, y.z)) < 0.12:
+			break
+	young.face_toward(lead.global_position)
+	if not GameState.autotest:
+		var orta := (young.global_position + lead.global_position) * 0.5 + Vector3(0, 1.15, 0)
+		Stage.reach(lead, orta, 0.45, true)
+		Stage.reach(young, orta, 0.45, true)
+		await _wait(0.55)
+		Audio.sfx_at("cloth", young, -8.0)
+	if lead.has_node("Mendil"):
+		lead.get_node("Mendil").free()
+	_add_mendil(young)
+	await _wait(0.35)
+
+
+## Halayda davulla birlikte ayak vurulur (E): dört vuruşta ya da sekiz saniyede geçer, kaçması yok
+func _ayak_vur() -> void:
+	if GameState.autotest:
+		return
+	hud.set_qte(GameState.tr_pad("UI_CH13_TEMPO"))
+	var n := 0
+	var t := 0.0
+	var ara := 0.0
+	while n < 4 and t < 8.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		ara = maxf(0.0, ara - dt)
+		if Input.is_action_just_pressed("interact") and ara <= 0.0:
+			ara = 0.25
+			n += 1
+			Audio.sfx("footstep_wood_%d" % (n % 4 + 1), -2.0, 0.8)
+			Audio.sfx("drum_boom", -14.0, 1.5)
+			player.shake(0.10)
+			hud.set_red_progress(n / 4.0, tr("UI_CH13_HALAY_BAR"))
+			for d in _halay:
+				if randf() < 0.3 and is_instance_valid(d):
+					(d as Person).emote("laugh")
+	hud.set_qte("")
+	hud.set_red_progress(0.0)
+
+
+## Fotoğrafçı beyaz kararma altında halkanın içine geçer: Tolga'nın karşısında, Hikmet'in yanından çeker
+func _fotografci_yeri() -> void:
+	if not is_instance_valid(_foto):
+		return
+	var a := _halay_ang + _halay_speed * 7.0 - _halay.size() * HALAY_GAP
+	var tol := HALAY_C + Vector3(sin(a), 0, cos(a)) * HALAY_R
+	var hik: Vector3 = (_halay[0] as Node3D).position
+	var ic := (HALAY_C - tol).normalized()
+	var en := -1.0
+	for s: float in [-1.0, 1.0]:
+		var p := HALAY_C - ic * 0.35 + ic.rotated(Vector3.UP, PI * 0.5) * 0.85 * s
+		var ac := absf((p - tol).signed_angle_to(hik - tol, Vector3.UP))
+		if ac > en:
+			en = ac
+			_foto.position = Vector3(p.x, 0, p.z)
+	_foto.rotation.y = atan2(tol.x - _foto.position.x, tol.z - _foto.position.z)
+
+
 ## Halay: dansçılar bir yay üstünde yavaşça döner; oyuncu halaya girdiyse kuyrukta onlarla döner.
 var _halay: Array = []
+var _halay_bak: Node3D         # halaydaki Tolga'nın baktığı kişi (boş: yanındakinin eli)
+var _bakis := Vector3.ZERO
+var _foto: Person
 var _girl: Person
 var _halay_ang := 0.0
 var _halay_speed := 0.12
@@ -676,15 +840,17 @@ func _process(delta: float) -> void:
 		var pos := HALAY_C + Vector3(sin(a), 0, cos(a)) * HALAY_R
 		pos.y = 0.05 + maxf(0.0, sin(GameState.play_time * TAU * 88.0 / 60.0)) * -0.04
 		player.global_position = pos
-		# Önce kendisine uzanan ele bakar, sonra başını kaldırıp halkanın karşısındakileri görür
+		# Önce kendisine uzanan ele, sonra halayın başındaki Hikmet'e, flaştan önce fotoğrafçıya bakar
 		_tolga_t += delta
-		var karsi := HALAY_C + Vector3(sin(a - 1.4), 0, cos(a - 1.4)) * HALAY_R + Vector3(0, 1.3, 0)
+		var bak := HALAY_C + Vector3(0, 1.3, 0)
 		var son = _halay.back()
-		if is_instance_valid(son):
-			var el: Vector3 = (son as Person).global_position.lerp(pos, 0.35)
-			el.y = 1.08
-			karsi = el.lerp(karsi, smoothstep(1.3, 2.7, _tolga_t))
-		player.face(karsi)
+		if is_instance_valid(_halay_bak):
+			bak = _halay_bak.global_position + Vector3(0, 1.35, 0)
+		elif is_instance_valid(son):
+			bak = (son as Person).global_position.lerp(pos, 0.35)
+			bak.y = 1.08
+		_bakis = bak if _tolga_t <= delta * 1.5 else _bakis.lerp(bak, 1.0 - exp(-delta * 3.6))
+		player.face(_bakis)
 
 
 func _flash() -> void:
@@ -858,7 +1024,7 @@ func _build_wedding() -> Person:
 	for bi in band.size():
 		var mus := Person.new({"coat": [Color("5a3a2a"), Color("3a4a6a"), Color("2a2a30")][bi], "pants": Color("2a2a30"),
 			"mustache": true, "hair": Color("1a1a1a")})
-		_konuk(mus, [0, 1, 2][bi], ["s1977_dayi", "s1977_erkek", "s1977_genc"][bi])
+		_konuk(mus, [0, 1, 2][bi], ["s1977_dayi", "s1977_erkek", "s1977_ferit"][bi])      # klarnetçinin ikizi halayda ve masadaydı
 		mus.position = Vector3(band[bi][0], 0.3, -8.7)
 		mus.set_meta("no_talk", true)
 		wedding.add_child(mus)
@@ -942,7 +1108,8 @@ func _build_wedding() -> Person:
 			ktw.tween_property(kid, "position", Vector3(sin(a) * 4.5, 0, -5.4 + cos(a) * 1.3), 0.8)
 	# Fotoğrafçı (flaşlı makine)
 	var ph := Person.new({"coat": Color("6a6a70"), "pants": Color("2a2a30"), "mustache": true, "hat": "fedora"})
-	_konuk(ph, 0, "s1977_erkek_b")
+	_konuk(ph, 0, "s1977_gazeteci")      # halayın sonundaki, Tolga'nın elini tutan dansçıyla aynı adamdı
+	_foto = ph
 	ph.position = Vector3(3.6, 0, 3.8)
 	ph.rotation.y = atan2(HALAY_C.x - 3.6, HALAY_C.z - 3.8)
 	ph.set_meta("no_talk", true)
@@ -990,10 +1157,18 @@ func _build_wedding() -> Person:
 
 func _depot_version() -> void:
 	await GameState.kurulum_perdesi_bekle(scene_file_path, "depo")
+	var nihat_open: bool = GameState.flags.get("nihat_joined", false) or GameState.flags.get("nihat_rulefree", false) \
+		or int(GameState.flags.get("hn_rel", 0)) >= 2
 	bureau = Bureau.new()
+	bureau.delil_yeri = true
 	add_child(bureau)
+	Delil.raf(bureau)
+	var kapi := Delil.kapi(bureau, nihat_open)      # Nihat açık bıraktıysa kanatlar baştan açık
 	Audio.music("bureau", 0.8)
 	_hikmet_hand()
+	var foto := await _vesikalik() if not nihat_open else null
+	Yagmurluk.giy(player)
+	Yagmurluk.portre(hud, true)
 	_evidence_machine()
 	player.global_position = Vector3(2.2, 0.05, -13.7)      # tezgâhın önünde, Rıza'yla karşı karşıya (kartı 7 m öteden inceliyordu)
 	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
@@ -1001,27 +1176,27 @@ func _depot_version() -> void:
 	_capture_mouse()
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
-	var nihat_open: bool = GameState.flags.get("nihat_joined", false) or GameState.flags.get("nihat_rulefree", false) \
-		or int(GameState.flags.get("hn_rel", 0)) >= 2
 	if nihat_open:
 		# "Nihat Bey açık bıraktı" yalnız Nihat gerçekten katıldıysa; öbür yollarda Rıza görmezden gelir
 		await _gezerek([["SPK_HIKMET", "D13_H_DEPOT_1"],
 			["SPK_RIZA", "D13_R_OPEN" if GameState.flags.get("nihat_joined", false) else "D13_R_OPEN_QUIET"], ["SPK_HIKMET", "D13_H_OPEN_THANKS"]])
 	else:
 		await _is_yap(bureau.riza, Vector3(1.0, 1.9, 1.0), Vector3(0, 1.0, 0), "UI_OBJ13_CARD", "UI_PROMPT13_CARD",
-			[["SPK_HIKMET", "D13_H_DEPOT_1"], ["SPK_RIZA", "D13_R_CARD"]])
-		player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
-		_agent_card()                       # "(Kartı uzatır)": kart elde (el boş uzanıyordu)
+			[["SPK_HIKMET", "D13_H_DEPOT_1"], ["SPK_RIZA", "D13_R_CARD"]], null, false)      # kart istenince gösterilir
+		await _don(bureau.riza.global_position + Vector3(0, 1.3, 0), 0.35)
+		_kart_cikar(foto)                   # "(Kartı uzatır)": fotoğraflı kart elde
 		await _h("D13_H_CARD")
+		await _kart_ver(foto)               # Asır'ın eline geçer; o okur
 		await _say("SPK_RIZA", "D13_R_CARD_OK")
-		_kart_geri()                        # "uzun uzun bakar": sözü bitince kart geri alınır (bakarken yok oluyordu)
-	if _evidence:
-		await _don(_evidence.global_position + Vector3(0, 0.45, 0))
-		await _is_yap(_evidence, Vector3(1.3, 1.2, 1.3), Vector3(0, 0.45, 0), "UI_OBJ13_RAF", "UI_PROMPT13_RAF", [["SPK_HIKMET", "D13_H_FOUND"]])
-		await _don(_evidence.global_position + Vector3(0, 0.45, 0))
-	else:
-		await _h("D13_H_FOUND")
-	await _open_window("D13_H_TUNE_DEPOT_FIXED" if _fixed_remote() else "D13_H_TUNE_DEPOT")
+		_kart_geri()                        # "uzun uzun bakar": sözü bitince geri verir
+		Delil.kapi_ac(kapi)                 # "Geçin": geçiş kapısı açılır (kartın dünyada hiçbir sonucu yoktu)
+	var pn := _ev_ekran.get_parent() as Node3D
+	_don(Vector3(Delil.KAPI_X, 1.1, (Delil.KAPI_KUZEY + Delil.KAPI_GUNEY) * 0.5), 0.6)
+	await _is_yap(pn, Vector3(1.5, 1.7, 1.5) , Vector3(0, 0.8, 0.1), "UI_OBJ13_RAF", "UI_PROMPT13_RAF",
+		[["SPK_HIKMET", "D13_H_FOUND"], ["SPK_HIKMET", "D13_H_TUNE_DEPOT_FIXED" if _fixed_remote() else "D13_H_TUNE_DEPOT"]], null, true, true)
+	_don(_ev_ekran.global_position, 0.35)
+	await _open_window()
+	Yagmurluk.portre(hud, false)
 	await _tolga_moment()
 
 
@@ -1065,12 +1240,21 @@ func _h3_version() -> void:
 	var top := Node3D.new()
 	add_child(top)
 	top.global_position = camp.cannon.global_position
-	await _is_yap(top, Vector3(3.0, 2.2, 3.0), Vector3(0, 1.1, 0), "UI_OBJ13_TOP", "UI_PROMPT13_TOP", soz, hikmet_npc)
-	Vfx.sparks(self, player.global_position + (top.global_position - player.global_position).limit_length(1.2) + Vector3(0, 1.1, 0), 0.5)
-	Audio.sfx("radio_static", -16.0, 1.3)
-	player.face(hikmet_npc.global_position + Vector3(0, 1.4, 0))
-	await _say("SPK_HIKMET", "D13_H3_TUNE_FIXED" if _fixed_remote() else "D13_H3_TUNE")
-	var ok := await _tune(TUNE_TIME, true)
+	var sira := [0]
+	for i in soz.size():
+		(soz[i] as Array).append(func() -> void: sira[0] = i)
+	await _is_yap(top, Vector3(3.0, 2.2, 3.0), Vector3(0, 1.1, 0), "UI_OBJ13_TOP", "UI_PROMPT13_TOP", soz, hikmet_npc, true, true)
+	await _kumanda_dolsun(top, sira, soz.size())
+	var ok := false
+	if _fixed_remote() or GameState.autotest:
+		await _say("SPK_HIKMET", "D13_H3_TUNE_FIXED" if _fixed_remote() else "D13_H3_TUNE")
+		ok = await _tune(TUNE_TIME, true)
+	else:      # kadran sözle birlikte açılır
+		hud.konusurken_is = true
+		hud.soz_akisi([["SPK_HIKMET", "D13_H3_TUNE"]])
+		ok = await _tune(TUNE_TIME, true)
+		hud.konusurken_is = false
+		hud.zincir_birak()
 	if not ok:
 		await _say("SPK_HIKMET", "D13_H3_FAIL")
 		# İkisi de 1453'te kalır ("burada biraz daha kalacağız"): İki Komşu
@@ -1081,25 +1265,16 @@ func _h3_version() -> void:
 	# Büyük Patlama'da (10B.3) büyük top patlamıştı: küçüğü ateşlenir (sağlam top yeniden ateşleniyordu)
 	if GameState.flags.get("big_bang", false):
 		await _say("SPK_URBAN", "D13_U3_SMALL")
-	await _say("SPK_URBAN", "D13_U3_FIRE")
-	# Topa dön: ateşlemeyi ve pencerenin açılışını gör
-	player.face(camp.cannon.global_position + Vector3(0, 1.5, 0))
-	# Çakmağı varsa fitili Tolga yakar (eşya kullanımı: ateş yakılacak yer)
-	if "lighter" in GameState.bag:
-		player.hold_now("lighter")
-		await _wait(0.4)
-		player.cakmak_yak(1.6)
-		player.hand_gesture("reach")
-		Audio.sfx("fuse_burn", -8.0, 1.4)
-		Vfx.sparks(self, camp.cannon.global_position + Vector3(0, 1.1, 0), 0.6)      # fitil tutuşur (yalnız ses vardı)
-		await _wait(0.6)
-	await _hold_qte("UI_CH13_FIRE", "interact", 1.5, true, "UI_CH13_FIRE_BAR")
+	await _fitil_yak()
 	camp.fire_cannon(GameState.autotest)
 	player.shake(1.2)
 	camp.urban.emote("cheer")
 	await _wait(0.9)
 	camp.open_window_at_crack()
-	player.face(camp.cannon.global_position + Vector3(0, 2.6, 0))
+	if GameState.autotest:
+		player.face(camp.cannon.global_position + Vector3(0, 2.6, 0))
+	else:
+		_don((camp.cannon.get_node("Crack") as Node3D).global_position + Vector3(0, 1.3, 0), 0.5)
 	Audio.sfx("machine_spin", -6.0)
 	await _say("SPK_HIKMET", "D13_H3_OPEN")
 	# ⏱ Birlikte mi, Hikmet kalsın mı?
@@ -1134,6 +1309,120 @@ func _h3_version() -> void:
 		_outcome = "13.4"
 
 
+## Kumanda topun başında gücünü alır: sözler akarken kıvılcım ve dolan çubuk (basınca 25 sn hiçbir şey olmuyordu)
+func _kumanda_dolsun(top: Node3D, sira: Array, n: int) -> void:
+	if GameState.autotest:
+		return
+	player.frozen = false
+	var v := 0.0
+	var kiv := 0.0
+	while hud.chain_busy() or v < 0.995:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		if hud.chain_busy():
+			v = lerpf(v, (sira[0] + 1.0) / (n + 0.6), 1.0 - exp(-dt * 0.55))
+		else:
+			v = move_toward(v, 1.0, dt * 1.1)
+		hud.set_chase(tr("UI_CH13_DOLUM"), v, false, false)
+		kiv -= dt
+		if kiv <= 0.0:
+			kiv = 1.5
+			var d := top.global_position - player.global_position
+			if d.length() < 5.0:
+				Vfx.sparks(self, player.global_position + d.limit_length(1.2) + Vector3(0, 1.1, 0), 0.3)
+				Audio.sfx("radio_static", -20.0, 1.2 + v * 0.5)
+			_lamba(1.0 + 5.0 * v)
+	hud.set_chase("", 0.0)
+	Audio.sfx("radio_beep", -8.0)
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+
+
+## Fitil: oyuncu namlunun arkasına, falyanın yanına geçer; "ATEŞ!" ile iş aynı anda başlar, kıvılcım fitilin ucunda (namlunun
+## ağzında, 5 m öteden havaya basılıyordu). Yer topun kendi düğümünden: küçük topta (big_bang) da doğru
+func _fitil_yak() -> void:
+	var top := camp.cannon
+	var fit := top.get_node_or_null("Fitil") as Node3D
+	if GameState.autotest or fit == null:
+		await _say("SPK_URBAN", "D13_U3_FIRE")
+		player.face(top.global_position + Vector3(0, 1.5, 0))
+		await _hold_qte("UI_CH13_FIRE", "interact", 1.5, true, "UI_CH13_FIRE_BAR")
+		return
+	var olc := top.global_transform.basis.get_scale().x
+	var yan := top.global_transform.basis.x.normalized()
+	var arka := top.global_transform * Vector3(0, 0, -3.0)
+	arka.y = CampDay.height(arka.x, arka.z)
+	var dur := Node3D.new()
+	add_child(dur)
+	dur.global_position = arka
+	dur.global_rotation.y = top.global_rotation.y
+	await _is_yap(dur, Vector3(3.4 * olc + 0.6, 2.8, 2.6 * olc + 0.4), Vector3(0, 1.3, 0), "UI_OBJ13_FITIL", "UI_PROMPT13_FITIL", [], null, true, true)
+	# Topun geri tepmeyeceği yana, fitilin hizasına
+	var s := -1.0 if (player.global_position - arka).dot(yan) < 0.0 else 1.0
+	for k: float in [s, -s]:
+		var y := arka + yan * k * (1.3 * olc + 0.5)
+		y.y = CampDay.height(y.x, y.z) + 0.05
+		if player.global_position.distance_to(y) < 3.0 and Stage._acik_mi(player, y):
+			create_tween().tween_property(player, "global_position", y, 0.5).set_trans(Tween.TRANS_SINE)
+			break
+	await _wait(0.5)
+	var uc := fit.global_transform * Vector3(0, 0.25, 0)
+	_don(uc, 0.3)
+	# Çakmağı varsa Tolga çakmağıyla, yoksa topçunun yanan fitil sopasıyla yakar
+	var sopa: Node3D = null
+	if "lighter" in GameState.bag:
+		player.hold_now("lighter")
+		get_tree().create_timer(0.35, false).timeout.connect(func() -> void: player.cakmak_yak(2.6))
+	else:
+		sopa = _fitil_sopasi()
+		player.hold_model(sopa)
+		sopa.position = Vector3(0.24, -0.34, -0.42)
+		sopa.rotation_degrees = Vector3(-52, 14, 0)
+	hud.konusurken_is = true
+	hud.soz_akisi([["SPK_URBAN", "D13_U3_FIRE"]])
+	camp.urban.emote("cheer")
+	var son := [-1.0]
+	var yan_is := func(k: float) -> void:
+		if k <= 0.04:
+			son[0] = -1.0
+			return
+		if son[0] < 0.0:
+			Audio.sfx("fuse_burn", -6.0, 1.2)
+		if k - son[0] > 0.12 or son[0] < 0.0:
+			son[0] = k
+			Vfx.sparks(self, fit.global_transform * Vector3(0, lerpf(0.25, -0.2, k), 0), 0.35)
+	await _hold_qte("UI_CH13_FIRE", "interact", 2.0, true, "UI_CH13_FIRE_BAR", yan_is)
+	hud.konusurken_is = false
+	fit.visible = false
+	if is_instance_valid(sopa):
+		player.drop_prop()
+	dur.queue_free()
+	_don(top.global_transform * Vector3(0, 1.5 / olc, 1.5), 0.25)
+	await _wait(0.12)
+
+
+## Topçunun fitil sopası: ucu çatallı, sarılı fitili yanan değnek
+func _fitil_sopasi() -> Node3D:
+	var n := Node3D.new()
+	Props.cyl(n, 0.013, 0.95, Vector3(0, 0.2, 0), Color("6b4a2c"), Vector3.ZERO, 8)
+	for s: float in [-1.0, 1.0]:
+		Props.cyl(n, 0.006, 0.09, Vector3(0.014 * s, 0.70, 0), Color("3a3a40"), Vector3(0, 0, -18.0 * s), 6)
+	for k in 5:
+		Props.ring(n, 0.013, 0.020, Vector3(0, 0.50 + k * 0.022, 0), Color("d8c79c"), Vector3(0, 0, 8.0 if k % 2 == 0 else -8.0))
+	Props.cyl(n, 0.007, 0.09, Vector3(0, 0.735, 0), Color("d8c79c"), Vector3(0, 0, 6), 6)
+	Props.ball(n, 0.012, Vector3(-0.005, 0.785, 0), Color("ff7a28"), Vector3.ONE, 8, 3.0)
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 0.80, 0)
+	l.light_color = Color("ffa050")
+	l.light_energy = 0.6
+	l.omni_range = 1.4
+	n.add_child(l)
+	Props.strip_outlines(n)
+	return n
+
+
 func _return_together() -> void:
 	await hud.fade_to(1.0, 0.6, Color.WHITE)
 	_clear_levels()
@@ -1149,7 +1438,7 @@ func _return_together() -> void:
 	tw.tween_property(garage, "spin", 0.0, 2.0)
 	var soz: Array = [["SPK_HIKMET", "D13_H_TOG_1"]]
 	if version == "depot":
-		soz.append(["SPK_HIKMET", "D13_H_BACK_DEPOT"])
+		soz.append_array(_etiket_sozu())
 	soz.append_array([["SPK_TOLGA", "D13_T_TOG_2"], ["SPK_HIKMET", "D13_H_TOG_3"]])
 	await _gezerek(soz, hikmet_npc)
 	GameState.flags["hikmet_fate"] = "H1"
@@ -1161,16 +1450,27 @@ func _return_alone() -> void:
 	await hud.fade_to(1.0, 0.6, Color.WHITE)
 	_clear_levels()
 	_load_garage(1.0)
-	player.global_position = _off_ring()
-	player.face(Garage.SPAWN_POS + Vector3(0, 1.4, 0))
+	player.global_position = _off_ring() + Vector3(0.5, 0, 0.3)
+	player.face(Vector3(-2.5, 0.75, -1.3))      # boş sandalye, arkasında semaver (kapalı kepenge bakılıyordu)
+	# Açık kalmış radyo kendi rafından cızırdar
+	var radyo := Node3D.new()
+	radyo.position = Vector3(3.7, 2.1, 0.8)
+	garage.add_child(radyo)
+	for k in 5:
+		get_tree().create_timer(_d(0.6 + k * 4.0), false).timeout.connect(func() -> void:
+			if is_instance_valid(radyo):
+				Audio.sfx_at("radio_static", radyo, -8.0, 0.9))
 	await hud.fade_to(0.0, 1.2, Color.WHITE)
 	var tw := create_tween()
 	tw.tween_property(garage, "spin", 0.0, 2.0)
-	Audio.sfx("radio_static", -18.0, 0.9)        # açık kalmış radyo cızırdar
-	await _t("D13_T_ALONE_1")
-	if "thermos" in GameState.bag:
-		player.show_prop("tea", 2.2)                # "çay soğumuş": termostan sıcağını koyar, bir yudum
-	await _t("D13_T_ALONE_2")
+	await _wait(0.6)
+	await _gezerek([["SPK_TOLGA", "D13_T_ALONE_1"], func() -> void:
+			if "thermos" in GameState.bag:
+				player.show_prop("tea", 2.2)                # "çay soğumuş": termostan sıcağını koyar, bir yudum
+			_don(radyo.global_position, 0.9),
+		["SPK_TOLGA", "D13_T_ALONE_2"]])
+	_don(Vector3(-2.2, 0.7, -0.9), 1.0)      # son bakış: boş sandalye
+	await _wait(1.6)
 
 
 # ---------------------------------------------------------------- W4
@@ -1220,13 +1520,66 @@ func _w4_version() -> void:
 	t.position = _off_ring() - Vector3(0, 0.05, 0)       # halkanın önünde (halkanın içinde, tüp göğsünden geçiyordu)
 	t.look_target = player
 	add_child(t)
+	# Kapağı açık kumanda Tolga'nın elinde: "Kabloyu buradan değil, buradan geçirdi!" derken elleri boştu
+	var tamir := _acik_kumanda()
+	t.rig.hold_item(tamir, false, false)
 	await hud.fade_to(0.0, 0.8, Color.WHITE)
 	var tw2 := create_tween()
 	tw2.tween_property(garage, "spin", 0.0, 2.0)
 	create_tween().tween_property(garage, "portal", 0.0, 1.4)
-	await _gezerek([["SPK_TOLGA", "D13_W4_3"], ["SPK_HIKMET", "D13_W4_4"], ["SPK_TOLGA", "D13_W4_5"]], t)
+	await _is_yap(t, Vector3(1.0, 1.9, 1.0), Vector3(0, 1.0, 0), "UI_OBJ13_TAMIR", "UI_PROMPT13_TAMIR", [["SPK_TOLGA", "D13_W4_3"]], t, true, true)
+	if not GameState.autotest:      # kumanda Hikmet'in eline gelir, kabloları göz hizasında döner; söz bitince geri verilir
+		Handover.release(t)
+		tamir = _acik_kumanda()
+		player.hold_model(tamir)
+		tamir.position = Vector3(0.05, -0.42, -0.36)
+		tamir.rotation_degrees = Vector3(20, 0, 0)
+		var tb := create_tween()
+		tb.tween_property(tamir, "position", Vector3(0.0, -0.045, -0.27), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tb.tween_property(tamir, "rotation_degrees", Vector3(14, 22, 0), 1.6).set_trans(Tween.TRANS_SINE)
+		tb.tween_property(tamir, "rotation_degrees", Vector3(14, -20, 0), 2.2).set_trans(Tween.TRANS_SINE)
+		await hud.soz_bitsin()
+	await _h("D13_W4_4")
+	if not GameState.autotest:
+		player.drop_prop()
+		t.rig.hold_item(_acik_kumanda(), false, false)
+	await _gezerek([["SPK_TOLGA", "D13_W4_5"]], t)
 	GameState.flags["tolga_fate"] = "T1"
 	_outcome = "13.1"
+
+
+## Telsiz-Kumanda, arka kapağı sökülü: içinde üç kablo; kırmızısı Fatih'in geçirdiği yerden dolanır, ucu altın mühür mumlu
+func _acik_kumanda() -> Node3D:
+	var n := Node3D.new()
+	var ic := Node3D.new()      # sırtı (açık yanı) +z'ye, anteni yukarı; elin tuttuğu yer başlangıçta
+	ic.position = Vector3(0, -0.03, -0.026)
+	n.add_child(ic)
+	var govde := player._remote_model.duplicate() as Node3D
+	govde.visible = true
+	govde.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0)), Vector3.ZERO)
+	ic.add_child(govde)
+	const Z := 0.0592
+	var o := Ofis.new()
+	o.kutu(Transform3D(Basis(), Vector3(0, 0.062, Z)), Vector3(0.050, 0.088, 0.0016), 0.0006, Color("14161a"))
+	o.kutu(Transform3D(Basis(), Vector3(0, 0.062, Z + 0.0010)), Vector3(0.042, 0.078, 0.0014), 0.0004, Color("2f6b46"))
+	o.kutu(Transform3D(Basis(), Vector3(-0.008, 0.045, Z + 0.0030)), Vector3(0.015, 0.011, 0.0030), 0.0004, Color("17181c"))
+	o.kutu(Transform3D(Basis(), Vector3(0.010, 0.078, Z + 0.0028)), Vector3(0.008, 0.014, 0.0026), 0.0004, Color("b9bdc4"))
+	for d: Array in [[Vector2(-0.015, 0.092), Color("c49a45")], [Vector2(0.0, 0.092), Color("c49a45")], [Vector2(0.015, 0.092), Color("c49a45")],
+			[Vector2(-0.015, 0.030), Color("c49a45")], [Vector2(0.0, 0.030), Color("c49a45")], [Vector2(0.015, 0.030), Color("c49a45")]]:
+		o.kutu(Transform3D(Basis(), Vector3(d[0].x, d[0].y, Z + 0.0022)), Vector3(0.0046, 0.0046, 0.0016), 0.0004, d[1])
+	var kablo := func(renk: Color, yol: Array) -> void:
+		for i in yol.size() - 1:
+			o.boru(yol[i], yol[i + 1], 0.0013, renk, "mat", 8)
+	kablo.call(Color("e2b52c"), [Vector3(-0.015, 0.092, Z + 0.003), Vector3(-0.016, 0.075, Z + 0.006), Vector3(-0.017, 0.050, Z + 0.0062), Vector3(-0.015, 0.030, Z + 0.003)])
+	kablo.call(Color("2f62b0"), [Vector3(0.0, 0.092, Z + 0.003), Vector3(0.001, 0.070, Z + 0.0064), Vector3(-0.001, 0.050, Z + 0.0072), Vector3(0.0, 0.030, Z + 0.003)])
+	# Fatih'in kablosu: düz gitmez, yandan dolanıp öbür uca varır
+	kablo.call(Color("d0302c"), [Vector3(0.015, 0.092, Z + 0.003), Vector3(0.0205, 0.084, Z + 0.0065), Vector3(0.0205, 0.064, Z + 0.0085), Vector3(0.008, 0.056, Z + 0.0105),
+		Vector3(-0.004, 0.058, Z + 0.0110), Vector3(-0.0205, 0.052, Z + 0.0085), Vector3(-0.0200, 0.036, Z + 0.0065), Vector3(-0.0095, 0.026, Z + 0.0060), Vector3(0.006, 0.024, Z + 0.0058), Vector3(0.015, 0.030, Z + 0.003)])
+	# Sökülen kapak: yan kenarında açık durur
+	o.kutu(Transform3D(Basis(Vector3.UP, deg_to_rad(68.0)), Vector3(-0.034, 0.062, Z + 0.021)), Vector3(0.050, 0.088, 0.0024), 0.0008, Color("7d8794"))
+	o.kur(ic)
+	Props.strip_outlines(n)
+	return n
 
 
 ## Otağ: Fatih (12.6'da yanında Hikmet) bakarken pencere kendiliğinden açılır, Tolga kırmızı düğmeyi basılı tutar.
@@ -1317,7 +1670,7 @@ func _tune(seconds: float, auto_ok: bool) -> bool:
 
 
 ## Basılı tutma: kol çekmek, topu ateşlemek.
-func _hold_qte(label_key: String, action: String, seconds: float, auto_ok: bool, bar_key := "") -> void:
+func _hold_qte(label_key: String, action: String, seconds: float, auto_ok: bool, bar_key := "", her := Callable()) -> void:
 	hud.set_qte(GameState.tr_pad(label_key))
 	var hold := 0.0
 	while hold < seconds:
@@ -1330,6 +1683,8 @@ func _hold_qte(label_key: String, action: String, seconds: float, auto_ok: bool,
 		else:
 			hold = maxf(0.0, hold - dt)
 		hud.set_red_progress(hold / seconds, tr(bar_key) if bar_key != "" else "")      # çubuk "KIRMIZI DÜĞME" demesin
+		if her.is_valid():
+			her.call(clampf(hold / seconds, 0.0, 1.0))
 	hud.set_red_progress(0.0)
 	hud.set_qte("")
 
@@ -1342,8 +1697,9 @@ func _end_chapter() -> void:
 	# Gizli Bölüm 16: mutfakta pencere kaçtı ama Sinerji her şeyi gördü (Bizans yolu, 4b'de Tolga'ya takılan tavuk)
 	if _outcome == "13.2" and _gidak:
 		GameState.set_outcome(13, _outcome)
+		await _bayil()
 		await hud.fade_to(1.0, 0.6)
-		await hud.card([[tr("UI_CH13_GIDAK"), 30, Color("f2e6c9")], [tr("UI_CH13_GIDAK_SUB"), 18, Color(1, 1, 1, 0.75)]], 2.6)
+		await hud.card([[tr("UI_CH13_GIDAK"), 30, Color("f2e6c9")], [tr("UI_CH13_GIDAK_SUB2"), 18, Color(1, 1, 1, 0.75)]], 4.2)
 		hud.clear_card()
 		if GameState.autotest:
 			print("AUTOTEST chapter=13 -> 16 outcome=%s" % _outcome)
@@ -1371,6 +1727,71 @@ func _end_chapter() -> void:
 			GameState.replay_scene()
 		_:
 			get_tree().quit()
+
+
+## Gıdak yolu: Tolga olduğu yere yığılır; yerden, yan yatmış bakışta iki yeniçerinin koşan ayakları yaklaşır (yalnız kart
+## yazısıydı). Pencere arkalarında kısık ışıkla döner, kumandanın lambası yanıp söner
+func _bayil() -> void:
+	if GameState.autotest or not is_instance_valid(camp):
+		return
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	var yer := player.global_position
+	var yon := -player.global_transform.basis.z
+	for k in [0, 1, -1, 2, -2, 3, -3, 4]:      # yeniçerilerin geleceği açık yön
+		var d := (-player.global_transform.basis.z).rotated(Vector3.UP, k * PI / 5.0)
+		var acik := true
+		for m: float in [1.6, 2.6, 3.6, 4.6]:
+			acik = acik and Stage._acik_mi(player, yer + d * m)
+		if acik:
+			yon = d
+			break
+	Audio.sfx("cough", -8.0)
+	var cam := player.camera
+	var y0 := player.rotation.y
+	var y1 := atan2(-yon.x, -yon.z)
+	var h0 := cam.position.y
+	var x0 := cam.rotation.x
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, k)
+		cam.position.y = lerpf(h0, 0.24, k * k)
+		cam.rotation.x = lerpf(x0, 0.05, k)
+		cam.rotation.z = deg_to_rad(64.0) * k * k, 0.0, 1.0, 0.95)
+	await tw.finished
+	Audio.sfx("land_thud", -6.0)
+	player.shake(0.3)
+	_lamba_yanip(7.0)
+	for k in 2:
+		var s := Person.new({"coat": Color("b3262d"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true})
+		s.set_meta("gderi_model", ["asker_yeniceri_kirmizi", "asker_yeniceri_mavi"][k])
+		s.set_meta("no_talk", true)
+		var yan := yon.rotated(Vector3.UP, PI * 0.5) * (0.42 if k == 0 else -0.45)
+		var p := yer + yon * (4.9 + 0.5 * k) + yan * 1.6
+		s.position = Vector3(p.x, CampDay.height(p.x, p.z), p.z)
+		camp.add_child(s)
+		s.face_toward(yer)
+		Stage.walk_on_ground(s, yer + yon * (1.25 + 0.15 * k) + yan, CampDay.height, 2.3)
+	var t := 0.0
+	var adim := 0.0
+	while t < 3.2:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		adim -= get_process_delta_time()
+		if adim <= 0.0 and t < 2.2:
+			adim = 0.27
+			Audio.sfx("footstep_grass_%d" % randi_range(1, 4), -14.0 + 5.0 * t)
+
+
+## Kumandanın lambası bir süre yanıp söner
+func _lamba_yanip(sn: float) -> void:
+	var t := 0.0
+	while t < sn and is_inside_tree():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_lamba(1.0 + 6.0 * float(fmod(t, 0.5) < 0.25))
 
 
 func _make_chart() -> Flowchart:
@@ -1446,37 +1867,52 @@ func _hikmet_hand() -> void:
 var _evidence: Node3D
 
 
-## Hikmet'in sahte Büro kartı: "AJAN H." (elde birkaç saniye görünür, sonra cebe).
-func _agent_card() -> void:
-	var c := Node3D.new()
-	Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("f7f3ea"))
-	Props.box(c, Vector3(0.09, 0.01, 0.0035), Vector3(0, 0.021, 0.0005), Color("2a4a8a"))
-	EsyaModel.k38_el(c, "kart_buro")
-	Props.label(c, "AJAN H.", Vector3(0, 0.003, 0.002), 32, Color("2a2a30"), Vector3.ZERO, 0.07)
-	Props.label(c, "Yönetmelik 7/c", Vector3(0, -0.013, 0.002), 32, Color("5a5a64"), Vector3.ZERO, 0.06)
-	Props.strip_outlines(c)
-	_kart = c
-	player.hold_model(c)
-	c.position = Vector3(0.03, -0.05, -0.24)
-	c.rotation_degrees = Vector3(0, -6, 2)
-	Audio.sfx("cloth", -14.0, 1.4)
-	# Rıza uzanıp kartı tutar, uzun uzun bakar ("(Uzun uzun bakar)"; kart yalnız Tolga'nın elinde duruyordu)
-	if bureau and is_instance_valid(bureau.riza):
-		bureau.riza.look_target = c
-		get_tree().create_timer(0.4, false).timeout.connect(func():
-			if is_instance_valid(c) and is_instance_valid(bureau.riza):
-				Stage.reach(bureau.riza, c.global_position, 1.4))
-
-
+## Hikmet'in sahte Büro kartı: 8. bölümün laminasyonlu, pijamalı fotoğraflı kartı ("Fotoğrafta pijama var" deniyor, kartta
+## fotoğraf yoktu). Önce elinde görünür (yazılı yüzü oyuncuya), sonra Asır'ın eline geçer.
 var _kart: Node3D
 
 
+func _kart_cikar(foto: Texture2D) -> void:
+	if GameState.autotest:
+		return
+	_kart = Sepet.kart(foto)
+	player.hold_model(_kart)
+	_kart.position = Vector3(0.10, -0.44, -0.42)
+	_kart.rotation_degrees = Vector3(-10, 8, 4)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_kart, "position", Vector3(0.10, -0.085, -0.38), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_kart, "rotation_degrees", Vector3(0, -8, 1), 0.4)
+	Audio.sfx("cloth", -14.0, 1.4)
+
+
+## Asır kartı alır, yüzü kendine dönük okur
+func _kart_ver(foto: Texture2D) -> void:
+	if GameState.autotest:
+		return
+	_kart = Sepet.kart(foto)
+	await Handover.pass_to(self, player, bureau.riza, _kart, true)
+
+
 func _kart_geri() -> void:
-	if bureau and is_instance_valid(bureau.riza):
-		bureau.riza.look_target = player
+	if GameState.autotest or bureau == null or not is_instance_valid(bureau.riza):
+		return
+	Handover.release(bureau.riza)
 	if is_instance_valid(_kart):
-		Audio.sfx("cloth", -16.0, 1.3)
 		_kart.queue_free()
+	bureau.riza.look_target = player
+	player.hand_gesture("reach")
+	Audio.sfx("cloth", -16.0, 1.3)
+
+
+## Karttaki fotoğraf 8. bölümdeki gibi portre stüdyosundan, tek kare (kararma sürerken)
+func _vesikalik() -> Texture2D:
+	if GameState.autotest or hud._studio == null or not hud._studio.show_for("SPK_HIKMET", Color("9aa4b4")):
+		return null
+	await get_tree().create_timer(0.35).timeout
+	await RenderingServer.frame_post_draw
+	var im: Image = hud._studio.get_texture().get_image()
+	hud._studio.stop()
+	return ImageTexture.create_from_image(im) if im != null and not im.is_empty() else null
 
 
 var _ev_halka: Array[Node3D] = []
@@ -1486,18 +1922,15 @@ var _ev_ekran: Label3D
 var _ev_isik: Node3D
 
 
-## Makine deponun içinde, tezgâhın ucundaki duvar rafında; yüzü oyuncuya dönük. Parçaları garajdaki makinenin kendi modelleri (koridorda
-## duran birkaç düz kutuydu, "Bir rafa konmuş" derken kapının önündeydi, kolu ve ekranı da yoktu).
+## Makine tezgâhın arkasında, alçak ağır yük rafında; yüzü geçiş kapısına dönük. Parçaları garajdaki makinenin kendi modelleri
+## (duvar rafında bir metrelik maketti: "kırk dokuz yılın emeği" oyuncak boyundaydı).
 func _evidence_machine() -> void:
-	const OLCEK := 0.36
-	var raf := Vector3(3.42, 1.13, Bureau.DEPOT_Z0 - 0.42)
-	EsyaBuro.duvar_rafi(bureau, raf + Vector3(0, -0.018, 0), 180.0, 1.5, 0.84)
 	var m := Node3D.new()
-	m.position = raf
-	m.rotation_degrees.y = 192.0
+	m.position = Delil.MAKINE
+	m.rotation_degrees.y = -90.0
 	bureau.add_child(m)
 	var o := Node3D.new()
-	o.scale = Vector3.ONE * OLCEK
+	o.scale = Vector3.ONE * Delil.OLCEK
 	m.add_child(o)
 	var koy := func(ust: Node3D, ad: String, yer: Vector3) -> void:
 		var ag := MekanModel.ag("garaj", ad)
@@ -1533,10 +1966,7 @@ func _evidence_machine() -> void:
 	_ev_isik.boy = 1.9
 	_ev_isik.position = Vector3(0, 1.3, 0.05)
 	o.add_child(_ev_isik)
-	# Üç etiket: panelin yüzünde ve iki sütunda
-	for e: Array in [[pn, Vector3(0.02, 0.62, 0.215), 3.0], [o, Vector3(-1.38, 1.02, -0.05), -5.0], [o, Vector3(1.38, 1.42, -0.05), 4.0]]:
-		Props.box(e[0], Vector3(0.30, 0.19, 0.004), e[1], Color("f4f1ea"), Vector3(0, 0, e[2]))
-		Props.label(e[0], "1453-T", (e[1] as Vector3) + Vector3(0, 0, 0.004), 44, Color("a8182a"), Vector3(0, 0, e[2]), 0.24)
+	Delil.etiketle(o, pn)
 	Props.strip_outlines(m)
 	_evidence = m
 

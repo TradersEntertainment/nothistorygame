@@ -1446,11 +1446,11 @@ func _tolga_tara() -> void:
 	if ta:
 		ta.tara_basla(tolga_npc)
 		for i in 8:
-			hud.set_prompt(tr("UI_SCANNING") + " " + "▮".repeat(i + 1) + "▯".repeat(7 - i))
+			hud.set_red_progress((i + 1) / 8.0, tr("UI_SCANNING"))
 			ta.tara_ilerle((i + 1) / 8.0)
 			Audio.sfx("radio_beep", -20.0, 1.5 + i * 0.1)
 			await get_tree().create_timer(0.2, false).timeout
-		hud.set_prompt("")
+		hud.set_red_progress(0.0)
 		ta.tara_bitti(tr("SPK_TOLGA"), tr("UI_CH11_SCAN_ALT"), 4.0)
 		await get_tree().create_timer(2.2, false).timeout
 	_taraniyor = false

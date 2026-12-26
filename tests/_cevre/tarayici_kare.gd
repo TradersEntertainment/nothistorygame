@@ -171,6 +171,8 @@ func seyir(a: PackedStringArray) -> void:
 		if q.visible and qt > 1.2 and not (kirmizi and tarz == "kacir"):
 			if kirmizi:
 				Input.action_press("red_button")
+			elif q.text == tr("UI_CH13_ALKIS") or q.text == tr("UI_CH13_TEMPO"):      # art arda basılan iş
+				tut = fmod(t, 0.7) < 0.35
 			else:
 				tut = true
 		else:
@@ -378,7 +380,7 @@ func onbir() -> void:
 
 
 const SIC := "C:/oyun/kare/ajan/tarayici/sicil/"
-const SEC := {"14s": 1, "14f": 1, "14i": 1, "11birak": 1,
+const SEC := {"13kal": 1, "14s": 1, "14f": 1, "14i": 1, "11birak": 1,
 	"7": ["LOC7_KITCHEN", "UI_CH7_SEND"], "7cay": ["UI_CH7_TEA", "LOC7_ARTILLERY", "UI_CH7_DELAY"], "7kayip": ["LOC7_OTAG"], "7cadir": ["LOC7_TENT", "UI_CH7_SEND"],
 	"7pazar": ["LOC7_MARKET", "UI_CH7_DELAY"], "7dis": ["LOC7_OUTSIDE", "UI_CH7_SEND"], "7hucre": ["LOC7_CELL", "UI_CH7_SEND"],
 	"7taniktan": ["UI_CH7_FORM", "LOC7_TENT", "UI_CH7_SEND"],
@@ -411,7 +413,10 @@ const YOL := {
 	"7hucre": ["7", {4: "4b.1", 6: "6b.3"}, {}, "seyir:7hucre:190:3"],
 	"7taniktan": ["7", {4: "4a.1", 6: "6a.2"}, {"shown": {"lutfi": ["book"]}}, "seyir:7taniktan:170:3"],
 	"13depo": ["13", {8: "8.3", 12: "12.5"}, {"machine": "confiscated"}, "seyir:13depo:95:3"],
-	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:60:3"],
+	"13w4": ["13", {8: "8.1", 12: "12.4"}, {}, "seyir:13w4:75:3"],
+	"13h3": ["13", {8: "8.4", 12: "12.1"}, {}, "seyir:13h3:110:3"],
+	"13kal": ["13", {8: "8.4", 12: "12.1"}, {}, "seyir:13kal:120:3", ["lighter", "thermos"]],
+	"13gidak": ["13", {8: "8.1", 12: "12.5"}, {"sinerji": true}, "seyir:13gidak:80:2.5:14:kacir"],
 	"13meclis": ["13", {8: "8.4", 12: "12.6"}, {}, "seyir:13meclis:40:3"],
 	"13dugun": ["13", {8: "8.2", 12: "12.1"}, {}, "seyir:13dugun:170:3:38:yanlis"],
 	"13sehir": ["13", {8: "8.1", 12: "12.1"}, {"cur_scene": "chapter12b", "late_window": true}, "seyir:13sehir:75:3:24:kacir"],
@@ -430,11 +435,14 @@ func zincir(ad: String) -> void:
 	for k: int in y[1]:
 		GameState.chapter_outcomes[k] = y[1][k]
 	for k: String in ["machine", "cur_scene", "late_window", "big_bang", "tolga_fate", "tolga_arrested", "nihat_seen", "dossier", "edirne_vlad", "nihat_rulefree", "hn_rel",
-			"nihat_dismissed", "hikmet_fate", "nihat_fate", "world_fixed", "niko_friend", "flying_legend", "leblebi_given", "guards_break", "cannon_taped", "shown", "goat_caught", "has_kaftan", "ch7_tea", "ch7_form", "ch7_wall",
+			"nihat_dismissed", "sinerji", "hikmet_fate", "nihat_fate", "world_fixed", "niko_friend", "flying_legend", "leblebi_given", "guards_break", "cannon_taped", "shown", "goat_caught", "has_kaftan", "ch7_tea", "ch7_form", "ch7_wall",
 			"ch7_delayed", "ch7_lie", "sadakat", "fez"]:
 		GameState.flags.erase(k)
 	for k: String in y[2]:
 		GameState.flags[k] = y[2][k]
+	GameState.bag.clear()
+	for e: String in (y[4] if y.size() > 4 else []):
+		GameState.bag.append(e)
 	var t0 := Time.get_ticks_msec()
 	_sec_no = 0
 	ch = (load("res://scenes/chapter%s.tscn" % y[0]) as PackedScene).instantiate()

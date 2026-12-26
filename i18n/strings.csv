@@ -10817,3 +10817,16 @@ UI_OBJ19_PEKSIMET,Karar beklerken tayfaya peksimet dağıt · %d/3,Hand out ship
 UI_PROMPT19_PEKSIMET,E: peksimet ver,E: give a biscuit
 UI_CH19_YETISTI,Devriye yetişti. Yelken çırpınmasın: kovalamaca baştan,The patrol caught you. Keep the sail full: the chase starts over
 UI_OBJ19_KAPANDI,Zincir arkanızdan kapanıyor: devriye dışarıda kaldı,The chain is closing behind you: the patrol is shut out
+UI_OBJ10A_IP,Masadaki dosya yığınının ipini çöz,Untie the pile of files on the desk
+UI_PROMPT10A_IP,E · İpi çöz,E · Untie the string
+UI_OBJ10A_TAVUGA,Rafın tepesindeki tavuğa bak,Look at the hen on top of the shelf
+UI_PROMPT10A_KOY,E · Rafa koy,E · Put on the shelf
+UI_PROMPT10A_TAKE2,E · Bir dosya daha al,E · Take one more file
+UI_OBJ10A_KONU,"Elinde: '%s' · kırmızı acil, mavi rutin, yeşil 'bir gün bakarız'","In your hand: '%s' · red is urgent, blue is routine, green is 'some day'"
+UI_CH10A_KONU_RED,Sur onarımı,Wall repairs
+UI_CH10A_KONU_BLUE,Aylık balık vergisi,Monthly fish tax
+UI_CH10A_KONU_GREEN,1204'ten kalan kayıp eşya,Lost property since 1204
+UI_OBJ10A_DUSTU,Yanlış raf: %d dosya yere düştü. Topla (%d/%d),Wrong shelf: %d file(s) fell. Pick up (%d/%d)
+UI_PROMPT10A_IMZA,E basılı tut: 'T.' yaz,Hold E: write 'T.'
+UI_CH10A_IMZA,İmza,Signature
+UI_CH10A_Z1_ALT,KURULUŞ BELGESİ,FOUNDING DOCUMENT
