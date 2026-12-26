@@ -360,6 +360,11 @@ func _bridge() -> void:
 
 ## Kişi yolun kenarındaki yerine yürür, sonra köprüye bakar
 func _yol_ac(c: Person, p: Vector3) -> void:
+	if absf(c.global_position.x) < 2.0 and c.global_position.z > -ThraceRoad.BEAM_Z - 1.6:      # köprüdeyse önce köprü başına (dereye inip suyun içinden yürüyorlardı)
+		await Stage.approach(c, _gy(Vector3(clampf(c.global_position.x, -1.1, 1.1), 0, -ThraceRoad.BEAM_Z - 2.2)), 0.0, 2.4, Vector3.ZERO,
+			func(x: float, z: float) -> float: return ThraceRoad.road_y(x, z))
+		if not is_instance_valid(c):
+			return
 	await Stage.approach(c, _gy(p), 0.0, 2.0, Vector3.ZERO, func(x: float, z: float) -> float: return ThraceRoad.road_y(x, z))
 	if is_instance_valid(c):
 		c.face_toward(Vector3(0, c.global_position.y, -6.0))
@@ -1097,19 +1102,24 @@ func _fall_in() -> void:
 		t2 += get_process_delta_time()
 		player.global_position = player.global_position.lerp(bank, minf(1.0, get_process_delta_time() * 2.5))
 		swim_rope.call(true, 1.0)
-	await hud.fade_to(1.0, 0.3)      # aşağıdaki kıyıdan köprü başına kararmada (göz önünde ışınlanıyordu)
-	rope.queue_free()
+	# Kıyının üstüne kendi adımıyla çıkar, işinin başına kendi yürür (ekran kararıp köprü başında beliriyordu)
+	var duz := _gy(bank + Vector3(0.6, 0, yan * (2.2 if phase in ["bridge", "mud"] else 5.0)))
+	var cikis := player.global_position
+	player.release_both()
+	var ctw := create_tween()
+	ctw.tween_method(func(k: float) -> void:
+		var q := cikis.lerp(duz, k)
+		q.y = lerpf(lerpf(cikis.y, duz.y, k), _gy(q).y + 0.05, smoothstep(0.0, 0.35, k)) + 0.05 * absf(sin(k * PI * 3.0))
+		player.global_position = q, 0.0, 1.0, cikis.distance_to(duz) / 2.4 + 0.2)
+	_ip_yere(rope, bank, duz)
 	if is_instance_valid(atan):
 		Stage.grip_release(atan)
 		atan.set_activity("")
-		if level.men.has(atan):      # ip adamı arabasının yanına döner
-			level.adam_al(level.men.find(atan))
-			if phase == "night":
-				atan.set_meta("mola", true)
-			level.update_convoy(level.convoy_s)
+		if level.men.has(atan):
+			_adam_donsun(level.men.find(atan))
 	tutamak.queue_free()
-	player.release_both()
-	player.stow_hands(false)
+	await ctw.finished
+	player.stow_hands(false)      # sayaç: çamurda _mud'un kendi kaydı eşyayı cepte tutar, yokuş bitince geri gelir
 	# Süre bittiyse ya da söz bitmeden bitecekse kurtarma sözü söylenmez: "Vakit doldu, konvoy geldi!" onun sesini
 	# beklerken düşüyordu (kalaslar neden gevşek, köprü neden kırıldı hiç söylenmiyordu)
 	var soz := "D35O_D_FISHED" if lost else "D35O_T_SWEPT"
@@ -1118,26 +1128,50 @@ func _fall_in() -> void:
 	if camur:
 		if el_gizli:
 			player.show_remote(false)
-		player.global_position = _gy(MUD_START) + Vector3(0, 0.1, 0)
-		player.face(_front_wheel() + Vector3(0, 0.8, 0))
+		_bak(_front_wheel() + Vector3(0, 0.8, 0), 0.7, true)
 		if _carry and is_instance_valid(_held):
 			_held.visible = true
 			_demet_tut()
 			player.speed_mult = 0.7
 		meter.phase = 0.0
 		meter.enabled = olcer
-	elif phase != "bridge":      # yokuş, konak: çıktığı kıyının üstüne
-		player.global_position = _gy(Vector3(bx + 1.6, 0, bank.z + yan * 5.0)) + Vector3(0, 0.1, 0)
+	elif phase != "bridge":
 		meter.enabled = olcer
 	else:
-		# Köprü başına (yığının yanına) dönülür, yüz köprüye
-		player.global_position = _gy(Vector3(1.2, 0, -11.2)) + Vector3(0, 0.1, 0)
-		_face_bridge()
-	hud.fade_to(0.0, 0.35)
+		_bak(ThraceRoad.PILE + Vector3(0, 0.8, 0), 0.7, true)
 	# Islak çıkış: giysiden damlar, ayak altında birikinti, ıslak ayak izleri
 	Vfx.water_exit(player, func(x: float, z: float) -> float: return ThraceRoad.ground_y(x, z), 6.0)
 	player.frozen = false
 	_falling = false
+
+
+## İpi atan ip adamı arabasının yanına yürüyerek döner
+func _adam_donsun(i: int) -> void:
+	var m := level.men[i]
+	var konak := phase == "night"
+	await Stage.approach(m, level.adam_yer(i, konak), 0.0, 2.6, Vector3.ZERO, func(x: float, z: float) -> float: return ThraceRoad.road_y(x, z))
+	if not is_instance_valid(m):
+		return
+	level.adam_al(i)
+	if konak:
+		m.set_meta("mola", true)
+	level.update_convoy(level.convoy_s)
+
+
+## Bırakılan ip kıyıda yerde kalır; oyuncu uzaklaşıp ona bakmazken kalkar
+func _ip_yere(rope: MeshInstance3D, bank: Vector3, duz: Vector3) -> void:
+	var y := func(p: Vector3) -> Vector3: return _gy(p) + Vector3(0, 0.03, 0)
+	var d := duz - bank
+	_tube(rope, ThraceRoad._yumusat([y.call(bank + Vector3(-0.7, 0, 0.1)), y.call(bank + d * 0.25 + Vector3(-0.35, 0, 0)), y.call(bank + d * 0.5 + Vector3(-0.6, 0, 0)),
+		y.call(bank + d * 0.62 + Vector3(-0.15, 0, 0)), y.call(bank + d * 0.45 + Vector3(0.05, 0, 0))], 4), 0.017)
+	var t := 0.0
+	while is_instance_valid(rope) and t < 40.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t > 3.0 and (player.global_position.distance_to(bank) > 14.0 or not player.camera.is_position_in_frustum(bank + d * 0.5)):
+			break
+	if is_instance_valid(rope):
+		rope.queue_free()
 
 
 ## Düşene ipi atacak kişi. Köprüde aşağıda bekleyen işçi; çamurda, yokuşta, konakta en yakın ip adamı kıyıya koşar
@@ -1437,7 +1471,7 @@ func _ip_tut() -> void:
 		return
 	player.pinned = true
 	Audio.sfx("cloth", -10.0, 0.9)
-	_bak(_front_wheel() + Vector3(0, 0.3, 0), 0.6)
+	_bak(_front_wheel() + Vector3(0, 0.75, 0), 0.6, true)      # yerdeki uçtan başını kaldırır: çekerken yere bakılıyordu
 
 
 func _ip_birak() -> void:
@@ -1481,10 +1515,13 @@ func _cek_tick(dt: float) -> void:
 		var son := clampf(1.0 - _son_cekis * 2.2, 0.0, 1.0)      # çekişte kollar geri gelir
 		# İki yumruk ipin doğrultusunda arka arkaya: ip yumrukların arasında kırılmaz, nereye bakılırsa bakılsın düz geçer
 		var dg := (player.camera.global_basis.inverse() * (h - player.camera.global_position)).normalized()
-		dg = Vector3(clampf(dg.x, -0.6, 0.6), clampf(dg.y, -0.5, 0.75), minf(dg.z, -0.45)).normalized()
-		var orta := Vector3(0.02, -0.27 - 0.02 * son, -0.55 + 0.12 * son)
-		var sag := orta - dg * 0.12 + Vector3(0.03, 0, 0)
-		player.iki_tut(orta + dg * 0.16, dg, sag, dg)
+		dg = Vector3(clampf(dg.x, -0.6, 0.6), clampf(dg.y, -0.5, 0.9), minf(dg.z, -0.3)).normalized()
+		var orta := Vector3(0.02, -0.225 - 0.02 * son, -0.56 + 0.12 * son)
+		var sol := orta + dg * 0.15
+		var sag := orta - dg * 0.11 + Vector3(0.03, 0, 0)
+		# Parmaklar ipi ekranda gittiği yöne göre sarar: ip kolun doğrultusundayken eksen bulunamıyor, avuç açık kalıyordu
+		var ek := Vector3(dg.x / -dg.z - sol.x / -sol.z, dg.y / -dg.z - sol.y / -sol.z, -0.35).normalized()
+		player.iki_tut(sol, ek, sag, ek)
 		var f := _fists()
 		var arka := player.camera.to_global(sag - dg * 0.3 + Vector3(0.08, -0.3, 0.05))
 		var pts: Array = Stage.sag_points(h, f[0], 0.02 + 0.1 * (1.0 - son), 8)
@@ -1598,7 +1635,7 @@ func _mud() -> void:
 		var dt := get_process_delta_time()
 		_mud_t += dt
 		_demetsiz_t = maxf(0.0, _demetsiz_t - dt)
-		meter.modulate.a = move_toward(meter.modulate.a, 0.0 if _bundles_set < _bundles_needed else 1.0, dt * 3.0)      # demet atılırken ritim göstergesi yok
+		meter.modulate.a = move_toward(meter.modulate.a, 1.0 if _ip_elde else 0.0, dt * 4.0)      # ritim göstergesi yalnız ip eldeyken (demet atılırken, öküzün yanında istemin üstüne biniyordu)
 		level.yol_ac = move_toward(level.yol_ac, 1.0 if _bundles_set < _bundles_needed else 0.0, dt * 0.8)
 		if _bundles_set < _bundles_needed:
 			level.sink = 0.45 * minf(1.0, _mud_t / 30.0)
@@ -1769,7 +1806,7 @@ func _agizda(dt: float) -> void:
 		var adam: Person = level.men[1] if level.men.size() > 1 else null
 		if adam:
 			_urban_ipte_cek(adam)
-	hud.set_red_progress(clampf(_son_cekis / 3.2, 0.02, 1.0), tr("UI_35O_GERI"))      # yazı ritim göstergesinin üstüne biniyordu; ne kadar kaldığı da görünür
+	hud.set_red_progress(clampf(_son_cekis / 3.2, 0.02, 1.0), tr("UI_35O_DURMA"))      # ne kadar kaldığı görünür (eski uzun yazı kutusundan taşıyordu)
 	if _son_cekis > 3.2:
 		_row = maxf(9.0, _row - dt * 0.22)
 		_row_g = minf(_row_g, _row)
@@ -1777,16 +1814,72 @@ func _agizda(dt: float) -> void:
 			Audio.sfx("wood_creak", -10.0, 0.7)
 
 
-## Tekerlerin battığı yer: dingil ağırlığıyla yanlara ve arkaya kabarmış yaş çamur (teker düz yolda duruyor gibiydi)
+## Tekerlerin battığı yer: dingil ağırlığı çamuru iki yana ve tekerin önüne sıkıp kabartır, ortada ıslak iz kalır. Araba
+## oturdukça kabarır (ilk hâli burgulu krema topağı gibiydi)
 func _camur_cukuru() -> void:
 	var w: Node3D = level.wagons[0]
 	var o: Vector3 = w.get_meta("on_teker", Vector3(-1.2, 0.0, 1.6))
 	for yan: float in [-1.0, 1.0]:
 		var c := Vector3(w.global_position.x + yan * absf(o.x), 0, w.global_position.z + o.z)
-		var n := 0
-		for d: Array in [[Vector3(yan * 0.42, 0, 0.0), 0.42, 0.17], [Vector3(yan * 0.24, 0, -0.72), 0.46, 0.2], [Vector3(-yan * 0.4, 0, -0.1), 0.4, 0.15], [Vector3(yan * 0.3, 0, 0.62), 0.3, 0.1]]:
-			n += 1
-			Moloz.dolgu(self, _gy(c + (d[0] as Vector3)) + Vector3(0, -0.02, 0), d[1], d[2], Color("4d3d2b"), 5, n + int(yan) * 7 + 20)
+		var gur := FastNoiseLite.new()
+		gur.seed = 35 + int(yan)
+		gur.frequency = 1.0
+		var yuk := func(u: float, v: float) -> float:      # u: tekerin yanı, v: gidiş yönü (m)
+			var boy := smoothstep(-1.7, -0.7, v) * (1.0 - smoothstep(0.35, 0.95, v))
+			var a := absf(u + 0.05 * gur.get_noise_2d(v * 2.2, 7.0))
+			var sirt := smoothstep(0.09, 0.27, a) * (1.0 - smoothstep(0.3, 0.72 + 0.16 * gur.get_noise_2d(v * 1.7, u * 0.6 + 20.0), a))
+			var burun := exp(-pow((v - 0.62) / 0.2, 2.0)) * (1.0 - smoothstep(0.12, 0.42, a)) * 0.1      # tekerin önüne yığılan
+			var kaba := gur.get_noise_2d(u * 3.4, v * 3.4) * 0.05 + gur.get_noise_2d(u * 9.0 + 40.0, v * 9.0) * 0.024
+			var kenar := (1.0 - smoothstep(0.62, 0.92, absf(u))) * smoothstep(-1.9, -1.45, v) * (1.0 - smoothstep(0.85, 1.12, v))
+			return (sirt * boy * (0.17 + 0.09 * gur.get_noise_2d(v * 1.3, signf(u) * 9.0)) + burun + (kaba + 0.028) * (0.35 + 0.65 * boy)) * kenar - 0.045 * (1.0 - kenar)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var nu := 34
+		var nv := 52
+		for j in nv + 1:
+			for i in nu + 1:
+				var u := lerpf(-0.95, 0.95, float(i) / nu)
+				var v := lerpf(-1.95, 1.15, float(j) / nv)
+				var g := _gy(c + Vector3(u, 0, v)).y - _gy(c).y
+				st.set_uv(Vector2(u, v))
+				st.add_vertex(Vector3(u, g + float(yuk.call(u, v)), v))
+		for j in nv:
+			for i in nu:
+				var a := j * (nu + 1) + i
+				for q: int in [a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1]:
+					st.add_index(q)
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.name = "CamurIzi"
+		mi.mesh = st.commit()
+		mi.set_meta("no_walk", true)
+		add_child(mi)
+		mi.global_position = _gy(c)
+		preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("45372a"), "trakya")
+		if not GameState.autotest:
+			mi.scale.y = 0.05
+			mi.create_tween().tween_property(mi, "scale:y", 1.0, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_iz_suyu(c)
+
+
+## Tekerin izinde biriken çamurlu su: yoldaki birikintilerin aynısı, dar ve uzun
+func _iz_suyu(c: Vector3) -> void:
+	var yol := level.get_node_or_null("Birikinti") as MeshInstance3D
+	if yol == null:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(c.x * 10.0) + 91
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	Nature._soft_blob(st, rng, Vector2.ZERO, 0.5, 20, 0.92)
+	var su := MeshInstance3D.new()
+	su.mesh = st.commit()
+	su.material_override = yol.material_override
+	su.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	su.set_meta("no_walk", true)
+	add_child(su)
+	su.global_position = _gy(c + Vector3(0, 0, -0.75)) + Vector3(0, 0.035, 0)
+	su.scale = Vector3(0.3, 1.0, 1.25)
 
 
 ## Urban da öndeki arabanın ipine girer: kendi ipi elinde (boş elle asılma duruşuna geçiyordu)
@@ -2274,7 +2367,7 @@ func _slope() -> void:
 		level.spin_wheels((0.85 + 0.55 * balance.value) * dt)
 		_brake_lay(transfer_t < 0.0, holding)
 		# Karaca Bey gelir: at 8,5. sn'de yola çıkar, sözleri 11,5'te başlar (üç söz 16-19 sn sürer: 30. sn'deki kazık
-		# aktarmasından önce biter); atın ürkmesi 17. sn'de ibreyi bir kez sert iter
+		# aktarmasından önce biter); atın ürkmesi 21. sn'de ibreyi bir kez sert iter
 		if not _karaca_gecti and t > 8.5:
 			_karaca_gecti = true
 			_karaca()
@@ -2450,7 +2543,7 @@ func _karaca() -> void:
 	_karaca_no += 1
 	_at_adim(0.0)
 	_karaca_sonra(3.0, _karaca_konus)
-	_karaca_sonra(8.5, _spook)
+	_karaca_sonra(12.5, _spook)      # dizgin çektiği yerde şahlanır (8,5'te kazığın tam arkasındaydı, oyuncu ibrenin niye sıçradığını görmüyordu)
 
 
 ## Üç söz birbirinin sesini bekler (sabit saatle isteniyordu). Kazık aktarması yaklaştıysa kalan söz ondan sonraya kalır

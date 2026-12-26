@@ -27,7 +27,10 @@ var atis := 0
 
 var _ev: Array = []              # adamların iş başındaki yerleri (dünya)
 var _kok0 := Vector3.ZERO
-var _mesgul := false
+var _mesgul := false             # atış sürüyor
+var _doluyor := false            # adamlar tokmak başında
+var _dolu := false
+var _sira := 0                   # dışarıdan istenip sırasını bekleyen atış
 
 
 static func tak(p_kok: Node3D, p_namlu: Node3D, p_adam: Array, opts := {}) -> Node:
@@ -104,14 +107,20 @@ func _dongu() -> void:
 			t += await Olay._kare(self)
 		if not _var():
 			return
-		if acik and not _mesgul and hedef.is_valid():
+		if acik and _dolu and not _mesgul and hedef.is_valid():      # beklerken dışarıdan atıldıysa önce yeniden doldurur
 			var y: Vector3 = hedef.call()
 			if y != Vector3.INF:
 				await at_simdi(y)
 
 
-## Tokmak ağızda üç kez ileri geri; ikinci adam kuyruğa abanır
 func _doldur() -> void:
+	_doluyor = true
+	await _tokmakla()
+	_doluyor = false
+
+
+## Tokmak ağızda üç kez ileri geri (sırada atış bekliyorsa bir kez); ikinci adam kuyruğa abanır
+func _tokmakla() -> void:
 	for i in adam.size():
 		var w: Node3D = adam[i]
 		if is_instance_valid(w):
@@ -124,7 +133,7 @@ func _doldur() -> void:
 	Olay.is_ver(yam, "lean_down")
 	var tk := _alet(u, "rammer")
 	for v in 3:
-		if not _var() or not acik:
+		if not _var() or not acik or (v > 0 and _sira > 0):
 			break
 		var f := namlu.global_basis.z.normalized()
 		if tk != null:
@@ -135,6 +144,7 @@ func _doldur() -> void:
 		if tk != null and is_instance_valid(tk):
 			tk.set_meta("tool_aim", agiz_yeri() + f * 0.3)
 		await _bekle_sn(0.5)
+		_dolu = true
 	Olay.is_ver(yam, "")
 	if is_instance_valid(u) and u.has_method("drop_tools"):
 		u.call("drop_tools")
@@ -158,8 +168,15 @@ func _git(w: Node3D, yer: Vector3, bak: Vector3) -> void:
 ## Adamlar çekilip çömelir, fitil yanar, top atar. Gülle düşünce döner.
 ## nere: Vector3 ya da hedefin yerini veren Callable (süren atış beklenirken hedef yol alır; yer sonra okunur)
 func at_simdi(nere: Variant) -> void:
-	while _mesgul and _var():      # süren atışın dönük açısını eski açı sanıyordu: top yan kalıyordu
+	# Süren atış da süren doldurma da biter (eski açı yanlış okunuyordu; boş top atıyor, tokmakçı atış anında ağza uzanıyordu).
+	# Kendi kendine savaşan top (acik) boşken önce doldurulur
+	_sira += 1
+	var t := 0.0
+	while _var() and (_mesgul or _doluyor or (acik and not _dolu and atis > 0 and t < 5.0)):
 		await get_tree().process_frame
+		if _var() and not _mesgul:
+			t += get_process_delta_time()
+	_sira -= 1
 	if not _var():
 		return
 	var yer: Vector3 = (nere as Callable).call() if nere is Callable else nere
@@ -201,6 +218,7 @@ func at_simdi(nere: Variant) -> void:
 	if not _var():
 		return
 	atis += 1
+	_dolu = false
 	var one := Vector3(namlu.global_basis.z.x, 0, namlu.global_basis.z.z).normalized() * -0.55      # dünya: geriye
 	var ata := kok.get_parent() as Node3D
 	var it: Vector3 = ata.global_basis.inverse() * one if ata != null else one

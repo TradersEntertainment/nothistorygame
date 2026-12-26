@@ -185,6 +185,22 @@ func adam_ayir(i: int) -> void:
 	m.set_activity("")
 
 
+## i. adamın konvoydaki yeri (molada: ikişerli durdukları yer)
+func adam_yer(i: int, molada := false) -> Vector3:
+	for it: Dictionary in convoy:
+		if it["n"] != men[i]:
+			continue
+		var z: float = convoy_s + float(it["d"])
+		var x := bridge_x(it["x"], z)
+		if molada:
+			z -= 0.55 if (i / 2) % 2 == 0 else -0.55
+			x += signf(x) * (0.55 + 0.25 * ((i * 5) % 3))
+		elif i < 4 and yol_ac > 0.0:
+			x += signf(x) * (1.5 if i < 2 else 0.7) * smoothstep(0.0, 1.0, yol_ac)
+		return Vector3(x, road_y(x, z), z)
+	return men[i].global_position
+
+
 ## Konvoydaki yerine döner; ipi yarım saniye sonra ele alır
 func adam_al(i: int) -> void:
 	var m := men[i]
