@@ -1053,8 +1053,10 @@ func _gedik() -> void:
 ## Bir basışlık el işi: istem görünür, oyuncu E'ye basınca sürer
 func _elle(istem: String) -> void:
 	hud.set_prompt(tr(istem))
+	hud.konusurken_is = true      # söz sürerken de E el işinindir
 	while is_inside_tree() and not Input.is_action_just_pressed("interact"):
 		await get_tree().process_frame
+	hud.konusurken_is = false
 	hud.set_prompt("")
 
 

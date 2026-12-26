@@ -328,6 +328,7 @@ func _menu_planning() -> void:
 func _cooking() -> void:
 	await _k("D10Z_K_STOVE")
 	var meter := KickMeter.new()
+	meter.add_to_group("is_olcer")      # çubuk açıkken E çubuğundur: söz sürerken basış çubuğu durdurmuyor, cümleyi geçiyordu
 	hud.add_child(meter)
 	var vp := get_viewport().get_visible_rect().size
 	meter.position = Vector2((vp.x - meter.size.x) / 2.0, vp.y * 0.24)   # hedef kutusunun altında (üstüne biniyordu)
