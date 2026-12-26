@@ -116,7 +116,7 @@ func _build() -> void:
 	EsyaModel.degistir(rg, "esya_telsiz_kumanda2", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1),
 		"kutu": AABB(Vector3(-0.08, 0.0, -0.24), Vector3(0.16, 0.06, 0.39))})
 	_red = Props.cyl(remote, 0.04, 0.03, Vector3(0, 0.075, 0.05), Color("ff3030"), Vector3.ZERO, 8, -1.0, 2.0)
-	_red_mat = [Props.mat(Color("6a1a1a"), 0.1, false, "", false), Props.mat(Color("e01616"), 0.9, false, "", false)]
+	_red_mat = [Props.mat(Color("6a1a1a"), 0.1, false, "", false), Props.mat(Color("d81414"), 0.5, false, "", false)]
 	_red.material_override = _red_mat[1]
 	var glow := OmniLight3D.new()
 	_glow = glow
@@ -434,7 +434,7 @@ var _yem_mm: MultiMesh
 var _yedi := 0.0          # 0..1
 var _yiyor := false
 var _ye_t := 0.0
-const YEM_N := 340
+const YEM_N := 460
 var _yem_tepe: MeshInstance3D
 
 
@@ -452,12 +452,10 @@ func _yem_kur() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 1616
 	for i in YEM_N:
-		# İlk sıradakiler en son yenir: kenara saçılanlar; sondakiler yığının tepesi
-		var k := float(i) / YEM_N
+		# İlk sıradakiler en son yenir: kenara saçılanlar
 		var u := r.randf() * TAU
-		var d := lerpf(0.36, 0.03, k) * sqrt(r.randf_range(0.3, 1.0))
-		var y := 0.011 + 0.074 * sqrt(maxf(0.0, 1.0 - pow(d / 0.215, 2.0)))
-		_yem_mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf() * TAU, r.randf() * TAU, 0)), Vector3(cos(u) * d, y, sin(u) * d)))
+		var d := 0.21 * sqrt(r.randf()) if i > 60 else r.randf_range(0.2, 0.37)      # ilk 60: kenara saçılanlar
+		_yem_mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(r.randf() * TAU, r.randf() * TAU, 0)), Vector3(cos(u) * d, _tane_y(d), sin(u) * d)))
 		_yem_mm.set_instance_color(i, Color("d9b46c").lerp(Color("b98a48"), r.randf()))
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
@@ -475,18 +473,27 @@ func _yem_kur() -> void:
 	_yem_tepe = MeshInstance3D.new()
 	_yem_tepe.mesh = tepe
 	var tm := StandardMaterial3D.new()
-	tm.albedo_color = Color("9a7440")
+	tm.albedo_color = Color("8a6636")
 	tm.roughness = 0.9
 	_yem_tepe.material_override = tm
 	_yem_tepe.position = YEM
-	_yem_tepe.scale = Vector3(0.21, 0.076, 0.21)
+	_yem_tepe.scale = Vector3(0.19, 0.066, 0.19)
 	_yem_tepe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_yem_tepe)
 
 
 func _yem_ciz() -> void:
 	_yem_mm.visible_instance_count = roundi(YEM_N * (1.0 - _yedi) + 26.0 * _yedi)      # birkaç kırıntı kalır
-	_yem_tepe.scale = Vector3(0.21, 0.076, 0.21) * maxf(0.02, 1.0 - _yedi * 1.05)
+	# Yığın çöker: kalan taneler havada, alttaki tümsek çıplak kalmasın
+	for i in YEM_N:
+		var t := _yem_mm.get_instance_transform(i)
+		t.origin.y = _tane_y(Vector2(t.origin.x, t.origin.z).length())
+		_yem_mm.set_instance_transform(i, t)
+	_yem_tepe.scale = Vector3(0.19, 0.066 * maxf(0.02, 1.0 - _yedi * 2.2), 0.19)
+
+
+func _tane_y(d: float) -> float:
+	return 0.011 + 0.074 * maxf(0.0, 1.0 - _yedi * 1.7) * sqrt(maxf(0.0, 1.0 - pow(d / 0.215, 2.0)))
 
 
 ## Leblebiye dalmak: E basılı tutuldukça yer, bırakan vazgeçer, bitiren pencereyi kaçırır
@@ -581,7 +588,8 @@ func _process(delta: float) -> void:
 	if _shove.length() > 0.05:
 		player.move_and_collide(_shove * delta)
 		_shove = _shove.move_toward(Vector3.ZERO, delta * 22.0)
-	_time -= delta
+	if not _respawning:      # kapılıp fırlatılırken süre durur: bedel yalnız aşağıdaki kesinti
+		_time -= delta
 	_elapsed += delta
 	_sure_ciz(_time)
 	# Son on saniye: her saniye tik, son üçte uyarı
@@ -603,7 +611,7 @@ func _process(delta: float) -> void:
 	# Muhafızlar yakalarsa: başa (Hüseyin tavukları sever)
 	if not _respawning and not _gaga_mesgul and minf(_yatay(p, hasan.position), _yatay(p, huseyin.position)) < 1.3:
 		_caught += 1
-		_time -= 8.0
+		_time -= 8.6
 		_respawn()
 	var near_sack := (_yatay(p, YEM) < 1.1 and _bakiyor(YEM, 0.6, 0.75)) or _yiyor
 	var near_remote := not near_sack and _yatay(p, REMOTE) < 1.35 and _bakiyor(REMOTE, 0.45, 0.7) and p.y < 0.35 \
@@ -652,7 +660,7 @@ func _kedi_gec(h: String, sure := 0.0) -> void:
 	_kedi_t = sure
 	if h in ["kovala", "bekci"] and not _ogretiliyor and phase == "free":
 		_ogretiliyor = true
-		hud.ogret(tr("UI_OGRET16_KEDI"), func() -> bool: return phase != "free" or _ogrenildi)
+		hud.ogret(tr("UI_OGRET16_KEDI"), func() -> bool: return phase != "free" or _ogrenildi or _pecks >= 2)
 
 
 ## Kedi düğmenin önünü kesiyor mu (arkasına geçen tavuk gagalar)
@@ -785,7 +793,7 @@ func _pence() -> void:
 	var p := player.global_position
 	var d := Vector3(p.x - cat.position.x, 0, p.z - cat.position.z)
 	var bas := cat.position
-	var son := bas + d.normalized() * maxf(0.0, d.length() - 0.34)
+	var son := bas + d.normalized() * maxf(0.0, d.length() - 0.52)
 	_don(cat.position + Vector3(0, 0.22, 0), 0.14)      # neyin vurduğu görülsün
 	await _ucus(0.2, func(k: float) -> void: cat.position = bas.lerp(son, k) + Vector3(0, sin(k * PI) * 0.22, 0))
 	cat.position.y = 0.0

@@ -596,17 +596,17 @@ func _scene_nihat() -> void:
 	if T == "T3" and nihat:
 		# Masaya yeni bir dosya düşer: aynı fes, başka bir yıl
 		var fp := Vector3(0.05, 0.83, 3.98)
+		await _don(fp + Vector3(0, 0.15, 0), 0.35)
 		var yeni := Node3D.new()
 		bureau.add_child(yeni)
-		yeni.position = fp + Vector3(0, 0.55, 0)
+		yeni.position = fp + Vector3(0, 1.6, 0)      # kadrajın üstünden iner
+		yeni.rotation.x = 0.16
 		Esya.dosya(yeni, Vector3(0, -0.008, 0), -8.0)
 		Props.label(yeni, "VAKA 1977-T", Vector3(0, 0.012, 0.04), 30, Color("3a2a18"), Vector3(-90, 180 - 8, 0), 0.3)
 		Props.label(yeni, "HALAY", Vector3(0, 0.013, -0.06), 34, Color("c8262f"), Vector3(-90, 180 + 10, 0), 0.2)
-		await _don(fp + Vector3(0, 0.15, 0), 0.35)
-		yeni.rotation.x = 0.16
 		var dus := create_tween().set_parallel()
-		dus.tween_property(yeni, "position", fp, 0.03 if GameState.autotest else 0.33).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		dus.tween_property(yeni, "rotation:x", 0.0, 0.03 if GameState.autotest else 0.33)
+		dus.tween_property(yeni, "position", fp, 0.03 if GameState.autotest else 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		dus.tween_property(yeni, "rotation:x", 0.0, 0.03 if GameState.autotest else 0.55)
 		await dus.finished
 		Audio.sfx("paper_tear", -16.0, 1.6)
 		nihat.look_target = null
@@ -912,6 +912,9 @@ func _durakta() -> void:
 			monday.sapkali.emote("hat")
 			_arkaya_bak(1.7)
 		await _stage(sk)          # yalnız sahne notu (W8): Tolga'nın balonunda mırıltıyla okunuyordu
+		_arka_iptal = true        # yazıyı erken geçen oyuncunun bakışı yürürken geriye çevrilmesin
+		if _arka_tw and _arka_tw.is_running():
+			_arka_tw.kill()
 		if monday.sapkali:
 			_free_walk(true)
 	elif fixed:
@@ -941,7 +944,7 @@ func _iki_nihat() -> void:
 	var nu := _nihat_person()
 	nu.position = g + Vector3(-11.1, 0, -5.0)
 	nu.set_meta("no_yield", true)
-	add_child(nu)
+	monday.add_child(nu)      # caddeyle birlikte kalkar: garaj aynı noktada kurulunca içinden yürüyüp duvardan çıkıyordu
 	var yol: Array[Vector3] = [Vector3(-10.95, 0, -1.7), Vector3(-7.3, 0, -1.45)]
 	var tw := create_tween()
 	var son := nu.position
@@ -958,7 +961,7 @@ func _iki_nihat() -> void:
 		await tw.finished
 	nu.look_target = null
 	nu.face_toward(g + Vector3(8.0, 0, -1.2))
-	create_tween().tween_property(nu, "position", g + Vector3(8.0, 0, -1.2), 9.3 * hiz)
+	nu.create_tween().tween_property(nu, "position", g + Vector3(8.0, 0, -1.2), 9.3 * hiz)
 	if T != "T2":
 		_free_walk(true)
 
@@ -1203,35 +1206,28 @@ const RECALL_WINDOW := 5.0          # kırmızı düğme penceresi (sn); Hikmet 
 ## Garaj (T3): servis geldi gitti, evlât yok. Hikmet duvardaki düğün fotoğrafında kendini (halayın başında) ve
 ## kuyruktaki fesliyi görür; kalkar, frekansı 1977'ye ayarlar (oynanır: A/D, E) ve telsizden seslenir.
 func _garage_1977(hikmet: Hikmet) -> void:
+	# Tolga 1977'de: garajda gezen yok, yalnız bakış serbest
 	hikmet.emote("stir_cup")
-	# Sözler sürerken gezilir; Hikmet fotoğraftan söz edince bakış bir kez ona döner
-	player.gravity_on = true
-	_free_walk(true)
-	hud.soz_akisi([["SPK_HIKMET", "D15_G_T3_1"], ["SPK_HIKMET", "D15_G_T3_2", func() -> void: _bak_yurur(PHOTO)], ["SPK_HIKMET", "D15_G_T3_3"]])
-	await hud.soz_bitsin()
-	# Kalkar, panelin başına geçer (platformun önünden dolaşarak); panik yok derken yürür
+	player.free_look = true
+	await _say("SPK_HIKMET", "D15_G_T3_1", hikmet)
+	_cam(Vector3(-1.9, 0.0, -1.25), PHOTO)
+	await _wait(0.6)
+	await _say("SPK_HIKMET", "D15_G_T3_2", hikmet)
+	await _say("SPK_HIKMET", "D15_G_T3_3", hikmet)
+	# Kalkar, panelin başına geçer (platformun önünden dolaşarak); "panik yok" derken yürür
+	_cam(Garage.SPAWN_POS + Vector3(0.4, 0.0, 0.4), Garage.PLATFORM_POS + Vector3(0.4, 1.1, 0.4))
 	hikmet.rig.activity = ""
 	var front := garage.panel_node.global_position + garage.panel_node.global_transform.basis.z * 0.6
 	front.y = 0.0
 	hud.soz_akisi([["SPK_HIKMET", "D15_G_T3_4"]])
 	for p: Vector3 in [Vector3(0.0, 0.0, 0.3), front]:
 		hikmet.face_toward(p)
-		if GameState.autotest:
-			hikmet.position = p
-			continue
-		while hikmet.position.distance_to(p) > 0.03 and is_inside_tree():
-			await get_tree().process_frame
-			var d := p - hikmet.position
-			var o := player.global_position - hikmet.global_position
-			o.y = 0.0
-			if o.length() < 0.75 and o.dot(d) > 0.0:
-				continue      # önünde duran oyuncunun içinden geçmez
-			hikmet.position += d.normalized() * minf(d.length(), 1.3 * get_process_delta_time())
+		var tw := create_tween()
+		tw.tween_property(hikmet, "position", p, 0.05 if GameState.autotest else hikmet.position.distance_to(p) / 1.3)
+		await tw.finished
 	hikmet.face_toward(garage.panel_node.global_position)
 	await hud.soz_bitsin()
-	_free_walk(false)
-	player.gravity_on = false
-	await _don(garage.panel_node.global_position + Vector3(0, 1.1, 0))
+	player.free_look = false
 	_tuned = await _tune_1977()
 	garage.panel_screen.text = "1977"
 	if _tuned:
@@ -1895,12 +1891,6 @@ func _gezerken(kim: String, key: String) -> void:
 	player.gravity_on = false
 
 
-## Yürüyen oyuncunun bakışını bir kez çevirir
-func _bak_yurur(p: Vector3) -> void:
-	if not GameState.autotest:
-		_don(p, 0.7)
-
-
 ## E ile etkileşim bekler (ipucu yazısıyla). Testte oyuncu durması gereken yere konur.
 func _wait_interact(id: String, prompt_key: String, stand: Vector3) -> void:
 	if GameState.autotest:
@@ -1928,27 +1918,38 @@ func _don(nokta: Vector3, t := 0.5) -> void:
 	if Stage.fast():
 		player.face(nokta)
 		return
+	await _don_tw(nokta, t).finished
+
+
+func _don_tw(nokta: Vector3, t: float) -> Tween:
 	var yon := nokta - player.global_position
 	var tw := player.create_tween().set_parallel()
 	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(atan2(-yon.x, -yon.z) - player.rotation.y, -PI, PI), t).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(player.camera, "rotation:x", atan2(yon.y - player.eye_height, Vector2(yon.x, yon.z).length()), t).set_trans(Tween.TRANS_SINE)
-	await tw.finished
+	return tw
 
 
 ## Selamı başkasına sanan Tolga: `sonra` sn sonra arkasına döner, kimse yok, yeniden adama bakar
+var _arka_iptal := false
+var _arka_tw: Tween
+
+
 func _arkaya_bak(sonra: float) -> void:
 	if Stage.fast():
 		return
+	_arka_iptal = false
 	await _wait(sonra)
-	if not is_inside_tree() or not is_instance_valid(monday.sapkali):
+	if _arka_iptal or not is_inside_tree() or not is_instance_valid(monday.sapkali):
 		return
 	var on := monday.sapkali.global_position + Vector3(0, 1.45, 0)
 	var p := player.global_position
-	var arka := Vector3(2.0 * p.x - on.x, p.y + 1.35, 2.0 * p.z - on.z)
-	await _don(arka, 0.55)
-	await _wait(0.6)
-	if is_inside_tree() and is_instance_valid(monday.sapkali):
-		await _don(on, 0.5)
+	for d: Array in [[Vector3(2.0 * p.x - on.x, p.y + 1.35, 2.0 * p.z - on.z), 0.55], [on, 0.5]]:
+		_arka_tw = _don_tw(d[0], d[1])
+		while _arka_tw.is_running():
+			await get_tree().process_frame
+		await _wait(0.6)
+		if _arka_iptal or not is_inside_tree():
+			return
 
 
 ## Bir noktaya (yatayda r metre) varılmasını bekler. Testte önce ara noktadan (via) geçirilir, sonra hedefe konur.
