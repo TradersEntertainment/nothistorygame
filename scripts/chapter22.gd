@@ -23,7 +23,7 @@ extends Node3D
 ## önündeki dolgusu setin kendi dolgusudur (gediğin önü, x 0, en 10). Fıçı oluktan moloz yamacına, teras ve dolgu üstünden
 ## kulenin dibine yuvarlanır (süreler aynı).
 const SavasAlani := preload("res://scripts/level/savas_alani.gd")
-const Ofis := preload("res://scripts/level/ofis.gd")
+const Fitil := preload("res://scripts/level/fitil.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const IsDurumu := preload("res://scripts/level/is_durumu.gd")
@@ -273,23 +273,7 @@ func _powder_barrel(b: Node3D) -> void:
 	for y: float in [0.15, 0.65]:
 		Props.cyl(b, 0.33, 0.05, Vector3(0, y, 0), Color("6a6a70"), Vector3.ZERO, 10)
 	EsyaModel.k38(b, "esya_barut_fici", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 1, 1), "kutu": AABB(Vector3(-0.33, 0, -0.33), Vector3(0.66, 0.8, 0.66))})      # G38
-	var f := Node3D.new()      # tapadan çıkan fitil ipi (düz beyaz çubuktu)
-	f.name = "Fitil"
-	b.add_child(f)
-	f.position = Vector3(-0.03 if b.has_node("GModel") else 0.1, 0.78, 0)
-	_fitil_ipi(f, 0.24)
-
-
-## Bükümlü, kıvrık fitil ipi: +Y boyunca
-func _fitil_ipi(n: Node3D, boy: float) -> void:
-	var o := Ofis.new()
-	var on := Vector3.ZERO
-	for i in range(1, 11):
-		var t := i / 10.0
-		var p := Vector3(0.035 * sin(t * 4.2), t * boy, 0.022 * sin(t * 6.5 + 0.6) - 0.012)
-		o.boru(on, p, 0.0085 - 0.002 * t, Color("8c7448").darkened(0.18 * (i % 2)), "mat", 7)
-		on = p
-	o.kur(n)
+	Fitil.kur(b, Vector3(-0.03 if b.has_node("GModel") else 0.1, 0.78, 0))      # tapadan çıkan fitil ipi (düz beyaz çubuktu)
 
 
 ## Yan yatmış fıçı: kok fıçının ortası; dönen parça (kendi ekseninde yuvarlanır) geri verilir. Olukta dik duruyordu
@@ -312,39 +296,11 @@ func _oluk_nokta(z: float, yari: float) -> Vector3:
 
 
 ## Yanan fitil: fıçının tapasından çıkan ip kısalır, ucunda kıvılcım ve ince duman (yandığı yalnız ekran çubuğundan belliydi)
-const FITIL_BOY := 0.42
 var _fitil: Node3D
-var _fitil_uc: Node3D
-var _fitil_t := 0.0
 
 func _fitil_kur(kok: Node3D) -> void:
-	_fitil = Node3D.new()
-	kok.add_child(_fitil)
-	_fitil.position = Vector3(-0.41, 0.02, 0)
-	_fitil.rotation_degrees = Vector3(-24, 0, 38)
-	_fitil_ipi(_fitil, FITIL_BOY)
-	_fitil_uc = Node3D.new()
-	kok.add_child(_fitil_uc)
-	Flame.add(_fitil_uc, Vector3(0, -0.02, 0), 0.10, 0.17, 0.42)
-	var l := OmniLight3D.new()
-	l.light_color = Color("ffb050")
-	l.light_energy = 1.3
-	l.omni_range = 3.2
-	_fitil_uc.add_child(l)
-	Vfx.smoke_wisp(_fitil_uc, _fitil_uc.global_position, 1.2, Vector3(0.1, 0, -0.25)).amount = 10
-	_fitil_yanar(0.0)
-
-
-func _fitil_yanar(delta: float) -> void:
-	if not is_instance_valid(_fitil):
-		return
-	var k := 1.0 - 0.93 * clampf(_fuse, 0.0, 1.0)
-	_fitil.scale = Vector3(1, k, 1)
-	_fitil_uc.position = _fitil.transform * Vector3(-0.03, FITIL_BOY, 0.004)
-	_fitil_t -= delta
-	if _fitil_t <= 0.0:
-		_fitil_t = 0.09
-		Vfx.sparks(self, _fitil_uc.global_position, 0.35)
+	_fitil = Fitil.kur(kok, Vector3(-0.41, 0.02, 0), {"boy": 0.42, "egim": Vector3(-24, 0, 38)})
+	_fitil.yak()
 
 
 ## Kuşatma kulesi: SiegeTower.build (fragman da kullanır).
@@ -943,7 +899,8 @@ func _process(delta: float) -> void:
 	if _fuse >= 0.0 and not _fitil_dur:
 		_fuse += delta / _fuse_sure
 		_gauge.queue_redraw()
-		_fitil_yanar(delta)
+		if is_instance_valid(_fitil):
+			_fitil.pay(_fuse)
 		var ist := "UI_PROMPT22_WAIT" if _fuse < _win_a else ("UI_PROMPT22_NOW" if _fuse <= _win_b else "UI_PROMPT22_LATE")
 		if ist != _fitil_ist:      # "BIRAK!" yalnız yeşilde yazar (yandığı an çıkıyor, ilk oynayan hemen basıp fıçıyı harcıyordu)
 			_fitil_ist = ist
@@ -966,7 +923,7 @@ func _draw_gauge() -> void:
 	_gauge.draw_rect(Rect2(r.position + Vector2(r.size.x * 0.9, 0), Vector2(r.size.x * 0.1, r.size.y)), Color("ff5a4a"))
 	var x := r.position.x + r.size.x * clampf(_fuse, 0.0, 1.0)
 	_gauge.draw_rect(Rect2(Vector2(x - 3, r.position.y - 6), Vector2(6, r.size.y + 12)), Color("ffd070"))
-	_gauge.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, -12), tr("UI_CH22_FUSE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("f2e6c9"))
+	preload("res://scripts/ui/gosterge.gd").yazi_zemin(_gauge, ThemeDB.fallback_font, r.position + Vector2(0, -16), tr("UI_CH22_FUSE"), 17, Color("f2e6c9"), r.size.x)
 
 
 func _take() -> void:

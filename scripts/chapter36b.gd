@@ -19,6 +19,7 @@ extends Node3D
 ## hendeğin üstünde; parateikhion yalnız orada açık) ve hendeğin iç yüzüne dayalı iki merdiven (düşen çıkar; eski kurtarma da
 ## aynı). Ovadaki her şey (siper, mantolar, kazıcılar, Leon'un düştüğü yer, atlılar) eski koordinat + SurSet.ova_ofs + şeridin
 ## x kayması (eski LANE_X −24 → poternanın x'i): aralarındaki mesafeler AYNI. Süreler (RIDE_TIME 34, dalga sınırı 75) aynı.
+const Omuz := preload("res://scripts/npc/omuz.gd")
 const LANE_X_E := -24.0
 const POSTERN := Vector3(LANE_X_E, 0.0, LandWalls.OUTER_Z1)     # dış surun ova yüzündeki gizli kapı (eski set)
 const RETURN_E := Vector3(LANE_X_E, 0.0, 17.2)                  # kapının önü (sur dibindeki set)
@@ -58,7 +59,7 @@ var _photo := ""
 var cam: TespitCam
 var _torch: Node3D
 var _leon_follow := false
-var _trail: Array[Vector3] = []
+var _omuz: Node = null         # Omuz: Leon oyuncunun omzunda (scripts/npc/omuz.gd)
 var _ride_t := 0.0
 var _fights_won := 0
 var _kills := 0
@@ -2239,7 +2240,7 @@ func _fall_rescue(delta: float) -> void:
 		player.global_position = Vector3(LANE_X, _deck_y() + 0.15, sur.hendek_z1() - 1.0 if phase == "retreat" else sur.hendek_z0() + 1.0)
 	if _leon_follow:
 		# Leon da köprüye alınır: hendekte kalıyor, kapıda "Leon geride" kuralı bölümü bitirmiyordu
-		_trail.clear()
+		_omuz.iz_sil()
 		leon.global_position = Vector3(LANE_X, _deck_y(), player.global_position.z + 1.2)
 		leon.face_toward(player.global_position)
 	await hud.fade_to(0.0, 0.3)
@@ -2278,7 +2279,6 @@ func _process(delta: float) -> void:
 	if phase in ["photo", "retreat", "home"]:
 		_atlilar(delta)
 	if phase == "retreat":
-		_leon_step(delta)
 		_kapida(delta)
 
 
@@ -2318,116 +2318,6 @@ func _leon_spot() -> Vector3:
 	var q := player.global_position + back * 1.2
 	q.y = _walk_y(q)
 	return q
-
-
-## Leon Tolga'nın izinden yürür (oyuncunun geçtiği yerden: köprünün kenarından düşmesin), bir adım geride. İz yalnız
-## oyuncu yere basarken yazılır, uzaklık yerde (x, z) ölçülür: oyuncu bir kez zıplayınca Leon havadaki noktanın altında
-## sonsuza dek bekliyor, kapıda "Leon geride" kuralı bölümü bitirmiyordu.
-var _leon_bekle := 0.0
-var _kalkiyor := false
-var _leon_y := INF
-
-## Omuzdaki yeri: oyuncunun sol yanı (kolu ve omzu kadrajın sol kenarında). Zemin yoksa (köprünün kenarı) ya da duvar varsa daha
-## geriden; hiçbiri olmazsa INF: Leon izden yürür
-var OMUZ_YER := [Vector2(0.5, 0.12), Vector2(0.5, -0.1), Vector2(0.36, -0.42)]      # [sol, ileri] m
-
-func _omuz_yeri() -> Vector3:
-	var b := player.global_transform.basis
-	var pp := player.global_position
-	var py := _walk_y(pp)
-	for o: Vector2 in OMUZ_YER:
-		var p := pp - b.x * o.x - b.z * o.y
-		p.y = _walk_y(Vector3(p.x, py + 0.3, p.z))
-		if absf(p.y - py) < 0.42 and not Unclip.in_solid(leon, p):
-			return p
-	return Vector3.INF
-
-
-func _leon_step(delta: float) -> void:
-	if not _leon_follow or not is_instance_valid(leon):
-		return
-	var pp := player.global_position
-	if player.is_on_floor() and (_trail.is_empty() or _yatay(_trail[_trail.size() - 1], pp) > 0.3):
-		_trail.append(pp)
-	if _kalkiyor:
-		return
-	var lp := leon.global_position
-	var yan := _omuz_yeri()
-	if yan != Vector3.INF and _yatay(lp, pp) < 2.4 and absf(yan.y - lp.y) < 1.2:
-		while _trail.size() > 1:
-			_trail.pop_front()
-		_leon_bekle = 0.0
-		yan += Vector3(player.velocity.x, 0, player.velocity.z) * 0.07      # yürürken geride kalmaz (izleme gecikmesi kadar)
-		var u := _yatay(lp, yan)
-		var ad := minf(u * (1.0 - exp(-14.0 * delta)), 4.6 * delta)
-		var q := lp + (Vector3(yan.x - lp.x, 0, yan.z - lp.z) / maxf(u, 0.001)) * ad
-		_leon_y = yan.y if _leon_y == INF else lerpf(_leon_y, _walk_y(Vector3(q.x, yan.y + 0.3, q.z)), 1.0 - exp(-16.0 * delta))
-		var hiz := Vector2(player.velocity.x, player.velocity.z).length()
-		var cok := 0.0
-		if hiz > 0.3:
-			_topal += delta * lerpf(4.4, 7.2, clampf(hiz / 3.2, 0.0, 1.0))
-			cok = maxf(0.0, sin(_topal))
-		q.y = _leon_y - 0.05 * cok
-		leon.global_position = q
-		# Oyuncuya yaslanır; yaralı bacağına basınca üstüne çöker, sağlam bacağıyla doğrulur
-		leon.rotation = Vector3(0.07 + 0.05 * cok, lerp_angle(leon.rotation.y, player.rotation.y + PI, 1.0 - exp(-10.0 * delta)), 0.06 + 0.07 * cok)
-		return
-	_leon_y = INF
-	while _trail.size() > 1 and _yatay(lp, _trail[0]) < 0.35:
-		_trail.remove_at(0)
-	# Güvence: iki saniye yerinden kıpırdamayan Leon, oyuncu uzaktaysa izin oyuncuya en yakın noktasına geçer
-	_leon_bekle += delta
-	if _yatay(lp, pp) < 4.0:
-		_leon_bekle = 0.0
-	elif _leon_bekle > 2.0:
-		_leon_bekle = 0.0
-		while _trail.size() > 1 and _yatay(_trail[_trail.size() - 1], pp) < 1.2:
-			_trail.pop_back()
-		if not _trail.is_empty():
-			leon.global_position = _trail[_trail.size() - 1]
-			_trail.clear()
-		return
-	if _trail.is_empty() or _yatay(lp, pp) < 1.3:
-		return
-	var adim := Vector3(_trail[0].x - lp.x, 0.0, _trail[0].z - lp.z)
-	var d := adim.length()
-	if d < 0.01:
-		return
-	var at := lp + adim / d * minf(d, 3.0 * delta)
-	# Yükseklik izden değil zeminden: rampadan inip köşeden kesince havada kalıyordu (yükte VISAUDIT float)
-	at.y = _walk_y(at)
-	leon.global_position = at
-	_leon_bekle = 0.0
-	if d > 0.05:
-		leon.look_at(leon.global_position + adim, Vector3.UP)
-		leon.rotate_y(PI)
-		# Yaralı bacağına basınca yana çöker, sağlam bacağıyla doğrulur (sapasağlam yürüyordu)
-		_topal += delta * 6.4
-		var cok := maxf(0.0, sin(_topal))
-		leon.rotation.x = 0.13 + 0.05 * cok
-		leon.rotation.z = 0.05 + 0.13 * cok
-		leon.global_position.y -= 0.05 * cok
-
-
-var _topal := 0.0
-var _omuz_tw: Tween
-var OMUZ_EL := Vector3(-0.12, -0.17, -0.38)      # omuzdan sarkan elinin yeri (oyuncunun gözüne göre)
-var OMUZ_IK := true
-var OMUZ_DIRSEK := Vector3(-0.1, 0.6, 0.35)      # dirseğin çıktığı yan: oyuncunun omzunun üstü, gerisi
-
-## Leon'un sağ kolu oyuncunun omzunda, eli göğsünde: kendi yürüyüş pozu yazıldıktan sonra her karede
-func _kol_sar() -> void:
-	if not _leon_follow or not is_instance_valid(leon) or leon.rig == null or leon.rig.arm_r == null:
-		return
-	var yakin := _yatay(leon.global_position, player.global_position) <= 0.95 and not _kalkiyor
-	leon._uzan_sol = false
-	leon._uzan_w = move_toward(leon._uzan_w, 1.0 if yakin and OMUZ_IK else 0.0, 3.0 * get_process_delta_time())
-	if not yakin:
-		return
-	var b := player.global_transform
-	var el := b * (OMUZ_EL + Vector3(0, player.eye_height, 0))
-	leon._uzan_hedef = el      # model eli tam oraya gider (bebeğin kol açısı modelde yirmi santim yukarı düşüyordu)
-	Rig.reach(leon.rig.arm_r, leon.rig.elbow_r, el, b.basis * OMUZ_DIRSEK)
 
 
 static func _yatay(a: Vector3, b: Vector3) -> float:
@@ -2500,10 +2390,9 @@ func _back_inside() -> void:
 	var ki := get_node_or_null("Interact_kapi")
 	if ki:
 		ki.queue_free()
-	if _omuz_tw != null and _omuz_tw.is_valid():
-		_omuz_tw.kill()
-	leon._uzan_w = 0.0
-	leon.remove_meta("no_block")
+	if _omuz != null:
+		_omuz.birak()
+		leon.set_meta("no_yield", true)
 	leon.rotation = Vector3(0, leon.rotation.y, 0)
 	for tw in _walks:
 		if tw and tw.is_valid():
@@ -2607,37 +2496,12 @@ func _on_interact(id: String) -> void:
 		_kusan()
 	elif id == "leon" and phase == "retreat" and not _leon_follow and not _taken and leon.visible:
 		_leon_follow = true
-		_trail.clear()
 		if is_instance_valid(_oku):
 			_oku.scale = Vector3(1.0, 1.0, 0.5)      # kalkarken okun sapı kırılır (yürürken önünde boydan boya duruyordu)
 		if _lhelp:
 			hud.zincir_birak()      # kaldırıldı: "Kalkamıyorum!" yarıda kalır (ayakta duran adam söylüyordu)
-		leon.set_activity("")
-		leon.set_meta("no_yield", true)
-		leon.set_meta("no_block", true)      # omuzda: oyuncuyu itmez
-		# Kalkar: yatık gövde bir saniyede doğrulur, oyuncunun sol yanına, omzuna gelir. Hızlı testte: oyuncunun bir adım arkası,
-		# başka bir savunucunun içine düşmeyecek bir yer. CI/yerel VISAUDIT float ve overlap.
-		if Stage.fast():
-			leon.rotation = Vector3(0.0, leon.rotation.y, 0.0)
-			leon.global_position = _leon_spot()
-		else:
-			_kalkiyor = true
-			player.reach_grab(leon.global_position + Vector3(0, 0.45, 0))
-			var a := leon.global_transform
-			var ltw := create_tween()
-			ltw.tween_method(func(k: float) -> void:
-				var y := _omuz_yeri()
-				if y == Vector3.INF:
-					y = _leon_spot()
-				var br := Basis(Vector3.UP, player.rotation.y + PI)
-				leon.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(br.get_rotation_quaternion(), smoothstep(0.0, 0.85, k))),
-					a.origin.lerp(y, k)), 0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE)
-			ltw.tween_callback(func() -> void:
-				_kalkiyor = false
-				player.release_grab())
-			_omuz_tw = leon.create_tween().set_loops()
-			_omuz_tw.tween_method(func(_k: float) -> void: _kol_sar(), 0.0, 1.0, 1.0)
-		player.speed_mult = 0.62
+		_omuz = Omuz.kur(self, player, leon, {"zemin": _walk_y, "arka": _leon_spot})
+		_omuz.kaldir()
 		_donus_hedefi()
 		hud.set_prompt("")
 		var it := get_node_or_null("Interact_leon")
