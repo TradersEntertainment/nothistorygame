@@ -579,7 +579,8 @@ func _yuru(h: Vector3, dt: float) -> void:
 	var yon := d.normalized()
 	if t >= kac_t:
 		son_yon = yon
-		yon = _yol_yonu(p, h, yon)
+		if not pl.floating:      # suda ayak basılacak yer aranmaz (2: işaretin 19 m ötesinde bir sağa bir sola dönüp duruyordu)
+			yon = _yol_yonu(p, h, yon)
 	if t < kac_t:
 		yon = kac_yon
 		if beceri != null and beceri.geri:      # işarete baka baka geriler
@@ -587,13 +588,17 @@ func _yuru(h: Vector3, dt: float) -> void:
 			_tut(KEY_S, true)
 			birak(KEY_W)
 			return
-	elif yol.is_empty():
+	elif yol.is_empty() and not pl.floating:
 		yon = _acik_yon(yon)
 	var goz := Vector3(p.x, p.y + 1.55, p.z)
 	_bak(_odak(h) if d.length() < 2.6 or (beceri != null and yon.dot(d.normalized()) > 0.97) else goz + yon * 5.0, clampf(dt * 7.0, 0.02, 0.6))
 	var ileri := -pl.global_transform.basis.z
 	_tut(KEY_W, ileri.dot(yon) > 0.35)
-	_tut(KEY_SHIFT, d.length() > 14.0 and not hud._objective.text.containsn("koşma,"))      # "koşma, sert dönme" (26: yaralı taşırken)
+	if pl.floating and pl.yuzme != null:      # suda nefesine bakar: azalınca yavaşlar, dolunca yine hızlanır
+		soluk = pl.yuzme.nefes > (0.45 if soluk else 0.85)
+	else:
+		soluk = true
+	_tut(KEY_SHIFT, d.length() > 14.0 and soluk and not hud._objective.text.containsn("koşma,"))      # "koşma, sert dönme" (26: yaralı taşırken)
 	# Takılma: 2 sn'de 0,5 m gidemediyse zıplar ve yana kaçar
 	takil_t += dt
 	if takil_t > 2.0:
@@ -617,6 +622,7 @@ const HUCRE := 0.5
 var yol: Array = []             # gidilecek noktalar
 var yol_h := Vector3.INF
 var yol_t := 0.0
+var soluk := true
 
 
 func _yol_yonu(p: Vector3, h: Vector3, duz: Vector3) -> Vector3:
