@@ -549,6 +549,8 @@ func _confront() -> void:
 		if once:
 			await _hand_over(item)
 			_item_cost(item)
+			if item in ["thermos", "cube"] and not player.hands_free:      # el sıradaki eşyayı (leblebi) kaldırıp Hüseyin'i kapatıyordu
+				player.toggle_hands_free()
 		await _guard_reaction(item)
 		if once:
 			player.select_item(0, false)
@@ -620,7 +622,10 @@ func _hand_over(item: String) -> void:
 			player.hand_gesture("pour" if item == "chickpeas" else "give")
 			await _wait(0.3)
 			await _uzanir(g)
-			g.emote("eat" if item == "chickpeas" else "sniff")
+			if item == "chickpeas":
+				await _agza(g)
+			else:
+				g.emote("sniff")
 			await _wait(0.5)
 	else:
 		player.select_item(0, false)
@@ -629,7 +634,16 @@ func _hand_over(item: String) -> void:
 ## Nöbetçi elini Tolga'nın uzattığına götürür (Stage.reach varışta döner)
 func _uzanir(g: Soldier) -> void:
 	if g and g.rig:
-		await Stage.reach(g, Stage.player_arm(player), 0.4)
+		var elde: bool = player.hand != null and player.hand.is_visible_in_tree()
+		await Stage.reach(g, player.hand.global_position if elde else Stage.player_arm(player), 0.5)
+
+
+## Aldığını ağzına götürür: el dudağa varır (genel yeme hareketinde yumruk çenenin yanında, havada kalıyordu)
+func _agza(g: Soldier) -> void:
+	if Stage.fast() or g == null or g.rig == null or g.rig.head == null:
+		return
+	var a: Array = g.rig._agiz_yeri()
+	await Stage.reach(g, (a[0] as Vector3) + (a[1] as Vector3) * 0.05 - Vector3(0, 0.03, 0), 0.45)
 
 
 ## Küp ikizlerin arasında gidip gelir ("Sen çevir." "Hayır, sen." "Ver bana."), sonunda Hüseyin'de kalır
@@ -708,7 +722,7 @@ func _huseyin_de_yer() -> void:
 	player.hand_gesture("pour")
 	await _uzanir(camp.huseyin)
 	if is_instance_valid(camp) and is_instance_valid(camp.huseyin):
-		camp.huseyin.emote("eat")
+		await _agza(camp.huseyin)
 
 
 func _guards_defeated(item: String) -> void:
@@ -1097,8 +1111,11 @@ func _balance_step(delta: float) -> void:
 		_chain_s += delta * (0.82 if _isinma else 1.8)
 	else:
 		_zincir_hiz = move_toward(_zincir_hiz, lerpf(0.45, 0.82, maxf(Input.get_axis("move_back", "move_forward"), 0.0)) if not Input.is_action_pressed("move_back") else 0.0, delta * 1.2)
-		_chain_s += delta * _zincir_hiz
-	if not _zincir_tavuk and _outcome == "":      # Niko'nun iki sözü ve tavuğu gelmeden zincir bitmez (son yarım adımda beklenir)
+		# Sözler sırasını beklerken adım yumuşakça kısalır (W'ye basan, zincirin ucunda 11 sn yerinde sayıyordu)
+		var tavan := total * (0.6 if _isinma else (1.0 if GameState.flags.has("_n2") else 0.8))
+		_chain_s += delta * _zincir_hiz * (1.0 if GameState.flags.has("_n2") else clampf((tavan - _chain_s) / 5.0, 0.3, 1.0))
+	# Niko'nun iki sözü gelmeden, tavuğu burnunun dibinden geçmeden zincir bitmez
+	if _outcome == "" and (not _zincir_tavuk or (GameState.play_time - _tavuk_t < 1.8 and not Stage.fast())):
 		_chain_s = minf(_chain_s, total - 0.25)
 	var t := GameState.play_time      # duraklatmada akmaz
 	var noise := sin(t * 1.3) * 0.9 + sin(t * 2.9 + 1.0) * 0.6 + sin(t * 0.7 + 2.0) * 0.5
@@ -1144,10 +1161,12 @@ func _balance_step(delta: float) -> void:
 		hud.bark("SPK_NIKO", "D4B_N_02", 3.5)
 	elif progress > 0.78 and GameState.flags.has("_n2") and not _zincir_tavuk and _outcome == "" and (not hud.is_talking() or progress > 0.97):
 		_zincir_tavuk = true
+		_tavuk_t = GameState.play_time
 		_zincire_tavuk(p)
 
 
 var _zincir_hiz := 0.45
+var _tavuk_t := -INF
 var _zincir_tavuk := false        # "Tavuk kaldı. Onu atarım": attı
 
 
@@ -1560,7 +1579,7 @@ func _tavuk_ortaya() -> void:
 	var ara := d.length()
 	d = d.normalized()
 	var yan := d.cross(Vector3.UP)
-	var s := 1.0 if (c.global_position - p).dot(yan) >= 0.0 else -1.0
+	var s := -1.0            # hep soldan: Tolga'nın sağ elindeki eşya tavuğu da konduğu kolu da örtüyordu
 	var y := SeaWalls.QUAY_Y
 	var kis := func(q: Vector3) -> Vector3: return Vector3(q.x, y, clampf(q.z, SeaWalls.WALL_Z + 0.4, SeaWalls.QUAY_Z - 0.3))
 	await _tavuk_yuru(c, [kis.call(p + yan * s * 0.9), kis.call(p + d * maxf(ara - 0.95, 0.7) + yan * s * 0.25)])

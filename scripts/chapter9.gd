@@ -163,7 +163,7 @@ func _build_extras() -> void:
 	for m: Soldier in [hasan, huseyin]:
 		m.equip("spear")          # padişahın kapısındaki onur muhafızının eli boştu
 	Props.interactable(self, "guards", Vector3(4.6, 2.2, 1.4), GATE_POS + Vector3(0, gy + 1.1, 0))
-	_toren_kaftani(GATE_POS + Vector3(2.75, _ground_y(GATE_POS.z + 0.55), 0.55))
+	_toren_kaftani(GATE_POS + Vector3(2.2, _ground_y(GATE_POS.z - 0.35), -0.35))      # Hüseyin'in yanı: gösterdiği kaftan kadrajda kalsın
 	# Ara Bölüm'ün havlusu: Tolga'nın pazarın girişinde fıçıya dayadığı yerde durur
 	if _byz and GameState.flags.get("ch8y_done", false):
 		var hv := Towel.DAYAK_AT
@@ -1241,7 +1241,7 @@ func _toren_kaftani(p: Vector3) -> void:
 	var kr := preload("res://scripts/level/buro_koridor.gd")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color("a3161e"), "sus": Color("d0a13c"), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
+	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color("cc2a30"), "sus": Color("e2b44c"), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Kaftan"
