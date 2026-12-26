@@ -600,7 +600,7 @@ func _scene_nihat() -> void:
 			player.global_position = Vector3(0.5, 0.0, 2.75)
 		else:
 			create_tween().tween_property(player, "global_position", Vector3(0.5, 0.0, 2.75), 0.6).set_trans(Tween.TRANS_SINE)      # masaya eğilir: dosya uzaktan seçilmiyordu
-			await _don(Vector3(0.05, 1.0, 4.1), 0.6)
+			await _don(Vector3(0.05, 0.74, 4.0), 0.6)      # dosya konuşma kutusunun üstünde kalsın
 		var yeni := Node3D.new()
 		bureau.add_child(yeni)
 		yeni.position = fp + Vector3(0, 1.6, 0)      # kadrajın üstünden iner
