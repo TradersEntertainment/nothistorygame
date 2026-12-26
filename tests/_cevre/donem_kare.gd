@@ -23,30 +23,40 @@ func _ready() -> void:
 		var p := Person.new({})
 		p.set_meta("gderi_model", kim[i])
 		add_child(p)
-		p.global_position = Vector3((i - (kim.size() - 1) * 0.5) * 1.5, 0, 0)
+		p.global_position = Vector3(i * -4.0, 0, 0)      # aralarında kamera dönebilsin
 		kisiler.append(p)
 	var esya := str(_a.get("esya", "")).split(",", false)
-	var x := 3.4 + kim.size() * 0.75
+	var x := 5.0
 	var yer: Array[Vector3] = []
+	var boy: Array[float] = []
 	for ad in esya:
 		var yol := "res://assets/models/g/esya/%s.glb" % ad
 		var n := (load(yol) as PackedScene).instantiate() as Node3D
 		add_child(n)
-		n.position = Vector3(x, 0, 0)
-		yer.append(n.position)
-		x += 3.2
+		var k := _kutu(n)
+		n.position = Vector3(x + k.size.x * 0.5 - k.get_center().x, -k.position.y, 0)      # en alt noktası yerde: tüfek, tokmak toprağa gömülmesin
+		yer.append(Vector3(x + k.size.x * 0.5, 0, 0))
+		boy.append(clampf(k.size.length() * 1.25, 0.9, 3.4))
+		x += k.size.x + 1.6
 	await get_tree().create_timer(6.0).timeout
 	for i in kisiler.size():
 		var g := kisiler[i].get_node_or_null("GDeri")
 		print("DONEM kisi %s gderi=%s boy=%.2f" % [kim[i], str(g.ad) if g else "YOK", _boy(kisiler[i])])
 	var orta := Vector3(0, 1.0, 0)
 	if not kisiler.is_empty():
-		await _cek("dizi", orta + Vector3(0.6, 0.62, 2.6 + kim.size() * 0.75), orta, 45)
+		await _cek("dizi", orta + Vector3(2.6, 0.62, 3.6), orta + Vector3(-1.2, 0, 0), 60)
 		var k := kisiler[0].global_position
 		for q in [["on", 0.0], ["capraz", 40.0], ["yan", 90.0], ["arkacapraz", 145.0], ["arka", 180.0]]:
 			var y := Basis(Vector3.UP, deg_to_rad(q[1])) * Vector3(0, 0, 2.3)
 			await _cek("er_" + q[0], k + y + Vector3(0, 1.62, 0), k + Vector3(0, 1.02, 0), 48)
 		await _cek("er_yuz", k + Vector3(0.35, 1.66, 0.95), k + Vector3(0, 1.62, 0), 38)
+		var rg = kisiler[0].get("rig")
+		if rg:
+			rg.set("activity", "crouch")
+			await get_tree().create_timer(1.5).timeout
+			await _cek("er_egil", k + Vector3(1.9, 1.62, 1.6), k + Vector3(0, 0.75, 0), 48)
+			rg.set("activity", "")
+			await get_tree().create_timer(1.0).timeout
 		if _a.has("silah"):
 			var t: Node = load("res://scripts/kum/birlik_talim.gd").tak(kisiler[0], str(_a["silah"]), {"tohum": 3})
 			for poz in ["capraz", "hazir", "nisan"]:
@@ -54,15 +64,10 @@ func _ready() -> void:
 				await get_tree().create_timer(2.0).timeout
 				await _cek("silah_" + poz, k + Vector3(1.5, 1.62, 1.9), k + Vector3(0, 1.12, 0), 50)
 				await _cek("silah_%s_sag" % poz, k + Vector3(-1.6, 1.62, 1.6), k + Vector3(0, 1.12, 0), 50)
-		var rg = kisiler[0].get("rig")
-		if rg:
-			rg.set("activity", "crouch")
-			await get_tree().create_timer(1.5).timeout
-			await _cek("er_egil", k + Vector3(1.9, 1.62, 1.6), k + Vector3(0, 0.75, 0), 48)
 	for i in yer.size():
 		for q in [["a", 35.0], ["b", 145.0], ["c", -60.0]]:
-			var y := Basis(Vector3.UP, deg_to_rad(q[1])) * Vector3(0, 0, 3.4)
-			await _cek("%s_%s" % [esya[i], q[0]], yer[i] + y + Vector3(0, 1.62, 0), yer[i] + Vector3(0, 0.75, 0), 55)
+			var y := Basis(Vector3.UP, deg_to_rad(q[1])) * Vector3(0, 0, boy[i])
+			await _cek("%s_%s" % [esya[i], q[0]], yer[i] + y + Vector3(0, 1.62, 0), yer[i] + Vector3(0, 0.22 * boy[i], 0), 55)
 	print("DONEM bitti")
 	OS.kill(OS.get_process_id())
 
@@ -73,6 +78,15 @@ func _boy(p: Node3D) -> float:
 		if m.is_visible_in_tree():
 			u = maxf(u, (m.global_transform * m.get_aabb()).end.y - p.global_position.y)
 	return u
+
+
+## Ağların ortak kutusu (kökün yerelinde)
+func _kutu(n: Node3D) -> AABB:
+	var k := AABB()
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		var b := (n.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+		k = b if k.size == Vector3.ZERO else k.merge(b)
+	return k
 
 
 func _cek(ad: String, goz: Vector3, bak: Vector3, fov: float) -> void:
@@ -87,26 +101,12 @@ func _cek(ad: String, goz: Vector3, bak: Vector3, fov: float) -> void:
 	print("KAPAK ", ad)
 
 
-## Yağmur sonrası kapalı gün: yumuşak güneş, gri gök, çamur zemin
+## Gök ve güneş Kum Havuzu'nun hava parçasından (--saat=9.5 --hava=bulutlu), zemin düz toprak
 func _dunya() -> void:
-	var we := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("9aa3ab")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("b9c2cc")
-	e.ambient_light_energy = 0.75
-	we.environment = e
-	add_child(we)
-	var d := DirectionalLight3D.new()
-	d.rotation_degrees = Vector3(-42, 28, 0)
-	d.light_color = Color("fff0dc")
-	d.light_energy = 1.0
-	d.shadow_enabled = true
-	add_child(d)
+	preload("res://scripts/kum/hava.gd").kur(self, {"saat": float(_a.get("saat", "9.5")), "hava": str(_a.get("hava", "bulutlu")), "sis": 0.05})
 	var z := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(60, 60)
+	pm.size = Vector2(160, 160)
 	z.mesh = pm
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("6d5f49")

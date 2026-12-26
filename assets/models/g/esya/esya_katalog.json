@@ -1750,18 +1750,18 @@
  "esya_fr_top_12lik": {
   "dosya": "res://assets/models/g/esya/esya_fr_top_12lik.glb",
   "kategori": "esya",
-  "ucgen": 20066,
+  "ucgen": 15210,
   "kutu_min": [
    -0.985,
-   -0.00269,
-   -2.35203
+   -0.00233,
+   -2.35243
   ],
   "kutu_max": [
    0.985,
    1.53,
    1.235
   ],
-  "bayt": 1491540,
+  "bayt": 1318544,
   "istem": "donem1815: fr_top_12lik",
   "durum": "onayli",
   "kalibrasyon": null
