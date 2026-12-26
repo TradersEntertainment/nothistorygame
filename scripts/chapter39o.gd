@@ -235,6 +235,7 @@ func _sancaklari_al() -> void:
 		await get_tree().process_frame
 		_istem_yenile()
 	hud.set_objective("")
+	_istem_yenile()
 	if is_instance_valid(_cavus_yol):
 		_cavus_yol.dur()
 	cavus.face_toward(player.global_position)
@@ -275,6 +276,7 @@ func _demet_kur() -> void:
 	_flag_bundle.position = Vector3(-0.36, -0.6, -0.55)
 	player.camera.add_child(_flag_bundle)
 	player.free_hold = DEMET_EL
+	player.show_remote(false)      # telsiz cepteyken sağ el boş, havayı kavrar duruyordu
 	_refresh_bundle()
 
 
@@ -396,6 +398,7 @@ func _flags() -> void:
 	if is_instance_valid(_flag_bundle):
 		_flag_bundle.queue_free()
 		player.free_hold = Vector3.INF
+		player.show_remote(true)
 
 
 ## Hedef listesi gözle görüleni yazar: tayfanın koştuğu kapı "!" ile işaretlenir, imleç koşan tayfayı gösterir
@@ -619,7 +622,7 @@ func _istem(id: String) -> String:
 	match id:
 		"cavus":
 			if phase == "al":
-				return "UI_PROMPT39O_AL"
+				return "" if _al_istendi else "UI_PROMPT39O_AL"      # alırken istem ekranda kalıyordu
 			# Kiliseye önce uğramak gerekmez: çavuş karşındaysa hemen çağrılır
 			return "UI_PROMPT39O_CALL" if phase == "door" and not _cavus_follow and not _cavus_called else ""
 		"sailor":
@@ -1243,6 +1246,7 @@ func _kagit(sure: float) -> void:
 	_kagit_no += 1
 	var no := _kagit_no
 	player.free_hold = Vector3(-0.06, -0.33, -0.5)      # kâğıdı sol el tutar
+	player.show_remote(false)
 	Props.box(paper, Vector3(0.2, 0.26, 0.01), Vector3.ZERO, Color("e8dcc0"))
 	Props.cyl(paper, 0.03, 0.01, Vector3(0, -0.08, 0.01), Color("b3262d"), Vector3(90, 0, 0), 10)
 	Props.strip_outlines(paper)
@@ -1254,7 +1258,9 @@ func _kagit(sure: float) -> void:
 			return
 		# Demet hâlâ koltuktaysa el ona döner (silinmişken eski duruş geri yazılıyor, sol yumruk boşta kalıyordu)
 		var demet := is_instance_valid(_flag_bundle) and not _flag_bundle.is_queued_for_deletion()
-		player.free_hold = DEMET_EL if demet else Vector3.INF)
+		player.free_hold = DEMET_EL if demet else Vector3.INF
+		if not demet:
+			player.show_remote(true))
 
 
 func _ask(k: int) -> void:
