@@ -460,11 +460,18 @@ func _build_ui() -> void:
 			r.position = Vector2(-r.size.x - 40 if ax > 0.5 else 40, -r.size.y - 40 if ay > 0.5 else 40)
 			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			root.add_child(r)
-	_rec = _label(root, "● REC", Vector2(64, 52), Color("ff3a2a"), 22)
-	_brand = _label(root, tr("UI_DRONE_BRAND"), Vector2(170, 52), Color(1, 1, 1, 0.8), 18)
-	# REC satırının altında. Ekrana eklenmiş yazının çapası değişip sonra "position" verilince yer ekranın üstüne (y −96)
-	# düşüyordu: pil, yükseklik ve uzaklık hiç görünmüyordu
-	_info = _label(root, "", Vector2(64, 84), Color(1, 1, 1, 0.9), 20)
+	_rec = _label(root, "● REC", Vector2(64, 36), Color("ff3a2a"), 22)
+	_brand = _label(root, tr("UI_DRONE_BRAND"), Vector2(170, 38), Color(1, 1, 1, 0.8), 18)
+	# Sol altta, alt alta: üst solda HEDEF kutusu, alt ortada konuşma kutusu var. Ekrana eklenmiş yazının çapası değişip sonra
+	# "position" verilince yer ekranın üstüne (y −96) düşüyordu: pil, yükseklik ve uzaklık hiç görünmüyordu
+	_info = _label(root, "", Vector2.ZERO, Color(1, 1, 1, 0.9), 20)
+	_info.anchor_top = 1.0
+	_info.anchor_bottom = 1.0
+	_info.offset_left = 58.0
+	_info.offset_right = 190.0
+	_info.offset_top = -148.0
+	_info.offset_bottom = -52.0
+	_info.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_warn = _label(root, "", Vector2(0, 0), Color("ffcc33"), 30)
 	_warn.anchor_left = 0.5
 	_warn.anchor_right = 0.5
@@ -547,7 +554,7 @@ func _update_ui() -> void:
 		return
 	_rec.visible = fmod(_blink, 1.2) < 0.8
 	var home := Vector2(global_position.x, global_position.z) - (_kalkis if _kalkis != Vector2.INF else Vector2.ZERO)
-	_info.text = tr("UI_DRONE_INFO") % [int(round(battery)), altitude(), home.length()]
+	_info.text = (tr("UI_DRONE_INFO") % [int(round(battery)), altitude(), home.length()]).replace("    ", "\n")
 	# Parazit yokken tam ekran saydam katman çizilmez; ölçü yalnız değişince yazılır
 	var parazit := clampf(static_amt + (0.25 if battery < 15.0 else 0.0), 0.0, 1.0)
 	_noise.visible = parazit > 0.0

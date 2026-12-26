@@ -70,7 +70,7 @@ var _urban_w: Walker
 var _urban_yolda := false
 var _kutu_geldi := false
 var _golge_mat: ShaderMaterial
-var _golge_kol: Node3D
+var _golge_kisi: Person
 var _golge_tw: Tween
 var cam: TespitCam
 var cut: Camera3D
@@ -180,63 +180,45 @@ func _build() -> void:
 	add_child(cut)
 
 
-## Görünmez Nihat: gövde ve baş biçiminde, yalnız kenarları ışıyan saydam bir titreşim (Predator gibi).
+## Görünmez Nihat: kendi biçiminde (fötrüyle) bir hava titremesi; ardındaki görüntüyü kırar, kenarları ışır. İç içe kapsül ve
+## küreydi, dronun gözünün önünde cam şişe gibi duruyordu.
 func _ghost() -> Node3D:
 	var g := Node3D.new()
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, cull_back, depth_draw_never, blend_mix;
+render_mode unshaded, cull_back, depth_draw_always, shadows_disabled;
+uniform sampler2D ekran : hint_screen_texture, filter_linear, repeat_disable;
 uniform float strength = 0.55;
 void fragment() {
-	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = vec3(0.85, 0.95, 1.0);
-	ALPHA = f * strength * (0.7 + 0.3 * sin(TIME * 7.0 + VERTEX.y * 9.0));
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2);
+	float dalga = 0.75 + 0.25 * sin(TIME * 6.0 + VERTEX.y * 11.0);
+	vec3 arka = textureLod(ekran, SCREEN_UV - NORMAL.xy * 0.045 * dalga, 0.0).rgb;
+	ALBEDO = mix(arka * 1.06, vec3(0.85, 0.95, 1.0), clamp(f * strength * dalga, 0.0, 0.9));
+	ALPHA = 1.0;
 }"""
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	_golge_mat = m
-	_golge_kol = Node3D.new()
-	g.add_child(_golge_kol)
-	_golge_kol.visible = false
-	for spec: Array in [[_kapsul(0.24, 1.5), Vector3(0, 0.95, 0), Vector3.ZERO, g], [_kure(), Vector3(0, 1.62, 0), Vector3.ZERO, g],
-			# Öne uzanan kol ve açık el: kuşun gözünü kapatmaya giderken (_nihat_yaklas) görünür
-			[_kapsul(0.055, 0.62), Vector3(0.17, 1.36, -0.34), Vector3(82, 0, 0), _golge_kol], [_kure(0.45), Vector3(0.15, 1.40, -0.68), Vector3.ZERO, _golge_kol]]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = spec[0]
-		if mi.mesh is SphereMesh:
-			var kk: float = float(mi.mesh.get_meta("kat"))
-			mi.scale = Vector3(0.22, 0.26, 0.22) * kk
-		mi.position = spec[1]
-		mi.rotation_degrees = spec[2]
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		(spec[3] as Node3D).add_child(mi)
-	# Fötr şapkanın kenarı da titrer
-	var hat := MeshInstance3D.new()
-	var cy := CylinderMesh.new()
-	cy.top_radius = 0.2
-	cy.bottom_radius = 0.2
-	cy.height = 0.03
-	hat.mesh = cy
-	hat.position = Vector3(0, 1.82, 0)
-	hat.material_override = m
-	g.add_child(hat)
+	_golge_mat = ShaderMaterial.new()
+	_golge_mat.shader = sh
+	_golge_kisi = Person.new((PortraitLooks.LOOKS["SPK_NIHAT"] as Dictionary).duplicate())
+	for m in ["no_chat", "no_talk", "no_audit", "no_yield", "no_block", "no_ground", "no_unclip", "airborne"]:
+		_golge_kisi.set_meta(m, true)
+	_golge_kisi.rotation.y = PI      # kök -z'ye bakar (look_at), kişi +z'ye
+	g.add_child(_golge_kisi)
 	return g
 
 
-func _kapsul(r: float, boy: float) -> CapsuleMesh:
-	var c := CapsuleMesh.new()
-	c.radius = r
-	c.height = boy
-	return c
+## Model sonradan giyildiği için her görünüşte yeniden boyanır
+func _golge_boya() -> void:
+	for c in _golge_kisi.find_children("*", "GeometryInstance3D", true, false):
+		var gi := c as GeometryInstance3D
+		if gi.material_override != _golge_mat:
+			gi.material_override = _golge_mat
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-func _kure(kat := 1.0) -> SphereMesh:
-	var s := SphereMesh.new()
-	s.radius = 1.0
-	s.height = 2.0
-	s.set_meta("kat", kat)
-	return s
+## Elini öne (ya da verilen yere) uzatır
+func _golge_uzan(sn: float, yer := Vector3.INF) -> void:
+	var h := yer if yer != Vector3.INF else nihat.global_transform * Vector3(0.12, 1.45, -0.75)
+	Stage.reach(_golge_kisi, h, sn)
 
 
 ## Son uçuşta üstünden geçilen birliklerin sancağı ve dibinde bir er (kuş gelince göğü gösterir)
@@ -524,16 +506,16 @@ func _tolga_flies() -> void:
 	drone.pilot(true)
 	_view_drone(true)
 	_capture_mouse()
-	hud.set_prompt(GameState.tr_pad("UI_DRONE_HELP"))
+	_ucus_yardimi(14.0)
 	# 1 · kalkış
 	var home := drone.global_position
 	hud.set_objective(tr("UI_OBJ43O_HOVER"), home + Vector3(0, 5.0, 0), 0.0)
 	await _until(func(): return drone.altitude() >= 4.5, home + Vector3(0, 5.2, 0))
-	await hud.say("SPK_FATIH", "D43O_F_HOVER")
-	await hud.say("SPK_ZAGANOS", "D43O_Z_HOVER")
-	# 2 · meydanın üstünden mutfağa; yarı yolda Nihat'ın eli
+	# 2 · meydanın üstünden mutfağa; yarı yolda Nihat'ın eli. Hedef sözden önce değişir ("5 metreye yüksel" 9 metrede de yazıyordu)
 	var kitchen := _gy(CAULDRON) + Vector3(4.0, 7.0, 3.0)
 	hud.set_objective(tr("UI_OBJ43O_KITCHEN"), kitchen, 0.0)
+	await hud.say("SPK_FATIH", "D43O_F_HOVER")
+	await hud.say("SPK_ZAGANOS", "D43O_Z_HOVER")
 	await _until(func(): return _hdist(drone.global_position, kitchen) < 14.0, kitchen)
 	hud.set_objective("")
 	await _nihat_yaklas()      # ekran kararmadan önce nedeni görünür: havadaki titreşim kuşa gelir, elini uzatır
@@ -564,7 +546,7 @@ func _tolga_flies() -> void:
 	await _until(func(): return drone.altitude() >= 28.0 and _facing_walls(), high, WALLS_AT)
 	hud.set_objective("")
 	await hud.say("SPK_FATIH", "D43O_F_WALLS")
-	hud.set_prompt("")
+	_yardim_kapat()
 
 
 ## Sultan kumandayı alır: üç soru; doğru cevapta kuş ister gibi davranır, yanlışta saçmalar ve Tolga düzeltir.
@@ -663,7 +645,7 @@ func _elinden_tut() -> void:
 	drone.pilot(true)
 	_view_drone(true)
 	_capture_mouse()
-	hud.set_prompt(GameState.tr_pad("UI_DRONE_HELP"))
+	_ucus_yardimi(6.0)
 	hud.set_objective(tr("UI_OBJ43O_SUR"), _sur_onu(), 0.0)
 
 
@@ -702,17 +684,17 @@ func _sultan_sees() -> void:
 	phase = "see"
 	var front := _sur_onu()
 	await _until(func(): return _hdist(drone.global_position, front) < 85.0 or drone.global_position.z > 290.0, front, WALLS_AT, 14.0)
-	await hud.say("SPK_FATIH", "D43O_F_VIEW1")
-	await hud.say("SPK_ZAGANOS", "D43O_Z_VIEW1")
 	var gedik := _gy(Vector3(24.0, 0, 400.0)) + Vector3(0, 6.0, 0)
 	hud.set_objective(tr("UI_OBJ43O_GEDIK"), gedik, 0.0)
+	await hud.say("SPK_FATIH", "D43O_F_VIEW1")
+	await hud.say("SPK_ZAGANOS", "D43O_Z_VIEW1")
 	await _until(func(): return _hdist(drone.global_position, gedik) < 62.0 and _bakiyor(gedik, 32.0),
 		_gy(Vector3(24.0, 0, 352.0)) + Vector3(0, 40.0, 0), gedik, 14.0)
 	drone.hiz_kat = 0.5            # Sultan bakarken kuş ağırlaşır: söz bitmeden gedik geride kalmaz
-	await hud.say("SPK_FATIH", "D43O_F_VIEW2")
-	drone.hiz_kat = 1.3
 	var ic := _gy(Vector3(20.0, 0, 475.0)) + Vector3(0, 38.0, 0)
 	hud.set_objective(tr("UI_OBJ43O_SEHIR"), ic, 0.0)
+	await hud.say("SPK_FATIH", "D43O_F_VIEW2")
+	drone.hiz_kat = 1.3
 	await _until(func(): return drone.global_position.z > 376.0, ic, _gy(Vector3(20.0, 0, 560.0)), 10.0)
 	# Surdakiler az önce kuşa ok attıysa ya da kuş suru çoktan geçtiyse "kimse bakmıyor, kuş sanıyorlar" denmez
 	if defense._spotted == 0 and drone.global_position.z < 432.0:
@@ -746,7 +728,7 @@ func _sultan_sees() -> void:
 	drone.auto_target = Vector3.INF
 	drone.sapma = 0.0
 	drone.hiz_kat = 1.0
-	hud.set_prompt("")
+	_yardim_kapat()
 	_view_drone(false)
 
 
@@ -803,7 +785,7 @@ func _last_flight() -> void:
 	drone.pilot(true)
 	_view_drone(true)
 	_capture_mouse()
-	hud.set_prompt(GameState.tr_pad("UI_DRONE_HELP"))
+	_ucus_yardimi(6.0)
 	var over := _gy(CAULDRON) + Vector3(0, 3.2, 0)
 	# "Kuş size ordunuzu tepeden göstersin": önce üç birliğin sancağı, sonra kazan. Pil azalırsa doğru kazana dönülür
 	var no := 0
@@ -832,13 +814,13 @@ func _last_flight() -> void:
 				else:
 					hud.set_objective(tr("UI_OBJ43O_CAULDRON"), _gy(CAULDRON) + Vector3(0, 1.2, 0), 0.0)
 					beacon = _beacon(_gy(CAULDRON))
-		elif _hdist(drone.global_position, CAULDRON) < 1.4 and drone.altitude() < 8.0:
+		elif _hdist(drone.global_position, CAULDRON) < 1.8 and drone.altitude() < 14.0:      # sancakların üstünden 9-11 m'de gelinir
 			reached = true
 			break
 		if drone.battery <= 0.0 or t > (14.0 if miss else (45.0 if GameState.autotest else 70.0)):
 			break
 	hud.set_objective("")
-	hud.set_prompt("")
+	_yardim_kapat()
 	beacon.queue_free()
 	if reached:
 		# Nihat pili çeker; kuş kazana düşer. Ekran karlanır, mutfaktan bakılır: kuş kazanın üstünde asılı, yanında Nihat'ın
@@ -858,7 +840,7 @@ func _last_flight() -> void:
 		var kt := create_tween()
 		kt.tween_property(drone, "global_position", ust, 0.5).set_trans(Tween.TRANS_SINE)
 		_ghost_at(ust + Vector3(0.75, -1.45, 0.35), 1.5, false)
-		_golge_kol.visible = true
+		_golge_uzan(1.0, ust)
 		_kazana_yuru()
 		await get_tree().create_timer(0.85, false).timeout
 		_cut_izle()
@@ -867,7 +849,6 @@ func _last_flight() -> void:
 		_soup_fx()
 		preload("res://scripts/ui/tutanak.gd").yaz("dron", 1.6)
 		await get_tree().create_timer(0.6, false).timeout
-		_golge_kol.visible = false
 		kadri.face_toward(_gy(CAULDRON))
 		kadri.emote("surprise")
 		await hud.say("SPK_KADRI", "D43O_K_SOUP")
@@ -889,6 +870,7 @@ func _last_flight() -> void:
 		var to := _gy(OTAG + Vector3(-18.0, 0, 6.0)) + Vector3(0, 3.0, 0)
 		# Kuş olduğu yerden (ışınlanmadan) süzülür; Nihat altından tutar, hayalet taşıma süresince görünür kalır
 		_ghost_at(drone.global_position - Vector3(0, 1.8, 0), 4.5, false)
+		_golge_uzan(3.4, drone.global_position)
 		player.face(drone.global_position)
 		var tw := create_tween()
 		tw.tween_property(drone, "global_position", to, 4.0)
@@ -1309,6 +1291,23 @@ func _until(cond: Callable, auto_to: Vector3, auto_face := Vector3.INF, auto_hiz
 	drone.auto_target = Vector3.INF
 
 
+var _yardim_no := 0
+
+## Uçuş tuşları bir süre yazar, sonra kapanır (bütün uçuş boyunca görüşün ortasında duruyordu)
+func _ucus_yardimi(sn: float) -> void:
+	_yardim_no += 1
+	var no := _yardim_no
+	hud.set_prompt(GameState.tr_pad("UI_DRONE_HELP"))
+	await get_tree().create_timer(sn, false).timeout
+	if no == _yardim_no:
+		hud.set_prompt("")
+
+
+func _yardim_kapat() -> void:
+	_yardim_no += 1
+	hud.set_prompt("")
+
+
 func _facing_walls() -> bool:
 	return _bakiyor(WALLS_AT, 35.0)
 
@@ -1328,37 +1327,37 @@ func _view_drone(on: bool) -> void:
 		player.camera.make_current()
 
 
-## Kadri'nin kazanının üstünde dronun kamerasından da görünen işaret: yerden yükselen altın ışık sütunu ve mutfak
-## tentesinin üstünde dönen, yavaşça inip kalkan elmas. Elmas derinlik testsiz çizilir: tentenin ya da çadırların
-## arkasında kalsa da görünür (HUD işaretçisi dron yayınında gözden kaçıyordu)
+## Dronun kamerasından da görünen işaret: yerden yükselen yumuşak altın ışık. Kenarı ve tepesi erir, kuş yaklaşınca açılır
+## (düz sarı boruydu: yakından bütün ekranı kapatıyor, dibindeki sancağı ve kazanı örtüyordu)
 func _beacon(at: Vector3) -> Node3D:
-	var b := Node3D.new()
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled, fog_disabled;
+varying float boy;
+void vertex() { boy = UV.y; }
+void fragment() {
+	float kenar = pow(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
+	float tepe = smoothstep(0.0, 0.55, boy);
+	float uzak = smoothstep(4.0, 16.0, length(VERTEX));
+	ALBEDO = vec3(1.0, 0.72, 0.22);
+	ALPHA = kenar * tepe * uzak * (0.62 + 0.14 * sin(TIME * 2.6 - boy * 9.0));
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.55
+	cy.bottom_radius = 0.55
+	cy.height = 26.0
+	cy.cap_top = false
+	cy.cap_bottom = false
+	cy.radial_segments = 24
+	var b := MeshInstance3D.new()
+	b.mesh = cy
+	b.material_override = m
+	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.set_meta("no_audit", true)
 	add_child(b)
-	b.global_position = at
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.albedo_color = Color(1.0, 0.82, 0.2, 0.55)
-	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var pillar := Props.cyl(b, 0.3, 30.0, Vector3(0, 15.0, 0), Color(1.0, 0.8, 0.25), Vector3.ZERO, 12)
-	pillar.material_override = pm
-	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var gem := Node3D.new()
-	gem.position = Vector3(0, 5.2, 0)
-	b.add_child(gem)
-	var gm := StandardMaterial3D.new()
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.albedo_color = Color("ffd23a")
-	gm.no_depth_test = true
-	gm.render_priority = 10
-	var d := Props.box(gem, Vector3(1.0, 1.0, 1.0), Vector3.ZERO, Color("ffcc40"), Vector3(45, 0, 45))
-	d.material_override = gm
-	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var tw := gem.create_tween().set_loops()
-	tw.tween_property(gem, "position:y", 5.8, 0.8).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(gem, "position:y", 5.2, 0.8).set_trans(Tween.TRANS_SINE)
-	var sp := gem.create_tween().set_loops()
-	sp.tween_property(gem, "rotation:y", TAU, 2.4).from(0.0)
+	b.global_position = at + Vector3(0, 13.0, 0)
 	return b
 
 
@@ -1377,6 +1376,7 @@ func _ghost_at(p: Vector3, secs := 3.5, ground := true) -> void:
 	nihat.global_position = Vector3(p.x, CampDay.height(p.x, p.z) if ground else p.y, p.z)
 	nihat.look_at(Vector3(player.global_position.x, nihat.global_position.y, player.global_position.z) + Vector3(0.001, 0, 0), Vector3.UP)
 	nihat.visible = true
+	_golge_boya()
 	if _golge_tw:
 		_golge_tw.kill()
 	_golge_tw = create_tween()
@@ -1389,11 +1389,13 @@ func _ghost_at(p: Vector3, secs := 3.5, ground := true) -> void:
 func _nihat_yaklas() -> void:
 	if _golge_tw:
 		_golge_tw.kill()
-	_golge_mat.set_shader_parameter("strength", 1.6)
-	_golge_kol.visible = true
+	_golge_mat.set_shader_parameter("strength", 1.3)
+	_yardim_kapat()
 	nihat.visible = true
+	_golge_boya()
 	Audio.sfx("cloth", -8.0)
 	var t := 0.0
+	var uzandi := false
 	while t < 1.25:
 		var c := drone.cam.global_transform
 		var ileri := -c.basis.z
@@ -1403,8 +1405,10 @@ func _nihat_yaklas() -> void:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
+		if t > 0.4 and not uzandi:
+			uzandi = true
+			_golge_uzan(0.8)
 	nihat.visible = false
-	_golge_kol.visible = false
 	_golge_mat.set_shader_parameter("strength", 0.55)
 
 
