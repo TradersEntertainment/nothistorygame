@@ -1999,6 +1999,7 @@ func _halic_donanmasi() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 2204
 	const K := 1.45
+	const SU_CEKIMI := 0.5      # karina (yerel 0,2) suyun bu kadar altında (m); 4 cm üstünde duruyordu
 	var gemi := {"osm": [], "osm2": []}
 	var fener: Array = []
 	var yolu: Array = []
@@ -2007,7 +2008,7 @@ func _halic_donanmasi() -> void:
 		var x := 52.0 + float(i / 3) * 15.5 + sira * 5.0 + r.randf_range(-3.0, 3.0)
 		var z := 146.0 - sira * 19.0 + r.randf_range(-3.0, 3.0)
 		var don := Basis(Vector3.UP, r.randf_range(0.35, 0.95) * (1.0 if i % 5 < 3 else -1.0))
-		var t := Transform3D(don.scaled(Vector3.ONE * K), Vector3(x, SeaWalls.WATER_Y - 0.25, z))
+		var t := Transform3D(don.scaled(Vector3.ONE * K), Vector3(x, SeaWalls.WATER_Y - 0.2 * K - SU_CEKIMI, z))
 		gemi["osm" if i % 2 == 0 else "osm2"].append(t)
 		var f := t * Vector3(0, 3.7, 6.6)
 		fener.append(Transform3D(Basis.from_scale(Vector3.ONE * r.randf_range(1.5, 2.1)), f))
