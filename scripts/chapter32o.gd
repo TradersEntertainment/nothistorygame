@@ -47,6 +47,7 @@ const VOLLEY_WARN := 2.6
 const DITCH_TIME := 240.0
 const BENCH_E := Vector3(-16.0, 0.0, 66.0)
 var BENCH := BENCH_E
+const USTA_YERI := Vector3(2.62, 0.0, -0.95)      # tezgâhın öbür yanı, sağ ucu: Tolga'nın önünde durup çakılan basamağı kapatıyordu
 const RUNGS := 5            # 6 idi: aynı vuruş gereğinden çok yineleniyordu
 const MANTLET_FROM_E := Vector3(14.0, 0.0, 64.0)
 const MANTLET_TO_E := Vector3(14.0, 0.0, 41.0)
@@ -465,8 +466,7 @@ func _build_people() -> void:
 	usta = Person.new({"coat": Color("6a5a3a"), "pants": Color("3a3028"), "hat": "turban", "beard": true, "mustache": true,
 		"hair": Color("5a5a5a"), "apron": Color("8a7050"), "skin": Color("d9a07a")})
 	usta.set_meta("spk", "SPK_USTA")
-	usta.position = BENCH + Vector3(0, 0, 1.6)
-	usta.rotation.y = PI
+	usta.position = BENCH + USTA_YERI
 	add_child(usta)
 	usta.look_target = player
 	topcu = Person.new({"coat": Color("6a4a2c"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true, "beard": true,
@@ -1348,7 +1348,7 @@ func _ladders() -> void:
 		await sozler.bitsin()
 		player.global_position = BENCH + Vector3(0.4, 0.05, 4.0)
 		player.face(usta.global_position + Vector3(0, 1.5, 0))
-	usta.face_toward(BENCH + Vector3(0.4, 0.0, 4.0))      # tezgâha dönük, sırtı Tolga'ya konuşuyordu
+	usta.face_toward(BENCH + Vector3(0.4, 0.0, 4.0))
 	var limp: bool = String(GameState.chapter_outcomes.get(22, "")).ends_with("2") if "chapter_outcomes" in GameState else false
 	# Usta, Tolga yanaşınca konuşur; Tolga dinlerken basamak çakar
 	# İşi geride bırakan söz söylenmez ("çivi tam ortaya" dersi manto itilirken geliyordu)
@@ -1442,6 +1442,8 @@ func _ladders() -> void:
 		"gecerli": func() -> bool: return phase == "mantlet" and mantlet.global_position.z > lerpf(MANTLET_TO.z, MANTLET_FROM.z, 0.15)})
 	sozler.ekle([["SPK_NIHAT", "D32O_N_DITCH"]], {"one": 1, "is": true})
 	var manto_ok := false
+	var itiyor := false
+	Walker.go(usta, MANTLET_TO + Vector3(-2.9, 0, 3.4), 1.9)      # usta mantonun ardından kıyıya gelir, son sözünü orada söyler
 	_update_objective()
 	t = 0.0
 	while mantlet.global_position.z > MANTLET_TO.z + 0.2:
@@ -1450,6 +1452,9 @@ func _ladders() -> void:
 			continue
 		var dt := get_process_delta_time()
 		t += dt
+		if itiyor and not Input.is_action_pressed("interact"):
+			itiyor = false
+			player.release_both()
 		var behind := player.global_position.z > mantlet.global_position.z and \
 			Vector2(player.global_position.x - mantlet.global_position.x, player.global_position.z - mantlet.global_position.z).length() < 3.0
 		hud.set_prompt(tr("UI_PROMPT32O_PUSH") if behind else "")
@@ -1458,6 +1463,9 @@ func _ladders() -> void:
 			behind = true
 		if behind and (Input.is_action_pressed("interact") or (GameState.autotest and not _yuru_on())):
 			mantlet.global_position.z -= 1.4 * dt
+			if not Stage.fast():
+				itiyor = true
+				_manto_eller(dt)
 			if fmod(t, 0.5) < dt:
 				Audio.sfx("wood_creak", -10.0, randf_range(0.9, 1.1))
 		# İş çubuğu: kovalama müziği ve kırmızı nabız yok (KARARLAR: "kovalama müziği sussun")
@@ -1469,6 +1477,8 @@ func _ladders() -> void:
 			hud.bark("SPK_AZAP", "D32O_AZ_VOLLEY", 2.5)
 			sur_er.yaylim(mantlet.global_position + Vector3(0, 0, -1.2), 10, 2.6)
 	sur_er.sus()
+	player.release_both()
+	player.show_remote(true)
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	hud.set_objective("")
@@ -1478,8 +1488,23 @@ func _ladders() -> void:
 	# Hızlı oynayanın arkasında kalmış sözler boş ovada bekletmez: yere bağlı olmayanlar top doldurulurken, namlu soğurken gelir
 	_kalan_soz = sozler.birak(["D32O_T_DITCH", "D32O_N_DITCH", "D32O_T_U1", "D32O_T_01"])
 	sozler.ekle([["SPK_USTA", "D32O_U_END"]])
-	await sozler.bitsin()
 	player.frozen = true
+	if not Stage.fast():      # mantonun tahtasına bakarken konuşuyordu: ardından gelen ustaya döner
+		await GunRange.don(player, usta.global_position + Vector3(0, 1.5, 0))
+	await sozler.bitsin()
+
+
+## Tolga da sırığa iki eliyle dayanır, manto yürüdükçe onunla yürür (telsiz elinde, kolu boşta itiyordu)
+func _manto_eller(dt: float) -> void:
+	player.show_remote(false)
+	var c := player.camera
+	player.global_position.z = move_toward(player.global_position.z, mantlet.global_position.z + SIRIK_Z + 0.72, 2.4 * dt)
+	var x := clampf(mantlet.to_local(player.global_position).x, -1.0, 1.0)
+	var ek := c.global_basis.inverse() * mantlet.global_basis.x
+	var sol := c.to_local(mantlet.to_global(Vector3(x - 0.24, SIRIK_Y, SIRIK_Z)))
+	var sag := c.to_local(mantlet.to_global(Vector3(x + 0.24, SIRIK_Y, SIRIK_Z)))
+	if maxf(sol.length(), sag.length()) < 1.25:
+		player.iki_tut(sol, ek, sag, ek)
 
 
 ## İki marangoz bitmiş merdiveni kaldırıp hendeğin kıyısındaki yığına taşır (söz vardı, taşıyan yoktu). Merdiven kenarı
@@ -2476,17 +2501,15 @@ func _silence() -> void:
 	GameState.flags["hasan_night"] = hasan_choice
 	match hasan_choice:
 		"water":
-			await hud.say("SPK_TOLGA", "D32O_T_WATER")
 			# Su testisi elden ele geçer, Hasan ondan içer (Tolga elindeki keseyi kaldırıyor, ortada su kabı görünmüyordu)
 			var testi := Node3D.new()
 			Mutfak.esya(testi, "esya/el/esya_testi", Vector3(0, -0.13, 0), Vector3(0.18, 0.28, 0.18), 0.0)
-			await Handover.pass_to(self, player, hasan, testi)
+			await hud.say_ile("SPK_TOLGA", "D32O_T_WATER", func() -> void: await Handover.pass_to(self, player, hasan, testi))
 			await hud.say("SPK_HASAN", "D32O_H_WATER")
 			Handover.release(hasan)
 		"leb":
-			await hud.say("SPK_TOLGA", "D32O_T_LEB")
 			# Torba uzatılır, Hasan bir tane alır (leblebi elden sessizce siliniyordu); ikisi yan yana oturuyor
-			await Handover.pass_to(self, player, hasan, Handover.item_model("chickpeas"))
+			await hud.say_ile("SPK_TOLGA", "D32O_T_LEB", func() -> void: await Handover.pass_to(self, player, hasan, Handover.item_model("chickpeas")))
 			GameState.spend("chickpeas", "hasan_leb_32o")
 			await hud.say("SPK_HASAN", "D32O_H_LEB")
 			Handover.release(hasan)

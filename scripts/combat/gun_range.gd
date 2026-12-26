@@ -71,7 +71,7 @@ static func _kur(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
 
 
 ## Tüfeği uzatana bakan oyuncu hedeflere döner (süre, ustanın yüzüne bakarken akmaya başlıyordu). Zaten o yana bakıyorsa dokunmaz.
-static func _don(player: Player, nokta: Vector3) -> void:
+static func don(player: Player, nokta: Vector3) -> void:
 	var to := nokta - player.global_position
 	var fark := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
 	if absf(fark) < 0.7:
@@ -96,7 +96,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	if bak is Node3D and is_instance_valid(bak):      # kişi ya da eşya da verilebilir (dönüş atlanıyordu)
 		bak = (bak as Node3D).global_position
 	if bak is Vector3 and not GameState.autotest:
-		await _don(player, bak)
+		await don(player, bak)
 		if WaveRunner.gone(scene):
 			return {"shots": 0, "hits": 0, "missed": 0, "reached": 0}
 	player.frozen = false
