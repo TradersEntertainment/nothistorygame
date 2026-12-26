@@ -1003,14 +1003,24 @@ var _kepce: Node3D
 var _parca: Node3D
 
 
-## Erimiş motor ve bükülmüş kol
+## Kuşun kazandan çıkan kolu: Urban borusundan tutar; eğilmiş ucunda motor ve sarkmış pervane, altında kopuk kablolar. Avuca sığan
+## kara topaktı, elin arkasında kalıyor, ne olduğu anlaşılmıyordu
 func _erimis_parca() -> Node3D:
 	var pc := Node3D.new()
 	var o := preload("res://scripts/level/ofis.gd").new()
-	var is_ := Color("1d1a17")
-	o.torna(Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3.ZERO), [[0.0, 0.0], [0.040, 0.003], [0.043, 0.023], [0.031, 0.050], [0.0, 0.054]], is_, 14, "parlak")
-	o.boru(Vector3(0.0, 0.030, 0.0), Vector3(0.08, 0.075, 0.03), 0.012, is_.lightened(0.08), "mat", 8)
-	o.boru(Vector3(0.08, 0.075, 0.03), Vector3(0.19, 0.05, 0.08), 0.010, is_.lightened(0.08), "mat", 8)
+	var gri := Color("5e6268")
+	var kanat := Color("b9bcc0")
+	o.boru(Vector3(0.0, -0.07, 0.0), Vector3(0.0, 0.15, 0.0), 0.013, gri, "mat", 8)
+	o.boru(Vector3(0.0, 0.15, 0.0), Vector3(0.045, 0.215, 0.012), 0.012, gri.darkened(0.25), "mat", 8)
+	var m := Transform3D(Basis(Vector3.BACK, -0.45), Vector3(0.05, 0.215, 0.012))
+	o.torna(m, [[0.0, 0.0], [0.030, 0.002], [0.032, 0.026], [0.024, 0.044], [0.0, 0.047]], Color("24221f"), 14, "parlak")
+	for y: float in [1.0, -1.0]:      # iki kanat: biri uzun ve erimiş, öbürü yarıdan kopuk
+		var boy := 0.085 if y > 0.0 else 0.06
+		o.kutu(m * Transform3D(Basis(Vector3.BACK, y * 0.12), Vector3(y * boy * 0.5, 0.053, 0.0)), Vector3(boy, 0.004, 0.024), 0.0015, kanat, "mat")
+		if y > 0.0:
+			o.kutu(m * Transform3D(Basis(Vector3.BACK, -0.75), Vector3(boy + 0.026, 0.036, 0.0)), Vector3(0.075, 0.004, 0.020), 0.0015, kanat.darkened(0.3), "mat")
+	o.boru(Vector3(0.0, -0.065, 0.0), Vector3(0.018, -0.15, 0.012), 0.0035, Color("b0342a"), "mat", 6)
+	o.boru(Vector3(0.0, -0.065, 0.0), Vector3(-0.016, -0.13, 0.016), 0.0035, Color("1a1a1a"), "mat", 6)
 	o.kur(pc)
 	return pc
 
