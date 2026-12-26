@@ -632,7 +632,7 @@ func _istem(id: String) -> String:
 				return "UI_PROMPT39O_SHOW"
 			return "UI_PROMPT39O_AXE" if door_hp < 25.0 and struggles_won == 0 else ""
 		"oldman":
-			return "UI_PROMPT39O_ARM" if phase == "fire" and not _man_follow else ""
+			return "UI_PROMPT39O_ARM" if phase == "fire" and not _man_follow and _odada(player.global_position) else ""
 		"watchfire":
 			return "UI_PROMPT39O_SIT" if phase == "watch" and not _sat else ""
 	return ""
@@ -1482,6 +1482,17 @@ func _yaslan(dt: float) -> void:
 	player.speed_mult = 0.55 if yakin else 0.8
 
 
+## Yanan odanın içi: ihtiyarın koluna yalnız burada girilir (cumbadayken istem çıkıyor, E hiçbir iş yapmıyordu)
+func _odada(p: Vector3) -> bool:
+	return absf(p.x) >= Petrion.HALF and p.y >= Petrion.ROOM_Y - 0.3
+
+
+## Cumbada, odanın ağzında: "Cumbaya tırman" işi bitti, sıradaki içerideki öksürük
+func _cumbada(p: Vector3) -> bool:
+	return p.y > Petrion.ROOM_Y - 0.3 and p.y < Petrion.ROOM_Y + 2.4 and absf(p.z - city.bay_top.z) < 1.2 \
+		and signf(p.x) == signf(city.bay_top.x) and absf(p.x) > absf(city.bay_top.x) - 0.3
+
+
 ## Tolga odadan çıkarsa ihtiyar içeride, eski yerinde yığılır (duvardan geçip sokağın üstünde havada geliyordu)
 func _adami_birak() -> void:
 	_man_follow = false
@@ -1841,8 +1852,9 @@ func _fire() -> void:
 				Fx.edge(Color("8a1c10"), 0.5, 0.6)
 		else:
 			player.eye_height = lerpf(player.eye_height, Player.EYE, dt * 8.0)
-		hud.set_objective((tr("UI_OBJ39O_FIRE") % ceili(roof_left)) if not inside else (tr("UI_OBJ39O_SMOKE") if not _man_follow else tr("UI_OBJ39O_LOWER")),
-			_cumba_isareti(p) if not inside else (old_man.global_position + Vector3(0, 1.0, 0) if not _man_follow else city.lower_window + Vector3(0, 1.0, 0)))
+		var iceri := inside or _cumbada(p)
+		hud.set_objective((tr("UI_OBJ39O_FIRE") % ceili(roof_left)) if not iceri else (tr("UI_OBJ39O_SMOKE") if not _man_follow else tr("UI_OBJ39O_LOWER")),
+			_cumba_isareti(p) if not iceri else (old_man.global_position + Vector3(0, 1.0, 0) if not _man_follow else city.lower_window + Vector3(0, 1.0, 0)))
 		# Düşen kiremitler (evin önündeyken)
 		if player.is_down:
 			_tile_t = maxf(_tile_t, 3.0)      # yerde yatarken sıra işlemez, kalkınca baştan sayar
@@ -1853,7 +1865,7 @@ func _fire() -> void:
 				_drop_tile(p)
 		# Adam kolundan tutulunca yanında yürür; pencerede iple indirilir (E basılı, ibre ortada). İpe alındıktan sonra E
 		# bırakılırsa adam asılı bekler (odaya geri süzülüp yeniden aşağı atlıyordu)
-		if _man_follow and _holder == null and not GameState.autotest and (absf(p.x) < Petrion.HALF or p.y < Petrion.ROOM_Y - 0.3):
+		if _man_follow and _holder == null and not _odada(p):
 			_adami_birak()
 		if _man_follow:
 			old_man.rig.poz_ek = []
@@ -1866,7 +1878,6 @@ func _fire() -> void:
 			_ip_hazir = (pencerede or _holder != null) and (_holder != null or old_man.global_position.distance_to(city.lower_window) < 3.7)
 			var hold := _ip_hazir and (Input.is_action_pressed("interact") or GameState.autotest)
 			_ip_elde = hold
-			_istem_yenile()
 			balance.visible = _ip_hazir
 			player.pinned = hold or _holder != null      # A/D ibreyi sürer; ip elindeyken pencereden ayrılamaz
 			if hold:
@@ -1905,6 +1916,7 @@ func _fire() -> void:
 					_pencereden_bak(dt)
 			if lower_prog >= 1.0:
 				_lowered = true
+		_istem_yenile()      # oyuncu odaya girip çıkınca da değişir
 		if _holder != null and is_instance_valid(old_man):
 			# İp gövdelerin içinden geçiyordu: adamın sırtında bağlı, tutanın iki elinin arasında biter
 			var ic := signf(city.lower_window.x)
@@ -1930,6 +1942,7 @@ func _fire() -> void:
 	player.pinned = false
 	player.speed_mult = 1.0
 	_ip_hazir = false
+	_istem_k = ""
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
 	if e and roof_left <= 0.0:
