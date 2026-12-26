@@ -206,6 +206,13 @@ func _top_man(off: Vector3, look: Dictionary) -> Person:
 
 # ================================================================ akış
 
+## Oyuncu yanına vardı: hedef silinir, hoca döner, başını sallar; söz bitince konuşur
+func _karsila() -> void:
+	hud.set_objective("")
+	turgut.look_target = player
+	turgut.emote("nod")
+
+
 func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH41O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH41O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
@@ -223,7 +230,7 @@ func _run() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ_TALIM_HOCA_O"), turgut, 1.9)
 	hud.say_chain([["SPK_NIHAT", "D41O_N_01"]])
-	await drill.yaklas(turgut, 4.6)
+	await drill.yaklas(turgut, 4.6, _karsila)
 	turgut.look_target = player
 	hud.set_objective("")
 	player.frozen = true
