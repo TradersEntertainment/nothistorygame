@@ -26,6 +26,7 @@ const RESULT := {"kadri": "9.1", "urban": "9.2", "pasha": "9.3", "lutfi": "9.4",
 const YOL := preload("res://scripts/acikdunya/yol.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Towel := preload("res://scripts/chapter8y_towel.gd")
+const AskiGiysi := preload("res://scripts/level/aski_giysi.gd")
 const NEXT_SCENE := {"9.1": "res://scenes/chapter10z.tscn", "9.2": "res://scenes/chapter10b.tscn", "9.3": "res://scenes/chapter10g.tscn", "9.4": "res://scenes/chapter10h.tscn", "9.5": "res://scenes/chapter10a.tscn", "9.7": "res://scenes/chapter10l.tscn", "9.6": "res://scenes/chapter10.tscn"}
 
 var day: CampDay
@@ -164,7 +165,7 @@ func _build_extras() -> void:
 		m.equip("spear")          # padişahın kapısındaki onur muhafızının eli boştu
 	Props.interactable(self, "guards", Vector3(4.6, 2.2, 1.4), GATE_POS + Vector3(0, gy + 1.1, 0))
 	# Hasan'ın arkasında, otağın önünde: kapıya bakınca kadrajda (Hüseyin'in yanındayken ekranın sağ kenarında kalıyordu)
-	_toren_kaftani(GATE_POS + Vector3(-2.35, _ground_y(GATE_POS.z - 1.4), -1.4))
+	_kaftan = AskiGiysi.kur(self, GATE_POS + KAFTAN_YER + Vector3(0, _ground_y(GATE_POS.z + KAFTAN_YER.z), 0), {"yaw": 0.4})
 	# Ara Bölüm'ün havlusu: Tolga'nın pazarın girişinde fıçıya dayadığı yerde durur
 	if _byz and GameState.flags.get("ch8y_done", false):
 		var hv := Towel.DAYAK_AT
@@ -1233,34 +1234,8 @@ func _ip_merdiven(k: Node3D, p: Vector3) -> void:
 
 
 ## Otağ kapısının yanında askıda duran kırmızı tören kaftanı: "Onur... şu kırmızı kaftan" (kapıda kırmızı kaftan yoktu)
+const KAFTAN_YER := Vector3(-2.35, 0, -1.4)
 var _kaftan: Node3D
-
-
-func _toren_kaftani(p: Vector3) -> void:
-	_kaftan = Node3D.new()
-	_kaftan.name = "TorenKaftani"
-	_kaftan.position = p
-	_kaftan.rotation.y = 0.4
-	add_child(_kaftan)
-	# Askılık: iki ayaklı dikme, üstünde kol sırığı
-	Mutfak.direkler(_kaftan, [[Vector3(-0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0.42, -0.05, -0.16), Vector3(0, 1.0, 0), 0.026], [Vector3(0, -0.05, 0.34), Vector3(0, 1.0, 0.0), 0.026],
-		[Vector3(0, 0.96, 0), Vector3(0, 1.93, 0), 0.028], [Vector3(-0.36, 1.78, 0), Vector3(0.36, 1.79, 0), 0.02]], Color("5a3a22"), 17)
-	var kr := preload("res://scripts/level/buro_koridor.gd")
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	kr._giysi(st, {"yer": Vector3(0, 1.86, 0), "yaw": 0.0, "renk": Color(0.56, 0.05, 0.055), "sus": Color(0.68, 0.42, 0.13), "boy": 1.52, "etek": 0.36, "kol": 0.86, "agiz": 0.1, "faz": 1.3})
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "Kaftan"
-	mi.mesh = st.commit()
-	# Kumaş malzemesi arka yüzü 0,35'e karartır; giysi ağının dışı ters sarılı olduğu için kaftan siyaha dönüyordu
-	var mal := kr._kumas_mal().duplicate() as ShaderMaterial
-	var sh := Shader.new()
-	sh.code = mal.shader.code.replace("if (!FRONT_FACING) c *= 0.35;", "")
-	mal.shader = sh
-	mi.material_override = mal
-	_kaftan.add_child(mi)
-	Mutfak.kati(self, Vector3(0.8, 1.8, 0.5), p + Vector3(0, 0.9, 0))
 
 
 ## Muhafızın mızrağı yanına dikilir: iki eliyle eşya verirken elinde kalmaz; döner: geri alınacak düğüm

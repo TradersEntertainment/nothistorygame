@@ -23,6 +23,7 @@ extends Node3D
 const Towel := preload("res://scripts/chapter8y_towel.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SIPER8 := preload("res://scripts/level/siper.gd")
+const Kapanis := preload("res://scripts/level/kapi_kapanis.gd")
 const NO := 80
 const REGION := "gate8y"
 const GATE_X := 37.0
@@ -1913,40 +1914,19 @@ func _kapiyi_kapat() -> void:
 	if not Stage.fast():
 		Stage.walk_on_ground(niko, _kanat_yeri(1.0, 112.0), gy, 2.6)
 		await Stage.walk_on_ground(guard, _kanat_yeri(-1.0, 112.0), gy, 2.6)
-	# Kanatlar yalnız Tolga dışarıdayken kapanır: kapanırken içeri dönen iki surun arasında kapalı kalıyor, bölüm ilerlemiyordu.
-	# Karar kapanış boyunca her karede verilir: dönen ya da kapıya doğru yürüyen varsa kanatlar geri açılır; sürgü ancak
-	# kapı kapalıyken 0,6 sn kimse yanaşmazsa iner
-	var k := 0.0
-	var kapali := 0.0
-	var oz := player.global_position.z
-	var hiz := 0.0              # oyuncunun kapıdan uzaklaşma hızı (yumuşatılmış, m/sn)
-	var kapaniyor := false
-	while kapali < 0.6:
-		await get_tree().physics_frame
-		if not is_inside_tree() or phase in ["lines", "done"]:
-			return
-		if get_tree().paused:
-			continue
-		var dt := get_physics_process_delta_time()      # oyuncunun yürüdüğü saat: takılan ya da yavaş karede kapı onu geçmez
-		var z := player.global_position.z
-		hiz = lerpf(hiz, (z - oz) / dt, 1.0 - exp(-8.0 * dt))
-		oz = z
-		var disarida := z > GATE_Z + 1.4 and not (z < GATE_Z + 6.0 and hiz < -0.3)
-		if disarida != kapaniyor:
-			kapaniyor = disarida
-			if disarida or k > 0.0:
-				Audio.sfx("wood_creak", -5.0, 0.8)
-		k = move_toward(k, 1.0 if disarida else 0.0, dt / 2.0)
-		kapali = kapali + dt if k >= 1.0 else 0.0
-		var a := lerpf(95.0, 0.0, smoothstep(0.0, 1.0, k))
-		_set_leaves(a)
-		guard.global_position = _kanat_yeri(-1.0, a + 17.0)
-		niko.global_position = _kanat_yeri(1.0, a + 17.0)
+	# Kanatlar yalnız Tolga dışarıdayken kapanır, dönerse geri açılır (iki surun arasında kapalı kalıyordu)
+	var kapi := Kapanis.kur(self, Vector3(0, 0, GATE_Z), {
+		"pay": 1.4, "sure": 2.0, "kati": Vector3(HINGE_X * 2.0, 3.6, 0.4), "kati_yer": Vector3(0, 1.7, 0),
+		"surer": func() -> bool: return not phase in ["lines", "done"],
+		"uygula": func(e: float) -> void:
+			var a := lerpf(95.0, 0.0, e)
+			_set_leaves(a)
+			guard.global_position = _kanat_yeri(-1.0, a + 17.0)
+			niko.global_position = _kanat_yeri(1.0, a + 17.0)})
+	if not await kapi.bitti:
+		return
 	_kapi_kapandi = true
-	_block(Vector3(HINGE_X * 2.0, 3.6, 0.4), Vector3(0, 1.7, GATE_Z))
-	Audio.sfx("door_metal", -5.0, 0.7)
-	await _wait(0.2)
-	Audio.sfx("wood_creak", -9.0, 1.2)      # sürgü yuvasına
+	await _wait(0.2)      # sürgü yuvasına
 	_bar.position = BAR_AT
 	_bar.rotation = Vector3.ZERO
 
