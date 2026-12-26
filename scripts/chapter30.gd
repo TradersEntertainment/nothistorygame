@@ -140,6 +140,7 @@ func _nisan_dur() -> void:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	_ova_kur()
 	await hud.card([[tr("UI_CH30_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH30_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	Audio.ambience("amb_wall_night")
@@ -163,6 +164,38 @@ func _run() -> void:
 	await _fight()
 	await _emperor()
 	await _end_chapter()
+
+
+var _kosan := {}          # tüfeğin hedefleri (GunRange.hazirla)
+var _bekleyen := {}       # x → ovada omzunda merdivenle sırasını bekleyen bölük
+
+
+## Merdivenciler baştan ovada, yedek bölüklerin hizasında bekler: koşu onların olduğu yerden başlar (ovanın ortasında
+## birden beliriyor, atış bitince de oldukları yerde yok oluyorlardı)
+func _ova_kur() -> void:
+	for x: float in LADDERS:
+		var l := _boluk_kur(x)
+		_bekleyen[x] = l
+		(l["node"] as Node3D).visible = true
+		for c: Node3D in l["team"]:
+			c.visible = true
+		l["stage"] = "carry"
+		_carry_step(l, 0.0)
+		l["stage"] = "wait"
+	var runners: Array = []
+	for i in 4:
+		var x: float = LADDERS[i]
+		runners.append({"coat": [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("e8e0d0")][i], "hat": ["azap", "bork", "turban", "azap"][i],
+			"path": [Vector3(x + 6.0, 0, 46.0), Vector3(x + 2.0, 0, 26.0), Vector3(x, 0, Blachernae.WALL_Z1 + 3.0)], "delay": i * 1.6, "ladder": true})
+	var hz: Dictionary = await GunRange.hazirla(self, player, {"runners": runners})
+	for s: Soldier in hz["men"]:
+		var yol: Array = s.get_meta("path")
+		var p: Vector3 = yol[0]
+		p.y = Blachernae.zemin_y(p.x, p.z)
+		s.global_position = p
+		s.face_toward(yol[-1])
+		s.visible = true
+	_kosan = hz
 
 
 ## 1. Ovadan merdiven taşıyanlar koşar; Tolga sur yolundan tüfekle (vurulan bölük merdivenini bırakır)
@@ -195,12 +228,9 @@ func _gun() -> void:
 		back.tween_property(_gun_giver, "global_position", home, 0.05 if Stage.fast() else 1.2)
 	else:
 		hud.say_chain(satir)
-	var runners: Array = []
-	for i in 4:
-		var x: float = LADDERS[i]
-		runners.append({"coat": [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("e8e0d0")][i], "hat": ["azap", "bork", "turban", "azap"][i],
-			"path": [Vector3(x + 6.0, 0, 46.0), Vector3(x + 2.0, 0, 26.0), Vector3(x, 0, Blachernae.WALL_Z1 + 3.0)], "delay": i * 1.6, "ladder": true})
-	var res: Dictionary = await GunRange.run(self, hud, player, {"runners": runners, "shots": _rifle_shots,
+	while _kosan.is_empty():
+		await get_tree().process_frame
+	var res: Dictionary = await GunRange.run(self, hud, player, {"hazir": _kosan, "kosar_biter": true, "shots": _rifle_shots,
 		"limit": 26.0 + maxf(0.0, _rifle_shots - 4) * 5.5, "speed": 2.4, "objective": tr("UI_OBJ30_GUN") % _rifle_shots,
 		"look": Vector3(0, 1.0, 30.0), "ground": Blachernae.zemin_y,
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D30_T_GUN_BAD"]])})      # "bu alet" derken tüfek elde
@@ -339,7 +369,21 @@ func _pole_show(p: float) -> void:
 		player.sol_tut(_pole.transform * Vector3(0, 0, -0.32), -_pole.basis.z)      # yumruk sırığı sarar, itince sırıkla gider
 
 
+## Bekleyen bölük (yoksa yenisi) sıraya girer: delay sn sonra yola çıkar
 func _spawn_ladder(x: float, delay: float) -> void:
+	var l: Dictionary = _bekleyen[x] if _bekleyen.has(x) else _boluk_kur(x)
+	_bekleyen.erase(x)
+	l["t"] = -delay
+	_merdivenciler.append_array(l["team"])
+	_ladders.append(l)
+
+
+var _boluk_n := 0
+
+
+func _boluk_kur(x: float) -> Dictionary:
+	var bn := _boluk_n
+	_boluk_n += 1
 	var lh := WALK + 0.6
 	var lad := Ladder.new(lh, TILT, Color("6a4a2c"))
 	var bz := Blachernae.WALL_Z1 + lh * sin(deg_to_rad(TILT)) + 0.12
@@ -350,18 +394,17 @@ func _spawn_ladder(x: float, delay: float) -> void:
 	# Merdiveni üç kişilik bölük taşır (yatay, omuz hizasında, dibi önde); biri tırmanır, ikisi dibini tutar
 	var team: Array = []
 	for k in 3:
-		var c := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(_ladders.size() + k) % 3], "stand", ["azap", "bork", "azap"][k])
+		var c := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(bn + k) % 3], "stand", ["azap", "bork", "azap"][k])
 		c.set_meta("no_talk", true)
 		c.set_meta("climber", true)
 		c.set_meta("no_turn", true)
 		c.rotation.y = PI
 		add_child(c)
 		c.visible = false
-		c.set_meta("kaftan", [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(_ladders.size() + k) % 3])
+		c.set_meta("kaftan", [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(bn + k) % 3])
 		team.append(c)
-		_merdivenciler.append(c)
-	_ladders.append({"node": lad, "climber": team[0], "team": team, "t": -delay, "x": x, "state": "up",
-		"stage": "wait", "st": 0.0, "base": base})
+	return {"node": lad, "climber": team[0], "team": team, "t": 0.0, "x": x, "state": "up",
+		"stage": "wait", "st": 0.0, "base": base}
 
 
 const CARRY_T := 5.5       # ovadan surun dibine taşıma (sn)
@@ -446,18 +489,30 @@ func _push(l: Dictionary) -> void:
 		if c.rig:
 			c.rig.activity = ""
 		c.set_meta("no_turn", false))
-	tw.chain().tween_property(c, "global_position", dus + Vector3(0, 0, 16.0), 11.0)
-	tw.chain().tween_callback(func(): c.visible = false)
+	tw.chain().tween_callback(_ovaya_cekil.bind(c, 1.6))
 	# Dipte tutan ikisi merdiven devrilince geri kaçar
 	for i in range(1, (l.get("team", []) as Array).size()):
 		var h: Soldier = l["team"][i]
 		h.set_meta("no_turn", false)
 		var run := create_tween()
 		run.tween_interval(0.4 + i * 0.15)
-		run.tween_property(h, "global_position", h.global_position + Vector3(randf_range(-2.0, 2.0), 0, 14.0), 3.0)
-		run.tween_callback(func(): h.visible = false)
+		run.tween_callback(_ovaya_cekil.bind(h, 4.6))
 	hud.bark("SPK_TOLGA", "D30_T_PUSH", 2.0)
 	_update_objective()
+
+
+## Merdiveni devrilen bölük yedeklerin hizasına döner, orada durup sura bakar (kaçarken ovanın ortasında yok oluyordu)
+func _ovaya_cekil(c: Soldier, hiz: float) -> void:
+	if not is_instance_valid(c):
+		return
+	var a := c.global_position
+	var b := Vector3(a.x + randf_range(-1.6, 1.6), 0.0, Blachernae.WALL_Z1 + 36.0 + randf_range(0.0, 3.0))
+	var tw := c.create_tween()
+	tw.tween_method(func(u: float) -> void:
+		var p := a.lerp(b, u)
+		p.y = Blachernae.zemin_y(p.x, p.z)
+		c.global_position = p, 0.0, 1.0, maxf(b.z - a.z, 1.0) / hiz)
+	tw.tween_callback(func() -> void: c.face_toward(Vector3(c.global_position.x, 0.0, Blachernae.WALL_Z1)))
 
 
 var _boarded: Array = []       # sur yoluna çıkıp bekleyenler (dövüşte bunların yerinde dövüşülür)
@@ -465,6 +520,7 @@ var _boarded: Array = []       # sur yoluna çıkıp bekleyenler (dövüşte bun
 
 func _board(l: Dictionary) -> void:
 	l["state"] = "gone"
+	l["cikti"] = true
 	boarders += 1
 	# Mazgaldan sur yoluna atlar, kılıcını çeker, oyuncuya döner (yoktan belirmesin)
 	var c: Soldier = l["climber"]
@@ -587,10 +643,16 @@ func _fight() -> void:
 		if is_instance_valid(_boarded[k]):
 			_geri_in(_boarded[k])
 	player.frozen = false
-	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "spathion", 0.42)
+	# Rakip yan kulenin dibinden sur yolu boyunca koşup gelir (altı metre ötede birden beliriyordu)
+	var kule := -15.0 if player.global_position.x > 0.0 else 15.0
+	_kule_x = kule
+	var r: Dictionary = await StoryDuel.fight(self, hud, player, specs, "spathion", 0.42, 75.0, {"from": Vector3(kule, WALK, 2.3)})
 	_duel_won = r["won"]
 	player.frozen = false
 	hud.say_chain([["SPK_TOLGA", "D30_T_DUEL" if _duel_won else "D30_T_LOST"]])
+
+
+var _kule_x := 15.0
 
 
 ## Düello rakibinin yeri: oyuncunun iki yanında, sur yolunun zemini olan, oyuncunun gözünden göğsüne engelsiz görülen,
@@ -619,6 +681,15 @@ func _duel_spot_ok(p: Vector3, used: Array) -> bool:
 	los.exclude = [player.get_rid()]
 	var hit := space.intersect_ray(los)
 	return hit.is_empty() or (hit["collider"] as Node).is_in_group("persons")
+
+
+## Sura dayalı kalan en yakın merdivenin yeri (yoksa INF)
+func _kacis_merdiveni(p: Vector3) -> float:
+	var en := INF
+	for l: Dictionary in _ladders:
+		if l.get("cikti", false) and absf(float(l["x"]) - p.x) < absf(en - p.x):
+			en = l["x"]
+	return en
 
 
 ## 4. İmparator sur yoluna çıkar (merdivenden), meşalelerin arasında. Tespit karesi.
@@ -656,8 +727,19 @@ func _emperor() -> void:
 		var lane := Vector3(0, 0, -0.9 * float(n_ret % 2))
 		var dw := dn.create_tween()
 		dw.tween_interval(0.9 * float(n_ret))
-		dw.tween_property(dn, "global_position", stair_hi + lane, 1.6)
-		dw.tween_property(dn, "global_position", stair_lo + lane, 1.3)
+		var kacis := _kacis_merdiveni(dn.global_position)
+		if kacis != INF:
+			# Geldiği merdivenden geri iner (şehrin içine koşup rampanın dibinde yok oluyordu)
+			var kenar := Vector3(kacis, WALK, Blachernae.WALL_Z1 - 1.0)
+			dw.tween_property(dn, "global_position", kenar, clampf(dn.global_position.distance_to(kenar) / 4.5, 0.2, 2.4))
+			dw.tween_property(dn, "global_position", Vector3(kacis, WALK + 0.9, Blachernae.WALL_Z1 - 0.1), 0.5)
+			dw.tween_callback(func() -> void:
+				for pc in dn.find_children("*", "Person", true, false):
+					(pc as Person).set_activity("climb_a"))
+			dw.tween_property(dn, "global_position", Vector3(kacis, 0.0, Blachernae.WALL_Z1 + (WALK + 0.6) * sin(deg_to_rad(TILT)) + 0.5), 4.0)
+		else:
+			dw.tween_property(dn, "global_position", stair_hi + lane, 1.6)
+			dw.tween_property(dn, "global_position", stair_lo + lane, 1.3)
 		dw.tween_callback(func(): dn.visible = false)
 		n_ret += 1
 	if retreating:

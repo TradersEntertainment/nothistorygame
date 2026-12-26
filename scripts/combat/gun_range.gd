@@ -12,7 +12,9 @@ extends RefCounted
 ##              verir (WallCrowd). "crowd_side": "B" (düşman tarafı), "crowd_cap": 22
 ##   "shots": 4, "limit": 25.0, "speed": 2.1, "objective": metin, "look": Vector3 (hedef işareti)
 ##              metindeki atış sayısı ("· 4 atış") her atışta azalır
+##   "mesale": true   gece: mazgaldaki her hedefin yanında meşale yanar (40 m'den karanlıkta seçilmiyor, işaret boş mazgalda sanılıyordu)
 ##   "son_soz": Callable (isabet)   atış bitince, tüfek daha eldeyken beklenen kapanış sözü (o sırada ateş kapalı)
+##   "kosar_biter": true   atış bitince vurulmayan koşanlar yolunun sonuna dek koşar (yoksa ovanın ortasında yok olurlar)
 ## Döner: {"shots", "hits", "missed", "reached"}
 
 const PEEK_UP := 2.2          # mazgalda görünme süresi
@@ -52,6 +54,11 @@ static func _kur(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
 		s.set_meta("t", float(r.get("phase", 0.0)))
 		s.set_meta("peek", true)
 		men.append(s)
+		if spec.get("mesale", false):
+			var on: Vector3 = r.get("face", player.global_position) - (r["pos"] as Vector3)
+			on.y = 0.0
+			on = on.normalized()
+			Night.torch(scene, (r["pos"] as Vector3) + on.cross(Vector3.UP) * 0.85 - on * 0.2, 2.35)
 	var crowd: WallCrowd = null
 	if spec.has("crowd_box"):
 		var avoid: Array = men.map(func(s: Soldier): return s.get_meta("base", s.global_position))
@@ -147,7 +154,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		hud.set_qte("")
 		hud.set_objective("")
 		for s: Soldier in men:
-			_cekil(s)
+			_cekil(s, speed if spec.get("kosar_biter", false) else 0.0, ground)
 		men = []
 		await (spec["son_soz"] as Callable).call(gun.hits)
 		if WaveRunner.gone(scene):
@@ -157,7 +164,7 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 	player.frozen = was_frozen
 	hud.set_objective("")
 	for s: Soldier in men:
-		_cekil(s)
+		_cekil(s, speed if spec.get("kosar_biter", false) else 0.0, ground)
 	return res
 
 
@@ -187,7 +194,10 @@ static func _isaretli(men: Array, player: Player, simdi: Soldier) -> Soldier:
 
 ## Atış bitti: mazgalda ayakta olan siperin ardına çöküp gider, vurulan düştüğü yerde bir süre yatar (gözün önünde bir
 ## karede yok oluyorlardı)
-static func _cekil(s: Soldier) -> void:
+static func _cekil(s: Soldier, hiz := 0.0, zemin := Callable()) -> void:
+	if hiz > 0.0 and s.visible and s.is_inside_tree() and s.has_meta("path") and not s.has_meta("gun_down"):
+		_kos_bitir(s, hiz, zemin)
+		return
 	if not s.visible or not s.is_inside_tree() or (not s.has_meta("gun_down") and (not s.has_meta("peek") or s.has_meta("ducked"))):
 		s.queue_free()
 		return
@@ -196,6 +206,30 @@ static func _cekil(s: Soldier) -> void:
 		tw.tween_interval(8.0)
 	else:
 		tw.tween_property(s, "position:y", s.position.y - PEEK_DROP, 0.3)
+	tw.tween_callback(s.queue_free)
+
+
+## Vurulmayan koşan kalan yolunu koşar, sonunda (surun dibinde) kaybolur
+static func _kos_bitir(s: Soldier, hiz: float, zemin: Callable) -> void:
+	var yol: Array = s.get_meta("path")
+	var boy := 0.0
+	for i in yol.size() - 1:
+		boy += (yol[i] as Vector3).distance_to(yol[i + 1])
+	var d0 := maxf(0.0, float(s.get_meta("t"))) * hiz
+	if boy - d0 < 0.5:
+		s.queue_free()
+		return
+	var tw := s.create_tween()
+	tw.tween_method(func(m: float) -> void:
+		var p := along(yol, m)
+		if p == Vector3.INF:
+			return
+		if zemin.is_valid():
+			p.y = zemin.call(p.x, p.z)
+		s.global_position = p
+		s.face_toward(yol[-1])
+		if s.rig:
+			s.rig.activity = "run_a" if fmod(m, 1.0) < 0.5 else "run_b", d0, boy - 0.05, (boy - d0) / (hiz * 1.4))
 	tw.tween_callback(s.queue_free)
 
 
