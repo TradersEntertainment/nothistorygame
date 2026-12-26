@@ -3628,8 +3628,8 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 				else:
 					var c := smoothstep(0.0, 1.0, (u - 0.58) / 0.42)
 					kx = lerpf(0.45, -1.95, c)
-					kz = 0.12 + 1.0 * sin(PI * c)
-					kd = -0.2 - 1.15 * sin(PI * c)
+					kz = 0.12 + 1.75 * sin(PI * c)      # el omuzdan yukarı kalkar: suyun üstünde görünür
+					kd = -0.2 - 0.95 * sin(PI * c)
 				(q[0] as Node3D).rotation = (q[0] as Node3D).rotation.lerp(Vector3(kx, 0, kz * float(q[2])), clampf(delta * 14.0, 0.0, 1.0))
 				_elbow(q[1], kd, clampf(delta * 14.0, 0.0, 1.0))
 			body.rotation.x = lerpf(body.rotation.x, 0.34, k)

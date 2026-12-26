@@ -12,15 +12,22 @@ static func basla(c: Node, p: Player, is_: String) -> void:
 	n.call(is_)
 
 
+## Bölüm 2'nin iki yüzme yolu gerçek hızda (yuzme_oyna.gd)
+func b2() -> void:
+	var o: Node = (load("res://tests/_cevre/yuzme_oyna.gd") as GDScript).new()
+	o.set("ch", ch)
+	o.set("pl", pl)
+	ch.add_child(o)
+
+
 func b18() -> void:
 	var hud: Hud = ch.get("hud")
 	hud.set_fade(0.0)
-	hud.visible = false
 	pl.frozen = false
 	pl.pinned = false
 	pl.show_remote(true)
 	pl.global_position = Vector3(6.0, -0.6, 13.0)
-	await _dizi("b18", 24, 0.22)
+	await _dizi("b18", 24, 0.16)
 
 
 func b17() -> void:

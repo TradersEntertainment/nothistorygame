@@ -999,6 +999,46 @@ void fragment() {
 """
 
 
+## Suyun altı: yoğun yeşil-mavi sis (18'de suya düşünce dip, güneşli kuru kumsal gibi görünüyordu). Kendi sualtı sisi
+## olan sahneye (level.set_underwater, Bölüm 2) dokunmaz. Gece suyu karanlıktır: renk havanın kendi sisine göre kısılır.
+static func sis(n: Node, on: bool) -> void:
+	if n == null or not n.is_inside_tree():
+		return
+	var sahne := n.get_tree().current_scene
+	var lv = sahne.get("level") if sahne else null
+	if lv is Node and (lv as Node).has_method("set_underwater"):
+		return
+	var cam := n.get_viewport().get_camera_3d()
+	var env: Environment = null
+	if cam:
+		env = cam.environment if cam.environment else cam.get_world_3d().environment
+	if not on:
+		if _sis_env != null and is_instance_valid(_sis_env):
+			for a: String in _sis_eski:
+				_sis_env.set(a, _sis_eski[a])
+		_sis_env = null
+		return
+	if env == null or _sis_env == env:
+		return
+	_sis_env = env
+	_sis_eski = {}
+	for a: String in ["fog_enabled", "fog_mode", "fog_density", "fog_light_color", "fog_light_energy", "fog_sun_scatter", "fog_sky_affect", "fog_height_density"]:
+		_sis_eski[a] = env.get(a)
+	var par := env.fog_light_color.get_luminance() * env.fog_light_energy if env.fog_enabled else 0.6
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_density = 0.16
+	env.fog_height_density = 0.0
+	env.fog_sun_scatter = 0.0
+	env.fog_sky_affect = 1.0
+	env.fog_light_energy = 1.0
+	env.fog_light_color = Color("2f8a86") * clampf(par / 0.5, 0.12, 1.0)
+
+
+static var _sis_env: Environment = null
+static var _sis_eski: Dictionary = {}
+
+
 # ================================================================ yüzen kişiler
 
 ## Sudaki kişi (Person "swim"): kulaç attıkça eli suya girer, sıçratır, çevresinde halka ve köpük; ses uzaktan. Kişiyle silinir.
@@ -1022,6 +1062,7 @@ class Yuzucu extends Node:
 	var _h := 0.0
 	var _d := 0.0
 	var _sn := 0.0
+	var _yuk := 0.0
 
 	func _ready() -> void:
 		process_priority = 60
@@ -1041,6 +1082,10 @@ class Yuzucu extends Node:
 			if _rig == null:
 				return
 			_el = [_rig.get("elbow_l"), _rig.get("elbow_r")]
+		# Boyu kısa olanın gözü, uzunun göğsü suda kalıyordu: çene suyun hemen üstünde (sallanma sürer, düzeltme yavaş)
+		if _rig.head and _rig.body:
+			_yuk = clampf(_yuk + clampf(su + 0.2 - _rig.head.global_position.y, -0.3, 0.3) * minf(delta * 1.5, 1.0), -0.35, 0.45)
+			_rig.body.position.y = _yuk
 		for i in 2:
 			var e := _el[i] as Node3D
 			if e == null:
