@@ -2550,7 +2550,7 @@ static func _su_izi() -> MeshInstance3D:
 		_su_izi_sh = Shader.new()
 		_su_izi_sh.code = """
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 void fragment() {
 	float v = UV.y;
 	float dal = sin(v * 26.0 - TIME * 1.7 + sin(UV.x * 9.0 + TIME * 0.6) * 0.9);
@@ -2558,11 +2558,8 @@ void fragment() {
 	float kenar = 1.0 - smoothstep(0.0, 0.05, abs(v - 0.05));
 	float golge = 1.0 - smoothstep(0.0, 0.3, v);
 	float acik = clamp(halka * 0.75 + kenar * 0.8, 0.0, 1.0);
-	ALBEDO = mix(vec3(0.0), vec3(0.62, 0.68, 0.6), acik);
-	ALPHA = clamp(max(acik * 0.6, golge * 0.55), 0.0, 0.8);
-	ROUGHNESS = 0.2;
-	SPECULAR = 0.6;
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	ALBEDO = mix(vec3(0.0, 0.01, 0.015), vec3(0.5, 0.58, 0.58), acik);      // halkalarla aynı ton
+	ALPHA = clamp(max(acik * 0.55, golge * 0.6), 0.0, 0.8);
 }
 """
 		# Çevre: gövdenin su yüzündeki kesiti (pruvadan kıça sancak, kıçtan pruvaya iskele)

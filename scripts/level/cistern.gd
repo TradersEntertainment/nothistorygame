@@ -783,11 +783,12 @@ void fragment() {
 	if (clear_r > 0.0) {
 		float cd = length(wp.xz - clear_pos.xz);
 		ALPHA *= mix(0.55, 1.0, smoothstep(clear_r * 0.3, clear_r * 1.3, cd));
-		// Berrak suyun yüzü yine de seçilsin: ince, kıpırdayan kırışık çizgileri kandilde parlar (yüzey yokmuş gibi duruyordu)
-		float q = n2(p * 2.6 + vec2(t * 0.8, -t * 0.5)) + 0.35 * n2(p * 7.0 - vec2(t, t * 0.7));
-		float kir = (1.0 - smoothstep(0.0, 0.045, abs(q - 0.68))) * (1.0 - smoothstep(clear_r * 0.9, clear_r * 1.4, cd));
-		ALBEDO = mix(ALBEDO, vec3(0.55, 0.62, 0.55), kir * 0.7);
-		ALPHA = max(ALPHA, kir * 0.34);
+		// Berrak suyun yüzü yine de seçilsin: yayvan, kopuk kopuk kıpırdayan ışık kırışıkları (yüzey yokmuş gibi duruyordu)
+		float q = n2(p * vec2(1.5, 3.4) + vec2(t * 0.8, -t * 0.5)) + 0.3 * n2(p * 6.0 - vec2(t, t * 0.7));
+		float kir = (1.0 - smoothstep(0.0, 0.11, abs(q - 0.66))) * smoothstep(0.35, 0.8, n2(p * 0.9 + vec2(-t * 0.3, t * 0.2)));
+		kir *= 1.0 - smoothstep(clear_r * 0.9, clear_r * 1.4, cd);
+		ALBEDO = mix(ALBEDO, vec3(0.42, 0.5, 0.46), kir * 0.6);
+		ALPHA = max(ALPHA, kir * 0.2);
 	}
 	float sparkle = pow(n2(p * 3.1 + vec2(t * 1.7, -t * 1.3)), 5.0) * 2.5;
 	float far = smoothstep(0.35, 0.95, fres);
