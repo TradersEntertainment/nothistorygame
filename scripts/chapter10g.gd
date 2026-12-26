@@ -165,6 +165,83 @@ func _fatih_yerine(x: float) -> void:
 		_muhafiz_yeri(galata.fatih_guards[i], Vector3(-1.6 if i == 0 else 1.6, 0, -0.8))
 
 
+## "Kırmızı kaftan": modelin dokusunda kırmızı zeminin üstünü sık altın sırma kaplıyor, iki adım öteden kaftan turuncu görünüyordu.
+## Zemin koyu kırmızıya boyanır, sırma kısılır; kenar bordürü, ten, kürk ve sarık olduğu gibi kalır. Ekran kartı bir kez boyar
+const KAFTAN_SH := """shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+uniform sampler2D doku : filter_linear_mipmap, repeat_disable;
+float doygun(vec3 c) { float u = max(c.r, max(c.g, c.b)); return (u - min(c.r, min(c.g, c.b))) / max(u, 0.001); }
+float kumas(vec3 c) {
+	return smoothstep(0.56, 0.66, doygun(c)) * (1.0 - smoothstep(0.60, 0.68, c.g / max(c.r, 0.001))) * smoothstep(0.32, 0.42, c.r);
+}
+void fragment() {
+	vec3 c = textureLod(doku, UV, 0.0).rgb;
+	float gr = c.g / max(c.r, 0.001);
+	float s = doygun(c);
+	float zemin = (1.0 - smoothstep(0.42, 0.52, gr)) * smoothstep(0.66, 0.76, s) * smoothstep(0.30, 0.42, c.r);
+	float m = max(max(kumas(textureLod(doku, UV, 4.0).rgb), kumas(textureLod(doku, UV, 6.0).rgb)), zemin);
+	m *= smoothstep(0.45, 0.6, s) * smoothstep(0.12, 0.25, c.r) * (1.0 - smoothstep(0.85, 1.0, gr));
+	float sirma = smoothstep(0.42, 0.66, gr) * 0.5;
+	vec3 kirmizi = vec3(0.533 * (0.35 + 1.01 * c.r), 0.0645 * (0.4 + 1.3 * c.r), 0.0731 * (0.4 + 1.3 * c.r));
+	COLOR = vec4(mix(c, mix(kirmizi, c * vec3(0.8, 0.6, 0.5), sirma), m), 1.0);
+}
+"""
+var _kaftan_eski: Array = []      # [malzeme, özellik, eski doku]: malzeme bölümler arasında ortak, çıkarken geri verilir
+
+func _kaftan_boya() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var yer: Array = []
+	var src: Texture2D = null
+	for i in 80:      # model geç yüklenebilir
+		for n: Node in galata.fatih.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or not mi.has_meta("gderi"):
+				continue
+			for k in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(k)
+				for ad: String in ["albedo_texture", "emission_texture", "shader_parameter/texture_albedo", "shader_parameter/texture_emission"]:
+					var t := m.get(ad) as Texture2D if m else null
+					if t and t.resource_path.get_file().begins_with("fatih_Color"):
+						src = t
+						yer.append([m, ad, t])
+		if src:
+			break
+		await get_tree().create_timer(0.5, false).timeout
+	if src == null:
+		return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(src.get_size())
+	vp.disable_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var r := ColorRect.new()
+	r.size = src.get_size()
+	var sm := ShaderMaterial.new()
+	sm.shader = Shader.new()
+	sm.shader.code = KAFTAN_SH
+	sm.set_shader_parameter("doku", src)
+	r.material = sm
+	vp.add_child(r)
+	add_child(vp)
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	var im := vp.get_texture().get_image()
+	vp.queue_free()
+	if im == null or im.is_empty():
+		return
+	im.generate_mipmaps()
+	var yeni := ImageTexture.create_from_image(im)
+	for y: Array in yer:
+		(y[0] as Material).set(y[1], yeni)
+	_kaftan_eski = yer
+
+
+func _exit_tree() -> void:
+	for y: Array in _kaftan_eski:
+		if y[0]:
+			(y[0] as Material).set(y[1], y[2])
+
+
 func _muhafiz_yeri(m: Node3D, fark: Vector3) -> void:
 	var p := _f_yer + fark
 	m.position = Vector3(p.x, _zemin(p) - 0.04, p.z)
@@ -180,8 +257,11 @@ func _gemi_yuru(delta: float) -> void:
 	var x := s.position.x + (0.0 if _bagli else 3.4 / sqrt(1.0 + egim * egim)) * agir * clampf(_yol_t / 3.0, 0.15, 1.0) * clampf((DURAK_X - s.position.x) / 14.0, 0.0, 1.0) * delta
 	var lp := s.to_local(player.global_position)
 	var yaw := s.rotation.y
-	s.position = Vector3(x, Galata.WATER_Y, _rota_z(x))
+	# Yol alırken hafifçe inip kalkar ve yatar (bağlıyken durgun: iskele tahtası bordaya oturur)
+	var sal := 0.0 if _bagli else smoothstep(1.0, 6.0, _yol_t)
+	s.position = Vector3(x, Galata.WATER_Y + 0.05 * sin(_yol_t * 1.05) * sal, _rota_z(x))
 	s.rotation.y = -(PI / 2.0 + atan2(_rota_z(x + 0.5) - _rota_z(x - 0.5), 1.0))
+	s.rotation.z = 0.011 * sin(_yol_t * 0.78) * sal
 	if _yolcu:
 		player.global_position = s.to_global(Vector3(clampf(lp.x, -1.25, 1.25), 2.5, clampf(lp.z, -7.9, 4.6)))
 		player.rotation.y += s.rotation.y - yaw
@@ -202,6 +282,7 @@ func _run() -> void:
 	await hud.card([[tr("UI_CH10G_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH10G_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 	await _fatih_yerine(F_GEMI)
+	_kaftan_boya()
 	player.global_position = Galata.SPAWN + Vector3(0, 0.1, 0)
 	# Teşekkür kayıkçıya: rıhtımın önündeki kayığa dönük açılır (yayma P2: kayıkçı oyuncunun arkasında kalıyordu)
 	player.face(Vector3(Galata.SPAWN.x + 3.0, Galata.WATER_Y + 0.9, 2.8))
@@ -1109,6 +1190,7 @@ func _run_shots() -> void:
 	DirAccess.make_dir_recursive_absolute(GameState.shots_dir)
 	hud.set_fade(0.0)
 	await _fatih_yerine(F_GEMI)
+	_kaftan_boya()
 	await get_tree().create_timer(0.8, false).timeout
 	player.global_position = Galata.WINE + Vector3(-3.5, 0.1, 5.0)
 	player.face(Galata.WINE + Vector3(4.0, 2.0, -6.0))

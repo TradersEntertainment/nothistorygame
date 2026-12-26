@@ -481,13 +481,14 @@ static func gemiler(parent: Node3D, yerler: Array, tur: String) -> Node3D:
 	return filo(parent, yerler, func(g: Node3D) -> void: _tur(g, tur), "Gemi_" + tur, tur)
 
 
+## Gövdenin üçte birinden çoğu suyun (yerel y 0) altında: kıç 0,7 m, baş 1,2 m havada duruyor, nef suya değmeden asılı görünüyordu
 const KOKA_KS := [
-	{"z": -10.4, "w": 0.35, "top": 5.6, "bottom": 1.0},
-	{"z": -8.6, "w": 1.9, "top": 4.7, "bottom": -0.4},
-	{"z": -4.5, "w": 2.9, "top": 3.5, "bottom": -0.9},
-	{"z": 1.0, "w": 3.1, "top": 3.2, "bottom": -1.0},
-	{"z": 6.0, "w": 2.8, "top": 3.9, "bottom": -0.7},
-	{"z": 9.6, "w": 2.0, "top": 5.6, "bottom": 0.6},
+	{"z": -10.4, "w": 0.35, "top": 5.6, "bottom": -0.1},
+	{"z": -8.6, "w": 1.9, "top": 4.7, "bottom": -1.3},
+	{"z": -4.5, "w": 2.9, "top": 3.5, "bottom": -1.9},
+	{"z": 1.0, "w": 3.1, "top": 3.2, "bottom": -2.0},
+	{"z": 6.0, "w": 2.8, "top": 3.9, "bottom": -1.8},
+	{"z": 9.6, "w": 2.0, "top": 5.6, "bottom": -1.1},
 ]
 
 
@@ -503,9 +504,11 @@ static func _tur(g: Node3D, tur: String) -> void:
 			kadirga(g, {"tohum": 6, "acik": true, "renk": Color("4a3a2a"), "bant": Color("a08038"), "tente": Color("7a2a2a"), "serit": Color("d8c8a0"), "bayrak": Color("7a2a2a"), "hilal": false})
 		"koka":
 			nao(g, KOKA_KS, 2.4, {"renk": Color("4a3524"), "bant": Color("8a6a34"), "bant_y": 2.9, "direk": 0.8, "acik": true, "kasara": true})
+			su_izi(g, INF)
 		"koka_demirli", "koka_venedik":      # zincirin ardında, iskelede yatan nef: yelkenleri sarılı, direğinde sancağı
 			var vn := tur == "koka_venedik"
 			nao(g, KOKA_KS, 2.4, {"renk": Color("503826") if vn else Color("43301f"), "bant": Color("a8842e") if vn else Color("8a2a24"), "bant_y": 2.9, "direk": 0.8, "kasara": true})
+			su_izi(g, INF)
 			var ds := Vector3(0, 18.7, -1.4)
 			if vn:
 				venedik_sancagi(g, ds, Vector3.BACK, 2.6, 1.5)
@@ -513,8 +516,10 @@ static func _tur(g: Node3D, tur: String) -> void:
 				preload("res://scripts/world/ist/kumas.gd").bayrak(g, ds, Vector3.BACK, 2.6, 1.5, Color("ece6d8"), [[0.0, 0.41, 1.0, 0.59, Color("b02028")], [0.42, 0.0, 0.56, 1.0, Color("b02028")]], 16, "Sancak", 0.0, false)
 		"kayik":
 			kayik_ic(g, Color("5a4028"), Color("7a5a34"), {"tohum": 4})
+			su_izi(g, INF)
 		"kayik_kurek":
 			kayik_ic(g, Color("4a3422"), Color("6a4a2c"), {"tohum": 9, "kurek": false, "oturak_y": 0.4})
+			su_izi(g, INF)
 			Gemi.kurekler(g, [[Vector3(-0.2, 0.95, 0.78), Vector3(-2.2, 0.0, 0.2)], [Vector3(0.2, 0.95, 0.78), Vector3(2.2, 0.0, 0.2)]], 0.03, Color("9a7a50"))
 
 
@@ -706,6 +711,7 @@ static func isik_yolu(kok: Node3D, yerler: Array, su_y: float, guc := 0.6, dalga
 const SU_IZI_SH := """shader_type spatial;
 render_mode cull_disabled, depth_draw_never, specular_disabled, diffuse_lambert;
 uniform float su_y = 0.0;
+uniform float kendi = 0.0;      // 1: su, teknenin kendi kökünün yüksekliğinde (örnekli filolar)
 uniform float dalga = 0.2;
 varying vec2 yer;
 varying float uzak;
@@ -721,7 +727,7 @@ void vertex() {
 	float t = TIME;
 	float dl = sin(w.x * 0.13 + t * 1.1) * 0.5 + sin(w.z * 0.19 - t * 0.8) * 0.35 + sin((w.x + w.z) * 0.06 + t * 0.5) * 0.6 + sin((w.x - w.z) * 0.31 + t * 1.7) * 0.15;
 	uzak = length(w.xz - INV_VIEW_MATRIX[3].xz);
-	w.y = su_y + dl * dalga * mix(0.12, 1.0, smoothstep(5.0, 28.0, uzak)) + 0.03 + min(uzak * 0.0015, 0.22);
+	w.y = mix(su_y, MODEL_MATRIX[3].y, kendi) + dl * dalga * mix(0.12, 1.0, smoothstep(5.0, 28.0, uzak)) + 0.03 + min(uzak * 0.0015, 0.22);
 	mat4 ters = inverse(MODEL_MATRIX);
 	VERTEX = (ters * vec4(w, 1.0)).xyz;
 	NORMAL = normalize((ters * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
@@ -745,7 +751,8 @@ static var _iz_mat := {}
 static var _iz_ag := {}
 
 ## Yüzen tekne suya oturur: gövdenin su çizgisini saran koyu yansıma ve kırık köpük (gövde denize yapıştırılmış gibi duruyordu).
-## tekne: kökü su çizgisinde duran düğüm; gövdesi LowPoly.hull ile kurulmuş olmalı (değilse bir şey yapmaz). su_y: denizin dünya y'si
+## tekne: kökü su çizgisinde duran düğüm; gövdesi LowPoly.hull ile kurulmuş olmalı (değilse bir şey yapmaz). su_y: denizin dünya y'si;
+## INF ise teknenin kendi kökü (örnekli filoda her teknenin yeri ayrı)
 static func su_izi(tekne: Node3D, su_y := 0.0, dalga := 0.2) -> void:
 	if tekne.has_node("SuIzi"):
 		return
@@ -767,7 +774,8 @@ static func su_izi(tekne: Node3D, su_y := 0.0, dalga := 0.2) -> void:
 		sh.code = SU_IZI_SH
 		var m := ShaderMaterial.new()
 		m.shader = sh
-		m.set_shader_parameter("su_y", su_y)
+		m.set_shader_parameter("su_y", su_y if is_finite(su_y) else 0.0)
+		m.set_shader_parameter("kendi", 0.0 if is_finite(su_y) else 1.0)
 		m.set_shader_parameter("dalga", dalga)
 		_iz_mat[mk] = m
 	var mi := MeshInstance3D.new()
@@ -2549,6 +2557,19 @@ static func su_savur(parent: Node3D, nereden: Vector3, nereye: Vector3, sure := 
 	tw.tween_callback(mi.queue_free)
 
 
+## Demirli nefler suda belli belirsiz inip kalkar (öbek öbek, ayrı sürede; 5 cm)
+static func _salin(g: Node3D, sure: float) -> void:
+	var y := g.position.y
+	var kur := func() -> void:
+		var tw := g.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		tw.tween_property(g, "position:y", y + 0.05, sure)
+		tw.tween_property(g, "position:y", y - 0.05, sure)
+	if g.is_inside_tree():
+		kur.call()
+	else:
+		g.tree_entered.connect(kur, CONNECT_ONE_SHOT)
+
+
 ## Uzak gemi kümeleri, iki basamaklı: yakında gerçek gemi (gemiler), uzakta sade ağ. hucre: küme boyu (m)
 static func gemi_kume(parent: Node3D, yerler: Array, tur: String, duzelt: Transform3D, uzak_ag: Mesh, uzak_mat: Material, yakin := 430.0, uzak := 1400.0, hucre := 130.0, ad := "Gemiler") -> void:
 	var gr := {}
@@ -2564,6 +2585,8 @@ static func gemi_kume(parent: Node3D, yerler: Array, tur: String, duzelt: Transf
 		var g := gemiler(parent, y, tur)
 		for c: Node in g.get_children():
 			(c as GeometryInstance3D).visibility_range_end = yakin
+		if tur.begins_with("koka"):
+			_salin(g, 2.6 + 0.3 * (absi(k.x * 3 + k.y) % 4))
 		var u := Scenery.scatter(parent, uzak_ag, gr[k], [], uzak_mat)
 		u.name = ad
 		u.visibility_range_begin = yakin

@@ -82,7 +82,7 @@ static func _ship(p: Node3D, pos: Vector3, plank_x: float) -> void:
 	p.add_child(ship)
 	# ASCI 44: gövde gerçek boyunda örülür (tahta eni doğru çıksın), köke küçültülerek asılır
 	var ks: Array = []
-	for q: Array in [[-2.9, 0.2, 1.1, 0.2], [-2.0, 0.7, 0.75, -0.1], [0.0, 0.85, 0.66, -0.25], [2.0, 0.7, 0.74, -0.1], [2.8, 0.4, 0.95, 0.15]]:
+	for q: Array in [[-2.9, 0.2, 1.1, -0.05], [-2.0, 0.7, 0.75, -0.34], [0.0, 0.85, 0.66, -0.42], [2.0, 0.7, 0.74, -0.36], [2.8, 0.4, 0.95, -0.22]]:      # karina suyun (-0,35) 1,1 m altında; başı ve kıçı havadaydı
 		ks.append({"z": q[0] * 3.4, "w": q[1] * 3.4, "top": q[2] * 3.4, "bottom": q[3] * 3.4})
 	DON.nao(ship, ks, 0.6 * 3.4)      # güverte, ambar, ırgat, sarılı yelkenler, çarmıh (kutu kasaralar ve çubuk direklerdi)
 	var deck_top := 0.6 * 3.4

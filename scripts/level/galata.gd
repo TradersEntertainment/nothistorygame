@@ -944,15 +944,17 @@ func _build_ship() -> void:
 	var Gemi := preload("res://scripts/level/gemi.gd")
 	var Mut := preload("res://scripts/level/mutfak.gd")
 	var ks := [
-		{"z": -11.0, "w": 0.06, "top": 3.5, "bottom": 1.9},
-		{"z": -9.0, "w": 1.1, "top": 3.1, "bottom": 0.7},
-		{"z": -5.0, "w": 1.8, "top": 2.86, "bottom": 0.3},
-		{"z": 0.0, "w": 2.05, "top": 2.82, "bottom": 0.25},
-		{"z": 5.0, "w": 1.9, "top": 2.88, "bottom": 0.3},
-		{"z": 8.0, "w": 1.5, "top": 3.3, "bottom": 0.6},
-		{"z": 9.5, "w": 0.9, "top": 3.9, "bottom": 1.3},
+		# Karina suyun (yerel y 0) 1,4 m altında: bütün gövde suyun 25 cm üstünde asılıydı, altından deniz görünüyordu
+		{"z": -11.0, "w": 0.06, "top": 3.5, "bottom": 0.4},
+		{"z": -9.0, "w": 1.1, "top": 3.1, "bottom": -0.8},
+		{"z": -5.0, "w": 1.8, "top": 2.86, "bottom": -1.3},
+		{"z": 0.0, "w": 2.05, "top": 2.82, "bottom": -1.4},
+		{"z": 5.0, "w": 1.9, "top": 2.88, "bottom": -1.3},
+		{"z": 8.0, "w": 1.5, "top": 3.3, "bottom": -1.0},
+		{"z": 9.5, "w": 0.9, "top": 3.9, "bottom": -0.6},
 	]
 	ship.add_child(LowPoly.hull(ks, Color("4a3020"), Color("9a7628"), 2.2))
+	preload("res://scripts/level/donanma.gd").su_izi(ship, WATER_Y)
 	Props.solid(ship, Vector3(3.4, 0.12, 16.0), Vector3(0, 2.35, -0.6), Color("b08a5c")).get_child(0).visible = false
 	Gemi.guverte(ship, ks, 2.41, -9.6, 9.2, Color("a08058"), 0.1, 10)
 	Mut.tente(ship, Vector3(0, 2.41, 7.0), Vector2(2.3, 2.5), Color("8a2b26"), Color("c9a24a"), [], false)
