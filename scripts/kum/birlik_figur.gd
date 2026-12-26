@@ -327,8 +327,10 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	return ham
 
 
-## Kare payı: kademeli pişirmede bir karede en çok birkaç ms çalışılır
+## Kare payı (mikrosaniye): kademeli pişirme karenin en çok beşte ikisini alır, en az PAY_US (yavaş makinede sabit 5 ms ile
+## hazırlık dakikaya çıkıyordu)
 const PAY_US := 5000
+static var _pay := PAY_US
 
 ## BIRLIK_OLC=1: kademeli pişirmede bir karede 30 ms'den uzun süren adımı yazar
 static var _olc := OS.has_environment("BIRLIK_OLC")
@@ -343,9 +345,10 @@ static func _adim(ad := "") -> void:
 	_olc_t = t
 
 static func _nefes(s: Dictionary) -> void:
-	if Time.get_ticks_usec() - int(s.get("t0", 0)) > PAY_US:
+	if Time.get_ticks_usec() - int(s.get("t0", 0)) > _pay:
 		_adim("satir")
 		await (Engine.get_main_loop() as SceneTree).process_frame
+		_pay = clampi((Time.get_ticks_usec() - int(s.get("t0", Time.get_ticks_usec()))) * 2 / 5, PAY_US, 40000)
 		s["t0"] = Time.get_ticks_usec()
 		_adim()
 
