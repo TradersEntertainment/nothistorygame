@@ -3,6 +3,7 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Cephe := preload("res://scripts/level/cephe.gd")
 const KuyuAgzi := preload("res://scripts/level/kuyu_agzi.gd")
+const SuYigini := preload("res://scripts/level/su_yigini.gd")
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 ## Bölüm 44 (yalnız Bizans tarafı) — Sarnıç (Tolga · 26 Mayıs 1453, Ayasofya'nın batısı, toprağın altı).
 ## docs/BOLUM_YEREBATAN.md (araştırma ve tasarım).
@@ -1886,6 +1887,9 @@ func _fall_slab(a: Vector3, b: Vector3, col: Color) -> void:
 	var tw := slab.create_tween()
 	# Suya gömülür: yalnız sırtı (≈ 0,15 m) su üstünde kalır
 	tw.tween_property(slab, "position:y", CisternLevel.WATER_Y - 0.06, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	# Altı dipten yükselen moloz: kemer parçası suyun yüzünde kalas gibi asılı duruyordu
+	SuYigini.dok(cis, Vector3(a.x, CisternLevel.WATER_Y - 0.2, a.z), Vector3(b.x, CisternLevel.WATER_Y - 0.2, b.z), _chunk_mesh(4), _chunk_mat(),
+		{"renk": Color.WHITE.lerp(col, 0.4), "tohum": int(absf(a.x) * 10.0 + absf(b.z)), "sn": 0.8})
 	for k in 3:
 		var bit := MeshInstance3D.new()
 		bit.mesh = _chunk_mesh(4)
@@ -1897,7 +1901,7 @@ func _fall_slab(a: Vector3, b: Vector3, col: Color) -> void:
 		get_tree().create_timer(0.9, false).timeout.connect(func(): if is_instance_valid(bit): bit.visible = true)
 
 
-## Devrilen sütun kasnağı: dik durur, ağır ağır yatar, suya gömülür
+## Devrilen sütun gövdesi: dibe iner, molozun üstüne eğik dayanır, kırık ucu suyun üstünde kalır (yatık hâlde suda yüzüyordu)
 func _fall_drum(at: Vector3) -> void:
 	var drum := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -1910,8 +1914,8 @@ func _fall_drum(at: Vector3) -> void:
 	cis.add_child(drum)
 	drum.global_position = Vector3(at.x, CisternLevel.WATER_Y + 2.6, at.z)
 	var tw := drum.create_tween().set_parallel()
-	tw.tween_property(drum, "rotation:x", PI * 0.5, 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(drum, "global_position:y", CisternLevel.WATER_Y - 0.14, 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(drum, "rotation:x", deg_to_rad(24.0), 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(drum, "global_position:y", cm.height * 0.5 * cos(deg_to_rad(24.0)) + 0.15, 1.1).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 
 ## Doruk: çöken gözün yarığından gün ışığı. Geniş huzme, tozlar; güçlü bir ışık sütun ormanını boydan boya aydınlatır,
