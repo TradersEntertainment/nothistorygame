@@ -826,6 +826,7 @@ func _talk(id: String) -> void:
 		p.look_target = null
 		Stage.face(p, _tezgah(id))
 	elif id == "captain":
+		_kaptan_dedi = true
 		await _say(spk, "D27_C_1")
 	elif id == "isidore":
 		await _isidore()
@@ -1020,7 +1021,7 @@ func _epilogue() -> void:
 		Esya.beyaz_pano(board, 1.7, 1.2)
 	else:
 		Props.box(board, Vector3(1.7, 1.2, 0.06), Vector3.ZERO, Color("f4f4f0"))
-	Props.label(board, tr("PROP17_WIKI_TITLE"), Vector3(-0.35, 0.44, 0.035), 28, Color("202122"), Vector3.ZERO)
+	Props.label(board, tr("PROP17_WIKI_TITLE"), Vector3(-0.24, 0.44, 0.035), 28, Color("202122"), Vector3.ZERO, 1.0)
 	var left := total - pages
 	for i in 5:
 		var y := 0.22 - i * 0.18
