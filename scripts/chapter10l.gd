@@ -771,12 +771,12 @@ func _truce() -> void:
 		player.face(Vector3(0, 0.9, oz - 2.6))
 	_top_gurler()
 	await _t("D10L_T_TRUCE")
+	if await _radio_ok():      # "Toprağın altındayım. Piknikteyim": sofrada otururken (kararmış ekranda söyleniyordu)
+		await hud.say("SPK_HIKMET", "D10L_H_RADIO")
+		await _t("D10L_T_RADIO")
 	await hud.fade_to(1.0, 1.0)
 	await hud.card([[tr("UI_CH10L_TRUCE"), 28, Color("f2e6c9")], [tr("UI_CH10L_TRUCE_SUB"), 18, Color(1, 1, 1, 0.8)]], 3.0)
 	hud.clear_card()
-	if await _radio_ok():
-		await hud.say("SPK_HIKMET", "D10L_H_RADIO")
-		await _t("D10L_T_RADIO")
 	GameState.flags["world10"] = "W13"
 	GameState.paradox += 15
 	_outcome = "10L.1"

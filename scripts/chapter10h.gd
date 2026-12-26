@@ -955,20 +955,22 @@ func _radio_ok() -> bool:
 
 
 func _leave() -> void:
-	await hud.fade_to(1.0, 0.6)
+	# Telsiz sözü kararmış ekranda değil, surların içinde ("Surların içinden mi konuşuyorsun?"), oyuncu serbestken
 	if not await _radio_ok():
 		return
-	await hud.say("SPK_HIKMET", "D10H_H_RADIO")
+	var soz: Array = [["SPK_HIKMET", "D10H_H_RADIO"]]
 	var d := int(GameState.flags.get("direnc", 0))
 	if d > 0:
 		# Gediği bantlamadıysa (bandı yok ya da yalnız Giustiniani/Niko'ya yardım etti) "bantladım" demez
 		var sfx := "" if GameState.flags.get("breach_taped", false) else "_HELP"
-		await _t("D10H_T_RADIO_SAVE" + sfx)
-		await hud.say("SPK_HIKMET", "D10H_H_RADIO_SAVE" + sfx)
+		soz.append_array([["SPK_TOLGA", "D10H_T_RADIO_SAVE" + sfx], ["SPK_HIKMET", "D10H_H_RADIO_SAVE" + sfx]])
 	elif _outcome == "10H.1":
-		await _t("D10H_T_RADIO_LETTER")
+		soz.append(["SPK_TOLGA", "D10H_T_RADIO_LETTER"])
 	else:
-		await _t("D10H_T_RADIO_SHAME")
+		soz.append(["SPK_TOLGA", "D10H_T_RADIO_SHAME"])
+	player.frozen = GameState.autotest
+	await hud.soz_akisi(soz)
+	player.frozen = true
 
 
 # ================================================================ bölüm sonu

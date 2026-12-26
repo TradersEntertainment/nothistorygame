@@ -649,8 +649,7 @@ func _prologue_side() -> void:
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	# Taraf: kayıtların iki nüshası (öneri, bu oyundaki yola göre)
 	var suggest := suggested_side()
-	await hud.say("SPK_NIHAT", "D17_N_SIDE")
-	await hud.say("SPK_NIHAT", "D17_N_SUGGEST_" + suggest)
+	var soz: Array = [["SPK_NIHAT", "D17_N_SIDE"], ["SPK_NIHAT", "D17_N_SUGGEST_" + suggest]]
 	# Heyette Bizans'a yardım edildiyse dosyada açık bir sapma var: hükmü 29 Mayıs şafağı verecek (Siege.resolve)
 	if Siege.has_claim():
 		# Üç işin hepsi yapılmadıysa "bir gedik, bir omuz, bir zincir" denmez; İmparator'un sorusu yalnız 12B'de
@@ -659,8 +658,10 @@ func _prologue_side() -> void:
 			claim += "_SOME"
 		if GameState.flags.get("bureau_from", "walls") != "walls":
 			claim += "_NOQ"
-		await hud.say("SPK_NIHAT", claim)
-		await hud.say("SPK_TOLGA", "D17_T_CLAIM")
+		soz.append_array([["SPK_NIHAT", claim], ["SPK_TOLGA", "D17_T_CLAIM"]])
+	# Büro'da oyuncu serbestken dinler; seçim Nihat'ın yanında açılır
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, nihat, soz, 8.0)
+	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	var auto := 1 if GameState.autotest_variant == "osm" else 0
 	var side := await hud.choose(["UI_C17_SIDE_B", "UI_C17_SIDE_O"], 0.0, auto)
 	GameState.flags["siege_side"] = "O" if side == 1 else "B"
@@ -676,9 +677,8 @@ func _prologue_side() -> void:
 		await Handover.take_from(self, player, nihat, Handover.item_model("phone"), "phone", 1.5)
 		GameState.gain("phone", "bureau")
 		GameState.flags["bureau_phone"] = true
-	await hud.say("SPK_NIHAT", "D17_N_07" if Siege.side() == "B" else "D17_N_07O")
-	await hud.say("SPK_TOLGA", "D17_T_07")
-	await hud.say("SPK_NIHAT", "D17_N_08")
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, nihat, [["SPK_NIHAT", "D17_N_07" if Siege.side() == "B" else "D17_N_07O"], ["SPK_TOLGA", "D17_T_07"],
+		["SPK_NIHAT", "D17_N_08"]], 8.0)
 	# İlk durak 28 Nisan değilse Nihat söyler (Osmanlı: Ağustos 1452 hisarı; Bizans: 7 Nisan talimi)
 	var first := Siege.chapters()[0]
 	var son: Array = []
@@ -1080,11 +1080,16 @@ func _dawn() -> void:
 		trevisano.look_target = player
 		player.face(trevisano.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 1.0)
+	var son: Array = []
 	if _saved > 0:
-		await hud.say("SPK_TREVISANO", "D17_TR_THANKS")
-	await hud.say("SPK_TREVISANO", "D17_TR_COCO")
-	await hud.say("SPK_TOLGA", "D17_T_END")
-	await hud.say("SPK_NIHAT", "D17_N_END_ANY")      # kalan kayıt sayısı tarafa ve yola göre değişir
+		son.append(["SPK_TREVISANO", "D17_TR_THANKS"])
+	# Kalan kayıt sayısı tarafa ve yola göre değişir (END_ANY). Rıhtımda, şafakta oyuncu serbest
+	son.append_array([["SPK_TREVISANO", "D17_TR_COCO"], ["SPK_TOLGA", "D17_T_END"], ["SPK_NIHAT", "D17_N_END_ANY"]])
+	if is_instance_valid(trevisano):
+		player.pinned = false
+		await preload("res://scripts/ui/serbest_soz.gd").soyle(self, trevisano, son, 9.0)
+	else:
+		await hud.soz_akisi(son)
 	_outcome = "17.1" if _saved >= 3 else "17.2"
 	GameState.flags["siege_saved"] = _saved
 	Siege.record(17, _photo, "SIEGE_NOTE_17_%s" % _outcome.split(".")[1])

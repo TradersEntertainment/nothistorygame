@@ -874,10 +874,9 @@ func _inside() -> void:
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
 	await Handover.wait(self, 0.6)
 	# "İki arşın" yalnız terziden öğrenildiyse ya da sorulduysa bilinir
-	await _t("D10O_T_INSIDE" if _know.has("kavuk") or _q3 == "kavuk" else "D10O_T_INSIDE_PLAIN")
-	await _t("D10O_T_ASK_WHEN")      # Fatih'in "Yarın."ı bir soruya cevap (sorusuz kalıyordu)
-	await _say("SPK_FATIH", "D10O_F_TOMORROW")
-	await _t("D10O_T_END")
+	# "Yarın.": Fatih'in sözü Tolga'nın sorusuna cevap (sorusuz kalıyordu). Kapının ardında oyuncu serbesttir, perdeye yaklaşabilir
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, fatih, [["SPK_TOLGA", "D10O_T_INSIDE" if _know.has("kavuk") or _q3 == "kavuk" else "D10O_T_INSIDE_PLAIN"],
+		["SPK_TOLGA", "D10O_T_ASK_WHEN"], ["SPK_FATIH", "D10O_F_TOMORROW"], ["SPK_TOLGA", "D10O_T_END"]], 16.0)
 
 
 # ---------------------------------------------------------------- otomatik test

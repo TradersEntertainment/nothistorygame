@@ -187,9 +187,7 @@ func _talk(id: String) -> void:
 	match id:
 		"fishmonger":
 			if _step == 0:
-				await _say(spk, "D10G_F_1")
-				await _t("D10G_T_F_2")
-				await _say(spk, "D10G_F_3")
+				await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [[spk, "D10G_F_1"], ["SPK_TOLGA", "D10G_T_F_2"], [spk, "D10G_F_3"]])
 				_step = 1
 			else:
 				await _say(spk, "D10G_F_AGAIN")
@@ -202,8 +200,7 @@ func _talk(id: String) -> void:
 					Audio.sfx("tea_stir", -12.0, 1.7)
 					await Handover.pass_to(self, player, p, load("res://scripts/ui/pazarlik_sonu.gd").call("_kese"))
 					Handover.release(p)
-				await _say(spk, "D10G_W_R%d" % (maxi(c, 0) + 1))
-				await _say(spk, "D10G_W_2")
+				await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [[spk, "D10G_W_R%d" % (maxi(c, 0) + 1)], [spk, "D10G_W_2"]])
 				_step = 2
 			elif _step == 0:
 				await _say(spk, "D10G_W_EARLY")
@@ -247,9 +244,7 @@ func _talk(id: String) -> void:
 				await _say(spk, "D10G_N_AGAIN")
 		"double":
 			if not _talked.has(id):
-				await _say(spk, "D10G_D_1")
-				await _t("D10G_T_D_2")
-				await _say(spk, "D10G_D_3")
+				await preload("res://scripts/ui/serbest_soz.gd").soyle(self, p, [[spk, "D10G_D_1"], ["SPK_TOLGA", "D10G_T_D_2"], [spk, "D10G_D_3"]])
 			else:
 				await _say(spk, "D10G_D_AGAIN" if GameState.flags.get("has_kaftan", false) else "D10G_D_AGAIN_NOKAFTAN")
 		"captain":
@@ -305,9 +300,7 @@ func _gangway() -> void:
 	hud.set_objective("")      # "iskeleye koş" hedefi gemide ya da mektup sahnesinde kalmasın
 	var cap: String = SPEAKERS["captain"]
 	player.show_prop("letter", 3.0)      # "Çandarlı'nın mührü!": mektup Tolga'nın elinde
-	await _say(cap, "D10G_C_1")
-	await _t("D10G_T_C_2")
-	await _say(cap, "D10G_C_3")
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, galata.npcs["captain"], [[cap, "D10G_C_1"], ["SPK_TOLGA", "D10G_T_C_2"], [cap, "D10G_C_3"]])
 	var pick := 1 if GameState.autotest_variant == "fatih" else 0
 	var c := await hud.choose(["UI_CH10G_BOARD", "UI_CH10G_TO_FATIH"], 10.0, pick)
 	if c < 0:      # süreli kararlar açıkken süre doldu: gemi beklemez (kendiliğinden biniliyordu)

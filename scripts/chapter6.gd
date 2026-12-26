@@ -1457,13 +1457,13 @@ func _giust(auto := false) -> void:
 	_busy = true
 	player.frozen = true
 	player.face(city.giustiniani.global_position + Vector3(0, 1.45, 0))
+	var soz: Array = []
 	if not _met.has("giustiniani"):      # önce eşya gösterildiyse tanışıldı (_on_item_used)
 		_met["giustiniani"] = true
-		await _say("SPK_GIUST", "D6_GIUST_HELLO")
-	await _t("D6B_T_INSURANCE")
-	await _say("SPK_GIUST", "D6B_G_INSURANCE")
-	await _t("D6B_T_INSURANCE2")
-	await _say("SPK_GIUST", "D6B_G_INSURANCE2")
+		soz.append(["SPK_GIUST", "D6_GIUST_HELLO"])
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, city.giustiniani, soz + [["SPK_TOLGA", "D6B_T_INSURANCE"], ["SPK_GIUST", "D6B_G_INSURANCE"],
+		["SPK_TOLGA", "D6B_T_INSURANCE2"], ["SPK_GIUST", "D6B_G_INSURANCE2"]])
+	player.face(city.giustiniani.global_position + Vector3(0, 1.45, 0))
 	# Kitap çantadaysa göstermek oyuncunun seçimi; gösterilirse elde gerçekten açılır
 	var show_book := false
 	if "book" in GameState.bag:
@@ -1528,17 +1528,15 @@ func _emperor() -> void:
 	city.niko.look_target = player
 	player.face(city.emperor.global_position.lerp(city.niko.global_position, 0.3) + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.6)
-	await _say("SPK_EMPEROR", "D6B_E_01")
-	await _say("SPK_NIKO", "D6B_N_E_01" if sinerji else "D6B_N_E_01_NOCHICK")     # "tavuk kokuyor": yalnız Sinerji peşindeyse
-	await _t("D6B_T_E_02")
-	await _say("SPK_EMPEROR", "D6B_E_03")
+	# Huzurda oyuncu serbesttir (yarım dakika kıpırdayamadan dinliyordu); "tavuk kokuyor" yalnız Sinerji peşindeyse
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, city.emperor, [["SPK_EMPEROR", "D6B_E_01"], ["SPK_NIKO", "D6B_N_E_01" if sinerji else "D6B_N_E_01_NOCHICK"],
+		["SPK_TOLGA", "D6B_T_E_02"], ["SPK_EMPEROR", "D6B_E_03"]])
 	await _take_from(city.emperor, _letter_model(), "letter")      # mühürlü mektup elden ele
-	await _say("SPK_NIKO", "D6B_N_E_03")
-	await _say("SPK_EMPEROR", "D6B_E_04")
-	await _say("SPK_NIKO", "D6B_N_E_04")
+	var son: Array = [["SPK_NIKO", "D6B_N_E_03"], ["SPK_EMPEROR", "D6B_E_04"], ["SPK_NIKO", "D6B_N_E_04"]]
 	if GameState.flags.get("niko_friend", false):
 		GameState.flags["niko_friend_6b"] = true
-		await _say("SPK_NIKO", "D6B_N_FRIEND")
+		son.append(["SPK_NIKO", "D6B_N_FRIEND"])
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, city.emperor, son, 7.0)
 	_emperor_done = true
 	_update_objective()
 	# G22: çıkış kapısı surdaki parçada → kararma, kapının şehir yanı (Niko yanında; "kapı şu tarafta")

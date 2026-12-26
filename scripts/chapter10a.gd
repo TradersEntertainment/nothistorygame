@@ -702,16 +702,12 @@ func _otag() -> void:
 	player.tuck_hand(false)
 	# Okuma bir sahne yönergesiydi ve Fatih'in balonunda mırıltıyla okunuyordu: Tolga'nın fısıltısı oldu
 	await _wait(1.2)
-	await _t("D10A_T_READ")
-	hall.fatih.talking = true
-	await hud.say("SPK_FATIH", "D10A_F_2")
-	hall.fatih.talking = false
-	hall.fatih.stamp()          # "(İmzalar)"
-	Audio.sfx("stamp", -4.0)
-	await _n("D10A_N_OTAG_2")
-	hall.fatih.talking = true
-	await hud.say("SPK_FATIH", "D10A_F_3")
-	hall.fatih.talking = false
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, hall.fatih, [["SPK_TOLGA", "D10A_T_READ"], ["SPK_FATIH", "D10A_F_2"],
+		["SPK_NIHAT", "D10A_N_OTAG_2", func():
+			hall.fatih.stamp()          # "(İmzalar)"
+			Audio.sfx("stamp", -4.0)],
+		["SPK_FATIH", "D10A_F_3"]], 9.0)
+	player.face(hall.fatih.global_position + Vector3(0, 1.7, 0))
 
 
 var _arz_bitti := false
