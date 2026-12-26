@@ -394,9 +394,21 @@ func _gedik_y(x: float, z: float) -> float:
 	return maxf(sur.moloz_y(x, z), GUDUK_Y)
 
 
-## Surun içinde (peribolos) moloz ya da düz toprak; gedikte _gedik_y
+## Surun içinde ve gedikte basılan gerçek yer: ışınla (hesapla konan savunan 60 cm havada duruyordu); kişiler zemin sayılmaz
 func _ic_y(x: float, z: float) -> float:
-	return _gedik_y(x, z) if z > sur.dis_sur_z0() - 0.1 and absf(x) < 4.0 else sur.moloz_y(x, z)
+	var ex: Array[RID] = [player.get_rid()]
+	for k in 8:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 3.4, z), Vector3(x, -1.0, z), 1, ex)
+		var h := get_world_3d().direct_space_state.intersect_ray(q)
+		if h.is_empty():
+			break
+		var c := h["collider"] as CollisionObject3D
+		var u := c.get_parent()
+		if u is Person or u is Soldier or u is Duelist or c is CharacterBody3D or _barrels.has(u):
+			ex.append(c.get_rid())
+			continue
+		return (h["position"] as Vector3).y
+	return sur.moloz_y(x, z)
 
 
 ## Barikat: her fıçının ardında yere çakılı kazıklar, aralarına örülmüş dallar, çapraz kalas, dibinde toprak. İki uç duvara
@@ -1496,6 +1508,7 @@ func _barikat_onar() -> void:
 		if not is_instance_valid(e[0]) or (e[0] is Person and not _ayakta(e[0])):
 			continue
 		(e[0] as Node3D).transform = e[1]
+		(e[0] as Node3D).remove_meta("indi")
 		if not e[0] is Person:
 			for c in (e[0] as Node3D).find_children("*", "CollisionShape3D", true, false):
 				(c as CollisionShape3D).set_deferred("disabled", false)
@@ -1748,13 +1761,17 @@ func _savunan_in(i: int) -> void:
 		p.emote("surprise")
 	var x := clampf(p.global_position.x * 1.15, -3.2, 3.2)
 	var z := BARREL_Z - 2.6
-	var y := _ic_y(x, z)
 	var tw := p.create_tween()
 	tw.tween_property(p, "global_position", Vector3(p.global_position.x, _gedik_y(p.global_position.x, BARREL_Z - 1.6), BARREL_Z - 1.75), 0.45).set_ease(Tween.EASE_IN)
-	tw.tween_property(p, "global_position", Vector3(x, y, z), 0.9)
+	var a := Vector3(p.global_position.x, 0, BARREL_Z - 1.75)
+	tw.tween_method(func(k: float) -> void:      # bastığı yeri izler (ardındaki dolgu o sırada açılıyor)
+		var px := lerpf(a.x, x, k)
+		var pz := lerpf(a.z, z, k)
+		p.global_position = Vector3(px, move_toward(p.global_position.y, _ic_y(px, pz), 0.12), pz), 0.0, 1.0, 0.9)
 	tw.tween_callback(func():
 		if not is_instance_valid(p):
 			return
+		p.set_meta("indi", true)
 		p.face_toward(player.global_position)
 		p.look_target = player      # geriye inen savunan gediğe bakar (sırtı dönük kalıyordu)
 		if p == giust:
@@ -3365,10 +3382,18 @@ func _kalas_indir() -> void:
 		Audio.sfx("land_thud", -2.0, 0.8))
 
 
+var _ayak_t := 0.0
+
 func _process(delta: float) -> void:
 	_t += delta
 	if phase in ["stockade", "yuklen"]:
 		_giust_adim(delta)
+		_ayak_t -= delta
+		if _ayak_t <= 0.0 and not sur.eski_mi:      # dolgu her fıçıda biraz daha açılır: içeridekiler yere basar
+			_ayak_t = 0.25
+			for q: Person in _savunan + _takv:
+				if is_instance_valid(q) and (q.has_meta("indi") or q in _takv) and _ayakta(q) and not q.has_meta("stage_walk") and q.is_visible_in_tree():
+					Stage.plant_feet(q, _ic_y, 0.12)
 	if phase == "stockade" and not _haulers.is_empty():
 		_haul_tick()
 		for s in _haulers:
