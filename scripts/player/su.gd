@@ -3,6 +3,7 @@ extends Node
 ## kenara ya da merdivene kendi çıkar. Bölüm yalnız su yüzünün yüksekliğini verir; görüntü ve ses player/yuzme.gd'de.
 ##   var su: Node = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, 0.0)
 ##   su.girdi / su.cikti(yer) sinyalleri · su.yuzuyor · ayar: aşağıdaki AYAR tablosunun istenen satırları
+## 1453 dünyasını kuran bölümde (WorldWalk) kendiliğinden vardır; ayrıca kurmak yalnız bölümün kendi suyu için gerekir.
 ## Botta ya da sahne oyuncuyu dondurmuşken Tolga en yakın çıkışa kendiliğinden yüzer; 45 sn çıkamayanı akıntı oraya iter.
 
 signal girdi
@@ -16,7 +17,9 @@ const AYAR := {
 	"hiz": 0.62,                 # yürüyüş hızının çarpanı (≈2 m/sn; Shift ≈3,2)
 	"akinti": Vector3.ZERO,      # m/sn
 	"dalis": true,
-	"cikis": [],                 # kuru noktalar (dünya); boş: en son bastığı kuru yer
+	"cikis": [],                 # kuru noktalar (dünya) dizisi ya da onu veren Callable; boş: en son bastığı kuru yer
+	"menzil": 0.0,               # girdiği yerden bu kadar açılanı akıntı geri iter (0: sınırsız)
+	"kendi": true,               # false: suya girişi başkası anlar ve basla() der (WorldWalk)
 	"halka": true,               # sığda yürürken halka ve şapırtı
 	"maske": 1,
 }
@@ -33,6 +36,7 @@ var nefes := 1.0
 var _p: Player
 var _hud: Hud
 var _kuru := Vector3.INF
+var _giris := Vector3.ZERO
 var _vy := 0.0
 var _dal := 0.0
 var _sn := 0.0
@@ -66,6 +70,7 @@ func _ready() -> void:
 
 func _oyuncu() -> Player:
 	if not is_instance_valid(_p):
+		yuzuyor = false      # dünya başka bölüme taşındı: oyuncu yenidir
 		_p = get_tree().get_first_node_in_group("player") as Player
 		_hud = get_tree().get_first_node_in_group("hud") as Hud
 	return _p
@@ -79,7 +84,7 @@ func _physics_process(d: float) -> void:
 			_birak()
 			return
 		_yuz(d)
-	else:
+	elif ayar["kendi"]:
 		_bak(d)
 
 
@@ -135,8 +140,17 @@ func _isin(a: Vector3, b: Vector3) -> Dictionary:
 	return _p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, int(ayar["maske"]), [_p.get_rid()]))
 
 
+## Yüzmeyi başlatır (kendi: false iken dışarıdan çağrılır). Başladı mı
+func basla() -> bool:
+	if yuzuyor or _cikiyor or _oyuncu() == null or _p.floating or _p.pinned or _tavan(_p.global_position):
+		return false
+	_basla()
+	return true
+
+
 func _basla() -> void:
 	yuzuyor = true
+	_giris = _p.global_position
 	_eski = {"hiz": _p.speed_mult, "bekci": _p.fall_guard}
 	var carpma := maxf(0.0, -_p.velocity.y)
 	_vy = -clampf(carpma * 0.55, 0.5, 4.5)
@@ -211,6 +225,10 @@ func _yuz(d: float) -> void:
 	q.y = maxf(q.y + _vy * d, dip + 0.02)
 	if not _p.frozen:
 		q += (ayar["akinti"] as Vector3) * d
+		var acik := (_giris - q) * Vector3(1, 0, 1)
+		var tas := acik.length() - float(ayar["menzil"])
+		if float(ayar["menzil"]) > 0.0 and tas > 0.0:
+			q += acik.normalized() * minf(3.4, tas * 0.3) * d
 	_p.global_position = q
 	var goz := _p.camera.global_position.y
 	if _altta != (goz < kot - (0.02 if not _altta else -0.04)):
@@ -276,7 +294,7 @@ func _kendin_yuz(d: float, hizla: bool) -> bool:
 
 func cikis_bul() -> Vector3:
 	var en := _kuru
-	var a: Array = ayar["cikis"]
+	var a: Array = (ayar["cikis"] as Callable).call() if ayar["cikis"] is Callable else ayar["cikis"]
 	if not a.is_empty():
 		en = a[0]
 		for c: Vector3 in a:

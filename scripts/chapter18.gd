@@ -2021,8 +2021,8 @@ func _finish_bridge() -> void:
 	await _usta_gelsin()
 	if not Stage.fast():      # sözü söyleyen görünsün: bakış arkada kaldıysa bir kez ustaya döner
 		var yon := usta.global_position + Vector3(0, 1.5, 0) - player.camera.global_position
-		if (-player.camera.global_basis.z).angle_to(yon) > 0.6:
-			_don(usta.global_position + Vector3(0, 1.5, 0), 0.7)
+		if (-player.camera.global_basis.z).angle_to(yon) > 0.75:
+			_don((usta.global_position + Vector3(0, 1.9, 0)).lerp(SUR_TOPU, 0.12), 0.8)
 	await hud.say_chain([["SPK_USTA", "D18_U_END"], ["SPK_TOLGA", "D18_T_END_CAPTIVE" if _captive else "D18_T_END"], ["SPK_NIHAT", "D18_N_END_CAPTIVE" if _captive else "D18_N_END"]])
 	while _swimming_back:
 		await get_tree().process_frame
@@ -2275,16 +2275,15 @@ func _top_atesle() -> void:
 	await uc.finished
 	g.queue_free()
 	# Dişler, korkuluk ve yüz taşları gider: oyuk kalır, taşlar suya dökülür (duman dağılınca surda tek taş oynamamıştı)
-	SurOyuk.vur(self, _oyuk[0], {"yer": vur, "yari": 1.9, "su": 0.0})
+	SurOyuk.vur(self, _oyuk[0], {"yer": vur, "yari": 1.9, "su": 0.0, "toz": 1.5})
 	var dev := _sur_top.create_tween().set_parallel()
 	dev.tween_property(_sur_top, "rotation", Vector3(-0.5, 0.5, 1.25), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	dev.tween_property(_sur_top, "position", _sur_top.position + Vector3(-0.3, -0.5, 0.25), 0.55).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	_sur_sin()
 	player.frozen = false      # oyuncu isabeti görür görmez serbest; geri kalanı o dolaşırken sürer
 	_top_sonrasi()
-	await get_tree().create_timer(1.5, false).timeout
-	create_tween().tween_property(player.camera, "fov", fov0, 0.6).set_trans(Tween.TRANS_SINE)
-	await get_tree().create_timer(0.35, false).timeout
+	create_tween().tween_property(player.camera, "fov", fov0, 0.9).set_trans(Tween.TRANS_SINE).set_delay(3.6)      # toz dağılıp oyuk görünene dek
+	await get_tree().create_timer(1.2, false).timeout
 
 
 ## Gündüz namlu ateşi: kısa parlama, ileri püsküren kirli beyaz barut dumanı (küre gibi alev ve savrulan toprak vardı: burası su üstü,
@@ -2381,7 +2380,8 @@ func _fitil_cubugu(t: Node3D) -> void:
 		f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Usta konuşmaya oyuncunun yanına gelir; oyuncu yürürse ardından gider
+## Usta konuşmaya gelir ve oyuncuyla sur arasında, topun yanında durur: açılan oyuk ve usta aynı bakışta kalır (oyuncunun arkasında
+## duruyordu; bakış ona dönünce surdaki yıkım hiç seyredilemiyordu). Oyuncu yürürse yeri de onunla kayar
 func _usta_gelsin() -> void:
 	if Stage.fast():
 		return
@@ -2390,22 +2390,31 @@ func _usta_gelsin() -> void:
 	while t < 14.0:
 		var p := player.global_position
 		var u := usta.global_position
-		var d := Vector2(p.x - u.x, p.z - u.z)
-		if d.length() < 2.6 and not _swimming_back:
+		var yan := -1.7 if p.x > 0.1 else 1.7
+		if absf(u.z - cannon.global_position.z) < 2.6 and u.x != 0.0:      # topun hizasındaysa bulunduğu yanda kalır
+			yan = 1.7 * signf(u.x)
+		var son := Vector3(yan, 0, clampf(p.z + 2.9, SHORE_Z, cannon.global_position.z + 1.4))
+		if p.z < SHORE_Z:      # oyuncu kıyıya döndü: yanına gelir
+			son = p + ((u - p) * Vector3(1, 0, 1)).normalized() * 2.0
+		var d := Vector2(son.x - u.x, son.z - u.z)
+		if d.length() < 0.15 and not _swimming_back:
 			break
 		t += get_process_delta_time()
-		if d.length() > 2.0 and not _swimming_back:
-			var q := u + Vector3(d.x, 0, d.y).normalized() * minf(2.2 * get_process_delta_time(), d.length() - 2.0)
+		if not _swimming_back:
+			var q := u + Vector3(d.x, 0, d.y).normalized() * minf(2.4 * get_process_delta_time(), d.length())
 			q.x = clampf(q.x, -1.75, 1.75) if q.z > SHORE_Z - 1.0 else q.x
 			if absf(q.z - cannon.global_position.z) < 2.6 and absf(q.x) < 1.6:      # topun yanından dolanır
-				q.x = move_toward(u.x, 1.7 * (signf(u.x) if u.x != 0.0 else 1.0), 2.2 * get_process_delta_time())
+				q = Vector3(move_toward(u.x, yan, 2.2 * get_process_delta_time()), u.y, u.z)
 			usta.set_meta("stage_walk", true)
 			Stage.face(usta, q + (q - u).normalized())
 			usta.global_position = _on_ground(q)
 		await get_tree().process_frame
 	usta.remove_meta("stage_walk")
-	usta.look_target = player
-	Stage.face(usta, player.global_position)
+	Stage.face(usta, SUR_TOPU)      # önce sura, eliyle gösterir; sonra oyuncuya
+	usta.emote("point")
+	get_tree().create_timer(1.9, false).timeout.connect(func() -> void:
+		if is_instance_valid(usta) and is_instance_valid(player):
+			usta.look_target = player)
 
 
 ## Oyuncunun başı yumuşakça döner (perde açıkken face tek karede sıçrar)
@@ -2564,6 +2573,8 @@ func _auto() -> void:
 		await get_tree().create_timer(0.1, false).timeout
 		while step != "barrels" or not _fici_hazir():      # gerçek hızda: usta kalası çakar, işçiler fıçıyı getirir
 			await get_tree().process_frame
+		if v == "crooked" and i == 3:
+			await _suya_at()
 		if not Stage.fast():
 			player.global_position = Vector3(YIGIN_X + 1.3, DECK_Y + 0.05, _bas_z(built) - 3.2)
 			player.face(_pile_barrel.global_position + Vector3(0, 0.5, 0))
@@ -2592,6 +2603,24 @@ func _auto() -> void:
 				_g = 0.5 + 0.2          # ikizsiz bandın (0,16) dışında, ikizlinin (0,23) içinde
 			await _tie()
 		_on_interact("planks")
+
+
+## Bot bir kez köprüden suya düşer: kendi yüzüp kuru yere çıkmalı (ortak su parçası)
+var _yuzdu := false
+
+func _suya_at() -> void:
+	player.global_position = Vector3(4.6, DECK_Y + 0.8, _bas_z(built) - 2.0)
+	player.face(Vector3(9.0, 0.5, _bas_z(built) + 4.0))
+	var t := 0.0
+	var girdi := false
+	while t < 40.0 and not (girdi and not _swimming_back):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		girdi = girdi or _swimming_back
+	_yuzdu = girdi and not _swimming_back and player.global_position.y > 0.0
+	print("SUYA_AT ok=%s sn=%.1f yer=%s" % [_yuzdu, t, player.global_position])
+	if not Stage.fast():
+		await get_tree().create_timer(1.5, false).timeout
 
 
 # ================================================================ bölüm sonu
@@ -2650,6 +2679,7 @@ func _autotest_report() -> void:
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("18", {})
 	var ok: bool = _outcome == expected and not page.is_empty() and cam != null and cam.done and built == SECTIONS
 	ok = ok and (hasan != null) == (v == "twins") and (taped == 3) == (v == "tape") and cekildi
+	ok = ok and _yuzdu == (v == "crooked")
 	# Esir sayfası: Bizans sırasının numarası ve sayfa sırası (3/13), dosyada "esir"; sonra Büro geri alır → 19 (Bizans)
 	var nxt := ""
 	if v == "captive":

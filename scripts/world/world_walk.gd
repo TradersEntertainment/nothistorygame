@@ -8,8 +8,8 @@ extends Node
 ##   · Büyük ağlar (sur, kule, kilise, Ayasofya, Galata, birleşik süs parçaları): ağın üçgenleri. Işıklı/saydam/
 ##     gölgelendirici malzemeler (pencere ışıkları, su, duman, alev) alınmaz.
 ##   · Çoklu ağlar (MultiMesh: evler, çadırlar, kiliseler): örnek başına yönlü kutu (insan, at boyundakiler alınmaz).
-##   · Su: oyuncu dünyanın suyuna (Haliç, Boğaz, Marmara; oynanış alanı dışı) girerse sıçrar, kıyıdaki son güvenli
-##     yerine döner.
+##   · Su: oyuncu dünyanın suyuna (Haliç, Boğaz, Marmara; oynanış alanı dışı) girerse yüzer (ortak parça: player/su.gd),
+##     kıyıya, iskeleye ya da merdivene kendi çıkar. Otomatik testte kıyıdaki son güvenli yerine döner.
 
 const MM_MIN_W := 2.5       # çoklu ağ örneği: en az bu genişlik (yatay)
 const MM_MIN_H := 2.3       # ve bu yükseklik
@@ -42,9 +42,14 @@ var _sync_i := 0
 ## 400 şekil: 25 FPS'te karede ~1000 yoklama, bütün tur 0,1 sn'de bir baştan
 const SYNC_TUR := 0.9
 var _sync_pay := 0.0
+## Oyuncunun uyanacağı yer (sahne): yol.gd sahne değişirken yazar, zemin oradan başlayarak katılaşır. Dünya oyuncudan önce kurulur;
+## 18'de uyanılan konak sıranın sonunda kalıyor, örtü 8-11 sn boşuna bekliyordu. INF: oyuncunun durduğu yer
+static var ilk_yer := Vector3.INF
 var _splash_t := 0.0
 var _wet_t := 0.0
 const WET_WAIT := 0.8
+const YUZME_MENZIL := 60.0      # kıyıdan bu kadar açılanı akıntı geri iter
+var _su: Node
 
 
 ## Bölümün kendi çukurları (yerel dikdörtgenler, bölge çerçevesinde): orada dünya zemini katılaşmaz
@@ -87,8 +92,8 @@ func _build() -> void:
 	# ve en yakını en önce: oyuncunun bastığı parça ilk karelerde katı olur, örtü boşuna beklemez
 	var arazi := list.filter(func(n: Node) -> bool: return n.has_meta("terrain"))
 	var o := get_tree().get_first_node_in_group("player") as Node3D
-	if o != null and arazi.size() > 1:
-		var g := o.global_position
+	if (o != null or ilk_yer != Vector3.INF) and arazi.size() > 1:
+		var g := ilk_yer if ilk_yer != Vector3.INF else o.global_position
 		var uz := {}
 		for n: Node in arazi:
 			uz[n] = _yatay_uzak(n, g)
@@ -367,12 +372,24 @@ func _physics_process(delta: float) -> void:
 	if _wet_t < WET_WAIT:
 		return
 	_wet_t = 0.0
-	# Dünyanın suyu: sıçra, kıyıya dön
 	_splash_t = 1.0
+	if World1453.is_water(wp.x, wp.z) and not (GameState.autotest and not GameState.pace):
+		if not is_instance_valid(_su):
+			_su = (load("res://scripts/player/su.gd") as GDScript).call("kur", self, _sea_y, {"kendi": false, "menzil": YUZME_MENZIL,
+				"cikis": func() -> Array: return [_kara_yeri()]})
+		if _su.call("basla"):
+			print("WORLDWALK_WATER yuzuyor pos=%s" % p)
+			return
+	# Su değil, bölümün zeminsiz boşluğu (ya da otomatik test): kıyıya dön
 	Audio.sfx("splash", -4.0, 1.0)
 	_player.velocity = Vector3.ZERO
-	_player.global_position = _land_body.global_transform * _land_local if is_instance_valid(_land_body) else _land
+	_player.global_position = _kara_yeri()
 	print("WORLDWALK_WATER pos=%s" % p)
+
+
+## Oyuncunun sudan önce bastığı son yer (gemi güvertesiyse gemiyle birlikte gider)
+func _kara_yeri() -> Vector3:
+	return _land_body.global_transform * _land_local if is_instance_valid(_land_body) else _land
 
 
 ## Dolaşan denetim: tur SYNC_TUR sn'ye yayılır; sonradan gizlenen/gösterilen dünya parçaları bir saniye içinde uyar.
