@@ -34,7 +34,8 @@ func _ready() -> void:
 # ---------------------------------------------------------------- kaynar yağ
 
 ## Yürüyüş yolunda kazan (pos: kazanın yeri, y = yol). Dökülen yağ +Z yönünde sur dibine iner.
-func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
+## adam: Callable(ebeveyn, yer, yaw, sira 0 karıştıran / 1 kolda duran) -> Person; verilmezse kazanın başında sur garnizonu durur
+func add_cauldron(pos: Vector3, seed := 0, adam := Callable()) -> Dictionary:
 	var c := Node3D.new()
 	c.position = pos
 	add_child(c)
@@ -64,8 +65,14 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	var sb := Props.solid(c, Vector3(1.3, 1.4, 0.9), Vector3(0, 0.7, 0.1), Color.WHITE)
 	sb.get_child(0).visible = false
 	sb.set_meta("no_climb", true)
-	var stir := Garrison.man(c, Vector3(-1.02, 0, -0.34), PI * 0.4, seed + 1, "", "stir")
-	var lever := Garrison.man(c, Vector3(0.98, 0, -0.62), -PI * 0.25, seed + 2, "")
+	var stir: Person
+	var lever: Person
+	if adam.is_valid():
+		stir = adam.call(c, Vector3(-1.02, 0, -0.34), PI * 0.4, 0)
+		lever = adam.call(c, Vector3(0.98, 0, -0.62), -PI * 0.25, 1)
+	else:
+		stir = Garrison.man(c, Vector3(-1.02, 0, -0.34), PI * 0.4, seed + 1, "", "stir")
+		lever = Garrison.man(c, Vector3(0.98, 0, -0.62), -PI * 0.25, seed + 2, "")
 	var d := {"node": c, "pivot": pivot, "pos": pos, "t": -1.0, "light": light, "men": [stir, lever], "steam": steam}
 	cauldrons.append(d)
 	return d
@@ -1324,6 +1331,7 @@ func _dodge_builders(hud: Node) -> void:
 
 
 const EKIP_UZAK := 150.0
+const OYUNCU_PAY := 1.7      # taşıyıcı oyuncuya bundan yakın geçmez (m): sırtındaki küfe kameranın önünde toprak tepe gibi duruyordu
 var _ekip_dt := 0.0
 
 func _update_crew(delta: float) -> void:
@@ -1338,6 +1346,7 @@ func _update_crew(delta: float) -> void:
 	delta = _ekip_dt
 	_ekip_dt = 0.0
 	var hud := get_tree().get_first_node_in_group("hud")
+	var oyuncu := get_tree().get_first_node_in_group("player") as Node3D
 	for c: Dictionary in crew:
 		var p: Person = c["node"]
 		if not is_instance_valid(p) or not p.visible or p.get_parent() is Duelist:      # dövüşe kalkan işçi: onu düello yürütür
@@ -1365,6 +1374,11 @@ func _update_crew(delta: float) -> void:
 		var off: Vector3 = c.get("off", Vector3.ZERO)
 		var gb := global_transform * base
 		var push := Unclip.push(p, gb + off, 1.0)
+		if oyuncu != null:
+			var ov := gb + off - oyuncu.global_position
+			if absf(ov.y) < 2.0 and Vector2(ov.x, ov.z).length() < OYUNCU_PAY:
+				var ol := maxf(Vector2(ov.x, ov.z).length(), 0.05)
+				push += ov / ol * (OYUNCU_PAY - ol) / OYUNCU_PAY * 1.5
 		push.y = 0.0
 		if push != Vector3.ZERO:
 			var want := (off + push * delta * 4.0).limit_length(1.1)

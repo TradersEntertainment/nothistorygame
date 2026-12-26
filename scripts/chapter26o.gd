@@ -464,6 +464,7 @@ func _o_wave1() -> void:
 		await hud._wait_bark_voice(6.0)               # dalga bağırışı "Bas geç!"i kesmesin
 	_o_wave_start(1)
 	_update_objective()
+	_on_focus(player.focus_id)      # bakılan bölük artık suyu alır
 	await _zincir([["SPK_SOLDIER", "D26O_S_WAVE1"]])
 	if Siege.kadri_ally():
 		await _kadri_water()
@@ -609,6 +610,7 @@ func _o_wave2() -> void:
 	if is_instance_valid(isi):
 		isi.queue_free()
 	_vwarn = -1.0
+	_volley = INF      # iş bitti: son söz söylenirken yeni yaylım başlayıp "OK YAĞMURU" yazısı şafak kartında kalıyordu
 	hud.set_qte("")      # ok uyarısı sürerken biterse yazı ekranda takılıyordu
 	_drop()
 	hud.set_objective("")
@@ -1474,7 +1476,7 @@ func _iceri(a: Node3D, i: int) -> void:
 
 func _update_objective() -> void:
 	match phase:
-		"o1":
+		"o1", "intro":
 			if carrying == "water":
 				for i in 3:
 					if not squads[i][0].has_meta("served1"):
@@ -1640,13 +1642,18 @@ func _mehter() -> void:
 	tm.start()
 
 
+## "Fıçıdan su al" hedefi verildiği an fıçı çalışır (Tolga'nın ilk sözü bitene dek 8 sn boş duruyordu); bölükler suyu ilk dalgada alır
+func _su_alinir() -> bool:
+	return carrying == "" and ((phase == "intro" and not player.frozen) or (phase == "o1" and water < 3) or (phase == "o3" and not hasan_water))
+
+
 func _on_focus(id: String) -> void:
 	var k := ""
 	match id:
 		"kilic_yer":
 			k = "UI_PROMPT26O_SWORD"
 		"o_water":
-			if carrying == "" and ((phase == "o1" and water < 3) or (phase == "o3" and not hasan_water)):
+			if _su_alinir():
 				k = "UI_PROMPT26O_WATER"
 		"o_ladder":
 			if phase == "o2" and carrying == "":
@@ -1670,7 +1677,7 @@ func _on_interact(id: String) -> void:
 		"kilic_yer":
 			_kilic_alindi = true
 		"o_water":
-			if carrying == "" and ((phase == "o1" and water < 3) or (phase == "o3" and not hasan_water)):
+			if _su_alinir():
 				_pick("water")
 				_on_focus(player.focus_id)
 		"o_ladder":

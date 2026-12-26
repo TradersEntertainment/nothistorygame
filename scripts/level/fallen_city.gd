@@ -48,6 +48,8 @@ var bos_yer: Array = []
 ## LandWalls çerçevesi (x 0 iç kapı, iç surun şehir yüzü LandWalls.INNER_Z0) — 26 eski set ve 31o bit bit aynı.
 ## add_child'dan önce verilir.
 var yer := Vector3.ZERO
+## Alınmış evlerin sancaklarının yeri (düğümün çerçevesinde): bölüm sözü geçerken işaretler
+var sancaklar: Array[Vector3] = []
 ## TAŞIMA-13 (v2 kipi; 31o yeni sette, IstBaglama "fallen31o"): caddenin ardı İstanbul v2'nin şehri. Kutu siluet (_skyline:
 ## uzak evler, duman, Ayasofya maketi) kurulmaz (v2'nin kendi evleri ve Ayasofya'sı); taş döşeme evlerin ve kilisenin altıyla sınırlı ve iç
 ## surun şehir yüzüne kadar (eski setin sur önü döşemesi yok). Varsayılan false: 26 ve eski set bit bit aynı. add_child'dan önce.
@@ -442,6 +444,7 @@ func _house(center: Vector3, side: float, length: float, h: float, state: String
 		var x := rng.randf_range(-length * 0.3, length * 0.3)
 		_d.cyl(0.035, 2.2, Vector3(x, 4.8, 0.7), Color("4a3420"), Vector3(55, 0, 0), 8)
 		var ucu := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), face) * Vector3(x, 5.4, 1.56)
+		sancaklar.append(ucu)
 		KUMAS.bayrak(self, ucu, Vector3.BACK, 1.1, 0.75, Color("a8302a") if rng.randf() < 0.6 else Color("3a6240"), [], 8, "Sancak", 0.22, false, true)
 
 

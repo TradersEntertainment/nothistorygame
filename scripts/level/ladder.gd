@@ -163,6 +163,23 @@ func has_body(b: Node3D) -> bool:
 
 # ---------------------------------------------------------------- merdiveni iten eller (oyuncu, surun üstünden)
 
+## Göz ile dikmenin tutulacak yeri arasında taş var mı (bir kez örtülü çıkan taraf itme bitene dek öyle kalır, el gidip gelmez)
+static func _dikme_ortulu(p: Player, l: Ladder, yer: Vector3, sx: float) -> bool:
+	var once: Dictionary = p.get_meta("merdiven_ortulu", {})
+	if once.get(sx, false):
+		return true
+	var haric: Array[RID] = [p.get_rid()]
+	for b in l.find_children("*", "CollisionObject3D", true, false):
+		haric.append((b as CollisionObject3D).get_rid())
+	var goz := p.camera.global_position
+	var h := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(goz, yer, 1, haric))
+	if h.is_empty() or h["collider"] is CharacterBody3D:
+		return false
+	once[sx] = true
+	p.set_meta("merdiven_ortulu", once)
+	return true
+
+
 ## Oyuncu surdan merdiveni iterken: kılıç ile kalkan iner, iki avuç merdivenin iki dikmesine dayanır, oran (0..1) arttıkça kollar
 ## uzanır; merdiven devrilirken de dikmeleri izler. Her karede çağrılır. acik = false: eller bırakır, kılıç ile kalkan geri gelir
 ## (tutmuyorsa bir şey yapmaz). İtme çubuğu dolarken ekranda yalnız duvar ve kalkan vardı (26, 30o, 42b).
@@ -176,6 +193,7 @@ static func it_elleri(p: Player, l: Ladder, oran: float, acik := true) -> void:
 				if is_instance_valid(n):
 					(n as Node3D).visible = true
 			p.remove_meta("merdiven_it")
+			p.set_meta("merdiven_ortulu", {})
 			p.release_both()
 			p.stow_hands(false)
 		return
@@ -205,6 +223,9 @@ static func it_elleri(p: Player, l: Ladder, oran: float, acik := true) -> void:
 	var uzak := lerpf(0.46, 0.68, clampf(oran, 0.0, 1.0))
 	var el: Array = []
 	for sx: float in [-1.0, 1.0]:
-		var q := p.camera.to_local(orta + yan * sx)
+		var yer := orta + yan * sx
+		if _dikme_ortulu(p, l, yer, sx):      # dikmenin önünde mazgal dişi var: o el basamağı kavrar (kol taşın içinde kayboluyordu)
+			yer = l.point_at(minf(0.3 + roundf((t - 0.3) / l.aralik) * l.aralik, l.height)) + yan * sx * 0.4
+		var q := p.camera.to_local(yer)
 		el.append(q * (minf(uzak, absf(q.z)) / maxf(absf(q.z), 0.05)) if q.z < -0.05 else Vector3(0.24 * sx, -0.2, -uzak))
 	p.hold_both(el[0], el[1])

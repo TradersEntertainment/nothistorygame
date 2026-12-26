@@ -847,6 +847,9 @@ func _tick_ladders(delta: float) -> void:
 	if duel != null and not GameState.autotest:
 		duel.e_iste = active
 	if not active:
+		if _itiyor:
+			_itiyor = false
+			ITME.birak(player)
 		if _ladder_prompt and hud:
 			hud.set_prompt("")
 			hud.set_chase("", 0.0)
@@ -866,9 +869,15 @@ func _tick_ladders(delta: float) -> void:
 		near["hold"] = float(near["hold"]) + delta
 		if hud:
 			hud.set_chase(tr("UI_CH30_PUSH"), float(near["hold"]) / 0.8, false, false)      # dolan iş: kovalamaca müziği ve kızarma yok
+		if not GameState.autotest and not player.frozen:
+			_itiyor = true
+			ITME.it(player, near["node"], float(near["hold"]) / 0.8, delta, _climbers_on(near))
 		if float(near["hold"]) >= 0.8:
 			push_ladder(near)
 	else:
+		if _itiyor:
+			_itiyor = false
+			ITME.birak(player)
 		if hud and float(near["hold"]) > 0.0:      # yalnız kendi çubuğunu kapatır (her karede başkasının sayacını siliyordu)
 			hud.set_chase("", 0.0)
 		near["hold"] = 0.0
@@ -878,6 +887,16 @@ func _merdiven_onde(l: Dictionary) -> bool:
 	var to: Vector3 = (l["top"] as Vector3) + (l["out"] as Vector3) * 0.5 - player.camera.global_position      # dibinde dururken de yön belli
 	var on := -player.camera.global_basis.z
 	return Vector2(on.x, on.z).normalized().dot(Vector2(to.x, to.z).normalized()) > 0.707
+
+
+## Eller, bakış ve devriliş ortak parçadan: her surda, her bölümde aynı itiş
+const ITME := preload("res://scripts/level/merdiven_itme.gd")
+var _itiyor := false
+
+
+func _exit_tree() -> void:
+	if _itiyor:
+		ITME.birak(player)
 
 
 ## Merdiveni it: tepesi dışa devrilir, üstündekiler düşer; dipte bekleyenler yeniden dayayana kadar bekler.
@@ -890,16 +909,16 @@ func push_ladder(l: Dictionary) -> void:
 	if hud:
 		hud.set_chase("", 0.0)
 		hud.set_prompt("")
-		hud.bark("SPK_TOLGA", "D30_T_PUSH", 2.0)
+	if not GameState.autotest:
+		_itiyor = false
+		ITME.izle(player, lad)
 	_ladder_prompt = false
-	Audio.sfx_at("wood_creak", lad, 0.0)
-	Audio.sfx("whoosh_fly", -4.0, 0.6)
-	var tw := lad.create_tween()
-	tw.tween_property(lad, "rotation:x", deg_to_rad(78.0), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	var out: Vector3 = l["out"]
-	tw.tween_callback(func():
-		Audio.sfx_at("land_thud", lad, 2.0)
-		Vfx.dust(scene, (l["base"] as Vector3) + out * lad.height * 0.9 + Vector3(0, 0.2, 0), 1.0))
+	ITME.yatir(lad, 78.0, func():
+		# Söz merdiven yere vurunca (devrilmeden "gitti" diyordu); aynı şaka bölümde bir kez (30 gibi)
+		if hud and not scene.has_meta("merdiven_sozu"):
+			scene.set_meta("merdiven_sozu", true)
+			hud.bark("SPK_TOLGA", "D30_T_PUSH", 2.0))
 	for d in foes:
 		if not is_instance_valid(d) or d._climb.is_empty() or not (d._climb["base"] as Vector3).is_equal_approx(l["base"]):
 			continue

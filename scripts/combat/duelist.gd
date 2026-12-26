@@ -1760,7 +1760,10 @@ func _retreat_step(p: Vector3) -> void:
 	for a: float in [0.0, 0.8, -0.8, 1.57, -1.57]:
 		var m := want.rotated(Vector3.UP, a)
 		var np := old + m
-		np.y = _ground_y_at(np)
+		var fy := _floor_at(np)
+		if is_nan(fy) and not is_nan(_floor_at(old)):
+			continue          # altı boş: çekilirken de hendeğin üstünde koşmaz (_walk'taki kural)
+		np.y = old.y if is_nan(fy) else fy
 		if Unclip.in_solid(self, np, 0.18) or (body and (Unclip.blocks_step(body, old, np, 0.5) or Unclip.steps_into(body, old, np, 0.45))) \
 				or not _swept_free(old, m):
 			continue
@@ -1794,12 +1797,6 @@ func _swept_free(from: Vector3, m: Vector3) -> bool:
 	q.motion = m
 	var r := get_world_3d().direct_space_state.cast_motion(q)
 	return r.size() == 0 or r[0] >= 0.999
-
-
-## Bir noktanın altındaki görünen zemin (_ground_y'nin aynısı; düğümü taşımadan). Bulamazsa şimdiki yükseklik.
-func _ground_y_at(p: Vector3) -> float:
-	var y := _floor_at(p) if is_inside_tree() else NAN
-	return global_position.y if is_nan(y) else y
 
 
 func _retreat_target(dir: Vector3) -> Vector3:
