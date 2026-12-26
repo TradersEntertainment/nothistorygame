@@ -6,8 +6,6 @@ extends RefCounted
 ##   EsyaUstunde.kur(kisi, {"boy": Vector2(0.42, 0.40)})      # üst yüzün eni ve derinliği (m)
 ## Döşeme kişinin ebeveynine bağlanır: ikisi aynı düğümün çocuğuysa (sandalye) birlikte taşınır, batar. Oyuncuya çarpmaz.
 
-const KALIN := 0.03
-
 
 static func kur(kisi: Node3D, ayar := {}) -> StaticBody3D:
 	var boy: Vector2 = ayar.get("boy", Vector2(0.42, 0.40))
@@ -16,12 +14,16 @@ static func kur(kisi: Node3D, ayar := {}) -> StaticBody3D:
 	b.collision_layer = 1      # ayak ışınının baktığı katman (npc/ayak.gd)
 	b.collision_mask = 0
 	var s := CollisionShape3D.new()
-	var k := BoxShape3D.new()
-	k.size = Vector3(boy.x, KALIN, boy.y)
+	# Üçgen yüzey: ayak ışını görünmez kutuları zemin saymaz (Unclip.standable), üçgen ağı sayar
+	var x := boy.x * 0.5
+	var z := boy.y * 0.5
+	var k := ConcavePolygonShape3D.new()
+	k.backface_collision = true
+	k.set_faces(PackedVector3Array([Vector3(-x, 0, -z), Vector3(x, 0, -z), Vector3(x, 0, z), Vector3(-x, 0, -z), Vector3(x, 0, z), Vector3(-x, 0, z)]))
 	s.shape = k
 	b.add_child(s)
 	kisi.get_parent().add_child(b)
-	b.position = kisi.position - Vector3(0, KALIN * 0.5, 0)
+	b.position = kisi.position
 	b.rotation = kisi.rotation
 	var pl := kisi.get_tree().get_first_node_in_group("player") as PhysicsBody3D
 	if pl:
