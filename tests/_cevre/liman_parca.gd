@@ -34,6 +34,19 @@ func _ready() -> void:
 		if absf(p.global_position.x + 1.4) < 1.0:
 			kusur.append("mazgal %s" % p.global_position)
 	h.call("sevin")
+	# Yüksek zeminde (a.y 30) aynı duvar bulunmaz; brigantinin çarpışması ve işleri tablodan gelir
+	if not (load("res://scripts/npc/duvar_halki.gd").kur(self, duvar, Vector3(12, 30, -10), Vector3(-12, 30, -10)).get("kisiler") as Array).is_empty():
+		kusur.append("en_alcak")
+	var yk: Person = g.get("tayfa")["ek"][4]
+	var yalniz := Node3D.new()
+	add_child(yalniz)
+	load("res://scripts/level/brigantin.gd").carpisma(yalniz)
+	var govdeler := yalniz.find_children("*", "StaticBody3D", true, false).size()
+	if yk.position.distance_to(Vector3(-0.41, 1.0, 4.2)) > 0.02 or govdeler != 9:      # güverte, dört küpeşte, dört sınır
+		kusur.append("tekne %s %d" % [yk.position, govdeler])
+	for sb: Node in g.find_children("*", "StaticBody3D", true, false):
+		if sb.get_parent() != g:
+			print("LIMANPARCA ek gövde ", g.get_path_to(sb))
 	var gy: GDScript = load("res://scripts/level/gorus_yeri.gd")
 	var yer: Vector3 = gy.bul(Vector3(0, 0, 5), [Vector3(0, 0, -50)], [[Vector3.ZERO, 0.4]], [Vector3(0.2, 0, 5), Vector3(2, 0, 5), Vector3(1.2, 0, 5)])
 	if yer != Vector3(1.2, 0, 5) or gy.bul(Vector3(3, 0, 5), [Vector3(3, 0, -50)], [[Vector3.ZERO, 0.4]], []) != Vector3.INF:

@@ -3,15 +3,17 @@ extends Node3D
 ## ağından bulunur (dışarıdan içeri taranır, korkuluktan sonra gelen yürüme yolu): kimse havada ya da dişin üstünde durmaz.
 ## Kurulum:  var h := DuvarHalki.kur(host, duvar_kok, a, b, {"kim": […]})     # a–b: duvarın DIŞINDA, ona koşut çizgi (dünya)
 ##           h.sevin()                                                       # bağırıp el kaldırırlar
-## Ayarlar:  AYAR tablosu. "kim": [{Person seçenekleri}, …] sırayla dağıtılır, her birinde "tip" (kadro modeli) verilebilir
+## Ayarlar:  AYAR tablosu. "kim": [{Person seçenekleri}, …] sırayla dağıtılır, her birinde "tip" (kadro tipi) ya da "model" verilebilir
 
+const Donem := preload("res://scripts/kum/donem.gd")
 const AYAR := {
-	"kim": [{"tip": "biz_muhafiz", "pants": Color("3a3028"), "hat": "helm", "mustache": true}],
+	"kim": [],                         # boşsa dönem paketindeki "rol"ün modelleri
+	"donem": "1453", "rol": "",        # rol boşsa paketin ilk nöbetçisi
 	"ag": "*",                         # duvar ağlarının ad kalıbı
 	"ara": 3.7,                        # iki kişi arası (m)
 	"derin": 42.0,                     # çizgiden içeri kaç metre taranır
 	"korkuluk": Vector2(0.8, 2.0),     # korkuluk ile yürüme yolu arasındaki basamak (en az, en çok)
-	"en_alcak": 5.0,                   # bundan alçak yere kimse konmaz (dünya y)
+	"en_alcak": 5.0,                   # a noktasından en az bu kadar yüksek yere konur (m)
 	"geri": 0.35,                      # korkuluktan kaç metre içeride durur
 	"mazgal": 1.2,                     # yerinden sağa sola bu kadar kayıp korkuluğun en alçak yerine (mazgal boşluğuna) geçer: görünsün
 	"jest": "cheer", "ses": "war_cry", "ses_db": -15.0, "ses_ton": 1.08,
@@ -88,7 +90,7 @@ func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
 					if hat[n] >= u0 and hat[n] <= u1:
 						_kes(kesit[n], kose, hat[n])
 	var bas: Vector2 = _a["korkuluk"]
-	var kim: Array = _a["kim"]
+	var kim: Array = _a["kim"] if not (_a["kim"] as Array).is_empty() else _paketten()
 	for i in int(boy / ara) + 1:
 		var en := INF                      # en alçak korkuluk
 		var yer := Vector3.ZERO
@@ -97,7 +99,7 @@ func _diz(duvar: Node, a: Vector3, b: Vector3) -> void:
 			var h: PackedFloat32Array = kesit[n]
 			for k in range(1, h.size()):
 				var basamak := h[k - 1] - h[k]
-				if h[k] > float(_a["en_alcak"]) and basamak > bas.x and basamak < bas.y:
+				if h[k] - a.y > float(_a["en_alcak"]) and basamak > bas.x and basamak < bas.y:
 					var uzak := absf(j - yan) * 0.01      # eşitse yerinde kalan
 					if basamak + uzak < en:
 						en = basamak + uzak
@@ -125,10 +127,23 @@ static func _kes(h: PackedFloat32Array, kose: Array[Vector3], u: float) -> void:
 		h[k] = maxf(h[k], lerpf(s.y, e.y, (k * ADIM - s.x) / maxf(e.x - s.x, 1e-5)))
 
 
+## Dönem paketinden nöbetçi modelleri
+func _paketten() -> Array:
+	var roller: Dictionary = Donem.oku(_a["donem"]).get("roller", {})
+	var r: Dictionary = roller.get(_a["rol"], {})
+	for v: Dictionary in roller.values():
+		if r.is_empty() and v.get("dongu", "") == "nobet":
+			r = v
+	var l: Array = (r.get("model", []) as Array).map(func(m: Variant) -> Dictionary: return {"model": String(m)})
+	return l if not l.is_empty() else [{}]
+
+
 func _koy(kim: Dictionary, yer: Vector3, bakis: Vector3) -> void:
 	var n := Person.new(kim)
 	if kim.has("tip"):
 		n.set_meta("gderi_tip", kim["tip"])
+	if kim.has("model"):
+		n.set_meta("gderi_model", kim["model"])
 	n.set_meta("no_talk", true)
 	n.set_meta("no_chat", true)
 	add_child(n)
