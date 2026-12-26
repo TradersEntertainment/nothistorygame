@@ -13,7 +13,9 @@ extends Node3D
 ## Hikmet 8.4'te makineye bindiyse pazarda pijamayla bir keçiden kaçarken karşımıza çıkar.
 ##   --autotest[=b|c|y|arch|none|fatih|cell|hikmet]   (varsayılan: 9.1)
 
-const GATE_POS := Vector3(0.0, 0.0, -52.5)
+const GATE_POS := Vector3(0.0, 0.0, -49.0)      # otağ kapısının önü (10'daki GATE_Z ile aynı yer)
+const KAPI_GERI := 1.2       # kapı ikizlerin durduğu yerden bu kadar geride
+const IKIZ_YAN := 1.45       # ikizler kapının ekseninden bu kadar yanda (direkler 2,2'de)
 const PASHA_POS := Vector3(10.6, 0.0, 21.0)
 const THEO_POS := Vector3(-1.6, 0.0, 19.2)   # pazarın girişi, Bizans yolundan gelenin önünde
 const HIKMET_POS := Vector3(-5.5, 0.0, 12.5)
@@ -28,6 +30,7 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Towel := preload("res://scripts/chapter8y_towel.gd")
 const AskiGiysi := preload("res://scripts/level/aski_giysi.gd")
 const MizrakDik := preload("res://scripts/npc/mizrak_dik.gd")
+const OtagKapisi := preload("res://scripts/level/otag_kapisi.gd")
 const NEXT_SCENE := {"9.1": "res://scenes/chapter10z.tscn", "9.2": "res://scenes/chapter10b.tscn", "9.3": "res://scenes/chapter10g.tscn", "9.4": "res://scenes/chapter10h.tscn", "9.5": "res://scenes/chapter10a.tscn", "9.7": "res://scenes/chapter10l.tscn", "9.6": "res://scenes/chapter10.tscn"}
 
 var day: CampDay
@@ -151,21 +154,23 @@ func _seslen(delta: float) -> void:
 # ================================================================ sahne
 
 func _build_extras() -> void:
-	# Otağ kapısında onur muhafızı: Hasan ile Hüseyin, saçağın altında kapının iki yanında. Saçak direkleri x ±1,6'da
-	# (CampDay._build_otag): eskiden muhafızlar x ±1,7'de, direğin tam üstündeydi; direk gövdelerinin içinden geçiyordu
+	# Dış kapı ve bez duvar: ikizler kapısız açıklıkta duruyordu, oysa aynı gün 10. bölümde burada kapalı bir kapı var
+	var kz := GATE_POS.z - KAPI_GERI
+	OtagKapisi.kur(self, Vector3(0, _ground_y(kz), kz), {"yazi": tr("UI_CH10O_GATE_SIGN"), "zokak_boy": kz - CampDay.OTAG_POS.z - 1.6, "zemin": CampDay.height})
+	# Otağ kapısında onur muhafızı: Hasan ile Hüseyin, kapalı kanatların önünde, iki yanda
 	var gy := _ground_y(GATE_POS.z - 0.4)
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
-	hasan.position = GATE_POS + Vector3(-1.05, gy, -0.4)
+	hasan.position = GATE_POS + Vector3(-IKIZ_YAN, gy, -0.4)
 	add_child(hasan)
 	huseyin = Soldier.new(Color("2f5fa8"), "stand", Soldier.huseyin_hat())
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
-	huseyin.position = GATE_POS + Vector3(1.05, gy, -0.4)
+	huseyin.position = GATE_POS + Vector3(IKIZ_YAN, gy, -0.4)
 	add_child(huseyin)
 	for m: Soldier in [hasan, huseyin]:
 		m.equip("spear")          # padişahın kapısındaki onur muhafızının eli boştu
 	Props.interactable(self, "guards", Vector3(4.6, 2.2, 1.4), GATE_POS + Vector3(0, gy + 1.1, 0))
-	# Hasan'ın arkasında, otağın önünde: kapıya bakınca kadrajda (Hüseyin'in yanındayken ekranın sağ kenarında kalıyordu)
+	# Hasan'ın yanında, bez duvarın önünde: kapıya bakınca kadrajda (Hüseyin'in yanındayken ekranın sağ kenarında kalıyordu)
 	_kaftan = AskiGiysi.kur(self, GATE_POS + KAFTAN_YER + Vector3(0, _ground_y(GATE_POS.z + KAFTAN_YER.z), 0), {"yaw": 0.4})
 	# Ara Bölüm'ün havlusu: Tolga'nın pazarın girişinde fıçıya dayadığı yerde durur
 	if _byz and GameState.flags.get("ch8y_done", false):
@@ -1237,7 +1242,7 @@ func _ip_merdiven(k: Node3D, p: Vector3) -> void:
 
 
 ## Otağ kapısının yanında askıda duran kırmızı tören kaftanı: "Onur... şu kırmızı kaftan" (kapıda kırmızı kaftan yoktu)
-const KAFTAN_YER := Vector3(-2.35, 0, -1.4)
+const KAFTAN_YER := Vector3(-3.1, 0, -0.55)
 var _kaftan: Node3D
 
 
