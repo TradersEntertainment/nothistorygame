@@ -186,9 +186,8 @@ func _process(delta: float) -> void:
 	var kendi: bool = _bos > ayar["kendi_sn"]
 	for k in _kavrama:
 		k.phase = Rig.ROW_REST if kendi else _cek
-		if _kavrama.size() > 1:      # iki küçük kürek gözün iki yanında: büyük tek küreğin kameradan kaçışı gerekmez
-			k._cam_clear_on = false
-			k._cam_clear = 0.0
+		k._cam_clear_on = false      # göz oturuşta, sap onun altında: hayalet küreğin kameradan kaçışı gerekmez (çekişin ortasında sıçratıyordu)
+		k._cam_clear = 0.0
 	var olcer = ayar["olcer"]
 	for r in ayar["kurekciler"]:
 		if is_instance_valid(r) and r.rig:
@@ -244,7 +243,7 @@ class El:
 			p -= ek * clampf((minf(p.z, -0.36) - p.z) / -ek.z, 0.0, 0.34)
 		if p.z < -0.74 and p.z > -1.15:
 			p *= 0.74 / -p.z
-		if p.z < -0.28 and p.z > -0.75 and absf(p.x) < 0.5 and p.y > -0.5 and p.y < 0.08:
+		if p.z < -0.28 and p.z > -0.75 and absf(p.x) < 0.5 and p.y > -0.62 and p.y < 0.08:
 			return [p, ek]
 		return null
 
