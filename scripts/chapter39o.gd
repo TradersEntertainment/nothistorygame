@@ -153,12 +153,18 @@ func _run() -> void:
 	var lines: Array = [["SPK_TOLGA", "D39O_T_01"], ["SPK_CAVUS", "D39O_C_01"]]
 	if GameState.flags.get("petrion_word", "") == "add":
 		lines.append(["SPK_CAVUS", "D39O_C_01_ADD"])
-	lines.append_array([["SPK_CAVUS", "D39O_C_02"], ["SPK_TOWNSMAN", "D39O_TW_01"], ["SPK_TOLGA", "D39O_T_02"]])
+	var is_sozu := [["SPK_CAVUS", "D39O_C_02"], ["SPK_TOWNSMAN", "D39O_TW_01"], ["SPK_TOLGA", "D39O_T_02"]]
+	if GameState.autotest:
+		lines.append_array(is_sozu)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_CAVUS"), cavus, 1.9)
 	hud.say_chain(lines)
 	while hud.chain_busy():
 		await get_tree().process_frame
+	# "Şu sancaklar..." derken demet elinde, iş başlamıştır; söz bitene dek süre saymaz (kırk saniye yalnız "Dinle" yazıyordu)
+	if not GameState.autotest:
+		_is_sozu = true
+		hud.say_chain(is_sozu)
 	await _flags()
 	await _church_door()
 	await _fire()
@@ -170,6 +176,7 @@ func _run() -> void:
 
 var _flag_bundle: Node3D
 var _planting := false
+var _is_sozu := false            # iş anlatılırken yarış süresi işlemez
 var _looter_runs: Array = []        # [Person, hedef kapı indisi, varış noktası]
 
 
@@ -192,7 +199,10 @@ func _flags() -> void:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		var dt := get_process_delta_time()
-		t += dt
+		if _is_sozu:
+			_is_sozu = hud.chain_busy()
+		else:
+			t += dt
 		_flag_objective(t)
 		# Yağmacı tayfa listedeki sancaksız bir kapıya koşar ("Bu kapı benim!")
 		if looter_at.size() > 0 and t >= looter_at[0]:
@@ -658,7 +668,8 @@ func _church_door() -> void:
 			else:
 				hud.set_objective(yazi)
 		else:
-			# Çavuş uzun adımlarla izler; 12 m'den fazla açılırsan durur, imleç ona geçer
+			# Çavuş uzun adımlarla izler; 12 m'den fazla açılırsan yavaşlar (durmaz: "önden koş" denen oyuncu koşunca adam yolun
+			# başında dikilip kalıyordu), imleç ona geçer
 			var d := player.global_position - cavus.global_position
 			d.y = 0.0
 			if d.length() > 12.0:
@@ -666,6 +677,7 @@ func _church_door() -> void:
 				if not far_said:
 					far_said = true
 					hud.bark("SPK_CAVUS", "D39O_C_FAR", 2.5)
+				_cavus_git(player.global_position, 2.0, dt)
 			else:
 				hud.set_objective(tr("UI_OBJ39O_LEAD"), Vector3(-Petrion.HALF + 1.0, 2.0, Petrion.CHURCH_Z))
 				if d.length() > 1.6:
@@ -741,14 +753,13 @@ func _church_door() -> void:
 	await Handover.wait(self, 0.05 if Stage.fast() else 0.6)
 	cavus.face_toward(sailors[0].global_position)
 	player.face(cavus.global_position + Vector3(0, 1.6, 0))
-	await hud.say("SPK_CAVUS", "D39O_C_03")
-	if door_broke:
-		await hud.say("SPK_TOLGA", "D39O_T_DOOR_BROKE")
+	player.frozen = false      # çavuş tayfayı azarlarken gezilir (yarım dakika donuk bekleniyordu)
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_CAVUS"), cavus, 2.2)
+	await _zincir([["SPK_CAVUS", "D39O_C_03"]] + ([["SPK_TOLGA", "D39O_T_DOOR_BROKE"]] if door_broke else []))
 	# Emri duyan tayfalar kapıdan çekilir, baltaları yere bırakır
 	await Stage.approach(sailors[0], Vector3(-1.5, 0.0, Petrion.CHURCH_Z - 0.7), 0.0, 1.0)
 	sailors[0].face_toward(player.global_position)
-	player.face(sailors[0].global_position + Vector3(0, 1.6, 0))
-	await hud.say("SPK_SAILOR", "D39O_SA_02")
+	await _zincir([["SPK_SAILOR", "D39O_SA_02"]])
 	for k in 2:
 		_balta_birak(sailors[k], Vector3(-0.9 + k * 0.5, 0.04, Petrion.CHURCH_Z - 1.6 - k * 0.5))
 		_yuru(sailors[k], Vector3(1.4 + k * 0.7, 0.0, Petrion.CHURCH_Z - 0.4 + k * 1.3), 1.5, Vector3(-3.0, 0.0, Petrion.CHURCH_Z + 1.0))
@@ -758,8 +769,7 @@ func _church_door() -> void:
 	_kapi_nobetci.global_position = Vector3(1.6, 0.0, Petrion.END_Z + 1.5)
 	_kapi_nobetci.equip("spear")
 	_yuru(_kapi_nobetci, Vector3(-Petrion.HALF + 0.8, 0, Petrion.CHURCH_Z - 1.7), 3.0, Vector3(2.0, 0.0, Petrion.CHURCH_Z - 1.7))
-	player.face(cavus.global_position + Vector3(0, 1.6, 0))
-	await hud.say("SPK_CAVUS", "D39O_C_04")
+	await _zincir([["SPK_CAVUS", "D39O_C_04"]])
 	# Kalan sözler yürürken: sekiz replik boyunca donuk bekleniyordu
 	phase = "talk"
 	player.frozen = false
@@ -1064,6 +1074,38 @@ const YIGIK := [0.98, -1.86, -1.74, 2.42, 2.3, -1.22, -1.0, -0.12, -2.2, -0.36, 
 var _alevler: Array = []
 
 
+## Cumbaya dayanan merdiven: tepesinden çıkan cumbanın döşemesine basar
+class CumbaMerdiveni extends Ladder:
+	var cikis := Vector3.INF
+
+	func _init(p_height := 6.0, p_tilt := 15.0, p_color := Color("6a4a2c")) -> void:
+		super(p_height, p_tilt, p_color)
+
+	func top_exit() -> Vector3:
+		return cikis if cikis != Vector3.INF else super()
+
+
+## Mahalleli yanan evin cumbasına merdiven dayar, dibini tutar (cumbanın altından tırmanan oyuncu odayı bulamayıp dama
+## çıkıyordu; "Cumbaya tırman" denen yere gözle görülen yol)
+func _merdiven_getir(kim: Person) -> void:
+	var z := city.bay_top.z + 0.3
+	var dip := Vector3(-1.75, 0.0, z)
+	var tepe := Vector3(city.bay_top.x - 0.05, Petrion.ROOM_Y + 0.4, z)
+	var d := tepe - dip
+	var m := CumbaMerdiveni.new(d.length(), rad_to_deg(atan2(-d.x, d.y)), Color("6a4a2c"))
+	m.cikis = Vector3(city.bay_top.x - 0.65, Petrion.ROOM_Y + 0.05, z)
+	m.position = dip
+	m.rotation.y = PI * 0.5
+	add_child(m)
+	# Yere yatıkken kaldırılır, cumbaya yaslanır
+	m.rotation.x = 1.15
+	var tw := m.create_tween()
+	tw.tween_interval(0.6)
+	tw.tween_property(m, "rotation:x", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func(): Audio.sfx_at("land_thud", m, -4.0, 1.1))
+	_yuru(kim, dip + Vector3(0.35, 0.0, 0.85), 3.4, dip + Vector3(-1.0, 1.4, 0.0))
+
+
 func _fire() -> void:
 	phase = "fire"
 	var fh := Petrion.FIRE_HOUSE
@@ -1089,7 +1131,7 @@ func _fire() -> void:
 	_yuru(sailors[0], _ip_yeri(), 3.4, Vector3(fh.x, 0.0, city.lower_window.z))
 	_kovaci(sailors[1], 0)
 	_kovaci(townsfolk[3], 1)
-	_kovaci(townsfolk[2], 2)
+	_merdiven_getir(townsfolk[2])
 	player.frozen = false
 	roof_left = ROOF_TIME
 	var smoke_in := false
@@ -1111,7 +1153,7 @@ func _fire() -> void:
 		var dt := get_process_delta_time()
 		roof_left -= dt
 		var p := player.global_position
-		var inside := p.y > Petrion.ROOM_Y - 0.3 and absf(p.x) > Petrion.HALF + 0.2 and absf(p.z - fh.z) < 3.8
+		var inside := p.y > Petrion.ROOM_Y - 0.3 and p.y < Petrion.ROOM_Y + 2.4 and absf(p.x) > Petrion.HALF + 0.2 and absf(p.z - fh.z) < 3.8
 		if inside != smoke_in:
 			smoke_in = inside
 			if e and not inside:
@@ -1135,6 +1177,8 @@ func _fire() -> void:
 			player.hp = maxf(0.0, player.hp - (1.0 if stoop else 2.0) * dt * (0.5 if late else 1.0))
 			player._hurt_t = 0.0
 			player._show_hp()
+			if player.hp <= 0.0:      # dumanda bayıldı: ikisini çatı inmeden yeniçeri çıkarır (can sıfırken 25 sn gezilebiliyordu)
+				roof_left = 0.0
 			if not _man_follow and is_instance_valid(old_man) and not old_man.rig.poz_ek.is_empty():
 				var o2 := fmod(roof_left, 2.0)      # öksürük: 2 sn'de bir, gövdesi üç kez sarsılır
 				old_man.rig.poz_ek[0] = float(YIGIK[0]) + 0.15 * absf(sin(o2 * 8.0)) * smoothstep(1.1, 1.9, o2)
@@ -1156,11 +1200,11 @@ func _fire() -> void:
 		if _man_follow:
 			old_man.rig.poz_ek = []
 			old_man.set_activity("")
-			var pencerede := player.global_position.distance_to(city.lower_window) < 1.8
+			var pencerede := player.global_position.distance_to(city.lower_window) < 2.7
 			if _holder == null:
 				var to := player.global_position + (player.global_position - old_man.global_position).normalized() * -0.9
 				old_man.global_position = old_man.global_position.move_toward(Vector3(to.x, Petrion.ROOM_Y, to.z), dt * 1.6)
-			var hazir := pencerede and (_holder != null or old_man.global_position.distance_to(city.lower_window) < 2.4)
+			var hazir := pencerede and (_holder != null or old_man.global_position.distance_to(city.lower_window) < 3.7)
 			var hold := hazir and (Input.is_action_pressed("interact") or GameState.autotest)
 			var ist := "UI_PROMPT39O_ROPE" if hazir and not hold else ""
 			if ist != ip_ist:
@@ -1184,7 +1228,7 @@ func _fire() -> void:
 					Fx.trauma(0.3)
 					Audio.sfx("wood_creak", -2.0, 0.8)
 				if asili < 1.0:
-					asili = minf(1.0, asili + dt / 0.6)
+					asili = minf(1.0, asili + dt / 1.1)
 				else:
 					lower_prog += dt / 6.0
 			if _holder != null:
@@ -1378,7 +1422,7 @@ func _watch() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ39O_SIT"), fire_at + Vector3(0, 1.4, 0))
 	var t := 0.0
-	while not _sat and t < 60.0:
+	while not _sat:      # süre sınırı yok: işaret ateşin başında durur
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -1386,18 +1430,30 @@ func _watch() -> void:
 		if GameState.autotest and t > 0.5:
 			_sat = true
 	hud.set_objective("")
+	hud.set_prompt("")
 	player.frozen = true
-	player.global_position = fire_at + Vector3(-1.0, 0.05, 0.6)
+	# Ateşin çevresinden boş yere yürür, oturur (3 m sıçrıyordu); otururken çevresine bakabilir
+	var yer := fire_at + Vector3(-1.0, 0.05, 0.6)
+	if not Stage.fast():
+		if player.global_position.x > fire_at.x - 0.4 and player.global_position.z < fire_at.z + 1.6:
+			await Stage.walk_player(player, fire_at + Vector3(-0.4, 0.05, 2.4), 0.0, fire_at + Vector3(0, 0.6, 0), 4.0)
+		await Stage.walk_player(player, yer, 0.0, jan.global_position + Vector3(0, 0.8, 0), 4.0)
+		var ot := create_tween().set_trans(Tween.TRANS_SINE)
+		ot.tween_property(player, "eye_height", 0.95, 0.6)
+		await ot.finished
+	player.global_position = yer
 	player.eye_height = 0.95
 	player.face(jan.global_position + Vector3(0, 0.8, 0))
-	await hud.say("SPK_JANISSARY", "D39O_J_01")
-	player.face(sailors[0].global_position + Vector3(0, 0.8, 0))
-	await hud.say("SPK_SAILOR", "D39O_SA_03")
+	player.pinned = true
+	player.frozen = false
+	await _zincir([["SPK_JANISSARY", "D39O_J_01"], ["SPK_SAILOR", "D39O_SA_03"]])
+	player.frozen = true
 	var pick := await hud.choose(["UI_C39O_KNOW", "UI_C39O_WALL", "UI_C39O_WRITE"], 0.0, 2)
 	emperor_answer = ["know", "wall", "write"][clampi(pick, 0, 2)]
 	GameState.flags["emperor_answer"] = emperor_answer
-	await hud.say("SPK_JANISSARY", {"know": "D39O_J_KNOW", "wall": "D39O_J_WALL", "write": "D39O_J_WRITE"}[emperor_answer])
-	await hud.say("SPK_NIHAT", "D39O_N_EMP")
+	player.frozen = false
+	await _zincir([["SPK_JANISSARY", {"know": "D39O_J_KNOW", "wall": "D39O_J_WALL", "write": "D39O_J_WRITE"}[emperor_answer]], ["SPK_NIHAT", "D39O_N_EMP"]])
+	player.pinned = false
 	player.eye_height = Player.EYE
 	# Tespit: kilisenin kapısında nöbet
 	var target := Node3D.new()
@@ -1421,13 +1477,11 @@ func _watch() -> void:
 		if GameState.autotest:
 			player.face(target.global_position)
 	cam.stop()
-	player.frozen = true
 	hud.set_objective("")
-	if not _photo.is_empty():
-		await hud.say("SPK_NIHAT", "D39O_N_PHOTO_OK")
-	await hud.say("SPK_CAVUS", "D39O_C_END")
-	await hud.say("SPK_TOLGA", "D39O_T_END")
-	await hud.say("SPK_NIHAT", "D39O_N_END")
+	# Son sözler nöbet ateşinin çevresinde gezerken
+	await _zincir(([["SPK_NIHAT", "D39O_N_PHOTO_OK"]] if not _photo.is_empty() else []) + [["SPK_CAVUS", "D39O_C_END"], ["SPK_TOLGA", "D39O_T_END"],
+		["SPK_NIHAT", "D39O_N_END"]])
+	player.frozen = true
 	var ok := flags_done >= 5 and not door_broke and not roof_fell
 	_outcome = "39O.1" if ok else "39O.2"
 	# Dosya notu olanı yazar: beş kapı da yeter; eksik kalan her neyse o söylenir
