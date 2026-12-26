@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4fvslfakef33"
-path="res://.godot/imported/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg-dd3ea1acede8f214cda98906b3a55fff.ctex"
+path.bptc="res://.godot/imported/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg-dd3ea1acede8f214cda98906b3a55fff.bptc.ctex"
+path.astc="res://.godot/imported/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg-dd3ea1acede8f214cda98906b3a55fff.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "18e75245f4f672bc6de6fb9d474d2407"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg"
-dest_files=["res://.godot/imported/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg-dd3ea1acede8f214cda98906b3a55fff.ctex"]
+dest_files=["res://.godot/imported/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg-dd3ea1acede8f214cda98906b3a55fff.bptc.ctex", "res://.godot/imported/biz_cocuk_Color_703089a8-c4a7-4bca-9281-f768b570c82e.jpg-dd3ea1acede8f214cda98906b3a55fff.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
