@@ -13,6 +13,7 @@ extends Node3D
 ##   --autotest[=shame|save|save1|honest|open|next]   (varsayılan: 10H.1, itiraf yok)
 
 const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
+const Yoldas := preload("res://scripts/npc/yoldas.gd")
 const BREACH := Vector3(32.4, 0.0, -21.6)      # kapısız, düz sur yüzü (−26'da barikat sağlam kemerli kapının önüne çakılıyordu)
 const YOL_1 := Vector3(22.6, 0.0, -1.6)        # heyetin kapıdan caddeye yolu
 const YOL_2 := Vector3(21.0, 0.0, -12.6)
@@ -478,10 +479,8 @@ func _kapidan_yuru() -> void:
 	for i in 2:
 		var p: Person = [lutfi, envoy][i]
 		var yan := Vector3(-1.35 + 2.7 * i, 0, 0.5 * i)      # iki yandan giderler: Lütfi'nin sırtı oyuncunun yolunu kapatıyordu
-		var w := Walker.go(p, YOL_1 + yan, 1.55)
-		w.arrived.connect(func():
-			if is_instance_valid(p):
-				Walker.go(p, YOL_2 + yan, 1.55).arrived.connect(func(): p.look_target = player))
+		# Önden götürürler, geride kalanı beklerler (oyuncu onlardan hızlıydı: heyet arkada kalıyor, boş yolda tek başına yürüyordu)
+		Yoldas.onden(p, player, [YOL_1 + yan, YOL_2 + yan], {"hiz": 2.1, "hizli": 3.7})
 	hud.say_chain([["SPK_LUTFI", "D10H_L_02"], ["SPK_TOLGA", "D10H_T_03"]])
 	hud.set_objective(tr("UI_OBJ10H_YURU"), YOL_2 + Vector3(0, 1.3, 0), 0.0)
 	player.frozen = false
@@ -489,7 +488,7 @@ func _kapidan_yuru() -> void:
 		await get_tree().process_frame
 		if hud.chain_busy():
 			continue
-		if lutfi.global_position.distance_to(YOL_2) < 2.0 and player.global_position.distance_to(lutfi.global_position) < 4.5:
+		if lutfi.global_position.distance_to(YOL_2) < 2.6 and player.global_position.distance_to(lutfi.global_position) < 4.5:
 			break
 	hud.set_objective("")
 
@@ -511,9 +510,9 @@ func _huzura_yuru() -> void:
 			girdi = true
 			for p: Person in [lutfi, envoy]:
 				p.look_target = null
-				Walker.go(p, c + Vector3(1.4, 0, -1.1 if p == lutfi else 1.1), 1.7)
+				Yoldas.onden(p, player, [c + Vector3(1.4, 0, -1.1 if p == lutfi else 1.1)], {"hiz": 1.9, "hizli": 3.4})
 		if _karsilandi and not hud.chain_busy() and _huzurda() \
-				and lutfi.global_position.x - c.x < 1.7 and envoy.global_position.x - c.x < 1.7:
+				and lutfi.global_position.x - c.x < 2.4 and envoy.global_position.x - c.x < 2.4:
 			break
 	player.frozen = true
 	hud.set_objective("")
