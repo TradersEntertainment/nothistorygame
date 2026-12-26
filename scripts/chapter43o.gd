@@ -27,6 +27,7 @@ const CADIRIM := preload("res://scripts/acikdunya/yol_satir_p3.gd").CADIR      #
 const YOL := preload("res://scripts/acikdunya/yol.gd")
 const BurcNobeti := preload("res://scripts/level/burc_nobeti.gd")
 const SurGedigi := preload("res://scripts/level/sur_gedigi.gd")
+const KepceDaldir := preload("res://scripts/npc/kepce_daldir.gd")
 const KoyuSicrama := preload("res://scripts/level/koyu_sicrama.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
@@ -43,10 +44,12 @@ const ZAGANOS_KAPI := Vector3(0.5, 0.0, -53.1)
 const MUHAFIZ := [Vector3(-2.35, 0.0, -54.1), Vector3(2.35, 0.0, -54.1)]
 ## Kazanın başı (kuş mercimeğe düşünce Sultan ve yanındakiler buraya gelir): yol ve herkesin yeri
 const KAZAN_YOL := [Vector3(-1.2, 0.0, -36.0), Vector3(-5.8, 0.0, -30.0), Vector3(-11.0, 0.0, -29.0), Vector3(-14.0, 0.0, -25.5), Vector3(-14.0, 0.0, -14.5), Vector3(-15.6, 0.0, -13.0)]
-const KAZAN_YER := [Vector3(-18.9, 0.0, -10.1), Vector3(-19.4, 0.0, -11.7), Vector3(-17.2, 0.0, -11.0), Vector3(-21.0, 0.0, -10.6), Vector3(-20.8, 0.0, -12.0)]      # Sultan, Zağanos, Urban, iki muhafız
+const KAZAN_YER := [Vector3(-19.2, 0.0, -10.2), Vector3(-19.4, 0.0, -11.7), Vector3(-17.57, 0.0, -10.05), Vector3(-21.0, 0.0, -10.6), Vector3(-20.8, 0.0, -12.0)]      # Sultan, Zağanos, Urban, iki muhafız
 ## Son uçuşta Sultan'a gösterilen birliklerin sancakları
 const SANCAKLAR := [Vector3(15.0, 0.0, -31.0), Vector3(21.0, 0.0, 2.0), Vector3(-8.0, 0.0, 13.0)]
 const CAULDRON := Vector3(-16.6, 0.0, -9.2)
+const URBAN_DOLAN := Vector3(-17.9, 0.0, -11.4)      # tentenin kazığını (-17.05, -10.95) dolanır
+const KEPCE := {"cap": 1.42, "ayak": 0.4}      # camp_day'in kurduğu kazanın ölçüsü
 ## Kara surları ordugâhın yerel +z'sinde: hendek ≈ z 382, dış sur ≈ 400, iç sur ≈ 420 (World1453 "camp": dünya z =
 ## 418 − yerel z). Lykos vadisindeki gedik (Mesoteichion) yerel x ≈ 20. Kuşun baktığı nokta:
 const WALLS_AT := Vector3(20.0, 10.0, 405.0)
@@ -965,6 +968,7 @@ func _kazana_yuru() -> void:
 func _kazan_basina() -> void:
 	_hold_remote(false)      # kuş çorbada: kumanda cebe girer, el boş yumruk kalmaz
 	var l: Array[Person] = [fatih, zaganos, urban, muhafizlar[0], muhafizlar[1]]
+	_kepce = KepceDaldir.kur(self, _gy(CAULDRON), (KAZAN_YER[2] as Vector3) - CAULDRON, KEPCE)
 	if GameState.autotest:
 		player.global_position = _gy(Vector3(-18.3, 0, -7.5)) + Vector3(0, 0.05, 0)
 	else:
@@ -973,7 +977,7 @@ func _kazan_basina() -> void:
 			var yer := _gy(Vector3(-11.0 + 1.3 * i, 0, -29.0 - 0.35 * i))
 			if l[i].global_position.z < yer.z:
 				l[i].global_position = yer
-			_yuru(l[i], KAZAN_YOL.slice(3) + [KAZAN_YER[i]], 2.7 - 0.08 * i)
+			_yuru(l[i], KAZAN_YOL.slice(3) + ([URBAN_DOLAN] if l[i] == urban else []) + [KAZAN_YER[i]], 2.7 - 0.08 * i)
 		player.frozen = false
 		_capture_mouse()
 		player.face(fatih.global_position + Vector3(0, 1.4, 0))
@@ -1032,18 +1036,13 @@ func _erimis_parca() -> Node3D:
 ## Urban kepçeyi kazana daldırır, erimiş çarkı çıkarır, eline alıp Sultan'a gösterir; kepçe kazanda kalır
 func _urban_kepce() -> void:
 	urban.face_toward(_gy(CAULDRON))
-	_kepce = urban.give_tool("ladle", {"aim": _gy(CAULDRON) + Vector3(-0.1, 1.2, 0.0), "aim_world": true})
-	if _kepce == null:
-		return
-	await get_tree().create_timer(0.1 if GameState.autotest else 1.5, false).timeout
 	Audio.sfx("splash", -14.0)
-	var kalan := _kepce.duplicate() as Node3D
-	add_child(kalan)
-	kalan.global_transform = _kepce.global_transform
-	kalan.create_tween().tween_property(kalan, "global_position:y", kalan.global_position.y - 0.12, 0.3)
-	urban.set_activity("")      # elindeki alet bununla bırakılır
+	var cikan := _erimis_parca()
+	await KepceDaldir.cikar(_kepce, urban, cikan)
 	_parca = _erimis_parca()
 	urban.hold_item(_parca, false, false)
+	cikan.queue_free()      # aynı parça şimdi sağ elinde
+	await KepceDaldir.birak(_kepce, urban)
 	urban.face_toward(fatih.global_position.lerp(player.global_position, 0.35))
 	await get_tree().create_timer(0.1 if GameState.autotest else 0.6, false).timeout
 
@@ -1101,7 +1100,7 @@ func _otaga_don() -> void:
 	var yer: Array = [FATIH_KAPI, ZAGANOS_KAPI, MUHAFIZ[0], MUHAFIZ[1]]
 	for i in l.size():
 		_yuru(l[i], geri + [yer[i]], 1.5 - 0.06 * i)
-	_yuru(urban, geri.slice(0, 5) + [Vector3(-6.8, 0, -24.5)], 1.3)
+	_yuru(urban, [URBAN_DOLAN] + geri.slice(0, 5) + [Vector3(-6.8, 0, -24.5)], 1.3)
 
 
 func _muhafizlar_gelsin() -> void:
