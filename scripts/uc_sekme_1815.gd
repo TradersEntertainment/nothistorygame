@@ -54,7 +54,7 @@ const NISAN_YON := 14.0           # derece: namlu iki yana bu kadar döner
 const YARDIM_ATIS := 3            # bu kadar boş atıştan sonra flama dikilir
 const YARDIM := {3: [7.0, 5.0], 6: [5.0, 2.0]}      # boş atış → namlunun kalan oynama payı [yan, yükseklik]: topçular kabaca ayarlar
 const SAAT := Vector2(630.0, 690.0)      # 10.30 → 11.30 (dakika)
-const MASA_SAAT := Vector3(0.42, 0.767, 0.16)      # masanın yerelinde
+const MASA_SAAT := Vector3(0.42, 0.781, 0.16)      # masanın yerelinde
 const SAAT_SOL := Vector3(-0.060, -0.020, -0.012)      # saatin yerelinde: sol avuç kasada, sağ parmaklar anahtarda
 const SAAT_SAG := Vector3(0.062, -0.022, 0.036)
 const SAAT_SN := 9.0               # anahtarı bu kadar çevirince bir saat geçer
@@ -75,6 +75,7 @@ var hat: Node3D
 var kol: Node3D
 var nap: Person
 var soult: Person
+var drouot: Person
 var cavus: Person
 var topcular: Array[Person] = []
 var sandalye: Node3D
@@ -132,7 +133,7 @@ static func _koridor_izi(k: Node, p_buro: Node, son: Vector3) -> void:
 	var yan := signf(p.x)
 	var iz := preload("res://scripts/level/camurlu_iz.gd").kur(p_buro as Node3D, [Vector3(yan * 1.75, 0, p.z), Vector3(yan * 1.0, 0, lerpf(p.z, son.z, 0.05)),
 		Vector3(yan * 0.45, 0, lerpf(p.z, son.z, 0.35)), Vector3(lerpf(yan * 0.45, son.x, 0.5), 0, lerpf(p.z, son.z, 0.85)), son], {"tohum": 1815,
-		"zemin": func(q: Vector3) -> float: return 0.021 if absf(q.x) < 0.76 else 0.0})      # koridor kiliminin üstü
+		"zemin": func(q: Vector3) -> float: return 0.034 if absf(q.x) < 0.76 else 0.0})      # koridor kiliminin üstü
 	k.connect("cikildi", func(s: Dictionary) -> void:
 		iz.islak = 1.0
 		if bool(s.get("bitti", false)):
@@ -226,6 +227,7 @@ func _kisi(model: Array, nokta: String, tohum: int, ata: Node3D = self) -> Perso
 
 
 func _kisiler() -> void:
+	preload("res://scripts/kum/donem.gd").konusanlar_ver(self, "1815")
 	# Napolyon sandalyenin üstünde: ikisi tek düğüm, birlikte batar ve taşınır
 	sandalye = Node3D.new()
 	sandalye.name = "Sandalye"
@@ -235,12 +237,14 @@ func _kisiler() -> void:
 	nap = _kisi(["napolyon"], "sandalye", 1769, sandalye)
 	nap.position = Vector3(0, 0.45, 0.02)
 	nap.set_meta("spk", "SPK_NAPOLEON")
-	nap.set_meta("no_ground", true)      # sandalyenin üstünde: ayak yerleştirme bacaklarını sandalyenin içinden yere uzatıyordu
+	preload("res://scripts/npc/esya_ustunde.gd").kur(nap)      # ayakları oturağa basar, sandalyenin içinden yere uzanmaz
 	soult = _kisi(["fr_subay", "fr_subay1", "fr_piyade"], "soult", 1769 + 1)
+	drouot = _kisi(["fr_subay1", "fr_subay", "fr_piyade"], "drouot", 1774)      # topçunun generali: sözü boşluktan gelmesin
+	drouot.set_meta("spk", "SPK_DROUOT")
 	cavus = _kisi(["fr_cavus", "fr_piyade"], "cavus", 77)
 	for i in 3:
 		topcular.append(_kisi(["fr_topcu", "fr_piyade"], "topcu%d" % (i + 1), 300 + i * 17))
-	for p: Person in [nap, soult, cavus] + topcular:
+	for p: Person in [nap, soult, drouot, cavus] + topcular:
 		for m in ["no_talk", "no_chat", "no_yield"]:
 			p.set_meta(m, true)
 	hat = TufekHatti.kur(self, {"sayi": 8, "islak": 1.0, "sonuc": ["cit", "cit", "cit", "cit", "cit", "cit", "cit", "ciliz"], "yer": _n("hat")})
@@ -363,10 +367,13 @@ func _yamak(ad: String) -> void:
 	if ad != "powder" or an == "islak":
 		return
 	var w := topcular[0]
-	Walker.go(w, _yere(crew.muzzle.global_position + Vector3(1.0, 0, 0.1)), 1.6)
-	await _sn(1.0)
+	Walker.go(w, _yere(crew.muzzle.global_position + Vector3(-1.0, 0, 0.1)), 1.9)
+	await _sn(1.6)
 	if is_instance_valid(w):
 		w.emote("lean")
+	await _sn(1.3)
+	if is_instance_valid(w) and an != "sapma":      # nişan ve atış yolundan çekilir
+		Walker.go(w, _yere(to_global(_n("topcu1").origin)), 1.6)
 
 
 # ---------------------------------------------------------------- akış
@@ -458,6 +465,16 @@ func _soz(ad: String, kisi: Person = null, jest := "") -> void:
 		await hud.say(s[0], anahtar)
 	elif jest != "":
 		await _sn(1.1)
+
+
+## Oyuncu işini sürdürürken söylenen söz: kutu açıp E beklemez, kendiliğinden söner
+func _miril(ad: String, kisi: Person = null, jest := "") -> void:
+	if kisi and jest != "":
+		kisi.emote(jest)
+	var s: Array = SOZ[ad]
+	var anahtar := String(s[1]) if String(s[1]) != "" else String(TASLAK.get(ad, ""))
+	if anahtar != "":
+		hud.bark(s[0], anahtar, 5.0)
 
 
 func _process(delta: float) -> void:
@@ -688,7 +705,7 @@ func _an_ilk() -> void:
 	crew.yaw_limit = 0.0
 	crew.pitch_min = crew.elev
 	crew.pitch_max = crew.elev
-	_soz("kural", nap, "point")
+	_miril("kural", nap, "point")
 	await _at("UI_K15_H_ILK")
 	await _soz("saplandi", nap, "nod")
 
@@ -727,11 +744,11 @@ func _an_sekme() -> void:
 			crew.pitch_max = YARDIM[bos_atis][1]
 			crew.elev = minf(crew.elev, crew.pitch_max)
 		if bos_atis == 2:
-			_soz("batti")
+			_miril("batti")
 		elif bos_atis == 5:
-			_soz("cok_atis")
+			_miril("cok_atis")
 		elif bos_atis % 2 == 1:
-			_soz("saplandi", nap, "shrug")
+			_miril("saplandi", nap, "shrug")
 	if en_iyi >= 5:
 		await _soz("bes_sekme", nap, "cheer")
 
@@ -775,7 +792,7 @@ func _iz(d: Dictionary, no: int) -> void:
 ## Üç boş atıştan sonra: su izlerinin iki yanına flama dikilir
 func _bayrak() -> void:
 	for t: Dictionary in belge.tetikler:
-		if String(t["ad"]) == "su_iz1" or String(t["ad"]) == "su_iz2":
+		if String(t["ad"]) == "su_iz1a" or String(t["ad"]) == "su_iz2a":
 			for s: float in [-2.1, 2.1]:
 				var p: Vector3 = t["konum"] + Vector3(s, 0, 0)
 				var b := _esya("esya_fr_bayrak")
@@ -1056,11 +1073,11 @@ func _zaman_gec(i: int) -> void:
 		1:
 			hat.bosalt()
 		2:
-			_soz("mide", nap, "point")
+			_miril("mide", nap, "point")
 		3:
 			hat.doldur()
 		5:
-			_soz("drouot")
+			_miril("drouot", drouot, "shrug")
 		6:
 			hat.tut()
 	soult.rotation.y += 0.5
@@ -1080,7 +1097,7 @@ func _an_ilktop() -> void:
 	FitilCubugu.ver(t, {"aim": falya.global_position, "aim_world": true})
 	Props.interactable(t, "k15_fitil", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
 	hud.set_objective(tr("UI_K15_H_FITIL"), t, 1.9)
-	_soz("kurudu", nap, "shrug")
+	_miril("kurudu", nap, "shrug")
 	await _bekle_e("k15_fitil", "UI_K15_FITIL_AL")
 	if _bitti:
 		return
@@ -1144,7 +1161,7 @@ func _ilk_top() -> void:
 	for i in batarya.size():
 		if _bitti:
 			return
-		_goz(to_global(batarya[i].position + Vector3(0, 1.0, -14.0)), 0.5)      # göz ateşi hat boyunca izler
+		_goz(to_global(batarya[i].position + Vector3(0, 1.0, -6.0)), 0.5)      # göz ateşi hat boyunca izler
 		_batarya_at(batarya[i], i)
 		await _sn(0.62)
 
@@ -1163,7 +1180,6 @@ func _batarya_at(t: Node3D, i: int) -> void:
 	var yon := -a.global_basis.z.normalized()
 	var uz := a.global_position.distance_to(pl.global_position)
 	Audio.sfx("cannon", -3.0 - uz * 0.18, 0.92 + 0.03 * (i % 3))
-	Vfx.explosion(dunya, a.global_position + yon * 1.6, 0.5)
 	Efekt.namlu(dunya, a.global_position, yon, {"duman": 3.2, "ses": 99.0})
 	Vfx.dust_puff(dunya, a.global_position + yon * 3.0, 6.0, Color(0.93, 0.93, 0.91, 0.75))
 	pl.shake(clampf(6.0 / uz, 0.05, 0.4))

@@ -59,7 +59,25 @@ func _an(ad: String, sn := 30.0) -> bool:
 	return o
 
 
+## Napolyon'un ayak kemikleri oturağın üstünde mi (sandalyenin yerelinde y ve x-z)
+func _ayak_bak(ad: String) -> void:
+	var sk: Skeleton3D = null
+	for q: Skeleton3D in s.nap.find_children("*", "Skeleton3D", true, false):
+		if q.get_bone_count() > 10:
+			sk = q
+	if sk == null:
+		print("K15 AYAK iskelet yok ", ad)
+		return
+	for i in sk.get_bone_count():
+		var n := sk.get_bone_name(i).to_lower()
+		if n.contains("foot") or n.contains("ankle") or n.contains("ayak"):
+			var y: Vector3 = s.sandalye.to_local(sk.to_global(sk.get_bone_global_pose(i).origin))
+			print("K15 AYAK %s %s (%.2f, %.2f, %.2f)" % [ad, n, y.x, y.y, y.z])
+
+
 func _cek(ad: String) -> void:
+	if ad in ["04_napolyon", "05_top_batik", "11_tasima", "14_camur", "28_sandalye"] and is_instance_valid(s):
+		_ayak_bak(ad)
 	if kare == "":
 		return
 	await RenderingServer.frame_post_draw

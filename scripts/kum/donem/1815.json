@@ -14,6 +14,7 @@
   "fr_er_sungu": {"ad": {"tr": "Fransız eri, süngülü", "en": "French infantryman, bayonet fixed"}, "taraf": "fransiz", "model": ["fr_piyade", "fr_piyade2", "fr_piyade3"], "silah": "", "tufek": "fr_tufek", "sungu": true, "dongu": "bekle"},
   "fr_topcu": {"ad": {"tr": "Fransız topçu", "en": "French gunner"}, "taraf": "fransiz", "model": ["fr_topcu", "fr_piyade"], "silah": "", "alet": "rammer", "dongu": "bekle"}
  },
+ "konusanlar": {"SPK_DROUOT": ["fr_subay1", "fr_subay", "fr_piyade"], "SPK_SOULT": ["fr_subay", "fr_subay1", "fr_piyade"]},
  "hazir": [
   {"ad": {"tr": "Fransız hat eri", "en": "French line infantryman"}, "kategori": "asker", "kayit": "asker_canli", "ayar": {"rol": "fr_er"}},
   {"ad": {"tr": "12 librelik top", "en": "12-pounder gun"}, "kategori": "savas", "kayit": "top", "ayar": {"tur": "sahra12"}},

@@ -12,8 +12,8 @@ var islak := 0.0:
 		islak = clampf(v, 0.0, 1.0)
 		if _m:
 			_m.albedo_color = Color((a["kuru"] as Color).lerp(a["yas"], islak), lerpf(0.80, 0.95, islak))
-			_m.roughness = lerpf(0.95, 0.42, islak)
-			_m.metallic_specular = lerpf(0.15, 0.35, islak)
+			_m.roughness = lerpf(0.95, 0.6, islak)
+			_m.metallic_specular = lerpf(0.10, 0.16, islak)
 var _m: StandardMaterial3D
 static var _taban: ArrayMesh
 

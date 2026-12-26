@@ -177,8 +177,8 @@ func setup() -> void:
 		_rammer_prop.rotation = Vector3(deg_to_rad(15), 0, 0)
 	_marker = MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.55
-	tm.outer_radius = 0.7
+	tm.inner_radius = 0.605      # ince: 15 cm kalınlığındaki halka eşyanın kendisini örtüyordu
+	tm.outer_radius = 0.65
 	_marker.mesh = tm
 	_marker.material_override = Props.mat(Color("ffd060"), 1.2, false, "", false)
 	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

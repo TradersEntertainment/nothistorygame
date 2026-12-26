@@ -13,6 +13,7 @@ const KATALOG := "res://assets/models/g/kadro/kadro_katalog.json"
 ## g_deri_kadro_….gd dosyasını yazar, alttaki tek satırı değiştirir. Kadro dosyası Crowd._cache_path ve GDeriPisir.tuz listelerindedir.
 const Kadro := preload("res://scripts/npc/g_deri_kadro_1453.gd")
 const SPK_AD := Kadro.SPK_AD
+static var donem_ek := {}      # spk → model: başka dönemin konuşanları (Donem.konusanlar_ver doldurur, sahne bitince boşalır)
 const SPK_NEDEN := Kadro.SPK_NEDEN
 const SPK_TIPI := Kadro.SPK_TIPI
 const SPK_GENEL := Kadro.SPK_GENEL
@@ -108,7 +109,7 @@ static func _coz(n: Node3D) -> Array:
 		return [zm if var_mi(zm) else "", "model=" + zm, true]
 	# Adlı konuşan önce: tip metası figüran içindir (adlıyı genel tipe düşürmez)
 	if spk != "" and not spk in SPK_GENEL and not SPK_TIPI.has(spk):
-		var ad := str(SPK_AD.get(spk, ""))
+		var ad := str(donem_ek.get(spk, SPK_AD.get(spk, "")))
 		if ad == "tolga":
 			ad = _tolga_ad(n)
 			if ad == "":

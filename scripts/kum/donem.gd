@@ -97,3 +97,18 @@ static func hepsi(alan: String) -> Dictionary:
 
 static func taraf(kimlik: String) -> Dictionary:
 	return hepsi("taraflar").get(kimlik, {})
+
+
+## Dönemin adlı konuşanları ("konusanlar": {"SPK_…": [aday modeller]}): kart yüzü ve gövde bu modelden gelir. Var olan ilk aday
+## seçilir. Sahne ağaçtan çıkınca kendiliğinden boşalır:  Donem.konusanlar_ver(self, "1815")
+static func konusanlar_ver(sahip: Node, donem: String) -> void:
+	var e := load("res://scripts/npc/g_deri_esleme.gd") as GDScript
+	var ek := {}
+	var t: Dictionary = oku(donem).get("konusanlar", {})
+	for spk: String in t:
+		for m: Variant in t[spk]:
+			if e.call("var_mi", String(m)):
+				ek[spk] = String(m)
+				break
+	e.set("donem_ek", ek)
+	sahip.tree_exiting.connect(func() -> void: e.set("donem_ek", {}), CONNECT_ONE_SHOT)
