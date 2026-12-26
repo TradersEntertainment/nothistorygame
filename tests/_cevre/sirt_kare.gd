@@ -2,6 +2,7 @@ extends Node
 ## Sırt galerisi: kişiyi yandan ve arkadan, oyunun hazırladığı son biçimiyle çeker (sırt düz mü, kavisli mi). kapak.sh içinden:
 ## ET=x bash C:/oyun/arac/kapak.sh 3 --kim=a,b --et=x --kodbekle=600 "--kod=var n = load('res://tests/_cevre/sirt_kare.gd').new()|n.ch = ch|ch.get_tree().root.add_child(n)"
 ## [--yer=a,b: bölümde kendi yerinde çekilecekler, ötekiler boş stüdyoda] [--ac=90;145;180 (0 ön)] [--otur=a,b: iskemlede] [--bak=0.9: bakılan yükseklik, --uzak=1.2: uzaklık (bilek, etek)] → kare/kapak/<et>.jpg
+## Aynı koşuda başka galeri: D:/oyun_gecici/sirt/<et>.is, her satır boşlukla ayrılmış ad=değer (et kim ac bak uzak…; kumas=0: giysi düzeltmesi kapalı; en sona yazın: pelerinlide kemik sayısı değişir, ardından açık çekilen kişi bozulur)
 var ch: Node
 var _a := {}
 
@@ -12,6 +13,21 @@ func _ready() -> void:
 		var i := s.find("=")
 		if s.begins_with("--") and i > 0:
 			_a[s.substr(2, i - 2)] = s.substr(i + 1)
+	await _galeri()
+	var isler := "D:/oyun_gecici/sirt/%s.is" % str(_a.get("et", "sirt"))
+	if FileAccess.file_exists(isler):
+		for st in FileAccess.get_file_as_string(isler).split("\n", false):
+			_a = {"boy": "640"}
+			for q in st.strip_edges().split(" ", false):
+				_a[q.get_slice("=", 0)] = q.substr(q.find("=") + 1)
+			if str(_a.get("kumas", "1")) == "0":
+				OS.set_environment("GDERI_KUMAS0", "1")
+			await _galeri()
+			OS.unset_environment("GDERI_KUMAS0")
+	OS.kill(OS.get_process_id())      # kapanışta sürücü çökmesin (yuz_kare.gd ile aynı)
+
+
+func _galeri() -> void:
 	var kim := String(_a.get("kim", "buro_sabri")).split(",")
 	var otur := String(_a.get("otur", "")).split(",", false)
 	var c := Camera3D.new()
@@ -88,4 +104,7 @@ func _ready() -> void:
 	var yol := "C:/oyun/kare/kapak/%s.jpg" % str(_a.get("et", "sirt"))
 	o.save_jpg(yol, 0.93)
 	print("KAPAK sirt ", yol, " kisi=", kisiler.size(), " studyo=", studyo.size())
-	OS.kill(OS.get_process_id())      # kapanışta sürücü çökmesin (yuz_kare.gd ile aynı)
+	c.queue_free()
+	d.queue_free()
+	for k in studyo:
+		k.queue_free()

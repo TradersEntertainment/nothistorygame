@@ -5,7 +5,7 @@ const Kumas := preload("res://scripts/npc/g_deri_kumas.gd")
 
 
 func _ready() -> void:
-	var a := {"parca": "0/1", "cikti": "", "modeller": ""}
+	var a := {"parca": "0/1", "cikti": "", "modeller": "", "bekle": "0"}      # bekle: giyindikten sonra kaç saniye yaşasın (günlükte betik hatası çıkıyor mu)
 	for s in OS.get_cmdline_user_args():
 		var p := s.split("=", true, 1)
 		if p.size() == 2:
@@ -29,6 +29,9 @@ func _ready() -> void:
 			if p.get_node_or_null("GDeri") and p.get_node("GDeri").skel:
 				break
 		await get_tree().process_frame
+		if float(a["bekle"]) > 0.0:
+			await get_tree().create_timer(float(a["bekle"])).timeout
+			print("KUMASDOK yasadi %s kemik=%d" % [ms[i], p.get_node("GDeri").skel.get_bone_count()])
 		if p.get_node_or_null("GDeri") == null:
 			print("KUMASDOK giyilmedi ", ms[i])
 		p.queue_free()
