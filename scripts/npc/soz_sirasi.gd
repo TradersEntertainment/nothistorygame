@@ -32,7 +32,7 @@ static func kur(p_hud: Hud) -> Node:
 func ekle(satirlar: Array, opts := {}) -> void:
 	var o := opts.duplicate()
 	_no += 1
-	var e := {"no": _no, "one": int(o.get("one", 0)), "k": o.get("konusan"), "menzil": float(o.get("menzil", 9.0))}
+	var e := {"no": _no, "one": int(o.get("one", 0)), "k": o.get("konusan"), "menzil": float(o.get("menzil", 9.0)), "kalan": satirlar.duplicate()}
 	var g: Callable = o.get("gecerli", Callable())
 	for ad in ["one", "konusan", "menzil", "gecerli"]:
 		o.erase(ad)
@@ -45,6 +45,10 @@ func ekle(satirlar: Array, opts := {}) -> void:
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
+		if l in _saklanan:      # birak() bu satırı geri verdi: bölüm yeniden sıraya koyar, düşmüş sayılmaz
+			_saklanan.erase(l)
+			continue
+		(e["kalan"] as Array).erase(l)
 		if not _sirada(e) or (g.is_valid() and not g.call()):
 			dusen.append(String(l[1]))
 			if GameState.pace:
@@ -97,6 +101,16 @@ func bitsin() -> void:
 	_bitsin -= 1
 
 
-## Bekleyen sözler söylenmez, söylenen satır kesilmez (iş çoktan ilerledi: oyuncu boş ovada eski sözlerin bitmesini beklemesin)
-func birak() -> void:
+var _saklanan: Array = []
+
+## Bekleyen sözler söylenmez, söylenen satır kesilmez (iş çoktan ilerledi: oyuncu boş ovada eski sözlerin bitmesini beklemesin).
+## sakla: henüz söylenmemişse geri verilecek anahtarlar (yere bağlı olmayan sözler sonraki işin arasına konur, kaybolmaz)
+func birak(sakla: Array = []) -> Array:
+	var geri: Array = []
+	for e in _kuyruk:
+		for l: Array in e["kalan"]:
+			if String(l[1]) in sakla:
+				geri.append(l)
+	_saklanan.append_array(geri)
 	_kuyruk.clear()
+	return geri

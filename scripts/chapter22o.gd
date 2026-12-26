@@ -1329,7 +1329,7 @@ func _tower_gun() -> void:
 			"pos": Vector3(LandWalls.walk_x(xs[i]), y, LandWalls.OUTER_Z1 - 0.75) if sur.eski_mi
 				else Vector3(_mazgal_x(xs[i]), y, sur.dis_yol_on_z()), "face": top, "phase": i * 0.9})
 	var atis := {"peek": peek, "limit": 28.0,
-		"crowd_box": _sur_kutusu(), "objective": tr("UI_OBJ20O_GUN") % 4,
+		"crowd_box": _sur_kutusu(), "objective": tr("UI_OBJ20O_GUN") % 4, "karsi_hasar": 1.8,
 		"look": Vector3(TOWER.x, y + 1.2, LandWalls.OUTER_Z1 if sur.eski_mi else sur.dis_sur_z1()),
 		"son_soz": func(isabet: int) -> void: await hud.say_chain([["SPK_TOLGA", "D20_T_GUN_GOOD" if isabet >= 2 else "D26O_T_GUN_BAD"]])}      # "bu alet" derken tüfek elde
 	atis["hazir"] = await GunRange.hazirla(self, player, atis)      # surdakiler kararmış ekranda kurulur
@@ -1338,6 +1338,8 @@ func _tower_gun() -> void:
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
 	GameState.bump_stat("osm_tower_gun", gun_hits, true)
+	# Atışın gecenin dövüşüne ne kattığı söylenir (kimi vurduğu ve sonucu belli olmuyordu; 20o'daki gibi)
+	hud._toast(tr("UI_22O_MAZGAL_SUS") % gun_hits if gun_hits >= 2 else tr("UI_22O_MAZGAL_DOLU"), Color("9fe0a0") if gun_hits >= 2 else Color("ff9a6a"), 5.0)
 	player.frozen = true
 	await hud.fade_to(1.0, 0.4)
 	if is_instance_valid(yoldas_okcu):
@@ -1852,11 +1854,15 @@ func _usta_iner(p: Person, k: int) -> void:
 
 
 ## Hızlı çalışan oyuncuda söz işin gerisinde kalmasın: sırası gelene dek bir usta daha indiyse düşer
+## İkinci söz birincinin sonunu ("Merdiven sıcak...") beklemez: E'yi bırakmayan oyuncuda 6 sn'lik söz ikincisini hep düşürüyordu
 func _kurtar_soz(n: int) -> void:
-	while is_inside_tree() and (hud.line_open or hud.chain_busy() or (hud._bark_busy and hud._voice.playing)) and saved == n and phase == "rescue":
+	var t := 0.0
+	while is_inside_tree() and saved == n and phase == "rescue" and (hud.line_open or hud.chain_busy() \
+			or (hud._bark_busy and hud._voice.playing and (n == 1 or t < 0.7))):
 		await get_tree().process_frame
+		t += get_process_delta_time()
 	if saved == n and phase == "rescue":
-		hud.bark("SPK_TOLGA", "D22O_T_RESCUE_%d" % n, 2.0)
+		hud.bark("SPK_TOLGA", "D22O_T_RESCUE_%d" % n, 2.0, n > 1)
 
 
 var _tutuyor := false
