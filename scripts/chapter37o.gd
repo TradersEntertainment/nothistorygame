@@ -1332,6 +1332,7 @@ func _ova_yer(_x: float, _z: float) -> float:
 	return O.y
 
 
+const KALAS_SAPMA := 0.6         # rad
 var _kalas_yaw := 0.0
 var _kalas_al := 1.0           # yığından omuza kalkış (0..1)
 var _kalas_iniyor := false
@@ -1342,7 +1343,8 @@ func _kalas_tasi(dt: float) -> void:
 	if not is_instance_valid(_plank_carried):
 		return
 	if Vector2(player.velocity.x, player.velocity.z).length() > 0.4:
-		_kalas_yaw = rotate_toward(_kalas_yaw, player.rotation.y, dt * 1.1)
+		# Burnu hendekten çok ayrılmaz: yana yürüyen oyuncunun kalası öteki ekibinkini biçip geçiyordu
+		_kalas_yaw = rotate_toward(_kalas_yaw, clampf(wrapf(player.rotation.y, -PI, PI), -KALAS_SAPMA, KALAS_SAPMA), dt * 1.1)
 	var d := Vector3(-sin(_kalas_yaw), 0, -cos(_kalas_yaw))
 	var sag := Vector3(-d.z, 0, d.x)
 	var p := player.global_position
@@ -3191,7 +3193,7 @@ func _cekil() -> void:
 
 ## Yaralı kıyıda, kalkanın üstünde yatar: başı ipin ucunda, ayakları yerde sürünür (yalnız ayağı kalkandaydı, kalkan boş görünüyordu)
 func _yarali_kur() -> void:
-	_sled = Kizak.kur(self, DRAG_FROM + Vector3(0, 0, -2.2), {"zemin": _kizak_yer})
+	_sled = Kizak.kur(self, DRAG_FROM + Vector3(0, 0, -1.7), {"zemin": _kizak_yer})
 	_sled.visible = false
 	wounded.visible = true
 	_yarali_goster()
@@ -3297,7 +3299,7 @@ func _drag() -> void:
 		var a := _sled.halka_yeri()
 		_drag_root.global_transform = player.camera.global_transform
 		var join := player.camera.to_global(DRAG_L + Vector3(-0.12, -0.6, 0.45))
-		if join.distance_to(_drag_join) > 0.25 or a.distance_to(_drag_a) > 0.25:
+		if join.distance_to(_drag_join) > 0.25 or a.distance_to(_drag_a) > 0.06:      # halkadan kopuk görünmesin
 			_drag_join = join
 			_drag_a = a
 			Bogaz.rope(_rope, a, join, clampf((3.4 - a.distance_to(join)) * 0.12, 0.0, 0.18))

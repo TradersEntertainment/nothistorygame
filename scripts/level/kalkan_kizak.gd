@@ -16,7 +16,7 @@ const VARSAYILAN := {
 	"iz_ara": 0.6, "iz_boy": Vector2(0.95, 1.35),
 }
 const HALKA := Vector3(0, 0.215, 0.82)          # öndeki kenar
-const YATAN := Vector3(0, 0.27, -1.05)          # sırtı çanakta, dizinin ardı kenarın üstünde
+const YATAN := Vector3(0, 0.285, -1.15)         # sırtı çanağın içinde (dirsekleri astara gömülmez), başı kenarın berisinde
 # Kalkan ağının ölçüsü (yarıçap 0,42 m): eğik duran yüzün dikmesi, kutunun ortası, göbeğin ortasının derinliği (yarıçap oranı)
 const YARICAP := 0.42
 const DIKME := Vector3(0, 0.1736, 0.9848)
@@ -54,7 +54,7 @@ func yatir(kisi: Node3D) -> void:
 		kisi.get_parent().remove_child(kisi)
 	add_child(kisi)
 	kisi.position = YATAN
-	kisi.rotation = Vector3(-PI * 0.5 - 0.05, PI, 0)
+	kisi.rotation = Vector3(-PI * 0.5 - 0.012, PI, 0)
 	var gok := Node3D.new()
 	gok.position = Vector3(0, 40.0, -5.0)
 	add_child(gok)
@@ -155,7 +155,7 @@ func _canak(k: Node3D) -> void:
 			var y := t1 * cos(a) + t2 * sin(a)
 			st.set_normal((-DIKME - y * 0.5 * u).normalized())
 			st.set_uv(Vector2(cos(a), sin(a)) * u * 0.8)
-			st.add_vertex(ORTA + y * u * YARICAP + DIKME * (_ic(u) - ORTA_H - 0.014 - 0.05 * u * u) * YARICAP)
+			st.add_vertex(ORTA + y * u * YARICAP + DIKME * (_ic(u) - ORTA_H - 0.014 - 0.035 * u * u) * YARICAP)
 	for j in 8:
 		for i in 36:
 			var q := j * 37 + i

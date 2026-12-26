@@ -290,6 +290,7 @@ func _basina(p: Vector3) -> Vector3:
 ## Üç kişilik ekip yığındaki kalaslar bitene dek getirip sürer. izin(kaçıncı) false iken yeni kalas almaz;
 ## bekle() true iken kıyıda sırada durur (başkası kalasını indiriyordur).
 func ekip(kisi: Array, izin := Callable(), bekle := Callable()) -> void:
+	kisi = kisi.slice(0, EKIP_ARA.size())
 	while alinan < yigin.size() and is_inside_tree():
 		if izin.is_valid() and not bool(izin.call(alinan)):
 			await get_tree().create_timer(0.2, false).timeout
@@ -352,6 +353,7 @@ func _gotur(n: Node3D, kisi: Array, hedef: Vector3, sure: float) -> void:
 
 ## Kalas yere iner, kıyıdan sürülür: dizinin bütünü bir kalas boyu ileri gider
 func sur(n: Node3D, kisi: Array) -> void:
+	kisi = kisi.slice(0, EKIP_ARA.size())
 	mesgul = true
 	var r := _siradaki()
 	var boy := float(ayar["boy"])
