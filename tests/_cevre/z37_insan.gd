@@ -1,0 +1,185 @@
+extends RefCounted
+## 37o'yu ilk kez oynayan gibi gerçek tuşlarla oynar (fetih_oyna.gd senaryosu). Kareler sırayla, arayüzle birlikte.
+var o: Node
+var ch: Node
+var pl: Player
+
+
+func k(o_: Node, ch_: Node, pl_: Player) -> void:
+	o = o_
+	ch = ch_
+	pl = pl_
+	o.ek = func() -> String:
+		var s := ""
+		for p: Node3D in ch._savunan:
+			s += ("%.1f,%.1f " % [p.global_position.x, p.global_position.y]) if is_instance_valid(p) else "- "
+		var nn := ""
+		for n: Variant in ch._nis:
+			nn += (str(n.durum) if is_instance_valid(n) else "-") + " "
+		return "fici=%d kanca=%s bal=%.1f can=%.0f sav=%s nis=%s tas=%d kesik=%d" % [ch.barrels_down, ch._hook_target, ch._bal, pl.hp, s, nn, ch.stone_hits, ch.cuts]
+	Engine.time_scale = 4.0          # açılış konuşması (görüldü)
+	await o.evre("cymbal", 200.0)
+	Engine.time_scale = 1.0
+	await o.kadar(func() -> bool: return not pl.frozen, 60.0)
+	await o.git(func() -> Vector3: return ch.turgut.global_position, 12.0, true, 1.9)
+	await o.bak(ch.turgut.global_position + Vector3(0, 1.2, 0))
+	await o.kare("zil")
+	for i in 6:
+		if ch._took_cymbal:
+			break
+		await _bas("interact")
+		await o.bekle(0.4)
+	if not ch._took_cymbal:
+		print("FO ZIL ALINAMADI")
+		ch._on_interact("turgut")
+	await o.evre("march")
+	o.film = 3.0
+	await _yuru()
+	o.film = 1.6
+	await _kalas()
+	await _barikat()
+	o.film = 3.0
+	await _cek()
+	await o.bekle(6.0)
+
+
+func _yuru() -> void:
+	while ch.phase == "march":
+		await o.get_tree().process_frame
+		if ch.beats_done == 9:
+			ch.beats_done = 14
+		var kal: bool = ch.hud._qte.visible
+		if kal:
+			Input.action_press("dive")
+		else:
+			Input.action_release("dive")
+		if not kal and ch.meter.enabled and ch.meter.phase + o.get_process_delta_time() * 1.6 / 1.5 > 0.78 and not ch.meter._pressed_this:
+			await _bas("jump")
+	Input.action_release("dive")
+
+
+func _kalas() -> void:
+	await o.kadar(func() -> bool: return not pl.frozen, 40.0)
+	await o.git(ch.PLANK_PILE + Vector3(2.0, 0, 0.6), 25.0, true, 0.5)
+	await o.bak(ch.PLANK_PILE + Vector3(0, 0.4, 0))
+	for i in 6:
+		if ch._carrying_plank:
+			break
+		await _bas("interact")
+		await o.bekle(0.4)
+	print("FO KALAS ELDE=%s" % ch._carrying_plank)
+	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 7.6), 30.0, false, 0.6)
+	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 1.6), 9.0, false, 0.6)
+	for i in 8:
+		if ch._kalas_iniyor or ch._plank_down:
+			break
+		await _bas("interact")
+		await o.bekle(0.5)
+	if not ch._kalas_iniyor and not ch._plank_down:
+		print("FO KALAS INMEDI")
+		ch._on_interact("edge")
+	await o.kadar(func() -> bool: return ch._plank_down, 8.0)
+	await o.kadar(func() -> bool: return not pl.frozen, 20.0)
+	await o.git(Vector3(ch.PLANK_X, 0, ch.EDGE_Z + 1.2), 12.0, false, 0.4)
+	var u := 0.0
+	while ch.phase == "plank" and pl.global_position.z > ch.FAR_Z + 0.2 and u < 80.0:
+		pl.face(Vector3(ch.PLANK_X, pl.global_position.y + 1.2, ch.FAR_Z - 4.0))
+		Input.action_press("move_forward")
+		Input.action_release("move_left")
+		Input.action_release("move_right")
+		if ch._bal > 0.12:
+			Input.action_press("move_left")
+		elif ch._bal < -0.12:
+			Input.action_press("move_right")
+		await o.get_tree().process_frame
+		u += o.get_process_delta_time()
+	for t: String in ["move_forward", "move_left", "move_right"]:
+		Input.action_release(t)
+	# Dönüp bölüğün geçişine bak
+	await o.bak(Vector3(ch.PLANK_X, 0.0, ch.EDGE_Z))
+	await o.bekle(2.0)
+	await o.kare("gecis")
+	await o.bekle(2.0)
+	await o.kare("gecis")
+
+
+func _barikat() -> void:
+	await o.evre(["stockade"], 30.0)
+	await o.git(Vector3(ch.PLANK_X + 3.0, 0, 21.0), 12.0, true, 1.0)
+	await o.git(Vector3(0.3, 0, ch.SPOT_Z), 20.0, true, 0.8)
+	await o.bak(ch.giust.global_position + Vector3(0, 1.4, 0), 0.8)
+	await o.kare("on")
+	await o.bekle(1.5)
+	var foto := 0.0
+	var son_hp := pl.hp
+	var u := 0.0
+	while ch.phase in ["stockade", "yuklen"] and u < 330.0:
+		await o.get_tree().process_frame
+		var dt: float = o.get_process_delta_time()
+		u += dt
+		if pl.hp < son_hp - 0.5:
+			print("FO ISABET %.0f -> %.0f yer=%s tas=%s" % [son_hp, pl.hp, pl.global_position.snapped(Vector3.ONE * 0.1), is_instance_valid(ch._tas_n)])
+		son_hp = pl.hp
+		var duel: bool = o.get_tree().get_first_node_in_group("active_duel") != null
+		GameState.autotest = duel
+		if duel or pl.frozen or pl.is_down or ch._sallying:
+			continue
+		if ch.phase == "yuklen":
+			if ch._yukleniyor and pl.global_position.z > ch.BARREL_Z + 1.0:
+				await o.git(Vector3(ch._gecit().x, 0, ch.BARREL_Z + 1.2), 0.4, true, 0.5)
+			continue
+		# Taşın gölgesinden kaç
+		if is_instance_valid(ch._tas_gol):
+			var g: Vector3 = ch._tas_gol.global_position
+			var d := pl.global_position - g
+			if Vector2(d.x, d.z).length() < 1.7:
+				await o.git(pl.global_position + Vector3(-2.0 if g.x > 0.0 else 2.0, 0, 0), 0.8, true, 0.3)
+				continue
+		if not ch.cam.done and foto < 12.0:
+			await o.bak(ch.giust.global_position + Vector3(0, 1.6, 0), 0.3)
+			await o.bekle(0.3)
+			print("FO DEKLANSOR kamera=%s istem=%s" % [ch.hud.tus.kamera, ch.hud.prompt_text()])
+			await _bas("tespit")
+			await o.bekle(0.3)
+			foto += 0.6
+			continue
+		if ch._hook == null:
+			var i: int = ch._next_barrel()
+			if i < 0:
+				continue
+			if absf(pl.global_position.x) > 1.6 or absf(pl.global_position.z - ch.SPOT_Z) > 1.6:
+				await o.git(Vector3(clampf(pl.global_position.x, -1.0, 1.0), 0, ch.SPOT_Z), 2.0, false, 0.4)
+			await o.bak(ch._barrels[i].global_position + Vector3(0, 0.7, 0), 0.3)
+			await o.bekle(0.15)
+			await _bas("interact")
+			await o.bekle(0.5)
+		elif ch.meter.enabled and ch.meter.phase + o.get_process_delta_time() * 1.6 / 1.5 > 0.78 and not ch.meter._pressed_this:
+			await _bas("jump")
+	GameState.autotest = false
+	print("FO BARIKAT BITTI u=%.1f foto=%s" % [u, ch.cam.done if is_instance_valid(ch.cam) else "?"])
+
+
+func _cek() -> void:
+	await o.evre("drag", 30.0)
+	await o.kadar(func() -> bool: return not pl.frozen, 40.0)
+	var u := 0.0
+	while ch.phase == "drag" and u < 60.0 and not (u > 5.0 and pl.frozen):
+		pl.face(Vector3(ch._dodge_x(), pl.global_position.y + 1.4, pl.global_position.z + 5.0))
+		Input.action_press("move_forward")
+		if ch._slipping >= 0.0:
+			await _bas("interact")
+		await o.get_tree().process_frame
+		u += o.get_process_delta_time()
+	Input.action_release("move_forward")
+	await o.bak(pl.global_position + Vector3(0, 1.3, -5))
+
+
+## Tuş olayı kare başında işlenir: bekleyen herkes "yeni basıldı" görür (Input.action_press sıraya göre kaçıyordu)
+func _bas(ad: String) -> void:
+	for b: bool in [true, false]:
+		var e := InputEventAction.new()
+		e.action = ad
+		e.pressed = b
+		Input.parse_input_event(e)
+		await o.get_tree().process_frame
+		await o.get_tree().process_frame

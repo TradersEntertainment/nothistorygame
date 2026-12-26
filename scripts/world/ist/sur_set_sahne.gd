@@ -22,6 +22,7 @@ var kesim_id := "mesoteikhion"
 ## Kurulum seçenekleri (SurOyun.kur'a): dolgu 0..1, kalas, poterna_acik
 var dolgu := 1.0
 var kalas := true
+var hendek_bolme := true      # false: hendeği iki uçta kesen taş bölmeler kurulmaz (SurOyun.kur)
 var poterna_acik := false
 ## TAŞIMA-8 (Bölüm 26): iç surda poterna (SurOyun.ic_poterna) ve Romanos yan diliminde açılır kanatlar (karar 11-A).
 ## add_child'dan önce verilir; varsayılan false (öteki bölümlerin kurulumu aynı).
@@ -108,7 +109,7 @@ func _ready() -> void:
 	add_child(cer)
 	kesim = SurOyun.kur(kesim_id, {"ebeveyn": cer, "dunya": false, "asama": 1, "dolgu": dolgu, "kalas": kalas,
 		"poterna_acik": poterna_acik, "merdiven": [], "saglam": sur.saglam,
-		"ic_poterna": ic_poterna, "ic_gecit": ic_gecit, "romanos_kanat": romanos_kanat, "romanos_kopru": romanos_kopru})
+		"hendek_bolme": hendek_bolme, "ic_poterna": ic_poterna, "ic_gecit": ic_gecit, "romanos_kanat": romanos_kanat, "romanos_kopru": romanos_kopru})
 	ms = (kesim["ms"] as Dictionary).duplicate()
 	gedik_onarim = kesim["parca"].get("gedik")
 	_kalas_bagla()
@@ -318,6 +319,7 @@ func sifirla() -> void:
 		perde.rotation.x = 0.0
 	if gedik_onarim:
 		onarim = 0
+		gedik_onarim.set("cit_gecit", Vector2.ZERO)
 		gedik_onarim.call("asama", 1)      # kuruluş aşaması
 	make_night()
 
@@ -606,6 +608,15 @@ func fire_flash() -> void:
 		var tw := screen.create_tween()
 		tw.tween_interval(2.5)
 		tw.tween_property(screen, "rotation:x", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
+
+
+## Kazık çitte geçit (gediğin ortasına göre x aralığı): yük taşıyan oyuncunun yolu çitin ortasından geçer. set_repair'den önce
+## verilir; verilmezse çit boydan boya kapalı (öteki bölümler). Yeni bölüme devredilince sıfırlanır (sifirla).
+func cit_gecidi(ara: Vector2) -> void:
+	if gedik_onarim:
+		gedik_onarim.set("cit_gecit", ara)
+		if int(gedik_onarim.get("asama_n")) >= 4:
+			gedik_onarim.call("asama", int(gedik_onarim.get("asama_n")))
 
 
 ## Oyunun 10'luk onarım sayacı → 4 görsel aşama. Sıçrama, sayacın değiştiği anda (oyuncu yükü bıraktığında) olur.

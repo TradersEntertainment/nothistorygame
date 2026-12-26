@@ -10292,3 +10292,9 @@ UI_OBJ10L_TAVAN,⚠ Tavan desteksiz: soldaki kütükleri dik,⚠ Roof unpropped:
 UI_CH10L_DINLE,Duvarı dinle,Listen at the wall
 UI_OBJ10L_EKMEK,Sofradan bir parça ekmek al,Take a piece of bread from the cloth
 UI_PROMPT10L_EKMEK,[E] Ekmek al,[E] Take some bread
+UI_OBJ30_MAZGAL,"Taş merdivenden sur yoluna çık, mazgala geç","Climb the stone stair to the wall-walk, take your place at the battlements"
+UI_OBJ30_GELIYOR,Merdiven sura geliyor: dayanacağı yere koş,A ladder is coming: run to where it will touch the wall
+SIEGE_NOTE_30_1_B,"Merdivenleri tek tek ittim; sur yoluna ayak basanı da kılıçla attık. İmparator geldi, meşalesi elindeydi. Not: Bu sur bu gece yıkılmadı.","I pushed the ladders one by one; whoever set foot on the wall-walk we threw back with swords. The Emperor came, torch in hand. Note: This wall didn't fall tonight."
+SIEGE_NOTE_30_2_B,"Dar sur yolunda göğüs göğüse çarpıştık, sonunda attık. İmparator geldi. Not: Hasar raporuna İmparator'dan ıslak imza istiyorum.",Hand to hand on the narrow wall-walk; in the end we threw them back. The Emperor came. Note: I'd like an Emperor's signature on the damage report.
+UI_QTE5_UNSCREW,[E] basılı tut: SÖK,[E] hold: DISMANTLE
+UI_QTE5_BAR,SÖKÜM,DISMANTLING

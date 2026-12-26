@@ -589,6 +589,11 @@ static func kur(p_id: String, sec := {}) -> Dictionary:
 	# oynanış parçası (KapiKanat) olarak kurulur ve köprü (KapiKopru) yürünür olabilir. Varsayılan false: kurulum aynı.
 	if bool(sec.get("kapi_parca", false)) and float(a.kesim["kapi"]["gw"]) > 0.0 and not bool(a.kesim["kapi"]["kapali"]):
 		o["kanat_disarida"] = true
+	# "hendek_bolme": false: oyun diliminin iki ucundaki taş bölme (hendeği yaka yüksekliğinde kesen dolgu) kurulmaz, hendek yan
+	# dilimlere sürer. 37o'da bölmenin üstünden yürünüyor, kalas köprü gereksiz kalıyordu. Varsayılan true: kurulum aynı
+	var bolme := bool(sec.get("hendek_bolme", true))
+	if not bolme:
+		o["uc_dolgu"] = [false, false]
 	var oyun := Node3D.new()
 	oyun.name = "OyunDilimi"
 	kok.add_child(oyun)
@@ -617,6 +622,9 @@ static func kur(p_id: String, sec := {}) -> Dictionary:
 				yo = yo.duplicate()
 				yo["kanat_disarida"] = true
 				yan_kapi.append([yd, String(yn["ad"]).trim_prefix("YanKapi_")])
+			if not bolme:      # yan dilimin oyun dilimine bakan ucu da açık, dış ucu eskisi gibi
+				yo = yo.duplicate()
+				yo["uc_dolgu"] = [float(yn["x"]) < 0.0, float(yn["x"]) > 0.0]
 			IstSurlar._run(yd, float(yn["L"]), SZ.K, 0, int(yn["tohum"]), yo)
 	olc["yan_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
 	# uzak katman

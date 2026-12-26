@@ -698,6 +698,9 @@ class GedikOnarim extends Node3D:
 	## Aşamanın görünen katı gövdeleri (toprak set, kazık çit): kurulurken içinde kalan kişi dışarı alınır
 	## (SurSetSahne.set_repair → _kutudan_cikar)
 	var _katilar: Array = []
+	## Kazık çitte ekibin geçtiği açıklık (gediğin ortasına göre x aralığı; ZERO: boydan boya kapalı, eski hâli).
+	## SurSetSahne.cit_gecidi verir: yükü gediğe taşıyan oyuncunun ve ekibin yolu çitin içinden geçiyordu (26, 0, 20)
+	var cit_gecit := Vector2.ZERO
 
 	func kur(a: RefCounted) -> void:
 		a_ref = a
@@ -876,7 +879,14 @@ class GedikOnarim extends Node3D:
 			var yc: float = a.y_peri()
 			var kaziklar: Array = []
 			var kx2 := gx - h + 0.18
+			var acik := cit_gecit.y - cit_gecit.x > 0.5
+			if acik:
+				# açıklığın iki yanında kapı dikmesi gibi kalın, uzun birer kazık
+				for sx3: float in [cit_gecit.x - 0.05, cit_gecit.y + 0.05]:
+					_kazik(cag, Vector3(gx + sx3, yc - 0.3, zc), Vector3(gx + sx3, yc + 2.55, zc + 0.08), 0.11, 0.22, Color(0.9, 0.88, 0.86))
 			while kx2 < gx + h - 0.12:
+				if acik and kx2 > gx + cit_gecit.x - 0.1 and kx2 < gx + cit_gecit.y + 0.1:
+					kx2 = gx + cit_gecit.y + 0.24
 				var boy2 := rng.randf_range(1.75, 2.3)
 				if rng.randf() < 0.12:
 					boy2 = rng.randf_range(1.2, 1.5)          # kısa (kırık/eksik) kazık
@@ -896,6 +906,8 @@ class GedikOnarim extends Node3D:
 					var p1: Vector3 = (k1[0] as Vector3).lerp(k1[1], (h1 + 0.25) / ((k1[1] as Vector3).y - (k1[0] as Vector3).y)) + Vector3(0, 0, -0.07)
 					if (k0[1] as Vector3).y < yc + ky + 0.1 or (k1[1] as Vector3).y < yc + ky + 0.1:
 						continue                                  # kısa kazığın üstünden ip geçmez
+					if acik and (k0[0] as Vector3).x < gx + cit_gecit.y and (k1[0] as Vector3).x > gx + cit_gecit.x:
+						continue                                  # geçidin önüne ip gerilmez
 					var orta := (p0 + p1) * 0.5 + Vector3(0, -0.035, 0)
 					_cubuk(iag, p0, orta, 0.018, 4, Color(1, 1, 1))
 					_cubuk(iag, orta, p1, 0.018, 4, Color(1, 1, 1))
@@ -903,8 +915,13 @@ class GedikOnarim extends Node3D:
 			iag.mesh_ekle(_katman, Props.mat(C_IP, 0.0, false), "Ip_GedikCit")
 		PARCA_.pis(_katman)
 		if asama_n >= 4:
-			for spec in [[Vector3(gx, OH - 0.06, (zo0 + zo1) * 0.5), Vector3(IstSurlar.GEDIK_W + 0.6, 0.12, zo1 - zo0)],
-					[Vector3(gx, float(a.y_peri()) + 1.1, zo0 - CIT_Z_PAY + 0.15), Vector3(IstSurlar.GEDIK_W, 2.4, 0.4)]]:
+			var cit: Array = [[Vector3(gx, float(a.y_peri()) + 1.1, zo0 - CIT_Z_PAY + 0.15), Vector3(IstSurlar.GEDIK_W, 2.4, 0.4)]]
+			if cit_gecit.y - cit_gecit.x > 0.5:
+				cit.clear()
+				for ar: Vector2 in [Vector2(-h, cit_gecit.x), Vector2(cit_gecit.y, h)]:
+					if ar.y - ar.x > 0.15:
+						cit.append([Vector3(gx + (ar.x + ar.y) * 0.5, float(a.y_peri()) + 1.1, zo0 - CIT_Z_PAY + 0.15), Vector3(ar.y - ar.x, 2.4, 0.4)])
+			for spec in [[Vector3(gx, OH - 0.06, (zo0 + zo1) * 0.5), Vector3(IstSurlar.GEDIK_W + 0.6, 0.12, zo1 - zo0)]] + cit:
 				var b2 := StaticBody3D.new()
 				if (spec[1] as Vector3).y > 1.0:
 					b2.name = "Ahsap_GedikCit_Carp"
