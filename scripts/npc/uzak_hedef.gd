@@ -29,14 +29,19 @@ static func _sil(hud: Node, yazi: String) -> void:
 ## Oyuncu yer'e r metre yaklaşıp E'ye basana dek bekler, istemi gösterir (test: hemen döner)
 ##   await Uzak.e_bekle(hud, player, func(): return kisi.global_position, 2.4, tr("…"), {"gor": 50.0, "don": 1.4})
 ## ayar: gor (derece; verilirse istem yalnız yer görüşteyken yazılır), don (sn; yer görüşte değilse baş baştan bir kez ona döner:
-## biri arkadan gelip bir şey uzatınca istem boşlukta çıkıyordu), boy (bakılan noktanın yer'den yüksekliği)
-static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String, ayar := {}) -> void:
+## biri arkadan gelip bir şey uzatınca istem boşlukta çıkıyordu), boy (bakılan noktanın yer'den yüksekliği), surer (Callable -> bool:
+## yanlış olunca iş kapanır, istem silinir). Döner: E'ye basıldı mı (iş kapandıysa false; test: true)
+static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String, ayar := {}) -> bool:
+	var surer: Callable = ayar.get("surer", Callable())
+	var basti: bool = GameState.autotest
 	var gor := float(ayar.get("gor", 360.0))
 	var don := float(ayar.get("don", 0.0))
 	var boy := Vector3(0, float(ayar.get("boy", 1.35)), 0)
 	var yazili := false      # yalnız kendi istemini siler: uzaktayken başka işin istemine dokunmaz
 	while is_instance_valid(player) and player.is_inside_tree() and not GameState.autotest:
 		await player.get_tree().process_frame
+		if surer.is_valid() and not bool(surer.call()):
+			break
 		if player.get_tree().paused:
 			continue
 		var p: Vector3 = yer.call()
@@ -56,6 +61,8 @@ static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: S
 			hud.call("set_prompt", istem if yakin else "")
 		yazili = yakin
 		if yakin and Input.is_action_just_pressed("interact"):
+			basti = true
 			break
-	if is_instance_valid(hud):
+	if is_instance_valid(hud) and (yazili or basti):
 		hud.call("set_prompt", "")
+	return basti

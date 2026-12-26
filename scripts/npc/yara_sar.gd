@@ -2,15 +2,16 @@ extends RefCounted
 ## YaraSar: oyuncu yatan ya da oturan birinin bacağını kuşakla sarar (iki E: sar, sıkıca bağla); sargı bacakta kalır.
 ## Kurulum: await YaraSar.sar(host, hud, player, yarali, {ayar})   (const YaraSar := preload("res://scripts/npc/yara_sar.gd"))
 ##   İstemler yalnız yaralının yanında çıkar (uzaktaysa hedef onu gösterir). Testte anında sarar.
-## Ayarlar: hedef, istem (iki yazı); sol (sol bacak); renk (kuşak); yer (diz eklemine göre sargının yüksekliği, m); r (bacak yarıçapı)
+## Ayarlar: hedef, istem (iki yazı); sol (sol bacak); renk (kuşak); yer (diz eklemine göre sargının yüksekliği, m); r (bacak yarıçapı);
+##   surer (Callable -> bool: yanlış olunca iş kapanır). Döner: iki sarış da bitti mi (kapandıysa istem ve hedef silinir, false)
 
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
-const AYAR := {"hedef": "", "istem": ["", ""], "sol": false, "renk": Color("d9cfb8"), "yer": -0.2, "r": 0.082}
+const AYAR := {"hedef": "", "istem": ["", ""], "sol": false, "renk": Color("d9cfb8"), "yer": -0.2, "r": 0.082, "surer": Callable()}
 const MENZIL := 2.6
 const SARIM := 3.0             # her basışta bu kadar tur
 
 
-static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}) -> void:
+static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}) -> bool:
 	var a := AYAR.merged(ayar, true)
 	var diz := func() -> Node3D:
 		var rg = yarali.get("rig") if is_instance_valid(yarali) else null
@@ -21,9 +22,10 @@ static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}
 		return kn.to_global(Vector3(0, float(a["yer"]) + 0.04, 0)) if kn else yarali.global_position + Vector3(0, 0.15, 0)
 	if String(a["hedef"]) != "":
 		hud.set_objective(String(a["hedef"]), yarali, 0.6)
+	var tamam := true
 	for k in 2:
-		await Uzak.e_bekle(hud, player, baldir, MENZIL, String(a["istem"][k]))
-		if not is_instance_valid(yarali):
+		tamam = await Uzak.e_bekle(hud, player, baldir, MENZIL, String(a["istem"][k]), {"surer": a["surer"]}) and is_instance_valid(yarali)
+		if not tamam:
 			break
 		var yer: Vector3 = baldir.call()
 		if not Stage.fast():
@@ -41,5 +43,6 @@ static func sar(host: Node, hud: Hud, player: Player, yarali: Node3D, ayar := {}
 			await host.get_tree().create_timer(0.55, false).timeout
 	if String(a["hedef"]) != "":
 		hud.set_objective("")
-	if is_instance_valid(yarali) and yarali.has_method("emote"):
+	if tamam and yarali.has_method("emote"):
 		yarali.call("emote", "nod")
+	return tamam

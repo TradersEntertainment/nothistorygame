@@ -1731,10 +1731,11 @@ func _retreat() -> void:
 	# Sözler oyuncunun elleri işteyken akar (yaralı yere bırakıldıktan sonra yirmi saniye yalnız dinleniyordu)
 	await hud.soz_akisi([["SPK_ZAGANOS", "D30O_Z_END"], ["SPK_NIHAT", "D30O_N_END"]], {"is": true})
 	var son := 0.0
-	while not bagli[0] and son < 25.0:      # sarmayan oyuncu bölümü kilitlemez
+	while not bagli[0]:      # sarmayan oyuncu bölümü kilitlemez: süre dolunca iş kapanır, başlamış sarış biter
 		await get_tree().process_frame
 		if not get_tree().paused:
 			son += get_process_delta_time()
+		_sargi_acik = son < SARGI_SURE
 	_outcome = "30O.1"
 	GameState.bump_stat("blachernae_held", 1, true)
 	Siege.record(30, _photo, "SIEGE_NOTE_30O_%s" % _outcome.split(".")[1])
@@ -1798,11 +1799,16 @@ func _yarali_birak() -> void:
 		player.show_remote(true)
 
 
-## Son iş oyuncunun: yaralının baldırını kuşakla sarar, sonra başını Paşa'ya kaldırır
+const SARGI_SURE := 25.0       # Paşa'nın sözü bittikten sonra sarma işi bu kadar açık kalır (sn)
+var _sargi_acik := true
+
+
+## Son iş oyuncunun: yaralının baldırını kuşakla sarar, sonra başını Paşa'ya kaldırır. bagli[0]: iş bitti ya da kapandı
 func _yarayi_bagla(bagli: Array) -> void:
-	await YaraSar.sar(self, hud, player, wounded, {"hedef": tr("UI_OBJ30O_SAR"), "istem": [tr("UI_PROMPT30O_SAR"), tr("UI_PROMPT30O_SIK")]})
+	var sardi: bool = await YaraSar.sar(self, hud, player, wounded, {"hedef": tr("UI_OBJ30O_SAR"),
+		"istem": [tr("UI_PROMPT30O_SAR"), tr("UI_PROMPT30O_SIK")], "surer": func() -> bool: return _sargi_acik})
 	bagli[0] = true
-	if not Stage.fast() and is_instance_valid(zaganos):
+	if sardi and not Stage.fast() and is_instance_valid(zaganos):
 		Stage.oyuncu_don(player, zaganos.global_position + Vector3(0, 1.5, 0), 0.7)
 
 

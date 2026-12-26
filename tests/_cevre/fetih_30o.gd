@@ -32,6 +32,19 @@ func _dene() -> void:
 	print("D30 acilis %.0f evre=%s yer=%s" % [t, ch.phase, pl.global_position])
 	if OS.get_environment("D30") != "esir":      # D30=esir: yalnız yenilgi sonu (makine yavaşken süre yetmiyor)
 		await _zafer(ch, pl)
+	# Sarılmayan yaralı: süre dolunca iş kapanır, istem ve hedef kalmaz
+	ch.wounded.visible = true
+	ch.wounded.global_position = pl.global_position + Vector3(0, 0, -1.2)
+	var kb := [false]
+	ch._sargi_acik = true
+	ch._yarayi_bagla(kb)
+	for i in 12:
+		await get_tree().process_frame
+	var once: String = ch.hud.prompt_text()
+	ch._sargi_acik = false
+	for i in 4:
+		await get_tree().process_frame
+	print("D30 kapanis once='%s' sonra='%s' hedef='%s' bitti=%s" % [once, ch.hud.prompt_text(), ch.hud.get("_hedef_ham"), kb[0]])
 	# Ateş sepetleri yerinde mi
 	for n in ch.find_children("AtesSepeti*", "Node3D", true, false):
 		print("D30 sepet %s" % n.global_position)
@@ -83,10 +96,10 @@ func _dene() -> void:
 	Input.action_press("move_forward")
 	t = 0.0
 	var son := -9.0
-	while is_instance_valid(kg) and t < 40.0:
+	while is_instance_valid(kg) and t < 70.0:
 		await get_tree().process_frame
 		t += get_process_delta_time()
-		if t - son > 1.5:
+		if t - son > 6.0:
 			son = t
 			var o: Vector3 = pl.global_position
 			print("D30 yol %.1f oyuncu=%s goz=%.2f er=%s grant=%s isik=%s hedef='%s' soz=%s" % [t, o.snapped(Vector3.ONE * 0.01), pl.eye_height,
@@ -94,6 +107,8 @@ func _dene() -> void:
 				(ch._mesaleci.global_position - o).snapped(Vector3.ONE * 0.01), ch.hud.get("_hedef_ham"), ch.hud.simdiki.get("anahtar", "")])
 		if t > 12.0:      # bırakınca er kendisi yürütür
 			Input.action_release("move_forward")
+	for i in 4:
+		await get_tree().process_frame
 	print("D30 goturme bitti %.1f sn yer=%s hedef='%s'" % [t, pl.global_position, ch.hud.get("_hedef_ham")])
 	get_tree().quit()
 
