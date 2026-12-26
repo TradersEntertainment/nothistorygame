@@ -15,7 +15,7 @@ func _ready() -> void:
 			return
 		ch = clampi(ch, 1, GameState.LATEST_CHAPTER)
 		path = "res://scenes/chapter%d.tscn" % ch
-	if ch in Siege.ORDER:
+	if ch in preload("res://scripts/bolum_sirasi.gd").ORDER:
 		GameState.ensure_defaults_for(12)     # kuşatma Bölüm 12 ile 13 arasındadır
 		if path.ends_with("o.tscn"):
 			GameState.flags["siege_side"] = "O"
