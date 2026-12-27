@@ -893,6 +893,7 @@ func _show_review_goal() -> void:
 ## main_label: seçenekler varken altın ana hedefin adı (seçenek satırının başında, işaretin üstünde).
 func set_objective(text: String, target: Variant = null, h := 1.6, choices: Array = [], main_label := "") -> void:
 	_hedef_ham = text
+	_hedef_cagri = [text, target, h, choices, main_label]
 	text = GameState.pad_text(text)        # kolda tuş adları kol düğmesiyle
 	if marker:
 		marker.set_target(target if text != "" else null, h)
@@ -926,6 +927,7 @@ func set_objective(text: String, target: Variant = null, h := 1.6, choices: Arra
 	_hedef_yaz(text)
 
 
+var _hedef_cagri: Array = ["", null, 1.6, [], ""]      # son set_objective'in bütün değerleri: kisiyle_konus sonradan geri koyar
 var _hedef_ham := ""         # tuş adları çevrilmemiş hali: oyuncu kola ya da klavyeye geçince yeniden yazılır
 
 
@@ -1067,6 +1069,65 @@ func ogret(yazi: String, oldu: Callable) -> void:
 		await get_tree().process_frame
 	if is_inside_tree() and _istem_ham == yazi:
 		set_prompt("")
+
+
+## E'Yİ BEKLE (ortak parça): süre yok, oyuncu basana dek bekler; boş duran oyuncuya hatırlatır. Bölümlerde "8 sn basmazsa kendisi
+## yapar" diyen bekleyişler vardı: istem okunmadan iş oyuncunun elinden alınıyordu.
+##   if await hud.e_bekle(tr("UI_PROMPT14_READ"), {"hatirla": ["SPK_MUFIDE", ["D14_M_HADI"]]}): …
+## Yerinde (donuk ya da masada) yapılan iş içindir; bir kişiye ya da eşyaya yaklaşmayı isteyen işte Uzak.e_bekle. ayar:
+##   "hatirla": Callable ya da [konuşan, [anahtarlar]]   boş durulunca (sözler sırayla, birer kez); istem ayrıca yeniden parlar
+##   "sn": 12.0       ilk hatırlatmaya dek boş duruş (sonrakiler 24, 48… sn: başına vurulmaz)
+##   "surer": Callable -> bool    yanlış dönünce iş kapanır, false döner
+## Test botu beklemez, hemen true.
+func e_bekle(istem: String, ayar := {}) -> bool:
+	if GameState.autotest:
+		return true
+	await get_tree().process_frame      # sözü geçen E buna sayılmasın
+	var surer: Callable = ayar.get("surer", Callable())
+	var hatirlat := hatirlatici(ayar.get("hatirla"), float(ayar.get("sn", 12.0)))
+	var basti := false
+	while is_inside_tree() and not basti:
+		if surer.is_valid() and not bool(surer.call()):
+			break
+		tus.is_yazisi = istem      # söz akarken de E bu işindir
+		if _istem_ham != istem and not tus.vizor:
+			set_prompt(istem)
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return false
+		if get_tree().paused:
+			continue
+		basti = Input.is_action_just_pressed("interact")
+		hatirlat.call()
+	if tus.is_yazisi == istem:
+		tus.is_yazisi = ""
+	if _istem_ham == istem:
+		set_prompt("")
+	return basti
+
+
+## Kendi döngüsü olan iş için hatırlatıcı (bulaşık ovma, ip çözme): döngü her karede çağırır, hiçbir tuşa basılmadan sn geçince
+## `hatirla` bir kez çalışır, sonra aralık ikiye katlanır. Menüde ve söz söylenirken saymaz; basan oyuncuda baştan sayar.
+##   var h := hud.hatirlatici(["SPK_KADRI", ["D4_K_2"]])
+##   while sayi < 6: await get_tree().process_frame; h.call(); …
+func hatirlatici(hatirla: Variant = null, sn := 12.0) -> Callable:
+	var d := {"bos": 0.0, "sinir": sn}
+	return func() -> void:
+		if not is_inside_tree() or get_tree().paused or line_open or is_talking():
+			return
+		if Input.is_anything_pressed():
+			d["bos"] = 0.0
+			return
+		d["bos"] += get_process_delta_time() / maxf(Engine.time_scale, 0.01)
+		if d["bos"] < d["sinir"]:
+			return
+		d["bos"] = 0.0
+		d["sinir"] = minf(d["sinir"] * 2.0, 60.0)
+		_istem_t = 0.0      # istem yeniden belirir
+		if hatirla is Callable and (hatirla as Callable).is_valid():
+			(hatirla as Callable).call()
+		elif hatirla is Array and hatirla.size() > 1:
+			bark_sec(hatirla[0], hatirla[1], 4.0, false, {"sirayla": true, "bir_kez": true})
 
 
 const G := preload("res://scripts/ui/gosterge.gd")
@@ -1342,6 +1403,11 @@ func _qte_yerles() -> void:
 	var w := 36.0
 	for satir in _qte.text.split("\n"):
 		w = maxf(w, f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36.0 + 12.0)
+	# Tek satıra sığan yazıda kaydırma kapalı: kaydırmalı ölçü bir kare geriden geliyor, uyarı ilk karede boş ve upuzun bir pano olarak
+	# parlıyordu. İki satıra inen yazı da ölçüsü oturana dek (bir kare) saydam durur
+	var sarar := w > 900.0
+	_qte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if sarar else TextServer.AUTOWRAP_OFF
+	_qte.modulate.a = 0.0 if sarar and (_qte_girdi.is_empty() or _qte_girdi[0] != _qte.text) and is_inside_tree() else 1.0
 	w = minf(w, 900.0)
 	_qte.custom_minimum_size = Vector2(w, 44 if soz else 60)
 	_qte.size = Vector2(w, 0)
@@ -2403,19 +2469,23 @@ func say_chain(lines: Array) -> void:
 ##   "konusan": Node3D, "menzil": 9.0   oyuncu ondan bu kadar uzaklaştıysa SIRADAKİ satır bekler, dönünce sürer (söz kaybolmaz)
 ##   "bekle": Callable -> bool          true döndükçe sıradaki satır bekler (yoldas durup oyuncuyu beklerken: func(): return y.bekliyor)
 ##   "is": true                         söz akarken oyuncunun E'si işindir, sözü geçmez (ekranda [E] istemi olmayan iş)
+##   "birakilmaz": true                 kisiyle_konus bu akışı düşürmez, sonuna dek bekler (ana sahnenin sözü)
+##   "is_sozu": ["ANAHTAR", ...]        oyuncunun işini anlatan sözler: düşerse kisiyle_konus onları konuşmadan sonra söyletir
 ## Bölüm akışı söz bitmeden ilerlemesin: `await hud.soz_akisi(...)` ya da sonradan `await hud.soz_bitsin()`.
 func soz_akisi(lines: Array, opts := {}) -> void:
 	_chain_running += 1
+	_birakilmaz += 1 if opts.get("birakilmaz", false) else 0
 	# İki iş sözü üst üste binebilir (18b): ilk başlayan eski hâli saklar, son biten geri koyar
 	if opts.get("is", false):
 		if _is_zinciri == 0:
 			_is_once = konusurken_is
 		_is_zinciri += 1
 		konusurken_is = true
-	for l: Array in lines:
+	for sira in lines.size():
+		var l: Array = lines[sira]
 		var bekledi := 0.0
 		var cagri := ""
-		while not GameState.autotest and not _zincir_kes and _soz_beklesin(opts):
+		while not GameState.autotest and not _zincir_kes and not _zincir_son and _soz_beklesin(opts):
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
@@ -2427,6 +2497,10 @@ func soz_akisi(lines: Array, opts := {}) -> void:
 				set_objective(cagri, opts["konusan"], 1.9)
 		if cagri != "" and _hedef_ham == cagri:
 			set_objective("")
+		if _zincir_son and not _zincir_kes:      # kisiyle_konus: başlamamış sözler düşer, neyin düştüğü bilinir
+			for d: Array in lines.slice(sira):
+				_dusen.append([d[0], d[1], str(d[1]) in opts.get("is_sozu", [])])
+			break
 		if _zincir_kes:
 			break
 		if l.size() > 2 and (l[2] as Callable).is_valid():
@@ -2436,9 +2510,11 @@ func soz_akisi(lines: Array, opts := {}) -> void:
 		var mouth := who != null and is_instance_valid(who) and "talking" in who
 		if mouth:
 			who.set("talking", true)
+		_akan_is_sozu = str(l[1]) in opts.get("is_sozu", [])
 		await say(l[0], l[1], true)
 		if mouth and is_instance_valid(who):
 			who.set("talking", false)
+	_birakilmaz -= 1 if opts.get("birakilmaz", false) else 0
 	if opts.get("is", false):
 		_is_zinciri -= 1
 		if _is_zinciri == 0:
@@ -2500,6 +2576,138 @@ func zincir_birak() -> void:
 	if _chain_running > 0:
 		_zincir_kes = true
 		AudioAudit.cut_ok_until = Time.get_ticks_msec() + 600
+
+
+## KİŞİYLE KONUŞMAYA BAŞLAMA (ortak parça). Yolda biri konuşurken oyuncu başkasına E basınca kişi "söz bitsin" diye
+## bekliyordu ya da cümle ortasından kesiliyordu. Artık açık cümle sonuna dek duyulur, sıradaki sözler düşer, konuşma başlar.
+##   hud.kisiyle_konus(halil, func() -> void: await _halil_sahnesi())
+## Sıra: istem hemen kalkar, kişi oyuncuya döner → açık cümle biter (E ile geçilebilir) → hedef "Dinle: X" → `konusma` →
+## hedef ve istem yenilenir. Döner: konuşma oldu mu (oyuncu beklerken uzaklaştıysa ya da başka konuşma sürüyorsa false; bölüm
+## "konuşuldu" bilgisini konusma'nın İÇİNDE yazar). ayar:
+##   "hedef": [yazı, hedef, h] ya da Callable   konuşmadan sonraki hedef. Verilmezse ve konusma yeni hedef koymadıysa eskisi döner
+##   "is_sozu": ["ANAHTAR", ...]    düşerse konuşmadan sonra söylenecek sözler (akışın kendi "is_sozu" listesi de geçerlidir)
+##   "dusur": true                  ekranda hedef yokken de düşür. Verilmezse hedefsiz anda söz DÜŞMEZ: düşen söz oyuncunun
+##                                  işini anlatan tek şey olabilir
+##   "menzil": 5.0 · "ad": "SPK_X"  bekleme sırasında en çok uzaklık · "Dinle: X"teki ad (yoksa kişinin "spk" işareti)
+## Akış `{"is": true}` ile başlatılmışsa yolda da kişinin [E] istemi görünür (yoksa E sözü geçer: tus_sahibi.gd).
+## Hızlı bot ve ölçüm: söz sonuna dek dinlenir, sonra konusma.
+var _konusma_acik := false
+
+
+func kisiyle_konus(kisi: Node3D, konusma: Callable, ayar := {}) -> bool:
+	if _konusma_acik or not konusma.is_valid():
+		return false
+	if GameState.autotest:
+		await soz_bitsin()
+		await konusma.call()
+		return true
+	_konusma_acik = true
+	set_prompt("")
+	_kisi_don(kisi)
+	var kalan := await cumle_bitsin(ayar)
+	var pl := get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
+	if not is_inside_tree() or not is_instance_valid(kisi) \
+			or (pl != null and pl.global_position.distance_to(kisi.global_position) > float(ayar.get("menzil", 5.0))):
+		_konusma_acik = false
+		if is_inside_tree():
+			_istem_yenile()
+			_kalan_soyle(kalan)
+		return false
+	var eski := _hedef_cagri
+	var bizim := ""
+	var ad := str(ayar.get("ad", kisi.get_meta("spk", kisi.get_meta("speaker", ""))))
+	if _hedef_ham != "" and ad != "":
+		bizim = tr("UI_OBJ_LISTEN_TO") % tr(ad)
+		set_objective(bizim, kisi, 1.9)
+	await konusma.call()
+	_konusma_acik = false
+	if not is_inside_tree():
+		return true
+	var h: Variant = ayar.get("hedef")
+	if h is Callable and (h as Callable).is_valid():
+		(h as Callable).call()
+	elif h is Array:
+		callv("set_objective", h)
+	elif bizim != "" and _hedef_ham == bizim:
+		if typeof(eski[1]) == TYPE_OBJECT and not is_instance_valid(eski[1]):
+			eski[1] = null      # hedefin kendisi konuşma sırasında kalktı: yazı kalır, işaret düşer
+		callv("set_objective", eski)
+	_istem_yenile()
+	_kalan_soyle(kalan)
+	return true
+
+
+func konusma_acik() -> bool:
+	return _konusma_acik
+
+
+## Açık cümle sonuna dek duyulur, akan sözün başlamamış satırları düşer. Döner: konuşmadan sonra yine söylenecek sözler
+## ("is_sozu"). Ekranda hedef yoksa (ve "dusur" verilmediyse) ya da akış "birakilmaz" ise hiçbir söz düşmez, akış sonuna dek beklenir.
+var _zincir_son := false
+var _birakilmaz := 0
+var _akan_is_sozu := false
+var _dusen: Array = []           # [konuşan, anahtar, iş sözü mü]
+var _cumle_bekleyen := 0
+
+
+func cumle_bitsin(ayar := {}) -> Array:
+	if GameState.autotest or not (_chain_running > 0 or line_open or _say_waiting > 0):
+		await soz_bitsin()
+		return []
+	var is_once := konusurken_is
+	var is_zinciri := _is_zinciri > 0
+	konusurken_is = false            # beklerken E yine sözündür: basan oyuncu açık cümleyi geçebilir
+	var duser: bool = _birakilmaz == 0 and (_hedef_ham != "" or bool(ayar.get("dusur", false)))
+	_cumle_bekleyen += 1
+	if duser:
+		_zincir_son = true
+	var bos := 0
+	while is_inside_tree() and bos < 3:      # üç boş kare: satır satır söyleten sarmalayıcının (YururSoz) kalanı da düşsün
+		await get_tree().process_frame
+		bos = 0 if _chain_running > 0 or line_open or _say_waiting > 0 else bos + 1
+	_cumle_bekleyen -= 1
+	if not is_zinciri:
+		konusurken_is = is_once
+	if _cumle_bekleyen > 0:
+		return []
+	_zincir_son = false
+	var dusen := _dusen
+	_dusen = []
+	var kalan: Array = []
+	for d: Array in dusen:
+		if d[2] or str(d[1]) in ayar.get("is_sozu", []):
+			kalan.append([d[0], d[1]])
+	if not dusen.is_empty():
+		print("SOZ_DUSTU %s sonra=%d hedef='%s'" % [", ".join(dusen.map(func(d: Array) -> String: return str(d[1]))), kalan.size(), _hedef_ham.replace("\n", " ")])
+	return kalan
+
+
+func _kalan_soyle(kalan: Array) -> void:
+	if not kalan.is_empty():
+		soz_akisi(kalan)
+
+
+func _istem_yenile() -> void:
+	var pl := get_tree().get_first_node_in_group("player")
+	if pl != null and pl.has_method("odak_yenile"):
+		pl.call("odak_yenile")
+
+
+## Seslenilen kişi bekletirken de oyuncuya döner (işine dönük duran, "duymadı" sanılıyordu). Yatan, kaptaki ve işi olan dönmez.
+func _kisi_don(kisi: Node3D) -> void:
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	if pl == null or not is_instance_valid(kisi) or not kisi.is_inside_tree() or not kisi.has_method("face_toward") \
+			or kisi.get_meta("no_turn", false) or Donus.kapta(kisi) or Unclip.lying(kisi):
+		return
+	var is_adi = kisi.get("activity")
+	if (is_adi is String and is_adi != "") or kisi.get("_busy") == true or Vector2(pl.global_position.x - kisi.global_position.x,
+			pl.global_position.z - kisi.global_position.z).length() < 0.3:
+		return
+	var r0 := kisi.rotation
+	kisi.call("face_toward", pl.global_position)
+	var r1 := kisi.rotation
+	kisi.rotation = r0
+	Donus.cevir(kisi, r1.y)
 
 
 ## Arka plandaki konuşma sürüyor mu (bölümler bir sonraki ana sahneden önce bekleyebilir)
@@ -2604,6 +2812,11 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			queued += get_process_delta_time()
+	# Seslenilen kişi beklerken sırası gelen söz artık açılmaz (kisiyle_konus)
+	if _from_chain and _zincir_son and not _zincir_kes:
+		_dusen.append([speaker_key, text_key, _akan_is_sozu])
+		_sub_box.visible = false
+		return
 	_bark_busy = false
 	line_open = true
 	# Durum varyantı (fessiz, gün batımı penceresi): eşya/jest tabloları asıl anahtarla bakılır
@@ -4161,6 +4374,56 @@ func _bark_fazla(anahtar: String) -> bool:
 		return false
 	var k: Array = _bark_kac[anahtar]
 	return k[0] == _bark_evre() and k[1] >= 3 and Time.get_ticks_msec() - int(k[2]) < 20000 * int(pow(2.0, mini(k[1] - 3, 6)))
+
+
+## SON SÖYLENENİ ATLA (ortak parça): bir listeden sıradaki ayak üstü sözü seçer. Önce hiç duyulmamış olan, hepsi duyulduysa en eski
+## duyulan gelir; son söylenen ikinci kez üst üste gelmez. Kuyruktayken atılan (bark: bayat, üst üste) söz söylenmiş sayılmaz.
+##   hud.bark_sec("SPK_VAN", ["D5_V_1", "D5_V_3", "D5_V_4"], 3.5, true)
+## ayar: "sirayla": true (uyarı kademesi: liste sırası; yoksa rastgele) · "bir_kez": true (hepsi duyulunca susar, "" döner)
+## Döner: seçilen anahtar. Yalnız seçmek için hud.sec_soz(liste, ayar).
+const SEC_BEKLER := 25000             # ms: bark sırada en çok 20 sn bekler; bu sürede seçilen de duyulmuş sayılır
+var _secilen := {}                    # anahtar -> seçildiği an (ms; aynı ms'dekiler sırayla ayrılsın diye küsuratlı)
+var _secim_no := 0
+
+
+func sec_soz(anahtarlar: Array, ayar := {}) -> String:
+	var simdi := Time.get_ticks_msec()
+	var yeni: Array = []
+	var eski := ""
+	var eski_ms := INF
+	var son := ""
+	var son_ms := -1.0
+	for a: String in anahtarlar:
+		var ms := float(_bark_kac[a][2]) if _bark_kac.has(a) else -1.0
+		if _secilen.has(a) and simdi - float(_secilen[a]) < SEC_BEKLER:
+			ms = maxf(ms, float(_secilen[a]))
+		if ms < 0.0:
+			yeni.append(a)
+			continue
+		if ms < eski_ms:
+			eski_ms = ms
+			eski = a
+		if ms >= son_ms:
+			son_ms = ms
+			son = a
+	var k := ""
+	if not yeni.is_empty():
+		k = yeni[0] if ayar.get("sirayla", false) or GameState.autotest else yeni.pick_random()
+	elif not ayar.get("bir_kez", false):
+		k = eski
+		if k == son and anahtarlar.size() > 1:      # aynı anda seçilmiş iki söz
+			k = anahtarlar[(anahtarlar.find(son) + 1) % anahtarlar.size()]
+	if k != "":
+		_secim_no += 1
+		_secilen[k] = simdi + fmod(_secim_no * 0.0001, 0.9)
+	return k
+
+
+func bark_sec(speaker_key: String, anahtarlar: Array, seconds := 4.0, interrupt := false, ayar := {}) -> String:
+	var k := sec_soz(anahtarlar, ayar)
+	if k != "":
+		bark(speaker_key, k, seconds, interrupt)
+	return k
 
 
 func _bark_say(anahtar: String, evre: String) -> void:

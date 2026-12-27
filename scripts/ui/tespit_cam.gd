@@ -11,11 +11,16 @@ extends Control
 ## Kurulum: `var c := TespitCam.kur(self, hedef, "kapi")` sonra `var yol := await c.bekle()` (sahnede Player ve Hud yeter;
 ## hedef düğüm ya da nokta olabilir). Çekilmezse yol "" döner.
 ## Ayar: {max_dist: menzil m, cone_deg: nişan konisi, yakin: 8 m'de yakınlaştırma, hepsi: [başı vizörde olması gerekenler],
-## boy: hedefin metre boyu (kişide 1,8 kendiliğinden; uzakta vizörü en az VIZOR_DOLU kadar doldurur), kare_adi: kartın yazısı} · bekle(sn): en çok bu kadar oyun saniyesi bekler (menüde durur; boşsa çekilene dek)
+## boy: hedefin metre boyu (kişide 1,8 kendiliğinden; uzakta vizörü en az VIZOR_DOLU kadar doldurur), kare_adi: kartın yazısı,
+## sure: 0 (süresiz: iş oyuncudaysa hep böyle) ya da saniye} · bekle(sn): sure'yi verip bekler (boşsa çekilene dek)
+## Süre varsa GÖRÜNÜR: hedef yazısının sonunda ve vizörün köşesinde geri sayar, son 5 saniye kırmızı. Menüde ve kararmada durur;
+## dolunca `doldu` true olur, makine iner, `sure_doldu` gelir. Kendi döngüsünü kuran bölüm: `cam.sure = 30.0` (start'tan önce) ve
+## `while not cam.done and not cam.doldu: await get_tree().process_frame`. (28o, 17o, 19o, 33o, 35o'da süre sessizce doluyordu.)
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal taken(path: String)
 signal shutter
+signal sure_doldu
 
 var player: Player
 var hud: Hud
@@ -29,6 +34,11 @@ var cone_deg := 9.0
 var boy := 0.0                        # hedefin metre boyu; 0: kişiyse KISI_BOY, değilse yalnız uzaklığa bakılır
 var active := false
 var done := false
+var sure := 0.0                       # sn; 0: süresiz
+var doldu := false                    # süre çekilmeden doldu
+var _gecen := 0.0
+var _sayac_kok: Array = []            # geri sayımın eklendiği hedef (hud.set_objective'in değerleri)
+var _sayac_yazi := ""                 # hedefe yazdığımız son hâl
 var _in := false
 var _far := false                    # hedef konide ama menzil dışında ya da önü kapalı: vizör kırmızı, deklanşör kapalı
 var _kapali := false                 # hedefin önünü burnumuzun dibindeki bir şey örtüyor
@@ -63,7 +73,7 @@ static func kur(host: Node, p_hedef: Variant, kim: String, ayar := {}) -> Tespit
 		d.global_position = p_hedef
 	var c := TespitCam.new(agac.get_first_node_in_group("player") as Player, h, d, kim)
 	for ad: String in ayar:
-		assert(ad in ["max_dist", "cone_deg", "yakin", "hepsi", "kare_adi", "boy"], "TespitCam ayarı yok: " + ad)
+		assert(ad in ["max_dist", "cone_deg", "yakin", "hepsi", "kare_adi", "boy", "sure"], "TespitCam ayarı yok: " + ad)
 		c.set(ad, ayar[ad])
 	c.taken.connect(func(p: String) -> void: c._yol = p)
 	h.add_child(c)
@@ -74,11 +84,10 @@ static func kur(host: Node, p_hedef: Variant, kim: String, ayar := {}) -> Tespit
 ## Kare çekilene (ya da süre dolana) dek bekler, makineyi kaldırır, karenin yolunu verir. Menü açıkken süre akmaz;
 ## süre dolarken basılmış deklanşör yarıda kesilmez.
 func bekle(en_cok := INF) -> String:
-	var gecen := 0.0
-	while not done and (_busy or gecen < en_cok):
+	if en_cok != INF:
+		sure = en_cok
+	while not done and not doldu:
 		await get_tree().process_frame
-		if not get_tree().paused:
-			gecen += get_process_delta_time()
 	stop()
 	var y := _yol
 	queue_free()
@@ -90,9 +99,43 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Çekmek için kalan süre (sn); süresizse INF
+func kalan() -> float:
+	return maxf(0.0, sure - _gecen) if sure > 0.0 else INF
+
+
+func _sure_isle(delta: float) -> void:
+	if get_tree().paused or hud.is_faded():
+		return
+	_gecen += delta
+	if _gecen >= sure:
+		doldu = true
+		stop()
+		sure_doldu.emit()
+		return
+	if hud._hedef_ham == "":
+		return      # hedef yazısı yok: sayı ekranın üstünde (_draw)
+	if hud._hedef_ham != _sayac_yazi:      # bölüm hedefi (yeniden) yazdı
+		_sayac_kok = hud._hedef_cagri.duplicate()
+	var yeni := "%s  ·  %d" % [_sayac_kok[0], ceili(kalan())]
+	if yeni != hud._hedef_ham:
+		_sayac_yazi = yeni
+		var h := _sayac_kok.duplicate()
+		h[0] = yeni
+		hud.callv("set_objective", h)
+
+
+func _sayac_sil() -> void:
+	if _sayac_yazi != "" and hud != null and is_instance_valid(hud) and hud._hedef_ham == _sayac_yazi:
+		hud.callv("set_objective", _sayac_kok)
+	_sayac_yazi = ""
+
+
 func start() -> void:
 	active = true
 	done = false
+	doldu = false
+	_gecen = 0.0
 	if player and is_instance_valid(player):
 		player.sheathe_blade(true)       # fotoğraf iki el ister: savaştan elde kalan kılıç kınına
 	if GameState.autotest:
@@ -110,6 +153,7 @@ func stop() -> void:
 	_in = false
 	_far = false
 	_birak()
+	_sayac_sil()
 	if _player_ok():
 		player.camera_hold(false)
 	queue_redraw()
@@ -368,6 +412,10 @@ func _process(delta: float) -> void:
 				player.camera_raise(false)
 			queue_redraw()
 		return
+	if sure > 0.0:
+		_sure_isle(delta)
+		if not active:
+			return
 	var aim := _aim() if _sira_bende() else 0
 	var kapali := aim == 2 and _onu_kapali(delta)
 	if kapali:
@@ -475,12 +523,25 @@ func _shoot() -> void:
 	done = true
 	active = false
 	_busy = false
+	_sayac_sil()
 	taken.emit(path)
+
+
+## Kalan saniye; sag_ust: kutunun sağ üst köşesi. Son 5 saniyede kırmızı ve nabızlı
+func _sayi_ciz(sag_ust: Vector2) -> void:
+	var font := ThemeDB.fallback_font
+	var az := kalan() <= 5.0
+	var yazi := "%d" % ceili(kalan())
+	var en := maxf(48.0, font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 20.0)
+	draw_rect(Rect2(sag_ust - Vector2(en, 0), Vector2(en, 34)), Color(0.45, 0.05, 0.03, 0.75) if az else Color(0, 0, 0, 0.5))
+	draw_string(font, sag_ust + Vector2(-en, 26), yazi, HORIZONTAL_ALIGNMENT_CENTER, en, 26, Color(1, 0.9, 0.8, 0.75 + 0.25 * sin(_t * 8.0)) if az else Color.WHITE)
 
 
 ## Vizör: dışı kararır, köşe çizgileri, üçte bir ızgarası, merkez artısı, kayıt noktası ve dosyadaki kare sayısı.
 func _draw() -> void:
 	if not (_in or _far):
+		if sure > 0.0 and active and not _busy and hud != null and hud._hedef_ham == "":
+			_sayi_ciz(Vector2(size.x * 0.5 + 24.0, 60.0))
 		return
 	var vs := size
 	var w := minf(vs.y * 0.66, vs.x * 0.7)
@@ -514,6 +575,8 @@ func _draw() -> void:
 	draw_rect(Rect2(r.position + Vector2(10, 10), Vector2(64, 24)), back)
 	draw_circle(r.position + Vector2(22, 22), 6.0, Color(1, 0.25, 0.2, c.a))
 	draw_string(font, r.position + Vector2(36, 28), "Z-0", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
+	if sure > 0.0 and not _busy:
+		_sayi_ciz(Vector2(r.end.x - 10, r.position.y + 10))
 	var label := tr("UI_CAM_TEST")
 	if _far:
 		label = tr("UI_CAM_DUMAN" if _duman else "UI_CAM_KAPALI") if _kapali else tr("UI_CAM_FAR") % int(_dist)
