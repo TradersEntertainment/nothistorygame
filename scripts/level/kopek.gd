@@ -2,6 +2,7 @@ extends Node3D
 ## Ordugâh köpeği (Tripo modeli, yürüyüş klibi bozuk olduğu için yerinde durur): kemikleri elle kıpırdar. Başını çevirir,
 ## yeri koklar, arada kuyruk sallar, solur. class_name yok, preload ile kullanılır: KOPEK.kur(ebeveyn, yer, yön)
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const MODEL := "res://assets/models/g/hayvan/kopek.glb"
 const GORUS := 40.0
 
@@ -33,7 +34,7 @@ static func kur(parent: Node3D, yer: Vector3, yaw: float, boy := 0.74, tohum := 
 func _kur(boy: float, tohum: int) -> void:
 	_rng.seed = tohum
 	_t = _rng.randf() * 10.0
-	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
+	_model = SahneAc.ornek(MODEL)
 	add_child(_model)
 	for a in _model.find_children("*", "AnimationPlayer", true, false):
 		a.free()

@@ -133,7 +133,7 @@ static func top_yap(g: Node3D, tur := "kucuk") -> Array:
 	mz.position = Vector3(0, 0, -float((TOP[tur] as Array)[1]))
 	pv.add_child(mz)
 	if tur == "sahra12":
-		var m := EsyaModel._sahne(SAHRA).instantiate() as Node3D
+		var m := EsyaModel.ornek(SAHRA)
 		m.name = "GModel"
 		m.rotation.y = PI
 		t.add_child(m)

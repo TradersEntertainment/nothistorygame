@@ -4,6 +4,7 @@ extends Node3D
 ## Tren kayalık tünelden (zamanın başı) çıkar, 1453'te rayın üstündeki kırmızı bantta takılıp bekler, tuğla tünelde (2150) kaybolur.
 ## Modeller: arac/buro_kapi/masa.py, tren.py, dunya.py (ölçüler sarmal.py ile AYNI olmalı).
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const DoorScenes := preload("res://scripts/level/door_scenes.gd")
 const KLASOR := "res://assets/models/buro_kapi/"
 # Yolun orta çizgisi: yarıçap, yükseklik, ilk açı (x = sin a * r, z = cos a * r), tur
@@ -66,7 +67,7 @@ func yil_s(i: int, n: int) -> float:
 
 func kur(yillar: Array, dur: bool) -> void:
 	_ray_olc()
-	var masa := (load(KLASOR + "masa.glb") as PackedScene).instantiate() as Node3D
+	var masa := SahneAc.ornek(KLASOR + "masa.glb")
 	for n: MeshInstance3D in masa.find_children("*", "MeshInstance3D", true, false):
 		# Sade kopyaları (LOD) at: düz yüzlerde harita ve yazı bükülüyordu
 		var tam := ArrayMesh.new()
@@ -167,11 +168,13 @@ func _kure_kur() -> void:
 
 ## Bütün parçalar tek ağda, her parça kendi kemiğinde: tekerler, biyeller ve bant dönerken bile tek çizim çağrısı
 func _tren_kur() -> void:
-	var kok := (load(KLASOR + "tren.glb") as PackedScene).instantiate() as Node3D
+	var kok := SahneAc.ornek(KLASOR + "tren.glb")
 	var par := {}
 	for n: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
 		par[String(n.name)] = n.mesh.surface_get_arrays(0)
 	kok.free()
+	if par.is_empty():      # model açılamadı: masa trensiz durur
+		return
 	var dizi: Array[Array] = []      # [kemik adı, parça]
 	for a: Array in ARABA:
 		dizi.append([a[0], a[0]])
@@ -278,6 +281,8 @@ func _koy(ad: String, x: Transform3D) -> void:
 
 ## Kırmızı bant: dış direkteki menteşesinde döner (0 kapalı, 1 ray boyunca açık)
 func _bant_ac(a: float) -> void:
+	if _isk == null:
+		return
 	_bant = a
 	var t := _t(bant_s)
 	var p := nokta(t, RAY + 0.040)

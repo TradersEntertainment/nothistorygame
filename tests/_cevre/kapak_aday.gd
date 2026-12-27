@@ -31,6 +31,10 @@ func _ready() -> void:
 		await _tur(a["tur"])
 		get_tree().quit()
 		return
+	if not ResourceLoader.exists("res://scenes/chapter%s.tscn" % _b):
+		print("KAPAK BOLUM YOK: %s" % _b)
+		get_tree().quit(1)
+		return
 	var ch: Node = (load("res://scenes/chapter%s.tscn" % _b) as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(ch)
 	await get_tree().create_timer(float(a.get("bekle", "10"))).timeout
@@ -79,6 +83,9 @@ func _tur(yol: String) -> void:
 	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(yol)):
 		_b = String(s["ad"])
 		var t0 := Time.get_ticks_msec()
+		if not ResourceLoader.exists("res://scenes/chapter%s.tscn" % s["bolum"]):
+			print("KAPAK BOLUM YOK: %s" % s["bolum"])
+			continue
 		var ch: Node = (load("res://scenes/chapter%s.tscn" % s["bolum"]) as PackedScene).instantiate()
 		get_tree().root.add_child(ch)
 		if s.has("hazir"):      # bu alan dolana dek (dünyası uzun kurulan bölümler), en çok 180 sn

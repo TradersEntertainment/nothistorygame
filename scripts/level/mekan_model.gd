@@ -2,6 +2,7 @@ extends RefCounted
 ## Blender'da kodla modellenmiş mekân parçaları (kaynak betikler: mstrbought devir/blender, paketleme: paket.py).
 ## Bir parça = <ad>.glb (yalnız geometri; ışıyan yüzeylerin malzemesi içinde) + _renk / _orm / _kabart dokuları +
 ## _isik.exr (Cycles'ta pişmiş dolaylı ışık). Statik önbellek YOK: doku belleği mekânla birlikte boşalır.
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const KOK := "res://assets/models/g/mekan_b1/"
 
 
@@ -16,7 +17,7 @@ static func sahne(yer: String, ad: String, m: Material = null) -> Node3D:
 	if not ResourceLoader.exists(y):
 		push_error("mekân parçası yok: " + y)
 		return null
-	var n := (load(y) as PackedScene).instantiate() as Node3D
+	var n := SahneAc.ornek(y)
 	if m != null:
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			var s := mi.mesh.surface_get_material(0) as BaseMaterial3D

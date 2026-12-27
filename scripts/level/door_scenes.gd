@@ -5,6 +5,7 @@ extends RefCounted
 ## Sahne yerel ekseni: +z izleyiciye (koridora), x sahnenin genişliği, y kaidenin üstünden yukarı.
 
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 ## Pişmiş dioramalar. Yapan: C:/oyun/arac/buro_kapi
 ## (kit.py + y<yıl>.py). Ağ, iskelet ve döngü glb'de; güneş, gölge ve gök ışığı dokuya pişmiş, gölgelendirici ışıksız.
 ## "sabit"/"ot"/figürler tek dokuyu paylaşır; "fon" oyuncunun göz yüksekliğinden çizilmiş uzak manzaradır (yalnız kapıda).
@@ -75,7 +76,7 @@ static func build(year: String, st: Node3D) -> void:
 		st.add_to_group(GRUP)
 		st.set_meta("yil", year)
 	if kapi and ResourceLoader.exists(KLASOR + "kasa.glb"):
-		var k := (load(KLASOR + "kasa.glb") as PackedScene).instantiate() as Node3D
+		var k := SahneAc.ornek(KLASOR + "kasa.glb")
 		for n: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var km := StandardMaterial3D.new()
@@ -186,7 +187,7 @@ static func _isikli(yol: String, pur: float, metal := 0.0, renk := Color.WHITE) 
 
 ## Açıklığın koridor yüzündeki oymalı kasa; yer: duvar yüzünde, açıklığın ortası, zemin
 static func pervaz(kok: Node3D, side: int, yer: Vector3) -> void:
-	var p := (load(KLASOR + "pervaz.glb") as PackedScene).instantiate() as Node3D
+	var p := SahneAc.ornek(KLASOR + "pervaz.glb")
 	p.position = yer
 	p.rotation.y = PI if side > 0 else 0.0
 	for n: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
@@ -196,7 +197,7 @@ static func pervaz(kok: Node3D, side: int, yer: Vector3) -> void:
 
 ## Kanat: kök menteşe düğümü, kanat -z'ye uzanır. Yıl iki yüzde de mine levhada (dokudan: yandan bakınca tırtıklanmaz)
 static func kanat(mentese: Node3D, year: String) -> void:
-	var k := (load(KLASOR + "kanat.glb") as PackedScene).instantiate() as Node3D
+	var k := SahneAc.ornek(KLASOR + "kanat.glb")
 	for p: AnimationPlayer in k.find_children("*", "AnimationPlayer", true, false):
 		p.queue_free()
 	var ahsap := _isikli("kanat_doku.jpg", 0.5, 0.0, CEVIZ)

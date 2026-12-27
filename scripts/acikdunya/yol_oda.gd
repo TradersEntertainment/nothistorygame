@@ -9,6 +9,7 @@ extends Node
 ##   sabah() sıradaki bölüm hazır · bitti() kalktı · birak()
 ## Gün uzunluğu: hepsi (iniş, günler, kalkış) 5,5 sn'yi geçmez; bölüm hazır değilse son gece uzar.
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const SH := preload("res://scripts/acikdunya/yol_oda.gdshader")
 const Takvim := preload("res://scripts/acikdunya/gok_takvimi.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
@@ -291,7 +292,7 @@ func _malz(tur: int, d: Texture2D, ton := Vector3.ONE) -> ShaderMaterial:
 func _model(ust: Node3D, yol: String, tur: int, ton := Vector3.ONE) -> Node3D:
 	if not ResourceLoader.exists(yol):
 		return null
-	var n := (load(yol) as PackedScene).instantiate() as Node3D
+	var n := SahneAc.ornek(yol)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		var o := mi.get_active_material(0) as BaseMaterial3D
 		mi.material_override = _malz(tur, o.albedo_texture if o else null, ton)

@@ -13,6 +13,7 @@ extends RefCounted
 ##   y: "taban" (en alt kutu tabanında; köken tabanda olan eşyalar) ya da "merkez" (köken ortada: top parçaları).
 ## Malzeme dokulu, toon, kontursuz (DÜZELTME 20: Props.strip_outlines dokuyu düz renge çeviriyordu; burada kontur yok).
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const DIZIN := "res://assets/models/g/esya/%s.glb"
 
@@ -94,11 +95,16 @@ static func _sahne(ad: String) -> PackedScene:
 	return ps
 
 
+## Modelin yeni düğümü; yüklenemediyse boş düğüm (oyun durmaz)
+static func ornek(ad: String) -> Node3D:
+	return SahneAc.dugum(_sahne(ad), dosya(ad))
+
+
 ## Modelin bütün köşeleri, model kökü uzayında (düğüm dönüşümleriyle). Önbellekli.
 static func _koseler(ad: String) -> PackedVector3Array:
 	if _ag.has(ad):
 		return _ag[ad]
-	var n := _sahne(ad).instantiate() as Node3D
+	var n := ornek(ad)
 	var out := PackedVector3Array()
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var t := Transform3D.IDENTITY
@@ -432,7 +438,7 @@ static func sini_tepsi(r := 0.165) -> Node3D:
 	var key := "sini_tepsi|%s" % r
 	var am: ArrayMesh = _ag.get(key)
 	if am == null:
-		var kok := _sahne(SINI).instantiate() as Node3D
+		var kok := ornek(SINI)
 		var mis := kok.find_children("*", "MeshInstance3D", true, false)
 		if mis.is_empty():
 			kok.free()
@@ -592,11 +598,11 @@ static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 	if not acik() or not var_mi(ad):
 		return null
 	var giden := _ilkeller(n, opts.get("keep", []))
-	if giden.is_empty():
+	if giden.is_empty() or _sahne(ad) == null:      # model yüklenemediyse eski parça görünür kalır
 		return null
 	var hedef: AABB = opts.get("kutu", _kutu_liste(n, giden))
 	_ilkelleri_kaldir(n, giden)
-	var inst := _sahne(ad).instantiate() as Node3D
+	var inst := ornek(ad)
 	inst.name = "GModel"
 	n.add_child(inst)
 	_yerlestir(inst, ad, hedef, opts)
@@ -729,10 +735,10 @@ static func tas(p: Node, r: float, at := Vector3.ZERO, bicim := Vector3(1.0, 0.8
 
 static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}) -> Node3D:
 	ad = "esya/el/esya_" + ad
-	if not K38 or not acik() or not var_mi(ad):
+	if not K38 or not acik() or not var_mi(ad) or _sahne(ad) == null:      # yüklenemediyse eski parça görünür kalır
 		return null
 	_ilkelleri_kaldir(n, _ilkeller(n, opts.get("keep", [])))
-	var inst := _sahne(ad).instantiate() as Node3D
+	var inst := ornek(ad)
 	inst.name = "GModel"
 	n.add_child(inst)
 	inst.transform = xf
@@ -865,7 +871,7 @@ static func _yalniz_ag(c: Node) -> bool:
 ## hedef: eski eşyanın kutusu (kök uzayında). opts: e, k, y ("taban" | "merkez"), golge (bool).
 static func kur(ad: String, hedef: AABB, opts := {}) -> Node3D:
 	var root := Node3D.new()
-	var inst := _sahne(ad).instantiate() as Node3D
+	var inst := ornek(ad)
 	inst.name = "GModel"
 	root.add_child(inst)
 	_yerlestir(inst, ad, hedef, opts)
@@ -885,6 +891,8 @@ static var _yuz_sakla := {}        # [ad, dönüşüm, yer, yarıçap, yön] →
 static func oturt(ad: String, hedef: AABB, opts := {}) -> Transform3D:
 	var R := _donus(opts.get("e", []), ad, str(opts.get("ana", "")))
 	var v := _koseler(ad)
+	if v.is_empty():      # model açılamadı (boş düğüm): sonsuz ölçek hesaplanmaz
+		return Transform3D(Basis.IDENTITY, hedef.position)
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
 	var sinir: Dictionary = _sinir_sakla.get_or_add(ad, {})

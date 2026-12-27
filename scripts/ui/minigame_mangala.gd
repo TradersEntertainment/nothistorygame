@@ -6,6 +6,7 @@ extends MiniGame
 ## Saray salonunda gerçek tahtada oynanır: imparator karşı taburede; taşlar avuçta gezip çukurlara tek tek düşer.
 ## 1-6, fare ya da yön tuşu + E ile çukur seç; seçili çukurun son taşının düşeceği yer halkayla görünür.
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const TAS_GLB := "res://assets/models/g/esya/esya_mangala_tasi.glb"
 const STONE_COLS := [Color("d9d2bd"), Color("8f7f9c"), Color("5f8f86"), Color("b98a3c"), Color("a4553f")]
@@ -127,7 +128,7 @@ func _sahne_kur() -> void:
 	_cukur_yerleri(th)
 	# Taşlar: tek çoklu ağ, her taş kendi renginde
 	var ag: Mesh = null
-	var et: Node = (load(TAS_GLB) as PackedScene).instantiate()
+	var et: Node = SahneAc.ornek(TAS_GLB)
 	for c in et.find_children("*", "MeshInstance3D", true, false):
 		ag = (c as MeshInstance3D).mesh
 	if et is MeshInstance3D:

@@ -110,7 +110,7 @@ static func kur(g: Node3D, kimlik: String, _a: Dictionary, _tohum: int, lod: int
 	var k := KumKatalog.kayit(kimlik)
 	var ad := String(k["model"])
 	if ad.begins_with("esya_"):
-		var m := EsyaModel._sahne(ad).instantiate() as Node3D
+		var m := EsyaModel.ornek(ad)
 		m.name = "GModel"
 		g.add_child(m)
 		EsyaModel._malzeme(m, ad)

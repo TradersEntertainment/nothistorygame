@@ -26,7 +26,7 @@ static func var_mi(model := MODEL) -> bool:
 
 
 func _yap(model: String, aci: float, carpisma: bool) -> void:
-	var kok := EsyaModel._sahne(model).instantiate() as Node3D
+	var kok := EsyaModel.ornek(model)
 	kok.rotation.y = PI            # modelin namlusu +Z'ye bakar
 	add_child(kok)
 	EsyaModel._malzeme(kok, model, {})
@@ -42,6 +42,9 @@ func _yap(model: String, aci: float, carpisma: bool) -> void:
 	var pv := Node3D.new()
 	pv.name = "Pivot"
 	add_child(pv)
+	if n == null:      # model açılamadı: namlusuz da kurulur
+		n = Node3D.new()
+		kok.add_child(n)
 	pv.position = (ters * n.global_transform).origin
 	n.reparent(pv)
 	var mz := Node3D.new()

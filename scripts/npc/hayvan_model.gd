@@ -17,6 +17,7 @@ extends Node3D
 ## - Bayrak: HAYVAN=0 ya da --hayvan=0 → kapalı (prosedürel canli_kit). GMODEL=0 da kapatır. GDERI etkilemez.
 ## Belge: docs/_kanit_hayvan30/rapor.md
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const DIZIN := "res://assets/models/g/hayvan/%s.glb"
 const IceIz := preload("res://scripts/npc/ice_iz.gd")
 ## tür → model adı
@@ -125,8 +126,7 @@ var O: Dictionary                # ölçüm
 
 
 func _kur() -> void:
-	var ps := load(DIZIN % ad) as PackedScene
-	model = ps.instantiate() as Node3D
+	model = SahneAc.ornek(DIZIN % ad)
 	model.name = "Model"
 	O = olcum(ad)
 	olcek = H / maxf(float(O["cidago"]), 0.01)
@@ -1110,7 +1110,7 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 		return saklanan
 	var o := {"ileri": 1.0, "cidago": 1.0, "eyer": 1.0, "taban": 0.0, "on_z": 0.3, "arka_z": -0.3, "anim": "", "uzunluk": 1.0,
 		"kayma": 0.3, "dur_t": 0.0, "bas": [], "sirt": [], "kuyruk": [], "bacak": {}, "on": [], "arka": [], "ayak": [], "agiz_b": -1}
-	var inst := (load(DIZIN % p_ad) as PackedScene).instantiate() as Node3D
+	var inst := SahneAc.ornek(DIZIN % p_ad)
 	var sk := _ilk(inst, "Skeleton3D") as Skeleton3D
 	var a := _ilk(inst, "AnimationPlayer") as AnimationPlayer
 	if sk == null:
@@ -2242,7 +2242,7 @@ static func post_rengi(p_ad: String) -> Color:
 	if _post.has(p_ad):
 		return _post[p_ad]
 	var c := Color(0.5, 0.5, 0.5)
-	var inst := (load(DIZIN % p_ad) as PackedScene).instantiate() as Node3D
+	var inst := SahneAc.ornek(DIZIN % p_ad)
 	for n in inst.find_children("*", "MeshInstance3D", true, false):
 		var mat := (n as MeshInstance3D).get_active_material(0) as BaseMaterial3D
 		if mat and mat.albedo_texture:

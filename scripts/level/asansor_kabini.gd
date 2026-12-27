@@ -3,6 +3,7 @@ extends Node3D
 ## İbre (kapının ve aynanın üstünde) yılı gösterir; kabin giderken kafesin ardından yılların katları akar.
 ## Sıfır noktası kabin zemininin ortasıdır, kapı +x yanındadır. Model: arac/buro_kapi/kabin.py (ölçüler oradakiyle AYNI olmalı).
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const YilMasasi := preload("res://scripts/level/yillar_masasi.gd")
 const KLASOR := "res://assets/models/buro_kapi/"
 const YILLAR := [-2560, -776, -44, 1215, 1347, 1453, 1455, 1492, 1517, 1687, 1769, 1789, 1815, 1903, 1914, 1945, 1969, 1989, 2026, 2150]
@@ -140,26 +141,26 @@ static func sira(metin: String) -> float:
 
 func kur() -> void:
 	name = "AsansorKabini"
-	var kok: Node = (load(KLASOR + "kabin.glb") as PackedScene).instantiate()
+	var kok := SahneAc.ornek(KLASOR + "kabin.glb")
 	var mal := YilMasasi._malzeme("kabin")
 	var ag := {}
 	for mi: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
 		ag[String(mi.name)] = mi.mesh
 	kok.free()
-	_parca(self, ag["kabin"], mal)
+	_parca(self, ag.get("kabin"), mal)
 	_kafes = Node3D.new()
 	_kafes.position = KAFES
 	_kafes.scale.z = TOPLU
 	add_child(_kafes)
-	_parca(_kafes, ag["kafes"], mal)
+	_parca(_kafes, ag.get("kafes"), mal)
 	_on = Node3D.new()
 	_on.position = IBRE_ON
 	add_child(_on)
-	_parca(_on, ag["ibre"], mal)
+	_parca(_on, ag.get("ibre"), mal)
 	_arka = Node3D.new()
 	_arka.position = IBRE_ARKA
 	add_child(_arka)
-	_parca(_arka, ag["ibre"], mal).rotation.y = PI
+	_parca(_arka, ag.get("ibre"), mal).rotation.y = PI
 	var cam := StandardMaterial3D.new()
 	cam.albedo_color = Color("fff1d2")
 	cam.emission_enabled = true

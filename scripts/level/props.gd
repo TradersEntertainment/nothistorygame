@@ -3,6 +3,7 @@ class_name Props
 ## Oyunun görselleri harici model kullanmadan bu basit şekillerden kurulur:
 ## düz renkler, az köşe, hafif abartı ("bütçe estetiği", GDD §12.1).
 
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 static var _materials: Dictionary = {}
 static var _noise_cache: Dictionary = {}
 static var _outline: StandardMaterial3D
@@ -1491,8 +1492,7 @@ static func model(parent: Node3D, name: String, pos: Vector3, rot_y := 0.0, scal
 	var path := "res://assets/models/%s.glb" % name
 	if not GModel.dosya_var(path):
 		return null
-	var ps: PackedScene = load(path)
-	var inst: Node3D = ps.instantiate()
+	var inst := SahneAc.ornek(path)
 	inst.position = pos
 	inst.rotation_degrees.y = rot_y
 	inst.scale = Vector3.ONE * scale

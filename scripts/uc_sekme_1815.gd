@@ -498,7 +498,7 @@ func _esya(ad: String) -> Node3D:
 	var n := Node3D.new()
 	n.name = ad.trim_prefix("esya_")
 	if EsyaModel.var_mi(ad):
-		var m := EsyaModel._sahne(ad).instantiate() as Node3D
+		var m := EsyaModel.ornek(ad)
 		n.add_child(m)
 		EsyaModel._malzeme(m, ad, {})
 	return n

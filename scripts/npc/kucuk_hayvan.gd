@@ -3,6 +3,7 @@ extends RefCounted
 ## benziyordu. HayvanPisir'in yolu: doku köşe rengine, katman tavanı aynı (1500 / 400 / 120 üçgen); sadeleşmiş ağ diskte önbellekli.
 ## Köpek ve keçi dort_ayak.gd'den, tavuk tavuk_model.gd'den (dönmüş, ortalanmış ağ + baş ağırlığı); kedi oturan modeldir.
 ## Uzak katman (2) tavukta ve eşekte yordamsal kalır (hayat_mesh renk koduna bağlı). KUCUKHAYVAN0=1: eski gövde.
+const SahneAc := preload("res://scripts/level/sahne_ac.gd")
 const DortAyak := preload("res://scripts/npc/dort_ayak.gd")
 const Tavuk := preload("res://scripts/npc/tavuk_model.gd")
 const Cesit := preload("res://scripts/npc/g_deri_cesit.gd")
@@ -43,7 +44,7 @@ static func _kedi_kur() -> bool:
 	if _kedi.is_empty():
 		_kedi = [null, null]
 		if Cesit.hazir(KEDI):
-			var kok := (load(KEDI) as PackedScene).instantiate()
+			var kok := SahneAc.ornek(KEDI)
 			var mi: MeshInstance3D = DortAyak._ilk_ag(kok)
 			var src := mi.mesh.surface_get_material(0) as BaseMaterial3D if mi and mi.mesh else null
 			if src and src.albedo_texture:
