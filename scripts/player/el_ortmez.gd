@@ -9,6 +9,7 @@ const VARSAYILAN := {
 	"pay": 0.006,       # eşyayla baş arasında bırakılan boşluk (ekran boyunun oranı)
 	"sabir": 0.25,      # bu kadar sn üst üste örterse iner (bakış dönerken bir an kesişmesi sayılmaz)
 	"ara": 1.2,         # son sözden bu kadar sn sonra el kalkar
+	"uzak": 8.0,        # bundan uzaktan seslenen için el inmez (yüzü zaten seçilmiyor)
 }
 const AD := "ElOrtmez"
 
@@ -58,7 +59,9 @@ func _process(delta: float) -> void:
 	if not suruyor or _istedi or not is_instance_valid(kisi) or not _elde():
 		_t = 0.0
 		return
-	_t = _t + delta if orter(oyuncu.camera, _eldekiler(), hud._head_of(kisi), float(_a["bas"]), float(_a["pay"])) else 0.0
+	var bas: Vector3 = hud._head_of(kisi)
+	var ortuyor := oyuncu.camera.global_position.distance_to(bas) < float(_a["uzak"]) and orter(oyuncu.camera, _eldekiler(), bas, float(_a["bas"]), float(_a["pay"]))
+	_t = _t + delta if ortuyor else 0.0
 	if _t >= float(_a["sabir"]):
 		_t = 0.0
 		indi = true
