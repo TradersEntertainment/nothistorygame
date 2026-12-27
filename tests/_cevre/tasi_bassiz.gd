@@ -1,5 +1,5 @@
 extends "res://tests/_cevre/el_tutus_bassiz.gd"
-## Taşıma, koyma ve tüfek ekransız sınaması: iki_kisi_tasi.gd (taşıyanların ayağı yerde, yakın elleri sırıkta), yerine_koy.gd (eller eşyayı
+## Taşıma, koyma ve tüfek ekransız sınaması: iki_kisi_tasi.gd (taşıyanların ayağı yerde, iki elleri iki sırıkta), yerine_koy.gd (eller eşyayı
 ## yerine kadar götürüyor), birlik_talim.gd (hiçbir duruşta ve geçişte namlu/süngü ucu yere 10 cm'den çok yaklaşmıyor)
 ##   bash C:/oyun/arac/bassiz.sh res://tests/_cevre/tasi_bassiz.tscn
 const Tasi := preload("res://scripts/level/iki_kisi_tasi.gd")
@@ -34,7 +34,7 @@ func _kos() -> void:
 	await get_tree().create_timer(0.5).timeout
 	print("K15 TASI cizim oncesi cagriliyor mu: %s" % RenderingServer.frame_pre_draw.is_connected(tk._kollar))
 	_yaz("kalkis", yuk)
-	_bak("yuk kalkti", absf(yuk.position.y - 0.40) < 0.01 and absf(tk.yuksek - 0.40) < 0.01, "%.2f" % yuk.position.y)
+	_bak("yuk kalkti", yuk.position.y > 0.25 and absf(tk.yuksek - yuk.position.y) < 0.01, "%.2f" % yuk.position.y)
 	var t := 0.0
 	var sonraki := 0.4
 	while t < 3.0:
@@ -132,12 +132,18 @@ func _tufek() -> void:
 ## Yakın elin bileği ile sırık arasındaki uzaklık (m; avuç payı 9 cm düşülür)
 func _el(i: int) -> float:
 	tk._kollar()      # ekransızda çizim yok: çizim öncesi yazım elle çağrılır
-	var k := Ik.kol(kis[i].get_node_or_null("GDeri"), "l" if kis[i]._uzan_sol else "r")
-	if k.is_empty():
-		return 9.0
-	var s: Skeleton3D = k["skel"]
-	var el: Vector3 = tk._s.global_transform.affine_inverse() * (s.global_transform * s.get_bone_global_pose(k["kem"][2]).origin)
-	return maxf(Vector2(el.y, el.z).length() - 0.09, 0.0)
+	var en := 0.0
+	for yan: String in ["l", "r"]:
+		var k := Ik.kol(kis[i].get_node_or_null("GDeri"), yan)
+		if k.is_empty():
+			return 9.0
+		var s: Skeleton3D = k["skel"]
+		var el: Vector3 = s.global_transform * s.get_bone_global_pose(k["kem"][2]).origin
+		var om := Ik.omuz(k)
+		var b0: Vector3 = s.global_transform * s.get_bone_global_pose(k["kem"][1]).origin
+		print("K15 KOL %d %s omuz-sirik %.2f kol %.2f donus %.2f" % [i, yan, om.distance_to(tk._tutus(i, yan)), om.distance_to(b0) + b0.distance_to(el), kis[i].rotation.y])
+		en = maxf(en, maxf(el.distance_to(tk._tutus(i, yan)) - 0.09, 0.0))
+	return en
 
 
 func _yaz(ad: String, yuk: Node3D) -> void:

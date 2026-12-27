@@ -5642,6 +5642,36 @@ func _agiz_oku() -> void:
 const AGIZ_PAY := Vector3(0, 0.08, 0.13)
 
 
+const SIPER := Vector3(0.115, 0.15, -0.03)      # ağızdan şapkanın siperine (m): yana, yukarı, öne; parmak uçları orada
+const SIPER_EL := 0.17                        # bilekten parmak ucuna (m)
+const ElIk := preload("res://scripts/level/el_ik.gd")
+var _siper := [0.0, false]
+
+
+## Şapkaya dokunan el (w: 0 dinlenmede, 1 siperde). Modelin eli derinin son yazımından sonra tam oraya gider (el_ik.gd): dirsek
+## yanda ve aşağıda, parmaklar siperin kenarında, avuç yüze dönük
+func _siper_eli(w: float, solda: bool) -> void:
+	_siper = [w, solda]
+	if w > 0.0 and not RenderingServer.frame_pre_draw.is_connected(_siper_ciz):
+		RenderingServer.frame_pre_draw.connect(_siper_ciz, CONNECT_ONE_SHOT)
+
+
+func _siper_ciz() -> void:
+	if not is_instance_valid(owner) or not owner.is_inside_tree() or not owner.is_visible_in_tree():
+		return
+	var k := ElIk.kol(owner.get_node_or_null("GDeri"), "l" if _siper[1] else "r")
+	if k.is_empty():
+		return
+	var ay := _agiz_yeri()
+	var on: Vector3 = ay[1]
+	var yan := owner.global_basis.x.normalized()
+	yan *= signf((ElIk.omuz(k) - owner.global_position).dot(yan))      # başın ortasından elin olduğu yana
+	var uc := (ay[0] as Vector3) + yan * SIPER.x + Vector3.UP * SIPER.y + on * SIPER.z
+	var parmak := (Vector3.UP - yan * 0.62 - on * 0.1).normalized()
+	ElIk.uygula(k, uc - parmak * SIPER_EL, yan * 0.9 - Vector3.UP + on * 0.25, parmak, -yan * 0.5 - on, smoothstep(0.0, 1.0, float(_siper[0])))
+	ElIk.bitir(k)
+
+
 ## [ağız, yüzün yönü] (dünya)
 func _agiz_yeri() -> Array:
 	var ileri := owner.global_basis.z.normalized()
@@ -5990,6 +6020,28 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.parallel().tween_property(D, "rotation:x", -1.95, EMOTE_YUZ_KAY)
 			if head:
 				tw.parallel().tween_property(head, "rotation:y", 0.14, EMOTE_YUZ_KAY)
+		"hat":
+			# Şapkaya (fese) dokunur: dirsek bükülü, parmaklar siperin kenarına gider, bir an durur, iner. Kol düz yukarı (-2,75)
+			# kalkıyordu: kısa kollu modelde omuzdan kopup göğe uzuyordu (Nihat, 1815). Tepede "emote_tepe" (şapka o an çıkar)
+			var ik := D != null and not D.has_meta("bos_kol")
+			tw.tween_property(K, "rotation", _ek(Vector3(-1.35, 0, -0.2 * zs), sol), EMOTE_KALK_YUZ)
+			if D:
+				tw.parallel().tween_property(D, "rotation:x", -2.05, EMOTE_KALK_YUZ)
+			if head:
+				tw.parallel().tween_property(head, "rotation:x", 0.14, EMOTE_KALK_YUZ)
+			if ik:
+				tw.parallel().tween_method(_siper_eli.bind(sol), 0.0, 1.0, EMOTE_KALK_YUZ)
+			tw.tween_callback(func() -> void: emote_tepe.emit("hat"))
+			if ik:
+				tw.tween_method(_siper_eli.bind(sol), 1.0, 1.0, 0.4)
+				tw.tween_method(_siper_eli.bind(sol), 1.0, 0.0, 0.45)
+				# Kol bu arada göğsün önünden iner: kalkık kalınca dönüşte yana savruluyordu
+				tw.parallel().tween_property(K, "rotation", _ek(Vector3(-0.3, 0, -0.12 * zs), sol), 0.45)
+				tw.parallel().tween_property(D, "rotation:x", -1.1, 0.45)
+			else:
+				tw.tween_interval(0.4)
+			if head:
+				tw.parallel().tween_property(head, "rotation:x", 0.0, 0.4)
 		"think":
 			# Düşünme: el çeneye gider (üst kol önde-içte, dirsek tam bükük), öbür kol göğsün önünden dirseği tutar
 			var O: Node3D = arm_r if sol else arm_l
