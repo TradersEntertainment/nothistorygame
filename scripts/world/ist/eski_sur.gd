@@ -17,6 +17,12 @@ const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 const ZEMIN := preload("res://scripts/world/ist/sur_zemin.gd")
 const EskiSurS := preload("res://scripts/world/ist/eski_sur.gd")
 const EskiKapi := preload("res://scripts/world/ist/eski_kapi.gd")
+const OTAG := preload("res://scripts/world/ist/sur_oturtma_ag.gd")
+const Kayit := preload("res://scripts/level/kurulu_kayit.gd")
+const SOKAK := preload("res://scripts/world/ist/sokak.gd")
+const AgIs := preload("res://scripts/level/ag_is.gd")
+const KUMAS := preload("res://scripts/world/ist/kumas.gd")
+const MUT := preload("res://scripts/level/mutfak.gd")
 
 const K := 1.0
 ## Kesim z 0'ın dünya z'si (iç surun şehir yüzü zi0 = −2,5 → −3,8)
@@ -145,24 +151,30 @@ static func kur(f: SiegeField) -> Node3D:
 	var dl := dilimler(lykos)
 	var say := [0, 0]
 	var kuyruk: Array = []
+	var uzak: Array = []
 	for i in dl.size():
 		var d: Dictionary = dl[i]
 		d["i"] = i
 		d["lod"] = lod_sec(f, float(d["x0"]), float(d["x1"]))
+		_kayit_oku(kok, d)
+	for i in dl.size():
+		var d: Dictionary = dl[i]
 		say[int(d["lod"])] += 1
 		_kayit(d, int(d["lod"]))        # sur yolu ve kule sorguları kurulumdan bağımsız (yerleşimden)
 		if String(d["id"]) != "":
 			_kapi(kok, d)
-		if int(d["lod"]) == 0:
-			dilim_kur(kok, d)
-		else:
+		if int(d["lod"]) >= 1:
+			uzak.append(d)
+		if int(d["lod"]) >= 1 and d.has("oku"):
 			kuyruk.append(d)
+		else:                             # yakın dilim, ya da kaydı olmayan (yalnız ilk açılış): yüklemede, oyun sürerken örülmez
+			dilim_kur(kok, d)
 	_izole(func() -> void: _uclar(kok, f))
 	if lykos:
 		_kesik_dis.append([LYKOS.x - 1.0, LYKOS.y + 1.0])
-	# Uzak (lod 1) dilimler yüklemeden sonra kare başına bir dilim (akış); oynanış alanına yakından uzağa. Çarpışma
+	# Uzak (lod 1) dilimler yüklemeden sonra kayıttan, karede en çok SERIM_US (akış); oynanış alanına yakından uzağa. Çarpışma
 	# kalemin gövdelerinde (WorldWalk'a bağlı değil).
-	if not kuyruk.is_empty():
+	if not uzak.is_empty():
 		kuyruk.sort_custom(func(p, q): return absf(float(p["xc"]) - _yakin_x(f)) < absf(float(q["xc"]) - _yakin_x(f)))
 		var ak := Akis.new()
 		ak.name = "EskiSurAkis"
@@ -172,7 +184,7 @@ static func kur(f: SiegeField) -> Node3D:
 		var yk := Yakin.new()
 		yk.name = "EskiSurYakin"
 		yk.kok = kok
-		yk.liste = kuyruk.duplicate()
+		yk.liste = uzak
 		kok.add_child(yk)
 	olcum = {"dilim": dl.size(), "lod0": say[0], "lod1": say[1], "ms": (Time.get_ticks_usec() - t0) / 1000.0}
 	print("ESKISUR region=%s bolum=%s dilim=%d lod0=%d lod1=%d akis=%d lykos=%s ms=%.0f" % [f.region_name, IstBaglama.sahne_bolumu(),
@@ -234,8 +246,140 @@ static func _izole(is_: Callable) -> void:
 	ZEMIN.xf_var = s_xfv
 
 
-## Tek dilim (kesim yereli kalem, dünya yerine)
+# ---------------------------------------------------------------- dilimin kaydı (level/kurulu_kayit.gd)
+
+const SERIM_US := 1200      # µs: oyun sürerken bir karede dilim sermeye ayrılan en çok süre
+## Dilimin biçimini belirleyen betikler: biri değişince kayıt kendiliğinden yenilenir
+const KALEM := ["res://scripts/world/ist/surlar.gd", "res://scripts/world/ist/sur_kule.gd", "res://scripts/world/ist/sur_kit.gd", "res://scripts/world/ist/sur_zemin.gd",
+	"res://scripts/world/ist/sur_oturtma.gd", "res://scripts/world/ist/sur_oturtma_ag.gd", "res://scripts/world/ist/surlar_kapi.gd", "res://scripts/world/ist/surlar_ayrinti.gd",
+	"res://scripts/world/ist/sur_gorunus.gd", "res://scripts/world/ist/ayrinti_model.gd", "res://scripts/world/ist/geo.gd", "res://scripts/world/ist/marmara_kit.gd",
+	"res://scripts/world/ist/eski_sur.gd", "res://scripts/level/props.gd", "res://scripts/level/mutfak.gd", "res://scripts/level/ahsap_ag.gd",
+	"res://scripts/level/agac_kume.gd", "res://scripts/level/kurulu_kayit.gd"]
+
+
+## Dilim ağlarının kodla üretilen ortak malzemeleri (kayda adları yazılır). Kalem gibi v2 zemin diliyle çağrılır
+static func _adlar() -> Dictionary:
+	var gor := load("res://scripts/world/ist/sur_gorunus.gd") as GDScript
+	var h := {"etek": OTAG.etek_malzeme, "bant": OTAG._bant_malzeme, "zemin": ZEMIN._mat, "kaya": gor.kaya_tas_mat, "iz": IstSurlarAyrinti._iz_mat,
+		"kemer": IstSurlarKapi.kemer_mat, "kanat": IstSurlarKapi.kanat_mat, "kesme": IstSurlar._kesme_tas_mat, "gulle": IstSurlarAyrinti._gulle_mat,
+		"yarik": IstSurlar.KULE._yarik_mat, "fici": IstSurlarAyrinti._fici_mat, "ot": IstSurlarAyrinti._ot_mat,
+		"cali": OTAG.KUME.mat, "bitki": (load("res://scripts/level/bitki_kit.gd") as GDScript).mat, "kumas": KUMAS.mat, "kumas_l": KUMAS.mat.bind(false),
+		"agac": Props.agac_doku, "ahsap": Props.kalas_doku, "damar": MUT.damar_mat, "kalas": _kalas_mat,
+		"toprak": func() -> Resource: return Props.toprak_mat(Color.WHITE).albedo_texture}
+	for a: String in h:
+		var c: Callable = h[a]
+		h[a] = func() -> Resource:
+			var s := IstSehir.v2
+			IstSehir.v2 = true
+			var m: Resource = c.call()
+			IstSehir.v2 = s
+			return m
+	return h
+
+
+static func _kalas_mat() -> Material:
+	if MUT._kalas_mat == null:      # ilk kalas ağıyla doğuyor
+		var n := Node3D.new()
+		MUT.kalaslar(n, [[Transform3D.IDENTITY, Color.WHITE]])
+		n.free()
+	return MUT._kalas_mat
+
+
+static func _imza(kok: Node3D, d: Dictionary, pen := Vector2.ZERO) -> String:
+	var xf := kok.global_transform
+	return SOKAK.onbellek_imza(KALEM + [[d["L"], d["lod"], d["tohum"], d["o"], d["xc"], K, ZC, pen,
+		IstSurlar.sehir_alt, IstGeo.OX, IstGeo.OZ, hash(IstGeo._duz), hash(IstGeo._yama), xf.origin.snappedf(0.001), xf.basis.x.snappedf(0.00001), xf.basis.z.snappedf(0.00001)]])
+
+
+## Kayıt varsa iş parçacığında okunmaya başlar; yoksa false. Tam ayrıntılı dilim (lod 0) kaydedilmez: içinde hazır modeller ve betikli
+## parçalar var, yüklemede örülür
+static func _kayit_oku(kok: Node3D, d: Dictionary) -> bool:
+	if d.has("oku"):
+		return true
+	if int(d["lod"]) == 0:
+		return false
+	d["imza"] = _imza(kok, d)
+	if OS.has_environment("SUR_KAYITSIZ") or not Kayit.var_mi(KAYIT_AD, d["imza"]):
+		return false
+	d["oku"] = Kayit.Okuma.new(KAYIT_AD, d["imza"])
+	return true
+
+
+const KAYIT_AD := "surdilim"
+const PENCERE_AD := "surpencere"
+
+
+## Ayrıntılı dilimin bir penceresi: kaydı varsa karede en çok SERIM_US sürede serilir, yoksa bir kez örülür ve kaydı yazılır
+class Pencere extends RefCounted:
+	var _host: Node3D
+	var _d: Dictionary
+	var _pen: Vector2
+	var _im: String
+	var _oku: Kayit.Okuma
+	var _s: Kayit.Serim
+
+	func _init(host: Node3D, d: Dictionary, pen: Vector2) -> void:
+		_host = host
+		_d = d
+		_pen = pen
+		_im = EskiSurS._imza(host.get_parent(), d, pen)
+		if not OS.has_environment("SUR_KAYITSIZ") and Kayit.var_mi(PENCERE_AD, _im):
+			_oku = Kayit.Okuma.new(PENCERE_AD, _im)
+
+	func adim() -> bool:
+		if _oku != null:
+			if not _oku.hazir():
+				return false
+			var k := _oku.kayit()
+			_oku = null
+			if not k.is_empty():
+				var w := Node3D.new()
+				_host.add_child(w)
+				_s = Kayit.Serim.new(k, w, EskiSurS._adlar())
+				return false
+		if _s != null:
+			if not _s.adim(SERIM_US):
+				return false
+			SurDoku.uygula(_s.kok, 0)
+			IstSurlar._levha_zemin_v2(_s.kok)
+			return true
+		EskiSurS.pencere_kur(_host, _d, _pen, _im)
+		return true
+
+
+## Kayıttan serim: bitince (Serim.adim → true) _serim_bitti çağrılır. Kayıt okunamadıysa null
+static func _serim_ac(kok: Node3D, d: Dictionary) -> Kayit.Serim:
+	var k: Dictionary = (d["oku"] as Kayit.Okuma).kayit()
+	d.erase("oku")
+	if k.is_empty():
+		return null
+	return Kayit.Serim.new(k, _host(kok, d, false), _adlar())
+
+
+static func _host(kok: Node3D, d: Dictionary, gorunur := true) -> Node3D:
+	var host := Node3D.new()
+	host.name = "Dilim_%02d" % int(d["i"])
+	host.position = Vector3(float(d["xc"]), 0.0, ZC)
+	host.visible = gorunur
+	kok.add_child(host)
+	d["host"] = host
+	return host
+
+
+static func _serim_bitti(d: Dictionary, r: Node3D) -> void:
+	SurDoku.uygula(r, 0)
+	IstSurlar._levha_zemin_v2(r)
+	(d["host"] as Node3D).visible = true
+
+
+## Tek dilim (kesim yereli kalem, dünya yerine), hemen: kaydı varsa ondan, yoksa örülür ve kaydı yazılır
 static func dilim_kur(kok: Node3D, d: Dictionary) -> void:
+	if _kayit_oku(kok, d):
+		var s := _serim_ac(kok, d)
+		if s != null:
+			s.adim()
+			_serim_bitti(d, s.kok)
+			return
 	_izole(func() -> void: _dilim_ic(kok, d))
 
 
@@ -243,28 +387,30 @@ static func _dilim_ic(kok: Node3D, d: Dictionary) -> void:
 	LoadingScreen.nabiz("eskisur")
 	var i := int(d["i"])
 	var lod := int(d["lod"])
-	var host := Node3D.new()
-	host.name = "Dilim_%02d" % i
-	host.position = Vector3(float(d["xc"]), 0.0, ZC)
-	kok.add_child(host)
-	d["host"] = host
+	var host := _host(kok, d)
 	var g := host.global_position
 	OTURTMA.dy_kayit.append([Vector2(g.x, g.z), 0.0])
 	var ta := Time.get_ticks_usec()
 	var s_v2 := IstSehir.v2
 	IstSehir.v2 = true
+	AgIs.ac()
 	var r := IstSurlar._run_ic(host, float(d["L"]), K, lod, int(d["tohum"]), d["o"])
+	AgIs.kapat()
 	IstSehir.v2 = s_v2
 	if r == null:
 		return
 	var tb := Time.get_ticks_usec()
 	if lod >= 1:
 		Props.bake_static(r, [r])
-	var tc := Time.get_ticks_usec()
-	SurDoku.uygula(r, 0)
-	IstSurlar._levha_zemin_v2(r)
 	for c in r.find_children("*", "GeometryInstance3D", true, false):
 		(c as Node).set_meta("no_walk", true)
+	if d.has("imza") and not OS.has_environment("SUR_KAYITSIZ"):
+		var k := Kayit.al(r, _adlar())
+		if k.is_empty():
+			print("ESKISUR kayit olmadi dilim=%d lod=%d %s" % [i, lod, Kayit.neden])
+		Kayit.yaz(KAYIT_AD, d["imza"], k)
+	var tc := Time.get_ticks_usec()
+	_serim_bitti(d, r)
 	if OS.get_environment("ESKISUR_PROF") != "":
 		print("ESKISUR_D %d lod=%d L=%.0f run=%.0f bake=%.0f son=%.0f geo=%d" % [i, lod, float(d["L"]), (tb - ta) / 1000.0,
 			(tc - tb) / 1000.0, (Time.get_ticks_usec() - tc) / 1000.0, r.find_children("*", "GeometryInstance3D", true, false).size()])
@@ -297,7 +443,7 @@ class Yakin extends Node:
 		var p := Vector2(yp.x, yp.z)
 		var en := YAKIN_M
 		for d: Dictionary in liste:
-			if not d.has("host"):
+			if not d.has("host") or not (d["host"] as Node3D).visible:
 				continue                     # kaba dilim daha akışta
 			var u := EskiSurS._rect_mesafe(Rect2(p, Vector2.ZERO), Rect2(float(d["x0"]), -6.0, float(d["x1"]) - float(d["x0"]), 42.0))
 			if d.has("kaba"):
@@ -316,7 +462,7 @@ class Yakin extends Node:
 		var L := float(d["L"])
 		var n := maxi(1, ceili(L / PENCERE_M))
 		var i := int(_is["i"])
-		if i == 0:
+		if not _is.has("h"):
 			var h := Node3D.new()
 			h.name = "DilimYakin_%02d" % int(d["i"])
 			h.position = Vector3(float(d["xc"]), 0.0, EskiSurS.ZC)
@@ -324,7 +470,11 @@ class Yakin extends Node:
 			kok.add_child(h)
 			_is["h"] = h
 		var pen := Vector2(-1e9 if i == 0 else -L * 0.5 + L * i / n, 1e9 if i == n - 1 else -L * 0.5 + L * (i + 1) / n)
-		EskiSurS.pencere_kur(_is["h"], d, pen)
+		if not _is.has("p"):
+			_is["p"] = EskiSurS.Pencere.new(_is["h"], d, pen)
+		if not (_is["p"] as EskiSurS.Pencere).adim():
+			return
+		_is.erase("p")
 		_is["i"] = i + 1
 		if i + 1 < n:
 			return
@@ -354,7 +504,7 @@ static func _kapi_sade(kok: Node3D, d: Dictionary, sade: bool) -> void:
 
 
 ## Dilimin [pen.x, pen.y) aralığı, ayrıntılı (lod 0)
-static func pencere_kur(host: Node3D, d: Dictionary, pen: Vector2) -> void:
+static func pencere_kur(host: Node3D, d: Dictionary, pen: Vector2, imza := "") -> void:
 	_izole(func() -> void:
 		var w := Node3D.new()
 		host.add_child(w)
@@ -369,33 +519,56 @@ static func pencere_kur(host: Node3D, d: Dictionary, pen: Vector2) -> void:
 		if r == null:
 			return
 		Props.bake_static(r, [r])
-		SurDoku.uygula(r, 0)
-		IstSurlar._levha_zemin_v2(r)
 		for c in r.find_children("*", "GeometryInstance3D", true, false):
-			(c as Node).set_meta("no_walk", true))
+			(c as Node).set_meta("no_walk", true)
+		if imza != "":
+			var k := Kayit.al(r, _adlar())
+			Kayit.yaz(PENCERE_AD, imza, k)
+		SurDoku.uygula(r, 0)
+		IstSurlar._levha_zemin_v2(r))
 
 
-## Akış: kare başına bir dilim
+## Akış: kaydı iş parçacığında okunan dilimler karede en çok SERIM_US sürede serilir; bitene dek dilim görünmez
 class Akis extends Node:
 	var kok: Node3D
 	var kuyruk: Array = []
 	var _t0 := 0
+	var _s: Kayit.Serim
+	var _en := 0
 
 	func _ready() -> void:
 		_t0 = Time.get_ticks_msec()
 
 	func _process(_dt: float) -> void:
 		if kuyruk.is_empty():
-			print("ESKISUR akis bitti ms=%d" % (Time.get_ticks_msec() - _t0))
+			print("ESKISUR akis bitti ms=%d en_uzun_adim_ms=%.1f" % [Time.get_ticks_msec() - _t0, _en / 1000.0])
 			queue_free()
 			return
-		var d: Dictionary = kuyruk.pop_front()
-		EskiSurS.dilim_kur(kok, d)
+		var d: Dictionary = kuyruk[0]
+		var t := Time.get_ticks_usec()
+		if _s == null:
+			if not (d["oku"] as Kayit.Okuma).hazir():
+				return
+			_s = EskiSurS._serim_ac(kok, d)
+			if _s == null:                # bozuk kayıt: örülür
+				kuyruk.pop_front()
+				EskiSurS.dilim_kur(kok, d)
+		elif _s.adim(EskiSurS.SERIM_US):
+			kuyruk.pop_front()
+			EskiSurS._serim_bitti(d, _s.kok)
+			_s = null
+		_en = maxi(_en, Time.get_ticks_usec() - t)
 
 	## tamamı hemen (testler, kare araçları)
 	func bitir() -> void:
 		while not kuyruk.is_empty():
-			EskiSurS.dilim_kur(kok, kuyruk.pop_front())
+			var d: Dictionary = kuyruk.pop_front()
+			if _s != null:
+				_s.adim()
+				EskiSurS._serim_bitti(d, _s.kok)
+				_s = null
+			else:
+				EskiSurS.dilim_kur(kok, d)
 
 
 ## Hattın iki ucu (K: uçlar açıkta kalmaz). Kuzey: dış sur, Blakherna köşe kulesinin önünden (z 6,8) dış surun ova

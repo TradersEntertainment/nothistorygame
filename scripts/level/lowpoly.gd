@@ -139,6 +139,63 @@ static func surface_y(x: float, z: float, x0: float, x1: float, z0: float, z1: f
 	return hd + (hc - hd) * (1.0 - u) + (hb - hd) * (1.0 - v)
 
 
+## surface_y'nin köşeleri saklayan eşi (kurucular aynı ızgarayı on binlerce kez soruyor; her soruda 3-4 köşe yeniden hesaplanıyordu).
+## Köşe ilk sorulduğunda hesaplanır, sonra okunur; yükseklik işlevinin girdisi değişince yenisi kurulur (HornWorld, SiegeField:
+## yer_surum). Yalnız ana iş parçacığında ya da tek işin kendi örneğiyle kullanılır (saklanan köşeler kilitli değildir).
+class Izgara:
+	extends RefCounted
+	var x0: float
+	var z0: float
+	var dx: float
+	var dz: float
+	var nx: int
+	var nz: int
+	var h: Callable
+	var k := PackedFloat64Array()
+
+	func _init(x0_: float, x1: float, z0_: float, z1: float, nx_: int, nz_: int, height: Callable) -> void:
+		x0 = x0_
+		z0 = z0_
+		nx = nx_
+		nz = nz_
+		dx = (x1 - x0) / nx
+		dz = (z1 - z0) / nz
+		h = height
+		k.resize((nx + 1) * (nz + 1))
+		k.fill(NAN)
+
+	func y(x: float, z: float) -> float:
+		var fx := (x - x0) / dx
+		var fz := (z - z0) / dz
+		if fx < 0.0 or fz < 0.0 or fx > nx or fz > nz:
+			return h.call(x, z)
+		var i := mini(int(fx), nx - 1)
+		var j := mini(int(fz), nz - 1)
+		var u := fx - i
+		var v := fz - j
+		var q := j * (nx + 1) + i
+		var hb := k[q + 1]
+		if is_nan(hb):
+			hb = _kose(i + 1, j)
+		var hc := k[q + nx + 1]
+		if is_nan(hc):
+			hc = _kose(i, j + 1)
+		if u + v <= 1.0:
+			var ha := k[q]
+			if is_nan(ha):
+				ha = _kose(i, j)
+			return ha + (hb - ha) * u + (hc - ha) * v
+		var hd := k[q + nx + 2]
+		if is_nan(hd):
+			hd = _kose(i + 1, j + 1)
+		return hd + (hc - hd) * (1.0 - u) + (hb - hd) * (1.0 - v)
+
+	func _kose(i: int, j: int) -> float:
+		var y_: float = h.call(x0 + i * dx, z0 + j * dz)
+		k[j * (nx + 1) + i] = y_
+		return y_
+
+
 ## Kesitlerden gövde örer (gemi, kayık). sections: [{z, w (yarı genişlik), top, bottom}]
 ## Kesit: üst kenar (±w, top), bel (±0.85w, orta), omurga (0, bottom).
 ## band_y üstünde kalan yüzler band_color, altı hull_color olur.

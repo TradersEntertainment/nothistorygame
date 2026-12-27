@@ -1083,6 +1083,31 @@ static func _kapanis(code: String, a: int) -> int:
 static func detay_doku(tur: String) -> Texture2D:
 	if _detay.has(tur):
 		return _detay[tur]
+	var img: Image
+	if _detay_is.has(tur):
+		var e: Array = _detay_is[tur]
+		_detay_is.erase(tur)
+		WorkerThreadPool.wait_for_task_completion(e[0])
+		img = e[1][0]
+	else:
+		img = _detay_resmi(tur)
+	var t := ImageTexture.create_from_image(img)
+	_detay[tur] = t
+	return t
+
+
+## Resimler (tür başına 128 × 128 nokta, üç kat gürültü: ~0,25 sn) dünya kurulurken iş parçacığında çizilir: ilk soran hazır bulur
+static var _detay_is := {}      # tür → [görev, [Image]]
+
+static func detay_onden() -> void:
+	for tur: String in ["tas", "siva", "dokuma", "toprak", "ahsap", "ot"]:
+		if _detay.has(tur) or _detay_is.has(tur):
+			continue
+		var kutu: Array = []
+		_detay_is[tur] = [WorkerThreadPool.add_task(func() -> void: kutu.append(_detay_resmi(tur)), false, "detay_doku"), kutu]
+
+
+static func _detay_resmi(tur: String) -> Image:
 	var N := 128
 	var img := Image.create(N, N, false, Image.FORMAT_L8)
 	for y in N:
@@ -1131,9 +1156,7 @@ static func detay_doku(tur: String) -> Texture2D:
 		for x in N:
 			img.set_pixel(x, y, Color(clampf(img.get_pixel(x, y).r + kay, 0.0, 1.0), 0, 0))
 	img.generate_mipmaps()
-	var t := ImageTexture.create_from_image(img)
-	_detay[tur] = t
-	return t
+	return img
 
 
 ## Döşenebilir değer gürültüsü (dönem p hücre)

@@ -36,24 +36,30 @@ var wall_x_min := -EXT
 static var flat_rects: Array = []:
 	set(v):
 		flat_rects = v
+		yer_surum += 1
 		_surf_y = PackedFloat64Array()
 static var flat_y := -0.03:
 	set(v):
 		flat_y = v
+		yer_surum += 1
 		_surf_y = PackedFloat64Array()
 ## > 0: dünya zemini bölgenin düz alanına bu mesafede yumuşakça iner (tepelerin ortasındaki bölgeler: Petrion, Galata)
 static var flat_blend := 0.0:
 	set(v):
 		flat_blend = v
+		yer_surum += 1
 		_surf_y = PackedFloat64Array()
 ## Boş değilse rampa bu dikdörtgenlerden ölçülür (flat_rects o zaman yalnız bölgenin kendi arazisinin altı: dünya batar)
 static var blend_rects: Array = []:
 	set(v):
 		blend_rects = v
+		yer_surum += 1
 		_surf_y = PackedFloat64Array()
 ## HIZ A4: surf()'ün 57 × 37 köşesinin yüksekliği (boş ya da NAN: henüz sorulmadı). Düz alanlar (yukarıdaki dört değer) ya da world_on
 ## yeniden atanınca silinir; bu diziler yerinde değiştirilmez, hep bütün olarak atanır
 static var _surf_y := PackedFloat64Array()
+## Yukarıdaki düz alanlar ya da world_on yeniden atandıkça artar: arazinin köşelerini saklayanlar (city_surf, HornWorld) buna bakar
+static var yer_surum := 0
 
 
 ## Düz alanların çevresinde rampa: h, kenarda fy'ye iner
@@ -78,6 +84,7 @@ var kip := ""                      # son set_mode ("night" | "dawn" | "day"): k�
 static var world_on := false:
 	set(v):
 		world_on = v
+		yer_surum += 1
 		_surf_y = PackedFloat64Array()
 var assault := false
 ## Hafif kurulum (ana menünün arkasındaki canlı sahne): ordugâh ve bölükler seyrek, dünyanın uzak kısmı yok
@@ -167,6 +174,7 @@ func build() -> void:
 		horn = HornWorld.new()
 		horn.region_name = region_name
 		horn.keep = keep
+		horn.keep_own = keep_own
 		horn.night = night_build
 		horn.yalniz_su = not _gerek("kiyi")
 		add_child(horn)
@@ -328,7 +336,16 @@ static func _surf_kose(i: int, j: int) -> float:
 static func city_surf(x: float, z: float) -> float:
 	if z < -700.0 or z > -3.0:
 		return city_ground(x, z)
-	return LowPoly.surface_y(x, z, -EXT, EXT, -700.0, -3.0, 56, 28, city_ground)
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():      # saklanan köşeler kilitsiz: iş parçacığı kendisi hesaplar
+		return LowPoly.surface_y(x, z, -EXT, EXT, -700.0, -3.0, 56, 28, city_ground)
+	if _sehir_surum != yer_surum:
+		_sehir_surum = yer_surum
+		_sehir_iz = LowPoly.Izgara.new(-EXT, EXT, -700.0, -3.0, 56, 28, city_ground)
+	return _sehir_iz.y(x, z)
+
+
+static var _sehir_iz: LowPoly.Izgara
+static var _sehir_surum := -1
 
 
 func _terrain() -> void:
@@ -770,11 +787,10 @@ func _city() -> void:
 	nd.chunk = 160.0
 	if world:
 		# Tek harita: evler şehrin planından (CityPlan), sokak kenarına dizili (döşemeyi HornWorld kurar)
-		var surf := func(px: float, pz: float) -> float:
-			return LowPoly.surface_y(px, pz, -EXT, EXT, -700.0, -3.0, 56, 28, city_ground)
+		var iz := LowPoly.Izgara.new(-EXT, EXT, -700.0, -3.0, 56, 28, city_ground)
 		var free := func(x: float, z: float, margin: float) -> bool:
 			return not (absf(x) < 56.0 and z > -46.0 and not fill_center) and _free(x, z, margin, true)
-		CityHouses.build(self, CityPlan.houses_in(-700.0, INF), surf, free, nd)
+		CityHouses.build(self, CityPlan.houses_in(-700.0, INF), iz.y, free, nd)
 	else:
 		var houses: Array = []
 		var hcols: Array = []

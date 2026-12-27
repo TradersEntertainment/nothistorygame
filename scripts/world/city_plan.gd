@@ -92,7 +92,6 @@ static var _sig := ""
 static var _graph := {}
 static var _plazas_out: Array[Dictionary] = []
 static var _astar: AStar3D
-static var _hc := {}                          # arazi ızgarası köşe yükseklikleri (görünen yüzey için)
 
 
 # ---------------------------------------------------------------- API
@@ -237,6 +236,10 @@ static func house_count() -> int:
 ## Mese'nin revaklı kenarları mı (kenar indisi)
 static func portico(ei: int) -> bool:
 	_ensure()
+	return _portico_ic(ei)
+
+
+static func _portico_ic(ei: int) -> bool:
 	if _k[ei] != MESE:
 		return false
 	var m := (_p[_e[ei].x] + _p[_e[ei].y]) * 0.5
@@ -247,39 +250,47 @@ static func portico(ei: int) -> bool:
 static func surf(x: float, z: float) -> float:
 	if not World1453.in_city(x, z) or z > -3.0:
 		return World1453.surface_h(x, z)
-	if z < -700.0:
-		return _grid_y(x, z, -760.0, -1780.0, 1520.0 / 52.0, 1080.0 / 36.0, 0)
-	return _grid_y(x, z, -700.0, -700.0, 1400.0 / 56.0, 697.0 / 28.0, 1)
+	return HornWorld.dogu_kaba(x, z) if z < -700.0 else SiegeField.city_surf(x, z)
 
 
-static func _grid_y(x: float, z: float, x0: float, z0: float, dx: float, dz: float, g: int) -> float:
-	var fx := (x - x0) / dx
-	var fz := (z - z0) / dz
-	var i := floori(fx)
-	var j := floori(fz)
-	var u := fx - i
-	var v := fz - j
-	var hb := _corner(i + 1, j, x0, z0, dx, dz, g)
-	var hc := _corner(i, j + 1, x0, z0, dx, dz, g)
-	if u + v <= 1.0:
-		var ha := _corner(i, j, x0, z0, dx, dz, g)
-		return ha + (hb - ha) * u + (hc - ha) * v
-	var hd := _corner(i + 1, j + 1, x0, z0, dx, dz, g)
-	return hd + (hc - hd) * (1.0 - u) + (hb - hd) * (1.0 - v)
-
-
-static func _corner(i: int, j: int, x0: float, z0: float, dx: float, dz: float, g: int) -> float:
-	var k := Vector3i(i, j, g)
-	if not _hc.has(k):
-		_hc[k] = HornWorld._dogu_h(x0 + i * dx, z0 + j * dz) if g == 0 else World1453.city_ground(x0 + i * dx, z0 + j * dz)
-	return _hc[k]
+## surf'ün iş parçacığı için eşi: köşeleri kendi ızgaralarında saklar
+static func _yuzey_yerel() -> Callable:
+	var dogu := LowPoly.Izgara.new(-760.0, 760.0, -1780.0, -700.0, 52, 36, HornWorld._dogu_h)
+	var bati := LowPoly.Izgara.new(-700.0, 700.0, -700.0, -3.0, 56, 28, World1453.city_ground)
+	return func(x: float, z: float) -> float:
+		if not World1453.in_city(x, z) or z > -3.0:
+			return World1453.surface_h(x, z)
+		return dogu.y(x, z) if z < -700.0 else bati.y(x, z)
 
 
 # ---------------------------------------------------------------- kurulum
 
 static func _ensure() -> void:
-	if not _ok:
+	if _ok:
+		return
+	if _is < 0:
 		_build()
+		return
+	_gorev_bekle(_is)
+	_is = -1
+
+
+## Plan bölümden bağımsızdır (sabit tohum): dünya kurulurken surlar örülürken iş parçacığında çıkarılır, şehir ona gelince hazır bulur.
+## Menü de çağırabilir (bir kez kurulur, oyun kapanana dek durur)
+static var _is := -1
+
+static func onden() -> void:
+	if _ok or _is >= 0:
+		return
+	_onden_isit()
+	_is = WorkerThreadPool.add_task(_build, true, "sehir_plani")
+
+
+## İlk soruda dolan ortak değişkenler, iş parçacığından önce ana iş parçacığında dolsun
+static func _onden_isit() -> void:
+	HornWorld._hipo()
+	World1453.city_ground(0.0, -100.0)
+	_lk()
 
 
 ## Düğümlerin yüksekliği: bölümün düz alanı ve rampası (SiegeField statikleri) değişince yeniden
@@ -289,7 +300,6 @@ static func _sync() -> void:
 	if sig == _sig and not _graph.is_empty():
 		return
 	_sig = sig
-	_hc.clear()
 	var nodes := PackedVector3Array()
 	nodes.resize(_p.size())
 	for i in _p.size():
@@ -312,7 +322,6 @@ static func _sync() -> void:
 
 
 static func _build() -> void:
-	_ok = true
 	var t0 := Time.get_ticks_msec()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
@@ -419,6 +428,7 @@ static func _build() -> void:
 	_serit_suz()                # G21: Lykos şeridi (rng'den sonra: ev sırası ve şehrin kalanı kaymaz)
 	if OS.get_environment("WORLD_PROF") != "":
 		print("PROF cityplan nodes=%d edges=%d houses=%d plazas=%d %dms" % [_p.size(), _e.size(), _houses.size(), _plz.size(), Time.get_ticks_msec() - t0])
+	_ok = true
 
 
 static func _node(q: Vector2) -> int:
@@ -685,7 +695,7 @@ static func _place_houses(rng: RandomNumberGenerator) -> void:
 		var dir := (b - a) / len
 		var nrm := dir.orthogonal()
 		var kind := _k[ei]
-		var back := PORTICO_D if portico(ei) else 0.7
+		var back := PORTICO_D if _portico_ic(ei) else 0.7
 		for side: float in [-1.0, 1.0]:
 			var t := rng.randf_range(0.5, 3.0)
 			var tries := 0
@@ -915,10 +925,56 @@ static func _obb_overlap(A: Array, B: Array, grow: float) -> bool:
 ## Yüzeyi 2 m'lik örneklerle izler, kenarı arazinin altına iner. free(x, z, pay): bölümün oynanış alanı dışı mı.
 ## Döşenen alanın dünya y'si World1453.surface_h'tır (parent dünya çerçevesinde olmalı).
 static func build_paving(parent: Node3D, free: Callable) -> void:
+	doseme_bitir()
 	_sync()
+	_onden_isit()
+	var ag: Array = []
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		mi.name = "Paving%d" % k
+		mi.material_override = doseme_mat(["flagstone", "cobble", "cobble"][k])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("no_walk", true)        # WorldWalk: zemin arazinin kendisi (döşeme ince kaplama)
+		parent.add_child(mi)
+		ag.append(mi)
+	var kutu: Array = []
+	_doseme = [WorkerThreadPool.add_task(func() -> void: kutu.append(_doseme_hesap(free)), true, "doseme"), ag, kutu]
+
+
+## Süren döşeme işi: [görev, üç düğüm, [diziler]]. Ağın örgüsü (136 bin üçgen köşesi) iş parçacığında; kurucu doseme_bitir'i çağırmalı
+static var _doseme: Array = []
+
+static func doseme_bitir() -> void:
+	if _doseme.is_empty():
+		return
+	var d := _doseme
+	_doseme = []
+	_gorev_bekle(d[0])
+	for k in 3:
+		var mi: Variant = d[1][k]
+		if not is_instance_valid(mi):
+			continue
+		var arr: Array = d[2][0][k]
+		if arr.is_empty():
+			(mi as Node).free()
+			continue
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		(mi as MeshInstance3D).mesh = m
+
+
+static func _gorev_bekle(no: int) -> void:
+	while not WorkerThreadPool.is_task_completed(no):
+		LoadingScreen.nabiz("sehir_plani")
+		OS.delay_msec(2)
+	WorkerThreadPool.wait_for_task_completion(no)
+
+
+## Üç döşeme ağının dizileri (boş: o tür yok). İş parçacığında koşar: düğüme ve saklanan köşelere dokunmaz
+static func _doseme_hesap(free: Callable) -> Array:
+	var surf := _yuzey_yerel()
 	var cols := [Color("a8a296"), Color("8f8472"), Color("7c715d")]      # doğrusal renk (şeritler ön yüze dönünce eski tonlar ağarıyordu)
 	var offs := [0.09, 0.07, 0.05]
-	var pats := ["flagstone", "cobble", "cobble"]
 	var sts: Array = []
 	for k in 3:
 		var st := SurfaceTool.new()
@@ -970,7 +1026,7 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 					var k0 := p + dir.orthogonal() * o
 					o += signf(o) * _lk().get_noise_2d(k0.x, k0.y) * minf(0.14 * w, 0.8)
 				var q := p + dir.orthogonal() * o
-				row.append(Vector3(q.x, surf(q.x, q.y) + (-0.3 if skirt else offs[kind]), q.y))
+				row.append(Vector3(q.x, float(surf.call(q.x, q.y)) + (-0.3 if skirt else offs[kind]), q.y))
 			rows.append(row)
 		for i in n:
 			if not (rows[i] is PackedVector3Array and rows[i + 1] is PackedVector3Array):
@@ -1001,24 +1057,17 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 		if not turn or _in_plaza(_p[nd], -0.5) or not free.call(_p[nd].x, _p[nd].y, 3.0):
 			continue
 		var kind := nodek[nd]
-		counts[kind] += _disc(sts[kind], _p[nd], nodew[nd] * 0.5 + 0.6, offs[kind] + 0.005, cols[kind], 14)
+		counts[kind] += _disc(sts[kind], _p[nd], nodew[nd] * 0.5 + 0.6, offs[kind] + 0.005, cols[kind], 14, surf)
 	# Meydanlar (Mese rengi, biraz üstte)
 	for pl: Dictionary in _plz:
 		var c: Vector2 = pl["c"]
 		if not free.call(c.x, c.y, float(pl["r"]) + 2.0):
 			continue
-		counts[MESE] += _disc(sts[MESE], c, pl["r"], 0.12, cols[MESE], 32)
+		counts[MESE] += _disc(sts[MESE], c, pl["r"], 0.12, cols[MESE], 32, surf)
+	var out: Array = []
 	for k in 3:
-		if counts[k] == 0:
-			continue
-		var st: SurfaceTool = sts[k]
-		var mi := MeshInstance3D.new()
-		mi.name = "Paving%d" % k
-		mi.mesh = st.commit()
-		mi.material_override = doseme_mat(pats[k])
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.set_meta("no_walk", true)        # WorldWalk: zemin arazinin kendisi (döşeme ince kaplama)
-		parent.add_child(mi)
+		out.append((sts[k] as SurfaceTool).commit_to_arrays() if counts[k] > 0 else [])
+	return out
 
 
 static func doseme_mat(desen: String) -> StandardMaterial3D:
@@ -1102,13 +1151,13 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ka: Color,
 
 
 ## Yüzeye oturan yuvarlak (halkalar 8 m'den seyrek değil), kenarı arazinin altına iner. Döner: üçgen sayısı
-static func _disc(st: SurfaceTool, c: Vector2, r: float, off: float, col: Color, seg: int) -> int:
+static func _disc(st: SurfaceTool, c: Vector2, r: float, off: float, col: Color, seg: int, surf: Callable) -> int:
 	var rings := maxi(1, int(ceil(r / 3.0)))
 	var radii: Array = []
 	for k in range(1, rings + 1):
 		radii.append(r * k / rings)
 	radii.append(r + 0.6)
-	var center := Vector3(c.x, surf(c.x, c.y) + off, c.y)
+	var center := Vector3(c.x, float(surf.call(c.x, c.y)) + off, c.y)
 	var prev := PackedVector3Array()
 	var tris := 0
 	for ri in radii.size():
@@ -1117,7 +1166,7 @@ static func _disc(st: SurfaceTool, c: Vector2, r: float, off: float, col: Color,
 		for s in seg:
 			var a := TAU * s / seg
 			var q := c + Vector2(cos(a), sin(a)) * rr
-			ring.append(Vector3(q.x, surf(q.x, q.y) + (-0.3 if ri == radii.size() - 1 else off), q.y))
+			ring.append(Vector3(q.x, float(surf.call(q.x, q.y)) + (-0.3 if ri == radii.size() - 1 else off), q.y))
 		for s in seg:
 			var s1 := (s + 1) % seg
 			var ka := _doseme_renk(ring[s], col, ri == radii.size() - 1)

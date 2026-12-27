@@ -245,6 +245,9 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	if IstBaglama.istek(region_name):
 		return IstBaglama.build(parent, region_name, keep_local, night, blend_local)
 	IstBaglama.emanet_dusur()
+	if kadraj.is_empty():
+		CityPlan.onden()
+		load("res://scripts/world/ist/gorsel_dil.gd").detay_onden()
 	var xf := region(region_name)
 	var f := SiegeField.new()
 	f.transform = xf.affine_inverse()
@@ -289,13 +292,19 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 		br.append(world_rect(xf, r))
 	SiegeField.blend_rects = br
 	parent.add_child(f)
+	var t0 := [Time.get_ticks_msec()]
+	var olc := func(ad: String) -> void:
+		LoadingScreen.nabiz(ad)
+		if OS.has_environment("WORLD_PROF"):
+			print("PROF %s %dms" % [ad, Time.get_ticks_msec() - int(t0[0])])
+			t0[0] = Time.get_ticks_msec()
 	f.build()
-	LoadingScreen.nabiz("w1453_alan")
+	olc.call("w1453_alan")
 	f.set_mode("night" if night else "day")
 	# Her yer yürünür: dünyanın görüntüsü katılaşır (karelere yayılarak)
 	if kadraj.is_empty():
 		WorldWalk.attach(f)
-	LoadingScreen.nabiz("w1453_yuru")
+	olc.call("w1453_yuru")
 	# Yaşayan şehir: oyuncunun çevresinde siviller ve devriyeler (dönem bölümden; testlerin dünyalarına eklenmez)
 	if kadraj.is_empty() and CityLife.auto_ok(parent):
 		CityLife.attach(f, CityLife.opts_for(parent, night))
@@ -305,18 +314,18 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 		match fr:
 			"byz_walls":
 				ByzCity.far_hub(f, region(fr))
-				LoadingScreen.nabiz("w1453_hub")
-	LoadingScreen.nabiz("w1453_sehir_once")
+				olc.call("w1453_hub")
+	olc.call("w1453_sehir_once")
 	# İstanbul 1453 parçaları (scripts/world/ist: anıtlar, surlar, limanlar, ayrıntı): mesafeyle kurulur/boşaltılır
 	if f._gerek("sehir") or f._gerek("kiyi"):
 		IstSehir.attach(f)
-	LoadingScreen.nabiz("w1453_sehir")
+	olc.call("w1453_sehir")
 	# Ateşler: Dressing.glow kutuları (ordugâhın, ovanın, surların, kıyının gece ateşleri) alev ve haleye çevrilir
 	Flame.from_glow_boxes(f)
-	LoadingScreen.nabiz("w1453_alev")
+	olc.call("w1453_alev")
 	# Gölgelendiriciler yüklemede derlensin (yaklaşınca donma olmasın)
 	ShaderWarmup.after_world(f)
-	LoadingScreen.nabiz("w1453_isinma")
+	olc.call("w1453_isinma")
 	return f
 
 

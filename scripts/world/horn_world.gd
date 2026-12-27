@@ -25,6 +25,7 @@ const DARK_ARCH := Color("3a3034")     # kemer açıklıkları, pencereler (uzak
 
 var region_name := ""
 var keep: Array = []
+var keep_own: Array = []      # bölümün geçtiği yerler (SiegeField.keep_own); keep, öteki bölgelerin yapılarını da kapsar
 var night := true                  # gündüz bölgelerinde pencereler yanmaz (Galata)
 var _night: Array[Node3D] = []
 var _day: Array[Node3D] = []
@@ -86,6 +87,8 @@ func build() -> void:
 		add_child(root)
 		Garrison.far_men(root, _wall_men, Garrison.COATS)
 		prof.call("wall_men")
+	CityPlan.doseme_bitir()
+	_ev_cevresi_kur()
 
 
 func set_mode(mode: String) -> void:
@@ -526,11 +529,39 @@ func _halic_ucu() -> void:
 ## Görünen arazinin yüzeyi (kuzey kıyı 40 m, doğu şehri 30 m, Asya 80 m ızgara): yapılar, çadırlar, ağaçlar, gemiler
 ## buna oturur (analitik yükseklik ızgara köşeleri arasında görünenden metrelerce sapabiliyordu)
 static func north_surf(x: float, z: float) -> float:
-	return LowPoly.surface_y(x, z, -2600.0, -700.0, -2100.0, 900.0, 48, 75, func(px: float, pz: float) -> float: return north_h(px, pz))
+	return _kaba(0, x, z)
+
+
+static func dogu_kaba(x: float, z: float) -> float:
+	return _kaba(1, x, z)
+
+
+## Kaba arazilerin köşeleri: kuzey kıyı, doğu şehri, Asya, Haliç yamacının iki şeridi [x0, x1, z0, z1, nx, nz] (LowPoly.Izgara).
+## Kurucular aynı köşeleri yüz binlerce kez soruyordu; düz alanlar değişince (SiegeField.yer_surum) hepsi yenilenir. Saklanan köşeler
+## kilitsizdir: iş parçacığı her soruyu kendisi hesaplar
+const KABA := [[-2600.0, -700.0, -2100.0, 900.0, 48, 75], [-760.0, 760.0, -1780.0, -700.0, 52, 36], [-3000.0, 1800.0, -3700.0, -2050.0, 60, 40],
+	[-760.0, SERIT_X, -700.0, -3.0, 2, 28], [SERIT_X, World1453.HORN_S_X, -700.0, -3.0, 1, 28]]
+static var _iz: Array[LowPoly.Izgara] = [null, null, null, null, null]
+static var _iz_surum := -1
+
+static func _kaba(n: int, x: float, z: float) -> float:
+	var ana := OS.get_thread_caller_id() == OS.get_main_thread_id()
+	if ana:
+		if _iz_surum != SiegeField.yer_surum:
+			_iz_surum = SiegeField.yer_surum
+			_iz = [null, null, null, null, null]
+		if _iz[n] != null:
+			return _iz[n].y(x, z)
+	var o: Array = KABA[n]
+	var h: Callable = [north_h, _dogu_h, asia_h, SiegeField.city_ground, SiegeField.city_ground][n]
+	if not ana:
+		return LowPoly.surface_y(x, z, o[0], o[1], o[2], o[3], o[4], o[5], h)
+	_iz[n] = LowPoly.Izgara.new(o[0], o[1], o[2], o[3], o[4], o[5], h)
+	return _iz[n].y(x, z)
 
 
 static func east_surf(x: float, z: float) -> float:
-	var y := LowPoly.surface_y(x, z, -760.0, 760.0, -1780.0, -700.0, 52, 36, func(px: float, pz: float) -> float: return _dogu_h(px, pz))
+	var y := dogu_kaba(x, z)
 	return _zincir_y(x, z, y) if _zincir_kesimi and ZINCIR.has_point(Vector2(x, z)) else y
 
 
@@ -546,7 +577,7 @@ static func _zincir_y(x: float, z: float, kaba: float) -> float:
 	var y := minf(kaba, World1453.SEA_Y - 2.0)
 	if x >= sur:
 		var t := clampf((x - sur - 3.4) / (ZINCIR.end.x - sur - 3.4), 0.0, 1.0)
-		y = lerpf(World1453.SEA_Y + 0.6, LowPoly.surface_y(ZINCIR.end.x, z, -760.0, 760.0, -1780.0, -700.0, 52, 36, func(px: float, pz: float) -> float: return _dogu_h(px, pz)), t)
+		y = lerpf(World1453.SEA_Y + 0.6, dogu_kaba(ZINCIR.end.x, z), t)
 	return lerpf(kaba, y, smoothstep(0.0, 24.0, minf(z - ZINCIR.position.y, ZINCIR.end.y - z)))
 
 
@@ -569,7 +600,7 @@ static func _hipo() -> GDScript:
 
 
 static func asia_surf(x: float, z: float) -> float:
-	return LowPoly.surface_y(x, z, -3000.0, 1800.0, -3700.0, -2050.0, 60, 40, func(px: float, pz: float) -> float: return asia_h(px, pz))
+	return _kaba(2, x, z)
 
 
 ## Galata bölgesinde (10G, 13, 27) sur çemberinin batıdaki ilk dış dilimi rıhtım surunun köşesine bağlanır: eskiden kulesi batı
@@ -815,7 +846,7 @@ func _city_east() -> void:
 	nd.chunk = 240.0
 	CityHouses.build(self, CityPlan.houses_in(-INF, -700.0), surf, _free, nd)
 	_night.append(nd.build(self))
-	_ev_cevresi(CityPlan.houses_in(-INF, -700.0), surf)
+	_ev_cevresi(CityPlan.houses_in(-INF, -700.0))
 	sub.call("houses")
 	# Kiliseler (sokakların, evlerin ve anıtların dışında: blokların içi): haç planlı, kasnaklı kubbe, apsis, kiremit
 	# beşik çatılar (eskiden kutu + silindir + top: havadan "küp küp"); birleşik ağ
@@ -833,7 +864,7 @@ func _city_east() -> void:
 	cd.build(self)
 	LoadingScreen.nabiz("horn.city.kilise")
 	# Tarihî yapılar (Landmarks1453): Aya İrini, Augustaion, forumlar, manastırlar, limanlar, Altınkapı...
-	Landmarks1453.build(self, _free, region_name)
+	Landmarks1453.build(self, _free, region_name, keep_own)
 	LoadingScreen.nabiz("horn.city.anit")
 	_iskele_gemileri()
 	sub.call("landmarks")
@@ -1170,8 +1201,8 @@ static func _kiyi_kaba(x: float, z: float) -> float:
 		return east_surf(x, z)
 	if x < World1453.HORN_S_X and z <= -3.0:
 		if x < SERIT_X:
-			return LowPoly.surface_y(x, z, -760.0, SERIT_X, -700.0, -3.0, 2, 28, SiegeField.city_ground)
-		return LowPoly.surface_y(x, z, SERIT_X, World1453.HORN_S_X, -700.0, -3.0, 1, 28, SiegeField.city_ground)
+			return _kaba(3, x, z)
+		return _kaba(4, x, z)
 	return SiegeField.city_surf(x, z)
 
 
@@ -1810,7 +1841,19 @@ void fragment() {
 
 ## Haliç yamacındaki evlerin çevresi (sahibi: "aynı kırmızı çatılı kutunun dizisi"): kiminin taş bacası tüter, ardında boş
 ## yer olanın taş duvarlı bahçesi ve ağacı vardır. Tek ağ, tek duman kümesi.
-func _ev_cevresi(list: Array, surf: Callable) -> void:
+func _ev_cevresi(list: Array) -> void:
+	var kutu: Array = []
+	_ev_is = [WorkerThreadPool.add_task(func() -> void: kutu.append(_ev_cevresi_hesap(list)), true, "ev_cevresi"), kutu]
+
+
+var _ev_is: Array = []      # süren iş: [görev, [sonuç]] (build'in sonunda _ev_cevresi_kur)
+
+## Duvar, baca ve ağaç yerleri: iş parçacığında (düğüme ve saklanan köşelere dokunmaz). [ağ, bitkiler, katı kutular, dumanlar]
+func _ev_cevresi_hesap(list: Array) -> Array:
+	var iz := LowPoly.Izgara.new(-760.0, 760.0, -1780.0, -700.0, 52, 36, _dogu_h)
+	var surf := func(px: float, pz: float) -> float:
+		var y := iz.y(px, pz)
+		return _zincir_y(px, pz, y) if _zincir_kesimi and ZINCIR.has_point(Vector2(px, pz)) else y
 	var ag := DON.Gemi.Ag.new()
 	var bitki := {"servi": [], "cinar": [], "incir": [], "defne": []}
 	var duvar: Array = []
@@ -1875,7 +1918,19 @@ func _ev_cevresi(list: Array, surf: Callable) -> void:
 				var yo := a1 - a0
 				DON.kutu(ag, Transform3D(Basis(Vector3.UP, atan2(-yo.y, yo.x)), Vector3(m.x, by0 + bh * 0.5 - 0.5, m.y)), Vector3(a0.distance_to(a1) / n + 0.05, bh + 1.0, 0.42),
 					Color("8a8170").lerp(Color("6f6a55"), CityHouses.pay(m, 10.0)), 0.07)
-	_kati_kur("BahceDuvariKati", duvar)
+	return [ag, bitki, duvar, dum]
+
+
+func _ev_cevresi_kur() -> void:
+	if _ev_is.is_empty():
+		return
+	CityPlan._gorev_bekle(_ev_is[0])
+	var s: Array = _ev_is[1][0]
+	_ev_is = []
+	var ag: DON.Gemi.Ag = s[0]
+	var bitki: Dictionary = s[1]
+	var dum: Array = s[3]
+	_kati_kur("BahceDuvariKati", s[2])
 	if not ag.i.is_empty():
 		var mi: MeshInstance3D = DON.Gemi._koy(self, ag, DON.kiyi_mat(), "EvBahceDuvari")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -2798,7 +2853,7 @@ func _monuments() -> void:
 		hl.append({"c": Vector2(x, z), "yaw": hyaw, "v": v, "away": Vector2(cos(hyaw), -sin(hyaw))})
 	var und := Dressing.new(392)
 	CityHouses.build(self, hl, func(px: float, pz: float) -> float:
-		return LowPoly.surface_y(px, pz, -3000.0, 1800.0, -3700.0, -2050.0, 60, 40, asia_h), _free, und)
+		return _kaba(2, px, pz), _free, und)
 	_night.append(und.build(self))
 	# Üsküdar 1453'te Osmanlı köyü: tek küçük mescit (kare taş gövde, kurşun kubbe, kısa minare)
 	var ug := asia_surf(u.x, u.z)

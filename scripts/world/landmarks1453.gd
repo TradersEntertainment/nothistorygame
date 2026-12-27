@@ -117,10 +117,15 @@ static func footprints() -> Array:
 
 ## Yeni yapıları kurar (free(x, z, pay): bölümün oynanış alanı dışı mı). Döner: dünyada duran yapıların anahtarları
 ## (başka yerde kurulanlar dahil); parent'a "landmarks1453" metası olarak da yazılır.
-static func build(parent: Node3D, free: Callable, region := "") -> Array[String]:
+## alanlar (dünya x, z): bölümün geçtiği yerler (SiegeField.keep_own)
+const SonraKur := preload("res://scripts/level/sonra_kur.gd")
+const AgIs := preload("res://scripts/level/ag_is.gd")
+
+static func build(parent: Node3D, free: Callable, region := "", alanlar: Array = []) -> Array[String]:
 	var d := Dressing.new(1453)
 	d.chunk = 240.0
 	var built: Array[String] = []
+	AgIs.ac()      # limanın çiti, tezgâhların malı yan yana örülür; dönmeden hepsi yerindedir
 	for e: Dictionary in all():
 		var key: String = e["key"]
 		var p: Vector3 = e["pos"]
@@ -179,9 +184,12 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 				_blachernae_palace(d, p, parent, region == "horn_bridge")
 		if ok:
 			built.append(key)
-	_furnish(d, free, parent, "forum_arcadii" in IstSehir.replaced(region))
-	d.build(parent)
+	var tezgah := _furnish(d, free, parent, "forum_arcadii" in IstSehir.replaced(region))
+	# Pazar tezgâhları (60 kadar, her biri binlerce köşeli mal, gölgelik): yüklemenin en ağır tek işiydi, surdan bir teki görünmüyor.
+	# Bölümün geçtiği yerden görülebilenler şimdi, ötekiler oyuncu şehre girince
+	SonraKur.ekle(d.build(parent), tezgah, alanlar)
 	_place_quay_ships(parent)
+	AgIs.kapat()
 	parent.set_meta("landmarks1453", built)
 	return built
 
@@ -722,9 +730,10 @@ static func havuz_suyu(parent: Node3D, p: Vector3) -> void:
 
 
 ## Forumlarda çeşme ve tezgâhlar, pazarlarda tezgâh halkası, limanlarda sandık, fıçı, ağ; Arkadios Forumu'nda sütun
-static func _furnish(d: Dressing, free: Callable, parent: Node3D, yeni_arkadius := false) -> void:
+static func _furnish(d: Dressing, free: Callable, parent: Node3D, yeni_arkadius := false) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3320
+	var tezgah: Array = []
 	for pl: Dictionary in CityPlan.plazas():
 		var c: Vector3 = pl["pos"]
 		var r: float = pl["r"]
@@ -766,7 +775,10 @@ static func _furnish(d: Dressing, free: Callable, parent: Node3D, yeni_arkadius 
 			if CityPlan.on_road(q.x, q.y, 2.0) or CityPlan.in_house(q.x, q.y, 1.0):
 				continue
 			var yaw := atan2(c.x - q.x, c.z - q.y)
+			var once := d._isler.size()
 			d.at(Vector3(q.x, World1453.surface_h(q.x, q.y) - 0.05, q.y), yaw).stall(Vector3.ZERO, Dressing.CLOTH[rng.randi() % Dressing.CLOTH.size()])
+			if d._isler.size() > once:      # kutusu Dressing'de kalır, görüntüsü ayrı kurulur
+				tezgah.append(d._isler.pop_back())
 		if kind == "harbor":
 			for k in 6:
 				var a := TAU * k / 6.0 + rng.randf_range(-0.3, 0.3)
@@ -784,6 +796,7 @@ static func _furnish(d: Dressing, free: Callable, parent: Node3D, yeni_arkadius 
 					_:
 						d.net(Vector3.ZERO)
 	d.at(Vector3.ZERO)
+	return tezgah
 
 
 # ---------------------------------------------------------------- tarih (bölümün kuşatmadaki yeri)
