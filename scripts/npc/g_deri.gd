@@ -8296,7 +8296,7 @@ func _son_ic() -> void:
 			# G38: modele özel sabit avuç payı (fatih 0,43 rad) yayı izlemez; BURUL_W'de doyan ağırlıkla 2-3 karede açılıyordu (laugh
 			# dönüşü L 13,1°/kare). Kendi payı jestin bütün ağırlığı boyunca açılır
 			var jek := rig.jest_kol(z["yan"]) * Vector2(1.0, 1.0 if _fx3a0 else JEST_AVUC_KAT) * jek_w \
-				+ Vector2(0.0, (0.0 if rig.sert else float(JEST_AVUC.get(ad, 0.0)))) * (smoothstep(0.0, 1.0, jw) if _kalkik else jek_w)
+				+ Vector2(0.0, (float((KonusGovde.SERT_AVUC.get(ad, {}) as Dictionary).get(z["yan"], 0.0)) if rig.sert else float(JEST_AVUC.get(ad, 0.0)))) * (smoothstep(0.0, 1.0, jw) if _kalkik else jek_w)
 			if not _fx3a0:
 				jek.y = minf(jek.y, JEST_AVUC_EN)
 			if rig.activity == "ride" and kv_dizgin_ok(z) and not _o44_binis0:
