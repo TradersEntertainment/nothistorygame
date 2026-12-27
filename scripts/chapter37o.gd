@@ -810,6 +810,10 @@ var _kol_z := 0.0              # bölüğün yürüyüşteki yeri
 func _cymbal_take() -> void:
 	# Talim (41o) oynandıysa Turgut kâtibi tanır: Hızır'ı yendiyse öne, dayak yediyse arkasına alır
 	var o41 := Siege.outcome(41)
+	var zil := Node3D.new()      # "Al şu zili": zil baştan Turgut'un elinde (oyuncu yanına varınca beliriyordu)
+	if Mutfak.esya(zil, "esya/el/esya_zil", Vector3.ZERO, Vector3(0.24, 0.1, 0.24)) == null:
+		Props.cyl(zil, 0.11, 0.015, Vector3.ZERO, Color("d8b040"), Vector3.ZERO, 16)
+	turgut.hold_item(zil, false, false)
 	while hud.chain_busy() or (not GameState.autotest and player.global_position.distance_to(turgut.global_position) > 6.0):
 		await get_tree().process_frame
 		# Oyuncu sözlerden önce vardı: beklemez, bölüğün yanında yerde duran kalkanı alır ve dener (yürüyüşte lazım olacak)
@@ -819,10 +823,6 @@ func _cymbal_take() -> void:
 		player.global_position = turgut.global_position + Vector3(0.2, 0.05, 1.9)
 		player.face(turgut.global_position + Vector3(0, 1.5, 0))
 	_zil_hazir = true
-	var zil := Node3D.new()      # "Al şu zili": zil Turgut'un elinde (eli boştu)
-	if Mutfak.esya(zil, "esya/el/esya_zil", Vector3.ZERO, Vector3(0.24, 0.1, 0.24)) == null:
-		Props.cyl(zil, 0.11, 0.015, Vector3.ZERO, Color("d8b040"), Vector3.ZERO, 16)
-	turgut.hold_item(zil, false, false)
 	_soz([["SPK_AZAPBASI", "D37O_AB_01_T1" if o41 == "41O.1" else ("D37O_AB_01_T2" if o41 == "41O.2" else "D37O_AB_01")]])
 	hud.set_objective(tr("UI_OBJ37O_CYMBAL"), turgut.global_position + Vector3(0, 2.0, 0))      # iş zili almak; hedef "Urban'ın bataryasına git" diyordu
 	player.odak_yenile()

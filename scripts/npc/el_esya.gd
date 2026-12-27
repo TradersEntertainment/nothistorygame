@@ -529,7 +529,7 @@ static func al(p: Person, m: Node3D, oku := false, don := false) -> void:
 		return
 	if m.is_inside_tree() and not _uzak(p, Person._esya_orta(m)):
 		await _yerden(p, m, oku, don)
-	elif cebe_sigar(m):
+	elif not m.is_inside_tree() and cebe_sigar(m):
 		_kusaktan(p, m, oku, don)
 	else:
 		p.rig.tut_ham(m, oku, don)

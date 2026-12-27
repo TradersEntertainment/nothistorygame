@@ -1054,7 +1054,10 @@ func _give(npc: String, item: String) -> void:
 	if tr(tk2) != tk2:
 		await _say(spk, tk2)
 	if holder and is_instance_valid(holder):
-		holder.release_item()
+		if lent:
+			await ElEsya.oyuncuya(holder, player)      # elinden geri uzatır (elinde siliniyordu)
+		else:
+			holder.release_item()
 		if lent:
 			player.show_prop(item, 1.2)      # ödünç: İmparator içer/okur, sonra geri verir
 	Quests.menuden(hud, npc, item)      # menüden ikram görevlere sayılmıyordu (sağ tıkta zaten sayılmıştır, ikinci kez sayılmaz)

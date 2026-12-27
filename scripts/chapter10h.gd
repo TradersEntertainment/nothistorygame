@@ -476,6 +476,8 @@ func _run() -> void:
 	player.global_position = gate + Vector3(0, 0.05, 0.4)
 	player.face(gate + Vector3(-10.0, 1.6, 0))
 	lutfi.look_target = player
+	if not GameState.flags.get("has_kaftan", false):
+		lutfi.hold_item(Handover.kaftan_model(), false, false)      # yedek kaftan baştan kolunda (uzatırken elinde beliriyordu)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await _say("SPK_ENVOY", "D10H_E_01")
@@ -487,7 +489,6 @@ func _run() -> void:
 	# "Kaftanını düzelt": kaftanı yoksa (pazar yolunda kazanılır) Lütfi kendi yedeğini giydirir
 	if not GameState.flags.get("has_kaftan", false):
 		lutfi.look_target = player      # yolda gidiş yönüne bakıyordu: kaftanı uzatırken yanı dönük kalıyordu
-		lutfi.hold_item(Handover.kaftan_model(), false, false)      # "Al şu kaftanı": kaftan Lütfi'nin elinde
 		if GameState.autotest:
 			await _say("SPK_LUTFI", "D10H_L_KAFTAN")
 		else:

@@ -1178,7 +1178,7 @@ func _meet_yakovos() -> void:
 	_yk_don(player.global_position)      # yüzü Tolga'ya (kovayı yana bakarak veriyordu)
 	yakovos.look_target = player
 	await get_tree().create_timer(2.5, false).timeout
-	yakovos.hold_item(_kova, false, false)
+	await ElEsya.al(yakovos, _kova)      # kayığın içinden uzanıp alır (elinde beliriyordu)
 	phase = "kova"
 	var kb := Props.interactable(yboat, "kova", Vector3(1.5, 1.6, 1.5), yakovos.position + Vector3(0, 0.9, 0))
 	hud.set_objective(tr("UI_OBJ44_BUCKET"), kb, 0.5)
