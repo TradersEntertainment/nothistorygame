@@ -20,7 +20,7 @@ const Toren := preload("res://scripts/level/toren.gd")
 const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
 const Serbest := preload("res://scripts/ui/serbest_soz.gd")
 const KumasBoya := preload("res://scripts/npc/kumas_boya.gd")
-const ISIDOROS_KUMAS := Color(0.40, 0.29, 0.21)      # tanınmasın: yıpranmış kahverengi
+const ISIDOROS_KUMAS := Color(0.27, 0.22, 0.175)      # tanınmasın: yıpranmış boz kahverengi (daha açığı güneşte ten rengine kaçıyordu)
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
 const UNDECIDED := ["wine", "notary", "fishmonger"]
