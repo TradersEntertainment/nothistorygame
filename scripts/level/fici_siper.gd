@@ -5,7 +5,7 @@ extends RefCounted
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const AYAR := {
-	"en": 0.68,                  # bir fıçının hatta kapladığı yer (m); fıçılar hattı boşluksuz doldurur
+	"en": 0.62,                  # bir fıçının hatta kapladığı yer (m); fıçılar hattı boşluksuz doldurur
 	"boy": 0.95,                 # fıçının boyu (m)
 	"kufe": Vector3(0.6, 0.5, 0.6),      # üstteki toprak dolu küfe; sıfır: küfe yok
 	"kati": 1.6,                 # çarpışmanın boyu (m)

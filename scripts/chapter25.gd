@@ -100,7 +100,8 @@ const YOL_GERI := 5.6        # oyuncu mazgalın bu kadar gerisinde başlar, nöb
 const MANGAL_ARD := [1.7, 1.4]
 const FICI_PAY := 2.6
 const FICI_SIPER := preload("res://scripts/level/fici_siper.gd")
-const SIPER_PAY := 0.35      # siperin gedik kenarından uzaklığı (m)
+const SIPER_PAY := 0.15      # siperin gedik kenarından uzaklığı (m)
+const SIPER_MANGAL := 1.3   # mangal sipere bundan yakın konmaz (m)
 const MANGAL_KATI := Vector3(0.36, 0.65, 0.36)      # yanından geçilsin (yol 1,7 m)
 
 
@@ -880,7 +881,8 @@ func _build_walls_night() -> void:
 		walls = ss
 	add_child(walls)
 	walls.set_repair(LandWalls.STAGES)
-	Garrison.land_walls(self, [Vector2(YOL_OYUNCU_X - YOL_GERI - 1.6, -6.8)], [Vector2(-30.0, 10.0)], [], 25, 47.0, true, false, false, null if sur.eski_mi else sur)
+	# Nöbetçiyle gedik arasında ikinci asker durmaz: oyuncu dar yolda ikisinin arasına sıkışıp miğferin içine giriyordu
+	Garrison.land_walls(self, [Vector2(YOL_OYUNCU_X - YOL_GERI - 1.6, -6.8 if sur.eski_mi else 0.0)], [Vector2(-30.0, 10.0)], [], 25, 47.0, true, false, false, null if sur.eski_mi else sur)
 	Garrison.sakin_yap(self)      # aşağıda düşman yok: boşluğa mızrak dürtüp ok atmazlar, ışıklara bakarlar
 	_night = Node3D.new()
 	add_child(_night)
@@ -944,10 +946,10 @@ func _build_walls_night() -> void:
 			var mx: float = d.position.x + MANGAL_ARD[0] if k == 0 else YOL_OYUNCU_X - YOL_GERI - MANGAL_ARD[1]
 			var uygun := false
 			for i in 14:
-				uygun = sur.dis_yol_bos(mx) and not ficilar.any(func(f: float) -> bool: return absf(f - mx) < FICI_PAY)
+				uygun = mx < sx - SIPER_MANGAL and sur.dis_yol_bos(mx) and not ficilar.any(func(f: float) -> bool: return absf(f - mx) < FICI_PAY)
 				if uygun:
 					break
-				mx += 0.4 if k == 0 else -0.4
+				mx -= 0.2 if k == 0 else 0.4      # nöbetçininki siperden ona doğru çekilir
 			if uygun:
 				var yer := Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z())
 				var m := Mutfak.demir_mangal(_night, yer, 3 + k).get_parent()
