@@ -278,7 +278,7 @@ static func tahil_gemisi(parent: Node3D, ana: Node3D) -> Node3D:
 		var z := -6.0 + (i / 2) * 2.7
 		var spec := {"side": "B", "coat": Crowd.BYZ_COATS[i % Crowd.BYZ_COATS.size()], "arm": ["spear", "bow", "spear_shield"][i % 3]}
 		items.append([Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * (RAIL_X - 0.42), CARRACK_DECK + STEP_H, z)), spec])
-	Crowd.place(g, items, true)
+	Crowd.place(g, items, true, false, null, "saf")      # küpeştede savaş düzeni
 	return g
 
 
@@ -319,6 +319,7 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)
 	for sx: float in [-1.0, 1.0]:
 		Mutfak.kati(g, Vector3(0.16, 0.55, 17.0), Vector3(sx * GALLEY_RAIL_X, GALLEY_DECK + 0.27, -0.5))
+	Mutfak.kati(g, Vector3(0.36, 3.2, 0.36), Vector3(0, GALLEY_DECK + 1.6, -3.0)).set_meta("wall", true)      # direk katı: içinden geçilmez, ardı görülmez
 	# Mahmuz (baş uzantısı), kıçta reisin tentesi, direk ve seren
 	Mutfak.direkler(g, [[Vector3(0, 1.15, -11.6), Vector3(0, 1.85, -15.6), 0.13, 0.3], [Vector3(0, GALLEY_DECK - 0.1, -3.0), Vector3(0, GALLEY_DECK + 9.9, -3.0), 0.14, 0.0, null, true],
 		[Vector3(0.12, GALLEY_DECK + 8.0 - 3.0, -3.0 - 5.2), Vector3(0.12, GALLEY_DECK + 8.0 + 3.0, -3.0 + 5.2), 0.085]], Color("5f442c"), 12)
@@ -428,7 +429,7 @@ static func tayfa_kalabalik(parent: Node3D, kadirgalar: Array, latin := false) -
 		for k: Array in [[Vector3(-0.35, GALLEY_DECK, -8.4), PI + 0.3, 0], [Vector3(0.45, GALLEY_DECK, -7.6), PI - 0.35, 1], [Vector3(0.0, GALLEY_DECK, -4.4), PI + 0.8, 2], [Vector3(0.0, GALLEY_DECK, 6.4), PI, 0]]:
 			items.append([t * Transform3D(Basis(Vector3.UP, k[1]), k[0]), sav[(int(k[2]) + n) % sav.size()]])
 	Gemi._koy(parent, ag, Gemi._iki_yuz(), "TayfaOturaklari")
-	return Crowd.place(parent, items, true)
+	return Crowd.place(parent, items, true, false, null, "saf")
 
 
 ## Kürekçiler (kıça bakar) ve kürekleri: `side` tarafında çift (odd false) ya da tek sıralara. Iskarmoz kürekçinin
