@@ -1365,7 +1365,8 @@ func _rihtim() -> void:
 		Stage.grip_release(walls.niko)
 		walls.niko.reach_to(Vector3(1.05, SeaWalls.QUAY_Y + 0.5, -0.35), 0.05 if Stage.fast() else 1.0)
 		Stage.rope_wrap(self, Vector3(1.0, 0, -0.35), 0.215, SeaWalls.QUAY_Y + 0.34, SeaWalls.QUAY_Y + 0.48, 2.5)
-		ser.call(Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06)
+		_bag_ip = func() -> void: ser.call(Vector3(1.0, SeaWalls.QUAY_Y + 0.42, -0.14), 0.06)
+		_bag_ip.call()
 		el.queue_free())
 	await tw.finished      # söz erken biterse de gemi yanaşır, Niko halatı babaya bağlar; tutanak ondan sonra gelir
 	player.frozen = true
@@ -1377,6 +1378,7 @@ func _rihtim() -> void:
 
 
 var _yanas_z := 6.6
+var _bag_ip := Callable()      # bağlı halat dalgada inip kalkan gemiye uyar (yerinde donup küpeştenin tahtasına gömülüyordu)
 
 
 ## Kovalayan kayığın okçusu görünür, nişan alır, atar. Ok geminin vardığında olacağı yere gider (eski yerine atılıyordu, hepsi kıçın
@@ -1456,6 +1458,8 @@ func _process(delta: float) -> void:
 			_sheet_step(delta)
 		"rihtim":
 			ship.global_position.y = sin(_t * 1.1) * 0.05
+			if _bag_ip.is_valid():
+				_bag_ip.call()
 		"aegean", "oy_bitti":
 			ship.global_position.y = sin(_t * 1.1) * 0.08
 			ship.rotation.z = sin(_t * 0.8) * 0.03
