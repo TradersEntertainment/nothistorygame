@@ -146,6 +146,35 @@ def sakal_cene(m, ay):
     return ix
 
 
+def yuz_basa(m, ay):
+    """Ağız çevresinin gövdeye (omurga, köprücük) bağlı payı başa geçer. Oyun gövdeyi yatayda genişletir (GDeri._en_uygula); kesim
+    halkasında gövde payı kalırsa yüz ağı yana kayar, yama yerinde durur: yanakta ince kara ya da parlak bir yarık görünür (Fatih).
+    Baş dönünce de yanak omuza çekiliyordu. Köşe konumları değişmez. ayar yuz_basa: [tam, sıfır] (kesim halkasından dışa, halka
+    yarıçapının katı; 0 = halka), isteğe bağlı 3. ve 4. sayı: öne bakan yüz sınırı x [sıfır, tam]"""
+    from yuzey import yaricap
+    q = ay["yuz_basa"]; adl = m["adlar"]; hi = adl.index("Head")
+    gv = [i for i, n in enumerate(adl) if n.startswith(("Spine", "Neck")) or "Clavicle" in n or n in ("Pelvis", "Waist", "Hip")]
+    P, J, W = m["P"], m["J"].copy(), m["W"].copy()
+    S, T = P[:, 2] - ay["z0"], P[:, 1] - ay["y0"]
+    h = np.hypot(S, T) / yaricap(np.arctan2(T, S), ay["kesim"]) - 1.0
+    x0, x1 = (q[2], q[3]) if len(q) > 3 else (0.02, 0.04)
+    f = (1 - smooth(q[0], q[1], h)) * smooth(x0, x1, P[:, 0])
+    g = (W * np.isin(J, gv)).sum(1)
+    ix = np.nonzero((f > 1e-3) & (g > 1e-4))[0]
+    for i in ix:
+        d = {}
+        for k, w in zip(J[i], W[i]):
+            if w > 0:
+                v = float(w) * (1 - f[i]) if int(k) in gv else float(w)
+                d[int(k)] = d.get(int(k), 0.0) + v; d[hi] = d.get(hi, 0.0) + float(w) - v
+        sr = sorted(((k, v) for k, v in d.items() if v > 1e-4), key=lambda a: -a[1])[:4]
+        tw = sum(v for _, v in sr); J[i] = 0; W[i] = 0
+        for k, (a, v) in enumerate(sr):
+            J[i, k] = a; W[i, k] = v / tw
+    m["J"], m["W"] = J, W
+    return ix
+
+
 def burun_alti(m, ay):
     """Burnun altındaki aşağı bakan üçgenler köşe normalini burnun önünden alıyordu: güneş orayı öne bakan ten gibi aydınlatıp
     burun altında parlak turuncu bir çizgi çiziyordu (Rıza; özgün modelde de var). O köşelerin normali yüzeyin kendi normaline
@@ -792,6 +821,10 @@ def main():
     if ay.get("sakal_cene"):
         m["sakal"] = sakal_cene(m, ay)
         print("AGIZ35 sakal_cene kose=%d" % len(m["sakal"]))
+    if ay.get("yuz_basa"):
+        ix = yuz_basa(m, ay); eski = m.get("sakal")
+        m["sakal"] = ix if eski is None else np.union1d(eski, ix)          # geri alma kaydı sakal_cene ile ortak
+        print("AGIZ35 yuz_basa kose=%d" % len(ix))
     if ay.get("burun_alti"):
         m["burun_alti"] = burun_alti(m, ay)
         print("AGIZ35 burun_alti kose=%d" % len(m["burun_alti"]))
