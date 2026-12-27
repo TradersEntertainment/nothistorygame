@@ -35,6 +35,8 @@ var t0_ms := 0
 var tuslar := {}                # basılı tuş -> bırakma anı (oyun saati)
 var sayac := {}
 var yazilan := {}
+var takili_say := {}             # hedef -> kaç kez takıldı
+var takili_son := 1 << 30
 var davranis := "normal"
 var dav_son := 0.0
 var dav_yer := Vector3.ZERO
@@ -127,6 +129,7 @@ func kos() -> void:
 			"--film": film_yol = v
 			"--ara": film_ara = float(v)
 			"--oyun": oyun_sure = float(v)
+			"--takili": takili_son = int(v)
 			"--eski":      # bölümün eski betiği (dosya yolu) bellekte onun yerine geçer: önce/sonra karşılaştırması
 				var b: GDScript = load("res://scripts/chapter%s.gd" % bolum)
 				b.source_code = FileAccess.get_file_as_string(v)
@@ -162,6 +165,11 @@ func yaz(tur: String, ayrinti: String, anahtar := "") -> void:
 	sayac[tur] = int(sayac.get(tur, 0)) + 1
 	var k := tur + (anahtar if anahtar != "" else ayrinti)
 	yazilan[k] = int(yazilan.get(k, 0)) + 1
+	# --takili=N: aynı hedefte N kez takılınca bölüm bırakılır (toplu tarama saatlerce aynı yerde beklemesin)
+	if tur == "TAKILDI":
+		takili_say[hedef_ad] = int(takili_say.get(hedef_ad, 0)) + 1
+		if takili_say[hedef_ad] >= takili_son:
+			_bitir.call_deferred("TAKILI_KALDI")
 	if yazilan[k] > 2:      # aynı bulgu en çok iki kez
 		return
 	print("KB %s %.0f %s | %s | evre=%s bot=%s hedef=\"%s\" yer=%s" % [bolum, t, tur, ayrinti, ilk.get("phase") if is_instance_valid(ilk) else "?", davranis,
@@ -654,10 +662,24 @@ func _yuru(h: Vector3, dt: float) -> void:
 			kac_yon = yon.rotated(Vector3.UP, yan * rng.randf_range(1.0, 2.2))
 			kac_t = t + rng.randf_range(0.8, 2.4)
 			if takil_top > 24.0 and davranis == "normal":
-				yaz("TAKILDI", "hedefe %.0f m kala ilerleyemiyor (hedef %s)" % [d.length(), h.snappedf(0.1)], hedef_ad)
+				yaz("TAKILDI", "hedefe %.0f m kala ilerleyemiyor (hedef %s) · önünde: %s" % [d.length(), h.snappedf(0.1), _onunde(h)], hedef_ad)
 				takil_top = 0.0
 		takil_yer = p
 		takil_t = 0.0
+
+
+## Hedefe giden düz çizgide gövdeyi ne tutuyor: ilk çarptığı düğümün adı ve yeri ("boş" = çarpışma yok, oyuncu başka nedenle yürümüyor)
+func _onunde(h: Vector3) -> String:
+	var v := Vector3(h.x - pl.global_position.x, 0, h.z - pl.global_position.z)
+	var c := KinematicCollision3D.new()
+	if not pl.test_move(pl.global_transform.translated(Vector3.UP * 0.05), v, c):
+		return "boş (hız çarpanı %.2f, donuk %s)" % [pl.speed_mult, pl.frozen]
+	var n: Node = c.get_collider()
+	while n and n.name.begins_with("@") and n.get_parent() and n.get_parent() != get_tree().root:
+		if n is Person:
+			break
+		n = n.get_parent()
+	return "%s %s, %.1f m sonra" % [n.name if n else "?", (c.get_position()).snappedf(0.1), c.get_travel().length()]
 
 
 # ---------------------------------------------------------------- yol arama
