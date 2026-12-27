@@ -1,0 +1,27 @@
+[
+ {
+  "ad": "ko1",
+  "bolum": "1",
+  "bekle": 14,
+  "kod": "C:/oyun/ot/tests/_cevre/kadro_oyun.gd",
+  "kodbekle": 60,
+  "nokta": ""
+ },
+ {
+  "ad": "ko3",
+  "bolum": "3",
+  "bekle": 14,
+  "hazir": "bureau",
+  "kod": "C:/oyun/ot/tests/_cevre/kadro_oyun.gd",
+  "kodbekle": 70,
+  "nokta": ""
+ },
+ {
+  "ad": "ko13",
+  "bolum": "13",
+  "bekle": 14,
+  "kod": "C:/oyun/ot/tests/_cevre/kadro_oyun.gd",
+  "kodbekle": 90,
+  "nokta": ""
+ }
+]

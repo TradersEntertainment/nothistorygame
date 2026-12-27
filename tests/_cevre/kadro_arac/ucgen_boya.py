@@ -3,6 +3,8 @@
 import sys,os,glob,shutil; import numpy as np; sys.path[:0]=['C:/oyun/arac/kadro','C:/oyun/ot/tools/yuz']; from PIL import Image; from scipy.spatial import cKDTree; from skimage.draw import polygon; import baslik_yumusat as BY
 BOYA={'biz_erkek4':[{'kutu':[[-.12,.03],[.16,.296],[-.13,.0]],'ren':[24,-3,11],'kay':[0,-.05,0],'kem':'Calf','alt':.262,'duzsuz':1},{'kutu':[[-.1,-.065],[.32,.37],[-.075,-.02]],'ren':[24,-3,11],'kay':[0,.05,0],'alt':.4,'ust':.3}]}
 TABAN={'biz_erkek4':.29,'osmanli_isci':.128,'venedik_denizci':.148,'osm_cocuk':.149}      # renk cesitlerinde bu yuksekligin altindaki baldir/uyluk (tozluk) ozgun dokudan geri alinir: cesit boyasi etek rengini tozluga da surmus
+PIKSEL={'kanuni':[{'kutu':[[-.2,.2],[.672,.95],z],'leke':[[0,30],[-25,4],[-25,11]],'iyi':[[50,95],[-6,16],[16,60]],'kay':k} for z,k in (([.1,.21],[0,0,-.02]),([-.21,-.1],[0,0,.02]))],'leonardo':[{'kutu':[[-.15,.15],[.76,.86],[-.3,-.19]],'leke':[[30,100],[-12,9.5],[-15,17]],'iyi':[[18,60],[12,32],[12,40]],'kay':[0,0,-.012],'gen':7}]}
+# PIKSEL: kutudaki leke rengindeki pikseller (ve 4 piksel cevresi) "kay" kadar yandaki en yakin iyi renkli pikselden dolar (Kanuni'nin kol agzinda yanik gibi koyu yer)
 def piks(I,uv,n,h,w):      # donus: [(satir, sutun, ucgen)]
     R=[]
     for t in n:
@@ -27,6 +29,12 @@ if __name__=='__main__':
                 for dy in (-1,0,1):
                     for dx in (-1,0,1): im[np.clip(p[:,0]+dy,0,h-1),np.clip(p[:,1]+dx,0,w-1)]=r
                 im[p[:,0],p[:,1]]=r
+            for b in PIKSEL.get(ad,[]):
+                from scipy.ndimage import binary_dilation as gen
+                g=np.where(np.all([(c[:,i]>=b['kutu'][i][0])&(c[:,i]<=b['kutu'][i][1]) for i in range(3)],0))[0]
+                if 'eksen' in b: rd=c[g][:,:2]-b['eksen']; nm=D['NORMAL'][I[g]].astype(float).mean(1); g=g[(nm[:,:2]*rd).sum(1)/np.maximum(np.linalg.norm(rd,axis=1),1e-6)>-.25]      # kolun ic yuzu karanlik kalir
+                p=piks(I,uv,g,h,w); lb=BY.lab(im[p[:,0],p[:,1]]); ar=lambda A:np.all([(lb[:,i]>=A[i][0])&(lb[:,i]<=A[i][1]) for i in range(3)],0); M=np.zeros((h,w),bool); q0=ar(b['leke']); M[p[q0,0],p[q0,1]]=True; M=gen(M,iterations=int(b.get('gen',4))); kir=lb[:,1]>20; d=M[p[:,0],p[:,1]]&~kir; iyi=ar(b['iyi'])&~d
+                X=yer(p,I,uv,P,h,w); j=cKDTree(X[iyi]).query(X[d]+b['kay'])[1]; im[p[d,0],p[d,1]]=im[p[iyi][j,0],p[iyi][j,1]]; print(ad,os.path.basename(f)[:24],'leke piksel',q0.sum(),'boyanan',d.sum())
             if f==F[0]: taban=im.copy()
             elif ad in TABAN:
                 g=np.array(['Calf' in ek[x] or 'Thigh' in ek[x] or 'Foot' in ek[x] or 'Toe' in ek[x] for x in kem])&(c[:,1]<TABAN[ad]); p=piks(I,uv,np.where(g)[0],h,w)
@@ -35,7 +43,7 @@ if __name__=='__main__':
             if 'cikti' in o:
                 z=[]; 
                 for T in (y0,im):
-                    for yw in (180,-150,0): z.append(BY.ciz(P,None,uv,I,np.asarray(Image.fromarray(T).resize((1024,1024))),yw,np.array([0,.28,0]),.2))
+                    for yw in [float(x) for x in o.get('yaw','180,-150,0').split(',')]: z.append(BY.ciz(P,None,uv,I,np.asarray(Image.fromarray(T).resize((1024,1024))),yw,np.array([float(x) for x in o.get('mer','0,.28,0').split(',')]),float(o.get('ol',.2))))
                 R.append(np.concatenate(z,1))
             if '--yaz' in sys.argv:
                 y=BY.YD+os.path.basename(f); os.path.exists(y) or shutil.copy2(f,y); Image.fromarray(im).save(f,quality=95,subsampling=0)

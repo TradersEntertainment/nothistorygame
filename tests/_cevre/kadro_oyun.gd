@@ -2,6 +2,7 @@ extends RefCounted
 ## Kadro kişilerine oyunun içinden, oyuncunun göz hizasından yakın bakış. kapak.sh --kod=C:/oyun/ot/tests/_cevre/kadro_oyun.gd (ya da --tur satırında "kod")
 ## --kisi=kanuni,hasan : aranan kadro adları (açık bölümde olanlar çekilir)   --ky=<klasör> : <bolum>_<ad>_{on,yan,arka,bas}.jpg   --kac=1 : aynı addan en çok kaç kişi
 ## Bitince "KADROOYUN BITTI <bolum> <kare>" yazar; --son=<bolum> verilen bölüm bitince oyun kapanır (kuyruk beklemesin).
+## --cagir=13:_wrong_year_scene : o bölümde kişilerden önce bölümün kendi sahne işlevi çağrılır (1977 düğünü gibi ortada kurulan sahne)
 
 func kos(ch: Node, pl: Node) -> void:
 	var t := ch.get_tree()
@@ -29,6 +30,10 @@ func kos(ch: Node, pl: Node) -> void:
 	var say := {}
 	var kac := 0
 	var pp: Vector3 = pl.global_position if pl else Vector3.ZERO
+	for cg in String(a.get("cagir", "")).split(",", false):
+		if cg.get_slice(":", 0) == b and ch.has_method(cg.get_slice(":", 1)):
+			ch.call(cg.get_slice(":", 1))
+			await t.create_timer(9.0).timeout
 	var ks: Array = t.root.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return (n is Person or n is Soldier) and (n as Node3D).is_visible_in_tree() and _ad(n) in kim)
 	ks.sort_custom(func(p: Node3D, q: Node3D) -> bool: return p.global_position.distance_squared_to(pp) < q.global_position.distance_squared_to(pp))
 	for k: Node3D in ks:
@@ -63,6 +68,12 @@ func kos(ch: Node, pl: Node) -> void:
 				(e as CanvasLayer).visible = false
 			for i in 14:
 				await t.process_frame
+				if is_instance_valid(k):      # yürüyen kişi kameradan çıkmasın
+					var ky := k.global_position - kp
+					kp += ky
+					c.global_position += ky
+					if pl:
+						pl.global_position += ky
 			c.current = true
 			await RenderingServer.frame_post_draw
 			c.get_viewport().get_texture().get_image().save_jpg(y.path_join("%s_%s%s_%s.jpg" % [b, ad, "" if int(say[ad]) == 1 else str(say[ad]), g[0]]), 0.92)
