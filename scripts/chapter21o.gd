@@ -233,6 +233,7 @@ func _segment(i: int) -> void:
 			(yd.get_child(0) as Node3D).visible = false
 	if _kaz:
 		(tb.get_child(0) as Node3D).visible = false
+		tb.set_meta("ground", true)      # çizilen zeminle aynı yükseklik: basılan yer sayılır (dövüşen burada zemin bulamıyor, vurulunca boşluğa düşüyordu)
 		(tv.get_child(0) as Node3D).visible = false
 		var b := Node3D.new()
 		b.name = "Bolum%d" % i

@@ -1507,6 +1507,7 @@ func _fall_splash(at: Vector3) -> void:
 ## Giriş yolunda koşar: noktadan noktaya, engelden dolanarak (_walk); takılırsa sonraki noktaya geçer. Hedefine 3 m
 ## yaklaşınca yolu bırakıp dövüşe girer.
 func _path_tick(delta: float) -> void:
+	delta = minf(delta, 0.1)      # takılan karede (yeni gövde yüklenirken) metrelerce sıçramasın
 	if _delikte_bekler(delta):
 		return
 	var to := path[0] - global_position

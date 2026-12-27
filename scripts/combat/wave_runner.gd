@@ -394,7 +394,9 @@ static func _enter(scene: Node3D, player: Player, melee: Melee, sp: Dictionary, 
 	var delik: Dictionary = w.get("delik", {})
 	if not delik.is_empty():
 		scene.add_child(d)
-		d.delikten_gir(delik["duvar"], delik["ic"], delik["agiz"], dest, float(i) * float(w.get("stagger", 0.0)))
+		var ic: Vector3 = delik["ic"]
+		var geri := ((ic - Vector3(delik["agiz"])) * Vector3(1, 0, 1)).normalized() * 0.9 * float(i % 3)      # karanlıkta arka arkaya dizilirler
+		d.delikten_gir(delik["duvar"], ic + geri, delik["agiz"], dest, float(i) * float(w.get("stagger", 0.0)))
 		melee.add_foe(d)
 		return d
 	var from = w.get("from", null)

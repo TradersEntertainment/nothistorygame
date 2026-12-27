@@ -354,6 +354,7 @@ static func isiklar(kok: Node) -> Array:
 
 
 ## Yan duvarda çökmüş gedik (baskın): kırık ağızlı koyu oyuk, dökülen toprak. yan: −1 sol
+const TABAN_BOY := 3.4      # deliğin arkasındaki görünmeyen taban (m); tünelin zemini y 0
 static func gedik(parent: Node3D, p: Vector3, yan := -1.0) -> void:
 	var yer := func(u: float, v: float) -> Vector3:
 		var a := u * TAU
@@ -374,6 +375,17 @@ static func gedik(parent: Node3D, p: Vector3, yan := -1.0) -> void:
 	km.albedo_color = Color("060403")
 	dip.material_override = km
 	parent.add_child(dip)
+	# Deliğin arkasında basılacak yer: gelenler orada bekler, vurulup geri savrulan da dipsiz boşluğa düşmez (bağırarak kayboluyordu)
+	var taban := StaticBody3D.new()
+	taban.name = "GedikTaban"
+	taban.set_meta("ground", true)
+	var ts := CollisionShape3D.new()
+	var tk := BoxShape3D.new()
+	tk.size = Vector3(TABAN_BOY, 0.2, 1.8)
+	ts.shape = tk
+	taban.add_child(ts)
+	taban.position = p + Vector3(yan * (0.2 + TABAN_BOY * 0.5), -p.y - 0.1, 0)
+	parent.add_child(taban)
 	mat().set_shader_parameter("gedik", Vector4(yan, p.y, p.z, 1.0))
 	Moloz.dolgu(parent, Vector3(p.x - yan * 0.30, p.y - 1.0, p.z), 0.62, 0.34, Color("866545"), 30, 21)
 	var r := RandomNumberGenerator.new()
