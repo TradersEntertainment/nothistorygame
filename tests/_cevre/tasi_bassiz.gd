@@ -32,24 +32,26 @@ func _kos() -> void:
 	tk = Tasi.kur(yuk, kis)
 	await tk.kaldir()
 	await get_tree().create_timer(0.5).timeout
+	print("K15 TASI cizim oncesi cagriliyor mu: %s" % RenderingServer.frame_pre_draw.is_connected(tk._kollar))
 	_yaz("kalkis", yuk)
+	_bak("yuk kalkti", absf(yuk.position.y - 0.40) < 0.01 and absf(tk.yuksek - 0.40) < 0.01, "%.2f" % yuk.position.y)
 	var t := 0.0
 	var sonraki := 0.4
 	while t < 3.0:
 		var d := get_process_delta_time()
 		t += d
-		yuk.position = Vector3(0, 0.26, -4.0 - t * 1.15)
+		yuk.position = Vector3(0, tk.yuksek, -4.0 - t * 1.15)
 		yuk.rotation.y = lerp_angle(yuk.rotation.y, PI, d * 3.0)
-		tk.bas(0.26)
-		await get_tree().process_frame
+		tk.bas(tk.yuksek)
+		await _cizim()
 		if t > sonraki:
 			sonraki += 0.8
 			_yaz("%.1f" % t, yuk)
 	for i in 2:
 		_bak("ayak yerde", absf(kis[i].global_position.y) < 0.03, "%.2f" % kis[i].global_position.y)
 		_bak("el sirikta", _el(i) < 0.12, "%.0f mm" % (_el(i) * 1000.0))
-	yuk.position.y = 0.0
-	tk.indir()
+	await tk.indir()
+	_bak("yuk yerde", absf(yuk.position.y) < 0.01, "%.2f" % yuk.position.y)
 	await get_tree().create_timer(0.8).timeout
 	_bak("indirince birakir", kis[0].get_parent() == ch and kis[0]._uzan_w == 0.0)
 	_son()
@@ -86,7 +88,7 @@ func _koyma() -> void:
 				elsiz += 1
 			elif t > 0.1:
 				en = maxf(en, maxf(pl.free_rig.palm.global_position.distance_to(g.global_position), pl.rig.palm.global_position.distance_to(g.global_position)))
-		_bak("koyma %s: bitti" % q[0], bit[1], "%.2f sn (varis %.2f)" % [t, ot])
+		_bak("koyma %s: bitti" % q[0], bit[1] and k_sn(ot, q[1]), "%.2f sn (varis %.2f) ayak %s" % [t, ot, pl.global_position.snappedf(0.01)])
 		_bak("koyma %s: eller yol boyunca esyada" % q[0], elsiz == 0 and en < 0.26, "elsiz kare %d, bilek en uzak %.2f m" % [elsiz, en])
 		_bak("koyma %s: yerinde" % q[0], is_instance_valid(g) and g.global_position.distance_to(q[2] if q[2] != null else q[1]) < 0.01)
 		await get_tree().create_timer(0.8).timeout
@@ -94,6 +96,11 @@ func _koyma() -> void:
 		g.queue_free()
 	pl.global_position = Vector3(0, 0.1, 0)
 	pl.frozen = true
+
+
+## Varış beklenen sürede (süre dolup eşya ışınlanmadı)
+func k_sn(ot: float, h: Vector3) -> bool:
+	return ot < (1.2 if h.z < 0.0 and h.z > -1.5 else 2.0)
 
 
 func _tufek() -> void:
@@ -124,6 +131,7 @@ func _tufek() -> void:
 
 ## Yakın elin bileği ile sırık arasındaki uzaklık (m; avuç payı 9 cm düşülür)
 func _el(i: int) -> float:
+	tk._kollar()      # ekransızda çizim yok: çizim öncesi yazım elle çağrılır
 	var k := Ik.kol(kis[i].get_node_or_null("GDeri"), "l" if kis[i]._uzan_sol else "r")
 	if k.is_empty():
 		return 9.0

@@ -12,10 +12,11 @@ const SagTut := preload("res://scripts/player/sag_tut.gd")
 const AYAR := {
 	"sn": 0.0,                        # eldeki yerinden varışa (0: yolun uzunluğundan)
 	"hiz": 1.6, "sn_ara": Vector2(0.4, 0.9),
-	"erim": 0.80,                     # iki omzun ortasından eşyaya en çok (m)
-	"uzak": 0.62, "adim": 2.0, "adim_sn": 1.6,      # gözden varışa yatay uzaklık bu olana dek yaklaşır (m, m/sn, en çok sn); adim 0: yerinde durur
+	"erim": 0.86,                     # iki omzun ortasından eşyaya en çok (m)
+	"yakin": 0.38,                    # varışa en çok bu kadar sokulur: gözden yatay uzaklık (m)
+	"adim": 2.0, "adim_sn": 1.6,      # kol yetişene dek yaklaşma (m/sn, en çok sn); adim 0: yerinde durur
 	"bak": true,                      # hedef kadraj dışındaysa göz ona döner
-	"egil": 0.7,                      # alçak yere koyarken göz en çok bu kadar iner (m; 0: eğilmez)
+	"egil": 0.8, "goz_ust": 0.55,     # alçak yere koyarken göz en çok bu kadar iner (m; 0: eğilmez) ve varışın bu kadar üstünde durur
 	"don": null,                      # varıştaki dönüş (Quaternion, dünya); yoksa eldeki
 	"it": null, "it_sn": 0.4, "it_olcek": 1.0, "el_it": 0.16,      # varıştan sonra itileceği nokta; avuçlar bu kadar yol iter, sonra çekilir
 	"olcek": 1.0,                     # varıştaki ölçek (eldekinin katı)
@@ -73,11 +74,10 @@ func _basla(g: Transform3D) -> void:
 		a["it_sn"] = 0.02
 		return
 	# Alçak yer: omuz, kolun yeteceği yüksekliğe iner
-	var kol := float(a["erim"])
-	var goz := _nokta().y - p.global_position.y + sqrt(maxf(kol * kol - float(a["uzak"]) * float(a["uzak"]), 0.04)) + 0.45
+	var goz := _nokta().y - p.global_position.y + float(a["goz_ust"])
 	if float(a["egil"]) > 0.0 and goz < p.eye_height - 0.05 and not p.seated:
 		_egildi = true
-		p.create_tween().tween_property(p, "eye_height", maxf(goz, p.eye_rest - float(a["egil"])), _sn * 0.85).set_trans(Tween.TRANS_SINE)
+		p.create_tween().tween_property(p, "eye_height", maxf(goz, p.eye_rest - float(a["egil"])), maxf(_sn * 0.85, 0.45)).set_trans(Tween.TRANS_SINE)
 
 
 func _nokta() -> Vector3:
@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 	var x := p.camera.global_transform * _x0
 	var yer := x.origin.lerp(h, s)
 	if _tutuyor():      # kol yetişmiyorsa eşya elin ucunda bekler, ayak yaklaşınca varır
-		var om := p.camera.global_transform * Vector3(0, -0.45, 0.12)
+		var om := _omuz()
 		yer = om + (yer - om).limit_length(float(a["erim"]))
 	var q := x.basis.orthonormalized().get_rotation_quaternion()
 	if a["don"] != null:
@@ -130,20 +130,27 @@ func _process(delta: float) -> void:
 		_vardi(yer)
 
 
+## İki omzun ortası (kollar kameraya bağlı: aşağı bakınca omuz geri kayar)
+func _omuz() -> Vector3:
+	return p.camera.global_transform * Vector3(0, -0.45, 0.12)
+
+
 ## Hedef elin eriminden uzaksa ayak yaklaşır, kadraj dışındaysa göz döner
 func _yaklas(h: Vector3, delta: float) -> void:
 	var d := h - p.camera.global_position
 	var yatay := Vector3(d.x, 0, d.z)
-	var kalan := yatay.length() - float(a["uzak"])
-	if float(a["adim"]) > 0.0 and kalan > 0.02 and d.length() > float(a["erim"]) and _t < _sn + float(a["adim_sn"]):
-		p.move_and_collide(yatay.normalized() * minf(kalan, float(a["adim"]) * smoothstep(0.0, 0.18, _t) * delta))
+	var kalan := yatay.length() - float(a["yakin"])
+	if float(a["adim"]) > 0.0 and kalan > 0.02 and _omuz().distance_to(h) > float(a["erim"]) - 0.02 and _t < _sn + float(a["adim_sn"]):
+		var c := p.move_and_collide(yatay.normalized() * minf(kalan, float(a["adim"]) * smoothstep(0.0, 0.18, _t) * delta))
+		if c != null:      # yere değen gövde: kalan yol yüzey boyunca (kaymazsa yerinde çakılıyordu)
+			p.move_and_collide(c.get_remainder().slide(c.get_normal()) + c.get_normal() * 0.002)
 	if not bool(a["bak"]) or yatay.length() < 0.15:
 		return
 	var dy := angle_difference(p.rotation.y, atan2(-d.x, -d.z))
 	if absf(dy) > 0.12:
 		p.rotation.y += clampf(dy * 6.0, -4.0, 4.0) * delta
 	var dx := atan2(d.y - 0.12, yatay.length()) - p.camera.rotation.x
-	if absf(dx) > 0.35:
+	if absf(dx) > 0.5:      # başını sonuna dek eğmez: eşya kadrajın alt yarısında kalır, omuz geri kaymaz
 		p.camera.rotation.x += clampf(dx * 4.0, -2.5, 2.5) * delta
 
 

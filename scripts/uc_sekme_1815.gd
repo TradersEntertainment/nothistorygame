@@ -1191,17 +1191,20 @@ func _tasi() -> void:
 			var p := p0.lerp(p1, minf(t / uz, 1.0))
 			kay = kay.lerp(_genis_gec(p, Vector2(p1.x - p0.x, p1.z - p0.z) / uz), clampf(d * 4.0, 0.0, 1.0))
 			p += kay
-			sandalye.position = Vector3(p.x, camur._y(p.x, p.z) + 0.26 + 0.02 * sin(t * 7.0), p.z)
-			sandalye.rotation.y = lerp_angle(sandalye.rotation.y, atan2(p1.x - p0.x, p1.z - p0.z), d * 3.0)
-			tasiyici.bas(0.26)
+			sandalye.position = Vector3(p.x, camur._y(p.x, p.z) + tasiyici.yuksek + 0.02 * sin(t * 7.0), p.z)
+			var yon := h.basis.get_euler().y if j == 1 and t > uz - 1.6 else atan2(p1.x - p0.x, p1.z - p0.z)      # son adımlarda yerindeki yönüne döner
+			sandalye.rotation.y = lerp_angle(sandalye.rotation.y, yon, d * 3.0)
+			tasiyici.bas(tasiyici.yuksek)
 			if t > 1.0:
 				hud.set_objective(tr("UI_K15_H_TOP"), top, 1.2)
 			await _kare()
 	if _bitti:
 		return
-	sandalye.position = Vector3(h.origin.x, camur._y(h.origin.x, h.origin.z) - 0.03, h.origin.z)
-	sandalye.rotation.y = h.basis.get_euler().y
-	tasiyici.indir()
+	sandalye.position = Vector3(h.origin.x, camur._y(h.origin.x, h.origin.z) - 0.03 + tasiyici.yuksek, h.origin.z)
+	create_tween().tween_property(sandalye, "rotation:y", sandalye.rotation.y + angle_difference(sandalye.rotation.y, h.basis.get_euler().y), 0.4)
+	await tasiyici.indir()
+	if _bitti:
+		return
 	for i in 2:
 		Walker.go(topcular[i], _yere(to_global(h.origin + Vector3(-0.6 - i * 0.9, 0, 1.6 + i * 0.4))), 1.2)
 	Audio.sfx("camur", -4.5, 0.90)
@@ -1655,8 +1658,6 @@ func _sok() -> void:
 		topcular[i].rotation.y = sandalye.rotation.y
 	tasiyici.tut(true)
 	while not _bitti and is_inside_tree():
-		for i in 2:
-			topcular[i].emote("lean")
 		var tw := create_tween()
 		for j in 4:
 			tw.tween_property(sandalye, "rotation", y0 + Vector3(0, 0, 0.035 if j % 2 else -0.035), 0.18)
