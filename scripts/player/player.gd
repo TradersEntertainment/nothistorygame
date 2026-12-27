@@ -1685,6 +1685,15 @@ func sol_tut(p: Vector3, eksen := Vector3.ZERO) -> void:
 var _sag_eksen := Vector3.ZERO
 
 func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3) -> void:
+	# Kolun erişemeyeceği kadar yukarıdaki nokta sap boyunca aşağı kayar (bilek kutuya sıkıştırılınca yumruk ipin, direğin
+	# yanında boşluğu tutuyordu: 39o'da ipten inerken). Aynı sapı tutan iki el birlikte kayar, araları bozulmaz.
+	var kl := _erim_kay(l, l_eksen, false)
+	var kr := _erim_kay(r, r_eksen, true)
+	if l_eksen.normalized().dot(r_eksen.normalized()) > 0.95:
+		kl = maxf(kl, kr)
+		kr = kl
+	l -= l_eksen.normalized() * kl
+	r -= r_eksen.normalized() * kr
 	sol_tut(l, l_eksen)
 	var sol := free_hold
 	var h := r
@@ -1692,6 +1701,24 @@ func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3) -> void
 		h = r - _sag_q(h, r_eksen) * YUMRUK
 	hold_both(sol, h)
 	_sag_eksen = r_eksen      # hold_both sıfırlar (düz çağrıda eski avuç aşağı duruş)
+
+
+## Tutulan nokta için bileğin iki el kutusunun üstünden taşan payı: sap boyunca kaç metre inmeli (dike yakın olmayan sapta 0)
+func _erim_kay(p: Vector3, eksen: Vector3, sag: bool) -> float:
+	var ek := eksen.normalized()
+	if absf(ek.y) < 0.5:
+		return 0.0
+	var kay := 0.0
+	for tur in 3:
+		var q := p - ek * kay
+		var h := q
+		for i in 4:
+			h = q - (_sag_q(h, ek) if sag else _sol_q(h, -20.0, 30.0, ek)) * YUMRUK
+		var tasan := h.y - IKI_EL_KUTU.end.y
+		if tasan <= 0.0:
+			break
+		kay += tasan / ek.y
+	return kay
 
 
 ## Kol döner: ön kolun yönü en kısa yoldan, bileğin burgusu kendi ekseninde. İkisi tek slerp'te birleşince büyük burguda kol
