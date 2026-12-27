@@ -1,5 +1,5 @@
 extends RefCounted
-## CANLI KALABALIK, BÖLÜMÜN İÇİNDE: en kalabalık öbeğin karşısına geçer; donuk ↔ canlı üç kez değişip kare süresini ölçer, kare ve film çeker.
+## CANLI KALABALIK, BÖLÜMÜN İÇİNDE: en kalabalık öbeğin karşısına geçer; donuk ↔ canlı on kez değişip kare süresini ölçer, kare ve film çeker.
 ## SURE=400 bash C:/oyun/arac/kapak.sh <bolum> --bekle=8 --adet=0 --kod=C:/oyun/ot/tests/_cevre/kalabalik_bolum.gd --kodbekle=300 [--kuz=4]
 ## → C:/oyun/kare/hareket/kalabalik/bolum_<bolum>/, günlükte KBOLUM …
 
@@ -9,8 +9,8 @@ static func kos(ch, _pl):
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--") and s.find("=") > 0:
 			a[s.substr(2, s.find("=") - 2)] = s.substr(s.find("=") + 1)
-	var tur := a.has("tur")      # kapak_aday --tur: birden çok bölüm tek açılışta, çıkışı o yapar
-	if tur:
+	var cok := a.has("tur")      # kapak_aday --tur: birden çok bölüm tek açılışta, çıkışı o yapar
+	if cok:
 		a["bolum"] = str(ch.scene_file_path).get_file().get_basename().trim_prefix("chapter")
 	var out := "C:/oyun/kare/hareket/kalabalik/bolum_%s" % a["bolum"]
 	DirAccess.make_dir_recursive_absolute(out)
@@ -19,7 +19,7 @@ static func kos(ch, _pl):
 	for n in ch.find_children("*", "MultiMeshInstance3D", true, false):
 		if n.has_meta("crowd_spec"):
 			var sp: Dictionary = n.get_meta("crowd_spec")
-			var ne := "canli" if n.has_meta("kalabalik_canli") else ("poz" if str(sp.get("pose", "")) != "" else "model_yok" if str(n.multimesh.mesh.get_meta("gderi", "")) == "" else "kol_" + str(sp.get("arm", "")))
+			var ne := "canli" if n.has_meta("kalabalik_canli") else ("poz:" + str(sp["pose"]) if str(sp.get("pose", "")) != "" else "model_yok" if str(n.multimesh.mesh.get_meta("gderi", "")) == "" else "kol_" + str(sp.get("arm", "")))
 			tani[ne] = int(tani.get(ne, 0)) + n.multimesh.instance_count
 	print("KBOLUM %s dagilim %s" % [a["bolum"], tani])
 	var k: Node = kok.get_meta("kalabalik_canli_dugum") if kok.has_meta("kalabalik_canli_dugum") else null
@@ -28,7 +28,7 @@ static func kos(ch, _pl):
 			k = n
 	if k == null:
 		print("KBOLUM %s canli katman yok" % a["bolum"])
-		_cik(tree, tur)
+		_cik(tree, cok)
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
@@ -58,7 +58,7 @@ static func kos(ch, _pl):
 			en = n
 			iyi = [p[i][0], yon]
 	if iyi.is_empty():
-		_cik(tree, tur)
+		_cik(tree, cok)
 		return
 	var y: Vector3 = iyi[1]
 	y.y = 0.0
@@ -82,43 +82,90 @@ static func kos(ch, _pl):
 		await tree.process_frame
 	print("KBOLUM pisme_sn=%.1f canli=%d figur=%d" % [(Time.get_ticks_msec() - t) / 1000.0, k.sayi, k._cizim.size()])
 	await tree.create_timer(1.0).timeout
-	var son := {"donuk": [], "canli": []}
-	for tur in 3:
-		for hal in ["donuk", "canli"]:
-			if hal == "donuk":
-				for q in k.kume:
-					if is_instance_valid(q["mmi"]):
-						k._birak(q)
-				k._yaz()
-				k.process_mode = Node.PROCESS_MODE_DISABLED
-			else:
-				k.process_mode = Node.PROCESS_MODE_INHERIT
-				k._yok_t = 0.0
-			await tree.create_timer(1.2).timeout
+	# Ölçüm: oyun durdurulur (yalnız çizim ve bu katman kalır), donuk ↔ canlı kısa dilimlerle 10 kez değişir. Dolu makinede başka
+	# koşuların yükü iki hâle eşit düşsün; dilim ortancalarının FARKLARININ ortancası alınır
+	var vp: RID = (kok.get_viewport() as Viewport).get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	tree.paused = true
+	var fark := {"kare": [], "cpu": [], "gpu": [], "cizim": [], "ucgen": []}      # çizim çağrısı ve üçgen (bin) makinenin yükünden etkilenmez
+	var ort := {"donuk": [], "canli": []}
+	for tur in 10:
+		var bu := {}
+		for hal in (["donuk", "canli"] if tur % 2 == 0 else ["canli", "donuk"]):
+			_hal(k, hal)
+			await tree.create_timer(0.5).timeout
 			cam.make_current()
-			if tur == 0:
-				await RenderingServer.frame_post_draw
-				kok.get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [out, hal], 0.9)
-			var l: Array[float] = []
+			var l := {"kare": [], "cpu": [], "gpu": [], "cizim": [], "ucgen": []}
 			var t0 := Time.get_ticks_usec()
-			while Time.get_ticks_usec() - t0 < float(a["sn"]) * 1e6:
+			while Time.get_ticks_usec() - t0 < float(a["sn"]) * 0.4e6:
 				var b := Time.get_ticks_usec()
 				await tree.process_frame
-				l.append((Time.get_ticks_usec() - b) / 1000.0)
-			l.sort()
-			(son[hal] as Array).append(l[l.size() / 2])
-			print("KBOLUM %s tur=%d orta_ms=%.2f p95=%.2f canli=%d" % [hal, tur, l[l.size() / 2], l[int(l.size() * 0.95)], k.sayi])
-	(son["donuk"] as Array).sort()
-	(son["canli"] as Array).sort()
-	print("KBOLUM SONUC %s donuk=%.2f canli=%.2f fark=%+.2f ms canli_kopya=%d" % [a["bolum"], son["donuk"][1], son["canli"][1], son["canli"][1] - son["donuk"][1], k.sayi])
-	for i in 24:
-		await RenderingServer.frame_post_draw
-		kok.get_viewport().get_texture().get_image().save_jpg("%s/film_%02d.jpg" % [out, i], 0.85)
-		await tree.create_timer(0.22).timeout
+				(l["kare"] as Array).append((Time.get_ticks_usec() - b) / 1000.0)
+				(l["cpu"] as Array).append(RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu())
+				(l["gpu"] as Array).append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+				(l["cizim"] as Array).append(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+				(l["ucgen"] as Array).append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
+			for m in l:
+				(l[m] as Array).sort()
+				l[m] = l[m][l[m].size() / 2]
+			bu[hal] = l
+			(ort[hal] as Array).append(l["kare"])
+		for m in fark:
+			(fark[m] as Array).append(bu["canli"][m] - bu["donuk"][m])
+	for d: Dictionary in [fark, ort]:
+		for m in d:
+			(d[m] as Array).sort()
+			d[m] = d[m][5]
+	# Katmanın kendi işi (betik): elle çağrılır, süresi doğrudan ölçülür
+	_hal(k, "canli")
+	await tree.create_timer(0.6).timeout
+	k.process_mode = Node.PROCESS_MODE_DISABLED
+	var is_us: Array = []
+	for i in 240:
+		var b := Time.get_ticks_usec()
+		k._process(1.0 / 60.0)
+		is_us.append(Time.get_ticks_usec() - b)
+		await tree.process_frame
+	is_us.sort()
+	print("KBOLUM SONUC %s donuk=%.2f canli=%.2f fark kare=%+.2f cpu=%+.2f gpu=%+.2f ms cizim=%+.0f ucgen=%+.0f bin · katman betigi orta=%d us p95=%d us · canli_kopya=%d kume=%d" % [a["bolum"], ort["donuk"], ort["canli"],
+		fark["kare"], fark["cpu"], fark["gpu"], fark["cizim"], fark["ucgen"], is_us[120], is_us[228], k.sayi, k.kume.size()])
+	tree.paused = false
+	k.process_mode = Node.PROCESS_MODE_ALWAYS
+	# Kare ve film (12 kare/sn, 8 sn): donuk, canlı
+	for hal in ["donuk", "canli"]:
+		_hal(k, hal)
+		await tree.create_timer(1.0).timeout
+		cam.make_current()
+		var kr: Array[Image] = []
+		var t1 := Time.get_ticks_msec()
+		for i in 96:
+			while Time.get_ticks_msec() - t1 < i * 83:
+				await tree.process_frame
+			await RenderingServer.frame_post_draw
+			var im := kok.get_viewport().get_texture().get_image()
+			if i == 0:
+				im.save_jpg("%s/%s.jpg" % [out, hal], 0.9)
+			im.resize(1280, 720, Image.INTERPOLATE_BILINEAR)
+			kr.append(im)
+		DirAccess.make_dir_recursive_absolute("%s/%s" % [out, hal])
+		for i in kr.size():
+			kr[i].save_jpg("%s/%s/%03d.jpg" % [out, hal, i], 0.88)
 	print("KBOLUM BITTI")
-	_cik(tree, tur)
+	_cik(tree, cok)
 
 
-static func _cik(tree: SceneTree, tur: bool) -> void:
-	if not tur:
+static func _cik(tree: SceneTree, cok: bool) -> void:
+	if not cok:
 		tree.quit()
+
+
+static func _hal(k: Node, hal: String) -> void:
+	if hal == "donuk":
+		for q in k.kume:
+			if is_instance_valid(q["mmi"]):
+				k._birak(q)
+		k._yaz()
+		k.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		k.process_mode = Node.PROCESS_MODE_ALWAYS
+		k._yok_t = 0.0

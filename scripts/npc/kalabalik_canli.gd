@@ -15,7 +15,8 @@ const AYRINTI := 7.0
 const EN_COK := 60            # aynı anda canlı kopya
 const DUR_SN := 12.0          # bekleme klibi
 const ADIM := 8.0             # satırların yeniden yazılma aralığı (sn); arasını gölgelendirici bulur
-const YOKLA := 0.4
+const YOKLA := 0.3
+const PAY := 160              # _yokla: kare başına bakılan kopya
 const PISIR := 55.0           # figür bu uzaklıktan pişmeye başlar (yanına varınca hazır olsun)
 const HIZ := 0.15
 const SILAH := {"": "", "spear": "mizrak", "spear_shield": "mizrak_kalkan", "bow": "yay", "sword": "kilic", "sword_shield": "kilic_kalkan"}
@@ -33,7 +34,10 @@ var _piser := false
 var _saat := 0.0
 var _t0 := 0.0
 var _yok_t := 0.0
+var _yi := -1                         # _yokla turunda sıradaki küme (-1: tur yok)
+var _aday: Array = []                 # turda bulunan canlanacaklar [uzaklık, küme, sıra]
 var sayi := 0                         # şu an canlı kopya (ölçüm)
+var _suren: Array[RID] = []           # şu an çizilen figürlerin malzemeleri (her kare yalnız evre yazılır)
 
 
 static func ekle(dugumler: Array) -> void:
@@ -125,17 +129,14 @@ func _process(dt: float) -> void:
 	_saat += dt
 	_yok_t -= dt
 	_ele()
-	if _yok_t <= 0.0:
-		_yok_t = YOKLA
+	if _yi >= 0 or _yok_t <= 0.0:
 		_yokla()
-	elif _saat - _t0 >= ADIM:
+	if _saat - _t0 >= ADIM:
 		_yaz()
 	if sayi > 0:
 		var a := (_saat - _t0) / ADIM
-		for k in _cizim:
-			if not (_cizim[k] as Dictionary).is_empty():
-				for m: ShaderMaterial in _cizim[k]["malz"]:
-					RenderingServer.material_set_param(m.get_rid(), "b_ara", a)
+		for r in _suren:
+			RenderingServer.material_set_param(r, "b_ara", a)
 
 
 ## Kalabalık sahnede yüzlerce küme var: her karede bir dilimine bakılır, yalnız yakındakiler _yokla'ya girer
@@ -144,7 +145,7 @@ func _ele() -> void:
 	if cam == null or kume.is_empty():
 		return
 	var kp := cam.global_position
-	for n in mini(kume.size(), maxi(4, kume.size() / 20)):
+	for n in mini(kume.size(), maxi(4, kume.size() / 45)):
 		_el = (_el + 1) % kume.size()
 		var q := kume[_el]
 		if not is_instance_valid(q["mmi"]) or (q["mmi"] as Node).is_queued_for_deletion() or not (q["mmi"] as Node).is_inside_tree():
@@ -176,15 +177,24 @@ func _ele() -> void:
 			_yakin.erase(q)
 
 
+## Yakın kümelerin kopyaları gezilir: canlanacaklar toplanır, uzaklaşan döner. Tur kare başına PAY kopyalık dilimlerle biter (tek
+## karede binlerce uzaklık hesabı takılıyordu); canlanma turun sonunda, en yakından başlayarak.
 func _yokla() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var kp := cam.global_position
 	var degisti := false
-	var aday: Array = []
-	for i in range(_yakin.size() - 1, -1, -1):
+	if _yi < 0:
+		_yi = _yakin.size() - 1
+		_aday.clear()
+	_yi = mini(_yi, _yakin.size() - 1)
+	var pay := PAY
+	while _yi >= 0 and pay > 0:
+		var i := _yi
+		_yi -= 1
 		var q := _yakin[i]
+		pay -= 8 + (q["yer"] as PackedVector3Array).size()
 		var mmi = q["mmi"]
 		if not is_instance_valid(mmi) or (mmi as Node).is_queued_for_deletion() or not (mmi as Node).is_inside_tree():
 			_yakin.remove_at(i)
@@ -220,6 +230,7 @@ func _yokla() -> void:
 				var k: Dictionary = c[j]
 				if j >= en or gizli.has(j) or mm.get_instance_transform(j).basis.x.length() > 0.5:
 					# Başka biri (sahne, WallCrowd) kopyayı yeniden yazdı: onundur
+					_goster(q)
 					c.erase(j)
 					mesgul.erase(j)
 					yer[j] = DISARI
@@ -233,18 +244,25 @@ func _yokla() -> void:
 						k["sade"] = sade
 						degisti = true
 			elif d < YAKIN and j < en and not mesgul.has(j) and not gizli.has(j):
-				aday.append([d, q, j])
+				_aday.append([d, q, j])
 		q["yer"] = yer
-	if not aday.is_empty():
-		aday.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
-		var n := _say()
-		for a in aday:
-			if n >= EN_COK:
-				break
-			if _canlan(a[1], int(a[2]), float(a[0])):
-				n += 1
-				degisti = true
-	if degisti or _saat - _t0 >= ADIM:
+	if _yi < 0:
+		_yok_t = YOKLA
+		if not _aday.is_empty():
+			_aday.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
+			var n := _say()
+			for a in _aday:
+				if n >= EN_COK:
+					break
+				var q: Dictionary = a[1]
+				if q["var"] and is_instance_valid(q["mmi"]) and not (q["canli"] as Dictionary).has(int(a[2])) and int(a[2]) < (q["mmi"] as MultiMeshInstance3D).multimesh.instance_count \
+						and _canlan(q, int(a[2]), float(a[0])):
+					n += 1
+					degisti = true
+			_aday.clear()
+	if degisti:
+		for q in _yakin:
+			_ortul(q)
 		_yaz()
 
 
@@ -254,7 +272,7 @@ func _key(t: Dictionary) -> String:
 
 func _say() -> int:
 	var n := 0
-	for q in kume:
+	for q in _yakin:      # canlı kopyası olan küme hep buradadır
 		n += (q["canli"] as Dictionary).size()
 	return n
 
@@ -306,8 +324,33 @@ func _don(q: Dictionary, j: int) -> void:
 	var c: Dictionary = q["canli"]
 	if j < mmi.multimesh.instance_count and mmi.multimesh.get_instance_transform(j).basis.x.length() < 0.5:
 		mmi.multimesh.set_instance_transform(j, c[j]["ic"])
+	_goster(q)
 	c.erase(j)
 	(mmi.get_meta("vary_busy", {}) as Dictionary).erase(j)
+
+
+## HIZ: kopyalarının hepsi canlı çizilen kümenin donuk ağı hiç çizilmez (küçültülmüş kopya da köşe ve gölge çizimi harcıyordu).
+## Düğümün `visible` alanı değişmez; bir kopya geri dönünce çizim açılır.
+func _ortul(q: Dictionary) -> void:
+	var c: Dictionary = q["canli"]
+	if c.is_empty() or q.get("ortulu", false) or not is_instance_valid(q["mmi"]):
+		return
+	var mmi: MultiMeshInstance3D = q["mmi"]
+	var mm := mmi.multimesh
+	var en := mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count
+	var n := c.size()
+	for j in mmi.get_meta("hidden", {}):
+		if not c.has(j):
+			n += 1
+	if n >= en:
+		q["ortulu"] = true
+		RenderingServer.instance_set_visible(mmi.get_instance(), false)
+
+
+func _goster(q: Dictionary) -> void:
+	if q.get("ortulu", false):
+		q["ortulu"] = false
+		RenderingServer.instance_set_visible((q["mmi"] as MultiMeshInstance3D).get_instance(), (q["mmi"] as Node3D).is_visible_in_tree())
 
 
 func _birak(q: Dictionary) -> bool:
@@ -374,7 +417,7 @@ func _yaz() -> void:
 	sayi = 0
 	for k in _cizim:
 		buf[k] = [PackedFloat32Array(), PackedFloat32Array(), AABB(), AABB()]
-	for q in kume:
+	for q in _yakin:
 		var c: Dictionary = q["canli"]
 		if c.is_empty():
 			continue
@@ -393,9 +436,13 @@ func _yaz() -> void:
 			b.append_array(s)
 			dizi[l] = b
 			sayi += 1
+	_suren.clear()
 	for k in _cizim:
 		if (_cizim[k] as Dictionary).is_empty():
 			continue
+		if not (buf[k][0] as PackedFloat32Array).is_empty() or not (buf[k][1] as PackedFloat32Array).is_empty():
+			for m: ShaderMaterial in _cizim[k]["malz"]:
+				_suren.append(m.get_rid())
 		for l in 2:
 			var m: MultiMesh = _cizim[k]["mm"][l]
 			var b: PackedFloat32Array = buf[k][l]
