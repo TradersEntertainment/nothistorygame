@@ -555,6 +555,10 @@ func _check_end() -> bool:
 	return true
 
 
+func _simdiye_dek() -> Array:
+	return [_en_iyi, _kazanma > 0]
+
+
 func _kapat() -> void:
 	_sahne_topla()
 	finish(_en_iyi, _kazanma > 0)

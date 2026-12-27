@@ -225,6 +225,8 @@ func _process(_delta: float) -> void:
 	if branch == "6b" and _got_permit and not _chase and not _permit and not _busy and _outcome == "" \
 			and _icte(player.global_position) and _ic_yerel(player.global_position).z > ByzCity.HALL_Z0 + 0.6:
 		_gull_chase()
+	if _gecis != null:
+		_gecis.yokla()
 
 
 # ================================================================ ana akış
@@ -337,6 +339,9 @@ func _otag_yolu() -> void:
 	var route: String = GameState.flags.get("route", "A")
 	phase = "yol"
 	kural.gorev_izni(["otag"])
+	# Yolu açan kişi oyuncunun yanında yürüyor: kendi tezgâhının başındaki oyunu (Urban'la pazarlık, Kadri'nin kazanı) o tezgâhta oynatmaz
+	if route in ["A", "C"]:
+		day.nokta_ac("mg:cauldron" if route == "A" else "mg:haggle_urban", false)
 	match route:
 		"A":
 			_yol_arkadasi(day.kadri, 0.7, -2.2, NOBET_Z + 1.9)
@@ -576,7 +581,10 @@ var _kos_t := 0.0
 var _tp_t := 0.0
 var _dok_t := 0.0
 var _dok_ara := 0.0
+var _tut_t := 0.0         # sn: oyuncu tepsiyi kendi yürüyüşüyle ne kadardır taşıyor (donunca sıfırlanır)
 const DEVRIL := 0.33      # rad: tepsi bundan çok yatarsa tas kayar
+const ALIS := 1.5         # sn: eline alışırken eğim sayılmaz
+const CEVIRME := 0.7      # rad: tek karede bundan çok dönüş oyuncunun değil bölümün çevirişidir
 
 func _dolu_kase() -> int:
 	return _kaseler.filter(func(k: Node3D) -> bool: return is_instance_valid(k) and k.visible).size()
@@ -586,12 +594,22 @@ func _dolu_kase() -> int:
 ## (yolu bölüm sonunu değiştirmez). "Düşürme!"
 func _tepsi_adim(delta: float) -> void:
 	var yaw := player.global_rotation.y
-	if get_tree().paused or delta <= 0.0 or player.frozen or phase != "yol" or GameState.autotest:
-		_yaw = yaw
+	if get_tree().paused or delta <= 0.0:
 		return
-	var don := wrapf(yaw - _yaw, -PI, PI) / delta
-	_yaw = yaw
 	var v := player.horizontal_speed()
+	# Oyuncu serbest kalana dek eğim birikmez: bölüm onu yola çevirip bırakınca o dönüş tepsinin yatışı sayılıyor, oyuncu daha
+	# kıpırdamadan ilk tas düşüyordu (3/3 → 2/3)
+	if player.frozen or phase != "yol" or GameState.autotest:
+		_yaw = yaw
+		_hiz0 = v
+		_tut_t = 0.0
+		_dok_t = 0.0
+		_egim = _egim.lerp(Vector2.ZERO, 1.0 - exp(-7.5 * delta))
+		return
+	_tut_t += delta
+	var fark := wrapf(yaw - _yaw, -PI, PI)
+	var don := fark / delta if absf(fark) < CEVIRME else 0.0
+	_yaw = yaw
 	var ivme := (v - _hiz0) / delta
 	_hiz0 = v
 	_tp_t += delta
@@ -603,7 +621,7 @@ func _tepsi_adim(delta: float) -> void:
 	for i in _kaseler.size():
 		(_kaseler[i] as Node3D).position = _kase_yer[i] + Vector3(_egim.x * 0.12, 0, _egim.y * 0.09)
 	_dok_ara = maxf(0.0, _dok_ara - delta)
-	_dok_t = _dok_t + delta if _egim.length() > DEVRIL else 0.0
+	_dok_t = _dok_t + delta if _egim.length() > DEVRIL and _tut_t > ALIS else 0.0
 	if _dok_t > 0.12 and _dok_ara <= 0.0 and _dolu_kase() > 0:
 		_dok_ara = 1.4
 		_tas_dusur()
@@ -913,11 +931,11 @@ func _update_objective() -> void:
 		# Mühürlü izin elde: kapıdan çık (martı kapıda bekliyor)
 		hud.set_objective(tr("UI_OBJ6B_OUT"), Vector3(0, 1.4, ByzCity.HALL_Z0 + 1.0))
 	elif not _giust_done:
-		hud.set_objective(tr("UI_OBJ6B_GIUST"), _npc_node("giustiniani"))
+		hud.set_objective(tr("UI_OBJ6B_GIUST"), _yakada(_npc_node("giustiniani")))
 	elif not _emperor_done:
-		hud.set_objective(tr("UI_OBJ6B_EMPEROR"), _npc_node("emperor"))
+		hud.set_objective(tr("UI_OBJ6B_EMPEROR"), _yakada(_npc_node("emperor")))
 	else:
-		hud.set_objective(tr("UI_OBJ6B_KAPI"), hud.spot("exit"), 0.2)      # "beyaz bayrakla" diyordu: elinde bayrak yok, onu 8y'de Niko verir
+		hud.set_objective(tr("UI_OBJ6B_KAPI"), _yakada(hud.spot("exit")), 0.2)      # "beyaz bayrakla" diyordu: elinde bayrak yok, onu 8y'de Niko verir
 
 
 ## Bir karakterle konuş: eşya göster, yol sor ya da vazgeç. Otomatik testte seçim verilir.
@@ -1478,6 +1496,8 @@ func _run_6b() -> void:
 	if cell:
 		city.niko.position = ByzCity.NIKO_CELL     # Niko parmaklığın önünde: "Kalk" derken yanındadır
 	player.face(city.niko.global_position + Vector3(0, 1.5, 0))
+	if city.saray_kok != null:
+		_gecis = SokakGecisi.kur(self, city, player, hud, func() -> bool: return phase == "free" and not _busy and not _chase and _permit)
 	if GameState.flags.get("sinerji", false):
 		sinerji = Chicken.new()
 		city.add_child(sinerji)
@@ -1896,26 +1916,24 @@ func _auto_chase_step(i: int) -> void:
 		player.global_position = Vector3(pq.x + 1.0, yer + 0.05, pq.z + 1.5)
 
 
-## G22: 3→4 geçişi (bölünmüş hub): "Surlara gidiyor!" çalarken martı yükselip sura doğru uzaklaşır, kararma; martı sur
-## yolundaki sandıklara (4. tünek) konar, oyuncu ~10 m'de surdaki parçada. Sabır
-## kararma açılınca başlar (denge aynı). Yakalasa da kaçırsa da.
+## G22: 3→4 geçişi (bölünmüş hub): "Surlara gidiyor!" çalarken martı surlara çıkan sokağın ağzına uçar, orada döner; oyuncu
+## peşinden sokağa kendisi koşar (E beklenmez), öbür uçta martı sur yolundaki sandıklara (4. tünek) konmuştur, ~10 m ileride.
+## Sabır kararma açılınca başlar (denge aynı). Yakalasa da kaçırsa da.
 func _sura_gecis() -> void:
 	await _sura_dogru(14.0)        # uçuş biter (tween sürerse martı fıçıdan uzaklaşırdı), sonra kararma
 	await _oyun_bitsin()
-	var dur := player.frozen
-	player.frozen = true
-	await hud.fade_to(1.0, 0.6)
+	if not _instant():
+		await gull.fly_to(_gecis.agiz(true) + Vector3(0, 4.0, 0), 9.0)
+		gull.don(player.global_position)
+		_update_objective()
+		while not _gecis.agizda(true):
+			await get_tree().process_frame
 	var f := _perch(4)
-	gull.global_position = f
-	var yer := city.sur_global(SUR_GIRIS)
-	_tirmanma(yer)
-	player.global_position = yer
-	player.face(f + Vector3(0, 0.3, 0))
-	if sinerji:
-		sinerji.global_position = yer + Vector3(0.8, 0, 1.0)
-	await city.alan_gecis(yer)
-	await hud.fade_to(0.0, 0.6)
-	player.frozen = dur
+	await _gecis.gec(true, {"yer": city.sur_global(SUR_GIRIS), "bak": f, "ortada": func(yer: Vector3) -> void:
+		gull._don = false
+		gull.flying = false
+		gull.global_position = f
+		_oteki_yaka(yer)})
 
 
 ## Martı bulunduğu yerden sura doğru yükselip uz metre uzaklaşır
@@ -1959,21 +1977,50 @@ func _oyun_bitsin() -> void:
 		await get_tree().process_frame
 
 
-## G22: hedef öteki alanda: kararma + yerleştirme (10h kalıbı), v2 arazi çarpışması yeni yerde, kısa bekleme
-func _alana_git(yer: Vector3, bak: Vector3) -> void:
+## G22: iç mahalle ile surların arasındaki sokak (acikdunya/sokak_gecisi.gd). Hedef öbür yakadaysa işaret sokağın ağzındadır; oyuncu oraya
+## kendisi yürür, E ile girer. Üç yerde kendiliğinden kararıp 430 m ötede açılıyordu.
+const SokakGecisi := preload("res://scripts/acikdunya/sokak_gecisi.gd")
+const NIKO_KARSILAR := Vector3(9.6, 0.0, -13.2)      # iç yerel: sokağın iç ağzında bekler
+var _gecis: Node
+
+func _sokaktan(sura: bool) -> void:
+	if _busy or _gecis == null:
+		return
+	_busy = true
 	await _oyun_bitsin()
-	var dur := player.frozen
-	player.frozen = true
-	await hud.fade_to(1.0, 0.6)
+	var a := {"ortada": _oteki_yaka}
+	if sura:
+		a["yer"] = city.sur_global(SUR_GIRIS + Vector3(1.4, 0, 0))
+		a["bak"] = city.sur_global(ByzCity.EXIT_POS) if _emperor_done else city.giustiniani.global_position
+	else:
+		a["bak"] = city.ic_global(NIKO_KARSILAR if _giust_done and not _emperor_done else Vector3(0, 0, -15.5))
+	await _gecis.gec(sura, a)
+	_busy = false
+	_update_objective()
+	# Niko varılan yakada karşılar, gidilecek yere önden yürür: saraya, sonra kapıya ("kapı şu tarafta")
+	if sura and _emperor_done:
+		Yoldas.onden(city.niko, player, [city.sur_global(ByzCity.EXIT_POS + Vector3(-2.2, 0, -1.9))], {"hiz": 2.1, "hizli": 3.2})
+	elif not sura and _giust_done and not _emperor_done:
+		Yoldas.onden(city.niko, player, [city.ic_global(Vector3(3.5, 0, -12.2)), city.ic_global(Vector3(-5.0, 0, -12.2)), city.ic_global(ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7)),
+			city.ic_global(ByzCity.EMPEROR_POS + Vector3(1.0, 0, -1.0))], {"hiz": 2.1, "hizli": 3.2})
+
+
+## Hedef öbür yakadaysa bu yakadaki sokağın ağzı
+func _yakada(p: Variant) -> Variant:
+	return _gecis.hedef(p) if _gecis != null else p
+
+
+## Karanlıkta: tırmanma sınırı, peşindeki tavuk ve varılan yakada bekleyen Niko
+func _oteki_yaka(yer: Vector3) -> void:
 	_tirmanma(yer)
-	player.global_position = yer
-	player.face(bak + Vector3(0, 1.4, 0))
 	if sinerji:
 		sinerji.global_position = yer + Vector3(0.8, 0, 1.0)
-	await city.alan_gecis(yer)
-	_update_objective()      # yeni hedef varınca yazılır (kararmadan önce, uzaktaki hedefle beliriyordu)
-	await hud.fade_to(0.0, 0.6)
-	player.frozen = dur
+	if _giust_done and (_emperor_done or _icte(yer)):
+		var y := city.niko.get_meta("yoldas") as Node if city.niko.has_meta("yoldas") and is_instance_valid(city.niko.get_meta("yoldas")) else null
+		if y != null:
+			y.call("dur")
+		city.niko.global_position = city.ic_global(NIKO_KARSILAR) if _icte(yer) else city.sur_global(SUR_GIRIS + Vector3(3.6, -0.05, 0.4))
+		city.niko.look_target = player
 
 
 func _gull_lure() -> void:
@@ -1988,11 +2035,12 @@ func _gull_lure() -> void:
 	player.face(ground)
 	await gull.fly_to(ground, 9.0)
 	await _gull_caught(false)
-	# G22: leblebiyle iç mahallede yakalandı: hedef (Giustiniani) ~430 m ötede, surdaki parçada → kararma
+	# G22: leblebiyle iç mahallede yakalandı: hedef (Giustiniani) ~430 m ötede, surdaki parçada → sokağın ağzına yürür
 	if city.saray_kok != null and _icte(player.global_position):
-		await _alana_git(city.sur_global(SUR_GIRIS), city.giustiniani.global_position)
-		player.frozen = false      # masaya kendisi yürür (birkaç adım önüne konuyordu)
+		player.frozen = false
 		_busy = false
+		if GameState.autotest:
+			await _sokaktan(true)
 
 
 ## Martı izni bırakır; kâğıt alınır. Masada yakalandıysa Giustiniani konuşmaya başlar.
@@ -2183,17 +2231,16 @@ func _giust(auto := false) -> void:
 		await _t("D6B_T_SILENT")
 		await _say("SPK_GIUST", "D6B_G_SILENT")
 	_giust_done = true
-	# G22: "İmparator'a git": saray iç mahallede (~430 m içeri) → kararma, sarayın önündeki sokak. Niko kapıda karşılar, huzura
-	# önden yürür (İmparator'un 10 m önüne konuyor, E'ye basınca bir kez daha kararıp ileri alınıyordu)
-	if city.saray_kok != null:
-		city.niko.global_position = city.ic_global(ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7))
-		await _alana_git(city.ic_global(ByzCity.EMPEROR_POS + Vector3(15.6, 0.05, 0.3)), city.emperor.global_position)
-	else:
-		_update_objective()
-	Yoldas.onden(city.niko, player, [city.ic_global(ByzCity.EMPEROR_POS + Vector3(1.0, 0, -1.0))], {"hiz": 2.1, "hizli": 3.2})
+	# G22: "İmparator'a git": saray iç mahallede (~430 m içeri). Oyuncu sokağa kendisi girer (_sokaktan); Niko öbür ağızda karşılar,
+	# huzura önden yürür
+	_update_objective()
+	if _gecis == null:
+		Yoldas.onden(city.niko, player, [ByzCity.EMPEROR_POS + Vector3(1.0, 0, -1.0)], {"hiz": 2.1, "hizli": 3.2})
 	Lore.scatter(self, branch)
 	player.frozen = false
 	_busy = false
+	if GameState.autotest:
+		await _sokaktan(false)
 
 
 func _emperor() -> void:
@@ -2221,17 +2268,16 @@ func _emperor() -> void:
 	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, city.emperor, son, 7.0)
 	_emperor_done = true
 	await _oyun_bitsin()
-	# G22: çıkış kapısı surdaki parçada → kararma, sur yolunun ağzı; Niko kapıya önden yürür ("kapı şu tarafta")
-	if city.saray_kok != null:
-		await hud.fade_to(1.0, 0.6)
-		city.niko.global_position = city.sur_global(SUR_GIRIS + Vector3(1.9, -0.05, 0.2))
-		await _alana_git(city.sur_global(SUR_GIRIS), city.sur_global(ByzCity.EXIT_POS + Vector3(0, 1.6, 0)))
-	else:
-		_update_objective()
-	Yoldas.onden(city.niko, player, [city.sur_global(ByzCity.EXIT_POS + Vector3(-2.2, 0, -1.9))], {"hiz": 2.1, "hizli": 3.2})
+	# G22: çıkış kapısı surdaki parçada. Niko sokağın ağzına önden yürür, öbür uçta kapıya götürür (_sokaktan)
+	_update_objective()
+	Yoldas.onden(city.niko, player, [city.sur_global(ByzCity.EXIT_POS + Vector3(-2.2, 0, -1.9))] if _gecis == null else [
+		city.ic_global(ByzCity.EMPEROR_POS + Vector3(13.4, 0, -0.7)), city.ic_global(Vector3(-5.0, 0, -12.2)), city.ic_global(Vector3(3.5, 0, -12.2)),
+		city.ic_global(SokakGecisi.IC_VARIS + Vector3(0, 0, 1.4))], {"hiz": 2.1, "hizli": 3.2})
 	Lore.scatter(self, branch)
 	player.frozen = false
 	_busy = false
+	if GameState.autotest:
+		await _sokaktan(true)
 
 
 ## Kapı: mektubu aç ya da açma (iki kez onay), sonra beyaz bayrakla çıkış.
@@ -2483,11 +2529,16 @@ func _on_focus(id: String) -> void:
 			p = tr("UI_PROMPT3_LOOK")
 		elif id == "exit" and _emperor_done:
 			p = tr("UI_PROMPT6_EXIT")
+		elif id.begins_with("gecis:"):
+			p = _gecis.istem(id, "LOC7_PALACE")
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
 	if _busy or phase != "free":
+		return
+	if id.begins_with("gecis:"):
+		_sokaktan(id == "gecis:sur")
 		return
 	match id:
 		"kadri", "lutfi", "urban":

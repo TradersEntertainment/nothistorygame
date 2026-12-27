@@ -255,7 +255,7 @@ func oyna() -> bool:
 
 func _baslar_mi() -> bool:
 	return _hal == Hal.KURULU and tur != "gorev" and not _mesgul and _acik_mi() and is_instance_valid(_pl) and is_instance_valid(_govde) \
-		and not _pl.frozen and not _pl.combat and not _pl.is_down and _pl.global_position.distance_to(_govde.global_position) <= YAKIN_M \
+		and not _pl.frozen and load("res://scripts/acikdunya/yan_is_kapi.gd").mesgul(_pl, _hud) == "" and _pl.global_position.distance_to(_govde.global_position) <= YAKIN_M \
 		and not oynaniyor(get_tree())
 
 

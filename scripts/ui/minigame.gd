@@ -85,6 +85,9 @@ func _ready() -> void:
 	_chips.size = Vector2(panel.size.x - 52, 34)
 	_chips.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(_chips)
+	_cikis = _rozet_satiri(CIKIS, "UI_CH7_LEAVE")
+	panel.add_child(_cikis)
+	_cikis_yer()
 	_big = Label.new()
 	_big.add_theme_font_size_override("font_size", 46)
 	_big.add_theme_color_override("font_color", C_GOLD)
@@ -108,6 +111,41 @@ func _ready() -> void:
 	if title_font:
 		_big.add_theme_font_override("font", title_font)
 	area.move_child(_big, area.get_child_count() - 1)
+
+
+# ---------------------------------------------------------------- vazgeçme
+
+## Dört oyunda da ortak çıkış: durum yazısının altında "Q · Vazgeç" (kolda Select). Açılan yan oyundan bitirmeden çıkılamıyordu.
+## Oyun bitip "E · Devam" gelince satır kalkar. Esc duraklatma menüsünde kalır.
+const CIKIS := "Q"
+var _cikis: HBoxContainer
+var vazgecti := false             # oyuncu yarıda bıraktı
+
+
+func _cikis_yer() -> void:
+	if _cikis:
+		_cikis.reset_size()
+		_cikis.position = Vector2(panel.size.x - 28.0 - _cikis.get_combined_minimum_size().x, 58.0)
+
+
+func _input(e: InputEvent) -> void:
+	if _done or _time < 0.4 or _cikis == null or not _cikis.visible or not e.is_action_pressed("quit"):
+		return
+	get_viewport().set_input_as_handled()
+	vazgec()
+
+
+func vazgec() -> void:
+	vazgecti = true
+	Audio.sfx("ui_select", -12.0, 0.8)
+	var s := _simdiye_dek()
+	_sahne_topla()
+	finish(s[0], s[1])
+
+
+## Alt sınıf: yarıda bırakana o ana dek kazandığı sayılır [puan, kazandı]
+func _simdiye_dek() -> Array:
+	return [0, false]
 
 
 func _physics_process(delta: float) -> void:
@@ -274,34 +312,54 @@ func keys(list: Array) -> void:
 	_tuslar = list
 	Hud.bosalt(_chips)
 	for k in list:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 6)
-		var kp := PanelContainer.new()
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = C_FRAME
-		sb.set_corner_radius_all(6)
-		sb.content_margin_left = 8
-		sb.content_margin_right = 8
-		sb.content_margin_top = 1
-		sb.content_margin_bottom = 1
-		sb.shadow_color = Color(0, 0, 0, 0.5)
-		sb.shadow_offset = Vector2(0, 2)
-		sb.shadow_size = 1
-		kp.add_theme_stylebox_override("panel", sb)
-		var kl := Label.new()
-		kl.text = tr(GameState.key_hint(str(k[0])))
-		if not GameState.pad and str(k[0]) != "E":      # WASD, Boşluk, Shift atanabilir; "E: devam" sabit (advance)
-			kl.text = GameState.pad_text(kl.text)
-		kl.add_theme_font_size_override("font_size", 16)
-		kl.add_theme_color_override("font_color", C_INK)
-		kp.add_child(kl)
-		h.add_child(kp)
-		var tl := Label.new()
-		tl.text = tr(str(k[1])).get_slice(" (", 0) if GameState.pad else tr(str(k[1]))      # kolda "(ya da fare)" yazılmaz
-		tl.add_theme_font_size_override("font_size", 16)
-		tl.add_theme_color_override("font_color", C_CREAM)
-		h.add_child(tl)
-		_chips.add_child(h)
+		_chips.add_child(_rozet_satiri(str(k[0]), str(k[1])))
+	if _cikis:
+		_cikis.visible = not list.any(func(k: Array) -> bool: return str(k[0]) == "E")      # bitti: E kapatır
+		((_cikis.get_child(0) as Node).get_child(0) as Label).text = _tus_adi(CIKIS)
+		_cikis_yer()
+
+
+func _tus_adi(k: String) -> String:
+	if k == CIKIS:
+		return "Select" if GameState.pad else k
+	var t := tr(GameState.key_hint(k))
+	if not GameState.pad and k != "E":      # WASD, Boşluk, Shift atanabilir; "E: devam" sabit (advance)
+		t = GameState.pad_text(t)
+	return t
+
+
+## Tuş rozeti ve yanında ne yaptığı
+func _rozet_satiri(tus: String, yazi: String) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var kp := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = C_FRAME
+	sb.set_corner_radius_all(6)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_offset = Vector2(0, 2)
+	sb.shadow_size = 1
+	kp.add_theme_stylebox_override("panel", sb)
+	var kl := Label.new()
+	kl.text = _tus_adi(tus)
+	kl.add_theme_font_size_override("font_size", 16)
+	kl.add_theme_color_override("font_color", C_INK)
+	kp.add_child(kl)
+	h.add_child(kp)
+	var tl := Label.new()
+	tl.text = tr(yazi).get_slice(" (", 0) if GameState.pad else tr(yazi)      # kolda "(ya da fare)" yazılmaz
+	tl.add_theme_font_size_override("font_size", 16)
+	tl.add_theme_color_override("font_color", C_CREAM)
+	if sahnede:
+		tl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		tl.add_theme_constant_override("outline_size", 6)
+	h.add_child(tl)
+	return h
 
 
 ## Alanın ortasında büyük, sönen yazı (TAM KIVAMINDA!, İsabet!...).

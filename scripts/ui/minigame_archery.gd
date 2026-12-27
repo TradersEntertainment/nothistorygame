@@ -336,7 +336,8 @@ func _nisan_uygula() -> void:
 # ---------------------------------------------------------------- girdi ve kurallar
 
 func _input(e: InputEvent) -> void:
-	if _kok == null:
+	super(e)      # Q: vazgeç
+	if _kok == null or e.is_action("quit"):
 		return
 	if e is InputEventMouseMotion:
 		var k := 0.0022 * float(GameState.settings.get("mouse", 1.0)) * UZAK / R * lerpf(1.0, 0.62, _cekis)
@@ -574,6 +575,10 @@ func _bitir() -> void:
 	if iyi:
 		_alkis()
 		_hasan.emote("cheer")
+
+
+func _simdiye_dek() -> Array:
+	return [_en_iyi, _en_iyi >= KAZAN]
 
 
 func _kapat() -> void:

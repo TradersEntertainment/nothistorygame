@@ -58,7 +58,7 @@ var _yaklas := 0.0
 func _init() -> void:
 	host_speaker = "SPK_WINE"
 	sahnede = true
-	alt_pay = 168.0
+	alt_pay = 196.0
 
 
 func setup() -> void:
@@ -244,6 +244,10 @@ func _process(delta: float) -> void:
 			return
 
 
+func _simdiye_dek() -> Array:
+	return [_en_iyi, _kazandi]
+
+
 func _finish_now() -> void:
 	_sahne_topla()
 	finish(_en_iyi, _kazandi)
@@ -419,6 +423,9 @@ func _draw_cards(f: Font, tf: Font) -> void:
 	var bedel := [-float(_cfg["low"]), -float(_cfg["fair"]), 0.0, float(_cfg["sweet"]) if _sweet > 0 else -6.0]
 	var gir := clampf((_time - 0.3) / 0.35, 0.0, 1.0)
 	gir = 1.0 - pow(1.0 - gir, 3.0)
+	# Ne yapacağı: kartların üstünde tek satır (cetveldeki yeşil bölgenin ne demek olduğu yazmıyordu)
+	var ne := tr("MG_HAG_TARGET") % int(_start * 0.6)
+	_yazi(f, Vector2(0, s.y - 34.0 - ch - 22.0), ne, 20, Color("b8f5c4") if _ask <= _start * 0.6 else C_CREAM, s.x, HORIZONTAL_ALIGNMENT_CENTER)
 	for i in 4:
 		var c := Rect2(Vector2(x0 + i * (cw + ara), s.y - 34.0 - ch * gir), Vector2(cw, ch))
 		_cards[i] = c

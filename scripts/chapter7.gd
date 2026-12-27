@@ -29,10 +29,9 @@ const WALL_SECONDS := 7.0
 const CAMP_LOCS := ["kitchen", "tent", "artillery", "market", "otag"]
 const BYZ_LOCS := ["chancery", "walls", "palace", "cell", "outside"]
 const TERMOS_X := -0.38
-## 7b: iç mahalle ile surların arası 450 m boş yol; Bölüm 6 bu yolu kararmayla geçer, burada geçiş yoktu. Sokağın ağzında E ile
-## geçilir, saat harcanmaz; yürümek ve uçmak serbest. IC: iç mahallenin doğu ucu (iç yerel), SUR: sur parçasının iç kenarı
-const GECIS_IC := Rect2(14.0, -18.5, 4.0, 8.5)
-const GECIS_SUR := Rect2(18.0, -18.5, 2.6, 40.0)
+## 7b: iç mahalle ile surların arası 450 m boş yol. Sokağın ağzında E ile geçilir (6b ile aynı parça), saat harcanmaz; yürümek ve
+## uçmak serbest
+const SokakGecisi := preload("res://scripts/acikdunya/sokak_gecisi.gd")
 const ROUTE_LOC := {"A": "kitchen", "B": "tent", "C": "artillery", "Y": "market"}
 const SPEAKERS := {"kadri": "SPK_KADRI", "lutfi": "SPK_LUTFI", "urban": "SPK_URBAN", "guards": "SPK_HASAN",
 	"niko": "SPK_NIKO", "theodoros": "SPK_THEODOROS", "giustiniani": "SPK_GIUST", "emperor": "SPK_EMPEROR"}
@@ -107,6 +106,8 @@ func _ready() -> void:
 		_build_city()
 		set_meta("steps", "stone")              # Bizans sokakları taş (müzik iki dalda da Büro teması: Nihat'ın bölümü)
 	_build_door()
+	if city and city.saray_kok != null:
+		_gecis = SokakGecisi.kur(self, city, player, hud, func() -> bool: return phase in ["free", "git"] and not _busy)
 	player.show_remote(true)
 	var pw := player.enable_nihat_powers(7)
 	# Tek harita: uçuş dünyanın üstünde (yer işaretleri, parçalar, konma noktaları World1453'ten; çarpışma WorldFlight)
@@ -180,7 +181,11 @@ func _process(_delta: float) -> void:
 			_is_t = 0.55
 			Audio.sfx("radio_beep", -17.0, 2.1)
 		return
-	if phase != "free":
+	if phase in ["free", "git"] and _gecis != null:
+		_gecis.yokla()
+	if phase == "git" and not _tolgaya_gidiyor():      # rapor edilen yere ya da daktiloya yürüyor
+		_gozetle(_delta)
+	if phase != "free" and not _tolgaya_gidiyor():
 		hud.set_chase("", 0.0)
 		if player.tarayici and player.tarayici.isi:
 			player.tarayici_ac(false)
@@ -188,7 +193,6 @@ func _process(_delta: float) -> void:
 	if player.tarayici and not player.tarayici.isi:      # sahada iz ararken elde, raporda ve sonunda cepte
 		player.tarayici_ac(true)
 		player.tarayici.izler = _kalan_izler
-	_gecis_yokla()
 	_gozetle(_delta)
 	if _busy:
 		return               # tarama sürerken tarayıcı rengini _scan sürer (yakınlık rengi onu eziyordu)
@@ -220,7 +224,7 @@ func _kalan_izler() -> Array:
 	var l: Array = []
 	if _goruldu:
 		return l
-	if _scanned.has(_truth) and is_instance_valid(_tolga):
+	if (_scanned.has(_truth) or _tolgaya_gidiyor()) and is_instance_valid(_tolga):
 		return [_tolga]
 	for loc: String in _traces:
 		if not _scanned.has(loc):
@@ -234,37 +238,19 @@ const IZ_AD := {"shells": "UI_CLUE3_SHELLS", "tape": "UI_CLUE3_TAPE", "page": "U
 	"tassel": "UI_IZ_TASSEL", "sticker": "UI_IZ_STICKER", "phone": "UI_IZ_PHONE", "card": "UI_IZ_CARD", "flag": "UI_IZ_FLAG", "feather": "UI_IZ_FEATHER"}
 
 
-## Oyuncu geçiş yerinde mi: istem player.zone_focus ile (bakılan yere bağlı değil)
-func _gecis_yokla() -> void:
-	if city == null or city.saray_kok == null:
-		return
-	var g := ""
-	if not _busy and not player.frozen and (player.powers == null or not player.powers.flying):
-		var ic := city.saray_kok.to_local(player.global_position)
-		var su := city.to_local(player.global_position)
-		if GECIS_IC.has_point(Vector2(ic.x, ic.z)):
-			g = "gecis:sur"
-		elif GECIS_SUR.has_point(Vector2(su.x, su.z)):
-			g = "gecis:ic"
-	if g != "" or player.zone_focus.begins_with("gecis:"):
-		player.zone_focus = g
+var _gecis: Node
 
-
-## Kararıp öbür parçada açılır (chapter6 _alana_git)
 func _gec(sura: bool) -> void:
 	if _busy:
 		return
 	_busy = true
-	player.zone_focus = ""
-	player.frozen = true
-	hud.set_prompt("")
-	await hud.fade_to(1.0, 0.6)
-	player.global_position = city.sur_global(Vector3(21.9, 0.05, -15.4)) if sura else city.ic_global(Vector3(12.6, 0.05, -14.3))
-	player.face(city.giustiniani.global_position + Vector3(0, 1.4, 0) if sura else city.ic_global(Vector3(0, 1.4, -15.5)))
-	await city.alan_gecis(player.global_position)
-	await hud.fade_to(0.0, 0.6)
-	player.frozen = false
+	await _gecis.gec(sura, {"bak": city.giustiniani.global_position if sura else city.ic_global(Vector3(0, 1.4, -15.5))})
 	_busy = false
+
+
+## İşaretler: öbür yakadaki yer için sokağın bu yakadaki ağzı
+func _yakada(l: Array) -> Array:
+	return l if _gecis == null else l.map(func(s: Array) -> Array: return [_gecis.hedef(s[0])] + s.slice(1))
 
 
 func _loyalty() -> float:
@@ -794,16 +780,16 @@ func _update_objective() -> void:
 		ids.append("trace:" + loc)
 	var kapida := {"report": tr("UI_OBJ7_REPORT_SPOT")}
 	if _goruldu:      # iş belli: geriye rapor kaldı ("izleri bul" yazmaya devam ediyordu)
-		hud.set_objective(tr("UI_OBJ7_DON") % clock, null, 0.3, hud.spots(["report"], Callable(), kapida, 0.3))
+		hud.set_objective(tr("UI_OBJ7_DON") % clock, null, 0.3, _yakada(hud.spots(["report"], Callable(), kapida, 0.3)))
 		return
-	if _scanned.has(_truth) and is_instance_valid(_tolga):
-		var iz_de: Array = [[func(): return _tolga if _gor_bekle > 40.0 and is_instance_valid(_tolga) else null, "", 1.9]]
-		hud.set_objective(tr("UI_OBJ7_GOR") % clock, null, 0.3, iz_de + hud.spots(["report"], Callable(), kapida, 0.3))
+	if (_scanned.has(_truth) or _tolgaya_gidiyor()) and is_instance_valid(_tolga):
+		var iz_de: Array = [[func(): return _tolga if (_gor_bekle > 40.0 or phase == "git") and is_instance_valid(_tolga) else null, "", 1.9]]
+		hud.set_objective(tr("UI_OBJ7_GOR") % clock, null, 0.3, iz_de + ([] if phase == "git" else hud.spots(["report"], Callable(), kapida, 0.3)))
 		return
 	if _scanned.size() + _talked.size() >= 1 or _hour >= SUNSET - 1.0:
 		ids.append("report")      # ilk izden ya da ilk tanıktan sonra rapor kapısı da adıyla işaretli (dönüş yolu aranıyordu)
-	hud.set_objective(tr("UI_OBJ7") % [clock, _scanned.size()], null, 0.3, hud.spots(ids,
-		func(id): return _scanned.has(str(id).trim_prefix("trace:")), kapida, 0.3))
+	hud.set_objective(tr("UI_OBJ7") % [clock, _scanned.size()], null, 0.3, _yakada(hud.spots(ids,
+		func(id): return _scanned.has(str(id).trim_prefix("trace:")), kapida, 0.3)))
 
 
 ## Saat harcar. Güneş batarsa rapor zorunlu olur.
@@ -1009,10 +995,10 @@ func _gozetle(delta: float) -> void:
 		_is_t = 5.0
 		_is_sayac += 1
 		Saha.isle(_tolga, _truth, _is_sayac)
-	var sicak := _scanned.has(_truth)
+	var sicak := _scanned.has(_truth) or _tolgaya_gidiyor()
 	if sicak and not _goruldu:
 		_gor_bekle += delta
-	if _goruldu or _busy or _reporting or player.frozen or _iz_tut >= 0.0 or hud.is_choosing() or (player.powers and player.powers.flying) \
+	if _goruldu or _busy or (_reporting and not _tolgaya_gidiyor()) or player.frozen or _iz_tut >= 0.0 or hud.is_choosing() or (player.powers and player.powers.flying) \
 			or not Saha.gorunur(player, _tolga, 17.0 if sicak else 9.0, _route == "B"):
 		_gor_t = 0.0
 		return
@@ -1654,11 +1640,14 @@ func _npc_node(npc: String) -> Node3D:
 ## Telsiz sürerken daktiloya basan oyuncu donuk beklemez (17 sn sürüyordu): kâğıdı takar, sözü gezinerek dinler; söz
 ## bitince hâlâ daktilonun başındaysa rapor açılır
 var _rapor_bekler := false
+var _git_rapor := false      # "git": daktiloya dönüyor
+var _daktiloda := false
 
 func _rapor_beklet() -> void:
 	if _rapor_bekler:
 		return
 	_rapor_bekler = true
+	hud.set_prompt("")      # kâğıt takıldı: istem durunca oyuncu E'ye basıp duruyor, yanıt yok sanıyordu
 	player.hand_gesture("reach")
 	Audio.sfx("typewriter", -18.0)
 	while is_inside_tree() and phase == "free" and _outcome == "" and hud.chain_busy():
@@ -1666,6 +1655,51 @@ func _rapor_beklet() -> void:
 	_rapor_bekler = false
 	if is_inside_tree() and phase == "free" and not _busy and _outcome == "" and player.focus_id == "report":
 		_report()
+	elif is_inside_tree():
+		_on_focus(player.focus_id)
+
+
+## Rapora yazacak bir şey var mı: bir iz tarandı, bir tanık konuştu ya da konuşurken dinlendi (bölümün ilk saniyesinde rapor
+## yazılıp tek yanlış yerle bölüm bitiyordu)
+func _bir_iz_var() -> bool:
+	return GameState.autotest or _goruldu or not (_scanned.is_empty() and _talked.is_empty() and _eaves.is_empty()) or not _time_left()
+
+
+## Rapordan sonra gidilecek yere oyuncu kendisi yürür (kararıp 23 m ötede açılıyordu). O sırada tarama, konuşma ve saat durur;
+## uçmak, saklanmak ve sokağın geçidi açıktır. oldu: ne zaman vardı sayılır. Bot olduğu yere konur
+func _yerine_git(oldu: Callable, yazi := "", yer: Variant = null, bot_yer := Vector3.INF) -> void:
+	if GameState.autotest:
+		if bot_yer != Vector3.INF:
+			player.global_position = bot_yer
+			if city:
+				await city.alan_gecis(bot_yer)
+	phase = "git"
+	_busy = false
+	player.frozen = false
+	_update_objective()
+	if yazi != "":
+		var h := int(_hour)
+		hud.set_objective(tr(yazi) % ("%02d:%02d" % [h, int(round((_hour - h) * 60.0))]), _gecis.hedef(yer) if _gecis != null else yer, 0.3)
+	while is_inside_tree() and not (oldu.call() and not _busy):
+		await get_tree().process_frame
+	_busy = true
+	phase = "report"
+	player.frozen = true
+	hud.set_prompt("")
+	hud.set_objective("")
+	if player.powers:
+		player.powers.set_flying(false)
+		player.powers.set_cloak(false)
+
+
+## Yerini bilip rapora yazdı, bakmaya gidiyor: tarayıcı Tolga'yı gösterir, oyuncu onu kendisi görür
+func _tolgaya_gidiyor() -> bool:
+	return phase == "git" and not _git_rapor and not _goruldu and is_instance_valid(_tolga) and str(GameState.flags.get("ch7_report", "")) == _truth
+
+
+func _yakininda(yer: Vector3, r: float) -> bool:
+	return not (player.powers and player.powers.flying) and Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < r \
+			and absf(player.global_position.y - yer.y) < 2.5
 
 
 ## Daktilo başında: şüphelinin konumu. Doğruysa 7.1, yanlışsa 7.2.
@@ -1700,8 +1734,8 @@ func _report() -> void:
 	GameState.flags["ch7_report"] = loc
 	if loc == _truth:
 		await _found(loc)
-		_outcome = "7.1"
 		await _file_report()
+		_outcome = "7.1"
 	else:
 		await _lost(loc)
 		_outcome = "7.2"
@@ -1715,35 +1749,34 @@ func _auto_answer() -> String:
 	return _truth
 
 
-## Doğru yer, ama Nihat henüz kendi gözüyle görmedi (yeri tanıktan öğrendi): gidip uzaktan bakar. Gördüyse rapora geçilir.
+## Doğru yer, ama Nihat henüz kendi gözüyle görmedi (yeri tanıktan öğrendi): oraya yürür, uzaktan bakar. Gördüyse rapora geçilir.
 func _found(loc: String) -> void:
 	if _goruldu and loc != "outside":
 		return
-	if not _goruldu:
-		await hud.fade_to(1.0, 0.5)
+	var iz := (_traces[loc]["node"] as Node3D).global_position
 	if loc == "outside":
 		if not _goruldu:      # kapının önü: yerde bez, geçitten çıkan ayak izleri
-			player.global_position = city.sur_global(ByzCity.EXIT_POS + Vector3(-5.6, 0.05, 1.0))
-			player.face(city.sur_global(ByzCity.EXIT_POS + Vector3(0.5, 1.2, 0.2)))
-			await city.alan_gecis(player.global_position)
-			await hud.fade_to(0.0, 0.6)
+			var kapi := city.sur_global(ByzCity.EXIT_POS + Vector3(0.5, 1.2, 0.2))
+			await _yerine_git(_yakininda.bind(iz, 6.0), "UI_OBJ7_BAK", iz, city.sur_global(ByzCity.EXIT_POS + Vector3(-5.6, 0.05, 1.0)))
+			await _bak(kapi)
 			await _n("D7_N_FOUND_OUT")
 		await hud.budget_map(tr("UI_CH7_MAP"), tr("UI_CH7_MAP_FROM"), tr("UI_CH7_MAP_TO"), 3.0)
 		await _n("D7_N_BUDGET")
 		_goruldu = true
 		return
 	if loc == "cell":
-		player.global_position = (_traces["cell"]["node"] as Node3D).global_position + Vector3(0.8, 0.05, 0.6)
-		await _hucre_gor(false)
+		await _yerine_git(_yakininda.bind(iz, 3.2), "UI_OBJ7_BAK", iz, iz + Vector3(0.8, 0.05, 0.6))
+		await _hucre_gor(true)
 		_goruldu = true
 		return
+	# Ordugâhta onu oyuncunun gözü bulur (_gozetle → _tolga_goruldu: bakış ve sözler orada)
 	var spot := _tolga.global_position
-	player.global_position = _clear_view(spot, _tolga)      # önünde aşçı ya da çadır olmayan bir açı (aşçı kadrajı kaplıyordu)
-	player.face(spot + Vector3(0, 0.85 if _route == "B" else 1.1, 0))
-	_goruldu = true
-	await hud.fade_to(0.0, 0.6)
-	await _tolga_seyret()
-	await _n("D7_N_FOUND2")
+	if GameState.autotest:
+		player.face(spot + Vector3(0, 0.85 if _route == "B" else 1.1, 0))
+	await _yerine_git(func() -> bool:
+		if GameState.autotest:
+			player.face(_tolga.global_position + Vector3(0, 1.0 if _route == "B" else 1.4, 0))
+		return _goruldu, "", null, _clear_view(spot, _tolga) if GameState.autotest else Vector3.INF)
 
 
 ## Uzaktan bakış noktası: hedef kişiyle arası boş (görünür bir katı ya da başka biri yok) ilk açı.
@@ -1781,25 +1814,25 @@ func _clear_view(spot: Vector3, target: Node3D) -> Vector3:
 
 ## Yanlış yer: iz kaybedildi. Büro Baskısı +2.
 func _lost(loc: String) -> void:
-	await hud.fade_to(1.0, 0.5)
 	var spot: Vector3 = (_traces[loc]["node"] as Node3D).global_position
-	player.global_position = spot + Vector3(2.2, 0.05, 2.2)
-	player.face(spot + Vector3(0, 0.5, 0))
-	if day:      # "Keçi beni süzüyor": iki adım sokulur, gözünü ayırmaz (put gibi duruyordu)
+	var hayvan: Node3D
+	if day:
+		hayvan = day.goat
 		day.goat.chase = null
-		day.goat.position = spot
-		day.goat.follow = player
+		day.goat.position = spot      # oyuncu daktiloya bakarken; oraya varınca keçiyi izin başında bulur
 	else:
-		var hen := Chicken.new()
-		hen.position = spot
-		add_child(hen)
-		await city.alan_gecis(spot)      # sur tarafı 450 m ötede: arazi çarpışması orada kurulsun
+		hayvan = Chicken.new()
+		hayvan.position = spot
+		add_child(hayvan)
+	await _yerine_git(func() -> bool: return _yakininda(spot, 4.2) or _yakininda(hayvan.global_position, 3.4), "UI_OBJ7_BAK", spot, spot + Vector3(2.2, 0.05, 2.2))
+	await _bak(hayvan.global_position + Vector3(0, 0.5, 0))
+	if day:      # "Keçi beni süzüyor": iki adım sokulur, gözünü ayırmaz (put gibi duruyordu)
+		day.goat.follow = player
 	# "Tarayıcı ötüyor": alet elde kalır, ibresi hayvanın üstünde
 	phase = "lost"
 	player.tarayici_ac(true)
 	if player.tarayici:
 		player.tarayici.izler = func() -> Array: return [day.goat] if day else []
-	await hud.fade_to(0.0, 0.6)
 	player.frozen = false      # donukken konuşunca alet cebe giriyor
 	await _n("D7_N_LOST_GOAT" if day else "D7_N_LOST_HEN")
 	await _say("SPK_MUFIDE", "D7_M_LOST" if day else "D7_M_LOST_HEN")
@@ -1810,12 +1843,13 @@ func _lost(loc: String) -> void:
 ## Rapor gönderilsin mi? Bekletmek empatik bir seçim: Sadakat < 35 ise Yönetmelik Duvarı.
 func _file_report() -> void:
 	hud.set_objective("")
-	if player.global_position.distance_to(door.global_position + Vector3(1.4, 0.05, -1.3)) > 2.5:      # başındaysa kararmaz
-		await hud.fade_to(1.0, 0.5)
-		_daktilo_basina()
-		if city:
-			await city.alan_gecis(player.global_position)
-		await hud.fade_to(0.0, 0.5)
+	var masa := door.global_position + Vector3(1.4, 0.05, -1.3)
+	if player.global_position.distance_to(masa) > 2.5:      # daktiloya kendisi döner, E ile raporu yazar
+		_daktiloda = GameState.autotest
+		_git_rapor = true
+		await _yerine_git(func() -> bool: return _daktiloda, "", null, masa)
+		_git_rapor = false
+		await _bak(door.global_position + Vector3(1.4, 0.9, -0.3), 0.4)
 	player.frozen = true
 	var loc_name := tr("LOC7_" + _truth.to_upper())
 	await _raporu_yaz(tr(GameState.line_variant("UI_CH7_REPORT_TEXT")) % loc_name)     # fes kapalıysa "Fes: yok"
@@ -2188,7 +2222,11 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if not _busy and phase == "free":
+	if not _busy and phase == "git" and id == "report" and _git_rapor:
+		p = tr("UI_PROMPT7_REPORT")
+	elif not _busy and phase in ["free", "git"] and id.begins_with("gecis:"):
+		p = _gecis.istem(id)
+	elif not _busy and phase == "free":
 		if SPEAKERS.has(id):
 			p = tr("UI_PROMPT3_TALK") % tr(SPEAKERS[id] if id != "guards" else "UI_CH7_GUARDS")
 		elif id == "clerk:6":
@@ -2197,14 +2235,18 @@ func _on_focus(id: String) -> void:
 			p = tr("UI_PROMPT6_CLERK") % ByzCity.GREEK[int(id.trim_prefix("clerk:"))]     # yanıt veriyordu ama istem yoktu
 		elif id.begins_with("trace:") and not _scanned.has(id.trim_prefix("trace:")):
 			p = tr("UI_PROMPT7_SCAN")
-		elif id == "report":
-			p = tr("UI_PROMPT7_REPORT")
-		elif id.begins_with("gecis:"):
-			p = "E · " + tr("LOC7_WALLS" if id == "gecis:sur" else "LOC7_CHANCERY")
+		elif id == "report" and not _rapor_bekler:
+			p = tr("UI_PROMPT7_REPORT" if _bir_iz_var() else "UI_PROMPT7_BOS")
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
+	if not _busy and phase in ["free", "git"] and id.begins_with("gecis:"):
+		_gec(id == "gecis:sur")
+		return
+	if not _busy and phase == "git" and _git_rapor and id == "report":
+		_daktiloda = true
+		return
 	if _busy or phase != "free":
 		return
 	if id == "clerk:6":
@@ -2214,12 +2256,12 @@ func _on_interact(id: String) -> void:
 	elif id.begins_with("trace:"):
 		_scan(id.trim_prefix("trace:"))
 	elif id == "report":
-		if hud.chain_busy() and not GameState.autotest:
+		if not _bir_iz_var():
+			player.hand_gesture("reach")      # kâğıt boş kalır: istem ne gerektiğini yazıyor
+		elif hud.chain_busy() and not GameState.autotest:
 			_rapor_beklet()
 		else:
 			_report()
-	elif id.begins_with("gecis:"):
-		_gec(id == "gecis:sur")
 	elif id.begins_with("clerk:"):
 		hud.bark("SPK_CLERK", "D7_CLERK_QUEUE", 2.5)
 	else:
