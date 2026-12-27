@@ -443,7 +443,7 @@ func _servis_kur() -> void:
 	Props.strip_outlines(tray)
 	for b in _bowls:
 		b.visible = false
-	Props.interactable(self, "servis", Vector3(1.9, 1.7, 1.6), p + Vector3(0.3, 0.85, 0.2))
+	Props.is_kutusu(self, "servis", Vector3(1.9, 1.7, 1.6), p + Vector3(0.3, 0.85, 0.2))
 
 
 ## Kazandan bir kâse çorba: el uzanır, kâse tepsiye konur

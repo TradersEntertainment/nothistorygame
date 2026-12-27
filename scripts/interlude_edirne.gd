@@ -222,7 +222,7 @@ func _is_yap(ad: String, yer: Vector3, boy: Vector3, hedef: String, istem: Strin
 		await _wait(0.1)
 		return
 	var id := "ed_" + ad
-	var kutu := Props.interactable(palace, id, boy, yer)
+	var kutu := Props.is_kutusu(palace, id, boy, yer)
 	var oldu := [false]
 	var odak := func(o: String) -> void: hud.set_prompt(tr(istem) if o == id else "")
 	var bas := func(o: String) -> void:

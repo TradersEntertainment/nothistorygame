@@ -368,7 +368,7 @@ func _kurek_birak(i: int) -> void:
 ## Oyuncunun kendi işi: yere yürür, E'ye basar (kere kez). Beklerken serbesttir
 func _yap(id: String, yer: Vector3, boy: Vector3, hedef: String, istem: String) -> void:
 	hud.set_objective(tr(hedef), yer, 0.4)
-	Props.interactable(self, id, boy, yer)
+	Props.is_kutusu(self, id, boy, yer)
 	_is_id = id
 	_is_istem = tr(istem)
 	player.frozen = false

@@ -1550,7 +1550,7 @@ func _eyup_phase() -> void:
 		else:
 			hud.say_chain([["SPK_AKSEMSEDDIN", "D31O_AK_03"]])
 		_kazma_ver()
-		Props.interactable(_stage, "dig", Vector3(2.0, 1.4, 2.0), DIG + Vector3(0, 0.6, 0))
+		Props.is_kutusu(_stage, "dig", Vector3(2.0, 1.4, 2.0), DIG + Vector3(0, 0.6, 0))
 	player.frozen = false
 	var layer := 0
 	var prog := 0.0
@@ -1881,7 +1881,7 @@ func _scaffold_phase() -> void:
 	for k in 3:
 		var lp := pc + Vector3(-1.2 + k * 1.2, 0, 1.75)
 		_lash_points.append(lp)
-		Props.interactable(_stage, "lash_%d" % k, Vector3(0.9, 1.4, 0.9), lp + Vector3(0, 0.7, 0))
+		Props.is_kutusu(_stage, "lash_%d" % k, Vector3(0.9, 1.4, 0.9), lp + Vector3(0, 0.7, 0))
 	# İp kangalı (iskelenin dibinde), marangoz platformda çekiç vuruyor
 	_coil = Node3D.new()
 	_stage.add_child(_coil)

@@ -373,7 +373,7 @@ func _merdiven_omuzda() -> void:
 func _merdivene_gir() -> void:
 	phase = "gir"
 	var yer := START + Vector3(0, Blachernae.slope_y(START.z) + 0.05, 0)
-	var ib := Props.interactable(self, "merdiven", Vector3(1.4, 1.6, 2.4), yer + Vector3(0.1, 1.1, 0))
+	var ib := Props.is_kutusu(self, "merdiven", Vector3(1.4, 1.6, 2.4), yer + Vector3(0.1, 1.1, 0))
 	hud.set_objective(tr("UI_OBJ30O_GIR"), yer + Vector3(0, 1.3, 0))
 	player.odak_yenile()
 	if _kestirme():

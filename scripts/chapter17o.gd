@@ -735,7 +735,7 @@ const OGREN := {"powder": "UI_17O_OGREN_POWDER", "ball": "UI_17O_OGREN_BALL", "r
 func _ogren_kur() -> void:
 	for k: String in OGREN:
 		var p: Vector3 = gun_crew.supplies[k]
-		_ogren[k] = Props.interactable(self, "ogren_" + k, Vector3(1.6, 1.5, 1.6), p + Vector3(0, 0.75, 0))
+		_ogren[k] = Props.is_kutusu(self, "ogren_" + k, Vector3(1.6, 1.5, 1.6), p + Vector3(0, 0.75, 0))
 	hud.set_objective(tr("UI_OBJ17O_OGREN") % 0, hud.spot(["ogren_powder", "ogren_ball", "ogren_rammer"]))
 
 

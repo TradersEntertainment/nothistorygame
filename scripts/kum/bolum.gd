@@ -446,14 +446,15 @@ func _istem_yazi(istem: String) -> String:
 	return GameState.tr_pad(istem) if y.begins_with("E") and y.substr(1, 1) in [":", " "] or y.begins_with("[E]") else "%s: %s" % [GameState.key_name("interact"), y]
 
 
-## Varlığın üstünde E bekler. sure > 0: tuş basılı tutulur, istemde yüzde yazar
-func _etkilesim(k: Node3D, istem: String, hedef: String, sure := 0.0, yalniz_yaninda := false) -> void:
+## Varlığın üstünde E bekler. sure > 0: tuş basılı tutulur, istemde yüzde yazar. soz: kişiyle konuşma (değilse iş: başka söz
+## sürerken de E bunundur)
+func _etkilesim(k: Node3D, istem: String, hedef: String, sure := 0.0, yalniz_yaninda := false, soz := false) -> void:
 	if k == null:
 		return
 	var ab: AABB = k.get_meta("kum_aabb", AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1.6, 1)))
 	var id := "kum:" + String(k.name)
 	var boy := Vector3(maxf(ab.size.x + 0.15, 0.6), maxf(ab.size.y + 0.15, 0.8), maxf(ab.size.z + 0.15, 0.6))
-	var g := Props.interactable(k, id, boy, ab.get_center())
+	var g := Props.interactable(k, id, boy, ab.get_center()) if soz else Props.is_kutusu(k, id, boy, ab.get_center())
 	if hedef != "":
 		hud.set_objective(hedef, k, ab.size.y + 0.4)
 	var yazi := _istem_yazi(istem)
@@ -498,7 +499,7 @@ func _konus(a: Dictionary, hedef: String) -> void:
 	var p := _kisi(a)
 	if p and bool(a.get("yaklas", true)):
 		_gezmeyi_kes(p)
-		await _etkilesim(kum.varlik_adli(String(a["kisi"])), String(a.get("istem", "UI_KUM_OYNA_KONUS")), hedef)
+		await _etkilesim(kum.varlik_adli(String(a["kisi"])), String(a.get("istem", "UI_KUM_OYNA_KONUS")), hedef, 0.0, false, true)
 	if not is_inside_tree() or _kapaniyor:
 		return
 	player.frozen = true

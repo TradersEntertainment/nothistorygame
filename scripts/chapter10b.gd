@@ -1497,7 +1497,7 @@ func _oyuncu_yapar(id: String, yer: Vector3, boy: Vector3, hedef: String, istem:
 	player.frozen = false
 	while hazir.is_valid() and not hazir.call() and is_inside_tree():
 		await get_tree().process_frame
-	var n := Props.interactable(self, id, boy, p)
+	var n := Props.is_kutusu(self, id, boy, p)
 	_is_id = id
 	_is_istem = istem
 	player.odak_yenile()
