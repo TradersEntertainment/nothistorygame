@@ -25,4 +25,20 @@ const CLIPS := [
 			{"t": 0.0, "do": "_player().camera.set('fov', 24.0)"},
 			{"t": 0.0, "aim": ["sv('mehmed')", 1.2, 0.05]},
 		]},
+	# 4 Dinleyen, kısa (Zaman Bürosu; "anlar=9" ile): Edison boydan, ortada: Tesla'yı dinler, söz ona geçer, yine dinler.
+	# 11,2 sn'den sonrası denetim (filmden kesilir): Edison, Tesla ve Sokrates'in göz bebeği zorla aşağıda, yakından
+	{"id": "buro_dinler", "ch": "3", "v": "", "bot": false, "when": "loose() and after(20.0) and sakin(2.0)", "wait": 900.0, "lead": 0.3, "dur": 40.0,
+		"until": "_drive_t > 14.4", "tail": 0.1, "drive": "steps", "nohands": true, "cap": ["", ""], "steps": [
+			{"t": 0.0, "do": "sv('bureau').set('_amb_on', false)"},
+			{"t": 0.0, "do": "sv('bureau').set('_wait_said', true)"},
+			{"t": 0.0, "do": "buro_reel()"},
+			{"t": 0.45, "pos": Vector3(14.4, 0.05, -49.6), "aim": ["sv('bureau').get('_fg')['edi']", 0.93, 0.02]},
+			{"t": 0.45, "do": "_player().camera.set('fov', 38.0)"},
+			{"t": 0.45, "do": "kirpma_say(['edi', 'tes'])"},
+			{"t": 11.15, "do": "kirpma_say(['edi', 'tes'])"},
+			{"t": 11.2, "do": "goz_asagi(['edi', 'tes', 'sok'])"},
+			{"t": 11.2, "do": "yuze_git('edi')"},
+			{"t": 12.2, "do": "yuze_git('tes')"},
+			{"t": 13.2, "do": "yuze_git('sok')"},
+		]},
 ]

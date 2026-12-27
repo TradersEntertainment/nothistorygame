@@ -16,7 +16,8 @@ const KAPAN := 0.085          # 2-3 kare
 const DUR := 0.035
 const AC := 0.165             # 4-5 kare
 const EN_SIK := 0.9           # iki kırpma arası en az (ek kırpmalar üst üste binmesin)
-const DONUS := 0.30           # baş bu kadar (rad) hızla dönerse kırpar
+const DONUS := 0.30           # baş bu kadar (rad) hızla dönerse kırpar: dönüş bitince (bakış yön değiştirirken kapak açık, gözün önden gittiği görünür)
+const DURUL := 0.12           # baş bu kadar geriden geliyorsa hâlâ dönüyor
 const UYKU := ["sleep", "doze", "dead"]
 
 const KW := 16                # kapak rengi karosu (goz_kapak.py KW, KH, PAY)
@@ -87,9 +88,11 @@ var _son := 9.0                   # son kırpmadan beri
 var _cift := false
 var _huy := 1.0                   # kişinin sıklığı
 var _yon := Vector3.ZERO
+var _dondu := false               # hızlı dönüş oldu: durulunca kırpar
 var _rng := RandomNumberGenerator.new()
 var zorla := -1.0                 # denetim (tests/_cevre/yuz_pano): 0-1 sabit kapanma; < 0 kırpma
 static var sayac := 0             # denetim: başlayan kırpma
+var kez := 0                      # denetim: bu kişinin kırpması
 
 
 static func var_mi(ad: String) -> bool:
@@ -187,21 +190,26 @@ func adim(dt: float, uzak: float) -> void:
 		return
 	_son += dt
 	_bek -= dt
-	# Baş hızla dönünce göz kırpılır (bakış atlarken)
+	# Baş hızla dönünce göz kırpılır; dönüş ve göz sıçraması sürerken yeni kırpma başlamaz
 	var yn: Vector3 = yuz.rig.head.global_basis.z
 	if _yon == Vector3.ZERO:
 		_yon = yn
 	var fark := _yon.angle_to(yn)
 	_yon = _yon.slerp(yn, clampf(dt * 5.0, 0.0, 1.0)) if fark > 0.001 and fark < 3.0 else yn
 	if fark > DONUS:
-		iste()
-		_yon = yn
+		_dondu = true
+	if fark > DURUL or (goz != null and goz.sicriyor()):
+		_bek = maxf(_bek, 0.06)
+	elif _dondu:
+		_dondu = false
+		iste(0.05)
 	if _t < 0.0:
 		if _bek > 0.0:
 			_koy(0.0)
 			return
 		_t = 0.0
 		sayac += 1
+		kez += 1
 		_son = 0.0
 		_cift = not _cift and _rng.randf() < 0.12           # arada iki kez üst üste
 		_bek = 0.30 if _cift else _rng.randf_range(ARALIK.x, ARALIK.y) * _huy
@@ -252,6 +260,7 @@ func _goz_adim(dt: float, uzak: float) -> void:
 
 func _goz_birak() -> void:
 	_goz_dt = 0.0
+	goz.birak()
 	if goz.g == Vector2.ZERO:
 		return
 	goz.g = Vector2.ZERO

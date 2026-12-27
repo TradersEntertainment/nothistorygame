@@ -79,7 +79,7 @@ var _bos_t := 0.0
 var _hedefli := false
 var _sicrar := false
 var _rng := RandomNumberGenerator.new()
-var zorla := Vector2.INF             # denetim: sabit açı
+var zorla := Vector2.INF             # denetim: sabit açı (sınırlar içinde)
 
 
 static func var_mi(ad: String) -> bool:
@@ -134,7 +134,7 @@ func adim(dt: float, yuz, dun: Transform3D, uzak: float) -> bool:
 		g = Vector2.ZERO
 		return false
 	if zorla != Vector2.INF:
-		g = zorla
+		g = Vector2(clampf(zorla.x, -YAN_EN, YAN_EN), clampf(zorla.y, -ALT_EN, UST_EN))      # oyunun sınırı denetimde de geçer
 		return true
 	var h := Vector2.ZERO
 	var yer := _yer(yuz, dt)
@@ -167,6 +167,16 @@ func adim(dt: float, yuz, dun: Transform3D, uzak: float) -> bool:
 	else:
 		g += fark * (1.0 - exp(-30.0 * dt))
 	return true
+
+
+## Göz büyükçe bir bakış değişikliğinin içinde (kırpma bunu bekler)
+func sicriyor() -> bool:
+	return _sicrar
+
+
+## Göz artık sürülmüyor (uzakta, uykuda): yarım kalan sıçrama kırpmayı bekletmesin
+func birak() -> void:
+	_sicrar = false
 
 
 ## Kayma (iki göz arası = 1)

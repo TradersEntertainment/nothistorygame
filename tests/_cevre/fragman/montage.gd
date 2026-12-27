@@ -1158,6 +1158,35 @@ func _buro_bekci(p: Player, keep: Array) -> void:
 		await get_tree().process_frame
 
 
+## Göz denetimi (büro): bu kişilerin göz bebeği zorla aşağıda ve yanda; kamera yüzlerinin önüne gider
+func goz_asagi(kim: Array) -> void:
+	for k in kim:
+		var g: Variant = (sv("bureau").get("_fg")[k] as Node).get_node_or_null("GDeri")
+		if g and g._yuz and g._yuz.kirp and g._yuz.kirp.goz:
+			g._yuz.kirp.goz.zorla = Vector2(0.2, -0.28)
+
+
+## Bu kişilerin şimdiye kadarki kırpma sayısı (günlüğe)
+func kirpma_say(kim: Array) -> void:
+	for k in kim:
+		var g: Variant = (sv("bureau").get("_fg")[k] as Node).get_node_or_null("GDeri")
+		if g and g._yuz and g._yuz.kirp:
+			print("MONTAGE kirpma %s=%d frame=%d" % [k, g._yuz.kirp.kez, Engine.get_process_frames()])
+
+
+func yuze_git(kim: String) -> void:
+	var n: Node3D = sv("bureau").get("_fg")[kim]
+	var bas: Vector3 = n.rig.head.global_position + Vector3(0, 0.1, 0)
+	var on: Vector3 = n.rig.head.global_basis.z
+	var p := _player()
+	p.global_position = Vector3(bas.x, n.global_position.y + 0.05, bas.z) + Vector3(on.x, 0, on.z).normalized() * 1.0
+	p.velocity = Vector3.ZERO
+	p.camera.set("fov", 22.0)
+	var yp := _yaw_pitch(p, bas)
+	p.rotation.y = yp.x
+	p.camera.rotation = Vector3(yp.y, 0.0, 0.0)
+
+
 ## Bölüm betiğindeki bir düğüm sahnede ve görünür mü (ör. shown('_pole'))
 func shown(name: String) -> bool:
 	var n: Variant = sv(name)
