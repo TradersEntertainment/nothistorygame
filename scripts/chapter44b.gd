@@ -2116,12 +2116,17 @@ func _medusa() -> void:
 	# "İşte köşe, kuyum şurada": iki sütunun arasına, karşına gelir; "Dur, kandili suya eğeyim" derken çömelip kandili
 	# suya uzatır, çamur dağılır, yüzler açılır; "Bu ne?" ona denk gelir (kandil sahipsizdi, yüzler baştan görünüyordu)
 	hud.soz_akisi([["SPK_YAKOVOS", "D44B_Y_STONE"]], {"is": true})      # E fotoğrafındır, sözü geçmez
-	player.free_look = true
+	# Kayıkta oturan oyuncu bu arada serbest; hedef kandiliyle gelen Yakovos'u gösterir (on dört saniye donuk ve hedefsizdi)
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_YAKOVOS"), yakovos, 1.9)
+	player.frozen = false
 	var yb := 0.0
 	while not _yk_kosede and yb < 9.0:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			yb += get_process_delta_time()
+	player.frozen = true
+	player.free_look = true
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_YAKOVOS"))
 	_yk_kandil_eg()
 	var hizli := GameState.autotest and not GameState.pace
 	create_tween().tween_property(glow, "light_energy", 3.0, 0.05 if hizli else 1.2).set_delay(0.0 if hizli else 0.5)

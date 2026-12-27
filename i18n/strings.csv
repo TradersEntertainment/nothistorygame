@@ -11410,3 +11410,7 @@ UI_K16_H_IZLE,Çavuşla yürü,Walk with the sergeant
 UI_KUM_A_UFUK,Ufuk,Horizon
 SPK_DROUOT,General Drouot,General Drouot
 SPK_SOULT,Mareşal Soult,Marshal Soult
+UI_KUM_S_DIKILI,Yere dikili,Standing pole
+UI_KUM_S_BANNER_1,Duvar askısı,Wall mounted
+UI_OBJ_TALIM_KALKAN_BIRAK,Kalkanı sehpanın önüne daya,Lean the shield against the rack
+UI_PROMPT_TALIM_KALKAN_BIRAK,E: kalkanı bırak,E: put the shield down

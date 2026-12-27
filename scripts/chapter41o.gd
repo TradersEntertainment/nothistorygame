@@ -309,7 +309,11 @@ func _halkaya_yuru() -> void:
 
 
 func _dinle_hedefi() -> void:
-	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_AZAPBASI"), turgut, 1.9)
+	_dinle_kisi(turgut, "SPK_AZAPBASI")
+
+
+func _dinle_kisi(kisi: Node3D, spk: String) -> void:
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr(spk), kisi, 1.9)
 
 
 ## "Hızır!" denince kılıcı alıp gelir; sözün bitmesini beklemez
@@ -407,13 +411,18 @@ func _ders_hazir() -> void:
 
 func _after_spar(won: bool) -> void:
 	phase = "after"
+	player.frozen = false      # serbest dinler, hedef konuşanı gösterir (on saniye donuk ve hedefsiz bekleniyordu)
 	if won:
+		_dinle_kisi(hizir, "SPK_AZAP")
 		await Stage.approach(hizir, player.global_position, 2.0, 1.6)     # yenilen arkadaş gülerek yanına gelir (6 m)
 		hizir.body.emote("laugh")
 		await hud.say("SPK_AZAP", "D41O_P_SPAR_WIN")
+		_dinle_hedefi()
 		await hud.say("SPK_AZAPBASI", "D41O_H_SPAR_WIN")
 	else:
+		_dinle_hedefi()
 		await hud.say("SPK_AZAPBASI", "D41O_H_SPAR_STOP")
+		_dinle_kisi(hizir, "SPK_AZAP")
 		await hud.say("SPK_AZAP", "D41O_P_SPAR_LOSE")
 		await hud.say("SPK_TOLGA", "D41O_T_SPAR_LOSE")
 
@@ -811,37 +820,13 @@ func _end_talk(won: bool) -> void:
 		await get_tree().process_frame
 
 
-## Son iş: "Tahta kılıçlar burada kalıyor": oyuncu kılıcını aldığı sehpaya kendisi koyar (kapanış ayakta dinleniyordu)
-const RAF_YERI := 1
+## Son iş: "Tahta kılıçlar burada kalıyor": oyuncu kalkanını ve kılıcını aldığı sehpaya kendisi koyar (kapanış ayakta dinleniyordu)
 var _kilic_kondu := false
 
 
 func _sehpaya_koy() -> void:
-	if GameState.autotest:
-		_kilic_kondu = true
-		return
-	var yer := drill.raf_kilici(RAF_YERI, false)
-	if yer == null:
-		_kilic_kondu = true
-		return
-	drill.kilici_cek()
-	var bas := yer.global_position + Vector3(0, 0.55, 0)
-	hud.set_objective(tr("UI_OBJ41O_SEHPA"), bas)
-	await Uzak.e_bekle(hud, player, func() -> Vector3: return yer.global_position, 1.75, tr("UI_PROMPT41O_SEHPA"))
-	hud.set_objective("")
-	Stage.oyuncu_don(player, bas, 0.3, 0.4)
-	await get_tree().create_timer(0.3, false).timeout
-	# Dövüş arasında kılıç elde kalsın diye stop() onu silmez: burada gerçekten elden çıkar (aynı kılıç iki yerde duruyordu)
-	var kalsin: bool = player.keep_blade
-	player.keep_blade = false
-	drill.duel.stop()
-	player.keep_blade = kalsin
-	player.reach_grab(yer.global_position + Vector3(0, 0.1, 0))
-	await get_tree().create_timer(0.3, false).timeout
-	drill.raf_kilici(RAF_YERI, true)
-	Audio.sfx("gicir_ince", 0.5, 1.07)
-	await get_tree().create_timer(0.35, false).timeout
-	player.release_grab()
+	await drill.silahlari_birak({"kalkan": [tr("UI_OBJ_TALIM_KALKAN_BIRAK"), tr("UI_PROMPT_TALIM_KALKAN_BIRAK")],
+		"kilic": [tr("UI_OBJ41O_SEHPA"), tr("UI_PROMPT41O_SEHPA")]})
 	_kilic_kondu = true
 
 

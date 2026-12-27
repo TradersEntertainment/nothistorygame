@@ -18,6 +18,7 @@ extends Node
 
 signal phase_changed(id: String)
 
+const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const DIR_KEYS := {Duelist.DIR_TOP: "UI_DRILL_DIR_TOP", Duelist.DIR_LEFT: "UI_DRILL_DIR_LEFT", Duelist.DIR_RIGHT: "UI_DRILL_DIR_RIGHT"}
 
 var scene: Node3D
@@ -536,6 +537,64 @@ func raf_kilici(k: int, var_mi: bool) -> Node3D:
 	if n:
 		n.visible = var_mi
 	return n
+
+
+## Ders bitti: oyuncu kolundaki kalkanı, sonra tahta kılıcı sehpadaki yerine kendisi bırakır (kalkan kılıçla birlikte elinden
+## siliniyordu). yazi: {"kalkan": [hedef, istem], "kilic": [hedef, istem]}; kilic_yeri, kalkan_yeri: sehpadaki sıra. Sehpası ya da
+## kalkanı olmayan talimde o adım geçilir
+func silahlari_birak(yazi: Dictionary, kilic_yeri := 1, kalkan_yeri := 0) -> void:
+	var yer := raf_kilici(kilic_yeri, false)
+	if GameState.autotest or yer == null:
+		return
+	kilici_cek()
+	var raf := yard.find_child("RafKalkan%d" % kalkan_yeri, true, false) as Node3D
+	if raf and is_instance_valid(duel.shield_pivot):
+		raf.visible = false
+		await _birakma_isi(raf, raf.global_position, yazi["kalkan"])
+		await _kalkani_daya(raf)
+	var bas := yer.global_position + Vector3(0, 0.55, 0)
+	await _birakma_isi(yer, bas, yazi["kilic"])
+	Stage.oyuncu_don(player, bas, 0.3, 0.4)
+	await scene.get_tree().create_timer(0.3, false).timeout
+	# Dövüş arasında kılıç elde kalsın diye stop() onu silmez: burada gerçekten elden çıkar (aynı kılıç iki yerde duruyordu)
+	var kalsin: bool = player.keep_blade
+	player.keep_blade = false
+	duel.stop()
+	player.keep_blade = kalsin
+	player.reach_grab(yer.global_position + Vector3(0, 0.1, 0))
+	await scene.get_tree().create_timer(0.3, false).timeout
+	raf_kilici(kilic_yeri, true)
+	Audio.sfx("gicir_ince", 0.5, 1.07)
+	await scene.get_tree().create_timer(0.35, false).timeout
+	player.release_grab()
+
+
+func _birakma_isi(yer: Node3D, isaret: Vector3, yazi: Array) -> void:
+	hud.set_objective(yazi[0], isaret)
+	await Uzak.e_bekle(hud, player, func() -> Vector3: return yer.global_position, 1.75, yazi[1])
+	hud.set_objective("")
+
+
+## Kalkanı sehpanın önüne dayar: eğilir, kolundaki kalkanı oraya uzatır; kalkan orada kalır
+const KALKAN_UZAN := 0.85      # kolun yettiği kadar (m, gözden)
+
+func _kalkani_daya(raf: Node3D) -> void:
+	var kp: Node3D = duel.shield_pivot
+	Stage.oyuncu_don(player, raf.global_position, 0.35, 0.3)
+	player.duck(0.7, 0.6)
+	await scene.get_tree().create_timer(0.25, false).timeout
+	var p0 := kp.position
+	var tw := kp.create_tween()
+	tw.tween_method(func(k: float) -> void:
+		var h := player.camera.to_local(raf.global_position)
+		kp.position = p0.lerp(h.limit_length(KALKAN_UZAN), k)
+		duel._kalkan_el_yerles(), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	kp.queue_free()
+	duel.shield_pivot = null
+	raf.visible = true
+	Audio.sfx("gicir_ince", -1.5, 0.9)
+	await scene.get_tree().create_timer(0.3, false).timeout
 
 
 ## Arkadaş kendi kılıcını sehpadan alıp talim yerine geçer
