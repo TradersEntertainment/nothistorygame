@@ -25,6 +25,9 @@ var _pressed_this := false
 ## Basışın sesi. Kürekte "splash"; KARADAKİ ritim işinde "" verilir (işin kendi sesi çalar, kürek şapırtısı ve gürültü çubuğu yok)
 var sound := "kurek"
 var show_noise := true
+## Yalnız otomatik testte: pencerenin tam ortasında sorulur, "false" derse bot bu evreyi basmadan geçer (34o: ustabaşını bekler).
+## Kararı bölüm kendi _process'inde verince, uzun karede ibre onun göremediği anda ortayı geçip kendisi basıyordu
+var bot_basar := Callable()
 ## İbrenin üstünde kısa yazı (iyi/erken/geç geri bildirimi), rengiyle; caption_t saniye görünür
 var caption := ""
 var caption_col := Color("fff3d6")
@@ -97,7 +100,10 @@ func _process(delta: float) -> void:
 	noise = maxf(0.0, noise - delta * 0.08)
 	_flash = maxf(0.0, _flash - delta * 3.0)
 	if GameState.autotest and not _pressed_this and phase >= mid:
-		press()
+		if bot_basar.is_valid() and not bot_basar.call():
+			_pressed_this = true
+		else:
+			press()
 	queue_redraw()
 
 

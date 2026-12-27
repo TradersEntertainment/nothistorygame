@@ -556,6 +556,7 @@ func _crank() -> void:
 	await Stage.oyuncu_don(player, gz, 0.4)      # çark altta, yükselen namlu ortada
 	player.frozen = true
 	_cark = CarkTut.kur(player, level.drums[0], CARK_AYAR)
+	meter.bot_basar = _bot_should_press
 	meter.enabled = true
 	balance.visible = true
 	balance.show_keys = false
@@ -650,7 +651,9 @@ func _crank() -> void:
 			_slip()
 		var tilt := _rear - _front
 		balance.value = clampf(tilt / 0.6, -1.2, 1.2)
-		if absf(balance.value) > 0.8:
+		if _tut:
+			_red_t = 0.0      # bakla atlayınca eğimi oyuncu yapmadı ve elinden bir şey gelmez: ustabaşı arayı kapatana dek zincir kaymaz
+		elif absf(balance.value) > 0.8:
 			_red_t += dt
 			if not tilt_warned:
 				tilt_warned = true
@@ -663,6 +666,7 @@ func _crank() -> void:
 				tilt_warned = false
 		hud.set_objective(tr("UI_OBJ34O_CRANK") % [int((_rear + _front) * 0.5), int(EdirneYard.LIFT)])
 	meter.enabled = false
+	meter.bot_basar = Callable()
 	meter.bekle = false
 	_cark.birak()
 	_tut = false
@@ -685,9 +689,12 @@ func _fore_extra() -> void:
 		_turn(1)
 
 
-## Bot için: ustabaşının önüne geçmemek üzere basmalı mı?
+## Bot (RowMeter pencerenin ortasında sorar): ustabaşının önüne geçmiyorsa basar
 func _bot_should_press() -> bool:
 	if _variant() == "bad":
+		# =bad: ustabaşının önüne geçer (aceleyle bir çevirme daha)
+		if not _tut and randf() < 0.45:
+			_turn(0)
 		return true
 	return _rear - _front < 0.05
 
@@ -774,16 +781,6 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if phase == "crank" and GameState.autotest and meter.enabled:
-		# Bot: evrenin ortasında, ustabaşının önüne geçmiyorsa basar (RowMeter'in kendi otomatiğinden önce)
-		if not meter._pressed_this and meter.phase > RowMeter.WIN_A + 0.02:
-			if _bot_should_press():
-				meter.press()
-				# =bad: ustabaşının önüne geçer (aceleyle bir çevirme daha)
-				if _variant() == "bad" and not _tut and randf() < 0.45:
-					_turn(0)
-			else:
-				meter._pressed_this = true
 	if _runaway:
 		_roll_runaway(delta)
 	if phase == "crowd" or (not _folk.is_empty() and phase in ["intro", "break", "crank", "balls_walk", "balls", "runaway", "balls_done", "crowd_intro"] and not GameState.autotest):
