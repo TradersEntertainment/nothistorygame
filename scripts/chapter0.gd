@@ -799,11 +799,13 @@ func _freeze(saklandi := false) -> void:
 	_carpisan.clear()
 	# Sabit kadraj (oyuncunun durduğu yerden bağımsız): peribolos boyunca bakılır; solda dış sur ve gedik, sağda iç sur,
 	# Tolga ortada havada ve kameraya doğru savrulmuş, patlama arkasında (sur koridorunun derinliğinde)
-	var tp := stage_p + Vector3(0, 0.6, 0)
+	# Alçak ve dar kadraj: göz hizasındaki geniş mercekte öne eğik gövdenin başı büyüyor, bacakları kısalıyor, Tolga karede ufak ve
+	# dengesiz kalıyordu (sahibi: "vücudu çok kötü, ufak gözüküyor, dengesiz")
+	var tp := stage_p + Vector3(0, 0.78, 0)
 	var eye := tp + Vector3(0, 1.2, 0)
-	var cam_p := stage_p + Vector3(-4.2 * _ayna, 1.55, 0.9)
+	var cam_p := stage_p + Vector3(-4.2 * _ayna, 0.75, 0.9)
 	var blast := stage_p + Vector3(5.8 * _ayna, 0.2, 1.3)
-	var bakis := stage_p + Vector3(0.9 * _ayna, 1.45, -0.1)
+	var bakis := stage_p + Vector3(0.9 * _ayna, 1.66, 0.08)
 	# Kadrajın önüne giren kalabalık gizlenir
 	for n in world.find_children("*", "Node3D", true, false):
 		if (n is Person or n is Soldier) and n.visible:
@@ -823,9 +825,10 @@ func _freeze(saklandi := false) -> void:
 	var to_cam := cam_p - tp
 	to_cam.y = 0.0
 	tolga.global_position = tp
-	tolga.rotation = Vector3(0, atan2(to_cam.x, to_cam.z), 0)
-	tolga.rotate_object_local(Vector3.RIGHT, 0.3)
-	tolga.rotate_object_local(Vector3.FORWARD, -0.12)
+	var egim: Vector3 = EGIM_SIPER if saklandi and tolga.rig else EGIM_SAVRUL
+	tolga.rotation = Vector3(0, atan2(to_cam.x, to_cam.z) + egim.y, 0)
+	tolga.rotate_object_local(Vector3.RIGHT, egim.x)
+	tolga.rotate_object_local(Vector3.FORWARD, egim.z)
 	if saklandi and tolga.rig:
 		# Dizler karna çekili, kalkan sol ön kolda göğsün önünde, sağ kol yüzünü korur
 		tolga.equip("shield")
@@ -851,7 +854,7 @@ func _freeze(saklandi := false) -> void:
 	if not saklandi:
 		var fsh := Node3D.new()
 		world.add_child(fsh)
-		fsh.global_position = tp + Vector3(0.5, 2.35, 0.6)
+		fsh.global_position = tp + Vector3(0.5, 1.95, 1.15)
 		fsh.rotation = Vector3(-0.4, 0.6, 0.9)
 		var fk := Blades.shield(fsh, Color("7a2a24"), Color("9aa0a8"))
 		fk.scale = Vector3.ONE * 1.25
@@ -910,7 +913,7 @@ func _freeze(saklandi := false) -> void:
 	# Savrulan son ok demeti: havada dağılan oklar
 	var loose := Node3D.new()
 	world.add_child(loose)
-	loose.global_position = tp + Vector3(-0.2, 2.2, 0.7)
+	loose.global_position = tp + Vector3(-0.2, 1.95, 0.85)
 	_savrulan_ok = loose
 	for k in 9:
 		var mi := MeshInstance3D.new()
@@ -920,7 +923,7 @@ func _freeze(saklandi := false) -> void:
 		mi.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
 	freeze_cam = Camera3D.new()
 	add_child(freeze_cam)
-	freeze_cam.fov = 52.0
+	freeze_cam.fov = DON_MERCEK + 4.0
 	freeze_cam.global_position = cam_p
 	freeze_cam.look_at(bakis)
 	freeze_cam.make_current()
@@ -950,13 +953,13 @@ func _freeze(saklandi := false) -> void:
 	# Kaydırma adımlarından SONRA, kameranın gideceği iki uç için: Tolga'nın siluetine kimse değmez
 	for k: float in [0.0, 1.0]:
 		_siluet_temiz(_don_yer(k, cam_p))
-	_ciglik(tolga, 1.0)
+	_ciglik(tolga, 0.78)      # tam açıkta çene uzuyor, kaşlar inceliyor: yüz başka birinin yüzü gibi duruyordu
 	for g: Array in _geri:
 		if is_instance_valid(g[0]) and (g[0] is Person or g[0] is Soldier) and g[0] != tolga:
 			_ciglik(g[0], 0.8)
 	Audio.sfx("stamp", 0.0)
 	_overlay.visible = true
-	freeze_cam.fov = 48.0
+	freeze_cam.fov = DON_MERCEK
 	_maske()
 	create_tween().tween_method(func(v: float): _mat.set_shader_parameter("amount", v), 0.0, 1.0, 0.25)
 	# Donmuş dünyanın çevresinde yavaş dolanış (16 sn kıpırdamayan resimdi); Tolga ekrandaki yerinde kalır
@@ -983,8 +986,12 @@ func _freeze(saklandi := false) -> void:
 
 ## Donan karenin duruşları: [sol kol, sağ kol, sol dirsek, sağ dirsek, sol bacak, sağ bacak, sol diz, sağ diz]. Kol omuzdan
 ## yana açılır; başın üstüne dik kalkan kolda (−2,9) ceketin omzu çöküyor, kollar kopuk iki boru gibi duruyordu
-const POZ_SAVRUL := [Vector3(-0.3, 0, -1.95), Vector3(-0.3, 0, 1.95), -0.5, -0.5, Vector3(-0.95, 0, -0.16), Vector3(0.42, 0, 0.24), 1.15, 0.75]
-const POZ_SIPER := [Vector3(-1.35, 0, 0.25), Vector3(-1.75, 0, 0.15), -1.15, -1.7, Vector3(-1.75, 0, -0.12), Vector3(-1.45, 0, 0.14), 1.9, 1.75]
+const POZ_SAVRUL := [Vector3(-0.2, 0, -1.75), Vector3(-0.7, 0, 2.2), -0.6, -0.3, Vector3(-0.3, 0, -0.5), Vector3(-0.15, 0, 0.45), 0.45, 1.0]
+## Gövdenin eğimi: [öne, kameradan yana dönüş, yana]. Gövde kameraya dik durur ki kol ve bacaklar gerçek boyunda görünsün
+const EGIM_SAVRUL := Vector3(-0.05, -0.2, 0.16)
+const EGIM_SIPER := Vector3(0.05, 0.25, -0.12)
+const DON_MERCEK := 36.0
+const POZ_SIPER := [Vector3(-1.35, 0, 0.25), Vector3(-0.45, 0, 1.75), -1.15, -0.8, Vector3(-0.75, 0, -0.34), Vector3(-0.15, 0, 0.4), 1.4, 0.95]
 const DON_ACI := -0.16      # dolanış (radyan): kamera siperden uzağa, surların arasındaki boşluğa kayar
 var _tolga: Person
 var _don_tw: Tween
@@ -1052,7 +1059,7 @@ func _ciglik(k: Node3D, ac: float) -> void:
 	if y == null or not bool(y.get("var_mi")) or (y.get("w") as Dictionary).is_empty():
 		return
 	y.w["agiz_ac"] = ac
-	y.w["kas_kalk"] = 1.0
+	y.w["kas_kalk"] = ac * ac
 	y.w["goz_kirp"] = 0.0
 	if y._yama and is_instance_valid(y._yama):
 		y._yama_w.fill(0.0)
