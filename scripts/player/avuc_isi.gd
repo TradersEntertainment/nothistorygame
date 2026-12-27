@@ -56,8 +56,8 @@ const EN_ACIK := 0.24       # eller ortadan en çok bu kadar açılır (m)
 ## Eşya (model ya da düğüm adı) → tutma noktaları (eşyanın yereli, m).
 ##   tutma: avuca değen yer (sırtı) · yuz: bakana dönük yüzün yönü · ust: eşyanın üst yönü · kistirma: iki parmağın tuttuğu yer
 const ESYA := {
-	# kistir_yon: kıstıran elin eşyanın yüzünde geldiği yön (derece; 0 sağ, 90 üst; yoksa KISTIR)
-	"fr_saat": {"tutma": Vector3(0, 0, -0.009), "yuz": Vector3(0, 0, 1), "ust": Vector3(0, 1, 0), "kistirma": Vector3(0.0118, -0.0092, 0.022), "kistir_yon": -28.0},      # anahtar sağ altta; el alttan gelir: kadran açık, bilek düz
+	# kistir_yon: kıstıran elin eşyanın yüzünde geldiği yön (derece; 0 sağ, 90 üst; yoksa KISTIR) · bilek: çevirirken bileğin dönüşü (yoksa CEVIR)
+	"fr_saat": {"tutma": Vector3(0, 0, -0.009), "yuz": Vector3(0, 0, 1), "ust": Vector3(0, 1, 0), "kistirma": Vector3(0.0118, -0.0092, 0.022), "kistir_yon": 24.0, "bilek": 16.0},      # anahtar sağ altta; el sağdan gelir: kadran açık, bilek en çok 47° bükülür (eksiye inince ön kol soldan gelip bileği kırıyordu)
 }
 
 var oyuncu: Player
@@ -150,7 +150,7 @@ func _kademe() -> Array:
 	var n := floorf(aci / t)
 	var u := aci / t - n
 	var pay: float = CEVIR["pay"]
-	var b: float = CEVIR["bilek"]
+	var b: float = veri.get("bilek", CEVIR["bilek"])
 	if u < pay:
 		var s := smoothstep(0.0, 1.0, u / pay)
 		return [(n + s) * t, lerpf(-b, b, s), 0.0]

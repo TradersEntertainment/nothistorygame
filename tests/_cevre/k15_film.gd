@@ -19,6 +19,15 @@ func _seri(ad: String, n: int, ara: float) -> void:
 		await _cek("%s_%d" % [ad, i + 1])
 
 
+## Sandalye yerinden kalkınca başlar
+func _tasima_seri() -> void:
+	var y0: Vector3 = s.sandalye.position
+	await _bekle(func() -> bool: return is_instance_valid(s) and s.tasiyici._tut, 40.0)
+	_seri("11_kaldir", 3, 0.7)
+	await _bekle(func() -> bool: return is_instance_valid(s) and s.sandalye.position.distance_to(y0) > 0.6, 40.0)
+	await _seri("11_tasima", 9, 1.1)
+
+
 func _saha(once: Array) -> void:
 	_seri("02s_hat", 14, 6.0)
 	await super(once)
@@ -175,7 +184,7 @@ func _orta(once: Array) -> void:
 		return _son()
 	await _sn2(0.4)
 	await _git(s.top.to_global(Vector3(2.3, 0, 0.2)), s.nap.global_position + Vector3(0, 1.4, 0))
-	_seri("11_tasima", 6, 2.2)
+	_tasima_seri()
 	await _izle(func() -> bool: return s.an == "islak", 60.0)
 	await _son_yari(once)
 

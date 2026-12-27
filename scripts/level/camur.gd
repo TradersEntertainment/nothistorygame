@@ -315,19 +315,22 @@ const SIVAMA := preload("res://scripts/level/camur_sivama.gd")
 
 ## Suya batan bez, çamura bulanan el: leke değil, bütünü yumuşak geçişle koyulaşır (sn: suyu çekme süresi). ayar: gölgelendiricinin
 ## renk (Vector3), taban ve oynak'ı. Dönen malzemenin "kuru"su sonradan oynatılabilir; temizle() kaldırır
+## ayar: islak_bez.gdshader değerleri; "yalniz": yalnız bu damgayı (meta) taşıyan ağlar
 static func islat(kok: Node3D, koyu := 0.62, sn := 0.5, ayar := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/level/islak_bez.gdshader")
 	m.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
-	var dokulu := false
+	var yalniz := String(ayar.get("yalniz", ""))
 	for g in kok.find_children("*", "MeshInstance3D", true, false):
+		if yalniz != "" and not g.has_meta(yalniz):      # elin tuttuğu eşya boyanmaz (dokusu da ele karışmaz)
+			continue
 		(g as MeshInstance3D).material_overlay = m
 		var am := (g as MeshInstance3D).get_active_material(0) as BaseMaterial3D if (g as MeshInstance3D).mesh != null else null
-		if am != null and am.albedo_texture != null and not dokulu:      # çamur dokunun koyu yerlerine (parmak arası, tırnak kenarı) çöker
-			dokulu = true
+		if yalniz != "" and am != null and am.albedo_texture != null:
 			m.set_shader_parameter("desen", am.albedo_texture)
 	for k: String in ayar:
-		m.set_shader_parameter(k, ayar[k])
+		if k != "yalniz":
+			m.set_shader_parameter(k, ayar[k])
 	kok.create_tween().tween_method(func(v: float) -> void: m.set_shader_parameter("koyu", v), 0.0, koyu, sn)
 	return m
 

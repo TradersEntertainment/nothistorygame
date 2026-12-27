@@ -11,6 +11,8 @@ uniform float taban = 0.75;
 uniform float oynak = 0.8;
 uniform sampler2D desen : source_color, filter_linear_mipmap, hint_default_white;
 uniform float leke : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D maske : filter_linear_mipmap, hint_default_black;      // dokuya oturan hazır leke (tools/donem1815/el_camur.py): parmak kıvrılınca kaymaz
+uniform vec2 maske_sec = vec2(0.0);      // maskenin kanalı (1,0) ya da (0,1); 0: maske yok, leke gürültüden
 uniform vec2 sinir = vec2(1000.0, 1001.0);
 uniform float kuru : hint_range(0.0, 1.0) = 0.0;
 varying vec3 yp;
@@ -36,5 +38,11 @@ void fragment() {
 	float d0 = dot(textureLod(desen, UV, 0.0).rgb, vec3(0.3, 0.59, 0.11));
 	float el = 0.16 + 0.42 * smoothstep(0.36, 0.66, b) + 0.24 * alt + 0.45 * (1.0 - smoothstep(0.07, 0.21, d3)) + clamp((d3 - d0) * 5.0, 0.0, 0.35);
 	float ort = mix(clamp(taban + 0.25 * (alt - 0.5) + (g - 0.5) * oynak, 0.0, 1.0), clamp(el, 0.0, 1.0), leke);
-	ALPHA = koyu * ort * (1.0 - smoothstep(sinir.x, sinir.y, yp.z + (b - 0.5) * 0.16)) * mix(1.0, 0.5, kuru);
+	if (maske_sec.x + maske_sec.y > 0.5) {
+		float m = dot(texture(maske, UV).rg, maske_sec);
+		m = clamp(m - kuru * 0.28, 0.0, 1.0) / (1.0 - kuru * 0.28);      // kurudukça önce ince yerler açılır
+		m += clamp((d3 - d0) * 6.0, 0.0, 0.35) * smoothstep(0.0, 0.2, m);      // çizgiler ve tırnak kenarı koyu kalır
+		ALBEDO *= clamp(0.55 + d0 / 0.42, 0.6, 1.35);
+		ALPHA = koyu * clamp(m, 0.0, 1.0) * mix(1.0, 0.65, kuru);
+	} else ALPHA = koyu * ort * (1.0 - smoothstep(sinir.x, sinir.y, yp.z + (b - 0.5) * 0.16)) * mix(1.0, 0.5, kuru);
 }

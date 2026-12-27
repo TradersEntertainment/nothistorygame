@@ -102,7 +102,7 @@ const YAKIN := {CA: 0.80, ER: 0.74, NI: 0.84, NA: 0.72, TO: 0.86}
 ## Toplardan ve arabalardan kalan tekerlek izleri (saha yereli: x, z → x, z)
 const TEKERLEK := [[-34.0, 17.0, -17.0, 11.5], [-17.0, 11.5, -4.0, 11.0], [-4.0, 11.0, 0.2, 7.4], [-14.0, 15.0, -13.2, 1.0], [-13.2, 1.0, -15.5, -13.0],
 	[0.2, 7.4, 0.35, 5.2], [-3.0, 13.0, 14.0, 9.0], [14.0, 9.0, 34.0, 11.0], [9.4, 12.5, 8.6, -6.0]]
-const ELDE_CAMUR := {"renk": Vector3(0.205, 0.150, 0.102), "leke": 1.0, "sinir": Vector2(0.04, 0.11)}      # düştükten sonra oyuncunun elleri
+const ELDE_CAMUR := {"renk": Vector3(0.090, 0.062, 0.040), "leke": 1.0, "sinir": Vector2(-0.02, 0.03), "yalniz": "kol_model"}      # düştükten sonra oyuncunun elleri
 const ARA := 0.75                  # 11.15: anahtar durur, konuşulur
 
 const IT_YER := Vector3(0.86, 0, 1.38)      # topun yerelinde: sağ tekerin arkası, oyuncu burada iter
@@ -744,9 +744,15 @@ func _an_dogrul() -> void:
 
 ## Çamura dayanan eller çamurlu kalır, saat dolarken kurur; sahadan çıkınca temizdir
 func _eller_camurlu() -> void:
+	var maske: Texture2D = load("res://scripts/level/el_camur.res")
 	for h: Node3D in [pl.hand, pl.free_hand]:
-		if is_instance_valid(h):
-			_camurlu.append(Camur.islat(h, 0.78, 0.05, ELDE_CAMUR))
+		if not is_instance_valid(h):
+			continue
+		var r: HandRig = pl.rig if h == pl.hand else pl.free_rig
+		var ek := {}
+		if r != null and HandRig.EL_KOLU.get(r.kol, r.kol) == "kol_tolga":      # maske bu kolun dokusuna göre pişti
+			ek = {"maske": maske, "maske_sec": Vector2(1, 0) if h == pl.hand else Vector2(0, 1)}
+		_camurlu.append(Camur.islat(h, 0.92, 0.05, ELDE_CAMUR.merged(ek)))
 
 
 func _exit_tree() -> void:

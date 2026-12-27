@@ -585,6 +585,7 @@ func _manset_tak() -> void:
 		m = StandardMaterial3D.new()
 		m.albedo_color = Color("f1efe9")
 		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED      # bilek bükülünce ağzın içi görünür: tek yüzlüyken yırtık parça gibi duruyordu
 		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
 		m.roughness = 0.9
