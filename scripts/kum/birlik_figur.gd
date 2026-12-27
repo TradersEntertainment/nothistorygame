@@ -668,12 +668,23 @@ static func _dibi_yerinde(s: Dictionary, sp: Node3D) -> Transform3D:
 		var a := kutu.get_center() + yari
 		var b := kutu.get_center() - yari
 		var yerel := a if (x * a).y < (x * b).y else b
-		s["dip"] = [yerel, x * yerel]
-	var d0 := x.basis * (s["dip"][0] as Vector3)
-	var d1 := (s["dip"][1] as Vector3) - x.origin
+		# Tutuş: elin mızrağın ekseni üstündeki izi (düğümün kendi yeri el değildir)
+		var tut := (a + b) * 0.5
+		var g: Object = s["g"]
+		for z: Dictionary in g.get("_zincir"):
+			if z["tur"] == "kol" and z["yan"] == "r":
+				var kem: Variant = z["kem"][2]
+				var no: int = kem if kem is int else (g.get("skel") as Skeleton3D).find_bone(String(kem))
+				if no >= 0:
+					tut = Geometry3D.get_closest_point_to_segment(inv * ((g.get("skel") as Skeleton3D).global_transform * (g.get("skel") as Skeleton3D).get_bone_global_pose(no).origin), a, b)
+		s["dip"] = [yerel, x * yerel, tut]
+	var el := x * (s["dip"][2] as Vector3)
+	var d0 := x * (s["dip"][0] as Vector3) - el
+	var d1 := (s["dip"][1] as Vector3) - el
 	if d0.length() < 0.2 or d1.length() < 0.2:
 		return x
-	return Transform3D(Basis(Quaternion(d0.normalized(), d1.normalized())) * x.basis, x.origin)
+	var dn := Basis(Quaternion(d0.normalized(), d1.normalized()))
+	return Transform3D(dn * x.basis, el + dn * (x.origin - el))
 
 
 static func _mats(parca: Parca, skel: Skeleton3D, inv: Transform3D, ek: Transform3D) -> Array[Transform3D]:
