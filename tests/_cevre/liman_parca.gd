@@ -58,7 +58,8 @@ func _ready() -> void:
 		var hp: Array = BR.halat_yolu(g, Vector3(1.62 * yan, 1.6, 0.9))
 		var h1 := g.to_local(hp[1])
 		var h2 := g.to_local(hp[2])
-		if hp.size() != 3 or minf(h1.y, h2.y) < 1.6 or absf(h2.x) < 1.76 or signf(h2.x) != yan:
+		# Kapak: üstü 1,67 m, en dışı 1,82 m, iç kenarı 1,60 m
+		if hp.size() != 3 or minf(h1.y, h2.y) < 1.68 or absf(h2.x) < 1.82 or absf(h1.x) > 1.6 or signf(h2.x) != yan:
 			kusur.append("halat yolu %s %s" % [h1, h2])
 	# Dövme demir kanca: kapalı, elle tutulur boyda
 	var kd: MeshInstance3D = load("res://scripts/level/kanca_demiri.gd").kur(self, {"olcek": 1.0})

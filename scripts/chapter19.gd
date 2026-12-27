@@ -31,7 +31,7 @@ const ZINCIR_D := 35.0        # yolun zinciri kestiği yer (m)
 const HIZ := 3.6
 const ISKOTA := Vector3(0.1, 3.65, 1.96)      # ön yelkenin alt köşesi (geminin yereli): halat buraya bağlı
 const BABA := Vector3(-1.64, 1.6, 0.55)       # tutulmadan önce halatın bağlı olduğu armadora çeliği (halat küpeştenin 30 cm berisinde, havada bitiyordu)
-const BABA_SANCAK := Vector3(1.62, 1.6, 0.9)      # sancaktaki çelik: rıhtıma atılan bağlama halatı buna bağlı
+const BABA_SANCAK := Vector3(1.53, 1.6, 0.9)      # sancaktaki çelik: rıhtıma atılan bağlama halatı buna bağlı
 const DECK_Y := 1.0
 const HALAT_EL := Vector3(-0.19, -0.3, -0.5)      # yelken halatını tutan yumruk (kameranın yereli): kadrajın altında kalıyordu
 const YANAS := 11.0            # devriyenin merkezi bu kadar yaklaşınca borda bordaya: yetişti
@@ -1331,6 +1331,7 @@ func _rihtim() -> void:
 	hud.set_prompt("")
 	hud.set_objective("")
 	kangal.queue_free()
+	player.show_remote(false)      # halatı boş elle atar; telsiz çelikteki halatın önünü kapatıyordu
 	player.reach_grab(player.camera.global_position - player.camera.global_basis.z * 0.55)
 	get_tree().create_timer(0.35, false).timeout.connect(player.release_grab)
 	Audio.sfx("whoosh_fly", -8.0, 0.8)

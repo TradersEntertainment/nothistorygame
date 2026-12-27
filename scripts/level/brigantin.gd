@@ -102,11 +102,19 @@ static func celik(g: Node3D, yer: Vector3) -> void:
 
 
 ## Çelikten kıyıya giden bağlama halatının gemideki noktaları: küpeştenin üstünden aşar, bordanın dışına çıkar (tahtanın
-## içinden geçiyordu). Ardına kıyıdaki noktalar eklenir: Stage.rope_to(ip, halat_yolu(g, yer) + [...]). Dünya koordinatı
-static func halat_yolu(g: Node3D, yer: Vector3) -> Array:
-	var k := Gemi.kesit_al(olcu(g)["kesit"], yer.z)
+## içinden geçiyordu). Ardına kıyıdaki noktalar eklenir: Stage.rope_to(ip, halat_yolu(g, yer) + [...]). r: halatın yarıçapı.
+## Dünya koordinatı
+static func halat_yolu(g: Node3D, yer: Vector3, r := 0.024) -> Array:
+	var ks: Array = olcu(g)["kesit"]
+	var en := 0.0
+	for q: Dictionary in ks:
+		en = maxf(en, float(q["w"]))
+	var kal := clampf(en * 0.05, 0.03, 0.1)      # küpeştenin kapağı: gemi.gd _govde_ag ile aynı ölçü
+	var gk := clampf(en * 0.05, 0.03, 0.085)
+	var k := Gemi.kesit_al(ks, yer.z)
+	var ust := k.y + gk * 0.975 + r
 	var s := signf(yer.x)
-	return [g.to_global(yer), g.to_global(Vector3(s * (k.x - 0.09), k.y + 0.075, yer.z)), g.to_global(Vector3(s * (k.x + 0.06), k.y + 0.05, yer.z))]
+	return [g.to_global(yer), g.to_global(Vector3(s * (k.x - kal - gk * 0.8 - r * 0.7), ust, yer.z)), g.to_global(Vector3(s * (k.x + gk * 0.7 + r * 0.7), ust, yer.z))]
 
 
 ## Basılan güverte, küpeşte ve denize atlanmasın diye görünmez sınır
