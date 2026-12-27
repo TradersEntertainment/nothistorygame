@@ -5604,6 +5604,9 @@ const KOL_ASTAR_TEN := 0.15
 ## küçük kalır) bundan büyükse o yan boyanmaz: renkli iç yen (iç oğlanının lacivert iç entarisi) modelin kendi tasarımı;
 ## yalnız renksiz kara kapak astar olur (lacivert kapakta üçgen başına seçim testere dişi bırakıyordu)
 const KOL_ASTAR_RENK := 0.3
+## Doygunluk karanın içinde ölçülemez: (0,07 0,04 0,03) gibi neredeyse kara kapak 0,5 doygun çıkıyor, "renkli tasarım" sayılıp kara kalıyordu
+## (Cengiz, Fatih, Zağanos, yeniçeri… kadroda 130 yen ağzı; tarama arac/kadro ölçüsü). En büyük kanalı bunun altındaki köşe renksiz karadır
+const KOL_ASTAR_KARA := 0.14
 ## inceleme7 (17 Nihat, yen ağzında gri diş): üçgen başına astar sınırı üçgen kenarlarını izliyordu; tek koyu köşeli üçgen
 ## boyanınca astar gömlek manşetine bir üçgen sırası taşıp testere dişi bırakıyor, boyanmayınca kara diş kalıyordu.
 ## Karışık üçgen (koyu ve açık köşeli) dokunun kara–açık sınırından bölünür: koyu köşeden açık köşeye kenar boyunca doku
@@ -5618,6 +5621,7 @@ const KOL_ASTAR_KES := 1.5
 ## dış yüzün KOL_ASTAR_TON katı (etek astarından koyu: yenin içine ışık girmez)
 const KOL_ASTAR_TON := 0.5
 const KOL_ASTAR_IC := 1.0
+const KOL_ASTAR_TERS := 0.6               # ekseni gören kara yüz el kemiğinden ön kol boyunun bu katı geriye dek astar olur
 
 func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> void:
 	if not (malz is BaseMaterial3D) or (malz as BaseMaterial3D).albedo_texture == null:
@@ -5666,6 +5670,7 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 			return
 		var aday: Array[int] = []        # yen ucunda ele dönük kapak
 		var ic_l := {}                    # yenin içeri dönük yüzü: köşe → parlaklık
+		var ic_ters := {}                 # bunların ekseni gören (tam ters) olanları: kapağı boyalı yende de (Kanuni) kara kalıyordu
 		var lum := PackedFloat32Array()
 		var renk := PackedFloat32Array()  # kapak köşesinin doygunluğu ((en büyük − en küçük kanal) / en büyük)
 		var dis_l: Array = []             # yenin dış yüzü: [parlaklık, köşe, renk kutusu, ton kutusu, renk]
@@ -5698,16 +5703,18 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 				aday.append(k)
 				lum.append(l)
 				var cmx := maxf(c.r, maxf(c.g, c.b))
-				renk.append((cmx - minf(c.r, minf(c.g, c.b))) / cmx if cmx > 0.03 else 0.0)
+				renk.append((cmx - minf(c.r, minf(c.g, c.b))) / cmx if cmx > KOL_ASTAR_KARA else 0.0)
 			elif ic:
 				ic_l[k] = l
+				if n.dot(p - F - ax * (p - F).dot(ax)) < 0.0 and t > -KOL_ASTAR_TERS * boy:
+					ic_ters[k] = l
 			elif dis:
 				var s := maxf(c.r + c.g + c.b, 0.03)
 				dis_l.append([l, k, int(c.r * 3.99) * 16 + int(c.g * 3.99) * 4 + int(c.b * 3.99),
 					int(c.r / s * 7.99) * 8 + int(c.g / s * 7.99), c])
 			else:
 				ten += Color(c.r, c.g, c.b, 1.0)
-		if dis_l.size() < 20 or aday.is_empty():
+		if dis_l.size() < 20 or (aday.is_empty() and ic_ters.is_empty()):
 			continue
 		# Eşik baskın renk kutusundan; astar rengi o kutunun ya da baskın tonun ortancası, hangisi açıksa
 		var orta := _kol_astar_orta(dis_l, 2)
@@ -5733,6 +5740,9 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 			if OS.has_environment("GDERI_ASTARIZ"):
 				print("KOLASTARIZ ad=%s yan=%s renkli kapak, astar yok (koyu=%d renkli=%d)" % [ad, kok.substr(0, 1), koyu.size(), renkli])
 			continue
+		for k: int in ic_ters:
+			if float(ic_ters[k]) < esik:
+				koyu[k] = true
 		if not koyu.is_empty() and not ic_l.is_empty():
 			_kol_astar_ic(arr, koyu, ic_l, esik)
 		# Karışık üçgenler dokunun kara–açık sınırından bölünür (_astar_kes)
@@ -9861,11 +9871,14 @@ func _fxd_parmak() -> void:
 			continue
 		var kq := snappedf(k, 0.05)
 		var bq: Vector3 = Vector3.ZERO if irk else (z.get("jbic", Vector3.ZERO) as Vector3).snappedf(0.05)
-		if kp == "acik" and is_equal_approx(float(z.get("fxd_akq", -1.0)), kq) and bq.is_equal_approx(z.get("jbicq", Vector3.ZERO)):
+		var alt := snappedf(float(z.get("alt_el", 0.0)), 0.1) if not irk and k > 1.0 else 0.0      # önde kavuşan ellerin altta kalanı (_fxd_onde)
+		if kp == "acik" and is_equal_approx(float(z.get("fxd_akq", -1.0)), kq) and bq.is_equal_approx(z.get("jbicq", Vector3.ZERO)) \
+				and is_equal_approx(float(z.get("alt_q", 0.0)), alt):
 			continue
+		z["alt_q"] = alt
 		z["fxd_akq"] = kq
 		z["jbicq"] = bq
-		Kavrama.parmak_yaz(skel, z["kv_b"], "acik" if irk or _fx3a0 or k > 1.0 else "jest", kq, skel.global_transform.basis.get_scale().x, 0.0, bq)
+		Kavrama.parmak_yaz(skel, z["kv_b"], "acik" if irk or _fx3a0 or k > 1.0 else "jest", kq, skel.global_transform.basis.get_scale().x, alt, bq)
 		z["kv_poz"] = "acik"
 
 
@@ -9915,6 +9928,39 @@ const KAVUS_YAN := Vector2(0.0, 0.025)
 const KAVUS_PAY := 0.012
 const KAVUS_ARA := 0.004
 const KAVUS_YUK := 0.03
+## ELLER ÜST ÜSTE (kök, "önde kavuşan eller iç içe"): iki elin arası sabit 14 mm yarı kalınlıkla kuruluyordu, el kalınlığı derisinden ölçülür
+## (Kavrama.el_olc). Kolu eteğin altına yetişmeyen kişide (Nihat: eller yan yana, kollar dümdüz) kavuşma yeri kolun rahat yetiştiği yüksekliğe
+## çıkar (KAVUS_YUK - KAVUS_TAVAN; kolun KAVUS_ERIM'i kadar açık). Eller ön koldan aşağı, birbirini keser (KAVUS_KIR), sağ avuç sol elin
+## sırtına kapanır. Tek el öndeyken öbürünün payı bırakılmaz. GDERI_ONDE28=0: eskisi
+static var _onde28 := OS.get_environment("GDERI_ONDE28") != "0"
+const KAVUS_TAVAN := 0.28
+const KAVUS_ERIM := 0.9
+const KAVUS_KIR := 0.4                  # rad: elin ön koldan aşağı en çok yatması
+const KAVUS_ASAGI := 0.8                # elin hedef yönü: içe 1, aşağı bu kadar
+const KAVUS_EL := Vector2(0.012, 0.009) # m: giysi ile sol avuç, sol sırt ile sağ avuç arası
+var _kavus_h := -1.0
+
+func _el_tb(kb: Dictionary) -> Basis:
+	return Kavrama.el_taban(kb) if _onde28 else Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()
+
+
+## İki elin buluşma yüksekliği (m, kalçadan): iki kolun da KAVUS_ERIM açıklıkla yetiştiği en alçak yer; duruş başına bir kez
+func _kavus_yuk(hip: Vector3, up: Vector3, fwd: Vector3, ws: float) -> float:
+	if _kavus_h < 0.0:
+		_kavus_h = KAVUS_YUK
+		for z: Dictionary in _zincir:
+			var kb: Dictionary = z.get("kv_b", {})
+			if z["tur"] != "kol" or kb.is_empty():
+				continue
+			var o := skel.get_bone_global_pose((z["kem"] as Array)[0]).origin
+			var r := (float(z["a"]) + float(z["b"])) * KAVUS_ERIM + (kb["avuc_l"] as Vector3).length() * 0.8
+			Kavrama.el_olc(skel, kb)
+			var on := float(kb["el_ic"]) + KAVUS_EL.x / ws + (float(kb["el_ic"]) + float(kb["el_sirt"]) + KAVUS_EL.y / ws if z["yan"] == "r" else 0.0)      # üstteki el daha ileride
+			while _kavus_h < KAVUS_TAVAN and (hip + up * (_kavus_h / ws) + fwd * (_el_on_d(snappedf(_kavus_h, 0.01)) + on)).distance_to(o) > r:
+				_kavus_h += 0.01
+	return _kavus_h
+
+
 static var _ondec0 := OS.has_environment("GDERI_FXDONDEC0")
 var _fxd_onde_durum := -1
 var _fxd_onde_kalan := 0.0
@@ -10308,6 +10354,8 @@ func _fxd_onde(katman1: bool) -> void:
 		_ozel_t += _yan_dt
 		oz = oz and _ozel_y == ("kalp" if rig._jest_gi == KonusGovde.KALP else "satir")
 		_ozel_w = move_toward(_ozel_w, 1.0 if oz else 0.0, _yan_dt / KonusGovde.OZEL_SN)
+	if _fxd_ow <= 0.0:
+		_kavus_h = -1.0
 	if _fxd_ow <= 0.0 and _yan_w <= 0.0 and _ozel_w <= 0.0:
 		return
 	var yan_top := 0.0
@@ -10336,6 +10384,8 @@ func _fxd_onde(katman1: bool) -> void:
 		var ev: Array = EL_TUR[_soz_tur if _soz_tur >= 0 else _el_tur]
 		var yer_: String = ev[0] if z["yan"] == "l" else ev[1]
 		var ozel := smoothstep(0.0, 1.0, _ozel_w) if z["yan"] == "l" and not katman1 else 0.0
+		z["el_yer"] = 0.0
+		z["alt_el"] = (ow if z["yan"] == "l" else -ow) if _onde28 and ev[0] == "on" and ev[1] == "on" and _din_yer.is_empty() else 0.0
 		if _el_din and not katman1 and _yan_dt > 0.0:
 			_yer_degis(z, ev, yer_)
 		if _el_din and not _din_yer.is_empty():
@@ -10352,6 +10402,8 @@ func _fxd_onde(katman1: bool) -> void:
 				yer_ = ""
 		if yer_ == "kusak" and _ortulu():
 			yer_ = "kivrim"
+		if yer_ == "bel" and rig.sert and _onde28:
+			yer_ = "kusak"      # buyuran kişi elini kemerine koyar: açık kaftanın üstünde belde duran el havada asılı okunuyordu (Kanuni)
 		var kp: Variant = null
 		if _el_din:
 			if not z.has("kp"):
@@ -10441,13 +10493,30 @@ func _fxd_onde(katman1: bool) -> void:
 			var yk := Kavrama.avuc_yari(kb)
 			var on_ := KAVUS_PAY + yk + (2.0 * yk + KAVUS_ARA if z["yan"] == "r" else 0.0)
 			var c := hip + up * (KAVUS_YUK / ws) + fwd * (_fxd_onde_d + on_ / ws) + dis * ((KAVUS_YAN.y if z["yan"] == "r" else KAVUS_YAN.x) / ws)
+			if _onde28:
+				var h_ := _kavus_yuk(hip, up, fwd, ws)
+				var ds := maxf(_el_on_d(snappedf(h_, 0.01)), _el_on_d(snappedf(h_ - 0.04, 0.01)))
+				Kavrama.el_olc(skel, kb)
+				ds += float(kb["el_ic"]) + KAVUS_EL.x / ws
+				if z["yan"] == "r" and ev[0] == "on" and _din_yer.get("l", "on") == "on":
+					for z2: Dictionary in _zincir:
+						var k2: Dictionary = z2.get("kv_b", {})
+						if z2["tur"] == "kol" and z2["yan"] == "l" and not k2.is_empty():
+							Kavrama.el_olc(skel, k2)
+							ds += float(k2["el_ic"]) + float(k2["el_sirt"]) + KAVUS_EL.y / ws
+				c = hip + up * (h_ / ws) + fwd * ds + dis * ((KAVUS_YAN.y if z["yan"] == "r" else KAVUS_YAN.x) / ws)
 			if _kp_iki != null and _el_din:
 				c += (up * _kp_iki.x.y + dis * (_kp_iki.x.x if z["yan"] == "l" else -_kp_iki.x.x)) * (0.7 / ws)
 			c += p - (hip + up * (ONDE_YUK / ws) + fwd * (_fxd_onde_d + (ONDE_DERIN + ust) / ws) + dis * (ONDE_YAN / ws))      # nefes
 			var fy := c - _oku_dirsek(z, c + dis * (0.07 / ws) + up * (0.03 / ws), kutup)
 			fy = (fy - fwd * fy.dot(fwd)).normalized()
+			if _onde28:
+				var hd := (-dis - up * KAVUS_ASAGI).normalized()
+				fy = fy.slerp(hd, minf(1.0, KAVUS_KIR / maxf(fy.angle_to(hd), 1e-3)))
+			if _onde28:
+				kutup = dis * 0.85 - up * 0.6 - fwd * 0.4      # dirsek gövdenin yanında, aşağıda: kollar kanat gibi açılmaz
 			var ky := (-fwd).cross(fy) * float(kb["s"])
-			el_q = (Quaternion((Basis(ky, fy, -fwd) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
+			el_q = (Quaternion((Basis(ky, fy, -fwd) * _el_tb(kb)).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
 			p = c - Basis(el_q as Quaternion) * (kb["avuc_l"] as Vector3)
 		if yer_ != "on" and yer_ != "":
 			if kb.is_empty():
@@ -10536,7 +10605,7 @@ func _fxd_onde(katman1: bool) -> void:
 				c2 += (up * _kp_iki.x.y + dis * (_kp_iki.x.x if z["yan"] == "l" else -_kp_iki.x.x)) * (0.7 / ws)
 			var fy2 := (parmak - ic * parmak.dot(ic)).normalized()
 			var ky2 := ic.cross(fy2) * float(kb["s"])
-			el_q = (Quaternion((Basis(ky2, fy2, ic) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
+			el_q = (Quaternion((Basis(ky2, fy2, ic) * _el_tb(kb)).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
 			p = c2 - Basis(el_q as Quaternion) * (_uc_l(z, kb) if yer_ == "satir" else (kb["avuc_l"] as Vector3))
 		if yan_ > 0.0 and _el_din:
 			if kb.is_empty():
@@ -10574,7 +10643,7 @@ func _fxd_onde(katman1: bool) -> void:
 			if kp != null:
 				pr3 = pr3.rotated(dis, kp.x.z * 0.6)
 			ic3 = (ic3 - pr3 * ic3.dot(pr3)).normalized()
-			var q3 := (Quaternion((Basis(ic3.cross(pr3) * float(kb["s"]), pr3, ic3) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
+			var q3 := (Quaternion((Basis(ic3.cross(pr3) * float(kb["s"]), pr3, ic3) * _el_tb(kb)).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
 			var p3 := c3 - Basis(q3) * (kb["avuc_l"] as Vector3)
 			p = p3 if yan_ >= 1.0 else p.lerp(p3, yan_)
 			el_q = q3 if yan_ >= 1.0 or el_q == null else (el_q as Quaternion).slerp(q3, yan_)
@@ -10588,7 +10657,7 @@ func _fxd_onde(katman1: bool) -> void:
 			var ic3 := (-fwd - dis * 0.55).normalized()
 			var pr3 := -up - dis * 0.12
 			var fy3 := (pr3 - ic3 * pr3.dot(ic3)).normalized()
-			var q3 := (Quaternion((Basis(ic3.cross(fy3) * float(kb["s"]), fy3, ic3) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
+			var q3 := (Quaternion((Basis(ic3.cross(fy3) * float(kb["s"]), fy3, ic3) * _el_tb(kb)).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
 			var p3 := c3 - Basis(q3) * (kb["avuc_l"] as Vector3)
 			p = p3 if yan_ >= 1.0 else p.lerp(p3, yan_)
 			el_q = q3 if yan_ >= 1.0 or el_q == null else (el_q as Quaternion).slerp(q3, yan_)
@@ -10608,6 +10677,7 @@ func _fxd_onde(katman1: bool) -> void:
 					z.erase("dy_b")
 			z["dy_p"] = [p - hip, el_q, kutup]
 			z["dy_w"] = w
+		z["el_yer"] = w * (1.0 - yan_) if yer_ != "" and _onde28 else 0.0      # DirsekDisi bileği itmez
 		if _el_pelerinli() and kutup.dot(fwd) < PELERIN_ON:
 			kutup += fwd * (PELERIN_ON - kutup.dot(fwd))
 		if _tani_n < 6 and (not p.is_finite() or not kutup.is_finite() or (el_q != null and absf((el_q as Quaternion).length() - 1.0) > 0.01) or (el_q != null and is_nan((el_q as Quaternion).x))):      # TANI (gecici)

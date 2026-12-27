@@ -219,6 +219,9 @@ static func _cerceve(g, o: Dictionary) -> Array:
 static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, cer: Array, ws: float, dt: float, ister: bool, soz: bool) -> bool:
 	var kem: Array = z["kem"]
 	var tutar: bool = z.get("ik_bu", false)
+	# Dinlenen elin yeri (kavuşuk eller, kuşak, göğüs) zaten giysinin yüzeyinden ölçülür: bilek itilmez, yalnız dirsek açılır. İtilince
+	# kavuşan eller birbirinden ayrılıyor, yalnız parmak uçları değiyordu (Zağanos, Cengiz)
+	var yerinde: float = clampf(float(z.get("el_yer", 0.0)), 0.0, 1.0) if not tutar else 0.0
 	var gu := skel.get_bone_global_pose(kem[0])
 	var gf := skel.get_bone_global_pose(kem[1])
 	var gh := skel.get_bone_global_pose(kem[2])
@@ -239,7 +242,7 @@ static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, ce
 		if ilk <= tol:
 			h = [Vector3.ZERO, Vector3.ZERO]
 		elif dt > 0.0 and int(z["dd_n"]) % ARA == 0 or not z.has("dd_h"):
-			var c := _it(k, s, e, w, r, tutar)
+			var c := _it(k, s, e, w, r, tutar or yerinde > 0.5)
 			h = [(c[0] - e).limit_length(EN_DIRSEK / ws), (c[1] - w).limit_length(EN_BILEK / ws)]
 	else:
 		h = [Vector3.ZERO, Vector3.ZERO]
@@ -259,7 +262,7 @@ static func _kol(g, z: Dictionary, skel: Skeleton3D, k: Array, o: Dictionary, ce
 	_olc(g, ilk * ws, _sina(k, e2, w2, r) * ws, ister)
 	if OLC and Engine.get_process_frames() % 60 < 1:
 		_dok(g, z, k, s, e, w, e2, w2, r, ws, Vector2((yeni[0] as Vector3).length(), (yeni[1] as Vector3).length()) * ws)
-	_yaz(g, z, skel, kem, C, sol, [s, e, w], [s, e2, w2], [gu, gf, gh], tutar)
+	_yaz(g, z, skel, kem, C, sol, [s, e, w], [s, e2, w2], [gu, gf, gh], 0.0 if tutar else 0.5 * (1.0 - yerinde))
 	return true
 
 
@@ -274,7 +277,7 @@ static func _ek(a: Vector3, n: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
-static func _yaz(g, z: Dictionary, skel: Skeleton3D, kem: Array, C: Transform3D, sol: bool, p0: Array, p1: Array, gp: Array, tutar: bool) -> void:
+static func _yaz(g, z: Dictionary, skel: Skeleton3D, kem: Array, C: Transform3D, sol: bool, p0: Array, p1: Array, gp: Array, el_pay: float) -> void:
 	var Ci := C.affine_inverse()
 	var q: Array[Vector3] = []
 	for p: Vector3 in p0 + p1:
@@ -293,7 +296,7 @@ static func _yaz(g, z: Dictionary, skel: Skeleton3D, kem: Array, C: Transform3D,
 	var h0 := (gp[2] as Transform3D).basis.get_rotation_quaternion()
 	var hed: Array[Quaternion] = [(Ru * (gp[0] as Transform3D).basis.get_rotation_quaternion()).normalized(),
 		(Rf * (gp[1] as Transform3D).basis.get_rotation_quaternion()).normalized(),
-		h0 if tutar else h0.slerp((Rf * h0).normalized(), 0.5)]      # boş el ön kolla biraz döner, tutan el yerinde kalır
+		h0.slerp((Rf * h0).normalized(), el_pay)]      # boş el ön kolla biraz döner, tutan el yerinde kalır
 	for i in 3:
 		var ata := skel.get_bone_global_pose(skel.get_bone_parent(kem[i])).basis.get_rotation_quaternion()
 		_bir(g, skel, kem[i], (ata.inverse() * hed[i]).normalized())

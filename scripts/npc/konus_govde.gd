@@ -496,7 +496,7 @@ const SERT_POZ := {0: 5, 1: 21, 2: 7, 3: 5, 4: 22, 8: 21, 9: 21, 10: 22, 11: 21,
 const SERT_ES := {5: 21, 21: 5, 7: 22, 22: 7}      # aynı jest art arda gelirse
 const SERT_AVUC := {"fatih": {"r": -0.9}}      # rad: kesmede avuç içe baksın (el başına; sert_dene.tscn, RIG_JESTZORLA=5/7 ile bakılır)
 const SERT_PARMAK := 1.7                 # yandaki kapalı elin parmak kıvrımı (rahat elin katı)
-const YER_PARMAK := {"kusak": 1.2, "kenar": 2.5, "kivrim": 2.6}      # parmak kıvrımı (rahat elin katı); öbürlerinde 1
+const YER_PARMAK := {"on": 1.5, "kusak": 1.2, "kenar": 2.5, "kivrim": 2.6}      # parmak kıvrımı (rahat elin katı); öbürlerinde 1
 static var KIVRIM := Vector3(0.265, 0.03, 0.55)      # m: örtünün göğüsteki kıvrımını tutan el (yükseklik, yan); avuç payının çarpanı. Örtülüde "kusak"ın yerine
 static var KENAR_ORTU := Vector3(0.07, 0.15, 0.6)      # örtülünün öbür eli kumaşı belinin yanında toplar (iki el birden göğüste durmasın)
 static var GOG_KOL := 0.25               # m: göğüste kavuşuk kollar (el omzun 9 cm altındaydı, kendine sarılır gibi)

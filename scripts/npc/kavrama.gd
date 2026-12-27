@@ -233,6 +233,86 @@ static func avuc_yari(bilgi: Dictionary) -> float:
 	return AVUC_YARI * float(bilgi.get("el_k", 1.0))
 
 
+## Elin gerçek kalınlığı (iskelet birimi): avuç kemiğinden el sırtına ("el_sirt") ve avuç yüzüne ("el_ic") uzaklık, deri köşelerinden
+## (%95'lik; parmaklar ve başparmak sayılmaz). Kadroda yarı kalınlık 19-33 mm, AVUC_YARI 14: üst üste konan eller ona göre
+## dizilince 10-20 mm iç içe geçiyordu. El bilgisi başına bir kez
+static func el_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
+	if bilgi.is_empty() or bilgi.has("el_sirt"):
+		return
+	var olc := maxf(sk.global_transform.basis.get_scale().x, 1e-6)
+	bilgi["el_sirt"] = avuc_yari(bilgi) / olc
+	bilgi["el_ic"] = avuc_yari(bilgi) / olc
+	var y := str(bilgi["id"]).get_slice("|", 1)
+	var tb := el_taban(bilgi).inverse()      # sütunları k1, t0, n1
+	var av: Vector3 = bilgi["avuc_g"]
+	var kem := {}
+	for p: String in ["Hand", "Avuc", "Index1", "Middle1", "Ring1", "Pinky1"]:
+		var i := sk.find_bone(y + p)
+		if i >= 0:
+			kem[i] = true
+	var ust := PackedFloat32Array()
+	var alt := PackedFloat32Array()
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or not mi.mesh is ArrayMesh:
+			continue
+		var bag := {}
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = sk.find_bone(mi.skin.get_bind_name(b))
+			if kem.has(bi):
+				bag[b] = sk.get_bone_global_rest(bi) * mi.skin.get_bind_pose(b)
+		if bag.is_empty():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var ar := mi.mesh.surface_get_arrays(s)
+			var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var B = ar[Mesh.ARRAY_BONES]
+			var W = ar[Mesh.ARRAY_WEIGHTS]
+			if V.is_empty() or B == null or W == null:
+				continue
+			var bpv: int = (B as PackedInt32Array).size() / V.size()
+			for i in V.size():
+				var eb := -1
+				var ew := 0.0
+				for j in bpv:
+					var w: float = W[i * bpv + j]
+					if w > ew:
+						ew = w
+						eb = B[i * bpv + j]
+				if not bag.has(eb):
+					continue
+				var d: Vector3 = (bag[eb] as Transform3D) * V[i] - av
+				if absf(d.dot(tb.y)) * olc > 0.04 or absf(d.dot(tb.x)) * olc > 0.045:
+					continue
+				var u := d.dot(tb.z)
+				if u > 0.0:
+					alt.append(u)
+				else:
+					ust.append(-u)
+	ust.sort()
+	alt.sort()
+	# Az köşeli elde (topçubaşı, Urban: avuçta 5-10 köşe) ölçü yine alınır; tek yüzü ölçülen elde öbür yüz ona eşit sayılır
+	var us := ust[int(ust.size() * 0.95)] * olc if ust.size() >= 4 else 0.0
+	var al := alt[int(alt.size() * 0.95)] * olc if alt.size() >= 4 else us
+	us = us if us > 0.0 else al
+	if us <= 0.0:
+		return
+	bilgi["el_sirt"] = clampf(us, 0.012, 0.036) / olc
+	bilgi["el_ic"] = clampf(al, 0.012, 0.036) / olc
+
+
+## Elin tarak çerçevesinin (yan k0, bilekten orta parmağın köküne t0, avuç normali n1) tersi. Parmak yönü f0 modele göre tarağa 0-35°
+## bükük; ön kola f0'ı hizalamak bileği o açı kadar geriye kırıyordu (Cengiz, Nihat, yeniçeri): dinlenen elde tarak hizalanır
+static func el_taban(bilgi: Dictionary) -> Basis:
+	if not bilgi.has("el_tb"):
+		var a := deg_to_rad(float(bilgi.get("on_kiv", 0.0)))
+		var f0: Vector3 = bilgi["f0"]
+		var n0: Vector3 = bilgi["n0"]
+		bilgi["el_tb"] = Basis(bilgi["k0"], (f0 * cos(a) - n0 * sin(a)).normalized(), (n0 * cos(a) + f0 * sin(a)).normalized()).inverse()
+	return bilgi["el_tb"]
+
+
 static func parmak_yari(bilgi: Dictionary) -> float:
 	return PARMAK_YARI * float(bilgi.get("el_k", 1.0))
 
@@ -392,6 +472,35 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		sk.set_bone_pose_rotation(e[0], q)
 	if (tur == "rahat" or tur == "acik" or tur == "jest") and _bas_rahat_acik:
 		_bas_rahat(sk, bilgi, lerpf(bas_aci, BAS_RAHAT_ACI, clampf(r_s, 0.0, 1.0)) if tur == "jest" else BAS_RAHAT_ACI)
+	if tur == "acik" and bukum != 0.0:
+		_bas_alt(sk, bilgi, bukum)
+
+
+## KAVUŞUK ELLERDE ALTTAKİ EL: başparmak el sırtının üstüne kalkık duruyor, üstteki elin avucuna 14-19 mm giriyordu. Burada işaret
+## parmağının altına, avuç yanına yatar. BAS_ALT: hedef yön (parmak yönü, avucun baktığı yön payı); w: ağırlık (parmak_yaz "acik", bukum).
+## w eksiyse üstteki el: başparmak öbür elin sırtına gömülmez, avuç yönündeki payı BAS_UST'ü geçmez
+static var BAS_ALT := Vector2(0.9, 0.42)
+static var BAS_UST := 0.05
+
+static func _bas_alt(sk: Skeleton3D, bilgi: Dictionary, w: float) -> void:
+	var kem: Array = bilgi.get("bas_kem", [])
+	var h := int(bilgi.get("hand_i", -1))
+	if kem.is_empty() or int(kem[0]) < 0 or int(kem[1]) < 0 or h < 0:
+		return
+	var t1: int = kem[0]
+	var g1 := sk.get_bone_global_pose(t1)
+	var tv := (sk.get_bone_global_pose(kem[1]).origin - g1.origin).normalized()
+	var gq := sk.get_bone_global_pose(h).basis.orthonormalized().get_rotation_quaternion() * (bilgi["hq0"] as Quaternion).inverse()
+	var B := Basis(gq.normalized()) * el_taban(bilgi).inverse()
+	var hd := (B.y * BAS_ALT.x + B.z * BAS_ALT.y).normalized()
+	if w < 0.0:
+		hd = (tv - B.z * maxf(tv.dot(B.z) - BAS_UST, 0.0)).normalized()
+	if tv.length() < 0.5 or tv.dot(hd) < -0.99:
+		return
+	var q := Quaternion.IDENTITY.slerp(Quaternion(tv, hd), minf(absf(w), 1.0)) * g1.basis.orthonormalized().get_rotation_quaternion()
+	var par := sk.get_bone_parent(t1)
+	var pq := sk.get_bone_global_pose(par).basis.orthonormalized().get_rotation_quaternion() if par >= 0 else Quaternion.IDENTITY
+	sk.set_bone_pose_rotation(t1, (pq.inverse() * q).normalized())
 
 
 ## W19E RAHAT BAŞPARMAK (sahibi: "el kol hareketleri bozuk"; w18 A/AV: boşta ve konuşurken herkesin eli "C/pençe"):
