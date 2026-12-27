@@ -46,8 +46,6 @@ var _player: Player
 # (FallenCity'nin boşalttığı cadde, saklanan bina) kapatılır: görünmeyen evin kutusu görünmez duvar olmasın.
 var _src := {}
 var _cur: Variant = null
-var _sync_keys: Array = []
-var _sync_i := 0
 ## HIZ A3: denetimin bir turu bu sürede biter (gizlenen evin çarpışması en geç bu kadar sonra kapanır). Eskiden her fizik adımında
 ## 400 şekil: 25 FPS'te karede ~1000 yoklama, bütün tur 0,1 sn'de bir baştan
 const SYNC_TUR := 0.9
@@ -309,6 +307,9 @@ func _hidden(src: Variant) -> bool:
 ## Bütün şekilleri kaynağın görünürlüğüne göre hemen açar/kapatır (alan boşaltıldıktan sonra çağrılır). Döner: kapalı sayısı
 func sync() -> int:
 	var off := 0
+	for k: Array in _kume:
+		k[3] = -1      # dolaşan denetim baştan bakar
+	_ks = 0
 	for own in _src:
 		off += int(_esle(own))
 	return off
@@ -583,39 +584,70 @@ func _kara_yeri() -> Vector3:
 
 
 ## Dolaşan denetim: tur SYNC_TUR sn'ye yayılır; sonradan gizlenen/gösterilen dünya parçaları bir saniye içinde uyar.
-## Aynı çoklu ağın örnekleri art arda durur: düğümün görünürlüğü dilim başına bir kez sorulur.
+## Çoklu ağın örneklerine yalnız dönüşümleri değiştiyse (tampon özeti) tek tek bakılır: binlerce kutu her saniye yeniden soruluyordu
 func _process(delta: float) -> void:
 	if not done or _src.is_empty():
 		return
-	if _sync_i >= _sync_keys.size():
-		_sync_keys = _src.keys()
-		_sync_i = 0
-	_sync_pay = minf(_sync_pay + float(_sync_keys.size()) * delta / SYNC_TUR, float(_sync_keys.size()))
-	var n := int(_sync_pay)
-	if n <= 0:
-		return
-	_sync_pay -= n
-	var end := mini(_sync_i + n, _sync_keys.size())
-	var son: Object = null
-	var son_gizli := false
-	for k in range(_sync_i, end):
-		var own: int = _sync_keys[k]
+	if _kume.is_empty():
+		_kume_kur()
+	_sync_pay = minf(_sync_pay + float(_kume.size()) * delta / SYNC_TUR, float(_kume.size()))
+	var kalan := SYNC_KARE
+	while _sync_pay >= 1.0 and kalan > 0:
+		var k: Array = _kume[_ki]
+		var kaynak: Variant = k[0]
+		var sah: PackedInt32Array = k[1]
+		if _ks == 0:
+			var gor := is_instance_valid(kaynak) and (kaynak as Node3D).is_visible_in_tree()
+			var ozet := 0
+			if gor and kaynak is MultiMeshInstance3D:
+				ozet = _cok_ozet(kaynak)
+			if k[3] == int(gor) and k[4] == ozet:
+				_sync_pay -= 1.0
+				_ki = (_ki + 1) % _kume.size()
+				continue
+			k[3] = int(gor)
+			k[4] = ozet
+		var son := mini(_ks + kalan, sah.size())
+		for i in range(_ks, son):
+			var h: bool = k[3] == 0 or not is_instance_valid(kaynak) or (not (k[2] as PackedInt32Array).is_empty() and _inst_hidden(kaynak, k[2][i]))
+			if body.is_shape_owner_disabled(sah[i]) != h:
+				body.shape_owner_set_disabled(sah[i], h)
+		kalan -= son - _ks
+		_ks = son
+		if _ks >= sah.size():
+			_ks = 0
+			_sync_pay -= 1.0
+			_ki = (_ki + 1) % _kume.size()
+
+
+const SYNC_KARE := 200      # değişen kümelerde bir karede en çok bu kadar şekil
+## Kaynağına göre şekiller: [kaynak, sahipler, örnekler (tek ağda boş), son görünürlük (-1: bakılmadı), son özet]
+var _kume: Array = []
+var _ki := 0
+var _ks := 0                # kümenin içinde kalınan yer
+
+
+func _kume_kur() -> void:
+	var yer := {}
+	for own: int in _src:
 		var src: Variant = _src[own]
-		var h := false
+		var kay: Variant = src[0] if src is Array else src
+		var no: int = (kay as Object).get_instance_id() if is_instance_valid(kay) else 0
+		if not yer.has(no):
+			yer[no] = _kume.size()
+			_kume.append([kay if no != 0 else null, PackedInt32Array(), PackedInt32Array(), -1, 0])
+		var k: Array = _kume[yer[no]]
+		k[1].append(own)
 		if src is Array:
-			var mmi: Variant = src[0]
-			if not is_instance_valid(mmi):
-				h = true
-			else:
-				if mmi != son:
-					son = mmi
-					son_gizli = not (mmi as Node3D).is_visible_in_tree()
-				h = son_gizli or _inst_hidden(mmi, int(src[1]))
-		else:
-			h = _hidden(src)
-		if body.is_shape_owner_disabled(own) != h:
-			body.shape_owner_set_disabled(own, h)
-	_sync_i = end
+			k[2].append(int(src[1]))
+	_ki = 0
+	_ks = 0
+
+
+## Örnek dönüşümlerinin özeti: "xforms" ve (başsız sunucu dışında) MultiMesh'in kendi tamponu
+static func _cok_ozet(mmi: MultiMeshInstance3D) -> int:
+	var o := hash(mmi.get_meta("xforms", []))
+	return o if DisplayServer.get_name() == "headless" or mmi.multimesh == null else o ^ (hash(mmi.multimesh.buffer) << 1)
 
 
 ## Oyuncunun bastığı gövde (gemi güvertesi gibi hareket edebilen; dünyanın kendi gövdesi değil)
