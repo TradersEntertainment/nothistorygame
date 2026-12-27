@@ -1158,6 +1158,8 @@ func _storm_sky() -> void:
 ## 25 Mayıs sabahı: gündüz ortamı (CampDay.make_day benzeri; güneş ayın lambasından alınır, sabah ayı yok)
 func _morning_sky() -> void:
 	_night_sky_off()
+	for t: Node3D in tents:
+		_bez[t].bitir()      # ikinci çadır sabahın göğünde de uçuyordu
 	if day.world:
 		day.world.set_mode("day")      # uzak ordugâhın ateşleri, ışıklı pencereler sabah da yanıyordu
 	var sm := _sky_mat()

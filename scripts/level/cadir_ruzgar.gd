@@ -1,7 +1,7 @@
 extends Node
 ## Rüzgârdaki çadır: hazır bir çadırın bezi kendi dokusuyla çırpınır, direği kırılınca devrilir ya da ipi kopunca uçup gider.
 ## Kur: preload("res://scripts/level/cadir_ruzgar.gd").kur(cadir, {"yon": Vector3(0, 0, 1)}); döneni sakla:
-##   siddet(0…2.5) rüzgârın gücü · devril() olduğu yere yatar · ucur(ipin bağlı olduğu nokta) · baksinlar(kişiler, çadır, sn)
+##   siddet(0…2.5) rüzgârın gücü · devril() olduğu yere yatar · ucur(ipin bağlı olduğu nokta) · bitir() sahne atlayınca · baksinlar(kişiler, çadır, sn)
 ## Ayarlar: AYAR tablosu.
 
 const GOLGE := preload("res://scripts/level/cadir_ruzgar.gdshader")
@@ -24,6 +24,7 @@ const AYAR := {
 var ayar := {}
 var bez: Array = []              # bezin rüzgâr malzemeleri
 var _c: Node3D
+var _ucus: Tween
 
 
 static func kur(cadir: Node3D, ayar_ := {}) -> Node:
@@ -74,6 +75,7 @@ func ucur(ip_ucu := Vector3.INF) -> void:
 	var sure: float = ayar["ucus"]
 	var yatay := yon * float(ayar["uzaga"])
 	var tw := create_tween()
+	_ucus = tw
 	tw.tween_method(func(k: float) -> void:
 		var sn := k * sure
 		var sis := smoothstep(0.0, 0.8, sn) * (1.0 - smoothstep(1.2, 2.4, sn))
@@ -85,6 +87,14 @@ func ucur(ip_ucu := Vector3.INF) -> void:
 	tw.tween_callback(_c.hide)
 	Audio.sfx_at(ayar["ses_kop"], _c, 2.5)
 	Audio.sfx_at(ayar["ses_uc"], _c, 1.5)
+
+
+## Sahne atladı (fırtınadan sabaha): havadaki çadır çoktan gitmiştir, duranın bezi durulur
+func bitir() -> void:
+	siddet(0.25)
+	if _ucus and _ucus.is_valid():
+		_ucus.kill()
+		_c.hide()
 
 
 ## Çevredekiler başını çevirip izler, `gosteren` sırayla eliyle gösterir; sonra eski işlerine (sonra[kişi] varsa ona) döner

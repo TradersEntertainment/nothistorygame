@@ -2584,7 +2584,7 @@ func _chase() -> void:
 		SeaBattle.fill_sails(s, 1.0)
 	player.pinned = true
 	_seat()
-	_kurege_bak(ships[0].global_position, KOVALA_INIS)      # göğe bakıyordu: elindeki kürek kadrajın altında kalıyordu
+	_kurege_bak(ships[0].global_position.lerp(galley.to_global(Vector3(0, 0, -80.0)), 0.6), KOVALA_INIS)      # göğe bakıyordu: elindeki kürek kadrajın altında kalıyordu
 	await hud.fade_to(0.0, 0.6)
 	player.frozen = false      # kürek başında; kaçan gemilere bakarken dinler
 	await hud.say_chain([["SPK_SAILOR2", "D38O_S2_03"]])
