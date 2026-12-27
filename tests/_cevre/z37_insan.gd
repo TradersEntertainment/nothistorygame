@@ -240,6 +240,12 @@ func _barikat() -> void:
 
 
 func _cek() -> void:
+	await _cek_yarali()
+	await _surukle()
+
+
+## Çekilme borusundan yaralının başına kadar
+func _cek_yarali() -> void:
 	await o.evre(["cekil", "drag"], 30.0)
 	var c0: float = o.t
 	if OS.get_environment("Z37_YENIL") == "1":      # geçit gerçekten kapandı mı
@@ -253,6 +259,9 @@ func _cek() -> void:
 	await o.evre("drag", 80.0)
 	await o.bak(ch._sled.global_position + Vector3(0, 0.3, 0), 0.4)
 	await o.kare("yarali")
+
+
+func _surukle() -> void:
 	await o.kadar(func() -> bool: return not pl.frozen, 40.0)
 	var u := 0.0
 	var arkaya := false

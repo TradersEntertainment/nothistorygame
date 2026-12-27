@@ -26,6 +26,7 @@ const Kopru := preload("res://scripts/level/kalas_koprusu.gd")
 const Kizak := preload("res://scripts/level/kalkan_kizak.gd")
 const OmuzYuku := preload("res://scripts/player/omuz_yuku.gd")
 const YolKosu := preload("res://scripts/npc/yol_kosusu.gd")
+const GecitOlc := preload("res://scripts/level/gecit_olc.gd")
 const GozOnu := preload("res://scripts/npc/goz_onu.gd")
 const YamacIsareti := preload("res://scripts/level/yamac_isareti.gd")
 const BEATS := 16
@@ -1427,6 +1428,7 @@ func _stockade() -> void:
 		hud.set_objective(tr("UI_OBJ37O_HOOK") % [0, YOL_FICI], _barrels[_next_barrel()].global_position + Vector3(0, 1.4, 0))
 	giust.look_target = player
 	_ilk_hal_yaz()
+	await _gecit_olc("basta")
 	_nisan_ac()
 	cam.start()
 	_giust_sozu()
@@ -1632,6 +1634,19 @@ var _ilk_hal: Array = []
 func _ilk_hal_yaz() -> void:
 	for n: Node3D in _barrels + _orgu + _orgu_toprak + _basamak + _savunan:
 		_ilk_hal.append([n, n.transform])
+
+
+## Denetim: barikatın kaç yerinden geçilir. Söz "deliği kapattılar" diyorsa dünya da kapalı olmalı (yalnız botta ölçülür)
+var _gecit_say := {}
+
+func _gecit_olc(ad: String) -> void:
+	if not GameState.autotest or sur.eski_mi:
+		return
+	for k in 2:
+		await get_tree().physics_frame
+	_gecit_say[ad] = GecitOlc.say(self, Vector3(-3.4, 0, BARREL_Z + 1.3), Vector3(3.4, 0, BARREL_Z + 1.3), Vector3(0, 0, -2.6), {
+		"zemin": func(x: float, z: float) -> float: return _floor_y(x, z) if z > BARREL_Z - 0.8 else _gedik_y(x, z)})
+	print("GECIT37O %s acik=%d" % [ad, _gecit_say[ad]])
 
 
 func _barikat_onar() -> void:
@@ -2736,12 +2751,14 @@ func _sally() -> void:
 	if not _duel_won:
 		# Yenilgi: Tolga yere serildi; azaplar ayağından tutup barikatın önüne, moloz dilinin dibine çeker. Kılıç
 		# bölükbaşına döndü (düello bitti); bu gece yeniden kılıç yok: geri çekilme borusu çalar.
+		await _gecit_olc("yenilirken")
 		await hud.say("SPK_TOLGA", "D37O_T_SALLY_LOST")
 		await hud.fade_to(1.0, 0.4)
 		_barikat_onar()      # "Deliği arkalarından kapattılar": kararma açılınca geçit gerçekten kapalıdır
 		player.global_position = _stockade_spot()
 		player.face(_barikat_orta() + Vector3(0, 2.0, 0))
 		await hud.card([[tr("UI_CH37O_SALLY_LOST"), 22, Color("f2e6c9")]], 2.6 if not GameState.autotest else 0.3)
+		await _gecit_olc("sonra")
 		hud.clear_card()
 		await hud.fade_to(0.0, 0.4)
 	elif _next_barrel() >= 0:
@@ -3795,6 +3812,9 @@ func _autotest_report() -> void:
 			ok = ok and trespass.caught >= 1
 	else:
 		ok = ok and falls >= 1 and not _duel_won
+		# Yenilince geçit gerçekten kapanır (delik açıktı, kararma açılınca ilk hâli)
+		if not sur.eski_mi:
+			ok = ok and int(_gecit_say.get("yenilirken", 0)) > int(_gecit_say.get("basta", 99)) and int(_gecit_say.get("sonra", 99)) <= int(_gecit_say.get("basta", 99))
 	if not ok:
 		printerr("AUTOTEST: beklenen %s, gelen %s (sayfa=%s zil=%d/%d ok=%d düşüş=%d fıçı=%d düello=%s foto=%s kızak=%s plank=%s)" % [expected, _outcome,
 			not page.is_empty(), beats_good, beats_done, arrows, falls, barrels_down, _duel_won, cam != null and cam.done,
