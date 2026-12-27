@@ -134,7 +134,7 @@ func _ready() -> void:
 	add_to_group("duellolar")           # HIZ 44: ölüler de kalır (SurSetSahne._kutudan_cikar)
 	body.set_meta("no_chat", true)
 	body.set_meta("no_yield", true)
-	if not devralindi and not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", "osm_asker" if String(get_meta("blade")) == "kilij" else "biz_asker")   # G27 KARAR 8: kadro modeli tarafı
+	if not devralindi and not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", Blades.bilgi(String(get_meta("blade")))["tip"])   # G27 KARAR 8: kadro modeli tarafı
 	# Yerleştirildikten sonra zemine otur (StoryDuel konumu oyuncunun yüksekliğinden verir: moloz, set, basamak)
 	(func(): global_position.y = _ground_y()).call_deferred()
 	# Kılıç sağ ön kola, kalkan sol ön kola
@@ -144,9 +144,9 @@ func _ready() -> void:
 		mount.position = Vector3(0, -0.26, 0.02)
 		mount.rotation_degrees = Vector3(90, 0, 0)
 		er.add_child(mount)
-		sword = Blades.kilij(mount) if String(get_meta("blade")) == "kilij" else Blades.spathion(mount)
+		sword = Blades.kilic(mount, String(get_meta("blade")))
 		sword.scale = Vector3.ONE * 1.25
-		mount.set_meta("esya_tur", "sword" if String(get_meta("blade")) == "kilij" else "spathion")   # G27 kavrama
+		mount.set_meta("esya_tur", Blades.bilgi(String(get_meta("blade")))["tutus"])   # G27 kavrama
 		mount.set_meta("esya_kok", sword)
 	var el: Node3D = body.rig.elbow_l if body.rig else null
 	if el and bool(get_meta("with_shield")):

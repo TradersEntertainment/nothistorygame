@@ -5,6 +5,32 @@ extends RefCounted
 
 const STEEL := Color("c9ced6")
 
+## Dövüş kılıçları: ad → kuşananın her şeyi. Yeni ordunun kılıcı buraya bir satırdır; dövüş kodu ada bakmaz.
+##   taraf: Melee tarafı · kur: çizilen kılıç ("kilij" kıvrık, "spathion" düz) · tahta: talim eşi (EsyaModel.k38_el) · tutus: Kavrama
+##   satırı (kişinin elinde) · tip: taşıyanın kadro tipi (gderi_tip) · kalkan: Kavrama kalkanı · kalkan_renk: çizilen kalkan
+##   kalkan_model: oyuncunun kalkanı [model, boy, ön yüz ekseni] · el: oyuncunun elindeki gerçek kılıç: model, e (eksenleri), ikiz_e
+##   (dışarıdan görünen gövdesindeki eksenler), kabza (sapın tutulan boyu, düğümün Y'si, m), tut (HandRig GRIPS_MODEL satırı:
+##   arac/tutus_uydur.py yazar), kay (elin sap boyunca yeri)
+const SILAH := {
+	"kilij": {"taraf": "osm", "kur": "kilij", "tahta": "tahta_kilic_egri", "tutus": "sword", "tip": "osm_asker", "kalkan": "shield_osm",
+		"kalkan_renk": Color("2f5a4a"), "kalkan_model": ["silah/silah_kalkan_osm2", 0.62, Vector3(-1, 0, 0)],
+		"el": {"model": "silah/silah_kilic", "e": [Vector3(0, 1, 0), Vector3(0, 0, -1)], "ikiz_e": [Vector3(-1, 0, 0), Vector3(0, 0, -1)],
+			"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04}},
+	"spathion": {"taraf": "byz", "kur": "spathion", "tahta": "tahta_kilic_duz", "tutus": "spathion", "tip": "biz_asker", "kalkan": "shield_biz",
+		"kalkan_renk": Color("7a2a24"), "kalkan_model": ["silah/silah_bizans_kalkan", 0.85, Vector3(0, -1, 0)],
+		"el": {"model": "silah/silah_spathion", "e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "ikiz_e": [Vector3(0, 1, 0), Vector3(0, 0, 1)],
+			"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04}},
+}
+
+
+static func bilgi(ad: String) -> Dictionary:
+	return SILAH.get(ad, SILAH["spathion"])
+
+
+## Kılıcı adıyla çizer (parent'ın altında, kabza orijinde)
+static func kilic(parent: Node3D, ad: String) -> Node3D:
+	return kilij(parent) if str(bilgi(ad)["kur"]) == "kilij" else spathion(parent)
+
 
 static func kilij(parent: Node3D) -> Node3D:
 	var s := Node3D.new()

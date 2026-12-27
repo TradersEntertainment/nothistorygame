@@ -1094,8 +1094,8 @@ func _build_sword() -> void:
 	sword_pivot = Node3D.new()
 	sword_pivot.set_meta("blade", blade + str(wooden))
 	player.camera.add_child(sword_pivot)
-	sword = Blades.kilij(sword_pivot) if blade == "kilij" else Blades.spathion(sword_pivot)
-	if wooden and EsyaModel.k38_el(sword, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz") == null:      # G38
+	sword = Blades.kilic(sword_pivot, blade)
+	if wooden and EsyaModel.k38_el(sword, Blades.bilgi(blade)["tahta"]) == null:      # G38
 		TrainingYard.woodify(sword)
 	# Tutan el (yumruk)
 	var yumruk := Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
@@ -1106,7 +1106,7 @@ func _build_sword() -> void:
 	# Kalkan: sol elde; sağ tıkla kalkar, yüzü ve gövdeyi örter
 	shield_pivot = Node3D.new()
 	player.camera.add_child(shield_pivot)
-	var sh := Blades.shield(shield_pivot, Color("7a2a24") if blade == "spathion" else Color("2f5a4a"))
+	var sh := Blades.shield(shield_pivot, Blades.bilgi(blade)["kalkan_renk"])
 	sh.rotation_degrees = Vector3(0, 180, 0)
 	Props.strip_outlines(shield_pivot)
 	shield_pivot.scale = Vector3.ONE * 0.55
@@ -1120,20 +1120,12 @@ func _build_sword() -> void:
 ## gizlediği için ayrı bir kamera çocuğu olamaz). Yumruk saplı tutuşla (remote; GRIPS_MODEL) kabzayı sarar, başparmak
 ## balçağa doğru. Kalkan eli: kalan (rapor).
 var _kilic_el: HandRig
-## Oyuncunun elindeki silahlar. Yeni silah (tüfek, süngü…) eklemek: buraya bir satır + hand_rig.gd GRIPS_MODEL'e arac/tutus_uydur.py'nin
-## yazdığı tutuş satırı. model/e: modelin yolu ve eksenleri; ikiz_e: oyuncunun dışarıdan görünen gövdesindeki eksenler; kabza: sapın
-## tutulan boyu (silah düğümünün Y'si, m); tut: HandRig tutuşu; kay: elin sap boyunca yeri
-const SILAH_EL := {
-	"kilij": {"model": "silah/silah_kilic", "e": [Vector3(0, 1, 0), Vector3(0, 0, -1)], "ikiz_e": [Vector3(-1, 0, 0), Vector3(0, 0, -1)],
-		"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04},
-	"spathion": {"model": "silah/silah_spathion", "e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "ikiz_e": [Vector3(0, 1, 0), Vector3(0, 0, 1)],
-		"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04},
-}
+## Oyuncunun elindeki silahların ölçüsü Blades.SILAH satırındaki "el" alanındadır (yeni silah oraya yazılır)
 const KAY_ESKI := -0.02      # tutuşu uydurulmamış kol (kumanda tutuşu)
 
 
 static func silah_el(ad: String) -> Dictionary:
-	return SILAH_EL.get(ad, SILAH_EL["spathion"])
+	return Blades.bilgi(ad)["el"]
 
 
 ## Model yordamsal kılıcın KUTUSUNA ortalanır; kıvrık kılıçta kutunun ortası kabza değildir (kabza elden 4,6 cm açıkta
@@ -1219,8 +1211,6 @@ var _kalkan_tut := Vector3.ZERO           # tutamak, kalkan pivotu yereli
 const KALKAN_OLCEK := 0.55
 ## [model, boy (m), tutamak ekseni (kalkan pivotu yereli)]: Bizans kalkanı uzun (damla), tutamağı dikey; Osmanlı kalkanı
 ## yuvarlak (çap), tutamağı yatay (üstünde kol kayışı)
-const KALKAN_MODEL := {"spathion": ["silah/silah_bizans_kalkan", 0.85, Vector3(0, -1, 0)],
-	"kilij": ["silah/silah_kalkan_osm2", 0.62, Vector3(-1, 0, 0)]}
 var _kalkan_eksen := Vector3(-1, 0, 0)
 const SOL_OMUZ := Vector3(-0.22, -0.55, 0.15)
 
@@ -1228,7 +1218,7 @@ const SOL_OMUZ := Vector3(-0.22, -0.55, 0.15)
 func _model_kalkan(sh: Node3D) -> void:
 	if not GModel.acik() or player == null or sh == null:
 		return
-	var ks: Array = KALKAN_MODEL.get(blade, KALKAN_MODEL["kilij"])
+	var ks: Array = Blades.SILAH.get(blade, Blades.SILAH["kilij"])["kalkan_model"]
 	var ad := str(ks[0])
 	if not EsyaModel.var_mi(ad):
 		ad = "silah/silah_kalkan"
@@ -2004,14 +1994,15 @@ func _make_double() -> void:
 	mount.position = Vector3(0, -0.26, 0.02)
 	mount.rotation_degrees = Vector3(90, 0, 0)
 	me.rig.elbow_r.add_child(mount)
-	var sw := Blades.kilij(mount) if blade == "kilij" else Blades.spathion(mount)
+	var kb := Blades.bilgi(blade)
+	var sw := Blades.kilic(mount, blade)
 	sw.scale = Vector3.ONE * 1.25
-	if wooden and EsyaModel.k38_el(sw, "tahta_kilic_egri" if blade == "kilij" else "tahta_kilic_duz") == null:
+	if wooden and EsyaModel.k38_el(sw, kb["tahta"]) == null:
 		TrainingYard.woodify(sw)
 	var sm := Node3D.new()
 	me.rig.elbow_l.add_child(sm)
 	me.rig.arm_shield = sm       # Rig önkolun dış yüzüne oturtur
-	Blades.shield(sm, Color("7a2a24") if blade == "spathion" else Color("2f5a4a"))
+	Blades.shield(sm, kb["kalkan_renk"])
 	_double_anim = LimbAnim.new()
 	me.add_child(_double_anim)
 	_double_anim.bind(me.rig)
@@ -2029,7 +2020,7 @@ func _make_double() -> void:
 				_kabza_ortala(sw, ikiz_k, ikiz_s.kabza)
 		for c in sm.get_children():
 			if c is Node3D:
-				Kavrama.model_tak(c as Node3D, "shield_osm" if blade == "kilij" else "shield_biz")
+				Kavrama.model_tak(c as Node3D, kb["kalkan"])
 		get_tree().create_timer(0.25, false).timeout.connect(func():
 			if is_instance_valid(me) and not me.visible:
 				me.process_mode = Node.PROCESS_MODE_DISABLED)
