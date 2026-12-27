@@ -9,6 +9,7 @@ extends RefCounted
 ##
 ## waves: [{"specs": [StoryDuel spec...], "max_active": 3, "allies": 0, "limit": 60.0, "skill": 0.4,
 ##          "from": Vector3 | [Vector3...] (giriş noktaları; yoksa dövüş yerinin ötesinde kendiliğinden),
+##          "delik": {"duvar": gövde, "ic": Vector3, "agiz": Vector3} (from yerine: duvardaki delikten sırayla çıkar, oradan giderler),
 ##          "via": [Vector3...] (giriş yolunun ara noktaları; ya da her giriş noktası için bir yol: [[Vector3...], ...]),
 ##          "group": 4 (ilk bölük kaç kişi; yoksa max_active + 2), "stagger": 0.0 (bölükte sırayla çıkış aralığı, sn),
 ##          "rally": 16.0 (alarm yarıçapı; 0 kapalı), "rally_foes": 0 (karşı taraftan kalkacak en çok),
@@ -390,6 +391,12 @@ static func _enter(scene: Node3D, player: Player, melee: Melee, sp: Dictionary, 
 		melee.add_foe(d)
 		return d
 	var dest := StoryDuel._free_spot(player, sp["pos"])
+	var delik: Dictionary = w.get("delik", {})
+	if not delik.is_empty():
+		scene.add_child(d)
+		d.delikten_gir(delik["duvar"], delik["ic"], delik["agiz"], dest, float(i) * float(w.get("stagger", 0.0)))
+		melee.add_foe(d)
+		return d
 	var from = w.get("from", null)
 	var src := Vector3.INF
 	if from is Vector3:

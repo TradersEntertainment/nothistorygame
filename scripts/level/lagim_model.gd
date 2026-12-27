@@ -360,13 +360,14 @@ static func gedik(parent: Node3D, p: Vector3, yan := -1.0) -> void:
 		var k := 1.0 + _g(Vector3(cos(a) * 2.0, sin(a) * 2.0, 5.0), 1.4) * 0.35
 		var de := v * v
 		k *= 1.22
-		return p + Vector3(yan * (de * 0.85 + 0.06), sin(a) * 0.82 * k * (1.0 - 0.42 * v), cos(a) * 0.76 * k * (1.0 - 0.42 * v))
+		# Dibi tünelin tabanıyla düz iner (huni gibi yükseliyordu: gelenin bacakları toprağın içinden geçiyor, havada görünüyordu)
+		return p + Vector3(yan * (de * 0.85 + 0.06), sin(a) * 0.82 * k * (1.0 - 0.42 * v if sin(a) > 0.0 else 1.0), cos(a) * 0.76 * k * (1.0 - 0.42 * v))
 	_ag(parent, 34, 8, yer, func(_p: Vector3, _u: float, v: float) -> Color: return Color(lerpf(0.75, 0.05, smoothstep(0.0, 0.7, v)), 0.0, 0.4), "Gedik").material_override = _iki_yuz()
 	var dip := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(1.3, 1.3)
+	q.size = Vector2(1.3, 1.7)
 	dip.mesh = q
-	dip.position = p + Vector3(yan * 0.88, 0, 0)
+	dip.position = p + Vector3(yan * 0.88, -0.2, 0)
 	dip.rotation.y = -yan * PI * 0.5
 	var km := StandardMaterial3D.new()
 	km.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

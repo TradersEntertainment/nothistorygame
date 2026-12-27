@@ -643,11 +643,9 @@ func _raid() -> void:
 	# Oyuncu serbesttir: Dragan bağırırken gedik gözünün önündedir (donup sözü dinliyor, sonra dövüşün içine konuyordu)
 	hud.set_objective(tr("UI_OBJ21O_BASKIN"))
 	hud.soz_akisi([["SPK_MINER", "D21O_D_RAID"]], {"is": true})
-	# Gediğin olduğu duvar parçası yalnız oyuncuyu tutar: karşı lağımcılar oradan girer
+	# Gediğin olduğu duvar parçası karşı lağımcılara yalnız girerken açıktır (WaveRunner "delik")
 	var parca := int(floor(-(fz + 2.2) / SEG))
 	var duvar: Node = _yan_duvar[parca] if parca >= 0 and parca < _yan_duvar.size() else null
-	if duvar:
-		duvar.add_to_group("player_only")
 	# Kazıcı yüzün dibine siner (tek karede yok oluyordu)
 	TekTween.yer(digger, Vector3(0.62, 0, fz + 0.62), 0.6)
 	digger.set_activity("crouch")
@@ -655,19 +653,18 @@ func _raid() -> void:
 	await get_tree().create_timer(0.05 if Stage.fast() else 1.3, false).timeout
 	var specs := []
 	for k in 2:
-		specs.append({"pos": Vector3(-0.7 + k * 0.5, 0, fz + 2.0 - k * 0.6), "blade": "spathion", "shield": false, "name": "SPK_DEFENDER",
+		specs.append({"pos": Vector3(-0.35 + k * 0.3, 0, fz + 2.0 - k * 0.6), "blade": "spathion", "shield": false, "name": "SPK_DEFENDER",
 			"look": {"coat": [Color("6a5a48"), Color("5a4a3a")][k], "pants": Color("3a3028"), "hat": "helm", "mustache": true, "beard": k == 1}})
 	if GameState.autotest:
 		player.global_position = Vector3(0.2, 0.05, fz + 3.6)
 		player.face(Vector3(0, 1.5, fz + 1.0))
 	player.free_hold = Vector3.INF          # kılıç ve kalkan: sol el kazmayı bırakır (kazma dövüşte saklanır)
 	var before := get_children()
+	var delik := {"duvar": duvar, "ic": Vector3(-2.5, 0, fz + 2.2), "agiz": Vector3(-0.75, 0, fz + 2.2)}
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [
-		{"specs": specs, "max_active": 1, "skill": 0.4, "limit": 50.0, "from": Vector3(-1.2, 0, fz + 2.2), "stagger": 1.2}], "kilij")
+		{"specs": specs, "max_active": 1, "skill": 0.4, "limit": 50.0, "delik": delik, "stagger": 1.2}], "kilij")
 	raid_won = r["won"]
 	hud.kart_beklesin = false
-	if is_instance_valid(duvar):
-		duvar.remove_from_group("player_only")
 	digger.set_activity("chop")
 	digger.look_target = null
 	if is_instance_valid(_pick):
@@ -967,7 +964,7 @@ func _escape() -> void:
 	if not Stage.fast():
 		player.frozen = true
 		await _ates_gelsin(Vector3(0.1, 0.15, fz - 1.9))
-		await _bakis_don(Vector3(0, 1.4, 2.5), 0.45)
+		await Stage.oyuncu_don(player, Vector3(0, 1.4, 2.5), 0.45)
 	if is_instance_valid(_esik):
 		_esik.queue_free()
 	player.frozen = false
@@ -1046,20 +1043,6 @@ func _ates_gelsin(yer: Vector3) -> void:
 	Fx.trauma(0.25)
 	_duman_kur()
 	await get_tree().create_timer(0.95, false).timeout
-
-
-## Bakış yumuşakça döner (tek karede sıçramasın)
-func _bakis_don(yer: Vector3, sure: float) -> void:
-	var d := yer - player.camera.global_position
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	var y1 := atan2(-d.x, -d.z)
-	var x1 := atan2(d.y, Vector2(d.x, d.z).length())
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, k)
-		player.camera.rotation.x = lerpf(x0, x1, k), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
-	await tw.finished
 
 
 ## Dumanın önü: tüneli dolduran koyu, yuvarlanan duman; geçtiği yerde asılı kalır
@@ -1245,7 +1228,7 @@ func _suruklen() -> void:
 		dragan.look_target = null
 		phase = "suruklen"
 		await Stage.approach(dragan, player.global_position, 0.75, 4.2)
-		_bakis_don(dragan.global_position + Vector3(0, 1.35, 0), 0.3)
+		Stage.oyuncu_don(player, dragan.global_position + Vector3(0, 1.35, 0), 0.3)
 		player.duck(0.4, 3.0)
 		Stage.grip_hold(dragan, player.camera, [Vector3(-0.13, -0.30, -0.34), Vector3(0.13, -0.30, -0.34)], -1.0, 0.25)
 		await get_tree().create_timer(0.45, false).timeout

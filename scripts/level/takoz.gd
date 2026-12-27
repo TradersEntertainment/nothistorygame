@@ -25,12 +25,9 @@ func al(p: Player) -> void:
 	elde = true
 	_p = p
 	reparent(p.camera)
-	# İki avuç takozun iki ucunda: model ortasından tutulmuyordu, sağ el odunun içinde kayboluyordu
-	var kb := kutu()
 	var b := Basis(Vector3.RIGHT, EL_EGIM) * Basis(Vector3.UP, PI * 0.5)
-	create_tween().tween_property(self, "transform", Transform3D(b, EL_YER - b * kb.get_center()), 0.25)
-	var uc := Vector3(kb.size.z * 0.5 + 0.015, 0, 0)
-	p.avuclarla(EL_YER - uc + Vector3(0, -0.05, 0.03), EL_YER + uc + Vector3(0, -0.05, 0.03))
+	create_tween().tween_property(self, "transform", Transform3D(b, EL_YER - b * kutu().get_center()), 0.25)
+	p.iki_kolla(self)      # iki avuç alttan (uçlarına yandan dayanan elin ince uçta altı boş kalıyordu)
 	p.hiz_ver("takoz", 0.85)
 	Audio.sfx("al", -3.5, 0.90)
 

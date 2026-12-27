@@ -529,6 +529,10 @@ func withdraw() -> void:
 			anim.fade = 0.2
 			anim.ground_mode = 1
 			anim.play("Roll", 1.0, false, 0.8)
+	if not _delik.is_empty():
+		_delikten_cik(bekle)
+		died.emit(self)
+		return
 	# Geri çekilme yolu: arkası (duvar, barikat, sandık) kapalıysa yana açılır, zemini izler (eskiden 7 m dümdüz
 	# geriye kayıp surun ve barikatın içinden geçiyordu). Düellocunun önü +Z: arka = -Z (önceden +Z veriliyordu, rakip
 	# oyuncunun üstüne doğru, son duruşunda donmuş kayıyordu); döner ve koşarak uzaklaşır
@@ -1503,6 +1507,8 @@ func _fall_splash(at: Vector3) -> void:
 ## Giriş yolunda koşar: noktadan noktaya, engelden dolanarak (_walk); takılırsa sonraki noktaya geçer. Hedefine 3 m
 ## yaklaşınca yolu bırakıp dövüşe girer.
 func _path_tick(delta: float) -> void:
+	if _delikte_bekler(delta):
+		return
 	var to := path[0] - global_position
 	to.y = 0.0
 	var d := to.length()
@@ -1513,7 +1519,9 @@ func _path_tick(delta: float) -> void:
 		if path.is_empty():
 			_think = randf_range(0.3, 0.9)
 		return
-	if target and is_instance_valid(target) and target.global_position.distance_to(global_position) < 3.0:
+	# Delikten çıkan önce ağza varır; oyuncu tam önünde duruyorsa ağızda dövüşe girer
+	var erken := 3.0 if _delik.is_empty() or _delik_boyu(global_position) >= 0.0 else 1.1
+	if target and is_instance_valid(target) and target.global_position.distance_to(global_position) < erken:
 		path.clear()
 		_think = randf_range(0.3, 0.9)
 		return
@@ -1853,7 +1861,65 @@ func _excl() -> Array[RID]:
 	for n in get_tree().get_nodes_in_group("player_only"):
 		if n is CollisionObject3D:
 			ex.append((n as CollisionObject3D).get_rid())
+	if not _delik.is_empty() and (not path.is_empty() or _delik_boyu(global_position) < 0.0) and is_instance_valid(_delik["duvar"]):
+		ex.append((_delik["duvar"] as CollisionObject3D).get_rid())
 	return ex
+
+
+## Duvardaki delikten, kapaktan, kuyudan giriş: `ic`ten (deliğin karanlık arkası) çıkar, `agiz`dan geçip `dest`e yürür. `duvar` yalnız bu
+## giriş sürerken geçilir; içeri giren bir daha deliğin içine çekilmez (duvarın içinde görünmeden dolaşıp oradan vuruyordu).
+## Ağzın önünde başka bir düellocu varken karanlıkta sırasını bekler; dövüş biterse geldiği delikten gider. Dalgada: WaveRunner "delik".
+const DELIK_SIRA := 1.2        # ağzın önünde bu kadar yakında biri varken çıkılmaz (m)
+const DELIK_YAN := 2.0         # geri çekilmeme kuralı ağzın iki yanında bu genişlikte işler (m)
+var _delik := {}
+
+func delikten_gir(duvar: CollisionObject3D, ic: Vector3, agiz: Vector3, dest: Vector3, gecikme := 0.0) -> void:
+	global_position = ic
+	rotation.y = atan2(agiz.x - ic.x, agiz.z - ic.z)
+	_delik = {"duvar": duvar, "ic": ic, "agiz": agiz, "yon": ((agiz - ic) * Vector3(1, 0, 1)).normalized(), "bekle": gecikme}
+	path = [agiz, dest]
+	run_speed = 3.2
+
+
+## Ağızdan içeri ne kadar girdi (m); eksi: daha deliğin içinde
+func _delik_boyu(p: Vector3) -> float:
+	return (p - (_delik["agiz"] as Vector3)).dot(_delik["yon"])
+
+
+## Sırası gelmedi: geciktirildi ya da ağzın önü dolu
+func _delikte_bekler(delta: float) -> bool:
+	if _delik.is_empty() or _delik_boyu(global_position) > -0.3:
+		return false
+	_delik["bekle"] = float(_delik["bekle"]) - delta
+	if float(_delik["bekle"]) > 0.0:
+		return true
+	for n in get_parent().get_children():
+		var o := n as Duelist
+		if o == null or o == self or not o.alive() or not o.visible:
+			continue
+		if (o.global_position - (_delik["agiz"] as Vector3)).slide(Vector3.UP).length() < DELIK_SIRA and _delik_boyu(o.global_position) > _delik_boyu(global_position):
+			return true
+	return false
+
+
+## Dövüş bitti: geldiği delikten geri gider, karanlıkta gözden çıkar
+func _delikten_cik(bekle: float) -> void:
+	var tw := create_tween()
+	tw.tween_interval(bekle)
+	if anim:
+		tw.tween_callback(func() -> void:
+			anim.fade = 0.18
+			anim.play("Jog_Fwd_Loop", 1.0))
+	var p := global_position
+	for q: Vector3 in ([_delik["ic"]] if _delik_boyu(p) < 0.0 else [_delik["agiz"], _delik["ic"]]):
+		var yol := (q - p).slide(Vector3.UP)
+		if yol.length() > 0.1:
+			var y1 := atan2(yol.x, yol.z)
+			var sure := yol.length() / 3.2
+			tw.tween_property(self, "global_position", q, sure)
+			tw.parallel().tween_method(func(k: float) -> void: global_rotation.y = lerp_angle(global_rotation.y, y1, k), 0.0, 1.0, minf(sure, 0.35))
+		p = q
+	tw.tween_callback(func() -> void: visible = false)
 
 
 ## Bir adım: duvara, sandığa, surun içine yürümesin. Gövde boyu kapsül (dizden başa; alçak basamaklar engel değil)
@@ -1918,6 +1984,14 @@ func _walk(d: Vector3) -> void:
 		_step_q.shape = cap
 		_step_q.collision_mask = 1
 	_step_q.exclude = _excl()
+	if not _delik.is_empty() and path.is_empty():      # delikten içeri girdi: geri adımı ağızda biter
+		var yon: Vector3 = _delik["yon"]
+		var once := _delik_boyu(global_position)
+		var geri := once + d.dot(yon) - minf(once, 0.0)
+		if geri < 0.0 and absf((global_position - (_delik["agiz"] as Vector3)).dot(yon.cross(Vector3.UP))) < DELIK_YAN:
+			d -= yon * geri
+			if d.length_squared() < 1e-10:
+				return
 	var space := get_world_3d().direct_space_state
 	# Şimdi bir katıya değiyorsa (0,2) ne kadar içinde: o katıya daha derin giren adım atılmaz (aşağıda)
 	var d0 := Unclip.solid_depth(self, global_position, 0.2)

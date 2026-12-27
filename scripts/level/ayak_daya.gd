@@ -9,7 +9,7 @@ const AYAR := {
 	"sure": 1.6,            # basmak için verilen süre (sn)
 	"dayan": 1.2,           # ayak kazıkta kaldığı süre
 	"yaricap": 0.25,        # kazığın yarıçapı
-	"yukseklik": 0.95,      # tabanın bastığı yer (kazığın dibinden)
+	"yukseklik": 0.82,      # topuğun bastığı yer (kazığın dibinden); burun yukarıda
 	"yan": 1.2,             # taban kazığın bakılan yana dönük yüzüne basar (0: tam oyuncuya dönük yüzü; kadrajın dışında kalır)
 	"egil": 9.0,            # dayanırken bakış öne iner (derece): bastığı ayağını görür, bırakınca geri kalkar
 	"cekis": 0.3,           # dayanmazsa kazığa çekildiği yol (m)
@@ -17,7 +17,9 @@ const AYAR := {
 	"tus": "jump",
 	"ses_kayma": "surukle", "ses_basma": "inis", "ses_gicirti": "wood_creak",
 }
-const AYAK := 1.14          # bacak düğümünün kökünden tabana uzunluk
+const BILEK := 1.02         # bacak düğümünün kökünden bileğe uzunluk
+const TABAN := 0.115        # bilekten tabana
+const PAY := 0.02           # sarılı ipin kalınlığı kadar dışarıda
 
 var durum := ""
 var bacak := 0.0            # bacağın uzanması 0..1
@@ -108,19 +110,30 @@ func _bacak_koy() -> void:
 	var leg: Node3D = _p.leg
 	if leg == null:
 		return
+	var ayakkabi: Node3D = null
+	for n in leg.get_children():
+		if n is Node3D and not n is GeometryInstance3D:
+			ayakkabi = n
 	if bacak <= 0.02:
 		if leg.has_meta("dayali"):
+			if ayakkabi:
+				ayakkabi.basis = leg.get_meta("dayali")
 			leg.remove_meta("dayali")
 			leg.visible = false
 		return
-	leg.set_meta("dayali", true)
+	if not leg.has_meta("dayali"):
+		leg.set_meta("dayali", ayakkabi.basis if ayakkabi else Basis())
 	leg.visible = true
 	var cam := _p.camera.global_position
 	var to := (_dip - cam).slide(Vector3.UP).normalized()
 	var yan := (-_p.global_basis.z).slide(Vector3.UP).slide(to).normalized() * float(_a["yan"])
-	var ayak := _dip + (yan - to).normalized() * float(_a["yaricap"]) + Vector3(0, _a["yukseklik"], 0)
+	var dis := (yan - to).normalized()      # kazığın basılan yüzü
+	var bilek := _dip + dis * (float(_a["yaricap"]) + PAY + TABAN) + Vector3(0, _a["yukseklik"], 0)
 	var kalca := cam + Vector3(0, -0.78, 0) - to * 0.05
-	var y := Vector3.UP.slerp((kalca - ayak).normalized(), bacak).normalized()
+	var y := Vector3.UP.slerp((kalca - bilek).normalized(), bacak).normalized()
 	var burun := to.lerp(Vector3.UP, bacak)
 	var z := -(burun - y * burun.dot(y)).normalized()
-	leg.global_transform = Transform3D(Basis(y.cross(z), y, z), kalca.lerp(ayak + y * AYAK, bacak))
+	leg.global_transform = Transform3D(Basis(y.cross(z), y, z), kalca.lerp(bilek + y * BILEK, bacak))
+	if ayakkabi:      # taban yüze yatar, burun yukarıda (bacağın ucu yönünde uzanıp kazığın içinde kalıyordu)
+		var bos: Basis = leg.global_basis.orthonormalized() * (leg.get_meta("dayali") as Basis)
+		ayakkabi.global_basis = bos.orthonormalized().slerp(Basis(Vector3.UP.cross(dis), dis, Vector3.DOWN), bacak)
