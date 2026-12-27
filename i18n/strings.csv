@@ -11414,3 +11414,16 @@ UI_KUM_S_DIKILI,Yere dikili,Standing pole
 UI_KUM_S_BANNER_1,Duvar askısı,Wall mounted
 UI_OBJ_TALIM_KALKAN_BIRAK,Kalkanı sehpanın önüne daya,Lean the shield against the rack
 UI_PROMPT_TALIM_KALKAN_BIRAK,E: kalkanı bırak,E: put the shield down
+UI_OBJ39O_MERDIVEN,Ev yanıyor! Merdivenden cumbaya tırman (W) · çatı: %d sn,The house is burning! Climb the ladder to the bay window (W) · roof: %d s
+UI_OBJ39O_MERDIVEN_PAD,Ev yanıyor! Merdivenden cumbaya tırman (sol çubuk) · çatı: %d sn,The house is burning! Climb the ladder to the bay window (left stick) · roof: %d s
+UI_OBJ39O_VEDA,"Ateşin başına, çavuşun yanına dön",Go back to the sergeant by the fire
+UI_OBJ39O_SOKAK,Sancaklı kapıların önünden deniz kapısına yürü,Walk past the bannered doors to the sea gate
+UI_OBJ21_GRANT_KAP,Kapların bitti: şimdi Grant arıyor. Ardından git,You are out of bowls: Grant is searching now. Follow him
+UI_OBJ22O_GIVE,Elindeki deriyi kulenin önündeki ustalara ver (E) · deri %d/%d,Hand the hide to the craftsmen in front of the tower (E) · hides %d/%d
+SIEGE_NOTE_37O_2B,"İlk hücum. Zil çaldım, kalastan geçtim, barikattan fıçı söktüm. Söktüklerim sabaha yerindeydi; barikat çizik almamış gibi. Bir yaralıyı geri getirdik. — T.","The first assault. I struck a cymbal, crossed a plank, pulled barrels off the stockade. By morning they were back; as if it never took a scratch. We brought one wounded man back. — T."
+UI_YOL_10L,Dragan'ın peşinden lağım kuyusuna yürü: kuyu topların yanında,"Follow Dragan to the tunnel shaft, by the guns"
+UI_YOL_10A,Theodoros'un peşinden siperdeki geçide yürü: beyaz bayrak seni surlardan geçirecek,Follow Theodoros to the gap in the trench: the white flag will take you through the walls
+UI_YOL_FLAG,[E] Beyaz bayrağın arkasında surlara yürü,[E] Walk to the walls behind the white flag
+UI_YOL_12,Ateş başında sabahı bekle: Sultan'ın huzuruna çıkacaksın,Wait for morning by the fire: you are to appear before the Sultan
+UI_OBJ7_BAK,"Bildirdiğin yere git, kendi gözünle bak · Saat %s",Go to the place you reported and see for yourself · Time %s
+UI_PROMPT7_BOS,Daktilo: rapora yazacak bir şey yok. Önce bir iz tara ya da birini konuştur.,Typewriter: nothing to report yet. Scan a trace or question someone first.
