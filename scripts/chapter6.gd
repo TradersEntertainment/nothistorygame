@@ -2630,7 +2630,6 @@ func _kaftan_model() -> Node3D:
 	return Handover.kaftan_model()
 
 
-## Mühürlü mektup (Çandarlı'nın adamı, İmparator): katlanmış kâğıt ve kırmızı mühür.
 ## Bir tutam pamuk
 func _pamuk_model() -> Node3D:
 	var pm := Node3D.new()
@@ -2640,6 +2639,7 @@ func _pamuk_model() -> Node3D:
 	return pm
 
 
+## Mühürlü mektup (Çandarlı'nın adamı, İmparator): katlanmış kâğıt ve kırmızı mühür.
 func _letter_model() -> Node3D:
 	return Handover.letter_model()
 
