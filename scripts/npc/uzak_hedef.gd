@@ -1,12 +1,15 @@
 extends RefCounted
-## Söz, oyuncu konuşandan uzaklaşınca bekler (hud.soz_akisi "menzil"); ekranda hedef yoksa oyuncu neyi beklediğini bilmez.
-## Söz sürdükçe izler: uzaklaşana hedefi gösterir, dönünce siler.
-##   var bitti := [false]
-##   Uzak.izle(hud, player, emperor, tr("UI_OBJ30_KONUS"), 9.0, func() -> bool: return not bitti[0])
+## UzakHedef: oyuncuya nereye gideceğini, neyi beklediğini gösteren hazır beklemeler (hepsi static; bölüm değişkeni istemez).
+## Kurulum: const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
+##   izle     söz sürerken konuşandan uzaklaşana hedefi gösterir, dönünce siler (hud.soz_akisi "menzil" sözü bekletir)
+##   yolla    duvarın arkasındaki hedefe yolu gösterir: önce kapı, köşe; hedef görülünce kendisi
+##   e_bekle  oyuncu yaklaşıp E'ye basana dek bekler, istemi yazar
+## Ayarlar her işlevin başında yazar; ortak sınırlar (görüş arası, göz boyu, gövde eni) aşağıdaki sabitlerdedir
 
 const Donus := preload("res://scripts/npc/donus.gd")
 
 
+## Uzak.izle(hud, player, kisi, tr("…"), 9.0, func() -> bool: return not bitti[0])      # menzil: metre; surer false olunca biter
 static func izle(hud: Node, player: Node3D, kim: Node3D, yazi: String, menzil: float, surer: Callable) -> void:
 	var uzak := false
 	while is_instance_valid(player) and player.is_inside_tree() and is_instance_valid(kim) and bool(surer.call()):
