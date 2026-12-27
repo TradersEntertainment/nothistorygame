@@ -347,12 +347,12 @@ func kavra(r: float) -> void:
 	var d := Vector2(m.y, m.z).length()
 	var egim := atan2(-m.y, -m.z) + asin(minf((r + F_R * 1.2) / d, 0.98))
 	(thumb[0] as Node3D).rotation = Vector3(-egim, deg_to_rad(-KAVRA_BAS.x), deg_to_rad(KAVRA_BAS.y))
-	(thumb[1] as Node3D).rotation = Vector3.ZERO
-	(thumb[2] as Node3D).rotation_degrees = Vector3(-KAVRA_BAS.z, 0, 0)
+	(thumb[1] as Node3D).rotation_degrees = Vector3(KAVRA_BAS.z * 0.4, 0, 0)
+	(thumb[2] as Node3D).rotation_degrees = Vector3(KAVRA_BAS.z, 0, 0)
 
 
 ## Kavrayan başparmak: içe dönüş, kendi ekseninde dönüş (yüzü çubuğa baksın), uç boğumun kapanması (derece)
-const KAVRA_BAS := Vector3(14.0, -30.0, 22.0)
+const KAVRA_BAS := Vector3(14.0, -30.0, 38.0)
 
 
 ## Kavranan çubuğun ortası, bileğin yerelinde (avuç düzken)
