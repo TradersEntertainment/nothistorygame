@@ -564,7 +564,6 @@ var _ip_ile := false      # indirme başladığında elde ip var mıydı (yarıd
 
 const IpleIndir := preload("res://scripts/npc/iple_indir.gd")
 const DizeEgil := preload("res://scripts/npc/dize_egil.gd")
-const KIYAM := "hands_behind"      # kadro modelinde eller önde, göbeğin üstünde bağlı (GDeri.EL_AKT)
 const PERVAZ_Y := ROOM_Y + 0.5
 
 var _ip: Node3D          # ilmek, ip, eller, bacaklar: scripts/npc/iple_indir.gd
@@ -2299,7 +2298,7 @@ func _oldugun_yerde(p: Person) -> void:
 	p.look_target = null
 	p.set_meta("no_chat", true)
 	p.set_meta("safta", true)
-	p.set_activity(KIYAM)
+	DizeEgil.kiyam([p])
 	var y0 := p.rotation.y
 	p.create_tween().tween_method(func(u: float) -> void: p.rotation.y = lerp_angle(y0, PI - deg_to_rad(QIBLA_DEG), u), 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
 
@@ -2837,7 +2836,7 @@ func _mats_phase() -> void:
 		await get_tree().process_frame
 		bk += get_process_delta_time()
 	# Hatip kıbleye döner: artık safların önündeki imam
-	_alay[1].set_activity(KIYAM)
+	DizeEgil.kiyam([_alay[1]])
 	var im_y := _alay[1].rotation.y
 	_alay[1].create_tween().tween_method(func(u: float) -> void: _alay[1].rotation.y = lerp_angle(im_y, PI - q, u), 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE)
 	# G37: yalnız yerine varıp oturmuş olanlar kalkar ve rükûya eğilir. Hâlâ yürüyene de gövde eğimi verilince bacakları
@@ -2845,16 +2844,16 @@ func _mats_phase() -> void:
 	_kamet = true
 	for r in _rows:
 		if is_instance_valid(r) and (r as Person).has_meta("safta"):
-			(r as Person).set_activity(KIYAM)
+			DizeEgil.kiyam([r])
 			(r as Person).rotation.y = PI - q
 		elif is_instance_valid(r) and (r as Person).visible and _flat_d((r as Person).global_position, _nef_ip) < 9.0:
 			_oldugun_yerde(r)
 	if az.rig:      # yanındaki azap da saflarla kalkar
-		az.set_activity(KIYAM)
+		DizeEgil.kiyam([az])
 		az.rotation.y = PI - q
 		az.set_meta("safta", true)
 		_rows.append(az)
-	await get_tree().create_timer(1.6, false).timeout
+	await get_tree().create_timer(2.4, false).timeout
 	# Önce imam eğilir, saflar ardından birlikte
 	DizeEgil.kur(_alay[1], {"tut": 2.0})
 	await get_tree().create_timer(0.5, false).timeout
