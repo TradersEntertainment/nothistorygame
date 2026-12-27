@@ -2469,6 +2469,7 @@ const SECCADE := Vector2(1.18, 0.72)
 # yolları çaprazlaşıyor, üçü safların ardında birbirini yarım dakika kilitliyordu)
 const ALAY_DOGUS := [Vector2(-2.6, 23.6), Vector2(-2.0, 24.4), Vector2(-3.3, 24.6)]
 const ALAY_YAN := [0.0, 0.55, -0.75]
+const ALAY_ACIK := -0.3      # kapının yanında oturan oyuncuya değmeden geçerler
 const SECCADE_Y := 0.036               # nefin mermeri 0,03
 const HASIR_ARA := [-4.7, -1.7, 1.7, 4.7]      # hasırların safta yeri; ortada seccade payı
 
@@ -2501,7 +2502,7 @@ func _alay_gelsin() -> void:
 				return
 			p.visible = true
 			var ofs := Vector3(ALAY_YAN[k], 0, 0)
-			var yol := [_aya() + Vector3(0, 0, 22.2) + ofs, _aya() + Vector3(0, 0, 15.0) + ofs, _saf_yeri(0, 7.0) + ofs * 0.3, _saf_yeri(0, 4.0)]
+			var yol := [_aya() + Vector3(0, 0, 22.2) + ofs, _aya() + Vector3(ALAY_ACIK, 0, 15.0) + ofs, _saf_yeri(0, 7.0) + ofs * 0.3, _saf_yeri(0, 4.0)]
 			if k < 2:      # imam ile Sultan safların sağ yanından öne geçer: orta geçit yerine giden cemaatin
 				yol = [yol[0], yol[1], _aya() + Vector3(5.5, 0, 8.6), _aya() + Vector3(7.4, 0, 3.6), _saf_yeri(6.8, -1.55), _saf_yeri(0.4, -1.55)]
 				if k == 1:
