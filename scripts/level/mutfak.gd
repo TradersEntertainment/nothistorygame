@@ -343,9 +343,31 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 	rn.seed = tohum
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_direk_or(st, liste, 0, liste.size(), renk, rn)
+	var mi := MeshInstance3D.new()
+	mi.name = "Direkler"
+	mi.set_meta("birlesik", true)
+	mi.mesh = st.commit()
+	mi.material_override = damar_mat()
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+	return mi
+
+
+## Aynı direkler parça parça (uzun liste; iş parçacığında da olur): [bas, son) arasının ağ dizileri. rn parçalar arasında kaldığı
+## yerden sürer: parçaların toplamı direkler() ile birebir aynıdır
+static func direk_dizileri(liste: Array, bas: int, son: int, renk: Color, rn: RandomNumberGenerator) -> Array:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_direk_or(st, liste, bas, son, renk, rn)
+	return st.commit_to_arrays()
+
+
+static func _direk_or(st: SurfaceTool, liste: Array, bas: int, son: int, renk: Color, rn: RandomNumberGenerator) -> void:
 	var SEG := 10
 	var n := 0
-	for l: Array in liste:
+	for sira in range(bas, son):
+		var l: Array = liste[sira]
 		var a: Vector3 = l[0]
 		var b: Vector3 = l[1]
 		var r: float = l[2]
@@ -429,14 +451,6 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 				for k: int in ([o, n + i + 1, n + i] if uc == 0 else [o, n + i, n + i + 1]):
 					st.add_index(k)
 			n += SEG * 2 + 1
-	var mi := MeshInstance3D.new()
-	mi.name = "Direkler"
-	mi.set_meta("birlesik", true)
-	mi.mesh = st.commit()
-	mi.material_override = damar_mat()
-	mi.set_meta("no_bake", true)
-	parent.add_child(mi)
-	return mi
 
 
 ## Gemi direği: tek kütük. Dibi ve ip sargılarının çevresi ziftli, güvertede elin ve ipin değdiği kuşak aşınıp açılmış, boyunca ip
@@ -572,77 +586,117 @@ static func _gemi_diregi(st: SurfaceTool, n: int, a: Vector3, b: Vector3, r: flo
 ## Baltayla yontulmuş kazık ucu (oylama 3: "çizgi film kalemi gibi düz ve parlak"): her biri ayrı yükseklikte başlayan 5-6 düz balta
 ## yüzü, aralarında kalan kabuk, kararmış ve kırık küt uç. Köşeler paylaşılmaz (yüzler keskin). Eklenen köşe sayısını döndürür
 static func _balta_ucu(st: SurfaceTool, n0: int, m: Vector3, x: Vector3, y: Vector3, z: Vector3, r: float, siv: float, ton: Color, rn: RandomNumberGenerator) -> int:
-	var SEG := 14
-	var KAT := [-0.22, 0.0, 0.16, 0.34, 0.54, 0.76, 0.93, 1.0]
-	var yuz: Array = []      # [açı, başladığı kat, uçta kalan yarıçap, renk]
+	const SEG := 14
+	const KAT: Array[float] = [-0.22, 0.0, 0.16, 0.34, 0.54, 0.76, 0.93, 1.0]
+	const SON := 7
+	# Yüzler: açı, başladığı kat, uçta kalan yarıçap; rengi kat kat (yağmur gören uç kararır)
 	var adet := rn.randi_range(5, 6)
 	var a0 := rn.randf() * TAU
+	var aci := PackedFloat64Array()
+	var kat0 := PackedFloat64Array()
+	var kalan := PackedFloat64Array()
+	var boya: Array[PackedColorArray] = []
+	var karart := PackedFloat64Array()
+	for h: float in KAT:
+		karart.append(0.22 * smoothstep(0.55, 1.0, h))
 	for k in adet:
-		yuz.append([a0 + TAU * k / adet + rn.randf_range(-0.22, 0.22), rn.randf_range(-0.2, 0.3), r * rn.randf_range(0.1, 0.24),
-			ton.lerp(Color("9a7f5c"), rn.randf_range(0.18, 0.42)).darkened(rn.randf_range(0.0, 0.26))])
+		aci.append(a0 + TAU * k / adet + rn.randf_range(-0.22, 0.22))
+		kat0.append(rn.randf_range(-0.2, 0.3))
+		kalan.append(r * rn.randf_range(0.1, 0.24))
+		var renk := ton.lerp(Color("9a7f5c"), rn.randf_range(0.18, 0.42)).darkened(rn.randf_range(0.0, 0.26))
+		var rk := PackedColorArray()
+		for kr: float in karart:
+			rk.append(renk.darkened(kr))
+		boya.append(rk)
 	var kabuk := ton.darkened(0.3)
+	var kabuk_k := PackedColorArray()
+	for kr: float in karart:
+		kabuk_k.append(kabuk.darkened(kr))
 	var egik := rn.randf() * TAU
-	var nokta := func(j: int, i: int) -> Array:      # [konum, kesen yüz (−1: kabuk)]
-		var an := TAU * (i % SEG) / SEG
-		var h: float = KAT[j]
-		var en := r * (1.015 if h < 0.0 else 1.0)
-		var kim := -1
-		for k in yuz.size():
-			var f: Array = yuz[k]
-			var c := cos(an - float(f[0]))
-			if c < 0.2 or h <= float(f[1]):
-				continue
-			var d := lerpf(r, f[2], (h - float(f[1])) / (1.0 - float(f[1]))) / c
-			if d < en:
-				en = d
-				kim = k
-		var ust := h * siv - (0.05 * siv * (1.0 + cos(an - egik)) if j == KAT.size() - 1 else 0.0)      # uç eğri kırılmış
-		return [m + (x * cos(an) + z * sin(an)) * en + y * ust, kim]
-	var g: Array = []
-	for j in KAT.size():
-		for i in SEG:
-			g.append(nokta.call(j, i))
-	var n := 0
-	for j in KAT.size() - 1:
+	# Köşeler: konum ve onu kesen yüz (−1: kabuk)
+	var g := PackedVector3Array()
+	g.resize(SEG * (SON + 1))
+	var kes := PackedInt32Array()
+	kes.resize(SEG * (SON + 1))
+	for i in SEG:
+		var an := TAU * i / SEG
+		var yan := x * cos(an) + z * sin(an)
+		var kos := PackedFloat64Array()
+		for k in adet:
+			kos.append(cos(an - aci[k]))
+		for j in SON + 1:
+			var h := KAT[j]
+			var en := r * (1.015 if h < 0.0 else 1.0)
+			var kim := -1
+			for k in adet:
+				var c := kos[k]
+				var k0 := kat0[k]
+				if c < 0.2 or h <= k0:
+					continue
+				var d := lerpf(r, kalan[k], (h - k0) / (1.0 - k0)) / c
+				if d < en:
+					en = d
+					kim = k
+			var ust := h * siv - (0.05 * siv * (1.0 + cos(an - egik)) if j == SON else 0.0)      # uç eğri kırılmış
+			g[j * SEG + i] = m + yan * en + y * ust
+			kes[j * SEG + i] = kim
+	var n := n0
+	for j in SON:
 		for i in SEG:
 			var i1 := (i + 1) % SEG
-			var q: Array = [g[j * SEG + i], g[j * SEG + i1], g[(j + 1) * SEG + i], g[(j + 1) * SEG + i1]]
-			for uc: Array in [[0, 1, 2], [1, 3, 2]]:
-				var p0: Vector3 = q[uc[0]][0]
-				var nr := ((q[uc[2]][0] as Vector3) - p0).cross((q[uc[1]][0] as Vector3) - p0)
-				var orta := ((q[uc[0]][0] as Vector3) + (q[uc[1]][0] as Vector3) + (q[uc[2]][0] as Vector3)) / 3.0 - m
+			var alt := j * SEG
+			for uc in 2:
+				# [0, 1, 2] ve [1, 3, 2]: 0-1 bu katın, 2-3 üst katın köşeleri
+				var ia := alt + (i if uc == 0 else i1)
+				var ib := (alt + i1) if uc == 0 else (alt + SEG + i1)
+				var ic := alt + SEG + i
+				var pa := g[ia]
+				var pb := g[ib]
+				var pc := g[ic]
+				var nr := (pc - pa).cross(pb - pa)
+				var orta := (pa + pb + pc) / 3.0 - m
 				var dis := orta - y * orta.dot(y)
 				if nr.length_squared() < 1e-12:
 					nr = dis
 				nr = nr.normalized() * (1.0 if nr.dot(dis) >= 0.0 else -1.0)
 				var say := 0
 				var kim := -1
-				for t: int in uc:
-					if int(q[t][1]) >= 0:
+				for q in [ia, ib, ic] as Array[int]:
+					if kes[q] >= 0:
 						say += 1
-						kim = q[t][1]
-				for t: int in uc:
-					var yk: float = KAT[j + (1 if t >= 2 else 0)]
-					var c: Color = kabuk if say < 2 else yuz[kim][3]
-					st.set_color(c.darkened(0.22 * smoothstep(0.55, 1.0, yk)))      # yağmur gören uç kararır
-					st.set_uv(Vector2(float(i + (t % 2)) / SEG * 1.3 + float(kim) * 0.37, yk * siv / 0.5))
-					st.set_normal(nr)
-					st.add_vertex(q[t][0])
-					st.add_index(n0 + n)
-					n += 1
-	var son := (KAT.size() - 1) * SEG      # kırık küt tepe
+						kim = kes[q]
+				var rk: PackedColorArray = kabuk_k if say < 2 else boya[kim]
+				var kay := float(kim) * 0.37
+				var jb := j if uc == 0 else j + 1
+				var u0 := float(i) / SEG * 1.3 + kay
+				var u1 := float(i + 1) / SEG * 1.3 + kay
+				st.set_normal(nr)
+				st.set_color(rk[j])
+				st.set_uv(Vector2(u0 if uc == 0 else u1, KAT[j] * siv / 0.5))
+				st.add_vertex(pa)
+				st.set_color(rk[jb])
+				st.set_uv(Vector2(u1, KAT[jb] * siv / 0.5))
+				st.add_vertex(pb)
+				st.set_color(rk[j + 1])
+				st.set_uv(Vector2(u0, KAT[j + 1] * siv / 0.5))
+				st.add_vertex(pc)
+				st.add_index(n)
+				st.add_index(n + 1)
+				st.add_index(n + 2)
+				n += 3
+	var tepe := SON * SEG      # kırık küt tepe
 	var orta2 := Vector3.ZERO
 	for i in SEG:
-		orta2 += (g[son + i][0] as Vector3) / SEG
+		orta2 += g[tepe + i] / SEG
+	st.set_color(kabuk)
+	st.set_uv(Vector2(0.5, 0.5))
+	st.set_normal(y)
 	for i in SEG:
-		for v: Vector3 in [orta2 + y * 0.01, g[son + i][0], g[son + (i + 1) % SEG][0]]:
-			st.set_color(kabuk)
-			st.set_uv(Vector2(0.5, 0.5))
-			st.set_normal(y)
+		for v: Vector3 in [orta2 + y * 0.01, g[tepe + i], g[tepe + (i + 1) % SEG]]:
 			st.add_vertex(v)
-			st.add_index(n0 + n)
+			st.add_index(n)
 			n += 1
-	return n
+	return n - n0
 
 
 ## Odun istifi: kabuklu kütükler altıgen dizilir, kesik ağızları ±z'ye bakar; uzun istifin iki ucunda kazık. Tabanı parent'ın

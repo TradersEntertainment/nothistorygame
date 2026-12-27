@@ -17,6 +17,7 @@ extends Node3D
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const DON := preload("res://scripts/level/donanma.gd")
+const YakinKur := preload("res://scripts/level/yakin_kur.gd")
 const STONE := Color("cdbd9e")
 const NEF_DUZ := Transform3D(Vector3(-1.2, 0, 0), Vector3(0, 1.2, 0), Vector3(0, 0, -1.2), Vector3.ZERO)      # nefin başı -z, sade ağınki +z
 const KAYIK_DUZ := Transform3D(Vector3(-1.2, 0, 0), Vector3(0, 1.2, 0), Vector3(0, 0, -1.2), Vector3(0, 0.05, 0))      # PI dönük, 1,2 ölçek
@@ -368,9 +369,55 @@ static func _uc_yatak(_x: float, z: float) -> float:
 	return lerpf(-4.0, 0.15 + 2.6 * smoothstep(560.0, 900.0, z), smoothstep(UC_Z0, 552.0, z))
 
 
-## Haliç'in ucundaki sazlığın ağı: [imza, Mesh, Material]. Yerleri aynıysa sonraki bölüm onu yeniden örmez (saplar tek tek
+## Haliç'in ucundaki sazlığın ağı: [imza, parçalar (Mesh), kutu]. Yerleri aynıysa sonraki bölüm onu yeniden örmez (saplar tek tek
 ## hesaplanır, her Haliç bölümünün açılışında yinelenirdi)
 static var _saz: Array = []
+const SAZ_MENZIL := 420.0      # m: bundan uzakta çizilmez
+const SAZ_PARCA := 32          # 4 bin sapın örgüsü saniyeler sürer: parça parça örülür
+
+
+## sl: Mutfak.direkler listesi. 420 m'den yakına hiç gelinmeyen bölümde (ordugâh, zincir, Galata…) hiç örülmez: orada tek sapı
+## çizilmiyordu, açılışta 3 milyon köşe boşuna hesaplanıyordu. Bölüm sazlığın yanındaysa (Eyüp, Blakherna) baştan, değilse yaklaşınca
+func _saz_koy(sl: Array) -> void:
+	var imza := hash(sl)
+	if _saz.size() == 3 and _saz[0] == imza:
+		for m: Mesh in _saz[1]:
+			_saz_dugum(m, _saz[2])
+		return
+	var kutu := AABB(sl[0][0], Vector3.ZERO)
+	for s: Array in sl:
+		kutu = kutu.expand(s[0]).expand(s[1])
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 5603
+	var aglar: Array = []
+	var hesap := func(i: int) -> Array:
+		return DON.Mutfak.direk_dizileri(sl, sl.size() * i / SAZ_PARCA, sl.size() * (i + 1) / SAZ_PARCA, Color("9a9458"), rn)
+	var koy := func(_i: int, d: Array) -> void:
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+		aglar.append(m)
+		_saz_dugum(m, kutu)
+		if aglar.size() == SAZ_PARCA:
+			_saz = [imza, aglar, kutu]
+	if YakinKur.yakin(kutu, SAZ_MENZIL, keep):
+		YakinKur.hemen(SAZ_PARCA, hesap, koy, "horn.saz")
+	else:
+		YakinKur.ekle(self, kutu, SAZ_MENZIL, SAZ_PARCA, hesap, koy)
+
+
+## Her parça bütün sazlığın kutusunu taşır: hepsi aynı uzaklıkta, tek ağ gibi birlikte görünür ve kaybolur
+func _saz_dugum(m: Mesh, kutu: AABB) -> void:
+	var sm := MeshInstance3D.new()
+	sm.name = "HalicSazi"
+	sm.mesh = m
+	sm.custom_aabb = kutu
+	sm.material_override = DON.Mutfak.damar_mat()
+	sm.visibility_range_end = SAZ_MENZIL
+	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ad: String in ["birlesik", "no_bake", "no_walk"]:
+		sm.set_meta(ad, true)
+	add_child(sm)
+
 
 ## Haliç'in ucundaki düzlüğün ova yanı (x −700 … −675: ovanın arazisi orada hâlâ hendeğe iniyordu), iki dere ve sazlık
 func _halic_ucu() -> void:
@@ -461,23 +508,7 @@ func _halic_ucu() -> void:
 				if j % 3 == 0:
 					sl.append([u - Vector3(0, 0.02, 0), u + Vector3(0, 0.2, 0) + eg * 0.05, 0.034, 0.03, Color("6a4a2e")])
 		LoadingScreen.nabiz("horn.saz_yer")
-		var imza := hash(sl)
-		var sm: MeshInstance3D
-		if _saz.size() == 3 and _saz[0] == imza:
-			sm = MeshInstance3D.new()
-			sm.set_meta("birlesik", true)
-			sm.set_meta("no_bake", true)
-			sm.mesh = _saz[1]
-			sm.material_override = _saz[2]
-			add_child(sm)
-		else:
-			sm = DON.Mutfak.direkler(self, sl, Color("9a9458"), 5603)
-			_saz = [imza, sm.mesh, sm.material_override]
-		LoadingScreen.nabiz("horn.saz")
-		sm.name = "HalicSazi"
-		sm.visibility_range_end = 420.0
-		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		sm.set_meta("no_walk", true)
+		_saz_koy(sl)
 	DON.bitkiler(self, bitki, 700.0)
 	if var_su:
 		var ym: MeshInstance3D = DON.Gemi._koy(self, ag, DON.kiyi_mat(), "DereYatagi")
