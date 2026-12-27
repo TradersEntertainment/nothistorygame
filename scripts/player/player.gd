@@ -4543,6 +4543,8 @@ func _sag_indir() -> void:
 ## arasında boşlukta kalıyor, yana sarkınca iki el tek elde birleşiyordu
 const IKI_EL_KUTU := AABB(Vector3(-0.45, -0.42, -0.75), Vector3(0.9, 0.47, 0.45))
 const IKI_EL_MERDIVEN := AABB(Vector3(-0.8, -0.85, -0.95), Vector3(1.6, 1.3, 0.75))      # tepede eller belin yanına iner
+const EL_ERIM := Vector2(1.0, 1.16)   # merdivenin başı gözden bu kadar uzaklaşınca (m) el bırakır, yana iner: kol yetmeyince sırığın yanında boşluğu tutuyordu
+const EL_YANDA := Vector3(0.32, -0.85, -0.3)      # bırakan elin yeri (sağ; kameranın yereli)
 const EL_IZLE := 14.0                 # elin hedefine yetişme hızı (1/sn)
 const EL_IZLE_MERDIVEN := 40.0        # tutulan basamak yerinde durur: el gövdeyle birlikte kaymasın
 
@@ -4571,7 +4573,10 @@ func _hold_both_points() -> Array:
 	for q: Vector3 in [l, r]:
 		# Ekranın alt yarısında, kolun uzanabileceği kutuda (el kameraya girmez, kadrajdan uçmaz)
 		var kutu := IKI_EL_MERDIVEN if _ladder_hands else IKI_EL_KUTU
-		out.append(q.clamp(kutu.position, kutu.end))
+		var u := q.clamp(kutu.position, kutu.end)
+		if _ladder_hands:
+			u = u.lerp(Vector3(EL_YANDA.x * (-1.0 if out.is_empty() else 1.0), EL_YANDA.y, EL_YANDA.z), smoothstep(EL_ERIM.x, EL_ERIM.y, q.length()))
+		out.append(u)
 	free_hold = out[0]
 	return out
 

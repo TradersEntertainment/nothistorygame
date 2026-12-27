@@ -332,7 +332,7 @@ func _hizir_isi() -> void:
 	hud.set_objective("")
 	await _kukla_dik()
 	if phase == "walk":
-		hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+		drill.kukla_hedefi(func() -> bool: return is_inside_tree() and phase == "walk", _dinle_hedefi)
 	_kukla_hazir = true
 	if not Stage.fast():
 		await drill.kendi_kilici()

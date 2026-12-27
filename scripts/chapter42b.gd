@@ -703,7 +703,7 @@ func _leon_isi() -> void:
 	await Stage.settle(leon)
 	await drill.kilic_getir()
 	if phase == "walk":
-		hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yard.at(TrainingYard.DRILL_AT), 1.4)
+		drill.kukla_hedefi(func() -> bool: return is_inside_tree() and phase == "walk", _dinle_hedefi)
 	await get_tree().create_timer(0.8, false).timeout
 	await drill.kendi_kilici()
 

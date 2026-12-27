@@ -315,6 +315,10 @@ func _kuru_tut(nd: Node3D, k: float) -> void:
 	if _altta or g.y >= y:
 		return
 	nd.global_position = g + Vector3(0, (y - g.y) * k, 0)
+	# Yalnız el kalkınca kol gövdesiyle göz hizasına çıkıyor, kolluğun içi kapkara bir yuvarlak görünüyordu: kol omuzdan kalkar
+	var omuz := Vector3(-p.FREE_SHOULDER.x, p.FREE_SHOULDER.y, p.FREE_SHOULDER.z)
+	var q := Quaternion((p._hand_base - omuz).normalized(), (nd.position - omuz).normalized()) * Quaternion.from_euler(p._hand_rot_base * (PI / 180.0))
+	nd.quaternion = nd.quaternion.slerp(q, k)
 
 
 func _kol_sur(d: float, ileri: Vector3, hizli: bool) -> void:

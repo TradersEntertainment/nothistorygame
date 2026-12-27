@@ -601,6 +601,25 @@ func halkada_bitir(surer: Callable, girince: Callable) -> void:
 		await scene.get_tree().process_frame
 
 
+## "Kuklanın karşısına geç" hedefi: oyuncu karşısındayken girince() çağrılır (hocasını dinler), uzaklaşırsa hedef geri gelir.
+## Yazı, oyuncu yerindeyken de söz bitene dek duruyordu. surer() false olunca (ders başlayınca) biter
+const KUKLA_R := 1.9
+
+func kukla_hedefi(surer: Callable, girince: Callable) -> void:
+	var yer := yard.at(TrainingYard.DRILL_AT)
+	hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yer, 1.4)
+	var icerde := false
+	while not GameState.autotest and surer.call():
+		var d := Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length()
+		if not icerde and d < KUKLA_R:
+			icerde = true
+			girince.call()
+		elif icerde and d > KUKLA_R + 0.5:
+			icerde = false
+			hud.set_objective(tr("UI_OBJ_TALIM_KUKLA"), yer, 1.4)
+		await scene.get_tree().process_frame
+
+
 ## Dövüşürken geri itilen arkadaş halkanın içinde kalır: itile itile kenara varıyor, bacağı ip kazığının ve samanın içine
 ## giriyordu. Yalnız yeri düzeltilir (vuruş, süre, can aynı); halkanın dışına yürüyen (selama gelen) kişiye dokunmaz.
 const HALKA_PAY := 1.6

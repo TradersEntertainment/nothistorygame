@@ -36,6 +36,7 @@ const CisternLevel := preload("res://scripts/level/cistern.gd")
 const YARD := Vector3(-8.0, 0.0, -52.0)
 const WELL := YARD + Vector3(0.0, 0.0, 0.6)
 const AVLU_KAPISI := YARD + Vector3(0.0, 0.0, 4.6)      # güney duvarındaki açıklığın (1,9 m) sokak yanı
+const AVLU_ICI := YARD + Vector3(-0.2, 0.0, 2.7)          # açıklığın avlu yanı
 const EUDOKIA_AT := YARD + Vector3(1.6, 0.0, 1.3)
 const HOUSE_DOOR := YARD + Vector3(-3.0, 0.0, -2.6)
 const AVLU_BAS := Vector3(0.1, 0.0, 6.6)      # oyuncu avlu kapısının dışındaki sokakta başlar
@@ -2480,7 +2481,7 @@ func _yard_end() -> void:
 	_capture_mouse()
 	_olu_telefon_cebe()
 	var vardi := [false]      # işaret sokakta avlu kapısını, içeride Eudokia'yı gösterir (duvarın içinden geçiriyordu)
-	Uzak.yolla(hud, player, eudokia, tr("UI_OBJ44_RETURN"), [AVLU_KAPISI], func() -> bool: return not vardi[0])
+	Uzak.yolla(hud, player, eudokia, tr("UI_OBJ44_RETURN"), [AVLU_KAPISI, AVLU_ICI], func() -> bool: return not vardi[0])
 	# Eudokia'nın soluna geçer: oyuncunun önünde durup onu sırtıyla örtüyordu
 	Stage.walk_on_ground(yakovos, YARD + Vector3(-2.95, 0, 1.55), func(_x: float, _z: float) -> float: return 0.0, 1.3, eudokia.position)
 	await _yaklas(eudokia, 3.1)

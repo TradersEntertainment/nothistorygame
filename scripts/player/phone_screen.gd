@@ -39,6 +39,12 @@ static func pil_yuzde(n: Node) -> float:
 
 
 static func _ayar(n: Node, ad: String, yoksa: Variant) -> Variant:
+	# Ayar bölüm düğümündedir: önce telefonun içinde bulunduğu sahneye, yoksa açık sahneye bakılır
+	var u := n
+	while u != null:
+		if u.has_meta(ad):
+			return u.get_meta(ad)
+		u = u.get_parent()
 	var sc := n.get_tree().current_scene if n.is_inside_tree() else null
 	return sc.get_meta(ad, yoksa) if sc else yoksa
 

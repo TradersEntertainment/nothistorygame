@@ -44,16 +44,24 @@ static func yolla(hud: Node, player: Node3D, kim: Node3D, yazi: String, duraklar
 
 
 const YOLLA_ARA := 0.15         # sn: görüş bu arayla yoklanır
+const GOZ_BOY := 1.35            # bakış yüksekliği (m): kuyu ve tezgâh üstünden görür, bahçe duvarı keser
+const GOVDE_YAN := 0.42          # oyuncunun yarı eni ve biraz pay (m)
 
 
-## Oyuncunun gözünden yer'in göğüs hizasına duvarsız bakılıyor mu
+## Oyuncu yer'e dümdüz yürüyebilir mi: gövdesi eninde duvarsız görüyor mu. Yalnız gözden bakılırken kapı pervazının ardından
+## görünen kişiye yürüyen oyuncu pervaza dayanıp kalıyordu. Yoldaki kişiler engel sayılmaz
 static func gorulur(player: Node3D, yer: Vector3) -> bool:
-	var cam: Camera3D = player.get("camera")
-	var q := PhysicsRayQueryParameters3D.create(cam.global_position, yer + Vector3(0, 1.3, 0), 1)
-	if player is CollisionObject3D:
-		q.exclude = [(player as CollisionObject3D).get_rid()]
-	var c := player.get_world_3d().direct_space_state.intersect_ray(q)
-	return c.is_empty() or (c["position"] as Vector3).distance_to(q.to) < 0.6
+	var a := Vector3(player.global_position.x, player.global_position.y + GOZ_BOY, player.global_position.z)
+	var b := yer + Vector3(0, GOZ_BOY, 0)
+	var yan := (b - a).cross(Vector3.UP).normalized() * GOVDE_YAN
+	for s: float in [-1.0, 0.0, 1.0]:
+		var q := PhysicsRayQueryParameters3D.create(a + yan * s, b + yan * s, 1)
+		if player is CollisionObject3D:
+			q.exclude = [(player as CollisionObject3D).get_rid()]
+		var c := player.get_world_3d().direct_space_state.intersect_ray(q)
+		if not c.is_empty() and not c["collider"] is CharacterBody3D and (c["position"] as Vector3).distance_to(q.to) > 0.6:
+			return false
+	return true
 
 
 ## Yalnız kendi yazdığını siler: söz bitince aynı karede yazılan sıradaki iş ("meşaleyi al") siliniyor, oyuncu hedefsiz kalıyordu
