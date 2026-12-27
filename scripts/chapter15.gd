@@ -2109,6 +2109,7 @@ func _autotest_report() -> void:
 	var ok: bool = final_id == expected and GameState.chapter_outcomes.get(15, "") == final_id
 	ok = ok and _card_found == (GameState.autotest_variant == "card")
 	# Eşyaların Akıbeti: bant ve leblebi bitti, küp Hüseyin'de, kolonya çantada; her birinin 2026 izi var
+	# Tolga dönmese de sıkılan kolonyanın izi sözlükte kalır; hiç kullanılmamışsa yazılmaz (tests/_cevre/fates_dene)
 	if GameState.autotest_variant == "fates":
 		ok = ok and ItemFates.journey("tape")["end"] == "empty" and ItemFates.journey("cube")["end"] == "given" \
 			and ItemFates.journey("cologne")["end"] == "kept" and ItemFates.trace("tape") != "" and ItemFates.trace("cube") != "" \
