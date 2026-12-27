@@ -36,11 +36,16 @@ static func gitti(dugumler: Array) -> bool:
 	return false
 
 
+const VEREN_SURE := 3.0         # sn: veren bu sürede dönemezse (dar yer) istem yine çıkar
+const VEREN_GORUNEN := 0.7      # sn: kök dönse de görünen gövde bu kadar arkadan gelir (Donus)
+
+
 ## Oyuncu yer'e r metre yaklaşıp E'ye basana dek bekler, istemi gösterir (test: hemen döner)
 ##   await Uzak.e_bekle(hud, player, func(): return kisi.global_position, 2.4, tr("…"), {"gor": 50.0, "don": 1.4})
 ## ayar: gor (derece; verilirse istem yalnız yer görüşteyken yazılır), don (sn; yer görüşte değilse baş baştan bir kez ona döner:
 ## biri arkadan gelip bir şey uzatınca istem boşlukta çıkıyordu), boy (bakılan noktanın yer'den yüksekliği), surer (Callable -> bool:
-## yanlış olunca iş kapanır, istem silinir), veren (Node3D: eşyayı uzatan kişi; beklerken yüzü oyuncuda kalır, sırtı dönük uzatmaz).
+## yanlış olunca iş kapanır, istem silinir), veren (Node3D: eşyayı uzatan kişi; beklerken yüzü oyuncuda kalır, istem
+## o döndükten sonra çıkar: sırtı dönükken eşyası alınmaz).
 ## Döner: E'ye basıldı mı (iş kapandıysa false; test: true)
 static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: String, ayar := {}) -> bool:
 	var surer: Callable = ayar.get("surer", Callable())
@@ -49,6 +54,7 @@ static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: S
 	var don := float(ayar.get("don", 0.0))
 	var boy := Vector3(0, float(ayar.get("boy", 1.35)), 0)
 	var veren: Node3D = ayar.get("veren")
+	var veren_sn := 0.0      # veren bu kadardır dönüyor
 	var yazili := false      # yalnız kendi istemini siler: uzaktayken başka işin istemine dokunmaz
 	while not GameState.autotest:
 		if gitti([hud, player]):      # bölüm menüden kapandı: static bekleme sahneyle birlikte düşmez
@@ -60,15 +66,18 @@ static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: S
 			break
 		if player.get_tree().paused:
 			continue
+		var sirti := false
 		if is_instance_valid(veren) and veren.is_inside_tree():
 			var y := player.global_position - veren.global_position
 			var ust := veren.get_parent() as Node3D      # güverte gibi dönen yerde: ebeveyn çerçevesinde
 			if ust:
 				y = ust.global_basis.inverse() * y
 			Donus.adim(veren, atan2(y.x, y.z), player.get_process_delta_time())
+			veren_sn += player.get_process_delta_time()
+			sirti = veren_sn < VEREN_SURE and (veren_sn < VEREN_GORUNEN or absf(angle_difference(veren.rotation.y, atan2(y.x, y.z))) > 0.8)
 		var p: Vector3 = yer.call()
 		var ara := p - player.global_position
-		var yakin := Vector2(ara.x, ara.z).length() < r and absf(ara.y) < 2.4
+		var yakin := not sirti and Vector2(ara.x, ara.z).length() < r and absf(ara.y) < 2.4
 		if gor < 360.0 or don > 0.0:
 			var kam: Camera3D = player.get("camera")
 			var h := (p + boy - kam.global_position).normalized()
