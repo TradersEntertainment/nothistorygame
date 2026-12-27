@@ -1364,9 +1364,7 @@ func _kid_step() -> void:
 		if GameState.autotest_variant == "late":
 			t = 0.2
 		elif not slow:
-			_on_interact("kid")
-			kid.global_position = SHELTER + Vector3(0.0, 0, 2.0)     # saçağın önünde (eşik taşının içinde değil)
-			_kid_iz = kid.global_position
+			_bot_getir()
 	while t > 0.0 and not _kid_saved:
 		await get_tree().process_frame
 		if get_tree().paused:           # duraklatmada süre akmaz
@@ -1381,9 +1379,7 @@ func _kid_step() -> void:
 				kid.emote("wave" if randf() < 0.5 else "tearful")
 		# niko_slow: Niko'suz sürenin bitiminden sonra varılır (yalnız kapı kanadı sayesinde yetişilir)
 		if slow and not _kid_follow and _kid_elapsed > KID_TIME + 1.5:
-			_on_interact("kid")
-			kid.global_position = SHELTER + Vector3(0.0, 0, 2.0)
-			_kid_iz = kid.global_position
+			_bot_getir()
 		hud.set_chase(tr("UI_CH24_TIME") % maxi(0, int(ceil(t))), 1.0 - t / total)
 		if _kid_follow:
 			hud.set_objective(tr("UI_OBJ24_SHELTER"), SHELTER + Vector3(0, 1.5, 0))
@@ -1492,6 +1488,14 @@ func _niko_veda() -> void:
 			continue
 		lt += get_process_delta_time()
 		player.face(niko.global_position + Vector3(0, 1.4, 0))
+
+
+## Bot: çocuk saçağın önünde (eşik taşının içinde değil). İzi eşiğe yakın başlar: sel oyuncuyu 23 sn sürüklediği için iz ona
+## doğru dönüyor, ağır karede (3 kat hızla) ilk adımda kurtarma sınırının dışına çıkıyordu
+func _bot_getir() -> void:
+	_on_interact("kid")
+	kid.global_position = SHELTER + Vector3(0.0, 0, 2.0)
+	_kid_iz = SHELTER + Vector3(0.0, 0, 1.0)
 
 
 ## Niko'nun kapı kanadı repliği: çocuğun "Anne!" çağrısından sonra (üstüne yazılmasın), çocuk henüz alınmadıysa.

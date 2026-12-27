@@ -19,10 +19,18 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = 240
 	Engine.max_physics_steps_per_frame = 32
 	Engine.time_scale = 4.0
-	await _aya("cati")
-	await _aya("teras")
-	await _galata()
-	await _egik()
+	var isi := "cati,teras,galata,egik"      # dördü birlikte 240 sn'ye sığmayabilir: --is=galata,egik
+	for x: String in OS.get_cmdline_user_args():
+		if x.begins_with("--is="):
+			isi = x.trim_prefix("--is=")
+	for i: String in isi.split(","):
+		match i:
+			"galata":
+				await _galata()
+			"egik":
+				await _egik()
+			_:
+				await _aya(i)
 	print("TEPE SONUC %s hata=%d" % ["PASS" if hata == 0 else "FAIL", hata])
 	get_tree().quit()
 

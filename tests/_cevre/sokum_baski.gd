@@ -189,7 +189,7 @@ func _birak(e := true) -> void:
 ## Her işin yerinde ışığın gelmediği en kısa aralık ve bir cıvatanın gerçek süresi (ritimle / basılı tutarak)
 func _pay(w: Node) -> void:
 	var c: Node3D = w.Civata.kur(ch.garage, Transform3D(Basis(), Vector3(0, 3, 0)), {})
-	var ritimle := ceilf((c.tur - 1) / 2.0) * (c.ara + 0.08) + 0.24      # ilk çeviriş hemen, sonrakiler ikişer
+	var ritimle: float = ceilf((c.tur - 1) / 2.0) * (c.ara + 0.08) + 0.24      # ilk çeviriş hemen, sonrakiler ikişer
 	var basili: float = (c.tur - 1) * c.agir + 0.24
 	c.queue_free()
 	for g: Dictionary in w.isler:
