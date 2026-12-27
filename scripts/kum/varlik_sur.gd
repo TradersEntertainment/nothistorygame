@@ -33,7 +33,7 @@ static func tanim() -> Array:
 			"yerlesme": {"zemine_otur": false}, "donem": ["1453"],
 			"ayarlar": {"boyut": boyut, "kapi": K._sec(["yok", "acik", "kapali"], "yok"), "gedik": K._sec(["yok", "orta"], "yok"),
 				"hendek": K._sec([true, false], true), "dis": dis},
-			"not": "İç sur, peribolos, dış sur, teras ve hendek (IstSurlar). Çizgi iç surun hattıdır; hendek dış yandadır."}),
+			"not": "İç sur, peribolos, dış sur, teras ve hendek. Çizgi iç surun hattıdır; hendek dış yandadır."}),
 		K._r("kule", "Sur kulesi", "Wall tower", "sur", "", Vector2(9, 9), "kule kutuları",
 			{"modul": "varlik_sur", "lod": [0], "olcek_kilit": true, "yerlesme": {"zemine_otur": false}, "donem": ["1453"], "ayarlar": {"boyut": boyut}}),
 		K._r("kapi", "Sur kapısı", "Gate", "sur", "", Vector2(24, 8), "iki kule, kemer",

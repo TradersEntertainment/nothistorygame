@@ -5,7 +5,7 @@ import json,struct,io,os
 import numpy as np
 from PIL import Image
 D='C:/oyun/otr/assets/'; S=1024; CIK='C:/oyun/log/kolbak/cikti/el_camur.png'
-AY=dict(olc=3.4,boy=.45,gl=3,film=.24,leke=.66,e0=.42,e1=.60,derin=.45,avuc=.16,lod=2,yen=(-.02,.03),kay=((0,0,0),(.37,.21,.53)))
+AY=dict(olc=3.4,boy=.45,gl=3,film=.15,leke=.72,e0=.44,e1=.61,derin=.50,avuc=.14,lod=2,yen=(-.02,.03),kay=((0,0,0),(.37,.21,.53)))
 b=open(D+'models/g/kol/iskeletli/kol_tolga.glb','rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); bn=b[20+n+8:]
 v=j['bufferViews'][j['images'][0]['bufferView']]; o=v.get('byteOffset',0); im=Image.open(io.BytesIO(bn[o:o+v['byteLength']])).convert('RGB')
 def acc(i):

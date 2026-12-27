@@ -55,7 +55,7 @@ static func tanim() -> Array:
 	asker["not"] = "Rol dönem paketinde tanımlı (model, silah, boştaki davranış). sakin: hayır ise okçu atar, mızrakçı dürter."
 	var is_yeri := canli.duplicate(true)
 	is_yeri["ayarlar"] = {"is": K._sec(Stage.STATION_KINDS, "stir_pot")}
-	is_yeri["not"] = "Hazır iş yeri: kişi, aleti ve işlediği nesne birlikte (Stage.station)."
+	is_yeri["not"] = "Hazır iş yeri: kişi, aleti ve işlediği nesne birlikte."
 	var kume := canli.duplicate(true)
 	kume["ayarlar"] = {"tur": K._sec(KUME, "at")}
 	kume["zemin_bagli"] = true

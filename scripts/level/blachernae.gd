@@ -17,6 +17,11 @@ const WALL_Z1 := 4.6
 const WALK_Y := 12.0
 const WALL_H := 12.0
 const TOWERS := [-40.0, -20.0, 20.0, 40.0]
+## Şehirden sur yoluna çıkan taş merdiven: ayağı, başı, eni (m). Eğimi 40°: oyuncunun yürüyebildiği en dik yer 45°, merdiven
+## 50° iken ayağında takılıp kalıyordu
+const MERDIVEN_ALT := Vector3(-17.6, 0.0, WALL_Z0 - 8.6)
+const MERDIVEN_UST := Vector3(-6.0, WALK_Y, WALL_Z0 - 0.2)
+const MERDIVEN_EN := 2.4
 const C_STONE := Color("c8b89a")
 const C_BRICK := Color("9a5040")
 
@@ -203,13 +208,26 @@ func _wall() -> void:
 	for k in 6:
 		lights.append(Night.torch(self, Vector3(-30.0 + k * 12.0 if k != 2 else -9.0, WALK_Y, WALL_Z0 + 0.3), 1.4))
 	# İçeriden yürüyüş yoluna çıkan taş merdiven (x −8)
-	var stair := Props.ramp(self, Vector3(-14.0, 0.0, WALL_Z0 - 6.0), Vector3(-6.0, WALK_Y, WALL_Z0 - 0.2), 2.4, Color.WHITE)
+	var stair := Props.ramp(self, MERDIVEN_ALT, MERDIVEN_UST, MERDIVEN_EN, Color.WHITE)
 	Props.set_pattern(stair, C_STONE.darkened(0.1), "ashlar")
 	if not eski:
 		# basamaklı taş merdiven, altı dolu taş kütle (eski: havada eğik taş levha); çarpışma rampası aynı
 		_gizle(stair, "wall")
-		load(BLAK_YOL).merdiven(_gor, Vector3(-14.0, 0.0, WALL_Z0 - 6.0), Vector3(-6.0, WALK_Y, WALL_Z0 - 0.2), 2.4, 0)
+		load(BLAK_YOL).merdiven(_gor, MERDIVEN_ALT, MERDIVEN_UST, MERDIVEN_EN, 0)
+		_merdiven_dolgu()
 		load("res://scripts/world/ist/sur_doku.gd").uygula(_gor, 0)
+
+
+## Merdivenin altı görünüşte dolu taştır: yandan içine girilmesin (yalnız çarpışma, rampanın altında kalan kutular)
+func _merdiven_dolgu() -> void:
+	var yat := Vector3(MERDIVEN_UST.x - MERDIVEN_ALT.x, 0, MERDIVEN_UST.z - MERDIVEN_ALT.z)
+	var adet := 8
+	var boy := (yat.length() - 1.0) / adet
+	for i in adet:
+		var s := 1.0 + boy * i
+		var h := WALK_Y * s / yat.length() - 0.3      # rampanın alt yüzünden aşağıda
+		var orta := MERDIVEN_ALT + yat.normalized() * (s + boy * 0.5) + Vector3(0, h * 0.5, 0)
+		_gizle(Props.solid(self, Vector3(MERDIVEN_EN - 0.1, h, boy), orta, Color.WHITE, Vector3(0, rad_to_deg(atan2(yat.x, yat.z)), 0)), "wall")
 
 
 ## Yeni set: yürüyüş yolunun dış korkuluğu ve dişleri. Oyuncunun çıktığı merdivenlerde (ladder_gaps) mazgal aralığında
@@ -234,7 +252,7 @@ func _korkuluk() -> void:
 		if m.get_aabb().size.y < 0.2 and m.get_aabb().size.x > 100.0:
 			preload("res://scripts/level/zemin.gd").kutu_zemin(m, Color("9a8c70"))
 	if get_node_or_null("BlakSaray"):
-		preload("res://scripts/level/savas_alani.gd").saray_onu(self, WALL_Z0, -16.0)
+		preload("res://scripts/level/savas_alani.gd").saray_onu(self, WALL_Z0, -16.0, [MERDIVEN_ALT, MERDIVEN_UST, MERDIVEN_EN])
 
 
 func _saray_bitir() -> int:
@@ -521,7 +539,7 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 			if int(gx) % 3 == 0:
 				lights.append(Night.torch(self, Vector3(gx + 1.6, 0, mz + 17.0), 1.2))
 		gx += rng.randf_range(6.0, 8.0)
-	Crowd.place(self, items)
+	Crowd.place(self, items, true, false, null, "saf")      # hücum düzeni
 	if not pavez.is_empty():
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

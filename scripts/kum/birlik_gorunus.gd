@@ -68,6 +68,7 @@ var _bd := PackedFloat32Array()
 var _w0 := PackedFloat32Array()
 var _w1 := PackedFloat32Array()
 var _sap := PackedVector2Array()     # sıradaki yerinden ve yönünden sapma
+var _sap_bas := {}                   # birim no -> sapmanın yazıldığı yön
 var _syon := PackedFloat32Array()
 var _sk := PackedFloat32Array()      # yön sapmasının payı (nişanda azalır)
 var _es := PackedInt32Array()        # konuştuğu asker (-1: konuşmuyor) ve konuşma klibi
@@ -114,6 +115,9 @@ static func tanimlar(tur: Dictionary, cesit := 0) -> Array:
 			continue
 		var u := _silah(gr, "uzak_esya")
 		var y := _silah(gr, "yakin_esya")
+		if gr.has("cavus_esya") and m in cavuslar(tur) and not m in Veri.modeller(tur):      # subayın elinde erin tüfeği değil kendi silahı
+			u = _silah(gr, "cavus_esya")
+			y = u
 		o.append([{"model": m, "silah": u if u != "" else y}, {"model": m, "silah": y if y != "" else u}])
 	if not ml.is_empty():
 		o.append([{"model": str(ml[0]), "silah": "sancak"}.merged({"at": atlar[0]} if not atlar.is_empty() else {})])
@@ -148,6 +152,9 @@ func birim_ekle(b: C.Birim) -> void:
 		cift.append([u, _grup(q[1]) if q.size() > 1 and q[1] != q[0] else u])
 	var dizi := RandomNumberGenerator.new()
 	dizi.seed = b.no * 977 + 13
+	# Sapma birliğin en az aralığını bozmaz: dar safta yana az, öne arkaya çok oynar (birlik dönünce onunla döner)
+	var pay := ((C._aralik(b) - b.en_az) * 0.5).clamp(Vector2(0.02, 0.02), Vector2(SAP_YER, SAP_YER))
+	_sap_bas[b.no] = b.bas
 	var n := c.n
 	for a: Variant in [_uzak, _yakin, _simdi, _ka, _kb, _eski, _cesit, _ol, _a0, _a1, _b0, _b1, _bd, _w0, _w1, _ilk, _dolu, _y, _ton, _boyler, _sap, _syon, _sk, _es, _ek]:
 		a.resize(n)
@@ -164,7 +171,7 @@ func birim_ekle(b: C.Birim) -> void:
 		_cesit[i] = dizi.randi() % 1000
 		_ton[i] = dizi.randf_range(0.9, 1.06)
 		_boyler[i] = dizi.randf_range(0.06, 0.94)
-		_sap[i] = Vector2(dizi.randf_range(-SAP_YER, SAP_YER), dizi.randf_range(-SAP_YER, SAP_YER))
+		_sap[i] = C._don(Vector2(dizi.randf_range(-pay.x, pay.x), dizi.randf_range(-pay.y, pay.y)), b.bas)
 		_syon[i] = dizi.randf_range(-SAP_YON, SAP_YON)
 		_sk[i] = 1.0
 		_es[i] = -1
@@ -337,6 +344,12 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 	for b in c.birimler:
 		if b.askerler.is_empty() or b.askerler[-1] >= _ka.size():
 			continue
+		var don := angle_difference(float(_sap_bas.get(b.no, b.bas)), b.bas)
+		if absf(don) > 0.001:
+			_sap_bas[b.no] = b.bas
+			for i in b.askerler:
+				if c.durum[i] != C.OLU:
+					_sap[i] = C._don(_sap[i], don)
 		var yakin_dov := b.durum == C.B_HUCUM or b.temas > 0
 		for i in b.askerler:
 			var d := c.durum[i]
@@ -402,7 +415,8 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 				ka = k
 				# Döngüler: yürüyüşten koşuya geçerken adım evresi sürer; başkası rastgele yerden başlar
 				if k <= K_KAC and not (k >= K_YURU and _kb[i] >= K_YURU and _kb[i] <= K_KAC) or k in [K_DUR3, K_KONUS_R, K_KONUS_L, K_SAVUN, K_SEVIN, K_SOLUK, K_IS]:
-					_a1[i] = float((_cesit[i] * 7 + c.tik) % 100) * 0.01
+					var es := mini(i, _es[i]) if k in [K_KONUS_R, K_KONUS_L] and _es[i] >= 0 else i      # konuşan çift aynı anda başlar: biri anlatırken öbürü dinler
+					_a1[i] = float((_cesit[es] * 7 + c.tik) % 100) * 0.01
 				elif k > K_KAC:
 					_a1[i] = 0.0
 			_w0[i] = _w1[i]

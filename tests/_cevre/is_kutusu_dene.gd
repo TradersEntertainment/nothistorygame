@@ -24,6 +24,8 @@ func _ready() -> void:
 	add_child(hud)
 	await get_tree().process_frame
 	await _kutular()
+	await _sinirli()
+	await _leblebi()
 	await _talim()
 	print("IS_KUTUSU ", "PASS" if kotu == 0 else "FAIL")
 	get_tree().quit(kotu)
@@ -69,6 +71,113 @@ func _kutular() -> void:
 		k.queue_free()
 		await get_tree().process_frame
 	kisi.queue_free()
+
+
+func _sn(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+## Oyuncuyu kişinin önüne koyar, ona baktırır
+func _karsisina(p: Vector3, ara := 2.0, boy := 1.1) -> void:
+	pl.frozen = false
+	pl.global_position = p + Vector3(0, 0.05, ara)
+	pl.velocity = Vector3.ZERO
+	pl.face(p + Vector3(0, boy, 0))
+	await _sn(0.4)
+
+
+func _istem_var() -> bool:
+	return hud.prompt_text() != "" and (hud._istem_zemin == null or hud._istem_zemin.visible)
+
+
+func _sus_bekle() -> void:
+	var t0 := Time.get_ticks_msec()
+	while hud.street_busy() and Time.get_ticks_msec() - t0 < 25000:
+		await get_tree().process_frame
+	await _sn(0.7)      # sözü kapatan basışın payı
+
+
+## Hakkı sınırlı kutu (39o'da tezkire): kişinin kendi sözünde üç E hakkı yakmaz, söz bitince bir E işi yapar, başkasının sözü engel değil
+func _sinirli() -> void:
+	var kisi := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0")})
+	kisi.set_meta("no_talk", true)
+	kisi.set_meta("spk", "SPK_SAILOR")
+	add_child(kisi)
+	kisi.global_position = Vector3(0, 0, 6)
+	Props.is_kutusu(kisi, "hak", Vector3(1.4, 2.0, 1.4), Vector3(0, 1, 0), Props.sinirli_is(kisi))
+	var hak := [2]
+	var odak := func(id: String) -> void: hud.set_prompt("[E] Göster" if id == "hak" else "")
+	var bas := func(id: String) -> void:
+		if id == "hak":
+			hak[0] -= 1
+	pl.focus_changed.connect(odak)
+	pl.interacted.connect(bas)
+	await _karsisina(kisi.global_position)
+	hud.say_chain([["SPK_SAILOR", "D39O_SA_01"], ["SPK_TOLGA", "D39O_T_38_OK"], ["SPK_SAILOR", "D39O_SA_02"], ["SPK_SAILOR", "D39O_SA_38_OK"]])
+	await _sn(0.8)
+	var sakli := not _istem_var()
+	for i in 3:
+		await _bas_e()
+		await _sn(0.5)
+	_yaz("sınırlı, kendi sözünde 3 E", hak[0] == 2 and sakli and pl.focus_id == "hak", "hak %d, istem %s, söz sürüyor %s" % [hak[0], "saklı" if sakli else "görünür", hud.chain_busy()])
+	await _sus_bekle()
+	var gorunur := _istem_var()
+	await _bas_e()
+	_yaz("sınırlı, söz bitince 1 E", hak[0] == 1 and gorunur, "hak %d, istem %s" % [hak[0], "görünür" if gorunur else "saklı"])
+	hud.say_chain([["SPK_NIHAT", "D41O_N_PHOTO"]])
+	await _sn(0.8)
+	gorunur = _istem_var()
+	await _bas_e()
+	_yaz("sınırlı, başkasının sözünde 1 E", hak[0] == 0 and gorunur and hud.line_open, "hak %d, istem %s" % [hak[0], "görünür" if gorunur else "saklı"])
+	await _sus_bekle()
+	pl.focus_changed.disconnect(odak)
+	pl.interacted.disconnect(bas)
+	hud.set_prompt("")
+	kisi.queue_free()
+	await get_tree().process_frame
+
+
+## Yoldaki derviş ve ağlayan çocuk: kendi sözü sürerken basılan E leblebiyi vermez, susunca bir E verir
+func _leblebi() -> void:
+	GameState.bag = ["phone", "chickpeas"] as Array[String]
+	pl.hand_style = "tolga"
+	var k: Node3D = preload("res://scripts/acikdunya/karsilasma.gd").kur(self, {"yer": "CAMP", "donem": "siege", "bolum": "9", "gece": false})
+	k.test_on = true
+	for d: Array in [["dervis", "CAMP", 0.75], ["cocuk", "BYZ", 0.6]]:
+		var yer := Vector3(0, 0, -8)
+		k.ayarla({"yer": d[1]})
+		pl.global_position = yer + Vector3(0, 0.05, 14.0 if d[0] == "cocuk" else 5.0)
+		k.cagir(d[0], yer)
+		var t0 := Time.get_ticks_msec()
+		while (k.olay() == null or not k.olay().hazir) and Time.get_ticks_msec() - t0 < 9000:
+			await get_tree().process_frame
+		var once := GameState.charge("chickpeas")
+		await _karsisina(yer, 1.9, d[2])
+		if d[0] == "dervis":
+			await _bas_e()      # ilk E: konuş
+		var kim: Node3D = k.olay().v.get("c", k.olay().v.get("a"))
+		t0 = Time.get_ticks_msec()
+		while not hud.tus.sozu_suruyor(kim) and Time.get_ticks_msec() - t0 < 9000:
+			await get_tree().process_frame
+		var soyler: bool = hud.tus.sozu_suruyor(kim)
+		await _sn(0.2)
+		var sakli := not _istem_var()
+		for i in 3:
+			await _bas_e()
+			await _sn(0.15)
+		_yaz(d[0] + ", kendi sözünde 3 E", soyler and sakli and GameState.charge("chickpeas") == once, "söylüyor %s, istem %s, avuç %d → %d, odak %s" % [soyler,
+			"saklı" if sakli else "görünür", once, GameState.charge("chickpeas"), pl.focus_id])
+		await _sus_bekle()
+		await _sn(0.5)
+		var gorunur := _istem_var()
+		var susunca := GameState.charge("chickpeas")
+		await _bas_e()
+		await _sn(0.3)
+		_yaz(d[0] + ", susunca 1 E", gorunur and susunca == once and GameState.charge("chickpeas") == once - 1, "istem %s, avuç %d → %d" % [
+			"görünür" if gorunur else "saklı", susunca, GameState.charge("chickpeas")])
+		await _sus_bekle()
+		k.temizle()
+	k.queue_free()
 
 
 ## Talim: Hızır kılıcı getirirken Turgut "üç yol" dersini anlatır. E basılınca kılıç gelir, ders kesilmez.

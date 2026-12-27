@@ -29,7 +29,7 @@ static func kur(host: Node3D, tepeler: Array, ayar := {}) -> Node3D:
 			var o: Vector2 = YERLER[i]
 			var bakis := -o.x * 0.6 + 0.3 * sin(k * 2.3 + i * 4.1 + tohum)      # hepsi aynı yöne dikilmesin
 			liste.append([Transform3D(Basis(Vector3.UP, bakis), orta + Vector3(o.x * yari.x, 0.0, o.y * yari.y)), kim[liste.size() % kim.size()]])
-	var dugum := Crowd.place(kok, liste)
+	var dugum := Crowd.place(kok, liste, true, false, null, "saf")
 	if ayar.get("kipir", true):
 		kipirdat(kok, dugum)
 	return kok

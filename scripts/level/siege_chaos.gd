@@ -448,7 +448,7 @@ func _make_static() -> void:
 			_static_n += 1
 	if not items.is_empty():
 		# Katı değil (bkz. block_pts): katı gövdenin üstünü başka kişilerin zemin ışını zemin sanıyordu
-		Crowd.place(self, items, true, false)
+		Crowd.place(self, items, true, false, null, "saf")      # çarpışma
 	crew.build()
 
 

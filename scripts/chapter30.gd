@@ -19,7 +19,7 @@ const TILT := 16.0
 const WALK := Blachernae.WALK_Y
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
-const RAMPA_DIP := Vector3(-13.6, 0.05, Blachernae.WALL_Z0 - 5.7)      # sura çıkan taş merdivenin ayağı
+const RAMPA_DIP := Vector3(-18.9, 0.05, Blachernae.WALL_Z0 - 9.55)      # sura çıkan taş merdivenin ayağı, 1,6 m önü (ilk basamağın içinde başlıyordu)
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const MesaleYak := preload("res://scripts/npc/mesale_yak.gd")
 const MAZGAL := Vector3(1.0, WALK, Blachernae.WALL_Z1 - 1.0)
@@ -1005,9 +1005,9 @@ func _kacis(p: Vector3) -> Dictionary:
 
 
 ## İmparator ve iki muhafızı dövüş sürerken taş merdivenin ayağına gelir (şehir tarafında, sur yolundan görünmez)
-const KAFILE_BAS := Vector3(-14.4, 0.0, Blachernae.WALL_Z0 - 9.0)
-const RAMPA_ALT := Vector3(-14.0, 0.0, Blachernae.WALL_Z0 - 6.0)
-const RAMPA_UST := Vector3(-6.0, WALK, Blachernae.WALL_Z0 - 0.2)
+const RAMPA_ALT := Blachernae.MERDIVEN_ALT
+const RAMPA_UST := Blachernae.MERDIVEN_UST
+const KAFILE_BAS := RAMPA_ALT + Vector3(-0.4, 0.0, -3.0)
 const KAFILE_ARA := 1.7
 var _muhafiz: Array = []
 var _kafile_yol: Array = []
@@ -1309,7 +1309,7 @@ func _tasima9() -> void:
 		["sur_dogu", Vector3(15.0, WALK, 2.3), WALK],
 		["sur_bati", Vector3(-15.0, WALK, 2.3), WALK],
 		["merdiven_basi", Vector3(-6.0, WALK, 0.9), WALK],
-		["rampa_in", Vector3(-13.6, 0.0, -5.7), NAN],
+		["rampa_in", RAMPA_DIP, NAN],
 		["rampa_cik", Vector3(-6.2, WALK, -0.4), NAN],
 		["sur_yoluna", Vector3(-6.0, WALK, 1.8), WALK],
 	], set_ad)

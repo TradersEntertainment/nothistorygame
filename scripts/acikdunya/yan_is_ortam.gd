@@ -7,6 +7,7 @@ extends RefCounted
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Talim := preload("res://scripts/level/talim_model.gd")
 const OkDongusu := preload("res://scripts/npc/archer_loop.gd")
+const KepceDaldir := preload("res://scripts/npc/kepce_daldir.gd")
 
 const HIZIR := {"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": false, "skin": Color("d8a07a")}
 const LEON := {"coat": Color("5a6a7a"), "pants": Color("3a2a22"), "hat": "helm", "mustache": true, "beard": false}
@@ -180,9 +181,11 @@ static func _ok_sepeti(o: Node3D, p: Vector3) -> void:
 
 ## Kazan ortada. Mini oyun Kadri'yi, çırakları ve bekleyen askerleri kendi getirir: buradakiler o sırada çekilir.
 static func _kazan(yi: Node3D, o: Node3D) -> Array[Callable]:
+	var kazan := [Vector3.ZERO]      # kazan kurulunca yeri (sonradan sorulursa ışın kazanın üstüne değer)
 	return [
 		func() -> void:
 			var p := yer(o, 0, 0)
+			kazan[0] = p
 			if Mutfak.kazan(o, p, 1.42, 20.0, {"ayak": 0.4}) == null:
 				Props.solid_model(Props.model(o, "cauldron", p, 20.0, 1.2))
 			Mutfak.kati(o, Vector3(1.35, 1.4, 1.35), p + Vector3(0, 0.7, 0)),
@@ -192,9 +195,14 @@ static func _kazan(yi: Node3D, o: Node3D) -> Array[Callable]:
 			Mutfak.cuval(o, yer(o, -4.6, 0.0), Vector3(0.55, 0.62, 0.5), 25.0)
 			Mutfak.cuval(o, yer(o, -4.9, 0.6), Vector3(0.5, 0.55, 0.48), 80.0),
 		func() -> void:
+			# İri kazan: kepçe ağzına dayalı (el bel hizasındaki "stir" duruşu 1,45 m'lik ağza yetişmiyordu)
+			var p: Vector3 = kazan[0]
+			var d := KepceDaldir.durak(p, Vector3.FORWARD)
 			var c := adam(yi, o, [{"coat": Color("9a8a6a"), "pants": Color("5a4a38"), "hat": "none", "mustache": true}, "osm_isci"],
-				yer(o, 0.0, -1.35), Vector3.ZERO, "stir", false)
-			yi.yer_acan.append(c),
+				yer(o, d.x, d.z), Vector3.ZERO, "", false)
+			var k := KepceDaldir.kur(o, p, Vector3.FORWARD)
+			KepceDaldir.karistir(k, c)
+			yi.yer_acan.append_array([c, k]),
 		func() -> void:
 			for i in 3:      # çorba sırası
 				var k := adam(yi, o, _halk(yi, i), yer(o, 1.9 + i * 0.85, 1.0 + i * 0.5), Vector3.ZERO, ["sohbet_dinle", "sohbet_el", "sohbet_dinle"][i])

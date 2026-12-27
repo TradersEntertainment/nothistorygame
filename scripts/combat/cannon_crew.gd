@@ -60,6 +60,7 @@ var usta_bekle: Callable          # usta nişanı alırken, ateşten önce: böl
 var ram_needed := RAM_GOOD        # tokmakta gereken iyi vuruş (34o: büyük gülle sıkışırsa 6)
 var on_aim: Callable             # nişana geçilince (ör. siperlik kalkar: sur görünsün)
 var before_fire: Callable         # ateşten hemen önce (ör. Urban'ın topunda ahşap siper kaldırılır)
+var alev_pay := Vector2(2.2, 0.6)      # ağız alevinin namlu ucundan uzaklığı: ileri, yukarı (m). Topun Muzzle'ındaki "alev_pay" metası önce gelir
 var on_blast: Callable            # namlu patladığı anda (parlama, duman: fitil bitmeden ateş almasın)
 var after_fire: Callable
 var falya: Node3D                 # varsa fitil alevi bu düğümde yanar (yoksa muylunun biraz gerisinde)
@@ -980,7 +981,8 @@ func _fire() -> void:
 	var d := _dir()
 	# Az barut: daha kısık, daha tiz patlama (18B'de iki barut miktarı aynı duyuluyordu)
 	Audio.sfx_at("top", muzzle.global_position, lerpf(-3.0, 4.0, clampf(power, 0.0, 1.0)), lerpf(1.12, 1.0, clampf(power, 0.0, 1.0)))
-	Vfx.explosion(get_parent(), muzzle.global_position + d * 2.2 + Vector3(0, 0.6, 0), 0.55)
+	var pay: Vector2 = muzzle.get_meta("alev_pay", alev_pay)
+	Vfx.explosion(get_parent(), muzzle.global_position + d * pay.x + Vector3(0, pay.y, 0), 0.55)
 	Vfx.dust(get_parent(), muzzle.global_position + d * 4.0 + Vector3(0, 1.5, 0), 0.5)
 	player.shake(0.9)
 	Fx.fov_punch(5.0, 0.35)

@@ -13,7 +13,8 @@ var _yt := 0.0
 var _hedef := ""
 
 
-func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
+## sonraki: aynı açılışta ardından oynanacaklar, [[bölüm, senaryo, klasör], …] (kuyruk doluyken; toplamı 700 sn'yi aşmasın)
+func basla(c: Node, p: Node, senaryo: String, klasor: String, sonraki := []) -> void:
 	ch = c
 	pl = p
 	yer = klasor
@@ -28,7 +29,43 @@ func basla(c: Node, p: Node, senaryo: String, klasor: String) -> void:
 		return
 	await g.new().k(self, ch, pl)
 	print("DO BITTI %.0f sn" % t)
+	for s: Array in sonraki:
+		await _sonraki(s)
 	get_tree().quit()
+
+
+func _sonraki(s: Array) -> void:
+	Engine.time_scale = 1.0
+	GameState.autotest = false
+	for a: String in InputMap.get_actions():
+		Input.action_release(a)
+	film = 0.0
+	gec = true
+	pl = null
+	ch.queue_free()
+	get_tree().paused = false
+	for k in 6:
+		await get_tree().process_frame
+	ch = (load("res://scenes/chapter%s.tscn" % s[0]) as PackedScene).instantiate()
+	get_tree().root.add_child(ch)
+	for k in 1200:
+		if is_instance_valid(ch.get("player")):
+			break
+		await get_tree().create_timer(0.25).timeout
+	pl = ch.get("player")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	yer = s[2]
+	n = 0
+	t = 0.0
+	DirAccess.make_dir_recursive_absolute(yer)
+	print("DO TUR %s" % yer.get_file())
+	var g := GDScript.new()
+	g.source_code = FileAccess.get_file_as_string(s[1])
+	if g.reload() != OK:
+		print("DO SENARYO BOZUK")
+		return
+	await g.new().k(self, ch, pl)
+	print("DO BITTI %.0f sn" % t)
 
 
 func _process(d: float) -> void:

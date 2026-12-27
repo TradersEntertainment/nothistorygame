@@ -111,6 +111,7 @@ class Birim:
 	var u_silah := ""
 	var top_veri := {}
 	var aralik := Vector2(0.9, 1.2)
+	var en_az := Vector2(0.7, 0.9)      # iki asker arası en az (m): yan yana, arka arkaya; veride "duzen": {"en_az": [x, y]}
 	var derinlik := 3
 	var kare_olur := false
 	var cekilir := false
@@ -245,7 +246,8 @@ func birim_ekle(tur: Dictionary, taraf: String, sayi: int, yer: Vector2, bas: fl
 	b.top_veri = _sozluk(tur.get("top"))
 	b.ates_kip = str(sec.get("ates", uz.get("kip", "serbest")))
 	var dz := _sozluk(tur.get("duzen"))
-	b.aralik = _v2(dz.get("aralik"), b.aralik)
+	b.en_az = _v2(dz.get("en_az"), b.en_az)
+	b.aralik = _v2(dz.get("aralik"), b.aralik).max(b.en_az)
 	b.derinlik = maxi(1, int(dz.get("derinlik", 3)))
 	b.kare_olur = bool(dz.get("kare", false))
 	b.ana_duzen = str(dz.get("varsayilan", "saf"))
@@ -378,7 +380,7 @@ func _duzen_kur(b: Birim) -> void:
 				for s in 4:
 					if yv.size() >= er:
 						break
-					yv.append(_don(Vector2((float(j) - float(m - 1) * 0.5) * ar.x, ic + float(saf - 1 - r) * ar.y * 0.85), float(s) * PI * 0.5))
+					yv.append(_don(Vector2((float(j) - float(m - 1) * 0.5) * ar.x, ic + float(saf - 1 - r) * maxf(ar.y * 0.85, b.en_az.y)), float(s) * PI * 0.5))
 					yb.append(wrapf(float(s) * PI * 0.5, -PI, PI))
 	else:
 		var kol := _kolon(b, er)
@@ -392,7 +394,8 @@ func _duzen_kur(b: Birim) -> void:
 			if b.duzen == "daginik":
 				p += Vector2(rng.randf_range(-0.8, 0.8) + (ar.x * 0.5 if r % 2 == 1 else 0.0), rng.randf_range(-0.9, 0.9))
 			else:
-				p += Vector2(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.09, 0.09))
+				var oyna := ((ar - b.en_az) * 0.5).clamp(Vector2.ZERO, Vector2(0.07, 0.09))      # sapma en az aralığı bozmaz
+				p += Vector2(rng.randf_range(-oyna.x, oyna.x), rng.randf_range(-oyna.y, oyna.y))
 			yv.append(p)
 			yb.append(0.0)
 	var ust := 0.0
@@ -1635,7 +1638,8 @@ func _kacan(b: Birim, i: int) -> void:
 	_yuru(b, i, p, y * b.v_kac * (1.0 - yorgun[i] * 0.35) * (1.0 - yurek[i] * 0.08), _aci(y), b.binek)
 
 
-## Yürüyüş: istenen hız + komşudan ayrışma + engel; dönüş hızı sınırlı
+## Yürüyüş: istenen hız + komşudan ayrışma + engel; dönüş hızı sınırlı. İki yaya birbirine en_az'dan çok sokulamaz: omuz omuza dar,
+## arka arkaya geniş (elips); düşmanla her yönden arka arkaya payı kadar
 func _yuru(b: Birim, i: int, p: Vector2, ist: Vector2, ist_yon: float, bin: bool) -> void:
 	var it := Vector2.ZERO
 	var duz := Vector2.ZERO
@@ -1644,6 +1648,10 @@ func _yuru(b: Birim, i: int, p: Vector2, ist: Vector2, ist_yon: float, bin: bool
 	var hx := int((p.x - ko.x) / HUCRE)
 	var hz := int((p.y - ko.y) / HUCRE)
 	var cap := b.y_cap
+	var onum := _yone(yon[i])
+	var yanim := Vector2(onum.y, -onum.x)
+	var v := hiz[i].lerp(ist, 0.22 if bin else 0.42)
+	var kacar := durum[i] == KAC
 	for z in range(maxi(hz - 1, 0), mini(hz + 2, alan.boy)):
 		for x in range(maxi(hx - 1, 0), mini(hx + 2, en)):
 			var j := _bas[z * en + x]
@@ -1652,23 +1660,31 @@ func _yuru(b: Birim, i: int, p: Vector2, ist: Vector2, ist_yon: float, bin: bool
 					var q := p - poz[j]
 					var u2 := q.length_squared()
 					if u2 < 5.0:
-						var ar := cap + birimler[birim_no[j]].y_cap
-						if u2 < ar * ar:
-							var u := sqrt(u2)
-							if u < 0.02:
-								q = Vector2(0.02 if i < j else -0.02, 0.013)
-								u = 0.024
+						var kom := birimler[birim_no[j]]
+						var ar := cap + kom.y_cap
+						var u := sqrt(u2)
+						if u < 0.02:
+							q = Vector2(0.02 if i < j else -0.02, 0.013)
+							u = 0.024
+						if u < ar:
 							it += q / u * (1.0 - u / ar)
-							if u < ar * 0.72:
-								duz += q / u * (ar * 0.72 - u) * 0.5
+						var dar := ar * 0.72
+						if not bin and not kom.binek:      # yaya yayaya: ölçü bakılan yöne göre
+							dar = b.en_az.y if kom.taraf != b.taraf else u / maxf(Vector2(q.dot(yanim) / b.en_az.x, q.dot(onum) / b.en_az.y).length(), 0.01)
+						if u < dar:
+							duz += q / u * (dar - u) * 0.5
+							var ic := v.dot(q / u)
+							if ic < 0.0 and not bin:      # öndekinin üstüne yürümez; çarpışma yoksa yanından dolanır (herkes aynı yandan)
+								v -= q / u * ic
+								if b.temas == 0 or kacar:
+									v += Vector2(q.y, -q.x) / u * ic * 0.5
 				j = _sonra[j]
-	var v := hiz[i].lerp(ist, 0.22 if bin else 0.42)
 	if ist == Vector2.ZERO and v.length_squared() < 0.02:
 		v = Vector2.ZERO
 	var kay := (it * 1.5).limit_length(1.3)
 	if ist == Vector2.ZERO and kay.length_squared() < 0.05:
 		kay = Vector2.ZERO           # duran asker milim milim kaymasın
-	var y := p + (v + kay) * DT + duz.limit_length(0.12)
+	var y := p + (v + kay) * DT + duz.limit_length(0.12 if bin else 0.22)      # at çarpınca sıkışan yaya çabuk açılır
 	if not alan.gecilir(y):
 		if alan.gecilir(Vector2(y.x, p.y)):
 			y = Vector2(y.x, p.y)

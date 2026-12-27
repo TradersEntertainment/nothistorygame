@@ -97,6 +97,16 @@ static var yeni_kalem_on := false
 ## Bölümün kendi oynanış alanları (World1453.build: FAR_REGIONS eklenmeden önceki keep); EskiSur ayrıntı düzeyini buna göre seçer
 var keep_own: Array = []
 const EskiSur := preload("res://scripts/world/ist/eski_sur.gd")
+## Sabit kameralı kısa sahne (level/kadraj.gd, dünya ekseninde; World1453.build verir): kareye girmeyen kuşak kurulmaz, alanda
+## yürünmez. Boşsa her şey kurulur. KUSAK: adımların yeri (x, z); atlanan adımın zarı çekilmez, sonrakilerin dizilimi değişebilir
+var kadraj := {}
+const Kadraj := preload("res://scripts/level/kadraj.gd")
+const KUSAK := {
+	"sehir": [Rect2(-EXT, -700.0, EXT * 2.0, 740.0)],      # surlar ve ardı
+	"ara": [Rect2(-EXT, 10.0, EXT * 2.0, 100.0)],      # surla mevziler arası
+	"mevzi": [Rect2(-EXT, 85.0, EXT * 2.0, 90.0)],      # set, bataryalar, bölükler, topçu çadırları, yollar
+	"kiyi": [Rect2(-5000.0, -5000.0, 4310.0, 10000.0), Rect2(690.0, -5000.0, 4310.0, 10000.0), Rect2(-690.0, -5000.0, 1380.0, 4970.0)],
+}
 
 var rng := RandomNumberGenerator.new()
 var _t := 0.0
@@ -133,6 +143,10 @@ func _step(label: String) -> void:
 		await get_tree().process_frame
 
 
+func _gerek(kusak: String) -> bool:
+	return kadraj.is_empty() or KUSAK[kusak].any(func(r: Rect2) -> bool: return Kadraj.girer(kadraj, r))
+
+
 func build() -> void:
 	_prof("start")
 	rng.seed = 1453407
@@ -146,7 +160,7 @@ func build() -> void:
 	yeni_kalem_on = yeni_kalem
 	_terrain()
 	await _step("_terrain()")
-	if not sur_yeni:
+	if not sur_yeni and _gerek("sehir"):
 		_wall_extension()
 	await _step("_wall_extension()")
 	if world:
@@ -154,30 +168,40 @@ func build() -> void:
 		horn.region_name = region_name
 		horn.keep = keep
 		horn.night = night_build
+		horn.yalniz_su = not _gerek("kiyi")
 		add_child(horn)
 		horn.build()
 	elif wall_x_min > -EXT and not sur_yeni:
 		_horn_end()
 	await _step("horn.build()")
-	if not sur_yeni:
+	if not sur_yeni and _gerek("sehir"):
 		_city()
 	await _step("_city()")
-	_no_mans_land()
+	if _gerek("ara"):
+		_no_mans_land()
 	await _step("_no_mans_land()")
-	_trench()
+	var mevzi := _gerek("mevzi")
+	if mevzi:
+		_trench()
 	LoadingScreen.nabiz("siegefield_hendek")
 	await _step("_trench()")
-	_batteries()
+	if mevzi:
+		_batteries()
 	await _step("_batteries()")
-	_great_gun_works()
+	if mevzi:
+		_great_gun_works()
 	await _step("_great_gun_works()")
-	_troops()
+	if mevzi:
+		_troops()
 	await _step("_troops()")
-	_walkers_build()
+	if mevzi:
+		_walkers_build()
 	await _step("_walkers_build()")
+	Scenery.katisiz = not kadraj.is_empty()
 	_camp()
+	Scenery.katisiz = false
 	await _step("_camp()")
-	if not lite and not assault:
+	if not lite and not assault and mevzi:
 		preload("res://scripts/level/ova_yolu.gd").ova(self, _ova_dolu)      # araba izi, su yolu, at yeri, odun, dinlenen küme
 		await _step("ova_yolu")
 	_otag()
@@ -899,7 +923,7 @@ func _no_mans_land() -> void:
 			var q := Vector3(x, 0, z) + Basis(Vector3.UP, yaw) * Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(0.9, 1.8))
 			archers.append([Transform3D(Basis(Vector3.UP, yaw + PI + rng.randf_range(-0.3, 0.3)), q), COATS[rng.randi() % COATS.size()]])
 	d.build(self)
-	_soldiers(archers)
+	_soldiers(archers, null, true, "saf")
 
 
 # ---------------------------------------------------------------- siper ve bataryalar
@@ -1569,13 +1593,13 @@ static func gabion_line(parent: Node3D, a: Vector3, b: Vector3, step := 1.3, see
 # ---------------------------------------------------------------- ordu
 
 ## [Transform3D, kaftan rengi] listesi → gerçek asker modelinin kopyaları (Crowd; 150 m ötesi siluet).
-func _soldiers(list: Array, parent: Node3D = null, solid := true) -> Array:
+func _soldiers(list: Array, parent: Node3D = null, solid := true, duzen := "") -> Array:
 	var items: Array = []
 	var i := 0
 	for it in list:
 		items.append([it[0], {"side": "O", "coat": it[1], "hat": "bork" if i % 3 != 2 else "turban", "arm": ["spear", "", "spear", "bow"][i % 4]}])
 		i += 1
-	return Crowd.place(parent if parent else self, items, true, solid)
+	return Crowd.place(parent if parent else self, items, true, solid, null, duzen)
 
 
 func _troops() -> void:
@@ -1587,7 +1611,7 @@ func _troops() -> void:
 			var z := RAMPART_Z + 2.6 + rng.randf_range(-0.3, 0.3)
 			sentries.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.2, 0.2)), Vector3(x, 0, z)), COATS[rng.randi() % COATS.size()]])
 		x += rng.randf_range(9.0, 16.0)
-	_soldiers(sentries)
+	_soldiers(sentries, null, true, "saf")
 	# Gündüz: sancaklı bölükler (8x5), setle ordugâh arasında
 	var day := Node3D.new()
 	add_child(day)
@@ -1632,7 +1656,7 @@ func _troops() -> void:
 		var fp := b + bb * Vector3(0, 0, 4.6)
 		fp.y = surf(fp.x, fp.z)
 		bd.sancak(fp, 5.5, 2.1, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
-	_soldiers(men, day, false)
+	_soldiers(men, day, false, "saf" if assault else "")
 	bd.build(day)
 	# Ateş başı halkaları (gece ateş yanar, gündüz kül ve kazan); halka askerleri her zaman
 	var fires := Dressing.new(79)
@@ -1709,7 +1733,7 @@ func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b32
 			var q := c + _saf(i, j, cols, rows, c.x)
 			q.y = surf(q.x, q.z)
 			men.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.38, 0.38)), q), coat])
-	_soldiers(men)
+	_soldiers(men, null, true, "saf" if assault else "")
 	var d := Dressing.new(int(absf(c.x) * 7.0 + c.z))
 	d.chunk = 160.0
 	var fp := c + Vector3(cols * 0.8 + 0.6, 0, -(rows - 1) * 0.8)
@@ -1874,7 +1898,7 @@ func _camp() -> void:
 		Scenery.camp(_smoke_root, Vector3(-430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24532, true, false, uzak)
 		Scenery.camp(_smoke_root, Vector3(430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24533, true, false, uzak)
 		Crowd.uzak_kur(_smoke_root, uzak)
-	if not assault:
+	if not assault and _gerek("mevzi"):
 		_gunners_camp()
 	Scenery.trees(self, Vector3(0, 0, 520), 60.0, 370.0, 300, avoid, surf, 14534)
 	for sx: float in [-1.0, 1.0]:

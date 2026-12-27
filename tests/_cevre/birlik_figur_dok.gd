@@ -6,7 +6,8 @@ extends Node
 const Figur := preload("res://scripts/kum/birlik_figur.gd")
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 const TANIM := [{"model": "asker_yeniceri_mavi", "silah": "yay"}, {"model": "asker_yeniceri_mavi", "silah": "kilic_kalkan"}, {"model": "asker_yeniceri_mavi", "silah": "mizrak"},
-	{"model": "fr_piyade", "silah": "tufek:fr_tufek+sungu"}, {"model": "sipahi", "silah": "kilic"}, {"model": "asker_yeniceri", "silah": "tufek:fitilli_tufek"}]
+	{"model": "fr_piyade", "silah": "tufek:fr_tufek+sungu"}, {"model": "sipahi", "silah": "kilic"}, {"model": "asker_yeniceri", "silah": "tufek:fitilli_tufek"},
+	{"model": "fr_piyade3", "silah": "tufek:fr_tufek+sungu"}, {"model": "fr_subay", "silah": "kilic"}]
 
 
 func _ready() -> void:

@@ -393,6 +393,7 @@ static func _yalin_siluet(kaftan: Color, bas: Color, bork: bool, alcak: float) -
 ## Yalnız oyuncunun yanına gidebildiği kalabalıkta. items: place'e verilen liste
 const Engel := preload("res://scripts/npc/kalabalik_engel.gd")
 const KalabalikCanli := preload("res://scripts/npc/kalabalik_canli.gd")
+const KalabalikDuzen := preload("res://scripts/npc/kalabalik_duzen.gd")
 
 static func yumusak(parent: Node3D, items: Array) -> void:
 	if items.is_empty():
@@ -413,18 +414,20 @@ static func yumusak(parent: Node3D, items: Array) -> void:
 ## solid = false iken oyuncunun yanına gidebildiği kalabalık için place'ten sonra yumusak(parent, items) çağrılır.
 ## havuz: verilirse siluetler kurulmaz, bu sözlükte toplanır; aynı parent'a yapılan bütün çağrılardan sonra uzak_kur çağrılır
 ## (üst üste binen iki ordugâh katmanı tek siluet kümesi olur).
-static func place(parent: Node3D, items: Array, far := true, solid := false, havuz = null) -> Array:
+## duzen: "" (serbest: kimi yanındakiyle konuşur, kimi ufka bakar) ya da "saf" (tören, nöbet, hücum düzeni); bkz. kalabalik_duzen.gd
+static func place(parent: Node3D, items: Array, far := true, solid := false, havuz = null, duzen := "") -> Array:
 	var groups := {}
 	var uzak: Dictionary = havuz if havuz is Dictionary else {}
-	for it in items:
+	for it: Array in KalabalikDuzen.dagit(items, duzen):
 		var xf: Transform3D = it[0]
 		var spec: Dictionary = it[1]
 		var cell := Vector2i(floori(xf.origin.x / CELL), floori(xf.origin.z / CELL))
 		var key := "%s|%s|%s|%s|%s|%s|%s|%s|%s" % [cell, spec.get("side", "O"), (spec.get("coat", Color.WHITE) as Color).to_html(),
 			spec.get("hat", ""), spec.get("arm", ""), spec.get("pose", ""), far, spec.get("tip", ""), spec.get("model", "")]
 		if not groups.has(key):
-			groups[key] = [spec, []]
+			groups[key] = [spec, [], []]
 		(groups[key][1] as Array).append(xf)
+		(groups[key][2] as Array).append([it[2], it[3]])
 	var out: Array = []
 	for key in groups:
 		var spec: Dictionary = groups[key][0]
@@ -432,6 +435,7 @@ static func place(parent: Node3D, items: Array, far := true, solid := false, hav
 		var nm := _near_mesh(spec)
 		var near := Scenery.scatter(parent, nm, xs, [], mat_for(nm))
 		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		near.set_meta("crowd_is", groups[key][2])      # kopya başına [iş, çift no] (kalabalik_duzen.gd)
 		near.set_meta("crowd_spec", spec)      # WallCrowd: tüfek sahnesinde figür gerçek askere dönüşebilir
 		out.append(near)
 		if solid:

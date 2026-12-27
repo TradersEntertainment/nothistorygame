@@ -1348,6 +1348,8 @@ static func _drop_particles(parent: Node, n: int, r: float) -> CPUParticles3D:
 	return p
 
 
+const ISLAK_KOYU := 0.66      # ıslak yerin koyuluğu
+
 ## Islak iz: ayak biçimli koyu, yarı saydam leke (yaw yönünde, sol/sağ ayak aynası), seconds içinde kurur. Sudan
 ## çıkanın izleri, dökülen su. Zemin eğimine yatmaz: kumsal, güverte, taş gibi düz yerlere. size 1: 27 cm'lik taban.
 ## Örnek: Vfx.wet_mark(self, nokta, yon, sol_mu, 40.0).
@@ -1358,13 +1360,12 @@ static func wet_mark(parent: Node, pos: Vector3, yaw: float, left := false, seco
 	var mi := MeshInstance3D.new()
 	mi.mesh = _footprint_mesh() if not puddle else _puddle_mesh()
 	var m := StandardMaterial3D.new()
-	# Koyu ıslak ton; kenarı köşe rengiyle (saydam) yumuşak (tur 3: eskiden keskin kenarlı nokta ve poligon leke)
-	m.albedo_color = Color(0.05, 0.04, 0.025, 0.78)
+	# Islak yer hiçbir ışıkta açılmaz: ışıksız siyah + saydamlık (ışıklı malzeme gece ay ışığında süt gibi açık mavi
+	# lekeydi). Kenarı köşe rengiyle (saydam) yumuşak
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0, 0, 0, ISLAK_KOYU)
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	# Az parlak: çok parlak iz gökyüzünü yansıtıp açık mavi nokta gibi görünüyordu
-	m.roughness = 0.45
-	m.metallic_specular = 0.35
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m

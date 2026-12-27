@@ -38,14 +38,17 @@ func _kos() -> void:
 		var r: Vector3 = pl.camera.to_local(pl.rig.palm.to_global(K["kistir"]["o"]))
 		var lh: Vector3 = n.transform * Vector3(0, 0, -0.009)
 		var rh: Vector3 = n.transform * (AvucIsi.ESYA["fr_saat"]["kistirma"] as Vector3)
+		var ilk := r.distance_to(rh)
 		var en := 0.0
 		for i in 13:      # bir tutuş boyunca: ön kol ile el arasındaki en büyük bükülme
 			pl.avucta_cevir(n, Vector3.INF, Vector3.INF, 60.0 + i * 5.0)
 			await _k(2)
 			en = maxf(en, rad_to_deg(pl.rig.palm.basis.z.normalized().angle_to(Vector3.BACK)))
 		pl.avucta_cevir(n, Vector3.INF, Vector3.INF, 24.0)
-		await _k(3)
-		r = pl.camera.to_local(pl.rig.palm.to_global(K["kistir"]["o"]))
+		for i in 4:
+			await _k(2)
+			r = pl.camera.to_local(pl.rig.palm.to_global(K["kistir"]["o"]))
+			print("K15 %s ilk=%.1f sonra=%.1f mm avuc=%s kademe=%s" % [kol, ilk * 1000.0, r.distance_to(rh) * 1000.0, pl.rig.palm.rotation_degrees.snappedf(0.1), p._kademe()])
 		_bak("bilek doğal bükülür", en < 55.0, "%.0f derece" % en)
 		_bak("sol avuç saatin sırtında", l.distance_to(lh) < 0.004, "%.1f mm w=%.2f" % [l.distance_to(lh) * 1000.0, p._w])
 		_bak("sağ parmaklar anahtarda", r.distance_to(rh) < 0.004, "%.1f mm" % (r.distance_to(rh) * 1000.0))

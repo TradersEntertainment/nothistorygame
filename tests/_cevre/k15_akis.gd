@@ -104,6 +104,9 @@ func _kos() -> void:
 	if gomulu:
 		kb = ch.get_node("KapiBolumu")
 		s = kb.saha
+		if s.atla == "kapi":      # yarıda kalan filmin sonu: yalnız kapı ve dönüş
+			await _kapi_sonu([])
+			return
 		await _saha([pl.global_position, ch.hud._hedef_ham, ch.bureau.env_node.environment, ch.bureau.visible])
 		return
 	await get_tree().create_timer(1.0).timeout
@@ -325,6 +328,10 @@ func _bekleyis(once: Array) -> void:
 	await get_tree().create_timer(1.6).timeout
 	await _cek("27b_batarya")
 	_bak("kuru toprakta sekti", s.son > 0, str(s.son))
+	await _kapi_sonu(once)
+
+
+func _kapi_sonu(once: Array) -> void:
 	if not await _an("kapi", 40.0):
 		return _son()
 	pl.face(s.sandalye.global_position + Vector3(0, 0.8, 0))

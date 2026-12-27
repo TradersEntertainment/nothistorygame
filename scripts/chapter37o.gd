@@ -27,6 +27,8 @@ const Kizak := preload("res://scripts/level/kalkan_kizak.gd")
 const OmuzYuku := preload("res://scripts/player/omuz_yuku.gd")
 const YolKosu := preload("res://scripts/npc/yol_kosusu.gd")
 const GecitOlc := preload("res://scripts/level/gecit_olc.gd")
+const YerAc := preload("res://scripts/npc/yer_ac.gd")
+const AyniKisi := preload("res://scripts/npc/ayni_kisi.gd")
 const GozOnu := preload("res://scripts/npc/goz_onu.gd")
 const YamacIsareti := preload("res://scripts/level/yamac_isareti.gd")
 const BEATS := 16
@@ -661,7 +663,6 @@ func _build_people() -> void:
 	wounded = Soldier.new(Color("2f5fa8") if _hizir else Color("b3262d"), "stand", "azap")
 	wounded.set_meta("spk", "SPK_AZAP")
 	wounded.visible = false
-	add_child(wounded)
 	# Bölük: altı azap ve davulcu (yürüyüşte oyuncunun çevresinde)
 	for i in 6:
 		# 3: talim (41o) oynandıysa Hızır (mavi dolama): "sol yanındayım" derken sahnede yoktu
@@ -670,6 +671,9 @@ func _build_people() -> void:
 		if i == 0:
 			s.set_meta("spk", "SPK_SOLDIER")      # "Oklar! Kalkanlar yukarı!" diyen bölük eri
 		s.visible = false
+		if i == 3:      # gedikte vurulan ile kıyıda kalkanda yatan aynı azap (mavi yelekli vuruluyor, kızıl cüppeli yatıyordu)
+			AyniKisi.esle([wounded, s])
+			add_child(wounded)
 		add_child(s)
 		squad.append(s)
 	drummer = Soldier.new(Color("b3262d"), "stand", "bork")
@@ -2797,35 +2801,32 @@ var _yer_t := 0.0
 func _yer_ac() -> void:
 	if GameState.autotest or sur.eski_mi:
 		return
-	var p := player.global_position
-	var ileri := -player.camera.global_basis.z
-	ileri.y = 0.0
-	if ileri.length() < 0.1:
-		return
-	ileri = ileri.normalized()
-	var yan := ileri.cross(Vector3.UP)
-	var bolukten: Array = [turgut, squad[3], squad[4], squad[5]]
 	var son_z := float(sur.teras()["z1"]) - 0.7
-	for who: Node3D in bolukten:
-		if not _ayakta(who) or not who.visible or who.get_parent() is Duelist \
-				or ["stage_walk", "geciyor", "devir_donuyor", "veriyor"].any(func(m: String) -> bool: return who.has_meta(m)):
-			continue
-		var v := (who.global_position - p) * Vector3(1, 0, 1)
-		if v.length() > 1.9 or v.dot(ileri) < v.length() * 0.1:
-			continue
-		var y := 1.0 if v.dot(yan) >= 0.0 else -1.0
-		for a: Vector2 in [Vector2(y * 2.6, 1.0), Vector2(y * 2.4, -0.8), Vector2(-y * 2.6, 1.0), Vector2(-y * 2.4, -0.8)]:
-			var q := p + yan * a.x + ileri * a.y
-			if absf(q.x) > 5.2 or q.z > son_z or q.z < BARREL_Z + 2.6:
-				continue
-			q.y = _floor_y(q.x, q.z)
-			if absf(q.y - who.global_position.y) > 1.1 or (bolukten + _haulers).any(func(b: Node3D) -> bool:
-					return b != who and is_instance_valid(b) and Vector2(b.global_position.x - q.x, b.global_position.z - q.z).length() < 0.9):
-				continue
-			if who is Soldier:
-				(who as Soldier).pose = "stand"
-			Stage.walk_on_ground(who, q, _floor_y, 2.6, _barikat_orta() + Vector3(0, 1.4, 0))
-			return
+	YerAc.bak(player, [turgut, squad[3], squad[4], squad[5]], {"zemin": _floor_y, "digerleri": _haulers, "yuz": _barikat_orta() + Vector3(0, 1.4, 0),
+		"meta": ["geciyor", "devir_donuyor", "veriyor", "goz_onu"],
+		"sinir": func(q: Vector3) -> bool: return absf(q.x) <= 5.2 and q.z <= son_z and q.z >= BARREL_Z + 2.6,
+		"once": func(k: Node3D) -> void:
+			if k is Soldier:
+				(k as Soldier).pose = "stand"})
+
+
+## Gedikte çarpışma sürerken geriye inmiş arbaletçiyle baltacı oyuncunun yüzüne yapışık durmaz: kendi yanına açılır, oradan nişan alır
+func _savunan_yer_ac() -> void:
+	if GameState.autotest or sur.eski_mi:
+		return
+	var ic_z := sur.dis_sur_z0() - 0.8
+	while _tepede and is_inside_tree():
+		var l := (_savunan + [_baltaci]).filter(func(k) -> bool: return is_instance_valid(k) and k != giust and (k == _baltaci or k.has_meta("indi")) and _ayakta(k))
+		YerAc.bak(player, l, {"zemin": _ic_y, "digerleri": _takv + [giust], "hiz": 2.4,
+			"sinir": func(q: Vector3) -> bool: return q.z < BARREL_Z - 1.4 and q.z > ic_z - 3.4 and absf(q.x) < (3.2 if q.z > ic_z else 6.4),
+			"once": _nisan_ver.bind("dur"), "sonra": _nisan_ver.bind("surdur")})
+		await get_tree().create_timer(0.5, false).timeout
+
+
+func _nisan_ver(k: Node3D, is_adi: String) -> void:
+	var i := _savunan.find(k)
+	if i >= 0 and i < _nis.size() and is_instance_valid(_nis[i]):
+		(_nis[i] as Node).call(is_adi)
 
 
 ## Silahsız ipçiler dövüşün içinde durmaz: gedikle oyuncu arasındaki çizgiden uzakta, terasın ucunda çömelip beklerler
@@ -2907,6 +2908,7 @@ func _yuklen() -> void:
 			Audio.sfx("heave_shout" if randf() < 0.5 else "war_cry", -7.0, randf_range(0.9, 1.1))
 	if vardi:
 		_tepede = true
+		_savunan_yer_ac()
 		var lose := GameState.autotest and GameState.autotest_variant == "lose"
 		var specs := []
 		for k in 3:

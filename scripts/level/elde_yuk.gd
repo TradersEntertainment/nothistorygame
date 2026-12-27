@@ -3,16 +3,18 @@ extends RefCounted
 ## Kur:  const Yuk := preload("res://scripts/level/elde_yuk.gd");  var y := Yuk.al(oyuncu, "barrel", {ayar})
 ##       bitince Yuk.birak(oyuncu, y)  |  elden fırlasın: Yuk.dusur(oyuncu, y, host)  |  yerine insin: Yuk.indir(oyuncu, y, host, hedef)
 ## Ayar: TURLER satırındaki her değer ezilebilir (yer, el, hiz, agirlik, ses, ton, ses_db). Yeni yük = TURLER'e yeni satır.
+##       Yük iki kolda taşınır (Player.iki_kolla); "el" verilirse yalnız sol el o noktada tutar (kolun altındaki ok demeti).
 
 const MOLOZ := preload("res://scripts/level/moloz.gd")
 const OKLAR := preload("res://scripts/level/battle_extras.gd")
 const UZANMA := 3.2      # el ancak bu kadar yakındaki yere uzanır (m)
-const ORTA := {"yer": Vector3(-0.05, -0.78, -1.05), "don": Vector3.ZERO, "olcek": 0.6, "el": Vector3(-0.22, -0.55, -0.85), "hiz": 0.8,
+const TUTUS_ARA := 0.3   # eller başka işe gidip dönünce yük yeniden kavranır (sn'de bir bakılır)
+const ORTA := {"yer": Vector3(0, -0.32, -0.72), "don": Vector3.ZERO, "olcek": 0.6, "el": Vector3.INF, "hiz": 0.8,
 	"agirlik": 0.85, "ses": "al", "ses_db": -7.0, "ton": 1.0}
 const TURLER := {
-	"barrel": {},
+	"barrel": {"yer": Vector3(0, -0.31, -0.72), "don": Vector3(0, PI * 0.5, 0)},      # enine, iki avucun üstünde
 	"earth": {"hiz": 0.6, "agirlik": 1.0},
-	"plank": {"hiz": 0.9, "agirlik": 0.6},
+	"plank": {"yer": Vector3(0.05, -0.31, -0.68), "don": Vector3(0, PI * 0.5 - 0.3, 0.07), "hiz": 0.9, "agirlik": 0.6},
 	"arrows": {},
 	"demet": {"yer": Vector3(-0.32, -0.5, -0.75), "don": Vector3(0.2, 0.9, 0.35), "olcek": 1.0, "el": Vector3(-0.297, -0.463, -0.718),
 		"agirlik": 0.45, "ses": "esya_koy", "ses_db": -16.0},
@@ -29,11 +31,26 @@ static func al(p: Player, tur: String, ayar := {}) -> Node3D:
 	p.camera.add_child(n)
 	model(n, tur)
 	Props.strip_outlines(n)
-	p.free_hold = a["el"]      # sol el yükün üstünde (yük elsiz havada duruyordu)
+	p.free_hold = a["el"]      # tek kolluk yükte sol el yükün üstünde
 	p.hiz_ver("yuk", float(a["hiz"]))
 	Carry.attach(p, n, {"weight": float(a["agirlik"])})
+	if a["el"] == Vector3.INF:
+		_kavra(p, n)
 	Audio.sfx(a["ses"], float(a["ses_db"]), float(a["ton"]))
 	return n
+
+
+## İki avuç yükün altında. Eller araya giren işe (merdiven itme, uzanma) gidip boşalınca yükü yeniden kavrar
+static func _kavra(p: Player, n: Node3D) -> void:
+	p.iki_kolla(n)
+	var z := Timer.new()
+	z.name = "Kavra"
+	z.wait_time = TUTUS_ARA
+	z.autostart = true
+	z.timeout.connect(func() -> void:
+		if p._both_r == Vector3.INF and not p._grab:
+			p.iki_kolla(n))
+	n.add_child(z)
 
 
 ## Yükün görünüşü (elde, yığında, konduğu yerde aynı)
@@ -47,7 +64,7 @@ static func model(n: Node3D, tur: String) -> void:
 			MOLOZ.dolgu(n, Vector3(0, 0.03, 0), 0.24, 0.06, Color("5a4630"))
 			EsyaModel.agi_degistir(kufe, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "golge": false})
 		"plank":
-			var kalas := Props.box(n, Vector3(0.24, 0.1, 2.6), Vector3(0.2, 0.1, -0.3), Color("8a6440"), Vector3(0, 12, 0))
+			var kalas := Props.box(n, Vector3(0.24, 0.1, 2.6), Vector3.ZERO, Color("8a6440"))
 			EsyaModel.agi_degistir(kalas, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "golge": false})
 		"arrows":
 			var oks := Props.box(n, Vector3(0.8, 0.4, 0.45), Vector3.ZERO, Color("6a4a2c"))
@@ -59,14 +76,14 @@ static func model(n: Node3D, tur: String) -> void:
 
 ## Elden bırakır: yük silinir, el ve hız eski hâline döner.
 static func birak(p: Player, n: Node3D) -> void:
-	_el(p)
+	_el(p, n)
 	if is_instance_valid(n):
 		n.queue_free()
 
 
 ## Yük elden fırlar, yere düşer, 3 sn sonra kalkar (oyuncu vuruldu).
 static func dusur(p: Player, n: Node3D, host: Node, cabuk := false) -> void:
-	_el(p)
+	_el(p, n)
 	if not is_instance_valid(n) or not n.is_inside_tree():
 		return
 	_dunyaya(n, host)
@@ -85,7 +102,7 @@ static func dusur(p: Player, n: Node3D, host: Node, cabuk := false) -> void:
 
 ## Yük elden konacağı yere iner (anında silinmez).
 static func indir(p: Player, n: Node3D, host: Node, hedef: Vector3, cabuk := false) -> void:
-	_el(p)
+	_el(p, n)
 	if is_instance_valid(n) and n.is_inside_tree():
 		var bas := n.global_position
 		_dunyaya(n, host)
@@ -97,7 +114,11 @@ static func indir(p: Player, n: Node3D, host: Node, hedef: Vector3, cabuk := fal
 		p.get_tree().create_timer(0.5, false).timeout.connect(p.release_grab)
 
 
-static func _el(p: Player) -> void:
+static func _el(p: Player, n: Node3D) -> void:
+	if is_instance_valid(n) and n.has_node("Kavra"):
+		n.get_node("Kavra").free()
+		if p._both_target != null and p._both_target.get_ref() == n:
+			p.release_both()
 	p.free_hold = Vector3.INF
 	p.hiz_al("yuk")
 

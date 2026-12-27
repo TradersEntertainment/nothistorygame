@@ -13,7 +13,8 @@ const YAKIN := 30.0
 const CIK := 34.0
 const AYRINTI := 7.0
 const EN_COK := 60            # aynı anda canlı kopya
-const DUR_SN := 12.0          # bekleme klibi
+const DUR_SN := 12.0          # kliplerin süresi (hepsi aynı: çiftin ve komşu mızrakların evre farkı korunur)
+const YENI := 10              # bir yoklamada en çok bu kadar kopya canlanır
 const ADIM := 8.0             # satırların yeniden yazılma aralığı (sn); arasını gölgelendirici bulur
 const YOKLA := 0.3
 const PAY := 160              # _yokla: kare başına bakılan kopya
@@ -21,6 +22,27 @@ const PISIR := 55.0           # figür bu uzaklıktan pişmeye başlar (yanına 
 const HIZ := 0.15
 const SILAH := {"": "", "spear": "mizrak", "spear_shield": "mizrak_kalkan", "bow": "yay", "sword": "kilic", "sword_shield": "kilic_kalkan"}
 const DISARI := Vector3(0, -9999, 0)      # artık canlanmayacak kopyanın yeri
+const Duzen := preload("res://scripts/npc/kalabalik_duzen.gd")
+## Konuşanın eli: klibin ilk yarısında anlatır, ikinci yarısında iner (mızrak, asa tutan el yerinde kalır)
+const ANLAT := [[0.0, "sohbet_el"], [0.46, "sohbet_dinle"], [0.97, "sohbet_el"]]
+## İş başına klip (birlik_figur.gd "klip" tarifi; bas: [t, sağa(-) sola(+), aşağı(+) yukarı(-)]). Konuşanın ilk yarısı anlatma (başı sık
+## oynar), ikinci yarısı dinlemedir (gözü karşısındakinde, ağır ağır onaylar): çiftin öbürü yarım klip geriden gelir, söz sırayla geçer.
+const KLIP := {
+	"dur": {"tur": "rig", "n": 73, "sn": DUR_SN, "d": true, "isin": 2.0, "ek": {"bas": [[0.0, 0.0, 0.0], [0.22, 0.38, 0.04], [0.4, 0.34, 0.0], [0.55, -0.12, 0.08], [0.8, -0.3, 0.0], [1.0, 0.0, 0.0]],
+		"agir": 0.035, "ayak": [0.06, -0.03]}},
+	"konus_r": {"tur": "is", "k": ANLAT, "n": 73, "sn": DUR_SN, "d": true, "isin": 2.6, "ek": {"bas": [[0.0, -0.9, 0.02], [0.04, -0.97, 0.15], [0.08, -0.92, 0.0], [0.13, -1.0, 0.13], [0.18, -0.86, -0.05],
+		[0.24, -0.5, 0.06], [0.3, -0.92, 0.0], [0.34, -1.0, 0.16], [0.39, -0.93, 0.01], [0.44, -0.98, 0.12], [0.5, -0.95, 0.02], [0.62, -0.97, 0.03], [0.66, -0.95, 0.17], [0.7, -0.96, 0.03],
+		[0.8, -0.93, 0.05], [0.86, -0.4, 0.0], [0.91, -0.45, 0.03], [0.96, -0.9, 0.04], [1.0, -0.9, 0.02]], "agir": 0.03, "govde": -0.2, "ayak": [0.03, -0.06]}},
+	"konus_l": {"tur": "is", "k": ANLAT, "n": 73, "sn": DUR_SN, "d": true, "isin": 3.7, "ek": {"bas": [[0.0, 0.92, 0.0], [0.05, 0.98, 0.14], [0.1, 0.9, 0.0], [0.16, 0.6, -0.06], [0.21, 0.95, 0.04],
+		[0.25, 1.0, 0.16], [0.3, 0.93, 0.0], [0.36, 0.98, 0.13], [0.42, 0.88, -0.03], [0.5, 0.95, 0.02], [0.58, 0.97, 0.15], [0.62, 0.95, 0.03], [0.72, 0.94, 0.04], [0.78, 0.4, 0.02],
+		[0.84, 0.38, 0.0], [0.89, 0.95, 0.04], [0.94, 0.96, 0.12], [1.0, 0.92, 0.0]], "agir": 0.03, "evre": 0.25, "govde": 0.2, "ayak": [-0.06, 0.03]}},
+	"ufuk": {"tur": "rig", "n": 73, "sn": DUR_SN, "d": true, "isin": 3.1, "ek": {"bas": [[0.0, 0.1, -0.12], [0.12, 0.18, -0.38], [0.3, 0.32, -0.45], [0.42, -0.05, -0.4], [0.55, -0.35, -0.14],
+		[0.7, -0.45, -0.08], [0.82, -0.1, -0.22], [1.0, 0.1, -0.12]], "agir": 0.03, "evre": 0.3, "ayak": [-0.05, 0.06]}},
+	"yasla": {"tur": "rig", "n": 73, "sn": DUR_SN, "d": true, "isin": 2.3, "ek": {"bas": [[0.0, 0.2, 0.05], [0.1, 0.35, 0.14], [0.2, 0.1, 0.03], [0.3, -0.25, -0.04], [0.4, 0.25, 0.16], [0.5, 0.2, 0.05],
+		[1.0, 0.2, 0.05]], "agir": 0.075, "ayak": [0.14, -0.06]}},
+}
+const EVRE := [0.0, 0.0, 0.25, 0.3, 0.0]      # kliplerin "evre"si (ağırlığın başladığı yer)
+const IS_KLIP := ["dur", "konus_r", "konus_l", "ufuk", "yasla"]      # kalabalik_duzen.gd sırası
 const SAKLI := 0.001          # canlı çizilen kopyanın donuk ağı bu ölçeğe iner (yeri ve yönü okunabilir kalır)
 
 static var ACIK := not OS.has_environment("CROWDCANLI0")
@@ -28,7 +50,7 @@ static var ACIK := not OS.has_environment("CROWDCANLI0")
 var _yakin: Array[Dictionary] = []    # kameraya yakın kümeler (_ele: her karede kümelerin bir dilimi elenir)
 var _el := 0
 var kume: Array[Dictionary] = []      # {mmi, t (tanım), yer (dünya), orta, r, xf, canli {sıra: kayıt}, dur (sn: bu süre donuk)}
-var _cizim := {}                      # tanım anahtarı -> {f, malz, mm [tam, sade], sn, no}
+var _cizim := {}                      # tanım anahtarı -> {f, malz, mm [tam, sade], no [iş başına klip]}
 var _sira: Array = []                 # pişecek tanımlar
 var _piser := false
 var _saat := 0.0
@@ -37,7 +59,10 @@ var _yok_t := 0.0
 var _yi := -1                         # _yokla turunda sıradaki küme (-1: tur yok)
 var _aday: Array = []                 # turda bulunan canlanacaklar [uzaklık, küme, sıra]
 var sayi := 0                         # şu an canlı kopya (ölçüm)
-var _suren: Array[RID] = []           # şu an çizilen figürlerin malzemeleri (her kare yalnız evre yazılır)
+var _cift := {}                       # çift no -> [evre, hız]
+var _suren: Array[RID] = []           # şu an çizilen yakın figürlerin malzemeleri (her kare yalnız evre yazılır)
+var _uzak: Array[RID] = []            # AYRINTI'dan uzaktakiler: evreleri iki karede bir yazılır (kliplerin hızında fark göze görünmez)
+var yari := true                      # uzaktakiler iki karede bir (ölçüm kapatıp karşılaştırır)
 
 
 static func ekle(dugumler: Array) -> void:
@@ -103,7 +128,13 @@ static func tanim(mmi: MultiMeshInstance3D) -> Dictionary:
 	var kol := str(spec.get("arm", "")) if str(spec.get("side", "O")) != "C" else ""
 	if ad == "" or str(spec.get("pose", "")) != "" or not SILAH.has(kol):
 		return {}
-	return {"model": ad, "silah": SILAH[kol], "dur_sn": DUR_SN, "yalniz": ["dur"], "kisi": {"coat": _duz_renk()}}
+	var k := KLIP
+	if not Duzen.ACIK or not SILAH[kol].begins_with("mizrak"):
+		k = KLIP.duplicate()
+		k.erase("yasla")
+		if not Duzen.ACIK:
+			k = {"dur": KLIP["dur"]}
+	return {"model": ad, "silah": SILAH[kol], "yalniz": k.keys(), "klip": k, "kisi": {"coat": _duz_renk()}}
 
 
 static var _duz := Color(0, 0, 0, 0)
@@ -137,6 +168,10 @@ func _process(dt: float) -> void:
 		var a := (_saat - _t0) / ADIM
 		for r in _suren:
 			RenderingServer.material_set_param(r, "b_ara", a)
+		var cift := Engine.get_process_frames() % 2
+		for i in _uzak.size():
+			if not yari or (i >> 1) % 2 == cift or _saat == _t0:
+				RenderingServer.material_set_param(_uzak[i], "b_ara", a)
 
 
 ## Kalabalık sahnede yüzlerce küme var: her karede bir dilimine bakılır, yalnız yakındakiler _yokla'ya girer
@@ -251,8 +286,9 @@ func _yokla() -> void:
 		if not _aday.is_empty():
 			_aday.sort_custom(func(a, b): return float(a[0]) < float(b[0]))
 			var n := _say()
+			var yeni := n + YENI
 			for a in _aday:
-				if n >= EN_COK:
+				if n >= mini(EN_COK, yeni):
 					break
 				var q: Dictionary = a[1]
 				if q["var"] and is_instance_valid(q["mmi"]) and not (q["canli"] as Dictionary).has(int(a[2])) and int(a[2]) < (q["mmi"] as MultiMeshInstance3D).multimesh.instance_count \
@@ -309,13 +345,67 @@ func _canlan(q: Dictionary, j: int, d: float) -> bool:
 	var h := absi(hash(g.origin.snapped(Vector3.ONE * 0.05)))
 	var spec: Dictionary = mmi.get_meta("crowd_spec")
 	var coat: Color = spec.get("coat", Color.WHITE)
-	(q["canli"] as Dictionary)[j] = {"ic": ic, "yer": g.origin, "yon": atan2(g.basis.z.x, g.basis.z.z), "boy": olc.y, "sade": d > AYRINTI,
+	var isler: Array = mmi.get_meta("crowd_is", [])
+	var bu: Array = isler[j] if j < isler.size() else [0, 0]
+	var e := {"ic": ic, "yer": g.origin, "yon": atan2(g.basis.z.x, g.basis.z.z), "boy": olc.y, "sade": d > AYRINTI, "is": int(bu[0]), "mizrak": str(q["t"]["silah"]).begins_with("mizrak"),
 		"faz": float(h % 997) / 997.0, "hiz": 1.0 + HIZ * (float((h / 997) % 1000) / 500.0 - 1.0), "renk": Esleme.TONLAR[Esleme.ton(hash(coat.to_html()))]}
+	_evre_ver(e, int(bu[1]))
+	(q["canli"] as Dictionary)[j] = e
 	var m: Dictionary = mmi.get_meta("vary_busy", {})
 	m[j] = true
 	mmi.set_meta("vary_busy", m)
 	mmi.multimesh.set_instance_transform(j, Transform3D(ic.basis.scaled(Vector3.ONE * SAKLI), ic.origin))
 	return true
+
+
+## Kopyanın evresi ve hızı. cift: konuşan çiftin numarası (0: yok); öbürü yarım klip geriden gelir, biri anlatırken öteki dinler
+func _evre_ver(e: Dictionary, cift: int) -> void:
+	if e["mizrak"] or cift != 0:
+		# Yan yana mızraklıların ve çiftlerin hızı aynıdır (8 m'lik kare başına): evre farkları bozulmaz
+		e["hiz"] = 1.0 + HIZ * (float(absi(hash(Vector2i((Vector2(e["yer"].x, e["yer"].z) / 8.0).floor()))) % 1000) / 500.0 - 1.0)
+	if cift != 0 and _cift.has(cift):
+		e["faz"] = float(_cift[cift][0]) + 0.5
+		e["hiz"] = _cift[cift][1]
+		return
+	if e["mizrak"]:
+		_mizrak_ayir(e)
+	if cift != 0:
+		_cift[cift] = [e["faz"], e["hiz"]]
+
+
+## MIZRAK ARASI: yan yana iki mızrak aynı anda aynı yana yatınca tek demet gibi görünüyordu (28o). Altı evreden, yatışı 2,6 m içindeki
+## komşularınkinden en farklı kalanı seçilir. (Arkadaki sıranın mızrağı bakış yönüne göre yine öndekinin üstüne düşebilir.)
+func _mizrak_ayir(e: Dictionary) -> void:
+	var kom: Array = []
+	for q in _yakin:
+		for z: Dictionary in (q["canli"] as Dictionary).values():
+			var uz: float = (z["yer"] as Vector3).distance_to(e["yer"])
+			if z["mizrak"] and uz < 2.6:
+				var y := []
+				for t in 4:
+					y.append(_yatis(z, float(z["faz"]) + t * 0.25))
+				kom.append([1.0 / maxf(uz, 0.5), y])
+	if kom.is_empty():
+		return
+	var en := -1.0
+	var iyi: float = e["faz"]
+	for a in 6:
+		var f: float = fposmod(float(e["faz"]) + a / 6.0, 1.0)
+		var puan := 0.0
+		for t in 4:
+			var y := _yatis(e, f + t * 0.25)
+			for z: Array in kom:
+				puan += y.distance_to(z[1][t]) * float(z[0])
+		if puan > en:
+			en = puan
+			iyi = f
+	e["faz"] = iyi
+
+
+## Mızrağın ucunun dibine göre yeri (x, z): dibi yerinde kalır, el ağırlıkla birlikte yana gider
+func _yatis(e: Dictionary, f: float) -> Vector2:
+	var sol := Vector2(cos(e["yon"]), -sin(e["yon"]))      # mızrak kişinin solunda
+	return sol * 0.45 * (1.0 if e["is"] == Duzen.YASLA else clampf(2.4 * sin((f + float(EVRE[e["is"]])) * TAU), -1.0, 1.0))
 
 
 ## Kopya donuk ağına döner
@@ -390,12 +480,14 @@ func _kur(t: Dictionary) -> void:
 	if f == null or f.malz == null:
 		_cizim[_key(t)] = {}
 		return
-	var malz: Array[ShaderMaterial] = [f.malz.duplicate() as ShaderMaterial]      # b_ara bizim saatimizle yürür
-	if f.malz.next_pass is ShaderMaterial:
-		malz[0].next_pass = f.malz.next_pass.duplicate() as ShaderMaterial
-		malz.append(malz[0].next_pass as ShaderMaterial)
+	var malz: Array = []      # [yakın, uzak]: b_ara bizim saatimizle yürür
 	var mm: Array[MultiMesh] = []
 	for l in 2:
+		var mz: Array[ShaderMaterial] = [f.malz.duplicate() as ShaderMaterial]
+		if f.malz.next_pass is ShaderMaterial:
+			mz[0].next_pass = f.malz.next_pass.duplicate() as ShaderMaterial
+			mz.append(mz[0].next_pass as ShaderMaterial)
+		malz.append(mz)
 		var m := MultiMesh.new()
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.use_colors = true
@@ -403,11 +495,11 @@ func _kur(t: Dictionary) -> void:
 		m.mesh = f.aglar[l]
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = m
-		mi.material_override = malz[0]
+		mi.material_override = mz[0]
 		mi.set_meta("no_walk", true)
 		add_child(mi)
 		mm.append(m)
-	_cizim[_key(t)] = {"f": f, "malz": malz, "mm": mm, "no": int(f.klip_no["dur"]), "sn": maxf(float(f.klip["dur"][3]), 0.5)}
+	_cizim[_key(t)] = {"f": f, "malz": malz, "mm": mm, "no": IS_KLIP.map(func(ad: String) -> int: return int(f.klip_no.get(ad, f.klip_no["dur"])))}
 
 
 ## Canlı kopyaların satırları: yer sabit, evre şimdiden ADIM sn sonrasına
@@ -427,8 +519,13 @@ func _yaz() -> void:
 		for j in c:
 			var e: Dictionary = c[j]
 			var yer: Vector3 = e["yer"]
-			var s := Figur.satir(yer, e["yon"], z["no"], fposmod(float(e["faz"]) + _saat * float(e["hiz"]) / float(z["sn"]), 1.0), e["boy"], e["renk"])
-			s[10] = s[9] + ADIM * float(e["hiz"]) / float(z["sn"])
+			var f0 := fposmod(float(e["faz"]) + _saat * float(e["hiz"]) / DUR_SN, 1.0)
+			var f1 := f0 + ADIM * float(e["hiz"]) / DUR_SN
+			if e["is"] == Duzen.YASLA:      # klibin ilk yarısında ağırlık mızrak yanındadır: orada gidip gelir
+				f0 = _yasla(e, _saat)
+				f1 = _yasla(e, _saat + ADIM)
+			var s := Figur.satir(yer, e["yon"], z["no"][e["is"]], f0, e["boy"], e["renk"])
+			s[10] = f1
 			var l := 1 if e["sade"] else 0
 			var kt := AABB(yer - Vector3(1.6, 0.6, 1.6), Vector3(3.2, 4.2, 3.2))
 			var b: PackedFloat32Array = dizi[l]
@@ -437,12 +534,14 @@ func _yaz() -> void:
 			dizi[l] = b
 			sayi += 1
 	_suren.clear()
+	_uzak.clear()
 	for k in _cizim:
 		if (_cizim[k] as Dictionary).is_empty():
 			continue
-		if not (buf[k][0] as PackedFloat32Array).is_empty() or not (buf[k][1] as PackedFloat32Array).is_empty():
-			for m: ShaderMaterial in _cizim[k]["malz"]:
-				_suren.append(m.get_rid())
+		for l in 2:
+			if not (buf[k][l] as PackedFloat32Array).is_empty():
+				for m: ShaderMaterial in _cizim[k]["malz"][l]:
+					(_suren if l == 0 else _uzak).append(m.get_rid())
 		for l in 2:
 			var m: MultiMesh = _cizim[k]["mm"][l]
 			var b: PackedFloat32Array = buf[k][l]
@@ -452,6 +551,10 @@ func _yaz() -> void:
 			if n > 0:
 				m.custom_aabb = buf[k][2 + l]
 				m.buffer = b
+
+
+func _yasla(e: Dictionary, t: float) -> float:
+	return 0.25 + 0.16 * sin((float(e["faz"]) + t * float(e["hiz"]) / 27.0) * TAU)
 
 
 func _exit_tree() -> void:

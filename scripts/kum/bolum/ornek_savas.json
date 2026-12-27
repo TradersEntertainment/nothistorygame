@@ -701,6 +701,23 @@
    "ayar": {
     "tur": "cinar"
    }
+  },
+  {
+   "kimlik": "v0045",
+   "ad": "sancak",
+   "kayit": "sancak",
+   "konum": [
+    5,
+    0.0,
+    3.5
+   ],
+   "yaw": 0,
+   "olcek": 1.0,
+   "tohum": 45,
+   "ayar": {
+    "model": "dikili",
+    "renk": "kirmizi"
+   }
   }
  ],
  "noktalar": [
@@ -741,6 +758,26 @@
     -30,
     0,
     4
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "sancak_goz",
+   "tur": "bakis",
+   "konum": [
+    1,
+    0,
+    12
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "sancak_dibi",
+   "tur": "bakis",
+   "konum": [
+    9,
+    0,
+    6
    ],
    "yaw": 0
   }

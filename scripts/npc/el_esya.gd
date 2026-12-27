@@ -15,10 +15,15 @@ const CEK := 0.45              # boş elin geri dönüşü (sn)
 const KUSAK_YER := Vector3(0.05, 1.0, 0.19)      # kişinin önünde, elin geldiği yer (ölçek 1; +x eşyayı tutan elin yanı)
 const KUSAK_ON := 0.05         # göbeğin önünden açıklığı (m)
 const KALCA := 0.92            # kalçanın yerden yüksekliği (ölçek 1)
-const EGIM_EN := 0.95          # en çok bu kadar eğilir (rad)
+const EGIM_EN := 1.25          # en çok bu kadar eğilir (rad)
+const COK_EN := 0.3            # yere uzanırken kalça en çok bu kadar iner (m): yarım radyandan sonra dizler de bükülür
 const ERIM := 0.93             # kolun açık boyunun kullanılan payı
+const ADIM_EN := 0.45          # eğilince de yetişmeyen eşyaya en çok bu kadar adım (m)
+const ADIM_HIZ := 0.8          # adımın hızı (m/sn)
+const ADIM_PAY := 0.24         # adım atanın masayla, duvarla arasında kalan yer (gövdenin ortasından, m)
+const EGIK_KOY := 0.35         # bundan çok eğilerek konan eşya elde değil kendi yolunda iner, el onu izler (rad)
 const TEK_EL := 0.24           # iki elle okurken sol elin bırakışı (sn)
-const UZAK_PAY := 0.75         # eğilmenin ve gövdenin kattığı en çok erim (m)
+const UZAK_PAY := 1.0          # eğilmenin ve gövdenin kattığı en çok erim (m)
 const DURUL_MS := 1600        # tutuşa oturmayı en çok bu kadar bekler (ms)
 const DERIN := 0.17            # eşya kuşağın bu kadar içine girer (m)
 const CEP := Vector2(0.36, 0.26)                 # kuşağa sığan eşyanın en uzun ve ikinci kenarı (m)
@@ -230,11 +235,66 @@ static func _kayma(p: Person, a: float, yan := "r") -> Vector3:
 	var kalca := p.global_position + Vector3(0, KALCA * p.scale.y, 0)
 	var on := p.global_basis.z.normalized()
 	var r := (o[0] as Vector3) - kalca
-	return r.rotated(Vector3.UP.cross(on).normalized(), a) - r - on * 0.15 * sin(a)
+	return r.rotated(Vector3.UP.cross(on).normalized(), a) - r - on * 0.15 * sin(a) - Vector3.UP * (_cok(a) + 0.02 * sin(a)) * p.scale.y
+
+
+## a rad eğilince kalçanın alçalması (Rig.bel_cok)
+static func _cok(a: float) -> float:
+	return a * 0.1 + (COK_EN - EGIM_EN * 0.1) * smoothstep(0.5, EGIM_EN, a)
+
+
+## Eğilerek uzanmanın süresi: yere doğru daha uzun sürer
+static func _uzan_sn(a: float) -> float:
+	return UZAN * (1.0 + 0.8 * smoothstep(0.5, EGIM_EN, a))
 
 
 ## Hedef arkada ya da çok yandaysa önce gövde döner (söz sürerken look_target başka yöne çevirmesin); döner: work_end gerekir mi
-static func _don(p: Person, h: Vector3) -> bool:
+static func _don(p: Person, h: Vector3, yan := "r") -> bool:
+	var isi := await _don_ham(p, h)
+	if is_instance_valid(p) and p.is_inside_tree():
+		await _adim(p, h, yan)
+	return isi
+
+
+## Eğilse de eli değmeyecekse eşyaya bir adım atar (el havada kalıyor, eşya on beş santim öteden uçup geliyordu). Masaya, duvara girmez
+static func _adim(p: Person, h: Vector3, yan: String) -> void:
+	var o: Array = p.get_node("GDeri").omuz_erim(yan)
+	if o[0] == Vector3.INF or p.rig.activity in Rig.SEATED or p.has_meta("no_yield"):
+		return
+	var r := h - (o[0] as Vector3) - _kayma(p, _egim(p, h, yan), yan)
+	var en := float(o[1]) * ERIM
+	var d := Vector3(r.x, 0, r.z)
+	var a := minf(d.length() - 0.95 * sqrt(maxf(0.0, en * en - r.y * r.y)), ADIM_EN)
+	if r.length() < en + 0.02 or a < 0.04:
+		return
+	var adim := Vector3.ZERO
+	for e: Vector3 in [p.global_basis.x.normalized(), p.global_basis.z.normalized()]:
+		var b := d.normalized().dot(e) * a
+		adim += e * signf(b) * _bos_yol(p, e * signf(b), absf(b), h.y)
+	if adim.length() < 0.04:
+		return
+	var eski := p.has_meta("walk_back")
+	p.set_meta("walk_back", true)      # gövde kayma yönüne dönmez
+	var tw := p.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(p, "global_position", p.global_position + adim, maxf(0.22, adim.length() / ADIM_HIZ))
+	await tw.finished
+	if is_instance_valid(p) and not eski:
+		p.remove_meta("walk_back")
+
+
+## e yönünde boy kadar yolun boş olan payı (m): dizde ve eşyanın durduğu yüzeyin hemen altında bakılır
+static func _bos_yol(p: Person, e: Vector3, boy: float, y: float) -> float:
+	for yk: float in [p.global_position.y + 0.45, y - 0.08]:
+		var g := Vector3(p.global_position.x, yk, p.global_position.z)
+		var q := PhysicsRayQueryParameters3D.create(g, g + e * (boy + ADIM_PAY))
+		q.exclude = Stage._haric(p)
+		var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			boy = minf(boy, g.distance_to(hit["position"]) - ADIM_PAY)
+	return maxf(0.0, boy)
+
+
+static func _don_ham(p: Person, h: Vector3) -> bool:
 	if p.get("look_target") != null:
 		return await Stage.work_turn(p, h)
 	var to := h - p.global_position
@@ -249,9 +309,11 @@ static func _don(p: Person, h: Vector3) -> bool:
 static func _egil(p: Person, a: float, sure: float) -> void:
 	if a <= 0.0 and p.rig.bel_egim <= 0.0:
 		return
-	var tw := p.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(p.rig, "bel_egim", a, sure)
-	tw.tween_property(p.rig, "bel_cok", a * 0.1, sure)
+	var rg := p.rig
+	var tw := p.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(v: float) -> void:
+		rg.bel_egim = v
+		rg.bel_cok = _cok(v), rg.bel_egim, a, sure)
 
 
 ## Eşya elde kalır, kolu tutan hareket sürer mi (kişi, eşya ve tutuş yerinde mi)
@@ -368,10 +430,12 @@ static func koy(p: Person, yer: Transform3D, ev: Node3D = null) -> Node3D:
 		if not is_instance_valid(p) or not p.is_inside_tree() or not is_instance_valid(m):
 			return null
 		var hn := p.rig._held
-		_egil(p, _egim(p, orta + Vector3(0, 0.05, 0)), UZAN)
-		if p.rig._held_read:
-			m.set_meta("duz_sure", UZAN + OTUR)      # yaprak giderken düzleşir
-			var oldu := await _okunan_gotur(p, m, ev, func() -> Transform3D: return yer, UZAN + OTUR)
+		var eg := _egim(p, orta + Vector3(0, 0.05, 0))
+		var sn := _uzan_sn(eg)
+		_egil(p, eg, sn)
+		if p.rig._held_read or eg > EGIK_KOY:
+			m.set_meta("duz_sure", sn + OTUR)      # yaprak giderken düzleşir
+			var oldu := await _okunan_gotur(p, m, ev, func() -> Transform3D: return yer, sn + OTUR)
 			if is_instance_valid(m):
 				m.remove_meta("duz_sure")
 			if is_instance_valid(p) and p.is_inside_tree():
@@ -382,7 +446,7 @@ static func koy(p: Person, yer: Transform3D, ev: Node3D = null) -> Node3D:
 					Stage.work_end(p)
 			_denetle("koy", p, m, yer)
 			return m if is_instance_valid(m) else null
-		await _gotur(p, hn, m, func() -> Vector3: return orta + Vector3(0, 0.02, 0), UZAN)
+		await _gotur(p, hn, m, func() -> Vector3: return orta + Vector3(0, 0.02, 0), sn)
 		if is_instance_valid(p) and p.is_inside_tree():
 			_egil(p, 0.0, CEK + 0.1)
 			if isi:
@@ -679,7 +743,9 @@ static func _yerden(p: Person, m: Node3D, oku: bool, don: bool) -> void:
 	if not is_instance_valid(p) or not p.is_inside_tree() or not is_instance_valid(m) or not m.is_inside_tree():
 		return
 	p.rig.lock += 1
-	_egil(p, _egim(p, c + Vector3(0, 0.05, 0)), UZAN)
+	var eg := _egim(p, c + Vector3(0, 0.05, 0))
+	var sn := _uzan_sn(eg)
+	_egil(p, eg, sn)
 	p._uzan_sol = false
 	p._uzan_hedef = c
 	var ek := [Vector3.ZERO]
@@ -687,7 +753,7 @@ static func _yerden(p: Person, m: Node3D, oku: bool, don: bool) -> void:
 	tw.tween_method(func(k: float) -> void:
 		p._uzan_w = k
 		if is_instance_valid(m) and m.is_inside_tree():
-			_avuc_hedef(p, Person._esya_orta(m), ek), 0.0, 1.0, UZAN)
+			_avuc_hedef(p, Person._esya_orta(m), ek), 0.0, 1.0, sn)
 	await tw.finished
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
@@ -698,6 +764,8 @@ static func _yerden(p: Person, m: Node3D, oku: bool, don: bool) -> void:
 		if isi:
 			Stage.work_end(p)
 		return
+	if denet.is_valid():
+		denet.call("kavra", p, m, Transform3D.IDENTITY)
 	p._devir_tutus(m, oku, don, null, null, null, 0.0, p.rig.body.rotation.x)      # lock'u o bırakır
 	await p.get_tree().create_timer(Person.DEVIR_YAKLAS_SN * 0.6, false).timeout
 	if is_instance_valid(p) and p.is_inside_tree():
@@ -772,7 +840,7 @@ static func bas(p: Person, nokta: Vector3, degince := Callable(), kalk := 0.16, 
 		if degince.is_valid():
 			degince.call()
 		return
-	var isi := await _don(p, nokta)
+	var isi := await _don(p, nokta, "l" if sol else "r")
 	if not is_instance_valid(p) or not p.is_inside_tree():
 		return
 	p.rig.lock += 1

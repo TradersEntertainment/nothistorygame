@@ -308,10 +308,11 @@ static func at_malzemesi(don: Color, gece := false) -> ShaderMaterial:
 static func _at_zemine(h: Node3D) -> void:
 	if not h.is_inside_tree():
 		await h.tree_entered
-	await h.get_tree().physics_frame
-	await h.get_tree().physics_frame
-	if not is_instance_valid(h) or not h.is_inside_tree():
-		return
+	var agac := h.get_tree()
+	for k in 2:
+		await agac.physics_frame
+		if not is_instance_valid(h) or not h.is_inside_tree():      # bölüm değişirken at iki karenin arasında silinebilir
+			return
 	var ileri := h.global_basis.z.normalized()
 	ileri.y = 0.0
 	if ileri.length() < 0.01:

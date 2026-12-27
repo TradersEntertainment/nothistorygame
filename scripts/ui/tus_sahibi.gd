@@ -46,6 +46,7 @@ var is_ms := -100000             # E ya da eşya tuşunun basılı olduğu son a
 var istem_donukta := false       # ekrandaki istem oyuncu donukken yazıldı: bölüm ondan iş bekliyor (odak istemi donukta yazılmaz)
 var secim_ms := -100000          # seçim kartının açık olduğu son an
 var is_yazisi := ""            # bu istem ekrandayken bakılan kişi de olsa E işindir (kutusuz bekleyiş yazar)
+var _soz_alan := {}            # süren konuşmada söz alanlar (konuşmacı anahtarı ya da kişi)
 var _kisi_id := ""
 var _kisi_govde := 0
 var _kisi := false
@@ -74,6 +75,7 @@ func gecti() -> void:
 
 func adim() -> void:
 	var simdi := Time.get_ticks_msec()
+	_soz_alan_yaz()
 	if hud.is_choosing():
 		secim_ms = simdi
 	if Input.is_action_pressed("interact") or Input.is_action_pressed("use_item"):
@@ -177,6 +179,24 @@ func _gosterge_acik() -> bool:
 	return false
 
 
+func _soz_alan_yaz() -> void:
+	if hud.line_open:
+		_soz_alan[hud.simdiki.get("spk", "")] = true
+		_soz_alan[hud.simdiki.get("kisi")] = true
+	elif hud._chain_running <= 0 and hud._say_waiting <= 0:
+		_soz_alan.clear()
+
+
+## Kişinin KENDİ sözü sürüyor mu: şimdi o söylüyor, ya da bu konuşmada söz aldı ve konuşma bitmedi (Tolga'nın karşılığı, sıradaki
+## satır). Ayak üstü söz (street_bark) de sayılır. Sınırlı işler (Props.sinirli_is) bunu sorar.
+func sozu_suruyor(kisi: Node3D) -> bool:
+	if not is_instance_valid(kisi):
+		return false
+	if hud.is_talking() and is_instance_valid(hud.last_line_who) and hud.last_line_who == kisi:
+		return true
+	return _soz_alan.has(kisi) or (kisi.has_meta("spk") and _soz_alan.has(kisi.get_meta("spk")))
+
+
 ## Odaktaki şey konuşulacak bir kişi mi: kutusu kişinin üstünde ya da kişi kutunun içinde duruyor (iş kutusu sayılmaz)
 func _kisiye_bakiyor() -> bool:
 	if _pl == null or _pl.focus_id == "" or (is_yazisi != "" and hud._istem_ham == is_yazisi):
@@ -184,8 +204,10 @@ func _kisiye_bakiyor() -> bool:
 	if _pl.focus_id.begins_with("npc:"):
 		return true
 	var g: Node3D = _pl.odak_govde()
-	if g == null or Props.is_mi(g):
+	if g == null:
 		return false
+	if g.has_meta("is_kutusu"):      # koşulu tutmayan iş kutusu konuşmadır
+		return not Props.is_mi(g)
 	if _pl.focus_id == _kisi_id and int(g.get_instance_id()) == _kisi_govde:
 		return _kisi
 	_kisi_id = _pl.focus_id

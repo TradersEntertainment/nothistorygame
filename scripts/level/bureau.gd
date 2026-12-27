@@ -5413,6 +5413,8 @@ func _amb_yazi_uzak() -> void:
 			var sp := cam.unproject_position(_amb_bub.global_position)
 			acik = sp.x > ek.x * 0.22 and sp.x < ek.x * 0.78 and sp.y > ek.y * 0.06
 	_amb_bub.visible = acik
+	if acik and is_instance_valid(_amb_who):
+		preload("res://scripts/level/hava_yazisi.gd").okunur(_amb_bub, cam, _amb_who._head.global_position)      # masanın küresi sözün ortasını kapatıyordu
 
 
 func _amb_stop() -> void:

@@ -1454,6 +1454,18 @@ static func is_kutusu(parent: Node3D, id: String, size: Vector3, pos: Vector3, k
 	return is_yap(interactable(parent, id, size, pos), kosul)
 
 
+## Hakkı ya da eşyası SINIRLI iş (39o'da tezkire göstermek, leblebi vermek): konuşmayı E ile geçen oyuncu alışkanlıkla hakkını
+## yakmasın. `kisi`nin kendi sözü sürerken konuşma sayılır (istem saklı, E sözü geçer), sözü bitince iştir; başkasının sözü (telsiz)
+## engel olmaz.
+##   Props.is_kutusu(kisi, "ver", boy, yer, Props.sinirli_is(kisi))
+static func sinirli_is(kisi: Node3D, kosul := Callable()) -> Callable:
+	return func() -> bool:
+		if not is_instance_valid(kisi) or not kisi.is_inside_tree() or (kosul.is_valid() and not bool(kosul.call())):
+			return false
+		var hud := kisi.get_tree().get_first_node_in_group("hud") as Hud
+		return hud == null or not hud.tus.sozu_suruyor(kisi)
+
+
 ## Kurulmuş kutuyu iş kutusu yapar
 static func is_yap(kutu: StaticBody3D, kosul := Callable()) -> StaticBody3D:
 	kutu.set_meta("is_kutusu", kosul if kosul.is_valid() else true)

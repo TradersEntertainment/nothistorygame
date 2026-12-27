@@ -240,7 +240,7 @@ static func horn_n_x(z: float) -> float:
 ## kıyı surları, Galata, Boğaz, Marmara). keep_local: bölgenin kendi oynanış alanı (bölge koordinatında); oraya
 ## kalabalık, çadır, ev konmaz ve zemin düz kalır. Dönen bölgelerde dikdörtgenin dünyadaki sınır kutusu kullanılır.
 ## blend_local: rampanın ölçüldüğü düz oynanış alanı (bölgenin kendi arazisi keep'in tamamını kaplıyorsa)
-static func build(parent: Node3D, region_name: String, keep_local: Array, night := true, blend_local: Array = []) -> SiegeField:
+static func build(parent: Node3D, region_name: String, keep_local: Array, night := true, blend_local: Array = [], kadraj := {}) -> SiegeField:
 	# İstanbul v2 bağlaması (Bölüm 7, 11; güvenlik anahtarı IstBaglama.acik / --eski-dunya): bölümün çevresi v2 dünyası
 	if IstBaglama.istek(region_name):
 		return IstBaglama.build(parent, region_name, keep_local, night, blend_local)
@@ -282,6 +282,7 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 			f.keep.append_array(wrs)
 	f.near_works = false
 	f.night_build = night
+	f.kadraj = SiegeField.Kadraj.tasi(kadraj, xf)      # sabit kameralı kısa sahne: yalnız kareye giren kurulur, yürünmez
 	SiegeField.flat_blend = BLEND.get(region_name, 0.0)
 	var br: Array = []
 	for r: Rect2 in blend_local:
@@ -292,11 +293,14 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	LoadingScreen.nabiz("w1453_alan")
 	f.set_mode("night" if night else "day")
 	# Her yer yürünür: dünyanın görüntüsü katılaşır (karelere yayılarak)
-	WorldWalk.attach(f)
+	if kadraj.is_empty():
+		WorldWalk.attach(f)
 	LoadingScreen.nabiz("w1453_yuru")
 	# Yaşayan şehir: oyuncunun çevresinde siviller ve devriyeler (dönem bölümden; testlerin dünyalarına eklenmez)
-	if CityLife.auto_ok(parent):
+	if kadraj.is_empty() and CityLife.auto_ok(parent):
 		CityLife.attach(f, CityLife.opts_for(parent, night))
+	if not f._gerek("sehir"):
+		far.clear()
 	for fr: String in far:
 		match fr:
 			"byz_walls":
@@ -304,7 +308,8 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 				LoadingScreen.nabiz("w1453_hub")
 	LoadingScreen.nabiz("w1453_sehir_once")
 	# İstanbul 1453 parçaları (scripts/world/ist: anıtlar, surlar, limanlar, ayrıntı): mesafeyle kurulur/boşaltılır
-	IstSehir.attach(f)
+	if f._gerek("sehir") or f._gerek("kiyi"):
+		IstSehir.attach(f)
 	LoadingScreen.nabiz("w1453_sehir")
 	# Ateşler: Dressing.glow kutuları (ordugâhın, ovanın, surların, kıyının gece ateşleri) alev ve haleye çevrilir
 	Flame.from_glow_boxes(f)

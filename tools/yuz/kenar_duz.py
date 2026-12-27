@@ -12,6 +12,7 @@ from agiz_pano import veri, poz, olc_yap
 from sayfa import uygula, poz_karisim
 
 
+KIYMIK_KALIR = ("halil", "tellal", "latin_kaptan_c")      # silinince kapalı dudakta delik açılıyor
 BANT = float(os.environ.get("KENAR_BANT", "0.45"))
 
 
@@ -112,7 +113,13 @@ def kopru(m, ad, v):
     # deri (etiketsiz) ve dudak şeridi (254); köşelerin (|u| > 0,8) gerilmesi doğaldır
     w = (np.abs(o[:, 2] - c[2]) < 0.8 * yar) & (np.abs(o[:, 1] - c[1]) < 0.12 * ipd) & (np.abs(o[:, 0] - c[0]) < 0.5 * ipd)
     w &= ~np.isin(a[I], (252, 253)).any(1)
-    return np.nonzero(w & (cw[I].max(1) - cw[I].min(1) > 0.6) & (s0 < 0.006) & (s1 > 3 * s0) & (s1 > 0.003))[0]
+    fark = cw[I].max(1) - cw[I].min(1)
+    genis = (fark > 0.6) & (s0 < 0.006) & (s1 > 3 * s0) & (s1 > 0.003)
+    # KIYMIK: alanı küçük ama iki dudak arasında iplik gibi uzayan üçgen (açık ağızda siyah çizgi)
+    kenar = lambda X: np.max([np.linalg.norm(X[I[:, i]] - X[I[:, (i + 1) % 3]], axis=1) for i in range(3)], 0) / ipd
+    e0, e1 = kenar(P), kenar(Q)
+    ince = (fark > 0.5) & (np.abs(o[:, 2] - c[2]) < 0.72 * yar) & ~(a[I] == 254).any(1) & (e1 > 2.0 * e0) & (e1 > 0.05) & (s0 < 0.003)
+    return np.nonzero(w & (genis if ad in KIYMIK_KALIR else genis | ince))[0]
 
 
 def yaz(m, hedef):

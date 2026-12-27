@@ -971,6 +971,8 @@ static func _rulo_model(boy: float, r := 0.026) -> Node3D:
 	n.add_child(mi)
 	var kr := Stage.rope_wrap(n, Vector3.ZERO, r + 0.002, -0.012, 0.012, 3.0, 0.0035, Color("8a2b22"))
 	kr.rotation.z = PI * 0.5
+	if boy > 0.5:
+		n.set_meta("kavra", "tomar")      # açık avucun üstünde çubuk gibi duruyordu
 	return n
 
 
@@ -1313,7 +1315,7 @@ func _duvardan_indir() -> void:
 	archive.add_child(rl)
 	rl.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5), FORM_AT + Vector3(0.09, -0.66, 0))
 	var tw := create_tween()
-	tw.tween_method(_ac.bind(_form_resmi, rl), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_SINE)      # aşağıdan yukarı dürülür
+	tw.tween_method(_ac.bind(_form_resmi, rl, true), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_SINE)      # aşağı çeker, elinin hizasında dürülür
 	await tw.finished
 	_form_resmi.visible = false
 	ElEsya.al(nihat, rl)      # duvardan alır (rulo elinde beliriyordu)
@@ -1321,17 +1323,20 @@ func _duvardan_indir() -> void:
 	await _wait(0.9)
 
 
-## Çerçevedeki kâğıt u kadar açık (0: bütünü ruloda, 1: açılmış); rulo açık kısmın altındadır
-func _ac(u: float, kagit: Node3D, rl: Node3D) -> void:
+## Çerçevedeki kâğıt u kadar açık (0: bütünü ruloda, 1: açılmış); rulo açık kısmın altındadır. cek: kâğıt aşağı inerek dürülür, rulo
+## alt kenarda kalır (yukarı dürülünce rulo iki buçuk metrede, elin yetişmediği yerde bitiyor, sonra ele ışınlanıyordu)
+func _ac(u: float, kagit: Node3D, rl: Node3D, cek := false) -> void:
 	var sp := kagit.get_node("Kagit") as Sprite3D
 	var boy: float = sp.texture.get_height()
 	sp.region_enabled = u < 1.0
 	sp.region_rect = Rect2(0, 0, sp.texture.get_width(), maxf(1.0, boy * u))
-	sp.position.y = boy * sp.pixel_size * 0.5 * (1.0 - u)
+	var kay := -boy * sp.pixel_size * (1.0 - u) if cek else 0.0
+	sp.position.y = boy * sp.pixel_size * 0.5 * (1.0 - u) + kay
 	var alt := boy * sp.pixel_size * (0.5 - u)
+	(kagit.get_node("Yazi") as Node3D).position.y = kay
 	for c in kagit.get_node("Yazi").get_children():
 		(c as Node3D).visible = u >= 1.0 or ((c as Node3D).position.y > alt + 0.02 and c.name != "T") or (c.name == "T" and alt < -0.45)
-	rl.global_position = kagit.global_position + Vector3(0.035, alt, 0)
+	rl.global_position = kagit.global_position + Vector3(0.035, alt + kay, 0)
 	rl.rotation.x = u * 12.0
 	rl.scale = Vector3(1.0, 1.0, 1.0) * lerpf(1.0, 0.45, u)
 	rl.scale.x = 1.0

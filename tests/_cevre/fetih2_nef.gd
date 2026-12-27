@@ -14,7 +14,7 @@ func _arg(ad: String) -> String:
 	return ""
 
 
-var evre := "nef"      # "eyup": Eyüp evresi; "nef": şerefe ve nef
+var evre := "nef"      # "eyup": Eyüp evresi; "nef": şerefe ve nef; "hasir": yalnız nef
 
 
 func _enter_tree() -> void:
@@ -35,7 +35,11 @@ func _run() -> void:
 		phase = "eyup_bitti"
 		print("M SONUC eyup gunes=%s" % sun_ok)
 		return
-	await _scaffold_phase()
+	if evre == "hasir":      # dış cephe kurulmadan yalnız iç mekân
+		_stage = Node3D.new()
+		add_child(_stage)
+	else:
+		await _scaffold_phase()
 	await _mats_phase()
 	print("M SONUC %s sayfa=%s" % [_outcome, not _photo.is_empty()])
 

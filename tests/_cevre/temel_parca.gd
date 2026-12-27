@@ -1,9 +1,10 @@
 extends Node3D
-## Ortak parçaların ekransız sınaması: YerSor.y/bic, AgKes.sec, Savrulan (eski iki döngüyle bire bir), YuruBot (yürür, varır, takılır, E'ye basar).
+## Ortak parçaların ekransız sınaması: YerSor.y/bic, AgKes.sec, Savrulan (eski iki döngüyle bire bir), Kadraj (alan kareye girer mi, bakış sınırı), YuruBot (yürür, varır, takılır, E'ye basar).
 ##   bash C:/oyun/arac/bassiz.sh res://tests/_cevre/temel_parca.tscn
 const YerSor := preload("res://scripts/level/yer_sor.gd")
 const AgKes := preload("res://scripts/level/ag_kes.gd")
 const Savrulan := preload("res://scripts/level/savrulan.gd")
+const Kadraj := preload("res://scripts/level/kadraj.gd")
 const YuruBot := preload("res://scripts/player/yuru_bot.gd")
 var _n := 0
 var _hata := 0
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_yer()
 	_ag()
 	_savrul()
+	_kadraj()
 	await _yuru()
 	print("TEMELPARCA %s %d sinama, %d hata" % ["PASS" if _hata == 0 else "FAIL", _n, _hata])
 	get_tree().quit(0 if _hata == 0 else 1)
@@ -47,6 +49,9 @@ func _yer() -> void:
 	_b("y boş: yer yoksa p.y", is_equal_approx(YerSor.y(self, Callable(), p), 5.0))
 	_b("y boş: yedek", is_equal_approx(YerSor.y(self, Callable(), p, -4.0), -4.0))
 	_b("bic boş", not YerSor.bic(Callable()).is_valid())
+	var fener := preload("res://scripts/level/fener_dizisi.gd")      # ordugâhın gece feneri eski biçimle verir (CampDay._illuminate)
+	_b("fener direği eski biçim", (fener._yere(self, p, _tepe_v) as Vector3).is_equal_approx(_tepe_v(p)))
+	_b("fener direği (x, z)", (fener._yere(self, p, _tepe) as Vector3).is_equal_approx(_tepe_v(p)))
 	_b("bic eski biçim", is_equal_approx(YerSor.bic(_tepe_v).call(10.0, 2.0), 3.0))
 	var c := Node.new()
 	add_child(c)
@@ -143,6 +148,33 @@ func _kutu(yer: Vector3, boy: Vector3) -> void:
 	g.add_child(c)
 	add_child(g)
 	g.position = yer
+
+
+## Kamera (0, 0), +z'ye bakar
+func _kadraj() -> void:
+	var k := Kadraj.kur(Vector3.ZERO, Vector3(0, 0, 10), {"aci": 60.0, "uzak": 300.0, "yakin": 20.0})
+	_b("kadraj önde", Kadraj.girer(k, Rect2(-10, 100, 20, 20)))
+	_b("kadraj arkada", not Kadraj.girer(k, Rect2(-500, -400, 1000, 350)))
+	_b("kadraj arkada ama dibinde", Kadraj.girer(k, Rect2(-10, -40, 20, 25)))
+	_b("kadraj uzakta", not Kadraj.girer(k, Rect2(-10, 330, 20, 20)))
+	_b("kadraj yanda, açının dışında", not Kadraj.girer(k, Rect2(200, 0, 50, 50)))
+	_b("kadraj kenarından giren", Kadraj.girer(k, Rect2(100, 40, 400, 60)))
+	_b("kadraj kamerayı içine alan", Kadraj.girer(k, Rect2(-900, -900, 1800, 1800)))
+	_b("kadraj boşsa hepsi", Kadraj.girer({}, Rect2(-10, -900, 1, 1)))
+	var d := Kadraj.tasi(k, Transform3D(Basis(Vector3.UP, PI), Vector3(30, 0, 418)))
+	_b("kadraj dünyaya taşınır", (d["goz"] as Vector2).is_equal_approx(Vector2(30, 418)) and (d["yon"] as Vector2).is_equal_approx(Vector2(0, -1)), d)
+	var p := Player.new()
+	add_child(p)
+	p.rotation.y = 3.0      # ±180 dönüşünün dibinde de şaşmaz
+	p.bakis_sinirla(20.0)
+	p._yaw(1.0)
+	_b("bakış sınırı sol", absf(angle_difference(3.0, p.rotation.y) - deg_to_rad(20.0)) < 0.001, p.rotation.y)
+	p._yaw(-3.0)
+	_b("bakış sınırı sağ", absf(angle_difference(3.0, p.rotation.y) + deg_to_rad(20.0)) < 0.001, p.rotation.y)
+	p.bakis_sinirla(0.0)
+	p._yaw(1.0)
+	_b("bakış serbest", absf(angle_difference(3.0, p.rotation.y)) > 0.6, p.rotation.y)
+	p.free()
 
 
 func _yuru() -> void:

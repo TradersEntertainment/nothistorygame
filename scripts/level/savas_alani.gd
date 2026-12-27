@@ -339,16 +339,20 @@ static func sur_dibi(parent: Node3D, y: float, z1: float, x0: float, x1: float, 
 
 
 ## Saray ile sur arası (Blakherna, gece): çiğnenmiş patikalar, ay ışığında seçilen ot, çalı öbekleri ve birkaç servi; sur yolundan
-## aşağı bakınca düz karanlık bir lekeydi. Yalnız görünüş. z: surun iç yüzü (şehir −z'de), cephe: sarayın önü (z)
-static func saray_onu(parent: Node3D, z: float, cephe: float) -> void:
+## aşağı bakınca düz karanlık bir lekeydi. Yalnız görünüş. z: surun iç yüzü (şehir −z'de), cephe: sarayın önü (z);
+## merdiven: [ayağı, başı, eni]: patika ayağından başlar, üstünde ot bitmez
+static func saray_onu(parent: Node3D, z: float, cephe: float, merdiven: Array) -> void:
+	var ma := Vector2(merdiven[0].x, merdiven[0].z)
+	var mu := Vector2(merdiven[1].x, merdiven[1].z)
+	var ayak := ma + (ma - mu).normalized() * 0.9
 	var k := Node3D.new()
 	k.name = "SarayOnu"
 	k.set_meta("no_bake", true)
 	parent.add_child(k)
 	var nz := Moloz._nz(303, 0.06)
 	# [eni, noktalar]: surun dibi boyunca, merdivenden saray kapısına, kapıdan iki yana
-	var yollar: Array = [[1.5, [Vector2(-58, z - 5.2), Vector2(-34, z - 4.4), Vector2(-15, z - 8.0), Vector2(0, z - 6.6), Vector2(18, z - 5.0), Vector2(38, z - 5.8), Vector2(58, z - 4.6)]],
-		[1.9, [Vector2(-14.5, z - 7.6), Vector2(-8, z - 9.8), Vector2(-3.0, cephe + 3.4), Vector2(0, cephe + 0.6)]],
+	var yollar: Array = [[1.5, [Vector2(-58, z - 5.2), Vector2(-34, z - 4.4), ayak + Vector2(-1.2, -0.4), Vector2(-8, z - 8.6), Vector2(0, z - 6.6), Vector2(18, z - 5.0), Vector2(38, z - 5.8), Vector2(58, z - 4.6)]],
+		[1.9, [ayak, Vector2(-9, z - 10.6), Vector2(-3.0, cephe + 3.4), Vector2(0, cephe + 0.6)]],
 		[1.3, [Vector2(0, cephe + 2.2), Vector2(9, cephe + 3.0), Vector2(20, cephe + 1.4), Vector2(30, cephe - 5.0), Vector2(37, cephe - 20.0)]],
 		[1.2, [Vector2(-4, cephe + 3.4), Vector2(-15, cephe + 2.2), Vector2(-25, cephe - 2.0), Vector2(-33, cephe - 18.0)]]]
 	var hat: Array = []
@@ -394,7 +398,7 @@ static func saray_onu(parent: Node3D, z: float, cephe: float) -> void:
 	var bos := func(x: float, zz: float, pay: float) -> bool:
 		if absf(x) < 19.5 and zz < cephe + 1.2 + pay and zz > cephe - 30.0:
 			return false      # sarayın kendisi
-		if x > -15.8 and x < -4.0 and zz > z - 8.0:
+		if Geometry2D.get_closest_point_to_segment(Vector2(x, zz), ma, mu).distance_to(Vector2(x, zz)) < float(merdiven[2]) * 0.5 + 0.4 + pay:
 			return false      # taş merdiven
 		for h: Array in hat:
 			if (h[0] as Vector2).distance_squared_to(Vector2(x, zz)) < pow(float(h[1]) * 0.7 + pay, 2.0):

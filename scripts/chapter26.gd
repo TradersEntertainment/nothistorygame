@@ -68,6 +68,8 @@ var repaired := 0
 var carrying := ""
 var _carry: Node3D
 const Yuk := preload("res://scripts/level/elde_yuk.gd")
+const KumasBoya := preload("res://scripts/npc/kumas_boya.gd")
+const ISIDOROS_KUMAS := Color(0.27, 0.22, 0.175)      # yıpranmış boz kahverengi (27'deki giysiyle aynı)
 var _cleared := 0
 var _gun_t := 99.0
 var _warn := false
@@ -3260,7 +3262,7 @@ func _kafile_kur(z0: float) -> void:
 			p.set_activity("carry")          # eller önde, bağlı gibi
 		if i == 3:
 			p.set_meta("spk", "SPK_ISIDORE")
-			preload("res://scripts/npc/cuppe_soluk.gd").tak(p)      # kırmızı cüppesiyle değil: tanınmadan çıkıyor
+			KumasBoya.kur(p, {"doku": "isidoros_Color", "renk": ISIDOROS_KUMAS, "butun": true})      # kırmızı cüppesiyle değil: tanınmadan çıkıyor
 		column.append(p)
 		_entry_extras.append(p)
 	# Mızrağın ucunda kırmızı kardinal şapkası (galero), asker gülüyor
