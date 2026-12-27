@@ -7566,6 +7566,7 @@ func _bel_egil(a: float, cok: float) -> void:
 			z["be_H"] = hp.origin
 			z["be_q2"] = Quaternion(hp.basis.orthonormalized())
 			z["be_p"] = skel.get_bone_global_pose(kk[1]).origin - (z["s"] as Vector3)
+			z["be_s0"] = skel.get_bone_global_pose(kk[0]).origin
 	var kol := {}
 	for n: String in ["L_Upperarm", "R_Upperarm"]:
 		if _b.has(n):
@@ -7594,7 +7595,18 @@ func _bel_egil(a: float, cok: float) -> void:
 		skel.set_bone_pose_rotation(kem[0], pg.inverse() * (r[0] as Quaternion))
 		skel.set_bone_pose_rotation(kem[1], (r[0] as Quaternion).inverse() * (r[1] as Quaternion))
 		skel.set_bone_pose_rotation(kem[2], (r[1] as Quaternion).inverse() * Quaternion(h.basis.orthonormalized()))
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol":      # eğilmenin omza (kolla birlikte ele) verdiği kayma: ElEsya elin hedefinden düşer
+			z["be_s"] = [a, skel.get_bone_global_pose(z["kem"][0]).origin - (z["be_s0"] as Vector3)]
 	_guncelle()
+
+
+## Son çizilen eğilmenin kola verdiği kayma: [açı (rad), kayma (dünya, m)]; eğilmediyse boş
+func bel_kaymasi(yan: String) -> Array:
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol" and z["yan"] == yan and z.has("be_s"):
+			return [z["be_s"][0], skel.global_transform.basis * (z["be_s"][1] as Vector3)]
+	return []
 
 
 ## W20 FX-F ANİ DÖNÜŞ (alan F; 3 Hikmet chapter3.gd:513 `hikmet.rotation.y = -PI / 2`, face_toward, Person.leave: kişinin kökü
@@ -10038,6 +10050,7 @@ var _din_yer := {}
 var _ozel_w := 0.0         # "l" kolunun özel jesti: el kalpte ya da öbür eldeki yaprağın satırında
 var _ozel_y := ""
 var _ozel_t := 0.0
+var _tani_n := 0      # TANI (gecici)
 var _kp_iki = null         # kavuşuk iki elin ortak kıpırtısı
 var _tut_can = null          # karşıdakine bir şey gösteren kolun yaşaması (KonusGovde.Tutus)
 
@@ -10060,7 +10073,7 @@ func _yer_degis(z: Dictionary, ev: Array, yer_: String) -> void:
 	if _fxd_onde_rng == null:
 		return
 	var yan: String = z["yan"]
-	var ar: Vector2 = KonusGovde.YER_DEGIS[0 if rig._konus0 else 1]
+	var ar: Vector2 = KonusGovde.YER_DEGIS[0 if rig._konus0 else (2 if rig.stare_t > 0.0 else 1)]
 	if _fxd_ow < 0.95 or _yan_w < 0.95 or yan == _tek or (ev[0] != "" and ev[1] != "") or float(z.get("ond_jw", 0.0)) > 0.02 \
 			or rig.jest_agirlik(yan) * _w2k > 0.02 or z.get("ik_bu", false) or z.has("dy_b"):
 		z["yer_t"] = _fxd_onde_rng.randf_range(ar.x, ar.y)
@@ -10582,6 +10595,9 @@ func _fxd_onde(katman1: bool) -> void:
 			z["dy_w"] = w
 		if _el_pelerinli() and kutup.dot(fwd) < PELERIN_ON:
 			kutup += fwd * (PELERIN_ON - kutup.dot(fwd))
+		if _tani_n < 6 and (not p.is_finite() or not kutup.is_finite() or (el_q != null and absf((el_q as Quaternion).length() - 1.0) > 0.01) or (el_q != null and is_nan((el_q as Quaternion).x))):      # TANI (gecici)
+			_tani_n += 1
+			print("TANI %s %s yer=%s yan_=%s w=%s p=%s q=%s kut=%s nr=%s dis=%s kp=%s dy=%s u=%s k1=%s ozel=%s" % [ad, z["yan"], yer_, yan_, w, p, el_q, kutup, z.get("yan_nr"), dis, kp.x if kp != null else null, z.get("dy_b"), z.get("dy_u"), katman1, ozel])
 		var r := _ik(z, q0, q1, p, 1.0, g0.origin, kutup)
 		var n0 := q0.slerp(r[0], w)
 		var n1 := q1.slerp(r[1], w)

@@ -1100,7 +1100,7 @@ func _pick(kind: String) -> void:
 		hud.bark("SPK_GIUST", "D20_G_WRONG_" + needed().to_upper(), 3.0)
 		return
 	carrying = kind
-	_carry_node = Yuk.al(player, kind, {"yer": Vector3(0.3, -0.78, -1.05), "el": Vector3(0.1, -0.5, -0.82), "hiz": 0.75,
+	_carry_node = Yuk.al(player, kind, {"hiz": 0.75,
 		"agirlik": 0.8 if kind in ["barrel", "plank"] else 0.6, "ses": "al", "ses_db": -4.0, "ton": 0.93})
 	_update_objective()
 

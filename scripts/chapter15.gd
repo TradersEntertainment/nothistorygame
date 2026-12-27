@@ -17,6 +17,7 @@ extends Node3D
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const YururSoz := preload("res://scripts/level/yurur_soz.gd")
+const Kadraj := preload("res://scripts/level/kadraj.gd")
 var garage: Garage
 var bureau: Bureau
 var monday: Monday
@@ -816,6 +817,8 @@ func _atolye_1453() -> void:
 	monday.queue_free()
 	monday = null
 	var gun := CampDay.new()
+	# Kamera burada hiç oynamaz: arkada kalan sur, şehir ve Haliç kurulmaz (bu kısacık kare için oyuncu iki dakika bekliyordu)
+	gun.kadraj = Kadraj.kur(Vector3(-4.75, 0, -18.75), Vector3(-5.75, 0, -21.12), {"aci": 90.0, "uzak": 600.0})
 	add_child(gun)
 	if gun.ring_node:
 		gun.ring_node.queue_free()
@@ -834,6 +837,7 @@ func _atolye_1453() -> void:
 	tolga.look_target = hk
 	hk.look_target = tolga
 	_cam(yer.call(-4.75, -18.75), (tolga.position + hk.position) * 0.5 + Vector3(0, 1.22, 0))
+	player.bakis_sinirla(20.0)
 	Audio.voice_space("outdoor")
 	Audio.ambience("crowd_camp")
 	await GameState.kurulum_perdesi_kapat()
@@ -849,6 +853,7 @@ func _atolye_1453() -> void:
 	await hud.say("SPK_TOLGA", key)
 	hk.emote("laugh")
 	await _wait(2.0)
+	player.bakis_sinirla(0.0)
 
 
 const SERVIS_YERI := Monday.STOP + Vector3(-9.5, 0, 0.45)

@@ -125,7 +125,7 @@ func _process(d: float) -> void:
 		var bas := atan2(yy.x, yy.z) if yy != Vector3.ZERO else _yaw(n.rig.head)      # görünen modelin yüzü
 		iz[a].append([kare, rad_to_deg(_yaw(n)), rad_to_deg(_yaw(n.rig.body)), rad_to_deg(bas),
 			absf(rad_to_deg(wrapf(bas - atan2(hedef.x, hedef.z), -PI, PI))), _ad(n.look_target), hud.line_open,
-			rad_to_deg(bas + _goz(n)), _ayak(n), yy, saat, absf(rad_to_deg(wrapf(bas + _goz(n) - atan2(hedef.x, hedef.z), -PI, PI)))])
+			rad_to_deg(bas + _goz(n)), _ayak(n), yy, saat, absf(rad_to_deg(wrapf(bas + _goz(n) - atan2(hedef.x, hedef.z), -PI, PI))), _kalca(n)])
 
 
 ## Göz bebeğinin başa göre açısı (goz_bak.gd: x bakanın sağına, yani kişinin soluna artı)
@@ -134,6 +134,19 @@ func _goz(n: Node3D) -> float:
 	if g == null or g._yuz == null or g._yuz.kirp == null or g._yuz.kirp.goz == null:
 		return 0.0
 	return g._yuz.kirp.goz.g.x
+
+
+## Leğenin iki ayağın ortasına göre yana kayması (cm; + sola): ağırlık hangi bacakta
+func _kalca(n: Node3D) -> float:
+	var g = n.get_node_or_null("GDeri")
+	if g == null or not (g.get("skel") is Skeleton3D):
+		return 0.0
+	var i: int = g.skel.find_bone("Hip")
+	if i < 0:
+		return 0.0
+	var o := _ayak(n)
+	var p: Vector3 = g.skel.global_transform * g.skel.get_bone_global_pose(i).origin
+	return (p - (o[0] + o[1]) * 0.5).dot(n.global_basis.x.normalized()) * 100.0
 
 
 func _ayak(n: Node3D) -> Array:
@@ -187,6 +200,18 @@ func ozet(l: Array) -> void:
 			if v > en:
 				en = v
 				en_k = z[i][0] - z[0][0]
+		# GÖRÜNÜR kıpırtı: başın yönü 4°'den ya da leğen 2 cm'den çok değişti. En uzun kıpırtısız an ve leğenin gezdiği yol
+		var gi := 0
+		var gor := 0.0
+		var kmin := INF
+		var kmax := -INF
+		for i in range(1, z.size()):
+			if (z[i][9] as Vector3).angle_to(z[gi][9]) > deg_to_rad(4.0) or absf(z[i][12] - z[gi][12]) > 2.0:
+				gi = i
+			gor = maxf(gor, z[i][10] - z[gi][10])
+			kmin = minf(kmin, z[i][12])
+			kmax = maxf(kmax, z[i][12])
+		print("DENE     %-13s gorunur donuk=%.1fsn legen %.1f..%.1f cm soz=%.1fsn" % [a, gor, kmin, kmax, z[-1][10] - z[0][10]])
 		var bakan := z.filter(func(x: Array) -> bool: return x[4] < 30.0).size()
 		print("DENE   %-13s bakis=%-8s vardi goz@%d bas@%d govde@%d kalkti bas@%d kok@%d govde@%d ayak@%d donuk=%.1fsn don=%.0f enhizli=%.1f/kare@%d bakiyor=%%%d" % [a, z[-1][5], goz, bas_var, govde_var, bas[2], bas[0], bas[1], ayak, don_en,
 			rad_to_deg(wrapf(deg_to_rad(z[-1][2] - z[0][2]), -PI, PI)), en, en_k, 100 * bakan / z.size()])

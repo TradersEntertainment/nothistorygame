@@ -197,7 +197,7 @@ func _bir(g: Node, d: float, n: int, dt: float) -> int:
 		var h: Array = z[s]
 		h[3] += dt
 		if h[3] > 0.4 or absf(p.x - (h[0] as Vector3).x) + absf(p.z - (h[0] as Vector3).z) > 0.03 or absf(p.y - (h[0] as Vector3).y) > 0.1:
-			var f: Array = Unclip_.floor_hit(g.kisi, p, 0.25, 0.7)
+			var f: Array = Unclip_.floor_hit(g.kisi, p, 0.25, 0.7, true)
 			if f.is_empty():
 				f = _yedek(g.kisi, p, 0.085 * sc)
 			h[0] = p

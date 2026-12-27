@@ -29,7 +29,7 @@ static func y(host: Node3D, ayar: Callable, p: Vector3, yedek := NAN) -> float:
 	var f := ayar if ayar.is_valid() else zemin
 	if f.is_valid():
 		return float(f.call(p.x, p.z))
-	var h := Unclip.floor_y(host, p, 1.2, 60.0)
+	var h := Unclip.floor_y(host, p, 1.2, 60.0, true)
 	if not is_nan(h):
 		return h
 	return p.y if is_nan(yedek) else yedek

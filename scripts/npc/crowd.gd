@@ -435,6 +435,7 @@ static func place(parent: Node3D, items: Array, far := true, solid := false, hav
 		var nm := _near_mesh(spec)
 		var near := Scenery.scatter(parent, nm, xs, [], mat_for(nm))
 		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		near.set_meta("crowd_duzen", duzen)
 		near.set_meta("crowd_is", groups[key][2])      # kopya başına [iş, çift no] (kalabalik_duzen.gd)
 		near.set_meta("crowd_spec", spec)      # WallCrowd: tüfek sahnesinde figür gerçek askere dönüşebilir
 		out.append(near)

@@ -10,6 +10,24 @@ static func bagla() -> void:
 
 
 static func _yaz(ne: String, p: Node3D, m: Node3D) -> void:
+	if ne == "kavra":      # el eşyaya değdi mi: avuçtan eşyanın kutusuna uzaklık (çizilen pozda)
+		if DisplayServer.get_name() == "headless":
+			await p.get_tree().process_frame
+		else:
+			await RenderingServer.frame_post_draw
+		var gk := p.get_node("GDeri")
+		for z: Dictionary in gk._zincir:
+			if z["tur"] == "kol" and z["yan"] == "r":
+				var av: Array = gk.avuc_yeri(z)
+				var el: Vector3 = av[0] if not av.is_empty() else gk.avuc("r")[1]
+				var kb := ElEsya.kutu(m)
+				var y := m.global_transform.affine_inverse() * el
+				var en := m.global_transform * y.clamp(kb.position, kb.end)
+				var om: Vector3 = gk.skel.global_transform * gk.skel.get_bone_global_pose(z["kem"][0]).origin
+				print("KOYCAGRI kavra ", p.get_meta("spk", p.name), "/", m.name, " el-eşya=%.0f mm" % (en.distance_to(el) * 1000.0),
+					" fark(sol,üst,ön)=", (p.global_basis.orthonormalized().inverse() * (en - el) * 1000.0).round(), " omuz-eşya/erim=%.2f" % (om.distance_to(en) / float(gk.omuz_erim("r")[1])),
+					" eğim=%.2f" % p.rig.bel_egim)
+		return
 	var ad := "%s/%s" % [p.get_meta("spk", p.name), m.get_meta("esya_ad", m.name)]
 	await p.get_tree().create_timer(0.6 if ne == "koy" else 1.2, false).timeout
 	if not is_instance_valid(m) or not m.is_inside_tree():

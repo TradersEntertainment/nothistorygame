@@ -616,7 +616,7 @@ var bitirici := false:
 			return
 		bitirici = v
 		if _objective_box:
-			_objective_box.modulate.a = 0.0 if v else 1.0
+			_objective_box.modulate.a = 0.0 if v or _istem_vizor else 1.0
 		for t in _toasts:
 			if is_instance_valid(t):
 				t.visible = not v
@@ -1150,6 +1150,7 @@ func _istem_tick(delta: float) -> void:
 	if tus.vizor != _istem_vizor:
 		_istem_vizor = tus.vizor
 		_place_prompt()
+		_objective_box.modulate.a = 0.0 if _istem_vizor or bitirici else 1.0      # hedef kutusu vizörün çerçevesine biniyordu
 	_prompt.self_modulate.a = 0.0 if (_istem_tuslu and var_mi) or sus else _istem_t
 	_istem_zemin.visible = var_mi and _prompt.visible
 	if _istem_zemin.visible:
@@ -1909,6 +1910,11 @@ func _kart_tehlike() -> bool:
 	return kart_beklesin or (not _fast() and ((_chase_box.visible and _chase_tehlike) or get_tree().get_first_node_in_group("active_duel") != null))
 
 
+## Defter ve keşif kartı aynı anda açılmaz (biri öbürünün yazısını örtüyordu): ikincisi birincinin sönmesini bekler
+func _kart_acik(p) -> bool:
+	return is_instance_valid(p) and not (p as Node).is_queued_for_deletion()
+
+
 ## Açık kart tehlike başlayınca 0,3 sn'de söner; okunacak kadar kalmadıysa sonra yeniden açılır
 ## ac: kartı yeniden açan çağrı (yerine yenisi geldiyse kendisi hiçbir şey yapmaz)
 func _kart_gozle(p: Control, tw: Tween, ac: Callable) -> void:
@@ -1933,7 +1939,7 @@ func lore_page(id: String) -> void:
 	_lore_sira += 1
 	var sira := _lore_sira
 	var bek := 0.0
-	while _kart_tehlike() or (bek < 60.0 and not _fast() and (_is_gostergesi() or is_instance_valid(_foto_kart))):
+	while _kart_tehlike() or _kart_acik(_disc_panel) or (bek < 60.0 and not _fast() and (_is_gostergesi() or is_instance_valid(_foto_kart))):
 		await get_tree().process_frame
 		if not is_inside_tree() or sira != _lore_sira:      # sonraki sayfa geldi: yalnız o gösterilir
 			return
@@ -2003,7 +2009,7 @@ var _disc_sira := 0
 func discovery_card(name_key: String, info_key: String, found: int, total: int) -> void:
 	_disc_sira += 1
 	var sira := _disc_sira
-	while _kart_tehlike():
+	while _kart_tehlike() or _kart_acik(_lore_panel):
 		await get_tree().process_frame
 		if not is_inside_tree() or sira != _disc_sira:
 			return

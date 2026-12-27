@@ -55,6 +55,9 @@ class On23 extends "res://scripts/chapter23.gd":
 		var izin := Handover.item_model("guest_pass")
 		await Handover.pass_to(self, player, theodoros, izin, true)
 		await _ikinci_muhur(izin)
+		var geri := Handover.item_model("guest_pass")
+		_balmumu(geri, Vector3(0.006, 0.027, 0.003))
+		await Handover.take_from(self, player, theodoros, geri, "guest_pass", 1.8)
 		await get_tree().create_timer(1.0).timeout
 
 
@@ -115,13 +118,14 @@ class On10z extends "res://scripts/chapter10z.gd":
 		await get_tree().create_timer(1.0).timeout
 		kadri.position = Vector3(-14.9, 0, -4.8)
 		kadri.rotation.y = 0.4
-		var kv := Node3D.new()
-		MUTFAK.esya(kv, "esya_kova", Vector3(0, -0.16, 0), Vector3(0.32, 0.34, 0.32))
-		add_child(kv)
-		kv.global_position = kadri.global_transform * Vector3(0.15, 0.18, 0.5)
+		player.global_position = Vector3(-14.2, 0.05, -2.3)
+		player.face(kadri.global_position + Vector3(0.1, 0.8, 0))
+		await get_tree().create_timer(1.2).timeout
+		var kv := _kadri_kovasi()
+		await get_tree().create_timer(0.4).timeout
 		await ElEsya.al(kadri, kv)
 		await get_tree().create_timer(1.6).timeout
-		await ElEsya.koy(kadri, Transform3D(kadri.global_basis.orthonormalized(), kadri.global_transform * Vector3(0.3, 0.17, 0.4)), self)
+		await ElEsya.koy(kadri, _kova_yeri(kv, 0.3, 0.4), self)
 		await get_tree().create_timer(1.0).timeout
 
 

@@ -467,8 +467,9 @@ static var GEZ := Vector3(0.07, 0.2, 0.2) if DINLEN else Vector3(0.05, 0.15, 0.1
 const VURUS_ILK := 1.0                  # jestteki ilk vuruş; sonrakiler
 const VURUS_SONRA := 0.5
 ## Dinleyenin başı: bakış konuşandayken küçük yana yatış ve kıpırtılar
-const DINLE_SN := Vector2(1.4, 3.2)
-const DINLE := Vector3(0.045, 0.05, 0.075)      # rad: eğilme, dönme, yatma
+## Kör izleyici dinleyeni donuk buldu: yatış büyüdü, dinleyen de ağırlığını öbür bacağa geçirir (Bas.tepki). RIG_DINLECAN0=1: eskisi
+const DINLE_SN := [Vector2(1.4, 3.2), Vector2(1.2, 2.4)]      # [eskisi, yenisi]
+const DINLE := [Vector3(0.045, 0.05, 0.075), Vector3(0.055, 0.06, 0.11)]      # rad: eğilme, dönme, yatma
 
 
 ## ---- 9) TEKRAR YOK, DONMA YOK, GERÇEK DİNLENME YERİ ------------------------------------------------------------------
@@ -498,8 +499,8 @@ const YAN_EN := 0.05                     # m: yandaki el omuzdan en çok bu kada
 const KIPIR_SN := Vector2(0.8, 1.5)      # sn: dinlenen el bu aralıkla biraz yer değiştirir
 const KIPIR := Vector3(0.025, 0.022, 0.22)      # m yana, m yukarı, rad (bilekten)
 const KIPIR_VUR := 0.016                 # m: öbür elin vurgusuna küçük karşılık (yukarı ve öne)
-## Uzun süre anlatmayan el başka yere geçer (kuşaktan yana, kenardan kemere): sn, konuşurken ve susarken; geçiş sn
-const YER_DEGIS := [Vector2(2.0, 3.2), Vector2(4.5, 8.0)]
+## Uzun süre anlatmayan el başka yere geçer (kuşaktan yana, kenardan kemere): sn, konuşurken, susarken, dinlerken; geçiş sn
+const YER_DEGIS := [Vector2(2.0, 3.2), Vector2(4.5, 8.0), Vector2(2.6, 4.6)]
 const YER_GEC := 0.95
 const PARMAK_KIPIR := Vector2(0.72, 1.12)       # parmak kıvrımının gezindiği aralık
 const JEST_CIK := 0.75                    # sn, dinlenen elin jeste geçmesi ve dönmesi
@@ -756,6 +757,7 @@ class Bas extends RefCounted:
 	var _uzak_t := 0.0
 	var _dinler := not OS.has_environment("RIG_JESTTUR0")
 	var _oncu := not OS.has_environment("RIG_DINLEN0")
+	var _can := int(not OS.has_environment("RIG_DINLECAN0"))
 	var govde := 0.0                    # gövdenin öbek dönüşü (rad; Rig jestin dönüşüne ekler)
 	var agir := 0.0                     # ağırlığın durduğu yan (-1..1) ve payı (GDeri._klip_yolu)
 	var agir_w := 0.0
@@ -772,6 +774,7 @@ class Bas extends RefCounted:
 	var _isr_t := -1e9                  # gösterdiği yöne bakışın başı ve yönü
 	var _isr_y := 0.0
 	var _agir_pay := AGIR_PAY
+	var _tep_son := -1e9                # dinleyenin ağırlık geçişi bu ana dek sürer
 	var _din := Vector3.ZERO            # dinleyenin baş kıpırtısı, hızı, hedefi
 	var _din_v := Vector3.ZERO
 	var _din_h := Vector3.ZERO
@@ -886,6 +889,15 @@ class Bas extends RefCounted:
 		_ah = yan
 		_agir_pay = AGIR_BUYUK
 		_at = _t + _r.randf_range(AGIR_SN.x, AGIR_SN.y) * 0.6
+
+	## Dinleyen kıpırdar: ağırlığı yan'daki bacağa geçer (-1 anatomik sağ, 1 sol, 0 öbür bacak), gövdesi don (rad) döner; sn sürer
+	func tepki(yan: float, don: float, sn: float) -> void:
+		if _can == 0:
+			return
+		_ah = yan if yan != 0.0 else -_ah
+		_agir_pay = AGIR_BUYUK
+		_gh = don
+		_tep_son = _t + sn
 
 	## Boş eliyle elindeki yaprağı gösteriyor: gözü de orada
 	func esyaya_bak(sure: float) -> void:
@@ -1045,16 +1057,18 @@ class Bas extends RefCounted:
 		var ay := _yay(agir, _av, _ah * _agir_pay, AGIR_W, dt)
 		agir = ay.x
 		_av = ay.y
-		agir_w = move_toward(agir_w, ag if konus else 0.0, dt / (1.0 if konus else 1.8))
-		if not konus:
+		var canli := konus or _t < _tep_son
+		agir_w = move_toward(agir_w, ag if canli else 0.0, dt / (1.0 if canli else 1.8))
+		if not canli:
 			_gh = 0.0
 		_din_t -= dt
 		if konus or rg.stare_t <= 0.0 or not _dinler:
 			_din_h = Vector3.ZERO
 			_din_t = 0.0
 		elif _din_t <= 0.0:
-			_din_t = _r.randf_range(DINLE_SN.x, DINLE_SN.y)
-			_din_h = Vector3(_r.randf_range(-0.6, 1.0) * DINLE.x, _r.randf_range(-1.0, 1.0) * DINLE.y, _r.randf_range(0.3, 1.0) * DINLE.z * (1.0 if _r.randf() < 0.5 else -1.0))
+			_din_t = _r.randf_range(DINLE_SN[_can].x, DINLE_SN[_can].y)
+			var dl: Vector3 = DINLE[_can]
+			_din_h = Vector3(_r.randf_range(-0.6, 1.0) * dl.x, _r.randf_range(-1.0, 1.0) * dl.y, _r.randf_range(0.3, 1.0) * dl.z * (1.0 if _r.randf() < 0.5 else -1.0))
 		var dx := _din - _din_h
 		var dc := _din_v + dx * 5.0
 		var de := exp(-5.0 * dt)

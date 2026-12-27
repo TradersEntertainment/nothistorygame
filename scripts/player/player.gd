@@ -3910,6 +3910,16 @@ func sit_view(on: bool, lift := 0.0) -> void:
 	tw.tween_property(self, "eye_height", target, 0.45 if lift == 0.0 else 0.3).set_trans(Tween.TRANS_SINE)
 
 
+## Ekranın ortasına uzanan boş elin kolu sağ omuzdan gelir: yalnız yeri değişince dirsek sola düşüyor, kol soldan geçip
+## karşıdakini (12: Sultan'ı) örtüyordu. Duruş açısına, omuzdan bakışın farkı eklenir
+func _uzanan_q(hedef: Vector3) -> Quaternion:
+	var o := Vector3(-FREE_SHOULDER.x, FREE_SHOULDER.y, FREE_SHOULDER.z)
+	var a := hedef - o
+	var b := _hand_base - o
+	var ek := Vector3(atan2(a.y, Vector2(a.x, a.z).length()) - atan2(b.y, Vector2(b.x, b.z).length()), atan2(-a.x, -a.z) - atan2(-b.x, -b.z), 0.0)
+	return Quaternion.from_euler(_hand_rot_base * (PI / 180.0) + ek)
+
+
 ## Birinci şahıs el hareketi: "reach" (E: uzanıp dokunur), "show" (eldekini karşıdakine uzatır),
 ## "mouth" (ağza götürür: çay, leblebi), "rub" (kolonyayı ellerine sürer), "write" (kalemle yazar), "throw" (atar). Yürürken sallanma bu sırada durur.
 func hand_gesture(kind: String, hold := 1.6) -> void:
@@ -3925,8 +3935,8 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 		_prop_item.set_meta("tut_kip", "")      # sağ el iş görür: eşyayı sol el alır
 		_sag_gec("")
 	var base := _hand_base
+	var duz := Quaternion.from_euler(_hand_rot_base * (PI / 180.0))
 	if kind in ["reach", "show", "give", "rub"]:      # yalnız yeri oynatan jest: el kendi açısında başlasın
-		var duz := Quaternion.from_euler(_hand_rot_base * (PI / 180.0))
 		if hand.quaternion.angle_to(duz) > 0.35:
 			create_tween().tween_property(hand, "quaternion", duz, 0.14)
 	_hand_tween = create_tween()
@@ -3938,14 +3948,18 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 			_hand_tween.tween_property(hand, "position", base, 0.2).set_trans(Tween.TRANS_SINE)
 		"show":
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.16, 0.1, -0.12), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_hand_tween.parallel().tween_property(hand, "quaternion", _uzanan_q(base + Vector3(-0.16, 0.1, -0.12)), 0.2)
 			_hand_tween.tween_interval(0.9)
 			_hand_tween.tween_property(hand, "position", base, 0.25)
+			_hand_tween.parallel().tween_property(hand, "quaternion", duz, 0.25)
 		"give":
 			# Eşyayı karşıdakine uzatır: el göğüs hizasına (eşyanın çıktığı yer, Handover.pass_to), kısa durup geri gelir.
 			# "show" eli yüz hizasında 1,35 sn tutuyordu: kart Hikmet'in eline geçtikten sonra el yüzünün önünde kalıyordu
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.13, -0.02, -0.14), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_hand_tween.parallel().tween_property(hand, "quaternion", _uzanan_q(base + Vector3(-0.13, -0.02, -0.14)), 0.18)
 			_hand_tween.tween_interval(0.35)
 			_hand_tween.tween_property(hand, "position", base, 0.25)
+			_hand_tween.parallel().tween_property(hand, "quaternion", duz, 0.25)
 		"mouth":
 			_hand_tween.tween_property(hand, "position", base + Vector3(-0.2, 0.14, 0.12), 0.3).set_trans(Tween.TRANS_SINE)
 			_hand_tween.parallel().tween_property(hand, "rotation_degrees:x", 45.0, 0.3)

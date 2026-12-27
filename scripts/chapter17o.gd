@@ -14,6 +14,8 @@ const DON := preload("res://scripts/level/donanma.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
 const Olay := preload("res://scripts/level/deniz_olay.gd")
 const YanTop := preload("res://scripts/combat/yan_top.gd")
+const YamakYukle := preload("res://scripts/combat/yamak_yukle.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const OnunuAc := preload("res://scripts/level/onunu_ac.gd")
 const IsaretIsigi := preload("res://scripts/level/isaret_isigi.gd")
@@ -71,6 +73,7 @@ var _t := 0.0
 var _coco_z := 120.0
 var _coco_git := 120.0
 var _coco_hiz := 0.0
+var _siper_set: Node3D         # topların önündeki toprak set: ağza yaklaşan üstüne basar
 var _yan: Array = []            # iki yan top (YanTop): kendi adamlarıyla doldurur, öteki iki gemiye atar
 var _toplar: Array = []         # [kundak, namlu pivotu]
 var _kaciyor := false           # Coco batınca öteki iki gemi döner, karanlığa çekilir
@@ -180,7 +183,7 @@ func _build() -> void:
 	# Toprak siper (katı): topların önünde
 	# ASCI 44: düz kutuydu (tuğla desenli duvar gibi); görünen yüzü döküm toprak set
 	Props.solid(self, Vector3(12.0, 1.1, 1.6), GUN + Vector3(0, 0.55, 1.8), Color.WHITE).get_child(0).visible = false
-	preload("res://scripts/level/moloz.gd").toprak_set(self, 12.0, 1.12, 1.6, GUN + Vector3(0, 0, 1.8), Color("6a5a40"), 1722)
+	_siper_set = Moloz.toprak_set(self, 12.0, 1.12, 1.6, GUN + Vector3(0, 0, 1.8), Color("6a5a40"), 1722)
 	for i in 3:
 		var gx := -4.0 + i * 4.0
 		var g := Node3D.new()
@@ -608,6 +611,7 @@ func _run() -> void:
 		if Input.is_action_just_pressed("interact") and gor:
 			_spot()
 	ac.queue_free()
+	_gemiye_bak(null)
 	hud.set_prompt("")
 	hud.set_objective("")
 	await hud.soz_bitsin()
@@ -682,18 +686,13 @@ func _kurek_sesi() -> void:
 
 ## İkinci atış: barutla tapayı Topçubaşı koyar, oyuncu gülleden sürdürür (aynı beş adım baştan yineleniyordu)
 func _barut_hazir() -> void:
-	var ev := topcu.global_position
-	var g := func(_x: float, _z: float) -> float: return 0.0
-	await Stage.walk_on_ground(topcu, GUN + Vector3(-1.35, 0, 1.2), g, 3.4, gun_muzzle.global_position)
-	for ad: String in ["powder", "wad"]:
-		if drill.active and gun_crew.state == ad and gun_crew.carrying == "":
-			topcu.emote("bow")
-			await get_tree().create_timer(0.5, false).timeout
-			if drill.active and gun_crew.state == ad and gun_crew.carrying == "":
-				gun_crew._help_step()
-				Audio.sfx("harbi", -14.5, 1.07)
-			await get_tree().create_timer(0.5, false).timeout
-	await Stage.walk_on_ground(topcu, ev, g, 2.4, coco_boat.global_position)
+	YamakYukle.kur(self, gun_crew, topcu, {"zemin": _zemin, "surer": func() -> bool: return drill.active,
+		"bak": func() -> Vector3: return coco_boat.global_position})
+
+
+## Bataryada ayağın bastığı yer: toprak setin görünen yüzü ya da düz kıyı (adamlar setin içinde bellerine kadar gömülüydü)
+func _zemin(x: float, z: float) -> float:
+	return Moloz.set_y(_siper_set, x, z, 0.0)
 
 
 ## Oyuncu topun başına gelmedi: elindekini bırakır, yamaklar doldurur
@@ -708,12 +707,18 @@ func _yamaklar_doldurur() -> void:
 	gun_crew.helped = true
 
 
+## Topçular ve usta buna bakar (null: serbest)
+func _gemiye_bak(nereye: Node3D) -> void:
+	for s in crew + [topcu]:
+		if is_instance_valid(s):
+			s.look_target = nereye
+
+
 ## Gözcülükte topçular da denize bakar; oyuncuyla gemi arasına giren kenara çekilir (yeniçeri nişan noktasını kapatıyordu)
 func _gozcu_onu() -> Node:
-	for s in crew:
-		if is_instance_valid(s):
-			Stage.face(s, coco_boat.global_position)
-	return OnunuAc.kur(self, player, coco_boat, crew + [topcu], {"menzil": 7.0, "zemin": func(_x: float, _z: float) -> float: return 0.0,
+	# Bakışı bölüm verir: verilmezse usta konuşurken hepsi ustaya dönüyor, söz bitince denize sırtları dönük kalıyordu
+	_gemiye_bak(coco_boat)
+	return OnunuAc.kur(self, player, coco_boat, crew + [topcu], {"menzil": 7.0, "zemin": _zemin,
 		"uygun": func(q: Vector3) -> bool:      # topun üstüne çıkmaz
 			for t: Array in _toplar:
 				if absf(q.x - (t[0] as Node3D).global_position.x) < 1.05:
@@ -783,7 +788,7 @@ func _yan_kur() -> void:
 	for j in 2:
 		var t: Array = _toplar[j * 2]
 		var y := YanTop.tak(t[0], t[1], [crew[j * 2], crew[j * 2 + 1]], {"agiz": 1.8, "su_y": WATER_Y, "acik": false, "bekle": Vector2(6.0, 11.0), "kenar": [-1.0, 1.0][j],
-			"hedef": _yan_hedef.bind(j)})
+			"zemin": _zemin, "hedef": _yan_hedef.bind(j)})
 		_yan.append(y)
 	DostTepki.tak(topcu, player)
 	for s in crew:

@@ -23,6 +23,14 @@ const CADIR := [
 	[-4.6, 49.0, 1.8, 2, 3], [4.8, 50.5, 1.9, 0, 0], [-14.0, 24.0, 2.0, 1, 3], [14.5, 21.0, 1.9, 2, 0],
 	[-12.5, 50.0, 2.1, 0, 2], [12.0, 53.0, 2.0, 1, 3], [0.8, 61.0, 2.1, 1, 1], [-8.0, 60.0, 1.9, 2, 0], [9.5, 63.0, 1.9, 0, 2],
 	[-19.0, 41.0, 2.8, 1, 0], [18.5, 44.0, 2.8, 0, 1]]
+## Yanlarda ve arkada ordugâhın devamı: otağ boş kırın ortasında duruyordu. Yalnız oyuncu dışarıdayken görünür (içeriden görülmez)
+const CADIR_CEVRE := [
+	[-33.5, 14.0, 2.0, 1, 1], [-38.0, 24.0, 2.1, 0, 3], [-34.5, 35.0, 1.9, 2, 0], [-43.5, 9.0, 2.0, 0, 2], [-36.0, 1.5, 1.9, 2, 1], [-47.0, 31.0, 2.8, 1, 0],
+	[-28.0, -8.0, 2.1, 1, 3], [-41.0, -11.0, 2.0, 0, 0], [-23.0, -21.0, 1.9, 2, 2], [-34.0, -27.0, 2.8, 0, 1], [-11.0, -27.0, 2.0, 1, 1], [-3.0, -34.0, 2.1, 0, 3],
+	[33.0, 16.5, 1.9, 0, 0], [37.5, 26.0, 2.0, 2, 2], [34.0, 37.5, 2.1, 1, 3], [44.0, 12.0, 2.1, 1, 1], [35.0, 3.0, 2.0, 0, 0], [46.5, 33.0, 2.8, 2, 1],
+	[29.0, -6.5, 1.9, 2, 3], [40.5, -9.0, 2.1, 1, 2], [24.0, -19.0, 2.0, 0, 1], [35.0, -25.5, 2.8, 1, 0], [10.5, -25.5, 1.9, 2, 0], [18.5, -36.0, 2.0, 1, 2]]
+const NOBETCI := [[Vector3(-3.3, 0.0, 10.15), Color("b3262d")], [Vector3(3.3, 0.0, 10.15), Color("2f5fa8")]]      # kapının dışında iki yeniçeri
+const DOSEME := Vector2(9.95, 9.2)      # otağın kare iç döşemesinin dışarı taşan köşeleri toprakla örtülür (dışarıdan siyah levhaydı): [yarı en, bezin dışı]
 const RENK := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8")]
 const BANT := [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a"), Color("c98a3a")]
 
@@ -35,6 +43,7 @@ var _saat_t := 0.0
 var _pay := 1.0
 var _el_t := 0.0
 var _el_disarida := false
+var _cevre: Node3D
 
 
 ## Oyuncu eşiğin dışındaysa kameraya bağlı elleri ve eşyası da gün ışığını alır (dışarıda kolu simsiyahtı)
@@ -42,7 +51,9 @@ func _el_isigi() -> void:
 	var o := get_tree().get_first_node_in_group("player") as Player
 	if o == null or o.camera == null:
 		return
-	var dis := to_local(o.global_position).z > Z0
+	var yer := to_local(o.global_position)
+	var dis := yer.z > Z0 or Vector2(yer.x, yer.z).length() > DOSEME.y
+	_cevre.visible = dis
 	if dis or _el_disarida:
 		IsikKatman.ver(o.camera, KATMAN, dis)
 	_el_disarida = dis
@@ -104,9 +115,17 @@ func _ready() -> void:
 		add_child(yan)
 		load("res://scripts/level/zemin.gd").kutu_zemin(yan, Color("6e5638"), "kusatma")
 	_dis_bez()
+	_doseme_ustu()
+	_cevre = Node3D.new()
+	_cevre.name = "Cevre"
+	add_child(_cevre)
 	var golge: Array = [[Vector2(0, -0.4), 9.2, 9.0, 5.4]]      # otağın kendisi: eşiğin önü gölgede
 	for c: Array in CADIR:
 		var t := Night.tent(self, Vector3(c[0], 0.0, c[1]), c[2], RENK[c[3]], BANT[c[4]])
+		t.rotation.y = atan2(-float(c[0]), 14.0 - float(c[1])) + (float(c[1]) * 1.7 - floorf(float(c[1]) * 1.7) - 0.5) * 0.5
+		golge.append([Vector2(c[0], c[1]), float(c[2]) * 0.98, 0.12, 3.1 * float(c[2]) / 1.85 / tan(YUKSEKLIK)])
+	for c: Array in CADIR_CEVRE:
+		var t := Night.tent(_cevre, Vector3(c[0], 0.0, c[1]), c[2], RENK[c[3]], BANT[c[4]])
 		t.rotation.y = atan2(-float(c[0]), 14.0 - float(c[1])) + (float(c[1]) * 1.7 - floorf(float(c[1]) * 1.7) - 0.5) * 0.5
 		golge.append([Vector2(c[0], c[1]), float(c[2]) * 0.98, 0.12, 3.1 * float(c[2]) / 1.85 / tan(YUKSEKLIK)])
 	# Kapının iki yanında sancak ve tuğ: içeriden bakınca açıklığın kenarlarında
@@ -129,7 +148,10 @@ func _ready() -> void:
 		var r := rng.randf_range(94.0, 118.0)
 		Props.ball(self, 30.0, Vector3(sin(a) * r, -1.0, cos(a) * r), Color("77805c").lerp(Color("8f9a8c"), rng.randf()),
 			Vector3(1.4, rng.randf_range(0.16, 0.3), 0.7), 28)
-	_agaclar(rng)
+	_agaclar(self, rng, 0.85, 0.0, 6.0)
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 1454
+	_agaclar(_cevre, rng2, 1.9, PI, 0.0)
 	for i in 13:      # otağın arkasında kalan ufuk
 		var a := lerpf(1.6, TAU - 1.6, i / 12.0) + rng.randf_range(-0.05, 0.05)
 		var r := rng.randf_range(96.0, 116.0)
@@ -142,6 +164,50 @@ func _ready() -> void:
 	for n in find_children("*", "VisualInstance3D", true, false):
 		if n is GeometryInstance3D:
 			(n as GeometryInstance3D).layers = KATMAN
+	_cevre.visible = false
+	_nobetciler()
+
+
+## Kapının dışında nöbet: Sultan'ın otağının önü bomboştu. Yüzleri dışarı dönük, güneş alırlar
+func _nobetciler() -> void:
+	for n: Array in NOBETCI:
+		var g := Soldier.new(n[1], "stand", "bork")
+		g.set_meta("no_talk", true)
+		g.position = n[0]
+		add_child(g)
+		_gunes_al(g)
+
+
+## Kişinin görünen ağları birkaç karede kurulur: kurulunca güneşin katmanına girer
+func _gunes_al(g: Node3D) -> void:
+	for i in 3:
+		await get_tree().create_timer(0.3 + 0.6 * i, false).timeout
+		if is_instance_valid(g) and g.is_inside_tree():
+			IsikKatman.ver(g, KATMAN)
+
+
+## Kare döşemenin yuvarlak bezin dışında kalan köşelerinin üstündeki toprak: bezin dibinden döşemenin kenarına halka
+func _doseme_ustu() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 96
+	for i in N + 1:
+		var a := TAU * i / N
+		var d := Vector2(sin(a), cos(a))
+		var t := minf(DOSEME.x / maxf(absf(d.x), 0.001), (DOSEME.y if d.y > 0.0 else DOSEME.x) / maxf(absf(d.y), 0.001))
+		for r: float in [DOSEME.y, maxf(DOSEME.y, t)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(d * r)
+			st.add_vertex(Vector3(d.x * r, 0.006, d.y * r))
+	for i in N:
+		for k: int in [0, 2, 1, 2, 3, 1]:
+			st.add_index(i * 2 + k)
+	var mi := MeshInstance3D.new()
+	mi.name = "DosemeUstu"
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	load("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("6e5638"), "kusatma")
 
 
 ## Otağın dış yüzü: iç perdenin sırtı dışarıdan simsiyah görünüyordu. Yalnız KATMAN'da: içeriden görünmez, içeriyi aydınlatmaz
@@ -154,8 +220,8 @@ func _dis_bez() -> void:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-## Ordugâhın arkasında seyrek ağaç kümeleri (kapının gördüğü yelpazede, yakın katman: siluetleri göğe düşer)
-func _agaclar(rng: RandomNumberGenerator) -> void:
+## Ordugâhın arkasında seyrek ağaç kümeleri (yakın katman: siluetleri göğe düşer). yelpaze: orta yönün iki yanına açı (rad)
+func _agaclar(kok: Node3D, rng: RandomNumberGenerator, yelpaze: float, orta: float, z: float) -> void:
 	var kit: GDScript = load("res://scripts/level/bitki_kit.gd")
 	for t: Array in [["cinar", 9.0, 9], ["mese", 7.5, 12], ["servi", 9.5, 9]]:
 		var mm := MultiMesh.new()
@@ -163,14 +229,14 @@ func _agaclar(rng: RandomNumberGenerator) -> void:
 		mm.mesh = kit.agac_boy(t[0], 0, t[1])
 		mm.instance_count = t[2]
 		for i: int in t[2]:
-			var a := rng.randf_range(-0.85, 0.85)
+			var a := orta + rng.randf_range(-yelpaze, yelpaze)
 			var r := rng.randf_range(62.0, 84.0)
 			var o := rng.randf_range(0.7, 1.15)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(o, o, o)), Vector3(sin(a) * r, 0.0, 6.0 + cos(a) * r)))
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(o, o, o)), Vector3(sin(a) * r, 0.0, z + cos(a) * r)))
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
+		kok.add_child(mi)
 
 
 ## Güneş ve göğün dolgusu. Bu çizim kipinde yön ışığı katman ayırmaz, içeriyi de aydınlatırdı: uzaktan, sönümsüz spot
@@ -215,10 +281,10 @@ func _golgeler(liste: Array) -> void:
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
 uniform float koyu = 0.55;
 varying float boy;
-varying float iz;
-void vertex() { boy = COLOR.r * 16.0; iz = VERTEX.z; }
+varying vec2 iz;
+void vertex() { boy = COLOR.r * 16.0; iz = VERTEX.xz; }
 void fragment() {
-	if (iz < ESIK) discard;      // otağın kendi gölgesi içerideki döşemeye binmesin
+	if (iz.y < ESIK && length(iz) < 9.2) discard;      // otağın kendi gölgesi içerideki döşemeye binmesin
 	vec2 p = vec2(abs(UV.x), UV.y);
 	float r1 = UV2.x, r2 = UV2.y, h = max(boy, 0.001);
 	float b = clamp((r1 - r2) / h, -0.999, 0.999), a = sqrt(1.0 - b * b);

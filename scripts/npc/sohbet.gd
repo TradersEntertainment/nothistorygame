@@ -17,6 +17,8 @@ const DON_HIZ := 2.4
 const TOPLA := 1.1                   # sohbet eden iki komşunun arası (m)
 const EL := [6, 3, 1, 0, 4, 2]       # dinleyenlerin el duruşu, sırayla: kollar kavuşuk, el kuşakta, el belde, eller önde… (GDeri.EL_TUR)
 const GOZ := 4.0                     # m, bu kadar yaklaşan oyuncuya yalnız bir kişi kısaca bakar
+const Dinle := preload("res://scripts/npc/dinle.gd")
+const AGIR := Vector2(3.0, 6.5)      # sn: dinleyen bu arayla ağırlığını öbür bacağa geçirir; bir kararda yalnız bir kişi
 const DUYMA := 6.5                   # m, gerçekten konuşan bu yakınlıktaysa öbek ona döner
 
 var kisiler: Array = []
@@ -31,6 +33,7 @@ var _t := 0.0
 var _yok := 0.0
 var _ara := 0.6
 var _bak := {}                       # kişi → [bakılan (Node3D ya da Vector3), kalan sn]
+var _agir := {}                      # kişi → sonraki ağırlık geçişine kalan sn
 var _yon := {}                       # kişi → gövdenin hedef yönü (rad, dünya)
 var _ilk := true
 var _son: Node3D                     # en son konuşan (sıra ona hemen dönmez)
@@ -201,7 +204,13 @@ func _karar(dt: float) -> void:
 		if not din.is_empty():
 			goz = din[_rng.randi() % din.size()]
 			_goz_t = _rng.randf_range(8.0, 15.0)
+	var gecti := false
 	for k: Node3D in bos:
+		if k != _konusan:
+			_agir[k] = float(_agir.get(k, _rng.randf_range(0.5, AGIR.y))) - dt
+			if not gecti and float(_agir[k]) <= 0.0:
+				gecti = Dinle.agirlik(k, _rng)
+				_agir[k] = _rng.randf_range(AGIR.x, AGIR.y)
 		if "halkada" in k:
 			k.set("halkada", true)
 			if k != _konusan and k.get("chatting") == true:      # halka kurulmadan başlamış ortam sohbeti: sırası gelmeyen konuşup dururdu

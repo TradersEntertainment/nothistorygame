@@ -344,7 +344,7 @@ func _isin(p: Vector3, duz_y: float) -> Array:
 	var w := _pt * Vector3(p.x, _root.y, p.z)
 	isin_say += 1
 	var t0 := Time.get_ticks_usec() if prof else 0
-	var h := Unclip_.floor_hit(g.kisi, w, ISIN_UST, ISIN_ALT)
+	var h := Unclip_.floor_hit(g.kisi, w, ISIN_UST, ISIN_ALT, true)
 	if prof:
 		_pr_ekle("isin", Time.get_ticks_usec() - t0)
 	if h.is_empty() or (_pi * Vector3(w.x, float(h[0]), w.z)).y < _root.y - 0.35 * _ks:
@@ -766,7 +766,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		if _kz_t <= 0.0:
 			_kz_t = 0.5 + randf() * 0.1
 			var w0 := _pt * _root
-			var h0 := Unclip_.floor_hit(g.kisi, w0, ISIN_UST, ISIN_ALT)
+			var h0 := Unclip_.floor_hit(g.kisi, w0, ISIN_UST, ISIN_ALT, true)
 			_kz_y = (_pi * Vector3(w0.x, float(h0[0]), w0.z)).y if not h0.is_empty() else NAN
 		if not is_nan(_kz_y) and absf(_kz_y - duz_y) < 0.4 * _ks:
 			duz_y = _kz_y

@@ -422,7 +422,9 @@ func _zemin(p: Vector3, ref_y: float) -> bool:
 			q.exclude = q.exclude + [(col as CollisionObject3D).get_rid()]
 			continue
 		var inv := par_t.affine_inverse()
-		_zy = (inv * (h["position"] as Vector3)).y
+		var hp: Vector3 = h["position"]
+		hp.y = Unclip_.gorunen(col, hp)      # çizilen yüzey (şehirde sokak döşemesi çarpışmanın üstünde)
+		_zy = (inv * hp).y
 		_zn = (inv.basis * (h["normal"] as Vector3)).normalized()
 		_dik = _zn.y < 0.55
 		if _dik:      # duvar yüzü/çok dik: düz say (bacak 56°'den dik eğime basmaz); _zemin_ayak topuk-burunla bakar
