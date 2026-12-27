@@ -76,7 +76,14 @@ var hud: Hud
 var branch := "6a"
 var phase := "intro"
 var _outcome := ""
-var _busy := false
+## Oyuncu donmadan süren iş (keçi teslimi, Tolga'nın kendi sözü) biterken bakılan kişinin istemi geri gelir: odak hiç değişmediği için
+## tüccarın tam karşısında "Konuş" yazısı bir daha çıkmıyordu
+var _busy := false:
+	set(v):
+		var bitti := _busy and not v
+		_busy = v
+		if bitti and is_instance_valid(player) and player.is_inside_tree():
+			player.odak_yenile.call_deferred()
 var _met: Dictionary = {}
 var _open: Dictionary = {}          # açılan yollar: "A", "B", "C"
 var _favors: Dictionary = {}        # goat, ring, letter
@@ -99,6 +106,7 @@ const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
 const KapiNobeti := preload("res://scripts/level/kapi_nobeti.gd")
 const Pesinden := preload("res://scripts/npc/pesinden.gd")
 const UzakHedef := preload("res://scripts/npc/uzak_hedef.gd")
+const BosEl := preload("res://scripts/player/bos_el.gd")
 const Yoldas := preload("res://scripts/npc/yoldas.gd")
 const NOBET_Z := -31.6
 const OTAG_KAPI := -53.0      # otağın kapısındaki nöbet: bölüm burada, çavuşun geri çevirmesiyle biter (z -44,5'te, varmadan kapanıyordu)
@@ -289,7 +297,7 @@ func _yol_nobeti() -> void:
 		t.name = "BarutTorbasi%d" % i
 		t.position = Vector3(-1.55 - 0.12 * i, CampDay.height(-1.6, -21.2), -21.0 - 0.5 * i)
 		day.add_child(t)
-		Mutfak.esya(t, "esya_barut_torbasi", Vector3.ZERO, Vector3(0.4, 0.42, 0.36), i * 74.0, {"doygunluk": 0.45, "ton": Color(0.86, 0.74, 0.56)})
+		Mutfak.esya(t, "esya_barut_torbasi", Vector3.ZERO, Vector3(0.4, 0.42, 0.36), i * 74.0, {"doygunluk": 0.45, "ton": Color(0.86, 0.74, 0.56), "ic": Color.BLACK})      # içi kara barut (ton verilince tahıl doluyordu)
 		_barut.append(t)
 	var y2 := [Yer.IZIN, Yer.IZIN]
 	kural = YerKurali.kur(self, player, hud, {"taraf": "", "donem": "kusatma", "bolgeler": [Yer.yap("otag", "otag",
@@ -354,7 +362,7 @@ func _otag_yolu() -> void:
 		soz.push_front(["SPK_TOLGA", "D6A_T_KAFTAN"])      # "otağ yolunda kimse durdurmuyor": nöbetçiler eğildikten sonra (pazarda söyleniyordu)
 	if route in ["A", "C"]:
 		_yol_kisi.emote("wave")
-	while _telsizde and is_inside_tree():
+	while (_telsizde or (is_instance_valid(_tepsi) and _dolu_kase() == 0)) and is_inside_tree():      # boş tepsiyle "elimde leblebi tepsisi" denmez
 		await get_tree().process_frame
 	if _instant():
 		await hud.say_chain(soz)
@@ -684,16 +692,18 @@ func _urban_isi() -> void:
 	await _e_bekle(func() -> Vector3: return day.urban.global_position, 2.4, "UI_PROMPT6_PAMUK")
 	player.frozen = true
 	player.face(day.urban.global_position + Vector3(0, 1.5, 0))
-	var pm := Node3D.new()
-	for k in 5:
-		Props.ball(pm, 0.017, Vector3(cos(k * 2.1) * 0.015, 0.006 * (k % 2), sin(k * 2.1) * 0.015), Color("f3efe6"), Vector3.ONE, 7)
-	Props.strip_outlines(pm)
-	day.urban.hold_item(pm, false, false)
+	# Pamuk Urban'ın elinden Tolga'nın avucuna geçer; leblebi külahı o sırada cepte (kulağa külah gidiyordu)
+	var birak := BosEl.al(player)
+	day.urban.hold_item(_pamuk_model(), false, false)
 	await _wait(1.0)
+	birak.call()
 	day.urban.release_item()
-	player.hand_gesture("ear", 1.8)      # pamuk kulağa
+	birak = BosEl.al(player, _pamuk_model())
 	Audio.sfx("cloth", -14.0, 1.3)
-	await _wait(1.4)
+	await _wait(0.5)
+	player.hand_gesture("ear", 1.2)      # pamuk kulağa
+	await _wait(1.7)
+	birak.call()
 	hud.set_objective("")
 	day.nokta_ac("mg:haggle_urban", true)
 	day.nokta_ac("cannon", true)
@@ -809,6 +819,8 @@ func _radio_call(yolda := false) -> void:
 
 
 const ROUTE_NPC := {"A": "kadri", "B": "lutfi", "C": "urban"}
+## Asıl hedef (sarı) kimse, ötekilerin işaret sırası: Lütfi hep mavi, Urban hep pembe kalır (hedef değişince herkesin rengi kayıyordu)
+const YOL_SIRA := {"A": ["B", "C"], "B": ["A", "C"], "C": ["B", "A"], "": ["B", "C", "A"]}
 
 
 ## Açılmış ama tamamlanmamış yol (A, B, C): hedef o kişiye döner. Birden çoksa en yakını.
@@ -828,10 +840,9 @@ func _open_route() -> String:
 ## Kişinin kendi adıyla işareti ("Kadri, Lütfi ya da Urban" tek işaretti: yürüdükçe sessizce kişi değiştiriyordu)
 func _yol_spots(haric := "") -> Array:
 	var o: Array = []
-	for y: String in ROUTE_NPC:
-		if y != haric:
-			var n := _npc_node(ROUTE_NPC[y])
-			o.append([func(): return n, tr(SPEAKERS[ROUTE_NPC[y]]) + (" ✓" if _open.has(y) else ""), 1.6])
+	for y: String in YOL_SIRA[haric]:
+		var n := _npc_node(ROUTE_NPC[y])
+		o.append([func(): return n, tr(SPEAKERS[ROUTE_NPC[y]]) + (" ✓" if _open.has(y) else ""), 1.6])
 	return o
 
 
@@ -2629,6 +2640,15 @@ func _kaftan_model() -> Node3D:
 
 
 ## Mühürlü mektup (Çandarlı'nın adamı, İmparator): katlanmış kâğıt ve kırmızı mühür.
+## Bir tutam pamuk
+func _pamuk_model() -> Node3D:
+	var pm := Node3D.new()
+	for k in 5:
+		Props.ball(pm, 0.017, Vector3(cos(k * 2.1) * 0.015, 0.006 * (k % 2), sin(k * 2.1) * 0.015), Color("f3efe6"), Vector3.ONE, 7)
+	Props.strip_outlines(pm)
+	return pm
+
+
 func _letter_model() -> Node3D:
 	return Handover.letter_model()
 
