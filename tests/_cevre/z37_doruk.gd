@@ -100,5 +100,5 @@ func _olc_yuz() -> void:
 				sn[k] = float(sn.get(k, 0.0)) + o.get_process_delta_time()
 	var l: Array = []
 	for k in sn:
-		l.append("%s %s=%.1f" % ["savunan" if k in ch._savunan or k == ch._baltaci else "bizden", ch._savunan.find(k) if k in ch._savunan else (k.name as String).right(4), sn[k]])
+		l.append("%s %s=%.1f" % ["savunan" if k is Person and k != ch.turgut else "bizden", (k.name as String).right(4), sn[k]])
 	print("FO YUZE_YAKIN (sn) %s" % ", ".join(l))
