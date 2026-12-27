@@ -1,7 +1,7 @@
 extends Node
 ## BOT İZLE: bir bölümün botu nerede bekliyor. Bölümü kendi botuyla açar, 5 sn'de bir kare hızını, son sözü, oyuncunun hâlini ve
 ## bölümün son eklenen düğümlerini yazar ("takıldı mı, yavaş mı" sorusu için; bölüme dokunmaz).
-## Kurulum: bassiz.sh res://tests/_cevre/bot_izle.tscn --bolum=15 --autotest=stay
+## Kurulum: bassiz.sh res://tests/_cevre/bot_izle.tscn --chapter=15 --autotest=stay
 
 var _t := 0
 var _kare := 0
@@ -10,15 +10,13 @@ var _hud: Node
 
 
 func _ready() -> void:
-	var b := ""
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--bolum="):
-			b = a.trim_prefix("--bolum=")
 	_t = Time.get_ticks_msec()
 	await get_tree().process_frame
+	reparent(get_tree().root)
 	get_tree().current_scene = null      # yoksa sahne değişince izleyen de silinir
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().change_scene_to_file("res://scenes/chapter%s.tscn" % b)
+	# Oyunun kendi açılışı (boot.gd): çanta ve önceki bölümlerin sonuçları kurulur. Bölüm sahnesi doğrudan açılınca çanta boş kalıyordu
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _process(_d: float) -> void:
