@@ -1809,10 +1809,10 @@ func _build_ayasofya_climb() -> void:
 	_k.add_child(painter)
 	painter.set_activity("paint")
 	# Çatıda tetik: görev, Tolga'nın cümlesi, aşağıdan bir memurun bağırışı
-	Props.trigger(_k, AYA + Vector3(0, 17.0, 0), Vector3(33.0, 2.4, 33.0), func():
+	# (tepe_tetik: çatıya ya da kule tepesine ayak basınca; yükseklik kutusu rampada ve duvarda asılıyken çalıyordu)
+	preload("res://scripts/level/tepe_tetik.gd").kur(_k, AABB(AYA + Vector3(-17.0, 15.6, -17.0), Vector3(34.0, 7.0, 34.0)), func(pl: Player) -> void:
 		# Nihat uçarak konarsa Tolga'nın cümlesi yok (seyir defteri kendi repliğini söyler)
-		var pl := get_tree().get_first_node_in_group("player") as Player
-		if pl and pl.powers:
+		if pl.powers:
 			return
 		GameState.flags["climbed_ayasofya"] = true
 		var hud := get_tree().get_first_node_in_group("hud") as Hud

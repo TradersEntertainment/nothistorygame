@@ -790,14 +790,14 @@ func _build_tower_climb() -> void:
 	if preload("res://scripts/level/el_yazi.gd").yaz(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.455, -11.955), 2.1, 0.22, Color("ecdcb4")) == null:
 		Props.label(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.455, -11.955), 30, Color("ecdcb4"), Vector3.ZERO, 2.2)
 	# Tepede tetik (gözetleme katı)
-	Props.trigger(self, t + Vector3(0, TW_TOP_Y + 1.0, 0), Vector3(6.6, 1.8, 6.6), func():
+	preload("res://scripts/level/tepe_tetik.gd").kur(self, AABB(t + Vector3(-4.0, TW_TOP_Y - 0.15, -4.0), Vector3(8.0, 2.5, 8.0)), func(_p: Player) -> void:
 		GameState.flags["climbed_galata"] = true
 		var hud := get_tree().get_first_node_in_group("hud") as Hud
 		if hud:
 			hud.bark("SPK_TOLGA", "D_GAL_TOP", 5.5)
 			get_tree().create_timer(5.7, false).timeout.connect(func():
 				if is_instance_valid(hud):
-					hud.bark("SPK_NOTARY", "D_GAL_NOTARY", 4.5)))
+					hud.bark("SPK_NOTARY", "D_GAL_NOTARY", 4.5)), {"acik": false})
 
 
 ## Tezgâhlar: balıkçı, şarapçı, noter; bir de "iki tarafa da" satan tüccar.
