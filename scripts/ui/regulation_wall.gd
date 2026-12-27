@@ -83,6 +83,8 @@ static func run(hud: Hud, player: Player, auto := false) -> bool:
 	hud.set_qte(w.tr("UI_CH7_TEAR"))
 	while t < SECONDS and presses < PRESSES:
 		await w.get_tree().process_frame
+		if not is_instance_valid(w) or not w.is_inside_tree() or not is_instance_valid(player):      # bölüm menüden kapandı
+			return false
 		if w.get_tree().paused:      # duraklatma menüsünde süre akmaz
 			continue
 		var dt := w.get_process_delta_time()
@@ -97,7 +99,7 @@ static func run(hud: Hud, player: Player, auto := false) -> bool:
 		w.set_progress(float(presses) / PRESSES)
 	hud.set_qte("")
 	if presses >= PRESSES:
-		Audio.sfx("paper_tear", -2.0, 0.8)       # form ikiye yırtılır
+		Audio.sfx("kagit_yirt", 6.0, 0.93)       # form ikiye yırtılır
 	var tw := w.create_tween()
 	tw.tween_property(w, "modulate:a", 0.0, 0.6)
 	await tw.finished

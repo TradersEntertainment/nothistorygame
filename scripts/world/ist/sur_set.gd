@@ -16,6 +16,7 @@ extends RefCounted
 ## çıkınca sıfırlanır; eski bölümlerde hep null).
 
 const SurOyun := preload("res://scripts/world/ist/sur_oyun.gd")
+const AG := preload("res://scripts/world/ist/sur_oyun_ag.gd")
 
 ## Yeni set sahnesi kurulduğunda (SurSetSahne) etkin bağdaştırıcı; statik zemin işlevleri buna bakar.
 static var etkin: SurSet = null
@@ -25,11 +26,29 @@ var ad := "eski"
 ## TAŞIMA-7: sağlam sur kipi (TUR-11 SurOyun.saglam_yap; 28o 11 Nisan, 36b 9 Nisan: bombardıman başlamadı). Çerçeve aynı
 ## (gedik x 0 = varsayılan kipin oyun gediğinin yeri), ama sur gediksiz: moloz yok, sur yolu sürekli. Varsayılan false.
 var saglam := false
-var a: RefCounted = null            # SurOyun arayüzü (yeni)
+var a: RefCounted = null:           # SurOyun arayüzü (yeni)
+	set(v):
+		a = v
+		_ob_var = false
 var d: Dictionary = {}              # donmuş kesit (yeni)
-var ofs := Vector3.ZERO             # SurOyun yereli → bölüm çerçevesi
+var ofs := Vector3.ZERO:            # SurOyun yereli → bölüm çerçevesi
+	set(v):
+		ofs = v
+		_ob_var = false
+var dokuntu_y := Callable()          # hendek iç duvarı dibindeki döküntünün yüksekliği (SavasAlani._dokuntu); yoksa boş
+## Kalas köprü şu an takılı mı (SurSetSahne bağlar; boşsa takılı sayılır): sökükken orada zemin hendeğin dibidir, koşanlar havaya çıkmaz
+var kalas_takili := Callable()
 var _moloz: Array = []              # moloz boy kesiti (çerçeve z, y)
 var _engel: Array = []              # çerçevede Rect2 (x/z)
+## HIZ A2: donmuş kesitin zemin sorularında her çağrıda yeniden hesaplanan değerleri (hendek yakaları, yükseklikler, geçişler) bir
+## kez hesaplanır; a, ofs ya da sağlam kip değişince silinir. Değerler ve gecisler() sonucu birebir eskisi; çağıranlar yalnız okur.
+var _ob_var := false
+var _ob_gecis: Array = []
+var _ob_teras := 0.0
+var _ob_z0 := 0.0
+var _ob_z1 := 0.0
+var _ob_dip := 0.0
+var _ob_ova := 0.0
 
 
 # ------------------------------------------------------------------ kurulum
@@ -53,6 +72,7 @@ static func yeni(kesim := "mesoteikhion", p_saglam := false) -> SurSet:
 		# sağlam kip: çerçeve varsayılan kipin gediğinden (TUR-11 notu: gx gerekirse varsayılanın değeri); sonra gediksiz kopya
 		s.saglam = true
 		s.a.saglam_yap()
+		s._ob_var = false
 	else:
 		var pr: Dictionary = SurOyun.AG.moloz_profil(s.a)
 		for p: Vector2 in pr["pts"]:
@@ -276,6 +296,21 @@ func dis_yol_bos(x: float) -> bool:
 	return true
 
 
+## Dış sur yolunda x'e en yakın boş mazgal açıklığının x'i (iki diş arası; dişler insan boyu, kişi ancak açıklıkta görünür).
+## en_cok: bu kadar yakında açıklık yoksa dis_yol_x
+func mazgal_x(x: float, en_cok := INF) -> float:
+	var best := dis_yol_x(x)
+	if eski_mi:
+		return best
+	var bd := en_cok
+	for m: Dictionary in a.mazgallar("dis"):
+		var mx: float = (m["ayak"]["yerel"] as Vector3).x + ofs.x
+		if absf(mx - x) < bd and dis_yol_bos(mx):
+			bd = absf(mx - x)
+			best = mx
+	return best
+
+
 ## İç sur yolunda x kullanılabilir mi (iç kulelerin dışında)
 func ic_yol_bos(x: float) -> bool:
 	for tx: float in ic_kuleler():
@@ -293,7 +328,7 @@ func moloz_y(x: float, z: float) -> float:
 	return maxf(0.0, _moloz_ust(x, z))
 
 
-## Moloz tümseğinin üstü (yoksa −INF): SurOyunAg._tumsek ile aynı kesit (orta 2,1 m düz, omuz 3 m'de %35 alçak, 4,6'da taban)
+## Moloz tümseğinin üstü (yoksa −INF): AG._tumsek ile aynı kesit (orta 2,1 m düz, omuz 3 m'de %35 alçak, 4,6'da taban)
 func _moloz_ust(x: float, z: float) -> float:
 	if _moloz.is_empty() or z < (_moloz[0] as Vector2).x or z > (_moloz[_moloz.size() - 1] as Vector2).x:
 		return -INF
@@ -302,10 +337,15 @@ func _moloz_ust(x: float, z: float) -> float:
 	var dx := absf(x)
 	if dx <= 1.05:
 		return yc
+	var f := AG.yelpaze_f(yc - tb)
+	var omuz := lerpf(yc, tb, lerpf(0.35, 0.05, f))
+	var dis := lerpf(tb, yc, 0.72 * f)
 	if dx <= 3.0:
-		return lerpf(yc, lerpf(yc, tb, 0.35), (dx - 1.05) / 1.95)
+		return lerpf(yc, omuz, (dx - 1.05) / 1.95)
 	if dx <= 4.6:
-		return lerpf(lerpf(yc, tb, 0.35), tb, (dx - 3.0) / 1.6)
+		return lerpf(omuz, dis, (dx - 3.0) / 1.6)
+	if f > 0.0 and dx <= 4.6 + AG.YELPAZE:
+		return lerpf(dis, tb, (dx - 4.6) / AG.YELPAZE)
 	return -INF
 
 
@@ -356,10 +396,12 @@ func zemin_y(x: float, z: float) -> float:
 			if String(g["tur"]) == "dolgu" and dxg <= hw + 2.0:
 				var top := ova_y() + 0.06
 				yy = maxf(yy, top if dxg <= hw else lerpf(top, hendek_dip_y(), (dxg - hw) / 2.0))
-			elif String(g["tur"]) == "kalas" and dxg <= 0.8:
+			elif String(g["tur"]) == "kalas" and dxg <= 0.8 and (not kalas_takili.is_valid() or bool(kalas_takili.call())):
 				yy = maxf(yy, ova_y() + 0.04)
 	elif z > zm1 and z < zm1 + 0.9:
 		yy = ova_y() + 0.02
+	if dokuntu_y.is_valid():
+		yy = maxf(yy, dokuntu_y.call(x, z))
 	var m := _moloz_ust(x, z)
 	return maxf(yy, m) if m > -INF else yy
 
@@ -369,6 +411,14 @@ func dis_zemin_y(x: float, z: float) -> float:
 	if eski_mi:
 		return LandWalls.outside_y(x, z)
 	return zemin_y(x, z)
+
+
+## Hendeği katı olan kesimin iki ucu (çerçeve x; oyun dilimi ve yan dilimler): kıyıya konan görünmez engel buradan buraya uzanır,
+## kısa kalırsa yanından dolaşan oyuncu 6 m aşağı düşer. Eski set: ±32
+func kiyi_x() -> Vector2:
+	if eski_mi:
+		return Vector2(-32.0, 32.0)
+	return Vector2(ofs.x - float(a.yan_uc(-1.0)), ofs.x + float(a.yan_uc(1.0)))
 
 
 func _gecis_onunde(x: float, pay: float) -> bool:
@@ -381,7 +431,11 @@ func _gecis_onunde(x: float, pay: float) -> bool:
 # ------------------------------------------------------------------ teras, hendek, ova
 
 func teras_y() -> float:
-	return 0.0 if eski_mi else float(a.y_teras()) + ofs.y
+	if eski_mi:
+		return 0.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_teras
 
 
 ## Teras (dış surun dibi ile parateikhion arası): {z0, z1, y}. Eski: sur dibi ile korkuluk arası set (z 16–18,4)
@@ -392,15 +446,27 @@ func teras() -> Dictionary:
 
 
 func hendek_z0() -> float:
-	return 20.0 if eski_mi else float(d["zm0"]) + ofs.z
+	if eski_mi:
+		return 20.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_z0
 
 
 func hendek_z1() -> float:
-	return 36.0 if eski_mi else float(d["zm1"]) + ofs.z
+	if eski_mi:
+		return 36.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_z1
 
 
 func hendek_dip_y() -> float:
-	return -2.9 if eski_mi else float(a.y_hendek_dip()) + ofs.y
+	if eski_mi:
+		return -2.9
+	if not _ob_var:
+		_ob_kur()
+	return _ob_dip
 
 
 ## Hendek içinde t (0 yakın yaka … 1 uzak yaka) oranındaki z: eski hendek kesitindeki bir yeri yenisine taşımak için
@@ -414,7 +480,11 @@ func ova_z0() -> float:
 
 
 func ova_y() -> float:
-	return 0.0 if eski_mi else float(a.y_ova()) + ofs.y
+	if eski_mi:
+		return 0.0
+	if not _ob_var:
+		_ob_kur()
+	return _ob_ova
 
 
 ## Ova düğümünün kaydırması: eski setin ova koordinatları (z ≥ 36 düz y = 0; SiegeField, Assault'un ordusu, bataryalar,
@@ -429,6 +499,22 @@ func ova_ofs() -> Vector3:
 func gecisler() -> Array:
 	if eski_mi:
 		return []
+	if not _ob_var:
+		_ob_kur()
+	return _ob_gecis
+
+
+func _ob_kur() -> void:
+	_ob_teras = float(a.y_teras()) + ofs.y
+	_ob_z0 = float(d["zm0"]) + ofs.z
+	_ob_z1 = float(d["zm1"]) + ofs.z
+	_ob_dip = float(a.y_hendek_dip()) + ofs.y
+	_ob_ova = float(a.y_ova()) + ofs.y
+	_ob_gecis = _gecis_kur()
+	_ob_var = true
+
+
+func _gecis_kur() -> Array:
 	var out: Array = []
 	var h: Dictionary = a.hendek()
 	for g: Dictionary in h.get("gecis", []):
@@ -578,6 +664,18 @@ func ic_poterna() -> Vector3:
 		return Vector3(LandWalls.DEPOT.x + 3.5, 0.0, LandWalls.INNER_Z1 + 0.6)
 	var p: Dictionary = a.ic_poterna()
 	return Vector3(float(p["x"]) + ofs.x, 0.0, float(p["yuz_z"]) + ofs.z)
+
+
+## AÇIK DÜNYA: iç surun gerçek geçidinden yürüyüş, şehirden peribolosa (SurSetSahne.ic_gecit ile kurulduysa): [şehir yanı 5 m
+## önü, şehir eşiği, geçidin ortası, peribolos eşiği, peribolosta 3,4 m]. Kapı kapalı kurulur: SurSetSahne.ic_poterna_ac(true).
+## Geçit yoksa (ya da eski sette) boş dizi.
+func ic_gecit_yol() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if eski_mi or not bool(a.gecit):
+		return out
+	for p: Dictionary in (a.ic_poterna() as Dictionary)["yol"]:
+		out.append((p["yerel"] as Vector3) + ofs)
+	return out
 
 
 ## TAŞIMA-8: Romanos kapısı (karar 11-A; kesim sahnesinde kuzey yan dilim). {"x" (kapı ortası), "en", "ic_z0" (iç surun

@@ -1,0 +1,4 @@
+== --chapter=24 --autotest=niko_slow (rc=0)
+HAYVAN bayrak acik=1
+YUKLEMEAUDIT_KESIN scene=chapter24 evre=acilis toplam_ms=85609 en_uzun_bosluk_ms=10052 kaynak=sehir_289>kare ilk_kare_ms=10658 bosalt_ms=-1
+AUTOTEST PASS chapter=24 variant=niko_slow outcome=24.1 stumbles=0 kid=true niko=true steadied=2 kid_t=23.8

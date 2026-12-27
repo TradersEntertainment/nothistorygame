@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_kayma chapter8.tscn cemil@@Node3D@482 0.00 konus ayak=L deger=0.094 kayma_hiz=0.382 katman=2 anim=idle is= at=(6.2, 0.1, -2.6)
+VISAUDIT_ADAY ayak_kayma chapter8.tscn cemil@@Node3D@482 0.00 dur ayak=L deger=0.188 kayma_hiz=0.508 katman=1 anim=idle is= at=(6.2, 0.1, -2.6)
+VISAUDIT_ADAY ayak_kayma chapter8.tscn ajan@@Node3D@660 0.80 tasi ayak=R deger=0.098 kayma_hiz=0.393 katman=2 anim= is= at=(-0.4, 0.1, -1.4)
+AUTOTEST PASS chapter=8 variant= machine=free outcome=8.1 parts=["capacitor", "antenna", "tape"] catches=0 called=false solid=0

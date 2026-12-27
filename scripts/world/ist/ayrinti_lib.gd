@@ -142,6 +142,13 @@ static func lbl(p: Node3D, text: String, pos: Vector3, px: int, col: Color, rot 
 	return Props.label(p, text, pos, px, col, rot)
 
 
+## 1453 tabelası: harfler elle boyanmış
+static func yazi(p: Node3D, text: String, pos: Vector3, px: int, col: Color, rot := Vector3.ZERO, en := 0.0) -> Node3D:
+	if lod >= 1:
+		return null
+	return preload("res://scripts/level/el_yazi.gd").tabela(p, text, pos, px, col, rot, en)
+
+
 ## Dört ayaklı hayvan: gövde uzunluğu bl (z ekseni boyunca, baş -z yönünde), gövde yüksekliği bh, ayak boyu lh.
 static func quad(p: Node3D, bl: float, bh: float, lh: float, col: Color, head_col: Color, ear := 0.0, tail := true, neck_up := 0.0) -> void:
 	var body_y := lh + bh * 0.5

@@ -1,0 +1,9 @@
+== 21o - (rc=0)
+AUTOTEST PASS chapter=21o variant= outcome=21O.1 dug=6 raid=true ear=false
+== 21o =ear (rc=0)
+AUTOTEST PASS chapter=21o variant=ear outcome=21O.1 dug=6 raid=true ear=true
+== 21o =lose (rc=0)
+AUTOTEST PASS chapter=21o variant=lose outcome=21O.1 dug=6 raid=false ear=false
+== 21o =smoke (rc=0)
+AUTOTEST PASS chapter=21o variant=smoke outcome=21O.2 dug=6 raid=true ear=false
+KOSU=4 PASS=4 FAIL=0 TIMEOUT=0 SCRIPT_ERROR=0 VISAUDIT=0 WALKTHRU_HATA=0 GORUNMEZZEMIN=0 YUKLEME_KESIN=0

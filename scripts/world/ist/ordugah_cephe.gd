@@ -66,7 +66,7 @@ static func siper(host: Node3D, line: PackedVector2Array, lod: int, tohum := 8) 
 				match k_ist % 4:
 					0: _merdivenler(wd, Vector3(pi_.x, y, pi_.y), yd, r)
 					1: _cali_tomruk(wd, e, Vector3(pi_.x, y, pi_.y), yd, r)
-					2: Y._gulle_piramit(m, Vector3(pi_.x, y, pi_.y), 0.3, 3, K.TAS)
+					2: Y._gulle_piramit(m, Vector3(pi_.x, y, pi_.y), Y.GULLE_R, 4, Y.TAS_GULLE, 8 if lod == 0 else 5)
 					3: _kalas(wd, Vector3(pi_.x, y, pi_.y), yd)
 				k_ist += 1
 				# yığının başında iş yapan
@@ -153,23 +153,28 @@ static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7) -> 
 		kisi.append([Vector3(gx + 2.6, TH, fz - 5.6), PI * 0.6, "saka"])
 		x0 += seg_w + 2.6
 	# sedde arkası okçular / mızraklılar
-	for q in maxi(2, n):
-		kisi.append([Vector3(-W * 0.5 + 2.0 + q * (W - 4.0) / maxf(1.0, maxi(2, n) - 1.0), TH, fz - 2.6), r.randf_range(-0.2, 0.2), "okcu"])
+	for q in maxi(2, n):          # batı uçta seddeye çıkan rampa var: ilki onun doğusunda
+		kisi.append([Vector3(-W * 0.5 + 3.4 + q * (W - 5.4) / maxf(1.0, maxi(2, n) - 1.0), TH, fz + Y.ileri(buyuk) - 2.6), r.randf_range(-0.2, 0.2), "okcu"])
 	# arkada: gülle arabası başında ve öküzlerin yanında
 	kisi.append([Vector3(-W * 0.25 + 1.6, 0, -D / 2.0 - 3.4), PI, "kazma"])
 	kisi.append([Vector3(-W * 0.25 + 4.2, 0, -D / 2.0 - 9.5), -PI / 2.0, "seyis"])
 	var hay := PackedVector3Array()
 	if buyuk:
 		var w := B.new("wood")
-		for i in 14:
-			var p := Vector3(-14.0 + (i % 7) * 2.3, 0, -D / 2.0 - 14.0 - (i / 7) * 3.2)
-			Y._okuz(w, p, 0.0, r)
-			hay.append(p)
+		for i in 8:          # iki sıra, sıra başına üç koşulu çift ve bir yedek öküz
+			var p := Vector3(-12.85 + (i % 4) * 4.6 - (1.15 if i % 4 == 3 else 0.0), 0, -D / 2.0 - 14.0 - (i / 4) * 3.4)
+			if i % 4 == 3:
+				Y._okuz(w, p, 0.0, r)
+				hay.append(p)
+			else:
+				Y._okuz_cift(w, p, 0.0, r)
+				hay.append(p - Vector3(0.75, 0, 0))
+				hay.append(p + Vector3(0.75, 0, 0))
 		w.done(host, "okuz_sirasi")
 		kisi.append([Vector3(-16.0, 0, -D / 2.0 - 15.5), PI / 2.0, "seyis"])
 		kisi.append([Vector3(3.0, 0, -D / 2.0 - 15.5), -PI / 2.0, "seyis"])
 	for i in 2:
-		hay.append(Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 8.5 - i * 2.0))
+		hay.append(Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 8.75 - i * 1.5))
 	# yerel y: zemine oturt (teras üstündekiler TH'de)
 	for k: Array in kisi:
 		var p0: Vector3 = k[0]

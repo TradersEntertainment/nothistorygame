@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter39o.tscn asker_yeniceri@@Node3D@35185 3.00 tasi ayak=L deger=0.019 kayma_hiz=0.124 kare=1 katman=2 anim= is= at=(1.0, 0.0, -63.6)
+VISAUDIT_ADAY ayak_kayma_acilis chapter39o.tscn asker_yeniceri@@Node3D@35185 2.56 tasi ayak=L deger=0.473 kayma_hiz=1.453 kare=2 katman=2 anim= is= at=(1.1, 0.0, -63.2)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter39o.tscn asker_yeniceri@@Node3D@31664 2.99 tasi ayak=R deger=0.013 kayma_hiz=0.089 kare=1 katman=2 anim=run is= at=(-0.4, 0.0, -19.9)
+AUTOTEST PASS chapter=39o variant= outcome=39O.1 flags=6/6 lost=0 wrong=0 door=98 broke=false tez=1 struggle=0 lowered=true roof=83 answer=write called=false axes=2

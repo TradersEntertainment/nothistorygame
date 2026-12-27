@@ -10,6 +10,7 @@ extends RefCounted
 
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
+const KUME := preload("res://scripts/level/agac_kume.gd")
 
 static var _ot: ArrayMesh
 static var _cali: ArrayMesh
@@ -28,6 +29,17 @@ static func etek_malzeme() -> ShaderMaterial:
 		# yerel uzaydaki aşınma maskesi ve kıyı ipucu etekte anlamsız (dilim yerel y ≈ 0): kapalı
 		_etek_mat.set_shader_parameter("asinma_acik", 0.0)
 	return _etek_mat
+
+
+
+## Taş döşemenin dünya dikdörtgeni: etek bunun üstünde kırıntılı biter (sahne: döşemeyi kuran düğüm; o gidince kapanır)
+static func doseme(sahne: Node, r: Rect2, y := 0.0) -> void:
+	var m := etek_malzeme()
+	m.set_shader_parameter("doseme", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+	m.set_shader_parameter("doseme_y", y)
+	sahne.tree_exiting.connect(func() -> void: m.set_shader_parameter("doseme", Vector4.ZERO))
+
+
 static var sayac := {"etek": 0, "ucgen": 0}
 
 
@@ -104,6 +116,11 @@ static func yuz(e: Dictionary, x0: float, x1: float, zf: float, s: float, y: flo
 			for k: Array in kes:
 				dk = minf(dk, minf(absf(x - (float(k[0]) - 0.6)), absf(x - (float(k[1]) + 0.6))))
 			var ink := smoothstep(0.0, 3.0, dk)
+			# Kesimin uçları: komşu kesim başka tohumla kuruluyor, iki eteğin boyu tutmuyor, arada altı görünen dik bir
+			# yarık kalıyordu (21, x −32). İki uçta aynı boya ve ene iner
+			var ucta := smoothstep(0.0, 3.0, minf(x - x0, x1 - x))
+			h0 = lerpf(0.42, h0, ucta)
+			W = lerpf((en_min + en_max) * 0.5, W, ucta)
 			h0 *= ink
 			for k: Array in duz:
 				var dd := maxf(float(k[0]) - x, x - float(k[1]))
@@ -111,7 +128,7 @@ static func yuz(e: Dictionary, x0: float, x1: float, zf: float, s: float, y: flo
 			W = maxf(W * lerpf(0.45, 1.0, ink), 0.5)
 			for cc: float in [-0.35, 0.0, 0.35, 0.8, W * 0.45, W * 0.7, W]:
 				var t := clampf(cc / W, 0.0, 1.0)
-				var yy := h0 + 0.05 if cc < 0.0 else h0 * pow(1.0 - t, 1.6) * (1.0 + (_h(roundi(x * 5.0), roundi(cc * 9.0)) - 0.5) * 0.3)
+				var yy := h0 + 0.05 if cc < 0.0 else h0 * pow(1.0 - t, 1.6) * (1.0 + (_h(roundi(x * 5.0), roundi(cc * 9.0)) - 0.5) * 0.3 * ucta)
 				if cc >= W:
 					yy = -0.03
 				row.append([cc, yy])
@@ -157,6 +174,10 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 			var uc: Color = arazi_renk(wv.x, wv.z) if dunya else _kesim_renk(wv.x + float(e.get("ox", 0.0)), wv.z, dd + 0.35)
 			if k == m - 1:
 				col = uc
+				if e.has("ince") and dunya:      # görünen ince etek uçta arazinin otuna karışır (kahverengi testere dişi kenar)
+					var kr: Array = OTURTMA.renk(wv.x, wv.z)
+					if kr.size() > 2 and float(kr[1]) > 0.0:
+						col.a = 1.0 - float(kr[2])
 			else:
 				var toz := OTURTMA.R_TOZ.lerp(OTURTMA.R_TOPRAK, hz * 0.7)
 				if hz > 0.78:
@@ -173,13 +194,17 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 				col.a = lerpf(0.04, uc.a, tk)
 			cr.append(col)
 		cols.append(cr)
+	if e.has("ince"):
+		_ince(e["ince"], xf, ra, rb, cols)
 	for k in m - 1:
 		var a: Vector3 = ra[k]
 		var b: Vector3 = ra[k + 1]
 		var c: Vector3 = rb[k]
 		var d: Vector3 = rb[k + 1]
-		_tri(st, a, b, c, cols[0][k], cols[0][k + 1], cols[1][k])
-		_tri(st, b, d, c, cols[0][k + 1], cols[1][k + 1], cols[1][k])
+		var u0 := _yatis(k, m)
+		var u1 := _yatis(k + 1, m)
+		_tri(st, a, b, c, cols[0][k], cols[0][k + 1], cols[1][k], u0, u1, u0)
+		_tri(st, b, d, c, cols[0][k + 1], cols[1][k + 1], cols[1][k], u1, u1, u0)
 		e["n"] = int(e["n"]) + 2
 	# saçılan döküntü ve bitki (yalnız yakın)
 	if int(e["lod"]) == 0:
@@ -201,7 +226,44 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 				(e["cali"] as Array).append(Transform3D(Basis(Vector3.UP, hz2 * TAU).scaled(Vector3(sc2, sc2 * (0.7 + 0.3 * hz), sc2)), p - Vector3(0, 0.08, 0)))
 
 
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+## Döşemenin üstüne yayılan eteğin görünen ağı (hub, 8y): kesitler arası beşe bölünür, dış yarısı gürültüyle iner çıkar;
+## toprak taşın üstünde cetvelle kesilmiş üçgen değil, düzensiz bir kıyıyla biter. Çarpışma kaba ağda kalır.
+static func _ince(st: SurfaceTool, xf: Transform3D, ra: Array, rb: Array, cols: Array) -> void:
+	var m := ra.size()
+	var N := 5
+	var p: Array = []
+	var c: Array = []
+	for q in N + 1:
+		var t := float(q) / N
+		var pr: Array = []
+		var cr: Array = []
+		for k in m:
+			var v := (ra[k] as Vector3).lerp(rb[k], t)
+			var w := xf * v
+			var g := sin(w.x * 2.3 + w.z * 1.1) * 0.4 + sin(w.x * 1.2 - w.z * 3.1 + 1.3) * 0.35 + sin(w.x * 5.9 + w.z * 4.7) * 0.25
+			v.y += g * [0.0, 0.0, 0.01, 0.03, 0.07, 0.085, 0.0][mini(k, 6)]
+			pr.append(v)
+			cr.append((cols[0][k] as Color).lerp(cols[1][k], t))
+		p.append(pr)
+		c.append(cr)
+	for q in N:
+		for k in m - 1:
+			var u0 := _yatis(k, m)
+			var u1 := _yatis(k + 1, m)
+			_tri(st, p[q][k], p[q][k + 1], p[q + 1][k], c[q][k], c[q][k + 1], c[q + 1][k], u0, u1, u0)
+			_tri(st, p[q][k + 1], p[q + 1][k + 1], p[q + 1][k], c[q][k + 1], c[q + 1][k + 1], c[q + 1][k], u1, u1, u0)
+
+
+## Eteğin ucu arazinin ışığını alır (normal yukarı döner): alçak güneşte dışa eğik uç kararıp aydınlık arazide testere dişi
+## gibi üçgen üçgen seçiliyordu (12b şafağı). Renk zaten aynıydı.
+## Uç köşesi (son satır) 10 döner: _tri onu tam yatık sayar ve UV2 ile işaretler (kırıntı yalnız son şeritte)
+static func _yatis(k: int, m: int) -> float:
+	if k >= m - 1:
+		return 10.0
+	return smoothstep(0.35, 0.80, float(k) / maxf(m - 1, 1))
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, ua := 0.0, ub := 0.0, uc := 0.0) -> void:
 	var n := (b - a).cross(c - a)
 	if n.length_squared() < 1e-10:
 		return
@@ -212,10 +274,14 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color,
 		var tc := cb
 		cb = cc
 		cc = tc
+		var tu := ub
+		ub = uc
+		uc = tu
 	var nn := -(b - a).cross(c - a).normalized()
-	for p in [[a, ca], [b, cb], [c, cc]]:
+	for p in [[a, ca, ua], [b, cb, ub], [c, cc, uc]]:
 		st.set_color(p[1])
-		st.set_normal(nn)
+		st.set_uv2(Vector2(1.0 if float(p[2]) > 5.0 else 0.0, 0.0))      # uç: gölgelendirici kırıntılayarak bitirir (zemin_v2 "uc")
+		st.set_normal(nn.lerp(Vector3.UP, minf(p[2], 1.0)).normalized())
 		st.add_vertex(p[0])
 
 
@@ -267,6 +333,12 @@ static func kule(e: Dictionary, poly: PackedVector2Array, y: float, ic_z: float,
 			else KULE._dis_normal(p0, a, c2).lerp(KULE._dis_normal(a, b, c2), 0.5).normalized()
 		var nb := KULE._dis_normal(a, b, c2) if _kapiya_bakar(b, p3, c2, e) \
 			else KULE._dis_normal(a, b, c2).lerp(KULE._dis_normal(b, p3, c2), 0.5).normalized()
+		# Komşu kenar geçide bakıp atlandıysa etek o köşede döşemenin altına iner (tam yükseklikte, bıçakla kesilmiş gibi
+		# bitiyordu: 12b ve 8y'de taş yolun üstünde düz kenarlı kahverengi levha)
+		var sonuk_a := _kapiya_bakar(p0, a, c2, e)
+		var sonuk_b := _kapiya_bakar(b, p3, c2, e)
+		var ka := a
+		var kb := b
 		if ic_kule:
 			if a.y < kirp and b.y > kirp:
 				a = a.lerp(b, (kirp - a.y) / (b.y - a.y))
@@ -288,12 +360,19 @@ static func kule(e: Dictionary, poly: PackedVector2Array, y: float, ic_z: float,
 				var hx := _h(tohum + roundi(p.x * 3.0), roundi(p.y * 3.0))
 				var h0 := 0.35 + 0.45 * hx
 				var Wl := W * (0.8 + 0.5 * hx)
+				var ink := 1.0
+				if sonuk_a:
+					ink = smoothstep(0.0, 2.4, p.distance_to(ka))
+				if sonuk_b:
+					ink = minf(ink, smoothstep(0.0, 2.4, p.distance_to(kb)))
+				h0 *= ink
 				var row: Array = []
 				for c: float in [-0.5, 0.0, 0.35, 0.8, Wl * 0.5, Wl * 0.75, Wl]:
 					var tt := clampf(c / Wl, 0.0, 1.0)
 					var yy := h0 + 0.05 if c < 0.0 else h0 * pow(1.0 - tt, 1.6)
 					if c >= Wl:
 						yy = -0.03
+					yy -= 0.05 * (1.0 - ink)
 					var pp := p + nr * c
 					# SUR-OYUN 4e: merdiven ayak izinde etek yere iner (basamağa taşmaz)
 					if c > 0.0 and merdiven_duzelt:
@@ -391,60 +470,71 @@ void fragment() {
 	return _bant_mat
 
 
-## Ot öbeği: 7 ince, eğik yaprak (iki yüzlü üçgen; piramit değil)
+## Ot öbeği: 14 ince yaprak, boyları karışık; her biri dipten dik çıkıp ucunda kıvrılır, kimi kurumuş (7 geniş düz üçgendi:
+## duvar dibinde kâğıttan kesilmiş sarı yıldız gibi duruyordu)
 static func ot_mesh() -> ArrayMesh:
 	if _ot != null:
 		return _ot
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 7:
-		var a := TAU * k / 7.0 + _h(k, 3) * 0.6
-		var r := 0.04 + 0.08 * _h(k, 5)
-		var base := Vector3(cos(a) * r, 0.0, sin(a) * r)
-		var lean := Vector3(cos(a), 0.0, sin(a)) * (0.12 + 0.18 * _h(k, 9))
-		var hgt := 0.35 + 0.35 * _h(k, 7)
-		var side := Vector3(-sin(a), 0.0, cos(a)) * 0.035
-		var tip := base + lean + Vector3(0, hgt, 0)
-		# TUR-7: tozlu-solgun (uç sarı diken gibi parlamasın)
-		var c0 := Color(0.50, 0.52, 0.32)
-		var c1 := Color(0.68, 0.64, 0.44)
-		for f in 2:
-			var v := [base - side, base + side, tip] if f == 0 else [base + side, base - side, tip]
-			var nr := (Vector3(0, 0.4, 0) + Vector3(cos(a), 0, sin(a)) * (1.0 if f == 0 else -1.0)).normalized()
-			for m in 3:
-				st.set_color(c1 if m == 2 else c0)
-				st.set_normal(nr)
-				st.add_vertex(v[m])
+	for k in 14:
+		var a := TAU * k / 14.0 * 2.0 + _h(k, 3) * 1.3
+		var r := 0.015 + 0.085 * _h(k, 5)
+		var yon := Vector3(cos(a), 0.0, sin(a))
+		var base := yon * r
+		var hgt := 0.16 + 0.42 * _h(k, 7) * _h(k, 7) + 0.06 * _h(k, 13)
+		var egim := hgt * (0.22 + 0.55 * _h(k, 9))
+		var yb := a + (_h(k, 11) - 0.5) * 1.6
+		var side := Vector3(-sin(yb), 0.0, cos(yb)) * (0.0085 + 0.006 * _h(k, 15))
+		var orta := base + yon * egim * 0.30 + Vector3(0, hgt * 0.60, 0)
+		var tip := base + yon * egim + Vector3(0, hgt * (0.98 - 0.25 * _h(k, 9)), 0)
+		var kuru := _h(k, 17) > 0.62
+		var c0 := Color(0.36, 0.38, 0.22) if not kuru else Color(0.46, 0.41, 0.27)
+		var c1 := Color(0.50, 0.52, 0.32) if not kuru else Color(0.60, 0.54, 0.37)
+		var c2 := Color(0.60, 0.60, 0.40) if not kuru else Color(0.68, 0.61, 0.43)
+		var nr := (Vector3(0, 0.9, 0) + yon * 0.5).normalized()
+		for v: Array in [[base - side, c0], [base + side, c0], [orta + side * 0.8, c1], [base - side, c0], [orta + side * 0.8, c1], [orta - side * 0.8, c1],
+				[orta - side * 0.8, c1], [orta + side * 0.8, c1], [tip, c2]]:
+			st.set_color(v[1])
+			st.set_normal(nr)
+			st.add_vertex(v[0])
+		for v: Array in [[base + side, c0], [base - side, c0], [orta + side * 0.8, c1], [orta + side * 0.8, c1], [base - side, c0], [orta - side * 0.8, c1],
+				[orta + side * 0.8, c1], [orta - side * 0.8, c1], [tip, c2]]:
+			st.set_color(v[1])
+			st.set_normal(nr)
+			st.add_vertex(v[0])
 	_ot = st.commit()
 	return _ot
 
 
-## Çalı: düzensiz, alçak yuvarlak öbek (köşeleri oynatılmış küre; birkaç tutam)
+## Çalı: üç alçak öbek; içi koyu, dışı sık yaprak kümesi (agac_kume dokusu), dipten çıkan ince dallar. Eskisi düz renkli
+## köşeli toplardı ("zeytin yeşili kaya"). Kendi malzemesiyle gelir (Scenery.scatter ve _mm onu kullanır).
 static func cali_mesh() -> ArrayMesh:
 	if _cali != null:
 		return _cali
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g := KUME.Ag.new()
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 77
+	var y1 := Color("6c7146")      # gölgelendirici rengi 2,2 üsle koyultur: gece yerde kapkara delik gibi okunuyordu
+	var y2 := Color("a5a26c")
+	var dal := Color("7a664e")
 	for b in 3:
-		var sm := SphereMesh.new()
-		sm.radius = 0.45 - b * 0.08
-		sm.height = 0.7 - b * 0.12
-		sm.radial_segments = 7
-		sm.rings = 4
-		var arr := sm.get_mesh_arrays()
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var off := Vector3((b - 1) * 0.35, 0.25 - b * 0.03, (_h(b, 2) - 0.5) * 0.5)
-		for k in ix.size():
-			var v := vs[ix[k]]
-			var hh := fposmod(sin(snappedf(v.x, 0.01) * 21.3 + snappedf(v.y, 0.01) * 51.1 + snappedf(v.z, 0.01) * 17.9 + b) * 9341.7, 1.0)
-			var vv := v * (0.75 + 0.45 * hh) + off
-			var g := 0.75 + 0.35 * hh
-			# TUR-7: tozlu zeytin-kahve (fosforlu yeşil top okunuyordu)
-			st.set_color(Color(0.30 * g, 0.31 * g, 0.19 * g).lerp(Color(0.36, 0.31, 0.22), 0.25 * hh))
-			st.add_vertex(vv)
-	st.generate_normals()
-	_cali = st.commit()
+		var m := Vector3((b - 1) * 0.33, 0.27 - b * 0.03, (_h(b, 2) - 0.5) * 0.45)
+		var r := 0.36 - b * 0.05
+		g.cekirdek(m, Vector3(r * 0.6, r * 0.5, r * 0.6), y1.darkened(0.35), 0.1, 6, 4)
+		for d in 3:
+			var an := d * 2.1 + b
+			g.dal(Vector3(m.x * 0.6 + cos(an) * 0.05, -0.06, m.z * 0.6 + sin(an) * 0.05), m + Vector3(cos(an) * r * 0.6, r * 0.45, sin(an) * r * 0.6), 0.016, 0.006, dal, 4)
+		for q in 22:
+			var y := 1.0 - 1.55 * (q + 0.5) / 22.0
+			var an: float = q * 2.39996 + b * 1.3 + rn.randf_range(-0.25, 0.25)
+			var k := sqrt(maxf(0.0, 1.0 - y * y))
+			var dd := Vector3(cos(an) * k, y, sin(an) * k)
+			var yatik := (dd + Vector3(rn.randf_range(-0.7, 0.7), rn.randf_range(-0.5, 0.5), rn.randf_range(-0.7, 0.7))).normalized()
+			var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
+			g.kart(m + dd * Vector3(r, r * 0.74, r) * (0.86 if q % 3 != 0 else 0.62), dd, yan, yatik.cross(yan), r * rn.randf_range(0.36, 0.52),
+				y1.darkened(0.25), y2.lerp(y1, rn.randf() * 0.5), Vector3(0, 0.15, 0), 0.12)
+	_cali = g.bitir(KUME.mat())
 	return _cali
 
 
@@ -495,6 +585,9 @@ static func kur(root: Node3D, lay: Dictionary, lod: int, xw: Array, dy: float, k
 		"xf": xw[1] if xw[0] else Transform3D(), "dunya": bool(xw[0]) and not OTURTMA.kusak.is_empty(),
 		"ot": [], "tas": [], "cali": [], "_px": 0.0, "yasak": kes.get("yasak", []), "ox": _kesim_ox(root),
 		"kapi": kes.get("kapi", [])}
+	if lod == 0 and IstSurlar.sehir_alt < -0.2:
+		e["ince"] = SurfaceTool.new()
+		(e["ince"] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 	var zi0: float = d["zi0"]
 	var zi1: float = d["zi1"]
 	var zo0: float = d["zo0"]
@@ -559,6 +652,8 @@ static func kur(root: Node3D, lay: Dictionary, lod: int, xw: Array, dy: float, k
 			body.name = "SurDibiEtekGovde"
 			var cs := CollisionShape3D.new()
 			cs.shape = mi.mesh.create_trimesh_shape()
+			if e.has("ince"):
+				mi.mesh = (e["ince"] as SurfaceTool).commit()
 			body.add_child(cs)
 			root.add_child(body)
 		sayac["etek"] = int(sayac["etek"]) + 1
@@ -583,4 +678,4 @@ static func kur(root: Node3D, lay: Dictionary, lod: int, xw: Array, dy: float, k
 		_mm(root, ot_mesh(), e["ot"], _ot_mat, "SurDibiOt")
 		# TUR-7: düşmüş taş ince taneli kireçtaşı (kaya üstünde blok deseni ahşap damarı gibi okunuyordu)
 		_mm(root, KULE.kaya_mesh(), e["tas"], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat(), "SurDibiTas")
-		_mm(root, cali_mesh(), e["cali"], _ot_mat, "SurDibiCali")
+		_mm(root, cali_mesh(), e["cali"], KUME.mat(), "SurDibiCali")

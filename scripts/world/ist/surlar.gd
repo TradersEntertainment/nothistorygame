@@ -189,7 +189,17 @@ static func _layout(L: float, k: float, seed: int, o: Dictionary) -> Dictionary:
 	lay["ramp_len"] = MD / 0.36
 	lay["ramp_a_x"] = -L * 0.32 + (L * 0.0)
 	lay["ramp_b_x"] = L * 0.32
+	if o.get("rampa_sig", false):          # yeni şehrin dilimleri; bölüm setleri sözleşmedeki ölçüyle kalır
+		lay.merge(rampa_yer(L, MD), true)
 	return lay
+
+
+## Yeni şehirde hendek rampası: dilime sığan kısa rampa (31°), ayağı uçtaki dolu bölmeden 2 m içeride; arazi çarpışması
+## buna göre oyulur (IstSurOturtma.kur). Uzun rampanın ayağı bölmenin içine ya da dilimin dışına düşüyor, hendeğe inen çıkamıyordu.
+static func rampa_yer(L: float, MD: float) -> Dictionary:
+	var rl := MD / 0.6
+	var x := minf(L * 0.32, L * 0.5 - rl - 5.0)
+	return {"ramp_len": rl, "ramp_a_x": -x, "ramp_b_x": x, "ramp_z": 1.8, "ramp_w": 3.6}
 
 
 # ------------------------------------------------------------------ küçük yardımcılar
@@ -212,6 +222,7 @@ static func _s(p: Node3D, lo: Vector3, hi: Vector3, col: Color, pat := "ashlar",
 		body.add_child(cs)
 		if nc:
 			body.set_meta("no_climb", true)
+		_adim(body, pat)
 		p.add_child(body)
 		return body
 	if lod <= 1:
@@ -219,10 +230,17 @@ static func _s(p: Node3D, lo: Vector3, hi: Vector3, col: Color, pat := "ashlar",
 		Props.set_pattern(b, col, pat)
 		if nc:
 			b.set_meta("no_climb", true)
+		_adim(b, pat)
 		return b
 	var m := Props.box(p, size, pos, col)
 	m.material_override = Props.mat(col, 0.0, false, "ashlar_far" if pat == "ashlar" else pat)
 	return m
+
+
+## Adım sesi: levhanın görünen ağı birleştirilip katısından ayrılıyor, desen oradan okunamıyordu (peribolos ve dış set taş çalıyordu)
+static func _adim(b: Node3D, pat: String) -> void:
+	if pat in ["dirt", "wood"]:
+		b.set_meta("adim", "soft" if pat == "dirt" else "wood")
 
 
 ## Yalnız görünen (çarpışmasız) ince ayrıntı
@@ -271,7 +289,52 @@ static func _stairs_x(p: Node3D, x0: float, dir: float, zc: float, w: float, y0:
 		var xb := x0 + dir * tread * (i + 1)
 		var lo := Vector3(minf(xa, xb), top - h, zc - w * 0.5)
 		var hi := Vector3(maxf(xa, xb), top, zc + w * 0.5)
-		_s(p, lo, hi, col, "flagstone", lod)
+		_s(p, lo, hi, col.darkened(0.2) if lod <= 1 else col, "flagstone", lod)
+	if lod <= 1 and not carp_only and _ic(cx):
+		_basamak_taslari(p, x0, dir, zc, w, y0, h, n, tread, col)
+
+
+## Basamak taşları (yalnız görünüm, tek ağ): her basamağın üstünde alna 4 cm taşan aşınmış taş. Altındaki rıht koyu kalır;
+## önden bakınca merdiven düz sarı levha gibi okunuyordu.
+static func _basamak_taslari(p: Node3D, x0: float, dir: float, zc: float, w: float, y0: float, h: float, n: int, tread: float, col: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var ust := y0 + h * (i + 1) + 0.004
+		var on := x0 + dir * (tread * i - 0.04)
+		var arka := x0 + dir * (tread * (i + 1) + 0.01)
+		var zb := 6
+		for j in zb:
+			var za := zc - w * 0.5 - 0.02 + (w + 0.04) * j / zb
+			var zz := zc - w * 0.5 - 0.02 + (w + 0.04) * (j + 1) / zb
+			# ayak ortada aşındırır: alın ortada geri ve aşağıda
+			var a1 := 0.022 * sin(PI * float(j) / zb) + 0.006 * sin(i * 5.1 + j * 2.3)
+			var a2 := 0.022 * sin(PI * float(j + 1) / zb) + 0.006 * sin(i * 5.1 + (j + 1) * 2.3)
+			var u1 := Vector3(on + dir * a1, ust - maxf(a1, 0.0) * 0.5, za)
+			var u2 := Vector3(on + dir * a2, ust - maxf(a2, 0.0) * 0.5, zz)
+			var b1 := Vector3(arka, ust, za)
+			var b2 := Vector3(arka, ust, zz)
+			var d1 := Vector3(on + dir * (a1 + 0.008), ust - 0.062, za)
+			var d2 := Vector3(on + dir * (a2 + 0.008), ust - 0.062, zz)
+			_dort(st, u1, u2, b2, b1, Vector3.UP)
+			_dort(st, d1, d2, u2, u1, Vector3(-dir, 0.12, 0).normalized())
+			_dort(st, d1 + Vector3(dir * 0.05, 0, 0), d2 + Vector3(dir * 0.05, 0, 0), d2, d1, Vector3.DOWN)
+		for s: float in [-1.0, 1.0]:
+			var z := zc + s * (w * 0.5 + 0.02)
+			_dort(st, Vector3(on, ust - 0.062, z), Vector3(arka, ust - 0.062, z), Vector3(arka, ust, z), Vector3(on, ust, z), Vector3(0, 0, s))
+	var mi := MeshInstance3D.new()
+	mi.name = "Basamak_Taslari"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(col.darkened(0.1), 0.0, false, "flagstone")
+	p.add_child(mi)
+
+
+## Dörtgen: köşe sırası ne olursa olsun yüzü n yönüne bakar
+static func _dort(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+	var ters := (b - a).cross(c - a).dot(n) > 0.0      # Godot ön yüzü saat yönü
+	for q: Vector3 in ([a, c, b, a, d, c] if ters else [a, b, c, a, c, d]):
+		st.set_normal(n)
+		st.add_vertex(q)
 
 
 static func _segs(x0: float, x1: float, cut: Array) -> Array:
@@ -437,6 +500,29 @@ static func _dunya_xf(n: Node3D) -> Array:
 	return [true, ZEMIN.xf_dunya * acc]
 
 
+## Şehirdeki dilimin dünya dönüşümü: [var mı, dönüşüm] (kesim sahnelerinde IstGeo'nun yüksekliği geçersizdir: yok)
+static func _temel_xf(host: Node3D, root: Node3D) -> Array:
+	return _dunya_xf(root) if IstSehir.v2 and not _kesimde(host) else [false, Transform3D()]
+
+
+## x0…x1 × z0…z1 ayak izinde arazi tabanın `esik` m'sinden aşağıdaysa altına araziye inen taş temel (en çok 8 m'lik parçalar)
+static func _alt_temel(p: Node3D, xw: Array, x0: float, x1: float, z0: float, z1: float, esik: float, col: Color, lod: int) -> void:
+	if not xw[0] or lod >= 2:
+		return
+	var xf: Transform3D = xw[1]
+	var n := maxi(1, ceili((x1 - x0) / 8.0))
+	for i in n:
+		var a := lerpf(x0, x1, float(i) / n)
+		var b := lerpf(x0, x1, float(i + 1) / n)
+		var alt := 0.0
+		for t: float in [0.0, 0.5, 1.0]:
+			for z: float in [z0, (z0 + z1) * 0.5, z1]:
+				var w := xf * Vector3(lerpf(a, b, t), 0.0, z)
+				alt = minf(alt, IstGeo.h(w.x, w.z) - w.y)
+		if alt < esik:
+			_s(p, Vector3(a, maxf(alt, -16.0) - 0.6, z0), Vector3(b, -0.03, z1), col, "ashlar", lod, true)
+
+
 ## Dış bölgenin (hendek kuşağı) kademesi: hendeğin dış yakasında arazi dilim tabanından ne kadar aşağıda (ortanca;
 ## 0 … −14 m; 1,5 m'den azsa 0). xf: dilim kökünün dünya dönüşümü.
 static func dis_dy(xf: Transform3D, L: float, k: float) -> float:
@@ -495,6 +581,10 @@ static func _kesimde(n: Node) -> bool:
 	return false
 
 
+## Şehir önündeki dikiş arkalığının üstü. Bölümün kendi döşemesi olan yerde (hub, 8y) SurHub.kur alçaltır: levha döşemeyle
+## aynı düzlemde titriyor (12b, 10h: kapı önünde çizgi çizgi zemin), 8y'de kenarı yerde bej çizgi oluyordu.
+static var sehir_alt := -0.12
+
 static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Dictionary) -> Node3D:
 	var lay := _layout(L, k, seed, o)
 	var d: Dictionary = lay["d"]
@@ -529,11 +619,15 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	# OTURTMA: zemin artık arazinin kendisi (kuşak düzlük kayıtları: arazi dilim tabanında). Şehir önü kaldırımı, peribolos ve
 	# teras levhaları kalktı (düz gri levha / kalınlığı görünen yatay yüzey olmasın); yerlerinde arazinin 0,12 m altında
 	# yalnız dikiş arkalığı. Duvar altları 3 m'lik temel (arazi dilim ucunda komşu tabana geçerken alt kenar görünmesin).
-	_s(root, Vector3(x0, -3.0, zi0 - 4.0), Vector3(x1, -0.12, zi0), Color("7a6650"), "dirt", lod)
+	_s(root, Vector3(x0, -3.0, zi0 - 4.0), Vector3(x1, sehir_alt, zi0), Color("7a6650"), "dirt", lod)
+	var ag_xf := _temel_xf(host, root)
 	# (temel levhaları duvar yüzlerinden 0,15 m içeride: dış kademe uzatmasıyla aynı düzlemde z-çakışması yapıp dış
 	# surun dışında "beyaz/gri levha" bandı çiziyordu)
 	_s(root, Vector3(x0, -3.5, zi0 + 0.15), Vector3(x1, -0.02, zi1 - 0.15), stone.darkened(0.2), "dirt", lod)
 	_s(root, Vector3(x0, -3.0, zi1), Vector3(x1, -0.12, zo0), C_EARTH, "dirt", lod)
+	# kıyıya inen uçta (Mermer Kule) zemin tabanın 3 m'den de aşağısında: levhaların ve merdivenlerin altı boşta görünüyordu
+	for pz: Vector2 in [Vector2(zi0 - 3.98, zi0), Vector2(zi0 + 0.05, zi1 - 0.05), Vector2(zi1, zo0), Vector2(zo0 + 0.05, zo1 - 0.05)]:
+		_alt_temel(root, ag_xf, x0, x1, pz.x, pz.y, -2.6, stone.darkened(0.08), lod)
 	_s(root, Vector3(x0, -3.5, zo0 + 0.15), Vector3(x1, -0.02, zo1 - 0.15), stone.darkened(0.2), "dirt", lod)
 	# SUR-4: dış bölge (parateikhion, hendek, set) araziye iner: dilim tabanı iç surun hattındaki ortanca yükseklikte;
 	# arazi dışa doğru düşüyorsa hendek kuşağı 6 m'lik oyuk yerine yerden yüksek bir set üstünde kalıyordu (sahip_03).
@@ -564,13 +658,15 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	# OTURTMA: duvar gövdesi tabanın 1 m altından başlar (komşu dilim geçişinde arazi taban altına inse de yüz sürer)
 	# TUR-13: iç poterna (yalnız Bölüm 26: ata SurSetSahne.ic_poterna) surun İÇİNE oyulur; çarpışma birleşimi aynı
 	var ipx := _ic_poterna_x(host, o) if lod == 0 else NAN
+	var gecit := false      # iç poterna gerçek geçit (SurSetSahne.ic_gecit)
 	var in_cut_g: Array = in_cut.duplicate()
 	if not is_nan(ipx):
 		in_cut_g.append([ipx - POTERNA_W * 0.5, ipx + POTERNA_W * 0.5])
 	for s in _segs(x0, x1, in_cut_g):
 		_s(root, Vector3(s[0], -1.0, zi0), Vector3(s[1], HW, zi1), stone, "ashlar", lod, true)
 	if not is_nan(ipx):
-		_ic_poterna_oyuk(root, d, ipx, stone, lod)
+		gecit = _ic_gecit_mi(host)
+		_ic_poterna_oyuk(root, d, ipx, stone, lod, gecit)
 		host.set_meta("ic_poterna_oyuk", ipx)
 	if open_gate:
 		_s(root, Vector3(-gw * 0.5, gh, zi0), Vector3(gw * 0.5, HW, zi1), stone, "ashlar", lod, true)
@@ -653,7 +749,9 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	elif lod >= 1:
 		# TUR-7: orta/uzak katmanda da korkuluk ve diş silueti (düz üstlü kutu duvar değil): tek ağ, duvarla aynı malzeme
 		# (pişirmede duvara katılır: ek çizim yok)
-		_uzak_disler(root, d, lay, x0, x1, gw, open_gate, stone, lod)
+		_uzak_disler(root, d, lay, x0, x1, gw, open_gate, stone, lod, gedikler, gwg)
+		if lod == 1:
+			IstSurlarAyrinti.payandalar(root, lay, stone, lod)
 	# TUR-7: gedikte yıkılan dış kulenin kabuğu: iki yandaki tepe basamakları boşluğa çıkmasın (yalnız görünüm;
 	# arayüz bu aralığı `kesik` verir)
 	if lod == 0:
@@ -668,10 +766,12 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 			_stairs_x(root, float(lay["in_x0"]), 1.0, zi0 - 0.9, 1.8, 0.0, HW, n_in, float(lay["in_tread"]), stone.lightened(0.06), lod)
 			# üst sahanlık: duvar kenarına yaslı, duvar üstüyle aynı yükseklik
 			_s(root, Vector3(float(lay["in_x1"]), 0, zi0 - 1.8), Vector3(float(lay["in_x1"]) + 1.4, HW, zi0), stone.lightened(0.06), "flagstone", lod)
+			_alt_temel(root, ag_xf, float(lay["in_x0"]), float(lay["in_x1"]) + 1.4, zi0 - 1.8, zi0, -0.2, stone, lod)
 		if lay.has("out_x0"):
 			var n_out: int = lay["out_n"]
 			_stairs_x(root, float(lay["out_x0"]), 1.0, zo0 - 0.9, 1.8, 0.0, OH, n_out, 0.42, stone.lightened(0.06), lod)
 			_s(root, Vector3(float(lay["out_x1"]), 0, zo0 - 1.8), Vector3(float(lay["out_x1"]) + 1.0, OH, zo0), stone.lightened(0.06), "flagstone", lod)
+			_alt_temel(root, ag_xf, float(lay["out_x0"]), float(lay["out_x1"]) + 1.0, zo0 - 1.8, zo0, -0.2, stone, lod)
 	# ---- mazgallar (tek MultiMesh)
 	mer = mer.filter(func(t) -> bool: return t is Transform3D and _ic((t as Transform3D).origin.x))
 	if lod == 0 and mer.size() > 0:
@@ -719,15 +819,19 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	# TUR-13: iç poternanın önünde iç surun peribolos yüzü eteği kurulmaz (kapı toprağa iner; eşik peribolos zemininde)
 	if not is_nan(ipx):
 		kes["ic_peri"] = [[ipx - POTERNA_W * 0.5 - 0.5, ipx + POTERNA_W * 0.5 + 0.5]]
+		if gecit:      # geçidin şehir ağzında da etek yok
+			kes["sehir"] = (kes["sehir"] as Array) + [[ipx - POTERNA_W * 0.5 - 0.3, ipx + POTERNA_W * 0.5 + 0.3]]
 	for pg in o.get("para_gecit", []):
 		kes["para"] = (kes.get("para", []) as Array) + [[float(pg[0]) - float(pg[1]) * 0.5 - 0.6, float(pg[0]) + float(pg[1]) * 0.5 + 0.6]]
 	OTAG.kur(root, lay, lod, xw, dy, o["_kuleler"], kes, bool(o.get("hendek", true)))
 	# ---- kapı ve ayrıntı
 	if gw > 0.0:
 		IstSurlarKapi.build(root, lay, lod, o)
+		if dy < -0.6 and lod <= 1 and not _kesimde(host) and not bool(o.get("kapi_dolgu", false)):
+			_kapi_sahanlik(root, gw * (1.55 if o.get("mermer", false) else 0.5) + 1.2, zo1, dy, stone, lod)
 	if lod == 0:
 		IstSurlarAyrinti.build(root, lay, o)
-		_wall_niches(root, lay, mer_niche_dummy())
+		_wall_niches(root, lay, o)
 		if bake and root.is_inside_tree():
 			Props.bake_static(root, [root])
 	return root
@@ -763,6 +867,17 @@ static func _ic_poterna_x(host: Node, o: Dictionary) -> float:
 	return x
 
 
+## AÇIK DÜNYA: iç poterna gerçek geçit mi (atalardan biri `ic_gecit == true` özelliğini ya da metasını taşır)
+static func _ic_gecit_mi(host: Node) -> bool:
+	var q := host
+	while q != null:
+		var v: Variant = q.get("ic_gecit")
+		if (v is bool and v) or (q.has_meta("ic_gecit") and bool(q.get_meta("ic_gecit"))):
+			return true
+		q = q.get_parent()
+	return false
+
+
 ## İç poterna ölçüleri (sur_oyun_parca Poterna.kur_ic de bunları kullanır)
 const IC_PO_HS := 1.9        # söve (kemer üzengisi) yüksekliği, peribolos zemininden (y −0,12) değil y 0'dan
 const IC_PO_D := 1.45        # geçidin görünen derinliği (karanlık iç yüz)
@@ -772,7 +887,8 @@ const IC_PO_TIMP := 0.30     # kemerin altındaki taş alınlığın (lünet) y�
 ## Duvar parçaları (oyuğun üstü, arkası) + oyuğu dolduran yalnız-çarpışma kutusu (çarpışma birleşimi kesilmemiş duvarla
 ## AYNI: kapı önünde yürünen yüz yine z = zi1) + taş işçiliği (söve taşları, kemer kama taşları, tonoz, lünet). Taşlar
 ## duvar yüzüyle aynı düzlemde (1 cm önde: z-kavgası yok), sur taşı gölgelendiricisinden geçer (aynı ressam).
-static func _ic_poterna_oyuk(root: Node3D, d: Dictionary, px: float, stone: Color, lod: int) -> void:
+## gecit: arkası kapalı oyuk yerine boydan boya geçit (SurSetSahne.ic_gecit): taş örgülü tünel, şehir yüzünde aynı kemer.
+static func _ic_poterna_oyuk(root: Node3D, d: Dictionary, px: float, stone: Color, lod: int, gecit := false) -> void:
 	var zi0: float = d["zi0"]
 	var zi1: float = d["zi1"]
 	var HW: float = d["HW"]
@@ -781,14 +897,22 @@ static func _ic_poterna_oyuk(root: Node3D, d: Dictionary, px: float, stone: Colo
 	var hs := IC_PO_HS
 	var tepe := hs + r
 	var D := IC_PO_D
-	_s(root, Vector3(px - r, tepe, zi0), Vector3(px + r, HW, zi1), stone, "ashlar", lod, true)
-	_s(root, Vector3(px - r, -1.0, zi0), Vector3(px + r, tepe, zi1 - D), stone, "ashlar", lod, true)
+	# geçitte dolgu 2 cm yukarıdan başlar: tonozun arkalığı kilit derzinde dolgunun aydınlık altına giriyordu
+	_s(root, Vector3(px - r, tepe + (0.02 if gecit else 0.0), zi0), Vector3(px + r, HW, zi1), stone, "ashlar", lod, true)
+	if gecit:
+		_s(root, Vector3(px - r, -1.0, zi0 - 0.1), Vector3(px + r, -0.012, zi1), stone.darkened(0.12), "flagstone", lod, true)      # taban
+	else:
+		_s(root, Vector3(px - r, -1.0, zi0), Vector3(px + r, tepe, zi1 - D), stone, "ashlar", lod, true)
 	var body := StaticBody3D.new()
 	body.name = "IcPoternaOyukCarp"
 	body.position = Vector3(px, (tepe - 1.0) * 0.5, zi1 - D * 0.5)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(w, tepe + 1.0, D)
+	if gecit:      # yalnız tonozun üst yarısı: zıplayanın başı kemer taşının içine girmez
+		body.name = "IcGecitTonozCarp"
+		body.position = Vector3(px, hs + 0.62, (zi0 + zi1) * 0.5)
+		bs.size = Vector3(w, 0.3, zi1 - zi0)
 	cs.shape = bs
 	body.add_child(cs)
 	body.set_meta("no_climb", true)
@@ -851,9 +975,13 @@ static func _ic_poterna_oyuk(root: Node3D, d: Dictionary, px: float, stone: Colo
 		var a0 := PI * float(i) / nt
 		var a1 := PI * float(i + 1) / nt
 		var m := (a0 + a1) * 0.5
-		ag.quad(Vector3(px + cos(a0) * r, hs + sin(a0) * r, zi1 - IC_PO_TIMP), Vector3(px + cos(a1) * r, hs + sin(a1) * r, zi1 - IC_PO_TIMP),
-			Vector3(px + cos(a1) * r, hs + sin(a1) * r, zi1 - D), Vector3(px + cos(a0) * r, hs + sin(a0) * r, zi1 - D),
-			Vector3(-cos(m), -sin(m), 0), Color(0.62, 0.6, 0.56, KESME_A))
+		var ra := r + (0.014 if gecit else 0.0)      # geçitte tonoz taşlarının derzinden görünen arkalık
+		var zd := zi0 + IC_PO_TIMP if gecit else zi1 - D
+		ag.quad(Vector3(px + cos(a0) * ra, hs + sin(a0) * ra, zi1 - IC_PO_TIMP), Vector3(px + cos(a1) * ra, hs + sin(a1) * ra, zi1 - IC_PO_TIMP),
+			Vector3(px + cos(a1) * ra, hs + sin(a1) * ra, zd), Vector3(px + cos(a0) * ra, hs + sin(a0) * ra, zd),
+			Vector3(-cos(m), -sin(m), 0), Color(0.36, 0.34, 0.31, KESME_A) if gecit else Color(0.62, 0.6, 0.56, KESME_A))
+	if gecit:
+		_ic_gecit_tas(ag, px, zi0, zi1, rng, ton)
 	# lünet: kemerin altında, kanadın üstünde taş alınlık (yarım daire, yüzden 0,30 m içeride); altında söve başlığı (lento)
 	for i in nt:
 		var a0 := PI * float(i) / nt
@@ -868,6 +996,126 @@ static func _ic_poterna_oyuk(root: Node3D, d: Dictionary, px: float, stone: Colo
 	ag.mesh_ekle(root, _kesme_tas_mat(), "Tas_IcPoternaKemer")
 
 
+## Geçidin içi ve şehir ağzı (yalnız `gecit`): yan duvarlarda sıra sıra kesme taş, üstte kama taşlı beşik tonoz, tabanda aşınmış
+## döşeme; şehir yüzünde peribolos yüzündeki kemerin eşi ve bir basamaklık eşik. Ortası ışıktan uzak: taşlar içeri doğru koyulur.
+static func _ic_gecit_tas(ag: Object, px: float, zi0: float, zi1: float, rng: RandomNumberGenerator, ton: Callable) -> void:
+	var r := POTERNA_W * 0.5
+	var hs := IC_PO_HS
+	var z0 := zi0 + 0.34
+	var z1 := zi1 - 0.34
+	var koyu := func(z: float) -> float:      # ağızdan uzaklaştıkça
+		return 0.08 + 0.46 * smoothstep(0.0, 1.9, minf(z - zi0, zi1 - z))
+	# yan duvarlar: her sıra kendi derziyle, taşlar 0–10 mm oynak; ardında gölgede kalmış koyu harç (derzden sur gövdesinin
+	# aydınlık yüzü görünüyor, derzler taştan parlak duruyordu)
+	var harc := Color(0.33, 0.30, 0.26, KESME_A)
+	for sx: float in [-1.0, 1.0]:
+		var xh := px + sx * (r - 0.003)
+		ag.quad(Vector3(xh, -0.02, z1), Vector3(xh, -0.02, z0), Vector3(xh, hs + 0.008, z0), Vector3(xh, hs + 0.008, z1), Vector3(-sx, 0, 0), harc)
+		for hk in 3:      # tonozun üzengisinde de: oradaki derzden açıklığın dik kesimi görünüyordu
+			var h0 := 0.008 + hk * 0.045
+			var h1 := h0 + 0.045
+			var x0 := px + sx * minf(sqrt(r * r - h0 * h0) + 0.0005, r - 0.0005)
+			var x1 := px + sx * minf(sqrt(r * r - h1 * h1) + 0.0005, r - 0.0005)
+			ag.quad(Vector3(x0, hs + h0, z1), Vector3(x0, hs + h0, z0), Vector3(x1, hs + h1, z0), Vector3(x1, hs + h1, z1), Vector3(-sx, 0, 0), harc)
+		var y := -0.02
+		while y < hs - 0.02:
+			var hh := minf(rng.randf_range(0.27, 0.38), hs - y)
+			if hs - y - hh < 0.12:
+				hh = hs - y
+			var z := z1
+			while z > z0 + 0.01:
+				var u := minf(rng.randf_range(0.42, 0.86), z - z0)
+				if z - u - z0 < 0.2:
+					u = z - z0
+				var c := (ton.call() as Color).darkened(koyu.call(z - u * 0.5))
+				var xr := px + sx * (r - 0.006 - rng.randf_range(0.0, 0.01))
+				var ya := y + 0.007
+				var yb := y + hh - 0.007
+				var za := z - 0.007
+				var zb := z - u + 0.007
+				ag.quad(Vector3(xr, ya, za), Vector3(xr, ya, zb), Vector3(xr, yb, zb), Vector3(xr, yb, za), Vector3(-sx, 0, 0), c)
+				var xd := px + sx * (r + 0.004)      # üst ve ön kenar: derzin gölgesi
+				ag.quad(Vector3(xr, yb, za), Vector3(xr, yb, zb), Vector3(xd, yb, zb), Vector3(xd, yb, za), Vector3.UP, c.darkened(0.2))
+				ag.quad(Vector3(xr, ya, za), Vector3(xr, yb, za), Vector3(xd, yb, za), Vector3(xd, ya, za), Vector3.BACK, c.darkened(0.25))
+				z -= u
+			y += hh
+	# beşik tonoz: 9 kama taşı eninde halkalar, komşu halkaların derzi yarım taş kayık
+	var z := zi1 - IC_PO_TIMP - 0.03
+	var k := 0
+	while z > zi0 + IC_PO_TIMP + 0.01:
+		var u := minf(rng.randf_range(0.44, 0.62), z - zi0 - IC_PO_TIMP)
+		var n := 9 if k % 2 == 0 else 10
+		for i in n:
+			var a0 := PI * (float(i) if k % 2 == 0 else clampf(i - 0.5, 0.0, 9.0)) / 9.0 + 0.009
+			var a1 := PI * (float(i + 1) if k % 2 == 0 else clampf(i + 0.5, 0.0, 9.0)) / 9.0 - 0.009
+			var c := (ton.call() as Color).darkened(minf(koyu.call(z - u * 0.5) + 0.12, 0.7))
+			var rr := r - rng.randf_range(0.0, 0.008)
+			var m := (a0 + a1) * 0.5
+			for q in 2:      # taşın iç yüzü iki düz parça: kemer köşeli durmasın
+				var b0 := lerpf(a0, a1, q * 0.5)
+				var b1 := lerpf(a0, a1, q * 0.5 + 0.5)
+				ag.quad(Vector3(px + cos(b0) * rr, hs + sin(b0) * rr, z - 0.007), Vector3(px + cos(b1) * rr, hs + sin(b1) * rr, z - 0.007),
+					Vector3(px + cos(b1) * rr, hs + sin(b1) * rr, z - u + 0.007), Vector3(px + cos(b0) * rr, hs + sin(b0) * rr, z - u + 0.007),
+					Vector3(-cos(m), -sin(m), 0), c)
+		z -= u
+		k += 1
+	# döşeme: enine iki üç taş, ortası ayak aşındığından açık; derzine toprak dolmuş
+	ag.quad(Vector3(px - r, -0.009, zi1 - 0.02), Vector3(px + r, -0.009, zi1 - 0.02), Vector3(px + r, -0.009, zi0 - 0.05), Vector3(px - r, -0.009, zi0 - 0.05), Vector3.UP, harc)
+	z = zi1 - 0.02
+	while z > zi0 - 0.05:
+		var u := minf(rng.randf_range(0.46, 0.74), z - zi0 + 0.1)
+		var bol: Array = [-r, rng.randf_range(-0.28, 0.02), r] if rng.randf() < 0.5 else [-r, rng.randf_range(-0.36, -0.16), rng.randf_range(0.14, 0.36), r]
+		for i in bol.size() - 1:
+			var xa: float = px + float(bol[i]) + 0.008
+			var xb: float = px + float(bol[i + 1]) - 0.008
+			var orta := 1.0 - absf((xa + xb) * 0.5 - px) / r
+			var c := (ton.call() as Color).darkened(clampf(0.4 * float(koyu.call(z - u * 0.5)) + 0.12 - 0.12 * orta, 0.0, 0.7))
+			var yu := rng.randf_range(-0.004, 0.004)
+			ag.quad(Vector3(xa, yu, z - 0.008), Vector3(xb, yu, z - 0.008), Vector3(xb, yu, z - u + 0.008), Vector3(xa, yu, z - u + 0.008), Vector3.UP, c)
+		z -= u
+	# şehir ağzı: peribolos yüzündeki söve ve kemerin eşi (yüzden 2 cm önde)
+	var on := zi0 - 0.02
+	var y := -0.12
+	k = 0
+	while y < hs - 0.05:
+		var hh := minf(rng.randf_range(0.34, 0.42), hs - y)
+		for sx: float in [-1.0, 1.0]:
+			var ww := 0.42 if (k + (1 if sx > 0.0 else 0)) % 2 == 0 else 0.27
+			var c: Color = ton.call()
+			var xi := px + sx * r
+			var xo := xi + sx * ww
+			var y0 := y + 0.008
+			var y1 := y + hh - 0.008
+			ag.quad(Vector3(xi, y0, on), Vector3(xo, y0, on), Vector3(xo, y1, on), Vector3(xi, y1, on), Vector3.FORWARD, c)
+			ag.quad(Vector3(xo, y0, zi0), Vector3(xo, y1, zi0), Vector3(xo, y1, on), Vector3(xo, y0, on), Vector3(sx, 0, 0), c.darkened(0.1))
+			ag.quad(Vector3(xi, y1, zi0), Vector3(xo, y1, zi0), Vector3(xo, y1, on), Vector3(xi, y1, on), Vector3.UP, c.darkened(0.04))
+			ag.quad(Vector3(xi, y0, zi0), Vector3(xo, y0, zi0), Vector3(xo, y0, on), Vector3(xi, y0, on), Vector3.DOWN, c.darkened(0.15))
+			var xr := xi - sx * 0.008
+			ag.quad(Vector3(xr, y0, on), Vector3(xr, y0, zi0 + 0.34), Vector3(xr, y1, zi0 + 0.34), Vector3(xr, y1, on), Vector3(-sx, 0, 0), c.darkened(0.06))
+		y += hh
+		k += 1
+	var rd := r + 0.34
+	for i in 9:
+		var a0 := PI * float(i) / 9.0 + 0.011
+		var a1 := PI * float(i + 1) / 9.0 - 0.011
+		var ro := rd + (0.06 if i == 4 else 0.0)
+		var m := (a0 + a1) * 0.5
+		var c: Color = ton.call()
+		var p0 := Vector3(px + cos(a0) * r, hs + sin(a0) * r, on)
+		var p1 := Vector3(px + cos(a1) * r, hs + sin(a1) * r, on)
+		var q0 := Vector3(px + cos(a0) * ro, hs + sin(a0) * ro, on)
+		var q1 := Vector3(px + cos(a1) * ro, hs + sin(a1) * ro, on)
+		var ge := Vector3(0, 0, 0.02)
+		ag.quad(p0, p1, q1, q0, Vector3.FORWARD, c)
+		ag.quad(q0, q1, q1 + ge, q0 + ge, Vector3(cos(m), sin(m), 0), c.darkened(0.08))
+		ag.quad(p0, q0, q0 + ge, p0 + ge, Vector3(sin(a0), -cos(a0), 0), c.darkened(0.12))
+		ag.quad(p1, q1, q1 + ge, p1 + ge, Vector3(-sin(a1), cos(a1), 0), c.darkened(0.12))
+		ag.quad(p0, p1, Vector3(p1.x, p1.y, zi0 + IC_PO_TIMP), Vector3(p0.x, p0.y, zi0 + IC_PO_TIMP), Vector3(-cos(m), -sin(m), 0), c.darkened(0.12))
+	# şehir eşiği: toprağın 10 cm üstünde, yüzden 14 cm taşan iki taş
+	for i in 2:
+		ag.kutu(Vector3(px + (i - 0.5) * r, -0.16, zi0 - 0.14), Vector3.RIGHT, Vector3.BACK, r - 0.014, 0.156, 0.34, (ton.call() as Color).darkened(0.05))
+
+
 ## Kesme taş malzemesi (iç poterna söve/kemer/eşik): sur taşı gölgelendiricisi; köşe alfası 0,8 verilmeli (KESME_A)
 const KESME_A := 0.8
 
@@ -877,7 +1125,9 @@ static func _kesme_tas_mat() -> Material:
 
 ## TUR-7: orta/uzak katman korkuluğu: iç ve dış surun iki kenarında 1,2 m korkuluk + 1,0 m'lik dişler (2,0 m adım).
 ## Kule ve kapı aralıkları atlanır. Tek ağ, duvarın "ashlar_far" malzemesiyle (pişirmede duvara katılır).
-static func _uzak_disler(root: Node3D, d: Dictionary, lay: Dictionary, x0: float, x1: float, gw: float, open_gate: bool, stone: Color, lod: int) -> void:
+## Korkuluk katıdır da (orta katman): eski dünyada kaba kurulan dilimlerin merdiveninden çıkan oyuncu görünen korkuluğun içinden
+## geçip düşüyordu. Merdiven ağızları ve gedik açık kalır.
+static func _uzak_disler(root: Node3D, d: Dictionary, lay: Dictionary, x0: float, x1: float, gw: float, open_gate: bool, stone: Color, lod: int, gedikler: Array = [], gwg := 0.0) -> void:
 	var ag = KULE.Ag.new()
 	var tcut: Array = []
 	for tw in lay["itx"]:
@@ -888,8 +1138,12 @@ static func _uzak_disler(root: Node3D, d: Dictionary, lay: Dictionary, x0: float
 	var gcut: Array = []
 	if open_gate:
 		gcut.append([-gw * 0.5, gw * 0.5])
-	var hatlar := [[float(d["zi0"]), -1.0, float(d["HW"]), tcut], [float(d["zi1"]), 1.0, float(d["HW"]), tcut],
-		[float(d["zo0"]), -1.0, float(d["OH"]), ocut + gcut], [float(d["zo1"]), 1.0, float(d["OH"]), ocut + gcut]]
+	for gx in gedikler:
+		gcut.append([float(gx) - gwg * 0.5, float(gx) + gwg * 0.5])
+	var mic: Array = [[float(lay["in_x1"]) - float(lay["in_tread"]) - 0.4, float(lay["in_x1"]) + 1.4]] if lay.has("in_x1") else []
+	var mdis: Array = [[float(lay["out_x1"]) - 0.5, float(lay["out_x1"]) + 1.0]] if lay.has("out_x1") else []
+	var hatlar := [[float(d["zi0"]), -1.0, float(d["HW"]), tcut + mic], [float(d["zi1"]), 1.0, float(d["HW"]), tcut],
+		[float(d["zo0"]), -1.0, float(d["OH"]), ocut + gcut + mdis], [float(d["zo1"]), 1.0, float(d["OH"]), ocut + gcut]]
 	for h: Array in hatlar:
 		var zf: float = h[0]
 		var sn: float = h[1]
@@ -905,6 +1159,11 @@ static func _uzak_disler(root: Node3D, d: Dictionary, lay: Dictionary, x0: float
 			ag.quad(Vector3(a, y, zf), Vector3(b, y, zf), Vector3(b, y + PARAPET_H, zf), Vector3(a, y + PARAPET_H, zf), nn)
 			ag.quad(Vector3(a, y + PARAPET_H, zf), Vector3(b, y + PARAPET_H, zf), Vector3(b, y + PARAPET_H, zi), Vector3(a, y + PARAPET_H, zi), Vector3.UP)
 			ag.quad(Vector3(a, y, zi), Vector3(b, y, zi), Vector3(b, y + PARAPET_H, zi), Vector3(a, y + PARAPET_H, zi), -nn)
+			if lod == 1:
+				var eski := carp_only
+				carp_only = true
+				_s(root, Vector3(a, y, minf(zf, zi)), Vector3(b, y + PARAPET_H, maxf(zf, zi)), stone, "", 1)
+				carp_only = eski
 			var n := int(floor((b - a) / 2.0))
 			for k in n:
 				var mx := a + 1.0 + k * 2.0
@@ -970,12 +1229,8 @@ static func _yikik_kule(root: Node3D, d: Dictionary, cx: float, gx: float, stone
 	ag.mesh_ekle(root, KULE._tas_mat(stone, 0), "YikikKule")
 
 
-static func mer_niche_dummy() -> int:
-	return 0
-
-
 ## Sur yüzlerinde sıralı ok yarığı/niş (MultiMesh): iç surun ova yüzünde ve dış surun ova yüzünde
-static func _wall_niches(root: Node3D, lay: Dictionary, _unused: int) -> void:
+static func _wall_niches(root: Node3D, lay: Dictionary, o: Dictionary) -> void:
 	var d: Dictionary = lay["d"]
 	var L: float = lay["L"]
 	var gw: float = lay["gw"]
@@ -991,6 +1246,10 @@ static func _wall_niches(root: Node3D, lay: Dictionary, _unused: int) -> void:
 			for tw in lay["itx"]:
 				if absf(float(tw["x"]) - x) < float(tw["w"]) * 0.5 + 0.8:
 					skip = true
+			if z > float(d["zo0"]):          # dış sırada gedik: duvar orada yıkık, niş boşlukta asılı kalıyordu
+				for gx in o.get("gedik", []):
+					if absf(float(gx) - x) < float(o.get("gedik_w", GEDIK_W)) * 0.5 + 0.7:
+						skip = true
 			if not skip and _ic(x):
 				dark.append(Transform3D(Basis.from_scale(Vector3(0.5, float(r[2]) * 1.1, 0.06)), Vector3(x, y, z)))
 				lint.append(Transform3D(Basis.from_scale(Vector3(0.85, 0.16, 0.08)), Vector3(x, y + float(r[2]) * 0.55 + 0.1, z)))
@@ -1041,7 +1300,13 @@ static func _build_moat(root: Node3D, lay: Dictionary, lod: int, stone: Color, o
 	for sg in _segs(x0, x1, pcut):
 		_s(root, Vector3(sg[0], 0, zm0 - 1.8), Vector3(sg[1], 1.6, zm0 - 0.9), stone.darkened(0.08), "ashlar", lod, true)
 		if lod == 0 and sg[1] - sg[0] > 1.0:
-			_d(root, Vector3(sg[0], 1.6, zm0 - 1.75), Vector3(sg[1], 1.72, zm0 - 0.95), stone.darkened(0.04), "ashlar")
+			# başlık dilim penceresine kırpılır ve en çok 10 m'lik parçalarla döşenir: tek uzun parça ortasına göre elenince
+			# başlık hiç çizilmiyor, dişler 12 cm havada kalıyordu
+			var ba := maxf(sg[0], pencere.x)
+			var bb := minf(sg[1], pencere.y)
+			var bn := maxi(1, ceili((bb - ba) / 10.0))
+			for bi in bn:
+				_d(root, Vector3(lerpf(ba, bb, float(bi) / bn), 1.6, zm0 - 1.75), Vector3(lerpf(ba, bb, float(bi + 1) / bn), 1.72, zm0 - 0.95), stone.darkened(0.04), "ashlar")
 			# mazgallı hendek duvarı (SUR-4): dişler 1,0 × 0,6 m, 1,8 m arayla
 			var mn := floori((float(sg[1]) - float(sg[0])) / 1.8)
 			for mi2 in mn:
@@ -1064,14 +1329,14 @@ static func _build_moat(root: Node3D, lay: Dictionary, lod: int, stone: Color, o
 	# kırık kalaslar (yalnız görünüm)
 	elif gw > 0.0:
 		var half := gw * 0.5 + 1.2
-		var ay := 4.5
-		# SUR-5: ayaklar kesme kutu değil: yıkık köprü ayağı (görünen: kademeli kırık taş sıraları, gedik yanına doğru
-		# alçalır, üstünde düşmüş bloklar); çarpışma eski kutu
-		carp_only = true
-		_s(root, Vector3(-half, -MD, zm0), Vector3(half, 0, zm0 + ay), stone.darkened(0.1), "ashlar", lod, true)
-		_s(root, Vector3(-half, -MD, zm1 - ay), Vector3(half, 0, zm1), stone.darkened(0.1), "ashlar", lod, true)
-		carp_only = false
+		var ay := float(o.get("kopru_ayak", 4.5))      # eski dünyanın dar hendeğinde kısa ayak: gedik açık kalsın
+		# SUR-5: ayaklar kesme kutu değil: yıkık köprü ayağı (kademeli kırık taş sıraları, gedik yanına doğru alçalır,
+		# üstünde düşmüş bloklar); çarpışma görünen sıraların kendisi (eskiden ayak boyunca düz tek kutuydu, havada yürünüyordu)
+		var uclar := {}
 		if _ic(0.0):
+			var pk := pencere          # köprü tek pencerede kurulur: taşların katısı da onunla birlikte
+			pencere = Vector2(-1e9, 1e9)
+			carp_only = true
 			var ag = KULE.Ag.new()
 			var rng := RandomNumberGenerator.new()
 			rng.seed = int(lay["rng_seed"]) + 91
@@ -1090,40 +1355,70 @@ static func _build_moat(root: Node3D, lay: Dictionary, lod: int, stone: Color, o
 						var xa := -w * 0.5 + w * float(m) / n2
 						var xb := -w * 0.5 + w * float(m + 1) / n2
 						var yy := yt - rng.randf_range(0.0, 0.5) * t
+						var za := z0k if side > 0.0 else z0k - dz
+						_s(root, Vector3(xa, -MD, za), Vector3(xb, yy, za + dz), stone, "ashlar", lod, true)
+						if k == nk - 1 and side > 0.0:
+							uclar[m] = Vector3((xa + xb) * 0.5, yy, za + dz * 0.6)
 						ag.kutu(Vector3((xa + xb) * 0.5, -MD - 0.2, z0k if side > 0.0 else z0k - dz), Vector3.RIGHT, Vector3.BACK, xb - xa - 0.04, yy + MD + 0.2, dz - 0.04)
 				for k2 in 6 if lod == 0 else 0:
 					KULE._moloz_tas(ag, Vector3(rng.randf_range(-half, half), -MD, zb + side * (ay + rng.randf_range(0.3, 2.5))), rng)
+			carp_only = false
+			pencere = pk
 			ag.mesh_ekle(root, KULE._tas_mat(stone.darkened(0.1), lod), "YikikKopru")
-		if lod == 0:
-			for k in 3:
-				var kx := -half + 0.6 + k * (half * 2.0 - 1.2) / 2.0
-				var kb := Basis.from_euler(Vector3(0.35 + k * 0.12, 0.0, 0.0))
-				var km := Props.box(root, Vector3(0.35, 0.25, 4.0), Vector3(kx, -0.9 - k * 0.6, zm0 + ay + 1.6), C_WOOD.darkened(0.2))
-				km.basis = kb
-			for k2 in 2:
+		if lod == 0 and _ic(0.0):
+			# düşmüş köprü kalasları: üst ucu ayağın son sırasına, alt ucu hendek dibine dayalı
+			for k: int in uclar:
+				var ust: Vector3 = uclar[k] + Vector3(0, 0.14, 0)
+				var alt := Vector3(ust.x + 0.5 - k * 0.45, -MD + 0.1, minf(ust.z + 2.6 + k * 0.4, zm1 - ay - 0.4))
+				var km := Props.box(root, Vector3(0.35, 0.22, ust.distance_to(alt) + 0.3), (ust + alt) * 0.5, C_WOOD.darkened(0.2))
+				km.basis = Basis.looking_at((alt - ust).normalized(), Vector3.UP)
+			for k2 in 2:          # dibe yatmış ikisi
 				var kx2 := -half + 1.0 + k2 * (half * 2.0 - 2.0)
-				var km2 := Props.box(root, Vector3(0.35, 0.25, 3.2), Vector3(kx2, -MD + 0.4, (zm0 + zm1) * 0.5 + k2 * 1.5), C_WOOD.darkened(0.3))
-				km2.basis = Basis.from_euler(Vector3(0.0, 0.4 - k2 * 0.9, 0.08))
+				var km2 := Props.box(root, Vector3(0.35, 0.22, 3.2), Vector3(kx2, -MD + 0.1, (zm0 + zm1) * 0.5 + k2 * 1.5), C_WOOD.darkened(0.3))
+				km2.basis = Basis.from_euler(Vector3(0.0, 0.4 - k2 * 0.9, 0.0))
 	if lod >= 2:
 		return
 	# rampalar: yakın yakadan dibe, dipten karşı yakaya
 	var ramp_len: float = lay["ramp_len"]
 	var ax: float = lay["ramp_a_x"]
 	var bx: float = lay["ramp_b_x"]
-	var w1 := _wedge(root, Vector3(ax - ramp_len * 0.5, -MD, zm0 + 1.3), ramp_len, MD, 2.6, 0.0, stone.darkened(0.1))
-	var w2 := _wedge(root, Vector3(bx + ramp_len * 0.5, -MD, zm1 - 1.3), ramp_len, MD, 2.6, 180.0, stone.darkened(0.1))
+	var rz: float = lay.get("ramp_z", 1.3)
+	var rw: float = lay.get("ramp_w", 2.6)
+	if lay.has("ramp_z"):
+		# rampa boyunca arazi çarpışması yakaya kadar oyulur: kıyının ızgarada eğrilen payını düz taban taşır
+		carp_only = true
+		_s(root, Vector3(ax - ramp_len - 5.0, -1.0, zm0 - 5.0), Vector3(ax + 4.0, 0, zm0 - 0.9), stone, "", lod, true)
+		_s(root, Vector3(bx - 4.0, -1.0, zm1 + 0.9), Vector3(bx + ramp_len + 5.0, 0, zm1 + 5.0), stone, "", lod, true)
+		carp_only = false
+	var w1 := _wedge(root, Vector3(ax - ramp_len * 0.5, -MD, zm0 + rz), ramp_len, MD, rw, 0.0, stone.darkened(0.1))
+	var w2 := _wedge(root, Vector3(bx + ramp_len * 0.5, -MD, zm1 - rz), ramp_len, MD, rw, 180.0, stone.darkened(0.1))
 	# SUR-5: kama yalnız çarpışma; görünen toprak döküm rampa (uçtan bakınca "yeşil piramit" okunuyordu)
 	for wm in [w1, w2]:
 		if wm != null:
 			(wm as MeshInstance3D).visible = false
 	if w1 != null:
-		ZEMIN.rampa(root, ax - ramp_len, ax, zm0 + 1.3, -MD, MD, 2.6, int(lay["rng_seed"]))
+		ZEMIN.rampa(root, ax - ramp_len, ax, zm0 + rz, -MD, MD, rw, int(lay["rng_seed"]))
 	if w2 != null:
-		ZEMIN.rampa(root, bx + ramp_len, bx, zm1 - 1.3, -MD, MD, 2.6, int(lay["rng_seed"]) + 5)
+		ZEMIN.rampa(root, bx + ramp_len, bx, zm1 - rz, -MD, MD, rw, int(lay["rng_seed"]) + 5)
 	# kuru çamur tabanında yer yer su birikintisi ve saz (SUR-4; eskiden boydan boya tek su levhası)
 	if lod == 0 and _ic(0.0):
 		# bütün dilim için tek pencerede (pencere başına iki MultiMesh çizimi olmasın)
 		ZEMIN.hendek_dibi(root, x0 + cw, x1 - cw, zm0, zm1, -MD, int(lay["rng_seed"]))
+
+
+## Kapı önü sahanlığı: dış kuşağın aşağıda kaldığı kapılarda (3,5–11 m) eşik surun ortasında havada açılıyordu. Eşik düzeyinde
+## taş sahanlık, iki yanında sur boyunca terasa inen basamaklar, önünde alçak korkuluk. yari: sahanlığın yarı eni.
+static func _kapi_sahanlik(root: Node3D, yari: float, z: float, dy: float, stone: Color, lod: int) -> void:
+	var tas := stone.darkened(0.1)
+	var en := 3.4
+	var inis := -dy + 0.12
+	_s(root, Vector3(-yari, dy - 1.5, z), Vector3(yari, -0.02, z + en), tas, "ashlar", lod)
+	_s(root, Vector3(-yari - 0.08, -0.02, z), Vector3(yari + 0.08, 0.02, z + en + 0.08), tas.lightened(0.05), "flagstone", lod)
+	_s(root, Vector3(-yari, 0.0, z + en - 0.4), Vector3(yari, 0.95, z + en), tas, "ashlar", lod, true)
+	var n := ceili(inis / STEP_RISE)
+	var bas := 0.36 if n <= 26 else 0.31      # (Kharisios: 11 m; komşu dış kulenin önünde biter)
+	for s: float in [-1.0, 1.0]:
+		_stairs_x(root, s * (yari + n * bas), -s, z + 1.5, 2.6, dy - 0.12, inis, n, bas, tas.lightened(0.04), lod)
 
 
 ## G23 (K2): kapı önünde hendeği dolduran toprak geçit (eski dünyanın kutu dolgu geçidinin yeni kalemdeki karşılığı).
@@ -1142,9 +1437,37 @@ static func _kapi_dolgu(root: Node3D, half: float, zm0: float, zm1: float, md: f
 		Vector3(-hb, yb, za), Vector3(hb, yb, za), Vector3(hb, yb, zb), Vector3(-hb, yb, zb)])
 	var ag = KULE.Ag.new()
 	var col: Color = OTURTMA.R_TOPRAK
-	ag.quad(pts[0], pts[1], pts[2], pts[3], Vector3.UP, col)
-	ag.quad(pts[1], pts[5], pts[6], pts[2], Vector3(1, 1, 0).normalized(), col.darkened(0.08))
-	ag.quad(pts[0], pts[3], pts[7], pts[4], Vector3(-1, 1, 0).normalized(), col.darkened(0.08))
+	# Görünen yüz: çiğnenmiş yol, dökülmüş yanlar, eteğe yayılan toprak (sekiz köşeli tek blok yukarıdan piramit gibi duruyordu)
+	var gr := FastNoiseLite.new()
+	gr.seed = 1453
+	gr.frequency = 0.16
+	var enine := [[-hb - 1.1, yb - 0.1], [-half - md * 0.7, -md * 0.8], [-half - md * 0.34, -md * 0.36], [-half - 0.15, yt - 0.13], [-half + 0.6, yt - 0.02], [-half * 0.42, yt - 0.035], [0.0, yt],
+		[half * 0.42, yt - 0.035], [half - 0.6, yt - 0.02], [half + 0.15, yt - 0.13], [half + md * 0.34, -md * 0.36], [half + md * 0.7, -md * 0.8], [hb + 1.1, yb - 0.1]]
+	var en := enine.size()
+	var nz := maxi(4, ceili((zb - za) / 0.8))
+	var ap := PackedVector3Array()
+	for j in nz + 1:
+		var z := lerpf(za, zb, float(j) / nz)
+		var uc := 1.0 - smoothstep(0.0, 3.0, minf(z - za, zb - z))      # yakaya bağlanırken açılır
+		for i in en:
+			var x: float = enine[i][0]
+			var yan := signf(x) * smoothstep(half * 0.5, half + 0.4, absf(x))
+			var egim := smoothstep(half, half + md * 0.5, absf(x))
+			var g1 := gr.get_noise_2d(signf(x) * 90.0 + float(i) * 2.2, z * 2.4)
+			ap.append(Vector3(x + yan * (g1 * (0.7 + 1.3 * egim) + 0.7 * uc), float(enine[i][1]) + egim * gr.get_noise_2d(float(i) * 7.0 + 40.0, z * 3.1) * 0.55, z))
+	for j in nz:
+		for i in en - 1:
+			var q := j * en + i
+			for t: int in [q, q + 1, q + en + 1, q, q + en + 1, q + en]:
+				var ti := t % en
+				var tj := t / en
+				var dx := ap[tj * en + mini(ti + 1, en - 1)] - ap[tj * en + maxi(ti - 1, 0)]
+				var dz := ap[mini(tj + 1, nz) * en + ti] - ap[maxi(tj - 1, 0) * en + ti]
+				var yol := 1.0 - smoothstep(half * 0.3, half * 0.95, absf(ap[t].x))
+				ag.st.set_normal(dz.cross(dx).normalized())
+				ag.st.set_color(col.darkened(clampf(0.08 + 0.1 * yol + 0.22 * gr.get_noise_2d(ap[t].x * 5.0, ap[t].z * 5.0), 0.0, 0.35)))
+				ag.st.add_vertex(ap[t])
+	ag.n += nz * (en - 1) * 2
 	var mi: MeshInstance3D = ag.mesh_ekle(root, OTAG.etek_malzeme(), "Toprak_KapiDolgu")
 	if mi != null:
 		mi.set_meta("no_walk", true)
@@ -1159,6 +1482,11 @@ static func _kapi_dolgu(root: Node3D, half: float, zm0: float, zm1: float, md: f
 
 
 # ------------------------------------------------------------------ GEDİK (Mesoteikhion)
+
+## Dış surun yarı kalınlığı
+static func OT_yari(d: Dictionary) -> float:
+	return (float(d["zo1"]) - float(d["zo0"])) * 0.5
+
 
 ## Dış surda top gediği: beden 0,8 m'ye kadar yıkık (kırık profil, uçlara doğru yükselir); gedikten peribolosa ve
 ## parateikhion terasına yayılan moloz yığını (düzensiz kaya + toprak tümsek, kutu değil); gedikte stauroma: toprak dolu
@@ -1181,7 +1509,17 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 		var xb := gx - h + gwg * float(i + 1) / n
 		var t := absf((xa + xb) * 0.5 - gx) / h
 		var hk := lerpf(0.8, OH * 0.7, t * t) + rng.randf_range(-0.3, 0.3)
+		# Oyun gediği boydan boya yürünür (katısı 1 m): görünen taş uçlara doğru 2-4 m'ye çıkıyor, duran ve dövüşen taşın içinde kalıyordu
+		if sade:
+			hk = minf(hk, 1.02 + 0.08 * float(i % 2))
 		ag.kutu(Vector3((xa + xb) * 0.5, -0.5, zo0), Vector3.RIGHT, Vector3.BACK, xb - xa, hk + 0.5, zo1 - zo0)
+	if sade and lod <= 2:      # iki uçta ayakta kalan bedene yaslanan kırık taşlar (dümdüz kesik durmasın)
+		var rk := RandomNumberGenerator.new()
+		rk.seed = 3741
+		var en := (zo1 - zo0) / 5.0
+		for yn: float in [-1.0, 1.0]:
+			for k in 5:
+				ag.kutu(Vector3(gx + yn * (h - 0.13), 0.2, zo0 + en * k), Vector3.RIGHT, Vector3.BACK, 0.26, rk.randf_range(1.6, 3.2), en)
 	if lod <= 1:
 		carp_only = true
 		_s(root, Vector3(gx - h, 0, zo0), Vector3(gx + h, 1.0, zo1), stone, "ashlar", lod, true)
@@ -1195,17 +1533,76 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 		if lod <= 1 and root.is_inside_tree():
 			gedik_dunya.append(root.global_transform * Vector3(gx, 0.0, zo1))
 		return
-	# moloz yığını: alçak toprak-taş tümsek (yarım elips koni) + düzensiz taşlar
+	# moloz: içte peribolosa yayılan alçak tümsek, duvar kalıntısının üstünde yığın, dışta DIŞ TERASIN zeminine (dis_dy, 3,7 m'ye
+	# kadar aşağıda) akan döküntü yamacı (tümsek ve kayalar iç zemin düzeyinde, terasın üstünde havada asılıydı). Dış yamacın
+	# tepesi duvar kalıntısının 1,4 m altında biter: gedik geçilmez kalır.
 	var tm = KULE.Ag.new()
+	var dy := float(d.get("dis_dy", 0.0))
 	var zc := (zo0 + zo1) * 0.5
+	var R_ic := 5.2
+	var R_dis := minf(5.2 + absf(dy) * 0.35, float(d["zm0"]) - 0.9 - zo1 - 1.4)
+	var tepe_dis := -0.4 if dy < -1.0 else 0.6
+	var taban_dis := dy - 0.16
+	# (x, z) → moloz yüzeyi (iç tümsek, kalıntı üstü, dış yamaç)
+	var yuz := func(px: float, pz: float) -> float:
+		var ux := (px - gx) / (h + 1.5)
+		if pz > zo1:
+			var q := clampf(Vector2(ux, (pz - zo1) / R_dis).length(), 0.0, 1.0)
+			return lerpf(tepe_dis, taban_dis, pow(q, 0.85))
+		if pz < zo0:
+			return lerpf(0.75, -0.04, clampf(Vector2(ux, (zo0 - pz) / R_ic).length(), 0.0, 1.0))
+		return lerpf(1.5, 0.7, clampf(Vector2((px - gx) / (h * 0.62), (pz - zc) / (OT_yari(d) + 0.1)).length(), 0.0, 1.0))
+	var kati := PackedVector3Array()
 	var seg := 10
-	for side: float in [-1.0, 1.0]:
-		for i in seg:
-			var a0 := PI * float(i) / seg
-			var a1 := PI * float(i + 1) / seg
-			var p0 := Vector3(gx + cos(a0) * (h + 1.5), 0.0, zc + side * sin(a0) * 6.5)
-			var p1 := Vector3(gx + cos(a1) * (h + 1.5), 0.0, zc + side * sin(a1) * 6.5)
-			tm.tri(p0, p1, Vector3(gx, 1.6, zc), Vector3(0, 1.0, side * 0.6))
+	for yan in 3:          # 0 iç, 1 dış, 2 kalıntının üstü
+		var kat := [4, 6, 3][yan] as int
+		var tur := seg * (2 if yan == 2 else 1)
+		var G: Array = []
+		for j in kat + 1:
+			var ro := float(j) / kat
+			var sira: Array = []
+			for i in tur + 1:
+				var a := PI * float(i) / seg
+				var px: float
+				var pz: float
+				if yan == 2:
+					px = gx + cos(a) * h * 0.62 * ro
+					pz = zc + sin(a) * (OT_yari(d) + 0.1) * ro * 0.98
+				else:
+					px = gx + cos(a) * (h + 1.5) * ro
+					pz = (zo1 + 0.01 + sin(a) * R_dis * ro) if yan == 1 else (zo0 - 0.01 - sin(a) * R_ic * ro)
+				var oyna := 0.0 if j == 0 or j == kat else rng.randf_range(-0.16, 0.16) * (1.0 if yan == 1 else 0.5)
+				if j > 0 and j < kat and yan != 2:
+					px += rng.randf_range(-0.2, 0.2)
+				var y: float = yuz.call(px, clampf(pz, zo0, zo1) if yan == 2 else pz)
+				sira.append(Vector3(px, y + oyna, pz))
+			if yan == 2:
+				sira[tur] = sira[0]
+			G.append(sira)
+		for j in kat:
+			for i in tur:
+				var p0: Vector3 = G[j][i]
+				var p1: Vector3 = G[j][i + 1]
+				var p2: Vector3 = G[j + 1][i + 1]
+				var p3: Vector3 = G[j + 1][i]
+				for uc: Array in [[p0, p2, p1], [p0, p3, p2]]:
+					var nr := ((uc[1] as Vector3) - (uc[0] as Vector3)).cross((uc[2] as Vector3) - (uc[0] as Vector3))
+					if nr.length_squared() < 1e-8:
+						continue
+					tm.tri(uc[0], uc[1], uc[2], nr if nr.y > 0.0 else -nr)
+					if yan != 2:
+						kati.append_array(PackedVector3Array(uc))
+	if lod <= 1 and not _kesimde(root):
+		# yamaç ve tümsek elle tutulur (içine gömülerek yürünüyordu)
+		var mb := StaticBody3D.new()
+		mb.name = "GedikMolozKati"
+		var mcs := CollisionShape3D.new()
+		var msh := ConcavePolygonShape3D.new()
+		msh.backface_collision = true
+		msh.set_faces(kati)
+		mcs.shape = msh
+		mb.add_child(mcs)
+		root.add_child(mb)
 	# TUR-7: Props "rubble" deseni kiremit dama okunuyordu: sur kuşağının zemin dilinde döküm toprak-moloz
 	tm.mesh_ekle(root, load("res://scripts/world/ist/sur_gorunus.gd")._moloz_mat(Color("7c705c")), "GedikMoloz")
 	if lod >= 2:
@@ -1216,9 +1613,9 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 		var r := rng.randf_range(0.0, 1.0)
 		var ang := rng.randf_range(0.0, TAU)
 		var px := gx + cos(ang) * r * (h + 1.0)
-		var pz := zc + sin(ang) * r * 6.0
+		var pz := zc + sin(ang) * r * ((R_dis + 0.6) if sin(ang) > 0.0 else (R_ic + 0.4))
 		var sc := rng.randf_range(0.35, 1.1)
-		var yy := 1.6 * (1.0 - r) + sc * 0.2
+		var yy := float(yuz.call(px, pz)) + sc * 0.16
 		kl.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))).scaled(Vector3(sc * 1.3, sc * 0.7, sc)), Vector3(px, yy, pz)))
 	Scenery.scatter(root, KULE.kaya_mesh(), kl, [], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat())      # TUR-7: kaya üstünde blok deseni yok
 	ag.mesh_ekle(root, KULE._tas_mat(stone.darkened(0.05), lod), "GedikBeden")
@@ -1232,6 +1629,12 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 		bx += 0.95
 	var tset := Props.ball(root, 0.5, Vector3(gx, 0.5, zs - 1.3), Color("5e4c36"), Vector3(GEDIK_W + 1.0, 1.4, 2.6), 8)
 	tset.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if not _kesimde(root):
+		Props.make_solid(tset, 0.96)
+		# kazık sırası: iki yandan da aşılmaz (kazık boyu 2,5 m)
+		carp_only = true
+		_s(root, Vector3(gx - h, 0.0, zs + 0.55), Vector3(gx + h, 2.5, zs + 0.85), stone, "", lod, true)
+		carp_only = false
 	for i in int(GEDIK_W / 0.55):
 		var kx := gx - h + 0.3 + i * 0.55
 		Props.cyl(root, 0.07, 2.4, Vector3(kx, 1.4, zs + 0.7), C_WOOD.darkened(0.2), Vector3(-28.0 + rng.randf_range(-5.0, 5.0), 0, rng.randf_range(-4.0, 4.0)), 5, 0.02)
@@ -1249,6 +1652,7 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(GEDIK_W + 0.6, 0.12, zo1 - zo0)
+	body.set_meta("adim", "wood")
 	cs.shape = bs
 	body.add_child(cs)
 	body.position = Vector3(gx, yk - 0.06, (zo0 + zo1) * 0.5)
@@ -1367,8 +1771,9 @@ static func _climbs(L: float, k: float, seed: int, o: Dictionary) -> Array:
 	var rl: float = lay["ramp_len"]
 	var ax: float = lay["ramp_a_x"]
 	var bx: float = lay["ramp_b_x"]
-	out.append([Vector3(ax - rl + 1.0, -MD, zm0 + 1.3), Vector3(ax - 0.3, -0.05, zm0 + 1.3), "basamak"])
-	out.append([Vector3(bx + rl - 1.0, -MD, zm1 - 1.3), Vector3(bx + 0.3, -0.05, zm1 - 1.3), "basamak"])
+	var rz: float = lay.get("ramp_z", 1.3)
+	out.append([Vector3(ax - rl + 1.0, -MD, zm0 + rz), Vector3(ax - 0.3, -0.05, zm0 + rz), "basamak"])
+	out.append([Vector3(bx + rl - 1.0, -MD, zm1 - rz), Vector3(bx + 0.3, -0.05, zm1 - rz), "basamak"])
 	return out
 
 

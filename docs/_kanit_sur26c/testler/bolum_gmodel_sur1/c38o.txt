@@ -1,0 +1,36 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=horn_wall_o bolum=38o dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=24
+DENIZSET hornworld DenizSurUzak_740 bolge=horn_wall_o ucgen=3564
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+DENIZSET bolum=38o set=yeni
+DENIZSET birlestir=12
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+YUKLEMEAUDIT scene=chapter38o evre=acilis toplam_ms=10408 en_uzun_bosluk_ms=1205 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=280 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter38o evre=acilis toplam_ms=10408 en_uzun_bosluk_ms=1205 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=280 bosalt_ms=-1
+ESKISUR akis bitti ms=9922
+WORLDWALK region=horn_wall_o shapes=9139 boxes=8876 tris=253840 ms=1800
+CITYLIFE region=horn_wall_o src=plan era=siege night=true density=0.50 nodes=1026 plazas=19 landmarks=23
+HELDDEFAULT scene=chapter38o item=remote
+POSEAUDIT tilt @Node3D@40488 26 climb_a (root/Chapter38o)
+POSEAUDIT tilt @Node3D@40604 26 climb_a (root/Chapter38o)
+SAYDIST key=D38O_R_UP scene=chapter38o.tscn speaker=SPK_PATROL d=16.6
+T11CIKIS y=9.70 z=60.60 x=-6.00 t=9.1 yedek=0
+SAYDIST key=D38O_R_04 scene=chapter38o.tscn speaker=SPK_PATROL d=7.4
+SAYDIST key=D38O_R_05 scene=chapter38o.tscn speaker=SPK_PATROL d=4.6
+SAYDIST key=D38O_R_06 scene=chapter38o.tscn speaker=SPK_PATROL d=4.6
+TESPITBLOCK who=siege38o blocker=@Node3D@29150/@StaticBody3D@29164 (StaticBody3D) at=(78.8, 5.8, 40.0) eye=(16.0, 2.2, 31.0) dist=70.7
+GRADE chapter=38o letter=A points=100 {  }
+AUTOTEST PASS chapter=38o variant= outcome=38O.1 oars=10 arrows=0 forks=3/3 fire=true pulled=true oil=false snaps=0 splashes=0 explored=15.0 helper=false slips=0
+ESYAAUDIT OZET kayit=88 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=17.8 uyanikken_us_kare=0.0 en_kotu_us=2227 kare=2969 tara_us=2198 dugum_us=2 grup_us=147 liste_n=10
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

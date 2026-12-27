@@ -1,0 +1,29 @@
+AYAKKAYMA_KAPSAM olculen=1 takilma=0
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@30768 yan=r kemik=omuz aci=-92 is=carry esya=kucak
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@30891 yan=r kemik=omuz aci=-92 is=carry esya=kucak
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22573 yan=r kemik=omuz aci=-109 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@19352 yan=l kemik=omuz aci=173 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@19352 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@19646 yan=l kemik=omuz aci=173 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@19646 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@19500 yan=l kemik=omuz aci=173 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@19500 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22696 yan=l kemik=omuz aci=139 is=stretch_up esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22696 yan=r kemik=omuz aci=-147 is=stretch_up esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22817 yan=l kemik=omuz aci=139 is=stretch_up esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22817 yan=r kemik=omuz aci=-147 is=stretch_up esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@31754 yan=r kemik=omuz aci=-93 is=carry esya=kucak
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@20611 yan=l kemik=omuz aci=173 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@20611 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@26165 yan=l kemik=omuz aci=162 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@26165 yan=r kemik=omuz aci=128 is= esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@26290 yan=l kemik=omuz aci=91 is= esya=-
+AYAKKAYMA_KAPSAM olculen=20366 takilma=4418
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_mizrakci@@Node3D@33885 0.71 is ayak=R deger=0.133 kayma_hiz=0.763 katman=2 anim= is= at=(-3.6, -4.7, 46.1)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn azap2@@Node3D@34510 0.62 is ayak=L deger=0.129 kayma_hiz=0.554 katman=2 anim= is= at=(0.1, -3.6, 47.8)
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=asker_yeniceri@@Node3D@34373 yan=r kemik=omuz aci=-160 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_muhafiz@@Node3D@34021 0.00 is ayak=R deger=0.317 kayma_hiz=1.627 katman=2 anim= is= at=(-1.5, -3.5, 46.2)
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=biz_mizrakci@@Node3D@33885 yan=l kemik=omuz aci=158 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=biz_mizrakci@@Node3D@33885 yan=r kemik=omuz aci=-110 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=biz_muhafiz@@Node3D@34021 yan=l kemik=omuz aci=-93 is= esya=shield
+AUTOTEST PASS chapter=22o variant= outcome=22O.1 saved=3 gun=3/4 warn=3 carry=0.75

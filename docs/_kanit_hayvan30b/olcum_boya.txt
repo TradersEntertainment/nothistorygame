@@ -1,0 +1,24 @@
+# G30b doku ölçümü (studyo30b mod=boya; her tür bir sipahi atıyla aynı karede, maskeli gövde bölgesi)
+## sonra
+DOKUORAN tur=okuz_8a5a36 oran=0.50 goreli=0.40 at_parlaklik=0.412
+DOKUORAN tur=okuz_6a4a2a oran=0.29 goreli=0.34 at_parlaklik=0.416
+DOKUORAN tur=okuz_c8a878 oran=0.60 goreli=0.29 at_parlaklik=0.416
+DOKUORAN tur=okuz_4a3a2a oran=0.23 goreli=0.31 at_parlaklik=0.416
+DOKUORAN tur=deve_c8a060 oran=0.95 goreli=0.88 at_parlaklik=0.416
+DOKUORAN tur=koyun_e8e0d0 oran=0.57 goreli=0.25 at_parlaklik=0.416
+DOKUORAN tur=koyun_esas oran=0.61 goreli=0.27 at_parlaklik=0.416
+## önce (taban, HAYVAN_TUM=1)
+DOKU tur=okuz_8a5a36 sapma=0.0073 doygunluk=0.718 parlaklik=0.601 n=7616 kutu=[P: (994, 421), S: (112, 68)] | at sapma=0.0595 doygunluk=0.501 n=7891
+DOKUORAN tur=okuz_8a5a36 oran=0.12 goreli=0.08 at_parlaklik=0.412
+DOKU tur=okuz_6a4a2a sapma=0.0061 doygunluk=0.670 parlaklik=0.479 n=7548 kutu=[P: (993, 421), S: (111, 68)] | at sapma=0.0584 doygunluk=0.504 n=8008
+DOKUORAN tur=okuz_6a4a2a oran=0.10 goreli=0.09 at_parlaklik=0.417
+DOKU tur=okuz_c8a878 sapma=0.0019 doygunluk=0.314 parlaklik=0.967 n=8136 kutu=[P: (987, 416), S: (113, 72)] | at sapma=0.0584 doygunluk=0.504 n=8008
+DOKUORAN tur=okuz_c8a878 oran=0.03 goreli=0.01 at_parlaklik=0.417
+DOKU tur=okuz_4a3a2a sapma=0.0053 doygunluk=0.494 parlaklik=0.370 n=4166 kutu=[P: (993, 421), S: (111, 68)] | at sapma=0.0584 doygunluk=0.504 n=8008
+DOKUORAN tur=okuz_4a3a2a oran=0.09 goreli=0.10 at_parlaklik=0.417
+DOKU tur=deve_c8a060 sapma=0.0856 doygunluk=0.554 parlaklik=0.531 n=6769 kutu=[P: (1071, 368), S: (86, 86)] | at sapma=0.0586 doygunluk=0.504 n=8084
+DOKUORAN tur=deve_c8a060 oran=1.46 goreli=1.15 at_parlaklik=0.417
+DOKU tur=koyun_e8e0d0 sapma=0.0245 doygunluk=0.054 parlaklik=0.963 n=2610 kutu=[P: (965, 486), S: (58, 45)] | at sapma=0.0586 doygunluk=0.504 n=8084
+DOKUORAN tur=koyun_e8e0d0 oran=0.42 goreli=0.18 at_parlaklik=0.417
+DOKU tur=koyun_esas sapma=0.0251 doygunluk=0.074 parlaklik=0.970 n=2254 kutu=[P: (975, 489), S: (55, 41)] | at sapma=0.0586 doygunluk=0.504 n=8084
+DOKUORAN tur=koyun_esas oran=0.43 goreli=0.18 at_parlaklik=0.417

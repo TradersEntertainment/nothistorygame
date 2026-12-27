@@ -7,6 +7,9 @@ extends RefCounted
 ##   Space: duvara tutun / tırmanırken yukarı sıçra · WASD: duvarda yürü · Shift: hızlı · C/Ctrl: bırak
 ##   Eller boşken (kumanda cepte): sol/sağ tık duvara tutunur; tırmanırken sol-sağ sırayla tıklamak el el yukarı çıkarır
 ##   (aynı el iki kez ilerletmez).
+## Kurulum: `player.enable_climb([Rect2(x, z, en, boy), …])` · kapatma: `player.disable_climb()`. Çarpışması olan her dik
+## yüzey (Kum Havuzu'nda konan sur, kule, ev de) kendiliğinden tırmanılır.
+## Ayar: bounds: oyuncunun içinde kalacağı alanlar (boşsa sınırsız) · düğümde "no_climb" işareti: oraya tutunulmaz
 
 const CLIMB_SPEED := 1.2
 const CLIMB_FAST := 1.9
@@ -42,8 +45,10 @@ var _grab_cool := 0.0
 var _air_top := 0.0
 var _was_floor := true
 var _last_floor := Vector3.ZERO
+var _cikis := Vector3.INF      # kenara çıkarken varılacak yer
 var _last_inside := Vector3.ZERO
 var _was_inside := false
+var _onceki_yer := Vector3.INF
 var _phase := 0.0
 var _hand_sign := 1.0
 var _hands: Array[Node3D] = []
@@ -69,6 +74,7 @@ func _init(player: Player) -> void:
 func physics(delta: float) -> bool:
 	_grab_cool = maxf(0.0, _grab_cool - delta)
 	_line_cool = maxf(0.0, _line_cool - delta)
+	_tirman_ogret(delta)
 	match state:
 		"mantle":
 			_hud_stamina()
@@ -83,6 +89,57 @@ func physics(delta: float) -> bool:
 	_regen(delta)
 	_hud_stamina()
 	return false
+
+
+## İşaret yukarıda, oyuncu altındaki duvarı itiyor ama çıkmıyor: hangi tuşla çıkılacağı yazılır, tutununca silinir
+## (39o: "Cumbaya tırman" tuşu söylemiyordu; oyuncu evin dibinde kiremit yiyip duruyordu)
+var _it_t := 0.0
+var _it_yazdi := false
+var _alt_t := 0.0
+
+
+func _hedef_tepede() -> bool:
+	var hud := _hud()
+	var h: Variant = hud.marker.target_position() if hud != null and hud.marker != null else null
+	return h is Vector3 and h.y - p.global_position.y > 1.6
+
+
+func _duvar_yakin() -> bool:
+	var from := p.global_position + Vector3.UP * 1.1
+	for i in 8:
+		var v := _ray(from, from + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * 2.2)
+		if not v.is_empty() and absf((v["normal"] as Vector3).y) < 0.4 and climbable(v["collider"]):
+			return true
+	return false
+
+
+func _tirman_ogret(delta: float) -> void:
+	if state != "":
+		_it_yazdi = true
+	if _it_yazdi or GameState.autotest or p.frozen or not p.is_on_floor() or p.move_mode != "walk" or p.ladder != null:
+		return
+	var hud := _hud()
+	if hud == null or hud.marker == null:
+		return
+	var h: Variant = hud.marker.target_position()
+	var itiyor: bool = h is Vector3 and Input.is_action_pressed("move_forward") and p.horizontal_speed() < 0.6 \
+		and h.y - p.global_position.y > 2.4 and Vector2(h.x - p.global_position.x, h.z - p.global_position.z).length() < 4.0
+	_it_t = _it_t + delta if itiyor and (_it_t > 0.0 or wall_ahead()) else maxf(0.0, _it_t - delta * 0.5)
+	# İşaretin tam altında dikilip kaldı, duvar bir iki adım ötede: iki buçuk saniye sonra yine yazılır
+	var alt: bool = h is Vector3 and h.y - p.global_position.y > 2.4 and Vector2(h.x - p.global_position.x, h.z - p.global_position.z).length() < 1.8
+	_alt_t = _alt_t + delta if alt else 0.0
+	if _alt_t > 2.5:
+		_alt_t = 0.0
+		if _duvar_yakin():
+			_it_t = 1.0
+	if _it_t > 0.9:
+		_it_yazdi = true
+		_it_t = 0.0
+		var bas := p.global_position
+		await hud.ogret(GameState.tr_pad("UI_CLIMB_KISA"), func() -> bool:
+			return not is_instance_valid(p) or state != "" or p.move_mode != "walk" or p.global_position.distance_to(bas) > 5.0 or not _hedef_tepede())
+		if is_instance_valid(p) and state == "":
+			_it_yazdi = false      # çıkmadan uzaklaştı ya da iş değişti: yine gerekirse yine yazılır
 
 
 ## Normal yürüyüşten sonra: iniş (yüksekten düşme, tente), oyun alanı sınırı, boşluğa düşme koruması.
@@ -110,12 +167,22 @@ func cancel() -> void:
 		return
 	if _tween and _tween.is_valid():
 		_tween.kill()
+	# Kenara çıkarken ya da kenar elinin altındayken donduysa oraya çıkmış sayılır (aşağıdaki sokağa ışınlanıyordu)
+	var kenar := _cikis if state == "mantle" else Vector3.INF
+	if state == "climb" and p.is_inside_tree():
+		var dv := _wall(-wall_n, 1.0, 0.6)
+		var ust := _top(dv, REACH) if not dv.is_empty() else {}
+		if not ust.is_empty():
+			kenar = ust["pos"]
 	state = ""
+	_cikis = Vector3.INF
 	_face_restore()
 	_show_hands(false)
 	_his_bitir()
 	p.velocity = Vector3.ZERO
 	var from := p.global_position + Vector3.UP * 0.5
+	if kenar != Vector3.INF:
+		from = kenar + Vector3.UP * 0.3
 	var hit := _ray(from, from + Vector3.DOWN * 60.0)
 	p.global_position = (hit["position"] as Vector3) + Vector3.UP * 0.02 if hit else _last_floor
 	_air_top = p.global_position.y
@@ -132,7 +199,7 @@ func hands_empty() -> bool:
 ## Bu karede sol (-1) ya da sağ (1) tık. Elde eşya varsa da tırmanmaya gider (eşya cebe girer, eller duvara);
 ## bir kişiye ya da nesneye bakılıyorsa tık onundur.
 func _click() -> int:
-	if p.hand_style != "tolga" or p.focus_id != "":
+	if p.hand_style != "tolga" or p.focus_id != "" or p.combat:      # dövüşte tık kılıcın: duvara tırmanmaya kalkmasın
 		return 0
 	if Input.is_action_just_pressed("kick"):
 		if state == "" and EsyaFizik.tekme_var(p):
@@ -215,8 +282,8 @@ func _grab(hit: Dictionary) -> bool:
 		if hud:
 			var hint := TranslationServer.translate("UI_CLIMB_HINT_PAD" if GameState.pad else "UI_CLIMB_HINT")
 			hud.set_prompt(hint)
-			p.get_tree().create_timer(6.0).timeout.connect(func():
-				if is_instance_valid(hud) and hud._prompt.text == hint:
+			Crowd.sonra(hud, 6.0, func():
+				if is_instance_valid(hud) and hud._istem_ham == hint:      # ekrandaki yazı atanmış tuşla değişmiş olabilir
 					hud.set_prompt(""))
 	return true
 
@@ -262,7 +329,7 @@ func _climb(delta: float) -> void:
 	if Input.is_action_just_pressed("jump") and _jump_t <= 0.0 and stamina > 0.05:
 		stamina = maxf(0.0, stamina - JUMP_COST)
 		_jump_t = JUMP_TIME
-		Audio.sfx("whoosh_fly", -20.0, 1.7)
+		Audio.sfx("bez", -14.5, 1.24)
 	var up := -inp.y
 	var side := inp.x
 	var right := (-wall_n).cross(Vector3.UP).normalized()
@@ -341,10 +408,11 @@ func _mantle(top: Dictionary) -> bool:
 	_pose_hands(1.0, 0.0)
 	var start := p.global_position
 	var target: Vector3 = top["pos"]
+	_cikis = target
 	var rise := Vector3(start.x, target.y, start.z)
 	var t1 := clampf((target.y - start.y) * 0.22, 0.18, 0.45)
 	p.velocity = Vector3.ZERO
-	Audio.sfx("land_thud", -20.0, 1.3)
+	Audio.sfx("inis", -23.0, 1.10)
 	if p.his and _yakala_t <= 0.0:
 		p.his.darbe(0.05)          # havadan doğrudan kenara: yakalama darbesi
 	var tw := p.create_tween()
@@ -368,6 +436,7 @@ func _mantle(top: Dictionary) -> bool:
 ## Alçak engel: üstüne sıçrar, ileri hızla devam eder (ince duvarsa öbür yana iner).
 func _vault(top: Dictionary) -> bool:
 	state = "mantle"
+	_cikis = Vector3.INF
 	vaults += 1
 	var n: Vector3 = top["n"]
 	var start := p.global_position
@@ -427,7 +496,7 @@ func _land(fall: float) -> void:
 		falls += 1
 		p.shake(minf(0.9, 0.25 + fall * 0.06))
 		p.stagger(0.7)
-		Audio.sfx("land_thud", -6.0, 0.85)
+		Audio.sfx("dus_govde", -11.5, 0.95)
 		var hud := _hud()
 		if hud and hud.fez.visible:
 			hud.fez.knock(clampf(fall / 8.0, 0.5, 1.0))
@@ -436,7 +505,7 @@ func _land(fall: float) -> void:
 			_fall_line += 1
 			_bark("D_CLIMB_FALL_%d" % ((_fall_line - 1) % 3 + 1), 3.0)
 	elif fall > 1.2:
-		Audio.sfx("land_thud", -16.0, 1.1)
+		Audio.sfx("inis", -19.5, 1.04)
 
 
 func _say_tired() -> void:
@@ -459,13 +528,22 @@ func _inside(pos: Vector3) -> bool:
 ## Çatıdayken ya da havadayken oyun alanının dışına çıkılmaz (yerde seviyenin kendi duvarları var).
 func _keep_inside() -> void:
 	var pos := p.global_position
+	# Bir karede 6 m'den çok yer değiştiren ışınlanmıştır: sınır yeni yerinden başlar (zemini yüksek parçaya ışınlanan
+	# oyuncu eski sınırın içine geri atılıyordu: 6b'de 440 m)
+	if _onceki_yer != Vector3.INF and Vector2(pos.x - _onceki_yer.x, pos.z - _onceki_yer.z).length() > 6.0:
+		_was_inside = false
+	_onceki_yer = pos
 	if _inside(pos):
 		_last_inside = pos
 		_was_inside = true
 		return
-	if not _was_inside or (pos.y < ROOF_Y and state == ""):
+	if not _was_inside:
+		return
+	if pos.y < ROOF_Y and state == "":
+		_was_inside = false      # yerden yürüyerek çıktı: dışarıda zemin yükselince 20 m geri fırlatılıyordu (39o'nun bahçeleri)
 		return
 	p.global_position = Vector3(_last_inside.x, pos.y, _last_inside.z)
+	_onceki_yer = p.global_position
 	p.velocity.x = 0.0
 	p.velocity.z = 0.0
 
@@ -575,6 +653,9 @@ func _show_hands(on: bool) -> void:
 			var h := Node3D.new()
 			h.visible = false
 			p.camera.add_child(h)
+			if _model_el(h, s):
+				_hands.append(h)
+				continue
 			Props.cyl(h, 0.048, 0.34, Vector3(0, -0.2, 0.05), coat, Vector3(-18, 0, 0), 8)
 			Props.cyl(h, 0.046, 0.03, Vector3(0, -0.03, 0.0), Color("f4f1ea"), Vector3(-18, 0, 0), 8)
 			Props.ball(h, 0.052, Vector3(0, 0.03, -0.01), skin, Vector3(1.15, 1.2, 0.75), 8)
@@ -589,6 +670,30 @@ func _show_hands(on: bool) -> void:
 		p.hand.visible = p._hand_shown and not on
 
 
+## G38: tırmanan el oyuncunun gerçek kol modeli: avuç duvarda, parmaklar taşın kenarına kıvrık, ön kol aşağıda dirseğe iner
+## (kutu kol ve küre el yerine). Model yoksa false: eski eller
+func _model_el(h: Node3D, s: float) -> bool:
+	var ad := p._kol_adi() if EsyaModel.K38 else ""
+	if ad == "":
+		return false
+	var r := HandRig.new()
+	r.kol = ad
+	if s < 0.0:
+		r.scale = Vector3(-1, 1, 1)
+	h.add_child(r)
+	if not r.model_mi():
+		r.queue_free()
+		return false
+	r.pose("open")
+	r.curl(-32.0)
+	var z := Vector3(0, -0.94, 0.34)
+	r.yerlestir(Basis(Vector3(s, 0, 0), Vector3(0, 0.34, 0.94), z), Vector3(s * 0.12, -0.9, 0.42), Vector3(0, 0.03, -0.03))
+	for g in r.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h.rotation_degrees = Vector3(0, 0, -s * 8.0)
+	return true
+
+
 ## a: -1..1 hangi el yukarıda; push: kenardan çıkarken eller aşağı iter (0..1). Tutunma anında eller duvara çarpıp
 ## oturur (yakalama darbesi); nefes azaldıkça eller titrer (yorgunluk 0..1).
 func _pose_hands(a: float, push: float) -> void:
@@ -600,7 +705,7 @@ func _pose_hands(a: float, push: float) -> void:
 		var k := _yakala_t / YAKALA_SURE
 		darbe = Vector3(0.0, 0.05 * k * k - 0.025 * sin(k * PI), -0.05 * k * k)
 	var y := _yorgunluk()
-	var tm := Time.get_ticks_msec() * 0.001
+	var tm := GameState.play_time      # duraklatmada akmaz
 	for i in 2:
 		var s := -1.0 if i == 0 else 1.0
 		var titre := Vector3(sin(tm * 41.0 + i * 1.7), sin(tm * 37.0 + i * 2.9), 0.0) * 0.006 * y * y

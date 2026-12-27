@@ -188,7 +188,17 @@ class Poterna extends Node3D:
 		for i in 5:
 			var hh := h - 0.05 - (0.12 if i in [0, 4] else 0.0)
 			kag.kutu(Vector3(tw * (i + 0.5), 0.0, -0.05), Vector3.RIGHT, Vector3.BACK, tw - 0.012, hh, 0.09, Color(1, 1, 1) if i % 2 == 0 else Color(0.9, 0.87, 0.82))
+		# tahtaların ortasında ince levha: aralıklardan dışarısı (gök, ateş) çizgi çizgi görünüyordu
+		kag.kutu(Vector3((w - 0.06) * 0.5, 0.0, -0.015), Vector3.RIGHT, Vector3.BACK, w - 0.07, h - 0.18, 0.02, Color(0.55, 0.52, 0.48))
 		kag.mesh_ekle(kanat, Props.mat(C_WOOD.darkened(0.15), 0.0, false, "wood"), "Ahsap_PoternaTahta")
+		# kapının kasası (geçidin içinde, kanadın dayandığı ahşap çerçeve): kanadın üst köşeleri kemere göre kısa, geçit düz
+		# tavanlı; kapı kapalıyken içeriden köşelerde ve menteşe yanında gök görünüyordu
+		var cag = KULE.Ag.new()
+		var cz := zo1 - 0.14 - 0.05 - 0.1
+		for s: float in [-1.0, 1.0]:
+			cag.kutu(Vector3(x + s * (w * 0.5 - 0.05), 0.0, cz), Vector3.RIGHT, Vector3.BACK, 0.12, h + 0.06, 0.09)
+		cag.kutu(Vector3(x, h - 0.2, cz + 0.004), Vector3.RIGHT, Vector3.BACK, w, 0.27, 0.09)
+		cag.mesh_ekle(self, Props.mat(C_WOOD.darkened(0.25), 0.0, false, "wood"), "Ahsap_PoternaKasa")
 		var dag = KULE.Ag.new()
 		for yy: float in [0.35, h - 0.55]:
 			dag.kutu(Vector3((w - 0.06) * 0.5, yy, 0.04), Vector3.RIGHT, Vector3.BACK, w - 0.16, 0.07, 0.025)
@@ -223,6 +233,7 @@ class Poterna extends Node3D:
 	var _zf := 0.0
 	func kur_ic(a: RefCounted, px: float) -> void:
 		ic = true
+		var gecit := bool(a.gecit)
 		var d: Dictionary = a.d
 		x = px
 		var zf := float(d["zi1"])
@@ -255,7 +266,8 @@ class Poterna extends Node3D:
 				Vector3(x - w * 0.5, -0.115, zb), Vector3.UP, ton[j].darkened(0.2))
 		kag0.quad(Vector3(x - w * 0.5, -0.13, zf - D + 0.012), Vector3(x + w * 0.5, -0.13, zf - D + 0.012),
 			Vector3(x + w * 0.5, hs, zf - D + 0.012), Vector3(x - w * 0.5, hs, zf - D + 0.012), Vector3.BACK, Color(0.06, 0.055, 0.05))
-		kag0.mesh_ekle(self, Props.mat(Color("2a231d"), 0.0, false, ""), "Tas_PoternaGecit", false)
+		if not gecit:      # gerçek geçitte (SurOyun.gecit) taş örgü sur dilimiyle kurulur: IstSurlar._ic_gecit_tas
+			kag0.mesh_ekle(self, Props.mat(Color("2a231d"), 0.0, false, ""), "Tas_PoternaGecit", false)
 		var esik := StaticBody3D.new()
 		esik.name = "Tas_PoternaEsik_Carp"
 		var cs := CollisionShape3D.new()
@@ -285,6 +297,17 @@ class Poterna extends Node3D:
 			for i in 6:
 				dag.kutu(Vector3(0.12 + i * (w - 0.3) / 5.0, yy - 0.012, 0.017), Vector3.RIGHT, Vector3.BACK, 0.024, 0.024, 0.012)
 		dag.mesh_ekle(kanat, Props.mat(Color("3a3634"), 0.0, false, ""), "Demir_PoternaKusak")
+		if gecit:      # geçidin içinden görünen arka yüz: iki kuşak tahtası, çapraz destek ve sürgü
+			var sag = KULE.Ag.new()
+			for yy: float in [0.26, 1.42]:
+				sag.kutu(Vector3((w - 0.06) * 0.5, yy, -0.135), Vector3.RIGHT, Vector3.BACK, w - 0.14, 0.13, 0.04, Color(0.82, 0.78, 0.72))
+			sag.quad(Vector3(0.1, 0.39, -0.128), Vector3(0.26, 0.39, -0.128), Vector3(w - 0.14, 1.42, -0.128), Vector3(w - 0.3, 1.42, -0.128), Vector3.FORWARD, Color(0.76, 0.72, 0.66))
+			sag.kutu(Vector3(w - 0.5, 0.92, -0.175), Vector3.RIGHT, Vector3.BACK, 0.72, 0.09, 0.06, Color(0.92, 0.88, 0.8))
+			sag.mesh_ekle(kanat, Props.mat(C_WOOD.darkened(0.2), 0.0, false, "wood"), "Ahsap_PoternaArka")
+			var bag = KULE.Ag.new()
+			for xx: float in [w - 0.74, w - 0.3]:
+				bag.kutu(Vector3(xx, 0.89, -0.19), Vector3.RIGHT, Vector3.BACK, 0.045, 0.15, 0.1)
+			bag.mesh_ekle(kanat, Props.mat(Color("3a3634"), 0.0, false, ""), "Demir_PoternaSurgu")
 		kanat_govde = StaticBody3D.new()
 		var kc := CollisionShape3D.new()
 		var kb := BoxShape3D.new()
@@ -341,6 +364,7 @@ class Poterna extends Node3D:
 		var hedef := deg_to_rad(aci) if acik else 0.0
 		if anim and is_inside_tree():
 			create_tween().tween_property(kanat, "rotation:y", hedef, 0.8).set_trans(Tween.TRANS_SINE)
+			Audio.sfx_at("kapi_ahsap", kanat, 3.0, 1.05)
 		else:
 			kanat.rotation.y = hedef
 
@@ -450,7 +474,8 @@ class Dolgu extends Node3D:
 		var dip := dy - MD
 		var plato := zm0 + adim * (zm1 - zm0)
 		var sev := MD / tan(deg_to_rad(32.0))
-		var pts: Array = [Vector2(zm0 - 1.2, dy + 0.04), Vector2(zm0, dy + 0.02)]
+		# Yakın dudakta toprak kapak taşının üstünden aşar (taş +0,12 m: dolguyu boydan boya kesen kara çizgi kalıyordu)
+		var pts: Array = [Vector2(zm0 - 1.7, dy + 0.03), Vector2(zm0 - 0.9, dy + 0.19), Vector2(zm0 + 0.1, dy + 0.19), Vector2(zm0 + 1.1, dy + 0.02)]
 		if adim >= 1.0:
 			pts.append(Vector2(zm1, dy + 0.02))
 			pts.append(Vector2(zm1 + 1.2, dy + 0.04))
@@ -536,6 +561,15 @@ class KapiKopru extends Node3D:
 					var alt := dy - md - 0.2
 					var ust := dy - rngt.randf_range(0.0, 0.025)
 					tag.kutu(Vector3((xa + xb) * 0.5, alt, z0k if side > 0.0 else z0k - dz), Vector3.RIGHT, Vector3.BACK, xb - xa, ust - alt, dz)   # aralıksız: yürüme yüzü tek parça (derzi doku verir)
+			# Ayağın katısı: sur kesiminin katısı yıkık ayağın basamaklarına döndü; sağlam ayağın üstünden yürüyen hendeğe düşüyordu
+			var ak := StaticBody3D.new()
+			var ac := CollisionShape3D.new()
+			var ab := BoxShape3D.new()
+			ab.size = Vector3(2.0 * half, md + 0.2, ay + 0.3)
+			ac.shape = ab
+			ak.add_child(ac)
+			ak.position = Vector3(0, dy - (md + 0.2) * 0.5, z_yaka + side * ay * 0.5)
+			saglam.add_child(ak)
 		tag.mesh_ekle(saglam, KULE._tas_mat(Color("a89878").darkened(0.1), 0), "Tas_KapiKopruAyak")
 		govde = StaticBody3D.new()
 		var cs := CollisionShape3D.new()
@@ -602,7 +636,7 @@ class KapiKanat extends Node3D:
 				var w := gw * 0.5
 				# TUR-14: tahta tahta (≈ 27 cm, ton, damar), kuşaklarda çivi başı (IstSurlarKapi.kanat_ag; kaplama aynı)
 				var dg = KULE.Ag.new()
-				IstSurlarKapi.kanat_ag(ag, dg, minf(0.0, -sx * w), maxf(0.0, -sx * w), hk, -0.14, 0.28, zk * 3.0 + sx * 7.0)
+				IstSurlarKapi.kanat_ag(ag, dg, minf(0.0, -sx * w), maxf(0.0, -sx * w), hk, -0.14, 0.28, zk * 3.0 + sx * 7.0, true, 1.0)
 				ag.mesh_ekle(mente, IstSurlarKapi.kanat_mat(), "Ahsap_KanatTahta")
 				dg.mesh_ekle(mente, Props.mat(IstSurlarKapi.C_IRON, 0.0, false, ""), "Demir_KanatKusak", false)
 				var b := StaticBody3D.new()
@@ -617,8 +651,11 @@ class KapiKanat extends Node3D:
 
 	func ac(p_acik: bool, anim := true) -> void:
 		acik = p_acik
+		if anim and is_inside_tree() and not kanatlar.is_empty():
+			Audio.sfx_at("kapi_ahsap", kanatlar[0], 6.0, 0.87)
 		for m: Node3D in kanatlar:
-			var hedef := deg_to_rad(95.0) * float(m.get_meta("yon")) if acik else 0.0
+			# şehre doğru açılır (95° ile ovaya dönüyordu: ucu surdan dışarı taşıyor, yan duvara giriyordu)
+			var hedef := deg_to_rad(-88.0) * float(m.get_meta("yon")) if acik else 0.0
 			if anim and is_inside_tree():
 				create_tween().tween_property(m, "rotation:y", hedef, 1.6).set_trans(Tween.TRANS_SINE)
 			else:
@@ -683,6 +720,13 @@ class GedikOnarim extends Node3D:
 	## Aşamanın görünen katı gövdeleri (toprak set, kazık çit): kurulurken içinde kalan kişi dışarı alınır
 	## (SurSetSahne.set_repair → _kutudan_cikar)
 	var _katilar: Array = []
+	## Kazık çitte ekibin geçtiği açıklık (gediğin ortasına göre x aralığı; ZERO: boydan boya kapalı, eski hâli).
+	## SurSetSahne.cit_gecidi verir: yükü gediğe taşıyan oyuncunun ve ekibin yolu çitin içinden geçiyordu (26, 0, 20)
+	var cit_gecit := Vector2.ZERO
+	## Güllenin açtığı yarık (gediğin ortasında, m; 0: set boydan boya kapalı): toprak set, çuval ve fıçı sırası ortasından
+	## devrilmiş, iki yanı ayakta. Dövüşte rakip gedikten İÇERİ buradan girer; set boydan boya kapalıyken 20 ve 26'da
+	## rakipler barikatın ova yüzünde kalıyor, oyuncu üç dakika toprağa bakıyordu (level/gedik_gecidi.gd açar, kapatır)
+	var yarik := 0.0
 
 	func kur(a: RefCounted) -> void:
 		a_ref = a
@@ -704,7 +748,7 @@ class GedikOnarim extends Node3D:
 			if z < zm0:
 				return a.y_teras()
 			return dy - MD if z < zm1 else dy
-		PARCA_._tumsek(self, a.gx, pr["pts"], 6.0, 1.6, taban, C_MOLOZ, "Toprak_GedikMolozRampa", rng)
+		PARCA_._tumsek(self, a.gx, pr["pts"], 6.0, 1.6, taban, C_MOLOZ, "Toprak_GedikMolozRampa", rng, PARCA_.YELPAZE)
 		# üstte kırık taşlar (kaya ağı; kutu değil)
 		var kl: Array = []
 		for i in 40:
@@ -723,7 +767,8 @@ class GedikOnarim extends Node3D:
 			y = maxf(y, tb)
 			var sc := rng.randf_range(0.18, 0.55)
 			kl.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))).scaled(Vector3(sc * 1.3, sc * 0.6, sc)), Vector3(xx, y + sc * 0.12, z)))
-		Scenery.scatter(self, KULE.kaya_mesh(), kl, [], Props.mat(IstSurlar.C_STONE.darkened(0.14), 0.0, false, "ashlar_far"))
+		if PARCA_.MOLOZ0:       # ASCI 44: kırık taşlar artık tümseğin görünüşüyle gelir (level/moloz.gd)
+			Scenery.scatter(self, KULE.kaya_mesh(), kl, [], Props.mat(IstSurlar.C_STONE.darkened(0.14), 0.0, false, "ashlar_far"))
 		_katman = Node3D.new()
 		_katman.name = "Asama"
 		add_child(_katman)
@@ -738,7 +783,9 @@ class GedikOnarim extends Node3D:
 			_katman.remove_child(c)
 			c.queue_free()
 		if asama_n <= 1:
+			yarik = 0.0
 			return
+		var yk := yarik * 0.5 if asama_n >= 3 else 0.0
 		var a = a_ref
 		var d: Dictionary = a.d
 		var zo0 := float(d["zo0"])
@@ -754,13 +801,13 @@ class GedikOnarim extends Node3D:
 		var bx := gx - h + 0.5
 		while bx < gx + h - 0.3:
 			var orta := absf(bx - gx) < 1.1
-			if not (orta and asama_n == 2):
+			if not (orta and asama_n == 2) and not (yk > 0.0 and absf(bx - gx) < yk + 0.45):
 				IstSurlarAyrinti._barrel(_katman, Vector3(bx, ys - 0.06 - absf(bx - gx) * 0.03, zs + rng.randf_range(-0.12, 0.12)))
 			bx += 0.95
 		# öne eğik kazıklar (sivri uç ovaya)
 		for i in int(IstSurlar.GEDIK_W / 0.5):
 			var kx := gx - h + 0.25 + i * 0.5
-			if asama_n == 2 and absf(kx - gx) < 1.1:
+			if (asama_n == 2 and absf(kx - gx) < 1.1) or (yk > 0.0 and absf(kx - gx) < yk + 0.15):
 				continue
 			var kz := Props.cyl(_katman, 0.07, 2.2, Vector3(kx, ys + 0.9, zs + 0.75), C_WOOD.darkened(0.2), Vector3(-26.0 + rng.randf_range(-5.0, 5.0), 0, rng.randf_range(-4.0, 4.0)), 6, 0.015)
 			kz.name = "Ahsap_Kazik"
@@ -770,16 +817,29 @@ class GedikOnarim extends Node3D:
 			# (Props.ball 8,6 × 1,5 × 2,0; docs/_kanit_ist2_tasima2 an_06). Çarpışma aynı yerde, aynı boyda (aşağıda).
 			var zt := zs + 1.05
 			var yag = KULE.Ag.new()
-			_toprak_yigin(yag, gx - h - 0.15, gx + h + 0.15, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"], rng)
+			# Yarık varsa set iki parça (ortası açık), yoksa boydan boya tek
+			var bolme: Array = [Vector2(gx - h - 0.15, gx + h + 0.15)]
+			if yk > 0.0:
+				bolme = [Vector2(gx - h - 0.15, gx - yk), Vector2(gx + yk, gx + h + 0.15)]
+			var yy := func(x: float, z: float) -> float:
+				var y := -INF
+				for p: Vector2 in bolme:
+					y = maxf(y, _yigin_y(x, z, p.x, p.y, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"]))
+				return y
+			for p: Vector2 in bolme:
+				_toprak_yigin(yag, p.x, p.y, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"], rng)
 			yag.mesh_ekle(_katman, Props.mat(C_TOPRAK, 0.0, false, "rubble"), "Toprak_GedikSet")
 			# kum çuvalları: dolgun, ağzı bağlı, tuğla dizisi gibi üst üste (üst sıradaki her çuval alttaki iki çuvalın
 			# arasına oturur; en alttakiler yığına gömülü). Fıçıların arkasına yaslı duvar (ortada 3 sıra) ve yığının sırtında
 			# bir duvar (ortada 2 sıra). Eskiden tek tek basık top (Props.ball): karede "yassı disk/somun" (tasima3 an_06).
 			var cag0 = KULE.Ag.new()
-			var yf := func(x: float, z: float) -> float:
-				return _yigin_y(x, z, gx - h - 0.15, gx + h + 0.15, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"])
 			for duvar: Array in [[zs + 0.6, 3, 2.6], [zs + 1.02, 2, 1.8]]:
-				_cuval_duvar(cag0, gx - h + 0.3, gx + h - 0.3, float(duvar[0]), int(duvar[1]), float(duvar[2]), gx, yf, rng)
+				if yk > 0.0:
+					# yarığın iki yanında ikişer sıra; gülleyle savrulan çuvallar setin iç eteğinde
+					_cuval_duvar(cag0, gx - h + 0.3, gx - yk - 0.3, float(duvar[0]), 2, float(duvar[2]), gx - h * 0.5 - yk * 0.5, yy, rng)
+					_cuval_duvar(cag0, gx + yk + 0.3, gx + h - 0.3, float(duvar[0]), 2, float(duvar[2]), gx + h * 0.5 + yk * 0.5, yy, rng)
+				else:
+					_cuval_duvar(cag0, gx - h + 0.3, gx + h - 0.3, float(duvar[0]), int(duvar[1]), float(duvar[2]), gx, yy, rng)
 			cag0.mesh_ekle(_katman, Props.mat(C_CUVAL.lightened(0.18), 0.0, false, "rubble"), "Toprak_Cuval")      # çuval bezi topraktan açık (gece karesinde yığınla karışıyordu)
 			# eteğe taşlar (yarı gömülü) ve yığına çakılı kazıklar, yatık kütükler
 			var tl: Array = []
@@ -787,37 +847,32 @@ class GedikOnarim extends Node3D:
 				var tx := rng.randf_range(gx - h, gx + h)
 				var tz := rng.randf_range(zs + 0.15, zs + 2.15)
 				var sc := rng.randf_range(0.14, 0.32)
-				var ty := _yigin_y(tx, tz, gx - h - 0.15, gx + h + 0.15, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"])
+				var ty: float = yy.call(tx, tz)
 				tl.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))).scaled(Vector3(sc * 1.3, sc * 0.7, sc)), Vector3(tx, ty + sc * 0.05, tz)))
-			Scenery.scatter(_katman, KULE.kaya_mesh(), tl, [], Props.mat(IstSurlar.C_STONE.darkened(0.2), 0.0, false, "ashlar_far"))
+			Scenery.scatter(_katman, KULE.kaya_mesh(), tl, [], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat())      # kaya üstünde örgü deseni yok (TUR-7)
 			var kag = KULE.Ag.new()
 			for i in 7:
 				var kx := gx - h + 0.7 + i * (2.0 * h - 1.4) / 6.0 + rng.randf_range(-0.25, 0.25)
 				var kz := zs + rng.randf_range(1.2, 1.9)
-				var ky := _yigin_y(kx, kz, gx - h - 0.15, gx + h + 0.15, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"])
+				if yk > 0.0 and absf(kx - gx) < yk + 0.2:
+					continue
+				var ky: float = yy.call(kx, kz)
 				var boy := rng.randf_range(0.9, 1.5)
 				var ust := Vector3(kx + rng.randf_range(-0.25, 0.25), ky + boy, kz + rng.randf_range(0.15, 0.45))
 				_kazik(kag, Vector3(kx, ky - 0.3, kz), ust, rng.randf_range(0.06, 0.08), 0.22, C_WOOD.darkened(rng.randf_range(0.05, 0.3)))
 			for k in 2:
 				var lx := gx + (-2.2 if k == 0 else 1.6) + rng.randf_range(-0.3, 0.3)
 				var lz := zs + 1.6
-				var ly := _yigin_y(lx, lz, gx - h - 0.15, gx + h + 0.15, zs + 0.1, zs + 2.2, YIGIN_H, pr["pts"])
+				if yk > 0.0:
+					lx += signf(lx - gx) * 0.9          # yarığın ağzında havada kalmasın: setin yanında yatar
+				var ly: float = yy.call(lx, lz)
 				_cubuk(kag, Vector3(lx - 1.2, ly + 0.02, lz - 0.2), Vector3(lx + 1.2, ly + 0.18, lz + 0.15), 0.11, 7, C_WOOD.darkened(0.2))
 			kag.mesh_ekle(_katman, Props.mat(C_WOOD, 0.0, false, "wood"), "Ahsap_GedikDolguKazik")
-			var b := StaticBody3D.new()
-			b.name = "Toprak_GedikSet_Carp"
-			var cs := CollisionShape3D.new()
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(IstSurlar.GEDIK_W + 0.4, 1.4, 1.2)
-			cs.shape = bs
-			b.add_child(cs)
-			b.position = Vector3(gx, ys + 0.6, zs)
-			# Görünen toprak setin ve fıçı sırasının kutusu: düellocuların giriş seçimi (Melee.auto_entry, Unclip.visible_body)
-			# onu görünen bir katı saymalı; yoksa savunanın girişi barikatın arkasından seçiliyor, barikatın içinde kalıyordu
-			# (20o =wide: bir savunan z 11,7'de 30 sn; docs/_kanit_ist2_tasima2/rapor.md)
-			b.set_meta("wall", true)
-			_katman.add_child(b)
-			_katilar.append(b)
+			var enler: Array = [Vector2(gx - h - 0.2, gx + h + 0.2)]
+			if yk > 0.0:
+				enler = [Vector2(gx - h - 0.2, gx - yk), Vector2(gx + yk, gx + h + 0.2)]
+			for en: Vector2 in enler:
+				_set_kutusu(en, ys, zs, PARCA_._profil_y(pr["pts"], zs + 1.85) - 0.1)
 		if asama_n >= 4:
 			# sur yolu tahtası: iki kırık sur ucuna gömülü iki boyuna kiriş (köprü gibi), üstte enine tahtalar; kirişleri sur
 			# uçlarından çıkan kısa payandalar taşır. Eskiden molozdan sur
@@ -848,7 +903,14 @@ class GedikOnarim extends Node3D:
 			var yc: float = a.y_peri()
 			var kaziklar: Array = []
 			var kx2 := gx - h + 0.18
+			var acik := cit_gecit.y - cit_gecit.x > 0.5
+			if acik:
+				# açıklığın iki yanında kapı dikmesi gibi kalın, uzun birer kazık
+				for sx3: float in [cit_gecit.x - 0.05, cit_gecit.y + 0.05]:
+					_kazik(cag, Vector3(gx + sx3, yc - 0.3, zc), Vector3(gx + sx3, yc + 2.55, zc + 0.08), 0.11, 0.22, Color(0.9, 0.88, 0.86))
 			while kx2 < gx + h - 0.12:
+				if acik and kx2 > gx + cit_gecit.x - 0.1 and kx2 < gx + cit_gecit.y + 0.1:
+					kx2 = gx + cit_gecit.y + 0.24
 				var boy2 := rng.randf_range(1.75, 2.3)
 				if rng.randf() < 0.12:
 					boy2 = rng.randf_range(1.2, 1.5)          # kısa (kırık/eksik) kazık
@@ -868,6 +930,8 @@ class GedikOnarim extends Node3D:
 					var p1: Vector3 = (k1[0] as Vector3).lerp(k1[1], (h1 + 0.25) / ((k1[1] as Vector3).y - (k1[0] as Vector3).y)) + Vector3(0, 0, -0.07)
 					if (k0[1] as Vector3).y < yc + ky + 0.1 or (k1[1] as Vector3).y < yc + ky + 0.1:
 						continue                                  # kısa kazığın üstünden ip geçmez
+					if acik and (k0[0] as Vector3).x < gx + cit_gecit.y and (k1[0] as Vector3).x > gx + cit_gecit.x:
+						continue                                  # geçidin önüne ip gerilmez
 					var orta := (p0 + p1) * 0.5 + Vector3(0, -0.035, 0)
 					_cubuk(iag, p0, orta, 0.018, 4, Color(1, 1, 1))
 					_cubuk(iag, orta, p1, 0.018, 4, Color(1, 1, 1))
@@ -875,8 +939,13 @@ class GedikOnarim extends Node3D:
 			iag.mesh_ekle(_katman, Props.mat(C_IP, 0.0, false), "Ip_GedikCit")
 		PARCA_.pis(_katman)
 		if asama_n >= 4:
-			for spec in [[Vector3(gx, OH - 0.06, (zo0 + zo1) * 0.5), Vector3(IstSurlar.GEDIK_W + 0.6, 0.12, zo1 - zo0)],
-					[Vector3(gx, float(a.y_peri()) + 1.1, zo0 - CIT_Z_PAY + 0.15), Vector3(IstSurlar.GEDIK_W, 2.4, 0.4)]]:
+			var cit: Array = [[Vector3(gx, float(a.y_peri()) + 1.1, zo0 - CIT_Z_PAY + 0.15), Vector3(IstSurlar.GEDIK_W, 2.4, 0.4)]]
+			if cit_gecit.y - cit_gecit.x > 0.5:
+				cit.clear()
+				for ar: Vector2 in [Vector2(-h, cit_gecit.x), Vector2(cit_gecit.y, h)]:
+					if ar.y - ar.x > 0.15:
+						cit.append([Vector3(gx + (ar.x + ar.y) * 0.5, float(a.y_peri()) + 1.1, zo0 - CIT_Z_PAY + 0.15), Vector3(ar.y - ar.x, 2.4, 0.4)])
+			for spec in [[Vector3(gx, OH - 0.06, (zo0 + zo1) * 0.5), Vector3(IstSurlar.GEDIK_W + 0.6, 0.12, zo1 - zo0)]] + cit:
 				var b2 := StaticBody3D.new()
 				if (spec[1] as Vector3).y > 1.0:
 					b2.name = "Ahsap_GedikCit_Carp"
@@ -889,6 +958,34 @@ class GedikOnarim extends Node3D:
 				b2.add_child(cs2)
 				b2.position = spec[0]
 				_katman.add_child(b2)
+
+	## Toprak setin bir parçasının çarpışması (x en.x … en.y)
+	func _set_kutusu(en: Vector2, ys: float, zs: float, alt: float) -> void:
+		var b := StaticBody3D.new()
+		b.name = "Toprak_GedikSet_Carp"
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(en.y - en.x, 1.4, 1.2)
+		cs.shape = bs
+		b.add_child(cs)
+		b.position = Vector3((en.x + en.y) * 0.5, ys + 0.6, zs)
+		# Görünen toprak setin ve fıçı sırasının kutusu: düellocuların giriş seçimi (Melee.auto_entry, Unclip.visible_body)
+		# onu görünen bir katı saymalı; yoksa savunanın girişi barikatın arkasından seçiliyor, barikatın içinde kalıyordu
+		# (20o =wide: bir savunan z 11,7'de 30 sn; docs/_kanit_ist2_tasima2/rapor.md)
+		b.set_meta("wall", true)
+		_katman.add_child(b)
+		_katilar.append(b)
+		# Yığının ovaya bakan yarısı da katı (içine 1,6 m giriliyordu). Tepesi ötekiyle aynı: geçit yine kapalı. `wall`
+		# işareti ve _katilar kaydı yok: düellocuların giriş yeri eski kutuya göre seçilir.
+		var b3 := StaticBody3D.new()
+		b3.name = "Toprak_GedikSet_OnCarp"
+		var cs3 := CollisionShape3D.new()
+		var bs3 := BoxShape3D.new()
+		bs3.size = Vector3(en.y - en.x - 0.2, ys + 1.3 - alt, 1.25)
+		cs3.shape = bs3
+		b3.add_child(cs3)
+		b3.position = Vector3((en.x + en.y) * 0.5, (ys + 1.3 + alt) * 0.5, zs + 1.225)
+		_katman.add_child(b3)
 
 	## Aşamanın görünen katılarının dünya kutuları (AABB). Ağaçta değilse boş.
 	func kati_kutular() -> Array:

@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18b.tscn biz_mizrakci@@Node3D@29108 0.00 dur deger=-0.038 kare=1 katman=2 anim=idle is= at=(-2.6, 9.6, 61.6)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18b.tscn biz_okcu@@Node3D@29240 0.00 tasi deger=-0.061 kare=1 katman=2 anim= is= at=(-11.5, 9.6, 60.8)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter18b.tscn biz_okcu@@Node3D@30073 0.00 tasi deger=-0.066 kare=1 katman=2 anim= is= at=(-18.2, 14.6, 61.2)
+AYAKKAYMA_KAPSAM olculen=1140 takilma=158
+AUTOTEST PASS chapter=18b variant= outcome=18B.1 hits=3 cracks=3

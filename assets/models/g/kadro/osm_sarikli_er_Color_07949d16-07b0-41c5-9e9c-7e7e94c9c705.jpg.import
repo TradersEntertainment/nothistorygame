@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://ruc7gey8w6eo"
+path.bptc="res://.godot/imported/osm_sarikli_er_Color_07949d16-07b0-41c5-9e9c-7e7e94c9c705.jpg-6ce75e8e78632b6d17958e0f499ba96c.bptc.ctex"
+path.astc="res://.godot/imported/osm_sarikli_er_Color_07949d16-07b0-41c5-9e9c-7e7e94c9c705.jpg-6ce75e8e78632b6d17958e0f499ba96c.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "893026fbc4594ebd64ebf421cb5b5d4c"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/osm_sarikli_er_Color_07949d16-07b0-41c5-9e9c-7e7e94c9c705.jpg"
+dest_files=["res://.godot/imported/osm_sarikli_er_Color_07949d16-07b0-41c5-9e9c-7e7e94c9c705.jpg-6ce75e8e78632b6d17958e0f499ba96c.bptc.ctex", "res://.godot/imported/osm_sarikli_er_Color_07949d16-07b0-41c5-9e9c-7e7e94c9c705.jpg-6ce75e8e78632b6d17958e0f499ba96c.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

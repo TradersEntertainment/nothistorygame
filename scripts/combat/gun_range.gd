@@ -11,6 +11,12 @@ extends RefCounted
 ##   "crowd_box": AABB   bu kutudaki sur figürleri (Crowd.place) vurulabilen askere döner; okçular ve tüfekçiler karşılık
 ##              verir (WallCrowd). "crowd_side": "B" (düşman tarafı), "crowd_cap": 22
 ##   "shots": 4, "limit": 25.0, "speed": 2.1, "objective": metin, "look": Vector3 (hedef işareti)
+##              metindeki atış sayısı ("· 4 atış") her atışta azalır
+##   "mesale": true   gece: mazgaldaki her hedefin yanında meşale yanar (40 m'den karanlıkta seçilmiyor, işaret boş mazgalda sanılıyordu)
+##   "yakin": 0.66   nişanda görüş açısının çarpanı (40 m'den uzak hedefte 0.5: adam büyür, isabet açısı aynı kalır)
+##   "karsi_hasar": 1.0   surdan gelen karşı ateşin can bedelinin çarpanı (WallCrowd)
+##   "son_soz": Callable (isabet)   atış bitince, tüfek daha eldeyken beklenen kapanış sözü (o sırada ateş kapalı)
+##   "kosar_biter": true   atış bitince vurulmayan koşanlar yolunun sonuna dek koşar (yoksa ovanın ortasında yok olurlar)
 ## Döner: {"shots", "hits", "missed", "reached"}
 
 const PEEK_UP := 2.2          # mazgalda görünme süresi
@@ -18,7 +24,23 @@ const PEEK_DOWN := 1.6        # siperin ardında saklanma
 const PEEK_DROP := 1.0        # saklanırken ne kadar çöker (m)
 
 
-static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Dictionary:
+## HIZ: hedefleri ve canlanan sur kalabalığını kararmış ekranda önceden kurar (22 kişi perde açıldıktan sonra tek karede
+## kuruluyordu). Döneni run'a spec["hazir"] olarak verilir. Süre, görünme sırası ve karşılık ateşi run başlayınca işler.
+static func hazirla(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
+	var hz := _kur(scene, player, spec)
+	for s: Soldier in hz["men"]:
+		if s.has_meta("peek"):
+			_peek(s, float(s.get_meta("t")))
+	if hz["crowd"]:
+		(hz["crowd"] as WallCrowd).set_process(false)
+	for i in 2:      # kişiler modellerini ilk işlemelerinde giyer: o da karanlıkta olsun
+		await scene.get_tree().process_frame
+		if WaveRunner.gone(scene):
+			break
+	return hz
+
+
+static func _kur(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
 	var men: Array = []
 	for r: Dictionary in spec.get("runners", []):
 		var s := _man(scene, r)
@@ -34,31 +56,73 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		s.set_meta("t", float(r.get("phase", 0.0)))
 		s.set_meta("peek", true)
 		men.append(s)
-	var ext: Array = (spec.get("targets", []) as Array).filter(func(n): return is_instance_valid(n) and n.visible)
+		if spec.get("mesale", false):
+			var on: Vector3 = r.get("face", player.global_position) - (r["pos"] as Vector3)
+			on.y = 0.0
+			on = on.normalized()
+			Night.torch(scene, (r["pos"] as Vector3) + on.cross(Vector3.UP) * 0.85 - on * 0.2, 2.35)
 	var crowd: WallCrowd = null
 	if spec.has("crowd_box"):
 		var avoid: Array = men.map(func(s: Soldier): return s.get_meta("base", s.global_position))
 		crowd = WallCrowd.make(scene, player, spec["crowd_box"], spec.get("crowd_side", "B"), int(spec.get("crowd_cap", 22)),
 			int(player.global_position.x * 10.0), avoid)
+		crowd.hasar_carpan = float(spec.get("karsi_hasar", 1.0))
+	return {"men": men, "crowd": crowd}
+
+
+## Tüfeği uzatana bakan oyuncu hedeflere döner (süre, ustanın yüzüne bakarken akmaya başlıyordu). Zaten o yana bakıyorsa dokunmaz.
+static func don(player: Player, nokta: Vector3) -> void:
+	var to := nokta - player.global_position
+	var fark := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
+	if absf(fark) < 0.7:
+		return
+	player.frozen = true
+	var tw := player.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "rotation:y", player.rotation.y + fark, 0.6)
+	tw.tween_property(player.camera, "rotation:x", atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), 0.6)
+	await tw.finished
+
+
+static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Dictionary:
+	var hz: Dictionary = spec["hazir"] if spec.has("hazir") else _kur(scene, player, spec)
+	var men: Array = hz["men"]
+	var crowd: WallCrowd = hz["crowd"]
+	var ext: Array = (spec.get("targets", []) as Array).filter(func(n): return is_instance_valid(n) and n.visible)
+	if crowd:
 		ext.append_array(crowd.men)
+		crowd.set_process(true)
 	var was_frozen := player.frozen
+	var bak: Variant = spec.get("look")
+	if bak is Node3D and is_instance_valid(bak):      # kişi ya da eşya da verilebilir (dönüş atlanıyordu)
+		bak = (bak as Node3D).global_position
+	if bak is Vector3 and not GameState.autotest:
+		await don(player, bak)
+		if WaveRunner.gone(scene):
+			return {"shots": 0, "hits": 0, "missed": 0, "reached": 0}
 	player.frozen = false
 	var gun := Handgun.new()
 	scene.add_child(gun)
+	gun.nisan_fov = float(spec.get("yakin", gun.nisan_fov))      # uzak hedef (40 m öteden sur): nişanda daha yakın görünür, isabet açısı aynı
 	gun.targets = func() -> Array: return men + ext
 	gun.begin(player, hud)
+	if crowd:
+		crowd.katilim(func() -> int: return gun.shots, hud)
 	var shots: int = spec.get("shots", 4)
 	var limit: float = spec.get("limit", 25.0)
 	var speed: float = spec.get("speed", 2.1)
 	var ground: Callable = spec.get("ground", Callable())
 	if spec.has("objective"):
 		hud.set_objective(spec["objective"], spec.get("look", null))
+	var yazili := shots
 	var t := 0.0
 	var reached := 0
+	var isaret: Soldier = null      # hedef işareti görünen bir adamın üstünde durur (surun boş ortasını gösteriyordu)
 	while gun.shots < shots and t < limit:
 		await scene.get_tree().process_frame
 		if WaveRunner.gone(scene):
 			return {"shots": 0, "hits": 0, "missed": 0, "reached": 0}
+		if scene.get_tree().paused:      # duraklatmada sayaç akmaz, koşanlar ilerlemez
+			continue
 		# Takılan karede (yükleme, ağır sahne) koşanlar metrelerce ilerlemesin: hedefler nişan alınamadan kaçıyordu
 		# (26 hold_lose: üç atış beklenirken iki)
 		var dt := minf(scene.get_process_delta_time(), 0.05)
@@ -77,16 +141,28 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 			var path: Array = s.get_meta("path")
 			var p := along(path, st * speed)
 			if p == Vector3.INF:
-				s.visible = false
 				reached += 1
+				if spec.get("kalsin", false):      # bölümün kendi adamı: yolun sonunda kalır, artık hedef değildir
+					s.set_meta("ducked", true)
+				else:
+					s.visible = false
 				continue
 			s.visible = true
 			if ground.is_valid():
 				p.y = ground.call(p.x, p.z)
 			s.global_position = p
 			s.face_toward(path[-1])
-			if s.rig:
+			if s.rig and not s.has_meta("shoulder_load"):      # omzunda merdiven olan taşıma duruşunda yürür
 				s.rig.activity = "run_a" if fmod(st * 2.6, 1.0) < 0.5 else "run_b"
+		if spec.has("objective") and not men.is_empty():
+			var yeni := _isaretli(men, player, isaret)
+			if yeni != null:
+				isaret = yeni
+				yazili = shots - gun.shots
+				hud.set_objective(_yazi(spec["objective"], shots, yazili), isaret.global_position + Vector3(0, 2.1, 0))
+		if spec.has("objective") and yazili != shots - gun.shots:
+			yazili = shots - gun.shots
+			hud.set_objective(_yazi(spec["objective"], shots, yazili), spec.get("look", null))
 		if reached + gun.hits >= men.size() + ext.size():
 			break
 	# Son atışın dumanı dağılsın
@@ -100,13 +176,90 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		res["missed"] = maxi(0, men.size() - gun.hits)
 		crowd.finish()
 	print("GUN shots=%d hits=%d missed=%d" % [gun.shots, gun.hits, res["missed"]])
+	if spec.get("kalsin", false):      # "kalsin": hedefler bölümündür (30'un merdiven bölükleri), atış bitince silinmez
+		men = []
+	if spec.has("son_soz"):
+		gun.kilit = true
+		hud.set_qte("")
+		hud.set_objective("")
+		for s: Soldier in men:
+			_cekil(s, speed if spec.get("kosar_biter", false) else 0.0, ground)
+		men = []
+		await (spec["son_soz"] as Callable).call(gun.hits)
+		if WaveRunner.gone(scene):
+			return res
 	gun.end()
 	gun.queue_free()
 	player.frozen = was_frozen
 	hud.set_objective("")
-	for s in men:
-		s.queue_free()
+	for s: Soldier in men:
+		_cekil(s, speed if spec.get("kosar_biter", false) else 0.0, ground)
 	return res
+
+
+## Hedef metnindeki toplam atış sayısının yerine kalan yazılır
+static func _yazi(metin: String, toplam: int, kalan: int) -> String:
+	var ad := str(toplam)
+	var i := metin.rfind(ad)
+	return metin if i < 0 or kalan == toplam else metin.substr(0, i) + str(maxi(kalan, 0)) + metin.substr(i + ad.length())
+
+
+## İşaretlenecek hedef: işaretli olan görünür kaldıkça o; siperlenince ya da vurulunca bakışa en yakın görünen
+static func _isaretli(men: Array, player: Player, simdi: Soldier) -> Soldier:
+	var iyi: Soldier = null
+	var en := INF
+	var on := -player.camera.global_basis.z
+	for s: Soldier in men:
+		if not is_instance_valid(s) or not s.visible or s.has_meta("gun_down") or s.has_meta("ducked"):
+			continue
+		if s == simdi:
+			return s
+		var a := on.angle_to(s.global_position + Vector3(0, 1.5, 0) - player.camera.global_position)
+		if a < en:
+			en = a
+			iyi = s
+	return iyi
+
+
+## Atış bitti: mazgalda ayakta olan siperin ardına çöküp gider, vurulan düştüğü yerde bir süre yatar (gözün önünde bir
+## karede yok oluyorlardı)
+static func _cekil(s: Soldier, hiz := 0.0, zemin := Callable()) -> void:
+	if hiz > 0.0 and s.visible and s.is_inside_tree() and s.has_meta("path") and not s.has_meta("gun_down"):
+		_kos_bitir(s, hiz, zemin)
+		return
+	if not s.visible or not s.is_inside_tree() or (not s.has_meta("gun_down") and (not s.has_meta("peek") or s.has_meta("ducked"))):
+		s.queue_free()
+		return
+	var tw := s.create_tween()
+	if s.has_meta("gun_down"):
+		tw.tween_interval(8.0)
+	else:
+		tw.tween_property(s, "position:y", s.position.y - PEEK_DROP, 0.3)
+	tw.tween_callback(s.queue_free)
+
+
+## Vurulmayan koşan kalan yolunu koşar, sonunda (surun dibinde) kaybolur
+static func _kos_bitir(s: Soldier, hiz: float, zemin: Callable) -> void:
+	var yol: Array = s.get_meta("path")
+	var boy := 0.0
+	for i in yol.size() - 1:
+		boy += (yol[i] as Vector3).distance_to(yol[i + 1])
+	var d0 := maxf(0.0, float(s.get_meta("t"))) * hiz
+	if boy - d0 < 0.5:
+		s.queue_free()
+		return
+	var tw := s.create_tween()
+	tw.tween_method(func(m: float) -> void:
+		var p := along(yol, m)
+		if p == Vector3.INF:
+			return
+		if zemin.is_valid():
+			p.y = zemin.call(p.x, p.z)
+		s.global_position = p
+		s.face_toward(yol[-1])
+		if s.rig:
+			s.rig.activity = "run_a" if fmod(m, 1.0) < 0.5 else "run_b", d0, boy - 0.05, (boy - d0) / (hiz * 1.4))
+	tw.tween_callback(s.queue_free)
 
 
 static func _man(scene: Node3D, r: Dictionary) -> Soldier:
@@ -119,10 +272,7 @@ static func _man(scene: Node3D, r: Dictionary) -> Soldier:
 		var lad := Node3D.new()
 		lad.position = Vector3(0.32, 1.55, -0.6)
 		s.add_child(lad)
-		for sx: float in [-0.28, 0.28]:
-			Props.cyl(lad, 0.045, 5.2, Vector3(sx, 0, 0), Color("6a4a2c"), Vector3(90, 0, 0), 5)
-		for k in 12:
-			Props.box(lad, Vector3(0.56, 0.04, 0.04), Vector3(0, 0, -2.4 + k * 0.42), Color("5a3e24"))
+		Ladder.yatik(lad, 5.2, Color("6a4a2c"), 0.56, 0.42)
 		if s.rig:
 			s.rig.activity = ""
 	return s

@@ -22,7 +22,9 @@ extends RefCounted
 ## Şehirde toplu kullanım: mesh(v, tip, lod) ile pişmiş ağ, shapes(v, tip) ile çarpışma (IstSehir).
 
 # ---------------------------------------------------------------- palet (ISTANBUL_GORUNUS §2; görünen renkler)
+const SIVA := preload("res://scripts/level/kaldirim.gd")
 const P_TAS := [Color("868070"), Color("7b7566"), Color("8d8673"), Color("756f60")]          # kireçtaşı / kesme taş
+const P_HARC := Color("7a7368")      # taş aralarının harcı (duvar deseninin derz tonu)
 const P_SIVA := [Color("978b73"), Color("938870"), Color("9b907a"), Color("8b7f68"), Color("90826b"), Color("867860")]
 const P_BADANA := [Color("a19987"), Color("9b9380"), Color("a49d8b")]                       # kirli kireç beyazı
 const P_KERPIC := [Color("7a6850"), Color("71604a"), Color("645947")]                       # sıvasız / kerpiç
@@ -227,7 +229,8 @@ static func plan(L: float, D: float, H: float, tohum: int, tip: String) -> Dicti
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum * 7919 + hash(tip)
 	var p := {"L": L, "D": D, "H": H, "tip": tip, "tohum": tohum}
-	var gf := minf(GF, H)
+	# tek katlı evde (saçak 3,4) gövde bir bütün: 3,0'dan sonraki 0,4 m "üst kat" sayılıyor, evde hiç pencere olmuyordu
+	var gf := GF if H >= GF + 1.0 else H
 	p["gf"] = gf
 	# Duvar biçimi: 0 taş-tuğla şeritli, 1 kireç badana, 2 açık sıva, 3 ahşap çıkmalı, 4 sıvasız moloz/kerpiç
 	var bicim := tohum % 5
@@ -329,9 +332,13 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 	if H > gf + 0.1:
 		var up := _block(host, Vector3(L, H - gf, D + over), Vector3(0, gf + (H - gf) * 0.5, over * 0.5), ust, String(p["ust_desen"]), lod)
 		up.set_meta("facade", true)
+	if lod == 0:
+		_th = Tahta.new()
 	_cati(host, p, lod)
 	if lod >= 2:
 		return
+	if lod == 0:
+		_duvar_isi(host, p)
 	# Tuğla şeritler (taş-tuğla şeritli biçim): cephede ve yanlarda ince kuşaklar
 	if int(p["bicim"]) == 0 and lod == 0:
 		var ys := [1.1, 2.2] if H <= gf + 0.1 else [1.1, 2.2, gf + 1.0]
@@ -339,20 +346,33 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 			if y > H - 0.3:
 				continue
 			var zz := fz + (over if y > gf else 0.0)
-			Props.box(host, Vector3(L + 0.04, 0.22, 0.05), Vector3(0, y, zz + 0.01), _dk(P_TUGLA, ""))
-	# Ahşap çıkma: üst katta dikme ve kuşak (ahşap iskelet)
+			var kus := Props.box(host, Vector3(L + 0.04, 0.24, 0.05), Vector3(0, y, zz + 0.002), P_TUGLA)
+			# Dokunun kendisi kızıl: tuğla rengiyle çarpılınca duvarın öbür tuğla sıralarının yanında kıpkırmızı şerit oluyordu
+			Props.set_pattern(kus, Color(0.40, 0.31, 0.28), "brick")
+	# Ahşap çıkma: üst kat baştan başa sıvalı; ağaç yalnız köşe tahtalarında ve sıvanın içinden ince görünen iki hatılda (pencere
+	# altı, saçak altı). Açıkta dikmeler ve çapraz payandalar Orta Avrupa çatkı evi gibi duruyordu, İstanbul'da böyle ev yoktu
 	if int(p["bicim"]) == 3 and H > gf + 0.1 and lod == 0:
-		var nd := maxi(2, int(L / 1.6))
-		for i in nd + 1:
-			Props.box(host, Vector3(0.14, H - gf - 0.1, 0.06), Vector3(-L * 0.5 + 0.07 + i * (L - 0.14) / nd, gf + (H - gf) * 0.5, fz + over + 0.02), p["ahsap"])
-		Props.box(host, Vector3(L, 0.14, 0.06), Vector3(0, gf + (H - gf) * 0.5, fz + over + 0.02), p["ahsap"])
+		for sx: float in [-1.0, 1.0]:
+			_th.k(Vector3(0.12, H - gf - 0.1, 0.05), Vector3(sx * (L * 0.5 - 0.055), gf + (H - gf) * 0.5, fz + over + 0.012), p["ahsap"])
+		for y: float in [gf + 0.46, H - 0.34]:
+			_th.k(Vector3(L - 0.2, 0.09, 0.03), Vector3(0, y, fz + over + 0.004), (p["ahsap"] as Color).lightened(0.08))
 	# Korniş ve kat kirişi
 	if cati == "kiremit" or cati == "harap":
-		Props.box(host, Vector3(L + 0.1, 0.16, 0.14), Vector3(0, H - 0.1, fz + over), _dk(P_TUGLA, ""))
+		Props.box(host, Vector3(L + 0.1, 0.07 if lod == 0 else 0.16, 0.14), Vector3(0, H - (0.055 if lod == 0 else 0.1), fz + over), _dk(P_TUGLA, ""))
+		if lod == 0:      # testere dişi tuğla sırası (Bizans saçağı)
+			Props.box(host, Vector3(L + 0.06, 0.06, 0.08), Vector3(0, H - 0.21, fz + over), P_TUGLA.darkened(0.1))
+			var nt := int(L / 0.17)
+			for i in nt:
+				_tas(host, Vector3(0.1, 0.085, 0.1), Vector3(-L * 0.5 + (i + 0.5) * L / nt, H - 0.135, fz + over + 0.02), P_TUGLA, Vector3(0, 45, 0))
 	if H > gf + 0.1:
-		Props.box(host, Vector3(L + 0.1, 0.2, 0.18), Vector3(0, gf + 0.05, fz + over), p["ahsap"])
+		if lod == 0:
+			_th.k(Vector3(L + 0.1, 0.2, 0.18), Vector3(0, gf + 0.05, fz + over), p["ahsap"])
+		else:
+			Props.box(host, Vector3(L + 0.1, 0.2, 0.18), Vector3(0, gf + 0.05, fz + over), p["ahsap"])
 	# Pencereler
 	var harap := tip == "harap"
+	var kapi_w := kapi_en(tip)
+	var dx := kapi_x(p)
 	var floors := maxi(1, int(round((H - gf) / UF)))
 	var wn := 1 if L < 5.0 else (2 if L < 7.0 else 3)
 	if tip in ["han", "konak"]:
@@ -365,51 +385,67 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 			for i in wn:
 				var x := -L * 0.5 + (i + 0.5) * L / wn
 				_window(host, Vector3(x, wy, fz + over + 0.03), p, rng, lod, tip == "konak" and fl == 0)
-	elif tip != "demirci":
-		_window(host, Vector3(L * 0.25, 1.9 if H > 3.0 else 1.2, fz + 0.03), p, rng, lod, false)
+	else:
+		for x: float in tek_kat_pencere(p):
+			_window(host, Vector3(x, tek_kat_y(H), fz + 0.03), p, rng, lod, false)
+	_arka_yan(host, p, lod)
 	# Kapı
-	var dx := rng.randf_range(-L * 0.2, L * 0.2)
-	if tip == "dukkan":
-		dx = -L * 0.5 + 1.1
-	var kapi_w := 1.1
 	var kapi_h := 1.9
 	match tip:
-		"kulube": kapi_w = 0.9; kapi_h = 1.65
-		"han", "ambar": kapi_w = 2.4; kapi_h = 2.6; dx = 0.0
-		"konak": kapi_w = 1.6; kapi_h = 2.4
+		"kulube": kapi_h = 1.65
+		"han", "ambar": kapi_h = 2.6
+		"konak": kapi_h = 2.4
 	if tip != "demirci":
-		Props.box(host, Vector3(kapi_w, kapi_h, 0.06), Vector3(dx, kapi_h * 0.5, fz + 0.02), Color("3e3022") if not harap else Color("1e1a18"))
 		if lod == 0:
-			Props.cyl(host, kapi_w * 0.5, 0.06, Vector3(dx, kapi_h, fz + 0.02), Color("3e3022"), Vector3(90, 0, 0), 10)
-			Props.box(host, Vector3(kapi_w + 0.3, 0.14, 0.5), Vector3(dx, 0.07, fz + 0.25), _dk(P_TAS[2], ""))
+			_kapi(host, dx, kapi_w, kapi_h, fz, p, harap, tip in ["han", "ambar", "konak"])
+			_tas(host, Vector3(kapi_w + 0.5, 0.14, 0.52), Vector3(dx, 0.07, fz + 0.25), P_TAS[2])
 			if harap:
 				for i in 3:
-					Props.box(host, Vector3(kapi_w + 0.2, 0.16, 0.05), Vector3(dx, 0.5 + i * 0.55, fz + 0.07), p["ahsap"], Vector3(0, 0, -8.0 + i * 9.0))
+					_th.k(Vector3(kapi_w + 0.2, 0.16, 0.04), Vector3(dx, 0.5 + i * 0.55, fz + 0.1), p["ahsap"], Vector3(0, 0, -8.0 + i * 9.0))
+		else:
+			Props.box(host, Vector3(kapi_w, kapi_h, 0.06), Vector3(dx, kapi_h * 0.5, fz + 0.02), Color("3e3022") if not harap else Color("1e1a18"))
 	match tip:
-		"dukkan": _shop(host, L, fz, rng, lod)
+		"dukkan":
+			var rs := RandomNumberGenerator.new()      # tentenin rengi katmana göre değişmesin
+			rs.seed = tohum * 71 + 3
+			_shop(host, L, fz, rs, lod)
 		"han": _han(host, p, lod)
 		"firin": _firin(host, p, lod)
 		"demirci": _demirci(host, p, lod)
 		"latin", "ambar": _depo_kapilari(host, p, lod)
 	if bool(p["sundurma"]):
-		_sundurma(host, dx + (1.6 if dx < 0 else -1.6), 2.6, 1.3, fz, lod)
+		var sy := sundurma_yer(p)
+		_sundurma(host, sy.x, SUNDURMA_W, 1.3, fz, lod, sy.y)
 	if bool(p["merdiven"]):
 		_dis_merdiven(host, p, lod)
 	if lod != 0:
 		return
-	# Çıkmanın altında payandalar
+	# Çıkmanın altında payandalar, kiriş uçları
 	if over > 0.0:
 		for i in 4:
 			var x := -L * 0.5 + 0.5 + i * (L - 1.0) / 3.0
-			Props.box(host, Vector3(0.12, 0.12, 0.9), Vector3(x, gf - 0.25, fz + 0.35), p["ahsap"], Vector3(-40, 0, 0))
+			_th.k(Vector3(0.12, 0.12, 0.9), Vector3(x, gf - 0.25, fz + 0.35), p["ahsap"], Vector3(-40, 0, 0))
+		var nk := int(L / 0.55)
+		for i in nk:
+			_th.k(Vector3(0.1, 0.11, over + 0.16), Vector3(-L * 0.5 + (i + 0.5) * L / nk, gf - 0.08, fz + over * 0.5 + 0.06), p["ahsap"])
+	_th.bitir(host)
+	_th = null
 	# Duvar kandili (her ikinci ev) ve devşirme mermer
 	if tohum % 2 == 0 and not harap and tip != "kulube":
 		var lx := dx + kapi_w * 0.5 + 0.35
 		Props.box(host, Vector3(0.035, 0.035, 0.48), Vector3(lx, 2.72, fz + 0.24), Color("26221e"))
 		Props.ball(host, 0.1, Vector3(lx, 2.36, fz + 0.46), Color("8a6a3a"), Vector3(1, 0.42, 1), 8)
 	if rng.randf() < 0.3 and tip in ["sira", "konak", "han", "dukkan"]:
+		# Devşirme mermer sütunceler: kaide, incelen gövde, başlık; kemerin ayağı başlığa oturur. (Düz, bembeyaz borulardı;
+		# hanın ve konağın yüksek kapısında kemere de değmiyordu.)
+		var mer := Color("9a9384") if tohum % 2 == 0 else Color("8f8a80")
 		for sd in [-1.0, 1.0]:
-			Props.cyl(host, 0.09, 1.95, Vector3(dx + sd * (kapi_w * 0.5 + 0.17), 0.97, fz + 0.1), Color("d8d6ce"), Vector3.ZERO, 8)
+			var o := Vector3(dx + sd * (kapi_w * 0.5 + 0.15), 0.0, fz + 0.1)
+			Props.box(host, Vector3(0.27, 0.12, 0.25), o + Vector3(0, 0.2, 0), mer.darkened(0.16))
+			Props.cyl(host, 0.115, 0.07, o + Vector3(0, 0.295, 0), mer.darkened(0.06), Vector3.ZERO, 12)
+			Props.cyl(host, 0.092, kapi_h - 0.62, o + Vector3(0, 0.33 + (kapi_h - 0.62) * 0.5, 0), mer, Vector3.ZERO, 12, 0.079)      # son değer üst yarıçap (metre), oran değil
+			Props.cyl(host, 0.085, 0.2, o + Vector3(0, kapi_h - 0.19, 0), mer.darkened(0.08), Vector3.ZERO, 12, 0.128)
+			Props.box(host, Vector3(0.3, 0.08, 0.27), o + Vector3(0, kapi_h - 0.05, 0), mer.darkened(0.12))
 	# Harap: dökülmüş sıva, ot, moloz
 	if harap:
 		for i in 4:
@@ -449,20 +485,51 @@ static func _cati(host: Node3D, p: Dictionary, lod: int) -> void:
 					_block(host, Vector3(0.3, 1.0, D * 0.6), Vector3(sd * (L * 0.5 - 0.25), H + 0.68, D * 0.2 + over * 0.5), p["ust"], "plaster", lod)
 				if lod == 0:
 					# asma çardağı
-					for sx in [-1, 1]:
-						Props.box(host, Vector3(0.1, 2.2, 0.1), Vector3(sx * L * 0.3, H + 1.28, -D * 0.1), p["ahsap"])
-					Props.box(host, Vector3(L * 0.66, 0.08, 2.4), Vector3(0, H + 2.4, -D * 0.1), p["ahsap"])
-					# TUR-7 (KUTU YASAĞI): asma yaprağı düz yeşil KUTU levha değil ("havada kare yeşillik"): kirişlere
-					# oturan yassı, kabarık yaprak öbeği (tek ağ: çizim sayısı aynı), solgun zeytin
-					Props.ball(host, 0.5, Vector3(0, H + 2.56, -D * 0.1), Color("434f33"), Vector3(L * 0.64, 0.42, 2.5), 8)
+					# ASCI 44: iki direk üstünde tek yeşil tepsi damda mantar gibi duruyordu; dikmeli, çıtalı, tek tek yapraklı asma
+					load("res://scripts/level/agac_kume.gd").asma_cardagi(host, Vector3(0, H + 0.18, -D * 0.1), Vector2(L * 0.62, 2.5), 2.1, p["ahsap"], int(p["tohum"]) % 97)
 			elif lod == 0 and String(p.get("ek", "")) != "dam":
 				# düz damda saman/odun ya da küp
-				Props.box(host, Vector3(1.2, 0.5, 0.9), Vector3(-L * 0.2, H + 0.43, -D * 0.15), Color("8a7a50"))
+				# (düz sarı kutuydu) kurutulan ot: alçak yığın, üstünde dağınık saplar
+				var o := Vector3(-L * 0.2, H + 0.18, -D * 0.15)
+				for q: Array in [[Vector3(0, 0, 0), 0.62, 0.62], [Vector3(0.42, 0, 0.16), 0.44, 0.5], [Vector3(-0.4, 0, -0.14), 0.42, 0.44]]:
+					Props.ball(host, q[1], o + q[0], Color("7d6e47"), Vector3(1.15, q[2], 0.95), 12)
+				for i in 46:
+					var a := i * 2.399
+					var u := sqrt((i + 0.5) / 46.0)
+					_th.k(Vector3(0.022, 0.5, 0.014), o + Vector3(cos(a) * u * 0.95, 0.4 * (1.0 - u * u) + 0.03, sin(a) * u * 0.62), Color("94814f").lightened(0.12 * (i % 3)), Vector3(62.0 + (i % 5) * 9.0, i * 47.0, 0))
 		_:
 			_roof(host, L + 0.8, D + over + 1.0, Vector3(0, H, over * 0.5), p["kiremit"], lod, String(p["tip"]) == "harap", int(p["tohum"]))
 			if bool(p["baca"]):
 				var bx := (float(int(p["tohum"]) % 5) / 4.0 - 0.5) * L * 0.6
-				_block(host, Vector3(0.6, RISE + 1.2, 0.6), Vector3(bx, H + (RISE + 1.2) * 0.5, -D * 0.22), tas.lerp(P_TUGLA, 0.45).darkened(0.1), "", maxi(lod, 1) if lod < 2 else 2)
+				var bg := _block(host, Vector3(0.6, RISE + 1.2, 0.6), Vector3(bx, H + (RISE + 1.2) * 0.5, -D * 0.22), tas.lerp(P_TUGLA, 0.45).darkened(0.1), "", maxi(lod, 1) if lod < 2 else 2)
+				if lod == 0:
+					_gizli(bg)
+					_baca(host, Vector3(bx, H, -D * 0.22), RISE + 1.2, tas, int(p["tohum"]))
+
+
+## Baca (düz bir dikdörtgen kutuydu): sıra sıra taş ve tuğla gövde, taşan bilezik, dört ayak üstünde kiremit kapak
+static func _baca(host: Node3D, dip: Vector3, boy: float, tas: Color, tohum: int) -> void:
+	var y := boy * 0.3
+	var i := 0
+	while y < boy - 0.42:
+		var tugla := i % 3 == 2
+		var h := 0.11 if tugla else 0.2
+		var g := 0.5 if tugla else 0.53
+		var c := (P_TUGLA.lerp(tas, 0.25) if tugla else tas).darkened(0.12)
+		var bol := 0.5 + 0.16 * sin(i * 2.7 + tohum)      # her sırada derz başka yerde
+		for sd: float in [-1.0, 1.0]:
+			_tas(host, Vector3(g * bol - 0.012, h - 0.014, g * 0.5 - 0.006), dip + Vector3(-g * 0.5 + g * bol * 0.5, y + h * 0.5, sd * g * 0.25), c)
+			_tas(host, Vector3(g * (1.0 - bol) - 0.012, h - 0.014, g * 0.5 - 0.006), dip + Vector3(g * 0.5 - g * (1.0 - bol) * 0.5, y + h * 0.5, sd * g * 0.25), c)
+		y += h
+		i += 1
+	Props.box(host, Vector3(0.44, y - boy * 0.3, 0.44), dip + Vector3(0, (y + boy * 0.3) * 0.5, 0), tas.darkened(0.42))      # derzin dibi
+	_tas(host, Vector3(0.66, 0.08, 0.66), dip + Vector3(0, y + 0.04, 0), P_TUGLA.lerp(tas, 0.4))
+	for sx: float in [-0.22, 0.22]:
+		for sz: float in [-0.22, 0.22]:
+			_tas(host, Vector3(0.12, 0.24, 0.12), dip + Vector3(sx, y + 0.2, sz), P_TUGLA.lerp(tas, 0.3))
+	Props.box(host, Vector3(0.3, 0.2, 0.3), dip + Vector3(0, y + 0.17, 0), Color("1c1613"))      # isli ağız
+	for sd: float in [-1.0, 1.0]:
+		_tas(host, Vector3(0.7, 0.045, 0.42), dip + Vector3(0, y + 0.4, sd * 0.17), P_TUGLA.darkened(0.08), Vector3(sd * 24.0, 0, 0))
 
 
 ## Kiremit beşik çatı (mahya x ekseninde) ve saçak tahtası. Harap: bir yanı çökük (kirişler görünür), yosun lekeleri.
@@ -470,31 +537,228 @@ static func _roof(host: Node3D, w: float, d: float, base: Vector3, col: Color, l
 	if lod >= 2:
 		Props.prism(host, Vector3(d, RISE, w), base + Vector3(0, RISE * 0.5, 0), col, Vector3(0, 90, 0))
 		return
-	var pm := PrismMesh.new()
-	pm.size = Vector3(d, RISE, w)
+	var kendi := lod == 0 and _th == null      # ev() dışından çağrı (çatı kulesi)
+	if kendi:
+		_th = Tahta.new()
 	var roof := MeshInstance3D.new()
-	roof.mesh = pm
+	if lod == 0:      # oluklu kiremit sıraları, saçak uçları ve mahya kiremitleriyle
+		roof.mesh = Props.cati_ag(Vector3(d, RISE, w), col.lightened(0.06))
+		roof.material_override = _kiremit_mat()
+	else:
+		var pm := PrismMesh.new()
+		pm.size = Vector3(d, RISE, w)
+		roof.mesh = pm
+		roof.material_override = Props.mat(_dk(col, "tiles"), 0.0, false, "tiles")
 	roof.position = base + Vector3(0, RISE * 0.5, 0)
 	roof.rotation_degrees = Vector3(0, 90, 0)
-	roof.material_override = Props.mat(_dk(col, "tiles"), 0.0, false, "tiles")
 	host.add_child(roof)
 	Props.box(host, Vector3(w + 0.1, 0.12, d + 0.1), base + Vector3(0, 0.02, 0), Color("4a3a2a"))
 	if lod == 0:
-		Props.cyl(host, 0.14, w, base + Vector3(0, RISE + 0.02, 0), col.darkened(0.08), Vector3(0, 0, 90), 6)
+		var nm := int(w / 0.75)
+		for i in nm:      # saçak altında mertek uçları
+			for sd: float in [-1.0, 1.0]:
+				_th.k(Vector3(0.09, 0.1, 0.42), base + Vector3(-w * 0.5 + (i + 0.5) * w / nm, -0.07, sd * (d * 0.5 - 0.2)), Color("4a3a2a"))
 		# yosun/soluk kiremit lekeleri (yüzeyin 3 cm üstünde; çatı tonuna yakın, göze batmaz)
 		var ang := atan2(RISE, d * 0.5)
 		for i in tohum % 3:
 			var t := 0.25 + 0.5 * float((tohum * 7 + i * 13) % 10) / 10.0
 			var x := (float((tohum * 11 + i * 17) % 10) / 10.0 - 0.5) * w * 0.6
 			var sd := 1.0 if (tohum + i) % 2 == 0 else -1.0
-			var lc := col.lerp(Color("5e6a44"), 0.35) if i % 2 == 0 else col.lightened(0.08)
-			Props.box(host, Vector3(1.6, 0.03, 1.1), base + Vector3(x, RISE * (1.0 - t) + 0.05, sd * d * 0.5 * t), lc, Vector3(sd * -rad_to_deg(ang), 0, 0))
+			for q in 3:      # yosun öbekleri (düz levhaydı)
+				Props.ball(host, 0.16 - q * 0.03, base + Vector3(x + q * 0.31, RISE * (1.0 - t) + 0.015, sd * (d * 0.5 * t + q * 0.12)), Color("59603c"), Vector3(1.3, 0.28, 1.0), 8)
 		if harap:
 			# çökük köşe: koyu boşluk + kirişler (kapalı çarpışma altta aynı)
 			var hx := -w * 0.22
 			Props.box(host, Vector3(w * 0.35, 0.04, d * 0.3), base + Vector3(hx, RISE * 0.55 + 0.04, d * 0.17), Color("1e1a18"), Vector3(-rad_to_deg(ang), 0, 0))
 			for i in 4:
-				Props.box(host, Vector3(0.12, 0.12, d * 0.34), base + Vector3(hx - w * 0.15 + i * w * 0.1, RISE * 0.55 + 0.1, d * 0.17), Color("4a3a2a"), Vector3(-rad_to_deg(ang), 0, 0))
+				_th.k(Vector3(0.12, 0.12, d * 0.34), base + Vector3(hx - w * 0.15 + i * w * 0.1, RISE * 0.55 + 0.1, d * 0.17), Color("4a3a2a"), Vector3(-rad_to_deg(ang), 0, 0))
+	if kendi:
+		_th.bitir(host)
+		_th = null
+
+
+# --- cephe düzeni: kapı, sundurma, pencere yerleri TEK yerden (ev, shapes ve climbs aynı sayıları kullanır; kapı yeri
+# pencerelerden sonra aynı üreteçten çekiliyordu: görünen sundurma ile çarpışması ayrı yerdeydi, kapı katman değişince zıplıyordu)
+const SUNDURMA_W := 2.4
+
+static func kapi_en(tip: String) -> float:
+	return float({"kulube": 0.9, "han": 2.4, "ambar": 2.4, "konak": 1.6}.get(tip, 1.1))
+
+
+## Kapının x'i (yerel, cephe +z)
+static func kapi_x(p: Dictionary) -> float:
+	var L: float = p["L"]
+	var tip := String(p["tip"])
+	if tip in ["han", "ambar"]:
+		return 0.0
+	if tip == "latin" and not bool(p["sundurma"]):
+		return 0.0 if L >= 5.4 else -L * 0.5 + 0.95
+	if tip == "dukkan":
+		return -L * 0.5 + 1.1
+	var t := int(p["tohum"])
+	if bool(p["sundurma"]) and L < 9.0:
+		return (L * 0.5 - kapi_en(tip) * 0.5 - 0.35) * (1.0 if (t / 4) % 2 == 0 else -1.0)      # kapı bir uçta, sundurma öbür yanda
+	var rng := RandomNumberGenerator.new()
+	rng.seed = t * 131 + 41
+	return rng.randf_range(-L * 0.2, L * 0.2)
+
+
+## Sundurma: (ortasının x'i, sandığın x'i). Kapıya bitişik değil, yanında; sandık kapıdan uzak ucunda (kapının önünü kapatıyordu)
+static func sundurma_yer(p: Dictionary) -> Vector2:
+	var dx := kapi_x(p)
+	var s := -1.0 if dx > 0.0 else 1.0
+	var x := dx + s * (kapi_en(String(p["tip"])) * 0.5 + 0.22 + SUNDURMA_W * 0.5)
+	return Vector2(x, x + s * (SUNDURMA_W * 0.5 + 0.52))
+
+
+static func tek_kat_y(H: float) -> float:
+	return 1.75 if H > 3.0 else 1.2
+
+
+## Tek katlı evin sokak penceresi yerleri: kapının, sundurmanın, tezgâhın ve depo kapılarının önüne gelmeyenler
+static func tek_kat_pencere(p: Dictionary) -> Array:
+	var L: float = p["L"]
+	var tip := String(p["tip"])
+	if tip in ["demirci", "dukkan", "ambar", "firin"]:
+		return []
+	var dolu: Array = [[kapi_x(p), kapi_en(tip) * 0.5 + 0.2]]
+	if bool(p["sundurma"]):
+		var sy := sundurma_yer(p)
+		dolu.append([(sy.x + sy.y) * 0.5, (SUNDURMA_W + 1.1) * 0.5])
+	for x: float in depo_x(p):
+		dolu.append([x, 0.95])
+	var out: Array = []
+	var n := 2 if L < 7.0 else 3
+	for i in n * 2:
+		var x := -L * 0.5 + 0.75 + (L - 1.5) * i / (n * 2 - 1.0)
+		var bos := true
+		for q: Array in dolu:
+			if absf(x - float(q[0])) < float(q[1]) + 0.5:
+				bos = false
+		if bos:
+			out.append(x)
+			dolu.append([x, 0.9])
+			if out.size() >= n - 1:
+				break
+	return out
+
+
+## Evin sokak pencereleri (yerel; z = duvar yüzü): gece ışığı bunlardan birine konur. ev() ile aynı düzen, saçak üstünde
+## ya da çıkması olmayan evin 0,7 m önünde boşlukta yanan pencere olmaz
+static func cephe_pencereleri(v: int, tip: String) -> Array:
+	var d := dims(v)
+	var p := plan(d.x, d.z, d.y, _tohum(v, tip), tip)
+	tip = String(p["tip"])
+	var out: Array = []
+	var gf: float = p["gf"]
+	if d.y > gf + 0.1:
+		var wn := 1 if d.x < 5.0 else (2 if d.x < 7.0 else 3)
+		if tip in ["han", "konak"]:
+			wn = int(d.x / 2.6)
+		for fl in maxi(1, int(round((d.y - gf) / UF))):
+			var wy := pencere_y(gf, d.y, fl)
+			if wy > 0.0:
+				for i in wn:
+					out.append(Vector3(-d.x * 0.5 + (i + 0.5) * d.x / wn, wy, d.z * 0.5 + float(p["over"])))
+	else:
+		for x: float in tek_kat_pencere(p):
+			out.append(Vector3(x, tek_kat_y(d.y), d.z * 0.5))
+	return out
+
+
+## Latin evi ve ambarın depo kapıları (x): ana kapıya değmeyenler
+static func depo_x(p: Dictionary) -> Array:
+	var tip := String(p["tip"])
+	if not tip in ["latin", "ambar"] or (bool(p["sundurma"])):
+		return []
+	var L: float = p["L"]
+	var dx := kapi_x(p)
+	var out: Array = []
+	for sd: float in [-1.0, 1.0]:
+		var x := dx + sd * maxf(L * 0.3, kapi_en(tip) * 0.5 + 1.1)
+		if absf(x) + 0.95 <= L * 0.5:
+			out.append(x)
+	return out
+
+
+## Arka ve yan duvarlar (dümdüz boş duvardı): zemin katta avlu kapısı ve ufak parmaklıklı ışıklık, üst katta kepenkli küçük
+## pencere. Orta katmanda yalnız koyu boşluklar.
+static func _arka_yan(host: Node3D, p: Dictionary, lod: int) -> void:
+	var tip := String(p["tip"])
+	if tip in ["demirci", "firin"]:
+		return
+	var L: float = p["L"]
+	var D: float = p["D"]
+	var H: float = p["H"]
+	var gf: float = p["gf"]
+	var t := int(p["tohum"])
+	var rn := RandomNumberGenerator.new()
+	rn.seed = t * 53 + 19
+	var yer: Array = []                 # [konum, dışa yön, en, boy, kepenk]
+	var ax := (L * 0.5 - 1.0) * (1.0 if t % 2 == 0 else -1.0)
+	if tip != "kulube":
+		_delik(host, Vector3(ax, 0.92, -D * 0.5), Vector3.FORWARD, 0.86, 1.84, 2, p, lod)
+	if L >= 5.0 or tip == "kulube":
+		yer.append([Vector3(-ax * 0.7, 1.75 if gf > 2.5 else 1.3, -D * 0.5), Vector3.FORWARD, 0.42, 0.5, 0])
+	var katlar := maxi(0, roundi((H - gf) / UF))
+	for fl in katlar:
+		var wy := pencere_y(gf, H, fl)
+		if wy < 0.0:
+			continue
+		var n := 1 if L < 6.0 else 2
+		for i in n:
+			yer.append([Vector3(-L * 0.5 + (i + 0.5) * L / n + rn.randf_range(-0.35, 0.35), wy, -D * 0.5), Vector3.FORWARD, 0.6, 0.85, 1])
+	for s: float in [-1.0, 1.0]:
+		if s > 0.0 and bool(p["merdiven"]):
+			continue
+		var z := rn.randf_range(-D * 0.28, D * 0.1)
+		if tip != "kulube":
+			yer.append([Vector3(s * L * 0.5, 2.05 if gf > 2.5 else 1.4, z), Vector3(s, 0, 0), 0.4, 0.42, 0])
+		for fl in katlar:
+			var wy := pencere_y(gf, H, fl)
+			if wy > 0.0:
+				yer.append([Vector3(s * L * 0.5, wy, z + (0.9 if fl % 2 == 0 else -0.5)), Vector3(s, 0, 0), 0.55, 0.8, 1])
+	for y: Array in yer:
+		_delik(host, y[0], y[1], y[2], y[3], y[4], p, lod)
+
+
+## Duvarda açıklık. tur 0: parmaklıklı ışıklık, 1: kepenkli pencere, 2: kapalı tahta kapı
+static func _delik(host: Node3D, o: Vector3, n: Vector3, w: float, h: float, tur: int, p: Dictionary, lod: int) -> void:
+	var yan := absf(n.x) > 0.5
+	var b := func(en: float, boy: float, der: float) -> Vector3: return Vector3(der, boy, en) if yan else Vector3(en, boy, der)
+	var r := Vector3(0, 0, 1) if yan else Vector3(1, 0, 0)
+	var ah: Color = p["ahsap"]
+	var harap := String(p["tip"]) == "harap"
+	Props.box(host, b.call(w, h, 0.05), o + n * 0.005, DARK if tur != 2 or harap else ah.darkened(0.35))
+	if lod != 0:
+		return
+	var tas: Color = P_TAS[2]
+	_th.k(b.call(w + 0.3, 0.13, 0.12), o + n * 0.03 + Vector3(0, h * 0.5 + 0.06, 0), ah.darkened(0.12))
+	if tur != 2:
+		_tas(host, b.call(w + 0.26, 0.08, 0.16), o + n * 0.04 - Vector3(0, h * 0.5 + 0.04, 0), tas)
+	for s: float in [-1.0, 1.0]:
+		_th.k(b.call(0.09, h + 0.04, 0.1), o + n * 0.03 + r * s * (w * 0.5 + 0.03), ah)
+	match tur:
+		0:
+			for i in 2:
+				Props.box(host, b.call(0.02, h, 0.02), o + n * 0.045 + r * (i - 0.5) * w * 0.4, Color("2c2a28"))
+			Props.box(host, b.call(w, 0.02, 0.02), o + n * 0.05, Color("2c2a28"))
+		1:
+			if not harap:
+				var sh: Color = p["kepenk"]
+				var acik := absi(int(o.z * 31.0 + o.x * 17.0 + o.y * 7.0)) % 3 == 0
+				for s: float in [-1.0, 1.0]:
+					var kx := s * (w * 0.76 if acik else w * 0.25)
+					for i in 2:
+						_th.k(b.call(w * 0.24, h, 0.03), o + n * (0.05 + (0.03 if acik else 0.0)) + r * (kx + (i - 0.5) * w * 0.25), sh.darkened(0.1 * i))
+					for yy: float in [-0.32, 0.32]:
+						_th.k(b.call(w * 0.47, 0.06, 0.025), o + n * (0.075 + (0.03 if acik else 0.0)) + r * kx + Vector3(0, yy * h, 0), sh.darkened(0.25))
+		2:
+			if not harap:
+				for i in 4:
+					_th.k(b.call(w * 0.24, h - 0.02, 0.035), o + n * 0.035 + r * (i - 1.5) * w * 0.25, ah.darkened(0.14 + 0.06 * (i % 2)))
+				for yy: float in [-0.34, 0.3]:
+					_th.k(b.call(w * 0.94, 0.1, 0.03), o + n * 0.06 + Vector3(0, yy * h, 0), ah.darkened(0.3))
 
 
 ## Üst kat penceresinin orta yüksekliği (fl: kat sırası). TUR-6 (v2): üst bant bir kattan alçaksa pencere bandın ortasına
@@ -517,28 +781,44 @@ static func _window(host: Node3D, p: Vector3, plan_: Dictionary, rng: RandomNumb
 		for sd in [-1, 1]:
 			Props.box(host, Vector3(0.5, 1.0, 0.05), p + Vector3(sd * 0.32, 0, 0), DARK)
 		if lod == 0:
-			Props.cyl(host, 0.09, 1.1, p + Vector3(0, -0.02, 0.06), Color("d8d6ce"), Vector3.ZERO, 6)
+			Props.cyl(host, 0.075, 0.98, p + Vector3(0, -0.05, 0.06), Color("9a9384"), Vector3.ZERO, 10, 0.064)
+			Props.cyl(host, 0.07, 0.12, p + Vector3(0, 0.49, 0.06), Color("8c8576"), Vector3.ZERO, 10, 0.112)
 			for sd in [-1, 1]:
 				Props.cyl(host, 0.25, 0.05, p + Vector3(sd * 0.32, 0.5, 0), DARK, Vector3(90, 0, 0), 8)
 		return
 	Props.box(host, Vector3(w, 0.95, 0.05), p, DARK)
 	if lod != 0:
 		return
-	Props.cyl(host, w * 0.5, 0.05, p + Vector3(0, 0.47, 0), DARK, Vector3(90, 0, 0), 8)
-	Props.box(host, Vector3(w + 0.2, 0.08, 0.16), p + Vector3(0, -0.52, 0.05), _dk(P_TAS[2], ""))
+	Props.cyl(host, w * 0.5, 0.05, p + Vector3(0, 0.47, 0), DARK, Vector3(90, 0, 0), 16)
+	_sove(host, p.x, p.y - 0.475, w * 0.5, 0.95, p.z - 0.03, P_TAS[2], 0.13)
+	_tas(host, Vector3(w + 0.42, 0.09, 0.2), p + Vector3(0, -0.525, 0.05), P_TAS[2])
+	for i in 2:      # demir parmaklık
+		Props.box(host, Vector3(0.018, 1.0 + w * 0.42, 0.018), p + Vector3((i - 0.5) * w * 0.36, 0.1, 0.03), Color("2c2a28"))
+	for i in 3:
+		Props.box(host, Vector3(w, 0.018, 0.018), p + Vector3(0, -0.28 + i * 0.32, 0.034), Color("2c2a28"))
 	var sh: Color = plan_["kepenk"]
 	if harap:
-		Props.box(host, Vector3(w + 0.1, 0.14, 0.05), p + Vector3(0, 0.1, 0.05), plan_["ahsap"], Vector3(0, 0, 12))
+		_th.k(Vector3(w + 0.3, 0.15, 0.035), p + Vector3(0, 0.1, 0.1), plan_["ahsap"], Vector3(0, 0, 12))
+		_th.k(Vector3(w + 0.26, 0.13, 0.035), p + Vector3(0.02, -0.25, 0.1), plan_["ahsap"], Vector3(0, 0, -7))
 		return
 	var open := rng.randf() < 0.55
 	for sd in [-1, 1]:
-		if open:
-			Props.box(host, Vector3(0.04, 0.95, w * 0.5 + 0.05), p + Vector3(sd * (w * 0.5 + 0.22), 0, 0.18), sh, Vector3(0, sd * 20, 0))
-		else:
-			Props.box(host, Vector3(w * 0.5 - 0.02, 0.95, 0.04), p + Vector3(sd * w * 0.25, 0, 0.03), sh)
-	if rng.randf() < 0.3:
-		Props.cyl(host, 0.1, 0.16, p + Vector3(-0.15, -0.4, 0.1), Color("9a5a40"), Vector3.ZERO, 7, 0.12)
-		Props.ball(host, 0.14, p + Vector3(-0.15, -0.25, 0.1), Color("5a7a3a"), Vector3(1, 0.8, 1), 6)
+		# kanat: üç dikey tahta, arkasında iki kuşak; açıkken menteşeden duvara doğru döner
+		var kw := w * 0.5 + 0.02
+		var men := p + Vector3(sd * (w * 0.5 + 0.03), 0, 0.09)
+		var aci: float = 0.0 if not open else sd * (118.0 + 24.0 * rng.randf())
+		var b := Basis(Vector3.UP, deg_to_rad(aci))
+		for i in 3:
+			_th.k(Vector3(kw / 3.0 * 0.95, 0.98, 0.026), men + b * Vector3(-sd * (i + 0.5) * kw / 3.0, 0, 0), sh, Vector3(0, aci, 0))
+		for y: float in [-0.32, 0.32]:
+			_th.k(Vector3(kw * 0.94, 0.075, 0.022), men + b * Vector3(-sd * kw * 0.5, y, 0.022), sh.darkened(0.18), Vector3(0, aci, 0))
+	if rng.randf() < 0.3:      # denizlikte saksı: toprak kap, dal dal yeşillik
+		var o := p + Vector3(-0.15, -0.48, 0.11)
+		Props.cyl(host, 0.065, 0.15, o + Vector3(0, 0.075, 0), Color("8a5238"), Vector3.ZERO, 12, 0.095)
+		for i in 9:
+			var a := i * 2.4
+			var u := 0.03 + 0.012 * i
+			Props.ball(host, 0.05, o + Vector3(cos(a) * u, 0.21 + 0.05 * (i % 3), sin(a) * u * 0.7), Color("4f6236").lightened(0.1 * (i % 3)), Vector3(1.2, 0.5, 0.8), 6)
 
 
 ## Dükkân ağzı: kemerli açıklık (koyu), tezgâh (1,0 m), bez tente (2,2 m, düz katı üst: tırmanma basamağı)
@@ -551,16 +831,167 @@ static func _shop(host: Node3D, L: float, fz: float, rng: RandomNumberGenerator,
 	var awn: Color = [Color("a8553a"), Color("8a7a5a"), Color("b09a6a"), Color("6e6a4e")][rng.randi() % 4]
 	var t := Props.solid(host, Vector3(w + 0.4, 0.12, 1.4), Vector3(cx, SHED - 0.06, fz + 0.7), awn)
 	t.set_meta("climb_top", true)
-	Props.solid(host, Vector3(w, CRATE, 0.7), Vector3(cx, CRATE * 0.5, fz + 0.35), Color("7a644c"))
+	var tz := Props.solid(host, Vector3(w, CRATE, 0.7), Vector3(cx, CRATE * 0.5, fz + 0.35), Color("7a644c"))
 	if lod != 0:
 		return
-	for i in 4:
-		Props.box(host, Vector3((w + 0.4) / 8.0, 0.13, 1.42), Vector3(cx - (w + 0.4) * 0.5 + (i * 2 + 0.5) * (w + 0.4) / 8.0, SHED - 0.05, fz + 0.7), Color("d8cfba"))
+	_gizli(t)
+	_gizli(tz)
+	_tente(host, cx, w + 0.4, fz, awn)
+	_sove(host, cx, 0.0, w * 0.5, 0.02, fz - 0.03, P_TAS[2], 0.001)
 	for sx in [-1, 1]:
-		Props.box(host, Vector3(0.08, SHED - 0.12, 0.08), Vector3(cx + sx * (w * 0.5 + 0.1), (SHED - 0.12) * 0.5, fz + 1.35), WOOD)
+		_th.k(Vector3(0.09, SHED - 0.1, 0.09), Vector3(cx + sx * (w * 0.5 + 0.1), (SHED - 0.1) * 0.5, fz + 1.35), WOOD)
+		_th.k(Vector3(0.14, 2.24, 0.12), Vector3(cx + sx * (w * 0.5 + 0.04), 1.12, fz + 0.03), p_ahsap(rng))
+	_th.k(Vector3(w + 0.3, 0.17, 0.13), Vector3(cx, 2.26, fz + 0.03), WOOD.darkened(0.15))
+	var nt := roundi(w / 0.2)
+	for i in nt:      # tezgâhın önü dikey tahta, üstü üç kalas
+		_th.k(Vector3(w / nt * 0.97, CRATE - 0.07, 0.035), Vector3(cx - w * 0.5 + (i + 0.5) * w / nt, (CRATE - 0.07) * 0.5, fz + 0.66), WOOD)
 	for i in 3:
-		var c: Color = [Color("b0432f"), Color("c9a547"), Color("62863f"), Color("b9683a")][(i + rng.randi()) % 4]
-		Props.ball(host, 0.2, Vector3(cx - w * 0.3 + i * w * 0.3, CRATE + 0.12, fz + 0.4), c, Vector3(1, 0.6, 1), 6)
+		_th.k(Vector3(w + 0.08, 0.05, 0.245), Vector3(cx, CRATE - 0.025, fz + 0.12 + i * 0.25), WOOD.lightened(0.1))
+	for i in 3:      # öbek öbek mal (yassı renkli toplar yerine)
+		var c: Color = [Color("8a3a2c"), Color("a88a42"), Color("5f7040"), Color("94603c")][(i + rng.randi()) % 4]
+		var ox := cx - w * 0.32 + i * w * 0.32
+		for q in 14:
+			var a := q * 2.399
+			var u := sqrt((q + 0.3) / 14.0)
+			Props.ball(host, 0.055, Vector3(ox + cos(a) * u * 0.22, CRATE + 0.045 + (1.0 - u) * 0.11, fz + 0.38 + sin(a) * u * 0.17), c.lightened(0.09 * (q % 3)), Vector3(1, 0.92, 1), 8)
+
+
+static func p_ahsap(rng: RandomNumberGenerator) -> Color:
+	return P_AHSAP[int(absf(rng.seed)) % P_AHSAP.size()]
+
+
+## Dükkân tentesi: çizgili, ortası sarkık bez, önde dilimli saçak (kalın kutu levha değil); iki yüzlü. Çarpışması katı kutudan
+static func _tente(host: Node3D, cx: float, w: float, fz: float, renk: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sr := maxi(5, roundi(w / 0.36)) | 1
+	var ham := Color("b5a888")
+	var yy := func(x: float, z: float) -> float:
+		var u := z / 1.42
+		return SHED + 0.06 - 0.13 * u - 0.09 * sin(PI * u) * (1.0 - pow(absf(x) / (w * 0.5), 3.0) * 0.5)
+	var ucgen := func(a: Vector3, b: Vector3, c: Vector3, k: Color) -> void:
+		var n := (c - a).cross(b - a).normalized()
+		if n.y < 0.0 or (absf(n.y) < 0.2 and n.z < 0.0):
+			var g := b
+			b = c
+			c = g
+			n = -n
+		for yuz in 2:
+			st.set_normal(n if yuz == 0 else -n)
+			st.set_color(k if yuz == 0 else k.darkened(0.3))
+			for q: Vector3 in ([a, b, c] if yuz == 0 else [a, c, b]):
+				st.add_vertex(q)
+	for i in sr:
+		var x0 := -w * 0.5 + w * i / sr
+		var x1 := -w * 0.5 + w * (i + 1) / sr
+		var k := renk if i % 2 == 0 else ham
+		for j in 6:
+			var z0 := 1.42 * j / 6.0
+			var z1 := 1.42 * (j + 1) / 6.0
+			var a := Vector3(cx + x0, yy.call(x0, z0), fz + z0)
+			var b := Vector3(cx + x1, yy.call(x1, z0), fz + z0)
+			var c := Vector3(cx + x1, yy.call(x1, z1), fz + z1)
+			var d := Vector3(cx + x0, yy.call(x0, z1), fz + z1)
+			ucgen.call(a, b, c, k)
+			ucgen.call(a, c, d, k)
+		var y0: float = yy.call(x0, 1.42)
+		var y1: float = yy.call(x1, 1.42)
+		for q in 6:
+			var u0 := q / 6.0
+			var u1 := (q + 1) / 6.0
+			var s0 := 0.09 + 0.09 * sin(PI * u0)
+			var s1 := 0.09 + 0.09 * sin(PI * u1)
+			var a := Vector3(cx + lerpf(x0, x1, u0), lerpf(y0, y1, u0), fz + 1.42)
+			var b := Vector3(cx + lerpf(x0, x1, u1), lerpf(y0, y1, u1), fz + 1.42)
+			ucgen.call(a, b, b - Vector3(0, s1, -0.015), k)
+			ucgen.call(a, b - Vector3(0, s1, -0.015), a - Vector3(0, s0, -0.015), k)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _bez_mat()
+	host.add_child(mi)
+
+
+static var _bez_m: StandardMaterial3D = null
+static func _bez_mat() -> StandardMaterial3D:
+	if _bez_m == null:
+		_bez_m = StandardMaterial3D.new()
+		_bez_m.vertex_color_use_as_albedo = true
+	return _bez_m
+
+
+## Kapı: dikey tahtalar kemere uyar, iki demir kuşak, çivi, halka; taş-tuğla söve. cift: iki kanat
+static func _kapi(host: Node3D, x: float, w: float, h: float, z: float, p: Dictionary, harap: bool, cift: bool) -> void:
+	var r := w * 0.5
+	Props.box(host, Vector3(w, h, 0.03), Vector3(x, h * 0.5, z + 0.005), Color("16120f"))
+	Props.cyl(host, r, 0.03, Vector3(x, h, z + 0.005), Color("16120f"), Vector3(90, 0, 0), 20)
+	_sove(host, x, 0.0, r, h, z, P_TAS[2] if int(p["bicim"]) != 4 else P_TAS[3])
+	if harap:
+		return
+	var ren: Color = (p["ahsap"] as Color).darkened(0.12)
+	var n := maxi(5, roundi(w / 0.19)) | 1
+	if cift:
+		n += 1
+	for i in n:
+		var u := (i + 0.5) / n * 2.0 - 1.0
+		var kh := h + sqrt(maxf(0.0, r * r - pow(maxf(absf(u) - 0.5 / n, 0.0) * r, 2.0))) * 0.97 - 0.05
+		_th.k(Vector3(w / n * 0.95, kh - 0.05, 0.035), Vector3(x + u * r, 0.05 + (kh - 0.05) * 0.5, z + 0.035), ren)
+	for y: float in [h * 0.24, h * 0.8]:
+		for sd: float in ([-1.0, 1.0] if cift else [-1.0]):
+			var bw := r * 0.86 if cift else w * 0.84
+			Props.box(host, Vector3(bw, 0.055, 0.016), Vector3(x + sd * (r - bw * 0.5 - 0.02), y, z + 0.06), Color("2c2a28"))
+			for i in 4:
+				Props.ball(host, 0.017, Vector3(x + sd * (r - 0.1 - i * (bw - 0.14) / 3.0), y, z + 0.069), Color("3a3836"), Vector3(1, 1, 0.6), 6)
+	Props.ring(host, 0.045, 0.064, Vector3(x + r * (0.62 if not cift else 0.16), h * 0.52, z + 0.066), Color("3a3836"), Vector3(90, 0, 0))
+
+
+## Duvarın yakın ayrıntısı: temel taşları, köşe taşları, dökülmüş sıva
+static func _duvar_isi(host: Node3D, p: Dictionary) -> void:
+	var L: float = p["L"]
+	var D: float = p["D"]
+	var gf: float = p["gf"]
+	var tohum := int(p["tohum"])
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum * 31 + 7
+	var tas: Color = P_TAS[(tohum + 1) % P_TAS.size()].darkened(0.14)
+	# temel: ön yüzde ve iki yanda boyları ayrı kaba taşlar (merdivenli evde +x yanı merdivenin)
+	for yuz in 3:
+		if yuz == 2 and bool(p["merdiven"]):
+			continue
+		var uz := L if yuz == 0 else D
+		var u := 0.0
+		while u < uz - 0.05:
+			var b := minf(rn.randf_range(0.34, 0.72), uz - u)
+			var h := rn.randf_range(0.26, 0.42)
+			var o := rn.randf_range(0.02, 0.055)
+			var q := u + b * 0.5 - uz * 0.5
+			if yuz == 0:
+				_ktas(host, Vector3(b - 0.015, h, 0.1), Vector3(q, h * 0.5 - 0.02, D * 0.5 + o - 0.05), tas)
+				Props.box(host, Vector3(b + 0.004, h + 0.03, 0.05), Vector3(q, h * 0.5 - 0.02, D * 0.5 - 0.02), P_HARC)
+			else:
+				var s := -1.0 if yuz == 1 else 1.0
+				_ktas(host, Vector3(0.1, h, b - 0.015), Vector3(s * (L * 0.5 + o - 0.05), h * 0.5 - 0.02, q), tas)
+			u += b
+	# köşe taşları: bir uzun bir kısa (sıvalı ve moloz duvarda)
+	if int(p["bicim"]) != 0:
+		var y := 0.4
+		var i := 0
+		while y < gf - 0.25:
+			var h := rn.randf_range(0.25, 0.34)
+			for s: float in [-1.0, 1.0]:
+				if s > 0.0 and bool(p["merdiven"]):
+					continue
+				var uzun := (i + int(s > 0)) % 2 == 0
+				var bx := 0.44 if uzun else 0.24
+				var bz := 0.24 if uzun else 0.44
+				# yüzü duvardan 1,2 cm taşar, çevresi harç: duvara gömülü (2 cm taşan, derzsiz kutuydu)
+				_ktas(host, Vector3(bx, h - 0.018, bz), Vector3(s * (L * 0.5 + 0.012 - bx * 0.5), y + h * 0.5, D * 0.5 + 0.012 - bz * 0.5), P_TAS[2])
+				Props.box(host, Vector3(bx + 0.02, h + 0.004, bz + 0.02), Vector3(s * (L * 0.5 + 0.005 - (bx + 0.02) * 0.5), y + h * 0.5, D * 0.5 + 0.005 - (bz + 0.02) * 0.5), P_HARC)
+			y += h
+			i += 1
+	# sıvası dökülmüş yerler
+	if String(p["ust_desen"]) == "plaster" and float(p["H"]) > gf + 0.1:
+		for i in 1 + tohum % 3:
+			_dokuk(host, rn.randf_range(-L * 0.4, L * 0.4), gf + rn.randf_range(0.35, 0.8), D * 0.5 + float(p["over"]), rn.randf_range(0.5, 1.1), rn.randf_range(0.35, 0.7), tohum + i * 5, p["ust"])
 
 
 ## Han: zemin katta kemerli revak ağızları (koyu), büyük kemerli kapı
@@ -574,7 +1005,8 @@ static func _han(host: Node3D, p: Dictionary, lod: int) -> void:
 			continue
 		Props.box(host, Vector3(1.6, 1.8, 0.05), Vector3(x, 0.9, fz + 0.03), Color("2a2220"))
 		if lod == 0:
-			Props.cyl(host, 0.8, 0.05, Vector3(x, 1.8, fz + 0.03), Color("2a2220"), Vector3(90, 0, 0), 10)
+			Props.cyl(host, 0.8, 0.05, Vector3(x, 1.8, fz + 0.03), Color("2a2220"), Vector3(90, 0, 0), 24)
+			_sove(host, x, 0.0, 0.8, 1.8, fz, P_TAS[2], 0.2)
 
 
 ## Fırın: yan tarafta kubbeli taş fırın (dam üstünde kubbe), baca, odun yığını
@@ -586,9 +1018,12 @@ static func _firin(host: Node3D, p: Dictionary, lod: int) -> void:
 		return
 	Props.ball(host, 1.4, Vector3(L * 0.2, H + 0.2, -D * 0.15), _dk(P_KERPIC[0], ""), Vector3(1, 0.6, 1), 8)
 	if lod == 0:
-		Props.box(host, Vector3(1.6, 1.0, 0.7), Vector3(-L * 0.5 + 1.0, 0.5, float(p["D"]) * 0.5 + 0.4), Color("7a644c"))
-		for i in 3:
-			Props.cyl(host, 0.12, 1.5, Vector3(-L * 0.5 + 0.6 + i * 0.25, 1.1 + 0.12, float(p["D"]) * 0.5 + 0.4), Color("8a6f4f"), Vector3(0, 0, 90), 6)
+		# kapı önünde istif odun (tahta sandık ve üç silindirdi): iki kazık arasında kütükler
+		for sd: float in [-0.82, 0.82]:
+			_th.k(Vector3(0.08, 1.25, 0.08), Vector3(-L * 0.5 + 1.0 + sd, 0.6, float(p["D"]) * 0.5 + 0.4), Color("5a4632"))
+		for i in 34:
+			var sira := i / 7
+			Props.cyl(host, 0.095, 0.62, Vector3(-L * 0.5 + 0.34 + (i % 7) * 0.215 + 0.1 * (sira % 2), 0.09 + sira * 0.185, float(p["D"]) * 0.5 + 0.4 + 0.02 * (i % 3)), Color("6e5438").lightened(0.08 * (i % 4)), Vector3(90, 0, 0), 8)
 
 
 ## Demirci: cephesi açık atölye (koyu), içte ocak kızıllığı, örs, sundurma
@@ -597,32 +1032,78 @@ static func _demirci(host: Node3D, p: Dictionary, lod: int) -> void:
 	var fz: float = float(p["D"]) * 0.5
 	Props.box(host, Vector3(L - 1.6, 2.4, 0.05), Vector3(0, 1.2, fz + 0.03), Color("1e1a18"))
 	if lod == 0:
-		Props.box(host, Vector3(0.9, 0.5, 0.05), Vector3(-L * 0.2, 0.7, fz + 0.04), Color("8a3a1e"))
-		Props.box(host, Vector3(0.5, 0.35, 0.3), Vector3(L * 0.15, 0.55, fz + 0.5), Color("3a3a3e"))
-		Props.cyl(host, 0.2, 0.4, Vector3(L * 0.15, 0.2, fz + 0.5), Color("5a4a36"), Vector3.ZERO, 6)
+		# ocak (düz kızıl levhaydı): taş kemerli ağız, içinde is, kor ve kül; yanında asılı aletler
+		var kx := -L * 0.2
+		_sove(host, kx, 0.5, 0.42, 0.3, fz + 0.05, P_TAS[1].darkened(0.2), 0.15)
+		_tas(host, Vector3(1.24, 0.5, 0.3), Vector3(kx, 0.25, fz + 0.12), P_TAS[1].darkened(0.28))
+		for i in 15:
+			var ku := fposmod(i * 0.618, 1.0)
+			Props.ball(host, 0.05 + 0.025 * fposmod(i * 0.37, 1.0), Vector3(kx - 0.34 + 0.68 * ku, 0.53 + 0.05 * sin(ku * PI), fz + 0.1 + 0.03 * (i % 4)), [Color("c2481c"), Color("3a2a24"), Color("e07a2a")][i % 3], Vector3(1.2, 0.8, 1.0), 6)
+		_th.k(Vector3(0.9, 0.05, 0.05), Vector3(L * 0.17, 1.9, fz + 0.07), WOOD.darkened(0.2))
+		for i in 4:
+			var ax := L * 0.17 - 0.33 + i * 0.22
+			_th.k(Vector3(0.025, 0.46, 0.02), Vector3(ax, 1.63, fz + 0.09), Color("5a4a36") if i % 2 == 0 else Color("3a3a3e"))
+			_th.k(Vector3(0.12, 0.07, 0.06) if i % 2 == 0 else Vector3(0.06, 0.12, 0.02), Vector3(ax, 1.4, fz + 0.09), Color("3e3e42"))
+		for sx: float in [-1.0, 1.0]:
+			_th.k(Vector3(0.18, 2.46, 0.16), Vector3(sx * (L * 0.5 - 0.72), 1.23, fz + 0.04), WOOD)
+		_th.k(Vector3(L - 1.2, 0.22, 0.18), Vector3(0, 2.5, fz + 0.04), WOOD.darkened(0.12))
+		# örs: kütük üstünde bel, tabla ve boynuz
+		var ox := Vector3(L * 0.15, 0, fz + 0.5)
+		Props.cyl(host, 0.22, 0.48, ox + Vector3(0, 0.24, 0), Color("5a4a36"), Vector3.ZERO, 14)
+		Props.box(host, Vector3(0.22, 0.1, 0.16), ox + Vector3(0, 0.53, 0), Color("36363a"))
+		Props.box(host, Vector3(0.36, 0.09, 0.15), ox + Vector3(-0.02, 0.625, 0), Color("44444a"))
+		Props.cyl(host, 0.055, 0.2, ox + Vector3(0.25, 0.63, 0), Color("44444a"), Vector3(0, 0, -90), 10, 0.01)
 
 
 ## Latin evi ve ambar: zeminde kemerli büyük depo kapıları
 static func _depo_kapilari(host: Node3D, p: Dictionary, lod: int) -> void:
-	var L: float = p["L"]
 	var fz: float = float(p["D"]) * 0.5
-	for sd in [-1, 1]:
-		var x: float = sd * L * 0.3
+	for x: float in depo_x(p):
 		Props.box(host, Vector3(1.6, 2.3, 0.05), Vector3(x, 1.15, fz + 0.03), Color("4a3a2a"))
 		if lod == 0:
-			Props.cyl(host, 0.8, 0.05, Vector3(x, 2.3, fz + 0.03), Color("4a3a2a"), Vector3(90, 0, 0), 10)
+			_kapi(host, x, 1.6, 2.3, fz + 0.03, p, false, true)
 
 
 ## Cephede sundurma (2,2 m düz katı üst) ve yanında 1,0 m'lik sıra (sokaktan sundurmaya, sundurmadan saçağa)
-static func _sundurma(host: Node3D, x: float, w: float, d: float, fz: float, lod: int) -> void:
+static func _sundurma(host: Node3D, x: float, w: float, d: float, fz: float, lod: int, sandik := INF) -> void:
+	if is_inf(sandik):
+		sandik = x + w * 0.5 + 0.55
+	var kendi := lod == 0 and _th == null
+	if kendi:
+		_th = Tahta.new()
 	for sx in [-1, 1]:
-		Props.box(host, Vector3(0.16, SHED, 0.16), Vector3(x + sx * (w * 0.5 - 0.1), SHED * 0.5, fz + d - 0.1), WOOD)
+		if lod == 0:
+			_th.k(Vector3(0.13, SHED - 0.1, 0.13), Vector3(x + sx * (w * 0.5 - 0.1), (SHED - 0.1) * 0.5, fz + d - 0.1), WOOD)
+			_th.k(Vector3(0.08, 0.62, 0.08), Vector3(x + sx * (w * 0.5 - 0.3), SHED - 0.36, fz + d - 0.1), WOOD, Vector3(0, 0, sx * -45.0))
+		else:
+			Props.box(host, Vector3(0.16, SHED, 0.16), Vector3(x + sx * (w * 0.5 - 0.1), SHED * 0.5, fz + d - 0.1), WOOD)
 	var roof := _block(host, Vector3(w, 0.16, d), Vector3(x, SHED - 0.08, fz + d * 0.5), Color("7a644c"), "", lod)
 	roof.set_meta("climb_top", true)
-	_block(host, Vector3(1.0, CRATE, 0.7), Vector3(x + w * 0.5 + 0.55, CRATE * 0.5, fz + 0.35), Color("8a6f4f"), "", lod)
+	var sn := _block(host, Vector3(1.0, CRATE, 0.7), Vector3(sandik, CRATE * 0.5, fz + 0.35), Color("8a6f4f"), "", lod)
 	if lod == 0:
-		for i in 5:
-			Props.box(host, Vector3(0.48, 0.05, d + 0.1), Vector3(x - w * 0.5 + 0.26 + i * 0.52, SHED + 0.02, fz + d * 0.5), _dk(P_KIREMIT[i % 3], ""))
+		# örtü: kiriş üstünde aralıklı kalaslar; yanında üst üste iki tahta sandık (düz kutulardı)
+		_gizli(roof)
+		_gizli(sn)
+		_th.k(Vector3(w + 0.2, 0.12, 0.12), Vector3(x, SHED - 0.13, fz + d - 0.1), WOOD.darkened(0.1))
+		_th.k(Vector3(w + 0.1, 0.12, 0.08), Vector3(x, SHED - 0.1, fz + 0.05), WOOD.darkened(0.1))
+		var nk := roundi(w / 0.2)
+		for i in nk:
+			_th.k(Vector3(w / nk * 0.96, 0.045, d + 0.14 + 0.05 * (i % 3)), Vector3(x - w * 0.5 + (i + 0.5) * w / nk, SHED - 0.022 - 0.004 * (i % 2), fz + d * 0.5 + 0.04), Color("6e5c46"))
+		for kt in 2:
+			var o := Vector3(sandik, kt * CRATE * 0.5, fz + 0.35)
+			for i in 3:
+				for sz: float in [-1.0, 1.0]:
+					_th.k(Vector3(0.98 - kt * 0.05, 0.15, 0.025), o + Vector3(0, 0.09 + i * 0.158, sz * 0.335), Color("7a6248"))
+				for sx: float in [-1.0, 1.0]:
+					_th.k(Vector3(0.025, 0.15, 0.66), o + Vector3(sx * (0.485 - kt * 0.025), 0.09 + i * 0.158, 0), Color("7a6248"))
+			for i in 4:
+				_th.k(Vector3(1.0 - kt * 0.05, 0.028, 0.165), o + Vector3(0, CRATE * 0.5 - 0.014, -0.26 + i * 0.173), Color("866c50"))
+			for sx: float in [-0.38, 0.38]:
+				for sz: float in [-1.0, 1.0]:
+					_th.k(Vector3(0.07, 0.46, 0.02), o + Vector3(sx, 0.24, sz * 0.355), Color("5c4934"))
+	if kendi:
+		_th.bitir(host)
+		_th = null
 
 
 ## Dış taş merdiven (teras ve kule dama): evin bir yan duvarı boyunca, sokak cephesinden arkaya doğru çıkar. Dipte
@@ -652,6 +1133,9 @@ static func _block(host: Node3D, size: Vector3, pos: Vector3, col: Color, patter
 	var b := Props.solid(host, size, pos, Color.WHITE if pattern != "" else col)
 	if pattern != "":
 		Props.set_pattern(b, _dk(col, pattern), pattern)
+		if pattern == "plaster":      # dış sıva: çatlak, yağmur izi, dökülme (kaldirim.gd)
+			var bm := b.get_child(0) as MeshInstance3D
+			bm.material_override = SIVA.sivali(bm.material_override)
 	return b
 
 
@@ -689,7 +1173,9 @@ static func mesh(v: int, tip: String, lod: int) -> Mesh:
 		ob_say["okundu"] = int(ob_say.get("okundu", 0)) + 1
 		ob_say["us"] = int(ob_say.get("us", 0)) + Time.get_ticks_usec() - t0
 		return om
-	var m := _mesh_kur(v, tip, lod)
+	var kur := _mesh_kur(v, tip, lod, false)
+	var m := kur.mesh
+	kur.free()
 	LoadingScreen.nabiz("ev_kur")
 	_mesh_cache[key] = m
 	_ob_mesh_yaz(v, tip, lod, m)
@@ -699,8 +1185,41 @@ static func mesh(v: int, tip: String, lod: int) -> Mesh:
 	return m
 
 
+## Açık dünya P7: istenen ev ağlarının önbellekte olmayanları toplu kurulur (ilk açılış, güncellemeden sonraki açılış): köşe
+## birleştirme ve uzaklık ağları iş parçacıklarında yürür. Ağlar mesh()'in tek tek kurduğuyla aynıdır, mesh() sonra bunları verir.
+## anahtarlar: "ev|v|tip"; lodlar: istenen katmanlar
+static func hazirla(anahtarlar: Array, lodlar: Array) -> void:
+	var t0 := Time.get_ticks_usec()
+	var bek := {}
+	for k: String in anahtarlar:
+		if not k.begins_with("ev|"):
+			continue
+		var p := k.split("|")
+		for lod: int in lodlar:
+			var key := "%s|%s|%d" % [p[1], p[2], lod]
+			if _mesh_cache.has(key) or bek.has(key):
+				continue
+			LoadingScreen.nabiz("ev_oku")
+			var om := _ob_mesh_oku(int(p[1]), p[2], lod)
+			if om != null:
+				_mesh_cache[key] = om
+				ob_say["okundu"] = int(ob_say.get("okundu", 0)) + 1
+				continue
+			bek[key] = [int(p[1]), p[2], lod, _mesh_kur(int(p[1]), p[2], lod, true)]
+	World1453.ertele_bitir()
+	for key: String in bek:
+		LoadingScreen.nabiz("ev_yaz")
+		var b: Array = bek[key]
+		var m := (b[3] as MeshInstance3D).mesh
+		(b[3] as Node).free()
+		_mesh_cache[key] = m
+		_ob_mesh_yaz(b[0], b[1], b[2], m)
+	ob_say["kuruldu"] = int(ob_say.get("kuruldu", 0)) + bek.size()
+	ob_say["us"] = int(ob_say.get("us", 0)) + Time.get_ticks_usec() - t0
+
+
 # ---------------------------------------------------------------- DOKU-4: pişmiş ev ağlarının disk önbelleği
-## Ağ (yüzey dizileri + LOD'lar) user://ist_onbellek/ev/ altında .res; malzeme gömülmez: yüzey başına imza
+## Ağ (yüzey dizileri + LOD'lar) user://ist_onbellek/ev/ altında .ag ([imzalar, ArrayMesh._surfaces]; arka planda yazılır); malzeme gömülmez: yüzey başına imza
 ## ("D": Dressing ortak malzemesi; "T|desen|ölçek": desen dokulu üçdüzlemli malzeme) metada; okurken desen
 ## Props'tan yeniden alınır (oturum içinde imza başına TEK malzeme: çizim çağrısı birleşir). Tanınmayan malzeme varsa
 ## o ağ yazılmaz. İmza: bu dosyanın, Props'un ve bake'in md5'i.
@@ -714,8 +1233,8 @@ static var _ob_dokundu := false
 static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
-			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
-	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.res" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
+			"res://scripts/world/world1453.gd", "res://scripts/world/ist/hizli_pisir.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
+	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.ag" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 
 static func _ob_mesh_oku(v: int, tip: String, lod: int) -> Mesh:
@@ -724,13 +1243,15 @@ static func _ob_mesh_oku(v: int, tip: String, lod: int) -> Mesh:
 	var yol := _ob_yol(v, tip, lod)
 	if not FileAccess.file_exists(yol):
 		return null
-	var m := ResourceLoader.load(yol, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
-	if m == null or not m.has_meta("ob_mat"):
+	var veri: Variant = IstSokak._dosya_oku(yol)
+	if not (veri is Array) or (veri as Array).size() != 2:
 		return null
+	var m := ArrayMesh.new()
+	m.set("_surfaces", veri[1])
 	if not _ob_dokundu:
 		_ob_dokundu = true
 		IstSokak.onbellek_dokun("ev", _ob_imza)
-	var sig: PackedStringArray = m.get_meta("ob_mat")
+	var sig: PackedStringArray = veri[0]
 	if sig.size() != m.get_surface_count():
 		return null
 	for i in sig.size():
@@ -747,6 +1268,12 @@ static func _ob_mat_kur(s: String) -> Material:
 	var mt: Material = null
 	if s == "D":
 		mt = Dressing._material()
+	elif s == "DS":
+		mt = World1453.srgb_mat(Dressing._material())
+	elif s == "W":
+		mt = _agac_mat()
+	elif s == "C":
+		mt = _kiremit_mat()
 	elif s.begins_with("T|"):
 		var p := s.split("|")
 		var sc: Variant = str_to_var(p[2])
@@ -767,8 +1294,9 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 	var sig := PackedStringArray()
 	for i in am.get_surface_count():
 		var mt := am.surface_get_material(i)
-		if mt == Dressing._material():
-			sig.append("D")
+		var ozel: int = [Dressing._material(), World1453.srgb_mat(Dressing._material()), _agac_mat(), _kiremit_mat()].find(mt)
+		if ozel >= 0:
+			sig.append(["D", "DS", "W", "C"][ozel])
 			continue
 		var bm := mt as StandardMaterial3D
 		if bm == null or bm.albedo_texture == null or not bm.uv1_triplanar:
@@ -781,10 +1309,9 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 		if desen == "":
 			return
 		sig.append("T|%s|%s" % [desen, var_to_str(bm.uv1_scale)])
-	var kopya := am.duplicate() as ArrayMesh
-	for i in kopya.get_surface_count():
-		kopya.surface_set_material(i, null)
-	kopya.set_meta("ob_mat", sig)
+	var yuz: Array = am.get("_surfaces")
+	for d: Dictionary in yuz:
+		d.erase("material")
 	DirAccess.make_dir_recursive_absolute(IstSokak.ONBELLEK_DIR + "ev")
 	if not _ob_temiz:
 		# eski imzalı ev ağları (kod değişmiş) silinir; oturumda bir kez
@@ -792,8 +1319,8 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 		# G19: en son kullanılan IstSokak.ONBELLEK_SAKLA imza kalır (sokak.gd onbellek_buda)
 		IstSokak.onbellek_dokun("ev", _ob_imza)
 		IstSokak.onbellek_buda("ev", _ob_imza, "ev/", func(fn: String) -> String:
-			return fn.substr(0, 20) if fn.length() > 21 and fn.ends_with(".res") else "")
-	ResourceSaver.save(kopya, _ob_yol(v, tip, lod), ResourceSaver.FLAG_COMPRESS)
+			return fn.substr(0, 20) if fn.length() > 21 and (fn.ends_with(".ag") or fn.ends_with(".res")) else "")
+	IstSokak.arka_yaz(_ob_yol(v, tip, lod), [sig, yuz])
 	# yazılanın da aynı paylaşılan malzemeleri kullanması (çizim çağrısı birleşsin) okunanla aynı görünüş verir
 	for i in sig.size():
 		var mt2 := _ob_mat_kur(sig[i])
@@ -801,7 +1328,155 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 			am.surface_set_material(i, mt2)
 
 
-static func _mesh_kur(v: int, tip: String, lod: int) -> Mesh:
+static func _agac_mat() -> StandardMaterial3D:
+	var m: StandardMaterial3D = preload("res://scripts/level/mutfak.gd").damar_mat()
+	m.set_meta("bake_uv", true)
+	return m
+
+
+static func _kiremit_mat() -> StandardMaterial3D:
+	var m := Props.cati_mat()
+	m.set_meta("bake_uv", true)
+	return m
+
+
+## Yakın evin tahtaları: hepsi tek ağda, damar her tahtanın boyunca. k(boy, yer, renk, derece)
+class Tahta:
+	var st := SurfaceTool.new()
+	var n := 0
+
+	func _init() -> void:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	func k(boy: Vector3, yer: Vector3, renk: Color, der := Vector3.ZERO) -> void:
+		var b := Basis.from_euler(der * (PI / 180.0))
+		var e := boy.max_axis_index()
+		var h := fposmod(sin(yer.x * 12.9 + yer.y * 78.2 + yer.z * 37.7) * 4375.5, 1.0)
+		var c := renk.darkened(h * 0.2).lightened((1.0 - h) * 0.07)
+		var E := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+		for a in 3:
+			var u := (a + 1) % 3
+			var v := (a + 2) % 3
+			if u == e:
+				u = v
+				v = e      # v: damar boyunca
+			for s: float in [-1.0, 1.0]:
+				var f: Vector3 = E[a] * s
+				var ps := [f * boy * 0.5]
+				ps.clear()
+				for q: Array in [[-1, -1], [1, -1], [1, 1], [-1, 1]]:
+					ps.append([E[a] * s * boy[a] * 0.5 + E[u] * float(q[0]) * boy[u] * 0.5 + E[v] * float(q[1]) * boy[v] * 0.5,
+						Vector2(h * 3.0 + q[0] * boy[u] * 0.8, h * 7.0 + q[1] * boy[v] * 0.38)])
+				var ters: bool = ((ps[1][0] - ps[0][0]) as Vector3).cross(ps[2][0] - ps[0][0]).dot(f) > 0.0
+				for p: Array in ps:
+					st.set_color(c)
+					st.set_normal(b * f)
+					st.set_uv(p[1])
+					st.add_vertex(yer + b * (p[0] as Vector3))
+				for i: int in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
+					st.add_index(n + i)
+				n += 4
+
+	func bitir(host: Node3D) -> void:
+		if n == 0:
+			return
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = IstEvler._agac_mat()
+		host.add_child(mi)
+
+static var _th: Tahta = null
+
+
+## host'un çocuk ağlarını tek ağda toplar (başka kurucular da kullanır: byz_city hub evleri)
+static func topla(host: Node3D) -> void:
+	var tut := Node3D.new()
+	World1453.bake(host.find_children("*", "MeshInstance3D", true, false), host, Transform3D.IDENTITY, tut, "Ayrinti", 0.01, 0, false,
+		World1453.srgb_mat(Dressing._material()), true)
+	for c in host.get_children():
+		host.remove_child(c)
+		c.free()
+	host.add_child(tut)
+
+
+## Yalnız çarpışma: katı kutunun görüntüsü yok (yakında yerine ayrıntılı ağ kurulur)
+static func _gizli(b: Node3D) -> Node3D:
+	for c in b.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+	return b
+
+
+static func _tas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := Vector3.ZERO) -> void:
+	var h := fposmod(sin(yer.x * 41.3 + yer.y * 17.7 + yer.z * 9.1) * 9631.7, 1.0)
+	Props.box(host, boy, yer, renk.darkened(h * 0.16).lightened((1.0 - h) * 0.08), der)
+
+
+## Yontma taş (köşe, temel, söve): kenarı pahlı, yüzü lekeli. (Düz kutuydu: duvara yapıştırılmış gri levha gibi duruyordu.)
+static func _ktas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := Vector3.ZERO) -> void:
+	var h := floorf(fposmod(sin(yer.x * 41.3 + yer.y * 17.7 + yer.z * 9.1) * 9631.7, 1.0) * 6.0) / 6.0      # altı ton (malzeme önbelleği şişmesin)
+	var m := MeshInstance3D.new()
+	m.mesh = load("res://scripts/level/moloz.gd").taslar(true)[int(fposmod(h * 24.0 + yer.y * 3.0, 4.0))]
+	m.transform = Transform3D(Basis.from_euler(der * PI / 180.0) * Basis.from_scale(boy * 1.03), yer)
+	# duvarın kendi taş dokusu, beş ton (bulutlu gürültüyle duvardan kopuk kutular gibi duruyordu)
+	m.material_override = load("res://scripts/level/mekan_doku.gd").yontma_mat(clampf(0.52 + renk.get_luminance() * 0.98, 0.72, 1.06) * (1.0 - 0.17 * h))
+	host.add_child(m)
+
+
+## Taş söve ve tam tuğla kemer: yanlarda bir uzun bir kısa, yıpranmış taş; üstte kesintisiz ışınsal tuğla dizisi, ortada kilit taşı.
+## (Kemer bir taş bir tuğla dizisiydi: taşı duvarla aynı renkte kalınca kapının üstünde kopuk üç tuğla parçası görünüyordu.)
+## Ağzın ortası x, tabanı y0; yarım genişlik r, düz bölümün boyu h. z: duvar yüzü
+static func _sove(host: Node3D, x: float, y0: float, r: float, h: float, z: float, tas: Color, kalin := 0.17) -> void:
+	var n := maxi(2, roundi(h / 0.3))
+	var kir := Color(tas.r * 0.84, tas.g * 0.80, tas.b * 0.72)      # duvardan koyu ve sıcak: söve duvardan ayrılır
+	for sd: float in [-1.0, 1.0]:
+		for i in n:
+			var o := fposmod(sin(x * 12.9 + i * 78.2 + sd * 3.7 + y0) * 4375.8, 1.0)
+			var w := kalin * ((1.5 if (i + int(sd > 0)) % 2 == 0 else 0.95) + (o - 0.5) * 0.3)
+			_ktas(host, Vector3(w, h / n - 0.014 - 0.008 * o, 0.12 + 0.02 * o), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z - 0.004),
+				tas.lightened(0.1 * o), Vector3(0, 0, (o - 0.5) * 1.0))
+			Props.box(host, Vector3(w + 0.014, h / n + 0.002, 0.08), Vector3(x + sd * (r + w * 0.5 + 0.007), y0 + (i + 0.5) * h / n, z + 0.004), P_HARC)
+	# tuğla: 7-8 cm'lik ışınsal dizi, arası harç; dışta ince ikinci sıra (yatık tuğla) kemeri çerçeveler
+	var boy := kalin * 1.35
+	var m := maxi(9, roundi(PI * (r + boy * 0.5) / 0.088)) | 1
+	for i in m:
+		var a := PI * (i + 0.5) / m
+		var kilit := i == m / 2 and r > 0.4
+		var o := fposmod(sin(x * 7.3 + i * 41.7 + y0 * 3.1) * 9631.7, 1.0)
+		var uz := boy * (1.22 if kilit else 0.94 + 0.1 * o)
+		_tas(host, Vector3(uz, PI * (r + boy * 0.5) / m * (1.0 if kilit else 0.84), 0.16 if kilit else 0.12 + 0.015 * o),
+			Vector3(x + cos(a) * (r + uz * 0.5), y0 + h + sin(a) * (r + uz * 0.5), z + 0.035),
+			kir.lightened(0.12) if kilit else P_TUGLA.lerp(Color("6e3a2a") if o < 0.4 else Color("9c5a40"), 0.55 * absf(o - 0.4)), Vector3(0, 0, rad_to_deg(a)))
+	if r > 0.4:
+		var d := r + boy * 1.08
+		var q := maxi(7, roundi(PI * d / 0.27))
+		for i in q:
+			var a := PI * (i + 0.5) / q
+			_tas(host, Vector3(0.05, PI * d / q - 0.014, 0.15), Vector3(x + cos(a) * d, y0 + h + sin(a) * d, z + 0.035), P_TUGLA.darkened(0.12), Vector3(0, 0, rad_to_deg(a)))
+
+
+## Dökülmüş sıva: düzensiz kenarlı leke, altından tuğla örgü görünür
+static func _dokuk(host: Node3D, x: float, y: float, z: float, en: float, boy: float, tohum: int, ustu: Color) -> void:
+	for kat in 2:      # 0: sıvanın kırık kenarı (açık), 1: tuğla
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.BACK)
+		var N := 26
+		var p := func(i: int) -> Vector3:
+			var a := TAU * (i % N) / N
+			var o := 0.7 + 0.16 * sin(a * 3.0 + tohum) + 0.1 * sin(a * 5.0 + tohum * 2.3) + 0.12 * (fposmod(sin((i % N) * 12.9898 + tohum * 4.1) * 43758.5, 1.0) - 0.5)
+			return Vector3(x + cos(a) * en * 0.5 * o * (1.0 if kat == 1 else 1.1), y + sin(a) * boy * 0.5 * o * (1.0 if kat == 1 else 1.12), z + 0.006 + kat * 0.006)
+		for i in N:
+			for q: Vector3 in [Vector3(x, y, z + 0.006 + kat * 0.006), p.call(i + 1), p.call(i)]:
+				st.add_vertex(q)
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = Props.mat(_dk(P_TUGLA.lerp(ustu, 0.45), "brick"), 0.0, false, "brick") if kat == 1 else Props.mat(ustu.lightened(0.12))
+		host.add_child(mi)
+
+
+## Kurulan ağ dönen düğümde (çağıran siler). ertele: uzaklık ağları iş parçacığında (World1453.ertele_bitir'den sonra hazır)
+static func _mesh_kur(v: int, tip: String, lod: int, ertele: bool) -> MeshInstance3D:
 	var tmp := Node3D.new()
 	if tip.begins_with("c_"):
 		IstCati.build_parca(tmp, v, tip, lod)          # çatı rotası parçası (kalas, merdiven, bakış kulesi, saman)
@@ -813,11 +1488,14 @@ static func _mesh_kur(v: int, tip: String, lod: int) -> Mesh:
 	for n in tmp.find_children("*", "MeshInstance3D", true, false):
 		list.append(n)
 	var holder := Node3D.new()
-	var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ev", 0.03, 0, lod >= 2)
-	var m := mi.mesh
+	# Desensiz parça (ahşap, tuğla kuşağı, söve) sade sıva malzemesinde, sRGB renkle: eskiden kapı ve kirişe de taş sırası
+	# dokusu giriyor, renkleri ağarıyor ve tanınmayan malzeme yüzünden ağlar diske yazılmıyordu (her açılışta ~10 sn)
+	var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ev", 0.02 if lod == 0 else 0.03, 0, lod >= 2, World1453.srgb_mat(Dressing._material()) if lod < 2 else null,
+			false, true, ertele)
+	holder.remove_child(mi)
 	holder.free()
 	tmp.free()
-	return m
+	return mi
 
 
 ## Örneğin çarpışma şekilleri (yerel): [[Shape3D, Transform3D], …] — ev() ile aynı plan
@@ -863,9 +1541,9 @@ static func shapes(v: int, tip: String) -> Array:
 		out.append([_bs(Vector3(w + 0.4, 0.12, 1.4)), Transform3D(Basis.IDENTITY, Vector3(cx, SHED - 0.06, D * 0.5 + 0.7))])
 		out.append([_bs(Vector3(w, CRATE, 0.7)), Transform3D(Basis.IDENTITY, Vector3(cx, CRATE * 0.5, D * 0.5 + 0.35))])
 	if bool(p["sundurma"]):
-		var sx := _sundurma_x(v, tip)
-		out.append([_bs(Vector3(2.6, 0.16, 1.3)), Transform3D(Basis.IDENTITY, Vector3(sx, SHED - 0.08, D * 0.5 + 0.65))])
-		out.append([_bs(Vector3(1.0, CRATE, 0.7)), Transform3D(Basis.IDENTITY, Vector3(sx + 1.85, CRATE * 0.5, D * 0.5 + 0.35))])
+		var sy := sundurma_yer(p)
+		out.append([_bs(Vector3(SUNDURMA_W, 0.16, 1.3)), Transform3D(Basis.IDENTITY, Vector3(sy.x, SHED - 0.08, D * 0.5 + 0.65))])
+		out.append([_bs(Vector3(1.0, CRATE, 0.7)), Transform3D(Basis.IDENTITY, Vector3(sy.y, CRATE * 0.5, D * 0.5 + 0.35))])
 	if bool(p["merdiven"]):
 		var top: float = H + (0.18 if String(p["cati"]) == "teras" else 0.2)
 		var n := int(ceil(top / 0.30))
@@ -888,15 +1566,6 @@ static func _bs(s: Vector3) -> BoxShape3D:
 	return b
 
 
-## Sundurmanın x'i (ev() içindeki kapı yerinden; aynı rng sırası)
-static func _sundurma_x(v: int, tip: String) -> float:
-	var d := dims(v)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _tohum(v, tip) * 97 + 13
-	var dx := rng.randf_range(-d.x * 0.2, d.x * 0.2)
-	return dx + (1.6 if dx < 0 else -1.6)
-
-
 ## Ek yer kaplaması (yerel, cephenin önünde): sundurma ve dış merdiven taban dışına taşar (sokak dizicisi hesaba katar)
 static func tasma(v: int, tip: String) -> Dictionary:
 	var d := dims(v)
@@ -917,8 +1586,8 @@ static func climbs(v: int, tip: String) -> Array:
 		var cx := d.x * 0.5 - 0.6 - w * 0.5
 		out.append([Vector3(cx, 0, d.z * 0.5 + 1.2), Vector3(0, d.y + RISE * 0.5, OVER * 0.5), "sandik"])
 	if bool(p["sundurma"]):
-		var sx := _sundurma_x(v, tip)
-		out.append([Vector3(sx + 1.85, 0, d.z * 0.5 + 1.0), Vector3(sx, d.y + RISE * 0.5, 0), "sandik"])
+		var sy := sundurma_yer(p)
+		out.append([Vector3(sy.y, 0, d.z * 0.5 + 1.0), Vector3(sy.x, d.y + RISE * 0.5, 0), "sandik"])
 	if bool(p["merdiven"]):
 		out.append([Vector3(d.x * 0.5 + 0.5, 0, d.z * 0.5 + 0.5), Vector3(d.x * 0.5 - 0.6, d.y + 0.2, -d.z * 0.5 + 0.8), "merdiven"])
 	if tip == "kulube":

@@ -1,0 +1,24 @@
+KUMEDITOR ok koy_15 n=15
+KUMEDITOR ok koy_konumlar
+KUMEDITOR ok shiftsiz_secime_doner
+KUMEDITOR ok nokta_2_tetik_1
+KUMEDITOR ok nokta_turu
+KUMEDITOR ok tetik_boyut
+KUMEDITOR ok tasi [-12.000, 0.000, 0.000]
+KUMEDITOR ok tasi_dugum
+KUMEDITOR ok dondur_R
+KUMEDITOR ok dondur_shiftR
+KUMEDITOR ok sil
+KUMEDITOR ok geri_al
+KUMEDITOR ok 55_adim
+KUMEDITOR ok geri_al_55
+KUMEDITOR ok yinele
+KUMEDITOR ok sahne_belgeye_esit
+KUMEDITOR ok kaydet_F5
+KUMEDITOR ok dosya_metni
+KUMEDITOR ok temizle
+KUMEDITOR ok yukle_F9_karma 82d07e3a0b0b
+KUMEDITOR ok oyun_kurulumu_karma
+KUMEDITOR ok oyun_kurulumunda_etiket_yok
+KUMEDITOR PASS 
+AUTOTEST PASS chapter=kum_editor

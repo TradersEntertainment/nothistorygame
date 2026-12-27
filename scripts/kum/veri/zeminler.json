@@ -1,0 +1,24 @@
+{
+ "zemin": {
+  "camur_1815": {
+   "ad": {"tr": "Yağmur sonrası çamur (1815)", "en": "Mud after rain (1815)"},
+   "parca": "res://scripts/level/camur.gd",
+   "adim": "mud",
+   "ot": false,
+   "iz_kayit": ["top", "top_*"],
+   "ayar": {"uzak_dalga": 0.0, "ayak": 1.0, "sirt": [{"z": -620.0, "h": 26.0, "en": 190.0}, {"z": 330.0, "h": 18.0, "en": 120.0}]}
+  }
+ },
+ "ufuk": {
+  "waterloo": {
+   "ad": {"tr": "Waterloo tarlaları", "en": "Waterloo farmland"},
+   "belge": "res://scripts/kum/bolum/waterloo_cevre.json",
+   "haric": ["tabur", "ates", "es_fr_*"]
+  },
+  "waterloo_ordulu": {
+   "ad": {"tr": "Waterloo tarlaları ve ordular", "en": "Waterloo farmland with armies"},
+   "belge": "res://scripts/kum/bolum/waterloo_cevre.json",
+   "haric": ["ates", "es_fr_*"]
+  }
+ }
+}

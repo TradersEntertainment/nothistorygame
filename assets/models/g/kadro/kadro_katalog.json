@@ -2,8 +2,8 @@
  "fatih": {
   "dosya": "res://assets/models/g/kadro/fatih.glb",
   "rol": "lider",
-  "tarif": "Sultan Mehmed II the Conqueror in 1453, majestic, wise and commanding: a regal composed bearing, a full well-groomed dark beard and moustache, the famous hooked nose, deep thoughtful intelligent eyes, a calm proud expression; a large white imperial turban with a jewelled gold aigrette and a white feather plume; a magnificent ceremonial outer kaftan of heavy gold-and-crimson silk brocade with large",
-  "ucgen": 9338,
+  "tarif": "Sultan Mehmed II the Conqueror in 1453, about 21 years old, after the Gentile Bellini portrait: lean long face, prominent aquiline nose, thin high eyebrows, pointed dark auburn beard, large white turban wound around a low ribbed dark red cap, wide brown fur collar, burnt orange brocade outer kaftan with gold trim, green silk inner kaftan with gold embroidery, gold belt, dark leather boots",
+  "ucgen": 24230,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -16,11 +16,11 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2275776,
+  "bayt": 3239780,
   "parmak": {
    "nakil": true,
-   "sag_kose": 598,
-   "sol_kose": 642,
+   "sag_kose": 1072,
+   "sol_kose": 1099,
    "sag": true,
    "sol": true
   }
@@ -42,7 +42,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1996376,
+  "bayt": 3068496,
   "parmak": {
    "nakil": true,
    "sag_kose": 136,
@@ -68,7 +68,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2346852,
+  "bayt": 2737444,
   "parmak": {
    "nakil": true,
    "sag_kose": 718,
@@ -94,7 +94,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2223952,
+  "bayt": 2403052,
   "parmak": {
    "nakil": true,
    "sag_kose": 758,
@@ -120,7 +120,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2217788,
+  "bayt": 3362332,
   "parmak": {
    "nakil": true,
    "sag_kose": 806,
@@ -146,7 +146,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2176300,
+  "bayt": 2341040,
   "parmak": {
    "nakil": true,
    "sag_kose": 1100,
@@ -172,7 +172,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 1822648,
+  "bayt": 2843512,
   "parmak": {
    "nakil": true,
    "sag_kose": 331,
@@ -198,7 +198,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1854808,
+  "bayt": 1999588,
   "parmak": {
    "nakil": true,
    "sag_kose": 338,
@@ -224,7 +224,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2796472,
+  "bayt": 3944316,
   "parmak": {
    "nakil": true,
    "sag_kose": 569,
@@ -250,7 +250,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2638532,
+  "bayt": 2819344,
   "parmak": {
    "nakil": true,
    "sag_kose": 400,
@@ -276,7 +276,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2195708,
+  "bayt": 2376088,
   "parmak": {
    "nakil": true,
    "sag_kose": 550,
@@ -302,7 +302,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2041316,
+  "bayt": 2186640,
   "parmak": {
    "nakil": true,
    "sag_kose": 392,
@@ -328,7 +328,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2116408,
+  "bayt": 2278592,
   "parmak": {
    "nakil": true,
    "sag_kose": 508,
@@ -354,7 +354,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2086136,
+  "bayt": 2358968,
   "parmak": {
    "nakil": true,
    "sag_kose": 557,
@@ -380,7 +380,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2204096,
+  "bayt": 3350340,
   "parmak": {
    "nakil": true,
    "sag_kose": 601,
@@ -406,7 +406,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2070612,
+  "bayt": 2213280,
   "parmak": {
    "nakil": true,
    "sag_kose": 824,
@@ -432,7 +432,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1808684,
+  "bayt": 2858380,
   "parmak": {
    "nakil": true,
    "sag_kose": 422,
@@ -458,7 +458,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2080672,
+  "bayt": 3299604,
   "parmak": {
    "nakil": true,
    "sag_kose": 507,
@@ -484,7 +484,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2146988,
+  "bayt": 3392356,
   "parmak": {
    "nakil": true,
    "sag_kose": 447,
@@ -510,7 +510,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2141332,
+  "bayt": 2460568,
   "parmak": {
    "nakil": true,
    "sag_kose": 455,
@@ -536,7 +536,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2671832,
+  "bayt": 3779120,
   "parmak": {
    "nakil": true,
    "sag_kose": 440,
@@ -562,7 +562,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2170684,
+  "bayt": 2355156,
   "parmak": {
    "nakil": true,
    "sag_kose": 550,
@@ -588,7 +588,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2076308,
+  "bayt": 2374224,
   "parmak": {
    "nakil": true,
    "sag_kose": 461,
@@ -614,7 +614,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2042272,
+  "bayt": 2207324,
   "parmak": {
    "nakil": true,
    "sag_kose": 582,
@@ -640,7 +640,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2135864,
+  "bayt": 2320924,
   "parmak": {
    "nakil": true,
    "sag_kose": 448,
@@ -666,7 +666,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 1765588,
+  "bayt": 1872292,
   "parmak": {
    "nakil": true,
    "sag_kose": 196,
@@ -692,7 +692,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2075340,
+  "bayt": 2226236,
   "parmak": {
    "nakil": true,
    "sag_kose": 518,
@@ -718,7 +718,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2146700,
+  "bayt": 2310156,
   "parmak": {
    "nakil": true,
    "sag_kose": 379,
@@ -744,7 +744,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2054436,
+  "bayt": 2368876,
   "parmak": {
    "nakil": true,
    "sag_kose": 621,
@@ -770,7 +770,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2111760,
+  "bayt": 2289720,
   "parmak": {
    "nakil": true,
    "sag_kose": 360,
@@ -796,7 +796,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2660580,
+  "bayt": 2830112,
   "parmak": {
    "nakil": true,
    "sag_kose": 397,
@@ -822,7 +822,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2044568,
+  "bayt": 2206460,
   "parmak": {
    "nakil": true,
    "sag_kose": 595,
@@ -848,7 +848,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2324840,
+  "bayt": 2435976,
   "parmak": {
    "nakil": true,
    "sag_kose": 237,
@@ -874,7 +874,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2111272,
+  "bayt": 2279984,
   "parmak": {
    "nakil": true,
    "sag_kose": 365,
@@ -900,7 +900,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2102144,
+  "bayt": 2272708,
   "parmak": {
    "nakil": true,
    "sag_kose": 486,
@@ -926,7 +926,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2074780,
+  "bayt": 2254848,
   "parmak": {
    "nakil": true,
    "sag_kose": 510,
@@ -952,7 +952,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1776116,
+  "bayt": 1879628,
   "parmak": {
    "nakil": true,
    "sag_kose": 234,
@@ -978,7 +978,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2136912,
+  "bayt": 2315384,
   "parmak": {
    "nakil": true,
    "sag_kose": 292,
@@ -1004,7 +1004,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1954100,
+  "bayt": 2200360,
   "parmak": {
    "nakil": true,
    "sag_kose": 592,
@@ -1030,7 +1030,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2053500,
+  "bayt": 2336992,
   "parmak": {
    "nakil": true,
    "sag_kose": 371,
@@ -1056,7 +1056,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2731852,
+  "bayt": 2893624,
   "parmak": {
    "nakil": true,
    "sag_kose": 315,
@@ -1082,7 +1082,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2640728,
+  "bayt": 2988740,
   "parmak": {
    "nakil": true,
    "sag_kose": 362,
@@ -1108,7 +1108,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2083048,
+  "bayt": 2254136,
   "parmak": {
    "nakil": true,
    "sag_kose": 627,
@@ -1134,7 +1134,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1767584,
+  "bayt": 1965404,
   "parmak": {
    "nakil": true,
    "sag_kose": 240,
@@ -1160,7 +1160,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2070948,
+  "bayt": 2366896,
   "parmak": {
    "nakil": true,
    "sag_kose": 425,
@@ -1186,7 +1186,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2112408,
+  "bayt": 2381108,
   "parmak": {
    "nakil": true,
    "sag_kose": 990,
@@ -1212,7 +1212,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2255460,
+  "bayt": 2579380,
   "parmak": {
    "nakil": true,
    "sag_kose": 415,
@@ -1238,7 +1238,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2290976,
+  "bayt": 2602092,
   "parmak": {
    "nakil": true,
    "sag_kose": 472,
@@ -1264,7 +1264,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2169552,
+  "bayt": 2312456,
   "parmak": {
    "nakil": true,
    "sag_kose": 526,
@@ -1290,7 +1290,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1891996,
+  "bayt": 1996544,
   "parmak": {
    "nakil": true,
    "sag_kose": 292,
@@ -1316,7 +1316,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2163036,
+  "bayt": 2323652,
   "parmak": {
    "nakil": true,
    "sag_kose": 518,
@@ -1342,7 +1342,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2171336,
+  "bayt": 2335168,
   "parmak": {
    "nakil": true,
    "sag_kose": 746,
@@ -1368,7 +1368,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1915036,
+  "bayt": 2109344,
   "parmak": {
    "nakil": true,
    "sag_kose": 247,
@@ -1394,7 +1394,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2244064,
+  "bayt": 2411800,
   "parmak": {
    "nakil": true,
    "sag_kose": 526,
@@ -1420,7 +1420,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2242932,
+  "bayt": 2429604,
   "parmak": {
    "nakil": true,
    "sag_kose": 601,
@@ -1446,7 +1446,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1950356,
+  "bayt": 2051416,
   "parmak": {
    "nakil": true,
    "sag_kose": 222,
@@ -1472,7 +1472,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2286552,
+  "bayt": 2471584,
   "parmak": {
    "nakil": true,
    "sag_kose": 438,
@@ -1498,7 +1498,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1827172,
+  "bayt": 1950704,
   "parmak": {
    "nakil": true,
    "sag_kose": 360,
@@ -1524,7 +1524,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2115420,
+  "bayt": 2270184,
   "parmak": {
    "nakil": true,
    "sag_kose": 473,
@@ -1550,7 +1550,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2299372,
+  "bayt": 2489804,
   "parmak": {
    "nakil": true,
    "sag_kose": 397,
@@ -1576,7 +1576,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2071740,
+  "bayt": 2243132,
   "parmak": {
    "nakil": true,
    "sag_kose": 375,
@@ -1602,7 +1602,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2102964,
+  "bayt": 2282672,
   "parmak": {
    "nakil": true,
    "sag_kose": 651,
@@ -1628,7 +1628,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2171644,
+  "bayt": 2326208,
   "parmak": {
    "nakil": true,
    "sag_kose": 493,
@@ -1654,7 +1654,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2051696,
+  "bayt": 2352828,
   "parmak": {
    "nakil": true,
    "sag_kose": 590,
@@ -1680,7 +1680,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2178668,
+  "bayt": 2409580,
   "parmak": {
    "nakil": true,
    "sag_kose": 658,
@@ -1706,7 +1706,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2233988,
+  "bayt": 2417936,
   "parmak": {
    "nakil": true,
    "sag_kose": 319,
@@ -1732,7 +1732,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2043240,
+  "bayt": 2208896,
   "parmak": {
    "nakil": true,
    "sag_kose": 712,
@@ -1758,7 +1758,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2055776,
+  "bayt": 2230456,
   "parmak": {
    "nakil": true,
    "sag_kose": 492,
@@ -1784,7 +1784,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2127480,
+  "bayt": 2281232,
   "parmak": {
    "nakil": true,
    "sag_kose": 578,
@@ -1810,7 +1810,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2243540,
+  "bayt": 2431320,
   "parmak": {
    "nakil": true,
    "sag_kose": 387,
@@ -1836,7 +1836,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2215912,
+  "bayt": 2410384,
   "parmak": {
    "nakil": true,
    "sag_kose": 717,
@@ -1862,7 +1862,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2151984,
+  "bayt": 2333372,
   "parmak": {
    "nakil": true,
    "sag_kose": 523,
@@ -1888,7 +1888,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2052356,
+  "bayt": 2222864,
   "parmak": {
    "nakil": true,
    "sag_kose": 481,
@@ -1914,7 +1914,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1812584,
+  "bayt": 1935824,
   "parmak": {
    "nakil": true,
    "sag_kose": 202,
@@ -1940,7 +1940,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2026060,
+  "bayt": 2191112,
   "parmak": {
    "nakil": true,
    "sag_kose": 571,
@@ -1966,7 +1966,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2228768,
+  "bayt": 2416744,
   "parmak": {
    "nakil": true,
    "sag_kose": 642,
@@ -1992,7 +1992,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1800132,
+  "bayt": 1914464,
   "parmak": {
    "nakil": true,
    "sag_kose": 243,
@@ -2018,7 +2018,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1874536,
+  "bayt": 1991680,
   "parmak": {
    "nakil": true,
    "sag_kose": 288,
@@ -2044,7 +2044,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2203492,
+  "bayt": 2537876,
   "parmak": {
    "nakil": true,
    "sag_kose": 751,
@@ -2070,7 +2070,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2032452,
+  "bayt": 2181740,
   "parmak": {
    "nakil": true,
    "sag_kose": 510,
@@ -2096,7 +2096,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2030324,
+  "bayt": 2303512,
   "parmak": {
    "nakil": true,
    "sag_kose": 463,
@@ -2122,7 +2122,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2064688,
+  "bayt": 2219676,
   "parmak": {
    "nakil": true,
    "sag_kose": 473,
@@ -2148,7 +2148,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1781224,
+  "bayt": 2784348,
   "parmak": {
    "nakil": true,
    "sag_kose": 355,
@@ -2174,7 +2174,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2042708,
+  "bayt": 2212416,
   "parmak": {
    "nakil": true,
    "sag_kose": 534,
@@ -2200,7 +2200,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2064864,
+  "bayt": 2237616,
   "parmak": {
    "nakil": true,
    "sag_kose": 369,
@@ -2226,7 +2226,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1917384,
+  "bayt": 2035616,
   "parmak": {
    "nakil": true,
    "sag_kose": 283,
@@ -2252,7 +2252,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2274000,
+  "bayt": 2466992,
   "parmak": {
    "nakil": true,
    "sag_kose": 559,
@@ -2278,7 +2278,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2167020,
+  "bayt": 2338980,
   "parmak": {
    "nakil": true,
    "sag_kose": 608,
@@ -2304,7 +2304,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2113432,
+  "bayt": 2300832,
   "parmak": {
    "nakil": true,
    "sag_kose": 520,
@@ -2330,7 +2330,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2042708,
+  "bayt": 2364740,
   "parmak": {
    "nakil": true,
    "sag_kose": 434,
@@ -2356,7 +2356,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2030116,
+  "bayt": 2195176,
   "parmak": {
    "nakil": true,
    "sag_kose": 639,
@@ -2368,8 +2368,8 @@
  "tolga_pijama": {
   "dosya": "res://assets/models/g/kadro/tolga_pijama.glb",
   "rol": "sivil",
-  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: light blue and white striped ",
-  "ucgen": 9237,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; striped pyjamas with a loose dark tie, house slippers",
+  "ucgen": 21574,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -2382,7 +2382,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2177552,
+  "bayt": 3673640,
   "parmak": {
    "nakil": true,
    "sag_kose": 584,
@@ -2394,8 +2394,8 @@
  "tolga_fessiz": {
   "dosya": "res://assets/models/g/kadro/tolga_fessiz.glb",
   "rol": "sivil",
-  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: the same black 19th-century b",
-  "ucgen": 9276,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; the same black frock coat and blue jeans without the fez",
+  "ucgen": 22409,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -2408,7 +2408,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2131520,
+  "bayt": 3513168,
   "parmak": {
    "nakil": true,
    "sag_kose": 725,
@@ -2420,8 +2420,8 @@
  "tolga_kaftan": {
   "dosya": "res://assets/models/g/kadro/tolga_kaftan.glb",
   "rol": "sivil",
-  "tarif": "image[1] shows a character. Redraw EXACTLY the same man: same face, same stubble, same body proportions, the same art style, colours and lighting, the same full-body front view and framing, standing straight and relaxed with the arms slightly away from the body, NOTHING held in the hands, plain light grey background, single character, no text. Change ONLY his clothes: a long reddish-brown Ottoman ",
-  "ucgen": 9260,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; red fez, dark red kaftan with gold trim and sash over the black coat, blue jeans",
+  "ucgen": 21128,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -2434,7 +2434,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2125132,
+  "bayt": 3592980,
   "parmak": {
    "nakil": true,
    "sag_kose": 818,
@@ -2460,7 +2460,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2063556,
+  "bayt": 2203988,
   "parmak": {
    "nakil": true,
    "sag_kose": 683,
@@ -2486,7 +2486,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1749400,
+  "bayt": 1847812,
   "parmak": {
    "nakil": true,
    "sag_kose": 195,
@@ -2512,7 +2512,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1798140,
+  "bayt": 2834640,
   "parmak": {
    "nakil": true,
    "sag_kose": 226,
@@ -2538,7 +2538,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 1720836,
+  "bayt": 1827184,
   "parmak": {
    "nakil": true,
    "sag_kose": 287,
@@ -2564,7 +2564,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2320192,
+  "bayt": 2417892,
   "parmak": {
    "nakil": true,
    "sag_kose": 249,
@@ -2590,7 +2590,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2085248,
+  "bayt": 2254908,
   "parmak": {
    "nakil": true,
    "sag_kose": 363,
@@ -2616,7 +2616,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1796816,
+  "bayt": 1908960,
   "parmak": {
    "nakil": true,
    "sag_kose": 255,
@@ -2642,7 +2642,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2103736,
+  "bayt": 2255344,
   "parmak": {
    "nakil": true,
    "sag_kose": 384,
@@ -2668,7 +2668,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2103476,
+  "bayt": 2270352,
   "parmak": {
    "nakil": true,
    "sag_kose": 429,
@@ -2694,7 +2694,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1825188,
+  "bayt": 1928220,
   "parmak": {
    "nakil": true,
    "sag_kose": 133,
@@ -2720,7 +2720,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2023788,
+  "bayt": 2183556,
   "parmak": {
    "nakil": true,
    "sag_kose": 580,
@@ -2746,7 +2746,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1978528,
+  "bayt": 2127476,
   "parmak": {
    "nakil": true,
    "sag_kose": 398,
@@ -2772,7 +2772,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1774704,
+  "bayt": 1981048,
   "parmak": {
    "nakil": true,
    "sag_kose": 316,
@@ -2798,7 +2798,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1870180,
+  "bayt": 2090536,
   "parmak": {
    "nakil": true,
    "sag_kose": 247,
@@ -2824,7 +2824,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2139236,
+  "bayt": 3261872,
   "parmak": {
    "nakil": true,
    "sag_kose": 631,
@@ -2850,7 +2850,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1885860,
+  "bayt": 1980588,
   "parmak": {
    "nakil": true,
    "sag_kose": 381,
@@ -2876,7 +2876,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2145692,
+  "bayt": 2296552,
   "parmak": {
    "nakil": true,
    "sag_kose": 666,
@@ -2902,7 +2902,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2168024,
+  "bayt": 2321512,
   "parmak": {
    "nakil": true,
    "sag_kose": 480,
@@ -2928,7 +2928,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2135076,
+  "bayt": 2272052,
   "parmak": {
    "nakil": true,
    "sag_kose": 431,
@@ -2954,7 +2954,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2084012,
+  "bayt": 2244092,
   "parmak": {
    "nakil": true,
    "sag_kose": 577,
@@ -2980,7 +2980,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1854888,
+  "bayt": 2059204,
   "parmak": {
    "nakil": true,
    "sag_kose": 304,
@@ -3006,7 +3006,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2144368,
+  "bayt": 2313688,
   "parmak": {
    "nakil": true,
    "sag_kose": 484,
@@ -3032,7 +3032,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2064012,
+  "bayt": 2234656,
   "parmak": {
    "nakil": true,
    "sag_kose": 463,
@@ -3058,7 +3058,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2555388,
+  "bayt": 2721260,
   "parmak": {
    "nakil": true,
    "sag_kose": 494,
@@ -3084,7 +3084,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1851132,
+  "bayt": 1959348,
   "parmak": {
    "nakil": true,
    "sag_kose": 271,
@@ -3110,7 +3110,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2611132,
+  "bayt": 2787336,
   "parmak": {
    "nakil": true,
    "sag_kose": 430,
@@ -3136,7 +3136,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2096372,
+  "bayt": 2267852,
   "parmak": {
    "nakil": true,
    "sag_kose": 668,
@@ -3162,7 +3162,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2057964,
+  "bayt": 2220904,
   "parmak": {
    "nakil": true,
    "sag_kose": 377,
@@ -3188,7 +3188,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 1733320,
+  "bayt": 1834348,
   "parmak": {
    "nakil": true,
    "sag_kose": 158,
@@ -3214,7 +3214,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2095884,
+  "bayt": 2256176,
   "parmak": {
    "nakil": true,
    "sag_kose": 389,
@@ -3240,7 +3240,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1873840,
+  "bayt": 1965620,
   "parmak": {
    "nakil": true,
    "sag_kose": 299,
@@ -3266,7 +3266,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1888552,
+  "bayt": 1984320,
   "parmak": {
    "nakil": true,
    "sag_kose": 319,
@@ -3292,7 +3292,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2191024,
+  "bayt": 2522300,
   "parmak": {
    "nakil": true,
    "sag_kose": 468,
@@ -3318,7 +3318,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2151744,
+  "bayt": 2302792,
   "parmak": {
    "nakil": true,
    "sag_kose": 455,
@@ -3344,7 +3344,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 2223996,
+  "bayt": 2381640,
   "parmak": {
    "nakil": true,
    "sag_kose": 292,
@@ -3370,7 +3370,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1859072,
+  "bayt": 1958260,
   "parmak": {
    "nakil": true,
    "sag_kose": 245,
@@ -3396,7 +3396,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1865188,
+  "bayt": 1948936,
   "parmak": {
    "nakil": true,
    "sag_kose": 260,
@@ -3422,7 +3422,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2067564,
+  "bayt": 2221884,
   "parmak": {
    "nakil": true,
    "sag_kose": 444,
@@ -3448,7 +3448,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2177708,
+  "bayt": 2353864,
   "parmak": {
    "nakil": true,
    "sag_kose": 400,
@@ -3474,7 +3474,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 1811416,
+  "bayt": 1928040,
   "parmak": {
    "nakil": true,
    "sag_kose": 438,
@@ -3500,7 +3500,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2030300,
+  "bayt": 2178652,
   "parmak": {
    "nakil": true,
    "sag_kose": 232,
@@ -3526,7 +3526,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1731336,
+  "bayt": 1834904,
   "parmak": {
    "nakil": true,
    "sag_kose": 257,
@@ -3552,7 +3552,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1937796,
+  "bayt": 2083652,
   "parmak": {
    "nakil": true,
    "sag_kose": 735,
@@ -3578,7 +3578,7 @@
    "sit",
    "wait"
   ],
-  "bayt": 1939832,
+  "bayt": 2042032,
   "parmak": {
    "nakil": true,
    "sag_kose": 255,
@@ -3604,7 +3604,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 1788652,
+  "bayt": 1904392,
   "parmak": {
    "nakil": true,
    "sag_kose": 248,
@@ -3630,7 +3630,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2084888,
+  "bayt": 2261196,
   "parmak": {
    "nakil": true,
    "sag_kose": 511,
@@ -3656,7 +3656,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2651640,
+  "bayt": 2849772,
   "parmak": {
    "nakil": true,
    "sag_kose": 511,
@@ -3682,7 +3682,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2612920,
+  "bayt": 2791036,
   "parmak": {
    "nakil": true,
    "sag_kose": 414,
@@ -3708,7 +3708,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2053488,
+  "bayt": 2196972,
   "parmak": {
    "nakil": true,
    "sag_kose": 524,
@@ -3734,7 +3734,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2081480,
+  "bayt": 2274812,
   "parmak": {
    "nakil": true,
    "sag_kose": 338,
@@ -3760,7 +3760,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1758092,
+  "bayt": 1863544,
   "parmak": {
    "nakil": true,
    "sag_kose": 209,
@@ -3786,7 +3786,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2158592,
+  "bayt": 2337160,
   "parmak": {
    "nakil": true,
    "sag_kose": 300,
@@ -3812,7 +3812,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1780032,
+  "bayt": 1875092,
   "parmak": {
    "nakil": true,
    "sag_kose": 200,
@@ -3838,7 +3838,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1893440,
+  "bayt": 2013356,
   "parmak": {
    "nakil": true,
    "sag_kose": 303,
@@ -3864,7 +3864,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2114436,
+  "bayt": 2275164,
   "parmak": {
    "nakil": true,
    "sag_kose": 419,
@@ -3890,7 +3890,7 @@
    "shovel",
    "sit"
   ],
-  "bayt": 2310432,
+  "bayt": 2420592,
   "parmak": {
    "nakil": true,
    "sag_kose": 269,
@@ -3916,7 +3916,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2102948,
+  "bayt": 2280808,
   "parmak": {
    "nakil": true,
    "sag_kose": 432,
@@ -3942,7 +3942,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 1855840,
+  "bayt": 1955184,
   "parmak": {
    "nakil": true,
    "sag_kose": 234,
@@ -3968,7 +3968,7 @@
    "hurt",
    "slash"
   ],
-  "bayt": 2257588,
+  "bayt": 3404596,
   "parmak": {
    "nakil": true,
    "sag_kose": 502,
@@ -3994,7 +3994,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2139304,
+  "bayt": 3244096,
   "parmak": {
    "nakil": true,
    "sag_kose": 366,
@@ -4006,8 +4006,8 @@
  "tolga2": {
   "dosya": "res://assets/models/g/kadro/tolga2.glb",
   "rol": "sivil",
-  "tarif": "Tolga, a 34-year-old modern Turkish office worker from 2026 who travelled back in time: slightly chubby, short dark hair, stubble, a nervous over-confident grin; he wears a cheap party costume from the WRONG century: a red fez, a black 19th century buttoned frock coat, modern blue jeans underneath, white socks and house slippers, and a TV remote taped to a walkie-talkie hanging on his belt",
-  "ucgen": 9192,
+  "tarif": "Tolga, a likeable 28-year-old modern Turkish insurance agent from 2026 who travelled back in time: warm brown eyes, thick dark eyebrows, wavy dark brown hair, light stubble, faint friendly smile; cheap party costume from the WRONG century: red felt fez with a black tassel, black 19th century buttoned frock coat, blue jeans, white socks and house slippers, TV remote taped to a walkie-talkie on his belt",
+  "ucgen": 21136,
   "animasyonlar": [
    "idle",
    "look_around",
@@ -4020,7 +4020,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 1835016,
+  "bayt": 3157228,
   "parmak": {
    "nakil": true,
    "sag_kose": 380,
@@ -4061,7 +4061,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 4669640,
+  "bayt": 4825704,
   "parmak": {
    "nakil": true,
    "sag_kose": 382,
@@ -4087,7 +4087,7 @@
    "scratch",
    "wait"
   ],
-  "bayt": 2338676,
+  "bayt": 3379284,
   "parmak": {
    "nakil": true,
    "sag_kose": 729,
@@ -4113,7 +4113,7 @@
    "greet_01",
    "laugh_01"
   ],
-  "bayt": 2048040,
+  "bayt": 3045368,
   "parmak": {
    "nakil": true,
    "sag_kose": 241,
@@ -4121,5 +4121,900 @@
    "sag": true,
    "sol": true
   }
+ },
+ "biz_mizrakci2": {
+  "dosya": "res://assets/models/g/kadro/biz_mizrakci2.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine infantry spearman defending Constantinople in 1453: kettle hat, mail coif and mail sleeves, mustard padded gambeson, leather belt, trousers and boots",
+  "ucgen": 8693,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1776192,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_okcu2": {
+  "dosya": "res://assets/models/g/kadro/biz_okcu2.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine archer in 1453: simple iron helmet with mail aventail, faded blue padded gambeson, leather bracer, belt quiver",
+  "ucgen": 8316,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1772572,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_muhafiz2": {
+  "dosya": "res://assets/models/g/kadro/biz_muhafiz2.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine palace guard in 1453: tall pointed helmet with mail aventail, lamellar cuirass over a crimson tunic with a gold hem, high boots",
+  "ucgen": 8832,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1849416,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_okcu": {
+  "dosya": "res://assets/models/g/kadro/osm_okcu.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman archer in 1453: white turban over a red cap, madder red kaftan with a yellow sash, blue shalwar, yellow boots, quiver and sabre at the belt",
+  "ucgen": 8560,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1817128,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "asker_yeniceri_kirmizi": {
+  "dosya": "res://assets/models/g/kadro/asker_yeniceri_kirmizi.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman janissary in 1453: brick-red coat with the front skirts tucked into an ochre sash, tall white felt bork with a gold spoon holder, baggy red trousers, yellow leather boots, a big curled moustache, no weapon in hand",
+  "ucgen": 8300,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "cheer",
+   "fold_arms",
+   "scratch",
+   "victory_celebration",
+   "wait",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash",
+   "afraid",
+   "agree",
+   "angry_01",
+   "greet_01",
+   "laugh_01"
+  ],
+  "bayt": 5087708,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 248,
+   "sol_kose": 227,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "hamal2": {
+  "dosya": "res://assets/models/g/kadro/hamal2.glb",
+  "rol": "isci",
+  "tarif": "a Constantinople porter (hamal) in 1453: a straw-stuffed leather carrying pad (arkalik) on his back held by ropes, felt cap, linen shirt, grey wool vest, red sash, baggy brown trousers, wrapped calves, leather shoes",
+  "ucgen": 8950,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "chop",
+   "dig",
+   "lift_heavy",
+   "shovel",
+   "sit"
+  ],
+  "bayt": 2456232,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "azap3a": {
+  "dosya": "res://assets/models/g/kadro/azap3a.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman azap (volunteer infantryman) in 1453: red felt cap wrapped with a patterned cloth band, quilted green wool jerkin over a dark green shirt, linen undershirt, dark red sash, baggy brown shalwar, wrapped calves, leather shoes",
+  "ucgen": 11100,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1778804,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "azap3b": {
+  "dosya": "res://assets/models/g/kadro/azap3b.glb",
+  "rol": "asker",
+  "tarif": "an elderly Ottoman azap in 1453: white turban over a red cap, grey beard, long walnut brown wool kaftan with a blue sash, grey shalwar, leather boots",
+  "ucgen": 11120,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1806796,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "azap3c": {
+  "dosya": "res://assets/models/g/kadro/azap3c.glb",
+  "rol": "asker",
+  "tarif": "a young Ottoman azap in 1453: undyed felt cap with a red band, linen shirt, blue wool vest with a yellow sash, dark red shalwar, wrapped calves, leather shoes",
+  "ucgen": 11297,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1818028,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_genc": {
+  "dosya": "res://assets/models/g/kadro/s1977_genc.glb",
+  "rol": "modern",
+  "tarif": "a young Istanbul man in 1977: burgundy knitted vest over a pale blue wide-collar shirt, dark flared trousers, long wavy hair",
+  "ucgen": 10915,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2026340,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_dayi": {
+  "dosya": "res://assets/models/g/kadro/s1977_dayi.glb",
+  "rol": "modern",
+  "tarif": "an elderly Istanbul man in 1977: tweed flat cap, brown wool vest over a collarless cream shirt, wool trousers, white moustache",
+  "ucgen": 10965,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1994508,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_teyze": {
+  "dosya": "res://assets/models/g/kadro/s1977_teyze.glb",
+  "rol": "modern",
+  "tarif": "a middle-aged Istanbul woman in 1977: white printed headscarf, green cardigan, blue flowered midi skirt",
+  "ucgen": 10669,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2042500,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kiz": {
+  "dosya": "res://assets/models/g/kadro/s1977_kiz.glb",
+  "rol": "modern",
+  "tarif": "a young woman in 1977: yellow A-line dress with a white collar and belt, white tights and shoes, long brown hair",
+  "ucgen": 10833,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2036188,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_gelin": {
+  "dosya": "res://assets/models/g/kadro/s1977_gelin.glb",
+  "rol": "modern",
+  "tarif": "a 1977 Istanbul bride: white lace long-sleeved gown with a red sash, flower crown and tulle veil",
+  "ucgen": 11462,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2045740,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_damat": {
+  "dosya": "res://assets/models/g/kadro/s1977_damat.glb",
+  "rol": "modern",
+  "tarif": "the groom: navy suit, white wide-collar shirt",
+  "ucgen": 6647,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2119028,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 299,
+   "sol_kose": 298,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_erkek_b": {
+  "dosya": "res://assets/models/g/kadro/s1977_erkek_b.glb",
+  "rol": "modern",
+  "tarif": "olive suit variant",
+  "ucgen": 6647,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2113000,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 299,
+   "sol_kose": 298,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kadin_b": {
+  "dosya": "res://assets/models/g/kadro/s1977_kadin_b.glb",
+  "rol": "modern",
+  "tarif": "rose cardigan and blue dress variant",
+  "ucgen": 6469,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2181468,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 319,
+   "sol_kose": 314,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_ferit": {
+  "dosya": "res://assets/models/g/kadro/s1977_ferit.glb",
+  "rol": "modern",
+  "tarif": "Ferit Bey, insurance agency manager in 1977, the 2026 manager's father: brown suit",
+  "ucgen": 7149,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2447448,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 990,
+   "sol_kose": 957,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_gazeteci": {
+  "dosya": "res://assets/models/g/kadro/s1977_gazeteci.glb",
+  "rol": "modern",
+  "tarif": "a newsagent in 1977: flat cap, mustard checked shirt, brown trousers",
+  "ucgen": 7233,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2150448,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 292,
+   "sol_kose": 303,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kahveci": {
+  "dosya": "res://assets/models/g/kadro/s1977_kahveci.glb",
+  "rol": "modern",
+  "tarif": "a coffeehouse waiter in 1977: burgundy vest, white shirt, towel",
+  "ucgen": 7674,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2131724,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 247,
+   "sol_kose": 251,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_cocuk_b": {
+  "dosya": "res://assets/models/g/kadro/s1977_cocuk_b.glb",
+  "rol": "modern",
+  "tarif": "a boy in 1977: red striped t-shirt, olive shorts",
+  "ucgen": 6622,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2655456,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 468,
+   "sol_kose": 480,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_erkek_b": {
+  "dosya": "res://assets/models/g/kadro/s2026_erkek_b.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul man in 2026: a dark navy puffer jacket, a grey hoodie, slim jeans, white sneakers, a short trimmed beard, short dark hair",
+  "ucgen": 6471,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2521936,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 455,
+   "sol_kose": 453,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_erkek_c": {
+  "dosya": "res://assets/models/g/kadro/s2026_erkek_c.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul man in 2026: a dark navy puffer jacket, a grey hoodie, slim jeans, white sneakers, a short trimmed beard, short dark hair",
+  "ucgen": 6471,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2591992,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 455,
+   "sol_kose": 453,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_kadin_b": {
+  "dosya": "res://assets/models/g/kadro/s2026_kadin_b.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul woman in 2026: a beige trench coat over a black sweater, blue jeans, white sneakers, long dark hair in a ponytail, a canvas tote bag on her shoulder",
+  "ucgen": 6439,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2575092,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 292,
+   "sol_kose": 315,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "buro_kose": {
+  "dosya": "res://assets/models/g/kadro/buro_kose.glb",
+  "rol": "modern",
+  "tarif": "The sulking man in the Bureau's thinking corner: plain crumpled grey-brown civilian suit, white shirt, dark tie, dark side-parted hair, small square moustache",
+  "ucgen": 14170,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 3124576,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 287,
+   "sol_kose": 306,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "fr_piyade": {
+  "dosya": "res://assets/models/g/kadro/fr_piyade.glb",
+  "rol": "asker",
+  "tarif": "French line infantryman, Waterloo, 18 June 1815: grey-blue greatcoat, shako in black oilcloth cover with a red pompon, whitened buff cross belts, cartridge box, short sabre and bayonet scabbard, cowhide knapsack with a rolled blanket, muddy off-white trousers and black shoes, dark moustache",
+  "ucgen": 22948,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4808636,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_topcu": {
+  "dosya": "res://assets/models/g/kadro/fr_topcu.glb",
+  "rol": "asker",
+  "tarif": "French foot artilleryman of a 12-pounder battery, Waterloo, 18 June 1815: dark blue coat with red cuffs, piping and epaulettes, black shako with red bands, crossed-cannon brass plate and red pompon, whitened buff cross belts, short sabre, no knapsack, muddy dark blue trousers",
+  "ucgen": 19026,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4740184,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_topcu2": {
+  "dosya": "res://assets/models/g/kadro/fr_topcu2.glb",
+  "rol": "asker",
+  "tarif": "French foot artilleryman of a 12-pounder battery, Waterloo, 18 June 1815: dark blue coat with red cuffs, piping and epaulettes, black shako with red bands, crossed-cannon brass plate and red pompon, whitened buff cross belts, short sabre, no knapsack, muddy dark blue trousers",
+  "ucgen": 18980,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4696308,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_subay": {
+  "dosya": "res://assets/models/g/kadro/fr_subay.glb",
+  "rol": "lider",
+  "tarif": "Marshal of the French Empire (Soult), Waterloo, 18 June 1815: black bicorne worn fore and aft with gold lace, white feather edging and tricolour cockade, dark blue coat with gold oak-leaf embroidery, gold epaulettes, red sash, gold waist sash, white breeches and tall black boots; clean-shaven, dark hair, about 46",
+  "ucgen": 16310,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4736400,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_cavus": {
+  "dosya": "res://assets/models/g/kadro/fr_cavus.glb",
+  "rol": "asker",
+  "tarif": "French line infantry sergeant, Waterloo, 18 June 1815: grey-blue greatcoat with a gold rank stripe on each sleeve, shako in black oilcloth cover, whitened buff cross belts, short sabre, cowhide knapsack, older face with a dark moustache",
+  "ucgen": 23696,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4847620,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_subay1": {
+  "dosya": "res://assets/models/g/kadro/fr_subay1.glb",
+  "rol": "lider",
+  "tarif": "General of artillery of the Imperial Guard (Drouot), Waterloo, 18 June 1815: plain black bicorne with gold lace and cockade worn fore and aft, dark blue coat with red cuffs and piping, gold epaulettes and waist sash, white breeches, tall black boots; clean-shaven, about 41",
+  "ucgen": 13538,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4422176,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_piyade2": {
+  "dosya": "res://assets/models/g/kadro/fr_piyade2.glb",
+  "rol": "asker",
+  "tarif": "French line infantryman, Waterloo, 18 June 1815, second face: beige-grey greatcoat, shako in black oilcloth cover with a red pompon, whitened buff cross belts, cartridge box, short sabre, cowhide knapsack with a rolled blanket, muddy off-white trousers, dark brown hair and moustache",
+  "ucgen": 22724,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4756460,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_piyade3": {
+  "dosya": "res://assets/models/g/kadro/fr_piyade3.glb",
+  "rol": "asker",
+  "tarif": "French line infantryman, Waterloo, 18 June 1815, third face: young conscript with a few days of beard, dark grey-blue greatcoat, shako in black oilcloth cover with a red pompon, whitened buff cross belts, cartridge box, short sabre, cowhide knapsack with a rolled blanket, muddy off-white trousers",
+  "ucgen": 22871,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4750748,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
  }
 }

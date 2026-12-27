@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://47gultggca3u"
-path="res://.godot/imported/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg-9c5fa5777b3cb9bcc1496ed4bedd1d31.ctex"
+path.bptc="res://.godot/imported/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg-9c5fa5777b3cb9bcc1496ed4bedd1d31.bptc.ctex"
+path.astc="res://.godot/imported/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg-9c5fa5777b3cb9bcc1496ed4bedd1d31.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "376a45cb7a73d0da10aeb49b8261937a"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg"
-dest_files=["res://.godot/imported/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg-9c5fa5777b3cb9bcc1496ed4bedd1d31.ctex"]
+dest_files=["res://.godot/imported/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg-9c5fa5777b3cb9bcc1496ed4bedd1d31.bptc.ctex", "res://.godot/imported/arkeolog_3024_Color_e0ccd8ba-7837-44d0-bf3a-02f87f789f32.jpg-9c5fa5777b3cb9bcc1496ed4bedd1d31.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

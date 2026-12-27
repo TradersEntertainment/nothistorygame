@@ -1,0 +1,26 @@
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=0.0 guncellenen_kare=0.0 islem_ms=1858.63
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=12.3 guncellenen_kare=0.0 islem_ms=260.59
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=9.9 guncellenen_kare=0.0 islem_ms=96.79
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=9.9 guncellenen_kare=0.0 islem_ms=175.10
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=9.5 guncellenen_kare=0.0 islem_ms=127.22
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=11.3 guncellenen_kare=0.0 islem_ms=161.15
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=12.2 guncellenen_kare=0.0 islem_ms=89.99
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=13.2 guncellenen_kare=0.0 islem_ms=114.79
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=13.0 guncellenen_kare=0.0 islem_ms=97.44
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=11.4 guncellenen_kare=0.0 islem_ms=145.77
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=11.3 guncellenen_kare=0.0 islem_ms=107.28
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=12.0 guncellenen_kare=0.0 islem_ms=88.24
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=12.7 guncellenen_kare=0.0 islem_ms=108.52
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=12.9 guncellenen_kare=0.0 islem_ms=82.33
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=13.9 guncellenen_kare=0.0 islem_ms=88.83
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=13.6 guncellenen_kare=0.0 islem_ms=88.61
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=11.7 guncellenen_kare=0.0 islem_ms=116.45
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=3.9 guncellenen_kare=0.0 islem_ms=394.29
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=2.6 guncellenen_kare=0.0 islem_ms=101.21
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=2.5 guncellenen_kare=0.0 islem_ms=29.49
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.5 guncellenen_kare=0.0 islem_ms=59.78
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.0 guncellenen_kare=0.0 islem_ms=53.54
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.6 guncellenen_kare=0.0 islem_ms=23.40
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=2/3
+YUZPERF bolum=13 yuz=kapali yuz_us_kare=1.0 guncellenen_kare=0.0 islem_ms=22.14
+AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet=

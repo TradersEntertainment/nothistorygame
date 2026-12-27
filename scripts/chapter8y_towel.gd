@@ -20,6 +20,32 @@ const C_ROPE := Color("b89a6a")
 const C_CLOTH := Color("eee8da")
 
 static var _shader: Shader
+## Okun bezde açtığı delikler: ağın yerelinde (x, y) ve yarıçap
+const DELIK_YER: Array[Vector3] = [Vector3(0.33, -0.2, 0.03), Vector3(0.46, -0.3, 0.026), Vector3(0.2, -0.31, 0.028)]
+## Pazarın girişinde sırığın dayandığı fıçı: ordugâh yerelinde yeri, büyüklüğü ve sırığın ona göre duruşu (8y'nin sonu, Bölüm 9'un başı)
+const DAYAK_AT := Vector3(2.1, 0.0, 19.6)
+const DAYAK_FICI := 0.95
+const DAYAK_SIRIK := Transform3D(Basis(Vector3(0.0, 0.0, -1.0), Vector3(0.0, 0.970, -0.242), Vector3(1.0, 0.0, 0.0)), Vector3(0.0, 0.43, 0.66))
+
+
+static func delik_ac(pole: Node3D, n: int) -> void:
+	if pole == null or not pole.has_meta("cloth"):
+		return
+	var m := (pole.get_meta("cloth") as MeshInstance3D).material_override as ShaderMaterial
+	if m:
+		m.set_shader_parameter("delik_n", clampi(n, 0, DELIK_YER.size()))
+		m.set_shader_parameter("delik", PackedVector3Array(DELIK_YER))
+
+
+## Fıçıya dayalı sırık (Bölüm 9'un açılışı): p fıçının dibi, yaw ordugâha göre
+static func dayali(parent: Node3D, p: Vector3, delik := 0) -> Node3D:
+	preload("res://scripts/level/mutfak.gd").fici(parent, p, 20.0, DAYAK_FICI)
+	var s := pole_model(0.015)
+	parent.add_child(s)
+	s.transform = Transform3D(Basis.IDENTITY, p) * DAYAK_SIRIK
+	if delik > 0:
+		delik_ac(s, delik)
+	return s
 
 
 ## Sırık + havlu. sway: dalgalanma genliği (0: durgun). Döner: kök; meta "cloth" = havlunun MeshInstance3D'si.
@@ -38,6 +64,7 @@ static func pole_model(sway := 0.07) -> Node3D:
 			Props.cyl(root, POLE_R + 0.006, 0.012, Vector3(0, y - 0.016 * k, 0), C_ROPE.darkened(0.05 * k), Vector3.ZERO, 6)
 		Props.ball(root, 0.014, Vector3(0.018, y - 0.02, 0.006), C_ROPE.darkened(0.15), Vector3(1.0, 0.8, 0.8), 5)
 		Props.cyl(root, 0.004, 0.07, Vector3(0.022, y - 0.06, 0.012), C_ROPE.darkened(0.1), Vector3(0, 0, 12), 4)
+	EsyaModel.k38_el(root, "havlu_sirigi")          # G38: yontulmuş sırık, ip sargıları ve düğümler tek model; havlu aynı
 	var cloth := MeshInstance3D.new()
 	cloth.name = "Towel"
 	cloth.mesh = cloth_mesh()
@@ -114,7 +141,11 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 uniform float amp = 0.07;
 uniform float speed = 3.2;
 uniform float width = 0.62;
+uniform int delik_n = 0;
+uniform vec3 delik[3];
+varying vec2 bez;
 void vertex() {
+	bez = VERTEX.xy;
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float k = clamp(VERTEX.x / width, 0.0, 1.0);
 	float ph = TIME * speed - VERTEX.x * 7.0 + VERTEX.y * 2.5 + w.x * 0.7 + w.z * 0.5;
@@ -127,6 +158,14 @@ void vertex() {
 }
 void fragment() {
 	ALBEDO = COLOR.rgb;
+	for (int i = 0; i < delik_n; i++) {
+		vec2 d = bez - delik[i].xy;
+		float a = atan(d.y, d.x);
+		float r = delik[i].z * (1.0 + 0.22 * sin(a * 5.0 + float(i)) + 0.12 * sin(a * 11.0));
+		float u = length(d);
+		if (u < r) { discard; }
+		ALBEDO *= mix(0.55, 1.0, smoothstep(r, r + 0.012, u));
+	}
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	ROUGHNESS = 1.0;
 }"""
@@ -155,5 +194,6 @@ static func letter_model() -> Node3D:
 		Props.box(n, Vector3(0.003, 0.0045, 0.0012), Vector3(sx * 0.003, 0.0125, z), ink, Vector3(0, 0, sx * -25.0))
 		Props.box(n, Vector3(0.0035, 0.0018, 0.0012), Vector3(sx * 0.0052, 0.0148, z), ink)
 	Props.box(n, Vector3(0.0075, 0.003, 0.0012), Vector3(0, -0.0028, z), ink)
+	EsyaModel.k38(n, "esya_mektup", EsyaModel.GOSTER["letter"][1])
 	Props.strip_outlines(n)
 	return n

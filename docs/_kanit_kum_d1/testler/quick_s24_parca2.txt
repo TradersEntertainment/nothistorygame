@@ -1,0 +1,33 @@
+PARSECHECK PASS scripts=380
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+bayrak: 202 yalnız kendi bölümünde okunan: 61 okunmayan: 21 izinli: 21 sorun: 0
+INLINECHECK PASS (725 anahtar, 0 sorun)
+VOICERULES PASS (9926 anahtar, 0 sorun)
+EXPORTREFS PASS
+kuşatma sonucu: 76  okunan: 76  okunmayan: 0  izinli: 1  hiç iz bırakmayan bölüm: 0 ()
+JOURNEY ok: 68 kart
+VOICEGAIN: 0 seslendirilmiş replik seviye tablosunda yok
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true
+AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+YUKLEMEAUDIT_ADAY scene=chapter12b evre=acilis toplam_ms=36399 en_uzun_bosluk_ms=1353 kaynak=sehir_289>kare ilk_kare_ms=1508 bosalt_ms=-1
+AUTOTEST PASS chapter=12b variant= outcome=12B.1 world= honest=true
+AUTOTEST PASS chapter=36 variant= outcome=36.1 burned=3 fights=1 kills=4 sur=yeni
+AUTOTEST PASS ladder y=6.00 z=-2.68
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=5 kicks=0 finishers=4 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=5 parries=5 kicks=2 finishers=3 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=5 kicks=0 finishers=2 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=4 parries=4 kicks=0 finishers=4 cannon_hits=3 gun_hits=0 gunner=0/0 hp=100
+AUTOTEST PASS arena side=O waves=3 kills=4 parries=3 kicks=2 finishers=3 cannon_hits=3 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=4 parries=4 kicks=0 finishers=3 cannon_hits=0 gun_hits=4 gunner=0/0 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=6 parries=9 kicks=2 finishers=4 cannon_hits=0 gun_hits=3 gunner=0/0 hp=8
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=4 kicks=0 finishers=3 cannon_hits=0 gun_hits=0 gunner=3/3 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=5 parries=6 kicks=2 finishers=4 cannon_hits=0 gun_hits=0 gunner=3/3 hp=63
+AUTOTEST PASS chapter=kum_olcum 
+FXCHECK base=1.0 during=0.020 after=1.00 slow=0.30 back=1.00 ok
+FXCHECK base=3.0 during=0.060 after=3.00 slow=0.90 back=3.00 ok
+FXCHECK override=2.00 ok
+FXCHECK PASS
+CAMCHECK PASS
+PORTRAITCHECK PASS speakers=140 generic=
+CIKIS 124

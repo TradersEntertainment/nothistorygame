@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+AYAKKAYMA_KAPSAM olculen=6887 takilma=528
+AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22

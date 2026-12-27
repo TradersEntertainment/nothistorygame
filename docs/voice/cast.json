@@ -1179,5 +1179,11 @@
  "SPK_SUTLER": {
   "tarif": "Ordu pazarcısı (genel); yaşlı esnaf, pazarlıkçı",
   "same_as": "SPK_CEMIL"
+ },
+ "SPK_FR_CAVUS": {
+  "same_as": "SPK_WITNESS"
+ },
+ "SPK_FR_ER": {
+  "same_as": "SPK_SOLDIER"
  }
 }

@@ -1,0 +1,16 @@
+[10a] RINFO scene=chapter10a t=1 draws=545 objs=851 prims=329k vis=327k shadow=0k nodes=845 proc=461.8ms phys=3.2ms
+[10a] RINFO scene=chapter10a t=3 draws=506 objs=796 prims=323k vis=321k shadow=0k nodes=849 proc=217.8ms phys=1.0ms
+[10a] RINFO scene=chapter10a t=5 draws=471 objs=743 prims=384k vis=382k shadow=0k nodes=854 proc=218.8ms phys=1.0ms
+[10a] RINFO scene=chapter10a t=7 draws=438 objs=749 prims=131k vis=130k shadow=0k nodes=851 proc=206.9ms phys=1.1ms
+[10a] RINFO scene=chapter10a t=10 draws=484 objs=822 prims=251k vis=249k shadow=0k nodes=1675 proc=243.2ms phys=0.9ms
+[10a] RINFO scene=chapter10a t=12 draws=430 objs=739 prims=129k vis=128k shadow=0k nodes=1674 proc=367.4ms phys=0.9ms
+[10a] RINFO scene=chapter10a t=14 draws=680 objs=1023 prims=394k vis=392k shadow=0k nodes=862 proc=214.1ms phys=0.9ms
+[10a] AUTOTEST PASS chapter=10a variant= outcome=10A.1 placed=6 mistakes=0
+[26] RINFO scene=chapter26 t=1 draws=5873 objs=5943 prims=8401k vis=7657k shadow=742k nodes=28407 proc=4848.9ms phys=273.9ms
+[26] RINFO scene=chapter26 t=3 draws=6162 objs=6365 prims=8423k vis=7644k shadow=777k nodes=29022 proc=3729.1ms phys=1.8ms
+[26] RINFO scene=chapter26 t=5 draws=1851 objs=2153 prims=3258k vis=1752k shadow=1504k nodes=29919 proc=1520.8ms phys=1.9ms
+[26] RINFO scene=chapter26 t=7 draws=1993 objs=2295 prims=3319k vis=1753k shadow=1563k nodes=30033 proc=1327.7ms phys=1.9ms
+[26] RINFO scene=chapter26 t=10 draws=2006 objs=2278 prims=3376k vis=1778k shadow=1595k nodes=30321 proc=1350.1ms phys=2.3ms
+[26] RINFO scene=chapter26 t=12 draws=2132 objs=2399 prims=3410k vis=1819k shadow=1588k nodes=30427 proc=1291.6ms phys=1.7ms
+[26] RINFO scene=chapter26 t=14 draws=2210 objs=2476 prims=3374k vis=1760k shadow=1612k nodes=30468 proc=1333.9ms phys=1.8ms
+[26] RINFO scene=chapter26 t=16 draws=2377 objs=2646 prims=3476k vis=1816k shadow=1657k nodes=30649 proc=1275.2ms phys=1.5ms

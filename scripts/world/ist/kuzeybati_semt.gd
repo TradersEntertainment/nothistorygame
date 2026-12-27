@@ -1,5 +1,7 @@
 class_name IstKbSemt
 extends RefCounted
+const DON := preload("res://scripts/level/donanma.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 ## Kuzeybati: Aetios açık sarnıcı (bostan), Kaligaria ayakkabıcı sokağı, Ayvansaray iskelesi.
 
 static func catalog() -> Array:
@@ -81,8 +83,7 @@ static func build_aetios(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 			var hr := Props.prism(c.root, Vector3(3.8, 1.0, 3.6), hp + Vector3(0, 2.9, 0), Color("b08a4a"))
 			_prism_solid(hr, Vector3(3.8, 1.0, 3.6))
 			Props.box(c.root, Vector3(0.7, 1.6, 0.05), hp + Vector3(0.6, 0.8, 1.52), IstKbCtx.WOOD)
-		var well := Props.cyl(c.root, 0.9, 0.9, Vector3(10.0 * c.k, 0.45, 2.0 * c.k), IstKbCtx.STONE_D, Vector3.ZERO, 10)
-		Props.make_solid(well)
+		IstHalicKit.kuyu_bilezigi(c.root, Vector3(10.0 * c.k, 0, 2.0 * c.k), 0.9, 0.9, IstKbCtx.STONE_D)
 		Props.cyl(c.root, 0.7, 0.04, Vector3(10.0 * c.k, 0.92, 2.0 * c.k), Color("2a3a46"), Vector3.ZERO, 10)
 		for sx in [-25.0, 30.0]:
 			var sp := Vector3(sx * c.k, 0, 4.0 * c.k)
@@ -204,16 +205,16 @@ static func build_ayvansaray_iskele(host: Node3D, k: float = 0.5, lod: int = 0) 
 	var c := IstKbCtx.create(host, "AyvansarayIskele", k, lod, 50.0, 111)
 	var Lp := 22.0                                   # iskele uzunluğu (k'siz kabul: yapı ince, uzunluk insan ölçüsünde yürünür)
 	# su: geniş saydam levha (görsel)
-	if lod < 2:
+	if lod < 2 and not IstSehir.v2:          # yeni dünyanın kendi denizi var
 		var wtr := Props.box(c.root, Vector3(40, 0.02, 40), Vector3(0, 0.12, -22.0), Color(0.22, 0.42, 0.5, 0.78))
 		wtr.set_meta("bitki", true)
 	# rıhtım (taş, y 0–0,5) ve ona çıkan iki basamak
-	var q := Props.solid(c.root, Vector3(18, 0.5, 6), Vector3(0, 0.25, 8.0), Color.WHITE)
+	var q := Props.solid(c.root, Vector3(18, 2.0, 6), Vector3(0, -0.5, 8.0), Color.WHITE)          # dibe kadar
 	Props.set_pattern(q, Color("d2c3a2"), "ashlar")
 	var st := Props.solid(c.root, Vector3(4.0, 0.25, 0.6), Vector3(0, 0.125, 11.3), Color.WHITE)
 	Props.set_pattern(st, Color("c0b090"), "flagstone")
 	# iskele güvertesi: rıhtımdan -z yönüne, katı (tabanı yere dayalı), ahşap görünüm
-	var dk := Props.solid(c.root, Vector3(3.0, 0.9, Lp), Vector3(0, 0.45, 5.0 - Lp * 0.5), Color.WHITE)
+	var dk := Props.solid(c.root, Vector3(3.0, 0.2, Lp), Vector3(0, 0.8, 5.0 - Lp * 0.5), Color.WHITE)      # kazıklar üstünde güverte
 	Props.set_pattern(dk, Color("8a6a44"), "wood")
 	if lod == 0:
 		# güverte tahta çizgileri (dekor) ve kenar kirişleri
@@ -223,7 +224,7 @@ static func build_ayvansaray_iskele(host: Node3D, k: float = 0.5, lod: int = 0) 
 			Props.box(c.root, Vector3(0.14, 0.18, Lp), Vector3(sd * 1.5, 0.82, 5.0 - Lp * 0.5), IstKbCtx.WOOD_D)
 			# kazıklar: iskele yanlarında, sudan çıkan
 			for i in 8:
-				Props.cyl(c.root, 0.14, 1.5, Vector3(sd * 1.7, 0.5, 4.0 - i * 2.8), IstKbCtx.WOOD_D, Vector3.ZERO, 6)
+				Props.cyl(c.root, 0.14, 5.8, Vector3(sd * 1.7, -1.65, 4.0 - i * 2.8), IstKbCtx.WOOD_D, Vector3.ZERO, 6)
 			# babalar (bağlama direkleri)
 			for i in 4:
 				Props.cyl(c.root, 0.11, 0.55, Vector3(sd * 1.38, 1.18, 2.0 - i * 5.5), Color("3a2a1c"), Vector3.ZERO, 6)
@@ -239,18 +240,21 @@ static func build_ayvansaray_iskele(host: Node3D, k: float = 0.5, lod: int = 0) 
 		Props.set_pattern(cr, IstKbCtx.WOOD, "wood")
 		var cr2 := Props.solid(c.root, Vector3(1.0, 0.8, 1.0), Vector3(3.8, 1.7, 9.5), IstKbCtx.WOOD)
 		Props.set_pattern(cr2, Color("7e5a38"), "wood")
-		# kayıklar: suda, iskeleye bağlı (görsel; çarpışmasız: su seviyesinde)
+		# kayıklar: suda, burnundan iskelenin babasına bağlı (oturaklı, kürekli kayık modeli; kahverengi basık küreydi, yakın
+		# çizimde toprak yığınına dönüyordu)
 		for bi in 2:
-			var bx := (-3.2 if bi == 0 else 3.4)
-			var bz := -6.0 - bi * 7.0
-			var hull := Props.ball(c.root, 1.0, Vector3(bx, 0.22, bz), Color("7a4a2a"), Vector3(0.7, 0.32, 2.2), 8)
-			hull.set_meta("bitki", true)
-			Props.box(c.root, Vector3(0.9, 0.06, 0.4), Vector3(bx, 0.42, bz + 0.3), Color("a88a5a"))
-			Props.cyl(c.root, 0.02, 1.8, Vector3(bx + 0.5, 0.5, bz - 0.5), IstKbCtx.WOOD_D, Vector3(0, 0, 70), 4)
+			var sd := -1.0 if bi == 0 else 1.0
+			var kp := Vector3(sd * 2.85, 0.05, -6.0 - bi * 7.0)
+			DON.kayik_liman(c.root, kp, sd * 0.05, 1.0, [Color("6a4630"), Color("5a4a34")][bi])
+			Mutfak.kati(c.root, Vector3(1.3, 0.62, 4.3), kp + Vector3(0, 0.25, -0.1), rad_to_deg(sd * 0.05))
+			var a := kp + Vector3(0, 0.82, -2.15).rotated(Vector3.UP, sd * 0.05)
+			var b := Vector3(sd * 1.38, 1.36, [-9.0, -14.5][bi])
+			var m := (a + b) * 0.5 - Vector3(0, 0.16, 0)
+			Mutfak.direkler(c.root, [[a, m, 0.016], [m, b, 0.016]], Color("a08e68"), 5 + bi)
 		# fener: iskele ucunda (Flame)
 		Props.cyl(c.root, 0.07, 1.8, Vector3(0, 1.8, 5.0 - Lp + 0.4), IstKbCtx.WOOD_D, Vector3.ZERO, 6)
 		Props.box(c.root, Vector3(0.3, 0.3, 0.3), Vector3(0, 2.8, 5.0 - Lp + 0.4), Color("5a4a38"))
-		c.fire(0, 2.7, 5.0 - Lp + 0.4, 0.2, 0.4)
+		IstHalicKit.gece_alevi(c.root, Vector3(0, 2.7, 5.0 - Lp + 0.4), 0.2, 0.4)      # fener gündüz sönük
 	c.cypress(-10.0, 13.0, 7.0)
 	c.add_climb(Vector3(0, 0.0, 14.5), Vector3(0, 0.9, 3.0), "basamak")
 	c.add_perch(Vector3(0, 1.4, 5.0 - Lp + 0.4))

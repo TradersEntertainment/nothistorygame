@@ -1,0 +1,155 @@
+IFADEOLC model=ajan gulumse_kose=[0.096, 0.095]/[0.08, 0.079] uzgun_kose_y=[-0.061, -0.061] uzgun_kas_ic=[0.111, 0.119] kizgin_kas_ic=[0.095, 0.115]
+IFADEOLC model=arkeolog_3024 gulumse_kose=[0.051, 0.069]/[0.043, 0.058] uzgun_kose_y=[-0.033, -0.045] uzgun_kas_ic=[0.12, 0.134] kizgin_kas_ic=[0.121, 0.134] HATA=gulumse,uzgun_kose
+IFADEOLC model=asir gulumse_kose=[0.092, 0.093]/[0.077, 0.078] uzgun_kose_y=[-0.059, -0.06] uzgun_kas_ic=[0.07, 0.096] kizgin_kas_ic=[0.069, 0.083] HATA=uzgun_kose
+IFADEOLC model=asker_yeniceri gulumse_kose=[0.111, 0.087]/[0.093, 0.073] uzgun_kose_y=[-0.071, -0.056] uzgun_kas_ic=[0.106, 0.11] kizgin_kas_ic=[0.099, 0.106] HATA=uzgun_kose
+IFADEOLC model=asker_yeniceri_mavi gulumse_kose=[0.083, 0.077]/[0.069, 0.064] uzgun_kose_y=[-0.053, -0.049] uzgun_kas_ic=[0.13, 0.222] kizgin_kas_ic=[0.117, 0.202] HATA=uzgun_kose
+IFADEOLC model=asker_yeniceri_yesil gulumse_kose=[0.052, 0.067]/[0.043, 0.056] uzgun_kose_y=[-0.033, -0.043] uzgun_kas_ic=[0.085, 0.092] kizgin_kas_ic=[0.076, 0.099] HATA=gulumse,uzgun_kose
+IFADEOLC model=astronot gulumse_kose=[0.086, 0.084]/[0.072, 0.07] uzgun_kose_y=[-0.055, -0.054] uzgun_kas_ic=[0.12, 0.1] kizgin_kas_ic=[0.096, 0.163] HATA=uzgun_kose
+IFADEOLC model=azap gulumse_kose=[0.084, 0.08]/[0.071, 0.067] uzgun_kose_y=[-0.054, -0.051] uzgun_kas_ic=[0.103, 0.079] kizgin_kas_ic=[0.104, 0.091] HATA=uzgun_kose
+IFADEOLC model=azap2 gulumse_kose=[0.079, 0.094]/[0.066, 0.078] uzgun_kose_y=[-0.051, -0.06] uzgun_kas_ic=[0.151, 0.141] kizgin_kas_ic=[0.133, 0.13] HATA=uzgun_kose
+IFADEOLC model=balikci gulumse_kose=[0.129, 0.127]/[0.108, 0.106] uzgun_kose_y=[-0.083, -0.082] uzgun_kas_ic=[0.134, 0.159] kizgin_kas_ic=[0.179, 0.191]
+IFADEOLC model=baltaoglu gulumse_kose=[0.092, 0.08]/[0.077, 0.067] uzgun_kose_y=[-0.059, -0.052] uzgun_kas_ic=[0.07, 0.077] kizgin_kas_ic=[0.121, 0.05] HATA=uzgun_kose
+IFADEOLC model=biz_cocuk gulumse_kose=[0.082, 0.064]/[0.068, 0.054] uzgun_kose_y=[-0.052, -0.041] uzgun_kas_ic=[0.093, 0.076] kizgin_kas_ic=[0.119, 0.115] HATA=uzgun_kose
+IFADEOLC model=biz_erkek gulumse_kose=[0.083, 0.063]/[0.07, 0.053] uzgun_kose_y=[-0.054, -0.041] uzgun_kas_ic=[0.092, 0.137] kizgin_kas_ic=[0.109, 0.134] HATA=uzgun_kose
+IFADEOLC model=biz_erkek2 gulumse_kose=[0.003, 0.002]/[0.003, 0.002] uzgun_kose_y=[-0.002, -0.002] uzgun_kas_ic=[0.109, 0.12] kizgin_kas_ic=[0.105, 0.114] HATA=gulumse,uzgun_kose
+IFADEOLC model=biz_erkek3 gulumse_kose=[0.059, 0.083]/[0.049, 0.07] uzgun_kose_y=[-0.038, -0.054] uzgun_kas_ic=[0.08, 0.13] kizgin_kas_ic=[0.058, 0.111] HATA=gulumse,uzgun_kose
+IFADEOLC model=biz_erkek4 gulumse_kose=[0.075, 0.05]/[0.063, 0.042] uzgun_kose_y=[-0.048, -0.032] uzgun_kas_ic=[0.113, 0.132] kizgin_kas_ic=[0.104, 0.114] HATA=gulumse,uzgun_kose
+IFADEOLC model=biz_kadin gulumse_kose=[0.136, 0.096]/[0.114, 0.08] uzgun_kose_y=[-0.087, -0.062] uzgun_kas_ic=[0.123, 0.088] kizgin_kas_ic=[0.149, 0.077]
+IFADEOLC model=biz_kadin2 gulumse_kose=[0.048, 0.04]/[0.04, 0.033] uzgun_kose_y=[-0.031, -0.026] uzgun_kas_ic=[0.093, 0.106] kizgin_kas_ic=[0.077, 0.092] HATA=gulumse,uzgun_kose
+IFADEOLC model=biz_kadin3 gulumse_kose=[0.062, 0.052]/[0.051, 0.043] uzgun_kose_y=[-0.04, -0.033] uzgun_kas_ic=[0.103, 0.103] kizgin_kas_ic=[0.108, 0.097] HATA=gulumse,uzgun_kose
+IFADEOLC model=biz_kesis gulumse_kose=[0.053, 0.062]/[0.044, 0.052] uzgun_kose_y=[-0.034, -0.04] uzgun_kas_ic=[0.084, 0.026] kizgin_kas_ic=[0.1, 0.072] HATA=gulumse,uzgun_kose,uzgun_kas
+IFADEOLC model=biz_mizrakci gulumse_kose=[0.057, 0.027]/[0.047, 0.023] uzgun_kose_y=[-0.036, -0.017] uzgun_kas_ic=[0.025, 0.038] kizgin_kas_ic=[0.089, 0.103] HATA=gulumse,uzgun_kose,uzgun_kas
+IFADEOLC model=biz_muhafiz gulumse_kose=[0.09, 0.0]/[0.075, 0.0] uzgun_kose_y=[-0.058, 0.0] uzgun_kas_ic=[0.079, 0.16] kizgin_kas_ic=[0.1, 0.145] HATA=gulumse,uzgun_kose
+IFADEOLC model=biz_okcu gulumse_kose=[0.061, 0.07]/[0.051, 0.058] uzgun_kose_y=[-0.039, -0.045] uzgun_kas_ic=[0.041, 0.108] kizgin_kas_ic=[0.093, 0.124] HATA=uzgun_kose,uzgun_kas
+IFADEOLC model=biz_papaz gulumse_kose=[0.108, 0.112]/[0.09, 0.094] uzgun_kose_y=[-0.069, -0.072] uzgun_kas_ic=[0.14, 0.149] kizgin_kas_ic=[0.178, 0.182]
+IFADEOLC model=biz_saray_1 gulumse_kose=[0.07, 0.074]/[0.058, 0.061] uzgun_kose_y=[-0.045, -0.047] uzgun_kas_ic=[0.106, 0.091] kizgin_kas_ic=[0.14, 0.128] HATA=uzgun_kose
+IFADEOLC model=biz_saray_2 gulumse_kose=[0.069, 0.062]/[0.058, 0.052] uzgun_kose_y=[-0.045, -0.04] uzgun_kas_ic=[0.136, 0.138] kizgin_kas_ic=[0.132, 0.138] HATA=uzgun_kose
+IFADEOLC model=bizans_pecheli gulumse_kose=[0.066, 0.072]/[0.055, 0.061] uzgun_kose_y=[-0.042, -0.047] uzgun_kas_ic=[0.101, 0.1] kizgin_kas_ic=[0.101, 0.092] HATA=uzgun_kose
+IFADEOLC model=buro_cemal gulumse_kose=[0.063, 0.081]/[0.052, 0.068] uzgun_kose_y=[-0.04, -0.052] uzgun_kas_ic=[0.115, 0.116] kizgin_kas_ic=[0.097, 0.124] HATA=uzgun_kose
+IFADEOLC model=buro_hatice gulumse_kose=[0.093, 0.093]/[0.078, 0.078] uzgun_kose_y=[-0.06, -0.06] uzgun_kas_ic=[0.096, 0.103] kizgin_kas_ic=[0.084, 0.088]
+IFADEOLC model=buro_memur gulumse_kose=[0.046, 0.044]/[0.038, 0.036] uzgun_kose_y=[-0.029, -0.028] uzgun_kas_ic=[0.091, 0.093] kizgin_kas_ic=[0.097, 0.102] HATA=gulumse,uzgun_kose
+IFADEOLC model=buro_memure gulumse_kose=[0.084, 0.077]/[0.07, 0.065] uzgun_kose_y=[-0.054, -0.05] uzgun_kas_ic=[0.099, 0.098] kizgin_kas_ic=[0.086, 0.084] HATA=uzgun_kose
+IFADEOLC model=buro_nuran gulumse_kose=[0.04, 0.059]/[0.034, 0.049] uzgun_kose_y=[-0.026, -0.038] uzgun_kas_ic=[0.081, 0.11] kizgin_kas_ic=[0.062, 0.109] HATA=gulumse,uzgun_kose
+IFADEOLC model=buro_riza gulumse_kose=[0.085, 0.096]/[0.071, 0.08] uzgun_kose_y=[-0.055, -0.062] uzgun_kas_ic=[0.122, 0.117] kizgin_kas_ic=[0.111, 0.105] HATA=uzgun_kose
+IFADEOLC model=buro_sabri gulumse_kose=[0.087, 0.092]/[0.073, 0.077] uzgun_kose_y=[-0.056, -0.059] uzgun_kas_ic=[0.164, 0.133] kizgin_kas_ic=[0.143, 0.124] HATA=uzgun_kose
+IFADEOLC model=cavus gulumse_kose=[0.108, 0.127]/[0.091, 0.106] uzgun_kose_y=[-0.07, -0.082] uzgun_kas_ic=[0.187, 0.126] kizgin_kas_ic=[0.178, 0.132]
+IFADEOLC model=cayci gulumse_kose=[0.087, 0.075]/[0.073, 0.062] uzgun_kose_y=[-0.056, -0.048] uzgun_kas_ic=[0.11, 0.117] kizgin_kas_ic=[0.106, 0.117] HATA=uzgun_kose
+IFADEOLC model=cemil gulumse_kose=[0.083, 0.073]/[0.069, 0.061] uzgun_kose_y=[-0.053, -0.047] uzgun_kas_ic=[0.111, 0.123] kizgin_kas_ic=[0.114, 0.141] HATA=uzgun_kose
+IFADEOLC model=ceneviz_asker gulumse_kose=[0.085, 0.089]/[0.071, 0.074] uzgun_kose_y=[-0.054, -0.057] uzgun_kas_ic=[0.045, 0.042] kizgin_kas_ic=[0.099, 0.09] HATA=uzgun_kose,uzgun_kas
+IFADEOLC model=ceneviz_tuccar gulumse_kose=[0.025, 0.048]/[0.021, 0.04] uzgun_kose_y=[-0.016, -0.031] uzgun_kas_ic=[0.111, 0.099] kizgin_kas_ic=[0.098, 0.101] HATA=gulumse,uzgun_kose
+IFADEOLC model=cengiz gulumse_kose=[0.082, 0.093]/[0.068, 0.077] uzgun_kose_y=[-0.053, -0.059] uzgun_kas_ic=[0.118, 0.187] kizgin_kas_ic=[0.129, 0.171] HATA=uzgun_kose
+IFADEOLC model=curie gulumse_kose=[0.105, 0.112]/[0.088, 0.093] uzgun_kose_y=[-0.068, -0.072] uzgun_kas_ic=[0.113, 0.119] kizgin_kas_ic=[0.111, 0.112]
+IFADEOLC model=deniz gulumse_kose=[0.098, 0.094]/[0.082, 0.078] uzgun_kose_y=[-0.063, -0.06] uzgun_kas_ic=[0.111, 0.111] kizgin_kas_ic=[0.11, 0.12]
+IFADEOLC model=dervis gulumse_kose=[0.0, 0.0]/[0.0, 0.0] uzgun_kose_y=[0.0, 0.0] uzgun_kas_ic=[0.098, 0.09] kizgin_kas_ic=[0.125, 0.07] HATA=gulumse,uzgun_kose
+IFADEOLC model=deveci gulumse_kose=[0.064, 0.058]/[0.054, 0.048] uzgun_kose_y=[-0.041, -0.037] uzgun_kas_ic=[0.125, 0.125] kizgin_kas_ic=[0.149, 0.111] HATA=gulumse,uzgun_kose
+IFADEOLC model=diyojen gulumse_kose=[0.087, 0.08]/[0.072, 0.067] uzgun_kose_y=[-0.056, -0.052] uzgun_kas_ic=[0.14, 0.108] kizgin_kas_ic=[0.106, 0.129] HATA=uzgun_kose
+IFADEOLC model=dragan gulumse_kose=[0.096, 0.095]/[0.08, 0.079] uzgun_kose_y=[-0.061, -0.061] uzgun_kas_ic=[0.09, 0.12] kizgin_kas_ic=[0.074, 0.119]
+IFADEOLC model=ece gulumse_kose=[0.085, 0.113]/[0.071, 0.094] uzgun_kose_y=[-0.055, -0.072] uzgun_kas_ic=[0.133, 0.104] kizgin_kas_ic=[0.154, 0.101] HATA=uzgun_kose
+IFADEOLC model=edirneli_kadin gulumse_kose=[0.071, 0.062]/[0.06, 0.052] uzgun_kose_y=[-0.046, -0.04] uzgun_kas_ic=[0.1, 0.114] kizgin_kas_ic=[0.101, 0.112] HATA=uzgun_kose
+IFADEOLC model=edison gulumse_kose=[0.11, 0.123]/[0.092, 0.103] uzgun_kose_y=[-0.071, -0.079] uzgun_kas_ic=[0.083, 0.123] kizgin_kas_ic=[0.153, 0.148]
+IFADEOLC model=einstein gulumse_kose=[0.087, 0.083]/[0.073, 0.07] uzgun_kose_y=[-0.056, -0.054] uzgun_kas_ic=[0.121, 0.125] kizgin_kas_ic=[0.092, 0.088] HATA=uzgun_kose
+IFADEOLC model=evliya gulumse_kose=[0.083, 0.082]/[0.069, 0.068] uzgun_kose_y=[-0.053, -0.053] uzgun_kas_ic=[0.091, 0.112] kizgin_kas_ic=[0.117, 0.118] HATA=uzgun_kose
+IFADEOLC model=fatih gulumse_kose=[0.109, 0.125]/[0.091, 0.105] uzgun_kose_y=[-0.07, -0.081] uzgun_kas_ic=[0.148, 0.126] kizgin_kas_ic=[0.179, 0.133]
+IFADEOLC model=fesli_efendi gulumse_kose=[0.074, 0.061]/[0.061, 0.051] uzgun_kose_y=[-0.047, -0.039] uzgun_kas_ic=[0.041, 0.02] kizgin_kas_ic=[0.104, 0.091] HATA=uzgun_kose,uzgun_kas
+IFADEOLC model=firuz gulumse_kose=[0.083, 0.114]/[0.07, 0.095] uzgun_kose_y=[-0.054, -0.073] uzgun_kas_ic=[0.125, 0.127] kizgin_kas_ic=[0.145, 0.135] HATA=uzgun_kose
+IFADEOLC model=fotrlu_1920 gulumse_kose=[0.085, 0.061]/[0.071, 0.051] uzgun_kose_y=[-0.054, -0.039] uzgun_kas_ic=[0.131, 0.156] kizgin_kas_ic=[0.118, 0.139] HATA=uzgun_kose
+IFADEOLC model=gagarin gulumse_kose=[0.068, 0.085]/[0.057, 0.071] uzgun_kose_y=[-0.044, -0.054] uzgun_kas_ic=[0.11, 0.103] kizgin_kas_ic=[0.098, 0.092] HATA=uzgun_kose
+IFADEOLC model=galata_balikci gulumse_kose=[0.088, 0.076]/[0.073, 0.063] uzgun_kose_y=[-0.056, -0.049] uzgun_kas_ic=[0.095, 0.081] kizgin_kas_ic=[0.092, 0.075] HATA=uzgun_kose
+IFADEOLC model=galata_ikiz gulumse_kose=[0.083, 0.085]/[0.07, 0.071] uzgun_kose_y=[-0.054, -0.054] uzgun_kas_ic=[0.116, 0.106] kizgin_kas_ic=[0.112, 0.13] HATA=uzgun_kose
+IFADEOLC model=galata_noter gulumse_kose=[0.128, 0.133]/[0.107, 0.111] uzgun_kose_y=[-0.082, -0.085] uzgun_kas_ic=[0.163, 0.169] kizgin_kas_ic=[0.16, 0.175]
+IFADEOLC model=galata_sarapci gulumse_kose=[0.067, 0.055]/[0.056, 0.046] uzgun_kose_y=[-0.043, -0.035] uzgun_kas_ic=[0.107, 0.093] kizgin_kas_ic=[0.134, 0.125] HATA=gulumse,uzgun_kose
+IFADEOLC model=galileo gulumse_kose=[0.04, 0.107]/[0.034, 0.089] uzgun_kose_y=[-0.026, -0.068] uzgun_kas_ic=[0.093, 0.128] kizgin_kas_ic=[0.095, 0.135] HATA=gulumse,uzgun_kose
+IFADEOLC model=giustiniani gulumse_kose=[0.116, 0.137]/[0.097, 0.114] uzgun_kose_y=[-0.074, -0.088] uzgun_kas_ic=[0.12, 0.064] kizgin_kas_ic=[0.159, 0.146]
+IFADEOLC model=giustiniani2 gulumse_kose=[0.139, 0.117]/[0.116, 0.098] uzgun_kose_y=[-0.089, -0.075] uzgun_kas_ic=[0.112, 0.167] kizgin_kas_ic=[0.144, 0.166]
+IFADEOLC model=grant gulumse_kose=[0.081, 0.074]/[0.067, 0.062] uzgun_kose_y=[-0.052, -0.047] uzgun_kas_ic=[0.115, 0.113] kizgin_kas_ic=[0.148, 0.133] HATA=uzgun_kose
+IFADEOLC model=gurani gulumse_kose=[0.095, 0.092]/[0.08, 0.077] uzgun_kose_y=[-0.061, -0.059] uzgun_kas_ic=[0.157, 0.134] kizgin_kas_ic=[0.132, 0.125] HATA=uzgun_kose
+IFADEOLC model=hacli_sovalye gulumse_kose=[0.095, 0.091]/[0.079, 0.076] uzgun_kose_y=[-0.061, -0.059] uzgun_kas_ic=[0.148, 0.147] kizgin_kas_ic=[0.129, 0.115] HATA=uzgun_kose
+IFADEOLC model=halil gulumse_kose=[0.042, 0.057]/[0.035, 0.048] uzgun_kose_y=[-0.027, -0.037] uzgun_kas_ic=[0.093, 0.101] kizgin_kas_ic=[0.124, 0.09] HATA=gulumse,uzgun_kose
+IFADEOLC model=hamal gulumse_kose=[0.086, 0.0]/[0.072, 0.0] uzgun_kose_y=[-0.055, 0.0] uzgun_kas_ic=[0.15, 0.081] kizgin_kas_ic=[0.137, 0.067] HATA=gulumse,uzgun_kose
+IFADEOLC model=hasan gulumse_kose=[0.124, 0.131]/[0.104, 0.11] uzgun_kose_y=[-0.08, -0.084] uzgun_kas_ic=[0.098, 0.103] kizgin_kas_ic=[0.116, 0.129]
+IFADEOLC model=hikmet gulumse_kose=[0.134, 0.133]/[0.112, 0.111] uzgun_kose_y=[-0.086, -0.086] uzgun_kas_ic=[0.112, 0.108] kizgin_kas_ic=[0.101, 0.099]
+IFADEOLC model=hikmet_genc gulumse_kose=[0.083, 0.096]/[0.07, 0.08] uzgun_kose_y=[-0.054, -0.062] uzgun_kas_ic=[0.176, 0.098] kizgin_kas_ic=[0.162, 0.103] HATA=uzgun_kose
+IFADEOLC model=huseyin gulumse_kose=[0.1, 0.086]/[0.084, 0.072] uzgun_kose_y=[-0.064, -0.055] uzgun_kas_ic=[0.115, 0.15] kizgin_kas_ic=[0.098, 0.152] HATA=uzgun_kose
+IFADEOLC model=imparator gulumse_kose=[0.114, 0.085]/[0.096, 0.071] uzgun_kose_y=[-0.074, -0.055] uzgun_kas_ic=[0.138, 0.089] kizgin_kas_ic=[0.11, 0.068] HATA=uzgun_kose
+IFADEOLC model=isidoros gulumse_kose=[0.071, 0.069]/[0.059, 0.058] uzgun_kose_y=[-0.045, -0.044] uzgun_kas_ic=[0.149, 0.092] kizgin_kas_ic=[0.127, 0.078] HATA=uzgun_kose
+IFADEOLC model=ismail_hamza gulumse_kose=[0.088, 0.091]/[0.073, 0.076] uzgun_kose_y=[-0.056, -0.058] uzgun_kas_ic=[0.108, 0.101] kizgin_kas_ic=[0.117, 0.084] HATA=uzgun_kose
+IFADEOLC model=kadri gulumse_kose=[0.068, 0.09]/[0.057, 0.075] uzgun_kose_y=[-0.044, -0.058] uzgun_kas_ic=[0.072, 0.065] kizgin_kas_ic=[0.147, 0.145] HATA=uzgun_kose
+IFADEOLC model=kanuni gulumse_kose=[0.137, 0.116]/[0.115, 0.097] uzgun_kose_y=[-0.088, -0.075] uzgun_kas_ic=[0.083, 0.063] kizgin_kas_ic=[0.085, 0.066]
+IFADEOLC model=karaca_bey gulumse_kose=[0.116, 0.126]/[0.097, 0.105] uzgun_kose_y=[-0.074, -0.081] uzgun_kas_ic=[0.122, 0.118] kizgin_kas_ic=[0.143, 0.114]
+IFADEOLC model=kasim gulumse_kose=[0.06, 0.074]/[0.051, 0.062] uzgun_kose_y=[-0.039, -0.047] uzgun_kas_ic=[0.135, 0.091] kizgin_kas_ic=[0.125, 0.096] HATA=uzgun_kose
+IFADEOLC model=kleopatra gulumse_kose=[0.071, 0.079]/[0.059, 0.066] uzgun_kose_y=[-0.046, -0.051] uzgun_kas_ic=[0.094, 0.116] kizgin_kas_ic=[0.09, 0.114] HATA=uzgun_kose
+IFADEOLC model=kolomb gulumse_kose=[0.043, 0.033]/[0.036, 0.027] uzgun_kose_y=[-0.028, -0.021] uzgun_kas_ic=[0.092, 0.22] kizgin_kas_ic=[0.106, 0.156] HATA=gulumse,uzgun_kose
+IFADEOLC model=kukuletali gulumse_kose=[0.132, 0.126]/[0.11, 0.105] uzgun_kose_y=[-0.085, -0.081] uzgun_kas_ic=[0.012, 0.084] kizgin_kas_ic=[0.117, 0.11] HATA=uzgun_kas
+IFADEOLC model=kurye gulumse_kose=[0.076, 0.054]/[0.064, 0.045] uzgun_kose_y=[-0.049, -0.035] uzgun_kas_ic=[0.06, 0.098] kizgin_kas_ic=[0.078, 0.106] HATA=gulumse,uzgun_kose
+IFADEOLC model=latin_halk_1 gulumse_kose=[0.071, 0.087]/[0.06, 0.073] uzgun_kose_y=[-0.046, -0.056] uzgun_kas_ic=[0.141, 0.148] kizgin_kas_ic=[0.12, 0.134] HATA=uzgun_kose
+IFADEOLC model=latin_halk_2 gulumse_kose=[0.048, 0.047]/[0.04, 0.039] uzgun_kose_y=[-0.031, -0.03] uzgun_kas_ic=[0.129, 0.128] kizgin_kas_ic=[0.11, 0.122] HATA=gulumse,uzgun_kose
+IFADEOLC model=latin_kaptan_c gulumse_kose=[0.096, 0.095]/[0.08, 0.079] uzgun_kose_y=[-0.062, -0.061] uzgun_kas_ic=[0.073, 0.069] kizgin_kas_ic=[0.056, 0.071]
+IFADEOLC model=latin_kaptan_v gulumse_kose=[0.086, 0.098]/[0.072, 0.082] uzgun_kose_y=[-0.055, -0.063] uzgun_kas_ic=[0.119, 0.154] kizgin_kas_ic=[0.105, 0.148] HATA=uzgun_kose
+IFADEOLC model=leon gulumse_kose=[0.054, 0.054]/[0.045, 0.045] uzgun_kose_y=[-0.035, -0.034] uzgun_kas_ic=[0.141, 0.153] kizgin_kas_ic=[0.152, 0.135] HATA=gulumse,uzgun_kose
+IFADEOLC model=leonardo gulumse_kose=[0.041, 0.085]/[0.034, 0.071] uzgun_kose_y=[-0.026, -0.055] uzgun_kas_ic=[0.118, 0.134] kizgin_kas_ic=[0.137, 0.164] HATA=gulumse,uzgun_kose
+IFADEOLC model=lutfi gulumse_kose=[0.082, 0.075]/[0.068, 0.063] uzgun_kose_y=[-0.053, -0.048] uzgun_kas_ic=[0.082, 0.058] kizgin_kas_ic=[0.12, 0.109] HATA=uzgun_kose
+IFADEOLC model=macar_elci gulumse_kose=[0.096, 0.047]/[0.08, 0.04] uzgun_kose_y=[-0.062, -0.031] uzgun_kas_ic=[0.134, 0.092] kizgin_kas_ic=[0.114, 0.107] HATA=gulumse,uzgun_kose
+IFADEOLC model=marcopolo gulumse_kose=[0.087, 0.087]/[0.073, 0.072] uzgun_kose_y=[-0.056, -0.056] uzgun_kas_ic=[0.156, 0.15] kizgin_kas_ic=[0.137, 0.133] HATA=uzgun_kose
+IFADEOLC model=mimarsinan gulumse_kose=[0.01, 0.048]/[0.008, 0.04] uzgun_kose_y=[-0.006, -0.031] uzgun_kas_ic=[0.109, 0.106] kizgin_kas_ic=[0.128, 0.114] HATA=gulumse,uzgun_kose
+IFADEOLC model=minotto gulumse_kose=[0.045, 0.029]/[0.038, 0.024] uzgun_kose_y=[-0.029, -0.019] uzgun_kas_ic=[0.161, 0.133] kizgin_kas_ic=[0.148, 0.136] HATA=gulumse,uzgun_kose
+IFADEOLC model=mozart gulumse_kose=[0.091, 0.071]/[0.076, 0.059] uzgun_kose_y=[-0.059, -0.046] uzgun_kas_ic=[0.117, 0.12] kizgin_kas_ic=[0.096, 0.134] HATA=uzgun_kose
+IFADEOLC model=mudur gulumse_kose=[0.069, 0.084]/[0.058, 0.07] uzgun_kose_y=[-0.044, -0.054] uzgun_kas_ic=[0.129, 0.104] kizgin_kas_ic=[0.127, 0.094] HATA=uzgun_kose
+IFADEOLC model=napolyon gulumse_kose=[0.098, 0.131]/[0.082, 0.11] uzgun_kose_y=[-0.063, -0.085] uzgun_kas_ic=[0.168, 0.106] kizgin_kas_ic=[0.167, 0.099]
+IFADEOLC model=nasreddin gulumse_kose=[0.064, 0.08]/[0.054, 0.067] uzgun_kose_y=[-0.041, -0.051] uzgun_kas_ic=[0.144, 0.094] kizgin_kas_ic=[0.121, 0.092] HATA=uzgun_kose
+IFADEOLC model=newton gulumse_kose=[0.076, 0.078]/[0.063, 0.065] uzgun_kose_y=[-0.049, -0.05] uzgun_kas_ic=[0.098, 0.108] kizgin_kas_ic=[0.113, 0.115] HATA=uzgun_kose
+IFADEOLC model=nihat gulumse_kose=[0.097, 0.105]/[0.081, 0.088] uzgun_kose_y=[-0.062, -0.067] uzgun_kas_ic=[0.127, 0.127] kizgin_kas_ic=[0.119, 0.128]
+IFADEOLC model=niko gulumse_kose=[0.061, 0.095]/[0.051, 0.079] uzgun_kose_y=[-0.039, -0.061] uzgun_kas_ic=[0.098, 0.113] kizgin_kas_ic=[0.089, 0.108] HATA=uzgun_kose
+IFADEOLC model=niko2 gulumse_kose=[0.12, 0.134]/[0.101, 0.112] uzgun_kose_y=[-0.077, -0.086] uzgun_kas_ic=[0.15, 0.12] kizgin_kas_ic=[0.155, 0.135]
+IFADEOLC model=notaras gulumse_kose=[0.137, 0.139]/[0.115, 0.116] uzgun_kose_y=[-0.088, -0.089] uzgun_kas_ic=[0.109, 0.127] kizgin_kas_ic=[0.104, 0.14]
+IFADEOLC model=novo_madenci gulumse_kose=[0.071, 0.081]/[0.06, 0.068] uzgun_kose_y=[-0.046, -0.052] uzgun_kas_ic=[0.153, 0.144] kizgin_kas_ic=[0.153, 0.118] HATA=uzgun_kose
+IFADEOLC model=ordu_pazarci gulumse_kose=[0.07, 0.048]/[0.059, 0.04] uzgun_kose_y=[-0.045, -0.031] uzgun_kas_ic=[0.13, 0.097] kizgin_kas_ic=[0.115, 0.085] HATA=gulumse,uzgun_kose
+IFADEOLC model=osm_cocuk gulumse_kose=[0.066, 0.057]/[0.055, 0.048] uzgun_kose_y=[-0.042, -0.037] uzgun_kas_ic=[0.041, 0.099] kizgin_kas_ic=[0.091, 0.079] HATA=gulumse,uzgun_kose,uzgun_kas
+IFADEOLC model=osm_esir gulumse_kose=[0.069, 0.055]/[0.058, 0.046] uzgun_kose_y=[-0.044, -0.036] uzgun_kas_ic=[0.141, 0.133] kizgin_kas_ic=[0.139, 0.143] HATA=gulumse,uzgun_kose
+IFADEOLC model=osm_kalpak gulumse_kose=[0.067, 0.0]/[0.056, 0.0] uzgun_kose_y=[-0.043, 0.0] uzgun_kas_ic=[0.108, 0.081] kizgin_kas_ic=[0.087, 0.068] HATA=gulumse,uzgun_kose
+IFADEOLC model=osm_sarikli_er gulumse_kose=[0.09, 0.086]/[0.076, 0.072] uzgun_kose_y=[-0.058, -0.055] uzgun_kas_ic=[0.094, 0.09] kizgin_kas_ic=[0.119, 0.116] HATA=uzgun_kose
+IFADEOLC model=osm_sarikli_sivil gulumse_kose=[0.082, 0.09]/[0.069, 0.076] uzgun_kose_y=[-0.053, -0.058] uzgun_kas_ic=[0.121, 0.095] kizgin_kas_ic=[0.113, 0.105] HATA=uzgun_kose
+IFADEOLC model=osm_ulema gulumse_kose=[0.087, 0.092]/[0.073, 0.077] uzgun_kose_y=[-0.056, -0.059] uzgun_kas_ic=[0.072, 0.081] kizgin_kas_ic=[0.085, 0.097] HATA=uzgun_kose
+IFADEOLC model=osmanli_isci gulumse_kose=[0.095, 0.083]/[0.08, 0.069] uzgun_kose_y=[-0.061, -0.053] uzgun_kas_ic=[0.08, 0.141] kizgin_kas_ic=[0.055, 0.096] HATA=uzgun_kose
+IFADEOLC model=radu gulumse_kose=[0.138, 0.127]/[0.115, 0.106] uzgun_kose_y=[-0.089, -0.082] uzgun_kas_ic=[0.215, 0.131] kizgin_kas_ic=[0.207, 0.141]
+IFADEOLC model=rehber_2187 gulumse_kose=[0.095, 0.091]/[0.079, 0.076] uzgun_kose_y=[-0.061, -0.058] uzgun_kas_ic=[0.115, 0.127] kizgin_kas_ic=[0.102, 0.121] HATA=uzgun_kose
+IFADEOLC model=rehber_2187b gulumse_kose=[0.066, 0.095]/[0.055, 0.079] uzgun_kose_y=[-0.043, -0.061] uzgun_kas_ic=[0.091, 0.06] kizgin_kas_ic=[0.091, 0.113] HATA=uzgun_kose
+IFADEOLC model=rizzo gulumse_kose=[0.067, 0.098]/[0.056, 0.082] uzgun_kose_y=[-0.043, -0.063] uzgun_kas_ic=[0.121, 0.101] kizgin_kas_ic=[0.102, 0.084] HATA=uzgun_kose
+IFADEOLC model=roma_lejyoner gulumse_kose=[0.041, 0.021]/[0.034, 0.018] uzgun_kose_y=[-0.026, -0.014] uzgun_kas_ic=[0.079, 0.17] kizgin_kas_ic=[0.08, 0.113] HATA=gulumse,uzgun_kose
+IFADEOLC model=roma_senator gulumse_kose=[0.065, 0.062]/[0.055, 0.052] uzgun_kose_y=[-0.042, -0.04] uzgun_kas_ic=[0.172, 0.16] kizgin_kas_ic=[0.13, 0.117] HATA=uzgun_kose
+IFADEOLC model=s1977_cocuk gulumse_kose=[0.086, 0.079]/[0.072, 0.066] uzgun_kose_y=[-0.055, -0.051] uzgun_kas_ic=[0.111, 0.114] kizgin_kas_ic=[0.097, 0.103] HATA=uzgun_kose
+IFADEOLC model=s1977_erkek gulumse_kose=[0.087, 0.07]/[0.072, 0.059] uzgun_kose_y=[-0.056, -0.045] uzgun_kas_ic=[0.132, 0.101] kizgin_kas_ic=[0.111, 0.096] HATA=uzgun_kose
+IFADEOLC model=s1977_kadin gulumse_kose=[0.097, 0.096]/[0.081, 0.08] uzgun_kose_y=[-0.062, -0.061] uzgun_kas_ic=[0.112, 0.091] kizgin_kas_ic=[0.096, 0.12]
+IFADEOLC model=s2026_erkek gulumse_kose=[0.048, 0.056]/[0.041, 0.047] uzgun_kose_y=[-0.031, -0.036] uzgun_kas_ic=[0.111, 0.125] kizgin_kas_ic=[0.091, 0.118] HATA=gulumse,uzgun_kose
+IFADEOLC model=s2026_kadin gulumse_kose=[0.068, 0.068]/[0.056, 0.056] uzgun_kose_y=[-0.043, -0.043] uzgun_kas_ic=[0.121, 0.124] kizgin_kas_ic=[0.116, 0.114] HATA=uzgun_kose
+IFADEOLC model=saniye gulumse_kose=[0.094, 0.088]/[0.079, 0.074] uzgun_kose_y=[-0.061, -0.057] uzgun_kas_ic=[0.103, 0.105] kizgin_kas_ic=[0.12, 0.106] HATA=uzgun_kose
+IFADEOLC model=sehzade gulumse_kose=[0.089, 0.092]/[0.074, 0.077] uzgun_kose_y=[-0.057, -0.059] uzgun_kas_ic=[0.117, 0.127] kizgin_kas_ic=[0.1, 0.112] HATA=uzgun_kose
+IFADEOLC model=sehzade2 gulumse_kose=[0.049, 0.089]/[0.041, 0.074] uzgun_kose_y=[-0.031, -0.057] uzgun_kas_ic=[0.096, 0.063] kizgin_kas_ic=[0.12, 0.11] HATA=gulumse,uzgun_kose
+IFADEOLC model=servis_soforu gulumse_kose=[0.137, 0.108]/[0.114, 0.09] uzgun_kose_y=[-0.088, -0.069] uzgun_kas_ic=[0.136, 0.127] kizgin_kas_ic=[0.119, 0.144]
+IFADEOLC model=sezar gulumse_kose=[0.082, 0.093]/[0.069, 0.078] uzgun_kose_y=[-0.053, -0.06] uzgun_kas_ic=[0.151, 0.147] kizgin_kas_ic=[0.134, 0.133] HATA=uzgun_kose
+IFADEOLC model=sfrancis gulumse_kose=[0.089, 0.093]/[0.074, 0.078] uzgun_kose_y=[-0.057, -0.06] uzgun_kas_ic=[0.111, 0.107] kizgin_kas_ic=[0.113, 0.091] HATA=uzgun_kose
+IFADEOLC model=shakespeare gulumse_kose=[0.078, 0.066]/[0.065, 0.055] uzgun_kose_y=[-0.05, -0.043] uzgun_kas_ic=[0.109, 0.11] kizgin_kas_ic=[0.109, 0.106] HATA=uzgun_kose
+IFADEOLC model=sipahi gulumse_kose=[0.0, 0.001]/[0.0, 0.0] uzgun_kose_y=[-0.0, -0.0] uzgun_kas_ic=[0.133, 0.136] kizgin_kas_ic=[0.107, 0.114] HATA=gulumse,uzgun_kose
+IFADEOLC model=sokrates gulumse_kose=[0.076, 0.081]/[0.064, 0.067] uzgun_kose_y=[-0.049, -0.052] uzgun_kas_ic=[0.114, 0.134] kizgin_kas_ic=[0.119, 0.149] HATA=uzgun_kose
+IFADEOLC model=sorucu_aga gulumse_kose=[0.06, 0.06]/[0.05, 0.05] uzgun_kose_y=[-0.038, -0.038] uzgun_kas_ic=[0.105, 0.124] kizgin_kas_ic=[0.112, 0.106] HATA=uzgun_kose
+IFADEOLC model=tellal gulumse_kose=[0.101, 0.109]/[0.084, 0.091] uzgun_kose_y=[-0.065, -0.07] uzgun_kas_ic=[0.128, 0.139] kizgin_kas_ic=[0.166, 0.143]
+IFADEOLC model=tesla gulumse_kose=[0.097, 0.06]/[0.081, 0.051] uzgun_kose_y=[-0.062, -0.039] uzgun_kas_ic=[0.085, 0.115] kizgin_kas_ic=[0.129, 0.095] HATA=uzgun_kose
+IFADEOLC model=theodoros gulumse_kose=[0.123, 0.13]/[0.103, 0.108] uzgun_kose_y=[-0.079, -0.083] uzgun_kas_ic=[0.114, 0.107] kizgin_kas_ic=[0.116, 0.114]
+IFADEOLC model=tolga gulumse_kose=[0.138, 0.135]/[0.115, 0.113] uzgun_kose_y=[-0.089, -0.087] uzgun_kas_ic=[0.156, 0.153] kizgin_kas_ic=[0.18, 0.179]
+IFADEOLC model=tolga2 gulumse_kose=[0.118, 0.128]/[0.099, 0.107] uzgun_kose_y=[-0.076, -0.083] uzgun_kas_ic=[0.157, 0.157] kizgin_kas_ic=[0.152, 0.148]
+IFADEOLC model=tolga_fessiz gulumse_kose=[0.075, 0.076]/[0.063, 0.063] uzgun_kose_y=[-0.048, -0.049] uzgun_kas_ic=[0.136, 0.141] kizgin_kas_ic=[0.116, 0.147] HATA=uzgun_kose
+IFADEOLC model=tolga_kaftan gulumse_kose=[0.05, 0.063]/[0.042, 0.053] uzgun_kose_y=[-0.032, -0.041] uzgun_kas_ic=[0.123, 0.117] kizgin_kas_ic=[0.112, 0.103] HATA=gulumse,uzgun_kose
+IFADEOLC model=tolga_pijama gulumse_kose=[0.091, 0.092]/[0.076, 0.077] uzgun_kose_y=[-0.059, -0.059] uzgun_kas_ic=[0.103, 0.104] kizgin_kas_ic=[0.089, 0.09] HATA=uzgun_kose
+IFADEOLC model=topcubasi gulumse_kose=[0.023, 0.045]/[0.019, 0.037] uzgun_kose_y=[-0.015, -0.029] uzgun_kas_ic=[0.114, 0.123] kizgin_kas_ic=[0.112, 0.111] HATA=gulumse,uzgun_kose
+IFADEOLC model=tuccar gulumse_kose=[0.089, 0.095]/[0.074, 0.08] uzgun_kose_y=[-0.057, -0.061] uzgun_kas_ic=[0.037, 0.028] kizgin_kas_ic=[0.097, 0.094] HATA=uzgun_kose,uzgun_kas
+IFADEOLC model=ulak gulumse_kose=[0.065, 0.062]/[0.055, 0.052] uzgun_kose_y=[-0.042, -0.04] uzgun_kas_ic=[0.165, 0.174] kizgin_kas_ic=[0.134, 0.161] HATA=uzgun_kose
+IFADEOLC model=urban gulumse_kose=[0.052, 0.046]/[0.043, 0.039] uzgun_kose_y=[-0.033, -0.03] uzgun_kas_ic=[0.149, 0.126] kizgin_kas_ic=[0.131, 0.129] HATA=gulumse,uzgun_kose
+IFADEOLC model=usta_mahmud gulumse_kose=[0.069, 0.071]/[0.058, 0.059] uzgun_kose_y=[-0.045, -0.046] uzgun_kas_ic=[0.106, 0.088] kizgin_kas_ic=[0.077, 0.069] HATA=uzgun_kose
+IFADEOLC model=venedik_denizci gulumse_kose=[0.071, 0.097]/[0.059, 0.081] uzgun_kose_y=[-0.046, -0.062] uzgun_kas_ic=[0.105, 0.081] kizgin_kas_ic=[0.102, 0.103] HATA=uzgun_kose
+IFADEOLC model=venedik_terzi gulumse_kose=[0.088, 0.092]/[0.074, 0.077] uzgun_kose_y=[-0.057, -0.059] uzgun_kas_ic=[0.122, 0.07] kizgin_kas_ic=[0.148, 0.056] HATA=uzgun_kose
+IFADEOLC model=vezir gulumse_kose=[0.091, 0.081]/[0.076, 0.068] uzgun_kose_y=[-0.058, -0.052] uzgun_kas_ic=[0.105, 0.12] kizgin_kas_ic=[0.127, 0.101] HATA=uzgun_kose
+IFADEOLC model=vezir2 gulumse_kose=[0.084, 0.074]/[0.07, 0.062] uzgun_kose_y=[-0.054, -0.048] uzgun_kas_ic=[0.143, 0.119] kizgin_kas_ic=[0.149, 0.14] HATA=uzgun_kose
+IFADEOLC model=vlad gulumse_kose=[0.012, 0.012]/[0.01, 0.01] uzgun_kose_y=[-0.008, -0.008] uzgun_kas_ic=[0.107, 0.14] kizgin_kas_ic=[0.102, 0.135] HATA=gulumse,uzgun_kose
+IFADEOLC model=vlad_cocuk gulumse_kose=[0.118, 0.125]/[0.099, 0.104] uzgun_kose_y=[-0.076, -0.08] uzgun_kas_ic=[0.108, 0.131] kizgin_kas_ic=[0.105, 0.115]
+IFADEOLC model=yakovos gulumse_kose=[0.069, 0.107]/[0.058, 0.089] uzgun_kose_y=[-0.045, -0.069] uzgun_kas_ic=[0.072, 0.011] kizgin_kas_ic=[0.147, 0.122] HATA=uzgun_kose,uzgun_kas
+IFADEOLC model=zaganos gulumse_kose=[0.112, 0.128]/[0.093, 0.107] uzgun_kose_y=[-0.072, -0.082] uzgun_kas_ic=[0.11, 0.162] kizgin_kas_ic=[0.142, 0.164]
+IFADETEST FAIL hata=122 model=154

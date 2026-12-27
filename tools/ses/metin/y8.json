@@ -1,0 +1,2729 @@
+[
+{
+"k": "BUR_FG_EDI_1",
+"t": "[indignant]",
+"tr": "Nihat Bey, ampulü sen icat etmedin diyorlar bana. Doğru da, ilk işe yarayanı ben yaptım! Tarih ya 'her şey' diyor ya 'hiçbir şey'."
+},
+{
+"k": "BUR_FG_EDI_2",
+"t": "[grumbling]",
+"tr": "Bana 'Menlo Park Büyücüsü' dediler. Ne büyüsü, düpedüz ekip işiydi; ama ekibin adı hiçbir yerde yok."
+},
+{
+"k": "BUR_FG_EDI_3",
+"t": "[bitter, dry]",
+"tr": "Bin küsur patent aldım, akılda üç satır kalmış: ampul, Tesla, kavga. İtirazım bu özete."
+},
+{
+"k": "BUR_FG_SOK_1",
+"t": "[mock innocent]",
+"tr": "Müfettiş, tarih beni 'soru soran adam' diye anıyor. Soru sormak suç mu? Cevap veren olmadı ki, mecbur sordum."
+},
+{
+"k": "BUR_FG_SOK_2",
+"t": "[curious]",
+"tr": "Ben tek satır yazmadım, sözlerimi Platon yazdı. Telif kimde? Bende mi, onda mı, kuyrukta mı?"
+},
+{
+"k": "BUR_FG_SOK_3",
+"t": "[sighs]",
+"tr": "Karım Ksantippe'yi huysuz yazmışlar, hakkını yiyorlar. Ona tahammül eden bendim ama itiraz onun adına."
+},
+{
+"k": "BUR_FG_DIO_1",
+"t": "[smug]",
+"tr": "Beni fıçıda yaşayan deli diye yazmışlar. Fıçı benim, kira yok, vergi yok. Kim daha akıllı?"
+},
+{
+"k": "BUR_FG_DIO_2",
+"t": "[scornful]",
+"tr": "Güpegündüz fenerle dürüst adam aradım diye tarih bana 'deli' dedi. Hâlâ bulamadım. Bu kuyrukta da yok."
+},
+{
+"k": "BUR_FG_DIO_3",
+"t": "[mischievous]",
+"tr": "Platon'un insan tanımına karşılık bir tavuk götürdüm, tarih küstahlık dedi. Bana sorarsan bilimsel kanıt."
+},
+{
+"k": "BUR_FG_NEW_1",
+"t": "[annoyed]",
+"tr": "Müfettiş, elma kafama düşmedi, düşerken gördüm. Tarih beni elmayla yaralanmış sanıyor."
+},
+{
+"k": "BUR_FG_NEW_2",
+"t": "[defensive]",
+"tr": "Beni sırf fizikçi sanıyorlar, oysa zamanımın çoğu simyayla geçti. Kurşunu altına çeviremedim ama emeğim yazılsın."
+},
+{
+"k": "BUR_FG_NEW_3",
+"t": "[indignant]",
+"tr": "Büyük Sikke Yenilemesi'ni ben yönettim! Tarih tutmuş elmayı yazmış, Darphane'yi atlamış. Elmadan bana ne?"
+},
+{
+"k": "BUR_FG_EVL_1",
+"t": "[lively]",
+"tr": "Kırk yıl gezdim, tarih beni 'abartılı' diye yazdı. E, abartmadan gerçek nasıl anlatılır, Nihat Bey?"
+},
+{
+"k": "BUR_FG_EVL_2",
+"t": "[resigned, warm]",
+"tr": "Seyahatname'yi yazdım, iki yüz yıldan fazla basan olmadı. Burada da sıram geç geliyor, alışığım."
+},
+{
+"k": "BUR_FG_EVL_3",
+"t": "[passionate]",
+"tr": "Ben bir şehre girdim mi hamamını, çeşmesini, esnafını sayarım. Tarih tutup masallarımı alıyor. Önce sayımlarımı okusunlar!"
+},
+{
+"k": "BUR_ORNITHOPTER",
+"t": "[dry]"
+},
+{
+"k": "BUR_ORNITHOPTER_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_COIL",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_COIL_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_PHONO",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_PHONO_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_APPLETREE",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_APPLETREE_2",
+"t": "[formal]",
+"tr": "Elmanın kafasına düştüğü rivayettir. Büro sigortası yine de kask takmasını istiyor."
+},
+{
+"k": "BUR_HOURGLASS",
+"t": "[dry]"
+},
+{
+"k": "BUR_HOURGLASS_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_CLOCKS",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_CLOCKS_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_APPEALS_1",
+"t": "[reading aloud]"
+},
+{
+"k": "BUR_APPEALS_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_APPEALS_3",
+"t": "[reading aloud]"
+},
+{
+"k": "BUR_APPEALS_4",
+"t": "[reading aloud, dry]"
+},
+{
+"k": "BUR_FG_POL_1",
+"t": "[wistful]"
+},
+{
+"k": "BUR_FG_POL_2",
+"t": "[amused]"
+},
+{
+"k": "BUR_FG_POL_V2_1",
+"t": "[friendly]",
+"tr": "Fetih'ten dönmüşsün, duydum. Seyahat anlatmak benim işim; burada yol alan tek şey sıra numarası."
+},
+{
+"k": "BUR_FG_POL_V2_2",
+"t": "[nostalgic]",
+"tr": "Cengiz'in numaratörü kuşattığını görünce aklıma Kubilay Han'ın sarayı geldi. Orada da sıra vardı."
+},
+{
+"k": "BUR_FG_POL_V3_1",
+"t": "[sighs]",
+"tr": "Ben kitabımı Cenova'da hücre arkadaşıma yazdırdım. Burada kime yazdırayım, herkes bekliyor."
+},
+{
+"k": "BUR_FG_POL_V3_2",
+"t": "[weary]",
+"tr": "Ne kadar bekledim, şaşırdım artık. İpek Yolu bile bundan kısa sürmüştü, üstelik yolda manzara vardı."
+},
+{
+"k": "BUR_FG_GAL_1",
+"t": "[frustrated]",
+"tr": "Ben teleskopla Jüpiter'in uydularını gördüm! Şimdi oturmuş ekrandaki 1453'e bakıyorum, o da hiç kıpırdamıyor."
+},
+{
+"k": "BUR_FG_GAL_2",
+"t": "[bitter, dry]",
+"tr": "1633'te mahkeme beni ev hapsine mahkûm etti. Burası da ev hapsi işte, yalnız turuncu koltuklu."
+},
+{
+"k": "BUR_FG_GAL_V2_1",
+"t": "[wry]",
+"tr": "Eppur si muove lafı büyük ihtimalle uydurma. Ama şu sıranın hiç ilerlemediği kesin."
+},
+{
+"k": "BUR_FG_GAL_V2_2",
+"t": "[proud]",
+"tr": "Fetih'te top atışlarını gördün mü? Güllenin yolunu ben hesaplarım da, dilekçenin yolunu kimse hesaplayamaz."
+},
+{
+"k": "BUR_FG_GAL_V3_1",
+"t": "[muttering]",
+"tr": "Einstein'ın sarkacını izliyorum. Her salınışında yine de dönüyor diyor bana, ama sıra dönmüyor."
+},
+{
+"k": "BUR_FG_GAL_V3_2",
+"t": "[tired]",
+"tr": "Yıllardır buradayım. Bu hâlâ ev hapsi mi, yoksa bildiğin bekleme mi, anlayamadım."
+},
+{
+"k": "BUR_FG_CUR_1",
+"t": "[dry]",
+"tr": "İki Nobel'im var: 1903'te Fizik, 1911'de Kimya. Ama bu salonda hâlâ bir numaram yok."
+},
+{
+"k": "BUR_FG_CUR_2",
+"t": "[calm, amused]",
+"tr": "Defterlerim hâlâ radyoaktif, kurşun kutularda duruyor. Buradaki dosyalar sadece tozlu."
+},
+{
+"k": "BUR_FG_CUR_V2_1",
+"t": "[puzzled]",
+"tr": "Polonyumu da radyumu da ben buldum. Ama şu 1453 yazan ekranı ne parlatıyor, onu bulamadım."
+},
+{
+"k": "BUR_FG_CUR_V2_2",
+"t": "[concerned]",
+"tr": "Kuşatmadan gelmişsin, üstün hâlâ barut kokuyor. Neyse ki sayacım bir şey göstermiyor."
+},
+{
+"k": "BUR_FG_CUR_V3_1",
+"t": "[confident]"
+},
+{
+"k": "BUR_FG_CUR_V3_2",
+"t": "[dry]",
+"tr": "Kleopatra'nın şikâyet masasında kuyruk büyüdükçe büyüyor. Radyoaktivite bu hızla yayılmaz."
+},
+{
+"k": "BUR_FG_MOZ_1",
+"t": "[dramatic]",
+"tr": "Beş yaşında beste yapıyordum, altı yüzden fazla eserim var. Şimdi oturmuş bir numara bekliyorum."
+},
+{
+"k": "BUR_FG_MOZ_2",
+"t": "[wry]"
+},
+{
+"k": "BUR_FG_MOZ_V2_1",
+"t": "[delighted]"
+},
+{
+"k": "BUR_FG_MOZ_V2_2",
+"t": "[excited]",
+"tr": "Kuşatmanın ortasından geliyorsun, değil mi? O top seslerinden ne güzel koro çıkar!"
+},
+{
+"k": "BUR_FG_MOZ_V3_1",
+"t": "[playful]",
+"tr": "Ekrandaki 1453'e bir ritim uydurdum. Ne zaman biter bilmem ama temposu çok sabit."
+},
+{
+"k": "BUR_FG_MOZ_V3_2",
+"t": "[sighs]",
+"tr": "Otuz beş yıla neredeyse her şeyi sığdırdım. Bu kuyrukta tek bir nota bile ilerleyemedim."
+},
+{
+"k": "BUR_FG_SIN_1",
+"t": "[disapproving]",
+"tr": "Kanuni için yüzlerce yapı kurdum. Bu salonu kim böyle kötü planladı, aklım almıyor."
+},
+{
+"k": "BUR_FG_SIN_2",
+"t": "[gruff]",
+"tr": "Süleymaniye'ye 1550'de başladım, 1557'de bitirdim. Bunlar yedi yılda şu koltuğa yer bulamadı."
+},
+{
+"k": "BUR_FG_SIN_V2_1",
+"t": "[thoughtful]",
+"tr": "Demek kuşatmadan geldin. Ben Ayasofya'dan ilham aldım; kubbesi bu salonun tavanından çok daha iyi."
+},
+{
+"k": "BUR_FG_SIN_V2_2",
+"t": "[resigned]",
+"tr": "Kanuni yönetmelik duvarının önünde, ben burada. İkimiz de planımız onaylansın diye bekliyoruz."
+},
+{
+"k": "BUR_FG_SIN_V3_1",
+"t": "[dry]",
+"tr": "Selimiye'ye ustalık eserim demiştim. Bu bekleme salonuna diyeceğim tek şey var: mimari kusur."
+},
+{
+"k": "BUR_FG_SIN_V3_2",
+"t": "[proud]",
+"tr": "Kubbem yüzyıllardır ayakta. Şu LED ekran tek bir sayıyı bile zor taşıyor."
+},
+{
+"k": "BUR_FG_NAS_1",
+"t": "[cheerful]",
+"tr": "Sandalyeye ters oturdum, eşeğe bindiğim gibi. Ben ekrana bakacağıma ekran bana baksın."
+},
+{
+"k": "BUR_FG_NAS_2",
+"t": "[mischievous]",
+"tr": "Komşudan ödünç kazan aldım, kazan doğurdu. Büro'nun işleri de öyle, beklettikçe çoğalır."
+},
+{
+"k": "BUR_FG_NAS_V2_1",
+"t": "[storytelling]",
+"tr": "Ziyafete sade gittim, yüzüme bakan olmadı. Kürkümü giyince herkes çağırdı. Ye kürküm, ye! Büro da kıyafete bakıyor."
+},
+{
+"k": "BUR_FG_NAS_V2_2",
+"t": "[amused]"
+},
+{
+"k": "BUR_FG_NAS_V3_1",
+"t": "[hopeful]"
+},
+{
+"k": "BUR_FG_NAS_V3_2",
+"t": "[chuckles]",
+"tr": "Bu beklemenin fıkrası yok bende. Daha sonu gelmedi ki anlatayım."
+},
+{
+"k": "BUR_FG_GAG_1",
+"t": "[proud]",
+"tr": "12 Nisan 1961'de Vostok 1 ile Dünya'yı 108 dakikada dolaştım. Burada 108 dakikada bir adım ilerleyemedim."
+},
+{
+"k": "BUR_FG_GAG_2",
+"t": "[cheerful]",
+"tr": "Kalkarken Poyekhali dedim, haydi gidelim demek. Büro'da söylüyorum, hiç işe yaramıyor."
+},
+{
+"k": "BUR_FG_GAG_V2_1",
+"t": "[optimistic]",
+"tr": "Uzay giysimi çıkarmadım; sıra bana gelir gelmez gideceğim. Gelirse tabii."
+},
+{
+"k": "BUR_FG_GAG_V2_2",
+"t": "[laughing]"
+},
+{
+"k": "BUR_FG_GAG_V3_1",
+"t": "[wry]",
+"tr": "Roketle yolculuk 108 dakikaydı. Bu bekleme daha uzun, ama hiç değilse yakıtı bitmiyor."
+},
+{
+"k": "BUR_FG_GAG_V3_2",
+"t": "[wistful]",
+"tr": "Uzayda tüy gibi hafiftim. Burada tek ağır şey, 1453 yazan o ekran."
+},
+{
+"k": "BUR_DOOR_1453_1",
+"t": "[formal]"
+},
+{
+"k": "BUR_DOOR_1453_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_1453_3",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_DOOR_1453_4",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_1492_1",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_1492_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1492_3",
+"t": "[disapproving]"
+},
+{
+"k": "BUR_DOOR_1517_1",
+"t": "[impressed]"
+},
+{
+"k": "BUR_DOOR_1517_2",
+"t": "[formal]"
+},
+{
+"k": "BUR_DOOR_1517_3",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_1789_1",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1789_2",
+"t": "[smug]"
+},
+{
+"k": "BUR_DOOR_1789_3",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_1969_1",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1969_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_1969_3",
+"t": "[slightly offended]"
+},
+{
+"k": "BUR_DOOR_2026_1",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_2026_2",
+"t": "[formal]"
+},
+{
+"k": "BUR_DOOR_2026_3",
+"t": "[weary]"
+},
+{
+"k": "BUR_DOOR_2150_1",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_2150_2",
+"t": "[formal]"
+},
+{
+"k": "BUR_DOOR_2150_3",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_MO44_1",
+"t": "[disapproving]"
+},
+{
+"k": "BUR_DOOR_MO44_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_MO44_3",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_MO776_1",
+"t": "[approving]"
+},
+{
+"k": "BUR_DOOR_MO776_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_MO776_3",
+"t": "[dry]"
+},
+{
+"k": "BUR_FG_NAP_V2_2",
+"t": "[haughty]"
+},
+{
+"k": "BUR_FG_NAP_V3_1",
+"t": "[bitter]",
+"tr": "Elba'dan kaçtım, Saint Helena'dan kaçamadım. Bu bekleme salonu da tıpkı Saint Helena, bir rüzgârı eksik."
+},
+{
+"k": "BUR_FG_NAP_V3_2",
+"t": "[scornful]",
+"tr": "Benim medeni kanunumu iki yüz yıl kullandılar. Bu büronun yönetmeliğini iki gün kullanmazlar."
+},
+{
+"k": "BUR_FG_HIT_V2_1",
+"t": "[grumbling]",
+"tr": "Bana 'boyacı' derlerdi, burada sahiden duvar boyatıyorlar. Hem de düz, tek renk."
+},
+{
+"k": "BUR_FG_HIT_V2_2",
+"t": "[complaining]"
+},
+{
+"k": "BUR_FG_HIT_V3_1",
+"t": "[sulking]",
+"tr": "Robot stajyer bana beklemeyi öğretiyor. En iyi öğrencisi benmişim, gidecek başka yerim yok çünkü."
+},
+{
+"k": "BUR_FG_HIT_V3_2",
+"t": "[defeated]"
+},
+{
+"k": "BUR_FG_CLE_V2_1",
+"t": "[annoyed, regal]",
+"tr": "Resimlerde elime hep yılan tutuşturuyorlar. Yılan sevmem ki ben! O yılandan tarihçiler bile emin değil."
+},
+{
+"k": "BUR_FG_CLE_V2_2",
+"t": "[haughty]",
+"tr": "Dokuz dil bilirim, bu masada hiçbiri işe yaramıyor. Burada tek bir dil geçiyor: kırtasiye."
+},
+{
+"k": "BUR_FG_CLE_V3_1",
+"t": "[offended]"
+},
+{
+"k": "BUR_FG_CLE_V3_2",
+"t": "[proud]",
+"tr": "Soyumda Mısır dilini ilk öğrenen benim. Bizimkiler üç yüz yıl geç kaldı; ben de bu sırada üç yüz yıl beklersem ödeşiriz."
+},
+{
+"k": "BUR_FG_CAE_V2_1",
+"t": "[pompous]",
+"tr": "Takvimi ben düzelttim, adı üstünde: Jülyen. Bu büro hâlâ kendi takvimini kullanıyor: her gün pazartesi."
+},
+{
+"k": "BUR_FG_CAE_V2_2",
+"t": "[dramatic]",
+"tr": "Rubicon'u geçtim, dönüşü yoktu. Bu çay ocağı da öyle, çay bitmeden kimse çıkamıyor."
+},
+{
+"k": "BUR_FG_CAE_V3_1",
+"t": "[relaxed]",
+"tr": "Randevum yaklaştı, 15 Mart. Necmi Bey 'bir çay daha, acele etmeyin' diyor. Hayatımda ilk kez birine güveniyorum."
+},
+{
+"k": "BUR_FG_CAE_V3_2",
+"t": "[low voice, tense]"
+},
+{
+"k": "BUR_FG_SHK_V2_1",
+"t": "[theatrical]"
+},
+{
+"k": "BUR_FG_SHK_V2_2",
+"t": "[mock offended]",
+"tr": "Sezar'ı ben ölümsüz ettim, adam hâlâ bana kızgın. Teşekkür beklemiyorum da, insan bir çay ısmarlar."
+},
+{
+"k": "BUR_FG_SHK_V3_1",
+"t": "[theatrical]"
+},
+{
+"k": "BUR_FG_SHK_V3_2",
+"t": "[generous]",
+"tr": "Saymışlar, bin yedi yüz kelime uydurmuşum. Bu büroya bir tane daha: 'evraksızlık'. Kullanın, telif istemem."
+},
+{
+"k": "BUR_FG_LEO_V2_1",
+"t": "[fascinated]",
+"tr": "Şu sarmal maketi inceledim. Tren dönüp dolaşıp başa geliyor, bir yere vardığı yok. Defterime çizdim, tersinden."
+},
+{
+"k": "BUR_FG_LEO_V2_2",
+"t": "[thoughtful]",
+"tr": "Şu sarkaca bir dişli eklesem saat olur, saat olursa zaman olur. Büro izin vermez tabii, biliyorum."
+},
+{
+"k": "BUR_FG_LEO_V3_1",
+"t": "[delighted]",
+"tr": "Bir hava vidası çizmiştim, siz helikopter diyorsunuz. Gelecekten gelen rehber söyledi, onunla tur yapıyorlarmış. Çizimlerimden biri ilk kez bitmiş."
+},
+{
+"k": "BUR_FG_LEO_V3_2",
+"t": "[wry]",
+"tr": "Kralın kollarında öldü derler, söylenti. Ama bu salonda ölmeyeceğim kesin: burada kimse ölmüyor, sadece bekliyor."
+},
+{
+"k": "BUR_FG_EIN_V2_1",
+"t": "[lecturing]",
+"tr": "Işık hızına yakın giden ikiz eve daha genç döner. Bu büroda bekleyen ikiz daha yaşlı döner. Ölçtüm."
+},
+{
+"k": "BUR_FG_EIN_V2_2",
+"t": "[amused]"
+},
+{
+"k": "BUR_FG_EIN_V3_1",
+"t": "[playful]"
+},
+{
+"k": "BUR_FG_EIN_V3_2",
+"t": "[resigned]",
+"tr": "Görelilik dururken Nobel'i bana fotoelektrik etkiden verdiler. Burada da formumu yanlış dosyaya koymuşlar. Alışığım."
+},
+{
+"k": "BUR_FG_GEN_V2_1",
+"t": "[gruff]",
+"tr": "Numaratörü kuşatalı kırk gün oldu, fişler hâlâ tek tek çıkıyor. Sağlam kaleymiş."
+},
+{
+"k": "BUR_FG_GEN_V2_2",
+"t": "[gruff]",
+"tr": "Benim bir Yasa'm vardı, bunların yönetmeliği var. Benimki daha kısaydı: ya itaat et ya atına bin."
+},
+{
+"k": "BUR_FG_GEN_V3_1",
+"t": "[grumbling]",
+"tr": "Torunum Kubilay koca Çin'i aldı, ben şu salonda bir sandalye alamadım. Hepsi numaralı."
+},
+{
+"k": "BUR_FG_GEN_V3_2",
+"t": "[annoyed]",
+"tr": "Kanuni'yle konuştum; kanun konusunda anlaştık, sıra konusunda olmadı. Adam 'önce dilekçe' diyor."
+},
+{
+"k": "BUR_FG_COL_V2_1",
+"t": "[confident]"
+},
+{
+"k": "BUR_FG_COL_V2_2",
+"t": "[sheepish]",
+"tr": "Dünyanın yuvarlak olduğunu herkes biliyordu, mesele büyüklüğüydü; ben küçük hesapladım. Bu büroyu da öyle: koridor bitmiyor."
+},
+{
+"k": "BUR_FG_COL_V3_1",
+"t": "[confident, stubborn]"
+},
+{
+"k": "BUR_FG_COL_V3_2",
+"t": "[frustrated]",
+"tr": "Ay tutulmasını önceden bilip adalıları korkutmuştum. Bu büroda saat kaç, onu bile bilemiyorum."
+},
+{
+"k": "BUR_FG_SUL_V2_1",
+"t": "[dignified, weary]",
+"tr": "On üç sefere çıktım: Belgrad, Rodos, Mohaç, Viyana. Şu koridorun sonuna hâlâ varamadım; yönetmelik izin vermiyor."
+},
+{
+"k": "BUR_FG_SUL_V2_2",
+"t": "[thoughtful]",
+"tr": "Mimar Sinan'ı tanırım; bir binada önce temeli sorar. Buranın temeli yok, bina zamanın dışında duruyor."
+},
+{
+"k": "BUR_FG_SUL_V3_1",
+"t": "[wistful]"
+},
+{
+"k": "BUR_FG_SUL_V3_2",
+"t": "[dignified]",
+"tr": "Muhteşem dediler, Kanuni dediler. Burada bir ad daha taktılar: 'dosya 1520-S'. En az sevdiğim bu."
+},
+{
+"k": "BUR_FG_GUI_V2_1",
+"t": "[announcing, cheerful]",
+"tr": "Grup, dikkat! Koridordaki kapılar başka yüzyıllara açılıyor. Geçen turda biri 1204'e girdi, hâlâ bekliyoruz."
+},
+{
+"k": "BUR_FG_GUI_V2_2",
+"t": "[amused]",
+"tr": "Bizim zamanımızda kâğıt müzede durur. Bu büro da koca bir müze, yalnız içindekiler hâlâ çalıştığını sanıyor."
+},
+{
+"k": "BUR_FG_GUI_V3_1",
+"t": "[conspiratorial]",
+"tr": "Turda 'Napolyon'la fotoğraf' da var. Sandalyeden inmiyor, mecbur aşağıdan çekiyoruz. Uzun çıkıyor, çok memnun."
+},
+{
+"k": "BUR_FG_GUI_V3_2",
+"t": "[cheerful]"
+},
+{
+"k": "BUR_FG_ROB_V2_1",
+"t": "[flat, proud]"
+},
+{
+"k": "BUR_FG_ROB_V2_2",
+"t": "[flat, amazed]"
+},
+{
+"k": "BUR_FG_ROB_V3_1",
+"t": "[monotone]"
+},
+{
+"k": "BUR_FG_ROB_V3_2",
+"t": "[gentle, flat]"
+},
+{
+"k": "BUR_FG_ARC_V2_1",
+"t": "[fascinated]",
+"tr": "Yeni bulgu: 'delgeç' denen bir alet, kâğıda aynı anda iki delik açıyor. Neden iki? Ekip üç gündür bunu tartışıyor."
+},
+{
+"k": "BUR_FG_ARC_V2_2",
+"t": "[lecturing]"
+},
+{
+"k": "BUR_FG_ARC_V3_1",
+"t": "[triumphant]",
+"tr": "İnce belli bir çay bardağı bulduk. Beli neden ince, onu da çözdük: tutulsun diye. İlk kesin bulgumuz."
+},
+{
+"k": "BUR_FG_ARC_V3_2",
+"t": "[puzzled]"
+},
+{
+"k": "BUR_FG_SUL_1",
+"t": "[dignified, annoyed]",
+"tr": "Kanun koymak benim işimdi. Şu yönetmeliği okudum: 'Madde 31 Şubat.' Şubatın otuz biri mi olur? Düzelttim, mühürledim; kimse bakmadı."
+},
+{
+"k": "BUR_FG_SUL_2",
+"t": "[wry]",
+"tr": "Bana 'Muhteşem' derlerdi; burada 'sıradaki' diyorlar. Kırk altı yıl tahtta oturdum, bunlar beni daha uzun oturtacak."
+},
+{
+"k": "BUR_FG_SUL_3",
+"t": "[offended]"
+},
+{
+"k": "BUR_FG_GUI_1",
+"t": "[calling out, cheerful]"
+},
+{
+"k": "BUR_FG_GUI_2",
+"t": "[apologetic]",
+"tr": "Öğle arası tur fiyatına dahil değil. Burada hiç bitmediği için ayrıca ücret alıyoruz."
+},
+{
+"k": "BUR_FG_ROB_1",
+"t": "[polite, flat]"
+},
+{
+"k": "BUR_FG_ROB_2",
+"t": "[flat, amazed]"
+},
+{
+"k": "BUR_FG_ARC_1",
+"t": "[excited]",
+"tr": "3024'ten geldim, arkeoloğum. Bu çekmecelerde 'evrak' denen bir şey bulduk, ne işe yarar hâlâ çözemedik."
+},
+{
+"k": "BUR_FG_ARC_2",
+"t": "[lecturing]"
+},
+{
+"k": "BUR_FG_NAP_1",
+"t": "[defensive, loud]",
+"tr": "Sandalyeye çıktım diye aklınıza bir şey gelmesin. Boyum bir altmış dokuz! Benim zamanımda ortalamanın üstüydü bu. O 'kısa' diyen de bir İngiliz karikatürcüydü."
+},
+{
+"k": "BUR_FG_NAP_2",
+"t": "[offended]"
+},
+{
+"k": "BUR_FG_NAP_3",
+"t": "[ranting]"
+},
+{
+"k": "BUR_FG_HIT_R",
+"t": "[hesitant]"
+},
+{
+"k": "BUR_FG_HIT_1",
+"t": "[bitter]"
+},
+{
+"k": "BUR_FG_HIT_2",
+"t": "[sulking]",
+"tr": "Beni köşeye diktiler, başvurum incelenene kadar. Yani sonsuza kadar."
+},
+{
+"k": "BUR_FG_CLE_1",
+"t": "[exasperated]",
+"tr": "Büyük Piramit benden iki bin beş yüz yıl yaşlı. Yani ben Ay'a inişe piramitten daha yakınım! Sıradakilere anlatıyorum, kimse inanmıyor."
+},
+{
+"k": "BUR_FG_CLE_2",
+"t": "[annoyed, regal]"
+},
+{
+"k": "BUR_FG_CAE_1",
+"t": "[uneasy]"
+},
+{
+"k": "BUR_FG_CAE_2",
+"t": "[pompous]"
+},
+{
+"k": "BUR_FG_CAE_3",
+"t": "[indignant]",
+"tr": "Bir de ben 'Sen de mi Brütüs' falan demedim, Yunanca bir şey dedim. Senin oyunun yüzünden herkes Latince sanıyor, Shakespeare!"
+},
+{
+"k": "BUR_FG_SHK_R",
+"t": "[smug]"
+},
+{
+"k": "BUR_FG_SHK_1",
+"t": "[theatrical]"
+},
+{
+"k": "BUR_FG_SHK_2",
+"t": "[amused]",
+"tr": "Adımı altı ayrı biçimde yazdım, altısını da imzaladım. Memur hangisi sensin diye soruyor. Ben de bilmiyorum."
+},
+{
+"k": "BUR_FG_LEO_1",
+"t": "[mischievous]",
+"tr": "Formu ayna yazısıyla doldurdum. Memur ayna bulana kadar bir şey daha icat ederim."
+},
+{
+"k": "BUR_FG_LEO_2",
+"t": "[excited]",
+"tr": "Bu dişlileri görünce aklıma bir uçan makine geldi. Yönetmelikte 'kanat' diye madde yok, yani yasak da değil."
+},
+{
+"k": "BUR_FG_LEO_3",
+"t": "[calm]"
+},
+{
+"k": "BUR_FG_EIN_1",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_FG_EIN_2",
+"t": "[sighs]"
+},
+{
+"k": "BUR_FG_GEN_1",
+"t": "[fierce]"
+},
+{
+"k": "BUR_FG_GEN_2",
+"t": "[proud]",
+"tr": "Ben yam diye bir ulak yolu kurdum; her menzilde taze at, haber birkaç günde elimde. Burada dilekçe dört yüz yıl."
+},
+{
+"k": "BUR_FG_COL_1",
+"t": "[insistent]"
+},
+{
+"k": "BUR_FG_COL_2",
+"t": "[confident]"
+},
+{
+"k": "BUR_BLIND",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_BLIND_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_CLOCKKNOB",
+"t": "[dry]"
+},
+{
+"k": "BUR_CLOCKKNOB_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_TYPEWRITER",
+"t": "[dry]"
+},
+{
+"k": "BUR_TYPEWRITER_2",
+"t": "[puzzled]",
+"tr": "Tak tak tak. Daha ben yazmadan evrakta yazılı çıkıyor."
+},
+{
+"k": "BUR_STAMP_OK",
+"t": "[brisk]"
+},
+{
+"k": "BUR_STAMP_NO",
+"t": "[formal]"
+},
+{
+"k": "BUR_STAMP_MISSING",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_TUBE",
+"t": "[relieved, dry]"
+},
+{
+"k": "BUR_TUBE_2",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_DRAWER",
+"t": "[curious]"
+},
+{
+"k": "BUR_DRAWER_2",
+"t": "[formal]"
+},
+{
+"k": "BUR_DRAWER_3",
+"t": "[low voice]"
+},
+{
+"k": "BUR_FOUNDER",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_FOUNDER_2",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_CALENDAR",
+"t": "[thoughtful]",
+"tr": "Yaprak takvim. Her yaprakta aynı gün: bugün. Oysa bugün diye bir şey yok."
+},
+{
+"k": "BUR_CALENDAR_2",
+"t": "[weary]"
+},
+{
+"k": "BUR_GLOBE",
+"t": "[firm]"
+},
+{
+"k": "BUR_GLOBE_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_GLOBE_3",
+"t": "[resigned]"
+},
+{
+"k": "BUR_SECOND_1",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_SECOND_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_SECOND_3",
+"t": "[serious]"
+},
+{
+"k": "BUR_SECOND_4",
+"t": "[quietly pleased]"
+},
+{
+"k": "BUR_SECOND_ALL",
+"t": "[satisfied, dry]"
+},
+{
+"k": "BUR_NOTICE_A",
+"t": "[reading aloud]"
+},
+{
+"k": "BUR_NOTICE_A_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_NOTICE_B",
+"t": "[reading aloud]"
+},
+{
+"k": "BUR_NOTICE_C",
+"t": "[low voice]"
+},
+{
+"k": "BUR_NOTICE_D",
+"t": "[reading aloud, dry]"
+},
+{
+"k": "BUR_CCLOCK0",
+"t": "[dry]"
+},
+{
+"k": "BUR_CCLOCK1",
+"t": "[skeptical]",
+"tr": "Su saati. Damlıyor; sayıyor mu, orası meçhul."
+},
+{
+"k": "BUR_CCLOCK2",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_CCLOCK3",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_CCLOCK4",
+"t": "[dry]"
+},
+{
+"k": "BUR_COOLER",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_COOLER_2",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_PALM",
+"t": "[dry]",
+"tr": "Areka palmiyesi. Büronun tek canlı memuru, o da sulanmıyor."
+},
+{
+"k": "BUR_PALM_2",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_CEMAL",
+"t": "[bored]"
+},
+{
+"k": "BUR_CEMAL_2",
+"t": "[grumpy]",
+"tr": "Daktilo bozuk değil, çağ bozuk. Sıraya girin."
+},
+{
+"k": "BUR_TROLLEY",
+"t": "[brisk]"
+},
+{
+"k": "BUR_TROLLEY_2",
+"t": "[out of breath]",
+"tr": "Yolu açın, evrak koşuyor! Evrak hep koşar."
+},
+{
+"k": "BUR_MEHTER",
+"t": "[mildly annoyed]"
+},
+{
+"k": "BUR_MEHTER_2",
+"t": "[quietly]"
+},
+{
+"k": "BUR_TEAPOT",
+"t": "[dry]"
+},
+{
+"k": "BUR_TEAPOT_2",
+"t": "[curious]"
+},
+{
+"k": "BUR_NECMI",
+"t": "[warmly]",
+"tr": "Çay mı evladım? Bir lira. Yok yok, ücretsiz; sen tabelaya bakma, fiyat eskidi."
+},
+{
+"k": "BUR_NECMI_2",
+"t": "[warmly]"
+},
+{
+"k": "BUR_NECMI_3",
+"t": "[proud]"
+},
+{
+"k": "BUR_DISPLAY",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_DISPLAY_2",
+"t": "[approving]"
+},
+{
+"k": "BUR_TICKET",
+"t": "[dry]"
+},
+{
+"k": "BUR_TICKET_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_TICKET_3",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_GHOST",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_GHOST_2",
+"t": "[amused]"
+},
+{
+"k": "BUR_GHOST_3",
+"t": "[dry]",
+"tr": "Astronot da bekliyor. Burada uzay boşluğu bile sıraya giriyor."
+},
+{
+"k": "BUR_BELL",
+"t": "[annoyed, polite]",
+"tr": "Zil iki kere çalınmaz efendim. Peki, buyurun, ne kaybettiniz?"
+},
+{
+"k": "BUR_BELL_2",
+"t": "[annoyed]"
+},
+{
+"k": "BUR_NOKIA",
+"t": "[impressed]"
+},
+{
+"k": "BUR_NOKIA_2",
+"t": "[curious]"
+},
+{
+"k": "BUR_SANDAL",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_SANDAL_2",
+"t": "[formal]"
+},
+{
+"k": "BUR_LOSTSHELF",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_LOSTSHELF_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_LOSTSHELF_3",
+"t": "[dry]"
+},
+{
+"k": "BUR_LOSTSHELF_4",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_TOLGA_FILE",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_TOLGA_FILE_2",
+"t": "[curious]"
+},
+{
+"k": "BUR_ARCHDRAWER",
+"t": "[dry]"
+},
+{
+"k": "BUR_ARCHDRAWER_2",
+"t": "[reading aloud]"
+},
+{
+"k": "BUR_HATICE",
+"t": "[brisk]"
+},
+{
+"k": "BUR_HATICE_2",
+"t": "[proud, tired]"
+},
+{
+"k": "BUR_PARADOKS",
+"t": "[soothing, polite]"
+},
+{
+"k": "BUR_PARADOKS_2",
+"t": "[patient]"
+},
+{
+"k": "BUR_PARADOKS_3",
+"t": "[formal]",
+"tr": "Form yedi nüsha: bir nüsha geçmişe, biri geleceğe, kalanı bana."
+},
+{
+"k": "BUR_DIRECTOR",
+"t": "[low voice]"
+},
+{
+"k": "BUR_DIRECTOR_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DIRECTOR_3",
+"t": "[whispers]"
+},
+{
+"k": "BUR_REGWALL",
+"t": "[formal]"
+},
+{
+"k": "BUR_REGWALL_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_ATRIUMWIN",
+"t": "[calm]"
+},
+{
+"k": "BUR_ATRIUMWIN_2",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_TIMELINE",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_TIMELINE_2",
+"t": "[uneasy]"
+},
+{
+"k": "BUR_PENDULUM",
+"t": "[dry]"
+},
+{
+"k": "BUR_PENDULUM_2",
+"t": "[curious]"
+},
+{
+"k": "BUR_DOOR_MO2560_1",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_MO2560_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_MO2560_3",
+"t": "[approving]"
+},
+{
+"k": "BUR_DOOR_1215_1",
+"t": "[formal]"
+},
+{
+"k": "BUR_DOOR_1215_2",
+"t": "[impressed, dry]"
+},
+{
+"k": "BUR_DOOR_1215_3",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1347_1",
+"t": "[disapproving]"
+},
+{
+"k": "BUR_DOOR_1347_2",
+"t": "[grave]"
+},
+{
+"k": "BUR_DOOR_1347_3",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_1455_1",
+"t": "[approving]"
+},
+{
+"k": "BUR_DOOR_1455_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_1455_3",
+"t": "[resigned]"
+},
+{
+"k": "BUR_DOOR_1687_1",
+"t": "[impressed]",
+"tr": "1687. Newton'un Principia'sı yayımlandı. Basım masrafını arkadaşı Halley karşıladı. Böyle başvuru sahibi az bulunur."
+},
+{
+"k": "BUR_DOOR_1687_2",
+"t": "[envious, flat]"
+},
+{
+"k": "BUR_DOOR_1687_3",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1769_1",
+"t": "[slightly offended]"
+},
+{
+"k": "BUR_DOOR_1769_2",
+"t": "[approving]"
+},
+{
+"k": "BUR_DOOR_1769_3",
+"t": "[thoughtful]"
+},
+{
+"k": "BUR_DOOR_1815_1",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_1815_2",
+"t": "[low voice]"
+},
+{
+"k": "BUR_DOOR_1815_3",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_DOOR_1903_1",
+"t": "[weary]"
+},
+{
+"k": "BUR_DOOR_1903_2",
+"t": "[dry]"
+},
+{
+"k": "BUR_DOOR_1903_3",
+"t": "[formal]"
+},
+{
+"k": "BUR_DOOR_1914_1",
+"t": "[grave]"
+},
+{
+"k": "BUR_DOOR_1914_2",
+"t": "[grave, dry]",
+"tr": "1914. Yanlış sokağa giren araba Princip'in tam önünde durdu. Ben buna 'dikkatsizlik' derim. Burada adı 'dünya savaşı'."
+},
+{
+"k": "BUR_DOOR_1914_3",
+"t": "[disapproving]"
+},
+{
+"k": "BUR_DOOR_1945_1",
+"t": "[flat]",
+"tr": "1945. İkinci Dünya Savaşı sona erdi. Dosya kapandı. Köşedeki bey hariç; o hâlâ duvara bakıyor."
+},
+{
+"k": "BUR_DOOR_1945_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1945_3",
+"t": "[skeptical]"
+},
+{
+"k": "BUR_DOOR_1989_1",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_DOOR_1989_2",
+"t": "[smug]"
+},
+{
+"k": "BUR_DOOR_1989_3",
+"t": "[quietly approving]"
+},
+{
+"k": "BUR_AMB_G1_1_1",
+"t": "[boastful]"
+},
+{
+"k": "BUR_AMB_G1_1_2",
+"t": "[unimpressed]",
+"tr": "Ben koca bir kıtayı. Sen son günlerini bir adada geçirdin."
+},
+{
+"k": "BUR_AMB_G1_2_1",
+"t": "[casual]"
+},
+{
+"k": "BUR_AMB_G1_2_2",
+"t": "[grumbling]"
+},
+{
+"k": "BUR_AMB_G1_2_4",
+"t": "[determined]"
+},
+{
+"k": "BUR_AMB_G1_3_1",
+"t": "[teasing]"
+},
+{
+"k": "BUR_AMB_G1_3_3",
+"t": "[smug]"
+},
+{
+"k": "BUR_AMB_G2_1_1",
+"t": "[polite, flat]"
+},
+{
+"k": "BUR_AMB_G2_1_2",
+"t": "[impatient]"
+},
+{
+"k": "BUR_AMB_G2_1_3",
+"t": "[cheerful, flat]"
+},
+{
+"k": "BUR_AMB_G2_2_1",
+"t": "[smug]",
+"tr": "Ben sürgünde hiç değilse deniz manzarasına bakıyordum."
+},
+{
+"k": "BUR_AMB_G2_2_2",
+"t": "[whining, loud]"
+},
+{
+"k": "BUR_AMB_G2_2_3",
+"t": "[monotone]"
+},
+{
+"k": "BUR_AMB_G2_3_1",
+"t": "[uneasy]"
+},
+{
+"k": "BUR_AMB_G2_3_2",
+"t": "[monotone]"
+},
+{
+"k": "BUR_AMB_G2_3_3",
+"t": "[petulant]"
+},
+{
+"k": "BUR_AMB_G2_3_4",
+"t": "[monotone]"
+},
+{
+"k": "BUR_AMB_G3_1_1",
+"t": "[hurt]",
+"tr": "Kitabıma 'Milyon' diye lakap taktılar. Güya hep abartıyormuşum."
+},
+{
+"k": "BUR_AMB_G3_1_2",
+"t": "[bitter]",
+"tr": "Ben gördüğümü olduğu gibi anlattım, ev hapsi verdiler."
+},
+{
+"k": "BUR_AMB_G3_1_3",
+"t": "[amused]",
+"tr": "Demek abartmanın cezası daha az."
+},
+{
+"k": "BUR_AMB_G3_2_1",
+"t": "[proud]"
+},
+{
+"k": "BUR_AMB_G3_2_2",
+"t": "[nostalgic]",
+"tr": "Biz uzağı görmek için kalkar, yürürdük."
+},
+{
+"k": "BUR_AMB_G3_2_3",
+"t": "[smug]",
+"tr": "Sen yirmi dört yılda, ben bir akşamda. Verimlilik ortada."
+},
+{
+"k": "BUR_AMB_G4_1_1",
+"t": "[sighs]",
+"tr": "Altı yüzden fazla eser yazdım, yine de ondan bundan borç istedim."
+},
+{
+"k": "BUR_AMB_G4_1_2",
+"t": "[dry]",
+"tr": "Ben iki Nobel aldım, laboratuvarın faturası hâlâ aklımda."
+},
+{
+"k": "BUR_AMB_G4_1_3",
+"t": "[wry]",
+"tr": "Demek ki dehanın ödülü faturaya yetmiyor."
+},
+{
+"k": "BUR_AMB_G4_2_1",
+"t": "[softly, wistful]",
+"tr": "Radyum şişeleri geceleri karanlıkta hafif hafif parlardı. Yorulunca onları seyrederdim."
+},
+{
+"k": "BUR_AMB_G4_2_2",
+"t": "[boastful]",
+"tr": "Don Giovanni'nin uvertürünü prömiyerden bir gece önce yazmışım, öyle derler."
+},
+{
+"k": "BUR_AMB_G4_2_3",
+"t": "[dry]",
+"tr": "Bu büronun teslim tarihleri sizden hiç ders almamış, görüyorum."
+},
+{
+"k": "BUR_AMB_G5_1_1",
+"t": "[proud]",
+"tr": "Süleymaniye'de kandilin isini ayrı bir odada topladık, mürekkep oldu. Hiçbir şey boşa gitmedi."
+},
+{
+"k": "BUR_AMB_G5_1_2",
+"t": "[amused]",
+"tr": "Burada da öyle usta. Beklediğin boşa gitmiyor, evraka dönüşüyor."
+},
+{
+"k": "BUR_AMB_G5_2_1",
+"t": "[playful]",
+"tr": "Usta, bana bir eşek ahırı yapsan ya, oraya da ters otururum."
+},
+{
+"k": "BUR_AMB_G5_2_2",
+"t": "[deadpan]"
+},
+{
+"k": "BUR_AMB_G5_2_3",
+"t": "[chuckles]",
+"tr": "Dilekçeyi eşeğe yazdırırım, o benden sabırlı."
+},
+{
+"k": "BUR_AMB_G6_1_1",
+"t": "[eager]"
+},
+{
+"k": "BUR_AMB_G6_1_2",
+"t": "[cheerful, casual]"
+},
+{
+"k": "BUR_AMB_G6_1_3",
+"t": "[exasperated]",
+"tr": "Ben bir ömür kanıt aradım, sen pencereden baktın. Haksızlık."
+},
+{
+"k": "BUR_AMB_G6_2_1",
+"t": "[proud]",
+"tr": "Teleskopsuz gördüm Galileo, Dünya olduğu gibi pencereye sığdı."
+},
+{
+"k": "BUR_AMB_G6_2_2",
+"t": "[grumbling]"
+},
+{
+"k": "BUR_AMB_G6_2_3",
+"t": "[laughing]",
+"tr": "Roketle çıkınca cilaya gerek kalmıyor."
+},
+{
+"k": "BUR_AMB_G7_1_1",
+"t": "[indignant]",
+"tr": "Oyun benim adımı taşıyor, ben üçüncü perdede ölüyorum!"
+},
+{
+"k": "BUR_AMB_G7_1_2",
+"t": "[soothing]"
+},
+{
+"k": "BUR_AMB_G7_1_3",
+"t": "[grumbling]"
+},
+{
+"k": "BUR_AMB_G7_2_1",
+"t": "[disappointed]"
+},
+{
+"k": "BUR_AMB_G7_2_2",
+"t": "[matter-of-fact]",
+"tr": "Onu 1920'lerde Cardini diye bir aşçı icat etmiş, Meksika'da."
+},
+{
+"k": "BUR_AMB_G7_2_3",
+"t": "[gloomy]",
+"tr": "İki bin yıl sonra adım kala kala bir tabağa kaldı."
+},
+{
+"k": "BUR_AMB_G7_3_1",
+"t": "[suspicious]"
+},
+{
+"k": "BUR_AMB_G7_3_2",
+"t": "[warmly]",
+"tr": "Yok efendim, sadece zamanla demlendi. Hem de çok demlendi."
+},
+{
+"k": "BUR_AMB_G8_1_1",
+"t": "[earnest]"
+},
+{
+"k": "BUR_AMB_G8_1_2",
+"t": "[bored]"
+},
+{
+"k": "BUR_AMB_G8_1_3",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_AMB_G8_1_4",
+"t": "[bored]"
+},
+{
+"k": "BUR_AMB_G8_2_1",
+"t": "[embarrassed]",
+"tr": "Orada yaşayanlara 'Hintli' dedim; Hindistan'a vardım sanıyordum."
+},
+{
+"k": "BUR_AMB_G8_2_2",
+"t": "[curious]"
+},
+{
+"k": "BUR_AMB_G8_2_3",
+"t": "[sheepish]"
+},
+{
+"k": "BUR_AMB_G8_2_4",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_AMB_G9_1_1",
+"t": "[weary]",
+"tr": "Şikâyet masasında yüz yirmi dilekçe var, hepsi 'şikâyet masası çok yavaş' diyor."
+},
+{
+"k": "BUR_AMB_G9_1_2",
+"t": "[calm]"
+},
+{
+"k": "BUR_AMB_G9_1_3",
+"t": "[casual]",
+"tr": "Haklılar. Ondan hepsini reddediyorum ya, kendime dava açacak değilim."
+},
+{
+"k": "BUR_AMB_G9_2_1",
+"t": "[perplexed]"
+},
+{
+"k": "BUR_AMB_G9_2_2",
+"t": "[wry]"
+},
+{
+"k": "BUR_AMB_G10_1_1",
+"t": "[proud]",
+"tr": "Dünya tarihini bir metrelik makete sığdırdım. Hepsi tek masada."
+},
+{
+"k": "BUR_AMB_G10_1_2",
+"t": "[amused]"
+},
+{
+"k": "BUR_AMB_G10_1_3",
+"t": "[sighs]",
+"tr": "Benim defterlerim aynada okunur, tersten yazarım. Burada ayna kullanmak bile dilekçeye tabi."
+},
+{
+"k": "BUR_AMB_G10_2_1",
+"t": "[curious]",
+"tr": "Milano Dükü'ne başvururken neyi öne çıkarmıştın?"
+},
+{
+"k": "BUR_AMB_G10_2_2",
+"t": "[casual]"
+},
+{
+"k": "BUR_AMB_G10_2_3",
+"t": "[amused]"
+},
+{
+"k": "BUR_AMB_G10_2_4",
+"t": "[wry]",
+"tr": "Özgeçmişi kimse sonuna kadar okumaz ki."
+},
+{
+"k": "BUR_AMB_G11_1_1",
+"t": "[announcing, cheerful]",
+"tr": "Sağ tarafta Tarihe İtiraz Birimi. Oturanların hepsine sorsanız, tarih onları yanlış yazmış."
+},
+{
+"k": "BUR_AMB_G11_1_2",
+"t": "[conspiratorial]",
+"tr": "Bir kısmı haklı, bir kısmı sandalyenin üstünde. Fotoğraf çekerken lütfen ikisini karıştırmayın."
+},
+{
+"k": "BUR_AMB_G11_2_1",
+"t": "[persuasive, cheerful]"
+},
+{
+"k": "BUR_AMB_G11_2_2",
+"t": "[apologetic]",
+"tr": "Fişlerin iadesi yok. İade için başka bir sıraya girmek gerek, o da bu sıra."
+},
+{
+"k": "BUR_AMB_G12_1_1",
+"t": "[awed]",
+"tr": "Elimde ağır, bronz bir nesne var, üzerinde 'ONAYLANDI' yazıyor. Muhtemelen bir tanrının imzası."
+},
+{
+"k": "BUR_AMB_G12_1_2",
+"t": "[lecturing]"
+},
+{
+"k": "BUR_AMB_G12_2_1",
+"t": "[fascinated]",
+"tr": "Bu kutu kâğıdı yutuyor, ışık saçıyor, bir de ses çıkarıyor. Adı 'fotokopi'."
+},
+{
+"k": "BUR_AMB_G12_2_2",
+"t": "[solemn]"
+},
+{
+"k": "BUR_WAIT_N_1",
+"t": "[matter-of-fact]"
+},
+{
+"k": "BUR_WAIT_N_2",
+"t": "[formal]"
+},
+{
+"k": "BUR_WAIT_N_3",
+"t": "[deadpan]"
+},
+{
+"k": "D_AYA_TOP_AFTER",
+"t": "[out of breath, awed]"
+},
+{
+"k": "D_AYA_TOP",
+"t": "[out of breath, awed]"
+},
+{
+"k": "D_AYA_CLERK",
+"t": "[shouting]"
+},
+{
+"k": "D_GAL_TOP",
+"t": "[out of breath, happy]",
+"tr": "Galata'nın tepesi! Bu kule 2026'da da burada. Ama şimdi bilet yok, kuyruk yok... asansör de yok."
+},
+{
+"k": "D_GAL_NOTARY",
+"t": "[shouting, out of breath]"
+},
+{
+"k": "D_CLIMB_LEAP",
+"t": "[out of breath, thrilled]",
+"tr": "Hop! ...Bir daha yapmam bunu. Yani... muhtemelen yaparım."
+},
+{
+"k": "DST_VENDO_IDLE_4",
+"t": "[sly]"
+},
+{
+"k": "DST_VENDB_IDLE_4",
+"t": "[persuasive]",
+"tr": "Al, tadına bak, bedava! Beğenirsen iki katı."
+},
+{
+"k": "DST_AZAP_IDLE_3",
+"t": "[grumbling]",
+"tr": "Yeniçeriye pilav, bize bulgur. Eh, bulgur da doyurur. Kıskanmıyoruz. Azıcık."
+},
+{
+"k": "DST_JAN_IDLE_1",
+"t": "[stern]",
+"tr": "Kazanımıza dokunma! O kazan bizim sancağımızdır."
+},
+{
+"k": "NPC_CROWD_GAL_6",
+"t": "[sly]"
+},
+{
+"k": "NPC_CROWD_GAL_5",
+"t": "[sighs]"
+},
+{
+"k": "CL_BARK_FISH",
+"t": "[calling out]"
+},
+{
+"k": "CL_BARK_POTS",
+"t": "[calling out]"
+},
+{
+"k": "CL_BARK_J_MOVE",
+"t": "[shouting]"
+},
+{
+"k": "CL_BARK_MOVE",
+"t": "[commanding]"
+},
+{
+"k": "NPC_CROWD_CAMP_2",
+"t": "[curious, loud]"
+},
+{
+"k": "NPC_CROWD_BYZ_8",
+"t": "[complaining]",
+"tr": "Türk topu patladı mı bütün şehir sallanıyor. Raftan tencerelerim düştü, üç tane."
+},
+{
+"k": "DST_CHILDB_IDLE_1",
+"t": "[earnest, childlike]"
+},
+{
+"k": "DST_WOMB_IDLE_2",
+"t": "[scolding]"
+},
+{
+"k": "DST_CHILD_COPY_1",
+"t": "[giggling]"
+},
+{
+"k": "DST_CHILDB_IDLE_4",
+"t": "[cheerful]"
+},
+{
+"k": "DST_ODD_BUMP_B_2",
+"t": "[startled]"
+},
+{
+"k": "DST_PORTER_IDLE_4",
+"t": "[tired]"
+},
+{
+"k": "DST_T_REPLY_5",
+"t": "[muttering]"
+},
+{
+"k": "DST_T_REPLY_4",
+"t": "[dry]"
+},
+{
+"k": "DST_T_REPLY_2",
+"t": "[sarcastic, polite]"
+},
+{
+"k": "DST_CIVB_AGAIN_2",
+"t": "[whispers]"
+},
+{
+"k": "DST_FISHER_IDLE_3",
+"t": "[cheerful]"
+},
+{
+"k": "DST_FISHER_IDLE_4",
+"t": "[curious]"
+},
+{
+"k": "DST_FISHER_IDLE_1",
+"t": "[amused]"
+},
+{
+"k": "DST_FISHER_IDLE_5",
+"t": "[resigned]"
+},
+{
+"k": "DST_DERV_FEZ_1",
+"t": "[gentle, wise]"
+},
+{
+"k": "DST_ODD_SWORD_O_1",
+"t": "[suspicious]"
+},
+{
+"k": "DST_ODD_BUMP_O_1",
+"t": "[annoyed, loud]"
+},
+{
+"k": "DST_WARN_O_1",
+"t": "[stern]"
+},
+{
+"k": "DST_WARN_O_3",
+"t": "[threatening]",
+"tr": "Son kez söylüyorum, düzgün dur! Ordunun düzeni bozulmaz."
+},
+{
+"k": "DST_BYZSOL_IDLE_7",
+"t": "[suspicious]"
+},
+{
+"k": "DST_ODD_SWORD_B_1",
+"t": "[commanding]"
+},
+{
+"k": "DST_WARN_B_1",
+"t": "[stern]"
+},
+{
+"k": "DST_WARN_B_3",
+"t": "[weary]"
+},
+{
+"k": "DST_WARN_B_2",
+"t": "[threatening]"
+},
+{
+"k": "DST_WARN_G_1",
+"t": "[smooth, sly]"
+},
+{
+"k": "D_CAT_FOUND",
+"t": "[delighted]"
+},
+{
+"k": "NPC_KID_THANKS_1",
+"t": "[overjoyed, childlike]"
+},
+{
+"k": "NPC_KID_THANKS_2",
+"t": "[sweet, childlike]"
+},
+{
+"k": "D_CARRY_SPILL_1",
+"t": "[startled]"
+},
+{
+"k": "D_CARRY_SPILL_2",
+"t": "[tense]"
+},
+{
+"k": "D_CARRY_SPILL_3",
+"t": "[disappointed]"
+},
+{
+"k": "D_FORM_ALL",
+"t": "[satisfied, formal]"
+},
+{
+"k": "D_NIHAT_WATER",
+"t": "[formal]"
+},
+{
+"k": "D_NIHAT_SEYYAH",
+"t": "[quietly proud]"
+},
+{
+"k": "D_NIHAT_FLY_FIRST",
+"t": "[deadpan]"
+},
+{
+"k": "D_NIHAT_CLOAK_EMPTY",
+"t": "[dry]"
+},
+{
+"k": "D_NIHAT_CLOAK_TALK",
+"t": "[matter-of-fact]",
+"tr": "Görünmezken sorgu olmaz. Karşıdaki, boşlukla konuştuğunu sanır."
+},
+{
+"k": "D_NIHAT_EDGE",
+"t": "[formal]"
+},
+{
+"k": "D_NIHAT_CLOAK_OUT",
+"t": "[resigned]"
+},
+{
+"k": "D_NIHAT_VIEW",
+"t": "[thoughtful]"
+},
+{
+"k": "D_NIHAT_EXPLORE",
+"t": "[curious]"
+},
+{
+"k": "D_WIT_SOL_1",
+"t": "[panicked, shouting]"
+},
+{
+"k": "D_WIT_SOL_2",
+"t": "[frightened]"
+},
+{
+"k": "D_WIT_SOL_3",
+"t": "[shouting]"
+},
+{
+"k": "D_WIT_SOL_4",
+"t": "[pleading]"
+},
+{
+"k": "D_WIT_SOL_5",
+"t": "[shouting]",
+"tr": "Bölükbaşına haber verin, gökte kayıtsız bir adam var!"
+},
+{
+"k": "D_WIT_AZ_1",
+"t": "[amazed]"
+},
+{
+"k": "D_WIT_AZ_2",
+"t": "[nervous]"
+},
+{
+"k": "D_WIT_AZ_3",
+"t": "[excited]"
+},
+{
+"k": "D_WIT_AZ_4",
+"t": "[stammering]"
+},
+{
+"k": "D_WIT_TWN_1",
+"t": "[horrified]"
+},
+{
+"k": "D_WIT_TWN_2",
+"t": "[bewildered]"
+},
+{
+"k": "D_WIT_TWN_3",
+"t": "[whispers]"
+},
+{
+"k": "D_WIT_TWN_4",
+"t": "[pleading]"
+},
+{
+"k": "D_WIT_TWN_5",
+"t": "[sarcastic]"
+},
+{
+"k": "D_WIT_WMN_1",
+"t": "[bewildered]"
+},
+{
+"k": "D_WIT_WMN_2",
+"t": "[stammering]"
+},
+{
+"k": "D_WIT_WMN_3",
+"t": "[exasperated]"
+},
+{
+"k": "D_WIT_WMN_4",
+"t": "[shouting, alarmed]"
+},
+{
+"k": "D_WIT_GRD_1",
+"t": "[shouting]"
+},
+{
+"k": "D_WIT_GRD_2",
+"t": "[confused]"
+},
+{
+"k": "D_WIT_GRD_3",
+"t": "[horrified]"
+},
+{
+"k": "D_WIT_GRD_4",
+"t": "[tense, quiet]"
+},
+{
+"k": "D_WIT_GEN_1",
+"t": "[intrigued]"
+},
+{
+"k": "D_WIT_GEN_2",
+"t": "[calling out]"
+},
+{
+"k": "D_WIT_GEN_3",
+"t": "[thoughtful]"
+},
+{
+"k": "D_WIT_GEN_4",
+"t": "[stammering]"
+},
+{
+"k": "D_WIT_MNK_1",
+"t": "[awestruck]"
+},
+{
+"k": "D_WIT_MNK_2",
+"t": "[bewildered]"
+},
+{
+"k": "D_WIT_MNK_3",
+"t": "[pleading]",
+"tr": "Tanrım, ben dua ettim, sen gökten memur mu yolladın?"
+},
+{
+"k": "D_WIT_MNK_4",
+"t": "[disappointed]"
+},
+{
+"k": "D_WIT_CHD_1",
+"t": "[excited, shouting]"
+},
+{
+"k": "D_WIT_CHD_2",
+"t": "[eager, childlike]"
+},
+{
+"k": "D_WIT_CHD_3",
+"t": "[delighted]"
+},
+{
+"k": "D_WIT_RIZ_1",
+"t": "[calling out, polite]"
+},
+{
+"k": "D_WIT_RIZ_2",
+"t": "[worried]",
+"tr": "Kaldırma Formu'nu ben verdim, kaza olursa benim zimmetime yazılır."
+},
+{
+"k": "D_WIT_MUF_1",
+"t": "[calm, stern]"
+},
+{
+"k": "D_WIT_MUF_2",
+"t": "[strict]"
+},
+{
+"k": "D_NIHAT_SEEN_1",
+"t": "[deadpan, uneasy]"
+},
+{
+"k": "D_NIHAT_LEGEND",
+"t": "[resigned]"
+},
+{
+"k": "D_NIHAT_NO_CLIMB",
+"t": "[formal]"
+},
+{
+"k": "ITEM_SELF_REMOTE",
+"t": "[matter-of-fact]",
+"tr": "Telsiz-Kumanda. Kırmızı düğme için R'ye basılı tut. Diğer düğmeler TV'yi açıyor ama 1453'te TV yok."
+},
+{
+"k": "MG_CAUL_T_DUEL_WIN",
+"t": "[triumphant]",
+"tr": "Kadri'yi kendi kazanında yendim ya! Bunu CV'ye yazmam lazım."
+},
+{
+"k": "MG_CAUL_T_DUEL_LOSE",
+"t": "[disappointed]"
+},
+{
+"k": "MG_ARC_H_AFTER_WIN",
+"t": "[impressed]",
+"tr": "Ağa'ya söylerim, belki sana bir yay verir. Belki de vermez, Ağa'dır."
+},
+{
+"k": "MG_ARC_H_AFTER_LOSE",
+"t": "[consoling]",
+"tr": "Üzülme, ben de ilk atışımda hocamın sarığını vurmuştum."
+},
+{
+"k": "MG_HAG_T_WIN",
+"t": "[proud]"
+},
+{
+"k": "MG_HAG_T_LOSE",
+"t": "[defeated]",
+"tr": "Pazarlıkta yenildim. Demek 1453'te de 'son fiyat' diye bir şey varmış."
+},
+{
+"k": "EV_COUNCIL_1",
+"t": "[bitter]"
+},
+{
+"k": "EV_COUNCIL_2",
+"t": "[diplomatic]"
+},
+{
+"k": "EV_COUNCIL_3",
+"t": "[smooth]"
+},
+{
+"k": "EV_COUNCIL_4",
+"t": "[proud, defiant]"
+},
+{
+"k": "EV_COUNCIL_5",
+"t": "[nervous, polite]"
+},
+{
+"k": "EV_COUNCIL_6",
+"t": "[puzzled]"
+},
+{
+"k": "EV_COUNCIL_7",
+"t": "[nervous, persuasive]"
+},
+{
+"k": "EV_COUNCIL_8",
+"t": "[dismissive]"
+},
+{
+"k": "EV_ENVOY_1",
+"t": "[smug]",
+"tr": "Efendiler, Macar kralının selamı var, bir de bedava tavsiyesi: surun aynı noktasına üç gülle, üçgen biçiminde. Sonra ortasına bir tane daha."
+},
+{
+"k": "EV_ENVOY_2",
+"t": "[dry]"
+},
+{
+"k": "EV_ENVOY_3",
+"t": "[embarrassed]"
+},
+{
+"k": "EV_ENVOY_4",
+"t": "[deadpan]"
+},
+{
+"k": "EV_ENVOY_5",
+"t": "[shouting, proud]"
+},
+{
+"k": "EV_ENVOY_6",
+"t": "[resigned]"
+},
+{
+"k": "EV_ENVOY_7",
+"t": "[amused]"
+},
+{
+"k": "D_EV_COLUMN",
+"t": "[softly, hopeful]"
+},
+{
+"k": "DST_ODD_JUMP_B_1",
+"t": "[puzzled]"
+},
+{
+"k": "DST_ODD_JUMP_B_2",
+"t": "[tense]"
+},
+{
+"k": "DST_ODD_JUMP_O_1",
+"t": "[baffled]"
+},
+{
+"k": "DST_ODD_JUMP_O_2",
+"t": "[alarmed]"
+},
+{
+"k": "DST_ODD_BUMP_B_1",
+"t": "[annoyed]"
+},
+{
+"k": "DST_ODD_BUMP_O_2",
+"t": "[scolding]"
+},
+{
+"k": "DST_ODD_PHONE_B_1",
+"t": "[urgent, low voice]"
+},
+{
+"k": "DST_ODD_PHONE_B_2",
+"t": "[mesmerized]"
+},
+{
+"k": "DST_ODD_PHONE_O_1",
+"t": "[amazed]"
+},
+{
+"k": "DST_ODD_PHONE_O_2",
+"t": "[low voice, spooked]"
+},
+{
+"k": "DST_ODD_SELFIE_B_1",
+"t": "[amused]"
+},
+{
+"k": "DST_ODD_SELFIE_B_2",
+"t": "[excited]"
+},
+{
+"k": "DST_ODD_SELFIE_O_1",
+"t": "[baffled]"
+},
+{
+"k": "DST_ODD_SELFIE_O_2",
+"t": "[smug]"
+},
+{
+"k": "DST_ODD_STARE_B_1",
+"t": "[self-conscious]"
+},
+{
+"k": "DST_ODD_STARE_B_2",
+"t": "[uneasy]"
+},
+{
+"k": "DST_ODD_STARE_O_1",
+"t": "[suspicious]"
+},
+{
+"k": "DST_ODD_STARE_O_2",
+"t": "[approving]"
+},
+{
+"k": "DST_ODD_SPIN_B_1",
+"t": "[worried]"
+},
+{
+"k": "DST_ODD_SPIN_O_1",
+"t": "[laughing]"
+},
+{
+"k": "DST_ODD_SPIN_O_2",
+"t": "[groaning]"
+},
+{
+"k": "DST_ODD_CLIMB_O_1",
+"t": "[shouting]"
+},
+{
+"k": "DST_ODD_SWORD_O_2",
+"t": "[matter-of-fact]"
+},
+{
+"k": "DST_ODD_FEZ_B_1",
+"t": "[puzzled]"
+},
+{
+"k": "DST_ODD_FEZ_O_1",
+"t": "[confused]"
+},
+{
+"k": "DST_ODD_COLOGNE_B_1",
+"t": "[pleasantly surprised]"
+},
+{
+"k": "DST_ODD_COLOGNE_O_1",
+"t": "[calling out]"
+},
+{
+"k": "DST_ODD_LIGHTER_B_1",
+"t": "[astonished]"
+},
+{
+"k": "DST_ODD_LIGHTER_O_1",
+"t": "[alarmed]"
+},
+{
+"k": "DST_ODD_CHICK_B_1",
+"t": "[scolding]"
+},
+{
+"k": "DST_ODD_CHICK_O_1",
+"t": "[eager]"
+},
+{
+"k": "DST_ODD_CUBE_B_1",
+"t": "[intrigued]"
+},
+{
+"k": "DST_ODD_CUBE_O_1",
+"t": "[amused]"
+},
+{
+"k": "DST_ODD_CROUCH_B_1",
+"t": "[nervous]"
+},
+{
+"k": "DST_ODD_CROUCH_O_1",
+"t": "[suspicious]"
+},
+{
+"k": "DST_WHISPER_B_1",
+"t": "[whispers]"
+},
+{
+"k": "DST_WHISPER_B_2",
+"t": "[whispers]"
+},
+{
+"k": "DST_WHISPER_O_1",
+"t": "[whispers]"
+},
+{
+"k": "DST_WHISPER_O_2",
+"t": "[whispers]"
+},
+{
+"k": "DST_CHILD_COPY_2",
+"t": "[giggling]"
+},
+{
+"k": "DST_CHILD_COPY_3",
+"t": "[excited, childlike]"
+},
+{
+"k": "DST_PRIEST_CONQ_1",
+"t": "[softly, sad]",
+"tr": "Duaya devam ediyorum. Başka ne yapılır, bilmiyorum."
+},
+{
+"k": "DST_CHILDB_IDLE_2",
+"t": "[innocent, childlike]"
+},
+{
+"k": "DST_WORKER_IDLE_2",
+"t": "[tired, amused]"
+},
+{
+"k": "DST_WORKER_IDLE_5",
+"t": "[weary]"
+},
+{
+"k": "DST_T_ODD_5",
+"t": "[sheepish]"
+},
+{
+"k": "DST_T_ODD_2",
+"t": "[awkward]"
+},
+{
+"k": "DST_T_ODD_4",
+"t": "[uncomfortable]"
+},
+{
+"k": "DST_T_ODD_1",
+"t": "[nervous, muttering]"
+},
+{
+"k": "DST_T_ODD_3",
+"t": "[embarrassed]"
+},
+{
+"k": "STUB_WALL_1",
+"t": "[mildly annoyed]"
+},
+{
+"k": "STUB_WALL_2",
+"t": "[stubborn]"
+},
+{
+"k": "STUB_WALL_3",
+"t": "[defeated]"
+},
+{
+"k": "STUB_JUMP_1",
+"t": "[casual]"
+},
+{
+"k": "STUB_JUMP_2",
+"t": "[groaning]"
+},
+{
+"k": "STUB_AGAIN_1",
+"t": "[tired]",
+"tr": "Aynı şeyi üçüncü kez soruyorum, cevap değişmiyor. Tarih gibi."
+},
+{
+"k": "STUB_AGAIN_2",
+"t": "[exasperated]"
+},
+{
+"k": "STUB_DOWN_1",
+"t": "[groaning]"
+},
+{
+"k": "STUB_DOWN_2",
+"t": "[determined]"
+},
+{
+"k": "ITEM_SHOW_THING",
+"t": "[muttering]"
+},
+{
+"k": "ITEM_SHOW_PERSON",
+"t": "[casual]"
+},
+{
+"k": "MG_ARC_H_OPEN",
+"t": "[cheerful]"
+},
+{
+"k": "MG_ARC_H_APPLE",
+"t": "[shouting]"
+},
+{
+"k": "MG_ARC_H_WIND",
+"t": "[matter-of-fact]",
+"tr": "Şimdi rüzgâr çıktı. Bayrağa bak: bayrak nereye, ok oraya."
+},
+{
+"k": "MG_ARC_H_MOVE",
+"t": "[teasing]",
+"tr": "Son iki ok, hedefi sallıyorum! Düşman yerinde durmaz. Keçi de durmaz."
+},
+{
+"k": "MG_ARC_H_WIN",
+"t": "[impressed]"
+},
+{
+"k": "MG_ARC_H_LOSE",
+"t": "[consoling]",
+"tr": "Bırak oku, sen kalemle savaş. Sigortacılar kalemle savaşır, değil mi?"
+},
+{
+"k": "MG_CAUL_K_PICK",
+"t": "[booming]",
+"tr": "Tak önlüğü, tut kaşığı, seç tarifi! Kazanıma soğanı ters atan olursa kulağından tutup çıkarırım."
+},
+{
+"k": "MG_CAUL_K_DUEL_WIN",
+"t": "[stunned, low voice]"
+},
+{
+"k": "MG_CAUL_K_DUEL_LOSE",
+"t": "[proud, booming]"
+},
+{
+"k": "MG_CAUL_K_GREAT",
+"t": "[moved]"
+},
+{
+"k": "MG_CAUL_K_OK",
+"t": "[unimpressed]"
+},
+{
+"k": "MG_CAUL_K_BAD",
+"t": "[stern]"
+},
+{
+"k": "MG_MAN_E_OPEN",
+"t": "[weary, warm]"
+},
+{
+"k": "MG_MAN_E_WIN",
+"t": "[wistful]",
+"tr": "[Yunanca] İyi oynadın, yabancı. Keşke bir şehir de böyle kurtarılsaydı."
+},
+{
+"k": "MG_MAN_E_LOSE",
+"t": "[gentle]",
+"tr": "[Yunanca] Taşlar sabırlıdır, sen de sabırlı ol. Bir daha oynarız."
+},
+{
+"k": "CL_BARK_BREAD",
+"t": "[calling out]"
+},
+{
+"k": "CL_BARK_FRUIT",
+"t": "[calling out]"
+},
+{
+"k": "CL_BARK_CLOTH",
+"t": "[calling out]"
+},
+{
+"k": "CL_BARK_WALLS",
+"t": "[shouting]"
+},
+{
+"k": "HIKMET_ITEM_PHONE",
+"t": "[cheerful]"
+},
+{
+"k": "HIKMET_ITEM_LIGHTER",
+"t": "[warmly]"
+},
+{
+"k": "HIKMET_ITEM_BOOK",
+"t": "[chuckles]"
+},
+{
+"k": "HIKMET_ITEM_CHICKPEAS",
+"t": "[alarmed, playful]"
+},
+{
+"k": "HIKMET_ITEM_POWERBANK",
+"t": "[proud]"
+},
+{
+"k": "HIKMET_ITEM_THERMOS",
+"t": "[warmly]"
+},
+{
+"k": "HIKMET_ITEM_SELFIE",
+"t": "[excited]"
+},
+{
+"k": "HIKMET_ITEM_COLOGNE",
+"t": "[proud]"
+},
+{
+"k": "HIKMET_ITEM_CUBE",
+"t": "[sheepish]"
+},
+{
+"k": "REACT_HIKMET_PHONE",
+"t": "[cheerful]"
+},
+{
+"k": "REACT_HIKMET_LIGHTER",
+"t": "[warmly]",
+"tr": "\"Al onu, al. İnsanlık ateşi bulacağım diye binlerce yıl uğraştı, sen hazırını götür.\""
+},
+{
+"k": "REACT_HIKMET_BOOK",
+"t": "[chuckles]",
+"tr": "\"Aç bak, sayfa 88'de Fatih'e bıyık çizmişsin. Adamın zaten bıyığı vardı, sen ikincisini çizmişsin.\""
+},
+{
+"k": "REACT_HIKMET_CHICKPEAS",
+"t": "[alarmed, playful]"
+},
+{
+"k": "REACT_HIKMET_POWERBANK",
+"t": "[proud]",
+"tr": "\"Onu ben şarj ettim, kendi icadım olan şarj aletiyle. Topu topu bir kere yandı.\""
+},
+{
+"k": "REACT_HIKMET_TAPE",
+"t": "[cheerful]"
+},
+{
+"k": "REACT_HIKMET_THERMOS",
+"t": "[warmly]",
+"tr": "\"Demleme çay, iki şekerli. Orada çay yoksa bile seninki var.\""
+},
+{
+"k": "REACT_HIKMET_SELFIE",
+"t": "[excited]"
+},
+{
+"k": "REACT_HIKMET_COLOGNE",
+"t": "[proud]"
+},
+{
+"k": "REACT_HIKMET_CUBE",
+"t": "[sheepish]"
+},
+{
+"k": "REACT_GUARDS_PHONE",
+"t": "[amazed]"
+},
+{
+"k": "REACT_GUARDS_LIGHTER",
+"t": "[startled]"
+},
+{
+"k": "REACT_GUARDS_BOOK",
+"t": "[curious]"
+},
+{
+"k": "REACT_GUARDS_CHICKPEAS",
+"t": "[mouth full]"
+},
+{
+"k": "REACT_GUARDS_POWERBANK",
+"t": "[amazed]"
+},
+{
+"k": "REACT_GUARDS_TAPE",
+"t": "[wary]"
+},
+{
+"k": "REACT_GUARDS_THERMOS",
+"t": "[suspicious]"
+},
+{
+"k": "REACT_GUARDS_SELFIE",
+"t": "[alarmed]"
+},
+{
+"k": "REACT_GUARDS_COLOGNE",
+"t": "[puzzled]"
+},
+{
+"k": "REACT_GUARDS_CUBE",
+"t": "[bickering]"
+},
+{
+"k": "REACT_KADRI_PHONE",
+"t": "[dismissive, loud]"
+},
+{
+"k": "REACT_KADRI_LIGHTER",
+"t": "[impressed]"
+},
+{
+"k": "REACT_KADRI_BOOK",
+"t": "[disapproving]",
+"tr": "\"İçinde yemek tarifi yok mu? Tarifsiz tarih eksik tarihtir.\""
+},
+{
+"k": "REACT_KADRI_CHICKPEAS",
+"t": "[ecstatic]"
+},
+{
+"k": "REACT_KADRI_POWERBANK",
+"t": "[curious]"
+},
+{
+"k": "REACT_KADRI_TAPE",
+"t": "[appalled]"
+},
+{
+"k": "REACT_KADRI_THERMOS",
+"t": "[eager]"
+},
+{
+"k": "REACT_KADRI_SELFIE",
+"t": "[scornful]"
+},
+{
+"k": "REACT_KADRI_COLOGNE",
+"t": "[grudgingly pleased]"
+},
+{
+"k": "REACT_KADRI_CUBE",
+"t": "[warmly]"
+},
+{
+"k": "REACT_LUTFI_PHONE",
+"t": "[haughty]"
+},
+{
+"k": "REACT_LUTFI_LIGHTER",
+"t": "[formal, uneasy]"
+},
+{
+"k": "REACT_LUTFI_BOOK",
+"t": "[reading aloud, shocked]"
+},
+{
+"k": "REACT_LUTFI_CHICKPEAS",
+"t": "[smug, bluffing]"
+},
+{
+"k": "REACT_LUTFI_POWERBANK",
+"t": "[reading aloud]"
+},
+{
+"k": "REACT_LUTFI_TAPE",
+"t": "[impressed]"
+},
+{
+"k": "REACT_LUTFI_THERMOS",
+"t": "[overjoyed]"
+},
+{
+"k": "REACT_LUTFI_SELFIE",
+"t": "[baffled]"
+},
+{
+"k": "REACT_LUTFI_COLOGNE",
+"t": "[convinced]",
+"tr": "\"Frenkler bunu sever. Demek sen sahiden Frenk elçisisin.\""
+},
+{
+"k": "REACT_LUTFI_CUBE",
+"t": "[nervous]"
+},
+{
+"k": "REACT_URBAN_PHONE",
+"t": "[excited, booming]",
+"tr": "\"Bu kutu hesap yapıyor! İçinde cin var. O cini satın alırım, kaç duka?\""
+},
+{
+"k": "REACT_URBAN_LIGHTER",
+"t": "[thrilled, booming]"
+}
+]

@@ -1,0 +1,33 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SURSET kesim=mesoteikhion kurulum_ms=6074 sur_ms=1678 set_ms=4386
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter22.tscn node=/root/Chapter22/@Node3D@179/Ova/@Node3D@2496/@MeshInstance3D@2498
+HELDDEFAULT scene=chapter22 item=cologne
+GDERI gece dolgu sahne=chapter22.tscn gunes=0.00 ortam=0.45
+GDERI giydi giustiniani2 (face=giustiniani → giustiniani2)
+GDERI giydi biz_muhafiz (tip=biz_asker)
+GDERI giydi biz_okcu (tip=biz_okcu)
+GDERI giydi biz_mizrakci (tip=biz_asker)
+GDERI giydi hamal (tip=biz_isci)
+GDERI giydi biz_erkek (tip=biz_isci)
+YUKLEMEAUDIT scene=chapter22 evre=acilis toplam_ms=9424 en_uzun_bosluk_ms=824 kaynak=kare>kare ilk_kare_ms=824 bosalt_ms=-1
+LORE key=22 placed=3
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+TESPITBLOCK who=siege22 blocker=Skeleton/Mesh (MeshInstance3D) at=(0.0, 8.6, 15.3) eye=(0.0, 10.2, 15.3) dist=36.3
+AUTOTEST PASS chapter=22 variant= outcome=22.1 hits=2 singed=false window=0.42-0.68
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=18.1 uyanikken_us_kare=0.0 en_kotu_us=1583 kare=246 tara_us=1556 dugum_us=1077 grup_us=1156 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

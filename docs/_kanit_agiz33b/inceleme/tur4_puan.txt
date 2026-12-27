@@ -1,0 +1,7 @@
+# Tur 4 (kör, 2 TAZE bağımsız incelemeci; oyun kamerası, önce/sonra karışık; harita tur4_harita.json). a/b/c
+serit_01 sonra nihat oyun   A 5/4/7  B 5/5/6
+serit_02 önce hikmet oyun   A 3/2/6  B 4/3/5
+serit_03 önce nihat oyun    A 4/3/7  B 4/3/6
+serit_04 sonra hikmet oyun  A 6/8/4  B 6/7/4
+Ortak: sonra Hikmet bu uzaklıktan açıkça konuşuyor (b 7–8) ama ağız içi düz siyah delik gibi (diş/dil seçilmiyor);
+Nihat'ta bıyık ağzı örtüyor, O yuvarlak değil. Tolga oyun kamerası sırtını gösteriyor (şerit yok).

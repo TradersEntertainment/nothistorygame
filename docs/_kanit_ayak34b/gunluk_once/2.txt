@@ -1,0 +1,40 @@
+AYAKKAYMA_KAPSAM olculen=1 takilma=0
+AYAKKAYMA_KAPSAM olculen=18 takilma=211
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@9886 yan=r kemik=omuz aci=149 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10006 yan=r kemik=omuz aci=133 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@10127 yan=l kemik=omuz aci=-129 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@9766 yan=l kemik=omuz aci=-139 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@1330 yan=r kemik=omuz aci=-120 is= esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@3749 yan=r kemik=omuz aci=-91 is= esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@9766 yan=r kemik=omuz aci=128 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10252 yan=r kemik=omuz aci=148 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@1464 yan=r kemik=omuz aci=114 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@1460 yan=r kemik=omuz aci=100 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10377 yan=l kemik=omuz aci=-145 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10498 yan=r kemik=omuz aci=135 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10621 yan=r kemik=omuz aci=142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10744 yan=l kemik=omuz aci=-153 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@10744 yan=r kemik=omuz aci=138 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@4554 yan=r kemik=omuz aci=-113 is=hammer esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@10377 yan=r kemik=omuz aci=132 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@10860 yan=r kemik=omuz aci=166 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@2091 yan=l kemik=omuz aci=-180 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@2091 yan=r kemik=omuz aci=-112 is= esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@4554 yan=l kemik=omuz aci=180 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@2239 yan=r kemik=omuz aci=91 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@11247 yan=r kemik=omuz aci=128 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@2882 yan=r kemik=omuz aci=-120 is=hammer esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@11127 yan=r kemik=omuz aci=129 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@11006 yan=l kemik=omuz aci=-126 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=osm_sarikli_er@@Node3D@11490 yan=r kemik=omuz aci=156 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter2.tscn osm_sarikli_er@@Node3D@11490 0.00 is ayak=L deger=0.016 kayma_hiz=0.087 katman=2 anim= is= at=(0.0, -13.9, -113.2)
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@11368 yan=l kemik=omuz aci=-159 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@5329 yan=r kemik=omuz aci=-110 is= esya=
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@2882 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@5329 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@5202 yan=l kemik=omuz aci=-178 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@5202 yan=r kemik=omuz aci=176 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=azap2@@Node3D@7484 yan=r kemik=omuz aci=173 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@43750 yan=l kemik=omuz aci=109 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter2 kisi=asker_yeniceri@@Node3D@43750 yan=r kemik=omuz aci=-91 is= esya=-
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3

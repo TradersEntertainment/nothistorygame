@@ -40,6 +40,8 @@ static func create(host: Node3D, name: String, k_: float, lod_: int, yon_deg: fl
 	var c := IstKbCtx.new()
 	c.k = k_
 	c.lod = lod_
+	if IstSehir.v2:
+		yon_deg = 0.0          # yeni şehirde yapıyı yerleştirici döndürür (IstSehir._place2_of): burada ikinci kez dönüyordu
 	c.yon = yon_deg
 	c.rng.seed = seed_
 	c.root = Node3D.new()
@@ -52,7 +54,7 @@ static func create(host: Node3D, name: String, k_: float, lod_: int, yon_deg: fl
 
 ## Kurucuyu geçici bir düğümde çalıştırıp tırmanış/konma listelerini toplar (önbellekli). builder(host, k, lod).
 static func harvest(key: String, builder: Callable, k_: float) -> Array:
-	var ck := "%s|%.3f" % [key, k_]
+	var ck := "%s|%.3f|%s" % [key, k_, IstSehir.v2]
 	if _harvest_cache.has(ck):
 		return _harvest_cache[ck]
 	var h := Node3D.new()
@@ -151,6 +153,9 @@ func gable(x: float, z: float, w: float, d: float, y0: float, rise: float, axis_
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
 	mi.material_override = Props.mat(col, 0.0, false, pattern if lod < 2 else "")
+	if lod == 0 and pattern == "tiles" and ll < 40.0:      # kiremit sıraları, saçak uçları, mahya (düz prizmaydı)
+		mi.mesh = Props.cati_ag(pm.size, col.lightened(0.06))
+		mi.material_override = Props.cati_mat()
 	mi.position = Vector3(x * k, y0 * k + rs * 0.5, z * k)
 	if not axis_z:
 		mi.rotation_degrees.y = 90.0
@@ -167,7 +172,7 @@ func gable(x: float, z: float, w: float, d: float, y0: float, rise: float, axis_
 		body.add_child(cs)
 		mi.add_child(body)
 	# mahya (sırt) çizgisi
-	if lod == 0:
+	if lod == 0 and mi.mesh == pm:
 		var rl := Props.box(mi, Vector3(0.22, 0.14, ll), Vector3(0, rs * 0.5 + 0.02, 0), TILE_OLD)
 		rl.material_override = Props.mat(TILE_OLD)
 	return mi

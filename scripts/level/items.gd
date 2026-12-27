@@ -61,6 +61,21 @@ const CHAPTER_HOLD := {
 const EMPTY_HAND := ["chapter20", "chapter20o", "chapter26", "chapter26o", "chapter28o", "chapter29", "chapter29o",
 	"chapter30", "chapter30o", "chapter36b", "chapter37o", "arena"]
 
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+
+
+## Bölümün eli: önce sahnenin kendi bilgisi (veri/bolum_bilgisi.gd "hold", "el_bos"), sonra yukarıdaki tablolar.
+## sc: sahne adı ("chapter7"); sahne: açıksa kendisi (metası okunur)
+static func bolum_eli(sc: String, sahne: Node = null) -> Array:
+	var yedek: Array = CHAPTER_HOLD.get(sc, [])
+	return BolumBilgisi.sahneden(sahne, "hold", yedek) if sahne != null else BolumBilgisi.yoldan(sc, "hold", yedek)
+
+
+static func el_bos(sc: String, sahne: Node = null) -> bool:
+	var yedek := sc in EMPTY_HAND
+	return bool(BolumBilgisi.sahneden(sahne, "el_bos", yedek) if sahne != null else BolumBilgisi.yoldan(sc, "el_bos", yedek))
+
+
 ## Çanta arayüzünde eşyanın rengi.
 const COLORS := {
 	"phone": Color("2b2f3a"),
@@ -80,6 +95,13 @@ static func name_key(id: String) -> String:
 	return "ITEM_" + id.to_upper()
 
 
+## Eşyanın ekranda görünen adı. Telefonun adında pili de yazar ("Telefon (%14)"); bölüm pili akıttıysa (44b'de sıfırlanıyor)
+## gerçek yüzdesi yazar: "Yüzde sıfır, artık tuğla" dedikten sonra çanta hâlâ "%14" diyordu.
+static func gorunen_ad(id: String, n: Node) -> String:
+	var ad := String(TranslationServer.translate(name_key(id)))
+	return ad.replace("14", str(ceili(PhoneScreen.pil_yuzde(n)))) if id == "phone" else ad
+
+
 static func comment_key(id: String) -> String:
 	return "HIKMET_ITEM_" + id.to_upper()
 
@@ -88,11 +110,17 @@ static func comment_key(id: String) -> String:
 ## G28: yeni karakter modelleri açıkken (GDeri.acik) Tripo modeli eski eşyanın kutusuna oturtulmuş olarak döner
 ## (EsyaModel); kök adı, kökeni, eksenleri ve boyu aynı, kökte "esya_tur" metası (katalog adı). Kapalıyken bugünkü yol.
 static func build(id: String) -> Node3D:
-	if EsyaModel.acik():
-		var g := EsyaModel.esya(id)
-		if g:
-			return g
-	return prosedurel(id)
+	var g: Node3D = EsyaModel.esya(id) if EsyaModel.acik() else null
+	if g == null:
+		g = prosedurel(id)
+	# Kişinin elinde: gövdesinden/sapından sarılanlar (Kavrama.TABLO) ve dolu gövdeli kutular (avuç tabanın altında)
+	if TUTUS.has(id):
+		g.set_meta("kavra", TUTUS[id])
+	elif id in ["cube", "chickpeas"]:
+		g.set_meta("dolu_taban", true)
+	return g
+
+const TUTUS := {"thermos": "termos", "cologne": "kolonya", "selfie": "cubuk"}
 
 
 ## Bugünkü (prosedürel) eşya. EsyaModel modelin oturacağı kutuyu bundan ölçer.
@@ -225,6 +253,8 @@ static func open_book(renk := "") -> Node3D:
 	n.add_child(flip)
 	flip.position = Vector3(0, 0.03, 0)
 	Props.box(flip, Vector3(0.185, 0.003, 0.255), Vector3(-0.094, 0, 0), Color("f7f1e2"))
+	# G38: açık tarih kitabı modeli (sayfa sağı model -Z, üstü -X, yüzü +Y; Player.show_prop "book" ile aynı); çevrilen yaprak kalır
+	EsyaModel.k38(n, "esya_acik_tarih_kitabi", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1), "keep": ["Flip"]})
 	Props.strip_outlines(n)
 	return n
 
@@ -270,6 +300,7 @@ static func bureau_camera() -> Node3D:
 	Props.label(n, "ZAMAN BÜROSU", Vector3(0.0, -0.016, -0.0436), 18, Color("e9dfc6"), Vector3(0, 180, 0), 0.075)
 	Props.label(n, "Z-0 · TESPİT", Vector3(0.02, 0.031, 0.0436), 18, Color("6a5230"), Vector3.ZERO, 0.06)
 	EsyaModel.buro_makinesi(n)        # G28: yeni modeller açıkken Tripo modeli (Flash, yazılar, eksenler aynı)
+	n.set_meta("dolu_taban", true)    # elde: avuç altından tutar (GDeri._kavrama)
 	return n
 
 
@@ -279,6 +310,7 @@ static func camera_print() -> Node3D:
 	n.name = "CameraPrint"
 	Props.box(n, Vector3(0.088, 0.002, 0.106), Vector3.ZERO, Color("f4f1ea"))
 	Props.box(n, Vector3(0.076, 0.0025, 0.076), Vector3(0, 0, -0.008), Color("3a3530"))
+	EsyaModel.k38_el(n, "fotograf")
 	return n
 
 
@@ -401,7 +433,31 @@ static func tool_model(kind: String) -> Node3D:
 		_:
 			Props.cyl(n, 0.018, 0.4, Vector3(0, 0, 0.14), wood, Vector3(90, 0, 0), 6)
 	n.set_meta("len", ln)
+	n.set_meta("tool_kind", kind)
+	_alet_modeli(n, kind)
 	return n
+
+
+## G38 (KUTU YASAĞI): alet ilkel silindir ve kutulardan değil gerçek modelden (Kavrama.ARAC, ARAC38; kova katalogdan). Eskiden
+## model yalnız GDeri giyen kişinin tek elle tuttuğu alete takılıyordu: iki elli alet (kürek, süpürge, tokmak) ve tezgâhtaki
+## alet ilkeldi. GDERI_ESYA380=1: eskisi
+static func _alet_modeli(n: Node3D, kind: String) -> void:
+	if not EsyaModel.acik() or not EsyaModel.K38:
+		return
+	if kind == "bucket":
+		# Kulp avuçta (y 0), gövde altında asılı
+		EsyaModel.k38_el(n, "kova")          # katalogdaki kovanın ipi yana düşmüş (yerde duran kova); elde asılı kova kodla yapıldı
+		return
+	if kind in ["shovel", "handspike"]:
+		# Dönemin aleti kodla: çelik ağızlı kürek ve demir D tutamaklı manivela bugünün bahçe aletiydi
+		for c in n.get_children():
+			c.free()
+		var ln := float(n.get_meta("len", 1.05))
+		var tk: GDScript = load("res://scripts/level/tahta_kurek.gd")
+		var m: Node3D = tk.elde(n, ln) if kind == "shovel" else tk.manivela(n, ln)
+		n.set_meta("gderi_silah", [m, []])      # Kavrama ikinci bir model takmasın
+		return
+	EsyaModel.Kavrama.model_tak(n, "arac")
 
 
 ## Kişinin (Person, Soldier: Rig'i olan) eline alet verir; döner: alet düğümü. Person/Soldier.give_tool bunu çağırır
@@ -443,6 +499,12 @@ static func attach_tool(who: Node3D, kind: String, opts := {}) -> Node3D:
 			# Doğrama aletleri önkolun uzantısında, ağız aşağıda (önkol yatayken bıçak tahtaya / kütüğe iner); çekiç
 			# türleri önkola dik (kol inerken baş vurur)
 			t.basis = Basis(Vector3.RIGHT, Vector3(0, 0, 1), Vector3(0, -1, 0))
+		if opts.has("sap_aci"):
+			# W20 FX-E (3. tur, #3c): sapın önkola dikten sapması (rad). Sap önkolun uzantısındayken yumruk 87-88° kırık
+			# duruyordu (20 hamal-2 baltası); gerçek yumrukta sap önkola dike yakındır
+			# sap_don: aletin sapı çevresinde dönüşü (kol dışa açıkken tokmağın yüzü kazığa düz insin)
+			t.basis = Basis(Vector3.RIGHT, float(opts["sap_aci"])) * Basis(Vector3.BACK, float(opts.get("sap_don", 0.0)))
+			t.set_meta("sap", [float(opts["sap_aci"]), float(opts.get("sap_don", 0.0))])
 		t.scale = Vector3.ONE * float(opts.get("scale", 1.0))
 	if mode != "fix":
 		_tool_loop(who, t)
@@ -495,13 +557,15 @@ static func _tool_pose(who: Node3D, t: Node3D) -> void:
 	if mode == "two":
 		var kind: String = t.get_meta("tool_kind", "")
 		var tempo := {"shovel": 0.45, "broom": 0.43, "rammer": 0.3}.get(kind, 0.4) as float
-		var now := 0.0 if t.has_meta("tool_frozen") else Time.get_ticks_msec() * 0.001
+		var now := 0.0 if t.has_meta("tool_frozen") else GameState.play_time      # duraklatmada akmaz
 		var ph := fmod(now * tempo + float(t.get_meta("tool_ph0", 0.0)), 1.0)
 		var aim: Vector3 = t.get_meta("tool_aim", Vector3(0, 0.3, 1.0))
 		if t.has_meta("tool_aim_world"):
 			aim = who.to_local(aim)
 		var line := _tool_line(kind, ph, aim, t.get_meta("tool_ram", false))
-		var a := who.to_global(line[0])
+		var ucu: Vector3 = line[0]
+		ucu.z = maxf(ucu.z, float(t.get_meta("tool_on_z", 0.0)))      # öne eğilenin karnı sapın ucunu ve elleri yutmasın (GDeri._iki_el_on ölçer)
+		var a := who.to_global(ucu)
 		var b := who.to_global(line[1])
 		z = b - a
 		if z.length() < 0.05:

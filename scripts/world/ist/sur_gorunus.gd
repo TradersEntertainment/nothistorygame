@@ -161,6 +161,7 @@ static func _moloz_mat(c: Color) -> Material:
 		m.set_shader_parameter("kuruluk", 0.9)
 		m.set_shader_parameter("ot_carpan", 0.08)
 		m.set_shader_parameter("cignenme", 1.0)
+		m.set_shader_parameter("dik_yan", 1.0)
 		_moloz[k] = m
 	return _moloz[k]
 

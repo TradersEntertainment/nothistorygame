@@ -1,0 +1,28 @@
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn asker_yeniceri@@Node3D@19408 0.00 is ayak=L deger=0.092 kayma_hiz=0.515 katman=2 anim=idle is= at=(-70.6, -3.5, 153.4)
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=asker_yeniceri@@Node3D@19408 yan=r kemik=omuz aci=-87 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn asker_yeniceri@@Node3D@20780 0.00 dur ayak=L deger=0.006 kayma_hiz=0.040 katman=2 anim= is= at=(-73.3, 0.8, 136.1)
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@20433 yan=r kemik=omuz aci=-87 is=aim esya=
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn azap2@@Node3D@20898 0.00 dur ayak=L deger=0.006 kayma_hiz=0.043 katman=2 anim= is= at=(-70.7, 0.8, 136.1)
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=asker_yeniceri_mavi@@Node3D@20039 yan=r kemik=omuz aci=-168 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@19918 yan=r kemik=omuz aci=169 is= esya=sword
+AYAKKAYMA_KAPSAM olculen=790 takilma=34
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@19790 yan=r kemik=omuz aci=177 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn azap2@@Node3D@19661 1.58 is ayak=L deger=0.297 kayma_hiz=1.405 katman=2 anim= is= at=(-70.4, -3.5, 141.4)
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@19661 yan=l kemik=omuz aci=126 is= esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@19790 yan=l kemik=omuz aci=-101 is= esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@20433 yan=l kemik=omuz aci=87 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@20898 yan=r kemik=omuz aci=149 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@19661 yan=r kemik=omuz aci=90 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn asker_yeniceri@@Node3D@19408 1.60 yuru ayak=L deger=0.041 kayma_hiz=0.271 katman=1 anim=walk is= at=(-69.2, -3.5, 147.2)
+VISAUDIT_ADAY ayak_havada chapter41o.tscn asker_yeniceri@@Node3D@19408 0.00 don deger=0.071 katman=1 anim=walk is= at=(-69.2, -3.5, 146.8)
+VISAUDIT_ADAY ayak_havada chapter41o.tscn asker_yeniceri@@Node3D@19408 0.00 dur deger=0.065 katman=2 anim=idle is= at=(-69.2, -3.5, 146.8)
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn asker_yeniceri@@Node3D@19408 0.00 dur ayak=R deger=0.079 kayma_hiz=0.524 katman=1 anim=idle is= at=(-69.2, -3.5, 146.8)
+AYAKKAYMA_KAPSAM olculen=5591 takilma=34
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn tolga2@@Node3D@21218 0.07 is ayak=L deger=0.174 kayma_hiz=0.964 katman=2 anim= is= at=(-70.4, -3.5, 147.1)
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=azap2@@Node3D@20179 yan=r kemik=omuz aci=-162 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=tolga2@@Node3D@21218 yan=r kemik=omuz aci=-138 is= esya=
+VISAUDIT_ADAY ayak_gomuk chapter41o.tscn asker_yeniceri@@Node3D@20780 0.00 dur deger=-0.034 katman=2 anim=idle is= at=(-73.3, 0.8, 136.1)
+VISAUDIT_ADAY ayak_kayma chapter41o.tscn asker_yeniceri@@Node3D@20780 0.00 don ayak=L deger=0.019 kayma_hiz=0.126 katman=2 anim=idle is= at=(-73.3, 0.8, 136.1)
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=asker_yeniceri@@Node3D@20780 yan=l kemik=omuz aci=158 is=throw_down esya=-
+VISAUDIT_ADAY burulma sahne=Chapter41o kisi=asker_yeniceri@@Node3D@20780 yan=r kemik=omuz aci=-166 is=throw_down esya=-
+AUTOTEST PASS chapter=41 variant= outcome=41O.1 dir=4 bumps=1 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=4/0 bags=0/1 water=0

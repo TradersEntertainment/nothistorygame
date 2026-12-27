@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c15a52uqu3dci"
-path="res://.godot/imported/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg-6c52f27f30d985026e97ada1be6524a9.ctex"
+path.bptc="res://.godot/imported/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg-6c52f27f30d985026e97ada1be6524a9.bptc.ctex"
+path.astc="res://.godot/imported/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg-6c52f27f30d985026e97ada1be6524a9.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6d65d1df80f9d28b1d2351190fd1eda8"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg"
-dest_files=["res://.godot/imported/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg-6c52f27f30d985026e97ada1be6524a9.ctex"]
+dest_files=["res://.godot/imported/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg-6c52f27f30d985026e97ada1be6524a9.bptc.ctex", "res://.godot/imported/robot_stajyer_Color_19248ccc-7b23-4598-b2e8-14c95f5f800b.jpg-6c52f27f30d985026e97ada1be6524a9.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

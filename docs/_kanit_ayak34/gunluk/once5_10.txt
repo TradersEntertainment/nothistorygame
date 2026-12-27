@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter10.tscn fatih@@Node3D@29993 0.00 konus ayak=L deger=0.067 kayma_hiz=0.403 katman=2 anim=idle is= at=(0.0, 0.0, -54.6)
+VISAUDIT_ADAY ayak_kayma chapter10.tscn fatih@@Node3D@29993 0.00 dur ayak=L deger=0.172 kayma_hiz=0.518 katman=1 anim=idle is= at=(0.0, 0.0, -54.6)
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0

@@ -9,7 +9,11 @@ extends Node
 ##   LINE anahtar | metin    replik ya da ayak üstü söz gösterildi
 ##   CHOICE a / b / c        karar seçenekleri açıldı
 ##   BLACK on/off            ekran karardı / açıldı
-## Sonunda FLOWSUM: sahne başına toplam süre, oyuncunun donuk kaldığı süre, en uzun kesintisiz donuk dilim, replik sayısı.
+##   DONUK len= kara= secim= satir= ilk=    biten donuk dilim: uzunluğu, içindeki karanlık (kart, geçiş) ve karar süresi, replik sayısı
+##   WARN KILIT_SAVASTA   dövüş, kovalama ya da nişan alan düşman varken 4 sn'den uzun donuk ve sözlü an
+## Sonunda FLOWSUM: sahne başına toplam süre, oyuncunun donuk kaldığı süre, en uzun kesintisiz donuk dilim, replik sayısı;
+## acilis: ilk serbest ana dek karanlık sayılmadan donuk süre, donuk_net: karanlık ve karar anı sayılmadan toplam donukluk.
+## FLOW_SURE=sn (ortam): sahne bu kadar oyun saniyesi sürünce özet yazılıp çıkılır (yalnız açılışı ölçmek için).
 ## Kimin için: "ilk 15 dakikada oyuncu ne kadar izliyor, ne kadar oynuyor, ne yapacağı söyleniyor mu" incelemesi.
 ## Test botu yürümez (ışınlanır): serbest dolaşma süreleri gerçek oyuncununkinden kısadır; donuk süreler gerçektir.
 
@@ -19,6 +23,8 @@ var _hud: Node
 var _last := {}
 var _frozen_since := -1.0
 var _sum := {}
+var _dilim := {}                 # açık donuk dilim: {t, kara, secim, satir, ilk, tehlike, uyari}
+var _sure := float(OS.get_environment("FLOW_SURE")) if OS.has_environment("FLOW_SURE") else 0.0
 
 
 func _init() -> void:
@@ -32,7 +38,8 @@ func _out(kind: String, text := "") -> void:
 
 func _s() -> Dictionary:
 	if not _sum.has(_scene):
-		_sum[_scene] = {"total": 0.0, "frozen": 0.0, "longest": 0.0, "lines": 0, "order": _sum.size()}
+		_sum[_scene] = {"total": 0.0, "frozen": 0.0, "longest": 0.0, "lines": 0, "order": _sum.size(),
+			"acilis": 0.0, "acildi": false, "net": 0.0}
 	return _sum[_scene]
 
 
@@ -64,10 +71,17 @@ func _process(delta: float) -> void:
 			_out("FROZEN" if fr else "FREE")
 			if fr:
 				_frozen_since = _t
+				_dilim = {"kara": 0.0, "secim": 0.0, "satir": 0, "ilk": "", "tehlike": 0.0, "uyari": false}
 			else:
 				_close_frozen()
 		if fr:
 			_s()["frozen"] += delta
+			_donuk_say(hud, pl, delta)
+		else:
+			_s()["acildi"] = true
+	if _sure > 0.0 and _t >= _sure:
+		get_tree().quit()
+		return
 	if hud == null:
 		return
 	_label(hud, "_objective", "OBJ", "_objective_box")
@@ -92,6 +106,35 @@ func _process(delta: float) -> void:
 		_out("BLACK", "on" if black else "off")
 
 
+## Donuk dilimin içi: karanlık, karar anı, düz dinleme; tehlike sürerken dinleme
+func _donuk_say(hud: Node, pl: Node, delta: float) -> void:
+	if _dilim.is_empty() or hud == null:
+		return
+	var fade = hud.get("_fade")
+	var cb = hud.get("_choice_box")
+	if fade is ColorRect and (fade as ColorRect).visible and (fade as ColorRect).color.a > 0.5:
+		_dilim["kara"] += delta
+		return
+	if cb is Control and (cb as Control).visible:
+		_dilim["secim"] += delta
+		return
+	_s()["net"] += delta
+	if not bool(_s()["acildi"]):
+		_s()["acilis"] += delta
+	if bool(hud.get("line_open")) and _tehlike(hud, pl):
+		_dilim["tehlike"] += delta
+		if float(_dilim["tehlike"]) > 4.0 and not bool(_dilim["uyari"]):
+			_dilim["uyari"] = true
+			_out("WARN KILIT_SAVASTA", str(_dilim["ilk"]))
+
+
+func _tehlike(hud: Node, pl: Node) -> bool:
+	if bool(pl.get("combat")) or not get_tree().get_nodes_in_group("active_duel").is_empty():
+		return true
+	var c = hud.get("_chase_box")
+	return c is Control and (c as Control).visible
+
+
 func _label(hud: Node, prop: String, kind: String, box_prop := "") -> void:
 	var l = hud.get(prop)
 	if not (l is Label):
@@ -106,6 +149,10 @@ func _label(hud: Node, prop: String, kind: String, box_prop := "") -> void:
 
 func _on_line(key: String) -> void:
 	_s()["lines"] += 1
+	if not _dilim.is_empty():
+		_dilim["satir"] += 1
+		if _dilim["ilk"] == "":
+			_dilim["ilk"] = key
 	_out("LINE", "%s | %s" % [key, tr(key)])
 
 
@@ -113,6 +160,9 @@ func _close_frozen() -> void:
 	if _frozen_since >= 0.0 and _scene != "":
 		var d := _t - _frozen_since
 		_s()["longest"] = maxf(float(_s()["longest"]), d)
+		if not _dilim.is_empty() and d >= 1.0:
+			_out("DONUK", "len=%.1f kara=%.1f secim=%.1f satir=%d ilk=%s" % [d, _dilim["kara"], _dilim["secim"], _dilim["satir"], _dilim["ilk"]])
+	_dilim = {}
 	_frozen_since = -1.0
 
 
@@ -124,5 +174,5 @@ func _exit_tree() -> void:
 		var s: Dictionary = _sum[k]
 		if float(s["total"]) < 1.0:
 			continue
-		print("FLOWSUM scene=%s total=%.0fs frozen=%.0fs (%.0f%%) longest_frozen=%.0fs lines=%d" % [k, s["total"], s["frozen"],
-			100.0 * float(s["frozen"]) / maxf(1.0, float(s["total"])), s["longest"], s["lines"]])
+		print("FLOWSUM scene=%s total=%.0fs frozen=%.0fs (%.0f%%) longest_frozen=%.0fs lines=%d acilis=%.1fs donuk_net=%.0fs" % [k, s["total"], s["frozen"],
+			100.0 * float(s["frozen"]) / maxf(1.0, float(s["total"])), s["longest"], s["lines"], s["acilis"], s["net"]])

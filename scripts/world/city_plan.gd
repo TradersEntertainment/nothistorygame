@@ -271,7 +271,7 @@ static func _grid_y(x: float, z: float, x0: float, z0: float, dx: float, dz: flo
 static func _corner(i: int, j: int, x0: float, z0: float, dx: float, dz: float, g: int) -> float:
 	var k := Vector3i(i, j, g)
 	if not _hc.has(k):
-		_hc[k] = World1453.city_ground(x0 + i * dx, z0 + j * dz)
+		_hc[k] = HornWorld._dogu_h(x0 + i * dx, z0 + j * dz) if g == 0 else World1453.city_ground(x0 + i * dx, z0 + j * dz)
 	return _hc[k]
 
 
@@ -916,7 +916,7 @@ static func _obb_overlap(A: Array, B: Array, grow: float) -> bool:
 ## Döşenen alanın dünya y'si World1453.surface_h'tır (parent dünya çerçevesinde olmalı).
 static func build_paving(parent: Node3D, free: Callable) -> void:
 	_sync()
-	var cols := [Color("d8d4c8"), Color("c4b8a2"), Color("ab9f88")]
+	var cols := [Color("a8a296"), Color("8f8472"), Color("7c715d")]      # doğrusal renk (şeritler ön yüze dönünce eski tonlar ağarıyordu)
 	var offs := [0.09, 0.07, 0.05]
 	var pats := ["flagstone", "cobble", "cobble"]
 	var sts: Array = []
@@ -965,8 +965,11 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 			var row := PackedVector3Array()
 			for c in offs_x.size():
 				var o: float = offs_x[c]
-				var q := p + dir.orthogonal() * o
 				var skirt := c == 0 or c == offs_x.size() - 1
+				if skirt or c == 1 or c == offs_x.size() - 2:      # kenar cetvelle çizilmiş değil: taşı dökülmüş, toprak girmiş
+					var k0 := p + dir.orthogonal() * o
+					o += signf(o) * _lk().get_noise_2d(k0.x, k0.y) * minf(0.14 * w, 0.8)
+				var q := p + dir.orthogonal() * o
 				row.append(Vector3(q.x, surf(q.x, q.y) + (-0.3 if skirt else offs[kind]), q.y))
 			rows.append(row)
 		for i in n:
@@ -974,9 +977,16 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 				continue
 			var r0: PackedVector3Array = rows[i]
 			var r1: PackedVector3Array = rows[i + 1]
-			for c in r0.size() - 1:
-				_tri(sts[kind], r0[c], r1[c], r0[c + 1], cols[kind])
-				_tri(sts[kind], r1[c], r1[c + 1], r0[c + 1], cols[kind])
+			var son := r0.size() - 1
+			for c in son:
+				var e0 := c <= 1 or c >= son - 1
+				var e1 := c + 1 <= 1 or c + 1 >= son - 1
+				var ka := _doseme_renk(r0[c], cols[kind], e0)
+				var kb := _doseme_renk(r1[c], cols[kind], e0)
+				var kc := _doseme_renk(r0[c + 1], cols[kind], e1)
+				var kd := _doseme_renk(r1[c + 1], cols[kind], e1)
+				_tri(sts[kind], r0[c], r1[c], r0[c + 1], ka, kb, kc)
+				_tri(sts[kind], r1[c], r1[c + 1], r0[c + 1], kb, kd, kc)
 				counts[kind] += 2
 	# Kavşaklar ve dönemeçler: düğümde en geniş yolun rengiyle yuvarlak
 	for nd in _p.size():
@@ -1005,13 +1015,47 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Paving%d" % k
 		mi.mesh = st.commit()
-		var mat := Props.mat(Color.WHITE, 0.0, false, pats[k], false).duplicate() as StandardMaterial3D
-		mat.vertex_color_use_as_albedo = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = mat
+		mi.material_override = doseme_mat(pats[k])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)        # WorldWalk: zemin arazinin kendisi (döşeme ince kaplama)
 		parent.add_child(mi)
+
+
+static func doseme_mat(desen: String) -> StandardMaterial3D:
+	var mat := Props.mat(Color.WHITE, 0.0, false, desen, false).duplicate() as StandardMaterial3D
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+
+## Kuyu başı gibi küçük boş meydan: zemini izleyen, kenarı dökülmüş, toprağa karışan taş döşeme (st'ye eklenir).
+## kot(x, z): zemin yüksekliği. Eskiden cetvelle kesilmiş yuvarlak, açık renk bir tabla duruyordu
+static func meydan_ekle(st: SurfaceTool, c: Vector2, r: float, kot: Callable) -> void:
+	const SEG := 28
+	var paylar := [0.22, 0.45, 0.68, 0.86, 1.0, 1.08]
+	var once := PackedVector3Array()
+	var orta := Vector3(c.x, float(kot.call(c.x, c.y)) + 0.07, c.y)
+	for ri in paylar.size():
+		var hal := PackedVector3Array()
+		for s in SEG:
+			var a := TAU * s / SEG
+			var u := Vector2(cos(a), sin(a))
+			var n := _lk().get_noise_2d(c.x * 3.0 + u.x * 14.0, c.y * 3.0 + u.y * 14.0) + 0.5 * _lk().get_noise_2d(c.x + u.x * 60.0, c.y + u.y * 60.0)
+			var q := c + u * r * float(paylar[ri]) * (1.0 + 0.34 * n * smoothstep(0.4, 1.0, float(paylar[ri])))
+			hal.append(Vector3(q.x, float(kot.call(q.x, q.y)) + [0.07, 0.07, 0.065, 0.055, 0.02, -0.25][ri], q.y))
+		for s in SEG:
+			var s1 := (s + 1) % SEG
+			var kn := ri >= paylar.size() - 2
+			var ka := _doseme_renk(hal[s], Color("9c9282"), kn)
+			var kb := _doseme_renk(hal[s1], Color("9c9282"), kn)
+			if ri == 0:
+				_tri(st, orta, hal[s], hal[s1], ka, ka, kb)
+			else:
+				var kc := _doseme_renk(once[s], Color("9c9282"), ri == paylar.size() - 1)
+				var kd := _doseme_renk(once[s1], Color("9c9282"), ri == paylar.size() - 1)
+				_tri(st, once[s], hal[s], once[s1], kc, ka, kd)
+				_tri(st, hal[s], hal[s1], once[s1], ka, kb, kd)
+		once = hal
 
 
 static func _in_plaza(p: Vector2, margin: float) -> bool:
@@ -1021,14 +1065,40 @@ static func _in_plaza(p: Vector2, margin: float) -> bool:
 	return false
 
 
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+static var _leke: FastNoiseLite = null
+static func _lk() -> FastNoiseLite:
+	if _leke == null:
+		_leke = FastNoiseLite.new()
+		_leke.seed = 1453
+		_leke.frequency = 0.11
+	return _leke
+
+
+## Döşemenin yerine göre tonu: aşınmış, tozlanmış yerler; kenarda toprağa ve ota karışır
+static func _doseme_renk(q: Vector3, col: Color, kenar: bool) -> Color:
+	var n := _lk().get_noise_2d(q.x + 71.0, q.z)
+	var c := col.darkened(0.16 + 0.3 * n)
+	return c.lerp(Color(0.74, 0.72, 0.5), clampf(0.62 + 0.5 * n, 0.25, 0.9)) if kenar else c
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ka: Color, kb: Color, kc: Color) -> void:
 	var n := (b - a).cross(c - a).normalized()
+	# Ön yüz hep yukarı bakar (Godot'da ön yüz saat yönü). Şeritler tersti: arka yüzü görünen yolun ışığı da ters dönüyor,
+	# koyu kalıyor; kavşak yuvarlakları doğru yönde olduğu için yolda açık renk diskler gibi duruyordu
 	if n.y < 0.0:
 		n = -n
-	for v: Vector3 in [a, b, c]:
-		st.set_color(col)
+	else:
+		var t := b
+		b = c
+		c = t
+		var tk := kb
+		kb = kc
+		kc = tk
+	n = (n + Vector3.UP * 3.0).normalized()      # yere inen kenar şeridi zeminle aynı ışığı alsın (koyu çizgi gibi duruyordu)
+	for v: Array in [[a, ka], [b, kb], [c, kc]]:
+		st.set_color(v[1])
 		st.set_normal(n)
-		st.add_vertex(v)
+		st.add_vertex(v[0])
 
 
 ## Yüzeye oturan yuvarlak (halkalar 8 m'den seyrek değil), kenarı arazinin altına iner. Döner: üçgen sayısı
@@ -1050,12 +1120,16 @@ static func _disc(st: SurfaceTool, c: Vector2, r: float, off: float, col: Color,
 			ring.append(Vector3(q.x, surf(q.x, q.y) + (-0.3 if ri == radii.size() - 1 else off), q.y))
 		for s in seg:
 			var s1 := (s + 1) % seg
+			var ka := _doseme_renk(ring[s], col, ri == radii.size() - 1)
+			var kb := _doseme_renk(ring[s1], col, ri == radii.size() - 1)
 			if ri == 0:
-				_tri(st, center, ring[s], ring[s1], col)
+				_tri(st, center, ring[s], ring[s1], _doseme_renk(center, col, false), ka, kb)
 				tris += 1
 			else:
-				_tri(st, prev[s], ring[s], prev[s1], col)
-				_tri(st, ring[s], ring[s1], prev[s1], col)
+				var kc := _doseme_renk(prev[s], col, false)
+				var kd := _doseme_renk(prev[s1], col, false)
+				_tri(st, prev[s], ring[s], prev[s1], kc, ka, kd)
+				_tri(st, ring[s], ring[s1], prev[s1], ka, kb, kd)
 				tris += 2
 		prev = ring
 	return tris

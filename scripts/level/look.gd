@@ -31,7 +31,9 @@ static func mood(n: Node) -> String:
 	while p:
 		var sc: Script = p.get_script()
 		if sc and MOOD_OF.has(sc.get_global_name()):
-			return MOOD_OF[sc.get_global_name()]
+			var md: String = MOOD_OF[sc.get_global_name()]
+			# Gece sahnesi (SeaWalls, Camp) gündüze çevrilmişse gece pusu kalmaz: 29/29o'da güpegündüz uzak şehir ve deniz mosmordu
+			return "" if md == "night" and _day_sky(n) else md
 		p = p.get_parent()
 	return ""
 
@@ -48,12 +50,21 @@ static func _day_sky(n: Node) -> bool:
 ## Bölüm içinde gece ↔ gündüz değişince ortak görünümü yeniden uygula (sonra sahne kendi pusunu yazabilir)
 static func refresh(we: WorldEnvironment) -> void:
 	if is_instance_valid(we):
+		if we.environment and we.environment.has_meta("look_son"):
+			we.environment.remove_meta("look_son")
 		apply_env(we, int(GameState.settings.get("quality", 2)))
+
+
+## Sahnenin ortak görünümden sonra yazdığı ışık (şafak, fetih dumanı) kalıcı olsun: oyuncu grafik kalitesini değiştirince
+## apply_env gecenin saklı değerlerinden yeniden hesaplayıp sahneyi karartıyordu. refresh() bunu siler.
+static func sabitle(e: Environment) -> void:
+	if e:
+		e.set_meta("look_son", [e.tonemap_exposure, e.ambient_light_energy, e.fog_density, e.fog_light_color])
 
 
 static func apply_env(we: WorldEnvironment, q: int) -> void:
 	var e := we.environment
-	if e == null:
+	if e == null or e.has_meta("kendi_tonu"):
 		return
 	var m := mood(we)
 	if m == "" and e.background_mode == Environment.BG_SKY:
@@ -121,7 +132,8 @@ static func apply_env(we: WorldEnvironment, q: int) -> void:
 			sm.sky_horizon_color = sm.sky_horizon_color.lerp(cfg[3], 0.35).lightened(0.1)
 			sm.ground_horizon_color = sm.sky_horizon_color
 			sm.sky_curve = 0.12
-			sm.ground_curve = 0.05
+			# Ortam ışığı gökten değilse ufkun altı ufuk renginde kalır: arazinin bittiği yerde göğün dibi kara bant okunuyordu
+			sm.ground_curve = 0.05 if e.ambient_light_source == Environment.AMBIENT_SOURCE_SKY else 0.6
 			sm.sun_angle_max = 20.0
 
 	# Renk düzeltmesi: gölgeler serin, ışıklar sıcak (iki tonlu), sahnenin kendi paleti
@@ -130,6 +142,12 @@ static func apply_env(we: WorldEnvironment, q: int) -> void:
 	e.adjustment_contrast = float(cfg[2])
 	e.adjustment_brightness = 1.0
 	e.adjustment_color_correction = _grade(cfg[5], cfg[6])
+	if e.has_meta("look_son"):
+		var son: Array = e.get_meta("look_son")
+		e.tonemap_exposure = son[0]
+		e.ambient_light_energy = son[1]
+		e.fog_density = son[2]
+		e.fog_light_color = son[3]
 
 
 ## Kanal eğrileri: koyu uçta gölge tonuna, açık uçta ışık tonuna doğru hafif kayma (Compatibility'de de çalışır).

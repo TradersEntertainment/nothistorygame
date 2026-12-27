@@ -1,0 +1,54 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=camp bolum=10 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=158
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+HAYVANOLC deve yaw=-7.9 ileri=+1 cidago=0.818 eyer=0.775 taban=-0.000 on_z=0.142 arka_z=-0.142 kayma=0.452 anim=2.60 dur_t=1.62 kalkik=0.017 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Left_Limb", "1_Right_Limb"] bas=1 sirt=3 kuyruk=1
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter10 item=remote
+GDERI gece dolgu sahne=chapter10.tscn gunes=0.00 ortam=0.44
+GDERI giydi kadri (face=kadri)
+GDERI giydi osm_ulema (tip=osm_ulema)
+GDERI giydi lutfi (face=lutfi)
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi macar_elci (spk=SPK_HUNGARIAN)
+GDERI giydi topcubasi (spk=SPK_SARUCA)
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi kukuletali (spk=SPK_CANDARLI)
+GDERI giydi sorucu_aga (spk=SPK_AGA)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi huseyin (spk=SPK_HUSEYIN)
+GDERI giydi deveci (tip=osm_deveci)
+GDERI giydi dervis (tip=osm_dervis)
+WARNING: 'res://assets/models/g/kadro/venedik_terzi.glb': In external resource #0, invalid UID: 'uid://bqd153m03i0ey' - using text path instead: 'res://assets/models/g/kadro/venedik_terzi_Color_2dd30f66-a0ee-4871-967c-d3c444392511.jpg'.
+     at: open (core/io/resource_format_binary.cpp:1094)
+GDERI giydi venedik_terzi (spk=SPK_TAILOR)
+GDERI giydi fatih (face=fatih)
+LORE key=10 placed=3
+ZEMIN temas=265 ms=135
+YUKLEMEAUDIT scene=chapter10 evre=acilis toplam_ms=20617 en_uzun_bosluk_ms=2354 kaynak=kare>kare ilk_kare_ms=2354 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter10 evre=acilis toplam_ms=20617 en_uzun_bosluk_ms=2354 kaynak=kare>kare ilk_kare_ms=2354 bosalt_ms=-1
+LOOKAUDIT raw Soldier[SPK_HASAN] chapter10.tscn 163 kind=walk act= pose=stand look=@Node3D@29248 talking=false pos=(-0.7, 0.0, -47.5)
+LOOKAUDIT raw Soldier[SPK_HUSEYIN] chapter10.tscn 175 kind=walk act= pose=stand look=@Node3D@29248 talking=false pos=(1.1, 0.0, -47.5)
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@30682 deger=0.203 katman=1 is=
+ESKISUR akis bitti ms=20598
+WORLDWALK region=camp shapes=8992 boxes=8714 tris=263088 ms=6232
+CITYLIFE region=camp src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+SAYDIST key=D10O_A_BYE scene=chapter10.tscn speaker=SPK_AGA d=5.2
+LOOKAUDIT raw Person(kadri) chapter10.tscn 132 kind=work act=chop pose=<null> look=@CharacterBody3D@80 talking=false pos=(1.6, 0.0, -44.9)
+AUTOTEST PASS chapter=10 variant=fail outcome=10O.2 tries=3 envoy=false merak=0
+LOOKAUDIT backturn Person(kadri) chapter10.tscn 132 kind=work act=chop pose=<null> look=@CharacterBody3D@80 talking=false pos=(1.6, 0.0, -44.9)
+ESYAAUDIT OZET kayit=95 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=37.4 uyanikken_us_kare=0.0 en_kotu_us=2309 kare=232 tara_us=2272 dugum_us=3 grup_us=231 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

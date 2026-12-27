@@ -1,0 +1,3 @@
+VISAUDIT_ADAY ayak_gomuk chapter10a.tscn theodoros@@Node3D@531 0.00 dur deger=-0.041 kare=2 katman=2 anim=idle is= at=(-2.0, 0.0, -1.2)
+VISAUDIT_ADAY ayak_gomuk chapter10a.tscn theodoros@@Node3D@531 0.00 konus deger=-0.035 kare=12 katman=1 anim=idle is= at=(-2.0, 0.0, -1.2)
+AUTOTEST PASS chapter=10a variant= outcome=10A.1 placed=6 mistakes=0

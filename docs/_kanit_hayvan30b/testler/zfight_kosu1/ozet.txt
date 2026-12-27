@@ -1,0 +1,7 @@
+== 2 rc=0 ZFIGHT_satir=0
+== 10 rc=0 ZFIGHT_satir=0
+== 16 rc=0 ZFIGHT_satir=0
+== 24 rc=0 ZFIGHT_satir=0
+== 26 rc=0 ZFIGHT_satir=0
+== 28o rc=0 ZFIGHT_satir=0
+== 35o rc=0 ZFIGHT_satir=0

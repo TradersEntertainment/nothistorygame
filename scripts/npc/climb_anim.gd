@@ -114,11 +114,13 @@ var _blend_dur := 0.6
 var _at0 := INF
 ## follow_frac(k, true) (hücum kalabalığı): gövde adım içinde daha düzgün yükselir: arka arkaya çıkanların aralığı korunur
 var _driven := false
+static var _tirman0 := OS.has_environment("GDERI_TIRMAN0")
+static var _fxb0 := OS.has_environment("GDERI_FXB0")      # W19 FX-B geri dönüş bayrağı
 
 
 ## Kişi üzerindeki tırmanma animasyonu (yoksa null)
 static func of(p_who: Node3D) -> Node:
-	return p_who.get_node_or_null("ClimbAnim") if is_instance_valid(p_who) else null
+	return p_who.get_node_or_null(^"ClimbAnim") if is_instance_valid(p_who) else null      # ^: yol her karede metinden kurulmasın
 
 
 ## Genel eğik hat (Ladder düğümü olmayan merdivenler): base/top dip ve tepe; front tırmananın durduğu yön (merdivenden
@@ -259,7 +261,8 @@ func _refresh() -> void:
 		_r = _u.cross(-_f).normalized()      # tırmananın sağı (yüzü merdivene dönük)
 		_len = float(ladder.get("height"))
 		rung0 = 0.3
-		gap = Ladder.RUNG
+		var ar = ladder.get("aralik")
+		gap = float(ar) if ar != null else Ladder.RUNG
 		width = Ladder.WIDTH
 		return
 	var b := _line_base
@@ -287,6 +290,12 @@ func _limb(pair: int, n: int, p: float) -> Vector2:
 	var low := (n % 2 == 0) == (pair == 0)
 	var r := float(n) if low else float(n) + 1.0
 	if low:
+		# W19 FX-B: sürülen tırmanışta (hücum kalabalığı, _driven) el adımın tamamında geçer: 0,2-0,8 penceresi el geçişini
+		# adımın %60'ına sıkıştırıyor, hızlı hücumda el iki basamağı 1/60 sn'de 0,16 m ile geçiyordu (görünüşte tek
+		# karede çeneye sıçrama). Her el döngünün yarısında tutar, yarısında geçer. GDERI_FXB0=1: eskisi
+		# G43: tempo düştü (Assault._tirman_hizi): el adımın başında ve sonunda basamağı sıkıca tutar
+		if _driven and not _fxb0:
+			return Vector2(r, smoothstep(0.0, 1.0, p) if _tirman0 else smoothstep(0.1, 0.85, p))
 		return Vector2(r, smoothstep(0.2, 0.8, p))
 	return Vector2(r, 0.0)
 
@@ -312,7 +321,7 @@ func _process(delta: float) -> void:
 	# Ucuz sürüm: kök, gövde ve baş her kare (sahne betiği kökü mantık yerine koymuş olabilir), uzuv IK'si üç karede bir
 	var limbs := full or _tick % 3 == 0
 	_pose(limbs)
-	if limbs:
+	if limbs and GameState.autotest:      # ölçüm yalnız testte (oyuncunun oyununda her kare ölçülüyordu)
 		_audit()
 
 

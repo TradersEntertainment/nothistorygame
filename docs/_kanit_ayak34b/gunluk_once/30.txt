@@ -1,0 +1,7 @@
+AYAKKAYMA_KAPSAM olculen=1 takilma=0
+AYAKKAYMA_KAPSAM olculen=4801 takilma=721
+VISAUDIT_ADAY ayak_kayma chapter30.tscn tolga2@@Node3D@48733 0.28 is ayak=L deger=0.431 kayma_hiz=2.394 katman=2 anim= is= at=(12.7, 12.0, 3.0)
+VISAUDIT_ADAY burulma sahne=Chapter30 kisi=azap2@@Node3D@48514 yan=r kemik=omuz aci=-145 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter30.tscn azap2@@Node3D@48514 0.00 is ayak=R deger=0.023 kayma_hiz=0.149 katman=2 anim= is= at=(11.4, 12.0, 2.6)
+VISAUDIT_ADAY burulma sahne=Chapter30 kisi=azap2@@Node3D@48514 yan=l kemik=omuz aci=96 is= esya=shield
+AUTOTEST PASS chapter=30 variant= outcome=30.1 gun=3/4 pushed=2 boarders=0 duel=true rifle=4

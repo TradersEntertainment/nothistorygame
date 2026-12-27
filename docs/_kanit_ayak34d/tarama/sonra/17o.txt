@@ -1,0 +1,2 @@
+AYAKKAYMA_KAPSAM olculen=1423 takilma=224
+AUTOTEST PASS chapter=17o variant= outcome=17O.1 acc=1.00 water=4 pours=10.0 kadri=true

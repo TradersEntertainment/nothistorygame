@@ -1,0 +1,6 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=5
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29651 yan=r kemik=omuz aci=174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29510 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29510 yan=r kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_mizrakci@@Node3D@29799 yan=l kemik=omuz aci=87 is=thrust_b esya=shield
+AUTOTEST PASS chapter=18b variant= outcome=18B.1 hits=3 cracks=3

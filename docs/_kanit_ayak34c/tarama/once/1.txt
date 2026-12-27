@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 0.00 konus ayak=L deger=0.253 kayma_hiz=1.688 kare=3 katman=2 anim=idle is= at=(-1.4, 0.0, -0.4)
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true

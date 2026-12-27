@@ -1,0 +1,46 @@
+== 13_once.log
+YUZPERF bolum=13 yuz=kapali yuz_us_kare=0.0 guncellenen_kare=0.0 islem_ms=19.64
+== 13_sonra.log
+YUZPERF bolum=13 yuz=acik yuz_us_kare=9.0 guncellenen_kare=0.0 islem_ms=23.63
+== 26_once.log
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=0.0 guncellenen_kare=0.0 islem_ms=1371.91
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=15.1 guncellenen_kare=0.0 islem_ms=147.98
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=15.2 guncellenen_kare=0.0 islem_ms=80.95
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=16.5 guncellenen_kare=0.0 islem_ms=92.48
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=17.0 guncellenen_kare=0.0 islem_ms=176.14
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=18.6 guncellenen_kare=0.0 islem_ms=117.90
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=19.5 guncellenen_kare=0.0 islem_ms=133.90
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=17.1 guncellenen_kare=0.0 islem_ms=169.18
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=17.3 guncellenen_kare=0.0 islem_ms=133.21
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=24.2 guncellenen_kare=0.0 islem_ms=127.31
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=20.6 guncellenen_kare=0.0 islem_ms=138.15
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=21.3 guncellenen_kare=0.0 islem_ms=120.93
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=20.6 guncellenen_kare=0.0 islem_ms=122.87
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=16.8 guncellenen_kare=0.0 islem_ms=136.41
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=5.1 guncellenen_kare=0.0 islem_ms=304.68
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=3.5 guncellenen_kare=0.0 islem_ms=122.22
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=2.4 guncellenen_kare=0.0 islem_ms=22.51
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.5 guncellenen_kare=0.0 islem_ms=95.34
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.5 guncellenen_kare=0.0 islem_ms=23.55
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=2.5 guncellenen_kare=0.0 islem_ms=23.99
+== 26_sonra.log
+YUZPERF bolum=26 yuz=acik yuz_us_kare=137.0 guncellenen_kare=1.0 islem_ms=1343.88
+YUZPERF bolum=26 yuz=acik yuz_us_kare=370.6 guncellenen_kare=4.4 islem_ms=153.55
+YUZPERF bolum=26 yuz=acik yuz_us_kare=416.9 guncellenen_kare=3.8 islem_ms=101.25
+YUZPERF bolum=26 yuz=acik yuz_us_kare=452.0 guncellenen_kare=5.6 islem_ms=88.31
+YUZPERF bolum=26 yuz=acik yuz_us_kare=422.4 guncellenen_kare=4.3 islem_ms=187.88
+YUZPERF bolum=26 yuz=acik yuz_us_kare=504.7 guncellenen_kare=6.1 islem_ms=168.55
+YUZPERF bolum=26 yuz=acik yuz_us_kare=551.6 guncellenen_kare=9.3 islem_ms=133.27
+YUZPERF bolum=26 yuz=acik yuz_us_kare=208.1 guncellenen_kare=0.0 islem_ms=96.58
+YUZPERF bolum=26 yuz=acik yuz_us_kare=443.1 guncellenen_kare=5.3 islem_ms=124.14
+YUZPERF bolum=26 yuz=acik yuz_us_kare=561.0 guncellenen_kare=9.4 islem_ms=113.37
+YUZPERF bolum=26 yuz=acik yuz_us_kare=631.4 guncellenen_kare=11.1 islem_ms=102.63
+YUZPERF bolum=26 yuz=acik yuz_us_kare=574.8 guncellenen_kare=11.2 islem_ms=85.16
+YUZPERF bolum=26 yuz=acik yuz_us_kare=750.5 guncellenen_kare=13.1 islem_ms=121.50
+YUZPERF bolum=26 yuz=acik yuz_us_kare=587.0 guncellenen_kare=7.3 islem_ms=112.03
+YUZPERF bolum=26 yuz=acik yuz_us_kare=342.3 guncellenen_kare=10.1 islem_ms=328.03
+YUZPERF bolum=26 yuz=acik yuz_us_kare=190.5 guncellenen_kare=4.7 islem_ms=123.07
+YUZPERF bolum=26 yuz=acik yuz_us_kare=145.1 guncellenen_kare=3.3 islem_ms=24.91
+YUZPERF bolum=26 yuz=acik yuz_us_kare=43.6 guncellenen_kare=0.6 islem_ms=95.02
+YUZPERF bolum=26 yuz=acik yuz_us_kare=21.9 guncellenen_kare=0.0 islem_ms=22.07
+YUZPERF bolum=26 yuz=acik yuz_us_kare=122.8 guncellenen_kare=2.0 islem_ms=23.38

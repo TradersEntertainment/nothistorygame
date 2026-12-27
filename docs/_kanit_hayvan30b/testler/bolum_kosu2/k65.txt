@@ -1,0 +1,58 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+HELDDEFAULT scene=chapter35o item=chickpeas
+GDERI gece dolgu sahne=chapter35o.tscn gunes=0.00 ortam=0.36
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi deveci (tip=osm_deveci)
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi asker_yeniceri (hat=bork)
+ZEMIN temas=19 ms=3
+LORE key=35o placed=3
+YUKLEMEAUDIT scene=chapter35o evre=acilis toplam_ms=2680 en_uzun_bosluk_ms=462 kaynak=kare>kare ilk_kare_ms=462 bosalt_ms=-1
+PLANK set 0
+PLANK tight 0
+PLANK set 1
+PLANK tight 1
+PLANK set 2
+PLANK tight 2
+PLANK set 3
+PLANK tight 3
+PLANK set 4
+PLANK tight 4
+PLANK set 5
+GDERIAUDIT_ADAY tur=kalca kisi=osmanli_isci@@Node3D@2172 deger=0.212 katman=1 is=
+PLANK tight 5
+AYAKAUDIT uzak scene=chapter35o.tscn who=Person/@Node3D@1929(@Node3D@181) ayak=L fark=+0.07 d=26.7 at=(-2.0, 0.1, -13.1) durum=yuru act= ik=w1.0/m2/pel-0.10/g1/gy+0.00/zemin-0.00
+LOOKAUDIT raw Person chapter35o.tscn 115 kind=grip act= pose=<null> look=- talking=false pos=(-1.5, 0.0, 10.8)
+LOOKAUDIT raw Person chapter35o.tscn 115 kind=grip act= pose=<null> look=- talking=false pos=(1.5, 0.0, 10.8)
+LOOKAUDIT raw Person chapter35o.tscn 117 kind=grip act= pose=<null> look=- talking=false pos=(-1.4, 0.0, 10.6)
+LOOKAUDIT raw Person chapter35o.tscn 117 kind=grip act= pose=<null> look=- talking=false pos=(1.4, 0.0, 10.6)
+GDERIAUDIT_ADAY tur=kalca kisi=deveci@@Node3D@1929 deger=0.738 katman=1 is=
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, -2.3, 57.2)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(2.5, -2.3, 57.2)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, -1.6, 54.1)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(2.5, -1.6, 54.1)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, -1.0, 51.0)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(2.5, -1.0, 51.0)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(-2.5, -0.2, 44.7)
+LOOKAUDIT raw Person chapter35o.tscn 153 kind=grip act= pose=<null> look=- talking=false pos=(2.5, -0.2, 44.7)
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+GDERI giydi karaca_bey (spk=SPK_KARACA)
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@2545 deger=0.203 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@2054 deger=0.175 katman=1 is=
+TESPITBLOCK who=siege35o blocker=Skeleton/Mesh (MeshInstance3D) at=(12.4, -15.0, 157.0) eye=(12.4, -13.4, 157.0) dist=35.6
+GRADE chapter=35o letter=A points=100 {  }
+AUTOTEST PASS chapter=35o variant= outcome=35O.1 loose=0 swept=0 broke=false slips=0 snaps=0 logs=0/0 oxen=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

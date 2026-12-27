@@ -60,7 +60,7 @@ static func cyl(h: Node3D, r: float, hh: float, base: Vector3, c: Color, pat := 
 
 
 static func xf(a: float, r: float, y: float, yaw_off := 0.0, sc := Vector3.ONE) -> Transform3D:
-	var b := Basis(Vector3.UP, a + yaw_off).scaled(sc)
+	var b := Basis(Vector3.UP, a + yaw_off) * Basis.from_scale(sc)
 	return Transform3D(b, Vector3(sin(a) * r, y, cos(a) * r))
 
 
@@ -176,6 +176,20 @@ static func flag(h: Node3D, base: Vector3, pole_h := 4.0, w := 1.8, fh := 1.2) -
 	var cu := (w * 0.5 + 0.05) / L
 	preload("res://scripts/world/ist/kumas.gd").bayrak(h, base + Vector3(0, pole_h - 0.1, 0), Vector3.BACK, L, fh, WHITE,
 		[[cu - hu, 0.0, cu + hu, 1.0, RED], [0.0, 0.5 - hv, 1.0, 0.5 + hv, RED]], 8)
+
+
+## Meşale: demir sepet; altında yere inen sırık (boy) ya da duvara giden demir kol (kol: sepetten duvara, yatay).
+## yer: alevin dibi. Alev yalnız gece yanar (gündüz kurulan sahnede sönük durur, gün akışı yakar)
+static func mesale(h: Node3D, yer: Vector3, w := 0.3, hh := 0.5, boy := 0.0, kol := Vector3.ZERO) -> void:
+	var dem := Color("2a2622")
+	Props.cyl(h, 0.07, 0.22, yer - Vector3(0, 0.05, 0), dem, Vector3.ZERO, 8, 0.15)
+	if boy > 0.0:
+		Props.cyl(h, 0.045, boy, yer - Vector3(0, 0.14 + boy * 0.5, 0), WOOD_D, Vector3.ZERO, 6)
+	if kol != Vector3.ZERO:
+		var b := Props.box(h, Vector3(0.05, 0.05, kol.length()), yer - Vector3(0, 0.12, 0) + kol * 0.5, dem)
+		b.rotation.y = atan2(kol.x, kol.z)
+		Props.box(h, Vector3(0.14, 0.3, 0.14), yer - Vector3(0, 0.16, 0) + kol, dem)
+	IstHalicKit.gece_alevi(h, yer, w, hh)
 
 
 ## Fıçı ve sandık yığını (süs + dayanak): parçalar birbirine değer, aralarında dar boşluk kalmaz.

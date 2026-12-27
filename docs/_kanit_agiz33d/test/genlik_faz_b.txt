@@ -1,0 +1,15 @@
+## hikmet sonra (Faz B)
+GENLIK cekim D3_H_22 hikmet unlu_ortanca=0.753 unlu_p25=0.550 aeo_p90=1.000 aeo_ortanca=0.913 unsuz_ort=0.168 mbp=3/3 (100.0%) sessizlik=0/0 (0.0%) ilinti=0.842 vcv_ortanca=0.297 (n=5) unlu_kare=42
+GENLIK_VIDEO D3_H_22 hikmet ilinti_ses=0.834 gecikme=+1
+## nihat sonra (Faz B)
+GENLIK cekim D10A_N_FORM_3 nihat2 unlu_ortanca=0.630 unlu_p25=0.505 aeo_p90=1.000 aeo_ortanca=0.741 unsuz_ort=0.171 mbp=3/3 (100.0%) sessizlik=1/1 (100.0%) ilinti=0.578 vcv_ortanca=0.220 (n=6) unlu_kare=35
+GENLIK_VIDEO D10A_N_FORM_3 nihat2 ilinti_ses=0.744 gecikme=+1
+## fatih sonra (Faz B)
+GENLIK cekim D43O_F_DARK_B fatih unlu_ortanca=0.588 unlu_p25=0.486 aeo_p90=1.000 aeo_ortanca=0.588 unsuz_ort=0.169 mbp=4/4 (100.0%) sessizlik=2/2 (100.0%) ilinti=0.642 vcv_ortanca=0.542 (n=7) unlu_kare=20
+GENLIK_VIDEO D43O_F_DARK_B fatih ilinti_ses=0.574 gecikme=+1
+## tolga sonra (Faz B)
+GENLIK cekim D1P_T_10 tolga2 unlu_ortanca=0.555 unlu_p25=0.400 aeo_p90=1.000 aeo_ortanca=0.588 unsuz_ort=0.224 mbp=2/2 (100.0%) sessizlik=1/1 (100.0%) ilinti=0.479 vcv_ortanca=0.521 (n=8) unlu_kare=37
+GENLIK_VIDEO D1P_T_10 tolga2 ilinti_ses=0.655 gecikme=+0
+## theodoros sonra (Faz B)
+GENLIK cekim D23_TH_01 theodoros unlu_ortanca=0.505 unlu_p25=0.426 aeo_p90=0.996 aeo_ortanca=0.585 unsuz_ort=0.162 mbp=5/5 (100.0%) sessizlik=4/4 (100.0%) ilinti=0.252 vcv_ortanca=0.227 (n=32) unlu_kare=105
+GENLIK_VIDEO D23_TH_01 theodoros ilinti_ses=0.472 gecikme=+1

@@ -18,11 +18,12 @@ extends Node
 
 signal degisti
 
-const DEPO := "https://github.com/TradersEntertainment/nothistorygamedemo"
+const Oyun := preload("res://scripts/veri/oyun.gd")      # kimlik ve adres
+const DEPO := Oyun.DEPO
 const MANIFEST_URL := DEPO + "/releases/latest/download/guncelleme.json"
 const SAYFA_URL := DEPO + "/releases/latest"
 const INDIRME_ONEK := DEPO + "/releases/"
-const DEGISIKLIK_URL := "https://raw.githubusercontent.com/TradersEntertainment/nothistorygamedemo/main/data/changelog.json"
+const DEGISIKLIK_URL := Oyun.DEGISIKLIK_URL
 const AYAR := "guncelleme_denetle"
 const PARCA := 4 * 1024 * 1024
 const TAKILMA_SN := 30.0
@@ -168,6 +169,8 @@ static func manifest_coz(metin: String) -> Dictionary:
 	if js.parse(metin) != OK or not js.data is Dictionary:
 		return {}
 	var d := js.data as Dictionary
+	if not Oyun.bildirim_bizim(d):      # başka oyunun bildirimi: "oyun" alanı var ve tutmuyor
+		return {}
 	if not d.get("surum") is String or surum_parcala(d["surum"]).is_empty():
 		return {}
 	var out := {"surum": String(d["surum"]).strip_edges().trim_prefix("v"),

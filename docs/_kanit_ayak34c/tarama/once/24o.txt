@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter24o.tscn azap2@@Node3D@30372 0.00 is ayak=L deger=0.012 kayma_hiz=0.065 kare=1 katman=2 anim= is=sit_ground at=(11.0, 0.0, -4.4)
+AUTOTEST PASS chapter=24o variant= outcome=24O.1 calmed=3 kadri=false tea=0 menu=false eclipse=false

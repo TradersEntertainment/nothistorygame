@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter14.tscn gagarin@@Node3D@6393 0.00 dur deger=-0.058 kare=1 katman=2 anim= is= at=(-4.1, 0.0, -10.5)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter14.tscn diyojen@@Node3D@7069 0.00 tasi deger=-0.040 kare=1 katman=2 anim= is= at=(-3.6, 0.0, -23.0)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter14.tscn evliya@@Node3D@7194 0.00 tasi deger=-0.061 kare=1 katman=2 anim= is= at=(6.2, 0.0, -21.6)
+VISAUDIT_ADAY ayak_gomuk chapter14.tscn shakespeare@@Node3D@6498 0.00 tasi deger=-0.031 kare=2 katman=2 anim=idle is= at=(2.5, 0.0, -5.3)
+AUTOTEST PASS chapter=14 variant= outcome=14.1 nihat=N1 tolga=T1 sicil= cuma=

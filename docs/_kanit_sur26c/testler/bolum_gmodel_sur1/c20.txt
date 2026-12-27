@@ -1,0 +1,44 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+SURSET kesim=mesoteikhion kurulum_ms=7073 sur_ms=2110 set_ms=4956
+PILOT20ENGEL OZET nokta=9 engelde=0
+PILOT20KURULUM sur=yeni set_ms=7075 bolum_ms=2174 toplam_ms=9248
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter20.tscn node=/root/Chapter20/@Node3D@177/Ova/@Node3D@2494/@MeshInstance3D@2496
+SIEGECHAOS segs=40 runners=80 static=30
+LORE key=20 placed=3
+YUKLEMEAUDIT scene=chapter20 evre=acilis toplam_ms=11836 en_uzun_bosluk_ms=1096 kaynak=bas:acilis>kare ilk_kare_ms=308 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter20 evre=acilis toplam_ms=11836 en_uzun_bosluk_ms=1096 kaynak=bas:acilis>kare ilk_kare_ms=308 bosalt_ms=-1
+GUNSPOT x=-10.50 (istenen -10.00)
+GUN shots=4 hits=3 missed=1
+TASIMA6DUELLO etiket=duello_basi p=(-9.900001, 0.0, 6.9) bas=(-9.900001, 0.0, 6.9) ileri=(0.76, -0.01, 0.65) ilk=yok
+HANDS stowed=@Node3D@84
+HANDS stowed=@Node3D@84
+RALLY scene=chapter20.tscn allies=3 foes=0 cands=5
+KICK result=stagger
+FINISHER kind=thrust cam=third
+WAVERUNNER wave=1/2 won=true t=13.2 pw=0.28 foe_dmg=18.0 allies=3+0 rally_foes=0 thrown=0
+HANDS stowed=@Node3D@84
+RALLY scene=chapter20.tscn allies=4 foes=0 cands=2
+THROWN by=player at=(-5.7, 0.1, 12.2)
+WAVERUNNER wave=2/2 won=true t=24.6 pw=0.28 foe_dmg=18.0 allies=4+0 rally_foes=0 thrown=1
+GUN extra=1
+GUNNER shots=4 dodged=4 hits=0
+TASIMA6DUELLO etiket=duello_sonu p=(-11.3, 0.0, 9.2) bas=(-9.900001, 0.0, 6.9) ileri=(0.47, -0.02, 0.88) ilk=/Interact_archers@1.31
+D20 hat_kapali komutan_yeri=(-11.23553, 0.0, 7.547114)
+TESPITBLOCK who=siege20 blocker=Skeleton/Mesh (MeshInstance3D) at=(2.0, 0.3, 9.3) eye=(2.0, 1.9, 9.3) dist=4.4
+GRADE chapter=20 letter=S points=127 { "gun_shots": 4, "gun_hits": 3, "gunner_shots": 4, "dodged": 4, "kills": 2, "thrown": 1 }
+CESET4 bolum=20 variant= n=9 dusen=0 en_derin=-0.1 yer=(-1.766385, -3.572257, 41.76987)
+AUTOTEST PASS chapter=20 variant= outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=4/4 niko=0 sur=yeni
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=14.6 uyanikken_us_kare=0.0 en_kotu_us=1392 kare=1605 tara_us=1371 dugum_us=978 grup_us=1055 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

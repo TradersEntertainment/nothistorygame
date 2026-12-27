@@ -1,0 +1,17 @@
+KOSESINIR model=arkeolog_3024 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=14 kalan=14 vz_KAPALI=14
+KOSESINIR model=baltaoglu kose_o=0.15 kose_e=0.45 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=biz_kesis kose_o=1.00 kose_e=0.45 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=biz_muhafiz kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=3 kalan=1 vz_E=1 vz_I=1 agiz_e=1
+KOSESINIR model=bizans_pecheli kose_o=1.00 kose_e=0.30 kose_g=1.00 kosesiz=1 kalan=1 vz_ORTA=1
+KOSESINIR model=ceneviz_asker kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=deveci kose_o=0.80 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=galata_sarapci kose_o=0.45 kose_e=1.00 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=latin_halk_1 kose_o=1.00 kose_e=0.60 kose_g=1.00 kosesiz=2 kalan=2 vz_DIS=1 vz_F=1
+KOSESINIR model=rehber_2187 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=21 kalan=16 vz_I=1 vz_DIS=8 vz_F=6 vz_ORTA=6
+KOSESINIR model=rehber_2187b kose_o=0.45 kose_e=0.60 kose_g=1.00 kosesiz=13 kalan=12 vz_DIS=4 vz_F=3 vz_ORTA=1 vz_KAPALI=5
+KOSESINIR model=s1977_erkek kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=23 kalan=13 vz_DIS=9 vz_F=12 vz_ORTA=2
+KOSESINIR model=sehzade2 kose_o=1.00 kose_e=0.30 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=tolga_pijama kose_o=1.00 kose_e=0.60 kose_g=1.00 kosesiz=2 kalan=0 vz_DIS=1 vz_ORTA=1
+KOSESINIR model=usta_mahmud kose_o=1.00 kose_e=0.80 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=vezir2 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=7 kalan=3 vz_DIS=3 vz_F=1 vz_ORTA=3
+KOSESINIR yazildi model=16

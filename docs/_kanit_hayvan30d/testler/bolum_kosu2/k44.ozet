@@ -1,0 +1,3 @@
+== --chapter=26o --autotest=nophoto (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=26o variant=nophoto outcome=26.2 water=3 ladders=3 gun=3/4 stones=1/1 gunner=2/2 oil=1/1 turgut=no

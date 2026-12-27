@@ -1,0 +1,48 @@
+{
+"surum": 1,
+"set": "bos",
+"donem": "1815",
+"varliklar": [
+{"kimlik": "v0001", "kayit": "es_fr_sandik", "konum": [-3.000, 0.000, 2.500], "yaw": 20.000, "olcek": 1.000, "tohum": 7, "ayar": {}, "ad": "sandik"},
+{"kimlik": "v0002", "kayit": "es_fr_kova", "konum": [1.350, 0.000, -0.500], "yaw": 30.000, "olcek": 1.000, "tohum": 8, "ayar": {}, "ad": "kova"},
+{"kimlik": "v0003", "kayit": "es_fr_yigin", "konum": [-2.200, 0.000, 1.200], "yaw": 8.000, "olcek": 1.000, "tohum": 9, "ayar": {}, "ad": "yigin"},
+{"kimlik": "v0004", "kayit": "es_fr_masa", "konum": [5.200, 0.000, 2.600], "yaw": -15.000, "olcek": 1.000, "tohum": 10, "ayar": {}, "ad": "masa"},
+{"kimlik": "v0005", "kayit": "es_fr_bayrak", "konum": [6.600, -0.250, 0.600], "yaw": 20.000, "olcek": 1.000, "tohum": 11, "ayar": {}, "ad": "bayrak"},
+{"kimlik": "v0006", "kayit": "es_fr_sandik", "konum": [4.000, 0.000, 3.700], "yaw": 62.000, "olcek": 1.000, "tohum": 12, "ayar": {}, "ad": "oturak"}
+],
+"noktalar": [
+{"ad": "dusus", "tur": "baslangic", "konum": [-15.500, 0.000, 7.500], "yaw": 0.000},
+{"ad": "top", "tur": "bakis", "konum": [0.000, 0.000, 0.000], "yaw": 0.000},
+{"ad": "top_batik", "tur": "bakis", "konum": [0.350, 0.000, 4.900], "yaw": 0.000},
+{"ad": "sandalye", "tur": "bakis", "konum": [3.200, 0.000, 1.500], "yaw": 200.000},
+{"ad": "sandalye_su", "tur": "bakis", "konum": [-3.200, 0.000, -8.400], "yaw": 138.000},
+{"ad": "soult", "tur": "bakis", "konum": [5.000, 0.000, 0.100], "yaw": 215.000},
+{"ad": "drouot", "tur": "bakis", "konum": [6.100, 0.000, 0.900], "yaw": 235.000},
+{"ad": "kapi", "tur": "bakis", "konum": [3.000, 0.000, 14.000], "yaw": 180.000},
+{"ad": "hat", "tur": "bakis", "konum": [-16.0, 0.0, 2.6], "yaw": 0.000},
+{"ad": "cavus", "tur": "bakis", "konum": [-18.45, 0.0, 3.8], "yaw": 40.000},
+{"ad": "kol", "tur": "bakis", "konum": [-24.000, 0.000, 3.000], "yaw": 180.000},
+{"ad": "batarya1", "tur": "bakis", "konum": [-37.000, 0.000, 1.000], "yaw": 0.000},
+{"ad": "batarya2", "tur": "bakis", "konum": [-28.000, 0.000, 0.000], "yaw": 0.000},
+{"ad": "batarya3", "tur": "bakis", "konum": [12.500, 0.000, -0.600], "yaw": 0.000},
+{"ad": "batarya4", "tur": "bakis", "konum": [21.500, 0.000, 0.200], "yaw": 0.000},
+{"ad": "batarya5", "tur": "bakis", "konum": [30.500, 0.000, 0.800], "yaw": 0.000},
+{"ad": "batarya6", "tur": "bakis", "konum": [39.500, 0.000, 1.800], "yaw": 0.000},
+{"ad": "topcu1", "tur": "bakis", "konum": [-3.500, 0.000, -0.300], "yaw": 150.000},
+{"ad": "topcu2", "tur": "bakis", "konum": [-1.500, 0.000, 5.600], "yaw": 190.000},
+{"ad": "topcu3", "tur": "bakis", "konum": [-2.800, 0.000, 5.000], "yaw": 170.000}
+],
+"tetikler": [
+{"ad": "su_buyuk", "konum": [0.000, 0.000, -12.000], "boyut": [8.000, 1.000, 6.600], "yaw": 0.000},
+{"ad": "su_kova", "konum": [-5.400, 0.000, -0.600], "boyut": [2.200, 1.000, 1.700], "yaw": 25.000},
+{"ad": "su_yol", "konum": [-8.200, 0.000, 4.200], "boyut": [3.400, 1.000, 1.600], "yaw": -30.000},
+{"ad": "su_iz1a", "konum": [2.788, 0.000, -36.730], "boyut": [2.700, 1.000, 14.960], "yaw": -7.000},
+{"ad": "su_iz1b", "konum": [3.598, 0.000, -54.028], "boyut": [2.450, 1.000, 17.000], "yaw": -1.800},
+{"ad": "su_iz2a", "konum": [5.279, 0.000, -72.343], "boyut": [2.700, 1.000, 10.560], "yaw": -7.000},
+{"ad": "su_iz2b", "konum": [5.733, 0.000, -84.554], "boyut": [2.450, 1.000, 12.000], "yaw": -1.800},
+{"ad": "su_iz3a", "konum": [7.162, 0.000, -99.278], "boyut": [2.700, 1.000, 10.560], "yaw": -7.000},
+{"ad": "su_iz3b", "konum": [7.616, 0.000, -111.488], "boyut": [2.450, 1.000, 12.000], "yaw": -1.800},
+{"ad": "tumsek_top", "konum": [0.000, 0.800, 0.400], "boyut": [5.400, 1.000, 9.000], "yaw": 0.000}
+],
+"goc": {}
+}

@@ -1,0 +1,213 @@
+{
+"crf": 23,
+"azami": "3100k",
+"planlar": [
+{
+"ad": "ordu",
+"bas": 2.0,
+"son": 5.6,
+"ses": 0.0,
+"alt": false,
+"ac": 0.7,
+"yaz": "29 Mayıs 1453",
+"yaz_t": 0.7,
+"yaz_sn": 2.6
+},
+{
+"ad": "merdiven",
+"bas": 2.0,
+"son": 4.4,
+"ek": "eq=gamma=1.35:contrast=1.05"
+},
+{
+"ad": "top",
+"bas": 2.55,
+"son": 4.93,
+"alt": false
+},
+{
+"im": "kanca",
+"ad": "kanca",
+"bas": 0.78,
+"son": 5.72
+},
+{
+"im": "tema",
+"ad": "ucus",
+"bas": 0.0,
+"son": 2.3,
+"alt": false,
+"ses": 0.3,
+"ek": "crop=1200:675:40:330,scale=1920:1080:flags=lanczos"
+},
+{
+"ad": "sahi",
+"bas": 0.35,
+"son": 3.75,
+"alt": false,
+"ses": 0.9
+},
+{
+"ad": "otag2",
+"bas": 0.0,
+"son": 3.7
+},
+{
+"ad": "otag2",
+"bas": 5.55,
+"son": 8.36,
+"ek": "crop=1376:774:252:86,scale=1920:1080:flags=lanczos",
+"metin": {
+"D12_T_KEY_B_NOBOOK": "Evet. 29 Mayıs'ta. Salı günü."
+}
+},
+{
+"ad": "otag2",
+"bas": 10.3,
+"son": 12.55,
+"metin": {
+"D12_T_KEY_B_NOBOOK": "Lisede ezberlettiler.",
+"D12_F_KEY_B_NO": "Salı."
+}
+},
+{
+"ad": "kizak",
+"bas": 0.1,
+"son": 5.9
+},
+{
+"ad": "dron",
+"bas": 0.0,
+"son": 8.45,
+"ek": "crop=1360:765:400:315,scale=1920:1080:flags=lanczos"
+},
+{
+"ad": "vlad",
+"bas": 2.95,
+"son": 5.6,
+"ek": "crop=1200:675:240:405,scale=1920:1080:flags=lanczos",
+"yaz": "Edirne, 1444",
+"yaz_t": 0.0,
+"yaz_sn": 2.0
+},
+{
+"ad": "vlad",
+"bas": 5.88,
+"son": 7.68,
+"ek": "crop=960:540:330:425,scale=1920:1080:flags=lanczos",
+"metin": {
+"D17E_V_POL_3": "Kazık. Beğendim."
+}
+},
+{
+"ad": "vlad",
+"bas": 8.33,
+"son": 9.98,
+"ek": "crop=960:540:330:425,scale=1920:1080:flags=lanczos",
+"metin": {
+"D17E_V_POL_3": "Ben de herkese kazık atacağım."
+}
+},
+{
+"ad": "yagmur",
+"bas": 0.0,
+"son": 2.2,
+"alt": false,
+"ses": 0.8,
+"yaz": "İstanbul, 2026",
+"yaz_t": 0.1,
+"yaz_sn": 2.0
+},
+{
+"ad": "buro2",
+"bas": 0.5,
+"son": 5.4,
+"yaz": "Zaman Bürosu",
+"yer": 9,
+"yaz_t": 0.0,
+"yaz_sn": 2.4,
+"ek": "crop=1200:675:470:405,scale=1920:1080:flags=lanczos",
+"metin": {
+"BUR_FG_NAP_3": "Rusya'ya kışın girilmez. Söyledim mi? Söyledim. Yazdım mı? Yazdım."
+}
+},
+{
+"ad": "buro2",
+"bas": 8.83,
+"son": 11.3,
+"ek": "crop=1200:675:500:30,scale=1920:1080:flags=lanczos"
+},
+{
+"ad": "buro2",
+"bas": 12.1,
+"son": 14.55,
+"ek": "crop=1440:810:300:240,scale=1920:1080:flags=lanczos",
+"metin": {
+"BUR_FG_CAE_2": "Geldim, gördüm, numara aldım."
+}
+},
+{
+"im": "aksiyon",
+"ad": "hucum",
+"bas": 5.82,
+"son": 8.0,
+"ek": "eq=gamma=1.25:contrast=1.04"
+},
+{
+"ad": "duvar",
+"bas": 0.0,
+"son": 0.85,
+"alt": false
+},
+{
+"ad": "tufek",
+"bas": 0.0,
+"son": 0.8,
+"alt": false
+},
+{
+"ad": "duello",
+"bas": 2.85,
+"son": 5.25,
+"alt": false
+},
+{
+"im": "kart",
+"kart": "C:/oyun/fragman/kart.png",
+"son": 3.6
+},
+{
+"im": "son",
+"ad": "buro2",
+"bas": 19.35,
+"son": 26.4,
+"ek": "crop=1500:844:215:14,scale=1920:1080:flags=lanczos",
+"kapat": 0.4
+}
+],
+"muzik": [
+{
+"dosya": "battle_ottoman.mp3",
+"t0": 0,
+"t1": "plan:kanca",
+"db": -7,
+"cik": 0.12
+},
+{
+"dosya": "theme.mp3",
+"t0": "plan:tema",
+"t1": "plan:aksiyon",
+"db": -12,
+"cik": 0.25
+},
+{
+"dosya": "battle_ottoman.mp3",
+"bas": 50.0,
+"t0": "plan:aksiyon",
+"t1": "plan:son",
+"db": -7,
+"gir": 0.05,
+"cik": 1.2
+}
+]
+}

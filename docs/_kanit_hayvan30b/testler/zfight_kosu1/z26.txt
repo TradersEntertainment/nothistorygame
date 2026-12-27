@@ -1,0 +1,24 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+SURSET kesim=mesoteikhion kurulum_ms=4630 sur_ms=1365 set_ms=3250
+GMODEL kopuk ad=esya_ok_sandigi atilan_ucgen=285 toplam=4886
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+GDERI yok Person yol=/root/Chapter26/@CanvasLayer@13/@SubViewport@43/@Node3D@40/@Node3D@37796 spk=SPK_TOLGA tip= face=tolga hat=none bolum=26 sahne=chapter26.tscn/chapter26.gd (spk=SPK_TOLGA)
+GDERI hephic geri sahne=chapter26.tscn/chapter26.gd#26 neden=SPK_TOLGA@@Node3D@37796 (spk=SPK_TOLGA) geri_alinan=0
+GDERI yok Person yol=/root/Chapter26/@CanvasLayer@13/@SubViewport@43/@Node3D@40/@Node3D@37941 spk=SPK_NIHAT tip= face=nihat hat=fedora bolum=26 sahne=chapter26.tscn/chapter26.gd (sahne eski: SPK_TOLGA@@Node3D@37796 (spk=SPK_TOLGA))
+GDERI yok Soldier yol=/root/Chapter26/@Node3D@19881/AssaultOva/@Node3D@23833/@Node3D@23852 spk= tip= face=<null> hat=bork bolum=26 sahne=chapter26.tscn/chapter26.gd (sahne eski: SPK_TOLGA@@Node3D@37796 (spk=SPK_TOLGA))
+GDERI yok Hikmet yol=/root/Chapter26/@CanvasLayer@13/@SubViewport@43/@Node3D@40/@Node3D@38059 spk=SPK_HIKMET tip= face=<null> hat=<null> bolum=26 sahne=chapter26.tscn/chapter26.gd (sahne eski: SPK_TOLGA@@Node3D@37796 (spk=SPK_TOLGA))
+ZSCENE chapter26.tscn boxes=110 found=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 4 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools11BucketSmallE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

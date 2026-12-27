@@ -1,0 +1,111 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+ISTBAGLAMA deniz_yok=[P: (-1904.008, -489.4102), S: (320.0, 320.0)] gercek_deniz_nokta=0
+ISTDUNYA karsi_kiyilar oge=31700 kare=12828 ms=726
+ISTDUNYA kurulum_ms=1110
+GMODEL bayrak acik=true birlik=true
+ISTHATKAY halic_fener 2 m
+ISTHATDIZI halic_suru halic_petrion,halic_fener
+ISTHATKAY altin_kapi 40 m
+ISTHATKAY ksylokerkos 29 m
+ISTHATKAY pege 40 m
+ISTHATDIZI kara_suru mermerkule,altin_kapi,ksylokerkos,pege,rhegion,romanos,pempton,kharisios
+ISTHATKAY kerkoporta 40 m
+ISTHATDIZI blakherna_suru kerkoporta
+ISTCAKISMA galata_rihtim kaydi=7 m · galata_ambar kaydi=3 m · peribleptos kaydi=11 m · halic_fener kaydi=2 m · hipodrom kaydi=17 m · augustaion kaydi=32 m · milion kaydi=31 m · aya_irini kaydi=36 m · sergios kaydi=16 m · buyuk_saray kaydi=59 m · khalke kaydi=43 m · zeuksippos kaydi=30 m · nea kaydi=63 m · blakhernai_kilise kaydi=8 m · anemas kaydi=13 m · altin_kapi kaydi=36 m · ksylokerkos kaydi=29 m · pege kaydi=40 m · kerkoporta kaydi=35 m
+GMODEL kopuk ad=sergios atilan_ucgen=30 toplam=2999
+GMODEL kopuk ad=pantepoptes atilan_ucgen=20 toplam=2300
+ISTBAGLAMA sil_hub place=(-1660.161, 14.088, -296.2439) olcut=(-1660.161, 14.088, -296.2439) ayni=true
+OTURTMA kur oge=51 duz=1951 bant=88 ms=14.2
+OTURTMA maske karsi=0
+ISTONBELLEK yaz ad=sokak arka=false ms=97
+CATI RED Ds0 hucre6(-104.7,120.6)
+CATI ev=11 red=1 parca=12 rota=3
+ISTONBELLEK yaz ad=zemin arka=true ms=10
+ISTONBELLEK yaz ad=avlu arka=true ms=60
+ISTDOKU2 { "zemin_kare": 301446, "zemin_hucre": 22, "bahce_agac": 2173, "avlu": 1056, "duvar_hucre": 64, "cati_gecit": 4959, "mahya": 5149, "cati_gecit_sigmadi": 22, "oge": 499, "oge_hucre": 378, "zemin_ms": 3792, "avlu_ms": 2802, "oge_ms": 888 }
+ISTDOKU3 sokak_esyasi { "meydan_oge": 387, "oge": 6551, "dolgu_oge": 1, "hucre": 734, "tur": 0, "kur_ms": 585 } { "harc_teknesi": 12, "tugla_yigini": 28, "tabure": 618, "fici": 535, "tas_yigini": 39, "ok_sandigi": 34, "gulle_yigini": 24, "kedi": 441, "sepet": 770, "ari_kovani": 15, "odun_yigini": 490, "saksi": 855, "balik_kasasi": 47, "yelken_bezi": 19, "cuval": 111, "sandik": 272, "yun_balyasi": 12, "amfora": 283, "halat_rulo": 32, "kurek": 8, "balik_agi": 5, "gabyon": 23, "saman_balyasi": 29, "tavuk": 395, "kazma_kurek": 13, "pithos": 27, "testi": 701, "kumas_topu": 40, "mum_sehpasi": 29, "el_arabasi": 221, "kase_tezgahi": 34, "cop": 212, "kutuk": 210, "kutuk_kutugu": 241, "bank": 76, "mangal": 1, "masa": 14, "tezgah": 14, "terazi": 4, "mizraklik": 2, "yalak": 3 }
+ISTONBELLEK yaz ad=sokak_esya arka=false ms=27
+ISTSOKAK { "taban": 96, "izgara_ms": 474, "oyun_yol": 17, "saray": { "c": (-1269.657, -290.4881), "yol_parca": 1 }, "dolgu_0": 464, "dolgu_1": 43, "dolgu_2": 11, "sokak": 1098, "sokak_ms": 1833, "kilise_yeri": 34, "eser_meydan": 38, "red_ortusme_ayni_sokak": 623, "red_dar_5": 90, "avlu_red_aralik": 2054, "avlu_red_egim": 150, "avlu_red_hucre": 683, "red_dar_11": 135, "red_dar_3": 56, "red_dar_8": 85, "red_dar_4": 115, "red_dar_0": 53, "red_dar_12": 110, "red_dar_7": 96, "red_dar_1": 75, "red_dar_10": 131, "red_dar_2": 78, "red_dar_6": 107, "red_dar_13": 149, "red_dar_9": 151, "ev": 8377, "sira": 3403, "avlu": 1055, "patrikhane": 3, "eser_oge": 116, "kilise": 1, "meydan": 30, "oge_dolgu": 9, "hub_dolgu": { "taban": { "streets": 1098, "houses": 8380, "doku": 116, "oge": 390, "avlu": 1055, "meydan": 90, "sira": 3403, "zemin_ek": 143 }, "hucre": 1601, "uc": (-1593.421, -292.578), "J": (-1603.421, -292.578), "toprak": 227, "meydan": (-12.0, -1.5), "ev": 6, "harap": ["harap_kilise", (-22.0, 33.0)], "yama": 4, "kume": 34, "saray_agiz": [(-1293.918, -293.913), (-1269.657, -290.4881), (-1262.527, -288.1599)], "saray_hucre": 1400, "saray_yama": 7, "saray_kume": 60, "degisen": 1709 }, "doku": 128, "oge": 499, "hesap_ms": 5643, "onbellek": "yazildi", "ms": 5760 }
+ISTEVLER2 ev=8397 doku=128 meydan=91 hucre=745
+ISTONPISIR ms=13725 adet=116 kursun=138
+GMODEL ozet eslenen=43 yuklenen=43 istenen=43 ornek=129 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,khora,pammakaristos,blakhernai_kilise,petra,kayikhane
+ISTORDU uzak_hucre=25 ms=10408
+ISTGEMILER ertelendi kurulum_ms=0
+ISTONBELLEK yaz ad=hayat arka=false ms=19
+ISTHAYAT kur_ms=457 { "aday": 904, "ret_hucre": 41, "yuruyen": 910, "baca": 1917, "duman_sutun": 1917, "camasir": 83, "doku_isi": 78, "alay": 16, "nobetci": 81, "isci": 82, "cadir": 188, "ordu_ates": 61, "ordu_asker": 232, "siginmaci_kamp": 3, "kesis": 17, "tas_su_tasiyan": 63, "dua": 346, "cocuk": 483, "yigin": 17, "liman_isi": 26, "kus_suru": 35, "insan": 3989, "hayvan": 61, "yuklu": 124, "tavuk": 246, "marti": 146, "guvercin": 558, "duman": 7812, "bez": 256, "kutu": 2167, "pencere": 0, "alev": 100, "parilti": 100, "ms": 448 }
+ISTEVONBELLEK { "okundu": 930, "us": 291068 }
+ISTKISI kur noktalar=19690 sokak=1101 meydan=91 kiyi=14 havuz=58 hayvan=10 kur_ms=252
+ISTHAYAT yakin_kur_ms=252
+ISTPARCA { "IstOrdugah": "10408 ms", "IstGemiler": "0 ms", "IstHayat": "718 ms" }
+ISTOYUN alan dunya_merkez=(-1691, -293) boyut=(45.78564, 77.79443) gercek=(-4831, 836)
+ISTOYUN alan dunya_merkez=(-90, 0) boyut=(55.0, 50.0) gercek=(-259, -0)
+ISTOYUN alan dunya_merkez=(-1230, -279) boyut=(87.61206, 91.45303) gercek=(-3515, 797)
+ISTSEHIR2 yer=857 hat=550 kur_ms=6476 hat_ms=1632 doku_ms=29884 parca_ms=11126
+ISTBAGLAMA hub_sehir dondu yaw=161.9
+ISTBAGLAMA temizle bolge=gate8y sehir_oge=4 ordugah_oge=5
+ISTBAGLAMA sil_atlanan=4
+ISTBAGLAMA bolge=gate8y bolum=8y gece=false xf=(-1691.7, 14.1, -312.3) yaw=-108.1 kurulum_ms=51037
+SURHUB kur bolum=8y kesim=romanos ms=164 ic_yuz_x=32.50 ic_yol_y=12.12 dis_sur_dis_x=55.10
+T10_8Y kapi_z=18.09 kopru_z=30.6 ova_z=51.1 ova_y=-3.17 (min -3.63 max -2.46) kanat=true
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TUR6 kuru_hendek piksel=101607 alan=[P: (-1817.262, -1280.093), S: (769.0342, 1901.821)]
+BIRLIK hayat kaldirilan=84 cadir_boyanan=148 topuz_kutu=11
+T12_8Y ayak Station_coil_rope set=yeni ayak_y=-3.066 gy=-3.066 ova_izgara=-3.066 arazi=-3.066 floor_y=-3.076 | /root/Chapter8y/OvaZemini HeightMapShape3D y=-3.076 standable=true denetci=true | taban Knee y=-3.190 gy=-3.068 (taban-gy -0.122) bilek_y=-3.105 act=crouch govde_y=-0.460 | taban Knee y=-3.246 gy=-3.065 (taban-gy -0.181) bilek_y=-3.162 act=crouch govde_y=-0.460
+ISTBAGLAMA sahne_uzaklik=76
+YUKLEMEAUDIT scene=chapter8y evre=acilis toplam_ms=55103 en_uzun_bosluk_ms=1244 kaynak=doku>avlu_gecit ilk_kare_ms=1129 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter8y evre=acilis toplam_ms=55103 en_uzun_bosluk_ms=1244 kaynak=doku>avlu_gecit ilk_kare_ms=1129 bosalt_ms=-1
+T12_8Y ayak Station_coil_rope set=yeni ayak_y=-3.066 gy=-3.066 ova_izgara=-3.066 arazi=-3.066 floor_y=-3.076 | /root/Chapter8y/OvaZemini HeightMapShape3D y=-3.076 standable=true denetci=true | taban Knee y=-3.190 gy=-3.068 (taban-gy -0.122) bilek_y=-3.105 act=crouch govde_y=-0.460 | taban Knee y=-3.246 gy=-3.065 (taban-gy -0.181) bilek_y=-3.162 act=crouch govde_y=-0.460
+ISTGEMILER gemi=313 ertelendi
+YORUM8Y D8Y_T_MANTLET z=55.4
+YORUM8Y D8Y_T_LADDER z=71.7
+AYAKAUDIT uzak scene=chapter8y.tscn who=Person/@Node3D@96190(Station_coil_rope) ayak=L fark=-0.15 d=28.4 at=(13.4, -3.2, 103.3) durum=dur act=crouch ik=w0.0/m0/pel+0.00/g0/gy+0.00/zemin-0.00
+AYAKAUDIT uzak scene=chapter8y.tscn who=Person/@Node3D@96190(Station_coil_rope) ayak=R fark=-0.20 d=28.4 at=(13.5, -3.2, 103.6) durum=dur act=crouch ik=w0.0/m0/pel+0.00/g0/gy+0.00/zemin+0.00
+YORUM8Y D8Y_T_ARROWS z=78.2
+YORUM8Y D8Y_T_CRATER z=103.9
+HELDDEFAULT scene=chapter8y item=remote
+T12_8Y ayak Station_coil_rope set=yeni ayak_y=-3.066 gy=-3.066 ova_izgara=-3.066 arazi=-3.066 floor_y=-3.066 | /root/Chapter8y/IstBaglamaKok/IstDunya/AraziCarpisma HeightMapShape3D y=-3.066 standable=true denetci=false | /root/Chapter8y/OvaZemini HeightMapShape3D y=-3.076 standable=true denetci=true | taban Knee y=-3.190 gy=-3.068 (taban-gy -0.122) bilek_y=-3.105 act=crouch govde_y=-0.460 | taban Knee y=-3.246 gy=-3.065 (taban-gy -0.181) bilek_y=-3.163 act=crouch govde_y=-0.460
+T10_8Y zemin_denetim isin=2842 en_ust_fark=0.01 yer=(-13.0, -3.634503, 75.1) kim=/root/Chapter8y/IstBaglamaKok/IstDunya/AraziCarpisma
+SURE8Y 23 s (sahne açılışından rapora; PACE'te gerçek süre)
+AUTOTEST PASS chapter=8y variant= outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+ESYAAUDIT OZET kayit=48 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=45.3 uyanikken_us_kare=0.0 en_kotu_us=3550 kare=867 tara_us=3508 dugum_us=3483 grup_us=573 liste_n=6
+ISTBAGLAMA bosalt dugum=943
+ISTPROF hayat { "n": 168, "ust16": 0, "ust33": 0, "en_ms": 2.0 }
+ISTPROF hayat_yakin en_ms=27.0 ort_ms=5.19
+ISTPROF mahalle_doku { "n": 168, "ust16": 29, "ust33": 11, "en_ms": 128.5 }
+ERROR: 14 RID allocations of type 'P11GodotBody3D' were leaked at exit.
+ERROR: 18 RID allocations of type 'P12GodotShape3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 12 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 5 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 14 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 34 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 13 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 18 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 14 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

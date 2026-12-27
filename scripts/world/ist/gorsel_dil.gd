@@ -108,6 +108,7 @@ static func kur(dunya: Node3D) -> Node:
 		load("res://scripts/world/ist/sur_gorunus.gd").kesim_zemin(n)
 	var g = load("res://scripts/world/ist/gorsel_dil.gd").new()
 	gece_mod = bool(dunya.get("gece"))
+	gece_yaz(1.0 if gece_mod else 0.0)
 	g.name = "GorselDil"
 	g.kok = dunya
 	dunya.add_child(g)
@@ -121,19 +122,26 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if Emanet.tasinir(self):
+		return            # şehir sıradaki bölüme taşınıyor: kural onunla gider
 	if get_tree().node_added.is_connected(_eklendi):
 		get_tree().node_added.disconnect(_eklendi)
 	if aktif == self:
 		aktif = null
+		gece_mod = false
+		gece_yaz(0.0)          # sıradaki eski dünya bölümü gündüzse ortak sur taşı parlak kalmasın
 
 
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
 func _eklendi(n: Node) -> void:
-	if n is GeometryInstance3D and kok != null and kok.is_ancestor_of(n):
+	if n is GeometryInstance3D and kok != null and kok.is_ancestor_of(n) and not Emanet.tasinir(kok):
 		_kuyruk.append([n, _kare])
 
 
 func _process(_dt: float) -> void:
 	_kare += 1
+	if _kare % 15 == 0:
+		gece_yaz(clampf(SURDOKU.gece_payi(get_viewport()) * 1.6, 0.0, 1.0))      # gökten: açık dünyanın gün akışında da izler
 	if not _ilk:
 		_ilk = true
 		for c in kok.find_children("*", "GeometryInstance3D", true, false):
@@ -342,6 +350,7 @@ func _isik() -> bool:
 
 ## Düğüm ağacının tamamı
 static func uyumla(n: Node) -> int:
+	_gece_izle(n)
 	var say := 0
 	if n is GeometryInstance3D:
 		say += uyumla_tek(n as GeometryInstance3D)
@@ -438,7 +447,7 @@ static func kategori(gi: Node, m: Material) -> String:
 		var sh := (m as ShaderMaterial).shader
 		var p := sh.resource_path.get_file() if sh != null else ""
 		match p:
-			"flame.gdshader", "ist_duman.gdshader", "time_window.gdshader", "void.gdshader":
+			"flame.gdshader", "alev.gdshader", "ist_duman.gdshader", "time_window.gdshader", "void.gdshader":
 				return "efekt"
 			"water.gdshader":
 				return "su"
@@ -521,6 +530,20 @@ static func _gmodel_kat(gi: Node) -> String:
 	return ""
 
 
+## Başka sözcüklerin içinde de geçen kısa adlar: yalnız "_" ile ayrılmış tam parça olarak ve yerleştirenin tutucusunda
+## ("doku_kilise_kucuk", "ist_buyuk_saray", "ist_kapitolion") hiç eşleşmez. "kil" (kıl çadır) mahalle kiliselerinin kubbesini
+## kumaş yapıyor, gece kubbenin dibinden çadır ışığı sızıyordu
+const AD_TAM := ["kil", "can", "buyuk", "bez", "koni", "esir", "kap"]
+
+static func _tam_ad(ad: String, t: String) -> bool:
+	if ad.begins_with("doku_") or ad.begins_with("ist_"):
+		return false
+	for p: String in ad.split("_", false):
+		if p.rstrip("0123456789@") == t:
+			return true
+	return false
+
+
 static func _ad_kat(ad: String) -> String:
 	for t: String in AD_EFEKT:
 		if ad.contains(t):
@@ -529,9 +552,17 @@ static func _ad_kat(ad: String) -> String:
 		if ad.begins_with(t) or ad.contains("_" + t) or ad.contains(t + "_"):
 			return "kisi"
 	for t: String in AD_KUMAS:
+		if t in AD_TAM:
+			if _tam_ad(ad, t):
+				return "kumas"
+			continue
 		if ad == t or ad.begins_with(t) or ad.contains("_" + t) or ad.contains(t + "_"):
 			return "kumas"
 	for t: String in AD_METAL:
+		if t in AD_TAM:
+			if _tam_ad(ad, t):
+				return "metal"
+			continue
 		if ad == t or ad.begins_with(t) or ad.contains("_" + t):
 			return "metal"
 	for t: String in AD_AHSAP:
@@ -612,6 +643,10 @@ static func _desen(bm: BaseMaterial3D) -> String:
 			var t = Props._pattern_tex(d) if d in Props.PAINTED else Props._noise(d)
 			if t != null:
 				_desen_ad[(t as Texture2D).get_rid()] = d
+		_desen_ad[Props.agac_doku().get_rid()] = "wood"
+		_desen_ad[Props.kalas_doku().get_rid()] = "wood"
+		for dt: Texture2D in [Dressing.siva_doku(), Dressing.sira_doku()]:      # ortak süs malzemesi: desensiz sayılır (eskisi gibi)
+			_desen_ad[dt.get_rid()] = ""
 	return String(_desen_ad.get(bm.albedo_texture.get_rid(), "doku"))
 
 
@@ -621,7 +656,7 @@ static func _uyumlu_malzeme(gi: GeometryInstance3D, m: Material, kir: bool) -> M
 	if _uyumlu.has(m.get_instance_id()):
 		return m
 	var kat := kategori(gi, m)
-	var key := "%d|%s|%s|%s" % [m.get_instance_id(), kat, kir, gece_mod]     # G26: gece payı anahtarda (aynı koşuda gündüz/gece)
+	var key := "%d|%s|%s" % [m.get_instance_id(), kat, kir]     # gece payı malzemede değil: genel değişken b9_gk
 	if _cache.has(key):
 		return _cache[key]
 	_say("kaynak", 1)
@@ -657,10 +692,64 @@ static var gece_mod := false
 const GECE := {"kumas": 0.16, "zemin": 0.42, "tas": 0.16, "siva": 0.14, "kiremit": 0.12, "ahsap": 0.14, "bitki": 0.12,
 	"kisi": 0.14, "metal": 0.1, "yapi": 0.14}
 
+## Sahnenin gece payı (0 gündüz … 1 gece): bütün uyumlu malzemelerin ortak çarpanı. Malzemeler bölümler arasında yaşıyor
+## (zemin, sur taşı): pay malzemeye yazılıyken ilk kurulan bölümde donuyordu — geceden sonraki gündüz bölümünde zemin ve sur
+## fazladan aydınlık, gündüzden sonraki gecede ay ışığı yok; açık dünyada akşam olunca da değişmiyordu.
+static var _gk := 0.0
+static var _gk_var := false
+
+static func _gk_hazir() -> void:
+	if not _gk_var:
+		_gk_var = true
+		RenderingServer.global_shader_parameter_add("b9_gk", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+
+
+static func gece_yaz(g: float) -> void:
+	_gk_hazir()
+	if absf(g - _gk) > 0.004:
+		_gk = g
+		RenderingServer.global_shader_parameter_set("b9_gk", g)
+
+
+## v2 dünyası olmayan sahnede (uyumla ile kurala çekilen modeller) gece payını izleyen düğüm
+class GeceIzci extends Node:
+	var _t := 1.0
+
+	func _process(dt: float) -> void:
+		_t += dt
+		if _t >= 0.25:
+			_t = 0.0
+			var GD = load("res://scripts/world/ist/gorsel_dil.gd")
+			if not is_instance_valid(GD.aktif):
+				GD.gece_yaz(clampf(GD.SURDOKU.gece_payi(get_viewport()) * 1.6, 0.0, 1.0))
+
+	func _exit_tree() -> void:
+		var GD = load("res://scripts/world/ist/gorsel_dil.gd")
+		if GD._izci == self and not is_instance_valid(GD.aktif):
+			GD.gece_yaz(0.0)
+
+
+static var _izci: Node
+
+static func _gece_izle(n: Node) -> void:
+	if is_instance_valid(aktif) or n == null:
+		return
+	if not gece_mod:
+		if not is_instance_valid(_izci):
+			gece_yaz(0.0)
+		return
+	if is_instance_valid(_izci) and _izci.is_inside_tree():
+		return
+	gece_yaz(1.0)
+	_izci = GeceIzci.new()
+	_izci.name = "BirlikGece"
+	n.add_child(_izci)
+
+
 static func _kural_ver(sm: ShaderMaterial, kat: String, kir: bool, dokulu := true) -> void:
 	var r: Dictionary = KURAL[kat]
-	sm.set_shader_parameter("b9_gece", float(GECE.get(kat, 0.12)) if gece_mod else 0.0)
-	sm.set_shader_parameter("b9_sizma", 0.3 if gece_mod and kat == "kumas" else 0.0)
+	sm.set_shader_parameter("b9_gece", float(GECE.get(kat, 0.12)))
+	sm.set_shader_parameter("b9_sizma", 0.3 if kat == "kumas" else 0.0)
 	sm.set_shader_parameter("b9_sat", r["sat"])
 	sm.set_shader_parameter("b9_vmin", r["v0"])
 	sm.set_shader_parameter("b9_vmax", r["v1"])
@@ -791,7 +880,8 @@ uniform float b9_kir_h = 0.7;
 uniform vec4 b9_kir_renk : source_color = vec4(0.36, 0.29, 0.23, 1.0);
 uniform float b9_gunes = 0.0;
 uniform vec4 b9_ton : source_color = vec4(1.0);
-uniform float b9_gece = 0.0;      // TUR-6: gece ay ışığı tabanı (öz-ışık payı; gündüz 0)
+uniform float b9_gece = 0.0;      // TUR-6: gece ay ışığı tabanı (öz-ışık payı); sahnenin payı b9_gk ile çarpılır
+global uniform float b9_gk;
 uniform float b9_sizma = 0.0;     // TUR-6: gece çadır içinden sızan sıcak ışık (kumaş)
 varying float b9_ly;
 
@@ -847,7 +937,7 @@ vec3 b9_uygula(vec3 c, vec3 vtx, vec3 nrm, mat4 ivm, float ly) {
 // TUR-6: gece okunurluğu — ay ışığı tabanı (soğuk, düşük) + kumaşta alt kısımdan sızan ocak/kandil ışığı (çadır başına
 // rastgele: her çadır yanmaz)
 vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
-	if (b9_gece <= 0.0) { return vec3(0.0); }
+	if (b9_gece * b9_gk <= 0.0) { return vec3(0.0); }
 	vec3 wp = (ivm * vec4(vtx, 1.0)).xyz;
 	vec3 e = alb * vec3(0.62, 0.7, 0.95) * b9_gece;
 	if (b9_sizma > 0.0) {
@@ -856,7 +946,7 @@ vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
 		float alt = 1.0 - smoothstep(0.1, 1.5, ly);
 		e += vec3(1.0, 0.56, 0.24) * step(0.68, hs) * alt * b9_sizma * (0.55 + 0.45 * alb.r);
 	}
-	return e;
+	return e * b9_gk;
 }
 // ---- BİRLİK sonu ----
 """
@@ -864,6 +954,7 @@ vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
 
 ## StandardMaterial3D'nin yerine geçen ortak toon gölgelendirici (bayrak başına bir Shader)
 static func std_shader(bay: Dictionary) -> Shader:
+	_gk_hazir()
 	var key := str(bay)
 	if _shaders.has(key):
 		return _shaders[key]
@@ -928,6 +1019,7 @@ static func std_shader(bay: Dictionary) -> Shader:
 ## Var olan gölgelendiricinin kopyası: ORTAK eklenir, vertex() başında model y saklanır, fragment() sonunda
 ## ALBEDO = b9_uygula(...). fragment içinde erken dönüş (return) varsa ya da ALBEDO yazılmıyorsa null.
 static func enjekte(src: Shader, toon := false) -> Shader:
+	_gk_hazir()
 	var key := "%d|%s" % [src.get_rid().get_id(), toon]
 	if _enj.has(key):
 		return _enj[key]
@@ -950,7 +1042,8 @@ static func enjekte(src: Shader, toon := false) -> Shader:
 				var fi2 := code.find("void fragment()")
 				code = code.substr(0, fi2) + "void vertex() {\n\tb9_ly = VERTEX.y;\n}\n\n" + code.substr(fi2)
 			if toon:
-				code = code.replace("diffuse_lambert", "diffuse_toon")
+				# Önce uzun ad: "diffuse_toon_wrap" diye bir kip yok, yaprak kümeleri 8y ve 31o'da hiç derlenmiyordu
+				code = code.replace("diffuse_lambert_wrap", "diffuse_toon").replace("diffuse_lambert", "diffuse_toon")
 			# ORTAK: render_mode satırından (yoksa shader_type satırından) sonra
 			var ri := code.find("render_mode")
 			if ri < 0:
@@ -1103,7 +1196,7 @@ func _hayat_duzen() -> bool:
 	var kaldir := 0
 	var boya := 0
 	var topuz := 0
-	for ad: String in ["cadir", "bez", "kutu"]:
+	for ad: String in ["cadir", "bez", "bez_g", "kutu"]:
 		if not K.has(ad):
 			continue
 		var kt = K[ad]
@@ -1120,7 +1213,8 @@ func _hayat_duzen() -> bool:
 				var z := a[o + 11]
 				# TUR-6: hendekte ve sur dibinden 15 m'lik kuşakta çadır/tezgâh/sancak yok; çadır ve sancak ateş alanında da yok
 				# (hendek dış kıyısından 60 m: top menzili, ordugâh oradan başlar)
-				if OTURTMA.kusakta(x, z, 15.0, OTURTMA.ATES if ad != "kutu" else 15.0):
+				# Sur üstündeki kayıt kalır (nöbet ateşinin mangalı, onarım kasası): silinince alev yolun 0,6 m üstünde boşlukta yanıyordu
+				if not (ad == "kutu" and a[o + 7] > IstGeo.h(x, z) + 3.0) and OTURTMA.kusakta(x, z, 15.0, OTURTMA.ATES if ad != "kutu" else 15.0):
 					kaldir += 1
 					continue
 				var rec := a.slice(o, o + stride)
@@ -1143,7 +1237,12 @@ func _hayat_duzen() -> bool:
 				cells[key] = b
 		if ad == "cadir":
 			for v: Dictionary in kt.views:
-				v["mesh"] = alacik()
+				var yakin := bool(v.get("yakin", false))
+				v["mesh"] = cadir_yakin() if yakin else alacik()
+				if yakin:
+					v["mat"] = cadir_bez(v["mat"])
+					if v.has("mmi"):
+						(v["mmi"] as MultiMeshInstance3D).material_override = v["mat"]
 				if v.has("mm"):
 					(v["mm"] as MultiMesh).mesh = v["mesh"]
 	# TUR-6 (KUTU YASAĞI, "küp eşya = 0"): kutu katmanının (sandık, yük, tezgâh, baca, direk, ip) düz birim küpü yuvarlak
@@ -1156,8 +1255,10 @@ func _hayat_duzen() -> bool:
 				(vk["mm"] as MultiMesh).mesh = vk["mesh"]
 	# KUTU YASAĞI: insan katmanının kutu gövdeli ağları (hayat_mesh.gd insan / insan_uzak) yuvarlak gövdeyle değişir
 	# (aynı bölge ve renk kodu düzeni: ist_insan gölgelendiricisi bacağı y < 0,8, kolu |x| > 0,215 bandında sallar)
-	if K.has("insan"):
-		var vs: Array = K["insan"].views
+	for ki: String in ["insan", "insan_g"]:
+		if not K.has(ki):
+			continue
+		var vs: Array = K[ki].views
 		for j in vs.size():
 			var v: Dictionary = vs[j]
 			v["mesh"] = insan_yuvarlak(j > 0)
@@ -1189,6 +1290,156 @@ func _cadir_renk(c: Color, olcek2: float, x: float, z: float) -> Color:
 	if c.s > 0.3:
 		r = r.lerp(renk("devetuyu"), 0.5)
 	return r
+
+
+## YAKIN çadır (≈ 120 m içinde): alacığın bez hâli. On iki ip saçağı çeker, arası sarkar; dilimli saçak, kirli etek, iki
+## yana toplanmış kapı perdesi, kazıklı ipler. (Alaçık yakında kapısız, düz gri bir koni gibi duruyordu.) Ölçü aynı.
+static func cadir_yakin() -> ArrayMesh:
+	if _cache.has("cadir_yakin"):
+		return _cache["cadir_yakin"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 48
+	var hw := 1.5
+	var tepe := 3.3
+	var serit := Color(0.52, 0.17, 0.13)
+	var sirma := Color(0.80, 0.62, 0.34)
+	var kapi := 0.30
+	# nokta: a açı, r yarıçap, y
+	var nk := func(a: float, r: float, y: float) -> Vector3: return Vector3(cos(a) * r, y, sin(a) * r)
+	var ara := func(a: float) -> float: return 0.5 - 0.5 * cos(a * 12.0)      # 0 ipin ucunda, 1 iki ip arasında
+	var dort := func(p: Array, c: Array, uv: Array) -> void:      # p: alt0, alt1, üst1, üst0 (dıştan bakınca _dq sırası)
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			st.set_color(c[k])
+			st.set_uv(uv[k])
+			st.add_vertex(p[k])
+	# çatı: içe bel veren (gergin bezin sarkması) altı halka
+	st.set_smooth_group(0)
+	var kt := [0.0, 0.14, 0.34, 0.56, 0.78, 0.90, 1.0]
+	var cn := func(a: float, t: float) -> Vector3:
+		var w: float = ara.call(a) * (1.0 - t)
+		return nk.call(a, lerpf(2.16, 0.07, t) * (1.0 - 0.045 * w), lerpf(hw + 0.03, tepe, t) - 0.20 * sin(PI * t) * (1.0 - 0.3 * t) - 0.055 * w)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var ton := 0.93 if (i / 4) % 2 == 0 else 1.0
+		for j in 6:
+			var t0: float = kt[j]
+			var t1: float = kt[j + 1]
+			var r0 := 1.0 if t0 < 0.7 else 0.80      # tepe: duman ve is
+			var r1 := 1.0 if t1 < 0.7 else 0.78
+			var c0 := Color(ton, ton, ton * 0.985) * Color(r0, r0 * 0.985, r0 * 0.96)
+			var c1 := Color(ton, ton, ton * 0.985) * Color(r1, r1 * 0.985, r1 * 0.96)
+			if j == 5:
+				c0 = serit.lerp(Color.WHITE, 0.12)
+				c1 = c0
+			var u0 := float(i) / n * 14.0
+			var u1 := float(i + 1) / n * 14.0
+			dort.call([cn.call(a0, t0), cn.call(a1, t0), cn.call(a1, t1), cn.call(a0, t1)], [c0, c0, c1, c1],
+				[Vector2(u0, t0 * 3.0), Vector2(u1, t0 * 3.0), Vector2(u1, t1 * 3.0), Vector2(u0, t1 * 3.0)])
+	# saçak: dilim dilim, ucu sırma şeritli
+	st.set_smooth_group(1)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var d := func(k: int) -> float: return 0.15 + 0.065 * sin(PI * float(k % 4) / 4.0)
+		var u: Vector3 = cn.call(a0, 0.0)
+		var v: Vector3 = cn.call(a1, 0.0)
+		var y0: float = d.call(i)
+		var y1: float = 0.15 if i % 4 == 3 else d.call(i + 1)
+		var m0 := u * Vector3(1.012, 1, 1.012) - Vector3(0, y0 - 0.03, 0)
+		var m1 := v * Vector3(1.012, 1, 1.012) - Vector3(0, y1 - 0.03, 0)
+		var q0 := Vector2(float(i) / n * 14.0, 0.0)
+		var q1 := Vector2(float(i + 1) / n * 14.0, 0.0)
+		dort.call([m0, m1, v, u], [serit, serit, serit, serit], [q0 + Vector2(0, 0.2), q1 + Vector2(0, 0.2), q1, q0])
+		dort.call([m0 - Vector3(0, 0.03, 0), m1 - Vector3(0, 0.03, 0), m1, m0], [sirma, sirma, sirma, sirma], [q0 + Vector2(0, 0.24), q1 + Vector2(0, 0.24), q1 + Vector2(0, 0.2), q0 + Vector2(0, 0.2)])
+	# duvar: hafif kıvrımlı, dibi çamurlu
+	st.set_smooth_group(2)
+	var ys := [0.0, 0.12, 0.36, 0.95, hw + 0.05]
+	var rk := [Color(0.50, 0.42, 0.33), Color(0.72, 0.65, 0.55), Color(0.93, 0.91, 0.87), Color.WHITE, Color(0.90, 0.89, 0.87)]
+	var dv := func(a: float, y: float) -> Vector3:
+		var f := 1.0 - y / (hw + 0.05)
+		return nk.call(a, lerpf(1.93, 2.07, f) + 0.022 * sin(a * 24.0) * (0.35 + 0.65 * f) + 0.012 * sin(a * 11.0 + 1.3), y)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var am := wrapf((a0 + a1) * 0.5, -PI, PI)
+		if absf(am) < kapi:
+			continue
+		var ton := Color.WHITE.darkened(0.06) if (i / 6) % 2 == 0 else Color.WHITE
+		for j in 4:
+			var y0: float = ys[j]
+			var y1: float = ys[j + 1]
+			var u0 := float(i) / n * 14.0
+			var u1 := float(i + 1) / n * 14.0
+			dort.call([dv.call(a0, y0), dv.call(a1, y0), dv.call(a1, y1), dv.call(a0, y1)], [rk[j] * ton, rk[j] * ton, rk[j + 1] * ton, rk[j + 1] * ton],
+				[Vector2(u0, y0 / 0.9), Vector2(u1, y0 / 0.9), Vector2(u1, y1 / 0.9), Vector2(u0, y1 / 0.9)])
+	# kapı: içerisi karanlık, iki perde yana toplanmış
+	st.set_smooth_group(-1)
+	var ka := TAU * (ceilf(kapi / (TAU / n) - 0.5) + 0.0) / n
+	var ic := Color(0.075, 0.06, 0.05)
+	dort.call([nk.call(-ka - 0.05, 1.72, 0.0), nk.call(ka + 0.05, 1.72, 0.0), nk.call(ka + 0.05, 1.72, hw), nk.call(-ka - 0.05, 1.72, hw)], [ic, ic, ic * 0.6, ic * 0.6],
+		[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	for s: float in [-1.0, 1.0]:
+		var p0: Vector3 = nk.call(0.0, 1.97, hw + 0.04)
+		var p1: Vector3 = nk.call(s * ka, 1.96, hw + 0.04)
+		var p2: Vector3 = nk.call(s * ka, 2.02, 0.72)
+		var p3: Vector3 = nk.call(s * ka * 0.72, 2.12, 0.80)      # bağlandığı yer: kabarık
+		var p4: Vector3 = nk.call(s * ka, 2.09, 0.0)
+		var p5: Vector3 = nk.call(s * ka * 0.62, 2.17, 0.03)
+		var pc := Color(0.92, 0.90, 0.86)
+		for t: Array in [[p0, p1, p3, pc, pc, pc.darkened(0.16)], [p1, p2, p3, pc, pc.darkened(0.1), pc.darkened(0.16)],
+				[p3, p2, p4, pc.darkened(0.2), pc.darkened(0.1), rk[1]], [p3, p4, p5, pc.darkened(0.2), rk[1], rk[0]]]:
+			var sira := [0, 1, 2] if s < 0.0 else [0, 2, 1]
+			for yuz in 2:
+				for k: int in (sira if yuz == 0 else [sira[0], sira[2], sira[1]]):
+					var tp: Vector3 = t[k]
+					st.set_color(t[k + 3] if yuz == 0 else (t[k + 3] as Color).darkened(0.3))
+					st.set_uv(Vector2(tp.z / 0.9, tp.y / 0.9))
+					st.add_vertex(tp - (Vector3(0.004, 0, 0) if yuz == 1 else Vector3.ZERO))
+	# ipler ve kazıklar
+	var ipr := Color(0.60, 0.50, 0.34)
+	var kz := Color(0.36, 0.27, 0.18)
+	for k in range(1, 12):
+		var a := TAU * k / 12.0
+		var u: Vector3 = cn.call(a, 0.02)
+		var y: Vector3 = nk.call(a + 0.015 * sin(k * 5.0), 3.02 + 0.10 * sin(k * 2.3), 0.10)
+		var e := (y - u).normalized()
+		var s1 := e.cross(Vector3.UP).normalized() * 0.009
+		var s2 := s1.cross(e).normalized() * 0.009
+		for c: Array in [[s1, s2], [s2, -s1], [-s1, -s2], [-s2, s1]]:
+			dort.call([u + c[0], u + c[1], y + c[1], y + c[0]], [ipr, ipr, ipr, ipr], [Vector2(0.4, 0.4), Vector2(0.4, 0.4), Vector2(0.45, 0.4), Vector2(0.45, 0.4)])
+		var dis := Vector3(cos(a), 0, sin(a))
+		var yan := Vector3(-dis.z, 0, dis.x)
+		var tb := y - dis * 0.045 - Vector3(0, 0.22, 0)
+		var tp2 := y + dis * 0.02 + Vector3(0, 0.07, 0)
+		for q in 4:
+			var b0: Vector3 = (dis * float([1, 0, -1, 0][q]) + yan * float([0, 1, 0, -1][q])) * 0.028
+			var b1: Vector3 = (dis * float([0, -1, 0, 1][q]) + yan * float([1, 0, -1, 0][q])) * 0.028
+			dort.call([tb + b1, tb + b0, tp2 + b0, tp2 + b1], [kz, kz, kz.lightened(0.15), kz.lightened(0.15)], [Vector2(0.4, 0.4), Vector2(0.4, 0.4), Vector2(0.45, 0.4), Vector2(0.45, 0.4)])
+			_tri(st, tp2 + b1, tp2 + b0, tp2 + Vector3(0, 0.012, 0), kz.lightened(0.25))
+	# direk ucu ve pirinç alem
+	_silindir(st, Vector3.ZERO, tepe - 0.10, tepe + 0.30, 0.038, 0.030, 6, Color(0.34, 0.25, 0.16), false)
+	var al := Color(0.72, 0.56, 0.26)
+	_silindir(st, Vector3.ZERO, tepe + 0.26, tepe + 0.33, 0.030, 0.062, 8, al, false)
+	_silindir(st, Vector3.ZERO, tepe + 0.33, tepe + 0.40, 0.062, 0.030, 8, al, false)
+	_silindir(st, Vector3.ZERO, tepe + 0.40, tepe + 0.56, 0.018, 0.004, 5, al, false)
+	st.generate_normals()
+	var m := st.commit()
+	_cache["cadir_yakin"] = m
+	return m
+
+
+static var _cadir_bez: StandardMaterial3D
+
+## Yakın çadırın malzemesi: örnek rengiyle çarpılan kaba keten
+static func cadir_bez(taban: Material) -> StandardMaterial3D:
+	if _cadir_bez == null:
+		_cadir_bez = (taban as StandardMaterial3D).duplicate() as StandardMaterial3D
+		_cadir_bez.albedo_texture = load("res://scripts/level/mutfak.gd").bez_doku()
+		_cadir_bez.albedo_color = Color(1.32, 1.32, 1.32)
+		_cadir_bez.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return _cadir_bez
 
 
 ## Alaçık / yuvarlak çadır: sekizgen hafif eğik duvar + konik çatı + etek saçağı + alem direği (yerde y = 0; çap ~4 m,

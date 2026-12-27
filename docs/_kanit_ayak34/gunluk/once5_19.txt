@@ -1,0 +1,11 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=11
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26724 yan=l kemik=omuz aci=-91 is=sweep esya=iki_el
+VISAUDIT_ADAY ayak_kayma chapter19.tscn latin_kaptan_v@@Node3D@27114 0.00 don ayak=L deger=0.145 kayma_hiz=0.482 katman=1 anim=idle is= at=(0.6, 1.1, 0.9)
+VISAUDIT_ADAY ayak_kayma chapter19.tscn latin_kaptan_v@@Node3D@27114 0.00 konus ayak=L deger=0.242 kayma_hiz=0.537 katman=2 anim=idle is= at=(0.6, 1.1, 0.9)
+VISAUDIT_ADAY ayak_kayma chapter19.tscn latin_kaptan_v@@Node3D@27114 0.01 dur ayak=L deger=0.378 kayma_hiz=0.630 katman=2 anim=idle is= at=(0.6, 1.1, 0.9)
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26604 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26988 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26483 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26856 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter19 kisi=osmanli_isci@@Node3D@26724 yan=r kemik=omuz aci=-142 is= esya=-
+AUTOTEST PASS chapter=19 variant= outcome=19.1 suspicion=0 tezkire=false saved=false grain=0

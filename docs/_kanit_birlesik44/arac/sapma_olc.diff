@@ -1,0 +1,35 @@
+--- /root/is/u9/scripts/npc/g_deri.gd	2026-12-23 18:55:13.000000000 +0000
++++ /root/is/say9/scripts/npc/g_deri.gd	2026-12-23 18:55:28.689119035 +0000
+@@ -216,6 +216,7 @@
+ ## Ölçüm: son karenin aktarım süresi (kare sonu, bütün modeller; µs)
+ static var son_us := 0
+ static var _son_top := 0
++static var _sy := [0, 0]
+ static var _son_say := 0
+ static var _tam_say := 0
+ 
+@@ -6695,6 +6696,24 @@
+ 			_aynasiz(true)
+ 			_yen_atla(true)
+ 			_aynasiz(false)
++		if gor:
++			_sy[0] += 1
++			var once: Array = []
++			var kem: Array = []
++			for k in _dirsek: kem.append(k[0])
++			for e in _etek43:
++				if e.has("kem"): kem.append(e["kem"])
++			for b in kem: once.append(skel.get_bone_pose_rotation(b))
++			_dirsek_don()
++			if not _etek43.is_empty():
++				Kumas43.etek_guncelle(skel, _etek43.filter(func(e): return not e.has("yer")), kisi.global_position.y)
++			for i in kem.size():
++				var dd := absf((once[i] as Quaternion).dot(skel.get_bone_pose_rotation(kem[i])))
++				if dd < 0.99996:
++					_sy[1] += 1
++					print("SAPMA ", ad, " kare=", Engine.get_process_frames(), " kemik=", skel.get_bone_name(kem[i]), " aci=%.1f" % rad_to_deg(2.0 * acos(minf(dd, 1.0))), " seyrek=", _seyrek, " akt=", rig.activity, " gizliydi=", _gizliydi, " kare_say=", _kare)
++				skel.set_bone_pose_rotation(kem[i], once[i])
++			if _sy[0] % 500 == 0: print("SAY %d/%d" % [_sy[1], _sy[0]])
+ 		if gor and not _gorunur44:
+ 			if not _dirsek.is_empty() and _dirsek_don() and not _bassiz:
+ 				skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)

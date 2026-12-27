@@ -16,7 +16,7 @@ const ITEMS := [
 	["terazi", "Kefeli terazi", 0.6, 1.0, 0.3, "yok", "carsi"],
 	["balik_agi", "Balık ağı", 2.4, 0.9, 1.0, "yok", "liman"],
 	["ag_sehpasi", "Ağ sehpası", 2.2, 1.6, 0.6, "ozel", "liman"],
-	["kayik", "Çekilmiş kayık", 4.2, 1.1, 1.6, "kutu", "liman"],
+	["kayik", "Çekilmiş kayık", 1.6, 1.1, 4.2, "kutu", "liman"],
 	["kurek", "Kürek", 0.15, 2.0, 0.15, "yok", "liman"],
 	["capa", "Çapa", 0.9, 1.2, 0.3, "yok", "liman"],
 	["camasir_ipi", "Çamaşır ipi", 3.4, 2.2, 0.2, "ozel", "ev"],
@@ -485,8 +485,8 @@ static func build_tabela(h: Node3D) -> void:
 	L.b(h, Vector3(0.08, 0.06, 0.08), Vector3(-0.35, 2.4, 0), L.IRON)
 	L.b(h, Vector3(0.94, 0.06, 0.09), Vector3(-0.05, 2.32, 0), L.WOOD_D)
 	L.b(h, Vector3(0.94, 0.06, 0.09), Vector3(-0.05, 1.78, 0), L.WOOD_D)
-	L.lbl(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, 0.04), 36, Color("2b1a0c"))
-	L.lbl(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, -0.04), 36, Color("2b1a0c"), Vector3(0, 180, 0))
+	L.yazi(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, 0.04), 36, Color("2b1a0c"))
+	L.yazi(h, "ΑΡΤΟΣ", Vector3(-0.05, 2.05, -0.04), 36, Color("2b1a0c"), Vector3(0, 180, 0))
 
 
 static func build_ikona_nisi(h: Node3D) -> void:
@@ -580,26 +580,20 @@ static func build_bahce_kapisi(h: Node3D) -> void:
 
 
 static func build_asma_cardagi(h: Node3D) -> void:
-	for sx in [-1.4, 1.4]:
-		for sz in [-1.4, 1.4]:
+	for sx in [-1.2, 1.2]:                       # modelin direkleri merkezden 1,1–1,3 m'de
+		for sz in [-1.2, 1.2]:
 			L.cb(h, 0.07, 2.4, sx, 0, sz, L.WOOD_D, 6)
 			L.col_box(h, Vector3(0.16, 2.4, 0.16), Vector3(sx, 1.2, sz))
-	for sx in [-1.4, 1.4]:
-		L.b(h, Vector3(0.1, 0.1, 3.0), Vector3(sx, 2.45, 0), L.WOOD)
-	for i in 7:
-		L.b(h, Vector3(3.0, 0.06, 0.07), Vector3(0, 2.52, -1.35 + i * 0.45), L.WOOD_D)
+	# ASCI 44: kirişler, çıtalar ve tek tek yapraklar (yeşil yassı toplardı)
+	load("res://scripts/level/agac_kume.gd").asma_cardagi(h, Vector3.ZERO, Vector2(3.1, 3.1), 2.42, L.WOOD, 3, 210 if L.lod == 0 else 90, false)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 3
-	for i in 7:
-		L.s(h, 0.3, Vector3(rnd.randf_range(-1.3, 1.3), 2.6 + rnd.randf() * 0.1, rnd.randf_range(-1.3, 1.3)), L.GREEN if i % 2 == 0 else L.GREEN_D, Vector3(1.2, 0.35, 1.2), 6)
 	for i in 5:
 		var gx := rnd.randf_range(-1.1, 1.1)
 		var gz := rnd.randf_range(-1.1, 1.1)
 		L.s(h, 0.06, Vector3(gx, 2.3, gz), L.PURPLE.lightened(0.1), Vector3(1, 1.3, 1), 5)
 		L.b(h, Vector3(0.02, 0.14, 0.02), Vector3(gx, 2.4, gz), L.GREEN_D)
 	L.col_box(h, Vector3(3.1, 0.1, 3.1), Vector3(0, 2.6, 0))
-	L.bb(h, Vector3(2.0, 0.45, 0.5), 0, 0, -1.0, L.PLANK, 0, "wood")
-	L.col_box(h, Vector3(2.0, 0.45, 0.5), Vector3(0, 0.22, -1.0))
 
 
 static func build_saksi(h: Node3D) -> void:

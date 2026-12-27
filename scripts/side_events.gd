@@ -22,7 +22,10 @@ const SCENES := {
 		["SPK_HUNGARIAN", "EV_ENVOY_1"], ["SPK_SARUCA", "EV_ENVOY_2"], ["SPK_HUNGARIAN", "EV_ENVOY_3"],
 		["SPK_SARUCA", "EV_ENVOY_4"], ["SPK_URBAN", "EV_ENVOY_5"], ["SPK_HUNGARIAN", "EV_ENVOY_6"], ["SPK_TOLGA", "EV_ENVOY_7"]]},
 }
+## Yalnız Tolga oynanırken açık olanlar (Player._update_focus)
+const YALNIZ_TOLGA := ["ev:council", "npc:calligrapher"]
 static var _playing := false
+static var _sahne_hud: WeakRef      # süren sahnenin arayüzü: bölüm değişince kilit kendiliğinden düşer
 
 
 ## Kalabalık: sahnenin yerine göre (Bizans, Galata, ordugâh) konuşan ve replik havuzu.
@@ -37,7 +40,13 @@ static func crowd_set(tree: SceneTree) -> String:
 			return "GAL"
 		if c is CampDay or c is Camp or c is OtagHall:
 			return "CAMP"
+	# Osmanlı tarafının ova bölümleri (ordugâh kurulmaz): ateş başındaki sarıklı er Bizanslı kentli gibi konuşuyordu
+	if sc.scene_file_path.get_file().get_basename().trim_prefix("chapter") in OSM_OVA:
+		return "CAMP"
 	return "BYZ"
+
+
+const OSM_OVA := ["20o", "22o", "28o", "32o", "37o", "41o"]
 
 
 const CROWD_SPEAKER := {"BYZ": "SPK_TOWNSMAN", "GAL": "SPK_GENOESE", "CAMP": "SPK_SOLDIER"}
@@ -63,6 +72,8 @@ static func interact(id: String, hud: Hud) -> void:
 	if hud == null:
 		return
 	if id == "npc:crowd":
+		if hud.yabanci_susar():
+			return          # replik başladığı karede basılan E: yabancı konuşmanın içine girmez (YAYA-1)
 		if street_talk(hud):
 			return
 		var cs := crowd_set(hud.get_tree())
@@ -84,7 +95,7 @@ static func interact(id: String, hud: Hud) -> void:
 		var who_p := Person.nearest(hud.get_tree(), _focus_point(hud), 2.5)
 		if who_p:
 			who_p.talking = true
-			hud.get_tree().create_timer(2.5).timeout.connect(func():
+			Crowd.sonra(who_p, 2.5, func():
 				if is_instance_valid(who_p):
 					who_p.talking = false)
 		return
@@ -99,6 +110,8 @@ static func interact(id: String, hud: Hud) -> void:
 			return
 		var st: Dictionary = GameState.flags.get("npc_talk", {})
 		var i: int = int(st.get(prefix, 0))
+		if who == "kid" and not hud.tolga_wears_fez() and i % n + 1 == (1 if prefix == "NPC_KID_THANKS" else 2):
+			i += 1          # başta fes yokken "Kırmızı şapkan güzelmiş" denmez: sıradaki söz
 		hud.bark(spk, "%s_%d" % [prefix, i % n + 1], 4.5)
 		st[prefix] = i + 1
 		GameState.flags["npc_talk"] = st
@@ -107,7 +120,7 @@ static func interact(id: String, hud: Hud) -> void:
 		var p := Person.nearest(hud.get_tree(), _focus_point(hud), 2.5)
 		if p:
 			p.talking = true
-			hud.get_tree().create_timer(2.5).timeout.connect(func():
+			Crowd.sonra(p, 2.5, func():
 				if is_instance_valid(p):
 					p.talking = false)
 		return
@@ -138,32 +151,70 @@ static func _focus_point(hud: Hud) -> Vector3:
 	return Vector3.ZERO
 
 
+static func _oyuncu_tolga(hud: Hud) -> bool:
+	var pl := hud.get_tree().get_first_node_in_group("player") as Player
+	return pl == null or pl.hand_style == "tolga"
+
+
+## Küçük sahne bir bölümde bir kez izlenir: sürerken, izlendikten sonra ve hikâye sözü açıkken istemi çıkmaz (10b: E'ye her
+## basışta elçi aynı sözleri baştan söylüyor, istem ocağa giden oyuncunun önünde hiç kapanmıyordu). Player._update_focus sorar
+static func sahne_kapali(id: String, hud: Hud) -> bool:
+	var ev := id.trim_prefix("ev:")
+	return hud != null and id.begins_with("ev:") and SCENES.has(ev) and (hud.has_meta("sahne_" + ev) or hud.yabanci_susar())
+
+
 static func _play_scene(ev: String, hud: Hud) -> void:
-	if _playing:
+	# Sahne sürerken bölüm değişirse döngü yarıda kalıyor, kilit oyun kapanana dek açık kalıp sonraki sahneleri susturuyordu
+	if _playing and _sahne_hud != null and _sahne_hud.get_ref() != null and (_sahne_hud.get_ref() as Node).is_inside_tree():
 		return
 	_playing = true
+	_sahne_hud = weakref(hud)
+	hud.set_meta("sahne_" + ev, true)
+	var tolga: bool = _oyuncu_tolga(hud)
 	var sc: Dictionary = SCENES[ev]
 	var tree := hud.get_tree()
 	var people := {}
 	for p in tree.get_nodes_in_group("persons"):
 		if (p as Node).has_meta("spk"):
 			people[(p as Node).get_meta("spk")] = p
-	for line in sc["lines"]:
+	var satirlar: Array = (sc["lines"] as Array).filter(func(l: Array) -> bool: return tolga or l[0] != "SPK_TOLGA")
+	var dinle: Node = null
+	for i in satirlar.size():
+		var line: Array = satirlar[i]
 		var spk: String = line[0]
 		var key: String = line[1]
 		var secs := clampf(TranslationServer.translate(key).length() * 0.055 + 1.2, 2.4, 6.5)
 		var vs := hud.voice_stream(key)
 		if vs:
-			secs = maxf(secs, GameState.voice_len(vs) + 0.4)
+			var sonra: Array = satirlar[i + 1] if i + 1 < satirlar.size() else []
+			secs = GameState.voice_len(vs) + (0.4 if sonra.is_empty() else maxf(Hud.SozTempo.ara(spk, key, sonra[0], sonra[1]), 0.08))
 		if GameState.autotest:
 			secs = 0.05
-		var who: Person = people.get(spk)
+		var kisi = people.get(spk)
+		var who: Person = kisi if is_instance_valid(kisi) else null
 		if who:
 			who.talking = true
+			if Hud.Dinle.ACIK and not GameState.autotest:      # sahnedekiler söz sahibini dinler, o da az önce konuşana söyler
+				var obur: Array = []
+				for j: int in range(i - 1, -1, -1) + range(i + 1, satirlar.size()):
+					var o = people.get(satirlar[j][0])
+					if is_instance_valid(o) and o != who and not o in obur:
+						obur.append(o)
+				if not obur.is_empty():
+					if not is_instance_valid(dinle):
+						dinle = Hud.Dinle.kur(hud, [], null)
+					dinle.dinle(obur, who, {"muhatap": obur[0]})
 		hud.bark(spk, key, secs)
-		await tree.create_timer(secs).timeout
+		await tree.create_timer(secs, false).timeout      # duraklatma menüsünde sahne ilerlemez
 		if is_instance_valid(who):
 			who.talking = false
+		if not is_instance_valid(hud) or not hud.is_inside_tree():
+			if _sahne_hud == null or _sahne_hud.get_ref() == null or _sahne_hud.get_ref() == hud:
+				_playing = false
+			return
+	if is_instance_valid(dinle):
+		dinle.birak()
+		tree.create_timer(5.0, false).timeout.connect(dinle.queue_free)
 	GameState.flags[sc["flag"]] = true
 	_playing = false
 
@@ -240,6 +291,8 @@ static func street_ctx(tree: SceneTree, night := false) -> Dictionary:
 	var tolga := pl != null and pl.hand_style == "tolga"
 	# Yer: oyuncunun bölüm sahnesine göre (sahne bir test sahnesinin içindeyse de doğru bölüm bulunur)
 	var place := crowd_set(tree)
+	if ch in OSM_OVA:
+		place = "CAMP"
 	var root: Node = pl.get_parent() if pl else null
 	if root != null and root != tree.current_scene:
 		for c in root.get_children():
@@ -472,7 +525,7 @@ static func street_hold(who: Node3D, secs: float) -> void:
 	who.set_meta("street_held", true)
 	who.set_meta("street_turned", turned)
 	var id := who.get_instance_id()
-	who.get_tree().create_timer(secs).timeout.connect(func():
+	who.get_tree().create_timer(secs, false).timeout.connect(func():      # menüde sayılmaz: söz sürerken susup dönüyordu
 		var w := instance_from_id(id) as Node3D          # kişi sahneden kalkmış olabilir: düğümü değil kimliği tut
 		if w != null and int(w.get_meta("street_gen", 0)) == gen:
 			street_release(w))

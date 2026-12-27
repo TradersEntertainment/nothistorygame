@@ -1,0 +1,59 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=0
+ESKISUR region=slipway bolum=2 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=120
+DENIZSET hornworld DenizSurUzak_740 bolge=slipway ucgen=4336
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@609
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@610
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@611
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@612
+HELDDEFAULT scene=chapter2 item=remote
+GDERI gece dolgu sahne=chapter2.tscn gunes=0.00 ortam=0.50
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi huseyin (spk=SPK_HUSEYIN)
+SLIPWAY hid 10 sunk world instances
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@678 deger=0.304 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@680 deger=0.286 katman=1 is=
+ZEMIN temas=106 ms=65
+ZEMIN temas=106 ms=63
+ZEMIN temas=106 ms=62
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@682 deger=0.304 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@3905 deger=0.321 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3907 deger=0.290 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@676 deger=0.303 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3903 deger=0.289 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@3909 deger=0.322 katman=1 is=
+YUKLEMEAUDIT scene=chapter2 evre=acilis toplam_ms=13263 en_uzun_bosluk_ms=1216 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=753 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=13263 en_uzun_bosluk_ms=1216 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=753 bosalt_ms=-1
+STUMBLE kind=rope s=26.0 lanes=[0, 1, 2] lane=1 floor=true fps=7
+ESKISUR akis bitti ms=11091
+WORLDWALK region=slipway shapes=9156 boxes=8880 tris=258161 ms=3151
+CITYLIFE region=slipway src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@4436 deger=0.855 katman=1 is=
+EDGELINE s=102.6 lead=3.68
+SHORE landing=(18.5, -13.16646, -120.831) fallback=false
+ARCHERS n=4 above_water=["0.2", "0.2", "0.6", "0.6"]
+SHORE cleared 17 grass
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@2749 deger=-0.066 katman=2 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@5225 deger=-0.064 katman=2 is=
+SEIZE_LOCK walk_secs=0.00 total_secs=0.03
+SEIZE_GRIP err=0.111/0.046 max=0.10 OVER
+SEIZE_AUDIT ok closest=0.68
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3
+ESYAAUDIT OZET kayit=102 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=26.8 uyanikken_us_kare=0.0 en_kotu_us=2213 kare=571 tara_us=2190 dugum_us=2 grup_us=163 liste_n=14
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

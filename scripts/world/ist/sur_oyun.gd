@@ -348,6 +348,8 @@ func poterna() -> Dictionary:
 ## 12 m uzakta, iç kulenin ve eteğinin (OTURTMA 3 m) dışında, gediğin +x yanını yeğler (eski poterna gediğin +x yanında,
 ## 14,5 m). {"x", "en", "boy", "esik" (yüzün önü, peribolos zemini), "ic" (kapının 1,2 m önü), "yuz_z"}
 func ic_poterna() -> Dictionary:
+	if gecit:
+		return _ic_gecit()
 	var g0 := 0.0 if is_nan(gx) else gx
 	var w := IstSurlar.POTERNA_W
 	var bul := NAN
@@ -369,6 +371,36 @@ func ic_poterna() -> Dictionary:
 	var zf := float(d["zi1"])
 	return {"x": bul, "en": w, "boy": IstSurlar.POTERNA_H, "yuz_z": zf,
 		"esik": n(Vector3(bul, y_peri(), zf + 0.35)), "ic": n(Vector3(bul, y_peri(), zf + 1.2))}
+
+
+## AÇIK DÜNYA (42b→36b yürüyüşü): iç poterna GERÇEK GEÇİT olarak istendi (kur seçeneği "ic_gecit", SurSetSahne.ic_gecit): sur
+## boydan boya delinir, şehirden peribolosa yürünür. Yeri dış poternadan 13 m yanda (iki kapı karşı karşıya durmaz: dıştan giren
+## yan ateş altında yürür), iç kulenin eteğinden, iki taş merdivenden uzakta. Varsayılan false: ic_poterna() bugünkü yeri verir.
+var gecit := false
+
+func _ic_gecit() -> Dictionary:
+	var w := IstSurlar.POTERNA_W
+	var pt := float(kesim["oyun"]["poterna"])
+	var m: Dictionary = kesim["merdiven"]
+	var bul := NAN
+	for k in 200:
+		var x := pt + (13.0 + int(k / 2) * 0.25) * (1.0 if k % 2 == 0 else -1.0)
+		var bos := absf(x) < L * 0.5 - 4.0
+		for t in kesim["kule"]["ic"]:
+			if absf(x - float(t[0])) < float(t[1]) * 0.5 + 3.0 + w * 0.5 + 1.2:
+				bos = false
+		for ad: String in ["in", "out"]:
+			if m.has(ad + "_x0") and x > float(m[ad + "_x0"]) - 3.0 and x < float(m[ad + "_x1"]) + 3.0:
+				bos = false
+		if bos:
+			bul = x
+			break
+	var za := float(d["zi0"])
+	var zf := float(d["zi1"])
+	var y := y_peri()
+	return {"x": bul, "en": w, "boy": IstSurlar.POTERNA_H, "yuz_z": zf, "gecit": true,
+		"esik": n(Vector3(bul, y, zf + 0.35)), "ic": n(Vector3(bul, y, zf + 1.2)),
+		"yol": [n(Vector3(bul, y, za - 5.0)), n(Vector3(bul, y, za - 0.9)), n(Vector3(bul, 0.0, 0.0)), n(Vector3(bul, y, zf + 0.9)), n(Vector3(bul, y, zf + 3.4))]}
 
 
 ## Yürünür alanlar (yerel Rect2 x/z + y). Engeller ayrı (engeller()).
@@ -517,12 +549,14 @@ func noktalar() -> Array:
 ##   "saglam" (bool, false — TUR-11: gediksiz sağlam sur, bkz. saglam_yap; "asama" yok sayılır)
 ##   TAŞIMA-8 (hepsi varsayılan false; verilmezse kurulum bit bit aynı): "ic_poterna" (iç surda poterna, ic_poterna();
 ##   parca["ic_poterna"]), "romanos_kanat" (yan dilimdeki kapı koşusunun kanatları açılır parça: parca["yan_kapi_kanat"],
+##   "ic_gecit" ("ic_poterna" ile birlikte: kapının ardı oyuk değil, şehre açılan gerçek geçit),
 ##   "kapi_acik" ile açık kurulur), "romanos_kopru" (o kapının önünde KapiKopru, "kapi_kopru" hâli; varsayılan "yikik")
 static func kur(p_id: String, sec := {}) -> Dictionary:
 	var t0 := Time.get_ticks_usec()
 	var a: RefCounted = arayuz(p_id)
 	if bool(sec.get("saglam", false)):
 		a.saglam_yap()
+	a.gecit = bool(sec.get("ic_gecit", false))
 	var kok := Node3D.new()
 	kok.name = "SurOyun_" + p_id
 	if bool(sec.get("dunya", true)):
@@ -555,6 +589,13 @@ static func kur(p_id: String, sec := {}) -> Dictionary:
 	# oynanış parçası (KapiKanat) olarak kurulur ve köprü (KapiKopru) yürünür olabilir. Varsayılan false: kurulum aynı.
 	if bool(sec.get("kapi_parca", false)) and float(a.kesim["kapi"]["gw"]) > 0.0 and not bool(a.kesim["kapi"]["kapali"]):
 		o["kanat_disarida"] = true
+	# "hendek_bolme": false: oyun diliminin iki ucundaki taş bölme (hendeği yaka yüksekliğinde kesen dolgu) kurulmaz, hendek yan
+	# dilimlere sürer. 37o'da bölmenin üstünden yürünüyor, kalas köprü gereksiz kalıyordu. Varsayılan true: kurulum aynı
+	var bolme := bool(sec.get("hendek_bolme", true))
+	if not bolme:
+		o["uc_dolgu"] = [false, false]
+	if a.saglam:      # bombardıman başlamadı: surda gülle oyuğu yok (28o'da "ilk atış"tan önce sur delik deşikti)
+		o["gulle_izi"] = false
 	var oyun := Node3D.new()
 	oyun.name = "OyunDilimi"
 	kok.add_child(oyun)
@@ -583,6 +624,12 @@ static func kur(p_id: String, sec := {}) -> Dictionary:
 				yo = yo.duplicate()
 				yo["kanat_disarida"] = true
 				yan_kapi.append([yd, String(yn["ad"]).trim_prefix("YanKapi_")])
+			if a.saglam:
+				yo = yo.duplicate()
+				yo["gulle_izi"] = false
+			if not bolme:      # yan dilimin oyun dilimine bakan ucu da açık, dış ucu eskisi gibi
+				yo = yo.duplicate()
+				yo["uc_dolgu"] = [float(yn["x"]) < 0.0, float(yn["x"]) > 0.0]
 			IstSurlar._run(yd, float(yn["L"]), SZ.K, 0, int(yn["tohum"]), yo)
 	olc["yan_ms"] = (Time.get_ticks_usec() - t2) / 1000.0
 	# uzak katman

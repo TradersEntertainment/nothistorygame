@@ -1,0 +1,9 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter30.tscn azap2@@Node3D@29317 0.00 dur ayak=R deger=0.024 kayma_hiz=0.158 katman=2 anim= is= at=(30.3, 0.0, 12.1)
+VISAUDIT_ADAY ayak_kayma chapter30.tscn biz_mizrakci@@Node3D@30991 0.00 tasi ayak=L deger=0.012 kayma_hiz=0.078 katman=2 anim= is= at=(-8.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_kayma chapter30.tscn biz_mizrakci@@Node3D@31130 0.00 tasi ayak=L deger=0.045 kayma_hiz=0.297 katman=2 anim= is= at=(10.0, 12.0, 3.4)
+VISAUDIT_ADAY burulma sahne=Chapter30 kisi=azap2@@Node3D@41743 yan=l kemik=omuz aci=-144 is= esya=shield
+VISAUDIT_ADAY ayak_kayma chapter30.tscn imparator@@Node3D@30697 0.00 konus ayak=R deger=0.316 kayma_hiz=1.744 katman=2 anim=idle is= at=(8.0, 12.0, 1.6)
+VISAUDIT_ADAY ayak_gomuk chapter30.tscn imparator@@Node3D@30697 0.00 konus deger=-0.084 katman=2 anim=idle is= at=(8.0, 12.0, 1.6)
+VISAUDIT_ADAY ayak_kayma chapter30.tscn imparator@@Node3D@30697 0.00 dur ayak=L deger=0.170 kayma_hiz=1.131 katman=1 anim=idle is= at=(8.0, 12.0, 1.6)
+AUTOTEST PASS chapter=30 variant= outcome=30.1 gun=3/4 pushed=2 boarders=0 duel=true rifle=4

@@ -1,0 +1,11 @@
+KOSESINIR model=biz_muhafiz kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=3 kalan=1 vz_E=1 vz_I=1 agiz_e=1
+KOSESINIR model=biz_okcu kose_o=1.00 kose_e=0.80 kose_g=1.00 kosesiz=0 kalan=0 
+KOSESINIR model=bizans_pecheli kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=4 kalan=1 vz_DIS=2 vz_F=1 vz_ORTA=1
+KOSESINIR model=latin_halk_1 kose_o=1.00 kose_e=0.60 kose_g=1.00 kosesiz=3 kalan=1 vz_DIS=1 vz_F=2
+KOSESINIR model=rehber_2187 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=22 kalan=15 vz_I=1 vz_DIS=7 vz_F=8 vz_ORTA=6
+KOSESINIR model=rehber_2187b kose_o=0.45 kose_e=0.60 kose_g=1.00 kosesiz=12 kalan=10 vz_DIS=2 vz_F=4 vz_ORTA=1 vz_KAPALI=5
+KOSESINIR model=s1977_erkek kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=15 kalan=10 vz_DIS=6 vz_F=7 vz_ORTA=2
+KOSESINIR model=tolga_pijama kose_o=1.00 kose_e=0.00 kose_g=1.00 kosesiz=2 kalan=2 vz_F=1 vz_ORTA=1
+KOSESINIR model=venedik_denizci kose_o=1.00 kose_e=0.80 kose_g=1.00 kosesiz=4 kalan=1 vz_DIS=2 vz_F=2
+KOSESINIR model=vezir2 kose_o=1.00 kose_e=1.00 kose_g=1.00 kosesiz=7 kalan=2 vz_DIS=2 vz_F=2 vz_ORTA=3
+KOSESINIR yazildi model=10

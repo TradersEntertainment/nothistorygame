@@ -35,10 +35,10 @@ func _ready() -> void:
 		add_child(p)
 		p.position = Vector3((i % 9) * 1.6, 0, (i / 9) * 3.0)
 		match id:
-			"gui":
+			"gui" when not FigCostume.elde("gui"):
 				Props.cyl(p, 0.012, 1.5, Vector3(0.3, 1.25, 0.12), Color("8c949c"), Vector3.ZERO, 6)
 				Props.box(p, Vector3(0.02, 0.24, 0.36), Vector3(0.3, 1.88, 0.3), Color("ff6a2a"), Vector3.ZERO, 0.6)
-			"arc":
+			"arc" when not FigCostume.elde("arc"):
 				Props.cyl(p, 0.012, 0.22, Vector3(0.3, 0.86, 0.16), Color("7a5634"), Vector3(40, 0, 0), 6)
 				Props.box(p, Vector3(0.05, 0.06, 0.03), Vector3(0.3, 0.95, 0.25), Color("e8d8b0"), Vector3(40, 0, 0))
 		FigCostume.dress(id, p)

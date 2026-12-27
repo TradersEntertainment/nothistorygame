@@ -77,6 +77,9 @@ static func recap(scene: String, kind: String) -> String:
 	if kind == "NEXT" and detour_target(f.trim_prefix("chapter").to_int()) > 0:
 		return ""
 	var key := GameState.line_variant("UI_RECAP_%s_%s" % [f.trim_prefix("chapter").to_upper(), kind])
+	# "Büro seni 26 Nisan öğlesine bırakacak": tutuklu Tolga Bekleme Salonu'na döner, ona söylenmez
+	if kind == "NEXT" and key == "UI_RECAP_27_NEXT" and tutuklu():
+		return ""
 	var t := TranslationServer.translate(key)
 	return "" if t == key else String(t)
 
@@ -196,11 +199,15 @@ static func fill_number(text: String, scene := "") -> String:
 		text = text.replace("{N%d}" % k, str(number_of(k)))
 	if not text.contains("{N}"):
 		return text
-	if scene == "":
+	var scene_bos := scene == ""
+	if scene_bos:
 		var tree := Engine.get_main_loop() as SceneTree
 		if tree and tree.current_scene:
 			scene = tree.current_scene.scene_file_path
 	var n := number(scene)
+	if n <= 0 and scene_bos:      # bölüm ağaçta ama henüz "geçerli sahne" değil (film ve kapak koşuları): kartta numara boş kalıyordu
+		for c in (Engine.get_main_loop() as SceneTree).root.get_children():
+			n = maxi(n, number(c.scene_file_path))
 	return text.replace("{N}", str(n) if n > 0 else "")
 
 
@@ -211,11 +218,18 @@ static func upper(s: String) -> String:
 	return s.to_upper()
 
 
+## Türkçe küçük harf (I → ı, İ → i); to_lower() I'yı da i yapıyor ("Yağli kizaklar").
+static func lower(s: String) -> String:
+	if TranslationServer.get_locale().begins_with("tr"):
+		s = s.replace("I", "ı").replace("İ", "i")
+	return s.to_lower()
+
+
 ## Işınlanma girdabının (v0.99.6) hedef yazısı: kuşatma sayfasıysa tarihi ("28 NİSAN 1453"), kuşatma bittiyse ve dönüş
 ## sahnesiyse Tolga'nın ayrıldığı an; yoksa "" (girdap yok).
 static func jump_label(path: String) -> String:
 	if GameState.flags.get("siege_done", false) and path == return_path():
-		return upper(TranslationServer.translate("UI_JUMP_RETURN"))
+		return upper(TranslationServer.translate("UI_JUMP_BUREAU" if tutuklu() else "UI_JUMP_RETURN"))
 	var f := path.get_file().get_basename()
 	if not f.begins_with("chapter"):
 		return ""
@@ -230,9 +244,29 @@ static func jump_label(path: String) -> String:
 	return date_label(int(d))
 
 
+## Tolga kuşatmaya tutuklu olarak mı girdi (11.1): dönüşü 26 Nisan'a değil, zamanın dışındaki Bekleme Salonu'nadır.
+static func tutuklu() -> bool:
+	return String(GameState.flags.get("bureau_from", "")) == "arrest"
+
+
+## Sayfanın tarihi ("SIEGE_DATE") ya da olayı ("SIEGE_EV"): iki taraf aynı günü ayrı yaşar (20 surda gece, topun başında
+## gündüzdür; 25'te Ayasofya'daki ayini yalnız Bizans tarafı görür). Tarafın kendi satırı varsa o, yoksa ortak satır.
+static func sayfa_yazi(on_ek: String, ch: int, taraf := "") -> String:
+	var ortak := "%s_%d" % [on_ek, ch]
+	var kendi := ortak + (taraf if taraf != "" else side())
+	var t := String(TranslationServer.translate(kendi))
+	return t if t != kendi else String(TranslationServer.translate(ortak))
+
+
+## Dosyadaki sayfa hangi taraftan yazıldı (eski kayıtta yazmaz: kaza sayfası karşı tarafın, ötekiler evin)
+static func _sayfa_tarafi(d: Dictionary) -> String:
+	var ev := home_side()
+	return String(d.get("taraf", ("O" if ev == "B" else "B") if d.get("captive", false) else ev))
+
+
 ## Sayfanın tarihi, girdabın sayacı için ("28 Nisan 1453, gece" → "28 NİSAN 1453").
 static func date_label(ch: int) -> String:
-	return upper(String(TranslationServer.translate("SIEGE_DATE_%d" % ch)).split(",")[0].strip_edges())
+	return upper(sayfa_yazi("SIEGE_DATE", ch).split(",")[0].strip_edges())
 
 
 ## Şimdi oynanan sayfanın tarihi (girdabın çıkış yazısı); kuşatma sayfası değilse "" (Büro'dan çıkışta asansör kendi
@@ -276,8 +310,18 @@ static func gate(next: String, from := "audience") -> String:
 	GameState.flags["siege_return"] = next
 	# Dönüşte Bölüm 13 Tolga'yı bu sahnenin yerine koyar (last_place): kuşatmanın son sayfası (27 Galata, 26 şehir) değil
 	GameState.flags["pre_siege_scene"] = str(GameState.flags.get("cur_scene", ""))
+	# Kuşatma Tolga'ya fes giydirir (17, 19); dönüşte ayrıldığı andaki hâli geri gelir (fes_geri)
+	GameState.flags["pre_siege_fez"] = GameState.flags.get("fez", true)
 	GameState.flags.erase("siege_bureau_done")
 	return PROLOGUE
+
+
+## Kuşatma bitti (siege_done): Tolga ayrıldığı ana döner, fesini çıkarmışsa yine fessizdir. Yoksa 13 ve 15'in fessiz
+## Tolga'ya yazılmış sözleri hiç çalmıyordu.
+static func fes_geri() -> void:
+	if GameState.flags.has("pre_siege_fez"):
+		GameState.flags["fez"] = GameState.flags["pre_siege_fez"]
+		GameState.flags.erase("pre_siege_fez")
 
 
 ## Akış şemasının "Sıradaki" satırı: Bölüm 13/14'e giden yol kuşatma oynanmadıysa önce Büro'ya uğrar.
@@ -386,7 +430,7 @@ static func resolve(held: bool) -> String:
 ## Dosyaya sayfa: fotoğraf yolu (yoksa ""), Tolga'nın notu (çeviri anahtarı).
 static func record(ch: int, photo: String, note_key: String) -> void:
 	var d: Dictionary = GameState.flags.get("dossier", {})
-	d[str(ch)] = {"photo": photo, "note": note_key}
+	d[str(ch)] = {"photo": photo, "note": note_key, "taraf": side()}
 	if captive(ch):
 		d[str(ch)]["captive"] = true          # kaza rotası: sayfa karşı tarafta, esirken yazıldı
 	GameState.flags["dossier"] = d
@@ -396,17 +440,161 @@ static func page_count() -> int:
 	return (GameState.flags.get("dossier", {}) as Dictionary).size()
 
 
-## Hasar Tespit Tutanağı: kâğıt sayfa, fotoğraf, not ve "KAYNAK" damgası. Etkileşim tuşuyla ya da 7 sn sonra kapanır.
-static func show_page(hud: Hud, ch: int) -> void:
+## next_path'in yan etkisiz hâli: sıradaki bölüm sorulur, taraf ve sapma bayrakları eski hâlinde kalır.
+static func next_peek(ch: int) -> String:
+	var f: Dictionary = GameState.flags
+	var eski := f.duplicate()
+	var p := next_path(ch)
+	f.clear()
+	f.merge(eski)
+	return p if p != "" else return_path()
+
+
+## Açık dünya: görev bitince büyük kâğıt yerine sağ üstte küçük kart. Fotoğraf, sonucun notu, altında "Sırada: …". Oyunu
+## durdurmaz, kendiliğinden çekilir; kâğıt Vaka Dosyası'nda durur. ch 0: sayfası olmayan bölüm, yalnız sonuç yazısı.
+static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
 	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
+	var sc := hud.get_tree().current_scene
+	var sirada := recap(sc.scene_file_path if sc else "", "NEXT")
+	var metin := GameState.fill_outcomes(hud.tr(String(d["note"]))) if d.has("note") else sonuc_yazi
+	if metin == "" and sirada == "":
+		return
+	var kart := PanelContainer.new()
+	kart.name = "KoseKarti"
+	kart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("efe6cf")
+	sb.border_color = Color("2a2622")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	sb.set_content_margin_all(12)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 8
+	kart.add_theme_stylebox_override("panel", sb)
+	kart.custom_minimum_size = Vector2(470, 0)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	kart.add_child(col)
+	if ch > 0:
+		col.add_child(_l("%s  ·  %d / %d" % [sayfa_yazi("SIEGE_DATE", ch, _sayfa_tarafi(d)), index_of(ch), page_total()], 14, Color("7a6f60")))
+	if metin != "":
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		col.add_child(row)
+		var photo: String = d.get("photo", "")
+		Hud.foto_bekle()      # kare arka planda yazılıyor olabilir
+		if photo != "" and FileAccess.file_exists(photo):
+			var tex := TextureRect.new()
+			tex.texture = ImageTexture.create_from_image(Image.load_from_file(photo))
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tex.custom_minimum_size = Vector2(132, 84)
+			tex.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			row.add_child(tex)
+		var not_ := _l(metin, 16, Color("2a2622"))
+		not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		not_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		not_.custom_minimum_size.x = 290.0
+		row.add_child(not_)
+	if sirada != "":
+		var s := _l(hud.tr("UI_RECAP_NEXT_HEAD") + " " + sirada, 16, Color("a8262f"))
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.custom_minimum_size.x = 440.0
+		col.add_child(s)
+	hud.kose_koy(kart, 13.0)
+	Audio.sfx("stamp", -10.0)
+
+
+## Hasar Tespit Tutanağı: kâğıt sayfa, fotoğraf, not ve "KAYNAK" damgası. İlerleme tuşuyla (E, Boşluk, tık) ya da 7 sn sonra kapanır.
+static func show_page(hud: Hud, ch: int) -> void:
+	# Açık dünya: oyuncu sıradaki göreve kendisi gidecekse kâğıt ekranı kaplamaz
+	var sahne := hud.get_parent()
+	if sahne != null and GameState.yol_gd().satir_var(sahne.scene_file_path, outcome(ch)):
+		GameState.yol_gd().kapanis(hud)
+		kose_karti(hud, ch)
+		return
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
+	# Bölümün son sözü sürüyorsa ("Kaydınız alındı…") konuşma kutusu kâğıdın önünde kalır, kâğıt onun üstüne çekilir
+	var soz := hud.chain_busy()
+	if soz:
+		hud.move_child(root, hud._sub_box.get_index())
 	var dim := ColorRect.new()
 	dim.color = Color(0.05, 0.05, 0.07, 0.75)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
+	var paper := kagit(hud, ch)
+	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	paper.rotation = -0.012
+	root.add_child(paper)
+	(paper.get_child(0) as VBoxContainer).add_child(_l(GameState.pad_text(hud.tr("UI_SIEGE_PAGE_SIGN")), 14, Color("7a6f60")))      # "[E] Devam": kolda X
+	var stamp := damga(hud)
+	root.add_child(stamp)
+	paper.modulate.a = 0.0
+	stamp.modulate.a = 0.0
+	await hud.get_tree().process_frame
+	if not is_instance_valid(hud) or not hud.is_inside_tree():
+		if is_instance_valid(root):
+			root.queue_free()
+		return
+	var vs := hud.get_viewport().get_visible_rect().size
+	paper.position = (vs - paper.size) * 0.5
+	if soz:
+		paper.position.y = maxf(12.0, minf(paper.position.y, hud._sub_box.global_position.y - paper.size.y - 14.0))
+	damga_koy(stamp, paper)
+	if GameState.autotest:
+		root.queue_free()
+		return
+	Audio.sfx("paper_tear", -14.0, 1.4)
+	var tw := hud.create_tween()
+	tw.tween_property(paper, "modulate:a", 1.0, 0.4)
+	await tw.finished
+	await hud.get_tree().create_timer(0.8, false).timeout
+	if not is_instance_valid(hud) or not hud.is_inside_tree():
+		return
+	stamp.scale = Vector2.ONE * 2.2
+	var st := hud.create_tween().set_parallel()
+	st.tween_property(stamp, "modulate:a", 0.9, 0.12)
+	st.tween_property(stamp, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Audio.sfx("stamp", -2.0)
+	# E, Boşluk, Enter ya da tıklama geçer (altyazı ve kartlar gibi); o basış arkadaki işi başlatmaz. Menüde süre işlemez
+	var t := 0.0
+	hud.kart_bekliyor = true
+	while t < 7.0 or (hud.chain_busy() and t < 25.0):      # söz bitmeden kapanmaz; sürerken basış sözü geçer
+		await hud.get_tree().process_frame
+		if not is_instance_valid(hud) or not hud.is_inside_tree():
+			return
+		if hud.get_tree().paused:
+			continue
+		t += hud.get_process_delta_time()
+		if hud._pressed("advance") and t > 1.2 and not hud.chain_busy():
+			break
+	hud.kart_bekliyor = false
+	var out := hud.create_tween()
+	out.tween_property(root, "modulate:a", 0.0, 0.35)
+	await out.finished
+	root.queue_free()
+
+
+## Kâğıdın damgası ("KAYNAK"): kâğıdın sağ alt köşesine eğik (damga_koy)
+static func damga(hud: Hud) -> Label:
+	var stamp := _l(hud.tr("UI_SIEGE_STAMP"), 40, Color("c8262f"))
+	stamp.add_theme_color_override("font_outline_color", Color("c8262f"))
+	stamp.add_theme_constant_override("outline_size", 2)
+	return stamp
+
+
+static func damga_koy(stamp: Label, paper: Control) -> void:
+	stamp.pivot_offset = stamp.size * 0.5
+	stamp.position = paper.position + Vector2(paper.size.x - stamp.size.x - 40, paper.size.y - stamp.size.y - 30)
+	stamp.rotation = -0.22
+
+
+## Tutanağın kâğıdı (tarih, olay, fotoğraf, not): bölüm sonunda ekranın ortasında (show_page), açık dünyada menüde
+static func kagit(hud: Hud, ch: int) -> PanelContainer:
+	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
 	var paper := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("efe6cf")
@@ -415,9 +603,6 @@ static func show_page(hud: Hud, ch: int) -> void:
 	sb.set_content_margin_all(26)
 	paper.add_theme_stylebox_override("panel", sb)
 	paper.custom_minimum_size = Vector2(820, 0)
-	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	paper.rotation = -0.012
-	root.add_child(paper)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	paper.add_child(col)
@@ -426,8 +611,12 @@ static func show_page(hud: Hud, ch: int) -> void:
 	col.add_child(head)
 	if d.get("captive", false):
 		col.add_child(_l(hud.tr("UI_SIEGE_CAPTIVE"), 15, Color("a8262f")))
-	col.add_child(_l(hud.tr("SIEGE_DATE_%d" % ch), 26, ink))
-	col.add_child(_l(hud.tr("SIEGE_EV_%d" % ch), 18, Color("4a4038")))
+	col.add_child(_l(sayfa_yazi("SIEGE_DATE", ch, _sayfa_tarafi(d)), 26, ink))
+	var olay := _l(sayfa_yazi("SIEGE_EV", ch, _sayfa_tarafi(d)), 18, Color("4a4038"))
+	olay.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # uzun olayda kâğıt ekrandan geniş oluyor, iki ucu kesiliyordu
+	olay.custom_minimum_size.x = 764.0
+	olay.size.x = 764.0
+	col.add_child(olay)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	col.add_child(row)
@@ -439,6 +628,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 	pic.rotation = 0.03
 	row.add_child(pic)
 	var photo: String = d.get("photo", "")
+	Hud.foto_bekle()      # kare arka planda yazılıyor olabilir
 	if photo != "" and FileAccess.file_exists(photo):
 		var tex := TextureRect.new()
 		tex.texture = ImageTexture.create_from_image(Image.load_from_file(photo))
@@ -457,46 +647,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 	note.custom_minimum_size = Vector2(380, 0)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(note)
-	col.add_child(_l(hud.tr("UI_SIEGE_PAGE_SIGN"), 14, Color("7a6f60")))
-	# Damga
-	var stamp := _l(hud.tr("UI_SIEGE_STAMP"), 40, Color("c8262f"))
-	stamp.add_theme_color_override("font_outline_color", Color("c8262f"))
-	stamp.add_theme_constant_override("outline_size", 2)
-	root.add_child(stamp)
-	paper.modulate.a = 0.0
-	stamp.modulate.a = 0.0
-	await hud.get_tree().process_frame
-	if not hud.is_inside_tree():
-		root.queue_free()
-		return
-	var vs := hud.get_viewport().get_visible_rect().size
-	paper.position = (vs - paper.size) * 0.5
-	stamp.pivot_offset = stamp.size * 0.5
-	stamp.position = paper.position + Vector2(paper.size.x - stamp.size.x - 40, paper.size.y - stamp.size.y - 30)
-	stamp.rotation = -0.22
-	if GameState.autotest:
-		root.queue_free()
-		return
-	Audio.sfx("paper_tear", -14.0, 1.4)
-	var tw := hud.create_tween()
-	tw.tween_property(paper, "modulate:a", 1.0, 0.4)
-	await tw.finished
-	await hud.get_tree().create_timer(0.8).timeout
-	stamp.scale = Vector2.ONE * 2.2
-	var st := hud.create_tween().set_parallel()
-	st.tween_property(stamp, "modulate:a", 0.9, 0.12)
-	st.tween_property(stamp, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Audio.sfx("stamp", -2.0)
-	var t := 0.0
-	while t < 7.0:
-		await hud.get_tree().process_frame
-		t += hud.get_process_delta_time()
-		if t > 1.2 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):
-			break
-	var out := hud.create_tween()
-	out.tween_property(root, "modulate:a", 0.0, 0.35)
-	await out.finished
-	root.queue_free()
+	return paper
 
 
 static func _l(text: String, size: int, color: Color) -> Label:

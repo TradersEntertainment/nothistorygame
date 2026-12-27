@@ -1,0 +1,52 @@
+YATISAG_TABAN tur=deve poz=dur ters=39 yoz=0
+YATISAG tur=deve katman=0 ucgen=1103 karin_cm=13.9 toynak_cm=0.1 sagri_oran=0.38 en_alt_cm=-0.0 alt_n=0 ters=61 yoz=0
+YATISAG tur=deve katman=1 ucgen=272 karin_cm=13.9 toynak_cm=0.1 sagri_oran=0.38 en_alt_cm=-0.0 alt_n=0 ters=36 yoz=0
+YATISAG tur=deve katman=2 ucgen=70 karin_cm=13.9 toynak_cm=0.1 sagri_oran=0.38 en_alt_cm=-0.0 alt_n=0 ters=12 yoz=0
+YATIS2 tur=okuz karin_cm=-1.4 toynak_cm=7.0 [ 1Right=7.0 0Right=-8.2 1Left=3.5 0Left=-5.2] sagri_oran=0.56 sagri_cm=83.5 kuyruk_cm=114.9 alt_n=58 ters=102 yoz=0
+YATIS2 tur=okuz_ayakta_taban karin_cm=35.1 toynak_cm=0.0 [ 1Right=0.0 0Right=0.0 1Left=0.0 0Left=0.0] sagri_oran=0.92 sagri_cm=136.3 kuyruk_cm=28.6 alt_n=0 ters=0 yoz=0
+YATIS2 tur=okuz_kosumlu karin_cm=3.6 toynak_cm=3.5 [ 1Right=3.5 0Right=-13.1 1Left=1.1 0Left=-11.0] sagri_oran=0.63 sagri_cm=92.6 kuyruk_cm=109.8 alt_n=97 ters=26 yoz=0
+KOL durum=yat ad=KayisL cerceve_oran=1.26 girme_cm=23.0 alt_ok=false
+KOL durum=yat ad=KayisR cerceve_oran=1.21 girme_cm=10.2 alt_ok=false
+KOSUMYAT boyunduruk_alt_cm=26.9
+KOL durum=dur cift=0 ad=KayisL cerceve_oran=1.26 girme_cm=18.0 alt_ok=false kayis_alt=0.703 deri_alt=0.528
+KOL durum=dur cift=0 ad=KayisR cerceve_oran=1.21 girme_cm=4.0 alt_ok=false kayis_alt=0.703 deri_alt=0.528
+BOYUNDURUK durum=dur cift=0 kiris_girme_cm= -1.2 -1.2 kayis_cm=4.0
+KOL durum=dur cift=1 ad=KayisL cerceve_oran=1.26 girme_cm=18.0 alt_ok=false kayis_alt=0.703 deri_alt=0.528
+KOL durum=dur cift=1 ad=KayisR cerceve_oran=1.21 girme_cm=4.0 alt_ok=false kayis_alt=0.703 deri_alt=0.528
+BOYUNDURUK durum=dur cift=1 kiris_girme_cm= -1.2 -1.2 kayis_cm=4.0
+ZINCIR2 durum=dur halka_cm=7.8 tel_cm=1.00 sarkma_en_az=0.122 [ 0.122 0.144] icte=0 n=109
+OK durum=dur uc_boyunduruk_m=2.91 uc_y=0.25
+KOLRENK boyunduruk=5e381c kagni=6d5b4b dE=20.0
+KOL durum=yuru0 cift=0 ad=KayisL cerceve_oran=0.79 girme_cm=14.2 alt_ok=false kayis_alt=0.770 deri_alt=0.562
+KOL durum=yuru0 cift=0 ad=KayisR cerceve_oran=0.81 girme_cm=19.8 alt_ok=false kayis_alt=0.770 deri_alt=0.562
+BOYUNDURUK durum=yuru0 cift=0 kiris_girme_cm= -1.8 -1.8 kayis_cm=7.4
+KOL durum=yuru0 cift=1 ad=KayisL cerceve_oran=0.79 girme_cm=14.2 alt_ok=false kayis_alt=0.770 deri_alt=0.562
+KOL durum=yuru0 cift=1 ad=KayisR cerceve_oran=0.81 girme_cm=19.8 alt_ok=false kayis_alt=0.770 deri_alt=0.562
+BOYUNDURUK durum=yuru0 cift=1 kiris_girme_cm= -1.8 -1.8 kayis_cm=7.4
+ZINCIR2 durum=yuru0 halka_cm=7.8 tel_cm=1.00 sarkma_en_az=0.119 [ 0.119 0.144] icte=0 n=109
+OK durum=yuru0 uc_boyunduruk_m=2.93 uc_y=0.25
+KOL durum=yuru1 cift=0 ad=KayisL cerceve_oran=0.93 girme_cm=9.7 alt_ok=false kayis_alt=0.745 deri_alt=0.630
+KOL durum=yuru1 cift=0 ad=KayisR cerceve_oran=0.96 girme_cm=10.1 alt_ok=false kayis_alt=0.745 deri_alt=0.630
+BOYUNDURUK durum=yuru1 cift=0 kiris_girme_cm= -3.3 -3.3 kayis_cm=8.4
+KOL durum=yuru1 cift=1 ad=KayisL cerceve_oran=0.93 girme_cm=9.7 alt_ok=false kayis_alt=0.745 deri_alt=0.630
+KOL durum=yuru1 cift=1 ad=KayisR cerceve_oran=0.96 girme_cm=10.1 alt_ok=false kayis_alt=0.745 deri_alt=0.630
+BOYUNDURUK durum=yuru1 cift=1 kiris_girme_cm= -3.3 -3.3 kayis_cm=8.4
+ZINCIR2 durum=yuru1 halka_cm=7.8 tel_cm=1.00 sarkma_en_az=0.120 [ 0.120 0.144] icte=0 n=109
+OK durum=yuru1 uc_boyunduruk_m=2.92 uc_y=0.25
+KOL durum=yuru2 cift=0 ad=KayisL cerceve_oran=0.88 girme_cm=16.5 alt_ok=false kayis_alt=0.799 deri_alt=0.607
+KOL durum=yuru2 cift=0 ad=KayisR cerceve_oran=0.91 girme_cm=16.0 alt_ok=false kayis_alt=0.799 deri_alt=0.607
+BOYUNDURUK durum=yuru2 cift=0 kiris_girme_cm= -4.2 -4.2 kayis_cm=2.0
+KOL durum=yuru2 cift=1 ad=KayisL cerceve_oran=0.88 girme_cm=16.5 alt_ok=false kayis_alt=0.799 deri_alt=0.607
+KOL durum=yuru2 cift=1 ad=KayisR cerceve_oran=0.91 girme_cm=16.0 alt_ok=false kayis_alt=0.799 deri_alt=0.607
+BOYUNDURUK durum=yuru2 cift=1 kiris_girme_cm= -4.2 -4.2 kayis_cm=2.0
+ZINCIR2 durum=yuru2 halka_cm=7.8 tel_cm=1.00 sarkma_en_az=0.117 [ 0.117 0.145] icte=0 n=110
+OK durum=yuru2 uc_boyunduruk_m=2.94 uc_y=0.25
+RENK tur=okuz_8a5a36 L95=83.9 L50=51.9 ton=26.8 hab=64.0 S50=0.526 S_ort=0.500 gurultu=3.45 n=24000
+RENK tur=okuz_6a4a2a L95=57.1 L50=36.0 ton=35.2 hab=78.4 S50=0.472 S_ort=0.424 gurultu=2.65 n=12296
+RENK tur=okuz_c8a878 L95=99.0 L50=82.4 ton=38.7 hab=85.2 S50=0.286 S_ort=0.227 gurultu=3.92 n=25436
+RENK tur=okuz_4a3a2a L95=47.6 L50=33.8 ton=37.8 hab=84.4 S50=0.291 S_ort=0.271 gurultu=1.81 n=17471
+RENK tur=okuz_b89868 L95=99.0 L50=82.4 ton=38.7 hab=85.2 S50=0.286 S_ort=0.227 gurultu=3.92 n=25440
+RENK tur=okuz_f2e6d0 L95=99.0 L50=82.4 ton=38.7 hab=85.2 S50=0.286 S_ort=0.227 gurultu=3.92 n=25440
+RENK tur=koyun_e8e0d0 L95=99.0 L50=98.0 ton=46.1 hab=93.9 S50=0.133 S_ort=0.176 gurultu=5.09 n=17779
+RENK tur=koyun_esas L95=99.0 L50=97.8 ton=45.9 hab=93.7 S50=0.165 S_ort=0.188 gurultu=5.33 n=17427
+RENK tur=deve_c8a060 L95=97.6 L50=61.7 ton=35.2 hab=76.3 S50=0.545 S_ort=0.511 gurultu=7.64 n=11858

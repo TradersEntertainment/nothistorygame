@@ -1,0 +1,3 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter6.tscn macar_elci@@Node3D@25946 0.00 dur deger=-0.040 kare=1 katman=2 anim=idle is= at=(7.2, 0.0, -16.2)
+AYAKKAYMA_KAPSAM olculen=42 takilma=148
+AUTOTEST PASS chapter=6 variant= branch=6a outcome=6a.1 paradox=10 mistakes=0 telsiz=4

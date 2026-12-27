@@ -1,0 +1,6 @@
+VISAUDIT_ADAY burulma sahne=Chapter34o kisi=osmanli_isci@@Node3D@1059 yan=r kemik=omuz aci=-116 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter34o kisi=osmanli_isci@@Node3D@1172 yan=r kemik=omuz aci=-131 is=hammer esya=arac
+AYAKKAYMA_KAPSAM olculen=417 takilma=24
+AYAKKAYMA_KAPSAM olculen=3601 takilma=32
+AYAKKAYMA_KAPSAM olculen=7793 takilma=64
+AUTOTEST PASS chapter=34o variant= outcome=34O.1 nicks=0 slips=0 calls=8/8 stopped=1 crowd=6 sparks=0 blast=false jam=false hit=true

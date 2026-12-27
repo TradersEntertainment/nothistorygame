@@ -4,7 +4,9 @@ extends RefCounted
 ## Eksen: cephe doğu-batı (+x), deniz +z (güney). Merkez: cephenin tabanının ortası (zemin y = 0).
 ## Kurulum: gövde kitlesi, kıyı rıhtımı, üç büyük mermer çerçeveli pencere + balkonlar, deniz kapısı tüneli, aslan-boğa
 ## heykelleri, saray iskelesi (ahşap), batıda kiremitli salon + kurşun kubbe, doğuda yıkık tonoz ve kubbe kasnağı.
-## Doğu ucundaki dış merdiven rıhtımdan teras çatıya çıkar.
+## Doğu ucundaki dış merdiven şehir yanından teras çatıya çıkar (cephe deniz surunun üstündedir: rıhtımdan çıksa sur aşılırdı).
+
+const KANAT := preload("res://scripts/world/ist/kapi_kanat.gd")
 
 
 static func dims(k: float) -> Dictionary:
@@ -18,8 +20,8 @@ static func stair_info(k: float) -> Dictionary:
 	var dm := dims(k)
 	var n := int(ceil(float(dm["H"]) / 0.34))
 	var l := n * 0.46
-	var zt := -float(dm["D"]) * 0.5 + 3.0
-	return {"n": n, "len": l, "z_top": zt, "z_foot": zt + l, "x": float(dm["W"]) * 0.5 + 0.86}
+	var zt := -2.6
+	return {"n": n, "len": l, "z_top": zt, "z_foot": zt - l, "x": float(dm["W"]) * 0.5 + 0.86}
 
 
 static func build_bukoleon(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
@@ -92,7 +94,7 @@ static func _facade(root: Node3D, dm: Dictionary, k: float, gate_x: float, GW: f
 			continue
 		niches.append(x)
 	for x: float in niches:
-		IstMk.V(root, Vector3(2.6, 3.0, 0.07), Vector3(x, 0.8, zf + 0.02), IstMk.DARK)
+		IstMk.V(root, Vector3(2.6, 3.0, 0.07), Vector3(x, 0.8, zf + 0.02), IstMk.BRICK_DK, "brick")      # kör kemer: tuğla örgü (kara levha açık kapı sanılıyordu)
 		IstMk.ARCH(root, Vector3(x, 3.8, zf + 0.04), 1.3, 0.4, 0.14, IstMk.BRICK, "brick", 11)
 		IstMk.V(root, Vector3(2.6, 0.3, 0.12), Vector3(x, 0.5, zf + 0.04), IstMk.STONE_DK, "ashlar")
 	# --- üç büyük pencere + balkon
@@ -161,7 +163,7 @@ static func _facade(root: Node3D, dm: Dictionary, k: float, gate_x: float, GW: f
 	# batı ve doğu yüzler: kör kemerler
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-D * 0.25, D * 0.25]:
-			IstMk.V(root, Vector3(0.06, 3.0, 2.2), Vector3(sx * (W * 0.5 + 0.02), 0.8, z), IstMk.DARK)
+			IstMk.V(root, Vector3(0.06, 3.0, 2.2), Vector3(sx * (W * 0.5 + 0.02), 0.8, z), IstMk.BRICK_DK, "brick")
 
 
 static func _gate_tunnel(root: Node3D, dm: Dictionary, gx: float, GW: float, GH: float) -> void:
@@ -173,9 +175,7 @@ static func _gate_tunnel(root: Node3D, dm: Dictionary, gx: float, GW: float, GH:
 	IstMk.V(root, Vector3(GW + 0.5, GW * 0.5 + 0.2, 0.05), Vector3(gx, GH + 0.25, zf + 0.03), IstMk.DARK)
 	for sx: float in [-1.0, 1.0]:
 		IstMk.V(root, Vector3(0.42, GH - 0.2, 0.22), Vector3(gx + sx * (GW * 0.5 + 0.21), 0, zf + 0.11), IstMk.MARBLE, "marble")
-		IstMk.V(root, Vector3(0.18, GH - 0.4, 1.3), Vector3(gx + sx * (GW * 0.5 - 0.09), 0, zf - 0.7), IstMk.WOOD, "wood")
-		IstMk.V(root, Vector3(0.2, 0.12, 1.32), Vector3(gx + sx * (GW * 0.5 - 0.09), 1.0, zf - 0.7), IstMk.DARK)
-		IstMk.V(root, Vector3(0.2, 0.12, 1.32), Vector3(gx + sx * (GW * 0.5 - 0.09), 2.6, zf - 0.7), IstMk.DARK)
+	KANAT.kur(root, Vector3(gx, 0, zf - 0.7), PI, GW, GH, IstSehir.kapilar_kapali(), 0, 41.0)
 	# tünel zemini: taş levha (zemin üstü 3 cm)
 	IstMk.V(root, Vector3(GW, 0.03, D), Vector3(gx, 0.0, 0), IstMk.STONE_DK, "flagstone")
 	# kapı üstü haç ve bayrak armaları
@@ -183,9 +183,7 @@ static func _gate_tunnel(root: Node3D, dm: Dictionary, gx: float, GW: float, GH:
 	IstMk.V(root, Vector3(0.7, 0.2, 0.08), Vector3(gx, GH + GW * 0.5 + 1.3, zf + 0.04), IstMk.MARBLE)
 	# iki yanda meşale
 	for sx: float in [-1.0, 1.0]:
-		var p := Vector3(gx + sx * (GW * 0.5 + 0.9), 2.5, zf + 0.15)
-		IstMk.V(root, Vector3(0.1, 0.4, 0.1), p + Vector3(0, -0.1, 0), IstMk.DARK)
-		Flame.add(root, p + Vector3(0, 0.3, 0), 0.24, 0.38)
+		IstHalicKit.duvar_mesalesi(root, Vector3(gx + sx * (GW * 0.5 + 0.9), 2.75, zf), 1.0, 0.24, 0.38)      # gündüz sönük
 
 
 static func _quay_details(root: Node3D, dm: Dictionary, k: float) -> void:
@@ -262,8 +260,8 @@ static func _jetty(root: Node3D, dm: Dictionary, k: float) -> void:
 	IstMk.V(root, Vector3(0.18, 0.2, len), Vector3(x + 1.28, -0.1, z0 + len * 0.5), IstMk.WOOD_DK, "wood")
 	# iskele ucunda fener direği (ateş)
 	IstMk.CY(root, 0.07, 2.6, Vector3(x + 1.0, 0.2, z0 + len - 0.4), IstMk.WOOD_DK, "wood", 6, true)
-	IstMk.V(root, Vector3(0.3, 0.3, 0.3), Vector3(x + 1.0, 2.5, z0 + len - 0.4), IstMk.DARK)
-	Flame.add(root, Vector3(x + 1.0, 2.62, z0 + len - 0.4), 0.28, 0.42)
+	Props.cyl(root, 0.08, 0.24, Vector3(x + 1.0, 2.88, z0 + len - 0.4), IstMk.DARK, Vector3.ZERO, 8, 0.17)      # demir sepet
+	IstHalicKit.gece_alevi(root, Vector3(x + 1.0, 2.95, z0 + len - 0.4), 0.28, 0.42)      # gündüz sönük
 	# bağlı kayık (iskeleye yanaşmış): gövde yarı batık, direksiz
 	var bz := z0 + 6.0
 	var boat := IstMk.root(root, "Kayik")
@@ -287,8 +285,8 @@ static func _roofs(root: Node3D, dm: Dictionary, k: float, lod: int) -> void:
 	IstMk.S(root, Vector3(0.5, 1.1, D), Vector3(-W * 0.5 + 0.25, H, 0), IstMk.STONE, "ashlar")
 	# doğu parapet: merdiven ağzı (z_top … z_top+2.2) açık
 	var ea := -zf
-	var eb := zt - 0.8
-	var ec := zt + 2.4
+	var eb := zt - 2.4
+	var ec := zt + 0.8
 	var ed := zf
 	if eb - ea > 0.3:
 		IstMk.S(root, Vector3(0.5, 1.1, eb - ea), Vector3(W * 0.5 - 0.25, H, (ea + eb) * 0.5), IstMk.STONE, "ashlar")
@@ -337,11 +335,12 @@ static func _stair(root: Node3D, dm: Dictionary, k: float, lod: int) -> void:
 	var H: float = dm["H"]
 	var st := stair_info(k)
 	var foot := Vector3(float(st["x"]), 0.0, float(st["z_foot"]))
-	IstMk.FLIGHT(root, foot, Vector3(0, 0, -1), H, 1.7, [1.0, -1.0], IstMk.STONE, "ashlar")
+	IstMk.S(root, Vector3(1.7, 1.6, float(st["len"])), Vector3(foot.x, -1.58, (foot.z + float(st["z_top"])) * 0.5), IstMk.STONE_DK, "ashlar")
+	IstMk.FLIGHT(root, foot, Vector3(0, 0, 1), H, 1.7, [1.0, -1.0], IstMk.STONE, "ashlar")
 	# sahanlık değil: merdivenin hemen yanında alt ağzında taş çeşmelik değil, sandık yığını yok; kapı kemeri
 	if lod >= 1:
 		return
-	IstMk.V(root, Vector3(2.4, 0.05, 1.5), Vector3(float(st["x"]), 0.0, float(st["z_foot"]) + 0.75), IstMk.STONE_DK, "flagstone")
+	IstMk.V(root, Vector3(2.4, 0.05, 1.5), Vector3(float(st["x"]), 0.0, float(st["z_foot"]) - 0.75), IstMk.STONE_DK, "flagstone")
 
 
 static func _ruin_east(root: Node3D, dm: Dictionary, k: float) -> void:
@@ -404,6 +403,6 @@ static func climbs_bukoleon(k: float = 0.5) -> Array:
 	var sx: float = st["x"]
 	var zt: float = st["z_top"]
 	return [
-		[Vector3(sx, 0.0, float(st["z_foot"]) + 0.5), Vector3(sx, H, zt + 0.25), "merdiven"],
-		[Vector3(sx, H, zt + 0.2), Vector3(W * 0.5 - 1.5, H, zt + 0.2), "basamak"],
+		[Vector3(sx, 0.0, float(st["z_foot"]) - 0.5), Vector3(sx, H, zt - 0.25), "merdiven"],
+		[Vector3(sx, H, zt - 0.2), Vector3(W * 0.5 - 1.5, H, zt - 0.2), "basamak"],
 	]

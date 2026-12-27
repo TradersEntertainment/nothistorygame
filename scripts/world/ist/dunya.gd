@@ -66,6 +66,8 @@ var _col_body: StaticBody3D
 var _col_shape: CollisionShape3D
 var _col_center := Vector2(INF, INF)
 var _col_job: Dictionary = {}
+var _col_veri := PackedFloat32Array()      # kurulu ızgara (_col_center'da) ve hesaplandığı IstGeo.surum; -1: kullanılmaz
+var _col_surum := -1
 var _tur_cache := {}
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -255,7 +257,7 @@ func _ag_ilerle(st: Dictionary, bitis: int) -> Variant:
 			var z := z0 + j * cell
 			var base := j * W
 			for i in W:
-				hs[base + i] = IstGeo.h(x0 + i * cell, z)
+				hs[base + i] = IstGeo.h(x0 + i * cell, z) if cell < 6.5 else IstGeo.h_kaba(x0 + i * cell, z, cell)      # kaba ağ sokağın döşemesini delmesin
 			if not OTURTMA.bantlar.is_empty():
 				# OTURTMA: hendek bandının içindeki köşeler (normal hesabında komşu sayılmaz; üçgenler kırpılır)
 				if not st.has("bant"):
@@ -1196,6 +1198,7 @@ func _ufuk() -> void:
 func _carpisma_kur() -> void:
 	_col_body = StaticBody3D.new()
 	_col_body.name = "AraziCarpisma"
+	_col_body.set_meta("gorunen_y", gorunen_y)      # Unclip.gorunen okur
 	_col_shape = CollisionShape3D.new()
 	var hm := HeightMapShape3D.new()
 	hm.map_width = COL_N + 1
@@ -1209,10 +1212,65 @@ func _carpisma_kur() -> void:
 	_carpisma_ilerle(1 << 62)
 
 
+## GÖRÜNEN ZEMİN ("gorunen_y" metası; Unclip.gorunen çağırır). p: çarpışma ışınının değdiği nokta (genel) → çizilen yükseklik.
+## Çarpışma 2 m ızgaradır; çizilen ağ 6 m'dir ve üstüne çarpışmasız örtüler serilir ("zemin_ustu" grubu: yuzey_y(p) → yükseklik,
+## örtü yoksa NAN; sokak döşemesi 7 cm yukarıda). Çarpışmaya basan pati ve ayakkabı görünen yola gömülüyordu.
+## Fark 25 cm'lik hücrede bir kez hesaplanır; arazi kaydı ya da örtü sayısı değişince baştan.
+const GOR_H := 0.25
+const GOR_FARK := 0.4       # bundan çok ayrıysa çizilen yüzey başka bir şeydir (m)
+const GOR_KAYIT := 20000
+var _gor := {}
+var _gor_im := Vector2i(-1, -1)
+static var gor_say := 0      # hesaplanan hücre (ölçüm)
+
+func gorunen_y(p: Vector3) -> float:
+	var im := Vector2i(IstGeo.surum, get_tree().get_node_count_in_group(&"zemin_ustu"))
+	if im != _gor_im or _gor.size() > GOR_KAYIT:
+		_gor_im = im
+		_gor.clear()
+	var k := Vector2i(floori(p.x / GOR_H), floori(p.z / GOR_H))
+	var f = _gor.get(k)
+	if f == null:
+		gor_say += 1
+		f = gorunen_ham(p) - p.y
+		if absf(f) > GOR_FARK:
+			f = 0.0
+		_gor[k] = f
+	return p.y + f
+
+
+## Önbelleksiz: çizilen ince arazi ağı (LOD 0) ile üstündeki örtülerin en yükseği
+func gorunen_ham(p: Vector3) -> float:
+	var l := to_local(p)
+	var c: float = LOD_CELL[0]
+	var fx := (l.x - CX0) / c
+	var fz := (l.z - CZ0) / c
+	var x := CX0 + floorf(fx) * c
+	var z := CZ0 + floorf(fz) * c
+	var y := p.y      # hendek bandına değen hücrenin üçgenleri kırpılır (OTURTMA): orada çarpışma esas
+	if OTURTMA.bantlar.is_empty() or OTURTMA.adaylar(x, z, x + c, z + c).is_empty():
+		fx -= floorf(fx)
+		fz -= floorf(fz)
+		var b := IstGeo.h(x + c, z)
+		var d := IstGeo.h(x, z + c)
+		if fx + fz <= 1.0:      # üçgen bölünmesi _ag_ilerle evre 2 ile aynı
+			var a := IstGeo.h(x, z)
+			y = a + fx * (b - a) + fz * (d - a)
+		else:
+			var e := IstGeo.h(x + c, z + c)
+			y = e + (1.0 - fx) * (d - e) + (1.0 - fz) * (b - e)
+		y = to_global(Vector3(l.x, y, l.z)).y
+	for n: Node in get_tree().get_nodes_in_group(&"zemin_ustu"):
+		var u: float = n.call("yuzey_y", p)
+		if not is_nan(u):
+			y = maxf(y, u)
+	return y
+
+
 func _col_is(p2: Vector2) -> Dictionary:
 	var d := PackedFloat32Array()
 	d.resize((COL_N + 1) * (COL_N + 1))
-	return {"c": _snap(p2, COL_STEP), "row": 0, "data": d}
+	return {"c": _snap(p2, COL_STEP), "row": 0, "data": d, "surum": IstGeo.surum}
 
 
 func _carpisma_ilerle(bitis: int) -> void:
@@ -1220,11 +1278,23 @@ func _carpisma_ilerle(bitis: int) -> void:
 	var data: PackedFloat32Array = _col_job["data"]
 	var W := COL_N + 1
 	var half := COL_N * COL_STEP * 0.5
+	# HIZ: yeni ızgaranın eskisiyle örtüşen noktaları kopyalanır, yalnız yeni şerit hesaplanır. Merkezler COL_STEP'in tam
+	# katı olduğundan aynı nokta aynı girdidir; arazi kaydı bu arada değiştiyse (surum) hepsi hesaplanır.
+	var kay := Vector2i.ZERO
+	var eski := _col_veri.size() == data.size() and _col_center.is_finite() and _col_surum == IstGeo.surum
+	if eski:
+		kay = Vector2i(roundi((c.x - _col_center.x) / COL_STEP), roundi((c.y - _col_center.y) / COL_STEP))
 	while _col_job["row"] < W:
 		var j: int = _col_job["row"]
 		var z := c.y - half + j * COL_STEP
+		var ej := j + kay.y
+		var ortak := eski and ej >= 0 and ej < W
 		for i in W:
-			data[j * W + i] = IstGeo.h(c.x - half + i * COL_STEP, z)
+			var ei := i + kay.x
+			if ortak and ei >= 0 and ei < W:
+				data[j * W + i] = _col_veri[ej * W + ei]
+			else:
+				data[j * W + i] = IstGeo.h(c.x - half + i * COL_STEP, z)
 		_col_job["row"] = j + 1
 		if Time.get_ticks_usec() > bitis:
 			_col_job["data"] = data
@@ -1233,6 +1303,8 @@ func _carpisma_ilerle(bitis: int) -> void:
 	hm.map_data = data
 	_col_shape.position = Vector3(c.x, 0.0, c.y)
 	_col_center = c
+	_col_veri = data
+	_col_surum = _col_job["surum"] if _col_job["surum"] == IstGeo.surum else -1
 	_col_job = {}
 
 
@@ -1240,6 +1312,21 @@ func _carpisma_ilerle(bitis: int) -> void:
 func carpisma_yenile(p: Vector3) -> void:
 	_col_job = _col_is(Vector2(p.x, p.z))
 	_carpisma_ilerle(1 << 62)
+
+
+## Açılışta (yükleme ekranı sürerken) oyuncunun bastığı arazi parçasını ince ağla hemen kurar. Kaba ağ şehrin düzlükleri
+## kaydedilmeden örülüyor, ince ağ kare başına küçük bütçeyle gelene dek sokağın döşemesini dev bir üçgen kesiyordu.
+func hemen(p: Vector3, pay := 60.0) -> void:
+	var t0 := Time.get_ticks_msec()
+	var n := 0
+	for k: Vector2i in _chunks:
+		if not _rect(k).grow(pay).has_point(Vector2(p.x, p.z)):
+			continue
+		var job := _is_baslat(k, _istenen_lod(k, p, -1))
+		while not _is_ilerle(job, Time.get_ticks_usec() + 30000):
+			LoadingScreen.nabiz("dunya_ince")
+		n += 1
+	print("ISTDUNYA hemen parca=%d ms=%d" % [n, Time.get_ticks_msec() - t0])
 
 
 ## Düzleme kaydından (IstGeo.duzle) sonra etkilenen parçaları yeniden kurdurur.

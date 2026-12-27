@@ -42,6 +42,7 @@ const KAPSAM_DISI := ["ride", "swim", "fly", "hover", "fall", "dead", "lie", "sl
 static var etkin := true
 static var _arg_ok := false
 static var _cam_frame := -1
+static var _cam_vp := 0
 static var _cam: Camera3D
 ## Ölçüm: bu karede IK'ya harcanan süre (µs) ve etkin kişi sayısı (AYAKPERF)
 static var olc_us := 0
@@ -112,9 +113,12 @@ static var _cam_cos := 0.5
 
 static func kamera(ctx: Node) -> Camera3D:
 	var f := Engine.get_process_frames()
-	if f != _cam_frame:
+	var gv := ctx.get_viewport() if ctx.is_inside_tree() else null
+	var vid := gv.get_instance_id() if gv else 0
+	if f != _cam_frame or vid != _cam_vp:      # portre odasındaki kişi önce sorarsa onun kamerası sahnedekilere ölçü olmasın
 		_cam_frame = f
-		_cam = ctx.get_viewport().get_camera_3d() if ctx.is_inside_tree() else null
+		_cam_vp = vid
+		_cam = gv.get_camera_3d() if gv else null
 		if _cam:
 			var ct := _cam.global_transform
 			_cam_pos = ct.origin
@@ -418,7 +422,9 @@ func _zemin(p: Vector3, ref_y: float) -> bool:
 			q.exclude = q.exclude + [(col as CollisionObject3D).get_rid()]
 			continue
 		var inv := par_t.affine_inverse()
-		_zy = (inv * (h["position"] as Vector3)).y
+		var hp: Vector3 = h["position"]
+		hp.y = Unclip_.gorunen(col, hp)      # çizilen yüzey (şehirde sokak döşemesi çarpışmanın üstünde)
+		_zy = (inv * hp).y
 		_zn = (inv.basis * (h["normal"] as Vector3)).normalized()
 		_dik = _zn.y < 0.55
 		if _dik:      # duvar yüzü/çok dik: düz say (bacak 56°'den dik eğime basmaz); _zemin_ayak topuk-burunla bakar

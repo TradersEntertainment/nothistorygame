@@ -1,0 +1,28 @@
+--- a/scripts/npc/g_deri.gd
++++ b/scripts/npc/g_deri.gd
+@@ -7433,6 +7433,8 @@
+ const SALLA_EVRE_T := 0.2
+ ## Rad: kolun öne en çok gidişi karşı uyluğun en önde oluşundan bu kadar sonra (adım döngüsünün ~%4'ü)
+ const SALLA_GECIK := 0.25
++## G43: yürüyüş ve koşu kol salınımının insan ölçüsü; GDERI_SALLA430=1 eskisi
++static var _salla43_0 := OS.has_environment("GDERI_SALLA430")
+ var _sl_w := 0.0
+ var _sl_k := 0.0
+ var _sl_psi := 0.0
+@@ -7493,9 +7495,15 @@
+ 		# Yürüyüş ortası öne (+0,06): oyun içi yandan şeritte (fx/B oyun/s13 biz_erkek4 1,1 m/sn) öne salınımın ucunda kol dikeyde
+ 		# kalıyordu (kol_dinamik gövdeye göre -26..+2°), el kalçanın önüne geçmiyordu; insan yürüyüşünde öne ~+8-10°, geriye
+ 		# ~-20-25°, dirsek önde ~35-45°, arkada ~15-20°
+-		var gen := lerpf(clampf(0.06 + 0.17 * vh, 0.10, 0.36), clampf(0.30 + 0.06 * vh, 0.38, 0.55), k)
++		var gen := lerpf(clampf(0.06 + 0.17 * vh, 0.10, 0.36), clampf(0.30 + 0.06 * vh, 0.38, 0.55) if _salla43_0 else clampf(0.36 + 0.07 * vh, 0.44, 0.64), k)
+ 		var fi := lerpf(0.06, -0.08, k) + gen * dk
+ 		var ep := lerpf(0.36 + 0.06 * clampf(vh, 0.0, 2.5) + 0.18 * dk, 1.35 + 0.20 * dk, k)
++		if not _salla43_0:
++			# G43: iki kol da hep öndeydi (yürürken üst kol +20/-13°, önde ön kol 54°; koşarken geri kolun dirseği gövdeyi
++			# geçmiyordu). İnsan ölçüsü: yürürken öne 9-12°, geriye 20-25°, dirsek arkada ~10°, önde ~25-30°; koşarken
++			# öne ~20°, geriye ~50°, dirsek arkada ~95-100°, önde ~80°. dk: +1 kol önde
++			fi = lerpf(-0.10, -0.28, k) + gen * dk
++			ep = lerpf(0.30 + 0.04 * clampf(vh, 0.0, 2.5) + 0.16 * dk, 1.58 - 0.12 * dk, k)
+ 		var al := lerpf(0.06, 0.12, k)
+ 		var be := lerpf(0.20, 0.15, k)
+ 		# Bebek gövdesinde: +Z ön, kolun yanı x işaretiyle (l: -x); +x dönüşü kolu geriye, dirseği arkaya büker

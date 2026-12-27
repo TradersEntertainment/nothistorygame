@@ -31,7 +31,171 @@ static func rock_material() -> StandardMaterial3D:
 		_rock_mat.vertex_color_is_srgb = true
 		_rock_mat.roughness = 0.95
 		_rock_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		if not KAYA0:
+			_rock_mat.albedo_texture = _kaya_doku()
+			_rock_mat.uv1_triplanar = true
+			_rock_mat.uv1_scale = Vector3.ONE * 1.7
+			# Pürüz: yüzü cilalı plastik gibi dümdüz ışık alıyordu
+			_rock_mat.normal_enabled = true
+			_rock_mat.normal_texture = _kaya_puruz()
+			_rock_mat.normal_scale = 1.0
 	return _rock_mat
+
+
+## ASCI 44: taş 7 dilimli köşeli küreydi, yüzleri düz tek renk (karton gibi). Şimdi rastgele düzlemlerle yontulmuş, kenarı
+## aşınmış taş; taneli, damarlı doku. Dış ölçüsü ve çarpışması eskisiyle aynı. GDERI_KAYA0=1: eskisi
+static var KAYA0 := OS.has_environment("GDERI_KAYA0")
+
+
+static func _kaya_doku() -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.seed = 9
+	nz.frequency = 0.018
+	nz.fractal_octaves = 5
+	var a := nz.get_seamless_image(256, 256)
+	nz.seed = 21
+	nz.frequency = 0.16
+	nz.fractal_octaves = 2
+	var b := nz.get_seamless_image(256, 256)
+	a.convert(Image.FORMAT_L8)
+	b.convert(Image.FORMAT_L8)
+	var da := a.get_data()
+	var db := b.get_data()
+	for i in da.size():
+		var v := 214 + (int(da[i]) - 128) / 2 + (int(db[i]) - 128) / 3
+		if absi(int(da[i]) - 118) < 3:
+			v -= 38                                  # çatlak
+		da[i] = clampi(v, 0, 255)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+## Kayanın pürüzü (normal haritası): iri girinti, ince tane, yarık
+static func _kaya_puruz() -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.seed = 9
+	nz.frequency = 0.018
+	nz.fractal_octaves = 5
+	var a := nz.get_seamless_image(256, 256)
+	nz.seed = 33
+	nz.frequency = 0.09
+	nz.fractal_octaves = 3
+	var b := nz.get_seamless_image(256, 256)
+	a.convert(Image.FORMAT_L8)
+	b.convert(Image.FORMAT_L8)
+	var da := a.get_data()
+	var db := b.get_data()
+	for i in da.size():
+		var v := 40 + int(da[i]) / 2 + int(db[i]) / 3
+		v -= maxi(0, 26 - absi(int(da[i]) - 118) * 5)      # yarık
+		da[i] = clampi(v, 0, 255)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
+	im.convert(Image.FORMAT_RGBA8)
+	im.bump_map_to_normal_map(7.0)
+	im.generate_mipmaps(true)
+	return ImageTexture.create_from_image(im)
+
+
+## Tarla taşı: düzlemlerle kesilmiş köşeli gövde, dar aşınmış kenarlar, dibinde toprak, yer yer liken. Kutusu eski taşınkiyle
+## aynıdır. (Küreden yontulan hâli yakından cilalı patates gibi pürüzsüz ovaldi.)
+static func _yontma_kaya(seed: int, kutu: AABB) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 700 + seed
+	var duz: Array = [Plane(Vector3(rng.randf_range(-0.2, 0.2), 1, rng.randf_range(-0.2, 0.2)).normalized(), rng.randf_range(0.5, 0.64)), Plane(Vector3.DOWN, 0.6)]
+	for i in 11:      # altı yan yüz, beş üst pah
+		var a := (TAU * i / 6.0 if i < 6 else TAU * (i - 6) / 5.0) + rng.randf_range(-0.42, 0.42)
+		var n := Vector3(cos(a), rng.randf_range(-0.3, 0.28) if i < 6 else rng.randf_range(0.4, 1.1), sin(a)).normalized()
+		duz.append(Plane(n, rng.randf_range(0.66, 0.95) if i < 6 else rng.randf_range(0.66, 0.84)))
+	var yuz: Array = []      # [normal, çokgen]
+	var ab := AABB()
+	for i in duz.size():
+		var p: Plane = duz[i]
+		var u := p.normal.cross(Vector3.UP if absf(p.normal.y) < 0.9 else Vector3.RIGHT).normalized() * 4.0
+		var w := p.normal.cross(u)
+		var o := p.normal * p.d
+		var cok := PackedVector3Array([o + u + w, o - u + w, o - u - w, o + u - w])
+		for j in duz.size():
+			if j != i and cok.size() >= 3:
+				cok = Geometry3D.clip_polygon(cok, duz[j])
+		if cok.size() < 3:
+			continue
+		if yuz.is_empty():
+			ab = AABB(cok[0], Vector3.ZERO)
+		for q in cok:
+			ab = ab.expand(q)
+		yuz.append([p.normal, cok])
+	var nz := FastNoiseLite.new()
+	nz.seed = seed
+	nz.frequency = 1.3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var olc := kutu.size / ab.size
+	var kose := func(v: Vector3, n: Vector3) -> void:
+		var q := v * (1.0 + 0.03 * nz.get_noise_3dv(v * 4.0))
+		var t := clampf((q.y - ab.position.y) / ab.size.y, 0.0, 1.0)
+		var g := nz.get_noise_3dv(v * 5.0)
+		var s := clampf(0.58 + 0.34 * smoothstep(0.1, 0.8, t) + g * 0.3, 0.3, 1.0)
+		var c := Color(s, s * 0.955, s * 0.86)
+		c = c.lerp(Color(s * 0.84, s * 0.88, s * 0.6), clampf(nz.get_noise_3dv(v * 2.6 + Vector3(9, 0, 0)) * 3.0 - 0.5, 0.0, 0.75))      # liken
+		c = c.lerp(Color(0.5, 0.4, 0.29), 0.8 * (1.0 - smoothstep(0.12, 0.42, t + g * 0.2)))      # dibine sıvanmış toprak
+		st.set_color(c)
+		st.set_normal((n / olc).normalized())
+		st.add_vertex(kutu.position + (q - ab.position) * olc)
+	var uc := func(p: Array, n: Array) -> void:
+		var dis: Vector3 = n[0] + n[1] + n[2]
+		for k: int in ([0, 2, 1] if (p[1] - p[0]).cross(p[2] - p[0]).dot(dis) > 0.0 else [0, 1, 2]):
+			kose.call(p[k], n[k])
+	var tekil: Array = []      # köşeler (yüzler arasında paylaşılan)
+	var kos: Dictionary = {}      # köşe → [[iç nokta, normal] …]
+	var kenar: Dictionary = {}
+	for y: Array in yuz:
+		var n: Vector3 = y[0]
+		var cok: PackedVector3Array = y[1]
+		var c := Vector3.ZERO
+		for q in cok:
+			c += q / cok.size()
+		var ic: Array = []
+		var no: Array = []
+		for q in cok:
+			var d := c - q
+			ic.append(q + d.normalized() * minf(0.045, d.length() * 0.3))
+			var k := -1
+			for e in tekil.size():
+				if (tekil[e] as Vector3).distance_squared_to(q) < 1e-4:
+					k = e
+					break
+			if k < 0:
+				k = tekil.size()
+				tekil.append(q)
+				kos[k] = []
+			no.append(k)
+			(kos[k] as Array).append([ic.back(), n])
+		for i in cok.size():
+			var j := (i + 1) % cok.size()
+			var m0: Vector3 = (ic[i] as Vector3).lerp(c, 0.5)
+			var m1: Vector3 = (ic[j] as Vector3).lerp(c, 0.5)
+			uc.call([c, m0, m1], [n, n, n])
+			uc.call([m0, ic[i], ic[j]], [n, n, n])
+			uc.call([m0, ic[j], m1], [n, n, n])
+			var a: int = no[i]
+			var b: int = no[j]
+			if a == b:
+				continue
+			var ad := Vector2i(mini(a, b), maxi(a, b))
+			var pa: Vector3 = ic[i] if a < b else ic[j]
+			var pb: Vector3 = ic[j] if a < b else ic[i]
+			if kenar.has(ad):      # aşınmış kenar: iki yüz arasında dar pah
+				var e: Array = kenar[ad]
+				uc.call([pa, pb, e[1]], [n, n, e[2]])
+				uc.call([pa, e[1], e[0]], [n, e[2], e[2]])
+			else:
+				kenar[ad] = [pa, pb, n]
+	for k: int in kos:
+		var l: Array = kos[k]
+		for i in range(1, l.size() - 1):
+			uc.call([l[0][0], l[i][0], l[i + 1][0]], [l[0][1], l[i][1], l[i + 1][1]])
+	return st.commit()
 
 
 ## Çimen öbeği: 7 sap, her biri ince bir üçgen; dipte koyu, uçta açık yeşil; farklı boy ve eğim.
@@ -42,6 +206,8 @@ static func tuft() -> ArrayMesh:
 	rng.seed = 7
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if not KAYA0:
+		return _ince_tuft()
 	for i in 7:
 		var a := TAU * i / 7.0 + rng.randf_range(-0.3, 0.3)
 		var r := rng.randf_range(0.02, 0.09)
@@ -55,6 +221,45 @@ static func tuft() -> ArrayMesh:
 			st.set_color(v[1])
 			st.set_normal(n.lerp(Vector3.UP, 0.5).normalized())
 			st.add_vertex(v[0])
+	_tuft = st.commit()
+	return _tuft
+
+
+## ASCI 44: 7 kalın dikenden oluşan öbek yakında aloe gibi okunuyordu: 16 ince, kıvrılarak eğilen sap (öbek boyu aynı)
+static func _ince_tuft() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	for i in 30:
+		var a := TAU * i / 30.0 * 7.0 + rng.randf_range(-0.4, 0.4)
+		var r := 0.12 * sqrt(rng.randf())
+		var dip := Vector3(cos(a) * r, 0, sin(a) * r)
+		var h := lerpf(0.08, 0.44, pow(rng.randf(), 1.6))
+		var yon := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
+		var eg := rng.randf_range(0.06, 0.22) * (h / 0.4 + 0.3)
+		var yan := Vector3(-yon.z, 0, yon.x) * rng.randf_range(0.0045, 0.008)
+		var ton := rng.randf_range(0.86, 1.08)
+		var kuru := rng.randf() < 0.25
+		for j in 3:
+			var t := j / 3.0
+			var m := dip + yon * eg * t * t + Vector3(0, h * (t - 0.16 * t * t), 0)
+			var nn := (yon * -0.35 + Vector3.UP).normalized()
+			var c := Color(0.36, 0.4, 0.3).lerp(Color(0.92, 0.92, 0.76), t) * ton
+			if kuru:
+				c = c.lerp(Color(1.15, 1.02, 0.7), 0.6)
+			for s: float in [-1.0, 1.0]:
+				st.set_color(Color(c.r, c.g, c.b))
+				st.set_normal(nn)
+				st.add_vertex(m + yan * s * (1.0 - t * 0.55))
+		var uc := Color(1.0, 1.0, 0.8) * ton
+		st.set_color(Color(uc.r, uc.g, uc.b))
+		st.set_normal(Vector3.UP)
+		st.add_vertex(dip + yon * eg + Vector3(0, h * 0.84, 0))
+		for k: int in [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]:
+			st.add_index(n + k)
+		n += 7
 	_tuft = st.commit()
 	return _tuft
 
@@ -102,7 +307,8 @@ static func _make_rock(seed: int) -> ArrayMesh:
 			st.set_color(Color(shade, shade, shade * 0.97))
 			st.set_normal(n)
 			st.add_vertex(v)
-	return st.commit()
+	var eski := st.commit()
+	return eski if KAYA0 else _yontma_kaya(seed, eski.get_aabb())
 
 
 # ---------------------------------------------------------------- zemin ayrıntısı ve kıyı (Bölüm 2 tur 2; ortak)
@@ -117,20 +323,21 @@ const DETAIL := {
 	"tall_grass": [0.6, 0.95, Color("54663a"), Color("948a58"), false, "grass"],
 	"stone": [0.12, 0.45, Color("7e7a6e"), Color("b2aa96"), false, "rock"],
 	"pebble": [0.04, 0.12, Color("8a8478"), Color("c8bfae"), false, "rock"],
-	"chips": [0.35, 0.7, Color("b89a6a"), Color("d8c090"), true, ""],
+	"shore_rock": [0.45, 0.95, Color("6a665c"), Color("8c8676"), false, "rock"],      # suyun kenarında yarı batık kaya
+	"chips": [0.35, 0.7, Color("8a6c42"), Color("b4935f"), true, ""],      # güneşte beyaz kâğıt kırpığı gibi parlıyordu
 	"mud": [0.7, 1.9, Color("57442f"), Color("735d43"), true, ""],
 	"grease": [0.5, 1.2, Color("241808"), Color("3a2810"), true, "gloss"],
 	"footprint": [0.9, 1.1, Color("3e2e1e"), Color("54402c"), true, ""],      # biraz açık (kara delik gibiydi)
 	"bush": [0.6, 1.4, Color("2f4f22"), Color("587a34"), false, ""],
 	"log": [0.7, 1.3, Color("7a5434"), Color("a07a50"), false, ""],
-	"plank": [0.7, 1.3, Color("7a6a54"), Color("a8957a"), true, ""],
+	"plank": [0.7, 1.3, Color("5d5143"), Color("83745f"), true, ""],
 	"wrack": [0.4, 0.9, Color("3a3a22"), Color("525030"), true, ""],
 	"foam": [0.3, 0.8, Color("cfe2e4"), Color("eef6f6"), true, ""],
 	"wet": [0.6, 1.3, Color("7e6e50"), Color("8e7e5e"), true, ""],
 	# yayma P0: ordugâh, şehir, sur dibi
 	"camp_mud": [0.8, 2.2, Color("4e3c2a"), Color("66523c"), true, ""],      # zeminin biraz koyusu
 	"hoofprint": [0.9, 1.1, Color("33261a"), Color("4a3826"), true, ""],
-	"straw": [0.5, 1.0, Color("c8a858"), Color("e8d088"), true, ""],
+	"straw": [0.5, 1.0, Color("a88a4a"), Color("cdb070"), true, ""],
 	"ash": [0.5, 1.2, Color("4a4846"), Color("8a8682"), true, ""],
 	"coal": [0.04, 0.1, Color("1a1816"), Color("3a3430"), false, "rock"],
 	"cobble_weed": [0.16, 0.32, Color("4a6a2c"), Color("7e8a48"), false, "grass"],
@@ -198,10 +405,28 @@ static func ground_detail(parent: Node3D, area: Rect2, kind: String, density: fl
 	if kind in SOFT:
 		mat = _soft(kind == "grease")
 	var mesh: Mesh = tuft() if spec[5] == "grass" else (rock(rng.randi() % 3) if spec[5] == "rock" else detail_mesh(kind))
-	var mi := Scenery.scatter(parent, mesh, xs, cs, mat)
-	mi.set_meta("no_walk", true)        # WorldWalk: dekor, zemin değil
-	mi.set_meta("soft", true)
-	mi.visibility_range_end = 90.0 if kind in ["grass", "pebble", "chips", "footprint", "grease", "foam"] else 200.0
+	var Kume := preload("res://scripts/level/agac_kume.gd")
+	if kind == "bush" and Kume.acik():      # ASCI 44: üç yeşil toptu → yaprak kümeli çalı; örnek rengi yalnız ton farkı
+		mesh = Kume.ag("cali", 0.8)
+		for i in cs.size():
+			cs[i] = Color(0.78, 0.84, 0.74).lerp(Color(1.0, 1.0, 0.9), fposmod(i * 0.618, 1.0))
+	# Uzun alan parçalara bölünür: Godot görünme uzaklığını düğümün ortasından ölçer; 220 m'lik şeridin uçlarında ayağın
+	# dibinde bile ot ve çakıl yoktu
+	var uzun := maxf(area.size.x, area.size.y) > 100.0
+	var kume := {}
+	for i in xs.size():
+		var o: Vector3 = (xs[i] as Transform3D).origin
+		var h := Vector2i(floori((o.x - area.position.x) / 50.0), floori((o.z - area.position.y) / 50.0)) if uzun else Vector2i.ZERO
+		if not kume.has(h):
+			kume[h] = [[], []]
+		kume[h][0].append(xs[i])
+		kume[h][1].append(cs[i])
+	var mi: MultiMeshInstance3D = null
+	for h: Vector2i in kume:
+		mi = Scenery.scatter(parent, mesh, kume[h][0], kume[h][1], mat)
+		mi.set_meta("no_walk", true)        # WorldWalk: dekor, zemin değil
+		mi.set_meta("soft", true)
+		mi.visibility_range_end = 90.0 if kind in ["grass", "pebble", "chips", "footprint", "grease", "foam"] else 200.0
 	return mi
 
 
@@ -229,32 +454,120 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var pick := {"wet": [], "foam": [], "pebble": [], "wrack": [], "plank": []}
+	var pick := {"wet": [], "foam": [], "pebble": [], "wrack": [], "plank": [], "stone": [], "shore_rock": [], "tall_grass": []}
 	for e: Vector3 in edge:
 		if keep.is_valid() and not bool(keep.call(e.x, e.z)):
 			continue
-		for k in 3:
-			pick["wet"].append(e - tw * rng.randf_range(0.2, 1.6) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
+
 		for k in 3:
 			pick["foam"].append(e + tw * rng.randf_range(0.05, 0.5) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
 		for k in 2:
 			pick["pebble"].append(e - tw * rng.randf_range(-0.2, 1.4) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
+		# çakıl ve taş öbek öbek: kimi yerde kıyı taşlık, kimi yerde çıplak kum
+		var ob := sin(e.x * 0.31 + e.z * 0.17 + seed) + 0.6 * sin(e.x * 0.83 + seed * 1.7)
+		if ob > 0.35:
+			for k in 5:
+				pick["pebble"].append(e - tw * rng.randf_range(-0.5, 1.1) + tw.cross(Vector3.UP) * rng.randf_range(-0.5, 0.5))
+			for k in 2:
+				if rng.randf() < 0.55:
+					pick["stone"].append(e - tw * rng.randf_range(-0.9, 0.8) + tw.cross(Vector3.UP) * rng.randf_range(-0.5, 0.5))
+			if ob > 0.8 and rng.randf() < 0.4:
+				pick["shore_rock"].append(e + tw * rng.randf_range(-0.2, 1.3) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
+		elif ob < -0.7:
+			for k in 2:
+				pick["tall_grass"].append(e - tw * rng.randf_range(0.5, 1.6) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
 		if rng.randf() < 0.35:
 			pick["wrack"].append(e - tw * rng.randf_range(0.1, 0.9))
 		if rng.randf() < 0.05:
 			pick["plank"].append(e - tw * rng.randf_range(0.3, 1.2))
 	var hf := func(x: float, z: float) -> float: return maxf(float(height.call(x, z)), water_y - 0.01)
+	# Islak kum: su çizgisini izleyen, karaya doğru eriyen tek bant (kıyıya dağılmış koyu lekeler gölge gibi okunuyordu)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sira: Array = []
+	for i in edge.size():
+		var e: Vector3 = edge[i]
+		var g := 1.25 + 0.35 * sin(i * 0.9 + seed) + 0.25 * sin(i * 2.3)
+		var s: Array = []
+		for r: Array in [[-0.12, 0.62], [0.3, 0.55], [0.65, 0.26], [1.0, 0.0]]:
+			var q := e - tw * (float(r[0]) * g)
+			s.append([Vector3(q.x, float(hf.call(q.x, q.z)) + 0.03, q.z), float(r[1])])
+		sira.append(s)
+	var var_mi := false
+	for i in edge.size() - 1:
+		var e0: Vector3 = edge[i]
+		var e1: Vector3 = edge[i + 1]
+		if e0.distance_to(e1) > 2.0 or (keep.is_valid() and not (bool(keep.call(e0.x, e0.z)) and bool(keep.call(e1.x, e1.z)))):
+			continue
+		var_mi = true
+		for r in 3:
+			for q: Array in [sira[i][r], sira[i + 1][r], sira[i + 1][r + 1], sira[i][r], sira[i + 1][r + 1], sira[i][r + 1]]:
+				st.set_normal(Vector3.UP)
+				st.set_color(Color(0.34, 0.28, 0.19, q[1]))
+				st.add_vertex(q[0])
+	if var_mi:
+		var bant := MeshInstance3D.new()
+		bant.name = "IslakBant"
+		bant.mesh = st.commit()
+		bant.material_override = _soft()
+		bant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bant.set_meta("no_walk", true)
+		parent.add_child(bant)
+		out.append(bant)
+	var dip := func(x: float, z: float) -> float: return maxf(float(height.call(x, z)), water_y - 0.34)      # taş suda dibe oturur, yarısı su altında
 	for kind: String in pick:
 		var pts: Array = pick[kind]
 		if pts.is_empty():
 			continue
-		var mi := _scatter_at(parent, kind, pts, rng.randi(), hf)
+		var mi := _scatter_at(parent, kind, pts, rng.randi(), dip if kind in ["stone", "shore_rock", "pebble"] else hf)
 		if mi:
 			out.append(mi)
 	return out
 
 
 ## ground_detail'in noktaları verilmiş hâli (kıyı bandı, iz çizgisi).
+## Duran kişinin bacağından çalı ve kütük çıkmasın: kişilerin dibine düşen (0,4 m'den yüksek) süs örnekleri gizlenir.
+## Sahne kurulduktan sonra bir kez çağrılır (hud.gd)
+static func kisi_bosalt(kok: Node) -> int:
+	var kisi: Array[Vector3] = []
+	for k: Node in kok.get_tree().get_nodes_in_group("persons"):
+		if not k.has_meta("walker"):
+			kisi.append((k as Node3D).global_position)
+	if kisi.is_empty():
+		return 0
+	var say := 0
+	for n: Node in kok.find_children("*", "MultiMeshInstance3D", true, false):
+		if not (n.has_meta("soft") and n.has_meta("xforms")):
+			continue
+		var mi := n as MultiMeshInstance3D
+		if mi.multimesh == null or mi.multimesh.mesh == null:
+			continue
+		var ab := mi.multimesh.mesh.get_aabb()
+		var xs: Array = mi.get_meta("xforms")
+		var gx := mi.global_transform
+		var gor := gx * mi.get_aabb() if DisplayServer.get_name() != "headless" else AABB()
+		var yakin: Array[Vector3] = []
+		for p in kisi:
+			if gor.size == Vector3.ZERO or gor.grow(1.0).has_point(p):
+				yakin.append(p)
+		if yakin.is_empty():
+			continue
+		for i in xs.size():
+			var xf: Transform3D = xs[i]
+			var s := xf.basis.get_scale()
+			var h := ab.size.y * s.y
+			if h < 0.4 or h > 2.5:
+				continue
+			var o := gx * xf.origin
+			var r := 0.35 + maxf(ab.size.x * s.x, ab.size.z * s.z) * 0.5
+			for p in yakin:
+				if absf(p.x - o.x) < r and absf(p.z - o.z) < r and absf(p.y - o.y) < 1.2:
+					WorldWalk.hide_inst(mi, i)
+					say += 1
+					break
+	return say
+
+
 static func _scatter_at(parent: Node3D, kind: String, pts: Array, seed: int, height: Callable) -> MultiMeshInstance3D:
 	var spec: Array = DETAIL.get(kind, DETAIL["stone"])
 	var rng := RandomNumberGenerator.new()
@@ -269,12 +582,12 @@ static func _scatter_at(parent: Node3D, kind: String, pts: Array, seed: int, hei
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * rng.randf_range(0.8, 1.3), s, s))
 		xs.append(Transform3D(b, Vector3(p.x, y, p.z)))
 		cs.append((spec[2] as Color).lerp(spec[3], rng.randf()))
-	var mat: Material = rock_material() if spec[5] == "rock" else (_gloss() if spec[5] == "gloss" else _detail())
+	var mat: Material = rock_material() if spec[5] == "rock" else (_gloss() if spec[5] == "gloss" else (grass_material() if spec[5] == "grass" else _detail()))
 	if kind in SOFT:
 		mat = _soft(kind == "grease")
 	if kind == "foam":
 		mat = _foam()      # köpük yarı saydam: suyun üstünde kâğıt parçası gibi durmasın
-	var mesh: Mesh = rock(rng.randi() % 3) if spec[5] == "rock" else detail_mesh(kind)
+	var mesh: Mesh = rock(rng.randi() % 3) if spec[5] == "rock" else (tuft() if spec[5] == "grass" else detail_mesh(kind))
 	var mi := Scenery.scatter(parent, mesh, xs, cs, mat)
 	mi.set_meta("no_walk", true)
 	mi.set_meta("soft", true)
@@ -298,19 +611,23 @@ static func detail_mesh(kind: String) -> Mesh:
 				var a := rng.randf() * TAU
 				var d := rng.randf_range(0.5, 0.68)
 				_soft_blob(st, rng, Vector2(cos(a) * d, sin(a) * d * 0.75), rng.randf_range(0.07, 0.14), 9, 0.4)
-		"mud", "grease", "foam", "wet", "ash":
+		"foam":
+			# Köpük: dört küçük, ortası dolu kenarı eriyen öbek (tek keskin çokgen kâğıt parçası gibiydi)
+			for k in 4:
+				_soft_blob(st, rng, Vector2(-0.42 + k * 0.28 + rng.randf_range(-0.08, 0.08), rng.randf_range(-0.14, 0.14)), rng.randf_range(0.12, 0.24), 7, 0.95)
+		"mud", "grease", "wet", "ash":
 			# Düzensiz yassı leke (yarıçap ~0,5), ortası biraz kabarık; kenarı köşe rengiyle saydamlaşır (tur 3: eskiden
 			# keskin kenarlı düz turuncu/bej çokgen, zeminde levha gibi duruyordu)
 			var n := 13
 			var ring: Array[Vector2] = []
 			for i in n:
 				var a := TAU * i / n
-				var r := rng.randf_range(0.36, 0.55) * (1.0 if kind != "foam" else rng.randf_range(0.5, 1.0))
-				ring.append(Vector2(cos(a) * r, sin(a) * r * (0.7 if kind != "foam" else 0.35)))
+				var r := rng.randf_range(0.36, 0.55)
+				ring.append(Vector2(cos(a) * r, sin(a) * r * 0.7))
 			Vfx._soft_poly(st, Vector2.ZERO, ring, 0.5, 0.0, 0.012)
 		"footprint", "snow_print":
 			# Bir çift çıplak ayak / çizme izi (sol-sağ, yürüyüş yönünde, adım arası): ortak ayak izi biçimi, kenarı yumuşak
-			var foot: ArrayMesh = Vfx._footprint_mesh()
+			var foot: ArrayMesh = _cizme_izi()      # herkes çarık/çizme giyer (parmaklı çıplak ayak iziydi)
 			for side: float in [-1.0, 1.0]:
 				_append_soft(st, foot, Transform3D(Basis.from_scale(Vector3(side * 1.1, 1, 1.1)), Vector3(side * 0.09, 0, side * 0.33)))
 		"chips":
@@ -344,22 +661,60 @@ static func detail_mesh(kind: String) -> Mesh:
 			cm.height = 0.02
 			_append(st, cm, Transform3D(Basis(Vector3.FORWARD, PI / 2.0), Vector3(0.56, 0.15, 0)), Color(1.35, 1.25, 1.05))
 		"plank":
-			var bm := BoxMesh.new()
-			bm.size = Vector3(1.2, 0.04, 0.18)
-			_append(st, bm, Transform3D(Basis(Vector3.UP, 0.1), Vector3(0, 0.02, 0)), Color.WHITE)
+			# Kıyıya vurmuş eski tahta: uçları kırık ve lif lif, boyunca damar yarıkları, hafif bükük (bej düz kutuydu)
+			var ser := 5
+			for k in ser:
+				var z0 := lerpf(-0.085, 0.085, float(k) / ser)
+				var z1 := lerpf(-0.085, 0.085, float(k + 1) / ser)
+				var x0 := -0.6 + rng.randf_range(0.0, 0.16)      # her lif ayrı yerden kopmuş
+				var x1 := 0.6 - rng.randf_range(0.0, 0.2)
+				var ton := Color.WHITE * rng.randf_range(0.62, 1.0)
+				ton.a = 1.0
+				for j in 6:
+					var xa := lerpf(x0, x1, j / 6.0)
+					var xb := lerpf(x0, x1, (j + 1) / 6.0)
+					var ya := 0.03 + 0.012 * sin(xa * 3.4) + 0.004 * (k % 2)
+					var yb := 0.03 + 0.012 * sin(xb * 3.4) + 0.004 * (k % 2)
+					var za := z0 + (0.006 if j > 0 else 0.013)
+					var zb := z1 - (0.0 if j < 5 else 0.012)
+					var t2 := ton * (0.93 + 0.1 * float((j + k) % 2))
+					t2.a = 1.0
+					_tri(st, Vector3(xa, ya, za), Vector3(xb, yb, za), Vector3(xb, yb, zb), t2)
+					_tri(st, Vector3(xa, ya, za), Vector3(xb, yb, zb), Vector3(xa, ya, zb), t2)
+					if k == 0 or k == ser - 1:      # yan yüz
+						var zy := za if k == 0 else zb
+						_tri(st, Vector3(xa, ya, zy), Vector3(xb, yb, zy), Vector3(xb, -0.02, zy), ton * Color(0.55, 0.55, 0.55))
+						_tri(st, Vector3(xa, ya, zy), Vector3(xb, -0.02, zy), Vector3(xa, -0.02, zy), ton * Color(0.55, 0.55, 0.55))
+				for x: float in [x0, x1]:      # kırık uç
+					var y := 0.03 + 0.012 * sin(x * 3.4) + 0.004 * (k % 2)
+					_tri(st, Vector3(x, y, z0), Vector3(x, y, z1), Vector3(x, -0.02, z1), ton * Color(0.5, 0.48, 0.45))
+					_tri(st, Vector3(x, y, z0), Vector3(x, -0.02, z1), Vector3(x, -0.02, z0), ton * Color(0.5, 0.48, 0.45))
 		"wrack":
-			# Kıyıya vurmuş yosun: birkaç yassı kıvrık şerit
-			for k in 4:
+			# Kıyıya vurmuş yosun: bir çizgi boyunca dolaşmış ince teller; ucu sivrilen, kıvrılan, yer yer yapraklı (köşeli
+			# kalın şeritlerdi, yaprak yeşili harfler gibi duruyordu)
+			for k in 13:
 				var a := rng.randf() * TAU
-				var c := Vector3(rng.randf_range(-0.2, 0.2), 0.01, rng.randf_range(-0.2, 0.2))
-				var d := Vector3(cos(a), 0, sin(a))
-				var side := Vector3(-d.z, 0, d.x) * 0.04
-				var prev := c
-				for j in 4:
-					var nx: Vector3 = prev + d * 0.12 + side * sin(j * 1.7) * 2.0
-					_tri(st, prev - side, nx + side, nx - side, Color.WHITE)
-					_tri(st, prev - side, prev + side, nx + side, Color.WHITE)
-					prev = nx
+				var p := Vector3(rng.randf_range(-0.34, 0.34), 0.004 + 0.0025 * k, rng.randf_range(-0.12, 0.12))
+				var don := rng.randf_range(-0.55, 0.55)
+				var en := rng.randf_range(0.006, 0.013)
+				var ton := Color.WHITE * rng.randf_range(0.6, 1.35)
+				ton.a = 1.0
+				var adim := rng.randi_range(6, 9)
+				for j in adim:
+					var u := float(j) / adim
+					var u2 := float(j + 1) / adim
+					var d0 := Vector3(cos(a), 0, sin(a))
+					a += don + 0.35 * sin(j * 1.9 + k)
+					var d1 := Vector3(cos(a), 0, sin(a))
+					var q := p + d0 * 0.052 + Vector3(0, 0.006 * sin(u * PI), 0)
+					var s0 := Vector3(-d0.z, 0, d0.x) * en * (1.0 - u * 0.75)
+					var s1 := Vector3(-d1.z, 0, d1.x) * en * (1.0 - u2 * 0.75)
+					_tri(st, p - s0, q + s1, q - s1, ton)
+					_tri(st, p - s0, p + s0, q + s1, ton)
+					if (j + k) % 3 == 1:      # yaprakçık
+						var yn := s1.normalized() * (1.0 if j % 2 == 0 else -1.0)
+						_tri(st, p, q, (p + q) * 0.5 + yn * 0.03 + d0 * 0.02, ton * 1.1)
+					p = q
 		"hoofprint":
 			# At izi (yayma P0): dört küçük yuvarlak nal izi, yürüyüş düzeninde (ön-arka, sol-sağ), kenarı yumuşak
 			for q: Vector2 in [Vector2(-0.1, 0.42), Vector2(0.1, 0.12), Vector2(-0.1, -0.2), Vector2(0.1, -0.48)]:
@@ -370,13 +725,17 @@ static func detail_mesh(kind: String) -> Mesh:
 				Vfx._soft_poly(st, q, ring, 0.55, 0.0, -0.006)
 		"straw":
 			# Saman: yere dağılmış ince sarı çöpler
-			for k in 12:
-				var c := Vector3(rng.randf_range(-0.3, 0.3), 0.006 + k * 0.0015, rng.randf_range(-0.3, 0.3))
+			# ASCI 44: 16 mm enli on iki parlak çubuk kibrit dökülmüş gibiydi; şimdi ince, tonu değişen, ortada sıklaşan çöpler
+			for k in 34:
+				var ra := rng.randf() * TAU
+				var rr := 0.42 * pow(rng.randf(), 0.8)
+				var c := Vector3(cos(ra) * rr, 0.005 + k * 0.0006, sin(ra) * rr)
 				var a := rng.randf() * TAU
-				var u := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.08, 0.16)
-				var v := Vector3(-sin(a), 0, cos(a)) * 0.008
-				_tri(st, c - u - v, c + u - v, c + u + v, Color.WHITE)
-				_tri(st, c - u - v, c + u + v, c - u + v, Color.WHITE)
+				var u := Vector3(cos(a), rng.randf_range(-0.04, 0.04), sin(a)) * rng.randf_range(0.03, 0.12)
+				var v := Vector3(-sin(a), 0, cos(a)) * rng.randf_range(0.002, 0.0042)
+				var ton := Color.WHITE.darkened(rng.randf_range(0.1, 0.55))
+				_tri(st, c - u - v, c + u - v, c + u + v, ton)
+				_tri(st, c - u - v, c + u + v, c - u + v, ton)
 		"arrows":
 			# Yere saplı kırık ok: eğik sap, ucunda tüy (biri kırık, kısa)
 			for k in 2:
@@ -488,9 +847,10 @@ static func _foam() -> StandardMaterial3D:
 	if _foam_mat == null:
 		_foam_mat = StandardMaterial3D.new()
 		_foam_mat.vertex_color_use_as_albedo = true
-		_foam_mat.albedo_color = Color(1, 1, 1, 0.5)
+		_foam_mat.albedo_color = Color(1, 1, 1, 0.7)
 		_foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_foam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_foam_mat.vertex_color_is_srgb = true
+		_foam_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED      # ışığı sahneden alır (ışıksızdı: gece kıyıda bembeyaz parlıyordu)
 		_foam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _foam_mat
 
@@ -544,6 +904,25 @@ static func _soft_blob(st: SurfaceTool, rng: RandomNumberGenerator, c: Vector2, 
 			st.set_color(v[1])
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v[0])
+
+
+static var _cizme: ArrayMesh
+## Çizme / çarık izi: geniş burun, dar bel, ayrı ökçe; kenarı yumuşak. Boyu ~27 cm, burun +z
+static func _cizme_izi() -> ArrayMesh:
+	if _cizme:
+		return _cizme
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var taban: Array[Vector2] = [Vector2(-0.03, -0.028), Vector2(0.0, -0.034), Vector2(0.03, -0.026), Vector2(0.041, 0.01), Vector2(0.049, 0.05), Vector2(0.046, 0.09),
+		Vector2(0.03, 0.124), Vector2(0.004, 0.137), Vector2(-0.022, 0.126), Vector2(-0.042, 0.094), Vector2(-0.047, 0.05), Vector2(-0.038, 0.008)]
+	Vfx._soft_poly(st, Vector2(0.002, 0.05), taban, 0.8)
+	var okce: Array[Vector2] = []
+	for i in 10:
+		var a := TAU * i / 10.0
+		okce.append(Vector2(cos(a) * 0.034, -0.09 + sin(a) * (0.042 if sin(a) < 0.0 else 0.03)))
+	Vfx._soft_poly(st, Vector2(0, -0.092), okce, 0.78)
+	_cizme = st.commit()
+	return _cizme
 
 
 ## Köşe rengi (alfa) korunarak ağ eklenir (ayak izi ağı).
@@ -644,19 +1023,74 @@ static func quay_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vect
 	return out
 
 
+## Tekerlek izi (ASCI 44): eskiden aralıklı koyu yapraklar dizisiydi. İki kesintisiz iz: ortası ezilmiş koyu, kenarları açık toprak
+## sırtı, uçları ve yer yer kendisi silikleşir; zemine oturur (height).
+static func _teker_izi(parent: Node3D, path: Array, height: Callable, seed := 3) -> MeshInstance3D:
+	var eg := Curve3D.new()
+	for i in path.size():
+		var once: Vector3 = path[maxi(i - 1, 0)]
+		var sonra: Vector3 = path[mini(i + 1, path.size() - 1)]
+		var t := (sonra - once) * 0.16
+		eg.add_point(path[i], -t if i > 0 else Vector3.ZERO, t if i < path.size() - 1 else Vector3.ZERO)
+	var boy := eg.get_baked_length()
+	if boy < 0.3:
+		return null
+	var nz := FastNoiseLite.new()
+	nz.seed = seed
+	nz.frequency = 0.35
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := maxi(4, int(boy / 0.35))
+	# enine kesit: [yan (m), renk, saydamlık]
+	var kesit: Array = [[-0.19, Color("9a8464"), 0.0], [-0.12, Color("8e7858"), 0.42], [-0.07, Color("4a3a28"), 0.62], [0.07, Color("43341f"), 0.62],
+		[0.12, Color("8e7858"), 0.42], [0.19, Color("9a8464"), 0.0]]
+	for yan: float in [-0.65, 0.65]:
+		var bas := st.get_meta("n", 0) as int
+		for i in n + 1:
+			var u := boy * i / n
+			var p := eg.sample_baked(u)
+			var q := eg.sample_baked(minf(u + 0.2, boy)) - eg.sample_baked(maxf(u - 0.2, 0.0))
+			var d := Vector3(q.x, 0, q.z).normalized()
+			var s := Vector3(-d.z, 0, d.x)
+			var sal := nz.get_noise_2d(u, yan * 40.0) * 0.09
+			var sil := smoothstep(0.0, 1.2, u) * smoothstep(0.0, 1.2, boy - u) * clampf(0.75 + nz.get_noise_2d(u * 0.6, 90.0 + yan * 9.0) * 1.1, 0.12, 1.0)
+			for k: Array in kesit:
+				var w := p + s * (yan + sal + float(k[0]))
+				var ky := float(k[0])      # yanaklar içe, sırtlar dışa eğik ışık alır: boya şeridi değil çukur
+				st.set_color(Color((k[1] as Color).r, (k[1] as Color).g, (k[1] as Color).b, float(k[2]) * sil))
+				st.set_normal((Vector3.UP + s * signf(ky) * (-0.9 if absf(ky) < 0.1 else (0.4 if absf(ky) < 0.15 else 0.0))).normalized())
+				st.add_vertex(Vector3(w.x, float(height.call(w.x, w.z)) + 0.02, w.z))
+		for i in n:
+			for k in kesit.size() - 1:
+				var a := bas + i * kesit.size() + k
+				for ix: int in [a, a + 1, a + kesit.size(), a + 1, a + kesit.size() + 1, a + kesit.size()]:
+					st.add_index(ix)
+		st.set_meta("n", bas + (n + 1) * kesit.size())
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _soft(false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	mi.set_meta("soft", true)
+	mi.visibility_range_end = 120.0
+	parent.add_child(mi)
+	return mi
+
+
 ## İz çizgisi: bir yol boyunca (path: dünya noktaları) yürüyüş yönüne dönük izler: "footprint", "hoofprint",
 ## "snow_print" ya da "wheel_ruts" (iki paralel tekerlek izi şeridi, aks 1,3 m). spacing: izler arası (m). Tek çoklu ağ.
 ## Örnek: Nature.trail(self, [Vector3(0, 0, 0), Vector3(4, 0, 12), Vector3(5, 0, 30)], "hoofprint", arazi_y, 1.4)
 ## Ordugâh yolu (35o tekerlek izi), at izi, kar izi (34o), çamurlu meydan.
-static func trail(parent: Node3D, path: Array, kind: String, height: Callable, spacing := 1.2, seed := 3, jitter := 0.25) -> MultiMeshInstance3D:
+static func trail(parent: Node3D, path: Array, kind: String, height: Callable, spacing := 1.2, seed := 3, jitter := 0.25) -> GeometryInstance3D:
 	if path.size() < 2:
 		return null
+	if kind == "wheel_ruts":
+		return _teker_izi(parent, path, height, seed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var xs: Array = []
 	var cs: Array = []
-	var ruts := kind == "wheel_ruts"
-	var spec: Array = DETAIL.get("footprint" if ruts else kind, DETAIL["footprint"])
+	var spec: Array = DETAIL.get(kind, DETAIL["footprint"])
 	for i in path.size() - 1:
 		var a: Vector3 = path[i]
 		var b: Vector3 = path[i + 1]
@@ -666,21 +1100,17 @@ static func trail(parent: Node3D, path: Array, kind: String, height: Callable, s
 			continue
 		d /= ln
 		var side := Vector3(-d.z, 0, d.x)
-		var step := spacing if not ruts else 0.9
-		var n := maxi(1, int(ln / step))
+		var n := maxi(1, int(ln / spacing))
 		for k in n:
-			var p := a.lerp(b, (k + 0.5) / n) + side * rng.randf_range(-jitter, jitter) * (0.3 if ruts else 1.0)
-			var yaw := atan2(d.x, d.z) + rng.randf_range(-0.15, 0.15) * (0.2 if ruts else 1.0)
-			var offs: Array = [Vector3.ZERO] if not ruts else [side * 0.65, -side * 0.65]
-			for o: Vector3 in offs:
-				var q := p + o
-				var y := float(height.call(q.x, q.z)) + 0.025
-				var sc := Vector3(0.22, 1.0, 1.45) if ruts else Vector3.ONE * rng.randf_range(float(spec[0]), float(spec[1]))
-				xs.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(q.x, y, q.z)))
-				cs.append((spec[2] as Color).lerp(spec[3], rng.randf()))
+			var p := a.lerp(b, (k + 0.5) / n) + side * rng.randf_range(-jitter, jitter)
+			var yaw := atan2(d.x, d.z) + rng.randf_range(-0.15, 0.15)
+			var y := float(height.call(p.x, p.z)) + 0.025
+			var sc := Vector3.ONE * rng.randf_range(float(spec[0]), float(spec[1]))
+			xs.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(p.x, y, p.z)))
+			cs.append((spec[2] as Color).lerp(spec[3], rng.randf()))
 	if xs.is_empty():
 		return null
-	var mesh: Mesh = detail_mesh("mud") if ruts else detail_mesh(kind)
+	var mesh := detail_mesh(kind)
 	var mi := Scenery.scatter(parent, mesh, xs, cs, _soft(false))
 	mi.set_meta("no_walk", true)
 	mi.set_meta("soft", true)

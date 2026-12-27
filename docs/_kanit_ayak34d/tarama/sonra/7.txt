@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter7.tscn kukuletali@@Node3D@96349 0.00 dur deger=-0.033 kare=1 katman=1 anim=idle is= at=(9.0, 0.0, 19.5)
+AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extras=[] sadakat=60 baski=0 hour=13.5

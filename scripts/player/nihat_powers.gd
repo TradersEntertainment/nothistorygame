@@ -35,6 +35,7 @@ var player: Player
 var chapter := 0
 var can_fly := true
 var can_cloak := true
+var _donuk := 0.0                # oyuncu kaç saniyedir donuk
 var flying := false
 var cloaked := false
 var landing := false
@@ -74,6 +75,8 @@ var _explore_hint := false
 ## Ayağın altındaki Kaldırma Formu Z-9 (uçarken görünür; aşağı bakınca)
 var _board: HoverRig
 var _fog0 := -1.0
+var _sis_ham := -1.0          # uçuşun istediği sis (Isik'in gündüz inceltmesinden önce)
+const SIS_AC := 0.17
 
 
 func _ready() -> void:
@@ -147,7 +150,7 @@ func _build_ui() -> void:
 	vb.add_child(_bar)
 	_toast = Label.new()
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.offset_top = 64
+	_toast.offset_top = 236      # hedef kutusunun ve tarayıcı çubuğunun altında (64'te geniş hedef kutusunun ucuna biniyordu)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.add_theme_font_size_override("font_size", 22)
@@ -157,6 +160,7 @@ func _build_ui() -> void:
 	_toast.modulate.a = 0.0
 	_layer.add_child(_toast)
 	_refresh_ui()
+	GameState.pad_changed.connect(_refresh_ui.unbind(1))      # tuş ya da aygıt değişince yazı da değişsin
 
 
 ## Uçuşan formlar: [[numara, dünya konumu], ...]; toplananlar (form_N bayrağı) yeniden çıkmaz.
@@ -328,6 +332,10 @@ func _update_marks() -> void:
 	var cam := player.camera
 	var show := flying and not player.frozen and cam != null
 	var here := player.global_position
+	if not show:
+		for m: Label in _marks:
+			m.visible = false
+		return
 	# Yalnız en yakın dört hedef: ufuk yazıyla dolmasın
 	var near: Array = []
 	for lm in landmarks:
@@ -338,7 +346,7 @@ func _update_marks() -> void:
 	for i in _marks.size():
 		var m: Label = _marks[i]
 		var lm: Dictionary = landmarks[i] if i < landmarks.size() else {}
-		if not show or lm.is_empty() or lm.seen or not near.has(lm):
+		if lm.is_empty() or lm.seen or not near.has(lm):
 			m.visible = false
 			continue
 		var p: Vector3 = lm.pos
@@ -347,7 +355,7 @@ func _update_marks() -> void:
 			m.visible = false
 			continue
 		var sp := cam.unproject_position(p)
-		m.text = tr("UI_LM_MARK") % [tr("LM_" + str(lm.id)), int(d)]
+		m.text = tr("UI_LM_MARK") % [_lm_ad(str(lm.id)), int(d)]
 		m.reset_size()
 		m.position = sp - Vector2(m.size.x * 0.5, m.size.y * 0.5)
 		# Uzaktakiler soluk: yakındaki hedef öne çıksın
@@ -360,13 +368,30 @@ func _thin_fog(delta: float) -> void:
 	if landmarks.is_empty():
 		return
 	if _env == null:
-		var we := get_tree().current_scene.find_children("*", "WorldEnvironment", true, false) if get_tree().current_scene else []
+		var we: Array[Node] = []
+		if get_tree().current_scene:
+			we = (get_tree().current_scene if get_tree().current_scene else get_tree().root).find_children("*", "WorldEnvironment", true, false)
 		if we.is_empty():
 			return
 		_env = (we[0] as WorldEnvironment).environment
 		_fog0 = _env.fog_density
+		_sis_ham = _fog0
 	var k := clampf((_alt - 8.0) / 30.0, 0.0, 1.0) if flying else 0.0
-	_env.fog_density = lerpf(_env.fog_density, lerpf(_fog0, minf(_fog0, ucus_sis), k), clampf(delta * 1.5, 0.0, 1.0))
+	_sis_ham = lerpf(_sis_ham, lerpf(_fog0, minf(_fog0, ucus_sis), k), clampf(delta * 1.5, 0.0, 1.0))
+	# Gündüz sisi Isik (isik.gd) da inceltiyor; ikisi birbirinin üstüne yazınca değer dört karede bir titriyor ve kare hızına
+	# göre değişiyordu. Hesaplanmış hâli verilir (iki elemanlı is_pus: Isik dokunmaz). SIS_AC: o çekişmenin 60 karedeki berraklığı.
+	if (_env.sky and _env.sky.sky_material is ProceduralSkyMaterial
+			and (_env.sky.sky_material as ProceduralSkyMaterial).sky_top_color.get_luminance() >= 0.25):
+		_env.fog_density = _sis_ham * SIS_AC
+		_env.set_meta("is_pus", [_sis_ham, _env.fog_density])
+	else:
+		_env.fog_density = _sis_ham
+
+
+## Yapının adı. Bu ikisi haritada ve keşif kartında başka adla geçiyordu ("Pammakaristos Kilisesi" / "… Manastırı"):
+## seyir defteri haritadaki adı kullanır.
+func _lm_ad(id: String) -> String:
+	return tr("LM_%s_NAME" % id.to_upper() if id.to_upper() in ["KHORA", "PAMMAKARISTOS"] else "LM_" + id)
 
 
 func _check_landmarks() -> void:
@@ -381,7 +406,7 @@ func _check_landmarks() -> void:
 		GameState.flags["nihat_landmarks"] = book
 		GameState.flags["lm_%s" % str(lm.id)] = true
 		Audio.sfx("radio_beep", -8.0, 1.4)
-		_toast.text = tr("UI_LM_FOUND") % [tr("LM_" + str(lm.id)), book.size(), maxi(LANDMARK_IDS.size(), landmarks.size())]
+		_toast.text = tr("UI_LM_FOUND") % [_lm_ad(str(lm.id)), book.size(), maxi(LANDMARK_IDS.size(), landmarks.size())]
 		var tw := create_tween()
 		tw.tween_property(_toast, "modulate:a", 1.0, 0.4)
 		tw.tween_interval(3.5)
@@ -392,7 +417,7 @@ func _check_landmarks() -> void:
 			h.bark("SPK_NIHAT", "D_LM_" + str(lm.id), 6.0)
 		if LANDMARK_IDS.all(func(i: String) -> bool: return book.has(i)) and not GameState.flags.get("nihat_seyyah", false):
 			GameState.flags["nihat_seyyah"] = true
-			get_tree().create_timer(6.5).timeout.connect(func():
+			Crowd.sonra(h, 6.5, func():
 				if is_instance_valid(h) and not h.is_talking():
 					h.bark("SPK_NIHAT", "D_NIHAT_SEYYAH", 5.0))
 		return
@@ -401,9 +426,9 @@ func _check_landmarks() -> void:
 func _refresh_ui() -> void:
 	var parts: PackedStringArray = []
 	if can_fly:
-		parts.append(("✈ " if flying else "") + GameState.tr_pad("UI_POW_FLY"))
+		parts.append(("✈ " if flying else "") + GameState.tus_satiri("UI_POW_FLY"))
 	if can_cloak:
-		parts.append(("◌ " if cloaked else "") + GameState.tr_pad("UI_POW_CLOAK"))
+		parts.append(("◌ " if cloaked else "") + GameState.tus_satiri("UI_POW_CLOAK"))
 	_state.text = "   ".join(parts)
 	_bar.visible = can_cloak
 	_bar.value = energy
@@ -430,6 +455,8 @@ func set_flying(on: bool) -> void:
 	flying = on
 	player.gravity_on = not on
 	if on:
+		if player.is_inside_tree():
+			_alt_olc()
 		ensure_flight_solids()
 	if on and _board == null:
 		_board = HoverRig.make(player)
@@ -440,7 +467,7 @@ func set_flying(on: bool) -> void:
 	if on:
 		landing = false
 		_v = Vector3(player.velocity.x, 3.5, player.velocity.z)
-		Audio.sfx("whoosh_fly", -8.0, 0.8)
+		Audio.sfx("esinti", -6.5, 0.93)
 		if _first_fly:
 			_first_fly = false
 			var h := _hud()
@@ -448,7 +475,7 @@ func set_flying(on: bool) -> void:
 				h.bark("SPK_NIHAT", "D_NIHAT_FLY_FIRST", 3.5)
 	else:
 		landing = true
-		Audio.sfx("paper_tear", -14.0, 0.8)
+		Audio.sfx("bez", -6.0, 0.93)
 	_refresh_ui()
 
 
@@ -457,9 +484,71 @@ func set_flying(on: bool) -> void:
 ## oyuncu oralara varamadığı için gerekmiyordu; uçan Nihat çatının içine iniyor, üst katın ve kulenin içinden geçiyordu.
 ## Uçuş her başladığında taranır (daha önce bakılanlar işaretlidir; sahne değişince yeni kurulanlar eklenir). Yerdekilere
 ## dokunulmaz: yürüyüş değişmez. Fizik denetimi (FLYGHOST) aynı ölçüleri kullanır.
+## HIZ: bütün sahne bir kez gezilir. Sonraki kalkışlarda yalnız o gün gizli olduğu için atlanan dallar ve o günden sonra
+## eklenen düğümler taranır (eskiden her kalkışta ağaç baştan sona geziliyordu; bakılanlar zaten işaretliydi).
 const FLY_SOLID_MIN := 0.8        # en küçük boyu (m)
 const FLY_SOLID_VOL := 6.0        # hacmi (m³)
 const FLY_SOLID_ABOVE := 2.0      # en alttaki zeminden yüksekliği (m)
+
+
+var _tara_kok: Node             # bir kez baştan sona gezilen sahne
+var _tara_kalan: Array = []     # sonra bakılacaklar: gizli dallar, yeni eklenen düğümler
+var _tara_ust: Node             # listeye son giren dal: içine eklenenler onunla gezilir
+var _tara_engel: Node           # son rastlanan taranmayan dal: akan şehrin düğümleri tek soruyla elenir
+
+
+## Taranmayan dal: arayüz, oyuncu, kişiler ve çarpışmasını kendi kuran dünya
+func _tara_dur(n: Node) -> bool:
+	# İstanbul v2 kendi çarpışmasını akışla kurar (IstBaglama): binlerce düğümü taramak kalkışta takılma yapıyordu
+	return n is CanvasItem or n == player or n.is_in_group("persons") or n.is_in_group("soldiers") or n.has_meta("ucus_tarama_yok")
+
+
+func _tara_ekle(n: Node) -> void:
+	if (is_instance_valid(_tara_engel) and _tara_engel.is_ancestor_of(n)) or (is_instance_valid(_tara_ust) and _tara_ust.is_ancestor_of(n)):
+		return
+	var a := n
+	while a != null and a != _tara_kok:
+		if _tara_dur(a):
+			_tara_engel = a
+			return
+		a = a.get_parent()
+	if a != null:
+		_tara_ust = n
+		_tara_kalan.append(n)
+
+
+## Bu kalkışta gezilecek dallar: [[düğüm, uzak manzara mı]]
+func _tara_basla(root: Node) -> Array:
+	var bekleyen := _tara_kalan
+	_tara_kalan = []
+	_tara_ust = null
+	if root != _tara_kok:
+		_tara_kok = root
+		if not get_tree().node_added.is_connected(_tara_ekle):
+			get_tree().node_added.connect(_tara_ekle)
+		return [[root, false]]
+	var kume := {}
+	for n in bekleyen:
+		if is_instance_valid(n):
+			kume[n] = true
+	var out: Array = []
+	for n: Node in kume:
+		if not n.is_inside_tree() or kume.has(n.get_parent()):
+			continue      # üst düğümü de listede: onunla birlikte gezilir
+		var far := false
+		var gizli := false
+		var a := n.get_parent()
+		while a != null and a != root and not _tara_dur(a):
+			far = far or a.has_meta("far_scenery")
+			gizli = gizli or (a is Node3D and not (a as Node3D).visible)
+			a = a.get_parent()
+		if a != root:
+			continue
+		if gizli:
+			_tara_kalan.append(n)
+		else:
+			out.append([n, far or root.has_meta("far_scenery")])
+	return out
 
 
 func ensure_flight_solids() -> int:
@@ -472,17 +561,15 @@ func ensure_flight_solids() -> int:
 	var made := 0
 	# [düğüm, uzak manzara mı]: "far_scenery" işaretli dalın (uçarak varılan şehir silueti, surlar, anıtlar, ordugâhın
 	# ötesindeki zemin) yere oturan parçaları da katı olur: yürüyerek oraya varılmaz
-	var stack: Array = [[root, false]]
+	var stack := _tara_basla(root)
 	while not stack.is_empty():
 		var top: Array = stack.pop_back()
 		var n: Node = top[0]
 		var far: bool = top[1] or n.has_meta("far_scenery")
-		if n is CanvasItem or n == player or n.is_in_group("persons") or n.is_in_group("soldiers"):
-			continue
-		# İstanbul v2 kendi çarpışmasını akışla kurar (IstBaglama): binlerce düğümü taramak kalkışta takılma yapıyordu
-		if n.has_meta("ucus_tarama_yok"):
+		if _tara_dur(n):
 			continue
 		if n is Node3D and not (n as Node3D).visible:
+			_tara_kalan.append(n)
 			continue
 		for c in n.get_children():
 			stack.append([c, far])
@@ -581,7 +668,7 @@ func set_cloak(on: bool) -> void:
 			h.bark("SPK_NIHAT", "D_NIHAT_CLOAK_EMPTY", 2.5)
 		return
 	cloaked = on
-	Audio.sfx("whoosh_fly", -8.0, 0.55 if on else 0.8)
+	Audio.sfx("esinti", -9.5, lerpf(1.0, 0.55 if on else 0.8, 0.35))
 	Audio.sfx("radio_beep", -14.0, 0.5 if on else 0.8)
 	# Zaman Perdesi: kenarlarda dalgalanan turkuaz perde, soluk renkler, alçak uğultu; el yarı saydam titrer
 	_tint.visible = true
@@ -615,7 +702,7 @@ func set_cloak(on: bool) -> void:
 func _veil_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float k = 0.0;
 void fragment() {
 	vec2 uv = SCREEN_UV;
@@ -725,14 +812,19 @@ func fly(delta: float) -> void:
 	player.camera.rotation.z = lerpf(player.camera.rotation.z, -input.x * 0.1, clampf(delta * 4.0, 0.0, 1.0))
 
 
-func _physics_process(delta: float) -> void:
-	if player == null:
-		return
-	# Yere olan yükseklik
+## Yere olan yükseklik
+func _alt_olc() -> void:
 	var from := player.global_position + Vector3.UP * 0.2
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 200.0, 1, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	_alt = (from.y - (hit["position"] as Vector3).y) if not hit.is_empty() else 200.0
+
+
+func _physics_process(delta: float) -> void:
+	if player == null:
+		return
+	if flying:      # HIZ: _alt yalnız uçarken okunur (yerdeyken de her adımda 200 m'lik ışın atılıyordu)
+		_alt_olc()
 	if landing:
 		# Formlar paraşüt olur: yavaşça süzülür
 		player.velocity.y = maxf(player.velocity.y, -3.5)
@@ -755,6 +847,14 @@ func _process(delta: float) -> void:
 	else:
 		energy = minf(1.0, energy + CLOAK_RECHARGE * delta)
 	_bar.value = energy
+	# Tarih kartında (beyaz/siyah perde), bölüm sonu şemasında ve arayüz gizliyken güç çubuğu yazının üstünde durmasın
+	var ust := _hud()
+	# Oyuncu donukken tuşlar çalışmaz: çubuk da durmaz (3'ün sorgusunda 100 sn boyunca "F Uç, Q Perde" yazıyordu)
+	_donuk = _donuk + delta if player.frozen else 0.0
+	var kutu := _bar.get_parent().get_parent() as Control
+	kutu.visible = _donuk < 0.5 and (can_fly or can_cloak) and (ust == null or (ust.visible and not ust.cinematic
+			and ust._fade.color.a < 0.6 and not (ust.get_child(-1) is Flowchart)))
+	ObjectiveMarker.cubuk = kutu.get_global_rect() if kutu.visible else Rect2()
 	if flying and not _view_shown and _alt > 25.0:
 		_view_shown = true
 		var key := "D_NIHAT_VIEW_%d" % chapter
@@ -767,7 +867,7 @@ func _process(delta: float) -> void:
 		_update_forms(delta)
 	if flying and not _explore_hint and not _forms.is_empty() and _alt > 12.0:
 		_explore_hint = true
-		get_tree().create_timer(5.0).timeout.connect(func():
+		get_tree().create_timer(5.0, false).timeout.connect(func():      # menüde sayılmaz: söz bir kez istenir, menü açıkken atılıyordu
 			var hh := _hud()
 			if hh and not hh.is_talking():
 				hh.bark("SPK_NIHAT", "D_NIHAT_EXPLORE", 6.0))
@@ -871,14 +971,14 @@ func _witness(p: Node3D) -> void:
 	if seen_here == 1:
 		GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 1
 		if h:
-			get_tree().create_timer(1.2).timeout.connect(func():
+			Crowd.sonra(h, 1.2, func():
 				if is_instance_valid(h) and not h.is_talking():
 					h.bark("SPK_NIHAT", "D_NIHAT_SEEN_1", 3.5))
 	if seen_here == LEGEND_AT and not GameState.flags.get("flying_legend", false):
 		GameState.flags["flying_legend"] = true
 		GameState.bump_stat("flying_legend")
 		if h:
-			get_tree().create_timer(4.0).timeout.connect(func():
+			Crowd.sonra(h, 4.0, func():
 				if is_instance_valid(h) and not h.is_talking():
 					h.bark("SPK_NIHAT", "D_NIHAT_LEGEND", 4.0))
 	witnessed.emit(p)
@@ -895,8 +995,13 @@ func _look_for_listeners() -> void:
 			eavesdrop.emit(p)
 
 
+func _exit_tree() -> void:
+	ObjectiveMarker.cubuk = Rect2()
+
+
 ## Bölüm yeniden kontrolü başka birine verirken (Bölüm 11: Tolga'ya geçiş) donanımı kapatır.
 func shutdown() -> void:
+	ObjectiveMarker.cubuk = Rect2()
 	set_flying(false)
 	set_cloak(false)
 	landing = false

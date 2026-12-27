@@ -27,10 +27,10 @@ const YORELER := {
 		"kuruluk": 0.36, "cignenme": 0.0},
 	"ordugah": {"c_ot": Color("5b6b2e"), "c_ot2": Color("4a5a25"), "c_kuru": Color("8c7f4c"), "c_toprak": Color("76593b"),
 		"c_camur": Color("423325"), "c_cakil": Color("888070"), "c_kum": Color("b09c7c"), "c_kaya": Color("7a7468"),
-		"kuruluk": 0.5, "cignenme": 0.4},
+		"kuruluk": 0.5, "cignenme": 0.4, "cakil_carpan": 0.06, "ordugah": 1.0},      # haftalarca oturulmuş yer: ayak ve nal izi, ezik ot, saman, eski ocak külü
 	"kusatma": {"c_ot": Color("5a6831"), "c_ot2": Color("495628"), "c_kuru": Color("867c51"), "c_toprak": Color("6e533a"),
 		"c_camur": Color("3d3027"), "c_cakil": Color("847c70"), "c_kum": Color("ac9a7c"), "c_kaya": Color("767066"),
-		"kuruluk": 0.5, "cignenme": 0.45},
+		"kuruluk": 0.5, "cignenme": 0.45, "cakil_carpan": 0.08, "ordugah": 0.8},      # çiğnenmiş çayır (arnavut kaldırımı gibi okunuyordu)
 	"kiyi": {"c_ot": Color("596d32"), "c_ot2": Color("465d29"), "c_kuru": Color("8e8355"), "c_toprak": Color("786148"),
 		"c_camur": Color("42352a"), "c_cakil": Color("8e877a"), "c_kum": Color("b8a684"), "c_kaya": Color("7e786e"),
 		"kuruluk": 0.3, "cignenme": 0.1},
@@ -42,7 +42,7 @@ const YORELER := {
 		"kuruluk": 0.62, "cignenme": 0.2},
 	"kar": {"c_ot": Color("53613a"), "c_ot2": Color("455330"), "c_kuru": Color("7d7553"), "c_toprak": Color("614c3b"),
 		"c_camur": Color("372f28"), "c_cakil": Color("807c76"), "c_kum": Color("9e978a"), "c_kaya": Color("706c68"),
-		"kuruluk": 0.3, "cignenme": 0.3, "kar": 0.62},
+		"kuruluk": 0.3, "cignenme": 0.3, "kar": 0.62, "yol_camur": 1.0},
 }
 
 static var _mat: ShaderMaterial
@@ -71,17 +71,32 @@ static func malzeme() -> ShaderMaterial:
 ## Yöre paleti (tablo: YORELER). Paylaşılan malzemeye yazılır: bölüm kurulurken çağrılır.
 static func yore(ad: String, sahip: Node = null, ek := {}) -> void:
 	if sahip != null:
-		sahip.tree_exiting.connect(func() -> void: yore("trakya"), CONNECT_ONE_SHOT)
+		_cikista(sahip, func() -> void: yore("trakya"))
 	_yore_uygula(ad)
 	ayarla(ek)
 
 
+## Sahip ağaçtan çıkınca bir kez temizler. Dünya sıradaki bölüme emanetle taşınıyorsa (acikdunya/emanet.gd) temizlik bekler
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
+static func _cikista(sahip: Node, temizle: Callable) -> void:
+	var bitti := [false]
+	sahip.tree_exiting.connect(func() -> void:
+		if bitti[0] or Emanet.tasinir(sahip):
+			return
+		bitti[0] = true
+		temizle.call())
+
+
 static func _yore_uygula(ad: String) -> void:
 	var m := malzeme()
+	m.set_meta("yore", ad)
 	var y: Dictionary = YORELER.get(ad, YORELER["trakya"])
-	for k: String in ["kuruluk", "cignenme", "kar"]:
+	for k: String in ["kuruluk", "cignenme", "kar", "yol_camur", "yamac", "ciceksiz"]:
 		m.set_shader_parameter(k, 0.0)
 	m.set_shader_parameter("su_y", -10000.0)
+	m.set_shader_parameter("su_z", Vector2(-1000000.0, 1000000.0))
+	m.set_shader_parameter("cakil_carpan", 1.0)
+	m.set_shader_parameter("ordugah", 0.0)
 	ayarla(y)
 
 
@@ -94,7 +109,11 @@ static func ayarla(p: Dictionary) -> void:
 ## Bölüme özel kopya (başka bölümde paylaşılan malzemeyi bozmadan farklı yöre: örn. v2 dünyası).
 static func kopya(ad: String) -> ShaderMaterial:
 	var m := malzeme().duplicate() as ShaderMaterial
+	m.set_meta("yore", ad)      # adım sesi (ses/zemin_ses.gd)
 	var y: Dictionary = YORELER.get(ad, YORELER["trakya"])
+	if not y.has("ordugah"):      # etkin yöre ordugâhsa izi buraya geçmesin
+		m.set_shader_parameter("ordugah", 0.0)
+		m.set_shader_parameter("cakil_carpan", 1.0)
 	for k: String in y.keys():
 		m.set_shader_parameter(k, y[k])
 	return m
@@ -142,6 +161,7 @@ static var _v2: ShaderMaterial
 static func v2_malzeme() -> ShaderMaterial:
 	if _v2 == null:
 		_v2 = kopya("trakya")
+		_v2.set_meta("yore", "v2")      # sokaklar da bu arazide: adım sesi bölümün varsayılanı
 		# TUR-6: v2'nin kendi gölgelendirici kopyası (scripts/world/ist/zemin_v2.gdshader; yayındaki bölümler ortak dosyada)
 		_v2.shader = load("res://scripts/world/ist/zemin_v2.gdshader")
 		_v2.set_shader_parameter("su_y", 0.0)
@@ -208,7 +228,7 @@ static func asinma_baslat(sahip: Node, alan: Rect2, m_px := 0.5, mat: ShaderMate
 	var a := {"img": img, "alan": alan, "px": Vector2(w / alan.size.x, h / alan.size.y), "mat": mat if mat else malzeme()}
 	if sahip:
 		var mm: ShaderMaterial = a["mat"]
-		sahip.tree_exiting.connect(func() -> void: mm.set_shader_parameter("asinma_acik", 0.0), CONNECT_ONE_SHOT)
+		_cikista(sahip, func() -> void: mm.set_shader_parameter("asinma_acik", 0.0))
 	return a
 
 
@@ -454,12 +474,28 @@ static func _ag(tur: String) -> ArrayMesh:
 	rng.seed = tur.hash()
 	match tur:
 		"ot":
-			# eğri yapraklı tutam: 6 yaprak, her biri 3 bölümlü kavisli şerit (dipte geniş, uçta sivri)
-			for i in 5:
-				var a := TAU * i / 5.0 + rng.randf_range(-0.4, 0.4)
-				var d := Vector3(cos(a), 0, sin(a))
-				_yaprak(st, d * rng.randf_range(0.0, 0.05), d, rng.randf_range(0.2, 0.38), rng.randf_range(0.02, 0.03),
-					rng.randf_range(0.25, 0.6), Color(0.46, 0.52, 0.36), Color(0.86, 0.88, 0.7))
+			# sık, kısa çimen kümesi: 54 cm'lik öbekte 36 ince yaprak, ortası gür kenarı seyrek (beş kalın yapraklı tek tutam
+			# çimene saplanmış diken gibi okunuyordu)
+			for i in 36:
+				var a := TAU * i * 0.618 + rng.randf_range(-0.3, 0.3)
+				var u := sqrt((i + 0.5) / 36.0)
+				var d := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, rng.randf_range(-0.9, 0.9))
+				var b := Vector3(cos(a), 0, sin(a)) * 0.27 * u
+				var hh := lerpf(0.21, 0.075, u) * rng.randf_range(0.75, 1.3)
+				var yan := Vector3(-d.z, 0, d.x) * rng.randf_range(0.006, 0.010)
+				var eg := rng.randf_range(0.25, 0.75)
+				var or_ := b + d * hh * eg * 0.3 + Vector3(0, hh * 0.6, 0)
+				var uc := b + d * hh * eg + Vector3(0, hh, 0)
+				var n := Vector3(d.x * 0.35, 1.0, d.z * 0.35).normalized()      # yerle aynı ışığı alsın (koyu leke kalmasın)
+				var ton := rng.randf_range(0.88, 1.08)
+				var c0 := Color(0.60, 0.64, 0.50) * ton
+				var c1 := Color(0.84, 0.88, 0.70) * ton
+				var c2 := Color(1.0, 0.98, 0.80) * ton
+				for v: Array in [[b - yan, c0], [b + yan, c0], [or_ + yan * 0.75, c1], [b - yan, c0], [or_ + yan * 0.75, c1], [or_ - yan * 0.75, c1],
+						[or_ - yan * 0.75, c1], [or_ + yan * 0.75, c1], [uc, c2]]:
+					st.set_color(v[1])
+					st.set_normal(n)
+					st.add_vertex(v[0])
 		"papatya", "gelincik":
 			var tac := Color("f4f0e2") if tur == "papatya" else Color("c8321e")
 			var orta := Color("e8c030") if tur == "papatya" else Color("201814")
@@ -601,6 +637,17 @@ static func ortu_ekle(ebeveyn: Node3D, alan: Rect2, yukseklik: Callable, renk :=
 	return o
 
 
+## Çiğnenmiş yer: kok'un altındaki her örtüde bos(x, z) -> true olan yerde ot, dal yığını, çalı, taş bitmez (yol, kapı önü, talim yeri).
+## Örtü kurulduktan sonra da çağrılabilir; önceki süzgeçler kalır. x, z: örtünün ebeveyninin yereli
+static func yol_ac(kok: Node, bos: Callable) -> void:
+	for o: Node in kok.find_children("ZeminOrtu", "", true, false):
+		var ayar := o.get("ayar") as Dictionary
+		var eski: Callable = ayar.get("tut", Callable())
+		ayar["tut"] = func(x: float, z: float) -> bool: return not bos.call(x, z) and (not eski.is_valid() or bool(eski.call(x, z)))
+		(o.get("_hucre") as Dictionary).clear()
+		o.set("_merkez", Vector2i(1 << 30, 0))
+
+
 class Ortu extends Node3D:
 	const HUCRE := 8.0
 	const YARICAP := 48.0
@@ -620,7 +667,8 @@ class Ortu extends Node3D:
 		# G26b (DÜZELTME 14): et/pembe taş öbeği yerine gri taş grubu; turuncu "mercan" kütük türü çıktı
 		"m_tas1": ["tas_grubu_gri", 0.3, Vector2(0.7, 1.3), 3.0],
 		"m_dal": ["ortu_dal_yigini", 0.3, Vector2(0.8, 1.2), 3.0],
-		"m_mantar": ["ortu_mantar_kumesi", 0.16, Vector2(0.8, 1.2), 1.5],
+		# ASCI 44: mantar kümesi yerde pembe et parçası gibi duruyordu: ot tutamı
+		"m_mantar": ["ortu_ot_tutami_1", 0.26, Vector2(0.8, 1.2), 1.5],
 		"m_sazlik": ["ortu_sazlik_kumesi", 1.3, Vector2(0.8, 1.2), 4.0],
 	}
 	var _mtur: Array = []           # kurulan model türleri
@@ -630,7 +678,8 @@ class Ortu extends Node3D:
 	var renk: Callable
 	var ayar := {}
 	var _mm := {}                   # tur -> MultiMesh
-	var _hucre := {}                # Vector2i -> {tur: PackedFloat32Array} (her örnek 17 float: 16 + sıra)
+	var _hucre := {}                # Vector2i -> {tur: [örnekler (16 float), sıralar]}; sıraya göre küçükten büyüğe, boş tür yazılmaz
+	var _tamam := false             # etkin hücrelerin hepsi kurulu (merkez değişene dek yeniden aranmaz)
 	var _etkin: Array = []          # şu an çizilen hücreler
 	var _merkez := Vector2i(1 << 30, 0)
 	var _kirli := false
@@ -666,9 +715,30 @@ class Ortu extends Node3D:
 				var e: Array = MODEL[t]
 				if not GModel.var_mi(String(e[0])):
 					continue
-				var ags: Array = GModel.pismis_ag(String(e[0]), {"uyum": "boy", "boy": float(e[1]), "kat": "bitki", "gomme": 0.04}, false)
+				# ASCI 44: çalı ve otların dokusu çok doygundu, geceleri de kendinden ışıyordu (karanlıkta neon yeşil çalı):
+				# zeminin otuna yakın soluk yeşil, gece ışımaz. GDERI_ORTU0=1: eskisi
+				var eski := OS.has_environment("GDERI_ORTU0")
+				var hd := {"uyum": "boy", "boy": float(e[1]), "kat": "bitki", "gomme": 0.04}
+				if not eski and not t.begins_with("m_tas"):
+					hd["doygunluk"] = 0.8 if t in ["m_gelincik", "m_papatya", "m_devedikeni"] else 0.58
+					hd["ton"] = Color(0.82, 0.8, 0.74)
+				elif not eski:
+					hd["ton"] = Color(0.62, 0.57, 0.5)      # kireç beyazı taş (uzaktan sarımsak gibi): toprağın tonunda
+				# Hazır gelincik ve papatyanın sapı parmak, çiçeği tabak kadardı; kekik ve ot tutamı iri köşeli yapraklı marul gibiydi:
+				# ince saplı, gerçek ölçülü ağ (kir_esya; üçgeni de hazır modelden az)
+				if t in (ayar.get("yok", []) as Array):
+					continue      # bu yerde ya da mevsimde olmayan tür (Mart başında çiçek)
+				var cicek: String = {"m_papatya": "papatya", "m_gelincik": "gelincik", "m_kekik": "kekik", "m_ot1": "yonca", "m_mantar": "yonca", "m_ot2": "ot"}.get(t, "")
+				var kir: GDScript = load("res://scripts/level/kir_esya.gd") if cicek != "" else null
+				var ags: Array = [kir.cicek_ag(cicek)] if kir else GModel.pismis_ag(String(e[0]), hd, false)
 				if ags.is_empty():
 					continue
+				if not eski:
+					for ag: ArrayMesh in ags:
+						for si in ag.get_surface_count():
+							var bm := ag.surface_get_material(si) as BaseMaterial3D
+							if bm:
+								bm.emission_enabled = false
 				var liste: Array = []
 				for ag: ArrayMesh in ags:
 					var mm := MultiMesh.new()
@@ -679,6 +749,8 @@ class Ortu extends Node3D:
 					mi.name = "Ortu_" + t
 					mi.multimesh = mm
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					if kir:
+						mi.material_override = kir.cicek_mat()
 					mi.set_meta("gmodel", String(e[0]))
 					mi.set_meta("gmodel_kat", "tas" if t.begins_with("m_tas") else ("ahsap" if t in ["m_kutuk", "m_dal"] else "bitki"))
 					mi.set_meta("no_walk", true)
@@ -693,6 +765,8 @@ class Ortu extends Node3D:
 		if _ot_mat == null:
 			var base: Shader = load("res://assets/shaders/grass.gdshader")
 			var sh := Shader.new()
+			# (arka yüzün normalini motor kendisi çevirir; asıl koddaki satır onu geri alır. O satır silinince yaprakların yarısı
+			# kapkara çıkıyordu)
 			sh.code = base.code.replace("BACKLIGHT = vec3(0.25, 0.3, 0.15);", "BACKLIGHT = vec3(0.07, 0.08, 0.04);")
 			_ot_mat = ShaderMaterial.new()
 			_ot_mat.shader = sh
@@ -739,15 +813,18 @@ class Ortu extends Node3D:
 					_etkin.append(k)
 			_etkin.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - m).length_squared() < (b - m).length_squared())
 			_kirli = true
+			_tamam = false
 		# kare başına en çok 3 yeni hücre (takılma yok)
 		var yeni := 0
-		for k: Vector2i in _etkin:
-			if not _hucre.has(k):
-				_hucre[k] = _hucre_kur(k)
-				_kirli = true
-				yeni += 1
-				if yeni >= 3:
-					break
+		if not _tamam:
+			for k: Vector2i in _etkin:
+				if not _hucre.has(k):
+					_hucre[k] = _sirala(_hucre_kur(k))
+					_kirli = true
+					yeni += 1
+					if yeni >= 3:
+						break
+			_tamam = yeni == 0
 		if _kirli and (yeni == 0 or _hucre.size() < 6 or Engine.get_process_frames() % 8 == 0):
 			_kirli = false
 			_doldur(m)
@@ -756,6 +833,27 @@ class Ortu extends Node3D:
 			for k: Vector2i in _hucre.keys():
 				if (k - m).length() > n * 2.5:
 					_hucre.erase(k)
+
+	## Hücrenin örnekleri seyrelme sırasına dizilir: _doldur her türden tek parça keser (örnek örnek kopyalamaz)
+	func _sirala(ham: Dictionary) -> Dictionary:
+		var out := {}
+		for t: String in ham:
+			var a: PackedFloat32Array = ham[t]
+			var c := a.size() / 17
+			if c == 0:
+				continue
+			var ad := PackedVector2Array()
+			for i in c:
+				ad.append(Vector2(a[i * 17 + 16], i))
+			ad.sort()
+			var ornek := PackedFloat32Array()
+			var sira := PackedFloat32Array()
+			for v in ad:
+				var i := int(v.y)
+				ornek.append_array(a.slice(i * 17, i * 17 + 16))
+				sira.append(v.x)
+			out[t] = [ornek, sira]
+		return out
 
 	func _doldur(m: Vector2i) -> void:
 		var buf := {}
@@ -770,17 +868,22 @@ class Ortu extends Node3D:
 			var dd := (Vector2(k - m)).length() * HUCRE
 			# uzaklığa göre seyrelme: 13 m'ye kadar tam, 48 m'de %8 (sıra < pay)
 			var pay := 1.0 if dd < 13.0 else lerpf(0.3, 0.08, clampf((dd - 13.0) / 35.0, 0.0, 1.0))
-			for t: String in TURLER + _mtur:
-				var a: PackedFloat32Array = h.get(t, PackedFloat32Array())
+			for t: String in h:
 				var tp := pay if t == "ot" else minf(1.0, pay * 2.5) if t != "birikinti" else 1.0
 				if MODEL.has(t):
 					tp = minf(1.0, pay * float(MODEL[t][3]))
-				var c := a.size() / 17
-				for i in c:
-					if a[i * 17 + 16] >= tp:
-						continue
-					buf[t].append_array(a.slice(i * 17, i * 17 + 16))
-					say[t] += 1
+				var sira: PackedFloat32Array = h[t][1]
+				var c := sira.size()
+				var n := c if sira[c - 1] < tp else sira.bsearch(tp)
+				# bsearch 32 bit karşılaştırır: sınırdaki örnek eski kuralla (sıra < pay, 64 bit) kesilir
+				while n > 0 and sira[n - 1] >= tp:
+					n -= 1
+				while n < c and sira[n] < tp:
+					n += 1
+				if n == 0:
+					continue
+				buf[t].append_array(h[t][0] if n == c else h[t][0].slice(0, n * 16))
+				say[t] += n
 		for t: String in TURLER:
 			var mm: MultiMesh = _mm[t]
 			mm.instance_count = 0
@@ -800,7 +903,7 @@ class Ortu extends Node3D:
 		if cig > 0.25:
 			return                      # çiğnenmiş yol / oyuncu yolu: açık kalır
 		var aday: Array = []            # [tur, olasılık]
-		var su_yakin := gy < su_y + 1.4
+		var su_yakin := gy < su_y + 1.4 and (not ayar.has("saz") or bool((ayar["saz"] as Callable).call(cx, cz)))      # ayar.saz: (x, z) → kıyı mı
 		if kar:
 			aday = [["m_tas1", 0.05], ["m_kutuk", 0.012]]
 		else:
@@ -809,8 +912,8 @@ class Ortu extends Node3D:
 				["m_cali", 0.05 * otp * (0.4 + calilik)], ["m_kekik", 0.04 * otp * (1.0 - obek.x * 0.5)],
 				["m_devedikeni", 0.03 * (0.3 + obek.x) * otp], ["m_kuru_ot", 0.09 * otp * (0.3 + obek.x)],
 				["m_ot1", 0.10 * otp], ["m_ot2", 0.06 * otp * (0.4 + calilik)],
-				["m_papatya", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y <= 0.55 else 0.0],
-				["m_gelincik", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y > 0.55 else 0.0],
+				["m_papatya", 0.09 if otp > 0.55 and obk2.x > 0.6 and obk2.y <= 0.55 else 0.0],
+				["m_gelincik", 0.09 if otp > 0.55 and obk2.x > 0.6 and obk2.y > 0.55 else 0.0],
 				["m_tas1", 0.016 * (1.25 - otp) * float(ayar.get("tas", 1.0))],
 				["m_kutuk", 0.006 * float(ayar.get("dal", 1.0))], ["m_dal", 0.012 * float(ayar.get("dal", 1.0))],
 				["m_mantar", 0.006 * otp * calilik], ["m_sazlik", 0.22 if su_yakin else 0.0],
@@ -834,8 +937,21 @@ class Ortu extends Node3D:
 				continue
 			var sr: Vector2 = MODEL[t][2]
 			var s := r.randf_range(sr.x, sr.y)
-			_ekle(out[t], Vector3(x, y, z), r.randf() * TAU, Vector3(s, s * r.randf_range(0.9, 1.1), s), Color.WHITE, r.randf())
+			var yon := r.randf() * TAU
+			var olc := Vector3(s, s * r.randf_range(0.9, 1.1), s)
+			var sira := r.randf()
 			n += 1
+			# Duran kişinin bacağından çalı, diken, gelincik çıkıyordu
+			if float(MODEL[t][1]) >= 0.4 and _kisi_yakin(x, z, 0.35 + float(MODEL[t][1]) * s * 0.75):
+				continue
+			_ekle(out[t], Vector3(x, y, z), yon, olc, Color.WHITE, sira)
+
+	var _kisiler: PackedVector2Array
+	func _kisi_yakin(x: float, z: float, d: float) -> bool:
+		for p in _kisiler:
+			if absf(p.x - x) < d and absf(p.y - z) < d:
+				return true
+		return false
 
 	func _ekle(arr: PackedFloat32Array, p: Vector3, yon: float, s: Vector3, c: Color, sira: float) -> void:
 		var b := Basis(Vector3.UP, yon).scaled(s)
@@ -858,6 +974,11 @@ class Ortu extends Node3D:
 		var out := {}
 		for t: String in TURLER + _mtur:
 			out[t] = PackedFloat32Array()
+		_kisiler.clear()
+		for ki: Node in get_tree().get_nodes_in_group("persons"):
+			var kl := to_local((ki as Node3D).global_position)
+			if Rect2(Vector2(k) * HUCRE, Vector2(HUCRE, HUCRE)).grow(1.5).has_point(Vector2(kl.x, kl.z)):
+				_kisiler.append(Vector2(kl.x, kl.z))
 		var mrng := RandomNumberGenerator.new()
 		mrng.seed = hash(Vector3i(k.x, k.y, 2026))
 		var myog: float = float(ayar.get("model", 1.0)) * float(ayar.get("yogunluk", 1.0))
@@ -867,6 +988,9 @@ class Ortu extends Node3D:
 		var yog: float = ayar.get("yogunluk", 1.0)
 		var su_y := float(Z.malzeme().get_shader_parameter("su_y"))
 		var kar_var := float(Z.malzeme().get_shader_parameter("kar")) > 0.3
+		var c_yore := Color("7d8a59")      # örtü otu yörenin çimeniyle aynı tonda
+		if Z.malzeme().get_shader_parameter("c_ot") is Color:
+			c_yore = Z.malzeme().get_shader_parameter("c_ot")
 		var tut: Callable = ayar.get("tut", Callable())
 		var x0 := k.x * HUCRE
 		var z0 := k.y * HUCRE
@@ -888,7 +1012,7 @@ class Ortu extends Node3D:
 				var cig := maxf(as_.r, as_.g)
 				if kar_var:
 					otp = 0.0
-				var deneme := int(round((1.0 + 4.0 * smoothstep(0.35, 0.7, obek.y)) * otp * yog * (1.0 - cig)))
+				var deneme := int(round((2.0 + 4.0 * smoothstep(0.35, 0.7, obek.y)) * otp * yog * (1.0 - cig)))
 				for q in deneme:
 					var x := cx + rng.randf_range(-1.0, 1.0)
 					var z := cz + rng.randf_range(-1.0, 1.0)
@@ -896,7 +1020,7 @@ class Ortu extends Node3D:
 						continue
 					var y: float = yukseklik.call(x, z)
 					var kuru := clampf(obek.x * 1.2 - 0.2 + rng.randf_range(-0.2, 0.2), 0.0, 1.0)
-					var c := Color("66744a").lerp(Color("968c62"), kuru) * rng.randf_range(0.85, 1.05)
+					var c := Color("66744a").lerp(c_yore, 0.6).lerp(Color("968c62"), kuru * 0.8) * rng.randf_range(0.9, 1.08)
 					c.a = 1.0
 					var s := rng.randf_range(0.7, 1.35)
 					_ekle(out["ot"], Vector3(x, y - 0.02, z), rng.randf() * TAU, Vector3(s, s * rng.randf_range(0.8, 1.2), s), c, rng.randf())

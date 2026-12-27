@@ -1,0 +1,42 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=0
+SURSET kesim=mesoteikhion kurulum_ms=4571 sur_ms=1261 set_ms=3304
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter36b.tscn node=/root/Chapter36b/@Node3D@179/Ova/@Node3D@2378/@MeshInstance3D@2380
+GDERI gece dolgu sahne=chapter36b.tscn gunes=0.00 ortam=0.46
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi giustiniani2 (face=giustiniani → giustiniani2)
+GDERI giydi biz_muhafiz (hat=helm)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi leon (spk=SPK_LEON)
+GDERI giydi biz_okcu (tip=biz_okcu)
+LORE key=36b placed=3
+HANDS stowed=@Node3D@84
+HANDS stowed=@Node3D@84
+YUKLEMEAUDIT scene=chapter36b evre=acilis toplam_ms=7368 en_uzun_bosluk_ms=637 kaynak=kare>kare ilk_kare_ms=637 bosalt_ms=-1
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi tolga_fessiz (model=tolga_fessiz)
+GDERIAUDIT_ADAY tur=bas kisi=giustiniani2@@Node3D@19996 deger=0.979 katman=2 is=
+KICK result=stagger
+KICK result=down
+GDERIAUDIT_ADAY tur=kalca kisi=giustiniani2@@Node3D@19996 deger=0.671 katman=1 is=
+FINISHER kind=ground cam=third
+FINISHER kind=bash cam=third
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@22834 deger=0.376 katman=2 is=
+WAVERUNNER wave=1/1 won=true t=20.7 pw=0.28 foe_dmg=18.0 allies=0+3 rally_foes=0 thrown=0
+TESPITBLOCK who=siege36 blocker=@Node3D@23210/@Node3D@23209 (person) at=(-14.9, -3.6, 58.1) eye=(-10.9, -2.0, 55.4) dist=8.7
+GDERIAUDIT_ADAY tur=kalca kisi=leon@@Node3D@20796 deger=0.961 katman=1 is=dead
+AUTOTEST PASS chapter=36 variant=leave outcome=36.2 burned=3 fights=1 kills=5 sur=yeni
+ESYAAUDIT OZET kayit=89 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=13.7 uyanikken_us_kare=0.0 en_kotu_us=1241 kare=987 tara_us=1220 dugum_us=860 grup_us=927 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

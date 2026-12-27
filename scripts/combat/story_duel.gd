@@ -10,6 +10,7 @@ extends RefCounted
 ## Döner: {"won", "hits_taken", "parries", "kills", "time", "thrown"}.
 ## opts: "from" (rakiplerin koşarak geldiği giriş noktası/noktaları; yoksa kendiliğinden, dar yerde dövüş yerinde),
 ##       "via", "ladders" (WaveRunner'daki gibi), "rally" (alarm yarıçapı, varsayılan 14; 0 kapalı), "rally_foes",
+##       "cekil" (Callable(Duelist): yenilgide ayakta kalan rakibi bölüm çıkarır; yoksa kendisi geri çekilir),
 ##       "allies" (yardıma koşan dost sayısı, varsayılan 2: alarmla kalkanlar sayılır), "max_active" (oyuncuya aynı anda)
 static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade := "spathion", skill := 0.35, limit := 75.0,
 		opts := {}) -> Dictionary:
@@ -31,11 +32,12 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		melee.add_ladder(ln[0], ln[1])
 	for i in specs.size():
 		list.append(WaveRunner._enter(scene, player, melee, specs[i], wopt, skill, i))
-	player.face(list[0].global_position + Vector3(0, 1.5, 0))
-	hud.set_objective(TranslationServer.translate("UI_OBJ_DUEL") % list.size())
+	var hedef: String = TranslationServer.translate("UI_OBJ_DUEL") % list.size()
+	hud.set_objective(hedef)
 	duel.start(player, list, p_blade)
+	duel.gelene_bak()
 	if list.size() > 1 or not list[0].path.is_empty():
-		Audio.sfx("war_cry", -4.0, randf_range(0.95, 1.05))
+		Audio.sfx("bagir", 2.5)
 	# Müzik göğüs göğüse çarpışma yoğunluğuna çıkar, sonra önceki seviyeye döner
 	var prev_level := Audio.intensity_level()
 	Audio.intensity(3)
@@ -58,30 +60,47 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		st["won"] = w
 		st["lost"] = not w)
 	var t := 0.0
-	while duel.active and t < limit:
+	var son_kalan := -1
+	# Son rakip düştüyse (bitirici kamerası, zafer anı) süre kazanılmış düelloyu kaybettirmez; duel.active kısa sürede kapanır
+	while duel.active and (t < limit or duel.killcam or (duel.alive_enemies().is_empty() and duel.reserve <= 0)):
 		await scene.get_tree().process_frame
 		if WaveRunner.gone(scene):
 			return {"won": false, "hits_taken": 0, "parries": 0, "kills": 0, "time": t, "thrown": 0}
 		if not scene.get_tree().paused:         # duraklatma menüsü süreyi dondurur (eskiden dolup düello kaybettirirdi)
 			t += scene.get_process_delta_time()
+		# Süre sınırı hiç söylenmiyordu: ayaktaki oyuncu birden "düştüm" diyordu. Son 20 sn hedefte sayılır
+		var kalan := ceili(limit - t)
+		if kalan != son_kalan and kalan <= 20 and kalan >= 0:
+			son_kalan = kalan
+			hud.set_objective("%s · ⏱ %d" % [hedef, kalan])
 	var won: bool = st["won"]
 	var leaving: Array = []
-	if st["lost"]:
+	# "yenik" (Callable(Array[Duelist]), beklenir): yenilgiyi ya da dolan süreyi bölüm göz önünde oynatır (30o kulesi)
+	var yenik: Callable = opts.get("yenik", Callable())
+	if yenik.is_valid() and not won:
+		var ayakta: Array = duel.alive_enemies().duplicate()
+		if duel.active:
+			duel.stop()
+		await yenik.call(ayakta)
+		if WaveRunner.gone(scene):
+			return {"won": false, "hits_taken": duel.hits_taken, "parries": duel.parries, "kills": duel.kills, "time": t, "thrown": duel.thrown_off}
+		for d in ayakta:
+			if is_instance_valid(d):
+				_cekil(d, opts, leaving)
+	elif st["lost"]:
 		# Yenildi: oyuncu yere düşer; rakipler zafer narasıyla geri çekilir (hikâye durmaz)
 		player.down()
 		for d in duel.alive_enemies():
-			d.hp = 0.0
-			d.withdraw()
-			leaving.append(d)
+			_cekil(d, opts, leaving)
 	if duel.active:
 		# Süre doldu: kalanlar geri çekilir (hikâye durmaz)
 		for d in duel.alive_enemies():
 			d.hp = 0.0
 			if d.climbing():
-				d.visible = false
-				d.set_process(false)
-			d.withdraw()
-			leaving.append(d)
+				d.merdivenden_in()
+				leaving.append(d)
+			else:
+				_cekil(d, opts, leaving)
 		duel.stop()
 	hud.set_objective("")
 	Audio.intensity(maxi(prev_level, 1))
@@ -91,7 +110,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		print("STORYDUEL won=%s kills=%d parries=%d hits_taken=%d t=%.1f allies=%d+%d thrown=%d" % [won, duel.kills, duel.parries,
 			duel.hits_taken, t, melee.rallied_allies, melee.fresh_allies, duel.thrown_off])
 	var res := {"won": won, "hits_taken": duel.hits_taken, "parries": duel.parries, "kills": duel.kills, "time": t,
-		"thrown": duel.thrown_off}
+		"thrown": duel.thrown_off, "timeout": not won and not st["lost"]}      # timeout: süre doldu, oyuncu ayakta
 	await scene.get_tree().create_timer(1.2, false).timeout
 	if WaveRunner.gone(scene):
 		return res
@@ -107,11 +126,26 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 	return res
 
 
+## Ayakta kalan rakip dövüşten çıkar: "cekil" (Callable(Duelist)) verildiyse bölüm onu görünür biçimde çıkarır (rakibin
+## yerine kendi askerini koyar), yoksa kendisi geri çekilir
+static func _cekil(d: Duelist, opts: Dictionary, leaving: Array) -> void:
+	d.hp = 0.0
+	var yol: Callable = opts.get("cekil", Callable())
+	if yol.is_valid() and d.visible:
+		yol.call(d)
+		d.withdraw()
+		d.visible = false
+		return
+	d.withdraw()
+	leaving.append(d)
+
+
 ## Hikâye rakibi: 80 can, 18 hasar; boş bir yerde, oyuncuya dönük doğar.
 ## place false: sahneye konmaz (WaveRunner giriş noktasından koşturur ya da merdivenden tırmandırır).
 static func make(scene: Node3D, player: Player, sp: Dictionary, skill: float, place := true) -> Duelist:
 	var sk: float = clampf(float(sp.get("skill", skill)) + GameState.diff("foe_skill"), 0.1, 0.95)
-	var d := Duelist.new(sp["look"], sp.get("blade", "kilij"), sk, sp.get("shield", false))
+	var govde: Node3D = sp.get("govde")      # sahnedeki askerin kendi gövdesi (Gunner.draw_sword; Devir.al çağıranda)
+	var d := Duelist.new(sp["look"], sp.get("blade", "kilij"), sk, sp.get("shield", false), govde)
 	d.name_key = sp.get("name", "SPK_SOLDIER")
 	# Adı verilen rakip o konuşmacıdır: dalga başında "İmparator geldi!" diyen savunucu kartta kendisi görünür
 	if sp.has("name"):

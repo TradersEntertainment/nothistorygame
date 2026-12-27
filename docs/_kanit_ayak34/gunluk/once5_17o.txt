@@ -1,0 +1,7 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_gomuk chapter17o.tscn asker_yeniceri@@Node3D@35907 0.00 dur deger=-0.036 katman=2 anim= is= at=(12.2, 0.0, 0.3)
+VISAUDIT_ADAY ayak_gomuk chapter17o.tscn asker_yeniceri@@Node3D@36624 0.00 dur deger=-0.034 katman=2 anim=idle is= at=(17.1, 0.5, 2.9)
+VISAUDIT_ADAY ayak_kayma chapter17o.tscn azap2@@Node3D@36019 0.00 don ayak=L deger=0.172 kayma_hiz=0.847 katman=1 anim=idle is= at=(13.6, 0.0, -0.2)
+VISAUDIT_ADAY ayak_kayma chapter17o.tscn asker_yeniceri@@Node3D@36624 0.00 dur ayak=R deger=0.115 kayma_hiz=0.563 katman=2 anim=idle is= at=(17.1, 0.5, 2.9)
+VISAUDIT_ADAY ayak_kayma chapter17o.tscn azap2@@Node3D@36019 0.00 dur ayak=L deger=0.194 kayma_hiz=0.615 katman=1 anim=idle is= at=(13.6, 0.0, -0.2)
+AUTOTEST PASS chapter=17o variant= outcome=17O.1 acc=1.00 water=4 pours=10.0 kadri=true

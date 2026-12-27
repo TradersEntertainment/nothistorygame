@@ -1,0 +1,6 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter16.tscn azap2@@Node3D@30581 0.00 tasi deger=-0.066 kare=1 katman=2 anim=idle is=carry at=(24.0, 0.0, -8.0)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter16.tscn hasan@@Node3D@29223 0.00 konus deger=-0.086 kare=1 katman=2 anim=idle is= at=(0.8, 0.0, 6.7)
+VISAUDIT_ADAY ayak_havada_tekkare chapter16.tscn huseyin@@Node3D@29345 0.00 dur deger=0.055 kare=1 katman=2 anim=idle is= at=(0.6, 0.0, 5.8)
+AYAKKAYMA_KAPSAM olculen=46 takilma=93
+VISAUDIT_ADAY ayak_gomuk chapter16.tscn hikmet@@Node3D@32542 0.00 konus deger=-0.052 kare=2 katman=2 anim=idle is= at=(0.0, 0.0, 2.0)
+AUTOTEST PASS chapter=16 variant= outcome=16.1 ch13=13.6 pecks=3

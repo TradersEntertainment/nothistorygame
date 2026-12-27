@@ -1,0 +1,17 @@
+G33e Faz A ara kontrol: iki TAZE kör inceleyici (yalnız Read; önce/sonra gizli), şeritler faz_a/, harita faz_a_harita.json.
+İnceleyici 1:
+PUAN A139 a=3 b=2 c=3 d=doğal | A598 a=3 b=3 c=3 d=doğal | A283 a=6 b=6 c=4 d=biraz abartılı
+PUAN A652 a=3 b=2 c=3 d=doğal | A417 a=4 b=4 c=4 d=doğal | A374 a=3 b=3 c=3 d=doğal
+İnceleyici 2:
+PUAN A374 a=3 b=3 c=3 d=doğal | A417 a=5 b=5 c=5 d=doğal | A652 a=2 b=2 c=2 d=doğal
+PUAN A283 a=6 b=6 c=4 d=biraz abartılı | A598 a=3 b=3 c=3 d=doğal | A139 a=2 b=2 c=2 d=doğal
+
+Çözülmüş (inceleyici 1 · 2, a/b/c):
+| Şerit | Önce (G33d sonu) | Sonra (G33e Faz A) |
+| Fatih 43o yakın | 4/4/4 · 5/5/5 | 6/6/4 · 6/6/4 |
+| Fatih 12 oyun kamerası | 3/2/3 · 2/2/2 | 3/2/3 · 2/2/2 |
+| Hikmet 3 oyun kamerası | 3/3/3 · 3/3/3 | 3/3/3 · 3/3/3 |
+Ortak bulgular: Fatih'te "de[E]pl" artık açılıyor (önce kapalı), ritim okunuyor; (c) ağız sakal üstüne yapıştırılmış
+koyu kırmızı çıkartma gibi, iç düz bordo, dişler ortada küçük şerit, köşeler keskin; açıklık biraz abartılı.
+Uzak kamerada yüz ≈ 15–30 piksel: ağız "koyu leke", hareket okunmuyor (kontrast terimi lekeyi koyulaştırdı ama açılıp
+kapanma piksel düzeyinde).

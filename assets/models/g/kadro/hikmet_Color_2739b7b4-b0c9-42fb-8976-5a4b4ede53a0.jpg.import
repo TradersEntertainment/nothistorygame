@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dclukwt7xkiw1"
+path.bptc="res://.godot/imported/hikmet_Color_2739b7b4-b0c9-42fb-8976-5a4b4ede53a0.jpg-be2533f8f7c75cbb58a4b7e14a88e971.bptc.ctex"
+path.astc="res://.godot/imported/hikmet_Color_2739b7b4-b0c9-42fb-8976-5a4b4ede53a0.jpg-be2533f8f7c75cbb58a4b7e14a88e971.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "0631781f510fa3eb153dbde550ae6e7f"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/hikmet_Color_2739b7b4-b0c9-42fb-8976-5a4b4ede53a0.jpg"
+dest_files=["res://.godot/imported/hikmet_Color_2739b7b4-b0c9-42fb-8976-5a4b4ede53a0.jpg-be2533f8f7c75cbb58a4b7e14a88e971.bptc.ctex", "res://.godot/imported/hikmet_Color_2739b7b4-b0c9-42fb-8976-5a4b4ede53a0.jpg-be2533f8f7c75cbb58a4b7e14a88e971.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

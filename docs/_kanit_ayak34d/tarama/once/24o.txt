@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=1 takilma=324
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter24o.tscn azap2@@Node3D@31686 1.06 tasi deger=-0.165 kare=1 katman=2 anim=walk is=carry at=(-26.5, 0.0, 1.5)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter24o.tscn dervis@@Node3D@30721 0.00 dur deger=-0.036 kare=1 katman=1 anim=idle is= at=(-8.8, 0.0, -0.5)
+AUTOTEST PASS chapter=24o variant= outcome=24O.1 calmed=3 kadri=false tea=0 menu=false eclipse=false

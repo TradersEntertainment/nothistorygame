@@ -1,0 +1,11 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn asker_yeniceri@@Node3D@31852 1.14 yuru ayak=R deger=0.237 kayma_hiz=1.583 katman=1 anim=walk is= at=(-9.6, 0.0, -0.8)
+VISAUDIT_ADAY ayak_havada chapter43o.tscn azap2@@Node3D@31106 1.23 yuru deger=0.058 katman=1 anim=walk is= at=(-11.9, 0.0, -15.5)
+AYAKKAYMA_KAPSAM olculen=7547 takilma=330
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn fatih@@Node3D@30200 0.00 is ayak=L deger=0.023 kayma_hiz=0.156 katman=2 anim=look_around is= at=(-1.4, 0.0, -50.6)
+VISAUDIT_ADAY burulma sahne=Chapter43o kisi=asker_yeniceri@@Node3D@31490 yan=r kemik=omuz aci=-142 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn azap2@@Node3D@31106 1.23 yuru ayak=L deger=0.189 kayma_hiz=1.259 katman=1 anim=idle is= at=(-15.9, 0.0, -24.0)
+VISAUDIT_ADAY ayak_havada chapter43o.tscn azap2@@Node3D@30986 0.93 yuru deger=0.067 katman=1 anim=walk is= at=(-23.9, 0.0, 5.5)
+VISAUDIT_ADAY burulma sahne=Chapter43o kisi=kadri@@Node3D@26322 yan=l kemik=omuz aci=139 is=chop esya=-
+VISAUDIT_ADAY burulma sahne=Chapter43o kisi=kadri@@Node3D@26322 yan=r kemik=omuz aci=-144 is=chop esya=arac
+AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22

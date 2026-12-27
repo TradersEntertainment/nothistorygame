@@ -117,8 +117,8 @@ func _balance_step(dt: float, rate: float, spd: float, hv: Vector3) -> void:
 	var acc := (hv - _vel_prev).length() / maxf(dt, 0.001)
 	_vel_prev = hv
 	var push := 0.0
-	# Koşu, yük altındaki yürüyüş hızına göre ölçülür (taşıma bölümlerinde speed_mult 0,6-0,85)
-	var walk := Player.WALK * clampf(player.speed_mult, 0.3, 1.0)
+	# Koşu, yük altındaki yürüyüş hızına göre ölçülür (taşırken hız çarpanı 0,6-0,85)
+	var walk := Player.WALK * clampf(player.hiz(), 0.3, 1.0)
 	if spd > walk * 1.15:
 		push += (spd / walk - 1.15) * 0.75
 	push += maxf(0.0, absf(rate) - 1.6) * 0.18
@@ -147,7 +147,7 @@ func _spill() -> void:
 	var sc := player.get_tree().current_scene
 	if sc:
 		Vfx.splash(sc, at, 0.5)
-	Audio.sfx("splash", -10.0, 1.4)
+	Audio.sfx("dok", -5.0, 1.14)
 	player.shake(0.12)
 	if GameState.autotest:
 		print("CARRY spill n=%d fill=%.2f" % [spills, fill])

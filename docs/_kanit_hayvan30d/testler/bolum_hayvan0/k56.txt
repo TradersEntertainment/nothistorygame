@@ -1,0 +1,41 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=0
+SURSET kesim=mesoteikhion kurulum_ms=4788 sur_ms=1481 set_ms=3301
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter32o.tscn node=/root/Chapter32o/@Node3D@179/Ova/@Node3D@2496/@MeshInstance3D@2498
+HELDDEFAULT scene=chapter32o item=chickpeas
+GDERI gece dolgu sahne=chapter32o.tscn gunes=0.00 ortam=0.36
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi usta_mahmud (spk=SPK_USTA)
+GDERI giydi kadri (spk=SPK_KADRI)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi biz_muhafiz (hat=helm)
+YUKLEMEAUDIT scene=chapter32o evre=acilis toplam_ms=8171 en_uzun_bosluk_ms=764 kaynak=kare>kare ilk_kare_ms=764 bosalt_ms=-1
+LORE key=32o placed=3
+GDERIAUDIT_ADAY tur=kalca kisi=kadri@@Node3D@23459 deger=0.175 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@22325 deger=0.783 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@21950 deger=0.230 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@22711 deger=0.170 katman=1 is=
+CREW impact hit=true at=(-0.1, 4.4, 18.7) target=(0.0, 4.0, 15.3) t=0.82 speed=127.8 elev=5.0 yaw=4.7
+CREW impact hit=true at=(0.0, 4.0, 19.6) target=(0.0, 4.0, 15.3) t=0.86 speed=121.2 elev=5.0 yaw=4.7
+CREW impact hit=true at=(0.0, 4.0, 19.6) target=(0.0, 4.0, 15.3) t=0.86 speed=121.2 elev=5.0 yaw=4.7
+TESPITBLOCK who=siege32o blocker=Skeleton/Mesh (MeshInstance3D) at=(25.0, -3.5, 106.4) eye=(25.0, -1.9, 106.4) dist=59.5
+GDERI giydi fatih (spk=SPK_FATIH)
+GRADE chapter=32o letter=A points=100 {  }
+AUTOTEST PASS chapter=32o variant= outcome=32O.1 bundles=6/6 earth=2 arrows=0 rungs=6 bad=0 hits=3/3 fires=6 greek=2/2 hasan=water sur=yeni
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=4 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=13.9 uyanikken_us_kare=0.0 en_kotu_us=1480 kare=1854 tara_us=1288 dugum_us=903 grup_us=972 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

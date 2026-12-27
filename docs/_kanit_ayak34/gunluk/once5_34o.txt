@@ -1,0 +1,10 @@
+VISAUDIT_ADAY burulma sahne=Chapter34o kisi=osmanli_isci@@Node3D@1059 yan=r kemik=omuz aci=-123 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter34o kisi=osmanli_isci@@Node3D@1172 yan=r kemik=omuz aci=-133 is=hammer esya=arac
+VISAUDIT_ADAY ayak_kayma chapter34o.tscn urban@@Node3D@823 0.00 dur ayak=R deger=0.006 kayma_hiz=0.043 katman=1 anim=idle is= at=(-3.4, 0.0, -3.0)
+VISAUDIT_ADAY ayak_kayma chapter34o.tscn osmanli_isci@@Node3D@941 0.00 is ayak=R deger=0.108 kayma_hiz=0.723 katman=2 anim=idle is= at=(5.0, 0.0, 6.8)
+AYAKKAYMA_KAPSAM olculen=1305 takilma=32
+AYAKKAYMA_KAPSAM olculen=4513 takilma=32
+AYAKKAYMA_KAPSAM olculen=9448 takilma=65
+VISAUDIT_ADAY ayak_kayma chapter34o.tscn osmanli_isci@@Node3D@941 0.00 dur ayak=L deger=0.008 kayma_hiz=0.054 katman=1 anim=look_around is= at=(5.0, 0.0, 6.8)
+VISAUDIT_ADAY ayak_kayma chapter34o.tscn urban@@Node3D@823 0.00 don ayak=L deger=0.049 kayma_hiz=0.324 katman=1 anim=idle is= at=(-1.6, 0.0, -11.6)
+AUTOTEST PASS chapter=34o variant= outcome=34O.1 nicks=0 slips=0 calls=8/8 stopped=1 crowd=6 sparks=0 blast=false jam=false hit=true

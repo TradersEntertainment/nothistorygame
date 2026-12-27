@@ -1,0 +1,41 @@
+KONTUROLC model=tolga2 aci=0 yuz_koyu_a=0 yuz_koyu_c=1970 silue_a=12574 silue_c=12574 oran=1.000 yuz_profil_a=1 yuz_profil_c=1 cizim_a=2 cizim_c=2
+KONTUROLC model=tolga2 aci=46 yuz_koyu_a=0 yuz_koyu_c=577 silue_a=10468 silue_c=10793 oran=0.970 yuz_profil_a=811 yuz_profil_c=2351 cizim_a=2 cizim_c=2
+KONTUROLC model=hikmet aci=0 yuz_koyu_a=959 yuz_koyu_c=18929 silue_a=7735 silue_c=7740 oran=0.999 yuz_profil_a=1221 yuz_profil_c=1236 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=hikmet aci=46 yuz_koyu_a=0 yuz_koyu_c=8952 silue_a=9314 silue_c=9563 oran=0.974 yuz_profil_a=33 yuz_profil_c=2216 cizim_a=2 cizim_c=2
+KONTUROLC model=nihat aci=0 yuz_koyu_a=91 yuz_koyu_c=15789 silue_a=15284 silue_c=15735 oran=0.971 yuz_profil_a=2195 yuz_profil_c=2203 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=nihat aci=46 yuz_koyu_a=0 yuz_koyu_c=10357 silue_a=14813 silue_c=15414 oran=0.961 yuz_profil_a=0 yuz_profil_c=3525 cizim_a=2 cizim_c=2
+KONTUROLC model=fatih aci=0 yuz_koyu_a=0 yuz_koyu_c=393 silue_a=14274 silue_c=14274 oran=1.000 yuz_profil_a=414 yuz_profil_c=414 cizim_a=2 cizim_c=2
+KONTUROLC model=fatih aci=46 yuz_koyu_a=56 yuz_koyu_c=996 silue_a=13336 silue_c=13338 oran=1.000 yuz_profil_a=988 yuz_profil_c=2724 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=giustiniani2 aci=0 yuz_koyu_a=0 yuz_koyu_c=0 silue_a=21772 silue_c=21772 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2
+KONTUROLC model=giustiniani2 aci=46 yuz_koyu_a=0 yuz_koyu_c=0 silue_a=16958 silue_c=17270 oran=0.982 yuz_profil_a=1599 yuz_profil_c=4538 cizim_a=2 cizim_c=2
+KONTUROLC model=imparator aci=0 yuz_koyu_a=0 yuz_koyu_c=1088 silue_a=21425 silue_c=21425 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2
+KONTUROLC model=imparator aci=46 yuz_koyu_a=0 yuz_koyu_c=0 silue_a=15193 silue_c=15731 oran=0.966 yuz_profil_a=3933 yuz_profil_c=4098 cizim_a=2 cizim_c=2
+KONTUROLC model=hasan aci=0 yuz_koyu_a=0 yuz_koyu_c=0 silue_a=15814 silue_c=15814 oran=1.000 yuz_profil_a=72 yuz_profil_c=72 cizim_a=2 cizim_c=2
+KONTUROLC model=hasan aci=46 yuz_koyu_a=0 yuz_koyu_c=328 silue_a=12784 silue_c=12946 oran=0.987 yuz_profil_a=454 yuz_profil_c=2699 cizim_a=2 cizim_c=2
+KONTUROLC model=halil aci=0 yuz_koyu_a=0 yuz_koyu_c=7661 silue_a=14788 silue_c=14788 oran=1.000 yuz_profil_a=323 yuz_profil_c=323 cizim_a=2 cizim_c=2
+KONTUROLC model=halil aci=46 yuz_koyu_a=0 yuz_koyu_c=3966 silue_a=8558 silue_c=8629 oran=0.992 yuz_profil_a=183 yuz_profil_c=2602 cizim_a=2 cizim_c=2
+KONTUROLC model=zaganos aci=0 yuz_koyu_a=0 yuz_koyu_c=305 silue_a=16429 silue_c=16429 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2
+KONTUROLC model=zaganos aci=46 yuz_koyu_a=0 yuz_koyu_c=0 silue_a=12029 silue_c=12043 oran=0.999 yuz_profil_a=1519 yuz_profil_c=2697 cizim_a=2 cizim_c=2
+KONTUROLC model=notaras aci=0 yuz_koyu_a=0 yuz_koyu_c=281 silue_a=18944 silue_c=18944 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2
+KONTUROLC model=notaras aci=46 yuz_koyu_a=4 yuz_koyu_c=4 silue_a=14209 silue_c=15250 oran=0.932 yuz_profil_a=258 yuz_profil_c=3543 cizim_a=2 cizim_c=2 HATA=yuz_koyu,silue
+KONTUROLC model=niko2 aci=0 yuz_koyu_a=0 yuz_koyu_c=1073 silue_a=13908 silue_c=13920 oran=0.999 yuz_profil_a=1307 yuz_profil_c=1353 cizim_a=2 cizim_c=2
+KONTUROLC model=niko2 aci=46 yuz_koyu_a=7 yuz_koyu_c=231 silue_a=13377 silue_c=14063 oran=0.951 yuz_profil_a=327 yuz_profil_c=2047 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=biz_kadin aci=0 yuz_koyu_a=179 yuz_koyu_c=1059 silue_a=11484 silue_c=11485 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=biz_kadin aci=46 yuz_koyu_a=6 yuz_koyu_c=279 silue_a=10855 silue_c=10983 oran=0.988 yuz_profil_a=1193 yuz_profil_c=1385 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=yakovos aci=0 yuz_koyu_a=27 yuz_koyu_c=1 silue_a=15923 silue_c=15923 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=yakovos aci=46 yuz_koyu_a=0 yuz_koyu_c=225 silue_a=14865 silue_c=15206 oran=0.978 yuz_profil_a=2 yuz_profil_c=2 cizim_a=2 cizim_c=2
+KONTUROLC model=theodoros aci=0 yuz_koyu_a=0 yuz_koyu_c=5648 silue_a=14642 silue_c=14673 oran=0.998 yuz_profil_a=1500 yuz_profil_c=1510 cizim_a=2 cizim_c=2
+KONTUROLC model=theodoros aci=46 yuz_koyu_a=0 yuz_koyu_c=1652 silue_a=13702 silue_c=14414 oran=0.951 yuz_profil_a=0 yuz_profil_c=2956 cizim_a=2 cizim_c=2
+KONTUROLC model=kadri aci=0 yuz_koyu_a=0 yuz_koyu_c=8911 silue_a=14689 silue_c=14693 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2
+KONTUROLC model=kadri aci=46 yuz_koyu_a=0 yuz_koyu_c=5739 silue_a=12111 silue_c=12336 oran=0.982 yuz_profil_a=1080 yuz_profil_c=3233 cizim_a=2 cizim_c=2
+KONTUROLC model=tellal aci=0 yuz_koyu_a=81 yuz_koyu_c=2139 silue_a=15403 silue_c=15403 oran=1.000 yuz_profil_a=1526 yuz_profil_c=1526 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=tellal aci=46 yuz_koyu_a=0 yuz_koyu_c=558 silue_a=13063 silue_c=13666 oran=0.956 yuz_profil_a=448 yuz_profil_c=3099 cizim_a=2 cizim_c=2
+KONTUROLC model=huseyin aci=0 yuz_koyu_a=0 yuz_koyu_c=4180 silue_a=17955 silue_c=18082 oran=0.993 yuz_profil_a=439 yuz_profil_c=439 cizim_a=2 cizim_c=2
+KONTUROLC model=huseyin aci=46 yuz_koyu_a=0 yuz_koyu_c=792 silue_a=14059 silue_c=14610 oran=0.962 yuz_profil_a=225 yuz_profil_c=3206 cizim_a=2 cizim_c=2
+KONTUROLC model=grant aci=0 yuz_koyu_a=0 yuz_koyu_c=797 silue_a=21167 silue_c=21171 oran=1.000 yuz_profil_a=0 yuz_profil_c=0 cizim_a=2 cizim_c=2
+KONTUROLC model=grant aci=46 yuz_koyu_a=0 yuz_koyu_c=362 silue_a=15690 silue_c=16082 oran=0.976 yuz_profil_a=288 yuz_profil_c=3978 cizim_a=2 cizim_c=2
+KONTUROLC model=karaca_bey aci=0 yuz_koyu_a=0 yuz_koyu_c=106 silue_a=15348 silue_c=15421 oran=0.995 yuz_profil_a=224 yuz_profil_c=224 cizim_a=2 cizim_c=2
+KONTUROLC model=karaca_bey aci=46 yuz_koyu_a=0 yuz_koyu_c=389 silue_a=12652 silue_c=13248 oran=0.955 yuz_profil_a=2 yuz_profil_c=2591 cizim_a=2 cizim_c=2
+KONTUROLC model=cavus aci=0 yuz_koyu_a=2233 yuz_koyu_c=6354 silue_a=21239 silue_c=21243 oran=1.000 yuz_profil_a=263 yuz_profil_c=264 cizim_a=2 cizim_c=2 HATA=yuz_koyu
+KONTUROLC model=cavus aci=46 yuz_koyu_a=163 yuz_koyu_c=5647 silue_a=14887 silue_c=15697 oran=0.948 yuz_profil_a=1129 yuz_profil_c=5091 cizim_a=2 cizim_c=2 HATA=yuz_koyu,silue
+KONTURTEST FAIL hata=11 model=20

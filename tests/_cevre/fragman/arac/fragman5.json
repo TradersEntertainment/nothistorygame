@@ -1,0 +1,242 @@
+{
+ "crf": 23,
+ "azami": "2350k",
+ "muzik": [
+  {
+   "dosya": "countdown.mp3",
+   "t0": 3.719,
+   "t1": "plan:tema",
+   "db": -6,
+   "gir": 1.0,
+   "cik": 0.5
+  },
+  {
+   "dosya": "bureau.mp3",
+   "t0": "plan:tema",
+   "t1": "plan:aksiyon",
+   "db": -13,
+   "cik": 0.3
+  },
+  {
+   "dosya": "countdown.mp3",
+   "bas": 83.409,
+   "t0": "plan:aksiyon",
+   "t1": "plan:son2",
+   "db": -5,
+   "gir": 0.02,
+   "cik": 1.2
+  },
+  {
+   "dosya": "bureau.mp3",
+   "bas": 20,
+   "t0": "plan:son2",
+   "t1": "son",
+   "db": -15,
+   "cik": 0.8
+  }
+ ],
+ "planlar": [
+  {
+   "ad": "z_ordu",
+   "bas": 0.3,
+   "son": 2.9,
+   "ses": 0.8,
+   "alt": false,
+   "ac": 0.6,
+   "yaz": "29 Mayıs 1453",
+   "yaz_t": 0.6,
+   "yaz_sn": 2.0
+  },
+  {
+   "ad": "t_otag",
+   "bas": 0,
+   "son": 4.75
+  },
+  {
+   "ad": "t_otag",
+   "bas": 4.72,
+   "son": 7.9,
+   "ek": "crop=1376:774:170:40,scale=1920:1080:flags=lanczos",
+   "metin": {
+    "D12_T_KEY_B_NOBOOK": "Evet. 29 Mayıs'ta, Salı günü, sabah."
+   }
+  },
+  {
+   "ad": "y_top",
+   "bas": 3.0,
+   "son": 4.984,
+   "alt": false,
+   "ek": "crop=1420:798:0:140,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "z_ok",
+   "bas": 1.9,
+   "son": 3.884,
+   "alt": false,
+   "ek": "eq=gamma=1.15"
+  },
+  {
+   "ad": "t_ilk",
+   "bas": 0.6,
+   "son": 3.234,
+   "alt": false,
+   "ek": "crop=1360:765:280:140,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "t_kanca5",
+   "bas": 0.74,
+   "son": 4.674
+  },
+  {
+   "ad": "z_dokum",
+   "bas": 7.0,
+   "son": 8.984,
+   "alt": false,
+   "ses": 0.8
+  },
+  {
+   "ad": "y_kizak",
+   "bas": 0.3,
+   "son": 4.884
+  },
+  {
+   "ad": "t_dron",
+   "bas": 0,
+   "son": 6.534,
+   "ek": "crop=1360:765:400:315,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "t_yangin2",
+   "bas": 8.5,
+   "son": 9.821,
+   "alt": false,
+   "ses": 0.5,
+   "hiz": 0.66
+  },
+  {
+   "ad": "z_sarnic",
+   "bas": 2.4,
+   "son": 5.034,
+   "alt": false,
+   "ses": 0.0,
+   "ek": "eq=gamma=1.2"
+  },
+  {
+   "ad": "y_ucus",
+   "bas": 0,
+   "son": 1.984,
+   "alt": false,
+   "ses": 0.0,
+   "ek": "crop=1200:675:40:330,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "z_vlad",
+   "bas": 2.72,
+   "son": 5.5,
+   "ek": "crop=1200:675:300:300,scale=1920:1080:flags=lanczos",
+   "yaz": "Edirne, 1444",
+   "yaz_t": 0.0,
+   "yaz_sn": 2.3,
+   "yer": 9,
+   "im": "tema"
+  },
+  {
+   "ad": "z_vlad",
+   "bas": 5.6,
+   "son": 9.0,
+   "ek": "crop=800:450:640:360,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "z_hikmet",
+   "bas": 0,
+   "son": 5.15,
+   "ek": "crop=1200:675:480:330,scale=1920:1080:flags=lanczos",
+   "yaz": "İstanbul, 1977",
+   "yaz_t": 0.1,
+   "yaz_sn": 2.4
+  },
+  {
+   "ad": "z_buro2b",
+   "bas": 0.5,
+   "son": 7.85,
+   "yaz": "Zaman Bürosu",
+   "yaz_t": 0.1,
+   "yaz_sn": 2.4
+  },
+  {
+   "ad": "t_sandalye",
+   "bas": 0.0,
+   "son": 3.15,
+   "alt": false,
+   "yaz": "Waterloo, 1815",
+   "yaz_t": 0.1,
+   "yaz_sn": 2.6,
+   "yer": 9,
+   "ek": "crop=1520:855:376:225,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "t_duello",
+   "bas": 2.4,
+   "son": 5.034,
+   "alt": false,
+   "im": "aksiyon"
+  },
+  {
+   "ad": "t_ilk",
+   "bas": 4.6,
+   "son": 5.934,
+   "alt": false,
+   "ek": "crop=1360:765:280:140,scale=1920:1080:flags=lanczos"
+  },
+  {
+   "ad": "y_hucum",
+   "bas": 5.55,
+   "son": 7.534,
+   "ek": "eq=gamma=1.25:contrast=1.04"
+  },
+  {
+   "ad": "y_sahi",
+   "bas": 0.35,
+   "son": 1.684,
+   "alt": false
+  },
+  {
+   "ad": "y_duvar",
+   "bas": 0.13,
+   "son": 1.464,
+   "alt": false,
+   "ek": "eq=gamma=1.15"
+  },
+  {
+   "ad": "t_merdiven4",
+   "bas": 2.0,
+   "son": 3.984,
+   "alt": false,
+   "ek": "eq=gamma=1.35:contrast=1.05"
+  },
+  {
+   "ad": "z_ordu",
+   "bas": 4.0,
+   "son": 5.334,
+   "alt": false
+  },
+  {
+   "ad": "y_tufek",
+   "bas": 0,
+   "son": 1.334,
+   "alt": false
+  },
+  {
+   "im": "kart",
+   "kart": "C:/oyun/fragman/kart.png",
+   "son": 3.9
+  },
+  {
+   "ad": "z_buro8b",
+   "bas": 0.5,
+   "son": 9.15,
+   "kapat": 0.5,
+   "im": "son2"
+  }
+ ]
+}

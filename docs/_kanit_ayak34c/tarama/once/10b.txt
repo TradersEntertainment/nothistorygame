@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10b.tscn urban@@Node3D@25829 0.00 is ayak=R deger=0.009 kayma_hiz=0.041 kare=1 katman=2 anim=idle is= at=(10.0, 0.0, -17.7)
+AUTOTEST PASS chapter=10b variant= outcome=10B.1 quality=1 risk=1 calc=phone paradox=15

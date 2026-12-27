@@ -12,6 +12,8 @@ extends Node3D
 ##   var g := Gunner.spawn(sahne, konum, player, hud)   ·   g.stop()   ·   var d: Duelist = await g.draw_sword()
 ## Otomatik testte bot uyarı gelince yana adım atar (=lose varyantlarında atmaz).
 
+const Alev := preload("res://scripts/level/namlu_alevi.gd")
+const G := preload("res://scripts/ui/gosterge.gd")
 const WAIT_MIN := 7.0
 const WAIT_MAX := 11.0
 const DODGE_DIST := 1.6
@@ -35,17 +37,20 @@ var hits := 0
 var _t := 0.0
 var _aim_from := Vector3.ZERO
 var _fuse: OmniLight3D
-var _spark: MeshInstance3D
+var _spark: Node3D
 var _warn: _Warn
 var _rng := RandomNumberGenerator.new()
 var _gun: Node3D
 var _floor_sword: Node3D
-var _look_n := 0
+var _gidiyor := false
 static var total_dodged := 0      # bölüm boyunca (başarım ve karne)
 
 
 static func spawn(scene: Node3D, at: Vector3, p: Player, h: Hud, first_wait := 4.0, coat := Color("2f5fa8"), hat := "bork",
 		p_look := {}) -> Gunner:
+	for eski in scene.get_tree().get_nodes_in_group("gunner_susan"):      # aynı yerde bekleyen susmuş tüfekçi: iki gövde iç içe girmesin
+		if (eski as Node3D).global_position.distance_to(at) < 1.5:
+			eski.queue_free()
 	var g := Gunner.new()
 	g.player = p
 	g.hud = h
@@ -53,8 +58,6 @@ static func spawn(scene: Node3D, at: Vector3, p: Player, h: Hud, first_wait := 4
 	g.global_position = at
 	g.look = p_look if not p_look.is_empty() else {"coat": coat, "pants": Color("3a2a22") if hat == "helm" else Color("e8e0d0"),
 		"hat": hat, "mustache": true, "skin": Color("d9a07a")}
-	# Düellocuya dönüşünce aynı yüz, saç ve zırh çıksın: Person görünüşü tohumdan ve aynı görünüşün sırasından gelir
-	g._look_n = int(Person._look_count.get(hash(str(g.look)), 0))
 	var body := Person.new(g.look)
 	body.set_meta("no_talk", true)
 	body.set_meta("no_chat", true)
@@ -97,6 +100,24 @@ func stop() -> void:
 		_warn.queue_free()
 	if GameState.autotest:
 		print("GUNNER shots=%d dodged=%d hits=%d" % [shots, dodged, hits])
+	if GameState.autotest or engaged or not is_inside_tree() or not is_instance_valid(soldier) or not soldier is Person:
+		queue_free()
+		return
+	_gorunmeyince_git()
+
+
+## Çarpışma bitti: tüfekçi susar ama yerinde kalır, oyuncunun gözü başka yerdeyken kalkar (gövde göz önünde yok oluyordu)
+func _gorunmeyince_git() -> void:
+	if _gidiyor:
+		return
+	_gidiyor = true
+	if is_instance_valid(_spark):
+		_spark.visible = false
+	if is_instance_valid(_fuse):
+		_fuse.light_energy = 0.0
+	add_to_group("gunner_susan")
+	while is_inside_tree() and is_instance_valid(soldier) and (soldier as Person)._goruluyor():
+		await get_tree().create_timer(0.3, false).timeout
 	queue_free()
 
 
@@ -126,14 +147,14 @@ func _build_gun() -> void:
 	_gun.name = "Handgun"
 	soldier.add_child(_gun)
 	_gun.position = Vector3(0.15, 1.36, 0.0)
-	Props.box(_gun, Vector3(0.07, 0.09, 0.55), Vector3(0, 0, 0.16), Color("5a3a22"))
-	Props.cyl(_gun, 0.028, 0.75, Vector3(0, 0.03, 0.8), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)
-	Props.ball(_gun, 0.025, Vector3(0.05, 0.08, 0.02), Color("ffb040"))
+	Blades.tufek(_gun, -0.115)
 	_floor_sword = Node3D.new()
 	add_child(_floor_sword)
 	_floor_sword.position = Vector3(-0.5, 0.03, 0.25)
 	_floor_sword.rotation_degrees = Vector3(90, 35, 0)
-	Blades.spathion(_floor_sword)
+	var yer_kilic := Blades.spathion(_floor_sword)
+	if GModel.acik():      # yerdeki kılıç da gerçek model (kutu değil), yassı yatar
+		EsyaModel.degistir(yer_kilic, "silah/silah_spathion", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
 
 
 func _face(p: Vector3) -> void:
@@ -168,6 +189,7 @@ func point_blank(aim := 1.2) -> bool:
 	var s0 := shots
 	var h0 := hits
 	state = "aim"
+	_dive_arm(true)      # "Yana atıl (Boşluk + A/D)" uyarısı burada da doğru olsun (yalnız zıplanıyordu)
 	_t = aim
 	_aim_from = player.global_position
 	_spark.visible = true
@@ -181,6 +203,7 @@ func point_blank(aim := 1.2) -> bool:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		wt += get_process_delta_time()
+	_dive_arm(false)
 	state = "done"
 	_spark.visible = false
 	_fuse.light_energy = 0.0
@@ -196,11 +219,17 @@ func draw_sword(opts := {}) -> Duelist:
 		_warn.queue_free()
 	_spark.visible = false
 	_fuse.light_energy = 0.0
-	var b := soldier as Person
+	var b: Person = soldier as Person if is_instance_valid(soldier) else null
 	var par := get_parent() as Node3D
 	if b == null or not is_instance_valid(b) or par == null:
 		return null
-	Audio.sfx("whoosh_fly", -10.0, 1.4)
+	# Yeni ateş ettiyse geri tepmeyi bir an omuzda tutar (tüfek patladığı karede elinden düşüyordu)
+	var kalan := 0.45 - (Time.get_ticks_msec() - _ates_ms) / 1000.0
+	if _ates_ms > 0 and kalan > 0.0:
+		await get_tree().create_timer(kalan, false).timeout
+		if not is_instance_valid(b) or not is_instance_valid(par):
+			return null
+	Audio.sfx("kilic_cek", -5.5, 1.14)
 	if is_instance_valid(_gun):
 		var gx := _gun.global_transform
 		_gun.get_parent().remove_child(_gun)
@@ -210,7 +239,7 @@ func draw_sword(opts := {}) -> Duelist:
 		var tw := _gun.create_tween().set_parallel()
 		tw.tween_property(_gun, "global_position", land, 0.35).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(_gun, "global_rotation", Vector3(0, b.global_rotation.y + 1.3, PI * 0.5), 0.35)
-		tw.finished.connect(func(): Audio.sfx("pick_tap", -6.0, 0.6))
+		tw.finished.connect(func(): Audio.sfx("demir", -6.5, 0.86))
 	# Duruşu bırakır, eğilip yerdeki kılıcı alır
 	b._body.rotation.y = 0.0
 	b._head.rotation.y = 0.0
@@ -219,20 +248,24 @@ func draw_sword(opts := {}) -> Duelist:
 	await get_tree().create_timer(0.55, false).timeout
 	if is_instance_valid(_floor_sword):
 		_floor_sword.visible = false
-	Audio.sfx("sword_clash", -14.0, 1.7)
+	Audio.sfx("kilic_cek", -8.5, 1.24)
 	b.set_activity("")
 	await get_tree().create_timer(0.15, false).timeout
 	if not is_instance_valid(b) or not is_instance_valid(par):
 		return null
-	Person._look_count[hash(str(look))] = _look_n
-	var d := StoryDuel.make(par, player, {"pos": b.global_position, "look": look, "blade": "spathion", "shield": false,
+	var d := StoryDuel.make(par, player, {"pos": b.global_position, "look": look, "govde": b, "blade": "spathion", "shield": false,
 		"name": opts.get("name", b.get_meta("spk", "SPK_DEFENDER")), "skill": opts.get("skill", 0.5), "hp": opts.get("hp", 70.0)},
 		float(opts.get("skill", 0.5)), false)
+	# Tüfekçinin kendi gövdesi dövüşür: göz önünde silinip yerine benzeri kurulmaz (scripts/combat/devir.gd)
+	var at := b.global_transform
+	preload("res://scripts/combat/devir.gd").al(d, b, par)
+	d.devir = {}                  # geri verilmez: tüfeğine dönmez
+	b.remove_meta("climber")
+	soldier = null
+	d.position = at.origin
 	par.add_child(d)
-	d.global_position = b.global_position
-	d.global_rotation = Vector3(0, b.global_rotation.y, 0)
-	b.visible = false
-	b.queue_free()
+	d.global_position = at.origin
+	d.global_rotation = Vector3(0, at.basis.get_euler().y, 0)
 	duelist = d
 	return d
 
@@ -254,7 +287,7 @@ func _engage() -> void:
 	if d == null or not is_instance_valid(duel) or not duel.active:
 		return
 	duel.add_enemy(d)
-	for m in get_tree().current_scene.find_children("Melee*", "", true, false):
+	for m in (get_tree().current_scene if get_tree().current_scene else get_tree().root).find_children("Melee*", "", true, false):
 		if m is Melee and (m as Melee).duel == duel:
 			(m as Melee).add_foe(d)
 	if GameState.autotest:
@@ -269,12 +302,19 @@ func _build_fuse() -> void:
 	_fuse.light_energy = 0.0
 	add_child(_fuse)
 	_fuse.position = Vector3(0.15, 1.45, 0.6)
-	_spark = Props.ball(self, 0.05, _fuse.position, Color("ffb040"), Vector3.ONE, 6, 4.0)
+	_spark = Alev.kor(self, _fuse.position, 0.007)      # horozdaki fitilin koru (namlunun ucunda mum alevi gibi duruyordu)
 	_spark.visible = false
 
 
+## Namlunun ağzı: tüfeğin kendisinden (gövde dönünce, tüfek kalkınca ağız da oynar)
 func _muzzle() -> Vector3:
+	if is_instance_valid(_gun) and _gun.is_inside_tree():
+		return _gun.global_transform * Vector3(0, 0.03, -0.115 + 1.15)
 	return soldier.global_position + soldier.global_transform.basis * Vector3(0.15, 1.39, 1.16)
+
+
+var _siperde := 0
+var _ates_ms := 0
 
 
 func _process(delta: float) -> void:
@@ -286,8 +326,11 @@ func _process(delta: float) -> void:
 		state = "done"
 		_dive_arm(false)
 		return
-	_fuse.global_position = _muzzle()
-	_spark.global_position = _fuse.global_position
+	var kf := _gun.get_node_or_null("Fitil") as Node3D if is_instance_valid(_gun) else null
+	_spark.global_position = kf.global_position if kf else _muzzle()
+	_fuse.global_position = _spark.global_position + Vector3(0, 0.06, 0)
+	if _spark.visible:      # nişanda üfleyip parlatır: oyuncu kızıl noktayı uzaktan da görür
+		Alev.kor_guc(_spark, 5.0 + 1.5 * sin(Time.get_ticks_msec() * 0.03))
 	# Oyuncu kıpırdayamazken (replik, bitirici kamerası) tüfekçi ateş etmez: nişanı tutar, oyuncu çözülünce kısa bir payla
 	# ateşler. Savunmasız oyuncuyu vurmak haksızdı; testte de kaçma botu o arada kımıldayamıyordu (26o'da ara sıra 0/2).
 	# Dibine gelen oyuncu: kılıca davranır (testte en az bir atıştan sonra: tüfekçi sayıları ölçülsün)
@@ -298,7 +341,11 @@ func _process(delta: float) -> void:
 			if duel and duel.active:
 				_engage()
 				return
-	var held := player.frozen or player.pinned or _killcam()
+	var held := player.frozen or player.pinned or _killcam() or (hud != null and hud.is_faded())      # karanlıkta kurşun gelmez
+	if state == "tut":      # gözdağı: namlu oyuncuda, ateş etmez (konuşurken yana bakıyordu); sahne verir, point_blank bitirir
+		_face(player.global_position)
+		_pose()
+		return
 	if held and state == "wait":
 		_pose()
 		return
@@ -309,7 +356,19 @@ func _process(delta: float) -> void:
 		_t = maxf(_t, 0.45)
 	match state:
 		"wait":
+			if _t <= 0.0 and not GameState.autotest and _blocked(_muzzle()):
+				# Oyuncu siperde: uyarı ve nişan sesi yok (siperdeyken de "TÜFEKÇİ! siper al" çıkıyordu). Bekler; hep siperdeyse
+				# arada bir sipere sıkar (kurşun taşa), atış sayısı bölümde takılmaz
+				_t = 2.0
+				_siperde += 1
+				if _siperde >= 4:
+					_siperde = 0
+					_aim_from = player.global_position
+					_fire()
+					_t = _rng.randf_range(WAIT_MIN, WAIT_MAX)
+				return
 			if _t <= 0.0:
+				_siperde = 0
 				state = "aim"
 				_dive_arm(true)
 				_t = GameState.diff("gun_aim")
@@ -346,7 +405,10 @@ func _fire() -> void:
 	_spark.visible = false
 	_fuse.light_energy = 0.0
 	var at := _muzzle()
-	Handgun.blast_fx(get_parent() as Node3D, at, (player.global_position - at).normalized(), -8.0)
+	_ates_ms = Time.get_ticks_msec()
+	# Alev ve duman namlunun baktığı yöne çıkar (oyuncunun ayağına, yere doğru çıkıyordu)
+	var ileri := _gun.global_transform.basis.z.normalized() if is_instance_valid(_gun) else (player.global_position + Vector3(0, 1.3, 0) - at).normalized()
+	Handgun.blast_fx(get_parent() as Node3D, at, ileri, -8.0, 0.75, 1.0)
 	var moved := Vector2(player.global_position.x - _aim_from.x, player.global_position.z - _aim_from.z).length()
 	# Ateş hattına dik kayma: kurşun eski yere gider; bir gövde genişliği yana çekilen kurtulur (dar sur yolunda da)
 	var line := _aim_from - at
@@ -354,13 +416,15 @@ func _fire() -> void:
 	var shift := player.global_position - _aim_from
 	shift.y = 0.0
 	var perp := (shift - line.normalized() * shift.dot(line.normalized())).length() if line.length() > 0.1 else 0.0
-	if moved >= DODGE_DIST or perp >= SIDE_DIST or _blocked(at):
+	# Merdivende atılınmaz: yana sarkan kurtulur (uyarı da onu söyler)
+	var sarkti := player.ladder != null and absf(player.ladder_side) >= 0.3
+	if moved >= DODGE_DIST or perp >= SIDE_DIST or sarkti or _blocked(at):
 		dodged += 1
 		GameState.combat_add("dodged")
 		GameState.bump_stat("gunner_dodged")
 		total_dodged += 1
 		Vfx.dust(get_parent() as Node3D, _aim_from + Vector3(0, 0.1, 0), 0.3)
-		Audio.sfx("pick_tap", -8.0, 2.2)          # kurşun taşa
+		Audio.sfx("kursun", -8.0, 1.42)          # kurşun taşa
 		return
 	hits += 1
 	if GameState.autotest:
@@ -414,6 +478,8 @@ func _bot_dodge() -> void:
 		var w := 0.0
 		while w < bekle and state == "aim":
 			await get_tree().process_frame
+			if get_tree().paused:      # menüde süre işlemez
+				continue
 			if not is_instance_valid(player):
 				return
 			w += get_process_delta_time()
@@ -498,8 +564,10 @@ class _Warn extends Control:
 		var tp := Vector2(c.x - w * 0.5, vs.y * 0.33)
 		# Düelloda yana atılma yok (A/D vuruş yönü): eski uyarı
 		var key := "UI_GUNNER_WARN_DUEL" if gunner._killcam() or gunner.get_tree().get_first_node_in_group("active_duel") else "UI_GUNNER_WARN"
-		draw_string_outline(font, tp, tr(key), HORIZONTAL_ALIGNMENT_CENTER, w, fs, 8, Color(0, 0, 0, 0.75 * pulse))
-		draw_string(font, tp, tr(key), HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1.0, 0.35, 0.2, 1.0))
+		if gunner.player.ladder != null:
+			key = "UI_GUNNER_WARN_LADDER"
+		var yazi := GameState.pad_text(tr(key))        # kolda "(A + L◀▶)"
+		G.yazi_zemin(self, font, tp, yazi, fs, Color(1.0, 0.5, 0.34).lerp(Color(1.0, 0.72, 0.55), pulse - 0.2), w)
 		var p := gunner._muzzle()
 		var local := cam.global_transform.basis.inverse() * (p - cam.global_position)
 		if local.z < 0.0:

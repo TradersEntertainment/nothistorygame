@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@23697 0.00 is ayak=L deger=0.196 kayma_hiz=1.169 kare=4 katman=2 anim=idle is= at=(-12.1, -3.6, 66.2)
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@22710 0.00 is ayak=R deger=0.116 kayma_hiz=0.744 kare=2 katman=2 anim= is= at=(-19.2, -3.6, 58.2)
+VISAUDIT_ADAY ayak_kayma chapter36b.tscn azap2@@Node3D@22984 0.00 is ayak=R deger=0.087 kayma_hiz=0.538 kare=2 katman=2 anim= is= at=(-14.6, -3.6, 56.1)
+VISAUDIT_ADAY ayak_havada_tekkare chapter36b.tscn biz_mizrakci@@Node3D@20289 0.00 dur deger=0.125 kare=1 katman=2 anim=walk is= at=(-21.7, -3.6, 54.1)
+AUTOTEST PASS chapter=36 variant= outcome=36.1 burned=3 fights=1 kills=4 sur=yeni

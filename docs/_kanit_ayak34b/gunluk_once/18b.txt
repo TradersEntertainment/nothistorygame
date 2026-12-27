@@ -1,0 +1,14 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_muhafiz@@Node3D@29381 yan=l kemik=omuz aci=133 is=throw_up esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_muhafiz@@Node3D@29381 yan=r kemik=omuz aci=147 is=throw_up esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29651 yan=r kemik=omuz aci=-89 is=aim esya=
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29240 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29240 yan=r kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29510 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29510 yan=r kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29651 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_mizrakci@@Node3D@29799 yan=r kemik=bilek aci=91 is=thrust_a esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_mizrakci@@Node3D@29799 yan=l kemik=omuz aci=88 is=thrust_a esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_okcu@@Node3D@29941 yan=r kemik=bilek aci=-89 is=aim esya=
+VISAUDIT_ADAY burulma sahne=Chapter18b kisi=biz_mizrakci@@Node3D@30212 yan=r kemik=bilek aci=100 is=thrust_b esya=spear
+AUTOTEST PASS chapter=18b variant= outcome=18B.1 hits=3 cracks=3

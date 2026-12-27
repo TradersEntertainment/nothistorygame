@@ -4,9 +4,10 @@ extends RefCounted
 ## fıçı, sepet, amfora, çuval, odun yığını, el arabası, saksı, tabure, sandık, testi, kütük, kedi, tavuk…; iskelede ağ, halat,
 ## balık kasası, yelken bezi, balya; sur dibinde taş/tuğla yığını, harç teknesi, gülle, ok sandığı.
 ## Çizim: her öğe türü Ayrinti kurucusundan BİR KEZ tek ağa pişirilir (Crowd._bake, köşe renkli); oyuncunun çevresinde (140 m)
-## 48 m'lik hücrenin bütün öğeleri TEK ağa birleşir (hücre başına bir çizim; çarpışmasız, gölgesiz, görünürlük 125 m), kare
+## 48 m'lik hücrenin bütün öğeleri TEK ağa birleşir (hücre başına bir çizim; çarpışması yalnız büyük eşyada ve yakında, gölgesiz, görünürlük 125 m), kare
 ## başına bütçeyle akar, 210 m ötesi silinir. (Tür başına MultiMesh denendi: hücre × tür çizimi yerde bütçeyi aşıyordu.)
 
+const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
 const HUCRE := 48.0
 const ORTA := 66.0        # hücre merkezine bu uzaklıktan öte öğeler sınır kutusu (ortalama renk; 10 üçgen)
 const UZAK := 125.0       # hücre merkezine uzaklık (hücre yarı köşegeni 34 m: 90 m içindeki öğe hep görünür)
@@ -39,6 +40,12 @@ var stats := {}
 var _mesh := {}
 var noktalar := {}          # Vector2i(8 m) → PackedVector2Array (denetim: kişi eşyanın içinde mi)
 var _hucre := {}            # Vector2i(48 m) → [[öğe, Transform3D]]
+## Büyük eşyanın çarpışması (fıçının, odun yığınının içinden geçiliyordu): yalnız oyuncunun hücresi ve sekiz komşusunda
+const BUYUK := ["fici", "sandik", "odun_yigini", "tas_yigini", "tugla_yigini", "el_arabasi", "kutuk_kutugu", "tezgah", "kase_tezgahi",
+	"masa", "bank", "yalak", "pithos", "saman_balyasi", "yun_balyasi", "gabyon", "gulle_yigini", "ok_sandigi", "harc_teknesi",
+	"balik_kasasi", "balik_kurutma", "mizraklik", "ari_kovani"]
+var _kati := {}             # Vector2i(48 m) → StaticBody3D
+var _sekil := {}            # öğe → BoxShape3D
 
 
 func _init(doku_: Node3D, sk_: IstSokak) -> void:
@@ -332,7 +339,89 @@ func bekleyen() -> int:
 	return _kuyruk.size()
 
 
+## SOKAK KEDİSİ: uzaktan pişmiş ağ (hücre başına tek çizim), oyuncu 6 m'ye girince yerine dokulu, canlı kedi geçer
+## (canli_hayvan.gd: oturur, yaklaşınca kalkıp bakar). Aynı anda en çok iki canlı kedi
+const KEDI_YAKIN := 6.0
+const KEDI_H := 0.26        # pişmiş kediyle aynı boy (canli_kit tanım)
+var _kediler := {}          # Vector2i(48 m) → [MultiMesh, [yer (dünya)…]]
+var _kedi_canli := {}       # "hücre|sıra" → Node3D
+var _kedi_t := 0
+
+
+func _kedi_kur(k: Vector2i, cen: Vector3, host: Node3D) -> void:
+	var yer: Array[Transform3D] = []
+	for e: Array in _hucre[k]:
+		if String(e[0]) == "kedi":
+			yer.append(e[1])
+	if yer.is_empty():
+		return
+	var t := _ag("kedi")
+	if (t[0] as PackedVector3Array).is_empty():
+		return
+	if not _mesh.has("kedi_ag"):
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = t[0]
+		arr[Mesh.ARRAY_NORMAL] = t[1]
+		arr[Mesh.ARRAY_COLOR] = t[2]
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(0, CharKit.vc_mat(false))
+		_mesh["kedi_ag"] = [am]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _mesh["kedi_ag"][0]
+	mm.instance_count = yer.size()
+	for i in yer.size():
+		mm.set_instance_transform(i, Transform3D(yer[i].basis, yer[i].origin - cen))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Kediler"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = ORTA
+	mi.visibility_range_end_margin = 4.0
+	for a: String in ["no_walk", "soft", "birlik_yok"]:
+		mi.set_meta(a, true)
+	host.add_child(mi)
+	_kediler[k] = [mm, yer]
+
+
+func _kedi_adim(cp: Vector3) -> void:
+	_kedi_t += 1
+	if _kedi_t % 12 != 0:
+		return
+	for ad: String in _kedi_canli.keys():
+		var e: Array = _kedi_canli[ad]
+		if (e[2] as Transform3D).origin.distance_to(cp) > KEDI_YAKIN + 1.5 or not _kurulu.has(e[0]):
+			if _kediler.has(e[0]) and _kurulu.has(e[0]):
+				var cen := Vector3((e[0].x + 0.5) * HUCRE, 0.0, (e[0].y + 0.5) * HUCRE)
+				(_kediler[e[0]][0] as MultiMesh).set_instance_transform(e[1], Transform3D((e[2] as Transform3D).basis, (e[2] as Transform3D).origin - cen))
+			(e[3] as Node).queue_free()
+			_kedi_canli.erase(ad)
+	if _kedi_canli.size() >= 2:
+		return
+	var c0 := Vector2i(floori(cp.x / HUCRE), floori(cp.z / HUCRE))
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := c0 + Vector2i(dx, dz)
+			if not _kediler.has(k) or not _kurulu.has(k):
+				continue
+			var yer: Array = _kediler[k][1]
+			for i in yer.size():
+				var xf: Transform3D = yer[i]
+				var ad := "%s|%d" % [k, i]
+				if xf.origin.distance_to(cp) > KEDI_YAKIN or _kedi_canli.has(ad):
+					continue
+				var n: Node3D = load("res://scripts/npc/canli_hayvan.gd").kur(doku, xf.origin, {"tur": "kedi", "gez": 0.0, "yon": rad_to_deg(xf.basis.get_euler().y) + 180.0, "H": KEDI_H * xf.basis.get_scale().x})
+				if n == null:
+					return
+				(_kediler[k][0] as MultiMesh).set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
+				_kedi_canli[ad] = [k, i, xf, n]
+				return
+
+
 func akis(cp: Vector3, butce_us: int) -> void:
+	_kedi_adim(cp)
 	if Vector2(cp.x - _son.x, cp.z - _son.z).length() > 12.0:
 		_son = cp
 		_kuyruk.clear()
@@ -355,11 +444,66 @@ func akis(cp: Vector3, butce_us: int) -> void:
 			if d > SIL:
 				(_kurulu[k] as Node).queue_free()
 				_kurulu.erase(k)
+				_kediler.erase(k)
+		_kati_adim(c0)
 	var t0 := Time.get_ticks_usec()
 	while not _kuyruk.is_empty() and Time.get_ticks_usec() - t0 < butce_us:
 		var k: Vector2i = _kuyruk.pop_front()
 		if not _kurulu.has(k):
 			_hucre_kur(k)
+
+
+func _kati_adim(c0: Vector2i) -> void:
+	for k: Vector2i in _kati.keys():
+		if maxi(absi(k.x - c0.x), absi(k.y - c0.y)) > 1:
+			(_kati[k] as Node).queue_free()
+			_kati.erase(k)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := c0 + Vector2i(dx, dz)
+			if _kati.has(k) or not _hucre.has(k):
+				continue
+			var g := StaticBody3D.new()
+			g.name = "EsyaKati_%d_%d" % [k.x, k.y]
+			g.set_meta("soft", true)
+			for e: Array in _hucre[k]:
+				var id := String(e[0])
+				if not id in BUYUK:
+					continue
+				var bo := _boy(id)
+				if not _sekil.has(id):
+					var bs := BoxShape3D.new()
+					bs.size = Vector3(bo.x * 0.9, bo.y, bo.z * 0.9)
+					_sekil[id] = bs
+				var cs := CollisionShape3D.new()
+				cs.shape = _sekil[id]
+				var xf: Transform3D = e[1]
+				cs.transform = Transform3D(xf.basis.orthonormalized(), xf * Vector3(0, bo.y * 0.5, 0))
+				g.add_child(cs)
+			doku.add_child(g)
+			_kati[k] = g
+
+
+## Görünürlük uzaklığı düğümün konumundan ölçülür: tek parça model kendi yerinde kalırsa öbürlerinden ayrı uzaklıkta
+## kaybolur, uzak ağ onu iki kez çizer. Konum hücre ortasına alınır.
+static func _ortala(gi: GeometryInstance3D) -> void:
+	if not (gi is MeshInstance3D) or gi.transform == Transform3D.IDENTITY:
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = (gi as MeshInstance3D).mesh
+	mm.instance_count = 1
+	mm.set_instance_transform(0, gi.transform)
+	var yeni := MultiMeshInstance3D.new()
+	yeni.multimesh = mm
+	yeni.material_override = gi.material_override
+	yeni.cast_shadow = gi.cast_shadow
+	yeni.visibility_range_end = gi.visibility_range_end
+	yeni.visibility_range_end_margin = gi.visibility_range_end_margin
+	for a: String in ["no_walk", "soft", "birlik_yok"]:
+		yeni.set_meta(a, true)
+	gi.get_parent().add_child(yeni)
+	gi.free()
 
 
 func _hucre_kur(k: Vector2i) -> void:
@@ -368,12 +512,40 @@ func _hucre_kur(k: Vector2i) -> void:
 	host.name = "SokakEsya_%d_%d" % [k.x, k.y]
 	host.position = cen
 	doku.add_child(host)
+	# yakın: gerçek modeller (Ayrinti'nin model hâli), hücre başına az çizimle; modeli olmayan öğe köşe renkli ağdan
+	var modelli := {}
+	if MODEL.acik():
+		var tmp := Node3D.new()
+		for i in (_hucre[k] as Array).size():
+			var e: Array = _hucre[k][i]
+			var id := String(e[0])
+			var m := MODEL.ornek(id, i % int(MODEL.CESIT.get(id, 1)))
+			if m == null:
+				continue
+			modelli[i] = true
+			var xf: Transform3D = e[1]
+			xf.origin -= cen
+			m.transform = xf
+			tmp.add_child(m)
+		var yakin := Node3D.new()
+		MODEL.topla(tmp, yakin, true)
+		tmp.free()
+		for g in yakin.get_children():
+			var gi := g as GeometryInstance3D
+			gi.visibility_range_end = ORTA
+			gi.visibility_range_end_margin = 4.0
+			gi.set_meta("soft", true)
+			_ortala(gi)
+		host.add_child(yakin)
 	for uzak in 2:
 		var vv := PackedVector3Array()
 		var nn := PackedVector3Array()
 		var cc := PackedColorArray()
-		var o := 3 if uzak == 1 else 0
-		for e: Array in _hucre[k]:
+		var o := 0      # uzakta da öğenin kendi gövdesi (sınır kutusu değil; hücre başına tek çizim)
+		for i in (_hucre[k] as Array).size():
+			if uzak == 0 and (modelli.has(i) or String(_hucre[k][i][0]) == "kedi"):
+				continue
+			var e: Array = _hucre[k][i]
 			var t: Array = _ag(String(e[0]))
 			var xf: Transform3D = e[1]
 			xf.origin -= cen
@@ -404,5 +576,6 @@ func _hucre_kur(k: Vector2i) -> void:
 		mi.set_meta("no_walk", true)
 		mi.set_meta("soft", true)
 		host.add_child(mi)
+	_kedi_kur(k, cen, host)
 	_kurulu[k] = host
 	stats["kurulan"] = int(stats.get("kurulan", 0)) + 1

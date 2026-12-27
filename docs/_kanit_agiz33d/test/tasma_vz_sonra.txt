@@ -1,0 +1,157 @@
+TASMAVZ model=ajan on=0 profil=0 kapali=0 | eski: profil=57 toplam=57 | 0
+TASMAVZ model=arkeolog_3024 on=2 profil=0 kapali=0 | eski: profil=0 toplam=2 | vz_U=2
+TASMAVZ model=asir on=32 profil=0 kapali=0 | eski: profil=569 toplam=603 | vz_O=2 vz_U=2 vz_F=24 vz_ORTA=2 agiz_o=2
+TASMAVZ model=asker_yeniceri on=0 profil=0 kapali=0 | eski: profil=1 toplam=1 | 0
+TASMAVZ model=asker_yeniceri_mavi on=199 profil=0 kapali=12 | eski: profil=42 toplam=253 | vz_ACIK=21 vz_O=8 vz_U=5 vz_E=28 vz_I=27 vz_DIS=17 vz_F=24 vz_ORTA=14 vz_KAPALI=12 vz_ACIK+gulumse=19 agiz_o=8 agiz_e=28
+TASMAVZ model=asker_yeniceri_yesil on=6 profil=0 kapali=0 | eski: profil=3 toplam=9 | vz_E=1 vz_I=3 vz_ACIK+gulumse=1 agiz_e=1
+TASMAVZ model=astronot on=5 profil=0 kapali=0 | eski: profil=473 toplam=478 | vz_O=1 vz_U=3 agiz_o=1
+TASMAVZ model=azap on=0 profil=0 kapali=0 | eski: profil=431 toplam=431 | 0
+TASMAVZ model=azap2 on=1 profil=0 kapali=0 | eski: profil=193 toplam=194 | vz_U=1
+TASMAVZ model=balikci on=0 profil=0 kapali=0 | eski: profil=300 toplam=300 | 0
+TASMAVZ model=baltaoglu on=123 profil=0 kapali=0 | eski: profil=7 toplam=132 | vz_ACIK=5 vz_O=8 vz_U=5 vz_E=3 vz_I=5 vz_DIS=4 vz_F=77 vz_ORTA=2 vz_ACIK+gulumse=3 agiz_o=8 agiz_e=3
+TASMAVZ model=biz_cocuk on=8 profil=0 kapali=0 | eski: profil=326 toplam=334 | vz_U=1 vz_F=7
+TASMAVZ model=biz_erkek on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=biz_erkek2 on=8 profil=0 kapali=0 | eski: profil=680 toplam=688 | vz_F=8
+TASMAVZ model=biz_erkek3 on=2 profil=0 kapali=0 | eski: profil=24 toplam=26 | vz_U=2
+TASMAVZ model=biz_erkek4 on=3 profil=0 kapali=0 | eski: profil=273 toplam=276 | vz_O=1 vz_U=1 agiz_o=1
+TASMAVZ model=biz_kadin on=0 profil=0 kapali=0 | eski: profil=142 toplam=142 | 0
+TASMAVZ model=biz_kadin2 on=1 profil=0 kapali=0 | eski: profil=495 toplam=496 | vz_U=1
+TASMAVZ model=biz_kadin3 on=1 profil=0 kapali=0 | eski: profil=0 toplam=1 | vz_ACIK=1
+TASMAVZ model=biz_kesis on=0 profil=0 kapali=0 | eski: profil=181 toplam=181 | 0
+TASMAVZ model=biz_mizrakci on=0 profil=0 kapali=0 | eski: profil=218 toplam=218 | 0
+TASMAVZ model=biz_muhafiz on=40 profil=0 kapali=0 | eski: profil=0 toplam=40 | vz_ACIK=2 vz_O=10 vz_U=12 vz_ACIK+gulumse=6 agiz_o=10
+TASMAVZ model=biz_okcu on=6 profil=0 kapali=0 | eski: profil=171 toplam=177 | vz_O=1 vz_U=4 agiz_o=1
+TASMAVZ model=biz_papaz on=5 profil=0 kapali=0 | eski: profil=157 toplam=162 | vz_O=1 vz_U=3 agiz_o=1
+TASMAVZ model=biz_saray_1 on=1 profil=0 kapali=0 | eski: profil=360 toplam=361 | vz_U=1
+TASMAVZ model=biz_saray_2 on=14 profil=0 kapali=0 | eski: profil=589 toplam=603 | vz_F=14
+TASMAVZ model=bizans_pecheli on=8 profil=0 kapali=0 | eski: profil=418 toplam=426 | vz_O=1 vz_U=3 vz_I=3 agiz_o=1
+TASMAVZ model=buro_cemal on=0 profil=0 kapali=0 | eski: profil=196 toplam=196 | 0
+TASMAVZ model=buro_hatice on=6 profil=0 kapali=0 | eski: profil=480 toplam=486 | vz_O=1 vz_U=4 agiz_o=1
+TASMAVZ model=buro_memur on=0 profil=0 kapali=0 | eski: profil=553 toplam=553 | 0
+TASMAVZ model=buro_memure on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=buro_nuran on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=buro_riza on=58 profil=0 kapali=0 | eski: profil=480 toplam=538 | vz_O=14 vz_U=19 vz_F=11 agiz_o=14
+TASMAVZ model=buro_sabri on=0 profil=0 kapali=0 | eski: profil=351 toplam=351 | 0
+TASMAVZ model=cavus on=0 profil=0 kapali=0 | eski: profil=3 toplam=3 | 0
+TASMAVZ model=cayci on=0 profil=0 kapali=0 | eski: profil=23 toplam=23 | 0
+TASMAVZ model=cemil on=6 profil=0 kapali=0 | eski: profil=43 toplam=49 | vz_O=2 vz_U=2 agiz_o=2
+TASMAVZ model=ceneviz_asker on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=ceneviz_tuccar on=1 profil=0 kapali=0 | eski: profil=429 toplam=433 | vz_U=1
+TASMAVZ model=cengiz on=0 profil=0 kapali=0 | eski: profil=143 toplam=143 | 0
+TASMAVZ model=curie on=0 profil=0 kapali=0 | eski: profil=166 toplam=166 | 0
+TASMAVZ model=deniz on=3 profil=0 kapali=0 | eski: profil=436 toplam=439 | vz_O=1 vz_U=1 agiz_o=1
+TASMAVZ model=dervis on=5 profil=0 kapali=0 | eski: profil=424 toplam=429 | vz_O=2 vz_ACIK+gulumse=1 agiz_o=2
+TASMAVZ model=deveci on=22 profil=0 kapali=0 | eski: profil=0 toplam=22 | vz_O=2 vz_U=2 vz_F=16 agiz_o=2
+TASMAVZ model=diyojen on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=dragan on=2 profil=0 kapali=0 | eski: profil=194 toplam=196 | vz_O=1 agiz_o=1
+TASMAVZ model=ece on=5 profil=0 kapali=0 | eski: profil=349 toplam=354 | vz_O=1 vz_U=3 agiz_o=1
+TASMAVZ model=edirneli_kadin on=0 profil=0 kapali=0 | eski: profil=394 toplam=394 | 0
+TASMAVZ model=edison on=1 profil=0 kapali=0 | eski: profil=441 toplam=442 | vz_U=1
+TASMAVZ model=einstein on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=evliya on=6 profil=0 kapali=0 | eski: profil=181 toplam=189 | vz_O=2 vz_U=2 agiz_o=2
+TASMAVZ model=fatih on=29 profil=0 kapali=1 | eski: profil=155 toplam=185 | vz_O=5 vz_U=7 vz_E=1 vz_I=1 vz_F=5 vz_KAPALI=1 vz_ACIK+gulumse=4 agiz_o=5 agiz_e=1
+TASMAVZ model=fesli_efendi on=0 profil=0 kapali=0 | eski: profil=146 toplam=146 | 0
+TASMAVZ model=firuz on=0 profil=0 kapali=0 | eski: profil=56 toplam=56 | 0
+TASMAVZ model=fotrlu_1920 on=4 profil=0 kapali=0 | eski: profil=327 toplam=331 | vz_O=1 vz_U=2 agiz_o=1
+TASMAVZ model=gagarin on=0 profil=0 kapali=0 | eski: profil=245 toplam=245 | 0
+TASMAVZ model=galata_balikci on=2 profil=0 kapali=0 | eski: profil=0 toplam=2 | vz_F=2
+TASMAVZ model=galata_ikiz on=5 profil=0 kapali=0 | eski: profil=2 toplam=7 | vz_ACIK=1 vz_O=1 vz_ACIK+gulumse=2 agiz_o=1
+TASMAVZ model=galata_noter on=0 profil=0 kapali=0 | eski: profil=132 toplam=133 | 0
+TASMAVZ model=galata_sarapci on=4 profil=0 kapali=0 | eski: profil=0 toplam=4 | vz_I=4
+TASMAVZ model=galileo on=0 profil=0 kapali=0 | eski: profil=10 toplam=10 | 0
+TASMAVZ model=giustiniani on=1 profil=0 kapali=0 | eski: profil=615 toplam=616 | vz_F=1
+TASMAVZ model=giustiniani2 on=1 profil=0 kapali=0 | eski: profil=595 toplam=596 | vz_U=1
+TASMAVZ model=grant on=1 profil=0 kapali=0 | eski: profil=466 toplam=467 | vz_U=1
+TASMAVZ model=gurani on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=hacli_sovalye on=0 profil=0 kapali=0 | eski: profil=133 toplam=133 | 0
+TASMAVZ model=halil on=0 profil=0 kapali=0 | eski: profil=219 toplam=219 | 0
+TASMAVZ model=halil2 on=0 profil=0 kapali=0 | eski: profil=28 toplam=28 | 0
+TASMAVZ model=hamal on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=hasan on=1 profil=0 kapali=0 | eski: profil=0 toplam=1 | vz_U=1
+TASMAVZ model=hikmet on=0 profil=0 kapali=0 | eski: profil=170 toplam=170 | 0
+TASMAVZ model=hikmet_genc on=4 profil=0 kapali=0 | eski: profil=187 toplam=191 | vz_O=1 vz_U=2 agiz_o=1
+TASMAVZ model=huseyin on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=imparator on=51 profil=0 kapali=0 | eski: profil=477 toplam=528 | vz_U=2 vz_F=49
+TASMAVZ model=isidoros on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=ismail_hamza on=0 profil=0 kapali=0 | eski: profil=512 toplam=512 | 0
+TASMAVZ model=kadri on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=kanuni on=0 profil=0 kapali=0 | eski: profil=87 toplam=87 | 0
+TASMAVZ model=karaca_bey on=5 profil=0 kapali=0 | eski: profil=266 toplam=271 | vz_O=2 vz_U=1 agiz_o=2
+TASMAVZ model=kasim on=9 profil=0 kapali=0 | eski: profil=651 toplam=660 | vz_U=9
+TASMAVZ model=kleopatra on=1 profil=0 kapali=0 | eski: profil=2 toplam=3 | vz_I=1
+TASMAVZ model=kolomb on=0 profil=0 kapali=0 | eski: profil=71 toplam=71 | 0
+TASMAVZ model=kukuletali on=5 profil=0 kapali=0 | eski: profil=0 toplam=5 | vz_O=2 vz_U=1 agiz_o=2
+TASMAVZ model=kurye on=3 profil=0 kapali=0 | eski: profil=275 toplam=278 | vz_U=2 vz_F=1
+TASMAVZ model=latin_halk_1 on=4 profil=0 kapali=0 | eski: profil=187 toplam=191 | vz_O=1 vz_U=2 agiz_o=1
+TASMAVZ model=latin_halk_2 on=5 profil=0 kapali=0 | eski: profil=293 toplam=298 | vz_O=1 vz_U=3 agiz_o=1
+TASMAVZ model=latin_kaptan_c on=0 profil=0 kapali=0 | eski: profil=47 toplam=47 | 0
+TASMAVZ model=latin_kaptan_v on=0 profil=0 kapali=0 | eski: profil=284 toplam=284 | 0
+TASMAVZ model=leon on=12 profil=0 kapali=0 | eski: profil=0 toplam=12 | vz_ACIK=1 vz_O=1 vz_F=2 vz_ORTA=1 vz_ACIK+gulumse=6 agiz_o=1
+TASMAVZ model=leonardo on=0 profil=0 kapali=0 | eski: profil=105 toplam=105 | 0
+TASMAVZ model=lutfi on=21 profil=0 kapali=2 | eski: profil=81 toplam=104 | vz_ACIK=1 vz_O=1 vz_E=1 vz_I=1 vz_DIS=4 vz_F=4 vz_ORTA=3 vz_KAPALI=2 vz_ACIK+gulumse=4 agiz_o=1 agiz_e=1
+TASMAVZ model=macar_elci on=426 profil=0 kapali=3 | eski: profil=427 toplam=856 | vz_ACIK=3 vz_O=125 vz_U=152 vz_E=3 vz_I=3 vz_DIS=3 vz_F=3 vz_ORTA=3 vz_KAPALI=3 vz_ACIK+gulumse=3 agiz_o=125 agiz_e=3
+TASMAVZ model=marcopolo on=1 profil=0 kapali=0 | eski: profil=315 toplam=316 | vz_U=1
+TASMAVZ model=mimarsinan on=0 profil=0 kapali=0 | eski: profil=1 toplam=1 | 0
+TASMAVZ model=minotto on=0 profil=0 kapali=0 | eski: profil=170 toplam=170 | 0
+TASMAVZ model=mozart on=3 profil=0 kapali=0 | eski: profil=291 toplam=294 | vz_F=3
+TASMAVZ model=mudur on=0 profil=0 kapali=0 | eski: profil=343 toplam=343 | 0
+TASMAVZ model=napolyon on=2 profil=0 kapali=0 | eski: profil=296 toplam=298 | vz_F=2
+TASMAVZ model=nasreddin on=2 profil=0 kapali=0 | eski: profil=250 toplam=252 | vz_F=2
+TASMAVZ model=newton on=1 profil=0 kapali=0 | eski: profil=212 toplam=213 | vz_U=1
+TASMAVZ model=nihat on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=nihat2 on=5 profil=0 kapali=1 | eski: profil=312 toplam=318 | vz_U=2 vz_I=1 vz_DIS=1 vz_F=1 vz_KAPALI=1
+TASMAVZ model=niko on=4 profil=0 kapali=0 | eski: profil=241 toplam=245 | vz_O=1 vz_U=2 agiz_o=1
+TASMAVZ model=niko2 on=5 profil=0 kapali=0 | eski: profil=216 toplam=221 | vz_O=2 vz_U=1 agiz_o=2
+TASMAVZ model=notaras on=6 profil=0 kapali=0 | eski: profil=255 toplam=261 | vz_O=1 vz_U=4 agiz_o=1
+TASMAVZ model=novo_madenci on=0 profil=0 kapali=0 | eski: profil=177 toplam=177 | 0
+TASMAVZ model=ordu_pazarci on=0 profil=0 kapali=0 | eski: profil=497 toplam=497 | 0
+TASMAVZ model=osm_cocuk on=0 profil=0 kapali=0 | eski: profil=275 toplam=275 | 0
+TASMAVZ model=osm_esir on=6 profil=0 kapali=0 | eski: profil=558 toplam=581 | vz_O=1 vz_U=3 vz_I=1 agiz_o=1
+TASMAVZ model=osm_kalpak on=65 profil=0 kapali=0 | eski: profil=20 toplam=85 | vz_I=1 vz_F=64
+TASMAVZ model=osm_sarikli_er on=5 profil=0 kapali=0 | eski: profil=84 toplam=89 | vz_U=5
+TASMAVZ model=osm_sarikli_sivil on=2 profil=0 kapali=0 | eski: profil=378 toplam=380 | vz_U=2
+TASMAVZ model=osm_ulema on=5 profil=0 kapali=0 | eski: profil=546 toplam=551 | vz_O=1 vz_U=2 vz_F=1 agiz_o=1
+TASMAVZ model=osmanli_isci on=4 profil=0 kapali=0 | eski: profil=206 toplam=210 | vz_O=1 vz_U=2 agiz_o=1
+TASMAVZ model=radu on=2 profil=0 kapali=0 | eski: profil=118 toplam=120 | vz_O=1 agiz_o=1
+TASMAVZ model=rehber_2187 on=1 profil=0 kapali=0 | eski: profil=517 toplam=520 | vz_U=1
+TASMAVZ model=rehber_2187b on=4 profil=0 kapali=11 | eski: profil=0 toplam=15 | vz_U=1 vz_DIS=1 vz_F=2 vz_KAPALI=11
+TASMAVZ model=rizzo on=0 profil=0 kapali=0 | eski: profil=1 toplam=1 | 0
+TASMAVZ model=roma_lejyoner on=1363 profil=34 kapali=163 | eski: profil=149 toplam=1683 | vz_ACIK=103 vz_O=119 vz_U=124 vz_E=120 vz_I=136 vz_DIS=144 vz_F=163 vz_ORTA=142 vz_KAPALI=163 vz_ACIK+gulumse=107 agiz_o=119 agiz_e=120
+TASMAVZ model=roma_senator on=0 profil=0 kapali=0 | eski: profil=157 toplam=157 | 0
+TASMAVZ model=s1977_cocuk on=0 profil=0 kapali=0 | eski: profil=298 toplam=298 | 0
+TASMAVZ model=s1977_erkek on=0 profil=0 kapali=0 | eski: profil=412 toplam=412 | 0
+TASMAVZ model=s1977_kadin on=3 profil=0 kapali=0 | eski: profil=362 toplam=365 | vz_U=3
+TASMAVZ model=s2026_erkek on=0 profil=0 kapali=0 | eski: profil=225 toplam=225 | 0
+TASMAVZ model=s2026_kadin on=2 profil=0 kapali=0 | eski: profil=397 toplam=399 | vz_U=1 vz_I=1
+TASMAVZ model=saniye on=0 profil=0 kapali=0 | eski: profil=177 toplam=177 | 0
+TASMAVZ model=sehzade on=2 profil=0 kapali=0 | eski: profil=469 toplam=471 | vz_U=2
+TASMAVZ model=sehzade2 on=0 profil=0 kapali=0 | eski: profil=53 toplam=53 | 0
+TASMAVZ model=servis_soforu on=9 profil=0 kapali=0 | eski: profil=16 toplam=25 | vz_O=2 vz_U=1 vz_F=4 agiz_o=2
+TASMAVZ model=sezar on=0 profil=0 kapali=0 | eski: profil=162 toplam=162 | 0
+TASMAVZ model=sfrancis on=6 profil=0 kapali=0 | eski: profil=595 toplam=601 | vz_O=2 vz_U=2 agiz_o=2
+TASMAVZ model=shakespeare on=5 profil=0 kapali=0 | eski: profil=392 toplam=398 | vz_O=2 vz_U=1 agiz_o=2
+TASMAVZ model=sipahi on=0 profil=0 kapali=0 | eski: profil=428 toplam=428 | 0
+TASMAVZ model=sokrates on=22 profil=0 kapali=3 | eski: profil=0 toplam=25 | vz_ACIK=2 vz_O=3 vz_U=1 vz_E=2 vz_I=2 vz_KAPALI=3 vz_ACIK+gulumse=7 agiz_o=3 agiz_e=2
+TASMAVZ model=sorucu_aga on=5 profil=0 kapali=0 | eski: profil=191 toplam=200 | vz_ACIK=3 vz_O=1 agiz_o=1
+TASMAVZ model=tellal on=0 profil=0 kapali=0 | eski: profil=33 toplam=33 | 0
+TASMAVZ model=tesla on=6 profil=0 kapali=0 | eski: profil=350 toplam=356 | vz_O=1 vz_U=2 vz_F=1 vz_ACIK+gulumse=1 agiz_o=1
+TASMAVZ model=theodoros on=58 profil=0 kapali=0 | eski: profil=380 toplam=438 | vz_O=1 vz_U=1 vz_F=55 agiz_o=1
+TASMAVZ model=tolga on=3 profil=0 kapali=0 | eski: profil=336 toplam=339 | vz_O=1 vz_U=1 agiz_o=1
+TASMAVZ model=tolga2 on=5 profil=0 kapali=0 | eski: profil=437 toplam=442 | vz_O=1 vz_U=1 vz_F=2 agiz_o=1
+TASMAVZ model=tolga_fessiz on=0 profil=0 kapali=0 | eski: profil=412 toplam=412 | 0
+TASMAVZ model=tolga_kaftan on=0 profil=0 kapali=0 | eski: profil=4 toplam=4 | 0
+TASMAVZ model=tolga_pijama on=2 profil=0 kapali=0 | eski: profil=343 toplam=345 | vz_O=1 agiz_o=1
+TASMAVZ model=topcubasi on=0 profil=0 kapali=0 | eski: profil=0 toplam=0 | 0
+TASMAVZ model=tuccar on=7 profil=0 kapali=0 | eski: profil=460 toplam=467 | vz_O=2 vz_U=2 vz_F=1 agiz_o=2
+TASMAVZ model=ulak on=1 profil=0 kapali=0 | eski: profil=369 toplam=370 | vz_U=1
+TASMAVZ model=urban on=0 profil=0 kapali=0 | eski: profil=107 toplam=107 | 0
+TASMAVZ model=usta_mahmud on=3 profil=0 kapali=0 | eski: profil=284 toplam=287 | vz_O=1 vz_U=1 agiz_o=1
+TASMAVZ model=venedik_denizci on=2 profil=0 kapali=0 | eski: profil=1 toplam=3 | vz_DIS=2
+TASMAVZ model=venedik_terzi on=38 profil=0 kapali=0 | eski: profil=34 toplam=73 | vz_ACIK=3 vz_O=3 vz_U=3 vz_E=2 vz_F=10 vz_ACIK+gulumse=12 agiz_o=3 agiz_e=2
+TASMAVZ model=vezir on=4 profil=0 kapali=0 | eski: profil=403 toplam=407 | vz_U=4
+TASMAVZ model=vezir2 on=0 profil=0 kapali=0 | eski: profil=321 toplam=321 | 0
+TASMAVZ model=vlad on=3 profil=0 kapali=0 | eski: profil=160 toplam=163 | vz_O=1 vz_U=1 agiz_o=1
+TASMAVZ model=vlad_cocuk on=6 profil=0 kapali=0 | eski: profil=89 toplam=95 | vz_U=6
+TASMAVZ model=yakovos on=3 profil=0 kapali=0 | eski: profil=13 toplam=16 | vz_F=3
+TASMAVZ model=zaganos on=0 profil=0 kapali=0 | eski: profil=13 toplam=13 | 0
+TASMAVZ_TOPLAM FAIL model=156 piksel=3085 (on=2855 profil=34 kapali=196; eski tanım: profil=33958 toplam=37052) vz_ACIK=146 vz_O=349 vz_U=452 vz_E=161 vz_I=190 vz_DIS=176 vz_F=562 vz_ORTA=167 vz_KAPALI=196 vz_ACIK+gulumse=176 agiz_o=349 agiz_e=161

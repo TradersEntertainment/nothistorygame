@@ -1,0 +1,41 @@
+tr D7_EMP_FORM                  hece=21 ortanca=117.5 ms en_cok=212.5 ms
+tr D33O_T_SINK                  hece=24 ortanca= 20.0 ms en_cok=102.5 ms
+tr D17E_T_BRUTUS_2              hece=18 ortanca= 25.0 ms en_cok=102.5 ms
+tr D0_S_ARROWS                  hece=13 ortanca= 37.5 ms en_cok=167.5 ms
+tr BUR_AMB_G6_5_1               hece= 6 ortanca= 37.5 ms en_cok= 47.5 ms
+tr REACT_CALLIGRAPHER_LIGHTER   hece=16 ortanca= 17.5 ms en_cok=107.5 ms
+tr D10H_G_1                     hece=16 ortanca= 12.5 ms en_cok= 82.5 ms
+tr D10L_G_POLICY                hece=10 ortanca= 25.0 ms en_cok= 47.5 ms
+tr D6_URBAN_SELFIE              hece=16 ortanca= 17.5 ms en_cok= 22.5 ms
+tr D17E_T_RADIO                 hece=18 ortanca= 12.5 ms en_cok= 32.5 ms
+tr D24_T_TAKE_KID               hece=12 ortanca=737.5 ms en_cok=837.5 ms
+tr D34O_U_HIT_BAD               hece=20 ortanca= 17.5 ms en_cok= 82.5 ms
+tr BUR_AMB_G13_2_1              hece=15 ortanca= 22.5 ms en_cok=102.5 ms
+tr REACT_CLERK_BOOK             hece=24 ortanca= 17.5 ms en_cok= 27.5 ms
+tr BUR_AMB_G8_1_3               hece= 7 ortanca= 27.5 ms en_cok= 87.5 ms
+tr D30O_T_DONTLOOK              hece=12 ortanca= 12.5 ms en_cok= 47.5 ms
+tr D20_G_STAGE_6                hece= 7 ortanca=  7.5 ms en_cok= 27.5 ms
+tr NPC_CROWD_CAMP_8             hece=30 ortanca= 27.5 ms en_cok= 57.5 ms
+tr REACT_CLERK_LIGHTER          hece=24 ortanca=100.0 ms en_cok=202.5 ms
+tr D15_Y_T_03                   hece= 6 ortanca= 20.0 ms en_cok=127.5 ms
+tr BUR_AMB_G7_2_2               hece=26 ortanca= 37.5 ms en_cok=142.5 ms
+tr MG_HAG_DOUBLE_FAIR           hece=23 ortanca= 57.5 ms en_cok=257.5 ms
+tr D43O_N_STATIC                hece=13 ortanca= 17.5 ms en_cok= 42.5 ms
+tr D5_H_AFTER_DISHES            hece=25 ortanca= 17.5 ms en_cok= 47.5 ms
+tr DST_JAN_IDLE_3               hece=17 ortanca= 47.5 ms en_cok=107.5 ms
+tr BUR_AMB_G10_7_3              hece=16 ortanca= 20.0 ms en_cok=112.5 ms
+tr DST_ODD_BUMP_O_2             hece=16 ortanca= 15.0 ms en_cok= 67.5 ms
+tr NPC_CROWD_BYZ_10             hece=24 ortanca= 32.5 ms en_cok=157.5 ms
+tr D26_N_LIFT                   hece=13 ortanca= 17.5 ms en_cok= 37.5 ms
+tr BUR_AMB_G2_1_1               hece=12 ortanca=107.5 ms en_cok=277.5 ms
+en D17E_M_AVLU                  hece=13 ortanca=167.5 ms en_cok=212.5 ms
+en BUR_AMB_G1_8_2               hece= 5 ortanca= 37.5 ms en_cok= 52.5 ms
+en BUR_AMB_G16_5_2              hece=14 ortanca= 27.5 ms en_cok=142.5 ms
+en D10B_U_FUSE_LIGHTER          hece=12 ortanca= 22.5 ms en_cok=107.5 ms
+en BUR_AMB_G1_9_3               hece= 8 ortanca= 80.0 ms en_cok=272.5 ms
+en D34O_U_SPARK                 hece= 7 ortanca= 22.5 ms en_cok= 97.5 ms
+en D8_H_PAJAMA                  hece=17 ortanca= 27.5 ms en_cok=122.5 ms
+en D37O_U_03                    hece=11 ortanca= 32.5 ms en_cok=122.5 ms
+en REACT_KID_BOOK               hece=12 ortanca= 47.5 ms en_cok=647.5 ms
+en D29O_B_HOOKS_BAD             hece=12 ortanca= 20.0 ms en_cok= 37.5 ms
+HIZALAMA hece=491 ortanca=22.5 ms p90=122.5 ms le40=69.0% le80=82.5% kapali_mbp=90/98 (91.8%)

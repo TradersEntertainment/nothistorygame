@@ -1,0 +1,4 @@
+== --chapter=11 --autotest (rc=0)
+HAYVAN bayrak acik=1
+YUKLEMEAUDIT_KESIN scene=chapter11 evre=acilis toplam_ms=61675 en_uzun_bosluk_ms=5466 kaynak=props>kare ilk_kare_ms=6388 bosalt_ms=-1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1

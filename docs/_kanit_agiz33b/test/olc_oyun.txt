@@ -1,0 +1,4 @@
+== hikmet oyun
+AGIZOLC anahtar=D3_H_22 ilinti=0.871 gecikme=+1 kare sesli_kare=107 sessizlik_kapandi=0/0 mbp_kapali=3/3
+== nihat oyun
+AGIZOLC anahtar=D10A_N_FORM_3 ilinti=0.796 gecikme=+1 kare sesli_kare=113 sessizlik_kapandi=0/0 mbp_kapali=3/3

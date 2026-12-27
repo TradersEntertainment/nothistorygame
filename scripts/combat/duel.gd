@@ -17,6 +17,7 @@ signal finished_move(kind: String, e: Duelist)
 
 enum P { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, KICK, FINISH }
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+const G := preload("res://scripts/ui/gosterge.gd")
 const PARRY_WIN := 0.28      # normal zorluk; gerçek pencere parry_win (zorluğa göre)
 var parry_win := PARRY_WIN
 const P_WINDUP := 0.3
@@ -45,6 +46,7 @@ var _flash := 0.0
 var _flash_col := Color.RED
 var _msg := ""
 var _msg_t := 0.0
+var _basla_t := 0.0          # düellonun başladığı an (_now)
 var _now := 0.0
 var sword_pivot: Node3D
 var sword: Node3D
@@ -98,6 +100,20 @@ var _hand_back := false
 ## Talim (41o, 42b): elde ve bitiricideki ikizin elinde tahta kılıç. Rakip practice ise bitirici öldürmez: aynı hamle
 ## oynanır, kan yok, rakip yere serilir ve kalkar ("savaşta burada ölürdü").
 var wooden := false
+## Vuruş hissi: toparlanırken basılan vuruş tuşu kısa süre bekletilir (tuş yutulmaz), tutulan vuruşta kılıç geri seker,
+## can çubuklarında inen pay bir an soluk kalır, isabet imi, karşılama anında rakibin çeliğinde parıltı
+const KUYRUK := 0.24
+var _kuyruk := 0.0
+var _sek := 0.0
+var _yorgun := 0.0
+var _msg_col := Color.WHITE
+var _hp_iz := 100.0
+var _hedef_iz := 100.0
+var _iz_kim: Duelist
+var _isabet := 0.0
+var _isabet_col := Color.WHITE
+var _parilti := 0.0
+var _pencerede := false
 
 
 func _ready() -> void:
@@ -120,6 +136,9 @@ func start(p: Player, list: Array[Duelist], p_blade := "kilij") -> void:
 			e.died.connect(_on_died)
 	hp = player.hp if link_player else 100.0
 	parry_win = GameState.diff("parry")
+	_basla_t = _now
+	_son_eylem = _now
+	_sade(true)
 	stamina = 100.0
 	pstate = P.IDLE
 	active = true
@@ -192,6 +211,7 @@ func stop(keep_drawn := false) -> void:
 	_bot_home = Vector3.INF
 	active = false
 	visible = false
+	_sade(false)
 	if is_in_group("active_duel"):
 		remove_from_group("active_duel")
 	if player:
@@ -210,8 +230,18 @@ func stop(keep_drawn := false) -> void:
 			if is_instance_valid(n):
 				n.visible = true
 		_stowed.clear()
-		player.keep_drawn_blade(sword_pivot, shield_pivot if shield_pivot and is_instance_valid(shield_pivot) else null,
-			[], _hand_back)
+		var kp: Node3D = shield_pivot if shield_pivot and is_instance_valid(shield_pivot) else null
+		var sp := sword_pivot
+		var ke: HandRig = _kilic_el if is_instance_valid(_kilic_el) else null
+		var kk: HandRig = _kalkan_el if kp and is_instance_valid(_kalkan_el) else null
+		var cam := player.camera
+		var tut := _kalkan_tut
+		var eks := _kalkan_eksen
+		player.keep_drawn_blade(sp, kp, [], _hand_back, func():
+			if ke:
+				kilic_kolu(ke, sp, cam)
+			if kk:
+				kalkan_kolu(kk, kp, cam, tut, eks))
 		sword_pivot = null
 		shield_pivot = null
 		_hand_back = false
@@ -280,7 +310,7 @@ func _on_died(d: Duelist) -> void:
 		GameState.combat_add("kills")
 		if not d._falling:
 			_say_msg(tr("UI_DUEL_DOWN"), Color("ffd070"))
-	_streak_kill()
+		_streak_kill()
 	if alive_enemies().is_empty() and reserve <= 0:
 		# Bitirici kamerası bitmeden zafer akışı başlamaz (bölüm kamerayı devralmasın)
 		while killcam and active and is_inside_tree():
@@ -339,12 +369,129 @@ func _targetable(e: Duelist) -> bool:
 	return e.is_visible_in_tree() and not e.climbing()
 
 
+# ---------------------------------------------------------------- karşıda rakip var mı
+
+## Rakip oyuncunun karşısında: aynı düzeyde, KARSI_UZAK içinde, gözle gövdesi arasında duvar yok. Hedef, can çubuğu ve vuruş
+## okları yalnız böyle biri varken vardır (20, 22o: hedef barikatın ya da kulenin ardındaydı, oyuncu 20-50 sn boş duvara bakıp
+## havaya sallıyordu).
+const NisanciK := preload("res://scripts/combat/nisanci.gd")
+const KARSI_UZAK := 9.0
+const KARSI_DUSEY := 2.4
+const BAKIS_HIZ := 2.4         # rad/sn: boşta duran bakış yaklaşan rakibe bu hızla döner
+var arayuz := 0.0              # göstergelerin görünürlüğü (0..1)
+var _gor := {}                 # kişi no -> [son bakılan an, açık mı, son açık olduğu an]
+var _karsi_t := -9.0           # hedefin son kez kadrajda olduğu an
+var _bak_iz := Vector2.INF     # bakışın geçen karedeki yönü: değiştiyse oyuncu (fare, kol) çevirmiştir
+var _bak_el := -9.0            # oyuncunun bakışı son çevirdiği an
+
+
+func karsida(e: Duelist) -> bool:
+	if e == null or not is_instance_valid(e) or not e.alive() or not _targetable(e):
+		return false
+	var to := e.global_position - player.global_position
+	if absf(to.y) > KARSI_DUSEY or Vector2(to.x, to.z).length() > KARSI_UZAK + (1.5 if e == target else 0.0):
+		return false
+	return _goruluyor(e)
+
+
+## Göz hattı açık mı (0,15 sn'de bir bakılır; araya bir an direk girince düşmesin diye 0,6 sn unutulmaz)
+func _goruluyor(e: Duelist) -> bool:
+	var id := e.get_instance_id()
+	var k: Array = _gor.get(id, [-9.0, false, -9.0])
+	if _now - float(k[0]) > 0.15:
+		var ok := _hat_acik(e.global_position + Vector3(0, 1.2, 0)) or _hat_acik(e.global_position + Vector3(0, 1.6, 0))
+		k = [_now, ok, _now if ok else k[2]]
+		_gor[id] = k
+	return bool(k[1]) or _now - float(k[2]) < 0.6
+
+
+## Gözden noktaya katı (duvar, barikat, siper) girmiyor mu; insanlar ve görünmez sınırlar sayılmaz
+func _hat_acik(p: Vector3, goz := Vector3.INF) -> bool:
+	if goz == Vector3.INF:
+		goz = player.camera.global_position
+	var ex: Array[RID] = [player.get_rid()]
+	var space := player.get_world_3d().direct_space_state
+	for _i in 6:
+		var q := PhysicsRayQueryParameters3D.create(goz, p, 1, ex)
+		var h := space.intersect_ray(q)
+		if h.is_empty():
+			return true
+		var c := h["collider"] as CollisionObject3D
+		if c == null or (not Duelist._is_person_part(c) and NisanciK._kati(c)):
+			return false
+		ex.append(c.get_rid())
+	return true
+
+
+func _kadrajda(p: Vector3, esik := 0.62) -> bool:
+	return (-player.camera.global_basis.z).dot((p - player.camera.global_position).normalized()) > esik
+
+
+func _arayuz_tick(delta: float) -> void:
+	if killcam or (target != null and (_kadrajda(target.global_position + Vector3(0, 1.2, 0)) \
+			or (target.target == player and target.state == Duelist.St.WINDUP))):
+		_karsi_t = _now
+	var var_mi := _now - _karsi_t < 0.5
+	arayuz = move_toward(arayuz, 1.0 if var_mi else 0.0, delta * (6.0 if var_mi else 2.5))
+
+
+## Dövüşün başında bakış: görünen ilk rakibe; hiçbiri görünmüyorsa geleceği yolun görünen ilk noktasına. Duvara dönülmez.
+func gelene_bak() -> void:
+	var l := alive_enemies()
+	for e in l:
+		if e.is_visible_in_tree() and _hat_acik(e.global_position + Vector3(0, 1.4, 0)):
+			player.face(e.global_position + Vector3(0, 1.5, 0))
+			return
+	for e in l:
+		for p: Vector3 in e.path:
+			if p.distance_to(player.global_position) > 1.5 and _hat_acik(p + Vector3(0, 1.4, 0)):
+				player.face(p + Vector3(0, 1.5, 0))
+				return
+
+
+## Karşıda kimse yokken bakış görünen, yaklaşan rakibe yumuşakça döner. Oyuncu bakışı kendi çeviriyorsa karışmaz.
+func _bakis_tick(delta: float) -> void:
+	var simdi := Vector2(player.rotation.y, player.camera.rotation.x)
+	if _bak_iz != Vector2.INF and (absf(wrapf(simdi.x - _bak_iz.x, -PI, PI)) > 0.002 or absf(simdi.y - _bak_iz.y) > 0.002):
+		_bak_el = _now
+	_bak_iz = simdi
+	if arayuz > 0.6 or killcam or blocking or pstate != P.IDLE or player.frozen or player.is_down or _now - _bak_el < 0.9 \
+			or float(GameState.settings.get("fx", 1.0)) <= 0.0 or GameState.autotest:
+		return
+	var e := _yaklasan()
+	if e == null or not _goruluyor(e):
+		return
+	var to := e.global_position + Vector3(0, 1.3, 0) - player.camera.global_position
+	var yy := wrapf(atan2(-to.x, -to.z) - simdi.x, -PI, PI)
+	var ey := atan2(to.y, Vector2(to.x, to.z).length()) - simdi.y
+	if absf(yy) < 0.12:
+		return
+	var hiz := minf(BAKIS_HIZ, absf(yy) * 3.5 + 0.2)
+	player.rotation.y += signf(yy) * minf(absf(yy), hiz * delta)
+	player.camera.rotation.x += signf(ey) * minf(absf(ey), hiz * 0.5 * delta)
+	_bak_iz = Vector2(player.rotation.y, player.camera.rotation.x)
+
+
+## Oyuncuya gelen en yakın rakip (yolda koşan da)
+func _yaklasan() -> Duelist:
+	var best: Duelist = null
+	var bd := INF
+	for e in alive_enemies():
+		if not _targetable(e):
+			continue
+		var d := e.global_position.distance_to(player.global_position) + (0.0 if e.target == player else 4.0)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
 func _retarget_view() -> void:
 	var fwd := -player.camera.global_transform.basis.z
 	var best: Duelist = null
 	var bs := -INF
 	for e in alive_enemies():
-		if not _targetable(e):
+		if not karsida(e):
 			continue
 		var to := e.global_position + Vector3(0, 1.2, 0) - player.camera.global_position
 		var d := to.length()
@@ -359,7 +506,7 @@ func _retarget() -> void:
 	var best: Duelist = null
 	var bd := INF
 	for e in alive_enemies():
-		if not _targetable(e):
+		if not karsida(e):
 			continue
 		var d := e.global_position.distance_to(player.global_position)
 		if d < bd:
@@ -383,10 +530,13 @@ func _input(event: InputEvent) -> void:
 			or event.is_action_pressed("sword_finish")):
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("sword_attack"):
-		attack(aim)
+	if GameState.yeni_basis(event, "sword_attack"):
+		if pstate == P.IDLE and not blocking:
+			attack(aim)
+		else:
+			_kuyruk = KUYRUK
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("sword_block"):
+	elif GameState.yeni_basis(event, "sword_block"):
 		_block_t0 = _now
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("sword_kick"):
@@ -422,7 +572,7 @@ func kick() -> void:
 	_kick_hit = false
 	pstate = P.KICK
 	_pt = 0.0
-	Audio.sfx("whoosh_fly", -11.0, 0.9)      # bacak toplanırken kumaş hışırtısı
+	Audio.sfx("bez", -8.5, 0.96)      # bacak toplanırken kumaş hışırtısı
 
 
 ## Tekme darbe anı.
@@ -448,10 +598,10 @@ func _kick_impact() -> void:
 	if GameState.autotest:
 		print("KICK result=%s" % r)
 	# Katmanlı ses: gövdeye oturan tok darbe + bas (ağırlık) + kalkan tangırtısı
-	Audio.sfx("land_thud", 0.0, 0.8 if down else 0.95)
+	Audio.sfx("darbe", -5.5, lerpf(1.0, 0.8 if down else 0.95, 0.35))
 	Audio.sfx("drum_boom", -9.0 if down else -12.0, 1.8)
 	if shielded:
-		Audio.sfx("kick_metal", -7.0, 0.85)
+		Audio.sfx("kalkan_darbe", -6.0, 0.95)
 	Audio.duck(-6.0, 0.4)
 	Fx.hitstop(0.09 if down else 0.07)
 	Fx.trauma(0.5 if down else 0.35)
@@ -487,9 +637,14 @@ func _kick_cam(u: float) -> float:
 
 
 ## Bitirici darbe hazır mı: hedef sersemlemiş (savuşturma ya da tekmeyle) ya da yerde yatıyor, yakında ve önde
+## E başka bir işte (sura dayalı merdiveni itmek): bitirici o basışta gelmez, yazısı da çıkmaz (Melee yazar)
+var e_iste := false
+var isaret := Vector3.INF      # itilecek merdiven kadrajın dışında: soluk ok (Melee yazar)
+
+
 func _finish_ready() -> bool:
 	var e := target
-	if e == null or not e.alive() or pstate != P.IDLE or killcam or e.has_meta("no_finish") or e.has_meta("fin_cool"):
+	if e_iste or e == null or not e.alive() or pstate != P.IDLE or killcam or e.has_meta("no_finish") or e.has_meta("fin_cool"):
 		return false
 	var down := e.state == Duelist.St.DOWN and e._t > 0.45 and e._t < Duelist.DOWN_LIE
 	if e.state != Duelist.St.STAGGER and not down:
@@ -532,8 +687,14 @@ func finish_kind(e: Duelist = null) -> String:
 
 
 func attack(d: int) -> void:
-	if pstate != P.IDLE or stamina < 12.0 or blocking:
+	if pstate != P.IDLE or blocking:
 		return
+	if stamina < 12.0:
+		if _yorgun <= 0.0:          # yetmeyen dayanıklılık: çubuk yanıp söner, kol kalkmaz
+			Audio.sfx("cloth", -14.0, 0.7)
+		_yorgun = 0.6
+		return
+	_kuyruk = 0.0
 	_pdir = d
 	pstate = P.WINDUP
 	_pt = 0.0
@@ -554,6 +715,9 @@ func _process(delta: float) -> void:
 		aim = _aim_from_keys()
 	blocking = (Input.is_action_pressed("sword_block") or (GameState.shots_dir != "" and blocking)) and _guard_broken <= 0.0 and pstate == P.IDLE
 	block_held = block_held + delta if blocking else 0.0
+	if pstate != P.IDLE or blocking:
+		_son_eylem = _now
+	_ipucu_a = move_toward(_ipucu_a, 1.0 if _now - _basla_t < 25.0 or _now - _son_eylem > 5.0 else 0.0, delta * 2.5)
 	if GameState.autotest and not killcam:
 		_bot()
 	# Dayanıklılık yenilenir
@@ -562,14 +726,54 @@ func _process(delta: float) -> void:
 	# Hedef: bakılan yöndeki en yakın rakip (kamera kilidi yok)
 	if not killcam:
 		_retarget_view()
+	_arayuz_tick(delta)
 	# Tekmenin kamera eğimi: yalnız fark uygulanır (fareyle bakış bozulmaz), tekme bitince sıfıra döner
 	if player.camera:
 		var want := _kick_cam(_pt) if pstate == P.KICK else 0.0
 		player.camera.rotation.x += want - _cam_off
 		_cam_off = want
 	_player_tick(delta)
+	if _kuyruk > 0.0:
+		_kuyruk -= delta
+		if pstate == P.IDLE and not blocking and not killcam:
+			attack(aim)
+	_his_tick(delta)
+	_bakis_tick(delta)
 	_pose_sword(delta)
 	queue_redraw()
+
+
+## Göstergelerin yumuşak sayaçları ve karşılama anının habercisi (rakibin çeliği parlar, kısa bir tınlama)
+func _his_tick(delta: float) -> void:
+	_sek = maxf(0.0, _sek - delta * 5.0)
+	_yorgun = maxf(0.0, _yorgun - delta)
+	_isabet = maxf(0.0, _isabet - delta * 4.5)
+	_parilti = maxf(0.0, _parilti - delta * 4.0)
+	_hp_iz = hp if _hp_iz < hp else move_toward(_hp_iz, hp, delta * (12.0 + absf(_hp_iz - hp) * 1.8))
+	if target != _iz_kim:
+		_iz_kim = target
+		_hedef_iz = target.hp if target else 0.0
+	elif target:
+		_hedef_iz = target.hp if _hedef_iz < target.hp else move_toward(_hedef_iz, target.hp, delta * (12.0 + absf(_hedef_iz - target.hp) * 1.8))
+	var ic := target != null and target.state == Duelist.St.WINDUP and target.target == player and target.time_to_impact() <= parry_win
+	if ic and not _pencerede:
+		_parilti = 1.0
+		Audio.sfx("demir_kucuk", -13.0, 1.39)
+	_pencerede = ic
+
+
+## İki çeliğin değdiği yer: kamera ile rakibin göğsü arasında, darbenin geldiği yanda
+func _temas(e: Duelist, d: int, pay := 0.5) -> Vector3:
+	var cam := player.camera
+	var bas := e.global_position + Vector3(0, 1.35, 0)
+	var yan := {Duelist.DIR_LEFT: -0.26, Duelist.DIR_RIGHT: 0.26}.get(d, 0.0) as float
+	return cam.global_position.lerp(bas, pay) + cam.global_basis.x * yan + Vector3(0, 0.2 if yan == 0.0 else 0.02, 0)
+
+
+func _kivilcim(p: Vector3, boy: float) -> void:
+	var sc := get_tree().current_scene as Node3D
+	if sc:
+		Vfx.sparks(sc, p, boy)
 
 
 func _player_tick(delta: float) -> void:
@@ -579,7 +783,7 @@ func _player_tick(delta: float) -> void:
 			if _pt >= P_WINDUP:
 				pstate = P.STRIKE
 				_pt = 0.0
-				Audio.sfx("whoosh_fly", -8.0, 1.8)
+				Audio.sfx("iska", -2.5, 1.28)
 				_resolve_player_swing()
 		P.STRIKE:
 			if _pt >= P_STRIKE:
@@ -618,17 +822,26 @@ func _resolve_player_swing() -> void:
 		Duel.blood(get_tree().current_scene as Node3D, _chest(e), to.normalized(), 0.8)
 	match r:
 		"blocked":
-			_say_msg(tr("UI_DUEL_BLOCKED"), Color("9fb4ff"))
+			_say_msg(GameState.pad_text(tr("UI_DUEL_BLOCKED")), Color("cfdcff"))
 			pstate = P.STAGGER
 			_pt = 0.0
 			player.shake(0.15)
-			Fx.hitstop(0.03)
+			# Çelik çeliğe: kıvılcım, kılıç geldiği yana geri seker
+			_sek = 1.0
+			_kivilcim(_temas(e, _pdir, 0.62), 0.8)
+			if not wooden:
+				Audio.sfx_at("kilic", _temas(e, _pdir, 0.62), 0.0)
+			Fx.hitstop(0.045)
 		"hit":
+			_isabet = 1.0
+			_isabet_col = Color("fff3d6")
 			Audio.stinger("hit", -3.0)
 			Fx.hitstop(0.06)
 			Fx.trauma(0.25)
 		"kill":
 			# Son darbe: kısa donma, ağır çekim, görüş darbesi
+			_isabet = 1.0
+			_isabet_col = Color("ffb040")
 			Audio.stinger("kill")
 			Fx.hitstop(0.09)
 			Fx.slowmo(0.3, 0.55, 0.35)
@@ -657,7 +870,8 @@ func enemy_strike(e: Duelist, d: int) -> void:
 		GameState.bump_stat("parries_total")
 		e.parried()
 		Audio.stinger("parry")
-		Vfx.dust(get_tree().current_scene, e.global_position + Vector3(0, 1.4, 0), 0.2)
+		_kivilcim(_temas(e, d, 0.42), 1.15)
+		_shield_hit = 0.12
 		# Parry: vuruş "oturur" (donma), rakip ağır çekimde sendeler, ekran kenarı altın
 		Fx.hitstop(0.08)
 		Fx.slowmo(0.4, 0.35, 0.25)
@@ -671,9 +885,11 @@ func enemy_strike(e: Duelist, d: int) -> void:
 	if blocking and facing:
 		blocks += 1
 		stamina -= 14.0
-		Audio.sfx("kick_metal", -6.0, 1.3)
+		Audio.sfx_at("kilic_kalkan", e, -4.5, 1.10)
+		_kivilcim(_temas(e, d, 0.36), 0.55)
+		Fx.hitstop(0.03)
 		player.shake(0.2)
-		_say_msg(tr("UI_DUEL_BLOCK"), Color("9fb4ff"))
+		_say_msg(tr("UI_DUEL_BLOCK"), Color("cfdcff"))
 		if stamina <= 0.0:
 			stamina = 0.0
 			_guard_broken = 1.2
@@ -723,8 +939,8 @@ func player_kicked(by: Duelist) -> void:
 	if pstate == P.WINDUP:
 		pstate = P.STAGGER
 		_pt = 0.0
-	Audio.sfx("land_thud", -2.0, 0.9)
-	Audio.sfx("kick_metal", -8.0, 0.8)
+	Audio.sfx("darbe", -7.5, 0.96)
+	Audio.sfx_at("kalkan_darbe", by, -7.5, 0.93)
 	Fx.hitstop(0.06)
 	Fx.trauma(0.35)
 	player.shake(0.5)
@@ -770,7 +986,7 @@ func _recoil(to_enemy: Vector3) -> void:
 func _say_msg(t: String, c: Color) -> void:
 	_msg = t
 	_msg_t = 0.9
-	_flash_col = c if _flash <= 0.0 else _flash_col
+	_msg_col = c
 
 
 ## Test botu: doğru yönde son anda siper (savuşturma), açık rakibe muhafızsız yönden vuruş.
@@ -780,6 +996,7 @@ var bot_idle := false
 ## Test botu tekme atmaz / vurmaz (talimin bitirici dersinde her adım kendi hamlesiyle denensin: kesiş dersinde
 ## karşılamadan sonra tekmeyle yere serip yerde bitiriyor, üç darbeyle sersemletip saplıyordu)
 var bot_no_kick := false
+var tekme_ipucu := true      # kol havadayken okun dışında yanıp sönen tekme tuşu; talimde tekme dersine kadar kapalı (Drill)
 var bot_no_attack := false
 func _bot() -> void:
 	if bot_idle:
@@ -792,13 +1009,18 @@ func _bot() -> void:
 		return
 	var e := target
 	if e == null:
-		for x in alive_enemies():
-			if _targetable(x):
-				e = x
-				break
-		target = e
-	if e == null:
-		_bot_walk(Vector3.ZERO)
+		# Karşıda kimse yok: yaklaşana yürür; göremiyorsa duvara dönmez, havaya sallamaz
+		blocking = false
+		e = _yaklasan()
+		if e == null:
+			_bot_walk(Vector3.ZERO)
+			return
+		var yol := e.global_position - player.global_position
+		yol.y = 0.0
+		if _goruluyor(e):
+			player.face(e.global_position + Vector3(0, 1.45, 0))
+		_bot_walk(yol.normalized() * 3.2 if e.path.is_empty() and e._climb.is_empty() and yol.length() > REACH - 0.2 \
+				and (_bot_home == Vector3.INF or e.global_position.distance_to(_bot_home) < 9.0) else Vector3.ZERO)
 		return
 	player.face(e.global_position + Vector3(0, 1.45, 0))
 	# Uzaktaki rakibe (dostlarla çarpışan, sırasını bekleyen) yürür: oyuncu da öyle yapar
@@ -837,7 +1059,7 @@ func _bot() -> void:
 			and e.global_position.distance_to(player.global_position) < KICK_REACH and (kicks == 0 or randf() < 0.3):
 		kick()
 		return
-	if not bot_no_attack and pstate == P.IDLE and e.state in [Duelist.St.STAGGER, Duelist.St.RECOVER, Duelist.St.IDLE] and stamina > (45.0 if want_kick else 30.0):
+	if not bot_no_attack and pstate == P.IDLE and gap.length() < REACH + 0.6 and e.state in [Duelist.St.STAGGER, Duelist.St.RECOVER, Duelist.St.IDLE] and stamina > (45.0 if want_kick else 30.0):
 		var d := (e.guard + 1) % 3
 		aim = d
 		attack(d)
@@ -872,8 +1094,8 @@ func _build_sword() -> void:
 	sword_pivot = Node3D.new()
 	sword_pivot.set_meta("blade", blade + str(wooden))
 	player.camera.add_child(sword_pivot)
-	sword = Blades.kilij(sword_pivot) if blade == "kilij" else Blades.spathion(sword_pivot)
-	if wooden:
+	sword = Blades.kilic(sword_pivot, blade)
+	if wooden and EsyaModel.k38_el(sword, Blades.bilgi(blade)["tahta"]) == null:      # G38
 		TrainingYard.woodify(sword)
 	# Tutan el (yumruk)
 	var yumruk := Props.ball(sword_pivot, 0.045, Vector3(0, -0.01, 0.0), Color("e6ad88"), Vector3(1.1, 1.3, 1.0), 8)
@@ -884,7 +1106,7 @@ func _build_sword() -> void:
 	# Kalkan: sol elde; sağ tıkla kalkar, yüzü ve gövdeyi örter
 	shield_pivot = Node3D.new()
 	player.camera.add_child(shield_pivot)
-	var sh := Blades.shield(shield_pivot, Color("7a2a24") if blade == "spathion" else Color("2f5a4a"))
+	var sh := Blades.shield(shield_pivot, Blades.bilgi(blade)["kalkan_renk"])
 	sh.rotation_degrees = Vector3(0, 180, 0)
 	Props.strip_outlines(shield_pivot)
 	shield_pivot.scale = Vector3.ONE * 0.55
@@ -898,6 +1120,32 @@ func _build_sword() -> void:
 ## gizlediği için ayrı bir kamera çocuğu olamaz). Yumruk saplı tutuşla (remote; GRIPS_MODEL) kabzayı sarar, başparmak
 ## balçağa doğru. Kalkan eli: kalan (rapor).
 var _kilic_el: HandRig
+## Oyuncunun elindeki silahların ölçüsü Blades.SILAH satırındaki "el" alanındadır (yeni silah oraya yazılır)
+const KAY_ESKI := -0.02      # tutuşu uydurulmamış kol (kumanda tutuşu)
+
+
+static func silah_el(ad: String) -> Dictionary:
+	return Blades.bilgi(ad)["el"]
+
+
+## Model yordamsal kılıcın KUTUSUNA ortalanır; kıvrık kılıçta kutunun ortası kabza değildir (kabza elden 4,6 cm açıkta
+## duruyordu, el havayı tutuyordu). Kabzanın kendi ortası düğümün eksenine gelir.
+static func _kabza_ortala(dugum: Node3D, model: Node3D, kabza: Vector2) -> void:
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	var inv := dugum.global_transform.affine_inverse()
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var xf := inv * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var q := xf * v
+				if q.y > kabza.x and q.y < kabza.y:
+					lo = lo.min(Vector2(q.x, q.z))
+					hi = hi.max(Vector2(q.x, q.z))
+	if lo.x < INF:
+		var o := (lo + hi) * 0.5
+		model.position -= Vector3(o.x, 0, o.y)
 
 
 func _model_kilic_el(yumruk: MeshInstance3D) -> void:
@@ -906,17 +1154,21 @@ func _model_kilic_el(yumruk: MeshInstance3D) -> void:
 	var ad: String = player._kol_adi()
 	if ad == "":
 		return
+	var silah := silah_el(blade)
 	if not wooden:
-		var m := "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion"
-		var e: Array = [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]
-		EsyaModel.degistir(sword, m, {"e": e, "golge": false})
+		var km := EsyaModel.degistir(sword, silah.model, {"e": silah.e, "golge": false})
+		if km != null and not OS.has_environment("GDERI_YUMRUK0"):
+			_kabza_ortala(sword, km, silah.kabza)
 	var r := HandRig.new()
 	r.kol = ad
 	sword_pivot.add_child(r)
 	if not r.model_mi():
 		r.queue_free()
 		return
-	r.pose("remote")
+	# Kumanda tutuşunda parmaklar kabzaya değmiyor, el yarı açık duruyordu: kabzaya uydurulmuş yumruk (GDERI_YUMRUK0=1: eskisi)
+	var yumruk_mu := (HandRig.GRIPS_MODEL.get(HandRig.EL_KOLU.get(ad, ad), {}) as Dictionary).has(silah.tut) and not OS.has_environment("GDERI_YUMRUK0")
+	r.pose(silah.tut if yumruk_mu else "remote")
+	r.set_meta("sap_kay", silah.kay if yumruk_mu else KAY_ESKI)
 	r.name = "KilicEl"
 	_kilic_el = r
 	yumruk.visible = false
@@ -933,14 +1185,18 @@ const SAG_OMUZ := Vector3(0.22, -0.55, 0.15)
 
 
 func _kilic_el_yerles() -> void:
-	if _kilic_el == null or not is_instance_valid(_kilic_el) or not sword_pivot.is_inside_tree():
+	kilic_kolu(_kilic_el, sword_pivot, player.camera)
+
+
+## Dövüşten sonra elde kalan kılıç da kullanır (Player.keep_drawn_blade): kol son vuruşun açısında donup kalıyordu
+static func kilic_kolu(el: HandRig, pivot: Node3D, cam: Camera3D) -> void:
+	if el == null or not is_instance_valid(el) or pivot == null or not pivot.is_inside_tree():
 		return
-	var cam := player.camera
-	var bilek: Vector3 = cam.to_local(sword_pivot.global_transform * Vector3(0, -0.06, 0.04))
+	var bilek: Vector3 = cam.to_local(pivot.global_transform * Vector3(0, -0.06, 0.04))
 	var yon_cam := (SAG_OMUZ - bilek).normalized()
-	var pb := sword_pivot.global_transform.basis
+	var pb := pivot.global_transform.basis
 	var yon := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
-	_kilic_el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, -0.02, 0), 1.0 / 0.62)
+	el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, el.get_meta("sap_kay", KAY_ESKI), 0), 1.0 / 0.62)
 
 
 ## Kalkan (sahibi: "sol eldeki kalkan çok kötü"): model açıkken prosedürel kırmızı/yeşil diskin yerine gerçek kalkan
@@ -955,8 +1211,6 @@ var _kalkan_tut := Vector3.ZERO           # tutamak, kalkan pivotu yereli
 const KALKAN_OLCEK := 0.55
 ## [model, boy (m), tutamak ekseni (kalkan pivotu yereli)]: Bizans kalkanı uzun (damla), tutamağı dikey; Osmanlı kalkanı
 ## yuvarlak (çap), tutamağı yatay (üstünde kol kayışı)
-const KALKAN_MODEL := {"spathion": ["silah/silah_bizans_kalkan", 0.85, Vector3(0, -1, 0)],
-	"kilij": ["silah/silah_kalkan_osm2", 0.62, Vector3(-1, 0, 0)]}
 var _kalkan_eksen := Vector3(-1, 0, 0)
 const SOL_OMUZ := Vector3(-0.22, -0.55, 0.15)
 
@@ -964,7 +1218,7 @@ const SOL_OMUZ := Vector3(-0.22, -0.55, 0.15)
 func _model_kalkan(sh: Node3D) -> void:
 	if not GModel.acik() or player == null or sh == null:
 		return
-	var ks: Array = KALKAN_MODEL.get(blade, KALKAN_MODEL["kilij"])
+	var ks: Array = Blades.SILAH.get(blade, Blades.SILAH["kilij"])["kalkan_model"]
 	var ad := str(ks[0])
 	if not EsyaModel.var_mi(ad):
 		ad = "silah/silah_kalkan"
@@ -1036,18 +1290,21 @@ func _tutamak(sh: Node3D, inst: Node3D) -> Vector3:
 
 
 func _kalkan_el_yerles() -> void:
-	if _kalkan_el == null or not is_instance_valid(_kalkan_el) or shield_pivot == null or not shield_pivot.is_inside_tree():
+	kalkan_kolu(_kalkan_el, shield_pivot, player.camera, _kalkan_tut, _kalkan_eksen)
+
+
+static func kalkan_kolu(el: HandRig, pivot: Node3D, cam: Camera3D, tut: Vector3, eksen: Vector3) -> void:
+	if el == null or not is_instance_valid(el) or pivot == null or not pivot.is_inside_tree():
 		return
-	var cam := player.camera
-	var bilek: Vector3 = cam.to_local(shield_pivot.global_transform * _kalkan_tut)
+	var bilek: Vector3 = cam.to_local(pivot.global_transform * tut)
 	var yon_cam := (SOL_OMUZ - bilek).normalized()
-	var pb := shield_pivot.global_transform.basis
+	var pb := pivot.global_transform.basis
 	var z := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
 	# Avuç çerçevesi (aynalı, det −1): x serçe parmak yanı = tutamak ekseni boyunca (yatay tutamakta dışa: pivotun −X'i,
 	# bisiklet gidonu gibi; dikey tutamakta aşağı: başparmak yukarı), y el sırtı, z ön kol
-	var x := _kalkan_eksen
+	var x := eksen
 	x = (x - z * z.dot(x)).normalized()
-	_kalkan_el.yerlestir(Basis(x, x.cross(z), z), z, _kalkan_tut, 1.0 / KALKAN_OLCEK)
+	el.yerlestir(Basis(x, x.cross(z), z), z, tut, 1.0 / KALKAN_OLCEK)
 
 
 ## [konum, açı(derece)] kamera uzayında.
@@ -1086,6 +1343,9 @@ func _sword_pose() -> Array:
 				return [Vector3(0.05, -0.34, -0.66), Vector3(-80, 0, 0)]
 			return [Vector3(-side * 0.32, -0.22, -0.62), Vector3(-60, 0, side * 72)]
 		P.STAGGER:
+			if _sek > 0.35:          # tutulan vuruş: kılıç indiği yana geri seker, sonra kol düşer
+				var sy := {Duelist.DIR_LEFT: -1.0, Duelist.DIR_RIGHT: 1.0}.get(_pdir, 0.0) as float
+				return [Vector3(0.12 + sy * 0.34, 0.1, -0.34), Vector3(38, 0, -sy * 58)]
 			return [Vector3(0.36, -0.4, -0.45), Vector3(-30, 0, -40)]
 	if blocking:
 		return [Vector3(0.42, -0.34, -0.5), Vector3(-30, 0, -20)]
@@ -1116,7 +1376,7 @@ func _pose_sword(delta: float) -> void:
 		_kalkan_el_yerles()
 	_pose_leg()
 	var pose := _sword_pose()
-	var fast := pstate == P.STRIKE or (pstate == P.FINISH and _fin_pose in ["thrust", "slash_l", "slash_r", "down", "bash"])
+	var fast := pstate == P.STRIKE or _sek > 0.35 or (pstate == P.FINISH and _fin_pose in ["thrust", "slash_l", "slash_r", "down", "bash"])
 	var k := clampf(delta * (28.0 if fast else 14.0), 0.0, 1.0)
 	sword_pivot.position = sword_pivot.position.lerp(pose[0], k)
 	var r: Vector3 = pose[1]
@@ -1156,19 +1416,44 @@ func _pose_leg() -> void:
 
 # ================================================================ HUD
 
+## Koyu kenarlı yay: açık gökte de gece de okunur
+func _yay(c: Vector2, r: float, a0: float, a1: float, col: Color, kal: float) -> void:
+	draw_arc(c, r, a0, a1, 24, Color(0.05, 0.03, 0.02, 0.6 * col.a), kal + 4.0, true)
+	draw_arc(c, r, a0, a1, 24, col, kal, true)
+
+
+## Can / dayanıklılık çubuğu: koyu oluk, inen pay bir an soluk kalır, üstte ince ışık
+func _cubuk(r: Rect2, oran: float, iz: float, renk: Color, kenar := G.PIRINC) -> void:
+	var yari := int(r.size.y * 0.5)
+	var k := G.kutu(Color(0.07, 0.05, 0.04, 0.8), kenar.darkened(0.15), yari + 3, 2)
+	k.shadow_color = Color(0, 0, 0, 0.35)
+	k.shadow_size = 5
+	draw_style_box(k, r.grow(4))
+	if iz > oran + 0.004:
+		draw_style_box(G.kutu(Color("f0d8a8"), Color(0, 0, 0, 0), yari, 0), Rect2(r.position, Vector2(maxf(r.size.x * clampf(iz, 0.0, 1.0), r.size.y), r.size.y)))
+	if oran > 0.004:
+		var d := Rect2(r.position, Vector2(maxf(r.size.x * clampf(oran, 0.0, 1.0), r.size.y), r.size.y))
+		draw_style_box(G.kutu(renk, Color(0, 0, 0, 0), yari, 0), d)
+		draw_line(d.position + Vector2(yari, r.size.y * 0.28), Vector2(d.end.x - yari, d.position.y + r.size.y * 0.28), Color(1, 1, 1, 0.22), maxf(1.5, r.size.y * 0.16))
+
+
 func _draw() -> void:
 	if not active:
 		return
 	var vs := size
 	var c := vs * 0.5
-	var font := ThemeDB.fallback_font
+	var font := get_theme_default_font()
 	# Yön okları: oyuncunun nişanı (beyaz), hedefin muhafızı (mavi yay), gelen saldırı (kırmızı, dolarak)
 	var inc := -1
 	var prog := 0.0
+	# Karşıda görünen rakip yokken ne çubuk ne ok; orta yazılar (BİTİRDİN) sürüyorsa göstergeler onlarla birlikte parlamaz
+	var yazi := _msg_t > 0.0 or _flash > 0.0
+	var goster := arayuz > (0.5 if yazi else 0.0)
+	modulate.a = 1.0 if yazi or not goster else arayuz
 	if target and target.state == Duelist.St.WINDUP and target.target == player:
 		inc = target.dir
 		prog = target.windup_progress()
-	for d in 3:
+	for d in (3 if goster else 0):
 		var ang: float = [PI, 0.0, -PI * 0.5][d]
 		var dv := Vector2(cos(ang), sin(ang))
 		var p := c + dv * 96.0
@@ -1176,35 +1461,59 @@ func _draw() -> void:
 		if d == aim:
 			col = Color("fff3d6") if not blocking else Color("9fe0ff")
 		if d == inc:
-			col = Color("ff3a2a").lerp(Color("ffd070"), 1.0 if prog > 1.0 - parry_win / maxf(target.windup_time, 0.1) else 0.0)
-		_chevron(p, ang, 30.0 + (10.0 if d == aim else 0.0), col, d == inc or d == aim)
+			col = Color("ff3a2a").lerp(Color("ffd070"), 1.0 if _pencerede else 0.0)
+		_chevron(p, ang, 30.0 + (10.0 if d == aim else 0.0) + (8.0 * _parilti if d == inc else 0.0), col, d == inc or d == aim)
 		if d == inc:
-			draw_arc(c, 128.0, ang - 0.45, ang - 0.45 + 0.9 * prog, 16, Color("ff3a2a"), 7.0)
-			# Kol havadayken tekme yere serer (talimde öğretilir): menzildeyse ve tekme hazırsa okun dışında küçük "F"
-			if _kick_cd <= 0.0 and stamina >= KICK_COST and pstate == P.IDLE \
+			_yay(c, 128.0, ang - 0.45, ang - 0.45 + 0.9 * prog, col, 7.0)
+			# Kapanan halka: oka tam oturduğu an darbe iner; altına döndüğünde kalkan kalkarsa karşılama
+			_yay(p, lerpf(74.0, 25.0, prog), 0.0, TAU, Color(col, 0.35 + 0.6 * prog), 5.0 if _pencerede else 2.5)
+			# Kol havadayken tekme yere serer (talimde öğretilir): menzildeyse ve tekme hazırsa okun dışında tekme tuşu
+			if tekme_ipucu and _kick_cd <= 0.0 and stamina >= KICK_COST and pstate == P.IDLE \
 					and target.global_position.distance_to(player.global_position) < KICK_REACH:
-				var kp := c + dv * 162.0 - Vector2(13, 13)
-				draw_rect(Rect2(kp, Vector2(26, 26)), Color(1.0, 0.82, 0.44, 0.85))
-				draw_string(ThemeDB.fallback_font, kp + Vector2(0, 20), "F", HORIZONTAL_ALIGNMENT_CENTER, 26, 18, Color(0.08, 0.06, 0.04))
+				G.tus(self, font, c + dv * 176.0, GameState.pad_text("F"), 0.35 + 0.25 * sin(_now * 12.0))
 		if target and target.alive() and d == target.guard and target.state in [Duelist.St.IDLE, Duelist.St.RECOVER]:
-			draw_arc(c, 70.0, ang - 0.42, ang + 0.42, 10, Color("6fa8ff"), 6.0)
+			_yay(c, 70.0, ang - 0.42, ang + 0.42, Color("6fa8ff"), 6.0)
+	# Karşılama anı: rakibin çeliğinde parıltı
+	if _parilti > 0.0 and target and is_instance_valid(target.sword) and target.sword.is_inside_tree():
+		var kc := target.sword.global_transform * Vector3(0, 0.55, 0)
+		if not player.camera.is_position_behind(kc):
+			var ke := player.camera.unproject_position(kc)
+			var kr := 34.0 * sin(_parilti * PI)
+			for w: Array in [[1.0, Color(1.0, 0.85, 0.5, 0.55)], [0.55, Color(1, 1, 0.94, 0.95)]]:
+				var u: float = kr * w[0]
+				draw_colored_polygon(PackedVector2Array([ke + Vector2(0, -u - 1.0), ke + Vector2(u * 0.13 + 0.5, 0), ke + Vector2(0, u + 1.0), ke + Vector2(-u * 0.13 - 0.5, 0)]), w[1])
+				draw_colored_polygon(PackedVector2Array([ke + Vector2(-u - 1.0, 0), ke + Vector2(0, u * 0.13 + 0.5), ke + Vector2(u + 1.0, 0), ke + Vector2(0, -u * 0.13 - 0.5)]), w[1])
+	# İsabet imi: dört kısa çizgi dışa açılır
+	if _isabet > 0.0:
+		for k in 4:
+			var iv := Vector2.from_angle(PI * 0.25 + k * PI * 0.5)
+			var i0 := 12.0 + 12.0 * (1.0 - _isabet)
+			draw_line(c + iv * i0, c + iv * (i0 + 12.0), Color(0, 0, 0, 0.5 * _isabet), 6.0, true)
+			draw_line(c + iv * i0, c + iv * (i0 + 12.0), Color(_isabet_col, _isabet), 3.0, true)
+	# Alt düzen: altyazı açıkken çubuklar onun üstüne çıkar, tuş ipuçları susar (söz bitince döner); orta yazılar ikisine de
+	# binmez. Çubuklar konuşanın portresinin, "KARŞILADIN!" ve bitirici istemi altyazının üstüne biniyordu.
+	var taban := vs.y
+	var h := _hud()
+	var soz: bool = h != null and h._sub_box != null and h._sub_box.visible
+	if soz:
+		taban = minf(vs.y, h._sub_box.get_global_rect().position.y + 38.0)
+	var hy := vs.y - 108.0
+	var orta_kay := maxf(0.0, c.y + 237.0 - ((taban - 38.0) if soz else (hy - 38.0)))
 	# Can ve dayanıklılık (sol alt)
-	var b := Rect2(Vector2(40, vs.y - 90), Vector2(300, 16))
-	draw_rect(b.grow(3), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(b.position, Vector2(b.size.x * hp / 100.0, b.size.y)), Color("d83a2a"))
-	var sb := Rect2(Vector2(40, vs.y - 64), Vector2(300, 8))
-	draw_rect(sb.grow(2), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(sb.position, Vector2(sb.size.x * stamina / 100.0, sb.size.y)), Color("e0c040") if _guard_broken <= 0.0 else Color("806020"))
+	var az := hp < 30.0
+	if goster:
+		_cubuk(Rect2(Vector2(40, taban - 90), Vector2(300, 16)), hp / 100.0, _hp_iz / 100.0, Color("d83a2a").lerp(Color("ff7a5a"), (0.5 + 0.5 * sin(_now * 7.0)) if az else 0.0))
+		var bitik := _yorgun > 0.0 and fmod(_yorgun, 0.2) > 0.1
+		_cubuk(Rect2(Vector2(40, taban - 62), Vector2(300, 9)), stamina / 100.0, 0.0, Color("e0c040") if _guard_broken <= 0.0 else Color("806020"), Color("ff7a5a") if bitik else G.PIRINC)
 	# Hedefin canı (üst orta)
-	if target and target.alive():
+	if goster and target and target.alive():
 		var tb := Rect2(Vector2(c.x - 200, 60), Vector2(400, 12))
-		draw_rect(tb.grow(3), Color(0, 0, 0, 0.5))
-		draw_rect(Rect2(tb.position, Vector2(tb.size.x * target.hp / target.max_hp, tb.size.y)), Color("d83a2a"))
-		draw_string(font, tb.position + Vector2(0, -8), tr(target.name_key), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("f2e6c9"))
+		_cubuk(tb, target.hp / target.max_hp, _hedef_iz / target.max_hp, Color("d83a2a"))
+		G.yazi(self, font, tb.position + Vector2(0, -11), tr(target.name_key), 18, Color("f2e6c9"), 240.0, HORIZONTAL_ALIGNMENT_LEFT)
 		if target.state in [Duelist.St.STAGGER, Duelist.St.DOWN]:
-			draw_string(font, tb.position + Vector2(260, -8), tr("UI_DUEL_OPEN"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("ffd070"))
+			G.yazi(self, font, tb.position + Vector2(200, -11), tr("UI_DUEL_OPEN"), 18, Color("ffd070"), 200.0, HORIZONTAL_ALIGNMENT_RIGHT)
 			if _finish_ready():
-				_finish_prompt(c + Vector2(0, 205), font)
+				_finish_prompt(c + Vector2(0, 205.0 - orta_kay), font)
 	# Görüş dışından gelen saldırı: ekran kenarında kırmızı ok (arkadan, yandan)
 	var cam := player.camera
 	for e in alive_enemies():
@@ -1219,38 +1528,78 @@ func _draw() -> void:
 		var edge_p := c + dv * minf(c.x, c.y) * 0.85
 		var pulse := 0.6 + 0.4 * sin(_now * 18.0)
 		_chevron(edge_p, ang, 40.0, Color(1.0, 0.23, 0.16, pulse), true)
+	# Karşıda kimse yok: yaklaşan rakip kadrajın dışındaysa hangi yandan geldiğini soluk bir ok söyler
+	if not goster and not killcam:
+		var y := _yaklasan()
+		if y and y.state != Duelist.St.WINDUP and not _kadrajda(y.global_position + Vector3(0, 1.2, 0), 0.7):
+			var yl := cam.global_basis.inverse() * (y.global_position + Vector3(0, 1.2, 0) - cam.global_position)
+			var ya := atan2(yl.z, yl.x)
+			_chevron(c + Vector2(cos(ya), sin(ya)) * minf(c.x, c.y) * 0.85, ya, 30.0, Color(1.0, 0.82, 0.5, 0.4 + 0.25 * sin(_now * 5.0)), true)
+	if isaret != Vector3.INF and not killcam:
+		var ml := cam.global_basis.inverse() * (isaret - cam.global_position)
+		var ma := atan2(ml.z, ml.x)
+		_chevron(c + Vector2(cos(ma), sin(ma)) * minf(c.x, c.y) * 0.85, ma, 26.0, Color(0.49, 0.78, 1.0, 0.45 + 0.2 * sin(_now * 4.0)), true)
 	if _msg_t > 0.0:
-		draw_string(font, c + Vector2(-160, 140), _msg, HORIZONTAL_ALIGNMENT_CENTER, 320, 24, Color(_flash_col, clampf(_msg_t * 2.0, 0.0, 1.0)))
+		# Yazı küçükten zıplayarak gelir, sönerken hafifçe yükselir
+		var zip := clampf((0.9 - _msg_t) / 0.1, 0.0, 1.0)
+		G.yazi_zemin(self, font, c + Vector2(-260, 146.0 - orta_kay - 10.0 * clampf(1.0 - _msg_t * 2.0, 0.0, 1.0)), _msg, int(lerpf(34.0, 27.0, zip)), Color(_msg_col, clampf(_msg_t * 2.0, 0.0, 1.0)), 520.0)
 	if _flash > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_col, _flash * 0.18))
-	# Tuş ipuçları altyazı kutusunun üstüne çıkar: kutu açıkken arkasında kalıp okunmuyordu, altyazıyla da karışıyordu
-	# (görsel denetim: 41O, 42B talim ve düello)
-	var hy := vs.y - 104.0
+		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_col, _flash * (0.18 if _flash_col != Color("ff3a2a") else 0.09)))      # hasarda kenar zaten kızarıyor (Fx.edge); orta yer görünür kalsın
+	if goster and not soz and _ipucu_a > 0.01:
+		_ipuclari(font, Vector2(40, vs.y - 122.0))
+
+
+## Tuş ipuçları: tek sıra kapak (eskiden üst üste iki uzun cümleydi). Dövüşün ilk 25 saniyesinde ve oyuncu 5 saniyedir hiçbir şey
+## yapmıyorsa görünür; metinler aynı iki anahtardan gelir ("tuş: iş (açıklama) · …"), açıklama ayraçları ekrana yazılmaz.
+var _ipucu_a := 0.0
+var _son_eylem := 0.0
+
+
+func _ipuclari(font: Font, at: Vector2) -> void:
+	var l: Array = []
+	var en := 0.0
+	for s in (tr("UI_DUEL_HINT") + " · " + tr("UI_DUEL_HINT2")).split(" · "):
+		var i := s.find(": ")
+		if i <= 0 or i > 18:      # "Sersemleyen ya da yerdeki rakibe E: bitir" sırası gelince kendi istemiyle çıkar
+			continue
+		var tk := GameState.pad_text(s.substr(0, i))
+		var ne := s.substr(i + 2).get_slice(" (", 0)
+		var kw := maxf(28.0, font.get_string_size(tk, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
+		var w := kw + 8.0 + font.get_string_size(ne, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		l.append([tk, ne, kw, w, _ipucu_a * (0.45 if s.begins_with("F") and _kick_cd > 0.0 else 1.0)])
+		en += w + (20.0 if l.size() > 1 else 0.0)
+	# Koyu zemin: kalkan ya da açık renk toprak arkasında da okunsun
+	draw_style_box(G.kutu(Color(0.05, 0.04, 0.03, 0.62 * _ipucu_a), Color(0, 0, 0, 0), 9, 0), Rect2(at.x - 8.0, at.y - 20.0, en + 18.0, 40))
+	var x := at.x
+	for o: Array in l:
+		var a: float = o[4]
+		draw_style_box(G.kutu(Color(0.09, 0.06, 0.04, 0.88 * a), Color(G.PIRINC, a), 7, 2), Rect2(x, at.y - 14.0, o[2], 28))
+		draw_string(font, Vector2(x, at.y + 5.5), o[0], HORIZONTAL_ALIGNMENT_CENTER, o[2], 15, Color(G.KREM, a))
+		draw_string(font, Vector2(x + float(o[2]) + 8.0, at.y + 6.0), o[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(G.KREM, a))
+		x += float(o[3]) + 20.0
+
+
+func _sade(on: bool) -> void:
 	var h := _hud()
-	if h and h._sub_box and h._sub_box.visible:
-		var top := h._sub_box.get_global_rect().position.y
-		if top < hy + 6.0:
-			hy = top - 10.0
-	draw_string(font, Vector2(40, hy), tr("UI_DUEL_HINT"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))
-	draw_string(font, Vector2(40, hy - 18.0), tr("UI_DUEL_HINT2") + ("" if _kick_cd <= 0.0 else "  (%.0f)" % ceilf(_kick_cd)),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))
+	if h:
+		h.dovus = on
 
 
 ## Bitirici istemi: koyu kutu, içinde tuş kapağı (E) ve gelecek hamlenin adı; nabız gibi parlar (gözden kaçmasın).
 ## Eskiden düz bir yazıydı ve "TEKME!" yazısının üstüne biniyordu.
 func _finish_prompt(at: Vector2, font: Font) -> void:
 	var name := tr("UI_DUEL_FINISH_HINT") % tr("UI_FIN_" + finish_kind().to_upper())
-	var key := name.substr(0, 1)
+	var key := "Y" if GameState.pad else name.substr(0, 1)      # kolda bitirici Y'dedir (sword_finish)
 	var rest := name.substr(1).strip_edges().trim_prefix(":").strip_edges()
 	var fs := 22
 	var w := font.get_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 70.0
 	var r := Rect2(at - Vector2(w * 0.5, 22.0), Vector2(w, 44.0))
 	var pulse := 0.75 + 0.25 * sin(_now * 9.0)
-	draw_rect(r, Color(0.05, 0.04, 0.03, 0.72))
-	draw_rect(r, Color(1.0, 0.82, 0.44, pulse), false, 2.0)
-	var kr := Rect2(r.position + Vector2(8, 7), Vector2(30, 30))
-	draw_rect(kr, Color(1.0, 0.82, 0.44, pulse))
-	draw_string(font, kr.position + Vector2(0, 23), key, HORIZONTAL_ALIGNMENT_CENTER, 30, 20, Color(0.08, 0.06, 0.04))
+	var kg := G.kutu(Color(0.07, 0.05, 0.035, 0.86), Color(1.0, 0.82, 0.44, pulse), 10, 2)
+	kg.shadow_color = Color(1.0, 0.7, 0.3, 0.25 * pulse)
+	kg.shadow_size = 9
+	draw_style_box(kg, r)
+	G.tus(self, font, r.position + Vector2(25, 22), key, 0.45 * pulse)
 	draw_string(font, r.position + Vector2(50, 30), rest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffd070"))
 
 
@@ -1260,10 +1609,11 @@ func _chevron(p: Vector2, ang: float, s: float, col: Color, filled: bool) -> voi
 	var tip := p + dv * s * 0.6
 	var a := p - dv * s * 0.4 + nv * s * 0.6
 	var b := p - dv * s * 0.4 - nv * s * 0.6
+	draw_polyline(PackedVector2Array([a, tip, b, a]) if filled else PackedVector2Array([a, tip, b]), Color(0.05, 0.03, 0.02, 0.6 * col.a), 8.0, true)
 	if filled:
 		draw_colored_polygon(PackedVector2Array([tip, a, b]), col)
 	else:
-		draw_polyline(PackedVector2Array([a, tip, b]), col, 4.0)
+		draw_polyline(PackedVector2Array([a, tip, b]), col, 4.0, true)
 
 
 # ================================================================ bitirici (öldürme kamerası)
@@ -1369,6 +1719,8 @@ func _killcam_begin(e: Duelist, dir: Vector3) -> bool:
 		var aim_at := b + Vector3(0, 1.1, 0)
 		if _clearance(p, (aim_at - p).normalized(), p.distance_to(aim_at)) < p.distance_to(aim_at) - 0.3:
 			continue          # rakip kameradan görünmüyor (sütun, sandık)
+		if not _kadraj_acik(p, a, b) or not _kadraj_acik(p - c * 0.4 - Vector3(0, 0.1, 0), a, b):
+			continue          # mazgal deliğinden, köşe ardından: kadrajın çoğu taş
 		# Kamerayla hamle arasında duran ya da kameranın dibindeki kişiler (öbür rakipler, talimde hoca, seyirciler):
 		# az olan açı seçilir (41o'da hocanın kırmızı kaftanı kadrajın yarısını kapatıyordu)
 		var occ := _occluders(p, [aim_at, a + Vector3(0, 1.1, 0)], e).size()
@@ -1407,6 +1759,7 @@ func _killcam_begin(e: Duelist, dir: Vector3) -> bool:
 	if hud:
 		_fin_hud_cine = hud.cinematic
 		hud.set_cinematic(true)
+		hud.bitirici = true
 	visible = false
 	if sword_pivot:
 		sword_pivot.visible = false
@@ -1434,7 +1787,32 @@ func _killcam_begin(e: Duelist, dir: Vector3) -> bool:
 	return true
 
 
+## Bitirici kamerası p'den iki dövüşçüyü gerçekten görüyor mu. Aday yön tek ince ışınla seçiliyordu: ışın mazgal açıklığından
+## dışarı çıkınca en açık yön o sayılıyor, kamera surun dışına düşüp delikten bakıyordu (26o: kadrajın %85'i taş).
+##   1) dövüşçülerin diz, göğüs, baş hizası ve yarım metre iki yanı: üçte birinden çoğu kapalıysa olmaz
+##   2) kadraja yayılan 5 x 3 ışın: dörtte birinden çoğu dövüşten çok önce katıya çarpıyorsa olmaz (yakındaki duvar, diş)
+func _kadraj_acik(p: Vector3, a: Vector3, b: Vector3) -> bool:
+	var orta := (a + b) * 0.5 + Vector3(0, 0.9, 0)
+	var ileri := (orta - p).normalized()
+	var sag := ileri.cross(Vector3.UP).normalized()
+	var kapali := 0
+	for t: Vector3 in [a, b]:
+		for h: float in [0.4, 1.1, 1.6]:
+			for s: float in [-0.5, 0.0, 0.5]:
+				kapali += int(not _hat_acik(t + Vector3(0, h, 0) + sag * s, p))
+	if kapali > 6:
+		return false
+	var ust := sag.cross(ileri)
+	var uz := p.distance_to(orta)
+	kapali = 0
+	for x: float in [-0.75, -0.38, 0.0, 0.38, 0.75]:
+		for y: float in [-0.25, 0.08, 0.4]:
+			kapali += int(not _hat_acik(p + (ileri + sag * x + ust * y).normalized() * uz * 0.7, p))
+	return kapali <= 3
+
+
 var _fin_hidden: Array[Node3D] = []
+const FIN_DIP := 1.3      # merceğin dibi (m)
 var _occ_t := 0.0
 
 
@@ -1450,6 +1828,10 @@ func _killcam_occlusion(delta: float) -> void:
 		looks.push_front(_fin_e.global_position + Vector3(0, 1.1, 0))
 	var cp := _fin_cam.global_position
 	for q in _occluders(cp, looks, _fin_e) + _fence_hits(cp, looks):
+		# Çekim sürerken yalnız merceğin dibine giren kişi gizlenir; arkadan ya da aradan geçen geçer (14 m'ye dek çizgiye
+		# giren her asker gözün önünde siliniyordu: "askerler saliselik yok oluyor")
+		if not q.has_meta("seg_a") and (q.global_position + Vector3(0, 1.0, 0)).distance_to(cp) > FIN_DIP:
+			continue
 		if q.visible:
 			q.visible = false
 			_fin_hidden.append(q)
@@ -1536,6 +1918,8 @@ func _end_killcam() -> void:
 	if not killcam:
 		return
 	killcam = false
+	if _hud():
+		_hud().bitirici = false
 	var pl_ok := player != null and is_instance_valid(player)
 	if _fin_cam and is_instance_valid(_fin_cam):
 		# Kamerayı yalnız hâlâ bizimkiyse geri ver (bölüm bu arada kendi kamerasına geçtiyse dokunma)
@@ -1579,6 +1963,8 @@ func _end_killcam() -> void:
 
 
 func _exit_tree() -> void:
+	if active:
+		_sade(false)
 	_end_killcam()
 	_reset_kick()
 	if _double and is_instance_valid(_double):
@@ -1608,14 +1994,15 @@ func _make_double() -> void:
 	mount.position = Vector3(0, -0.26, 0.02)
 	mount.rotation_degrees = Vector3(90, 0, 0)
 	me.rig.elbow_r.add_child(mount)
-	var sw := Blades.kilij(mount) if blade == "kilij" else Blades.spathion(mount)
+	var kb := Blades.bilgi(blade)
+	var sw := Blades.kilic(mount, blade)
 	sw.scale = Vector3.ONE * 1.25
-	if wooden:
+	if wooden and EsyaModel.k38_el(sw, kb["tahta"]) == null:
 		TrainingYard.woodify(sw)
 	var sm := Node3D.new()
 	me.rig.elbow_l.add_child(sm)
 	me.rig.arm_shield = sm       # Rig önkolun dış yüzüne oturtur
-	Blades.shield(sm, Color("7a2a24") if blade == "spathion" else Color("2f5a4a"))
+	Blades.shield(sm, kb["kalkan_renk"])
 	_double_anim = LimbAnim.new()
 	me.add_child(_double_anim)
 	_double_anim.bind(me.rig)
@@ -1627,11 +2014,13 @@ func _make_double() -> void:
 	# eşya modelleri kurulsun), sonra bekler. Kılıç ve kalkan da gerçek model (birinci şahıstakilerle aynı).
 	if GModel.acik():
 		if not wooden:
-			EsyaModel.degistir(sw, "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion",
-				{"e": [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
+			var ikiz_s := silah_el(blade)
+			var ikiz_k := EsyaModel.degistir(sw, ikiz_s.model, {"e": ikiz_s.ikiz_e})      # ağız öne (rakiplerdeki gibi)
+			if ikiz_k != null and not OS.has_environment("GDERI_YUMRUK0"):
+				_kabza_ortala(sw, ikiz_k, ikiz_s.kabza)
 		for c in sm.get_children():
 			if c is Node3D:
-				Kavrama.model_tak(c as Node3D, "shield_osm" if blade == "kilij" else "shield_biz")
+				Kavrama.model_tak(c as Node3D, kb["kalkan"])
 		get_tree().create_timer(0.25, false).timeout.connect(func():
 			if is_instance_valid(me) and not me.visible:
 				me.process_mode = Node.PROCESS_MODE_DISABLED)
@@ -1677,8 +2066,8 @@ func _cam_shake(amount: float) -> void:
 ## Ölümcül darbe anı: donma, ağır çekim, katmanlı ses (davul + gövde + çelik), koyu kırmızı toon kan, ekran kenarı.
 func _impact(e: Duelist, dir: Vector3, at: Vector3, third: bool, heavy := 1.0) -> void:
 	Audio.stinger("kill", -9.0)
-	Audio.sfx("land_thud", -3.0, 0.6)
-	Audio.sfx("kick_metal", -15.0, 0.62)
+	Audio.sfx("darbe", -8.5, 0.86)
+	Audio.sfx("zirh", -14.5, 0.87)
 	Fx.hitstop(0.1 * heavy)
 	Fx.slowmo(0.28, 0.55, 0.45)
 	Fx.edge(Color(0.4, 0.02, 0.03), 0.3, 0.5)
@@ -1697,10 +2086,16 @@ func _impact(e: Duelist, dir: Vector3, at: Vector3, third: bool, heavy := 1.0) -
 static func blood(parent: Node3D, pos: Vector3, dir: Vector3, size := 1.0) -> void:
 	if parent == null:
 		return
-	var drop := Vfx._sphere(0.04 * size, Vfx._mat(Color.WHITE), 6)
-	Vfx._burst(parent, pos, 18, drop, Vfx._grad([Color("9a141c"), Color("6a0c12"), Color(0.3, 0.02, 0.04, 0.0)]),
+	# Damla gerçek boyunda (≈1-3 cm) ve yuvarlak: 8 cm'lik altı dilimli küreler havada köşeli top gibi duruyordu
+	var drop := Vfx._sphere(0.012 * size, Vfx._mat(Color.WHITE), 10)
+	var dp := Vfx._burst(parent, pos, 40, drop, Vfx._grad([Color("9a141c"), Color("6a0c12"), Color(0.3, 0.02, 0.04, 0.0)]),
 		0.75, Vector2(1.6, 4.2) * size, 30.0, Vector3(0, -9.0, 0), Vector2(0.5, 1.3), (dir + Vector3(0, 0.45, 0)).normalized())
-	var mist := Vfx._sphere(0.13 * size, Vfx._mat(Color(1, 1, 1, 0.8)), 8)
+	var kc := Curve.new()                # damla düşerken incelir, havada asılı boncuk kalmaz
+	kc.add_point(Vector2(0.0, 1.0))
+	kc.add_point(Vector2(0.6, 0.8))
+	kc.add_point(Vector2(1.0, 0.0))
+	dp.scale_amount_curve = kc
+	var mist := Vfx.puf(0.12 * size, Color(1, 1, 1, 0.8))
 	Vfx._burst(parent, pos, 6, mist, Vfx._grad([Color(0.5, 0.05, 0.07, 0.7), Color(0.3, 0.02, 0.04, 0.0)]),
 		0.45, Vector2(0.4, 1.2) * size, 55.0, Vector3(0, -0.6, 0), Vector2(0.8, 1.7), dir)
 
@@ -1741,7 +2136,7 @@ func _fin_thrust(e: Duelist, dir: Vector3, third: bool) -> void:
 	if is_instance_valid(e):
 		if not e.practice:
 			blood(get_tree().current_scene as Node3D, _chest(e), -dir, 0.6)
-		Audio.sfx("whoosh_fly", -12.0, 0.7)
+		Audio.sfx("iska", -11.5, 0.90)
 		_fin_collapse(e, "Death01", 0.9, 1.3)
 
 
@@ -1784,8 +2179,8 @@ func _fin_bash(e: Duelist, dir: Vector3, third: bool) -> void:
 		_fin_pose = "bash"
 		_fp_lunge(dir * 0.3)
 	# Birinci vuruş: yüze
-	Audio.sfx("kick_metal", -4.0, 0.7)
-	Audio.sfx("land_thud", -2.0, 1.0)
+	Audio.sfx_at("kalkan_darbe", e, -3.5, 0.90)
+	Audio.sfx("darbe", -7.0)
 	Fx.hitstop(0.06)
 	if third:
 		_cam_shake(0.4)

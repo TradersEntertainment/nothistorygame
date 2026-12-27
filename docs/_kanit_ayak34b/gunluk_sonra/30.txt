@@ -1,0 +1,7 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter30.tscn azap2@@Node3D@41747 0.00 is ayak=R deger=0.060 kayma_hiz=0.384 kare=2 katman=2 anim= is= at=(10.2, 12.0, 2.3)
+AYAKTANI neden=3 wa=0.00 seyrek=1 guncel=true d=3.6 v34=0.00 dt=0.088 kisi=@Node3D@41747 ebeveyn=@Node3D@41748(Node3D) ebeveyn_y=(10.19, 12.0, 2.3) kok_y=12.00 ga=kip0 bas[false, false] adim[-1.00,-1.00] pel-0.02 isintrue | l taban_y=12.05 isinlar: @StaticBody3D@216@-0.05(bas) onmesh=false ag=BlakBirlesik_2@-0.05(/root/Chapter30/@Node3D@179/BlakGorunus/BlakBirlesik_2) | r taban_y=11.98 isinlar: @StaticBody3D@216@0.02(bas) onmesh=false ag=BlakBirlesik_2@0.02(/root/Chapter30/@Node3D@179/BlakGorunus/BlakBirlesik_2)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter30.tscn azap2@@Node3D@41747 0.00 is ayak=L deger=0.016 kayma_hiz=0.110 kare=1 katman=2 anim= is= at=(10.2, 12.0, 2.3)
+AYAKTANI neden=3 wa=0.00 seyrek=1 guncel=true d=4.3 v34=0.00 dt=0.150 kisi=@Node3D@41747 ebeveyn=@Node3D@41748(Node3D) ebeveyn_y=(10.19, 12.0, 2.3) kok_y=12.00 ga=kip0 bas[false, false] adim[-1.00,-1.00] pel-0.02 isintrue | l taban_y=12.00 isinlar: @StaticBody3D@216@-0.00(bas) onmesh=false ag=BlakBirlesik_2@-0.00(/root/Chapter30/@Node3D@179/BlakGorunus/BlakBirlesik_2) | r taban_y=12.04 isinlar: @StaticBody3D@216@-0.04(bas) onmesh=false ag=BlakBirlesik_2@-0.04(/root/Chapter30/@Node3D@179/BlakGorunus/BlakBirlesik_2)
+AYAKKAYMA_KAPSAM olculen=8815 takilma=725
+AUTOTEST PASS chapter=30 variant= outcome=30.1 gun=3/4 pushed=2 boarders=0 duel=true rifle=4

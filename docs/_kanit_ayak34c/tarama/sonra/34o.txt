@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter34o.tscn osmanli_isci@@Node3D@941 0.00 is ayak=L deger=0.026 kayma_hiz=0.176 kare=1 katman=2 anim=idle is= at=(5.0, 0.0, 6.8)
+AUTOTEST PASS chapter=34o variant= outcome=34O.1 nicks=0 slips=0 calls=8/8 stopped=1 crowd=6 sparks=0 blast=false jam=false hit=true

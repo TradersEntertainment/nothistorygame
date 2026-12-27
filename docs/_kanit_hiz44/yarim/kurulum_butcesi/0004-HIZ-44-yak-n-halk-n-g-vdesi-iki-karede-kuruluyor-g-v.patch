@@ -1,0 +1,73 @@
+From 78c2c2a08cde36f719854c0be4cce36ced8ccbdb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:21:43 +0000
+Subject: [PATCH 4/5] =?UTF-8?q?HIZ=2044:=20yak=C4=B1n=20halk=C4=B1n=20g?=
+ =?UTF-8?q?=C3=B6vdesi=20iki=20karede=20kuruluyor=20(g=C3=B6vde,=20sonra?=
+ =?UTF-8?q?=20e=C5=9Fya=20ve=20ikiz)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/world/ist/hayat_yakin.gd | 30 ++++++++++++++++++++++++------
+ 1 file changed, 24 insertions(+), 6 deletions(-)
+
+diff --git a/scripts/world/ist/hayat_yakin.gd b/scripts/world/ist/hayat_yakin.gd
+index b150376dc..9f80b0b77 100644
+--- a/scripts/world/ist/hayat_yakin.gd
++++ b/scripts/world/ist/hayat_yakin.gd
+@@ -427,18 +427,30 @@ func _h_near(h: Hayvan, n: bool) -> void:
+ 	h.twin.visible = not n
+ 
+ 
+-func _ensure_body(ag: Agent) -> bool:
+-	if ag.body != null:
+-		return true
+-	if _built_frame >= (8 if hizli_isinma else 2):
+-		return false
+-	_built_frame += 1
++## HIZ 44: gövde kurmak iki parça: kişinin kendisi (_govde_ilk) ve eşyası, pişmiş ikizi. Havuz iki karede bir gövde kurar;
++## ilk parça öncesindeki boş karede yapılır (gövdelerin bittiği kareler eskisiyle aynı)
++var _yarim: Agent = null
++var _yarim_govde: Person = null
++
++func _govde_ilk(ag: Agent) -> Person:
+ 	var pr := IstHayatGovde.body(ag.prol, ag.idx, gece)
+ 	pr.name = "Kisi%d" % ag.idx
+ 	pr.visible = false
+ 	pr.process_mode = Node.PROCESS_MODE_DISABLED
+ 	add_child(pr)
+ 	pr.set_process(false)             # Rig'i buradan sürülür (yol açma ve ortam sohbeti çalışmaz)
++	return pr
++
++
++func _ensure_body(ag: Agent) -> bool:
++	if ag.body != null:
++		return true
++	if _built_frame >= (8 if hizli_isinma else 2):
++		return false
++	_built_frame += 1
++	var pr := _yarim_govde if _yarim == ag and is_instance_valid(_yarim_govde) else _govde_ilk(ag)
++	_yarim = null
++	_yarim_govde = null
+ 	IstHayatGovde.dress(pr, ag.prol, ag.idx, gece)
+ 	ag.body = pr
+ 	ag.rig = pr.get("rig") as Rig
+@@ -562,6 +574,12 @@ func _process(delta: float) -> void:
+ 				if ag.body == null:
+ 					if _ensure_body(ag):
+ 						n -= 1
++		elif _yarim == null:
++			for ag in agents:
++				if ag.body == null:
++					_yarim = ag
++					_yarim_govde = _govde_ilk(ag)
++					break
+ 	if _built >= agents.size():
+ 		for h in hayvanlar:
+ 			if h.node == null and _ensure_animal(h):
+-- 
+2.43.0
+

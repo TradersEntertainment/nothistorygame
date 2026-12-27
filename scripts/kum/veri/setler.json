@@ -1,0 +1,8 @@
+{
+ "ova": {"zemin": {"tur": "duz"}},
+ "tepe": {"zemin": {"tur": "tepeli", "yukseklik": 6.0}},
+ "sirt": {"zemin": {"tur": "sirt", "yukseklik": 14.0}},
+ "vadi": {"zemin": {"tur": "vadi", "yukseklik": 16.0}},
+ "kiyi": {"zemin": {"tur": "kiyi", "yukseklik": 8.0, "yore": "kiyi"}},
+ "bos": {"zemin": {"tur": "yok"}}
+}

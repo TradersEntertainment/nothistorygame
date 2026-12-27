@@ -1,0 +1,4 @@
+== --chapter=10 --autotest=next (rc=0)
+HAYVAN bayrak acik=0
+AUTOTEST chapter=10 -> 11 outcome=10O.1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1

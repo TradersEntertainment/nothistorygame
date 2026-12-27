@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma chapter14.tscn sezar@@Node3D@4491 0.00 dur ayak=L deger=0.065 kayma_hiz=0.260 katman=1 anim=idle is= at=(2.5, 0.0, -3.9)
+AUTOTEST PASS chapter=14 variant= outcome=14.1 nihat=N1 tolga=T1 sicil= cuma=

@@ -12,6 +12,8 @@ const LANE := 0.55
 
 var active := true
 var duck := false
+## Kıyıdan aşağı düşüş (m), her döküşte sorulur: hendek doldukça azalır. Boşsa eski setin sığ hendeği (2,5 m)
+var derinlik: Callable
 var _ducked := false
 var pile := Vector3.ZERO
 var drops: Array[Vector3] = []
@@ -24,14 +26,19 @@ func setup(p_pile: Vector3, p_drops: Array[Vector3], n: int, seed := 0) -> void:
 	pile = p_pile
 	drops = p_drops
 	# Toprak yığını: tümsek ve yanında boş sepetler
-	Props.ball(self, 1.6, pile + Vector3(0, -0.35, 0), Color("5a4630"), Vector3(1.2, 0.55, 1.0), 10)
-	Props.ball(self, 1.0, pile + Vector3(0.9, -0.2, 0.6), Color("4e3c28"), Vector3(1.0, 0.6, 1.0), 8)
+	# ASCI 44: iki pürüzsüz top ve dört huniydi; kazılmış, kesek kesek toprak yığını ve boş hasır küfeler
+	var M := preload("res://scripts/level/moloz.gd")
+	var K := preload("res://scripts/level/mutfak.gd")
+	M.dolgu(self, pile + Vector3(0, 0.02, 0), 1.85, 0.82, Color("5a4630"), 60, 5 + seed % 90).scale = Vector3(1.1, 1.0, 0.95)
+	M.dolgu(self, pile + Vector3(1.0, 0.02, 0.7), 1.1, 0.5, Color("4e3c28"), 30, 6 + seed % 90)
 	for i in 4:
 		var a := 0.7 + i * 0.45
-		Props.cyl(self, 0.22, 0.26, pile + Vector3(cos(a), 0, sin(a)) * 2.3 + Vector3(0, 0.13, 0), Color("9a7a48"), Vector3.ZERO, 8, 0.27)
+		if K.esya(self, "esya_sepet", pile + Vector3(cos(a), 0, sin(a)) * 2.45, Vector3(0.54, 0.44, 0.54), i * 67.0) == null:
+			Props.cyl(self, 0.22, 0.26, pile + Vector3(cos(a), 0, sin(a)) * 2.3 + Vector3(0, 0.13, 0), Color("9a7a48"), Vector3.ZERO, 14, 0.27)
 	var sb := Props.solid(self, Vector3(2.6, 1.0, 2.0), pile + Vector3(0, 0.4, 0), Color.WHITE)
 	sb.get_child(0).visible = false
 	sb.set_meta("no_climb", true)
+	sb.set_meta("adim", "soft")      # toprak yığını
 	for i in n:
 		var p := Person.new({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("b3262d"), Color("7a6a58"), Color("5a6a48"), Color("a08050")][(i + seed) % 6],
 			"pants": Color("e8e0d0"), "hat": ["azap", "bork", "turban", "none", "azap", "turban"][(i * 5 + seed) % 6],
@@ -149,14 +156,16 @@ func _unload(m: Dictionary) -> void:
 	if ld != null and is_instance_valid(ld):
 		(ld as Node).queue_free()
 	var at := p.global_position + Vector3(0, 0.9, -0.5)
+	var dus := maxf(float(derinlik.call()), 0.6) if derinlik.is_valid() else 2.5
+	var sure := sqrt((dus + 0.9) / 3.4)
 	for k in 4:
-		var clod := Props.ball(self, _rng.randf_range(0.08, 0.14), Vector3.ZERO, Color("5a4630"), Vector3.ONE, 5)
+		var clod := preload("res://scripts/level/savas_alani.gd").kesek(self, _rng.randf_range(0.08, 0.14))
 		clod.global_position = at + Vector3(_rng.randf_range(-0.2, 0.2), 0, 0)
-		var land := at + Vector3(_rng.randf_range(-0.5, 0.5), -3.4, _rng.randf_range(-1.6, -0.8))
+		var land := at + Vector3(_rng.randf_range(-0.5, 0.5), -0.9 - dus, _rng.randf_range(-1.6, -0.8))
 		var tw := clod.create_tween()
-		tw.tween_property(clod, "global_position", land, _rng.randf_range(0.5, 0.7)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(clod, "global_position", land, _rng.randf_range(0.5, 0.7) * sure).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_callback(clod.queue_free)
-	Vfx.dust(self, p.global_position + Vector3(0, -1.6, -1.4), 0.45)
+	Vfx.dust(self, p.global_position + Vector3(0, -dus * 0.7, -1.4), 0.45)
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(p.global_position) < 14.0 and _rng.randf() < 0.5:
-		Audio.sfx("land_thud", -16.0, _rng.randf_range(0.8, 1.0))
+		Audio.sfx("moloz", -21.0)

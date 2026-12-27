@@ -1,0 +1,1 @@
+ZFIGHT: chapter24, 13, 31o, 23, 11 sahnelerinde ZFIGHT satırı yok (0). Not: zfight_check yalnız BoxMesh'e bakar (GLB'ye kör; DÜZELTME 15) — modelin kanıtı yakın karelerdir.

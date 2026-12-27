@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_kayma chapter21o.tscn biz_muhafiz@@Node3D@1050 0.00 is ayak=L deger=0.211 kayma_hiz=1.299 kare=3 katman=2 anim= is= at=(-0.8, 0.0, -9.0)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter21o.tscn biz_muhafiz@@Node3D@1050 0.00 is ayak=R deger=0.138 kayma_hiz=0.919 kare=1 katman=2 anim= is= at=(-0.8, 0.0, -9.0)
+VISAUDIT_ADAY ayak_kayma chapter21o.tscn biz_mizrakci@@Node3D@1185 0.00 is ayak=R deger=0.221 kayma_hiz=1.472 kare=4 katman=2 anim= is= at=(-0.4, 0.0, -9.400001)
+AUTOTEST PASS chapter=21o variant= outcome=21O.1 dug=6 raid=true ear=false

@@ -1,0 +1,54 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+ESKISUR region=springs bolum=17o dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=90
+DENIZSET galataview GalataSurYeni ucgen=6616
+DENIZSET hornworld DenizSurUzak_740 bolge=springs ucgen=12212 parca=8
+DENIZSET hornworld DenizKuleEugenius bolge=springs ucgen=224
+DENIZSET hornworld DenizSurUzak_2360 bolge=springs ucgen=748 parca=2
+DENIZSET hornworld DenizSurUzak_714 bolge=springs ucgen=14204 parca=13
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+HAYVAN bayrak acik=0
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter17o item=remote
+GDERI gece dolgu sahne=chapter17o.tscn gunes=0.00 ortam=0.45
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi asker_yeniceri_mavi (tip=osm_yeniceri)
+GDERI giydi asker_yeniceri_yesil (tip=osm_yeniceri)
+ZEMIN temas=95 ms=59
+TESPITBLOCK who=siege17 blocker=Skeleton/Mesh (MeshInstance3D) at=(1.6, 0.0, -3.6) eye=(1.6, 1.6, -3.6) dist=192.7
+LORE key=17o placed=3
+YUKLEMEAUDIT scene=chapter17o evre=acilis toplam_ms=10977 en_uzun_bosluk_ms=1098 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=631 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter17o evre=acilis toplam_ms=10977 en_uzun_bosluk_ms=1098 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=631 bosalt_ms=-1
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@29339 deger=0.207 katman=1 is=
+ESKISUR akis bitti ms=10467
+WORLDWALK region=springs shapes=9074 boxes=8868 tris=240288 ms=2272
+CITYLIFE region=springs src=plan era=siege night=true density=0.50 nodes=1026 plazas=19 landmarks=23
+CREW impact hit=true at=(26.5, 2.7, 96.3) target=(30.0, 0.8, 98.2) t=1.53 speed=64.5 elev=7.6 yaw=15.3
+CREW impact hit=true at=(26.1, 2.8, 82.0) target=(30.0, 0.8, 84.4) t=1.44 speed=59.2 elev=7.9 yaw=17.5
+GDERI giydi venedik_denizci (tip=venedik_denizci)
+GDERIAUDIT_ADAY tur=ayak_havada kisi=asker_yeniceri@@Node3D@29451 deger=0.090 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@26503 deger=0.159 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@26617 deger=0.201 katman=1 is=
+AUTOTEST PASS chapter=17o variant=alone outcome=17O.2 acc=1.00 water=2 pours=8.4 kadri=false
+ESYAAUDIT OZET kayit=127 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=16.2 uyanikken_us_kare=0.0 en_kotu_us=2267 kare=1074 tara_us=2242 dugum_us=2 grup_us=180 liste_n=14
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 1 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

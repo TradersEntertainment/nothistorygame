@@ -1,0 +1,8 @@
+Faz C kör inceleme tur 2 (taze iki incelemeci, 6 şerit; harita faz_c2_harita.json). a/b/c (A | B)
+Şerit                     önce                 sonra
+Giustiniani 26 yakın      3/4/2 | 3/3/2        4/5/5 | 4/5/4
+Theodoros 23 yakın        1/1/1 | 2/2/3 (önce: seçenek menüsü ağzın üstünde)   6/6/6 | 5/5/6 (çekim aracı arayüzü gizledi)
+Theodoros 10a yakın       — (G33b çekemedi)    4/4/4 | 3/4/5
+Fatih 43o yakın (kırpım düzeltildi)   —        4/3/5 | 3/2/5
+GÖRSEL KAPI: GEÇMEDİ (en iyi sonra şeridi 6/6/6). Ortak: O/U/Ü yuvarlak değil; m/b/p'de bazı karelerde ağız açık;
+Theodoros'ta açıklık tek yana kayık, diş tek yanda; Fatih'te genlik çok küçük; Giustiniani'de dudak kenarı ince kırmızı çizgi.

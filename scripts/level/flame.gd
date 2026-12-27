@@ -7,7 +7,9 @@ extends RefCounted
 ##   Flame.scatter_flames(parent, xforms)  çoklu ağ alev (dönüşüm: dip noktası, ölçek x=en, y=boy)
 ##   Flame.scatter_glows(parent, xforms)   çoklu ağ hale (ölçek = çap)
 
-const SHADER := preload("res://assets/shaders/flame.gdshader")
+const SHADER := preload("res://scripts/level/alev.gdshader")
+const Gok := preload("res://scripts/level/gok.gd")
+const AtesSesi := preload("res://scripts/ses/ates_sesi.gd")
 
 static var _mats := {}
 static var _flame_mesh: QuadMesh
@@ -33,6 +35,7 @@ static func mat(kind := "flame", energy := 1.6, core := Color("fff0a8"), edge :=
 
 
 static var _day := 0.0
+const GECE_ALEV := "gece_alev"      # bu kümedeki düğümler yalnız gece görünür (update_day)
 
 ## Gün ışığı (0 gece, 1 gündüz): sahnenin gökyüzünün tepe renginden. Duran haleler gündüz söner: gün ışığında ateşin
 ## halesi görünmez, parlak gökte saydam turuncu bir leke olurdu. GameState her 0,3 sn çağırır (şafak geçişini izler).
@@ -43,11 +46,17 @@ static func update_day(vp: Viewport) -> void:
 		env = cam.environment
 	elif vp.world_3d:
 		env = vp.world_3d.environment if vp.world_3d.environment else vp.world_3d.fallback_environment
+	Gok.guncelle(vp, env)
 	var d := 0.0
 	if env and env.background_mode == Environment.BG_SKY and env.sky:
 		var sm := env.sky.sky_material as ProceduralSkyMaterial
 		# Gece lacivert (≈0,18), akşam (≈0,35), şafak ve gündüz mavi (≈0,47–0,5)
-		d = smoothstep(0.3, 0.46, sm.sky_top_color.get_luminance() * sm.sky_energy_multiplier) if sm else 1.0
+		# Açık dünyanın gölgelendirici göğü kendi gündüz payını yazar (gun_akisi: gun_payi)
+		d = smoothstep(0.3, 0.46, sm.sky_top_color.get_luminance() * sm.sky_energy_multiplier) if sm else float(env.get_meta("gun_payi", 1.0))
+	# Sokak kandilleri, kule ateşleri (GECE_ALEV kümesi) gündüz sönük: şafakta söner, akşam yanar
+	for n in vp.get_tree().get_nodes_in_group(GECE_ALEV):
+		if (n as Node3D).visible != (d < 0.5):
+			(n as Node3D).visible = d < 0.5
 	if absf(d - _day) < 0.02:
 		return
 	_day = d
@@ -94,6 +103,19 @@ static func add(parent: Node3D, pos: Vector3, w := 0.5, h := 0.9, glow_size := -
 	var gs := glow_size if glow_size > 0.0 else maxf(w, h) * 2.6
 	_inst(f, glow_mesh(), mat("glow", 0.55, Color("ffd890"), Color("ff7a20")), Vector3(0, h * 0.4, 0), Vector3.ONE * gs)
 	f.set_meta("flame", true)
+	AtesSesi.kaydet(f, [[Vector3(0, h * 0.3, 0), h]])
+	return f
+
+
+## Mum ya da kandil alevi: dibi fitilin ucunda (parlak küçük toplar alev sanılıyordu). boy: alevin metresi
+static func mum(parent: Node3D, dip: Vector3, boy := 0.07) -> Node3D:
+	var f := Node3D.new()
+	f.position = dip
+	parent.add_child(f)
+	_inst(f, flame_mesh(), mat("flame", 1.6), Vector3.ZERO, Vector3(boy * 0.46, boy, boy * 0.46))
+	_inst(f, flame_mesh(), mat("flame", 1.3, Color("fffbe0"), Color("ffb040")), Vector3(0, boy * 0.05, 0), Vector3(boy * 0.24, boy * 0.58, boy * 0.24))
+	_inst(f, glow_mesh(), mat("glow", 0.5, Color("ffd890"), Color("ff7a20")), Vector3(0, boy * 0.45, 0), Vector3.ONE * boy * 4.5)
+	f.set_meta("flame", true)
 	return f
 
 
@@ -109,6 +131,14 @@ static func tongue(parent: Node3D, pos: Vector3, w: float, h: float, energy := 1
 
 static func glow(parent: Node3D, pos: Vector3, size := 0.8, energy := 0.9, core := Color("ffe0a0"), edge := Color("ff8a28")) -> MeshInstance3D:
 	return _inst(parent, glow_mesh(), mat("glow", energy, core, edge), pos, Vector3.ONE * size)
+
+
+## Akşamın pembe göğü yarı gündüz sayılır, haleler solar: ufuktaki büyük ateşin halesi hep yansın diye kendi malzemesini alır
+static func sonmez(m: GeometryInstance3D) -> GeometryInstance3D:
+	var k := m.material_override.duplicate() as ShaderMaterial
+	k.set_shader_parameter("day", 0.0)
+	m.material_override = k
+	return m
 
 
 static func _scatter(parent: Node3D, mesh: Mesh, m: Material, xforms: Array) -> MultiMeshInstance3D:
@@ -135,7 +165,9 @@ static func _scatter(parent: Node3D, mesh: Mesh, m: Material, xforms: Array) -> 
 
 
 static func scatter_flames(parent: Node3D, xforms: Array, energy := 1.5) -> MultiMeshInstance3D:
-	return _scatter(parent, flame_mesh(), mat("flame", energy), xforms)
+	var mi := _scatter(parent, flame_mesh(), mat("flame", energy), xforms)
+	AtesSesi.kaydet(mi, xforms.map(func(x: Transform3D) -> Array: return [x.origin, x.basis.y.length()]))
+	return mi
 
 
 static func scatter_glows(parent: Node3D, xforms: Array, energy := 0.9, core := Color("ffe0a0"), edge := Color("ff8a28")) -> MultiMeshInstance3D:

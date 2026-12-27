@@ -1,0 +1,21 @@
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=0.0 guncellenen_kare=0.0 islem_ms=3342.11
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=7.8 guncellenen_kare=0.0 islem_ms=95.52
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=8.2 guncellenen_kare=0.0 islem_ms=59.26
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=8.1 guncellenen_kare=0.0 islem_ms=65.06
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=8.6 guncellenen_kare=0.0 islem_ms=137.23
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=10.8 guncellenen_kare=0.0 islem_ms=99.77
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=10.2 guncellenen_kare=0.0 islem_ms=52.92
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=8.5 guncellenen_kare=0.0 islem_ms=119.64
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=10.6 guncellenen_kare=0.0 islem_ms=90.40
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=10.0 guncellenen_kare=0.0 islem_ms=79.33
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=10.6 guncellenen_kare=0.0 islem_ms=56.81
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=10.1 guncellenen_kare=0.0 islem_ms=52.15
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=9.4 guncellenen_kare=0.0 islem_ms=81.29
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=7.9 guncellenen_kare=0.0 islem_ms=81.32
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=2.6 guncellenen_kare=0.0 islem_ms=497.98
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.7 guncellenen_kare=0.0 islem_ms=80.50
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.5 guncellenen_kare=0.0 islem_ms=13.38
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.0 guncellenen_kare=0.0 islem_ms=116.39
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.1 guncellenen_kare=0.0 islem_ms=13.61
+YUZPERF bolum=26 yuz=kapali yuz_us_kare=1.8 guncellenen_kare=0.0 islem_ms=13.16
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3

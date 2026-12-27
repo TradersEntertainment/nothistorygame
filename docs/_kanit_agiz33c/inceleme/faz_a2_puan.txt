@@ -1,0 +1,18 @@
+Faz A2 kör karşılaştırma 1 (Python önizleme, 4 model × 7 vizem, önden + 3/4; X/Y haritası faz_a2_harita.json;
+birleşik kare kare/faz_a2/kor_sablon_yerel.jpg: sıra model1_X, model1_Y, … model4_Y). Bütçe 600; şablon 17 sütun.
+Puan a/b/c (İncelemeci A | İncelemeci B)
+hikmet   yerel 6/6/3 | 5/6/2   şablon 7/7/6 | 5/7/5   → ikisi de ŞABLON (yerel: açıklıkta deri dikeni; şablon: burun köşeli + çentik)
+tolga2   yerel 6/6/5 | 5/6/5   şablon 7/7/6 | 6/7/6   → ikisi de ŞABLON (şablon: dinlenme kapalı, yarık yok)
+giust.2  şablon 6/7/5 | 5/6/3  yerel 5/6/4 | 4/5/2    → ikisi de ŞABLON (yerel: dinlenmede yarık, köşe dikeni)
+nihat2   yerel 6/6/4 | 5/6/4   şablon 4/5/3 | 5/5/1   → ikisi de YEREL (şablon: çenede kara üçgen delikler — dolgu UV adası)
+fatih: şablon dolgusu tutmadı (iki yöntem aynı = yerel), karşılaştırılmadı.
+Ortak: O/U yuvarlak değil (küçük A); F alt dudak dişe değmiyor; diş düz çubuk; iç düz koyu boşluk.
+Kökler ve düzeltmeler (karşılaştırma 1'den sonra; kareler kare/faz_a2/sablon_son.jpg):
+ - hikmet burnu / nihat çenesi: şablon bölgesi büyük üçgenlerle burun altına / çeneye dek uzanıyor, kulak kırpma dolgusu
+   burnu düzleştiriyordu → bolge_incelt (bandın 1,8 katından öteye uzanan üçgenin en uzun kenarı bölünür), bant içindeki
+   sınır köşeleri bölgeye, üst dudak bandı ≤ 0,28 × burun–ağız. Fatih'te şablon artık tutuyor (yerel yedek gerekmiyor).
+ - O/U: POZ agiz_o köşe −0,16 → −0,26 z, dudak ortaları 0,15 öne, üst +0,04 / alt −0,03 (sayfa.py = g_deri_yuz.gd).
+ - F: agiz_f alt dudak geri-yukarı (−0,05, 0,04), üst dudak +0,05: üst diş ucu alt dudağın üstünde görünür.
+ - diş: 11 sütun × 3 sıra (gölge / orta / uç), ayrım 0,72, kirli beyaz (212,202,182), uç kesiğin 0,095 ipd altı.
+ - rulo rengi sütun başına dokudaki dudak rengi × boya (≤ hedef): koyu dudaklı dokuda açık somon "ikinci halka" yok.
+ - çene yan profili (1 − u³)^0,6 (süper-elips 2,6 kutu; (1−u²)^0,62 dar ağızda V).

@@ -1,0 +1,2 @@
+AGIZOLC anahtar=D43O_F_DARK_B ilinti=0.700 gecikme=+1 kare sesli_kare=81 sessizlik_kapandi=1/1 mbp_kapali=4/4
+AGIZOLC anahtar=D43O_F_DARK_B ilinti=nan gecikme=+0 kare sesli_kare=85 sessizlik_kapandi=0/0 mbp_kapali=0/4

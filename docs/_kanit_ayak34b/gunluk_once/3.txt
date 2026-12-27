@@ -1,0 +1,6 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY burulma sahne=Chapter3 kisi=hikmet@@Node3D@8236 yan=l kemik=omuz aci=177 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter3 kisi=hikmet@@Node3D@8236 yan=r kemik=omuz aci=-173 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8599 0.00 dur ayak=L deger=0.041 kayma_hiz=0.165 katman=2 anim=idle is= at=(0.8, 0.0, -0.6)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8236 1.78 is ayak=L deger=0.407 kayma_hiz=1.626 katman=2 anim=idle is= at=(-1.0, 0.0, 0.6)
+AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free

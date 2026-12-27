@@ -1,0 +1,13 @@
+VISAUDIT_ADAY ayak_kayma chapter3.tscn saniye@@Node3D@2057 0.00 is ayak=R deger=0.082 kayma_hiz=0.328 kare=2 katman=2 anim=idle is= at=(5.4, 0.0, -26.0)
+VISAUDIT_ADAY ayak_gomuk chapter3.tscn kolomb@@Node3D@5127 0.00 tasi deger=-0.048 kare=2 katman=2 anim=idle is= at=(5.6, 0.0, -20.1)
+VISAUDIT_ADAY ayak_kok_gomuk chapter3.tscn kanuni@@Node3D@5237 0.00 dur deger=-0.047 kare=2 katman=1 anim=idle is= at=(1.6, 0.0, -33.0)
+VISAUDIT_ADAY ayak_gomuk chapter3.tscn newton@@Node3D@6841 0.00 tasi deger=-0.036 kare=2 katman=2 anim=idle is= at=(13.9, 0.0, -39.6)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn kanuni@@Node3D@5237 0.00 dur ayak=L deger=0.085 kayma_hiz=0.340 kare=2 katman=1 anim=idle is= at=(1.6, 0.0, -33.0)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8236 0.87 is ayak=L deger=0.542 kayma_hiz=2.168 kare=2 katman=2 anim=walk is= at=(-1.7, 0.0, -0.5)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8236 0.87 yuru ayak=R deger=0.774 kayma_hiz=3.096 kare=2 katman=2 anim=walk is= at=(-2.3, 0.0, -0.8)
+VISAUDIT_ADAY ayak_gomuk_acilis chapter3.tscn hikmet@@Node3D@8599 0.00 dur deger=-0.079 kare=2 katman=2 anim= is= at=(0.8, 0.0, -0.6)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8599 0.00 dur ayak=L deger=0.194 kayma_hiz=0.775 kare=2 katman=2 anim=idle is= at=(0.8, 0.0, -0.6)
+VISAUDIT_ADAY ayak_gomuk chapter3.tscn hikmet@@Node3D@8599 0.00 dur deger=-0.056 kare=2 katman=2 anim=idle is= at=(0.8, 0.0, -0.6)
+VISAUDIT_ADAY ayak_kayma chapter3.tscn hikmet@@Node3D@8599 0.00 is ayak=L deger=0.115 kayma_hiz=0.307 kare=3 katman=2 anim=idle is= at=(0.8, 0.0, -0.6)
+AYAKKAYMA_KAPSAM olculen=2174 takilma=70
+AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free

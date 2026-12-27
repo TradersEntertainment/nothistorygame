@@ -1,0 +1,4 @@
+== --chapter=16 --autotest=next (rc=0)
+HAYVAN bayrak acik=0
+AUTOTEST chapter=16 -> 14 outcome=16.1
+AUTOTEST PASS chapter=14 variant= outcome=14.1 nihat=N1 tolga=T1 sicil= cuma=

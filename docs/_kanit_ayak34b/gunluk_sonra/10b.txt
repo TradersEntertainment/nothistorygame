@@ -1,0 +1,2 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+AUTOTEST PASS chapter=10b variant= outcome=10B.1 quality=1 risk=1 calc=phone paradox=15

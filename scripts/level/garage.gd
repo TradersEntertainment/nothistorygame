@@ -1,5 +1,6 @@
 class_name Garage
 extends Node3D
+const GARAJ_MODEL := preload("res://scripts/level/garaj_model.gd")
 ## Hikmet'in garajı (Bölüm 1). Bütün geometri kodla, low-poly parçalardan kurulur.
 ## Garaj: x -4..4, z -3..3, tavan 3.2 m. Zamanatör arka duvarın önünde.
 
@@ -31,6 +32,7 @@ var spin := 1.0                     # halkaların dönüş hızı çarpanı
 ## Makinede biri duruyorsa (fragman, sahne): halkalar yatar ve gövdenin çevresinde, bel/göğüs/omuz hizasında
 ## hafif yalpalayarak döner; dikey dönen halkalar içinden geçmez. Ortadaki çekirdek (göğüs hizası) gizlenir.
 var occupied := false
+var takildi := false      # makine takıldı (bölüm 1): yatık halkalar diz boyuna düşer, içerideki paneli ve tekmeyi açık görür
 var _flicker_t := 0.0
 var _mirror_wall: Node3D
 ## Gece üçte yağmurlu sokak (Bölüm 1): garaj kapısı yarıya kadar açık, altından sokak görünür. Kapalıysa eski oda.
@@ -62,6 +64,8 @@ func _ready() -> void:
 	_build_furniture()
 	_build_clutter()
 	_build_machine()
+	if GARAJ_MODEL.ACIK:
+		GARAJ_MODEL.giydir(self)
 	_build_items()
 	if outside:
 		_build_outside()
@@ -106,10 +110,10 @@ var _unwind := 0.0
 func _orbit_rings(delta: float) -> void:
 	if _core:
 		_core.visible = false
-	var hs := [0.75, 1.15, 1.55]
+	var hs := [0.3, 0.5, 0.7] if takildi else [0.75, 1.15, 1.55]
 	for i in rings.size():
 		_orbit_a[i] += delta * spin * (0.5 + i * 0.3) * (1.0 if i % 2 == 0 else -1.0)
-		var tilt := 0.16 * sin(_t * (1.3 + i * 0.4) + i)
+		var tilt := 0.07 * (i - 1) if takildi else 0.16 * sin(_t * (1.3 + i * 0.4) + i)
 		# Halka mesh'i i<2 için dik (X 90°) kurulu: -90° ile yatırılır
 		var flat := Basis(Vector3.RIGHT, -PI / 2.0) if i < 2 else Basis.IDENTITY
 		var target := Transform3D(Basis(Vector3.UP, _orbit_a[i]) * Basis(Vector3.FORWARD, tilt) * flat, Vector3(0, hs[i], 0))
@@ -216,7 +220,10 @@ func _build_furniture() -> void:
 	Props.box(self, Vector3(0.85, 0.05, 3.7), Vector3(-3.5, 0.25, 0.0), C_WOOD_DARK)
 	# Tezgâhın üstünde alet panosu (G26: alet panosu modeli, duvara yaslı, tezgâhın üstünde)
 	# G26b (DÜZELTME 22): pano 1,35 m (üstü 2,28 m; mantar panonun altında): "E = mc² (?)" yazısını örtmez
-	if GModel.koy(self, "istanbul2026_alet_panosu", Vector3(-3.88, 0.93, 0.0), -90.0, {"on": "+x", "ayak": Vector2(2.2, 0.24), "boy": 1.33, "kat": "ahsap"}) == null:
+	var pano_ = GModel.koy(self, "istanbul2026_alet_panosu", Vector3(-3.88, 0.93, 0.0), -90.0, {"on": "+x", "ayak": Vector2(2.2, 0.24), "boy": 1.33, "kat": "ahsap"})
+	if pano_ is Node:
+		set_meta("alet_panosu", pano_)
+	if pano_ == null:
 		Props.box(self, Vector3(0.04, 1.0, 2.4), Vector3(-3.97, 1.7, 0.0), Color("b89060"))
 		for i in 7:
 			Props.box(self, Vector3(0.05, 0.3 + (i % 3) * 0.1, 0.05), Vector3(-3.93, 1.75, -1.0 + i * 0.33), C_METAL)
@@ -254,6 +261,7 @@ func _build_furniture() -> void:
 		Props.box(self, Vector3(0.04, 0.45, 0.04), p, C_WOOD_DARK)
 	var chair := Props.solid(self, Vector3(0.48, 0.97, 0.48), Vector3(-2.2, 0.485, -0.9), Color.WHITE)      # sandalyenin içinden yürünmesin
 	chair.get_child(0).visible = false
+	sandalye_kati = chair
 
 
 func _build_machine() -> void:
@@ -481,8 +489,9 @@ void fragment() {
 	d.cyl(0.08, 0.5, Vector3(2.35, 0.25, -2.5), Color("b3262d"), Vector3.ZERO, 10)
 	d.box(Vector3(0.1, 0.05, 0.04), Vector3(2.35, 0.53, -2.5), Color("2a2a2a"))
 	# Pizza kutusu ve üstünde boş çay bardağı (Hikmet'in sandalyesinin yanında)
-	d.box(Vector3(0.42, 0.05, 0.42), Vector3(-2.75, 0.025, -0.35), Color("c8a878"), Vector3(0, 18, 0))
-	d.cyl(0.028, 0.08, Vector3(-2.7, 0.09, -0.3), Color("c8b8a0"), Vector3.ZERO, 8, 0.8)
+	# G43: köşesi Hikmet'in sandalyeden makineye giden adımının üstündeydi, ayak ucu kutuya giriyordu (-2,75, -0,35)
+	d.box(Vector3(0.42, 0.05, 0.42), Vector3(-2.8, 0.025, -0.2), Color("c8a878"), Vector3(0, 18, 0))
+	d.cyl(0.028, 0.08, Vector3(-2.75, 0.09, -0.15), Color("c8b8a0"), Vector3.ZERO, 8, 0.8)
 	# Tavan: açık borular ve asılı bisiklet (kapının yanında)
 	for z: float in [-2.55, 1.2]:
 		d.cyl(0.05, W, Vector3(0, H - 0.18, z), Color("7a808a"), Vector3(0, 0, 90), 8)
@@ -525,6 +534,9 @@ void fragment() {
 ## çevresindeki apartmanlar (GarageStreet), yağmur ve sıçramalar; arada bir araba geçer, farları kapının altından
 ## garaja vurur. Garajın içinden kapı açıklığına her açıdan bakılabildiği için dış dünya her yöne kapanır.
 func _build_outside() -> void:
+	if preload("res://scripts/level/garaj_model.gd").ACIK:
+		preload("res://scripts/level/sokak_model.gd").disari(self)
+		return
 	# Sokağın kendisi (yol, kaldırım, komşu ve karşı binalar, ağaçlar, lamba, araba, kedi, gök): GarageStreet
 	GarageStreet.build(self)
 	var pud := StandardMaterial3D.new()
@@ -614,7 +626,7 @@ func _drive_car(delta: float) -> void:
 	if not _car.visible:
 		_car.visible = true
 		_car.position = Vector3(-22.0, 0, 11.5)
-		Audio.sfx("whoosh_fly", -20.0, 0.5)
+		Audio.sfx("motor", -22.0, 0.82)
 	_car.position.x += delta * 9.0
 	if _car.position.x > 22.0:
 		_car.visible = false
@@ -656,7 +668,50 @@ func _machine_fx(delta: float) -> void:
 	if _spark_t <= 0.0 and _strip_sparks:
 		_spark_t = randf_range(4.0, 9.0)
 		_strip_sparks.restart()
+		Audio.sfx_at("kivilcim", _strip_sparks, -10.0)
 		_strip_sparks.emitting = true
+
+
+## Tekmeyle çatlayan panel camı: darbe yerinden yayılan kırıklar ve iki halka kırığı, camın 2 mm önünde (Bölüm 1; 3 ve 5
+## panel_cracked bayrağıyla çağırır, 8'de cam değişir)
+func panel_catlat() -> void:
+	if panel_node == null or panel_screen == null or panel_node.has_node("Catlak"):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1453
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cizgi := func(a: Vector2, b: Vector2, w0: float, w1: float) -> void:
+		var n := (b - a).orthogonal().normalized()
+		var p := [a + n * w0, a - n * w0, b - n * w1, b + n * w1]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(Vector3(p[i].x, p[i].y, 0))
+	var g := Vector2(0.185, 0.062)      # camın yarı eni, yarı boyu
+	var o := Vector2(0.06, -0.012)      # darbe yeri
+	var kir := func(p: Vector2) -> Vector2: return Vector2(clampf(p.x, -g.x, g.x), clampf(p.y, -g.y, g.y))
+	var halka: Array = [[], []]
+	for i in 9:
+		var a := TAU * i / 9.0 + rng.randf_range(-0.22, 0.22)
+		var p := o
+		var boy := rng.randf_range(0.10, 0.26)
+		for k in 4:
+			var q: Vector2 = kir.call(p + Vector2(cos(a), sin(a)).rotated(rng.randf_range(-0.35, 0.35)) * boy * 0.25)
+			cizgi.call(p, q, 0.0017 * (1.0 - k * 0.22), 0.0017 * (1.0 - (k + 1) * 0.22))
+			p = q
+			if k < 2:
+				halka[k].append(p)
+	for h: Array in halka:
+		for i in h.size():
+			if rng.randf() < 0.72:
+				cizgi.call(h[i], h[(i + 1) % h.size()], 0.0007, 0.0007)
+	var mi := MeshInstance3D.new()
+	mi.name = "Catlak"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("e6fbf4"), 0.55, false, "", false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = panel_screen.transform
+	mi.translate_object_local(Vector3(0, 0, 0.002))
+	panel_node.add_child(mi)
 
 
 ## Elektrik arkı: iki nokta arasında kırık çizgi (ince parlak kutular), bir an çakar ve söner.
@@ -689,7 +744,7 @@ func _arc(a: Vector3, b: Vector3) -> void:
 	root.add_child(l)
 	get_tree().create_timer(0.07, false).timeout.connect(root.queue_free)
 	if randf() < 0.5:
-		Audio.sfx("radio_static", -22.0, randf_range(1.6, 2.2))
+		Audio.sfx("ark", -14.0, randf_range(1.21, 1.42))
 
 
 func _build_items() -> void:
@@ -717,6 +772,16 @@ func _build_items() -> void:
 		items[id] = {"node": node, "body": body}
 
 
+## Tolga'nın garajdan götürdüğü eşya (sonra harcadığı ya da birine verdiği de) rafta durmaz; kalanlar etkileşimsizdir.
+## Yalnız çantadakilere bakılıyordu: Hüseyin'e verilen küp 2026'da hem müzede hem Hikmet'in rafındaydı.
+func gidenler_rafta_yok() -> void:
+	var giden: Array = GameState.flags.get("start_bag", [])
+	for id: String in items:
+		(items[id]["body"] as StaticBody3D).collision_layer = 0
+		if id in GameState.bag or id in giden:
+			set_item_visible(id, false)
+
+
 func set_item_visible(id: String, on: bool, animate := false) -> void:
 	var entry: Dictionary = items[id]
 	var node := entry["node"] as Node3D
@@ -726,6 +791,7 @@ func set_item_visible(id: String, on: bool, animate := false) -> void:
 		return
 	# Alınan eşya çantaya süzülür: kalkar, küçülür, kaybolur (sonra yerine döner, görünmez kalır)
 	var p0 := node.position
+	var r0 := node.rotation
 	var s0 := node.scale
 	var tw := node.create_tween()
 	tw.tween_property(node, "position", p0 + Vector3(0, 0.3, 0), 0.18).set_ease(Tween.EASE_OUT)
@@ -734,6 +800,7 @@ func set_item_visible(id: String, on: bool, animate := false) -> void:
 	tw.tween_callback(func():
 		node.visible = false
 		node.position = p0
+		node.rotation = r0      # geri konan eşya tezgâhta ters dönmüş duruyordu
 		node.scale = s0)
 
 
@@ -805,12 +872,36 @@ static func _folded_cloth(size: Vector2, thick: float, seed: int) -> ArrayMesh:
 
 
 ## Arka duvarda iki çivi üstünde babadan kalma çifte (Bölüm 8: Hikmet 1453'e götürür).
+var sandalye_kati: Node3D      # Hikmet'in sandalyesinin gövdesi: oyuncu oturunca kapatılır (yoksa yarım metre yana itiliyor)
+
+
 func add_shotgun() -> Node3D:
 	var g := Blades.shotgun(self)
 	g.name = "WallShotgun"
-	g.position = Vector3(-1.9, 2.05, -D / 2.0 + 0.09)
-	g.rotation_degrees = Vector3(0, 0, -90)
-	for x: float in [-1.55, -2.35]:
-		Props.box(self, Vector3(0.03, 0.03, 0.1), Vector3(x, 1.97, -D / 2.0 + 0.05), Color("2a2a2a"))
+	# Yandan asılı: dipçik solda, namlu sağda, tetik altta (sırtı odaya dönüktü, çiviler çiftenin yarım metre soluna ve altına
+	# çakılıydı: çifte havada duruyordu). Çivi, modelin o yerdeki alt kenarına değer.
+	var kok := Vector3(-1.95, 2.0, -D / 2.0 + 0.055)
+	g.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), kok)
+	var govde: Node3D = g.get_node_or_null("GModel")
+	if govde == null:
+		govde = g
+	for yer: float in [0.34, 0.86]:
+		var alt := INF
+		for mi: MeshInstance3D in govde.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or not mi.visible:
+				continue
+			var x := Transform3D.IDENTITY
+			var n: Node3D = mi
+			while n != g:
+				x = n.transform * x
+				n = n.get_parent()
+			for y in mi.mesh.get_surface_count():
+				for v: Vector3 in mi.mesh.surface_get_arrays(y)[Mesh.ARRAY_VERTEX]:
+					var p := x * v
+					if absf(p.y - yer) < 0.035:
+						alt = minf(alt, p.z)
+		if alt == INF:
+			alt = 0.0
+		Props.cyl(self, 0.011, 0.13, Vector3(kok.x + yer, kok.y + alt - 0.011, -D / 2.0 + 0.06), Color("2a2a2a"), Vector3(90, 0, 0), 8)
 	return g
 

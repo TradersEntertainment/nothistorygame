@@ -1,0 +1,29 @@
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=asker_yeniceri@@Node3D@2545 yan=r kemik=omuz aci=-146 is=hammer esya=arac
+AYAKKAYMA_KAPSAM olculen=3025 takilma=72
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn asker_yeniceri@@Node3D@2545 2.17 yuru ayak=L deger=0.324 kayma_hiz=2.158 katman=1 anim=look_around is= at=(1.8, 0.2, -9.0)
+VISAUDIT_ADAY ayak_gomuk chapter35o.tscn asker_yeniceri@@Node3D@2545 0.86 yuru deger=-0.505 katman=1 anim=look_around is= at=(1.9, 0.2, -9.0)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@493 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(-1.2, 0.2, -8.900001)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@606 3.20 is ayak=L deger=0.482 kayma_hiz=3.213 katman=2 anim= is= at=(1.2, 0.2, -8.900001)
+VISAUDIT_ADAY ayak_havada chapter35o.tscn asker_yeniceri@@Node3D@2545 0.00 dur deger=0.058 katman=1 anim=walk is= at=(1.9, 0.2, -9.0)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@722 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(-1.2, 0.2, -8.7)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@857 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(1.2, 0.2, -8.7)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@975 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(-1.2, 0.2, -9.0)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1095 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(1.2, 0.2, -9.0)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1213 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(-1.2, 0.2, -8.8)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1326 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(1.2, 0.2, -8.8)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1439 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(-1.2, 0.2, -8.6)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1555 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(1.2, 0.2, -8.6)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1677 3.20 is ayak=L deger=0.480 kayma_hiz=3.200 katman=2 anim= is= at=(-1.2, 0.2, -8.8)
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn osmanli_isci@@Node3D@1815 3.20 is ayak=L deger=0.480 kayma_hiz=3.199 katman=2 anim= is= at=(1.2, 0.2, -8.8)
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@606 yan=l kemik=omuz aci=-136 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@857 yan=l kemik=omuz aci=163 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@1095 yan=l kemik=omuz aci=177 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@1213 yan=r kemik=omuz aci=180 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@1326 yan=l kemik=omuz aci=170 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@1555 yan=l kemik=omuz aci=177 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@1439 yan=r kemik=omuz aci=-168 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter35o kisi=osmanli_isci@@Node3D@857 yan=r kemik=omuz aci=-121 is= esya=-
+AYAKKAYMA_KAPSAM olculen=10174 takilma=91
+AYAKKAYMA_KAPSAM olculen=17742 takilma=91
+VISAUDIT_ADAY ayak_kayma chapter35o.tscn urban@@Node3D@2054 0.00 konus ayak=L deger=0.017 kayma_hiz=0.112 katman=2 anim=standing_relax is= at=(1.2, -15.0, 128.5)
+AUTOTEST PASS chapter=35o variant= outcome=35O.1 loose=0 swept=0 broke=false slips=0 snaps=0 logs=0/0 oxen=3

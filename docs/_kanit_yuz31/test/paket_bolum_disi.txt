@@ -1,0 +1,108 @@
+PARSECHECK PASS scripts=393
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+bayrak: 202 yalnız kendi bölümünde okunan: 61 okunmayan: 21 izinli: 21 sorun: 0
+INLINECHECK PASS (725 anahtar, 0 sorun)
+VOICERULES PASS (9929 anahtar, 0 sorun)
+EXPORTREFS PASS
+kuşatma sonucu: 76  okunan: 76  okunmayan: 0  izinli: 1  hiç iz bırakmayan bölüm: 0 ()
+JOURNEY ok: 68 kart
+VOICEGAIN: 0 seslendirilmiş replik seviye tablosunda yok
+AUTOTEST PASS ladder y=6.00 z=-2.68
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=6 kicks=0 finishers=3 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=5 parries=4 kicks=2 finishers=4 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=5 kicks=0 finishers=0 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=4 parries=6 kicks=0 finishers=3 cannon_hits=3 gun_hits=0 gunner=0/0 hp=100
+AUTOTEST PASS arena side=O waves=3 kills=4 parries=4 kicks=2 finishers=2 cannon_hits=3 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=4 parries=4 kicks=0 finishers=3 cannon_hits=0 gun_hits=4 gunner=0/0 hp=100
+AUTOTEST PASS arena side=O waves=3 kills=6 parries=5 kicks=4 finishers=6 cannon_hits=0 gun_hits=3 gunner=0/0 hp=63
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=5 kicks=0 finishers=2 cannon_hits=0 gun_hits=0 gunner=3/3 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=5 parries=4 kicks=2 finishers=4 cannon_hits=0 gun_hits=0 gunner=3/3 hp=82
+AUTOTEST PASS chapter=kum_olcum 
+ELESYA SONUC olcum=136 hata=0 esik=0.06
+AYAKKAYMA SONUC hata=0 esik=0.06
+YUZTEST PASS hata=0 model=148 yuzlu=146
+KUMKATALOG PASS kayit=15
+KUMBELGE PASS
+KUMEDITOR PASS 
+AUTOTEST PASS chapter=kum_editor
+FXCHECK base=1.0 during=0.020 after=1.00 slow=0.30 back=1.00 ok
+FXCHECK base=3.0 during=0.060 after=3.00 slow=0.90 back=3.00 ok
+FXCHECK override=2.00 ok
+FXCHECK PASS
+CAMCHECK PASS
+PORTRAITCHECK PASS speakers=140 generic=
+PLAYTESTCHECK PASS
+SMOOTHCHECK frames=358 mean_step=0.0222 cv=0.00 still_frames=0
+SMOOTHCHECK PASS
+UIFIT ekran (1280.0, 720.0)
+UIFIT kök main tr: panel [P: (80.0, 73.5), S: (563.0, 573.0)]
+UIFIT kök pause tr: panel [P: (358.5, 57.5), S: (563.0, 605.0)]
+UIFIT kök main en: panel [P: (80.0, 73.5), S: (573.0, 573.0)]
+UIFIT kök pause en: panel [P: (353.5, 57.5), S: (573.0, 605.0)]
+UIFIT PASS
+GUNCELLEMECHECK PASS denetim=189 hata=0
+PLAYCHECK 35o köprü 80 sn, düşüş 0, gevşek 0, kalaslar ["tight", "tight", "tight", "tight", "tight", "tight"]
+PLAYCHECK PASS
+ACHCHECK PASS
+ROUTE side=B seq=[42, 36, 29, 17, 18, 19, 20, 30, 21, 22, 23, 24, 44, 25, 26, 27] numbers=13..28 after13=29
+ROUTE side=O seq=[33, 34, 35, 28, 41, 37, 29, 17, 18, 19, 20, 30, 21, 22, 23, 24, 43, 25, 32, 26, 38, 39, 31, 27] numbers=13..36 after13=37
+ROUTECHECK PASS
+SNAP B: Büro → [42, 36, 29] → 17
+SNAP B (eski kayıt): Büro → [42, 36, 29] → 17
+SNAP O: Büro → [33, 34, 35, 28, 41, 37, 29] → 17
+SNAP O (eski kayıt): Büro → [33, 34, 35, 28, 41, 37, 29] → 17
+SNAPCHECK PASS
+WORLDCHECK PASS regions=13 landmarks=35
+FLIGHTCHECK camp sur_isin=126 bos=0 []
+FLIGHTCHECK camp landmarks=9 forms=12 perches=3
+FLIGHTCHECK walls sur_isin=126 bos=0 []
+FLIGHTCHECK walls landmarks=9 forms=12 perches=3
+FLIGHTCHECK v2_camp konma=["aya", "column", "galata"] ham=["aya", "ist_blakherna", "ist_konstantin", "ist_tauri", "ist_arkadius", "ist_markianos", "ist_anemodoulion", "ist_galata_kulesi", "ist_galata_sur", "ist_san_domenico", "ist_palazzo_comune", "ist_studios", "ist_mokios", "ist_halic_eugenios", "ist_halic_venedik", "ist_halic_petrion", "ist_hipodrom", "ist_augustaion", "ist_milion", "ist_aya_irini", "ist_sergios", "ist_buyuk_saray", "ist_khalke", "ist_zeuksippos", "ist_nea", "ist_havariyun", "ist_pantokrator", "ist_khora", "ist_pammakaristos", "ist_blakhernai_kilise", "ist_altin_kapi", "ist_pege", "ist_romanos", "ist_kharisios", "ist_kerkoporta", "ist_bozdogan"]
+FLIGHTCHECK v2_camp isaretler=["AYASOFYA(Ayasofya)", "HIPODROM(Hipodrom)", "KONSTANTIN(Konstantin Sütunu)", "HAVARIYUN(Havariyun Kilisesi)", "BOZDOGAN(Bozdoğan Kemeri)", "ZINCIR(Haliç Zinciri)", "GALATA(Galata Kulesi)", "BLAKHERNA(Blakherna Sarayı)", "SURLAR(Theodosius Surları)", "TAURI(Theodosius Forumu)", "ARKADIUS(Arkadius Sütunu)", "MARKIANOS(Kıztaşı)", "ANEMODOULION(Anemodoulion)", "STUDIOS(Studios Manastırı)", "MOKIOS(Mokios Sarnıcı)", "HALIC_VENEDIK(Venedik Mahallesi)", "AUGUSTAION(Augustaion ve Iustinianus Sütunu)", "MILION(Milion)", "AYA_IRINI(Aya İrini)", "SERGIOS(Küçük Ayasofya)", "BUYUK_SARAY(Büyük Saray Harabeleri)", "KHALKE(Khalke Kapısı)", "ZEUKSIPPOS(Zeuksippos Hamamı)", "NEA(Nea Ekklesia)", "PANTOKRATOR(Pantokrator Manastırı)", "KHORA(Kariye (Khora) Manastırı)", "PAMMAKARISTOS(Pammakaristos Manastırı)", "BLAKHERNAI_KILISE(Blakherna Meryem Kilisesi)"]
+FLIGHTCHECK v2_camp landmarks=28 forms=12 perches=3 noktalar_tamam=43/43 halic_su=true
+FLIGHTCHECK v2_walls konma=["aya", "column", "galata"] ham=["aya", "ist_blakherna", "ist_konstantin", "ist_tauri", "ist_arkadius", "ist_markianos", "ist_anemodoulion", "ist_galata_kulesi", "ist_galata_sur", "ist_san_domenico", "ist_palazzo_comune", "ist_studios", "ist_mokios", "ist_halic_eugenios", "ist_halic_venedik", "ist_halic_petrion", "ist_hipodrom", "ist_augustaion", "ist_milion", "ist_aya_irini", "ist_sergios", "ist_buyuk_saray", "ist_khalke", "ist_zeuksippos", "ist_nea", "ist_havariyun", "ist_pantokrator", "ist_khora", "ist_pammakaristos", "ist_blakhernai_kilise", "ist_altin_kapi", "ist_pege", "ist_romanos", "ist_kharisios", "ist_kerkoporta", "ist_bozdogan"]
+FLIGHTCHECK v2_walls isaretler=["AYASOFYA(Ayasofya)", "HIPODROM(Hipodrom)", "KONSTANTIN(Konstantin Sütunu)", "HAVARIYUN(Havariyun Kilisesi)", "BOZDOGAN(Bozdoğan Kemeri)", "ZINCIR(Haliç Zinciri)", "GALATA(Galata Kulesi)", "BLAKHERNA(Blakherna Sarayı)", "SURLAR(Theodosius Surları)", "TAURI(Theodosius Forumu)", "ARKADIUS(Arkadius Sütunu)", "MARKIANOS(Kıztaşı)", "ANEMODOULION(Anemodoulion)", "STUDIOS(Studios Manastırı)", "MOKIOS(Mokios Sarnıcı)", "HALIC_VENEDIK(Venedik Mahallesi)", "AUGUSTAION(Augustaion ve Iustinianus Sütunu)", "MILION(Milion)", "AYA_IRINI(Aya İrini)", "SERGIOS(Küçük Ayasofya)", "BUYUK_SARAY(Büyük Saray Harabeleri)", "KHALKE(Khalke Kapısı)", "ZEUKSIPPOS(Zeuksippos Hamamı)", "NEA(Nea Ekklesia)", "PANTOKRATOR(Pantokrator Manastırı)", "KHORA(Kariye (Khora) Manastırı)", "PAMMAKARISTOS(Pammakaristos Manastırı)", "BLAKHERNAI_KILISE(Blakherna Meryem Kilisesi)"]
+FLIGHTCHECK v2_walls landmarks=28 forms=12 perches=3 noktalar_tamam=43/43 halic_su=true
+FLIGHTCHECK PASS
+WALKCHECK landwalls noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=118/199 şekil=9383 kutu=8910 üçgen=276728
+WALKCHECK horn_wall_o noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=117/198 şekil=9149 kutu=8875 üçgen=258374
+WALKCHECK byz_aya noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=117/198 şekil=9122 kutu=8848 üçgen=239974
+WALKCHECK yürüyüş: yol=12.6 m, ayak=-4.0 zemin≈-4.0
+WALKCHECK su: dönüş=(-680, 18.5, -900)
+WALKCHECK galata zemin aşağıda: dünya (-1025, -1275) görünen≈26.5 çarpma 22.3
+WALKCHECK galata noktalar=384 zeminsiz=0 aşağıda=1 ev ışını=117/198 şekil=9149 kutu=8879 üçgen=259853
+WALKCHECK PASS
+MAPCHECK su uyuşmuyor: piksel (633, 1433) dünya (700, -0) doku=kara dünya=su
+MAPCHECK doku 2267x1600, su/kara uyumu 100.0%
+MAPCHECK 24: alan=byz_walls oyuncu (-1248, -271) piksel (668.0, 652.0) mini=true
+MAPCHECK 20: alan=<null> oyuncu (-1717, -268) piksel (356.0, 654.0) mini=true
+MAPCHECK 27: alan=galata oyuncu (-917, -1300) piksel (1500.0, 355.0) mini=true
+MAPCHECK 14: alan=false mini=false
+MAPCHECK PASS
+QUIPCHECK kovalar=52
+QUIPCHECK PASS
+CREATORCHECK PASS cards=71 story=20 siege_B=16 siege_O=24 finale=4 cols=5
+CITYCHECK 24: kaynak=v2 (IstHayatYakin) gece=false hedef=23 etkin=8
+CITYCHECK 24 v2: açılış yüklemesi 8.2 sn (sakin=30)
+CITYCHECK 24 v2 @(-1248, -271): sivil=13 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 5, "woman": 2, "child": 2, "porter": 2, "priest": 1, "monk": 1 } µs=426 (en uzun kare 1599, 492 kare)
+CITYCHECK 24 v2 @(-1181, -263): sivil=21 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "priest": 1, "man": 6, "woman": 6, "child": 3, "monk": 1, "porter": 4 } µs=937 (en uzun kare 4126, 725 kare)
+CITYCHECK 24 v2 @(-1240, -230): sivil=13 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "priest": 1, "man": 3, "woman": 5, "porter": 3, "child": 1 } µs=565 (en uzun kare 2106, 763 kare)
+CITYCHECK 24 v2: kare süresi (en kötü nokta ortalaması) 937 µs
+CITYCHECK 31o: kaynak=v2 (IstHayatYakin) gece=false hedef=19 etkin=11
+CITYCHECK 31o v2: açılış yüklemesi 10.0 sn (sakin=30)
+CITYCHECK 31o v2 @(-1684, -309): sivil=15 devriye=1 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 6, "woman": 3, "child": 3, "monk": 2, "priest": 1 } µs=643 (en uzun kare 1578, 780 kare)
+CITYCHECK 31o v2 @(-1703, -229): sivil=18 devriye=1 evde=0 havada=0 suda=0 kopuk=0 roller={ "woman": 5, "porter": 3, "monk": 2, "priest": 2, "child": 3, "man": 3 } µs=794 (en uzun kare 1791, 795 kare)
+CITYCHECK 31o v2 @(-1666, -242): sivil=21 devriye=1 evde=0 havada=0 suda=0 kopuk=0 roller={ "woman": 6, "porter": 3, "monk": 2, "priest": 2, "child": 3, "man": 5 } µs=916 (en uzun kare 2118, 797 kare)
+CITYCHECK 31o v2: kare süresi (en kötü nokta ortalaması) 916 µs
+CITYCHECK PASS
+STREETCHECK PASS
+FOCUSCHECK PASS
+AUTOTEST PASS traversal checks=16
+MENURETURN round=0 mode=main scene=res://scenes/chapter1.tscn nodes=9043 orphans=0
+MENURETURN round=1 mode=main scene=res://scenes/chapter1.tscn nodes=9056 orphans=0
+MENURETURN PASS from=res://scenes/chapter26.tscn
+MENURETURN round=0 mode=main scene=res://scenes/chapter1.tscn nodes=9025 orphans=0
+MENURETURN round=1 mode=main scene=res://scenes/chapter1.tscn nodes=9048 orphans=0
+MENURETURN PASS from=res://scenes/chapter20o.tscn
+rc=1

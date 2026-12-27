@@ -10,6 +10,7 @@ extends RefCounted
 ##   kuzey nefte Terleyen Sütun (Aziz Gregorios), dua edenler ve bir papaz.
 ## Koordinatlar Ayasofya merkezine (ByzCity.AYA) göre; +z şehre bakan yüz (narteks), -z apsis.
 
+const Model := preload("res://scripts/level/ayasofya_model.gd")
 const GOLD := Color("d9b24a")
 const GOLD_DARK := Color("a8822e")
 const MARBLE := Color("e8e4da")
@@ -31,20 +32,35 @@ static func build(city: Node3D) -> void:
 	city.add_child(root)
 	_shell_walls(root)
 	_narthex(root)
+	LoadingScreen.nabiz("ayasofya")
 	_floor(root)
 	_piers_and_arcades(root)
+	LoadingScreen.nabiz("ayasofya")
 	_domes(root)
-	_apse(root)
 	# Fetihten sonra (31o, 1 Haziran ilk Cuma) nef saflara açılmış: templon, ambon ve Bizans cemaati (papaz, muhafız)
 	# yok. Eskiden duruyorlardı; hasır sıraları ambonun merdiveninin üstüne düşüyor, cemaat kürsünün içine yürüyordu.
-	if not CityLife.chapter_of(city) in MOSQUE_CHAPTERS:
+	var cami: bool = CityLife.chapter_of(city) in MOSQUE_CHAPTERS
+	_apse(root, cami)
+	LoadingScreen.nabiz("ayasofya")
+	if not cami:
 		_templon_ambo(root)
-		_people(root)
 	_lamps(root)
+	if Model.acik():
+		# Eski iç yüzler gizlenir (çarpışma ve ışık kalır), yerine yeni model kurulur
+		for n in root.find_children("*", "GeometryInstance3D", true, false):
+			if not n.has_meta("exterior"):
+				(n as GeometryInstance3D).visible = false
+		for n in root.find_children("*", "OmniLight3D", true, false):
+			(n as OmniLight3D).light_energy *= 0.55      # yeni taş ve mozaik açık renkli: eski güç kireç gibi parlatıyordu
+		LoadingScreen.nabiz("ayasofya")
+		Model.kur(root, cami)
+		LoadingScreen.nabiz("ayasofya_model")
+	if not cami:
+		_people(root)
 	# Uzaktan çizilmesin (içeri girince görünür): kabuk dışındaki her şey iç mekân
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
-		if not gi.has_meta("exterior"):
+		if not gi.has_meta("exterior") and not gi.has_meta("birlesik"):
 			gi.visibility_range_end = 70.0
 	_dim_inside(city, root)
 
@@ -57,45 +73,51 @@ static func _dim_inside(city: Node3D, root: Node3D) -> void:
 	if not (env is Environment):
 		return
 	var area := Area3D.new()
+	area.name = "IcAlan"
 	area.collision_mask = 1
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(32.0, 14.0, 44.0)
-	cs.shape = bs
-	area.position = Vector3(0, 7.0, 0.0)
-	area.add_child(cs)
+	# Yalnız dört duvarın içi: nef, narteks (tavanının altı) ve apsis. Tek kutuydu; narteksin damında (31o şerefe işi),
+	# kapıların önünde ve apsisin iki yanında, açık havada güneş sönüyordu. Şekiller tek alanın: aralarında geçişte çıkış olmaz.
+	for q: Array in [[Vector3(32.0, 14.0, 33.4), Vector3(0, 7.0, 0.3)], [Vector3(23.0, 9.4, 4.4), Vector3(4.0, 4.7, 18.7)]]:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = q[0]
+		cs.shape = bs
+		cs.position = q[1]
+		area.add_child(cs)
+	var acs := CollisionShape3D.new()
+	var ay := CylinderShape3D.new()
+	ay.radius = 4.8
+	ay.height = 10.5
+	acs.shape = ay
+	acs.position = Vector3(0, 5.25, -17.0)
+	area.add_child(acs)
 	root.add_child(area)
-	var saved := {}
-	var tw_ref := [null]
+	var los: Node = preload("res://scripts/level/ic_los.gd").new()
+	los.name = "IcLos"
+	los.ortam = env
+	los.gunes = sun as DirectionalLight3D
+	root.add_child(los)
 	area.body_entered.connect(func(b: Node3D):
 		if not (b is Player):
 			return
-		var e := env as Environment
-		saved["amb"] = e.ambient_light_energy
-		saved["exp"] = e.tonemap_exposure
-		if sun is DirectionalLight3D:
-			saved["sun"] = (sun as DirectionalLight3D).light_energy
-		if tw_ref[0] and (tw_ref[0] as Tween).is_valid():
-			(tw_ref[0] as Tween).kill()
-		var tw := area.create_tween().set_parallel(true)
-		tw.tween_property(e, "ambient_light_energy", 0.12, 1.2)
-		tw.tween_property(e, "tonemap_exposure", 0.6, 1.2)
-		if sun is DirectionalLight3D:
-			tw.tween_property(sun, "light_energy", float(saved["sun"]) * 0.15, 1.2)
-		tw_ref[0] = tw
+		los.icerde = true
 		Audio.voice_space("hall"))
+	if sun is DirectionalLight3D and Model.acik():      # huzmeler ve pencereler saate, havaya uyar (kapıdan da görünür)
+		var zt := Timer.new()
+		zt.wait_time = 1.0
+		zt.autostart = true
+		zt.timeout.connect(func():
+			var kam := root.get_viewport().get_camera_3d()
+			if is_instance_valid(sun) and kam and kam.global_position.distance_to(root.global_position) < 120.0:
+				Model.gun_bak(root, sun, float(los._dis.get("light_energy", (sun as DirectionalLight3D).light_energy))))
+		root.add_child(zt)
+		(func():
+			if is_instance_valid(sun) and root.is_inside_tree():
+				Model.gun_bak(root, sun, (sun as DirectionalLight3D).light_energy)).call_deferred()
 	area.body_exited.connect(func(b: Node3D):
-		if not (b is Player) or saved.is_empty():
+		if not (b is Player) or not los.icerde:
 			return
-		var e := env as Environment
-		if tw_ref[0] and (tw_ref[0] as Tween).is_valid():
-			(tw_ref[0] as Tween).kill()
-		var tw := area.create_tween().set_parallel(true)
-		tw.tween_property(e, "ambient_light_energy", float(saved["amb"]), 1.0)
-		tw.tween_property(e, "tonemap_exposure", float(saved["exp"]), 1.0)
-		if sun is DirectionalLight3D and saved.has("sun"):
-			tw.tween_property(sun, "light_energy", float(saved["sun"]), 1.0)
-		tw_ref[0] = tw
+		los.icerde = false
 		Audio.voice_space("outdoor"))
 
 
@@ -204,15 +226,10 @@ static func _narthex(root: Node3D) -> void:
 	var roof := Props.solid(root, Vector3(x1 - x0, 0.5, z1 - z0), Vector3((x0 + x1) / 2.0, h + 0.25, (z0 + z1) / 2.0), Color("8a929c"))
 	(roof.get_child(0) as MeshInstance3D).set_meta("exterior", true)
 	var pr := Props.prism(root, Vector3(x1 - x0 + 0.4, 1.6, z1 - z0 + 0.4), Vector3((x0 + x1) / 2.0, h + 1.3, (z0 + z1) / 2.0), Color("8a929c"))
+	pr.material_override = kursun_mat()
 	pr.set_meta("exterior", true)
 	# Dış cephe: kapı söveleri, kemerler, tabela
-	for d in doors:
-		var dx: float = d[0]
-		for s in [-1.0, 1.0]:
-			var jamb := Props.box(root, Vector3(0.3, 4.4, 0.3), Vector3(dx + s * (d[1] / 2.0 + 0.1), 2.2, z1 + 0.05), MARBLE)
-			jamb.set_meta("exterior", true)
-		var arch := Props.ball(root, d[1] * 0.5 + 0.2, Vector3(dx, 4.3, z1 + 0.02), Color("3a2e34"), Vector3(1, 0.6, 0.08), 12)
-		arch.set_meta("exterior", true)
+	_narteks_cephe(root, doors, x0, x1, z1, h)
 	# Tunç kapı kanatları (içe açık)
 	for d in doors:
 		for s in [-1.0, 1.0]:
@@ -254,6 +271,42 @@ static func _narthex(root: Node3D) -> void:
 
 
 ## Tahtta oturan figür (mozaik): koyu cübbe, altın hale, yüz; kucakta çocuk (Meryem) ya da açık kitap (İsa).
+## Dış narteksin şehre bakan yüzü: kademeli mermer söveler, tuğla hafifletme kemerleri, payeler, subasman, testere dişli saçak
+## (kapıların iki yanında bembeyaz düz direkler, üstünde kara bir yassı küre duruyordu). Çarpışmasız, tek Dressing
+const CEPHE := preload("res://scripts/level/cephe.gd")
+static func _narteks_cephe(root: Node3D, doors: Array, x0: float, x1: float, z1: float, h: float) -> void:
+	var d := Dressing.new(537)
+	var r := RandomNumberGenerator.new()
+	r.seed = 537
+	d.at(Vector3(0, 0, z1))
+	for k: Array in doors:
+		CEPHE.tac_kapi(d, r, k[0], k[1], 4.2)
+	var bos: Array = [[x0, float(doors[0][0]) - float(doors[0][1]) * 0.5 - 0.5]]
+	for i in doors.size() - 1:
+		bos.append([float(doors[i][0]) + float(doors[i][1]) * 0.5 + 0.5, float(doors[i + 1][0]) - float(doors[i + 1][1]) * 0.5 - 0.5])
+	bos.append([float(doors[-1][0]) + float(doors[-1][1]) * 0.5 + 0.5, x1])
+	for b: Array in bos:
+		CEPHE.subasman(d, r, b[0], b[1], 0.55, CEPHE.TAS.darkened(0.06))
+		var px := (float(b[0]) + float(b[1])) * 0.5
+		var y := 0.6
+		var k := 0
+		while y < h - 1.1:      # paye: bir sıra kesme taş, bir sıra tuğla
+			var hh := 0.40 if k % 2 == 0 else 0.16
+			d.box(Vector3(0.62, hh - 0.012, 0.22), Vector3(px, y + hh * 0.5, 0.05), (CEPHE.TAS if k % 2 == 0 else CEPHE.TUGLA).darkened(r.randf() * 0.14))
+			y += hh
+			k += 1
+		d.box(Vector3(0.84, 0.16, 0.34), Vector3(px, y + 0.08, 0.09), CEPHE.TAS.lightened(0.08))
+	for k in int((x1 - x0 - 0.2) / 0.26):
+		d.box(Vector3(0.17, 0.14, 0.17), Vector3(x0 + 0.2 + k * 0.26, h - 0.52, 0.08), CEPHE.TUGLA.darkened(r.randf() * 0.2), Vector3(0, 45, 0))
+	d.box(Vector3(x1 - x0 + 0.1, 0.13, 0.32), Vector3((x0 + x1) * 0.5, h - 0.69, 0.06), CEPHE.TAS)
+	d.box(Vector3(x1 - x0 + 0.2, 0.18, 0.46), Vector3((x0 + x1) * 0.5, h - 0.34, 0.12), CEPHE.TAS.lightened(0.06))
+	d.box(Vector3(x1 - x0 + 0.3, 0.12, 0.56), Vector3((x0 + x1) * 0.5, h - 0.12, 0.16), CEPHE.TUGLA.darkened(0.15))
+	d.at(Vector3.ZERO)
+	var n := d.build(root)
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		g.set_meta("exterior", true)
+
+
 static func _throne_figure(p: Node3D, at: Vector3, s: float, robe: Color, face: Color, book: bool) -> void:
 	# Taht ve yastık
 	Props.box(p, Vector3(1.3 * s, 1.5 * s, 0.03), at + Vector3(0, -0.2 * s, -0.01), Color("c8a040"))
@@ -513,13 +566,83 @@ static func _domes(root: Node3D) -> void:
 	# Dışarıdan: aynı delikli ızgara, kurşun çatı örtüsü (kubbelerin altı dış kubbelerle örtülü)
 	var lead := MeshInstance3D.new()
 	lead.mesh = _roof_grid(16.45, Vector3.UP)
-	lead.material_override = Props.mat(Color("6c737c"), 0.0, false, "", false)
+	lead.material_override = kursun_mat()
 	lead.set_meta("exterior", true)
 	root.add_child(lead)
+	_harpusta(root)
 	# Yan nef üst tavanları (16 m) ve köşeler: içeriden gökyüzü görünmesin
 	for spec in [[Vector3(5.5, 0.1, 32.0), Vector3(13.4, 15.9, 0)], [Vector3(5.5, 0.1, 23.0), Vector3(-13.4, 15.9, -4.5)],
 			[Vector3(22.0, 0.1, 1.2), Vector3(0, 15.9, -15.6)], [Vector3(22.0, 0.1, 1.2), Vector3(4.0, 15.9, 15.6)]]:
 		Props.box(root, spec[0], spec[1], GOLD).material_override = _gold()
+
+
+## Kurşun örtü: kıvrılıp dövülmüş ek yerleri, şaşırtmalı bindirmeler, pas ve yağmur izi (dümdüz gri levhaydı; şerefenin
+## yanında duran oyuncu buna yakından bakıyor)
+static var _kursun: ShaderMaterial
+static func kursun_mat() -> ShaderMaterial:
+	if _kursun:
+		return _kursun
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+varying vec3 yp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+void vertex() { yp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = yp.xz;
+	float k = floor(p.x / 0.62);
+	float fx = p.x - (k + 0.5) * 0.62;            // ek yerine uzaklık (kıvrım 5 cm)
+	float kiv = 0.31 - abs(fx);
+	float rulo = 1.0 - smoothstep(0.012, 0.04, kiv);
+	float gz = (p.y + h(vec2(k, 3.0)) * 1.7) / 1.7;
+	float fz = fract(gz) * 1.7;
+	float bin = 1.0 - smoothstep(0.0, 0.03, fz);
+	float ton = h(vec2(k, floor(gz)));
+	float bulut = n2(p * 1.3) * 0.6 + n2(p * 5.1) * 0.4;
+	float iz = n2(vec2(p.x * 9.0, p.y * 0.7));
+	vec3 c = mix(vec3(0.150, 0.168, 0.190), vec3(0.225, 0.240, 0.255), ton * 0.55 + bulut * 0.5);
+	c = mix(c, vec3(0.36, 0.37, 0.37), smoothstep(0.62, 0.9, iz) * 0.30);          // ak kurşun pası
+	c = mix(c, vec3(0.17, 0.15, 0.12), smoothstep(0.6, 0.85, n2(p * 0.8 + 9.0)) * 0.35);
+	c *= 1.0 - 0.45 * smoothstep(0.075, 0.035, kiv) * (1.0 - rulo) - 0.4 * bin;
+	c *= 1.0 + 0.16 * rulo;
+	ALBEDO = c;
+	ROUGHNESS = 0.62 + 0.2 * bulut;
+	METALLIC = 0.0;
+	SPECULAR = 0.35;
+	vec3 n = vec3(rulo * sign(fx) * -0.6 + (n2(p * 3.4) - 0.5) * 0.22, 1.0, (n2(p * 3.4 + 7.0) - 0.5) * 0.22);
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n.x, 0.0, n.z, 0.0)).xyz);
+}
+"""
+	_kursun = ShaderMaterial.new()
+	_kursun.shader = sh
+	return _kursun
+
+
+## Çatının kenar korkuluğu (ByzCity.aya_exterior'daki düz krem kiriş): üstünü ve iki yüzünü örten profilli taş silme.
+## Çarpışma eskisi; dışa yalnız 6 cm taşar
+static func _harpusta(root: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pr: Array[Vector2] = [Vector2(15.985, 16.4), Vector2(15.985, 16.93), Vector2(15.95, 16.95), Vector2(15.95, 17.03), Vector2(15.98, 17.07), Vector2(16.5, 17.10), Vector2(17.06, 17.07), Vector2(17.11, 17.03),
+		Vector2(17.11, 16.93), Vector2(17.075, 16.86), Vector2(17.06, 16.78), Vector2(17.06, 16.5), Vector2(17.085, 16.46), Vector2(17.085, 16.34), Vector2(16.9, 16.33)]
+	for i in pr.size() - 1:
+		var a := pr[i]
+		var b := pr[i + 1]
+		for s in 4:
+			var bz := Basis(Vector3.UP, s * PI * 0.5)
+			var n := bz * Vector3(0, b.x - a.x, -(b.y - a.y)).normalized()
+			var q := [bz * Vector3(-a.x, a.y, a.x), bz * Vector3(a.x, a.y, a.x), bz * Vector3(b.x, b.y, b.x), bz * Vector3(-b.x, b.y, b.x)]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(n)
+				st.add_vertex(q[k])
+	var mi := MeshInstance3D.new()
+	mi.name = "Harpusta"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("b9ad97"), 0.0, false, "ashlar")
+	mi.set_meta("exterior", true)
+	root.add_child(mi)
 
 
 ## Kubbe dibindeki düz yüzey: ana kubbe ve iki yarım kubbenin altı açık.
@@ -562,7 +685,8 @@ static func _seraph(root: Node3D, at: Vector3, yaw: float) -> void:
 
 ## Apsis: nefin kuzey ucunda dışarı taşan yarım silindir, altın yarım kubbe, Meryem ve Çocuk mozaiği, üç pencere,
 ## sentronon (basamaklı papaz sırası), altar ve gümüş kiborion.
-static func _apse(root: Node3D) -> void:
+## cami: altar ve kiborion kurulmaz (31o; yeni model bunları çizmiyordu ama çarpışmaları duruyordu: apsiste görünmez engel)
+static func _apse(root: Node3D, cami := false) -> void:
 	var c := Vector3(0, 0, -17.0)
 	var r := 5.0
 	# Dış yarım silindir duvarı (çarpışmalı dilimler)
@@ -573,7 +697,7 @@ static func _apse(root: Node3D) -> void:
 		Props.set_pattern(b, Color("fff0e6"), "brick")
 		(b.get_child(0) as MeshInstance3D).set_meta("exterior", true)
 	var cap := Props.ball(root, r + 1.0, c + Vector3(0, 11.0, 0), Color("8a929c"), Vector3(1, 0.5, 1), 16)
-	cap.mesh = shell_mesh(r + 1.0, 0.8, 0.0, TAU, 0.0, PI / 2.0, 16, 6, true)
+	cap.mesh = shell_mesh(r + 1.0, 0.8, PI * 0.46, PI * 1.54, 0.0, PI / 2.0, 16, 6, true)      # ön yarısı nefin içine taşıyordu
 	cap.scale = Vector3.ONE
 	cap.material_override = Props.mat(Color("8a929c"), 0.0, false, "", false)
 	cap.set_meta("exterior", true)
@@ -620,8 +744,17 @@ static func _apse(root: Node3D) -> void:
 		step.scale.y = 1.0
 		var tier := Props.cyl(root, sr, 0.4, c + Vector3(0, 0.2 + k * 0.4, 0), Color("e4ded2"), Vector3.ZERO, 20)
 		tier.scale = Vector3(1, 1, 0.5)
-		Props.make_solid(tier)      # basamaklar katı: üstüne zıplanır, içinden geçilmez
+		if not Model.acik():
+			Props.make_solid(tier)      # basamaklar katı: üstüne zıplanır, içinden geçilmez
 	Props.box(root, Vector3(0.8, 1.6, 0.6), c + Vector3(0, 1.8, -3.9), Color("d8cfc0"))
+	var al_light := OmniLight3D.new()
+	al_light.position = c + Vector3(0, 6.0, 1.5)
+	al_light.light_color = Color("ffd89a")
+	al_light.light_energy = 1.6
+	al_light.omni_range = 12.0
+	root.add_child(al_light)
+	if cami:
+		return
 	# Altar ve gümüş kiborion (dört sütun, piramit çatı, haç)
 	var al := Vector3(0, 0, -13.2)
 	Props.solid(root, Vector3(1.8, 1.0, 1.1), al + Vector3(0, 0.5, 0), Color("e8e0d0"))
@@ -636,12 +769,6 @@ static func _apse(root: Node3D) -> void:
 	Props.prism(root, Vector3(3.2, 1.4, 2.8), al + Vector3(0, 5.0, 0), SILVER)
 	Props.box(root, Vector3(0.08, 0.7, 0.08), al + Vector3(0, 6.0, 0), GOLD)
 	Props.box(root, Vector3(0.4, 0.08, 0.08), al + Vector3(0, 6.15, 0), GOLD)
-	var al_light := OmniLight3D.new()
-	al_light.position = c + Vector3(0, 6.0, 1.5)
-	al_light.light_color = Color("ffd89a")
-	al_light.light_energy = 1.6
-	al_light.omni_range = 12.0
-	root.add_child(al_light)
 
 
 ## Gümüş kaplı templon (ikonlu), nefin ortasında ambon ve templona uzanan solea.
@@ -672,7 +799,8 @@ static func _templon_ambo(root: Node3D) -> void:
 	Props.box(root, Vector3(0.5, 0.1, 0.1), Vector3(0, 5.05, tz), GOLD)
 	# Ambon: nefin ortasında oval kürsü, iki yanında merdiven
 	var am := Vector3(0, 0, -1.0)
-	var body := Props.solid(root, Vector3(2.4, 1.7, 1.8), am + Vector3(0, 0.85, 0), Color("e8e0d0"))
+	var kh := 1.78 if Model.acik() else 1.7      # kürsünün görünen tabanı (ayaklar taşa batıyordu)
+	var body := Props.solid(root, Vector3(2.4, kh, 2.1), am + Vector3(0, kh * 0.5, 0), Color("e8e0d0"))
 	(body.get_child(0) as MeshInstance3D).material_override = Props.mat(Color("ece4d4"), 0.0, false, "marble", false)
 	Props.cyl(root, 1.35, 0.25, am + Vector3(0, 1.8, 0), Color("d8cfc0"), Vector3.ZERO, 16).scale = Vector3(1, 1, 0.8)
 	for sz in [-1.0, 1.0]:
@@ -689,13 +817,16 @@ static func _templon_ambo(root: Node3D) -> void:
 	Props.make_solid(Props.box(root, Vector3(0.7, 1.2, 0.5), pk + Vector3(0, 0.6, 0), Color("6b4428"), Vector3(-15, 0, 0)))
 	Props.box(root, Vector3(0.5, 0.65, 0.04), pk + Vector3(0, 1.3, 0.1), GOLD, Vector3(-15, 0, 0))
 	Props.box(root, Vector3(0.4, 0.5, 0.05), pk + Vector3(0, 1.3, 0.12), Color("2a3a6a"), Vector3(-15, 0, 0))
-	Props.make_solid(Props.cyl(root, 0.35, 0.9, pk + Vector3(1.0, 0.45, 0), Color("a8883a"), Vector3.ZERO, 12))
+	# Yeni modelin mumluğu ikonun yanında (−3,5; 13,75): katısı ve ışığı da orada (içinden geçiliyor, eski yerinde görünmez
+	# direğe çarpılıyordu)
+	var mk := Vector3(-3.5, 0, 13.75) if Model.acik() else pk + Vector3(1.0, 0, 0)
+	Props.make_solid(Props.cyl(root, 0.42 if Model.acik() else 0.35, 0.9, mk + Vector3(0, 0.45, 0), Color("a8883a"), Vector3.ZERO, 12))
 	for k in 9:
 		var mp := pk + Vector3(1.0 + (k % 3 - 1) * 0.18, 1.0, (k / 3 - 1) * 0.18)
 		Props.cyl(root, 0.015, 0.2, mp, Color("f4ecd8"), Vector3.ZERO, 5)
-		Props.ball(root, 0.025, mp + Vector3(0, 0.13, 0), Color("ffb040"), Vector3(1, 1.8, 1), 5).material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
+		Flame.mum(root, mp + Vector3(0, 0.098, 0), 0.065)
 	var cl := OmniLight3D.new()
-	cl.position = pk + Vector3(1.0, 1.6, 0)
+	cl.position = mk + Vector3(0, 1.6, 0)
 	cl.light_color = Color("ffb060")
 	cl.light_energy = 1.0
 	cl.omni_range = 4.0
@@ -704,7 +835,7 @@ static func _templon_ambo(root: Node3D) -> void:
 
 ## Polykandela: zincirlerle kubbeden sarkan büyük halkalar, her birinde yağ kandilleri.
 static func _lamps(root: Node3D) -> void:
-	var flame := Props.mat(Color("ffc860"), 4.0, false, "", false)
+	var alevler: Array = []
 	var spots := [Vector3(0, 4.8, 3.5), Vector3(-5.5, 4.8, -3.0), Vector3(5.5, 4.8, -3.0), Vector3(-5.5, 4.8, 6.0), Vector3(5.5, 4.8, 6.0),
 		Vector3(-13.5, 3.8, -8.0), Vector3(13.5, 3.8, -8.0), Vector3(13.5, 3.8, 8.0)]
 	for i in spots.size():
@@ -727,7 +858,8 @@ static func _lamps(root: Node3D) -> void:
 			var a := TAU * k / n
 			var lp := p + Vector3(sin(a) * rr, 0.08, cos(a) * rr)
 			Props.cyl(root, 0.05, 0.1, lp, Color(0.9, 0.95, 1.0, 0.5), Vector3.ZERO, 6, 0.07)
-			Props.ball(root, 0.03, lp + Vector3(0, 0.08, 0), Color("ffc860"), Vector3(1, 1.8, 1), 4).material_override = flame
+			alevler.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.045, 0.1, 0.045)), lp + Vector3(0, 0.03, 0)))
+	Flame.scatter_flames(root, alevler)
 	for p in [Vector3(0, 7.0, 3.0), Vector3(0, 7.0, -7.0), Vector3(-13.5, 4.0, 0), Vector3(13.5, 4.0, 0)]:
 		var l := OmniLight3D.new()
 		l.position = p

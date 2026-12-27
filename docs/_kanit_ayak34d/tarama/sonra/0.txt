@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_gomuk chapter0.tscn biz_muhafiz@@Node3D@31827 0.00 tasi deger=-0.102 kare=2 katman=2 anim=idle is= at=(-19.0, 0.0, 6.4)
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni

@@ -1,0 +1,5 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter10h.tscn biz_mizrakci@@Node3D@97408 2.40 yuru ayak=L deger=0.479 kayma_hiz=2.331 katman=1 anim=idle is= at=(-427.8, -7.5, 113.3)
+VISAUDIT_ADAY ayak_kayma chapter10h.tscn biz_mizrakci@@Node3D@97535 2.40 yuru ayak=L deger=0.525 kayma_hiz=2.554 katman=1 anim=idle is= at=(-427.8, -7.5, 118.7)
+VISAUDIT_ADAY ayak_kayma chapter10h.tscn biz_erkek@@Node3D@100655 0.81 tasi ayak=L deger=0.332 kayma_hiz=1.616 katman=2 anim= is=carry at=(-436.0, -7.5, 117.9)
+AUTOTEST PASS chapter=10h variant= outcome=10H.1 truth=3 direnc=0 paradox=0

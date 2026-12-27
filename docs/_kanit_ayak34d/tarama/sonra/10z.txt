@@ -1,0 +1,6 @@
+AYAKKAYMA_KAPSAM olculen=127 takilma=210
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10z.tscn azap2@@Node3D@30108 1.31 tasi ayak=L deger=0.015 kayma_hiz=0.072 kare=1 katman=2 anim=walk is=carry at=(-23.5, 0.0, 3.5)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter10z.tscn azap2@@Node3D@30243 1.13 yuru ayak=L deger=0.324 kayma_hiz=1.878 kare=1 katman=1 anim=walk is= at=(-1.0, 0.0, -24.0)
+VISAUDIT_ADAY ayak_kayma chapter10z.tscn azap2@@Node3D@30243 1.17 yuru ayak=L deger=0.346 kayma_hiz=1.164 kare=2 katman=1 anim=walk is= at=(-0.9, 0.0, -24.0)
+VISAUDIT_ADAY ayak_gomuk chapter10z.tscn lutfi@@Node3D@25668 0.00 dur deger=-0.033 kare=2 katman=1 anim=idle is= at=(12.5, 0.0, -6.7)
+AUTOTEST PASS chapter=10z variant= outcome=10Z.1 good=3 burnt=0 leblebi=true

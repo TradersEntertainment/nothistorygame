@@ -34,6 +34,8 @@ var dry := false
 var id := ""
 var rng := RandomNumberGenerator.new()
 var latin := false
+var temel := 0.0             # eğimli yerde yere değen kütlelerin aşağı uzadığı boy (host "temel"): alt köşede havada kalmaz
+var yer := Callable()        # host "yer": arazi (yerel x, z → yerel y); dipteki ağaç ve ot buna basar
 var stone: Color = STONE
 var perches: Array = []
 var climbs: Array = []
@@ -61,6 +63,9 @@ func _init(h: Node3D, k_: float, lod_: int, id_: String, dry_ := false) -> void:
 		sv = int(h.get_meta("tohum"))
 	rng.seed = sv * 7919 + hash(id_)
 	latin = h != null and bool(h.get_meta("latin", false))
+	if h != null:
+		temel = float(h.get_meta("temel", 0.0))
+		yer = h.get_meta("yer", Callable())
 	var t := rng.randf_range(-0.07, 0.07)
 	stone = STONE.lightened(t) if t > 0.0 else STONE.darkened(-t)
 
@@ -100,6 +105,9 @@ func sb(base: Vector3, size: Vector3, color: Color, pat := "", rot_y := 0.0) -> 
 	top_y = maxf(top_y, base.y + size.y)
 	if dry:
 		return null
+	if temel > 0.0 and base.y == 0.0:
+		base.y -= temel
+		size.y += temel
 	var pos := Vector3(base.x, base.y + size.y * 0.5, base.z)
 	if lod == 0:
 		var body := Props.solid(host, size, pos, color, Vector3(0, rot_y, 0))
@@ -187,6 +195,9 @@ func sc(base: Vector3, r: float, h: float, color: Color, pat := "", segs := 10, 
 	top_y = maxf(top_y, base.y + h)
 	if dry:
 		return null
+	if temel > 0.0 and base.y == 0.0 and top_r < 0.0:
+		base.y -= temel
+		h += temel
 	var mi := Props.cyl(host, r, h, Vector3(base.x, base.y + h * 0.5, base.z), color, Vector3.ZERO, segs, top_r)
 	if pat != "":
 		Props.set_pattern(mi, color, pat)
@@ -318,6 +329,8 @@ func dome(base: Vector3, r: float, h: float, gores := 12, cross_size := 1.2, tin
 	m.vertex_color_use_as_albedo = true
 	mi.material_override = m
 	mi.position = base
+	if tint == LEAD:
+		mi.set_meta("gmodel_kat", "metal")      # kurşun: GorselDil ad aramasıyla kumaş sanıyordu
 	host.add_child(mi)
 	if lod == 0:
 		Props.make_solid(mi)
@@ -440,6 +453,8 @@ func stair_run(height: float) -> float:
 func tree_cypress(base: Vector3, h := 6.0) -> void:
 	if dry:
 		return
+	if yer.is_valid() and base.y == 0.0:
+		base.y = float(yer.call(base.x + off.x, base.z + off.z)) - 0.1
 	# BİTKİ: ortak kit servisi (eski: iki koni)
 	BitkiKit.ornek(host, "servi", base, h, mini(lod, 2), fposmod(base.x * 0.7 + base.z * 0.3, TAU))
 	# gövde taban çarpışması: ince katı sütun
@@ -486,7 +501,50 @@ func ivy(pos: Vector3, r: float, scl := Vector3(1, 0.7, 1)) -> void:
 func grass_patch(pos: Vector3, sx: float, sz: float) -> void:
 	if dry or lod > 0:
 		return
+	if yer.is_valid() and pos.y == 0.0:
+		pos.y = float(yer.call(pos.x + off.x, pos.z + off.z)) + 0.01
 	_moss.append(Transform3D(Basis.from_scale(Vector3(sx, 0.05, sz)), pos + Vector3(0, 0.025, 0)))
+
+
+## Sarmaşık kümesi (birim yarıçap; duvara gömülü yarısı görünmez): tek tek sivri yapraklar, uçları aşağı sarkar. Eskisi üç yassı
+## yaprak topağıydı: duvarda havada duran koyu çam dalı gibi okunuyordu.
+static var _sarmasik_m: ArrayMesh
+
+static func _sarmasik_ag() -> ArrayMesh:
+	if _sarmasik_m != null:
+		return _sarmasik_m
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 84:
+		# küre yüzeyine yakın, eşit dağılan yerler (altın açı)
+		var v := 1.0 - 2.0 * (i + 0.5) / 84.0
+		var a := i * 2.39996
+		var q := sqrt(1.0 - v * v)
+		var nn := Vector3(cos(a) * q, v, sin(a) * q)
+		var p := nn * r.randf_range(0.62, 1.05)
+		var yan := Vector3.UP.cross(nn)
+		yan = (yan if yan.length() > 0.2 else Vector3.RIGHT).normalized()
+		var uc := (Vector3.DOWN + nn * r.randf_range(0.1, 0.7) + yan * r.randf_range(-0.6, 0.6)).normalized()
+		yan = uc.cross(nn).normalized() if absf(uc.dot(nn)) < 0.98 else yan
+		var b := r.randf_range(0.24, 0.4)
+		var c0 := Color("2f4a24").lerp(Color("6f8e42"), clampf(0.45 + v * 0.35 + r.randf_range(-0.25, 0.25), 0.0, 1.0))
+		c0.a = 0.97
+		var kok := p - uc * b * 0.4 - nn * 0.03
+		var sag := p + yan * b * 0.48
+		var sol := p - yan * b * 0.48
+		var uclu := p + uc * b * 0.75 - nn * 0.05
+		var orta := p + nn * b * 0.14
+		for t: Array in [[kok, sag, orta], [sag, uclu, orta], [uclu, sol, orta], [sol, kok, orta]]:
+			var ny: Vector3 = (nn + ((t[0] as Vector3) + (t[1] as Vector3) - 2.0 * p) * 0.4 + Vector3.UP * 0.25).normalized()
+			for w: Vector3 in t:
+				st.set_color(c0.lightened(0.06) if w == orta else c0)
+				st.set_normal(ny)
+				st.add_vertex(w)
+	_sarmasik_m = st.commit()
+	_sarmasik_m.set_meta("bitki_kit", "sarmasik")
+	return _sarmasik_m
 
 
 ## Moloz yığını (yürünür, katı): yarıçap r, tepe yüksekliği h. Basamak basamak yükselen kutu kümesi (alt kütle kapalı).
@@ -494,25 +552,113 @@ func rubble_heap(c: Vector3, r: float, h: float, color: Color) -> void:
 	if dry:
 		return
 	var layers := maxi(2, int(ceil(h / 0.38)))
-	for i in layers:
-		var f := float(layers - i) / layers
-		var rr := r * (0.35 + 0.65 * f)
-		var hh := h * float(i + 1) / layers
-		sb(Vector3(c.x, c.y, c.z), Vector3(rr * 2.0, hh, rr * 2.0), color.darkened(0.04 * (i % 4)), "rubble", 0.0)
+	top_y = maxf(top_y, c.y + h)
+	if lod == 0:
+		# çıkış yolu: iç içe kutular yalnız çarpışma (basamaklı kare piramit görünüyordu); görünen, aynı eğimde döküntü tümseği
+		var body := StaticBody3D.new()
+		body.name = "MolozCarp"
+		host.add_child(body)
+		for i in layers:
+			var rr := r * (0.35 + 0.65 * float(layers - i) / layers)
+			var hh := h * float(i + 1) / layers
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(rr * 2.0, hh, rr * 2.0)
+			cs.shape = bs
+			cs.position = c + Vector3(0, hh * 0.5, 0)
+			body.add_child(cs)
+	_moloz_tumsek(c, r, h, layers, color)
 	if lod > 0:
 		return
+	var taslar: Array = []
 	for i in 7:
 		var a := rng.randf() * TAU
 		var d := r * rng.randf_range(0.7, 1.15)
-		_stone_bits.append(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * TAU, rng.randf())) * Basis.from_scale(Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.15, 0.3), rng.randf_range(0.25, 0.45))),
+		taslar.append(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * TAU, rng.randf())) * Basis.from_scale(Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.15, 0.3), rng.randf_range(0.25, 0.45))),
 			c + Vector3(cos(a) * d, 0.12, sin(a) * d)))
+	# yüzeyde düşmüş duvar taşları (surun döküntüsüyle aynı kaya)
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = int(absf(c.x * 73.0 + c.z * 31.0 + r * 17.0 + h * 11.0)) + 5
+	for i in int(20.0 + r * 16.0):
+		var a := r2.randf() * TAU
+		var ro := sqrt(r2.randf()) * 1.08
+		var s := r2.randf_range(0.22, 0.52)
+		var p := _moloz_nokta(ro, a, r, h, layers)
+		taslar.append(Transform3D(Basis.from_euler(Vector3(r2.randf_range(-0.6, 0.6), r2.randf() * TAU, r2.randf_range(-0.6, 0.6))) * Basis.from_scale(Vector3(s * 1.3, s * 0.75, s)), c + p + Vector3(0, s * 0.08, 0)))
+	_mm(host, IstSurlar.KULE.kaya_mesh(), load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat(), taslar)
 
 
-## Yağ kandili / mum alevi: Flame ile (kutu değil).
-func lamp(pos: Vector3, scl := 1.0) -> void:
+## Tümseğin yüzeyi: ro 0 (tepe) … 1 (etek), a açı. Kesiti yuvarlak köşeli kare (çarpışma kutularını örter), eğimi basamakların ortası.
+static func _moloz_nokta(ro: float, a: float, r: float, h: float, kat: int) -> Vector3:
+	var ca := cos(a)
+	var sa := sin(a)
+	var g := r * ro / pow(pow(absf(ca), 3.2) + pow(absf(sa), 3.2), 1.0 / 3.2)
+	return Vector3(ca * g, h * clampf((1.0 - ro) / 0.65 + 0.5 / kat, 0.0, 1.0), sa * g)
+
+
+func _moloz_tumsek(c: Vector3, r: float, h: float, kat: int, color: Color) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = int(absf(c.x * 13.0 + c.z * 29.0)) + 3
+	nz.frequency = 0.55
+	var na := 22 if lod == 0 else (14 if lod == 1 else 8)
+	var ros: Array = [0.0, 0.2, 0.38, 0.52, 0.66, 0.8, 0.94, 1.08, 1.22] if lod < 2 else [0.0, 0.38, 0.8, 1.2]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in ros.size():
+		for j in na:
+			var a := TAU * j / na
+			var p := _moloz_nokta(ros[i], a, r, h, kat)
+			var w := smoothstep(0.0, 0.25, float(ros[i])) * smoothstep(1.25, 1.0, float(ros[i]))
+			p.y += nz.get_noise_2d((c.x + p.x) * 2.2, (c.z + p.z) * 2.2) * 0.22 * w
+			if i == ros.size() - 1:
+				p.y = -0.12
+			st.set_smooth_group(0)
+			st.set_color(color)
+			st.add_vertex(c + p)
+	for i in ros.size() - 1:
+		for j in na:
+			var j2 := (j + 1) % na
+			var o0 := i * na + j
+			var o1 := i * na + j2
+			for q: int in [o0, o1, o0 + na, o1, o1 + na, o0 + na]:
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "MolozTumsek"
+	mi.mesh = st.commit()
+	mi.material_override = load("res://scripts/world/ist/sur_gorunus.gd")._moloz_mat(Color("7d705c"))
+	host.add_child(mi)
+
+
+## Yağ kandili: bronz kâse, üç zincir, askı. `nrm` verilirse duvardan çıkan demir kola asılır (pos duvarın yüzünde, kâsenin
+## yüksekliğinde); verilmezse kâse pos'ta bir rafın üstünde durur. Alev akşam ve gece yanar; ikona ve ayazma önündeki (`hep`)
+## gündüz de yanar. Eskiden yalnız alev vardı: havada çıplak, gündüz de yanıyordu.
+func lamp(pos: Vector3, scl := 1.0, nrm := Vector3.ZERO, hep := false) -> void:
 	if dry or lod > 0:
 		return
-	Flame.add(host, pos, 0.14 * scl, 0.26 * scl)
+	var bronz := Color("6e5432")
+	var p := pos + nrm * 0.24
+	vc(p, 0.035 * scl, 0.055 * scl, bronz, 10, Vector3.ZERO, 0.075 * scl)
+	vc(p + Vector3(0, 0.055 * scl, 0), 0.082 * scl, 0.012 * scl, bronz.lightened(0.12), 10)
+	if nrm != Vector3.ZERO:
+		var hal := p + Vector3(0, 0.36, 0)
+		for i in 3:
+			var a := TAU * i / 3.0 + 0.4
+			var q := p + Vector3(cos(a) * 0.076 * scl, 0.06 * scl, sin(a) * 0.076 * scl)
+			var y := hal - q
+			var mi := vc((q + hal) * 0.5, 0.0035, y.length(), Color("4a3c28"), 4, Vector3.ZERO, -1.0, true)
+			if mi != null:
+				mi.quaternion = Quaternion(Vector3.UP, y.normalized())
+		vball(hal, 0.014, bronz)
+		vc(hal, 0.004, 0.16, Color("4a3c28"), 4)
+		var rot := rad_to_deg(atan2(nrm.x, nrm.z))
+		vb(pos + nrm * 0.13 + Vector3(0, 0.53, 0), Vector3(0.022, 0.022, 0.28), Color("2a2622"), "", Vector3(0, rot, 0), true)
+		vb(pos + nrm * 0.012 + Vector3(0, 0.5, 0), Vector3(0.05, 0.16, 0.024), Color("2a2622"), "", Vector3(0, rot, 0), true)
+	var al := p + Vector3(0, 0.05 * scl, 0)
+	if hep:
+		Flame.add(host, al, 0.07 * scl, 0.13 * scl)
+	else:
+		IstHalicKit.gece_alevi(host, al, 0.08 * scl, 0.15 * scl)
 
 
 ## Semantron: sundurma/duvar çıkmasından asılı tahta levha ve tokmak (Bizans çanı). Duvara yaslı, çarpışmasız.
@@ -570,7 +716,7 @@ func flush() -> void:
 	_mm(host, unit_cyl, Props.mat(DARK, 0.0, false, "", false), _dd, false)
 	_mm(host, unit_box, Props.mat(BRICK, 0.0, false, "brick", false), _band)
 	# BİTKİ: sarmaşık ortak kitten (yaprak kümesi; eski: yassı yeşil top)
-	_mm(host, BitkiKit.sarmasik(), BitkiKit.mat(), _ivy)
+	_mm(host, _sarmasik_ag(), BitkiKit.mat(), _ivy)
 	_mm(host, unit_cyl, Props.mat(GRASS, 0.0, false, "", false), _moss, false)
 	_mm(host, unit_box, Props.mat(Color("9b8c70"), 0.0, false, "rubble", false), _stone_bits)
 	_mm(host, unit_box, Props.mat(TILE_D, 0.0, false, "", false), _tile_rows)

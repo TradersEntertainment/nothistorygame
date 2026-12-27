@@ -26,8 +26,12 @@ func _ready() -> void:
 func _calis() -> void:
 	var ok := true
 	var n := 0
+	var modullu := 0
 	for k: Dictionary in KumKatalog.kayitlar():
 		var kim := String(k["kimlik"])
+		if String(k.get("modul", "")) != "":      # çizgi, canlı, ateş, su, ham model: tests/_cevre/kum_saha.gd hepsini kendi ölçüsüyle dener
+			modullu += 1
+			continue
 		n += 1
 		var a := KumKatalog.kur(self, kim, {}, 7)
 		if a == null:
@@ -79,7 +83,7 @@ func _calis() -> void:
 	if n != 15:
 		ok = false
 		print("KUMKATALOG kayit_sayisi=%d (15 bekleniyordu)" % n)
-	print("KUMKATALOG %s kayit=%d" % ["PASS" if ok else "FAIL", n])
+	print("KUMKATALOG %s kayit=%d modullu=%d (kum_saha dener)" % ["PASS" if ok else "FAIL", n, modullu])
 	get_tree().quit(0 if ok else 1)
 
 

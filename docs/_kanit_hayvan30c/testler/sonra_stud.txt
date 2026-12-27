@@ -1,0 +1,8 @@
+STUD renk=8a5a36 yan=sag sapma=0.0141 doygunluk=0.405 parlaklik=0.254 n=16790 uzak=5.2
+STUD renk=8a5a36 yan=sol sapma=0.0274 doygunluk=0.522 parlaklik=0.490 n=20905 uzak=5.2
+STUD renk=6a4a2a yan=sag sapma=0.0069 doygunluk=0.314 parlaklik=0.177 n=14421 uzak=5.2
+STUD renk=6a4a2a yan=sol sapma=0.0192 doygunluk=0.573 parlaklik=0.343 n=19188 uzak=5.2
+STUD renk=c8a878 yan=sag sapma=0.0104 doygunluk=0.252 parlaklik=0.342 n=16321 uzak=5.2
+STUD renk=c8a878 yan=sol sapma=0.0165 doygunluk=0.358 parlaklik=0.664 n=18385 uzak=5.2
+STUD renk=4a3a2a yan=sag sapma=0.0024 doygunluk=0.154 parlaklik=0.149 n=19530 uzak=5.2
+STUD renk=4a3a2a yan=sol sapma=0.0106 doygunluk=0.506 parlaklik=0.233 n=13538 uzak=5.2

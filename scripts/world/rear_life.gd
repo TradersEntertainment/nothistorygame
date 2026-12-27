@@ -6,6 +6,7 @@ extends Node3D
 ## işçi yükü omuzlayıp sur dibine yürür, bırakır, döner; aşçı kazanı karıştırır, oturanlar konuşur gibi kıpırdar,
 ## ayaktakiler etrafına bakınır, ağırlık değiştirir. Kişiler uzaklaşınca figür geri gelir.
 
+const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const R := 46.0               # bu yarıçapın içindekiler canlanır
 const R_OUT := 54.0           # bunun dışına çıkan figüre döner
 const CAP := 22               # aynı anda en çok canlı asker
@@ -118,12 +119,14 @@ func _wake(i: int) -> void:
 	if sp.has("crew"):
 		_pc(sp).suppress(int(sp["crew"]), true)
 	for ref: Array in sp.get("still", []):
-		var mmi := ref[0] as MultiMeshInstance3D
+		var mmi: MultiMeshInstance3D = ref[0] as MultiMeshInstance3D if is_instance_valid(ref[0]) else null
 		if is_instance_valid(mmi):
 			if not st.has("saved"):
 				st["saved"] = []
+			Crowd.KalabalikCanli.birak(mmi, int(ref[1]))
 			(st["saved"] as Array).append([mmi, int(ref[1]), mmi.multimesh.get_instance_transform(int(ref[1]))])
 			mmi.multimesh.set_instance_transform(int(ref[1]), HIDDEN)
+			_kutu(mmi, int(ref[1]), false)
 			# Uzak kıpırtı (FarSway) gizleneni yeniden yerine koymasın
 			var hid: Dictionary = mmi.get_meta("hidden", {})
 			hid[int(ref[1])] = true
@@ -139,6 +142,13 @@ func _wake(i: int) -> void:
 	_live[i] = st
 
 
+## Donuk kopyanın katı kutusu (Scenery.solidify, örnekle aynı sırada): canlanıp yürüyenin ardında görünmez kutu kalmasın
+func _kutu(mmi: MultiMeshInstance3D, i: int, acik: bool) -> void:
+	var k := mmi.get_node_or_null("Solid")
+	if k != null and i < k.get_child_count():
+		(k.get_child(i) as CollisionShape3D).set_deferred("disabled", not acik)
+
+
 func _release(i: int) -> void:
 	var st: Dictionary = _live[i]
 	var sp: Dictionary = spots[i]
@@ -150,7 +160,7 @@ func _release(i: int) -> void:
 	if str(sp["do"]) == "spar":
 		_live.erase(i)
 		return
-	var p := st["p"] as Person
+	var p: Person = st["p"] as Person if is_instance_valid(st["p"]) else null
 	if is_instance_valid(st.get("walk")):
 		(st["walk"] as Node).queue_free()
 	if is_instance_valid(st.get("load")):
@@ -160,9 +170,10 @@ func _release(i: int) -> void:
 	if sp.has("crew"):
 		_pc(sp).suppress(int(sp["crew"]), false)
 	for ref: Array in st.get("saved", []):
-		var mmi := ref[0] as MultiMeshInstance3D
+		var mmi: MultiMeshInstance3D = ref[0] as MultiMeshInstance3D if is_instance_valid(ref[0]) else null
 		if is_instance_valid(mmi):
 			mmi.multimesh.set_instance_transform(int(ref[1]), ref[2])
+			_kutu(mmi, int(ref[1]), true)
 			var hid: Dictionary = mmi.get_meta("hidden", {})
 			hid.erase(int(ref[1]))
 	_live.erase(i)
@@ -174,7 +185,7 @@ func _tick(i: int, st: Dictionary, delta: float) -> void:
 	if st.has("duels"):
 		_leash(st, delta)
 		return
-	var p := st["p"] as Person
+	var p: Person = st["p"] as Person if is_instance_valid(st["p"]) else null
 	if not is_instance_valid(p) or p.rig == null:
 		return
 	var sp: Dictionary = spots[i]
@@ -211,12 +222,37 @@ func _tick(i: int, st: Dictionary, delta: float) -> void:
 			_glance(p, st, delta)
 
 
+## HIZ: mızrak düğümü kişinin üstünde saklanır (reserve_loop.gd gibi); her kare bütün iskelette adıyla aranıyordu
+static func _mizrak(p: Person) -> Node3D:
+	var m: Variant = p.get_meta(&"talim_mizrak", 0)
+	if is_instance_valid(m) and (m as Node).name == &"Spear" and p.is_ancestor_of(m):
+		return m
+	var y := p.find_child("Spear", true, false) as Node3D
+	p.set_meta(&"talim_mizrak", y)
+	return y
+
+
+## HIZ: dönüşü bitmiş kişiye (kalan açı 0,1 derece) dönüş yeniden yazılmaz: her yazış bütün alt düğümleri yeniliyordu
+static func _don(p: Person, want: float, k: float) -> void:
+	if absf(angle_difference(p.rotation.y, want)) > 0.002:
+		p.rotation.y = lerp_angle(p.rotation.y, want, k)
+
+
 ## Bölük talimi: çavuşun komutuyla (bölüğün ortak saati) üç dört kez dürt, dur, nefes al. Herkes biraz geç kalır.
 func _drill_thrust(p: Person, sp: Dictionary) -> void:
 	var g := int(sp.get("group", 0))
 	var beat := float(sp.get("beat", 4.2))
 	var ph := fmod(_time + float(sp.get("off", float(g % 7) * 0.53)) - float(sp.get("lag", 0.0)), beat)
 	var work := beat * 0.48          # kendi temposunda: bir süre soluklanır, sonra üç dört kez dürter
+	var mz := _mizrak(p)
+	if MizrakHamle.olur(p, mz):
+		# G38: dürtüşü herkes kendi temposunda yapar (MizrakHamle); bölük birlikte başlar, birlikte soluklanır
+		if not p.has_meta("mizrak_hamle"):
+			p.set_meta("mizrak_hamle", MizrakHamle.new(int(p.get_instance_id() % 100003) + 1))
+		var mh := p.get_meta("mizrak_hamle") as MizrakHamle
+		mh.ilerle(get_process_delta_time(), ph > beat - work - 0.45 or not mh.nobette(), ph > beat - work)
+		mh.yaz(p, mz, 0.05)
+		return
 	var want := ""
 	if ph > beat - work:
 		want = "thrust_b" if fmod(ph - (beat - work), 0.55) < 0.24 else "thrust_a"
@@ -224,11 +260,10 @@ func _drill_thrust(p: Person, sp: Dictionary) -> void:
 		want = "thrust_a"           # hazır ol: mızrak yatar
 	if p.rig.activity != want:
 		p.rig.activity = want
-	var sp_node := p.find_child("Spear", true, false) as Node3D
 	if want != "":
-		_spear_level(p, sp_node, 0.25 if want == "thrust_b" else -0.35)
+		_spear_level(p, mz, 0.25 if want == "thrust_b" else -0.35)
 	else:
-		_spear_rest(sp_node)
+		_spear_rest(mz)
 
 
 ## Kalkan talimi: "ok!" komutunda bölük kalkanın altına çöker, sonra kalkar
@@ -258,12 +293,10 @@ func _archer(i: int, p: Person, st: Dictionary, delta: float) -> void:
 
 ## Yük taşıyan: yerinden yükü al (eğil, kaldır), omzunda sur dibine yürü, bırak, boş dön, biraz soluklan
 func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
+	# yük her karede omuzda: yalnız yürürken yazılınca kaldırma pozunda yarım saniye haritanın (0,0,0) noktasında duruyordu
+	_yuk_omuzda(p, st)
 	var walk = st.get("walk")
 	if walk != null and is_instance_valid(walk):
-		if st.has("load") and is_instance_valid(st["load"]):
-			var ld := st["load"] as Node3D
-			ld.global_position = p.global_position + Vector3(0, 1.62, 0) + p.global_basis.z * 0.05
-			ld.global_rotation = p.global_rotation
 		return
 	st["t"] = float(st["t"]) - delta
 	if float(st["t"]) > 0.0:
@@ -278,6 +311,7 @@ func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
 			p.rig.activity = "throw_up"            # omuza
 			if not is_instance_valid(st.get("load")):
 				st["load"] = _load_mesh()
+				_yuk_omuzda(p, st)
 			st["phase"] = "go"
 			st["t"] = 0.5
 		"go":
@@ -291,7 +325,7 @@ func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
 				var ld := st["load"] as Node3D
 				ld.global_position = p.global_position + p.global_basis.z * 0.6 + Vector3(0, 0.15, 0)
 				var stay := ld
-				get_tree().create_timer(6.0).timeout.connect(func():
+				get_tree().create_timer(6.0, false).timeout.connect(func():
 					if is_instance_valid(stay):
 						stay.queue_free())
 				st.erase("load")
@@ -307,6 +341,13 @@ func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
 			p.rotation.y = float(st["yaw"])
 			st["phase"] = ""
 			st["t"] = _rng.randf_range(1.5, 4.0)
+
+
+func _yuk_omuzda(p: Person, st: Dictionary) -> void:
+	if st.has("load") and is_instance_valid(st["load"]):
+		var ld := st["load"] as Node3D
+		ld.global_position = p.global_position + Vector3(0, 1.62, 0) + p.global_basis.z * 0.05
+		ld.global_rotation = p.global_rotation
 
 
 func _go(p: Person, to: Vector3, speed: float) -> Walker:
@@ -347,7 +388,7 @@ func _wake_spar(i: int) -> void:
 ## Çift talim yerinden uzaklaşmasın (yan adımlarla kayıp gidiyorlardı; TrainingYard'daki gibi)
 func _leash(st: Dictionary, delta: float) -> void:
 	for dd in st["duels"]:
-		var d := dd as Duelist
+		var d: Duelist = dd as Duelist if is_instance_valid(dd) else null
 		if not is_instance_valid(d):
 			continue
 		var home: Vector3 = d.get_meta("home")
@@ -369,7 +410,7 @@ func _instructor(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> voi
 		return
 	var at: Vector3 = st.get("at", Vector3.INF)
 	if at != Vector3.INF:
-		p.rotation.y = lerp_angle(p.rotation.y, atan2(at.x - p.position.x, at.z - p.position.z), clampf(delta * 3.0, 0.0, 1.0))
+		_don(p, atan2(at.x - p.position.x, at.z - p.position.z), clampf(delta * 3.0, 0.0, 1.0))
 	st["t"] = float(st["t"]) - delta
 	if float(st["t"]) > 0.0:
 		return
@@ -396,7 +437,7 @@ func _idle(p: Person, st: Dictionary, delta: float) -> void:
 		return
 	st["t"] = float(st["t"]) - delta
 	var want: float = st.get("look", float(st["yaw"]))
-	p.rotation.y = lerp_angle(p.rotation.y, want, clampf(delta * 2.0, 0.0, 1.0))
+	_don(p, want, clampf(delta * 2.0, 0.0, 1.0))
 	if float(st["t"]) > 0.0:
 		return
 	var r := _rng.randf()
@@ -418,7 +459,7 @@ func _glance(p: Person, st: Dictionary, delta: float) -> void:
 	if float(st["t"]) <= 0.0:
 		st["look"] = float(st["yaw"]) + _rng.randf_range(-0.35, 0.35)
 		st["t"] = _rng.randf_range(3.0, 7.0)
-	p.rotation.y = lerp_angle(p.rotation.y, float(st.get("look", st["yaw"])), clampf(delta * 1.5, 0.0, 1.0))
+	_don(p, float(st.get("look", st["yaw"])), clampf(delta * 1.5, 0.0, 1.0))
 
 
 # ---------------------------------------------------------------- sur üstü
@@ -443,7 +484,7 @@ func _duck(p: Person, st: Dictionary, delta: float) -> bool:
 func _wall_watch(p: Person, st: Dictionary, delta: float) -> void:
 	st["t"] = float(st["t"]) - delta
 	var want: float = st.get("look", float(st["yaw"]))
-	p.rotation.y = lerp_angle(p.rotation.y, want, clampf(delta * 2.0, 0.0, 1.0))
+	_don(p, want, clampf(delta * 2.0, 0.0, 1.0))
 	if float(st["t"]) > 0.0:
 		return
 	if p.rig.activity == "lean_down":
@@ -498,10 +539,14 @@ func _volley(delta: float) -> void:
 		var tx := c.x + _rng.randf_range(-26.0, 26.0)
 		var r := _rng.randf()
 		var to: Vector3
+		# Yeni sur kaleminde (WallRear.YK) yol 8,5 m'de, korkulukların arası z 16,65–18,25, ön yüz z 18,7
+		if WallRear.YK and r < 0.75 and not SiegeField.EskiSur.dis_yol_bos(tx, 0.3):
+			r = 1.0                                       # kule, kapı, gedik: ok boşlukta asılı kalmasın
 		if r < 0.45:
-			to = Vector3(tx, 8.0 + _rng.randf_range(0.0, 0.05), _rng.randf_range(14.3, 15.5))       # yürüyüş yolu
+			to = Vector3(tx, WallRear.WALK_Y + _rng.randf_range(0.0, 0.05),
+					_rng.randf_range(16.8, 18.1) if WallRear.YK else _rng.randf_range(14.3, 15.5))       # yürüyüş yolu
 		elif r < 0.75:
-			to = Vector3(tx, 8.3 + _rng.randf_range(0.0, 0.7), 15.42)                            # mazgal taşının yüzü
+			to = Vector3(tx, WallRear.WALK_Y + 0.3 + _rng.randf_range(0.0, 0.7), 18.72 if WallRear.YK else 15.42)      # mazgal taşının yüzü
 		else:
 			to = Vector3(tx, -0.02, _rng.randf_range(3.0, 12.5))                                  # iki sur arası
 		var from := Vector3(tx + _rng.randf_range(-12.0, 12.0), 1.6, _rng.randf_range(80.0, 105.0))
@@ -525,13 +570,13 @@ func _arrow(from: Vector3, to: Vector3, t: float, outgoing: bool, delay := 0.0) 
 	_flying.append([mi, v, 9.0 + t, to.y, false, outgoing, delay, to])
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(from) < 14.0 and outgoing:
-		Audio.sfx("whoosh_fly", -18.0, _rng.randf_range(1.2, 1.5))
+		Audio.sfx_at("yay", from, -8.5, _rng.randf_range(1.07, 1.18))
 
 
 func _fly(delta: float) -> void:
 	for k in range(_flying.size() - 1, -1, -1):
 		var a: Array = _flying[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		if not is_instance_valid(n):
 			_flying.remove_at(k)
 			continue
@@ -565,7 +610,7 @@ func _fly(delta: float) -> void:
 func _impact(at: Vector3) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(at) < 18.0:
-		Audio.sfx("land_thud", -20.0, _rng.randf_range(1.6, 2.0))
+		Audio.sfx_at("ok_yer", at, -17.0, _rng.randf_range(1.21, 1.35))
 	if at.y - field.global_position.y > 6.0:
 		Vfx.dust(self, to_local(at), 0.15)
 	for i: int in _live:
@@ -590,7 +635,7 @@ func _oil_lever(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void
 
 
 func _pour(lever: Person, c: Dictionary) -> void:
-	var pivot := c["pivot"] as Node3D
+	var pivot: Node3D = c["pivot"] as Node3D if is_instance_valid(c["pivot"]) else null
 	var node := c["node"] as Node3D
 	if not is_instance_valid(pivot) or pivot.has_meta("pouring"):
 		return
@@ -613,7 +658,8 @@ func _pour(lever: Person, c: Dictionary) -> void:
 				lever.rig.lock = maxi(lever.rig.lock - 1, 0))
 	# Yağ şeridi: kazanın ağzından mazgalın üstünden sur dibine (dış surun önü, set)
 	var from := node.to_global(Vector3(0, 1.25, 0.95))
-	var to := node.to_global(Vector3(0, -8.0 + 1.5, 3.4))
+	# (yeni kalemde sur 8,5 m, önündeki teras y 0: şerit yerden 2 m yukarıda bitiyordu)
+	var to := node.to_global(Vector3(0, -WallRear.WALK_Y - 0.1 if WallRear.YK else -8.0 + 1.5, 3.4))
 	var stream := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.08
@@ -634,18 +680,17 @@ func _pour(lever: Person, c: Dictionary) -> void:
 	st.tween_interval(1.2)
 	st.tween_property(stream, "scale", Vector3(0.05, length, 0.05), 0.35)
 	st.tween_callback(stream.queue_free)
-	get_tree().create_timer(0.6).timeout.connect(func():
+	get_tree().create_timer(0.6, false).timeout.connect(func():
 		if not is_inside_tree():
 			return
 		var cam := get_viewport().get_camera_3d()
 		if cam and cam.global_position.distance_to(to) < 45.0:
-			Audio.sfx("splash", -10.0, 0.7)
-			Audio.sfx("fuse_burn", -12.0, 0.6)
+			Audio.sfx_at("yag", to, 3.0, 0.90)
 		for k in 3:
 			Vfx.dust(self, to_local(from.lerp(to, 0.25 + k * 0.25)), 0.3)
 		Vfx.dust(self, to_local(to) + Vector3(0, 0.3, 0), 1.2)
 		var puff := Vfx.steam(self, to_local(to) + Vector3(0, 0.2, 0))
-		get_tree().create_timer(4.0).timeout.connect(func():
+		get_tree().create_timer(4.0, false).timeout.connect(func():
 			if is_instance_valid(puff):
 				puff.queue_free()))
 
@@ -655,10 +700,7 @@ func _oil_carrier(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> vo
 	var path: Array = sp.get("path", [])
 	if path.size() < 2:
 		return
-	if st.has("load") and is_instance_valid(st["load"]):
-		var ld := st["load"] as Node3D
-		ld.global_position = p.global_position + Vector3(0, 1.62, 0) + p.global_basis.z * 0.05
-		ld.global_rotation = p.global_rotation
+	_yuk_omuzda(p, st)
 	st["t"] = float(st["t"]) - delta
 	match str(st["phase"]):
 		"pick":
@@ -670,6 +712,7 @@ func _oil_carrier(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> vo
 				return
 			p.rig.activity = "carry"
 			st["load"] = _jar_mesh()
+			_yuk_omuzda(p, st)
 			st["phase"] = "up"
 			st["leg"] = 1
 		"up", "down":
@@ -713,7 +756,7 @@ func _oil_carrier(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> vo
 			var ci := int(sp.get("cauldron", -1))
 			if ci >= 0 and ci < oil.size() and is_instance_valid(oil[ci]["node"]):
 				var puff := Vfx.steam(oil[ci]["node"], Vector3(0, 1.3, 0))
-				get_tree().create_timer(2.0).timeout.connect(func():
+				get_tree().create_timer(2.0, false).timeout.connect(func():
 					if is_instance_valid(puff):
 						puff.queue_free())
 			p.rig.activity = ""

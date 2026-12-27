@@ -1,0 +1,47 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SURSET kesim=mesoteikhion kurulum_ms=5228 sur_ms=1346 set_ms=3876
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter22o.tscn node=/root/Chapter22o/@Node3D@179/Ova/@Node3D@2491/@MeshInstance3D@2493
+LORE key=22o placed=3
+GDERI gece dolgu sahne=chapter22o.tscn gunes=0.00 ortam=0.50
+GDERI giydi azap2 (tip=osm_azap)
+GDERI giydi asker_yeniceri_mavi (tip=osm_yeniceri)
+GDERI giydi sipahi (tip=osm_sipahi)
+GDERI giydi asker_yeniceri (tip=osm_yeniceri)
+GDERI giydi asker_yeniceri_yesil (tip=osm_yeniceri)
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi biz_muhafiz (hat=helm)
+YUKLEMEAUDIT scene=chapter22o evre=acilis toplam_ms=10670 en_uzun_bosluk_ms=1067 kaynak=kare>kare ilk_kare_ms=1067 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter22o evre=acilis toplam_ms=10670 en_uzun_bosluk_ms=1067 kaynak=kare>kare ilk_kare_ms=1067 bosalt_ms=-1
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=osmanli_isci@@Node3D@22815 deger=-0.108 katman=2 is=
+GDERIAUDIT_ADAY tur=bas kisi=osmanli_isci@@Node3D@22815 deger=0.577 katman=2 is=
+GDERIAUDIT_ADAY tur=bas kisi=osmanli_isci@@Node3D@22694 deger=0.870 katman=2 is=stretch_up
+TESPITBLOCK who=siege22o blocker=Skeleton/Mesh (MeshInstance3D) at=(4.0, -3.5, 64.6) eye=(4.0, -1.9, 64.6) dist=16.6
+GUN shots=4 hits=3 missed=1
+HANDS stowed=@Node3D@84
+RALLY scene=chapter22o.tscn allies=0 foes=0 cands=0
+GDERI giydi tolga2 (model=tolga → tolga2)
+GDERIAUDIT_ADAY tur=bas kisi=biz_muhafiz@@Node3D@33761 deger=0.309 katman=2 is=
+STORYDUEL won=true kills=0 parries=0 hits_taken=0 t=27.6 allies=0+2 thrown=0
+GDERIAUDIT_ADAY tur=ayak_havada kisi=azap2@@Node3D@20889 deger=0.081 katman=2 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=osmanli_isci@@Node3D@31875 deger=-1.288 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=osmanli_isci@@Node3D@31748 deger=-0.067 katman=1 is=
+GRADE chapter=22o letter=S points=115 { "gun_shots": 4, "gun_hits": 3 }
+AUTOTEST PASS chapter=22o variant= outcome=22O.1 saved=3 gun=3/4 warn=3 carry=0.75
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=14.7 uyanikken_us_kare=0.0 en_kotu_us=1317 kare=1494 tara_us=1292 dugum_us=899 grup_us=968 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

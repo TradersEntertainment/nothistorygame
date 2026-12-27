@@ -1,0 +1,68 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+MARMARAGOR k=1.0 L=30.0 lod=0 mer=true ucgen=2274
+MARMARAGOR k=1.0 L=30.0 lod=0 mer=false ucgen=1820
+MARMARAGOR k=1.0 L=30.0 lod=1 mer=true ucgen=984
+MARMARAGOR k=1.0 L=30.0 lod=1 mer=false ucgen=530
+MARMARAGOR k=1.0 L=30.0 lod=2 mer=true ucgen=228
+MARMARAGOR k=1.0 L=30.0 lod=2 mer=false ucgen=228
+MARMARAGOR k=1.0 L=61.5 lod=0 mer=true ucgen=3262
+MARMARAGOR k=1.0 L=61.5 lod=0 mer=false ucgen=2808
+MARMARAGOR k=1.0 L=61.5 lod=1 mer=true ucgen=1876
+MARMARAGOR k=1.0 L=61.5 lod=1 mer=false ucgen=1422
+MARMARAGOR k=1.0 L=61.5 lod=2 mer=true ucgen=348
+MARMARAGOR k=1.0 L=61.5 lod=2 mer=false ucgen=348
+MARMARAGOR k=1.0 L=150.0 lod=0 mer=true ucgen=6938
+MARMARAGOR k=1.0 L=150.0 lod=0 mer=false ucgen=6484
+MARMARAGOR k=1.0 L=150.0 lod=1 mer=true ucgen=4124
+MARMARAGOR k=1.0 L=150.0 lod=1 mer=false ucgen=3670
+MARMARAGOR k=1.0 L=150.0 lod=2 mer=true ucgen=816
+MARMARAGOR k=1.0 L=150.0 lod=2 mer=false ucgen=816
+MARMARAGOR k=1.0 L=233.0 lod=0 mer=true ucgen=14114
+MARMARAGOR k=1.0 L=233.0 lod=0 mer=false ucgen=13660
+MARMARAGOR k=1.0 L=233.0 lod=1 mer=true ucgen=6220
+MARMARAGOR k=1.0 L=233.0 lod=1 mer=false ucgen=5766
+MARMARAGOR k=1.0 L=233.0 lod=2 mer=true ucgen=1312
+MARMARAGOR k=1.0 L=233.0 lod=2 mer=false ucgen=1312
+MARMARAGOR k=0.5 L=30.0 lod=0 mer=true ucgen=1782
+MARMARAGOR k=0.5 L=30.0 lod=0 mer=false ucgen=1544
+MARMARAGOR k=0.5 L=30.0 lod=1 mer=true ucgen=936
+MARMARAGOR k=0.5 L=30.0 lod=1 mer=false ucgen=698
+MARMARAGOR k=0.5 L=30.0 lod=2 mer=true ucgen=248
+MARMARAGOR k=0.5 L=30.0 lod=2 mer=false ucgen=248
+MARMARAGOR k=0.5 L=61.5 lod=0 mer=true ucgen=3320
+MARMARAGOR k=0.5 L=61.5 lod=0 mer=false ucgen=3082
+MARMARAGOR k=0.5 L=61.5 lod=1 mer=true ucgen=1676
+MARMARAGOR k=0.5 L=61.5 lod=1 mer=false ucgen=1438
+MARMARAGOR k=0.5 L=61.5 lod=2 mer=true ucgen=466
+MARMARAGOR k=0.5 L=61.5 lod=2 mer=false ucgen=466
+MARMARAGOR k=0.5 L=150.0 lod=0 mer=true ucgen=10586
+MARMARAGOR k=0.5 L=150.0 lod=0 mer=false ucgen=10348
+MARMARAGOR k=0.5 L=150.0 lod=1 mer=true ucgen=4022
+MARMARAGOR k=0.5 L=150.0 lod=1 mer=false ucgen=3784
+MARMARAGOR k=0.5 L=150.0 lod=2 mer=true ucgen=1140
+MARMARAGOR k=0.5 L=150.0 lod=2 mer=false ucgen=1140
+MARMARAGOR k=0.5 L=233.0 lod=0 mer=true ucgen=14934
+MARMARAGOR k=0.5 L=233.0 lod=0 mer=false ucgen=14696
+MARMARAGOR k=0.5 L=233.0 lod=1 mer=true ucgen=5940
+MARMARAGOR k=0.5 L=233.0 lod=1 mer=false ucgen=5702
+MARMARAGOR k=0.5 L=233.0 lod=2 mer=true ucgen=1784
+MARMARAGOR k=0.5 L=233.0 lod=2 mer=false ucgen=1784
+MARMARAGOR pencere L=61.5 ucgen=3410
+MARMARAGOR pencere L=150.0 ucgen=7306
+MARMARAGOR mermerkule lod=0 ucgen=7136
+MARMARAGOR ahirkapi lod=0 ucgen=6558
+MARMARAGOR msur lod=0 ucgen=7266
+MARMARAGOR mermerkule lod=1 ucgen=3650
+MARMARAGOR ahirkapi lod=1 ucgen=1782
+MARMARAGOR msur lod=1 ucgen=2332
+MARMARAGOR mermerkule lod=2 ucgen=956
+MARMARAGOR ahirkapi lod=2 ucgen=456
+MARMARAGOR msur lod=2 ucgen=674
+MARMARADON dims1={ "H": 12.0, "T": 3.4, "TW": 8.0, "PROJ": 4.2, "DH": 2.5, "NST": 9, "S": 58.0, "TH": 14.5 } dims05={ "H": 6.0, "T": 2.7, "TW": 4.8, "PROJ": 2.4, "DH": 1.25, "NST": 5, "S": 29.0, "TH": 7.25 } towers=[-29.0, 29.0] gates=[] stair={ "n": 36, "x_top": 8.28, "x_foot": -8.28, "len": 16.56 } perches=[(-29.0, 7.25, 1.2), (0.0, 7.25, 1.2), (29.0, 7.25, 1.2)] climbs=[[(-19.04, 0.0, -2.2), (-10.61, 6.0, -2.2), "merdiven"], [(-10.56, 6.0, -2.2), (-10.56, 6.0, -0.45), "basamak"]]
+MARMARASONDA OZET carp=1837 karma=2250736444
+ERROR: 1 RID allocations of type 'P11GodotBody3D' were leaked at exit.
+ERROR: 2 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)

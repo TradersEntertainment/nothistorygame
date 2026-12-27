@@ -1,0 +1,4 @@
+== --chapter=26 --autotest=warn_notrust (rc=0)
+HAYVAN bayrak acik=0
+VISAUDIT float scene=chapter26.tscn who=Horse/Canli_at feet=(0.2,0.0,19.9) floor=-0.63 gap=0.64 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+AUTOTEST PASS chapter=26 variant=warn_notrust outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=4/4

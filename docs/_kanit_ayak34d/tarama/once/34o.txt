@@ -1,0 +1,13 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter34o.tscn urban@@Node3D@823 0.00 dur deger=-0.046 kare=1 katman=2 anim=idle is= at=(-3.4, 0.0, -3.0)
+VISAUDIT_ADAY ayak_gomuk chapter34o.tscn urban@@Node3D@823 0.00 dur deger=-0.059 kare=2 katman=2 anim=idle is= at=(-3.4, 0.0, -3.0)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter34o.tscn osmanli_isci@@Node3D@941 0.00 is ayak=L deger=0.010 kayma_hiz=0.069 kare=1 katman=2 anim=idle is= at=(5.0, 0.0, 6.8)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter34o.tscn urban@@Node3D@823 0.00 dur ayak=L deger=0.062 kayma_hiz=0.413 kare=1 katman=1 anim=idle is= at=(-3.4, 0.0, -3.0)
+VISAUDIT_ADAY ayak_kayma chapter34o.tscn urban@@Node3D@823 0.00 dur ayak=L deger=0.125 kayma_hiz=0.417 kare=2 katman=1 anim=idle is= at=(-3.4, 0.0, -3.0)
+AYAKKAYMA_KAPSAM olculen=1593 takilma=24
+AYAKKAYMA_KAPSAM olculen=4799 takilma=24
+VISAUDIT_ADAY ayak_kayma_tekkare chapter34o.tscn osmanli_isci@@Node3D@3436 0.00 dur ayak=R deger=0.007 kayma_hiz=0.048 kare=1 katman=1 anim=idle is= at=(10.5, 0.0, 57.7)
+AYAKKAYMA_KAPSAM olculen=10196 takilma=78
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter34o.tscn osmanli_isci@@Node3D@941 0.00 dur deger=-0.031 kare=1 katman=1 anim=idle is= at=(5.0, 0.0, 6.8)
+VISAUDIT_ADAY ayak_gomuk chapter34o.tscn osmanli_isci@@Node3D@941 0.00 dur deger=-0.034 kare=3 katman=1 anim=idle is= at=(5.0, 0.0, 6.8)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter34o.tscn urban@@Node3D@823 0.00 konus deger=-0.032 kare=1 katman=2 anim=idle is= at=(-1.6, 0.0, -11.6)
+AUTOTEST PASS chapter=34o variant= outcome=34O.1 nicks=0 slips=0 calls=8/8 stopped=1 crowd=6 sparks=0 blast=false jam=false hit=true

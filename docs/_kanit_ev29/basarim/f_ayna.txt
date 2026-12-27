@@ -1,0 +1,13 @@
+EV29 VEKIL kipi (yalniz test: ev2 modelleri prosedurel kutuya gerili; gorsel sonuc degil)
+EV29 v2 etkin=true bayrak=kural model=27 anahtar=303 eksik_anahtar=0 ev=8420 modelli=8420
+EV29 katman hucre=444 mm=12934 ornek=8420 kur_ms=1848.5 renk_fark_max=0.274 (boyamadan önce, 0..1)
+EV29KUR ms=42164
+EV29EV v=55 tip=sira~dam c=(-58.0,15.5) yaw=-1.57 model=ev2k_firin@55|sira~dam sinif=5.0|5.8|7.0|sira|0.7|duz|-
+EV29KARE f_ayna_sokak_goz at=(-66,15,10) cizim=424 ucgen=1014065 vram_mb=897 bekleme=23 kur_ms_max=11.8
+EV29KARE f_ayna_cephe_05m at=(-63,15,16) cizim=514 ucgen=1402359 vram_mb=906 bekleme=0 kur_ms_max=11.8
+EV29KARE f_ayna_kose at=(-64,15,10) cizim=427 ucgen=1077627 vram_mb=914 bekleme=0 kur_ms_max=11.8
+EV29KARE f_ayna_tepe_70m at=(-98,83,16) cizim=638 ucgen=1130055 vram_mb=923 bekleme=0 kur_ms_max=11.8
+EV29KARE f_ayna_gecis_200m at=(-258,53,16) cizim=614 ucgen=1619411 vram_mb=926 bekleme=16 kur_ms_max=11.8
+EV29KARE f_ayna_uzak_300m at=(-358,73,16) cizim=558 ucgen=1423110 vram_mb=926 bekleme=3 kur_ms_max=11.8
+EV29ARDISIK ev=8420 ardisik_ayni=100 etkin=true
+EV29KARE BITTI

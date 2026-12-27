@@ -11,6 +11,7 @@ extends Node
 
 signal fired(hit: Node3D)
 
+const Alev := preload("res://scripts/level/namlu_alevi.gd")
 const AIM_SPREAD := 0.6          # derece
 const HIP_SPREAD := 3.5
 const RANGE := 80.0
@@ -22,6 +23,7 @@ const T_BALL := 0.75
 const MUZ := Vector3(0, 0.035, -0.68)
 ## Model tüfekte namlunun ağzı (ölçüldü: modelin z −0,70 kesitinin ortası; prosedürel namlunun ekseninden 3,8 cm aşağıda).
 ## Boynuzun ucu, gülle, harbi ve ağız ateşi gerçek ağza gelir.
+const KOR_MODEL := Vector3(-0.03, 0.03, -0.14)      # modelin fitil ipinin ucu (horoza göre)
 const MUZ_MODEL := Vector3(0.006, -0.003, -0.69)
 var _muz := MUZ
 const HL_REST := Vector3(0, -0.04, -0.2)
@@ -34,6 +36,7 @@ var player: Player
 var hud: Hud
 var targets: Callable             # () -> Array (Node3D)
 var active := false
+var kilit := false                 # tüfek elde durur ama ateş ve doldurma kapalı (kapanış sözü: GunRange "son_soz")
 var loaded := true
 var shots := 0
 var hits := 0
@@ -43,11 +46,12 @@ var ram_good := 0
 var _t := 0.0
 var _aim := 0.0                   # 0 kalça .. 1 nişan
 var _base_fov := 72.0
+var nisan_fov := 0.66             # nişanda görüş açısı bu çarpanla daralır (uzak hedefli sahne küçültür: GunRange "yakin")
 var _hand_back := false          # atış başında el açıktıysa bitince yeniden açılır
 var _vm: Node3D                   # görünen tüfek (kamera çocuğu)
 var _muzzle: Node3D
 var _rod: Node3D
-var _match: MeshInstance3D
+var _match: Node3D
 var _hand_l: Node3D
 var _hand_r: Node3D
 var _horn: Node3D
@@ -71,6 +75,7 @@ func begin(p: Player, h: Hud) -> void:
 	hud = h
 	_rng.seed = 1453
 	active = true
+	GameState.toggle_birak(["gun_aim"])      # aç/kapa ayarında önceki sağ tıklar nişanı açık bırakmasın
 	player.combat = true
 	_hand_back = player._hand_shown
 	player.show_remote(false)
@@ -82,6 +87,7 @@ func begin(p: Player, h: Hud) -> void:
 func end() -> void:
 	active = false
 	state = "idle"
+	_olcer_kaldir()
 	if is_instance_valid(player):
 		player.combat = false
 		if is_instance_valid(player.camera):
@@ -110,6 +116,7 @@ func alive_targets() -> Array:
 func _build() -> void:
 	_vm = Node3D.new()
 	player.camera.add_child(_vm)
+	_vm.position = Vector3(0.17, -0.75, -0.40)      # aşağıdan kalkarak gelir (ilk anda dipçik gözün içinde, bütün ekranı kaplıyordu)
 	var wood := Color("5a3a22")
 	var iron := Color("2a2622")
 	# Kundak (namlu -Z yönünde), demir namlu, ağızda kalınlaşma, arka gez
@@ -126,7 +133,7 @@ func _build() -> void:
 	_vm.add_child(serp)
 	Props.box(serp, Vector3(0.012, 0.012, 0.09), Vector3(0, 0.03, -0.035), iron, Vector3(-40, 0, 0))
 	Props.box(serp, Vector3(0.012, 0.07, 0.012), Vector3(0, -0.03, 0.01), iron)
-	_match = Props.ball(serp, 0.009, Vector3(0, 0.065, -0.07), Color("ff9030"), Vector3.ONE, 6, 1.4)
+	_match = Alev.kor(serp, Vector3(0, 0.065, -0.07))      # sarı bir toptu
 	var smoke := CPUParticles3D.new()
 	smoke.position = _match.position
 	smoke.amount = 6
@@ -155,9 +162,11 @@ func _build() -> void:
 		if EsyaModel.degistir(_vm, "esya_fitilli_tufek", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "keep": ["Serpentine"],
 				"golge": false}) != null:
 			for c in serp.get_children():
-				if c is MeshInstance3D and c != _match:
+				if c is MeshInstance3D:
 					(c as MeshInstance3D).visible = false
 			_muz = MUZ_MODEL
+			_match.position = KOR_MODEL
+			smoke.position = KOR_MODEL
 	# Eller: sol el namlunun altında, sağ el kundakta; doldururken sol el boynuzu ve gülleyi getirir, sağ el harbiyi
 	# tutar. Kollar (kol yeni) dirsekten ele uzanır.
 	_hand_l = Node3D.new()
@@ -175,6 +184,7 @@ func _build() -> void:
 	Props.cyl(_horn, 0.04, 0.85, Vector3(0, 0, -0.45), Color("9a6a36"), Vector3(-90, 0, 0), 8, 0.012)
 	Props.cyl(_horn, 0.042, 0.1, Vector3(0, 0, -0.02), Color("6a4a2a"), Vector3(-90, 0, 0), 8)
 	Props.cyl(_horn, 0.012, 0.12, Vector3(0, 0, -0.92), Color("6a4a2a"), Vector3(-90, 0, 0), 5)
+	EsyaModel.k38_el(_horn, "barut_boynuzu", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))      # G38
 	_horn.visible = false
 	_ball = Props.ball(_vm, 0.015, Vector3.ZERO, Color("8e9098"), Vector3.ONE, 10)
 	_ball.visible = false
@@ -188,6 +198,7 @@ func _build() -> void:
 	_vm.add_child(_rod)
 	Props.cyl(_rod, 0.006, ROD_LEN, Vector3(0, 0, 0), Color("8a6440"), Vector3(90, 0, 0), 5)
 	Props.cyl(_rod, 0.01, 0.025, Vector3(0, 0, -ROD_LEN * 0.5), Color("3a3634"), Vector3(90, 0, 0), 6)
+	EsyaModel.k38_el(_rod, "tufek_harbisi", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))      # G38
 	_arms = Node3D.new()
 	player.camera.add_child(_arms)
 	for i in 2:
@@ -279,7 +290,7 @@ func _process(delta: float) -> void:
 		want_aim = 1.0
 	if state != "fire":                       # ateşlenirken duruş korunur (fitil gecikmesinde tüfek inmesin)
 		_aim = move_toward(_aim, want_aim, delta * 5.0)
-	player.camera.fov = lerpf(_base_fov, _base_fov * 0.66, _aim)
+	player.camera.fov = lerpf(_base_fov, _base_fov * nisan_fov, _aim)
 	var p := _pose()
 	var follow := minf(delta * (8.0 if state in ["powder", "ball", "ram"] or _rod_k > 0.0 else 14.0), 1.0)
 	_vm.position = _vm.position.lerp(p[0], follow)
@@ -287,11 +298,16 @@ func _process(delta: float) -> void:
 	_vm.rotation = _vm.rotation.lerp(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)), follow)
 	_load_anim(delta)
 	if _match:
-		_match.scale = Vector3.ONE * (0.85 + 0.25 * sin(_t * 9.0))
+		Alev.kor_guc(_match, 1.0 + 0.35 * sin(_t * 2.3) + 0.15 * sin(_t * 7.1) + (0.9 if state == "fire" else 0.0))
 	match state:
 		"ram":
 			ram_phase = fmod(ram_phase + delta * 0.9, 1.0)
-			hud.set_qte(GameState.tr_pad("UI_HGUN_RAM") + "  " + _gauge() + "  %d/%d" % [ram_good, RAM_NEED])
+			_olcer_goster()
+		_:
+			if is_instance_valid(_olcer) and _olcer._isik <= 0.0:      # son vuruşun halkası sönünce kalkar
+				_olcer_kaldir()
+	if kilit:
+		return
 	if GameState.autotest:
 		_bot(delta)
 		return
@@ -306,19 +322,31 @@ func _process(delta: float) -> void:
 		if loaded:
 			_fire()
 		else:
-			Audio.sfx("pick_tap", -10.0, 1.6)
+			Audio.sfx("falya", -10.5, 1.21)
 			_hint()
 
 
-## Harbi ritmi göstergesi: işaret ortadaki bölmedeyken bas
-func _gauge() -> String:
-	var n := 13
-	var k := clampi(int(ram_phase * n), 0, n - 1)
-	var s := ""
-	for i in n:
-		var mid := i >= 5 and i <= 7
-		s += ("●" if i == k else ("▮" if mid else "·"))
-	return "[" + s + "]"
+## Harbi ritmi göstergesi: ibre yeşildeyken bas (oyunun öbür ibreli göstergeleriyle aynı çubuk; eskiden yazıyla çiziliyordu)
+var _olcer: BalanceMeter
+
+func _olcer_goster() -> void:
+	if not is_instance_valid(_olcer):
+		_olcer = BalanceMeter.new()
+		_olcer.vurus = true
+		_olcer.win = _ram_pay * 2.0
+		hud.add_child(_olcer)
+		_olcer.place_bottom()
+		tree_exiting.connect(_olcer.queue_free)
+		hud.set_qte("")
+	_olcer.label_text = GameState.tr_pad("UI_HGUN_RAM") + "  %d/%d" % [ram_good, RAM_NEED]
+	_olcer.win = _ram_pay * 2.0
+	_olcer.value = (ram_phase - 0.5) * 2.0
+
+
+func _olcer_kaldir() -> void:
+	if is_instance_valid(_olcer):
+		_olcer.queue_free()
+	_olcer = null
 
 
 func _hint() -> void:
@@ -333,7 +361,7 @@ func _reload() -> void:
 	state = "powder"
 	_rt = 0.0
 	hud.set_qte(tr("UI_HGUN_POWDER"))
-	Audio.sfx("newspaper", -14.0, 1.8)
+	Audio.sfx("al", -10.5, 1.28)
 	await get_tree().create_timer(T_POWDER, false).timeout
 	if not active:
 		return
@@ -343,7 +371,7 @@ func _reload() -> void:
 	await get_tree().create_timer(0.3, false).timeout
 	if not active:
 		return
-	Audio.sfx("pick_tap", -10.0, 0.8)        # gülle namluya düşer
+	Audio.sfx("harbi", -11.0, 0.93)        # gülle namluya düşer
 	await get_tree().create_timer(T_BALL - 0.3, false).timeout
 	if not active:
 		return
@@ -351,11 +379,23 @@ func _reload() -> void:
 	_rt = 0.0
 	ram_phase = 0.0
 	ram_good = 0
+	_ram_kacan = 0
+	_ram_pay = RAM_PAY
 
+
+## Üst üste kaçıran takılıp kalmaz: üçüncü denemede yeşil bölge genişler, beşincide bir daha (tutan için aynı)
+const RAM_PAY := 0.12
+var _ram_pay := RAM_PAY
+var _ram_kacan := 0
 
 func _ram_stroke() -> void:
-	var good := ram_phase > 0.38 and ram_phase < 0.62
-	Audio.sfx("pick_tap", -8.0 if good else -12.0, 1.1 if good else 0.7)
+	var good := absf(ram_phase - 0.5) < _ram_pay
+	_ram_kacan = 0 if good else _ram_kacan + 1
+	if _ram_kacan >= 2:
+		_ram_pay = 0.21 if _ram_kacan < 4 else 0.32
+	Audio.sfx("harbi", -8.5 if good else -12.5, lerpf(1.0, 1.1 if good else 0.7, 0.35))
+	if is_instance_valid(_olcer):
+		_olcer.vur(good)
 	if good:
 		ram_good += 1
 	ram_phase = 0.0                           # harbi geri çekilir; yanlış anda vuruş sayılmaz
@@ -454,6 +494,10 @@ var _rig_r: HandRig
 const P_SAG := [Vector3(0, 0, 1), Vector3(0.8, -0.6, 0), Vector3(0.6, 0.8, 0)]         # avuç çerçevesi (x, y, z), tüfek yereli
 const P_SOL := [Vector3(0, 0, 1), Vector3(0.26, -0.966, 0), Vector3(-0.966, -0.26, 0)]  # sol el (aynalı: det −1)
 const KOL_SAG := Vector3(0.35, -0.3, 0.9)
+const P_HARBI := P_SAG      # harbiyi kundak gibi sağdan sarar: başparmak yukarıda, bilek oyuncuya dönük
+const KOL_HARBI := Vector3(0.5, 0.42, 0.754)      # ön kol sağ alta, oyuncuya doğru iner (yatay gelince ekranın sağını kaplıyordu)
+const KIVRIM_HARBI := -78.0      # parmaklar ince çubuğun çevresine kapanır (kundağı tutan açık el çubuğa değmiyordu)
+const HARBI_TUT := 0.16      # el harbinin ucundan bu kadar aşağıda (m): en yukarıda da kadrajda kalır, dipte namlunun ağzına değer
 const KOL_SOL := Vector3(-0.3, -0.5, 0.8)
 const TUT_SAG := Vector3(0.007, -0.055, 0.27)   # kundağın bileği (sağ elin tuttuğu nokta; model kundağın kesit ortası)
 const TUT_SOL := Vector3(0.007, -0.01, -0.22)    # ön kundak (namlu altı; model kesitinin ortası: avuç altta, parmaklar sağdan sarar)
@@ -503,8 +547,21 @@ func _model_eller_yerles() -> void:
 		var tut: Vector3 = TUT_SOL if i == 0 else TUT_SAG
 		# el dinlenme yerindeyken tüfeğin tutma noktası; doldururken el düğümünü izler
 		var yerel := hn.position + (tut - rest)
+		var kol := KOL_SOL if i == 0 else KOL_SAG
+		if i == 1 and _rod_k > 0.0:
+			# Harbide: yumruk çubuğu üstten sarar, ön kol sağ alttan bileğe gelir. El kundağı tutar gibi çevrili kalıyordu:
+			# kolun ağzı boş, el kolun yanından kopuk çıkıyordu
+			var e := smoothstep(0.0, 1.0, _rod_k)
+			P = A * Basis(Basis(pc[0], pc[1], pc[2]).get_rotation_quaternion().slerp(Basis(P_HARBI[0], P_HARBI[1], P_HARBI[2]).get_rotation_quaternion(), e))
+			kol = kol.lerp(KOL_HARBI, e)
+			yerel = yerel.lerp(_rod.position + Vector3(0, 0, -ROD_LEN * 0.5 + HARBI_TUT), e)
+			r.curl(lerpf(-45.0, KIVRIM_HARBI, e))
+			r.set_meta("harbi", true)
+		elif i == 1 and r.has_meta("harbi"):
+			r.remove_meta("harbi")
+			r.pose("thermos")
 		var hedef := _arms.to_local(_vm.global_transform * yerel)
-		r.yerlestir(P, A * (KOL_SOL if i == 0 else KOL_SAG), hedef)
+		r.yerlestir(P, A * kol, hedef)
 
 
 ## Önkollar: elden omuza doğru (ekranın altına ve geriye) 26 cm kol yeni
@@ -541,7 +598,7 @@ func _fire() -> void:
 		var tw := serp.create_tween()
 		tw.tween_property(serp, "rotation:x", deg_to_rad(-35.0), 0.12)
 		tw.tween_property(serp, "rotation:x", 0.0, 0.3).set_delay(0.3)
-	Audio.sfx("fuse_burn", -12.0, 1.8)
+	Audio.sfx("falya", -11.5, 1.28)
 	_pan_flash()
 	await get_tree().create_timer(0.25, false).timeout
 	if not active:
@@ -635,6 +692,9 @@ func _invisible(col: Node) -> bool:
 
 ## Vurulan hedef: kendi tepkisi varsa o; yoksa atıcıdan uzağa geriye devrilir, bir süre yatar, kaybolur
 func _down(n: Node3D) -> void:
+	if n.has_meta("vuruldu"):      # Callable(atıcının yeri): düşmesini de kalkmasını da sahibi yönetir (SurCanli.hedefler)
+		(n.get_meta("vuruldu") as Callable).call(player.global_position)
+		return
 	n.set_meta("gun_down", true)
 	if n.has_method("shot"):
 		n.call("shot", player.global_position)
@@ -657,10 +717,7 @@ func _down(n: Node3D) -> void:
 
 
 func _pan_flash() -> void:
-	var f := Props.ball(_vm, 0.03, Vector3(0.035, 0.06, 0.06), Color("fff0a0"), Vector3.ONE, 6, 4.0)
-	var tw := f.create_tween()
-	tw.tween_property(f, "scale", Vector3.ONE * 2.5, 0.2)
-	tw.tween_callback(f.queue_free)
+	Alev.tava(_vm, Vector3(0.035, 0.05, 0.06))
 
 
 ## Namlu ağzı: kısa alev, ışık, yoğun beyaz barut dumanı (dünyada kalır, oyuncu içinden geçer)
@@ -668,19 +725,14 @@ func _blast() -> void:
 	var world := player.get_parent() as Node3D
 	var at := _muzzle.global_position
 	var fwd := -player.camera.global_transform.basis.z
-	Audio.sfx("cannon", -4.0, 1.9)
-	Audio.sfx("explosion_small", -12.0, 1.7)
-	var fl := Props.ball(_vm, 0.06, _muzzle.position + Vector3(0, 0, -0.06), Color("ffe080"), Vector3(1, 1, 2.2), 8, 5.0)
-	var tw := fl.create_tween()
-	tw.tween_property(fl, "scale", Vector3.ONE * 1.8, 0.05)
-	tw.tween_callback(fl.queue_free)
-	blast_fx(world, at, fwd, 99.0)
+	Audio.sfx_at("tufek", at, 1.5, 1.05)
+	blast_fx(world, at, fwd, 99.0, 0.55)
 
 
 ## Namlu ağzı (oyuncu ve düşman tüfekçisi): kısa ışık, yoğun beyaz barut dumanı. sound_db 99: ses yok.
-static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0) -> void:
+static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0, alev_boy := 0.75, bulut := 0.0) -> void:
 	if sound_db < 50.0:
-		Audio.sfx("cannon", sound_db, 2.0)
+		Audio.sfx_at("tufek", at, sound_db + 7.0)
 	var l := OmniLight3D.new()
 	l.light_color = Color("ffb050")
 	l.light_energy = 4.0
@@ -690,8 +742,16 @@ static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0)
 	var lt := l.create_tween()
 	lt.tween_property(l, "light_energy", 0.0, 0.15)
 	lt.tween_callback(l.queue_free)
+	Alev.namlu(world, at, fwd, alev_boy)
 	# Duman namlunun önünde açılır, yükselip yana dağılır (gözün önünü bir an örter ama kapatmaz)
-	var puff := Vfx._sphere(0.08, Vfx._mat(Color(1, 1, 1, 1)), 10)
+	# Başkasının tüfeğinde duman ince: yakından ateş edince ekranın yarısını 1,5 sn örtüyor, dövüş görünmüyordu
+	if bulut > 0.0:
+		Vfx._burst(world, at + fwd * 0.5, 14, Vfx.puf(0.07), Vfx._grad([Color(0.92, 0.9, 0.86, 0.26), Color(0.8, 0.78, 0.74, 0.12), Color(0.8, 0.8, 0.78, 0.0)]),
+			1.3, Vector2(1.2, 4.0), 14.0, Vector3(0.5, 0.6, 0), Vector2(0.7, 1.9), fwd)
+		Vfx._burst(world, at + fwd * 0.25, 9, Vfx.puf(0.11 * bulut), Vfx._grad([Color(0.93, 0.91, 0.87, 0.34), Color(0.82, 0.8, 0.76, 0.18), Color(0.8, 0.8, 0.78, 0.0)]),
+			2.2, Vector2(0.25, 0.9), 40.0, Vector3(0.35, 0.3, 0), Vector2(0.8, 2.0), fwd)
+		return
+	var puff := Vfx.puf(0.08)
 	Vfx._burst(world, at + fwd * 1.2, 30, puff, Vfx._grad([Color(0.92, 0.9, 0.86, 0.32), Color(0.8, 0.78, 0.74, 0.2), Color(0.8, 0.8, 0.78, 0.0)]),
 		2.2, Vector2(1.5, 5.0), 16.0, Vector3(0.4, 0.5, 0), Vector2(0.8, 2.4), fwd)
 

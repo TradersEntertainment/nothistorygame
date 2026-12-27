@@ -13,6 +13,7 @@ extends RefCounted
 ##   y: "taban" (en alt kutu tabanında; köken tabanda olan eşyalar) ya da "merkez" (köken ortada: top parçaları).
 ## Malzeme dokulu, toon, kontursuz (DÜZELTME 20: Props.strip_outlines dokuyu düz renge çeviriyordu; burada kontur yok).
 
+const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const DIZIN := "res://assets/models/g/esya/%s.glb"
 
 const TABLO := {
@@ -56,7 +57,7 @@ static func dosya(ad: String) -> String:
 
 
 static func var_mi(ad: String) -> bool:
-	return ResourceLoader.exists(dosya(ad))
+	return GModel.dosya_var(dosya(ad))
 
 
 ## Çanta/cep eşyasının modeli var mı (anahtar açık, tabloda ve dosya yerinde)
@@ -83,7 +84,11 @@ static func _sahne(ad: String) -> PackedScene:
 	var ps: PackedScene = _ps.get(ad)
 	if ps == null:
 		var t0 := Time.get_ticks_usec()
-		ps = ResourceLoader.load_threaded_get(dosya(ad)) if _istek.has(ad) else load(dosya(ad))
+		# Önden istenen yükleme bir kez alınır: istek silinmeyince süpürge (bellek.gd) kaydı bıraktıktan sonra aynı istek yeniden
+		# soruluyor, boş dönüyor ve eşya sonraki bölümde görünmüyordu
+		ps = ResourceLoader.load_threaded_get(dosya(ad)) if _istek.erase(ad) else null
+		if ps == null:
+			ps = load(dosya(ad))
 		_ps[ad] = ps
 		yukleme_us += Time.get_ticks_usec() - t0
 	return ps
@@ -111,6 +116,9 @@ static func _koseler(ad: String) -> PackedVector3Array:
 	return out
 
 
+static var _donus_sakla := {}      # ad|eksen -> dönüş (köşeler değişmez; her okta aynı köşe taraması yinelenmesin)
+
+
 ## Eksen eşlemesinden model → eşya dönüşü (satırlar e[0..2]).
 static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 	if e.size() >= 2:
@@ -119,6 +127,9 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 		var z: Vector3 = x.cross(y).normalized()
 		y = z.cross(x).normalized()
 		return Basis(x, y, z).transposed()
+	var sk := ad + "|" + str(opts_eksen)
+	if _donus_sakla.has(sk):
+		return _donus_sakla[sk]
 	var R := _ana_eksen(_koseler(ad))
 	if str(opts_eksen) in ["y", "-y"]:
 		# Ana eksen eşyanın Y'si (dik sap: harbi), kalın uç +Y'de
@@ -162,7 +173,8 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 			side = Vector3.RIGHT
 		side = side.normalized()
 		var zz := side.cross(u).normalized()
-		return Basis(side, u, zz).transposed()
+		R = Basis(side, u, zz).transposed()
+	_donus_sakla[sk] = R
 	return R
 
 
@@ -274,7 +286,8 @@ static func _cizgi(p: Node3D, boy: Vector3, at: Vector3, c: Color) -> void:
 
 ## Rubik küpü (KARAR 2: prosedürel kalır, katmanları döner): siyah plastik gövde, kenarları yuvarlatılmış renkli
 ## çıkartmalar. Kutu yasağının istisnası (eşyanın kendisi küp). Boyu ve kökü eskisiyle aynı (0,186 m, köken tabanda).
-static func kup() -> Node3D:
+## hal: KUP_KARISIK, KUP_BIR_YUZ, KUP_COZUK; verilmezse küpün o anki hâli (kup_hali).
+static func kup(hal := -1) -> Node3D:
 	if not acik():
 		return null
 	var n := Node3D.new()
@@ -286,9 +299,6 @@ static func kup() -> Node3D:
 	gov.material_override = _duz(Color("141416"), 0.55)
 	gov.position = Vector3(0, 0.124, 0)
 	n.add_child(gov)
-	var faces := [Color("f2c230"), Color("2e7d32"), Color("c62828"), Color("1565c0"), Color("f4f2ec"), Color("ef6c00")]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1453
 	var plate := _yuvarlak_levha(0.05, 0.0085, 0.0024)
 	var c0 := Vector3(0, 0.124, 0)
 	for f in 6:
@@ -297,11 +307,54 @@ static func kup() -> Node3D:
 		for i in 9:
 			var m := MeshInstance3D.new()
 			m.mesh = plate
-			m.material_override = _duz(faces[rng.randi_range(0, 5)], 0.75)
+			m.set_meta("kup", f * 9 + i)
 			var lp := Vector3(((i % 3) - 1) * 0.0615, ((i / 3) - 1) * 0.0615, 0.0)
 			m.transform = Transform3D(b, c0 + nrm * 0.0925 + b * lp)
 			n.add_child(m)
+	kup_boya(n, hal)
 	return n
+
+
+const KUP_KARISIK := 0
+const KUP_BIR_YUZ := 1      # Hüseyin'in çözdüğü yüz (7, 9 ve sonrası: cube_one_face)
+const KUP_COZUK := 2        # Şehzade Mehmed (17e), Sultan (12), derviş çözünce
+const KUP_ON := 4           # +Z: karşıdakinin elinde ve show_prop'ta bakana dönük yüz
+const KUP_UST := 2          # +Y: Tolga'nın kendi elinde (HandRig "cube", düz tutuş) bakana dönük yüz
+const KUP_RENK := [Color("f2c230"), Color("2e7d32"), Color("c62828"), Color("1565c0"), Color("f4f2ec"), Color("ef6c00")]
+const KUP_YUZ_RENGI := [4, 1, 2, 3, 0, 5]      # yüz → ortasının (ve çözülünce bütün yüzün) rengi; öndeki sarı
+static var _kup_dag := PackedInt32Array()
+
+
+## Çantadaki küpün o anki hâli. cube_solved_now: Sultan çözdü, küp daha Tolga'nın cebine girmedi (12).
+static func kup_hali() -> int:
+	if GameState.flags.get("cube_solved_now", false):
+		return KUP_COZUK
+	return KUP_BIR_YUZ if GameState.flags.get("cube_one_face", false) else KUP_KARISIK
+
+
+## Kurulmuş küpün levhalarını o hâle boyar (kok: küp ya da onu tutan kişi). yuz: tek renk yüz hangi yana baksın.
+static func kup_boya(kok: Node, hal := -1, yuz := KUP_ON) -> void:
+	if hal < 0:
+		hal = kup_hali()
+	if _kup_dag.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1453
+		for k in 54:
+			_kup_dag.append(rng.randi_range(0, 5))
+	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
+		if not m.has_meta("kup"):
+			continue
+		var i: int = int(m.get_meta("kup")) % 9
+		var f: int = int(m.get_meta("kup")) / 9
+		if yuz != KUP_ON and f in [yuz, KUP_ON]:
+			f = KUP_ON if f == yuz else yuz
+		var renk: int = KUP_YUZ_RENGI[f] if hal == KUP_COZUK or i == 4 else _kup_dag[f * 9 + i]
+		if hal == KUP_BIR_YUZ:
+			if f == KUP_ON:
+				renk = KUP_YUZ_RENGI[f]
+			elif renk == KUP_YUZ_RENGI[KUP_ON]:
+				renk = 1 + i % 5      # çözülen yüzün rengi öbür yüzlerde kalmaz
+		m.material_override = _duz(KUP_RENK[renk], 0.75)
 
 
 static func _duz(c: Color, r := 0.8) -> StandardMaterial3D:
@@ -316,6 +369,181 @@ static func _duz(c: Color, r := 0.8) -> StandardMaterial3D:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_malz[key] = m
 	return m
+
+
+## W20 FX-E (#5, 3 Hikmet çay tepsisi): yuvarlak alüminyum çay tepsisi (düz taban, taban kenarında dövme halka, yuvarlak
+## köşeden hafif açılan kenar, kıvrık dudak). Döner kesit (48 dilim, yumuşak normaller): Props.box levhanın (KUTU) yerine.
+## Katalogda tek başına tepsi yok (edirne_bakir_sini ayaklı ve üstünde ibrik/fincanla, otag_ici_sofra ayaklı sofra); bu
+## yüzden kesit burada. Kökü tabanın altının ortası (y = 0, üst yüzü +y); r dudağın iç yarıçapı.
+static func cay_tepsisi(r := 0.17) -> MeshInstance3D:
+	var key := "tepsi|%s" % r
+	var am: ArrayMesh = _ag.get(key)
+	if am == null:
+		# Kesit (yarıçap, yükseklik), üst yüzden dışa, dudaktan aşağı, alttan içe
+		var pr: Array[Vector2] = [Vector2(0.0, 0.0025), Vector2(r * 0.56, 0.0025), Vector2(r * 0.6, 0.004), Vector2(r * 0.64, 0.0025),
+			Vector2(r * 0.84, 0.0025), Vector2(r * 0.9, 0.0035), Vector2(r * 0.935, 0.008), Vector2(r * 0.965, 0.016),
+			Vector2(r * 0.99, 0.021), Vector2(r * 1.02, 0.0225), Vector2(r * 1.045, 0.0205), Vector2(r * 1.05, 0.0175),
+			Vector2(r * 1.03, 0.0165), Vector2(r * 0.985, 0.0135), Vector2(r * 0.95, 0.006), Vector2(r * 0.91, 0.0008),
+			Vector2(r * 0.86, 0.0), Vector2(0.0, 0.0)]
+		var n := pr.size()
+		var nr: Array[Vector2] = []
+		for i in n:
+			var a := pr[maxi(i - 1, 0)]
+			var b := pr[mini(i + 1, n - 1)]
+			var d := (b - a).normalized()
+			nr.append(Vector2(-d.y, d.x))
+		var dilim := 48
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for j in dilim:
+			var t0 := TAU * j / dilim
+			var t1 := TAU * (j + 1) / dilim
+			for i in n - 1:
+				var q := [[i, t0], [i + 1, t0], [i + 1, t1], [i, t0], [i + 1, t1], [i, t1]]
+				for e: Array in q:
+					var k: int = e[0]
+					var t: float = e[1]
+					st.set_normal(Vector3(nr[k].x * cos(t), nr[k].y, nr[k].x * sin(t)).normalized())
+					st.add_vertex(Vector3(pr[k].x * cos(t), pr[k].y, pr[k].x * sin(t)))
+		am = st.commit()
+		_ag[key] = am
+	var mi := MeshInstance3D.new()
+	mi.name = "Tepsi"
+	mi.mesh = am
+	mi.material_override = _duz(Color("c3c6cc"), 0.35)
+	return mi
+
+
+## W20 FX-E onarım (#5; çürütücü: "tepsi onaylı model değil, prosedürel beyaz disk, TEK GÖRSEL DİL"): çay tepsisi onaylı
+## edirne_bakir_sini modelinin (dövme bakır sini) KENDİ tepsisidir. Modelde sini ayaklığın üstünde, üstünde ibrik ve iki fincan
+## (tek ağ, tek doku); bu yüzden ağdan yalnız sininin düz kenar bandı, yükselen kenarı ve dudağı alınır (üç köşesi de eksenden
+## SINI_IC'ten uzak, yüksekliği SINI_Y bandında üçgenler; ölçüm: kenar bandı r 0,36-0,44 y -0,013..-0,003, kenar r 0,44-0,48,
+## dudak 0,042; ayaklık y < -0,2, ibrik/fincan r < 0,3). İbriğin oturduğu ortada modelde tepsi yüzü yok: kenar bandının iç
+## sınırından ortaya bir yelpazeyle kapanır; her dilim sınırdaki kenarın kendi doku koordinatlarını alır (bakırın dövme dokusu
+## ışınsal sürer, aynı doku). Malzeme öbür eşya modelleri gibi (_malzeme, toon). Dış yarıçap r × 1,05; kök tabanın altının
+## ortası (üst yüzü +y). Döner: tepsi düğümü (ya da model yoksa null: çağıran prosedürel yola düşer)
+const SINI := "edirne/edirne_bakir_sini"
+const SINI_IC := 0.33
+const SINI_Y := Vector2(-0.06, 0.07)
+
+static func sini_tepsi(r := 0.165) -> Node3D:
+	if not acik() or not var_mi(SINI):
+		return null
+	var key := "sini_tepsi|%s" % r
+	var am: ArrayMesh = _ag.get(key)
+	if am == null:
+		var kok := _sahne(SINI).instantiate() as Node3D
+		var mis := kok.find_children("*", "MeshInstance3D", true, false)
+		if mis.is_empty():
+			kok.free()
+			return null
+		var src := (mis[0] as MeshInstance3D).mesh
+		var a := src.surface_get_arrays(0)
+		var malz := src.surface_get_material(0)
+		kok.free()
+		var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var UVs: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var NR: PackedVector3Array = a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var IX: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if IX.is_empty():
+			for i in V.size():
+				IX.append(i)
+		# Ağın kendi ölçüsü (en büyük yatay yarıçap): eşikler 1 birim genişliğe göre
+		var R := 0.0
+		for v in V:
+			R = maxf(R, Vector2(v.x, v.z).length())
+		if R < 0.001 or UVs.size() != V.size():
+			return null
+		var bir := R / 0.497
+		var ic := SINI_IC * bir
+		var ust := Vector3.ZERO
+		var cikis_v := PackedVector3Array()
+		var cikis_n := PackedVector3Array()
+		var cikis_uv := PackedVector2Array()
+		# Kaynak köşeyi konumuyla birleştir (kenar sayımı); kenar -> [kaynak a, kaynak b, kaç kez]
+		var kimlik := {}
+		var kid := func(i: int) -> int:
+			var q := V[i]
+			var kk := Vector3i(roundi(q.x * 10000.0), roundi(q.y * 10000.0), roundi(q.z * 10000.0))
+			if not kimlik.has(kk):
+				kimlik[kk] = kimlik.size()
+			return kimlik[kk]
+		var kenar := {}
+		var taban_y := 0.0
+		var taban_n := 0
+		for t in range(0, IX.size() - 2, 3):
+			var tut := true
+			for j in 3:
+				var q := V[IX[t + j]]
+				if Vector2(q.x, q.z).length() < ic or q.y < SINI_Y.x * bir or q.y > SINI_Y.y * bir:
+					tut = false
+					break
+			if not tut:
+				continue
+			for j in 3:
+				var i := IX[t + j]
+				cikis_v.append(V[i])
+				cikis_n.append(NR[i] if NR.size() == V.size() else Vector3.UP)
+				cikis_uv.append(UVs[i])
+			for j in 3:
+				var i0 := IX[t + j]
+				var i1 := IX[t + (j + 1) % 3]
+				var k0: int = kid.call(i0)
+				var k1: int = kid.call(i1)
+				var ek := Vector2i(mini(k0, k1), maxi(k0, k1))
+				if kenar.has(ek):
+					(kenar[ek] as Array)[2] = int((kenar[ek] as Array)[2]) + 1
+				else:
+					kenar[ek] = [i0, i1, 1]
+		# İç sınır (tek üçgende geçen, ortaya yakın kenarlar): ortaya yelpaze. Dilim, komşu üçgenin kenarı ters yönde gezer
+		var sinir: Array = []
+		for ek in kenar:
+			var e: Array = kenar[ek]
+			if int(e[2]) != 1:
+				continue
+			var qa := V[int(e[0])]
+			var qb := V[int(e[1])]
+			if maxf(Vector2(qa.x, qa.z).length(), Vector2(qb.x, qb.z).length()) < 0.43 * bir:
+				sinir.append(e)
+				taban_y += qa.y + qb.y
+				taban_n += 2
+		if sinir.size() < 12 or cikis_v.is_empty():
+			return null
+		taban_y /= float(taban_n)
+		var orta := Vector3(0.0, taban_y, 0.0)
+		for e: Array in sinir:
+			var ia: int = e[0]
+			var ib: int = e[1]
+			for q: Array in [[V[ib], UVs[ib]], [V[ia], UVs[ia]], [orta, (UVs[ia] + UVs[ib]) * 0.5]]:
+				cikis_v.append(q[0])
+				cikis_n.append(Vector3.UP)
+				cikis_uv.append(q[1])
+		# Ölçek ve yer: dış yarıçap r × 1,05, tabanın en altı y = 0
+		var en_alt := INF
+		for v in cikis_v:
+			en_alt = minf(en_alt, v.y)
+		var olc := r * 1.05 / R
+		for i in cikis_v.size():
+			cikis_v[i] = Vector3(cikis_v[i].x, cikis_v[i].y - en_alt, cikis_v[i].z) * olc
+		var dz: Array = []
+		dz.resize(Mesh.ARRAY_MAX)
+		dz[Mesh.ARRAY_VERTEX] = cikis_v
+		dz[Mesh.ARRAY_NORMAL] = cikis_n
+		dz[Mesh.ARRAY_TEX_UV] = cikis_uv
+		am = ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
+		am.surface_set_material(0, malz)
+		_ag[key] = am
+	var n := Node3D.new()
+	n.name = "Tepsi"
+	var mi := MeshInstance3D.new()
+	mi.name = "Sini"
+	mi.mesh = am
+	n.add_child(mi)
+	_malzeme(n, SINI, {})
+	n.set_meta("esya_tur", SINI)
+	n.set_meta("esya_model", true)
+	return n
 
 
 ## Köşeleri yuvarlatılmış kare levha (yerel XY düzleminde, kalınlık +Z'ye): küpün çıkartması.
@@ -363,16 +591,52 @@ static func _yuvarlak_levha(boy: float, r: float, t: float) -> ArrayMesh:
 static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 	if not acik() or not var_mi(ad):
 		return null
-	var keep: Array = opts.get("keep", [])
+	var giden := _ilkeller(n, opts.get("keep", []))
+	if giden.is_empty():
+		return null
+	var hedef: AABB = opts.get("kutu", _kutu_liste(n, giden))
+	_ilkelleri_kaldir(n, giden)
+	var inst := _sahne(ad).instantiate() as Node3D
+	inst.name = "GModel"
+	n.add_child(inst)
+	_yerlestir(inst, ad, hedef, opts)
+	_malzeme(inst, ad, opts)
+	_im(n, ad)
+	if K38:
+		_ince_golge(n, inst)
+	if not bool(opts.get("golge", true)):
+		for g in inst.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return inst
+
+
+## Eşyanın model adı. Tutuş türü (Kavrama.TABLO: "lamp", "pick"...) taşıyan düğümde "esya_tur" ona ait, dokunulmaz
+static func _im(n: Node3D, ad: String) -> void:
+	if not Kavrama.TABLO.has(str(n.get_meta("esya_tur", ""))):
+		n.set_meta("esya_tur", ad)
+	n.set_meta("esya_ad", ad)
+	n.set_meta("esya_model", true)
+
+
+static func _ilkeller(n: Node3D, keep: Array) -> Array:
 	var giden: Array = []
 	for c in n.get_children():
 		if str(c.name) in keep or c.name == "GModel":
 			continue
 		if c is MeshInstance3D or (c is Node3D and not c is Light3D and not c is Label3D and _yalniz_ag(c)):
 			giden.append(c)
-	if giden.is_empty():
-		return null
-	var hedef: AABB = opts.get("kutu", _kutu_liste(n, giden))
+	return giden
+
+
+static func _ilkelleri_kaldir(n: Node3D, giden: Array) -> void:
+	# İnce yaprak (kâğıt, kart, mektup): tutuş hesapları (GDeri._yaprak, _esya_kutu; Person.yaprak_kutu) düz levhanın kutusunu
+	# ister. Modelin kıvrık köşesi kutuyu 4 mm'den 2,6 cm'ye şişiriyor, eşya yaprak sayılmıyor, el formun ortasından geçiyordu
+	if not giden.is_empty():
+		var k := _kutu_liste(n, giden)
+		var a := k.size.min_axis_index()
+		var c2 := k.size.max_axis_index()
+		if a != c2 and k.size[a] <= 0.016 and k.size[c2] <= 0.4 and k.size[3 - a - c2] >= 0.05:
+			n.set_meta("yaprak_k38", k)
 	for c in giden:
 		# Çarpışması olan ağ (Props.make_solid) silinmez, gizlenir: katılık aynı kalır
 		if not (c as Node).find_children("*", "CollisionObject3D", true, false).is_empty():
@@ -380,17 +644,191 @@ static func degistir(n: Node3D, ad: String, opts := {}) -> Node3D:
 		else:
 			n.remove_child(c)
 			c.queue_free()
+
+
+## G38 (KUTU YASAĞI, "elde görünen ~44 eşya hâlâ ilkel kutu"): elde tutulan son ilkel eşyalar. İki yol:
+## k38: katalog modeli, eski eşyanın kutusuna (degistir ile aynı seçenekler).
+## k38_el: kodla yapılan model (tools/model/esya38.py → assets/models/g/esya/el/): kendi gerçek ölçüsünde ve ekseninde (+Y dik,
+## +Z ön yüz); xf eşya uzayındaki yeri. Model yoksa ya da GDERI_ESYA380=1 ise n'ye dokunulmaz (null döner).
+static var K38 := not OS.has_environment("GDERI_ESYA380")
+
+
+## Katlı gazete, yazılı yüz +Z: dik (en X, boy Y) ve yan (açık okunur gibi yatay). Telefon: ekran +Z, üst ucu +Y; "Ekran" kalır
+const GAZETE := {"e": [Vector3(0, 0, 1), Vector3(1, 0, 0)], "k": Vector3(1, 1, 0), "y": "merkez"}
+const GAZETE_YAN := {"e": [Vector3(1, 0, 0), Vector3(0, 0, -1)], "k": Vector3(1, 1, 0), "y": "merkez"}
+const TELEFON := {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "merkez", "keep": ["Ekran"]}
+
+
+## Çay servisi: bakır tepsi (Hikmet'inki gibi) ve üstünde n ince belli bardak (halka diziliş). Kök tepsinin altının ortası
+static func cay_servisi(n: Node3D, r: float, adet: int) -> void:
+	if not K38 or not acik() or not var_mi("esya_cay_bardagi"):
+		return
+	_ilkelleri_kaldir(n, _ilkeller(n, []))
+	var t: Node3D = sini_tepsi(r)
+	if t == null:
+		t = cay_tepsisi(r)
+	n.add_child(t)
+	for k in adet:
+		var a := TAU * k / adet + 0.5
+		var b := kur("esya_cay_bardagi", AABB(Vector3(-0.04, 0, -0.04), Vector3(0.08, 0.085, 0.08)), {"e": _DUZ_E, "k": Vector3(0, 1, 0)})
+		b.position = Vector3(cos(a), 0.0, sin(a)) * (0.0 if adet == 1 else r * 0.5) + Vector3(0, 0.004, 0)
+		b.rotation.y = -a
+		n.add_child(b)
+
+
+## Kâse tepsisi: bakır sini tepsisi üstünde yan yana kâseler (kodla yapılan modeller). Döner: kâse düğümleri (k38 kapalıysa boş)
+static func kase_tepsisi(n: Node3D, r: float, kaseler: Array) -> Array:
+	if not K38 or not acik() or not var_mi("esya/el/esya_" + str(kaseler[0])):
+		return []
+	_ilkelleri_kaldir(n, _ilkeller(n, []))
+	var t: Node3D = sini_tepsi(r)
+	if t == null:
+		t = cay_tepsisi(r)
+	n.add_child(t)
+	var o: Array = []
+	for k in kaseler.size():
+		var b := Node3D.new()
+		b.name = "Kase%d" % k
+		n.add_child(b)
+		b.position = Vector3((k - (kaseler.size() - 1) * 0.5) * 0.172, 0.0375, 0)
+		k38_el(b, str(kaseler[k]))
+		o.append(b)
+	return o
+
+
+## Askerin su testisi: kök gövdenin ortası; boynundan kavranır (el boyuna, gövde altta asılı)
+static func testi(jug: Node3D) -> void:
+	jug.set_meta("icilen", true)      # elinde testi olan ondan içer (Rig "sip": öbür ele bardak verilmez)
+	if k38_el(jug, "testi", Transform3D(Basis.IDENTITY, Vector3(0, -0.12, 0))) == null:
+		return
+	jug.position += Vector3(0, 0.05, -0.03)         # boyun avuçta
+	jug.set_meta("esya_tur", "testi")
+
+
+## Balıkçının oltası: katalogdaki kamış, sap elde (kök), uç yerel +Y'de; misina ilkeldeki gibi kamışın ucundan sarkar
+static func olta(rod: Node3D) -> void:
+	if not K38 or not acik() or not var_mi("esya/el/esya_olta_kamisi"):
+		return
+	k38_el(rod, "olta_kamisi")
+	rod.set_meta("esya_tur", "sap")
+
+
+static func k38(n: Node3D, ad: String, opts := {}) -> Node3D:
+	return degistir(n, ad, opts) if K38 else null
+
+
+## Atılan, elde tutulan taş (r: yarıçap; ilkel küre yerine kırık taş modeli)
+static func tas(p: Node, r: float, at := Vector3.ZERO, bicim := Vector3(1.0, 0.8, 1.1), renk := Color("8a8478")) -> Node3D:
+	var n := Node3D.new()
+	p.add_child(n)
+	n.position = at
+	Props.ball(n, r, Vector3.ZERO, renk, bicim, 8)
+	k38(n, "esya_tas", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "y": "merkez"})
+	return n
+
+
+static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}) -> Node3D:
+	ad = "esya/el/esya_" + ad
+	if not K38 or not acik() or not var_mi(ad):
+		return null
+	_ilkelleri_kaldir(n, _ilkeller(n, opts.get("keep", [])))
 	var inst := _sahne(ad).instantiate() as Node3D
 	inst.name = "GModel"
 	n.add_child(inst)
-	_yerlestir(inst, ad, hedef, opts)
-	_malzeme(inst, ad)
-	n.set_meta("esya_tur", ad)
-	n.set_meta("esya_model", true)
-	if not bool(opts.get("golge", true)):
-		for g in inst.find_children("*", "GeometryInstance3D", true, false):
-			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.transform = xf
+	inst.set_meta("tam", xf)
+	_malzeme(inst, ad, opts)
+	_im(n, ad)
+	_ince_golge(n, inst)
 	return inst
+
+
+## Sol elde kulpundan asılı kova (kova, bos_kova, kum_kovasi; model kökü kulpunda). at: kulpun n uzayındaki yeri; sol yumruk
+## kulpu kavrar. Carry.attach'ten ÖNCE çağrılır (Carry elin yerini bağlanırken okur)
+static func kova_as(player: Node, n: Node3D, ad: String, at := Vector3(0, 0.32, 0)) -> Node3D:
+	var m := k38_el(n, ad, Transform3D(Basis.IDENTITY, at))
+	if m != null:
+		player.call("sol_tut", n.transform * at, Vector3.RIGHT)
+	return m
+
+
+## Saplı eşya (sap n'nin Y'sinde): modelin sapı n'nin kökünden geçsin diye yana kaydırılır. Kutuya oturtulan modelde baş bir yana
+## uzunsa sap kutunun ortasında değildir: el boşluğu kavrıyor, vuruşta eşya sapının dışında bir yerden dönüyordu.
+## Sapın yeri, modelin alt yarısındaki kesitlerin orta noktası (n uzayında). xf: ortalanan sap (dik, kökten geçen) sonra
+## böyle çevrilir (başın yönü, eğik sap)
+static func sapi_ortala(n: Node3D, xf := Transform3D.IDENTITY) -> void:
+	const a := 0.12
+	const b := 0.5
+	var inst := n.get_node_or_null("GModel") as Node3D
+	if inst == null or not inst.has_meta("tam"):
+		return
+	var t: Transform3D = inst.get_meta("tam")
+	var v := _koseler(str(n.get_meta("esya_ad", "")))
+	var lo := INF
+	var hi := -INF
+	for q in v:
+		var y := (t * q).y
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	var k0 := Vector2(INF, INF)
+	var k1 := -k0
+	for q in v:
+		var p := t * q
+		var f := (p.y - lo) / maxf(hi - lo, 1e-6)
+		if f > a and f < b:
+			k0 = k0.min(Vector2(p.x, p.z))
+			k1 = k1.max(Vector2(p.x, p.z))
+	if k0.x == INF:
+		return
+	var o := (k0 + k1) * 0.5
+	xf = xf * Transform3D(Basis.IDENTITY, Vector3(-o.x, 0.0, -o.y))
+	inst.transform = xf * inst.transform
+	inst.set_meta("tam", xf * t)
+
+
+## Saplı alet elde: sap n'nin Y'sinde, başın yüzü vuruş yönünde (-Z; vuruş n'nin x dönüşüyle). yaw: modelin yüzünü oraya
+## çeviren açı (biraz eksik verilir ki baş yandan da seçilsin). kutu: sapın boyu ve yeri (yoksa ilkelin kutusu)
+static func alet(n: Node3D, ad: String, yaw: float, egim := 0.0, kutu := AABB(), keep := []) -> Node3D:
+	var o := {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez", "keep": keep}
+	if kutu.has_volume():
+		o["kutu"] = kutu
+	var m := k38(n, ad, o)
+	if m != null:
+		sapi_ortala(n, Transform3D(Basis(Vector3.RIGHT, deg_to_rad(egim)) * Basis(Vector3.UP, deg_to_rad(yaw)), Vector3.ZERO))
+	return m
+
+
+## Tekme atan bacağın ayakkabısı (n: bilek; burun -Z, taban aşağıda): çift ayakkabı modelinin bir teki
+static func ayakkabi_teki(n: Node3D) -> void:
+	# Çiftin eni (modelde Z) eşyanın Y'sine yatırılır ki _bol iki teki ayırsın; sonra tek, ayağa doğrultulur
+	var m := k38(n, "esya_tolga_islak_ayakkabi", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(1, 0, 0), "y": "merkez", "bol": 0.5,
+		"kutu": AABB(Vector3(-0.165, -0.165, -0.165), Vector3(0.33, 0.33, 0.33))})
+	if m == null:
+		return
+	for g in m.find_children("*_bas", "MeshInstance3D", true, false):
+		g.get_parent().remove_child(g)
+		g.queue_free()
+	m.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, -1, 0)), Vector3.ZERO) * m.transform
+	var k := kutu(n)
+	m.position += Vector3(-k.get_center().x, -0.115 - k.position.y, 0.03 - k.end.z)
+
+
+## 1 mm'lik yaprağın iki yüzü birbirine gölge düşürüyordu (çizgili, kahverengi arka yüz): ince yaprak gölge atmaz, eldeki el atar
+static func _ince_golge(n: Node3D, inst: Node3D) -> void:
+	if not n.has_meta("yaprak_k38"):
+		return
+	for g in inst.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Modele çevrilmiş yaprağın düz levha kutusu (n uzayında; n'nin kendisi ya da doğrudan çocuğu); yaprak değilse boş kutu
+static func yaprak(n: Node3D) -> AABB:
+	if n.has_meta("yaprak_k38"):
+		return n.get_meta("yaprak_k38")
+	for c in n.get_children():
+		if c is Node3D and c.has_meta("yaprak_k38"):
+			return (c as Node3D).transform * (c.get_meta("yaprak_k38") as AABB)
+	return AABB()
 
 
 static func _kutu_liste(n: Node3D, liste: Array) -> AABB:
@@ -431,14 +869,17 @@ static func kur(ad: String, hedef: AABB, opts := {}) -> Node3D:
 	inst.name = "GModel"
 	root.add_child(inst)
 	_yerlestir(inst, ad, hedef, opts)
-	_malzeme(inst, ad)
-	root.set_meta("esya_tur", ad)
-	root.set_meta("esya_model", true)
+	_malzeme(inst, ad, opts)
+	_im(root, ad)
 	if not bool(opts.get("golge", true)):
 		for g in inst.find_children("*", "GeometryInstance3D", true, false):
 			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root
 
+
+## HIZ: eşya elde her değiştiğinde modelin bütün köşeleri yeniden geziliyordu, sonuç hep aynı
+static var _sinir_sakla := {}      # ad → {dönüş: [alt köşe, üst köşe]}
+static var _yuz_sakla := {}        # [ad, dönüşüm, yer, yarıçap, yön] → on_yuz
 
 ## Modelin kök uzayındaki dönüşümü: eksen eşleme, kutuya ölçek ve öteleme.
 static func oturt(ad: String, hedef: AABB, opts := {}) -> Transform3D:
@@ -446,10 +887,17 @@ static func oturt(ad: String, hedef: AABB, opts := {}) -> Transform3D:
 	var v := _koseler(ad)
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
-	for q in v:
-		var p := R * q
-		lo = lo.min(p)
-		hi = hi.max(p)
+	var sinir: Dictionary = _sinir_sakla.get_or_add(ad, {})
+	if sinir.has(R):
+		lo = sinir[R][0]
+		hi = sinir[R][1]
+	else:
+		for q in v:
+			var p := R * q
+			lo = lo.min(p)
+			hi = hi.max(p)
+		if not v.is_empty():
+			sinir[R] = [lo, hi]
 	var sz := hi - lo
 	var k: Vector3 = opts.get("k", Vector3.ZERO)
 	if k == Vector3.ZERO:
@@ -597,12 +1045,21 @@ static func _bol(mi: MeshInstance3D, oran: float, key: String) -> void:
 
 
 ## Dokulu toon malzeme, kontursuz (eldeki eşyada kontur soyuluyordu; dünyada da konturuz: tek malzeme).
-static func _malzeme(inst: Node3D, ad: String) -> void:
+## opts "doygunluk" (dokunun HSV doygunluğu) ve "ton" (albedo çarpanı): dünyadaki aynı modelin yerleşimiyle aynı renk
+## (Scenery "sandik": doygunluk 0,3; çok turuncu/mor boyalı seri modeller elde taşınınca da soluk kalır).
+static func _malzeme(inst: Node3D, ad: String, opts := {}) -> void:
+	var dy := float(opts.get("doygunluk", 1.0))
+	var ton: Color = opts.get("ton", Color.WHITE)
 	for n in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.set_meta("birlik_yok", true)
 		for i in mi.mesh.get_surface_count():
 			var key := "%s|%s|%d" % [ad, mi.name, i]
+			if dy < 0.999 or ton != Color.WHITE:
+				key += "|%.2f|%s" % [dy, ton.to_html()]
+			var ic: Color = opts.get("ic", Color("c79a55") if ad == "esya_barut_torbasi" and ton != Color.WHITE else Color.BLACK)
+			if ic != Color.BLACK:      # yiyecek/kum çuvalı: içi barut değil (barut olan yer ton vermez)
+				key += "|" + ic.to_html()
 			var m: Material = _malz.get(key)
 			if m == null:
 				var src := mi.get_active_material(i) as BaseMaterial3D
@@ -612,6 +1069,14 @@ static func _malzeme(inst: Node3D, ad: String) -> void:
 				mm.roughness = 0.9
 				mm.metallic = 0.0
 				mm.next_pass = null
+				if ton != Color.WHITE:
+					mm.albedo_color = Color(mm.albedo_color.r * ton.r, mm.albedo_color.g * ton.g, mm.albedo_color.b * ton.b, mm.albedo_color.a)
+				if dy < 0.999 and mm.albedo_texture != null:
+					mm.albedo_texture = GModel._soluk_doku(mm.albedo_texture, dy)
+				if ic != Color.BLACK and mm.albedo_texture != null:
+					mm.albedo_texture = GModel._tahil_doku(mm.albedo_texture, ic)
+				if ad.ends_with("esya_yahni_tabagi") and mm.albedo_texture != null:
+					mm.albedo_texture = GModel._kap_doku(mm.albedo_texture, Color("b57f55"))
 				m = mm
 				_malz[key] = m
 			mi.set_surface_override_material(i, m)
@@ -639,14 +1104,21 @@ static func on_yuz(root: Node3D, x: float, y: float, r := 0.012, yon := 1.0) -> 
 	var inst := root.get_node_or_null("GModel") as Node3D
 	if inst == null:
 		return INF
-	var ad := str(root.get_meta("esya_tur", ""))
+	var ad := str(root.get_meta("esya_ad", root.get_meta("esya_tur", "")))
 	var t: Transform3D = inst.get_meta("tam", inst.transform)
+	var anahtar := [ad, t, x, y, r, yon]
+	if _yuz_sakla.has(anahtar):
+		return _yuz_sakla[anahtar]
 	var best := -INF
-	for q in _koseler(ad):
+	var ks := _koseler(ad)
+	for q in ks:
 		var p := t * q
 		if absf(p.x - x) < r and absf(p.y - y) < r:
 			best = maxf(best, p.z * yon)
-	return best * yon if best > -INF else INF
+	var son := best * yon if best > -INF else INF
+	if not ks.is_empty():
+		_yuz_sakla[anahtar] = son
+	return son
 
 
 ## Yazı levhası: modelin ön yüzüne (z = on_yuz) oturan ince levha; yazılar ve çizgiler onun üstüne. Levhanın dört
@@ -677,7 +1149,7 @@ static func ust_yuz(root: Node3D, x: float, z: float, r := 0.008) -> float:
 	var inst := root.get_node_or_null("GModel") as Node3D
 	if inst == null:
 		return INF
-	var ad := str(root.get_meta("esya_tur", ""))
+	var ad := str(root.get_meta("esya_ad", root.get_meta("esya_tur", "")))
 	var t: Transform3D = inst.get_meta("tam", inst.transform)
 	var best := -INF
 	for q in _koseler(ad):
@@ -733,23 +1205,65 @@ static func agi_degistir(mi: MeshInstance3D, ad: String, opts := {}) -> Node3D:
 const _DUZ_E := [Vector3(1, 0, 0), Vector3(0, 1, 0)]
 
 
-## Küçük top (18B Bizans surundaki, arena): kundak esya_top_kundak_kucuk, namlu esya_top_namlu_kucuk (KARAR 6). gun:
-## topun kökü (kundak ağları onun çocukları), pv: "Pivot" (namlu ağları ve "Muzzle"). Nişan, geri tepme, ateş noktası
-## aynı düğümler. Namlu ağzı -Z'de (modelde de -Z).
+## Küçük top (sur topu, arena, yan iş, Boğaz bataryası): namlu esya_top_namlu_kucuk, altında ağaç yatak (level/top_yatagi.gd; tekerlekli
+## kundak sonraki yüzyılın ve ters duruyordu). gun: topun kökü (yer tutan ağlar onun çocukları), pv: "Pivot" (namlu ağları ve "Muzzle").
+## Pivot muylunun eksenine alınır: namlu kalkıp inerken mil yuvasında döner; namlunun ve ağzın yeri değişmez. Ağız -Z'de (modelde de).
 static func top_kucuk(gun: Node3D, pv: Node3D) -> void:
-	if not acik():
+	if not acik() or not var_mi("esya_top_namlu_kucuk"):
 		return
-	degistir(gun, "esya_top_kundak_kucuk", {"e": _DUZ_E, "k": Vector3(1, 0, 1), "keep": [pv.name]})
+	var eski := _ilkeller(pv, ["Muzzle"])
+	if eski.is_empty():
+		return
+	var kutu := _kutu_liste(pv, eski)
 	degistir(pv, "esya_top_namlu_kucuk", {"e": _DUZ_E, "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle"]})
+	var o := kutu.size.z / TOP_BOY
+	var muylu := kutu.get_center().z - TOP_MUYLU * o
+	if absf(muylu) > 0.02:
+		pv.position += pv.basis * Vector3(0, 0, muylu)
+		for c in pv.get_children():
+			if c is Node3D:
+				(c as Node3D).position.z -= muylu
+	_ilkelleri_kaldir(gun, _ilkeller(gun, [pv.name]))
+	var Y = load("res://scripts/level/top_yatagi.gd")
+	pv.position.y = maxf(pv.position.y, Y.MUYLU_Y * o)      # yatak yere gömülmesin
+	Y.kur(gun, pv, {"olcek": o})
+
+
+const TOP_BOY := 1.84        # küçük namlunun boyu (yatağın ölçüsü buna göre)
+const TOP_MUYLU := 0.055     # milin namlu ortasından öne uzaklığı
 
 
 ## Büyük bombard (17O vadideki üç top): kızak esya_bombard_kizak (çarpışma kutuları gizlenip kalır), namlu
 ## esya_bombard_namlu. Namlu ağzı +Z'de (17O'nun Muzzle'ı +Z'ye bakar); kızağın arka dayanağı -Z'de.
-static func top_bombard(g: Node3D, pv: Node3D) -> void:
+## ters: namlu ağzı -Z'de olan toplar (33O Urban'ın topu)
+static func top_bombard(g: Node3D, pv: Node3D, ters := false) -> void:
 	if not acik():
 		return
-	degistir(g, "esya_bombard_kizak", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1), "keep": [pv.name]})
-	degistir(pv, "esya_bombard_namlu", {"e": _DUZ_E, "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle", "GunMuzzle"]})
+	var y := -1.0 if ters else 1.0
+	degistir(g, "esya_bombard_kizak", {"e": [Vector3(0, 0, -y), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1), "keep": [pv.name]})
+	degistir(pv, "esya_bombard_namlu", {"e": [Vector3(y, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle", "GunMuzzle"]})
+
+
+## Dekor bombard (ASCI 44): ateş edilmeyen, uzakta duran ya da çekilen toplar düz boya silindirdi; 17O'nun kızaklı bombard modeli.
+## Namlu ağzı yerel +Z'de; olcek 1: 2,9 m boy, namlu ekseni 0,85 m yüksekte
+static func bombard(parent: Node3D, pos: Vector3, yaw_deg := 0.0, olcek := 1.0) -> Node3D:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation_degrees.y = yaw_deg
+	g.scale = Vector3.ONE * olcek
+	parent.add_child(g)
+	Props.box(g, Vector3(1.4, 0.5, 2.6), Vector3(0, 0.3, 0), Color("5a3e26"))
+	var pv := Node3D.new()
+	pv.name = "Pivot"
+	pv.position = Vector3(0, 0.85, 0.2)
+	pv.rotation.x = deg_to_rad(-4)
+	g.add_child(pv)
+	Props.cyl(pv, 0.34, 2.6, Vector3(0, 0, 0.45), Color("7a5a2a"), Vector3(90, 0, 0), 16)
+	Props.cyl(pv, 0.42, 0.3, Vector3(0, 0, 1.62), Color("6a4a20"), Vector3(90, 0, 0), 16)
+	Props.cyl(pv, 0.3, 0.2, Vector3(0, 0, -0.9), Color("6a4a20"), Vector3(90, 0, 0), 16)
+	Props.cyl(pv, 0.2, 0.04, Vector3(0, 0, 1.78), Color("15120f"), Vector3(90, 0, 0), 12)
+	top_bombard(g, pv)
+	return g
 
 
 ## Taş gülle (yerdeki yığın, top yanındaki gülleler): Props.ball ağının yerine.
@@ -773,13 +1287,50 @@ const GOSTER := {
 	"fez": ["esya_yedek_fes", {"e": [Vector3(1, 0, 0), Vector3(0, 0.94, 0.342)], "k": Vector3(0, 1, 0), "y": "merkez",
 		"kutu": AABB(Vector3(-0.075, -0.07, -0.075), Vector3(0.15, 0.14, 0.15))}],
 	"ring": ["esya_yuzuk", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
-	"handset": ["esya_ahize", {"e": [Vector3(0, 1, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
+	"handset": ["esya_ahize", {"e": [Vector3(0, 1, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez", "ton": Color(0.80, 0.15, 0.15)}],      # tezgâhtaki telefon kırmızı (5, 8)
 	"screwdriver": ["esya_tornavida", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	# 0.99.139: katlı peştemal (çizgili, saçaklı) ekrana dönük: altı kutu şeritli düz dikdörtgen yerine (17e havlu)
 	"towel": ["esya_pestemal", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(1, 1, 0), "y": "merkez"}],
 	"slipper": ["esya_terlik", {"e": [Vector3(0, 0, -1), Vector3(-0.94, 0.342, 0)], "k": Vector3(0, 1, 0), "y": "merkez"}],
 	"powder": ["esya_barut_torbasi", {"e": _DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"}],
 }
+
+
+## Kucakta / omuzda taşınan yük (Person.carry): prosedürel silindir, küre ve kutu yerine onaylı model, aynı kutuya oturur
+## (GDeri _kucak elleri yükün ağ kutusundan yerleştirir: kutu aynı kalır). Bölüm 26'da onarım taşıyıcılarının sekizgen
+## sepeti, on kenarlı fıçısı ve düz kalası kameraya yakın geçince turuncu prizma kümesi gibi görünüyordu (KUTU YASAĞI).
+## Toprak sepetinin üstündeki toprak tümseği doğal biçim olarak kalır (yumuşatılmış); sini (tray) prosedürel kalır.
+const YUK := {
+	"crate": ["seri/sandik", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "doygunluk": 0.3, "ton": Color(0.85, 0.75, 0.62)}],
+	"barrel": ["esya_fici", {"e": [Vector3(1, 0, 0), Vector3(0, 0, -1)], "k": Vector3(1, 1, 0), "y": "merkez"}],
+	"plank": ["esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}],
+	"basket": ["esya_sepet", {"e": _DUZ_E, "k": Vector3(1, 0, 1)}],
+	"earth": ["esya_sepet", {"e": _DUZ_E, "k": Vector3(1, 0, 1), "keep": ["Toprak"]}],
+	# Çuval dik, ağzı açık (içi kara tane), yükün kutusunu doldurur. Denenenler: yalnız boya ölçekli dar torba sürahi gibi;
+	# ağzı yana ya da göğse dönük yatık torba yandan kara delik ya da önden koyu dip gösteriyordu
+	"sack": ["esya_barut_torbasi", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "y": "merkez"}],
+}
+
+
+static func yuk(c: Node3D, kind: String) -> void:
+	if not acik() or not YUK.has(kind):
+		return
+	var spec: Array = YUK[kind]
+	var o: Dictionary = (spec[1] as Dictionary).duplicate()
+	if kind == "plank":
+		# Kalas kutusu kendi düğümünde eğik (−4°): kabın kutusu eğikliği kalınlığa katıyordu (0,06 m → 0,23 m dik levha);
+		# ağın kendi kutusu düz kalas
+		for ch in c.get_children():
+			if ch is MeshInstance3D:
+				agi_degistir(ch as MeshInstance3D, str(spec[0]), o)
+				c.set_meta("esya_tur", str(spec[0]))
+				c.set_meta("esya_model", true)
+				return
+		return
+	if kind == "barrel" and c.has_meta("fici_dik"):
+		# W20 FX-E: dik fıçı (Person.carry FXE_FICI): modelin dik ekseni dik kalır, en ve derinlik kutuya oturur
+		o = {"e": _DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez"}
+	degistir(c, str(spec[0]), o)
 
 
 ## Gösterilen eşyanın ağlarını modelle değiştirir (ağlar bir alt düğümdeyse orada: tornavida, kalas, çay).
@@ -817,6 +1368,9 @@ static func buro_makinesi(n: Node3D) -> void:
 		return
 	for c in n.get_children():
 		if c is Label3D or c.name == "Flash":
+			if c.name == "Flash":      # flaş camı modelin üst köşedeki yuvasında (levha objektifin önüne taşıyordu)
+				(c as Node3D).position = Vector3(-0.0545, 0.0395, (c as Node3D).position.z)
+				(c as Node3D).scale = Vector3(0.5, 0.55, 1.0)
 			var p := (c as Node3D).position
 			var yon := -1.0 if p.z < 0.0 else 1.0
 			var z := on_yuz(n, p.x, p.y, 0.01, yon)

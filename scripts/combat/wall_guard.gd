@@ -51,7 +51,8 @@ func _process(delta: float) -> void:
 	# Yumuşak dönüş: gövde oyuncuya
 	var want := atan2(to.x, to.z)
 	rotation.y = lerp_angle(rotation.y, want, clampf(delta * 5.0, 0.0, 1.0))
-	if active and d < REACH and absf(to.y) < 1.6 and _cool <= 0.0 and not player.is_down:
+	# Kıpırdayamayan oyuncu (replik, ara sahne) dürtülmez: Gunner'daki kuralla aynı
+	if active and d < REACH and absf(to.y) < 1.6 and _cool <= 0.0 and not player.is_down and not player.frozen:
 		_poke(Vector3(to.x, 0.0, to.z).normalized())
 
 
@@ -59,16 +60,16 @@ func _process(delta: float) -> void:
 func _poke(dir: Vector3) -> void:
 	_cool = _rng.randf_range(1.3, 1.9)
 	pokes += 1
-	Audio.sfx("whoosh_fly", -8.0, 1.3)
+	Audio.sfx("iska", -3.5, 1.10)
 	var tw := soldier.create_tween()
 	tw.tween_property(soldier, "position", Vector3(0, 0, 0.45), 0.14).set_ease(Tween.EASE_OUT)
 	if soldier._arm_r:
 		soldier._arm_r.rotation.x = -1.5
 	await tw.finished
-	if is_instance_valid(player) and player.global_position.distance_to(global_position) < REACH + 0.5 and not player.is_down:
+	if is_instance_valid(player) and player.global_position.distance_to(global_position) < REACH + 0.5 and not player.is_down and not player.frozen:
 		player.hurt(damage, global_position + Vector3(0, 1.4, 0))
 		player.stagger(0.35)
-		Audio.sfx("land_thud", -6.0, 1.2)
+		Audio.sfx("darbe", -10.5, 1.07)
 		# İtilir: sur yolunda adamın önünden geri
 		var push := dir * 0.7
 		var col := player.move_and_collide(push, true)

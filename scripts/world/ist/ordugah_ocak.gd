@@ -73,6 +73,27 @@ static func ocak(det: B, wd: B, met: B, p: Vector3, lod: int, r: RandomNumberGen
 		met.sph(kt + Vector3(0.0, 0.42, 0.0), 0.06, Color("4a4a4c"), 5, Vector3(1.6, 0.9, 0.4))         # balta başı (kütükte)
 
 
+## Mutfağın büyük kazanı: alçak kül ocağı, kazanı taşıyan dört taş, altına uzunlamasına sürülmüş odunlar. Ateş ortada,
+## kazanın altında yanar (çağıran K.ateslar'a p'yi verir); aşçı merkezden R + 0,75 m'de durur.
+static func buyuk_kazan(t: B, w: B, m: B, p: Vector3, R: float, lod: int) -> void:
+	t.cylp(p + Vector3(0, 0.08, 0), R + 0.3, 0.16, K.TAS.darkened(0.45), 12, R + 0.2)
+	for i in 4:
+		var a := PI * 0.25 + i * PI * 0.5
+		t.sph(p + Vector3(cos(a) * R * 0.8, 0.4, sin(a) * R * 0.8), 0.27, TAS_R[i % TAS_R.size()], 6, Vector3(1.0, 1.0, 1.0))
+	if lod <= 1:
+		for i in 6:
+			var a2 := PI * 0.5 * (i % 4) + (-0.16 if i < 4 else 0.14)
+			var d := Vector3(cos(a2), 0, sin(a2))
+			_kutuk(w, p + d * (R + 0.62) + Vector3(0, 0.22, 0), p + d * 0.18 + Vector3(0, 0.27, 0), 0.055, Color("6a4a2c") if i % 2 == 0 else Color("4a3424"))
+	m.cylp(p + Vector3(0, 0.98, 0), R * 0.88, 0.66, K.BRONZ.lightened(0.06), 14, R)
+	m.cylp(p + Vector3(0, 1.34, 0), R + 0.08, 0.08, K.BRONZ.darkened(0.2), 14)
+	m.cylp(p + Vector3(0, 1.385, 0), R * 0.94, 0.012, Color("6a5034"), 14)       # yemek yüzeyi
+	if lod <= 1:
+		for sx: float in [-1.0, 1.0]:
+			m.cylp(p + Vector3(sx * (R + 0.02), 1.12, 0), 0.05, 0.3, K.DEMIR, 5, -1.0, Vector3(90, 0, 0))      # kulp
+	t.solid_cyl(p + Vector3(0, 0.7, 0), R + 0.1, 1.4)
+
+
 ## Yuvarlak kesitli kütük/dal (a → b)
 static func _kutuk(b: B, a: Vector3, c: Vector3, r: float, col: Color) -> void:
 	var d := c - a
@@ -149,6 +170,16 @@ static func duman_mesh() -> ArrayMesh:
 	return _dmesh
 
 
+## Duman gece koyu ve seyrek: gün akışı gece payını (0 gündüz – 1 gece) buradan yazar; kurulmuş bütün dumanlar birlikte geçer
+static var _duman_gk := -1.0
+
+static func duman_saati(gk: float) -> void:
+	_duman_gk = gk
+	for m: ShaderMaterial in _dmat.values():
+		m.set_shader_parameter("renk", Color(0.83, 0.82, 0.8).lerp(Color(0.2, 0.19, 0.2), gk))
+		m.set_shader_parameter("yogun", lerpf(0.26, 0.14, gk))
+
+
 static func duman_mat(gece: bool) -> ShaderMaterial:
 	var key := "g" if gece else "d"
 	if _dmat.has(key):
@@ -160,6 +191,8 @@ static func duman_mat(gece: bool) -> ShaderMaterial:
 	m.set_shader_parameter("renk", Color(0.2, 0.19, 0.2) if gece else Color(0.83, 0.82, 0.8))
 	m.set_shader_parameter("yogun", 0.14 if gece else 0.26)      # TUR-6: 0,4 → 0,26 (seyrek, ince)
 	_dmat[key] = m
+	if _duman_gk >= 0.0:
+		duman_saati(_duman_gk)
 	return m
 
 
@@ -199,7 +232,7 @@ static func duman(host: Node3D, pts: Array, lod: int, r: RandomNumberGenerator) 
 
 ## Gece: en çok n gerçek ışık (gölgesiz, kısa menzil); yalnız yakın katman
 static func isik(host: Node3D, pts: Array, lod: int, n := 2) -> void:
-	if not K.gece or lod != 0:
+	if lod != 0:
 		return
 	for i in mini(n, pts.size()):
 		var p: Vector3 = pts[i]
@@ -211,6 +244,8 @@ static func isik(host: Node3D, pts: Array, lod: int, n := 2) -> void:
 		l.shadow_enabled = false
 		l.position = p + Vector3(0, 0.9, 0)
 		l.name = "ocak_isigi"
+		l.set_meta("gun_disi", true)          # gün akışı bunu ışık olarak değil gece düğümü olarak açıp kapar
+		K.gece_dugum(l)
 		host.add_child(l)
 
 

@@ -1,0 +1,64 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SURSET kesim=mesoteikhion kurulum_ms=5209 sur_ms=1366 set_ms=3837
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter37o.tscn node=/root/Chapter37o/@Node3D@181/Ova/@Node3D@2493/@MeshInstance3D@2495
+GDERI gece dolgu sahne=chapter37o.tscn gunes=0.00 ortam=0.45
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi giustiniani2 (spk=SPK_GIUST → giustiniani2)
+GDERI giydi biz_muhafiz (tip=biz_asker)
+GDERI giydi biz_mizrakci (tip=biz_asker)
+YUKLEMEAUDIT scene=chapter37o evre=acilis toplam_ms=8755 en_uzun_bosluk_ms=857 kaynak=bas:acilis>kare ilk_kare_ms=735 bosalt_ms=-1
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@22207 deger=-0.067 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@22207 deger=0.790 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@22327 deger=0.727 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@22441 deger=-0.067 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@22441 deger=0.790 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@22557 deger=0.727 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=azap2@@Node3D@22665 deger=-0.067 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@22665 deger=0.790 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@22784 deger=0.727 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@22327 deger=-0.079 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@22557 deger=-0.079 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@22784 deger=-0.079 katman=1 is=
+TASIMA6FAZ faz=yuruyus t=24.5
+GDERIAUDIT_ADAY tur=ayak_havada kisi=biz_mizrakci@@Node3D@23293 deger=0.133 katman=2 is=
+AYAKAUDIT yakin scene=chapter37o.tscn who=Person/@Node3D@23866(@Node3D@23036) ayak=L fark=+0.06 d=23.0 at=(-2.9, 0.4, 9.5) durum=yuru act= ik=w1.0/m2/pel-0.00/g1/gy+0.07/zemin+0.07
+TASIMA6FAZ faz=kalas t=90.1 p=(-17.9, -3.6, 25.6)
+TESPITBLOCK who=siege37o blocker=Skeleton/Mesh (MeshInstance3D) at=(0.0, -2.2, 23.2) eye=(0.0, -0.6, 23.2) dist=9.2
+HANDS stowed=@Node3D@84,@Node3D@128
+HANDS stowed=@Node3D@84
+RALLY scene=chapter37o.tscn allies=3 foes=0 cands=5
+GDERI giydi tolga2 (model=tolga → tolga2)
+GDERI giydi asker_yeniceri_mavi (tip=osm_yeniceri)
+FINISHER kind=slash cam=third
+KICK result=stagger
+FINISHER kind=thrust cam=third
+GDERIAUDIT_ADAY tur=el kisi=tolga2@@Node3D@26712 deger=0.070 katman=2 is=
+THROWN by=player at=(-2.6, -1.4, 19.7)
+WAVERUNNER wave=1/1 won=true t=10.5 pw=0.28 foe_dmg=18.0 allies=3+0 rally_foes=0 thrown=1
+GDERIAUDIT_ADAY tur=bas kisi=biz_muhafiz@@Node3D@26433 deger=0.374 katman=2 is=
+GDERIAUDIT_ADAY tur=bas kisi=azap2@@Node3D@25740 deger=0.777 katman=2 is=
+TASIMA6FAZ faz=barikat t=23.7
+GUNNER shots=1 dodged=1 hits=0
+POSEAUDIT tilt @Node3D@22086 90  (Chapter37o/@Node3D@27740)
+TASIMA6FAZ faz=surukle t=22.6
+GRADE chapter=37o letter=A points=107 { "parries": 2, "kills": 3, "thrown": 1, "gunner_shots": 1, "dodged": 1 }
+AUTOTEST PASS chapter=37o variant= outcome=37O.1 beats=13/16 arrows=0 falls=0 barrels=5/5 cuts=0 stones=0 slips=0 burns=0 duel=true caught=0 sur=yeni
+ESYAAUDIT OZET kayit=85 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=3 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=13.3 uyanikken_us_kare=0.0 en_kotu_us=2076 kare=3722 tara_us=1680 dugum_us=1296 grup_us=1370 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

@@ -197,7 +197,7 @@ func _draw() -> void:
 			seen += 1
 	var info := tr("UI_MAP_FOUND") % [seen, _marks.size()]
 	draw_string(_font, Vector2(46, vs.y - 26), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(PAPER, 0.85))
-	var hint := tr("UI_MAP_HINT_PAD" if GameState.pad else "UI_MAP_HINT")
+	var hint: String = GameState.tus_satiri("UI_MAP_HINT")
 	var hs := _font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 	draw_string(_font, Vector2(vs.x - 46 - hs.x, vs.y - 26), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(PAPER, 0.7))
 
@@ -219,6 +219,9 @@ func _draw_view() -> void:
 	if tex:
 		var tr_rect := Rect2(_to_view(Vector2.ZERO), Vector2(MapView.W, MapView.H) * _scale())
 		v.draw_texture_rect(tex, tr_rect, false)
+		var ust := MapView.sokaklar()
+		if not ust.is_empty():
+			v.draw_texture_rect(ust[0], Rect2(_to_view(ust[1].position), ust[1].size * _scale()), false)
 		v.draw_rect(tr_rect, Color(INK, 0.8), false, 2.0)
 	var k := clampf(_zoom / 2.0, 0.8, 1.5)
 	# Bölge adları

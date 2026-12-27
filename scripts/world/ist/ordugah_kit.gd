@@ -80,8 +80,44 @@ class Bld:
 		m.vertex_color_use_as_albedo = true
 		m.albedo_color = Color(0.78, 0.76, 0.72) if pattern != "wood" else Color(0.56, 0.52, 0.48)
 		m.cull_mode = BaseMaterial3D.CULL_BACK
+		if pattern == "rubble":          # ordugâhta bu desen hep toprak iş (set, tabya, sepet dolgusu): kesme taş örgü okunuyordu
+			m.albedo_texture = toprak_doku()
+			m.uv1_scale = Vector3.ONE * 0.42
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		_mats[pattern] = m
 		return m
+
+	## Çiğnenmiş toprak: zeminin el boyaması toprak katmanı (zemin_renk 2), griye yakın ve açık; asıl rengi köşe rengi verir.
+	## Okunamazsa (görüntüsüz koşu) kaba gürültü.
+	static var _toprak: ImageTexture = null
+
+	static func toprak_doku() -> ImageTexture:
+		if _toprak != null:
+			return _toprak
+		var img: Image = null
+		var yol := "res://assets/textures/zemin_el/zemin_renk.jpg"
+		if DisplayServer.get_name() != "headless" and ResourceLoader.exists(yol):
+			var da := load(yol) as TextureLayered
+			if da != null and da.get_layers() > 2:
+				img = da.get_layer_data(2)
+		if img != null and not img.is_empty() and (not img.is_compressed() or img.decompress() == OK):
+			img.clear_mipmaps()
+			img.convert(Image.FORMAT_RGB8)
+			img.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+			img.adjust_bcs(1.95, 1.0, 0.3)
+		else:
+			var nz := FastNoiseLite.new()
+			nz.seed = 1453
+			nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+			nz.frequency = 0.03
+			nz.fractal_octaves = 6
+			nz.fractal_gain = 0.7
+			img = nz.get_seamless_image(256, 256)
+			img.convert(Image.FORMAT_RGB8)
+			img.adjust_bcs(1.5, 0.6, 1.0)
+		img.generate_mipmaps()
+		_toprak = ImageTexture.create_from_image(img)
+		return _toprak
 
 	func _init(p := "") -> void:
 		pattern = p
@@ -262,6 +298,17 @@ class Bld:
 		cs.position = pos
 		_body().add_child(cs)
 
+	## Eğik direğin katısı (rod ile aynı uçlar)
+	func solid_rod(p0: Vector3, p1: Vector3, th: float) -> void:
+		var y := (p1 - p0).normalized()
+		var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.UP)) > 0.9 else Vector3.UP).normalized()
+		var z := x.cross(y).normalized()
+		var pts := PackedVector3Array()
+		for p: Vector3 in [p0, p1]:
+			for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				pts.append(p + (x * s.x + z * s.y) * th * 0.5)
+		solid_hull(pts)
+
 	## Eğimli katı yüzey (rampa): dışbükey gövde
 	func solid_hull(pts: PackedVector3Array) -> void:
 		var cs := CollisionShape3D.new()
@@ -400,9 +447,10 @@ static func centroid(poly_: PackedVector2Array) -> Vector2:
 
 
 ## Ateşler TOPLU (ORDUGÂH-4: Flame.add ateş başına 3 çizimdi; gece 8 956 çizimin kaynağı): host başına tek çoklu ağ alev,
-## yakın katmanda (lod 0) bir de tek çoklu ağ hale. pts: yerel (x, z); yuk: zeminden alev dibi. Gündüz yalnız gunduz ise.
+## yakın katmanda (lod 0) bir de tek çoklu ağ hale. pts: yerel (x, z); yuk: zeminden alev dibi. Her saatte kurulur: haleler, gunduz
+## değilse alevler de gündüz gizli durur (gece_dugum).
 static func ateslar(host: Node3D, pts: Array, lod: int, yuk := 0.22, gunduz := false, w := 0.5, h := 0.8) -> void:
-	if pts.is_empty() or lod >= 2 or not (gece or gunduz):
+	if pts.is_empty() or lod >= 2:
 		return
 	var fx: Array = []
 	var gx: Array = []
@@ -412,9 +460,19 @@ static func ateslar(host: Node3D, pts: Array, lod: int, yuk := 0.22, gunduz := f
 		gx.append(Transform3D(Basis().scaled(Vector3.ONE * maxf(w, h) * (2.6 if lod == 0 else 4.5)), Vector3(p.x, y + h * 0.4, p.y)))
 	var f := Flame.scatter_flames(host, fx)
 	f.name = "atesler"
-	if lod <= 1 and gece:          # ORDUGÂH-5: orta katmanda da hale (70 m'den gece ateş noktaları seçilsin)
-		var g := Flame.scatter_glows(host, gx, 0.55)
-		g.name = "haleler"
+	if not gunduz:
+		gece_dugum(f)
+	# ORDUGÂH-5: orta katmanda da hale (70 m'den gece ateş noktaları seçilsin)
+	var g := Flame.scatter_glows(host, gx, 0.55)
+	g.name = "haleler"
+	gece_dugum(g)
+
+
+## Yalnız gece görünen düğüm (meşale alevi, hale, ocak ışığı): dünya hangi saatte kurulursa kurulsun hazırdır, gündüz gizli durur.
+## "gece_alevi" imini gün akışı (acikdunya/gun_cevre.gd) tanır, akşam açar, sabah kapar
+static func gece_dugum(n: Node3D) -> void:
+	n.set_meta("gece_alevi", true)
+	n.visible = gece
 
 
 ## Ateş: yalnız gece ya da istenirse (Flame ile)

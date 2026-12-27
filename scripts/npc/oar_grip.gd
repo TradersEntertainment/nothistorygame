@@ -18,6 +18,9 @@ const Z_CATCH := 0.85
 const LEAN_FIN := -0.15
 const LEAN_CATCH := 0.38
 const R_REST := 0.3
+const R_BEKLE := 0.56          # kürek başında bekleyen kürekçi: sap göğsüne yapışık değil, kolları önde (eller düğüm gibi okunuyordu)
+const LEAN_BEKLE := 0.17
+const EL_ARA := 0.3            # iki elle tutulan sapta avuçların arası (en az)
 
 var rower: Node3D              # rig'i olan kürekçi (Person, Soldier); null ise hayalet
 var frame: Node3D              # hayaletin yeri ve yönü
@@ -55,15 +58,72 @@ static func make_oar(boat: Node3D, lock: Vector3, side: float, inboard: float, o
 	p.set_meta("inboard", inboard)
 	p.set_meta("blade", outboard)
 	boat.add_child(p)
-	var far := outboard + blade.x * 0.5
-	Props.cyl(p, r, inboard + far, Vector3(side * (far - inboard) * 0.5, 0, 0), Color("c9a878"), Vector3(0, 0, 90), 5)
-	Props.box(p, Vector3(blade.x, 0.03, blade.y), Vector3(side * outboard, 0, 0), Color("b8905a"))
-	Props.ball(p, r * 1.15, Vector3(-side * inboard, 0, 0), Color("a88a5a"), Vector3(1.4, 1, 1), 5)    # sap ucu
+	# ASCI 44: beşgen çubuk + düz levha + topuzdu; sapın tutulan ucu ince, ıskarmozda deri sargı, palaya doğru incelen gövde
+	var tut := minf(r, 0.026)
+	p.set_meta("sap_r", tut)
+	var mi := MeshInstance3D.new()
+	mi.name = "Kurek"
+	mi.mesh = _kurek_ag(inboard, outboard, r, tut, blade)
+	if side < 0.0:
+		mi.rotation.y = PI
+	mi.material_override = _kurek_mat()
+	p.add_child(mi)
 	if pin > 0.0:
 		for dz: float in [-0.075, 0.075]:
 			Props.cyl(boat, 0.022, pin + 0.1, lock + Vector3(0, -pin * 0.5 + 0.05, dz), Color("4a3422"), Vector3.ZERO, 4)
 	rest(p)
 	return p
+
+
+static var _kurek_aglar := {}
+static var _kurek_m: StandardMaterial3D
+
+static func _kurek_mat() -> StandardMaterial3D:
+	if _kurek_m == null:
+		_kurek_m = Props.fici_mat().duplicate()
+		_kurek_m.cull_mode = BaseMaterial3D.CULL_BACK
+	return _kurek_m
+
+
+## Kürek ağı: ıskarmoz başlangıçta, pala +x yönünde (yatık: yüzü ±y), sap −x yönünde. Kesit x boyunca elips [x, ry, rz, renk]
+static func _kurek_ag(ic: float, dis: float, r: float, tut: float, pala: Vector2) -> ArrayMesh:
+	var key := "%.2f|%.2f|%.3f|%.3f|%.2f|%.2f" % [ic, dis, r, tut, pala.x, pala.y]
+	if _kurek_aglar.has(key):
+		return _kurek_aglar[key]
+	var C := Color("a98556")
+	var D := Color("4a3624")
+	var p0 := dis - pala.x * 0.5
+	var p1 := dis + pala.x * 0.5
+	var g := minf(0.34, ic * 0.55)
+	var k: Array = [[-ic - 0.012, 0.0, 0.0, C], [-ic - 0.008, tut * 0.8, tut * 0.8, C], [-ic, tut * 1.12, tut * 1.12, C], [-ic + 0.02, tut * 1.1, tut * 1.1, C],
+		[-ic + 0.035, tut, tut, C], [-ic + g, tut, tut, C], [-ic + g + 0.07, r, r, C], [-0.13, r * 1.05, r * 1.05, C], [-0.125, r * 1.22, r * 1.22, D],
+		[0.125, r * 1.22, r * 1.22, D], [0.13, r * 1.05, r * 1.05, C], [p0 * 0.6, r * 0.9, r * 0.9, C], [p0 - 0.05, r * 0.72, r * 0.72, C],
+		[p0 + pala.x * 0.12, r * 0.55, pala.y * 0.26, C], [p0 + pala.x * 0.3, r * 0.36, pala.y * 0.42, C], [p0 + pala.x * 0.72, 0.011, pala.y * 0.5, C],
+		[p1 - 0.03, 0.009, pala.y * 0.47, C], [p1, 0.006, pala.y * 0.38, C], [p1 + 0.004, 0.0, 0.0, C]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var S := 12
+	for i in k.size():
+		var o: Array = k[maxi(i - 1, 0)]
+		var n: Array = k[mini(i + 1, k.size() - 1)]
+		var eg := -((float(n[1]) + float(n[2])) - (float(o[1]) + float(o[2]))) * 0.5 / maxf(float(n[0]) - float(o[0]), 0.004)
+		for j in S + 1:
+			var a := TAU * j / S
+			var ry := maxf(float(k[i][1]), 0.0005)
+			var rz := maxf(float(k[i][2]), 0.0005)
+			var nn := Vector3(0, cos(a) / ry, sin(a) / rz).normalized()
+			nn.x = clampf(eg, -3.0, 3.0)
+			st.set_normal(nn.normalized())
+			st.set_color(k[i][3])
+			st.add_vertex(Vector3(k[i][0], cos(a) * ry, sin(a) * rz))
+	for i in k.size() - 1:
+		for j in S:
+			var a := i * (S + 1) + j
+			var c := a + S + 1
+			for q: int in [a, c, c + 1, a, c + 1, a + 1]:
+				st.add_index(q)
+	_kurek_aglar[key] = st.commit()
+	return _kurek_aglar[key]
 
 
 ## Kürekçiye kürek(ler)ini bağla. `list`: [[kürek, "both"]] (iki elle tek kürek) ya da [[sol, "auto"], [sağ, "auto"]]
@@ -153,7 +213,7 @@ func _process(delta: float) -> void:
 	var ph: float = rig.row_phase if rig else phase
 	var resting := ph <= Rig.ROW_REST + 0.5
 	if ph < 0.0 and not resting:
-		ph = fmod(Time.get_ticks_msec() * 0.001 * TEMPO, 1.0)
+		ph = fmod(GameState.play_time * TEMPO, 1.0)      # duraklatmada akmaz
 	_w = move_toward(_w, 0.0 if resting else 1.0, delta * 1.5)
 	# Çekiş: r 1 yakalayış (sap önde) → 0 bitiş; depth 1 pala suda
 	var rp: float
@@ -164,13 +224,15 @@ func _process(delta: float) -> void:
 	else:
 		rp = 0.5 - 0.5 * cos(PI * (ph - DRIVE) / (1.0 - DRIVE))
 		depth = smoothstep(0.93, 1.0, ph)
-	var r := lerpf(R_REST, rp, _w)
+	var r := lerpf(R_BEKLE if rig else R_REST, rp, _w)
+	if rig and _w < 1.0:      # beklerken sap dalgayla hafifçe gidip gelir; bütün sıra aynı anda
+		r += (1.0 - _w) * 0.05 * sin(GameState.play_time * 1.15)
 	depth *= _w
 	var blade_y := water_y + lerpf(lerpf(0.12, 0.32, _w), -0.12, depth)
 	var roll := depth * PI * 0.5
 	var sg := _boat.global_transform * _seat
 	var rz := (1.0 - r) if push else r
-	var lean := lerpf(0.05, lerpf(LEAN_FIN, LEAN_CATCH, r), _w)
+	var lean := lerpf(LEAN_BEKLE, lerpf(LEAN_FIN, LEAN_CATCH, r), _w)
 	var body: Node3D = rig.body if rig else null
 	if body:
 		body.rotation.x = lean
@@ -225,6 +287,7 @@ func _process(delta: float) -> void:
 	# Eller: iki elle tek kürek → omuzların sap üstündeki en yakın noktaları; her ele bir kürek → sap ucu
 	var arms := [[rig.arm_l, rig.elbow_l], [rig.arm_r, rig.elbow_r]]
 	var targets: Array = [null, null]
+	var saplar: Array = [[], []]      # tutulan sapın yönü ve yarıçapı (modelin eli: Rig.temas)
 	for i in oars.size():
 		var pz = poses[i]
 		if pz == null:
@@ -233,15 +296,17 @@ func _process(delta: float) -> void:
 		var u: Vector3 = pz[2]
 		var inboard: float = pz[3]
 		if oars[i]["hand"] == "both":
-			var ds: Array = []
-			for a in arms:
-				ds.append(clampf(((a[0] as Node3D).global_position - t).dot(u), 0.25, inboard - 0.05))
-			if absf(ds[0] - ds[1]) < 0.24:
-				var m := clampf((ds[0] + ds[1]) * 0.5, 0.37, inboard - 0.17)
-				var sgn := 1.0 if ds[0] >= ds[1] else -1.0
-				ds = [m + 0.12 * sgn, m - 0.12 * sgn]
+			# Hangi el sapın ucunda: kürekçinin oturuşundan (omuzların kendi yanı). Omuzların anlık yerinden bulununca gövde
+			# dönükken ya da ikisi de sapın ucunu geçince eller yer değiştiriyor, kollar göğüste çaprazlanıyordu
+			var ara: float = (sg.basis.orthonormalized() * (rig.arm_l.position - rig.arm_r.position)).dot(u)
+			var sgn := 1.0 if ara >= 0.0 else -1.0
+			var yarim := clampf(absf(ara), EL_ARA, 0.42) * 0.5
+			var orta := (((arms[0][0] as Node3D).global_position + (arms[1][0] as Node3D).global_position) * 0.5 - t).dot(u)
+			var m := clampf(orta, 0.25 + yarim, inboard - 0.05 - yarim)
+			var ds: Array = [m + yarim * sgn, m - yarim * sgn]
 			for k in 2:
 				targets[k] = t + u * float(ds[k]) + Vector3.UP * 0.02
+				saplar[k] = [u, float((pz[0] as Node3D).get_meta("sap_r", 0.04))]
 		else:
 			var g := t + u * (inboard - 0.07) + Vector3.UP * 0.02
 			var dl := (rig.arm_l.global_position - t).length()
@@ -250,6 +315,7 @@ func _process(delta: float) -> void:
 			if targets[k] != null:
 				k = 1 - k
 			targets[k] = g
+			saplar[k] = [u, float((pz[0] as Node3D).get_meta("sap_r", 0.04))]
 	# Uzanamıyorsa biraz daha öne eğil
 	if body:
 		var worst := 0.0
@@ -262,6 +328,7 @@ func _process(delta: float) -> void:
 			worst = maxf(worst, ((targets[k] as Vector3) - a.global_position).length() - ln * 0.97)
 		if worst > 0.0:
 			body.rotation.x = clampf(lean + worst / 1.1, -0.3, 0.65)
+	_bakis(rig, delta, lean)
 	reach_miss = 0.0
 	var fb := sg.basis.orthonormalized()
 	for k in 2:
@@ -270,6 +337,41 @@ func _process(delta: float) -> void:
 		var a: Node3D = arms[k][0]
 		var sx := signf(a.position.x) if absf(a.position.x) > 0.01 else (1.0 if k == 1 else -1.0)
 		reach_miss = maxf(reach_miss, Rig.reach(a, arms[k][1], targets[k], fb * Vector3(sx * 0.7, -0.5, -0.6)))
+		rig.temas[k] = [null, (targets[k] as Vector3) - Vector3.UP * 0.02, saplar[k][0], saplar[k][1], Vector3.ZERO, Engine.get_process_frames(), false]
+
+
+## Kürekçinin bakışı: kendi palasına ve suya, sapa, karşı sıradaki komşusuna; birkaç saniyede bir değişir. Herkes kıça dönük
+## oturduğu için oyuncunun gözünün içine kilitlenmiş bakıyorlardı: yakındaki kameraya denk gelen bakış suya kayar
+var _bak := Vector2(9.0, 0.0)
+func _bakis(rig: Rig, delta: float, lean: float) -> void:
+	if rig.head == null or rower.get("talking") == true or rower.get("look_target") != null or oars.is_empty():
+		_bak = Vector2(9.0, 0.0)
+		return
+	var o = oars[0]["node"]
+	if not is_instance_valid(o):
+		return
+	var su := 1.0
+	if oars[0]["hand"] == "both":
+		su = signf(_lateral(rower, o))
+	elif sin(rower.position.z * 7.0 + floorf(GameState.play_time / 5.0) * 2.4) < 0.0:
+		su = -1.0
+	var kim := absf(rower.position.x * 3.7 + rower.position.z * 5.3)
+	var z := GameState.play_time / 4.6 + kim
+	var n := fposmod(floorf(z) * 0.618 + kim * 0.37, 1.0)
+	var h := Vector2(su * 0.46, 0.05)                 # suya, palasına
+	if n > 0.78:
+		h = Vector2(-su * 0.4, 0.0)                   # komşusuna
+	elif n > 0.5:
+		h = Vector2(su * 0.2, 0.2)                    # sapa, ellerine
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var y := rower.global_transform.affine_inverse() * cam.global_position
+		if y.length() < 9.0 and absf(angle_difference(atan2(y.x, y.z), h.x)) < 0.3:
+			h.x = su * 0.5 if absf(angle_difference(atan2(y.x, y.z), su * 0.5)) > 0.3 else -su * 0.4
+	if _bak.x > 8.0:
+		_bak = h
+	_bak = _bak.lerp(h, 1.0 - exp(-delta * 2.6))
+	rig.head.rotation = Vector3(_bak.y - lean * 0.55, _bak.x, 0.0)
 
 
 ## Palanın ortası (dünya). Kürek düğümünün yerel +x * side yönünde, "blade" m.
@@ -295,7 +397,7 @@ func _splash_tick(e: Dictionary, o: Node3D, bl: float, depth: float) -> void:
 		var now := Time.get_ticks_msec()
 		if now - _snd_t > 350 and not Vfx._far_from_cam(o, bp, 12.0):
 			_snd_t = now
-			Audio.sfx_at("splash", o, -24.0)
+			Audio.sfx_at("kurek", o, -18.5)
 		e["foam_t"] = 0.25
 	elif below and depth > 0.5:
 		e["foam_t"] = float(e.get("foam_t", 0.25)) - get_process_delta_time()

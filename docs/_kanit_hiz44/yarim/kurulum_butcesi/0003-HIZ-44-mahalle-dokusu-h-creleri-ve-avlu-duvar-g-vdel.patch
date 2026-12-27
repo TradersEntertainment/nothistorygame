@@ -1,0 +1,397 @@
+From 9c66b2cb9b1937067c3a880542f8163eae4367a3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:21:43 +0000
+Subject: [PATCH 3/5] =?UTF-8?q?HIZ=2044:=20mahalle=20dokusu=20h=C3=BCcrele?=
+ =?UTF-8?q?ri=20ve=20avlu=20duvar=C4=B1=20g=C3=B6vdeleri=20karelere=20b?=
+ =?UTF-8?q?=C3=B6l=C3=BCn=C3=BCyor?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Pişirme (World1453.bake) ağ ve grup aralarında durabilir, LOD üretimi iş parçacığında. Yeni hücre bitince bir kerede
+ağaca girer. Sonuç aynı: doku_esit 128 hücre özeti eşit.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/world/ist/mahalle_doku.gd | 118 ++++++++++++++++++++++++------
+ scripts/world/world1453.gd        |  28 ++++++-
+ tests/_hiz44/doku_esit.gd         | 108 +++++++++++++++++++++++++++
+ tests/_hiz44/doku_esit.tscn       |   6 ++
+ 4 files changed, 236 insertions(+), 24 deletions(-)
+ create mode 100644 tests/_hiz44/doku_esit.gd
+ create mode 100644 tests/_hiz44/doku_esit.tscn
+
+diff --git a/scripts/world/ist/mahalle_doku.gd b/scripts/world/ist/mahalle_doku.gd
+index 2c06fe1f4..45a07bae8 100644
+--- a/scripts/world/ist/mahalle_doku.gd
++++ b/scripts/world/ist/mahalle_doku.gd
+@@ -1097,7 +1097,7 @@ func _planla(cp: Vector3) -> void:
+ 	var pl := get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
+ 	var pll := to_local(pl.global_position) if pl != null else Vector3(p.x, 0, p.y)
+ 	var p2 := Vector2(pll.x, pll.z)
+-	var kuruldu := false
++	var kuruldu := not _duvar_is.is_empty()
+ 	for ck: Vector2i in _duvar_cells:
+ 		var c := Vector2((ck.x + 0.5) * DUVAR_HUCRE, (ck.y + 0.5) * DUVAR_HUCRE)
+ 		var yakin := minf(c.distance_to(p), c.distance_to(p2)) < CARP_YAKIN + DUVAR_HUCRE * 0.71
+@@ -1106,15 +1106,8 @@ func _planla(cp: Vector3) -> void:
+ 			kuruldu = true                     # DOKU-4: planlama başına en çok bir hücrenin gövdesi (uçuş takılması)
+ 			var body := StaticBody3D.new()
+ 			body.name = "AvluDuvar"
+-			for bx: Array in dc["boxes"]:
+-				var cs := CollisionShape3D.new()
+-				var bs := BoxShape3D.new()
+-				bs.size = bx[1]
+-				cs.shape = bs
+-				cs.transform = bx[0]
+-				body.add_child(cs)
+-			add_child(body)
+ 			dc["body"] = body
++			_duvar_is = [body, dc["boxes"], 0]
+ 		elif not yakin and dc["body"] != null:
+ 			(dc["body"] as Node).queue_free()
+ 			dc["body"] = null
+@@ -1125,6 +1118,14 @@ var _prof := {"n": 0, "ust16": 0, "ust33": 0, "en_ms": 0.0}
+ 
+ func _exit_tree() -> void:
+ 	print("ISTPROF mahalle_doku ", _prof)
++	if not _duvar_is.is_empty() and is_instance_valid(_duvar_is[0]):
++		(_duvar_is[0] as Node).free()
++		_duvar_is = []
++	if _suren:
++		_ak.iptal = true
++		_ak.sur.emit()
++		_ak = null
++		_suren = false
+ 
+ 
+ func _process(dt: float) -> void:
+@@ -1147,33 +1148,96 @@ func _process_ic(dt: float) -> void:
+ 	var butce := maxi(IstDunya.butce_us, 4000)
+ 	if _zemin_is >= 0 or not _zemin_bekleyen.is_empty():
+ 		_zemin_akis(butce)
++	_duvar_akis(1500)
+ 	var t0 := Time.get_ticks_usec()
+-	var n := 0
+-	while not _is_kuyrugu.is_empty() and (n == 0 or Time.get_ticks_usec() - t0 < butce):
+-		_is_yap(_is_kuyrugu.pop_front())
+-		n += 1
++	_is_akis(butce)
+ 	if sokak_esya != null:
+ 		sokak_esya.akis(_cam(), maxi(1500, butce - int(Time.get_ticks_usec() - t0)))
+ 
+ 
++## HIZ 44: hücre kurulumu (öğeler + pişirme, tek parça 20-100 ms) karelere bölünür (dilim.gd). Yarım kalan hücre önce sürer;
++## yeni düğümler bitince bir kerede ağaca girer, eskisi o kareye dek yerinde kalır
++const DILIM := preload("res://scripts/world/ist/dilim.gd")
++const ADET := 80
++var _ak: RefCounted = null
++var _suren := false
++
++## HIZ 44: avlu duvarı hücresinin gövdesi (yüzlerce kutu, 20-30 ms) birkaç karede örülür, bitince ağaca girer
++var _duvar_is: Array = []        # [gövde, kutular, sıradaki]
++
++func _duvar_akis(us: int) -> void:
++	if _duvar_is.is_empty():
++		return
++	var body = _duvar_is[0]
++	if not is_instance_valid(body) or (body as Node).is_queued_for_deletion():
++		_duvar_is = []           # hücre bu arada uzakta kaldı
++		return
++	var kutu: Array = _duvar_is[1]
++	var i: int = _duvar_is[2]
++	var son := i + DUVAR_ADET
++	var bitis := Time.get_ticks_usec() + us
++	while i < kutu.size() and (i < son if GameState.autotest else Time.get_ticks_usec() < bitis):
++		var bx: Array = kutu[i]
++		i += 1
++		var cs := CollisionShape3D.new()
++		var bs := BoxShape3D.new()
++		bs.size = bx[1]
++		cs.shape = bs
++		cs.transform = bx[0]
++		(body as Node).add_child(cs)
++	_duvar_is[2] = i
++	if i >= kutu.size():
++		add_child(body)
++		_duvar_is = []
++
++
++const DUVAR_ADET := 150
++
++func _is_akis(butce: int) -> void:
++	if _is_kuyrugu.is_empty() and not _suren:
++		return
++	if _ak == null:
++		_ak = DILIM.new()
++	_ak.ac(butce, ADET)
++	while true:
++		if _suren:
++			_ak.sur.emit()
++		elif _is_kuyrugu.is_empty() or _ak.doldu():
++			return
++		else:
++			_suren = true
++			_is_surdur(_is_kuyrugu.pop_front())
++		if _suren:
++			return
++
++
++func _is_surdur(job: Array) -> void:
++	await _is_dilim(job, _ak)
++	_suren = false
++
++
+ func _is_yap(job: Array) -> void:
++	_is_dilim.call(job, null)
++
++
++func _is_dilim(job: Array, ak: RefCounted) -> void:
+ 	var ck: Vector2i = job[0]
+ 	var hedef: int = job[1]
+ 	var cd: Dictionary = _cells[ck]
+ 	if int(cd["durum"]) == hedef:
+ 		return
+-	if cd["node"] != null:
+-		(cd["node"] as Node).queue_free()
+-		cd["node"] = null
+-	if cd["body"] != null:
+-		(cd["body"] as Node).queue_free()
+-		cd["body"] = null
+ 	cd["durum"] = hedef
+ 	if hedef == 0:
++		_hucre_sil(cd)
+ 		return
+ 	var lod := 0 if hedef == 2 else 1
+ 	var tmp := Node3D.new()
+ 	for o: Dictionary in cd["oge"]:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal:
++				tmp.free()
++				return
+ 		var c: Vector2 = o["c"]
+ 		var host := Node3D.new()
+ 		host.position = Vector3(c.x, IstGeo.h(c.x, c.y) - 0.03, c.y)
+@@ -1186,11 +1250,16 @@ func _is_yap(job: Array) -> void:
+ 		list.append(m)
+ 	var holder := Node3D.new()
+ 	holder.name = "Oge_%d_%d" % [ck.x, ck.y]
+-	add_child(holder)
+ 	if not list.is_empty():
+-		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1)
++		var mi: MeshInstance3D = await World1453.bake_dilim(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, ak)
++		if ak != null and ak.iptal:
++			tmp.free()
++			holder.free()
++			return
+ 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ 		mi.set_meta("no_walk", true)
++	_hucre_sil(cd)
++	add_child(holder)
+ 	# MultiMesh (ot, sürü) olduğu gibi taşınır
+ 	for mm in tmp.find_children("*", "MultiMeshInstance3D", true, false):
+ 		var gx := (mm as Node3D).global_transform if (mm as Node3D).is_inside_tree() else _yerel(mm as Node3D, tmp)
+@@ -1214,6 +1283,13 @@ func _is_yap(job: Array) -> void:
+ 	cd["node"] = holder
+ 
+ 
++func _hucre_sil(cd: Dictionary) -> void:
++	for ad in ["node", "body"]:
++		if cd[ad] != null:
++			(cd[ad] as Node).queue_free()
++			cd[ad] = null
++
++
+ static func _yerel(n: Node3D, top: Node) -> Transform3D:
+ 	var xf := Transform3D.IDENTITY
+ 	var cur: Node = n
+diff --git a/scripts/world/world1453.gd b/scripts/world/world1453.gd
+index 204ef3bb8..97feb0d55 100644
+--- a/scripts/world/world1453.gd
++++ b/scripts/world/world1453.gd
+@@ -447,9 +447,18 @@ static var _tex_avg := {}
+ ## (her biri dış çizgiyle iki). Işıklı (ateş, pencere ışığı), saydam, yazı ve 5 cm'den küçük parçalar atılır; Person
+ ## altındakiler (insanlar) atılır.
+ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false) -> MeshInstance3D:
++	return bake_dilim.call(list, top, xf, parent, node_name, min_size, max_tris, flat, null)
++
++
++## HIZ 44: aynı pişirme, isteğe bağlı olarak karelere bölünür (scripts/world/ist/dilim.gd). ak null: hiç durmaz. Yarıda
++## bırakılırsa null döner (parent'a bir şey eklenmez)
++static func bake_dilim(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name: String, min_size: float, max_tris: int, flat: bool, ak: RefCounted) -> MeshInstance3D:
+ 	var groups := {}           # anahtar -> [v, n, c, malzeme]
+ 	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
+ 	for n: MeshInstance3D in list:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return null
+ 		LoadingScreen.nabiz("w1453_bake")
+ 		if n.mesh == null or not n.visible:
+ 			continue
+@@ -549,19 +558,32 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
+ 				st.set_color(c3)
+ 				st.set_normal((nb * (sn[i] if sn.size() > i else Vector3.UP)).normalized())
+ 				st.add_vertex(t * sv[i])
+-	var mi := MeshInstance3D.new()
+-	mi.name = node_name
+ 	# Ayrıntı düzeyleri (ImporterMesh.generate_lods): uzaklaştıkça motor sadeleştirilmiş üçgen dizisini çizer
+ 	var im := ImporterMesh.new()
+ 	for key: String in groups:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return null
+ 		var g: Array = groups[key]
+ 		var st: SurfaceTool = g[0]
+ 		LoadingScreen.nabiz("w1453_bake")
+ 		st.index()
+ 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, g[1])
+ 	LoadingScreen.nabiz("w1453_bake")
++	if ak != null and im.get_surface_count() > 0:
++		# Bölünemeyen en uzun adım (10-30 ms): iş parçacığında (CharKit._lod_work gibi: yalnız köşe dizileri; ağaca ve çiziciye
++		# dokunmaz). Otomatik oyunda sonraki karede beklenir: kare sayısı iş parçacığının hızına bağlı olmaz
++		var gorev := WorkerThreadPool.add_task(im.generate_lods.bind(25.0, 60.0, []), false, "pişirme LOD")
++		await ak.sur
++		while not (ak.sayili or ak.iptal or WorkerThreadPool.is_task_completed(gorev)):
++			await ak.sur
++		WorkerThreadPool.wait_for_task_completion(gorev)
++		if ak.iptal: return null
++	var mi := MeshInstance3D.new()
++	mi.name = node_name
+ 	if im.get_surface_count() > 0:
+-		im.generate_lods(25.0, 60.0, [])
++		if ak == null:
++			im.generate_lods(25.0, 60.0, [])
+ 		mi.mesh = im.get_mesh()
+ 	LoadingScreen.nabiz("w1453_lod")
+ 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+diff --git a/tests/_hiz44/doku_esit.gd b/tests/_hiz44/doku_esit.gd
+new file mode 100644
+index 000000000..d18473119
+--- /dev/null
++++ b/tests/_hiz44/doku_esit.gd
+@@ -0,0 +1,108 @@
++extends Node
++## HIZ 44: mahalle dokusunun hücreleri (IstMahalleDoku._is_yap) bölünerek kurulunca aynı mı. Bölüm oyuncu yolunda açılır, akış
++## durdurulur, hücreler ayrıntılı (2) ve orta (1) katmanda kurulur, düğüm ağaçları özetlenir. DOKUESIT satırları iki ağaçta
++## ya da dilimli/dilimsiz koşuda karşılaştırılır (süre alanı hariç).
++##   godot --headless --fixed-fps 60 --path . res://tests/_hiz44/doku_esit.tscn -- --chapter=23 [her=5] [dilim=9]
++
++
++class Bakan extends Node:
++	var her := 5
++	var dilim := 0
++	var _k := 0
++
++	func _process(_d: float) -> void:
++		var l := get_tree().root.find_children("*", "IstMahalleDoku", true, false)
++		if l.is_empty():
++			return
++		_k += 1
++		if _k == 3:
++			_calis(l[0])
++			get_tree().quit()
++
++	func _calis(dk: Node3D) -> void:
++		dk.set_process(false)
++		var o: Object = dk       # türsüz: sınama dilimsiz eski ağaçta da derlensin
++		if o.get("_suren"):
++			while o._suren:
++				o._ak.ac(-1, 0)
++				o._ak.sur.emit()
++		if dilim > 0 and o._ak == null:
++			o._ak = o.DILIM.new()
++		var n := 0
++		var hepsi := 0
++		var top := 0.0
++		var en := 0.0
++		var kare := 0
++		for hedef in [2, 1]:
++			var i := 0
++			for ck: Vector2i in o._cells:
++				i += 1
++				if i % her != 0:
++					continue
++				var cd: Dictionary = o._cells[ck]
++				cd["durum"] = 0
++				seed(i + hedef)
++				var t := Time.get_ticks_usec()
++				if dilim > 0:
++					o._ak.sayili = true
++					o._ak.ac(0, dilim)
++					o._suren = true
++					o._is_surdur([ck, hedef])
++					while o._suren:
++						o._ak.ac(0, dilim)
++						var t1 := Time.get_ticks_usec()
++						o._ak.sur.emit()
++						en = maxf(en, (Time.get_ticks_usec() - t1) / 1000.0)
++						kare += 1
++				else:
++					o._is_yap([ck, hedef])
++				top += (Time.get_ticks_usec() - t) / 1000.0
++				var oz := hash([_ozet(cd["node"], 17) if cd["node"] != null else 0, _ozet(cd["body"], 19) if cd["body"] != null else 0])
++				hepsi = hash([hepsi, oz])
++				n += 1
++				print("DOKUESIT %s hedef=%d ozet=%d" % [ck, hedef, oz])
++		print("DOKUESIT TOPLAM hucre=%d ozet=%d ms=%.0f kare=%d en_uzun_dilim=%.1f" % [n, hepsi, top, kare, en])
++
++	func _ozet(n: Node, s: int) -> int:
++		s = hash([s, n.get_class()])
++		if n is Node3D:
++			s = hash([s, (n as Node3D).transform, (n as Node3D).visible])
++		if n is GeometryInstance3D:
++			s = hash([s, (n as GeometryInstance3D).cast_shadow, (n as GeometryInstance3D).visibility_range_end])
++		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
++			s = _ag(s, (n as MeshInstance3D).mesh)
++		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
++			var mm := (n as MultiMeshInstance3D).multimesh
++			s = _ag(s, mm.mesh)
++			for i in mm.instance_count:
++				s = hash([s, mm.get_instance_transform(i)])
++		elif n is CollisionShape3D and (n as CollisionShape3D).shape is BoxShape3D:
++			s = hash([s, ((n as CollisionShape3D).shape as BoxShape3D).size])
++		elif n is CollisionShape3D and (n as CollisionShape3D).shape is CylinderShape3D:
++			s = hash([s, ((n as CollisionShape3D).shape as CylinderShape3D).height, ((n as CollisionShape3D).shape as CylinderShape3D).radius])
++		for c in n.get_children():
++			s = _ozet(c, s)
++		return s
++
++	func _ag(s: int, m: Mesh) -> int:
++		if m == null:
++			return s
++		for i in m.get_surface_count():
++			var a := m.surface_get_arrays(i)
++			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_INDEX]:
++				if a.size() > k:
++					s = hash([s, a[k]])
++		return s
++
++
++func _ready() -> void:
++	var b := Bakan.new()
++	b.process_mode = Node.PROCESS_MODE_ALWAYS
++	for a in OS.get_cmdline_user_args():
++		if a.begins_with("her="):
++			b.her = int(a.trim_prefix("her="))
++		elif a.begins_with("dilim="):
++			b.dilim = int(a.trim_prefix("dilim="))
++	seed(7)
++	get_tree().root.add_child.call_deferred(b)
++	get_tree().change_scene_to_file.call_deferred("res://scenes/main.tscn")
+diff --git a/tests/_hiz44/doku_esit.tscn b/tests/_hiz44/doku_esit.tscn
+new file mode 100644
+index 000000000..6b95da3c8
+--- /dev/null
++++ b/tests/_hiz44/doku_esit.tscn
+@@ -0,0 +1,6 @@
++[gd_scene load_steps=2 format=3]
++
++[ext_resource type="Script" path="res://tests/_hiz44/doku_esit.gd" id="1"]
++
++[node name="DokuEsit" type="Node"]
++script = ExtResource("1")
+-- 
+2.43.0
+

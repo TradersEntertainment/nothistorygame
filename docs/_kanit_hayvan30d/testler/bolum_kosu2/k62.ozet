@@ -1,0 +1,4 @@
+== --chapter=32o --autotest=council_bad (rc=0)
+HAYVAN bayrak acik=1
+YUKLEMEAUDIT_KESIN scene=chapter32o evre=acilis toplam_ms=44228 en_uzun_bosluk_ms=6550 kaynak=kare>kare ilk_kare_ms=6550 bosalt_ms=-1
+AUTOTEST PASS chapter=32o variant=council_bad outcome=32O.1 bundles=6/6 earth=2 arrows=0 rungs=6 bad=0 hits=3/3 fires=6 greek=2/2 hasan=water sur=yeni

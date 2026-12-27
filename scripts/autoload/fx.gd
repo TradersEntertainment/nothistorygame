@@ -40,7 +40,7 @@ uniform float amt = 0.0;
 void fragment() {
 	vec2 d = (UV - 0.5) * vec2(1.0, 0.78);
 	float r = length(d) * 2.0;
-	float a = smoothstep(0.55, 1.15, r) * amt;
+	float a = smoothstep(0.74, 1.2, r) * amt;      // yalnız kenar: 0,55 iken perde ekranın yarısına iniyor, sahneyi boyuyordu
 	COLOR = vec4(col.rgb, clamp(a, 0.0, 1.0) * col.a);
 }
 """
@@ -48,6 +48,7 @@ void fragment() {
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(preload("res://scripts/ui/ekran_kopya.gd").new())      # 2B ekran dokusu siyah gelmesin (motor hatası)
 	_layer = CanvasLayer.new()
 	_layer.layer = 9          # HUD'un (10) altında: yazılar kenar renginin üstünde kalır
 	add_child(_layer)

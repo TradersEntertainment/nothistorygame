@@ -1,0 +1,2555 @@
+[
+{
+"k": "D26_F_EDIRNE_HIZIR",
+"t": "[warmly]",
+"tr": "Hızır. Demiştim sana: Kostantiniyye'de."
+},
+{
+"k": "D26_F_EDIRNE_TIME",
+"t": "[amused]",
+"tr": "Asansörlü. Demiştim sana: Kostantiniyye'de."
+},
+{
+"k": "D26_F_EDIRNE_GREEK",
+"t": "[amused]",
+"tr": "Sirtaki. Demiştim sana: Kostantiniyye'de."
+},
+{
+"k": "D26_N_RETURN_ARREST",
+"t": "[deadpan]"
+},
+{
+"k": "D26_T_RETURN_ARREST",
+"t": "[sighs]"
+},
+{
+"k": "D26_G_DUCK_WARNED6B",
+"t": "[stunned, out of breath]",
+"tr": "(Eğilir; kurşun omzunun üstünden surun taşına çarpar) ...Frenk. Yirmi dokuz Mayıs demiştin. Bir parmak aşağıda olsa... Senin bir şarabın var bende."
+},
+{
+"k": "D26_G_HURT_WARNED6B",
+"t": "[in pain]",
+"tr": "Zırhı deldi... Yirmi dokuz Mayıs demiştin Frenk, dinlemedim. Beni gemiye götürün; sardırıp dönerim."
+},
+{
+"k": "D26_G_NOTRUST_WARNED6B",
+"t": "[proud]",
+"tr": "Eğilmek mi? Yirmi dokuz Mayıs demiştin, Frenk. Ben Giustiniani'yim, ben eğilmem—"
+},
+{
+"k": "D27_C_1",
+"t": "[annoyed]",
+"tr": "Venedik gemisi bu, Venedik yolcusu alır. Yer kalmadı, sormayın; bu sefer kaçak yolcu da yok."
+},
+{
+"k": "D27O_N_01",
+"t": "[dry]"
+},
+{
+"k": "D27_N_01",
+"t": "[dry]"
+},
+{
+"k": "D27_T_01",
+"t": "[thoughtful]",
+"tr": "Daha bir ay önce burada balık, şarap pazarlığı vardı. Şimdi herkes bohçasını sırtlamış, iskelede gemi sırası bekliyor."
+},
+{
+"k": "D27_T_01_NEW",
+"t": "[thoughtful]",
+"tr": "Şimdi herkes bohçasını sırtlamış, iskelede gemi sırası bekliyor."
+},
+{
+"k": "D27_N_02",
+"t": "[calm]"
+},
+{
+"k": "D27_N_02_NEW",
+"t": "[calm]"
+},
+{
+"k": "D27_N_ISI",
+"t": "[dry]"
+},
+{
+"k": "D27_N_BRIG",
+"t": "[dry]"
+},
+{
+"k": "D27_N_GENOESE",
+"t": "[dry]"
+},
+{
+"k": "D27_W_1_NEW",
+"t": "[nervous]",
+"tr": "Siz Büro'dan mısınız? Gemi yarım saate kalkıyor ama fıçılarım burada, bağım Pera sırtında. Kalsam mı, gitsem mi?"
+},
+{
+"k": "D27_N_ADVICE",
+"t": "[deadpan]"
+},
+{
+"k": "D27_D_1",
+"t": "[sly]",
+"tr": "Kuşatma boyunca iki tarafa da mal sattım. Şimdi tek taraf kaldı, işler... kolaylaştı."
+},
+{
+"k": "D27_T_D_2",
+"t": "[curious]"
+},
+{
+"k": "D27_N_SQUARE",
+"t": ""
+},
+{
+"k": "D27_Z_01",
+"t": "[proclaiming]"
+},
+{
+"k": "D27_Z_02",
+"t": "[proclaiming]"
+},
+{
+"k": "D27_Z_03",
+"t": "[proclaiming]"
+},
+{
+"k": "D27_Z_04",
+"t": "[firm]"
+},
+{
+"k": "D27_P_01",
+"t": "[resigned]",
+"tr": "Rumca yazılmış, üstünde de tuğra var. Kabul ediyoruz paşam; kapıların anahtarları zaten sizde."
+},
+{
+"k": "D27_T_GREEK",
+"t": "[impressed, quietly]",
+"tr": "Rumca... Osmanlı sultanı Cenevizlilere Rumca ahitname veriyor, herkes okuyabilsin diye."
+},
+{
+"k": "D27_Z_05",
+"t": "[stern]"
+},
+{
+"k": "D27_N_PHOTO",
+"t": "[calm]"
+},
+{
+"k": "D27_P_FLASH",
+"t": "[startled]",
+"tr": "Bu ışık da neydi? ... Neyse, bugün artık kimse hiçbir şeye şaşırmıyor."
+},
+{
+"k": "D27_N_END_STAY",
+"t": "[thoughtful]"
+},
+{
+"k": "D27_N_END_GO",
+"t": "[thoughtful]"
+},
+{
+"k": "D27_T_END",
+"t": "[quietly]"
+},
+{
+"k": "D27_N_LONDON",
+"t": "[dry]"
+},
+{
+"k": "D27_I_THANKS_KASIM",
+"t": "[warmly]",
+"tr": "Madencinin sözü, tercümanın dili... Roma'ya gidiyorum Frenk; sana da duacıyım, Kasım'a da."
+},
+{
+"k": "D27_I_THANKS",
+"t": "[warmly]",
+"tr": "Tuğralı kâğıdın sahibi! Roma'ya gidiyorum Frenk, sana duacıyım. Bir de şapka borcum var."
+},
+{
+"k": "D27_T_I_THANKS",
+"t": "[amused]"
+},
+{
+"k": "D27_B_1_FLEE",
+"t": "[excited]",
+"tr": "Büro adamı! Brigantinden, hatırladın mı? Yirmi gün boş deniz... Şehir düştü. Seni dinledik, kaçtık."
+},
+{
+"k": "D27_B_1",
+"t": "[excited]",
+"tr": "Büro adamı! Brigantinden, hatırladın mı? Yirmi gün boş deniz... Şehir düştü. Biz yine de dönmüştük."
+},
+{
+"k": "D27_B_TEZKIRE",
+"t": "[thoughtful]",
+"tr": "O tuğralı kâğıdı gösterdiğin gece tayfadan kimse uyumadı. Şimdi anlıyorum, herkese lazımmış o kâğıttan."
+},
+{
+"k": "D27_B_RETURN",
+"t": "[proud]",
+"tr": "Sen \"dönelim\" demiştin, pişman değilim. Morosini bana yer veriyor ama ben kalıyorum; bu kıyıdan kalkacak her gemiye bir kaptan lazım."
+},
+{
+"k": "D27_B_FLEE",
+"t": "[relieved]",
+"tr": "Sen \"kurtulalım\" demiştin, haklıymışsın. Morosini'nin gemisinde yerim var; bu sefer kimse oylamıyor."
+},
+{
+"k": "D27_T_B_RETURN",
+"t": "[warmly]",
+"tr": "Kalın kaptan. Dönen gemileri de biri karşılasın."
+},
+{
+"k": "D27_T_B_FLEE",
+"t": "[warmly]"
+},
+{
+"k": "D27_GN_AGAIN",
+"t": "[dry]"
+},
+{
+"k": "D27_GN_FOUND",
+"t": "[amused]",
+"tr": "Rumeli Hisarı'nın gümrükçüsü! Ağustos'ta ambarımdaki beşinci kalemi bulan adam! Hani kenevirin altındakini."
+},
+{
+"k": "D27_GN_MISSED",
+"t": "[sarcastic]"
+},
+{
+"k": "D27_GN_STAY",
+"t": "[sincere]",
+"tr": "Şarabımı da almamıştın. Sultan'ın ahitnamesini senin gibiler uygulayacaksa ben de kalırım, defterim de."
+},
+{
+"k": "D27_GN_GO",
+"t": "[bitter]"
+},
+{
+"k": "D27_T_GN_STAY",
+"t": "[confident]",
+"tr": "Beyan eksiksizdi. Ahitname de eksiksiz okunacak, kalın siz."
+},
+{
+"k": "D27_T_GN_STAY_MISSED",
+"t": "[sheepish]",
+"tr": "Bir kalemi kaçırdım ama şarabı almadım. Ahitname de açık okunacak, kalın siz."
+},
+{
+"k": "D27_T_GN_GO",
+"t": "[embarrassed]"
+},
+{
+"k": "D27_W_1",
+"t": "[nervous]",
+"tr": "Siz! Kuşatmadan önceki kurye! Gemi yarım saate kalkıyor ama fıçılarım burada, bağım Pera sırtında. Kalsam mı, gitsem mi?"
+},
+{
+"k": "D27_T_W_STAY",
+"t": "[reassuring]",
+"tr": "Kalın bence. Sultan Galata'ya ahitname veriyor; eviniz, dükkânınız, bağınız sizin kalacak."
+},
+{
+"k": "D27_W_STAY",
+"t": "[relieved]"
+},
+{
+"k": "D27_T_W_GO",
+"t": "[casual]",
+"tr": "Gidin. Ama ahitnamede yazıyor, giden dönerse malını geri alacak."
+},
+{
+"k": "D27_W_GO",
+"t": "[sighs]",
+"tr": "Sakız'a gidip geri dönmek... Şarap bile o kadar yolculuğa dayanmaz. Neyse, bakarız."
+},
+{
+"k": "D27_W_AGAIN",
+"t": "[relieved]",
+"tr": "Kararımı verdim. Şimdi tek derdim fıçıların etiketi."
+},
+{
+"k": "D27_NT_1",
+"t": "[worried]",
+"tr": "Kırk yıllık defterlerim var: senetler, vasiyetler, düğün sözleşmeleri. Gemi bunları almaz, ben de bunları bırakmam."
+},
+{
+"k": "D27_T_NT_STAY",
+"t": "[warmly]",
+"tr": "Kalın. Bu şehrin kaydını biri tutmalı, defter yarım kalmasın."
+},
+{
+"k": "D27_NT_STAY",
+"t": "[pleased]"
+},
+{
+"k": "D27_T_NT_GO",
+"t": "[concerned]"
+},
+{
+"k": "D27_NT_GO",
+"t": "[sad]"
+},
+{
+"k": "D27_NT_AGAIN",
+"t": "[satisfied]"
+},
+{
+"k": "D27_F_1",
+"t": "[casual]"
+},
+{
+"k": "D27_T_F_STAY",
+"t": "[reassuring]",
+"tr": "Balıkçı her devirde lazım. Hem ahitname karada da denizde de ticareti serbest bırakıyor."
+},
+{
+"k": "D27_F_STAY",
+"t": "[excited]"
+},
+{
+"k": "D27_T_F_GO",
+"t": "[warmly]"
+},
+{
+"k": "D27_F_GO",
+"t": "[chuckles]"
+},
+{
+"k": "D27_F_AGAIN",
+"t": "[calm]"
+},
+{
+"k": "D28O_U_ROLLER",
+"t": "[shouting]"
+},
+{
+"k": "D28O_U_SLIP",
+"t": "[shouting]"
+},
+{
+"k": "D28O_T_ROLLER",
+"t": "[out of breath]",
+"tr": "Kütük önde. İki bin yıllık teknoloji ama hâlâ çalışıyor."
+},
+{
+"k": "D28O_S_BALL",
+"t": "[shouting]"
+},
+{
+"k": "D28O_N_01",
+"t": "[dry]",
+"tr": "Tolga Bey, 6 Nisan. Ordu dün geldi, bugün toprağa giriyor. Top birkaç mil geride; iki ay boyunca ona siz eşlik ettiniz. Şimdi kazık işiniz var."
+},
+{
+"k": "D28O_U_01",
+"t": "[booming]",
+"tr": "Kâtip! Yoldan sağ çıktın demek. Kazıklar siperin arkasına! Topum yerine geçince önünde çit isterim, hem de düzgün bir çit."
+},
+{
+"k": "D28O_T_01",
+"t": "[nervous]",
+"tr": "Usta, bu kazıklar topunuzu mu koruyacak, yoksa bizi topunuzdan mı? Soruyorum, çünkü önünde ben duracağım."
+},
+{
+"k": "D28O_U_STAKES",
+"t": "[satisfied]",
+"tr": "Düz. Hemen hemen düz. Topu beş gün sonra getiriyoruz. Sen dinlen kâtip, o kollar bana lazım olacak."
+},
+{
+"k": "D28O_T_STAKES",
+"t": "[tired]"
+},
+{
+"k": "D28O_U_HAUL",
+"t": "[booming]",
+"tr": "Altmış öküz bunu Edirne'den getirdi, sen de yanındaydın. Bataryaya son adımlar bizim. Hey-yap dediğimde hep birlikte! Kütük arkadan çıkınca öne!"
+},
+{
+"k": "D28O_U_ROAD_BAD",
+"t": "[stern]",
+"tr": "Edirne yolunda bir gün kaybettik, kızağın kayağı da çatladı. Kütüğü sık koyacaksın kâtip, yoksa kayar."
+},
+{
+"k": "D28O_U_ROAD_OK",
+"t": "[pleased]"
+},
+{
+"k": "D28O_U_PLACED",
+"t": "[proud]",
+"tr": "Yerinde! Bir kere bile kaymadı. Bunu Edirne'de anlatacağım."
+},
+{
+"k": "D28O_U_PLACED_SLIP",
+"t": "[low voice, amused]"
+},
+{
+"k": "D28O_F_01",
+"t": "[calling out, calm]",
+"tr": "Usta Urban, surlar orada. Göster bakalım."
+},
+{
+"k": "D28O_U_SHOT",
+"t": "[proud]",
+"tr": "Barut, tapa, gülle, tokmak, sonra nişan. Kâtip, bugün tarih yazıyoruz, yavaş ol."
+},
+{
+"k": "D28O_U_EDIRNE_SHORT",
+"t": "[gruff]"
+},
+{
+"k": "D28O_U_EDIRNE_OK",
+"t": "[amused]"
+},
+{
+"k": "D28O_U_HIT",
+"t": "[shouting, triumphant]"
+},
+{
+"k": "D28O_U_MISS",
+"t": "[annoyed]",
+"tr": "Hendek... Hendeğe de bir şey oldu ama. Bir dahaki iki saat sonra."
+},
+{
+"k": "D28O_F_02",
+"t": "[calling out, calm]"
+},
+{
+"k": "D28O_U_SEVEN",
+"t": "[respectful]"
+},
+{
+"k": "D28O_T_END",
+"t": "[exhausted]",
+"tr": "İlk atış bu, kırk sekiz gün sürecek. Kulaklarım şimdiden gitti."
+},
+{
+"k": "D28O_N_END",
+"t": "[deadpan]"
+},
+{
+"k": "D29_N_01",
+"t": "[dry]"
+},
+{
+"k": "D29_C_01",
+"t": "[gruff]",
+"tr": "Sen, yeni gelen! Rüzgâr öldü; biz duruyoruz, onlar kürek çekiyor. Bu güverte artık bir sur."
+},
+{
+"k": "D29_T_01",
+"t": "[nervous]",
+"tr": "Kaptan, sur dediğiniz şey yüzüyor ama. Bilerek mi söylüyorsunuz?"
+},
+{
+"k": "D29_C_02",
+"t": "[stern]",
+"tr": "Kanca atacaklar, takılan her ipi kes. Kesmezsen ipin ucunda biri belirir."
+},
+{
+"k": "D29_S_HOOK",
+"t": "[shouting]"
+},
+{
+"k": "D29_C_BOARD",
+"t": "[shouting]"
+},
+{
+"k": "D29_C_DUEL",
+"t": "[shouting]"
+},
+{
+"k": "D29_T_DUEL",
+"t": "[out of breath]",
+"tr": "Güverteden indiler, hem de merdivensiz. Ben olsam merdiven kullanırdım."
+},
+{
+"k": "D29_T_LOST",
+"t": "[relieved]"
+},
+{
+"k": "D29_C_FIRE",
+"t": "[shouting]",
+"tr": "Ateş çömleği! Fıçıdan doldur, her ateşe iki kova! Güverte kurumasın!"
+},
+{
+"k": "D29_T_FIRE_OK",
+"t": "[relieved]",
+"tr": "Söndü. Güverte de sırılsıklam, ben de. Eh, yanmaktan iyidir."
+},
+{
+"k": "D29_T_FIRE_BAD",
+"t": "[baffled]"
+},
+{
+"k": "D29_C_SHORE",
+"t": "[shouting, amazed]"
+},
+{
+"k": "D29O_F_SEA",
+"t": "[shouting, furious]"
+},
+{
+"k": "D29_T_SULTAN",
+"t": "[amused]",
+"tr": "Bize bağırıyor gibi ama lafı kendi amirallerine. Bu tonu tanıyorum, bölge müdürlerinde de var."
+},
+{
+"k": "D29_N_SULTAN",
+"t": "[dry]"
+},
+{
+"k": "D29_C_WIND",
+"t": "[shouting, excited]"
+},
+{
+"k": "D29_C_END",
+"t": "[triumphant]"
+},
+{
+"k": "D29_C_END_HURT",
+"t": "[tired, triumphant]"
+},
+{
+"k": "D29_T_END",
+"t": "[out of breath]"
+},
+{
+"k": "D29_N_END",
+"t": "[calm]"
+},
+{
+"k": "D29O_N_01",
+"t": "[deadpan]"
+},
+{
+"k": "D29O_B_01",
+"t": "[boastful]"
+},
+{
+"k": "D29O_T_01",
+"t": "[nervous]",
+"tr": "Bey'im, hesap doğru da bu gemiler bizim kadırgaların üç katı yüksek. Onlara aşağıdan mı bakacağız?"
+},
+{
+"k": "D29O_B_02",
+"t": "[shouting]"
+},
+{
+"k": "D29O_B_HOOK",
+"t": "[shouting]"
+},
+{
+"k": "D29O_T_HOOK",
+"t": "[nervous, muttering]",
+"tr": "Kanca, küpeşteye. Yukarıda baltalı adamlar var ama, teferruat."
+},
+{
+"k": "D29O_B_HOOKS_OK",
+"t": "[shouting, excited]"
+},
+{
+"k": "D29O_B_HOOKS_BAD",
+"t": "[shouting, angry]"
+},
+{
+"k": "D29O_B_HOOKS_NONE",
+"t": "[shouting, angry]"
+},
+{
+"k": "D29O_B_MISS",
+"t": "[shouting, annoyed]"
+},
+{
+"k": "D29O_B_CLIMB",
+"t": "[commanding]"
+},
+{
+"k": "D29O_B_CLIMB_FEW",
+"t": "[urgent]"
+},
+{
+"k": "D29O_T_CLIMB",
+"t": "[reluctant]",
+"tr": "Hafif değilim Bey'im, kısa boyluyum; ayrı şeyler. Tamam, çıkıyorum."
+},
+{
+"k": "D29O_T_FELL",
+"t": "[groaning]",
+"tr": "Yukarıda önce bir kova yedim, sonra bir taş, sonra da kadırganın güvertesini. Sırasıyla."
+},
+{
+"k": "D29O_N_FELL",
+"t": "[deadpan]"
+},
+{
+"k": "D29O_B_SHORE",
+"t": "[shouting, alarmed]"
+},
+{
+"k": "D29O_T_SULTAN",
+"t": "[amazed]",
+"tr": "At göğsüne kadar suda, kaftan ıslak. Valla bunu ben de sigortalamazdım, poliçede deniz yok."
+},
+{
+"k": "D29O_N_SULTAN",
+"t": "[dry]"
+},
+{
+"k": "D29O_B_GUN",
+"t": "[shouting]"
+},
+{
+"k": "D29O_T_GUN_BAD",
+"t": "[sheepish]"
+},
+{
+"k": "D29O_T_WIND",
+"t": "[worried]",
+"tr": "Bey'im, yelkenler... Yelkenler kıpırdıyor. Rüzgâr döndü!"
+},
+{
+"k": "D29O_B_END",
+"t": "[despairing]"
+},
+{
+"k": "D29O_T_END",
+"t": "[gently]"
+},
+{
+"k": "D29O_N_END",
+"t": "[calm]"
+},
+{
+"k": "D30_N_01",
+"t": "[calm]"
+},
+{
+"k": "D30_D_01",
+"t": "[urgent]"
+},
+{
+"k": "D30_T_01",
+"t": "[tired, amused]",
+"tr": "Saray uyumuyorsa ben de uyumam. Zaten gece yarısı olmuş, benim mesai çoktan bitti."
+},
+{
+"k": "D30_D_GUN",
+"t": "[shouting]"
+},
+{
+"k": "D30_D_GUNNER_OK",
+"t": "[impressed]"
+},
+{
+"k": "D30_D_GUNNER_BAD",
+"t": "[sarcastic]"
+},
+{
+"k": "D30_T_GUN_BAD",
+"t": "[muttering]"
+},
+{
+"k": "D30_D_LADDERS",
+"t": "[shouting]"
+},
+{
+"k": "D30_T_PUSH",
+"t": "[out of breath]"
+},
+{
+"k": "D30_D_BOARD",
+"t": "[shouting]"
+},
+{
+"k": "D30_D_DUEL",
+"t": "[shouting]"
+},
+{
+"k": "D30_D_DUEL_STAY",
+"t": "[shouting]"
+},
+{
+"k": "D30_T_DUEL",
+"t": "[out of breath, relieved]"
+},
+{
+"k": "D30_T_LOST",
+"t": "[exhausted]"
+},
+{
+"k": "D30_D_EMPEROR",
+"t": "[amazed]"
+},
+{
+"k": "D30_E_01_KNOWN",
+"t": "[calm, tired]"
+},
+{
+"k": "D30_E_01",
+"t": "[calm, tired]"
+},
+{
+"k": "D30_T_EMPEROR",
+"t": "[nervous]"
+},
+{
+"k": "D30_E_02",
+"t": "[warmly]"
+},
+{
+"k": "D30_N_END",
+"t": "[dry]"
+},
+{
+"k": "D30O_N_01",
+"t": "[deadpan]"
+},
+{
+"k": "D30O_Z_01",
+"t": "[commanding]"
+},
+{
+"k": "D30O_T_01",
+"t": "[nervous]",
+"tr": "Paşam, ben sabah dokuzda ofisin ışığını yakan adamım, sigortacıyım. Ama taşırım merdiveni; hiç değilse bilinen bir risk."
+},
+{
+"k": "D30O_Z_URBAN",
+"t": "[amused]"
+},
+{
+"k": "D30O_Z_PLANT",
+"t": "[shouting]"
+},
+{
+"k": "D30O_T_ARROW",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D30O_T_CLIMB",
+"t": "[out of breath]"
+},
+{
+"k": "D30O_T_WALL",
+"t": "[out of breath, nervous]"
+},
+{
+"k": "D30O_D_EMPEROR",
+"t": "[shouting]"
+},
+{
+"k": "D30O_T_TOWER_WON",
+"t": "[excited]"
+},
+{
+"k": "D30O_T_DUEL",
+"t": "[out of breath]"
+},
+{
+"k": "D30O_T_TOWER",
+"t": "[whispers]",
+"tr": "Tüfekçi hâlâ kulede. Kulenin yanında da bir merdiven var, kimse kaldırmamış; kullanmasak ayıp olur."
+},
+{
+"k": "D30O_T_EMPEROR",
+"t": "[awed]",
+"tr": "İmparator... Elinde meşale, belinde kılıç. Fotoğrafa poz vermedi ama bir an durdu ya, o da yeter."
+},
+{
+"k": "D30O_E_01",
+"t": "[shouting, rallying]"
+},
+{
+"k": "D30O_T_FLOOD",
+"t": "[panicked]",
+"tr": "Sur yolu bir anda doldu. Kulelerin kapılarından çıktıkça çıkıyorlar, mızraklar bize dönük. Biz de kazandık diyorduk."
+},
+{
+"k": "D30O_D_GUNNER",
+"t": "[threatening]"
+},
+{
+"k": "D30O_T_PB_HIT",
+"t": "[in pain]"
+},
+{
+"k": "D30O_T_PB_MISS",
+"t": "[breathless, excited]"
+},
+{
+"k": "D30O_T_LOST_TOWER",
+"t": "[in pain]"
+},
+{
+"k": "D30O_T_LOST",
+"t": "[in pain]"
+},
+{
+"k": "D30O_S_WOUNDED",
+"t": "[weak, in pain]"
+},
+{
+"k": "D30O_Z_RETREAT",
+"t": "[shouting]"
+},
+{
+"k": "D30O_S_THANKS",
+"t": "[grateful, weak]"
+},
+{
+"k": "D30O_Z_END",
+"t": "[grim]",
+"tr": "Olmadı. Bu sur bu gece bize geçit vermedi. Hünkâr'a arz edeceğim: saray tarafı merdivenle aşılmaz, çok yüksek."
+},
+{
+"k": "D30O_N_END",
+"t": "[calm]"
+},
+{
+"k": "D30O_T_RIDE",
+"t": "[out of breath, relieved]"
+},
+{
+"k": "D30O_T_SHOVED",
+"t": "[groaning]"
+},
+{
+"k": "D30O_T_DOWN_OK",
+"t": "[relieved]"
+},
+{
+"k": "D30O_A_LATE",
+"t": "[out of breath]"
+},
+{
+"k": "D30O_D_CHASE",
+"t": "[shouting]"
+},
+{
+"k": "D30O_T_PANIC",
+"t": "[panicked]"
+},
+{
+"k": "D30O_T_DONTLOOK",
+"t": "[nervous, muttering]"
+},
+{
+"k": "D30O_D_PUSH",
+"t": "[shouting, mocking]"
+},
+{
+"k": "D30O_T_WOBBLE",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D30O_AZ_WRONG",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D30O_T_LEG",
+"t": "[in pain]"
+},
+{
+"k": "D30O_T_LEFT",
+"t": "[bitter]",
+"tr": "Adamları bırakmayın dedi, herkes gitti. Ben adam sayılmıyorum demek. Kâtibim ya."
+},
+{
+"k": "D30O_G_CAPTIVE",
+"t": "[amused]"
+},
+{
+"k": "D30O_T_CAPTIVE",
+"t": "[weak, sarcastic]",
+"tr": "Kâtiplikten esirliğe terfi. Maaşta, yan haklarda bir değişiklik oluyor mu?"
+},
+{
+"k": "D30O_N_CAPTIVE",
+"t": "[deadpan]"
+},
+{
+"k": "D31O_N_01",
+"t": "[somber]"
+},
+{
+"k": "D31O_T_01",
+"t": "[thoughtful]"
+},
+{
+"k": "D31O_HR_01",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D31O_K_LADLE",
+"t": "[booming, happy]",
+"tr": "Yamak! Sağsın ha! Kazan şehirde kaynıyor; kimin kâsesi demeden dolduruyoruz. Dur durak yok, yürü!"
+},
+{
+"k": "D31O_AZ_TRAPPED",
+"t": "[calling out, in pain]"
+},
+{
+"k": "D31O_T_02",
+"t": "[nervous]",
+"tr": "Yukarıdan, yani sarayın cephesinden. Dün Sultan bu duvarın önünde şiir okudu, bugün ben üstünden geçiyorum."
+},
+{
+"k": "D31O_K_CAVEIN",
+"t": "[shouting, relieved]"
+},
+{
+"k": "D31O_K_CATCH",
+"t": "[booming, tender]"
+},
+{
+"k": "D31O_T_AZ",
+"t": "[quietly]"
+},
+{
+"k": "D31O_AZ_02",
+"t": "[sad, warmly]"
+},
+{
+"k": "D31O_AZ_EMP",
+"t": "[low voice]"
+},
+{
+"k": "D31O_K_01",
+"t": "[warmly, gruff]"
+},
+{
+"k": "D31O_AZ_01_FAIL",
+"t": "[grateful]"
+},
+{
+"k": "D31O_AZ_01_BOTH",
+"t": "[grateful]"
+},
+{
+"k": "D31O_AZ_01_BLAK",
+"t": "[grateful]"
+},
+{
+"k": "D31O_AZ_01_LOST",
+"t": "[surprised, grateful]"
+},
+{
+"k": "D31O_AZ_01",
+"t": "[grateful]"
+},
+{
+"k": "D31O_TW_39_OK",
+"t": "[warmly]",
+"tr": "(Rumca) Kâtip! Petrion'da kapımıza sancağı vaktinde diken sendin. Al, kuyumuzun ipi bu; çocuğu bununla indir."
+},
+{
+"k": "D31O_T_39_OK",
+"t": "[touched]",
+"tr": "Sancak bir kapıyı kurtardı, kapı da bir ip getirdi. Al sana reasürans."
+},
+{
+"k": "D31O_TW_39_BAD",
+"t": "[bitter]"
+},
+{
+"k": "D31O_T_39_BAD",
+"t": "[quietly]"
+},
+{
+"k": "D31O_T_BEAM_CREAK",
+"t": "[nervous]"
+},
+{
+"k": "D31O_S_EMBER",
+"t": "[shouting]"
+},
+{
+"k": "D31O_N_03",
+"t": "[calm]",
+"tr": "31 Mayıs. Şimdi bir rivayet sayfası, Tolga Bey: kaynak değil, anlatı. Söylenene göre Akşemseddin, Haliç'in ucunda, surların dışında, Peygamber'in sahabesi Ebû Eyyûb el-Ensârî'nin kabrini bulmuştur. Kayda 'rivayet' diye geçecek."
+},
+{
+"k": "D31O_DV_01",
+"t": "[calling out, warmly]"
+},
+{
+"k": "D31O_AK_01",
+"t": "[calm]"
+},
+{
+"k": "D31O_T_03",
+"t": "[sheepish]"
+},
+{
+"k": "D31O_AK_03",
+"t": "[quietly]"
+},
+{
+"k": "D31O_AK_SUNSET",
+"t": "[gently]"
+},
+{
+"k": "D31O_T_STONE",
+"t": "[whispers, moved]",
+"tr": "Bir taş... Üstünde yazı var, okuyamıyorum. Ama ellerim titriyor."
+},
+{
+"k": "D31O_AK_04",
+"t": "[solemn]"
+},
+{
+"k": "D31O_N_04",
+"t": "[calm]"
+},
+{
+"k": "D31O_N_05",
+"t": "[calm]"
+},
+{
+"k": "D31O_CARP_01",
+"t": "[calling out]"
+},
+{
+"k": "D31O_T_04",
+"t": "[amused]",
+"tr": "Bin yıllık binaya iple balkon bağlıyoruz. Belediyeden izin aldık mı diye sormuyorum bile."
+},
+{
+"k": "D31O_T_TOP",
+"t": "[thoughtful, out of breath]",
+"tr": "Buradan bütün şehir görünüyor. Dün yanıyordu, bugün dumanı incelmiş."
+},
+{
+"k": "D31O_CARP_GUST",
+"t": "[shouting]"
+},
+{
+"k": "D31O_CARP_KNOT_OK",
+"t": "[calling out, satisfied]"
+},
+{
+"k": "D31O_CARP_KNOT_BAD",
+"t": "[shouting]"
+},
+{
+"k": "D31O_CARP_LATE",
+"t": "[calling out, hurried]"
+},
+{
+"k": "D31O_DV_02",
+"t": "[calm]"
+},
+{
+"k": "D31O_T_05",
+"t": "[quietly, amazed]",
+"tr": "Bin yıllık yapıda ilk defa bir şey çapraz döşeniyor. Ve herkes kapıdan giriyor."
+},
+{
+"k": "D31O_DV_TURN",
+"t": "[patient]"
+},
+{
+"k": "D31O_DV_FIXED",
+"t": "[gently amused]"
+},
+{
+"k": "D31O_N_PHOTO",
+"t": "[low voice]"
+},
+{
+"k": "D31O_N_PHOTO_OK",
+"t": "[calm]"
+},
+{
+"k": "D31O_AZ_03",
+"t": "[low voice, warmly]",
+"tr": "Sultan'ın yeri ön safta ayrıldı. Sen arkada, kapının yanında otur kâtip; seni kimse kaldırmaz."
+},
+{
+"k": "D31O_N_KHUTBE",
+"t": "[low voice]"
+},
+{
+"k": "D31O_T_END",
+"t": "[quietly, moved]",
+"tr": "Elli gün surun dışından yazdım. Bugün içindeyim, yazacak bir şey bulamıyorum. Varsın bu sayfa da böyle kalsın."
+},
+{
+"k": "D31O_N_END",
+"t": "[calm]",
+"tr": "Kaydedildi. 30 Mayıs'tan 1 Haziran'a, Osmanlı nüshası. Aynı gün Galata'da bir masa kuruluyor, Tolga Bey. Son sayfa orada."
+},
+{
+"k": "D31O_DV_OK",
+"t": "[satisfied]"
+},
+{
+"k": "D31O_AK_NO",
+"t": "[patient]"
+},
+{
+"k": "D32O_N_01",
+"t": "[deadpan]",
+"tr": "Günaydın Tolga Bey. 28 Mayıs, pazartesi. Kayıtta 'oruç ve dinlenme günü' yazıyor. Altına biri kurşun kalemle 'kâğıt üstünde' diye eklemiş."
+},
+{
+"k": "D32O_K_25_OK",
+"t": "[low voice, amused]"
+},
+{
+"k": "D32O_T_25_OK",
+"t": "[innocent]"
+},
+{
+"k": "D32O_K_25_BAD",
+"t": "[gruff]"
+},
+{
+"k": "D32O_T_25_BAD",
+"t": "[sheepish]",
+"tr": "Toplantının son beş dakikasını kaçırdın mı bütün projeyi kaçırırsın. Sigortada da öyle."
+},
+{
+"k": "D32O_TL_01",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D32O_K_01",
+"t": "[booming]"
+},
+{
+"k": "D32O_AZ_01",
+"t": "[excited, warmly]"
+},
+{
+"k": "D32O_AZ_01_LOST",
+"t": "[surprised, happy]"
+},
+{
+"k": "D32O_AZ_01_NEW",
+"t": "[friendly]"
+},
+{
+"k": "D32O_AZ_02",
+"t": "[casual]"
+},
+{
+"k": "D32O_T_03",
+"t": "[nervous]",
+"tr": "Bizim dilde zemin iyileştirme bu. Yalnız burada prim okla ödeniyor."
+},
+{
+"k": "D32O_AZ_25_BUNDLE",
+"t": "[calling out, cheerful]"
+},
+{
+"k": "D32O_TL_02",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D32O_T_02",
+"t": "[amused]",
+"tr": "Tellal... Bizim şirkette bunun adı herkese giden e-posta. Sakın herkese yanıtla tuşuna basma."
+},
+{
+"k": "D32O_TL_03",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D32O_T_01",
+"t": "[sighs]"
+},
+{
+"k": "D32O_AZ_HALF",
+"t": "[reassuring]"
+},
+{
+"k": "D32O_AZ_B6",
+"t": "[thoughtful]",
+"tr": "Altı. Yarın buradan yürüyerek geçeceğiz; ayağımızın altında bu sabah olacak."
+},
+{
+"k": "D32O_AZ_EARTH",
+"t": "[urgent]"
+},
+{
+"k": "D32O_AZ_B1",
+"t": "[casual]"
+},
+{
+"k": "D32O_AZ_B3",
+"t": "[excited]"
+},
+{
+"k": "D32O_T_FIRE_1",
+"t": "[muttering]",
+"tr": "Bir. Ateş yakmayı kolay iş sanırdım, rüzgâr başka telden çalıyor."
+},
+{
+"k": "D32O_T_FIRE_3",
+"t": "[curious]"
+},
+{
+"k": "D32O_T_FIRE_6",
+"t": "[awed]"
+},
+{
+"k": "D32O_T_HIT_1",
+"t": "[startled, relieved]"
+},
+{
+"k": "D32O_T_HIT_2",
+"t": "[in pain]",
+"tr": "Bu sefer omzum! Poliçede iş kazası maddesi... doğru ya, poliçe yok."
+},
+{
+"k": "D32O_AZ_DOWN",
+"t": "[shouting, urgent]"
+},
+{
+"k": "D32O_AZ_DOWN_NEW",
+"t": "[shouting, urgent]"
+},
+{
+"k": "D32O_AZ_SAFE",
+"t": "[calling out, relieved]"
+},
+{
+"k": "D32O_AZ_VOLLEY",
+"t": "[shouting]"
+},
+{
+"k": "D32O_AZ_GREEKFIRE",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D32O_AZ_FIRE_OUT",
+"t": "[relieved]"
+},
+{
+"k": "D32O_AZ_FIRE_LOST",
+"t": "[disappointed]"
+},
+{
+"k": "D32O_U_01",
+"t": "[friendly, gruff]"
+},
+{
+"k": "D32O_U_02",
+"t": "[dry]"
+},
+{
+"k": "D32O_S_CARP_LIMP",
+"t": "[warmly]"
+},
+{
+"k": "D32O_S_CARP",
+"t": "[friendly]"
+},
+{
+"k": "D32O_T_U1",
+"t": "[amused]",
+"tr": "Usta, köprüden merdivene, ha? Yatay işten dikey işe geçiyoruz."
+},
+{
+"k": "D32O_T_DITCH",
+"t": "[thoughtful]"
+},
+{
+"k": "D32O_U_RUNG_OK",
+"t": "[satisfied]"
+},
+{
+"k": "D32O_U_RUNG_BAD",
+"t": "[annoyed]"
+},
+{
+"k": "D32O_U_MANTLET",
+"t": "[gruff]"
+},
+{
+"k": "D32O_T_MANTLET",
+"t": "[amused]"
+},
+{
+"k": "D32O_N_DITCH",
+"t": "[deadpan]"
+},
+{
+"k": "D32O_U_END",
+"t": "[tired]"
+},
+{
+"k": "D32O_TP_01_HIT",
+"t": "[excited]"
+},
+{
+"k": "D32O_TP_01",
+"t": "[amused]"
+},
+{
+"k": "D32O_T_TP1",
+"t": "[surprised, happy]"
+},
+{
+"k": "D32O_TP_02",
+"t": "[gruff]"
+},
+{
+"k": "D32O_TP_URBAN",
+"t": "[fondly]"
+},
+{
+"k": "D32O_TP_URBAN_CRACKED",
+"t": "[reproachful]"
+},
+{
+"k": "D32O_TP_URBAN_TAPED",
+"t": "[amused]"
+},
+{
+"k": "D32O_T_NAME_4",
+"t": "[innocent]"
+},
+{
+"k": "D32O_T_NAME",
+"t": "[sheepish]"
+},
+{
+"k": "D32O_TP_END_OK",
+"t": "[satisfied]",
+"tr": "Barikat yarıldı. Bu gece yine örerler ama ancak yarısını; yarına yetiştiremezler."
+},
+{
+"k": "D32O_TP_END_BAD",
+"t": "[resigned]"
+},
+{
+"k": "D32O_T_GUNS",
+"t": "[thoughtful, quietly]",
+"tr": "Kırk sekiz gündür bu ses... Yarın susacak. Hangisi daha korkunç, bilemedim."
+},
+{
+"k": "D32O_TP_HIT_1",
+"t": "[shouting, triumphant]"
+},
+{
+"k": "D32O_TP_HIT_2",
+"t": "[shouting, excited]"
+},
+{
+"k": "D32O_TP_MISS",
+"t": "[gruff]"
+},
+{
+"k": "D32O_TP_COOL",
+"t": "[urgent]"
+},
+{
+"k": "D32O_TP_CRACK",
+"t": "[low voice, worried]"
+},
+{
+"k": "D32O_K_IFTAR",
+"t": "[booming, warmly]"
+},
+{
+"k": "D32O_T_IFTAR",
+"t": "[exhausted]",
+"tr": "Bütün gün tek lokma yemeden hendek doldurdum. Bunu sigortacım duymasın ama diyetisyenim duysun."
+},
+{
+"k": "D32O_TL_04",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D32O_N_LIGHTS",
+"t": "[calm]"
+},
+{
+"k": "D32O_S_SULTAN",
+"t": "[shouting]"
+},
+{
+"k": "D32O_F_01",
+"t": "[calling out, commanding]"
+},
+{
+"k": "D32O_F_02",
+"t": "[calling out, solemn]"
+},
+{
+"k": "D32O_N_PHOTO",
+"t": "[deadpan]"
+},
+{
+"k": "D32O_T_SULTAN_43_BAD",
+"t": "[whispers, nervous]",
+"tr": "Üç gün önce otağında kellemi istedi; zincirden kaçtım, şimdi yamak kılığında buradayım. Ateşlerin arasından geçiyor, beni görmüyor. İyi ki de görmüyor."
+},
+{
+"k": "D32O_T_SULTAN_43",
+"t": "[whispers]",
+"tr": "Üç gün önce otağında kuşunu uçurdum, bana bir kese verdi. Şimdi ateşlerin arasından geçiyor, beni görmüyor. İyi ki de görmüyor."
+},
+{
+"k": "D32O_T_SULTAN",
+"t": "[whispers]",
+"tr": "Daha bir ay önce otağında karşısındaydım. Şimdi ateşlerin arasından geçiyor, beni görmüyor. İyi ki de görmüyor."
+},
+{
+"k": "D32O_T_SULTAN_ALT",
+"t": "[whispers, awed]",
+"tr": "Kaftanı ateşlerin ışığında kıpkırmızı. Yanından geçen at bile susuyor."
+},
+{
+"k": "D32O_J_SILENCE",
+"t": "[commanding]"
+},
+{
+"k": "D32O_N_SILENCE",
+"t": "[low voice]"
+},
+{
+"k": "D32O_H_01",
+"t": "[warmly, quietly]"
+},
+{
+"k": "D32O_T_H1",
+"t": "[tired]",
+"tr": "Hendek doldurdum, merdiven çaktım, top doldurdum. Hani bugün dinlenme günüydü?"
+},
+{
+"k": "D32O_H_02",
+"t": "[quietly amused]",
+"tr": "Savaşın en yorucu günü dinlenme günüdür. Yarın yorulmaya vakit yok."
+},
+{
+"k": "D32O_H_03",
+"t": "[quietly, proud]",
+"tr": "Yarın son dalga biziz, yeniçeriler; sancak da bende. Son dalga ya girer ya bir daha kalkmaz."
+},
+{
+"k": "D32O_T_WATER",
+"t": "[gently]",
+"tr": "Su. Oruç açıldı, iç. Yarın da getiririm, söz."
+},
+{
+"k": "D32O_H_WATER",
+"t": "[warmly]"
+},
+{
+"k": "D32O_T_LEB",
+"t": "[quietly, friendly]",
+"tr": "Al bundan. Benim zamanımda maçta yerler; tribünde, gergin anlarda."
+},
+{
+"k": "D32O_H_LEB",
+"t": "[softly amused]"
+},
+{
+"k": "D32O_H_SIT",
+"t": "[quietly]"
+},
+{
+"k": "D32O_H_04",
+"t": "[quietly, thoughtful]"
+},
+{
+"k": "D32O_T_END",
+"t": "[quietly]"
+},
+{
+"k": "D32O_H_GO",
+"t": "[calm]"
+},
+{
+"k": "D32O_N_END",
+"t": "[low voice, dry]"
+},
+{
+"k": "D32O_U_CARRY",
+"t": "[firm]"
+},
+{
+"k": "D32O_TP_GUNNER",
+"t": "[shouting]"
+},
+{
+"k": "D32O_TP_NAME_1",
+"t": "[curious, amused]"
+},
+{
+"k": "D32O_TP_NAME_2",
+"t": "[puzzled]",
+"tr": "Usta Urban büyük topa 'Koli' diyor, ne demekse. Adını bir yamak koymuş. Sen miydin?"
+},
+{
+"k": "D32O_TP_NAME_3",
+"t": "[curious, amused]"
+},
+{
+"k": "D32O_TP_NAME_4",
+"t": "[curious]"
+},
+{
+"k": "D33O_N_01",
+"t": "[dry]"
+},
+{
+"k": "D33O_T_01",
+"t": "[amused]"
+},
+{
+"k": "D33O_M_01",
+"t": "[gruff]"
+},
+{
+"k": "D33O_T_02",
+"t": "[confused, resigned]",
+"tr": "Usta, ben gümrük için geldim. ...Gümrük Kasım'da mı? Tamam, tepeye çıkıyorum."
+},
+{
+"k": "D33O_M_02",
+"t": "[firm]",
+"tr": "Tepede çıkrık var, taşları o kaldırır; sen kılavuz ipini tutarsın. Taş sallanmadan 'indir' dersin. Sallanırken dersen duvar da kırılır, taş da."
+},
+{
+"k": "D33O_T_LADDER2",
+"t": "[nervous]"
+},
+{
+"k": "D33O_S_LADDER_B",
+"t": "[shouting]"
+},
+{
+"k": "D33O_M_NEWLADDER",
+"t": "[shouting]"
+},
+{
+"k": "D33O_T_PLANK",
+"t": "[nervous, muttering]"
+},
+{
+"k": "D33O_M_FALL",
+"t": "[calling out]"
+},
+{
+"k": "D33O_S_ABOVE",
+"t": "[shouting]"
+},
+{
+"k": "D33O_M_STONE_BAD",
+"t": "[calling out, annoyed]"
+},
+{
+"k": "D33O_T_STONE",
+"t": "[amused]"
+},
+{
+"k": "D33O_T_WIND",
+"t": "[nervous]",
+"tr": "Rüzgâr! Taş da sallanıyor, ben de. Birimizin durması lazım."
+},
+{
+"k": "D33O_M_STONE_1",
+"t": "[calling out, satisfied]"
+},
+{
+"k": "D33O_M_DROP",
+"t": "[shouting, relieved]"
+},
+{
+"k": "D33O_Z_01",
+"t": "[calling out, stern]"
+},
+{
+"k": "D33O_H_01",
+"t": "[calling out, calm]",
+"tr": "Zağanos acele eder. Benim kulem denize bakar; deniz acele etmez ama sonunda her şeyi o alır."
+},
+{
+"k": "D33O_T_03",
+"t": "[muttering, amused]"
+},
+{
+"k": "D33O_M_DONE",
+"t": "[calling out, excited]"
+},
+{
+"k": "D33O_M_DONE_LATE",
+"t": "[calling out, tired]",
+"tr": "Ezan okundu, son taşları ustalar koydu. Üç kule de aynı gün kapandı; Sultan böyle istemişti."
+},
+{
+"k": "D33O_F_01",
+"t": "[calling out, commanding]",
+"tr": "Bu hisarın adı Boğazkesen. Bundan sonra bu sudan kim geçerse önce bize sorar."
+},
+{
+"k": "D33O_T_04",
+"t": "[impressed]",
+"tr": "Boğaz'ın en dar yeri, karşıda da öbür hisar. Her gemi iki kalenin arasından geçecek. Gümrük kapısı yani, ama toplu."
+},
+{
+"k": "D33O_FZ_01",
+"t": "[gruff]"
+},
+{
+"k": "D33O_T_05",
+"t": "[amused]"
+},
+{
+"k": "D33O_FZ_02",
+"t": "[stern]"
+},
+{
+"k": "D33O_T_06",
+"t": "[sighs]"
+},
+{
+"k": "D33O_FZ_03",
+"t": "[firm]"
+},
+{
+"k": "D33O_R_01",
+"t": "[casual]"
+},
+{
+"k": "D33O_R_ROCKS",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D33O_FZ_LATE",
+"t": "[shouting, annoyed]"
+},
+{
+"k": "D33O_G_ROLL",
+"t": "[shouting]"
+},
+{
+"k": "D33O_T_SLIP",
+"t": "[embarrassed]",
+"tr": "Elim kaydı, kayığa düştüm. Kürekçiler gülüyor. Hadi baştan."
+},
+{
+"k": "D33O_G_01",
+"t": "[eager]"
+},
+{
+"k": "D33O_T_FIFTH",
+"t": "[suspicious]",
+"tr": "Bu balya hafif. Altında bir sandık, içinde arbalet okları. E, beyanda yok."
+},
+{
+"k": "D33O_G_BRIBE",
+"t": "[nervous, low voice]"
+},
+{
+"k": "D33O_FZ_DRUM",
+"t": "[shouting]"
+},
+{
+"k": "D33O_G_HASTE",
+"t": "[flattering]",
+"tr": "Ne hızlı gümrükçü! Hızlıya hediye yakışır, şu şarap sizin."
+},
+{
+"k": "D33O_T_REFUSE",
+"t": "[firm]"
+},
+{
+"k": "D33O_T_REFUSE_FAST",
+"t": "[firm]"
+},
+{
+"k": "D33O_G_REFUSE",
+"t": "[surprised]",
+"tr": "Dürüst bir gümrükçü ha... Cenova'da anlatsam inanmazlar."
+},
+{
+"k": "D33O_T_TAKE",
+"t": "[sheepish]"
+},
+{
+"k": "D33O_T_TAKE_FAST",
+"t": "[sheepish]"
+},
+{
+"k": "D33O_N_TAKE",
+"t": "[deadpan]"
+},
+{
+"k": "D33O_N_TAKE_FAST",
+"t": "[deadpan]"
+},
+{
+"k": "D33O_FZ_SHIP",
+"t": "[calling out, tense]"
+},
+{
+"k": "D33O_RZ_01",
+"t": "[shouting, defiant]"
+},
+{
+"k": "D33O_FZ_WARN",
+"t": "[commanding]"
+},
+{
+"k": "D33O_T_WARN",
+"t": "[nervous]",
+"tr": "Burnunun önüne. İlk kez biri hasar tespit uzmanından kaza çıkarmasını istiyor."
+},
+{
+"k": "D33O_FZ_WARN_MISS",
+"t": "[annoyed]"
+},
+{
+"k": "D33O_FZ_WARN_OK",
+"t": "[excited]"
+},
+{
+"k": "D33O_FZ_WARN_HIT",
+"t": "[angry]"
+},
+{
+"k": "D33O_RZ_02",
+"t": "[shouting, defiant]"
+},
+{
+"k": "D33O_U_BACK",
+"t": "[shouting]"
+},
+{
+"k": "D33O_FZ_BIG",
+"t": "[calling out, grim]"
+},
+{
+"k": "D33O_U_01",
+"t": "[booming]"
+},
+{
+"k": "D33O_T_URBAN",
+"t": "[surprised, awkward]"
+},
+{
+"k": "D33O_U_HIT",
+"t": "[shouting, triumphant]"
+},
+{
+"k": "D33O_U_MISS",
+"t": "[shouting, annoyed]"
+},
+{
+"k": "D33O_U_SECOND",
+"t": "[grim]"
+},
+{
+"k": "D33O_T_SINK",
+"t": "[quietly, uneasy]"
+},
+{
+"k": "D33O_N_PHOTO",
+"t": "[deadpan]"
+},
+{
+"k": "D33O_FZ_BOAT",
+"t": "[commanding]"
+},
+{
+"k": "D33O_T_BOAT",
+"t": "[quietly]",
+"tr": "Boğulan yok, sevinmem lazım. Niye sevinemiyorum?"
+},
+{
+"k": "D33O_N_END",
+"t": "[somber]"
+},
+{
+"k": "D33O_T_END",
+"t": "[flat, sad]"
+},
+{
+"k": "D33O_U_END_OK",
+"t": "[proud]"
+},
+{
+"k": "D33O_U_END_BAD",
+"t": "[gruff]"
+},
+{
+"k": "D33O_M_WATER",
+"t": "[shouting, amused]"
+},
+{
+"k": "D33O_T_WATER",
+"t": "[shivering]",
+"tr": "Kasım'da Boğaz... Haliç'ten de soğukmuş, bunu not ediyorum."
+},
+{
+"k": "D33O_S_LADDER",
+"t": "[shouting]"
+},
+{
+"k": "D33O_T_CLIMB",
+"t": "[nervous]",
+"tr": "Serbest tırmanış. Sertifikam yok, sigortam da yok. Tırmanıyorum."
+},
+{
+"k": "D33O_F_EDIRNE_HIZIR",
+"t": "[calling out, amazed]"
+},
+{
+"k": "D33O_F_EDIRNE_TIME",
+"t": "[calling out, amused]",
+"tr": "Asansörlü! Sekiz yıl oldu, Arapçasını hâlâ bulamadım; Farsçası da yok."
+},
+{
+"k": "D33O_F_EDIRNE_GREEK",
+"t": "[calling out, amused]"
+},
+{
+"k": "D34O_U_01_ALT",
+"t": "[proud]",
+"tr": "Kâtip! Boğaz'daki gemiyi ikinci top batırmıştı, hatırlıyor musun? Bu çocuğa ikinci top gerekmeyecek. Kil gömleğini çıkarıyoruz."
+},
+{
+"k": "D34O_U_01",
+"t": "[proud]",
+"tr": "Kâtip! Boğaz'dan sağ geldin ha. Bak, toprağın altında benim en büyük çocuğum. Kil gömleğini bugün çıkarıyoruz."
+},
+{
+"k": "D34O_U_02",
+"t": "[serious]"
+},
+{
+"k": "D34O_N_01",
+"t": "[dry]"
+},
+{
+"k": "D34O_T_01",
+"t": "[shivering, nervous]"
+},
+{
+"k": "D34O_T_02",
+"t": "[baffled]",
+"tr": "Kalıbı kırıp teslim alıyoruz. Bizim sektörde hasarlı mal teslim alınmaz, burada hasarsızı alınamıyor."
+},
+{
+"k": "D34O_U_HIT_OK",
+"t": "[pleased]"
+},
+{
+"k": "D34O_U_HIT_BAD",
+"t": "[upset]"
+},
+{
+"k": "D34O_S_CRANK",
+"t": "[calling out, straining]"
+},
+{
+"k": "D34O_U_PAWL",
+"t": "[shouting]"
+},
+{
+"k": "D34O_U_TILT",
+"t": "[shouting]"
+},
+{
+"k": "D34O_U_SLIP",
+"t": "[shouting, relieved]"
+},
+{
+"k": "D34O_U_LIFTED",
+"t": "[calling out, proud]"
+},
+{
+"k": "D34O_T_REVEAL",
+"t": "[awed]",
+"tr": "Namluya eğilip seslendim, yankı geri gelmedi. Belki hâlâ gidiyordur."
+},
+{
+"k": "D34O_M_01",
+"t": "[calling out]"
+},
+{
+"k": "D34O_T_03",
+"t": "[pleased]"
+},
+{
+"k": "D34O_M_DONE",
+"t": "[calling out, impressed]"
+},
+{
+"k": "D34O_M_WRONG",
+"t": "[calling out, teasing]"
+},
+{
+"k": "D34O_M_GOOD",
+"t": "[calling out, satisfied]"
+},
+{
+"k": "D34O_M_BIG",
+"t": "[calling out, casual]"
+},
+{
+"k": "D34O_M_CRACK",
+"t": "[calling out, impressed]"
+},
+{
+"k": "D34O_M_REJ_GOOD",
+"t": "[calling out, annoyed]"
+},
+{
+"k": "D34O_M_RUN",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D34O_T_RUN",
+"t": "[panicked, talking fast]"
+},
+{
+"k": "D34O_M_STOP",
+"t": "[calling out, relieved]"
+},
+{
+"k": "D34O_HR_01",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D34O_HR_02",
+"t": "[proclaiming, shouting]"
+},
+{
+"k": "D34O_T_KIDS",
+"t": "[calling out]",
+"tr": "Çocuklar! İpin önünde kızak kaymak yok! Ben kızaktan çok çektim."
+},
+{
+"k": "D34O_U_LATE",
+"t": "[shouting, annoyed]"
+},
+{
+"k": "D34O_T_CROWD_OK",
+"t": "[relieved]",
+"tr": "Herkes ipin arkasında. Artık sahadaki tek risk benim."
+},
+{
+"k": "D34O_W_01",
+"t": "[curious]"
+},
+{
+"k": "D34O_T_W1",
+"t": "[polite]"
+},
+{
+"k": "D34O_W_02",
+"t": "[puzzled]"
+},
+{
+"k": "D34O_TW_01",
+"t": "[impressed]",
+"tr": "Ben Murad Han'ın toplarını da gördüm, hiçbiri bunun yarısı kadar değildi."
+},
+{
+"k": "D34O_T_ICE",
+"t": "[startled]"
+},
+{
+"k": "D34O_F_01",
+"t": "[calling out, calm]",
+"tr": "Usta Urban. Bunun gibisini İmparator'a da sunmuştun, değil mi?",
+"en": "Master Urban. You offered something like this to the Emperor as well, didn't you?"
+},
+{
+"k": "D34O_U_F1",
+"t": "[calling out, frank]"
+},
+{
+"k": "D34O_F_02",
+"t": "[calling out, calm]"
+},
+{
+"k": "D34O_U_F2",
+"t": "[calling out, proud]"
+},
+{
+"k": "D34O_T_SULTAN",
+"t": "[quietly]",
+"tr": "Dört ay sonra otağında karşısında duracağım. Onun haberi yok. Benim de pek yok aslında."
+},
+{
+"k": "D34O_T_SULTAN_ALT",
+"t": "[quietly, awed]",
+"tr": "Yirmi yaşında, atın üstünde dimdik. Bu topu dünyada ilk dinleyecek kişi o."
+},
+{
+"k": "D34O_U_JAM",
+"t": "[annoyed]"
+},
+{
+"k": "D34O_U_HIT",
+"t": "[shouting, triumphant]"
+},
+{
+"k": "D34O_U_SHORT",
+"t": "[disappointed]"
+},
+{
+"k": "D34O_F_03",
+"t": "[calling out, commanding]"
+},
+{
+"k": "D34O_U_HANG",
+"t": "[urgent]"
+},
+{
+"k": "D34O_T_HANG",
+"t": "[nervous]",
+"tr": "Buna gizli hasar denir, beklemeyi bilirim. Bekliyorum."
+},
+{
+"k": "D34O_U_PRIME",
+"t": "[shouting]"
+},
+{
+"k": "D34O_U_SPARK",
+"t": "[shouting, angry]"
+},
+{
+"k": "D34O_U_BLAST",
+"t": "[concerned, gruff]"
+},
+{
+"k": "D34O_T_PHOTO",
+"t": "[awed]"
+},
+{
+"k": "D34O_N_END",
+"t": "[deadpan]"
+},
+{
+"k": "D34O_U_END_NICK",
+"t": "[amused]"
+},
+{
+"k": "D34O_U_END",
+"t": "[booming]"
+},
+{
+"k": "D35O_N_01",
+"t": "[dry]",
+"tr": "Tolga Bey, Mart başı 1453, Trakya. Top bir aydır yolda. Önden elli dülger ve iki yüz işçi köprü kurup yol düzeltiyor, iki yüz adam yanında yürüyor, altmış öküz çekiyor."
+},
+{
+"k": "D35O_T_01",
+"t": "[amazed]",
+"tr": "Bir top için beş yüz kişilik konvoy! Bizim şirket servis aracı için bu kadar uğraşmamıştı."
+},
+{
+"k": "D35O_D_01",
+"t": "[hurried]"
+},
+{
+"k": "D35O_D_LASH_BAD",
+"t": "[calling out, worried]"
+},
+{
+"k": "D35O_T_BRIDGE",
+"t": "[proud, tired]",
+"tr": "Altı kalas, bir dere, hayatımın ilk köprüsü. İçimden bir ses, son olmayacak diyor."
+},
+{
+"k": "D35O_D_LASH_OK",
+"t": "[calling out, satisfied]"
+},
+{
+"k": "D35O_D_LOG",
+"t": "[shouting]"
+},
+{
+"k": "D35O_T_LOG",
+"t": "[out of breath]",
+"tr": "Adamlar sırıkla kütük savuruyor, ben kalas taşıyorum. Risk paylaşımı dedikleri bu herhalde."
+},
+{
+"k": "D35O_D_FISHED",
+"t": "[calling out, cheerful]",
+"tr": "Kalası aşağıda adamlar yakaladı, yığına geri koyduk. Sen de çıktın ya, hadi bir daha!"
+},
+{
+"k": "D35O_T_SWEPT",
+"t": "[shivering, out of breath]",
+"tr": "Dere beni aldı, ipe tutundum, dere beni bıraktı. Sırayla."
+},
+{
+"k": "D35O_DR_01",
+"t": "[shouting]"
+},
+{
+"k": "D35O_D_CREAK",
+"t": "[tense, relieved]"
+},
+{
+"k": "D35O_D_BREAK",
+"t": "[shouting]"
+},
+{
+"k": "D35O_U_01",
+"t": "[shouting]"
+},
+{
+"k": "D35O_T_MUD",
+"t": "[sighs]"
+},
+{
+"k": "D35O_U_FREE",
+"t": "[shouting, triumphant]"
+},
+{
+"k": "D35O_U_SLIP",
+"t": "[shouting]"
+},
+{
+"k": "D35O_U_SLIP_TIME",
+"t": "[shouting, annoyed]"
+},
+{
+"k": "D35O_U_ROPE",
+"t": "[shouting, alarmed]"
+},
+{
+"k": "D35O_U_SNAP",
+"t": "[screaming]"
+},
+{
+"k": "D35O_U_HEAVE",
+"t": "[shouting, rallying]"
+},
+{
+"k": "D35O_T_SNAP",
+"t": "[shaken]"
+},
+{
+"k": "D35O_U_SLOPE",
+"t": "[urgent]"
+},
+{
+"k": "D35O_T_SLOPE",
+"t": "[nervous]"
+},
+{
+"k": "D35O_U_RUN",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D35O_U_POST",
+"t": "[shouting]"
+},
+{
+"k": "D35O_U_TIGHT",
+"t": "[shouting]"
+},
+{
+"k": "D35O_U_SLOPE_OK",
+"t": "[relieved, proud]",
+"tr": "Aşağıda! Hiç kaymadı. Kâtip, bunu Sultan'a ben anlatacağım, sen yazacaksın."
+},
+{
+"k": "D35O_K_01",
+"t": "[calling out, commanding]"
+},
+{
+"k": "D35O_U_K1",
+"t": "[calling out, grumbling]"
+},
+{
+"k": "D35O_K_02",
+"t": "[calling out, dry]"
+},
+{
+"k": "D35O_U_SLIDE",
+"t": "[frustrated]"
+},
+{
+"k": "D35O_DR_SPOOK",
+"t": "[shouting, panicked]"
+},
+{
+"k": "D35O_DR_03",
+"t": "[proud]"
+},
+{
+"k": "D35O_DR_GOT",
+"t": "[urgent]"
+},
+{
+"k": "D35O_T_CALM",
+"t": "[softly, nervous]"
+},
+{
+"k": "D35O_T_CALM_KARABAS",
+"t": "[softly, nervous]"
+},
+{
+"k": "D35O_T_CALM_BENEKLI",
+"t": "[softly, nervous]"
+},
+{
+"k": "D35O_T_MUDFALL",
+"t": "[groaning]",
+"tr": "Yüzüstü çamurdayım, öküz ayakta. Durum tespiti: öküz kazandı."
+},
+{
+"k": "D35O_T_PHOTO",
+"t": "[impressed]",
+"tr": "Meşale ışığında top; kızağın üstünde, öküzlerin arasında. Bu kare sigortaya gitmez, müzeye gider."
+},
+{
+"k": "D35O_U_DAY",
+"t": "[tired]"
+},
+{
+"k": "D35O_T_DAY",
+"t": "[gently amused]"
+},
+{
+"k": "D35O_U_END_OK",
+"t": "[proud]"
+},
+{
+"k": "D35O_U_END_BAD",
+"t": "[determined]"
+},
+{
+"k": "D35O_N_END",
+"t": "[dry]"
+},
+{
+"k": "D35O_T_END",
+"t": "[thoughtful]",
+"tr": "Bu kadar emek, bir duvarı yıkmak için. Bizim şirkette buna yatırım derdik."
+},
+{
+"k": "D36_L_01_T1",
+"t": "[friendly]",
+"tr": "Leon ben, talimden. Bu gece sana yavaş vurmazlar, tercüman. Ama Kaptan yanında, ben de arkandayım."
+},
+{
+"k": "D36_L_01_T2",
+"t": "[friendly]",
+"tr": "Leon ben, talimden. Söz verdiğim gibi, dönerken sırtını ben kollarım. Arkamda kal."
+},
+{
+"k": "D36_L_01",
+"t": "[reassuring]"
+},
+{
+"k": "D36_N_01",
+"t": "[calm]"
+},
+{
+"k": "D36_G_01",
+"t": "[low voice, serious]"
+},
+{
+"k": "D36_T_01",
+"t": "[nervous]",
+"tr": "Yani bu güzelim taş duvarların dışına kendi isteğimizle çıkıyoruz, öyle mi? Ben normalde kapıyı içeriden kilitleyen tipim."
+},
+{
+"k": "D36_G_02",
+"t": "[whispers, commanding]"
+},
+{
+"k": "D36_G_GO",
+"t": "[shouting]"
+},
+{
+"k": "D36_G_BURN",
+"t": "[urgent]"
+},
+{
+"k": "D36_T_TORCH",
+"t": "[nervous, amazed]",
+"tr": "Meşale... Elimde bildiğin meşale var. Bunun sigortası var mıdır acaba?"
+},
+{
+"k": "D36_N_PHOTO",
+"t": "[whispers, urgent]"
+},
+{
+"k": "D36_D_RIDERS",
+"t": "[shouting]"
+},
+{
+"k": "D36_G_BACK",
+"t": "[shouting]"
+},
+{
+"k": "D36_L_HELP",
+"t": "[shouting, in pain]"
+},
+{
+"k": "D36_D_LEON_TAKEN",
+"t": "[shouting]"
+},
+{
+"k": "D36_G_ALL",
+"t": "[relieved]"
+},
+{
+"k": "D36_L_THANKS",
+"t": "[grateful, weak]"
+},
+{
+"k": "D36_G_LEON",
+"t": "[grim]"
+},
+{
+"k": "D36_T_LEON",
+"t": "[quietly, ashamed]"
+},
+{
+"k": "D36_G_ORDER",
+"t": "[serious]",
+"tr": "İmparator'un emri geldi: bundan sonra kimse surun dışına çıkmayacak. Bir gece herkes dönmeyebilir; bizim bir adamımız, onların bin adamından pahalı."
+},
+{
+"k": "D36_N_END",
+"t": "[calm]"
+},
+{
+"k": "D36_L_UP",
+"t": "[in pain]"
+},
+{
+"k": "D36_T_BURN_1",
+"t": "[out of breath]"
+},
+{
+"k": "D36_T_BURN_2",
+"t": "[nervous, talking fast]"
+},
+{
+"k": "D36_T_BURN_3",
+"t": "[excited]"
+},
+{
+"k": "D37O_N_01",
+"t": "[calm]"
+},
+{
+"k": "D37O_T_01",
+"t": "[nervous]",
+"tr": "Bir hafta önce o topu kütüklerin üstünde ben çektim. Şimdi açtığı deliğe yakından bakmaya gidiyorum. Ekspertiz yani, bildiğim iş."
+},
+{
+"k": "D37O_U_01",
+"t": "[booming]",
+"tr": "Kâtip! Bu gece toplar susuyor, ağızları sıcak. Ben barutun başındayım, sen azaplarla git, gördüğünü yaz. Dönünce anlatırsın güllelerim ne açmış."
+},
+{
+"k": "D37O_T_U1",
+"t": "[sarcastic]"
+},
+{
+"k": "D37O_U_02",
+"t": "[amused]"
+},
+{
+"k": "D37O_AB_01_T1",
+"t": "[amused, gruff]"
+},
+{
+"k": "D37O_AB_01_T2",
+"t": "[gruff, warmly]"
+},
+{
+"k": "D37O_AB_01",
+"t": "[gruff]"
+},
+{
+"k": "D37O_T_02",
+"t": "[sheepish]"
+},
+{
+"k": "D37O_AB_02",
+"t": "[commanding]",
+"tr": "Davul vurdukça bir adım. Ritmi kaçırma; ritmi kaybeden bölük dağılır."
+},
+{
+"k": "D37O_AB_BEAT_OK",
+"t": "[shouting, pleased]"
+},
+{
+"k": "D37O_AB_BEAT_BAD",
+"t": "[shouting]"
+},
+{
+"k": "D37O_T_MARCH",
+"t": "[nervous]"
+},
+{
+"k": "D37O_S_VOLLEY",
+"t": "[shouting]"
+},
+{
+"k": "D37O_AB_SHIELD",
+"t": "[shouting]"
+},
+{
+"k": "D37O_AB_03",
+"t": "[urgent]"
+},
+{
+"k": "D37O_T_PLANK",
+"t": "[nervous]"
+},
+{
+"k": "D37O_AB_FALL",
+"t": "[shouting]"
+},
+{
+"k": "D37O_T_FALL",
+"t": "[groaning]"
+},
+{
+"k": "D37O_AB_04",
+"t": "[shouting]"
+},
+{
+"k": "D37O_T_03",
+"t": "[straining, amused]"
+},
+{
+"k": "D37O_N_PHOTO_OK",
+"t": "[calm]"
+},
+{
+"k": "D37O_G_02",
+"t": "[shouting, defiant]"
+},
+{
+"k": "D37O_S_RETREAT",
+"t": "[shouting]"
+},
+{
+"k": "D37O_G_01",
+"t": "[shouting, rallying]"
+},
+{
+"k": "D37O_N_PHOTO",
+"t": "[dry]"
+},
+{
+"k": "D37O_AB_CUT",
+"t": "[shouting]"
+},
+{
+"k": "D37O_AB_PULL_1",
+"t": "[shouting, excited]"
+},
+{
+"k": "D37O_AB_PULL_3",
+"t": "[shouting, triumphant]"
+},
+{
+"k": "D37O_AB_STONE",
+"t": "[shouting]"
+},
+{
+"k": "D37O_T_HIT",
+"t": "[dazed]",
+"tr": "Kafam... Fes kask değildir ama bu gece kask oldu."
+},
+{
+"k": "D37O_AB_SALLY",
+"t": "[shouting]"
+},
+{
+"k": "D37O_HZ_SALLY",
+"t": "[shouting]"
+},
+{
+"k": "D37O_T_SALLY_LOST",
+"t": "[out of breath, in pain]"
+},
+{
+"k": "D37O_AB_05",
+"t": "[exhausted]"
+},
+{
+"k": "D37O_HZ_01_T1",
+"t": "[weak, amused]"
+},
+{
+"k": "D37O_HZ_01",
+"t": "[weak, amused]",
+"tr": "Kâtip... Hızır'ım. Talimde hep ben seni yere sererdim, şimdi sen beni çekiyorsun. Zilini de aldım."
+},
+{
+"k": "D37O_AZ_01",
+"t": "[weak]",
+"tr": "Kâtip... Zilini düşürmüşsün, ben aldım. Ses kesilirse korkarız."
+},
+{
+"k": "D37O_AB_SLIP",
+"t": "[shouting]"
+},
+{
+"k": "D37O_AB_POT",
+"t": "[shouting]"
+},
+{
+"k": "D37O_T_BURN",
+"t": "[shouting, in pain]"
+},
+{
+"k": "D37O_T_DRAG",
+"t": "[straining, gently]"
+},
+{
+"k": "D37O_HZ_FELL",
+"t": "[weak, whispering]"
+},
+{
+"k": "D37O_HZ_02",
+"t": "[weak, amused]"
+},
+{
+"k": "D37O_AB_06",
+"t": "[tired]"
+},
+{
+"k": "D37O_AZ_02",
+"t": "[weak, relieved]"
+},
+{
+"k": "D37O_T_END_OK",
+"t": "[tired]"
+},
+{
+"k": "D37O_T_END_BAD",
+"t": "[deadpan, tired]"
+},
+{
+"k": "D37O_U_03",
+"t": "[eager]"
+},
+{
+"k": "D37O_T_U2",
+"t": "[tired, amused]"
+},
+{
+"k": "D37O_U_04",
+"t": "[thoughtful]"
+},
+{
+"k": "D37O_N_END",
+"t": "[somber]"
+}
+]

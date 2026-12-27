@@ -1,0 +1,3 @@
+== --chapter=2 --autotest=red (rc=0)
+HAYVAN bayrak acik=1
+AUTOTEST PASS chapter=2 variant=red outcome=2.5 stumbles=0 telsiz=3

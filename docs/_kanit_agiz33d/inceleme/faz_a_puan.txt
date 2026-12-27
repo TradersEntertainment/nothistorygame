@@ -1,0 +1,25 @@
+# G33d Faz A ara kontrol: iki taze kör inceleyici (yalnız Read), 10 şerit (5 model × önce/sonra; kodlu, sıra karışık).
+# Önce = G33c sonu çekimi (docs/_kanit_agiz33c/video/sonra), sonra = G33d genlik kodu + G33c GLB (ağız içi ayarı yok).
+# Harita: faz_a_harita.json. PUAN satırları inceleyicinin kendi yanıtından.
+# İnceleyici 1
+PUAN K276 a=5 b=6 c=5
+PUAN K511 a=3 b=3 c=4
+PUAN K265 a=4 b=3 c=3
+PUAN K185 a=5 b=6 c=4
+PUAN K900 a=6 b=7 c=5
+PUAN K800 a=6 b=7 c=5
+PUAN K794 a=3 b=3 c=3
+PUAN K704 a=6 b=7 c=4
+PUAN K569 a=3 b=3 c=4
+PUAN K964 a=5 b=5 c=5
+# İnceleyici 2
+PUAN K964 a=5 b=5 c=5
+PUAN K569 a=3 b=2 c=5
+PUAN K704 a=6 b=7 c=4
+PUAN K794 a=4 b=3 c=4
+PUAN K800 a=6 b=6 c=4
+PUAN K900 a=6 b=6 c=5
+PUAN K185 a=6 b=7 c=4
+PUAN K265 a=4 b=3 c=4
+PUAN K511 a=3 b=2 c=5
+PUAN K276 a=6 b=6 c=4

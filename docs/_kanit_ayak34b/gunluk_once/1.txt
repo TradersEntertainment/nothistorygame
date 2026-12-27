@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=91 takilma=0
+VISAUDIT_ADAY ayak_havada chapter1.tscn hikmet@@Node3D@427 0.02 don deger=0.086 katman=1 anim=idle is= at=(-1.4, 0.0, -0.4)
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true

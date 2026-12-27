@@ -42,10 +42,10 @@ const TIP := {
 }
 
 ## G25b: tipin kadro modeli (yakın katman; Crowd.ottoman/civilian): işçi işleri Osmanlı işçisi, at tımarı deveci;
-## "-" modelsiz (kâtip, esir, çerçi: model yok, rapordaki "model iste" listesinde). Yoksa başlıktan (Crowd._model_sec).
+## kâtip ulema cüppeli, esir ve çerçi kendi modeliyle (eskiden üçü de oyuncak bebekti). Yoksa başlıktan (Crowd._model_sec).
 const GMODEL := {"asci": "osmanli_isci", "kazma": "osmanli_isci", "saka": "osmanli_isci", "tokmak": "osmanli_isci",
-	"balta": "osmanli_isci", "namaz": "osmanli_isci", "seyis": "deveci", "sipahi": "sipahi", "katip": "-", "esir": "-",
-	"tuccar": "-"}
+	"balta": "osmanli_isci", "namaz": "osmanli_isci", "seyis": "deveci", "sipahi": "sipahi", "katip": "osm_ulema", "esir": "osm_esir",
+	"tuccar": "ordu_pazarci"}
 
 ## Hafif figürde başlık rengi
 const BASLIK := {"bork": Color("eee8d6"), "azap": Color("a8281f"), "turban": Color("e6dcc2"), "none": Color("3a2a1e")}
@@ -73,7 +73,7 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
 			pts.append(k[0])
 		for t: String in groups:
 			var sp: Array = TIP.get(t, TIP["azap"])
-			var m: ArrayMesh = Crowd.civilian(sp[0], sp[1], sp[3]) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+			var m: ArrayMesh = Crowd.civilian(sp[0], sp[1], sp[3], str(GMODEL.get(t, ""))) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
 			var mi := Scenery.scatter(host, m, groups[t], [], Crowd.mat_for(m))
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -110,7 +110,35 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
 		mi.set_meta("no_walk", true)
 		host.add_child(mi)
 	host.set_meta("kisiler", pts)
+	if lod == 0:
+		_carpisma(host, kisiler)
 	return kisiler.size()
+
+
+## Yakındaki kurulu kişiler katı: içlerinden yürünüp geçilmez. Bütün kişiler tek gövdede, duruşa göre paylaşılan şekil.
+static var _sekil := {}
+
+static func _carpisma(host: Node3D, kisiler: Array) -> void:
+	if _sekil.is_empty():
+		for e: Array in [["", 0.26, 1.7], ["_egil", 0.34, 1.35], ["_diz", 0.32, 1.15], ["_otur", 0.38, 0.95]]:
+			var c := CylinderShape3D.new()
+			c.radius = e[1]
+			c.height = e[2]
+			_sekil[e[0]] = c
+		var y := BoxShape3D.new()
+		y.size = Vector3(0.5, 0.36, 1.7)
+		_sekil["_yat"] = y
+	var b := StaticBody3D.new()
+	b.name = "KisiCarp"
+	for k: Array in kisiler:
+		var sp: Array = TIP.get(k[2], TIP["azap"])
+		var s: Shape3D = _sekil[fig_tur(String(sp[3]))]
+		var cs := CollisionShape3D.new()
+		cs.shape = s
+		cs.position = (k[0] as Vector3) + Vector3(0, ((s as CylinderShape3D).height if s is CylinderShape3D else 0.36) * 0.5, 0)
+		cs.rotation.y = float(k[1])
+		b.add_child(cs)
+	host.add_child(b)
 
 
 ## Duruşun hafif figür türü: "" ayakta, "_otur" (bağdaş/çömelme/kütük), "_diz" (diz üstü), "_yat" (uzanan),
@@ -168,6 +196,12 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) 
 		for k: Array in liste:
 			cen += k[0]
 		cen /= float(liste.size())
+		# Karonun ortak kutusu: motor görünürlük uzaklığını ağın kutusunun ortasından ölçer; türlerin kutuları ayrı olunca
+		# YAKIN sınırında kimi kişi iki kez çiziliyor, kimi hiç çizilmiyordu
+		var kutu := AABB((liste[0][0] as Vector3) - cen, Vector3.ZERO)
+		for k: Array in liste:
+			kutu = kutu.expand((k[0] as Vector3) - cen)
+		kutu = AABB(kutu.position - Vector3(1.6, 0.6, 1.6), kutu.size + Vector3(3.2, 3.4, 3.2))
 		var node := Node3D.new()
 		node.name = "kisi_karo_%d_%d" % [key.x, key.y]
 		node.position = cen
@@ -189,17 +223,19 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) 
 			(fg[fk][2] as Array).append(BASLIK.get(sp[1], BASLIK["azap"]))
 		for t: String in groups:
 			var sp2: Array = TIP.get(t, TIP["azap"])
-			var m: ArrayMesh = Crowd.civilian(sp2[0], sp2[1], sp2[3]) if sp2.size() > 4 else Crowd.ottoman(sp2[0], sp2[1], sp2[2], sp2[3], str(GMODEL.get(t, "")))
+			var m: ArrayMesh = Crowd.civilian(sp2[0], sp2[1], sp2[3], str(GMODEL.get(t, ""))) if sp2.size() > 4 else Crowd.ottoman(sp2[0], sp2[1], sp2[2], sp2[3], str(GMODEL.get(t, "")))
 			var mi := Scenery.scatter(node, m, groups[t], [], Crowd.mat_for(m))
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)
+			mi.custom_aabb = AABB(kutu.position - mi.position, kutu.size)
 			mi.visibility_range_end = YAKIN
 			mi.visibility_range_end_margin = 3.0
 		for fk: String in fg:
 			var g: Array = fg[fk]
 			for f in [_mm(node, figur("govde" + fk), g[0], g[1], "figur_govde" + fk), _mm(node, figur("bas_baslik" + fk), g[0], g[2], "figur_baslik" + fk)]:
 				if f:
+					(f as MultiMeshInstance3D).custom_aabb = AABB(kutu.position - (f as MultiMeshInstance3D).position, kutu.size)
 					(f as MultiMeshInstance3D).visibility_range_begin = YAKIN
 					(f as MultiMeshInstance3D).visibility_range_begin_margin = 3.0
 	return pts
@@ -213,8 +249,9 @@ static func _figmat() -> StandardMaterial3D:
 		_fmat.vertex_color_use_as_albedo = true
 		_fmat.vertex_color_is_srgb = true
 		_fmat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_fmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		_fmat.roughness = 1.0
+		preload("res://scripts/npc/kisi_isik.gd").uygula(_fmat)      # yakındaki modelle aynı ışık (uzaklaşınca ton atlamasın)
+		_fmat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	return _fmat
 
 

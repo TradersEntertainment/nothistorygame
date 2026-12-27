@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_havada chapter12.tscn fatih@@Node3D@320 0.00 konus deger=0.563 kare=3 katman=2 anim=idle is= at=(0.0, 0.7, -6.7)
+VISAUDIT_ADAY ayak_havada chapter12.tscn fatih@@Node3D@320 0.00 dur deger=0.563 kare=5 katman=2 anim=idle is= at=(0.0, 0.7, -6.7)
+VISAUDIT_ADAY ayak_havada chapter12.tscn asker_yeniceri@@Node3D@474 0.00 dur deger=0.060 kare=2 katman=1 anim=idle is= at=(0.2, 0.0, -5.6)
+VISAUDIT_ADAY ayak_havada_tekkare chapter12.tscn asker_yeniceri@@Node3D@695 0.00 dur deger=0.058 kare=1 katman=1 anim=standing_relax is= at=(-3.0, 0.0, -5.6)
+AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true

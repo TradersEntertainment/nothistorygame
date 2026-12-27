@@ -41,6 +41,8 @@ var _cok_tut := 0.0
 var _nefes_k := 0.0              # tırmanırken yorgunluk 0..1 (Traversal verir): göz hizası nefesle iner kalkar
 var _nefes_faz := 0.0
 var _kamera := true
+var ek_y := 0.0                   # yüzerken göz yüksekliğine eklenen (m; yuzme.gd yazar)
+var ek_yatis := 0.0               # yüzerken başın yatışı (rad)
 var _ofs := Vector3.ZERO          # kameranın yerel konum ofseti (merdiven tepesi, kenardan çıkış: sıçramadan yetişir)
 # Düşüş
 var _dusus_t := 0.0
@@ -97,7 +99,7 @@ func zipladi(c: float) -> void:
 	_zipla_coyote = c
 	var hv := Vector2(p.velocity.x, p.velocity.z)
 	_zipla_xz = Vector2(p.global_position.x, p.global_position.z) - hv * c
-	_zipla_hiz = maxf(hv.length(), Player.RUN * maxf(p.speed_mult, 1.0))
+	_zipla_hiz = maxf(hv.length(), Player.RUN * maxf(p.hiz(), 1.0))
 
 
 func _g() -> float:
@@ -183,7 +185,7 @@ func adim(delta: float, horiz: float) -> void:
 			_dis_bitti()
 	_ruzgar_sur(delta)
 	# Koşu: görüş açısı, öne eğilme, adım sesine takım elbise hışırtısı
-	var kosuyor := serbest and yerde and horiz > Player.WALK * p.speed_mult + 0.4 and p.move_mode == "walk"
+	var kosuyor := serbest and yerde and horiz > Player.WALK * p.hiz() + 0.4 and p.move_mode == "walk"
 	_kosu_k = move_toward(_kosu_k, 1.0 if kosuyor else 0.0, delta * (3.5 if kosuyor else 4.5))
 	_fov(delta, kamera)
 	_egil(delta, kamera, serbest)
@@ -234,8 +236,8 @@ func adim(delta: float, horiz: float) -> void:
 
 func kamera_y() -> float:
 	if _nefes_k > 0.0 and _kamera:
-		return _cok + sin(_nefes_faz) * 0.012 * _nefes_k
-	return _cok
+		return _cok + sin(_nefes_faz) * 0.012 * _nefes_k + ek_y
+	return _cok + ek_y
 
 
 ## Tırmanırken yorgunluk (0..1): göz hizası nefesle iner kalkar, nefes azaldıkça hızlanır.
@@ -243,8 +245,12 @@ func nefes(k: float) -> void:
 	_nefes_k = k
 
 
+## İşin istediği eğilme (oyuncunun yerelinde, m): parapetin üstünden uzanırken göz öne gider. Yazan iş bitince ZERO yapar.
+var uzan := Vector3.ZERO
+
+
 func kamera_ofs() -> Vector3:
-	return _ofs
+	return _ofs + uzan
 
 
 func yatis() -> float:
@@ -291,7 +297,7 @@ func _indi(fall: float, serbest: bool) -> void:
 	# Ses: Traversal açıksa iniş sesini o çalar (1,2 m üstü); kapalıysa burada (aynı eşik ve ses)
 	var trav := p.can_climb and p.traversal != null
 	if not trav and fall > 1.2:
-		Audio.sfx("land_thud", -16.0 if fall < YUKSEK_INIS else -10.0, 1.1 if fall < YUKSEK_INIS else 0.92)
+		Audio.sfx("inis", -19.5 if fall < YUKSEK_INIS else -13.5, lerpf(1.0, 1.1 if fall < YUKSEK_INIS else 0.92, 0.35))
 	if fall >= YUKSEK_INIS:
 		Audio.sfx("cloth", -18.0, 0.9)
 		if not sendeler and _ay_cool <= 0.0 and p.hand_style == "tolga":
@@ -375,7 +381,7 @@ func _ruzgar_sur(delta: float) -> void:
 	if _ruzgar == null:
 		if _ruzgar_hedef <= -79.0:
 			return
-		var s := load("res://assets/audio/sfx/whoosh_fly.ogg") as AudioStream
+		var s := load("res://assets/audio/sfx/ruzgar.ogg") as AudioStream
 		if s == null:
 			return
 		s = s.duplicate()
@@ -433,10 +439,10 @@ func kenar_egilme(der: float, yuksel: float) -> void:
 
 
 ## Kamera bir anda yer değiştirdi (merdiven tepesi, kenar): eski göz noktasından yumuşakça yetişir.
-func kamera_yetis(eski_goz: Vector3) -> void:
+func kamera_yetis(eski_goz: Vector3, en_cok := 1.6) -> void:
 	var yeni := p.camera.global_position
 	var d := p.global_transform.basis.inverse() * (eski_goz - yeni)
-	if d.length() < 1.6:
+	if d.length() < en_cok:
 		_ofs = d
 
 

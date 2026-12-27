@@ -1,0 +1,137 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANPISIR katman=1 ucgen=320 tavan=400 tam=7561
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+HAYVANPISIR katman=1 ucgen=256 tavan=400 tam=6350
+SURSET kesim=mesoteikhion kurulum_ms=5173 sur_ms=1305 set_ms=3861
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HAYVANPISIR katman=0 ucgen=812 tavan=1500 tam=6350
+HAYVANOLC at_sultan yaw=6.6 ileri=+1 cidago=0.693 eyer=0.586 taban=-0.000 on_z=0.253 arka_z=-0.253 kayma=0.413 anim=2.60 dur_t=0.81 kalkik=0.029 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=9 sirt=10 kuyruk=4
+BAKIS_YUKLE bolum=28o
+TERRAIN_SOLIDIFIED scene=chapter28o.tscn node=/root/Chapter28o/@Node3D@180/Ova/@Node3D@2379/@MeshInstance3D@2381
+HELDDEFAULT scene=chapter28o item=bos
+GDERI gece dolgu sahne=chapter28o.tscn gunes=0.00 ortam=0.36
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi fatih (spk=SPK_FATIH)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi biz_muhafiz (hat=helm)
+SAYDIST key=D28O_U_STAKES scene=chapter28o.tscn speaker=SPK_URBAN d=6.5
+LOOKAUDIT raw Person(urban)[SPK_URBAN] chapter28o.tscn 131 kind=walk act= pose=<null> look=@CharacterBody3D@80 talking=false pos=(8.7, -3.6, 138.7)
+WARN_PORTRAIT_STUDIO speaker=SPK_SOLDIER key=D28O_S_BALL scene=chapter28o.tscn
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@19024 deger=0.826 katman=1 is=
+HAYVANBOLUMKARE ad=28o_once_oyuncu cizim=623 ucgen=725728
+KUTUOKUZ_TARAMA n=0 []
+HAYVANDOKUM kare=once_oyuncu prosedurel=0 kutu=0 model=0
+HAYVANBOLUMKARE ad=28o_once_hayvan0_yan cizim=3543 ucgen=6505222
+DOKU kare=once_hayvan0_yan tur=okuz renk=6a4a2a sapma=0.0339 doygunluk=0.376 parlaklik=0.678 uzak=5.4
+DOKU kare=once_hayvan0_yan tur=okuz renk=8a5a36 sapma=0.0314 doygunluk=0.371 parlaklik=0.681 uzak=6.7
+DOKU kare=once_hayvan0_yan tur=okuz renk=4a3a2a sapma=0.0220 doygunluk=0.519 parlaklik=0.610 uzak=10.4
+DOKU kare=once_hayvan0_yan tur=okuz renk=b89868 sapma=0.0563 doygunluk=0.440 parlaklik=0.455 uzak=11.6
+HAYVANDOKUM kare=once_hayvan0_yan prosedurel=0 kutu=0 model=4
+MASKEDOKU kare=once_hayvan0_yan renk=6a4a2a sapma=0.0348 doygunluk=0.601 parlaklik=0.595 n=14181 uzak=5.4
+HAYVANBOLUMKARE ad=28o_once_hayvan0_34 cizim=3023 ucgen=5196273
+DOKU kare=once_hayvan0_34 tur=okuz renk=6a4a2a sapma=0.0333 doygunluk=0.381 parlaklik=0.666 uzak=5.0
+DOKU kare=once_hayvan0_34 tur=okuz renk=8a5a36 sapma=0.0486 doygunluk=0.371 parlaklik=0.371 uzak=5.7
+DOKU kare=once_hayvan0_34 tur=okuz renk=4a3a2a sapma=0.0415 doygunluk=0.425 parlaklik=0.733 uzak=10.1
+DOKU kare=once_hayvan0_34 tur=okuz renk=b89868 sapma=0.0896 doygunluk=0.401 parlaklik=0.500 uzak=10.9
+HAYVANDOKUM kare=once_hayvan0_34 prosedurel=0 kutu=0 model=4
+GDERIAUDIT_ADAY tur=ayak_havada kisi=urban@@Node3D@19024 deger=0.084 katman=1 is=
+HAYVANBOLUMKARE ad=28o_once_hayvan1_yan cizim=3514 ucgen=6533050
+DOKU kare=once_hayvan1_yan tur=okuz renk=6a4a2a sapma=0.0372 doygunluk=0.377 parlaklik=0.654 uzak=4.1
+DOKU kare=once_hayvan1_yan tur=okuz renk=8a5a36 sapma=0.0694 doygunluk=0.451 parlaklik=0.471 uzak=5.4
+DOKU kare=once_hayvan1_yan tur=okuz renk=4a3a2a sapma=0.0695 doygunluk=0.431 parlaklik=0.561 uzak=9.3
+DOKU kare=once_hayvan1_yan tur=okuz renk=b89868 sapma=0.0874 doygunluk=0.500 parlaklik=0.662 uzak=10.4
+HAYVANDOKUM kare=once_hayvan1_yan prosedurel=0 kutu=0 model=4
+MASKEDOKU kare=once_hayvan1_yan renk=6a4a2a sapma=0.0373 doygunluk=0.631 parlaklik=0.549 n=33117 uzak=4.1
+HAYVANBOLUMKARE ad=28o_once_hayvan1_34 cizim=3019 ucgen=5203767
+DOKU kare=once_hayvan1_34 tur=okuz renk=8a5a36 sapma=0.0335 doygunluk=0.466 parlaklik=0.207 uzak=5.0
+DOKU kare=once_hayvan1_34 tur=okuz renk=b89868 sapma=0.0576 doygunluk=0.468 parlaklik=0.686 uzak=10.1
+HAYVANDOKUM kare=once_hayvan1_34 prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=28o_once_uzak_70 cizim=813 ucgen=1574564
+HAYVANDOKUM kare=once_uzak_70 prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=28o_once_uzak_300 cizim=2557 ucgen=5124666
+HAYVANDOKUM kare=once_uzak_300 prosedurel=0 kutu=0 model=0
+HAYVANBOLUMKARE ad=28o_once_suru cizim=3623 ucgen=6213408
+DOKU kare=once_suru tur=okuz renk=6a4a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=9.8
+DOKU kare=once_suru tur=okuz renk=8a5a36 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=10.2
+DOKU kare=once_suru tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=12.2
+DOKU kare=once_suru tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=12.9
+HAYVANDOKUM kare=once_suru prosedurel=0 kutu=0 model=0
+HAYVANBOLUMKARE ad=28o_once_suru_yakin cizim=3381 ucgen=6279630
+DOKU kare=once_suru_yakin tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=8.0
+HAYVANDOKUM kare=once_suru_yakin prosedurel=0 kutu=0 model=0
+HAYVANBOLUMKARE ad=28o_once_topcu_araba0 cizim=3571 ucgen=6522574
+DOKU kare=once_topcu_araba0 tur=okuz renk=6a4a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=19.3
+DOKU kare=once_topcu_araba0 tur=okuz renk=8a5a36 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=20.5
+DOKU kare=once_topcu_araba0 tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=20.6
+DOKU kare=once_topcu_araba0 tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=22.0
+HAYVANDOKUM kare=once_topcu_araba0 prosedurel=0 kutu=0 model=0
+HAYVANBOLUMKARE ad=28o_once_topcu_araba1 cizim=4024 ucgen=7147973
+HAYVANDOKUM kare=once_topcu_araba1 prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=28o_once_topcu_araba2 cizim=4128 ucgen=7347744
+HAYVANDOKUM kare=once_topcu_araba2 prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=28o_once_arka_plan cizim=3678 ucgen=6806180
+DOKU kare=once_arka_plan tur=okuz renk=6a4a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=22.3
+DOKU kare=once_arka_plan tur=okuz renk=8a5a36 sapma=0.0184 doygunluk=0.313 parlaklik=0.733 uzak=23.5
+DOKU kare=once_arka_plan tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=27.3
+HAYVANDOKUM kare=once_arka_plan prosedurel=0 kutu=0 model=4
+HAYVANDOKUM kare=son prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=28o_once_topcu_araba_o0 cizim=3418 ucgen=6339270
+DOKU kare=once_topcu_araba_o0 tur=okuz renk=4a3a2a sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=12.1
+DOKU kare=once_topcu_araba_o0 tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=13.1
+HAYVANDOKUM kare=once_topcu_araba_o0 prosedurel=0 kutu=0 model=0
+HAYVANBOLUMKARE ad=28o_once_topcu_araba_o1 cizim=3778 ucgen=6860592
+HAYVANDOKUM kare=once_topcu_araba_o1 prosedurel=0 kutu=0 model=4
+HAYVANBOLUMKARE ad=28o_once_topcu_araba_o2 cizim=3929 ucgen=7081139
+HAYVANDOKUM kare=once_topcu_araba_o2 prosedurel=0 kutu=0 model=2
+HAYVANBOLUMKARE ad=28o_once_topcu_araba_yakin cizim=3388 ucgen=6285230
+DOKU kare=once_topcu_araba_yakin tur=okuz renk=b89868 sapma=0.0000 doygunluk=0.000 parlaklik=0.000 uzak=12.1
+HAYVANDOKUM kare=once_topcu_araba_yakin prosedurel=0 kutu=0 model=0
+SURUKESISIM arac_yok (taban kodu: chapter28o.suru_engeller yok)
+SURUKESISIM_once n=0 turler={  } cift=28
+SURUKESISIM_sonra n=0 turler={  } cift=28
+KUTUARABA_SATIR araba=0 kutu=false
+KUTUARABA_SATIR araba=1 kutu=false
+KUTUARABA_SATIR araba=2 kutu=false
+KUTUARABA n=0
+SURUDON n=56 renkler={ "d5c8ba": 22, "e3e5e1": 12, "9c8b76": 10, "bfaea3": 12 }
+HAYVANBOLUMKARE ad=28o_once_byrenk cizim=3460 ucgen=6662581
+DOKU kare=once_byrenk tur=okuz renk=6a4a2a sapma=0.0394 doygunluk=0.382 parlaklik=0.535 uzak=3.3
+DOKU kare=once_byrenk tur=okuz renk=8a5a36 sapma=0.0526 doygunluk=0.430 parlaklik=0.517 uzak=4.5
+DOKU kare=once_byrenk tur=okuz renk=4a3a2a sapma=0.0784 doygunluk=0.432 parlaklik=0.614 uzak=7.4
+DOKU kare=once_byrenk tur=okuz renk=b89868 sapma=0.0385 doygunluk=0.380 parlaklik=0.564 uzak=8.7
+HAYVANDOKUM kare=once_byrenk prosedurel=0 kutu=0 model=4
+BYRENK bolum=28o L=78.6 ton=32.3 S=0.30 renk=ddbe9a ahsap=dcad6e dE=17.6 n=4592
+HAYVANBOLUMKARE_BITTI n=5
+ESYAAUDIT OZET kayit=89 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=10.9 uyanikken_us_kare=0.0 en_kotu_us=1399 kare=367 tara_us=1378 dugum_us=930 grup_us=1001 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

@@ -1,0 +1,64 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+DENIZSET bolum=29 set=yeni in_world=true
+ESKISUR region=horn_chain bolum=29 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=14
+DENIZSET hornworld DenizSurUzak_740 bolge=horn_chain ucgen=1740
+DENIZSET hornworld DenizSurUzak_2360 bolge=horn_chain ucgen=716
+DENIZSET hornworld DenizSurUzak_714 bolge=horn_chain ucgen=1858
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+DENIZSET birlestir=21
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC at_sultan yaw=6.6 ileri=+1 cidago=0.693 eyer=0.586 taban=-0.000 on_z=0.253 arka_z=-0.253 kayma=0.413 anim=2.60 dur_t=0.81 kalkik=0.029 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=9 sirt=10 kuyruk=4
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter29 item=bos
+GDERI gece dolgu sahne=chapter29.tscn gunes=0.00 ortam=0.85
+GDERI giydi niko2 (face=niko → niko2)
+GDERI giydi ceneviz_asker (tip=ceneviz_asker)
+GDERI giydi venedik_denizci (tip=venedik_denizci)
+GDERI giydi latin_kaptan_c (spk=SPK_CATTANEO)
+GDERI giydi osmanli_isci (tip=osm_isci)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi biz_mizrakci (soldier hat=helm)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi fatih (spk=SPK_FATIH)
+YUKLEMEAUDIT scene=chapter29 evre=acilis toplam_ms=15374 en_uzun_bosluk_ms=1881 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=1168 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter29 evre=acilis toplam_ms=15374 en_uzun_bosluk_ms=1881 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=1168 bosalt_ms=-1
+ESKISUR akis bitti ms=14923
+WORLDWALK region=horn_chain shapes=9149 boxes=8878 tris=259264 ms=3391
+CITYLIFE region=horn_chain src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+GDERIAUDIT_ADAY tur=kalca kisi=biz_mizrakci@@Node3D@36488 deger=0.233 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@32833 deger=0.212 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@35841 deger=0.193 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@34288 deger=0.204 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@37010 deger=0.159 katman=1 is=
+HANDS stowed=@Node3D@84
+RALLY scene=chapter29.tscn allies=0 foes=0 cands=3
+GDERI giydi tolga2 (model=tolga → tolga2)
+POSEAUDIT tilt @Node3D@47065 28 climb_a (Chapter29/@Node3D@47066)
+POSEAUDIT tilt @Node3D@47203 28 climb_a (Chapter29/@Node3D@47204)
+POSEAUDIT tilt @Node3D@47338 28 climb_a (Chapter29/@Node3D@47339)
+GDERIAUDIT_ADAY tur=kalca kisi=venedik_denizci@@Node3D@28383 deger=0.176 katman=1 is=
+STORYDUEL won=false kills=0 parries=0 hits_taken=6 t=10.7 allies=0+0 thrown=0
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@35458 deger=0.166 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@37498 deger=0.191 katman=1 is=
+LOOKAUDIT raw Person[SPK_GENOESE] chapter29.tscn 111 kind=grip act= pose=<null> look=- talking=false pos=(73.9, 4.6, 150.6)
+LOOKAUDIT raw Person[SPK_GENOESE] chapter29.tscn 140 kind=grip act= pose=<null> look=- talking=false pos=(75.8, 4.6, 153.5)
+GDERIAUDIT_ADAY tur=kalca kisi=ceneviz_asker@@Node3D@28263 deger=0.229 katman=1 is=
+SAYDIST key=D29_C_END_HURT scene=chapter29.tscn speaker=SPK_CATTANEO d=4.9
+GRADE chapter=29 letter=C points=39 { "hits_taken": 6, "downs": 1 }
+AUTOTEST PASS chapter=29 variant=lose outcome=29.2 cut=0/6 boarders=6 fires=3 duel=false
+ESYAAUDIT OZET kayit=93 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=21.2 uyanikken_us_kare=0.0 en_kotu_us=2299 kare=1494 tara_us=2273 dugum_us=3 grup_us=223 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

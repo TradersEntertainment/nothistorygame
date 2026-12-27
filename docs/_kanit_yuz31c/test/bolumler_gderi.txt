@@ -1,0 +1,26 @@
+3 --autotest g1 rc=0 AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free err=0 gyok=1
+3 --autotest=next g1 rc=0 AUTOTEST PASS chapter=4 variant= branch=4a start=tent outcome=4a.1 catches=0 fez=true telsiz=3 err=0 gyok=1
+12 --autotest g1 rc=0 AUTOTEST PASS chapter=12 variant= outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true err=0 gyok=0
+12 --autotest=next g1 rc=0 AUTOTEST PASS chapter=17 variant= outcome=17.1 saved=3 fell=false lost=false next=chapter18b.tscn shot=true chain=false rescue_t=40 genoese=0 err=0 gyok=1
+13 --autotest g1 rc=0 AUTOTEST PASS chapter=13 variant= version=garage outcome=13.1 window=8.4 tolga=T1 hikmet= err=0 gyok=0
+13 --autotest=next g1 rc=0 AUTOTEST PASS chapter=14 variant= outcome=14.1 nihat=N1 tolga=T1 sicil= cuma= err=0 gyok=1
+20 --autotest g1 rc=0 AUTOTEST PASS chapter=20 variant= outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=4/4 niko=0 sur=yeni err=0 gyok=0
+20 --autotest=next g1 rc=0 AUTOTEST PASS chapter=20 variant=next outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=3/3 niko=0 sur=yeni err=0 gyok=0
+26 --autotest g1 rc=0 AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/5 err=0 gyok=0
+26 --autotest=next g1 rc=0 AUTOTEST PASS chapter=26 variant=next outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3 err=0 gyok=0
+1 --autotest g0 rc=0 AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true err=0 gyok=0
+3 --autotest g0 rc=0 AUTOTEST PASS chapter=3 variant= outcome=3.3 sadakat=50 rel=0 baski=0 machine=free err=0 gyok=0
+26o --autotest g1 rc=0 AUTOTEST PASS chapter=26o variant= outcome=26.1 water=3 ladders=3 gun=3/4 stones=1/1 gunner=2/2 oil=1/1 turgut=no err=0 gyok=0
+26o --autotest=next g1 rc=0 AUTOTEST PASS chapter=26o variant=next outcome=26.1 water=3 ladders=3 gun=3/4 stones=1/1 gunner=2/2 oil=1/1 turgut=no err=0 gyok=0
+30o --autotest g1 rc=0 AUTOTEST PASS chapter=30o variant= outcome=30O.1 stones=4/4 gunner=3/3 tower=true fell=false guards=10 pokes=0 flee=ride pushed=true err=0 gyok=0
+30o --autotest=next g1 rc=0 AUTOTEST PASS chapter=30o variant=next outcome=30O.1 stones=4/4 gunner=3/3 tower=true fell=false guards=10 pokes=0 flee=ride pushed=true err=0 gyok=0
+31o --autotest g1 rc=0 AUTOTEST PASS chapter=31o variant= outcome=31O.1 house=true(161) falls=0 signs=3 wrong=0 sun=true lashes=3 miss=0 scaff=true mats=8/8 err=6 err=0 gyok=0
+9 --autotest g1 rc=0 AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0 err=0 gyok=0
+9 --autotest=next g1 rc=0 AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0 err=0 gyok=0
+6 --autotest g1 rc=0 AUTOTEST PASS chapter=6 variant= branch=6a outcome=6a.1 paradox=10 mistakes=0 telsiz=4 err=0 gyok=0
+31o --autotest=next g1 rc=1 AUTOTEST FAIL (err=5) — GDERI_YUZ0=1 (yüz kapalı) da FAIL err=6; GDERI=0 (kadro modeli yok) da FAIL: önceden var olan, yüzle ilgisiz
+6 --autotest=next g1 rc=0 AUTOTEST PASS chapter=7 variant= branch=7a outcome=7.1 extra err=0
+9 --autotest g0 rc=0 AUTOTEST PASS chapter=9 variant= route=A byz=false offers=[" err=0
+13 --autotest g0 rc=0 AUTOTEST PASS chapter=13 variant= version=garage outcome=13. err=0
+26 --autotest g0 rc=0 AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repai err=0
+31o --autotest=next g0 rc=1 AUTOTEST FAIL chapter=31o variant=next outcome=31O.1 house=t err=0

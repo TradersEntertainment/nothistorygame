@@ -1,0 +1,17 @@
+extends "res://tests/_g37/kare37.gd"
+func _ready() -> void:
+	super()
+	get_window().size = Vector2i(1600, 700)
+	var c := get_viewport().get_camera_3d()
+	c.fov = float(_arg.get("fov", "10.5"))
+	c.position.y = float(_arg.get("cy", "0.98"))
+	for e: Dictionary in _k:
+		(e["k"] as Node3D).rotation.y = deg_to_rad(float(_arg.get("aci", "150")))
+		e["x"] = float(e["x"]) * 0.62
+		(e["k"] as Node3D).position.x = e["x"]
+func _process(dt: float) -> void:
+	super(dt)
+	if str(_arg["kip"]) == "geri" and _t > 1.0:
+		for e: Dictionary in _k:
+			var k := e["k"] as Node3D
+			k.position += k.global_basis.z * 1.2 * dt

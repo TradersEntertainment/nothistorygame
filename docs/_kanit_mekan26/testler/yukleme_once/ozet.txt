@@ -1,0 +1,16 @@
+== 3 soguk LOADTIME scene=chapter3 load=268 inst=1 ready=955 frame1=82 total=1308
+== 3 ilik LOADTIME scene=chapter3 load=407 inst=2 ready=927 frame1=96 total=1434
+== 5 soguk LOADTIME scene=chapter5 load=189 inst=1 ready=189 frame1=70 total=451
+== 5 ilik LOADTIME scene=chapter5 load=262 inst=2 ready=197 frame1=73 total=536
+== 9 soguk LOADTIME scene=chapter9 load=191 inst=1 ready=9048 frame1=707 total=9949
+== 9 ilik LOADTIME scene=chapter9 load=264 inst=2 ready=9407 frame1=877 total=10551
+== 10a soguk LOADTIME scene=chapter10a load=169 inst=0 ready=217 frame1=33 total=422
+== 10a ilik LOADTIME scene=chapter10a load=206 inst=2 ready=225 frame1=41 total=476
+== 12 soguk LOADTIME scene=chapter12 load=165 inst=2 ready=275 frame1=47 total=491
+== 12 ilik LOADTIME scene=chapter12 load=163 inst=2 ready=275 frame1=51 total=492
+== 21o soguk LOADTIME scene=chapter21o load=397 inst=2 ready=164 frame1=23 total=587
+== 21o ilik LOADTIME scene=chapter21o load=562 inst=3 ready=232 frame1=32 total=830
+== 34o soguk LOADTIME scene=chapter34o load=402 inst=0 ready=735 frame1=33 total=1172
+== 34o ilik LOADTIME scene=chapter34o load=418 inst=0 ready=872 frame1=34 total=1326
+== 26 soguk LOADTIME scene=chapter26 load=1026 inst=8 ready=6580 frame1=441 total=8056
+== 26 ilik LOADTIME scene=chapter26 load=1008 inst=8 ready=6511 frame1=468 total=7998

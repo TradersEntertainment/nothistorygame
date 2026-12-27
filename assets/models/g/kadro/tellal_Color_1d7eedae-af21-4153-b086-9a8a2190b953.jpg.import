@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://kt7q8bpbw77k"
+path.bptc="res://.godot/imported/tellal_Color_1d7eedae-af21-4153-b086-9a8a2190b953.jpg-ce15801c2133099217607e3f6988163d.bptc.ctex"
+path.astc="res://.godot/imported/tellal_Color_1d7eedae-af21-4153-b086-9a8a2190b953.jpg-ce15801c2133099217607e3f6988163d.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "24d507e1dd250e1010b378a6c7418770"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/tellal_Color_1d7eedae-af21-4153-b086-9a8a2190b953.jpg"
+dest_files=["res://.godot/imported/tellal_Color_1d7eedae-af21-4153-b086-9a8a2190b953.jpg-ce15801c2133099217607e3f6988163d.bptc.ctex", "res://.godot/imported/tellal_Color_1d7eedae-af21-4153-b086-9a8a2190b953.jpg-ce15801c2133099217607e3f6988163d.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

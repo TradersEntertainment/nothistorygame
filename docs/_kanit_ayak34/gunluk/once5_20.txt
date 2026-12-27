@@ -1,0 +1,51 @@
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_okcu@@Node3D@19874 yan=r kemik=omuz aci=-97 is=aim esya=
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@24136 yan=r kemik=omuz aci=-165 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@24371 yan=r kemik=omuz aci=-157 is=hammer esya=arac
+VISAUDIT_ADAY ayak_havada chapter20.tscn hamal@@Node3D@23800 0.77 tasi deger=0.051 katman=2 anim= is=carry at=(-0.4, 0.6, 10.4)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn biz_mizrakci@@Node3D@23907 0.49 tasi ayak=R deger=0.029 kayma_hiz=0.143 katman=2 anim= is=carry at=(0.3, 0.5, 9.900001)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@23800 yan=r kemik=omuz aci=171 is=carry esya=-
+AYAKKAYMA_KAPSAM olculen=514 takilma=228
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_mizrakci@@Node3D@19741 yan=l kemik=omuz aci=169 is=throw_down esya=-
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_mizrakci@@Node3D@19741 yan=r kemik=omuz aci=159 is=throw_down esya=spear
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_okcu@@Node3D@19874 yan=l kemik=omuz aci=90 is= esya=bow
+VISAUDIT_ADAY ayak_kayma chapter20.tscn biz_erkek@@Node3D@23688 1.22 tasi ayak=R deger=0.035 kayma_hiz=0.198 katman=2 anim= is=carry at=(-2.8, 0.4, 10.0)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn hamal@@Node3D@23800 0.25 tasi ayak=L deger=0.052 kayma_hiz=0.188 katman=2 anim= is=carry at=(-0.1, 0.6, 10.4)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@33143 0.00 is ayak=L deger=0.077 kayma_hiz=0.514 katman=2 anim= is=fall at=(-3.9, -3.5, 35.0)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@27527 1.30 is ayak=L deger=0.195 kayma_hiz=1.299 katman=2 anim= is=run_a at=(-10.6, -3.7, 23.0)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn sipahi@@Node3D@27406 0.71 is ayak=L deger=0.227 kayma_hiz=0.942 katman=2 anim= is=run_a at=(-11.3, -3.7, 23.0)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=sipahi@@Node3D@27406 yan=l kemik=omuz aci=142 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=sipahi@@Node3D@27406 yan=r kemik=omuz aci=-90 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_okcu@@Node3D@20282 yan=r kemik=omuz aci=176 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@27527 yan=r kemik=omuz aci=-153 is=fall esya=-
+VISAUDIT_ADAY ayak_kayma chapter20.tscn biz_mizrakci@@Node3D@19620 0.00 dur ayak=L deger=0.015 kayma_hiz=0.053 katman=1 anim=standing_relax is= at=(-7.5, 0.2, 11.6)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@27527 yan=l kemik=omuz aci=97 is=fall esya=-
+VISAUDIT_ADAY ayak_kayma chapter20.tscn sipahi@@Node3D@27794 0.00 is ayak=R deger=0.073 kayma_hiz=0.242 katman=2 anim= is=fall at=(11.8, -4.0, 17.9)
+VISAUDIT_ADAY ayak_gomuk chapter20.tscn biz_mizrakci@@Node3D@19620 0.00 dur deger=-0.031 katman=1 anim=standing_relax is= at=(-7.5, 0.2, 11.6)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn biz_erkek@@Node3D@24028 0.81 tasi ayak=L deger=0.121 kayma_hiz=0.807 katman=2 anim= is=carry at=(1.8, 0.5, 10.3)
+VISAUDIT_ADAY ayak_gomuk chapter20.tscn biz_erkek@@Node3D@24028 0.81 tasi deger=-0.040 katman=2 anim= is=carry at=(1.8, 0.5, 10.3)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@27917 0.00 is ayak=L deger=0.023 kayma_hiz=0.152 katman=2 anim= is=fall at=(11.8, -3.7, 18.0)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@34474 0.00 is ayak=L deger=0.024 kayma_hiz=0.156 katman=2 anim= is= at=(-8.5, 0.2, 12.0)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=asker_yeniceri@@Node3D@27283 yan=l kemik=omuz aci=166 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=asker_yeniceri@@Node3D@27283 yan=r kemik=omuz aci=-152 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@24260 yan=r kemik=bilek aci=-88 is=chop esya=arac
+VISAUDIT_ADAY ayak_havada chapter20.tscn biz_erkek@@Node3D@24028 1.40 tasi deger=0.061 katman=2 anim= is=carry at=(0.6, 0.5, 10.0)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn asker_yeniceri@@Node3D@27671 1.37 is ayak=L deger=0.332 kayma_hiz=2.156 katman=2 anim= is=run_a at=(11.8, -3.7, 22.7)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@34474 yan=l kemik=omuz aci=146 is= esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@34474 yan=r kemik=omuz aci=-175 is= esya=sword
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@34348 yan=l kemik=omuz aci=135 is= esya=-
+VISAUDIT_ADAY ayak_havada chapter20.tscn biz_erkek@@Node3D@23688 0.55 tasi deger=0.052 katman=2 anim= is=carry at=(-1.2, 0.5, 10.4)
+AYAKKAYMA_KAPSAM olculen=36190 takilma=1444
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@35357 0.00 is ayak=R deger=0.134 kayma_hiz=0.891 katman=2 anim= is= at=(-4.5, 0.0, 13.4)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=biz_muhafiz@@Node3D@34727 yan=r kemik=omuz aci=-179 is= esya=spathion
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35357 yan=l kemik=omuz aci=-132 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter20.tscn biz_muhafiz@@Node3D@34726 0.00 is ayak=R deger=0.177 kayma_hiz=1.177 katman=2 anim= is= at=(-4.6, 0.0, 11.1)
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@35491 0.00 is ayak=R deger=0.176 kayma_hiz=1.173 katman=2 anim= is= at=(-4.3, 0.2, 13.6)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=hamal@@Node3D@24506 yan=r kemik=bilek aci=-88 is=chop esya=arac
+VISAUDIT_ADAY ayak_kayma chapter20.tscn azap2@@Node3D@35972 0.00 is ayak=R deger=0.033 kayma_hiz=0.132 katman=2 anim= is= at=(-3.4, 0.5, 13.6)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=tolga_fessiz@@Node3D@34608 yan=r kemik=omuz aci=-143 is= esya=
+VISAUDIT_ADAY ayak_kayma chapter20.tscn tolga_fessiz@@Node3D@34608 0.01 is ayak=L deger=0.017 kayma_hiz=0.104 katman=2 anim= is= at=(-4.2, 0.1, 13.0)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35491 yan=r kemik=omuz aci=120 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter20.tscn asker_yeniceri@@Node3D@28061 0.97 is ayak=L deger=0.244 kayma_hiz=0.942 katman=2 anim= is=run_b at=(17.0, -3.7, 22.7)
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35491 yan=l kemik=omuz aci=-95 is= esya=shield
+VISAUDIT_ADAY burulma sahne=Chapter20 kisi=azap2@@Node3D@35972 yan=l kemik=omuz aci=176 is= esya=-
+AUTOTEST PASS chapter=20 variant= outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=4/4 niko=0 sur=yeni

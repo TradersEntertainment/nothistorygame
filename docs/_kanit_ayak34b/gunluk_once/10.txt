@@ -1,0 +1,3 @@
+AYAKKAYMA_KAPSAM olculen=17 takilma=0
+AYAKKAYMA_KAPSAM olculen=194 takilma=27
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0

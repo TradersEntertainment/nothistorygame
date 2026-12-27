@@ -1,0 +1,4 @@
+VISAUDIT_ADAY ayak_kayma chapter1.tscn hikmet@@Node3D@427 0.00 konus ayak=L deger=0.241 kayma_hiz=1.606 kare=3 katman=2 anim=idle is= at=(-1.4, 0.0, -0.4)
+AYAKTANI neden=8 wa=0.25 seyrek=1 guncel=true d=2.2 v34=0.00 dt=0.050 kisi=@Node3D@427 ebeveyn=Chapter1(Node3D) ebeveyn_y=(0.0, 0.0, 0.0) kok_y=0.00 ga=kip1 bas[false, true] adim[0.54,-1.00] pel-0.04 isintrue | l taban_y=-0.00 isinlar: @StaticBody3D@14@0.00(bas) onmesh=true ag=@MeshInstance3D@15@0.00(root/Chapter1/@Node3D@13/@StaticBody3D@14/@MeshInstance3D@15) | r taban_y=-0.02 isinlar: @StaticBody3D@14@0.02(bas) onmesh=true ag=@MeshInstance3D@15@0.02(root/Chapter1/@Node3D@13/@StaticBody3D@14/@MeshInstance3D@15)
+AYAKKAYMA_KAPSAM olculen=161 takilma=0
+AUTOTEST PASS variant= outcome=1.1 bag=["phone", "lighter", "book", "chickpeas", "powerbank"] telsiz=2 bed=true

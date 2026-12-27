@@ -480,7 +480,7 @@ func _ornek_ucgen() -> int:
 		for i in cnt:
 			var p: Vector3 = mi.global_transform * (mm.get_instance_transform(i).origin + Vector3(0, 0.9, 0))
 			var dc := cpos.distance_to(p)
-			if (mi.visibility_range_end > 0.0 and dc > mi.visibility_range_end) or dc < mi.visibility_range_begin:
+			if (mi.visibility_range_end > 0.0 and dc > mi.visibility_range_end) or dc < mi.visibility_range_begin or not Crowd.yakin_cizilir(mi, cpos):
 				continue
 			var gorunur := true
 			for pl: Plane in planes:

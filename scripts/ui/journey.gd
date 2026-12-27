@@ -7,6 +7,7 @@ extends Control
 ## Veri: assets/data/journey.json (tools/journey_data.py; sitenin hikâye haritasıyla aynı kaynak).
 ##   var j := Journey.new(); j.final_id = "two_neighbours"; hud.add_child(j); await j.finished
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal finished
 
 const DATA := "res://assets/data/journey.json"
@@ -76,7 +77,7 @@ func _ready() -> void:
 	if outcomes.is_empty():
 		outcomes = GameState.chapter_outcomes.duplicate()
 	if side == "":
-		side = Siege.side()
+		side = BolumSirasi.side()
 	var f := FileAccess.open(DATA, FileAccess.READ)
 	if f:
 		var parsed: Variant = JSON.parse_string(f.get_as_text())
@@ -160,6 +161,8 @@ func _card_of(o: String) -> String:
 func _mark_path() -> void:
 	var taken := {}
 	for ch in outcomes:
+		if FinalReview.skipped(int(ch), outcomes):      # 10A.1 ve 10G.1 Bölüm 11'i oynatmadan sonuç yazar: haritada gidilmiş görünmesin
+			continue
 		var o := str(outcomes[ch])
 		var cid := _card_of(o)
 		if cid == "":
@@ -288,6 +291,10 @@ func _process(delta: float) -> void:
 	for e: Dictionary in _edges:
 		if e["taken"] and int(e["step"]) >= 0 and int(e["step"]) <= _step:
 			e["reveal"] = minf(1.0, float(e["reveal"]) + delta * 3.6)
+	# Kol: sol çubuk gezdirir, tetikler yakınlaştırır (harita yalnız fare ve klavyeyle geziliyordu)
+	if _done and GameState.pad:
+		_cam_to += Input.get_vector("move_left", "move_right", "move_forward", "move_back") * 900.0 * delta / maxf(_zoom, 0.05)
+		_zoom_to = clampf(_zoom_to * (1.0 + (Input.get_action_strength("use_item") - Input.get_action_strength("dive")) * 1.4 * delta), 0.12, 1.4)
 	# Kamera durağa yetişir: şeritler arası uzun sıçramada da (11'e geçerken kart kadrajın kenarında kalıyordu)
 	var far := clampf(_cam.distance_to(_cam_to) / (COL_W * 2.0), 0.0, 1.0)
 	var k := 1.0 - exp(-delta * lerpf(3.2, 6.0, far))
@@ -592,6 +599,13 @@ func _draw_overlay() -> void:
 		draw_string(_font_title, Vector2(0, 116), _act_caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, Color(C_TEXT, 0.75 * a))
 	# İpucu altta kendi şeridinde (kartların etiketlerinin üstüne binmesin)
 	var hint := tr("UI_JOURNEY_SKIP") if not _done else tr("UI_JOURNEY_CONTINUE")
+	if GameState.pad:      # aynı cümle, kol düğmeleriyle
+		var pr := hint.split(" · ")
+		if _done and pr.size() == 3:
+			hint = "L: %s · LT / RT: %s · %s" % [pr[0].get_slice(": ", 1), pr[1].get_slice(": ", 1), pr[2]]
+		hint = GameState.pad_text(hint).trim_suffix(" / tık").trim_suffix(" / click")
+	else:
+		hint = GameState.pad_text(hint)      # atanmış etkileşim tuşu kendi adıyla
 	draw_rect(Rect2(0, size.y - 42, size.x, 42), Color(1, 1, 1, 0.55))
 	draw_string(_font, Vector2(0, size.y - 16), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(C_TEXT, 0.8))
 

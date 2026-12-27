@@ -1,0 +1,5 @@
+== 26 (rc=0)
+YUKLEMEAUDIT_ADAY scene=chapter26 evre=acilis toplam_ms=10159 en_uzun_bosluk_ms=1083 kaynak=bas:acilis>kare ilk_kare_ms=243 bosalt_ms=-1
+VISAUDIT_ADAY float scene=chapter26.tscn who=Horse/Canli_at feet=(-0.2,-0.6,21.0) floor=-1.21 gap=0.62 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+YUKLEMEAUDIT_ADAY scene=chapter26 evre=aya toplam_ms=7298 en_uzun_bosluk_ms=1208 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=240 bosalt_ms=-1
+AUTOTEST PASS chapter=26 variant= outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3

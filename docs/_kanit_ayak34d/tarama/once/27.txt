@@ -1,0 +1,17 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter27.tscn ceneviz_tuccar@@Node3D@33782 1.46 yuru deger=-0.126 kare=1 katman=2 anim=idle is= at=(9.5, 0.0, -11.5)
+AYAKKAYMA_KAPSAM olculen=163 takilma=594
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter27.tscn galata_ikiz@@Node3D@28096 0.00 dur deger=-0.040 kare=1 katman=2 anim=idle is= at=(-8.0, 0.0, -0.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter27.tscn biz_kadin@@Node3D@30628 0.00 dur deger=-0.031 kare=1 katman=1 anim=idle is= at=(15.2, 0.0, -1.0)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn galata_ikiz@@Node3D@28096 0.00 dur deger=-0.041 kare=2 katman=2 anim=idle is= at=(-8.0, 0.0, -0.2)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn biz_kadin@@Node3D@30628 0.00 dur deger=-0.036 kare=2 katman=1 anim=idle is= at=(15.2, 0.0, -1.0)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn biz_kadin3@@Node3D@29959 0.00 dur deger=-0.042 kare=2 katman=1 anim=idle is= at=(7.7, 0.0, -1.0)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn biz_kadin@@Node3D@32028 0.00 dur deger=-0.037 kare=2 katman=1 anim=idle is= at=(9.900001, 0.0, -48.6)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn zaganos@@Node3D@30801 0.00 dur deger=-0.039 kare=2 katman=2 anim=idle is= at=(7.4, 0.0, -52.3)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn zaganos@@Node3D@30801 0.00 konus deger=-0.053 kare=4 katman=2 anim=idle is= at=(7.4, 0.0, -52.3)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn ceneviz_tuccar@@Node3D@31561 0.00 dur deger=-0.030 kare=2 katman=1 anim=idle is= at=(10.4, 0.0, -50.0)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn ceneviz_tuccar@@Node3D@32573 0.00 don deger=-0.046 kare=2 katman=2 anim=idle is= at=(6.1, 0.0, -47.4)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn ceneviz_tuccar@@Node3D@32573 0.00 dur deger=-0.042 kare=3 katman=2 anim=idle is= at=(6.1, 0.0, -47.4)
+VISAUDIT_ADAY ayak_gomuk chapter27.tscn osm_sarikli_sivil@@Node3D@33177 0.00 dur deger=-0.032 kare=2 katman=1 anim=idle is= at=(3.9, 0.0, -68.0)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn zaganos@@Node3D@30801 0.00 dur ayak=R deger=0.049 kayma_hiz=0.195 kare=2 katman=2 anim=idle is= at=(7.4, 0.0, -52.3)
+VISAUDIT_ADAY ayak_kayma chapter27.tscn biz_kadin@@Node3D@32028 0.00 is ayak=R deger=0.053 kayma_hiz=0.212 kare=2 katman=2 anim=idle is= at=(9.900001, 0.0, -48.6)
+AUTOTEST PASS chapter=27 variant= outcome=27.1 stayed=3 brig=false genoese=false

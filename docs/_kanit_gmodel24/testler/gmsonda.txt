@@ -1,0 +1,65 @@
+GMODEL bayrak acik=true birlik=true
+GMODEL kopuk ad=sergios atilan_ucgen=30 toplam=2999
+GMODEL kopuk ad=pantepoptes atilan_ucgen=20 toplam=2300
+GMODEL ozet eslenen=43 yuklenen=43 istenen=43 ornek=129 acik=true 
+GMKONMA id=ayasofya kapak_y=35.38 yuzey_y=35.38 fark=0.000 TAMAM
+GMSONDA id=ayasofya ad=ayasofya model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=64.13 kutu=64.0x35.4x62.5 TAMAM
+GMKONMA id=aya_irini kapak_y=28.42 yuzey_y=28.42 fark=-0.000 TAMAM
+GMSONDA id=aya_irini ad=aya_irini model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=32.76 kutu=26.7x32.7x25.7 TAMAM
+GMKONMA id=sergios kapak_y=27.78 yuzey_y=27.78 fark=-0.000 TAMAM
+GMSONDA id=sergios ad=sergios model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=34.31 kutu=30.1x33.3x34.2 TAMAM
+GMKONMA id=havariyun kapak_y=26.44 yuzey_y=26.44 fark=0.000 TAMAM
+GMSONDA id=havariyun ad=havariyun model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=27.41 kutu=26.1x26.5x27.4 TAMAM
+GMKONMA id=pantokrator kapak_y=26.80 yuzey_y=26.80 fark=-0.000 TAMAM
+GMSONDA id=pantokrator ad=pantokrator model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=30.48 kutu=30.4x27.8x30.4 TAMAM
+GMKONMA id=khora kapak_y=20.03 yuzey_y=20.03 fark=-0.000 TAMAM
+GMSONDA id=khora ad=khora model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=20.84 kutu=17.5x20.8x20.3 TAMAM
+GMKONMA id=pammakaristos kapak_y=18.69 yuzey_y=18.69 fark=-0.000 TAMAM
+GMSONDA id=pammakaristos ad=pammakaristos model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=20.71 kutu=18.4x20.7x18.1 TAMAM
+GMSONDA id=lips ad=lips model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=16.23 kutu=16.2x14.9x12.5 TAMAM
+GMSONDA id=pantepoptes ad=pantepoptes model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=13.25 kutu=12.0x13.2x11.1 TAMAM
+GMSONDA id=kalenderhane ad=kalenderhane model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=19.24 kutu=16.6x19.2x16.5 TAMAM
+GMSONDA id=gul ad=gul model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=20.84 kutu=14.4x20.8x13.9 TAMAM
+GMSONDA id=vefa ad=vefa model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=11.27 kutu=11.2x9.8x9.4 TAMAM
+GMSONDA id=myrelaion ad=myrelaion model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=14.23 kutu=14.2x13.5x12.8 TAMAM
+GMSONDA id=andreas ad=andreas model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=16.23 kutu=14.2x16.2x11.0 TAMAM
+GMSONDA id=diomedes ad=diomedes model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=9.25 kutu=9.2x8.4x9.2 TAMAM
+GMSONDA id=peribleptos ad=peribleptos model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=18.82 kutu=16.8x14.3x18.8 TAMAM
+GMKONMA id=studios kapak_y=17.26 yuzey_y=17.26 fark=0.000 TAMAM
+GMSONDA id=studios ad=studios model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=30.06 kutu=30.0x17.3x23.0 TAMAM
+GMSONDA id=petra ad=petra model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=13.43 kutu=12.1x13.4x11.8 TAMAM
+GMKONMA id=blakhernai_kilise kapak_y=9.54 yuzey_y=9.54 fark=0.000 TAMAM
+GMSONDA id=blakhernai_kilise ad=blakhernai_kilise model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=13.85 kutu=10.1x9.6x13.8 TAMAM
+GMKONMA id=galata_kulesi kapak_y=43.24 yuzey_y=43.24 fark=0.000 TAMAM
+GMSONDA id=galata_kulesi ad=galata_kulesi model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=45.09 kutu=23.2x45.0x22.5 TAMAM
+GMKONMA id=palazzo_comune kapak_y=18.94 yuzey_y=18.94 fark=0.000 TAMAM
+GMSONDA id=palazzo_comune ad=palazzo_comune model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=21.24 kutu=18.0x21.2x14.4 TAMAM
+GMKONMA id=san_domenico kapak_y=21.75 yuzey_y=21.75 fark=0.000 TAMAM
+GMSONDA id=san_domenico ad=san_domenico model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=22.68 kutu=21.4x22.6x22.1 TAMAM
+GMSONDA id=san_francesco ad=san_francesco model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=21.81 kutu=13.3x21.8x20.4 TAMAM
+GMSONDA id=san_benedetto ad=san_benedetto model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=11.39 kutu=11.1x11.3x10.5 TAMAM
+GMSONDA id=san_michele ad=san_michele model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=12.02 kutu=9.6x12.0x9.5 TAMAM
+GMSONDA id=galata_loca ad=galata_loca model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=7.81 kutu=7.8x7.1x7.0 TAMAM
+GMSONDA id=ceneviz_evi ad=ceneviz_evi model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=10.66 kutu=9.6x10.6x9.0 TAMAM
+GMSONDA id=galata_ambar ad=galata_ambar model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=25.84 kutu=25.8x16.1x14.1 TAMAM
+GMKONMA id=anemodoulion kapak_y=16.75 yuzey_y=16.75 fark=-0.000 TAMAM
+GMSONDA id=anemodoulion ad=anemodoulion model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=16.93 kutu=7.5x16.9x7.4 TAMAM
+GMKONMA id=arkadius kapak_y=29.40 yuzey_y=29.40 fark=-0.000 TAMAM
+GMSONDA id=arkadius ad=arkadius model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=-0.000 carp=4 olcek=36.07 kutu=6.1x36.0x6.0 TAMAM
+GMKONMA id=markianos kapak_y=11.30 yuzey_y=11.30 fark=0.000 TAMAM
+GMSONDA id=markianos ad=markianos model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=11.42 kutu=2.1x11.4x2.9 TAMAM
+GMSONDA id=philadelphion ad=philadelphion model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=14.23 kutu=6.8x14.2x14.1 TAMAM
+GMKONMA id=milion kapak_y=12.90 yuzey_y=12.90 fark=0.000 TAMAM
+GMSONDA id=milion ad=milion model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=12.99 kutu=5.3x13.0x12.0 TAMAM
+GMKONMA id=zeuksippos kapak_y=8.89 yuzey_y=8.89 fark=0.000 TAMAM
+GMSONDA id=zeuksippos ad=zeuksippos model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=25.05 kutu=25.0x9.0x14.0 TAMAM
+GMKONMA id=nea kapak_y=24.93 yuzey_y=24.93 fark=0.000 TAMAM
+GMSONDA id=nea ad=nea model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=25.04 kutu=24.7x25.0x21.7 TAMAM
+GMSONDA id=degirmen ad=degirmen model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=8.92 kutu=8.9x8.0x7.5 TAMAM
+GMSONDA id=kayikhane ad=kayikhane model=true pismis=0 dokulu=1 ag=1 birlik_yok=0 taban=-0.060 konma_fark=0.000 carp=4 olcek=11.69 kutu=11.7x10.2x11.3 TAMAM
+GMSONDA id=konstantin gm=yok
+GMSONDA id=tauri gm=yok
+GMSONDA id=augustaion gm=yok
+GMSONDA id=hipodrom gm=yok
+GMODEL ozet eslenen=43 yuklenen=43 istenen=43 ornek=152 acik=true
+GMSONDA OZET hata=0

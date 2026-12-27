@@ -1,0 +1,3 @@
+VISAUDIT_ADAY ayak_kayma chapter30.tscn azap2@@Node3D@48471 0.00 is ayak=R deger=0.181 kayma_hiz=0.945 kare=2 katman=2 anim= is= at=(10.0, 12.0, 2.4)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter30.tscn azap2@@Node3D@48471 0.00 is ayak=L deger=0.009 kayma_hiz=0.057 kare=1 katman=2 anim= is= at=(10.0, 12.0, 2.4)
+AUTOTEST PASS chapter=30 variant= outcome=30.1 gun=3/4 pushed=2 boarders=0 duel=true rifle=4

@@ -1,0 +1,9 @@
+RENK tur=okuz_8a5a36 L95=78.0 L50=52.6 ton=25.9 hab=62.6 S50=0.514 S_ort=0.495 gurultu=2.58 n=25791
+RENK tur=okuz_6a4a2a L95=59.9 L50=38.8 ton=29.5 hab=67.9 S50=0.582 S_ort=0.542 gurultu=2.53 n=23522
+RENK tur=okuz_c8a878 L95=81.5 L50=73.2 ton=39.6 hab=86.4 S50=0.343 S_ort=0.335 gurultu=1.97 n=22936
+RENK tur=okuz_4a3a2a L95=40.5 L50=30.5 ton=29.7 hab=69.0 S50=0.536 S_ort=0.458 gurultu=2.06 n=18767
+RENK tur=okuz_b89868 L95=81.5 L50=73.1 ton=37.4 hab=83.4 S50=0.336 S_ort=0.329 gurultu=1.96 n=23411
+RENK tur=okuz_f2e6d0 L95=81.5 L50=73.2 ton=41.9 hab=89.3 S50=0.350 S_ort=0.342 gurultu=2.00 n=22206
+RENK tur=koyun_e8e0d0 L95=84.9 L50=74.3 ton=38.1 hab=83.7 S50=0.335 S_ort=0.335 gurultu=3.38 n=16394
+RENK tur=koyun_esas L95=84.9 L50=74.1 ton=38.4 hab=84.1 S50=0.341 S_ort=0.341 gurultu=3.37 n=16391
+RENK tur=deve_c8a060 L95=85.5 L50=60.3 ton=30.4 hab=69.3 S50=0.541 S_ort=0.523 gurultu=5.13 n=11643

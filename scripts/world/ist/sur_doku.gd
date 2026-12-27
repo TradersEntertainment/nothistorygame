@@ -42,6 +42,17 @@ float vn(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Yakından taş yüzü (p metre): x = renk farkı (-/+), y = yükseklik (m). Dane iki boyda ve yönsüz, çukurcuk 1-2 cm ve seyrek,
+// tarak izi KISA (1,5'e 4 cm) ve yalnız yer yer. ASCI 44: 20 cm'lik uzun oluk ve 8 cm'lik çukur ateş ışığında tahta damarı ve
+// budağı gibi okunuyordu.
+vec2 tas_yuz(vec2 p, float ac, float s) {
+	vec2 d = vec2(cos(ac), sin(ac));
+	float dane = vn(p * 74.0 + s) * 0.55 + vn(p * 29.0 + 5.0) * 0.45 - 0.5;
+	float iz = smoothstep(0.55, 0.85, vn(vec2(dot(p, d) * 66.0, dot(p, vec2(-d.y, d.x)) * 25.0) + s * 19.0)) * smoothstep(0.45, 0.75, vn(p * 2.7 + 17.0 + s));
+	float cuk = smoothstep(0.74, 0.92, vn(p * 41.0 + 11.0 + s));
+	return vec2(dane * 0.26 - iz * 0.09 - cuk * 0.2, dane * 0.0013 - iz * 0.0007 - cuk * 0.0011);
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -121,14 +132,12 @@ void fragment() {
 		hcol *= mix(vec3(0.97, 0.99, 1.02), vec3(1.04, 1.0, 0.93), h21(vec2(sid * 7.0, 2.0)));
 		// kaba yontu: taştan taşa değişen yönde kısa paralel keski oluğu (yakında)
 		float ya = sid * 3.1;
-		vec2 yd = vec2(cos(ya), sin(ya));
-		float yon = vn(vec2(dot(hp, yd) * 34.0, dot(hp, vec2(-yd.y, yd.x)) * 5.0) + sid * 19.0);
-		float olk = smoothstep(0.55, 0.8, yon);
-		float dane = vn(hp * 26.0);
-		float cuk = smoothstep(0.66, 0.9, vn(hp * 9.0 + 11.0));
-		hcol *= 1.0 + 0.16 * (dane - 0.5) * yakin;
-		hcol *= 1.0 - 0.12 * olk * yakin;
-		hcol *= 1.0 - 0.14 * cuk * ince;                                                    // çukurcuk
+		vec2 hyz = vec2(0.0);      // taş yüzü yalnız yakında görünür (kabartması da: bk = yakin)
+		if (yakin > 0.0) {
+			hyz = tas_yuz(hp, ya, sid);
+			hcol *= 1.0 + hyz.x * yakin;
+		}
+		hcol *= 1.0 - 0.1 * smoothstep(0.7, 0.9, vn(hp * 9.0 + 11.0)) * ince;               // su yeniği (yalnız ton)
 		float ust = smoothstep(0.5, 0.95, abs(gnr.y));
 		float hl1 = smoothstep(0.66, 0.8, vn(hp * 5.3 + 7.0 + COLOR.r * 13.0));
 		hcol = mix(hcol, tas * vec3(1.16, 1.1, 0.92), hl1 * (0.3 + 0.2 * ust) * orta);       // açık sarımsı gri liken
@@ -143,7 +152,7 @@ void fragment() {
 		// taşın alt yüzü (taşkın kenarın altı) gölgede: göz hizasında açık şerit okunmasın
 		hcol *= mix(1.0, 0.55, smoothstep(-0.4, -0.8, gnr.y));
 		c = hcol;
-		bh = (dane - 0.5) * 0.004 - olk * 0.0035 - cuk * 0.004 - cat * 0.003;
+		bh = hyz.y - cat * 0.002;
 		bk = yakin;
 	} else if (dikey > 0.5 && orgu > 0.5) {
 		// TUR-11: ince taş örgü (mazgal dişi, korkuluk): "dişin önü düz tek ton levha" (0,42 m'lik sur sırası 0,6 m'lik dişe hiç
@@ -176,7 +185,7 @@ void fragment() {
 		float okys = (okh1 > 0.75 ? osf : 1.0 - osf) * okh;
 		float okr = 0.04 + 0.08 * h21(vec2(obid + 3.3, osi + 8.1));
 		tc = mix(tc, tc * vec3(0.62, 0.6, 0.57), step(okh1, 0.45) * (1.0 - smoothstep(okr * 0.75, okr, okxs + okys * 1.2 + opur)) * orta);
-		tc *= 1.0 + 0.16 * (vn(vec2(u * 21.0, y * 21.0) + osi) - 0.5) * yakin;
+		if (yakin > 0.0) { tc *= 1.0 + 0.16 * (vn(vec2(u * 21.0, y * 21.0) + osi) - 0.5) * yakin; }
 		float olik = smoothstep(0.68, 0.84, vn(vec2(u * 4.1, y * 4.6) + 21.0 + osi * 0.37));
 		tc = mix(tc, tc * vec3(1.07, 1.04, 0.96), olik * 0.4 * orta);
 		tc *= vec3(1.03, 1.0, 0.96);     // gölgede gök ışığıyla yeşile kaçmasın (sıcak gri)
@@ -194,13 +203,24 @@ void fragment() {
 		vec3 ocs = mix(tas * 0.95, tc, orta);
 		c = mix(ocs, harc * 0.62, oj * 0.85);
 		float eb = oew * 1.6;
+		// yakında (oyuncu dişe 0,5 m'de): dane, su yeniği çukurcuk, taştan taşa yön değiştiren keski izi, kılcal çatlak
+		vec2 oq = vec2(u, y);
+		vec2 oyz = vec2(0.0);
+		float ocat = 0.0;
+		if (yakin > 0.0) {
+			oyz = tas_yuz(oq, otn2 * 3.1, otn);
+			ocat = (1.0 - smoothstep(0.0, 0.02, abs(vn(oq * 3.1 + 61.0) - 0.5))) * step(0.8, otn);
+			c *= 1.0 + (oyz.x - ocat * 0.22) * yakin * (1.0 - oj);
+		}
+		bh = (oyz.y - ocat * 0.0015) * (1.0 - oj) - oj * 0.008;
+		bk = yakin;
 		egim2 = vec2(smoothstep(eb, 0.0, (1.0 - obf) * obl + opur) - smoothstep(eb, 0.0, obf * obl + opur),
 			smoothstep(eb, 0.0, (1.0 - osf) * okh + opur) - smoothstep(eb, 0.0, osf * okh + opur)) * 0.75 * ince;
 	} else if (dikey > 0.5) {
 		float P = 2.5;
 		float B = 0.42;
 		float nk = 5.0;
-		float kh = 0.42;    // taş sırası
+		float kh = 0.347;    // taş sırası (altı sıra; 42 cm'lik, 1,6 m'ye varan bloklar yakın kuleyi oyuncak ölçeğinde gösteriyordu)
 		if (tur > 0.5 && tur < 1.5) { P = 3.4; B = 0.30; nk = 3.0; kh = 0.56; }
 		if (tur > 1.5) { P = 1e6; B = 0.0; kh = 0.46; }
 		float yy = y + 0.37;
@@ -240,7 +260,8 @@ void fragment() {
 			float bid = floor(bxu);
 			float hb = h21(vec2(bid, rid));
 			float hb2 = h21(vec2(bid + 3.7, rid * 1.31));
-			float pur = (vn(vec2(u * 40.0, py * 40.0)) - 0.5) * yakin;      // kenar pürüzü (yakında)
+			float pur = 0.0;      // kenar pürüzü (yakında)
+			if (yakin > 0.0) { pur = (vn(vec2(u * 40.0, py * 40.0)) - 0.5) * yakin; }
 			float mh = rp * (0.44 + 0.1 * hb2) + 0.005 * pur;     // yatay harç kalınlığı (m)
 			float y0 = fr * rp;
 			float cH = clamp((min(y0 + hf, mh) - max(y0 - hf, 0.0)) / fy, 0.0, 1.0)
@@ -260,13 +281,13 @@ void fragment() {
 			tcol = mix(tcol, vec3(0.15, 0.085, 0.07) * clamp(kat, 0.7, 1.0), step(hb2, 0.14) * 0.8);
 			tcol = mix(tug * 0.9, tcol, tsec);
 			// yüz dokusu ve kenar aşınması (yakında): kenara doğru koyulaşır, köşesi yer yer kırık
-			tcol *= 1.0 + 0.16 * (vn(vec2(u * 19.0, py * 23.0) + rid) - 0.5) * yakin;
+			if (yakin > 0.0) { tcol *= 1.0 + 0.16 * (vn(vec2(u * 19.0, py * 23.0) + rid) - 0.5) * yakin; }
 			float ke = min(min(y0 - mh, rp - y0), min(x0 - mv, bl - x0));
 			tcol *= mix(1.0, mix(0.78, 1.0, smoothstep(0.0, 0.014, ke + 0.006 * pur)), tsec);
 			// harç: kirli bej-gri, lekeli, yer yer oyulmuş (koyu), üstündeki tuğlanın gölgesinde (girinti)
 			// tuğla bandında harç tuğla tozuyla pembemsi ve tuğladan az açık (şerit şerit "Lego" değil); kumlu dane yakında
 			vec3 hc = mix(harc, tug * 1.25, 0.22) * (0.82 + 0.2 * vn(vec2(u * 5.0, rid * 1.9)));
-			hc *= 1.0 + 0.18 * (vn(vec2(u * 55.0, py * 60.0)) - 0.5) * yakin;
+			if (yakin > 0.0) { hc *= 1.0 + 0.18 * (vn(vec2(u * 55.0, py * 60.0)) - 0.5) * yakin; }
 			float oy = smoothstep(0.6, 0.76, vn(vec2(u * 3.7 + 11.0, rid * 1.7)));
 			hc *= 1.0 - 0.3 * oy * tsec;
 			float glg = smoothstep(0.55, 1.0, clamp(y0 / max(mh, 1e-3), 0.0, 1.0)) * step(y0, mh);
@@ -276,24 +297,30 @@ void fragment() {
 		}
 		// taş kuşağı (hatıl içindeyken komşu sıranın değerleri: yalnız kenar karışımında kullanılır)
 		// TUR-10: derzler cetvel değil (yakında ±2 cm dalgalanır: el ile yontulmuş blok)
-		float dlg = (vn(vec2(u * 1.6, y * 1.4) + 5.0) - 0.5) * 0.045 * orta;
+		float dlg = 0.0;
+		if (orta > 0.0) { dlg = (vn(vec2(u * 1.6, y * 1.4) + 5.0) - 0.5) * 0.045 * orta; }
 		float sy = py - B + dlg;
 		if (sy < 0.0) { sy += P; }
 		float si = floor(sy / kh);
 		float sf = fract(sy / kh);
 		float ci = si + per * 11.0;
-		float bl = 0.85 + 0.75 * h21(vec2(ci, 3.1));
-		if (tur > 1.5) { bl = 1.15; }
+		float bl = 0.45 + 0.5 * h21(vec2(ci, 3.1));
+		if (tur > 0.5) { bl = 0.65 + 0.6 * h21(vec2(ci, 3.1)); }
+		if (tur > 1.5) { bl = 0.9; }
 		float off = h21(vec2(ci, 9.7)) * bl;
-		float bx = (u + off + (vn(vec2(u * 0.9, y * 2.1) + 9.0) - 0.5) * 0.05 * orta) / bl;
+		float bx = u + off;
+		if (orta > 0.0) { bx += (vn(vec2(u * 0.9, y * 2.1) + 9.0) - 0.5) * 0.05 * orta; }
+		bx /= bl;
 		float bid = floor(bx);
 		float bf = fract(bx);
+		vec3 tc = tas;
+		if (orta > 0.0) {      // blok ayrıntısı orta ile karışır; uzakta (orta 0) hiç hesaplanmaz
 		float tn = h21(vec2(bid, ci));
 		float tn3 = h21(vec2(bid + 1.1, ci + 0.7));
 		// TUR-8: blok tonu parlaklık + hafif sıcak/soğuk (eski "kumtaşı" sarısı güneşte düz SARI DİKDÖRTGEN okunuyordu);
 		// blok kenarı içe doğru yumuşak kararır (aşınmış taş, keskin kenarlı levha değil)
 		// TUR-10: bloktan bloğa ton farkı iki katı (0,8–1,1; soğuk gri ↔ bal), yer yer onarım taşı (koyu gri)
-		vec3 tc = tas * (0.8 + 0.3 * tn);
+		tc = tas * (0.8 + 0.3 * tn);
 		tc *= mix(vec3(0.96, 0.985, 1.03), vec3(1.05, 1.0, 0.925), h21(vec2(bid + 5.3, ci)));
 		tc = mix(tc, tas * vec3(0.78, 0.78, 0.8), step(0.93, tn3) * 0.8);
 		// blok ölçeğinde yıpranma yaması: komşu bloklar birlikte koyulaşır (iri gürültü × blok tonu), kenarı yumuşak
@@ -313,7 +340,7 @@ void fragment() {
 		float kirik = step(kh1, 0.4) * (1.0 - smoothstep(kr * 0.8, kr, kxs + kys * 1.3 + kpur));
 		tc = mix(tc, tc * vec3(0.66, 0.64, 0.6), kirik * orta);
 		// TUR-10: taş yüzü (yakında): gözenek, liken lekesi (açık sarımsı gri) ve koyu benek
-		tc *= 1.0 + 0.14 * (vn(vec2(u * 17.0, y * 17.0) + ci) - 0.5) * yakin;
+		if (yakin > 0.0) { tc *= 1.0 + 0.14 * (vn(vec2(u * 17.0, y * 17.0) + ci) - 0.5) * yakin; }
 		float lik = smoothstep(0.7, 0.86, vn(vec2(u * 3.4, y * 3.8) + 21.0 + ci * 0.37));
 		tc = mix(tc, tc * vec3(1.06, 1.05, 0.9), lik * 0.35 * orta);
 		float ben = smoothstep(0.7, 0.92, vn(vec2(u * 14.0, y * 15.0) + 41.0));
@@ -338,6 +365,11 @@ void fragment() {
 				tc = mix(tc, harc * 0.95, mj * ince);
 			}
 		}
+		// TUR-11: taş kuşağında da kenar kabartması (yakında; hatılda yok)
+		float eb2 = ew * 1.3;
+		egim2 = vec2(smoothstep(eb2, 0.0, (1.0 - bf) * bl + kpur) - smoothstep(eb2, 0.0, bf * bl + kpur),
+			smoothstep(eb2, 0.0, (1.0 - sf) * kh + kpur) - smoothstep(eb2, 0.0, sf * kh + kpur)) * 0.6 * ince * (1.0 - covB);
+		}
 		// derzler kutu süzgeçli: yatay sıra derzi ortada ince çizgi olarak kalır (uzakta ortalama), dikey derz yakında
 		float jw = 0.04;
 		float jy0 = sf * kh;
@@ -353,10 +385,6 @@ void fragment() {
 		vec3 cs = mix(tas * 0.98, tc, orta);
 		cs = mix(cs, harc * 0.78, j * 0.75);
 		c = mix(cs, bcol, covB);
-		// TUR-11: taş kuşağında da kenar kabartması (yakında; hatılda yok)
-		float eb2 = ew * 1.3;
-		egim2 = vec2(smoothstep(eb2, 0.0, (1.0 - bf) * bl + kpur) - smoothstep(eb2, 0.0, bf * bl + kpur),
-			smoothstep(eb2, 0.0, (1.0 - sf) * kh + kpur) - smoothstep(eb2, 0.0, sf * kh + kpur)) * 0.6 * ince * (1.0 - covB);
 	} else {
 		// yatay (yürüme yolu, kule terası, rıhtım): döşeme taşı
 		// TUR-14 ("yakında kiremit-kahve, iri, düz kesme taş"; taşıma 9 ve 11 "hâlâ kötü" 3): 0,9 m'lik eşit kare ızgara,
@@ -365,7 +393,8 @@ void fragment() {
 		// (dalgalı, toz/toprak dolu, yer yer otlanmış), taş taş ton (solgun gri-bej; soğuk gri ↔ bal), aşınmış ve
 		// yuvarlanmış kenar, kırık köşe, kılcal çatlak, ayak izi aşınması (açık yama) ve yağmur lekesi; kabartma türev
 		// normaliyle (derz girintisi, kenar yuvarlanması).
-		vec2 P = lxz;
+		// taşlar ufak (sıra 0,26–0,43 m, boy 0,3–0,73 m): sur yolunda 0,95 m'lik karolar iri ve tek renk okunuyordu
+		vec2 P = lxz * 1.3;
 		float fwp = max(fwidth(P.x) + fwidth(P.y), 1e-4);
 		float ince_d = 1.0 - smoothstep(0.02, 0.09, fwp);
 		float orta_d = 1.0 - smoothstep(0.08, 0.3, fwp);
@@ -408,9 +437,12 @@ void fragment() {
 		float tn = h21(vec2(tid, rid));
 		float tn2 = h21(vec2(tid + 7.3, rid + 1.9));
 		// gri-bej ama gök ışığına karşı sıcak (nötr gri gölgede camgöbeği okunuyor; eski kahve 1,06 0,9 0,74 kadar değil)
-		vec3 dos = tas * vec3(1.1, 0.985, 0.85) * (0.82 + 0.22 * tn);
-		dos *= mix(vec3(0.98, 0.995, 1.01), vec3(1.04, 1.0, 0.94), tn2);
-		dos = mix(dos, tas * vec3(0.86, 0.82, 0.76), step(0.92, h21(vec2(tid + 3.1, rid))) * 0.7);   // onarım taşı (koyu)
+		vec3 dos = tas * vec3(1.1, 0.985, 0.85) * (0.68 + 0.42 * tn);
+		dos *= mix(vec3(0.94, 0.99, 1.04), vec3(1.09, 1.0, 0.86), tn2);
+		dos = mix(dos, tas * vec3(0.86, 0.82, 0.76), step(0.88, h21(vec2(tid + 3.1, rid))) * 0.7);   // onarım taşı (koyu)
+		// tuğla kırığıyla yamanmış tek tük taş; çiğnenen yere sinmiş toprak
+		dos = mix(dos, vec3(0.4, 0.235, 0.16) * kat * (0.8 + 0.4 * vn(P * vec2(3.0, 14.0))), step(0.95, h21(vec2(tid + 8.7, rid + 2.9))) * 0.75);
+		dos = mix(dos, vec3(0.3, 0.235, 0.165) * kat, 0.42 * smoothstep(0.52, 0.78, vn(P * 0.45 + 31.0) * 0.7 + vn(P * 1.7) * 0.3));
 		// aşınmış kenar: kenara doğru hafif koyu ve yuvarlanmış
 		float kenar = smoothstep(0.0, 0.05 + 0.04 * tn2, kk + tpur);
 		dos *= mix(0.86, 1.0, kenar * ince_d + (1.0 - ince_d));
@@ -422,8 +454,11 @@ void fragment() {
 		float kirk = kc * (1.0 - smoothstep(kr * 0.75, kr, kxs + kys * 1.2 + tpur));
 		dos = mix(dos, harc * vec3(0.78, 0.72, 0.62), kirk * 0.7 * orta_d);
 		// yüz: dane, kılcal çatlak, ayak izi aşınması (açık yama), yağmur lekesi
-		float dn2 = vn(P * 23.0 + tid);
-		dos *= 1.0 + 0.12 * (dn2 - 0.5) * yakin;
+		float dn2 = 0.5;
+		if (yakin > 0.0) {
+			dn2 = vn(P * 23.0 + tid);
+			dos *= 1.0 + 0.12 * (dn2 - 0.5) * yakin;
+		}
 		float cv = 1.0 - smoothstep(0.0, 0.025, abs(vn(P * vec2(2.7, 3.1) + tid * 3.7) - 0.5));
 		float catd = cv * step(0.8, h21(vec2(tid + 5.5, rid + 2.2))) * ince_d * smoothstep(0.35, 0.6, vn(P * 1.3 + tid));
 		dos *= 1.0 - 0.16 * catd;
@@ -435,8 +470,23 @@ void fragment() {
 		// derz: toz/toprak dolu, yer yer otlanmış (yalnız derzde; döşemenin üstü yeşil değil)
 		vec3 dz = mix(harc * vec3(0.74, 0.68, 0.58), vec3(0.2, 0.21, 0.13) * kat, smoothstep(0.62, 0.8, vn(P * 1.9 + 5.0)) * 0.55);
 		vec3 dc = mix(dz, dos, dj);
-		c = mix(tas * (0.8 + 0.2 * tn), dc, yat_y);
-		bh = ((dj - 1.0) * 0.012 + (kenar - 1.0) * 0.006 + (dn2 - 0.5) * 0.002 - catd * 0.002 - kirk * 0.008) * yat_y;
+		// eğik yüz (kule kaidesinin omzu): düz boyalı üçgenler gibiydi → yontma kapak taşları: blok blok ton, keski izi, dik derz,
+		// yağmurun yığdığı toprak
+		vec3 ec = dc;
+		vec2 eyz = vec2(0.0);
+		float ed = 1.0;
+		if (yat_y < 1.0) {      // düz döşemede (yat_y 1) eğik yüz karışmaz
+			float eu = u / 1.1 + 0.37;
+			float es = h21(vec2(floor(eu), 7.0));
+			vec2 ep = vec2(u, y * 1.5);
+			eyz = tas_yuz(ep, es * 3.1, es);
+			float ej = (0.5 - abs(fract(eu) - 0.5)) * 1.1 + (vn(ep * 9.0) - 0.5) * 0.012;
+			ed = mix(1.0, smoothstep(0.006, 0.026, ej), ince);
+			ec = tas * (0.74 + 0.34 * es) * (1.0 + eyz.x * yakin) * (0.86 + 0.28 * vn(ep * 1.9 + 3.0)) * mix(0.5, 1.0, ed);
+			ec = mix(ec, vec3(0.25, 0.195, 0.135) * kat, smoothstep(0.42, 0.78, vn(ep * vec2(1.3, 2.2) + 19.0)) * 0.6 * orta);
+		}
+		c = mix(ec, dc, yat_y);
+		bh = ((dj - 1.0) * 0.012 + (kenar - 1.0) * 0.006 + (dn2 - 0.5) * 0.002 - catd * 0.002 - kirk * 0.008) * yat_y + (eyz.y + (ed - 1.0) * 0.012) * (1.0 - yat_y);
 		bk = yakin;
 	}
 	// TUR-10: döküntü taşı (köşe alfası 0,5; sur_kule._moloz_tas): yerde yatan yuvarlanmış taş. Duvar deseni (yerde tuğla
@@ -447,16 +497,20 @@ void fragment() {
 		vec3 tw = vec3(t2.x, 0.0, t2.y) * egim2.x + vec3(0.0, egim2.y, 0.0);
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * tw);
 	}
+	// Türevler dalın DIŞINDA: dalın içinde alınınca yakınlık sınırındaki 2×2 pikselde tanımsızdı, normal bozuluyor, taşta
+	// gözle birlikte gezen siyah noktalı çizgi çıkıyordu
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	float bhx = dFdx(bh);
+	float bhy = dFdy(bh);
 	if (bk > 0.001 && moloz < 0.5) {
 		// TUR-14: türev kabartması (görüş uzayı): yükseklik alanının ekran türevlerinden yüzey eğimi
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
 		vec3 nn0 = normalize(NORMAL);
 		vec3 r1 = cross(dpy, nn0);
 		vec3 r2 = cross(nn0, dpx);
 		float det = dot(dpx, r1);
-		vec3 grd = sign(det) * (dFdx(bh) * r1 + dFdy(bh) * r2);
-		NORMAL = normalize(mix(nn0, normalize(abs(det) * nn0 - grd), clamp(bk, 0.0, 1.0)));
+		vec3 grd = sign(det) * (bhx * r1 + bhy * r2);
+		NORMAL = normalize(mix(nn0, normalize(abs(det) * nn0 - grd + nn0 * 1e-12), clamp(bk, 0.0, 1.0)));
 	}
 	if (moloz > 0.5) {
 		c = tas * vec3(1.0, 0.96, 0.9) * (0.7 + 0.25 * vn(wpos.xz * 2.7 + wpos.y * 1.9)) * (0.85 + 0.15 * h21(floor(wpos.xz * 1.3)));
@@ -475,7 +529,7 @@ void fragment() {
 	float yos = smoothstep(0.5, 0.85, vn(vec2(u * 0.4, y * 0.6) + 17.0)) * (1.0 - smoothstep(0.0, 2.6, dip));
 	if (tur > 0.5 && tur < 1.5) { yos = max(yos, smoothstep(0.6, 0.9, vn(vec2(u * 0.3, y * 0.5) + 3.0)) * (1.0 - smoothstep(0.0, 4.0, dip))); }
 	// yosun yakında lekeli (düz yeşil boya değil)
-	yos *= mix(1.0, 0.55 + 0.9 * vn(vec2(u * 9.0, y * 9.0) + 31.0), yakin);
+	if (yakin > 0.0) { yos *= mix(1.0, 0.55 + 0.9 * vn(vec2(u * 9.0, y * 9.0) + 31.0), yakin); }
 	c = mix(c, vec3(0.17, 0.21, 0.10) * kat, clamp(yos * 0.42, 0.0, 0.6) * dikey * (1.0 - moloz));
 	// uzak katman (pişmiş, köşe rengi açılmış): yakındaki derz/akıntı/dip kararmasının ortalaması kadar koyulaşır
 	if (yerel_dip < 0.5) { c *= 1.08; }      // SUR-5: uzak katman yakından koyu-kahve okunuyordu (uzak_kara_400m)

@@ -1,0 +1,68 @@
+From d7b129408899c3c2a9857a36ff0fdc72b3dc2260 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:21:42 +0000
+Subject: [PATCH 2/5] =?UTF-8?q?HIZ=2044:=20ordug=C3=A2h=20hayvanlar=C4=B1?=
+ =?UTF-8?q?=20ayn=C4=B1=20a=C4=9F=C4=B1=20yeniden=20pi=C5=9Firmiyor,=20bir?=
+ =?UTF-8?q?le=C5=9Fik=20a=C4=9F=20bir=20kez=20kuruluyor?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Modelden pişen birikim tohum, baş açısı ve takıma bağlı değil ama anahtarda vardı; birleşik ağ da her canlıda baştan
+kuruluyordu. ordu_esit 326 öğe özeti eşit.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/world/ist/canli_kit.gd   | 8 +++++++-
+ scripts/world/ist/ordugah_kit.gd | 4 ++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/scripts/world/ist/canli_kit.gd b/scripts/world/ist/canli_kit.gd
+index 3e15550fd..91b0ad7cc 100644
+--- a/scripts/world/ist/canli_kit.gd
++++ b/scripts/world/ist/canli_kit.gd
+@@ -847,6 +847,11 @@ static func birikim_ob(tur: String, lod: int, opt := {}) -> Acc:
+ 	o["bas_yaw"] = snappedf(float(o.get("bas_yaw", 0.0)), 15.0)
+ 	o["adim"] = snappedf(float(o.get("adim", 0.0)), 0.125)
+ 	var k := _anahtar(tur, lod, o) + "|%d" % (int(o.get("tohum", 0)) % 6)
++	if HayvanModel.var_mi(tur):
++		# HIZ 44: modelden pişen birikim (_model_birikim) yalnız bunlara bağlı; tohum, baş açısı ve takım ayrı anahtar açıp
++		# aynı ağı yeniden boyatıyordu (sahra topunun 22 öküzü: 38 pişirme, 87 ms)
++		k = "M|%s|%d|%s|%s|%s|%s" % [tur, lod, (o["renk"] as Color).to_html() if o.has("renk") else "-", o.get("poz", "dur"), o.get("H", ""),
++			fposmod(float(o.get("adim", 0.25)), 1.0) < 0.5]
+ 	if _acc_cache.has(k):
+ 		return _acc_cache[k]
+ 	if _acc_cache.size() > 600:
+@@ -1036,4 +1041,5 @@ static func bld_ekle(b: Object, tur: String, pos: Vector3, yaw_deg: float, opt :
+ 			body.add_child(mi)
+ 		var a: Acc = mi.get_meta("canli_acc")
+ 		a.add(birikim_ob(tur, L, opt), xf)
+-		mi.mesh = a.mesh()
++		# HIZ 44: ağ her canlıda baştan kurulmaz (n canlı n² iş); Bld.done bir kez kurar
++		(b.get("canli_bekler") as Dictionary)[mi] = a
+diff --git a/scripts/world/ist/ordugah_kit.gd b/scripts/world/ist/ordugah_kit.gd
+index 7acfbdf64..0d72be72d 100644
+--- a/scripts/world/ist/ordugah_kit.gd
++++ b/scripts/world/ist/ordugah_kit.gd
+@@ -70,6 +70,7 @@ class Bld:
+ 	var uv2 := PackedVector2Array()
+ 	## kip 1 bayrakların en uzun boyu: sınır kutusu payı (gölgelendirici bayrağı rüzgâr yönüne çevirir)
+ 	var kumas_pay := 0.0
++	var canli_bekler := {}              # HIZ 44: MeshInstance3D -> birikim (IstCanliKit.bld_ekle); ağları done()'da kurulur
+ 	var hayvan_noktalari: Array = []    # yalnız testte: pişen canlıların [ayak noktası, tür] listesi (zemin denetimi)
+ 	static var _mats := {}
+ 
+@@ -294,6 +295,9 @@ class Bld:
+ 			if nm != "":
+ 				mi.name = nm
+ 			host.add_child(mi)
++		for cm: MeshInstance3D in canli_bekler:
++			cm.mesh = canli_bekler[cm].mesh()
++		canli_bekler.clear()
+ 		if body != null:
+ 			if nm != "":
+ 				body.name = nm + "_katı"
+-- 
+2.43.0
+

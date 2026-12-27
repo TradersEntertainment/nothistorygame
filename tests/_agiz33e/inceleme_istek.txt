@@ -1,0 +1,17 @@
+Kör görsel inceleme (G33e). Aşağıdaki şerit resimlerinin her birini Read aracıyla TAM BOY aç ve ayrı ayrı değerlendir.
+Her şerit bir oyun karakterinin konuşurken ağzının ardışık 12 karesidir (15 kare/sn); her karenin altında satır içi
+zaman ve o anda söylenen ses yazılı (köşeli parantez içindeki büyük harf = o anki ses, "·" = ses arası / sessizlik).
+Başlıktaki "Şerit <kod>" yalnız bir addır; şeritlerin hangi sürümden geldiği konusunda hiçbir bilgi yoktur.
+
+Her şerit için 1–10 puan ver (10 = gerçek bir insanın konuşması gibi inandırıcı; 1 = konuşuyor gibi görünmüyor):
+ (a) dudak şekli sese uyuyor mu (A'da geniş açık, E/I'da yayvan, O/U'da yuvarlak ve öne, M/B/P'de dudaklar kapalı,
+     sessizlikte ağız kapalı)
+ (b) açılıp kapanma doğal ve görünür mü (kareden kareye ağız açıklığı belirgin değişiyor mu; ünlüde açılıp
+     ünsüzde kapanmaya gidiyor mu; yarı açık donma var mı)
+ (c) ağız içi, dişler, ağız köşeleri, dudak görünüşü (dişler sıra halinde ve ortada mı; ağız içi düz siyah delik mi;
+     köşeler temiz mi; dudak dolgunluğu okunuyor mu; tek yana kayık mı)
+Her puanın yanına bir iki cümleyle en önemli kusuru yaz. Puanları yükseltmeye ya da düşürmeye eğilimli olma; yalnız
+gördüğünü puanla. Yanıtının sonunda her şerit için tek satır özet ver:
+PUAN <kod> a=<n> b=<n> c=<n>
+
+Şeritler:

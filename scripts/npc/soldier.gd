@@ -15,7 +15,14 @@ var _eyes: Node3D
 var _t := 0.0
 var _last_pos := Vector3.ZERO
 var talking := false
-var look_target: Node3D
+var look_target: Node3D:
+	set(v):
+		if v != null and v == look_target and has_meta(&"_hud_turned"):
+			remove_meta(&"_hud_turned")      # bölüm aynı bakışı kendisi de verdi: söz bitince geri alınmaz (Dinle.al)
+		look_target = v
+		bakis_kare = Engine.get_process_frames()
+var bakis_kare := -1       # bakışın en son verildiği kare (Dinle)
+var chatting := false      # sohbet halkasında sırası gelen (scripts/npc/sohbet.gd): el, baş ve dudak konuşur
 ## İş odağı (Stage.grip_hold): >0 iken look_target gövdeyi çevirmez; work_at işin dünya noktasıdır (yoksa Vector3.INF).
 var work_focus := 0
 var work_at := Vector3.INF
@@ -41,6 +48,7 @@ static func huseyin_hat() -> String:
 
 
 const Kumas := preload("res://scripts/npc/kumas.gd")
+const Donus := preload("res://scripts/npc/donus.gd")
 
 func _init(p_coat := Color("b3262d"), p_pose := "stand", p_hat := "bork") -> void:
 	coat = p_coat
@@ -51,6 +59,7 @@ func _init(p_coat := Color("b3262d"), p_pose := "stand", p_hat := "bork") -> voi
 func _ready() -> void:
 	Props.share_meshes = true          # aynı ölçülü parçalar kişiler arasında paylaşılır (kurulum hızı)
 	add_to_group("soldiers")
+	set_meta("dogum_kare", Engine.get_process_frames())
 	Unclip.settle(self)
 	_t = randf() * 10.0
 	_body = Node3D.new()
@@ -143,6 +152,9 @@ func _ready() -> void:
 		Props.cyl(bucket, 0.13, 0.22, Vector3(0, -0.1, 0), Color("6b4a2e"), Vector3.ZERO, 10, 0.15)
 		Props.cyl(bucket, 0.135, 0.03, Vector3(0, -0.02, 0), Color("4a4d52"), Vector3.ZERO, 10)
 		Props.cyl(bucket, 0.125, 0.02, Vector3(0, 0.0, 0), Color("f0dc9a"), Vector3.ZERO, 10)
+		if EsyaModel.k38_el(bucket, "yag_kovasi") != null:
+			bucket.position = Vector3(0, -0.285, 0.02)      # kulp avuçta (ilkelde kova elin altında asılı, kulpsuzdu)
+			bucket.set_meta("esya_tur", "bucket")
 	CharKit.bake(self, [_body, legs[0], legs[1], knees[0], knees[1], _arm_l, _arm_r, elbow_l, elbow_r, _head, _eyes, brows], [_mouth, _hat_node], [_eyes, brows])
 	Props.interactable(self, "soldier", Vector3(0.7, 1.9, 0.7), Vector3(0, 0.95, 0)).collision_layer = 0
 	rig = Rig.new(self, {"body": _body, "head": _head, "arm_l": _arm_l, "arm_r": _arm_r, "leg_l": legs[0],
@@ -150,6 +162,8 @@ func _ready() -> void:
 		"knee_l": knees[0], "knee_r": knees[1], "elbow_l": elbow_l, "elbow_r": elbow_r})
 	preload("res://scripts/npc/g_deri.gd").giydir(self, rig)      # G25: kadro modeli
 	Props.share_meshes = false
+	if hat == "fez":
+		_fes_tak()
 
 
 ## "haul": iki el halatın üstünde. Halata uzak omuzdaki el öne (yüke doğru) uzanır, yakındaki el kalçanın yanında kalır;
@@ -179,11 +193,72 @@ func _grip_rope() -> void:
 		Rig.reach(arm, el, p, Vector3(0, -1, 0) + (out.normalized() * 0.7 if out.length() > 0.01 else Vector3.ZERO))
 
 
-## Başlığı çıkar (Hüseyin fesi arkasına saklar): başta beyaz takke kalır
+## GDERI_HALAT0=1: halat tutuşunun ve yaslanışın eskisi (GDeri._halat_tut)
+static var HALAT := not OS.has_environment("GDERI_HALAT0")
+## Halatçının yeri (tests/_k38/halat.tscn taraması: üç modelde, çekişin her anında iki el de tutar): halat bu kadar yanında
+## ve yüksekte, gövde halata bu kadar dönük (rad)
+## GOZ_K43_KOL2: çekiş gövdesinde (HALAT_GOVDE, aşağıda) halat bel hizasında, gövde halata neredeyse yan dönük
+static var HALAT_GOVDE := not OS.has_environment("GDERI_HALATGOVDE0")
+static var HALAT_CEK := not OS.has_environment("GDERI_HALATCEK0")
+static var HALAT_YAN := 0.24 if HALAT_GOVDE else 0.26
+static var HALAT_Y := 1.0 if HALAT_GOVDE else 1.12
+static var HALAT_DON := 1.25 if HALAT_GOVDE else 0.9
+## Arkadaki elin kökten serbest uca en çok uzaklığı (çekişte yaslanınca): halat burada elden çıkıp sarkar
+static var HALAT_SON := 0.8 if HALAT_GOVDE else 0.4
+
+## Yükün yönü (halatın yük ucu) kişinin baktığı yöne göre, yatay açı (rad)
+func _yuk_acisi() -> float:
+	if not HALAT or rope.size() < 2 or not is_inside_tree():
+		return 0.0
+	var d: Vector3 = (rope[0] as Vector3) - (rope[1] as Vector3)
+	var par := get_parent_node_3d()
+	if par:
+		d = par.global_basis * d
+	d = global_basis.inverse() * d
+	return atan2(d.x, d.z) if Vector2(d.x, d.z).length() > 0.01 else 0.0
+
+
+## Kadro modelinin başlığı modele pişik (Hüseyin: sarıklı kırmızı takke), bebeğin fesi de giyinmede gizleniyor: fes hiç
+## görünmüyordu. Fes modelin baş kemiğine, takkenin üstüne geçer; çıkarınca altından takke ve sarık görünür.
+var _fes: Node3D
+
+## Takkenin yeri, modelin dinlenme uzayında (model +x'e bakar, boyu 1,0; ölçüm: tests/_cevre/kh_dene.gd "fes")
+const FES_YERI := {"huseyin": AABB(Vector3(-0.0855, 0.942, -0.0665), Vector3(0.115, 0.098, 0.115))}
+
+func _fes_tak() -> void:
+	var gd := get_node_or_null("GDeri")
+	while gd != null and not gd.giyili():
+		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(gd) or gd.is_queued_for_deletion():
+			return
+	if gd == null or _fes != null or not FES_YERI.has(String(gd.ad)) or not has_hat_on():
+		return
+	var sk: Skeleton3D = gd.skel
+	var b := sk.find_bone("Head")
+	var f := EsyaModel.kur("esya_yedek_fes", FES_YERI[String(gd.ad)], {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0)})
+	if b < 0 or f == null:
+		return
+	_fes = BoneAttachment3D.new()
+	_fes.name = "Fes"
+	(_fes as BoneAttachment3D).bone_name = "Head"
+	sk.add_child(_fes)
+	var ic := Node3D.new()
+	ic.transform = sk.get_bone_global_rest(b).affine_inverse()
+	_fes.add_child(ic)
+	# Sarık arkada aşağı iner: fes de onunla birlikte 8° geriye yatar (düzken takke arkadan fesin içinden çıkıyordu)
+	var orta := (FES_YERI[String(gd.ad)] as AABB).get_center()
+	f.transform = Transform3D(Basis.IDENTITY, orta) * Transform3D(Basis(Vector3.BACK, deg_to_rad(8.0)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -orta) * f.transform
+	ic.add_child(f)
+
+
+## Başlığı çıkar (Hüseyin fesi arkasına saklar): modelde takke ve sarık, bebekte beyaz takke kalır
 func take_off_hat() -> void:
 	if _hat_node == null or not _hat_node.visible:
 		return
 	_hat_node.visible = false
+	if _fes != null:
+		_fes.visible = false
+		return
 	Props.ball(_head, 0.24, Vector3(0, 0.16, 0), Color("f3efe4"), Vector3(1.1, 0.7, 1.1), 8)
 
 
@@ -191,26 +266,122 @@ func has_hat_on() -> bool:
 	return _hat_node != null and _hat_node.visible
 
 
+## GOZ_K43_KOL2 md. 1 ("halat çeken er çekmiyor, tutuyor"): gövde ayak ucundan kalas gibi devriliyordu (iki bacak düz, ayaklar
+## bitişik). Şimdi çekişin gövdesi: leğen iner ve yükten geri kayar, gövde 14-20° geri yaslanır, yüke yakın ayak önde dayanır
+## (bacak uzun), ağırlık arkadaki bükük bacakta; tabanlar yerde düz; baş yüke bakar. GDERI_HALATGOVDE0=1: eskisi
+static var CEK_YAS := 0.27        # geri yaslanma (rad)
+static var CEK_IN := 0.1          # leğenin inişi (m)
+static var CEK_ON := 0.24         # öndeki ayağın kökten yüke doğru yeri (m)
+static var CEK_ARKA := -0.24      # arkadaki ayağın yeri
+static var CEK_BAS := 0.7         # başın yüke dönüşü (yük açısının payı)
+const CEK_BILEK := 0.0765         # ayak bileğinin tabandan yüksekliği (GDeri.RIG_TABAN)
+var _cekis := false
+
+func _cekis_govde() -> void:
+	_cekis = true
+	var yuk := _yuk_acisi()
+	var u := Vector3(sin(yuk), 0.0, cos(yuk))      # yüke (kök uzayı)
+	var v := Vector3(cos(yuk), 0.0, -sin(yuk))
+	var yas := CEK_YAS + heave * 0.13 + sin(_t * 1.7 + position.x * 1.3) * 0.03
+	_body.rotation = Vector3(-yas * cos(yuk), 0.0, yas * sin(yuk))
+	# Halat göbeğin önünden geçer: iri gövde halattan o kadar açık durur
+	var par := get_parent_node_3d()
+	var ip: Vector3 = global_transform.affine_inverse() * (par.to_global(rope[0]) if par else rope[0])
+	ip = Vector3(ip.x, 0.0, ip.z)
+	ip -= u * ip.dot(u)
+	var ac := 0.0
+	var gd := get_node_or_null("GDeri")
+	if gd != null and ip.length() > 0.05:
+		ac = clampf(float(gd.call("gobek_on", HALAT_Y + CEK_IN)) + 0.05 - ip.length(), 0.0, 0.14)
+	_body.position = -ip.normalized() * ac + Vector3(0.0, -CEK_IN - heave * 0.05, 0.0)
+	var bi := _body.transform.affine_inverse()
+	for i in _legs.size():
+		var onde := _legs[i].position.x * sin(yuk) > 0.0
+		# Çekişte ("hey-yap") ayaklar sırayla kalkıp yeniden dayanır
+		var ph := heave * TAU + (0.0 if onde else PI)
+		var t := u * ((CEK_ON if onde else CEK_ARKA) - heave * 0.05) + v * (_legs[i].position.x * cos(yuk) * 1.2)
+		t.y = CEK_BILEK + maxf(0.0, sin(ph)) * minf(heave, 0.6) * 0.09
+		var burun := Vector3(sin(yuk * (0.6 if onde else 0.15)), 0.0, cos(yuk * (0.6 if onde else 0.15)))
+		_bacak_koy(i, bi * t - _legs[i].position, (bi.basis * burun).normalized())
+	if _head:
+		_head.quaternion = (_body.quaternion.inverse() * Quaternion(Vector3.UP, yuk * CEK_BAS)).slerp(Quaternion(Vector3.UP, yuk * CEK_BAS), 0.35)
+
+
+## Bacak: bileği d'ye (kalçadan, gövde uzayında) götürür; diz burnun yönüne bükülür
+func _bacak_koy(i: int, d: Vector3, on: Vector3) -> void:
+	var kn := _knees[i]
+	var an := kn.get_node_or_null("Ankle") as Node3D
+	var a := absf(kn.position.y)
+	var b := absf(an.position.y) if an else a
+	var m := clampf(d.length(), absf(a - b) + 0.02, (a + b) * 0.999)
+	var y := -d.normalized()
+	var z := (on - y * on.dot(y)).normalized()
+	var al := acos(clampf((a * a + m * m - b * b) / (2.0 * a * m), -1.0, 1.0))
+	_legs[i].basis = Basis(y.cross(z), y, z) * Basis(Vector3.RIGHT, -al)
+	kn.rotation = Vector3(PI - acos(clampf((a * a + b * b - m * m) / (2.0 * a * b), -1.0, 1.0)), 0.0, 0.0)
+
+
+## Tabanlar yere düz (Rig.extremities'ten sonra: o yalnız öne-arkaya eğimi giderir)
+func _cekis_bilek() -> void:
+	var yuk := _yuk_acisi()
+	for i in _legs.size():
+		var an := _knees[i].get_node_or_null("Ankle") as Node3D
+		if an:
+			var onde := _legs[i].position.x * sin(yuk) > 0.0
+			an.quaternion = (_body.quaternion * _legs[i].quaternion * _knees[i].quaternion).inverse() * Quaternion(Vector3.UP, yuk * (0.6 if onde else 0.15))
+
+
+## Halat bırakıldı: çekişin yazdığı eksenler (öbür pozlar yalnız x yazar) dinlenmeye döner
+func _cekis_birak() -> void:
+	_cekis = false
+	_body.position = Vector3.ZERO
+	_body.rotation = Vector3.ZERO
+	for i in _legs.size():
+		_legs[i].rotation = Vector3.ZERO
+		_knees[i].rotation = Vector3.ZERO
+		var an := _knees[i].get_node_or_null("Ankle") as Node3D
+		if an:
+			an.rotation = Vector3.ZERO
+	if _head:
+		_head.rotation = Vector3.ZERO
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if _cekis and (pose != "haul" or rope.size() < 2):
+		_cekis_birak()
 	if not _tools.is_empty() and rig and rig.activity != _tool_act:
 		drop_tools()          # iş değişti: alet kalkar
 	if GameState.autotest:
 		Unclip.walk_audit(self)
 	Unclip.rest_settle(self, _rest, delta)
 	if _mouth:
-		_mouth.scale.y = 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0))
-		_mouth.scale.x = rig.mouth_x if rig else 1.0
+		var dudak := Vector3(rig.mouth_x if rig else 1.0, 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0)), _mouth.scale.z)
+		if dudak != _mouth.scale:
+			_mouth.scale = dudak
+	if pose != _poz_son:
+		_poz_don = POZ_DON if POZDON and pose == "stand" else 0.0
+		_poz_son = pose
 	match pose:
 		"haul":
 			# Halatı iki eliyle tutar; çekişte (heave) geriye yaslanıp adım atar, sonra gevşer
 			heave = maxf(0.0, heave - delta * 1.4)
 			var sway := sin(_t * 2.0) * 0.025
-			_body.rotation.x = -0.2 - heave * 0.32 + sway
-			for i in _legs.size():
-				var step := sin(heave * PI * 2.0 + i * PI) * heave * 0.35
-				_legs[i].rotation.x = -0.32 - heave * 0.22 + step
-				_knees[i].rotation.x = 0.45 + heave * 0.35 + maxf(0.0, -step) * 0.6
+			var yas := -0.2 - heave * 0.32 + sway
+			if HALAT_CEK:      # yük hep gergin: beklerken de asılır, ağırlığını ağır ağır verip alır
+				yas = -0.3 - heave * 0.24 + sin(_t * 1.7 + position.x * 1.3) * 0.045
+			# G38: gövde halata yan dönükken de yükten uzağa, halat boyunca yaslanır (kendi arkasına yaslanınca halattan
+			# uzaklaşıyor, uzak el yetişmiyordu)
+			if HALAT and HALAT_GOVDE and rope.size() >= 2:
+				_cekis_govde()
+			else:
+				var yuk := _yuk_acisi()
+				_body.rotation.x = yas * cos(yuk)
+				_body.rotation.z = -yas * sin(yuk)
+				for i in _legs.size():
+					var step := sin(heave * PI * 2.0 + i * PI) * heave * 0.35
+					_legs[i].rotation.x = -0.32 - heave * 0.22 + step
+					_knees[i].rotation.x = 0.45 + heave * 0.35 + maxf(0.0, -step) * 0.6
 			_grip_rope()
 		"pull":
 			# Halat çekerken geriye yaslanır: bacaklar önde, dizler bükük, kollar önde
@@ -278,6 +449,8 @@ func _process(delta: float) -> void:
 		_:
 			if not has_meta("yigilma"):      # yığılan bez bebeğin gövdesi sallanmaz (scripts/npc/yigilma.gd)
 				_body.rotation.z = sin(_t * 1.1) * 0.03
+				if _poz_don > 0.0:
+					_poz_birak(delta)
 			# Yürürken yürüdüğü yöne bakar
 			var mv := position - _last_pos      # yerel: taşıyıcı (gemi) hareketi yürüme sayılmaz
 			_last_pos = position
@@ -290,14 +463,46 @@ func _process(delta: float) -> void:
 				if get_parent() is Node3D:   # taşıyıcının (kayık, gemi) dönüşüne göre yerel yön
 					to = (get_parent() as Node3D).global_transform.basis.inverse() * to
 				to.y = 0.0
+				var ham := to
 				to = Stage.gaze_dir(self, rig.activity if rig else "", talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
 				if to.length() > 0.1:
-					rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
-			rig.update(delta, talking, false)
+					if has_meta("gaze_walk"):
+						rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
+					else:
+						Donus.bakisla(self, look_target, to, to == ham, delta)      # önce baş, sonra gövde
+			rig.update(delta, talking or chatting, false)
 	# İş pozlarında da (halat, kürek, kova) el ve ayak bilekleri; kumaş
 	if rig and pose != "" and pose != "stand":
 		rig.extremities()
+		if _cekis:
+			_cekis_bilek()
 		rig.kumas_tick(delta)
+
+
+## G38 POZ BIRAKMA: iş pozundan ("push" itme adımı, "aim", "grease") "stand"a geçen asker aynı anda bir şeyi tutunca (Stage.grip_hold
+## kilidi) Rig'in boşta duruşu çalışmıyor; bacakları adımın ortasında, boş kolu önde donuk kalıyordu (30o merdiveni dikenler).
+## Kilitliyken kollar, bacaklar ve gövde POZ_DON saniyede dinlenmeye iner; tutan kolu tutuş sonra yazar. GDERI_POZDON0=1: eskisi
+static var POZDON := not OS.has_environment("GDERI_POZDON0")
+const POZ_DON := 0.35
+var _poz_son := "stand"
+var _poz_don := 0.0
+
+func _poz_birak(delta: float) -> void:
+	if rig == null or rig.lock <= 0:
+		_poz_don = 0.0
+		return
+	var g := clampf(delta / _poz_don, 0.0, 1.0)
+	_poz_don = maxf(0.0, _poz_don - delta)
+	for i in _legs.size():
+		_legs[i].rotation = _legs[i].rotation.lerp(Vector3.ZERO, g)
+		_knees[i].rotation.x = lerpf(_knees[i].rotation.x, 0.0, g)
+	if not has_meta("grip_lean") or float(get_meta("grip_lean")) == 0.0:
+		_body.rotation.x = lerpf(_body.rotation.x, 0.0, g)
+	_arm_r.rotation = _arm_r.rotation.lerp(Vector3(0, 0, rig.arm_rest_z), g)
+	_arm_l.rotation = _arm_l.rotation.lerp(Vector3(0, 0, -rig.arm_rest_z), g)
+	if _elbow_r and _elbow_l:
+		_elbow_r.rotation = _elbow_r.rotation.lerp(Vector3.ZERO, g)
+		_elbow_l.rotation = _elbow_l.rotation.lerp(Vector3.ZERO, g)
 
 
 ## Tüfekle vurulan (Handgun._down): bez bebek gibi yığılır (scripts/npc/yigilma.gd)
@@ -335,7 +540,34 @@ func emote(kind: String) -> void:
 		await rig.emote(kind)
 
 
+## W19M onarım (çürütücü mv1 küçük): iş tepkinin tepe anında yapılır (Rig.tepede; bölüm 7 Hüseyin'in fesi)
+func emote_tepede(kind: String, is_: Callable) -> void:
+	if pose != "stand" or rig == null:
+		is_.call()
+		return
+	await rig.tepede(kind, is_)
+
+
 ## Bir noktaya dön (yalnız yatay: karakter eğilmez; look_at karakteri öne/arkaya yatırıyordu).
+## Düellocunun gövdesi asker de olabilir (scripts/combat/devir.gd): Person'daki adlarıyla
+func set_activity(a: String) -> void:
+	if rig:
+		rig.activity = a
+
+
+## Öldü: gözleri kapanır ("DeadEyes": g_deri_yuz), konuşmaz, dönmez
+func dead_face() -> void:
+	if _head and not _head.has_node("DeadEyes"):
+		var x := Node3D.new()
+		x.name = "DeadEyes"
+		_head.add_child(x)
+		_eyes.visible = false
+	talking = false
+	chatting = false
+	look_target = null
+	set_process(false)
+
+
 func face_toward(p: Vector3) -> void:
 	var to := p - global_position
 	if Vector2(to.x, to.z).length() > 0.01:
@@ -349,6 +581,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 		ready.connect(func(): equip(kind, shield_color), CONNECT_ONE_SHOT)
 		return
 	set_meta("armed", true)     # Rig: elinde eşya varken boşta kıpırdanma kolları gövdeye/başa sokmaz
+	preload("res://scripts/ses/is_sesi.gd").kusan(self, kind)
 	match kind:
 		"spear":
 			var sp := Node3D.new()
@@ -393,9 +626,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			g.name = "Handgun"
 			add_child(g)
 			g.position = Vector3(0.14, 1.36, 0.28)
-			Props.box(g, Vector3(0.07, 0.09, 0.55), Vector3(0, 0, -0.05), Color("5a3a22"))
-			Props.cyl(g, 0.028, 0.75, Vector3(0, 0.03, 0.45), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)
-			Props.ball(g, 0.025, Vector3(0.05, 0.08, -0.12), Color("ffb040"))
+			Blades.tufek(g)
 			pose = "aim"
 		"torch":
 			# Meşale: sağ elde sap, ucunda zifte batırılmış bez sargı (alev ayrı çizilir: TorchTip noktasında)

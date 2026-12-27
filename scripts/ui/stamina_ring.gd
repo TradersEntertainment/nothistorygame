@@ -41,7 +41,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c := size * 0.5
 	var r := 14.0
-	draw_arc(c, r, 0.0, TAU, 40, Color(0, 0, 0, 0.45), 8.0, true)
+	draw_arc(c, r, 0.0, TAU, 40, Color(0.05, 0.035, 0.025, 0.7), 10.0, true)
+	draw_arc(c, r + 5.0, 0.0, TAU, 40, Color(Color("c9a24a"), 0.7), 1.5, true)
 	var col := Color("7ee07a")
 	if tired or value < 0.2:
 		col = Color("ff5a4a")

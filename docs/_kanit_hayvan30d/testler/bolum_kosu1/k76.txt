@@ -1,0 +1,45 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter4.tscn node=/root/Chapter4/@Node3D@217/@MeshInstance3D@229
+HELDDEFAULT scene=chapter4 item=chickpeas
+GDERI gece dolgu sahne=chapter4.tscn gunes=0.00 ortam=0.45
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi huseyin (spk=SPK_HUSEYIN)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi azap2 (tip=osm_azap)
+LORE key=4 placed=3
+AYAKAUDIT uzak scene=chapter4.tscn who=Soldier/@Node3D@1950(@Node3D@217) ayak=L fark=+0.58 d=32.9 at=(-10.6, 0.0, 28.6) durum=dur act= ik=w0.0/m0/pel+0.00/g0/gy+0.00/zemin-0.59
+AYAKAUDIT uzak scene=chapter4.tscn who=Soldier/@Node3D@1950(@Node3D@217) ayak=R fark=+0.61 d=32.9 at=(-10.7, 0.0, 28.8) durum=dur act= ik=w0.0/m0/pel+0.00/g0/gy+0.00/zemin-0.62
+AYAKAUDIT uzak scene=chapter4.tscn who=Soldier/@Node3D@2980(@Node3D@2974) ayak=L fark=-0.15 d=32.0 at=(8.7, 0.0, 26.1) durum=dur act=stir ik=w0.0/m0/pel+0.00/g0/gy+0.00/zemin+0.15
+AYAKAUDIT uzak scene=chapter4.tscn who=Soldier/@Node3D@2980(@Node3D@2974) ayak=R fark=-0.16 d=32.0 at=(8.900001, 0.0, 26.0) durum=dur act=stir ik=w0.0/m0/pel+0.00/g0/gy+0.00/zemin+0.15
+SAYFACE key=D4A_HA_END scene=chapter4.tscn speaker=SPK_HASAN d=3.9 dot=-0.97
+ZEMIN temas=132 ms=18
+SAYFACE key=D4A_HU_END scene=chapter4.tscn speaker=SPK_HUSEYIN d=3.9 dot=-1.00
+YUKLEMEAUDIT scene=chapter4 evre=acilis toplam_ms=3538 en_uzun_bosluk_ms=638 kaynak=kare>props ilk_kare_ms=655 bosalt_ms=-1
+GDERI giydi nihat (face=nihat)
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+TERRAIN_SOLIDIFIED scene=chapter4.tscn node=/root/Chapter4/@Node3D@5473/@MeshInstance3D@5485
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+AUTOTEST PASS chapter=4 variant= branch=4a start=tent outcome=4a.1 catches=0 fez=true telsiz=3
+ESYAAUDIT OZET kayit=7 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=11.3 uyanikken_us_kare=0.0 en_kotu_us=265 kare=94 tara_us=245 dugum_us=2 grup_us=52 liste_n=2
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

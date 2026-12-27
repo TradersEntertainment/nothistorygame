@@ -35,6 +35,34 @@ static func build(id: String, host: Node3D, k: float, lod: int) -> void:
 			_strip_lod1(host.get_child(i))
 
 
+## Yamaçta basamak basamak kurulan parçalar (şehir v2; IstSehir._place_v2 okur): her yapının altı kendi yerinde düzlenir
+const TERASLI := ["halic_venedik", "halic_pisa_amalfi", "halic_ceneviz", "halic_yahudi", "halic_balik"]
+
+
+## Düzlenecek yerler (yerel): [x, z, yarıçap] ya da [x, z, yarıçap, x0, z0] (yüksekliği x0, z0 noktasından alan ek daire)
+static func teras(id: String, k: float) -> Array:
+	match id:
+		"halic_venedik": return IstHalicMahalle.teras_halic_venedik(k)
+		"halic_pisa_amalfi": return IstHalicMahalle.teras_halic_pisa_amalfi(k)
+		"halic_ceneviz": return IstHalicMahalle.teras_halic_ceneviz(k)
+		"halic_yahudi": return IstHalicMahalle.teras_halic_yahudi(k)
+		"halic_balik": return IstHalicLiman.teras_balik(k)
+	return []
+
+
+## Parçanın sokak dokusunda boş bırakılacak dikdörtgeni (yerel): Rect2(x, z, en, boy)
+static func damga(id: String, k: float) -> Rect2:
+	if id == "halic_balik":
+		var w := 18.0 + 6.0 * clampf(k, 0.3, 1.0)
+		return Rect2(-w, -2.0, w * 2.0, 18.0)
+	var yp: Array = {"halic_venedik": IstHalicMahalle.yapilar_venedik, "halic_pisa_amalfi": IstHalicMahalle.yapilar_pisa_amalfi,
+		"halic_ceneviz": IstHalicMahalle.yapilar_ceneviz, "halic_yahudi": IstHalicMahalle.yapilar_yahudi}[id].call(k)
+	var r := Rect2(0.0, 5.0, 0.1, 0.1)
+	for y: Array in yp:
+		r = r.expand(Vector2(y[0] - y[2] * 0.5, y[1] - y[3] * 0.5)).expand(Vector2(y[0] + y[2] * 0.5, y[1] + y[3] * 0.5))
+	return r.grow(3.5)
+
+
 ## lod 1: yalnız ana kütleler ve çatılar kalır; küçük ayrıntı, MultiMesh, alev, yazı ve çarpışma atılır.
 static func _strip_lod1(n: Node) -> void:
 	var kill: Array = []
@@ -45,15 +73,27 @@ static func _strip_lod1(n: Node) -> void:
 			kill.append(c)
 		elif c is MeshInstance3D:
 			var mi := c as MeshInstance3D
+			if mi.has_meta("cati"):
+				continue             # beşik çatının iki eğimi ve mahyası
 			var sz := mi.mesh.get_aabb().size * mi.scale if mi.mesh != null else Vector3.ZERO
-			if mi.name != "Tile" and maxf(sz.x, maxf(sz.y, sz.z)) < 2.6:
+			if maxf(sz.x, maxf(sz.y, sz.z)) < 2.6:
 				kill.append(c)
-			elif mi.name != "Tile" and sz.y <= 1.3 and mi.global_position.y > 2.0 and not (mi.mesh is PlaneMesh):
+			elif sz.y <= 1.3 and _yerel_y(mi, n) > 2.0 and not (mi.mesh is PlaneMesh):
 				kill.append(c)   # siper ve mazgal şeritleri
 	for c in kill:
 		if is_instance_valid(c) and c.get_parent() != null:
 			c.get_parent().remove_child(c)
 			c.free()
+
+
+## Parçanın kendi zemininden yüksekliği (yamaçta mahalle tabanı 11 m'de: dünya yüksekliği sorulunca her alçak kütle siliniyordu)
+static func _yerel_y(mi: Node3D, kok: Node) -> float:
+	var y := mi.position.y
+	var q := mi.get_parent()
+	while q is Node3D and q != kok and not q.has_meta("oturt"):
+		y += (q as Node3D).position.y
+		q = q.get_parent()
+	return y
 
 
 static func _build_inner(id: String, host: Node3D, k: float, lod: int) -> void:

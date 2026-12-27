@@ -28,6 +28,7 @@ var mod := ""
 var _bounds: Array[StaticBody3D] = []
 var _gun: Node3D
 var _crew: CannonCrew
+var _drill: GunDrill             # adım listesi, tokmak ritmi, nişangâh ve ölçü (arenada hiç çizilmiyordu: tokmağın yeşili görünmüyordu)
 var cannon_hits := 0
 var _missed := 0
 ## Tüfek dalgası (top dalgasıyla dönüşümlü: 10, 20, …): gediğe koşan bölüğü tüfekle vur (4 atış)
@@ -44,6 +45,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--arena="):
 			side = a.trim_prefix("--arena=")
+	# Tarafın savaş müziği ve uğultusu (Audio._process sahneden okur); yoksa ana menünün garaj parçası sürüyordu
+	set_meta("music", "battle_byzantine" if side == "B" else "battle_ottoman")
+	set_meta("ambience", "amb_battle_b" if side == "B" else "amb_battle_o")
 	hud = Hud.new()
 	add_child(hud)
 	hud.chase_music = "tension"
@@ -58,8 +62,9 @@ func _ready() -> void:
 	walls.make_dawn(0.01)
 	# Oyun alanı: gedik önü ve peribolos; sınırlar görünmez duvar
 	var zc := LandWalls.BREACH.z
-	for spec in [[Vector3(0.4, 6, 30), Vector3(-9.0, 3, zc - 4.0)], [Vector3(0.4, 6, 30), Vector3(9.0, 3, zc - 4.0)],
-			[Vector3(18, 6, 0.4), Vector3(0, 3, zc - 16.0)], [Vector3(18, 6, 0.4), Vector3(0, 3, zc + 6.5)]]:
+	# (hendeğin dibinden başlar: y 0'dan başlayınca altından geçiliyordu)
+	for spec in [[Vector3(0.4, 9.5, 30), Vector3(-9.0, 1.5, zc - 4.0)], [Vector3(0.4, 9.5, 30), Vector3(9.0, 1.5, zc - 4.0)],
+			[Vector3(18, 9.5, 0.4), Vector3(0, 1.5, zc - 16.0)], [Vector3(18, 9.5, 0.4), Vector3(0, 1.5, zc + 6.5)]]:
 		var b := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
@@ -92,7 +97,7 @@ func _run() -> void:
 	player.global_position = _start
 	player.face(_face)
 	if not GameState.autotest:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 	await hud.fade_to(0.0, 0.8)
 	hud.bark("SPK_NIHAT", "D_ARENA_N_" + side, 4.0)
 	player.frozen = false
@@ -145,6 +150,7 @@ func _wave() -> void:
 	if melee == null:
 		melee = Melee.of(self, duel, player, "spathion" if side == "B" else "kilij")
 		melee.hud = hud
+		melee.cekilir = false      # arenada düşürülen sayılır: son rakip kaçmaz
 	melee.max_on_player = 2 if wave < 5 else 3
 	var list: Array[Duelist] = []
 	for i in n:
@@ -187,7 +193,7 @@ func _wave() -> void:
 ## Şahi dalgası: her 9-13 sn'de uyarı, ağır çekim, gülle oyuncunun 3 m yakınına iner; dibindeysen can gider.
 func _shahi_loop(w: int) -> void:
 	while is_inside_tree() and duel.active and wave == w:
-		await get_tree().create_timer(randf_range(9.0, 13.0)).timeout
+		await get_tree().create_timer(randf_range(9.0, 13.0), false).timeout      # menüde sayılmaz (uyarı ve gülle menü açıkken geliyordu)
 		if not duel.active or wave != w:
 			return
 		hud.bark("SPK_LOOKOUT", "D20_L_WARN_1", 2.0)
@@ -195,12 +201,12 @@ func _shahi_loop(w: int) -> void:
 		Fx.slowmo(0.5, 1.4, 0.4)
 		var at := player.global_position + Vector3(randf_range(-3.0, 3.0), 0.0, randf_range(-3.0, 3.0))
 		Vfx.dust(self, at + Vector3(0, 0.1, 0), 0.4)
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.6, false).timeout
 		if not duel.active:
 			return
 		walls.fire_flash()
 		walls.impact(at + Vector3(0, 0.6, 0))
-		Audio.sfx("explosion_big", -3.0)
+		Audio.sfx_at("gulle_duvar", at, -1.5)
 		if player.global_position.distance_to(at) < 2.2:
 			duel.hp = maxf(0.0, duel.hp - 25.0)
 			Fx.edge(Color("ff2a1a"), 0.8, 0.6)
@@ -253,7 +259,8 @@ func _cannon_wave() -> void:
 		s.position = c0 + Vector3((i % 2 - 0.5) * 1.6, 0, (i / 2) * 1.5 * out)
 		s.rotation.y = PI if side == "B" else 0.0
 		company.append(s)
-	hud.set_objective(tr("UI_ARENA_CANNON") % 3)
+	_crew.objective_head = tr("UI_ARENA_CANNON") % 3
+	hud.set_objective(_crew.objective_head)
 	await hud.card([[tr("UI_ARENA_CANNON_TITLE"), 28, Color("ffd070")]], 1.6)
 	hud.clear_card()
 	_crew.target = func() -> Vector3:
@@ -268,9 +275,8 @@ func _cannon_wave() -> void:
 	for shot in 3:
 		if company.filter(func(s): return is_instance_valid(s) and s.visible).is_empty():
 			break
-		_crew.begin(1.0)
-		var acc: float = await _crew.finished
-		_crew.end()
+		_drill.start()
+		var acc: float = await _drill.fired
 		if acc >= 0.99:
 			hits += 1
 			# İsabet: en yakın asker yere serilir
@@ -285,7 +291,7 @@ func _cannon_wave() -> void:
 				# Ayak tabanından devrildiği için gövde yarı yarıya yere girmesin: gövde kalınlığı kadar yukarı
 				tw.parallel().tween_property(best, "position:y", best.position.y + 0.24, 0.5)
 				tw.tween_property(best, "visible", false, 0.0).set_delay(1.2)
-		await get_tree().create_timer(0.8).timeout
+		await get_tree().create_timer(0.8, false).timeout
 	_missed = 3 - hits
 	cannon_hits += hits
 	hud.set_objective("")
@@ -343,24 +349,10 @@ func _gun_wave() -> void:
 
 func _build_gun(out: float) -> void:
 	var at := LandWalls.on_rubble(LandWalls.BREACH + Vector3(-2.5, 0, 0))
-	_gun = Node3D.new()
-	add_child(_gun)
-	_gun.global_position = at
-	_gun.rotation.y = PI if out > 0.0 else 0.0           # namlu -Z: Bizans'ta ovaya (+z), Osmanlı'da şehre (-z)
-	Props.box(_gun, Vector3(0.9, 0.35, 1.8), Vector3(0, 0.3, 0.2), Color("5a3e26"))
-	for sx: float in [-0.5, 0.5]:
-		Props.cyl(_gun, 0.3, 0.1, Vector3(sx, 0.3, 0.6), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-	var pv := Node3D.new()
-	pv.name = "Pivot"
-	pv.position = Vector3(0, 0.7, 0.2)
-	_gun.add_child(pv)
-	Props.cyl(pv, 0.2, 1.8, Vector3(0, 0, -0.4), Color("7a5020"), Vector3(90, 0, 0), 10)
-	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
-	var mz := Node3D.new()
-	mz.name = "Muzzle"
-	mz.position = Vector3(0, 0, -1.36)
-	pv.add_child(mz)
-	EsyaModel.top_kucuk(_gun, pv)      # G28: yeni modeller açıkken kundak ve namlu modelle
+	# namlu -Z: Bizans'ta ovaya (+z), Osmanlı'da şehre (-z)
+	_gun = load("res://scripts/combat/top_isi.gd").kucuk_top(self, to_local(at), 180.0 if out > 0.0 else 0.0, false)
+	var pv: Node3D = _gun.get_node("Pivot")
+	var mz: Node3D = pv.get_node("Muzzle")
 	_crew = CannonCrew.new()
 	add_child(_crew)
 	_crew.player = player
@@ -377,12 +369,16 @@ func _build_gun(out: float) -> void:
 	_crew.hit_radius = 3.0
 	_crew.tolerance = 12.0
 	_crew.ground_y = 0.0
+	_crew.zemin = LandWalls.outside_y if out > 0.0 else LandWalls.rubble_y      # kara: düşen gülle toprak savurur
 	_crew.load_radius = 2.4
 	_crew.design_elev = 6.0
 	_crew.pitch_min = -15.0
 	_crew.pitch_max = 25.0
 	_crew.yaw_limit = 30.0
 	_crew.setup()
+	_drill = GunDrill.new()
+	hud.add_child(_drill)
+	_drill.bind(_crew)
 
 
 func _on_finished(_won: bool) -> void:
@@ -391,6 +387,7 @@ func _on_finished(_won: bool) -> void:
 
 func _game_over() -> void:
 	player.frozen = true
+	hud.menu_kapali = true        # bu kartta Esc/Start ana menüye döner: duraklatma menüsü (tuşla ya da odak kaybında) açılmaz
 	var survived := wave - 1
 	if survived > best:
 		best = survived
@@ -400,7 +397,7 @@ func _game_over() -> void:
 	var lines := [[tr("UI_ARENA_OVER"), 40, Color("ff7a5a")],
 		[tr("UI_ARENA_RESULT") % [survived, kills, duel.parries, best], 22, Color("f2e6c9")]]
 	lines.append_array(_table_lines(rank))
-	lines.append([tr("UI_ARENA_AGAIN"), 18, Color(1, 1, 1, 0.7)])
+	lines.append([GameState.pad_text(tr("UI_ARENA_AGAIN")), 18, Color(1, 1, 1, 0.7)])
 	await hud.card(lines, 0.0)
 	if GameState.autotest:
 		# Sonsuz kipte her koşu ölümle biter; test üçüncü dalgada keser. Bot üçüncü dalgaya ulaşıp orada düştüyse
@@ -408,14 +405,17 @@ func _game_over() -> void:
 		# üçüncü dalgada düştü, öbüründe 82 canla bitirdi). Öldürme ve kip sayıları _report'ta yine aranır.
 		_report(wave >= 3)
 		return
+	# Dövüşün son basışları sonucu okutmadan geçmesin: ilk 1 sn sayılmaz, sol tık / E / Space de yeniden başlatmaz (kart
+	# "Enter" diyor). Kolda Start hem "pause" hem "continue": önce ana menü sorulur.
+	await get_tree().create_timer(1.0, false).timeout
 	while true:
 		await get_tree().process_frame
-		if Input.is_action_just_pressed("continue") or Input.is_action_just_pressed("advance"):
-			GameState.replay_scene()
-			return
 		if Input.is_action_just_pressed("pause"):
 			GameState.skip_title = false
 			GameState.change_scene("res://scenes/chapter1.tscn")
+			return
+		if Input.is_action_just_pressed("continue"):
+			GameState.replay_scene()
 			return
 
 

@@ -1,0 +1,35 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+GMODEL kopuk ad=ordugah_tug atilan_ucgen=12 toplam=910
+SURSET kesim=mesoteikhion kurulum_ms=5880 sur_ms=1586 set_ms=4284
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter25.tscn node=/root/Chapter25/@Node3D@177/Ova/@Node3D@2494/@MeshInstance3D@2496
+HELDDEFAULT scene=chapter25 item=remote
+TESPITBLOCK who=siege25 blocker=Skeleton/Mesh (MeshInstance3D) at=(-8.7, 8.6, 15.3) eye=(-8.7, 10.2, 15.3) dist=325.5
+LORE key=25 placed=3
+YUKLEMEAUDIT scene=chapter25 evre=acilis toplam_ms=7678 en_uzun_bosluk_ms=542 kaynak=bas:acilis>kare ilk_kare_ms=119 bosalt_ms=-1
+ESKISUR region=byz_aya bolum=25 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=12
+DENIZSET hornworld DenizSurUzak_740 bolge=byz_aya ucgen=3112
+DENIZSET hornworld DenizSurUzak_2360 bolge=byz_aya ucgen=748
+DENIZSET hornworld DenizSurUzak_714 bolge=byz_aya ucgen=3130
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+CYPRESS planted=4 skipped=2
+ESKISUR akis bitti ms=8764
+WORLDWALK region=byz_aya shapes=9159 boxes=8881 tris=242718 ms=1607
+CITYLIFE region=byz_aya src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+SAYDIST key=D25_K_1 scene=chapter25.tscn speaker=SPK_EMPEROR d=6.4
+SAYDIST key=D25_K_2 scene=chapter25.tscn speaker=SPK_EMPEROR d=6.4
+SAYDIST key=D25_I_1 scene=chapter25.tscn speaker=SPK_ISIDORE d=12.0
+AUTOTEST PASS chapter=25 variant= outcome=25.1 caught=0 candle=true tezkire=false marco=false sur=yeni
+ESYAAUDIT OZET kayit=219 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=38.2 uyanikken_us_kare=0.0 en_kotu_us=2297 kare=279 tara_us=2267 dugum_us=1027 grup_us=1099 liste_n=16
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

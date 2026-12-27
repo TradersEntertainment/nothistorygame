@@ -11,12 +11,15 @@ extends Node3D
 signal died(d: Duelist)
 
 enum St { IDLE, WINDUP, STRIKE, RECOVER, STAGGER, FLINCH, DEAD, DOWN, KICK }
+const Devir := preload("res://scripts/combat/devir.gd")
 const DIR_LEFT := 0
 const DIR_RIGHT := 1
 const DIR_TOP := 2
 const RANGE := 2.1
 
-var body: Person
+var body: Node3D              # Person; devralınan askerse Soldier da olur (scripts/combat/devir.gd)
+var devir := {}               # devralınan gövdenin eski düzeni (Devir.al / Devir.birak); boş: gövde kendisinin
+var devralindi := false
 var sword: Node3D
 var shield: Node3D
 var duel: Node               # Duel denetleyicisi (vuruş çözümü)
@@ -67,6 +70,17 @@ var _dodge_to := Vector3.INF
 ## Savaş katmanı (Melee): iki tarafın gerçek çarpışması. Hedef oyuncu ya da başka bir düellocu olabilir (dost ↔ düşman).
 var team := 1                    # 0: oyuncunun tarafı (dost), 1: düşman
 var hold_back := false           # oyuncunun çevresinde sırasını bekler: halkada dolaşır, saldırmaz
+## Sırasını bekleyen yana açılır (Melee verir): ±1 yan, eksen: oyuncudan saldırana. Saldırma hakkı değişmez, yalnız yeri
+const YAN_ACI := 1.25            # eksenden bu kadar (≈72°): arkaya geçmez, bakışın kenarında kalır
+var yan_ac := 0.0
+var yan_eksen := Vector3.ZERO
+var _yan_t := 0.0
+var _yan_acik := false
+## Dost, oyuncuyla rakibinin arasındaki çizgide durmaz, önünden geçmez (kamerayı kapatıyordu). Uçları Melee verir; INF: yok
+const HAT_ARA := 1.0
+const YUZE_YAKIN := 1.5
+var hat_a := Vector3.INF
+var hat_b := Vector3.INF
 ## Giriş yolu: gedikten, sur yolunun ucundan koşarak gelir (yoktan belirmez); yol bitmeden dövüşe girmez
 var path: Array[Vector3] = []
 var run_speed := 4.2
@@ -100,11 +114,15 @@ var pinned := false
 var practice := false
 
 
-func _init(look: Dictionary, blade := "kilij", p_skill := 0.5, with_shield := false) -> void:
+## govde: sahnedeki asker (Devir.al ile devralınır); verilmezse look'tan yeni gövde kurulur.
+func _init(look: Dictionary, blade := "kilij", p_skill := 0.5, with_shield := false, govde: Node3D = null) -> void:
 	skill = p_skill
-	body = Person.new(look)
-	body.set_meta("no_talk", true)
-	add_child(body)
+	if govde:
+		body = govde
+	else:
+		body = Person.new(look)
+		body.set_meta("no_talk", true)
+		add_child(body)
 	windup_time = lerpf(0.95, 0.5, skill)
 	set_meta("blade", blade)
 	set_meta("with_shield", with_shield)
@@ -113,9 +131,10 @@ func _init(look: Dictionary, blade := "kilij", p_skill := 0.5, with_shield := fa
 func _ready() -> void:
 	_y = position.y
 	add_to_group("sight_dodgers")       # konuşanın önünden çekilir (dodge)
+	add_to_group("duellolar")           # HIZ 44: ölüler de kalır (SurSetSahne._kutudan_cikar)
 	body.set_meta("no_chat", true)
 	body.set_meta("no_yield", true)
-	if not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", "osm_asker" if String(get_meta("blade")) == "kilij" else "biz_asker")   # G27 KARAR 8: kadro modeli tarafı
+	if not devralindi and not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", Blades.bilgi(String(get_meta("blade")))["tip"])   # G27 KARAR 8: kadro modeli tarafı
 	# Yerleştirildikten sonra zemine otur (StoryDuel konumu oyuncunun yüksekliğinden verir: moloz, set, basamak)
 	(func(): global_position.y = _ground_y()).call_deferred()
 	# Kılıç sağ ön kola, kalkan sol ön kola
@@ -125,9 +144,9 @@ func _ready() -> void:
 		mount.position = Vector3(0, -0.26, 0.02)
 		mount.rotation_degrees = Vector3(90, 0, 0)
 		er.add_child(mount)
-		sword = Blades.kilij(mount) if String(get_meta("blade")) == "kilij" else Blades.spathion(mount)
+		sword = Blades.kilic(mount, String(get_meta("blade")))
 		sword.scale = Vector3.ONE * 1.25
-		mount.set_meta("esya_tur", "sword" if String(get_meta("blade")) == "kilij" else "spathion")   # G27 kavrama
+		mount.set_meta("esya_tur", Blades.bilgi(String(get_meta("blade")))["tutus"])   # G27 kavrama
 		mount.set_meta("esya_kok", sword)
 	var el: Node3D = body.rig.elbow_l if body.rig else null
 	if el and bool(get_meta("with_shield")):
@@ -139,11 +158,15 @@ func _ready() -> void:
 		_shield_mount = shield
 		body.rig.arm_shield = sm
 	if body.rig:
-		body.rig.lock = 1
+		body.rig.lock = body.rig.lock + 1 if devralindi else 1      # devralınanın süren kilidi (irkilme, nişan) kendi sayısını düşer
 		# Hazır iskelet animasyonları kendi eklemlerimize (LimbAnim): duruş, saldırı, siper, darbe, ölüm
 		anim = LimbAnim.new()
 		body.add_child(anim)
 		anim.bind(body.rig)
+		if devralindi:
+			anim.simdiden()         # askerin o anki duruşundan başlar (oturan, eğilen bir karede dövüş duruşuna sıçramasın)
+		if sword and is_instance_valid(sword):
+			anim.kilic = sword.get_parent() as Node3D
 		anim.ground_mode = 1        # hiçbir pozda zemine gömülmez
 		anim.finished_clip.connect(_on_clip_done)
 		anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
@@ -151,6 +174,26 @@ func _ready() -> void:
 
 func alive() -> bool:
 	return state != St.DEAD
+
+
+## Silinen düellocu devraldığı askeri de götürmez: gövde gizli olarak eski yerine döner (bölümün başvurusu geçerli kalır)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and not devir.is_empty() and is_inside_tree():
+		Devir.birak(self, true, true)
+
+
+## Dövüş bitti, gövde geri veriliyor: kılıç, kalkan ve dövüş klipleri kalkar
+func silahlari_kaldir() -> void:
+	for w: Node3D in [sword, shield]:
+		if w != null and is_instance_valid(w) and w.get_parent() != null:
+			w.get_parent().queue_free()
+			(w.get_parent() as Node3D).visible = false
+	sword = null
+	shield = null
+	if anim:
+		anim.set_process(false)
+		anim.queue_free()
+		anim = null
 
 
 ## Saldırının ne kadarı doldu (HUD'daki kırmızı okun dolumu): 0..1, WINDUP dışında -1.
@@ -183,12 +226,19 @@ func take_swing(from_dir: int, dmg: float, from := Vector3.INF, flank := false) 
 		return "hit"
 	if state in [St.IDLE, St.RECOVER] and guard == from_dir and not flank:
 		_t = 0.0
-		Audio.sfx("kick_metal", -6.0, 1.5)
+		Audio.sfx_at("kilic", self, -4.5, 1.18)
 		_pushed(from, 1.6)
 		return "blocked"
 	var mult := (1.6 if state == St.STAGGER else 1.0) * (1.4 if flank else 1.0)
 	hp -= dmg * mult
-	Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 1.3, 0), 0.25)
+	# Darbe yeri: vurana bakan yanda küçük toz, gerçek kılıçta biraz kan (gövdenin ortasından çıkan iri toz bulutu 2 sn
+	# havada kalıp rakibin yüzünü ve hamlesini örtüyordu)
+	var yon := Vector3(from.x - global_position.x, 0, from.z - global_position.z).normalized() if from != Vector3.INF else Vector3.ZERO
+	var yara := global_position + Vector3(0, 1.25, 0) + yon * 0.24
+	Vfx._burst(get_parent_node_3d(), yara, 8, Vfx.puf(0.05, Color(1, 1, 1, 0.6)), Vfx._grad([Color(0.78, 0.69, 0.56, 0.55), Color(0.62, 0.55, 0.45, 0.0)]),
+		0.45, Vector2(0.6, 1.7), 60.0, Vector3(0, -0.8, 0), Vector2(0.7, 1.8), yon if yon != Vector3.ZERO else Vector3.UP)
+	if not practice:
+		Duel.blood(get_parent_node_3d(), yara, yon + Vector3(0, 0.2, 0), 0.5)
 	if hp <= 0.0:
 		_die()
 		return "kill"
@@ -216,12 +266,12 @@ func _pushed(from: Vector3, amount: float) -> void:
 		stagger_kind = "kick"
 		_t = -0.1
 		_kb = away * 4.4
-		_lean = -0.5
+		_lean = -0.34
 		if anim:
 			anim.fade = 0.05
 			anim.play("Idle_Shield_Break", 1.35, false)
 		_shield_knock()
-		Audio.sfx_at("land_thud", self, -6.0)
+		Audio.sfx_at("darbe", self, -11.0)
 		return
 	_kb += away * amount
 
@@ -239,11 +289,11 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 	if state in [St.IDLE, St.RECOVER] and guard == from_dir and randf() < 0.4 + skill * 0.4:
 		_t = 0.0
 		_kb += away * 1.3
-		Audio.sfx_at("sword_clash", self, -8.0)
+		Audio.sfx_at("kilic", self, -1.0)
 		Vfx.sparks(get_parent_node_3d(), chest - away * 0.4, 0.6)
 		return "blocked"
 	if practice:
-		Audio.sfx_at("kick_metal", self, -16.0)
+		Audio.sfx_at("tahta_kilic", self, -15.0)
 		if state != St.DOWN:
 			state = St.FLINCH
 			_t = 0.0
@@ -252,7 +302,7 @@ func npc_hit(from_dir: int, dmg: float, from: Vector3) -> String:
 	var mult := 1.6 if state == St.DOWN else (1.4 if state == St.STAGGER else 1.0)
 	hp -= dmg * mult
 	Duel.blood(get_parent_node_3d(), chest, away, 0.6)
-	Audio.sfx_at("land_thud", self, -12.0)
+	Audio.sfx_at("darbe", self, -17.0)
 	if hp <= 0.0:
 		npc_killed = true
 		_hit_by_player = 0.0
@@ -323,10 +373,10 @@ func _kick_land() -> void:
 
 ## Tekme darbesinin sesi ve tozu (NPC'ninki ve hocanınki aynı)
 static func kick_fx(by: Node3D, v: Duelist) -> void:
-	Audio.sfx_at("land_thud", v, -4.0)
+	Audio.sfx_at("darbe", v, -9.0)
 	Audio.sfx_at("drum_boom", v, -14.0)
 	if v.shield:
-		Audio.sfx_at("kick_metal", v, -9.0)
+		Audio.sfx_at("kalkan_darbe", v, -8.0)
 	Vfx.dust(v.get_parent_node_3d(), v.global_position + Vector3(0, 1.0, 0) - (v.global_position - by.global_position).normalized() * 0.3, 0.18)
 	Fx.trauma(0.15 * v._cam_near())
 
@@ -368,7 +418,7 @@ func kicked(from: Vector3) -> String:
 	stagger_kind = "kick"
 	_t = -0.3              # tekme sersemliği savuşturmadan uzun
 	_kb = back * 4.6       # ~1,2 m geri, sarsak adımlarla
-	_lean = -0.55          # gövde geriye savrulur
+	_lean = -0.38          # gövde geriye savrulur
 	if anim:
 		anim.fade = 0.05
 		anim.play("Idle_Shield_Break", 1.35, false)
@@ -413,12 +463,12 @@ func _yig_kalk() -> void:
 	var ileri := pel - sh
 	ileri.y = 0.0
 	var gy := _floor_at(pel)
-	var keep := body.rig.body.global_transform
+	var keep: Transform3D = body.rig.body.global_transform
 	var yeni := Vector3(pel.x, gy if not is_nan(gy) else global_position.y, pel.z)
 	if not Unclip.in_solid(self, yeni, 0.25):
 		global_position = yeni
 	if ileri.length() > 0.1:
-		rotation.y = atan2(ileri.x, ileri.z)
+		global_rotation.y = atan2(ileri.x, ileri.z)
 	body.rig.body.global_transform = keep
 	y.call("devret", anim)
 
@@ -456,6 +506,7 @@ func _die() -> void:
 func withdraw() -> void:
 	if state == St.DEAD:
 		return
+	var yerde := state == St.DOWN and _t < DOWN_LIE + DOWN_GETUP - 0.3
 	state = St.DEAD
 	hp = 0.0
 	_unspeak()
@@ -469,15 +520,112 @@ func withdraw() -> void:
 		var st := sw.create_tween()
 		st.tween_property(sw, "global_position:y", global_position.y + 0.05, 0.4).set_ease(Tween.EASE_IN)
 		st.parallel().tween_property(sw, "rotation:z", PI / 2.0, 0.4)
+	# Yerde yatan önce doğrulur (yattığı yerden kayarak gidiyordu)
+	var bekle := 0.4
+	if yerde:
+		bekle = 0.9
+		_yig_kalk()
+		if anim:
+			anim.fade = 0.2
+			anim.ground_mode = 1
+			anim.play("Roll", 1.0, false, 0.8)
+	if not _delik.is_empty():
+		_delikten_cik(bekle)
+		died.emit(self)
+		return
 	# Geri çekilme yolu: arkası (duvar, barikat, sandık) kapalıysa yana açılır, zemini izler (eskiden 7 m dümdüz
-	# geriye kayıp surun ve barikatın içinden geçiyordu)
+	# geriye kayıp surun ve barikatın içinden geçiyordu). Düellocunun önü +Z: arka = -Z (önceden +Z veriliyordu, rakip
+	# oyuncunun üstüne doğru, son duruşunda donmuş kayıyordu); döner ve koşarak uzaklaşır
 	var from := global_position
-	var to := _retreat_target(global_transform.basis.z)
-	var secs := 2.2 * clampf(from.distance_to(to) / 7.0, 0.35, 1.0)
+	var to := _retreat_target(-global_transform.basis.z)
+	var secs := (2.2 if not yerde else 1.7) * clampf(from.distance_to(to) / 7.0, 0.35, 1.0)
+	var yon := to - from
+	if Vector2(yon.x, yon.z).length() > 0.3:
+		var hedef_y := rotation.y + wrapf(atan2(yon.x, yon.z) - global_rotation.y, -PI, PI)
+		var dt := create_tween()
+		dt.tween_interval(maxf(bekle - 0.35, 0.05))
+		dt.tween_callback(func():
+			if anim:
+				anim.fade = 0.18
+				anim.play("Jog_Fwd_Loop", 1.0)
+			elif body and body.rig:
+				body.rig.speed = 3.2)
+		dt.tween_property(self, "rotation:y", hedef_y, 0.4).set_trans(Tween.TRANS_SINE)
 	var tw := create_tween()
-	tw.tween_method(func(k: float): _retreat_step(from.lerp(to, k)), 0.0, 1.0, secs).set_delay(0.4)
-	tw.parallel().tween_property(self, "scale", Vector3.ONE * 0.98, secs)
-	tw.tween_callback(func(): visible = false)
+	tw.tween_method(func(k: float): _retreat_step(from.lerp(to, k)), 0.0, 1.0, secs).set_delay(bekle)
+	tw.tween_callback(_gozden_cik.bind(6))
+	died.emit(self)
+
+
+## Geri çekilen göz önünde silinmez: görülüyorsa oyuncudan uzağa koşmayı sürdürür, köşeyi dönünce, uzaklaşınca ya da oyuncu başka
+## yana bakınca gizlenir. Gidecek yeri kalmadıysa durur, bakılmadığı an gizlenir. kalan: en çok bu kadar koşu daha
+func _gozden_cik(kalan: int) -> void:
+	if not is_inside_tree() or not visible or body == null:
+		return
+	if GameState.autotest or kalan <= 0 or not Devir.goruluyor(self):
+		visible = false
+		return
+	var cam := get_viewport().get_camera_3d()
+	for m in ["retreat_stop", "retreat_dev"]:
+		if has_meta(m):
+			remove_meta(m)
+	var from := global_position
+	var to := _retreat_target(from - cam.global_position)
+	var uz := Vector2(to.x - from.x, to.z - from.z).length()
+	var tw := create_tween()
+	if uz < 1.2:
+		if anim:
+			anim.fade = 0.25
+			anim.play("Sword_Idle")
+		tw.tween_interval(0.5)
+		tw.tween_callback(_gozden_cik.bind(kalan))
+		return
+	if anim:
+		anim.fade = 0.18
+		anim.play("Jog_Fwd_Loop", 1.0)
+	var y0 := global_rotation.y
+	var y1 := y0 + wrapf(atan2(to.x - from.x, to.z - from.z) - y0, -PI, PI)
+	var sure := uz / 3.4
+	var bak := [0.0]
+	tw.tween_method(func(k: float):
+		if not visible:
+			return
+		_retreat_step(from.lerp(to, k))
+		global_rotation.y = lerpf(y0, y1, clampf(k * sure / 0.35, 0.0, 1.0))
+		if k * sure - float(bak[0]) > 0.25:
+			bak[0] = k * sure
+			if not Devir.goruluyor(self):
+				visible = false, 0.0, 1.0, sure)
+	tw.tween_callback(_gozden_cik.bind(kalan - 1))
+
+
+## Dövüş bitti, rakip daha merdivende: geldiği yoldan iner (asılı durduğu yerde siliniyordu), dibinde gözden çıkar
+func merdivenden_in() -> void:
+	if state == St.DEAD:
+		return
+	state = St.DEAD
+	hp = 0.0
+	_unspeak()
+	set_meta("withdrawn", true)
+	set_process(false)
+	if visible and not GameState.autotest and not _climb.is_empty() and Devir.goruluyor(self):
+		var base: Vector3 = _climb["base"]
+		var top: Vector3 = _climb["top"]
+		var uz := maxf(float(_climb["len"]), 0.1)
+		var k0 := clampf(global_position.distance_to(base) / uz, 0.0, 1.0)
+		var tw := create_tween()
+		tw.tween_method(func(k: float):
+			global_position = base.lerp(top, k)
+			_climb_pose(base, top, k), k0, 0.0, maxf(k0 * uz / 2.4, 0.05))
+		tw.tween_callback(func():
+			_climb_unpose()
+			if body and body.rig:
+				body.set_activity("")
+				body.rig.lock = 1
+			_climb = {}
+			_gozden_cik(6))
+	else:
+		visible = false
 	died.emit(self)
 
 
@@ -496,7 +644,7 @@ func kill() -> void:
 	state = St.DEAD
 	hp = 0.0
 	_unspeak()
-	body.dead_face()
+	body.call("dead_face")
 	body.set_meta("no_block", true)
 	body.set_meta("corpse", true)      # yerde yatan: üstünden geçilir; kalabalık ve zemin denetimi ayakta biri saymaz
 	body.set_meta("no_talk", true)
@@ -537,7 +685,7 @@ func collapse(clip := "Death01", from := 0.0, speed := 1.25) -> void:
 		var tw := create_tween()
 		tw.tween_interval((hit_t - from) / speed)
 		tw.tween_callback(func():
-			Audio.sfx("land_thud", -5.0, 0.7)
+			Audio.sfx("dus_govde", -10.5, 0.90)
 			Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 0.15, 0) + global_transform.basis.z * -0.6, 0.35))
 
 
@@ -547,6 +695,7 @@ func _yig_olum() -> bool:
 	if not Yigilma.etkin or body == null or body.rig == null:
 		return false
 	if _yig and is_instance_valid(_yig) and not bool(_yig.get("dondu")):
+		_yig_bagla()            # tekmeyle yığılırken ölen de ceset olur (kan lekesi, ceset sınırı ve kapanış bağlanmıyordu)
 		return true             # zaten yığılıyor (düşüş, yere serilme): bitince ceset
 	var dir := _kb
 	dir.y = 0.0
@@ -580,7 +729,7 @@ func _yig_bagla() -> void:
 func _yig_carpti(at: Vector3, _hiz: float) -> void:
 	if state != St.DEAD or _yig_dusus or not is_inside_tree():
 		return
-	Audio.sfx("land_thud", -5.0, 0.7)
+	Audio.sfx("dus_govde", -10.5, 0.90)
 	Vfx.dust(get_parent_node_3d(), at + Vector3(0, 0.05, 0), 0.35)
 
 
@@ -680,7 +829,13 @@ func _lift_over_ground() -> void:
 func _blood_pool() -> void:
 	if body.rig == null or not is_inside_tree():
 		return
-	var at := body.rig.body.global_transform * Vector3(0, 1.0, 0)
+	var at: Vector3 = body.rig.body.global_transform * Vector3(0, 1.0, 0)
+	# Leke altındaki zemine yapışır; zemin yoksa çizilmez (duvara yaslanıp oturan ölünün göğüs hizasında tepsi gibi duruyordu)
+	var iq := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.3, 0), at + Vector3(0, -2.2, 0), 1)
+	iq.exclude = _excl()
+	var yer := get_world_3d().direct_space_state.intersect_ray(iq)
+	if yer.is_empty() or (yer["normal"] as Vector3).y < 0.7 or (yer["position"] as Vector3).y > at.y + 0.1:
+		return
 	var pool := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.5
@@ -696,7 +851,9 @@ func _blood_pool() -> void:
 	pool.material_override = m
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pool)
-	pool.global_position = Vector3(at.x, global_position.y, at.z) + global_transform.basis.y * 0.012
+	pool.top_level = true
+	var dn := yer["normal"] as Vector3
+	pool.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, dn)), (yer["position"] as Vector3) + dn * 0.012)
 	pool.scale = Vector3(0.05, 1.0, 0.05)
 	pool.create_tween().tween_property(pool, "scale", Vector3(1.0, 1.0, 0.75), 6.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -714,7 +871,13 @@ func drop_weapons(push := Vector3.ZERO) -> void:
 		var q := PhysicsRayQueryParameters3D.create(to_p + Vector3(0, 1.0, 0), to_p + Vector3(0, -3.0, 0), 1)
 		q.exclude = _excl()
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		to_p.y = ((hit["position"] as Vector3).y if not hit.is_empty() else global_position.y) + (0.03 if i == 0 else 0.05)
+		var yer_y: float = (hit["position"] as Vector3).y if not hit.is_empty() else global_position.y
+		if yer_y > global_position.y + 0.35:      # görünmez korkuluğun, sandığın ya da birinin üstü: havada kalıyordu, ayak ucuna düşer
+			to_p = global_position + side * 0.8
+			yer_y = _floor_at(to_p)
+			if is_nan(yer_y) or yer_y > global_position.y + 0.35:
+				yer_y = global_position.y
+		to_p.y = yer_y + (0.03 if i == 0 else 0.05)
 		# Yatık: kılıcın namlusu (+Y) ve kalkanın yüzü (+Z) yataya / yukarı
 		var flat := Basis(Vector3.UP, randf() * TAU) * (Basis(Vector3.RIGHT, PI / 2.0) if i == 0 else Basis(Vector3.RIGHT, -PI / 2.0))
 		var q0 := from.basis.orthonormalized().get_rotation_quaternion()
@@ -796,6 +959,8 @@ func _dodge_spot(foot: Vector3, side: Vector3, y0: float, strict: bool) -> Vecto
 static func dismiss_idle(root: Node) -> void:
 	for n in root.find_children("*", "Node3D", true, false):
 		if n is Duelist and is_instance_valid(n) and (n as Duelist).target == null and (n as Duelist).state != St.DEAD:
+			if not (n as Duelist).devir.is_empty():
+				Devir.birak(n, true)      # dövüşe kalkmış asker silinmez, kendi yerine ve işine döner
 			n.queue_free()
 
 
@@ -803,7 +968,7 @@ static func dismiss_idle(root: Node) -> void:
 ## gizliyken yürüyen, görünen zemin bulamadığı için moloz yüksekliğinde kalıyordu (VISAUDIT float, peribolosun 40 cm üstü)
 static func resnap(root: Node) -> void:
 	for n in root.find_children("*", "Node3D", true, false):
-		var d := n as Duelist
+		var d: Duelist = n as Duelist if is_instance_valid(n) else null
 		if d and is_instance_valid(d) and d.is_inside_tree() and d.state != St.DEAD and not d._falling and d._climb.is_empty():
 			d.global_position.y = d._ground_y()
 
@@ -847,6 +1012,13 @@ func _process(delta: float) -> void:
 	if state == St.DEAD:
 		_knockback(delta)        # bitiricide savrulan ceset kayar, sonra durur (_settle işlemi kapatır)
 		return
+	if devralindi and body:
+		# Askeri eskiden yürüten bir betik ona yer yazmayı sürdürüyorsa gövde düellocudan kopmasın
+		if GameState.autotest and not has_meta("devir_yazan") and Vector2(body.position.x, body.position.z).length() > 0.05:
+			set_meta("devir_yazan", true)
+			print("DEVIR_YAZAN %s %s" % [Hud.audit_src(body).left(90), body.position])
+		body.position = Vector3(0.0, body.position.y, 0.0)
+		body.rotation.y = 0.0
 	_hit_by_player = maxf(0.0, _hit_by_player - delta)
 	_streak_t = maxf(0.0, _streak_t - delta)
 	_kick_cool = maxf(0.0, _kick_cool - delta)
@@ -863,7 +1035,7 @@ func _process(delta: float) -> void:
 		if target and is_instance_valid(target):
 			var tr_to := target.global_position - global_position
 			if Vector2(tr_to.x, tr_to.z).length() > 0.1:
-				rotation.y = lerp_angle(rotation.y, atan2(tr_to.x, tr_to.z), clampf(delta * 4.0, 0.0, 1.0))
+				global_rotation.y = lerp_angle(global_rotation.y, atan2(tr_to.x, tr_to.z), clampf(delta * 4.0, 0.0, 1.0))
 		return
 	if not path.is_empty():
 		_path_tick(delta)
@@ -880,6 +1052,11 @@ func _process(delta: float) -> void:
 		if state in [St.WINDUP, St.STRIKE, St.RECOVER, St.FLINCH, St.KICK]:
 			state = St.IDLE
 			_t = 0.0
+		elif state in [St.STAGGER, St.DOWN] and not _falling and not finishing:
+			# Sendeleme ve yere düşme hedef yokken de sürer, biter (talimde tekme yiyen o duruşta takılı kalıyordu)
+			_t += delta
+			_knockback(delta)
+			_sersem_adim()
 		if anim and state == St.IDLE and not _falling:
 			_anim_tick(delta)
 		# Konuşanın önünden çekilme (dodge): kısa adımlarla yana
@@ -933,8 +1110,9 @@ func _process(delta: float) -> void:
 	if hold:
 		_think = maxf(_think, 0.6)
 	# Yüzü hep hedefe (yerde yatarken dönmez: eskiden sırtüstü yatan asker yerde fırıl fırıl dönüyordu)
+	# Yön dünya açısı: dönük bir düğümün çocuğuysa (42b'nin 180° dönük talim alanı) yerel açıya yazınca iki talimci sırt sırta dövüşüyordu
 	if dist > 0.05 and state != St.DOWN:
-		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
+		global_rotation.y = lerp_angle(global_rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
 	# Mesafe ve yan adım (sendelerken ve vururken kıpırdamaz). Sırasını bekleyen (hold_back) oyuncunun çevresinde
 	# daha geniş halkada dolaşır.
 	# Dost ↔ düşman: biraz daha yakın dururlar (itişip kakışan iki asker darbe menzilinin dışında salınıp duruyordu)
@@ -957,19 +1135,21 @@ func _process(delta: float) -> void:
 		if _strafe_t <= 0.0:
 			_strafe_t = randf_range(1.2, 2.8)
 			_strafe = [-1.0, 0.0, 1.0][randi() % 3]
-		if not drill:
+		if hold_back and yan_ac != 0.0 and _yana_acil(delta, to):
+			v += Vector3.UP.cross(Vector3(-to.x, 0, -to.z).normalized()) * _yan_yon * 1.5
+		elif not drill:
 			v += side * _strafe * 0.7
 		# Kişisel alan: öbür rakiplerden, dost askerlerden, ayaktaki herkesten ayrı durur (aynı halkaya gelen iki
 		# rakip, çarpışan iki dost iç içe giriyordu)
-		v += Unclip.push(body, global_position, 0.95) * 3.0
+		v += Unclip.push(body, global_position, 0.95) * 3.0 + _hattan()
 		_walk(v * delta)
 		global_position.y = _ground_y()
 		if body.rig:
 			body.rig.speed = v.length()
 		# Takılma: hedefe uzakken ilerleyemiyorsa (barikat, sandık, siper) yandan dolanır; o da olmazsa görüş dışında
 		# hedefin yakınına geçer (dalga uzakta takılı kalan biri yüzünden süre dolana dek sürüyordu)
-		if dist > want_r + 1.2:
-			if dist < _stuck_best - 0.15:
+		if dist > want_r + 1.2 or _ayri_kat():
+			if dist < _stuck_best - 0.15 and dist > want_r + 1.2:
 				_stuck_best = dist
 				_stuck_t = 0.0
 			else:
@@ -1007,7 +1187,7 @@ func _process(delta: float) -> void:
 	match state:
 		St.IDLE:
 			_think -= delta
-			if _think <= 0.0 and dist < RANGE + (1.0 if npc else 0.6) and not hold_back and not drill:
+			if _think <= 0.0 and dist < RANGE + (1.0 if npc else 0.6) and not hold_back and not drill and not _ayri_kat():
 				# Sersemlemiş ya da toparlanan rakibi ara sıra tekmeler: sendeler, arkası boşluksa düşer
 				if npc and (target as Duelist).state in [St.STAGGER, St.RECOVER] and dist < RANGE + 0.5 \
 						and randf() < 0.25 + skill * 0.2:
@@ -1023,6 +1203,7 @@ func _process(delta: float) -> void:
 				_kick_land()
 			if _t >= LimbAnim.length("Kick_Front"):
 				state = St.RECOVER
+				_tekmeden = true
 				_t = 0.25
 		St.WINDUP:
 			if _feint and _t > windup_time * 0.55:
@@ -1035,15 +1216,16 @@ func _process(delta: float) -> void:
 				strike_late = _t - windup_time        # darbe bu karenin ne kadar gerisinde indi (düşük FPS)
 				_t = 0.0
 				if target is Duelist:
-					Audio.sfx_at("whoosh_fly", self, -12.0)
+					Audio.sfx_at("iska", self, -9.0)
 					_strike_npc(target as Duelist)
 				else:
-					Audio.sfx("whoosh_fly", -10.0, 1.6)
+					Audio.sfx("iska", -4.5, 1.21)
 					if duel:
 						duel.enemy_strike(self, dir)
 		St.STRIKE:
 			if _t >= 0.18:
 				state = St.RECOVER
+				_tekmeden = false
 				_t = 0.0
 		St.RECOVER:
 			if _t >= lerpf(0.7, 0.4, skill):
@@ -1051,6 +1233,21 @@ func _process(delta: float) -> void:
 				_think = randf_range(lerpf(1.6, 0.6, skill), lerpf(2.8, 1.4, skill))
 				if target is Duelist:
 					_think *= 0.6          # dostla düşman arasında tempo daha yüksek (kalabalık çarpışma)
+		St.STAGGER, St.DOWN:
+			_sersem_adim()
+		St.FLINCH:
+			if _t >= 0.35:
+				state = St.IDLE
+				_think = maxf(_think, 0.5)
+	if anim:
+		_anim_tick(delta)
+	else:
+		_pose(delta)
+
+
+## Sendelemenin ve yere serilmenin bitişi (hedef olsa da olmasa da aynı)
+func _sersem_adim() -> void:
+	match state:
 		St.STAGGER:
 			if _t >= 1.0:
 				state = St.IDLE
@@ -1060,7 +1257,7 @@ func _process(delta: float) -> void:
 			if _t >= 0.42 and not _landed:
 				# Sırt yere çarptı
 				_landed = true
-				Audio.sfx("land_thud", -3.0, 0.75)
+				Audio.sfx("dus_govde", -8.5, 0.91)
 				Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 0.1, 0) - global_transform.basis.z * 0.7, 0.4)
 				if anim:
 					anim.ground_mode = 2
@@ -1076,14 +1273,6 @@ func _process(delta: float) -> void:
 				stagger_kind = ""
 				remove_meta("fin_cool")
 				_think = randf_range(0.5, 1.0)
-		St.FLINCH:
-			if _t >= 0.35:
-				state = St.IDLE
-				_think = maxf(_think, 0.5)
-	if anim:
-		_anim_tick(delta)
-	else:
-		_pose(delta)
 
 
 ## Geri savrulma: hız duvarları dinleyerek (_walk) uygulanır, sürtünmeyle söner; zemin hep izlenir (yokuşta, molozda
@@ -1102,8 +1291,8 @@ func _knockback(delta: float) -> void:
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	if moved < step.length() * 0.4 and _kb.length() > 1.8 and state in [St.STAGGER, St.DOWN]:
 		_kb = Vector3.ZERO
-		Audio.sfx_at("land_thud", self, -2.0)
-		Audio.sfx_at("kick_metal", self, -14.0)
+		Audio.sfx_at("darbe", self, -7.0)
+		Audio.sfx_at("zirh", self, -13.0)
 		Vfx.dust(get_parent_node_3d(), global_position + Vector3(0, 1.0, 0) - global_transform.basis.z * 0.35, 0.3)
 		Fx.trauma(0.2 * _cam_near())
 		_lean = 0.3                 # duvardan öne seker
@@ -1287,7 +1476,7 @@ func _fall_land(at: Vector3) -> void:
 	if body:
 		body.remove_meta("airborne")
 	var par := get_parent_node_3d()
-	Audio.sfx_at("land_thud", self, 4.0)
+	Audio.sfx_at("dus_govde", self, -1.0)
 	Audio.sfx_at("drum_boom", self, -6.0)
 	Vfx.dust(par, at + Vector3(0, 0.2, 0), 0.9)
 	Duel.blood(par, at + Vector3(0, 0.3, 0), Vector3.UP, 0.8)
@@ -1301,7 +1490,7 @@ func _fall_splash(at: Vector3) -> void:
 	_falling = false
 	if _yig and is_instance_valid(_yig):
 		_yig.call("durdur")
-	Audio.sfx_at("splash", self, 2.0)
+	Audio.sfx_at("dalis", self, 7.5)
 	Vfx.splash(get_parent_node_3d(), at, 1.0)
 	global_position = at
 	if body:
@@ -1318,6 +1507,9 @@ func _fall_splash(at: Vector3) -> void:
 ## Giriş yolunda koşar: noktadan noktaya, engelden dolanarak (_walk); takılırsa sonraki noktaya geçer. Hedefine 3 m
 ## yaklaşınca yolu bırakıp dövüşe girer.
 func _path_tick(delta: float) -> void:
+	delta = minf(delta, 0.1)      # takılan karede (yeni gövde yüklenirken) metrelerce sıçramasın
+	if _delikte_bekler(delta):
+		return
 	var to := path[0] - global_position
 	to.y = 0.0
 	var d := to.length()
@@ -1328,14 +1520,16 @@ func _path_tick(delta: float) -> void:
 		if path.is_empty():
 			_think = randf_range(0.3, 0.9)
 		return
-	if target and is_instance_valid(target) and target.global_position.distance_to(global_position) < 3.0:
+	# Delikten çıkan önce ağza varır; oyuncu tam önünde duruyorsa ağızda dövüşe girer
+	var erken := 3.0 if _delik.is_empty() or _delik_boyu(global_position) >= 0.0 else 1.1
+	if target and is_instance_valid(target) and target.global_position.distance_to(global_position) < erken:
 		path.clear()
 		_think = randf_range(0.3, 0.9)
 		return
-	var v := to / d * run_speed + Unclip.push(body, global_position, 0.8) * 2.0
+	var v := to / d * run_speed + Unclip.push(body, global_position, 0.8) * 2.0 + _hattan()
 	_walk(v * delta)
 	global_position.y = _ground_y()
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 10.0, 0.0, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, atan2(to.x, to.z), clampf(delta * 10.0, 0.0, 1.0))
 	body.rotation.y = 0.0
 	body.position = Vector3(0.0, body.position.y, 0.0)
 	if d < _path_best - 0.05:
@@ -1371,7 +1565,7 @@ func climb_in(base: Vector3, top: Vector3, land: Vector3, delay := 0.0) -> void:
 	var out := base - land
 	out.y = 0.0
 	if out.length() > 0.01:
-		rotation.y = atan2(-out.x, -out.z)
+		global_rotation.y = atan2(-out.x, -out.z)
 
 
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
@@ -1443,7 +1637,7 @@ func _climb_tick(delta: float) -> void:
 			outd.y = 0.0
 			Vfx.ledge(par, top + Vector3(0, 0.9, 0), outd.normalized() if outd.length() > 0.01 else Vector3.BACK)
 			Vfx.dust(par, top + Vector3(0, 1.0, 0), 0.35)
-			Audio.sfx_at("war_cry", self, -2.0 + randf_range(-2.0, 1.0))
+			Audio.sfx_at("bagir", self, -2.0 + randf_range(-2.0, 1.0) + 6.5)
 		return
 	# Mazgaldan atlayış: yay çizip sur yoluna iner
 	c["vault"] = float(c["vault"]) + delta
@@ -1458,7 +1652,7 @@ func _climb_tick(delta: float) -> void:
 		if body:
 			body.remove_meta("climber")
 			body.remove_meta("no_audit")
-		Audio.sfx_at("land_thud", self, -4.0)
+		Audio.sfx_at("inis", self, -7.5)
 		Vfx.dust(get_parent_node_3d(), land2 + Vector3(0, 0.1, 0), 0.3)
 		if anim:
 			anim.ground_mode = 1
@@ -1489,6 +1683,22 @@ var _stuck_best := INF
 var _unstick_n := 0
 
 
+## Oyuncuyla aralarında bir kat fark var (surun dibi, hendeğin içi): kılıç yetişmez, vuramaz; takılmış sayılır
+func _ayri_kat() -> bool:
+	return target is Player and absf(target.global_position.y - global_position.y) > 2.0
+
+
+func _gozden_acik(goz: Vector3) -> bool:
+	var ex := _excl()
+	if target is CollisionObject3D:
+		ex.append((target as CollisionObject3D).get_rid())
+	for h: float in [0.9, 1.6]:
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(goz, global_position + Vector3(0, h, 0), 1, ex))
+		if hit.is_empty() or _is_person_part(hit["collider"]):
+			return true
+	return false
+
+
 func _unstick(to: Vector3) -> void:
 	_stuck_t = 0.0
 	_stuck_best = INF
@@ -1508,9 +1718,10 @@ func _unstick(to: Vector3) -> void:
 			path.clear()
 			path.append(w)
 			return
-	# Son çare: ekranda değilse hedefin yakınında (görüş dışında kalan) boş bir yere geçer
+	# Son çare: ekranda değilse hedefin yakınında (görüş dışında kalan) boş bir yere geçer. Kadrajın içinde ama duvarın
+	# ardındaki de görünmez: surun öbür yüzünde takılan rakip 20 sn "ekranda" sayılıyordu
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	if cam and cam.is_position_in_frustum(global_position + Vector3(0, 1.0, 0)) and _unstick_n < 8:
+	if cam and cam.is_position_in_frustum(global_position + Vector3(0, 1.0, 0)) and _unstick_n < 8 and _gozden_acik(cam.global_position):
 		return
 	var tp := target.global_position
 	for k in 12:
@@ -1536,7 +1747,7 @@ func rise_from(activity: String) -> void:
 	if anim == null:
 		return
 	if low:
-		anim.fade = 0.0
+		anim.fade = 0.25 if devralindi else 0.0
 		anim.ground_mode = 1
 		anim.play("Roll", 1.0, false, 0.8)
 	else:
@@ -1565,7 +1776,10 @@ func _retreat_step(p: Vector3) -> void:
 	for a: float in [0.0, 0.8, -0.8, 1.57, -1.57]:
 		var m := want.rotated(Vector3.UP, a)
 		var np := old + m
-		np.y = _ground_y_at(np)
+		var fy := _floor_at(np)
+		if is_nan(fy) and not is_nan(_floor_at(old)):
+			continue          # altı boş: çekilirken de hendeğin üstünde koşmaz (_walk'taki kural)
+		np.y = old.y if is_nan(fy) else fy
 		if Unclip.in_solid(self, np, 0.18) or (body and (Unclip.blocks_step(body, old, np, 0.5) or Unclip.steps_into(body, old, np, 0.45))) \
 				or not _swept_free(old, m):
 			continue
@@ -1599,12 +1813,6 @@ func _swept_free(from: Vector3, m: Vector3) -> bool:
 	q.motion = m
 	var r := get_world_3d().direct_space_state.cast_motion(q)
 	return r.size() == 0 or r[0] >= 0.999
-
-
-## Bir noktanın altındaki görünen zemin (_ground_y'nin aynısı; düğümü taşımadan). Bulamazsa şimdiki yükseklik.
-func _ground_y_at(p: Vector3) -> float:
-	var y := _floor_at(p) if is_inside_tree() else NAN
-	return global_position.y if is_nan(y) else y
 
 
 func _retreat_target(dir: Vector3) -> Vector3:
@@ -1654,13 +1862,116 @@ func _excl() -> Array[RID]:
 	for n in get_tree().get_nodes_in_group("player_only"):
 		if n is CollisionObject3D:
 			ex.append((n as CollisionObject3D).get_rid())
+	if not _delik.is_empty() and (not path.is_empty() or _delik_boyu(global_position) < 0.0) and is_instance_valid(_delik["duvar"]):
+		ex.append((_delik["duvar"] as CollisionObject3D).get_rid())
 	return ex
+
+
+## Duvardaki delikten, kapaktan, kuyudan giriş: `ic`ten (deliğin karanlık arkası) çıkar, `agiz`dan geçip `dest`e yürür. `duvar` yalnız bu
+## giriş sürerken geçilir; içeri giren bir daha deliğin içine çekilmez (duvarın içinde görünmeden dolaşıp oradan vuruyordu).
+## Ağzın önünde başka bir düellocu varken karanlıkta sırasını bekler; dövüş biterse geldiği delikten gider. Dalgada: WaveRunner "delik".
+const DELIK_SIRA := 1.2        # ağzın önünde bu kadar yakında biri varken çıkılmaz (m)
+const DELIK_YAN := 2.0         # geri çekilmeme kuralı ağzın iki yanında bu genişlikte işler (m)
+var _delik := {}
+
+func delikten_gir(duvar: CollisionObject3D, ic: Vector3, agiz: Vector3, dest: Vector3, gecikme := 0.0) -> void:
+	global_position = ic
+	rotation.y = atan2(agiz.x - ic.x, agiz.z - ic.z)
+	_delik = {"duvar": duvar, "ic": ic, "agiz": agiz, "yon": ((agiz - ic) * Vector3(1, 0, 1)).normalized(), "bekle": gecikme}
+	path = [agiz, dest]
+	run_speed = 3.2
+
+
+## Ağızdan içeri ne kadar girdi (m); eksi: daha deliğin içinde
+func _delik_boyu(p: Vector3) -> float:
+	return (p - (_delik["agiz"] as Vector3)).dot(_delik["yon"])
+
+
+## Sırası gelmedi: geciktirildi ya da ağzın önü dolu
+func _delikte_bekler(delta: float) -> bool:
+	if _delik.is_empty() or _delik_boyu(global_position) > -0.3:
+		return false
+	_delik["bekle"] = float(_delik["bekle"]) - delta
+	if float(_delik["bekle"]) > 0.0:
+		return true
+	for n in get_parent().get_children():
+		var o := n as Duelist
+		if o == null or o == self or not o.alive() or not o.visible:
+			continue
+		if (o.global_position - (_delik["agiz"] as Vector3)).slide(Vector3.UP).length() < DELIK_SIRA and _delik_boyu(o.global_position) > _delik_boyu(global_position):
+			return true
+	return false
+
+
+## Dövüş bitti: geldiği delikten geri gider, karanlıkta gözden çıkar
+func _delikten_cik(bekle: float) -> void:
+	var tw := create_tween()
+	tw.tween_interval(bekle)
+	if anim:
+		tw.tween_callback(func() -> void:
+			anim.fade = 0.18
+			anim.play("Jog_Fwd_Loop", 1.0))
+	var p := global_position
+	for q: Vector3 in ([_delik["ic"]] if _delik_boyu(p) < 0.0 else [_delik["agiz"], _delik["ic"]]):
+		var yol := (q - p).slide(Vector3.UP)
+		if yol.length() > 0.1:
+			var y1 := atan2(yol.x, yol.z)
+			var sure := yol.length() / 3.2
+			tw.tween_property(self, "global_position", q, sure)
+			tw.parallel().tween_method(func(k: float) -> void: global_rotation.y = lerp_angle(global_rotation.y, y1, k), 0.0, 1.0, minf(sure, 0.35))
+		p = q
+	tw.tween_callback(func() -> void: visible = false)
 
 
 ## Bir adım: duvara, sandığa, surun içine yürümesin. Gövde boyu kapsül (dizden başa; alçak basamaklar engel değil)
 ## adım boyunca süpürülür; önü kapalıysa eksenlerden biri boyunca kayar, o da kapalıysa yerinde kalır.
 var _step_q: PhysicsShapeQueryParameters3D
 var _detour := 1.0         # engelin hangi yanından dolanılır
+
+## Oyuncu-rakip çizgisinden yana itiş (m/sn)
+func _hattan() -> Vector3:
+	if hat_a == Vector3.INF or team != 0:
+		return Vector3.ZERO
+	var ab := (hat_b - hat_a) * Vector3(1, 0, 1)
+	var ap := (global_position - hat_a) * Vector3(1, 0, 1)
+	var u := ab.length()
+	if u < 0.3 or ap.dot(ab) <= 0.0:
+		return Vector3.ZERO      # oyuncunun arkasında
+	var d := ap - ab * minf(ap.dot(ab) / (u * u), 1.0)
+	var l := d.length()
+	if l >= HAT_ARA:
+		return Vector3.ZERO
+	var yan := d / l if l > 0.05 else ab.cross(Vector3.UP).normalized() * (1.0 if get_instance_id() % 2 == 0 else -1.0)
+	var v := yan * (HAT_ARA - l) * 4.5
+	if ap.length() < YUZE_YAKIN:      # oyuncunun burnunun dibinde: yüzü ekranın üçte birini kaplıyordu (37o); yana ve geriye, onun gerisine çekilir
+		v += ((yan - ab / u * 0.8) * (YUZE_YAKIN - ap.length()) * 3.0).limit_length(1.5)
+	return v
+
+
+## Sırasını beklerken yanına yürünecek mi (yönü _yan_yon'da). Yol kapalıysa ya da orada zemin yoksa (sur yolunun kenarı) açılmaz
+var _yan_yon := 1.0
+
+func _yana_acil(delta: float, to: Vector3) -> bool:
+	var ben := Vector3(-to.x, 0, -to.z)
+	if yan_eksen.length_squared() < 0.01 or ben.length() > RANGE + 3.5 or ben.length() < 0.3:
+		return false
+	var fark := wrapf(yan_ac * YAN_ACI - yan_eksen.signed_angle_to(ben, Vector3.UP), -PI, PI)
+	if absf(fark) < 0.12:
+		return false
+	_yan_yon = signf(fark)
+	_yan_t -= delta
+	if _yan_t <= 0.0:
+		_yan_t = 0.2
+		_yan_acik = true
+		var yon := Vector3.UP.cross(ben.normalized()) * _yan_yon
+		for u: float in [0.5, 1.0]:
+			var q := global_position + yon * u
+			var fy := Unclip.floor_y(self, q, 0.6, 1.0)
+			if is_nan(fy) or absf(fy - global_position.y) > 0.45 or Unclip.in_solid(self, Vector3(q.x, fy, q.z), 0.26):
+				_yan_acik = false
+				break
+	return _yan_acik
+
 
 func _walk(d: Vector3) -> void:
 	d.y = 0.0
@@ -1674,6 +1985,14 @@ func _walk(d: Vector3) -> void:
 		_step_q.shape = cap
 		_step_q.collision_mask = 1
 	_step_q.exclude = _excl()
+	if not _delik.is_empty() and path.is_empty():      # delikten içeri girdi: geri adımı ağızda biter
+		var yon: Vector3 = _delik["yon"]
+		var once := _delik_boyu(global_position)
+		var geri := once + d.dot(yon) - minf(once, 0.0)
+		if geri < 0.0 and absf((global_position - (_delik["agiz"] as Vector3)).dot(yon.cross(Vector3.UP))) < DELIK_YAN:
+			d -= yon * geri
+			if d.length_squared() < 1e-10:
+				return
 	var space := get_world_3d().direct_space_state
 	# Şimdi bir katıya değiyorsa (0,2) ne kadar içinde: o katıya daha derin giren adım atılmaz (aşağıda)
 	var d0 := Unclip.solid_depth(self, global_position, 0.2)
@@ -1700,7 +2019,10 @@ func _walk(d: Vector3) -> void:
 			continue
 		# Basamaktan, katmanın kenarından inerken vardığı zeminde bir katının (hendeğin karşı duvarı) içine düşmez
 		# (eskiden katmanın kenarından hendeğin dibine, karşı duvarın içine iniyordu)
-		var gy := _ground_y_at(global_position + m)
+		var fy := _floor_at(global_position + m)
+		if is_nan(fy) and not is_nan(_floor_at(global_position)):
+			continue          # altı boş (hendek, sur kenarı): oraya basmaz. Dost, hendeğin üstünde havada yürüyordu (26)
+		var gy := global_position.y if is_nan(fy) else fy
 		if _derine(Vector3(global_position.x + m.x, gy, global_position.z + m.z), d0):
 			continue
 		for lift: float in [0.0, 0.3]:
@@ -1734,14 +2056,18 @@ func _ground_y() -> float:
 		# Ayakları bir yamacın (moloz dili, set) yüzeyinin altında kalmış: daha yukarıdan bak (ışın katının içinden
 		# başlayınca onu görmüyor, düellocu molozun altından tünel açar gibi yürüyordu)
 		y = _floor_at(global_position + Vector3(0, 1.7, 0))
+	if is_nan(y):      # boşluğa itilmiş: havada kalmaz, dibe düşer
+		y = _floor_at(global_position, 40.0)
+		if not is_nan(y):
+			y = move_toward(_y, y, 9.0 * get_process_delta_time())
 	if not is_nan(y):
 		_y = y
 	return _y
 
 
 ## p'nin altındaki görünen zemin (yoksa NAN): 0,8 m yukarıdan 4 m aşağıya; görünmez gövdeler ve dik yüzler atlanır.
-func _floor_at(p: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -4.0, 0), 1)
+func _floor_at(p: Vector3, derin := 4.0) -> float:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -derin, 0), 1)
 	q.exclude = _excl()
 	var space := get_world_3d().direct_space_state
 	for i in 6:
@@ -1782,15 +2108,24 @@ func _start_attack() -> void:
 	windup_time = lerpf(0.95, 0.5, skill) * randf_range(0.9, 1.15)
 
 
+var _tekmeden := false
+
 ## Animasyon seçimi: saldırı darbe anı oyun mantığındaki STRIKE anına denk getirilir.
 func _anim_tick(delta: float) -> void:
-	var v := body.rig.speed if body.rig else 0.0
+	var v: float = body.rig.speed if body.rig else 0.0
 	_moving = lerpf(_moving, v, clampf(delta * 6.0, 0.0, 1.0))
+	anim.sendele = 1.0 if LimbAnim.SENDELE and state == St.STAGGER and _t < 0.55 else 0.0
 	match state:
 		St.WINDUP:
 			var c: String = ATTACK_CLIP[dir]
 			anim.fade = 0.08
 			anim.scrub(c, LimbAnim.hit_time(c) * clampf(_t / windup_time, 0.0, 1.0))
+		St.RECOVER when _tekmeden:      # tekmeden toparlanıyor: savrulmamış kılıcın klibi değil, duruş
+			anim.fade = 0.15
+			anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
+		St.RECOVER when _t > 0.26:      # hamlenin son karesinde donup kalmaz: açık verdiği süre boyunca duruşuna toparlanır
+			anim.fade = 0.35
+			anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
 		St.STRIKE, St.RECOVER:
 			var c2: String = ATTACK_CLIP[dir]
 			var tt := LimbAnim.hit_time(c2) + (_t if state == St.STRIKE else 0.18 + _t)
@@ -1810,9 +2145,23 @@ func _anim_tick(delta: float) -> void:
 				anim.play("Walk_Loop", clampf(_moving / 1.4, 0.6, 1.6))
 			elif (duel and target is Player and duel.blocking_visible_for(self)) \
 					or (target is Duelist and (target as Duelist).state == St.WINDUP and guard == (target as Duelist).dir):
-				anim.play("Sword_Block")
+				if body.rig.kalkan_modelde:
+					_siper_poz(delta)
+				else:
+					anim.play("Sword_Block")
 			else:
 				anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
+
+
+## Kalkanlı siper: "Sword_Block" kalkansız kılıç klibi (sol kol arkada, kılıç göğsün önünde çapraz, döngüde her 1,2 sn'de bir
+## çöküp kalkıyor); kalkanlı savunmacı kalkanı kaldırır, kılıcı geride bekletir: kalkan vuruşu klibinin kalkanın önde olduğu
+## bölümü (0,24-0,4 sn), hafifçe esneyerek (kalkan kolu: scripts/npc/kol_kalkan.gd "siper")
+var _siper_t := 0.0
+
+func _siper_poz(delta: float) -> void:
+	_siper_t += delta
+	anim.fade = 0.13
+	anim.scrub("Shield_OneShot", 0.32 + 0.08 * sin(_siper_t * 2.2))
 
 
 ## Kol pozları (oyuncunun gözünden: "sağ" = rakibin +X yanı, kılıç kolunun yanı).

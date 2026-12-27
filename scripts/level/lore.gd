@@ -14,13 +14,21 @@ const PAGES := {
 const STEP := 1.0
 const UP := 0.55
 const MAX_CELLS := 5000
+const KART_ARA := 12.0        # sırada bekleyen iki kart arasında (sn): ilki okunsun
 
 var key := ""
 var fixed: Array = []
+var yakin: Array = []
+## Sözün neredeyse hiç susmadığı, geri dönülmeyen yolda açılır (4b rıhtımı): kart konuşma sürerken de açılır. Kart sağda
+## çıkar; konuşanın o yanda durmadığı yerde kullan.
+var sozde_al := false
+var _kartlar: Array[String] = []      # söz sürerken alınan sayfalar: kartları söz bitince açılır
+var _sessiz := 0.0
 var _items: Array[Node3D] = []
 var _hud: Node
 var _player: Node3D
 var _t := 0.0
+var _dagildi := false      # sayfalar yerlerine kondu (yer araması karelere yayılır)
 
 
 static func total() -> int:
@@ -36,7 +44,8 @@ static func found_count() -> int:
 
 ## Sahneye sayfaları dağıtır. Sahnenin "player" ve "hud" değişkenleri kullanılır. Anahtar PAGES'te yoksa bir şey yapmaz.
 ## fixed: sayfaların bir kısmı belli yerlere (ör. çatılara: yerden yürüyerek ulaşılamaz); kalanı yerde dağıtılır.
-static func scatter(scene: Node3D, chapter_key: String, fixed: Array = []) -> Lore:
+## yakin: verilen yere en yakın, yürüyerek ulaşılan hücreye konacak sayfalar (yeri kabaca belli, zemini bilinmeyen yol).
+static func scatter(scene: Node3D, chapter_key: String, fixed: Array = [], yakin: Array = []) -> Lore:
 	if not PAGES.has(chapter_key) or not ("player" in scene) or scene.player == null:
 		return null
 	for c in scene.get_children():
@@ -45,6 +54,7 @@ static func scatter(scene: Node3D, chapter_key: String, fixed: Array = []) -> Lo
 	var l := Lore.new()
 	l.key = chapter_key
 	l.fixed = fixed
+	l.yakin = yakin
 	l._player = scene.player
 	l._hud = scene.hud if "hud" in scene else null
 	scene.add_child(l)
@@ -59,15 +69,20 @@ func _place() -> void:
 		return
 	var spots: Array[Vector3] = []
 	for f: Vector3 in fixed:
-		spots.append(f)
-	spots.append_array(_pick_spots(maxi(int(PAGES[key]) - fixed.size(), 0)))
+		spots.append(_yere(f))
+	var kalan := maxi(int(PAGES[key]) - fixed.size(), 0)
+	if kalan > 0 or not yakin.is_empty():      # yerlerin hepsi verildiyse aranmaz
+		spots.append_array(await _pick_spots(kalan))
+		if not is_inside_tree() or not is_instance_valid(_player):
+			return
+	_dagildi = true
 	for i in spots.size():
 		var id := "%s_%d" % [key, i + 1]
 		if GameState.lore.has(id) and not GameState.autotest:
 			continue
 		_items.append(_make_page(id, spots[i]))
 	if GameState.autotest:
-		print("LORE key=%s placed=%d" % [key, spots.size()])
+		print("LORE key=%s placed=%d yer=%s" % [key, spots.size(), spots])
 		if not _items.is_empty():
 			_collect(_items[0])      # arayüz yolu testte de çalışsın
 
@@ -77,20 +92,29 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
 	var p := _player.global_position
+	# Konuşma sürerken kart açılmaz (konuşanın üstüne geliyordu) ama sayfa hemen alınır: yürürken üstünden geçen oyuncu
+	# sözün bitmesini bekleyemiyor, sayfa yerde kalıyordu
+	var soz: bool = not sozde_al and _hud != null and _hud.has_method("is_talking") and _hud.is_talking()
+	_sessiz = 0.0 if soz else _sessiz + delta
+	if _sessiz > 0.5 and not _kartlar.is_empty():
+		_sessiz = -KART_ARA
+		_kart(_kartlar.pop_front())
 	for it in _items.duplicate():
 		if not is_instance_valid(it):
 			_items.erase(it)
 			continue
 		var glint: Node3D = it.get_node("Glint")
 		glint.scale = Vector3.ONE * (0.8 + 0.35 * sin(_t * 3.0 + it.position.x))
-		# Konuşma sürerken toplanmaz: kart konuşanın üstünde açılıyordu (replik bitince, sayfa hâlâ ayak dibindeyse alınır)
-		if _hud and _hud.has_method("is_talking") and _hud.is_talking():
-			continue
 		if Vector2(p.x - it.global_position.x, p.z - it.global_position.z).length() < 1.1 and absf(p.y - it.global_position.y) < 1.6:
-			_collect(it)
+			_collect(it, soz)
 
 
-func _collect(it: Node3D) -> void:
+## Bu bölümde alınacak sayfa kalmadı mı
+func bitti() -> bool:
+	return _dagildi and _items.is_empty()
+
+
+func _collect(it: Node3D, sonra := false) -> void:
 	_items.erase(it)
 	var id: String = it.get_meta("lore_id")
 	GameState.find_lore(id)
@@ -98,7 +122,14 @@ func _collect(it: Node3D) -> void:
 	var tw := it.create_tween()
 	tw.tween_property(it, "scale", Vector3.ONE * 0.01, 0.35)
 	tw.tween_callback(it.queue_free)
-	if _hud and _hud.has_method("lore_page"):
+	if sonra:
+		_kartlar.append(id)
+	else:
+		_kart(id)
+
+
+func _kart(id: String) -> void:
+	if is_instance_valid(_hud) and _hud.has_method("lore_page"):
 		_hud.lore_page(id)
 
 
@@ -131,10 +162,21 @@ func _make_page(id: String, at: Vector3) -> Node3D:
 
 # ---------------------------------------------------------------- yer seçimi
 
+## Elle verilen yer zemine oturur (rulolar yerden 30 cm yukarıda duruyordu); altında zemin yoksa verildiği gibi kalır.
+func _yere(p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -2.5, 0), 1, [(_player as CollisionObject3D).get_rid()])
+	var h := _player.get_world_3d().direct_space_state.intersect_ray(q)
+	return p if h.is_empty() else (h.position as Vector3) + Vector3(0, 0.01, 0)
+
+
+## Arama bir kerede 40 bin ışın demekti (oyun takılıyordu): kare başına 150 hücre
 func _pick_spots(count: int) -> Array[Vector3]:
 	var space := _player.get_world_3d().direct_space_state
 	var ex: Array[RID] = [(_player as CollisionObject3D).get_rid()]
 	var start := _player.global_position
+	# Sahne su yüzünü bildiriyorsa (var su_yuzu) suyun altındaki kumsala sayfa konmaz: 18'de sayfa denizin dibindeydi
+	var sahne := get_parent()
+	var su: float = sahne.su_yuzu if sahne != null and "su_yuzu" in sahne else -INF
 	var k0 := Vector2i(roundi(start.x / STEP), roundi(start.z / STEP))
 	var floor_y := {k0: start.y}
 	var nook := {}
@@ -144,6 +186,11 @@ func _pick_spots(count: int) -> Array[Vector3]:
 	while head < queue.size() and floor_y.size() < MAX_CELLS:
 		var c: Vector2i = queue[head]
 		head += 1
+		if head % 150 == 0:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(_player) or not _player.is_inside_tree():
+				return []
+			space = _player.get_world_3d().direct_space_state
 		var fy: float = floor_y[c]
 		var blocked := 0
 		for d: Vector2i in dirs:
@@ -161,7 +208,7 @@ func _pick_spots(count: int) -> Array[Vector3]:
 				blocked += 1
 				continue
 			var ny: float = (h.position as Vector3).y
-			if absf(ny - fy) > UP:
+			if absf(ny - fy) > UP or ny < su:
 				blocked += 1
 				continue
 			if Vector2(n.x - k0.x, n.y - k0.y).length() > 70.0:
@@ -183,7 +230,15 @@ func _pick_spots(count: int) -> Array[Vector3]:
 				cands.append(c)
 	var out: Array[Vector3] = []
 	var chosen: Array[Vector2i] = []
-	for i in count:
+	for y: Vector3 in yakin:
+		var en := k0
+		for c: Vector2i in floor_y:
+			if not c in chosen and Vector2(c.x - y.x, c.y - y.z).length_squared() < Vector2(en.x - y.x, en.y - y.z).length_squared():
+				en = c
+		chosen.append(en)
+		cands.erase(en)
+		out.append(Vector3(en.x * STEP, float(floor_y[en]) + 0.01, en.y * STEP))
+	for i in count - yakin.size():
 		var best := Vector2i.ZERO
 		var best_s := -1.0
 		for c in cands:

@@ -1,0 +1,9 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn hasan@@Node3D@30642 0.00 konus ayak=L deger=0.007 kayma_hiz=0.040 kare=1 katman=2 anim=idle is= at=(0.6, -3.5, 53.6)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn biz_mizrakci@@Node3D@33884 0.00 is ayak=R deger=0.008 kayma_hiz=0.053 kare=1 katman=2 anim= is= at=(-3.2, -4.5, 46.3)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn biz_muhafiz@@Node3D@34020 0.00 is ayak=R deger=0.007 kayma_hiz=0.043 kare=1 katman=2 anim= is= at=(-2.4, -4.0, 46.5)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_muhafiz@@Node3D@34020 0.00 is ayak=R deger=0.107 kayma_hiz=0.300 kare=2 katman=2 anim= is= at=(-2.4, -4.0, 46.5)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_mizrakci@@Node3D@33884 0.00 is ayak=R deger=0.525 kayma_hiz=1.749 kare=2 katman=2 anim= is= at=(-2.2, -3.8, 46.3)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn azap2@@Node3D@34509 0.00 is ayak=L deger=0.072 kayma_hiz=0.478 kare=1 katman=2 anim= is= at=(-0.5, -3.6, 47.9)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn azap2@@Node3D@34509 0.00 is ayak=L deger=0.090 kayma_hiz=0.251 kare=2 katman=2 anim= is= at=(-0.6, -3.6, 47.9)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter22o.tscn azap2@@Node3D@25239 0.00 is ayak=L deger=0.007 kayma_hiz=0.045 kare=1 katman=2 anim=look_around is=aim at=(20.2, -3.5, 50.3)
+AUTOTEST PASS chapter=22o variant= outcome=22O.1 saved=3 gun=3/4 warn=3 carry=0.75

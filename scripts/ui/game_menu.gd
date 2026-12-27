@@ -5,10 +5,11 @@ extends Control
 ##   main  : continue, new, load(slot), chapter(n), quit
 ##   pause : resume, chapter(n), load(slot), main_menu, quit
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 signal picked(action: String, arg: int)
 
 const C_CREAM := Color("f2e6c9")
-const C_ACCENT := Color("6ff2c8")
+const C_ACCENT := Color("ffd24a")      # mini oyunlar ve göstergelerle aynı altın (eskiden telsiz yeşiliydi)
 const C_DIM := Color(1, 1, 1, 0.6)
 const COVERS := {1: "ch1", 2: "ch2", 3: "ch3", 4: "ch4a", 5: "ch5", 6: "ch6a", 7: "ch7", 8: "ch8", 9: "ch9",
 	10: "ch10", 11: "ch11", 12: "ch12", 13: "ch13", 14: "ch14", 15: "ch15", 17: "ch17", 18: "ch18", 19: "ch19", 20: "ch20", 21: "ch21", 22: "ch22", 23: "ch23", 24: "ch24", 25: "ch25", 26: "ch26", 27: "ch27", 29: "ch29", 28: "ch28o", 30: "ch30", 32: "ch32o", 37: "ch37o", 38: "ch38o", 39: "ch39o", 31: "ch31o", 33: "ch33o", 34: "ch34o", 35: "ch35o", 40: "ch17e"}
@@ -29,17 +30,42 @@ static var _opened_settings := false     # oyun açıldığından beri ayarlar a
 var _bant: Control
 
 
+const BULANIK := """shader_type canvas_item;
+uniform sampler2D ekran : hint_screen_texture, repeat_disable, filter_linear;
+void fragment() {
+	vec3 c = vec3(0.0);
+	float w = 0.0;
+	for (int x = -3; x <= 3; x++) {
+		for (int y = -3; y <= 3; y++) {
+			float k = 1.0 / (1.0 + float(x * x + y * y) * 0.35);
+			c += texture(ekran, SCREEN_UV + vec2(float(x), float(y)) * SCREEN_PIXEL_SIZE * 5.0).rgb * k;
+			w += k;
+		}
+	}
+	COLOR = vec4(mix(c / w, vec3(0.04, 0.03, 0.025), 0.62), 1.0);
+}
+"""
+
+
 func _init(p_mode := "main") -> void:
 	mode = p_mode
 
 
 func _ready() -> void:
+	GameState.pad_changed.connect(_tus_yaz)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Arka plan: ana menüde soldan karartan degrade (garaj sağda görünür), duraklatmada düz karartma
 	if mode == "main":
-		if ResourceLoader.exists("res://assets/art/covers/menu_bg.png"):
+		const CanliResim := preload("res://scripts/ui/canli_resim.gd")
+		if CanliResim.var_mi():      # ASCI 44: yeni 3B garajın derinlikli canlı resmi
+			var cr := CanliResim.new()
+			cr.kur()
+			cr.modulate.a = 0.0
+			add_child(cr)
+			create_tween().tween_property(cr, "modulate:a", 1.0, 0.8)
+		elif ResourceLoader.exists("res://assets/art/covers/menu_bg.png"):
 			var pic := TextureRect.new()
 			pic.texture = load("res://assets/art/covers/menu_bg.png")
 			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -64,13 +90,19 @@ func _ready() -> void:
 		add_child(bg)
 	else:
 		var dim := ColorRect.new()
-		dim.color = Color(0, 0, 0, 0.6)
+		# Arkadaki oyun bulanık ve koyu: hedef kutusu, işaretler ve altyazı menünün arasından okunmasın (oyun durduğu için bedava)
+		var bul := Shader.new()
+		bul.code = BULANIK
+		var bm := ShaderMaterial.new()
+		bm.shader = bul
+		dim.material = bm
 		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(dim)
 	_panel = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.09, 0.0 if mode == "main" else 0.9)
+	sb.bg_color = Color(0.065, 0.052, 0.042, 0.0 if mode == "main" else 0.94)
+	sb.border_color = Color("c9a24a")
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(28)
 	_panel.add_theme_stylebox_override("panel", sb)
@@ -108,9 +140,42 @@ func _layout() -> void:
 				ps = _panel.get_combined_minimum_size()
 				break
 	var x := 80.0 if (mode == "main" and _on_root) else (vs.x - ps.x) * 0.5
+	if _yana:      # Tolga'nın lafı sağda durur: ayarlar paneli ona yer açar
+		x = clampf(vs.x - ps.x - 276.0, 20.0, x)
 	var sb := _panel.get_theme_stylebox("panel") as StyleBoxFlat
-	sb.bg_color.a = 0.0 if (mode == "main" and _on_root) else 0.92
+	var duz: bool = mode == "main" and _on_root
+	sb.bg_color.a = 0.0 if duz else 0.94
+	sb.set_border_width_all(0 if duz else 2)
 	_panel.position = Vector2(x, maxf(20.0, (vs.y - ps.y) * 0.5))
+
+
+## Alttaki tuş satırı; menü açıkken kola ya da klavyeye geçilince yenilenir
+var _tus_yazi: Label
+
+
+func _tus_yaz(kol: bool) -> void:
+	if not is_instance_valid(_tus_yazi):
+		return
+	if mode == "main":
+		_tus_yazi.text = "▲▼ + A · B: " + tr("UI_MENU_KEYS").get_slice(": ", 1) if kol else tr("UI_MENU_KEYS")
+	else:
+		_tus_yazi.text = GameState.tus_satiri("UI_CONTROLS")
+	_layout.call_deferred()
+
+
+## Kolda uzun sayfa kaydırma: sağ çubuk her listede; içinde odaklanacak düğmesi olmayan listede (yan görevler, başarımlar)
+## sol çubuk ve D-pad de (odak yalnız "Geri"de duruyor, liste hiç kaymıyordu)
+func _process(delta: float) -> void:
+	if not GameState.pad or not is_visible_in_tree():
+		return
+	var sag := Input.get_axis("look_up", "look_down")
+	var sol := Input.get_axis("ui_up", "ui_down")
+	if absf(sag) + absf(sol) < 0.2:
+		return
+	var od := get_viewport().gui_get_focus_owner()
+	for sc: ScrollContainer in _box.find_children("*", "ScrollContainer", true, false):
+		var v := sag if od != null and sc.is_ancestor_of(od) else (sag if absf(sag) > absf(sol) else sol)
+		sc.scroll_vertical += int(round(v * 900.0 * minf(delta, 0.05)))
 
 
 func _input(event: InputEvent) -> void:
@@ -133,6 +198,13 @@ func _input(event: InputEvent) -> void:
 				_waiting_action = ""
 				show_keys()          # takas edilen eylemin düğmesi de yenilensin
 				return
+		if is_instance_valid(_waiting_button):
+			_waiting_button.text = GameState.key_name(_waiting_action)
+		_waiting_action = ""
+		return
+	if _waiting_action != "" and event is InputEventJoypadButton and event.pressed:
+		# Klavye tuşu beklerken kol düğmesi: vazgeçilir (bekleyiş açık kalıp sonraki tuşu yutuyordu)
+		get_viewport().set_input_as_handled()
 		if is_instance_valid(_waiting_button):
 			_waiting_button.text = GameState.key_name(_waiting_action)
 		_waiting_action = ""
@@ -173,8 +245,12 @@ static func version_label() -> Label:
 	return l
 
 
+var _yana := false
+
+
 func _clear(root: bool) -> void:
 	_on_root = root
+	_yana = false
 	_waiting_action = ""          # sayfa değişince bekleyen tuş atama iptal olur (sonraki tuş yanlış eyleme gitmesin)
 	_waiting_button = null
 	_compact = false
@@ -232,7 +308,7 @@ func _button(text: String, cb: Callable, enabled := true, parent: Control = null
 	b.add_theme_stylebox_override("normal", _style(Color(1, 1, 1, 0.05), Color(0, 0, 0, 0)))
 	b.add_theme_stylebox_override("hover", _style(Color(1, 1, 1, 0.14), C_ACCENT))
 	b.add_theme_stylebox_override("focus", _style(Color(1, 1, 1, 0.14), C_ACCENT))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.43, 0.95, 0.78, 0.25), C_ACCENT))
+	b.add_theme_stylebox_override("pressed", _style(Color(1.0, 0.82, 0.35, 0.25), C_ACCENT))
 	b.add_theme_stylebox_override("disabled", _style(Color(1, 1, 1, 0.02), Color(0, 0, 0, 0)))
 	b.disabled = not enabled
 	b.pressed.connect(func():
@@ -252,6 +328,15 @@ func _spacer(h: float) -> void:
 	_box.add_child(c)
 
 
+## İlk satır odaklanınca liste birkaç piksel kayıp başlığın altında kesiliyordu
+func _basa_sar(sc: ScrollContainer) -> void:
+	for i in 3:
+		await get_tree().process_frame
+		if not is_instance_valid(sc) or not sc.is_inside_tree():
+			return
+	sc.scroll_vertical = 0
+
+
 func _finish_page() -> void:
 	_layout.call_deferred()
 	# Kaydırılan liste varsa odak önce onun ilk denetimine gider (ayarlarda en alttaki "Geri" değil)
@@ -261,6 +346,7 @@ func _finish_page() -> void:
 			if fc.focus_mode != Control.FOCUS_NONE and fc.is_visible_in_tree() \
 					and not (fc is BaseButton and (fc as BaseButton).disabled):
 				fc.grab_focus.call_deferred()
+				_basa_sar(sc as ScrollContainer)
 				return
 	for c in _box.get_children():
 		if c is Button and not (c as Button).disabled:
@@ -270,13 +356,13 @@ func _finish_page() -> void:
 
 ## Sonsuz Kuşatma: taraf seçimi (0 = Bizans, 1 = Osmanlı) ve rekorlar.
 func show_arena() -> void:
-	_clear(true)
+	_clear(false)      # alt sayfa: Esc ve koldaki B "Geri" gibi çalışır
 	_label(tr("UI_MENU_ARENA"), 36, C_ACCENT, title_font)
 	_spacer(6)
 	_button(tr("UI_MENU_ARENA_B") + "   ·   " + tr("UI_ARENA_BEST") % int(GameState.stats.get("arena_best_B", 0)), func(): picked.emit("arena", 0))
 	_button(tr("UI_MENU_ARENA_O") + "   ·   " + tr("UI_ARENA_BEST") % int(GameState.stats.get("arena_best_O", 0)), func(): picked.emit("arena", 1))
 	_spacer(6)
-	_label(tr("UI_DUEL_HINT"), 14, C_DIM)
+	_label(GameState.pad_text(tr("UI_DUEL_HINT")), 14, C_DIM)
 	_button(tr("UI_MENU_BACK"), show_root)
 	_finish_page()
 
@@ -298,7 +384,7 @@ static func chapter_title(n: int, scene := "") -> String:
 			var out := t.substr(0, 1)
 			for i in range(1, t.length()):
 				var prev: String = t[i - 1]
-				out += t[i] if (prev.is_valid_int() or prev == "-") else t[i].to_lower()
+				out += t[i] if (prev.is_valid_int() or prev == "-") else BolumSirasi.lower(t[i])
 			return out
 	return GameState.display_no(n)
 
@@ -327,8 +413,7 @@ func show_root() -> void:
 		_spacer(4)
 		first_btn = _box.get_child_count()
 		if not _auto.is_empty():
-			var n := int(_auto["chapter"])
-			_button(tr("UI_MENU_CONTINUE") + "   ·   " + chapter_title(n, _scene_of(_auto, n)), func(): picked.emit("continue", 0))
+			_button(tr("UI_MENU_CONTINUE") + "   ·   " + _kayit_yeri(_auto), func(): picked.emit("continue", 0))
 		_button(tr("UI_MENU_NEW"), func():
 			if _auto.is_empty():
 				picked.emit("new", 0)
@@ -346,32 +431,69 @@ func show_root() -> void:
 		_wrap_list(first_btn)
 		_spacer(6)
 		_label(tr("SPK_HIKMET") + ": " + tr(_hikmet_line()), 18, Color("ffc98a"))
-		_label(tr("UI_MENU_KEYS"), 14, C_DIM)
+		_tus_yazi = _label("", 14, C_DIM)
+		_tus_yaz(GameState.pad)
 		if GameState.guncelleyici != null:
 			_bant = GameState.guncelleyici.bant()
 			add_child(_bant)
 	else:
 		_label(tr("UI_PAUSE"), 36, C_ACCENT, title_font)
-		_label(chapter_title(GameState.current_chapter, _scene_of(GameState.run_data(), GameState.current_chapter)) + "   ·   " + _time_text(GameState.play_time), 16, C_DIM)
+		var yol := GameState.yol_gd()
+		# Kayıtsız sahnede (Sonsuz Kuşatma, açılıştaki gedik) current_chapter 1'dir: garajın adı yazılmaz
+		var kayitsiz := GameState.kayitsiz_sahne()
+		var yer := chapter_title(GameState.current_chapter, _scene_of(GameState.run_data(), GameState.current_chapter))
+		if kayitsiz == "arena":
+			yer = tr("UI_ARENA_TITLE_" + str(GameState.flags.get("arena_side", "B")))
+		elif kayitsiz != "" and get_tree().current_scene.has_meta("baslik"):      # Kum Havuzu'ndan yapılan bölüm kendi adını yazar
+			yer = tr(str(get_tree().current_scene.get_meta("baslik")))
+		elif kayitsiz == "chapter0":
+			yer = tr("UI_CH0_PLACE").get_slice("\n", 0)
+		elif kayitsiz != "":
+			yer = ""
+		_label((yer + "   ·   " if yer != "" else "") + _time_text(GameState.play_time), 16, C_DIM)
 		_spacer(2)
 		first_btn = _box.get_child_count()
 		_button(tr("UI_MENU_RESUME"), func(): picked.emit("resume", 0))
-		_button(tr("UI_MENU_PHOTO"), func(): picked.emit("photo", 0))
+		_button(tr("UI_MENU_PHOTO").replace("F2", GameState.key_name("photo_mode")), func(): picked.emit("photo", 0))
 		_button(tr("UI_MENU_BUG"), func(): picked.emit("bug", 0))
-		_button(tr("UI_MENU_RESTART"), func():
-			_confirm(tr("UI_MENU_RESTART_CONFIRM"), func(): picked.emit("chapter", GameState.current_chapter)))
+		var yolda: bool = yol.yolda()
+		if yol.sema_no() > 0:      # açık dünya: sonucun kâğıdı ve şeması ekranı kaplamadı, burada durur
+			_button(tr("UI_YOL_CHART"), show_sonuc)
+		if yolda:
+			var ikili := HBoxContainer.new()      # tek satır: yoldaki kök sayfa 720p'de "Çıkış"ı kırpmasın
+			ikili.add_theme_constant_override("separation", 10)
+			_box.add_child(ikili)
+			for d: Array in [["UI_YOL_RESTART", "yol_bas"], ["UI_YOL_SKIP", "yol_gec"]]:
+				var yb := _button(tr(d[0]), func(): picked.emit(d[1], 0), yol.gidilir(), ikili, 18)
+				yb.custom_minimum_size = Vector2.ZERO
+				yb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_button(_yol_yazi("UI_YOL_REPLAY", "UI_MENU_RESTART"), func(): _tekrar_sor(yol.biten_no(), show_root))
+		else:
+			_button(tr("UI_MENU_RESTART"), func():
+				_confirm(tr("UI_MENU_RESTART_CONFIRM"), func(): picked.emit("restart", 0)))
 		_button(tr("UI_MENU_CHAPTERS"), func(): show_chapters(GameState.run_data()), GameState.current_chapter > 1)
-		_button(tr("UI_MENU_SAVE"), func(): show_slots(true), not GameState._saving_disabled())
+		if kayitsiz in ["", "chapter0"]:      # Sonsuz Kuşatma ve Kum Havuzu bölümü hikâye değildir: yuvaya boş koşu yazılıyordu
+			_button(tr("UI_MENU_SAVE"), func(): show_slots(true), not GameState._saving_disabled())
 		_button(tr("UI_MENU_LOAD"), func(): show_slots(false), _any_slot())
 		_button(tr("UI_MENU_QUESTS") + "   ·   %d/%d" % [Quests.done_count(), Quests.LIST.size()], show_quests)
 		_button(tr("UI_MENU_ACH") + "   ·   %d/%d" % [Achievements.unlocked_count(), Achievements.LIST.size()], show_achievements)
 		_settings_row()
-		_button(tr("UI_MENU_MAIN"), func(): _confirm(tr("UI_MENU_MAIN_CONFIRM"), func(): picked.emit("main_menu", 0)))
-		_button(tr("UI_MENU_QUIT"), func(): picked.emit("quit", 0))
+		# Bölüm bittiyse (akış şeması) çıkarken sıradaki bölüm kaydedilir: kaybolan bir şey yok, sorulmaz
+		_button(tr("UI_MENU_MAIN"), func():
+			if GameState.sema_bekliyor:
+				picked.emit("main_menu", 0)
+			else:
+				_confirm("%s?\n%s" % [tr("UI_MENU_MAIN"), tr("UI_YOL_SAVE_NOTE")] if yolda else tr("UI_MENU_MAIN_CONFIRM"), func(): picked.emit("main_menu", 0)))
+		_button(tr("UI_MENU_QUIT"), func():
+			if GameState.sema_bekliyor or kayitsiz != "" or GameState.deneme_kosusu:
+				picked.emit("quit", 0)
+			else:
+				_confirm("%s?\n%s" % [tr("UI_MENU_QUIT"), tr("UI_YOL_SAVE_NOTE" if yolda else "UI_MENU_SAVE_NOTE")], func(): picked.emit("quit", 0)))
 		_wrap_list(first_btn)
 		_spacer(4)
-		var c := _label(tr("UI_CONTROLS"), 14, C_DIM)
-		c.custom_minimum_size = Vector2(420, 0)
+		_tus_yazi = _label("", 14, C_DIM)
+		_tus_yazi.custom_minimum_size = Vector2(420, 0)
+		_tus_yaz(GameState.pad)
 	_finish_page()
 
 
@@ -408,11 +530,40 @@ func _settings_row() -> void:
 static func _scene_of(data: Dictionary, n: int) -> String:
 	if data.is_empty() or not (data["snapshots"] as Dictionary).has(n):
 		return ""
-	return String((data["snapshots"][n] as Dictionary).get("scene", ""))
+	var snap: Dictionary = data["snapshots"][n]
+	return _yol_sahnesi(n, String(snap.get("scene", "")), snap.get("outcomes", {}))
+
+
+## 4 ve 6'nın iki yolu tek sahnededir (chapter4._ready, chapter6._ready): surların içi yolunda ad ve kapak sahne adının
+## b'lisinden gelsin diye "chapter6b" döner ("Surların içi", ch6b.jpg). Açılacak dosya yolu değildir.
+static func _yol_sahnesi(n: int, scene: String, outs: Dictionary) -> String:
+	if (n == 4 and str(outs.get(2, "")) == "2.3") or (n == 6 and str(outs.get(4, "")).begins_with("4b")):
+		return "chapter%db.tscn" % n
+	return scene
+
+
+## Tanığın tarafı kayıttan ("" bilinmiyor): ana menüde GameState.flags boştur, Osmanlı kaydının bölümleri Bizans
+## sırasıyla numaralanıyordu. Kaza rotasında evinin tarafı (Siege.home_side gibi).
+static func _kayit_tarafi(data: Dictionary) -> String:
+	var fl: Dictionary = (data.get("sonraki", {}) as Dictionary).get("flags", {})
+	if fl.is_empty():
+		var ulasilan := GameState.reached_chapters(data)
+		fl = ((data.get("snapshots", {}) as Dictionary).get(ulasilan[-1], {}) as Dictionary).get("flags", {})
+	var dt: Dictionary = fl.get("siege_detour", {})
+	return str(dt.get("from", fl.get("siege_side", "")))
+
+
+## Kayıt yüklenince açılacak bölümün adı (bölüm bitince çıkıldıysa sıradaki bölüm)
+static func _kayit_yeri(d: Dictionary) -> String:
+	var s: Dictionary = d.get("sonraki", {})
+	if not s.is_empty():
+		return chapter_title(int(s["chapter"]), _yol_sahnesi(int(s["chapter"]), String(s["path"]), s.get("outcomes", {})))
+	var n := int(d["chapter"])
+	return chapter_title(n, _scene_of(d, n))
 
 
 func _any_slot() -> bool:
-	for i in range(1, GameState.SLOTS + 1):
+	for i in range(1, GameState.SLOTS + GameState.ONCEKI + 1):
 		if not GameState.read_slot(i).is_empty():
 			return true
 	return false
@@ -450,19 +601,91 @@ func _confirm(text: String, yes: Callable) -> void:
 	_finish_page()
 
 
+## Yazısı tabloya girmemiş anahtarın yerine var olan en yakını
+func _yol_yazi(anahtar: String, yedek: String) -> String:
+	var t := tr(anahtar)
+	return t if t != anahtar else tr(yedek)
+
+
+## Biten görevi baştan oyna: önce sorulur ("Geri" ve "Hayır" gelinen sayfaya döner)
+func _tekrar_sor(no: int, geri: Callable) -> void:
+	_clear(false)
+	var ad := chapter_title(no, _scene_of(GameState.run_data(), no))
+	var l := _label(_yol_yazi("UI_YOL_REPLAY_CONFIRM", "UI_MENU_REWIND_CONFIRM").replace("%s", ad), 22)
+	l.custom_minimum_size = Vector2(460, 0)
+	_spacer(8)
+	_button(tr("UI_MENU_NO"), geri)
+	_button(tr("UI_MENU_YES"), func(): picked.emit("chapter", no))
+	_finish_page()
+
+
+## Açık dünya: son bölümün tutanak kâğıdı ve akış şeması. Görev bitince ekranı kaplamadılar; kâğıt üstte, şema altında
+func show_sonuc() -> void:
+	_clear(false)
+	var yol := GameState.yol_gd()
+	var no: int = yol.sema_no()
+	_label(tr("UI_YOL_CHART"), 34, C_CREAM, title_font)
+	var vs := get_viewport().get_visible_rect().size
+	var en := minf(1120.0, vs.x - 110.0)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(en, vs.y - 230.0)
+	_box.add_child(sc)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(col)
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	if hud != null and (GameState.flags.get("dossier", {}) as Dictionary).has(str(no)):
+		var masa := Control.new()      # kâğıt hafif eğik durur: kap içinde eğim sıfırlanıyor
+		col.add_child(masa)
+		var kagit := BolumSirasi.kagit(hud, no)
+		var damga := BolumSirasi.damga(hud)
+		masa.add_child(kagit)
+		masa.add_child(damga)
+		kagit.reset_size()
+		masa.custom_minimum_size.y = kagit.size.y + 34.0
+		kagit.pivot_offset = kagit.size * 0.5
+		kagit.position = Vector2((en - 14.0 - kagit.size.x) * 0.5, 17.0)
+		kagit.rotation = -0.012
+		damga.reset_size()
+		BolumSirasi.damga_koy(damga, kagit)
+		damga.modulate.a = 0.9
+	var sema: Flowchart = yol.saklanan_sema()
+	if sema != null:
+		sema.custom_minimum_size = Vector2(0, 600)
+		sema.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(sema)
+	var alt := HBoxContainer.new()
+	alt.add_theme_constant_override("separation", 10)
+	_box.add_child(alt)
+	var geri := _button(tr("UI_MENU_BACK"), show_root, true, alt)
+	_button(_yol_yazi("UI_YOL_REPLAY", "UI_MENU_RESTART"), func(): _tekrar_sor(no, show_sonuc), true, alt)
+	_layout.call_deferred()
+	geri.grab_focus.call_deferred()
+
+
 ## Bölümler: bu oyunda ulaşılan bölümler, kapaklarıyla. Seçilen bölümün başına dönülür.
 func show_chapters(data: Dictionary) -> void:
 	_clear(false)
 	_label(tr("UI_MENU_CHAPTERS"), 34, C_CREAM, title_font)
 	var note := _label(tr("UI_MENU_CHAPTERS_NOTE"), 16, C_DIM)
-	note.custom_minimum_size = Vector2(1060, 0)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	# Büyük arayüz ölçeğinde ekran dar kalır: beş sütun iki yandan taşıyordu
+	grid.columns = clampi(int((get_viewport().get_visible_rect().size.x - 110.0) / 212.0), 3, 5)
+	note.custom_minimum_size = Vector2(grid.columns * 212 - 12, 0)
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	_box.add_child(grid)
+	# Kuşatmada 40 karta çıkıyor: ızgara kaydırılır (_layout sığdırır), "Geri" hep altta görünür
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.set_meta("fit_list", true)
+	sc.add_child(grid)
+	_box.add_child(sc)
 	var reached := GameState.reached_chapters(data)
-	var first: Button = null
+	var taraf := _kayit_tarafi(data) if mode == "main" else ""
+	var acik: Array = []      # açık kartlar: [ızgaradaki sıra, düğme]
 	var list: Array[int] = []
 	# Kuşatma (17–26) oynanış sırasında Bölüm 12'nin ardındadır; önce Büro önsözü (zamanın dışında, v0.99.6)
 	for n in range(1, GameState.LATEST_CHAPTER + 1):
@@ -471,9 +694,9 @@ func show_chapters(data: Dictionary) -> void:
 		if n == 8 and GameState.INTERLUDE_8Y in reached:
 			list.append(GameState.INTERLUDE_8Y)
 		if n == 12:
-			if Siege.BUREAU in reached:
-				list.append(Siege.BUREAU)
-			for m: int in Siege.ORDER:
+			if BolumSirasi.BUREAU in reached:
+				list.append(BolumSirasi.BUREAU)
+			for m: int in BolumSirasi.ORDER:
 				if m in reached:
 					list.append(m)
 	for n in list:
@@ -485,9 +708,9 @@ func show_chapters(data: Dictionary) -> void:
 		pic.custom_minimum_size = Vector2(200, 112)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		var path := "res://assets/art/covers/%s.png" % COVERS.get(n, "")
-		var own := "res://assets/art/covers/ch%s.png" % _scene_of(data, n).get_file().get_basename().trim_prefix("chapter")
-		if n != Siege.BUREAU and _scene_of(data, n) != "" and ResourceLoader.exists(own):
+		var path := "res://assets/art/covers/%s.jpg" % COVERS.get(n, "")
+		var own := "res://assets/art/covers/ch%s.jpg" % _scene_of(data, n).get_file().get_basename().trim_prefix("chapter")
+		if n != BolumSirasi.BUREAU and _scene_of(data, n) != "" and ResourceLoader.exists(own):
 			path = own
 		if open and ResourceLoader.exists(path):
 			pic.texture = load(path)
@@ -500,31 +723,72 @@ func show_chapters(data: Dictionary) -> void:
 			pic.texture = ph
 		card.add_child(pic)
 		var title := chapter_title(n, _scene_of(data, n))
-		var b := _button(("%s  " % GameState.display_no(n)) + (title if open else "· · ·"), func():
+		var sn := BolumSirasi.number_of(n, taraf)
+		var b := _button(("%s  " % (str(sn) if sn > 0 else GameState.display_no(n))) + (title.get_slice(" (", 0) if open else "· · ·"), func():
 			_confirm(tr("UI_MENU_REWIND_CONFIRM") % title, func(): picked.emit("chapter", n)), open, card, 14)
 		b.custom_minimum_size = Vector2(200, 0)
 		b.clip_text = true
-		if open and first == null:
-			first = b
+		if open:
+			acik.append([grid.get_child_count() - 1, b])
+			# Kolla gelinen kartın kapağı da görünsün (fareyle gezerken liste oynamaz)
+			b.focus_entered.connect(func():
+				if not b.get_global_rect().has_point(b.get_global_mouse_position()):
+					sc.ensure_control_visible(card))
+		else:
+			b.focus_mode = Control.FOCUS_NONE
 	_spacer(6)
-	_button(tr("UI_MENU_BACK"), show_root)
+	var geri := _button(tr("UI_MENU_BACK"), show_root)
+	_kart_komsulari(acik, grid.columns, geri)
 	_layout.call_deferred()
-	if first != null:
-		first.grab_focus.call_deferred()
+	# Odak ulaşılan son bölümde: uzun listede oyuncu kaldığı yerden bakar
+	var son: Button = acik[-1][1]
+	son.grab_focus.call_deferred()
+	for i in 3:
+		await get_tree().process_frame
+		if not is_instance_valid(sc) or not sc.is_inside_tree():
+			return
+	sc.ensure_control_visible(son.get_parent() as Control)
 
 
-## Kayıt yuvaları: kaydet (save = true) ya da yükle.
-func show_slots(save: bool) -> void:
+## Kol/ok tuşu: Godot'nun yakınlık araması kaydırılan ızgarada satır atlıyor. Yukarı ve aşağı en yakın dolu satıra, sağ ve
+## sol sıradaki açık karta gider; en alttan "Geri"ye inilir.
+func _kart_komsulari(acik: Array, sutun: int, geri: Button) -> void:
+	for i in acik.size():
+		var b: Button = acik[i][1]
+		var yer: int = acik[i][0]
+		var hedef := {"top": b, "bottom": geri, "left": acik[maxi(i - 1, 0)][1], "right": acik[mini(i + 1, acik.size() - 1)][1]}
+		var en := {"top": 1 << 30, "bottom": 1 << 30}
+		for o: Array in acik:
+			var satir := int(o[0]) / sutun - yer / sutun
+			if satir == 0:
+				continue
+			var yon := "bottom" if satir > 0 else "top"
+			var uzak := absi(satir) * 100 + absi(int(o[0]) % sutun - yer % sutun)
+			if uzak < int(en[yon]):
+				en[yon] = uzak
+				hedef[yon] = o[1]
+		for yon: String in hedef:
+			b.set("focus_neighbor_" + yon, b.get_path_to(hedef[yon]))
+	geri.focus_neighbor_top = geri.get_path_to(acik[-1][1])
+	for yon in ["bottom", "left", "right"]:
+		geri.set("focus_neighbor_" + yon, NodePath("."))
+
+
+## Kayıt yuvaları: kaydet (save = true) ya da yükle. Yüklemede yuvaların altında "↺" satırları: eski bir bölüme dönmeden
+## (ya da başka kayıt yüklemeden) önceki oyunun kopyaları (GameState._onceki_yedekle).
+func show_slots(save: bool, alt_yazi := "") -> void:
 	_clear(false)
 	_label(tr("UI_MENU_SAVE") if save else tr("UI_MENU_LOAD"), 34, C_CREAM, title_font)
-	_label(tr("UI_MENU_SAVE_NOTE"), 16, C_DIM)
-	for i in range(1, GameState.SLOTS + 1):
+	_label(tr("UI_YOL_SAVE_NOTE" if save and GameState.yol_gd().yolda() else "UI_MENU_SAVE_NOTE"), 16, C_DIM)
+	for i in range(1, GameState.SLOTS + (0 if save else GameState.ONCEKI) + 1):
 		var d := GameState.read_slot(i)
-		var text := tr("UI_MENU_SLOT") % i + "   ·   "
+		if i > GameState.SLOTS and d.is_empty():
+			continue
+		var text := (tr("UI_MENU_SLOT") % i if i <= GameState.SLOTS else "↺") + "   ·   "
 		if d.is_empty():
 			text += tr("UI_MENU_SLOT_EMPTY")
 		else:
-			text += "%s   ·   %s   ·   %s" % [chapter_title(int(d["chapter"]), _scene_of(d, int(d["chapter"]))), str(d.get("date", "")).substr(0, 16).replace("T", " "), _time_text(float(d.get("play_time", 0.0)))]
+			text += "%s   ·   %s   ·   %s" % [_kayit_yeri(d), str(d.get("date", "")).substr(0, 16).replace("T", " "), _time_text(float(d.get("play_time", 0.0)))]
 		var slot := i
 		if save:
 			_button(text, func():
@@ -532,8 +796,7 @@ func show_slots(save: bool) -> void:
 					GameState.save_slot(slot)
 					Audio.sfx("save", -6.0)
 					Audio.sfx("stamp", -6.0)
-					show_slots(true)
-					_label(tr("UI_MENU_SAVED"), 18, C_ACCENT)
+					show_slots(true, tr("UI_MENU_SAVED"))
 				if d.is_empty():
 					do_save.call()
 				else:
@@ -542,12 +805,15 @@ func show_slots(save: bool) -> void:
 			_button(text, func(): picked.emit("load", slot), not d.is_empty(), null, 20)
 	_spacer(6)
 	_button(tr("UI_MENU_BACK"), show_root)
+	if alt_yazi != "":
+		_label(alt_yazi, 18, C_ACCENT)      # sayfa kapanmadan önce: sonra eklenen yazı ölçülmeden yerleşiyor, panel ekranın altına taşıyordu
 	_finish_page()
 
 
 ## Yan görevler: her eşyanın görevi, bu oyundaki ilerleme, daha önce tamamlananlar (★) ve selfie albümü.
 func show_quests() -> void:
 	_clear(false)
+	_sustur()
 	_label(tr("UI_MENU_QUESTS"), 34, C_CREAM, title_font)
 	var in_run := mode == "pause"
 	# İki sütun kart; uzun liste kaydırılır (720p'de de sığsın)
@@ -559,7 +825,7 @@ func show_quests() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
 	for id in Quests.LIST:
 		var need := int(Quests.LIST[id]["need"])
@@ -572,23 +838,25 @@ func show_quests() -> void:
 		var head := Label.new()
 		head.text = ("★ " if ever else "☆ ") + tr(Quests.title_key(id)) + "  ·  " + Quests.where_text(id) + \
 			(("   %d/%d" % [mini(got, need), need]) if in_run else "")
-		head.add_theme_font_size_override("font_size", 15)
+		head.add_theme_font_size_override("font_size", 17)
 		head.add_theme_color_override("font_color", Color("ffd24a") if ever else (C_ACCENT if got >= need else C_CREAM))
 		head.custom_minimum_size = Vector2(430, 0)
 		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(head)
 		var info := Label.new()
 		info.text = tr(Quests.hint_key(id))
-		info.add_theme_font_size_override("font_size", 12)
-		info.add_theme_color_override("font_color", C_DIM)
+		info.add_theme_font_size_override("font_size", 14)
+		info.add_theme_color_override("font_color", Color(C_CREAM, 0.72))
 		info.custom_minimum_size = Vector2(430, 0)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(info)
 	var pics := Quests.album()
 	_spacer(6)
+	if in_run:
+		_label(tr("UI_TUT_MENU") % preload("res://scripts/ui/tutanak.gd").kayitlar().size(), 18, C_ACCENT)
 	_label(tr("UI_QUEST_ALBUM") % pics.size(), 20, C_CREAM)
 	if pics.is_empty():
-		_label(tr("UI_QUEST_ALBUM_EMPTY"), 15, C_DIM)
+		_label(GameState.pad_text(tr("UI_QUEST_ALBUM_EMPTY")), 15, C_DIM)
 	else:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -612,6 +880,7 @@ func show_quests() -> void:
 ## Başarımlar: iki sütun kart; açılanlar altın, gizli ve kilitli olanlar "???".
 func show_achievements() -> void:
 	_clear(false)
+	_sustur()
 	_label(tr("UI_MENU_ACH") + "   %d/%d" % [Achievements.unlocked_count(), Achievements.LIST.size()], 34, C_CREAM, title_font)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -621,7 +890,7 @@ func show_achievements() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
 	for a in Achievements.LIST:
 		var id: String = a["id"]
@@ -633,13 +902,13 @@ func show_achievements() -> void:
 		grid.add_child(cell)
 		var head := Label.new()
 		head.text = ("◆ " if got else "◇ ") + ("???" if hidden else tr(Achievements.title_key(id)))
-		head.add_theme_font_size_override("font_size", 15)
+		head.add_theme_font_size_override("font_size", 17)
 		head.add_theme_color_override("font_color", Color("ffcf4a") if got else C_CREAM)
 		cell.add_child(head)
 		var info := Label.new()
 		info.text = tr("UI_ACH_SECRET") if hidden else tr(Achievements.desc_key(id))
-		info.add_theme_font_size_override("font_size", 12)
-		info.add_theme_color_override("font_color", C_DIM)
+		info.add_theme_font_size_override("font_size", 14)
+		info.add_theme_color_override("font_color", Color(C_CREAM, 0.72))
 		info.custom_minimum_size = Vector2(430, 0)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(info)
@@ -713,6 +982,7 @@ func _credit(col: VBoxContainer, text: String, size: int, color: Color) -> void:
 
 func show_settings() -> void:
 	_clear(false)
+	_yana = true
 	_label(tr("UI_MENU_SETTINGS"), 34, C_CREAM, title_font)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -751,6 +1021,7 @@ func show_settings() -> void:
 	_set_slider(col, "UI_SET_SUBS", "subs", 0.8, 1.6, 0.05, "%d%%", 100.0)
 	_set_check(col, "UI_SET_MARKERS", "markers")
 	_set_check(col, "UI_SET_MINIMAP", "minimap")
+	_set_check(col, "UI_SET_YOL", "yol")
 	_set_check(col, "UI_SET_AUTO_ADV", "auto_advance")
 	_set_check(col, "UI_SET_TIMED", "timed_choices")
 	_set_check(col, "UI_SET_FPS", "fps")
@@ -787,6 +1058,12 @@ func show_settings() -> void:
 	if not _opened_settings or randf() < 0.25:
 		_quip("open", true)
 	_opened_settings = true
+
+
+## Geniş sayfada (yan görevler, başarımlar) Tolga'nın kutusu "Geri" düğmesinin üstüne biniyordu
+func _sustur() -> void:
+	if is_instance_valid(_quips):
+		_quips.hush()
 
 
 ## Bir ayar değişti: Tolga yorum yapar (kaydırıcıda bırakınca, düğmede hemen; art arda değişikliklerde sonuncusuna)
@@ -848,7 +1125,7 @@ func _set_slider(col: VBoxContainer, label_key: String, key: String, lo: float, 
 
 func _set_check(col: VBoxContainer, label_key: String, key: String) -> void:
 	var c := CheckButton.new()
-	c.text = tr(label_key)
+	c.text = tr(label_key).replace("F3", GameState.key_name("fps_toggle"))      # atanmış tuş
 	c.add_theme_font_size_override("font_size", 19)
 	c.add_theme_color_override("font_color", C_CREAM)
 	c.button_pressed = bool(GameState.settings[key])
@@ -898,6 +1175,9 @@ func show_keys() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	scroll.add_child(col)
+	var pay := Control.new()      # ilk satırın odak çerçevesi listenin üst kenarında kesiliyordu
+	pay.custom_minimum_size.y = 2.0
+	col.add_child(pay)
 	for action in GameState.REBINDABLE:
 		var row := _set_row(col, "UI_ACT_" + String(action).to_upper())
 		var b := Button.new()

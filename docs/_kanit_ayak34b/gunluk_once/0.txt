@@ -1,0 +1,17 @@
+AYAKKAYMA_KAPSAM olculen=71 takilma=0
+AYAKKAYMA_KAPSAM olculen=230 takilma=157
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=hamal@@Node3D@42837 yan=r kemik=omuz aci=171 is=carry esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@50909 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@50909 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51035 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51035 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51707 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@51707 yan=r kemik=omuz aci=-174 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=hamal@@Node3D@43076 yan=r kemik=omuz aci=-165 is=hammer esya=arac
+VISAUDIT_ADAY ayak_havada chapter0.tscn biz_muhafiz@@Node3D@48448 0.00 tasi deger=0.111 katman=2 anim=idle is= at=(23.6, 0.0, 10.6)
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=hamal@@Node3D@43197 yan=r kemik=bilek aci=-88 is=chop esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@48082 yan=l kemik=omuz aci=-179 is=crouch esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_mizrakci@@Node3D@48082 yan=r kemik=omuz aci=-174 is=crouch esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=biz_muhafiz@@Node3D@47089 yan=l kemik=omuz aci=161 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter0 kisi=osm_sarikli_er@@Node3D@33648 yan=l kemik=omuz aci=144 is=fall esya=-
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni

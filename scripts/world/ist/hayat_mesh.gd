@@ -165,6 +165,22 @@ static func bez() -> ArrayMesh:
 
 
 ## Birim kutu (merkezli, 1 m³; beyaz köşe rengi; örnek rengi boyar): baca, direk, ip, kasa
+## Sokak kandili: duvardan kol (geriye 0,42 m), iki zincir, yağ kabı. Köken alevin dibi (kabın ağzı)
+static func kandil() -> ArrayMesh:
+	if _c.has("kandil"):
+		return _c["kandil"]
+	var k := MeshKit.new()
+	var dm := Color("2c2723")
+	_box(k, Vector3(0, 0.3, -0.21), Vector3(0.03, 0.03, 0.44), dm)
+	_box(k, Vector3(0, 0.22, -0.41), Vector3(0.05, 0.2, 0.02), dm)
+	_box(k, Vector3(0.05, 0.15, 0), Vector3(0.008, 0.3, 0.008), dm)
+	_box(k, Vector3(-0.05, 0.15, 0), Vector3(0.008, 0.3, 0.008), dm)
+	k.cyl(_xf(Vector3(0, -0.035, 0)), 0.055, 0.07, Color("8a6a3a"), 10, 0.1)
+	var m := _am(k)
+	_c["kandil"] = m
+	return m
+
+
 static func kutu() -> ArrayMesh:
 	if _c.has("kutu"):
 		return _c["kutu"]

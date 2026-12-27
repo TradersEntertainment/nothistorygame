@@ -1,0 +1,23 @@
+HEDEFLI ok bolum=1 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=3 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=10a tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=9 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=12 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=13 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=8y tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=12b tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=20 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=17 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=23 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=24 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=43o tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=26 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=31o tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=1 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=13 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+HEDEFLI ok bolum=26 tekrar=1 pass=1 visaudit=0 kavrama=0 script_error=0 walkthru=0
+PARSECHECK PASS scripts=399
+YUKLEMEAUDIT scene=chapter2 evre=acilis toplam_ms=13252 en_uzun_bosluk_ms=1136 kaynak=horn.north_shore>horn.ci
+YUKLEMEAUDIT scene=chapter6 evre=acilis toplam_ms=14882 en_uzun_bosluk_ms=1181 kaynak=horn.north_shore>horn.ci
+YUKLEMEAUDIT scene=chapter10g evre=acilis toplam_ms=13186 en_uzun_bosluk_ms=1256 kaynak=gderi>kare ilk_kare_ms
+YUKLEMEAUDIT scene=chapter13 evre=acilis toplam_ms=1185 en_uzun_bosluk_ms=311 kaynak=bas:acilis>kare ilk_kare_

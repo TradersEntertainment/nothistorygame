@@ -114,7 +114,7 @@ run() {
 }
 run --chapter=0 --autotest
 for v in "" "=kick" "=red"; do run --autotest$v; done
-for v in "" "=perfect" "=chain" "=chainfail" "=red" "=swimshore" "=swimchain"; do run --chapter=2 --autotest$v; done
+for v in "" "=perfect" "=chain" "=chainfail" "=red" "=swimshore" "=swimsneak" "=swimchain" "=bos"; do run --chapter=2 --autotest$v; done
 for v in "" "=tea" "=confiscate" "=seal" "=lie" "=radio"; do run --chapter=3 --autotest$v; done
 for v in "" "=item" "=caught" "=market" "=chain" "=nofez" "=fall" "=fez" "=wet"; do run --chapter=4 --autotest$v; done
 for v in "" "=call" "=confiscated" "=sealed" "=noradio"; do run --chapter=5 --autotest$v; done
@@ -160,7 +160,7 @@ for v in "" "=nophoto" "=hold" "=hold_box" "=hold23" "=hold3" "=warn_notrust" "=
 run --chapter=17 --autotest=osm
 for v in "" "=slow" "=kadri" "=alone"; do run --chapter=17o --autotest$v; done
 for v in "" "=silent" "=hooks_ok" "=hooks_bad"; do run --chapter=19o --autotest$v; done
-for v in "" "=wide" "=lose" "=hot" "=hot_taped" "=hot_tape" "=named" "=flawed" "=edirne" "=edirne_ok"; do run --chapter=20o --autotest$v; done
+for v in "" "=yuru" "=wide" "=lose" "=hot" "=hot_taped" "=hot_tape" "=hot_bang" "=named" "=flawed" "=edirne" "=edirne_ok"; do run --chapter=20o --autotest$v; done
 for v in "" "=smoke" "=lose" "=ear"; do run --chapter=21o --autotest$v; done
 for v in "" "=late" "=lose" "=twins_late" "=blakh_ok" "=blakh_bad"; do run --chapter=22o --autotest$v; done
 for v in "" "=late" "=thermos" "=tea" "=menu" "=eclipse"; do run --chapter=24o --autotest$v; done
@@ -179,8 +179,8 @@ for v in "" "=bad" "=miss" "=dive"; do run --chapter=43o --autotest$v; done
 for v in "" "=lose" "=edirne" "=edirne_ok"; do run --chapter=28o --autotest$v; done
 for v in "" "=lose"; do run --chapter=29 --autotest$v; done
 for v in "" "=lose" "=bridge_ok" "=bridge_bad"; do run --chapter=30 --autotest$v; done
-# stonehit: dört taşın dördü isabet, merdivende yere düşme (arkadaş notu: "üç kez düştüm, dördüncüde çöktü")
-for v in "" "=lose" "=sprint" "=stonehit"; do run --chapter=30o --autotest$v; done
+# stonehit: dört taşın dördü isabet, merdivende yere düşme (arkadaş notu: "üç kez düştüm, dördüncüde çöktü"); kuledus: dalgalar kazanılır, yalnız kuledeki düello kaybedilir (kulenin dibine değil çalıya düşer)
+for v in "" "=lose" "=sprint" "=stonehit" "=kuledus"; do run --chapter=30o --autotest$v; done
 for v in "" "=late" "=cracked" "=gunner" "=named" "=council_ok" "=council_bad"; do run --chapter=32o --autotest$v; done
 for v in "" "=lose" "=trespass"; do run --chapter=37o --autotest$v; done
 for v in "" "=lose" "=hooks_ok" "=hooks_bad"; do run --chapter=38o --autotest$v; done
@@ -223,6 +223,14 @@ if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; th
     echo "$out" | grep -q "${t#*:} .*hata=0 " || fail=1
     echo "$out" | grep -q "SCRIPT ERROR" && fail=1
   done
+fi
+# W19Y kadro klip döngüsü (GDeri _dongu_duzelt, adım 9-10): 158 modelde yürüme hızı 0,8-1,8, koşu/yürüme 2-5, Hip yerinde,
+# döngü dikişi en büyük/ortanca <= 2,2, koşu eşiğinde oynatma hızları (koşu >= 0,55, yürüme <= 2,0). Tek parçada (2) koşar
+if [ "${LIST:-0}" != "1" ] && { [ -z "${SHARD:-}" ] || [ "$SHARD" = "2" ]; }; then
+  out=$(timeout 300 "$GODOT" --headless --fixed-fps 60 --path . res://tests/_karakter/klip_dongu.tscn 2>&1)
+  echo "$out" | grep -E "KLIPDONGU SONUC|HATA|SCRIPT ERROR|Parse Error"
+  echo "$out" | grep -q "KLIPDONGU SONUC hata=0 " || fail=1
+  echo "$out" | grep -q "SCRIPT ERROR" && fail=1
 fi
 # G31 karakter yüzleri (tools/yuz, scripts/npc/g_deri_yuz.gd): her kadro modelinde yüz kemikleri (7) ve ölçütler
 # (çene inişi boyun %1,5–3'ü, dikiş 0, Head < 0,5 köşede fark 0, 0,15 sn'de kapanış). YUZAUDIT satırları; tek parçada (2).

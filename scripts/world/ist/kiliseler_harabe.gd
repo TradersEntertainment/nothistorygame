@@ -197,7 +197,7 @@ static func tonoz(b: IstKB) -> void:
 		b.ivy(Vector3((wx - wt * 0.5 - 0.05) * (1.0 if i % 2 == 0 else -1.0), b.rng.randf_range(0.6, hw * 0.8), -L * 0.5 + b.rng.randf() * L * 0.8), b.rng.randf_range(0.3, 0.55))
 	b.grass_patch(Vector3(-1.0, 0, L * 0.3), 1.4, 2.2)
 	b.grass_patch(Vector3(1.0, 0, L * 0.45), 1.2, 1.0)
-	b.band_ring(Vector3(0, 0, 0), wx + wt * 0.5, L * 0.5, hw * 0.35, 0.16, false)
+	b.band_ring(Vector3(0, 0, 0), wx + wt * 0.5, L * 0.5, hw * 0.35, 0.16, true)      # güney ağzı açık: orada bant havada asılı kalıyordu
 	b.flush()
 
 
@@ -450,8 +450,10 @@ static func sarmasik(b: IstKB) -> void:
 	b.win(Vector3(-L * 0.5 + seg * 2.5, 2.2, wt * 0.5), Vector3(0, 0, 1), 0.7, 1.4)
 	b.win(Vector3(-L * 0.5 + seg * 2.5, 2.2, -wt * 0.5), Vector3(0, 0, -1), 0.7, 1.4)
 	for yy in [0.8, 1.7, 2.6, 3.5]:
-		b.band(Vector3(-L * 0.5 + seg * 3.5, yy, wt * 0.5 + 0.03), Vector3(seg * 5.0, 0.14, 0.06))
-		b.band(Vector3(-L * 0.5 + seg * 3.5, yy, -wt * 0.5 - 0.03), Vector3(seg * 5.0, 0.14, 0.06))
+		for i in range(1, 6):          # duvarın o parçası banttan yüksekse (tepesi basamaklı: bant havada kalıyordu)
+			if hmax * f[i] > yy + 0.14:
+				b.band(Vector3(-L * 0.5 + seg * (i + 0.5), yy, wt * 0.5 + 0.03), Vector3(seg, 0.14, 0.06))
+				b.band(Vector3(-L * 0.5 + seg * (i + 0.5), yy, -wt * 0.5 - 0.03), Vector3(seg, 0.14, 0.06))
 	# yoğun sarmaşık (her iki yüzde) ve sarkan dallar
 	for i in 50:
 		var side := 1.0 if i % 2 == 0 else -1.0

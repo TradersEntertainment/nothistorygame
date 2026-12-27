@@ -1,0 +1,30 @@
+--- /root/is/u9/scripts/npc/g_deri.gd	2026-12-23 18:55:13.000000000 +0000
++++ /root/is/sure_u9/scripts/npc/g_deri.gd	2026-12-23 18:59:09.141698056 +0000
+@@ -216,6 +216,10 @@
+ ## Ölçüm: son karenin aktarım süresi (kare sonu, bütün modeller; µs)
+ static var son_us := 0
+ static var _son_top := 0
++static var _sr_n := 0
++static var _sr_t := 0
++static var _sr_k := 0
++static var _sr_f := 0
+ static var _son_say := 0
+ static var _tam_say := 0
+ 
+@@ -2116,6 +2120,16 @@
+ 			g._son()
+ 	son_us = Time.get_ticks_usec() - t0
+ 	_son_top += son_us
++	_sr_n = 0
++	for _g in _hepsi:
++		if is_instance_valid(_g) and is_instance_valid(_g.kisi) and (_g.kisi as Node3D).is_visible_in_tree():
++			_sr_n += 1
++	if _sr_n > 0:
++		_sr_t += son_us
++		_sr_k += _sr_n
++		_sr_f += 1
++		if _sr_f % 10 == 0:
++			print("SUREOLC kare=%d kisi=%.1f kisi_us=%.2f kare_us=%.1f" % [_sr_f, float(_sr_k) / _sr_f, float(_sr_t) / _sr_k, float(_sr_t) / _sr_f])
+ 	_son_say += 1
+ 
+ 

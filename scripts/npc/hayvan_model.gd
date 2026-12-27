@@ -18,6 +18,7 @@ extends Node3D
 ## Belge: docs/_kanit_hayvan30/rapor.md
 
 const DIZIN := "res://assets/models/g/hayvan/%s.glb"
+const IceIz := preload("res://scripts/npc/ice_iz.gd")
 ## tür → model adı
 const MODEL := {"at": "at_sipahi", "at_sultan": "at_sultan", "at_yuk": "at_yuk", "okuz": "okuz", "manda": "manda",
 	"deve": "deve", "katir": "katir", "esek": "esek", "keci": "keci", "koyun": "koyun", "kopek": "kopek"}
@@ -59,7 +60,7 @@ static func acik() -> bool:
 
 ## Tür modele geçti mi (bayrak açık, tür GIT'te, model dosyası var)
 static func var_mi(tur: String) -> bool:
-	return acik() and tur in GIT and MODEL.has(tur) and ResourceLoader.exists(DIZIN % MODEL[tur])
+	return acik() and tur in GIT and MODEL.has(tur) and preload("res://scripts/npc/g_deri_cesit.gd").hazir(DIZIN % MODEL[tur])
 
 
 ## Yeni model düğümü. H: cidago (m). opt: renk (Color; boyanır), poz ("dur" | "otla" | "yat").
@@ -76,6 +77,16 @@ static func yeni(tur: String, H: float, opt := {}) -> HayvanModel:
 	m.yat = pz == "yat"
 	m._kur()
 	return m
+
+
+## Bölüm yüklenirken çağrılır: oyun sürerken gelecek hayvanın ölçümü ve dış hat ağı hazır olsun (ilk kuruluş oyun ortasında tek
+## karede takılıyordu). Dönen kaynağı çağıran saklar: elde tutulmazsa model dosyası bellekten düşer ve yine baştan okunur.
+static func isit(p_tur: String, p_H: float) -> Resource:
+	if not var_mi(p_tur):
+		return null
+	var ps: Resource = load(DIZIN % MODEL[p_tur])
+	yeni(p_tur, p_H).free()
+	return ps
 
 
 var tur := ""
@@ -143,6 +154,8 @@ func _kur() -> void:
 		ap.active = false
 		_an = ap.get_animation(String(O["anim"]))
 		_iz = iz_listesi(skel, _an)
+		if tur in KOSAN:
+			_kosu_olcu()
 		_at = float(O["dur_t"])
 		_w = 0.0
 		_poz_kur()
@@ -161,6 +174,7 @@ func _kur() -> void:
 
 
 func _enter_tree() -> void:
+	_goz_bekle = 3
 	if not _malz_ok:
 		_malz_ok = true
 		_malzeme()
@@ -226,11 +240,163 @@ func gem_konumu(yan: float) -> Vector3:
 	# kemik yereli kök uzayından ölçüldü: kemiğin kök uzayı pozu × yerel = kök uzayı nokta → dünya
 	var kok_xf := model.global_transform
 	var kem := _kok_xf() * kemik_kuresel(skel, b)
+	if _gem_yerel.is_empty():
+		_gem_hazirla()
+	if not _gem_yerel.is_empty():
+		return kok_xf * (kem * (_gem_yerel[0 if yan < 0.0 else 1] as Vector3))
 	var p := kem * ag
 	# kayma hizalı uzayda (yan, aşağı, geri) → kök uzayına
 	var hz: Transform3D = O.get("hiza", Transform3D.IDENTITY)
 	p += hz.basis.inverse() * Vector3(yan * 0.035 / olcek, -0.03 / olcek, -0.07 / olcek)
 	return kok_xf * p
+
+
+## W17B GEM HALKASI: ağzın yan yüzünün GEM_PAY dışında (m). Halka ağız ortasından ±3,5 cm'deydi, ağzın İÇİNDE (sultan ağzı
+## gem hizasında ±7,4 cm): dizgin uzak yumrukta ağızdan çıkmıyordu (28o 1on34). Sabit ±7,5 cm yalnız sultana uydu: at_sipahi'de
+## ağız ortası gemden 2 cm kayık, sol halka 0,9 cm içeride, sağ 3,4 cm havadaydı. Halka bu modelin ağız kesitinin (gem
+## hizasında, baş üçgenleri) kenarından ölçülür ve ağız kemiğinin yerelinde tutulur (baş dönünce ağızla döner)
+const GEM_PAY := 0.005
+## Gem ağız ucunun bu kadar altında ve gerisinde (m; eski değerler)
+const GEM_ALT := 0.03
+const GEM_GERI := 0.07
+var _gem_yerel: Array = []
+
+func _gem_hazirla() -> void:
+	var au: PackedVector3Array = O.get("agiz_ucg", PackedVector3Array())
+	if au.is_empty() or not O.has("agiz_kem0"):
+		return
+	var ag: Vector3 = O["agiz"]
+	var gy := ag.y - GEM_ALT / olcek
+	var gz := ag.z - GEM_GERI / olcek
+	# (y, z) yatay doğrusunun baş üçgenleriyle kesiştiği x'lerin en azı/en çoğu
+	var x0 := INF
+	var x1 := -INF
+	for t in au.size() / 3:
+		var a := au[t * 3]
+		var b := au[t * 3 + 1]
+		var c := au[t * 3 + 2]
+		if gz < minf(a.z, minf(b.z, c.z)) or gz > maxf(a.z, maxf(b.z, c.z)) or gy < minf(a.y, minf(b.y, c.y)) or gy > maxf(a.y, maxf(b.y, c.y)):
+			continue
+		var d := (b.y - a.y) * (c.z - a.z) - (c.y - a.y) * (b.z - a.z)
+		if absf(d) < 1e-12:
+			continue
+		var u := ((gy - a.y) * (c.z - a.z) - (c.y - a.y) * (gz - a.z)) / d
+		var v := ((b.y - a.y) * (gz - a.z) - (gy - a.y) * (b.z - a.z)) / d
+		if u < 0.0 or v < 0.0 or u + v > 1.0:
+			continue
+		var xx := a.x + u * (b.x - a.x) + v * (c.x - a.x)
+		x0 = minf(x0, xx)
+		x1 = maxf(x1, xx)
+	if x0 >= x1:
+		return
+	var k0i := (O["agiz_kem0"] as Transform3D).affine_inverse()
+	_gem_yerel = [k0i * Vector3(x0 - GEM_PAY / olcek, gy, gz), k0i * Vector3(x1 + GEM_PAY / olcek, gy, gz)]
+
+
+## W17B: eyer kaşı (sırt profilinin ön tepesi; bu düğümün yereli, dinlenme pozu); kaşsız modelde Vector3.INF
+func on_kas() -> Vector3:
+	if not O.has("on_kas"):
+		return Vector3.INF
+	var k: Vector2 = O["on_kas"]
+	return Vector3(0.0, (k.y - float(O["taban"])) * olcek, k.x * olcek)
+
+
+## W17B DİZGİN YOLU: dizgin noktaları (bu düğümün yereli; yerinde değişir) atın ağının içindeyse o yanın (sg: +1 +x, −1 −x)
+## dış yüzünün pay dışına itilir (_dizgin_kesit tablosu; nokta, istasyonunun deri kemiklerinin bugünkü pozlarının ağırlıklı
+## karışımıyla tablo pozuna taşınır). Tablo
+## kaşın önünden gem hizasına: dışındaki noktalar (yumruk, halka) yerinde kalır. Nokta başına 4 hücre: komşu iki
+## istasyon ve iki yükseklik bölmesinin birleşimi (istasyonlar 6-7 cm aralıklı; ince kayış iki istasyon arasında boyna girmesin)
+var _dzk := {}
+
+func dizgin_it(pts: Array[Vector3], sg: float, pay: float) -> void:
+	if _dzk.is_empty():
+		_dzk = {"ok": false}
+		var d: Dictionary = O.get("dz_kesit", {})
+		if not d.is_empty() and skel != null:
+			var tb := float(O["taban"])
+			var x := PackedFloat32Array(d["x"])
+			for i in x.size():
+				x[i] *= olcek
+			var st := Transform3D(Basis.from_scale(Vector3.ONE * olcek), Vector3(0.0, -tb * olcek, 0.0))
+			var k0i: Array = []
+			for tl: Array in d["kem0"]:
+				var il: Array[Transform3D] = []
+				for t: Transform3D in tl:
+					il.append((st * t).affine_inverse())
+				k0i.append(il)
+			_dzk = {"ok": true, "z0": float(d["z0"]) * olcek, "dz": float(d["dz"]) * olcek, "K": int(d["K"]),
+				"y0": (float(d["y0"]) - tb) * olcek, "dy": float(d["dy"]) * olcek, "J": int(d["J"]), "x": x, "kem": d["kem"],
+				"kw": d["kw"], "k0i": k0i}
+	if not _dzk["ok"]:
+		return
+	var z0: float = _dzk["z0"]
+	var dz: float = _dzk["dz"]
+	var K: int = _dzk["K"]
+	var y0: float = _dzk["y0"]
+	var dy: float = _dzk["dy"]
+	var J: int = _dzk["J"]
+	var x: PackedFloat32Array = _dzk["x"]
+	var kem: Array = _dzk["kem"]
+	var kw: Array = _dzk["kw"]
+	var k0i: Array = _dzk["k0i"]
+	var kx := model.transform * _kok_xf()
+	var F := {}
+	var KK := {}
+	for i in pts.size():
+		var q: Vector3 = pts[i]
+		var kf := (q.z - z0) / dz
+		if kf < 0.0 or kf > K - 1:
+			continue
+		var k := mini(int(kf), K - 2)
+		# yakın istasyonun kemikleri: (bugünkü poz × tablo pozunun tersi)'lerin ağırlıklı toplamı (doğrusal deri karışımı)
+		var kn := k if kf - k < 0.5 else k + 1
+		var f: Transform3D
+		if F.has(kn):
+			f = F[kn]
+		else:
+			var bl: PackedInt32Array = kem[kn]
+			var wl: PackedFloat32Array = kw[kn]
+			var il: Array = k0i[kn]
+			f = Transform3D.IDENTITY
+			if not bl.is_empty():
+				var c := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+				for e in bl.size():
+					var m: Transform3D = kx * _kemik_ortak(bl[e], KK) * (il[e] as Transform3D)
+					c[0] += m.basis.x * wl[e]
+					c[1] += m.basis.y * wl[e]
+					c[2] += m.basis.z * wl[e]
+					c[3] += m.origin * wl[e]
+				f = Transform3D(Basis(c[0], c[1], c[2]), c[3])
+			F[kn] = f
+		var r := f.affine_inverse() * q
+		var jf := (r.y - y0) / dy - 0.5
+		if jf < -0.5 or jf > J - 0.5:
+			continue
+		var j := clampi(int(floorf(jf)), 0, J - 2)
+		var lo := INF
+		var hi := -INF
+		for kk in [k, k + 1]:
+			for jj in [j, j + 1]:
+				var i2: int = (kk * J + jj) * 2
+				lo = minf(lo, x[i2])
+				hi = maxf(hi, x[i2 + 1])
+		if lo < hi and r.x > lo - pay and r.x < hi + pay:
+			r.x = (hi + pay) if sg > 0.0 else (lo - pay)
+			pts[i] = f * r
+
+
+## kemik_kuresel, çağrı içinde ortak atalarla (KK önbelleği; dizgin_it'in istasyon kemikleri aynı zincirde)
+func _kemik_ortak(b: int, KK: Dictionary) -> Transform3D:
+	var yol: Array[int] = []
+	var q := b
+	while q >= 0 and not KK.has(q):
+		yol.append(q)
+		q = skel.get_bone_parent(q)
+	var t: Transform3D = KK[q] if q >= 0 else Transform3D.IDENTITY
+	for i in range(yol.size() - 1, -1, -1):
+		t = t * skel.get_bone_pose(yol[i])
+		KK[yol[i]] = t
+	return t
 
 
 ## Kemiğe bağlı düğüm (BoneAttachment3D): "bas" (başın son kemiği), "boyun" (baş zincirinin ilki), "kuyruk", "eyer".
@@ -793,6 +959,15 @@ class BoyundurukKok extends Node3D:
 	var _ara := 0
 	var _taban := Vector3.ZERO           # parent yerelinde dinlenme yeri (kuruluştaki position)
 	var _tamam := false
+	var _kayis := {}                     # "KayisL"/"KayisR" → düğüm (bulununca saklanır)
+
+	func _kayis_al(k: String) -> Node3D:
+		var n = _kayis.get(k)
+		if not is_instance_valid(n):
+			n = get_node_or_null(k)
+			if n != null:
+				_kayis[k] = n
+		return n as Node3D
 
 	func _ready() -> void:
 		_taban = position
@@ -837,15 +1012,18 @@ class BoyundurukKok extends Node3D:
 		var top := Vector3.ZERO
 		var yan := 0.0
 		var n := 0
+		var yer := {}                    # öküz → boynunun parent yerelindeki o anki yeri (aşağıda kayış da kullanır)
 		for hm: HayvanModel in _ox:
 			if not is_instance_valid(hm) or not hm.is_inside_tree():
 				continue
 			# kemiğin dinlenme yerinden kayması (öküzün yerelinde) → parent yereline
 			var d := hm.boyun_kemik_yerel() - hm.boyun_kemik_dinlenme()
 			var w := hm.global_transform * (hm.boyunduruk_noktasi() + d)
-			top += p.to_local(w)
+			var wp := p.to_local(w)
+			yer[hm] = wp
+			top += wp
 			# G30c: boynun yana salınımı da (iki öküzün ortalaması; kayış yürürken boynun yanına giriyordu)
-			var sap := p.to_local(w) - p.to_local(hm.global_transform * hm.boyunduruk_noktasi())
+			var sap := wp - p.to_local(hm.global_transform * hm.boyunduruk_noktasi())
 			yan += sap.x
 			n += 1
 		if n == 0:
@@ -866,15 +1044,57 @@ class BoyundurukKok extends Node3D:
 		for hm: HayvanModel in _ox:
 			if not is_instance_valid(hm) or not hm.is_inside_tree():
 				continue
-			var d2 := hm.boyun_kemik_yerel() - hm.boyun_kemik_dinlenme()
-			var w2 := p.to_local(hm.global_transform * (hm.boyunduruk_noktasi() + d2))
-			var ks := get_node_or_null("KayisR" if w2.x > _taban.x else "KayisL") as Node3D
+			var w2: Vector3 = yer[hm]
+			var ks := _kayis_al("KayisR" if w2.x > _taban.x else "KayisL")
 			if ks:
 				var fark := w2 - hedef
 				ks.position = Vector3(fark.x - (aralik * 0.5 * signf(w2.x - _taban.x)), clampf(fark.y + kalk, -0.08, 0.08), 0.0)
 
 
 # ================================================================ ölçüm (model başına bir kez)
+
+## Ölçümün diskteki yeri (kalabalığın önbellek klasörü): her açılışta model başına bütün köşe ve üçgenler GDScript'te yeniden
+## geziliyordu. Anahtar bu betiğin özeti ve modelin baytı (HayvanPisir.tuz gibi): biri değişince yeniden ölçülür. Boş: diske
+## yazılamaz (katalogda yok). HAYVANPROFIL ölçüm sırasında döküm yazar: o zaman hep ölçülür
+static func _olcum_yolu(p_ad: String) -> String:
+	var f := "res://scripts/npc/hayvan_model.gd"
+	var oz := FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
+	var bayt := int((GModel.katalog().get(p_ad, {}) as Dictionary).get("bayt", 0))
+	if oz == "" or bayt <= 0 or OS.has_environment("HAYVANPROFIL"):
+		return ""
+	return "user://crowd_cache/olcum_%s.bin" % ("%s|%s|%d|%s|%s" % [p_ad, oz, bayt, IceIz.iz(DIZIN % p_ad), Engine.get_version_info()["string"]]).md5_text()
+
+
+static func _olcum_oku(p_ad: String) -> Dictionary:
+	var y := _olcum_yolu(p_ad)
+	if y == "" or not FileAccess.file_exists(y):
+		return {}
+	var f := FileAccess.open(y, FileAccess.READ)
+	if f == null or f.get_length() < 64:
+		return {}
+	var v = f.get_var()
+	return v if v is Dictionary and (v as Dictionary).has("yan_tab") and (v as Dictionary).has("dz_kesit") else {}
+
+
+## Önce geçici dosyaya, sonra yerine (Crowd._to_disk gibi: koşut oyunlar yarım dosya okumasın). kose: ölçülen köşe sayısı;
+## yarım yüklenmiş kaynakta 0 olur, öyle ölçüm saklanmaz
+static func _olcum_yaz(p_ad: String, o: Dictionary, kose: int) -> void:
+	var y := _olcum_yolu(p_ad)
+	if y == "" or kose <= 0 or IceIz.yeni(DIZIN % p_ad) or not o.has("yan_tab") or not o.has("dz_kesit"):
+		return
+	DirAccess.make_dir_recursive_absolute(y.get_base_dir())
+	var gec := "%s.%d.tmp" % [y, OS.get_process_id()]
+	var f := FileAccess.open(gec, FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_var(o)
+	var tamam := f.get_error() == OK
+	f.close()
+	if tamam:
+		DirAccess.rename_absolute(gec, y)
+	else:
+		DirAccess.remove_absolute(gec)
+
 
 ## OLC: model kökü uzayında (derili, o anki poz) ölçümler; iskelet uzayı ağ uzayından kaymış olabilir (Tripo: kök
 ## kemiği dönük, iskelet ayak hizasında), bu yüzden her şey CPU derilemesiyle kök uzayına çevrilir.
@@ -884,6 +1104,10 @@ class BoyundurukKok extends Node3D:
 static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	if _olc.has(p_ad):
 		return _olc[p_ad]
+	var saklanan := _olcum_oku(p_ad)
+	if not saklanan.is_empty():
+		_olc[p_ad] = saklanan
+		return saklanan
 	var o := {"ileri": 1.0, "cidago": 1.0, "eyer": 1.0, "taban": 0.0, "on_z": 0.3, "arka_z": -0.3, "anim": "", "uzunluk": 1.0,
 		"kayma": 0.3, "dur_t": 0.0, "bas": [], "sirt": [], "kuyruk": [], "bacak": {}, "on": [], "arka": [], "ayak": [], "agiz_b": -1}
 	var inst := (load(DIZIN % p_ad) as PackedScene).instantiate() as Node3D
@@ -1061,6 +1285,21 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	boyun_prof.resize(40)
 	boyun_prof.fill(-INF)
 	var tum := PackedVector3Array()          # G30b: bütün derili köşeler (hizalı kök uzayı): boyun kesiti
+	var eksik := false                       # yüzeyi boş gelen (yarım yüklenmiş) model: ölçüm diske yazılmaz
+	# W17B: bütün üçgenler (üçer köşe, hizalı kök uzayı) ve üç köşesi de baş zincirinde mi: ağız kesiti (gem halkası), eyer
+	# kaşının inceltilmesi ve dizgin kesiti (_dizgin_kesit) bunlardan
+	var ucg := PackedVector3Array()
+	var ucg_bas := PackedByteArray()
+	# W17B: köşenin ilk dört kemik ağırlığı (tum ile koşut; baş zinciri ve ataları dışındaki kemik -1: kürek, bacak, kuyruk):
+	# dizgin kesitinin istasyon kemikleri
+	var tum_b := PackedInt32Array()
+	var tum_w := PackedFloat32Array()
+	var bas_ata := {}
+	for b: int in o["bas"]:
+		var pa := sk.get_bone_parent(b)
+		while pa >= 0 and not bas_ata.has(pa):
+			bas_ata[pa] = true
+			pa = sk.get_bone_parent(pa)
 	for c in inst.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
@@ -1079,6 +1318,7 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA tam136/tam139; G30 tam paketi)
 			if arr.size() <= Mesh.ARRAY_WEIGHTS or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array) \
 					or not (arr[Mesh.ARRAY_BONES] is PackedInt32Array) or not (arr[Mesh.ARRAY_WEIGHTS] is PackedFloat32Array):
+				eksik = true
 				continue
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
@@ -1111,6 +1351,16 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 				taban = minf(taban, p.y)
 				var kem: int = bind_bone[bb] if bb < bind_bone.size() else -1
 				s_bas[k] = 1 if bas_set.has(kem) else 0
+				for j in 4:
+					var kj := -1
+					var wj := 0.0
+					if j < bpv and we[k * bpv + j] > 0.0 and bo[k * bpv + j] < bind_bone.size():
+						kj = bind_bone[bo[k * bpv + j]]
+						wj = we[k * bpv + j]
+						if not (bas_set.has(kj) or bas_ata.has(kj)):
+							kj = -1
+					tum_b.append(kj)
+					tum_w.append(wj)
 				if not bas_set.has(kem) and not bacak_set.has(kem):
 					karin = minf(karin, p.y)
 					karin_l.append(p)
@@ -1131,6 +1381,10 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 				var ta: Vector3 = sv[ixs[t]]
 				var tb: Vector3 = sv[ixs[t + 1]]
 				var c3: Vector3 = sv[ixs[t + 2]]
+				ucg.append(ta)
+				ucg.append(tb)
+				ucg.append(c3)
+				ucg_bas.append(1 if s_bas[ixs[t]] == 1 and s_bas[ixs[t + 1]] == 1 and s_bas[ixs[t + 2]] == 1 else 0)
 				if minf(ta.x, minf(tb.x, c3.x)) > 0.0 or maxf(ta.x, maxf(tb.x, c3.x)) < 0.0:
 					continue
 				var zmin := minf(ta.z, minf(tb.z, c3.z))
@@ -1270,6 +1524,50 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 	o["agiz"] = agiz
 	o["agiz_b"] = agiz_b
 	o["agiz_yerel"] = agiz_yerel
+	# W17B EYER KAŞI (binicinin yumruk hedefi: GDeri._dizgin_hedef): sırt profilinin öndeki tepesi, çevresinde (±3 bölme)
+	# ince adımla yeniden. 40 bölmelik profilde tepe aranan aralığın dışında kalabiliyor: at_sipahi'nin kaşı z 0,38'de
+	# (8. bölmenin önünde), 8. bölmeden okunan kaş 3,5 cm alçak ve 3 cm gerideydi
+	if t1 >= 0 and t2 >= 0:
+		var zk := lerpf(oz_, az_, (mini(t1, t2) + 0.5) / 40.0)
+		var bw := L / 40.0
+		var kas := Vector2(zk, -INF)
+		for i in ucg_bas.size():
+			var ka := ucg[i * 3]
+			var kb := ucg[i * 3 + 1]
+			var kc := ucg[i * 3 + 2]
+			if ucg_bas[i] == 1:
+				continue
+			# orta hattın ±%3,5 L'sindeki (±4 cm) köşeler de: sultan atının kaşının tepesi ortanın 2 cm yanında, orta hattan
+			# 2,4 cm yüksek
+			for kv: Vector3 in [ka, kb, kc]:
+				if absf(kv.x) < L * 0.035 and absf(kv.z - zk) < bw * 3.0 and kv.y > kas.y:
+					kas = Vector2(kv.z, kv.y)
+			if minf(ka.x, minf(kb.x, kc.x)) > 0.0 or maxf(ka.x, maxf(kb.x, kc.x)) < 0.0:
+				continue
+			var z_lo := minf(ka.z, minf(kb.z, kc.z))
+			var z_hi := maxf(ka.z, maxf(kb.z, kc.z))
+			if z_hi < zk - bw * 3.0 or z_lo > zk + bw * 3.0:
+				continue
+			for s in 25:
+				var zz := zk - bw * 3.0 + bw * 6.0 * s / 24.0
+				if zz >= z_lo and zz <= z_hi:
+					var yy := _ucgen_y(ka, kb, kc, zz)
+					if yy > kas.y:
+						kas = Vector2(zz, yy)
+		if kas.y > -INF:
+			o["on_kas"] = kas
+	# W17B GEM: ağız ucunun gerisindeki baş üçgenleri (gem halkası ağzın yan yüzünde: gem_konumu) ve ağız kemiğinin
+	# dinlenme pozu (halka kemiğin yerelinde: baş dönünce halka ağızla birlikte döner)
+	if agiz_b >= 0:
+		o["agiz_kem0"] = kok_inv * G[agiz_b]
+		var au := PackedVector3Array()
+		for i in ucg_bas.size():
+			if ucg_bas[i] == 1 and maxf(ucg[i * 3].z, maxf(ucg[i * 3 + 1].z, ucg[i * 3 + 2].z)) > agiz.z - L * 0.15:
+				au.append(ucg[i * 3])
+				au.append(ucg[i * 3 + 1])
+				au.append(ucg[i * 3 + 2])
+		o["agiz_ucg"] = au
+	o["dz_kesit"] = _dizgin_kesit(ucg, o, G, kok_inv, L, tum, tum_b, tum_w)
 	# kayma: duruş evresi = ayağın gövdeye göre GERİ gittiği evre (ön önden arkaya; yerdeki ayak gövde ilerledikçe geride
 	# kalır). Hız = o evredeki geri gidişin ortalaması (bütün ayaklar). Önayar yürüyüşte ayak yalnız 4-8 cm kalkar; y'ye göre
 	# duruş kestirimi salınımın parçalarını da sayıyordu.
@@ -1356,6 +1654,7 @@ static func olcum(p_ad: String, _inst: Node3D = null) -> Dictionary:
 		p_ad, float(o.get("hiza_yaw", 0.0)), int(o["ileri"]), o["cidago"], o["eyer"], o["taban"], o["on_z"], o["arka_z"], o["kayma"], o["uzunluk"], o["dur_t"],
 		float(o.get("dur_kalkik", 0.0)), on, arka, (o["bas"] as Array).size(), (o["sirt"] as Array).size(), (o["kuyruk"] as Array).size()])
 	_olc[p_ad] = o
+	_olcum_yaz(p_ad, o, 0 if eksik else tum.size())
 	inst.free()
 	return o
 
@@ -1428,6 +1727,115 @@ static func _boyun_girtlak(tum: PackedVector3Array, z: float, L: float, taban: f
 		if absf(q.z - z) < L * 0.03 and absf(q.x - c) > kg * 0.45 and q.y > taban + (ust - taban) * 0.4:
 			g = minf(g, q.y)
 	return g - taban if g < INF else -1.0
+
+
+## W17B DİZGİN KESİTİ (Horse dizgini boynun yanından geçirir: dizgin_it). Eyer kaşının önünden gemin hizasına DZ_K
+## istasyon (z düzlemi), her birinde DZ_J yükseklik bölmesi; bölmede atın ağının x aralığı, üçgenlerin düzlemle
+## kesişiminden (köşeler boynun yanında seyrek: köşe tablosu boyna 4 cm giren dizgini bulamıyordu). İstasyon, dilimin
+## derisinin en ağır kemiklerine bağlı (yürürken boyun iner-kalkar, yana salınır, baş döner: nokta bu kemiklerin bugünkü
+## pozlarının ağırlıklı karışımından tablonun dinlenme pozuna taşınır). Hizalı kök uzayı, model birimi:
+## {z0, dz, K, y0, dy, J, x: [x_en_az, x_en_çok] × K × J (boşsa INF, −INF), kem: [[kemik]], kw: [[ağırlık]], kem0: [[dinlenme pozu]]}.
+## Model başına bir kez (OLC ile önbellekte). Maliyet (W17B'nin olcum eklerinin hepsi): at_sultan 88 → 112 ms, at_sipahi
+## 73 → 96 ms; 13 hayvan modelinin toplamı 758 → 908 ms (eski alanlar değişmedi)
+const DZ_K := 16
+const DZ_J := 20
+## İstasyon başına en çok bu kadar kemik (deri çoğunlukla 2-3 kemiğe bağlı; karışım dizgin_it'te nokta başına değil istasyon başına)
+const DZ_KEM := 3
+static func _dizgin_kesit(ucg: PackedVector3Array, o: Dictionary, G: Array[Transform3D], kok_inv: Transform3D, L: float,
+		tum: PackedVector3Array, tum_b: PackedInt32Array, tum_w: PackedFloat32Array) -> Dictionary:
+	if not o.has("on_kas") or int(o.get("agiz_b", -1)) < 0:
+		return {}
+	var kas: Vector2 = o["on_kas"]
+	var ag: Vector3 = o["agiz"]
+	# kaşın %4 L önünden (kaşın ön yüzü: dizgin yumruktan kaşın önüne iner) ağız ucunun %5 L gerisine (gem halkası %6 L
+	# geride); yükseklik gemin %15 L altından kaşın %12 L üstüne (yumruk kaş hizasında ya da altında)
+	var z0 := kas.x + L * 0.04
+	var z1 := ag.z - L * 0.05
+	if z1 <= z0 + L * 0.05:
+		return {}
+	var dz := (z1 - z0) / (DZ_K - 1)
+	var y0 := ag.y - L * 0.15
+	var dy := (kas.y + L * 0.12 - y0) / DZ_J
+	var x := PackedFloat32Array()
+	x.resize(DZ_K * DZ_J * 2)
+	for i in DZ_K * DZ_J:
+		x[i * 2] = INF
+		x[i * 2 + 1] = -INF
+	for t in ucg.size() / 3:
+		var a := ucg[t * 3]
+		var b := ucg[t * 3 + 1]
+		var c := ucg[t * 3 + 2]
+		var k0 := maxi(ceili((minf(a.z, minf(b.z, c.z)) - z0) / dz), 0)
+		var k1 := mini(floori((maxf(a.z, maxf(b.z, c.z)) - z0) / dz), DZ_K - 1)
+		for k in range(k0, k1 + 1):
+			var zk := z0 + dz * k
+			# üçgenin z = zk düzlemiyle kesişimi (iki kenarın düzlemi kestiği noktalar; (x, y))
+			var u := Vector2.INF
+			var v := Vector2.INF
+			for e in 3:
+				var p := ucg[t * 3 + e]
+				var q := ucg[t * 3 + (e + 1) % 3]
+				if (p.z - zk) * (q.z - zk) <= 0.0 and p.z != q.z:
+					var s := (zk - p.z) / (q.z - p.z)
+					var w := Vector2(lerpf(p.x, q.x, s), lerpf(p.y, q.y, s))
+					if u == Vector2.INF:
+						u = w
+					else:
+						v = w
+			if v == Vector2.INF:
+				continue
+			var j0 := maxi(floori((minf(u.y, v.y) - y0) / dy), 0)
+			var j1 := mini(floori((maxf(u.y, v.y) - y0) / dy), DZ_J - 1)
+			for j in range(j0, j1 + 1):
+				# parçanın bu bölmede kalan kısmının x uçları
+				var xa := u.x
+				var xb := v.x
+				if absf(v.y - u.y) > 1e-9:
+					xa = lerpf(u.x, v.x, clampf((y0 + dy * j - u.y) / (v.y - u.y), 0.0, 1.0))
+					xb = lerpf(u.x, v.x, clampf((y0 + dy * (j + 1) - u.y) / (v.y - u.y), 0.0, 1.0))
+				var i2 := (k * DZ_J + j) * 2
+				x[i2] = minf(x[i2], minf(xa, xb))
+				x[i2 + 1] = maxf(x[i2 + 1], maxf(xa, xb))
+	# İstasyonun kemikleri: dilimdeki (|z - zk| ≤ dz/2, tablonun yüksekliğinde) derili köşelerin kemik ağırlıklarının toplamında
+	# en ağır DZ_KEM kemik (baş zinciri ve ataları); dizgin_it noktayı bunların ağırlıklı karışımıyla (ağın derisi gibi) taşır.
+	# Eskiden baş zincirinin ilk kemiğinin gerisindeki istasyonlar kemiksizdi (dinlenme pozu): yürüyüşte boynun kökü 9 cm yana
+	# salınınca sağ dizgin boynun %28'inde 5,7 cm içerideydi (Fatih, sultan atı); tek baskın kemikle %18 / 0,5 cm
+	var say: Array = []
+	for k in DZ_K:
+		say.append({})
+	for i in mini(tum.size(), tum_b.size() / 4):
+		var p := tum[i]
+		var k := roundi((p.z - z0) / dz)
+		if k < 0 or k >= DZ_K or p.y < y0 or p.y > y0 + dy * DZ_J:
+			continue
+		var sk: Dictionary = say[k]
+		for j in 4:
+			var bj := tum_b[i * 4 + j]
+			if bj >= 0:
+				sk[bj] = float(sk.get(bj, 0.0)) + tum_w[i * 4 + j]
+	var kem: Array = []
+	var kw: Array = []
+	var kem0: Array = []
+	for k in DZ_K:
+		var sira: Array = []
+		for bb: int in say[k]:
+			sira.append([float(say[k][bb]), bb])
+		sira.sort_custom(func(u: Array, v: Array) -> bool: return u[0] > v[0])
+		sira = sira.slice(0, DZ_KEM)
+		var top := 0.0
+		for e: Array in sira:
+			top += e[0]
+		var bl := PackedInt32Array()
+		var wl := PackedFloat32Array()
+		var tl: Array[Transform3D] = []
+		for e: Array in sira:
+			bl.append(e[1])
+			wl.append(e[0] / top)
+			tl.append(kok_inv * G[e[1]])
+		kem.append(bl)
+		kw.append(wl)
+		kem0.append(tl)
+	return {"z0": z0, "dz": dz, "K": DZ_K, "y0": y0, "dy": dy, "J": DZ_J, "x": x, "kem": kem, "kw": kw, "kem0": kem0}
 
 
 ## Üçgenin (x, z) = (0, z) noktasındaki y'si (nokta üçgenin xz izdüşümünde değilse −INF)
@@ -1593,6 +2001,9 @@ func _malzeme() -> void:
 						sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
 						sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
 						sm.set_shader_parameter("don_eski", 1.0)
+						if tur == "at" and not AT0:
+							sm.shader = at_shader()
+							sm.set_shader_parameter("post_lum", AT_POST_LUM)
 					sm.set_shader_parameter("don_ac", 1.0)
 				sm.set_shader_parameter("ortu_ac", 1.0 if ortu_ac else 0.0)
 				if ortu_ac:
@@ -1749,6 +2160,49 @@ static func _shader() -> Shader:
 	if _sh == null:
 		_sh = load("res://assets/shaders/hayvan_boya.gdshader")
 	return _sh
+
+
+## ASCI 44: atın don boyası tersineydi: doymamış pikselleri (siyah yele, bacak, eyer ve koşum) istenen dona boyuyor, doygun
+## turuncu doru gövdeyi olduğu gibi bırakıyordu; açık donda eyer ve bacaklar bembeyaz, gövde kahve ("yamalı at"), koyu donda
+## at tek ton. Şimdi yalnız doru gövde dona döner; yele, bacak, deri koşum, kırmızı eyer örtüsü ve sarı saçak dokudaki
+## renginde kalır (boz at koyu yeleli, yağız at koyu, doru at siyah yeleli). GDERI_AT0=1: eskisi
+const AT_POST_LUM := 0.25
+const AT_AGIRLIK := """// doru gövde: turuncu-kahve ton (sRGB), doygun, çok koyu olmayan
+float at_agirlik(vec3 c) {
+	vec3 s = c;
+	float mx = max(s.r, max(s.g, s.b));
+	float d = mx - min(s.r, min(s.g, s.b));
+	float ton = s.r >= mx - 0.0001 ? (s.g - s.b) / max(d, 0.0001) / 6.0 : 1.0;
+	return smoothstep(0.02, 0.035, ton) * (1.0 - smoothstep(0.085, 0.105, ton)) * smoothstep(0.45, 0.6, d / max(mx, 0.0001)) * smoothstep(0.18, 0.32, mx);
+}
+
+"""
+## Aynı ağırlığın betik hâli (köşe rengine pişen uzak atlar; CanliKit). c: doğrusal renk
+static func at_agirlik(c: Color) -> float:
+	var mx := maxf(c.r, maxf(c.g, c.b))
+	var d := mx - minf(c.r, minf(c.g, c.b))
+	var ton := (c.g - c.b) / maxf(d, 0.0001) / 6.0 if c.r >= mx - 0.0001 else 1.0
+	return smoothstep(0.02, 0.035, ton) * (1.0 - smoothstep(0.085, 0.105, ton)) * smoothstep(0.45, 0.6, d / maxf(mx, 0.0001)) * smoothstep(0.18, 0.32, mx)
+
+
+static var AT0 := OS.has_environment("GDERI_AT0")
+static var _at_sh := {}
+
+static func at_shader(yol := "res://assets/shaders/hayvan_boya.gdshader") -> Shader:
+	var asil: Shader = load(yol)
+	if AT0:
+		return asil
+	if not _at_sh.has(yol):
+		var sh := Shader.new()
+		sh.code = asil.code.replace("void fragment() {", AT_AGIRLIK + "void fragment() {").replace(
+			"float w_post = (1.0 - smoothstep(0.5, 0.75, h.y)) * don_ac;", "float w_post = at_agirlik(c) * don_ac;").replace(
+			"float w = (1.0 - smoothstep(0.5, 0.75, sat)) * don_ac;", "float w = at_agirlik(c) * don_ac;")
+		if not sh.code.contains("at_agirlik(c) * don_ac"):
+			push_error("at_shader: %s satırı bulunamadı" % yol)
+			return asil
+		sh.resource_path = "res://kod/at/" + yol.get_file()      # adı kaynağının adı: gün döngüsü (gun_cevre) geceyi bu adla yazıyor
+		_at_sh[yol] = sh
+	return _at_sh[yol]
 
 
 const GECE_ESIK := 0.35
@@ -1929,12 +2383,18 @@ static func don_carpan(p_tur: String, r: Color, dogrusal := false) -> Color:
 
 ## Animasyon pozu (_at) ile dinlenme pozu arasında _w ağırlığıyla karışım; taban poz olarak alınır
 func _poz_kur() -> void:
+	_durus = 0
+	if _w > 0.0:
+		for b: int in _izsiz_kemikler():
+			skel.reset_bone_pose(b)
 	if _w >= 1.0:
 		anim_uygula(skel, _an, _iz, _at)
+		_bacak_evre()
 	elif _w <= 0.0:
 		skel.reset_bone_poses()
 	else:
 		anim_uygula(skel, _an, _iz, _at)
+		_bacak_evre()
 		for b in skel.get_bone_count():
 			var r := skel.get_bone_rest(b)
 			skel.set_bone_pose_rotation(b, r.basis.get_rotation_quaternion().slerp(skel.get_bone_pose_rotation(b), _w))
@@ -1948,6 +2408,24 @@ func _taban_al() -> void:
 		_taban[b] = skel.get_bone_pose_rotation(b)
 	if skel.get_bone_count() > 0:
 		_taban_poz[0] = skel.get_bone_pose_position(0)
+
+
+## Ek dönüş alan ama klipte dönüş izi olmayan kemikler (atların başı ve boynu). Klip onları yazmadığı için ek dönüş her karede üst
+## üste biniyordu: dörtnalda at başını geriye, binicinin yüzüne katlıyor, dönüşte boynu burkuluyordu
+var _izsiz = null
+
+func _izsiz_kemikler() -> PackedInt32Array:
+	if _izsiz == null:
+		var izli := {}
+		for e: Array in _iz:
+			if int(e[1]) == Animation.TYPE_ROTATION_3D:
+				izli[e[0]] = true
+		var l := PackedInt32Array()
+		for b: int in _ek_kemikler():
+			if not izli.has(b) and not l.has(b):
+				l.append(b)
+		_izsiz = l
+	return _izsiz
 
 
 func _ek_kemikler() -> Array:
@@ -1975,23 +2453,293 @@ func _process(delta: float) -> void:
 	if yuru:
 		_yuruyor = true
 		_w = minf(1.0, _w + delta / 0.3)
-		_at = zaman_ilerlet(_at, minf(hiz, 6.0) * delta / olcek)
+		if not (tur in KOSAN) or not _kosu_ilerle(delta):
+			_at = zaman_ilerlet(_at, minf(hiz, 6.0) * delta / olcek)
 		_poz_kur()
 	elif _w > 0.0:
 		# durma: adım yavaşlayarak sürer, poz dinlenme pozuna karışır (sıçrama yok)
 		_w = maxf(0.0, _w - delta / 0.4)
+		_ks = _ks.move_toward(Vector2.ZERO, delta / 0.3)
+		_son_yer = Vector3.INF
 		_at = zaman_ilerlet(_at, float(O["kayma"]) * 0.6 * _w * delta)
 		_poz_kur()
 		if _w <= 0.0:
 			_yuruyor = false
 	_temas_guncelle(delta)
+	_govde_sal()
 	# ek dönüşler (taban pozun üstüne)
 	var k := clampf(delta * 3.0, 0.0, 1.0)
 	_yat_k = lerpf(_yat_k, 1.0 if yat else 0.0, clampf(delta * 1.5, 0.0, 1.0))
 	_kenar_yat()
 	_otla_k = lerpf(_otla_k, otla, k)
 	_kalk_k = lerpf(_kalk_k, bas_kalk, clampf(delta * 5.0, 0.0, 1.0))
-	_ek_uygula()
+	if _yat_k > 0.9999 and yat:
+		_yat_k = 1.0
+	# Kadraj dışında yerleşik duran hayvan yazılmaz; sayaçlar yukarıda yürür, dönünce poz o anın pozudur
+	_atlandi = _durus != 0 and _durus == _durus_sec() and _ekran_disi()
+	if not _atlandi:
+		_ek_uygula()
+
+
+## TIRIS VE DÖRTNAL. Modellerin tek klibi yürüyüş: hızlanınca bacaklar delice dönüyor, hız kesilince toynak yerde kayıyordu.
+## Koşuda bacaklar klipten değil hesaptan gelir: her toynağın izi çizilir (basınca yerde, gövdenin gittiği kadar geriye; kalkınca
+## öne), bacak ona uzanır ya da katlanır, hepsi hayvanın yan düzleminde. Tırısta çapraz çiftler, dörtnalda arka iki, ön iki sırayla
+## basar. Yerde geçen pay hızdan çıkar: toynak kaymaz. Gövde inip kalkar, dörtnalda öne arkaya sallanır; binici eyer kemiğini izler.
+## Sıklık binek.gd'nin nal sesiyle aynı. Yürüyüşte (2,2 m/sn'ye dek) hiçbir şey değişmez.
+const KOSAN := ["at", "at_sultan", "at_yuk", "katir", "esek"]
+const TIRIS_EVRE := [0.0, 0.5, 0.5, 0.0]          # arka sol, arka sağ, ön sol, ön sağ: basış anı (çevrimin payı)
+const DORTNAL_EVRE := [0.0, 0.14, 0.42, 0.56]
+const KOSU_YOL := [[0.52, 0.5], [0.64, 0.62]]     # [tırıs, dörtnal][arka, ön]: basan toynağın gövdeye göre geriye yolu (cidago)
+const KOSU_KALK := [[0.09, 0.14], [0.14, 0.22]]   # salınan toynağın kalkışı (cidago)
+## Kemik sayısına göre [arka, ön] eklemlerin (kökten sonraki) [uzama, katlanma] açıları; artı: alt uç geriye
+const KOSU_EKLEM := {5: [[[-0.14, 0.6], [0.14, -1.05], [-0.2, 0.45]], [[0.0, -0.8], [0.0, 1.45], [-0.2, 0.55]]], 3: [[[0.1, -0.7]], [[0.0, 1.2]]]}
+static var _kosu_olc := {}       # model → [bacak ×4, [klipte başlangıç, klipteki adım sayısı]]; ölçülemezse boş (eski yürüyüş)
+var _ks := Vector2.ZERO          # x: koşu, y: dörtnal ağırlığı
+var _ks_hedef := Vector2.ZERO
+var _evre := 0.0                 # adım çevrimi, 0: arka sol toynak basar
+var _kos_v := 0.0
+var _hiz_ol := 0.0               # gövdenin ölçülen hızı: çağıran klibe başka hız verse de toynak zeminle gider
+var _son_yer := Vector3.INF
+
+
+## Dinlenme pozundan bacak ölçüsü (hizalı model uzayında yan düzlem: Vector2(y, z)) ve katlanma tablosu [boy, yön, s, açı toplamı]
+func _kosu_olcu() -> Array:
+	if _kosu_olc.has(ad):
+		return _kosu_olc[ad]
+	var K: Array = []
+	_kosu_olc[ad] = K
+	var bacak: Dictionary = O.get("bacak", {})
+	if bacak.size() != 4 or (O["on"] as Array).size() != 2:
+		return K
+	var x := (O.get("hiza", Transform3D.IDENTITY) as Transform3D) * _kok_xf()
+	var sirala := func(cift: Array) -> Array:      # sol (+x) önce
+		var u0 := x * skel.get_bone_global_rest((bacak[cift[0]] as Array)[-1]).origin
+		var u1 := x * skel.get_bone_global_rest((bacak[cift[1]] as Array)[-1]).origin
+		return cift if u0.x > u1.x else [cift[1], cift[0]]
+	var sira: Array = (sirala.call(O["arka"]) as Array) + (sirala.call(O["on"]) as Array)
+	for i in 4:
+		var ch: Array = bacak[sira[i]]
+		var n := ch.size()
+		if not KOSU_EKLEM.has(n):
+			K.clear()
+			return K
+		var G: Array[Transform3D] = []
+		var p := PackedVector2Array()
+		for j in n:
+			if j > 0 and skel.get_bone_parent(ch[j]) != ch[j - 1]:
+				K.clear()
+				return K
+			G.append(x * skel.get_bone_global_rest(ch[j]))
+			p.append(Vector2(G[j].origin.y, G[j].origin.z))
+		var ek: Array = KOSU_EKLEM[n][1 if i >= 2 else 0]
+		var tab: Array = []
+		for q in 33:
+			var s := lerpf(-1.0, 1.4, q / 32.0)
+			var uc := p[1] - p[0]
+			var top := 0.0
+			for m in range(1, n - 1):
+				top += -s * float(ek[m - 1][0]) if s < 0.0 else s * float(ek[m - 1][1])
+				uc += (p[m + 1] - p[m]).rotated(top)
+			tab.append(Vector4(uc.length(), (-uc).angle(), s, top))      # yön aşağıdan sayılır (±PI atlaması olmasın)
+		var eks: Array[Vector3] = [Vector3.RIGHT]      # yan eksen, kemiğin ebeveyninin yerelinde
+		var din: Array[Quaternion] = [G[0].basis.orthonormalized().get_rotation_quaternion()]
+		for j in range(1, n):
+			eks.append((G[j - 1].basis.orthonormalized().inverse() * Vector3.RIGHT).normalized())
+			din.append(skel.get_bone_rest(ch[j]).basis.get_rotation_quaternion())
+		K.append([ch, p[n - 1].x, p[0].y, ek, tab, eks, din])
+	# Klipte kaç adım var ve arka sol toynak ne zaman en önde (yürüyüşten koşuya bacaklar aynı evreden geçsin)
+	const N := 60
+	var uz: float = O["uzunluk"]
+	var iz := PackedFloat32Array()
+	for f in N:
+		anim_uygula(skel, _an, _iz, uz * f / N)
+		iz.append((x * kemik_kuresel(skel, (K[0][0] as Array)[-1])).origin.z)
+	var gen := 0.0
+	for f in N:
+		gen = maxf(gen, absf(iz[f] - iz[0]))
+	var adim := 1
+	for q: int in [4, 3, 2]:
+		var fark := 0.0
+		for f in N:
+			fark = maxf(fark, absf(iz[f] - iz[(f + N / q) % N]))
+		if fark < gen * 0.15:
+			adim = q
+			break
+	var on := 0
+	for f in N / adim:
+		if iz[f] > iz[on]:
+			on = f
+	K.append([float(on) / N, adim])
+	return K
+
+
+## Koşu ağırlığı ve adım çevrimi. false: yürüyüş (çağıran klibi eski yoluyla ilerletir)
+func _kosu_ilerle(delta: float) -> bool:
+	var K := _kosu_olcu()
+	if K.is_empty() or not is_inside_tree():
+		return false
+	var p := global_position
+	if _son_yer == Vector3.INF:
+		_hiz_ol = hiz
+	elif delta > 0.0:
+		var d := Vector2(p.x - _son_yer.x, p.z - _son_yer.z).length()
+		if d < maxf(0.6, hiz * delta * 4.0):      # ışınlanma hız sayılmaz
+			_hiz_ol = lerpf(_hiz_ol, d / delta, clampf(delta * 6.0, 0.0, 1.0))
+	_son_yer = p
+	var v := _hiz_ol if _hiz_ol > 2.2 or (hiz > 2.2 and _hiz_ol > 0.3) else hiz
+	var bk := sqrt(H / 1.66)
+	_ks_hedef.x = 1.0 if v > (2.1 if _ks_hedef.x > 0.5 else 2.4) * bk else 0.0
+	_ks_hedef.y = 1.0 if v > (4.4 if _ks_hedef.y > 0.5 else 5.0) * bk else 0.0
+	_ks = Vector2(move_toward(_ks.x, _ks_hedef.x, delta / 0.45), move_toward(_ks.y, _ks_hedef.y, delta / 0.5))
+	if _ks.x <= 0.0:
+		return false
+	_kos_v = v
+	var uz: float = O["uzunluk"]
+	var yuru := fposmod(zaman_ilerlet(_at, minf(v, 6.0) * delta / olcek) - _at, uz)
+	_at = fposmod(_at + lerpf(yuru, _sikligi() * delta * uz / float(K[4][1]), _ks.x), uz)
+	return true
+
+
+## Koşuda saniyedeki adım çevrimi
+func _sikligi() -> float:
+	return lerpf(1.1 + 0.07 * _kos_v, 1.25 + 0.055 * _kos_v, _ks.y) / sqrt(H / 1.66)
+
+
+static func _cember(a: float, b: float, k: float) -> float:
+	return fposmod(a + (fposmod(b - a + 0.5, 1.0) - 0.5) * k, 1.0)
+
+
+## Koşan gövdenin inişi (cidago) ve eğimi: tırısta her çapraz basışta bir sekme, dörtnalda çevrim başına bir yükseliş, öne arkaya sallanış
+func _kosu_sal() -> Vector2:
+	var t := -0.04 + 0.02 * (0.5 + 0.5 * cos((_evre - 0.43) * TAU * 2.0))
+	var d := -0.06 + 0.05 * (0.5 + 0.5 * cos((_evre - 0.88) * TAU))
+	return Vector2(lerpf(t, d, _ks.y), -0.055 * _ks.y * cos((_evre - 0.17) * TAU)) * _ks.x
+
+
+## Koşan gövdenin kayması (model birimi; y, z): eğim sırtın ortası çevresinde
+func _kosu_kay(sal: Vector2) -> Vector2:
+	var c: float = O["cidago"]
+	return Vector2(sal.x * c + 0.72 * c * (1.0 - cos(sal.y)), -0.72 * c * sin(sal.y))
+
+
+## Bacakları kendi evresinde yeniden poza sokar (_at'taki bütün gövde pozunun üstüne)
+func _bacak_evre() -> void:
+	if _ks.x <= 0.0:
+		return
+	var K := _kosu_olcu()
+	if K.is_empty():
+		return
+	_evre = fposmod((_at / float(O["uzunluk"]) - float(K[4][0])) * float(K[4][1]), 1.0)
+	if _ekran_disi():      # gölgesi de görünmüyor: bacaklar çözülmez (çevrim ve gövde yürür, kadraja girince o anın pozu)
+		return
+	var c: float = O["cidago"]
+	var tb := Vector2(float(O["taban"]), 0.0)
+	var sal := _kosu_sal()
+	var kay := _kosu_kay(sal)
+	var x := (O.get("hiza", Transform3D.IDENTITY) as Transform3D) * _kok_xf()
+	for i in 4:
+		var e: Array = K[i]
+		var ch: Array = e[0]
+		var n := ch.size()
+		var on := 1 if i >= 2 else 0
+		var yol := lerpf(KOSU_YOL[0][on], KOSU_YOL[1][on], _ks.y)
+		var pay := clampf(yol * H * _sikligi() / maxf(_kos_v, 0.5), 0.12, 0.62)
+		var f := fposmod(_evre - _cember(TIRIS_EVRE[i], DORTNAL_EVRE[i], _ks.y), 1.0)
+		var yer := f < pay
+		var u := f / pay if yer else (f - pay) / (1.0 - pay)
+		var hed := Vector2(float(e[1]), float(e[2]) - 0.03 * c * (1 - on))      # toynağın yeri: gövdesiz model uzayı
+		if yer:
+			hed.y += yol * c * (0.5 - u)
+		else:
+			hed.y -= yol * c * 0.5 * cos(PI * u)
+			hed.x += lerpf(KOSU_KALK[0][on], KOSU_KALK[1][on], _ks.y) * c * sin(PI * pow(u, 0.8))
+		hed = (hed - tb - kay).rotated(-sal.y) + tb
+		var par := skel.get_bone_parent(ch[0])
+		var Gp := x * kemik_kuresel(skel, par) if par >= 0 else x
+		var kok := Gp * skel.get_bone_pose_position(ch[0])
+		var uzak := hed - Vector2(kok.y, kok.z)
+		var boy := uzak.length()
+		var tab: Array = e[4]
+		var j := 0
+		while j < tab.size() - 2 and (tab[j + 1] as Vector4).x > boy:
+			j += 1
+		var t0: Vector4 = tab[j]
+		var t1: Vector4 = tab[j + 1]
+		var t := t0.lerp(t1, clampf((t0.x - boy) / maxf(t0.x - t1.x, 1e-6), 0.0, 1.0))
+		var kalca := wrapf((-uzak).angle() - t.y, -PI, PI)
+		var don: Array[float] = [kalca]
+		for m in range(1, n - 1):
+			var ek: Array = e[3][m - 1]
+			don.append(-t.z * float(ek[0]) if t.z < 0.0 else t.z * float(ek[1]))
+		# toynak basarken yere düz, salınırken geriye kıvrık
+		var duz := 1.0 if yer else maxf(maxf(0.0, 1.0 - u / 0.18), (u - 0.75) / 0.25)
+		don.append(duz * (-sal.y - kalca - t.w) + (0.0 if yer else (1.0 - duz) * 0.35 * sin(PI * u)))
+		for m in n:
+			var q: Quaternion = e[6][m]
+			if m == 0:
+				q = Gp.basis.orthonormalized().get_rotation_quaternion().inverse() * Quaternion(Vector3.RIGHT, don[0]) * q
+			else:
+				q = Quaternion(e[5][m], don[m]) * q
+			skel.set_bone_pose_rotation(ch[m], (skel.get_bone_pose_rotation(ch[m]).slerp(q, _ks.x) if _ks.x < 1.0 else q).normalized())
+
+
+## Koşan gövde yerinde inip kalkar ve sallanır (bacaklar _bacak_evre'de aynı değerlerle hesaplandı)
+func _govde_sal() -> void:
+	if _ks.x <= 0.0:
+		if rotation.x != 0.0 or position.z != 0.0:
+			rotation.x = 0.0
+			position.z = 0.0
+		return
+	var sal := _kosu_sal() * _w
+	var kay := _kosu_kay(sal) * olcek
+	rotation.x = sal.y
+	position = Vector3(position.x, _temas + kay.x, kay.y)
+
+
+## YERLEŞİK DURUŞ (hız): dururken ve yatıp yerleşince kemiklerin çoğu hep aynı değerde (at_sipahi'de 42 kemikten 5'i oynar). Duruş
+## bir kez tam yazılır, sonra yalnız oynayan kemikler. 1: ayakta (yürüyüş bitti, yatış yok), 2: yatmış, 0: geçiş ya da yürüyüş
+## (hepsi yazılır). Sırtı 2 kemikten uzun türde yatış 2 sayılmaz: soluma bacakların ana kemiğini oynatır.
+var _durus := 0                  # son tam yazılan yerleşik duruş
+var _atlandi := false            # son karede poz yazılmadı (kadraj dışı)
+
+func _durus_sec() -> int:
+	if _yuruyor or _w > 0.0:
+		return 0
+	if _yat_k <= 0.01:
+		return 1
+	return 2 if _yat_k >= 1.0 and (O.get("sirt", []) as Array).size() <= 2 else 0
+
+
+## Pozu dışarıdan izlenen hayvan (Horse binicisi eyer kemiğine, dizgin gem halkasına bağlı): kadraj dışında da yazılır
+var hep_isle := false
+var _goz: VisibleOnScreenNotifier3D
+var _goz_bekle := 3              # ağaca girince / görünür olunca ilk karelerde kadraj bilinmez: yazılır
+static var _bassiz := DisplayServer.get_name() == "headless"
+
+## Hayvan ve gölgesi hiçbir görüntüde yok mu. Kutu 12 m büyük: alçak güneşte uzayan gölge kadraja girebilir, kamera dönerken
+## poz hayvan görünmeden yenilenmiş olur
+func _ekran_disi() -> bool:
+	if _bassiz or hep_isle or boyunduruklu or not is_inside_tree():
+		return false
+	if _goz == null:
+		_goz = VisibleOnScreenNotifier3D.new()
+		_goz.name = "Goz"
+		_goz.aabb = AABB(Vector3(-H - 12.0, -4.0, -H - 12.0), Vector3(2.0 * H + 24.0, 2.0 * H + 10.0, 2.0 * H + 24.0))
+		add_child(_goz)
+		visibility_changed.connect(_gorunum_degisti)
+		_goz_bekle = 3
+	if _goz_bekle > 0:
+		_goz_bekle -= 1
+		return false
+	return not _goz.is_on_screen()
+
+
+## Gizliyken yazılmadıysa görünür olduğu ilk karede o anın pozu
+func _gorunum_degisti() -> void:
+	_goz_bekle = 3
+	if _atlandi and is_visible_in_tree():
+		_atlandi = false
+		_ek_uygula()
 
 
 ## TOYNAK TEMASI: dört toynağın altındaki görünen zemine ışın (çeyrek saniyede bir, kameraya 30 m'den yakınken); gövde
@@ -2003,8 +2751,14 @@ var _temas_t := 0.0
 
 func _temas_guncelle(delta: float) -> void:
 	_temas = lerpf(_temas, _temas_hedef, clampf(delta * 8.0, 0.0, 1.0))
-	position.y = _temas
+	if absf(_temas - _temas_hedef) < 0.0002:
+		_temas = _temas_hedef
+	if absf(position.y - _temas) > 0.0001 and _ks.x <= 0.0:      # duran hayvanda değişmeyen yer yazılmaz (yazım alt düğümlere "taşındı" bildirir)
+		position.y = _temas
 	_temas_t -= delta
+	if _ks.x > 0.3:      # koşarken dört toynak birden yerde değil: ölçüm gövdeyi yere çekerdi
+		_temas_hedef = 0.0
+		return
 	if _temas_t > 0.0 or yat or not is_inside_tree() or not is_visible_in_tree():
 		return
 	_temas_t = 0.25
@@ -2024,7 +2778,7 @@ func _temas_guncelle(delta: float) -> void:
 	for i in ay.size():
 		var bp := sx * kemik_kuresel(skel, ay[i]).origin
 		var toynak := bp.y - (float(ayy[i]) - tb) * olcek
-		var zy := Unclip.floor_y(self, Vector3(bp.x, toynak, bp.z), 0.6, 1.2)
+		var zy := Unclip.floor_y(self, Vector3(bp.x, toynak, bp.z), 0.6, 1.2, true)
 		if is_nan(zy):
 			continue
 		var g := toynak - zy
@@ -2076,6 +2830,7 @@ func poz_hemen(poz: String, evre := 0.0) -> void:
 	_yat_k = 1.0 if yat else 0.0
 	_kalk_k = 0.0
 	_t = 0.0
+	_ks = Vector2.ZERO
 	_kenar_yat()
 	if poz == "yuru":
 		_at = fmod(float(O["dur_t"]) + evre * float(O["uzunluk"]), float(O["uzunluk"]))
@@ -2090,20 +2845,41 @@ func poz_hemen(poz: String, evre := 0.0) -> void:
 
 
 func _ek_uygula() -> void:
-	# host eksenleri iskelet uzayında (ağaç dışı da: model ve ata dönüşümlerinden)
-	var sb := (model.transform * _kok_xf()).basis
-	var yan := (sb.inverse() * Vector3.RIGHT).normalized()
-	var dik := (sb.inverse() * Vector3.UP).normalized()
+	# host eksenleri iskelet uzayında (ağaç dışı da: model ve ata dönüşümlerinden); model yerinden oynamadıkça aynı
+	if not _eks_ok or _eks_xf != model.transform:
+		_eks_ok = true
+		_eks_xf = model.transform
+		var sb := (_eks_xf * _kok_xf()).basis
+		_eks_yan = (sb.inverse() * Vector3.RIGHT).normalized()
+		_eks_dik = (sb.inverse() * Vector3.UP).normalized()
+	var yan := _eks_yan
+	var dik := _eks_dik
 	var ileri: float = O["ileri"]
 	var hareket := 1.0 if _yuruyor else 0.0
-	for b: int in _taban:
-		skel.set_bone_pose_rotation(b, _taban[b])
+	var sirt: Array = O.get("sirt", [])
+	var bas: Array = O.get("bas", [])
+	var kuy: Array = O.get("kuyruk", [])
+	# Yerleşik duruşta (_durus) öbür kemikler son tam yazımdaki değerinde: yalnız oynayanlar tabana dönüp yeniden döner
+	var ds := _durus_sec()
+	var az := ds != 0 and ds == _durus
+	_durus = ds
+	if az:
+		if ds == 1:
+			if sirt.size() > 2:
+				_tabana(sirt[sirt.size() / 2])
+			for i in mini(kuy.size(), 2):
+				_tabana(kuy[i])
+		for i in mini(bas.size(), 2):
+			_tabana(bas[i])
+	else:
+		for b: int in _taban:
+			skel.set_bone_pose_rotation(b, _taban[b])
 	# G30b: boyunduruktaki (ve bütün sığır) başı yürüyüş klibinin kaldırdığı açıyla değil dinlenme pozunda taşır (ön ayarlı
 	# klip başı göğe kaldırıyordu: bölüm 2 kızak takımı); otla/böğür/bakış ekleri bunun üstüne (boyundurukta ±15°)
 	if (boyunduruklu or tur in BAS_SABIT) and _w > 0.0:
 		for b: int in O.get("bas", []):
 			skel.set_bone_pose_rotation(b, skel.get_bone_rest(b).basis.get_rotation_quaternion())
-	if _taban_poz.has(0):
+	if not az and _taban_poz.has(0):
 		skel.set_bone_pose_position(0, _taban_poz[0])
 	# yanal düzeltme (ayak düz hatta; OLC yan_tab): kök uzayının ileri ekseni çevresinde bacağın üst kemiği
 	var yt: Array = O.get("yan_tab", [])
@@ -2116,15 +2892,15 @@ func _ek_uygula() -> void:
 			var M := tab.size() - 1
 			var ft := fposmod(_at, uz) / uz * M
 			var i := mini(int(ft), M - 1)
-			_don(e[0], ileri_ek, lerpf(tab[i], tab[i + 1], ft - i) * _w)
+			_don(e[0], ileri_ek, lerpf(tab[i], tab[i + 1], ft - i) * _w * (1.0 - _ks.x))      # koşan bacak zaten kendi hattında
 	# soluma: sırtın ortası hafif kalkar
-	var sirt: Array = O.get("sirt", [])
 	if sirt.size() > 2:
 		_don(sirt[sirt.size() / 2], yan, sin(_t * 1.7) * 0.012 * (1.0 - hareket))
 	# baş: otla (iner), kalk (kalkar), yana bakış
-	var bas: Array = O.get("bas", [])
 	if bas.size() > 0:
 		var asagi := _otla_k * 0.9 - _kalk_k * 0.45 + sin(_t * 0.6) * 0.03 * (1.0 - hareket)
+		if _ks.y > 0.0:      # dörtnalda boyun öne uzar, her adımda bir iner kalkar
+			asagi += _ks.y * _w * (0.16 + 0.11 * sin((_evre - 0.34) * TAU))
 		if boyunduruklu:
 			asagi = clampf(asagi, -BOYUNDURUK_BAS, BOYUNDURUK_BAS)
 		_don(bas[0], yan, asagi * 0.6)
@@ -2132,15 +2908,25 @@ func _ek_uygula() -> void:
 			_don(bas[1], yan, asagi * 0.4)
 		_don(bas[0], dik, bas_yaw)
 	# kuyruk: sinek kovar
-	var kuy: Array = O.get("kuyruk", [])
 	if kuy.size() > 0:
 		# G30c: yatarken kuyruk sarkık yatar (sallanmaz; yatıştaki kuyruk açısı _yat_poz'da)
 		var sal := 1.0 - _yat_k
 		_don(kuy[0], dik, sin(_t * 1.3) * 0.25 * sal)
+		if _ks.x > 0.0:      # koşarken kuyruk geriye kalkar, adımla dalgalanır
+			_don(kuy[0], yan, _w * _ks.x * lerpf(0.12, 0.42 + 0.1 * sin(_evre * TAU), _ks.y))
 		if kuy.size() > 1:
 			_don(kuy[1], dik, sin(_t * 1.3 - 0.6) * 0.18 * sal)
-	if _yat_k > 0.01:
+	if _yat_k > 0.01 and not az:
 		_yat_poz(yan, ileri)
+
+
+var _eks_ok := false
+var _eks_xf := Transform3D.IDENTITY
+var _eks_yan := Vector3.RIGHT
+var _eks_dik := Vector3.UP
+
+func _tabana(b: int) -> void:
+	skel.set_bone_pose_rotation(b, _taban[b])
 
 
 ## Kemiği iskelet uzayındaki eksen etrafında döndürür (pivotu kemiğin başı): yerel = P⁻¹ · R · P · yerel
@@ -2170,14 +2956,16 @@ const YAT := {
 }
 
 
+static var _yat_dene := OS.get_environment("YAT_DENE")
+
 func _yat_poz(yan: Vector3, ileri_y: float) -> void:
 	var y := _yat_k
 	var bacak: Dictionary = O.get("bacak", {})
 	var t: Dictionary = YAT.get(tur, YAT["okuz"])
-	if OS.has_environment("YAT_DENE"):
+	if _yat_dene != "":
 		# ayar denemesi: YAT_DENE="on:a,b,c,d;arka:a,b,c,d;acik:x"
 		t = t.duplicate()
-		for par in OS.get_environment("YAT_DENE").split(";"):
+		for par in _yat_dene.split(";"):
 			var kv := par.split(":")
 			if kv.size() == 2:
 				t[kv[0]] = Array(kv[1].split_floats(",")) if not (kv[0] in ["acik", "pay", "kuyruk", "kuyruk_yan", "kuyruk_egri", "kuyruk_yan2"]) else kv[1].to_float()

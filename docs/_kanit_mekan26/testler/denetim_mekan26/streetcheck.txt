@@ -1,0 +1,150 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+STREETCHECK (a) havuz: 8976 seçim, hepsi tr+en
+STREETCHECK (a/b) BYZSOL  istem='E · Konuş: Bizans askeri' ["DST_BYZSOL_IDLE_2", "DST_BYZSOL_IDLE_1", "DST_BYZSOL_AGAIN_1", "DST_BYZSOL_AGAIN_2", "DST_BYZSOL_AGAIN"]
+STREETCHECK (a/b) GENMERC istem='E · Konuş: Ceneviz paralı askeri' ["DST_GENMERC_IDLE_5", "DST_GENMERC_IDLE_2", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) OSMSOL  istem='E · Konuş: Asker' ["DST_OSMSOL_IDLE_6", "DST_OSMSOL_IDLE_5", "DST_OSMSOL_AGAIN_1", "DST_OSMSOL_AGAIN_2", "DST_OSMSOL_AGAIN"]
+STREETCHECK (a/b) JAN     istem='E · Konuş: Yeniçeri' ["DST_JAN_IDLE_2", "DST_JAN_IDLE_5", "DST_JAN_AGAIN_1", "DST_JAN_AGAIN", "DST_JAN_AGAIN"]
+STREETCHECK (a/b) AZAP    istem='E · Konuş: Azap' ["DST_AZAP_IDLE_1", "DST_AZAP_IDLE_2", "DST_OSMSOL_AGAIN_1", "DST_OSMSOL_AGAIN_2", "DST_OSMSOL_AGAIN"]
+STREETCHECK (a/b) VENDB   istem='E · Konuş: Satıcı' ["DST_VENDB_IDLE_1", "DST_VENDB_IDLE_5", "DST_VEND_AGAIN", "DST_VEND_AGAIN", "DST_VEND_AGAIN"]
+STREETCHECK (a/b) VENDO   istem='E · Konuş: Satıcı' ["DST_VENDO_IDLE_3", "DST_VENDO_IDLE_4", "DST_VEND_AGAIN", "DST_VEND_AGAIN", "DST_VEND_AGAIN"]
+STREETCHECK (a/b) PORTER  istem='E · Konuş: Hamal' ["DST_PORTER_IDLE_3", "DST_PORTER_IDLE_4", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) WORKER  istem='E · Konuş: İşçi' ["DST_WORKER_IDLE_3", "DST_WORKER_IDLE_1", "DST_OSMSOL_AGAIN_1", "DST_OSMSOL_AGAIN_2", "DST_OSMSOL_AGAIN"]
+STREETCHECK (a/b) PRIEST  istem='E · Konuş: Papaz' ["DST_PRIEST_IDLE_3", "DST_PRIEST_IDLE_1", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN"]
+STREETCHECK (a/b) MONK    istem='E · Konuş: Keşiş' ["DST_MONK_IDLE_2", "DST_MONK_IDLE_1", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN", "DST_PRIEST_AGAIN"]
+STREETCHECK (a/b) DERV    istem='E · Konuş: Derviş' ["DST_DERV_IDLE_1", "DST_DERV_IDLE_2", "DST_DERV_AGAIN", "DST_DERV_AGAIN", "DST_DERV_AGAIN"]
+STREETCHECK (a/b) WOMB    istem='E · Konuş: Kadın' ["DST_WOMB_IDLE_2", "DST_WOMB_IDLE_6", "DST_WOMB_AGAIN_1", "DST_WOMB_AGAIN", "DST_WOMB_AGAIN"]
+STREETCHECK (a/b) CHILDB  istem='E · Konuş: Çocuk' ["DST_CHILDB_IDLE_5", "DST_CHILDB_IDLE_3", "DST_CHILDB_AGAIN_1", "DST_CHILDB_AGAIN", "DST_CHILDB_AGAIN"]
+STREETCHECK (a/b) FISHER  istem='E · Konuş: Balıkçı' ["DST_FISHER_IDLE_1", "DST_FISHER_IDLE_2", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) TOWNB   istem='E · Konuş: yoldan geçen' ["NPC_CROWD_BYZ_7", "NPC_CROWD_BYZ_8", "DST_CIVB_AGAIN_1", "DST_CIVB_AGAIN_2", "DST_CIVB_AGAIN"]
+STREETCHECK (a/b) 16/16 rol konuştu, tırmanma doğru
+STREETCHECK (c) jump    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_2", "DST_ODD_JUMP_B_2", "DST_ODD_JUMP_B_1"]
+STREETCHECK (c) bump    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_BUMP_B_2", "DST_ODD_BUMP_B_1"]
+STREETCHECK (c) phone   kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_PHONE_B_1", "DST_ODD_PHONE_O_1"]
+STREETCHECK (c) selfie  kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_4", "DST_ODD_SELFIE_B_1", "DST_ODD_SELFIE_B_1"]
+STREETCHECK (c) stare   kişi=1 basamaklar=[[1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_STARE_B_1"]
+STREETCHECK (c) spin    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_SPIN_B_1", "DST_ODD_SPIN_B_1"]
+STREETCHECK (c) sword   kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_SWORD_B_1", "DST_ODD_SWORD_O_2"]
+STREETCHECK (c) fez     kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_FEZ_B_1", "DST_ODD_FEZ_B_1"]
+STREETCHECK (c) cologne kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_COLOGNE_O_1", "DST_ODD_COLOGNE_O_1"]
+STREETCHECK (c) lighter kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_LIGHTER_B_1", "DST_ODD_LIGHTER_B_1"]
+STREETCHECK (c) chick   kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_CHICK_B_1", "DST_ODD_CHICK_B_1"]
+STREETCHECK (c) cube    kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_CUBE_B_1", "DST_ODD_CUBE_B_1"]
+STREETCHECK (c) crouch  kişi=9 basamaklar=[[1, 2, 3, 4, 5], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5]] söz=["DST_T_ODD_1", "DST_ODD_CROUCH_B_1", "DST_ODD_CROUCH_O_1"]
+STREETCHECK (c) 13/13 tuhaflık türü sırayla tepki aldı; uyarı=true ["DST_T_ODD_2", "DST_WARN_B_2", "DST_T_ODD_5", "DST_T_ODD_1"]
+STREETCHECK (f) 100 rastgele olay: söz=40 sessiz=60 ihlal=0 kart_uyumlu=40
+WARN_PORTRAIT_STUDIO speaker=SPK_SOLDIER key=NPC_CROWD_BYZ_1 scene=street_check.tscn
+STREETCHECK (g) kart kişiye uyuyor; tek konuşan; kapı altyazı=false replik=false ara_sahne=false boşta=true
+STREETCHECK (c2) gerçek girdi: zıplama olayı=4 (yerde=true) telefon olayı=1
+STREETCHECK (d) gizlilik kipi: 9 kişiden 9 başını çevirdi, gövde/bakış değişen=0, sayaçlar={ "events": 13, "stares": 9, "turns": 0, "stops": 0, "gestures": 0, "barks": 0, "warns": 0, "talks": 0 }
+ISTBAGLAMA deniz_yok=[P: (-1920.395, -542.6444), S: (520.0, 520.0)] gercek_deniz_nokta=0
+GMODEL bayrak acik=true birlik=true
+ISTDUNYA karsi_kiyilar oge=31768 kare=12840 ms=544
+ISTDUNYA kurulum_ms=1205
+ISTHATKAY halic_fener 2 m
+ISTHATDIZI halic_suru halic_petrion,halic_fener
+ISTHATKAY altin_kapi 40 m
+ISTHATKAY ksylokerkos 29 m
+ISTHATKAY pege 40 m
+ISTHATDIZI kara_suru mermerkule,altin_kapi,ksylokerkos,pege,rhegion,romanos,pempton,kharisios
+ISTHATKAY kerkoporta 40 m
+ISTHATDIZI blakherna_suru kerkoporta
+ISTCAKISMA galata_rihtim kaydi=7 m · galata_ambar kaydi=3 m · peribleptos kaydi=11 m · halic_fener kaydi=2 m · hipodrom kaydi=17 m · augustaion kaydi=32 m · milion kaydi=31 m · aya_irini kaydi=36 m · sergios kaydi=16 m · buyuk_saray kaydi=59 m · khalke kaydi=43 m · zeuksippos kaydi=30 m · nea kaydi=63 m · blakhernai_kilise kaydi=8 m · anemas kaydi=13 m · altin_kapi kaydi=36 m · ksylokerkos kaydi=29 m · pege kaydi=40 m · kerkoporta kaydi=35 m
+GMODEL kopuk ad=sergios atilan_ucgen=30 toplam=2999
+GMODEL kopuk ad=pantepoptes atilan_ucgen=20 toplam=2300
+ISTBAGLAMA sil_hub place=(-1660.161, 14.088, -296.2439) olcut=(-1660.161, 14.088, -296.2439) ayni=true
+OTURTMA kur oge=50 duz=1952 bant=88 ms=13.2
+OTURTMA maske karsi=0
+CATI ev=12 red=0 parca=12 rota=3
+ISTDOKU2 { "zemin_onbellek": "arka_plan", "avlu": 1024, "duvar_hucre": 65, "bahce_agac": 2195, "avlu_onbellek": "okundu", "oge": 510, "oge_hucre": 388, "zemin_ms": 490, "avlu_ms": 1521, "oge_ms": 725 }
+ISTDOKU3 sokak_esyasi { "meydan_oge": 387, "oge": 6437, "dolgu_oge": 1, "hucre": 741, "tur": 0, "kur_ms": 13, "onbellek": "okundu" }
+ISTSOKAK { "taban": 96, "izgara_ms": 618, "oyun_yol": 17, "saray": { "c": (-1269.657, -290.4881), "yol_parca": 1 }, "dolgu_0": 464, "dolgu_1": 43, "dolgu_2": 11, "sokak": 1098, "sokak_ms": 2206, "kilise_yeri": 34, "eser_meydan": 38, "red_ortusme_ayni_sokak": 651, "red_dar_5": 77, "avlu_red_aralik": 2046, "avlu_red_egim": 129, "avlu_red_hucre": 777, "red_dar_11": 109, "red_dar_3": 90, "red_dar_8": 111, "red_dar_13": 139, "red_dar_4": 81, "red_dar_10": 129, "red_dar_2": 71, "red_dar_0": 62, "red_dar_6": 86, "red_dar_12": 122, "red_dar_7": 91, "red_dar_1": 67, "red_dar_9": 160, "ev": 8303, "sira": 3390, "avlu": 1023, "patrikhane": 3, "eser_oge": 118, "kilise": 0, "meydan": 26, "oge_dolgu": 11, "hub_dolgu": { "taban": { "streets": 1098, "houses": 8306, "doku": 125, "oge": 403, "avlu": 1023, "meydan": 86, "sira": 3390, "zemin_ek": 139 }, "hucre": 1601, "uc": (-1593.421, -292.578), "J": (-1603.421, -292.578), "toprak": 227, "meydan": (-12.0, -1.5), "ev": 6, "harap": ["harabe_kemer", (-28.0, 24.0)], "yama": 6, "kume": 30, "saray_agiz": [(-1293.918, -293.913), (-1269.657, -290.4881), (-1262.527, -288.1599)], "saray_hucre": 1400, "saray_yama": 7, "saray_kume": 55, "degisen": 1714 }, "doku": 139, "oge": 510, "hesap_ms": 6552, "onbellek": "okundu", "ms": 109 }
+ISTEVLER2 ev=8324 doku=139 meydan=87 hucre=753
+ISTONPISIR ms=15109 adet=125 kursun=133
+GMODEL ozet eslenen=47 yuklenen=61 istenen=61 ornek=147 acik=true kimlik=ayasofya,konstantin/konstantin_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,kopru,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur,bukoleon,kayikhane
+ISTORDU uzak_hucre=25 ms=11369
+ISTGEMILER ertelendi kurulum_ms=0
+ISTHAYAT kur_ms=27 { "aday": 904, "ret_hucre": 41, "yuruyen": 910, "baca": 1929, "duman_sutun": 1929, "camasir": 98, "doku_isi": 86, "alay": 16, "nobetci": 84, "isci": 75, "cadir": 188, "ordu_ates": 61, "ordu_asker": 242, "siginmaci_kamp": 1, "kesis": 20, "tas_su_tasiyan": 84, "dua": 318, "cocuk": 549, "yigin": 19, "liman_isi": 27, "kus_suru": 35, "insan": 4011, "hayvan": 61, "yuklu": 112, "tavuk": 221, "marti": 148, "guvercin": 552, "duman": 7880, "bez": 305, "kutu": 2205, "pencere": 0, "alev": 103, "parilti": 103, "ms": 17, "onbellek": "okundu" }
+ISTEVONBELLEK { "okundu": 924, "us": 254116 }
+ISTKISI kur noktalar=19690 sokak=1101 meydan=87 kiyi=14 havuz=58 hayvan=10 kur_ms=265
+ISTHAYAT yakin_kur_ms=266
+ISTPARCA { "IstOrdugah": "11369 ms", "IstGemiler": "0 ms", "IstHayat": "298 ms" }
+ISTOYUN alan dunya_merkez=(-1691, -293) boyut=(45.78564, 77.79443) gercek=(-4831, 836)
+ISTOYUN alan dunya_merkez=(-90, 0) boyut=(55.0, 50.0) gercek=(-259, -0)
+ISTOYUN alan dunya_merkez=(-1230, -279) boyut=(87.61206, 91.45303) gercek=(-3515, 797)
+ISTSEHIR2 yer=865 hat=549 kur_ms=7163 hat_ms=1416 doku_ms=19535 parca_ms=11667
+ISTBAGLAMA hub_sehir dondu yaw=161.9
+ISTBAGLAMA temizle bolge=byz_walls sehir_oge=3 ordugah_oge=0
+ISTBAGLAMA sil_atlanan=2
+ISTBAGLAMA bolge=byz_walls bolum=24 gece=false xf=(-1660.2, 14.1, -296.2) yaw=161.9 kurulum_ms=41937
+TUR6 kuru_hendek piksel=101607 alan=[P: (-1817.262, -1280.093), S: (769.0342, 1901.821)]
+BIRLIK hayat kaldirilan=86 cadir_boyanan=156 topuz_kutu=12
+ISTBAGLAMA sahne_uzaklik=2382
+ISTGEMILER gemi=313 ertelendi
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+STREETCHECK (e) v2 açılış yüklemesi 5.3 sn
+STREETCHECK (e) kalabalık=IstHayatYakin (v2)
+STREETCHECK (e) CityLife µs açık=[365.85326953748, 342.748475609756] kapalı=[332.489644970414, 318.860326894502] (ort 354 / 326, fark +8.8%) · StreetEye µs=[40.4673046251994, 40.1692073170732] ort 40
+STREETCHECK (e) CityLife ile konuşma: true istemler={ "TOWNB": "E · Konuş: yoldan geçen" }
+ISTBAGLAMA bosalt dugum=961
+ISTPROF hayat { "n": 3208, "ust16": 0, "ust33": 0, "en_ms": 1.8 }
+ISTPROF hayat_yakin en_ms=30.6 ort_ms=0.33
+ISTPROF mahalle_doku { "n": 3208, "ust16": 46, "ust33": 16, "en_ms": 201.9 }
+STREETCHECK PASS
+ERROR: 141 RID allocations of type 'P11GodotBody3D' were leaked at exit.
+ERROR: 153 RID allocations of type 'P12GodotShape3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 19 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 5 RID allocations of type 'N13RendererDummy11MeshStorage14DummyMultiMeshE' were leaked at exit.
+ERROR: 25 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 39 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+ERROR: 16 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+ERROR: 38 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 19 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

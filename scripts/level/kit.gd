@@ -19,7 +19,7 @@ const FOOD_SCALE := {
 	"Knife": 0.14, "Lettuce_Whole": 0.16, "Lettuce": 0.16, "Mushroom": 0.06, "Plate": 0.14, "Plate2": 0.14,
 	"Spoon": 0.12, "Steak": 0.14, "Turnip": 0.1, "Bottle1": 0.2, "Sausage_Cooked": 0.14,
 }
-const FRUIT := ["Apple", "Apple_Green", "Orange", "Turnip", "Eggplant", "Carrot", "Lettuce_Whole", "Mushroom"]
+const FRUIT := ["Apple", "Apple_Green", "Apple", "Turnip", "Turnip", "Apple_Green", "Lettuce_Whole", "Mushroom"]      # portakal, turuncu havuç, patlıcan yok (Nisan 1453)
 const HORSE_HEIGHT := 2.15      # başı dik duran atın kulak ucu yüksekliği (m); model buna ölçeklenir
 
 static var _cache := {}
@@ -28,15 +28,15 @@ static var _horse_scale := 0.0
 
 
 static func has_food() -> bool:
-	return ResourceLoader.exists(FOOD_DIR % "Bread")
+	return GModel.dosya_var(FOOD_DIR % "Bread")
 
 
 static func has_horse() -> bool:
-	return ResourceLoader.exists(HORSE_PATH)
+	return GModel.dosya_var(HORSE_PATH)
 
 
 static func has_village() -> bool:
-	return ResourceLoader.exists(VILLAGE_DIR % "Wall_Plaster_Straight")
+	return GModel.dosya_var(VILLAGE_DIR % "Wall_Plaster_Straight")
 
 
 static func _load(path: String) -> Resource:
@@ -67,6 +67,8 @@ static func toon(inst: Node, tint := Color(1, 1, 1, 0), outline := true, tint_on
 				m.normal_enabled = false
 				if paint:
 					m.albedo_color = m.albedo_color * tint
+				if m.resource_name == "MI_Vine":      # hazır sarmaşık fosforlu yeşildi
+					m.albedo_color = Color("66754a")
 				var cut := m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 				if cut:
 					# Kumaş/yaprak kenarları: yarı saydam harmanlama yerine kesme (beyaz hale ve sıralama hatası olmasın)
@@ -86,7 +88,7 @@ const CLOTH_DEFAULT := Color("a8302a")
 
 
 static func has_props() -> bool:
-	return ResourceLoader.exists(PROP_DIR % "Crate_Wooden")
+	return GModel.dosya_var(PROP_DIR % "Crate_Wooden")
 
 
 ## Eşya modeli tek düğüm olarak (etkileşimli ya da tek tük yerler için). Ölçek gerçek boyutta.
@@ -264,24 +266,7 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 		if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			ag = HP._katman_ag(HP._derile("at", H, "dur"), 0, true)
 		mi.mesh = ag
-		var key := don.to_html(false)
-		if not _at_mat.has(key):
-			# G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
-			# koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
-			# dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
-			var src := HP.malzeme("at", true) as BaseMaterial3D
-			var sm := ShaderMaterial.new()
-			sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
-			sm.set_shader_parameter("doku", src.albedo_texture)
-			var bl := don.srgb_to_linear().lerp(don, 0.5)
-			var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
-			sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
-			sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
-			sm.set_shader_parameter("don_eski", 1.0)
-			sm.set_shader_parameter("don_ac", 1.0)
-			sm.next_pass = src.next_pass
-			_at_mat[key] = sm
-		mi.material_override = _at_mat[key]
+		mi.material_override = at_malzemesi(don)
 		h.add_child(mi)
 	if solid:
 		var body := StaticBody3D.new()
@@ -295,16 +280,39 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 	return h
 
 
+## Pişmiş atın malzemesi (Kit.horse ve Scenery.camp at sıraları).
+## Canlı atın boyası (HayvanModel.at_shader): yalnız doru gövde dona döner; yele, bacak, eyer ve koşum dokudaki renginde.
+## (Eski kural burada kalmıştı: açık donda bacak, yele ve eyer bembeyaz, gövde kahve: "yamalı at".) gece: doku hafif ışır.
+static func at_malzemesi(don: Color, gece := false) -> ShaderMaterial:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	var key := don.to_html(false) + ("g" if gece else "")
+	if not _at_mat.has(key):
+		var src := HP.malzeme("at", true) as BaseMaterial3D
+		var sm := ShaderMaterial.new()
+		sm.shader = HayvanModel.at_shader()
+		sm.set_shader_parameter("doku", src.albedo_texture)
+		var bl := don.srgb_to_linear().lerp(don, 0.5)
+		sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+		sm.set_shader_parameter("post_lum", HayvanModel.AT_POST_LUM)
+		sm.set_shader_parameter("gece", HayvanModel.GECE_DOLGU if gece else 0.0)
+		sm.set_shader_parameter("don_eski", 1.0)
+		sm.set_shader_parameter("don_ac", 1.0)
+		sm.next_pass = src.next_pass
+		_at_mat[key] = sm
+	return _at_mat[key]
+
+
 ## Kamp atı eğimli zeminde: gövde ön ve arka ayağın altındaki görünen zemine göre oturur ve eğime yatar (düz duran at
 ## yokuşta arka ayaklarıyla 28 cm havada kalıyordu; 0.99.141 bölüm 2). Çarpışmalar fizik dünyasına iki fizik karesinde
 ## yazılır: ölçüm ondan sonra.
 static func _at_zemine(h: Node3D) -> void:
 	if not h.is_inside_tree():
 		await h.tree_entered
-	await h.get_tree().physics_frame
-	await h.get_tree().physics_frame
-	if not is_instance_valid(h) or not h.is_inside_tree():
-		return
+	var agac := h.get_tree()
+	for k in 2:
+		await agac.physics_frame
+		if not is_instance_valid(h) or not h.is_inside_tree():      # bölüm değişirken at iki karenin arasında silinebilir
+			return
 	var ileri := h.global_basis.z.normalized()
 	ileri.y = 0.0
 	if ileri.length() < 0.01:
@@ -445,6 +453,27 @@ static func roof(parent: Node3D, pos: Vector3, yaw: float, span_x: float, len_z:
 	return inst
 
 
+## Beşik çatının katısı: dama çıkan kiremidin üstünde durur, çatının içine gömülmez. Ölçüler roof() ile aynı; sacak: duvardan
+## taşan pay (çarpışma duvar hizasında kalır, duvara tırmanan saçağa takılmaz). body: evin gövdesi; yer: gövdeye göre saçak ortası
+static func cati_katisi(body: Node3D, yer: Vector3, yaw: float, span_x: float, len_z: float, rise: float, sacak := 0.3) -> void:
+	var hx := span_x * 0.5
+	var y0 := rise * sacak / hx      # duvar hizasında kiremidin yüksekliği
+	var pts := PackedVector3Array()
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * (len_z * 0.5 - sacak)
+		for sx: float in [-1.0, 1.0]:
+			pts.append(Vector3(sx * (hx - sacak), 0.0, z))
+			pts.append(Vector3(sx * (hx - sacak), y0, z))
+		pts.append(Vector3(0, rise, z))
+	var cp := ConvexPolygonShape3D.new()
+	cp.points = pts
+	var cs := CollisionShape3D.new()
+	cs.name = "CatiKati"
+	cs.shape = cp
+	cs.transform = Transform3D(Basis(Vector3.UP, yaw), yer)
+	body.add_child(cs)
+
+
 static func piece(parent: Node3D, name: String, xf: Transform3D) -> Node3D:
 	var ps := _load(VILLAGE_DIR % name) as PackedScene
 	if ps == null:
@@ -473,6 +502,8 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 	var D := depth * 2.0
 	var FH := 3.12
 	var door_bay := rng.randi_range(0, bays - 1) if opts.get("door", true) else -1
+	var yan := RandomNumberGenerator.new()      # yan ve arka pencereler ayrı diziden: cephelerin seçimi değişmez
+	yan.seed = 71 + bays * 13 + floors * 7 + depth
 	# Cephe (+z), arka (-D), yanlar
 	for f in floors:
 		var y := f * FH
@@ -493,6 +524,7 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 			piece(root, nm, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
 			if ground and b == door_bay:
 				piece(root, "Door_2_Round", Transform3D(Basis.IDENTITY, Vector3(x - 0.53, y, -0.1)))
+				piece(root, "DoorFrame_Round_Brick", Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))      # örme söve ve kemer: kapı sıvaya açılmış çıplak delikti
 			if shut != "":
 				piece(root, "Window_%s_Round1" % ("Wide" if shut.contains("Wide") else "Thin"), Transform3D(Basis.IDENTITY, Vector3(x, y, -0.05)))
 				piece(root, shut, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
@@ -501,11 +533,11 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 				piece(root, "Balcony_Simple_Straight" if rng.randf() < 0.6 else "Balcony_Cross_Straight",
 					Transform3D(Basis.IDENTITY, Vector3(x, y, -0.9)))
 			# Arka duvar
-			piece(root, "Wall_%s_Straight" % mat, Transform3D(Basis(Vector3.UP, PI), Vector3(x, y, -D)))
+			_sagir(root, mat, Transform3D(Basis(Vector3.UP, PI), Vector3(x, y, -D)), not ground and yan.randf() < 0.45, yan)
 		for s in [-1, 1]:
 			for d in depth:
 				var z := -1.0 - d * 2.0
-				piece(root, "Wall_%s_Straight" % mat, Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * W * 0.5, y, z)))
+				_sagir(root, mat, Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * W * 0.5, y, z)), not ground and d % 2 == 1 and yan.randf() < 0.9, yan)
 		# Köşe taşları
 		for c in [Vector3(-W * 0.5, y, 0), Vector3(W * 0.5, y, 0)]:
 			piece(root, "Corner_Exterior_Brick", Transform3D(Basis(Vector3.UP, PI * 0.5 if c.x < 0 else 0.0), c))
@@ -516,8 +548,9 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 		piece(root, "Prop_Chimney2", Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-W * 0.3, W * 0.3), top, -D * 0.7)))
 	if rng.randf() < float(opts.get("vine", 0.3)):
 		piece(root, "Prop_Vine1", Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-W * 0.4, W * 0.4), FH * 1.4, 0.12)))
+	_sadelestir(root, W, D, floors, FH, 2.2 + depth * 0.3)
 	toon(root, tint, true, "Plaster")
-	# Çarpışma: tek kutu
+	# Çarpışma: gövde kutusu ve çatı prizması
 	var body := StaticBody3D.new()
 	body.set_meta("facade", true)
 	var cs := CollisionShape3D.new()
@@ -526,5 +559,83 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 	cs.shape = bs
 	cs.position = Vector3(0, top * 0.5, -D * 0.5)
 	body.add_child(cs)
+	cati_katisi(body, Vector3(0, top, -D * 0.5), PI * 0.5, D + 0.6, W + 0.6, 2.2 + depth * 0.3)
 	root.add_child(body)
 	return root
+
+
+## Yan ya da arka duvar gözü: sağır sıva, kimi üst katta kepenkli küçük pencere
+static func _sagir(root: Node3D, mat: String, xf: Transform3D, pencere: bool, r: RandomNumberGenerator) -> void:
+	if not pencere:
+		piece(root, "Wall_%s_Straight" % mat, xf)
+		return
+	piece(root, "Wall_%s_Window_Thin_Round" % mat, xf)
+	piece(root, "Window_Thin_Round1", xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.05)))
+	piece(root, "WindowShutters_Thin_Round_%s" % ("Open" if r.randf() < 0.5 else "Closed"), xf)
+
+
+## ASCI 44: hazır duvar parçalarının çapraz ahşap çatkısı Orta Avrupa evi gibi duruyordu ve bütün yan yüzler aynıydı; çatının
+## alın üçgeni de açıktı (arkasından uzak evin kırmızı çatısı görünüyordu). Çatkı kalkar; kat aralarına iki sıra tuğla
+## kuşak, alınlara sıvalı üçgen duvar gelir.
+static func _sadelestir(root: Node3D, W: float, D: float, floors: int, FH: float, rise: float) -> void:
+	var siva: Material = null
+	for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var kok: Node = n
+		while kok.get_parent() != root and kok.get_parent() != null:
+			kok = kok.get_parent()
+		if n.mesh == null or not n.mesh is ArrayMesh or not String(kok.scene_file_path).get_file().begins_with("Wall_"):
+			continue
+		for i in n.mesh.get_surface_count():
+			var m := n.mesh.surface_get_material(i)
+			if m and m.resource_name.contains("Plaster") and siva == null:
+				siva = m
+		n.mesh = _catkisiz(n.mesh)
+	var tugla := Props.mat(Color("a4684c"), 0.0, false, "brick").duplicate() as Material
+	tugla.resource_name = "Kusak"
+	for f in floors:
+		var y := (f + 1) * FH - 0.12
+		for k: Array in [[Vector3(W + 0.1, 0.25, 0.3), Vector3(0, y, -0.1)], [Vector3(W + 0.1, 0.25, 0.3), Vector3(0, y, -D + 0.1)],
+				[Vector3(0.3, 0.25, D + 0.1), Vector3(W * 0.5 - 0.1, y, -D * 0.5)], [Vector3(0.3, 0.25, D + 0.1), Vector3(-W * 0.5 + 0.1, y, -D * 0.5)]]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = k[0]
+			bm.material = tugla
+			mi.mesh = bm
+			mi.position = k[1]
+			root.add_child(mi)
+	if siva == null:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := floors * FH - 0.02
+	var p: Array = [Vector2(-0.5, 0), Vector2(-0.25, 0.37), Vector2(0, 0.86), Vector2(0.25, 0.37), Vector2(0.5, 0)]
+	p.append(Vector2.ZERO)      # yelpaze tabanın ortasından açılır (içbükey eteği köşeden açmak bir üçgeni ters çeviriyordu)
+	for s: float in [-1.0, 1.0]:
+		for i in 4:      # dış yüz saat yönünde: tersken alın duvarı karşı yandan ışık alıyordu
+			for j: int in ([5, i, i + 1] if s < 0.0 else [5, i + 1, i]):
+				var q: Vector2 = p[j]
+				st.set_normal(Vector3(s, 0, 0))
+				st.set_uv(Vector2(q.x * D * 0.5, 0.48 - q.y * rise * 0.17))
+				st.add_vertex(Vector3(s * (W * 0.5 - 0.02), top + q.y * rise, -D * 0.5 + q.x * D))
+	st.set_material(siva)
+	var al := MeshInstance3D.new()
+	al.name = "Alin"
+	al.mesh = st.commit()
+	root.add_child(al)
+
+
+static var _catkisiz_ag := {}
+
+static func _catkisiz(m: Mesh) -> Mesh:
+	var id := m.get_instance_id()
+	if _catkisiz_ag.has(id):
+		return _catkisiz_ag[id]
+	var y := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var mt := m.surface_get_material(i)
+		if mt and mt.resource_name.contains("WoodTrim"):
+			continue
+		y.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(i))
+		y.surface_set_material(y.get_surface_count() - 1, mt)
+	_catkisiz_ag[id] = y if y.get_surface_count() > 0 else m
+	return _catkisiz_ag[id]

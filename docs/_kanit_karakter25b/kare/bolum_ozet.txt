@@ -1,0 +1,11 @@
+c9: once=5 sonra=5 ortak=5 D9_KADRI_OFFER_2.jpg D9_T_A.jpg D9_T_GATE_OPEN.jpg D9_T_KADRI_YES.jpg D9_T_OTAG.jpg
+c10: once=5 sonra=5 ortak=5 D10O_A_Q1.jpg D10O_A_Q3_CAMEL.jpg D10O_T_01.jpg D10O_T_ASK_WHEN.jpg D10O_T_CAMELEER_ASK.jpg
+c12b: once=3 sonra=3 ortak=3 D12B_K_COUNT.jpg D12B_K_SHIPS.jpg D12B_T_CANT_SAY.jpg
+c13: once=2 sonra=2 ortak=2 D13_H_01.jpg D13_T_BACK_2.jpg
+c14: once=2 sonra=2 ortak=2 D14_M_FIXED.jpg D14_N_01.jpg
+c17_edirne_policy: once=23 sonra=24 ortak=23 D17E_G_END.jpg D17E_M_03.jpg D17E_M_COME.jpg D17E_M_DRACUL.jpg D17E_M_FLAT.jpg D17E_M_NAME.jpg D17E_M_NOTE_2.jpg D17E_M_RUN_GREEK.jpg D17E_M_TELL_2.jpg D17E_N_WHAT_POLICY.jpg D17E_R_03.jpg D17E_T_BACK_1.jpg D17E_T_CAL_1.jpg D17E_T_CUBE_2.jpg D17E_T_GREEK.jpg D17E_T_ROD.jpg D17E_V_02.jpg D17_N_01.jpg D17_N_04.jpg D17_N_CAM_2.jpg D17_N_SIDE.jpg D17_T_05.jpg D17_T_07.jpg
+c22o: once=3 sonra=3 ortak=3 D22O_H_DONE.jpg D22O_N_01.jpg D22O_T_FIRE.jpg
+c26: once=2 sonra=2 ortak=2 D26_G_LADDER.jpg D26_N_01.jpg
+c27: once=9 sonra=9 ortak=9 D26_N_EPI_1.jpg D26_N_RETURN.jpg D27_F_STAY.jpg D27_N_01.jpg D27_P_01.jpg D27_P_FLASH.jpg D27_T_NT_STAY.jpg D27_T_W_STAY.jpg D27_Z_01.jpg
+c31o: once=7 sonra=3 ortak=3 D31O_K_01.jpg D31O_K_CATCH.jpg D31O_N_01.jpg
+Kaynak: --chapter=N --autotest --dialogshots (xvfb 1280x720, opengl3), sol --gderi=0, sag --gderi=1. c26: 40 dk zaman sinirini asti (2 kare); c12b/c31o sonra: bellek yuzunden yarim.

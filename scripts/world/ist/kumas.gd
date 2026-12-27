@@ -63,7 +63,7 @@ static func _renk(u: float, v: float, taban: Color, yamalar: Array) -> Color:
 ## kat: true ise sabit (gölgelendiricisiz) çift yüz (uzak LOD ağları için), false ise kip 1 (dalgalanır).
 static func bayrak_diz(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array,
 		uv2: PackedVector2Array, ust: Vector3, yon: Vector3, L: float, H: float, taban: Color, yamalar: Array = [],
-		nx := 8, kat := false, cift := false, catal := 0.0, koken := false, hilal := false, yerel := false) -> void:
+		nx := 8, kat := false, cift := false, catal := 0.0, koken := false, hilal := false, yerel := false, cintemani := false) -> void:
 	var d := Vector3(yon.x, 0.0, yon.z)
 	d = d.normalized() if d.length() > 0.001 else Vector3(0, 0, 1)
 	var eu: Array = []
@@ -100,7 +100,7 @@ static func bayrak_diz(v: PackedVector3Array, n: PackedVector3Array, c: PackedCo
 					v.append(P.call(uu, ww))
 					n.append(-fn if arka else fn)
 					var cc := col.darkened(0.08) if arka else col
-					cc.a = 0.5 if hilal else 1.0
+					cc.a = 0.5 if hilal else (0.3 if cintemani else 1.0)
 					c.append(cc)
 					if kat:
 						uv.append(Vector2(0.0, KIP_SABIT))
@@ -118,9 +118,10 @@ static func bayrak_diz(v: PackedVector3Array, n: PackedVector3Array, c: PackedCo
 ## Döner: MeshInstance3D (adı "Bayrak"; çarpışmasız, gölge verir).
 ## yerel: bayrak sahne rüzgârına değil kendi kurulduğu yöne uçar (duvara/gövdeye yakın bayrak duvarın içine dönmesin)
 ## catal: kırlangıç kuyruğu derinliği (0…0,5, L'nin oranı); hilal: Osmanlı hilali (beyaz; parça gölgelendiricisinde keskin)
+## cintemani: bölük sancağı (kenar suyu, ortada tek hilal; o da parça gölgelendiricisinde)
 static func bayrak(parent: Node3D, ust: Vector3, yon: Vector3, L: float, H: float, taban: Color, yamalar: Array = [],
-		nx := 8, ad := "Bayrak", catal := 0.0, hilal := false, yerel := false) -> MeshInstance3D:
-	var key := "%s|%s|%s|%s|%s|%d|%s|%s|%s" % [yon.snapped(Vector3.ONE * 0.01), L, H, taban.to_html(), str(yamalar), nx, catal, hilal, yerel]
+		nx := 8, ad := "Bayrak", catal := 0.0, hilal := false, yerel := false, cintemani := false) -> MeshInstance3D:
+	var key := "%s|%s|%s|%s|%s|%d|%s|%s|%s|%s" % [yon.snapped(Vector3.ONE * 0.01), L, H, taban.to_html(), str(yamalar), nx, catal, hilal, yerel, cintemani]
 	var am: ArrayMesh = _meshes.get(key)
 	if am == null:
 		var v := PackedVector3Array()
@@ -128,7 +129,7 @@ static func bayrak(parent: Node3D, ust: Vector3, yon: Vector3, L: float, H: floa
 		var c := PackedColorArray()
 		var uv := PackedVector2Array()
 		var uv2 := PackedVector2Array()
-		bayrak_diz(v, n, c, uv, uv2, Vector3.ZERO, yon, L, H, taban, yamalar, nx, false, false, catal, true, hilal, yerel)
+		bayrak_diz(v, n, c, uv, uv2, Vector3.ZERO, yon, L, H, taban, yamalar, nx, false, false, catal, true, hilal, yerel, cintemani)
 		am = _dizi_ag(v, n, c, uv, uv2)
 		# gölgelendirici bayrağı her yöne çevirebilir: sınır kutusu direğin çevresinde L yarıçaplı
 		am.custom_aabb = AABB(Vector3(-L - 0.3, -H - L * 0.4 - 0.3, -L - 0.3), Vector3(2.0 * L + 0.6, H + L * 0.4 + 0.6, 2.0 * L + 0.6))
@@ -232,6 +233,100 @@ static func sarkik_levha(parent: Node3D, c: Vector3, w: float, d: float, egim: f
 	mi.material_override = mat(true)
 	mi.position = c
 	mi.name = ad
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	return mi
+
+
+## Beşik çadır bezi (mülteci çadırı, barınak): mahya z ekseninde (h yükseklikte), iki yana ±a'ya iner. Bez ipe asılmış
+## gibi içe çöker, eteği kazıkların arasında kalkar; dokuma enleri dikişli, etek toprak lekeli, birkaç yaması var.
+## Tek ağ, tek malzeme, çarpışmasız. sol/sag: iki yamacın rengi; yama: [[yan(-1/1), u0, t0, u1, t1, renk], …].
+static func besik(parent: Node3D, a: float, h: float, L: float, sol: Color, sag: Color, yama: Array = [], tohum := 0,
+		kaba := false) -> MeshInstance3D:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var cl := PackedColorArray()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var nu := 5 if kaba else 9          # yamaç başına
+	var nt := 6 if kaba else 16
+	var f := float(tohum % 17) * 0.7
+	var P := func(u: float, t: float) -> Vector3:
+		var au := absf(u)
+		var kz := absf(sin(PI * 2.0 * t))                       # kazıklar t = 0, 0,5, 1
+		var y := h * (1.0 - au) - 0.17 * h * sin(PI * au) - 0.045 * h * sin(PI * t) * (1.0 - au)
+		y += 0.075 * h * pow(au, 5.0) * kz + 0.012 * h
+		y += 0.011 * h * sin(t * 19.0 + f + u * 2.0) * sin(PI * minf(au * 1.15, 1.0))
+		var x := u * a * (1.0 - 0.05 * pow(au, 4.0) * kz)
+		var z := (t - 0.5) * L * (1.0 - 0.10 * sin(PI * au)) + 0.02 * sin(u * 9.0 + f)
+		return Vector3(x, y, z)
+	var N := func(u: float, t: float) -> Vector3:
+		var e := 0.02
+		var yan := signf(u) if u != 0.0 else 1.0
+		var ua := clampf(u, -1.0 + e, 1.0 - e)
+		if absf(ua) < e:
+			ua = yan * e
+		var du: Vector3 = (P.call(ua + e, t) as Vector3) - (P.call(ua - e, t) as Vector3)
+		var dt: Vector3 = (P.call(ua, minf(t + e, 1.0)) as Vector3) - (P.call(ua, maxf(t - e, 0.0)) as Vector3)
+		return dt.cross(du).normalized()
+	var renk := func(u: float, t: float, yan: float) -> Color:
+		var c := sag if yan > 0.0 else sol
+		var en := floori(t * 4.0)
+		c = c.darkened(0.05 * float((en + tohum) % 3)) if tohum >= 0 else c
+		if absf(fposmod(t * 4.0 + 0.5, 1.0) - 0.5) < 0.05 and t > 0.03 and t < 0.97:
+			c = c.darkened(0.16)
+		c = c.lerp(Color("6e5a42"), 0.42 * smoothstep(0.72, 1.0, absf(u)) + 0.08 * (0.5 + 0.5 * sin(t * 23.0 + u * 11.0 + f)))
+		for q: Array in yama:
+			if yan == float(q[0]) and absf(u) > float(q[1]) and t > float(q[2]) and absf(u) < float(q[3]) and t < float(q[4]):
+				c = q[5]
+		return c
+	var kose := func(u: float, t: float, col: Color, nn: Vector3, ag: float) -> void:
+		v.append(P.call(u, t))
+		n.append(nn)
+		cl.append(col)
+		uv.append(Vector2(ag, KIP_SARKIK))
+		uv2.append(Vector2(f, 1.2))
+	for yan in [-1.0, 1.0]:
+		for i in nu:
+			for j in nt:
+				var u0: float = yan * float(i) / nu
+				var u1: float = yan * float(i + 1) / nu
+				var t0 := float(j) / nt
+				var t1 := float(j + 1) / nt
+				var col: Color = renk.call((u0 + u1) * 0.5, (t0 + t1) * 0.5, yan)
+				var ks := [[u0, t0], [u1, t0], [u1, t1], [u0, t0], [u1, t1], [u0, t1]]
+				if yan > 0.0:
+					ks = [[u0, t0], [u1, t1], [u1, t0], [u0, t0], [u0, t1], [u1, t1]]
+				for q: Array in ks:
+					var uu := float(q[0])
+					var nn: Vector3 = N.call(uu if uu != 0.0 else yan * 0.001, float(q[1]))
+					kose.call(uu, float(q[1]), col, nn, sin(PI * absf(uu)) * sin(PI * float(q[1])) * 0.8)
+	# arka yüz: iki kat perde (z = −L/2), ortada üst üste biner
+	for yan in [-1.0, 1.0]:
+		var m := 4 if kaba else 8
+		for i in m:
+			var u0: float = yan * float(i) / m
+			var u1: float = yan * float(i + 1) / m
+			var pa: Vector3 = P.call(u0, 0.015)
+			var pb: Vector3 = P.call(u1, 0.015)
+			var kv := 0.035
+			var ta := Vector3(pa.x * 0.97, 0.03, pa.z + kv * sin(u0 * 17.0 + f))
+			var tb := Vector3(pb.x * 0.97, 0.03, pb.z + kv * sin(u1 * 17.0 + f))
+			var c2: Color = (sag if yan > 0.0 else sol).darkened(0.10 + 0.07 * float(i % 2))
+			var nn := (tb - ta).cross(pa - ta).normalized()
+			if nn.z > 0.0:
+				nn = -nn
+			for q: Array in ([[pa, c2], [pb, c2], [tb, c2.darkened(0.25)], [pa, c2], [tb, c2.darkened(0.25)], [ta, c2.darkened(0.25)]] if yan < 0.0
+					else [[pa, c2], [tb, c2.darkened(0.25)], [pb, c2], [pa, c2], [ta, c2.darkened(0.25)], [tb, c2.darkened(0.25)]]):
+				v.append(q[0])
+				n.append(nn)
+				cl.append(q[1])
+				uv.append(Vector2(0.0, KIP_SARKIK))
+				uv2.append(Vector2(f, 1.0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = _dizi_ag(v, n, cl, uv, uv2)
+	mi.material_override = mat(true)
+	mi.name = "CadirBezi"
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
 	return mi

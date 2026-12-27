@@ -106,7 +106,7 @@ static func build(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 		var a := TAU * q / 4.0 + PI * 0.25
 		var p := Vector3(sin(a) * (Rup + 0.6), H1, cos(a) * (Rup + 0.6))
 		O.sol(h, Vector3(0.5, 0.9, 0.5), p, O.STONE_D, "ashlar")
-		Flame.add(h, p + Vector3(0, 1.2, 0), 0.3, 0.5)
+		IstHalicKit.gece_alevi(h, p + Vector3(0, 0.9, 0), 0.3, 0.5)      # nöbet ateşi taş ocağın üstünde (0,3 m havadaydı), gündüz sönük
 	O.flag(h, Vector3(sin(0.8) * (Rg - 0.6), H1, cos(0.8) * (Rg - 0.6)), 5.0, 2.2, 1.4)
 	# ek yapı: taş ambar sundurması (düz katı çatı, korkuluk), merdiven; sandık yığını öbür yanda
 	var a0 := R * 0.4

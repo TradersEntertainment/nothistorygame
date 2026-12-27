@@ -89,9 +89,12 @@ func _ready() -> void:
 	GameState.flags["fez"] = false
 	hud.set_fez(false)
 	robes.append(PortraitLooks.look("SPK_TOLGA")["p"].has("robe"))
+	hud.kilik_dolapta = true        # 15: fesi 1453'te çıkarmış Tolga 2026'da işe gidiyor (bayrak kapalı, kaftan dolapta)
+	robes.append(PortraitLooks.look("SPK_TOLGA")["p"].has("robe"))
+	hud.kilik_dolapta = false
 	GameState.flags["fez"] = true
 	GameState.flags["has_kaftan"] = false
-	if robes != [false, true, true]:
+	if robes != [false, true, true, false]:
 		print("PORTRAITCHECK Tolga'nın kaftanı sahneye uymuyor %s" % [robes])
 		ok = false
 	# Sahnedeki yatan konuşan (kirişin altındaki azap, kızaktaki yaralı): kamera yüzün üstünden bakar, kafa ortada ve

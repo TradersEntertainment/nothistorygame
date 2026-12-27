@@ -1,0 +1,21 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=83
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn hasan@@Node3D@30389 0.00 dur ayak=L deger=0.164 kayma_hiz=0.659 katman=1 anim=idle is= at=(0.6, -3.5, 53.6)
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22817 yan=r kemik=omuz aci=-91 is=stretch_pull esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22696 yan=r kemik=omuz aci=-91 is=stretch_pull esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22817 yan=l kemik=omuz aci=139 is=stretch_up esya=-
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=osmanli_isci@@Node3D@22696 yan=l kemik=omuz aci=139 is=stretch_up esya=-
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn hasan@@Node3D@30389 0.00 don ayak=R deger=0.199 kayma_hiz=1.062 katman=1 anim=idle is= at=(0.6, -3.5, 53.6)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn hasan@@Node3D@30389 0.00 konus ayak=R deger=0.339 kayma_hiz=0.719 katman=2 anim=idle is= at=(0.6, -3.5, 53.6)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn osmanli_isci@@Node3D@31750 0.00 dur ayak=L deger=0.027 kayma_hiz=0.179 katman=1 anim=idle is= at=(-4.2, 5.8, 51.0)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn osmanli_isci@@Node3D@32016 0.00 dur ayak=R deger=0.007 kayma_hiz=0.047 katman=1 anim=look_around is= at=(-1.8, 5.8, 51.0)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn osmanli_isci@@Node3D@31877 0.00 dur ayak=L deger=0.008 kayma_hiz=0.054 katman=1 anim=idle is= at=(-3.0, 5.8, 51.0)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_muhafiz@@Node3D@33764 0.58 is ayak=R deger=0.077 kayma_hiz=0.513 katman=2 anim= is= at=(-2.0, -3.7, 46.4)
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn biz_mizrakci@@Node3D@33628 0.62 is ayak=R deger=0.098 kayma_hiz=0.653 katman=2 anim= is= at=(-2.3, -3.9, 46.1)
+VISAUDIT_ADAY ayak_havada chapter22o.tscn azap2@@Node3D@20611 0.19 yuru deger=0.803 katman=2 anim= is= at=(7.9, -9.6, 37.8)
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=azap2@@Node3D@34253 yan=r kemik=omuz aci=103 is= esya=sword
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn asker_yeniceri@@Node3D@34116 0.00 is ayak=R deger=0.017 kayma_hiz=0.111 katman=2 anim= is= at=(0.5, -3.6, 48.0)
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=asker_yeniceri@@Node3D@34116 yan=r kemik=omuz aci=-147 is= esya=sword
+AYAKKAYMA_KAPSAM olculen=38162 takilma=913
+VISAUDIT_ADAY ayak_kayma chapter22o.tscn azap2@@Node3D@34253 0.70 is ayak=L deger=0.047 kayma_hiz=0.313 katman=2 anim= is= at=(-1.7, -3.6, 47.8)
+VISAUDIT_ADAY burulma sahne=Chapter22o kisi=biz_mizrakci@@Node3D@33628 yan=l kemik=omuz aci=-119 is= esya=-
+AUTOTEST PASS chapter=22o variant= outcome=22O.1 saved=3 gun=3/4 warn=3 carry=0.75

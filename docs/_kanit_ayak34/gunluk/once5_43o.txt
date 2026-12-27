@@ -1,0 +1,17 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn fatih@@Node3D@30200 0.00 dur ayak=L deger=0.124 kayma_hiz=0.496 katman=1 anim=idle is= at=(-1.4, 0.0, -50.6)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn zaganos@@Node3D@30354 0.00 konus ayak=R deger=0.147 kayma_hiz=0.718 katman=2 anim=idle is= at=(-3.2, 0.0, -49.8)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn zaganos@@Node3D@30354 0.00 dur ayak=R deger=0.261 kayma_hiz=0.777 katman=1 anim=idle is= at=(-3.2, 0.0, -49.8)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn asker_yeniceri@@Node3D@31490 1.07 yuru ayak=L deger=0.160 kayma_hiz=1.068 katman=1 anim=walk is= at=(2.2, 0.0, -24.5)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn azap2@@Node3D@31370 1.07 yuru ayak=L deger=0.161 kayma_hiz=1.071 katman=1 anim=walk is= at=(2.0, 0.0, -15.3)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn azap2@@Node3D@31106 0.00 dur ayak=R deger=0.083 kayma_hiz=0.553 katman=1 anim=idle is= at=(-11.9, 0.0, -15.9)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn kadri@@Node3D@26322 0.00 is ayak=L deger=0.014 kayma_hiz=0.090 katman=2 anim= is=chop at=(-13.0, 0.0, -7.5)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn asker_yeniceri@@Node3D@31852 1.14 yuru ayak=L deger=0.170 kayma_hiz=1.135 katman=1 anim=walk is= at=(-9.6, 0.0, -0.8)
+VISAUDIT_ADAY ayak_gomuk chapter43o.tscn asker_yeniceri@@Node3D@31852 1.14 yuru deger=-0.040 katman=1 anim=walk is= at=(-9.6, 0.0, -0.8)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn azap2@@Node3D@31106 1.23 yuru ayak=R deger=0.251 kayma_hiz=0.419 katman=1 anim=idle is= at=(-11.9, 0.0, -15.7)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn asker_yeniceri@@Node3D@31852 0.00 is ayak=L deger=0.210 kayma_hiz=0.699 katman=1 anim=walk is= at=(-8.1, 0.0, -3.9)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn fatih@@Node3D@30200 0.00 is ayak=L deger=0.036 kayma_hiz=0.238 katman=2 anim=idle is= at=(-1.4, 0.0, -50.6)
+AYAKKAYMA_KAPSAM olculen=7591 takilma=330
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn asker_yeniceri@@Node3D@31852 0.00 dur ayak=L deger=0.073 kayma_hiz=0.489 katman=1 anim=idle is= at=(-12.0, 0.0, -3.9)
+VISAUDIT_ADAY ayak_kayma chapter43o.tscn azap2@@Node3D@30986 0.93 yuru ayak=R deger=0.278 kayma_hiz=1.852 katman=1 anim=walk is= at=(-23.9, 0.0, 5.5)
+AUTOTEST PASS chapter=43 variant= outcome=43O.1 bad=0 lessons=3 soup=true flown=1069 battery=22

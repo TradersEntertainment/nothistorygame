@@ -1,0 +1,43 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SURSET kesim=mesoteikhion kurulum_ms=4598 sur_ms=1253 set_ms=3334
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC at_sultan yaw=6.6 ileri=+1 cidago=0.693 eyer=0.586 taban=-0.000 on_z=0.253 arka_z=-0.253 kayma=0.413 anim=2.60 dur_t=0.81 kalkik=0.029 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=9 sirt=10 kuyruk=4
+TERRAIN_SOLIDIFIED scene=chapter28o.tscn node=/root/Chapter28o/@Node3D@180/Ova/@Node3D@2379/@MeshInstance3D@2381
+HELDDEFAULT scene=chapter28o item=bos
+GDERI gece dolgu sahne=chapter28o.tscn gunes=0.00 ortam=0.36
+GDERI giydi urban (spk=SPK_URBAN)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi fatih (spk=SPK_FATIH)
+GDERI giydi biz_mizrakci (hat=helm)
+GDERI giydi biz_muhafiz (hat=helm)
+YUKLEMEAUDIT scene=chapter28o evre=acilis toplam_ms=7358 en_uzun_bosluk_ms=642 kaynak=kare>kare ilk_kare_ms=642 bosalt_ms=-1
+SAYDIST key=D28O_U_STAKES scene=chapter28o.tscn speaker=SPK_URBAN d=6.5
+SAYDIST key=D28O_U_ROAD_OK scene=chapter28o.tscn speaker=SPK_URBAN d=6.6
+GDERIAUDIT_ADAY tur=kalca kisi=urban@@Node3D@19036 deger=0.639 katman=1 is=
+WARN_PORTRAIT_STUDIO speaker=SPK_SOLDIER key=D28O_S_BALL scene=chapter28o.tscn
+LOOKAUDIT raw Person(urban)[SPK_URBAN] chapter28o.tscn 164 kind=walk act= pose=<null> look=@CharacterBody3D@80 talking=false pos=(14.3, -3.6, 138.7)
+GDERIAUDIT_ADAY tur=ayak_havada kisi=urban@@Node3D@19036 deger=0.135 katman=1 is=
+SAYDIST key=D28O_U_PLACED scene=chapter28o.tscn speaker=SPK_URBAN d=10.4
+SAYDIST key=D28O_F_01 scene=chapter28o.tscn speaker=SPK_FATIH d=9.6
+CREW impact hit=true at=(-0.1, 4.4, 18.7) target=(0.0, 4.0, 15.3) t=0.82 speed=127.8 elev=5.0 yaw=4.7
+TESPITBLOCK who=siege28o blocker=Skeleton/Mesh (MeshInstance3D) at=(9.0, -3.5, 137.5) eye=(9.0, -1.9, 137.5) dist=119.5
+SAYDIST key=D28O_F_02 scene=chapter28o.tscn speaker=SPK_FATIH d=6.1
+AUTOTEST PASS chapter=28o variant=edirne_ok outcome=28O.1 stakes=4 slips=0 hit=true master=false roller_every=6.0 rollers=1 sur=yeni
+ESYAAUDIT OZET kayit=89 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=11.5 uyanikken_us_kare=0.0 en_kotu_us=1365 kare=511 tara_us=1343 dugum_us=985 grup_us=1052 liste_n=3
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

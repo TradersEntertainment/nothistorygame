@@ -26,25 +26,25 @@ const DUR_ACI := 0.12
 const DUR_SURE := 0.45
 const AZAMI_SURE := 9.0           # uyanık kalma sınırı (sn); sonra zorla oturtulup donar
 const DUSME_PAYI := 2.0
+const HAFIF := 0.5                # kg: bundan hafif eşyaya kimse takılmaz, basılınca ayağın altında kalır
 # Ölçüm için kapatma (ÖNCE|SONRA bütçe karşılaştırması): ESYA_KAPALI=1 ortamında hiçbir şey kayda geçmez, yönetici kurulmaz
 static var KAPALI := OS.has_environment("ESYA_KAPALI")
 
 # tür → [kütle kg, sürtünme, sekme, şekil, ses]
 const TUR := {
-	"fici": [45.0, 0.55, 0.12, "silindir", "land_thud"],
-	"fici_bos": [16.0, 0.55, 0.2, "silindir", "land_thud"],
-	"sandik": [28.0, 0.62, 0.08, "kutu", "footstep_wood"],
-	"kalas": [14.0, 0.6, 0.1, "kutu", "footstep_wood"],
-	"testi": [3.0, 0.5, 0.32, "silindir", "land_pot"],
-	"gulle": [60.0, 0.5, 0.15, "kure", "kick_metal"],
+	"fici": [45.0, 0.55, 0.12, "silindir", "fici"],
+	"fici_bos": [16.0, 0.55, 0.2, "silindir", "fici"],
+	"sandik": [28.0, 0.62, 0.08, "kutu", "sandik"],
+	"kalas": [14.0, 0.6, 0.1, "kutu", "kalas"],
+	"testi": [3.0, 0.5, 0.32, "silindir", "comlek"],
+	"gulle": [60.0, 0.5, 0.15, "kure", "demir"],
 	"tane": [0.01, 0.7, 0.35, "kure", ""],        # leblebi, tane: sesi yok
 }
 
 # ---- kayıt (kurucular çağırır; sahne kurulurken)
 static var _bek_mm := {}          # "Ad|x|y|z" -> tür   (Dressing: MultiMesh örneği, kök-yerel çerçevede)
 static var _bek_dugum: Array = [] # [MeshInstance3D, StaticBody3D, tür]
-static var _korunan: Array = []   # [Vector3 (dünya), yarıçap]
-static var _engel: Array = []
+static var _engel := {}            # yığın kimliği -> [[yerel yer, boy]…]
 static var _mmi_kuyruk: Array = []
 static var _ag_adlar := {}
 static var _kanca := false
@@ -82,10 +82,11 @@ var denetim_acik := false
 
 ## Dressing (crate/barrel): model() ile MultiMesh'e giden örnek. xf: Dressing kökünün yerel çerçevesinde örneğin
 ## dönüşümü (model'e verilenin aynısı), ad: Kit model adı.
-static func kaydet_mm(ad: String, xf: Transform3D, tur: String) -> void:
+## yigin: kaydeden Dressing'in kimliği (kökünde "yigin" işareti olarak durur): iki yığının aynı yerel yerdeki eşyası karışmasın
+static func kaydet_mm(ad: String, xf: Transform3D, tur: String, yigin := 0) -> void:
 	if KAPALI:
 		return
-	_bek_mm[_anahtar(ad, xf.origin)] = [tur, Time.get_ticks_msec()]
+	_bek_mm[_anahtar(ad, xf.origin, yigin)] = [tur, Time.get_ticks_msec()]
 	if not _ag_adlar.has(ad):
 		_ag_adlar[ad] = true
 		for p in Kit.prop_parts(ad):
@@ -95,12 +96,15 @@ static func kaydet_mm(ad: String, xf: Transform3D, tur: String) -> void:
 
 ## Uyanmayan engel (Dressing yığınındaki kayda geçmeyen parça: birleşik ağa çizilmiş yatık fıçı): yığının ortak katısı
 ## açılınca bu parçaya kendi kutusu verilir (uyanan eşya içinden geçmesin). xf: Dressing kökünün yerel çerçevesinde merkez.
-static func kaydet_engel(xf: Transform3D, boy: Vector3) -> void:
+static func kaydet_engel(xf: Transform3D, boy: Vector3, yigin := 0) -> void:
 	if KAPALI:
 		return
-	_engel.append([xf, boy, Time.get_ticks_msec()])
-	if _engel.size() > 4000:
-		_engel = _engel.slice(2000)
+	if not _engel.has(yigin):
+		_engel[yigin] = []
+		if _engel.size() > 2000:      # sahneye hiç girmemiş yığınların artığı: en eskiler düşer
+			for k in _engel.keys().slice(0, 1000):
+				_engel.erase(k)
+	(_engel[yigin] as Array).append([xf, boy])
 
 
 ## Tek düğüm eşya (Props.cyl + make_solid): görünen düğüm ve onun durağan gövdesi.
@@ -110,11 +114,6 @@ static func kaydet_dugum(gorunen: Node3D, govde: StaticBody3D, tur: String) -> v
 	gorunen.set_meta("no_bake", true)     # Props.bake_static birleşik ağa katmasın (katılınca tek başına uyanamaz)
 	_bek_dugum.append([gorunen, govde, tur, Time.get_ticks_msec()])
 	_kur()
-
-
-## Oynanış noktası: bu dairenin içindeki eşya uyanmaz, uyanan eşya burada donarsa kenara itilir.
-static func koru(p: Vector3, r: float) -> void:
-	_korunan.append([p, r])
 
 
 ## Oyuncunun tekme darbesi (Player.kick darbe anı). Önündeki eşyaya itki verir.
@@ -157,8 +156,8 @@ static func ben() -> EsyaFizik:
 	return _ben if _ben != null and is_instance_valid(_ben) else null
 
 
-static func _anahtar(ad: String, p: Vector3) -> String:
-	return "%s|%d|%d|%d" % [ad, roundi(p.x * 50.0), roundi(p.y * 50.0), roundi(p.z * 50.0)]
+static func _anahtar(ad: String, p: Vector3, yigin: int) -> String:
+	return "%s|%d|%d|%d|%d" % [ad, roundi(p.x * 50.0), roundi(p.y * 50.0), roundi(p.z * 50.0), yigin]
 
 
 static func _kur() -> void:
@@ -191,7 +190,7 @@ static func _ekle() -> void:
 	var n := EsyaFizik.new()
 	n.name = "EsyaFizik"
 	_ben = n
-	tree.current_scene.add_child(n)
+	(tree.current_scene if tree.current_scene else tree.root).add_child(n)
 
 
 # ======================================================================== düğüm
@@ -205,7 +204,6 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _ben == self:
 		_ben = null
-	_korunan.clear()
 	# Bekleyen kayıtlar silinmez: dünya bir sonraki sahne için (geçiş sırasında) kurulmuş olabilir; yeni sahnede
 	# yönetici yeniden kurulur. Eşleşmeyen eski kayıtlar tarama sırasında 2 dakika sonra düşer.
 	if not _bek_mm.is_empty() or not _bek_dugum.is_empty():
@@ -240,6 +238,8 @@ func _physics_process(delta: float) -> void:
 
 ## Yöneticinin kare işi (süresi _physics_process'te ölçülür: OZET satırında uyur_us / uyanik_us)
 func _kare_isi(delta: float) -> void:
+	if _supur:
+		_supurge()
 	# kayıt bekleyen var: kısa aralıkla tara (kurulum karelere yayılabilir)
 	# tarama: ilk karede bütün ağaç (yönetici dünyadan sonra kurulur), sonra yalnız ağaca yeni giren MultiMesh'ler ve
 	# bekleyen tek düğümler (ağaç taraması yok: uyurken maliyet ~0)
@@ -253,8 +253,26 @@ func _kare_isi(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Player
 	if _player != null and _player.is_inside_tree():
 		_oyuncu(delta)
+		_basilan()
 	if not uyanik.is_empty():
 		_uyaniklar(delta)
+
+
+## Yuvarlanan eşyaya basan oyuncu ondan ayrılırken eşyanın hızını almaz (Godot'nun "hareketli zemin" kuralı fıçıya basanı 7 m
+## yukarı atıyordu). Kayık, sal gibi gerçek hareketli zeminlerde kural sürer
+var _basti := false
+
+
+func _basilan() -> void:
+	var d := false
+	if not uyanik.is_empty():
+		for i in _player.get_slide_collision_count():
+			var c := _player.get_slide_collision(i).get_collider()
+			d = d or (c is RigidBody3D and (c as Node).has_meta("esya"))
+	if d == _basti:
+		return
+	_basti = d
+	_player.platform_on_leave = CharacterBody3D.PLATFORM_ON_LEAVE_DO_NOTHING if d else CharacterBody3D.PLATFORM_ON_LEAVE_ADD_VELOCITY
 
 
 # ======================================================================== tarama: kayıtları eşyaya çevir
@@ -320,10 +338,11 @@ func _tara() -> void:
 		var parts: Array = Kit.prop_parts(ad)
 		var p0inv := (parts[0][1] as Transform3D).affine_inverse()
 		var n0 := m0.multimesh.instance_count
+		var yigin := int(m0.get_parent().get_meta("yigin", 0))
 		var i: int = d[2]
 		while i < n0 and Time.get_ticks_usec() < sinir:
 			var x0: Transform3D = WorldWalk.inst_xf(m0, i) * p0inv
-			var k := _anahtar(ad, x0.origin)
+			var k := _anahtar(ad, x0.origin, yigin)
 			if _bek_mm.has(k):
 				var tur := String(_bek_mm[k][0])
 				_bek_mm.erase(k)
@@ -364,6 +383,7 @@ func _mm_esya(ad: String, x_yerel: Transform3D, kok: Node3D, mm: Array, tur: Str
 		for st in (kok as Node).get_children():
 			if st is StaticBody3D:
 				(st as Node).set_meta("esya_statik", true)     # yığının ortak kutusu: patlamaya siper sayılmaz
+	_izle(kok, e)
 	_yerlestir(e)
 
 
@@ -378,7 +398,56 @@ func _dugum_esya(g: Node3D, govde, tur: String) -> void:
 	e["statik"] = govde
 	if govde is Node:
 		(govde as Node).set_meta("esya_statik", true)        # uyuyan eşyanın katısı: patlamaya siper sayılmaz
+	_izle(g, e)
 	_yerlestir(e)
+
+
+## Eşyanın bağlı olduğu düğüm (Dressing kökü ya da tek düğüm) silinirse kaydı da düşer. Kalan kayıt, oyuncu o eski yere
+## koşunca görünmez, katı bir gövde doğuruyordu. Ağaçtan çıkarılıp geri konan (uyutulan) dünya silinmiş sayılmaz.
+var _kaynak_es := {}               # düğüm kimliği -> [eşya…]
+var _supur := false
+
+func _izle(n: Node, e: Dictionary) -> void:
+	if n == null:
+		return
+	var id := n.get_instance_id()
+	if not _kaynak_es.has(id):
+		_kaynak_es[id] = []
+		n.tree_exiting.connect(_kaynak_cikti.bind(id, int(n.get_meta("yigin", 0))))
+	(_kaynak_es[id] as Array).append(e)
+
+
+func _kaynak_cikti(id: int, yigin: int) -> void:
+	_kaynak_bak.call_deferred(id, yigin)      # ağaçtan mı çıktı, siliniyor mu: ancak bu karenin sonunda belli olur
+
+
+func _kaynak_bak(id: int, yigin: int) -> void:
+	if is_instance_id_valid(id) and not (instance_from_id(id) as Node).is_queued_for_deletion():
+		return
+	if yigin != 0:
+		_engel.erase(yigin)
+	for e: Dictionary in _kaynak_es.get(id, []):
+		_sil(e)
+	_kaynak_es.erase(id)
+
+
+func _sil(e: Dictionary) -> void:
+	e["durum"] = "silindi"
+	var g = e.get("govde")
+	if g != null and is_instance_valid(g):
+		(g as Node).queue_free()
+	e["govde"] = null
+	_supur = true
+
+
+## Silinen kayıtlar tek geçişte listeden, ızgaradan ve uyanıklardan düşer
+func _supurge() -> void:
+	_supur = false
+	var kalir := func(e: Dictionary) -> bool: return e["durum"] != "silindi"
+	items = items.filter(kalir)
+	uyanik = uyanik.filter(kalir)
+	for h: Vector2i in _izgara.keys():
+		_izgara[h] = (_izgara[h] as Array).filter(kalir)
 
 
 func _yeni(tur: String, xf: Transform3D, ab: AABB) -> Dictionary:
@@ -388,10 +457,6 @@ func _yeni(tur: String, xf: Transform3D, ab: AABB) -> Dictionary:
 
 
 func _yerlestir(e: Dictionary) -> void:
-	var c := _merkez(e)
-	for k in _korunan:
-		if Vector2(c.x - (k[0] as Vector3).x, c.z - (k[0] as Vector3).z).length() < float(k[1]):
-			return
 	items.append(e)
 	sayac["kayit"] += 1
 	_izgaraya(e)
@@ -506,7 +571,7 @@ func _oyuncu(delta: float) -> void:
 
 
 func _tekme_serbest(p: Player) -> bool:
-	if p.frozen or p.move_mode != "walk" or p.focus_id != "" or p.hand_style != "tolga" or p.held != 0:
+	if p.frozen or p.combat or p.pinned or p.move_mode != "walk" or p.focus_id != "" or p.hand_style != "tolga" or p.held != 0:
 		return false
 	# konuşma ya da ara sahne sürerken tekme yok (tuş repliği geçirir; kick() gövdeyi tween'le geri çeker)
 	var hud := get_tree().get_first_node_in_group("hud")
@@ -723,10 +788,21 @@ func _dusen_silindi(e: Dictionary) -> void:
 # ======================================================================== uyandırma
 
 func _uyandir(e: Dictionary) -> void:
-	if e["durum"] == "uyanik":
+	if e["durum"] == "uyanik" or e["durum"] == "silindi":
 		return
+	if e["durum"] == "uyur":
+		# kaynağı silinmişse kayıt düşer (gövde doğmadan önce, türe çevrilmeden bakılır); ağaçta değilse uyanmaz
+		var kaynaklar: Array = [e.get("kok") if e["kaynak"] == "mm" else e.get("dugum")]
+		for m: Array in e.get("mm", []):
+			kaynaklar.append(m[0])
+		for k in kaynaklar:
+			if k == null or not is_instance_valid(k):
+				_sil(e)
+				return
+			if not (k as Node).is_inside_tree():
+				return
 	if e["durum"] == "donmus":
-		var g0 := e["govde"] as RigidBody3D
+		var g0: RigidBody3D = e["govde"] as RigidBody3D if is_instance_valid(e["govde"]) else null
 		if g0 and is_instance_valid(g0):
 			_sinir_kontrol()
 			g0.freeze = false
@@ -793,6 +869,8 @@ func _uyandir(e: Dictionary) -> void:
 	g.contact_monitor = true
 	g.max_contacts_reported = 2
 	g.set_meta("esya", true)
+	if float(t[0]) < HAFIF:
+		g.collision_layer = 0      # leblebi tanesi kimseyi taşımaz: basan oyuncu 14 m havaya fırlıyordu
 	var cs := CollisionShape3D.new()
 	match String(t[3]):
 		"silindir":
@@ -922,7 +1000,7 @@ func _ortak_kati_ayir(e: Dictionary) -> void:
 				# kutunun içindeki kayıtsız parçalar (yatık fıçı): kendi kutuları
 				var yerel := (cs.transform * AABB(-(cs.shape as BoxShape3D).size * 0.5, (cs.shape as BoxShape3D).size)).grow(0.1)
 				var inv := (kok.global_transform.affine_inverse() * (st as Node3D).global_transform)
-				for en in _engel:
+				for en: Array in _engel.get(int(kok.get_meta("yigin", 0)), []):
 					var exf: Transform3D = en[0]
 					if not yerel.has_point(inv.affine_inverse() * exf.origin):
 						continue
@@ -995,7 +1073,7 @@ func _carpti(diger: Node, e: Dictionary) -> void:
 
 
 func _ses(e: Dictionary, guc: float) -> void:
-	var g := e["govde"] as Node3D
+	var g: Node3D = e["govde"] as Node3D if is_instance_valid(e["govde"]) else null
 	if g == null or not is_instance_valid(g):
 		return
 	var ad: String = TUR[e["tur"]][4]
@@ -1003,14 +1081,14 @@ func _ses(e: Dictionary, guc: float) -> void:
 		return
 	if ad == "footstep_wood":
 		ad = "footstep_wood_%d" % randi_range(1, 4)
-	Audio.sfx_at(ad, g, lerpf(-16.0, -4.0, guc))
+	Audio.sfx_at(ad, g, lerpf(-21.0, -8.0, guc))
 
 
 # ======================================================================== uyanık gövdeler: izleme, donma, denetim
 
 func _uyaniklar(delta: float) -> void:
 	for e in uyanik.duplicate():
-		var g := e["govde"] as RigidBody3D
+		var g: RigidBody3D = e["govde"] as RigidBody3D if is_instance_valid(e["govde"]) else null
 		if g == null or not is_instance_valid(g):
 			uyanik.erase(e)
 			continue
@@ -1092,7 +1170,7 @@ func _zemin_alti(g: RigidBody3D) -> bool:
 
 ## Gövdeyi durdurur: önce zemine oturduğu (havada değil, gömük değil, yol tıkamıyor) denetlenir, sonra donar.
 func _dondur(e: Dictionary, zorla: bool) -> void:
-	var g := e["govde"] as RigidBody3D
+	var g: RigidBody3D = e["govde"] as RigidBody3D if is_instance_valid(e["govde"]) else null
 	uyanik.erase(e)
 	if g == null or not is_instance_valid(g):
 		return
@@ -1263,16 +1341,6 @@ func _yol_temizle(e: Dictionary) -> void:
 		if bos < 2.0:
 			g.global_position -= Vector3(0, bos, 0)
 		return
-	for k in _korunan:
-		var kp: Vector3 = k[0]
-		var d := Vector2(c.x - kp.x, c.z - kp.z)
-		if d.length() < float(k[1]) + r and absf(c.y - kp.y) < 2.5:
-			sayac["tikama"] += 1
-			_rapor("tikama_nokta", e, c)
-			var dis := Vector3(d.x, 0.0, d.y).normalized() if d.length() > 0.01 else Vector3.RIGHT
-			g.global_position = Vector3(kp.x, c.y, kp.z) + dis * (float(k[1]) + r + 0.1)
-			g.global_position -= Vector3(0, minf(_zemin_boslugu(g), 2.0), 0)
-			return
 	# dar geçit (sur yolu, sokak arası): eşyanın bir yanında oyuncunun geçeceği kadar yer yoksa yakın duvara yaslanır
 	var yan := _gecit_yan(g, c, r)
 	if yan != Vector3.ZERO:

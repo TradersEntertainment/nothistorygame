@@ -1,0 +1,7 @@
+VISAUDIT_ADAY burulma sahne=Chapter10a kisi=theodoros@@Node3D@531 yan=l kemik=omuz aci=148 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter10a kisi=theodoros@@Node3D@531 yan=r kemik=omuz aci=-152 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter10a kisi=biz_kesis@@Node3D@643 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter10a kisi=biz_kesis@@Node3D@643 yan=r kemik=omuz aci=-121 is= esya=
+VISAUDIT_ADAY burulma sahne=Chapter10a kisi=biz_kesis@@Node3D@754 yan=l kemik=omuz aci=143 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter10a kisi=biz_kesis@@Node3D@754 yan=r kemik=omuz aci=-121 is= esya=
+AUTOTEST PASS chapter=10a variant= outcome=10A.1 placed=6 mistakes=0

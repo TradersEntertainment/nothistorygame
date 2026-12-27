@@ -219,6 +219,35 @@ static func box_mesh(size: Vector3) -> BoxMesh:
 
 
 ## Ot demetleri ve moloz taşları (MultiMesh, çarpışmasız, küçük): dikdörtgen alana saçılır.
+## Ot tutamı: dışa kıvrık yedi yaprak (dört yüzlü prizmaydı); ortası y 0, dibi -0,225
+static var _ot: ArrayMesh
+static func _ot_ag() -> ArrayMesh:
+	if _ot != null:
+		return _ot
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.4 * (i % 3)
+		var d := Vector3(cos(a), 0, sin(a))
+		var y := Vector3(-d.z, 0, d.x)
+		var boy := 0.34 + 0.05 * ((i * 3) % 5)
+		var eg := 0.1 + 0.035 * ((i * 2) % 4)
+		var on: Array = []
+		for q in 4:
+			var t := q / 3.0
+			var p := d * (0.02 + eg * t * t) + Vector3(0, -0.24 + boy * t * (1.0 - 0.18 * t), 0)
+			var e := 0.017 * (1.0 - t * 0.94)
+			on.append([p - y * e, p + y * e])
+		for q in 3:
+			for u: Array in [[on[q][0], on[q][1], on[q + 1][1]], [on[q][0], on[q + 1][1], on[q + 1][0]]]:
+				for yz in 2:
+					st.set_normal((Vector3.UP * 0.8 + d * 0.4).normalized())
+					for v: Vector3 in (u if yz == 0 else [u[0], u[2], u[1]]):
+						st.add_vertex(v)
+	_ot = st.commit()
+	return _ot
+
+
 static func scatter(host: Node3D, rect: Rect2, count: int, rng: RandomNumberGenerator, y := 0.0, kind := "ot") -> void:
 	if count <= 0:
 		return
@@ -226,9 +255,7 @@ static func scatter(host: Node3D, rect: Rect2, count: int, rng: RandomNumberGene
 	var mesh: Mesh
 	var col: Color
 	if kind == "ot":
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.22, 0.45, 0.22)
-		mesh = pm
+		mesh = _ot_ag()
 		col = GRASS_D
 		for i in count:
 			var p := Vector2(rect.position.x + rng.randf() * rect.size.x, rect.position.y + rng.randf() * rect.size.y)

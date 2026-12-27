@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cnd3f1trngyuq"
+path.bptc="res://.godot/imported/kasim_Color_c38c722d-fe02-4b6c-81bd-67e6e7157977.jpg-7203461d6745b47ec489d5f4ac1f09cd.bptc.ctex"
+path.astc="res://.godot/imported/kasim_Color_c38c722d-fe02-4b6c-81bd-67e6e7157977.jpg-7203461d6745b47ec489d5f4ac1f09cd.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "78b197608c501464420c4ac4aeebd86b"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/kasim_Color_c38c722d-fe02-4b6c-81bd-67e6e7157977.jpg"
+dest_files=["res://.godot/imported/kasim_Color_c38c722d-fe02-4b6c-81bd-67e6e7157977.jpg-7203461d6745b47ec489d5f4ac1f09cd.bptc.ctex", "res://.godot/imported/kasim_Color_c38c722d-fe02-4b6c-81bd-67e6e7157977.jpg-7203461d6745b47ec489d5f4ac1f09cd.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

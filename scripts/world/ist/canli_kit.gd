@@ -251,18 +251,18 @@ static func tanim(tur: String) -> Dictionary:
 			return {"H": 0.72, "L": 0.78, "W": 0.19, "D": 0.36, "prof": PROF_AT, "leg": 0.03,
 				"neck": [0.26, 45.0, 52.0, Vector2(0.09, 0.13), Vector2(0.06, 0.07)],
 				"head": [0.27, 58.0, 0.06, 0.07, 0.04, 0.045], "kulak": ["yan", 0.11, 0.035], "boynuz": ["keci", 0.24, 0.022],
-				"sakal": true, "kuyruk": ["kisa", 0.12, 0.025], "coat": Color("e8e2d4"), "post": [Color("e8e2d4"), Color("3a3430"), Color("8a6a4a"), Color("5a4a3a")],
+				"sakal": true, "kuyruk": ["kisa", 0.12, 0.025], "coat": Color("6e5644"), "bas_renk": Color("b09474"), "bacak_renk": Color("4a3a30"), "post": [Color("e8e2d4"), Color("3a3430"), Color("8a6a4a"), Color("5a4a3a")],
 				"burun": Color("c8beb0"), "toynak": Color("3a3028"), "koyu": 0.1}
 		"kopek":
 			return {"H": 0.56, "L": 0.6, "W": 0.15, "D": 0.3, "prof": PROF_KOPEK, "leg": 0.038, "pati": true,
 				"neck": [0.15, 38.0, 42.0, Vector2(0.1, 0.12), Vector2(0.075, 0.08)],
-				"head": [0.22, 18.0, 0.08, 0.08, 0.042, 0.045], "kulak": ["kopek", 0.1, 0.055],
+				"head": [0.265, 20.0, 0.074, 0.078, 0.034, 0.036], "kulak": ["kopek", 0.125, 0.052],
 				"kuyruk": ["kalkik", 0.3, 0.03], "coat": Color("8a6a46"), "post": [Color("8a6a46"), Color("a89a80"), Color("5a4a3a"), Color("c8a468")],
 				"burun": Color("1a1414"), "toynak": Color("3a3028"), "koyu": 0.12}
 		"kedi":
 			return {"H": 0.26, "L": 0.32, "W": 0.085, "D": 0.14, "prof": PROF_KOPEK, "leg": 0.022, "pati": true,
 				"neck": [0.05, 40.0, 50.0, Vector2(0.06, 0.065), Vector2(0.05, 0.055)],
-				"head": [0.09, 6.0, 0.065, 0.058, 0.03, 0.028], "kulak": ["kedi", 0.06, 0.04],
+				"head": [0.082, 6.0, 0.056, 0.052, 0.024, 0.021], "kulak": ["kedi", 0.052, 0.024],
 				"kuyruk": ["kedi", 0.28, 0.018], "coat": Color("d8843a"), "post": [Color("d8843a"), Color("6a6a70"), Color("e8e2d4"), Color("3a3430")],
 				"burun": Color("d86a6a"), "toynak": Color("3a3028"), "koyu": 0.05, "kisa_bas": true}
 	return tanim("okuz")
@@ -421,6 +421,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 	var muz := bas_renk.lerp(burun, 0.35) if tur in ["at", "okuz", "manda", "keci", "kopek", "kedi"] else burun
 	if tur in ["katir", "esek"]:
 		muz = burun
+	elif tur == "kedi":
+		muz = bas_renk.lightened(0.35)      # açık renk ağızlık; pembe yalnız burnun ucu (bütün yüz pembe hortumdu)
 	var hr: Array = []
 	hr.append(_rg(poll - hdir * hl * 0.08 + hup * hdp * 0.05, hw * 0.72, hdp * 0.72, bas_renk))
 	hr.append(_rg(poll + hdir * hl * 0.16, hw, hdp * 0.95, bas_renk, hdp * 1.05))
@@ -432,6 +434,10 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		hr[0] = _rg(poll - hdir * hl * 0.25, hw * 0.8, hdp * 0.8, bas_renk)
 	_tb(bs, [0, 1, 2], hr, "h", true, true)
 	var side := Vector3.RIGHT
+	if tur == "kopek":
+		_el(bs, [0], poll + hdir * hl * 1.0 + hup * md * 0.42, Vector3(0.018, 0.013, 0.014), burun, "g")      # siyah burun derisi, uzun ağızlığın ucunda
+	if tur == "kedi":
+		_el(bs, [0], poll + hdir * hl * 1.0 + hup * md * 0.3, Vector3(0.007, 0.005, 0.006), burun, "g")
 	for sx: float in [-1.0, 1.0]:
 		# göz
 		var ep: Vector3 = poll + hdir * hl * 0.2 + side * sx * hw * 0.86 + hup * hdp * 0.18
@@ -498,6 +504,13 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		var kc := bas_renk.darkened(0.05)
 		var pointy: bool = kl[0] in ["dik", "kopek", "kedi", "uzun"]
 		var kr: Array = [_rg(kb, kw * 0.35, kw * 0.6, kc), _rg(kb + kdir * klen * 0.45, kw * 0.3, kw, kc), _rg(kb + kdir * klen * (0.85 if pointy else 0.9), kw * 0.2, kw * (0.45 if pointy else 0.8), kc)]
+		if kl[0] == "kedi":      # sivri üçgen kulak (yuvarlak fare kulağıydı)
+			kr = [_rg(kb - kdir * klen * 0.15, kw * 0.45, kw, kc), _rg(kb + kdir * klen * 0.4, kw * 0.32, kw * 0.68, kc), _rg(kb + kdir * klen, kw * 0.08, kw * 0.08, kc)]
+		if kl[0] == "kopek":      # dibi dik, ucu dışa ve öne sarkan üçgen kulak (kısa yuvarlak kulakla fareye benziyordu)
+			kb += hdir * hl * -0.04 + side * sx * hw * 0.12
+			kr = [_rg(kb - Vector3(0, klen * 0.12, 0), kw * 0.4, kw * 0.85, kc), _rg(kb + Vector3(sx * 0.26, 0.42, 0.02) * klen, kw * 0.26, kw * 0.95, kc),
+				_rg(kb + Vector3(sx * 0.58, 0.34, 0.12) * klen, kw * 0.22, kw * 0.78, kc.darkened(0.08)), _rg(kb + Vector3(sx * 0.80, -0.12, 0.2) * klen, kw * 0.16, kw * 0.48, kc.darkened(0.14)),
+				_rg(kb + Vector3(sx * 0.88, -0.55, 0.26) * klen, kw * 0.06, kw * 0.08, kc.darkened(0.2))]
 		_tb(kk, [0, 1], kr, "k", true, true, 0.6, 0.0, [], Vector3.BACK if absf(kdir.x) < 0.8 else Vector3.UP)
 	# --- kuyruk
 	var ky: Array = T["kuyruk"]
@@ -556,8 +569,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		_tb(ust, [2], [_rg(Vector3(x, belly + 0.08, z), lr * 1.1, lr * 1.2, bacak_renk), _rg(Vector3(x, 0.0, z), lr * 0.6, lr * 0.6, alt_renk)], "l", false, false)
 		var alt := _p(parts, "d%d" % i, "b%d" % i, knee)
 		var fz := z + (0.0 if on else -L * 0.04)
-		var fet := maxf(0.06, H * 0.075)
-		var dr: Array = [_rg(knee + Vector3(0, -0.005, 0), lr * (0.74 if on else 0.66), lr * 0.8, bacak_renk),
+		var fet := maxf(0.06, H * 0.075) if not pati else lr * 0.7      # pati bileğe değer (kedi ve köpeğin patisi bacaktan kopuktu)
+		var dr: Array = [_rg(knee + Vector3(0, lr * 0.25, 0), lr * (0.74 if on else 0.66), lr * 0.8, bacak_renk),
 			_rg(Vector3(x, lerpf(knee_y, fet, 0.5), (kz + fz) * 0.5), lr * 0.55, lr * 0.62, bacak_renk.lerp(alt_renk, 0.3)),
 			_rg(Vector3(x, fet, fz), lr * 0.62, lr * 0.66, alt_renk)]
 		if pati:
@@ -782,6 +795,14 @@ static func birikim(tur: String, lod: int, opt := {}) -> Acc:
 	var mb := _model_birikim(tur, lod, opt)
 	if mb != null:
 		return mb
+	# Köpek, keçi, kedi, tavuk: kendi iskeletimizle ya da oturan modelden (npc/kucuk_hayvan.gd)
+	if tur in ["kopek", "keci", "esek", "kedi", "tavuk"]:
+		if _KH == null:
+			_KH = load("res://scripts/npc/kucuk_hayvan.gd")
+		if _KH.var_mi(tur, lod, opt):
+			var kb: Acc = _KH.birikim(tur, lod, opt)
+			if not kb.v.is_empty():
+				return kb
 	var parts := parcalar(tur, opt)
 	var pz := poz(tur, String(opt.get("poz", "dur")), opt)
 	var memo := {}
@@ -793,6 +814,7 @@ static func birikim(tur: String, lod: int, opt := {}) -> Acc:
 
 
 static var _HP: Script
+static var _KH: Script
 
 ## Modelden pişmiş birikim (renkli kopya) ya da null
 static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
@@ -811,6 +833,17 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 	var acc := Acc.new()
 	acc.v = src.v.duplicate()
 	acc.n = src.n.duplicate()
+	# baş yönü: boynun önü dikey eksende yumuşak bükülür (sıradaki bütün hayvanların başı aynı yöne bakıyordu)
+	var by := deg_to_rad(clampf(float(opt.get("bas_yaw", 0.0)), -28.0, 28.0))
+	if absf(by) > 0.02 and poz != "yat":
+		var bz := HayvanModel.boyun_noktasi_tur(tur, H).z
+		for i in acc.v.size():
+			var w0 := smoothstep(bz - 0.04 * H, bz + 0.34 * H, acc.v[i].z)
+			if w0 <= 0.0:
+				continue
+			var q := acc.v[i] - Vector3(0, 0, bz)
+			acc.v[i] = q.rotated(Vector3.UP, by * w0) + Vector3(0, 0, bz)
+			acc.n[i] = acc.n[i].rotated(Vector3.UP, by * w0)
 	var c := PackedColorArray()
 	c.resize(src.c.size())
 	var boya := opt.has("renk") and not (tur in HayvanModel.BOYASIZ)
@@ -820,10 +853,17 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 	var dc := HayvanModel.don_carpan(tur, opt.get("renk", Color.WHITE)) if boya and yeni else Color.WHITE
 	var hedef: Color = opt.get("renk", Color.WHITE)
 	var plum := maxf(HayvanModel.post_rengi(String(HayvanModel.MODEL[tur])).get_luminance(), 0.02)
+	var at_yeni := tur == "at" and not HayvanModel.AT0
+	var ara := hedef.srgb_to_linear().lerp(hedef, 0.5)
 	for i in src.c.size():
 		var k := src.c[i]
 		if not boya:
 			c[i] = k
+			continue
+		if at_yeni:      # yakın atla aynı kural (HayvanModel.at_shader): gövde dona döner; yele, bacak, eyer dokudaki renginde
+			var kl := k.srgb_to_linear()
+			var ol := clampf(kl.get_luminance() / HayvanModel.AT_POST_LUM, 0.25, 1.4)
+			c[i] = kl.lerp(Color(minf(ara.r * ol, 1.0), minf(ara.g * ol, 1.0), minf(ara.b * ol, 1.0)), HayvanModel.at_agirlik(kl)).linear_to_srgb()
 			continue
 		# doygun piksel (eyer, örtü) boyanmaz
 		var w := 1.0 - smoothstep(0.5, 0.75, k.s)
@@ -879,7 +919,49 @@ static func mat() -> StandardMaterial3D:
 		_mat = Props.mat(Color.WHITE).duplicate() as StandardMaterial3D
 		_mat.vertex_color_use_as_albedo = true
 		_mat.cull_mode = BaseMaterial3D.CULL_BACK
+		if not OS.has_environment("KIL0"):      # ASCI 44: hayvanlar düz boyalı plastikti: post dokusu (kıl yönünde ince çizgi, leke)
+			_mat.albedo_texture = kil_doku()
+			_mat.albedo_color = Color(1.16, 1.16, 1.16)
+			_mat.uv1_triplanar = true
+			_mat.uv1_world_triplanar = false      # hayvan yürürken doku üstünde kaymasın
+			_mat.uv1_scale = Vector3.ONE * 2.6
+			_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _mat
+
+
+static var _kil: ImageTexture = null
+
+## Post dokusu: aşağı doğru taranmış kısa kıl tutamları + yumuşak ton lekesi (gri; köşe rengiyle çarpılır)
+static func kil_doku() -> ImageTexture:
+	if _kil:
+		return _kil
+	var a := FastNoiseLite.new()
+	a.seed = 611
+	a.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	a.frequency = 0.05
+	a.fractal_octaves = 3
+	var b := FastNoiseLite.new()
+	b.seed = 612
+	b.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	b.frequency = 0.014
+	b.fractal_octaves = 4
+	var ib := b.get_seamless_image(256, 256)
+	ib.convert(Image.FORMAT_L8)
+	var ia := a.get_seamless_image(256, 256)
+	ia.convert(Image.FORMAT_L8)
+	var da := ia.get_data()
+	var db := ib.get_data()
+	var g := PackedByteArray()
+	g.resize(65536)
+	for y in 256:
+		for x in 256:
+			var xx := (x * 4 + int((float(db[y * 256 + x]) - 128.0) * 0.2)) & 255      # kıl: enine sık, boyuna 4 kat uzun (dikişsiz)
+			var k := float(da[y * 256 + xx]) - 128.0
+			g[y * 256 + x] = clampi(int(214.0 + k * 0.34 + (float(db[y * 256 + x]) - 128.0) * 0.42), 120, 255)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, g)
+	im.generate_mipmaps()
+	_kil = ImageTexture.create_from_image(im)
+	return _kil
 
 
 static var _mat_ordu: StandardMaterial3D
@@ -888,7 +970,7 @@ static var _mat_ordu: StandardMaterial3D
 static func mat_ordu() -> StandardMaterial3D:
 	if _mat_ordu == null:
 		_mat_ordu = mat().duplicate() as StandardMaterial3D
-		_mat_ordu.albedo_color = Color(0.8, 0.79, 0.76)
+		_mat_ordu.albedo_color = Color(0.8, 0.79, 0.76) * (1.16 if _mat_ordu.albedo_texture != null else 1.0)
 	return _mat_ordu
 
 
@@ -997,7 +1079,7 @@ static func bld_ekle(b: Object, tur: String, pos: Vector3, yaw_deg: float, opt :
 	if pattern != "wood":
 		# "rubble" deseni ordugâhın orta katman (lod ≥ 1, ≥ 120 m) tek ağıdır: orada uzak siluet yeter (bütçe)
 		var L0 := lod if lod >= 0 else (2 if pattern == "rubble" else 1)
-		var acc := birikim_ob(tur, L0, opt)
+		var acc: Acc = opt["hazir"] if opt.has("hazir") else birikim_ob(tur, L0, opt)          # hazir: boyunduruk gibi eklenecek ağ
 		var bv: PackedVector3Array = b.get("v")
 		var bn: PackedVector3Array = b.get("n")
 		var bc: PackedColorArray = b.get("c")
@@ -1035,5 +1117,5 @@ static func bld_ekle(b: Object, tur: String, pos: Vector3, yaw_deg: float, opt :
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			body.add_child(mi)
 		var a: Acc = mi.get_meta("canli_acc")
-		a.add(birikim_ob(tur, L, opt), xf)
+		a.add(opt["hazir"] if opt.has("hazir") else birikim_ob(tur, L, opt), xf)
 		mi.mesh = a.mesh()

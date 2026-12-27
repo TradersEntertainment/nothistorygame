@@ -1,0 +1,30 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+ESKISUR region=galata bolum=27 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=28
+DENIZSET hornworld DenizSurUzak_740 bolge=galata ucgen=2556
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+HELDDEFAULT scene=chapter27 item=cologne
+LORE key=27 placed=3
+YUKLEMEAUDIT scene=chapter27 evre=acilis toplam_ms=9965 en_uzun_bosluk_ms=1072 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=724 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter27 evre=acilis toplam_ms=9965 en_uzun_bosluk_ms=1072 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=724 bosalt_ms=-1
+ESKISUR akis bitti ms=10067
+WORLDWALK region=galata shapes=9418 boxes=8878 tris=268718 ms=2729
+CITYLIFE region=galata src=plan era=conquest night=false density=0.42 nodes=1026 plazas=19 landmarks=23
+SAYFACE key=D27_P_01 scene=chapter27.tscn speaker=SPK_PODESTA d=6.2 dot=-0.30
+TESPITBLOCK who=siege27 blocker=Skeleton/Mesh (MeshInstance3D) at=(8.0, 0.0, -45.0) eye=(8.0, 1.6, -45.0) dist=6.4
+SAYFACE key=D27_P_FLASH scene=chapter27.tscn speaker=SPK_PODESTA d=6.2 dot=-0.30
+ERROR: Lambda capture at index 0 was freed. Passed "null" instead.
+   at: call (modules/gdscript/gdscript_lambda_callable.cpp:108)
+AUTOTEST PASS chapter=27 variant=isidore outcome=27.1 stayed=3 brig=false genoese=false
+ESYAAUDIT OZET kayit=132 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=42.6 uyanikken_us_kare=0.0 en_kotu_us=4417 kare=223 tara_us=4374 dugum_us=4 grup_us=243 liste_n=11
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

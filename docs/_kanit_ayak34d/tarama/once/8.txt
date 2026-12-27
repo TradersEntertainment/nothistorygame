@@ -1,0 +1,5 @@
+VISAUDIT_ADAY ayak_gomuk chapter8.tscn ajan@@Node3D@660 0.00 tasi deger=-0.093 kare=2 katman=2 anim=idle is= at=(-0.4, 0.1, -0.9)
+VISAUDIT_ADAY ayak_kayma chapter8.tscn ajan@@Node3D@777 1.25 tasi ayak=L deger=0.781 kayma_hiz=3.122 kare=2 katman=2 anim=walk is= at=(0.4, 0.1, -0.4)
+VISAUDIT_ADAY ayak_gomuk chapter8.tscn ajan@@Node3D@777 1.25 tasi deger=-0.036 kare=2 katman=2 anim=walk is= at=(0.4, 0.1, -0.4)
+VISAUDIT_ADAY ayak_kayma chapter8.tscn ajan@@Node3D@660 1.12 tasi ayak=R deger=0.162 kayma_hiz=0.649 kare=2 katman=2 anim=walk is= at=(-0.4, 0.1, -1.3)
+AUTOTEST PASS chapter=8 variant= machine=free outcome=8.1 parts=["capacitor", "antenna", "tape"] catches=0 called=false solid=0

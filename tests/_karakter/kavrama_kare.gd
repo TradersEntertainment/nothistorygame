@@ -37,6 +37,11 @@ const TURLER := [
 	["kesis_form_oku", "P:papaz", "biz_kesis", "hold:form:oku", "r"],
 	["isci_form", "P:isci", "osm_isci", "hold:form", "r"],
 	["kadin_mektup", "P:kadin", "biz_kadin", "hold:mektup", "r"],
+	# W19 FX-C: bölüm 3'ün çay tepsisi (chapter3._serve_tea gibi: 30 × 18 cm sac, iki bardak) Hikmet'in elinde; TEPSIOLC
+	["hikmet_tepsi", "P:hikmet", "", "hold:tepsi", "r"],
+	# W19 FX-C: 13 keşişin çuvalı, 26 Bizanslı erkeğin fıçısı (KUCAKOLC)
+	["kesis_cuval", "P:papaz", "biz_kesis", "carry:sack", "r"],
+	["erkek_fici", "P:isci", "biz_erkek", "carry:barrel", "r"],
 ]
 
 var _kam: Camera3D
@@ -76,6 +81,9 @@ func _ready() -> void:
 				s = Person.new({"coat": Color("8a6a4a"), "hat": "none"})
 			"P:papaz":
 				s = Person.new({"coat": Color("1a1a1e"), "robe": Color("1a1a1e"), "hat": "kamelaukion", "beard": true})
+			"P:hikmet":
+				s = Person.new({"coat": Color("6a5a4a")})
+				s.set_meta("spk", "SPK_HIKMET")
 			_:
 				s = Soldier.new(Crowd.OTT_COATS[_kisiler.size() % 6] if t[1] in ["bork", "azap", "turban"] else Color("6a4030"), "stand", t[1])
 		if t[2] != "":
@@ -90,6 +98,11 @@ func _ready() -> void:
 			s.call("equip", t[3])
 		if str(t[3]).begins_with("hold:"):
 			var m := Handover.form_model()
+			if str(t[3]).contains("tepsi"):
+				m = Node3D.new()
+				Props.box(m, Vector3(0.3, 0.012, 0.18), Vector3.ZERO, Color("b8bcc4"))
+				for i in 2:
+					Props.cyl(m, 0.025, 0.09, Vector3(-0.07 + i * 0.14, 0.051, 0), Color(0.6, 0.2, 0.15))
 			if str(t[3]).contains("mektup"):
 				m = Node3D.new()
 				Props.box(m, Vector3(0.22, 0.14, 0.006), Vector3.ZERO, Color("efe2c4"))
@@ -138,6 +151,10 @@ func _ready() -> void:
 						elk.distance_to(z.get("hedef_w", elk)), omz.distance_to(z.get("hedef_w", omz)),
 						(float(z["a"]) + float(z["b"])) * g.olcek * s.global_basis.get_scale().y, g._kalk_son, (s.get("rig") as Rig).activity]
 		print("KAVRAMAKARE tur=%s model=%s esya=%s el_kabza=%s kip=%s %s" % [t[0], model, t[3], olcu, _kip, _esya_olc(s, t[4])])
+		if str(t[3]) == "hold:tepsi" and g and g.giyili():
+			_tepsi_olc(s, g, t[0])
+		if str(t[3]).begins_with("carry:") and g and g.giyili():
+			_kucak_olc(s, g, t[0])
 		# Tam boy (önden 3/4), yandan (eşyanın eğimi) ve el (dört açı)
 		var p: Vector3 = s.global_position
 		var ileri := s.global_basis.z
@@ -221,3 +238,84 @@ func _cek(dir: String, ad: String, s: Node3D, goz: Vector3, hedef: Vector3) -> v
 		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(ad + ".png"))
+
+
+## W19 FX-C: tepsi taşıma ölçüsü: dirsek açısı (180 düz), ön kolun yataya göre eğimi, üst kolun dikeyden açısı, tepsinin
+## yataydan eğimi, avuç ortasının tepsinin tabanının altından düşey uzaklığı (artı: avuç tabanın altında boşlukta) ve tabanın
+## ortasından yatay kayması (m)
+func _tepsi_olc(s: Node3D, g, ad: String) -> void:
+	var rg: Rig = s.get("rig")
+	var hn: Node3D = rg._held
+	if hn == null or hn.get_child_count() == 0:
+		print("TEPSIOLC %s esya yok" % ad)
+		return
+	var m := hn.get_child(0) as Node3D
+	var taban: MeshInstance3D = null
+	for c in m.find_children("*", "MeshInstance3D", true, false):
+		if (c as MeshInstance3D).mesh is BoxMesh:
+			taban = c
+	if taban == null:
+		return
+	var tb := taban.global_transform * taban.get_aabb().get_center()
+	var alt_y := INF
+	for i in 8:
+		alt_y = minf(alt_y, (taban.global_transform * taban.get_aabb().get_endpoint(i)).y)
+	var egim := rad_to_deg(acos(clampf(taban.global_basis.y.normalized().dot(Vector3.UP), -1.0, 1.0)))
+	var sk: Skeleton3D = g.skel
+	for z: Dictionary in g._zincir:
+		if z["tur"] != "kol" or z["yan"] != "r":
+			continue
+		var o: Vector3 = sk.global_transform * sk.get_bone_global_pose(z["kem"][0]).origin
+		var d: Vector3 = sk.global_transform * sk.get_bone_global_pose(z["kem"][1]).origin
+		var e: Vector3 = sk.global_transform * sk.get_bone_global_pose(z["kem"][2]).origin
+		var av: Array = g.avuc("r")
+		var ao: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+		var dirsek := rad_to_deg((o - d).angle_to(e - d))
+		var onkol := rad_to_deg(asin(clampf((e - d).normalized().y, -1.0, 1.0)))
+		var ustkol := rad_to_deg((d - o).angle_to(Vector3.DOWN))
+		print("TEPSIOLC %s dirsek=%.0f onkol_egim=%.0f ustkol_dikey=%.0f tepsi_egim=%.1f avuc_bosluk=%.3f avuc_kayma=%.3f el_y=%.2f tepsi_y=%.2f uzat=%.3f" % [ad,
+			dirsek, onkol, ustkol, egim, alt_y - ao.y, Vector2(ao.x - tb.x, ao.z - tb.z).length(), e.y - s.global_position.y,
+			tb.y - s.global_position.y, float(z.get("uzat", 1.0))])
+
+
+## W19 FX-C: kucak ölçüsü: yükün ortasının kalçadan ileri uzaklığı, yükün arka yüzü ile karın arası (m; dinlenme ağı, orta
+## çizgi ±14 cm, yükün yükseklik bandı), iki kolun dirsek açısı (180 düz) ve üst kolun dikeyden açısı, avuç ortasının yükün
+## kutusunun yan yüzüne uzaklığı
+func _kucak_olc(s: Node3D, g, ad: String) -> void:
+	var c = s.get("_carried")
+	if c == null or not is_instance_valid(c):
+		return
+	var yuk := c as Node3D
+	var rg: Rig = s.get("rig")
+	var ileri := rg.body.global_basis.z.normalized()
+	var yan := rg.body.global_basis.x.normalized()
+	var sk: Skeleton3D = g.skel
+	var kalca: Vector3 = sk.global_transform * (g._grest[g._hip_i] as Transform3D).origin
+	var kutu := AABB()
+	var ilk := true
+	for m in yuk.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var a := mi.get_aabb()
+		for i in 8:
+			var k: Vector3 = mi.global_transform * a.get_endpoint(i)
+			kutu = AABB(k, Vector3.ZERO) if ilk else kutu.expand(k)
+			ilk = false
+	var mer := yuk.global_position
+	var arka := 0.0
+	for i in 8:
+		arka = minf(arka, (kutu.get_endpoint(i) - mer).dot(ileri))
+	var karin: float = g._karin_on(str(yuk.get_meta("yuk_tur", "")), kutu, yan, ileri, kalca) if g.has_method("_karin_on") else -1.0
+	var sat := "KUCAKOLC %s yuk_on=%.3f arka_karin=%.3f" % [ad, (mer - kalca).dot(ileri), (mer - kalca).dot(ileri) + arka - karin]
+	for z: Dictionary in g._zincir:
+		if z["tur"] != "kol":
+			continue
+		var o: Vector3 = sk.global_transform * sk.get_bone_global_pose(z["kem"][0]).origin
+		var d: Vector3 = sk.global_transform * sk.get_bone_global_pose(z["kem"][1]).origin
+		var e: Vector3 = sk.global_transform * sk.get_bone_global_pose(z["kem"][2]).origin
+		var av: Array = g.avuc(z["yan"])
+		var ao: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
+		var yuz := absf(absf((ao - mer).dot(yan)) - absf((kutu.end - mer).dot(yan)) * 0.0) - maxf(absf((kutu.position - mer).dot(yan)), absf((kutu.end - mer).dot(yan)))
+		sat += " %s:dirsek=%.0f ustkol=%.0f avuc_yan=%.3f" % [z["yan"], rad_to_deg((o - d).angle_to(e - d)), rad_to_deg((d - o).angle_to(Vector3.DOWN)), yuz]
+	print(sat)

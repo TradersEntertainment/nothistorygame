@@ -1,0 +1,6 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+VISAUDIT_ADAY ayak_gomuk chapter24o.tscn azap2@@Node3D@31561 1.22 yuru deger=-0.048 katman=1 anim=walk is= at=(0.0, 0.0, -10.1)
+VISAUDIT_ADAY ayak_kayma chapter24o.tscn azap2@@Node3D@31561 1.18 yuru ayak=L deger=0.057 kayma_hiz=0.274 katman=1 anim=walk is= at=(0.0, 0.0, -10.3)
+VISAUDIT_ADAY ayak_kayma chapter24o.tscn azap2@@Node3D@30130 0.00 is ayak=R deger=0.064 kayma_hiz=0.357 katman=2 anim= is=sit_ground at=(-12.8, 0.0, -3.1)
+VISAUDIT_ADAY ayak_kayma chapter24o.tscn dervis@@Node3D@30721 0.00 dur ayak=L deger=0.020 kayma_hiz=0.113 katman=1 anim=idle is= at=(-8.8, 0.0, -0.5)
+AUTOTEST PASS chapter=24o variant= outcome=24O.1 calmed=3 kadri=false tea=0 menu=false eclipse=false

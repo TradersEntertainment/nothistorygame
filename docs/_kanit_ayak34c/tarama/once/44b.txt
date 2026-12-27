@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_kayma_tekkare chapter44b.tscn biz_erkek2@@Node3D@59734 0.00 dur ayak=R deger=0.051 kayma_hiz=0.292 kare=1 katman=1 anim=idle is= at=(-10.3, 0.0, -49.6)
+AUTOTEST PASS chapter=44 variant= outcome=44.1 light=phone battery=4.7 bumps=3 hits=0 rescued=false kid=false

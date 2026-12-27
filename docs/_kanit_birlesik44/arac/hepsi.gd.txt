@@ -1,0 +1,35 @@
+extends Node3D
+# bütün kadro arkadan / yandan: her kare 10 model (kopya aracı)
+var _a := {"kare": "", "aci": "150", "obek": "10"}
+func _ready() -> void:
+	GameState.autotest = true
+	seed(7)
+	for a in OS.get_cmdline_user_args():
+		var p := a.split("=", true, 1)
+		if p.size() == 2: _a[p[0]] = p[1]
+	DirAccess.make_dir_recursive_absolute(_a["kare"])
+	get_window().size = Vector2i(2000, 460)
+	var z := StaticBody3D.new(); var kb := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(400, 1, 400); kb.shape = bx
+	z.add_child(kb); z.position.y = -0.5; add_child(z)
+	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.42, 0.5, 0.58)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.7, 0.7, 0.75); e.ambient_light_energy = 0.6; we.environment = e; add_child(we)
+	var g := DirectionalLight3D.new(); g.rotation_degrees = Vector3(-35, 20, 0); g.light_energy = 1.0; add_child(g)
+	var c := Camera3D.new(); add_child(c); c.current = true; c.fov = 9.0; c.position = Vector3(0, 1.15, 14.0)
+	calis.call_deferred()
+func calis() -> void:
+	var ms: Array = load("res://scripts/npc/g_deri_esleme.gd").katalog().keys(); ms.sort()
+	ms = ms.filter(func(m): return ResourceLoader.exists("res://assets/models/g/kadro/%s.glb" % m))
+	var ob := int(_a["obek"])
+	for b in range(0, ms.size(), ob):
+		var kk := []
+		for i in range(b, mini(b + ob, ms.size())):
+			var s := Person.new({"coat": Color("6a5a4a")})
+			s.set_meta("gderi_model", ms[i]); s.set_meta("no_chat", true)
+			add_child(s); s.position = Vector3((i - b - ob * 0.5 + 0.5) * 0.96, 0, 0); s.rotation_degrees.y = float(_a["aci"]); kk.append(s)
+		for f in 40: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/h_%03d.jpg" % [_a["kare"], b], 0.93)
+		print("HEPSI ", b, " ", ms.slice(b, b + ob))
+		for s in kk: s.queue_free()
+		await get_tree().process_frame
+	get_tree().quit()

@@ -1,0 +1,9 @@
+{
+ "sabah": {"gunes_donus": [-14, 168], "gunes_renk": "ffcf98", "gunes_enerji": 1.15, "gok_ust": [0.22, 0.3, 0.44], "gok_ufuk": [0.5, 0.4, 0.3], "yer_sekme": [0.2, 0.16, 0.12], "yangin": [0, 0, 0], "poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1.0},
+ "gunduz": {"gunes_donus": [-48, 150], "gunes_renk": "fff4e0", "gunes_enerji": 1.2, "gok_ust": [0.3, 0.4, 0.58], "gok_ufuk": [0.44, 0.46, 0.48], "yer_sekme": [0.3, 0.26, 0.2], "yangin": [0, 0, 0], "poz": 0.92, "sis": 0.003, "golge_m": 45, "islak": 0, "kisi_k": 1.0},
+ "gunduz_duman": {"gunes_donus": [-48, 150], "gunes_renk": "ffd8a8", "gunes_enerji": 1.15, "gok_ust": [0.3, 0.33, 0.38], "gok_ufuk": [0.42, 0.38, 0.32], "yer_sekme": [0.28, 0.23, 0.17], "yangin": [0, 0, 0], "poz": 0.92, "sis": 0.006, "golge_m": 45, "islak": 0, "kisi_k": 1.0},
+ "ikindi": {"gunes_donus": [-16, 230], "gunes_renk": "ffd7a6", "gunes_enerji": 1.1, "gok_ust": [0.24, 0.32, 0.48], "gok_ufuk": [0.5, 0.42, 0.32], "yer_sekme": [0.24, 0.19, 0.13], "yangin": [0, 0, 0], "poz": 0.92, "sis": 0.003, "golge_m": 60, "islak": 0, "kisi_k": 1.0},
+ "aksam": {"gunes_donus": [-9, -95], "gunes_renk": "ff9a5a", "gunes_enerji": 1.3, "gok_ust": [0.16, 0.18, 0.34], "gok_ufuk": [0.48, 0.3, 0.22], "yer_sekme": [0.18, 0.12, 0.08], "yangin": [0, 0, 0], "poz": 0.9, "sis": 0.0035, "golge_m": 60, "islak": 0, "kisi_k": 1.0},
+ "gece": {"gunes_donus": [-38, -150], "gunes_renk": "9fb4ff", "gunes_enerji": 0.55, "gok_ust": [0.03, 0.04, 0.085], "gok_ufuk": [0.04, 0.05, 0.09], "yer_sekme": [0.01, 0.012, 0.02], "yangin": [0, 0, 0], "poz": 1.1, "sis": 0.012, "golge_m": 22, "islak": 0, "kisi_k": 1.0},
+ "firtina": {"gunes_donus": [-50, 150], "gunes_renk": "c8d0dc", "gunes_enerji": 0.12, "gok_ust": [0.2, 0.22, 0.26], "gok_ufuk": [0.26, 0.28, 0.3], "yer_sekme": [0.08, 0.08, 0.08], "yangin": [0, 0, 0], "poz": 0.9, "sis": 0.012, "golge_m": 45, "islak": 0.8, "kisi_k": 1.0}
+}

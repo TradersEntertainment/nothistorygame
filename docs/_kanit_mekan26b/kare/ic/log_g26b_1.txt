@@ -1,0 +1,52 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+GMODEL bayrak acik=true birlik=true
+BAKIS_YUKLE bolum=1
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+PACE say t=16.1 len=4.5 key=D1P_T_01
+PACE dead t=0.3 len=15.9 after=D1P_T_01 fade=0.81 card=false
+PACE say t=20.7 len=4.5 key=D1P_H_02
+PACE say t=25.3 len=2.8 key=D1P_T_03
+PACE say t=28.3 len=3.8 key=D1P_H_04
+PACE say t=32.2 len=5.8 key=D1P_T_05
+PACE say t=38.2 len=5.2 key=D1P_H_06
+PACE say t=44.0 len=2.7 key=D1P_T_07
+PACE dead t=43.9 len=1.1 after=D1P_T_07 fade=0.00 card=false
+PACE say t=46.8 len=2.8 key=D1P_H_08
+PACE say t=56.0 len=4.3 key=D1_H_02
+PACE dead t=49.9 len=6.1 after=D1_H_02 fade=0.00 card=false
+PACE say t=60.2 len=3.6 key=D1_T_03
+M26B_BEBEK konum=(-2.6, 3.400006, 1.2)
+PACE say t=63.8 len=3.8 key=D1_H_04
+PACE say t=67.7 len=5.6 key=D1_T_05
+M26KARE ad=g26b_1_pano cizim=123 ucgen=48632 goz=(-1.5, 1.6, 0.0)
+M26DOKUM mi:Baked ucgen=41072
+M26DOKUM mi:@MeshInstance3 ucgen=33446
+M26DOKUM gm:istanbul2026_alet_panosu ucgen=1877
+M26DOKUM mi:Mesh ucgen=408
+M26KARE_BITTI bolum=1
+BAKIS_BITTI bolum=1 sebep=bak nokta=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

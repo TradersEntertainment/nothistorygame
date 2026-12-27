@@ -1,0 +1,2 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+AUTOTEST PASS chapter=18 variant= outcome=18.1 built=6 misses=0 taped=0 twins=false captive=false next=

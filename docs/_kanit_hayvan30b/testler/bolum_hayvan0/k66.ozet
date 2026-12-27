@@ -1,0 +1,4 @@
+== --chapter=35o --autotest=slip (rc=0)
+HAYVAN bayrak acik=0
+VISAUDIT float scene=chapter35o.tscn who=Horse/Canli_at feet=(-5.8,-1.2,53.7) floor=-1.49 gap=0.28 by=Chapter35o>ThraceRoad>StaticBody3D src=Chapter35o>Horse
+AUTOTEST PASS chapter=35o variant=slip outcome=35O.2 loose=2 swept=1 broke=true slips=4 snaps=1 logs=0/0 oxen=3

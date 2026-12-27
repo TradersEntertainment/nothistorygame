@@ -1,0 +1,25 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=19
+VISAUDIT_ADAY ayak_havada chapter17.tscn gurani@@Node3D@8817 0.00 don deger=0.132 katman=2 anim=walk is= at=(3002.8, 0.3, 16.8)
+VISAUDIT_ADAY ayak_havada chapter17.tscn gurani@@Node3D@8817 0.00 dur deger=0.142 katman=2 anim=idle is= at=(3002.8, 0.3, 16.8)
+VISAUDIT_ADAY ayak_kayma chapter17.tscn sehzade2@@Node3D@8706 2.27 is ayak=L deger=0.340 kayma_hiz=2.266 katman=2 anim=idle is= at=(3000.6, 0.2, 11.1)
+AYAKKAYMA_KAPSAM olculen=9830 takilma=368
+VISAUDIT_ADAY ayak_havada chapter17.tscn sehzade2@@Node3D@8706 0.00 konus deger=0.214 katman=2 anim=idle is= at=(3018.3, 0.3, 0.6)
+VISAUDIT_ADAY ayak_kayma chapter17.tscn vlad_cocuk@@Node3D@8946 0.00 is ayak=L deger=0.228 kayma_hiz=1.520 katman=2 anim= is=whittle at=(2985.0, 0.0, -2.8)
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=vlad_cocuk@@Node3D@8946 yan=l kemik=omuz aci=94 is=whittle esya=
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=vlad_cocuk@@Node3D@8946 yan=r kemik=omuz aci=-94 is=whittle esya=
+VISAUDIT_ADAY ayak_kayma chapter17.tscn radu@@Node3D@9065 0.00 is ayak=R deger=0.385 kayma_hiz=2.564 katman=2 anim=look_around is= at=(2986.4, 0.0, -2.2)
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=radu@@Node3D@9065 yan=r kemik=omuz aci=-127 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=radu@@Node3D@9065 yan=l kemik=omuz aci=-179 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter17.tscn asker_yeniceri@@Node3D@9457 0.00 tasi ayak=L deger=0.239 kayma_hiz=1.593 katman=2 anim=idle is= at=(2990.7, 0.0, -8.1)
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=sehzade2@@Node3D@8706 yan=r kemik=omuz aci=-88 is= esya=-
+VISAUDIT_ADAY ayak_kayma chapter17.tscn newton@@Node3D@6844 0.00 tasi ayak=L deger=0.213 kayma_hiz=1.421 katman=2 anim=look_around is= at=(13.9, 0.0, -39.6)
+AYAKKAYMA_KAPSAM olculen=23169 takilma=436
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=venedik_denizci@@Node3D@36359 yan=r kemik=omuz aci=-103 is=row esya=-
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=venedik_denizci@@Node3D@36591 yan=r kemik=omuz aci=-99 is=row esya=-
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=venedik_denizci@@Node3D@36958 yan=r kemik=omuz aci=-87 is=row esya=-
+VISAUDIT_ADAY burulma sahne=Chapter17 kisi=venedik_denizci@@Node3D@36713 yan=l kemik=omuz aci=92 is=row esya=-
+VISAUDIT_ADAY ayak_kayma chapter17.tscn venedik_denizci@@Node3D@36359 2.88 is ayak=L deger=0.395 kayma_hiz=2.633 katman=2 anim= is=row at=(-51.0, 1.1, 70.7)
+VISAUDIT_ADAY ayak_kayma chapter17.tscn venedik_denizci@@Node3D@36478 2.88 is ayak=L deger=0.397 kayma_hiz=2.644 katman=2 anim= is=row at=(-52.1, 1.0, 70.1)
+VISAUDIT_ADAY ayak_kayma chapter17.tscn venedik_denizci@@Node3D@36591 2.88 is ayak=R deger=0.396 kayma_hiz=2.637 katman=2 anim= is=row at=(-50.2, 1.0, 69.3)
+VISAUDIT_ADAY ayak_kayma chapter17.tscn venedik_denizci@@Node3D@36713 2.88 is ayak=L deger=0.395 kayma_hiz=2.634 katman=2 anim= is=row at=(-51.3, 1.0, 68.7)
+AUTOTEST PASS chapter=17 variant= outcome=17.1 saved=3 fell=false lost=false next=chapter18b.tscn shot=true chain=false rescue_t=40 genoese=0

@@ -1,0 +1,7 @@
+BIRLIK yukleme_ms=35323
+BIRLIK hayat kaldirilan=96 cadir_boyanan=161 topuz_kutu=12
+BIRLIK nokta=(-1762.607, 25.49816, -322.6046) malzeme=265 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0
+BIRLIK nokta=(-1313.415, 8.502042, -184.3054) malzeme=202 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0
+BIRLIK nokta=(-1505.485, 7.957481, -1036.497) malzeme=169 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0
+BIRLIK sayac { "kaynak": 410, "kat_efekt": 13, "kat_yapi": 113, "kat_zemin": 31, "kat_bitki": 11, "kat_tas": 130, "kat_ahsap": 38, "kat_kiremit": 23, "kat_kumas": 14, "kat_siva": 7, "orduuzak_renk": 1, "kat_kisi": 26, "hayat_insan_agi": 2, "hayat_kaldirilan": 96, "hayat_cadir_boyanan": 161, "hayat_topuz_kutu": 12, "isik": 1, "kat_metal": 4, "sur_tasina": 72 }
+BIRLIK malzeme=265 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0

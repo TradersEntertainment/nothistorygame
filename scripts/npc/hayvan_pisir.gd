@@ -9,6 +9,7 @@ extends RefCounted
 ##  - renkli(): doku köşe rengine pişer (CanliKit.Acc biçimi): köşe renkli birleşik ağlara (ordugâh Bld) katılır.
 ##  - Önbellek: user://crowd_cache (Crowd düzeni), anahtar tuzu: bu dosya + hayvan_model.gd + gölgelendirici + model baytı.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const KATMAN_TAVAN := [1500, 400, 120]
 const CK := preload("res://scripts/world/ist/canli_kit.gd")
 const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
@@ -23,12 +24,13 @@ static func tuz() -> String:
 		var s := ""
 		for f in ["res://scripts/npc/hayvan_pisir.gd", "res://scripts/npc/hayvan_model.gd", "res://assets/shaders/hayvan_boya.gdshader",
 				"res://assets/shaders/ist_hayvan.gdshader", "res://scripts/world/ist/canli_kit.gd"]:
-			s += FileAccess.get_md5(f)
+			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		var k := GModel.katalog()
 		var adlar := HayvanModel.MODEL.values()
 		adlar.sort()
 		for a: String in adlar:
 			s += "%s%d" % [a, int((k.get(a, {}) as Dictionary).get("bayt", 0))]
+		s += GDeriPisir.IceIz.klasor("hayvan")      # içe aktarılmış ağın izi (ice_iz.gd)
 		_tuz = s.md5_text()
 	return _tuz
 
@@ -133,7 +135,7 @@ static func renkli(tur: String, H: float, poz: String, katman: int) -> CK.Acc:
 ## Pişmiş ağın malzemesi: modelin dokusu × örnek/köşe rengi, toon, gölge almaz değil (sahne ışığı), dış hat (katman 0)
 static func malzeme(tur: String, dis_hat := false) -> Material:
 	var ad: String = HayvanModel.MODEL.get(tur, tur)
-	var key := "%s|%s|%s" % [ad, dis_hat, Props.outlines]
+	var key := "%s|%s|%s" % [ad, dis_hat, Props.outlines] + Isik.ek()
 	if _malz.has(key):
 		return _malz[key]
 	var m := StandardMaterial3D.new()
@@ -148,6 +150,7 @@ static func malzeme(tur: String, dis_hat := false) -> Material:
 	m.rim_enabled = true
 	m.rim = 0.18
 	m.rim_tint = 0.5
+	Isik.uygula(m)
 	if dis_hat and Props.outlines:
 		m.next_pass = CharKit._outline()
 	_malz[key] = m
@@ -628,21 +631,9 @@ static func _katman_dizin(arr: Array, katman: int, uv := false) -> PackedInt32Ar
 
 ## G30c: LOD basamakları UV'yi de taşıyarak (GDeriPisir.lod_dizinleri yalnız köşe/normal veriyordu: sadeleştirme UV
 ## dikişlerini kaynaştırıyor, dokulu pişmiş ağda doku kayıyordu — 28o sürüsü, katman 0/1). Aynı ayarlar (25°, 60).
+## 0.99.144: işlev GDeriPisir'e taşındı (GDeri kişi ağı da kullanıyor).
 static func lod_dizinleri_uv(arr: Array) -> Dictionary:
-	var kopya := []
-	kopya.resize(Mesh.ARRAY_MAX)
-	kopya[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
-	kopya[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
-	if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array and (arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).size() == (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
-		kopya[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_TEX_UV]
-	kopya[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
-	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, kopya)
-	im.generate_lods(25.0, 60.0, [])
-	var lods := {}
-	for l in im.get_surface_lod_count(0):
-		lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
-	return lods
+	return GDeriPisir.lod_dizinleri_uv(arr)
 
 
 ## Dokuyu köşe rengine örnekler (UV'deki piksel; küçük üçgende doku ortalaması yeter). Yüzey: köşe, normal, renk, dizin.

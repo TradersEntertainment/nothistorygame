@@ -1,0 +1,16 @@
+RTRI scene=chapter24 t=1 real=5154k prims=4459k extra_vis=612k extra_shadow=82k
+RINFO scene=chapter24 t=1 draws=3947 objs=4008 prims=4459k vis=2873k shadow=1584k nodes=11623 proc=57602.9ms phys=198.0ms
+RTRI scene=chapter24 t=3 real=5211k prims=4522k extra_vis=609k extra_shadow=79k
+RINFO scene=chapter24 t=3 draws=3166 objs=3275 prims=4522k vis=2853k shadow=1667k nodes=20396 proc=2560.1ms phys=1.9ms
+RTRI scene=chapter24 t=5 real=4261k prims=3576k extra_vis=684k extra_shadow=0k
+RINFO scene=chapter24 t=5 draws=2765 objs=2874 prims=3576k vis=3575k shadow=0k nodes=23593 proc=1674.7ms phys=2.9ms
+RTRI scene=chapter24 t=7 real=4025k prims=3287k extra_vis=737k extra_shadow=0k
+RINFO scene=chapter24 t=7 draws=2049 objs=2158 prims=3287k vis=3286k shadow=0k nodes=24557 proc=1505.4ms phys=2.1ms
+RTRI scene=chapter24 t=10 real=4018k prims=3281k extra_vis=736k extra_shadow=0k
+RINFO scene=chapter24 t=10 draws=2011 objs=2120 prims=3281k vis=3280k shadow=0k nodes=25804 proc=1957.5ms phys=2.8ms
+RTRI scene=chapter24 t=12 real=3555k prims=2779k extra_vis=775k extra_shadow=0k
+RINFO scene=chapter24 t=12 draws=1813 objs=1990 prims=2779k vis=2778k shadow=0k nodes=27199 proc=6987.1ms phys=2.8ms
+RTRI scene=chapter24 t=14 real=2033k prims=2033k extra_vis=0k extra_shadow=0k
+RINFO scene=chapter24 t=14 draws=5715 objs=5901 prims=2033k vis=1191k shadow=839k nodes=30506 proc=1501.4ms phys=1.3ms
+RTRI scene=chapter24 t=16 real=1948k prims=1948k extra_vis=0k extra_shadow=0k
+RINFO scene=chapter24 t=16 draws=5918 objs=6197 prims=1948k vis=1167k shadow=778k nodes=31642 proc=1449.6ms phys=1.0ms

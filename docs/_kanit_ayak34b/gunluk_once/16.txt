@@ -1,0 +1,2 @@
+AYAKKAYMA_KAPSAM olculen=0 takilma=1
+AUTOTEST PASS chapter=16 variant= outcome=16.1 ch13=13.6 pecks=3

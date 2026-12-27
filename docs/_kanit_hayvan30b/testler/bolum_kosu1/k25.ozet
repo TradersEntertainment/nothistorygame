@@ -1,0 +1,4 @@
+== --chapter=8y --autotest=opened (rc=0)
+HAYVAN bayrak acik=1
+YUKLEMEAUDIT_KESIN scene=chapter8y evre=acilis toplam_ms=80861 en_uzun_bosluk_ms=5795 kaynak=props>kare ilk_kare_ms=6601 bosalt_ms=-1
+AUTOTEST PASS chapter=8y variant=opened outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true

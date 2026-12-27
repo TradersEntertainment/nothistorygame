@@ -6,145 +6,26 @@ extends RefCounted
 ## "model iste" ya da "bilerek"). Tablo elle, karelere bakılarak kuruldu (docs/_kanit_karakter25b/rapor.md). Yanlış
 ## tarafa/döneme düşen model HATA sayılır: belirsiz kişi kuran dosyada tip metası almadıkça eski bebekte kalır.
 
+const Cesit := preload("res://scripts/npc/g_deri_cesit.gd")
 const KATALOG := "res://assets/models/g/kadro/kadro_katalog.json"
 
-## Adlı konuşanlar: spk → model. Modeli henüz gelmemiş adlılar "" (eski bebek; genel tipe DÜŞMEZ: Hasan sıradan
-## yeniçeriyle aynı Soldier.new(...,"bork") ile kurulur, yeniçeri modeli giymemeli).
-const SPK_AD := {
-	"SPK_EMPEROR": "imparator", "SPK_GIUST": "giustiniani", "SPK_PASHA": "halil", "SPK_HALIL": "halil",
-	"SPK_ISIDORE": "isidoros", "SPK_LUTFI": "lutfi", "SPK_NIHAT": "nihat", "SPK_MUFIDE": "saniye",
-	"SPK_NOTARAS": "notaras", "SPK_THEODOROS": "theodoros", "SPK_TOLGA": "tolga", "SPK_URBAN": "urban",
-	"SPK_ZAGANOS": "zaganos", "SPK_LEON": "leon", "SPK_COWORKER_B": "ece", "SPK_BALTA": "baltaoglu",
-	"SPK_BAILO": "minotto", "SPK_AKSEMSEDDIN": "aksemseddin", "SPK_SARUCA": "topcubasi",
-	# G25b: ikinci dalga adlılar
-	"SPK_FIRUZ": "firuz", "SPK_MANAGER": "mudur", "SPK_CEMIL": "cemil", "SPK_NECMI": "cayci", "SPK_ZEKI": "kurye",
-	"SPK_COWORKER_A": "deniz", "SPK_SEHZADE": "sehzade", "SPK_RADU": "radu",
-	# Büro konukları (bureau.gd _FG)
-	"SPK_NAPOLEON": "napolyon", "SPK_CLEOPATRA": "kleopatra", "SPK_CAESAR": "sezar", "SPK_LEONARDO": "leonardo",
-	"SPK_EINSTEIN": "einstein", "SPK_GENGHIS": "cengiz", "SPK_COLUMBUS": "kolomb", "SPK_SULEYMAN": "kanuni",
-	"SPK_GUIDE": "rehber_2187", "SPK_ROBOT": "robot_stajyer", "SPK_ARCHAEOLOGIST": "arkeolog_3024",
-	"SPK_MARCOPOLO": "marcopolo", "SPK_GALILEO": "galileo", "SPK_CURIE": "curie", "SPK_MOZART": "mozart",
-	"SPK_NASREDDIN": "nasreddin", "SPK_SHAKESPEARE": "shakespeare", "SPK_TESLA": "tesla", "SPK_EDISON": "edison",
-	"SPK_NEWTON": "newton", "SPK_SOCRATES": "sokrates", "SPK_DIOGENES": "diyojen", "SPK_EVLIYA": "evliya",
-	# Kukuletalı adam (Çandarlı kılık değiştirmiş): kendi modeli (kukuletali; Halil modeli kocaman sarıklı, kılıkla çelişirdi)
-	"SPK_CANDARLI": "kukuletali",
-	# 0.99.135: "bekleniyor" adlıların modelleri pakette (yeniden çizilenler + yeni dalga)
-	"SPK_FATIH": "fatih", "SPK_HASAN": "hasan", "SPK_HUSEYIN": "huseyin", "SPK_NIKO": "niko", "SPK_KADRI": "kadri",
-	"SPK_GAGARIN": "gagarin", "SPK_SINAN": "mimarsinan", "SPK_VLAD": "vlad", "SPK_GURANI": "gurani", "SPK_CAVUS": "cavus",
-	"SPK_DRIVER": "servis_soforu", "SPK_HUNGARIAN": "macar_elci", "SPK_ENVOY": "vezir",
-	# G27: paketin ilk dalgası (wip/gkadro-paket d56a2754; modeller portrait_looks.gd'deki görünüşlerinden çizildi).
-	# Galata (10g, 27): balıkçı, şarapçı Spinola, noter, toptancı (ikiz), kaptan Morosini (lacivert, sorguçlu, sakallı:
-	# Cenevizli kaptan modeli); brigantin kaptanı ve Trevisano Venedik kaptanı (aynı sahnede iki kaptan ayrı görünsün)
-	"SPK_FISHMONGER": "galata_balikci", "SPK_WINE": "galata_sarapci", "SPK_NOTARY": "galata_noter",
-	"SPK_DOUBLE": "galata_ikiz", "SPK_CAPTAIN": "latin_kaptan_c", "SPK_BRIG": "latin_kaptan_v", "SPK_TREVISANO": "latin_kaptan_v",
-	# Büro (1977) memurları
-	"SPK_RIZA": "buro_riza", "SPK_CEMAL": "buro_cemal", "SPK_SABRI": "buro_sabri", "SPK_HATICE": "buro_hatice",
-	"SPK_NURAN": "buro_nuran",
-	# Hikmet Amca (Person olarak kurulduğu yerlerde de; genç Hikmet "hikmet_genc" tipi metasıyla önce çözülür)
-	"SPK_HIKMET": "hikmet",
-	# Bizans memuru (kamelaukionlu, sakallı kâtip): saray kâtibi
-	"SPK_CLERK": "biz_saray_1",
-	# kadro7 (0.99.136): Osmanlı komutanları ve Urban'ın yanındakiler, Büro'nun konukları
-	"SPK_KARACA": "karaca_bey", "SPK_GRANT": "grant", "SPK_KASIM": "kasim", "SPK_ISMAIL": "ismail_hamza",
-	# kadro8 (0.99.137): Lağımcı Dragan (9, 10l, 21o) ve Novo Brdo'lu madenci (21) kendi modelleriyle
-	"SPK_MINER": "dragan", "SPK_NOVOMINER": "novo_madenci",
-	# Latin kaptanlar (kadro6): Giacomo Coco Venedikli, Cattaneo Cenevizli
-	"SPK_COCO": "latin_kaptan_v", "SPK_CATTANEO": "latin_kaptan_c",
-	# 0.99.137: Usta Mahmud (18, 32o), Sorucu Ağa ve Venedikli terzi (10), Ulak (10b), Kaptan Rizzo (33o): kadro9
-	"SPK_USTA": "usta_mahmud", "SPK_AGA": "sorucu_aga", "SPK_TAILOR": "venedik_terzi", "SPK_RIDER": "ulak",
-	"SPK_RIZZO": "rizzo",
-	"SPK_YAKOVOS": "yakovos",
-	# 6 ordugâh pazarının tüccarı (keçi, yüzük, mektup işleri; kaftanı o verir): ordu pazarcısı modeli (sahne bütün
-	# eski bebeğe dönüyordu: ya hep ya hiç)
-	"SPK_MERCHANT": "ordu_pazarci",
-}
-## Modeli olmayan adlıların nedeni (GDERI yok satırı ve rapor). "bekleniyor": sahibi üretiyor; "iste": rapordaki
-## "model iste" listesinde; "bilerek": hiç olmayacak.
-const SPK_NEDEN := {
-	"SPK_HITLER": "bilerek",
-}
-## Adı olan ama kendi modeli olmayan yan kişiler: giysisi bir genel tipe birebir uyuyorsa o tip (karelerle seçildi).
-## Uymayanlar SPK_NEDEN'de "iste" (Latin kaptanlar, kalpaklılar, Büro memurları, 1977 esnafı).
-const SPK_TIPI := {
-	"SPK_TOWNSMAN": "biz_sivil", "SPK_HERALD": "osm_asker", "SPK_KID": "biz_cocuk", "SPK_CHILD_BYZ": "biz_cocuk", "SPK_EUDOKIA": "biz_kadin", "SPK_WOMAN_BYZ": "biz_kadin",
-	"SPK_PODESTA": "ceneviz_tuccar", "SPK_GENOESE": "ceneviz_asker", "SPK_DERVISH": "osm_dervis",
-	"SPK_CAMELEER": "osm_deveci", "SPK_DROVER": "osm_deveci", "SPK_PRIEST": "biz_papaz", "SPK_MONK": "biz_kesis",
-	"SPK_STREET_MONK": "biz_kesis", "SPK_DULGER": "osm_isci", "SPK_PORTER": "hamal", "SPK_AGENT1": "buro_ajan",
-	"SPK_AGENT2": "buro_ajan",
-}
-## Genel konuşanlar: adı olmayan figüran; model tip metasından, SPK_TIPI'nden ya da başlık/taraftan çözülür.
-const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", "SPK_CAVUS", "SPK_JANISSARY",
-	"SPK_DEFENDER", "SPK_CITY_GUARD", "SPK_PATROL", "SPK_LOOKOUT", "SPK_GENOESE", "SPK_HERALD", "SPK_VOLUNTEER",
-	"SPK_TOWNSMAN", "SPK_WOMAN_BYZ", "SPK_PORTER", "SPK_WORKER", "SPK_SUTLER",
-	"SPK_ROWER", "SPK_SAILOR", "SPK_SAILOR2", "SPK_MASON", "SPK_TOPCU", "SPK_PRIEST", "SPK_MONK",
-	"SPK_STREET_MONK", "SPK_DERVISH", "SPK_CAMELEER", "SPK_DROVER", "SPK_WITNESS", "SPK_GUARDS",
-	"SPK_WOMAN", "SPK_KID", "SPK_CHILD_BYZ"]
-
-## G25b FİGÜRAN TİPLERİ: kuran dosya kişiye set_meta("gderi_tip", "<tip>") yazar (add_child'dan ÖNCE). Değer tip
-## anahtarıdır; aday modeller kişinin tohumuyla seçilir. Boş liste: bu tipte model yok ("model iste" listesi; kişi eski
-## bebekte kalır ve GDERI yok satırında "tip=<tip> model iste" yazar).
-const TIP := {
-	# 1453 Bizans
-	# kadro8: Bizans sivillerinde çeşit (aynı karede özdeş kopya olmasın: 26 esir kafilesi, 31o kuyruğu, 44b komşular)
-	"biz_erkek": ["biz_erkek", "biz_erkek3", "biz_erkek4"], "biz_kadin": ["biz_kadin", "biz_kadin2", "biz_kadin3"],
-	"biz_kukuleta": ["biz_erkek2"], "biz_cocuk": ["biz_cocuk"], "madenci": ["novo_madenci"],
-	"biz_asker": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "biz_mizrakci": ["biz_mizrakci"],
-	"biz_okcu": ["biz_okcu"], "biz_muhafiz": ["biz_muhafiz"], "biz_papaz": ["biz_papaz"], "biz_kesis": ["biz_kesis"],
-	"biz_balikci": ["balikci"], "hamal": ["hamal"], "biz_isci": ["hamal", "biz_erkek"],
-	# 1453 Latin
-	"ceneviz_asker": ["ceneviz_asker"], "ceneviz_tuccar": ["ceneviz_tuccar"], "venedik_denizci": ["venedik_denizci"],
-	# 1453 Osmanlı
-	"osm_yeniceri": ["asker_yeniceri", "asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
-	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
-	# Model yok: rapordaki "model iste" listesi
-	"osm_vezir": ["vezir", "vezir2"], "osm_ulema": ["osm_ulema"], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"],
-	"osm_kalpak": ["osm_kalpak"], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": ["s1977_erkek"], "s1977_kadin": ["s1977_kadin"], "s1977_cocuk": ["s1977_cocuk"],
-	"s2026_erkek": ["s2026_erkek"], "s2026_kadin": ["s2026_kadin"], "buro_memur": ["buro_memur"], "buro_memure": ["buro_memure"], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": ["osm_esir"], "hikmet_genc": ["hikmet_genc"],
-	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
-	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
-	"cag_hayaleti": [],
-	# Büro ajanı (1960'lar takım elbise, fötr; Büro'nun "ajan"ları)
-	"buro_ajan": ["ajan"],
-}
-## Tasarlanmış yüz (CharKit.FACES) → model; koşul: o kişinin bu modelin giysisiyle göründüğü başlıklar ([] = hepsi)
-const YUZ := {
-	"emperor": ["imparator", ["kamelaukion", "stemma"]],
-	"giustiniani": ["giustiniani", []],
-	"urban": ["urban", []],
-	"lutfi": ["lutfi", []],
-	"cardinal": ["isidoros", ["galero"]],
-	"candarli": ["halil", ["vizier", "turban"]],
-	"nihat": ["nihat", ["fedora"]],
-	# Tolga modeli 1453 kılığıdır (fes + redingot): yalnız fesli, pijamasız, koyu ceketli Tolga
-	"tolga": ["tolga", ["fez"]],
-	# Model sahibinin isteğiyle yeniden çiziliyor: eski bebek
-	"fatih": ["fatih", []], "kadri": ["kadri", []], "niko": ["niko", []],
-}
-## Genel tipler: başlık → aday modeller (kişinin tohumuyla deterministik seçim). Yalnız 1453 askerî/din başlıkları:
-## başlıksız ya da sarıklı sivil hangi dönemden/taraftan olduğu kişinin kendisinden okunamadığı için tip metası ister.
-const SOLDIER_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap"], "turban": ["osm_sarikli_er", "azap"], "helmet": ["sipahi"], "helm": ["biz_mizrakci"],
-}
-const PERSON_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap"], "helmet": ["sipahi"], "cicak": ["sipahi"],
-	"helm": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "priest": ["biz_papaz"],
-}
-## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
-const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "vlad_cocuk", "s1977_cocuk"]
-## Adlının çocukluğu (17E Edirne'de 12 yaşındaki Vlad): çocuk boyunda kurulunca yetişkin modelin yerine
-const COCUK_AD := {"vlad": "vlad_cocuk"}
-## G27 (G25b görsel denetimi 5, 9, 12, 14): sahibinin yeniden ürettiği modeller. Eskisi kullanılmaz; yenisi pakette
-## yoksa kişi eski bebekte kalır ("model bekleniyor"): rehber (kimlik değiştirmişti), 12 yaşındaki Mehmed (yetişkin
-## boyunda ve sivri kürklü başlıklı), azap (çizgi film çocuğu gibi). 31o'daki "Noel Baba başlıklı" çocuk: osm_cocuk
-## tipi (chapter31o.gd).
-## G31 (sahibi: "bu adam hep sırıtıyor, herkesin ortama göre surat ifadesi olmalı"): dokusunda sırıtma boyalı modellerin
-## nötr yüzlü yenisi (ağız kapalı, düz dudak, rahat kaş; yüz kemikleri ifadeyi kendisi verir)
-const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "azap2",
-	"giustiniani": "giustiniani2", "niko": "niko2", "tolga": "tolga2",
-	# Sahibi 7 Ara: "nihat çok korkunç, çok ince" → yeni çizim (dolgun, sevimli, bıyıklı, fötr)
-	"nihat": "nihat2",
-	# Fable 7 Ara (oran denetimi): Halil'in elleri uzun, düz, tahta gibi ve açık renkti (parmak nakli tutmamıştı) → yeni üretim
-	"halil": "halil2"}
+## Kadronun kendisi ayrı veri dosyasında (kim hangi modeli giyer); burada yalnız seçme kuralı durur. Yeni oyun ya da dönem kendi
+## g_deri_kadro_….gd dosyasını yazar, alttaki tek satırı değiştirir. Kadro dosyası Crowd._cache_path ve GDeriPisir.tuz listelerindedir.
+const Kadro := preload("res://scripts/npc/g_deri_kadro_1453.gd")
+const SPK_AD := Kadro.SPK_AD
+static var donem_ek := {}      # spk → model: başka dönemin konuşanları (Donem.konusanlar_ver doldurur, sahne bitince boşalır)
+const SPK_NEDEN := Kadro.SPK_NEDEN
+const SPK_TIPI := Kadro.SPK_TIPI
+const SPK_GENEL := Kadro.SPK_GENEL
+const TIP := Kadro.TIP
+const YUZ := Kadro.YUZ
+const SOLDIER_SAPKA := Kadro.SOLDIER_SAPKA
+const PERSON_SAPKA := Kadro.PERSON_SAPKA
+const COCUK_MODEL := Kadro.COCUK_MODEL
+const COCUK_AD := Kadro.COCUK_AD
+const YENISI := Kadro.YENISI
+const YUZSUZ := Kadro.YUZSUZ
+const OKCU := Kadro.OKCU
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")
@@ -166,11 +47,12 @@ static func katalog() -> Dictionary:
 
 
 static func var_mi(ad: String) -> bool:
-	return ad != "" and katalog().has(ad) and ResourceLoader.exists("res://assets/models/g/kadro/%s.glb" % ad)
+	return ad != "" and katalog().has(ad) and Cesit.hazir("res://assets/models/g/kadro/%s.glb" % ad)
 
 
 ## Kişinin modeli ("" yok), gerekçesi ve figüran mı (figürana kod tarafında ton çeşidi verilir): [ad, neden, figuran]
 static func coz(n: Node3D) -> Array:
+	son_aday = []
 	var c := _coz(n)
 	if YENISI.has(str(c[0])):
 		var y := guncel(str(c[0]))
@@ -184,7 +66,37 @@ static func coz(n: Node3D) -> Array:
 		return ["", "child (%s)" % c[1], false]
 	if c.size() < 3:
 		c.append(false)
+	if bool(c[2]) and OKCU.has(str(c[0])) and not n.has_meta("gderi_model") and n.find_child("Bow", true, false):
+		var ok := _sec(n, OKCU[c[0]])
+		if ok != "" and not (ok in YUZSUZ and _konusan(n)):
+			c = [ok, "%s, yaylı" % c[1], true]
 	return c
+
+
+## Yeniçerinin modeli dolamasının renginden: sahne kırmızı, mavi, yeşil dolama veriyordu ama hepsi kırmızı modeli giyip aynı adam oluyordu
+static func yeniceri(c: Color) -> String:
+	if c.s < 0.15:
+		return "asker_yeniceri"
+	if c.h > 0.47 and c.h < 0.78:
+		return "asker_yeniceri_mavi"
+	return "asker_yeniceri_yesil" if c.h > 0.2 and c.h <= 0.47 else "asker_yeniceri"
+
+
+static func _konusan(n: Node3D) -> bool:
+	return n.has_meta("spk") and str(n.get_meta("spk")) != ""
+
+
+## Geliştirme uyarısı: tarafı ve tipi yazılmamış kişi başlığından 1453'lü sayıldı. Yeni sahnede gderi_model ya da gderi_tip yaz
+static var _tipsizler := {}
+
+
+static func _tipsiz(n: Node3D, neden: String) -> void:
+	if not OS.is_debug_build():
+		return
+	var yer := str(n.owner.name) if n.owner else str(GameState.current_chapter)
+	if not _tipsizler.has(yer + neden):
+		_tipsizler[yer + neden] = true
+		print("KADRO tipsiz kişi (%s, %s): 1453 kadrosundan giydirildi; gderi_model ya da gderi_tip metası yaz" % [yer, neden])
 
 
 static func _coz(n: Node3D) -> Array:
@@ -197,7 +109,7 @@ static func _coz(n: Node3D) -> Array:
 		return [zm if var_mi(zm) else "", "model=" + zm, true]
 	# Adlı konuşan önce: tip metası figüran içindir (adlıyı genel tipe düşürmez)
 	if spk != "" and not spk in SPK_GENEL and not SPK_TIPI.has(spk):
-		var ad := str(SPK_AD.get(spk, ""))
+		var ad := str(donem_ek.get(spk, SPK_AD.get(spk, "")))
 		if ad == "tolga":
 			ad = _tolga_ad(n)
 			if ad == "":
@@ -210,6 +122,9 @@ static func _coz(n: Node3D) -> Array:
 	tip = _gorunus_tipi(n, tip)
 	if tip != "":
 		if not TIP.has(tip):
+			# tip yerine doğrudan model adı yazılmış (mehter takımı "osm_sarikli_er" eski bebekte kalıyordu)
+			if var_mi(tip):
+				return [tip, "tip=" + tip, true]
 			push_warning("GDeri: bilinmeyen gderi_tip " + tip)
 			return ["", "tip=%s bilinmiyor" % tip]
 		var adaylar: Array = TIP[tip]
@@ -239,11 +154,25 @@ static func _coz(n: Node3D) -> Array:
 			return [_sec(n, ["biz_papaz"]), "hat=kamelaukion+kara cüppe", true]
 		if PERSON_SAPKA.has(hat):
 			return [_sec(n, PERSON_SAPKA[hat]), "hat=" + hat, true]
+		# ASCI 44: 1453'te tipsiz sarıklı eski bebekte kalıyordu (41o azapları, 19 ve 38o devriyesi); cüppeli olan esnaf
+		if hat == "turban" and GameState.current_chapter >= 8:
+			_tipsiz(n, "hat=turban")
+			return [_sec(n, TIP["osm_esnaf"] if (n as Person).robe.a > 0.0 else TIP["osm_azap"]), "hat=turban", true]
+		# Türü yazılmamış, 1453 başlıklı son kişiler: kimse eski bebeğe düşmesin (çağdaş sahnelerde bu başlıklar yok)
+		var son_tip := str({"hood": "biz_kesis", "plume": "ceneviz_tuccar", "berretta": "ceneviz_tuccar",
+			"scarf": "biz_kadin" if (n as Person).skirt else "osm_isci", "bun": "biz_kadin"}.get(hat, ""))
+		if son_tip != "" and GameState.current_chapter >= 8 and TIP.has(son_tip) and not (TIP[son_tip] as Array).is_empty():
+			_tipsiz(n, "hat=" + hat)
+			return [_sec(n, TIP[son_tip]), "hat=" + hat, true]
 		return ["", "hat=" + hat]
 	if n is Soldier:
 		var sh := str((n as Soldier).hat)
+		if sh == "bork":
+			return [_sec(n, [yeniceri((n as Soldier).coat)]), "soldier hat=bork", true]
 		if SOLDIER_SAPKA.has(sh):
 			return [_sec(n, SOLDIER_SAPKA[sh]), "soldier hat=" + sh, true]
+		if sh in ["", "none"]:      # başı açık er (siperde soyunmuş kazıcı): ordugâh işçisi
+			return [_sec(n, TIP["osm_isci"]), "soldier başı açık", true]
 		return ["", "soldier hat=" + sh]
 	if n is Hikmet:
 		# G27: Hikmet'in modeli (pijama, hırka, gözlük; yüzü sözlük olduğundan YUZ tablosuna düşmez)
@@ -324,13 +253,20 @@ static func tohum(n: Node3D) -> int:
 	return absi(h)
 
 
-## Aynı tipte birden çok aday: kişinin tohumundan seçim
+## Aynı tipte birden çok aday: kişinin tohumundan seçim. son_aday: bu seçimin öbür adayları (g_deri_cesit.gd komşusuna bakıp değiştirir)
+static var son_aday: Array = []
+
 static func _sec(n: Node3D, adaylar: Array) -> String:
 	var var_olan: Array = []
 	for a in adaylar:
 		var g := guncel(str(a))
 		if var_mi(g):
 			var_olan.append(g)
+	if _konusan(n):
+		var yuzlu := var_olan.filter(func(a): return not a in YUZSUZ)
+		if not yuzlu.is_empty():
+			var_olan = yuzlu
+	son_aday = var_olan
 	if var_olan.is_empty():
 		return ""
 	return var_olan[tohum(n) % var_olan.size()]

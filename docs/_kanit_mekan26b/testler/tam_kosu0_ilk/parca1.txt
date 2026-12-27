@@ -1,0 +1,274 @@
+PARSECHECK PASS scripts=386
+ESYATEST sayac { "kayit": 36, "uyanan": 33, "tekme": 7, "kosu": 2, "itme": 0, "patlama": 22, "destek": 2, "dusme": 0, "havada": 0, "gomuk": 0, "tikama": 0, "sinir": 0, "dusen": 2 } en_cok_uyanik=12
+ESYATEST PASS
+bayrak: 202 yalnız kendi bölümünde okunan: 61 okunmayan: 21 izinli: 21 sorun: 0
+INLINECHECK PASS (725 anahtar, 0 sorun)
+VOICERULES PASS (9928 anahtar, 0 sorun)
+EXPORTREFS PASS
+kuşatma sonucu: 76  okunan: 76  okunmayan: 0  izinli: 1  hiç iz bırakmayan bölüm: 0 ()
+JOURNEY ok: 68 kart
+VOICEGAIN: 0 seslendirilmiş replik seviye tablosunda yok
+AUTOTEST PASS chapter=0 variant= froze=true sur=yeni
+AUTOTEST PASS chapter=2 variant= outcome=2.1 stumbles=1 telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=10497 en_uzun_bosluk_ms=1050 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=220 bosalt_ms=-1
+AUTOTEST PASS chapter=2 variant=red outcome=2.5 stumbles=0 telsiz=3
+AUTOTEST PASS chapter=3 variant=tea outcome=3.5 sadakat=50 rel=1 baski=0 machine=free
+AUTOTEST PASS chapter=3 variant=radio outcome=3.3 sadakat=55 rel=0 baski=0 machine=free
+AUTOTEST PASS chapter=4 variant=market branch=4a start=market outcome=4a.1 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=4 variant=fez branch=4a start=tent outcome=4a.2 catches=0 fez=true telsiz=3
+AUTOTEST PASS chapter=5 variant=confiscated machine=confiscated outcome=5.2 telsiz=4 rel=0
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=12504 en_uzun_bosluk_ms=1082 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=456 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant=b branch=6a outcome=6a.2 paradox=0 mistakes=0 telsiz=4
+AUTOTEST PASS chapter=6 variant=byz branch=6b outcome=6b.1 paradox=0 mistakes=0 telsiz=4
+YUKLEMEAUDIT_ADAY scene=chapter6 evre=acilis toplam_ms=44650 en_uzun_bosluk_ms=1103 kaynak=sehir_3547>kare ilk_kare_ms=1272 bosalt_ms=-1
+AUTOTEST PASS chapter=6 variant=byzgive branch=6b outcome=6b.1 paradox=0 mistakes=0 telsiz=4
+YUKLEMEAUDIT_ADAY scene=chapter7 evre=acilis toplam_ms=45722 en_uzun_bosluk_ms=1188 kaynak=props>props ilk_kare_ms=1722 bosalt_ms=-1
+AUTOTEST PASS chapter=7 variant=form branch=7a outcome=7.1 extras=[] sadakat=70 baski=0 hour=14.0
+YUKLEMEAUDIT_ADAY scene=chapter7 evre=acilis toplam_ms=47186 en_uzun_bosluk_ms=1066 kaynak=sehir_289>props ilk_kare_ms=1512 bosalt_ms=-1
+AUTOTEST PASS chapter=7 variant=byzniko branch=7b outcome=7.2 extras=[] sadakat=55 baski=2 hour=12.5
+AUTOTEST PASS chapter=8 variant=ride machine=free outcome=8.4 parts=["capacitor", "antenna", "tape"] catches=0 called=false solid=0
+AUTOTEST PASS chapter=8 variant=call machine=free outcome=8.1 parts=["capacitor", "antenna", "tape"] catches=0 called=true solid=0
+AUTOTEST PASS chapter=8 variant=unknown machine=free outcome=8.1 parts=["capacitor", "antenna", "tape"] catches=0 called=false solid=0
+AUTOTEST PASS chapter=8y variant=opened outcome=8Y.1 id=seal warnings=0 lowered=0 radio=true
+YUKLEMEAUDIT_ADAY scene=chapter9 evre=acilis toplam_ms=11434 en_uzun_bosluk_ms=1004 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=452 bosalt_ms=-1
+AUTOTEST PASS chapter=9 variant= route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=4 merak=0
+YUKLEMEAUDIT_ADAY scene=chapter9 evre=acilis toplam_ms=11986 en_uzun_bosluk_ms=1154 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=471 bosalt_ms=-1
+AUTOTEST PASS chapter=9 variant=arch route= byz=true offers=["theodoros"] outcome=9.5 telsiz=4 merak=0
+VISAUDIT meshhidden key=D9_H_HERE scene=chapter9.tscn speaker=SPK_HIKMET by=Skeleton3D/Horse mesh=ArrayMesh size=(0.8, 2.9, 2.1) at=(-8.400001, 0.0, 3.9) box=(-7.7, 0.0, 5.4) eye=(-11.4, 1.6, -3.9) head=(-5.5, 1.6, 12.5) src=Chapter9>CampDay>Node3D>Node3D>Armature>Skeleton3D>Horse
+YUKLEMEAUDIT_ADAY scene=chapter9 evre=acilis toplam_ms=12637 en_uzun_bosluk_ms=1085 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=433 bosalt_ms=-1
+AUTOTEST PASS chapter=9 variant=hikmet route=A byz=false offers=["kadri", "miner"] outcome=9.1 telsiz=3 merak=0
+YUKLEMEAUDIT_ADAY scene=chapter10 evre=acilis toplam_ms=12115 en_uzun_bosluk_ms=1019 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=507 bosalt_ms=-1
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0
+AUTOTEST PASS chapter=10 variant=byz outcome=10O.1 tries=0 envoy=true merak=0
+YUKLEMEAUDIT_ADAY scene=chapter11 evre=acilis toplam_ms=43823 en_uzun_bosluk_ms=1167 kaynak=props>baglama_deniz ilk_kare_ms=1157 bosalt_ms=-1
+AUTOTEST PASS chapter=11 variant=arrest outcome=11.1 persuade=25 sadakat=55 baski=0
+YUKLEMEAUDIT_ADAY scene=chapter11 evre=acilis toplam_ms=46136 en_uzun_bosluk_ms=1140 kaynak=props>baglama_deniz ilk_kare_ms=1220 bosalt_ms=-1
+AUTOTEST PASS chapter=11 variant=helpwall outcome=11.3 persuade=25 sadakat=30 baski=0
+AUTOTEST PASS chapter=11 variant=niko outcome=11.6 persuade=25 sadakat=55 baski=0
+AUTOTEST PASS chapter=12 variant=repair outcome=12.4 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+AUTOTEST PASS chapter=12 variant=nihat outcome=12.1 merak=4 paradox=0 tries=0 key=1 honest=true tezkire=true
+YUKLEMEAUDIT_ADAY scene=chapter13 evre=tolga_camp toplam_ms=11007 en_uzun_bosluk_ms=1092 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=576 bosalt_ms=-1
+AUTOTEST PASS chapter=13 variant=wrong version=garage outcome=13.3 window=8.4 tolga=T3 hikmet=
+AUTOTEST PASS chapter=13 variant=w4 version=w4 outcome=13.1 window=8.4 tolga=T1 hikmet=
+AUTOTEST PASS chapter=10b variant= outcome=10B.1 quality=0 risk=1 calc=phone paradox=15
+YUKLEMEAUDIT_ADAY scene=chapter10b evre=acilis toplam_ms=12095 en_uzun_bosluk_ms=1015 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=501 bosalt_ms=-1
+AUTOTEST PASS chapter=10b variant=tape outcome=10B.1 quality=2 risk=0 calc=phone paradox=15
+YUKLEMEAUDIT_ADAY scene=chapter10z evre=acilis toplam_ms=12015 en_uzun_bosluk_ms=1008 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=491 bosalt_ms=-1
+AUTOTEST PASS chapter=10z variant=noleb outcome=10Z.1 good=3 burnt=0 leblebi=false
+YUKLEMEAUDIT_ADAY scene=chapter10g evre=acilis toplam_ms=9446 en_uzun_bosluk_ms=1216 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=809 bosalt_ms=-1
+AUTOTEST PASS chapter=10g variant=late outcome=10G.2 step=3 merak=1
+AUTOTEST PASS chapter=10l variant=collapse outcome=10L.3 progress=3 candle=9.5 heard=false
+AUTOTEST PASS chapter=16 variant=leb outcome=16.2 ch13=13.2 pecks=0
+AUTOTEST PASS chapter=10h variant=save outcome=10H.1 truth=3 direnc=3 paradox=10
+AUTOTEST PASS chapter=10h variant=pass outcome=10H.1 truth=1 direnc=0 paradox=0
+YUKLEMEAUDIT_ADAY scene=chapter12b evre=acilis toplam_ms=45922 en_uzun_bosluk_ms=1099 kaynak=sehir_289>kare ilk_kare_ms=1271 bosalt_ms=-1
+AUTOTEST PASS chapter=12b variant=d2 outcome=12B.1 world= honest=true
+AUTOTEST PASS chapter=14 variant=recruit outcome=14.3 nihat=N1 tolga=T4 sicil= cuma=
+AUTOTEST PASS chapter=14 variant=sicil_good outcome=14.1 nihat=N1 tolga=T1 sicil=good cuma=31O.1
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=empty_desk route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=missed final=empty_desk T=T2 H=H1 N=N1 W=W1 fixed=false
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=night_shift route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=recruit final=night_shift T=T4 H=H1 N=N1 W=W1 fixed=false
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=new_model route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=newmodel final=new_model T=T1 H=H1 N=N3 W=W1 fixed=false
+SCRIPT ERROR: Trying to assign value of type 'Nil' to a variable of type 'PackedVector3Array'.
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=fixed_mostly route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=fixed final=fixed_mostly T=T1 H=H1 N=N1 W=W2 fixed=true
+JOURNEY cards=68 path=16 decisions=13 edges=15 overlap=0 final=envoy_to_venice route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10g,ch11,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=w6 final=envoy_to_venice T=T1 H=H1 N=N1 W=W6 fixed=false
+JOURNEY cards=68 path=16 decisions=13 edges=15 overlap=0 final=tunnel_truce route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10l,ch11,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=w13 final=tunnel_truce T=T1 H=H1 N=N1 W=W13 fixed=false
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=sealed_garage route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=sealed final=sealed_garage T=T2 H=H2 N=N1 W=W1 fixed=false
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=ordinary_monday route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant=fates final=ordinary_monday T=T1 H=H1 N=N1 W=W1 fixed=false
+AUTOTEST PASS chapter=17 variant= outcome=17.1 saved=3 fell=false lost=false next=chapter18b.tscn shot=true chain=false rescue_t=40 genoese=0
+AUTOTEST PASS chapter=17 variant=chain outcome=17.1 saved=3 fell=false lost=false next=chapter18b.tscn shot=true chain=true rescue_t=52 genoese=0
+AUTOTEST PASS chapter=17 variant=edirne_policy vlad=policy who=greek answer=flat caesar=salad future=told side=B
+YUKLEMEAUDIT_ADAY scene=chapter18 evre=acilis toplam_ms=10791 en_uzun_bosluk_ms=1020 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=239 bosalt_ms=-1
+WARN_FREE_NO_OBJECTIVE scene=chapter18.tscn
+AUTOTEST PASS chapter=18 variant=crooked outcome=18.2 built=6 misses=12 taped=0 twins=false captive=false next=
+YUKLEMEAUDIT_ADAY scene=chapter18 evre=acilis toplam_ms=10605 en_uzun_bosluk_ms=1009 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=184 bosalt_ms=-1
+AUTOTEST PASS chapter=18 variant=captive outcome=18.1 built=6 misses=0 taped=0 twins=false captive=true next=chapter19.tscn
+AUTOTEST PASS chapter=19 variant=flee outcome=19.2 suspicion=0 tezkire=false saved=false grain=0
+AUTOTEST PASS chapter=19 variant=ship_bad outcome=19.1 suspicion=0 tezkire=false saved=false grain=-1
+AUTOTEST PASS chapter=20 variant=tape outcome=20.2 repair=10 knocks=0 arrows=true gun=3/4 gunner=5/5 niko=0 sur=yeni
+AUTOTEST PASS chapter=20 variant=niko_idle outcome=20.1 repair=10 knocks=0 arrows=true gun=3/4 gunner=4/4 niko=5 sur=yeni
+AUTOTEST PASS chapter=21 variant=fight outcome=21.1 bowls=2 tunnel=fight talk=iron trust=0 captive=false next= sur=yeni
+AUTOTEST PASS chapter=22 variant= outcome=22.1 hits=2 singed=false window=0.42-0.68
+AUTOTEST PASS chapter=22 variant=early outcome=22.3 hits=0 singed=false window=0.42-0.68
+YUKLEMEAUDIT_ADAY scene=chapter23 evre=acilis toplam_ms=41441 en_uzun_bosluk_ms=1026 kaynak=sehir_3547>kare ilk_kare_ms=1200 bosalt_ms=-1
+AUTOTEST PASS chapter=23 variant=creative outcome=23.2 deviation=3 card=true singed=false letter=false
+AUTOTEST PASS chapter=23 variant=osm outcome=23.1 deviation=0 card=true singed=false letter=false
+YUKLEMEAUDIT_ADAY scene=chapter24 evre=ayasofya toplam_ms=8594 en_uzun_bosluk_ms=1070 kaynak=sehir_923>horn.city.plan ilk_kare_ms=652 bosalt_ms=-1
+AUTOTEST PASS chapter=24 variant=niko_slow outcome=24.1 stumbles=0 kid=true niko=true steadied=1 kid_t=23.8
+AUTOTEST PASS chapter=25 variant=pass outcome=25.1 caught=0 candle=true tezkire=false marco=false sur=yeni
+YUKLEMEAUDIT_ADAY scene=chapter25 evre=acilis toplam_ms=11697 en_uzun_bosluk_ms=1135 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=451 bosalt_ms=-1
+AUTOTEST PASS chapter=25 variant=osm outcome=25.1 caught=0 candle=false tezkire=false marco=false sur=-
+VISAUDIT_ADAY float scene=chapter26.tscn who=Horse/Canli_at feet=(-0.2,0.4,19.7) floor=-0.52 gap=0.88 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+YUKLEMEAUDIT_ADAY scene=chapter26 evre=aya toplam_ms=7297 en_uzun_bosluk_ms=1166 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=253 bosalt_ms=-1
+AUTOTEST PASS chapter=26 variant=nophoto outcome=26.2 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=4/5
+AUTOTEST PASS chapter=26 variant=hold3 outcome=26.3 water=3 repaired=3 cleared=0 world=W11 gun=3/4 gunner=2/2
+VISAUDIT_ADAY float scene=chapter26.tscn who=Horse/Canli_at feet=(-0.2,0.4,19.7) floor=-0.49 gap=0.87 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+YUKLEMEAUDIT_ADAY scene=chapter26 evre=aya toplam_ms=7620 en_uzun_bosluk_ms=1010 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=264 bosalt_ms=-1
+AUTOTEST PASS chapter=26 variant=isidore outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=3/3
+VISAUDIT_ADAY float scene=chapter26.tscn who=Horse/Canli_at feet=(0.2,-0.6,20.8) floor=-1.11 gap=0.51 by=Chapter26>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26>Horse
+YUKLEMEAUDIT_ADAY scene=chapter26 evre=aya toplam_ms=6825 en_uzun_bosluk_ms=1060 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=234 bosalt_ms=-1
+AUTOTEST PASS chapter=26 variant=council_bad outcome=26.1 water=3 repaired=3 cleared=2 world= gun=3/4 gunner=5/5
+YUKLEMEAUDIT_ADAY scene=chapter17o evre=acilis toplam_ms=9822 en_uzun_bosluk_ms=1119 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=223 bosalt_ms=-1
+AUTOTEST PASS chapter=17o variant=kadri outcome=17O.1 acc=1.00 water=2 pours=10.1 kadri=true
+AUTOTEST PASS chapter=19o variant=hooks_ok outcome=19O.1 gap=10 gun=3/5 rifle=5
+AUTOTEST PASS chapter=20o variant=lose outcome=20O.1 hits=3 cracks=0 gun=3/4 gunner=0/1 duel=false bed= sur=yeni
+AUTOTEST PASS chapter=20o variant=named outcome=20O.1 hits=3 cracks=0 gun=3/4 gunner=2/2 duel=true bed= sur=yeni
+AUTOTEST PASS chapter=21o variant= outcome=21O.1 dug=6 raid=true ear=false
+AUTOTEST PASS chapter=22o variant= outcome=22O.1 saved=3 gun=3/4 warn=3 carry=0.75
+AUTOTEST PASS chapter=22o variant=blakh_ok outcome=22O.1 saved=3 gun=3/4 warn=5 carry=0.75
+YUKLEMEAUDIT_ADAY scene=chapter24o evre=acilis toplam_ms=11361 en_uzun_bosluk_ms=1108 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=467 bosalt_ms=-1
+AUTOTEST PASS chapter=24o variant=thermos outcome=24O.1 calmed=3 kadri=true tea=0 menu=false eclipse=false
+YUKLEMEAUDIT_ADAY scene=chapter26o evre=acilis toplam_ms=9452 en_uzun_bosluk_ms=1014 kaynak=bas:acilis>kare ilk_kare_ms=370 bosalt_ms=-1
+VISAUDIT_ADAY float scene=chapter26o.tscn who=Horse/Canli_at feet=(0.2,-0.4,20.8) floor=-1.14 gap=0.73 by=Chapter26o>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26o>Horse
+AUTOTEST PASS chapter=26o variant= outcome=26.1 water=3 ladders=3 gun=3/4 stones=1/1 gunner=1/1 oil=1/1 turgut=no
+VISAUDIT_ADAY float scene=chapter26o.tscn who=Horse/Canli_at feet=(0.2,-0.2,20.8) floor=-1.12 gap=0.92 by=Chapter26o>SurSetSahne>SurCerceve>SurOyun_mesoteikhion>OyunParcalari>Toprak_GedikOnarim>Toprak_GedikMolozRampa_Carp src=Chapter26o>Horse
+YUKLEMEAUDIT_ADAY scene=chapter26o evre=aya toplam_ms=7857 en_uzun_bosluk_ms=1137 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=276 bosalt_ms=-1
+AUTOTEST PASS chapter=26o variant=turgut_bad outcome=26.1 water=3 ladders=3 gun=3/4 stones=1/1 gunner=2/2 oil=1/1 turgut=yes
+AUTOTEST PASS chapter=42 variant=lose outcome=42.2 dir=4 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=1/7 pushed=2 late=0
+YUKLEMEAUDIT_ADAY scene=chapter44b evre=acilis toplam_ms=9649 en_uzun_bosluk_ms=1240 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=273 bosalt_ms=-1
+AUTOTEST PASS chapter=44 variant=blab outcome=44.2 light=phone battery=4.1 bumps=4 hits=0 rescued=false kid=false
+YUKLEMEAUDIT_ADAY scene=chapter44b evre=acilis toplam_ms=8805 en_uzun_bosluk_ms=1006 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=274 bosalt_ms=-1
+AUTOTEST PASS chapter=44 variant=hit outcome=44.1 light=phone battery=2.9 bumps=8 hits=2 rescued=false kid=false
+YUKLEMEAUDIT_ADAY scene=chapter43o evre=acilis toplam_ms=12247 en_uzun_bosluk_ms=1143 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=553 bosalt_ms=-1
+AUTOTEST PASS chapter=43 variant=dive outcome=43O.1 bad=1 lessons=3 soup=false flown=1503 battery=0
+WARN_PORTRAIT_STUDIO speaker=SPK_SOLDIER key=D28O_S_BALL scene=chapter28o.tscn
+AUTOTEST PASS chapter=28o variant=edirne_ok outcome=28O.1 stakes=4 slips=0 hit=true master=false roller_every=6.0 rollers=1 sur=yeni
+YUKLEMEAUDIT_ADAY scene=chapter30 evre=acilis toplam_ms=11827 en_uzun_bosluk_ms=1217 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=229 bosalt_ms=-1
+AUTOTEST PASS chapter=30 variant=lose outcome=30.2 gun=3/4 pushed=0 boarders=2 duel=false rifle=4
+YUKLEMEAUDIT_ADAY scene=chapter30o evre=acilis toplam_ms=11283 en_uzun_bosluk_ms=1113 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=256 bosalt_ms=-1
+AUTOTEST PASS chapter=30o variant=lose outcome=30O.2 stones=4/4 gunner=0/1 tower=false fell=true guards=10 pokes=0 flee=fade pushed=false
+AUTOTEST PASS chapter=32o variant=late outcome=32O.2 bundles=4/6 earth=1 arrows=0 rungs=6 bad=0 hits=0/3 fires=6 greek=1/1 hasan=water sur=yeni
+AUTOTEST PASS chapter=32o variant=council_ok outcome=32O.1 bundles=6/6 earth=2 arrows=0 rungs=6 bad=0 hits=3/3 fires=6 greek=2/2 hasan=water sur=yeni
+AUTOTEST PASS chapter=37o variant=trespass outcome=37O.1 beats=12/16 arrows=0 falls=0 barrels=5/5 cuts=0 stones=0 slips=0 burns=0 duel=true caught=1 sur=yeni
+AUTOTEST PASS chapter=38o variant=hooks_bad outcome=38O.1 oars=11 arrows=0 forks=3/3 fire=true pulled=true oil=false snaps=0 splashes=0 explored=15.6 helper=false slips=0
+YUKLEMEAUDIT_ADAY scene=chapter39o evre=acilis toplam_ms=8670 en_uzun_bosluk_ms=1059 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=250 bosalt_ms=-1
+AUTOTEST PASS chapter=39o variant=pass outcome=39O.1 flags=6/6 lost=0 wrong=0 door=98 broke=false tez=1 struggle=0 lowered=true roof=83 answer=write called=true axes=2
+YUKLEMEAUDIT_ADAY scene=chapter31o evre=eyup toplam_ms=9283 en_uzun_bosluk_ms=1163 kaynak=horn.water>horn.city.plan ilk_kare_ms=287 bosalt_ms=-1
+AUTOTEST PASS chapter=31o variant=late outcome=31O.2 house=true(156) falls=1 signs=3 wrong=2 sun=false lashes=3 miss=1 scaff=true mats=5/8 err=49
+AUTOTEST PASS chapter=33o variant=wide outcome=33O.2 stones=4 hits=0 falls=0 water=0 hidden=false gift=refuse warn=hit big=false
+AUTOTEST PASS chapter=35o variant= outcome=35O.1 loose=0 swept=0 broke=false slips=0 snaps=0 logs=0/0 oxen=3
+AUTOTEST PASS chapter=17 variant=route first=res://scenes/chapter42b.tscn
+AUTOTEST PASS chapter=27 variant=leave outcome=27.2 stayed=0 brig=false genoese=false
+AUTOTEST PASS chapter=27 variant=toll outcome=27.1 stayed=2 brig=false genoese=true
+AUTOTEST PASS ladder y=6.00 z=-2.68
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=7 kicks=0 finishers=3 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=5 parries=4 kicks=2 finishers=5 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+WARN_PORTRAIT_STUDIO speaker=SPK_LOOKOUT key=D20_L_WARN_1 scene=arena.tscn
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=5 kicks=0 finishers=4 cannon_hits=0 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=4 parries=4 kicks=0 finishers=3 cannon_hits=3 gun_hits=0 gunner=0/0 hp=100
+AUTOTEST PASS arena side=O waves=3 kills=4 parries=4 kicks=2 finishers=3 cannon_hits=3 gun_hits=0 gunner=0/0 hp=82
+AUTOTEST PASS arena side=B waves=3 kills=4 parries=5 kicks=0 finishers=2 cannon_hits=0 gun_hits=4 gunner=0/0 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=6 parries=6 kicks=2 finishers=5 cannon_hits=0 gun_hits=3 gunner=0/0 hp=26
+AUTOTEST PASS arena side=B waves=3 kills=5 parries=5 kicks=0 finishers=3 cannon_hits=0 gun_hits=0 gunner=3/3 hp=82
+AUTOTEST PASS arena side=O waves=3 kills=5 parries=4 kicks=2 finishers=4 cannon_hits=0 gun_hits=0 gunner=3/3 hp=82
+KUMKATALOG PASS kayit=15
+KUMBELGE PASS
+KUMEDITOR PASS 
+AUTOTEST PASS chapter=kum_editor
+FXCHECK base=1.0 during=0.020 after=1.00 slow=0.30 back=1.00 ok
+FXCHECK base=3.0 during=0.060 after=3.00 slow=0.90 back=3.00 ok
+FXCHECK override=2.00 ok
+FXCHECK PASS
+CAMCHECK PASS
+PORTRAITCHECK PASS speakers=140 generic=
+PLAYTESTCHECK PASS
+SMOOTHCHECK frames=358 mean_step=0.0222 cv=0.00 still_frames=0
+SMOOTHCHECK PASS
+UIFIT ekran (1280.0, 720.0)
+UIFIT kök main tr: panel [P: (80.0, 91.5), S: (563.0, 537.0)]
+UIFIT kök pause tr: panel [P: (358.5, 57.5), S: (563.0, 605.0)]
+UIFIT kök main en: panel [P: (80.0, 91.5), S: (573.0, 537.0)]
+UIFIT kök pause en: panel [P: (353.5, 57.5), S: (573.0, 605.0)]
+UIFIT PASS
+GUNCELLEMECHECK PASS denetim=189 hata=0
+PLAYCHECK 35o köprü 81 sn, düşüş 0, gevşek 0, kalaslar ["tight", "tight", "tight", "tight", "tight", "tight"]
+PLAYCHECK PASS
+ACHCHECK PASS
+ROUTE side=B seq=[42, 36, 29, 17, 18, 19, 20, 30, 21, 22, 23, 24, 44, 25, 26, 27] numbers=13..28 after13=29
+ROUTE side=O seq=[33, 34, 35, 28, 41, 37, 29, 17, 18, 19, 20, 30, 21, 22, 23, 24, 43, 25, 32, 26, 38, 39, 31, 27] numbers=13..36 after13=37
+ROUTECHECK PASS
+SNAP B: Büro → [42, 36, 29] → 17
+SNAP B (eski kayıt): Büro → [42, 36, 29] → 17
+SNAP O: Büro → [33, 34, 35, 28, 41, 37, 29] → 17
+SNAP O (eski kayıt): Büro → [33, 34, 35, 28, 41, 37, 29] → 17
+SNAPCHECK PASS
+WORLDCHECK PASS regions=13 landmarks=35
+FLIGHTCHECK camp sur_isin=126 bos=0 []
+FLIGHTCHECK camp landmarks=9 forms=12 perches=3
+FLIGHTCHECK walls sur_isin=126 bos=0 []
+FLIGHTCHECK walls landmarks=9 forms=12 perches=3
+FLIGHTCHECK v2_camp konma=["aya", "column", "galata"] ham=["aya", "ist_blakherna", "ist_konstantin", "ist_tauri", "ist_arkadius", "ist_markianos", "ist_anemodoulion", "ist_galata_kulesi", "ist_galata_sur", "ist_san_domenico", "ist_palazzo_comune", "ist_studios", "ist_mokios", "ist_halic_eugenios", "ist_halic_venedik", "ist_halic_petrion", "ist_hipodrom", "ist_augustaion", "ist_milion", "ist_aya_irini", "ist_sergios", "ist_buyuk_saray", "ist_khalke", "ist_zeuksippos", "ist_nea", "ist_havariyun", "ist_pantokrator", "ist_khora", "ist_pammakaristos", "ist_blakhernai_kilise", "ist_altin_kapi", "ist_pege", "ist_romanos", "ist_kharisios", "ist_kerkoporta", "ist_bozdogan"]
+FLIGHTCHECK v2_camp isaretler=["AYASOFYA(Ayasofya)", "HIPODROM(Hipodrom)", "KONSTANTIN(Konstantin Sütunu)", "HAVARIYUN(Havariyun Kilisesi)", "BOZDOGAN(Bozdoğan Kemeri)", "ZINCIR(Haliç Zinciri)", "GALATA(Galata Kulesi)", "BLAKHERNA(Blakherna Sarayı)", "SURLAR(Theodosius Surları)", "TAURI(Theodosius Forumu)", "ARKADIUS(Arkadius Sütunu)", "MARKIANOS(Kıztaşı)", "ANEMODOULION(Anemodoulion)", "STUDIOS(Studios Manastırı)", "MOKIOS(Mokios Sarnıcı)", "HALIC_VENEDIK(Venedik Mahallesi)", "AUGUSTAION(Augustaion ve Iustinianus Sütunu)", "MILION(Milion)", "AYA_IRINI(Aya İrini)", "SERGIOS(Küçük Ayasofya)", "BUYUK_SARAY(Büyük Saray Harabeleri)", "KHALKE(Khalke Kapısı)", "ZEUKSIPPOS(Zeuksippos Hamamı)", "NEA(Nea Ekklesia)", "PANTOKRATOR(Pantokrator Manastırı)", "KHORA(Kariye (Khora) Manastırı)", "PAMMAKARISTOS(Pammakaristos Manastırı)", "BLAKHERNAI_KILISE(Blakherna Meryem Kilisesi)"]
+FLIGHTCHECK v2_camp landmarks=28 forms=12 perches=3 noktalar_tamam=43/43 halic_su=true
+FLIGHTCHECK v2_walls konma=["aya", "column", "galata"] ham=["aya", "ist_blakherna", "ist_konstantin", "ist_tauri", "ist_arkadius", "ist_markianos", "ist_anemodoulion", "ist_galata_kulesi", "ist_galata_sur", "ist_san_domenico", "ist_palazzo_comune", "ist_studios", "ist_mokios", "ist_halic_eugenios", "ist_halic_venedik", "ist_halic_petrion", "ist_hipodrom", "ist_augustaion", "ist_milion", "ist_aya_irini", "ist_sergios", "ist_buyuk_saray", "ist_khalke", "ist_zeuksippos", "ist_nea", "ist_havariyun", "ist_pantokrator", "ist_khora", "ist_pammakaristos", "ist_blakhernai_kilise", "ist_altin_kapi", "ist_pege", "ist_romanos", "ist_kharisios", "ist_kerkoporta", "ist_bozdogan"]
+FLIGHTCHECK v2_walls isaretler=["AYASOFYA(Ayasofya)", "HIPODROM(Hipodrom)", "KONSTANTIN(Konstantin Sütunu)", "HAVARIYUN(Havariyun Kilisesi)", "BOZDOGAN(Bozdoğan Kemeri)", "ZINCIR(Haliç Zinciri)", "GALATA(Galata Kulesi)", "BLAKHERNA(Blakherna Sarayı)", "SURLAR(Theodosius Surları)", "TAURI(Theodosius Forumu)", "ARKADIUS(Arkadius Sütunu)", "MARKIANOS(Kıztaşı)", "ANEMODOULION(Anemodoulion)", "STUDIOS(Studios Manastırı)", "MOKIOS(Mokios Sarnıcı)", "HALIC_VENEDIK(Venedik Mahallesi)", "AUGUSTAION(Augustaion ve Iustinianus Sütunu)", "MILION(Milion)", "AYA_IRINI(Aya İrini)", "SERGIOS(Küçük Ayasofya)", "BUYUK_SARAY(Büyük Saray Harabeleri)", "KHALKE(Khalke Kapısı)", "ZEUKSIPPOS(Zeuksippos Hamamı)", "NEA(Nea Ekklesia)", "PANTOKRATOR(Pantokrator Manastırı)", "KHORA(Kariye (Khora) Manastırı)", "PAMMAKARISTOS(Pammakaristos Manastırı)", "BLAKHERNAI_KILISE(Blakherna Meryem Kilisesi)"]
+FLIGHTCHECK v2_walls landmarks=28 forms=12 perches=3 noktalar_tamam=43/43 halic_su=true
+FLIGHTCHECK PASS
+WALKCHECK landwalls noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=118/199 şekil=9383 kutu=8910 üçgen=276728
+WALKCHECK horn_wall_o noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=117/198 şekil=9149 kutu=8875 üçgen=258374
+WALKCHECK byz_aya noktalar=384 zeminsiz=0 aşağıda=0 ev ışını=117/198 şekil=9122 kutu=8848 üçgen=239974
+WALKCHECK yürüyüş: yol=12.6 m, ayak=-4.0 zemin≈-4.0
+WALKCHECK su: dönüş=(-680, 18.5, -900)
+WALKCHECK galata zemin aşağıda: dünya (-1025, -1275) görünen≈26.5 çarpma 22.3
+WALKCHECK galata noktalar=384 zeminsiz=0 aşağıda=1 ev ışını=117/198 şekil=9149 kutu=8879 üçgen=259853
+WALKCHECK PASS
+MAPCHECK su uyuşmuyor: piksel (633, 1433) dünya (700, -0) doku=kara dünya=su
+MAPCHECK doku 2267x1600, su/kara uyumu 100.0%
+MAPCHECK 24: alan=byz_walls oyuncu (-1248, -271) piksel (668.0, 652.0) mini=true
+MAPCHECK 20: alan=<null> oyuncu (-1717, -268) piksel (356.0, 654.0) mini=true
+MAPCHECK 27: alan=galata oyuncu (-917, -1300) piksel (1500.0, 355.0) mini=true
+MAPCHECK 14: alan=false mini=false
+MAPCHECK PASS
+QUIPCHECK kovalar=52
+QUIPCHECK PASS
+CREATORCHECK PASS cards=71 story=20 siege_B=16 siege_O=24 finale=4 cols=5
+CITYCHECK 24: kaynak=v2 (IstHayatYakin) gece=false hedef=23 etkin=8
+CITYCHECK 24 v2: açılış yüklemesi 7.4 sn (sakin=30)
+CITYCHECK 24 v2 @(-1248, -271): sivil=13 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 5, "woman": 3, "child": 2, "porter": 2, "monk": 1 } µs=414 (en uzun kare 6304, 603 kare)
+CITYCHECK 24 v2 @(-1283, -293): sivil=19 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 6, "woman": 6, "child": 3, "porter": 4 } µs=702 (en uzun kare 6433, 660 kare)
+CITYCHECK 24 v2 @(-1231, -216): sivil=17 devriye=0 evde=0 havada=0 suda=0 kopuk=0 roller={ "woman": 6, "man": 5, "porter": 2, "priest": 1, "child": 3 } µs=668 (en uzun kare 2771, 756 kare)
+CITYCHECK 24 v2: kare süresi (en kötü nokta ortalaması) 702 µs
+CITYCHECK 31o: kaynak=v2 (IstHayatYakin) gece=false hedef=19 etkin=11
+CITYCHECK 31o v2: açılış yüklemesi 9.6 sn (sakin=30)
+CITYCHECK 31o v2 @(-1684, -309): sivil=16 devriye=2 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 6, "woman": 3, "child": 1, "porter": 2, "monk": 2, "priest": 2 } µs=486 (en uzun kare 4419, 798 kare)
+CITYCHECK 31o v2 @(-1629, -366): sivil=18 devriye=1 evde=0 havada=0 suda=0 kopuk=0 roller={ "man": 10, "woman": 4, "child": 2, "porter": 1, "monk": 1 } µs=543 (en uzun kare 6527, 774 kare)
+CITYCHECK 31o v2 @(-1706, -233): sivil=14 devriye=2 evde=0 havada=0 suda=0 kopuk=0 roller={ "woman": 4, "porter": 3, "priest": 1, "man": 5, "child": 1 } µs=568 (en uzun kare 5325, 786 kare)
+CITYCHECK 31o v2: kare süresi (en kötü nokta ortalaması) 568 µs
+CITYCHECK PASS
+STREETCHECK PASS
+FOCUSCHECK PASS
+AUTOTEST PASS traversal checks=16
+AUTOTEST chapter=3 -> 4 outcome=3.3
+AUTOTEST PASS chapter=4 variant= branch=4a start=tent outcome=4a.1 catches=0 fez=true telsiz=3
+YUKLEMEAUDIT_ADAY scene=chapter7 evre=acilis toplam_ms=41256 en_uzun_bosluk_ms=1079 kaynak=props>baglama_deniz ilk_kare_ms=1334 bosalt_ms=-1
+AUTOTEST chapter=7 -> 8 outcome=7.1
+AUTOTEST PASS chapter=8 variant= machine=free outcome=8.1 parts=["capacitor", "antenna", "tape"] catches=0 called=false solid=0
+AUTOTEST chapter=9 -> 10 outcome=9.6
+AUTOTEST PASS chapter=10 variant= outcome=10O.1 tries=0 envoy=false merak=0
+AUTOTEST chapter=10b -> 11 outcome=10B.1
+AUTOTEST PASS chapter=11 variant= outcome=11.2 persuade=25 sadakat=55 baski=1
+AUTOTEST chapter=10a -> chapter17.tscn outcome=10A.1
+AUTOTEST PASS chapter=17 variant= outcome=17.1 saved=3 fell=false lost=false next=chapter18b.tscn shot=true chain=false rescue_t=40 genoese=0
+YUKLEMEAUDIT_ADAY scene=chapter13 evre=tolga_camp toplam_ms=10570 en_uzun_bosluk_ms=1021 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=587 bosalt_ms=-1
+AUTOTEST chapter=13 -> 14 outcome=13.3
+AUTOTEST chapter=14 -> 15 outcome=14.1
+JOURNEY cards=68 path=17 decisions=14 edges=16 overlap=0 final=late_by_49_years route=ch0,ch1,ch2,ch3,ch4a,ch5,ch6a,ch7,ch8,ch9,ch10,ch11,ch12,ch13,ch14,ch15y,fin
+AUTOTEST review cards=27
+AUTOTEST PASS chapter=15 variant= final=late_by_49_years T=T3 H=H1 N=N1 W=W1 fixed=false
+SHARD 1/4 BITTI fail=1
+rc=1

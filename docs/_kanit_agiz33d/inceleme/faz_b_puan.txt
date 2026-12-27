@@ -1,0 +1,48 @@
+G33d Faz B ara kontrol (tur 1): iki taze kör inceleyici (yalnız Read), harita faz_b_harita.json.
+İnceleyici 1:
+PUAN K195 a=6 b=7 c=5 d=biraz abartılı   (nihat sonra)
+PUAN K303 a=5 b=5 c=5 d=doğal            (tolga sonra)
+PUAN K326 a=6 b=6 c=6 d=doğal            (nihat önce)
+PUAN K350 a=6 b=6 c=6 d=doğal            (theodoros önce)
+PUAN K496 a=6 b=6 c=4 d=doğal            (hikmet önce)
+PUAN K683 a=4 b=3 c=5 d=doğal            (tolga önce)
+PUAN K723 a=5 b=5 c=4 d=biraz abartılı   (fatih sonra)
+PUAN K778 a=3 b=2 c=5 d=doğal            (fatih önce)
+PUAN K834 a=7 b=7 c=6 d=biraz abartılı   (theodoros sonra)
+PUAN K845 a=7 b=7 c=6 d=biraz abartılı   (hikmet sonra)
+İnceleyici 2:
+PUAN K845 a=7 b=7 c=6 d=biraz abartılı
+PUAN K778 a=3 b=2 c=4 d=doğal
+PUAN K303 a=5 b=6 c=4 d=doğal
+PUAN K350 a=4 b=4 c=5 d=doğal
+PUAN K195 a=6 b=6 c=4 d=biraz abartılı
+PUAN K683 a=4 b=3 c=5 d=doğal
+PUAN K834 a=6 b=6 c=5 d=biraz abartılı
+PUAN K326 a=6 b=6 c=5 d=doğal
+PUAN K723 a=4 b=4 c=3 d=biraz abartılı
+PUAN K496 a=5 b=6 c=4 d=doğal
+Ortak bulgular: Fatih sonra "dudaklar şişik, yapıştırılmış plastik"; Nihat sonra "parlak kırmızı ruj"; Tolga "sabit
+gülümseme, Ü tek yana kayık" (kök: satır duygusu skeptic → alay 0,7 tek köşe); ağız içi düz koyu; dişler yalnız üstte
+ince şerit; A yakın planda "biraz abartılı". K723 şeridinde zaman sırası 0.86 → 1.07 → 0.97 (Fatih 43o satırı oyunda
+yeniden başlıyor; şerit aracı CSV sırasıyla alıyor).
+
+Tur 2 (faz_b2/, harita faz_b2_harita.json; dudak boyası yumuşak, konuşurken köşe ifadesi × 0,35, ağız içi derinlik
+henüz yok): iki TAZE kör inceleyici.
+İnceleyici 3:
+PUAN K410 a=6 b=7 c=5 d=biraz abartılı   (nihat sonra)
+PUAN K136 a=5 b=3 c=5 d=doğal            (fatih önce)
+PUAN K624 a=6 b=7 c=6 d=doğal            (tolga sonra)
+PUAN K582 a=6 b=7 c=6 d=doğal            (nihat önce)
+PUAN K237 a=6 b=6 c=5 d=biraz abartılı   (fatih sonra)
+PUAN K324 a=5 b=5 c=5 d=doğal            (tolga önce)
+İnceleyici 4:
+PUAN K324 a=4 b=4 c=5 d=doğal
+PUAN K237 a=5 b=5 c=4 d=biraz abartılı
+PUAN K582 a=6 b=7 c=5 d=doğal
+PUAN K624 a=6 b=6 c=6 d=doğal
+PUAN K136 a=3 b=2 c=4 d=doğal
+PUAN K410 a=7 b=7 c=5 d=biraz abartılı
+Sonuç: Tolga ≥ 6 (6/7/6 · 6/6/6). Fatih 6/6/5 · 5/5/4: < 6. Kök: (1) D43O_F_DARK_B hizalama çizelgesinde "Edepli"
+içinde 0,55–0,75 sn sessizlik boşluğu (ağız kelime içinde 4 kare kapalı; "kümeler halinde açılma"); (2) sakal üstünde
+dudak rengi "yapıştırılmış bant" (doku sakal kılı, dudak düz renk); (3) I'da açıklık E kadar. Görev kuralı gereği en iyi
+hâliyle Faz C'ye geçildi.

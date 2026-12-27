@@ -1,0 +1,16 @@
+VISAUDIT_ADAY burulma sahne=Chapter33o kisi=osmanli_isci@@Node3D@2281 yan=r kemik=omuz aci=-110 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter33o kisi=osmanli_isci@@Node3D@587 yan=r kemik=omuz aci=-127 is= esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter33o kisi=osmanli_isci@@Node3D@850 yan=r kemik=omuz aci=-132 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter33o kisi=osmanli_isci@@Node3D@2397 yan=r kemik=omuz aci=-125 is=hammer esya=arac
+VISAUDIT_ADAY burulma sahne=Chapter33o kisi=asker_yeniceri@@Node3D@1936 yan=l kemik=omuz aci=121 is=fall esya=-
+VISAUDIT_ADAY burulma sahne=Chapter33o kisi=asker_yeniceri@@Node3D@1936 yan=r kemik=omuz aci=-87 is=fall esya=-
+AYAKKAYMA_KAPSAM olculen=886 takilma=40
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn ceneviz_asker@@Node3D@3436 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.301 katman=1 anim=idle is= at=(-20.8, 5.2, 51.1)
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn ceneviz_asker@@Node3D@3667 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.300 katman=1 anim=idle is= at=(-23.8, 5.2, 51.1)
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn ceneviz_asker@@Node3D@3896 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.300 katman=1 anim=idle is= at=(-26.8, 5.2, 51.1)
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn venedik_denizci@@Node3D@3555 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.300 katman=1 anim=idle is= at=(-20.5, 5.2, 56.9)
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn venedik_denizci@@Node3D@3789 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.300 katman=1 anim=idle is= at=(-23.7, 5.2, 56.9)
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn ceneviz_asker@@Node3D@4147 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.301 katman=1 anim=idle is= at=(-27.2, 4.6, 54.6)
+VISAUDIT_ADAY ayak_kayma chapter33o.tscn venedik_denizci@@Node3D@4026 0.30 yuru ayak=L deger=0.045 kayma_hiz=0.300 katman=1 anim=idle is= at=(-26.6, 5.2, 56.9)
+AYAKKAYMA_KAPSAM olculen=7619 takilma=110
+AUTOTEST PASS chapter=33o variant= outcome=33O.1 stones=4 hits=0 falls=0 water=0 hidden=true gift=refuse warn=ok big=true

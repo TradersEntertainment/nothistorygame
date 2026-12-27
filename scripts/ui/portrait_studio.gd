@@ -3,8 +3,11 @@ extends SubViewport
 ## Konuşma kartının stüdyosu: konuşan sahnede değilse (oyuncunun kendisi, telsiz, uzak ses) kart onun canlı bir
 ## kopyasını gösterir. Kendi küçük dünyasında, ışıklı bir fonun önünde PortraitLooks görünüşüyle kurulan bir kafa:
 ## ağzı sesle oynar (LipSync), göz kırpar, kameraya bakar. Kopyalar konuşmacı başına bir kez kurulur ve saklanır.
+## Arkasında düz fon değil, konuşanın gerçekten arkasında duran yer görünür (PortreArka): oyuncunun kendisi konuşurken herkesin
+## arkasında sahne varken onun arkası mavi bir perdeydi (sahibi, 27 Aralık). Telsizdekinin ve cihazın fonu ışık lekesi olarak kalır.
 ## Konuşan sahnedeyse Hud LivePortrait'i kullanır (oyundaki hâli); eski düz çizimler hiç kullanılmaz.
 
+const PortreArka := preload("res://scripts/ui/portre_arka.gd")
 const SIZE := 224
 ## Kafa yerine cihazın (telsiz, hoparlör) ve tavuğun bakılan noktası
 const DEVICE_AIM := Vector3(0, 0.32, 0)
@@ -15,10 +18,14 @@ var _cam: Camera3D
 var _stage: Node3D
 var _eye: Marker3D        # kopyanın baktığı nokta (kamera)
 var _backdrop: MeshInstance3D
+var _arka: MeshInstance3D
 var _grad: Gradient
 var _cache := {}          # imza -> kopya
 var _cur: Node3D
 var _cur_kind := ""
+var _son_id := 0
+var _son_ms := 0
+var _sakin := LivePortrait.Sakin.new()      # kopya kameraya, kamera kopyanın başına bakıyordu: ikisi birbirini oynatıp titretiyordu
 
 
 func _init() -> void:
@@ -85,10 +92,14 @@ func _init() -> void:
 	add_child(_cam)
 	_eye = Marker3D.new()
 	add_child(_eye)
+	_arka = PortreArka.new()
+	_cam.add_child(_arka)
+	_arka.kur(_cam.fov)
 
 
 ## Konuşmacının kopyasını göster; true: portre hazır. soot: yüzü isli (patlamadan sonra Tolga).
-func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bool:
+## ana: oyunun görüntüsü (verilirse kafanın arkasında o dünyanın kendisi görünür). kisi: konuşan sahnede ama kart kamerasına uzaksa kendisi
+func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false, ana: Viewport = null, kisi: Node3D = null) -> bool:
 	var lk := PortraitLooks.look(speaker_key)
 	var sig := str(lk["sig"]) + (":soot" if soot else "")
 	var n: Node3D = _cache.get(sig)
@@ -107,7 +118,15 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bo
 	n.process_mode = Node.PROCESS_MODE_INHERIT
 	_talk(n, true)
 	_grad.set_color(0, tint.darkened(0.45).lerp(Color("4a5260"), 0.35))
-	_place()
+	# Aynı kişi art arda konuşurken kamera yeniden ortalanmaz (her yeni cümlede yüz bir karede yana sıçrıyordu)
+	if _son_id != n.get_instance_id() or Time.get_ticks_msec() - _son_ms > 1500:
+		_sakin.sifirla()
+	_son_id = n.get_instance_id()
+	_son_ms = Time.get_ticks_msec()
+	_place(0.0)
+	_backdrop.visible = _cur_kind in PortreArka.CIHAZ or not _arka.ac(ana, kisi)
+	if _backdrop.visible:
+		_arka.kapat()
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	return true
 
@@ -115,7 +134,39 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bo
 func stop() -> void:
 	if _cur and is_instance_valid(_cur):
 		_talk(_cur, false)
+	_arka.kapat()
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## Vesikalık: konuşmacının stüdyo portresini tek kare resim olarak verir (kimlik kartı, afiş). Model ve ışık ilk kullanımda birkaç kare geç
+## gelir: yüz zeminden ayrılana dek beklenir (en çok `en_cok` kare); gelmezse null (çağıran çizilmiş yüzü kullanır)
+func vesikalik(kim: String, zemin := Color("9aa4b4"), en_cok := 240) -> Texture2D:
+	var kutu := box
+	box = null      # altyazı kutusu kapalıyken stüdyo kendini durdurur (_process): çekim sürerken kutuya bakılmaz
+	if not show_for(kim, zemin):
+		box = kutu
+		return null
+	var im: Image = null
+	var dolu := 0
+	for i in en_cok:
+		await RenderingServer.frame_post_draw
+		if not is_inside_tree():
+			return null
+		if i % 4 != 3:
+			continue
+		im = get_texture().get_image()
+		if im == null or im.is_empty():
+			continue
+		var kose := im.get_pixel(im.get_width() / 8, im.get_height() / 8)
+		var yuz := im.get_pixel(im.get_width() / 2, int(im.get_height() * 0.45))
+		var fark := maxf(absf(kose.r - yuz.r), maxf(absf(kose.g - yuz.g), absf(kose.b - yuz.b)))
+		if kose.get_luminance() > 0.06 and fark > 0.15:
+			dolu += 1
+		if dolu >= 4:
+			break
+	stop()
+	box = kutu
+	return ImageTexture.create_from_image(im) if dolu > 0 else null
 
 
 ## Önceden kur (bölüm başında boşta): ilk replikte kurulum takılması olmasın
@@ -177,13 +228,15 @@ func _talk(n: Node3D, on: bool) -> void:
 		n.set("flapping", false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if render_target_update_mode == SubViewport.UPDATE_DISABLED or _cur == null:
 		return
 	if not is_instance_valid(_cur) or (box and not box.visible):
 		stop()
 		return
-	_place()
+	_son_ms = Time.get_ticks_msec()
+	_place(delta)
+	_arka.surdur()
 	# Konuşan cihazın ızgarası sesle parlar (ses ölçülemiyorsa ritmik)
 	var g = _cur.get_meta("grille") if _cur.has_meta("grille") else null
 	if g is MeshInstance3D:
@@ -195,7 +248,7 @@ func _process(_delta: float) -> void:
 
 ## Kamera yüzün önünde, hafif yandan ve göz hizasının biraz üstünden (LivePortrait ile aynı "görüntülü arama" açısı;
 ## başlığın tepesi de kareye girer); fon başın arkasında. Cihaz ve tavuk biraz daha uzaktan, ortadan çekilir.
-func _place() -> void:
+func _place(delta: float) -> void:
 	var h: Vector3
 	var dist := LivePortrait.DIST
 	match _cur_kind:
@@ -212,6 +265,8 @@ func _place() -> void:
 			h = LivePortrait.head_of(_cur) + LivePortrait.AIM_UP
 			if _cur.get("child"):
 				dist *= 1.25       # çocuğun kafası gövdesine göre büyük: kare dolmasın
+	if LivePortrait.SAKIN:
+		h = _sakin.poz([h + Vector3.BACK * dist, h, Vector3.UP], _cur.global_position, delta)[1]
 	_cam.global_position = h + Vector3.BACK * dist + Vector3(0.16, 0.06, 0)
 	_cam.look_at(h, Vector3.UP)
 	_eye.global_position = _cam.global_position

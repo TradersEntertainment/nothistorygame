@@ -12,12 +12,25 @@ extends Node3D
 ##   10O.1 Kapı geçildi → Bölüm 12 · 10O.2 Üç denemede geçilemedi → mutfağa (Bölüm 12'ye Yol A gibi)
 ##   --autotest[=fail|honest|selfie|byz|retry]   (varsayılan: 10O.1)
 
-const GATE_Z := -52.5
-const AGA_POS := Vector3(0.0, 0.0, -51.2)
-const START := Vector3(0.3, 0.0, -37.0)
-const CAMEL_POS := Vector3(-3.4, 0.0, -45.5)
-const DERVISH_POS := Vector3(2.6, 0.0, -44.0)
-const TAILOR_POS := Vector3(-2.2, 0.0, -41.0)
+const GolgePerde := preload("res://scripts/level/golge_perde.gd")
+const OtagKapisi := preload("res://scripts/level/otag_kapisi.gd")
+const Zemin := preload("res://scripts/level/zemin.gd")
+const TepsiTasi := preload("res://scripts/player/tepsi_tasi.gd")
+const Yonerge := preload("res://scripts/ui/yonerge.gd")
+## Kapı otağın perdesinden 4,75 m önde: ardında gerçek bir avlu var (1,25 m'ydi, "içeri gir" eşikte bitiyordu)
+const GATE_Z := -49.0
+const AGA_POS := Vector3(0.0, 0.0, -47.7)
+const START := Vector3(0.3, 0.0, -33.5)
+const CAMEL_POS := Vector3(-4.35, 0.0, -44.0)
+const ICERI_CIZGI := 1.75      # kapıdan bu kadar (m) geçen içeri girmiş sayılır; işaret 1,5 m daha içeride: işarete varan hep çizgiyi geçmiştir
+const ICERI_ISARET := 3.25
+const HASAN_EV := Vector3(-2.75, 0.0, GATE_Z - 0.4)
+const HUSEYIN_EV := Vector3(2.75, 0.0, GATE_Z - 0.4)
+## Kuyruk: yolun solunda, Ağa'dan geriye tek sıra. Yürüyüş hattı (|x| < 1,3) açık
+const SIRA_X := -1.9
+const SIRA_ARA := 1.5
+const FATIH_POS := Vector3(0.0, 0.0, -55.72)      # otağın girişinde, perdenin ardında: kandil gölgesini perdeye vurur
+const TEPSI_POS := Vector3(-8.8, 0.0, -6.9)      # mutfağın doğu yanındaki fıçı: kapıdan gelenle arasına çadır direği ve gergi ipi girmez
 const MAX_TRIES := 3
 const Q_TIME := 9.0
 const Q3_IDS := ["camel", "poles", "kavuk"]
@@ -28,6 +41,9 @@ const SPEAKERS := {"aga": "SPK_AGA", "cameleer": "SPK_CAMELEER", "dervish": "SPK
 var _talked: Dictionary = {}
 var _last_pick := -1
 var _said_idk := false
+var _tur_idk := false      # bu denemede ikinci soruda yine "bilmiyorum" dendi (üçüncüde aynı söz hemen yinelenmez)
+var _elci_geldi := false   # elçi Ağa'ya E bastı: tören başlasın
+var _bekci_t := 0.0
 var day: CampDay
 var player: Player
 var hud: Hud
@@ -50,6 +66,17 @@ var huseyin: Soldier
 var fatih: Person
 var _gate_l: Node3D
 var _gate_r: Node3D
+var arzucu: Person                  # elinde dilekçe, kuyruğun ilki: sınavın sonucu önce onun başına gelir
+var _sira: Array[Person] = []       # kuyruk, baştan sona
+var _konusulan: Person              # oyuncunun konuştuğu: sıra ilerlerken yerinde kalır
+var _sinavda: Person                # Ağa'nın önündeki (sıradan biri)
+var _aga_mesgul := false
+var _ikiz_yolda := false            # ikizler yürüyor ya da birini taşıyor
+var _gecti := {}                    # geçilmiş sorular ikinci denemede baştan sorulmaz
+var _sorulan := {}                  # çıkmış üçüncü sorular
+var _sabir_no := 0
+var _tepsi: Node3D
+var _tepsi_alindi := false
 
 
 func _ready() -> void:
@@ -70,8 +97,8 @@ func _ready() -> void:
 	hud.bag_locked = true
 	hud.update_bag(GameState.bag)
 	player.show_remote(true)
-	day = CampDay.new()
-	add_child(day)
+	day = CampDay.al(self, {"ates": load("res://scripts/acikdunya/yol.gd").yolda()})      # 9'dan yürüyerek gelindiyse aynı ordugâh
+	day.meydan_doldur()
 	day.goat.chase = player
 	if day.ring_node:
 		day.ring_node.queue_free()
@@ -104,7 +131,24 @@ func _apply_autotest_setup() -> void:
 
 func _process(delta: float) -> void:
 	if dervish:
+		dervish.look_target = null      # Tolga'ya dönmeye çalışınca dönüşü yarıda takılıyordu
 		dervish.rotation.y += delta * 2.4
+	_kapi_bekcisi(delta)
+
+
+## Sıra beklemeden kapıya yanaşana ikizler döner, Ağa'yı gösterir; Ağa bağırır
+func _kapi_bekcisi(delta: float) -> void:
+	_bekci_t -= delta
+	if phase != "free" or _busy or _envoy or _bekci_t > 0.0 or player == null or get_tree().paused or _ikiz_yolda or _aga_mesgul:
+		return
+	var p := player.global_position
+	if p.z < GATE_Z + 0.9 and absf(p.x) < 5.0:
+		_bekci_t = 11.0
+		for g: Soldier in [hasan, huseyin]:
+			g.look_target = player
+			g.emote("point")
+		aga.look_target = player
+		hud.bark("SPK_AGA", "D10O_A_NEXT", 2.5, true)
 
 
 func _gy(z: float) -> float:
@@ -117,17 +161,58 @@ func _at(p: Vector3) -> Vector3:
 
 # ================================================================ sahne
 
+## Kapının önü (oylama 3: geniş, boş toprak): Ağa'ya giden halı yolluk, devecinin indirdiği yük ve samanı, terzinin kumaş
+## topları ve sandığı. Yürüyüş hattı (|x| < 1,3) açık; yolluk çarpışmasız.
+func _kapi_onu() -> void:
+	var mk := preload("res://scripts/level/mutfak.gd")
+	for i in 2:
+		var z := GATE_Z + 2.5 + i * 2.72
+		var g := mk.hali(self, Vector3(0, _gy(z) + 0.012, z), 90.0, Vector2(2.7, 1.55))
+		if g:
+			g.basis = Basis(Vector3.RIGHT, -atan((_gy(z + 1.3) - _gy(z - 1.3)) / 2.6)) * g.basis
+	# Avlu: kapıdan perdeye uzanan halı (Fatih'in durduğu yer)
+	var av := mk.hali(self, _at(Vector3(0, 0, -52.7)) + Vector3(0, 0.012, 0), 90.0, Vector2(2.9, 1.6))
+	if av:
+		av.basis = Basis(Vector3.RIGHT, -atan((_gy(-51.4) - _gy(-54.0)) / 2.6)) * av.basis
+	# Devecinin indirdiği yük devenin ardında, samanı ve suyu başının yanında
+	for q: Array in [[Vector3(-5.6, 0, -46.5), Vector3(0.66, 0.56, 0.56), 20.0, Color(0.95, 0.88, 0.74)], [Vector3(-6.05, 0, -45.8), Vector3(0.6, 0.5, 0.54), 100.0, Color(0.84, 0.76, 0.62)],
+			[Vector3(-5.3, 0, -45.75), Vector3(0.56, 0.48, 0.5), 60.0, Color(0.9, 0.8, 0.66)]]:
+		mk.cuval(self, _at(q[0]), q[1], q[2], q[3])
+	GModel.koy(self, "saman_yigini2", _at(Vector3(-3.95, 0, -42.35)) - Vector3(0, 0.04, 0), 30.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 0.42}))
+	mk.kova(self, _at(Vector3(-3.05, 0, -43.05)), 0.16, 0.28, Color("5f7476"))
+	# Terzi: sandığının üstünde dürülü kumaşlar
+	var ts := _at(Vector3(-4.25, 0, -40.0))      # tuğun kuyruğu sandığa değmesin
+	mk.sandik(self, ts, Vector3(0.95, 0.46, 0.52), 24.0)
+	for i in 5:
+		var kat := 1 if i > 2 else 0
+		var yn := Basis(Vector3.UP, deg_to_rad(24.0 + (i % 3 - 1) * 3.0)) * Vector3(0.41 - 0.025 * (i % 2), 0, 0)
+		var o := ts + Basis(Vector3.UP, deg_to_rad(24.0)) * Vector3(0.02 * i - 0.04, 0.53 + kat * 0.125, (i % 3 - 1) * 0.15 + kat * 0.075)
+		mk.coklu(self, "esya/el/esya_hasir_rulo", [mk.direk(o - yn, o + yn, 0.07, i * 1.1)],
+			{"ton": [Color(0.75, 0.2, 0.18), Color(0.24, 0.36, 0.62), Color(0.85, 0.7, 0.3), Color(0.25, 0.5, 0.34), Color(0.6, 0.24, 0.42)][i]})
+
+
 func _build_gate() -> void:
+	# Kapının içinden, sıranın önünden ve yolun ortasından her gün yüzlerce kişi geçer: yer örtüsü buralarda bitmez
+	Zemin.yol_ac(day, func(x: float, z: float) -> bool: return absf(x) < (2.8 if z < GATE_Z + 7.0 else 1.5) and z > -58.0 and z < -12.0)
 	var gz := GATE_Z - 1.2
 	var gy := _gy(gz)
+	var yeni := OtagKapisi.var_mi()
+	if yeni:
+		# Kaftan ve mızraklar 9'da aynı kapıda duruyordu; ikizler burada insan taşır, mızrakları yanlarında dikili bekler
+		var kp := OtagKapisi.kur(self, Vector3(0, gy, gz), {"yazi": tr("UI_CH10O_GATE_SIGN"), "zokak_boy": gz - CampDay.OTAG_POS.z - 1.6,
+			"mizrak": Vector3(3.4, 0, 0.45), "kaftan": Vector3(4.3, 0, 0.6), "zemin": CampDay.height})
+		_gate_l = kp.sol
+		_gate_r = kp.sag
+		_kapi_onu()
 	# Ahşap kapı çerçevesi, sancaklar, kapı kanatları
-	for s in [-1, 1]:
+	for s in ([] if yeni else [-1, 1]):
 		Props.cyl(self, 0.18, 4.4, Vector3(s * 2.2, gy + 2.2, gz), Color("6a4028"), Vector3.ZERO, 8)
 		Props.ball(self, 0.26, Vector3(s * 2.2, gy + 4.5, gz), Color("d8b040"), Vector3.ONE, 8)
-		Props.box(self, Vector3(0.04, 1.6, 0.9), Vector3(s * 2.2, gy + 3.2, gz + 0.5), Color("b3262d"))
-	Props.box(self, Vector3(4.8, 0.4, 0.3), Vector3(0, gy + 4.2, gz), Color("8a2b22"))
-	Props.label(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
-	for s in [-1, 1]:
+		preload("res://scripts/world/ist/kumas.gd").bayrak(self, Vector3(s * 2.2, gy + 4.05, gz + 0.12), Vector3.BACK, 0.9, 1.5, Color("b3262d"), [], 8, "Sancak", 0.25)
+	if not yeni:
+		Props.box(self, Vector3(4.8, 0.4, 0.3), Vector3(0, gy + 4.2, gz), Color("8a2b22"))
+		preload("res://scripts/level/el_yazi.gd").tabela(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
+	for s in ([] if yeni else [-1, 1]):
 		var leaf := Node3D.new()
 		leaf.position = Vector3(s * 2.05, gy, gz)
 		add_child(leaf)
@@ -141,7 +226,7 @@ func _build_gate() -> void:
 		else:
 			_gate_r = leaf
 	# Çitler: kapıdan başka yerden girilemez
-	for s in [-1, 1]:
+	for s in ([] if yeni else [-1, 1]):
 		Props.solid(self, Vector3(8.0, 1.2, 0.2), Vector3(s * 6.2, gy + 0.6, gz), Color("7a5a38"))
 	# Sorucu Ağa: kocaman bıyık, asa, kırmızı kaftan
 	aga = Person.new({"coat": Color("8a2b22"), "pants": Color("4a2a20"), "hat": "turban", "mustache": true, "robe": Color("8a2b22"),
@@ -151,52 +236,229 @@ func _build_gate() -> void:
 	aga.scale = Vector3(1.12, 1.12, 1.12)
 	aga.look_target = player
 	add_child(aga)
-	Props.cyl(aga, 0.03, 2.1, Vector3(0.42, 1.05, 0.1), Color("5a4028"), Vector3.ZERO, 5)
-	Props.ball(aga, 0.07, Vector3(0.42, 2.12, 0.1), Color("d8b040"), Vector3.ONE, 6)
+	aga.equip("staff")      # kapıağası asası (yanında, elinden kopuk dikiliyordu)
 	Props.interactable(self, "aga", Vector3(1.4, 2.2, 1.4), _at(AGA_POS) + Vector3(0, 1.1, 0))
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
-	hasan.position = _at(Vector3(-1.7, 0, GATE_Z - 0.4))
+	hasan.position = _at(HASAN_EV)
 	add_child(hasan)
 	huseyin = Soldier.new(Color("2f5fa8"), "stand", Soldier.huseyin_hat())
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
-	huseyin.position = _at(Vector3(1.7, 0, GATE_Z - 0.4))
+	huseyin.position = _at(HUSEYIN_EV)
 	add_child(huseyin)
-	# Sıradakiler
+	# Sıradakiler: Ağa'ya doğru tek sıra, yüzleri kapıya. E alanı kişiyle birlikte yürür
+	arzucu = Person.new({"coat": Color("5a6a3a"), "pants": Color("4a3a28"), "hat": "turban", "mustache": true, "robe": Color("6a7a4a"), "skin": Color("d0a080")})
+	arzucu.set_meta("gderi_tip", "osm_esnaf")
 	cameleer = Person.new({"coat": Color("a8804a"), "pants": Color("5a4028"), "hat": "turban", "beard": true, "robe": Color("a8804a"), "skin": Color("c89070")})
 	cameleer.set_meta("spk", "SPK_CAMELEER")
-	cameleer.position = _at(CAMEL_POS + Vector3(1.2, 0, 0.3))
-	cameleer.look_target = player
-	add_child(cameleer)
-	_camel(_at(CAMEL_POS))
-	Props.interactable(self, "cameleer", Vector3(1.2, 2.0, 1.2), cameleer.position + Vector3(0, 1.0, 0))
-	dervish = Person.new({"coat": Color("efe6cf"), "pants": Color("e8e0cc"), "hat": "cook", "beard": true, "robe": Color("efe6cf"), "skin": Color("e0b08a")})
-	dervish.set_meta("spk", "SPK_DERVISH")
-	dervish.position = _at(DERVISH_POS)
-	add_child(dervish)
-	Props.interactable(self, "dervish", Vector3(1.2, 2.0, 1.2), dervish.position + Vector3(0, 1.0, 0))
 	tailor = Person.new({"coat": Color("6a1a2a"), "pants": Color("2a2a30"), "hat": "plume", "mustache": true, "glasses": true, "skin": Color("e8b894")})
 	tailor.set_meta("spk", "SPK_TAILOR")
-	tailor.position = _at(TAILOR_POS)
-	tailor.rotation.y = PI * 0.4
-	tailor.look_target = player
-	add_child(tailor)
-	Props.box(tailor, Vector3(0.02, 0.02, 0.9), Vector3(0.35, 1.0, 0.3), Color("d8c040"))
-	Props.interactable(self, "tailor", Vector3(1.2, 2.0, 1.2), tailor.position + Vector3(0, 1.0, 0))
+	dervish = Person.new({"coat": Color("efe6cf"), "pants": Color("e8e0cc"), "hat": "cook", "beard": true, "robe": Color("efe6cf"), "skin": Color("e0b08a")})
+	dervish.set_meta("spk", "SPK_DERVISH")
+	dervish.set_meta("no_turn", true)      # konuşurken de döner
+	_sira = [arzucu, cameleer, tailor, dervish]
+	if GameState.autotest or GameState.shots_dir != "":      # örnek sınav testte oynanmaz: sıra onun bittiği hâlde
+		_sira = [cameleer, tailor, dervish, arzucu]
+	for i in _sira.size():
+		var k := _sira[i]
+		k.position = _yuva(i)
+		k.rotation.y = PI
+		if k != dervish:
+			k.look_target = aga
+		add_child(k)
+	for q: Array in [["cameleer", cameleer], ["tailor", tailor], ["dervish", dervish]]:
+		Props.interactable(q[1], q[0], Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
+	_camel(_at(CAMEL_POS))
+	arzucu.hold_item(Handover.letter_model(), false, false)      # dilekçesi
+	tailor.equip("rod")      # arşın (sarı çubuk yanında havada duruyordu)
 	# Sıradakiler kıpırdar: ağırlık verir, kol kavuşturur, iç çeker, boynunu uzatıp öne bakar (eskiden kıpırtısız
 	# dikiliyorlardı). Kapıdaki nöbetçiler de.
 	Crowd.idle_vary([cameleer, tailor, hasan, huseyin], {"every": Vector2(2.0, 5.0),
 		"emotes": ["nod", "arms_cross", "think", "sigh", "shrug", "lean"]})
-	# Otağın içinde, perde arkasında: gölge
+	# Otağın girişinde, perdenin ardında Fatih (kapı açılana dek görünmez), perdenin önünde iki solağı
 	fatih = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true, "robe": Color("c8323a"),
 		"hair": Color("2a1e14"), "skin": Color("e0b08a")})
-	fatih.position = CampDay.OTAG_POS + Vector3(0, _gy(CampDay.OTAG_POS.z), 3.4)
+	fatih.position = _at(FATIH_POS)
 	fatih.visible = false
 	add_child(fatih)
-	# Otağın girişinde koyu perde: gölge onun önünde belirir
+	for s: float in [-1.0, 1.0]:
+		var solak := Soldier.new(Color("c8323a") if s < 0 else Color("3a6b3a"), "stand", "bork")
+		solak.position = _at(Vector3(s * 1.9, 0, -54.0))
+		add_child(solak)
+		solak.equip("spear")
+	# Otağın girişinde koyu perde: gölge ona arkadan vurur
 	var cp := _at(CampDay.OTAG_POS + Vector3(0, 0, 7.05))
-	Props.box(self, Vector3(2.4, 3.3, 0.06), cp + Vector3(0, 1.65, 0), Color("4a1418"))
-	Props.box(self, Vector3(2.6, 0.2, 0.1), cp + Vector3(0, 3.3, 0.02), Color("d8b040"))
+	if yeni:      # iki kanat, pileli perde (düz kutu levhaydı); kornişi yaldızlı sırık
+		_perde = GolgePerde.kur(self, cp, {"kes": day.find_child("GModel_otag3*", true, false)})
+		preload("res://scripts/level/mutfak.gd").direkler(self, [[cp + Vector3(-1.45, 3.32, 0.03), cp + Vector3(1.45, 3.32, 0.03), 0.045]], Color("b8903a"), 3)
+	else:
+		Props.box(self, Vector3(2.4, 3.3, 0.06), cp + Vector3(0, 1.65, 0), Color("4a1418"))
+		Props.box(self, Vector3(2.6, 0.2, 0.1), cp + Vector3(0, 3.3, 0.02), Color("d8b040"))
+
+
+## Kuyrukta i. sıradakinin yeri (0: Ağa'nın önündeki)
+func _yuva(i: int) -> Vector3:
+	return _at(Vector3(SIRA_X + 0.1 * float(i % 2), 0, AGA_POS.z + 2.6 + SIRA_ARA * i))
+
+
+## Sıra ilerler: herkes kendi yerine yürür. Oyuncuyla konuşan kalır, sözü bitince yetişir
+func _diz() -> void:
+	for i in _sira.size():
+		var k := _sira[i]
+		if k != _konusulan and k != _sinavda:
+			_sira_yuru(k, _yuva(i), 1.1)
+
+
+## Kuyruktan biri p'ye yürür (derviş dönerek kayar)
+func _sira_yuru(k: Person, p: Vector3, hiz: float) -> void:
+	var d := Vector2(k.position.x - p.x, k.position.z - p.z).length()
+	if d < 0.2:
+		return
+	if k == dervish:
+		var tw := create_tween()
+		tw.tween_property(k, "position", p, d / hiz)
+		await tw.finished
+	else:
+		await Walker.go(k, p, hiz).arrived
+
+
+func _bekle(s: float) -> void:
+	await get_tree().create_timer(s, false).timeout
+
+
+## Biri düz yoldan yürür, ayağı ordugâhın toprağına basar
+func _yuru(g: Node3D, noktalar: Array, hiz: float) -> void:
+	for h: Vector3 in noktalar:
+		if not is_instance_valid(g):
+			return
+		var a := g.global_position
+		var d := Vector2(h.x - a.x, h.z - a.z).length()
+		if d < 0.05:
+			continue
+		var tw := g.create_tween()
+		tw.tween_method(func(u: float) -> void: g.global_position = _at(a.lerp(h, u)), 0.0, 1.0, d / hiz)
+		await tw.finished
+
+
+## Ağa sıradakini çağırınca öndeki sınava girer, cevap veremez; ikizler onu koltuk altından tutup kuyruğun sonuna taşır.
+## Oyuncu, yanlış cevabın ne demek olduğunu önce onun başına gelirken görür
+func _ornek() -> void:
+	_aga_mesgul = true
+	_sinavda = arzucu
+	var on := AGA_POS + Vector3(-0.3, 0, 1.55)
+	await _sira_yuru(arzucu, _at(on), 1.5)
+	arzucu.emote("offer")
+	aga.look_target = arzucu
+	await _bekle(1.1)
+	arzucu.emote("shrug")
+	await _bekle(0.7)
+	aga.emote("point")
+	_ikiz_yolda = true
+	hasan.look_target = null
+	huseyin.look_target = null
+	_yuru(hasan, [on + Vector3(-0.62, 0, -0.35), on + Vector3(-0.62, 0, 0)], 2.4)
+	await _yuru(huseyin, [on + Vector3(0.62, 0, -0.35), on + Vector3(0.62, 0, 0)], 2.4)
+	await _tasi_kisi(arzucu, _yuva(_sira.size() - 1))
+	_ikizler_eve()
+
+
+## İkizler birini iki yanından tutup kaldırır, ayakları yerden kesik, yüzü hâlâ Ağa'da, hedefe taşır
+func _tasi_kisi(k: Person, son: Vector3) -> void:
+	k.look_target = null
+	k.set_meta("geri_yuru", true)      # sırtı gidiş yönünde: kendi dönmez
+	k.set_meta("airborne", true)
+	k.set_meta("no_audit", true)
+	k.rotation.y = PI
+	for s: float in [-1.0, 1.0]:
+		var g := hasan if s < 0 else huseyin
+		# k -z'ye bakıyor: yerelinde sağ ve sol dünyaya göre ters
+		Stage.grip_hold(g, k, [Vector3(-s * 0.2, 1.24, 0.02), Vector3(-s * 0.24, 1.0, -0.06)], -1.0, 0.06)
+	await _bekle(0.35)
+	var p := k.global_position
+	var kalk := 0.0
+	var hizi := 0.0
+	var serit := 0.0
+	_sira.erase(k)
+	_sira.append(k)
+	_diz()
+	_aga_mesgul = false
+	aga.look_target = player
+	player.odak_yenile()
+	while is_instance_valid(k):
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		kalk = move_toward(kalk, 0.24, dt * 0.7)
+		var kalan := son.z - p.z
+		if kalan < 0.05:
+			break
+		# Oyuncu yolun ortasındaysa yanından geçilir; dibindeyse beklenir
+		var o := player.global_position
+		var yakin := o.z > p.z - 0.8 and o.z < p.z + 5.0
+		serit = (-0.55 if o.x > 0.1 else 1.25) if yakin else -0.3
+		if kalan < 1.6:
+			serit = maxf(son.x, -1.9)
+		var engel := o.z > p.z and o.z < p.z + 1.5 and absf(o.x - p.x) < 1.25
+		hizi = move_toward(hizi, 0.0 if engel else 1.55, dt * 3.0)
+		p.x = move_toward(p.x, serit, dt * (1.3 if hizi > 0.2 or engel else 0.0))
+		p.z += hizi * dt
+		_uclu_koy(k, p, kalk + 0.02 * sin(Time.get_ticks_msec() * 0.009))
+	var yer := create_tween()
+	yer.tween_method(func(u: float) -> void: _uclu_koy(k, p, u), kalk, 0.0, 0.3)
+	await yer.finished
+	for g: Soldier in [hasan, huseyin]:
+		Stage.grip_release(g)
+	for m in ["geri_yuru", "airborne", "no_audit"]:
+		k.remove_meta(m)
+	_sinavda = null
+	k.look_target = aga
+	k.emote("sigh")
+
+
+func _uclu_koy(k: Person, p: Vector3, y: float) -> void:
+	k.global_position = _at(p) + Vector3(0, y, 0)
+	hasan.global_position = _at(p + Vector3(-0.62, 0, 0))
+	huseyin.global_position = _at(p + Vector3(0.62, 0, 0))
+
+
+## Taşıma bitti: ikizler yürüyerek kapıdaki yerlerine döner
+func _ikizler_eve() -> void:
+	_ikiz_yolda = true
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
+	# Hasan kuyruğun ve Ağa'nın arasından geçer
+	_yuru(huseyin, [Vector3(1.5, 0, -45.6), HUSEYIN_EV], 2.2)
+	await _yuru(hasan, [Vector3(-0.75, 0, -46.0), HASAN_EV], 2.2)
+	await _bekle(0.6)
+	for g: Soldier in [hasan, huseyin]:
+		Stage.face(g, g.global_position + Vector3(0, 0, 3))
+	_ikiz_yolda = false
+
+
+## "SIRADAKİ!": öndeki Ağa'nın önüne gider, o da bilemez, omuz silkip kuyruğun sonuna yürür; sıra bir adım ilerler
+func _siradaki() -> void:
+	if GameState.autotest or _sira.is_empty() or _aga_mesgul or _sira[0] == _konusulan:
+		return
+	var k := _sira[0]
+	_aga_mesgul = true
+	_sinavda = k
+	await _sira_yuru(k, _at(AGA_POS + Vector3(-0.3, 0, 1.55)), 1.4)
+	aga.look_target = k
+	await _bekle(0.5)
+	aga.emote("think")
+	await _bekle(0.9)
+	k.emote("shrug")
+	aga.emote("arms_cross")
+	await _bekle(1.1)
+	_aga_mesgul = false
+	aga.look_target = player
+	player.odak_yenile()
+	_sira.erase(k)
+	_sira.append(k)
+	_diz()
+	# Kuyruğun içinden değil, yanından sona yürür
+	await _sira_yuru(k, _at(Vector3(-0.6, 0, _yuva(_sira.size() - 1).z - 0.5)), 1.4)
+	_sinavda = null
+	_diz()
 
 
 func _camel(pos: Vector3) -> void:
@@ -222,20 +484,29 @@ func _run() -> void:
 	player.global_position = _at(START) + Vector3(0, 0.1, 0)
 	player.face(_at(AGA_POS) + Vector3(0, 1.8, 0))
 	_capture_mouse()
+	if _envoy:
+		_toren_kur()
 	await hud.fade_to(0.0, 1.0)
 	if _envoy:
 		await _ceremony()
 	else:
-		await _t("D10O_T_01")
-		Crowd.look_at_event([cameleer, tailor, hasan, huseyin], aga, 3.5, 0.8)     # bağırınca sıra Ağa'ya döner
-		await _say("SPK_AGA", "D10O_A_SHOUT")
-		await _t("D10O_T_02")
+		var don := func() -> void: Crowd.look_at_event([cameleer, tailor, hasan, huseyin], aga, 3.5, 0.8)     # bağırınca sıra Ağa'ya döner
+		if GameState.autotest:
+			await _t("D10O_T_01")
+			don.call()
+			await _say("SPK_AGA", "D10O_A_SHOUT")
+			await _t("D10O_T_02")
 		phase = "free"
 		Lore.scatter(self, "10")
 		player.frozen = false
 		_update_objective()
 		if GameState.autotest:
 			await _auto()
+		else:
+			# İlk sözler sıraya yürürken söylenir (on saniye yerinde bekliyordu)
+			hud.say_chain([["SPK_TOLGA", "D10O_T_01"], ["SPK_AGA", "D10O_A_SHOUT", func() -> void:
+				don.call()
+				_ornek()], ["SPK_TOLGA", "D10O_T_02"]])
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:
@@ -244,7 +515,7 @@ func _run() -> void:
 
 
 func _update_objective() -> void:
-	var head := tr("UI_OBJ10O") % [MAX_TRIES - _tries]
+	var head := tr("UI_OBJ10O") % [MAX_TRIES - _tries] if not _envoy else tr("UI_OBJ10O_ELCI")
 	var hints := PackedStringArray()
 	for q in _know:
 		hints.append("✓ " + tr("UI_CH10O_KNOW_" + String(q).to_upper()))
@@ -263,7 +534,7 @@ func _update_objective() -> void:
 
 ## Eldeki eşyayı Ağa'ya doğrudan göstermek (sağ tık): menüdeki gösterimle aynı etki.
 func _on_item_used(target: String, item: String) -> bool:
-	if target != "aga" or _busy or phase != "free" or _shown.has(item):
+	if target != "aga" or _busy or phase != "free" or _shown.has(item) or _aga_mesgul:
 		return false
 	_busy = true
 	player.frozen = true
@@ -295,6 +566,7 @@ func _show_item(item: String) -> void:
 	if item in ["chickpeas", "thermos"]:
 		await Handover.wait(self, 0.8)
 		Handover.release(aga)
+	Quests.menuden(hud, "aga", item)
 
 
 func _queue_talk(who: String) -> void:
@@ -303,17 +575,11 @@ func _queue_talk(who: String) -> void:
 	_busy = true
 	player.frozen = true
 	var node := _npc(who)
-	if "look_target" in node:
+	_konusulan = node as Person
+	if "look_target" in node and node != dervish:
 		node.set("look_target", player)      # Ağa'ya dönmüşse konuşacağı Tolga'ya döner (tur 2)
-	# Deveci devenin başının yanında durur (başı devecinin başından 0,4 m ötede); Ağa'dan dönen oyuncu doğrudan yaklaşınca
-	# devenin başı ikisinin arasına giriyordu (tam paket 10 =fail ×2'de 1: VISAUDIT meshhidden D10O_CAMELEER_1 by=deve bas).
-	# Oyuncu devecinin önüne-sağına durur: devenin başı devecinin ardında kalır.
-	var hedef := node.global_position
-	var dur := 1.8
-	if who == "cameleer":
-		hedef = node.global_position + Vector3(1.0, 0.0, 1.5)
-		dur = 0.0
-	await Stage.walk_player(player, hedef, dur, node.global_position + Vector3(0, 1.4, 0), 3.0)   # sıradakiyle yanına gidip konuşulur
+	# Oyuncu yolun içinden, kuyruğun yanından konuşur: deve ve öbür sıradakiler konuşanın ardında ya da yanında kalır
+	await Stage.walk_player(player, node.global_position + Vector3(1.75, 0.0, 0.3), 0.0, node.global_position + Vector3(0, 1.4, 0), 3.0)
 	player.face(node.global_position + Vector3(0, 1.4, 0))
 	var up := who.to_upper()
 	if _talked.has(who):
@@ -326,6 +592,11 @@ func _queue_talk(who: String) -> void:
 	for q in Q3_SOURCE:
 		if Q3_SOURCE[q] == who:
 			_know[q] = true
+	_konusulan = null
+	if node != dervish:
+		node.set("look_target", aga)
+	if not GameState.autotest:
+		_diz()      # söz sürerken sıra ilerlediyse yetişir
 	_update_objective()
 	Lore.scatter(self, "10")
 	player.frozen = false
@@ -335,13 +606,18 @@ func _queue_talk(who: String) -> void:
 # ---------------------------------------------------------------- üç soru
 
 func _trial() -> void:
-	if _busy or _outcome != "":
+	if _busy or _outcome != "" or _aga_mesgul:
 		return
 	_busy = true
 	player.frozen = true
-	await Stage.walk_player(player, aga.global_position, 2.4, aga.global_position + Vector3(0, 1.7, 0), 3.0)   # Ağa'nın önüne gelinir (14 m öteden sınav olmasın)
+	aga.look_target = player
+	hud.set_prompt("")
+	var on := _at(AGA_POS + Vector3(0.1, 0, 2.4))      # hep Ağa'nın tam önü: ikizler iki yandan yanaşır
+	await Stage.walk_player(player, on, 0.0, aga.global_position + Vector3(0, 1.7, 0), 3.0)
 	player.face(aga.global_position + Vector3(0, 1.7, 0))
-	await _say("SPK_AGA", "D10O_A_INTRO" if _tries == 0 else "D10O_A_AGAIN")
+	# Ağa kuralı anlatırken oyuncu serbesttir (on beş saniye donuk dinliyordu)
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, aga, [["SPK_AGA", "D10O_A_INTRO" if _tries == 0 else "D10O_A_AGAIN"]], 5.0)
+	await Stage.walk_player(player, on, 0.0, aga.global_position + Vector3(0, 1.7, 0), 3.0)
 	# Eşyalar önceden (elden) gösterildiyse de geçerlidir
 	var skip_q1 := _shown.has("chickpeas")
 	var skip_one := _shown.has("selfie")
@@ -353,6 +629,8 @@ func _trial() -> void:
 			if not _shown.has(id):
 				keys.append(Items.name_key(id))
 				ids.append(id)
+		if _tries > 0 and keys.size() == 1:
+			break      # ikinci denemede gösterecek eşya yoksa tek düğmeli menü çıkmaz
 		var auto_i := 0
 		if GameState.autotest_variant == "selfie" and not _shown.has("selfie"):
 			auto_i = ids.find("selfie")
@@ -368,43 +646,54 @@ func _trial() -> void:
 	# Hüseyin'in başında Tolga'nın Haliç'ten çıkan yedek fesi (4a): fesli dostuna kefil olur, ilk soru atlanır
 	var vouched := false
 	if not skip_q1 and GameState.given_to("spare_fez") == "huseyin":
-		await _say("SPK_HUSEYIN", "D10O_HU_FEZ_VOUCH")
-		await _say("SPK_AGA", "D10O_A_FEZ_VOUCH")
+		if not _vouched:      # sonraki denemelerde kefillik yeniden kurulmaz, geçerli sayılır
+			await _say("SPK_HUSEYIN", "D10O_HU_FEZ_VOUCH")
+			await _say("SPK_AGA", "D10O_A_FEZ_VOUCH")
 		skip_q1 = true
 		vouched = true
 		_vouched = true
 		GameState.flags["fatih_name"] = true          # "Adı Tolga": Hüseyin adını kapı defterine söyledi
 		GameState.flags["huseyin_vouched"] = true     # finalde İnsanların Akıbeti'nde ikizlerin bir adımı
-	await _say("SPK_AGA", "D10O_A_BEGIN")
+	if _tries == 0 or GameState.autotest:
+		await _say("SPK_AGA", "D10O_A_BEGIN")
 	_skipped = skip_q1 or skip_one
+	_tur_idk = false
 	var ok := true
-	# 1. soru: Adın ne?
-	if skip_q1:
+	# 1. soru: Adın ne? (geçilmiş soru yeniden sorulmaz)
+	if _gecti.has("q1"):
+		pass
+	elif skip_q1:
 		await _say("SPK_AGA", "D10O_A_Q1_SKIP_FEZ" if vouched else "D10O_A_Q1_SKIP")
 	else:
 		ok = await _question("D10O_A_Q1", ["UI_CH10O_Q1_A", "UI_CH10O_Q1_B", "UI_CH10O_Q1_C"], [true, true, false], ["D10O_A_Q1_OK", "D10O_A_Q1_OK2", "D10O_A_Q1_LIE"])
 		if ok:
 			GameState.flags["fatih_name"] = true      # adı kapı defterine yazıldı: Sultan onu adıyla çağırabilir
-	# 2. soru: Buraya niye geldin?
 	if ok:
+		_gecti["q1"] = true
+	# 2. soru: Buraya niye geldin?
+	if ok and not _gecti.has("q2"):
 		if skip_one:
 			await _say("SPK_AGA", "D10O_A_Q2_SKIP")
 		else:
 			var keys := ["UI_CH10O_Q2_A", "UI_CH10O_Q2_B", "UI_CH10O_Q2_C"]
 			var good := [true, true, false]
-			var rep := ["D10O_A_Q2_OK", "D10O_A_Q2_OK2", "D10O_A_Q2_LIE"]
+			var rep := ["D10O_A_Q2_OK", "D10O_A_Q3_IDK_AGAIN" if _said_idk else "D10O_A_Q2_OK2", "D10O_A_Q2_LIE"]
 			if GameState.flags.get("letter_route", "") == "fatih":
 				keys.append("UI_CH10O_Q2_D")
 				good.append(true)
 				rep.append("D10O_A_Q2_LETTER")
 			ok = await _question("D10O_A_Q2", keys, good, rep)
-			if not ok:
+			if _last_pick == 2:      # "Tarihi düzeltmeye." (süre dolunca da Paradoks yazılıyordu)
 				GameState.paradox += 5
 			elif _last_pick == 1:
-				# "Açıkçası... bilmiyorum": Ağa "ilk kez biri 'bilmiyorum' dedi" der; dürüstlük Merak getirir (Q3'teki gibi)
+				# "Açıkçası... bilmiyorum": Ağa "ilk kez biri 'bilmiyorum' dedi" der; dürüstlük Merak getirir (Q3'teki gibi, bir kez)
+				_tur_idk = _said_idk
+				if not _said_idk:
+					GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) + 1
 				_said_idk = true
-				GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) + 1
 				GameState.flags["ch10_honest"] = true
+	if ok:
+		_gecti["q2"] = true
 	# 3. soru: saçma soru
 	if ok:
 		ok = await _q3_ask()
@@ -423,23 +712,60 @@ func _question(q_key: String, keys: Array, good: Array, replies: Array) -> bool:
 	var pick := 0
 	if GameState.autotest_variant == "fail" or (GameState.autotest_variant == "retry" and _tries == 0):
 		pick = keys.size() - 1 if keys.size() == 3 else 2
-	var c := await hud.choose(keys, Q_TIME, pick)
+	var c := await _karisik_sec(keys, Q_TIME, pick, keys.size())
 	_last_pick = c
 	if c < 0:
+		_ikizler_gel()
 		await _say("SPK_AGA", "D10O_A_TIMEOUT")
 		return false
+	if not good[c]:
+		_ikizler_gel()
 	await _say("SPK_AGA", replies[c])
 	return good[c]
 
 
+## Seçenekler her soruda karışır (doğru cevap hep 1 numaraydı). kar: baştan kaç seçenek karışır; ötekiler yerinde kalır.
+## Döner: seçilenin karışmadan önceki sırası (testin seçimi de asıl sıraya bağlı), süre dolunca -1
+func _karisik_sec(keys: Array, sure: float, pick: int, kar: int) -> int:
+	var sira := range(kar)
+	sira.shuffle()
+	for i in range(kar, keys.size()):
+		sira.append(i)
+	_sabirsiz()
+	var c := await hud.choose(sira.map(func(i: int) -> String: return keys[i]), sure, sira.find(pick))
+	_sabir_no += 1
+	return sira[c] if c >= 0 else -1
+
+
+## "Düşünerek ama hızlı": Tolga düşünürken Ağa gövdesiyle sabırsızlanır (süre ayarı kapalıyken de), asasını yere vurur
+func _sabirsiz() -> void:
+	if GameState.autotest or GameState.shots_dir != "":
+		return
+	_sabir_no += 1
+	var no := _sabir_no
+	var i := 0
+	await _bekle(4.0)
+	while no == _sabir_no and is_inside_tree() and is_instance_valid(aga):
+		aga.emote(["arms_cross", "sigh", "lean"][i % 3])
+		if i % 2 == 0:
+			Audio.sfx_at("inis", aga, -18.5, 1.18)
+		i += 1
+		await _bekle(3.6)
+
+
 func _q3_ask() -> bool:
 	var up := _q3.to_upper()
+	_sorulan[_q3] = true
 	await _say("SPK_AGA", "D10O_A_Q3_" + up)
 	var keys := ["UI_CH10O_Q3_%s_A" % up, "UI_CH10O_Q3_%s_B" % up, "UI_CH10O_Q3_%s_C" % up, "UI_CH10O_Q3_IDK"]
+	if _know.has(_q3):
+		keys[0] = "✓ " + tr(keys[0])      # sıradakinden öğrenilen cevap
 	var pick := 0
 	if GameState.autotest_variant == "honest":
 		pick = 3
-	var c := await hud.choose(keys, Q_TIME + 3.0, pick)
+	var c := await _karisik_sec(keys, Q_TIME + 3.0, pick, 3)
+	if (c < 0 or c == 1) and not _envoy:
+		_ikizler_gel()
 	match c:
 		0:
 			# Doğru cevap: sıradakilerden öğrenildiyse tam isabet, değilse şans
@@ -449,7 +775,8 @@ func _q3_ask() -> bool:
 				await _say("SPK_AGA", "D10O_A_Q3_LUCKY")
 			return true
 		1:
-			aga.emote("shrug")
+			if _envoy:
+				aga.emote("shrug")
 			await _say("SPK_AGA", "D10O_A_Q3_WRONG")
 			return false
 		2:
@@ -459,7 +786,10 @@ func _q3_ask() -> bool:
 			GameState.flags["ch10_twist"] = true
 			return true
 		3:
-			if _said_idk:
+			if _tur_idk:
+				aga.emote("sigh")
+				await Handover.wait(self, 1.0)
+			elif _said_idk:
 				await _say("SPK_AGA", "D10O_A_Q3_IDK_AGAIN")      # ikinci "bilmiyorum": "ilk kez" denmez, Merak bir kez
 			else:
 				await _say("SPK_AGA", "D10O_A_Q3_IDK")
@@ -470,161 +800,494 @@ func _q3_ask() -> bool:
 	return false
 
 
-## Yanlış cevap: Hasan ile Hüseyin seni kaldırıp birkaç adım geri koyar.
+## Yanlış cevap: Ağa "yanlış" derken ikizler kapıdan kalkıp Tolga'nın ön-yanına yürür (hud 1,2 m'den yakındakine bakmaz)
+func _ikizler_gel() -> void:
+	if Stage.fast():
+		return
+	while _ikiz_yolda:
+		await get_tree().process_frame
+	_ikiz_yolda = true
+	aga.emote("point")
+	await _bekle(0.7)
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
+	_yuru(hasan, [_ikiz_yeri(-1.0)], 2.4)
+	await _yuru(huseyin, [_ikiz_yeri(1.0)], 2.4)
+	for g: Soldier in [hasan, huseyin]:
+		Stage.face(g, player.global_position)
+	_ikiz_yolda = false
+
+
+## Tolga'nın ön-yanı: ikisi de kadrajda, aralarından Ağa görünür. s: -1 sol (Hasan), 1 sağ (Hüseyin)
+func _ikiz_yeri(s: float) -> Vector3:
+	return _at(Vector3(player.global_position.x + s * 0.56, 0, player.global_position.z - 0.82))
+
+
+## Hasan ile Hüseyin Tolga'yı koltuk altlarından kaldırır, geri geri kuyruğun sonuna taşır, hafifçe bırakır
 func _thrown() -> void:
 	_tries += 1
 	GameState.flags["ch10_tries"] = _tries
-	# Koltuk altlarından kaldırılır: görüş yükselir, nöbetçiler kollarını uzatır
-	# Nöbetçiler Tolga'nın iki yanına gelir, koltuk altlarından kavrar (yerlerinden kıpırdamadan "kaldırıyorlardı")
-	# Kapıdaki yerleri kavramadan ÖNCE alınır: sonra alınınca Tolga'nın durduğu yerin yanına dönüyorlardı; ikinci denemede
-	# Tolga aynı yere gelince nöbetçi gözünün dibinde kalıp Ağa'yı örtüyordu (VISAUDIT personhidden, 0.99.125 tam paket)
-	var homes: Array[Vector3] = [hasan.global_position, huseyin.global_position]
-	var reach := create_tween().set_parallel(true)
-	for g_i in 2:
-		var gg: Node3D = hasan if g_i == 0 else huseyin
-		var side_p := player.global_position + player.global_transform.basis.x * (-0.75 if g_i == 0 else 0.75)
-		side_p.y = gg.global_position.y
-		reach.tween_property(gg, "global_position", side_p, 0.05 if GameState.autotest else 0.5)
-	await reach.finished
-	player.sit_view(true, 0.35)
-	for g in [hasan, huseyin]:
-		g.emote("offer2")
-	await _say("SPK_HASAN", "D10O_G_LIFT")
-	await _say("SPK_HUSEYIN", "D10O_G_LIFT2")
-	player.sit_view(false)
-	player.shake(0.3)
-	var from := player.global_position
-	var to := _at(Vector3(0.4, 0, GATE_Z + 6.5)) + Vector3(0, 0.1, 0)
-	# Nöbetçiler Tolga'yla birlikte yürür: iki yanında taşır, sonra kapıdaki yerine döner
-	var carry := 0.9 if not GameState.autotest else 0.05
-	for g_i in 2:
-		var g: Node3D = hasan if g_i == 0 else huseyin
-		var side := -1.0 if g_i == 0 else 1.0
-		var home := homes[g_i]
-		var gtw := create_tween()
-		gtw.tween_interval(0.3)
-		gtw.tween_property(g, "global_position", Vector3(to.x + side * 1.1, g.global_position.y, to.z), carry)
-		gtw.tween_property(g, "global_position", home, 0.8 if not GameState.autotest else 0.05)
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", from + Vector3(0, 0.7, 0), 0.3)
-	tw.tween_property(player, "global_position", to + Vector3(0, 0.7, 0), 0.9 if not GameState.autotest else 0.05)
-	tw.tween_property(player, "global_position", to, 0.25)
-	await tw.finished
-	player.face(_at(AGA_POS) + Vector3(0, 1.8, 0))
-	await _say("SPK_AGA", "D10O_A_NEXT")
+	var son := _at(Vector3(-0.3, 0, _yuva(_sira.size()).z + 0.1)) + Vector3(0, 0.05, 0)
+	if Stage.fast():
+		for s: float in [-1.0, 1.0]:
+			(hasan if s < 0 else huseyin).global_position = _ikiz_yeri(s)
+		await _say("SPK_HASAN", "D10O_G_LIFT")
+		await _say("SPK_HUSEYIN", "D10O_G_LIFT2")
+		player.global_position = son
+		player.face(_at(AGA_POS) + Vector3(0, 1.8, 0))
+		hasan.global_position = _at(HASAN_EV)
+		huseyin.global_position = _at(HUSEYIN_EV)
+	else:
+		await _tasin(son)
 	if _tries >= MAX_TRIES:
+		await _say("SPK_AGA", "D10O_A_NEXT")
 		await _fail()
 		return
+	if not GameState.autotest:      # her taşınmadan sonra başka bir saçma soru: öbür sıradakilerin bildiği de işe yarar
+		var yeni := Q3_IDS.filter(func(q: String) -> bool: return not _sorulan.has(q) and q != _q3)
+		if yeni.is_empty():
+			yeni = Q3_IDS.filter(func(q: String) -> bool: return q != _q3)
+		_q3 = yeni.pick_random()
 	_update_objective()        # kalan deneme replikten önce düşer (bir adım geride kalıyordu)
-	await _t("D10O_T_THROWN_%d" % _tries)
+	var soz: Array = [["SPK_AGA", "D10O_A_NEXT", _siradaki], ["SPK_TOLGA", "D10O_T_THROWN_%d" % _tries]]
+	if GameState.autotest:
+		await hud.soz_akisi(soz)
+	else:
+		hud.soz_akisi(soz)      # Tolga yere basınca serbesttir: söz yürürken sürer
+
+
+func _tasin(son: Vector3) -> void:
+	while _ikiz_yolda:
+		await get_tree().process_frame
+	_ikiz_yolda = true
+	player.set_meta("bakis_tut", true)      # bakışı bölüm çevirir: önce Hasan'a, sonra Hüseyin'e
+	var tut := Node3D.new()      # koltuk altları: bakış dönerken yerinden oynamaz
+	add_child(tut)
+	tut.global_position = player.global_position
+	for s: float in [-1.0, 1.0]:
+		Stage.grip_hold(hasan if s < 0 else huseyin, tut, [Vector3(s * 0.3, 1.26, -0.06), Vector3(s * 0.17, 1.16, -0.16)], -1.0, 0.16)
+	var bitti := [false]
+	var ak := func() -> void:
+		Stage.oyuncu_don(player, _omuz(hasan, huseyin), 0.6)
+		await _say("SPK_HASAN", "D10O_G_LIFT")
+		Stage.oyuncu_don(player, _omuz(huseyin, hasan), 0.7)
+		await _say("SPK_HUSEYIN", "D10O_G_LIFT2")
+		bitti[0] = true
+	ak.call()
+	await _bekle(0.7)
+	Audio.sfx("cloth", -10.0)
+	player.flail(1.2)
+	player.gravity_on = false
+	var p := player.global_position
+	var y0 := p.y - _gy(p.z)
+	var kalk := 0.0
+	var hiz := 0.0
+	while true:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		kalk = move_toward(kalk, 0.32, dt * 0.55)
+		if kalk > 0.2:
+			hiz = move_toward(hiz, 1.35 if son.z - p.z > 0.5 else 0.5, dt * 2.0)
+		var kalan := son.z - p.z
+		if kalan > 0.02:
+			p.x = lerpf(p.x, son.x, clampf(hiz * dt / kalan, 0.0, 1.0))
+			p.z = minf(p.z + hiz * dt, son.z)
+		elif bitti[0]:
+			break
+		else:
+			hiz = 0.0
+		_tolga_koy(p, y0 + kalk + 0.018 * sin(Time.get_ticks_msec() * 0.0085) * signf(hiz), tut)
+	await _bekle(0.15)
+	var tw := create_tween()
+	tw.tween_method(func(u: float) -> void: _tolga_koy(p, u, tut), y0 + kalk, 0.05, 0.45).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	player.gravity_on = true
+	player.shake(0.2)
+	Audio.sfx("inis", -23.5, 1.07)
+	for g: Soldier in [hasan, huseyin]:
+		Stage.grip_release(g)
+		g.emote("nod")
+	tut.queue_free()
+	Stage.oyuncu_don(player, aga.global_position + Vector3(0, 1.7, 0), 0.8)
+	await _bekle(0.8)
+	player.remove_meta("bakis_tut")
+	_ikizler_eve()
+
+
+func _omuz(kim: Soldier, oteki: Soldier) -> Vector3:
+	return kim.global_position.lerp(oteki.global_position, 0.2) + Vector3(0, 1.62, 0)
+
+
+func _tolga_koy(p: Vector3, y: float, tut: Node3D) -> void:
+	player.global_position = Vector3(p.x, _gy(p.z) + y, p.z)
+	player.velocity = Vector3.ZERO
+	tut.global_position = player.global_position
+	hasan.global_position = _ikiz_yeri(-1.0)
+	huseyin.global_position = _ikiz_yeri(1.0)
 
 
 func _pass() -> void:
 	hud.set_objective("")      # kapı geçildi: "üç soruyu geç" hedefi artık geçerli değil
+	GameState.flags["ch10_skipped"] = _skipped      # 12: "üç soruya da düzgün cevap verdi" denmez
 	await _say("SPK_AGA", "D10O_A_PASS_SKIP" if _skipped else "D10O_A_PASS")      # soru atlandıysa "üç soru, üç cevap" denmez
+	_aga_cekil()
+	_golge_kur()
 	await _open_gate()
+	await _kapidan_gir()
 	await _inside()
 	_outcome = "10O.1"
 
 
-## Kadri tepsiyi uzatır, Tolga alır ve elinde taşır (bakır tepsi, iki tabak).
-func _take_tray(kadri: Person) -> void:
-	if Handover.instant():
+## Ağa yolun ortasından çekilir
+func _aga_cekil() -> void:
+	var p := _at(AGA_POS + Vector3(-1.35, 0, 0.3))
+	if Stage.fast():
+		aga.position = p
+	else:
+		await _yuru(aga, [p], 1.5)
+		Stage.face(aga, player.global_position)
+
+
+## Fatih perdenin ardında: kapı kapalıyken yerini alır, arkasındaki kandil gölgesini perdeye vurur. Yüzü ancak perde açılınca
+## görünür (gün ışığında bütün yüzüyle dikiliyor, "Perdenin önünde bir gölge" sözü boşa düşüyordu)
+func _golge_kur() -> void:
+	if fatih.visible:
 		return
-	var tray := Node3D.new()
-	Props.cyl(tray, 0.26, 0.02, Vector3.ZERO, Color("b0703a"), Vector3.ZERO, 18)
-	for x in [-0.1, 0.1]:
-		Props.cyl(tray, 0.07, 0.015, Vector3(x, 0.02, 0), Color("e8e2d4"), Vector3.ZERO, 12)
-	Props.strip_outlines(tray)
-	kadri.hold_item(tray, false, false)
-	await Handover.wait(self, 0.8)
-	var gt := tray.global_transform
-	tray.get_parent().remove_child(tray)
-	kadri.release_item()
-	player.hold_model(tray)
-	tray.global_transform = gt
-	tray.scale = Vector3.ONE * 0.6
-	var tw := create_tween()
-	tw.tween_property(tray, "position", Vector3(0.0, -0.26, -0.5), 0.45).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(tray, "rotation", Vector3(0.5, 0, 0), 0.45)
+	fatih.visible = true
+	fatih.position = _at(FATIH_POS)
+	fatih.look_target = player
+	if _perde:
+		_perde.golge_vur(fatih)
+
+
+## Söz bitince perde iki yana toplanır; "Yarın." denince yine kapanır
+func _perde_ac(ac: bool) -> void:
+	if _perde:
+		_perde.ac(ac)
+
+
+var _perde: Node3D      # GolgePerde: otağın kapısı
+
+
+## Açık kapıdan oyuncu kendisi girer (kararıp perdenin önüne konuyordu). Hedef kapının çizgisi gerçekten geçilince biter
+func _kapidan_gir() -> void:
+	var ic := _at(Vector3(0, 0, GATE_Z - 1.95))
+	if GameState.autotest:
+		await Stage.walk_player(player, ic, 0.0, fatih.global_position + Vector3(0, 1.5, 0), 3.0)
+		return
+	hud.set_objective(tr("UI_OBJ10O_ICERI"), _at(Vector3(0, 0, GATE_Z - ICERI_ISARET)) + Vector3(0, 0.2, 0), 1.4)
+	player.frozen = false
+	while player.global_position.z > GATE_Z + 2.3 or absf(player.global_position.x) > 2.4:
+		await get_tree().process_frame
+	await _aranir()
+	hud.set_objective(tr("UI_OBJ10O_ICERI"), _at(Vector3(0, 0, GATE_Z - ICERI_ISARET)) + Vector3(0, 0.2, 0), 1.4)
+	player.frozen = false
+	while player.global_position.z > GATE_Z - ICERI_CIZGI or absf(player.global_position.x) > 5.0:
+		await get_tree().process_frame
+	player.frozen = true
+	hud.set_objective("")
+
+
+## Eşikte sessiz bir arama: ikizler yolu keser, Hasan tepsiyi uzatır, Tolga ceplerini boşaltır; Hüseyin telefona bakıp irkilir,
+## eşya geri verilir. (Bölüm 12'de Fatih: "Kapıda ceplerini de boşalttılar: konuşan bir kutu ve hiçbir ustamın
+## yapamayacağı şeyler")
+func _aranir() -> void:
+	player.frozen = true
+	hud.set_objective("")
+	hud.set_prompt("")
+	var yer := Vector3(0, 0, GATE_Z + 0.55)
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
+	_yuru(huseyin, [yer + Vector3(0.5, 0, 0)], 1.9)
+	Stage.walk_player(player, _at(Vector3(0, 0, GATE_Z + 1.95)), 0.0, _at(yer) + Vector3(0, 1.35, 0), 1.6)
+	await _yuru(hasan, [yer + Vector3(-0.5, 0, 0)], 1.9)
+	if not is_inside_tree():
+		return
+	for g: Soldier in [hasan, huseyin]:
+		Stage.face(g, player.global_position)
+	var tp := Node3D.new()
+	var o: RefCounted = preload("res://scripts/level/ofis.gd").new()
+	o.torna(Transform3D.IDENTITY, [[0.0, 0.0], [0.19, 0.0], [0.225, 0.026], [0.234, 0.03], [0.234, 0.026], [0.214, 0.011], [0.19, 0.006], [0.186, 0.0085], [0.15, 0.0085], [0.146, 0.006], [0.0, 0.006]], Color("8a4f28"), 40, "parlak")      # kenarı kalkık, göbeği yivli bakır
+	o.kur(tp)
+	add_child(tp)
+	# Tepsi arkasından önüne gelir, iki eliyle tutar
+	tp.global_position = hasan.global_transform * Vector3(-0.1, 1.0, -0.28)
+	var on := hasan.global_transform * Vector3(0.16, 1.06, 0.42)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(tp, "global_position", hasan.global_transform * Vector3(0.34, 0.98, 0.05), 0.25)
+	tw.tween_property(tp, "global_position", on, 0.3)
 	await tw.finished
+	tp.rotation.y = hasan.rotation.y
+	Stage.grip_hold(hasan, tp, [Vector3(-0.21, 0.0, -0.03), Vector3(0.21, 0.0, -0.03)])
+	Stage.oyuncu_don(player, tp.global_position + Vector3(0.1, 0.2, 0), 0.5)
+	await _bekle(0.3)
+	var esya: Array[Node3D] = []
+	var idler: Array = ["phone"]
+	for id: String in GameState.bag:
+		if id != "phone" and idler.size() < 4:
+			idler.append(id)
+	for k in idler.size():
+		var m := Handover.item_model(str(idler[k]))
+		add_child(m)
+		m.global_transform = Transform3D(player.global_basis.scaled(m.scale), player.camera.global_transform * Vector3(0.18, -0.42, -0.4))
+		player.hand_gesture("reach")
+		var a := TAU * k / idler.size() + 0.7
+		var hedef := tp.global_transform * Vector3(cos(a) * 0.11, 0.0, sin(a) * 0.11)
+		var et := create_tween().set_trans(Tween.TRANS_SINE)
+		et.tween_property(m, "global_position", hedef + Vector3(0, 0.12, 0), 0.32)
+		et.parallel().tween_property(m, "rotation:x", 0.0, 0.32)      # telefonun modeli zaten sırtüstü yatar (dikiliyordu)
+		et.tween_property(m, "global_position", hedef + Vector3(0, _alt(m), 0), 0.14)
+		Audio.sfx("cloth", -16.0, 1.3)
+		esya.append(m)
+		await _bekle(0.55)
+	# Hüseyin eğilip bakar; telefonun ekranı parlar, irkilir
+	huseyin.look_target = esya[0]
+	hasan.look_target = esya[0]
+	Stage.reach(huseyin, esya[0].global_position + Vector3(0, 0.05, 0), 0.5)
+	await _bekle(0.75)
+	Audio.sfx("radio_static", -20.0, 1.6)
+	var isik := OmniLight3D.new()
+	isik.light_color = Color("bcd8ff")
+	isik.light_energy = 0.9
+	isik.omni_range = 1.1
+	esya[0].add_child(isik)
+	isik.global_position = esya[0].global_position + Vector3(0, 0.16, 0)
+	huseyin.emote("surprise")
+	await _bekle(1.3)
+	isik.queue_free()
+	huseyin.emote("shrug")
+	await _bekle(0.8)
+	player.hand_gesture("reach")
+	for m in esya:      # hepsi cebe döner
+		var et := create_tween().set_trans(Tween.TRANS_SINE)
+		et.tween_property(m, "global_position", player.camera.global_transform * Vector3(0.15, -0.5, -0.3), 0.4)
+		et.tween_callback(m.queue_free)
+		await _bekle(0.12)
+	await _bekle(0.4)
+	Stage.grip_release(hasan)
+	var gt := create_tween().set_trans(Tween.TRANS_SINE)      # tepsi geldiği gibi arkasına
+	gt.tween_property(tp, "global_position", hasan.global_transform * Vector3(0.34, 0.98, 0.05), 0.25)
+	gt.tween_property(tp, "global_position", hasan.global_transform * Vector3(-0.1, 1.0, -0.28), 0.25)
+	await gt.finished
+	tp.queue_free()
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
+	_yuru(huseyin, [HUSEYIN_EV + Vector3(0, 0, 0.35)], 1.9)
+	await _yuru(hasan, [HASAN_EV + Vector3(0, 0, 0.35)], 1.9)
+	for g: Soldier in [hasan, huseyin]:
+		Stage.face(g, g.global_position + Vector3(0, 0, 3))
 
 
-## Üç deneme de başarısız: Kadri gelir, mutfağa götürür (Bölüm 12'ye Yol A gibi).
+## Eşyanın tepsiye oturması için kökünün tepsi yüzünden yüksekliği
+func _alt(m: Node3D) -> float:
+	var y0 := INF
+	for n: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		if not n.visible:
+			continue
+		var kb := (m.global_transform.affine_inverse() * n.global_transform) * n.get_aabb()
+		y0 = minf(y0, kb.position.y)
+	return 0.008 if y0 == INF else 0.008 - y0 * m.scale.y
+
+
+## Huzura gidecek çorba tepsisi mutfağın önündeki fıçının üstünde bekler
+func _tepsi_kur() -> void:
+	var yer := Vector3(TEPSI_POS.x, CampDay.height(TEPSI_POS.x, TEPSI_POS.z), TEPSI_POS.z)
+	preload("res://scripts/level/mutfak.gd").fici(self, yer, 30.0)
+	var ust := yer.y + 0.95
+	await get_tree().physics_frame      # fıçının boyu çeşide göre değişir: tepsi görünen kapağa oturur
+	for c in get_children().slice(-4):
+		for n in ([c] if c is MeshInstance3D else []) + c.find_children("*", "MeshInstance3D", true, false):
+			var m := n as MeshInstance3D
+			var kutu := m.global_transform * m.get_aabb()
+			if absf(kutu.get_center().x - yer.x) < 0.2 and kutu.size.y > 0.5 and kutu.size.y < 1.3:
+				ust = kutu.end.y
+	_tepsi = Node3D.new()
+	Props.cyl(_tepsi, 0.26, 0.02, Vector3.ZERO, Color("b0703a"), Vector3.ZERO, 18)
+	for x in [-0.1, 0.1]:
+		Props.cyl(_tepsi, 0.07, 0.015, Vector3(x, 0.02, 0), Color("e8e2d4"), Vector3.ZERO, 12)
+	EsyaModel.kase_tepsisi(_tepsi, 0.24, ["corba_kasesi", "corba_kasesi"])
+	Props.strip_outlines(_tepsi)
+	add_child(_tepsi)
+	_tepsi.global_position = Vector3(yer.x, ust + 0.012, yer.z)
+	Props.interactable(self, "tepsi10", Vector3(0.9, 0.7, 0.9), Vector3(yer.x, ust + 0.15, yer.z))
+
+
+## Tolga tepsiyi fıçının üstünden kendisi alır, iki eliyle tutar
+func _tepsi_al() -> void:
+	if _tepsi_alindi or _tepsi == null:
+		return
+	_tepsi_alindi = true
+	hud.set_prompt("")
+	hud.set_objective("")
+	TepsiTasi.kur(player, _tepsi)
+
+
+## Üç deneme de başarısız: Kadri kalabalığı yarıp gelir, Tolga'yı mutfağa götürür; tepsiyi orada oyuncu alır (Bölüm 12'ye
+## Yol A gibi). Dolu tepsi kapının önünde veriliyor, kapı da açılmıyordu
 func _fail() -> void:
-	await hud.fade_to(1.0, 0.5)
-	# Kadri kalabalığı yararak gelir: karanlıkta kapının önündeki yerine konur, sahneye yürüyerek girer
+	hud.set_objective("")      # "üç soruyu geç" Kadri konuşurken ekranda kalıyordu
+	phase = "mutfak"
 	var kadri: Person = day.kadri
+	kadri.set_activity("")          # satır tezgâhta kalır
 	kadri.look_target = player
-	kadri.position = _at(Vector3(3.2, 0, GATE_Z + 12.0))
-	var walk := create_tween()
-	walk.tween_property(kadri, "position", _at(Vector3(1.6, 0, GATE_Z + 7.6)), 0.05 if GameState.autotest else 1.8)
-	await hud.fade_to(0.0, 0.6)
-	if walk.is_running():
-		await walk.finished
-	player.face(kadri.global_position + Vector3(0, 1.5, 0))     # "Sen! Fesli!": arkadan bağırıyordu, kadrajda değildi
-	await _say("SPK_KADRI", "D10O_K_COME")
-	await _take_tray(kadri)        # "tepsiyi sen taşıyacaksın": tepsi Kadri'nin elinden Tolga'ya geçer
-	await _t("D10O_T_KITCHEN")
-	await _say("SPK_AGA", "D10O_A_BYE")
+	var o := player.global_position
+	var yan := _at(Vector3(o.x + 1.1, 0, o.z + 1.5))
+	var uzak := yan if Stage.fast() else _at(Vector3(2.6, 0, o.z + 9.0))
+	kadri.discount_move(uzak - kadri.position)
+	kadri.position = uzak
+	if Stage.fast():
+		player.face(kadri.global_position + Vector3(0, 1.5, 0))
+		await _say("SPK_KADRI", "D10O_K_COME")
+		await _t("D10O_T_KITCHEN")
+		await _say("SPK_AGA", "D10O_A_BYE")
+		_outcome = "10O.2"
+		return
+	await _tepsi_kur()
+	kadri.set_meta("no_audit", true)
+	var w := Walker.go(kadri, yan, 2.8)
+	await _bekle(0.8)
+	Stage.oyuncu_don(player, yan + Vector3(0.3, 1.5, 1.2), 0.8, 3.0)      # "Sen! Fesli!": arkadan gelir, bakış ona döner
+	await w.arrived
+	player.frozen = false
+	var yola := func() -> void:
+		preload("res://scripts/npc/yoldas.gd").onden(kadri, player, [_at(Vector3(0.9, 0, -34.0)), _at(Vector3(0.6, 0, -24.0)), _yer(-1.5, -14.0), _yer(-5.6, -9.4), _yer(-8.7, -8.1)], {"hiz": 2.3})
+		hud.set_objective(tr("UI_OBJ24O_TRAY"), _tepsi, 0.5)
+	hud.soz_akisi([["SPK_KADRI", "D10O_K_COME"], ["SPK_TOLGA", "D10O_T_KITCHEN", yola], ["SPK_AGA", "D10O_A_BYE", func() -> void:
+		aga.set_meta("afar", true)      # giden adamın ardından seslenir
+		aga.look_target = player
+		aga.emote("nod")]], {"konusan": kadri, "menzil": 9.0})
+	while not _tepsi_alindi:
+		await get_tree().process_frame
+	kadri.emote("nod")
+	# Tepsi elde birkaç adım atar (alır almaz ekran kararıyordu)
+	hud.set_objective(tr("UI_OBJ10_TEPSI"), _yer(-1.5, -14.0) + Vector3(0, 1.2, 0), 0.0)
+	var al := player.global_position
+	var sn := 0.0
+	while sn < 14.0 and (sn < 1.6 or Vector2(player.global_position.x - al.x, player.global_position.z - al.z).length() < 6.0):
+		await get_tree().process_frame
+		sn += get_process_delta_time()
+	await hud.soz_bitsin()
+	hud.set_objective("")
 	_outcome = "10O.2"
+
+
+func _yer(x: float, z: float) -> Vector3:
+	return Vector3(x, CampDay.height(x, z), z)
 
 
 ## İkizler elçiyi selamlamak için aynı anda öne atılır, omuz omuza çarpışır, geri sekip toparlanır.
 func _twins_bump() -> void:
 	if not (is_instance_valid(hasan) and is_instance_valid(huseyin)) or Stage.fast():
 		return
+	_ikiz_yolda = true
 	var a0 := hasan.global_position
 	var b0 := huseyin.global_position
 	var mid := (a0 + b0) / 2.0
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = null
 	var tw := create_tween().set_parallel()
-	tw.tween_property(hasan, "global_position", a0.lerp(mid, 0.8), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(huseyin, "global_position", b0.lerp(mid, 0.8), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(func():
-		Audio.sfx("kick_metal", -12.0, 0.8)
-		hasan.emote("surprise")
-		huseyin.emote("surprise"))
-	tw.chain().tween_property(hasan, "global_position", a0, 0.45).set_trans(Tween.TRANS_BACK)
-	tw.parallel().tween_property(huseyin, "global_position", b0, 0.45).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(hasan, "global_position", a0.lerp(mid, 0.88), 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(huseyin, "global_position", b0.lerp(mid, 0.88), 0.95).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await tw.finished
+	Audio.sfx("darbe", -11.5, 0.93)
+	for g: Soldier in [hasan, huseyin]:
+		g.set_meta("no_turn", true)      # sekerken arkasını dönmez
+		g.emote("surprise")
+	var geri := create_tween().set_parallel()
+	geri.tween_property(hasan, "global_position", a0.lerp(mid, 0.5), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	geri.tween_property(huseyin, "global_position", b0.lerp(mid, 0.5), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await geri.finished
+	await _bekle(0.7)
+	for g: Soldier in [hasan, huseyin]:
+		g.remove_meta("no_turn")
+	_yuru(hasan, [a0], 1.8)
+	await _yuru(huseyin, [b0], 1.8)
+	for g: Soldier in [hasan, huseyin]:
+		g.look_target = player
+	_ikiz_yolda = false
 
 
-## Bizans'tan mektupla gelen: resmî elçi töreni; Ağa üçüncü soru için arkandan koşar.
+## Tören: kapının iki yanında çalan davulcular ve dalgalanan sancaklar (replik "davullar, bayraklar" diyor). Yürüyüş yolu açık
+func _toren_kur() -> void:
+	for s: float in [-1.0, 1.0]:
+		var bd := Dressing.new(100 + int(s))
+		bd.sancak(_at(Vector3(s * 5.3, 0, GATE_Z + 0.1)), 3.6, 1.3, 0.9, Color("b3262d"))
+		bd.sancak(_at(Vector3(s * 3.35, 0, GATE_Z + 4.6)), 3.6, 1.3, 0.9, Color("b3262d"))
+		bd.build(self)
+		var dv := Soldier.new(Color("8a2b22") if s < 0 else Color("2f5fa8"), "stand", "turban")
+		dv.position = _at(Vector3(s * 5.3, 0, GATE_Z + 1.5))      # sancağın önünde; 4,05'te askıdaki tören kaftanına yaslanıyordu
+		add_child(dv)
+		dv.rotation.y = -s * 0.45
+		DrumBeat.attach(dv, Color("b8542e") if s < 0 else Color("c8a070"))
+
+
+## Bizans'tan mektupla gelen: resmî elçi töreni; Ağa üçüncü soru için arkandan koşar. Oyuncu kapıya da kapıdan içeri de
+## kendisi yürür; yolda sıradakilerle konuşup üçüncü sorunun cevabını öğrenebilir (bütün bölümü durup izliyordu)
 func _ceremony() -> void:
 	hud.set_objective("")
-	# Tören: kapının iki yanında sancaklar, davul (replik "davullar, bayraklar" diyor)
-	for s in [-1.0, 1.0]:
-		var sp := _at(Vector3(s * 3.4, 0, GATE_Z + 2.6))
-		Props.cyl(self, 0.05, 3.4, sp + Vector3(0, 1.7, 0), Color("5a4028"), Vector3.ZERO, 6)
-		Props.box(self, Vector3(0.9, 0.6, 0.04), sp + Vector3(0.45 * s, 3.1, 0), Color("b3262d"))
 	Audio.sfx("drum_boom", -4.0)
 	await _t("D10O_T_ENVOY")
-	_twins_bump()          # "(Hasan ile Hüseyin birbirine çarpar)": ikisi aynı anda selama koşup çarpışır
+	phase = "free"
+	Lore.scatter(self, "10")
+	player.frozen = false
+	_update_objective()
+	if GameState.autotest:
+		_elci_geldi = true
+	while not _elci_geldi and (player.global_position.z > GATE_Z + 6.2 or absf(player.global_position.x) > 7.0 or _busy):
+		await get_tree().process_frame
+	phase = "toren"
+	hud.set_prompt("")
+	hud.set_objective("")
+	Audio.sfx("drum_boom", -4.0)
 	hasan.set_meta("afar", true)      # kapıdan bütün kervana bağırır
+	_golge_kur()
+	var kenar := AGA_POS + Vector3(1.75, 0, 2.3)      # Ağa yolun kenarına çekilir, elçi önünden geçer
+	if Stage.fast():
+		aga.position = _at(kenar)
+	else:
+		aga.look_target = null
+		_yuru(aga, [kenar], 1.6)
+	# "Kapıyı açın! (Hasan ile Hüseyin birbirine çarpar)": sözün sonunda ikisi birden kapıya koşup çarpışır, toparlanır; kapı
+	# ONDAN SONRA açılır. Sözün başındaydı: yana çekilen Ağa çarpışmayı örtüyordu
+	var acik := [false]
+	var kapi := func() -> void:
+		await Yonerge.bekle(hud, "D10O_G_ENVOY", "(")
+		await _twins_bump()
+		await _open_gate()
+		acik[0] = true
+	kapi.call()
 	await _say("SPK_HASAN", "D10O_G_ENVOY")
 	hasan.remove_meta("afar")
-	player.frozen = true
-	# Ağa kenara çekilir (kapının önünde durur), kapı açılır; Tolga önce kapının önüne, sonra içinden yürür.
-	# Hedef otağ çadırının dışında (eskiden çadır duvarının içinde bitiyordu)
-	var at := create_tween()
-	at.tween_property(aga, "position", _at(AGA_POS + Vector3(-1.4, 0, 0.3)), 0.6 if not GameState.autotest else 0.05)
-	await _open_gate()
-	var front := _at(Vector3(0.4, 0, GATE_Z + 2.4)) + Vector3(0, 0.1, 0)
-	var inside := _at(Vector3(0.4, 0, GATE_Z - 1.8)) + Vector3(0, 0.1, 0)
-	var fast := GameState.autotest
-	var tw := create_tween()
-	tw.tween_property(player, "global_position", front, 0.05 if fast else clampf(player.global_position.distance_to(front) / 2.6, 0.3, 3.0))
-	tw.tween_callback(func(): player.face(inside + Vector3(0, 1.5, 0)))
-	tw.tween_property(player, "global_position", inside, 0.05 if fast else front.distance_to(inside) / 2.6)
-	await tw.finished
 	aga.look_target = player
+	while not acik[0]:      # "Kapı açıldı: içeri gir" yazısı kanatlar açılınca gelir (söz kısa, çarpışma uzun: kapalı kapıda çıkıyordu)
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	await _kapidan_gir()
+	player.frozen = true
 	GameState.flags["ch10_envoy"] = true       # Bölüm 12: "üç soruya da cevap verdi" denmez (yalnız üçüncü soruldu)
-	# "(Arkandan koşarak)": Ağa kapıdan içeri, Tolga'nın yanına koşar (yerinde duruyordu)
-	var run_to := player.global_position + Vector3(-1.2, 0, 1.6)
-	run_to.y = aga.global_position.y
-	var rt := create_tween()
-	rt.tween_property(aga, "global_position", run_to, 0.05 if fast else clampf(aga.global_position.distance_to(run_to) / 4.5, 0.4, 2.0))
-	player.face(run_to + Vector3(0, 1.7, 0))
-	await _say("SPK_AGA", "D10O_A_CHASE")
+	# "(Arkandan koşarak)": Ağa birkaç metre geriden kapıdan geçip Tolga'ya yetişir
+	var o := player.global_position
+	var yanina := Vector3(clampf(o.x + 0.5, -1.2, 1.2), 0, o.z + 1.65)
+	if Stage.fast():
+		aga.global_position = _at(yanina)
+		player.face(aga.global_position + Vector3(0, 1.7, 0))
+		await _say("SPK_AGA", "D10O_A_CHASE")
+	else:
+		var soz := [false]
+		var ak := func() -> void:
+			await _say("SPK_AGA", "D10O_A_CHASE")
+			soz[0] = true
+		ak.call()
+		Stage.oyuncu_don(player, Vector3(yanina.x, o.y + 1.75, yanina.z), 0.7, 6.0)
+		aga.look_target = null
+		await _yuru(aga, [Vector3(0.9, 0, GATE_Z + 0.4), yanina], 3.6)
+		aga.look_target = player
+		aga.emote("bow")      # soluğu kesilmiş, eğilip doğrulur
+		while not soz[0]:
+			await get_tree().process_frame
 	player.face(aga.global_position + Vector3(0, 1.7, 0))
 	var ok := await _q3_ask()
 	if not ok:
@@ -634,29 +1297,25 @@ func _ceremony() -> void:
 
 
 func _open_gate() -> void:
-	Audio.sfx("wood_creak", -6.0, 0.9)        # ağır kapı kanatları
+	Audio.sfx("kapi_ahsap", 1.0, 0.96)        # ağır kapı kanatları
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_gate_l, "rotation:y", -1.5, 1.2 if not GameState.autotest else 0.05)
-	tw.tween_property(_gate_r, "rotation:y", 1.5, 1.2 if not GameState.autotest else 0.05)
+	# Kanatlar avluya, içeri açılır: kapının önünde duran kimseyi süpürmez
+	tw.tween_property(_gate_l, "rotation:y", 1.5, 1.5 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_gate_r, "rotation:y", -1.5, 1.5 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 
 
 ## Kapının ardı: otağın perdesi, ardında bir gölge. "Yarın."
 func _inside() -> void:
 	hud.set_objective("")
-	await hud.fade_to(1.0, 0.5)
-	var p := _at(CampDay.OTAG_POS + Vector3(0, 0, 9.2)) + Vector3(0, 0.1, 0)
-	player.global_position = p
-	player.face(fatih.global_position + Vector3(0, 1.5, 0))
-	fatih.visible = true
-	fatih.position = _at(CampDay.OTAG_POS + Vector3(0, 0, 7.4))
-	Person.make_hologram(fatih, Color(0.1, 0.05, 0.05, 0.75))
-	await hud.fade_to(0.0, 0.8)
+	player.frozen = true
+	_golge_kur()
+	await Stage.oyuncu_don(player, fatih.global_position + Vector3(0, 1.55, 0), 0.8)
+	await Handover.wait(self, 0.6)
 	# "İki arşın" yalnız terziden öğrenildiyse ya da sorulduysa bilinir
-	await _t("D10O_T_INSIDE" if _know.has("kavuk") or _q3 == "kavuk" else "D10O_T_INSIDE_PLAIN")
-	await _t("D10O_T_ASK_WHEN")      # Fatih'in "Yarın."ı bir soruya cevap (sorusuz kalıyordu)
-	await _say("SPK_FATIH", "D10O_F_TOMORROW")
-	await _t("D10O_T_END")
+	# "Yarın.": Fatih'in sözü Tolga'nın sorusuna cevap (sorusuz kalıyordu). Kapının ardında oyuncu serbesttir, perdeye yaklaşabilir
+	await preload("res://scripts/ui/serbest_soz.gd").soyle(self, fatih, [["SPK_TOLGA", "D10O_T_INSIDE" if _know.has("kavuk") or _q3 == "kavuk" else "D10O_T_INSIDE_PLAIN"],
+		["SPK_TOLGA", "D10O_T_ASK_WHEN", _perde_ac.bind(true)], ["SPK_FATIH", "D10O_F_TOMORROW"], ["SPK_TOLGA", "D10O_T_END", _perde_ac.bind(false)]], 16.0)
 
 
 # ---------------------------------------------------------------- otomatik test
@@ -738,19 +1397,47 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if not _busy and phase == "free" and SPEAKERS.has(id) and id != "guards":
+	if id == "tepsi10":
+		hud.set_prompt(tr("UI_PROMPT24O_TRAY") if phase == "mutfak" and not _tepsi_alindi else "")
+		return
+	if not _busy and phase == "free" and SPEAKERS.has(id) and id != "guards" and not (id == "aga" and _aga_mesgul) and _npc(id) != _sinavda:
 		p = tr("UI_PROMPT3_TALK") % tr(SPEAKERS[id])
+	elif not _busy and phase == "free" and ORDUGAH.has(id):
+		p = tr("UI_PROMPT3_TALK") % tr(ORDUGAH[id][0])
+	elif not _busy and phase == "free" and id in ["goat", "cannon", "letter"]:
+		p = tr("UI_PROMPT3_LOOK")
 	hud.set_prompt(p)
 
 
+## Ordugâhtakiler: kısa cevap verirler (E'ye hiç cevap yoktu, istem de çıkmıyordu)
+const ORDUGAH := {"kadri": ["SPK_KADRI", "D9_KADRI_BUSY"], "lutfi": ["SPK_LUTFI", "D9_LUTFI_BUSY"], "urban": ["SPK_URBAN", "D9_URBAN_BUSY"],
+	"candarli": ["SPK_CANDARLI", "D9_C_NOBODY_GONE"]}
+
+
 func _on_interact(id: String) -> void:
+	if id == "tepsi10" and phase == "mutfak":
+		_tepsi_al()
+		return
 	if _busy or phase != "free":
 		return
+	if ORDUGAH.has(id):
+		var kim: Person = {"kadri": day.kadri, "lutfi": day.lutfi, "urban": day.urban, "candarli": day.candarli}[id]
+		if is_instance_valid(kim):
+			kim.look_target = player
+		hud.bark(ORDUGAH[id][0], ORDUGAH[id][1], 4.0)
 	match id:
+		"cannon":
+			hud.bark("SPK_TOLGA", "D6A_T_CANNON", 3.5)
+		"letter":
+			hud.bark("SPK_SOLDIER", GameState.letter_reply_key(), 3.5)
 		"aga":
-			_trial()
+			if _envoy:
+				_elci_geldi = true
+			else:
+				_trial()
 		"cameleer", "dervish", "tailor":
-			_queue_talk(id)
+			if _npc(id) != _sinavda:
+				_queue_talk(id)
 		"goat":
 			hud.bark("SPK_TOLGA", "D9_T_GOAT" if GameState.flags.get("goat_caught", false) else "D9_T_GOAT_PLAIN", 2.5)
 	_on_focus(player.focus_id)
@@ -789,7 +1476,7 @@ func _say(speaker: String, key: String) -> void:
 
 func _capture_mouse() -> void:
 	if not GameState.autotest and GameState.shots_dir == "":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
 func _autotest_report() -> void:
@@ -834,20 +1521,20 @@ func _run_shots() -> void:
 	await get_tree().create_timer(0.8, false).timeout
 	phase = "free"
 	_update_objective()
-	dervish.position = _at(DERVISH_POS + Vector3(1.4, 0, -1.0))
-	player.global_position = _at(Vector3(-0.4, 0, -40.0)) + Vector3(0, 0.1, 0)
+	player.global_position = _at(Vector3(0.5, 0, -37.5)) + Vector3(0, 0.1, 0)
 	player.face(_at(AGA_POS) + Vector3(0, 1.6, 0))
 	hud.bark("SPK_AGA", "D10O_A_SHOUT", 30.0)
 	await get_tree().create_timer(0.4, false).timeout
 	await _shot("c10_01_kapi.png")
-	player.global_position = _at(CAMEL_POS + Vector3(2.4, 0, 2.6)) + Vector3(0, 0.1, 0)
+	player.global_position = _at(cameleer.position + Vector3(1.75, 0, 0.3)) + Vector3(0, 0.1, 0)
 	player.face(cameleer.global_position + Vector3(0, 1.4, 0))
+	cameleer.look_target = player
 	cameleer.talking = true
 	hud.bark("SPK_CAMELEER", "D10O_CAMELEER_2", 30.0)
 	await get_tree().create_timer(0.4, false).timeout
 	await _shot("c10_02_deveci.png")
 	cameleer.talking = false
-	player.global_position = _at(Vector3(0.6, 0, GATE_Z + 4.2)) + Vector3(0, 0.1, 0)
+	player.global_position = _at(Vector3(0.4, 0, AGA_POS.z + 2.4)) + Vector3(0, 0.1, 0)
 	player.face(aga.global_position + Vector3(0, 1.5, 0))
 	aga.talking = true
 	hud.bark("SPK_AGA", "D10O_A_Q3_CAMEL", 30.0)
@@ -856,14 +1543,11 @@ func _run_shots() -> void:
 	await _shot("c10_03_soru.png")
 	hud.choose_cancel()
 	aga.talking = false
-	_gate_l.rotation.y = -1.5
-	_gate_r.rotation.y = 1.5
-	var p := _at(CampDay.OTAG_POS + Vector3(0, 0, 9.2)) + Vector3(0, 0.1, 0)
-	player.global_position = p
+	_gate_l.rotation.y = 1.5
+	_gate_r.rotation.y = -1.5
+	_golge_kur()
+	player.global_position = _at(Vector3(0, 0, GATE_Z - 1.95)) + Vector3(0, 0.1, 0)
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
-	fatih.visible = true
-	fatih.position = _at(CampDay.OTAG_POS + Vector3(0, 0, 7.4))
-	Person.make_hologram(fatih, Color(0.1, 0.05, 0.05, 0.75))
 	hud.set_objective("")
 	hud.bark("SPK_FATIH", "D10O_F_TOMORROW", 30.0)
 	await get_tree().create_timer(0.4, false).timeout

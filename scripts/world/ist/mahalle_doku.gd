@@ -22,14 +22,18 @@ const OGE_HUCRE := 64.0
 const OGE_ORTA := 380.0
 const OGE_YAKIN := 110.0
 const CARP_YAKIN := 150.0
+const GOVDE_KUTU := Vector3(0.45, 2.2, 0.45)      # ağaç gövdesinin çarpışma kutusu
 
 ## Zemin renkleri (ISTANBUL_GORUNUS §2: toprak yol kuru #A89677 / çamurlu #7C6B52; kaldırım iri kesme taş #9A9588)
-const R_MESE := Color("6f6656")
-const R_YOL := Color("706a5e")
-const R_TOPRAK := Color("8a785c")
-const R_CAMUR := Color("6a5b46")
+# döşeme çevredeki taşla (sur, hub kaldırımı) aynı aydınlıkta: eskiden kömür gibi koyuydu, derzi seçilmiyordu
+const R_MESE := Color("8c8270")
+const R_YOL := Color("8a8372")
+const SOKAK_IZ := preload("res://scripts/world/ist/sokak_iz.gd")
+const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
+const R_TOPRAK := Color("96876e")
+const R_CAMUR := Color("82745e")
 const R_AVLU := Color("83775f")
-const R_SAVUNMA := Color("7e725f")
+const R_SAVUNMA := Color("8a7d67")
 
 const SOKAK_ESYA := preload("res://scripts/world/ist/ayrinti_sokak.gd")
 static var aktif: IstMahalleDoku
@@ -70,7 +74,7 @@ static func attach(parent: Node3D, sokak: IstSokak, gece_ := false) -> IstMahall
 static func bekleyen() -> int:
 	if aktif == null or not is_instance_valid(aktif):
 		return 0
-	return aktif._is_kuyrugu.size() + (aktif.sokak_esya.bekleyen() if aktif.sokak_esya != null else 0) \
+	return aktif._is_kuyrugu.size() + (0 if aktif._is_acik.is_empty() else 1) + (aktif.sokak_esya.bekleyen() if aktif.sokak_esya != null else 0) \
 		+ aktif._zemin_bekleyen.size() + (1 if aktif._zemin_is >= 0 else 0)
 
 
@@ -91,6 +95,11 @@ func _kur() -> void:
 	sokak_esya = SOKAK_ESYA.new(self, sk)
 	sokak_esya.kur()
 	LoadingScreen.nabiz("doku_esya")
+	if SOKAK_IZ.acik():
+		var iz := SOKAK_IZ.new()
+		add_child(iz)
+		iz.kur(self, _tarh_yer)
+		LoadingScreen.nabiz("doku_iz")
 
 
 # ================================================================ 1. sokak zemini
@@ -134,12 +143,29 @@ func _izgaralar() -> void:
 			24: _yh24 = arr; _gn.z = n_x
 
 
+var _dolgu_k := {}
+## Zemin ağının hücre köşesindeki yüksekliği (dolgu hücreleri 3,5 cm yukarıda; sokak_iz.gd üstüne iz sürer)
+func zemin_y(k: int, x: float, z: float) -> float:
+	if _dolgu_k.is_empty():
+		_dolgu_k[-1] = true
+		for q: int in (sk.dolgu.get("ek_yok", PackedInt32Array()) as PackedInt32Array):
+			_dolgu_k[q] = true
+	return _zy(x, z) + (0.035 if _dolgu_k.has(k) else 0.0)
+
+
+## Zemin katmanının yakındaki yüksekliği: oyuncunun bastığı arazi ağının (6 m) 6 cm üstü. Kaba ağların (150 m'den uzakta 12 m,
+## 700 m'den uzakta 24 m'lik hücreler) farkı _kaldirma ile normale yazılır, gölgelendirici yalnız uzakta ekler: hepsi buraya
+## katılınca yokuşlarda sokak, avlu ve üstündeki eşya yerden 0,5–2,2 m yukarıda duruyor, kenarından toprak sarkıyordu.
 func _zy(x: float, z: float) -> float:
-	var y := IstGeo.h(x, z)
-	y = maxf(y, _bol_h(_yh6, 6.0, _gn.x, x, z))
-	y = maxf(y, _bol_h(_yh12, 12.0, _gn.y, x, z))
-	y = maxf(y, _bol_h(_yh24, 24.0, _gn.z, x, z))
-	return y + 0.06
+	return maxf(IstGeo.h(x, z), _bol_h(_yh6, 6.0, _gn.x, x, z)) + 0.06
+
+
+const KALDIR_EN := 4.0
+## Normalin içinde iki kaldırma payı: x orta uzaklık (12 m ağ), z uzak (24 m ağ). y: _zy'nin verdiği yükseklik
+func _kaldirma(x: float, z: float, y: float) -> Vector3:
+	var o := maxf(_bol_h(_yh12, 12.0, _gn.y, x, z) + 0.06 - y, 0.0)
+	var u := maxf(_bol_h(_yh24, 24.0, _gn.z, x, z) + 0.06 - y - o, 0.0)
+	return Vector3(minf(o / KALDIR_EN, 1.0), 1.0, minf(u / KALDIR_EN, 1.0)).normalized()
 
 
 ## Hücre türü: 0 yok, 1 taş (döşeme), 2 kaldırım, 3 toprak, 4 savunma, 5 avlu
@@ -162,6 +188,7 @@ func _zt(k: int, ek: PackedByteArray) -> int:
 var _skod := PackedByteArray()
 
 func _zemin() -> void:
+	IstBitkiYama.isit()
 	_izgaralar()
 	# DOKU-4 (yükleme): hücre ağlarının dizileri diskte (sokak verisi + arazi ızgaraları + kod aynıysa)
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", sk.occ, sk.rid, sk.streets.size(), sk.zemin_ek, sk.dolgu.get("ek_yok", 0),
@@ -253,74 +280,103 @@ func _zemin_hesapla() -> Dictionary:
 			LoadingScreen.nabiz("doku")
 		if sk.occ[k] in [1, 2, 6] or ek[k] != 0:
 			tur[k] = _zt(k, ek)
+	# Yumuşak kenar: hücre türü 3 × 3 (1-2-1) süzülür; w zemin payı, ws taş payı. Taş toprağın üstünde ayrı katmandır, ikisinin
+	# de kıyısı gölgelendiricide gürültüyle erir (eskiden 2 m'lik ızgaranın köşegenlerinde cetvelle kesilmiş çokgendi)
+	var w := PackedFloat32Array()
+	w.resize(nx * nz)
+	var ws := PackedFloat32Array()
+	ws.resize(nx * nz)
+	var cek := [[-nx - 1, 0.0625], [-nx, 0.125], [-nx + 1, 0.0625], [-1, 0.125], [0, 0.25], [1, 0.125], [nx - 1, 0.0625], [nx, 0.125], [nx + 1, 0.0625]]
+	for j in range(1, nz - 1):
+		if (j & 15) == 0:
+			LoadingScreen.nabiz("doku")
+		for i in range(1, nx - 1):
+			var k := j * nx + i
+			var t := tur[k]
+			if t == 0 and sk.occ[k] != 2:
+				continue
+			for e: Array in cek:
+				var q: int = k + int(e[0])
+				w[q] += e[1]
+				if t == 1 or t == 2:
+					ws[q] += e[1]
 	var ys := PackedFloat32Array()
 	ys.resize(nx * nz)
 	var cs := PackedColorArray()
 	cs.resize(nx * nz)
+	var kl := PackedVector3Array()
+	kl.resize(nx * nz)
 	for k in nx * nz:
 		if (k & 16383) == 0:
 			LoadingScreen.nabiz("doku")
-		if tur[k] != 0:
+		if w[k] > 0.0:
 			var cc := sk.cell_c(k % nx, k / nx)
 			ys[k] = _zy(cc.x, cc.y)
+			kl[k] = _kaldirma(cc.x, cc.y, ys[k])
 			# G22b: dolgu hücreleri (eski hub dairesi): bölümde arazi hub düzleminin 5 cm altında (IstBaglama yaması), uçuşta
 			# 12 cm (IstGeo.duzle); zemin katmanı ikisinin de üstünde kalsın
 			if ek_yok.has(k):
 				ys[k] += 0.035
-			cs[k] = _renk(tur[k], cc)
-	var gruplar := {}                 # Vector2i → [[verts, cols] taş, [verts, cols] toprak]
+			cs[k] = _renk(tur[k], cc) if tur[k] != 0 else R_KIYI
+	var gruplar := {}                 # Vector2i → 4 × [verts, cols, kaldırma]: taş içi, toprak içi, taş kıyısı, toprak kıyısı
 	var n_kare := 0
 	var G := IstSokak.G
 	for j in nz - 1:
 		LoadingScreen.nabiz("doku")
 		for i in nx - 1:
 			var k00 := j * nx + i
-			var t00 := tur[k00]
-			var t10 := tur[k00 + 1]
-			var t01 := tur[k00 + nx]
-			var t11 := tur[k00 + nx + 1]
-			if t00 == 0 and t10 == 0 and t01 == 0 and t11 == 0:
+			var ks := [k00, k00 + 1, k00 + nx + 1, k00 + nx]
+			var w_en := maxf(maxf(w[ks[0]], w[ks[1]]), maxf(w[ks[2]], w[ks[3]]))
+			if w_en < 0.2 or (tur[ks[0]] == 0 and tur[ks[1]] == 0 and tur[ks[2]] == 0 and tur[ks[3]] == 0 and sk.occ[ks[0]] == 2 and sk.occ[ks[2]] == 2):
 				continue
 			var p0 := Vector2(sk.x0 + (i + 0.5) * G, sk.z0 + (j + 0.5) * G)
 			var ck := Vector2i(floori(p0.x / ZEMIN_HUCRE), floori(p0.y / ZEMIN_HUCRE))
 			if not gruplar.has(ck):
-				gruplar[ck] = [[PackedVector3Array(), PackedColorArray()], [PackedVector3Array(), PackedColorArray()]]
+				gruplar[ck] = []
+				for q in 4:
+					(gruplar[ck] as Array).append([PackedVector3Array(), PackedColorArray(), PackedVector3Array()])
 			var cen := Vector2((ck.x + 0.5) * ZEMIN_HUCRE, (ck.y + 0.5) * ZEMIN_HUCRE)
 			var q0 := p0 - cen
-			var ks := [k00, k00 + 1, k00 + nx + 1, k00 + nx]
-			var ts := [t00, t10, t11, t01]
-			var tas := 0
-			var cnt := 0
-			for t in ts:
-				if t != 0:
-					cnt += 1
-					if t == 1 or t == 2:
-						tas += 1
-			var g: Array = gruplar[ck][0 if tas * 2 > cnt else 1]
-			var vv: PackedVector3Array = g[0]
-			var cc: PackedColorArray = g[1]
+			var ws_en := maxf(maxf(ws[ks[0]], ws[ks[1]]), maxf(ws[ks[2]], ws[ks[3]]))
+			var ws_az := minf(minf(ws[ks[0]], ws[ks[1]]), minf(ws[ks[2]], ws[ks[3]]))
+			var w_az := minf(minf(w[ks[0]], w[ks[1]]), minf(w[ks[2]], w[ks[3]]))
+			var tas_t := 1 if tur[ks[0]] == 1 or tur[ks[1]] == 1 or tur[ks[2]] == 1 or tur[ks[3]] == 1 else 2
 			var pts := [Vector2(0, 0), Vector2(G, 0), Vector2(G, G), Vector2(0, G)]
-			var pv: Array = []
-			var pc: Array = []
-			for q in 4:
-				var qn := (q + 1) % 4
-				var kq: int = ks[q]
-				if ts[q] != 0:
-					pv.append(Vector3(q0.x + pts[q].x, ys[kq], q0.y + pts[q].y))
-					pc.append(cs[kq])
-				if (ts[q] != 0) != (ts[qn] != 0):
-					var ka: int = ks[q] if ts[q] != 0 else ks[qn]
-					var mid: Vector2 = (pts[q] + pts[qn]) * 0.5
-					pv.append(Vector3(q0.x + mid.x, ys[ka], q0.y + mid.y))
-					pc.append(cs[ka])
-			if pv.size() < 3:
-				continue
-			for f in range(1, pv.size() - 1):
-				vv.append(pv[0]); cc.append(pc[0])
-				vv.append(pv[f]); cc.append(pc[f])
-				vv.append(pv[f + 1]); cc.append(pc[f + 1])
-			g[0] = vv
-			g[1] = cc
+			for kat in 2:      # 0 taş, 1 toprak
+				if kat == 0 and ws_en < 0.2 or kat == 1 and ws_az > 0.93:
+					continue
+				var g: Array = gruplar[ck][kat if (ws_az if kat == 0 else w_az) > 0.93 else kat + 2]
+				var vv: PackedVector3Array = g[0]
+				var cc: PackedColorArray = g[1]
+				var nn: PackedVector3Array = g[2]
+				var pv: Array = []
+				var pc: Array = []
+				for q in 4:
+					var kq: int = ks[q]
+					if kl[kq] == Vector3.ZERO:      # payı 0 olan dış köşe: yüksekliği hesaplanmamıştı (y 0), örtünün kenarı yere kadar damlıyordu
+						var dc := sk.cell_c(kq % nx, kq / nx)
+						ys[kq] = _zy(dc.x, dc.y)
+						kl[kq] = _kaldirma(dc.x, dc.y, ys[kq])
+						cs[kq] = R_KIYI
+					var tq := tur[kq]
+					var c := cs[kq]
+					if kat == 0:
+						if tq != 1 and tq != 2:
+							c = _renk(tas_t, p0 + pts[q])
+						c.a = ws[kq]
+					else:
+						if tq == 1 or tq == 2:
+							c = _renk(3, p0 + pts[q])
+						c.a = w[kq]
+					pv.append(Vector3(q0.x + pts[q].x, ys[kq] + (0.012 if kat == 0 else 0.0), q0.y + pts[q].y))
+					pc.append(c)
+				for f: int in [0, 1, 2, 0, 2, 3]:
+					vv.append(pv[f])
+					cc.append(pc[f])
+					nn.append(kl[ks[f]])
+				g[0] = vv
+				g[1] = cc
+				g[2] = nn
 			n_kare += 1
 	stats["zemin_kare"] = n_kare
 	return gruplar
@@ -330,27 +386,22 @@ var _zm: Array = []
 
 func _zemin_kur(gruplar: Dictionary) -> void:
 	if _zm.is_empty():
-		_zm = [_zemin_mat(true), _zemin_mat(false)]
-	var mt: Material = _zm[0]
-	var mt2: Material = _zm[1]
+		_zm = [_zemin_mat(true), _zemin_mat(false), _zemin_mat(true, true), _zemin_mat(false, true)]
 	for ck: Vector2i in gruplar:
 		LoadingScreen.nabiz("doku")
 		var am := ArrayMesh.new()
-		for idx in 2:
+		for idx in 4:
 			var g: Array = gruplar[ck][idx]
 			var vv: PackedVector3Array = g[0]
 			if vv.is_empty():
 				continue
-			var nn := PackedVector3Array()
-			nn.resize(vv.size())
-			nn.fill(Vector3.UP)
 			var arr := []
 			arr.resize(Mesh.ARRAY_MAX)
 			arr[Mesh.ARRAY_VERTEX] = vv
-			arr[Mesh.ARRAY_NORMAL] = nn
+			arr[Mesh.ARRAY_NORMAL] = g[2]          # kaldırma payı (gölgelendirici normali yukarı çevirir)
 			arr[Mesh.ARRAY_COLOR] = g[1]
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			am.surface_set_material(am.get_surface_count() - 1, mt if idx == 0 else mt2)
+			am.surface_set_material(am.get_surface_count() - 1, _zm[idx])
 		if am.get_surface_count() == 0:
 			continue
 		var mi := MeshInstance3D.new()
@@ -375,15 +426,77 @@ func _renk(t: int, p: Vector2) -> Color:
 	var tane := _hs(floorf(p.x * 0.5), floorf(p.y * 0.5), t) - 0.5
 	var c: Color
 	match t:
-		1: c = R_MESE.lerp(Color("7b6d5a"), leke * 0.6)
-		2: c = R_YOL.lerp(Color("6b665c"), leke * 0.5)
+		1: c = R_MESE.lerp(Color("978a73"), leke * 0.6)
+		2: c = R_YOL.lerp(Color("7d786b"), leke * 0.5)
 		4: c = R_SAVUNMA.lerp(R_CAMUR, leke * 0.35)
 		5: c = R_AVLU.lerp(Color("7a7653"), leke * 0.45)
 		_: c = R_TOPRAK.lerp(R_CAMUR, clampf(leke * 0.7 - 0.1, 0.0, 1.0))
 	return c.lightened(tane * 0.08) if tane > 0.0 else c.darkened(-tane * 0.08)
 
 
-func _zemin_mat(tas: bool) -> Material:
+## Taş döşeme: iri kesme taş dokusu, derzlerde ve yer yer üstünde toprak; kıyısında (KIYI) taşlar toprağa gömülerek biter.
+const TAS_KOD := """shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+uniform sampler2D doku : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gurultu : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec3 carpan = vec3(1.0);
+uniform vec3 gok = vec3(0.0);
+uniform vec3 toprak : source_color = vec3(0.52, 0.44, 0.34);
+varying vec3 wp;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	//KALDIR
+}
+void fragment() {
+	vec2 p = wp.xz;
+	vec2 g1 = texture(gurultu, p / 13.0).rg;
+	vec2 g2 = texture(gurultu, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / 4.1 + 0.37).rg;
+	float uz = length(wp - CAMERA_POSITION_WORLD);
+	vec3 t = texture(doku, p / 7.2).rgb;
+	float derz = 1.0 - smoothstep(0.16, 0.42, dot(t, vec3(0.3, 0.6, 0.1)));
+	vec3 c = t * carpan * COLOR.rgb;
+	float kiyi = 1.0 - smoothstep(0.42, 0.95, COLOR.a);
+	float kir = smoothstep(0.52, 0.78, g1.x * 0.6 + g2.y * 0.4 + derz * 0.16 + kiyi * 0.34);
+	vec3 tp = toprak * (0.72 + 0.5 * g2.x) * (0.9 + 0.2 * g1.y);
+	c = mix(c, tp, kir * 0.82);
+	c *= 0.88 + 0.26 * g1.y;
+	//KIYI
+	ALBEDO = c;
+	EMISSION = c * gok;
+	ROUGHNESS = 1.0;
+}
+"""
+const TAS_KIYI := "float a = COLOR.a + ((g1.x - 0.5) * 0.45 + (g2.x - 0.5) * 0.4 - derz * 0.08) * (1.0 - 0.7 * smoothstep(60.0, 260.0, uz)); if (a < 0.42) discard;"
+const TOPRAK_KIYI := "{ float ka = COLOR.a + ((W.x - 0.5) * 0.6 + (T.y - 0.5) * 0.35) * (1.0 - 0.7 * smoothstep(60.0, 260.0, dist)); if (ka < 0.38) discard; }"
+## Uzakta arazinin kaba ağı sokağın üstüne çıkmasın diye katman yükselir (yakında payı sıfır)
+const KALDIR_KOD := """{
+		float ku = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, CAMERA_POSITION_WORLD.xz);
+		vec2 kp = NORMAL.xz / max(NORMAL.y, 0.2) * 4.0;      // KALDIR_EN
+		VERTEX.y += kp.x * smoothstep(70.0, 135.0, ku) + kp.y * smoothstep(450.0, 660.0, ku);
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	}"""
+const R_KIYI := Color("7b6e52")      # toprağın dış kıyısı: kuru toprağa karışır (yeşili küçük yamaları ve taşlarını turkuaza boyuyordu)
+
+
+## Döşeme malzemesi (kapi_yolu.gd de kullanır). kiyi: köşe alfasıyla eriyen kenar
+static func tas_malzeme(kiyi := false, kaldir := false) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	var ks := Shader.new()
+	ks.code = TAS_KOD.replace("//KIYI", TAS_KIYI if kiyi else "").replace("//KALDIR", KALDIR_KOD if kaldir else "")
+	sm.shader = ks
+	var dt := dosek_tex()
+	var da := World1453._avg(dt)
+	var dl := maxf((da.r + da.g + da.b) / 3.0, 0.3)
+	sm.set_shader_parameter("doku", dt)
+	sm.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
+	sm.set_shader_parameter("carpan", Vector3(1.0 / dl, 1.0 / dl, 1.0 / dl))
+	sm.set_shader_parameter("toprak", Color("8a7658"))
+	return sm
+
+
+func _zemin_mat(tas: bool, kiyi := false) -> Material:
+	if tas:
+		return tas_malzeme(kiyi, true)
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
@@ -405,8 +518,16 @@ func _zemin_mat(tas: bool) -> Material:
 		# ZEMİN (scripts/level/zemin.gd): ara sokak ve avlu toprağı ortak zemin malzemesiyle: sıkışık toprak, çakıl
 		# öbekleri, çamur birikintisi, kenarda seyrek ot; köşe rengi (tür rengi) ipucu, yöre "sehir"
 		var zm: ShaderMaterial = load("res://scripts/level/zemin.gd").kopya("sehir")
-		zm.set_shader_parameter("ot_carpan", 0.3)
-		zm.set_shader_parameter("cignenme", 0.9)
+		zm.set_shader_parameter("ot_carpan", 0.6)
+		zm.set_shader_parameter("cakil_carpan", 0.3)      # her odun yığınının altı arnavut kaldırımı gibiydi
+		zm.set_shader_parameter("cignenme", 0.85)
+		zm.set_shader_parameter("c_toprak", Color("8c7a62"))      # sokak toprağı arazinin tozlu tonunda: kaldırım boyunca kızıl kahve bir şerit uzanıyordu
+		# alçak güneşte taş ve evler gibi aydınlansın (düz Lambert zemini mor-siyah bırakıyordu)
+		var zs := Shader.new()
+		zs.code = (zm.shader as Shader).code.replace("diffuse_lambert", "diffuse_toon").replace("//YAMA_KENAR", (TOPRAK_KIYI if kiyi else "") + "\n\tEMISSION = clamp(c, vec3(0.0), vec3(1.0)) * gok;") \
+			.replace("uniform float kar = 0.0;", "uniform vec3 gok = vec3(0.0);\nuniform float kar = 0.0;") \
+			.replace("void vertex() {", "void vertex() {\n" + KALDIR_KOD)
+		zm.shader = zs
 		return zm
 	return m
 
@@ -515,7 +636,14 @@ static func _tarh_mat() -> StandardMaterial3D:
 		_tmat.vertex_color_is_srgb = true
 		_tmat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		_tmat.roughness = 1.0
+		if SOKAK_IZ.acik():      # yakında kutular silinir: yerlerini sokak_iz.gd'nin gerçek tarhı, çalısı, duvarı alır
+			_tmat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			_tmat.distance_fade_min_distance = SOKAK_IZ.UZAK_BAS
+			_tmat.distance_fade_max_distance = SOKAK_IZ.UZAK_BAS + 8.0
 	return _tmat
+
+
+var _tarh_yer := {}      # Vector2i(192) → [[c, hsh]] (sokak_iz.gd)
 
 
 func _tarhlar(tarh: Dictionary) -> void:
@@ -555,9 +683,10 @@ func _tarhlar(tarh: Dictionary) -> void:
 						_parsel(st, q, bp, Vector2(5.0, 0.35), tc.darkened(0.18), cen, 0.025)
 				elif t < 0.78:
 					# kuru taş bahçe duvarı (diz boyu, parsel kenarı)
-					var cy := IstGeo.h(c.x, c.y)
-					_kutu(st, Transform3D(bp, Vector3(c.x, cy + 0.3, c.y + 2.6)), Vector3(5.8, 0.75, 0.55), Color("7d7466").darkened(t * 0.2), cen)
-					_kutu(st, Transform3D(bp, Vector3(c.x + 2.6, cy + 0.3, c.y)), Vector3(0.55, 0.75, 5.2), Color("756d60"), cen)
+					var by := bp.get_euler().y
+					for w: Array in [[Vector2(c.x, c.y + 2.6), by, 5.8, Color("7d7466").darkened(t * 0.2)], [Vector2(c.x + 2.6, c.y), by + PI * 0.5, 5.2, Color("756d60")]]:
+						for tp: Transform3D in SOKAK_IZ.duvar_parca(w[0], w[1], w[2]):      # yakındaki taş duvarla aynı parçalar
+							_kutu(st, tp.translated(Vector3(0, 0.3, 0)), Vector3(float(w[2]) / SOKAK_IZ.DUVAR_N, 0.75, 0.55), w[3], cen)
 				else:
 					# çiğnenmiş patika + seyrek ot öbeği
 					_parsel(st, c, bp.rotated(Vector3.UP, 0.6), Vector2(1.4, 6.0), Color("8a7a5e"), cen)
@@ -584,7 +713,7 @@ func _parsel(st: SurfaceTool, c: Vector2, bas: Basis, sz: Vector2, col: Color, c
 		k.append(Vector3(p.x, _zy(p.x, p.y) + 0.02 + ek, p.y) - cen)
 	st.set_color(col)
 	st.set_normal(Vector3.UP)
-	for v: Vector3 in [k[0], k[2], k[1], k[0], k[3], k[2]]:
+	for v: Vector3 in [k[0], k[1], k[2], k[0], k[2], k[3]]:      # ön yüz (saat yönü) yukarı bakar
 		st.add_vertex(v)
 
 
@@ -593,7 +722,7 @@ var _kayit = null                 # Array: _avlular sırasında eklenen öğeler
 
 func _avlular() -> void:
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", "res://scripts/world/ist/bitki.gd",
-		"res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6])
+		"res://scripts/level/bitki_kit.gd", "res://scripts/level/agac_kume.gd", "res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6, preload("res://scripts/level/bitki_kit.gd").gec_bahar()])
 	var ob = IstSokak.onbellek_oku("avlu", imza) if sk.ob_imza != "" else null
 	if ob is Dictionary and ob.has("mi"):
 		for r: Array in ob["mi"]:
@@ -605,6 +734,7 @@ func _avlular() -> void:
 			match String(r[3]):
 				"duvar": mi.material_override = _duvar_mat()
 				"tarh": mi.material_override = _tarh_mat()
+				"servi": mi.material_override = IstBitki.tree_mesh("servi", 1).surface_get_material(0)
 				_: mi.material_override = IstBitki.tree_mesh("incir", 1).surface_get_material(0)
 			mi.position = r[0]
 			mi.visibility_range_end = r[1]
@@ -612,6 +742,7 @@ func _avlular() -> void:
 			mi.set_meta("no_walk", true)
 			add_child(mi)
 		_duvar_cells = ob["duvar"]
+		_tarh_yer = ob.get("tarh", {})
 		for o: Dictionary in ob["oge"]:
 			_oge_ekle(o)
 		for k: String in ob["stats"]:
@@ -638,9 +769,11 @@ func _avlular() -> void:
 			mk = "duvar"
 		elif mi.material_override == _tarh_mat():
 			mk = "tarh"
+		elif mi.material_override == IstBitki.tree_mesh("servi", 1).surface_get_material(0):
+			mk = "servi"
 		mis.append([mi.position, mi.visibility_range_end, mi.cast_shadow, mk, mi.mesh.surface_get_arrays(0)])
 	LoadingScreen.nabiz("avlu_yaz_once")
-	IstSokak.onbellek_yaz("avlu", imza, {"mi": mis, "duvar": _duvar_cells, "oge": kayit,
+	IstSokak.onbellek_yaz("avlu", imza, {"mi": mis, "duvar": _duvar_cells, "oge": kayit, "tarh": _tarh_yer,
 		"stats": {"avlu": stats.get("avlu", 0), "duvar_hucre": stats.get("duvar_hucre", 0), "bahce_agac": stats.get("bahce_agac", 0)}}, true)
 
 
@@ -715,7 +848,7 @@ func _avlular_hesapla() -> void:
 		agac[ak][tur].append(Transform3D(Basis(Vector3.UP, tohum * 0.37).scaled(Vector3.ONE * (0.8 + (tohum % 5) * 0.08)), Vector3(ic.x, IstGeo.h(ic.x, ic.y) - 0.05, ic.y)))
 		if hx > 5.0 and hz > 2.5:
 			var ic2 := c - u * (hx * 0.4 * (1.0 if tohum % 2 == 0 else -1.0)) + v * (hz * 0.1)
-			var oz: String = ["kuyu", "asma_cardagi", "kumes", "camasir_ipi", "kuyu", "odun_yigini"][tohum % 6]
+			var oz: String = ["kuyu", "asma_cardagi", "kumes", "camasir_ipi", "tandir", "odun_yigini"][tohum % 6]
 			_oge_ekle({"tur": oz, "c": ic2, "yaw": atan2(-v.x, -v.y), "tohum": tohum, "avlu": true})
 		n += 1
 	for ck: Vector2i in gruplar:
@@ -765,6 +898,7 @@ func _avlular_hesapla() -> void:
 					tarh[tk] = []
 				tarh[tk].append([c, hsh])
 	stats["bahce_agac"] = nb
+	_tarh_yer = tarh
 	_tarhlar(tarh)
 	# avlu ağaçları: 192 m hücre başına TEK ağ (bütün türler birleşik; IstBitki tek malzeme), 380 m'ye kadar
 	var ag2 := {}
@@ -772,22 +906,24 @@ func _avlular_hesapla() -> void:
 		LoadingScreen.nabiz("doku")
 		for tur: String in agac[ak]:
 			for x: Transform3D in agac[ak][tur]:
-				var k2 := Vector2i(floori(x.origin.x / DUVAR_HUCRE), floori(x.origin.z / DUVAR_HUCRE))
+				# servi iğne yapraklı: ayrı malzeme, ayrı ağ
+				var k2 := Vector3i(floori(x.origin.x / DUVAR_HUCRE), floori(x.origin.z / DUVAR_HUCRE), 1 if tur == "servi" else 0)
 				if not ag2.has(k2):
 					ag2[k2] = []
 				ag2[k2].append([tur, x])
-	for k2: Vector2i in ag2:
+	for k3: Vector3i in ag2:
+		var k2 := Vector2i(k3.x, k3.y)
 		LoadingScreen.nabiz("doku")
 		if not _duvar_cells.has(k2):
 			_duvar_cells[k2] = {"boxes": [], "body": null}
-		for e: Array in ag2[k2]:
+		for e: Array in ag2[k3]:
 			var x: Transform3D = e[1]
-			(_duvar_cells[k2]["boxes"] as Array).append([Transform3D(Basis.IDENTITY, x.origin + Vector3(0, 1.1, 0)), Vector3(0.45, 2.2, 0.45)])
+			(_duvar_cells[k2]["boxes"] as Array).append([Transform3D(Basis.IDENTITY, x.origin + Vector3(0, GOVDE_KUTU.y * 0.5, 0)), GOVDE_KUTU])
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var cen := Vector3((k2.x + 0.5) * DUVAR_HUCRE, 0, (k2.y + 0.5) * DUVAR_HUCRE)
 		var mat: Material = null
-		for e: Array in ag2[k2]:
+		for e: Array in ag2[k3]:
 			var m: Mesh = IstBitki.tree_mesh(String(e[0]), 1)
 			if m == null:
 				continue
@@ -981,7 +1117,7 @@ static func _kutu(st: SurfaceTool, xf: Transform3D, sz: Vector3, col: Color, cen
 		var cc: Vector3 = lx * c[f[2]]
 		var d: Vector3 = lx * c[f[3]]
 		st.set_normal((b - a).cross(d - a).normalized() * -1.0)
-		for vv: Vector3 in [a, cc, b, a, d, cc]:
+		for vv: Vector3 in [a, b, cc, a, cc, d]:      # ön yüz (saat yönü) dışa: eskiden kutunun içi çiziliyordu
 			st.add_vertex(vv)
 
 
@@ -1006,10 +1142,34 @@ func _oge_hucreleri() -> void:
 	# başlangıç: kameranın çevresi hemen
 	var cp := _cam()
 	_planla(cp)
+	while _carp_adim():
+		LoadingScreen.nabiz("doku_carp")
 	var t0 := Time.get_ticks_msec()
 	while not _is_kuyrugu.is_empty() and Time.get_ticks_msec() - t0 < 8000:
 		LoadingScreen.nabiz("doku_is")
 		_is_yap(_is_kuyrugu.pop_front())
+
+
+## Uzak kütlelerin gölgelendiricisi: her kütle kendi öğe hücresinin (64 m) gerçeği kurulan uzaklıkta silinir. Ağ 384 m'lik
+## kaldığı için çizim sayısı artmaz; eskiden bütün ağ kendi ortasına göre açılıp kapanıyordu (yakında çift görüntü, uzakta boşluk).
+const UZAK_KOD := """shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+uniform float esik = 400.0;
+void vertex() {
+	vec2 h = (MODEL_MATRIX * vec4(UV.x, 0.0, UV.y, 1.0)).xz;
+	if (distance(h, CAMERA_POSITION_WORLD.xz) < esik) {
+		VERTEX = vec3(0.0);
+	}
+}
+void fragment() {
+	vec3 c = COLOR.rgb;
+	if (!OUTPUT_IS_SRGB) {
+		c = mix(pow((c + vec3(0.055)) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+	}
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
 
 
 ## Öğelerin uzak görünüşü (380 m'den sonra): 384 m hücre başına tek ağ, öğe başına birkaç kütle (köşe renkli)
@@ -1027,6 +1187,7 @@ func _oge_uzak() -> void:
 		var y := IstGeo.h(c.x, c.y)
 		var bas := Basis(Vector3.UP, float(o.get("yaw", 0.0)))
 		var st: SurfaceTool = gr[ck]
+		st.set_uv(Vector2((floorf(c.x / OGE_HUCRE) + 0.5) * OGE_HUCRE - cen.x, (floorf(c.y / OGE_HUCRE) + 0.5) * OGE_HUCRE - cen.z))
 		var tur := String(o["tur"])
 		var p := Vector3(c.x, y, c.y)
 		match tur:
@@ -1037,12 +1198,14 @@ func _oge_uzak() -> void:
 					var sz: Vector3 = e[1]
 					_kutu(st, Transform3D(bas, Vector3(q.x, IstGeo.h(q.x, q.z) + sz.y * 0.5, q.z)), sz, Color("7a7262"), cen)
 			"agil", "ciftlik":
+				# çiftlikte ev ortada, ağıl yanında (yakın hâliyle aynı yer: _oge_kur "ciftlik")
+				var pa := p + bas * CIFTLIK_AGIL if tur == "ciftlik" else p
 				for i in 6:
 					var a := i * TAU / 6.0
-					_kutu(st, Transform3D(Basis(Vector3.UP, -a), p + Vector3(cos(a) * 4.5, 0.6, sin(a) * 4.5)), Vector3(0.2, 1.2, 4.5), Color("6a5440"), cen)
-				_kutu(st, Transform3D(bas, p + Vector3(0, 0.45, 0)), Vector3(3.0, 0.9, 2.0), Color("c8c0b0"), cen)
+					_kutu(st, Transform3D(Basis(Vector3.UP, -a), pa + Vector3(cos(a) * 4.5, 0.6, sin(a) * 4.5)), Vector3(0.2, 1.2, 4.5), Color("6a5440"), cen)
+				_kutu(st, Transform3D(bas, pa + Vector3(0, 0.45, 0)), Vector3(3.0, 0.9, 2.0), Color("c8c0b0"), cen)
 				if tur == "ciftlik":
-					_kutu(st, Transform3D(bas, p + bas * Vector3(-9.0, 1.7, -2.0)), Vector3(7.0, 3.4, 6.0), IstEvler.P_KERPIC[0], cen)
+					_kutu(st, Transform3D(bas, p + Vector3(0, 1.7, 0)), Vector3(7.0, 3.4, 6.0), IstEvler.P_KERPIC[0], cen)
 			"manastir", "sapel_kucuk", "mezarlik":
 				var sz := Vector3(14, 8, 20) if tur == "manastir" else (Vector3(5, 5, 9) if tur == "sapel_kucuk" else Vector3(14, 0.8, 14))
 				_kutu(st, Transform3D(bas, p + Vector3(0, sz.y * 0.5, 0)), sz, IstEvler.P_TAS[0] if tur != "mezarlik" else Color("8a8678"), cen)
@@ -1051,21 +1214,25 @@ func _oge_uzak() -> void:
 					_kutu(st, Transform3D(bas, p + bas * Vector3((i - 1) * 3.0, 2.5, (i % 2) * 2.0)), Vector3(3.0, 3.6, 3.0), Color("4e6a34"), cen)
 			_:
 				# ayrıntı köşesi / kuyu: tezgâh, çuval, kuyu bileziği boyunda birkaç kütle
-				var n := 1 if tur in ["kuyu", "asma_cardagi", "kumes", "camasir_ipi", "odun_yigini"] else 4
+				if tur in ["meyve_agaci", "zeytin_agaci", "kulube_bag"]:      # tek ağaç, tek kulübe (dört sandık gibi görünüyordu)
+					var kul := tur == "kulube_bag"
+					_kutu(st, Transform3D(bas, p + Vector3(0, 1.4 if kul else 2.3, 0)), Vector3(4.0, 2.8, 4.0) if kul else Vector3(2.4, 2.4, 2.4),
+						IstEvler.P_KERPIC[0] if kul else Color("4e6a34"), cen)
+					continue
+				var n := 1 if tur in ["kuyu", "set_kuyu_basi", "asma_cardagi", "kumes", "camasir_ipi", "tandir", "odun_yigini", "saman_yigini", "tas_yigini", "el_arabasi"] else 4
 				for i in n:
 					var q := p + bas * Vector3((i - 1.5) * 2.2 if n > 1 else 0.0, 0.0, (i % 2) * 1.6)
 					_kutu(st, Transform3D(bas, Vector3(q.x, IstGeo.h(q.x, q.z) + 0.5, q.z)), Vector3(1.6, 1.0, 1.2), Color("8a7458") if i % 2 == 0 else Color("a8553a"), cen)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	mat.roughness = 1.0
+	var sh := Shader.new()
+	sh.code = UZAK_KOD
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("esik", OGE_ORTA + OGE_HUCRE * 0.7 - 30.0)      # _planla'nın orta katman sınırı (30 m örtüşme)
 	for ck: Vector2i in gr:
 		var mi := MeshInstance3D.new()
 		mi.mesh = (gr[ck] as SurfaceTool).commit()
 		mi.material_override = mat
 		mi.position = Vector3((ck.x + 0.5) * ZEMIN_HUCRE, 0, (ck.y + 0.5) * ZEMIN_HUCRE)
-		mi.visibility_range_begin = OGE_ORTA - 40.0
 		mi.visibility_range_end = ZEMIN_UZAK
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
@@ -1097,34 +1264,67 @@ func _planla(cp: Vector3) -> void:
 	var pl := get_tree().get_first_node_in_group("player") as Node3D if is_inside_tree() else null
 	var pll := to_local(pl.global_position) if pl != null else Vector3(p.x, 0, p.y)
 	var p2 := Vector2(pll.x, pll.z)
-	var kuruldu := false
+	_carp_sira.clear()
 	for ck: Vector2i in _duvar_cells:
 		var c := Vector2((ck.x + 0.5) * DUVAR_HUCRE, (ck.y + 0.5) * DUVAR_HUCRE)
-		var yakin := minf(c.distance_to(p), c.distance_to(p2)) < CARP_YAKIN + DUVAR_HUCRE * 0.71
+		var d2 := minf(c.distance_to(p), c.distance_to(p2))
+		var yakin := d2 < CARP_YAKIN + DUVAR_HUCRE * 0.71
 		var dc: Dictionary = _duvar_cells[ck]
-		if yakin and dc["body"] == null and not kuruldu:
-			kuruldu = true                     # DOKU-4: planlama başına en çok bir hücrenin gövdesi (uçuş takılması)
-			var body := StaticBody3D.new()
-			body.name = "AvluDuvar"
-			for bx: Array in dc["boxes"]:
-				var cs := CollisionShape3D.new()
-				var bs := BoxShape3D.new()
-				bs.size = bx[1]
-				cs.shape = bs
-				cs.transform = bx[0]
-				body.add_child(cs)
-			add_child(body)
-			dc["body"] = body
-		elif not yakin and dc["body"] != null:
+		if yakin:
+			if int(dc.get("kurulan", 0)) < (dc["boxes"] as Array).size():
+				_carp_sira.append([c.distance_to(p2), ck])      # oyuncuya en yakın hücre önce
+		elif dc["body"] != null:
 			(dc["body"] as Node).queue_free()
 			dc["body"] = null
+			dc["kurulan"] = 0
+	_carp_sira.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+
+
+## Avlu duvarlarının çarpışması parça parça kurulur (bir karede en çok CARP_ADET kutu; eskiden 192 m'lik hücrenin bütün
+## kutuları tek karede ekleniyordu). true: kurulacak kutu kaldı
+const CARP_ADET := 48
+var _carp_sira: Array = []        # [uzaklık, Vector2i]: çarpışması eksik hücreler, yakından uzağa
+
+func _carp_adim() -> bool:
+	if _carp_sira.is_empty():
+		return false
+	var dc: Dictionary = _duvar_cells[_carp_sira[0][1]]
+	var kutular: Array = dc["boxes"]
+	var i0 := int(dc.get("kurulan", 0))
+	# oyuncunun içinde durduğu hücre önce ve hızlı (bastığı çatı geçidi hemen katı olsun)
+	var i1 := mini(i0 + (CARP_ADET * 4 if float(_carp_sira[0][0]) < DUVAR_HUCRE * 0.71 else CARP_ADET), kutular.size())
+	if dc["body"] == null:
+		var kok := Node3D.new()
+		kok.name = "AvluDuvar"
+		add_child(kok)
+		dc["body"] = kok
+	var body := StaticBody3D.new()
+	for i in range(i0, i1):
+		var bx: Array = kutular[i]
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = bx[1]
+		cs.shape = bs
+		cs.transform = bx[0]
+		body.add_child(cs)
+	(dc["body"] as Node).add_child(body)
+	dc["kurulan"] = i1
+	if i1 >= kutular.size():
+		_carp_sira.pop_front()
+	return not _carp_sira.is_empty()
 
 
 ## DOKU-4: kare başına iş süresi (uçuş takılması payı); çıkışta ISTPROF satırı
 var _prof := {"n": 0, "ust16": 0, "ust33": 0, "en_ms": 0.0}
 
 func _exit_tree() -> void:
+	if _zemin_is >= 0:      # okuma sürerken bölüm değişti: iş bu düğüme yazıyor, düğüm silinmeden bitmeli
+		WorkerThreadPool.wait_for_task_completion(_zemin_is)
+		_zemin_is = -1
 	print("ISTPROF mahalle_doku ", _prof)
+	if _is_acik.has("tmp"):
+		(_is_acik["tmp"] as Node).free()
+		_is_acik = {}
 
 
 func _process(dt: float) -> void:
@@ -1148,38 +1348,66 @@ func _process_ic(dt: float) -> void:
 	if _zemin_is >= 0 or not _zemin_bekleyen.is_empty():
 		_zemin_akis(butce)
 	var t0 := Time.get_ticks_usec()
+	_carp_adim()
 	var n := 0
-	while not _is_kuyrugu.is_empty() and (n == 0 or Time.get_ticks_usec() - t0 < butce):
-		_is_yap(_is_kuyrugu.pop_front())
+	while not (_is_acik.is_empty() and _is_kuyrugu.is_empty()) and (n == 0 or Time.get_ticks_usec() - t0 < butce):
+		if _is_acik.is_empty():
+			_is_basla(_is_kuyrugu.pop_front())
+		else:
+			_is_adim()
 		n += 1
 	if sokak_esya != null:
 		sokak_esya.akis(_cam(), maxi(1500, butce - int(Time.get_ticks_usec() - t0)))
 
 
+## Hücre işi karelere bölünür: her adımda bir öğe kurulur, son adımda pişirilir; eski görünüş yenisi hazır olana dek durur
+var _is_acik := {}                # süren iş: {ck, hedef, tmp, i}
+
+## Bir hücreyi baştan sona (açılış döngüsü)
 func _is_yap(job: Array) -> void:
+	_is_basla(job)
+	while not _is_acik.is_empty():
+		_is_adim()
+
+
+func _is_basla(job: Array) -> void:
 	var ck: Vector2i = job[0]
 	var hedef: int = job[1]
 	var cd: Dictionary = _cells[ck]
 	if int(cd["durum"]) == hedef:
 		return
-	if cd["node"] != null:
-		(cd["node"] as Node).queue_free()
-		cd["node"] = null
-	if cd["body"] != null:
-		(cd["body"] as Node).queue_free()
-		cd["body"] = null
 	cd["durum"] = hedef
 	if hedef == 0:
+		_is_sok(cd)
 		return
-	var lod := 0 if hedef == 2 else 1
-	var tmp := Node3D.new()
-	for o: Dictionary in cd["oge"]:
+	_is_acik = {"ck": ck, "hedef": hedef, "tmp": Node3D.new(), "i": 0}
+
+
+func _is_sok(cd: Dictionary) -> void:
+	for k: String in ["node", "body"]:
+		if cd[k] != null:
+			(cd[k] as Node).queue_free()
+			cd[k] = null
+
+
+func _is_adim() -> void:
+	var ck: Vector2i = _is_acik["ck"]
+	var cd: Dictionary = _cells[ck]
+	var lod := 0 if int(_is_acik["hedef"]) == 2 else 1
+	var tmp: Node3D = _is_acik["tmp"]
+	var i := int(_is_acik["i"])
+	if i < (cd["oge"] as Array).size():
+		var o: Dictionary = cd["oge"][i]
 		var c: Vector2 = o["c"]
 		var host := Node3D.new()
 		host.position = Vector3(c.x, IstGeo.h(c.x, c.y) - 0.03, c.y)
 		host.rotation.y = float(o.get("yaw", 0.0))
 		tmp.add_child(host)
 		_oge_kur(host, o, lod)
+		_is_acik["i"] = i + 1
+		return
+	_is_acik = {}
+	_is_sok(cd)
 	# görüntü tek ağa pişirilir; çarpışma gövdeleri ayrı bir düğüme taşınır (yakın)
 	var list: Array = []
 	for m in tmp.find_children("*", "MeshInstance3D", true, false):
@@ -1188,11 +1416,15 @@ func _is_yap(job: Array) -> void:
 	holder.name = "Oge_%d_%d" % [ck.x, ck.y]
 	add_child(holder)
 	if not list.is_empty():
-		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1)
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, Dressing._material(), true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
+	# gerçek modelli eşya (Ayrinti): bake kopyaladı; çizimleri ağ ve malzeme başına toplanır
+	MODEL.topla(holder, holder, lod == 0)
 	# MultiMesh (ot, sürü) olduğu gibi taşınır
 	for mm in tmp.find_children("*", "MultiMeshInstance3D", true, false):
+		if _modelde(mm, tmp):
+			continue
 		var gx := (mm as Node3D).global_transform if (mm as Node3D).is_inside_tree() else _yerel(mm as Node3D, tmp)
 		mm.get_parent().remove_child(mm)
 		holder.add_child(mm)
@@ -1214,6 +1446,15 @@ func _is_yap(job: Array) -> void:
 	cd["node"] = holder
 
 
+static func _modelde(n: Node, top: Node) -> bool:
+	var q := n
+	while q != null and q != top:
+		if q.has_meta("gmodel"):
+			return true
+		q = q.get_parent()
+	return false
+
+
 static func _yerel(n: Node3D, top: Node) -> Transform3D:
 	var xf := Transform3D.IDENTITY
 	var cur: Node = n
@@ -1223,6 +1464,10 @@ static func _yerel(n: Node3D, top: Node) -> Transform3D:
 		cur = cur.get_parent()
 	return xf
 
+
+const CIFTLIK_AGIL := Vector3(9.0, 0, 2.0)      # çiftlikte ağılın eve göre yeri (uzak ve yakın görünüş)
+
+const KuyuTasi := preload("res://scripts/level/kuyu_tasi.gd")
 
 ## Tek öğe (yerel: taban ortası, zemin 0)
 func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
@@ -1236,7 +1481,7 @@ func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 		"ciftlik":
 			IstEvler.ev(host, 7.0, 6.0, 3.4, tohum, lod, "teras" if tohum % 2 == 0 else "kulube")
 			var n2 := Node3D.new()
-			n2.position = Vector3(9.0, 0, 2.0)
+			n2.position = CIFTLIK_AGIL
 			host.add_child(n2)
 			_agil(n2, tohum + 1, lod)
 		"kulube_bag":
@@ -1249,12 +1494,24 @@ func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 			IstKiliseler.build("sapel", host, 0.75, lod)
 		"agac_kumesi":
 			for i in 3 + tohum % 4:
+				var ty := _bos_yer(host, Vector3(sin(i * 2.4 + tohum), 0, cos(i * 2.4 + tohum)) * (2.0 + i * 1.3))
+				if ty == Vector3.INF:
+					continue                          # gövde evin ya da yolun içine düşüyor
 				var t := Node3D.new()
-				t.position = Vector3(sin(i * 2.4 + tohum) * (2.0 + i * 1.3), 0, cos(i * 2.4 + tohum) * (2.0 + i * 1.3))
+				t.position = ty
 				host.add_child(t)
 				var mi := MeshInstance3D.new()
 				mi.mesh = IstBitki.tree_mesh(String(AVLU_AGAC[(tohum + i) % AVLU_AGAC.size()]), lod)
 				t.add_child(mi)
+				if lod == 0:                       # gövdesinden geçilmesin (avlu ağaçlarıyla aynı kutu)
+					var gb := StaticBody3D.new()
+					var gc := CollisionShape3D.new()
+					var gs := BoxShape3D.new()
+					gs.size = GOVDE_KUTU
+					gc.shape = gs
+					gc.position.y = GOVDE_KUTU.y * 0.5
+					gb.add_child(gc)
+					t.add_child(gb)
 		"mumcu":
 			Ayrinti.build("tezgah", host, 1.0, lod)
 			var m2 := Node3D.new()
@@ -1267,7 +1524,45 @@ func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 			Ayrinti.build("tente", m3, 1.0, lod)
 		_:
 			if tur.begins_with("set_") or Ayrinti._find(tur).size() > 0:
+				host.set_meta("tohum", tohum)           # AyrintiSet: her köşe kendi tohumuyla biraz değişir
 				Ayrinti.build(tur, host, 1.0, lod)
+				if tur.begins_with("set_") and not o.has("duz"):
+					_zemine_otur(host)
+				if tur == "set_kuyu_basi" and lod <= 1:
+					KuyuTasi.kur(host, tohum)
+
+
+## Öğenin yayılan parçasının (ağaç, çit, saman) yeri: ev, avlu, anıt ya da yol üstüne düşüyorsa öğenin ortasına çekilir (en çok
+## üç kez), yine olmuyorsa Vector3.INF. Dönen noktanın y'si kendi yerinin zemini (yamaçta havada kalmaz).
+func _bos_yer(host: Node3D, p: Vector3) -> Vector3:
+	var xf := _yerel(host, _is_acik.get("tmp"))
+	for k in 4:
+		var q := p * (1.0 - k * 0.22)
+		var w := xf * q
+		var ok := true
+		for o: Vector2 in [Vector2.ZERO, Vector2(0.7, 0), Vector2(-0.7, 0), Vector2(0, 0.7), Vector2(0, -0.7)]:
+			if not sk.bos_toprak(w.x + o.x, w.z + o.y):
+				ok = false
+				break
+		if ok:
+			return Vector3(q.x, IstGeo.h(w.x, w.z) - 0.05 - xf.origin.y, q.z)
+	return Vector3.INF
+
+
+## Hazır köşenin her parçası kendi yerinin zemininde durur (yokuşta set düz bir tepsi gibi kuruluyor, bir ucu havada, öbür ucu
+## toprağın içinde kalıyordu). Üst üste duran eşyada (tezgâhın üstündeki kasa) alttakiyle aynı kayma için kayma 0,5 m'lik
+## karelerde ölçülür.
+static func _zemine_otur(host: Node3D) -> void:
+	var y0 := IstGeo.h(host.position.x, host.position.z)
+	for kok in host.get_children():
+		for p in kok.get_children():
+			if not p is Node3D:
+				continue
+			var n := p as Node3D
+			var w := host.transform * ((kok as Node3D).transform * n.position)
+			if IstGeo.su(w.x, w.z):
+				continue                          # iskele, kayık: deniz yüzünde kalır (dibe inmesin)
+			n.position.y += IstGeo.h(snappedf(w.x, 0.5), snappedf(w.z, 0.5)) - y0
 
 
 ## Ağıl: çit halkası (kapı ağzıyla), içinde 5–9 koyun/keçi, saman yığını, yalak
@@ -1279,7 +1574,11 @@ func _agil(host: Node3D, tohum: int, lod: int) -> void:
 			continue                      # kapı ağzı
 		var a := (i + 0.5) * TAU / n
 		var seg := Node3D.new()
-		seg.position = Vector3(cos(a) * r, 0, sin(a) * r)
+		var sp := _bos_yer(host, Vector3(cos(a) * r, 0, sin(a) * r))
+		if sp == Vector3.INF or Vector2(sp.x, sp.z).length() < r - 0.01:
+			seg.free()                    # burada evin duvarı var: çit onun içine girmez
+			continue
+		seg.position = sp
 		seg.rotation.y = -a + PI * 0.5
 		host.add_child(seg)
 		IstBitkiYama.build_cit(seg, 0.5, lod, 2.0 * r * sin(PI / n))
@@ -1290,10 +1589,17 @@ func _agil(host: Node3D, tohum: int, lod: int) -> void:
 		hv.rotation.y = a * 2.0
 		host.add_child(hv)
 		Ayrinti.build("koyun" if (i + tohum) % 3 != 0 else "keci", hv, 1.0, lod)
-	var s := Node3D.new()
-	s.position = Vector3(-r - 2.0, 0, 0)
-	host.add_child(s)
-	Ayrinti.build("saman_yigini", s, 1.0, lod)
+	# saman çitin dışında, boş olan yanda (kapı ağzının yönüne konmaz)
+	for sa: float in [PI, PI * 0.7, PI * 1.3, PI * 0.45, PI * 1.6]:
+		var hedef := Vector3(cos(sa), 0, sin(sa)) * (r + 2.0)
+		var sy := _bos_yer(host, hedef)
+		if sy == Vector3.INF or Vector2(sy.x - hedef.x, sy.z - hedef.z).length() > 0.05:
+			continue
+		var s := Node3D.new()
+		s.position = sy
+		host.add_child(s)
+		Ayrinti.build("saman_yigini", s, 1.0, lod)
+		break
 
 
 ## Yamanın kenarı: arkada ve yanlarda bahçe duvarı ya da çit (sokak yanı açık: patika), kapı ağzı
@@ -1303,18 +1609,36 @@ func _yama_duvar(host: Node3D, o: Dictionary, lod: int) -> void:
 	var cit := String(o.get("yama", "")) in ["bag", "bugday", "cayir"] or tohum % 3 == 0
 	# host merkezde; yama yerel x (en) / z (boy). Üç kenar: −z (arka), −x, +x; +z açık
 	var kenarlar := [[Vector3(0, 0, -al.y * 0.5 - 0.6), 0.0, al.x], [Vector3(-al.x * 0.5 - 0.6, 0, 0), PI * 0.5, al.y], [Vector3(al.x * 0.5 + 0.6, 0, 0), PI * 0.5, al.y]]
+	var top := _yerel(host, _is_acik.get("tmp"))
 	for e: Array in kenarlar:
 		var L := float(e[2])
 		var parca := 2 if L > 14.0 else 1
+		var dir := Vector3(cos(float(e[1])), 0, -sin(float(e[1])))
 		for k in parca:
 			var boy := L / parca - (2.0 if parca == 2 else 0.0)
-			var n := Node3D.new()
 			var off := (k - (parca - 1) * 0.5) * (L / parca)
-			var dir := Vector3(cos(float(e[1])), 0, -sin(float(e[1])))
-			n.position = (e[0] as Vector3) + dir * off
-			n.rotation.y = float(e[1])
-			host.add_child(n)
-			if cit:
-				IstBitkiYama.build_cit(n, 0.5, lod, boy)
-			else:
-				IstBitkiYama.build_bahce_duvari(n, 0.5, lod, boy)
+			# yamaçta 3 m'lik parçalar; her parçanın iki ucu kendi yerinin toprağında (tek parça çit bir uçta gömülü, öbüründe havadaydı)
+			var ek := maxi(1, ceili(boy / 3.2))
+			for j in ek:
+				var o0 := off + boy * (float(j) / ek - 0.5)
+				var o1 := off + boy * (float(j + 1) / ek - 0.5)
+				var a := (e[0] as Vector3) + dir * o0
+				var b := (e[0] as Vector3) + dir * o1
+				var wa := top * a
+				var wb := top * b
+				a.y = IstGeo.h(wa.x, wa.z) - top.origin.y
+				b.y = IstGeo.h(wb.x, wb.z) - top.origin.y
+				var n := Node3D.new()
+				var eg := (b.y - a.y) / (o1 - o0)
+				var yb := Basis(Vector3.UP, float(e[1]))
+				# kazıklar dik kalır, örgü eğimi izler
+				n.transform = Transform3D(Basis(yb.x + Vector3.UP * eg, Vector3.UP, yb.z), (a + b) * 0.5 - Vector3(0, 0.03, 0))
+				host.add_child(n)
+				if cit:
+					IstBitkiYama.build_cit(n, 0.5, lod, o1 - o0)
+				else:
+					IstBitkiYama.build_bahce_duvari(n, 0.5, lod, o1 - o0, j == 0, j == ek - 1)
+				# çarpışma kutusu eğik değil, dönük olsun (yamuk kutu fizikte geçersiz)
+				var dik := n.transform.basis.inverse() * (yb * Basis(Vector3.BACK, atan(eg)))
+				for sb in n.find_children("*", "StaticBody3D", true, false):
+					(sb as Node3D).transform = Transform3D(dik, Vector3.ZERO) * (sb as Node3D).transform

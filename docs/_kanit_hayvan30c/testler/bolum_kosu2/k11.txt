@@ -1,0 +1,70 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+GMODEL bayrak acik=true birlik=true
+HAYVAN bayrak acik=1
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+ESKISUR region=slipway bolum=2 dilim=16 lod0=0 lod1=16 akis=16 lykos=true ms=88
+DENIZSET hornworld DenizSurUzak_740 bolge=slipway ucgen=4336
+LYKOS21 eski_serit { "bostan": 15, "bag": 4, "harabe": 15, "meydan": 2, "agac": 248, "kucuk": 9 }
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@609
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@610
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@611
+TERRAIN_SOLIDIFIED scene=chapter2.tscn node=/root/Chapter2/@Node3D@13/@MeshInstance3D@612
+HELDDEFAULT scene=chapter2 item=remote
+GDERI gece dolgu sahne=chapter2.tscn gunes=0.00 ortam=0.50
+GDERI giydi azap2 (soldier hat=turban)
+GDERI giydi asker_yeniceri (soldier hat=bork)
+GDERI giydi osm_sarikli_er (soldier hat=turban)
+GDERI giydi hasan (spk=SPK_HASAN)
+GDERI giydi huseyin (spk=SPK_HUSEYIN)
+SLIPWAY hid 10 sunk world instances
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@678 deger=0.305 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@680 deger=0.286 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@682 deger=0.305 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@1459 deger=0.296 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@1463 deger=0.304 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@1465 deger=0.310 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3140 deger=0.304 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@3142 deger=0.335 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3144 deger=0.298 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@3146 deger=0.316 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3903 deger=0.285 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@3909 deger=0.328 katman=1 is=
+ZEMIN temas=106 ms=57
+ZEMIN temas=106 ms=55
+ZEMIN temas=106 ms=60
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@3905 deger=0.322 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@3907 deger=0.291 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@676 deger=0.302 katman=1 is=
+YUKLEMEAUDIT scene=chapter2 evre=acilis toplam_ms=12489 en_uzun_bosluk_ms=1101 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=721 bosalt_ms=-1
+YUKLEMEAUDIT_ADAY scene=chapter2 evre=acilis toplam_ms=12489 en_uzun_bosluk_ms=1101 kaynak=horn.north_shore>horn.city.plan ilk_kare_ms=721 bosalt_ms=-1
+ESKISUR akis bitti ms=10576
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@4725 deger=0.299 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=osm_sarikli_er@@Node3D@4727 deger=0.331 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@4729 deger=0.297 katman=1 is=
+GDERIAUDIT_ADAY tur=kalca kisi=azap2@@Node3D@4731 deger=0.316 katman=1 is=
+WORLDWALK region=slipway shapes=9156 boxes=8880 tris=259949 ms=3575
+CITYLIFE region=slipway src=plan era=siege night=false density=0.85 nodes=1026 plazas=19 landmarks=23
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@5225 deger=-0.082 katman=2 is=
+EDGELINE s=102.0 lead=3.68
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@2749 deger=-0.066 katman=2 is=
+SHORE landing=(18.5, -13.16646, -120.831) fallback=false
+ARCHERS n=4 above_water=["0.2", "0.2", "0.6", "0.6"]
+SHORE cleared 17 grass
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@3640 deger=-0.080 katman=2 is=
+GDERIAUDIT_ADAY tur=kalca kisi=asker_yeniceri@@Node3D@8737 deger=0.158 katman=1 is=
+GDERIAUDIT_ADAY tur=ayak_gomuk kisi=asker_yeniceri@@Node3D@1186 deger=-0.074 katman=2 is=
+SWIM route=chain hits=0 boat_hit=false time=22.9 found=["bump"]
+AUTOTEST PASS chapter=2 variant=swimchain outcome=2.3 stumbles=0 telsiz=3
+ESYAAUDIT OZET kayit=102 uyanan=0 tekme=0 kosu=0 itme=0 patlama=0 destek=0 en_cok_uyanik=0 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+ESYAAUDIT MALIYET uyurken_us_kare=24.5 uyanikken_us_kare=0.0 en_kotu_us=2236 kare=1088 tara_us=2214 dugum_us=2 grup_us=185 liste_n=14
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 3 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)

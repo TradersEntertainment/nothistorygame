@@ -56,13 +56,33 @@ func kur(parent: Node3D) -> void:
 		mi.name = "Hayat_%s" % ad
 		mi.multimesh = mm
 		mi.material_override = v["mat"]
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if v.get("yakin", false) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.custom_aabb = AABB(Vector3(-6000, -300, -6000), Vector3(12000, 900, 12000))
 		mi.set_meta("no_walk", true)
 		mi.set_meta("soft", true)
 		parent.add_child(mi)
 		v["mm"] = mm
 		v["mmi"] = mi
+
+
+## Bölümün yürüdüğü yerdeki kayıtları siler (kapsar: func(x, z) -> bool, katmanın kendi uzayında). Döner: silinen sayısı
+func bosalt(kapsar: Callable) -> int:
+	var say := 0
+	for key: Vector2i in cells.keys():
+		var a: PackedFloat32Array = cells[key]
+		var b := PackedFloat32Array()
+		for i in a.size() / stride:
+			var o := i * stride
+			if kapsar.call(a[o + 3], a[o + 11]):
+				say += 1
+			else:
+				b.append_array(a.slice(o, o + stride))
+		if b.is_empty():
+			cells.erase(key)
+		elif b.size() != a.size():
+			cells[key] = b
+	n -= say
+	return say
 
 
 func yenile(p: Vector3) -> void:

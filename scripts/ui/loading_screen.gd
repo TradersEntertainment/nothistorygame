@@ -6,6 +6,7 @@ extends CanvasLayer
 ##   açılışta değişen bir "tarihten" bilgisi ya da oyun ipucu (UI_LOADTIP_*).
 ## Eskiden düz siyah ekranda "Yükleniyor." yazıyordu (v0.99.13); oyun takıldı sanılıyordu.
 
+const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 const TIPS := 14
 const GOLD := Color("d9b45a")
 
@@ -18,12 +19,16 @@ var _spinner: Control
 var _t := 0.0
 var _progress := 0.0
 var _shown := 0.0
+var _kok: Control
+var _gec := 0                    # ms; 0: perde baştan görünür (gecik)
+var _acildi := 0
 
 
 func _init(path: String) -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := Control.new()
+	_kok = root
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
@@ -32,8 +37,8 @@ func _init(path: String) -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	# Kapak: tam ekranı doldurur (kırparak), karartılır; _process'te yavaşça yakınlaşır
-	var key: String = Hud.COVERS.get(path.get_file().get_basename(), "")
-	var cp := "res://assets/art/covers/%s.png" % key
+	var key := Hud.kapak_adi(path)
+	var cp := "res://assets/art/covers/%s.jpg" % key
 	if key != "" and ResourceLoader.exists(cp):
 		_cover = TextureRect.new()
 		_cover.texture = load(cp)
@@ -142,6 +147,7 @@ static func pump() -> void:
 ## Perde yokken force_draw YOK (yarım 3B sahne çizilir, frame_post_draw bekleyen eşyordamlar kurucunun ortasında uyanır).
 ## Otomatik testte process_events çağrılmaz (botların Input.parse_input_event olayları boşalmasın), yalnız saat tutulur;
 ## pencereli kanıt koşusu YUKLEME_OLAY=1 ile olayları işler. Yalnız ana iş parçacığı; iç içe çağrı yok.
+const Donma := preload("res://scripts/level/donma_gunlugu.gd")
 static var _kapsam := 0
 static var _kapsam_evre := ""
 static var _nabizda := false
@@ -153,7 +159,9 @@ static var _olay_n := 0          # ölçüm: olay işleme sayısı
 
 
 static func nabiz(kaynak := "") -> void:
-	if _kapsam <= 0 and current == null and not _olc_acik:
+	if kaynak != "" and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		Donma.son_is = kaynak      # donma günlüğü: oyun donarsa en son bu işteydi
+	if _kapsam <= 0 and current == null and not yerlesiyor and not _olc_acik:
 		return
 	if _once < 0:
 		_once = 1 if OS.get_environment("YUKLEME_ONCE") == "1" else 0
@@ -175,7 +183,7 @@ static func nabiz(kaynak := "") -> void:
 	_bosluk_yaz(gap, kaynak)
 	_last_pump = now
 	_son_kaynak = kaynak
-	if _kapsam <= 0 and current == null:
+	if _kapsam <= 0 and current == null and not yerlesiyor:
 		return
 	if _olay < 0:
 		_olay = 1 if (not GameState.autotest or OS.get_environment("YUKLEME_OLAY") == "1") else 0
@@ -203,6 +211,43 @@ static func nabiz(kaynak := "") -> void:
 	_olay_n += 1
 	_nabizda = false
 	_last_pump = Time.get_ticks_msec()
+
+
+## Bölüm ortası perdesi (GameState.kurulum_perdesi_bekle): perde kurulu ama saydam bekler, yalnız `ms`den uzun süren
+## kurulumda belirir. Kısa kurulumda ekran eskisi gibi siyah kalır, yükleme ekranı parlayıp sönmez. modulate doğrudan
+## RenderingServer'a yazılır: kurulumun ortasındaki nabızda da görünür.
+func gecik(ms: int) -> void:
+	_gec = ms
+	_acildi = Time.get_ticks_msec()
+	_kok.modulate.a = 0.0
+
+
+## Perde kalkıyor: saydamlığı artık çağıranın solması yönetir
+func gecikme_bitti() -> void:
+	_gec = 0
+
+
+## Bölüm ortası kurulum bitti, kişiler giyiniyor ve süs yerleşiyor (GameState._yerlesme_bekle, birkaç kare): nabız sürer,
+## ama oyun içi sayılır (g_deri_cesit.gd kurulumdan sonra doğana yalnız yüklü modellerden seçer; perde uzadı diye değişmez)
+static var yerlesiyor := false
+
+## Kurulumdan birkaç fizik karesi sonra biten iş (Dressing.auto): perde onu da bekler. Silinen nesnenin işi sayılmaz
+static var _isler := {}
+
+
+static func is_basladi(o: Object) -> void:
+	_isler[o.get_instance_id()] = true
+
+
+static func is_bitti(o: Object) -> void:
+	_isler.erase(o.get_instance_id())
+
+
+static func is_suren() -> bool:
+	for id: int in _isler.keys():
+		if not is_instance_id_valid(id):
+			_isler.erase(id)
+	return not _isler.is_empty()
 
 
 ## Perdesiz kurulum kapsamı (bölüm ortası yeniden kurulum, beyaz kararma altında): nabız bu sürede çalışır, sahne
@@ -266,6 +311,8 @@ static func _bosluk_yaz(gap: int, kaynak: String) -> void:
 		_iz = int(OS.get_environment("YUKLEME_IZ")) if OS.get_environment("YUKLEME_IZ") != "" else 0
 	if _iz > 0 and gap >= _iz:
 		print("YUKLEMEIZ %d %s>%s son_cagri=%s +%d" % [gap, _son_kaynak, kaynak, _son_cagri, Time.get_ticks_msec() - _son_cagri_t])
+		if gap >= 500:      # uzun boşluk: hangi kurulumun içinde
+			print("YUKLEMEYER ", " < ".join(get_stack().slice(2, 9).map(func(k: Dictionary) -> String: return "%s:%d" % [String(k["source"]).get_file(), k["line"]])))
 	if _olc_acik and gap > _olc_en:
 		_olc_en = gap
 		_olc_kaynak = "%s>%s" % [_son_kaynak if _son_kaynak != "" else "bas", kaynak if kaynak != "" else "?"]
@@ -291,6 +338,9 @@ static func olcum_ac(evre: String, sahne_bekle: bool) -> void:
 	_son_kaynak = "bas:" + evre
 	_last_pump = _olc_t0
 	var tree := Engine.get_main_loop() as SceneTree
+	if is_instance_valid(_olcer):      # önceki evrenin ölçeri 65 kareyi dolduramadıysa yeni evreye kendi eski başlangıcını yazıyordu
+		_olcer.set_process(false)
+		_olcer.queue_free()
 	_olcer = _Olcer.new()
 	_olcer.set("sahne_bekle", sahne_bekle)
 	_olcer.set("eski", tree.current_scene)
@@ -376,7 +426,8 @@ class _Olcer extends Node:
 			return
 		_sayac += 1
 		if _sayac == 5:
-			LoadingScreen._olcum_yaz(_sc)
+			if is_instance_valid(_sc):      # bolum acilir acilmaz baska sahneye gecilmisse olculecek sahne kalmadi
+				LoadingScreen._olcum_yaz(_sc)
 			if DisplayServer.get_name() == "headless":
 				queue_free()
 				return
@@ -405,6 +456,8 @@ func set_progress(p: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _gec > 0:
+		_kok.modulate.a = clampf((Time.get_ticks_msec() - _acildi - _gec) / 250.0, 0.0, 1.0)
 	# Çubuk ilerlemeye yumuşakça yetişir; ilerleme gelmezse de yavaşça kıpırdar (donmuş görünmesin)
 	# G19: kurulum (sahne _ready'si, 5–55 sn) ilerleme bildirmez: çubuk zamanla %95'e yaklaşır (nabızla da çizilir).
 	# Eğri yavaş: 0,08'de 24'ün kurulumu yarıdayken çubuk dolmuş görünüyordu (G19 pencereli kareleri)
@@ -465,7 +518,7 @@ static func _title(path: String) -> String:
 	for key: String in ["UI_CH%s_TITLE" % k, "UI_CH%sA_TITLE" % k]:
 		var t := String(TranslationServer.translate(key))
 		if t != key:
-			return Siege.fill_number(t, path).replace("  ", " ")
+			return BolumSirasi.fill_number(t, path).replace("  ", " ")
 	return ""
 
 

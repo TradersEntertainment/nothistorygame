@@ -105,7 +105,7 @@ static func _landmark_bodies(world: SiegeField) -> void:
 	var col: Vector3 = World1453.LANDMARKS["column"]
 	if world.region_name != "byz_aya":
 		var g := HornWorld.east_surf(col.x, col.z)
-		_cyl(world, 2.0, Vector3(col.x, g, col.z), g + ByzCity.COLUMN_TOP)     # yerdeki sütunun ölçüsü (ByzCity.column_parts)
+		_cyl(world, 2.0, Vector3(col.x, g, col.z), g + ByzCity.COLUMN_UST)     # yerdeki sütunun ölçüsü (ByzCity.column_parts)
 
 
 static func _cyl(parent: Node3D, r: float, base: Vector3, top_y: float) -> void:

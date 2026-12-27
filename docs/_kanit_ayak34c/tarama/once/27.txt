@@ -1,0 +1,2 @@
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter27.tscn ceneviz_tuccar@@Node3D@33782 1.43 yuru deger=-0.100 kare=1 katman=1 anim=idle is= at=(9.5, 0.0, -11.5)
+AUTOTEST PASS chapter=27 variant= outcome=27.1 stayed=3 brig=false genoese=false

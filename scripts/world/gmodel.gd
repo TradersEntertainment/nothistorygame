@@ -88,7 +88,21 @@ static func var_mi(ad: String) -> bool:
 	var d := String(k.get("durum", ""))
 	if k.is_empty() or not (d == "onayli" or (d.contains("kullan") and not d.begins_with("şüpheli") and d != "zayif")):
 		return false
-	return ResourceLoader.exists(String(k.get("dosya", "")))
+	return dosya_var(String(k.get("dosya", "")))
+
+
+## Paketteki dosya oyun boyunca değişmez: varlığı yol başına bir kez sorulur (sorgu Windows'ta ~0,3 ms; ordugâhın zemin
+## lekeleri nokta başına soruyordu, bölüm açılışında 6,7 sn donma). İş parçacığından gelen çağrı sözlüğe dokunmaz.
+static var _dosya_var := {}
+
+static func dosya_var(yol_: String) -> bool:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return ResourceLoader.exists(yol_)
+	var v: Variant = _dosya_var.get(yol_)
+	if v == null:
+		v = ResourceLoader.exists(yol_)
+		_dosya_var[yol_] = v
+	return v
 
 
 ## G26 (KARAR 14, yükleme bütçesi): sahnenin kullanacağı modellerin GLB'leri iş parçacıklarında önden yüklenir (dört çekirdek
@@ -158,6 +172,8 @@ static func _sablon_of(ad: String) -> Array:
 		var temiz := _kopuk_temizle(ad, mi.mesh)
 		if temiz == null:
 			continue
+		if ad == "ordugah_tezgah":      # gri ve oluklu, sac gibi okunuyordu: tahta dokusu, düz üst yüz
+			temiz = load("res://scripts/level/tezgah_tahta.gd").sablon(temiz, mats)
 		out.append({"mesh": temiz, "xf": xf, "mats": mats})
 		var b := xf * temiz.get_aabb()
 		ab = b if ilk else ab.merge(b)
@@ -408,12 +424,15 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 	var kirmizi: Color = hedef.get("kirmizi", Color.WHITE)
 	# doygunluk: hedefteki (yerleşime özel; ör. Küçük Ayasofya'nın soldurulması) yoksa katalogdaki
 	var dy := float(hedef.get("doygunluk", (katalog().get(ad, {}) as Dictionary).get("doygunluk", 1.0)))
-	var key := "%s|%s|%d|%s|%d|%d|%s|%s|%.2f" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html(), kirmizi.to_html(), dy]
+	var doku := String(hedef.get("doku", ""))      # yerleşime özel albedo dokusu (ör. unlu mutfak tezgâhı)
+	var key := "%s|%s|%d|%s|%d|%d|%s|%s|%.2f%s" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html(), kirmizi.to_html(), dy, doku]
 	if _mat.has(key):
 		return _mat[key]
 	var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
 	# G26b (DÜZELTME 9/23): ton (albedo çarpanı; çadır/sancak çeşidi) ve katalog `doygunluk` (dokunun HSV doygunluğu
 	# bir kez düşürülür, dosya değişmez; aşırı turuncu/pembe modeller)
+	if doku != "" and ResourceLoader.exists(doku):
+		d.albedo_texture = load(doku)
 	if ton != Color.WHITE:
 		d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
 	if dy < 0.999 and d.albedo_texture != null:
@@ -489,6 +508,89 @@ static func _boya_doku(t: Texture2D, hedef_renk: Color) -> Texture2D:
 			d[i] = clampi(int(hedef_renk.r * k * 255.0), 0, 255)
 			d[i + 1] = clampi(int(hedef_renk.g * k * 255.0), 0, 255)
 			d[i + 2] = clampi(int(hedef_renk.b * k * 255.0), 0, 255)
+	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
+
+
+## Ağzı açık çuvalın içi: "esya_barut_torbasi" modelinin içi kara barut; aynı model yiyecek ve kum çuvalı olarak da duruyor
+## (ordugâh, mutfak, rıhtım, boğaz). Dokunun kara pikselleri tahıl rengine boyanır, taneleri kalır (bir kez, önbellekli; 512 px).
+## Yalnız barutun atlastaki yerleri: bezin kıvrım gölgesi de koyu
+const TAHIL_YER: Array[Rect2i] = [Rect2i(138, 368, 210, 140), Rect2i(308, 88, 126, 124), Rect2i(384, 348, 58, 94), Rect2i(0, 143, 90, 42)]
+
+
+static func _tahil_doku(t: Texture2D, renk: Color) -> Texture2D:
+	var key := "tahil|%d|%s" % [t.get_instance_id(), renk.to_html()]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGB8)
+	if img.get_width() > 512:
+		img.resize(512, 512 * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+	var d := img.get_data()
+	var r := renk.r * 255.0
+	var g := renk.g * 255.0
+	var b := renk.b * 255.0
+	var en := img.get_width()
+	var ol := en / 512.0
+	for q: Rect2i in TAHIL_YER:
+		for y in range(int(q.position.y * ol), mini(int(q.end.y * ol), img.get_height())):
+			for x in range(int(q.position.x * ol), mini(int(q.end.x * ol), en)):
+				var i := (y * en + x) * 3
+				var p := d[i]
+				if p < 64:
+					var k := 0.66 + p * 0.0085 + ((i * 7919) % 97) * 0.0016      # koyu aralık, açık tane
+					var w := clampf((64 - p) * 0.06, 0.0, 1.0)                 # bez kıvrımına yumuşak geçiş
+					d[i] = int(lerpf(p, minf(r * k, 255.0), w))
+					d[i + 1] = int(lerpf(d[i + 1], minf(g * k, 255.0), w))
+					d[i + 2] = int(lerpf(d[i + 2], minf(b * k, 255.0), w))
+	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
+
+
+## Ak üstüne mavi çizgili tabağın kabı toprak rengine boyanır (emaye kantin tabağı gibi duruyordu); yemeğin kendisi değişmez
+static func _kap_doku(t: Texture2D, renk: Color) -> Texture2D:
+	var key := "kap|%d|%s" % [t.get_instance_id(), renk.to_html()]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGB8)
+	if img.get_width() > 256:
+		img.resize(256, 256 * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+	var d := img.get_data()
+	for i in range(0, d.size(), 3):
+		var r := d[i]
+		var b := d[i + 2]
+		if r + b < 90:
+			continue
+		var k := 0.0
+		if b > r + 24:
+			k = 0.62 + r * 0.0012                      # mavi kuşak: koyu sırlı kenar
+		elif r - b < 52 and r > 96:
+			k = 0.5 + r * 0.0022                       # ak yüz: açık toprak
+		if k > 0.0:
+			d[i] = mini(int(renk.r * 255.0 * k), 255)
+			d[i + 1] = mini(int(renk.g * 255.0 * k), 255)
+			d[i + 2] = mini(int(renk.b * 255.0 * k), 255)
 	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
 	img.generate_mipmaps()
 	var it := ImageTexture.create_from_image(img)
@@ -660,8 +762,13 @@ static func yuzey_y(ad: String, hedef: Dictionary, x: float, z: float, y0: float
 static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef: Dictionary, lod := 0) -> Node3D:
 	if not acik() or not var_mi(ad):
 		return null
+	if ad == "ordugah_kilim_yatak" and hedef.has("ayak"):      # modeli oda takımı: yere serilince kırmızı topaklar oluyordu
+		return load("res://scripts/level/yatak.gd").kur(parent, pos, yaw_deg, hedef["ayak"])
+	if ad == "otag_ici_rahle" and hedef.has("boy"):      # modelin altı yırtık ağdı; okuyan yanı ham modelde +x, burada −z
+		return load("res://scripts/level/rahle.gd").kur(parent, pos, yaw_deg + (0.0 if String(hedef.get("on", "-z")) == "+x" else -90.0), hedef["boy"])
 	var h := Node3D.new()
 	h.name = "GM_" + ad
+	h.set_meta("gm_ad", ad)      # aynı adlı ikinci düğümü Godot yeniden adlandırıyor: aramalar ada değil buna bakar
 	h.position = pos
 	h.rotation.y = deg_to_rad(yaw_deg)
 	parent.add_child(h)

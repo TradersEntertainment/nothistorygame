@@ -1,0 +1,29 @@
+G33e Faz C görsel kapı: iki TAZE kör inceleyici (yalnız Read; önce/sonra gizli, sıra karışık), şeritler faz_c/, harita
+faz_c_harita.json. Önce = G33d sonu (15c4053a) videoları, sonra = G33e; aynı kırpım (ağız ortalı 360×270), aynı t0,
+aynı şerit aracı (etiketler dolgu33e ile).
+İnceleyici 7:
+PUAN C900 a=6 b=6 c=5 | C243 a=6 b=6 c=5 | C389 a=6 b=6 c=6 | C899 a=6 b=3 c=5 | C787 a=6 b=6 c=3
+PUAN C522 a=5 b=5 c=4 | C215 a=5 b=6 c=4 | C479 a=3 b=3 c=3 | C490 a=6 b=6 c=4 | C486 a=7 b=7 c=6
+PUAN C600 a=2 b=2 c=2 | C994 a=7 b=7 c=5 | C708 a=6 b=6 c=4 | C151 a=2 b=2 c=2 | C962 a=6 b=7 c=5
+PUAN C807 a=3 b=3 c=3 | C275 a=7 b=7 c=6 | C291 a=5 b=6 c=5 | C365 a=6 b=7 c=4 | C464 a=6 b=6 c=6
+İnceleyici 8:
+PUAN C522 a=5 b=5 c=5 | C486 a=6 b=7 c=6 | C807 a=3 b=3 c=3 | C708 a=4 b=4 c=3 | C389 a=6 b=7 c=6
+PUAN C900 a=4 b=4 c=5 | C464 a=5 b=5 c=5 | C215 a=4 b=5 c=3 | C151 a=2 b=2 c=2 | C962 a=4 b=6 c=4
+PUAN C291 a=5 b=6 c=4 | C600 a=2 b=2 c=2 | C243 a=7 b=7 c=5 | C994 a=6 b=7 c=4 | C787 a=6 b=6 c=5
+PUAN C365 a=5 b=6 c=4 | C490 a=7 b=7 c=3 | C479 a=3 b=3 c=3 | C275 a=6 b=7 c=6 | C899 a=6 b=3 c=4
+(d) "biraz abartılı": sonra şeritlerinden Giustiniani, İmparator, Nihat (ikisi), Hikmet (biri), Figüran (ikisi),
+Theodoros (biri); önce şeritlerinde de Giustiniani, İmparator, Nihat. Hiçbiri "abartılı" değil.
+
+Çözülmüş (inceleyici 7 · 8, a/b/c):
+| Şerit | Önce (G33d sonu) | Sonra (G33e) |
+| Hikmet 3 yakın | 7/7/6 · 6/7/6 | 7/7/6 · 6/7/6 |
+| Hikmet 3 oyun kamerası | 3/3/3 · 3/3/3 | 3/3/3 · 3/3/3 |
+| Nihat 10a yakın | 6/7/4 · 5/6/4 | 7/7/5 · 6/7/4 |
+| Fatih 43o yakın | 5/5/4 · 5/5/5 | 6/6/3 · 6/6/5 |
+| Fatih 12 oyun kamerası | 2/2/2 · 2/2/2 | 2/2/2 · 2/2/2 |
+| Tolga 10a yakın | 6/6/6 · 5/5/5 | 6/6/6 · 6/7/6 |
+| Theodoros 23 yakın | 5/6/5 · 5/6/4 | 6/7/5 · 4/6/4 |
+| Giustiniani 26 yakın | 6/6/4 · 7/7/3 | 6/6/5 · 7/7/5 |
+| İmparator 12b yakın | 6/6/4 · 4/4/3 | 6/6/5 · 4/4/5 |
+| Figüran (osm_ulema, sohbet) | 6/3/5 · 6/3/4 | 5/6/4 · 4/5/3 |
+Kapı (her şerit iki inceleyiciden ≥ 7): GEÇMEDİ. Hiçbir sonra şeridi üç ölçütte de ≥ 7 değil.

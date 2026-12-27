@@ -121,9 +121,9 @@ const FAR_REGIONS := {"byz_walls": [Rect2(18.0, -48.0, 20.0, 70.0), Rect2(-446.0
 
 
 ## Tepelerin arasındaki bölgeler: dünya zemini düz alana rampayla iner
-## Kara surlarının kapıları (dünya x'i; iç sur, dış sur, korkuluk ve hendek kesilir, hendeğin üstünde geçit):
-## Harisios (Edirnekapı), Pempton, Romanos (Bizans şehri bölgesinin iç surundaki kapıyla aynı hizada), Rhegion,
-## Pege (Silivrikapı), Altınkapı
+## Kara surlarının kapıları (dünya x'i): Harisios (Edirnekapı), Pempton, Romanos (Bizans şehri bölgesinin iç surundaki kapıyla aynı
+## hizada), Rhegion, Pege (Silivrikapı), Ksylokerkos, Altınkapı. Kanatları ve hâli world/ist/eski_kapi.gd'de, bölümün gününden:
+## 6 Nisan – 29 Mayıs 1453 kapalı, arkası örülü, köprüsü yıkık; önce ve sonra açık, hendekte geçit.
 const LAND_GATES := [-460.0, -230.0, 37.0, 170.0, 340.0, 520.0, 650.0]
 ## Kıyı surlarının kapıları: Haliç kıyısında (z) ve Marmara kıyısında (0..1 kesir) Petrion'a ek olarak
 const HORN_GATE_Z := [-260.0, -520.0, -900.0, -1180.0, -1450.0]
@@ -240,10 +240,11 @@ static func horn_n_x(z: float) -> float:
 ## kıyı surları, Galata, Boğaz, Marmara). keep_local: bölgenin kendi oynanış alanı (bölge koordinatında); oraya
 ## kalabalık, çadır, ev konmaz ve zemin düz kalır. Dönen bölgelerde dikdörtgenin dünyadaki sınır kutusu kullanılır.
 ## blend_local: rampanın ölçüldüğü düz oynanış alanı (bölgenin kendi arazisi keep'in tamamını kaplıyorsa)
-static func build(parent: Node3D, region_name: String, keep_local: Array, night := true, blend_local: Array = []) -> SiegeField:
+static func build(parent: Node3D, region_name: String, keep_local: Array, night := true, blend_local: Array = [], kadraj := {}) -> SiegeField:
 	# İstanbul v2 bağlaması (Bölüm 7, 11; güvenlik anahtarı IstBaglama.acik / --eski-dunya): bölümün çevresi v2 dünyası
 	if IstBaglama.istek(region_name):
 		return IstBaglama.build(parent, region_name, keep_local, night, blend_local)
+	IstBaglama.emanet_dusur()
 	var xf := region(region_name)
 	var f := SiegeField.new()
 	f.transform = xf.affine_inverse()
@@ -281,6 +282,7 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 			f.keep.append_array(wrs)
 	f.near_works = false
 	f.night_build = night
+	f.kadraj = SiegeField.Kadraj.tasi(kadraj, xf)      # sabit kameralı kısa sahne: yalnız kareye giren kurulur, yürünmez
 	SiegeField.flat_blend = BLEND.get(region_name, 0.0)
 	var br: Array = []
 	for r: Rect2 in blend_local:
@@ -291,11 +293,14 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	LoadingScreen.nabiz("w1453_alan")
 	f.set_mode("night" if night else "day")
 	# Her yer yürünür: dünyanın görüntüsü katılaşır (karelere yayılarak)
-	WorldWalk.attach(f)
+	if kadraj.is_empty():
+		WorldWalk.attach(f)
 	LoadingScreen.nabiz("w1453_yuru")
 	# Yaşayan şehir: oyuncunun çevresinde siviller ve devriyeler (dönem bölümden; testlerin dünyalarına eklenmez)
-	if CityLife.auto_ok(parent):
+	if kadraj.is_empty() and CityLife.auto_ok(parent):
 		CityLife.attach(f, CityLife.opts_for(parent, night))
+	if not f._gerek("sehir"):
+		far.clear()
 	for fr: String in far:
 		match fr:
 			"byz_walls":
@@ -303,7 +308,8 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 				LoadingScreen.nabiz("w1453_hub")
 	LoadingScreen.nabiz("w1453_sehir_once")
 	# İstanbul 1453 parçaları (scripts/world/ist: anıtlar, surlar, limanlar, ayrıntı): mesafeyle kurulur/boşaltılır
-	IstSehir.attach(f)
+	if f._gerek("sehir") or f._gerek("kiyi"):
+		IstSehir.attach(f)
 	LoadingScreen.nabiz("w1453_sehir")
 	# Ateşler: Dressing.glow kutuları (ordugâhın, ovanın, surların, kıyının gece ateşleri) alev ve haleye çevrilir
 	Flame.from_glow_boxes(f)
@@ -384,7 +390,7 @@ static func flight_data(world: SiegeField) -> Dictionary:
 		# kubbenin tepesindeki haçın 3,5 m yanında, kubbe yüzeyinde
 		["aya", at.call("ayasofya", 19.5 + 11.1 * 0.42 * sqrt(1.0 - pow(3.5 / 11.1, 2.0)), Vector3(3.5, 0, 0)), 5.0],
 		["galata", world.to_global(Vector3(tw.x, gallery, tw.z)), 9.5],
-		["column", world.to_global(Vector3(col.x, HornWorld.east_surf(col.x, col.z) + ByzCity.COLUMN_TOP, col.z)), 3.5],
+		["column", world.to_global(Vector3(col.x, HornWorld.east_surf(col.x, col.z) + ByzCity.COLUMN_UST, col.z)) + Vector3(1.1, 0, 0), 3.5],      # haçın yanı
 	]
 	if ist:
 		for q: Array in ist.perch_marks():
@@ -446,9 +452,20 @@ static var _tex_avg := {}
 ## ortalama rengiyle tek yüzeye (uzak sürüm: tek çizim + dış çizgi). Yakından da yerdekiyle aynı doku; çizim sayısı = farklı doku sayısı + 1
 ## (her biri dış çizgiyle iki). Işıklı (ateş, pencere ışığı), saydam, yazı ve 5 cm'den küçük parçalar atılır; Person
 ## altındakiler (insanlar) atılır.
-static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false) -> MeshInstance3D:
-	var groups := {}           # anahtar -> [v, n, c, malzeme]
+static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false,
+		duz: Material = null, srgb := false, uzaklik := true, ertele := false) -> MeshInstance3D:
+	# duz: desensiz parçaların malzemesi (yoksa duvar malzemesi: taş sırası dokulu; ahşap ve beze giydirmeyin)
+	# uzaklik: motorun uzaklık ağları da üretilsin (ağ başka ağa katılacaksa gereksiz: dizileri alınır, uzaklık ağları atılır)
+	# ertele: uzaklık ağları iş parçacığında (yalnız dönen düğümün ağını hemen okumayan çağıran; aşağıda ertele_bitir)
+	# srgb: köşe rengi sRGB okunur (albedo_color ile aynı renk). Kapalıyken yakın parçalar kaynağından çok açık çıkıyordu
+	# (bembeyaz çit, sarı saman). `bake_uv` metalı malzeme (damarlı ağaç) kendi doku koordinatıyla pişer.
+	var duz_m: Material = duz if duz else Dressing.duvar_mat()
+	if srgb:
+		duz_m = srgb_mat(duz_m)
+	var groups := {}           # anahtar -> hizli_pisir.gd kabı
+	var onb := {}              # ağ → açılmış yüzeyleri (aynı ortak ağ bir kez okunur)
 	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
+	var kumas_kop := []        # bayrak düğümleri: [düğüm, dönüşüm]
 	for n: MeshInstance3D in list:
 		LoadingScreen.nabiz("w1453_bake")
 		if n.mesh == null or not n.visible:
@@ -487,9 +504,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				if m0:
 					rc = m0.albedo_color * _avg(m0.albedo_texture)
 				if not groups.has("flat"):
-					var fst := SurfaceTool.new()
-					fst.begin(Mesh.PRIMITIVE_TRIANGLES)
-					groups["flat"] = [fst, Dressing._material()]
+					groups["flat"] = _kap(Dressing.duvar_mat())
 				var pm := PrismMesh.new()
 				pm.size = ab.size
 				var pt := t * Transform3D(Basis.IDENTITY, ab.get_center())
@@ -498,11 +513,9 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				var pn: PackedVector3Array = pa[Mesh.ARRAY_NORMAL]
 				var pidx: PackedInt32Array = pa[Mesh.ARRAY_INDEX]
 				var pnb := pt.basis.inverse().transposed()
-				var fst2: SurfaceTool = groups["flat"][0]
+				var fst2: HIZLI = groups["flat"]
 				for k in pidx:
-					fst2.set_color(Color(rc.r, rc.g, rc.b, 1.0))
-					fst2.set_normal((pnb * pn[k]).normalized())
-					fst2.add_vertex(pt * pv[k])
+					fst2.kose(pt * pv[k], (pnb * pn[k]).normalized(), Color(rc.r, rc.g, rc.b, 1.0))
 				continue
 		for si in n.mesh.get_surface_count():
 			var m := n.get_active_material(si)
@@ -510,6 +523,10 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			var key := "flat"
 			var gmat: Material = null
 			if m is ShaderMaterial:
+				# Kumaş (kumas.gd: tente, çadır bezi, bayrak) eskiden burada düşüyordu: tentelerin ve çadırların yalnız direği
+				# kalıyordu. Yakında kendi malzemesiyle (bayrak dalgalansın diye düğüm kopyası), uzakta köşe renginde pişer.
+				if (m as ShaderMaterial).shader == KUMAS.SHADER:
+					_kumas_pisir(n, si, t, nb, m as ShaderMaterial, groups, kumas_kop, flat, duz_m)
 				continue                  # alev, su, gölgelendiricili süs: uzak kabuğa girmez
 			if m is BaseMaterial3D:
 				var bm := m as BaseMaterial3D
@@ -518,54 +535,48 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				if bm.emission_enabled and bm.emission_energy_multiplier > 0.5:
 					continue
 				col = bm.albedo_color
-				if bm.albedo_texture and bm.uv1_triplanar and bm.uv1_world_triplanar and not flat:
-					key = "%s|%s" % [bm.albedo_texture.get_rid(), bm.uv1_scale]
+				if not flat and bm.albedo_texture and bm.has_meta("bake_uv"):
+					key = "uv|%d" % bm.get_instance_id()
+					gmat = bm
+				elif bm.albedo_texture and bm.uv1_triplanar and bm.uv1_world_triplanar and not flat:
+					key = "%s|%s%s" % [bm.albedo_texture.get_rid(), bm.uv1_scale, "|siva" if bm.has_meta("siva") else ""]
 					if not groups.has(key):
 						var gm := bm.duplicate() as StandardMaterial3D
 						gm.albedo_color = Color.WHITE
 						gm.vertex_color_use_as_albedo = true
+						if srgb:
+							gm.vertex_color_is_srgb = true
 						gmat = gm
 				elif bm.albedo_texture:
 					col = col * _avg(bm.albedo_texture)
-			if not groups.has(key):
-				var nst := SurfaceTool.new()
-				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [nst, gmat if gmat else Dressing._material()]
-			var st: SurfaceTool = groups[key][0]
-			var arr := n.mesh.surface_get_arrays(si)
-			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
-			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			var a := HIZLI.acik(n.mesh, si, onb)
+			if a.is_empty():
 				continue
-			var sv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var sn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var ia = arr[Mesh.ARRAY_INDEX]
-			var idx: PackedInt32Array = ia if ia != null else PackedInt32Array()
-			var count := idx.size() if idx.size() > 0 else sv.size()
-			var c3 := Color(col.r, col.g, col.b, 1.0)
-			for k in count:
-				if (k & 4095) == 0:
-					LoadingScreen.nabiz("w1453_bake")
-				var i: int = idx[k] if idx.size() > 0 else k
-				st.set_color(c3)
-				st.set_normal((nb * (sn[i] if sn.size() > i else Vector3.UP)).normalized())
-				st.add_vertex(t * sv[i])
+			if not groups.has(key):
+				groups[key] = _kap(gmat if gmat else duz_m)
+				(groups[key] as HIZLI).uvli = key.begins_with("uv|")
+			# köşe renkli ağlar (canli_kit hayvanı, Dressing) eskiden düz beyaz pişiyordu
+			(groups[key] as HIZLI).ekle(a, t, nb, col, m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo)
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
-	# Ayrıntı düzeyleri (ImporterMesh.generate_lods): uzaklaştıkça motor sadeleştirilmiş üçgen dizisini çizer
-	var im := ImporterMesh.new()
+	var dolu: Array = []       # yüzeyler (hizli_pisir.gd kapları)
 	for key: String in groups:
-		var g: Array = groups[key]
-		var st: SurfaceTool = g[0]
-		LoadingScreen.nabiz("w1453_bake")
-		st.index()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, g[1])
+		if not (groups[key] as HIZLI).bos():
+			dolu.append(groups[key])
 	LoadingScreen.nabiz("w1453_bake")
-	if im.get_surface_count() > 0:
-		im.generate_lods(25.0, 60.0, [])
-		mi.mesh = im.get_mesh()
+	if not dolu.is_empty():
+		if ertele and uzaklik:
+			_ertele(mi, dolu)
+		else:
+			mi.mesh = _dizinle(dolu, uzaklik).get_mesh()
 	LoadingScreen.nabiz("w1453_lod")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
+	for kk: Array in kumas_kop:
+		var kd := (kk[0] as MeshInstance3D).duplicate() as MeshInstance3D
+		kd.transform = kk[1]
+		kd.set_meta("no_walk", true)
+		mi.add_child(kd)
 	# G26: G-model kökleri pişmiş ağın yanına kopyalanır (aynı paylaşılan ağ ve malzemeler; çarpışmasız, no_walk)
 	for gk: Node3D in gm_kok:
 		var rel := Transform3D.IDENTITY
@@ -583,12 +594,137 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 	return mi
 
 
+static func _kap(m: Material) -> HIZLI:
+	var g := HIZLI.new()
+	g.mat = m
+	return g
+
+
+## Köşeleri birleştirir ve ayrıntı düzeylerini üretir (ImporterMesh.generate_lods: uzaklaştıkça motor sadeleştirilmiş üçgen
+## dizisini çizer). Yalnız hesap: iş parçacığında da çalışır.
+static func _dizinle(dolu: Array, uzaklik: bool) -> ImporterMesh:
+	var im := ImporterMesh.new()
+	for g: HIZLI in dolu:
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, g.diziler(true), [], {}, g.mat)
+	if uzaklik:
+		im.generate_lods(25.0, 60.0, [])
+	return im
+
+
+## Toplu pişirme (açık dünya P7: şehrin açılıştaki ön pişirmesi). bake(…, ertele = true) hemen döner: ağ önce uzaklık
+## ağları olmadan kurulur, birleştirme ve uzaklık ağları iş parçacığında hazırlanır; ertele_bitir() asıl ağları takar.
+## Çıkan ağ tek tek pişirmeyle birebir aynıdır. Dönen düğümün ağını saklayan (önbellek) ya da okuyan çağıran kullanmaz.
+## erteli: çağıranın kendi işareti (IstSehir._on_pisir açar, ertele_bitir kapatır).
+static var erteli := false
+static var _bekleyen: Array = []             # [MeshInstance3D, görev, [ImporterMesh, süre_us]]
+static var _biten_us := PackedInt64Array()   # sırası gelen işin iş parçacığındaki süresi
+const ERTELE_EN := 96                        # bellekte en çok bu kadar iş bekler
+
+
+static func _ertele(mi: MeshInstance3D, dolu: Array) -> void:
+	var on := ArrayMesh.new()
+	for g: HIZLI in dolu:
+		on.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.diziler(false))
+		on.surface_set_material(on.get_surface_count() - 1, g.mat)
+	mi.mesh = on
+	var kutu: Array = [null, 0]
+	var isi := func() -> void:
+		var t := Time.get_ticks_usec()
+		kutu[0] = _dizinle(dolu, true)
+		kutu[1] = Time.get_ticks_usec() - t
+	_bekleyen.append([mi, WorkerThreadPool.add_task(isi, false, "w1453_uzaklik"), kutu])
+	if _bekleyen.size() > ERTELE_EN:
+		_ertelenen_tak()
+
+
+static func _ertelenen_tak() -> void:
+	var e: Array = _bekleyen.pop_front()
+	while not WorkerThreadPool.is_task_completed(e[1]):
+		LoadingScreen.nabiz("w1453_lod")
+		OS.delay_usec(200)
+	WorkerThreadPool.wait_for_task_completion(e[1])
+	if is_instance_valid(e[0]):
+		(e[0] as MeshInstance3D).mesh = (e[2][0] as ImporterMesh).get_mesh()
+	_biten_us.append(e[2][1])
+
+
+## Şimdiye kadar ertelenen iş sayısı: çağıran, kendi işlerinin süresini ertele_bitir()'in dizisinden bununla bulur
+static func ertele_sira() -> int:
+	return _biten_us.size() + _bekleyen.size()
+
+
+static func ertele_bitir() -> PackedInt64Array:
+	while not _bekleyen.is_empty():
+		_ertelenen_tak()
+	erteli = false
+	var r := _biten_us
+	_biten_us = PackedInt64Array()
+	return r
+
+
+const KUMAS := preload("res://scripts/world/ist/kumas.gd")
+const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
+
+static var _srgb_mat := {}
+
+## Köşe rengini sRGB okuyan kopya (önbellekli: hücreler aynı malzemeyi paylaşır)
+static func srgb_mat(m: Material) -> Material:
+	var bm := m as BaseMaterial3D
+	if bm == null or bm.vertex_color_is_srgb or not bm.vertex_color_use_as_albedo:
+		return m
+	var k := bm.get_instance_id()
+	if not _srgb_mat.has(k):
+		var d := bm.duplicate() as BaseMaterial3D
+		d.vertex_color_is_srgb = true
+		_srgb_mat[k] = d
+	return _srgb_mat[k]
+
+
+## bake(): kumaş yüzeyi. Sarkık/sabit bez (kip 0, 2) yakında kendi malzemesiyle tek yüzeyde toplanır; bayrak (kip 1, ≥ 9,5
+## direk ekseni ağın kökeninde) düğüm olarak kopyalanır; uzakta (flat) çift yüzlü, köşe renkli duvar ağına katılır.
+static func _kumas_pisir(n: MeshInstance3D, si: int, t: Transform3D, nb: Basis, m: ShaderMaterial, groups: Dictionary,
+		kop: Array, flat: bool, duz: Material) -> void:
+	var arr := n.mesh.surface_get_arrays(si)
+	if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
+	var uv2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2] if arr[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+	if not flat:
+		for q in uv:
+			if q.y > 0.5 and (q.y < 1.5 or q.y > 9.5):
+				kop.append([n, t])
+				return
+	var key := "flat" if flat else "kumas|%d" % m.get_instance_id()
+	if not groups.has(key):
+		groups[key] = _kap((duz if duz else Dressing.duvar_mat()) if flat else m)
+		(groups[key] as HIZLI).uvli = not flat
+		(groups[key] as HIZLI).uv2li = not flat
+	var st: HIZLI = groups[key]
+	var say := ix.size() if ix.size() > 0 else v.size()
+	for yuz in (2 if flat else 1):
+		for k in range(0, say - 2, 3):
+			for q in 3:
+				var j: int = k + (q if yuz == 0 else 2 - q)
+				var i: int = ix[j] if ix.size() > 0 else j
+				var c := cl[i] if i < cl.size() else Color.WHITE
+				if not flat:
+					st.uv.append(uv[i] if i < uv.size() else Vector2.ZERO)
+					st.uv2.append(uv2[i] if i < uv2.size() else Vector2.ZERO)
+				var nn := (nb * nr[i]).normalized() if i < nr.size() else Vector3.UP
+				st.kose(t * v[i], nn if yuz == 0 else -nn, Color(c.r, c.g, c.b, 1.0))
+
+
 ## Desen dokusunun ortalama rengi (yoksa ya da henüz üretilmediyse beyaz)
 static func _avg(tex: Texture2D) -> Color:
 	if tex == null:
 		return Color.WHITE
-	if _tex_avg.has(tex):
-		return _tex_avg[tex]
+	var kim := tex.get_instance_id()      # dokunun kendisi anahtar olunca biten bölümlerin dokuları bellekte kalıyordu
+	if _tex_avg.has(kim):
+		return _tex_avg[kim]
 	var img := tex.get_image()
 	if img == null or img.is_empty():
 		return Color.WHITE
@@ -603,5 +739,5 @@ static func _avg(tex: Texture2D) -> Color:
 			c += img.get_pixel(int((i + 0.5) * img.get_width() / 24.0), int((j + 0.5) * img.get_height() / 24.0))
 			n += 1
 	c /= float(n)
-	_tex_avg[tex] = c
+	_tex_avg[kim] = c
 	return c

@@ -16,7 +16,7 @@ ALLOW = {
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-SRC = sorted(glob.glob('scripts/**/*.gd', recursive=True))
+SRC = sorted(p.replace(os.sep, '/') for p in glob.glob('scripts/**/*.gd', recursive=True))      # Windows: ters bölü
 TEXT = {p: open(p, encoding='utf-8').read() for p in SRC}
 siege = TEXT['scripts/siege.gd']
 ORDER = [int(x) for x in re.search(r'const ORDER := \[([^\]]*)\]', siege).group(1).split(',')]

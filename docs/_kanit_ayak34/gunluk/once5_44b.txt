@@ -1,0 +1,4 @@
+AYAKKAYMA_KAPSAM olculen=8 takilma=56
+AYAKKAYMA_KAPSAM olculen=405 takilma=57
+VISAUDIT_ADAY ayak_kayma chapter44b.tscn biz_erkek2@@Node3D@59775 0.00 dur ayak=L deger=0.039 kayma_hiz=0.195 katman=1 anim=idle is= at=(-10.3, 0.0, -49.6)
+AUTOTEST PASS chapter=44 variant= outcome=44.1 light=phone battery=4.0 bumps=4 hits=0 rescued=false kid=false

@@ -1,0 +1,8 @@
+RTRI scene=chapter13 t=1 real=76k prims=76k extra_vis=0k extra_shadow=0k
+RINFO scene=chapter13 t=1 draws=602 objs=690 prims=76k vis=24k shadow=51k nodes=522 proc=1054.9ms phys=0.9ms
+RTRI scene=chapter13 t=3 real=78k prims=78k extra_vis=0k extra_shadow=0k
+RINFO scene=chapter13 t=3 draws=626 objs=714 prims=78k vis=23k shadow=53k nodes=522 proc=198.7ms phys=0.8ms
+RTRI scene=chapter13 t=5 real=11827k prims=6514k extra_vis=4859k extra_shadow=453k
+RINFO scene=chapter13 t=5 draws=6494 objs=6735 prims=6514k vis=5180k shadow=1331k nodes=28084 proc=172.2ms phys=1.3ms
+RTRI scene=chapter13 t=7 real=109k prims=109k extra_vis=0k extra_shadow=0k
+RINFO scene=chapter13 t=7 draws=529 objs=812 prims=109k vis=41k shadow=66k nodes=606 proc=929.7ms phys=1.4ms

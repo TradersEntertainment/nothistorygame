@@ -10,7 +10,14 @@ const C_HAIR := Color("c9c9c9")
 
 var talking := false
 var _mouth: MeshInstance3D
-var look_target: Node3D
+var look_target: Node3D:
+	set(v):
+		if v != null and v == look_target and has_meta(&"_hud_turned"):
+			remove_meta(&"_hud_turned")      # bölüm aynı bakışı kendisi de verdi: söz bitince geri alınmaz (Dinle.al)
+		look_target = v
+		bakis_kare = Engine.get_process_frames()
+var bakis_kare := -1       # bakışın en son verildiği kare (Dinle)
+const Donus := preload("res://scripts/npc/donus.gd")
 var _head: Node3D
 var _mustache: MeshInstance3D
 var _body: Node3D
@@ -24,6 +31,12 @@ var _arm_l: Node3D
 var _arm_r: Node3D
 var _eyes: Node3D
 var rig: Rig
+## W20 FX-E onarım (#5): GDeri'nin el uzanma IK'sı (Person.reach_to'nun alanları; GDeri kisi.get ile okur). Chapter3.tepsi_koy2
+## tepsiyi bırakan eli bıraktığı yerden bununla çeker: Hikmet Person değil, alanlar yoktu, model eli bebeğin (kısa) kolunun
+## açısıyla tepsinin üstüne fırlıyordu (stüdyo tepsi_kare t2 1,70: avuç tepsinin 19 cm üstünde, ortasında)
+var _uzan_w := 0.0
+var _uzan_hedef := Vector3.ZERO
+var _uzan_sol := false
 
 signal kick_hit
 
@@ -107,15 +120,18 @@ func _process(delta: float) -> void:
 	var open := LipSync.mouth(_t, delta) if talking else 0.0
 	_mustache.position.y = -0.1 + open * 0.03
 	if _mouth:
-		_mouth.scale.y = 0.22 * (1.0 + open * 2.8)
-		_mouth.scale.x = rig.mouth_x if rig else 1.0
+		var dudak := Vector3(rig.mouth_x if rig else 1.0, 0.22 * (1.0 + open * 2.8), _mouth.scale.z)
+		if dudak != _mouth.scale:
+			_mouth.scale = dudak
 	# Hedefe dön
 	if look_target and not _busy:
 		var to := look_target.global_position - global_position
 		to.y = 0.0
 		if to.length() > 0.1:
-			var target_yaw := atan2(to.x, to.z)
-			rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * 4.0, 0.0, 1.0))
+			if rig != null and rig.speed > 0.35:
+				rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
+			else:
+				Donus.bakisla(self, look_target, to, true, delta)      # önce baş, sonra gövde
 
 
 ## Makineye tekme: yürür, sağ bacağını geri çeker, savurur (terlik uçar gibi olur), geri döner.
@@ -166,6 +182,12 @@ func kick(target: Vector3, stand := Vector3.INF) -> void:
 	_busy = false
 
 
+## Person.set_activity'nin aynısı: ortak kod Hikmet'e de aynı adla iş verir (olmayan çağrı 3.4'ün sonunda sahneyi yarıda kesiyordu)
+func set_activity(ne: String) -> void:
+	if rig:
+		rig.activity = ne
+
+
 func emote(kind: String) -> void:
 	if not _busy:
 		await rig.emote(kind)
@@ -188,7 +210,45 @@ func carry_gun() -> void:
 		return
 	var g := Blades.shotgun(_body)
 	g.name = "Shotgun"
-	g.position = Vector3(-0.2, 0.62, -0.2)
+	g.position = Vector3(-0.2, 0.62, -0.272)      # kilit ve kabza sırtın içine giriyordu
 	g.rotation_degrees = Vector3(0, 0, -38)
-	Props.box(_body, Vector3(0.04, 0.8, 0.02), Vector3(0.0, 1.05, 0.0), Color("5a3a22"), Vector3(0, 0, 40)).name = "GunStrap"
+	_kayis().name = "GunStrap"
+
+
+## Kayış: namlu dibinden sol omzun üstüne, göğsü çapraz geçip sağ kalçanın üstünden dipçiğe (gövdenin yüzeyine göre ölçüldü).
+## Düz bir çubuktu: gövdenin ortasında kalıyor, hiç görünmüyordu
+const KAYIS: Array[Vector3] = [Vector3(0.19, 1.10, -0.232), Vector3(0.175, 1.26, -0.212), Vector3(0.155, 1.385, -0.155), Vector3(0.14, 1.445, -0.045),
+	Vector3(0.125, 1.405, 0.07), Vector3(0.09, 1.30, 0.142), Vector3(0.035, 1.19, 0.172), Vector3(-0.035, 1.08, 0.187), Vector3(-0.11, 0.975, 0.168),
+	Vector3(-0.185, 0.89, 0.115), Vector3(-0.245, 0.835, 0.02), Vector3(-0.222, 0.79, -0.105), Vector3(-0.16, 0.735, -0.215), Vector3(-0.128, 0.71, -0.262)]
+
+func _kayis() -> MeshInstance3D:
+	var c := Curve3D.new()
+	c.bake_interval = 0.02
+	for i in KAYIS.size():
+		var t := (KAYIS[mini(i + 1, KAYIS.size() - 1)] - KAYIS[maxi(i - 1, 0)]) / 6.0
+		c.add_point(KAYIS[i], -t, t)
+	var p := c.get_baked_points()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var once: Array[Vector3] = []
+	for i in p.size():
+		var yol := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized()
+		var dis := Vector3(p[i].x * 0.6, maxf(0.0, p[i].y - 1.36) * 3.0, p[i].z)      # gövdeden dışa (omuzda yukarı)
+		dis = (dis - yol * dis.dot(yol)).normalized()
+		var en := yol.cross(dis) * 0.0175
+		var kose: Array[Vector3] = [p[i] - en, p[i] - en + dis * 0.005, p[i] + en + dis * 0.005, p[i] + en]
+		if i > 0:
+			for k in 4:
+				var m := (k + 1) % 4
+				for v: Vector3 in [once[k], kose[k], kose[m], once[k], kose[m], once[m]]:
+					st.add_vertex(v)
+		once = kose
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mt := Props.mat(Color("5a3a22"), 0.0, false, "", false).duplicate() as StandardMaterial3D
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mt
+	_body.add_child(mi)
+	return mi
 

@@ -1,0 +1,13 @@
+AYAKKAYMA_KAPSAM olculen=106 takilma=1
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter30.tscn azap2@@Node3D@29317 0.00 dur deger=-0.041 kare=1 katman=2 anim=standing_relax is= at=(30.3, 0.0, 12.1)
+VISAUDIT_ADAY ayak_gomuk chapter30.tscn biz_mizrakci@@Node3D@37865 0.00 tasi deger=-0.035 kare=2 katman=2 anim=look_around is= at=(10.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter30.tscn biz_mizrakci@@Node3D@37724 0.00 tasi ayak=L deger=0.035 kayma_hiz=0.232 kare=1 katman=2 anim=look_around is= at=(-8.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter30.tscn biz_mizrakci@@Node3D@37724 0.00 tasi deger=-0.047 kare=1 katman=2 anim=look_around is= at=(-8.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_gomuk chapter30.tscn biz_mizrakci@@Node3D@37724 0.00 tasi deger=-0.049 kare=2 katman=2 anim=look_around is= at=(-8.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter30.tscn biz_mizrakci@@Node3D@37865 0.00 tasi ayak=L deger=0.048 kayma_hiz=0.320 kare=1 katman=2 anim=standing_relax is= at=(10.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_kayma chapter30.tscn biz_mizrakci@@Node3D@37865 0.00 tasi ayak=L deger=0.096 kayma_hiz=0.322 kare=2 katman=2 anim=standing_relax is= at=(10.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter30.tscn biz_mizrakci@@Node3D@37865 0.00 tasi deger=-0.043 kare=1 katman=2 anim=standing_relax is= at=(10.0, 12.0, 3.4)
+VISAUDIT_ADAY ayak_kayma_acilis chapter30.tscn azap2@@Node3D@48466 0.00 is ayak=R deger=0.043 kayma_hiz=0.204 kare=2 katman=2 anim= is= at=(8.3, 12.0, 2.3)
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter30.tscn azap2@@Node3D@48466 0.00 is ayak=R deger=0.172 kayma_hiz=1.146 kare=1 katman=2 anim= is= at=(-8.2, 8.8, -1.8)
+VISAUDIT_ADAY ayak_kayma chapter30.tscn imparator@@Node3D@37434 0.00 konus ayak=R deger=1.002 kayma_hiz=3.324 kare=2 katman=2 anim=idle is= at=(8.0, 12.0, 1.6)
+AUTOTEST PASS chapter=30 variant= outcome=30.1 gun=3/4 pushed=2 boarders=0 duel=true rifle=4

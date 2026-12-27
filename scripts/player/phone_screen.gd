@@ -5,12 +5,15 @@ extends Node3D
 ## çubuğu. Elde dururken sekmeler kendiliğinden döner. İçerik bölüme göre değişir: harita sekmesinde bölümün tarihi ve
 ## yeri (UI_CH<n>_SUB), notlarda o anki hedef, mesajlarda annesi, operatör, sigorta şubesi. Telefon kullanılınca (fener)
 ## fener sekmesi açılır. Items.build("phone") modelinin ekran yüzüne (+Y) oturur.
+## Ayarlar (sahnenin meta'sı, bölüm isterse verir): "telefon_pil" yüzde (0: ekran kapkara, fener yanmaz) · "telefon_fener"
+## true iken fener sekmesi açık kalır · "telefon_yer" yer yazısı.
 
 const TABS := ["map", "notes", "msg", "torch"]
 const TAB_KEYS := {"map": "UI_PHONE_MAP", "notes": "UI_PHONE_NOTES", "msg": "UI_PHONE_MSG", "torch": "UI_PHONE_TORCH"}
 const W := 180
 const H := 334
 const ROTATE_S := 6.0
+const PIL := 14.0          # bölüm söylemediyse (Tolga'nın "yüzde on dört" şakası)
 
 var tab := "map"
 var _vp: SubViewport
@@ -19,13 +22,31 @@ var _poll := 0.0
 var _torch_t := 0.0
 var _place := ""
 var _time := ""
+var _yil := 1453
 var _past := true
 var _note := ""
 var _msg_i := 0
+var _pil := PIL
 
 
 func _init() -> void:
 	name = "PhoneScreen"
+
+
+## Telefonun pili (yüzde): bölüm "telefon_pil" verdiyse o
+static func pil_yuzde(n: Node) -> float:
+	return float(_ayar(n, "telefon_pil", PIL))
+
+
+static func _ayar(n: Node, ad: String, yoksa: Variant) -> Variant:
+	# Ayar bölüm düğümündedir: önce telefonun içinde bulunduğu sahneye, yoksa açık sahneye bakılır
+	var u := n
+	while u != null:
+		if u.has_meta(ad):
+			return u.get_meta(ad)
+		u = u.get_parent()
+	var sc := n.get_tree().current_scene if n.is_inside_tree() else null
+	return sc.get_meta(ad, yoksa) if sc else yoksa
 
 
 func _ready() -> void:
@@ -50,6 +71,9 @@ func _ready() -> void:
 	_read_place()
 	_note = _objective()
 	tab = "notes" if _note != "" else "map"
+	_pil = pil_yuzde(self)
+	if _ayar(self, "telefon_fener", false):
+		tab = "torch"
 	_draw()
 
 
@@ -57,15 +81,29 @@ func _ready() -> void:
 func _read_place() -> void:
 	var sc := get_tree().current_scene if is_inside_tree() else null
 	var f := sc.scene_file_path.get_file().get_basename() if sc else ""
-	var key := "UI_CH%s_SUB" % f.trim_prefix("chapter").to_upper()
-	var s := tr(key) if f.begins_with("chapter") else ""
-	if s == key:
+	var ad := f.trim_prefix("chapter").to_upper()
+	var br = sc.get("branch") if sc else null
+	match f:      # kartı dallı ya da adı ayrı olan bölümler (yer satırı boş kalıyordu)
+		"chapter4":
+			ad = "4_SUB_4B" if br is String and br == "4b" else "4_SUB_4A"
+		"chapter6":
+			ad = "6B" if br is String and br == "6b" else "6A"
+		"chapter10":
+			ad = "10O"
+		"interlude_edirne":
+			ad = "17E"
+	var key := "UI_CH" + ad + ("" if "_SUB" in ad else "_SUB")
+	var s := str(sc.get_meta("telefon_yer", tr(key))) if sc else ""      # bölüm yeri kendisi de verebilir (15: 1977 sokağı)
+	if s == key or f == "chapter15" and not sc.has_meta("telefon_yer"):
 		s = ""
+	# Yıl bölüm kartından: 1444, 1452, 1977'de de "1453" yazıyordu
+	var yy := RegEx.create_from_string("\\b(1[0-9]{3}|2[0-9]{3})\\b").search(s)
+	_yil = int(yy.get_string()) if yy else (2026 if f in ["chapter0", "chapter1", "chapter15"] else 1453)
+	_past = _yil != 2026
 	_place = s.get_slice(" · ", 1) if " · " in s else s
-	_past = not f in ["chapter0", "chapter1"]
 	var rx := RegEx.create_from_string("\\d\\d:\\d\\d")
 	var mt := rx.search(_place)
-	_time = mt.get_string() if mt else ("1453" if _past else "--:--")
+	_time = mt.get_string() if mt else (str(_yil) if _past else "--:--")
 
 
 func _objective() -> String:
@@ -84,6 +122,17 @@ func show_torch(secs: float) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	var pil := pil_yuzde(self)
+	if ceili(pil) != ceili(_pil):
+		_pil = pil
+		_draw()
+	if _pil <= 0.0:
+		return
+	if _ayar(self, "telefon_fener", false):
+		_torch_t = maxf(_torch_t, 0.1)
+		if tab != "torch":
+			tab = "torch"
+			_draw()
 	if _torch_t > 0.0:
 		_torch_t -= delta
 		if _torch_t <= 0.0:
@@ -144,6 +193,10 @@ func _draw() -> void:
 	var root := Control.new()
 	root.size = Vector2(W, H)
 	_vp.add_child(root)
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _pil <= 0.0:      # pil bitti: cam kapkara
+		_rect(root, Vector2.ZERO, Vector2(W, H), Color("08090c"))
+		return
 	var dark := tab == "torch"
 	_rect(root, Vector2.ZERO, Vector2(W, H), Color("0d0f14") if dark else Color("f4f6fa"))
 	# Durum çubuğu
@@ -152,7 +205,7 @@ func _draw() -> void:
 	_label(root, tr("UI_PHONE_NOSIGNAL") if _past else "▂▄▆", 11, Color("e05050") if _past else bar_c, Vector2(62, 6))
 	_rect(root, Vector2(W - 34, 8), Vector2(20, 10), bar_c)
 	_rect(root, Vector2(W - 33, 9), Vector2(18, 8), Color("0d0f14") if dark else Color("f4f6fa"))
-	_rect(root, Vector2(W - 33, 9), Vector2(3, 8), Color("e05050"))          # %14
+	_rect(root, Vector2(W - 33, 9), Vector2(clampf(18.0 * _pil / 100.0, 1.0, 18.0), 8), Color("e05050"))
 	_rect(root, Vector2(W - 14, 11), Vector2(2, 4), bar_c)
 	var top := 28.0
 	var body_h := H - top - 34.0
@@ -175,7 +228,7 @@ func _draw() -> void:
 			_rect(m, Vector2(58, 74), Vector2(4, 10), Color("e04040"))
 			_label(root, _place, 16, Color("1b1e26"), Vector2(12, top + 202), W - 24)
 			if _past:
-				_label(root, tr("UI_PHONE_GPS"), 13, Color("7a8090"), Vector2(12, top + 244), W - 24)
+				_label(root, tr("UI_PHONE_GPS").replace("571", str(2026 - _yil)), 13, Color("7a8090"), Vector2(12, top + 244), W - 24)
 		"notes":
 			_label(root, tr("UI_PHONE_NOTES"), 20, Color("1b1e26"), Vector2(12, top))
 			_rect(root, Vector2(10, top + 26), Vector2(W - 20, body_h - 30), Color("fff6c8"))

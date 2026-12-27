@@ -87,16 +87,24 @@ func guncelle(delta: float) -> void:
 	_yaz()
 
 
+var _son_dy := INF
+var _son_eg := INF
+
+## Duran hayvanda değer değişmez: yazılmaz (yazım bütün alt düğümlere "taşındı" bildirir)
 func _yaz() -> void:
-	dugum.position.y = dy
-	dugum.rotation.x = -egim
+	if absf(dy - _son_dy) > 0.0001 or _son_dy == INF:
+		_son_dy = dy
+		dugum.position.y = dy
+	if absf(egim - _son_eg) > 0.0001 or _son_eg == INF:
+		_son_eg = egim
+		dugum.rotation.x = -egim
 
 
 ## Ebeveyn uzayındaki p'nin altındaki görünen zemin, köke (ref_y) göre; bulunmazsa 0 (kök zeminde sayılır) ve
 ## kısa sürede yeniden denenir (sahnenin ilk karesinde fizik uzayı henüz kurulmamış olabilir)
 func _zemin(pt: Transform3D, p: Vector3, ref_y: float) -> float:
 	var wp := pt * Vector3(p.x, ref_y, p.z)
-	var y := Unclip.floor_y(h, wp, 0.5, 0.8)
+	var y := Unclip.floor_y(h, wp, 0.5, 0.8, true)
 	if is_nan(y):
 		_t = minf(_t, 0.25)
 		return 0.0

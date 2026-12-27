@@ -78,7 +78,7 @@ func _on_ground(p: Vector3) -> Vector3:
 func _process(delta: float) -> void:
 	_fly(delta)
 	for m in _men:
-		var p := m["p"] as Soldier
+		var p: Soldier = m["p"] as Soldier if is_instance_valid(m["p"]) else null
 		if not is_instance_valid(p) or bool(m.get("settled", false)):
 			continue
 		if bool(m["done"]):
@@ -93,8 +93,8 @@ func _process(delta: float) -> void:
 			continue
 		if m.has("pair"):
 			# Koltuklanan yaralı: iki arkadaşının arasında, biraz geride; ayakları sürünür
-			var a := m["pair"][0] as Node3D
-			var b := m["pair"][1] as Node3D
+			var a: Node3D = m["pair"][0] as Node3D if is_instance_valid(m["pair"][0]) else null
+			var b: Node3D = m["pair"][1] as Node3D if is_instance_valid(m["pair"][1]) else null
 			if not is_instance_valid(a) or not is_instance_valid(b):
 				continue
 			var mid := (a.global_position + b.global_position) * 0.5
@@ -140,19 +140,32 @@ func _process(delta: float) -> void:
 
 
 ## Surdan oklar (kaçanların ve oyuncunun çevresine) ve sur dibine düşen taşlar
+## Atış, kaçanların hepsi yerine varınca durur; oyuncuya da yalnız surun ATIS_MENZIL yakınındayken nişan alınır (eskiden
+## hiç bitmiyor, oklar güvenli yerde de oyuncunun çevresine iniyordu).
+const ATIS_MENZIL := 30.0
+
+func _sura_uzak(p: Vector3) -> float:
+	var a := Vector2(wall_top[0].x, wall_top[0].z)
+	var b := Vector2(wall_top[1].x, wall_top[1].z)
+	var q := Vector2(p.x, p.z)
+	return q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b))
+
+
 func _arrows(delta: float) -> void:
 	if wall_top.size() < 2:
+		return
+	var kacan := _men.filter(func(m): return not m.has("pair") and is_instance_valid(m["p"]) and not bool(m["done"]))
+	if kacan.is_empty():
 		return
 	_arrow_t -= delta
 	if _arrow_t <= 0.0:
 		_arrow_t = _rng.randf_range(0.25, 0.6)
 		var from := wall_top[0].lerp(wall_top[1], _rng.randf()) + Vector3(0, 1.4, 0)
 		var near: Vector3
-		if player and _rng.randf() < 0.35:
+		if is_instance_valid(player) and _sura_uzak(player.global_position) < ATIS_MENZIL and _rng.randf() < 0.35:
 			near = player.global_position
 		else:
-			var live := _men.filter(func(m): return not m.has("pair") and is_instance_valid(m["p"]))
-			near = (live[_rng.randi() % live.size()]["p"] as Node3D).global_position if not live.is_empty() else from + Vector3(0, -10, 12)
+			near = (kacan[_rng.randi() % kacan.size()]["p"] as Node3D).global_position
 		var to := _on_ground(near + Vector3(_rng.randf_range(-2.5, 2.5), 0, _rng.randf_range(-2.5, 2.5)))
 		_shoot(from, to, false)
 	_stone_t -= delta
@@ -170,7 +183,7 @@ func _shoot(from: Vector3, to: Vector3, stone: bool) -> void:
 	v.y = (to.y - from.y + 0.5 * 9.8 * t * t) / t
 	var mi: Node3D
 	if stone:
-		mi = Props.ball(self, _rng.randf_range(0.14, 0.24), Vector3.ZERO, Color("8a8278"), Vector3(1.0, 0.8, 0.9), 6)
+		mi = preload("res://scripts/level/savas_alani.gd").kesek(self, _rng.randf_range(0.14, 0.24), Color("8a8278"))
 	else:
 		var m := MeshInstance3D.new()
 		m.mesh = Assault.arrow_mesh()
@@ -185,7 +198,7 @@ func _shoot(from: Vector3, to: Vector3, stone: bool) -> void:
 func _fly(delta: float) -> void:
 	for k in range(_flying.size() - 1, -1, -1):
 		var a: Array = _flying[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		a[3] = float(a[3]) - delta
 		if not is_instance_valid(n) or float(a[3]) <= 0.0:
 			if is_instance_valid(n):
@@ -208,4 +221,4 @@ func _fly(delta: float) -> void:
 				Vfx.dust(self, n.global_position, 0.3)
 				var cam := get_viewport().get_camera_3d()
 				if cam and cam.global_position.distance_to(n.global_position) < 16.0:
-					Audio.sfx("land_thud", -14.0, _rng.randf_range(1.1, 1.4))
+					Audio.sfx_at("dus_govde", n, -13.0, _rng.randf_range(1.04, 1.14))

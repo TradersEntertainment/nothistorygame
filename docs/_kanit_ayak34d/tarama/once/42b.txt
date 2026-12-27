@@ -1,0 +1,15 @@
+VISAUDIT_ADAY ayak_kayma_tekkare_acilis chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=L deger=0.048 kayma_hiz=0.321 kare=1 katman=2 anim=idle is= at=(-16.9, 0.0, -16.9)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn leon@@Node3D@19563 0.00 is ayak=L deger=0.050 kayma_hiz=0.333 kare=1 katman=2 anim= is= at=(-17.9, 0.0, -19.3)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn leon@@Node3D@19563 0.00 is ayak=L deger=0.212 kayma_hiz=0.706 kare=2 katman=2 anim= is= at=(-17.9, 0.0, -19.1)
+AYAKKAYMA_KAPSAM olculen=1687 takilma=37
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 1.60 yuru ayak=L deger=0.055 kayma_hiz=0.364 kare=1 katman=1 anim=walk is= at=(-18.9, 0.0, -25.1)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn giustiniani2@@Node3D@19292 1.60 yuru ayak=L deger=0.572 kayma_hiz=1.908 kare=2 katman=1 anim=walk is= at=(-18.9, 0.0, -24.9)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 0.00 don ayak=L deger=0.054 kayma_hiz=0.359 kare=1 katman=1 anim=walk is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 0.00 is ayak=R deger=0.061 kayma_hiz=0.406 kare=1 katman=2 anim=idle is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 0.00 dur ayak=L deger=0.149 kayma_hiz=0.995 kare=1 katman=2 anim=idle is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_gomuk_tekkare chapter42b.tscn giustiniani2@@Node3D@19292 0.00 dur deger=-0.096 kare=1 katman=2 anim=idle is= at=(-18.7, 0.0, -24.2)
+VISAUDIT_ADAY ayak_gomuk chapter42b.tscn giustiniani2@@Node3D@19292 0.00 dur deger=-0.078 kare=2 katman=2 anim=idle is= at=(-18.7, 0.0, -24.2)
+AYAKKAYMA_KAPSAM olculen=6894 takilma=37
+VISAUDIT_ADAY ayak_kayma_tekkare chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=L deger=0.019 kayma_hiz=0.125 kare=1 katman=2 anim=run is=fall at=(-16.5, 0.5, -18.3)
+VISAUDIT_ADAY ayak_kayma chapter42b.tscn biz_mizrakci@@Node3D@20741 0.00 is ayak=L deger=0.035 kayma_hiz=0.115 kare=2 katman=2 anim=run is=fall at=(-16.5, 0.5, -18.3)
+AUTOTEST PASS chapter=42 variant= outcome=42.1 dir=4 bumps=0 blocks=3 parries=2 kick=true down=true fins=thrust,slash,ground spar=0/0 pushed=2 late=0

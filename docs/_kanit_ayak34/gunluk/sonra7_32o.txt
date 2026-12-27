@@ -1,0 +1,18 @@
+VISAUDIT_ADAY ayak_havada chapter32o.tscn azap2@@Node3D@22340 0.67 yuru deger=0.042 katman=1 anim=walk is= at=(-22.0, -3.5, 62.4)
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn azap2@@Node3D@22472 1.14 yuru ayak=L deger=0.196 kayma_hiz=1.139 katman=1 anim=idle is= at=(-17.0, -3.5, 59.2)
+VISAUDIT_ADAY ayak_havada chapter32o.tscn azap2@@Node3D@22472 1.30 yuru deger=0.051 katman=1 anim=walk is= at=(-17.0, -3.5, 58.7)
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn asker_yeniceri@@Node3D@21842 2.00 is ayak=R deger=0.300 kayma_hiz=1.999 katman=2 anim=walk is=walk at=(-18.4, -3.5, 70.6)
+AYAKKAYMA_KAPSAM olculen=1216 takilma=54
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn azap2@@Node3D@21965 0.00 konus ayak=L deger=0.143 kayma_hiz=0.954 katman=1 anim=idle is= at=(2.0, -3.5, 56.6)
+VISAUDIT_ADAY ayak_gomuk chapter32o.tscn osm_sarikli_er@@Node3D@23091 0.00 dur deger=-0.035 katman=1 anim=look_around is= at=(-17.4, -3.5, 75.2)
+VISAUDIT_ADAY ayak_gomuk chapter32o.tscn asker_yeniceri@@Node3D@23211 0.00 dur deger=-0.039 katman=1 anim=standing_relax is= at=(-16.0, -3.5, 75.2)
+VISAUDIT_ADAY ayak_gomuk chapter32o.tscn azap2@@Node3D@23325 0.00 dur deger=-0.035 katman=1 anim=look_around is= at=(-14.6, -3.5, 75.2)
+VISAUDIT_ADAY ayak_kayma chapter32o.tscn usta_mahmud@@Node3D@22086 0.00 dur ayak=L deger=0.384 kayma_hiz=2.563 katman=1 anim=look_around is= at=(-16.0, -3.5, 78.2)
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=azap2@@Node3D@22846 yan=l kemik=omuz aci=126 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=azap2@@Node3D@22846 yan=r kemik=omuz aci=-127 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=asker_yeniceri@@Node3D@22963 yan=l kemik=omuz aci=146 is= esya=-
+VISAUDIT_ADAY burulma sahne=Chapter32o kisi=asker_yeniceri@@Node3D@22963 yan=r kemik=omuz aci=-159 is= esya=-
+VISAUDIT_ADAY ayak_havada chapter32o.tscn azap2@@Node3D@22598 1.30 yuru deger=0.092 katman=1 anim=walk is= at=(17.0, -3.5, 64.3)
+AYAKKAYMA_KAPSAM olculen=11935 takilma=81
+VISAUDIT_ADAY ayak_havada chapter32o.tscn asker_yeniceri@@Node3D@26557 1.00 yuru deger=0.058 katman=2 anim=walk is= at=(26.8, -3.5, 111.4)
+AUTOTEST PASS chapter=32o variant= outcome=32O.1 bundles=6/6 earth=2 arrows=0 rungs=6 bad=0 hits=3/3 fires=6 greek=2/2 hasan=water sur=yeni

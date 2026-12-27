@@ -1,0 +1,12 @@
+Faz C kör inceleme tur 1 (oyun içi şeritler, 12 şerit karışık; önce = G33b sonu `kare/once/`, sonra = G33c; harita
+faz_c1_harita.json). İki taze incelemeci (yalnız Read), a ses–şekil / b açılıp kapanma / c iç–diş–köşe–dudak.
+Şerit                 önce A | B          sonra A | B
+Hikmet 3 yakın        5/6/4 | 5/6/3       4/5/4 | 4/6/3
+Hikmet oyun kamerası  4/4/2 | 3/4/2       3/3/2 | 3/3/2
+Nihat 10a yakın       3/4/2 | 4/6/2       4/5/4 | 4/5/4
+Nihat oyun kamerası   3/3/2 | 3/3/2       3/3/2 | 3/3/3
+Tolga 10a yakın       3/4/2 | 3/3/2       4/5/6 | 3/4/5
+Fatih 43o yakın       3/4/2 | 3/4/1       2/2/3 | 3/4/2   (sonra kırpımı ağzı üst kenarda bırakmıştı; düzeltildi)
+GÖRSEL KAPI (≥ 8 hedef, ≥ 7 kesin): GEÇMEDİ. c (iç/dudak) Tolga ve Nihat'ta belirgin arttı (2 → 4–6), a/b artmadı.
+İncelemecilerin ortak bulguları (sonra): üst dişler ortada küçük ayrık bir parça; iç düz koyu boşluk; O/U yuvarlak
+okunmuyor; konuşmada ağız küçük açılıyor (Fatih neredeyse hiç); oyun kamerası uzaklığında ağız siyah nokta.

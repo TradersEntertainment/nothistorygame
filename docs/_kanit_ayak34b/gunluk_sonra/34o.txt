@@ -1,0 +1,6 @@
+AYAKKAYMA_KAPSAM olculen=505 takilma=24
+VISAUDIT_ADAY ayak_kayma_tekkare chapter34o.tscn osmanli_isci@@Node3D@941 0.00 is ayak=L deger=0.052 kayma_hiz=0.345 kare=1 katman=2 anim=idle is= at=(5.0, 0.0, 6.8)
+AYAKTANI neden=3 wa=0.00 seyrek=2 guncel=true d=13.7 v34=0.00 dt=0.150 kisi=@Node3D@941 ebeveyn=Chapter34o(Node3D) ebeveyn_y=(0.0, 0.0, 0.0) kok_y=0.00 ga=kip0 bas[false, false] adim[-1.00,-1.00] pel-0.02 isintrue | l taban_y=-0.00 isinlar: @StaticBody3D@202@0.00(bas) onmesh=false ag=@MeshInstance3D@200@0.00(/root/Chapter34o/@Node3D@183/@MeshInstance3D@200) | r taban_y=-0.00 isinlar: @StaticBody3D@202@0.00(bas) onmesh=false ag=@MeshInstance3D@200@0.00(/root/Chapter34o/@Node3D@183/@MeshInstance3D@200)
+AYAKKAYMA_KAPSAM olculen=3697 takilma=32
+AYAKKAYMA_KAPSAM olculen=7889 takilma=64
+AUTOTEST PASS chapter=34o variant= outcome=34O.1 nicks=0 slips=0 calls=8/8 stopped=1 crowd=6 sparks=0 blast=false jam=false hit=true

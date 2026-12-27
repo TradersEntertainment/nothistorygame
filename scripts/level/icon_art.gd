@@ -15,6 +15,14 @@ const H := 320
 static func hodegetria() -> ImageTexture:
 	if _cache:
 		return _cache
+	# el boyaması pano (assets/textures/ikona.tres: JPG baytları); dosya yoksa aşağıdaki küçük yordamsal resim
+	if ResourceLoader.exists("res://assets/textures/ikona.tres"):
+		var kay: Resource = load("res://assets/textures/ikona.tres")
+		var pano := Image.new()
+		if kay != null and kay.has_meta("jpg") and pano.load_jpg_from_buffer(kay.get_meta("jpg")) == OK:
+			pano.generate_mipmaps()
+			_cache = ImageTexture.create_from_image(pano)
+			return _cache
 	var img := Image.create(W, H, false, Image.FORMAT_RGB8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
