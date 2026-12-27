@@ -18,6 +18,7 @@ const EGIM_EN := 0.95          # en çok bu kadar eğilir (rad)
 const ERIM := 0.93             # kolun açık boyunun kullanılan payı
 const TEK_EL := 0.24           # iki elle okurken sol elin bırakışı (sn)
 const UZAK_PAY := 0.75         # eğilmenin ve gövdenin kattığı en çok erim (m)
+const DURUL_MS := 1600        # tutuşa oturmayı en çok bu kadar bekler (ms)
 const DERIN := 0.17            # eşya kuşağın bu kadar içine girer (m)
 const CEP := Vector2(0.36, 0.26)                 # kuşağa sığan eşyanın en uzun ve ikinci kenarı (m)
 const FARK_EN := 0.45          # elin eşyanın ortasına en çok uzaklığı (uzun sopa ucundan da tutulur)
@@ -192,6 +193,13 @@ static func _gotur(p: Person, hn, m, nokta: Callable, sure: float) -> void:
 		p._devir_hedef = h + fark + ek - _kayma(p, p.rig.bel_egim)
 
 
+## Yeni alınan eşya tutuşa oturana dek bekler (iki hareket aynı kolu çekiyordu: el yana açık kalıyordu)
+static func _durul(p: Person) -> void:
+	var son := Time.get_ticks_msec() + DURUL_MS
+	while is_instance_valid(p) and p.is_inside_tree() and p._devir_w > 0.02 and not p._devir_veren and Time.get_ticks_msec() < son:
+		await p.get_tree().process_frame
+
+
 ## Boşalan el dinlenmeye iner
 static func _el_bos(p: Person) -> void:
 	# Devir hareketinden uzanmaya geçer: el bulunduğu yerden dinlenmeye düz iner (iki kol pozu karışırken el yana açılıyordu)
@@ -259,6 +267,9 @@ static func koy(p: Person, yer: Transform3D, ev: Node3D = null) -> Node3D:
 		ev = p.get_parent() as Node3D
 	if canli(p.rig) and not _uzak(p, yer * kutu(m).get_center()):
 		var orta := yer * kutu(m).get_center()
+		await _durul(p)
+		if not is_instance_valid(p) or not p.is_inside_tree() or not is_instance_valid(m):
+			return null
 		var isi := await _don(p, orta)
 		if not is_instance_valid(p) or not p.is_inside_tree() or not is_instance_valid(m):
 			return null
@@ -343,6 +354,9 @@ static func oyuncuya(p: Person, pl: Player) -> void:
 		m.queue_free()
 		return
 	var hn := p.rig._held
+	await _durul(p)
+	if not _elde(p, hn, m):
+		return
 	await _gotur(p, hn, m, func() -> Vector3: return pl.camera.global_transform * Vector3(0.05, -0.25, -0.75), UZAN * 1.3)
 	if not _elde(p, hn, m):
 		return
@@ -392,6 +406,13 @@ static func _cebe(kim: int, no: int) -> void:
 			p.rig.birak_ham()      # eşya başka yere gitti: el boşalır
 		return
 	var m := _kurtar(esya)
+	var hn := p.rig._held
+	hn.set_meta("gidiyor", true)
+	await _durul(p)
+	if not _elde(p, hn, m):
+		if is_instance_valid(p) and p.is_inside_tree() and p.rig._held == hn:
+			p.rig.birak_ham()
+		return
 	if p.rig._held_read:
 		var g0 := (p.rig.body.global_transform.affine_inverse() * m.global_transform).basis
 		if await _okunan_gotur(p, m, p.rig.body, func() -> Transform3D:
@@ -402,8 +423,6 @@ static func _cebe(kim: int, no: int) -> void:
 		elif is_instance_valid(m):
 			m.queue_free()
 		return
-	var hn := p.rig._held
-	hn.set_meta("gidiyor", true)
 	await _gotur(p, hn, m, func() -> Vector3: return _kusak(p), KUSAK)
 	if _elde(p, hn, m):
 		m.reparent(p.rig.body)

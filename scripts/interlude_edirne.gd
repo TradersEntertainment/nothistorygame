@@ -88,6 +88,7 @@ const POLICE_YERI := Transform3D(Basis(Vector3.UP, 0.35), EdirnePalace.LOG + Vec
 const SOPA_YERI := EdirnePalace.LOG + EdirnePalace.SOPA_OFS + Vector3(0.05, 0.96, 0.06)      # demetin içinden çekilen sopanın ortası
 const YONTMA_YERI := EdirnePalace.LOG + Vector3(-0.05, 0.0, 0.33)      # yontulan sopa kütüğe dayanır (Vlad'ın yanı)
 const CAKI_YERI := EdirnePalace.LOG + Vector3(-0.03, 0.665, 0.03)      # çakı kütüğün üstünde
+const KITAP_MASA := Vector3(0.02, 0.018, -0.46)      # İskendernâme'nin masadaki yeri, deftere göre (açık Rumca kitabın doğusu)
 const GURANI_TO_TOLGA := [Vector3(-0.7, 0.3, 15.9), Vector3(-0.45, 0.3, 13.8)]   # hocanın rahlesinin yanından Tolga'nın başına
 const GURANI_BACK := [Vector3(-0.7, 0.3, 15.9), EdirnePalace.HOCA_SPOT]
 const COOK_SPOT := Vector3(-15.25, 0.0, -4.75)     # Tolga mangalın başında
@@ -1178,8 +1179,7 @@ func _library() -> void:
 	await _snap("12_read", 0.3, mehmed, 0.8)
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_ISK"], ["SPK_TOLGA", "D17E_T_ISK"], ["SPK_SEHZADE", "D17E_M_ISK_2"]])
 	# Usturlap: şehzade pencerenin yanındaki askıyı gösterir, halkalarını oyuncu çevirir (Uluğ Bey'in göğü; ileride Ali Kuşçu)
-	# Kitabı masaya bırakır (elinde siliniyordu)
-	await ElEsya.koy(mehmed, Transform3D(Basis(Vector3.UP, -PI * 0.5), palace.notebook.global_position + Vector3(0, 0.012, -0.42)), palace)
+	await _kitap_masaya()
 	mehmed.look_target = null
 	_birak()
 	await _walk(mehmed, [EdirnePalace.ASTRO_SPOT], 0.9)
@@ -1231,10 +1231,7 @@ func _library() -> void:
 			_birak()
 			await hud.think("SPK_TOLGA", "D17E_T_BRUTUS_2")
 	player.frozen = true
-	# Defter: şehzade masadaki defterini alıp Tolga'ya uzatır (tuğra denemeleri, surlu şehir, zincir)
-	await mehmed.reach_to(palace.notebook.global_position, 0.2)
-	palace.notebook.visible = false
-	mehmed.emote("offer")
+	await _defter_uzat()
 	player.show_prop("sehzade_notebook", 4.2)
 	await _snap("14_notebook", 0.45)
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_NOTE"]])
@@ -1324,6 +1321,26 @@ func _library() -> void:
 		if is_instance_valid(hud) and hud.is_inside_tree():
 			hud.bark("SPK_SEHZADE", "D17E_M_WAY_HOST", 8.0))
 	await _go_together(mehmed, PATH_TO_AVLU.slice(7), EdirnePalace.TOLGA_AVLU, "UI_OBJ17E_FOLLOW")
+
+
+## Şehzade okuduğu kitabı kapatır, masanın kendi yanındaki kenarına koyar (elinde siliniyordu)
+func _kitap_masaya() -> void:
+	mehmed.rig.tut_ham(_closed_book(), false, false)
+	Audio.sfx("kitap", -11.0, 1.1)
+	await _wait(0.05 if GameState.autotest else 0.3)
+	var yer := palace.notebook.global_transform * Transform3D(Basis(Vector3.UP, 0.12), KITAP_MASA)
+	await ElEsya.koy(mehmed, yer, palace)
+
+
+## Defter: şehzade masadaki defterini alıp Tolga'ya uzatır (tuğra denemeleri, surlu şehir, zincir)
+func _defter_uzat() -> void:
+	var d := palace.notebook.duplicate() as Node3D
+	palace.add_child(d)
+	d.global_transform = palace.notebook.global_transform
+	palace.notebook.visible = false
+	await ElEsya.al(mehmed, d)
+	await _wait(0.05 if GameState.autotest else 0.4)
+	await ElEsya.oyuncuya(mehmed, player)
 
 
 ## Usturlabın üç halkası ayrı hızlarla döner, yavaşlayıp durur.

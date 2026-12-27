@@ -17,6 +17,17 @@ class Avlu extends EdirnePalace:
 		pass
 
 
+class Kitaplik extends EdirnePalace:
+	func _ready() -> void:
+		_yeni = GModel.acik()
+		Props.box(self, Vector3(20, 0.1, 20), Vector3(16, -0.05, 1), Color("7d8a5a"))
+		_kati(Vector3(20, 0.1, 20), Vector3(16, -0.05, 1))
+		_kutuphane()
+
+	func _process(_d: float) -> void:
+		pass
+
+
 var _k := 0
 var _n := 0
 var _resim: Array[Image] = []
@@ -40,10 +51,14 @@ func _ready() -> void:
 	a.host = self
 	a.hud = hud
 	a.player = pl
-	var s := Avlu.new()
+	var ne: String = (OS.get_cmdline_user_args() + PackedStringArray([""]))[0]
+	var s: EdirnePalace = Kitaplik.new() if ne == "kitap" else Avlu.new()
 	add_child(s)
 	a.palace = s
 	print("DAR avlu ms=", Time.get_ticks_msec())
+	if ne == "kitap":
+		await _kitap(a, pl)
+		return
 	var v := {"face": {"nose": "long", "nose_s": 1.2, "eye_s": 1.2, "eye_gap": 0.36, "brow": 1.6, "brow_tilt": 20.0,
 		"head": Vector3(0.95, 1.12, 0.98), "blush": false}, "child": true, "coat": Color("5a1820"), "pants": Color("2a2026"),
 		"hat": "kalpak", "hair": Color("1a1412"), "hair_style": "long", "skin": Color("e6c0a0")}
@@ -76,15 +91,43 @@ func _ready() -> void:
 			await _kebap(a, pl)
 		_:
 			await a._policy()
+	await _yaz(a.vlad)
+
+
+func _yaz(kim: Person) -> void:
 	await get_tree().create_timer(1.0).timeout
 	for i in _resim.size():
 		_resim[i].save_jpg(OUT + "vlad_%03d.jpg" % i, 0.88)
-	print("DAR bitti kare=", _resim.size(), " lock=", a.vlad.rig.lock, " bellek=", OS.get_static_memory_usage() / 1048576, " vram=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0))
+	print("DAR bitti kare=", _resim.size(), " lock=", kim.rig.lock, " bellek=", OS.get_static_memory_usage() / 1048576, " vram=", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0))
 	get_tree().quit()
 
 
 func _bekle(s: float) -> void:
 	await get_tree().create_timer(s).timeout
+
+
+## Kütüphane: okunan kitap kapanıp masaya, defter masadan oyuncuya, küp elden ele
+func _kitap(a: Node, pl: Player) -> void:
+	a.mehmed = a._person({"face": "fatih", "child": true, "coat": Color("b3262d"), "hat": "turban"}, "SPK_SEHZADE", EdirnePalace.MEHMED_LIB, EdirnePalace.TOLGA_LIB)
+	pl.global_position = EdirnePalace.TOLGA_LIB + Vector3(0, 0.05, 0)
+	pl.face(a.mehmed.global_position + Vector3(0, 0.95, 0))
+	pl.frozen = true
+	a.hud.fade_to(0.0, 0.1)
+	await _bekle(2.0)
+	a.mehmed.look_target = pl
+	a.mehmed.rig.tut_ham(Items.open_book("kirmizi"), true)
+	await _bekle(1.0)
+	RenderingServer.frame_post_draw.connect(_cek)
+	await a._kitap_masaya()
+	await _bekle(0.8)
+	await a._defter_uzat()
+	await _bekle(0.6)
+	await Handover.pass_to(a.palace, pl, a.mehmed, a._cube(false))
+	await _bekle(1.0)
+	a.mehmed.rig.tut_ham(a._cube(true))
+	await _bekle(0.8)
+	await ElEsya.oyuncuya(a.mehmed, pl)
+	await _yaz(a.mehmed)
 
 
 func _police() -> Node3D:
