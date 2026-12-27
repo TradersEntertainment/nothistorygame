@@ -82,6 +82,17 @@ func man(i: int) -> Dictionary:
 	return _men[i]
 
 
+## Taraf: "C" sivil, "O" Osmanlı (kum havuzu ölçümü, 0.99.132; eskiden Osmanlı da Bizans miğferiyle çıkıyordu),
+## yoksa Bizans savunanı (bugüne dek bütün kullanıcılar)
+static func _durus_agi(spec: Dictionary, pose: String) -> ArrayMesh:
+	match str(spec.get("side", "B")):
+		"C":
+			return Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose, str(spec.get("tip", "")))
+		"O":
+			return Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose, str(spec.get("model", "")))
+	return Crowd.byzantine(spec.get("coat", Color.WHITE), spec.get("arm", ""), pose)
+
+
 func build() -> void:
 	if _men.is_empty():
 		return
@@ -98,20 +109,16 @@ func build() -> void:
 			need[m["kind"]][s[0]] = true
 	# Kırpma kutusu: herkesin durduğu yer (gizlenenler kutunun dışında, -200'de)
 	var box := AABB(lo - Vector3(2, 1, 2), hi - lo + Vector3(4, 4, 4))
+	var pisecek: Array = []      # HIZ: bütün duruşlar topluca (Crowd.toplu: hesap öbür çekirdeklerde)
+	for key: String in _kinds:
+		for pose: String in need[key]:
+			pisecek.append(_durus_agi.bind(_kinds[key]["spec"], pose))
+	Crowd.toplu(pisecek)
 	for key: String in _kinds:
 		var k: Dictionary = _kinds[key]
 		var spec: Dictionary = k["spec"]
 		for pose: String in need[key]:
-			# Taraf: "C" sivil, "O" Osmanlı (kum havuzu ölçümü, 0.99.132; eskiden Osmanlı da Bizans miğferiyle çıkıyordu),
-			# yoksa Bizans savunanı (bugüne dek bütün kullanıcılar)
-			var side := str(spec.get("side", "B"))
-			var mesh: ArrayMesh
-			if side == "C":
-				mesh = Crowd.civilian(spec.get("coat", Color.WHITE), spec.get("hat", ""), pose, str(spec.get("tip", "")))
-			elif side == "O":
-				mesh = Crowd.ottoman(spec.get("coat", Color.WHITE), str(spec.get("hat", "bork")), str(spec.get("arm", "")), pose, str(spec.get("model", "")))
-			else:
-				mesh = Crowd.byzantine(spec.get("coat", Color.WHITE), spec.get("arm", ""), pose)
+			var mesh := _durus_agi(spec, pose)
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = mesh

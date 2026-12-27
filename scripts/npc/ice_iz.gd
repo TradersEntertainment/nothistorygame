@@ -12,9 +12,9 @@ static var _acilis := Time.get_unix_time_from_system() - Time.get_ticks_msec() /
 static var _hedef := {}          # .glb yolu → içe aktarılmış dosyanın yolu
 static var _iz := {}
 static var _liste := {}          # klasör → [.glb yolları]
-static var _yeni := false
+static var _yeni := {}            # klasör listesi → true (bir kez görülen yenilik kalıcıdır)
 static var _paket := -1          # dosyalar paketin içinde mi (yazılış zamanı 0): -1 bakılmadı
-static var _bakis := -10000      # biri_yeni son bakış (ms)
+static var _bakis := {}           # klasör listesi → biri_yeni son bakış (ms)
 
 
 static func hedef(glb: String) -> String:
@@ -63,13 +63,14 @@ static func yeni(glb: String) -> bool:
 
 ## Verilen klasörlerdeki modellerden biri oyun açıldıktan sonra yenilendi mi
 static func biri_yeni(adlar: Array) -> bool:
-	if _yeni or _paket == 1 or Time.get_ticks_msec() - _bakis < 2000:      # yüklemede art arda pişen ağlar için bir bakış yeter
-		return _yeni
-	_bakis = Time.get_ticks_msec()
+	var l := "|".join(adlar)
+	if _yeni.has(l) or _paket == 1 or Time.get_ticks_msec() - int(_bakis.get(l, -10000)) < 2000:      # yüklemede art arda pişen ağlar için bir bakış yeter
+		return _yeni.has(l)
+	_bakis[l] = Time.get_ticks_msec()
 	for ad: String in adlar:
 		for g: String in _glbler(ad):
 			if yeni(g):
-				_yeni = true
+				_yeni[l] = true
 				return true
 	return false
 

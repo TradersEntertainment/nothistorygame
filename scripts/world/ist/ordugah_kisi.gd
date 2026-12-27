@@ -53,6 +53,12 @@ const BASLIK := {"bork": Color("eee8d6"), "azap": Color("a8281f"), "turban": Col
 static var _fig := {}
 
 
+## Tipin pişmiş yakın ağı
+static func _tip_agi(t: String) -> ArrayMesh:
+	var sp: Array = TIP.get(t, TIP["azap"])
+	return Crowd.civilian(sp[0], sp[1], sp[3], str(GMODEL.get(t, ""))) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+
+
 ## host'a kişileri kurar. lod 0: gerçek model (Crowd), lod 1: hafif figür. Döner: kurulan kişi sayısı.
 ## Kişi noktaları host meta "kisiler" (PackedVector3Array, yerel) olarak saklanır (sonda sayar).
 static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
@@ -71,9 +77,9 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
 				groups[t] = []
 			(groups[t] as Array).append(Transform3D(Basis(Vector3.UP, float(k[1])), k[0]))
 			pts.append(k[0])
+		Crowd.toplu(groups.keys().map(func(t: String) -> Callable: return _tip_agi.bind(t)))
 		for t: String in groups:
-			var sp: Array = TIP.get(t, TIP["azap"])
-			var m: ArrayMesh = Crowd.civilian(sp[0], sp[1], sp[3], str(GMODEL.get(t, ""))) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+			var m := _tip_agi(t)
 			var mi := Scenery.scatter(host, m, groups[t], [], Crowd.mat_for(m))
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -221,9 +227,9 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) 
 			(fg[fk][0] as Array).append(Transform3D(Basis(Vector3.UP, float(k[1])), rel))
 			(fg[fk][1] as Array).append(sp[0])
 			(fg[fk][2] as Array).append(BASLIK.get(sp[1], BASLIK["azap"]))
+		Crowd.toplu(groups.keys().map(func(t: String) -> Callable: return _tip_agi.bind(t)))
 		for t: String in groups:
-			var sp2: Array = TIP.get(t, TIP["azap"])
-			var m: ArrayMesh = Crowd.civilian(sp2[0], sp2[1], sp2[3], str(GMODEL.get(t, ""))) if sp2.size() > 4 else Crowd.ottoman(sp2[0], sp2[1], sp2[2], sp2[3], str(GMODEL.get(t, "")))
+			var m := _tip_agi(t)
 			var mi := Scenery.scatter(node, m, groups[t], [], Crowd.mat_for(m))
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

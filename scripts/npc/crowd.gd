@@ -113,6 +113,7 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 const BAKE_VERSION := 2      # 2: ağ el noktalarını taşır ("eller")
 const CACHE_DIR := "user://crowd_cache"
 static var _salt := ""
+static var SOGUK := OS.has_environment("CROWD_SOGUK")      # ölçüm: disk önbelleği okunmaz
 
 
 ## G25b: kalabalık kopyasının modeli spec'ten (taraf, başlık, silah); Bizans'ta aynı silahlı sıranın üçte biri muhafız
@@ -146,7 +147,7 @@ static func _cache_path(key: String) -> String:
 		var parts: String = str(BAKE_VERSION) + str(Engine.get_version_info()["string"])
 		for f in ["res://scripts/npc/soldier.gd", "res://scripts/npc/person.gd", "res://scripts/npc/char_kit.gd", "res://scripts/npc/rig.gd"]:
 			parts += _ozet(f)
-		parts += GDeriPisir.tuz()
+		parts += GDeriPisir.tuz_kod()      # modelin kendi izi ağın üst verisinde (_from_disk)
 		if not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
 			for f in ["g_deri", "g_deri_esleme", "g_deri_kadro_1453", "g_deri_pisir", "kavrama", "g_ayak", "konus_govde"]:
 				parts += _ozet("res://scripts/npc/%s.gd" % f)
@@ -155,18 +156,25 @@ static func _cache_path(key: String) -> String:
 
 
 static func _from_disk(key: String) -> bool:
+	if SOGUK:
+		return false
 	var path := _cache_path(key)
 	if not FileAccess.file_exists(path):
 		return false
 	var m := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
-	if m == null:
+	if m == null or (m.has_meta("gderi") and str(m.get_meta("gderi_iz", "")) != GDeriPisir.model_izi(str(m.get_meta("gderi")))):
 		return false
 	_meshes[key] = m
 	return true
 
 
 static func _to_disk(key: String) -> void:
-	if not _meshes.has(key) or GDeriPisir.taze():
+	if not _meshes.has(key):
+		return
+	if _toplu:      # ağı daha dolmadı: toplu_bitir yazar
+		_yazilacak.append(key)
+		return
+	if GDeriPisir.taze_model(str((_meshes[key] as ArrayMesh).get_meta("gderi", ""))):
 		return
 	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
 	# Önce geçici dosyaya, sonra yerine taşı: aynı anda koşan iki oyun (paralel testler) yarım yazılmış dosyayı okumasın
@@ -176,8 +184,60 @@ static func _to_disk(key: String) -> void:
 		DirAccess.rename_absolute(tmp, path)
 
 
+## HIZ (28 Aralık): TOPLU PİŞİRME. Kişi başına ~130 ms'nin ~100'ü saf hesap (derileme, birleştirme, uzaklık basamakları); hepsi ana
+## iş parçacığında sırayla koşuyordu (30o: 222 kişi türü, 29 sn). Topluda kişi ana iş parçacığında kurulup pozu okunur, hesabı
+## WorkerThreadPool'a verilir; hepsi bitince ağlar SIRAYLA doldurulur. Ağlar tek tek pişenle bit bit aynıdır (tests/_cevre/pisir_dene).
+## isler: ottoman/byzantine/civilian çağıran işlevler ([func(): Crowd.ottoman(...)]); dönüşte hepsi _meshes'te hazırdır.
+static var _toplu := false
+static var _bekleyen: Array = []        # [ArrayMesh (boş), toplanan veri, iş no]
+static var _yazilacak: Array[String] = []
+
+static func toplu(isler: Array) -> void:
+	if isler.size() < 2 or _toplu or OS.has_environment("CROWDTOPLU0"):
+		for f: Callable in isler:
+			f.call()
+		return
+	_toplu = true
+	for f: Callable in isler:
+		f.call()
+	_toplu = false
+	for b: Array in _bekleyen:
+		WorkerThreadPool.wait_for_task_completion(b[2])
+		_doldur(b[0], b[1])
+		LoadingScreen.nabiz("crowd_bake")
+	_bekleyen.clear()
+	for k in _yazilacak:
+		_to_disk(k)
+	_yazilacak.clear()
+
+
+## Verilen öğelerin (place'in spec'leri) pişmemiş yakın ağlarını topluca pişirir
+static func onden_pisir(specler: Array) -> void:
+	var gor := {}
+	var isler: Array = []
+	for sp: Dictionary in specler:
+		var k := "%s|%s|%s|%s|%s|%s|%s" % [sp.get("side", "O"), (sp.get("coat", Color.WHITE) as Color).to_html(), sp.get("hat", ""), sp.get("arm", ""),
+			sp.get("pose", ""), sp.get("tip", ""), sp.get("model", "")]
+		if not gor.has(k):
+			gor[k] = true
+			isler.append(func() -> void: _near_mesh(sp))
+	toplu(isler)
+
+
 ## Karakteri sahneye koymadan önce görünmez kurar, bütün görünür parçalarını kök uzayında tek yüzeye toplar.
 static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
+	var d := _topla(n, after)
+	var out := ArrayMesh.new()
+	if _toplu:
+		_bekleyen.append([out, d, WorkerThreadPool.add_task(_hesapla.bind(d), true, "crowd_bake")])
+		return out
+	_hesapla(d)
+	_doldur(out, d)
+	return out
+
+
+## Ana iş parçacığı: kişi kurulur, pozu verilir, ağlarının dizileri ve dönüşümleri toplanır, kişi silinir
+static func _topla(n: Node3D, after: Callable) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	n.visible = false
 	# Sahne kurulurken kök düğüm meşguldür: model, her zaman ağaçta olan GameState'in altında kurulur
@@ -189,13 +249,8 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 		after.call()
 	# G25b: kadro modeli (açıksa): eşzamanlı giydirme + poz aktarımı; bebeğin ağları gizli, eşyalar görünür kalır
 	var g := GDeriPisir.hazirla(n)
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var cols := PackedColorArray()
-	var uvs := PackedVector2Array()
-	var idx := PackedInt32Array()
 	var inv := n.global_transform.affine_inverse()
-	var byz := GDeriPisir.beyaz_uv(str(g.ad)) if g else Vector2.ZERO
+	var parca: Array = []
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or not mi.visible or (g and g.model.is_ancestor_of(mi)):
@@ -205,16 +260,12 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 			continue
 		var tint := Color.WHITE if (m == null or m.vertex_color_use_as_albedo) else m.albedo_color
 		var xf := inv * mi.global_transform
-		var nb := xf.basis.inverse().transposed()
 		for si in mi.mesh.get_surface_count():
 			var arr := mi.mesh.surface_get_arrays(si)
 			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
 			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
 				continue
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 			var vc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
-			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 			if mi.has_meta("pisen_renk"):      # dokulu hayvan (tavuk_model.gd, dort_ayak.gd): rengini dokusundan verir
 				vc = (mi.get_meta("pisen_renk") as Callable).call()
 			var sm := mi.get_surface_override_material(si) as StandardMaterial3D
@@ -223,47 +274,82 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 				var mm := mi.mesh.surface_get_material(si) as StandardMaterial3D
 				if not mm.vertex_color_use_as_albedo:
 					st = mm.albedo_color
-			var base := verts.size()
-			for k in v.size():
-				verts.append(xf * v[k])
-				norms.append((nb * nr[k]).normalized() if nr.size() > k else Vector3.UP)
-				var col := vc[k] if vc.size() > k else Color.WHITE
-				cols.append(Color(col.r * st.r, col.g * st.g, col.b * st.b, 1.0))
-				if g:
-					uvs.append(byz)
-			if ix.is_empty():
-				for k in v.size():
-					idx.append(base + k)
-			else:
-				for k in ix:
-					idx.append(base + k)
-	var gad := ""
-	var el := _eller(n, g, inv)
-	if g:
-		gad = str(g.ad)
-		GDeriPisir.deri_ekle(g, inv, GDeriPisir.ton_rengi(n), verts, norms, cols, uvs, idx)
+			parca.append([arr, vc, xf, st])
+	var d := {"parca": parca, "gad": str(g.ad) if g else "", "byz": GDeriPisir.beyaz_uv(str(g.ad)) if g else Vector2.ZERO,
+		"el": _eller(n, g, inv), "deri": GDeriPisir.deri_topla(g, inv, GDeriPisir.ton_rengi(n)) if g else []}
 	holder.remove_child(n)
 	n.queue_free()
+	return d
+
+
+## Saf hesap (düğüme, sunucuya, ortak duruma dokunmaz): tek yüzeyin dizileri ve uzaklık basamakları
+static func _hesapla(d: Dictionary) -> void:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var modelli := str(d["gad"]) != ""
+	var byz: Vector2 = d["byz"]
+	for p: Array in d["parca"]:
+		var arr: Array = p[0]
+		var vc: PackedColorArray = p[1]
+		var xf: Transform3D = p[2]
+		var st: Color = p[3]
+		var nb := xf.basis.inverse().transposed()
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var base := verts.size()
+		for k in v.size():
+			verts.append(xf * v[k])
+			norms.append((nb * nr[k]).normalized() if nr.size() > k else Vector3.UP)
+			var col := vc[k] if vc.size() > k else Color.WHITE
+			cols.append(Color(col.r * st.r, col.g * st.g, col.b * st.b, 1.0))
+			if modelli:
+				uvs.append(byz)
+		if ix.is_empty():
+			for k in v.size():
+				idx.append(base + k)
+		else:
+			for k in ix:
+				idx.append(base + k)
+	for p: Dictionary in d["deri"]:
+		GDeriPisir.deri_hesap(p, verts, norms, cols, uvs, idx)
+	d["parca"] = []
+	d["deri"] = []
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
-	if gad != "":
+	if modelli:
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = idx
+	d["diziler"] = arrays
 	# Uzaklığa göre sadeleşen ayrıntı katmanları (LOD): yakında tam model, uzaklaştıkça daha az üçgen
-	if gad != "":
-		var lm := GDeriPisir.lodlu_ag(arrays)
-		lm.set_meta("gderi", gad)
-		lm.set_meta("eller", el)
-		return lm
-	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	im.generate_lods(25.0, 60.0, [])
-	var bm := im.get_mesh()
-	bm.set_meta("eller", el)
-	return bm
+	if verts.is_empty():
+		d["lod"] = {}
+	elif modelli:
+		d["lod"] = GDeriPisir.lod_dizinleri_kisi(arrays)
+	else:
+		var im := ImporterMesh.new()
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		im.generate_lods(25.0, 60.0, [])
+		var lods := {}
+		for l in im.get_surface_lod_count(0):
+			lods[im.get_surface_lod_size(0, l)] = im.get_surface_lod_indices(0, l)
+		d["lod"] = lods
+
+
+## Hesaplanan yüzeyi ağa koyar (ana iş parçacığı)
+static func _doldur(out: ArrayMesh, d: Dictionary) -> void:
+	if not (d["diziler"][Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d["diziler"], [], d["lod"])
+	if str(d["gad"]) != "":
+		out.set_meta("gderi", d["gad"])
+		out.set_meta("gderi_iz", GDeriPisir.model_izi(d["gad"]))
+	out.set_meta("eller", d["el"])
 
 
 ## Pişen figürün elleri, kök uzayında (G38): [bebeğin sol eli, sağ eli, sol dirseği, sağ dirseği, aletin ucu]. Donmuş işçinin
@@ -428,6 +514,7 @@ static func place(parent: Node3D, items: Array, far := true, solid := false, hav
 			groups[key] = [spec, [], []]
 		(groups[key][1] as Array).append(xf)
 		(groups[key][2] as Array).append([it[2], it[3]])
+	onden_pisir(groups.values().map(func(gr: Array) -> Dictionary: return gr[0]))
 	var out: Array = []
 	for key in groups:
 		var spec: Dictionary = groups[key][0]

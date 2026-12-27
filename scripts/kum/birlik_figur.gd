@@ -111,12 +111,12 @@ static func al(tanim: Dictionary) -> F:
 	var key := _anahtar(tanim)
 	if _hazir.has(key):
 		return _hazir[key]
-	var ham := _oku(key)
+	var ham := _oku(key, _model(tanim))
 	if ham.is_empty():
 		# Callable ile: bölünmeden çağrılınca hiç beklemez, sonucu hemen döner
 		ham = (_pisir_atli if tanim.has("at") else _pisir).call(tanim, false)
 		if not ham.is_empty():
-			_yaz(key, ham)
+			_yaz(_yer(key, _model(tanim)), ham)
 	return _bitir(tanim, key, ham)
 
 
@@ -127,7 +127,7 @@ static func _anahtar(tanim: Dictionary) -> String:
 ## Beklemeden alınabilir mi (bellekte ya da önbellekte)
 static func hazir_mi(tanim: Dictionary) -> bool:
 	var key := _anahtar(tanim)
-	return _hazir.has(key) or FileAccess.file_exists(_dosya(key))
+	return _hazir.has(key) or FileAccess.file_exists(_dosya(key, _model(tanim)))
 
 
 static var _piser := {}
@@ -157,7 +157,7 @@ static func hazirla(tanim: Dictionary) -> void:
 	_piser.erase(key)
 	tut = null
 	if not ham.is_empty():
-		await _yurut([_yaz.bind(key, ham)] as Array[Callable], true)      # sıkıştırma da ayrı iş parçacığında
+		await _yurut([_yaz.bind(_yer(key, _model(tanim)), ham)] as Array[Callable], true)      # sıkıştırma da ayrı iş parçacığında
 
 
 ## Modelin geçerli adı (yenisiyle değiştirilmiş modelde ağ yeniden, doku eski addan geliyordu: gövde mozaik oluyordu)
@@ -180,16 +180,17 @@ static func _bitir(tanim: Dictionary, key: String, ham: Dictionary) -> F:
 
 # ------------------------------------------------------------------ önbellek
 
-static func _dosya(key: String) -> String:
-	var s := "%s|%d|%s" % [key, SURUM, GDeriPisir.tuz()]
+## HIZ (28 Aralık): yalnız kendi modelinin izi (g_deri_pisir.gd model_izi): başka bir kişi modeli yenilenince baştan pişmez
+static func _dosya(key: String, ad: String) -> String:
+	var s := "%s|%d|%s|%s" % [key, SURUM, GDeriPisir.tuz_kod(), GDeriPisir.model_izi(ad)]
 	for b in ["birlik_figur.gd", "birlik_talim.gd"]:
 		var y: String = "res://scripts/kum/" + b
 		s += FileAccess.get_md5(y if FileAccess.file_exists(y) else y + "c")
 	return "%s/%s.bin" % [KLASOR, s.md5_text()]
 
 
-static func _oku(key: String) -> Dictionary:
-	var y := _dosya(key)
+static func _oku(key: String, ad: String) -> Dictionary:
+	var y := _dosya(key, ad)
 	if not FileAccess.file_exists(y):
 		return {}
 	var f := FileAccess.open_compressed(y, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
@@ -199,11 +200,16 @@ static func _oku(key: String) -> Dictionary:
 	return v if v is Dictionary and (v as Dictionary).has("aglar") else {}
 
 
-static func _yaz(key: String, ham: Dictionary) -> void:
-	if GDeriPisir.taze():
+## Yazılacak dosya ("": bu modelin ağı şimdi diske yazılmaz). Ortak sözlüklere bakar: ana iş parçacığında çağrılır
+static func _yer(key: String, ad: String) -> String:
+	return "" if GDeriPisir.taze_model(ad) else _dosya(key, ad)
+
+
+## y: _yer'in verdiği yol. Başka iş parçacığında koşabilir
+static func _yaz(y: String, ham: Dictionary) -> void:
+	if y == "":
 		return
 	DirAccess.make_dir_recursive_absolute(KLASOR)
-	var y := _dosya(key)
 	var f := FileAccess.open_compressed(y + ".tmp%d" % OS.get_process_id(), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return

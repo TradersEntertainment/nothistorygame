@@ -587,6 +587,11 @@ func _wave_runners() -> void:
 		(groups[key] as Array).append(Transform3D(Basis.IDENTITY, from))
 		(idx[key] as Array).append(i)
 	# Her renk için üç poz (koşu adımının iki ucu ve sıçrayış): her asker o anki pozun ağında görünür, öbürlerinde gizli
+	var pisecek: Array = []      # HIZ: topluca pişer (Crowd.toplu)
+	for key in groups:
+		for pose: String in (RUN_POSES + ["dead"] if icten else RUN_POSES):
+			pisecek.append(Crowd.ottoman.bind(Color(key), "turban" if ilk_dalga else RUN_HATS.get(key, "bork"), "" if pose == "dead" else "spear", pose))
+	Crowd.toplu(pisecek)
 	for key in groups:
 		var xs: Array = groups[key]
 		var set_mm: Array = []

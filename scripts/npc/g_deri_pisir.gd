@@ -52,6 +52,27 @@ static func tuz() -> String:
 	if not GDeri.acik():
 		return ""
 	if _tuz == "":
+		var s := tuz_kod()
+		var k := Esleme.katalog()
+		var adlar := k.keys()
+		adlar.sort()
+		for a in adlar:
+			s += "%s%d" % [a, int((k[a] as Dictionary).get("bayt", 0))]
+		s += IceIz.klasor("kadro")
+		_tuz = s.md5_text()
+	return _tuz
+
+
+static var _tuz_kod := ""
+static var _model_iz := {}
+
+## HIZ (28 Aralık): tuzun kişi modellerinden bağımsız bölümü. Tek model yenilenince bütün kalabalık (bölüm başına 200+ ağ, ~30 sn)
+## baştan pişiyordu. Pişen ağ hangi modelden çıktığını ("gderi") ve o modelin izini ("gderi_iz", model_izi) üst veride taşır;
+## diskten okuyan (Crowd._from_disk) izi karşılaştırır: yalnız yenilenen modelin kişileri yeniden pişer
+static func tuz_kod() -> String:
+	if not GDeri.acik():
+		return ""
+	if _tuz_kod == "":
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_kadro_1453.gd", "res://scripts/npc/g_deri_pisir.gd",
@@ -72,13 +93,36 @@ static func tuz() -> String:
 		var adlar := k.keys()
 		adlar.sort()
 		for a in adlar:
-			s += "%s%d%s" % [a, int((k[a] as Dictionary).get("bayt", 0)), (k[a] as Dictionary).get("beden", "")]
+			s += "%s%s" % [a, (k[a] as Dictionary).get("beden", "")]
 		# 26 Aralık: katalog baytı kaynak dosyanındır; pişen ağ içe aktarılmış dosyadan gelir (ice_iz.gd)
-		for kl in ["kadro", "esya", "silah"]:
+		for kl in ["esya", "silah"]:
 			s += IceIz.klasor(kl)
 		s += Kumas43.hepsi_imza()           # KUMAŞ 43: giysi verisi değişince kalabalık yeniden pişer
-		_tuz = s.md5_text()
-	return _tuz
+		_tuz_kod = s.md5_text()
+	return _tuz_kod
+
+
+## Kişi modelinin izi: katalogdaki baytı + içe aktarılmış dosyasının yazılış zamanı (pakette 0). Oturuşu ayrı modelden alanlarda
+## (<ad>_isk) onun izi de
+static func model_izi(ad: String) -> String:
+	if not _model_iz.has(ad):
+		var s := ""
+		for a: String in [ad, ad + "_isk"]:
+			if Esleme.katalog().has(a):
+				var h := IceIz.hedef("res://assets/models/g/kadro/%s.glb" % a)
+				s += "%d_%d," % [int((Esleme.katalog()[a] as Dictionary).get("bayt", 0)), FileAccess.get_modified_time(h) if h != "" else 0]
+		_model_iz[ad] = s
+	return _model_iz[ad]
+
+
+## ad'dan pişen ağ diske yazılmasın mı: o model (ya da eşyalardan, hayvanlardan biri) oyun açıldıktan sonra yenilendi
+static func taze_model(ad: String) -> bool:
+	if IceIz.biri_yeni(["esya", "silah", "hayvan"]):
+		return true
+	for a: String in [ad, ad + "_isk"]:
+		if ad != "" and Esleme.katalog().has(a) and IceIz.yeni("res://assets/models/g/kadro/%s.glb" % a):
+			return true
+	return false
 
 
 ## Pişen ağ diske yazılmasın mı: modellerden biri oyun açıldıktan sonra yeniden içe aktarılmış
@@ -100,11 +144,17 @@ static func hazirla(n: Node3D) -> Node3D:
 ## Modelin ağlarını (derilenmiş) dizilere ekler. inv: pişirilen kişinin kökünün tersi (kök uzayına). ton: köşe rengi.
 static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVector3Array, norms: PackedVector3Array,
 		cols: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array) -> void:
+	for p: Dictionary in deri_topla(g, inv, ton):
+		deri_hesap(p, verts, norms, cols, uvs, idx)
+
+
+## deri_ekle'nin ana iş parçacığı bölümü: iskeletin bu andaki pozu ve ağların dizileri (hesap sonra, istenirse başka çekirdekte)
+static func deri_topla(g: Node3D, inv: Transform3D, ton: Color) -> Array:
+	var out: Array = []
 	var skel: Skeleton3D = g.skel
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 	var sk_xf := inv * skel.global_transform
 	var ust_ := float(ust(str(g.ad)))
-	var boy_ := ust_ + float(DOKU + PAD)
 	var byz := beyaz_uv(str(g.ad))
 	for c in g.model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
@@ -121,53 +171,71 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 				bi = skel.find_bone(skin.get_bind_name(b))
 			bx.append(sk_xf * skel.get_bone_global_pose(maxi(bi, 0)) * skin.get_bind_pose(b))
 		for si in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(si)
-			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
-			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			out.append({"arr": mi.mesh.surface_get_arrays(si), "bx": bx, "sk_xf": sk_xf, "ust": ust_, "byz": byz, "ton": ton, "ortu": ortu})
+	return out
+
+
+## Saf hesap (düğüme ve ortak duruma dokunmaz: WorkerThreadPool'da koşabilir). p: deri_topla'nın bir öğesi
+static func deri_hesap(p_: Dictionary, verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray,
+		uvs: PackedVector2Array, idx: PackedInt32Array) -> void:
+	var arr: Array = p_["arr"]
+	# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
+	if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return
+	var bx: Array[Transform3D] = p_["bx"]
+	var sk_xf: Transform3D = p_["sk_xf"]
+	var ust_: float = p_["ust"]
+	var boy_ := ust_ + float(DOKU + PAD)
+	var byz: Vector2 = p_["byz"]
+	var ton: Color = p_["ton"]
+	var ortu: bool = p_["ortu"]
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var kc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+	var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	var n := v.size()
+	var bpv := bo.size() / maxi(n, 1)
+	var base := verts.size()
+	var nvar := nr.size() >= n
+	for k in n:
+		var p := Vector3.ZERO
+		var nn := Vector3.ZERO
+		var top := 0.0
+		var vk := v[k]
+		var nk := nr[k] if nvar else Vector3.UP
+		for j in range(k * bpv, k * bpv + bpv):
+			var w := we[j]
+			if w <= 0.0:
 				continue
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
-			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
-			var kc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
-			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
-			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
-			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-			var bpv := bo.size() / maxi(v.size(), 1)
-			var base := verts.size()
-			for k in v.size():
-				var p := Vector3.ZERO
-				var nn := Vector3.ZERO
-				var top := 0.0
-				for j in bpv:
-					var w := we[k * bpv + j]
-					if w <= 0.0:
-						continue
-					var t: Transform3D = bx[bo[k * bpv + j]]
-					p += (t * v[k]) * w
-					if nr.size() > k:
-						nn += (t.basis * nr[k]) * w
-					top += w
-				if top <= 0.0:
-					p = sk_xf * v[k]
-					nn = sk_xf.basis * (nr[k] if nr.size() > k else Vector3.UP)
-				elif absf(top - 1.0) > 0.001:
-					p /= top
-				verts.append(p)
-				norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
-				var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
-				cols.append(ton if ka < 237 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
-				if uv.size() <= k:
-					uvs.append(byz)
-				elif ortu:
-					uvs.append(Vector2(uv[k].x * float(KUC_EN) / float(DOKU), (4.0 + uv[k].y * float(KUC_BOY)) / boy_))
-				else:
-					uvs.append(Vector2(uv[k].x, (ust_ + uv[k].y * float(DOKU)) / boy_))
-			if ix.is_empty():
-				for k in v.size():
-					idx.append(base + k)
-			else:
-				for k in ix:
-					idx.append(base + k)
+			var t := bx[bo[j]]
+			p += (t * vk) * w
+			if nvar:
+				nn += (t.basis * nk) * w
+			top += w
+		if top <= 0.0:
+			p = sk_xf * vk
+			nn = sk_xf.basis * nk
+		elif absf(top - 1.0) > 0.001:
+			p /= top
+		verts.append(p)
+		norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
+		var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
+		cols.append(ton if ka < 237 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
+		if uv.size() <= k:
+			uvs.append(byz)
+		elif ortu:
+			uvs.append(Vector2(uv[k].x * float(KUC_EN) / float(DOKU), (4.0 + uv[k].y * float(KUC_BOY)) / boy_))
+		else:
+			uvs.append(Vector2(uv[k].x, (ust_ + uv[k].y * float(DOKU)) / boy_))
+	if ix.is_empty():
+		for k in n:
+			idx.append(base + k)
+	else:
+		for k in ix:
+			idx.append(base + k)
 
 
 ## Kalabalık kopyasının ton rengi (köşe rengi): kaftan renginden deterministik, Esleme.TONLAR'dan
@@ -312,13 +380,23 @@ static func lod_dizinleri_uv(arr: Array) -> Dictionary:
 static func lod_dizinleri_kisi(arr: Array) -> Dictionary:
 	if OS.has_environment("GDERI_LODUV0"):
 		return lod_dizinleri(arr)
-	var lods := lod_dizinleri_uv(arr)
+	var lods := {}
+	var uvsiz := {}
+	if OS.get_thread_caller_id() == OS.get_main_thread_id():
+		# HIZ (28 Aralık): iki sadeleştirme (ağ başına 45 + 30 ms) yan yana koşar
+		var s := [{}]
+		var is_ := WorkerThreadPool.add_task(func() -> void: s[0] = lod_dizinleri_uv(arr), true, "lod")
+		uvsiz = lod_dizinleri(arr)
+		WorkerThreadPool.wait_for_task_completion(is_)
+		lods = s[0]
+	else:
+		lods = lod_dizinleri_uv(arr)
+		uvsiz = lod_dizinleri(arr)
 	var esik := 0.0
 	var en_az: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
 	for k in lods:
 		esik = maxf(esik, float(k))
 		en_az = mini(en_az, (lods[k] as PackedInt32Array).size())
-	var uvsiz := lod_dizinleri(arr)
 	for k in uvsiz:
 		if float(k) > esik and (uvsiz[k] as PackedInt32Array).size() < en_az:
 			lods[k] = uvsiz[k]

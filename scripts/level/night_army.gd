@@ -194,6 +194,11 @@ func _runners() -> void:
 		(groups[k] as Array).append(i)
 	_tip = _torch_tip("run_ta", _tip)
 	_tip_crouch = _torch_tip("crouch", _tip_crouch)
+	var pisecek: Array = []      # HIZ: koşu pozları topluca pişer (Crowd.toplu)
+	for k: int in groups:
+		for pose: String in (["run_ta", "run_tm", "run_tb", "crouch"] if k % 2 == 1 else ["run_a", "run_m", "run_b", "crouch"]):
+			pisecek.append(Crowd.ottoman.bind(COATS[k / 2], HATS[k / 2], "torch" if k % 2 == 1 else "spear", pose))
+	Crowd.toplu(pisecek)
 	for k: int in groups:
 		var ids: Array = groups[k]
 		var torch: bool = k % 2 == 1

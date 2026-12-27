@@ -195,6 +195,12 @@ func _make_runners() -> void:
 			"pause": 0.0, "side": 0.0, "grp": k, "j": (members[k] as Array).size(), "gone": false, "yaw": 0.0}
 		(members[k] as Array).append(_run.size())
 		_run.append(r)
+	var pisecek: Array = []      # HIZ: topluca pişer (Crowd.toplu)
+	for k in kinds.size():
+		for pose: String in (POSES if (members[k] as Array).size() > 0 else []):
+			pisecek.append(Crowd.byzantine.bind(kinds[k][1], kinds[k][2], pose) if kinds[k][0] == "B"
+				else Crowd.civilian.bind(kinds[k][1], "", pose, "biz_erkek" if k % 2 == 0 else "biz_kadin"))
+	Crowd.toplu(pisecek)
 	for k in kinds.size():
 		var cnt := (members[k] as Array).size()
 		var mms: Array = []
