@@ -46,7 +46,6 @@ var _hasan_el := [Vector3.ZERO, Vector3.ZERO]      # Hasan'ın ellerinin direkte
 var _hasan_adim := 0.0                 # direkle yana yürürken adımın evresi (rad)
 const YAN_ADIM := 0.24                 # bir yan adımın boyu (m)
 var _sancak_k := 0.0                   # kaldırmanın ilerlemesi (0…1)
-var _tutamak: Node3D                   # iki elin hedefi: direğin yerelinde, elin gecikmesi kadar önden gider (_tolga_direkte)
 ## Hücum merdiveni (dış sur, sancak kulesinin batısı) ve tırmanırken yukarıdan atılan taşlar
 var CLIMB_X := 9.0
 const CLIMB_TILT := 8.0
@@ -291,8 +290,6 @@ func _build_walls_scene() -> void:
 	banner.visible = false
 	add_child(banner)
 	Props.cyl(banner, SANCAK["r"], SANCAK["boy"], Vector3(0, float(SANCAK["boy"]) * 0.5, 0), Color("5a3e26"), Vector3.ZERO, 12)
-	_tutamak = Node3D.new()
-	banner.add_child(_tutamak)
 	for i in 3:      # direğin dibini sıkıştıran taşlar (döşemenin üstünde bağsız duruyordu); yattığı yan boş
 		var a := deg_to_rad(95.0 + i * 85.0)
 		var tas := EsyaModel.tas(self, 0.085 - i * 0.008, BANNER_TOWER + Vector3(cos(a) * _sancak_yon() * 0.095, 0.045, sin(a) * 0.095))
@@ -976,10 +973,6 @@ func _hasan_direkte(el: Vector2) -> void:
 func _tolga_direkte(dt: float) -> bool:
 	var m := banner.to_global(Vector3(0, (float(SANCAK["alt"]) + float(SANCAK["ust"])) * 0.5, 0))
 	var yer := Vector3(m.x, BANNER_TOWER.y, BANNER_TOWER.z + float(SANCAK["uzak"]))
-	if _direkte:      # el hedefini yumuşak izler (Player.EL_IZLE): direk kalkarken yumruk 1-2 cm geride kalıp başparmak ahşaba giriyordu
-		var ters := banner.global_transform.affine_inverse()
-		var fark := Vector3(0, (float(SANCAK["alt"]) + float(SANCAK["ust"])) * 0.5, 0) - ters * ((player.yumruk_yeri(true) + player.yumruk_yeri(false)) * 0.5)
-		_tutamak.position = (_tutamak.position + fark * minf(0.5, 8.0 * dt)).limit_length(0.03)
 	player.frozen = true
 	player.velocity = Vector3.ZERO
 	player.global_position = player.global_position.move_toward(yer, float(SANCAK["hiz"]) * dt)
@@ -1004,8 +997,7 @@ func _direk_tut(on: bool) -> void:
 		var alt := Vector3(0, SANCAK["alt"], 0)
 		var ust := Vector3(0, SANCAK["ust"], 0)
 		var sagda := _sancak_yon() > 0.0
-		_tutamak.position = Vector3.ZERO
-		player.hold_both(alt if sagda else ust, ust if sagda else alt, _tutamak, Vector3.UP, Vector3.UP, SANCAK["r"])
+		player.hold_both(alt if sagda else ust, ust if sagda else alt, banner, Vector3.UP, Vector3.UP, SANCAK["r"])
 	else:
 		player.release_both()
 
@@ -1089,9 +1081,10 @@ func _raise_banner() -> void:
 func _sancak_dik() -> void:
 	var up := create_tween()
 	up.tween_method(func(a: float) -> void:
-		if _direkte:      # direkten önce: elin gecikmesi son çizilen karede ölçülür
-			_tolga_direkte(get_process_delta_time())
 		_sancak_egim(a)
+		if _direkte:
+			_tolga_direkte(get_process_delta_time())
+			player.tutan_el()      # tween kare sonunda yürür: eller aynı karede direkle gider
 		_hasan_direkte(SANCAK["h_kalkik"]), SANCAK["son"], 0.0, 1.4).set_trans(Tween.TRANS_SINE)
 	await up.finished
 	var tuttu := _direkte

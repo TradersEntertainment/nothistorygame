@@ -250,6 +250,7 @@ func _ready() -> void:
 	var shadow_body := ShadowBody.new()
 	add_child(shadow_body)
 	shadow_body.setup(self)
+	add_child(TutanEl.new(self))
 	# Görünen her arazi basılır: seviyelerin kendi arazilerinden çarpışması unutulanlar (Bölüm 33o'da yamaç yalnız
 	# görüntüydü, iskeleden düşen haritanın altına iniyordu) burada kendiliğinden katılaşır
 	_terrain_scan.call_deferred()
@@ -1553,14 +1554,77 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 	if free_hand == null:
 		return
 	_sleeve_t = maxf(0.0, _sleeve_t - delta)
-	var holding := is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _both_r == Vector3.INF \
-			and (_sag_kip == "" or String(_prop_item.get_meta("tur", "")) in SagTut.IKI)
+	var holding := _sol_esya_tutar()
 	# Tespit makinesi elde: sol el gövdesinden tutar (makine kameraya asılı duruyordu)
-	var cam_held := is_instance_valid(_cam) and _cam.visible and _cam.get_parent() == camera and not _cam_pocket
+	var cam_held := _sol_makine_tutar()
 	var hk := his.hava() if his else 0.0
 	var show := _grab or _flail_t > 0.0 or floating or holding or _balance != INF or free_hold != Vector3.INF or cam_held or _sleeve_t > 0.0 \
 			or (hk > 0.25 and step_voice == "")
 	var pos := _free_base + Vector3(0, -0.45, 0)
+	var roll := 0.0
+	var tilt := 0.0
+	var curl := 0.0
+	var sap := Vector3.ZERO
+	var tutus := _sol_tutus(holding, cam_held)
+	if not tutus.is_empty():
+		pos = tutus[0]
+		roll = tutus[1]
+		tilt = tutus[2]
+		curl = tutus[3]
+		sap = tutus[4]
+	elif _balance != INF and _flail_t <= 0.0:
+		# Sol kol yana açık: eğim sola gidince iner, sağa gidince kalkar
+		pos = _free_base + Vector3(-0.1, 0.04 + _balance * 0.07, 0.06)
+		roll = -30.0 - _balance * 25.0
+		tilt = 0.0
+		curl = -15.0
+	elif _flail_t > 0.0:
+		var k := clampf(_flail_t * 3.0, 0.0, 1.0)
+		pos = _free_base + Vector3(0.02, 0.12 + sin(_hand_t * 21.0) * 0.03, -0.08) * k + Vector3(0, -0.45, 0) * (1.0 - k)
+		roll = sin(_hand_t * 12.0) * 25.0
+		tilt = 25.0 + sin(_hand_t * 16.0) * 18.0
+		curl = -10.0
+	elif _sleeve_t > 0.0:
+		# Kolluğa bakış: sol kol öne, dirsekten hafif kıvrık (kıyafet değişimi fark edilsin)
+		pos = _free_base + Vector3(0.1, 0.17, -0.08)
+		roll = -15.0
+		tilt = 15.0
+		curl = -25.0
+	elif hk > 0.0 and not floating:
+		# Havada (zıplama, düşüş): sol kol yana açılır, avuç aşağı; inince iner
+		pos = (_free_base + Vector3(0, -0.45, 0)).lerp(_free_base + Vector3(-0.09, -0.05, 0.04), hk)
+		roll = -55.0 * hk
+		tilt = 12.0
+		curl = -12.0
+	elif floating:
+		# Kurbağalama: el öne uzanır, yana açılır, göğse döner. Dururken suyu hafifçe iter.
+		var a := 1.0 if spd > 0.3 else 0.35
+		var c := _stroke
+		pos = _free_base + Vector3(0.1 - 0.1 * (0.5 + 0.5 * cos(c)) * a, 0.05 + 0.03 * sin(c) * a + sin(_float_t * 1.7) * 0.015,
+			-0.1 * (0.5 + 0.5 * sin(c)) * a)
+		roll = -60.0 + 30.0 * cos(c) * a     # avuç aşağı-dışa, suyu iter
+		tilt = 10.0
+		curl = -12.0
+	if show:
+		free_hand.visible = true
+	tutan_el()
+	var w := clampf(delta * (EL_IZLE_MERDIVEN if _ladder_hands else EL_IZLE if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
+	free_hand.position = free_hand.position.lerp(pos, w)
+	if (free_hand.position - FREE_SHOULDER).length() > 0.01:
+		_kol_don(free_hand, _sol_q(free_hand.position, roll, tilt, sap), w)
+	_free_curl = lerpf(_free_curl, curl, w)
+	if free_rig.palm:
+		if _cubuk_r > 0.0 and _both_r != Vector3.INF:
+			free_rig.kavra(_cubuk_r)
+		else:
+			free_rig.curl(_free_curl)
+	if not show and free_hand.visible and free_hand.position.y < _free_base.y - 0.4:
+		free_hand.visible = false
+
+## Sol elin bir şeyi tutarkenki yeri (gösterilen eşya, uzanılan kenar, sap ya da yük, tespit makinesi): [yer, yuvarlanma, eğim, parmak
+## kıvrımı, sapın ekseni]; boş dizi: hiçbir şey tutmuyor
+func _sol_tutus(holding: bool, cam_held: bool) -> Array:
+	var pos := Vector3.ZERO
 	var roll := 0.0
 	var tilt := 0.0
 	var curl := 0.0
@@ -1614,53 +1678,89 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		pos = alt
 		for i in 4:
 			pos = alt - _sol_q(pos, roll, tilt) * CAM_AVUC
-	elif _balance != INF and _flail_t <= 0.0:
-		# Sol kol yana açık: eğim sola gidince iner, sağa gidince kalkar
-		pos = _free_base + Vector3(-0.1, 0.04 + _balance * 0.07, 0.06)
-		roll = -30.0 - _balance * 25.0
-		tilt = 0.0
-		curl = -15.0
-	elif _flail_t > 0.0:
-		var k := clampf(_flail_t * 3.0, 0.0, 1.0)
-		pos = _free_base + Vector3(0.02, 0.12 + sin(_hand_t * 21.0) * 0.03, -0.08) * k + Vector3(0, -0.45, 0) * (1.0 - k)
-		roll = sin(_hand_t * 12.0) * 25.0
-		tilt = 25.0 + sin(_hand_t * 16.0) * 18.0
-		curl = -10.0
-	elif _sleeve_t > 0.0:
-		# Kolluğa bakış: sol kol öne, dirsekten hafif kıvrık (kıyafet değişimi fark edilsin)
-		pos = _free_base + Vector3(0.1, 0.17, -0.08)
-		roll = -15.0
-		tilt = 15.0
-		curl = -25.0
-	elif hk > 0.0 and not floating:
-		# Havada (zıplama, düşüş): sol kol yana açılır, avuç aşağı; inince iner
-		pos = (_free_base + Vector3(0, -0.45, 0)).lerp(_free_base + Vector3(-0.09, -0.05, 0.04), hk)
-		roll = -55.0 * hk
-		tilt = 12.0
-		curl = -12.0
-	elif floating:
-		# Kurbağalama: el öne uzanır, yana açılır, göğse döner. Dururken suyu hafifçe iter.
-		var a := 1.0 if spd > 0.3 else 0.35
-		var c := _stroke
-		pos = _free_base + Vector3(0.1 - 0.1 * (0.5 + 0.5 * cos(c)) * a, 0.05 + 0.03 * sin(c) * a + sin(_float_t * 1.7) * 0.015,
-			-0.1 * (0.5 + 0.5 * sin(c)) * a)
-		roll = -60.0 + 30.0 * cos(c) * a     # avuç aşağı-dışa, suyu iter
-		tilt = 10.0
-		curl = -12.0
-	if show:
-		free_hand.visible = true
-	var w := clampf(delta * (EL_IZLE_MERDIVEN if _ladder_hands else 14.0 if _grab or holding or free_hold != Vector3.INF or cam_held else 9.0), 0.0, 1.0)
-	free_hand.position = free_hand.position.lerp(pos, w)
-	if (free_hand.position - FREE_SHOULDER).length() > 0.01:
-		_kol_don(free_hand, _sol_q(free_hand.position, roll, tilt, sap), w)
-	_free_curl = lerpf(_free_curl, curl, w)
-	if free_rig.palm:
-		if _cubuk_r > 0.0 and _both_r != Vector3.INF:
-			free_rig.kavra(_cubuk_r)
-		else:
-			free_rig.curl(_free_curl)
-	if not show and free_hand.visible and free_hand.position.y < _free_base.y - 0.4:
-		free_hand.visible = false
+	else:
+		return []
+	return [pos, roll, tilt, curl, sap]
+
+
+func _sol_esya_tutar() -> bool:
+	return is_instance_valid(_prop_item) and _prop_item.is_inside_tree() and _both_r == Vector3.INF \
+			and (_sag_kip == "" or String(_prop_item.get_meta("tur", "")) in SagTut.IKI)
+
+
+func _sol_makine_tutar() -> bool:
+	return is_instance_valid(_cam) and _cam.visible and _cam.get_parent() == camera and not _cam_pocket
+
+
+## TUTAN EL GERİDE KALMAZ: el, tuttuğu şeyin (ip, sancak, merdiven, tepsi) son kareden beri gittiği yolu olduğu gibi gider; yumuşama
+## (EL_IZLE) yalnız elin yeni tuttuğu yere yetişmesindedir. Hedef birden başka yere atladıysa (yeni tutuş) fazlası eklenmez, el oraya
+## yumuşayarak gider. Bölümlerin eli öne alması gerekmez. Tutuş verildiği an (sol_tut, iki_tut, hold_both), her karenin sonunda
+## (TutanEl) ve fizik adımında çağrılır; tuttuğu şeyi tween ile oynatan bölüm, oynattıktan sonra kendisi de çağırabilir.
+const TASI_HIZ := 1.5             # m/sn: duran hedef ilk karede en çok bu hızla kalkar, sonra her karede en çok iki katına çıkar
+const TASI_DONUS := 6.0           # rad/sn: dönüş için aynısı
+var _tasi: Array = [[], []]       # sol, sağ: [yer, duruş, hız, dönüş hızı, bu karedeki yol, bu karedeki dönüş, kare]
+var _tasi_dur := false            # tutuş yarım yazılmışken (iki_tut'un ortası) taşınmaz
+
+func tutan_el() -> void:
+	if _tasi_dur or free_hand == null or not is_inside_tree():
+		return
+	var iki := _both_r != Vector3.INF
+	var r := Vector3.INF
+	if iki:
+		r = _hold_both_points()[1]
+	var sol := _sol_tutus(_sol_esya_tutar(), _sol_makine_tutar()) if free_hand.visible or iki or free_hold != Vector3.INF else []
+	if sol.is_empty():
+		_tasi[0] = []
+	else:
+		_el_tasi(0, free_hand, sol[0], _sol_q(sol[0], sol[1], sol[2], sol[4]))
+	if r == Vector3.INF or hand == null or not (_hand_shown or _both_acti) or (_hand_tween and _hand_tween.is_running()):
+		_tasi[1] = []
+	else:
+		_el_tasi(1, hand, r, _sag_dur_q(r))
+
+
+## Kare sonu: bölüm, tutulan şey ve kamera bu karedeki yerini aldıktan sonra (ellere kendi pozunu yazan AvucIsi 50'den önce)
+class TutanEl extends Node:
+	var oyuncu: Player
+
+	func _init(p: Player) -> void:
+		oyuncu = p
+		name = "TutanEl"
+		process_priority = 45
+
+	func _process(_delta: float) -> void:
+		oyuncu.tutan_el()
+
+
+func _el_tasi(k: int, h: Node3D, p: Vector3, q: Quaternion) -> void:
+	var kare := Engine.get_process_frames()
+	var z: Array = _tasi[k]
+	if z.is_empty():
+		_tasi[k] = [p, q, 0.0, 0.0, 0.0, 0.0, kare]
+		return
+	var dt := maxf(get_process_delta_time(), 0.001)
+	if kare != int(z[6]):      # önceki karenin yolu hızdır; iki kareden eskiyse hedef durmuştu
+		var surer := kare - int(z[6]) <= 2
+		z[2] = float(z[4]) / dt if surer else 0.0
+		z[3] = float(z[5]) / dt if surer else 0.0
+		z[4] = 0.0
+		z[5] = 0.0
+		z[6] = kare
+	var d: Vector3 = p - (z[0] as Vector3)
+	if d != Vector3.ZERO:
+		d = d.limit_length(maxf(maxf(float(z[2]) * 2.0, TASI_HIZ) * dt - float(z[4]), 0.0))
+		z[4] = float(z[4]) + d.length()
+		h.position += d
+		z[0] = p
+	var dq := (q * (z[1] as Quaternion).inverse()).normalized()
+	if dq.w < 0.0:
+		dq = -dq
+	var aci := dq.get_angle()
+	if aci > 0.0001:
+		var ga := minf(aci, maxf(maxf(float(z[3]) * 2.0, TASI_DONUS) * dt - float(z[5]), 0.0))
+		z[5] = float(z[5]) + ga
+		h.quaternion = (Quaternion(dq.get_axis().normalized(), ga) * h.quaternion).normalized()
+		z[1] = q
 
 
 ## Sol elin dönüşü (kameranın yerelinde): kol omuzdan ele uzanır. eksen verilirse yumruk o sapı sarar
@@ -1681,6 +1781,7 @@ func sol_tut(p: Vector3, eksen := Vector3.ZERO) -> void:
 		h = p - _sol_q(h, -20.0, 30.0, eksen) * _yumruk()
 	free_hold = h
 	free_eksen = eksen
+	tutan_el()
 
 
 ## İki el, iki ayrı sapta (zil çifti): her yumruk kendi noktasını kendi ekseninde sarar. Noktalar kameranın yerelinde;
@@ -1688,6 +1789,7 @@ func sol_tut(p: Vector3, eksen := Vector3.ZERO) -> void:
 var _sag_eksen := Vector3.ZERO
 
 func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3, yaricap := 0.0) -> void:
+	_tasi_dur = true
 	_cubuk_r = yaricap
 	# Kolun erişemeyeceği kadar yukarıdaki nokta sap boyunca aşağı kayar (bilek kutuya sıkıştırılınca yumruk ipin, direğin
 	# yanında boşluğu tutuyordu: 39o'da ipten inerken). Aynı sapı tutan iki el birlikte kayar, araları bozulmaz.
@@ -1705,6 +1807,19 @@ func iki_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3, yaricap
 		h = r - _sag_q(h, r_eksen) * _yumruk()
 	hold_both(sol, h, null, Vector3.ZERO, Vector3.ZERO, yaricap)
 	_sag_eksen = r_eksen      # hold_both sıfırlar (düz çağrıda eski avuç aşağı duruş)
+	_tasi_dur = false
+	tutan_el()
+
+
+## İki elin BİLEKLERİ verilir (kameranın yerelinde), yumruklar eksenlerini sarar: bileğini kendi büken tutuş (29o'da ipe koşut kol) için.
+## Yumruğun kavradığı nokta biliniyorsa iki_tut kullanılır
+func bilekten_tut(l: Vector3, l_eksen: Vector3, r: Vector3, r_eksen: Vector3, yaricap := 0.0) -> void:
+	_tasi_dur = true
+	hold_both(l, r, null, Vector3.ZERO, Vector3.ZERO, yaricap)
+	free_eksen = l_eksen
+	_sag_eksen = r_eksen
+	_tasi_dur = false
+	tutan_el()
 
 
 ## Tutulan nokta için bileğin iki el kutusunun üstünden taşan payı: sap boyunca kaç metre inmeli (dike yakın olmayan sapta 0)
@@ -4455,6 +4570,7 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null, sol_cubuk :
 	_both_target = weakref(target) if target else null
 	_cubuk = [sol_cubuk, sag_cubuk]
 	_hold_both_points()
+	tutan_el()
 
 
 ## Yatık, geniş yük (katlı kaftan, önlük) iki avucun üstünde: hold_both'un avuç yukarı hâli. Noktalar yükün altında, iki yan kenarda
@@ -4463,8 +4579,11 @@ const AVUC_SOL := Vector2(165.0, 8.0)      # yuvarlanma, eğim (derece): başpar
 static var AVUC_SAG := Quaternion(Vector3(0, 0, 1), deg_to_rad(-165.0)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(8.0))
 
 func avuclarla(l: Vector3, r: Vector3, hedef: Node3D = null) -> void:
+	_tasi_dur = true
 	hold_both(l, r, hedef)
 	_avuc_ust = _both_r != Vector3.INF
+	_tasi_dur = false
+	tutan_el()
 
 
 ## Büyük, sarılamayan yüke iki avuçla dayanıp yüklenme (kütük, fıçı, araba, kapı): hold_both'un parmakları açık hâli; yumruk
@@ -4473,8 +4592,11 @@ var _avuc_duz := false
 const DAYAN_KIVRIM := -24.0
 
 func dayan(l: Vector3, r: Vector3, hedef: Node3D = null) -> void:
+	_tasi_dur = true
 	hold_both(l, r, hedef)
 	_avuc_duz = _both_r != Vector3.INF
+	_tasi_dur = false
+	tutan_el()
 
 
 ## Avuçta küçük eşya, öbür elle çevirme (saat, pusula, mühür): eşya yukarı bakan sol avuçta yatar, sağ başparmak ve işaret parmağı
@@ -4592,8 +4714,8 @@ const IKI_EL_KUTU := AABB(Vector3(-0.45, -0.42, -0.75), Vector3(0.9, 0.47, 0.45)
 const IKI_EL_MERDIVEN := AABB(Vector3(-0.8, -0.85, -0.95), Vector3(1.6, 1.3, 0.75))      # tepede eller belin yanına iner
 const EL_ERIM := Vector2(1.0, 1.16)   # merdivenin başı gözden bu kadar uzaklaşınca (m) el bırakır, yana iner: kol yetmeyince sırığın yanında boşluğu tutuyordu
 const EL_YANDA := Vector3(0.32, -0.85, -0.3)      # bırakan elin yeri (sağ; kameranın yereli)
-const EL_IZLE := 14.0                 # elin hedefine yetişme hızı (1/sn)
-const EL_IZLE_MERDIVEN := 40.0        # tutulan basamak yerinde durur: el gövdeyle birlikte kaymasın
+const EL_IZLE := 14.0                 # elin YENİ tuttuğu yere yetişme hızı (1/sn); tuttuğuyla birlikte gecikmesiz gider (tutan_el)
+const EL_IZLE_MERDIVEN := 40.0        # merdivende uzanan el
 
 ## Yumruğun içindeki nokta (dünya): ip, halat buradan geçirilir. sol: sol el
 func yumruk_yeri(sol: bool) -> Vector3:
@@ -4643,19 +4765,25 @@ func _hold_both_points() -> Array:
 	return out
 
 
+## Sağ elin iki elli tutuştaki duruşu (yumruk ya da altına giren avuç)
+func _sag_dur_q(pos: Vector3) -> Quaternion:
+	if not _avuc_ust:
+		return _sag_q(pos, _sag_eksen)
+	return Quaternion(Basis.looking_at((pos - Vector3(0.2, -0.45, 0.12)).normalized(), Vector3.UP)) * AVUC_SAG
+
+
 func _hold_both_tick(delta: float) -> void:
 	var pts := _hold_both_points()
 	if pts[1] == Vector3.INF:
 		release_both()
 		return
+	tutan_el()
 	if hand == null or not (_hand_shown or _both_acti) or (_hand_tween and _hand_tween.is_running()):
 		return
 	var w := clampf(delta * (EL_IZLE_MERDIVEN if _ladder_hands else EL_IZLE), 0.0, 1.0)
 	hand.position = hand.position.lerp(pts[1], w)
-	var aim := hand.position - Vector3(0.2, -0.45, 0.12)        # sağ omuz (FREE_SHOULDER'ın aynası)
-	if aim.length() > 0.01:
-		var q := _sag_q(hand.position, _sag_eksen) if not _avuc_ust else Quaternion(Basis.looking_at(aim.normalized(), Vector3.UP)) * AVUC_SAG
-		_kol_don(hand, q, w)
+	if (hand.position - Vector3(0.2, -0.45, 0.12)).length() > 0.01:        # sağ omuz (FREE_SHOULDER'ın aynası)
+		_kol_don(hand, _sag_dur_q(hand.position), w)
 	if rig and rig.palm and _cubuk_r > 0.0:
 		rig.kavra(_cubuk_r)
 	elif rig and rig.palm:

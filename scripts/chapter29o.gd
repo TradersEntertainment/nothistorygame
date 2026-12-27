@@ -906,7 +906,6 @@ func _climb() -> void:
 		uzanan += (c.global_basis.x * (-EL_YAN if sol_uzanir else EL_YAN) + c.global_basis.z * EL_YAN) * sin(uz * PI)
 		var ek := c.global_basis.inverse() * ust
 		_ipe_sar(c.to_local(uzanan if sol_uzanir else tutan), c.to_local(tutan if sol_uzanir else uzanan), ek)
-	var el_onde := 1.0 / (Player.EL_IZLE * CEKIS_T)      # el hedefine geriden yetişir: o kadar önü verilir, tutan yumruk ipte kaymaz
 	# Dört çekiş, her biri E ile (baştan sona seyrediliyordu). Basmayan oyuncuyu Tolga bekletmez, kendisi çeker
 	var cekis := 0                # başlanan çekiş
 	var f := 1.0                  # o çekişin 0..1'i
@@ -941,7 +940,7 @@ func _climb() -> void:
 		var kk := (maxi(cekis - 1, 0) + (smoothstep(0.0, 1.0, f) if cekis > 0 else 0.0)) / 4.0
 		player.global_position = foot.lerp(up, kk)
 		player.camera.rotation.x = deg_to_rad(lerpf(TIRMAN_BAKIS.x, TIRMAN_BAKIS.y, smoothstep(0.5, 1.0, kk)))
-		on_rope.call((maxi(cekis - 1, 0) + (smoothstep(0.0, 1.0, minf(f + el_onde, 1.0)) if cekis > 0 else 0.0)) / 4.0)
+		on_rope.call(kk)
 	hud.set_prompt("")
 	# "Önce bir kova yedim, sonra bir taş": küpeşteden sarkan adam iki eliyle tuttuğu kovayı dışarı devirir, su Tolga'nın yüzüne iner;
 	# ardından taşçının elinden çıkan taş kameranın önüne düşer
@@ -1025,10 +1024,8 @@ func _ipe_sar(sol: Vector3, sag: Vector3, ek: Vector3) -> void:
 			var h: Vector3 = bilek[n]
 			var q: Quaternion = player._sol_q(h, 0.0, 0.0, ek) if n == 0 else player._sag_q(h, ek)
 			bilek[n] = h.lerp(yer - q * (Basis(Vector3.UP, float(kivrim.call(q)) * (1.0 if n == 0 else -1.0)) * ic), 0.3)
-	player.hold_both(bilek[0], bilek[1], null, Vector3.ZERO, Vector3.ZERO, CLIMB_ROPE_R)
-	player.free_eksen = ek
-	player._sag_eksen = ek
-	# Sol el aynalı: kıvrım iki elde aynı işaretli. Elin o anki duruşundan okunur (el hedefine geriden yetişir)
+	player.bilekten_tut(bilek[0], ek, bilek[1], ek, CLIMB_ROPE_R)
+	# Sol el aynalı: kıvrım iki elde aynı işaretli. Elin o anki duruşundan okunur (ipe uzanan el daha yoldadır)
 	player.free_rig.palm.rotation = Vector3(0, -float(kivrim.call(player.free_hand.quaternion)), 0)
 	player.rig.palm.rotation = Vector3(0, -float(kivrim.call(player.hand.quaternion)), 0)
 

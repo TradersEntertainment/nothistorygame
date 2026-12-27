@@ -1,0 +1,74 @@
+extends RefCounted
+## Tutuş gözcüsü: bot bölümü gerçek hızda oynarken oyuncunun iki eli bir şey tuttuğu her anı kaydeder (oyuncunun gördüğü kare) ve çizilen
+## her karede elin, tuttuğu yerden kaç mm uzakta olduğunu ölçer. Koşturan: kapak.sh … --senaryo=…/tutus_film.gd --film=<klasör>
+## Günlük satırı: TUTUS <bölüm> tur=<n> r=<çubuk yarıçapı> sn=<süre> gec_ort=<mm> gec_en=<mm> kare=<n>
+
+
+class Gozcu extends Node:
+	var kl := ""
+	var ara := 0.4
+	var en_cok := 10
+	var tur := 0
+	var t := 0.0
+	var son := 0.0
+	var kare := 0
+	var top := 0.0
+	var en := 0.0
+	var n := 0
+	var tutuyor := false
+	var r := 0.0
+	var ek := ""
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		RenderingServer.frame_post_draw.connect(_bak)
+
+	func _bak() -> void:
+		var p := get_tree().get_first_node_in_group("player") as Player
+		if p == null or not is_instance_valid(p.camera) or get_tree().paused:
+			return
+		var iki := p._both_r != Vector3.INF and p._both_l != Vector3.INF
+		if not iki or not p.camera.current:
+			if tutuyor and t > 0.8:
+				print("TUTUS tur=%d r=%.3f sn=%.1f gec_ort=%.1f gec_en=%.1f kare=%d %s" % [tur, r, t, top / maxi(n, 1) * 1000.0, en * 1000.0, kare, ek])
+			tutuyor = false
+			return
+		if not tutuyor:
+			tutuyor = true
+			tur += 1
+			t = 0.0
+			son = -0.2
+			kare = 0
+			top = 0.0
+			en = 0.0
+			n = 0
+			var h: Node = p._both_target.get_ref() if p._both_target != null else null
+			ek = "hedef=%s" % (h.name if h else "kamera")
+		r = p._cubuk_r
+		t += get_process_delta_time()
+		var y: Array = p._hold_both_points()
+		if y[1] == Vector3.INF:
+			return
+		var g := maxf(p.free_hand.position.distance_to(y[0]), p.hand.position.distance_to(y[1]) if p.hand.visible else 0.0)
+		if t > 0.7:      # ilk 0,7 sn: el oraya gidiyor
+			top += g
+			en = maxf(en, g)
+			n += 1
+		if kare < en_cok and t - son >= ara:
+			son = t
+			kare += 1
+			var im := get_viewport().get_texture().get_image()
+			im.save_jpg(kl.path_join("t%02d_%02d_%04.1fs_g%02d.jpg" % [tur, kare, t, int(g * 1000.0)]), 0.9)
+
+
+func kos(t: Node, _ch, _pl, _hud) -> void:
+	var k := Gozcu.new()
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("--film="):
+			k.kl = s.trim_prefix("--film=")
+		if s.begins_with("--ara="):
+			k.ara = float(s.trim_prefix("--ara="))
+	DirAccess.make_dir_recursive_absolute(k.kl)
+	t.get_tree().root.add_child(k)
+	while is_instance_valid(k):
+		await t.get_tree().create_timer(1.0, true, false, true).timeout

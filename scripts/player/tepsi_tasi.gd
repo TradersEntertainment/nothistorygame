@@ -31,9 +31,8 @@ var _egim_v := Vector2.ZERO
 var _damla_t := 0.0
 var _ky := Vector3.INF
 var _birak := false
-var _once := Vector3.INF      # yükün kameraya göre bir önceki yeri
 var _yere := 0.0              # koyarken 0 → 1: avuçlar altından yanlarına kayar
-const EL_HIZ := 14.0          # Player._hold_both_tick'in el yumuşatması
+const KUCAK_HIZ := 14.0       # bakış inip kalkarken tepsinin karna iniş hızı (1/sn)
 
 
 static func kur(p: Player, t: Node3D, degis := {}) -> Node:
@@ -91,22 +90,17 @@ func koy(host: Node, hedef: Transform3D, sn := 0.7, egil := 0.0) -> void:
 	queue_free()
 
 
-## Eller yükün altında. Oyuncunun el yumuşatması geriden gelir: hedef, yükün kameraya göre hızı kadar öne alınır, avuç yükten ayrılmaz
-func _tut(delta: float) -> void:
-	var c := player.camera
-	var k := c.to_local(tepsi.global_position)
-	var on := ((k - _once) / (delta * EL_HIZ)).limit_length(0.2) if _once != Vector3.INF and delta > 0.0 else Vector3.ZERO
-	_once = k
-	on = tepsi.global_basis.inverse() * (c.global_basis * on)
-	var asagi := smoothstep(0.3, 0.8, -c.rotation.x) * (1.0 - _yere)
+## Eller yükün altında, onunla gider (Player.tutan_el)
+func _tut() -> void:
+	var asagi := smoothstep(0.3, 0.8, -player.camera.rotation.x) * (1.0 - _yere)
 	var e := Vector3(float(ayar["kenar"]) + 0.02 * _yere + float(ayar["kenar_asagi"]) * asagi, -float(ayar["el_alt"]) * (1.0 - _yere) * (1.0 - 0.45 * asagi), 0.03)
-	player.avuclarla(Vector3(-e.x, e.y, e.z) + on, e + on, tepsi)
+	player.avuclarla(Vector3(-e.x, e.y, e.z), e, tepsi)
 
 
 func _process(delta: float) -> void:
 	if _birak:
 		if is_instance_valid(tepsi) and tepsi.is_inside_tree():
-			_tut(delta)
+			_tut()
 		return
 	if not is_instance_valid(tepsi) or tepsi.is_queued_for_deletion() or tepsi.get_parent() != player.camera:
 		player.release_both()
@@ -137,11 +131,11 @@ func _process(delta: float) -> void:
 	var h := Transform3D(yaw * yatis, c.global_position + yaw * Vector3(0.006 * sin(_adim), -float(ayar["alcak"]) + 0.008 * absf(cos(_adim)), -float(ayar["onde"])))
 	var ky := c.to_local(h.origin)      # aşağı bakınca karnına iner: eller kenarından kopmaz
 	ky.y = minf(ky.y, -0.05)
-	_ky = ky if _ky == Vector3.INF else _ky.lerp(ky, minf(1.0, delta * EL_HIZ))      # el yumuşatmasıyla aynı hız: bakış ani inip kalkınca el tepsiden ayrılmaz
+	_ky = ky if _ky == Vector3.INF else _ky.lerp(ky, minf(1.0, delta * KUCAK_HIZ))
 	h.origin = c.to_global(_ky)
 	tepsi.global_transform = _bas.interpolate_with(h, smoothstep(0.0, 1.0, _gel))
 	if _gel > 0.4:
-		_tut(delta)
+		_tut()
 	_damla_t -= delta
 	if _egim.length() > float(ayar["damla"]) and _damla_t <= 0.0 and not _sivi.is_empty():
 		_damla_t = ayar["damla_ara"]

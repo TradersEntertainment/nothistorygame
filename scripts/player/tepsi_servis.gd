@@ -52,7 +52,6 @@ func _ele() -> void:
 	_bas = tepsi.global_transform
 	_gel = 0.0
 	_ky = Vector3.INF
-	_once = Vector3.INF
 	player.hold_model(tepsi)
 	tepsi.global_transform = _bas
 

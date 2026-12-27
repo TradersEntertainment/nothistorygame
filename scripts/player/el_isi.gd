@@ -13,7 +13,6 @@ signal is_bitti(isi: Dictionary)
 
 const Civata := preload("res://scripts/level/civata.gd")
 const KOL := 0.98              # elin gözden en uzak yeri (m)
-const EL_HIZ := 14.0           # Player elinin noktasına yumuşama katsayısı (free_hand, _hold_both_tick)
 const ADIM_HIZ := 2.4          # işin başına kayış (m/sn)
 const BIRAK_SN := 2.5          # E'ye bu kadar basılmazsa eller iner
 
@@ -28,7 +27,6 @@ var basinda := false           # iki eli işte
 var civata: Node3D
 var _gevsek := true
 var _bos := 0.0
-var _el_son: Array = []
 var _kutu: Node3D
 
 
@@ -86,7 +84,6 @@ func cekil() -> void:
 	if not basinda:
 		return
 	basinda = false
-	_el_son.clear()
 	player.release_both()
 	player.sit_view(false)
 
@@ -96,7 +93,6 @@ func _basla() -> void:
 		return
 	var g: Dictionary = isler[sira]
 	k = 0.0
-	_el_son.clear()
 	if g.has("kutu"):      # bakılacak yer sıradaki işe taşınır (işaret de onunla)
 		if _kutu == null:
 			_kutu = Props.interactable(host, kimlik(), g["kutu"][1], g["kutu"][0])
@@ -199,22 +195,13 @@ func _dur(g: Dictionary, delta: float) -> void:
 	var by := cam.global_basis.inverse()
 	if civata != null:
 		var s: Array = civata.sap()
-		_el_ver(cam.to_local(civata.global_position + cam.global_basis * Vector3(-0.17, -0.05, 0.02)), Vector3.RIGHT, cam.to_local(s[0]), by * (s[1] as Vector3), delta)
+		_el_ver(cam.to_local(civata.global_position + cam.global_basis * Vector3(-0.17, -0.05, 0.02)), Vector3.RIGHT, cam.to_local(s[0]), by * (s[1] as Vector3))
 	elif g.has("el"):
 		var e: Array = (g["el"] as Callable).call(k)
 		var yon: Vector3 = by * (t.basis * (e[2] as Vector3))
-		_el_ver(cam.to_local(t * (e[0] as Vector3)), yon, cam.to_local(t * (e[1] as Vector3)), yon, delta)
+		_el_ver(cam.to_local(t * (e[0] as Vector3)), yon, cam.to_local(t * (e[1] as Vector3)), yon)
 
 
-## Oyuncunun eli noktasına yumuşayarak gider: dönen anahtarın ve inen parçanın gerisinde kalıyordu. Noktanın hızı kadar öne
-## verilir, el sapın üstünde kalır. Kol boyundan öteye uzanmaz
-func _el_ver(l: Vector3, l_ek: Vector3, r: Vector3, r_ek: Vector3, delta: float) -> void:
-	l = l.limit_length(KOL)
-	r = r.limit_length(KOL)
-	var ol := Vector3.ZERO
-	var orr := Vector3.ZERO
-	if _el_son.size() == 2 and delta > 0.0:
-		ol = ((l - (_el_son[0] as Vector3)) / delta).limit_length(2.6) / EL_HIZ
-		orr = ((r - (_el_son[1] as Vector3)) / delta).limit_length(2.6) / EL_HIZ
-	_el_son = [l, r]
-	player.iki_tut(l + ol, l_ek, r + orr, r_ek)
+## Eller sapın üstünde, onunla gider (Player.tutan_el). Kol boyundan öteye uzanmaz
+func _el_ver(l: Vector3, l_ek: Vector3, r: Vector3, r_ek: Vector3) -> void:
+	player.iki_tut(l.limit_length(KOL), l_ek, r.limit_length(KOL), r_ek)

@@ -7,7 +7,6 @@ extends RefCounted
 
 const AYAR := {"on": [0.95, 0.62], "ara": 0.27, "kenar": 0.17, "alt": 0.06, "uzan": 0.62, "aci": 0.9,
 	"kutu": AABB(Vector3(-0.49, -0.46, -0.79), Vector3(0.98, 0.55, 0.53))}
-const EL_HIZ := 14.0           # Player._hold_both_tick'in el yumuşatması
 
 
 static func tut(p: Player, yuk: Node3D, dt: float, degis := {}) -> bool:
@@ -31,12 +30,9 @@ static func tut(p: Player, yuk: Node3D, dt: float, degis := {}) -> bool:
 		return false
 	var l := c.to_local(ic + d * sl)
 	var r := c.to_local(ic + d * sr + sag * yan * 0.05)
-	# El yumuşatması geriden gelir: hedef, yükün kameraya göre hızı kadar öne alınır (dönerken eller boşta kalıyordu)
-	var once: Vector3 = p.get_meta("omuz_yuku", Vector3.INF)
-	var ek := ((l - once) / (dt * EL_HIZ)).limit_length(0.18) if once != Vector3.INF and dt > 0.0 else Vector3.ZERO
-	p.set_meta("omuz_yuku", l)
+	p.set_meta("omuz_yuku", true)
 	var e := c.global_basis.inverse() * d
-	p.iki_tut(l + ek, e, r + ek, e)
+	p.iki_tut(l, e, r, e)
 	return true
 
 
