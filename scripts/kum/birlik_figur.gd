@@ -17,7 +17,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Isik := preload("res://scripts/level/isik.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const Talim := preload("res://scripts/kum/birlik_talim.gd")
-const SURUM := 15
+const SURUM := 16
 const FPS := 12.0
 const BOY_EN_AZ := 0.95
 const BOY_PAY := 0.1
@@ -38,10 +38,11 @@ const YORGUN_A := [0.78, -1.2, -1.05, 0.12, 0.05, -0.8, -0.75, -0.4, -0.35, -0.0
 const YORGUN_B := [0.7, -1.1, -0.95, 0.12, 0.05, -0.74, -0.69, -0.42, -0.37, -0.02, 0.0, -0.36]
 
 ## Klip tarifleri. tur: "rig" (Rig'in kendi boşta/yürüyüş hareketi; hiz m/sn), "ual" (LimbAnim klibi), "poz" (anahtar duruşlar [[t 0..1, duruş]…]),
-## "is" (Rig işi; k: iş ya da çizelgesi [[0..1, iş]…]; "ek" verilirse baş ve gövde ona biner, "d" ise sonu başına dikilir, "isin": işin oturması için önden geçen sn), "hamle" (mızrak dürtüşü [[t, h]…]), "talim" (tüfek talimi). d: döngü
+## "is" (Rig işi; k: iş ya da çizelgesi [[0..1, iş]…]; "ek" verilirse baş ve gövde ona biner, "d" ise sonu başına dikilir, "isin": işin oturması için önden geçen sn, "gecis": iş değişirken kolun süresi, sn), "hamle" (mızrak dürtüşü [[t, h]…]), "talim" (tüfek talimi). d: döngü
 ## ek: klibin üstüne binen küçük hareket (_ek_koy). bas: [[t, sağa sola, aşağı yukarı]…] başın bakışı; agir: ağırlığı bir bacaktan öbürüne verme (m);
 ##   evre: ağırlığın başladığı yer; govde: gövdenin yana dönüşü; ayak: [sol, sağ] bacağın öne açısı (rad), duran erin basışı;
 ##   kol: [sol öne, sol içe, sağ öne, sağ içe] (rad) kolların düzeltmesi
+const IS_GECIS := 0.4      # iş çizelgesinde bir işten öbürüne geçiş (sn); klipte "gecis" ile değişir
 const KOL_YAY := [-0.42, 0.2, -0.12, 0.13]      # yay tutan sol el uyluğun önünde
 const KOL_YAKIN := [-0.16, 0.13, -0.12, 0.13]      # bekleyenin kolu gövdeye yakın ve biraz önde (kalın kaftanda kollar açık duruyordu)
 const EK_A := {"bas": [[0.0, 0.0, 0.0], [0.22, 0.38, 0.04], [0.4, 0.34, 0.0], [0.55, -0.12, 0.08], [0.8, -0.3, 0.0], [1.0, 0.0, 0.0]], "agir": 0.035, "ayak": [0.06, -0.03]}
@@ -582,7 +583,7 @@ static func _basis_sabit(s: Dictionary, r: Rig, ek: Dictionary) -> void:
 		[r.knee_l, r.knee_l.position, Vector3(0.05, 0, 0)], [r.knee_r, r.knee_r.position, Vector3(0.05, 0, 0)]]
 
 
-## İş klibinin adı: düz yazı ya da çizelge [[0..1, iş]…] (o andan sonra o iş; kol arada kendi hızıyla iner kalkar)
+## İş klibinin adı: düz yazı ya da çizelge [[0..1, iş]…] (o andan sonra o iş; kol arada IS_GECIS sn'de iner kalkar)
 static func _is_adi(k: Variant, f: float) -> String:
 	if not k is Array:
 		return str(k)
@@ -1042,10 +1043,16 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 			if is_ek.has("ayak"):
 				_basis_sabit(s, r, is_ek)
 			var dik_n := 12 if dongu and not is_ek.is_empty() else 0
+			var satir_sn := sn / float(n - 1)
+			var gec := INF      # çizelgede iş değişeli kaç sn oldu
 			for i in n + dik_n:
+				var onceki: String = r.activity
 				r.activity = _is_adi(t["k"], float(i % (n - 1)) / float(n - 1) if dongu else float(i) / float(n - 1)) if tur == "is" or i < 2 else ""
+				gec = satir_sn if t["k"] is Array and r.activity != onceki else gec + satir_sn
+				# Rig yeni duruşa tek satırda atılıyordu (el 0,1 sn'de 25 cm): geçişte saati yavaş başlar, hızlanır
+				var agir := pow(minf(gec / float(t.get("gecis", IS_GECIS)), 1.0), 1.5)
 				for _a in 2:
-					r.update(sn / float(n - 1) * 0.5 * (1.6 if is_ek.is_empty() else 1.0), false, false)
+					r.update(satir_sn * 0.5 * agir * (1.6 if is_ek.is_empty() else 1.0), false, false)
 				if yay:
 					yay.rotation.x = lerpf(yay.rotation.x, 1.45 if r.activity != "" and is_ek.is_empty() else 0.0, 0.42)
 				out.append(_satir_ek(s, parca, t, float(i) / float(n - 1)))
