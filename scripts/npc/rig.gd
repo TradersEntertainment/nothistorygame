@@ -5906,6 +5906,7 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 	if ElEsya.canli(self) and ElEsya.alinir(self, model):
 		ElEsya.al(owner as Person, model, read, spin)
 	else:
+		var bel := not owner is Person and ElEsya.alinir(self, model)
 		tut_ham(model, read, spin)
 		if bel:
 			ElEsya._basit_al(self, model)
