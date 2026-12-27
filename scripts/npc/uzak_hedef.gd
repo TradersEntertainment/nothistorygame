@@ -22,6 +22,40 @@ static func izle(hud: Node, player: Node3D, kim: Node3D, yazi: String, menzil: f
 		_sil(hud, yazi)
 
 
+## Hedefe duvarın arkasından gidiliyorsa işaret önce geçilecek kapıyı ya da köşeyi gösterir (işaret duvarın içinden geçiriyor,
+## oyuncu taşa yürüyordu). Hedef gözle görülünce ona geçer. surer false dönünce biter, kendi yazısını siler.
+##   Uzak.yolla(hud, player, kisi, tr("…"), [kapının ağzı, köşe…], func() -> bool: return not vardi, {"boy": 1.9})
+## duraklar: hedeften geriye doğru değil, yürüme sırasıyla (Vector3, yer düzeyi). ayar: boy (işaretin hedefin üstündeki yüksekliği)
+static func yolla(hud: Node, player: Node3D, kim: Node3D, yazi: String, duraklar: Array, surer: Callable, ayar := {}) -> void:
+	var son := -2
+	while not gitti([hud, player, kim]) and bool(surer.call()):
+		var i := duraklar.size()      # son durak hedefin kendisi; görülen en ilerideki durak seçilir
+		while i > 0 and not gorulur(player, kim.global_position if i == duraklar.size() else duraklar[i]):
+			i -= 1
+		if i != son and (son == -2 or str(hud.get("_hedef_ham")) == yazi):
+			son = i
+			if i == duraklar.size():
+				hud.call("set_objective", yazi, kim, float(ayar.get("boy", 1.9)))
+			else:
+				hud.call("set_objective", yazi, (duraklar[i] as Vector3) + Vector3(0, 1.3, 0))
+		await player.get_tree().create_timer(YOLLA_ARA, false).timeout
+	if is_instance_valid(hud) and hud.is_inside_tree():
+		_sil(hud, yazi)
+
+
+const YOLLA_ARA := 0.15         # sn: görüş bu arayla yoklanır
+
+
+## Oyuncunun gözünden yer'in göğüs hizasına duvarsız bakılıyor mu
+static func gorulur(player: Node3D, yer: Vector3) -> bool:
+	var cam: Camera3D = player.get("camera")
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, yer + Vector3(0, 1.3, 0), 1)
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	var c := player.get_world_3d().direct_space_state.intersect_ray(q)
+	return c.is_empty() or (c["position"] as Vector3).distance_to(q.to) < 0.6
+
+
 ## Yalnız kendi yazdığını siler: söz bitince aynı karede yazılan sıradaki iş ("meşaleyi al") siliniyor, oyuncu hedefsiz kalıyordu
 static func _sil(hud: Node, yazi: String) -> void:
 	if str(hud.get("_hedef_ham")) == yazi:

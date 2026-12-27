@@ -6,6 +6,7 @@ const KuyuAgzi := preload("res://scripts/level/kuyu_agzi.gd")
 const SuYigini := preload("res://scripts/level/su_yigini.gd")
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
 const IpElleri := preload("res://scripts/player/ip_elleri.gd")
+const BakisYardimi := preload("res://scripts/player/bakis_yardimi.gd")
 ## Bölüm 44 (yalnız Bizans tarafı) — Sarnıç (Tolga · 26 Mayıs 1453, Ayasofya'nın batısı, toprağın altı).
 ## docs/BOLUM_YEREBATAN.md (araştırma ve tasarım).
 ##
@@ -34,6 +35,7 @@ const IpElleri := preload("res://scripts/player/ip_elleri.gd")
 const CisternLevel := preload("res://scripts/level/cistern.gd")
 const YARD := Vector3(-8.0, 0.0, -52.0)
 const WELL := YARD + Vector3(0.0, 0.0, 0.6)
+const AVLU_KAPISI := YARD + Vector3(0.0, 0.0, 4.6)      # güney duvarındaki açıklığın (1,9 m) sokak yanı
 const EUDOKIA_AT := YARD + Vector3(1.6, 0.0, 1.3)
 const HOUSE_DOOR := YARD + Vector3(-3.0, 0.0, -2.6)
 const AVLU_BAS := Vector3(0.1, 0.0, 6.6)      # oyuncu avlu kapısının dışındaki sokakta başlar
@@ -2455,7 +2457,8 @@ func _yard_end() -> void:
 	_kova = _kova_kur(self, yakovos.position + Vector3(0, 1.0, 0))
 	var kova := _kova
 	(func() -> void: yakovos.hold_item(kova, false, false)).call_deferred()
-	var tw_spots := [YARD + Vector3(1.75, 0, -0.9), YARD + Vector3(-3.7, 0, -0.6)]
+	# İkinci komşu suya gelmiştir: testisi kucağında, Eudokia'nın ardında sırasını bekler (duvar dibinde boş duruyordu)
+	var tw_spots := [YARD + Vector3(1.75, 0, -0.9), YARD + Vector3(-1.3, 0, -0.8)]
 	for k in 2:
 		var n := Person.new({"coat": [Color("6a5040"), Color("5a6a7a")][k], "pants": Color("3a3028"), "hat": "none" if k == 0 else "hood",
 			"beard": k == 0, "mustache": true, "hair": Color("3a2a1e")})
@@ -2465,18 +2468,28 @@ func _yard_end() -> void:
 		add_child(n)
 		neighbors.append(n)
 		_yard_tw.append(n)
+	var testi := Node3D.new()
+	add_child(testi)
+	Mutfak.esya(testi, "esya/el/esya_testi", Vector3(0, -0.2, 0), Vector3(0.24, 0.4, 0.24))
+	(func() -> void: _yard_tw[1].hold_item(testi, false, false)).call_deferred()
+	Mutfak.esya(yard, "esya/el/esya_testi", YARD + Vector3(-0.95, 0.04, -1.0), Vector3(0.24, 0.4, 0.24), 50.0)
 	await hud.card([[tr("UI_CH44_PLACE"), 30, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.8)
 	player.frozen = false
 	_capture_mouse()
-	hud.set_objective(tr("UI_OBJ44_RETURN"), eudokia, 1.9)
+	_olu_telefon_cebe()
+	var vardi := [false]      # işaret sokakta avlu kapısını, içeride Eudokia'yı gösterir (duvarın içinden geçiriyordu)
+	Uzak.yolla(hud, player, eudokia, tr("UI_OBJ44_RETURN"), [AVLU_KAPISI], func() -> bool: return not vardi[0])
 	# Eudokia'nın soluna geçer: oyuncunun önünde durup onu sırtıyla örtüyordu
 	Stage.walk_on_ground(yakovos, YARD + Vector3(-2.95, 0, 1.55), func(_x: float, _z: float) -> float: return 0.0, 1.3, eudokia.position)
 	await _yaklas(eudokia, 3.1)
+	vardi[0] = true
 	hud.set_objective("")
 	while hud.chain_busy():      # kilerde başlayan söz bitsin
 		await get_tree().process_frame
+	_olu_telefon_cebe()
+	_bakis = BakisYardimi.kur(self, player)      # serbest dinleyen oyuncunun bakışı konuşana kayar (konuşan kadrajın dışındaydı)
 	# Konuşma boyunca bakış konuşana döner (seçim gelene dek)
 	player.frozen = GameState.autotest      # seçime dek avluda serbest dinler (on sekiz saniye donuktu)
 	eudokia.talking = true
@@ -2512,6 +2525,8 @@ func _yard_end() -> void:
 	_heed(_yard_tw[0])
 	await hud.soz_akisi([["SPK_TOWNSMAN", "D44B_TW_DJINN"]], yanda)
 	player.frozen = true
+	_bakis.queue_free()
+	_bakis = null
 	_heed(player)
 	var pick := 1 if GameState.autotest and GameState.autotest_variant == "blab" else 0
 	var c := await hud.choose(["UI_CH44_KEEP", "UI_CH44_BLAB"], 0.0, pick)
@@ -2616,8 +2631,19 @@ func _kangal(kok: Node3D) -> void:
 		Stage.rope_wrap(kok, Vector3(0, 0, -0.012 + 0.012 * k), 0.075 - 0.004 * k, -0.012, 0.012, 2.0, 0.0125, Color("a48a60"), k * 1.9).rotation_degrees.x = 90.0
 
 
+## Pili biten telefon konuşurken elde durmaz: cebe iner (oyuncu isterse yine çıkarır, camı kapkaradır)
+func _olu_telefon_cebe() -> void:
+	if battery <= 0.0 and player.held_item() == "phone" and player._hand_shown:
+		player.select_item(0, false)
+		player.show_remote(false)
+
+
+var _bakis: Node      # avluda söz sürerken konuşana bakış (BakisYardimi)
+
 ## Avluda dinleyenler konuşana döner (konuşan Tolga'ya bakar)
 func _heed(who: Node3D) -> void:
+	if _bakis != null and who != player:
+		_bakis.call("bak", who, {"cerceve": yakovos if who == eudokia else eudokia})
 	for n in neighbors:
 		if is_instance_valid(n) and n is Person:
 			(n as Person).look_target = player if n == who else who

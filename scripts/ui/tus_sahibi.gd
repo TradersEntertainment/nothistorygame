@@ -12,6 +12,8 @@ extends RefCounted
 ## (37o'da tek basış hem fotoğraf çekiyor hem kanca atıyordu). Dövüşte sol tık yalnız kılıcın/tüfeğindir, sözü geçmez.
 ## Tuş, InputMap'teki olayın aygıt numarası eşleşmez yapılarak alınır: tuş adları (GameState.key_name) ve ayarlar bozulmaz,
 ## yoklayan (Input.is_action_just_pressed) ve olayla dinleyen bütün bölümler birlikte korunur. Basılı tuşa dokunulmaz.
+## Seçim kartı kapanınca sayı tuşları SAYI_MS boyunca çantaya gitmez: kartta "1"e iki kez basan (ya da süresi dolduğu an
+## basan) oyuncunun eline çantanın ilk eşyası geliyordu. Oyuncu `sayi_serbest()` diye sorar.
 ##
 ## Kurulum: Hud kendi içinde kurar (hud.tus); bölüm bir şey yazmaz, istemini hud.set_prompt("[E] …") ile verir, yeter.
 ## Ayar: yeni bir gösterge kendi düğümünü gruba koyar: "is_olcer" (açıkken E onundur) · "ritim_olcer" (açıkken Boşluk
@@ -21,6 +23,7 @@ enum {IKISI, IS, KONUSMA}
 
 const PAY_MS := 450
 const PAY_SINIR_MS := 1600       # hızlı basış payı uzatır ama altyazıdan sonra en çok bu kadar
+const SAYI_MS := 400             # seçim kartı kapandıktan sonra sayı tuşlarının çantaya gitmediği süre
 const KAPALI := 97               # hiçbir aygıtın numarası değil
 
 var hud                          # Hud
@@ -39,6 +42,7 @@ var _e_re := RegEx.new()
 var _b_re := RegEx.new()
 var is_ms := -100000             # E ya da eşya tuşunun basılı olduğu son an
 var istem_donukta := false       # ekrandaki istem oyuncu donukken yazıldı: bölüm ondan iş bekliyor (odak istemi donukta yazılmaz)
+var secim_ms := -100000          # seçim kartının açık olduğu son an
 var _kisi_id := ""
 var _kisi_govde := 0
 var _kisi := false
@@ -67,6 +71,8 @@ func gecti() -> void:
 
 func adim() -> void:
 	var simdi := Time.get_ticks_msec()
+	if hud.is_choosing():
+		secim_ms = simdi
 	if Input.is_action_pressed("interact") or Input.is_action_pressed("use_item"):
 		is_ms = simdi
 	if Input.is_action_just_pressed("advance") and simdi - _son_ms < PAY_MS and simdi - _satir_ms < PAY_SINIR_MS:
@@ -86,6 +92,11 @@ func adim() -> void:
 		_is_var = true
 	if _is_var:
 		_uygula()
+
+
+## Sayı tuşu çantanın mı (seçim kartı açık değil ve az önce kapanmadı)
+func sayi_serbest() -> bool:
+	return Time.get_ticks_msec() - secim_ms >= SAYI_MS
 
 
 ## Vizör açıkken deklanşöre basıldı mı. Tuş bölümden alınana dek (parmak hâlâ E'de, ya da aynı kare) sayılmaz.

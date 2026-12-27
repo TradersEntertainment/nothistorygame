@@ -3762,6 +3762,8 @@ func _item_input(event: InputEvent) -> bool:
 		if k == 4 and event is InputEventJoypadButton:
 			continue
 		if event.is_action_pressed("choice_%d" % k) and k <= n:
+			if hud and hud.tus and not hud.tus.sayi_serbest():
+				return true      # az önce kapanan seçim kartının tuşu
 			select_item(k if held != k else 0)
 			return true
 	if GameState.yeni_basis(event, "use_item"):
