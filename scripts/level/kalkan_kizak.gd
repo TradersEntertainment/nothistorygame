@@ -81,7 +81,7 @@ func cek(hedef: Vector3, dt: float, hiz := 1.4) -> void:
 
 
 func _process(_dt: float) -> void:
-	var f: Callable = ayar["zemin"]
+	var f: Callable = preload("res://scripts/level/yer_sor.gd").bic(ayar["zemin"])
 	if f.is_valid():
 		global_position.y = float(f.call(global_position.x, global_position.z))
 	if not is_visible_in_tree() or (ayar["iz"] as Color).a <= 0.0:

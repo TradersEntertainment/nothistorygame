@@ -91,7 +91,7 @@ func _surun(ileri: float, dt: float) -> void:
 	var q := p + yon.normalized() * HIZ * (1.0 + sin(_f * TAU)) * dt * (1.0 if ileri > 0.0 else 0.5)
 	if _gecer(p, q):
 		player.move_and_collide(Vector3(q.x - p.x, 0, q.z - p.z))
-		var c: Callable = a["zemin"]
+		var c: Callable = preload("res://scripts/level/yer_sor.gd").bic(a["zemin"])
 		if c.is_valid():
 			player.global_position.y = float(c.call(player.global_position.x, player.global_position.z)) + 0.05
 	player.eye_height = GOZ + 0.07 * maxf(0.0, sin(_f * TAU))

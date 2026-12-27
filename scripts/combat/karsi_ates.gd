@@ -94,7 +94,6 @@ func ates() -> void:
 	h.queue_free()
 	GulleIzi.toprak(bolum, q, 1.25)
 	Audio.sfx_at("gulle_yer", q, 3.0, 0.90)
-	Audio.sfx("explosion_small", -8.0, 0.7)
 	var p := player.global_position
 	var d := Vector2(p.x - q.x, p.z - q.z).length()
 	Fx.trauma(clampf(0.75 - d / 22.0, 0.12, 0.7))
@@ -132,8 +131,9 @@ func _perde(h: Node3D) -> void:
 
 ## Zeminin yüksekliği: bölüm vermediyse ışınla (bulunmazsa oyuncunun ayağı)
 func _yer_y(p: Vector3) -> float:
-	if zemin.is_valid():
-		return float(zemin.call(p.x, p.z))
+	var f: Callable = preload("res://scripts/level/yer_sor.gd").bic(zemin)
+	if f.is_valid():
+		return float(f.call(p.x, p.z))
 	var y := Unclip.floor_y(self, p, 3.0, 12.0)
 	return player.global_position.y if is_nan(y) else y
 
