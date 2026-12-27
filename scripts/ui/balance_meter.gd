@@ -14,6 +14,43 @@ var show_keys := false
 var win := 0.0
 ## Rüzgârın yönü ve gücü (-1..1): çubuğun altında o yöne akan oklar (24). 0: çizilmez
 var ruzgar := 0.0
+## KENARA GİTTİKÇE HIZLANAN DENGE (yurut): ibre ortadan ne kadar uzaksa o kadar hızlı kaçar, tuşa basmayan düşer. Kaçış payı
+## olmayan göstergelerde ibre kendi salınımında kalıyor, hiçbir tuşa basmadan geçiliyordu (31o kiriş, 38o küpeşte).
+##   if olcer.yurut(sin(t * 2.1) * 0.5, Input.get_axis("move_left", "move_right"), delta): dus()
+## kacis: ortadan uzaklığın çarpanı (39o damında 0,4; 0: eskisi gibi düz) · guc: tuşun çekişi. Döner: ibre uca vardı mı.
+## Ayarı oynamadan denemek için BalanceMeter.olc(itki(t), kacis, guc) → [tuşsuz kaç sn'de düşer, tuşla ibre en çok nereye gider]
+var kacis := 0.4
+var guc := 1.4
+
+
+func yurut(itki: float, tus: float, delta: float) -> bool:
+	value = adim(value, itki, tus, delta, kacis, guc)
+	return absf(value) >= 1.0
+
+
+## Göstergesi olmayan ya da değeri kendi tutan bölüm için aynı hesap
+static func adim(v: float, itki: float, tus: float, delta: float, p_kacis := 0.4, p_guc := 1.4) -> float:
+	return v + (itki + v * p_kacis + tus * p_guc) * delta
+
+
+static func olc(itki: Callable, p_kacis := 0.4, p_guc := 1.4, en_cok := 60.0) -> Array:
+	var dt := 1.0 / 60.0
+	var v := 0.0
+	var t := 0.0
+	while t < en_cok and absf(v) < 1.0:
+		v = adim(v, itki.call(t), 0.0, dt, p_kacis, p_guc)
+		t += dt
+	var dustu := t if absf(v) >= 1.0 else INF
+	v = 0.0
+	t = 0.0
+	var uc := 0.0
+	while t < en_cok and absf(v) < 1.0:      # botların tuşu: 0,1'i geçince ters yöne 0,9
+		v = adim(v, itki.call(t), -signf(v) * 0.9 if absf(v) > 0.1 else 0.0, dt, p_kacis, p_guc)
+		uc = maxf(uc, absf(v))
+		t += dt
+	return [dustu, uc]
+
+
 ## Gidip gelen ibre (vuruş anı: 32o çivi, tüfeğin harbisi): kenarda düşme uyarısı yok, çubuk titremez, uçlar kızarmaz
 var vurus := false
 var _isik := 0.0

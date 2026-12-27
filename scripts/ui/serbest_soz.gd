@@ -17,7 +17,7 @@ static func soyle(ch: Node, kim: Node3D, sozler: Array, menzil := 5.5) -> void:
 	player.frozen = false
 	var son := [false]
 	var ak := func() -> void:
-		await hud.soz_akisi(sozler, {"konusan": kim, "menzil": menzil})
+		await hud.soz_akisi(sozler, {"konusan": kim, "menzil": menzil, "birakilmaz": true})
 		son[0] = true
 	ak.call()
 	var uzak := false

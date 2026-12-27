@@ -1,7 +1,8 @@
 extends RefCounted
 ## Yürürken süren konuşma: söz akarken oyuncu serbesttir. Konuşanın yanından `menzil`den çok uzaklaşırsa sıradaki söz onu
 ## bekler, dönünce kaldığı yerden sürer; satır kaybolmaz, sıra ve ses aynı kalır. Işınlanan test botunda beklenmez.
-## satirlar: [["SPK_X", "ANAHTAR"], ...]; araya konan Callable o an çalışır (bakış, jest)
+## satirlar: [["SPK_X", "ANAHTAR"], ...]; araya konan Callable o an çalışır (bakış, jest). ayar: hud.soz_akisi'nin tarifi
+## ("is": yolda E bakılan kişinindir · "birakilmaz" · "is_sozu"); hud.kisiyle_konus kalan satırları da düşürür
 
 
 ## İşin gövdesini örten başka etkileşim kutularını kapatır (Asır'ın kutusu tezgâhtaki şapkayı içine alıyor, bakış hep ona
@@ -22,7 +23,7 @@ static func ac(kapali: Array) -> void:
 			(k[0] as CollisionObject3D).collision_layer = k[1]
 
 
-static func oyna(hud: Hud, player: Player, satirlar: Array, yaninda: Node3D = null, menzil := 8.0) -> void:
+static func oyna(hud: Hud, player: Player, satirlar: Array, yaninda: Node3D = null, menzil := 8.0, ayar := {}) -> void:
 	player.frozen = false
 	for s: Variant in satirlar:
 		if s is Callable:
@@ -44,7 +45,7 @@ static func oyna(hud: Hud, player: Player, satirlar: Array, yaninda: Node3D = nu
 				hud.set_objective(cagri, yaninda, 1.9)
 		if cagri != "" and hud._hedef_ham == cagri:
 			hud.set_objective("")
-		await hud.say_chain([s])
+		await hud.soz_akisi([s], ayar)
 
 
 ## Beklenen kişinin adı: satırlardan sahnede ona ait olanı
