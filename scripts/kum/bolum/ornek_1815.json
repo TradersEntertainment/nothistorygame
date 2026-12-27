@@ -2,12 +2,8 @@
  "surum": 1,
  "set": "ova",
  "donem": "1815",
- "zemin": {
-  "tur": "tepeli",
-  "yukseklik": 2.5,
-  "tohum": 21,
-  "siklik": 90
- },
+ "zemin": "camur_1815",
+ "ufuk": "waterloo",
  "hava": {
   "saat": 11.5,
   "hava": "bulutlu",
@@ -425,22 +421,20 @@
   },
   {
    "kimlik": "v0028",
-   "kayit": "agac",
+   "kayit": "es_saha_mese",
    "konum": [
     -34,
     0.0,
     -6
    ],
    "yaw": 196,
-   "olcek": 1.0,
+   "olcek": 0.95,
    "tohum": 1099,
-   "ayar": {
-    "tur": "ihlamur"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0029",
-   "kayit": "agac",
+   "kayit": "es_saha_disbudak",
    "konum": [
     -41,
     0.0,
@@ -449,58 +443,50 @@
    "yaw": 152,
    "olcek": 1.0,
    "tohum": 1136,
-   "ayar": {
-    "tur": "cinar"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0030",
-   "kayit": "agac",
+   "kayit": "es_saha_mese",
    "konum": [
     -30,
     0.0,
     16
    ],
    "yaw": 11,
-   "olcek": 1.0,
+   "olcek": 0.8,
    "tohum": 1173,
-   "ayar": {
-    "tur": "ihlamur"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0031",
-   "kayit": "agac",
+   "kayit": "es_saha_disbudak",
    "konum": [
     38,
     0.0,
     4
    ],
    "yaw": 184,
-   "olcek": 1.0,
+   "olcek": 0.95,
    "tohum": 1210,
-   "ayar": {
-    "tur": "cinar"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0032",
-   "kayit": "agac",
+   "kayit": "es_saha_mese",
    "konum": [
     46,
     0.0,
     -8
    ],
    "yaw": 212,
-   "olcek": 1.0,
+   "olcek": 1.05,
    "tohum": 1247,
-   "ayar": {
-    "tur": "ihlamur"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0033",
-   "kayit": "agac",
+   "kayit": "es_saha_kavak",
    "konum": [
     33,
     0.0,
@@ -509,69 +495,59 @@
    "yaw": 84,
    "olcek": 1.0,
    "tohum": 1284,
-   "ayar": {
-    "tur": "cinar"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0034",
-   "kayit": "agac",
+   "kayit": "es_saha_disbudak",
    "konum": [
     -24,
     0.0,
     30
    ],
    "yaw": 74,
-   "olcek": 1.0,
+   "olcek": 1.1,
    "tohum": 1321,
-   "ayar": {
-    "tur": "ihlamur"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0035",
-   "kayit": "agac",
+   "kayit": "es_saha_mese",
    "konum": [
     22,
     0.0,
     34
    ],
    "yaw": 135,
-   "olcek": 1.0,
+   "olcek": 0.9,
    "tohum": 1358,
-   "ayar": {
-    "tur": "cinar"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0036",
-   "kayit": "agac",
+   "kayit": "es_saha_kavak",
    "konum": [
     -55,
     0.0,
     -30
    ],
    "yaw": 33,
-   "olcek": 1.0,
+   "olcek": 0.95,
    "tohum": 1395,
-   "ayar": {
-    "tur": "ihlamur"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0037",
-   "kayit": "agac",
+   "kayit": "es_saha_mese",
    "konum": [
     60,
     0.0,
     -34
    ],
    "yaw": 169,
-   "olcek": 1.0,
+   "olcek": 1.1,
    "tohum": 1432,
-   "ayar": {
-    "tur": "cinar"
-   }
+   "ayar": {}
   },
   {
    "kimlik": "v0038",
@@ -684,5 +660,104 @@
    "yaw": 0.0
   }
  ],
- "tetikler": []
+ "tetikler": [
+  {
+   "ad": "su_1",
+   "konum": [
+    -4.2,
+    0,
+    -6.8
+   ],
+   "boyut": [
+    4.6,
+    1.0,
+    2.6
+   ],
+   "yaw": 12
+  },
+  {
+   "ad": "su_2",
+   "konum": [
+    -1.8,
+    0,
+    2.2
+   ],
+   "boyut": [
+    3.2,
+    1.0,
+    1.8
+   ],
+   "yaw": -25
+  },
+  {
+   "ad": "su_3",
+   "konum": [
+    -7.6,
+    0,
+    -16.4
+   ],
+   "boyut": [
+    6.0,
+    1.0,
+    2.8
+   ],
+   "yaw": 6
+  },
+  {
+   "ad": "su_4",
+   "konum": [
+    11.6,
+    0,
+    -5.6
+   ],
+   "boyut": [
+    3.4,
+    1.0,
+    2.0
+   ],
+   "yaw": 30
+  },
+  {
+   "ad": "su_iz1",
+   "konum": [
+    16.75,
+    0,
+    -6.4
+   ],
+   "boyut": [
+    0.55,
+    1.0,
+    3.6
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "su_iz2",
+   "konum": [
+    24.2,
+    0,
+    -5.2
+   ],
+   "boyut": [
+    0.55,
+    1.0,
+    3.0
+   ],
+   "yaw": 0
+  },
+  {
+   "ad": "tumsek_1",
+   "konum": [
+    2.6,
+    0.35,
+    -4.4
+   ],
+   "boyut": [
+    2.6,
+    1.0,
+    7.0
+   ],
+   "yaw": 0
+  }
+ ]
 }

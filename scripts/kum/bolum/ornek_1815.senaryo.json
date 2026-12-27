@@ -3,7 +3,7 @@
  "ad": "UI_KUM_ORNEK_AD3",
  "muzik": "",
  "ambiyans": "amb_battle_o",
- "oyuncu": {"nokta": "baslangic", "fes": true},
+ "oyuncu": {"nokta": "baslangic"},
  "kareler": [["hat", "baslangic", "hat", 0.6], ["hat_onu", "hat_onu", "hat", 0.6], ["napolyon", "napolyon_onu", "napolyon", 1.0], ["napolyon_hat", "napolyon_yani", "napolyon", 1.0], ["toplar", "top_arkasi", "toplar", 0.6], ["tabur", "tabur_onu", "tabur", 0.6]],
  "adimlar": [
   {"tur": "git", "varlik": "napolyon", "yari": 2.5, "hedef": "UI_KUM_ORNEK_6"},

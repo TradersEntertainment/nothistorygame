@@ -150,9 +150,18 @@ static func rol_modelleri(rol: Dictionary) -> Array:
 static func _tufek_ver(p: Person, rol: Dictionary, tohum: int, sakin: bool) -> void:
 	if not ResourceLoader.exists(TALIM):
 		return
-	var t: Node = load(TALIM).call("tak", p, String(rol["tufek"]), {"tohum": tohum, "sungu": bool(rol.get("sungu", false))})
+	var t: Node = load(TALIM).call("tak", p, String(rol["tufek"]), _tufek_ayari(rol, tohum))
 	if not sakin and t != null:
 		_tufek_dongu.call_deferred(t)
+
+
+## Rolün "durus" listesi (birlik_talim POZ adları) askerlere karışık dağılır: sırada herkes aynı durmaz
+static func _tufek_ayari(rol: Dictionary, tohum: int) -> Dictionary:
+	var a := {"tohum": tohum, "sungu": bool(rol.get("sungu", false))}
+	var dl: Array = rol.get("durus", [])
+	if not dl.is_empty():
+		a["bekleme"] = String(dl[absi(hash(tohum * 7919 + 13)) % dl.size()])
+	return a
 
 
 static func _tufek_dongu(t: Node) -> void:

@@ -3,7 +3,7 @@ extends Node3D
 ## kayıt noktası, duraklatma menüsü, --autotest botu hazır gelir; bölüm yazan kişi kod yazmaz.
 ## Kurulum: sahnenin köküne bu betiği tak, senaryo_yolu'nu ver (scenes/kum/ornek.tscn örnek)  ·  editörde Oynat (F6)
 ##   koddan: var b := preload("res://scripts/kum/bolum.gd").new(); b.senaryo_yolu = "res://…/ad.senaryo.json"; add_child(b)
-## Senaryo: {"saha": "ad.json", "ad": "UI_…", "muzik": …, "ambiyans": …, "oyuncu": {"nokta": "baslangic", "fes": true},
+## Senaryo: {"saha": "ad.json", "ad": "UI_…", "muzik": …, "ambiyans": …, "oyuncu": {"nokta": "baslangic"} (kılık dönemden gelir; ezmek için "bas", "kol"),
 ##   "kisiler": {"asci": "SPK_KADRI"}, "gizli": ["varlık adı"…], "adimlar": [{"tur": …}, …]}   (yollar senaryo dosyasının yanından)
 ##   "kareler": [["ad", "göz noktası", "bakılan nokta ya da varlık adı", bekleme sn]…]  pencereli bot koşusunda çekilecek bakışlar (kare=KLASÖR)
 ## Adımlar (TURLER). Hepsinde isteğe bağlı: "hedef": yazı anahtarı, "kayit": true (yenilince buradan başlar)
@@ -24,6 +24,7 @@ signal bitti
 signal adim_basladi(no: int, adim: Dictionary)
 
 const TURLER := ["git", "konus", "al", "birak", "kullan", "bekle", "yuru", "gez", "dovus", "savas", "goster", "gizle", "ses", "kart", "kod", "bitir"]
+const Denetim := preload("res://scripts/kum/denetim.gd")
 const KAYIT := "user://kum/bolum_kayit.cfg"
 const KAYIT_BOT := "user://kum/bolum_kayit_bot.cfg"
 const SAVAS := "res://scripts/kum/birlik_savas.gd"
@@ -97,10 +98,14 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	player = Player.new()
+	var kilik := oyuncu_kiligi()
+	player.hand_style = String(kilik["kol"])
 	add_child(player)
 	player.frozen = true
 	hud.set_fade(1.0)
-	hud.set_fez(bool((senaryo.get("oyuncu", {}) as Dictionary).get("fes", true)))
+	hud.set_fez(String(kilik["bas"]) == "fes")
+	if String(kilik["bas"]) != "fes":
+		player.outfit_enabled = false      # bu dönemde takılacak fes yok: kıyafet tuşu onu geri getirmesin
 	if senaryo.has("telsiz"):          # Zaman Bürosu'yla konuşulan bölümde sinyal göstergesi (0–4)
 		hud.set_signal(int(senaryo["telsiz"]))
 	kum = KumSahne.new()
@@ -156,6 +161,18 @@ static func _giren(n: Node) -> void:
 	if n.scene_file_path != _cikan:
 		_cikan = ""
 	(Engine.get_main_loop() as SceneTree).root.child_entered_tree.disconnect(_giren)
+
+
+## Oyuncunun kılığı: dönem paketinin "oyuncu" alanı {"bas": "fes" | "", "kol": "tolga" | "nihat" | "hikmet"}; senaryonun "oyuncu" alanı onu ezer
+func oyuncu_kiligi() -> Dictionary:
+	var k := {"bas": "fes", "kol": "tolga"}
+	if belge.donem != "":
+		k.merge(KumKatalog.Donem.oku(belge.donem).get("oyuncu", {}), true)
+	var o: Dictionary = senaryo.get("oyuncu", {})
+	if o.has("fes"):
+		k["bas"] = "fes" if bool(o["fes"]) else ""
+	k.merge({"bas": o.get("bas", k["bas"]), "kol": o.get("kol", k["kol"])}, true)
+	return k
 
 
 # --- Denetim ----------------------------------------------------------------------------------------------------------
@@ -864,6 +881,7 @@ func _bot_acilis() -> bool:
 			_kayit_sil()
 			_kayit_adim = 0
 			await _bakislar()
+			await _kurulum_bak()
 			_oyuncu_koy(_baslangic())
 		1:
 			_bak(_bastan and _kayit_adim == 0 and GameState.kayitsiz_sahne() != "", "basa_don adim=%d" % _kayit_adim)
@@ -882,7 +900,36 @@ func _bakislar() -> void:
 		var ad := String(k[2])                      # bakılan: nokta (göz hizası) ya da adlı varlık (ortası)
 		player.face(_merkez(kum.varlik_adli(ad)) if not belge.varlik_adli(ad).is_empty() else kum.nokta_dugum(ad).global_position + Vector3(0, 1.5, 0))
 		await get_tree().create_timer(float(k[3]) if k.size() > 3 else 0.5, false).timeout
+		var hd := _merkez(kum.varlik_adli(ad)) if not belge.varlik_adli(ad).is_empty() else kum.nokta_dugum(ad).global_position + Vector3(0, 1.5, 0)
+		if not Denetim.goruste(player.camera, hd):
+			_bak(false, "kare_%s bakilan=%s goruste_degil" % [k[0], ad])
 		await _kare("bakis_" + String(k[0]))
+
+
+## Belgede yazan her şey gerçekten geldi mi: gelmeyeni görmeyen bot PASS diyemez
+func _kurulum_bak() -> void:
+	var e := Denetim.eksikler(kum, senaryo.get("gizli", []))
+	for h: String in e:
+		print("KUMBOLUM eksik " + h)
+	_bak(e.is_empty(), "kurulum varlik=%d eksik=%d" % [belge.varliklar.size(), e.size()])
+	if DisplayServer.get_name() == "headless":
+		return
+	for v: Dictionary in belge.varliklar:            # tabur, kamera ona bakarken asker çiziyor mu
+		if String(v["kayit"]) != "tabur":
+			continue
+		var d := kum.varlik_dugum(String(v["kimlik"]))
+		if d == null:
+			continue
+		var m := _merkez(d)
+		var goz := m + d.global_basis.z.normalized() * 24.0
+		player.global_position = Vector3(goz.x, kum.zemin_y(goz.x, goz.z) + 0.05, goz.z)
+		player.face(m)
+		await get_tree().create_timer(0.6, false).timeout
+		if not is_inside_tree():
+			return
+		var say := Denetim.tabur_cizimi(d)
+		var ist := int((v["ayar"] as Dictionary).get("sayi", 1))
+		_bak(say >= ist * 0.5, "tabur %s cizilen=%d sayi=%d" % [v["kimlik"], say, ist])
 
 
 func _bak(ok: bool, ad: String) -> void:
@@ -916,7 +963,10 @@ func _kare(ad: String) -> void:
 		if not is_inside_tree():
 			return
 	DirAccess.make_dir_recursive_absolute(kl)
-	get_viewport().get_texture().get_image().save_png(kl.path_join(ad + ".png"))
+	var r := get_viewport().get_texture().get_image()
+	var ok := not Denetim.kare_bos(r) and r.save_png(kl.path_join(ad + ".png")) == OK
+	if not ok:
+		_bak(false, "kare_%s bos ya da yazilamadi" % ad)
 
 
 func _bot_gez() -> void:

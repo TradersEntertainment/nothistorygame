@@ -26,6 +26,7 @@ extends Node3D
 const Nokta := preload("res://scripts/kum/nokta.gd")
 const Tetik := preload("res://scripts/kum/tetik.gd")
 const KumArazi := preload("res://scripts/kum/arazi.gd")
+const ZeminParca := preload("res://scripts/kum/zemin_parca.gd")
 const KumHava := preload("res://scripts/kum/hava.gd")
 const Gezen := preload("res://scripts/kum/gezen.gd")
 const Sohbet := preload("res://scripts/npc/sohbet.gd")
@@ -42,6 +43,7 @@ var arazi := KumArazi.new()
 var cevre := {}                # cevre_kur'un döndürdüğü
 var _cevre_ayar := {}
 var _arazi_iz := ""            # araziyi belirleyen metin (değişince yeniden kurulur)
+var _parca: Node3D             # adı yazan zeminin (zeminler.json) kurulu parçası
 var _baglar: Array = []        # sohbet halkaları, gezenler, topçu döngüleri
 
 
@@ -77,7 +79,7 @@ func temizle() -> void:
 	eksik_kayitlar.clear()
 	_bag_coz()
 	for c in get_children():
-		if String(c.name) == "Cevre":
+		if String(c.name) == "Cevre" or c == _parca:
 			continue
 		remove_child(c)
 		c.free()
@@ -200,11 +202,24 @@ func arazi_hesapla() -> bool:
 	if String(z.get("tur", "duz")) == "yok":
 		z["tur"] = "duz"
 		oyuk.clear()
-	var iz := str(z) + ("" if String(z.get("tur", "duz")) == "duz" else str(duz)) + str(oyuk)
+	var parcali := ZeminParca.var_mi("zemin", String(z.get("tur", "duz")))
+	var pa := ZeminParca.ayar(belge, z) if parcali else {}
+	if parcali and not oyuk.is_empty():
+		push_error("KUMREF zemin=%s: siper ve hendek bu zemini oymaz" % z["tur"])
+		print("KUMREF zemin=%s oyuk=%d oyulmadi" % [z["tur"], oyuk.size()])
+		oyuk.clear()
+	var iz := str(z) + ("" if String(z.get("tur", "duz")) == "duz" or parcali else str(duz)) + str(oyuk) + str(pa)
 	if iz == _arazi_iz:
 		return false
 	_arazi_iz = iz
+	if is_instance_valid(_parca):
+		if _parca.get_parent():
+			_parca.get_parent().remove_child(_parca)
+		_parca.free()
+	_parca = ZeminParca.kur(self, z, pa) if parcali else null
 	arazi = KumArazi.new()
+	if parcali:
+		arazi.dis = Callable(_parca, "_y")
 	arazi.ayarla(z, duz, oyuk)
 	return true
 
@@ -231,7 +246,21 @@ func cevre_kur(ayar := {}) -> Dictionary:
 	if ortam:
 		cevre.merge(KumHava.kur(c, belge.hava, zemin_y), true)
 	_zemin_kur(c, ortam)
+	_ufuk_kur(c)
 	return cevre
+
+
+## Adıyla yazılmış ufuk ("ufuk": "waterloo"): yalnız kendi başına sahada; başka sahnenin içine gömülende yok
+func _ufuk_kur(c: Node3D) -> void:
+	if belge.ufuk == "" or not _cevre_ayar.get("ortam", true) or not _cevre_ayar.get("zemin", true) or _cevre_ayar.get("sinir", Vector2.ZERO) != Vector2.ZERO:
+		return
+	var engel := _iz_kovasi(6.0)
+	ZeminParca.ufuk_kur(c, belge.ufuk, func(x: float, z: float, pay: float) -> bool: return _izde(engel, x, z, pay), func(x: float, z: float) -> float: return arazi.y(x, z))
+
+
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE and is_instance_valid(_parca) and _parca.get_parent() == null:
+		_parca.free()
 
 
 ## Yalnız zemini yeniler (editör: tepede ev taşınınca gök yeniden kurulmasın)
@@ -244,11 +273,23 @@ func zemin_yenile() -> void:
 		c.remove_child(eski)
 		eski.free()
 	_zemin_kur(c, _cevre_ayar.get("ortam", true))
+	var uf := c.get_node_or_null("Ufuk")
+	if uf and _parca == null:              # tepeler değişti: ağaçlar yeni zemine otursun
+		c.remove_child(uf)
+		uf.free()
+		_ufuk_kur(c)
 
 
 func _zemin_kur(c: Node3D, ortam: bool) -> void:
 	var z := zemin_ayari()
 	if not _cevre_ayar.get("zemin", true) or String(z.get("tur", "duz")) == "yok":
+		if _parca and _parca.get_parent() == self:
+			remove_child(_parca)           # zemini sahne kendisi kuruyor: parça yalnız yüksekliği verir
+		return
+	if _parca:
+		if _parca.get_parent() == null:
+			add_child(_parca)
+		cevre["zemin"] = _parca
 		return
 	var kap := Node3D.new()
 	kap.name = "ZeminKap"
@@ -268,21 +309,26 @@ func _zemin_kur(c: Node3D, ortam: bool) -> void:
 			{"tut": func(x: float, zz: float) -> bool:
 				if arazi.oyuk_derinlik(x, zz) > 0.05 or (arazi.su_var() and arazi.y(x, zz) < KumArazi.SU_Y + 0.7):
 					return false
-				for r: Array in engel.get(Vector2i(floori(x / IZ_KOVA), floori(zz / IZ_KOVA)), []):
-					var l := (Vector2(x, zz) - (r[0] as Vector2)).rotated(float(r[1])).abs()
-					if l.x < (r[2] as Vector2).x and l.y < (r[2] as Vector2).y:
-						return false
-				return true})
+				return not _izde(engel, x, zz)})
+
+
+## Nokta ayak izlerinden birinin içinde mi (pay: çevresindeki açıklık, m)
+static func _izde(engel: Dictionary, x: float, z: float, pay := 0.0) -> bool:
+	for r: Array in engel.get(Vector2i(floori(x / IZ_KOVA), floori(z / IZ_KOVA)), []):
+		var l := (Vector2(x, z) - (r[0] as Vector2)).rotated(float(r[1])).abs()
+		if l.x < (r[2] as Vector2).x + pay and l.y < (r[2] as Vector2).y + pay:
+			return true
+	return false
 
 
 const IZ_KOVA := 8.0
 const NOKTA_ACIK := 2.4          # noktaların çevresi (m): oyuncu çalının içinde doğmaz, bakış yeri kapanmaz
 
 ## Ayak izleri karelere bölünür: her ot yalnız yakınındaki izlere bakar
-func _iz_kovasi() -> Dictionary:
+func _iz_kovasi(pay := 0.0) -> Dictionary:
 	var out := {}
 	for r: Array in _ayak_izleri():
-		var u := (r[2] as Vector2).length()
+		var u := (r[2] as Vector2).length() + pay
 		var o: Vector2 = r[0]
 		for i in range(floori((o.x - u) / IZ_KOVA), floori((o.x + u) / IZ_KOVA) + 1):
 			for j in range(floori((o.y - u) / IZ_KOVA), floori((o.y + u) / IZ_KOVA) + 1):

@@ -28,6 +28,7 @@ const BOLUM := "res://scripts/kum/bolum.gd"
 const Donem := preload("res://scripts/kum/donem.gd")
 const KumArazi := preload("res://scripts/kum/arazi.gd")
 const KumHava := preload("res://scripts/kum/hava.gd")
+const ZeminParca := preload("res://scripts/kum/zemin_parca.gd")
 const BOLUMLER := "res://scripts/kum/bolum/"
 const PAKET := "◆ "
 const KOY_KIPLERI := ["tek", "dizi", "firca"]
@@ -178,7 +179,7 @@ func _cevre_kur() -> void:
 
 
 func _cevre_metni() -> String:
-	return "%s|%s|%s|%s" % [belge.set_ad, belge.donem, str(belge.hava), str(belge.zemin)]
+	return "%s|%s|%s|%s|%s" % [belge.set_ad, belge.donem, str(belge.hava), str(belge.zemin), belge.ufuk]
 
 
 func _kamera_zemin() -> void:
@@ -1395,7 +1396,7 @@ func _sag_boy() -> void:
 ## Sahne ayarları (seçim yokken sağ panelde): dönem, zemin, saat, hava. Belgenin donem/zemin/hava alanlarına yazılır
 static func _sahne_tablo() -> Dictionary:
 	var K := KumKatalog
-	return {"donem": K._sec([""] + Donem.liste(), ""), "tur": K._sec(KumArazi.TURLER, "duz"), "yukseklik": K._sayi(1.0, 40.0, 0.5, 5.0), "siklik": K._sayi(20.0, 200.0, 5.0, 70.0),
+	return {"donem": K._sec([""] + Donem.liste(), ""), "tur": K._sec(KumArazi.TURLER + ZeminParca.adlar("zemin"), "duz"), "ufuk": K._sec([""] + ZeminParca.adlar("ufuk"), ""), "yukseklik": K._sayi(1.0, 40.0, 0.5, 5.0), "siklik": K._sayi(20.0, 200.0, 5.0, 70.0),
 		"tohum": K._sayi(1, 999, 1, 1), "saat": K._sayi(0.0, 23.5, 0.5, 13.0), "hava": K._sec(KumHava.HAVALAR, "acik"), "sis": K._sayi(0.0, 1.0, 0.05, 0.0)}
 
 
@@ -1405,18 +1406,25 @@ func _sahne_paneli() -> void:
 	var deger := {"donem": belge.donem}
 	deger.merge(z)
 	deger.merge(belge.hava)
+	deger["ufuk"] = belge.ufuk
 	Ayar.kur(_sag_kutu, _sahne_tablo(), deger, {}, sahne_ayarla)
 	for b: OptionButton in _sag_kutu.find_children("*", "OptionButton", false, false):      # dönem adları paketten
 		for i in b.item_count:
 			for d: String in Donem.liste():
 				if b.get_item_text(i) == Ayar.secenek_ad(d):
 					b.set_item_text(i, Donem.ad(d))
+			for alan: String in ["zemin", "ufuk"]:
+				for x: String in ZeminParca.adlar(alan):
+					if b.get_item_text(i) == Ayar.secenek_ad(x):
+						b.set_item_text(i, ZeminParca.ad(alan, x))
 
 
 func sahne_ayarla(ad: String, deger: Variant) -> void:
 	_degistir(func() -> void:
 		if ad == "donem":
 			belge.donem = String(deger)
+		elif ad == "ufuk":
+			belge.ufuk = String(deger)
 		elif ad in ["saat", "hava", "sis"]:
 			belge.hava[ad] = deger
 		else:
@@ -2069,6 +2077,7 @@ func _oto_araclar() -> void:
 	_bak(not kum.arazi.duz_mu() and fark < 0.01, "tepeli_yerlesme fark=%.3f" % fark)
 	await _oto_kareler()
 	var ks: Array = belge.varliklar.map(func(v: Dictionary) -> String: return String(v["kayit"]))
+	await _oto_adli_zemin()
 	belge = KumBelge.coz(once)
 	_esitle()
 	await _bekle(2)
@@ -2107,6 +2116,28 @@ func _oto_senaryo() -> void:
 	await _bekle(2)
 	await _kare("52_senaryo_paneli", true)
 	senaryo_ac(false)
+
+
+## Adı yazan her zemin ve ufuk (zeminler.json) seçilince geliyor mu, varlıklar yeni zemine oturuyor mu, belgede adıyla mı yazılıyor
+func _oto_adli_zemin() -> void:
+	for x: String in ZeminParca.adlar("zemin"):
+		sahne_ayarla("tur", x)
+		await _bekle(3)
+		var fark := 0.0
+		for v: Dictionary in belge.varliklar:
+			if not v.has("uc"):
+				var p: Vector3 = v["konum"]
+				fark = maxf(fark, absf(kum.varlik_dugum(String(v["kimlik"])).position.y - p.y - kum.arazi.y(p.x, p.z)))
+		_bak(kum.get_node_or_null("ZeminParca") != null and fark < 0.01, "adli_zemin %s fark=%.3f" % [x, fark])
+		_bak(KumBelge.coz(belge.metin()).zemin.get("tur", "") == x, "adli_zemin_yazim " + x)
+	for x: String in ZeminParca.adlar("ufuk"):
+		sahne_ayarla("ufuk", x)
+		await _bekle(3)
+		_bak(kum.get_node_or_null("Cevre/Ufuk") != null and KumBelge.coz(belge.metin()).ufuk == x, "ufuk " + x)
+		if x == ZeminParca.adlar("ufuk")[0]:
+			_bak_kamera(Vector3(0, 0, 20), 60.0)
+			await _bekle(10)
+			await _kare("55_adli_zemin", true)
 
 
 ## Her dönemin paleti: dönemin hazır girdileri ve eşya kütüphanesinde ona uyan her model düğme olarak çıkıyor mu

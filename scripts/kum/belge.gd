@@ -13,6 +13,7 @@ extends RefCounted
 ##   belge: "donem": "1453" (scripts/kum/donem), "zemin": {tur, yukseklik, tohum, siklik, yore} (KumArazi), "hava": {saat, hava, sis} (KumHava)
 ##   varlık: "ad": senaryonun ve öteki varlıkların andığı ad; "uc": [x, y, z] çizgi varlığın öteki ucu (sur, siper, hendek)
 ## konum.y ZEMİNİN ÜSTÜNDEKİ yüksekliktir (0 = yere basar): arazi değişince hiçbir şey havada ya da gömük kalmaz.
+##     "zemin" adlı da olur: "zemin": "camur_1815" · "ufuk": "waterloo" (adlar: scripts/kum/veri/zeminler.json, kuran: zemin_parca.gd)
 ## "set": sahnenin temeli (scripts/kum/veri/setler.json: ova, tepe, kiyi, vadi, bos…); "zemin" ve "hava" onu ezer.
 ##
 ## Bayt kararlılığı: metin elle yazılır (JSON.stringify'a güvenilmez). Anahtar sırası yukarıdaki gibi sabit; "ayar" ve
@@ -36,6 +37,7 @@ var goc := {}
 var donem := ""
 var zemin := {}
 var hava := {}
+var ufuk := ""                 # zeminler.json "ufuk" adı ("waterloo"); boşsa ufukta bir şey yok
 var hatalar: Array = []
 
 const NOKTA_TURLERI := ["baslangic", "konusmaci", "bakis", "dogma"]
@@ -70,10 +72,13 @@ static func coz(metin: String) -> KumBelge:
 	b.donem = String(kd.get("donem", ""))
 	for alan: String in ["zemin", "hava"]:
 		var z: Variant = kd.get(alan, {})
+		if z is String and alan == "zemin":        # yalnız adı: "zemin": "camur_1815"
+			z = {"tur": z}
 		if z is Dictionary:
 			b.set(alan, _ayar_yuv(z))
 		else:
 			b._hata("%s nesne değil" % alan)
+	b.ufuk = String(kd.get("ufuk", ""))
 	var g: Variant = kd.get("goc", {})
 	if g is Dictionary:
 		for k: Variant in (g as Dictionary).keys():
@@ -184,7 +189,9 @@ func metin() -> String:
 	if donem != "":
 		s.append("  \"donem\": %s," % JSON.stringify(donem))
 	if not zemin.is_empty():
-		s.append("  \"zemin\": %s," % _deger_s(zemin))
+		s.append("  \"zemin\": %s," % _deger_s(zemin["tur"] if zemin.size() == 1 and zemin.has("tur") and adli_zemin(String(zemin["tur"])) else zemin))
+	if ufuk != "":
+		s.append("  \"ufuk\": %s," % JSON.stringify(ufuk))
 	if not hava.is_empty():
 		s.append("  \"hava\": %s," % _deger_s(hava))
 	s.append("  \"varliklar\": [")
@@ -207,6 +214,11 @@ func metin() -> String:
 	s.append("  \"goc\": %s" % _deger_s(goc))
 	s.append("}")
 	return "\n".join(s) + "\n"
+
+
+## Zemin zeminler.json'daki bir ad mı (belgede yalnız adıyla yazılır)
+static func adli_zemin(ad: String) -> bool:
+	return bool(load("res://scripts/kum/zemin_parca.gd").call("var_mi", "zemin", ad))
 
 
 ## Tek varlığın kararlı metni (belgedeki satırı; editör değişiklik karşılaştırmasında kullanır)

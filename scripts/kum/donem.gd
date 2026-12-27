@@ -2,7 +2,8 @@ extends RefCounted
 ## DÖNEM PAKETİ (Kum Havuzu): bir dönemin adı, tarafları, renkleri, kadrosu, eşyası, askerlerinin işi kodda değil VERİDE durur.
 ## Kurulum:  const Donem := preload("res://scripts/kum/donem.gd")  ·  Donem.oku("1453")["taraflar"]  ·  Donem.kadro("1815")
 ## Yeni dönem: scripts/kum/donem/<ad>.json yaz (1453.json örnek); kod değişmez. Alanlar: ad {tr,en}, yil, zemin, hava, kadro [desen],
-##   modeller [desen], birlikler [desen], taraflar {kimlik: {ad, renkler, dusman}}, roller {kimlik: {ad, taraf, model[], silah, is, dongu}}, hazir [palet girdisi]
+##   modeller [desen], birlikler [desen], taraflar {kimlik: {ad, renkler, dusman}}, roller {kimlik: {ad, taraf, model[], silah, is, dongu}}, hazir [palet girdisi],
+##   oyuncu {"bas": "fes" | "", "kol": "tolga" | "nihat" | "hikmet"} (o dönemde oynayan kişinin başı ve kolu)
 ## Desen: "biz_*" gibi; "-" ile başlayan çıkarır. "genel" her döneme uyar.
 
 const DIZIN := "res://scripts/kum/donem/"

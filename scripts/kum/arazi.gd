@@ -2,6 +2,7 @@ extends RefCounted
 ## KUM ZEMİNİ: belgedeki "zemin" ayarından yükseklik işlevi (düz, tepeli, sırt, kıyı, vadi), varlıkların istediği düzlük ve oyuklar,
 ## görünen arazi ağı ve çarpışması. Düz ve oyuksuz zeminde kurulmaz (KumOva levhası yeter).
 ## Kurulum: const KumArazi := preload("res://scripts/kum/arazi.gd"); var a := KumArazi.new(); a.ayarla({"tur": "tepeli", "yukseklik": 6, "tohum": 3}, duzler, oyuklar); a.kur(host)  ·  a.y(x, z)
+## Adlı zemin (zemin_parca.gd): `dis` verilirse yükseklik o parçadan okunur, bu dosya ağ kurmaz.
 ## Ayarlar: tur, yukseklik (m), tohum, siklik (tepe genişliği m), yore (Zemin.YORELER), ot (true: yer örtüsü). duz/oyuk: bkz. ekle_duz
 
 const Zemin := preload("res://scripts/level/zemin.gd")
@@ -22,12 +23,13 @@ var _nz := FastNoiseLite.new()
 const KOVA := 20.0
 var _kova_d := {}            # Vector2i -> [duz sıra no]: yüzlerce yapıda her nokta bütün listeyi gezmesin
 var _kova_o := {}
+var dis := Callable()       # adlı zemin parçasının yükseklik işlevi (x, z) -> float; boşsa zemini bu dosya hesaplar
 
 
 func ayarla(p: Dictionary, p_duz: Array = [], p_oyuk: Array = []) -> void:
 	ayar = VARSAYILAN.duplicate()
 	ayar.merge(p, true)
-	if not TURLER.has(String(ayar["tur"])):
+	if not dis.is_valid() and not TURLER.has(String(ayar["tur"])):
 		push_error("KUMREF zemin=%s" % ayar["tur"])
 		print("KUMREF zemin=%s" % ayar["tur"])
 	_nz.seed = int(ayar["tohum"])
@@ -39,7 +41,7 @@ func ayarla(p: Dictionary, p_duz: Array = [], p_oyuk: Array = []) -> void:
 	_kova_o.clear()
 	for i in oyuklar.size():
 		_kovala(_kova_o, oyuklar[i], i, 0.0)
-	if String(ayar["tur"]) != "duz":
+	if String(ayar["tur"]) != "duz" and not dis.is_valid():
 		for d: Dictionary in p_duz:
 			ekle_duz(d)
 
@@ -69,7 +71,7 @@ func ekle_duz(d: Dictionary) -> void:
 
 
 func duz_mu() -> bool:
-	return String(ayar["tur"]) == "duz" and oyuklar.is_empty()
+	return String(ayar["tur"]) == "duz" and oyuklar.is_empty() and not dis.is_valid()
 
 
 func su_var() -> bool:
@@ -103,6 +105,8 @@ static func _yerel(p: Vector2, d: Dictionary) -> Vector2:
 
 
 func y(x: float, z: float) -> float:
+	if dis.is_valid():
+		return dis.call(x, z)
 	var h := _ham(x, z)
 	var kv: Array = _kova_d.get(Vector2i(floori(x / KOVA), floori(z / KOVA)), [])
 	if not kv.is_empty():
