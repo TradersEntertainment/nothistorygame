@@ -545,6 +545,8 @@ func _run() -> void:
 
 
 func _update_objective() -> void:
+	if _progress >= GOAL or _outcome != "":      # duvar yıkıldı, sulh konuşuluyor: geç kalan bir söz sonu "kaz, tavanı dik" hedefini geri getirmesin
+		return
 	var line := (tr("UI_OBJ10L") % [_progress * 2, GOAL * 2, int(ceil(_candle)), ""]).strip_edges()
 	var kritik := _unsupported >= 2
 	if kritik:
@@ -2345,6 +2347,7 @@ func _drop_pick() -> void:
 ## yolunda ekmek de Dragan'dan)
 const SOFRA := Vector3(0.0, 0.0, -SEG * GOAL - 3.05)
 const SOMUN_TUT := {"kase": "-", "kenar": 0.085, "el_alt": 0.05, "alcak": 0.24, "onde": 0.46, "gelis": 0.7}      # iki avuçta somun
+const SOFRA_YERI: Array[Vector3] = [Vector3(0.30, 0.12, 0.12), Vector3(0.10, -0.18, 0.09), Vector3(0, -0.02, 0.07), Vector3(-0.42, -0.22, 0.08), Vector3(-0.20, 0.13, 0.13), Vector3(-0.20, 0.29, 0.12)]      # x, z, yarıçap: peynir, zeytin, mum, testi, ekmek
 var _sofra_hazir := false
 var _somun: Node3D            # ikiye bölünmüş somunun oyuncuya yakın yarısı
 
@@ -2355,7 +2358,12 @@ func _spread(leb := false) -> void:
 		var yer := func(u: float, v: float) -> Vector3:
 			var x := (u - 0.5) * 1.15
 			var z := (v - 0.5) * 0.85
-			return Vector3(x, 0.016 + 0.036 * absf(Lagim._g(Vector3(x, 2, z), 7.0)), z)
+			var kir := 0.016 + 0.036 * absf(Lagim._g(Vector3(x, 2, z), 7.0))
+			for q: Vector3 in SOFRA_YERI:      # eşyanın altında bez basık (mumun tablası, zeytin çanağı kırışığa gömülüyordu)
+				kir = lerpf(0.027, kir, smoothstep(q.z, q.z + 0.05, Vector2(x - q.x, z - q.y).length()))
+			# Kenarları toprağa iner (oda zemininin yüksekliği: Lagim.oda SOFRA'nın 0,55 m gerisinde kurulu); havada duruyordu
+			var yer_y := Lagim.zemin_y(x, z + 0.55, 2.45) - 0.016
+			return Vector3(x, lerpf(yer_y, maxf(kir, yer_y), smoothstep(0.0, 0.12, minf(0.575 - absf(x), 0.425 - absf(z)))), z)
 		var bm := StandardMaterial3D.new()
 		bm.albedo_color = Color("8f7f60")
 		bm.roughness = 1.0

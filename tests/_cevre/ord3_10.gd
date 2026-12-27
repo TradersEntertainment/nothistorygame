@@ -208,7 +208,7 @@ func elci_yolu() -> void:
 	await o.kadar(func(): return pl.frozen, 3.0)
 	await o.kadar(func(): return not pl.frozen, 20.0)
 	await o.kare("iceri_isaret")
-	await o.git(Vector3(0, 0, -52.25), 15.0, false, 0.4)
+	await o.git(Vector3(0, 0, -51.2), 15.0, false, 0.4)
 	await o.seri("elci_kos", 5, 0.5)
 	o.gec = true
 	await o.kadar(func(): return hud._choice_box.visible, 40.0)
