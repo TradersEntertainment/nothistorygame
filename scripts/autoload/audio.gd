@@ -466,7 +466,7 @@ func _soz_onceligi() -> void:
 	var k := AudioEffectCompressor.new()
 	k.sidechain = &"Voice"
 	k.threshold = -32.0
-	k.ratio = 1.5
+	k.ratio = 1.2      # gerçekte söz sürerken 4-7 dB iner (1,5 yazılınca 9-13 dB iniyordu: Godot payı 2,08 ile çarpar; ölçüm: kompresor_dene)
 	k.attack_us = 20000.0
 	k.release_ms = 350.0
 	AudioServer.add_bus_effect(i, k, 0)
@@ -478,7 +478,7 @@ func _soz_onceligi() -> void:
 	AudioServer.add_bus_effect(i, alt, 0)
 	var g := AudioEffectCompressor.new()
 	g.threshold = -12.0
-	g.ratio = 2.0
+	g.ratio = 1.32      # Godot eşiği aşan payı 2,08 ile çarpar: 1,32 yazılınca gerçekte 2:1 basar (2,0 yazılınca top 11 dB eziliyordu)
 	g.attack_us = 4000.0
 	g.release_ms = 250.0
 	AudioServer.add_bus_effect(i, g)
