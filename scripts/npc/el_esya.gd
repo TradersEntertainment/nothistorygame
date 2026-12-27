@@ -3,6 +3,7 @@ class_name ElEsya
 ##   çıkarır; koy(): eli hedefe uzanır, değdiği karede eşya orada kalır; cebe(): küçük eşyayı kuşağına sokar; bas(): eli indirip basar.
 ## Nasıl kurulur: await ElEsya.koy(kisi, dunya_donusumu) · await ElEsya.al(kisi, esya, oku) · ElEsya.bas(kisi, nokta, degince).
 ##   Person/Rig hold_item ve release_item bu yoldan kendiliğinden geçer (sahne bir şey yapmaz); yer verilecekse koy/al çağrılır.
+##   Person olmayan (asker, Hikmet) için kısa yol: eşya el kuşak hizasından geçerken çıkar, el kuşağa inince girer (_basit_al, _basit_cebe).
 ## Ayarları: aşağıdaki süreler ve kuşak yeri; CEP (kuşağa sığan en büyük eşya); esyada "kaba" imi: kuşağa girmez (dolu bardak, kâse).
 
 const UZAN := 0.42             # elin hedefe varışı (sn)
@@ -33,11 +34,14 @@ const DUZELT_EN := 0.12        # bu düzeltmenin en çoğu (m)
 
 ## Hareket görülecek mi: test hızlı yolda, kamera uzakta ya da arkası dönükse eşya eskisi gibi hemen gelir gider
 static func canli(rg: Rig) -> bool:
-	var p := rg.owner as Person if rg != null else null
-	if p == null or not p.is_inside_tree() or not p.is_visible_in_tree() or Handover.instant():
+	if rg == null or not rg.owner is Person or not _gorulur(rg.owner):
 		return false
-	var gd := p.get_node_or_null("GDeri")
-	if gd == null or not gd.has_method("giyili") or not gd.giyili():
+	var gd: Node = rg.owner.get_node_or_null("GDeri")
+	return gd != null and gd.has_method("giyili") and gd.giyili()
+
+
+static func _gorulur(p: Node3D) -> bool:
+	if p == null or not p.is_inside_tree() or not p.is_visible_in_tree() or Handover.instant():
 		return false
 	for h in p.get_tree().get_nodes_in_group("hud"):
 		if h is Hud and (h as Hud)._fade != null and (h as Hud)._fade.color.a > 0.9:
@@ -85,15 +89,19 @@ static func kutu(m: Node3D) -> AABB:
 
 ## Rig.hold_item kuşaktan mı çıkarsın: küçük, daha hiçbir yerde durmayan eşya; eli başka işte olmayan, ayakta ya da oturan kişi
 static func alinir(rg: Rig, m: Node3D) -> bool:
-	var p := rg.owner as Person
-	return m != null and not m.is_inside_tree() and rg.activity in DURUS and p._uzan_w <= 0.0 and cebe_sigar(m) \
+	var w = rg.owner.get("_uzan_w")
+	return m != null and not m.is_inside_tree() and rg.activity in DURUS and (w == null or float(w) <= 0.0) and cebe_sigar(m) \
 			and Time.get_ticks_msec() - rg.uzandi > UZANDI_MS
 
 
 static func eldeki(p: Person) -> Node3D:
-	if p == null or p.rig == null or not is_instance_valid(p.rig._held) or p.rig._held.get_child_count() == 0:
+	return _tutulan(p.rig) if p != null else null
+
+
+static func _tutulan(rg: Rig) -> Node3D:
+	if rg == null or not is_instance_valid(rg._held) or rg._held.get_child_count() == 0:
 		return null
-	return p.rig._held.get_child(0) as Node3D
+	return rg._held.get_child(0) as Node3D
 
 
 static func _kusak(p: Person) -> Vector3:
@@ -374,13 +382,17 @@ static func oyuncuya(p: Person, pl: Player) -> void:
 
 ## KALDIRMA (Rig.release_item, hedefsiz): küçük eşya kuşağa iner, orada gövdenin içinde örtülünce silinir. Döner: hareket başladı mı
 static func cebe(rg: Rig) -> bool:
+	if not rg.owner is Person:
+		return _basit_cebe(rg)
 	if not canli(rg):
 		return false
 	var p := rg.owner as Person
 	var m := eldeki(p)
 	if m == null or not m.is_visible_in_tree() or p._devir_veren or not rg.activity in DURUS or not cebe_sigar(m):
 		return rg._held.has_meta("gidiyor")
-	_cebe.bind(p.get_instance_id(), m.get_instance_id()).call_deferred()      # çağıran aynı karede eşyayı siler, başka yere takar ya da yenisini verirse görülür
+	# Çağıran aynı karede eşyayı siler, başka yere takar ya da yenisini verirse görülür. Silerse eşi iner: ertelenen iş silmeden
+	# sonra koşabilir, eş şimdiden çıkarılır
+	_cebe.bind(p.get_instance_id(), m.get_instance_id(), m.duplicate()).call_deferred()
 	return true
 
 
@@ -396,16 +408,38 @@ static func _kurtar(m: Node3D) -> Node3D:
 	return es
 
 
-static func _cebe(kim: int, no: int) -> void:
+## Eldeki eşya hâlâ yerindeyse kendisi, aynı karede silindiyse eşi (elde yerine geçer); başka yere gittiyse null (el boşalır)
+static func _gidecek(rg: Rig, no: int, es: Node3D) -> Node3D:
+	var m := instance_from_id(no) as Node3D
+	var hn := rg._held if is_instance_valid(rg._held) else null
+	if hn != null and m != null and m.get_parent() == hn and not m.is_queued_for_deletion():
+		es.free()
+		return m
+	if hn == null or (m != null and not m.is_queued_for_deletion()) or (m == null and hn.get_child_count() > 0):
+		es.free()
+		if hn != null and hn.get_child_count() == 0:
+			rg.birak_ham()
+		return null
+	if m != null:
+		if m.get_parent() != hn:
+			es.free()
+			return null
+		hn.remove_child(m)
+	hn.add_child(es)
+	hn.move_child(es, 0)
+	for v in es.find_children("*", "VisualInstance3D", true, false):
+		(v as Node3D).force_update_transform()
+	return es
+
+
+static func _cebe(kim: int, no: int, es: Node3D) -> void:
 	var p := instance_from_id(kim) as Person
-	var esya := instance_from_id(no) as Node3D
-	if p == null or not p.is_inside_tree() or p.rig._held == null:
+	if p == null or not p.is_inside_tree():
+		es.free()
 		return
-	if esya == null or eldeki(p) != esya:
-		if eldeki(p) == null:
-			p.rig.birak_ham()      # eşya başka yere gitti: el boşalır
+	var m := _gidecek(p.rig, no, es)
+	if m == null:
 		return
-	var m := _kurtar(esya)
 	var hn := p.rig._held
 	hn.set_meta("gidiyor", true)
 	await _durul(p)
@@ -433,6 +467,52 @@ static func _cebe(kim: int, no: int) -> void:
 			p.rig.lock = maxi(0, p.rig.lock - 1)      # kişi bu arada yenisini aldı: kolu o götürür
 		else:
 			_el_bos(p)                                # eşyayı başkası aldı ya da sahne sildi: el boş döner
+
+
+## Person olmayan (asker, Hikmet): eşya, kol kalkarken el kuşak hizasındayken görünür (Rig.tut_ham'dan sonra çağrılır)
+static func _basit_al(rg: Rig, m: Node3D) -> void:
+	if rg.owner is Person or not _gorulur(rg.owner) or _tutulan(rg) != m:
+		return
+	var kat := _gizle(m, {})
+	await rg.owner.get_tree().create_timer(SOK, false).timeout
+	if is_instance_valid(m):
+		_gizle(m, kat)
+
+
+static func _basit_cebe(rg: Rig) -> bool:
+	var m := _tutulan(rg)
+	if m == null or not _gorulur(rg.owner) or not rg.activity in DURUS or not cebe_sigar(m):
+		return is_instance_valid(rg._held) and rg._held.has_meta("gidiyor")
+	if not rg._held.has_meta("gidiyor"):
+		rg._held.set_meta("gidiyor", true)
+		_basit_in.bind(rg, m.get_instance_id(), m.duplicate()).call_deferred()
+	return true
+
+
+static func _basit_in(rg: Rig, no: int, es: Node3D) -> void:
+	var p := rg.owner
+	if not is_instance_valid(p) or not p.is_inside_tree():
+		es.free()
+		return
+	var m := _gidecek(rg, no, es)
+	if m == null:
+		return
+	var hn := rg._held
+	var r := [rg.arm_r.rotation, rg.elbow_r.rotation]
+	Rig.reach(rg.arm_r, rg.elbow_r, rg.body.global_transform * KUSAK_YER, Vector3.DOWN + p.global_transform.basis.x * 0.6)
+	var r1 := [rg.arm_r.rotation, rg.elbow_r.rotation]
+	rg.arm_r.rotation = r[0]
+	rg.elbow_r.rotation = r[1]
+	var tw := p.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(rg.arm_r, "rotation", r1[0], KUSAK)
+	tw.tween_property(rg.elbow_r, "rotation", r1[1], KUSAK)
+	await tw.finished
+	if not is_instance_valid(p) or not p.is_inside_tree() or rg._held != hn:
+		return
+	if is_instance_valid(m) and m.get_parent() == hn and not m.is_queued_for_deletion():
+		m.reparent(rg.body)
+		_sok(m)
+	rg.birak_ham()
 
 
 ## Kuşağın önündeki eşya gövdenin içine girip silinir

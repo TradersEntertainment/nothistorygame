@@ -46,7 +46,7 @@ func _ready() -> void:
 	RenderingServer.frame_post_draw.connect(_cek)
 	await get_tree().create_timer(2.5).timeout
 	var ist := OS.get_cmdline_user_args()
-	var hepsi := ["cebe", "kusaktan", "koy", "masadan", "oku", "degis", "bas"]
+	var hepsi := ["asker", "hikmet", "cebe", "kusaktan", "koy", "masadan", "oku", "degis", "bas"]
 	for d: String in (hepsi if ist.is_empty() else Array(ist[0].split(","))):
 		print("DAR ", d, " elde=", kisi.rig._held, " lock=", kisi.rig.lock)
 		await call("_d_" + d)
@@ -82,11 +82,40 @@ func _cek() -> void:
 	_k += 1
 
 
+## Person olmayanlar: küp kuşaktan çıkar, kuşağa döner
+func _d_asker() -> void:
+	await _baskasi(Soldier.new(), "asker")
+
+
+func _d_hikmet() -> void:
+	await _baskasi(Hikmet.new(), "hikmet")
+
+
+func _baskasi(k: Node3D, ad: String) -> void:
+	kisi.visible = false
+	add_child(k)
+	k.global_transform = kisi.global_transform
+	await _bekle(1.0)
+	_bas(ad)
+	k.rig.hold_item(Handover.item_model("cube"), false, false)
+	await _bekle(0.9)
+	var m: Node3D = ElEsya._tutulan(k.rig)
+	k.rig.release_item()
+	m.queue_free()
+	await _bekle(1.0)
+	print("DAR ", ad, " elde=", k.rig._held, " lock=", k.rig.lock)
+	_dur()
+	k.queue_free()
+	kisi.visible = true
+
+
 func _d_cebe() -> void:
 	kisi.rig.tut_ham(Handover.form_model(), false, false)
 	await _bekle(1.0)
 	_bas("cebe")
+	var m := ElEsya.eldeki(kisi)
 	kisi.release_item()
+	m.queue_free()      # sahnelerin çoğu böyle siler
 	await _bekle(1.2)
 
 

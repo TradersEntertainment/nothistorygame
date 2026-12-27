@@ -5907,6 +5907,8 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 		ElEsya.al(owner as Person, model, read, spin)
 	else:
 		tut_ham(model, read, spin)
+		if bel:
+			ElEsya._basit_al(self, model)
 
 
 func tut_ham(model: Node3D, read := false, spin := true) -> void:
