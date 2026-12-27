@@ -25,8 +25,8 @@ def bildirim():
     m={'surum':sur,'ad':'deneme','calistir':'Oyun.exe','dosyalar':[{'ad':a,'boy':len(v),'parcalar':[{'url':f'{U}{a}.{i:02d}','boy':len(v[i*B:(i+1)*B]),'sha256':hashlib.sha256(v[i*B:(i+1)*B]).hexdigest()} for i in range((len(v)+B-1)//B)]} for a,v in veri.items()]}
     if degis: degis(m)
     return m
-def kos(k,ad,oldur=0):
-    kip.update(k=k,n=0); istek.clear(); d=os.path.join(K,ad); p=subprocess.Popen([E,'--sessiz','--acma','--klasor',d,'--kaynak',U+'kurulum.json'])
+def kos(k,ad,oldur=0,sessiz=True):
+    kip.update(k=k,n=0); istek.clear(); d=os.path.join(K,ad); p=subprocess.Popen([E,*(['--sessiz'] if sessiz else []),'--acma','--klasor',d,'--kaynak',U+'kurulum.json'])
     if oldur: time.sleep(oldur); p.kill(); p.wait(); return d,None
     return d,p.wait(100)
 def tam(d): return all(os.path.exists(f'{d}/{a}') and open(f'{d}/{a}','rb').read()==v for a,v in veri.items()) and not any(x.endswith('.indir') for x in os.listdir(d))
@@ -42,6 +42,9 @@ d,r=kos('hep','hep'); bak('hep bozuksa kurmaz',r==1 and not os.path.exists(d+'/O
 d,_=kos('yavas','kesik',3); y=sum(os.path.getsize(f'{d}/{x}') for x in os.listdir(d)); d,r=kos('','kesik'); bak('yarida kapaninca surer',r==0 and tam(d) and y>0 and istek[0]!=('Oyun.exe.00',0),f'{y} bayt inmisti, ilk istek {istek[0]}')
 sur='b'; veri['Oyun.pck']=os.urandom(7_000_000); d,r=kos('','duz'); bak('guncelleme',r==0 and tam(d) and open(d+'/kurulu.txt').read().startswith('b'))
 sur='c'; eski=dict(veri); veri['Oyun.pck']=os.urandom(5_000_000); f=open(os.path.join(K,'duz','Oyun.exe'),'rb'); d,r=kos('','duz'); f.close(); g=all(open(f'{d}/{a}','rb').read()==v for a,v in eski.items()) and open(d+'/kurulu.txt').read().startswith('b'); bak('oyun acikken eski surum saglam kalir',r==1 and g,son(d))
+sur='d'; d,r=kos('kes','pencere',sessiz=False); bak('pencere hic tiklamadan kurar',r==0 and tam(d))
+sur='e'; veri['Oyun.pck']=os.urandom(6_000_000); d,r=kos('','pencere',sessiz=False); bak('pencere hic tiklamadan gunceller',r==0 and tam(d) and open(d+'/kurulu.txt').read().startswith('e'))
+d,r=kos('','pencere',sessiz=False); bak('guncelse indirmeden acar',r==0 and not istek)
 def a1(m): m['dosyalar'][0]['ad']='..\\kotu.exe'
 def a2(m): m['dosyalar'][0]['parcalar'][0]['url']='http://example.com/x'
 for n,x in (('klasor disina yazmaz',a1),('yabanci adres reddedilir',a2)):

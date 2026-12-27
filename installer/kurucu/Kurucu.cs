@@ -16,7 +16,7 @@ public class Dosya { public string ad; public long boy; public List<Parca> parca
 public class Bildirim { public string surum, ad, calistir; public List<Dosya> dosyalar; public long Toplam { get { long t = 0; foreach (var d in dosyalar) t += d.boy; return t; } } }
 class Durdu : Exception { }
 class Is {
-  public string Klasor, Kaynak = Ayar.Kaynak; public volatile bool Iptal; public Action<long, long, string> Bildir = delegate { };
+  public string Klasor, Kaynak = Ayar.Kaynak; public volatile bool Iptal; public bool Vazgecme; public Action<long, long, string> Bildir = delegate { };
   bool Yerel { get { return Kaynak.StartsWith("http://127.0.0.1:"); } }
   string Kayit { get { return Path.Combine(Klasor, "kurulu.txt"); } }
   public string Kurulu { get { return File.Exists(Kayit) ? File.ReadAllText(Kayit).Trim() : ""; } }
@@ -56,7 +56,7 @@ class Is {
           catch (Exception e) {
             if (!(e is WebException) && !(e is IOException && !DiskDolu(e))) throw;
             f.Flush(); if (f.Length > once) deneme = 0;      // ilerleme oldukca vazgecme
-            if (++deneme > 8) throw new IOException(Ayar.S("Sunucuya ulaşılamıyor. İnternetini denetle; yeniden açınca kaldığı yerden sürer.", "Cannot reach the server. Check your connection; it will resume where it left off."));
+            if (++deneme > 8 && !Vazgecme) throw new IOException(Ayar.S("Sunucuya ulaşılamıyor. İnternetini denetle; yeniden açınca kaldığı yerden sürer.", "Cannot reach the server. Check your connection; it will resume where it left off."));
             for (int i = 0; i < Math.Min(30, 2 * deneme) * (Yerel ? 1 : 10); i++) { if (Iptal) throw new Durdu(); Bildir(bas + Math.Max(0, f.Length - yer), top, Ayar.S("Bağlantı koptu, yeniden deneniyor", "Connection lost, retrying")); Thread.Sleep(100); }
           }
         }
@@ -77,7 +77,14 @@ class Is {
       f.Position = yer + var_; var t = new byte[1 << 18]; using (var a = y.GetResponseStream()) {
         while (var_ < p.boy) { if (Iptal) throw new Durdu(); int n = a.Read(t, 0, (int)Math.Min(t.Length, p.boy - var_)); if (n <= 0) throw new WebException("kesildi"); f.Write(t, 0, n); var_ += n; Bildir(bas + var_, top, Ayar.S("İndiriliyor", "Downloading")); } } }
   }
+  // Kurulu ya da yarim kalmis klasoru bulur; yoksa null
+  static IEnumerable<string> Adaylar() { yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Ayar.Klasor);
+    foreach (var s in DriveInfo.GetDrives()) if (s.DriveType == DriveType.Fixed && s.IsReady) yield return Path.Combine(s.Name, "Oyunlar", Ayar.Klasor); }
+  public static string Bul() { foreach (var k in Adaylar()) if (File.Exists(Path.Combine(k, "kurulu.txt"))) return k; foreach (var k in Adaylar()) if (Directory.Exists(k) && Directory.GetFiles(k, "*.indir").Length > 0) return k; return null; }
+  // Olagan yere sigmiyorsa en bos diski secer
+  public static string YerSec(long gerek) { string ilk = null, iyi = null; long en = -1; foreach (var k in Adaylar()) { long b = new DriveInfo(Path.GetPathRoot(k)).AvailableFreeSpace; if (ilk == null) { ilk = k; if (b > gerek + 2000000000L) return k; } if (b > en) { en = b; iyi = k; } } return iyi ?? ilk; }
   public void Yerlestir() {
+    if (Yerel) return;
     var ben = Application.ExecutablePath; var h = Path.Combine(Klasor, Ayar.Baslatici);
     if (!string.Equals(Path.GetFullPath(ben), Path.GetFullPath(h), StringComparison.OrdinalIgnoreCase)) File.Copy(ben, h, true);
     try { dynamic k = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")); dynamic s = k.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Ayar.Ad + ".lnk")); s.TargetPath = h; s.WorkingDirectory = Klasor; s.IconLocation = h + ",0"; s.Save(); } catch { }
@@ -85,43 +92,41 @@ class Is {
   public void Ac() { var s = File.ReadAllLines(Kayit); AdDenetle(s[1]); Process.Start(new ProcessStartInfo(Path.Combine(Klasor, s[1])) { WorkingDirectory = Klasor, UseShellExecute = false }); }
 }
 class Pencere : Form {
-  readonly Is i = new Is(); Bildirim b; readonly Label baslik = new Label(), yazi = new Label(), yol = new Label(); readonly ProgressBar cubuk = new ProgressBar(); readonly Button ana = new Button(), sec = new Button();
-  bool calisiyor; long sonMs; readonly Stopwatch sw = Stopwatch.StartNew(); long hizBayt = -1, hizMs; double hiz; readonly bool kurulu;
-  public Pencere(string klasor, bool k) {
-    i.Klasor = klasor; kurulu = k; Text = Ayar.Ad; ClientSize = new Size(560, 250); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(24, 22, 36); ForeColor = Color.White; Font = new Font("Segoe UI", 10); AutoScaleMode = AutoScaleMode.Dpi;
+  // Tek tus: acilinca kendisi denetler, indirir, kurar, oyunu acar. Dugmeler istege bagli: Duraklat, guncellemede Simdi oyna.
+  readonly Is i = new Is(); Bildirim b; readonly Label baslik = new Label(), yazi = new Label(), yol = new Label(); readonly ProgressBar cubuk = new ProgressBar(); readonly Button ana = new Button(), oyna = new Button();
+  readonly bool kurulu, acma; bool calisiyor, kapat, sonraOyna, sinama; long sonMs; readonly Stopwatch sw = Stopwatch.StartNew(); long hizBayt = -1, hizMs; double hiz; public int Sonuc = 1;
+  public Pencere(string klasor, bool k, string kaynak, bool acma_) {
+    i.Klasor = klasor; kurulu = k; acma = acma_; i.Vazgecme = true; if (kaynak != null) i.Kaynak = kaynak;
+    Text = Ayar.Ad; ClientSize = new Size(560, 236); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(24, 22, 36); ForeColor = Color.White; Font = new Font("Segoe UI", 10); AutoScaleMode = AutoScaleMode.Dpi;
+    if (kaynak != null) { StartPosition = FormStartPosition.Manual; Location = new Point(-5000, -5000); ShowInTaskbar = false; }
     try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
     baslik.SetBounds(24, 18, 512, 40); baslik.Font = new Font("Segoe UI", 18, FontStyle.Bold); baslik.ForeColor = Color.FromArgb(240, 190, 70); baslik.Text = Ayar.Ad;
-    yazi.SetBounds(24, 64, 512, 48); yol.SetBounds(24, 158, 400, 22); yol.AutoEllipsis = true; yol.ForeColor = Color.Silver; cubuk.SetBounds(24, 118, 512, 24); cubuk.Maximum = 1000;
-    ana.SetBounds(356, 194, 180, 40); sec.SetBounds(436, 153, 100, 28); foreach (var d in new[] { ana, sec }) { d.FlatStyle = FlatStyle.Flat; d.BackColor = Color.FromArgb(190, 40, 48); } sec.BackColor = Color.FromArgb(60, 56, 80); sec.Text = Ayar.S("Değiştir", "Change");
-    Controls.AddRange(new Control[] { baslik, yazi, cubuk, yol, sec, ana }); ana.Enabled = sec.Enabled = false; YolYaz(); yazi.Text = Ayar.S("Son sürüme bakılıyor…", "Checking for the latest version…");
-    ana.Click += delegate { if (calisiyor) { i.Iptal = true; ana.Enabled = false; } else if (b == null) Bak(); else Basla(); };
-    sec.Click += delegate { using (var f = new FolderBrowserDialog()) if (f.ShowDialog(this) == DialogResult.OK) { i.Klasor = Path.Combine(f.SelectedPath, Ayar.Klasor); YolYaz(); } };
-    Shown += delegate { if (!sinama) Bak(); }; FormClosing += delegate(object o, FormClosingEventArgs e) { if (calisiyor) { i.Iptal = true; e.Cancel = true; kapat = true; } };
+    yazi.SetBounds(24, 64, 512, 48); cubuk.SetBounds(24, 118, 512, 24); cubuk.Maximum = 1000; yol.SetBounds(24, 152, 512, 22); yol.ForeColor = Color.Silver; yol.Text = Ayar.S("Bitince oyun kendiliğinden açılır.", "The game starts by itself when this is done.");
+    ana.SetBounds(416, 184, 120, 34); oyna.SetBounds(280, 184, 126, 34); foreach (var d in new[] { ana, oyna }) d.FlatStyle = FlatStyle.Flat; ana.BackColor = Color.FromArgb(60, 56, 80); oyna.BackColor = Color.FromArgb(190, 40, 48); oyna.Text = Ayar.S("Şimdi oyna", "Play now"); ana.Visible = oyna.Visible = false;
+    Controls.AddRange(new Control[] { baslik, yazi, cubuk, yol, oyna, ana }); yazi.Text = Ayar.S("Hazırlanıyor…", "Getting ready…");
+    ana.Click += delegate { if (calisiyor) { i.Iptal = true; ana.Enabled = false; } else Basla(); };
+    oyna.Click += delegate { if (calisiyor) { sonraOyna = true; i.Iptal = true; } else OyunuAc(); };
+    Shown += delegate { if (!sinama) Bak(); }; FormClosing += delegate(object o, FormClosingEventArgs e) { if (calisiyor) { i.Iptal = true; kapat = true; e.Cancel = true; } };
   }
-  // Sinama: pencereyi ekran disinda cizer (kurulum oncesi ve indirirken)
+  // Sinama: pencereyi ekran disinda cizer (ilk kurulum ve guncelleme)
   public static void Kare(string yol) {
-    for (int n = 0; n < 2; n++) using (var p = new Pencere("C:\\Oyunlar\\" + Ayar.Klasor, false)) { p.sinama = true; p.StartPosition = FormStartPosition.Manual; p.Location = new Point(-5000, -5000); p.ShowInTaskbar = false; p.Show();
-      p.ana.Enabled = true; p.sec.Enabled = n == 0; p.ana.Text = n == 0 ? Ayar.S("Kur ve oyna", "Install and play") : Ayar.S("Duraklat", "Pause"); p.cubuk.Value = n * 420;
-      p.yazi.Text = n == 0 ? "0.99.145: Büyük güncelleme, 27 Aralık 2026 (Windows, deneme sürümü)\n" + Ayar.S("İndirilecek: ", "Download size: ") + "5,6 GB" : Ayar.S("İndiriliyor", "Downloading") + "\n2,35 / 5,62 GB   ·   12,4 MB/s   ·   " + Ayar.S("yaklaşık ", "about ") + "4" + Ayar.S(" dk", " min");
+    for (int n = 0; n < 2; n++) using (var p = new Pencere("", n == 1, "http://127.0.0.1:1/", true)) { p.sinama = true; p.Show(); p.ana.Visible = true; p.oyna.Visible = n == 1; p.ana.Text = Ayar.S("Duraklat", "Pause"); p.cubuk.Value = 420;
+      p.yazi.Text = Ayar.S(n == 1 ? "Güncelleniyor" : "İndiriliyor", n == 1 ? "Updating" : "Downloading") + "\n2,35 / 5,62 GB   ·   12,4 MB/s   ·   " + Ayar.S("yaklaşık ", "about ") + "4" + Ayar.S(" dk", " min");
       for (int z = 0; z < 15; z++) { Application.DoEvents(); Thread.Sleep(60); } using (var r = new Bitmap(p.Width, p.Height)) { p.DrawToBitmap(r, new Rectangle(0, 0, p.Width, p.Height)); r.Save(yol + n + ".png"); } p.Hide(); }
   }
-  bool sinama, kapat; void YolYaz() { yol.Text = i.Klasor; }
   void UI(Action a) { try { BeginInvoke(a); } catch (InvalidOperationException) { } }
   void Bak() {
-    ana.Enabled = false; new Thread(() => { try { var y = i.Oku(kurulu ? 6000 : 20000); UI(() => {
-        b = y; if (kurulu && i.Kurulu.Split('\n')[0].Trim() == b.surum) { OyunuAc(); return; }
-        yazi.Text = (kurulu ? Ayar.S("Yeni sürüm var: ", "New version available: ") : "") + b.ad + "\n" + Ayar.S("İndirilecek: ", "Download size: ") + (b.Toplam / 1e9).ToString("0.0") + " GB"; ana.Text = kurulu ? Ayar.S("Güncelle", "Update") : Ayar.S("Kur ve oyna", "Install and play"); ana.Enabled = true; sec.Enabled = !kurulu; if (kurulu) Atla(); }); }
-      catch (Exception) { UI(() => { if (kurulu) { OyunuAc(); return; } yazi.Text = Ayar.S("Sunucuya ulaşılamıyor. İnternetini denetle.", "Cannot reach the server. Check your connection."); ana.Text = Ayar.S("Yeniden dene", "Try again"); ana.Enabled = true; }); } }) { IsBackground = true }.Start();
+    new Thread(() => { for (; ; ) { try { var y = i.Oku(kurulu ? 6000 : 20000); UI(() => { b = y; if (kurulu && i.Kurulu.Split('\n')[0].Trim() == b.surum) OyunuAc(); else Basla(); }); return; }
+      catch (Exception) { if (kurulu) { UI(OyunuAc); return; } UI(() => yazi.Text = Ayar.S("İnternet bekleniyor, kendisi yeniden deneyecek…", "Waiting for the internet, will retry by itself…")); Thread.Sleep(4000); } } }) { IsBackground = true }.Start();
   }
-  void Atla() { sec.Text = Ayar.S("Şimdi oyna", "Play now"); sec.Enabled = true; sec.BringToFront(); atla = true; }
-  bool atla; protected override void OnLoad(EventArgs e) { base.OnLoad(e); sec.MouseDown += delegate { if (atla) OyunuAc(); }; }
-  void OyunuAc() { try { i.Ac(); Close(); } catch (Exception e) { yazi.Text = Ayar.S("Oyun açılamadı: ", "Could not start the game: ") + e.Message; } }
+  void OyunuAc() { try { if (!acma) i.Ac(); Sonuc = 0; Close(); } catch (Exception e) { yazi.Text = Ayar.S("Oyun açılamadı: ", "Could not start the game: ") + e.Message; } }
   void Basla() {
-    calisiyor = true; i.Iptal = false; sec.Enabled = false; ana.Text = Ayar.S("Duraklat", "Pause"); hizBayt = -1; hiz = 0;
+    if (i.Klasor == null) i.Klasor = Is.YerSec(b.Toplam);
+    calisiyor = true; i.Iptal = false; ana.Visible = ana.Enabled = true; oyna.Visible = kurulu; ana.Text = Ayar.S("Duraklat", "Pause"); hizBayt = -1; hiz = 0;
     i.Bildir = (n, t, ne) => { long ms = sw.ElapsedMilliseconds; if (ms - sonMs < 200) return; sonMs = ms; if (hizBayt < 0 || n < hizBayt) { hizBayt = n; hizMs = ms; } else if (ms - hizMs > 1500) { double h = (n - hizBayt) * 1000.0 / (ms - hizMs); hiz = hiz == 0 ? h : hiz * 0.7 + h * 0.3; hizBayt = n; hizMs = ms; }
       double hh = hiz; UI(() => { cubuk.Value = (int)(n * 1000 / t); yazi.Text = ne + "\n" + (n / 1e9).ToString("0.00") + " / " + (t / 1e9).ToString("0.00") + " GB" + (hh > 1e4 ? "   ·   " + (hh / 1e6).ToString("0.0") + " MB/s   ·   " + Ayar.S("yaklaşık ", "about ") + Math.Max(1, (int)((t - n) / hh / 60)) + Ayar.S(" dk", " min") : ""); }); };
     new Thread(() => { string h = null; bool dur = false; try { i.Kur(b); i.Yerlestir(); } catch (Durdu) { dur = true; } catch (Exception e) { h = e.Message; }
-      UI(() => { calisiyor = false; if (kapat) { Close(); return; } ana.Enabled = true; if (h == null && !dur) { OyunuAc(); return; } yazi.Text = dur ? Ayar.S("Duraklatıldı. Kaldığı yerden sürer.", "Paused. It will resume where it left off.") : h; ana.Text = Ayar.S("Sürdür", "Resume"); }); }) { IsBackground = true }.Start();
+      UI(() => { calisiyor = false; if (kapat) { Close(); return; } if (sonraOyna || (h == null && !dur)) { OyunuAc(); return; } ana.Enabled = true; yazi.Text = dur ? Ayar.S("Duraklatıldı. Kaldığı yerden sürer.", "Paused. It will resume where it left off.") : h; ana.Text = Ayar.S("Sürdür", "Resume"); }); }) { IsBackground = true }.Start();
   }
 }
 static class Program {
@@ -130,8 +135,8 @@ static class Program {
     string kl = null, ky = null; bool sessiz = false, acma = false; for (int n = 0; n < a.Length; n++) { if (a[n] == "--klasor") kl = a[++n]; else if (a[n] == "--kaynak") ky = a[++n]; else if (a[n] == "--sessiz") sessiz = true; else if (a[n] == "--acma") acma = true; }
     if (ky != null && !ky.StartsWith("http://127.0.0.1:")) return 3;
     if (Array.IndexOf(a, "--kare") >= 0) { Application.EnableVisualStyles(); Pencere.Kare(a[Array.IndexOf(a, "--kare") + 1]); return 0; }
-    var ben = Path.GetDirectoryName(Application.ExecutablePath); bool kurulu = File.Exists(Path.Combine(ben, "kurulu.txt")); kl = kl ?? (kurulu ? ben : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Ayar.Klasor));
-    if (sessiz) { var i = new Is { Klasor = kl }; if (ky != null) i.Kaynak = ky; try { i.Kur(i.Oku(20000)); if (!acma) i.Ac(); File.WriteAllText(Path.Combine(kl, "sonuc.txt"), "TAMAM"); return 0; } catch (Exception e) { Directory.CreateDirectory(kl); File.WriteAllText(Path.Combine(kl, "sonuc.txt"), e.GetType().Name + ": " + e.Message); return 1; } }
-    bool ilk; using (new Mutex(true, "Kurucu_" + Ayar.Klasor, out ilk)) { if (!ilk) return 0; Application.EnableVisualStyles(); Application.Run(new Pencere(kl, kurulu)); } return 0;
+    var ben = Path.GetDirectoryName(Application.ExecutablePath); if (kl == null) kl = File.Exists(Path.Combine(ben, "kurulu.txt")) ? ben : Is.Bul();
+    if (sessiz) { if (kl == null) return 4; var i = new Is { Klasor = kl }; if (ky != null) i.Kaynak = ky; try { i.Kur(i.Oku(20000)); if (!acma) i.Ac(); File.WriteAllText(Path.Combine(kl, "sonuc.txt"), "TAMAM"); return 0; } catch (Exception e) { Directory.CreateDirectory(kl); File.WriteAllText(Path.Combine(kl, "sonuc.txt"), e.GetType().Name + ": " + e.Message); return 1; } }
+    bool ilk; using (new Mutex(true, "Kurucu_" + Ayar.Klasor + (ky ?? ""), out ilk)) { if (!ilk) return 0; Application.EnableVisualStyles(); var p = new Pencere(kl, kl != null && File.Exists(Path.Combine(kl, "kurulu.txt")), ky, acma); Application.Run(p); return p.Sonuc; }
   }
 }
