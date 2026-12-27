@@ -31,3 +31,15 @@ static func sahneden(sahne: Node, alan: String, yedek: Variant = null) -> Varian
 ## Yoldan (sahne açılmadan). "chapter43o" ya da tam yol.
 static func yoldan(yol: String, alan: String, yedek: Variant = null) -> Variant:
 	return (KART.get(ad(yol), {}) as Dictionary).get(alan, yedek)
+
+
+## Bölüm kapakları (assets/art/covers; başlık kartının arkası, yükleme ekranı). Şubeli bölümlerde sahne cover_override'ı ayarlar.
+const KAPAK := {"chapter1": "ch1", "chapter2": "ch2", "chapter3": "ch3", "chapter4": "ch4a", "chapter5": "ch5",
+	"chapter6": "ch6a", "chapter7": "ch7", "chapter8": "ch8", "chapter9": "ch9", "chapter10": "ch10", "chapter10b": "ch10b", "chapter10h": "ch10h", "chapter10z": "ch10z", "chapter10g": "ch10g", "chapter10a": "ch10a", "chapter16": "ch16", "chapter10l": "ch10l", "chapter12b": "ch12b", "chapter11": "ch11", "chapter12": "ch12",
+	"chapter13": "ch13", "chapter14": "ch14", "chapter15": "ch15", "chapter17": "ch17", "chapter20": "ch20", "chapter22": "ch22", "chapter23": "ch23", "chapter18": "ch18", "chapter19": "ch19", "chapter21": "ch21", "chapter24": "ch24", "chapter25": "ch25", "chapter26": "ch26", "chapter17o": "ch17o", "chapter20o": "ch20o", "chapter21o": "ch21o", "chapter22o": "ch22o", "chapter19o": "ch19o", "chapter24o": "ch24o", "chapter26o": "ch26o", "chapter18b": "ch18b", "chapter36b": "ch36b", "chapter27": "ch27", "chapter29": "ch29", "chapter29o": "ch29o", "chapter28o": "ch28o", "chapter30": "ch30", "chapter30o": "ch30o", "chapter32o": "ch32o", "chapter37o": "ch37o", "chapter38o": "ch38o", "chapter39o": "ch39o", "chapter31o": "ch31o", "chapter33o": "ch33o", "chapter34o": "ch34o", "chapter35o": "ch35o", "chapter41o": "ch41o", "chapter42b": "ch42b", "chapter44b": "ch44b"}
+
+
+## Sahnenin kapağı ("" yok): önce sahnenin kendi metası, sonra KART, sonra KAPAK
+static func kapak(yol: String, sahne: Node = null) -> String:
+	var yedek: String = KAPAK.get(ad(yol), "")
+	return str(sahneden(sahne, "cover", yedek) if sahne != null else yoldan(yol, "cover", yedek))

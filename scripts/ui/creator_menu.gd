@@ -9,6 +9,9 @@ extends Control
 ## Seçim picked(scene_path, setup) ile bildirilir; Esc / B: "" (geri).
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
+const KapakResmi := preload("res://scripts/ui/kapak_resmi.gd")
+const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
+const FONT_TITLE := "res://assets/fonts/title.ttf"
 signal picked(scene: String, setup: Dictionary)
 
 ## Ana hikâye: [sahne, iç numara, rozet]
@@ -71,8 +74,8 @@ func _init(title_font: Font = null) -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	if _font == null and ResourceLoader.exists(Hud.FONT_TITLE):
-		_font = load(Hud.FONT_TITLE)
+	if _font == null and ResourceLoader.exists(FONT_TITLE):
+		_font = load(FONT_TITLE)
 	_background()
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -332,7 +335,7 @@ func _pill(b: Button, color: Color) -> void:
 
 func _story_card(grid: HFlowContainer, e: Array, color: Color, section: String) -> void:
 	var scene: String = "res://scenes/%s.tscn" % e[0]
-	if not ResourceLoader.exists(scene):
+	if not DosyaVar.var_mi(scene):
 		return
 	var n: int = e[1]
 	var t := _title_of(["UI_CH%s_TITLE" % String(e[0]).trim_prefix("chapter").to_upper(), "UI_CH%d_TITLE" % n, "UI_CH%dA_TITLE" % n])
@@ -344,7 +347,7 @@ func _story_card(grid: HFlowContainer, e: Array, color: Color, section: String) 
 
 func _siege_card(grid: HFlowContainer, ch: int, side: String, color: Color) -> void:
 	var scene := BolumSirasi.scene_path(ch, side)
-	if not ResourceLoader.exists(scene):
+	if not DosyaVar.var_mi(scene):
 		return
 	var base := scene.get_file().get_basename()
 	var t := _title_of(["UI_CH%d%s_TITLE" % [ch, side], "UI_CH%d_TITLE" % ch])
@@ -407,11 +410,11 @@ func _when(scene_base: String) -> String:
 
 func _cover_for(scene_base: String) -> String:
 	var own := "res://assets/art/covers/ch%s.jpg" % scene_base.trim_prefix("chapter")
-	if ResourceLoader.exists(own):
+	if DosyaVar.var_mi(own):
 		return own
 	var n := scene_base.trim_prefix("chapter").to_int()
 	var alt := "res://assets/art/covers/%s.jpg" % GameMenu.COVERS.get(n, "ch%d" % n)
-	return alt if ResourceLoader.exists(alt) else ""
+	return alt if DosyaVar.var_mi(alt) else ""
 
 
 ## Kart: kapak, sol üstte numara, sağ üstte "YENİ", kapağın altında tarih, altta başlık ve alt satır. Üstüne gelince
@@ -421,13 +424,7 @@ func _card(grid: HFlowContainer, d: Dictionary) -> void:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
 	for st: String in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(10)
-		sb.bg_color = {"normal": Color(0.07, 0.07, 0.09, 0.94), "hover": Color(0.11, 0.1, 0.13, 1.0),
-			"pressed": Color(0.04, 0.04, 0.05, 1.0), "focus": Color(0.11, 0.1, 0.13, 1.0)}[st]
-		sb.set_border_width_all(2 if st == "normal" else 3)
-		sb.border_color = Color(color, 0.4) if st == "normal" else GOLD
-		b.add_theme_stylebox_override(st, sb)
+		b.add_theme_stylebox_override(st, _kart_kutusu(st, color))
 	grid.add_child(b)
 	var parts := {}
 	var pic := TextureRect.new()
@@ -435,23 +432,16 @@ func _card(grid: HFlowContainer, d: Dictionary) -> void:
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cover: String = d["cover"]
-	if cover != "" and ResourceLoader.exists(cover):
-		pic.texture = load(cover)
+	if cover != "" and DosyaVar.var_mi(cover):
+		KapakResmi.koy(pic, cover)
 	else:
 		pic.modulate = color.darkened(0.6)
 		pic.texture = PlaceholderTexture2D.new()
 	b.add_child(pic)
 	parts["pic"] = pic
 	# Kapağın alt yarısı koyulaşır: tarih okunsun
-	var g := Gradient.new()
-	g.set_color(0, Color(0, 0, 0, 0.0))
-	g.set_color(1, Color(0, 0, 0, 0.88))
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill_from = Vector2(0.5, 0.45)
-	gt.fill_to = Vector2(0.5, 1.0)
 	var shade := TextureRect.new()
-	shade.texture = gt
+	shade.texture = _kart_golgesi()
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(shade)
@@ -499,6 +489,35 @@ func _card(grid: HFlowContainer, d: Dictionary) -> void:
 		"sub": d["sub"], "cover": cover})
 	if _first == null:
 		_first = b
+
+
+var _kutular := {}                  # [durum, renk] → kutu; 66 kart aynı birkaç kutuyu paylaşır (kart başına kurulunca sayfa takılıyordu)
+var _golge: GradientTexture2D
+
+
+func _kart_kutusu(st: String, color: Color) -> StyleBoxFlat:
+	var a := [st, color if st == "normal" else GOLD]
+	if not _kutular.has(a):
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(10)
+		sb.bg_color = {"normal": Color(0.07, 0.07, 0.09, 0.94), "hover": Color(0.11, 0.1, 0.13, 1.0),
+			"pressed": Color(0.04, 0.04, 0.05, 1.0), "focus": Color(0.11, 0.1, 0.13, 1.0)}[st]
+		sb.set_border_width_all(2 if st == "normal" else 3)
+		sb.border_color = Color(color, 0.4) if st == "normal" else GOLD
+		_kutular[a] = sb
+	return _kutular[a]
+
+
+func _kart_golgesi() -> GradientTexture2D:
+	if _golge == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0, 0, 0, 0.0))
+		g.set_color(1, Color(0, 0, 0, 0.88))
+		_golge = GradientTexture2D.new()
+		_golge.gradient = g
+		_golge.fill_from = Vector2(0.5, 0.45)
+		_golge.fill_to = Vector2(0.5, 1.0)
+	return _golge
 
 
 ## Kartın içi verilen genişliğe göre: kapak (oran sabit), üstte rozetler, kapağın dibinde tarih, altta başlık ve alt satır

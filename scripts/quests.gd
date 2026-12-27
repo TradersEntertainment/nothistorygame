@@ -58,7 +58,7 @@ static func hint_key(id: String) -> String:
 
 ## Eşya görevinde eşyanın adı, olay görevinde nerede olduğu.
 static func where_text(id: String) -> String:
-	return TranslationServer.translate("QUEST_%s_W" % id.to_upper()) if is_event(id) else TranslationServer.translate(Items.name_key(id))
+	return TranslationServer.translate("QUEST_%s_W" % id.to_upper()) if is_event(id) else TranslationServer.translate("ITEM_" + id.to_upper())      # Items.name_key
 
 
 static func is_event(id: String) -> bool:
@@ -158,7 +158,7 @@ static func progress(target: String, item: String) -> String:
 
 ## Eşya konuşma menüsünden gösterildi ya da ikram edildi: Player._use_held bunu görmez, aynı sayım ve rozet buradan.
 ## Eşya konuşması bitince çağrılır. Selfie sayılmaz: menüden uzatılan çubukla albüme fotoğraf çekilmez.
-static func menuden(hud: Hud, target: String, item: String) -> void:
+static func menuden(hud: CanvasLayer, target: String, item: String) -> void:
 	var r := "" if item == "selfie" else progress(target, item)
 	if r != "":
 		hud.quest_update(item, target, r == "done")
@@ -167,7 +167,8 @@ static func menuden(hud: Hud, target: String, item: String) -> void:
 ## Albümdeki fotoğrafların yolları (en yeni önce).
 static func album() -> Array[String]:
 	var out: Array[String] = []
-	Hud.foto_bekle()      # az önce çekilen fotoğraf arka planda yazılıyor olabilir
+	if preload("res://scripts/veri/hazirlik.gd").hazir():
+		load("res://scripts/ui/hud.gd").foto_bekle()      # az önce çekilen fotoğraf arka planda yazılıyor olabilir
 	if not DirAccess.dir_exists_absolute(ALBUM_DIR):
 		return out
 	var files := DirAccess.get_files_at(ALBUM_DIR)

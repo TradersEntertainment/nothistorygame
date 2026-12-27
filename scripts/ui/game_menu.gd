@@ -6,6 +6,10 @@ extends Control
 ##   pause : resume, chapter(n), load(slot), main_menu, quit
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
+## Bu dosya oyun açılırken derlenir: ağır betiğin (Hud, TolgaQuips, Flowchart…) sınıf adı burada geçmez (veri/hazirlik.gd).
+const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
+const KapakResmi := preload("res://scripts/ui/kapak_resmi.gd")
+const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
 signal picked(action: String, arg: int)
 
 const C_CREAM := Color("f2e6c9")
@@ -24,7 +28,7 @@ var _on_root := true
 var _compact := false
 var _auto: Dictionary = {}
 ## Ayarlarda Tolga'nın yorumları (v0.92): ayarlar sayfası ilk açılınca kurulur, sayfalar arasında kalır
-var _quips: TolgaQuips
+var _quips: Control            # TolgaQuips
 static var _opened_settings := false     # oyun açıldığından beri ayarlar açıldı mı (ilk açılışta hep konuşur)
 ## Yeni sürüm bandı (Guncelleyici): yalnız ana menünün kök sayfasında, sağ üstte
 var _bant: Control
@@ -45,6 +49,7 @@ void fragment() {
 	COLOR = vec4(mix(c / w, vec3(0.04, 0.03, 0.025), 0.62), 1.0);
 }
 """
+var _kapatti_3b := false      # duraklatmada arkadaki oyun çizilmiyor (_arkayi_dondur)
 
 
 func _init(p_mode := "main") -> void:
@@ -88,9 +93,9 @@ func _ready() -> void:
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(bg)
-	else:
+	elif not _arkayi_dondur():
 		var dim := ColorRect.new()
-		# Arkadaki oyun bulanık ve koyu: hedef kutusu, işaretler ve altyazı menünün arasından okunmasın (oyun durduğu için bedava)
+		# Arkadaki oyun bulanık ve koyu: hedef kutusu, işaretler ve altyazı menünün arasından okunmasın
 		var bul := Shader.new()
 		bul.code = BULANIK
 		var bm := ShaderMaterial.new()
@@ -117,7 +122,72 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	if mode == "main":
 		_auto = GameState.read_auto()
+		_tolga_onden()
 	show_root()
+
+
+## Ana menüde bölüm kurulu değildir: Tolga'nın portresi ayarlar açılınca ilk kez kuruluyor, sayfa donuyordu. Hazırlık bitince ve
+## oyuncu bir süre hiçbir şeye dokunmuyorken gizlice kurulur (bir kez, 0,1-0,3 sn).
+func _tolga_onden() -> void:
+	const DURGUN := 1.5
+	var t := 0.0
+	var fare := Vector2.ZERO
+	while is_inside_tree() and _quips == null:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		var f := get_global_mouse_position()
+		if f != fare or Input.is_anything_pressed() or not Hazirlik.hepsi() or KapakResmi.suruyor():
+			t = 0.0
+		fare = f
+		t += get_process_delta_time()
+		if t > DURGUN:
+			_quips_kur()
+
+
+func _quips_kur() -> void:
+	_quips = load("res://scripts/ui/tolga_quips.gd").new()
+	add_child(_quips)
+
+
+## Duraklatmada arkadaki oyun kıpırdamaz ama her karede bütün 3B sahnesi yeniden çiziliyor, işlemci oyundaki kadar çalışıyordu.
+## Son oyun karesi bir kez bulanıklaştırılıp menünün arkasına konur (görünüş aynı), 3B çizim menü kapanana dek durur.
+## false: 3B zaten kapalı ya da pencere yok; o zaman eski canlı bulanıklık.
+func _arkayi_dondur() -> bool:
+	var kok := get_tree().root
+	if DisplayServer.get_name() == "headless" or get_viewport() != kok or kok.disable_3d:
+		return false
+	var sv := SubViewport.new()
+	sv.size = kok.size
+	sv.disable_3d = true
+	sv.gui_disable_input = true
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE      # kökten önce çizilir: kökün dokusunda hâlâ menüsüz son kare durur
+	var r := ColorRect.new()
+	r.size = Vector2(sv.size)
+	var bul := Shader.new()
+	bul.code = BULANIK.replace("hint_screen_texture, ", "").replace("SCREEN_UV", "UV").replace("SCREEN_PIXEL_SIZE", "(1.0 / vec2(textureSize(ekran, 0)))")
+	var bm := ShaderMaterial.new()
+	bm.shader = bul
+	bm.set_shader_parameter("ekran", kok.get_texture())
+	r.material = bm
+	sv.add_child(r)
+	add_child(sv)
+	var dim := TextureRect.new()
+	dim.texture = sv.get_texture()
+	dim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED      # menü açıkken pencere boyu değişirse
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+	kok.disable_3d = true
+	_kapatti_3b = true
+	return true
+
+
+func _exit_tree() -> void:
+	if _kapatti_3b:
+		_kapatti_3b = false
+		get_tree().root.disable_3d = false
 
 
 func _layout() -> void:
@@ -280,8 +350,15 @@ func _label(text: String, size: int, color := C_CREAM, font: Font = null) -> Lab
 	return l
 
 
+var _kutular := {}            # aynı kutu bütün düğmelerde paylaşılır
+
+
 func _style(bg: Color, border: Color) -> StyleBoxFlat:
+	var a := [bg, border, _compact]
+	if _kutular.has(a):
+		return _kutular[a]
 	var s := StyleBoxFlat.new()
+	_kutular[a] = s
 	s.bg_color = bg
 	s.set_corner_radius_all(8)
 	s.content_margin_left = 18
@@ -382,9 +459,10 @@ static func chapter_title(n: int, scene := "") -> String:
 			if t != t.to_upper():
 				return t
 			var out := t.substr(0, 1)
+			var kucuk := BolumSirasi.lower(t)      # harf harf sorulmaz
 			for i in range(1, t.length()):
 				var prev: String = t[i - 1]
-				out += t[i] if (prev.is_valid_int() or prev == "-") else BolumSirasi.lower(t[i])
+				out += t[i] if (prev.is_valid_int() or prev == "-") else kucuk[i]
 			return out
 	return GameState.display_no(n)
 
@@ -635,7 +713,7 @@ func show_sonuc() -> void:
 	col.add_theme_constant_override("separation", 14)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(col)
-	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var hud := get_tree().get_first_node_in_group("hud") as CanvasLayer
 	if hud != null and (GameState.flags.get("dossier", {}) as Dictionary).has(str(no)):
 		var masa := Control.new()      # kâğıt hafif eğik durur: kap içinde eğim sıfırlanıyor
 		col.add_child(masa)
@@ -651,7 +729,7 @@ func show_sonuc() -> void:
 		damga.reset_size()
 		BolumSirasi.damga_koy(damga, kagit)
 		damga.modulate.a = 0.9
-	var sema: Flowchart = yol.saklanan_sema()
+	var sema: Control = yol.saklanan_sema()
 	if sema != null:
 		sema.custom_minimum_size = Vector2(0, 600)
 		sema.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -710,10 +788,10 @@ func show_chapters(data: Dictionary) -> void:
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		var path := "res://assets/art/covers/%s.jpg" % COVERS.get(n, "")
 		var own := "res://assets/art/covers/ch%s.jpg" % _scene_of(data, n).get_file().get_basename().trim_prefix("chapter")
-		if n != BolumSirasi.BUREAU and _scene_of(data, n) != "" and ResourceLoader.exists(own):
+		if n != BolumSirasi.BUREAU and _scene_of(data, n) != "" and DosyaVar.var_mi(own):
 			path = own
-		if open and ResourceLoader.exists(path):
-			pic.texture = load(path)
+		if open and DosyaVar.var_mi(path):
+			KapakResmi.koy(pic, path)
 		else:
 			var ph := GradientTexture2D.new()
 			var g := Gradient.new()
@@ -853,7 +931,7 @@ func show_quests() -> void:
 	var pics := Quests.album()
 	_spacer(6)
 	if in_run:
-		_label(tr("UI_TUT_MENU") % preload("res://scripts/ui/tutanak.gd").kayitlar().size(), 18, C_ACCENT)
+		_label(tr("UI_TUT_MENU") % load("res://scripts/ui/tutanak.gd").kayitlar().size(), 18, C_ACCENT)
 	_label(tr("UI_QUEST_ALBUM") % pics.size(), 20, C_CREAM)
 	if pics.is_empty():
 		_label(GameState.pad_text(tr("UI_QUEST_ALBUM_EMPTY")), 15, C_DIM)
@@ -862,11 +940,8 @@ func show_quests() -> void:
 		row.add_theme_constant_override("separation", 10)
 		_box.add_child(row)
 		for path in pics.slice(0, 5):
-			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-			if img == null:
-				continue
 			var t := TextureRect.new()
-			t.texture = ImageTexture.create_from_image(img)
+			KapakResmi.fotograf(t, path)
 			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			t.custom_minimum_size = Vector2(128, 80)
@@ -1028,8 +1103,7 @@ func show_settings() -> void:
 	_set_header(col, "UI_SET_H_A11Y")
 	_set_slider(col, "UI_SET_UI_SCALE", "ui_scale", 0.85, 1.25, 0.05, "%d%%", 100.0)
 	_set_check(col, "UI_SET_SWAY", "sway")
-	HareketHis.acik()      # yeni ayar (koşu/iniş kamera efektleri): kayıtlı değer ya da açık
-	_set_check(col, "UI_SET_MOVE_CAM", HareketHis.AYAR)
+	_set_check(col, "UI_SET_MOVE_CAM", "hareket_kamera")      # HareketHis.AYAR (koşu/iniş kamera efektleri)
 	_set_check(col, "UI_SET_TOGGLE", "toggle_hold")
 	_set_slider(col, "UI_SET_REACT", "react", 1.0, 2.0, 0.25, "%d%%", 100.0)
 	_set_slider(col, "UI_SET_READ", "read_time", 1.0, 2.5, 0.25, "%d%%", 100.0)
@@ -1068,10 +1142,24 @@ func _sustur() -> void:
 
 ## Bir ayar değişti: Tolga yorum yapar (kaydırıcıda bırakınca, düğmede hemen; art arda değişikliklerde sonuncusuna)
 func _quip(key: String, value: Variant) -> void:
+	if not Hazirlik.hepsi():
+		# Oyun yeni açıldı, Tolga'nın yüzü ve sesi arkada hazırlanıyor: hazır olunca, ayarlar hâlâ açıksa son lafını söyler
+		var ilk := _laf.is_empty()
+		_laf = [key, value]
+		if ilk:
+			while is_inside_tree() and not Hazirlik.hepsi():
+				await get_tree().process_frame
+			var l := _laf
+			_laf = []
+			if is_inside_tree() and _yana:
+				_quip(l[0], l[1])
+		return
 	if _quips == null or not is_instance_valid(_quips):
-		_quips = TolgaQuips.new()
-		add_child(_quips)
+		_quips_kur()
 	_quips.setting_changed(key, value)
+
+
+var _laf: Array = []
 
 
 func _set_header(col: VBoxContainer, key: String) -> void:

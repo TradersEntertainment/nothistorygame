@@ -7,6 +7,8 @@ extends CanvasLayer
 ## Eskiden düz siyah ekranda "Yükleniyor." yazıyordu (v0.99.13); oyun takıldı sanılıyordu.
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+const FONT_TITLE := "res://assets/fonts/title.ttf"
 const TIPS := 14
 const GOLD := Color("d9b45a")
 
@@ -37,7 +39,7 @@ func _init(path: String) -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	# Kapak: tam ekranı doldurur (kırparak), karartılır; _process'te yavaşça yakınlaşır
-	var key := Hud.kapak_adi(path)
+	var key := BolumBilgisi.kapak(path)
 	var cp := "res://assets/art/covers/%s.jpg" % key
 	if key != "" and ResourceLoader.exists(cp):
 		_cover = TextureRect.new()
@@ -74,8 +76,8 @@ func _init(path: String) -> void:
 	if title != "":
 		var tl := Label.new()
 		tl.text = title
-		if ResourceLoader.exists(Hud.FONT_TITLE):
-			tl.add_theme_font_override("font", load(Hud.FONT_TITLE))
+		if ResourceLoader.exists(FONT_TITLE):
+			tl.add_theme_font_override("font", load(FONT_TITLE))
 		tl.add_theme_font_size_override("font_size", 34)
 		tl.add_theme_color_override("font_color", Color("f2e6c9"))
 		tl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))

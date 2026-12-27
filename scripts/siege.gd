@@ -4,6 +4,7 @@ extends RefCounted
 ## Tolga, Büro'nun geçici tanığı olarak kuşatmanın olaylarını sırayla "tespit eder": her bölümün bir
 ## tespit karesi (telefonla doğru anda doğru şeyin fotoğrafı) ve sonunda Hasar Tespit Dosyası'na bir sayfası vardır.
 
+const DosyaVar := preload("res://scripts/veri/dosya_var.gd")
 const FIRST := 17
 const LAST := 27
 ## Kuşatmanın oynanış (tarih) sırası. İç kimlikler sahne adlarıdır, tarih sırası değil: sonradan eklenenler
@@ -88,7 +89,7 @@ static func recap(scene: String, kind: String) -> String:
 static func scene_path(ch: int, for_side := "") -> String:
 	var sd := for_side if for_side != "" else side()
 	var own := "res://scenes/chapter%d%s.tscn" % [ch, "o" if sd == "O" else "b"]
-	if ResourceLoader.exists(own):
+	if DosyaVar.var_mi(own):
 		return own
 	return "res://scenes/chapter%d.tscn" % ch
 
@@ -125,7 +126,7 @@ static func next_path(ch: int) -> String:
 static func _plays(ch: int, held_check := false, for_side := "") -> bool:
 	if held_check and ch in [38, 39, 31, 27] and GameState.flags.get("siege_held", false):
 		return false
-	return ResourceLoader.exists(scene_path(ch, for_side))
+	return DosyaVar.var_mi(scene_path(ch, for_side))
 
 
 ## Bu tarafta (ya da verilen tarafta) oynanan kuşatma bölümleri, oynanış sırasıyla. Taraf verilmezse tanığın ev
@@ -452,7 +453,8 @@ static func next_peek(ch: int) -> String:
 
 ## Açık dünya: görev bitince büyük kâğıt yerine sağ üstte küçük kart. Fotoğraf, sonucun notu, altında "Sırada: …". Oyunu
 ## durdurmaz, kendiliğinden çekilir; kâğıt Vaka Dosyası'nda durur. ch 0: sayfası olmayan bölüm, yalnız sonuç yazısı.
-static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
+## hud'un türü (Hud) bu dosyada yazılmaz: açılışta derlenir, sınıf adı geçerse bütün oyunu ilk karede derletir (Hazirlik).
+static func kose_karti(hud: CanvasLayer, ch: int, sonuc_yazi := "") -> void:
 	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
 	var sc := hud.get_tree().current_scene
 	var sirada := recap(sc.scene_file_path if sc else "", "NEXT")
@@ -482,7 +484,7 @@ static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
 		row.add_theme_constant_override("separation", 12)
 		col.add_child(row)
 		var photo: String = d.get("photo", "")
-		Hud.foto_bekle()      # kare arka planda yazılıyor olabilir
+		hud.foto_bekle()      # kare arka planda yazılıyor olabilir
 		if photo != "" and FileAccess.file_exists(photo):
 			var tex := TextureRect.new()
 			tex.texture = ImageTexture.create_from_image(Image.load_from_file(photo))
@@ -506,7 +508,7 @@ static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
 
 
 ## Hasar Tespit Tutanağı: kâğıt sayfa, fotoğraf, not ve "KAYNAK" damgası. İlerleme tuşuyla (E, Boşluk, tık) ya da 7 sn sonra kapanır.
-static func show_page(hud: Hud, ch: int) -> void:
+static func show_page(hud: CanvasLayer, ch: int) -> void:
 	# Açık dünya: oyuncu sıradaki göreve kendisi gidecekse kâğıt ekranı kaplamaz
 	var sahne := hud.get_parent()
 	if sahne != null and GameState.yol_gd().satir_var(sahne.scene_file_path, outcome(ch)):
@@ -518,7 +520,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(root)
 	# Bölümün son sözü sürüyorsa ("Kaydınız alındı…") konuşma kutusu kâğıdın önünde kalır, kâğıt onun üstüne çekilir
-	var soz := hud.chain_busy()
+	var soz: bool = hud.chain_busy()
 	if soz:
 		hud.move_child(root, hud._sub_box.get_index())
 	var dim := ColorRect.new()
@@ -579,7 +581,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 
 
 ## Kâğıdın damgası ("KAYNAK"): kâğıdın sağ alt köşesine eğik (damga_koy)
-static func damga(hud: Hud) -> Label:
+static func damga(hud: CanvasLayer) -> Label:
 	var stamp := _l(hud.tr("UI_SIEGE_STAMP"), 40, Color("c8262f"))
 	stamp.add_theme_color_override("font_outline_color", Color("c8262f"))
 	stamp.add_theme_constant_override("outline_size", 2)
@@ -593,7 +595,7 @@ static func damga_koy(stamp: Label, paper: Control) -> void:
 
 
 ## Tutanağın kâğıdı (tarih, olay, fotoğraf, not): bölüm sonunda ekranın ortasında (show_page), açık dünyada menüde
-static func kagit(hud: Hud, ch: int) -> PanelContainer:
+static func kagit(hud: CanvasLayer, ch: int) -> PanelContainer:
 	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
 	var paper := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -628,7 +630,7 @@ static func kagit(hud: Hud, ch: int) -> PanelContainer:
 	pic.rotation = 0.03
 	row.add_child(pic)
 	var photo: String = d.get("photo", "")
-	Hud.foto_bekle()      # kare arka planda yazılıyor olabilir
+	hud.foto_bekle()      # kare arka planda yazılıyor olabilir
 	if photo != "" and FileAccess.file_exists(photo):
 		var tex := TextureRect.new()
 		tex.texture = ImageTexture.create_from_image(Image.load_from_file(photo))

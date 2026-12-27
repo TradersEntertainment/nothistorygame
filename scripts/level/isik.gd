@@ -49,7 +49,9 @@ var _cikan := {}            # eş kodun özeti → ışıklı eş
 var _ao_ok := {}            # kişinin kendi gölgesi (kisi_ao.gd) bağlanan malzeme kimlikleri
 var _ao_ac: Array = []      # yeni pişen örtme yumuşakça açılır: [malzeme (zayıf), oran]
 var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
-var _gderi: Script = null   # load: GameState bu dosyayı önden yükler, g_deri de GameState'i kullanır (preload döngü olurdu)
+const GDERI := "res://scripts/npc/g_deri.gd"
+var _gderi: Script = null
+var _temas_olur := not OS.has_environment("ISIK_TEMAS0")
 var _kare := 0
 var _env_iz := ""
 var _ort_dt := 0.0           # son ortam güncellemesinden bu yana geçen süre
@@ -91,12 +93,26 @@ static func kur(kok: Node) -> void:
 
 func _ready() -> void:
 	get_tree().node_added.connect(_eklendi)
-	if not OS.has_environment("ISIK_TEMAS0"):
-		_gderi = load("res://scripts/npc/g_deri.gd")
-		_temas = (load("res://scripts/npc/temas_golge.gd") as GDScript).new()
-		add_child(_temas)
-		RenderingServer.frame_pre_draw.connect(_cizimden_once)
 	_eklendi_agac(get_tree().root)
+
+
+## Temas gölgesi ilk kişiyle ya da ilk karede kurulur. Açılışta menü ekrandayken değil: g_deri bütün oyunun betiklerini
+## derletir (Hazirlik), pencere 10-30 sn donardı.
+func _temas_kur() -> void:
+	if _temas != null or not _temas_olur or not Hazirlik.hazir():
+		return
+	_gderi = load(GDERI)
+	_temas = (load("res://scripts/npc/temas_golge.gd") as GDScript).new()
+	add_child(_temas)
+	RenderingServer.frame_pre_draw.connect(_cizimden_once)
+
+
+const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
+
+
+func _gderi_mi(n: Node) -> bool:
+	var b := n.get_script() as Script
+	return b == _gderi if _gderi != null else (b != null and b.resource_path == GDERI)
 
 
 func _eklendi(n: Node) -> void:
@@ -109,8 +125,10 @@ func _eklendi(n: Node) -> void:
 	elif n is OmniLight3D or n is SpotLight3D:
 		if not n in lambalar:
 			lambalar.append(n)
-	elif _temas != null and n.get_script() == _gderi:
-		_temas.ekle(n)
+	elif _temas_olur and _gderi_mi(n):
+		_temas_kur()
+		if _temas != null:
+			_temas.ekle(n)
 
 
 func _eklendi_agac(k: Node) -> void:
@@ -126,7 +144,7 @@ func _eklendi_agac(k: Node) -> void:
 				lambalar.append(n)
 	if _temas != null:
 		for n in k.find_children("GDeri", "", true, false):
-			if n.get_script() == _gderi:
+			if _gderi_mi(n):
 				_temas.ekle(n)
 
 
@@ -146,6 +164,8 @@ func _cizimden_once() -> void:
 
 
 func _process(dt: float) -> void:
+	if _temas == null and _temas_olur:
+		_temas_kur()
 	_kare += 1
 	_ort_dt += dt
 	if _kare % 4 == 1:

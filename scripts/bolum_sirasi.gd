@@ -108,15 +108,15 @@ static func page_count() -> int:
 	return Siege.page_count()
 
 
-static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
+static func kose_karti(hud: CanvasLayer, ch: int, sonuc_yazi := "") -> void:      # hud'un türü yazılmaz: yazılırsa açılışta bütün oyun derlenir
 	Siege.kose_karti(hud, ch, sonuc_yazi)
 
 
-static func kagit(hud: Hud, ch: int) -> PanelContainer:
+static func kagit(hud: CanvasLayer, ch: int) -> PanelContainer:
 	return Siege.kagit(hud, ch)
 
 
-static func damga(hud: Hud) -> Label:
+static func damga(hud: CanvasLayer) -> Label:
 	return Siege.damga(hud)
 
 

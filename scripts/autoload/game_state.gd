@@ -3,6 +3,9 @@ extends Node
 ## oyunlar arası meta kayıt (akış şeması için) ve girdi haritası.
 
 const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
+## AÇILIŞ HIZI: bu dosya oyunun ilk karesinde derlenir. Ağır bir betiğin (Hud, Props, Player, Look…) sınıf adı burada geçerse bütün
+## oyun o karede derlenir ve pencere 10-30 sn donar: öyle betiklere yalnız load("res://…") ile, Hazirlik.hazir() iken dokunulur.
+const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
 const META_PATH := "user://meta.cfg"
 const AUTO_PATH := "user://save_auto.dat"
 const SLOT_PATH := "user://save_%d.dat"
@@ -32,6 +35,7 @@ var snap_every := 0.0
 var exitcheck := false           # --exitcheck: test oyuncuyu oyun alanının dışına yürütür (tests/exit_check.gd)
 var start_chapter := 1
 var start_scene := ""             # --chapter=10b gibi dal bölümleri için sahne yolu
+var start_verildi := false        # --chapter= yazıldı: boot.gd menüyü değil o bölümü açar
 
 ## Bölüm başındaki durumun kopyası: bölüm yeniden oynanırsa buna dönülür.
 var _snapshots: Dictionary = {}
@@ -135,19 +139,20 @@ func _ready() -> void:
 				autotest_variant = arg.split("=")[1]
 		elif arg.begins_with("--chapter="):
 			var v := arg.trim_prefix("--chapter=")
+			start_verildi = true
 			start_chapter = int(v)
 			if not v.is_valid_int():
 				start_scene = "res://scenes/chapter%s.tscn" % v
 		elif arg.begins_with("--chaos"):
 			_cli_tamper = not OS.is_debug_build()
 			# Kaos botu (Chaos): --chaos=TOHUM; tohum yoksa 1
-			add_child.call_deferred(Chaos.new(int(arg.split("=")[1]) if "=" in arg else 1))
+			add_child.call_deferred(load("res://scripts/autoload/chaos.gd").new(int(arg.split("=")[1]) if "=" in arg else 1))
 		elif arg.begins_with("--audioaudit="):
 			# Ses denetçisi (AudioAudit): replikler gerçek süresinde çalsın diye PACE de açılır
 			pace = true
-			add_child.call_deferred(AudioAudit.new(arg.trim_prefix("--audioaudit=")))
+			add_child.call_deferred(load("res://scripts/autoload/audio_audit.gd").new(arg.trim_prefix("--audioaudit=")))
 		elif arg == "--stillaudit":
-			add_child.call_deferred(StillAudit.new())
+			add_child.call_deferred(load("res://scripts/autoload/still_audit.gd").new())
 		elif arg == "--hitchaudit":
 			add_child.call_deferred(HitchAudit.new())
 		elif arg == "--heldcycle":
@@ -442,7 +447,7 @@ func gone_text(item: String) -> String:
 		return ""
 	var u := last_use(item)
 	var fmt := "ITEM_GONE_GIVEN" if given_to(item) != "" else "ITEM_GONE_FMT"
-	return TranslationServer.translate(fmt) % [TranslationServer.translate(Items.name_key(item)),
+	return TranslationServer.translate(fmt) % [TranslationServer.translate("ITEM_" + item.to_upper()),      # Items.name_key
 		use_text(u) if u != "" else "—"]
 
 
@@ -459,7 +464,7 @@ static func use_text(use: String) -> String:
 		return t
 	var parca: Array = (USE_YAKIN.get(use, []) as Array).map(func(a: String) -> String:
 		var s := String(TranslationServer.translate(a))
-		return FinalReview._cap(s.split("—")[-1].strip_edges()) if "—" in s else s)
+		return String(load("res://scripts/ui/final_review.gd")._cap(s.split("—")[-1].strip_edges())) if "—" in s else s)
 	if parca.is_empty():
 		return "—"
 	return parca[0] if parca.size() == 1 else "%s (%s)" % [parca[0], parca[1]]
@@ -650,14 +655,7 @@ func _look_audit(delta: float) -> void:
 			var act := str(p.get("activity")) if grp == "persons" else (str(rg.activity) if rg != null else "")
 			if act in _LOOK_SKIP_ACT:
 				continue
-			var q: Node = p.get_parent()
-			var skip := false
-			while q:
-				if q is Horse or q is Player:
-					skip = true
-					break
-				q = q.get_parent()
-			if skip:
+			if _binekte(p):
 				continue
 			var fwd := p.global_transform.basis.z
 			fwd.y = 0.0
@@ -734,9 +732,26 @@ func _process(delta: float) -> void:
 	if not get_tree().paused:
 		play_time += delta
 	_day_t -= delta
-	if _day_t <= 0.0:
+	if _day_t <= 0.0 and Hazirlik.hazir():
 		_day_t = 0.3
-		Flame.update_day(get_viewport())
+		if _alev == null:
+			_alev = load("res://scripts/level/flame.gd")
+		_alev.update_day(get_viewport())
+
+
+var _alev: GDScript
+
+
+## Atın ya da oyuncunun üstündeki (altındaki düğüm) kişi: duruş denetimleri onu ölçmez
+func _binekte(p: Node) -> bool:
+	var at: GDScript = load("res://scripts/npc/horse.gd")
+	var oyuncu: GDScript = load("res://scripts/player/player.gd")
+	var q: Node = p.get_parent()
+	while q:
+		if is_instance_of(q, at) or is_instance_of(q, oyuncu):
+			return true
+		q = q.get_parent()
+	return false
 
 
 ## Otomatik test denetimi: havada duran karakter (ayağının 0.35 m altında zemin yok). "VISAUDIT float" basar,
@@ -777,9 +792,10 @@ func _float_audit() -> void:
 			# Altında ne var (20 m içinde ilk çarpışma): zeminin nerede kaldığı düzeltmeyi gösterir
 			var dq := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.3, 0), gp + Vector3(0, -20.0, 0), 1)
 			var dh := p.get_world_3d().direct_space_state.intersect_ray(dq)
-			var below := "none" if dh.is_empty() else "%.2f:%s" % [(dh["position"] as Vector3).y, Hud.audit_src(dh["collider"])]
+			var hud_b: GDScript = load("res://scripts/ui/hud.gd")
+			var below := "none" if dh.is_empty() else "%.2f:%s" % [(dh["position"] as Vector3).y, hud_b.audit_src(dh["collider"])]
 			print("VISAUDIT float scene=%s who=%s pos=%s act=%s meta=%s src=%s below=%s" % [sc.scene_file_path.get_file(), p.name, gp.snapped(Vector3.ONE * 0.1),
-				str(p.get("activity")), ",".join(p.get_meta_list()), Hud.audit_src(p), below])
+				str(p.get("activity")), ",".join(p.get_meta_list()), hud_b.audit_src(p), below])
 	if n > 24:
 		print("VISAUDIT float scene=%s more=%d" % [sc.scene_file_path.get_file(), n - 24])
 
@@ -801,16 +817,13 @@ func _floats(p: Node3D) -> bool:
 	var act := str(p.get("activity"))
 	if act.begins_with("sit") or act in ["ride", "lie", "sleep", "row", "swim", "fly", "hover"]:
 		return false
-	var q: Node = p.get_parent()
-	while q:
-		if q is Horse or q is Player:
-			return false
-		q = q.get_parent()
+	if _binekte(p):
+		return false
 	var gp := p.global_position
 	var ray := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.3, 0), gp + Vector3(0, -0.35, 0), 1)
 	if p is CollisionObject3D:
 		ray.exclude = [(p as CollisionObject3D).get_rid()]
-	return p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() and not Unclip.on_mesh(p, gp)
+	return p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty() and not bool(load("res://scripts/npc/unclip.gd").on_mesh(p, gp))
 
 
 func reset_run() -> void:
@@ -1199,9 +1212,39 @@ func _semadan_cik(path: String, jump: bool) -> void:
 		change_scene(path, jump)      # oyun testi kartında "Geri": oyun sıradaki bölümle sürer
 
 
+const ANA_MENU := "res://scenes/main.tscn"
+const BOLUM_1 := "res://scenes/chapter1.tscn"
+
+
+## Ana menü: açılışın hafif sahnesi (boot.gd → ana_menu.gd), Bölüm 1 kurulmadan. skip_title isteyen Bölüm 1'in kendisini ister;
+## test ve çekim eskisi gibi Bölüm 1'den geçer.
+func menu_yolu(path: String) -> String:
+	if path == BOLUM_1 and not skip_title and not autotest and shots_dir == "" and not exitcheck:
+		return ANA_MENU
+	return path
+
+
+## Arkadaki hazırlık (Hazirlik) sürerken istenen bölüm: perde hemen gelir, iş hazırlık bitince olağan yoldan yapılır
+func _hazir_olunca(path: String, olacak: Callable) -> void:
+	changing = true
+	gidilen_sahne = path
+	if _perde_olur():
+		_show_loader(true, path)
+	while Hazirlik.suruyor():
+		await get_tree().process_frame
+		if _loader != null:
+			_loader.set_progress(Hazirlik.pay() * 0.3)
+	changing = false
+	olacak.call()
+
+
 ## Sahne değişimi tek kapıdan: duraklatma kalkar, zaman ölçeği ve ses durumu sıfırlanır, üst üste çağrı yok sayılır.
 func change_scene(path: String, jump := true) -> void:
 	if changing or _pt_survey_busy:
+		return
+	path = menu_yolu(path)
+	if Hazirlik.suruyor():
+		_hazir_olunca(path, change_scene.bind(path, jump))
 		return
 	if sema_bekliyor:
 		sema_ac(false)
@@ -1486,6 +1529,9 @@ func replay_scene() -> void:
 func load_run(data: Dictionary, chapter := -1, deneme := false) -> void:
 	if changing:
 		return
+	if Hazirlik.suruyor():
+		_hazir_olunca(kayit_yolu(data, chapter), load_run.bind(data, chapter, deneme))
+		return
 	deneme_kosusu = deneme
 	review_goal = {}                  # başka oyunun hedefi
 	var yol := prepare_load(data, chapter)
@@ -1518,19 +1564,34 @@ func prepare_load(data: Dictionary, chapter := -1) -> String:
 		bag.assign(sonraki["bag"])
 		chapter_outcomes = (sonraki["outcomes"] as Dictionary).duplicate()
 		return String(sonraki["path"])
-	if chapter <= 1 or not _snapshots.has(chapter):
+	var path := _kayit_sahnesi(_snapshots, chapter)
+	if path == BOLUM_1:
 		skip_title = true
-		return "res://scenes/chapter1.tscn"
-	var path: String = _snapshots[chapter].get("scene", "")
+	return path
+
+
+func _kayit_sahnesi(snaps: Dictionary, chapter: int) -> String:
+	if chapter <= 1 or not snaps.has(chapter):
+		return BOLUM_1
+	var path: String = snaps[chapter].get("scene", "")
 	if path == "":
 		path = BolumSirasi.PROLOGUE if chapter == BolumSirasi.BUREAU else "res://scenes/chapter%d.tscn" % chapter
 	if not ResourceLoader.exists(path):
 		# Eski kayıt, adı değişmiş ya da kaldırılmış bir sahneyi gösteriyor: bölümün kendi sahnesine, o da yoksa başa dön
 		path = "res://scenes/chapter%d.tscn" % chapter
 		if not ResourceLoader.exists(path):
-			skip_title = true
-			path = "res://scenes/chapter1.tscn"
+			path = BOLUM_1
 	return path
+
+
+## Kaydın açacağı sahne, hiçbir şeyi değiştirmeden (yükleme perdesinin adı ve kapağı; menünün önden hazırlığı)
+func kayit_yolu(data: Dictionary, chapter := -1) -> String:
+	if data.is_empty():
+		return BOLUM_1
+	var sonraki: Dictionary = data.get("sonraki", {}) if chapter < 0 else {}
+	if not sonraki.is_empty() and ResourceLoader.exists(String(sonraki["path"])):
+		return String(sonraki["path"])
+	return _kayit_sahnesi(data["snapshots"], int(data["chapter"]) if chapter < 0 else chapter)
 
 
 ## Bu oyunun içinden bir bölümün başına dön (duraklatma menüsü).
@@ -1695,12 +1756,14 @@ func reset_keys() -> void:
 ## Grafik kalitesi: gölgeler ve 3B çözünürlük hemen, kalabalık bir sonraki sahnede.
 func _apply_quality() -> void:
 	var q := int(settings["quality"])
-	var outline := q >= 1 and Props.KONTUR_ESKI
-	if Props.outlines != outline:
-		Props.outlines = outline
-		Props._materials.clear()
-		Dressing._mat = null
-		Dressing._duvar = null
+	if OS.get_environment("KONTUR") == "1":      # Props.KONTUR_ESKI (deneme): eski kontur çizgisi; olağan oyunda hep kapalı
+		var props: GDScript = load("res://scripts/level/props.gd")
+		if props.outlines != (q >= 1):
+			props.outlines = q >= 1
+			props._materials.clear()
+			var sus: GDScript = load("res://scripts/level/dressing.gd")
+			sus._mat = null
+			sus._duvar = null
 	var root := get_tree().root
 	root.scaling_3d_scale = [0.7, 0.85, 1.0, 1.0][clampi(q, 0, 3)]
 	# Fragman kaydı (ekran kartsız, yazılımla çizim): 4x MSAA kare başına en pahalı adım; FXAA ile değiştirilir,
@@ -1728,7 +1791,7 @@ func _on_node_added(n: Node) -> void:
 ## Ertelenmiş çağrıda düğüm o arada silinmiş olabilir: parametre türsüz (türlüyken "Cannot convert argument" hatası basıyordu)
 func _env_quality(w) -> void:
 	if is_instance_valid(w) and w is WorldEnvironment:
-		Look.apply_env(w, int(settings["quality"]))
+		load("res://scripts/level/look.gd").apply_env(w, int(settings["quality"]))
 
 
 func _light_quality(l) -> void:
@@ -1742,7 +1805,7 @@ func _light_quality(l) -> void:
 	# Orta 45 m, yüksek 70 m, çok yüksek sahnenin kendi mesafesi (çoğunda 100 m)
 	var cap: float = [45.0, 45.0, 70.0, 1000.0][clampi(q, 0, 3)]
 	l.directional_shadow_max_distance = minf(float(l.get_meta("q_dist")), cap)
-	Look.apply_sun(l, q)
+	load("res://scripts/level/look.gd").apply_sun(l, q)
 
 
 ## Kalabalık çarpanı (yürüyen halk sayısı): düşük %30, orta %70, yüksek ve çok yüksek %100.
@@ -1992,7 +2055,8 @@ func playtest_clip_text() -> Array:
 ## Oyundan çıkış (menüdeki "Çık" ve pencereyi kapatma). Oyun testi açıksa ve gönderilmemiş cevap varsa önce "Kopyala /
 ## Çık / Geri" kartı. true: çıkılıyor; false: oyuncu "Geri" dedi (menü yeniden açılır).
 func quit_game() -> bool:
-	yol_gd().kazanc_yaz()         # yolda çıkılıyorsa sıradaki bölümün başı son eşyalarla yazılır
+	if Hazirlik.hazir():          # arkada derlenirken yol yoktur, betiği beklemek çıkışı dondururdu
+		yol_gd().kazanc_yaz()     # yolda çıkılıyorsa sıradaki bölümün başı son eşyalarla yazılır
 	if playtest_pending() and not _pt_send_open:
 		_pt_send_open = true
 		var was_paused := get_tree().paused
@@ -2034,7 +2098,8 @@ func _notification(what: int) -> void:
 		if sema_bekliyor and cikista_kaydet in ["", "dur"]:
 			cikista_kaydet = "cik"      # şema bir sonraki karede görür; ikinci kapatma beklemeden çıkar
 		elif get_tree().auto_accept_quit:
-			yol_gd().kazanc_yaz()
+			if Hazirlik.hazir():
+				yol_gd().kazanc_yaz()
 			_pt_close("quit")           # motor kendisi kapatır
 		elif _pt_send_open:
 			_pt_close("quit")           # kart açıkken ikinci kapatma: beklemeden çık

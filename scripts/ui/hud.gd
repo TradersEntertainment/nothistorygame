@@ -17,18 +17,13 @@ const C_ACCENT := Color("6ff2c8")
 const Konusmacilar := preload("res://scripts/veri/konusmacilar.gd")      # renk, mırıltı, yüz, tepki: konuşan herkes tek satırda
 static var SPEAKER_COLORS := Konusmacilar.alan("renk")
 static var VOICE := Konusmacilar.alan("ses")
-## Bölüm kapakları (başlık kartının arkasında). Şubeli bölümlerde sahne cover_override'ı ayarlar.
-const COVERS := {"chapter1": "ch1", "chapter2": "ch2", "chapter3": "ch3", "chapter4": "ch4a", "chapter5": "ch5",
-	"chapter6": "ch6a", "chapter7": "ch7", "chapter8": "ch8", "chapter9": "ch9", "chapter10": "ch10", "chapter10b": "ch10b", "chapter10h": "ch10h", "chapter10z": "ch10z", "chapter10g": "ch10g", "chapter10a": "ch10a", "chapter16": "ch16", "chapter10l": "ch10l", "chapter12b": "ch12b", "chapter11": "ch11", "chapter12": "ch12",
-	"chapter13": "ch13", "chapter14": "ch14", "chapter15": "ch15", "chapter17": "ch17", "chapter20": "ch20", "chapter22": "ch22", "chapter23": "ch23", "chapter18": "ch18", "chapter19": "ch19", "chapter21": "ch21", "chapter24": "ch24", "chapter25": "ch25", "chapter26": "ch26", "chapter17o": "ch17o", "chapter20o": "ch20o", "chapter21o": "ch21o", "chapter22o": "ch22o", "chapter19o": "ch19o", "chapter24o": "ch24o", "chapter26o": "ch26o", "chapter18b": "ch18b", "chapter36b": "ch36b", "chapter27": "ch27", "chapter29": "ch29", "chapter29o": "ch29o", "chapter28o": "ch28o", "chapter30": "ch30", "chapter30o": "ch30o", "chapter32o": "ch32o", "chapter37o": "ch37o", "chapter38o": "ch38o", "chapter39o": "ch39o", "chapter31o": "ch31o", "chapter33o": "ch33o", "chapter34o": "ch34o", "chapter35o": "ch35o", "chapter41o": "ch41o", "chapter42b": "ch42b", "chapter44b": "ch44b"}
-const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")      # bölüm kapakları orada (KAPAK)
 const TelsizYeri := preload("res://scripts/veri/telsiz_yeri.gd")          # telsizden konuşanın kartında arkasındaki yer
 
 
-## Sahnenin kapağı ("" yok): önce sahnenin kendi bilgisi (veri/bolum_bilgisi.gd "cover"), sonra yukarıdaki tablo
+## Sahnenin kapağı ("" yok): veri/bolum_bilgisi.gd
 static func kapak_adi(yol: String, sahne: Node = null) -> String:
-	var yedek: String = COVERS.get(yol.get_file().get_basename(), "")
-	return str(BolumBilgisi.sahneden(sahne, "cover", yedek) if sahne != null else BolumBilgisi.yoldan(yol, "cover", yedek))
+	return BolumBilgisi.kapak(yol, sahne)
 
 
 const STREET_EYE := preload("res://scripts/street_eye.gd")
@@ -724,7 +719,7 @@ func relayout_corner() -> void:
 
 ## Harita için serbest an: menü, foto modu, tuş takımı, başlık kartı ya da büyük harita açık değil
 func map_free() -> bool:
-	return _menu == null and _photo == null and not _keypad_active and not _title_active and _world_map == null
+	return _menu == null and _photo == null and not _keypad_active and not _in_title and _world_map == null
 
 
 ## Altyazı ya da seçenekler verilen dikdörtgenin üstüne biniyor mu (mini harita soluklaşır); birkaç piksellik değme
@@ -4596,7 +4591,6 @@ func _keypad_joy(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	_title_key(event)
 	if _typing and not get_tree().paused and event.is_pressed() and not event.is_echo() \
 			and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
 		if event.is_action_pressed("pause"):
@@ -5018,16 +5012,10 @@ func _apply_fonts() -> void:
 		_title_font = load(FONT_TITLE)
 
 
-## Açılış uyarısı ve başlık (GDD §9.0). Dil L ile değiştirilebilir.
-## Başlık ekranı. 0 döner (normal başla) ya da gizli Yaratıcı Menüsü'nden seçilen bölümü.
-## Gizli kod: başlık ekranında "yarat" yazmak. Kodun başı yazılıp bırakılırsa oyun yine başlar.
-const CREATOR_CODE := "yarat"
-var _title_active := false
-## Başlık akışı sürüyor (uyarı kartı, başlık, ana menü): pencere odağı kaybedince duraklatma menüsü açılmaz
+## Açılış uyarısı, başlık ve ana menü. Oyuncununki ui/ana_menu.gd (oyun açılırken bölüm kurulmadan da o çalışır); burada yalnız
+## Bölüm 1'in doğrudan açıldığı yol ve otomatik testin kısa başlığı durur. 0: yeni oyun; -1: sahne değişiyor.
+## Başlık akışı sürerken pencere odağı kaybedince duraklatma menüsü açılmaz.
 var _in_title := false
-var _ver_label: Label            # başlık ekranının köşesindeki sürüm etiketi
-var _typed := ""
-var _typed_t := 0.0
 
 
 func title_screen() -> int:
@@ -5035,96 +5023,30 @@ func title_screen() -> int:
 	GameState.deneme_kosusu = false      # başlığa dönüldü: Yaratıcı Menüsü'nün denemesi bitti
 	GameState.review_goal = {}           # Vaka Dosyası'nın hedefi o oyunundu: yeni oyunda, denemede çıkmasın
 	var r := await _title_flow()
-	if is_instance_valid(_ver_label):
-		_ver_label.queue_free()
 	_in_title = false
 	return r
 
 
 func _title_flow() -> int:
 	set_fade(1.0)
-	# Başlığın ve menünün arkasında canlı kuşatma (siyah ekran değil): uyarı yazısı okunurken arkada kurulur
-	var bd: CanvasLayer = null
-	if not GameState.autotest and get_parent():       # PACE testinde de kurulmaz (başsızda burada takılıyordu)
-		bd = preload("res://scripts/ui/title_backdrop.gd").new()
-		get_parent().add_child(bd)
+	if not GameState.autotest and get_parent():
+		var am: Node = load("res://scripts/ui/ana_menu.gd").new()
+		get_parent().add_child(am)
+		set_fade(0.0)             # menünün kendi karartması var; bizimki arkasındaki resmi (katman 5) kapatırdı
+		var r: int = await am.ac()
+		set_fade(1.0)
+		am.queue_free()
+		return r
 	await card([[tr("UI_DISCLAIMER_1"), 40]], 2.2)
 	var l2 := add_card_line(tr("UI_DISCLAIMER_2"), 22, Color(1, 1, 1, 0.7))
 	if not _fast():
 		await get_tree().create_timer(2.0, false).timeout
 	l2.queue_free()
 	clear_card()
-	if bd:
-		fade_to(0.12, 1.8)      # ASCI 44: hücum karesi görünsün; yazılar gölgeli
+	# Testte tuşa basan yok: hızlı testte hemen, PACE/ses denetiminde de (eskiden burada sonsuza dek bekliyordu)
 	if not _fast():
-		await get_tree().create_timer(0.4, false).timeout
-	var logo := TextureRect.new()
-	logo.texture = load(ART + "posters/fez.svg")
-	logo.custom_minimum_size = Vector2(0, 130)
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_card.add_child(logo)
-	var t := add_card_line(tr("UI_TITLE"), 76, Color("f2e6c9"))
-	if _title_font:
-		t.add_theme_font_override("font", _title_font)
-	var hint := add_card_line(tr("UI_PRESS_ANY"), 22, Color(1, 1, 1, 0.88))
-	var lang := add_card_line(tr("UI_LANG_HINT"), 16, C_ACCENT)
-	for l: Label in [t, hint, lang]:      # parlak karenin üstünde okunsun
-		l.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.03, 0.85))
-		l.add_theme_constant_override("shadow_offset_x", 0)
-		l.add_theme_constant_override("shadow_offset_y", 3 if l == t else 2)
-		l.add_theme_constant_override("shadow_outline_size", 14 if l == t else 9)
-	if not is_instance_valid(_ver_label):
-		_ver_label = GameMenu.version_label()      # sağ alt köşede soluk "v…" (VERSION yoksa yok)
-		if _ver_label != null:
-			add_child(_ver_label)
-	if GameState.autotest:
-		# Testte tuşa basan yok: hızlı testte hemen, PACE/ses denetiminde de (eskiden burada sonsuza dek bekliyordu)
-		if not _fast():
-			await get_tree().create_timer(1.0, false).timeout
-		clear_card()
-		return 0
-	_typed = ""
-	_title_active = true
-	var start := false
-	while not start:
-		await get_tree().process_frame
-		if _typed == CREATOR_CODE:
-			_title_active = false
-			clear_card()
-			# Kapaklı, kaydırılabilir Yaratıcı Menüsü: seçilen bölümü kendisi açar
-			var cm := CreatorMenu.new(_title_font)
-			add_child(cm)
-			var res: Array = await cm.picked
-			cm.queue_free()
-			if String(res[0]) != "":
-				CreatorMenu.launch(res[0], res[1])
-				return -1
-			if is_instance_valid(bd):
-				bd.queue_free()
-			return await _title_flow()
-		if _typed != "":
-			# Kodun başı yazıldı ama devam edilmedi: normal başla
-			_typed_t += get_process_delta_time()
-			if _typed_t > 0.9:
-				start = true
-			continue
-		if Input.is_action_just_pressed("language"):
-			GameState.toggle_locale()
-			t.text = tr("UI_TITLE")
-			hint.text = tr("UI_PRESS_ANY")
-			lang.text = tr("UI_LANG_HINT")
-		elif Input.is_anything_pressed() and not Input.is_action_pressed("language") and not _is_code_key():
-			start = true
-	_title_active = false
-	clear_card()
-	if is_instance_valid(_ver_label):
-		_ver_label.queue_free()          # ana menü kendi sürüm etiketini gösterir
-	var r := await main_menu()
-	# Yeni oyun: soğuk açılış (Bölüm 0) zaten aynı gecede başlar; kuşatma arkadan kalkar
-	if is_instance_valid(bd):
-		bd.queue_free()
-	return r
+		await get_tree().create_timer(1.4, false).timeout
+	return 0
 
 
 ## Yeni oyunun başında: kaç karar, kaç son; birkaç örnek. Tuşa basınca ya da 14 sn sonra geçer.
@@ -5168,70 +5090,6 @@ func intro_notice() -> void:
 		if Input.is_action_just_pressed("advance") or Input.is_action_just_pressed("continue"):
 			break
 	clear_card()
-
-
-## Ana menü (başlık ekranından sonra, garaj arkada). 0 = yeni oyun; -1 = sahne değişiyor.
-func main_menu() -> int:
-	if _fast():
-		return 0
-	fade_to(0.35, 0.8)
-	var prev_music := Audio.current_music()
-	Audio.music("menu", 1.2)
-	var m := GameMenu.new("main")
-	m.title_font = _title_font
-	_menu = m
-	add_child(m)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	var res: Array = await m.picked
-	_menu = null
-	m.queue_free()
-	Audio.music(prev_music, 1.0)
-	var action: String = res[0]
-	var arg: int = res[1]
-	match action:
-		"new":
-			return 0
-		"continue":
-			GameState.load_run(GameState.read_auto())
-		"load":
-			GameState.load_run(GameState.read_slot(arg))
-		"chapter":
-			GameState.load_run(GameState.read_auto(), arg)
-		"arena":
-			GameState.flags["arena_side"] = "O" if arg == 1 else "B"
-			GameState.change_scene("res://scenes/arena.tscn")
-		"creator":
-			# Ana menüdeki Yaratıcı Menüsü düğmesi (başlıktaki "yarat" koduyla aynı menü): seçilen bölümü kendisi açar
-			var cm := CreatorMenu.new(_title_font)
-			add_child(cm)
-			var cres: Array = await cm.picked
-			cm.queue_free()
-			if String(cres[0]) != "":
-				CreatorMenu.launch(cres[0], cres[1])
-				return -1
-			return await main_menu()
-		"quit":
-			# Oyun testi: gönderilmemiş cevap varsa önce "Kopyala / Çık / Geri" kartı; Geri'de menü yeniden açılır
-			if not await GameState.quit_game():
-				return await main_menu()
-	return -1
-
-
-func _is_code_key() -> bool:
-	# Kodun ilk harfine basılıyken hemen başlama (kod mu yazılıyor, bekle)
-	return Input.is_physical_key_pressed(OS.find_keycode_from_string(CREATOR_CODE[0].to_upper()))
-
-
-func _title_key(event: InputEvent) -> void:
-	if not _title_active or not (event is InputEventKey) or not event.pressed or event.echo:
-		return
-	var c := char(event.unicode).to_lower() if event.unicode > 0 else ""
-	var next := _typed + c
-	if c != "" and CREATOR_CODE.begins_with(next):
-		_typed = next
-		_typed_t = 0.0
-	elif _typed != "":
-		_typed_t = 1.0  # yanlış harf: kod değilmiş, normal başla
 
 
 ## Gizli Yaratıcı Menüsü: bölüm seç. 0 = geri.
@@ -5439,7 +5297,7 @@ func _sema_tus(chart: Flowchart, can_continue: bool) -> String:
 ## Foto modu açılabilir mi: Tolga oynanıyor, menü ya da başlık açık değil.
 func _photo_player() -> Player:
 	var sc := get_tree().current_scene
-	if sc == null or _menu != null or _title_active or _photo != null or cinematic or _choice_box.visible:
+	if sc == null or _menu != null or _in_title or _photo != null or cinematic or _choice_box.visible:
 		return null
 	var p = sc.get("player")
 	if p is Player and (p as Player).hand_style == "tolga" and (p as Player).is_inside_tree() and not (p as Player).frozen:
@@ -5470,7 +5328,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		open_world_map()
 		return
-	if event.is_action_pressed("pause") and not _keypad_active and not _title_active and _menu == null and _photo == null \
+	if event.is_action_pressed("pause") and not _keypad_active and not _in_title and _menu == null and _photo == null \
 			and get_node_or_null("PlaytestSurvey") == null and not menu_kapali \
 			and _world_map == null and not GameState.changing and is_inside_tree():
 		_set_paused(true)
@@ -5510,7 +5368,7 @@ func _focus_lost() -> void:
 	print("ODAK: pencere odağı kaybedildi, oyun duraklatıldı (menü açık)")
 	if GameState.autotest or GameState.shots_dir != "" or GameState.dialog_shots_dir != "" or GameState.changing:
 		return
-	if get_tree().paused or menu_kapali or _in_title or _title_active or _keypad_active or _menu != null or _photo != null \
+	if get_tree().paused or menu_kapali or _in_title or _keypad_active or _menu != null or _photo != null \
 			or _world_map != null or get_node_or_null("PlaytestSurvey") != null:
 		return
 	for c in get_children():

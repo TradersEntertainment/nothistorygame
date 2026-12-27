@@ -100,7 +100,8 @@ static func _quest(id: String) -> bool:
 ## Koşulu sağlanıyor mu?
 static func met(id: String) -> bool:
 	var seen := GameState.seen_outcomes
-	var finals := FinalReview.seen_count()      # kırmızı düğmenin erken sonu 27 finalden biri değildir
+	# Ağır betikler (FinalReview, Lore) adıyla anılmaz: menü bu dosyayı açılışta derler (scripts/veri/hazirlik.gd)
+	var finals: int = load("res://scripts/ui/final_review.gd").seen_count()      # kırmızı düğmenin erken sonu 27 finalden biri değildir
 	match id:
 		"ACH_ZAMANATOR": return _seen_prefix("1.")
 		"ACH_KICK": return seen.has("1.2")
@@ -171,9 +172,10 @@ static func met(id: String) -> bool:
 ## Osmanlı tarafı bölümlerinin (anahtarı "o" ile biten) tarih sayfaları
 static func osm_lore_total() -> int:
 	var n := 0
-	for k: String in Lore.PAGES:
+	var sayfa: Dictionary = load("res://scripts/level/lore.gd").PAGES
+	for k: String in sayfa:
 		if k.ends_with("o"):
-			n += int(Lore.PAGES[k])
+			n += int(sayfa[k])
 	return n
 
 
