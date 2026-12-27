@@ -35,6 +35,18 @@ var _vwarn := -1.0
 var hasan_water := false
 var banner_photo := ""
 var banner_done := false
+## Sancak direği (m, derece). Direk önce kulenin dişine yaslı durur, dibi yerindedir; Hasan kaldırır, Tolga karşısına geçip iki
+## eliyle sarar, direk birlikte doğrulur. "r" hem ağın hem parmakların yarıçapıdır. alt/ust: ellerin dipten uzaklığı; uzak: duranın
+## direğe uzaklığı; bak: bakışın ellerden yüksekliği
+const SANCAK := {"r": 0.028, "boy": 4.0, "yasli": 48.8, "kalkik": 38.0, "son": 4.0, "kaldir_sn": 1.8,
+	"alt": 1.4, "ust": 1.64, "uzak": 0.56, "bak": 0.12, "hiz": 2.4,
+	"h_yasli": Vector2(1.5, 1.74), "h_kalkik": Vector2(1.0, 1.23), "h_uzak": 0.5, "h_yan": 0.22}
+var _direkte := false                  # Tolga'nın iki eli direkte
+var _hasan_el := [Vector3.ZERO, Vector3.ZERO]      # Hasan'ın ellerinin direkteki yeri (Stage.grip_hold her karede okur)
+var _hasan_adim := 0.0                 # direkle yana yürürken adımın evresi (rad)
+const YAN_ADIM := 0.24                 # bir yan adımın boyu (m)
+var _sancak_k := 0.0                   # kaldırmanın ilerlemesi (0…1)
+var _tutamak: Node3D                   # iki elin hedefi: direğin yerelinde, elin gecikmesi kadar önden gider (_tolga_direkte)
 ## Hücum merdiveni (dış sur, sancak kulesinin batısı) ve tırmanırken yukarıdan atılan taşlar
 var CLIMB_X := 9.0
 const CLIMB_TILT := 8.0
@@ -278,7 +290,19 @@ func _build_walls_scene() -> void:
 	banner.position = BANNER_TOWER + Vector3(0, -4.0, 0)
 	banner.visible = false
 	add_child(banner)
-	Props.cyl(banner, 0.05, 4.0, Vector3(0, 2.0, 0), Color("5a3e26"), Vector3.ZERO, 5)
+	Props.cyl(banner, SANCAK["r"], SANCAK["boy"], Vector3(0, float(SANCAK["boy"]) * 0.5, 0), Color("5a3e26"), Vector3.ZERO, 12)
+	_tutamak = Node3D.new()
+	banner.add_child(_tutamak)
+	for i in 3:      # direğin dibini sıkıştıran taşlar (döşemenin üstünde bağsız duruyordu); yattığı yan boş
+		var a := deg_to_rad(95.0 + i * 85.0)
+		var tas := EsyaModel.tas(self, 0.085 - i * 0.008, BANNER_TOWER + Vector3(cos(a) * _sancak_yon() * 0.095, 0.045, sin(a) * 0.095))
+		tas.rotation.y = i * 1.9
+		for ag: MeshInstance3D in tas.find_children("*", "MeshInstance3D", true, false):      # sur taşının rengi (kırık taş modeli bembeyaz)
+			var mt := ag.get_active_material(0)
+			if mt is StandardMaterial3D:
+				mt = mt.duplicate()
+				(mt as StandardMaterial3D).albedo_color = (mt as StandardMaterial3D).albedo_color * Color(0.56, 0.5, 0.43)
+				ag.material_override = mt
 	# TUR-13: setin kumaş bayrağı (ince çift yüzlü, direk kenarı sabit, rüzgârda dalgalanır; eski: 4 cm'lik düz kutu levha).
 	# Aynı ölçü (1,8 × 1,2 m, üst kenar direğin 3,9 m'sinde), aynı renk; yükselişi banner düğümüyle (tween) aynı.
 	preload("res://scripts/world/ist/kumas.gd").bayrak(banner, Vector3(0, 3.9, 0.03), Vector3.BACK, 1.8, 1.2, Color("b3262d"), [], 8, "Sancak").set_meta("flag", true)
@@ -832,7 +856,7 @@ func _wall_climb() -> void:
 	player.frozen = true
 	await _hasan_birak()
 	if not _duel_won:      # "Hasan çoktan yukarıda": gerçekten kulenin tepesinde
-		hasan.global_position = Vector3(BANNER_TOWER.x - 1.2, BANNER_TOWER.y, BANNER_TOWER.z - 0.6)
+		hasan.global_position = _direk_yeri()
 	player.frozen = not _duel_won
 	var son: Array = [["SPK_TOLGA", "D26O_T_DUEL" if _duel_won else "D26O_T_LOST"]]
 	if Mentor.current() == "hizir" and _duel_won:
@@ -907,16 +931,97 @@ func _drop_stone() -> void:
 		tw2.tween_callback(stone.queue_free)
 
 
-## Sancak: Hasan burçta direği kaldırır; Tolga yakında E'yi basılı tutup yardım eder (ilerleme çubuğu).
+## Direğin yaslandığı yan: merdivenden gelene uzak olan korkuluk
+func _sancak_yon() -> float:
+	return signf(BANNER_TOWER.x - CLIMB_X)
+
+
+## Direk dibinin çevresinde döner: 0 dik, + korkuluğa doğru yatık
+func _sancak_egim(derece: float) -> void:
+	banner.position = BANNER_TOWER
+	banner.rotation = Vector3(0, 0, -deg_to_rad(derece) * _sancak_yon())
+
+
+## Direğe yaslıyken Hasan'ın durduğu yer
+func _direk_yeri() -> Vector3:
+	var h: Vector2 = SANCAK["h_yasli"]
+	var x := sin(deg_to_rad(SANCAK["yasli"])) * (h.x + h.y) * 0.5 - float(SANCAK["h_yan"])
+	return BANNER_TOWER + Vector3(x * _sancak_yon(), 0, -float(SANCAK["h_uzak"]))
+
+
+## Hasan direğin öbür yanında, iki eliyle sarar; eğim değiştikçe elinin altındaki yerle birlikte yürür. el: dipten uzaklıklar (alt, üst)
+func _hasan_direkte(el: Vector2) -> void:
+	if not is_instance_valid(hasan):
+		return
+	_hasan_el[0] = Vector3(0, el.x, 0)
+	_hasan_el[1] = Vector3(0, el.y, 0)
+	var m := banner.to_global(Vector3(0, (el.x + el.y) * 0.5, 0))
+	var x0 := hasan.global_position.x
+	hasan.global_position = Vector3(m.x - _sancak_yon() * float(SANCAK["h_yan"]), BANNER_TOWER.y, BANNER_TOWER.z - float(SANCAK["h_uzak"]))
+	hasan.rotation.y = atan2(m.x - hasan.global_position.x, m.z - hasan.global_position.z)
+	# Elleri dolu kişinin bacağını rig oynatmaz (kilit): yana küçük adımlar, yoksa donuk bacakla kayıyordu
+	var yol := hasan.global_position.x - x0
+	var rg: Rig = hasan.rig
+	if not hasan.has_meta("grip_tw") or rg == null or rg.leg_l == null or rg.leg_r == null or absf(yol) > 0.3:
+		return
+	_hasan_adim += absf(yol) / YAN_ADIM * PI
+	var ev := sin(_hasan_adim)
+	for b: Array in [[rg.leg_l, rg.knee_l, maxf(ev, 0.0)], [rg.leg_r, rg.knee_r, maxf(-ev, 0.0)]]:
+		(b[0] as Node3D).rotation = Vector3(-0.14 * float(b[2]), 0.0, 0.12 * float(b[2]) * signf(yol))
+		if b[1] != null:
+			(b[1] as Node3D).rotation.x = 0.3 * float(b[2])
+
+
+## Tolga direğin karşısına geçer, elleri direkle birlikte gider, bakışı ellerini izler. Dönüş: yerinde mi
+func _tolga_direkte(dt: float) -> bool:
+	var m := banner.to_global(Vector3(0, (float(SANCAK["alt"]) + float(SANCAK["ust"])) * 0.5, 0))
+	var yer := Vector3(m.x, BANNER_TOWER.y, BANNER_TOWER.z + float(SANCAK["uzak"]))
+	if _direkte:      # el hedefini yumuşak izler (Player.EL_IZLE): direk kalkarken yumruk 1-2 cm geride kalıp başparmak ahşaba giriyordu
+		var ters := banner.global_transform.affine_inverse()
+		var fark := Vector3(0, (float(SANCAK["alt"]) + float(SANCAK["ust"])) * 0.5, 0) - ters * ((player.yumruk_yeri(true) + player.yumruk_yeri(false)) * 0.5)
+		_tutamak.position = (_tutamak.position + fark * minf(0.5, 8.0 * dt)).limit_length(0.03)
+	player.frozen = true
+	player.velocity = Vector3.ZERO
+	player.global_position = player.global_position.move_toward(yer, float(SANCAK["hiz"]) * dt)
+	_yumusak_bak(m + Vector3(0, float(SANCAK["bak"]), 0), dt)
+	return player.global_position.distance_to(yer) < 0.08
+
+
+func _yumusak_bak(p: Vector3, dt: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(p)
+	var w := 1.0 - exp(-8.0 * dt)
+	player.rotation.y = lerp_angle(y0, player.rotation.y, w)
+	player.camera.rotation.x = lerpf(x0, player.camera.rotation.x, w)
+
+
+func _direk_tut(on: bool) -> void:
+	if on == _direkte:
+		return
+	_direkte = on
+	if on:      # direk yatarken üstte kalan yandaki el yukarıyı tutar; ikisi de direğin yerelinde: birlikte kalkar
+		var alt := Vector3(0, SANCAK["alt"], 0)
+		var ust := Vector3(0, SANCAK["ust"], 0)
+		var sagda := _sancak_yon() > 0.0
+		_tutamak.position = Vector3.ZERO
+		player.hold_both(alt if sagda else ust, ust if sagda else alt, _tutamak, Vector3.UP, Vector3.UP, SANCAK["r"])
+	else:
+		player.release_both()
+
+
+## Sancak: Hasan burçta yaslı direği kaldırır; Tolga yakında E'yi basılı tutup yardım eder (ilerleme çubuğu).
+## (Direk döşemenin içinden yukarı kayıyordu: çubuk üçte ikiye gelene dek tutulacak yerde direk yoktu, iki el boşluğu tutuyordu.)
 func _raise_banner() -> void:
-	var direk := Vector3(BANNER_TOWER.x - 1.2, BANNER_TOWER.y, BANNER_TOWER.z - 0.6)
+	var direk := _direk_yeri()
 	hasan.visible = true
+	_sancak_egim(SANCAK["yasli"])
 	banner.visible = true
 	# Kazandıysa Hasan sur yolundan kuleye koşar, Tolga peşinden gider (kuleye ışınlanıyor, E sur dibinden de yetiyordu)
 	if _duel_won and not GameState.autotest and not sur.eski_mi:
 		await _kuleye(direk)
+		await get_tree().create_timer(0.4, false).timeout      # Hasan durur, bacakları toplanır (koşu adımında donuyordu)
 	hasan.global_position = direk
-	hasan.face_toward(BANNER_TOWER)
 	# Dövüşten sonra yerine dönen nöbetçi (ya da geri çekilmekte olan rakip) oyuncunun dibinde, Hasan'la arasında
 	# kalabiliyordu (yenilgide görüldü): görüş çizgisindeki ayaktakiler sur yolundan çekilmiş olur (Bölüm 30'daki gibi)
 	var eye := player.camera.global_position
@@ -930,18 +1035,27 @@ func _raise_banner() -> void:
 			if Geometry3D.get_closest_point_to_segment(c, eye, head).distance_to(c) < 0.75:
 				n.visible = false
 				break
+	# Hasan yaslı direği alır, elleri dibe doğru kayarak doğrultur (sözünü söylerken)
+	_hasan_adim = 0.0
+	_hasan_direkte(SANCAK["h_yasli"])
+	Stage.grip_hold(hasan, banner, _hasan_el, -1.0, 0.0, {"eksen": Vector3.UP, "r": SANCAK["r"], "bak": player})
+	var kaldir := create_tween()
+	kaldir.tween_method(func(q: float) -> void:
+		_sancak_egim(lerpf(SANCAK["yasli"], SANCAK["kalkik"], q))
+		_hasan_direkte((SANCAK["h_yasli"] as Vector2).lerp(SANCAK["h_kalkik"], q)), 0.0, 1.0, SANCAK["kaldir_sn"])
 	# Düello kaybedildiyse Hasan direği tek başına diker, Tolga izler (yenilgide de "Direği tut" deniyordu)
 	var helps := _duel_won
 	if helps:
 		await hud.say("SPK_HASAN", "D26O_H_RAISE")
+	if kaldir.is_running():
+		await kaldir.finished
+	if helps:
 		hud.set_objective(tr("UI_OBJ26O_RAISE"), BANNER_TOWER + Vector3(0, 1.0, 0))
 		player.frozen = false
-	var k := 0.0
-	var direkte := false
-	var banner_tut := Node3D.new()      # iki elin tuttuğu yer: direğin kulenin döşemesindeki boyu (direk kayarken el kaymaz)
-	add_child(banner_tut)
-	banner_tut.global_position = BANNER_TOWER
-	while k < 1.0:
+	_sancak_k = 0.0
+	var geliyor := false
+	var elde := 0.0      # eller direği saralı geçen süre: parmaklar kapanmadan direk kalkmaz
+	while _sancak_k < 1.0:
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
@@ -950,25 +1064,49 @@ func _raise_banner() -> void:
 		var near := Vector2(p.x - BANNER_TOWER.x, p.z - BANNER_TOWER.z).length() < 3.0 and absf(p.y - BANNER_TOWER.y) < 1.5
 		if helps and not GameState.autotest:
 			if near and Input.is_action_pressed("interact"):
-				if not direkte:
-					direkte = true
-					player.hold_both(Vector3(0, 1.05, 0), Vector3(0, 1.34, 0), banner_tut, Vector3.UP, Vector3.UP, 0.022)      # parmaklar direği sarar
-					player.face(BANNER_TOWER + Vector3(0, 1.6, 0))
-			elif direkte:
-				direkte = false
-				player.release_both()
+				geliyor = true
+				if _tolga_direkte(dt) or _direkte:
+					_direk_tut(true)
+					elde += dt
+			elif geliyor:      # bırakınca Hasan direği olduğu yerde tutar
+				geliyor = false
+				elde = 0.0
+				_direk_tut(false)
+				player.frozen = false
 			_dusen_geri()
-		if GameState.autotest or not helps or (near and Input.is_action_pressed("interact")):
-			k = minf(1.0, k + dt / (2.5 if helps else 4.0))
+		if GameState.autotest or not helps or elde > 0.35:
+			_sancak_k = minf(1.0, _sancak_k + dt / (2.5 if helps else 4.0))
 		if helps:
-			hud.set_chase(GameState.pad_text(tr("UI_OBJ26O_RAISE")), k, false, false)
-		banner.position = BANNER_TOWER + Vector3(0, -4.0 + 1.6 * k, 0)
+			hud.set_chase(GameState.pad_text(tr("UI_OBJ26O_RAISE")), _sancak_k, false, false)
+		_sancak_egim(lerpf(SANCAK["kalkik"], SANCAK["son"], _sancak_k))
+		_hasan_direkte(SANCAK["h_kalkik"])
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
-	if direkte:
-		player.release_both()
-	banner_tut.queue_free()
 	player.frozen = true
+
+
+## Son yüklenme: direk dikilir, eller o an direktedir; sonra ikisi birer adım çekilir, Tolga başını kaldırıp sancağa bakar
+func _sancak_dik() -> void:
+	var up := create_tween()
+	up.tween_method(func(a: float) -> void:
+		if _direkte:      # direkten önce: elin gecikmesi son çizilen karede ölçülür
+			_tolga_direkte(get_process_delta_time())
+		_sancak_egim(a)
+		_hasan_direkte(SANCAK["h_kalkik"]), SANCAK["son"], 0.0, 1.4).set_trans(Tween.TRANS_SINE)
+	await up.finished
+	var tuttu := _direkte
+	_direk_tut(false)
+	Stage.grip_release(hasan)
+	var yon := _sancak_yon()
+	var ac := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	ac.tween_property(hasan, "global_position", BANNER_TOWER + Vector3(yon * 0.65, 0, -0.55), 0.9)
+	if not tuttu:
+		return
+	var p0 := player.global_position
+	ac.parallel().tween_method(func(q: float) -> void:
+		player.global_position = p0.lerp(BANNER_TOWER + Vector3(-yon * 0.6, 0, 1.3), q)
+		_yumusak_bak(BANNER_TOWER + Vector3(0, 2.7, 0), get_process_delta_time() * 0.6), 0.0, 1.0, 0.9)
+	await ac.finished
 
 
 ## Hasan sur yolundan kulenin basamaklarına, oradan direğin dibine koşar; oyuncu yanına varınca döner. Surdan düşen
@@ -977,7 +1115,11 @@ func _kuleye(direk: Vector3) -> void:
 	hud.set_objective(tr("UI_OBJ26O_TOWER"), BANNER_TOWER + Vector3(0, 1.6, 0))
 	player.frozen = false
 	var yon := signf(BANNER_TOWER.x - CLIMB_X)
-	_kos(hasan, [Vector3(BANNER_TOWER.x - yon * 10.2, 0, sur.dis_yol_z()), Vector3(BANNER_TOWER.x - yon * 2.4, 0, sur.dis_yol_z()), direk], 3.8, player.global_position)
+	var vardi := [false]      # oyuncu önden koşarsa Hasan'ı bekler: koşusu sürerken direğin başına konunca yarı yola geri dönüyordu
+	var kos := func() -> void:
+		await _kos(hasan, [Vector3(BANNER_TOWER.x - yon * 10.2, 0, sur.dis_yol_z()), Vector3(BANNER_TOWER.x - yon * 2.4, 0, sur.dis_yol_z()), direk], 3.8, Vector3(direk.x + yon * float(SANCAK["h_yan"]), direk.y, BANNER_TOWER.z))
+		vardi[0] = true
+	kos.call()
 	var t := 0.0
 	while t < 60.0:
 		await get_tree().process_frame
@@ -986,7 +1128,7 @@ func _kuleye(direk: Vector3) -> void:
 		t += get_process_delta_time()
 		_dusen_geri()
 		var p := player.global_position
-		if Vector2(p.x - BANNER_TOWER.x, p.z - BANNER_TOWER.z).length() < 4.5 and absf(p.y - BANNER_TOWER.y) < 1.8:
+		if vardi[0] and Vector2(p.x - BANNER_TOWER.x, p.z - BANNER_TOWER.z).length() < 4.5 and absf(p.y - BANNER_TOWER.y) < 1.8:
 			break
 	player.frozen = true
 	hud.set_objective("")
@@ -1404,9 +1546,7 @@ func _o_wave3() -> void:
 	Fx.slowmo(0.35, 2.2, 0.6)
 	Audio.stinger("banner", -10.0)
 	Fx.fov_punch(5.0, 1.6)
-	var up := create_tween()
-	up.tween_property(banner, "position", BANNER_TOWER, 1.4).set_trans(Tween.TRANS_SINE)
-	await up.finished
+	await _sancak_dik()
 	await _hasan_bakis()
 	_hasan_gider()
 	await hud.say("SPK_SOLDIER", "D26O_L_BANNER")
