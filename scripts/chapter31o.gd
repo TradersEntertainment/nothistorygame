@@ -2465,6 +2465,10 @@ func _derv_yuru(yol: Array, hiz: float) -> bool:
 ## Sultan ile yanındakiler: ön safın ortasında ayrılmış seccade, imam safın önünde, vezir Sultan'ın ardında. İmamın kim
 ## olduğu söylenmez (Nihat: "kimin okuduğu kesin değil")
 const SECCADE := Vector2(1.18, 0.72)
+# Kapıdaki sıra Sultan, imam, vezir. İkisi safların sağından öne, vezir soldaki geçide yürür: vezir solda olmalı (sağdayken
+# yolları çaprazlaşıyor, üçü safların ardında birbirini yarım dakika kilitliyordu)
+const ALAY_DOGUS := [Vector2(-2.6, 23.6), Vector2(-2.0, 24.4), Vector2(-3.3, 24.6)]
+const ALAY_YAN := [0.0, 0.55, -0.75]
 const SECCADE_Y := 0.036               # nefin mermeri 0,03
 const HASIR_ARA := [-4.7, -1.7, 1.7, 4.7]      # hasırların safta yeri; ortada seccade payı
 
@@ -2481,7 +2485,7 @@ func _alay_kur() -> void:
 		p.set_meta("no_talk", true)
 		p.set_meta("no_chat", true)
 		_stage.add_child(p)
-		p.global_position = _aya() + Vector3([-2.6, -3.3, -2.0][_alay.size()], 0, [23.6, 24.4, 24.6][_alay.size()])      # kapıların arasındaki duvarın ardı
+		p.global_position = _aya() + Vector3(ALAY_DOGUS[_alay.size()].x, 0, ALAY_DOGUS[_alay.size()].y)      # kapıların arasındaki duvarın ardı
 		p.visible = false
 		_alay.append(p)
 	# Ayrılmış yer: tek kişilik seccade, ortadaki iki hasırın arasında (buruşuk yer bezi delik deşik paçavra gibi duruyordu)
@@ -2496,7 +2500,7 @@ func _alay_gelsin() -> void:
 			if not is_instance_valid(p):
 				return
 			p.visible = true
-			var ofs := Vector3([0.0, -0.75, 0.55][k], 0, 0)
+			var ofs := Vector3(ALAY_YAN[k], 0, 0)
 			var yol := [_aya() + Vector3(0, 0, 22.2) + ofs, _aya() + Vector3(0, 0, 15.0) + ofs, _saf_yeri(0, 7.0) + ofs * 0.3, _saf_yeri(0, 4.0)]
 			if k < 2:      # imam ile Sultan safların sağ yanından öne geçer: orta geçit yerine giden cemaatin
 				yol = [yol[0], yol[1], _aya() + Vector3(5.5, 0, 8.6), _aya() + Vector3(7.4, 0, 3.6), _saf_yeri(6.8, -1.55), _saf_yeri(0.4, -1.55)]
