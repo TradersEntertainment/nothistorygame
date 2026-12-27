@@ -14,6 +14,7 @@ extends RefCounted
 
 const CHUNK := 24.0
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const AgIs := preload("res://scripts/level/ag_is.gd")
 const CEPHE := preload("res://scripts/level/cephe.gd")
 var chunk := CHUNK         # uzak manzarada (sur uzantısı, ordugâh ateşleri) büyük parçalar: az çizim çağrısı
 
@@ -256,8 +257,33 @@ func solid(size: Vector3, pos: Vector3, yaw_deg := 0.0) -> void:
 	_shapes.append([_frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), pos), size])
 
 
+## Bir hücrenin kiremit çatıları tek ağda (saf hesap: iş parçacığında örülür): [yüzey dizileri, yürüme yüzü (çatı başına 8 üçgen)]
+static func _cati_hucre(l: Array) -> Array:
+	var cv := PackedVector3Array()
+	var cn := PackedVector3Array()
+	var cu := PackedVector2Array()
+	var cc := PackedColorArray()
+	var cy := PackedVector3Array()
+	for o: Array in l:
+		var d := Props.cati_dizi(o[1], Props.cati_renk(o[2]))
+		var xf: Transform3D = o[0]
+		cv.append_array(xf * (d[0] as PackedVector3Array))
+		cn.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (d[1] as PackedVector3Array))
+		cu.append_array(d[2])
+		cc.append_array(d[3])
+		cy.append_array(xf * Props.cati_sade(o[1]))
+	var ca := []
+	ca.resize(Mesh.ARRAY_MAX)
+	ca[Mesh.ARRAY_VERTEX] = cv
+	ca[Mesh.ARRAY_NORMAL] = cn
+	ca[Mesh.ARRAY_TEX_UV] = cu
+	ca[Mesh.ARRAY_COLOR] = cc
+	return [ca, cy]
+
+
 ## Birleşik ağ örgülerini ve çarpışmayı sahneye ekler.
 func build(parent: Node3D) -> Node3D:
+	AgIs.ac()      # direk, tezgâh, çatı ağları yan yana örülür; dönmeden hepsi yerindedir
 	var root := Node3D.new()
 	root.name = "Dressing"
 	root.set_meta("yigin", get_instance_id())     # EsyaFizik: bu yığının kayıtları
@@ -294,32 +320,13 @@ func build(parent: Node3D) -> Node3D:
 			body.add_child(cs)
 	for hk: Vector2i in _cati:      # kiremit çatılar: hücre başına tek ağ
 		LoadingScreen.nabiz("giydir_cati")
-		var cv := PackedVector3Array()
-		var cn := PackedVector3Array()
-		var cu := PackedVector2Array()
-		var cc := PackedColorArray()
-		var cy := PackedVector3Array()      # yürüme yüzü (WorldWalk): çatı başına 8 üçgen
-		for o: Array in _cati[hk]:
-			var d := Props.cati_dizi(o[1], Props.cati_renk(o[2]))
-			var xf: Transform3D = o[0]
-			cv.append_array(xf * (d[0] as PackedVector3Array))
-			cn.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (d[1] as PackedVector3Array))
-			cu.append_array(d[2])
-			cc.append_array(d[3])
-			cy.append_array(xf * Props.cati_sade(o[1]))
-		var ca := []
-		ca.resize(Mesh.ARRAY_MAX)
-		ca[Mesh.ARRAY_VERTEX] = cv
-		ca[Mesh.ARRAY_NORMAL] = cn
-		ca[Mesh.ARRAY_TEX_UV] = cu
-		ca[Mesh.ARRAY_COLOR] = cc
-		var cm := ArrayMesh.new()
-		cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ca)
-		cm.set_meta("yuru_yuz", cy)
 		var ci := MeshInstance3D.new()
-		ci.mesh = cm
 		ci.material_override = Props.cati_mat()
 		root.add_child(ci)
+		AgIs.ver(_cati_hucre.bind(_cati[hk]), func(d: Array) -> void:
+			var cm := AgIs.ag(d[0])
+			cm.set_meta("yuru_yuz", d[1])
+			ci.mesh = cm)
 	for y: Transform3D in _yalaklar:
 		LoadingScreen.nabiz("giydir_yalak")
 		Mutfak.yalak(root, y, not kagni)
@@ -379,6 +386,7 @@ func build(parent: Node3D) -> Node3D:
 		Kit.batch(root, props)
 	if not crowd.is_empty():
 		Crowd.place(root, crowd, true, true)
+	AgIs.kapat()
 	_chunks.clear()
 	_shapes.clear()
 	_nodes.clear()

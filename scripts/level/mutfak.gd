@@ -8,6 +8,9 @@ extends RefCounted
 const DUZ := [Vector3(1, 0, 0), Vector3(0, 1, 0)]
 const YATIK := [Vector3(1, 0, 0), Vector3(0, 0, -1)]      # dik modellenmiş kâğıt, kart: yazısı yukarı yere serilir
 
+const AgIs := preload("res://scripts/level/ag_is.gd")
+const AhsapAg := preload("res://scripts/level/ahsap_ag.gd")
+
 static var _bez: Texture2D
 static var _bez_mat := {}
 
@@ -329,27 +332,19 @@ static func damar_mat() -> StandardMaterial3D:
 	return m
 
 
-## Kesik ağzın dokusu: lifler merkezin çevresinde döner, yıl halkası olur (düz okununca kesitte sünen dikey çizgiler vardı).
-## an: açı, r: merkezden uzaklık (m); v açıyla gidip geri gelir, dikişte kırılmaz
-static func _alin_uv(an: float, r: float, kay: float) -> Vector2:
-	return Vector2(r / 0.42 + kay, absf(an / PI - 1.0) * 0.1 + kay * 0.37)
-
-
 ## Yontulmuş ağaç direkler, tek ağ. liste: [[a, b, yarıçap], …] (parent'ın yerelinde); hafif eğri, budaklı, uçları kesik.
 ## Dördüncü değer: b ucunda baltayla yontulmuş sivrinin boyu (kazık çit); beşinci: bu direğin rengi (null: renk); altıncı true:
 ## gemi direği (a güvertede: ziftli dip, ip sargıları, ip aşınması, koçboynuzu)
 static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohum := 1) -> MeshInstance3D:
-	var rn := RandomNumberGenerator.new()
-	rn.seed = tohum
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_direk_or(st, liste, 0, liste.size(), renk, rn)
 	var mi := MeshInstance3D.new()
 	mi.name = "Direkler"
 	mi.set_meta("birlesik", true)
-	mi.mesh = st.commit()
 	mi.material_override = damar_mat()
 	mi.set_meta("no_bake", true)
+	AgIs.aga(mi, func() -> Array:
+		var rn := RandomNumberGenerator.new()
+		rn.seed = tohum
+		return direk_dizileri(liste, 0, liste.size(), renk, rn))
 	parent.add_child(mi)
 	return mi
 
@@ -357,100 +352,14 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 ## Aynı direkler parça parça (uzun liste; iş parçacığında da olur): [bas, son) arasının ağ dizileri. rn parçalar arasında kaldığı
 ## yerden sürer: parçaların toplamı direkler() ile birebir aynıdır
 static func direk_dizileri(liste: Array, bas: int, son: int, renk: Color, rn: RandomNumberGenerator) -> Array:
+	return AhsapAg.dizi(liste, bas, son, renk, rn, _gemi_dizi)
+
+
+static func _gemi_dizi(a: Vector3, b: Vector3, r: float, ton: Color, don: float) -> Array:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_direk_or(st, liste, bas, son, renk, rn)
+	_gemi_diregi(st, 0, a, b, r, ton, don)
 	return st.commit_to_arrays()
-
-
-static func _direk_or(st: SurfaceTool, liste: Array, bas: int, son: int, renk: Color, rn: RandomNumberGenerator) -> void:
-	var SEG := 10
-	var n := 0
-	for sira in range(bas, son):
-		var l: Array = liste[sira]
-		var a: Vector3 = l[0]
-		var b: Vector3 = l[1]
-		var r: float = l[2]
-		var y := (b - a).normalized()
-		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
-		var z := x.cross(y)
-		var uz := a.distance_to(b)
-		var hal := clampi(roundi(uz / 0.35), 3, 20)
-		var egri := (x * rn.randf_range(-1, 1) + z * rn.randf_range(-1, 1)) * r * 0.35
-		var don := rn.randf() * TAU
-		var ton: Color = (l[4] if l.size() > 4 and l[4] != null else renk).lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.14))
-		if l.size() > 5 and l[5]:
-			n = _gemi_diregi(st, n, a, b, r, ton, rn.randf() * TAU)
-			continue
-		var budak := rn.randi_range(1, hal - 1)
-		var kazik: bool = l.size() > 3 and float(l[3]) > 0.0
-		for j in hal + 1:
-			var t := float(j) / hal
-			var m := a.lerp(b, t) + egri * sin(t * PI)
-			var rr := r * (1.06 - 0.12 * t) * (1.0 + rn.randf_range(-0.035, 0.035) + (0.07 if j == budak else 0.0))
-			for i in SEG + 1:
-				var an := TAU * i / SEG
-				var v := x * cos(an + don) + z * sin(an + don)
-				var kb := 0.2 if j == budak and i % SEG in [2, 3] else 0.0
-				if kazik:      # soyulmamış kabuk: boyuna koyu şeritler, arada çıplak odun
-					kb = maxf(kb, 0.34 * smoothstep(-0.25, 0.35, sin(float(i % SEG) * 1.9 + don * 5.0) + 0.7 * sin(t * 5.0 + float(i % SEG) * 0.9 + don * 9.0)))
-				st.set_color(ton.darkened(kb))
-				st.set_uv(Vector2(float(i) / SEG + don, t * uz / 1.3 + don))
-				st.set_normal(v)
-				st.add_vertex(m + v * rr)
-		for j in hal:
-			for i in SEG:
-				var q := n + j * (SEG + 1) + i
-				for k: int in [q, q + 1, q + SEG + 1, q + 1, q + SEG + 2, q + SEG + 1]:
-					st.add_index(k)
-		n += (hal + 1) * (SEG + 1)
-		for uc in 2:      # kesik ağız: açık renk öz odun
-			var m := a if uc == 0 else b
-			var rr := r * (1.06 if uc == 0 else 0.94)
-			var nn := -y if uc == 0 else y
-			var siv: float = l[3] if uc == 1 and l.size() > 3 else 0.0
-			if siv > 0.0:
-				n += _balta_ucu(st, n, m, x, y, z, rr, siv, ton, rn)
-				continue
-			if l.size() > 4 and l[4] != null:      # odun: ağızda koyu kabuk halkası, içi açık öz odun (düz gri kesitler taş yığını sanılıyordu)
-				var oz := ton.lerp(Color("cda878"), 0.66)
-				for hk in 2:
-					for i in SEG + 1:
-						var an := TAU * i / SEG
-						st.set_color(ton.darkened(0.12) if hk == 0 else oz)
-						st.set_uv(_alin_uv(an, rr * (1.0 if hk == 0 else 0.86), don))
-						st.set_normal(nn)
-						st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr * (1.0 if hk == 0 else 0.86))
-				for i in SEG:
-					st.set_color(oz.darkened(0.2))
-					st.set_uv(_alin_uv(TAU * (i + 0.5) / SEG, 0.0, don))
-					st.set_normal(nn)
-					st.add_vertex(m)
-				var ic := n + SEG + 1
-				for i in SEG:
-					var uclu := [ic + i, n + i, n + i + 1, ic + i, n + i + 1, ic + i + 1, ic + SEG + 1 + i, ic + i, ic + i + 1]
-					if uc == 0:
-						uclu.reverse()
-					for k: int in uclu:
-						st.add_index(k)
-				n += SEG * 3 + 2
-				continue
-			for i in SEG + 1:
-				var an := TAU * i / SEG
-				st.set_color(ton.lightened(0.25))
-				st.set_uv(_alin_uv(an, rr, don))
-				st.set_normal(nn)
-				st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr)
-			for i in SEG:
-				st.set_color(ton.darkened(0.08))
-				st.set_uv(_alin_uv(TAU * (i + 0.5) / SEG, 0.0, don))
-				st.set_normal(nn)
-				st.add_vertex(m)
-			for i in SEG:
-				var o := n + SEG + 1 + i
-				for k: int in ([o, n + i + 1, n + i] if uc == 0 else [o, n + i, n + i + 1]):
-					st.add_index(k)
-			n += SEG * 2 + 1
 
 
 ## Gemi direği: tek kütük. Dibi ve ip sargılarının çevresi ziftli, güvertede elin ve ipin değdiği kuşak aşınıp açılmış, boyunca ip
@@ -581,122 +490,6 @@ static func _gemi_diregi(st: SurfaceTool, n: int, a: Vector3, b: Vector3, r: flo
 				st.add_index(t)
 		n += 14
 	return n
-
-
-## Baltayla yontulmuş kazık ucu (oylama 3: "çizgi film kalemi gibi düz ve parlak"): her biri ayrı yükseklikte başlayan 5-6 düz balta
-## yüzü, aralarında kalan kabuk, kararmış ve kırık küt uç. Köşeler paylaşılmaz (yüzler keskin). Eklenen köşe sayısını döndürür
-static func _balta_ucu(st: SurfaceTool, n0: int, m: Vector3, x: Vector3, y: Vector3, z: Vector3, r: float, siv: float, ton: Color, rn: RandomNumberGenerator) -> int:
-	const SEG := 14
-	const KAT: Array[float] = [-0.22, 0.0, 0.16, 0.34, 0.54, 0.76, 0.93, 1.0]
-	const SON := 7
-	# Yüzler: açı, başladığı kat, uçta kalan yarıçap; rengi kat kat (yağmur gören uç kararır)
-	var adet := rn.randi_range(5, 6)
-	var a0 := rn.randf() * TAU
-	var aci := PackedFloat64Array()
-	var kat0 := PackedFloat64Array()
-	var kalan := PackedFloat64Array()
-	var boya: Array[PackedColorArray] = []
-	var karart := PackedFloat64Array()
-	for h: float in KAT:
-		karart.append(0.22 * smoothstep(0.55, 1.0, h))
-	for k in adet:
-		aci.append(a0 + TAU * k / adet + rn.randf_range(-0.22, 0.22))
-		kat0.append(rn.randf_range(-0.2, 0.3))
-		kalan.append(r * rn.randf_range(0.1, 0.24))
-		var renk := ton.lerp(Color("9a7f5c"), rn.randf_range(0.18, 0.42)).darkened(rn.randf_range(0.0, 0.26))
-		var rk := PackedColorArray()
-		for kr: float in karart:
-			rk.append(renk.darkened(kr))
-		boya.append(rk)
-	var kabuk := ton.darkened(0.3)
-	var kabuk_k := PackedColorArray()
-	for kr: float in karart:
-		kabuk_k.append(kabuk.darkened(kr))
-	var egik := rn.randf() * TAU
-	# Köşeler: konum ve onu kesen yüz (−1: kabuk)
-	var g := PackedVector3Array()
-	g.resize(SEG * (SON + 1))
-	var kes := PackedInt32Array()
-	kes.resize(SEG * (SON + 1))
-	for i in SEG:
-		var an := TAU * i / SEG
-		var yan := x * cos(an) + z * sin(an)
-		var kos := PackedFloat64Array()
-		for k in adet:
-			kos.append(cos(an - aci[k]))
-		for j in SON + 1:
-			var h := KAT[j]
-			var en := r * (1.015 if h < 0.0 else 1.0)
-			var kim := -1
-			for k in adet:
-				var c := kos[k]
-				var k0 := kat0[k]
-				if c < 0.2 or h <= k0:
-					continue
-				var d := lerpf(r, kalan[k], (h - k0) / (1.0 - k0)) / c
-				if d < en:
-					en = d
-					kim = k
-			var ust := h * siv - (0.05 * siv * (1.0 + cos(an - egik)) if j == SON else 0.0)      # uç eğri kırılmış
-			g[j * SEG + i] = m + yan * en + y * ust
-			kes[j * SEG + i] = kim
-	var n := n0
-	for j in SON:
-		for i in SEG:
-			var i1 := (i + 1) % SEG
-			var alt := j * SEG
-			for uc in 2:
-				# [0, 1, 2] ve [1, 3, 2]: 0-1 bu katın, 2-3 üst katın köşeleri
-				var ia := alt + (i if uc == 0 else i1)
-				var ib := (alt + i1) if uc == 0 else (alt + SEG + i1)
-				var ic := alt + SEG + i
-				var pa := g[ia]
-				var pb := g[ib]
-				var pc := g[ic]
-				var nr := (pc - pa).cross(pb - pa)
-				var orta := (pa + pb + pc) / 3.0 - m
-				var dis := orta - y * orta.dot(y)
-				if nr.length_squared() < 1e-12:
-					nr = dis
-				nr = nr.normalized() * (1.0 if nr.dot(dis) >= 0.0 else -1.0)
-				var say := 0
-				var kim := -1
-				for q in [ia, ib, ic] as Array[int]:
-					if kes[q] >= 0:
-						say += 1
-						kim = kes[q]
-				var rk: PackedColorArray = kabuk_k if say < 2 else boya[kim]
-				var kay := float(kim) * 0.37
-				var jb := j if uc == 0 else j + 1
-				var u0 := float(i) / SEG * 1.3 + kay
-				var u1 := float(i + 1) / SEG * 1.3 + kay
-				st.set_normal(nr)
-				st.set_color(rk[j])
-				st.set_uv(Vector2(u0 if uc == 0 else u1, KAT[j] * siv / 0.5))
-				st.add_vertex(pa)
-				st.set_color(rk[jb])
-				st.set_uv(Vector2(u1, KAT[jb] * siv / 0.5))
-				st.add_vertex(pb)
-				st.set_color(rk[j + 1])
-				st.set_uv(Vector2(u0, KAT[j + 1] * siv / 0.5))
-				st.add_vertex(pc)
-				st.add_index(n)
-				st.add_index(n + 1)
-				st.add_index(n + 2)
-				n += 3
-	var tepe := SON * SEG      # kırık küt tepe
-	var orta2 := Vector3.ZERO
-	for i in SEG:
-		orta2 += g[tepe + i] / SEG
-	st.set_color(kabuk)
-	st.set_uv(Vector2(0.5, 0.5))
-	st.set_normal(y)
-	for i in SEG:
-		for v: Vector3 in [orta2 + y * 0.01, g[tepe + i], g[tepe + (i + 1) % SEG]]:
-			st.add_vertex(v)
-			st.add_index(n)
-			n += 1
-	return n - n0
 
 
 ## Odun istifi: kabuklu kütükler altıgen dizilir, kesik ağızları ±z'ye bakar; uzun istifin iki ucunda kazık. Tabanı parent'ın
@@ -908,6 +701,18 @@ static func tente(parent: Node3D, pos: Vector3, size: Vector2, renk := Color("c9
 	return kok
 
 
+## _ag'ın iş parçacığında örüleni: hesap() yüzey dizilerini verir
+static func _ag_is(parent: Node3D, hesap: Callable, m: Material, ad: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = ad
+	AgIs.aga(mi, hesap)
+	mi.material_override = m
+	mi.set_meta("no_bake", true)
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	return mi
+
+
 static func _ag(parent: Node3D, st: SurfaceTool, m: Material, ad: String) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = ad
@@ -998,63 +803,105 @@ class Boya:
 			_erzak_mat = m
 		return _erzak_mat
 
-	var st := SurfaceTool.new()
-	var n := 0
 	var nz := FastNoiseLite.new()
+	## Açıksa torna ve yaprak_yuz yalnız sıraya yazılır, örgü kur()'da (AgIs kapsamında iş parçacığında) yapılır. Renk işlevleri saf
+	## olmalı: ortak rastgele üreteçten çekmez, sahneye bakmaz
+	var ertele := false
+	var _sira: Array = []
+	var _v := PackedVector3Array()
+	var _c := PackedColorArray()
+	var _i := PackedInt32Array()
 	## Yürüme yüzü (WorldWalk): aynı gövdelerin 8 kenarlı, en çok 5 sıralı kaba biçimi. Tek tezgâhın malı 42 bin üçgen çarpışmaydı,
 	## 43o'da otuz kadar tezgâh 1,2 milyon ediyordu; somunun kabarcığına kadar çarpışmaya gerek yok
 	var sade := PackedVector3Array()
-	var _sade_n := 0
+	static var _sekiz := _sekizgen()
 
 	func _init() -> void:
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		nz.seed = 5
 		nz.frequency = 1.0
 
+	static func _sekizgen() -> PackedVector2Array:
+		var o := PackedVector2Array()
+		for i in 9:
+			o.append(Vector2.from_angle(TAU * i / 8.0) * 1.04)      # sekizgen dairenin ortalamasında
+		return o
+
 	## profil: (yarıçap, y) noktaları alttan üste; renk(t 0–1, açı, gürültü) → Color; sis: yarıçap oynaması
 	func torna(xf: Transform3D, profil: Array, renk: Callable, seg := 18, sis := 0.0, dilim := 0) -> void:
+		if ertele:
+			_sira.append([xf, profil, renk, seg, sis, dilim])
+			return
 		var m := profil.size()
+		var e := seg + 1
+		var n := _v.size()
+		var v := PackedVector3Array()
+		var c := PackedColorArray()
+		v.resize(m * e)
+		c.resize(m * e)
+		var ca := PackedFloat64Array()
+		var sa := PackedFloat64Array()
+		for i in e:
+			ca.append(cos(TAU * i / seg))
+			sa.append(sin(TAU * i / seg))
+		var ox := xf.origin.x * 9.0
+		var oz := xf.origin.z * 9.0
+		var k := 0
 		for j in m:
 			var p: Vector2 = profil[j]
-			for i in seg + 1:
-				var a := TAU * i / seg
-				var g := nz.get_noise_3d(cos(a) * 3.0 + xf.origin.x * 9.0, p.y * 40.0, sin(a) * 3.0 + xf.origin.z * 9.0)
+			var t := float(j) / (m - 1)
+			var gy := p.y * 40.0
+			for i in e:
+				var g := nz.get_noise_3d(ca[i] * 3.0 + ox, gy, sa[i] * 3.0 + oz)
 				var r := p.x * (1.0 + g * sis)
 				if dilim > 0:
-					r *= 1.0 + 0.035 * cos(a * dilim)
-				st.set_color(renk.call(float(j) / (m - 1), a, g))
-				st.add_vertex(xf * Vector3(cos(a) * r, p.y, sin(a) * r))
-		for j in m - 1:
-			for i in seg:
-				var a := n + j * (seg + 1) + i
-				for k: int in [a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1]:
-					st.add_index(k)
-		n += m * (seg + 1)
-		_sade_n += m * (seg + 1)
+					r *= 1.0 + 0.035 * cos(TAU * i / seg * dilim)
+				c[k] = renk.call(t, TAU * i / seg, g)
+				v[k] = xf * Vector3(ca[i] * r, p.y, sa[i] * r)
+				k += 1
+		_v.append_array(v)
+		_c.append_array(c)
+		_orgu(n, m, e, false)
 		_sade_ekle(xf, profil)
+
+
+	## m sıra × e köşelik ızgaranın üçgenleri
+	func _orgu(n: int, m: int, e: int, ters: bool) -> void:
+		var o := PackedInt32Array()
+		o.resize((m - 1) * (e - 1) * 6)
+		var w := 0
+		for j in m - 1:
+			var a := n + j * e
+			for i in e - 1:
+				o[w] = a
+				o[w + 1] = a + e if ters else a + 1
+				o[w + 2] = a + 1 if ters else a + e
+				o[w + 3] = a + 1
+				o[w + 4] = a + e if ters else a + e + 1
+				o[w + 5] = a + e + 1 if ters else a + e
+				w += 6
+				a += 1
+		_i.append_array(o)
 
 
 	## Eğri yaprak yüzü: f(u −1…1, v 0–1) → yer, renk(u, v, satır, sütun) → Color. İnce ikinci kat iç yüzdür (ışık arkadan da doğru).
 	## Yürüme yüzüne girmez: gövdesi torna ile çizilir
 	func yaprak_yuz(xf: Transform3D, us: Array, nv: int, orta: Vector3, f: Callable, renk: Callable) -> void:
+		if ertele:
+			_sira.append([xf, us, nv, orta, f, renk, true])
+			return
 		var m := us.size()
+		var q := PackedVector3Array()
+		var c := PackedColorArray()
+		for j in nv + 1:
+			for i in m:
+				q.append(f.call(float(us[i]), float(j) / nv))
+				c.append(renk.call(float(us[i]), float(j) / nv, j, i))
 		for kat in 2:
-			for j in nv + 1:
-				for i in m:
-					var q: Vector3 = f.call(float(us[i]), float(j) / nv)
-					var c: Color = renk.call(float(us[i]), float(j) / nv, j, i)
-					st.set_color(c.lightened(0.12) if kat == 1 else c)
-					st.add_vertex(xf * (q - (q - orta).normalized() * 0.002 * kat))
-			for j in nv:
-				for i in m - 1:
-					var a := n + j * m + i
-					var uc: Array = [a, a + 1, a + m, a + 1, a + m + 1, a + m]
-					if kat == 1:
-						uc = [a, a + m, a + 1, a + 1, a + m, a + m + 1]
-					for k: int in uc:
-						st.add_index(k)
-			n += m * (nv + 1)
-			_sade_n += m * (nv + 1)
+			var n := _v.size()
+			for k in q.size():
+				_v.append(xf * (q[k] - (q[k] - orta).normalized() * 0.002 * kat))
+				_c.append(c[k].lightened(0.12) if kat == 1 else c[k])
+			_orgu(n, nv + 1, m, kat == 1)
 
 
 	func _sade_ekle(xf: Transform3D, profil: Array) -> void:
@@ -1071,25 +918,54 @@ class Boya:
 				var p: Vector2 = profil[onceki]
 				var q: Vector2 = profil[j]
 				for i in 8:
-					var a := Vector2.from_angle(TAU * i / 8.0) * 1.04      # sekizgen dairenin ortalamasında
-					var b := Vector2.from_angle(TAU * (i + 1) / 8.0) * 1.04
+					var a := _sekiz[i]
+					var b := _sekiz[i + 1]
 					var pa := xf * Vector3(a.x * p.x, p.y, a.y * p.x)
 					var qb := xf * Vector3(b.x * q.x, q.y, b.y * q.x)
 					if p.x > 0.0:
-						sade.append_array([pa, xf * Vector3(b.x * p.x, p.y, b.y * p.x), qb])
+						sade.append(pa)
+						sade.append(xf * Vector3(b.x * p.x, p.y, b.y * p.x))
+						sade.append(qb)
 					if q.x > 0.0:
-						sade.append_array([pa, qb, xf * Vector3(a.x * q.x, q.y, a.y * q.x)])
+						sade.append(pa)
+						sade.append(qb)
+						sade.append(xf * Vector3(a.x * q.x, q.y, a.y * q.x))
 			onceki = j
 
-	func kur(parent: Node3D, ad := "Erzak") -> MeshInstance3D:
+
+	## Sıradakileri örer, normalleri hesaplar: [yüzey dizileri] ([] : hiç köşe yok)
+	func _diziler() -> Array:
+		ertele = false
+		for q: Array in _sira:
+			callv("yaprak_yuz" if q.size() == 7 else "torna", q.slice(0, 6))
+		_sira.clear()
+		if _v.is_empty():
+			return []
+		var d := []
+		d.resize(Mesh.ARRAY_MAX)
+		d[Mesh.ARRAY_VERTEX] = _v
+		d[Mesh.ARRAY_COLOR] = _c
+		d[Mesh.ARRAY_INDEX] = _i
+		var st := SurfaceTool.new()
+		st.create_from_arrays(d)
 		st.generate_normals()
+		return st.commit_to_arrays()
+
+	func kur(parent: Node3D, ad := "Erzak") -> MeshInstance3D:
 		var mi := MeshInstance3D.new()
 		mi.name = ad
-		mi.mesh = st.commit()
 		mi.material_override = erzak_mat()
 		mi.set_meta("no_bake", true)
-		if n > 0 and _sade_n == n and mi.mesh != null:
-			mi.mesh.set_meta("yuru_yuz", sade)
+		var koy := func(d: Array) -> void:
+			if is_instance_valid(mi):
+				var m := AgIs.ag(d)
+				if not d.is_empty():
+					m.set_meta("yuru_yuz", sade)
+				mi.mesh = m
+		if ertele:
+			AgIs.ver(_diziler, koy)
+		else:
+			koy.call(_diziler())
 		parent.add_child(mi)
 		return mi
 
@@ -1380,6 +1256,12 @@ static func golgelik(parent: Node3D, pos: Vector3, size: Vector2, renk: Color, o
 		for z: float in [-hz, hz]:      # direklerin içinden yürünmez
 			kati(kok, Vector3(0.12, 2.4, 0.12), Vector3(s * hx, 1.2, z))
 	direkler(kok, ag, Color("7d5f40"), tohum)
+	_ag_is(kok, _golge_bezi.bind(hx, hz, ON, ARKA, on, renk, tohum), bez_mat(), "GolgelikBez")
+	return kok
+
+
+## Gölgeliğin bezi (saf hesap: iş parçacığında örülür)
+static func _golge_bezi(hx: float, hz: float, ON: float, ARKA: float, on: float, renk: Color, tohum: int) -> Array:
 	var nz := FastNoiseLite.new()
 	nz.seed = tohum
 	nz.frequency = 0.8
@@ -1428,8 +1310,7 @@ static func golgelik(parent: Node3D, pos: Vector3, size: Vector2, renk: Color, o
 					st.add_index(k)
 			n += 18
 	st.generate_normals()
-	_ag(kok, st, bez_mat(), "GolgelikBez")
-	return kok
+	return st.commit_to_arrays()
 
 
 ## Tezgâhın malı. o: tezgâh üstünün ortası; en 2,1 × 0,8 m; on: müşterinin yanı (z yönü)
@@ -1500,13 +1381,16 @@ static func mal(b: Boya, parent: Node3D, o: Vector3, tur: String, on := -1.0, to
 
 ## Pazar tezgâhı bütünü: sehpalı masa, yollu gölgelik, malı ve dibindeki sepet (Dressing.stall; müşteri +z yanında)
 static func tezgah_kur(k: Node3D, renk: Color, tur: String, tohum := 1) -> void:
+	AgIs.ac()
 	GModel.koy(k, "ordugah_tezgah", Vector3.ZERO, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.1, "doku": "res://assets/textures/ordugah/tezgah_mutfak.res" if tur == "ekmek" else ""}))
 	golgelik(k, Vector3(0, 0, -0.1), Vector2(2.4, 1.7), renk, 1.0, tohum)
 	var y := GModel.yuzey_y("ordugah_tezgah", GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.1}), 0.0, 0.0, 3.0)
 	var b := Boya.new()
+	b.ertele = true
 	mal(b, k, Vector3(0, 0.86 if y == -INF else y - GModel.GOMME + 0.004, 0), tur, 1.0, tohum)
 	dip(b, k, Vector3(1.4 if tohum % 2 else -1.4, 0, 0.3), tur, tohum + 3)
 	b.kur(k, "TezgahMali")
+	AgIs.kapat()
 
 
 static var _orgu_mat: StandardMaterial3D
@@ -1537,6 +1421,15 @@ static func orgu_mat() -> StandardMaterial3D:
 
 ## Zincir zırh gömleği: omuz çıtasına giydirilmiş; omuzdan sarkar, etek ucu dalgalı, yarım kollu, belinde kemer. o: ayak dibi
 static func zirh_gomlek(k: Node3D, o: Vector3, yaw: float, tohum := 1) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "ZirhGomlek"
+	AgIs.aga(mi, _zirh_dizi.bind(o, yaw, tohum))
+	mi.material_override = orgu_mat()
+	mi.set_meta("no_bake", true)
+	k.add_child(mi)
+
+
+static func _zirh_dizi(o: Vector3, yaw: float, tohum: int) -> Array:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
 	var st := SurfaceTool.new()
@@ -1585,12 +1478,7 @@ static func zirh_gomlek(k: Node3D, o: Vector3, yaw: float, tohum := 1) -> void:
 					st.add_index(q)
 		n += 75
 	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "ZirhGomlek"
-	mi.mesh = st.commit()
-	mi.material_override = orgu_mat()
-	mi.set_meta("no_bake", true)
-	k.add_child(mi)
+	return st.commit_to_arrays()
 
 
 ## Zırh askısı: haç ayaklı direk, omuz çıtasında zincir gömlek, tepesinde sivri miğfer; yanda dayalı kalkan ve kılıç (Dressing.armor_stand)
@@ -1709,7 +1597,9 @@ static func dip(b: Boya, parent: Node3D, p: Vector3, tur: String, tohum := 1) ->
 ## ve turuncu havuç yok), tezgâhın arkasında satıcı, önünde pazarlık eden müşteri.
 ## parent'ın yereli ordugâhın yereli (tezgâhlar z 17, müşteri −z yanında). tezgah: masaları da kurar (Bölüm 8y)
 static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
+	AgIs.ac()
 	var b := Boya.new()
+	b.ertele = true
 	var tur := ["meyve", "sebze", "ekmek", "balik", "kap"]
 	var kisi: Array = []
 	var SATICI := [["osm_esnaf", "sohbet_iki_el", "c98a3a"], ["osm_isci", "sohbet_dinle", "7a5a3a"], ["osm_esnaf", "sohbet_el", "6a7a4a"], ["osm_isci", "sohbet_el", "8a6a4a"], ["osm_esnaf", "sohbet_dinle", "7a4a3a"]]
@@ -1730,6 +1620,7 @@ static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
 			sp["tip"] = "osm_isci"
 		kisi.append([Transform3D(Basis(Vector3.UP, q[1]), Vector3(q[0], 0, 15.95)), sp])
 	b.kur(parent, "PazarMal")
+	AgIs.kapat()
 	Crowd.idle_vary(Crowd.place(parent, kisi, false, false), {"max_mm": 2, "turn": 0.3})
 	Crowd.yumusak(parent, kisi)
 
@@ -1737,6 +1628,15 @@ static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
 ## Gece örtülmüş mal: tezgâhın üstünü kaplayan bez, altındaki öbekler belli, kenarları sarkar, iki ip geçirilmiş.
 ## o: tezgâh üstünün ortası, size: (x, z)
 static func ortu(parent: Node3D, o: Vector3, size: Vector2, renk := Color("a89a7c"), tohum := 1) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Ortu"
+	AgIs.aga(mi, _ortu_dizi.bind(o, size, renk, tohum))
+	mi.material_override = bez_mat(false)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+
+
+static func _ortu_dizi(o: Vector3, size: Vector2, renk: Color, tohum: int) -> Array:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
 	var tep: Array = []
@@ -1774,12 +1674,7 @@ static func ortu(parent: Node3D, o: Vector3, size: Vector2, renk := Color("a89a7
 			for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
 				st.add_index(k)
 	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "Ortu"
-	mi.mesh = st.commit()
-	mi.material_override = bez_mat(false)
-	mi.set_meta("no_bake", true)
-	parent.add_child(mi)
+	return st.commit_to_arrays()
 
 
 ## Masa örtüsü: üstü düz, dört yandan sark metre dökülür, etekleri kıvrımlı, ucunda şerit. o: masa üstünün ortası, size: (x, z)
@@ -2022,7 +1917,10 @@ static func yanan_odun(kok: Node3D, xf: Array, yanik := true) -> void:
 			_koz_odun[yanik] = m
 		# Kömür katı: aynı ağ, kıl payı kalın (material_overlay eşdüzlem kalıp görünmüyordu)
 		var kat := MultiMeshInstance3D.new()
-		var mm := mi.multimesh.duplicate() as MultiMesh
+		var mm := MultiMesh.new()      # duplicate() olmaz: kopyanın yerleri ekran kartından geri okunuyor, her ateşte kart bekleniyordu
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mi.multimesh.mesh
+		mm.instance_count = xf.size()
 		for j in xf.size():
 			var t0 := (xf[j] as Transform3D).affine_inverse() * mi.multimesh.get_instance_transform(j)
 			mm.set_instance_transform(j, (xf[j] as Transform3D) * Transform3D(Basis.from_scale(Vector3(1.05, 1.012, 1.05)), Vector3.ZERO) * t0)
@@ -2179,6 +2077,38 @@ static func yalak(parent: Node3D, xf: Transform3D, tas := false, boyut := Vector
 	var R := boyut.z * 0.5
 	var H := boyut.y
 	var t := minf(0.075, R * 0.27)
+	var kok := Node3D.new()
+	kok.name = "Yalak"
+	kok.transform = xf
+	parent.add_child(kok)
+	if _yalak_mat.is_empty():
+		for m0: StandardMaterial3D in [damar_mat(), Nature.rock_material()]:
+			var m := m0.duplicate() as StandardMaterial3D
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_yalak_mat.append(m)
+		var su := StandardMaterial3D.new()
+		su.albedo_color = Color("2f3d36")
+		su.roughness = 0.06
+		su.metallic_specular = 0.7
+		su.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_yalak_mat.append(su)
+	_ag_is(kok, _yalak_dizi.bind(tas, L, R, H), _yalak_mat[1 if tas else 0], "Govde")
+	var sy := H - minf(0.085, H * 0.2)
+	var sw := (R - t) * 0.98
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in [Vector3(-L + 0.12, sy, -sw), Vector3(L - 0.12, sy, -sw), Vector3(L - 0.12, sy, sw), Vector3(-L + 0.12, sy, sw)]:
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.add_index(k)
+	_ag(kok, st, _yalak_mat[2], "Su")
+	if not tas:      # altında iki takoz kütük
+		direkler(kok, [[Vector3(-L * 0.62, 0.05, -R - 0.05), Vector3(-L * 0.62, 0.05, R + 0.05), 0.07], [Vector3(L * 0.62, 0.05, -R - 0.05), Vector3(L * 0.62, 0.05, R + 0.05), 0.07]], Color("6b4f36"), 5)
+
+
+static func _yalak_dizi(tas: bool, L: float, R: float, H: float) -> Array:
+	var t := minf(0.075, R * 0.27)
 	var us := 0.42 if tas else 0.9
 	var taban := 0.0 if tas else 0.09
 	var nz := FastNoiseLite.new()
@@ -2230,34 +2160,7 @@ static func yalak(parent: Node3D, xf: Transform3D, tas := false, boyut := Vector
 		yelpaze.call(dis, s * L, 0.0)
 		yelpaze.call(ic, s * (L - 0.12), 0.35)
 	st.generate_normals()
-	var kok := Node3D.new()
-	kok.name = "Yalak"
-	kok.transform = xf
-	parent.add_child(kok)
-	if _yalak_mat.is_empty():
-		for m0: StandardMaterial3D in [damar_mat(), Nature.rock_material()]:
-			var m := m0.duplicate() as StandardMaterial3D
-			m.cull_mode = BaseMaterial3D.CULL_DISABLED
-			_yalak_mat.append(m)
-		var su := StandardMaterial3D.new()
-		su.albedo_color = Color("2f3d36")
-		su.roughness = 0.06
-		su.metallic_specular = 0.7
-		su.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_yalak_mat.append(su)
-	_ag(kok, st, _yalak_mat[1 if tas else 0], "Govde")
-	var sy := H - minf(0.085, H * 0.2)
-	var sw := (R - t) * 0.98
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v: Vector3 in [Vector3(-L + 0.12, sy, -sw), Vector3(L - 0.12, sy, -sw), Vector3(L - 0.12, sy, sw), Vector3(-L + 0.12, sy, sw)]:
-		st.set_normal(Vector3.UP)
-		st.add_vertex(v)
-	for k: int in [0, 1, 2, 0, 2, 3]:
-		st.add_index(k)
-	_ag(kok, st, _yalak_mat[2], "Su")
-	if not tas:      # altında iki takoz kütük
-		direkler(kok, [[Vector3(-L * 0.62, 0.05, -R - 0.05), Vector3(-L * 0.62, 0.05, R + 0.05), 0.07], [Vector3(L * 0.62, 0.05, -R - 0.05), Vector3(L * 0.62, 0.05, R + 0.05), 0.07]], Color("6b4f36"), 5)
+	return st.commit_to_arrays()
 
 
 static var _yalak_mat: Array = []

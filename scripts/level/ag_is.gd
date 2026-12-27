@@ -45,6 +45,29 @@ static func ver(hesap: Callable, koy: Callable) -> void:
 	_bek.append([WorkerThreadPool.add_task(func() -> void: kutu.append(hesap.call()), true, "ag_is"), kutu, koy])
 
 
+## Tek büyük iş, parçaları yan yana: parcalar[i]() -> yüzey dizileri; koy(d): parçalar sırayla uç uca eklenmiş (dizinsiz, aynı biçimli)
+static func ver_parcali(parcalar: Array, koy: Callable) -> void:
+	var toplam := []
+	for i in parcalar.size():
+		var son := i == parcalar.size() - 1
+		ver(parcalar[i], func(d: Array) -> void:
+			toplam.append(d)
+			if son:
+				koy.call(_ekle(toplam)))
+
+
+static func _ekle(p: Array) -> Array:
+	var o: Array = p[0]
+	for a in o.size():
+		if o[a] == null:
+			continue
+		var h: Variant = o[a]
+		for i in range(1, p.size()):
+			h.append_array(p[i][a])
+		o[a] = h
+	return o
+
+
 ## Kapsamda verilenleri bekler ve yerine koyar (ağı hemen okuyacak olan da çağırabilir)
 static func bitir() -> void:
 	while not _bek.is_empty():

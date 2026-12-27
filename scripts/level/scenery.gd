@@ -3,6 +3,7 @@ class_name Scenery
 const UZAK := preload("res://scripts/level/uzak_anit.gd")
 const AgacKume := preload("res://scripts/level/agac_kume.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
+const Sokak := preload("res://scripts/world/ist/sokak.gd")
 ## Derin, dolu manzara için yardımcılar: yüzlerce çadır, ağaç, uzak insan, duman sütunu ve ufuk.
 ## Tekrarlayan nesneler MultiMesh ile çizilir (tek çizim çağrısı), yani yüzlerce tane ucuzdur.
 ## Hiçbir haritada ufuk boş kalmasın (kullanıcı isteği).
@@ -121,13 +122,8 @@ static func solidify(mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink :=
 		var cs := CollisionShape3D.new()
 		if not pts.is_empty():
 			# Örneğin ölçeği noktalara işlenir (çarpışma şekli ölçeklenmez)
-			var sp := PackedVector3Array()
-			sp.resize(pts.size())
-			var k := Vector3(sc.x * shrink, sc.y, sc.z * shrink)
-			for i in pts.size():
-				sp[i] = pts[i] * k
 			var cps := ConvexPolygonShape3D.new()
-			cps.points = sp
+			cps.points = Transform3D(Basis.from_scale(Vector3(sc.x * shrink, sc.y, sc.z * shrink)), Vector3.ZERO) * pts
 			cs.shape = cps
 			cs.transform = Transform3D(t.basis.orthonormalized(), t.origin)
 		else:
@@ -140,19 +136,44 @@ static func solidify(mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink :=
 
 
 ## Ağın dışbükey kabuğu (sadeleştirilmiş). Hesap ağ başına ~55 ms ve yalnız üçgenlerine bağlı; aynı çadır her alayda,
-## renkte yeniden kuruluyordu (43o'nun açılışında 57 kez, 7 ayrı biçim). Aynı üçgenler: aynı noktalar, bir kez.
-static var _kabuklar := {}
+## renkte yeniden kuruluyordu (43o'nun açılışında 57 kez, 7 ayrı biçim). Aynı üçgenler: aynı noktalar, bir kez. Sonuç diskte de
+## durur (Sokak.onbellek_*; anahtar: üçgenlerin md5'i, motor ve oyun sürümü): ikinci açılışta hiç hesaplanmaz.
+static var _kabuklar := {}        # ağın kimliği ya da üçgenlerinin md5'i → noktalar
+static var _kabuk_disk := {}
+static var _kabuk_acildi := false
+static var _kabuk_yazilacak := false
 
 static func _kabuk(mesh: Mesh) -> PackedVector3Array:
+	var kim := [mesh.get_instance_id(), mesh.get_surface_count()]
+	if _kabuklar.has(kim):
+		return _kabuklar[kim]
+	if not _kabuk_acildi:
+		_kabuk_acildi = true
+		var eski: Variant = Sokak.onbellek_oku("kabuk", _kabuk_imza())
+		_kabuk_disk = eski if eski is Dictionary else {}
 	var f := mesh.get_faces()
-	var k := hash(f)
-	var c: Array = _kabuklar.get(k, [])
-	if not c.is_empty() and (c[0] as PackedVector3Array) == f:
-		return c[1]
-	var cvx := mesh.create_convex_shape(true, true) as ConvexPolygonShape3D
-	var p := cvx.points if cvx else PackedVector3Array()
-	_kabuklar[k] = [f, p]
-	return p
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_MD5)
+	if not f.is_empty():
+		ctx.update(f.to_byte_array())
+	var k := ctx.finish()
+	if not _kabuk_disk.has(k):
+		var cvx := mesh.create_convex_shape(true, true) as ConvexPolygonShape3D
+		_kabuk_disk[k] = cvx.points if cvx else PackedVector3Array()
+		if not _kabuk_yazilacak:      # açılış bitince, arka iş parçacığında, bir kez
+			_kabuk_yazilacak = true
+			_kabuk_yaz.call_deferred()
+	_kabuklar[kim] = _kabuk_disk[k]
+	return _kabuklar[kim]
+
+
+static func _kabuk_imza() -> String:
+	return Sokak.onbellek_imza(["kabuk", 1])
+
+
+static func _kabuk_yaz() -> void:
+	_kabuk_yazilacak = false
+	Sokak.onbellek_yaz("kabuk", _kabuk_imza(), _kabuk_disk, true)
 
 
 static func _cyl(r: float, h: float, top := -1.0, seg := 10) -> CylinderMesh:
@@ -489,13 +510,8 @@ static func _model_katisi(eski: MultiMeshInstance3D, aglar: Array, xfs: Array) -
 	for i in xfs.size():
 		LoadingScreen.nabiz("solidify")
 		var t: Transform3D = xfs[i]
-		var k := t.basis.get_scale() * Vector3(0.97, 1.0, 0.97)
-		var sp := PackedVector3Array()
-		sp.resize(pts.size())
-		for j in pts.size():
-			sp[j] = pts[j] * k
 		var cps := ConvexPolygonShape3D.new()
-		cps.points = sp
+		cps.points = Transform3D(Basis.from_scale(t.basis.get_scale() * Vector3(0.97, 1.0, 0.97)), Vector3.ZERO) * pts
 		var cs := body.get_child(i) as CollisionShape3D
 		cs.shape = cps
 		cs.transform = Transform3D(t.basis.orthonormalized(), t.origin)
