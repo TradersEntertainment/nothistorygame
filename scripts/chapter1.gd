@@ -2085,8 +2085,7 @@ func _wait_on_platform() -> void:
 		player.global_position = Garage.PLATFORM_POS + Vector3(0, 0.1, 0)
 	while phase == "platform":
 		var d := Vector2(player.global_position.x - Garage.PLATFORM_POS.x, player.global_position.z - Garage.PLATFORM_POS.z).length()
-		# Platforma basmak yeter (kaide 1,1 m): 0,8'de kenarına çıkıp bekleyen oyuncuya hiçbir şey olmuyordu; ortaya kalkış kendisi alır
-		if d <= 1.0:
+		if d <= Garage.PLATFORM_BIN:
 			return
 		# Yaklaşınca halkalar diz boyuna iner: içlerine adım atılır (dik dönen halkanın içinden geçiliyordu)
 		garage.occupied = d < 2.0

@@ -260,7 +260,7 @@ func _physics_process(_delta: float) -> void:
 	# Tanışma oyuncu tezgâha gelip Cemil'le konuşunca başlar (eşikten içeri adım atınca kendiliğinden tezgâha yürütülüyordu)
 	if phase != "street" or _busy:
 		return
-	var iceri := player.global_position.z < -1.0
+	var iceri := player.global_position.z < ICERI_Z
 	if iceri != _iceride:
 		_iceride = iceri
 		_update_objective()
@@ -270,6 +270,7 @@ func _physics_process(_delta: float) -> void:
 		_on_focus("cemil")
 
 
+const ICERI_Z := -0.4             # eşiği geçen içeridedir; işaret 1,2 m'de gizlendiğinden sınır ondan önce gelir
 var _iceride := false
 
 
@@ -288,7 +289,7 @@ func _update_objective() -> void:
 	var th := 0.3
 	if phase == "street" and not _met_cemil:
 		head = tr("UI_OBJ8_CEMIL" if _iceride else "UI_OBJ8_ENTER")
-		target = Vector3(0, 1.4, HardwareStore.DOOR_Z)
+		target = Vector3(0, 1.4, HardwareStore.DOOR_Z - 1.6)      # içeride: işarete varan girmiş olur (tam eşikteydi, varan oyuncu bekliyordu)
 		if _iceride:
 			target = hud.spot("cemil")
 			th = 0.7
@@ -1653,7 +1654,7 @@ func _ride() -> void:
 	if not GameState.autotest:
 		player.frozen = false
 		hud.set_objective(tr("UI_OBJ8_BOARD"), Garage.PLATFORM_POS + Vector3(0, 0.4, 0), 0.5)
-		while _yatay(player.global_position, Garage.PLATFORM_POS) > 0.75:
+		while _yatay(player.global_position, Garage.PLATFORM_POS) > Garage.PLATFORM_BIN:
 			_halka_cekil()
 			await get_tree().process_frame
 		hud.set_objective("")

@@ -97,11 +97,15 @@ var bitti := false
 var uslu := false
 var _e_re := RegEx.new()
 var _c_re := RegEx.new()
+var _h_re := RegEx.new()
+var h_yazi := ""      # hedefte tuş yazan son yazı (_hedef_tusu)
+var h_t := 0.0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_e_re.compile("(^|[\\s(\\[])E($|[\\s)\\]·:])")
+	_h_re.compile("\\[([BF-RT-VX-Z])\\]")
 	_c_re.compile("(^|[\\s(\\[])(?:C|Ctrl|CTRL)($|[\\s)\\]·:!])")
 	if surucu:
 		return
@@ -391,6 +395,7 @@ func _oyna(dt: float) -> void:
 		beceri.ilerleme(istem, qte)
 		if beceri.adim(istem, qte, dt):
 			return
+	_hedef_tusu()
 	_isler(istem, qte)
 	if pl.frozen or pl.is_down:
 		if beceri != null and not pl.is_down:
@@ -406,6 +411,21 @@ func _oyna(dt: float) -> void:
 			_yurume_birak()
 			return
 	_davran(dt)
+
+
+## Hedefte köşeli ayraçla yazan tuş ("Fesi çıkar [H], sonra Kadri'yle konuş"): okuyan oyuncu gibi biraz sonra bir kez basar;
+## hedef hiç değişmezse 25 sn'de bir yeniden dener. E ile C'nin yolu ayrı, yürüme tuşları zaten kullanılıyor
+func _hedef_tusu() -> void:
+	var yazi: String = hud._objective.text if hud._objective.visible else ""
+	var bul := _h_re.search(yazi)
+	if bul == null or pl.frozen or pl.is_down:
+		return
+	if yazi != h_yazi:
+		h_yazi = yazi
+		h_t = t + rng.randf_range(1.0, 2.0)
+	elif t > h_t:
+		h_t = t + 25.0
+		bas(OS.find_keycode_from_string(bul.get_string(1)))
 
 
 ## Ekranda yazan tuşa basar (basılı tutulacaksa tutar); ritimde yeşil pencerede Space

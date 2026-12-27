@@ -18,6 +18,7 @@ const C_TAPE := Color("c98a3a")
 
 const SPAWN_POS := Vector3(0.0, 0.0, 2.3)
 const HIKMET_POS := Vector3(-1.4, 0.0, -0.4)
+const PLATFORM_BIN := 1.0      # platforma çıkmış sayılma payı (kaide 1,1 m): kenarına basıp bekleyen de çıkmıştır; ortaya kalkış kendisi alır (1. ve 8. bölüm)
 const PLATFORM_POS := Vector3(0.0, 0.0, -1.6)
 
 var items: Dictionary = {}          # id -> {"node": Node3D, "body": StaticBody3D}
