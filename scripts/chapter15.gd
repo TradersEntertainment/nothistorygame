@@ -460,10 +460,10 @@ func _scene_garage() -> void:
 				hikmet.rig.hold_item(_kartpostal(), true, false)   # arkasını okuduğu kartpostal elinde
 			elif key == "D15_G_W8":
 				hikmet.rig.hold_item(_buro_karti(), true, false)
-		if T in ["T1", "T4"]:
+		if T in ["T1", "T4"] and not _garaj_sonra:
 			await _gezerken("SPK_HIKMET", key)      # Tolga evde: Hikmet'i dinlerken garajda gezer (açılış donuktu)
 		else:
-			await hud.say("SPK_HIKMET", key)
+			await _uzaktan("SPK_HIKMET", key)       # servise binmiş Tolga burada değil: Hikmet yanındakine "servise yetişti" diyordu
 		if hikmet:
 			hikmet.talking = false
 			if key in ["D15_G_W6", "D15_G_W8"]:
@@ -586,10 +586,10 @@ func _scene_nihat() -> void:
 	if muf:
 		muf.talking = true
 		muf.emote("point")                 # "(Masa boş. Rozet masada.)": masayı gösterir
-	if T in ["T1", "T4"]:
+	if T == "T4":
 		await _gezerken("SPK_NIHAT" if N != "N4" else "SPK_MUFIDE", key)
 	else:
-		await hud.say("SPK_NIHAT" if N != "N4" else "SPK_MUFIDE", key)
+		await _uzaktan("SPK_NIHAT" if N != "N4" else "SPK_MUFIDE", key)      # yalnız gece mesaisine alınan Tolga (T4) Büro'dadır
 	if nihat:
 		nihat.talking = false
 	if muf:
@@ -1379,16 +1379,16 @@ func _scene_1977() -> void:
 	await _say("SPK_AGENCY", "D15_Y_F_02", ferit)
 	await _t("D15_Y_T_06")
 	await _say("SPK_AGENCY", "D15_Y_F_03", ferit)
-	# "Şu masayı sigortala": satışı oyuncu yapar, masayı değil binayı gösterir (beklerse söz kendiliğinden sürer)
-	if await _e_bekle("UI_PROMPT15_BINA", 7.0):
-		player.hand_gesture("show")
-		Audio.sfx("kapi_tik", -10.5, 0.90)
+	# "Şu masayı sigortala": satışı oyuncu yapar, masayı değil binayı gösterir
+	await _e_bekle("UI_PROMPT15_BINA", ferit)
+	player.hand_gesture("show")
+	Audio.sfx("kapi_tik", -10.5, 0.90)
 	_binaya_bak(ferit)
 	await _t("D15_Y_T_07")
 	await _say("SPK_AGENCY", "D15_Y_F_04", ferit)
 	set_meta("telefon_yer", tr("UI_CH15_S3_1977"))      # telefonun üst çubuğu ve konumu 1977'yi göstersin
 	if "phone" in GameState.bag:
-		await _e_bekle("UI_PROMPT15_TELEFON", 6.0)
+		await _e_bekle("UI_PROMPT15_TELEFON", ferit)
 		player.hold_now("phone", 5.0)      # "Cepteki telefondan": telefon elde, sonra cebe (telsizde elde kalıyordu)
 		player.hand_gesture("show")
 	await _t("D15_Y_T_08")
@@ -1463,22 +1463,14 @@ func _kahve_radio() -> void:
 			Stage.approach(kv, ev, 0.05, 1.4)
 
 
-## Konuşmada kısa bir hamle: E'ye basınca true; basılmazsa söz `sn` sonra kendiliğinden sürer
-func _e_bekle(prompt_key: String, sn: float) -> bool:
-	if Stage.fast():
-		return true
-	await get_tree().process_frame      # sözü geçen E buna sayılmasın
-	hud.set_prompt(tr(prompt_key))
-	var t := 0.0
-	var bas := false
-	while t < sn and not bas:
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		t += get_process_delta_time()
-		bas = Input.is_action_just_pressed("interact")
-	hud.set_prompt("")
-	return bas
+## Görüşmede oyuncunun hamlesi: süresiz bekler, bakış serbesttir (6-7 sn sonra söz kendiliğinden sürüyordu). Oyalanana
+## Ferit Bey karşısında baş sallar, istem yeniden parlar
+func _e_bekle(prompt_key: String, ferit: Person) -> void:
+	player.free_look = true
+	await hud.e_bekle(tr(prompt_key), {"hatirla": func() -> void:
+		if is_instance_valid(ferit):
+			ferit.emote("nod")})
+	player.free_look = false
 
 
 ## Bakış masadan binanın duvarına kalkar, sonra Ferit Bey'e iner
@@ -1902,6 +1894,13 @@ func _gezerken(kim: String, key: String) -> void:
 	await hud.soz_bitsin()
 	_free_walk(false)
 	player.gravity_on = false
+
+
+## Tolga'nın bulunmadığı yer: kadraj yerinde durur, bakış serbesttir; konuşan kimseye dönmez, odada tek başına söylenir
+func _uzaktan(kim: String, key: String) -> void:
+	player.free_look = true
+	await hud.say(kim, key)
+	player.free_look = false
 
 
 ## E ile etkileşim bekler (ipucu yazısıyla). Testte oyuncu durması gereken yere konur.
