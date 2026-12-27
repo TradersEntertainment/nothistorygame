@@ -7098,6 +7098,7 @@ func _son() -> void:
 	if not _on_yaz.is_empty():
 		_onculuk_geri()      # yalnız iskelet bu karede yeniden hesaplanıyorsa (seyreltilen karede öncülük çizilen pozda kalır)
 	_aynasiz(true)
+	_dd_uyg = false
 	_son_ic()
 	# Canlı duruş dönmeyen kişide de her kare; yürümeye geçince _can_w sönene dek
 	if _oncu43 and (_don_ofs != 0.0 or _on_a != Vector2.ZERO \
@@ -14212,9 +14213,15 @@ func _kucak_sina() -> void:
 			Kucak.uygula(model, otur, true, _gece(), (Esleme.TONLAR[_ton] as Color) if _ton > 0 else Color.WHITE, _ces)
 
 
+var _dd_uyg := true      # DİRSEK DIŞARIDA: kol pozu bittikten sonra karede bir kez
+
 func _guncelle() -> void:
 	if _kolk != null:
 		_kolk.uygula()
+	if not _dd_uyg:
+		_dd_uyg = true
+		if DirsekDisi.ACIK:
+			DirsekDisi.uygula(self, _sdt)
 	if not _dirsek.is_empty():
 		_dirsek_don()
 	# W19 adım 18: yen sarkıtma kol pozunun son hâliyle, iskelet güncellenmeden önce
@@ -15496,6 +15503,7 @@ var _go_v := Vector4.ZERO
 var _gk_i := PackedInt32Array()
 var _gk_ilk := -1      # gövde katılımının ilk yazıldığı kare
 ## KLİP GÖVDESİ (ortak parça konus_govde.gd): klibin gövdesi ve omzu bebek katmanında da görünür. GDERI_KLIPGOVDE0=1: eskisi
+const DirsekDisi := preload("res://scripts/npc/dirsek_disi.gd")
 const KonusGovde := preload("res://scripts/npc/konus_govde.gd")
 var _kg = null                       # KonusGovde (kişi başına)
 var _kg_taze := false                # klip son okumadan beri ilerledi (iskelette klibin pozu var)

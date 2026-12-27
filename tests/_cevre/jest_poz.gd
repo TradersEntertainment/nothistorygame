@@ -201,12 +201,12 @@ func _bekle(n: int) -> void:
 
 
 func _cek(ad: String, tek := false) -> void:
-	for y in (1 if tek else 2):
-		var a := 0.0 if y == 0 else 0.75
+	for y in (1 if tek else 3):
+		var a: float = [0.0, 0.75, -0.75][y]
 		cam.look_at_from_position(Vector3(sin(a) * 7.4, 1.5, cos(a) * 7.4), Vector3(0, 1.0, 0))
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [out, ad, "on" if y == 0 else "yan"], 0.9)
+		get_viewport().get_texture().get_image().save_jpg("%s/%s_%s.jpg" % [out, ad, ["on", "yan", "sag"][y]], 0.9)
 
 
 func _yaz() -> void:
