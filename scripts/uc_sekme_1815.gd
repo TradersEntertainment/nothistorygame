@@ -15,6 +15,7 @@ const FitilCubugu := preload("res://scripts/level/fitil_cubugu.gd")
 const Efekt := preload("res://scripts/kum/birlik_efekt.gd")
 const BuroKapisi := preload("res://scripts/acikdunya/buro_kapisi.gd")
 const TufekHatti := preload("res://scripts/kum/birlik_hat.gd")
+const ZeminParca := preload("res://scripts/kum/zemin_parca.gd")
 const IkiKisiTasi := preload("res://scripts/level/iki_kisi_tasi.gd")
 const Veri := preload("res://scripts/kum/birlik_veri.gd")
 const Canli := preload("res://scripts/kum/varlik_canli.gd")
@@ -300,8 +301,8 @@ func _zemin() -> void:
 			su.append({"c": Vector2(p.x, p.z), "yari": Vector2(b.x, b.z) * 0.5, "yaw": t["yaw"], "derin": 0.12, "kose": 0.95 if ad.begins_with("su_iz") else 0.8})
 		elif ad.begins_with("tumsek_"):
 			tum.append({"c": Vector2(p.x, p.z), "r0": b.x * 0.5, "r1": b.z * 0.5, "h": p.y})
-	camur = Camur.kur(self, Vector3.ZERO, {"su": su, "tumsek": tum, "uzak_dalga": 0.0, "tekerlek": TEKERLEK, "ayak": 1.0,
-		"sirt": [{"z": -620.0, "h": 26.0, "en": 190.0}, {"z": 330.0, "h": 18.0, "en": 120.0}]})
+	var ortak: Dictionary = ZeminParca.tablo("zemin")["camur_1815"]["ayar"]      # sırtlar, dalga, ayak izi: Kum Havuzu'yla aynı kayıt (kum/veri/zeminler.json)
+	camur = Camur.kur(self, Vector3.ZERO, ortak.merged({"su": su, "tumsek": tum, "tekerlek": TEKERLEK}, true))
 
 
 ## Belgedeki nokta, zemine oturmuş (sahanın yerelinde)

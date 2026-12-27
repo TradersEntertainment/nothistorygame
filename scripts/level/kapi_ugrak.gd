@@ -126,16 +126,18 @@ func _onune() -> void:
 
 func _donuldu(_s: Dictionary) -> void:
 	oyuncu.hiz_al("kapi")
-	nobet()
+	if is_instance_valid(e):
+		e.dur()      # sözü bitene dek önünde durup konuşur, sonra yine peşine takılır
 	var y: Vector2 = a["donuste"]      # önünde sağda: konuşurken görünür, yolunu ve izleri kapatmaz
 	arkadas.global_position = oyuncu.global_position + oyuncu.global_basis.x * y.x - oyuncu.global_basis.z * y.y
 	arkadas.look_at(Vector3(oyuncu.global_position.x, arkadas.global_position.y, oyuncu.global_position.z), Vector3.UP, true)
-	if is_instance_valid(e):
-		e._i = 0
+	arkadas.look_target = oyuncu
 	_sozde = true
 	await get_tree().create_timer(1.3, false).timeout
 	await _soz("koridorda")
 	_sozde = false
+	if is_instance_valid(arkadas) and is_instance_valid(oyuncu):
+		nobet()
 
 
 func _kabinde() -> void:
