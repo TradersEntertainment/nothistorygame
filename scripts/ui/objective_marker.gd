@@ -276,6 +276,7 @@ func _update() -> bool:
 	_spread()
 	if hud:
 		_kutulardan_kac(hud)
+	_kenar_diz(hud)
 	return not _items.is_empty()
 
 
@@ -375,7 +376,7 @@ func _en(it: Dictionary) -> float:
 	if it["label"] != "":
 		t = str(it["label"]) if it.get("gok", false) else "%s · %s" % [it["label"], t]
 	var w := _font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 18 if it["label"] == "" else 16).x
-	return maxf(60.0, w + (22.0 if int(it.get("kat", 0)) != 0 else 0.0) + (52.0 if it["arrow"] else 0.0))
+	return maxf(60.0, w + (22.0 if int(it.get("kat", 0)) != 0 else 0.0) + (OK_PAY if it["arrow"] else 0.0))
 
 
 ## Kenarda (ya da ekranda) üst üste binen işaretler (yazılarıyla birlikte) kayar: her renk ayrı okunsun. Ekranda ve
@@ -391,6 +392,8 @@ func _spread() -> void:
 				var en := (_en(_items[i]) + _en(_items[j])) * 0.5 + 14.0      # yazıların kendi eni (uzun adlı iki işaret üst üste okunmuyordu)
 				if absf(a.x - b.x) < en and absf(a.y - b.y) < 48.0:
 					var top_edge: bool = _items[i]["arrow"] and (a.y <= EDGE + 1.0 or a.y >= size.y - EDGE - 1.0)
+					if top_edge and _items[j]["arrow"]:
+						continue      # üst/alt kenardaki oklar: _kenar_diz
 					var step := Vector2(en + 10.0, 0) if top_edge else Vector2(0, 52)
 					if (a - b).dot(step) < 0.0:
 						step = -step
@@ -401,6 +404,60 @@ func _spread() -> void:
 					moved = true
 			if not moved:
 				break
+
+
+## Üst ve alt kenardaki oklar soldan sağa, yazıları değmeyecek arayla dizilir; tek sıraya sığmazsa biri aşağı biri yukarı iki
+## sıra olur. (İkişer ikişer itmek dört hedefte iki komşu arasında gidip geliyordu, yazılar üst üste kalıyordu.)
+const SIRA_PAY := 14.0
+const YAZI_PAY := 12.0      # yazının ekranın kenarına ve küçük haritaya uzaklığı
+const OK_PAY := 52.0        # _en: okun kendi payı
+const SIRA_BOY := 52.0
+
+func _kenar_diz(hud: Hud) -> void:
+	var size := get_viewport_rect().size
+	for alt: bool in [false, true]:
+		var kenar := size.y - EDGE if alt else EDGE
+		var l: Array = _items.filter(func(it: Dictionary) -> bool: return it["arrow"] and absf((it["screen"] as Vector2).y - kenar) < 30.0)
+		if l.size() < 2:
+			continue
+		for it: Dictionary in l:
+			it["dik"] = -1.0 if alt else 1.0      # yazı okun tam üstünde (altında): çapraz kayarsa komşusuna değer
+		l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["screen"] as Vector2).x < (b["screen"] as Vector2).x)
+		var sag := size.x - YAZI_PAY
+		if alt and hud and hud.minimap and hud.minimap.visible:
+			sag = minf(sag, hud.minimap.position.x - YAZI_PAY)
+		if _sirala(l, YAZI_PAY, sag):
+			continue
+		for k in 2:
+			var s: Array = []
+			for i in range(k, l.size(), 2):
+				s.append(l[i])
+				if k == 1:
+					l[i]["screen"] = (l[i]["screen"] as Vector2) + Vector2(0, -SIRA_BOY if alt else SIRA_BOY)
+			_sirala(s, YAZI_PAY, sag)
+	for it: Dictionary in _items:
+		if it["ana"]:
+			_screen = it["screen"]
+
+
+## Soldan sağa dizili işaretleri yerlerinden en az kaydırarak ayırır; sığmazsa false (en iyi dizilişle).
+## sol, sag: YAZILARIN sınırı (ok yazısının ortasında: yazının yarısı kadar içeride durur, yoksa küçük haritanın altına giriyordu)
+func _sirala(l: Array, sol: float, sag: float) -> bool:
+	if l.is_empty():
+		return true
+	var yari := func(it: Dictionary) -> float: return maxf((_en(it) - OK_PAY) * 0.5, EDGE - YAZI_PAY)
+	sol += yari.call(l[0])
+	sag -= yari.call(l[-1])
+	var x: Array = l.map(func(it: Dictionary) -> float: return clampf((it["screen"] as Vector2).x, sol, sag))
+	var ara := func(i: int) -> float: return (_en(l[i]) + _en(l[i - 1])) * 0.5 + SIRA_PAY
+	for i in range(1, l.size()):
+		x[i] = maxf(x[i], x[i - 1] + ara.call(i))
+	x[-1] = minf(x[-1], sag)
+	for i in range(l.size() - 1, 0, -1):
+		x[i - 1] = minf(x[i - 1], x[i] - ara.call(i))
+	for i in l.size():
+		l[i]["screen"] = Vector2(maxf(x[i], sol), (l[i]["screen"] as Vector2).y)
+	return x[0] >= sol
 
 
 func _draw() -> void:
@@ -454,7 +511,7 @@ func _draw_item(it: Dictionary) -> void:
 	var tp := sc + Vector2(-w / 2.0, 36.0)
 	if it["arrow"]:
 		# Yazı oka binmesin: içeri doğru, yazının o yöndeki yarı boyu kadar açılır (yan kenarda "28 m" okun üstündeydi)
-		var ic := -Vector2.from_angle(ang)
+		var ic: Vector2 = Vector2(0, it["dik"]) if it.has("dik") else -Vector2.from_angle(ang)
 		tp = sc + ic * (26.0 + absf(ic.x) * w * 0.5 + absf(ic.y) * fs * 0.5) + Vector2(-w / 2.0, fs * 0.36)
 	# Yazı ekranın kenarında kesilmesin (kenara yapışan okta uzun "görev geride" ipucu)
 	var vw := get_viewport_rect().size.x

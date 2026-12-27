@@ -219,6 +219,7 @@ func _build() -> void:
 	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, MUYLU_Z - 1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
+	mz.set_meta("alev_pay", load("res://scripts/combat/top_isi.gd").KUCUK_ALEV)
 	mz.position = Vector3(0, 0, MUYLU_Z - 1.36)
 	pv.add_child(mz)
 	EsyaModel.top_kucuk(gun, pv)      # namlu modelle, altında ağaç yatak (level/top_yatagi.gd); nişan ve ateş noktası aynı

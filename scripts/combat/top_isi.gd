@@ -93,6 +93,8 @@ func _sehpa_acikta(yerler: Dictionary) -> void:
 		yerler["rammer"] += yan * ((-ger if crew.aim_side >= 0.0 else ger) - d.dot(yan))
 
 
+const KUCUK_ALEV := Vector2(0.9, 0.05)      # ağız alevi küçük namlunun hemen önünde (CannonCrew.alev_pay)
+
 ## Kundaklı küçük top (namlu -Z): "Pivot" muylu ekseni, "Muzzle" ağız; kati: kendi çarpışmasıyla
 static func kucuk_top(host: Node3D, yer: Vector3, yon := 0.0, kati := true) -> Node3D:
 	var g := Node3D.new()
@@ -111,6 +113,7 @@ static func kucuk_top(host: Node3D, yer: Vector3, yon := 0.0, kati := true) -> N
 	Props.cyl(pv, 0.25, 0.18, Vector3(0, 0, -1.25), Color("6a4418"), Vector3(90, 0, 0), 10)
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
+	mz.set_meta("alev_pay", KUCUK_ALEV)
 	mz.position = Vector3(0, 0, -1.36)
 	pv.add_child(mz)
 	EsyaModel.top_kucuk(g, pv)
