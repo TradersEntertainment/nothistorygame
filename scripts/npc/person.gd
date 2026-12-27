@@ -1214,18 +1214,34 @@ func _make_rig() -> void:
 		rig.yuk_egim = float(YUK_EGIM.get(str(_carried.get_meta("yuk_tur", "")), 0.0))
 
 
+const UzakAdim := preload("res://scripts/npc/uzak_adim.gd")
+var _uzak := UzakAdim.new()
+
+## Adımı seyreltilebilir mi: elleri arasında yük taşıyan, yontan, yol açması süren ve kadrajda iş yapan (sallanan alet, el işi) her karede
+func _uzak_olur() -> bool:
+	return _yol_kalan.is_empty() and not (_carried != null and is_instance_valid(_carried) and _carried.has_meta("between_hands")) \
+			and activity != "whittle" and activity != "read_ground" and (activity == "" or rig == null or rig.kadraj_disi or DURAN_IS.has(activity))
+
+const DURAN_IS := {"sit": 1, "lie": 1, "sleep": 1, "dead": 1, "guard": 1}
+
+
 func _process(delta: float) -> void:
 	if _yerel != null:
 		_yerel.call(&"person__process", self, delta)
 		return
+	if GameState.autotest:
+		Unclip.walk_audit(self)
+	if _uzak_olur():      # modeli bu karede çizilmeyecek uzak/kadraj dışı kişi: adımı modelin karesinde, birikmiş süreyle
+		delta = _uzak.sure(self, delta)
+		if delta < 0.0:
+			return
+		_t += _uzak.atlanan
 	_t += delta
 	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and _elbow_l and _elbow_r:
 		var hl := _elbow_l.global_transform * Vector3(0, -0.28, 0.04)
 		var hr := _elbow_r.global_transform * Vector3(0, -0.28, 0.04)
 		_carried.global_position = (hl + hr) * 0.5 + Vector3(0, -0.03, 0)
 		_carried.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(_carried.global_basis.get_scale())
-	if GameState.autotest:
-		Unclip.walk_audit(self)
 	Unclip.rest_settle(self, _rest, delta)
 	if not _busy and not has_meta("yigilma"):      # yığılan/yatan bez bebeğin gövdesini sallamaz (scripts/npc/yigilma.gd)
 		_body.rotation.z = sin(_t * 1.1) * 0.02

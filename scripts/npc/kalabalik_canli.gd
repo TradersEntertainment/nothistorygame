@@ -138,11 +138,15 @@ static func tanim(mmi: MultiMeshInstance3D) -> Dictionary:
 		if not Duzen.ACIK:
 			k = {"dur": KLIP["dur"]}
 	if k.has("yasla"):
-		k = _dinler(k)
+		if _dinler_k.is_empty():      # her küme için yeniden kopyalanıyordu (küme başına ~0,07 ms); değişmez
+			_dinler_k = _dinler(k)
+		k = _dinler_k
 	if str(mmi.get_meta("crowd_duzen", "")) == "saf":
 		k = KLIP_SAF
 	return {"model": ad, "silah": SILAH[kol], "yalniz": k.keys(), "klip": k, "kisi": {"coat": _duz_renk()}}
 
+
+static var _dinler_k := {}
 
 ## Mızraklı çiftte yalnız dinler: eli jest yapmaz (boş eli mızrağının önünden geçiyordu), klibin dinleme yarısı iki kez oynar
 static func _dinler(k: Dictionary) -> Dictionary:

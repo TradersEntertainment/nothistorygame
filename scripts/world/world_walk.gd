@@ -8,6 +8,8 @@ extends Node
 ##   · Büyük ağlar (sur, kule, kilise, Ayasofya, Galata, birleşik süs parçaları): ağın üçgenleri. Işıklı/saydam/
 ##     gölgelendirici malzemeler (pencere ışıkları, su, duman, alev) alınmaz.
 ##   · Çoklu ağlar (MultiMesh: evler, çadırlar, kiliseler): örnek başına yönlü kutu (insan, at boyundakiler alınmaz).
+##   · HIZ: oyuncunun (ve kameranın) YAKIN çevresi önce ve BUDGET_MS ile katılaşır; ötesi ağır ağır, karede ortalama UZAK_MS ile. Oyuncu
+##     yürüdükçe önüne gelen parça öne alınır, ışınlanırsa ayağının altı hemen. Üçgenler iş parçacığında dizilir.
 ##   · Su: oyuncu dünyanın suyuna (Haliç, Boğaz, Marmara; oynanış alanı dışı) girerse yüzer (ortak parça: player/su.gd),
 ##     kıyıya, iskeleye ya da merdivene kendi çıkar. Otomatik testte kıyıdaki son güvenli yerine döner.
 
@@ -15,6 +17,14 @@ const MM_MIN_W := 2.5       # çoklu ağ örneği: en az bu genişlik (yatay)
 const MM_MIN_H := 2.3       # ve bu yükseklik
 const MI_MIN := 1.2         # tek ağ: yatayda ya da düşeyde en az bu
 const BUDGET_MS := 12       # bir karede en çok bu kadar kurulum
+const YAKIN := 140.0        # oyuncunun ve kameranın çevresi (m): önce burası, bütün bütçeyle
+const UZAK_MS := 2.5        # ötesi: karede ortalama bu kadar (uzun süren parçanın fazlası sonraki karelerden düşülür)
+const DILIM := 1500         # bir şekilde en çok bu kadar üçgen: büyük ağın kurulumu tek kareyi doldurmasın
+const SIRA_SN := 0.5        # bekleyenlerin oyuncuya göre yeniden sıralanma aralığı
+const ELDE := 4000          # bu kadar köşeden azı iş parçacığına verilmez (beklemesi hesabından uzun)
+const ONDE := 4             # aynı anda en çok bu kadar ağ iş parçacığında dizilir
+const YER_DEGIS := 20.0     # oyuncu bu kadar yürüyünce bekleyenler yeniden sıralanır
+const ISINLANMA := 40.0     # oyuncu iki bakış arasında bundan çok yer değiştirdiyse ışınlanmıştır
 
 var world: SiegeField
 var keep: Array = []          # dünya çerçevesinde (world.keep)
@@ -82,6 +92,20 @@ func _ready() -> void:
 	_build()
 
 
+## Kurulum: [uzaklık, düğüm, arazi mi] listesi yakından uzağa; işi biten düşer
+var _is_sira: Array = []
+var _is_i := 0
+var _borc := 0.0              # uzaktakilerin bütçe hesabı (ms): eksiye düşünce beklenir
+var _dilim: Array = []        # iş parçacığının dizdiği üçgen parçaları, sırayla şekle çevrilir: [PackedVector3Array, Transform3D]
+var _dilim_i := 0
+var _hat: Array = []          # iş parçacığındaki ağlar, sırayla: [düğüm, görev, sonuç dizisi, yakın mı]
+var _acele := false           # ışınlanıldı: yeni yerin çevresi bitene dek büyük bütçe
+var _multi_i := -1            # yarım kalan çoklu ağın sıradaki örneği
+var _bak_t := 0
+var _bak_yer := Vector3.INF
+var _sure := {"topla": 0, "dizi": 0, "sekil": 0, "coklu": 0}      # yalnız WORLD_PROF (µs)
+
+
 func _build() -> void:
 	# Dünyanın kurulumu (lite yolunda kareye yayılır) bitmeden ağlar eksik olur: bir kare bekle
 	await get_tree().process_frame
@@ -89,58 +113,161 @@ func _build() -> void:
 	var list: Array = []
 	_collect(world, list)
 	var topla := Time.get_ticks_msec() - t0
-	# Önce arazi: yer, üstündeki evlerden ve surlardan önce katılaşır (18'in kıyısında uyanan oyuncu boşluğa düşüyordu)
-	# ve en yakını en önce: oyuncunun bastığı parça ilk karelerde katı olur, örtü boşuna beklemez
-	var arazi := list.filter(func(n: Node) -> bool: return n.has_meta("terrain"))
-	var o := get_tree().get_first_node_in_group("player") as Node3D
-	if (o != null or ilk_yer != Vector3.INF) and arazi.size() > 1:
-		var g := ilk_yer if ilk_yer != Vector3.INF else o.global_position
-		var uz := {}
-		for n: Node in arazi:
-			uz[n] = _yatay_uzak(n, g)
-		arazi.sort_custom(func(a: Node, b: Node) -> bool: return uz[a] < uz[b])
-	if ilk_yer != Vector3.INF:      # örtü bunu bekliyor: süre nereye gidiyor (YOL_YER satırıyla birlikte okunur)
-		print("WORLDWALK ilk_yer topla_ms=%d parca=%d arazi=%d yakin=%s" % [topla, list.size(), arazi.size(), arazi.slice(0, 4).map(func(n: Node) -> Array:
-			return [String(n.name), snappedf(_yatay_uzak(n, ilk_yer), 0.1), (n as MeshInstance3D).mesh.get_faces().size() / 3 if n is MeshInstance3D else 0])])
-	list = arazi + list.filter(func(n: Node) -> bool: return not n.has_meta("terrain"))
-	var inv := world.global_transform.affine_inverse()
-	var tick := Time.get_ticks_msec()
+	_sure["topla"] = topla * 1000
 	for n: Node in list:
-		if not is_instance_valid(n):
-			continue
-		_cur = n
-		if n is MeshInstance3D:
-			var mi := n as MeshInstance3D
-			if mi.has_meta("terrain"):
-				_terrain(mi, inv)
-			else:
-				_mesh(mi, inv)
-		elif n is MultiMeshInstance3D:
-			_multi(n as MultiMeshInstance3D, inv)
-		if Time.get_ticks_msec() - tick > butce:
-			if not is_inside_tree():
-				return
-			await get_tree().process_frame
-			tick = Time.get_ticks_msec()
-			if not is_instance_valid(world):
-				return
+		_is_sira.append([0.0, n, n.has_meta("terrain")])
+	_sirala()
+	if ilk_yer != Vector3.INF:      # örtü bunu bekliyor: süre nereye gidiyor (YOL_YER satırıyla birlikte okunur)
+		var arazi := _is_sira.filter(func(e: Array) -> bool: return e[2])
+		print("WORLDWALK ilk_yer topla_ms=%d parca=%d arazi=%d yakin=%s" % [topla, list.size(), arazi.size(), arazi.slice(0, 4).map(func(e: Array) -> Array:
+			return [String((e[1] as Node).name), snappedf(_yatay_uzak(e[1], ilk_yer), 0.1), (e[1] as MeshInstance3D).mesh.get_faces().size() / 3 if e[1] is MeshInstance3D else 0])])
+	list.clear()
+	await get_tree().process_frame
+	while _is_i < _is_sira.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
+		if not is_inside_tree() or not is_instance_valid(world):
+			return
+		_kare()
+		await get_tree().process_frame
+	if not is_instance_valid(world):
+		return
 	_cur = null
-	done = true
+	_is_sira.clear()
 	# Kurulum sürerken gizlenen kaynaklar (kurulum karelere yayılır)
-	sync()
+	var anahtar := _src.keys()
+	for i in anahtar.size():
+		_esle(anahtar[i])
+		if i % 600 == 599:
+			await get_tree().process_frame
+			if not is_inside_tree() or not is_instance_valid(world):
+				return
+	done = true
 	if _prof or GameState.autotest:
 		print("WORLDWALK region=%s shapes=%d boxes=%d tris=%d ms=%d" % [world.region_name, shapes, boxes, tris, Time.get_ticks_msec() - t0])
 	if _prof:
+		print("WORLDWALK_SURE ms: %s" % str(_sure))
 		_en_cok.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 		for e: Array in _en_cok.slice(0, 10):
 			print("WORLDWALK_EN_COK ucgen=%d %s" % e)
 		_en_cok.clear()
 
 
+## Bir karelik kurulum. Yakındakiler butce kadar; uzaktakiler ortalama UZAK_MS (bekleyen bir örtü varsa, butce artırılmışsa, tam hız)
+func _kare() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _bak_t > int(SIRA_SN * 1000.0):
+		var y := _odak()
+		if not y.is_empty() and (_bak_yer == Vector3.INF or _bak_yer.distance_to(y[0]) > YER_DEGIS):
+			_acele = _acele or (_bak_yer != Vector3.INF and _bak_yer.distance_to(y[0]) > ISINLANMA)
+			_sirala()
+		_bak_t = now
+	var tam := butce > BUDGET_MS or GameState.autotest
+	var en := float(maxi(butce, 40) if _acele else butce)
+	var t0 := Time.get_ticks_usec()
+	_borc = minf(_borc + UZAK_MS, UZAK_MS)
+	while _is_i < _is_sira.size() or _dilim_i < _dilim.size() or not _hat.is_empty():
+		var yakin: bool = tam or (_is_i < _is_sira.size() and float(_is_sira[_is_i][0]) < YAKIN) or _dilim_yakin or (not _hat.is_empty() and _hat[0][3])
+		var gecen := (Time.get_ticks_usec() - t0) / 1000.0
+		if gecen >= en:
+			return
+		if not yakin:
+			_acele = false
+			if _borc <= 0.0:
+				return
+		var u := Time.get_ticks_usec()
+		if not _adim(yakin):
+			return            # iş parçacığı sürüyor: sıradaki karede bakılır
+		if not yakin:
+			_borc -= (Time.get_ticks_usec() - u) / 1000.0
+
+
+var _dilim_yakin := false
+var _yakin_is := false
+
+
+## Tek küçük iş: bir parça şekle çevrilir, çoklu ağın bir dilimi kurulur ya da sıradaki ağ iş parçacığına verilir. false: iş parçacığı bekleniyor
+func _adim(yakin: bool) -> bool:
+	if _dilim_i < _dilim.size():
+		var d: Array = _dilim[_dilim_i]
+		_dilim[_dilim_i] = null
+		_dilim_i += 1
+		if is_instance_valid(_cur):
+			_koy(_sekil(d[0]), d[1], (d[0] as PackedVector3Array).size() / 3)
+		if _dilim_i >= _dilim.size():
+			_dilim.clear()
+			_dilim_i = 0
+			_dilim_yakin = false
+		return true
+	if not _hat.is_empty() and WorkerThreadPool.is_task_completed(_hat[0][1]):
+		var h: Array = _hat.pop_front()
+		WorkerThreadPool.wait_for_task_completion(h[1])
+		_cur = h[0]
+		_dilim = h[2]
+		_dilim_yakin = h[3] and not _dilim.is_empty()
+		return true
+	if _is_i >= _is_sira.size() or _hat.size() >= ONDE:
+		return false
+	var e: Array = _is_sira[_is_i]
+	if not is_instance_valid(e[1]):
+		_is_i += 1
+		return true
+	_cur = e[1]
+	if e[1] is MultiMeshInstance3D:
+		var u := Time.get_ticks_usec()
+		_multi_i = _multi(e[1], world.global_transform.affine_inverse(), maxi(_multi_i, 0))
+		_sure["coklu"] += Time.get_ticks_usec() - u
+		if _multi_i < 0:
+			_is_i += 1
+		return true
+	_is_i += 1
+	_yakin_is = yakin
+	if e[2]:
+		_terrain(e[1], world.global_transform.affine_inverse())
+	else:
+		_mesh(e[1], world.global_transform.affine_inverse())
+	return true
+
+
+## Kurulumun çevresinde toplandığı yerler (sahne): uyanılacak yer ya da oyuncu, bir de kamera (ara sahne başka yeri gösterebilir)
+func _odak() -> Array:
+	var l: Array = []
+	if ilk_yer != Vector3.INF:
+		l.append(ilk_yer)
+	else:
+		var o := get_tree().get_first_node_in_group("player") as Node3D
+		if o != null and o.is_inside_tree():
+			l.append(o.global_position)
+	var kam := get_viewport().get_camera_3d()
+	if kam != null:
+		l.append(kam.global_position)
+	return l
+
+
+## Bekleyenler: yakın arazi, yakın ağlar, uzak arazi, uzak ağlar; her küme yakından uzağa. Yer, üstündeki evlerden ve surlardan önce
+## katılaşır (18'in kıyısında uyanan oyuncu boşluğa düşüyordu). Yarım kalan çoklu ağ yerinde sürer
+func _sirala() -> void:
+	var l := _odak()
+	_bak_yer = l[0] if not l.is_empty() else Vector3.INF
+	var bas := _is_i + (1 if _multi_i > 0 else 0)
+	var kalan := _is_sira.slice(bas)
+	_is_sira.resize(bas)
+	var g: Array = []
+	for e: Array in kalan:
+		if not is_instance_valid(e[1]):
+			continue
+		var d := 0.0 if l.is_empty() else INF
+		for p: Vector3 in l:
+			d = minf(d, _yatay_uzak(e[1], p))
+		e[0] = d
+		g.append([d + (0.0 if d < YAKIN else 2e6) + (0.0 if e[2] else 1e6), e])
+	g.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for x: Array in g:
+		_is_sira.append(x[1])
+
+
 ## Ağın kutusunun p'ye yatay uzaklığı (içindeyse 0)
 static func _yatay_uzak(n: Node, p: Vector3) -> float:
-	var mi := n as MeshInstance3D
-	if mi == null or mi.mesh == null:
+	var mi := n as GeometryInstance3D
+	if mi == null or (mi is MeshInstance3D and (mi as MeshInstance3D).mesh == null) or (mi is MultiMeshInstance3D and (mi as MultiMeshInstance3D).multimesh == null):
 		return 0.0
 	var k := mi.global_transform * mi.get_aabb()
 	return Vector2(p.x - clampf(p.x, k.position.x, k.end.x), p.z - clampf(p.z, k.position.z, k.end.z)).length()
@@ -183,11 +310,15 @@ func _hidden(src: Variant) -> bool:
 func sync() -> int:
 	var off := 0
 	for own in _src:
-		var h := _hidden(_src[own])
-		if body.is_shape_owner_disabled(own) != h:
-			body.shape_owner_set_disabled(own, h)
-		off += int(h)
+		off += int(_esle(own))
 	return off
+
+
+func _esle(own: int) -> bool:
+	var h := _hidden(_src[own])
+	if body.is_shape_owner_disabled(own) != h:
+		body.shape_owner_set_disabled(own, h)
+	return h
 
 
 func _collect(n: Node, out: Array) -> void:
@@ -230,20 +361,36 @@ func _in_hole(p: Vector3) -> bool:
 
 ## Arazi: üçgenler dünya çerçevesinde. Oynanış alanında dünyanın suyu ve bölümün delikleri atlanır
 func _terrain(mi: MeshInstance3D, inv: Transform3D) -> void:
-	var xf := inv * mi.global_transform
+	var u := Time.get_ticks_usec()
 	var f := mi.mesh.get_faces()
+	_sure["dizi"] += Time.get_ticks_usec() - u
+	var sonuc: Array = []
+	_ver(sonuc, _terrain_diz.bind(sonuc, f, inv * mi.global_transform, keep.duplicate(), holes.duplicate()), f.size() < ELDE)
+
+
+## İş parçacığında: düğüme dokunmaz
+func _terrain_diz(sonuc: Array, f: PackedVector3Array, xf: Transform3D, kl: Array, hl: Array) -> void:
+	f = xf * f
 	var out := PackedVector3Array()
 	for i in range(0, f.size(), 3):
-		var a := xf * f[i]
-		var b := xf * f[i + 1]
-		var c := xf * f[i + 2]
-		var m := (a + b + c) / 3.0
-		if _in_hole(m) or (_in_keep(m) and World1453.is_water(m.x, m.z)):
+		var m := (f[i] + f[i + 1] + f[i + 2]) / 3.0
+		var p := Vector2(m.x, m.z)
+		var at := false
+		for r: Rect2 in hl:
+			if r.has_point(p):
+				at = true
+				break
+		if not at:
+			for r: Rect2 in kl:
+				if r.has_point(p):
+					at = World1453.is_water(m.x, m.z)
+					break
+		if at:
 			continue
-		out.append_array([a, b, c])
-	if out.is_empty():
-		return
-	_add_faces(out, Transform3D.IDENTITY)
+		out.append(f[i])
+		out.append(f[i + 1])
+		out.append(f[i + 2])
+	sonuc.append_array(_bol(out, Transform3D.IDENTITY))
 
 
 func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
@@ -255,11 +402,19 @@ func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
 		return
 	if _in_keep(ab.get_center()) and ab.size.x < 200.0 and ab.size.z < 200.0:
 		return
-	var faces := PackedVector3Array()
+	# Ölçek/eğiklik varsa üçgenlere işlenir (ölçekli içbükey şekil güvenilmez)
+	var sc := xf.basis.get_scale()
+	var olcekli := absf(sc.x - 1.0) > 0.01 or absf(sc.y - 1.0) > 0.01 or absf(sc.z - 1.0) > 0.01
+	var yer := Transform3D.IDENTITY if olcekli else xf.orthonormalized()
+	var boy := 0
+	for s in mi.mesh.get_surface_count():
+		boy += maxi(mi.mesh.surface_get_array_index_len(s), mi.mesh.surface_get_array_len(s)) if mi.mesh is ArrayMesh else 0
+	var u := Time.get_ticks_usec()
+	var diziler: Array = []
 	# Kabartmalı kiremit çatı: çarpışma sade yüzden (Props.cati_sade); çizilen ağ aynı
 	var sade: bool = mi.mesh.has_meta("yuru_yuz")
 	if sade:
-		faces = mi.mesh.get_meta("yuru_yuz")
+		diziler.append([mi.mesh.get_meta("yuru_yuz"), PackedInt32Array()])
 	for s in (0 if sade else mi.mesh.get_surface_count()):
 		if mi.material_override == null and _skip_mat(mi.mesh.surface_get_material(s)):
 			continue
@@ -267,8 +422,19 @@ func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
 		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
 		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
 			continue
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		diziler.append([arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()])
+	_sure["dizi"] += Time.get_ticks_usec() - u
+	if not diziler.is_empty():
+		var sonuc: Array = []
+		_ver(sonuc, _mesh_diz.bind(sonuc, diziler, xf if olcekli else Transform3D.IDENTITY, olcekli, yer), boy < ELDE and not sade)
+
+
+## İş parçacığında: düğüme dokunmaz
+func _mesh_diz(sonuc: Array, diziler: Array, xf: Transform3D, olcekli: bool, yer: Transform3D) -> void:
+	var faces := PackedVector3Array()
+	for d: Array in diziler:
+		var v: PackedVector3Array = d[0]
+		var idx: PackedInt32Array = d[1]
 		if idx.is_empty():
 			faces.append_array(v)
 		else:
@@ -276,28 +442,41 @@ func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
 			faces.resize(ilk + idx.size())
 			for k in idx.size():
 				faces[ilk + k] = v[idx[k]]
-	if faces.is_empty():
-		return
-	# Ölçek/eğiklik varsa üçgenlere işlenir (ölçekli içbükey şekil güvenilmez)
-	var sc := xf.basis.get_scale()
-	if absf(sc.x - 1.0) > 0.01 or absf(sc.y - 1.0) > 0.01 or absf(sc.z - 1.0) > 0.01:
-		_add_faces(xf * faces, Transform3D.IDENTITY)
+	sonuc.append_array(_bol(xf * faces if olcekli else faces, yer))
+
+
+## Üçgen dizisi en çok DILIM üçgenlik parçalara
+static func _bol(f: PackedVector3Array, yer: Transform3D) -> Array:
+	var out: Array = []
+	var adet := ceili(f.size() / 3.0 / DILIM)
+	for i in adet:
+		out.append([f.slice(f.size() / 3 * i / adet * 3, f.size() / 3 * (i + 1) / adet * 3) if adet > 1 else f, yer])
+	return out
+
+
+func _ver(sonuc: Array, is_: Callable, elde: bool) -> void:
+	if elde:
+		is_.call()
+		_dilim = sonuc
+		_dilim_yakin = _yakin_is and not sonuc.is_empty()
 	else:
-		_add_faces(faces, xf.orthonormalized())
+		_hat.append([_cur, WorkerThreadPool.add_task(is_, false, "world_walk"), sonuc, _yakin_is])
 
 
-func _multi(mm_i: MultiMeshInstance3D, inv: Transform3D) -> void:
+## Çoklu ağın örnekleri, [from]'dan başlayarak bir dilim. Döner: sıradaki örnek, bittiyse -1
+func _multi(mm_i: MultiMeshInstance3D, inv: Transform3D, from: int) -> int:
 	var mm := mm_i.multimesh
 	if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D:
-		return
+		return -1
 	if _skip_mat(mm_i.material_override):
-		return
+		return -1
 	var base := inv * mm_i.global_transform
 	var mab := mm.mesh.get_aabb()
 	# Örnek dönüşümleri kurulurken düğüme yazılır (Scenery.scatter, Kit.batch); yoksa MultiMesh'ten okunur
 	var xfs: Array = mm_i.get_meta("xforms", [])
 	var n := xfs.size() if not xfs.is_empty() else (mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count)
-	for i in n:
+	var son := mini(from + 48, n)
+	for i in range(from, son):
 		var ixf := base * (xfs[i] as Transform3D if not xfs.is_empty() else mm.get_instance_transform(i))
 		var sc := ixf.basis.get_scale()
 		var size := mab.size * sc
@@ -316,21 +495,28 @@ func _multi(mm_i: MultiMeshInstance3D, inv: Transform3D) -> void:
 		_src[own] = [mm_i, i]
 		shapes += 1
 		boxes += 1
+	return son if son < n else -1
 
 
-func _add_faces(faces: PackedVector3Array, xf: Transform3D) -> void:
+func _sekil(faces: PackedVector3Array) -> ConcavePolygonShape3D:
+	var u := Time.get_ticks_usec()
 	var cp := ConcavePolygonShape3D.new()
 	cp.backface_collision = true
 	cp.set_faces(faces)
+	_sure["sekil"] += Time.get_ticks_usec() - u
+	return cp
+
+
+func _koy(cp: ConcavePolygonShape3D, xf: Transform3D, ucgen: int) -> void:
 	var own := body.create_shape_owner(body)
 	body.shape_owner_add_shape(own, cp)
 	body.shape_owner_set_transform(own, xf)
 	if _cur != null and not (_cur as Node).has_meta("terrain"):
 		_src[own] = _cur
 	shapes += 1
-	tris += faces.size() / 3
+	tris += ucgen
 	if _prof:
-		_en_cok.append([faces.size() / 3, str((_cur as Node).get_path()) if _cur is Node else "?"])
+		_en_cok.append([ucgen, str((_cur as Node).get_path()) if _cur is Node else "?"])
 
 
 # ---------------------------------------------------------------- su
@@ -444,6 +630,9 @@ func _floor_body() -> Node3D:
 
 
 func _exit_tree() -> void:
+	for h: Array in _hat:
+		WorkerThreadPool.wait_for_task_completion(h[1])
+	_hat.clear()
 	if preload("res://scripts/acikdunya/emanet.gd").tasinir(self):
 		return            # dünya sıradaki bölüme taşınıyor: katılar onunla gider
 	if is_instance_valid(body):

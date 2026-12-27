@@ -346,14 +346,24 @@ func _cekis_birak() -> void:
 		_head.rotation = Vector3.ZERO
 
 
+const UzakAdim := preload("res://scripts/npc/uzak_adim.gd")
+var _uzak := UzakAdim.new()
+
+
 func _process(delta: float) -> void:
+	if GameState.autotest:
+		Unclip.walk_audit(self)
+	# Modeli bu karede çizilmeyecek uzak/kadraj dışı asker: adımı modelin karesinde, birikmiş süreyle (iş pozları her karede)
+	if pose == "stand" and _poz_son == "stand" and _poz_don <= 0.0 and rig != null and (rig.activity == "" or rig.kadraj_disi):
+		delta = _uzak.sure(self, delta)
+		if delta < 0.0:
+			return
+		_t += _uzak.atlanan
 	_t += delta
 	if _cekis and (pose != "haul" or rope.size() < 2):
 		_cekis_birak()
 	if not _tools.is_empty() and rig and rig.activity != _tool_act:
 		drop_tools()          # iş değişti: alet kalkar
-	if GameState.autotest:
-		Unclip.walk_audit(self)
 	Unclip.rest_settle(self, _rest, delta)
 	if _mouth:
 		var dudak := Vector3(rig.mouth_x if rig else 1.0, 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0)), _mouth.scale.z)
