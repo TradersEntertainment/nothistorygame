@@ -582,6 +582,17 @@ func varinca(local: Vector3, r: float) -> void:
 		await scene.get_tree().process_frame
 
 
+## Oyuncu talim halkasına girince girince() çağrılır ("halkaya gir" hedefi biter, hocasını dinler). surer() false olunca
+## beklemez (söz çoktan başka işe geçti)
+func halkada_bitir(surer: Callable, girince: Callable) -> void:
+	var yer := yard.at(TrainingYard.RING)
+	while surer.call():
+		if Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < TrainingYard.RING_R - 0.4:
+			girince.call()
+			return
+		await scene.get_tree().process_frame
+
+
 ## Dövüşürken geri itilen arkadaş halkanın içinde kalır: itile itile kenara varıyor, bacağı ip kazığının ve samanın içine
 ## giriyordu. Yalnız yeri düzeltilir (vuruş, süre, can aynı); halkanın dışına yürüyen (selama gelen) kişiye dokunmaz.
 const HALKA_PAY := 1.6
