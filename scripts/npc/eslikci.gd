@@ -45,6 +45,13 @@ var _sec_t := 0.0
 var _yon := Vector3.FORWARD     # oyuncunun gidişi (dönen baş yeri savurmasın)
 var _son := Vector3.INF
 var _vardi := false
+var _ara := Vector3.INF         # takılınca gidilen ara nokta
+var _ara_t := 0.0
+var _tk_yer := Vector3.INF      # takılma ölçüsü: son ilerlediği yer, süre; hedefe en yakın geldiği uzaklık, hedef, geçen süre
+var _tk_t := 0.0
+var _tk_en := INF
+var _tk_g := Vector3.INF
+var _tk_top := 0.0
 var _bizim := false             # "no_block" işaretini biz mi koyduk
 var _taraf := 0.0               # dolanma yönü: yarı yolda değişmez
 
@@ -258,11 +265,60 @@ func _acil(once: Vector3) -> void:
 	kisi.global_position += yol.limit_length(0.12)
 
 
+const TAKILMA := {"sn": 0.6, "yol": 0.12, "ara_sn": 3.0, "uzak": [0.7, 1.2, 1.8, 2.6], "yon": 16, "son_sn": 9.0}
+
+## Önü kapalı kaldıysa (açık kapı kanadının arkası, dar köşe) ara nokta: ona da ondan hedefe de düz yol açık olan en kısası.
+## Yine de yaklaşamıyorsa son_sn sonra, kamera görmezken (iki katı sürede her hâlde) hedefe konur: beklenen kişi hiçbir yerde kalmaz
+func _ara_yol(delta: float, p: Vector3, g: Vector3) -> Vector3:
+	var uz := _duz(p, g)
+	if uz < _tk_en - 0.3 or g.distance_to(_tk_g) > 1.5:
+		_tk_en = uz
+		_tk_g = g
+		_tk_top = 0.0
+	_tk_top += delta
+	if kip != "yaninda" and not pesinde() and _tk_top > float(TAKILMA["son_sn"]) and uz > 0.6:
+		var cam := get_viewport().get_camera_3d()
+		if cam == null or _tk_top > float(TAKILMA["son_sn"]) * 2.0 or not (cam.is_position_in_frustum(p) or cam.is_position_in_frustum(g)):
+			_tk_top = 0.0
+			_ara = Vector3.INF
+			kisi.global_position = g
+			return g
+	if _ara != Vector3.INF:
+		_ara_t -= delta
+		if _duz(p, _ara) > 0.3 and _ara_t > 0.0:
+			return _ara
+		_ara = Vector3.INF
+		_tk_t = 0.0
+	if _duz(p, _tk_yer) > float(TAKILMA["yol"]):
+		_tk_yer = p
+		_tk_t = 0.0
+		return g
+	_tk_t += delta
+	if _tk_t < float(TAKILMA["sn"]) or uz < 0.6:
+		return g
+	_tk_t = 0.0
+	var en := INF
+	var n: int = TAKILMA["yon"]
+	for m: float in TAKILMA["uzak"]:
+		for i in n:
+			var q := p + Vector3(m, 0, 0).rotated(Vector3.UP, TAU * i / n)
+			if _yasakta(q) or _p._dolu(q) or not _p._acik(p, q):
+				continue
+			var puan := m + _duz(q, g) + (0.0 if _p._acik(q, q + (g - q).limit_length(PARCA)) else 5.0)
+			if puan < en:
+				en = puan
+				_ara = q
+	_ara_t = float(TAKILMA["ara_sn"])
+	return _ara if _ara != Vector3.INF else g
+
+
 ## Bir kare yürür; vardıysa true. tek: oyuncuya bakmadan kendi yoluna (uzaksa parça parça; Pesinden 9 m'den ötesine düz bakmaz)
 func _yuru(delta: float, g: Vector3, tek := false) -> bool:
 	var once := kisi.global_position
 	var son := g
-	g = _dolan(once, g)
+	g = _ara_yol(delta, once, g)
+	if _ara == Vector3.INF:
+		g = _dolan(once, g)
 	if _duz(once, g) > 0.9:
 		g += _it(once)
 	if tek:

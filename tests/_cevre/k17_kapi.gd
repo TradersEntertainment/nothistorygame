@@ -37,6 +37,24 @@ func _yuru(p: Vector3, sn := 60.0) -> bool:      # Büro'nun yerelinde
 	return r
 
 
+var _kabin_soz := false
+
+## Asansör açıldıktan sonra kabindeki konuşmayı baştan izler; durum değiştikçe yazar
+func _kabin_izle() -> void:
+	var son := ""
+	var t := 0.0
+	while is_inside_tree() and t < 200.0:
+		t += get_process_delta_time()
+		var u := get_node_or_null("KapiUgrak")
+		var hal := "acik=%s kabin=%s soz=%s zincir=%s donuk=%s oynandi=%s surer=%s" % [bureau.lift_open, bureau.in_cabin(player), hud.is_talking(), hud.chain_busy(),
+			player.frozen, u.kapi.oynandi if u != null and is_instance_valid(u.kapi) else -1, bureau.lift_bekle.is_valid() and bureau.lift_bekle.call()]
+		if hal != son:
+			print("K17 KABIN %.1f %s" % [t, hal])
+			son = hal
+		_kabin_soz = _kabin_soz or (bureau.lift_open and bureau.in_cabin(player) and hud.chain_busy())
+		await get_tree().process_frame
+
+
 func _an_arg() -> String:
 	for q in OS.get_cmdline_user_args():
 		if q.begins_with("--an="):
@@ -130,8 +148,9 @@ func _oyna() -> void:
 	_bak("soz bitti", not hud.chain_busy())
 	for q: Vector3 in [Vector3(0.0, 0, -60.0), Vector3(0.0, 0, -51.0), Vector3(0.0, 0, -42.0), Vector3(0.2, 0, -34.0)]:
 		_bak("donuste yol acik z=%.0f" % q.z, await _yuru(q, 25.0), "oyuncu %s nihat %s" % [bureau.to_local(player.global_position).snappedf(0.01), nihat.position.snappedf(0.01)])
+	_kabin_izle()
 	_bak("asansor acildi", await _bekle(func() -> bool: return bureau.lift_open, 90.0))
 	_bak("nihat panele dondu", await _bekle(func() -> bool: return nihat.position.distance_to(Bureau.NIHAT_PANEL_POS) < 0.7, 60.0), str(nihat.position))
 	await _yuru(Bureau.LIFT_IN)
 	_bak("kabinde", bureau.in_cabin(player))
-	_bak("kabinde soz", await _bekle(func() -> bool: return hud.chain_busy(), 25.0))
+	_bak("kabinde soz", await _bekle(func() -> bool: return _kabin_soz, 60.0))

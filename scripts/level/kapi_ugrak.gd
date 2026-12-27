@@ -12,6 +12,7 @@ const AYAR := {"sozler": {}, "kalk_z": -45.0, "don_z": -40.0, "asansor_z": -38.0
 	"yakin": 2.6,                    # arkadaş bu kadar yakındayken kapı içeri çeker (m)
 	"on_sn": 0.9,                    # kapı içeri çekmeden önce oyuncu sahnenin çizildiği göz noktasına süzülür (sahnenin "goz" damgası)
 	"tut_sn": 3.3,                   # "cekilirken" sözü başladıktan sonra arkadaşın koluna yapıştığı an
+	"yerler": [Vector2(0.78, 0.7), Vector2(-0.78, 0.7), Vector2(0.0, 1.8)],      # koridorda yanı: açık kapı kanatları 0,9 m'ye dek uzanır
 	"donuste": Vector2(0.62, 1.9),    # dönüşte arkadaşın yeri: oyuncunun sağında ve önünde (m)
 	"tekrar": false}
 
@@ -69,7 +70,7 @@ func nobet() -> void:
 	if not _acik or not is_instance_valid(arkadas):
 		return
 	var ev: Vector3 = buro.to_global(Bureau.NIHAT_PANEL_POS)
-	e = Eslikci.kur(self, arkadas, oyuncu, {"yerler": [Vector2(1.15, 0.5), Vector2(-1.15, 0.5), Vector2(0.9, 1.4), Vector2(-0.9, 1.4)]})
+	e = Eslikci.kur(self, arkadas, oyuncu, {"yerler": a["yerler"]})
 	e.nobet(ev, oyuncu, func() -> bool:
 		if kapi.iceride:
 			return true
