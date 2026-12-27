@@ -2438,6 +2438,7 @@ static var _etek_ag := {}
 
 
 const IceIz := preload("res://scripts/npc/ice_iz.gd")
+const KatEsitle := preload("res://scripts/npc/kat_esitle.gd")
 static var _glb_md5 := {}
 
 ## G31: modelin GLB imzası (boyut + md5; dışa aktarılmış oyunda kaynak yoksa yüz verisinin özeti)
@@ -2490,6 +2491,7 @@ func _etek_agirlik() -> void:
 			key += "|ten"
 		if Kumas43.imza(ad) != "":
 			key += "|k43" + Kumas43.imza(ad)
+		key += KatEsitle.imza()
 		if OMUZ_DUZ:
 			key += "|omuz2"
 		elif omuz_yum():
@@ -3432,6 +3434,14 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 			for b in skin.get_bind_count():
 				bag.append(skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b)))
 			Kumas43.uygula(arr, ad, bag, bpv, v_ilk)
+		# Miğferin zincir örgüsü, başlık eteği: iç yüz dış yüzle aynı oynasın (kat_esitle.gd). GDERI_KAT0=1: eskisi
+		if bpv > 0 and KatEsitle.acik():
+			var kbag := PackedStringArray()
+			for b in skin.get_bind_count():
+				kbag.append(skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b)))
+			var kac_kat := KatEsitle.uygula(arr, kbag, bpv)
+			if OS.has_environment("GDERI_ASTARIZ"):
+				print("KATESITLE %s kose=%d" % [ad, kac_kat])
 		# G44: dik duruş alanı kumaşın son köşe ve ağırlıklarıyla (kumaş verisi köşeleri özgün yerlerinden tanır). Eklenen köşe (astar kopyası,
 		# dirsek ve kumaş bölmesi) alanla gider ama modelin kendi astarının payını almaz: kopya zaten içeride
 		if _sirt and bpv > 0:
