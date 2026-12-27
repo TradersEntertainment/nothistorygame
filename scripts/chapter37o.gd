@@ -26,6 +26,7 @@ const Kopru := preload("res://scripts/level/kalas_koprusu.gd")
 const Kizak := preload("res://scripts/level/kalkan_kizak.gd")
 const OmuzYuku := preload("res://scripts/player/omuz_yuku.gd")
 const YolKosu := preload("res://scripts/npc/yol_kosusu.gd")
+const GozOnu := preload("res://scripts/npc/goz_onu.gd")
 const YamacIsareti := preload("res://scripts/level/yamac_isareti.gd")
 const BEATS := 16
 ## Eski setin (LandWalls) sayıları. Yeni sette (TAŞIMA-6) ovadakiler SurSet.ova_ofs ile yeni ovaya iner (aralarındaki
@@ -971,7 +972,7 @@ func _march() -> void:
 	phase = "march"
 	player.kalkan.al()        # yürüyüşün kendi kalkanı var (C ile sırttan gelir)
 	player.frozen = true      # adımı davul verir; bakış serbest
-	_bak_yumusak(_barikat_orta() + Vector3(0, 3.0, 0), 1.2)      # Turgut'un kuşağına bakarak yürüyordu: hedef sur ve gedik kadrajda
+	Stage.oyuncu_don(player, _barikat_orta() + Vector3(0, 3.0, 0), 1.2)      # Turgut'un kuşağına bakarak yürüyordu: hedef sur ve gedik kadrajda
 	turgut.look_target = null      # bölüğün önünde yürür (yalnız bataryada kalıyor, sesi gelirken sahnede olmuyordu)
 	_kol_z = MARCH_FROM.z
 	_donus = 1.0
@@ -1092,23 +1093,6 @@ func _march() -> void:
 	# bölüm sonuna dek başın üstünde, zillerle birlikte "üç el"; düelloda kılıçla dört)
 	_drop_cymbal_and_shield()
 	_soz([["SPK_AZAPBASI", "D37O_AB_03"]] if tolga_dedi else [["SPK_TOLGA", "D37O_T_MARCH"], ["SPK_AZAPBASI", "D37O_AB_03"]])
-
-
-## Bakış bir anda dönmez: oyuncunun başı verilen noktaya yumuşakça kalkar
-func _bak_yumusak(nokta: Vector3, sn: float) -> void:
-	if GameState.autotest:
-		player.face(nokta)
-		return
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	player.face(nokta)
-	var y1 := player.rotation.y
-	var x1 := player.camera.rotation.x
-	player.rotation.y = y0
-	player.camera.rotation.x = x0
-	var tw := create_tween().set_parallel()
-	tw.tween_property(player, "rotation:y", y0 + wrapf(y1 - y0, -PI, PI), sn).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(player.camera, "rotation:x", x1, sn).set_trans(Tween.TRANS_SINE)
 
 
 func _strike(good: bool) -> void:
@@ -2965,6 +2949,7 @@ func _takviye(kazandi: bool) -> void:
 	hud.set_objective("")
 	var g := _gecit()
 	_doruk = true
+	squad[3].set_meta("goz_onu", true)      # gedikte vurulacak azap: bu andan sonra sırada kendi başına yürümez
 	giust.look_target = player
 	# Gediği dolduran yedek bölümün doruğu: o an oyuncuya nişan alınmaz, uyarı yazıları yüzlerin üstüne binmez
 	if not GameState.autotest:
@@ -2982,7 +2967,10 @@ func _takviye(kazandi: bool) -> void:
 		await get_tree().create_timer(2.0, false).timeout
 	_ilerle = 0.0
 	Audio.sfx("war_cry", -3.0, 0.82)
-	_bak_yumusak(Vector3(g.x, _gedik_y(g.x, BARREL_Z - 2.0) + 1.3, BARREL_Z - 2.4), 0.8)
+	Stage.oyuncu_don(player, Vector3(g.x, _gedik_y(g.x, BARREL_Z - 2.0) + 1.3, BARREL_Z - 2.4), 0.8)
+	if not GameState.autotest and _ayakta(squad[3]) and squad[3].visible:      # oyuncunun yanında, kadrajın dışında vuruluyordu
+		GozOnu.getir(squad[3], player, {"bak": Vector3(g.x, 0, BARREL_Z - 2.4), "zemin": _floor_y, "sinir": func(q: Vector3) -> Vector3:
+			return Vector3(clampf(q.x, -3.2, 3.2), q.y, maxf(q.z, BARREL_Z - 0.4))})
 	var xs: Array = [-1.75, 1.75, -0.8, 0.8, -1.3, 1.3]
 	for k in _takv.size():
 		var z := BARREL_Z - (1.75 if k < 4 else 2.7)
@@ -3057,6 +3045,7 @@ func _vurulan_dusur() -> void:
 	var d := h.get_node_or_null("DostTepki")
 	if d == null:
 		return
+	GozOnu.birak(h)
 	d.set("geri", Vector3(0, 0, 1))
 	d.call("vurul", Vector3(h.global_position.x, h.global_position.y, h.global_position.z - 2.0))
 
@@ -3070,7 +3059,7 @@ func _kos(who: Node3D, hedef: Vector3, gecik: float) -> void:
 	# dövüşe kalkmayanlar yamacın iki yanına açılır: oyuncunun önünü ve yüzünü kapatmazlar
 	while is_instance_valid(who) and phase == "yuklen" and who.is_inside_tree() and who.visible:
 		await get_tree().create_timer(randf_range(0.4, 1.3), false).timeout
-		if not is_instance_valid(who) or phase != "yuklen" or not _yukleniyor or not who.is_inside_tree() or who.get_parent() is Duelist \
+		if not is_instance_valid(who) or phase != "yuklen" or not _yukleniyor or not who.is_inside_tree() or who.get_parent() is Duelist or who.has_meta("goz_onu") \
 				or not _ayakta(who) or who.get("rig") == null or (who.get("rig") as Rig).lock > 0:
 			continue
 		var bak := _barikat_orta() + Vector3(0, 1.4, -3.0)
@@ -3228,7 +3217,7 @@ func _drag() -> void:
 	phase = "drag"
 	_drop_cymbal_and_shield()
 	player.kalkan.al()            # iki el kızakta
-	_bak_yumusak(DRAG_TO + Vector3(0, 1.4, 0), 0.9)
+	Stage.oyuncu_don(player, DRAG_TO + Vector3(0, 1.4, 0), 0.9)
 	# Kalkanın ipi (yayma P6): kalkanın önündeki halkadan sarkarak oyuncunun sol eline gelir; elin yakınındaki parça
 	# ince yuvarlak ip (eskiden düz, sarkmayan çubuktu)
 	_rope = Bogaz.make_rope(self, Color("b89a6a"), 0.018)
@@ -3566,7 +3555,7 @@ func _barikata_bak() -> void:
 		var a := rad_to_deg((-c.global_basis.z).angle_to(_barikat_orta() + Vector3(0, 1.0, 0) - c.global_position))
 		s = s + get_process_delta_time() if a < 6.0 else 0.0
 	if t >= 14.0:
-		_bak_yumusak(_barikat_orta() + Vector3(0, 1.0, 0), 1.0)
+		Stage.oyuncu_don(player, _barikat_orta() + Vector3(0, 1.0, 0), 1.0)
 	player._fov_to(0.6, 0.9)      # konuşan Urban da kadrajda kalır; sözler bitince barikata yaklaşır
 	hud.set_objective("")
 
@@ -3615,7 +3604,7 @@ func _on_interact(id: String) -> void:
 				_kalas_yatan = _kalaslar[4].global_transform      # yığının üstündeki
 				_plank_carried.global_transform = _kalas_yatan
 				_kalaslar[4].visible = false
-				_bak_yumusak(Vector3(player.global_position.x, O.y + 1.4, EDGE_Z - 12.0), 0.6)
+				Stage.oyuncu_don(player, Vector3(player.global_position.x, O.y + 1.4, EDGE_Z - 12.0), 0.6)
 				for i in (3 if _kopru == null else 0):
 					squad[i].set_meta("shoulder_load", true)
 					if squad[i].rig:
