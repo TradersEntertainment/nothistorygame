@@ -22,6 +22,7 @@ const COVERS := {"chapter1": "ch1", "chapter2": "ch2", "chapter3": "ch3", "chapt
 	"chapter6": "ch6a", "chapter7": "ch7", "chapter8": "ch8", "chapter9": "ch9", "chapter10": "ch10", "chapter10b": "ch10b", "chapter10h": "ch10h", "chapter10z": "ch10z", "chapter10g": "ch10g", "chapter10a": "ch10a", "chapter16": "ch16", "chapter10l": "ch10l", "chapter12b": "ch12b", "chapter11": "ch11", "chapter12": "ch12",
 	"chapter13": "ch13", "chapter14": "ch14", "chapter15": "ch15", "chapter17": "ch17", "chapter20": "ch20", "chapter22": "ch22", "chapter23": "ch23", "chapter18": "ch18", "chapter19": "ch19", "chapter21": "ch21", "chapter24": "ch24", "chapter25": "ch25", "chapter26": "ch26", "chapter17o": "ch17o", "chapter20o": "ch20o", "chapter21o": "ch21o", "chapter22o": "ch22o", "chapter19o": "ch19o", "chapter24o": "ch24o", "chapter26o": "ch26o", "chapter18b": "ch18b", "chapter36b": "ch36b", "chapter27": "ch27", "chapter29": "ch29", "chapter29o": "ch29o", "chapter28o": "ch28o", "chapter30": "ch30", "chapter30o": "ch30o", "chapter32o": "ch32o", "chapter37o": "ch37o", "chapter38o": "ch38o", "chapter39o": "ch39o", "chapter31o": "ch31o", "chapter33o": "ch33o", "chapter34o": "ch34o", "chapter35o": "ch35o", "chapter41o": "ch41o", "chapter42b": "ch42b", "chapter44b": "ch44b"}
 const BolumBilgisi := preload("res://scripts/veri/bolum_bilgisi.gd")
+const TelsizYeri := preload("res://scripts/veri/telsiz_yeri.gd")          # telsizden konuşanın kartında arkasındaki yer
 
 
 ## Sahnenin kapağı ("" yok): önce sahnenin kendi bilgisi (veri/bolum_bilgisi.gd "cover"), sonra yukarıdaki tablo
@@ -4363,10 +4364,11 @@ func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
 			tex = _live.get_texture()
 		else:
 			_live.stop()
+			radio = not mine and speaker_key in REMOTE_VOICES
+			# Telsizdekinin arkasında kendi yeri (odası, garajı); sahnede ama uzaktaysa oyundaki yeri
 			if _studio.show_for(speaker_key, SPEAKER_COLORS.get(speaker_key, Color("8ecbff")), speaker_key == "SPK_TOLGA" and tolga_soot,
-					get_viewport() if mine or not speaker_key in REMOTE_VOICES else null, uzak):
+					get_viewport() if not radio or uzak != null else null, uzak, TelsizYeri.resim(speaker_key) if radio and uzak == null else ""):
 				tex = _studio.get_texture()
-				radio = not mine and speaker_key in REMOTE_VOICES
 	_portrait.texture = tex
 	_portrait.material = _radio_mat if radio else null
 	_portrait.visible = tex != null

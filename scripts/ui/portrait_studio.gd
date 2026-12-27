@@ -99,7 +99,8 @@ func _init() -> void:
 
 ## Konuşmacının kopyasını göster; true: portre hazır. soot: yüzü isli (patlamadan sonra Tolga).
 ## ana: oyunun görüntüsü (verilirse kafanın arkasında o dünyanın kendisi görünür). kisi: konuşan sahnede ama kart kamerasına uzaksa kendisi
-func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false, ana: Viewport = null, kisi: Node3D = null) -> bool:
+## yer: konuşan bu sahnede değilse (telsiz) bulunduğu yerin resmi (scripts/veri/telsiz_yeri.gd)
+func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false, ana: Viewport = null, kisi: Node3D = null, yer := "") -> bool:
 	var lk := PortraitLooks.look(speaker_key)
 	var sig := str(lk["sig"]) + (":soot" if soot else "")
 	var n: Node3D = _cache.get(sig)
@@ -124,7 +125,7 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false, ana: 
 	_son_id = n.get_instance_id()
 	_son_ms = Time.get_ticks_msec()
 	_place(0.0)
-	_backdrop.visible = _cur_kind in PortreArka.CIHAZ or not _arka.ac(ana, kisi)
+	_backdrop.visible = _cur_kind in PortreArka.CIHAZ or not (_arka.resim(yer) if yer != "" else _arka.ac(ana, kisi))
 	if _backdrop.visible:
 		_arka.kapat()
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS

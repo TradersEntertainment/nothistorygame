@@ -2,7 +2,8 @@ extends MeshInstance3D
 ## Konuşma kartında kafanın ARKASI (ortak parça): stüdyoda çekilen konuşmacının ardına, oyun dünyasında onun gerçekten arkasında duran yeri
 ## koyar. Oyuncunun kendisi konuşurken dünyaya onun başından geriye bakılır; konuşan sahnede ama uzaktaysa onun başının arkasına.
 ## Düzlem stüdyo kamerasının çocuğudur ve kareyi tam doldurur. Dünya her karede değil, bakış değiştikçe (yoksa saniyede birkaç kez) çekilir.
-## Bölüm ve dönem koşulu yok. PORTREARKA0=1: eskisi (düz renkli fon)
+## Sahnede OLMAYAN konuşmacının (telsizdeki Nihat, Hikmet) arkasına resim(yol) ile onun bulunduğu yerin hazır resmi konur; kimin nerede
+## olduğu veri dosyasında: scripts/veri/telsiz_yeri.gd. Bölüm ve dönem koşulu yok. PORTREARKA0=1: eskisi (düz renkli fon)
 static var ACIK := not OS.has_environment("PORTREARKA0")
 const CIHAZ := ["radio", "loudspeaker"]
 const UZAK := 3.4                 # m: düzlemin stüdyo kamerasına uzaklığı (kafanın arkasında)
@@ -77,6 +78,19 @@ func ac(ana: Viewport, kisi: Node3D = null) -> bool:
 	# ağaca girdikten sonra bağlanır: _init sırasında alınan dokunun kimliği boştu (fon bembeyaz kalıyordu)
 	(material_override as ShaderMaterial).set_shader_parameter("arka", _vp.get_texture())
 	_cek(_bakis())
+	return true
+
+
+## Hazır resim: konuşan bu sahnede değil, arkasında kendi yeri görünür. true: arka hazır
+func resim(yol: String) -> bool:
+	var d := load(yol) as Texture2D if ACIK and ResourceLoader.exists(yol) else null
+	if d == null:
+		return false
+	_ana = null
+	_kisi = null
+	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	(material_override as ShaderMaterial).set_shader_parameter("arka", d)
+	visible = true
 	return true
 
 

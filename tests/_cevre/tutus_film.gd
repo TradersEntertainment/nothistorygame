@@ -1,6 +1,7 @@
 extends RefCounted
 ## Tutuş gözcüsü: bot bölümü gerçek hızda oynarken oyuncunun iki eli bir şey tuttuğu her anı kaydeder (oyuncunun gördüğü kare) ve çizilen
 ## her karede elin, tuttuğu yerden kaç mm uzakta olduğunu ölçer. Koşturan: kapak.sh … --senaryo=…/tutus_film.gd --film=<klasör>
+## Elde iki elli tutuş yokken oyun HIZLI kat hızlanır, açık replik geçilir (film kuyrukta az yer tutsun); tutarken gerçek hızdadır.
 ## Günlük satırı: TUTUS <bölüm> tur=<n> r=<çubuk yarıçapı> sn=<süre> gec_ort=<mm> gec_en=<mm> kare=<n>
 
 
@@ -18,10 +19,25 @@ class Gozcu extends Node:
 	var tutuyor := false
 	var r := 0.0
 	var ek := ""
+	const HIZLI := 4.0
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		RenderingServer.frame_post_draw.connect(_bak)
+
+	## Eller boşken replikler "ilerle" ile geçilir (ses hızlanmaz, film konuşma boyu uzuyordu)
+	var _basik := false
+	var _son_bas := 0
+	func _process(_d: float) -> void:
+		var h: Node = get_tree().current_scene.get("hud") if get_tree().current_scene else null
+		if not _basik and (tutuyor or h == null or not h.get("line_open") or Time.get_ticks_msec() - _son_bas < 250):
+			return
+		_basik = not _basik
+		_son_bas = Time.get_ticks_msec()
+		var e := InputEventAction.new()
+		e.action = "advance"
+		e.pressed = _basik
+		Input.parse_input_event(e)
 
 	func _bak() -> void:
 		var p := get_tree().get_first_node_in_group("player") as Player
@@ -32,7 +48,11 @@ class Gozcu extends Node:
 			if tutuyor and t > 0.8:
 				print("TUTUS tur=%d r=%.3f sn=%.1f gec_ort=%.1f gec_en=%.1f kare=%d %s" % [tur, r, t, top / maxi(n, 1) * 1000.0, en * 1000.0, kare, ek])
 			tutuyor = false
+			if Engine.time_scale >= 1.0 and Engine.time_scale < HIZLI:
+				Engine.time_scale = HIZLI
 			return
+		if Engine.time_scale > 1.0:
+			Engine.time_scale = 1.0
 		if not tutuyor:
 			tutuyor = true
 			tur += 1
