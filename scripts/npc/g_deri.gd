@@ -1011,6 +1011,11 @@ func _kol_anlik() -> void:
 		z["an_q2"] = Quaternion(hp.basis.orthonormalized())
 		z["an_p"] = skel.get_bone_global_pose(kem[1]).origin - (z["s"] as Vector3)
 		z["an_W"] = skel.global_transform * hp.origin
+		if int(z.get("be_f", -9)) >= f - 1:
+			# Belden eğilmiş kişi: kol eğilmeden önce karışır (_bel_egil sonra gelir); eğilmiş poz ikinci kez eğiliyor, iki kol
+			# eşya alınırken ve bırakılırken tek karede öne savruluyordu
+			for a: String in ["q", "H", "q2", "p"]:
+				z["an_" + a] = z["be_" + a]
 	_anlik_gecerli = true
 
 
@@ -7535,6 +7540,15 @@ func _bel_egil(a: float, cok: float) -> void:
 			var kem: Array = z["kem"]
 			ayak[z["yan"]] = [skel.get_bone_global_pose(kem[2]),
 					(skel.get_bone_global_pose(kem[1]).origin - skel.get_bone_global_pose(kem[0]).origin).normalized()]
+	for z: Dictionary in _zincir:
+		if z["tur"] == "kol":
+			var kk: Array = z["kem"]
+			var hp := skel.get_bone_global_pose(kk[2])
+			z["be_f"] = _kare_no()
+			z["be_q"] = [skel.get_bone_pose_rotation(kk[0]), skel.get_bone_pose_rotation(kk[1]), skel.get_bone_pose_rotation(kk[2])]
+			z["be_H"] = hp.origin
+			z["be_q2"] = Quaternion(hp.basis.orthonormalized())
+			z["be_p"] = skel.get_bone_global_pose(kk[1]).origin - (z["s"] as Vector3)
 	var kol := {}
 	for n: String in ["L_Upperarm", "R_Upperarm"]:
 		if _b.has(n):

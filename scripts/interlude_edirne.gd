@@ -82,7 +82,12 @@ const RADU_WATCH := Vector3(-17.3, 0.0, -3.4)      # Radu mangalın kuzeybatıs�
 ## W19M onarım 2: Radu siniyi kütüğe koyarken durduğu yer (sininin yerinin 0,5 m güneyi: yük gövdenin 0,5 önünde, Person.carry;
 ## kütük z ± 0,25, gövde yarıçapı 0,25)
 const RADU_SINI := Vector3(-14.78, 0.0, -3.92)
-const VLAD_UP := Vector3(-14.4, 0.0, -2.7)         # Vlad taburesinden kalkınca durduğu yer (kütüğün doğu ucu)
+const VLAD_UP := [Vector3(-15.42, 0.0, -2.72), Vector3(-15.42, 0.0, -2.88)]      # Vlad taburesinden kalkınca durduğu yer: kütüğün batı ucu,
+		# önünde kütük, eli sopa demetine yetişir (doğu ucundaydı: poliçe ve sopa eline ışınlanıyordu)
+const POLICE_YERI := Transform3D(Basis(Vector3.UP, 0.35), EdirnePalace.LOG + Vector3(-0.27, 0.665, 0.03))      # kütüğün üstünde
+const SOPA_YERI := EdirnePalace.LOG + EdirnePalace.SOPA_OFS + Vector3(0.05, 0.96, 0.06)      # demetin içinden çekilen sopanın ortası
+const YONTMA_YERI := EdirnePalace.LOG + Vector3(-0.05, 0.0, 0.33)      # yontulan sopa kütüğe dayanır (Vlad'ın yanı)
+const CAKI_YERI := EdirnePalace.LOG + Vector3(-0.03, 0.665, 0.03)      # çakı kütüğün üstünde
 const GURANI_TO_TOLGA := [Vector3(-0.7, 0.3, 15.9), Vector3(-0.45, 0.3, 13.8)]   # hocanın rahlesinin yanından Tolga'nın başına
 const GURANI_BACK := [Vector3(-0.7, 0.3, 15.9), EdirnePalace.HOCA_SPOT]
 const COOK_SPOT := Vector3(-15.25, 0.0, -4.75)     # Tolga mangalın başında
@@ -649,6 +654,7 @@ func _enter_palace() -> void:
 	# Sopayı kütüğün üstünde yontar (GDeri: eller kütük üstünün biraz üstünde; kütük üstü döşemeden 0,66)
 	vlad.set_meta("yont_yuzey", palace.to_global(EdirnePalace.LOG + Vector3(0, 0.66, 0)).y)
 	vlad.set_activity("whittle")
+	_kazik_hazir()
 	# Radu nişan tahtasına ok atar (yaylı; okları tahtaya saplanır)
 	radu = _person({"face": {"nose": "button", "eye_s": 1.3, "brow_tilt": -12.0, "blush": true, "mouth_w": 1.2},
 		"child": true, "coat": Color("3a6a9a"), "pants": Color("2a3040"), "hat": "kalpak", "hair": Color("6a4a2a"), "hair_style": "curly",
@@ -1162,10 +1168,9 @@ func _library() -> void:
 	mehmed.look_target = player
 	await _is_yap("ver", EdirnePalace.MEHMED_LIB + Vector3(0, 0.75, 0), Vector3(1.0, 1.5, 1.0), "UI_OBJ17E_VER", "UI_PROMPT17E_VER", EdirnePalace.TOLGA_LIB)
 	await Handover.pass_to(palace, player, mehmed, _closed_book())
-	mehmed.release_item()
-	# Masada açar: sayfalar açılır
+	# Elinde açar: sayfalar açılır
 	var book := Items.open_book("kirmizi")
-	mehmed.hold_item(book, true)
+	mehmed.rig.tut_ham(book, true)
 	mehmed.face_toward(player.global_position)
 	mehmed.look_target = player
 	_turn_to(mehmed)
@@ -1173,8 +1178,8 @@ func _library() -> void:
 	await _snap("12_read", 0.3, mehmed, 0.8)
 	await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_ISK"], ["SPK_TOLGA", "D17E_T_ISK"], ["SPK_SEHZADE", "D17E_M_ISK_2"]])
 	# Usturlap: şehzade pencerenin yanındaki askıyı gösterir, halkalarını oyuncu çevirir (Uluğ Bey'in göğü; ileride Ali Kuşçu)
-	mehmed.release_item()
-	book.queue_free()
+	# Kitabı masaya bırakır (elinde siliniyordu)
+	await ElEsya.koy(mehmed, Transform3D(Basis(Vector3.UP, -PI * 0.5), palace.notebook.global_position + Vector3(0, 0.012, -0.42)), palace)
 	mehmed.look_target = null
 	_birak()
 	await _walk(mehmed, [EdirnePalace.ASTRO_SPOT], 0.9)
@@ -1266,9 +1271,7 @@ func _library() -> void:
 			await _beat(1.2)
 			await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_BOOK"]])
 			await _yanina(mehmed, "SPK_SEHZADE")
-			mehmed.release_item()
-			b.queue_free()
-			mehmed.reach_to(player.global_position + Vector3(0, 1.1, 0), 0.4)
+			await ElEsya.oyuncuya(mehmed, player)      # kitabı geri uzatır (elinde siliniyordu)
 			player.show_prop("book", 0.8)
 			GameState.note_use("book", "book_sehzade")
 			hud.bark("SPK_NIHAT", "D17E_N_BOOK", 3.0)
@@ -1286,15 +1289,12 @@ func _library() -> void:
 		await _snap("16_cube", 4.4, mehmed, 0.9, 30.0)
 		_birak()
 		await _beat(1.6)
-		mehmed.release_item()
-		c.queue_free()
 		var solved := _cube(true)
-		mehmed.hold_item(solved)
+		mehmed.rig.tut_ham(solved)      # elindeki küpün çözülmüş hâli
 		await _snap("17_cube_solved", 0.3, mehmed, 0.9, 30.0)
 		Audio.sfx("ui_confirm", -10.0, 1.2)
 		await _serbest(mehmed, [["SPK_SEHZADE", "D17E_M_CUBE_2"]])
-		mehmed.release_item()
-		solved.queue_free()
+		await ElEsya.oyuncuya(mehmed, player)      # küpü geri verir
 		await _serbest(mehmed, [["SPK_TOLGA", "D17E_T_CUBE_2"]])
 		GameState.note_use("cube", "cube_sehzade")
 		GameState.flags["cube_one_face"] = true      # Tolga cebinde yine çevirir, bir yüzü kalır (2026'daki küp öyle)
@@ -1433,7 +1433,7 @@ func _hostages() -> void:
 			_gelsinler()      # kapıdan avluya yol 17 sn: söz bitince 12 sn kimse konuşmadan bekleniyordu
 			await _serbest(vlad, [["SPK_TOLGA", "D17E_T_NONE"]], 6.5)
 			vlad.look_target = null
-			vlad.set_activity("whittle")
+			_yont()
 			_birak()
 			await _beat(1.4)
 			await _serbest(vlad, [["SPK_VLAD", "D17E_V_NONE", func() -> void: vlad.look_target = player], ["SPK_TOLGA", "D17E_T_NONE_2"]], 6.5)
@@ -1442,18 +1442,59 @@ func _hostages() -> void:
 			await _beat(1.2)
 
 
-## Vlad çakıyla sopayı kucağına bırakır, kollarını kavuşturur (taburede oturur).
+## Vlad sopayı kütüğe dayar, çakıyı üstüne bırakır (ikisi elinden siliniyordu)
+func _yontma_birak() -> void:
+	if vlad.activity != "whittle" or vlad._tools.size() != 2:
+		return
+	for n in _yontma:
+		if is_instance_valid(n):
+			n.queue_free()
+	_yontma = ElEsya.alet_birak(vlad, [ElEsya.yatik(vlad._tools[0], _p(CAKI_YERI), PI * 0.5),
+		Transform3D(Basis(Vector3.BACK, 1.05) * Basis(Vector3.RIGHT, -0.12), _p(YONTMA_YERI + Vector3(0.25, 0.27, 0.0)))], palace)
+
+
+## Vlad işini bırakır, kollarını kavuşturur (taburede oturur).
 func _vlad_brood() -> void:
+	_yontma_birak()
 	vlad.set_activity("sit")
 	vlad.emote("arms_cross")
 
 
+var _yontma: Array[Node3D] = []      # Vlad'ın kalkarken bıraktığı sopa ve çakı
+var _kazik: Node3D = null            # demetin içindeki, "kazık" derken çektiği sopa
+
+
+## Demetten çekilecek sopa sahnenin başından beri demettedir (çekileceği an beliriyordu)
+func _kazik_hazir() -> Node3D:
+	if is_instance_valid(_kazik):
+		return _kazik
+	_kazik = Node3D.new()
+	palace.add_child(_kazik)
+	_kazik.position = SOPA_YERI
+	# Gösterilen eşya gövdeye göre dik (Rig.hold_item, 0.99.142): kazık dik, sivri ucu aşağıda (eskiden ön kolun açısıyla)
+	Props.cyl(_kazik, 0.016, 0.62, Vector3.ZERO, Color("b89a6a"), Vector3.ZERO, 6)
+	Props.cyl(_kazik, 0.016, 0.1, Vector3(0, -0.36, 0), Color("e8d8b0"), Vector3(180, 0, 0), 6, 0.002)
+	EsyaModel.k38_el(_kazik, "kazik")
+	_kazik.set_meta("kavra", "sopa")      # yumruk sapı sarar (açık avucun üstünde dik duruyordu)
+	return _kazik
+
+
+## Vlad yeniden yontmaya oturur: bıraktığı sopa ile çakı eline döner
+func _yont() -> void:
+	for n in _yontma:
+		if is_instance_valid(n):
+			n.queue_free()
+	_yontma.clear()
+	vlad.set_activity("whittle")
+
+
 ## Vlad taburesinden kalkar, kütüğün yanına bir adım atar (taburenin içinde dikilmesin).
 func _vlad_up() -> void:
+	_yontma_birak()
 	vlad.set_activity("")
 	vlad.remove_meta("no_unclip")
 	await _beat(0.3)
-	await _walk(vlad, [VLAD_UP], 0.8)
+	await _walk(vlad, VLAD_UP, 0.8)
 	vlad.face_toward(player.global_position)
 
 
@@ -1479,14 +1520,14 @@ func _kebab() -> void:
 		Props.cyl(st, 0.011, 0.55, Vector3.ZERO, Color("c8a878"), Vector3.ZERO, 5)
 		Props.cyl(st, 0.011, 0.07, Vector3(0, -0.31, 0), Color("e8d8b0"), Vector3(180, 0, 0), 5, 0.002)
 		EsyaModel.k38_el(st, "kazik", Transform3D(Basis(Vector3.UP, k * 1.9), Vector3.ZERO))
-	vlad.hold_item(bundle, false, false)
+	# Dördünü yanındaki demetten çeker (elinde beliriyordu)
+	palace.add_child(bundle)
+	bundle.position = SOPA_YERI - Vector3(0, 0.1, 0)      # uçları demetin içinde
+	ElEsya.al(vlad, bundle)
 	await _snap("22_bundle", 0.3, vlad, 0.9)
 	await _serbest(vlad, [["SPK_VLAD", "D17E_V_KEB_0"]], 6.5)
 	await _yanina(vlad, "SPK_VLAD")
-	await vlad.reach_to(player.global_position + Vector3(0, 1.1, 0), 0.3)
-	vlad.release_item()
-	bundle.queue_free()
-	player.hand_gesture("reach")
+	await ElEsya.oyuncuya(vlad, player)      # demet Vlad'ın elinden oyuncunun eline geçer (uzattığı an siliniyordu)
 	_birak()
 	await _until(fetch, 8.0)
 	radu.visible = false             # matbaha girdi
@@ -1643,38 +1684,29 @@ func _policy() -> void:
 	await Handover.pass_to(palace, player, vlad, paper, true)
 	await _snap("26_policy_read", 0.2, vlad, 1.0)
 	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL"], ["SPK_TOLGA", "D17E_T_POL_2"]], 6.5)
-	# Poliçe kütüğe; elde sivri sopa: ucuna uzun uzun bakar
-	vlad.release_item()
-	paper.queue_free()
-	# Elden ele geçen poliçenin kendisi (beyaz levha ve mavi şeritti)
-	var sheet := Node3D.new()
-	palace.add_child(sheet)
-	sheet.position = EdirnePalace.LOG + Vector3(0.12, 0.665, 0.0)
-	sheet.rotation_degrees = Vector3(0, 20, 0)
-	Props.box(sheet, Vector3(0.2, 0.004, 0.27), Vector3.ZERO, Color("f7f3ea"))
-	Props.box(sheet, Vector3(0.2, 0.005, 0.035), Vector3(0, 0.001, -0.11), Color("2a4a8a"))
-	EsyaModel.k38_el(sheet, "police", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
-	var stake := Node3D.new()
-	# Gösterilen eşya gövdeye göre dik (Rig.hold_item, 0.99.142): kazık dik, sivri ucu aşağıda (eskiden ön kolun açısıyla)
-	Props.cyl(stake, 0.016, 0.62, Vector3.ZERO, Color("b89a6a"), Vector3.ZERO, 6)
-	Props.cyl(stake, 0.016, 0.1, Vector3(0, -0.36, 0), Color("e8d8b0"), Vector3(180, 0, 0), 6, 0.002)
-	EsyaModel.k38_el(stake, "kazik")
-	stake.set_meta("kavra", "sopa")      # yumruk sapı sarar (açık avucun üstünde dik duruyordu)
-	vlad.hold_item(stake, false, false)
+	# Okuduğu poliçeyi kütüğe eğilip koyar, yanındaki demetten sivri bir sopa çeker, ucuna uzun uzun bakar (poliçe kütüğe
+	# ışınlanıyor, aynı karede elinde sopa beliriyordu). Söz beklemez
+	var stake := _kazik_hazir()
+	var cek := func() -> void:
+		await ElEsya.koy(vlad, palace.global_transform * POLICE_YERI, palace)
+		if is_inside_tree() and is_instance_valid(stake):
+			await ElEsya.al(vlad, stake)
+	cek.call()
 	await _snap("27_stake", 0.3, vlad, 1.0)
 	await _beat(0.6)
 	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL_2"], ["SPK_TOLGA", "D17E_T_POL_3"]], 6.5)
-	vlad.release_item()
-	stake.queue_free()
-	# Mühür yüzüğü: Vlad kütüğün başında durup yüzüğü basar, kırmızı mühür kalır. Yüzünü Tolga'dan ÇEVİRMEZ:
-	# eskiden burada face_toward(sheet) anlık dönüyor, look_target (oyuncu) onu ~8 kare boyunca geri çeviriyordu
-	# ("Vlad bir an arkasını dönüp geri dönüyor"). Bakış hedefi sabit kalır; dönüş yumuşak ve konuştuğu kişiye.
+	# Sopayı demete geri koyar, mühür yüzüğünü poliçeye indirip basar: kırmızı mühür elin değdiği karede çıkar (kol başının
+	# üstüne kalkıyor, mühür kâğıtta kendiliğinden beliriyordu). Bakış hedefi hep oyuncu: iş bitince ona döner
 	vlad.look_target = player
 	_gelsinler()
-	vlad.emote("stamp")
-	await _wait(0.25)
-	Audio.sfx("stamp", -4.0, 0.9)
-	Props.ball(palace, 0.028, EdirnePalace.LOG + Vector3(0.14, 0.667, 0.05), Color("a8182a"), Vector3(1.0, 0.16, 0.9), 14)
+	var muhur := palace.global_transform * POLICE_YERI * Vector3(0.03, 0.004, 0.06)
+	var bas := func() -> void:
+		await ElEsya.koy(vlad, Transform3D(stake.global_basis.orthonormalized(), _p(SOPA_YERI)), palace)
+		await ElEsya.bas(vlad, muhur, func() -> void:
+			Audio.sfx("stamp", -4.0, 0.9)
+			Props.ball(palace, 0.028, palace.to_local(muhur), Color("a8182a"), Vector3(1.0, 0.16, 0.9), 14))
+	bas.call()
+	await _beat(0.25)
 	await _serbest(vlad, [["SPK_VLAD", "D17E_V_POL_3"], ["SPK_SEHZADE", "D17E_M_POL", func() -> void: mehmed.emote("facepalm")]], 6.5)
 
 
@@ -1705,7 +1737,7 @@ func _legend() -> void:
 	radu.look_target = bat if is_instance_valid(bat) else player
 	# Vlad not alır: çakısıyla kütüğe kazır (pelerin, yarasa, sarımsak); kütükte üç çentik kalır
 	vlad.look_target = null
-	vlad.set_activity("whittle")
+	_yont()
 	_gelsinler()
 	for k in 3:
 		Audio.sfx("yont", -13.0, lerpf(1.0, 1.9 + k * 0.1, 0.35))

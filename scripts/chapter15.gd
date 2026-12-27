@@ -438,6 +438,8 @@ func _scene_garage() -> void:
 	if key in ["D15_G_H3", "D15_G_TWO", "D15_G_PYJAMA"]:
 		Audio.music("", 0.8)
 		radyo = _radyo()
+	if key == "D15_G_N4" and hikmet and is_instance_valid(_rep_nihat):
+		hikmet.rig.hold_item(_tea_glass(), false, false)   # "Nihat Bey, çayınız": bardak perde açılırken Hikmet'in elinde
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	if T == "T3" and hikmet:
@@ -452,7 +454,6 @@ func _scene_garage() -> void:
 				hikmet.emote("stir_cup")
 			elif key == "D15_G_N4" and is_instance_valid(_rep_nihat):
 				hikmet.look_target = _rep_nihat
-				hikmet.rig.hold_item(_tea_glass(), false, false)   # "Nihat Bey, çayınız": bardak Hikmet'in elinde
 			elif key == "D15_G_W6":
 				hikmet.rig.hold_item(_kartpostal(), true, false)   # arkasını okuduğu kartpostal elinde
 			elif key == "D15_G_W8":
@@ -466,10 +467,8 @@ func _scene_garage() -> void:
 			if key in ["D15_G_W6", "D15_G_W8"]:
 				hikmet.rig.release_item()
 			if key == "D15_G_N4" and is_instance_valid(_rep_nihat):
-				# Çay Nihat'ın eline geçer (bardak Hikmet'in elinden siliniyordu)
-				var from := hikmet.global_position + Vector3(0, 1.1, 0) + hikmet.global_transform.basis.z * 0.35
-				hikmet.rig.release_item()
-				await _rep_nihat.receive_item(_tea_glass(), from, false, false)
+				# Çay elden ele Nihat'a geçer (bardak Hikmet'in elinden siliniyor, havadan geliyordu)
+				await _rep_nihat.receive_from(hikmet, _tea_glass(), false, false)
 				await _wait(0.8)
 	if final_id == "pyjama_rescue":
 		await hud.say("SPK_TOLGA", "D15_G_PYJAMA_T")
@@ -1710,9 +1709,13 @@ func _stay_ending(missed: bool) -> void:
 	await _say("SPK_HIKMET", "D15_S7_H_1", hikmet)
 	# Tezgâha bir adım, çekmeceye uzanır; zarf çekmeceden eline geçer (poliçe elinde beliriyordu)
 	await Stage.approach(hikmet, dr, 0.55, 0.9)
-	await Stage.reach(hikmet, dr + Vector3(0, 0.1, 0), 0.3)
+	var pol := Handover.form_model()
+	garage.add_child(pol)
+	pol.transform = Transform3D(Basis(Vector3.UP, 0.2) * Basis(Vector3.RIGHT, -PI * 0.5), dr + Vector3(0, 0.085, 0))
 	Audio.sfx("paper_tear", -14.0, 1.4)
-	hikmet.rig.hold_item(Handover.form_model(), true, false)      # çekmeceden çıkan poliçe Hikmet'in elinde
+	await Stage.reach(hikmet, dr + Vector3(0, 0.1, 0), 0.3)
+	garage.remove_child(pol)
+	hikmet.rig.hold_item(pol, true, false)      # çekmecede duran poliçe, el değince eline geçer (elinde beliriyordu)
 	await _paper(policy_rows(), 5.0, 520.0)
 	hikmet.rig.release_item()
 	hikmet.face_toward(player.global_position)
@@ -1740,6 +1743,7 @@ func _young_hikmet() -> Person:
 	for k in 2:
 		Props.cyl(tea, 0.026, 0.08, Vector3(-0.045 + k * 0.09, 0.05, 0), Color("a0301a"), Vector3.ZERO, 8, 0.02)
 	EsyaModel.cay_servisi(tea, 0.12, 2)
+	tea.set_meta("kaba", true)      # dolu tepsi cebe girmez (ElEsya)
 	y.ready.connect(func(): y.hold_item(tea, false, false), CONNECT_ONE_SHOT)
 	return y
 
@@ -2113,7 +2117,7 @@ func _autotest_report() -> void:
 			and ItemFates.journey("lighter")["end"] == "kept" and ItemFates.trace("lighter") == tr("FATE26_LIGHTER_GIUST_BACK_26") \
 			and ItemFates.journey("tezkire")["end"] == "kept" and ItemFates.trace("tezkire") == tr("FATE26_TEZKIRE_ISIDORE_26") \
 			and ItemFates.journey("thermos")["end"] == "given" and ItemFates.trace("thermos") == tr("FATE26_THERMOS_KADRI_SOUP_24O") \
-			and ItemFates.trace("lighter", false) == "" and ItemFates.trace("cologne", false) == "" and ItemFates.trace("guest_pass", false) == "" \
+			and ItemFates.trace("lighter", false) == "" and ItemFates.trace("cologne", false) == tr("FATE26_COLOGNE_LUTFI_COLOGNE_6A") and ItemFates.trace("guest_pass", false) == "" \
 			and ItemFates.trace("tezkire", false, false) == tr("FATE26_TEZKIRE_ISIDORE_26") and ItemFates.trace("tape", false, false) != "" \
 			and ItemFates.trace("lighter", true, true, "lighter") == tr("UI_CH15_HATIRA_KART") % tr(Items.name_key("lighter")) \
 			and ItemFates.trace("lighter", true, true, "") == tr("FATE26_LIGHTER_GIUST_BACK_26")

@@ -2447,19 +2447,8 @@ func _koy(kisi: Person, parca: Node3D, yer: Vector3) -> void:
 	var olcek := parca.scale
 	kisi.hold_item(parca, false, false)
 	await _wait(0.45)
-	Stage.reach(kisi, yer + Vector3(0, 0.1, 0), 0.4)
-	await _wait(0.42)
-	if not is_instance_valid(parca) or not parca.is_inside_tree():
-		return
-	var g := parca.global_transform
-	parca.get_parent().remove_child(parca)
-	kisi.release_item()
-	add_child(parca)
-	parca.global_transform = g
-	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(parca, "global_transform", Transform3D(Basis(Vector3.UP, 0.4).scaled(olcek), yer), 0.24)
-	await tw.finished
-	await _wait(0.25)
+	await ElEsya.koy(kisi, Transform3D(Basis(Vector3.UP, 0.4).scaled(olcek), yer), self)
+	await _wait(0.3)
 
 
 ## Sofranın parçaları (Lagim.sofra'nın ölçüleriyle), her biri ayrı elde taşınır
@@ -2529,7 +2518,7 @@ func _lokma_ye(k: Person) -> void:
 	k.set_meta("yiyor", true)
 	var l := _parca("lokma")
 	l.scale = Vector3.ONE * 0.75
-	k.hold_item(l, false, false)
+	rg.tut_ham(l, false, false)      # kolu aşağıda bu iş sürer
 	await _wait(0.45)
 	if not is_instance_valid(k):
 		return

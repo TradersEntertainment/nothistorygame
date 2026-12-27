@@ -643,7 +643,6 @@ func _prologue_intro() -> void:
 		hud.set_prompt("")
 		hud.set_objective("")
 		# Kâğıt şimdi Tolga'nın elinde: Nihat sözünü bitirirken okur, sonra imzalar
-		nihat.release_item()
 		await Handover.take_from(self, player, nihat, Handover.form_model(), "form", 90.0)
 	while hud.chain_busy():
 		await get_tree().process_frame
@@ -2157,8 +2156,13 @@ func _give_camera() -> void:
 	var cam := Items.bureau_camera()
 	cam.scale = Vector3.ONE * 1.25             # elde gösterirken okunur boyda (Nihat artık yakında); Tolga'nın eline gelince gerçek boyuna iner
 	Audio.sfx("cekmece", -4.5, 1.28)        # masanın çekmecesi
-	nihat.hold_item(cam, false, false)         # yürürken elinde topaç gibi dönüyordu: merceği Tolga'ya dönük durur
+	# Masanın ucundaki çekmeceden uzanıp alır (elinde beliriyordu); merceği Tolga'ya dönük durur (yürürken topaç gibi dönüyordu)
+	var tutus := Node3D.new()
+	bureau.add_child(tutus)
+	tutus.position = Vector3(0.98, 0.68, 4.42)
+	tutus.add_child(cam)
 	cam.rotation.y = PI
+	ElEsya.al(nihat, tutus)
 	# Tanıtım oyuncu serbestken; makineyi almaya oyuncu gelir
 	if not GameState.autotest:
 		player.frozen = false

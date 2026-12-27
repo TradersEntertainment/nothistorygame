@@ -776,15 +776,18 @@ func _ikinci_muhur(izin: Node3D) -> void:
 	muhur.rotation.x = PI * 0.5
 	var iz := Vector3(0.006, 0.027, 0.003)                 # izin yerelinde ikinci mührün yeri
 	var alt := izin.position + iz * izin.scale
-	muhur.position = alt + Vector3(0.07, -0.05, 0.10)
+	var cepte := cer.to_local(theodoros.global_position + Vector3(0, 1.0, 0) + tb.z * 0.16 + tb.x * 0.1)
+	muhur.position = cepte      # "(Cebinden mührünü çıkarır)": kuşağından gelir (kâğıdın yanında beliriyordu)
 	var noktalar: Array = [Vector3(-0.05, 0.0, 0.0), muhur.position + Vector3(0, 0, 0.04)]
 	Stage.grip_hold(theodoros, cer, noktalar, -1.0, 0.06, {"r": 0.012})
 	var tasi := func(p: Vector3) -> void:
 		muhur.position = p
 		noktalar[1] = p + Vector3(0, 0, 0.04)
 	var tw := cer.create_tween()
-	tw.tween_interval(1.4)
-	tw.tween_method(tasi, muhur.position, alt + Vector3(0, 0, 0.05), 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(0.45)
+	tw.tween_method(tasi, cepte, alt + Vector3(0.07, -0.05, 0.10), 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(0.25)
+	tw.tween_method(tasi, alt + Vector3(0.07, -0.05, 0.10), alt + Vector3(0, 0, 0.05), 0.7).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(tasi, alt + Vector3(0, 0, 0.05), alt, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func() -> void:
 		Audio.sfx("stamp", -6.0)

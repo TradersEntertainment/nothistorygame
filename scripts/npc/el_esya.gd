@@ -1,0 +1,564 @@
+class_name ElEsya
+## Ne yapar: kişinin elindeki eşya tek karede belirmez, tek karede kaybolmaz. al(): durduğu yerden (ağaçtaysa) ya da kuşağından
+##   çıkarır; koy(): eli hedefe uzanır, değdiği karede eşya orada kalır; cebe(): küçük eşyayı kuşağına sokar; bas(): eli indirip basar.
+## Nasıl kurulur: await ElEsya.koy(kisi, dunya_donusumu) · await ElEsya.al(kisi, esya, oku) · ElEsya.bas(kisi, nokta, degince).
+##   Person/Rig hold_item ve release_item bu yoldan kendiliğinden geçer (sahne bir şey yapmaz); yer verilecekse koy/al çağrılır.
+## Ayarları: aşağıdaki süreler ve kuşak yeri; CEP (kuşağa sığan en büyük eşya); esyada "kaba" imi: kuşağa girmez (dolu bardak, kâse).
+
+const UZAN := 0.42             # elin hedefe varışı (sn)
+const KUSAK := 0.34            # elin kuşağa varışı (sn)
+const SOK := 0.12              # eşyanın kuşağa girişi, çıkışı (sn)
+const CIKAR := 0.4             # kuşaktan gösterme duruşuna (sn)
+const OTUR := 0.16             # değen eşyanın yerine oturuşu (sn)
+const CEK := 0.45              # boş elin geri dönüşü (sn)
+const KUSAK_YER := Vector3(0.05, 1.0, 0.19)      # kişinin önünde, elin geldiği yer (ölçek 1; +x eşyayı tutan elin yanı)
+const KUSAK_ON := 0.05         # göbeğin önünden açıklığı (m)
+const KALCA := 0.92            # kalçanın yerden yüksekliği (ölçek 1)
+const EGIM_EN := 0.95          # en çok bu kadar eğilir (rad)
+const ERIM := 0.93             # kolun açık boyunun kullanılan payı
+const TEK_EL := 0.24           # iki elle okurken sol elin bırakışı (sn)
+const UZAK_PAY := 0.75         # eğilmenin ve gövdenin kattığı en çok erim (m)
+const DERIN := 0.17            # eşya kuşağın bu kadar içine girer (m)
+const CEP := Vector2(0.36, 0.26)                 # kuşağa sığan eşyanın en uzun ve ikinci kenarı (m)
+const FARK_EN := 0.45          # elin eşyanın ortasına en çok uzaklığı (uzun sopa ucundan da tutulur)
+const GORUS := 16.0            # oyuncunun kamerası bundan uzaksa hareketsiz yol (m)
+const DURUS := ["", "sit", "sit_ground"]         # kolu boşta olan duruşlar (Rig.activity)
+const UZANDI_MS := 700         # bu kadar önce bir yere uzanan el (Stage.reach, reach_to) eşyayı oradan almıştır: kuşağa gitmez
+const DUZELT := 0.35           # el vardıktan sonra kalan açıklığın bir karede kapanan payı
+const GOSTER_KOL := Vector3(-0.9, 0, -0.35)      # Rig.tut_ham'ın gösterme duruşu
+const GOSTER_DIRSEK := Vector3(-0.95, 0, 0)
+const DUZELT_EN := 0.12        # bu düzeltmenin en çoğu (m)
+
+
+## Hareket görülecek mi: test hızlı yolda, kamera uzakta ya da arkası dönükse eşya eskisi gibi hemen gelir gider
+static func canli(rg: Rig) -> bool:
+	var p := rg.owner as Person if rg != null else null
+	if p == null or not p.is_inside_tree() or not p.is_visible_in_tree() or Handover.instant():
+		return false
+	var gd := p.get_node_or_null("GDeri")
+	if gd == null or not gd.has_method("giyili") or not gd.giyili():
+		return false
+	for h in p.get_tree().get_nodes_in_group("hud"):
+		if h is Hud and (h as Hud)._fade != null and (h as Hud)._fade.color.a > 0.9:
+			return false      # perde kapalı: sahne açılınca eşya zaten elindedir
+	var k := p.get_viewport().get_camera_3d()
+	var o := p.global_position + Vector3(0, 1.0, 0)
+	return k != null and k.global_position.distance_to(o) < GORUS and k.is_position_in_frustum(o)
+
+
+## Aynı eşya mı (sahneler elde duranı verirken çoğu kez yeni kopyasını kurar): kutuları eşse aynıdır
+static func ayni(a: Node3D, b: Node3D) -> bool:
+	var u := kutu(a).size * a.scale.abs()
+	var v := kutu(b).size * b.scale.abs()
+	return u.length() > 0.001 and (u - v).length() < 0.12 * maxf(u.length(), v.length())
+
+
+## Kuşağa, cebe, koyna sığar mı
+static func cebe_sigar(m: Node3D) -> bool:
+	if m == null or m.has_meta("kaba") or not m.find_children("*", "Light3D", true, false).is_empty():      # yanan şey cebe girmez
+		return false
+	var k := kutu(m).size * m.scale.abs()
+	var a := [k.x, k.y, k.z]
+	a.sort()
+	return a[2] > 0.001 and a[2] <= CEP.x and a[1] <= CEP.y
+
+
+## Eşyanın kendi uzayındaki kutusu (görünen ağlar)
+static func kutu(m: Node3D) -> AABB:
+	var ab := AABB()
+	var ilk := true
+	for c in m.find_children("*", "GeometryInstance3D", true, false):
+		var v := c as GeometryInstance3D
+		if not v.visible:
+			continue
+		var x := v.transform      # ağaçta olmayan eşyada da ölçülür
+		var u := v.get_parent()
+		while u != null and u != m and u is Node3D:
+			x = (u as Node3D).transform * x
+			u = u.get_parent()
+		var b := x * v.get_aabb()
+		ab = b if ilk else ab.merge(b)
+		ilk = false
+	return ab
+
+
+## Rig.hold_item kuşaktan mı çıkarsın: küçük, daha hiçbir yerde durmayan eşya; eli başka işte olmayan, ayakta ya da oturan kişi
+static func alinir(rg: Rig, m: Node3D) -> bool:
+	var p := rg.owner as Person
+	return m != null and not m.is_inside_tree() and rg.activity in DURUS and p._uzan_w <= 0.0 and cebe_sigar(m) \
+			and Time.get_ticks_msec() - rg.uzandi > UZANDI_MS
+
+
+static func eldeki(p: Person) -> Node3D:
+	if p == null or p.rig == null or not is_instance_valid(p.rig._held) or p.rig._held.get_child_count() == 0:
+		return null
+	return p.rig._held.get_child(0) as Node3D
+
+
+static func _kusak(p: Person) -> Vector3:
+	var y := KUSAK_YER
+	var gd := p.get_node_or_null("GDeri")
+	if gd != null and gd.has_method("gobek_on"):
+		y.z = maxf(y.z, gd.gobek_on(y.y) + KUSAK_ON)
+	return p.rig.body.global_transform * y
+
+
+## Kolun yetişmediği alçak ya da uzak yere belden eğilir (Rig.bel_egim); açı omzun hedefe yetiştiği en küçük değer. 0: gerekmez
+static func _egim(p: Person, h: Vector3, yan := "r") -> float:
+	var o: Array = p.get_node("GDeri").omuz_erim(yan)
+	if o[0] == Vector3.INF or p.rig.activity in Rig.SEATED:
+		return 0.0
+	var a := 0.0
+	var en := [0.0, INF]      # yetişemiyorsa en çok yaklaştığı açı (yüksekteki eşyaya eğilinmez)
+	while a < EGIM_EN:
+		var u := ((o[0] as Vector3) + _kayma(p, a, yan)).distance_to(h)
+		if u <= float(o[1]) * ERIM:
+			return a
+		if u < float(en[1]) - 0.004:
+			en = [a, u]
+		a += 0.05
+	return en[0]
+
+
+## Eğilse de yetişemez mi: hareket yapılmaz (kol boşa uzanır, eşya havada uçardı)
+static func _uzak(p: Person, h: Vector3) -> bool:
+	var o: Array = p.get_node("GDeri").omuz_erim("r")
+	return o[0] == Vector3.INF or (o[0] as Vector3).distance_to(h) > float(o[1]) + UZAK_PAY
+
+
+## a rad eğilince omzun dünyadaki kayması. GDeri kolu eğilmeden önce çözer, eğilme omuzu ve kolu birlikte götürür (_bel_egil):
+## uzanan elin hedefinden bu kadar çıkılır (el hedefi aşıp arkasına uzanıyordu)
+static func _kayma(p: Person, a: float, yan := "r") -> Vector3:
+	var o: Array = p.get_node("GDeri").omuz_erim(yan)
+	if absf(a) < 0.01 or o[0] == Vector3.INF:
+		return Vector3.ZERO
+	var kalca := p.global_position + Vector3(0, KALCA * p.scale.y, 0)
+	var on := p.global_basis.z.normalized()
+	var r := (o[0] as Vector3) - kalca
+	return r.rotated(Vector3.UP.cross(on).normalized(), a) - r - on * 0.15 * sin(a)
+
+
+## Hedef arkada ya da çok yandaysa önce gövde döner (söz sürerken look_target başka yöne çevirmesin); döner: work_end gerekir mi
+static func _don(p: Person, h: Vector3) -> bool:
+	if p.get("look_target") != null:
+		return await Stage.work_turn(p, h)
+	var to := h - p.global_position
+	to.y = 0.0
+	var on := p.global_basis.z
+	on.y = 0.0
+	if to.length() > 0.3 and on.angle_to(to) > deg_to_rad(50.0):
+		p.face_toward(h)
+	return false
+
+
+static func _egil(p: Person, a: float, sure: float) -> void:
+	if a <= 0.0 and p.rig.bel_egim <= 0.0:
+		return
+	var tw := p.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(p.rig, "bel_egim", a, sure)
+	tw.tween_property(p.rig, "bel_cok", a * 0.1, sure)
+
+
+## Eşya elde kalır, kolu tutan hareket sürer mi (kişi, eşya ve tutuş yerinde mi)
+static func _elde(p, hn, m) -> bool:
+	return is_instance_valid(p) and p.is_inside_tree() and is_instance_valid(hn) and p.rig._held == hn and is_instance_valid(m) \
+			and m.get_parent() == hn and not m.is_queued_for_deletion()
+
+
+## Eldeki eşyayı (ortası) dünyadaki noktaya götürür ve orada tutar. nokta: Callable() -> Vector3 (kişi kımıldarsa hedef de kayar)
+static func _gotur(p: Person, hn, m, nokta: Callable, sure: float) -> void:
+	var gd := p.get_node("GDeri")
+	var el: Vector3 = gd.el_cizilen("r")
+	var orta := Person._esya_orta(m)
+	var fark := (el - orta).limit_length(FARK_EN) if el != Vector3.INF else Vector3.ZERO
+	p._uzat((nokta.call() as Vector3) + fark, sure)
+	var ek := Vector3.ZERO
+	var t := 0.0
+	while t < sure:
+		await p.get_tree().process_frame
+		if not _elde(p, hn, m):
+			return
+		t += p.get_process_delta_time()
+		p._devir_veren = true      # önceki hareketin geri dönüşü bitince kapanıyor
+		var h: Vector3 = nokta.call()
+		# Elin eşyaya göre yeri her karede ölçülür (tutuş eşyadan eşyaya değişir). Kalan açıklık ancak el varınca toplanır:
+		# yoldayken toplanınca el hedefi aşıp arkasına uzanıyordu
+		orta = Person._esya_orta(m)
+		el = gd.el_cizilen("r")
+		if el != Vector3.INF:
+			fark = fark.lerp((el - orta).limit_length(FARK_EN), 0.5)
+		if p._devir_w > 0.97:
+			ek = (ek + (h - orta) * DUZELT).limit_length(DUZELT_EN)
+		p._devir_hedef = h + fark + ek - _kayma(p, p.rig.bel_egim)
+
+
+## Boşalan el dinlenmeye iner
+static func _el_bos(p: Person) -> void:
+	# Devir hareketinden uzanmaya geçer: el bulunduğu yerden dinlenmeye düz iner (iki kol pozu karışırken el yana açılıyordu)
+	var av: Array = p.get_node("GDeri").avuc("r")
+	p.rig.birak_ham()
+	p.rig._hold_check = 1
+	if av[0] == Vector3.INF:
+		p._uzat_birak(CEK, true)
+		return
+	p._arm_r.rotation = Vector3(0, 0, p.rig.arm_rest_z)
+	p._elbow_r.rotation = Vector3(-0.14, 0, 0)
+	p._devir_w = 0.0
+	p._devir_veren = false
+	p._uzan_sol = false
+	p._uzan_hedef = (av[0] as Vector3) - _kayma(p, p.rig.bel_egim)
+	p._uzan_w = 1.0
+	p._el_karis_bas(TEK_EL)
+	_uzan_birak(p)
+
+
+## İki elle okunan eşyayı sağ el kenarından alıp götürür: eşya son'a (Callable() -> Transform3D) gider, el tuttuğu kenarı izler, sol
+## el iner. Tutuş baştan bırakılır (Rig'in okuma duruşu eşyayı göğüste tutuyor, el inerken kâğıt omuz hizasında kalıyordu).
+## Döner: vardı mı (el orada durur; _uzan_birak indirir)
+static func _okunan_gotur(p: Person, m: Node3D, ev: Node3D, son: Callable, sure: float) -> bool:
+	var g0 := m.global_transform
+	var k := kutu(m)
+	var av: Array = p.get_node("GDeri").avuc("r")
+	var tut := (g0.affine_inverse() * (av[1] as Vector3)).clamp(k.position, k.end) if av[1] != Vector3.INF else k.get_center()
+	m.reparent(ev)
+	p.rig.birak_ham()
+	p.rig._hold_check = 1
+	p.rig.lock += 1
+	p._uzan_sol = false
+	p._uzan_hedef = g0 * tut
+	p._uzan_w = 1.0
+	p._el_karis_bas(TEK_EL)
+	var ek := [Vector3.ZERO]
+	var t := 0.0
+	while t < sure:
+		await p.get_tree().process_frame
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			return false
+		t += p.get_process_delta_time()
+		if not is_instance_valid(m) or not m.is_inside_tree() or m.is_queued_for_deletion():
+			_uzan_birak(p)
+			return false
+		m.global_transform = g0.interpolate_with(son.call(), smoothstep(0.0, 1.0, t / sure))
+		_avuc_hedef(p, m.global_transform * tut, ek, t > TEK_EL)
+	return true
+
+
+## Uzanan el (_uzan_w) dinlenmeye döner
+static func _uzan_birak(p: Person) -> void:
+	var tw := p.create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(p, "_uzan_w", 0.0, CEK)
+	tw.tween_callback(func() -> void: p.rig.lock = maxi(0, p.rig.lock - 1))
+
+
+## KOYMA: eldekini yer'e (eşyanın son dünya dönüşümü) bırakır, eşyayı döndürür; düğüm ev'in çocuğu olur (verilmezse sahnenin)
+static func koy(p: Person, yer: Transform3D, ev: Node3D = null) -> Node3D:
+	var m := eldeki(p)
+	if m == null:
+		return null
+	if ev == null:
+		ev = p.get_parent() as Node3D
+	if canli(p.rig) and not _uzak(p, yer * kutu(m).get_center()):
+		var orta := yer * kutu(m).get_center()
+		var isi := await _don(p, orta)
+		if not is_instance_valid(p) or not p.is_inside_tree() or not is_instance_valid(m):
+			return null
+		var hn := p.rig._held
+		_egil(p, _egim(p, orta + Vector3(0, 0.05, 0)), UZAN)
+		if p.rig._held_read:
+			var oldu := await _okunan_gotur(p, m, ev, func() -> Transform3D: return yer, UZAN + OTUR)
+			if is_instance_valid(p) and p.is_inside_tree():
+				_egil(p, 0.0, CEK + 0.1)
+				if oldu:
+					_uzan_birak(p)
+				if isi:
+					Stage.work_end(p)
+			return m if is_instance_valid(m) else null
+		await _gotur(p, hn, m, func() -> Vector3: return orta + Vector3(0, 0.02, 0), UZAN)
+		if is_instance_valid(p) and p.is_inside_tree():
+			_egil(p, 0.0, CEK + 0.1)
+			if isi:
+				p.get_tree().create_timer(OTUR, false).timeout.connect(Stage.work_end.bind(p))
+		if not _elde(p, hn, m):
+			if is_instance_valid(p) and p.is_inside_tree() and p._devir_veren:
+				p._uzat_birak(CEK, p.rig._held == null)
+			return m if is_instance_valid(m) else null
+		var g0 := m.global_transform
+		m.reparent(ev)
+		_el_bos(p)
+		var tw := m.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_method(func(k: float) -> void: m.global_transform = g0.interpolate_with(yer, k), 0.0, 1.0, OTUR)
+	else:
+		m.reparent(ev)
+		m.global_transform = yer
+		p.rig.birak_ham()
+	return m
+
+
+## Eşyanın bir yüzeye yatık duruşu: en ince yanı yukarı, en uzun kenarı aci yönünde, altı nokta'da (koy'a verilir)
+static func yatik(m: Node3D, nokta: Vector3, aci := 0.0) -> Transform3D:
+	var k := kutu(m)
+	var s := k.size * m.scale.abs()
+	var ince := s.min_axis_index()
+	var uzun := s.max_axis_index()
+	if ince == uzun:
+		uzun = (ince + 1) % 3
+	var ucuncu := 3 - ince - uzun
+	var yon := Vector3(cos(aci), 0, -sin(aci))
+	var b := Basis()
+	b[uzun] = yon
+	b[ince] = Vector3.UP
+	b[ucuncu] = b[(ucuncu + 1) % 3].cross(b[(ucuncu + 2) % 3])
+	b = b * Basis.from_scale(m.scale.abs())
+	return Transform3D(b, nokta + Vector3.UP * s[ince] * 0.5 - b * k.get_center())
+
+
+## İş aletleri (Person._tools: yontma sopası, çakı) elden silinmez: yerler'e (dünya) bırakılır, iş biter. Döner: bırakılan düğümler
+static func alet_birak(p: Person, yerler: Array, ev: Node3D) -> Array[Node3D]:
+	var ad: Array[Node3D] = []
+	for i in mini(p._tools.size(), yerler.size()):
+		var m := p._tools[i] as Node3D
+		if is_instance_valid(m) and m.is_inside_tree():
+			ad.append(m)
+			m.reparent(ev)
+			var g0 := m.global_transform
+			var g1: Transform3D = yerler[i]
+			if canli(p.rig):
+				m.create_tween().set_trans(Tween.TRANS_SINE).tween_method(func(k: float) -> void:
+					m.global_transform = g0.interpolate_with(g1, k), 0.0, 1.0, UZAN * 0.7)
+			else:
+				m.global_transform = g1
+	for m in ad:
+		p._tools.erase(m)
+	p.set_activity("")
+	return ad
+
+
+## OYUNCUYA: elini kameraya uzatır, eşya oyuncunun eline geçip kadrajın altına iner (çantaya, öbür eline)
+static func oyuncuya(p: Person, pl: Player) -> void:
+	var m := eldeki(p)
+	if m == null:
+		return
+	if not canli(p.rig):
+		p.rig.birak_ham()
+		m.queue_free()
+		return
+	var hn := p.rig._held
+	await _gotur(p, hn, m, func() -> Vector3: return pl.camera.global_transform * Vector3(0.05, -0.25, -0.75), UZAN * 1.3)
+	if not _elde(p, hn, m):
+		return
+	pl.hand_gesture("reach")
+	await p.get_tree().create_timer(0.18, false).timeout
+	if not _elde(p, hn, m) or not is_instance_valid(pl):
+		return
+	m.reparent(pl.camera)
+	_el_bos(p)
+	var tw := m.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(m, "position", Vector3(0.22, -0.95, -0.55), 0.45)
+	tw.tween_callback(m.queue_free)
+	await p.get_tree().create_timer(0.3, false).timeout
+
+
+## KALDIRMA (Rig.release_item, hedefsiz): küçük eşya kuşağa iner, orada gövdenin içinde örtülünce silinir. Döner: hareket başladı mı
+static func cebe(rg: Rig) -> bool:
+	if not canli(rg):
+		return false
+	var p := rg.owner as Person
+	var m := eldeki(p)
+	if m == null or not m.is_visible_in_tree() or p._devir_veren or not rg.activity in DURUS or not cebe_sigar(m):
+		return rg._held.has_meta("gidiyor")
+	_cebe.bind(p.get_instance_id(), m.get_instance_id()).call_deferred()      # çağıran aynı karede eşyayı siler, başka yere takar ya da yenisini verirse görülür
+	return true
+
+
+## Bırakıldığı karede silinen eşyanın yerine eşi geçer: gidişi görünür
+static func _kurtar(m: Node3D) -> Node3D:
+	if not m.is_queued_for_deletion():
+		return m
+	var ev := m.get_parent()
+	var es := m.duplicate() as Node3D
+	ev.remove_child(m)
+	ev.add_child(es)
+	ev.move_child(es, 0)
+	return es
+
+
+static func _cebe(kim: int, no: int) -> void:
+	var p := instance_from_id(kim) as Person
+	var esya := instance_from_id(no) as Node3D
+	if p == null or not p.is_inside_tree() or p.rig._held == null:
+		return
+	if esya == null or eldeki(p) != esya:
+		if eldeki(p) == null:
+			p.rig.birak_ham()      # eşya başka yere gitti: el boşalır
+		return
+	var m := _kurtar(esya)
+	if p.rig._held_read:
+		var g0 := (p.rig.body.global_transform.affine_inverse() * m.global_transform).basis
+		if await _okunan_gotur(p, m, p.rig.body, func() -> Transform3D:
+				var b := p.rig.body.global_transform.basis * g0
+				return Transform3D(b, _kusak(p) - b * kutu(m).get_center()), KUSAK + 0.1):
+			_uzan_birak(p)
+			_sok(m)
+		elif is_instance_valid(m):
+			m.queue_free()
+		return
+	var hn := p.rig._held
+	hn.set_meta("gidiyor", true)
+	await _gotur(p, hn, m, func() -> Vector3: return _kusak(p), KUSAK)
+	if _elde(p, hn, m):
+		m.reparent(p.rig.body)
+		_el_bos(p)
+		_sok(m)
+	elif is_instance_valid(p) and p.is_inside_tree():
+		if p.rig._held != null and p.rig._held != hn:
+			p.rig.lock = maxi(0, p.rig.lock - 1)      # kişi bu arada yenisini aldı: kolu o götürür
+		else:
+			_el_bos(p)                                # eşyayı başkası aldı ya da sahne sildi: el boş döner
+
+
+## Kuşağın önündeki eşya gövdenin içine girip silinir
+static func _sok(m: Node3D) -> void:
+	var tw := m.create_tween()
+	tw.tween_property(m, "position", m.position + Vector3(0, -0.03, -DERIN), SOK)
+	tw.tween_callback(m.queue_free)
+
+
+## ALMA. esya ağaçtaysa durduğu yerden alınır (el oraya uzanır); değilse kuşaktan çıkar
+static func al(p: Person, m: Node3D, oku := false, don := false) -> void:
+	if not canli(p.rig):
+		p.rig.tut_ham(m, oku, don)
+		return
+	if m.is_inside_tree() and not _uzak(p, Person._esya_orta(m)):
+		await _yerden(p, m, oku, don)
+	elif cebe_sigar(m):
+		_kusaktan(p, m, oku, don)
+	else:
+		p.rig.tut_ham(m, oku, don)
+
+
+## Durduğu yerden: el eşyanın ortasına uzanır (gerekirse belden eğilerek), kavrar, tutuşa kaldırır (Person._devir_tutus)
+static func _yerden(p: Person, m: Node3D, oku: bool, don: bool) -> void:
+	var c := Person._esya_orta(m)
+	var isi := await _don(p, c)
+	if not is_instance_valid(p) or not p.is_inside_tree() or not is_instance_valid(m) or not m.is_inside_tree():
+		return
+	p.rig.lock += 1
+	_egil(p, _egim(p, c + Vector3(0, 0.05, 0)), UZAN)
+	p._uzan_sol = false
+	p._uzan_hedef = c
+	var ek := [Vector3.ZERO]
+	var tw := p.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float) -> void:
+		p._uzan_w = k
+		if is_instance_valid(m) and m.is_inside_tree():
+			_avuc_hedef(p, Person._esya_orta(m), ek), 0.0, 1.0, UZAN)
+	await tw.finished
+	if not is_instance_valid(p) or not p.is_inside_tree():
+		return
+	if not is_instance_valid(m) or not m.is_inside_tree():
+		p._uzan_w = 0.0
+		p.rig.lock = maxi(0, p.rig.lock - 1)
+		_egil(p, 0.0, CEK)
+		if isi:
+			Stage.work_end(p)
+		return
+	p._devir_tutus(m, oku, don, null, null, null, 0.0, p.rig.body.rotation.x)      # lock'u o bırakır
+	await p.get_tree().create_timer(Person.DEVIR_YAKLAS_SN * 0.6, false).timeout
+	if is_instance_valid(p) and p.is_inside_tree():
+		_egil(p, 0.0, CIKAR + 0.2)
+		if isi:
+			Stage.work_end(p)
+
+
+## Uzanan elin hedefi avuç için: GDeri bileği götürür, avucun ölçülen yerine göre düzeltilir (ek: birikmiş düzeltme)
+static func _avuc_hedef(p: Person, h: Vector3, ek: Array, topla := true) -> void:
+	var av: Array = p.get_node("GDeri").avuc("l" if p._uzan_sol else "r")
+	if av[1] == Vector3.INF:
+		p._uzan_hedef = h
+		return
+	if topla and p._uzan_w > 0.97:
+		ek[0] = ((ek[0] as Vector3) + (h - (av[1] as Vector3)) * DUZELT).limit_length(DUZELT_EN)
+	p._uzan_hedef = h + ((av[0] as Vector3) - (av[1] as Vector3)) + (ek[0] as Vector3) - _kayma(p, p.rig.bel_egim, "l" if p._uzan_sol else "r")
+
+
+## Kuşaktan: eşya hemen ele bağlanır (çağıranın gördüğü durum eskisiyle aynı) ama gövdenin içinde başlar, elle birlikte çıkar
+static func _kusaktan(p: Person, m: Node3D, oku: bool, don: bool) -> void:
+	# Elde hâlâ eskisi varsa aynı gidişte kuşağa girer, yenisi çıkar
+	var eski := eldeki(p)
+	if eski != null and not cebe_sigar(eski):
+		eski = null
+	if eski != null:
+		eski = _kurtar(eski)
+		eski.reparent(p.rig.body)
+	p.rig.tut_ham(m, false, false)
+	var hn := p.rig._held
+	if hn == null:
+		return
+	var kat := _gizle(m, {})
+	var gd := p.get_node("GDeri")
+	var fark: Vector3 = eski.global_position - gd.el_cizilen("r") if eski != null else Vector3.ZERO
+	await _gotur(p, hn, m, func() -> Vector3:
+		if is_instance_valid(eski):
+			eski.global_position = gd.el_cizilen("r") + fark      # eskisi elin yanında iner
+		return _kusak(p), KUSAK)
+	if is_instance_valid(m):
+		_gizle(m, kat)
+	if is_instance_valid(eski):
+		_sok(eski)
+	if not is_instance_valid(p) or not p.is_inside_tree():
+		return
+	p._uzat_r0 = GOSTER_KOL
+	p._uzat_e0 = GOSTER_DIRSEK
+	p._uzat_birak(CIKAR)
+	if _elde(p, hn, m) and (oku or don):
+		await p.get_tree().create_timer(CIKAR, false).timeout
+		if _elde(p, hn, m):
+			p.rig.lock += 1      # _devir_tutus bırakır
+			p._devir_tutus(m, oku, don, null, null, null, 0.0, p.rig.body.rotation.x)
+
+
+## Ağların görüntü katmanını kapatır (kat boş) ya da geri verir. visible kapanmaz: tutuş eşyanın ağından ölçülür
+static func _gizle(m: Node3D, kat: Dictionary) -> Dictionary:
+	var eski := {}
+	for c in m.find_children("*", "VisualInstance3D", true, false):
+		var v := c as VisualInstance3D
+		if kat.is_empty():
+			eski[v.get_instance_id()] = v.layers
+			v.layers = 0
+		else:
+			v.layers = kat.get(v.get_instance_id(), 1)
+	return eski
+
+
+## BASMA (mühür, damga, yumruk): el noktanın üstüne gelir, iner, değdiği karede degince() çağrılır, bir an durup döner
+static func bas(p: Person, nokta: Vector3, degince := Callable(), kalk := 0.16, sol := false, hiz := 1.0) -> void:
+	if p == null or not is_instance_valid(p) or p.rig == null or not canli(p.rig):
+		if degince.is_valid():
+			degince.call()
+		return
+	var isi := await _don(p, nokta)
+	if not is_instance_valid(p) or not p.is_inside_tree():
+		return
+	p.rig.lock += 1
+	p._uzan_sol = sol
+	var ek := [Vector3.ZERO]
+	var ilerle := func(h: Vector3) -> void: _avuc_hedef(p, h, ek)
+	_egil(p, _egim(p, nokta + Vector3(0, 0.08, 0), "l" if sol else "r"), UZAN / hiz)
+	var ust := nokta + Vector3(0, kalk, 0)
+	p._uzan_hedef = ust
+	var tw := p.create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(k: float) -> void:
+		p._uzan_w = k
+		ilerle.call(ust), 0.0, 1.0, UZAN / hiz)
+	tw.tween_method(func(k: float) -> void: ilerle.call(ust.lerp(nokta, k)), 0.0, 1.0, 0.14).set_ease(Tween.EASE_IN)
+	if degince.is_valid():
+		tw.tween_callback(degince)
+	tw.tween_method(func(_k: float) -> void: ilerle.call(nokta), 0.0, 1.0, 0.22)
+	tw.tween_callback(func() -> void: _egil(p, 0.0, CEK + 0.1))
+	tw.tween_property(p, "_uzan_w", 0.0, CEK)
+	await tw.finished
+	if is_instance_valid(p):
+		p._uzan_w = 0.0
+		p.rig.lock = maxi(0, p.rig.lock - 1)
+		if isi:
+			Stage.work_end(p)

@@ -487,6 +487,7 @@ static func reach(who: Node3D, target: Vector3, hold := 0.5, left := false) -> v
 	tw.tween_property(arm, "rotation", r1, 0.05 if f else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e1, 0.05 if f else 0.35)
 	tw.tween_interval(0.05 if f else hold)
+	tw.tween_callback(func() -> void: rg.uzandi = Time.get_ticks_msec())
 	tw.tween_property(arm, "rotation", r0, 0.05 if f else 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e0, 0.05 if f else 0.3)
 	await _bitene(tw, who)

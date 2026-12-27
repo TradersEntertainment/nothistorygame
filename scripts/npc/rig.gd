@@ -4698,8 +4698,8 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 			if pen:
 				tw.tween_callback(_prop_kaldir.bind(pen))
 		"stamp":
-			tw.tween_property(arm_r, "rotation", Vector3(-2.2, 0, -0.1), 0.2).set_ease(Tween.EASE_OUT)
-			tw.tween_property(arm_r, "rotation:x", -0.8, 0.08)
+			tw.tween_property(arm_r, "rotation", Vector3(-1.4, 0, -0.1), 0.2).set_ease(Tween.EASE_OUT)
+			tw.tween_property(arm_r, "rotation:x", -0.6, 0.08)
 			tw.tween_interval(0.25)
 		"sigh":
 			var y1 := body.position.y
@@ -5764,9 +5764,10 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			if head:
 				tw.parallel().tween_property(head, "rotation:y", -0.04 * zs, 0.15)
 		"stamp":
-			# Mühür: kol kalkar (SINE, EMOTE_KALK: hız 1,15'te 0,29 sn), hızla iner (vuruş), bir an durur; sonra dönüş
-			tw.tween_property(arm_r, "rotation", Vector3(-2.2, 0, -0.1), EMOTE_KALK)
-			tw.tween_property(arm_r, "rotation:x", -0.8, 0.1).set_ease(Tween.EASE_IN)
+			# Vuruş: kol göğüs hizasına kalkar (SINE, EMOTE_KALK: hız 1,15'te 0,29 sn), hızla bele iner, bir an durur; sonra dönüş.
+			# Başın üstüne kalkıyordu; belli bir yere basılacaksa Person.stamp(hedef) ya da ElEsya.bas
+			tw.tween_property(arm_r, "rotation", Vector3(-1.4, 0, -0.1), EMOTE_KALK)
+			tw.tween_property(arm_r, "rotation:x", -0.6, 0.1).set_ease(Tween.EASE_IN)
 			tw.tween_interval(0.2)
 		_:
 			return false
@@ -5897,8 +5898,19 @@ func _konus_esya(delta: float, talking: bool) -> void:
 	_held.position = (_held.get_meta("rig_taban") as Vector3) + o
 
 
+var uzandi := -100000      # elin son uzandığı an (ms; Stage.reach, Person.reach_to): ElEsya.alinir
+
+
+## Eline alır: oyuncunun önündeyse eşya boş elde belirmez, durduğu yerden ya da kuşaktan çıkar (ElEsya); değilse hemen (tut_ham)
 func hold_item(model: Node3D, read := false, spin := true) -> void:
-	release_item()
+	if ElEsya.canli(self) and ElEsya.alinir(self, model):
+		ElEsya.al(owner as Person, model, read, spin)
+	else:
+		tut_ham(model, read, spin)
+
+
+func tut_ham(model: Node3D, read := false, spin := true) -> void:
+	birak_ham()
 	_held_on_kol = model.has_meta("on_kol")
 	_held_dik = 0.0 if _held_on_kol else 1.0
 	if elbow_r == null or arm_r == null or not owner.is_inside_tree():
@@ -5936,7 +5948,13 @@ func hold_item(model: Node3D, read := false, spin := true) -> void:
 		_held_tw.tween_property(model, "rotation:y", TAU, 4.5).from(0.0)
 
 
+## Bırakır: küçük eşya oyuncunun önünde kuşağa iner (ElEsya.cebe), sonra silinir; değilse hemen (birak_ham)
 func release_item() -> void:
+	if _held != null and not ElEsya.cebe(self):
+		birak_ham()
+
+
+func birak_ham() -> void:
 	if _held == null:
 		return
 	if _held_tw and _held_tw.is_valid():

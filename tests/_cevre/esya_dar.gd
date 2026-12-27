@@ -1,0 +1,146 @@
+extends Node3D
+## Küçük sahne (sıraya girmez, dar pencere): kişinin elindeki eşyanın gelişi ve gidişi (ElEsya) kare kare.
+##   godot --path . --fixed-fps 30 --resolution 960x540 res://tests/_cevre/esya_dar.tscn [-- durum,durum]  → kare/ajan/tarayici/esya/<durum>_NN.jpg
+const OUT := "C:/oyun/kare/ajan/tarayici/esya/"
+const ARA := 2                  # kaç karede bir resim (30 k/sn'de 0,067 sn)
+
+var kisi: Person
+var kam: Camera3D
+var masa_y := 0.74
+var _ad := ""
+var _n := 0
+var _k := 0
+var _resim: Array = []
+
+
+func _ready() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color("8fa3b5")
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color.WHITE
+	e.ambient_light_energy = 0.75
+	we.environment = e
+	add_child(we)
+	var g := DirectionalLight3D.new()
+	g.rotation = Vector3(-0.8, 0.5, 0)
+	g.shadow_enabled = true
+	add_child(g)
+	var yer := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	yer.add_child(cs)
+	add_child(yer)
+	Props.box(self, Vector3(12, 0.1, 12), Vector3(0, -0.05, 0), Color("8a8272"))
+	Props.box(self, Vector3(0.6, 0.05, 0.5), Vector3(0.45, masa_y - 0.025, 0.55), Color("6a4a30"))
+	kam = Camera3D.new()
+	kam.fov = 40.0
+	add_child(kam)
+	kam.look_at_from_position(Vector3(-0.35, 1.45, 2.7), Vector3(0.12, 1.02, 0))
+	kam.current = true
+	kisi = Person.new((PortraitLooks.LOOKS["SPK_NIHAT"] as Dictionary).duplicate())
+	kisi.set_meta("spk", "SPK_NIHAT")
+	kisi.set_meta("no_chat", true)
+	add_child(kisi)
+	RenderingServer.frame_post_draw.connect(_cek)
+	await get_tree().create_timer(2.5).timeout
+	var ist := OS.get_cmdline_user_args()
+	var hepsi := ["cebe", "kusaktan", "koy", "masadan", "oku", "degis", "bas"]
+	for d: String in (hepsi if ist.is_empty() else Array(ist[0].split(","))):
+		print("DAR ", d, " elde=", kisi.rig._held, " lock=", kisi.rig.lock)
+		await call("_d_" + d)
+		_dur()
+		await _bekle(0.8)
+	print("DAR bitti lock=", kisi.rig.lock)
+	get_tree().quit()
+
+
+func _bekle(s: float) -> void:
+	await get_tree().create_timer(s).timeout
+
+
+func _bas(ad: String) -> void:
+	_ad = ad
+	_n = 0
+	_k = 0
+
+
+func _dur() -> void:
+	for r: Array in _resim:
+		(r[1] as Image).save_jpg(OUT + str(r[0]) + ".jpg", 0.9)
+	_resim.clear()
+	_ad = ""
+
+
+func _cek() -> void:
+	if _ad == "" or DisplayServer.get_name() == "headless":
+		return
+	if _k % ARA == 0:
+		_resim.append(["%s_%02d" % [_ad, _n], get_viewport().get_texture().get_image()])
+		_n += 1
+	_k += 1
+
+
+func _d_cebe() -> void:
+	kisi.rig.tut_ham(Handover.form_model(), false, false)
+	await _bekle(1.0)
+	_bas("cebe")
+	kisi.release_item()
+	await _bekle(1.2)
+
+
+func _d_kusaktan() -> void:
+	_bas("kusaktan")
+	kisi.hold_item(Handover.card_model(), false, false)
+	await _bekle(1.3)
+	kisi.rig.birak_ham()
+
+
+func _d_koy() -> void:
+	var m := Handover.form_model()
+	kisi.rig.tut_ham(m, true, false)
+	await _bekle(1.0)
+	_bas("koy")
+	ElEsya.koy(kisi, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0.3, masa_y + 0.004, 0.42)))
+	await _bekle(1.5)
+
+
+func _d_masadan() -> void:
+	var m := Handover.item_model("cube")
+	add_child(m)
+	m.global_position = Vector3(0.3, masa_y + 0.03, 0.42)
+	await _bekle(0.3)
+	_bas("masadan")
+	ElEsya.al(kisi, m)
+	await _bekle(2.2)
+
+
+func _d_oku() -> void:
+	kisi.rig.birak_ham()
+	await _bekle(0.5)
+	_bas("oku")
+	kisi.hold_item(Handover.form_model(), true)
+	await _bekle(2.0)
+
+
+func _d_degis() -> void:
+	if ElEsya.eldeki(kisi) == null:
+		kisi.rig.tut_ham(Handover.form_model(), true, false)
+		await _bekle(0.8)
+	_bas("degis")
+	var eski := ElEsya.eldeki(kisi)
+	kisi.release_item()
+	eski.queue_free()
+	var yeni := Handover.card_model()
+	kisi.hold_item(yeni, false, false)
+	await _bekle(1.3)
+	kisi.rig.birak_ham()
+
+
+func _d_bas() -> void:
+	await _bekle(0.4)
+	_bas("bas")
+	ElEsya.bas(kisi, Vector3(0.3, masa_y, 0.42), func() -> void:
+		Props.ball(self, 0.028, Vector3(0.3, masa_y, 0.42), Color("a8182a"), Vector3(1.0, 0.16, 0.9), 14))
+	await _bekle(1.5)

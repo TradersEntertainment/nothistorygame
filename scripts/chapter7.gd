@@ -657,6 +657,7 @@ func _kase_modeli(ters := false) -> Node3D:
 	var b := Mutfak.Boya.new()
 	Mutfak.kase(b, Vector3.ZERO, 0.0, 1.0, ters, 1 if ters else 0)
 	b.kur(n, "Kase")
+	n.set_meta("kaba", true)      # kâse cebe girmez (ElEsya)
 	return n
 
 
@@ -1398,7 +1399,7 @@ func _give_form(who: Person) -> void:
 func _form_back(who: Person) -> void:
 	if who == null or not is_instance_valid(who):
 		return
-	who.release_item()
+	await ElEsya.oyuncuya(who, player)      # elinden Nihat'ın eline (karşıdakinin elinde silinip Nihat'ta beliriyordu)
 	Audio.sfx("paper_tear", -16.0, 1.2)
 	player.show_prop("form", 1.6)
 	await _wait(0.8)

@@ -412,6 +412,7 @@ func _kadeh_ver(p: Person) -> void:
 	var sr := Props.cyl(kd, 0.060, 0.003, Vector3(0, 0.0, 0), Color("4a1018"), Vector3.ZERO, 18)
 	sr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Props.strip_outlines(kd)
+	kd.set_meta("kaba", true)      # dolu kadeh cebe girmez (ElEsya)
 	p.rig.hold_item(kd, false, false)
 	await get_tree().create_timer(0.5, false).timeout
 	p._uzat(player.camera.global_transform * Vector3(-0.1, -0.2, -0.8), Person.DEVIR_UZAN)

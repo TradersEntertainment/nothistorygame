@@ -532,6 +532,7 @@ func _spoon_model() -> Node3D:
 ## Pişen yemeğin tabağı. yemek: 0 çorba, 1 ana yemek, 2 tatlı; içi menüdeki seçime göre (hep yahni görünüyordu)
 func _plate_model(yemek := 1) -> Node3D:
 	var n := Node3D.new()
+	n.set_meta("kaba", true)      # dolu tabak cebe girmez (ElEsya)
 	var secim: int = _menu[yemek] if yemek < _menu.size() else 1
 	if yemek == 0:
 		Props.cyl(n, 0.08, 0.06, Vector3.ZERO, Color("e8e2d4"), Vector3.ZERO, 14)
@@ -758,14 +759,26 @@ func _cooking() -> void:
 					GameState.note_use("thermos", "kadri_dish_10z")
 					var puff := Vfx.steam(self, stove + Vector3(0, 1.2, 0))
 					get_tree().create_timer(1.5, false).timeout.connect(puff.queue_free)
+					var ts := Handover.item_model("thermos")      # tezgâhtan kapar, sosa boşaltır, yerine koyar
+					var yeri := Transform3D()
 					if is_instance_valid(_termos):
-						_termos.visible = false      # tezgâhtan kapar
-					kadri.hold_item(Handover.item_model("thermos"), false, false)     # termosu kapar, sosa boşaltır
+						_termos.visible = false
+						add_child(ts)
+						yeri = _termos.global_transform
+						ts.global_transform = yeri
+					ElEsya.al(kadri, ts)
 					Audio.sfx("doldur", -5.0, 1.14)
 					await _k("D10Z_K_THERMOS_SAVE")
-					kadri.release_item()
 					if is_instance_valid(_termos):
-						_termos.visible = true
+						var birak := func() -> void:
+							var m := await ElEsya.koy(kadri, yeri, self)
+							if is_instance_valid(m):
+								m.queue_free()
+							if is_instance_valid(_termos):
+								_termos.visible = true
+						birak.call()
+					else:
+						kadri.release_item()
 				else:
 					_burnt += 1
 					_yanik.append(i)
@@ -1204,20 +1217,25 @@ func _kadri_su(stove: Vector3, y: Node3D) -> void:
 	await get_tree().create_timer(0.9, false).timeout
 	for p: Vector3 in [GECIT + Vector3(0, 0, -1.0), GECIT]:      # tezgâhın içinden değil ucundan çıkar
 		await Stage.approach(kadri, p, 0.0, 3.4)
+	var kv: Node3D = null
 	while _su_kalan > 0 and is_inside_tree():
 		await Stage.approach(kadri, SU_FICISI + Vector3(0.9, 0, -0.3), 0.0, 3.4)
-		var kv := Node3D.new()
-		preload("res://scripts/level/mutfak.gd").esya(kv, "esya_kova", Vector3(0, -0.16, 0), Vector3(0.32, 0.34, 0.32))
-		kadri.hold_item(kv, false, false)
+		if kv == null:      # kovayı fıçının dibinden alır (elinde beliriyor, dökünce siliniyordu)
+			kv = Node3D.new()
+			preload("res://scripts/level/mutfak.gd").esya(kv, "esya_kova", Vector3(0, -0.16, 0), Vector3(0.32, 0.34, 0.32))
+			add_child(kv)
+			kv.global_position = kadri.global_transform * Vector3(0.15, 0.18, 0.5)
+			await ElEsya.al(kadri, kv)
 		await Stage.approach(kadri, Vector3(stove.x - 0.6, 0, -5.55), 0.0, 3.4)
 		kadri.face_toward(stove)
 		kadri.emote("point")
 		await _wait(0.5)
 		if _su_kalan > 0:
 			_su_dok(stove, y)
-		kadri.release_item()
 		if _su_kalan > 0:
 			_su_hedef(stove)
+	if kv != null and is_inside_tree():
+		ElEsya.koy(kadri, Transform3D(kadri.global_basis.orthonormalized(), kadri.global_transform * Vector3(0.3, 0.17, 0.4)), self)
 
 
 ## İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda. İlk kazanda tek çıkış Tolga'nın arkasındaki geçit:
@@ -1459,7 +1477,7 @@ func _feast() -> void:
 	# Kadri dimdik: Sultan'a döner, topuklarını vurur; bakışı yamakta kalıyordu
 	kadri.look_target = fatih
 	kadri.face_toward(fatih.global_position)
-	kadri.emote("stamp")
+	kadri.emote("nod")
 	player.face(_ucu_bir())
 	_hold_ladle()                 # "Kaşık elinde"
 	await _t("D10Z_T_ENTER")

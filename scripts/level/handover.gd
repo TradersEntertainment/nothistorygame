@@ -52,6 +52,10 @@ const KATLI := ["kaftan", "apron"]
 ## (player.show_prop kind). scene: modelin geçerken bağlanacağı düğüm (bölüm sahnesi).
 static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D, kind: String, hold := 1.8) -> void:
 	var rg := rig_of(node)
+	var elde := ElEsya.eldeki(node as Person)
+	if elde != null and elde != model and not model.is_inside_tree() and ElEsya.ayni(elde, model):
+		model.queue_free()      # elinde tuttuğunu verir (onu kaldırıp aynısını yeniden çıkarıyordu)
+		model = elde
 	if rg and not instant():
 		# Karşıdaki eşyayı gösterirken oyuncunun eli ve eşyası kadrajdan iner (eşyayı ve onu tutan eli örtmesin)
 		player.tuck_hand(true)
@@ -241,6 +245,7 @@ static func tea_glass() -> Node3D:
 	Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
 	Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
 	EsyaModel.k38(tea, "esya_cay_bardagi", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0)})
+	tea.set_meta("kaba", true)      # dolu bardak cebe girmez (ElEsya)
 	return tea
 
 

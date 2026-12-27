@@ -1316,8 +1316,7 @@ func _duvardan_indir() -> void:
 	tw.tween_method(_ac.bind(_form_resmi, rl), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_SINE)      # aşağıdan yukarı dürülür
 	await tw.finished
 	_form_resmi.visible = false
-	archive.remove_child(rl)
-	nihat.hold_item(rl, false, false)
+	ElEsya.al(nihat, rl)      # duvardan alır (rulo elinde beliriyordu)
 	nihat.look_target = player
 	await _wait(0.9)
 
@@ -1700,10 +1699,8 @@ func _katla(nusha: Node3D) -> void:
 	tw.tween_property(nusha, "scale:y", nusha.scale.y * 0.5, 0.45)
 	tw.tween_property(nusha, "scale:x", nusha.scale.x * 0.55, 0.4)
 	await tw.finished
-	Stage.reach(nihat, nihat.global_transform * Vector3(0.06, 1.28, 0.16), 0.5)
-	await _wait(0.42)
-	nihat.release_item()
-	await _wait(0.5)
+	nihat.release_item()      # koynuna iner (ElEsya.cebe)
+	await _wait(0.9)
 	nihat.emote("bow")
 
 

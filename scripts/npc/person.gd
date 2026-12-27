@@ -891,6 +891,7 @@ func reach_to(target: Vector3, hold := 0.4, left := false) -> void:
 	tw.parallel().tween_property(el, "rotation", e1, 0.05 if fast else 0.35)
 	tw.parallel().tween_property(self, "_uzan_w", 1.0, 0.05 if fast else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.05 if fast else hold)
+	tw.tween_callback(func() -> void: rig.uzandi = Time.get_ticks_msec())
 	tw.tween_property(arm, "rotation", r0, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e0, 0.05 if fast else 0.3)
 	tw.parallel().tween_property(self, "_uzan_w", 0.0, 0.05 if fast else 0.3).set_trans(Tween.TRANS_SINE)
@@ -1657,11 +1658,18 @@ func emote_tepede(kind: String, is_: Callable) -> void:
 	await rig.tepede(kind, is_)
 
 
-## Damga vurma / masaya vurma: sağ kol kalkar ve iner.
-func stamp() -> void:
+## Damga vurma / masaya vurma: el hedefe iner ve değdiği karede ses çıkar (ElEsya.bas; kol başın üstüne kalkıp havada
+## duruyordu). hedef verilmezse elindeki kâğıt, o da yoksa önündeki masa yüksekliği
+func stamp(hedef := Vector3.INF) -> void:
+	if ElEsya.canli(rig) and _uzan_w <= 0.0:
+		var e := ElEsya.eldeki(self)
+		if hedef == Vector3.INF:
+			hedef = _esya_orta(e) if e != null else global_transform * Vector3(0.1, 0.8 if rig.activity in Rig.SEATED else 0.95, 0.42)
+		await ElEsya.bas(self, hedef, func() -> void: Audio.sfx_at("stamp", self, -6.0), 0.14, e != null, 1.5)
+		return
 	rig.lock += 1
 	var tw := create_tween()
-	tw.tween_property(_arm_r, "rotation:x", -2.2, 0.2).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_arm_r, "rotation:x", -1.5, 0.2).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_arm_r, "rotation:x", -0.9, 0.08)
 	tw.tween_callback(func(): Audio.sfx_at("stamp", self, -6.0))      # mühür kâğıda iner: sesi de olsun
 	tw.tween_property(_arm_r, "rotation:x", 0.0, 0.3)
@@ -2195,7 +2203,8 @@ func receive_item(model: Node3D, from: Vector3, read := false, spin := true, ver
 	var tw := create_tween()
 	tw.tween_property(model, "global_position", to, 0.05 if GameState.autotest else 0.45).set_trans(Tween.TRANS_SINE)
 	await tw.finished
-	hold_item(model, read, spin)
+	if rig:
+		rig.tut_ham(model, read, spin)
 
 
 ## W20 FX-E ALAN UZANIP ALIR (Handover.pass_to, sahnelerin receive_item'ı: 23 İsmail kartvizit, 10a/12 iç oğlanı, Fatih):
@@ -2402,7 +2411,7 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 		if g_rig != null and is_instance_valid(g_rig._held) and g_rig._held.get_child_count() > 0:
 			from = (g_rig._held.get_child(0) as Node3D).global_position
 		if g_rig != null:
-			g_rig.release_item()
+			g_rig.birak_ham()
 		if model != null:
 			await receive_item(model, from, read, spin)
 		return model
@@ -2419,7 +2428,7 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 		# korunur; GDeri yaprağı tutuşa, kolları (_el_karis) yeni dallarına kaydırır. Alan bu sürede gelir
 		var xg := m.global_transform
 		var g_hn0 := Transform3D()
-		g_rig.hold_item(m, false, false)
+		g_rig.tut_ham(m, false, false)
 		# W19M onarım 3 (KAVRAMAAUDIT, 12:next başsız autotest 6 koşuda 3: Fatih tezkireyi geri verirken sağ eli eşya çimdiğinde
 		# avuç 4,2-22,4 cm; devir ölçümü: el_karis 0,05-0,20, okuma kapalı, devir_q): yeni tutuş eşyadan kuruluyorsa (gösterilen yaprak
 		# değil) sol el kenarında tutmayı sürdürür, eşya yerinde durur, sağ el DEVIR_YAKLAS_SN'de yeni tutuşuna yaklaşır; sonra sol
@@ -2537,7 +2546,7 @@ func _devir_tutus(m: Node3D, read: bool, spin: bool, yedek: Node3D, gp: Person, 
 	var xf := m.global_transform
 	_devir_hedef = _uzan_hedef
 	rig.lock = maxi(0, rig.lock - 1)
-	rig.hold_item(m, read, spin)
+	rig.tut_ham(m, read, spin)
 	if yedek != null and is_instance_valid(yedek):
 		yedek.free()
 	# W19M onarım (Ö1): Rig eldeki eşyayı 12 karede bir sayar; alanın eli kavrama dalına ancak sonraki sayımda geçiyor, o
@@ -2625,7 +2634,7 @@ func _devir_tutus(m: Node3D, read: bool, spin: bool, yedek: Node3D, gp: Person, 
 		if gp != null and is_instance_valid(gp) and not gp.is_inside_tree():
 			gp = null
 	if g_rig != null and g_rig._held != null and is_instance_valid(g_rig._held) and g_rig._held.get_child_count() == 0:
-		g_rig.release_item()
+		g_rig.birak_ham()
 		# Veren boş elini indirir: kol dalı yaprak tutuşundan bebeğin koluna geçer; Rig eldeki eşyayı 12 karede bir sayar,
 		# geçiş birkaç kare sonra el tek karede 25 cm sıçrayarak oluyordu (stüdyo v7, Nihat veren). Sayım bir sonraki karede,
 		# kol iki dal arasında DEVIR_BIRAK'ta kayar
