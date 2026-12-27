@@ -3,6 +3,7 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
+const SiperSure := preload("res://scripts/level/siper_sure.gd")
 const DostTepki := preload("res://scripts/combat/dost_tepki.gd")
 const SozSirasi := preload("res://scripts/npc/soz_sirasi.gd")
 const IsiIbresi := preload("res://scripts/ui/isi_ibresi.gd")
@@ -43,7 +44,8 @@ var EARTH := EARTH_E
 var EDGE_Z := EDGE_Z_E
 var COVERS: Array = COVERS_E
 const VOLLEY_EVERY := 13.0
-const VOLLEY_WARN := 2.6
+const VOLLEY_WARN := 2.6          # en kısa ok uyarısı: siper uzaktaysa (yığın, küfe) SiperSure onu uzatır
+const SIPER := {"r": 2.6, "arka": true, "en": 1.5, "enaz": VOLLEY_WARN}
 const DITCH_TIME := 240.0
 const BENCH_E := Vector3(-16.0, 0.0, 66.0)
 var BENCH := BENCH_E
@@ -107,6 +109,7 @@ var _acc := 0.0
 var _cool := 0.0
 var _volley := VOLLEY_EVERY
 var _vwarn := -1.0
+var _uyari := VOLLEY_WARN       # bu yaylımın uyarı süresi: demetle yürüyen de sipere yetişir (yığından 3,1 sn sürüyor, uyarı 2,6'ydı)
 var _yaylim_bekler := false     # yaylım zamanı geldi, süren satırın bitmesini bekliyor
 var _yaylim_son := -9.0         # son yaylımın indiği an (_t)
 var yaylim_n := 0               # başlayan ok uyarısı (bot özeti)
@@ -714,11 +717,12 @@ func _ditch() -> void:
 
 ## Bot: demet al → kıyıya at; iki demette bir toprak. Yaylım uyarısında en yakın mantonun arkasına geçer.
 func _bot_ditch(late: bool) -> void:
-	if _fire_bekler:
-		return
+	# Önce siper: Rum ateşi beklenirken dönüp kıyıda, açıkta duruyordu (kusursuz oyunda bir ok yeniyordu)
 	if _vwarn >= 0.0:
 		var c: Vector3 = COVERS[0]
 		player.global_position = c + Vector3(0, 0.05, 1.4)
+		return
+	if _fire_bekler:
 		return
 	if carrying == "":
 		var need_earth := (bundles > 0 and bundles % 2 == 0 and earth < bundles / 2) or _fire_t >= 0.0
@@ -737,7 +741,9 @@ func _update_objective() -> void:
 	match phase:
 		"ditch":
 			var need_earth := (bundles > 0 and bundles % 2 == 0 and earth < bundles / 2) or _fire_t >= 0.0
-			if carrying == "earth" and _fire_t >= 0.0:
+			if _vwarn >= 0.0 and not _covered():      # açıktaki oyuncuya en yakın manto işaretlenir (22o ve 26o'daki gibi)
+				hud.set_objective(tr("UI_OBJ32O_COVER_M"), SiperSure.en_yakin(player.global_position, COVERS) + Vector3(0, 1.4, 0))
+			elif carrying == "earth" and _fire_t >= 0.0:
 				hud.set_objective(tr("UI_OBJ32O_FIRE"), _fire_at + Vector3(0, 2.6, 0))
 			elif carrying == "bundle" or carrying == "earth":
 				hud.set_objective(tr("UI_OBJ32O_DROP") % [bundles, BUNDLES] if carrying == "bundle" else tr("UI_OBJ32O_EARTH"), Vector3(0, O.y + 1.0, EDGE_Z))
@@ -763,7 +769,7 @@ func _update_objective() -> void:
 func _covered() -> bool:
 	var p := player.global_position
 	for c: Vector3 in COVERS:
-		if Vector2(p.x - c.x, p.z - c.z).length() < 2.6 and p.z > c.z:
+		if Vector2(p.x - c.x, p.z - c.z).length() < float(SIPER["r"]) and p.z > c.z:
 			return true
 	if mantlet and Vector2(p.x - mantlet.global_position.x, p.z - mantlet.global_position.z).length() < 2.6 and p.z > mantlet.global_position.z:
 		return true
@@ -1152,17 +1158,18 @@ func _process(delta: float) -> void:
 		var before := _vwarn
 		_vwarn += delta
 		# Canlı okçular yayı oyuncunun gözü önünde gerer; kalabalığın okları da onların yerinden çıkar
-		var ysn: float = clampf(VOLLEY_WARN - sur_er.varis_sn(player.global_position), 0.0, VOLLEY_WARN - 0.5)
+		var ysn: float = clampf(_uyari - sur_er.varis_sn(player.global_position), 0.0, _uyari - 0.5)
 		if before <= ysn and _vwarn > ysn:
 			sur_er.yaylim(player.global_position, 10, 5.0, 2.4 if _covered() else 1.0)
-		if before < VOLLEY_WARN - Assault.VOLLEY_FLIGHT and _vwarn >= VOLLEY_WARN - Assault.VOLLEY_FLIGHT and assault:
+		if before < _uyari - Assault.VOLLEY_FLIGHT and _vwarn >= _uyari - Assault.VOLLEY_FLIGHT and assault:
 			assault.volley(Vector3(player.global_position.x, O.y, player.global_position.z), 7.0, 24)
-		if _vwarn >= VOLLEY_WARN:
+		if _vwarn >= _uyari:
 			_vwarn = -1.0
 			_volley = VOLLEY_EVERY
 			_yaylim_son = _t
 			Audio.sfx("ok_gec", -1.0)
 			hud.set_qte("")
+			_update_objective()
 			if not _covered():
 				arrows += 1
 				player.stagger(0.8)
@@ -1195,9 +1202,11 @@ func _process(delta: float) -> void:
 		if _yaylim_bekler and (_volley < -10.0 or not (hud.line_open or (hud._bark_busy and hud._voice.playing))):
 			_yaylim_bekler = false
 			_vwarn = 0.0
+			_uyari = SiperSure.uyari_sn(player.global_position, COVERS, Player.WALK * player.hiz(), SIPER)
 			yaylim_n += 1
 			hud.set_qte(tr("UI_OBJ32O_COVER_M"))
-			hud.bark("SPK_AZAP", "D32O_AZ_VOLLEY", VOLLEY_WARN)
+			hud.bark("SPK_AZAP", "D32O_AZ_VOLLEY", _uyari)
+			_update_objective()
 
 
 ## Yan bölüğün demet taşıyanları: yığından kıyıya yürür, demeti atar (demet hendeğe yuvarlanır), boş döner
