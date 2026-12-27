@@ -2778,7 +2778,7 @@ func _temas_guncelle(delta: float) -> void:
 	for i in ay.size():
 		var bp := sx * kemik_kuresel(skel, ay[i]).origin
 		var toynak := bp.y - (float(ayy[i]) - tb) * olcek
-		var zy := Unclip.floor_y(self, Vector3(bp.x, toynak, bp.z), 0.6, 1.2)
+		var zy := Unclip.floor_y(self, Vector3(bp.x, toynak, bp.z), 0.6, 1.2, true)
 		if is_nan(zy):
 			continue
 		var g := toynak - zy

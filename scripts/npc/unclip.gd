@@ -338,7 +338,7 @@ static func standable(col: Object, shape := 0) -> bool:
 ## p'nin altındaki (p.y + up ile p.y - down arası) ilk GÖRÜNEN zeminin yüksekliği; yoksa NAN. Görünmez çarpışma
 ## kutuları (barikatın gizli aşaması, yalnız oyuncuyu durduran sınırlar) ve karakterler atlanır: karakter görünen
 ## yüzeye basar (denetçi de görünen yüzeye bakar).
-static func floor_y(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0) -> float:
+static func floor_y(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0, gor := false) -> float:
 	if ctx == null or not ctx.is_inside_tree():
 		return NAN
 	var space := ctx.get_world_3d().direct_space_state
@@ -351,13 +351,23 @@ static func floor_y(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0) -> float:
 		if col is CollisionObject3D and not standable(col, int(h.get("shape", 0))):
 			q.exclude = q.exclude + [(col as CollisionObject3D).get_rid()]
 			continue
-		return (h["position"] as Vector3).y
+		return gorunen(col, h["position"]) if gor else (h["position"] as Vector3).y
 	return NAN
+
+
+## GÖRÜNEN ZEMİN: çizilen yüzeyi çarpışmasından ayrı olan katı (şehir arazisi ve üstüne serilen sokak döşemesi) bunu
+## "gorunen_y" metasıyla söyler: Callable(çarpışma noktası) -> çizilen yükseklik. Yere değdiği GÖRÜLEN şey (ayak, pati, düşen
+## eşya, ayak gölgesi) floor_y / floor_hit'i gor = true ile çağırır. Metası olmayan katıda sonuç aynıdır; kökler, fizik ve
+## oyuncunun gözü çarpışmada kalır. GORUNEN0=1: kapalı
+static var gorunen_acik := not OS.has_environment("GORUNEN0")
+
+static func gorunen(col: Object, p: Vector3) -> float:
+	return float((col.get_meta("gorunen_y") as Callable).call(p)) if gorunen_acik and col.has_meta("gorunen_y") else p.y
 
 
 ## G34 (GDeri ayak zemin uyumu): floor_y'nin aynı ölçüsü (yalnız görünen/basılabilir zemin, karakterler atlanır);
 ## [yükseklik, yüz normali] döner, zemin yoksa boş dizi.
-static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0) -> Array:
+static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0, gor := false) -> Array:
 	if ctx == null or not ctx.is_inside_tree():
 		return []
 	var space := ctx.get_world_3d().direct_space_state
@@ -370,7 +380,7 @@ static func floor_hit(ctx: Node3D, p: Vector3, up := 1.0, down := 2.0) -> Array:
 		if col is CollisionObject3D and not standable(col, int(h.get("shape", 0))):
 			q.exclude = q.exclude + [(col as CollisionObject3D).get_rid()]
 			continue
-		return [(h["position"] as Vector3).y, h["normal"]]
+		return [gorunen(col, h["position"]) if gor else (h["position"] as Vector3).y, h["normal"]]
 	return []
 
 

@@ -1198,6 +1198,7 @@ func _ufuk() -> void:
 func _carpisma_kur() -> void:
 	_col_body = StaticBody3D.new()
 	_col_body.name = "AraziCarpisma"
+	_col_body.set_meta("gorunen_y", gorunen_y)      # Unclip.gorunen okur
 	_col_shape = CollisionShape3D.new()
 	var hm := HeightMapShape3D.new()
 	hm.map_width = COL_N + 1
@@ -1209,6 +1210,61 @@ func _carpisma_kur() -> void:
 	var p := _bakan()
 	_col_job = _col_is(Vector2(p.x, p.z))
 	_carpisma_ilerle(1 << 62)
+
+
+## GÖRÜNEN ZEMİN ("gorunen_y" metası; Unclip.gorunen çağırır). p: çarpışma ışınının değdiği nokta (genel) → çizilen yükseklik.
+## Çarpışma 2 m ızgaradır; çizilen ağ 6 m'dir ve üstüne çarpışmasız örtüler serilir ("zemin_ustu" grubu: yuzey_y(p) → yükseklik,
+## örtü yoksa NAN; sokak döşemesi 7 cm yukarıda). Çarpışmaya basan pati ve ayakkabı görünen yola gömülüyordu.
+## Fark 25 cm'lik hücrede bir kez hesaplanır; arazi kaydı ya da örtü sayısı değişince baştan.
+const GOR_H := 0.25
+const GOR_FARK := 0.4       # bundan çok ayrıysa çizilen yüzey başka bir şeydir (m)
+const GOR_KAYIT := 20000
+var _gor := {}
+var _gor_im := Vector2i(-1, -1)
+static var gor_say := 0      # hesaplanan hücre (ölçüm)
+
+func gorunen_y(p: Vector3) -> float:
+	var im := Vector2i(IstGeo.surum, get_tree().get_node_count_in_group(&"zemin_ustu"))
+	if im != _gor_im or _gor.size() > GOR_KAYIT:
+		_gor_im = im
+		_gor.clear()
+	var k := Vector2i(floori(p.x / GOR_H), floori(p.z / GOR_H))
+	var f = _gor.get(k)
+	if f == null:
+		gor_say += 1
+		f = gorunen_ham(p) - p.y
+		if absf(f) > GOR_FARK:
+			f = 0.0
+		_gor[k] = f
+	return p.y + f
+
+
+## Önbelleksiz: çizilen ince arazi ağı (LOD 0) ile üstündeki örtülerin en yükseği
+func gorunen_ham(p: Vector3) -> float:
+	var l := to_local(p)
+	var c: float = LOD_CELL[0]
+	var fx := (l.x - CX0) / c
+	var fz := (l.z - CZ0) / c
+	var x := CX0 + floorf(fx) * c
+	var z := CZ0 + floorf(fz) * c
+	var y := p.y      # hendek bandına değen hücrenin üçgenleri kırpılır (OTURTMA): orada çarpışma esas
+	if OTURTMA.bantlar.is_empty() or OTURTMA.adaylar(x, z, x + c, z + c).is_empty():
+		fx -= floorf(fx)
+		fz -= floorf(fz)
+		var b := IstGeo.h(x + c, z)
+		var d := IstGeo.h(x, z + c)
+		if fx + fz <= 1.0:      # üçgen bölünmesi _ag_ilerle evre 2 ile aynı
+			var a := IstGeo.h(x, z)
+			y = a + fx * (b - a) + fz * (d - a)
+		else:
+			var e := IstGeo.h(x + c, z + c)
+			y = e + (1.0 - fx) * (d - e) + (1.0 - fz) * (b - e)
+		y = to_global(Vector3(l.x, y, l.z)).y
+	for n: Node in get_tree().get_nodes_in_group(&"zemin_ustu"):
+		var u: float = n.call("yuzey_y", p)
+		if not is_nan(u):
+			y = maxf(y, u)
+	return y
 
 
 func _col_is(p2: Vector2) -> Dictionary:

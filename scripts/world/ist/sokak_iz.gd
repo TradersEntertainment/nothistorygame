@@ -30,6 +30,7 @@ func kur(doku: Node3D, tarh: Dictionary) -> void:
 	md = doku
 	sk = doku.sk
 	name = "SokakIz"
+	add_to_group("zemin_ustu")
 	for s: Dictionary in sk.streets:
 		var tur := String(s["tur"])
 		if tur == "basamak":
@@ -125,6 +126,14 @@ func _y(x: float, z: float) -> float:
 	var u := fx - i
 	var v := fz - j
 	return lerpf(lerpf(_yk(i, j), _yk(i + 1, j), u), lerpf(_yk(i, j + 1), _yk(i + 1, j + 1), u), v)
+
+
+## Sokak döşemesinin bu noktadaki yüksekliği, genel konumda; nokta döşemenin dışındaysa NAN (IstDunya.gorunen_y okur)
+func yuzey_y(p: Vector3) -> float:
+	var l := (md as Node3D).to_local(p)
+	if _tur(l.x, l.z) <= 0:
+		return NAN
+	return md.to_global(Vector3(l.x, _y(l.x, l.z), l.z)).y
 
 
 var _yb := {}

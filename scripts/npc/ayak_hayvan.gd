@@ -104,7 +104,7 @@ func _yaz() -> void:
 ## kısa sürede yeniden denenir (sahnenin ilk karesinde fizik uzayı henüz kurulmamış olabilir)
 func _zemin(pt: Transform3D, p: Vector3, ref_y: float) -> float:
 	var wp := pt * Vector3(p.x, ref_y, p.z)
-	var y := Unclip.floor_y(h, wp, 0.5, 0.8)
+	var y := Unclip.floor_y(h, wp, 0.5, 0.8, true)
 	if is_nan(y):
 		_t = minf(_t, 0.25)
 		return 0.0
