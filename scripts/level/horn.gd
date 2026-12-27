@@ -537,7 +537,7 @@ static func figures(parent: Node3D, list: Array, solid := false) -> void:
 		xf.basis = Basis(Vector3.UP, don) * xf.basis * Basis.from_scale(Vector3.ONE * (1.0 + 0.045 * sin(i * 1.7)))
 		xf.origin += Vector3(0.2 * sin(i * 4.3), 0, 0.2 * cos(i * 3.1))
 		items.append([xf, {"side": "O", "coat": list[i][1], "hat": d[0], "arm": d[1], "pose": d[2]}])
-	Crowd.place(parent, items, true, solid)
+	Crowd.place(parent, items, true, solid, null, "saf")      # çiftleri yukarıda kendisi kurar, mızraklılar nöbette
 
 
 ## Kadırga: uzun alçak gövde (baş +z, suya), direk ve sarılı yelken, iki yanda kürek sırası, kıçta köşk, sancak.

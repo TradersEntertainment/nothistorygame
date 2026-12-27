@@ -539,7 +539,7 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 			if int(gx) % 3 == 0:
 				lights.append(Night.torch(self, Vector3(gx + 1.6, 0, mz + 17.0), 1.2))
 		gx += rng.randf_range(6.0, 8.0)
-	Crowd.place(self, items)
+	Crowd.place(self, items, true, false, null, "saf")      # hücum düzeni
 	if not pavez.is_empty():
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

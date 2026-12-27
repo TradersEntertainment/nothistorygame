@@ -2399,7 +2399,7 @@ func _ates_esya() -> void:
 		for ad: String in ["kok", "sus"]:
 			kok.add_child(d[ad])
 		Crowd.idle_vary(Crowd.place(d["kok"], iki, false, false), {"max_mm": 2, "turn": 0.25})
-		Crowd.place(d["sus"], sus, false, false)
+		Crowd.place(d["sus"], sus, false, false, null, "saf")      # Sultan geçerken susarlar
 		(d["sus"] as Node3D).visible = false
 		_ikili.append(d)
 	Mutfak.coklu(kok, "esya/el/esya_kutuk", kut)

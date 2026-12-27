@@ -538,7 +538,7 @@ static func far_men(parent: Node3D, xforms: Array, cols: Array, poses: Array = [
 			pose = str(poses[i])
 			arm = "spear" if pose.begins_with("thrust") else ""
 		items.append([xforms[i], {"side": "B", "coat": cols[i % cols.size()], "arm": arm, "pose": pose}])
-	var out := Crowd.place(parent, items)
+	var out := Crowd.place(parent, items, true, false, null, "saf")      # surda nöbet
 	# Uzaktakiler de kıpırdar (öne eğilip dürtme, yana kayma)
 	var sway := preload("res://scripts/level/far_sway.gd").new()
 	parent.add_child(sway)

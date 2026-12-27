@@ -899,7 +899,7 @@ func _no_mans_land() -> void:
 			var q := Vector3(x, 0, z) + Basis(Vector3.UP, yaw) * Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(0.9, 1.8))
 			archers.append([Transform3D(Basis(Vector3.UP, yaw + PI + rng.randf_range(-0.3, 0.3)), q), COATS[rng.randi() % COATS.size()]])
 	d.build(self)
-	_soldiers(archers)
+	_soldiers(archers, null, true, "saf")
 
 
 # ---------------------------------------------------------------- siper ve bataryalar
@@ -1569,13 +1569,13 @@ static func gabion_line(parent: Node3D, a: Vector3, b: Vector3, step := 1.3, see
 # ---------------------------------------------------------------- ordu
 
 ## [Transform3D, kaftan rengi] listesi → gerçek asker modelinin kopyaları (Crowd; 150 m ötesi siluet).
-func _soldiers(list: Array, parent: Node3D = null, solid := true) -> Array:
+func _soldiers(list: Array, parent: Node3D = null, solid := true, duzen := "") -> Array:
 	var items: Array = []
 	var i := 0
 	for it in list:
 		items.append([it[0], {"side": "O", "coat": it[1], "hat": "bork" if i % 3 != 2 else "turban", "arm": ["spear", "", "spear", "bow"][i % 4]}])
 		i += 1
-	return Crowd.place(parent if parent else self, items, true, solid)
+	return Crowd.place(parent if parent else self, items, true, solid, null, duzen)
 
 
 func _troops() -> void:
@@ -1587,7 +1587,7 @@ func _troops() -> void:
 			var z := RAMPART_Z + 2.6 + rng.randf_range(-0.3, 0.3)
 			sentries.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.2, 0.2)), Vector3(x, 0, z)), COATS[rng.randi() % COATS.size()]])
 		x += rng.randf_range(9.0, 16.0)
-	_soldiers(sentries)
+	_soldiers(sentries, null, true, "saf")
 	# Gündüz: sancaklı bölükler (8x5), setle ordugâh arasında
 	var day := Node3D.new()
 	add_child(day)
@@ -1632,7 +1632,7 @@ func _troops() -> void:
 		var fp := b + bb * Vector3(0, 0, 4.6)
 		fp.y = surf(fp.x, fp.z)
 		bd.sancak(fp, 5.5, 2.1, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
-	_soldiers(men, day, false)
+	_soldiers(men, day, false, "saf" if assault else "")
 	bd.build(day)
 	# Ateş başı halkaları (gece ateş yanar, gündüz kül ve kazan); halka askerleri her zaman
 	var fires := Dressing.new(79)
@@ -1709,7 +1709,7 @@ func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b32
 			var q := c + _saf(i, j, cols, rows, c.x)
 			q.y = surf(q.x, q.z)
 			men.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.38, 0.38)), q), coat])
-	_soldiers(men)
+	_soldiers(men, null, true, "saf" if assault else "")
 	var d := Dressing.new(int(absf(c.x) * 7.0 + c.z))
 	d.chunk = 160.0
 	var fp := c + Vector3(cols * 0.8 + 0.6, 0, -(rows - 1) * 0.8)

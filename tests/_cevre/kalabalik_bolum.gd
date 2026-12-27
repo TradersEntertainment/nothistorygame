@@ -80,7 +80,13 @@ static func kos(ch, _pl):
 	while (k._piser or k.sayi == 0) and Time.get_ticks_msec() - t < 90000:
 		cam.make_current()
 		await tree.process_frame
+	await _otur(k, tree)
 	print("KBOLUM pisme_sn=%.1f canli=%d figur=%d" % [(Time.get_ticks_msec() - t) / 1000.0, k.sayi, k._cizim.size()])
+	var isler := [0, 0, 0, 0, 0]      # dur, konuşan (sağa / sola), ufka bakan, mızrağına yaslanan
+	for q in k._yakin:
+		for z: Dictionary in q["canli"].values():
+			isler[z.get("is", 0)] += 1
+	print("KBOLUM %s SONUC isler dur=%d konusan=%d ufuk=%d yaslanan=%d" % [a["bolum"], isler[0], isler[1] + isler[2], isler[3], isler[4]])
 	await tree.create_timer(1.0).timeout
 	# Ölçüm: oyun durdurulur (yalnız çizim ve bu katman kalır), donuk ↔ canlı kısa dilimlerle 10 kez değişir. Dolu makinede başka
 	# koşuların yükü iki hâle eşit düşsün; dilim ortancalarının FARKLARININ ortancası alınır
@@ -93,21 +99,9 @@ static func kos(ch, _pl):
 		var bu := {}
 		for hal in (["donuk", "canli"] if tur % 2 == 0 else ["canli", "donuk"]):
 			_hal(k, hal)
-			await tree.create_timer(0.5).timeout
+			await _otur(k, tree)
 			cam.make_current()
-			var l := {"kare": [], "cpu": [], "gpu": [], "cizim": [], "ucgen": []}
-			var t0 := Time.get_ticks_usec()
-			while Time.get_ticks_usec() - t0 < float(a["sn"]) * 0.4e6:
-				var b := Time.get_ticks_usec()
-				await tree.process_frame
-				(l["kare"] as Array).append((Time.get_ticks_usec() - b) / 1000.0)
-				(l["cpu"] as Array).append(RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu())
-				(l["gpu"] as Array).append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
-				(l["cizim"] as Array).append(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
-				(l["ucgen"] as Array).append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
-			for m in l:
-				(l[m] as Array).sort()
-				l[m] = l[m][l[m].size() / 2]
+			var l: Dictionary = await _olc(vp, float(a["sn"]) * 0.4e6, tree)
 			bu[hal] = l
 			(ort[hal] as Array).append(l["kare"])
 		for m in fark:
@@ -116,9 +110,35 @@ static func kos(ch, _pl):
 		for m in d:
 			(d[m] as Array).sort()
 			d[m] = d[m][5]
-	# Katmanın kendi işi (betik): elle çağrılır, süresi doğrudan ölçülür
+	# Canlının süresi nereden geliyor? Kopyalar çizili dururken: olduğu gibi (simdi), evre hiç yazılmaz
+	# (durgun: canlandırmayı seyreltmenin en çok kazandırabileceği), 7 m'den ötede bir basamak sade ağ (sade2)
 	_hal(k, "canli")
-	await tree.create_timer(0.6).timeout
+	await _otur(k, tree)
+	var neden := {"durgun": {}, "sade2": {}}
+	for tur in 8:
+		var bu := {}
+		for hal in (["simdi", "durgun", "sade2"] if tur % 2 == 0 else ["sade2", "durgun", "simdi"]):
+			k.process_mode = Node.PROCESS_MODE_DISABLED if hal == "durgun" else Node.PROCESS_MODE_ALWAYS
+			for c: Dictionary in k._cizim.values():
+				if not c.is_empty():
+					(c["mm"][1] as MultiMesh).mesh = c["f"].aglar[2 if hal == "sade2" else 1]
+			for i in 20:
+				await tree.process_frame
+			cam.make_current()
+			bu[hal] = await _olc(vp, float(a["sn"]) * 0.3e6, tree)
+		for hal in neden:
+			for m in bu["simdi"]:
+				((neden[hal] as Dictionary).get_or_add(m, []) as Array).append(bu[hal][m] - bu["simdi"][m])
+	for c: Dictionary in k._cizim.values():
+		if not c.is_empty():
+			(c["mm"][1] as MultiMesh).mesh = c["f"].aglar[1]
+	for hal in neden:
+		var yazi := ""
+		for m in neden[hal]:
+			(neden[hal][m] as Array).sort()
+			yazi += " %s=%+.2f" % [m, (neden[hal][m][3] + neden[hal][m][4]) * 0.5]
+		print("KBOLUM SONUC %s %s - simdi:%s · malzeme=%d" % [a["bolum"], hal, yazi, k._suren.size()])
+	# Katmanın kendi işi (betik): elle çağrılır, süresi doğrudan ölçülür
 	k.process_mode = Node.PROCESS_MODE_DISABLED
 	var is_us: Array = []
 	for i in 240:
@@ -134,7 +154,7 @@ static func kos(ch, _pl):
 	# Kare ve film (12 kare/sn, 8 sn): donuk, canlı
 	for hal in ["donuk", "canli"]:
 		_hal(k, hal)
-		await tree.create_timer(1.0).timeout
+		await _otur(k, tree)
 		cam.make_current()
 		var kr: Array[Image] = []
 		var t1 := Time.get_ticks_msec()
@@ -169,3 +189,33 @@ static func _hal(k: Node, hal: String) -> void:
 	else:
 		k.process_mode = Node.PROCESS_MODE_ALWAYS
 		k._yok_t = 0.0
+
+
+## Canlı kopya sayısı değişmez olana dek bekler (yoklama başına en çok on kopya canlanır; yarım dolmuş hâl ölçülmesin)
+static func _otur(k: Node, tree: SceneTree) -> void:
+	var t0 := Time.get_ticks_msec()
+	var son := -1
+	var t := t0
+	while Time.get_ticks_msec() - t < 900 and Time.get_ticks_msec() - t0 < 9000:
+		if k.sayi != son:
+			son = k.sayi
+			t = Time.get_ticks_msec()
+		await tree.process_frame
+
+
+## Bir dilim ölçüm: her sayının ortancası
+static func _olc(vp: RID, us: float, tree: SceneTree) -> Dictionary:
+	var l := {"kare": [], "cpu": [], "gpu": [], "cizim": [], "ucgen": []}
+	var t0 := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - t0 < us:
+		var b := Time.get_ticks_usec()
+		await tree.process_frame
+		(l["kare"] as Array).append((Time.get_ticks_usec() - b) / 1000.0)
+		(l["cpu"] as Array).append(RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu())
+		(l["gpu"] as Array).append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+		(l["cizim"] as Array).append(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+		(l["ucgen"] as Array).append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0)
+	for m in l:
+		(l[m] as Array).sort()
+		l[m] = l[m][l[m].size() / 2]
+	return l

@@ -488,7 +488,7 @@ func _army() -> void:
 			var bp := Vector3(b.x, _oy(b.x, bz), bz)
 			if not _topta(bp):
 				banner_pos.append(bp)
-	Crowd.place(_ova, army)
+	Crowd.place(_ova, army, true, false, null, "saf")      # hücum düzeni
 	# Sancaklar ve tuğlar
 	for bp: Vector3 in banner_pos:
 		_sancak_yer.append(bp)
@@ -1493,7 +1493,7 @@ func _pavises() -> void:
 		mmi.material_override = IstSurlarKapi.kanat_mat()      # TUR-14: köşe rengi × ahşap damarı (Dressing gibi toon + dış çizgi)
 		_ova.add_child(mmi)
 		Scenery.solidify(mmi, AABB(Vector3(-0.55, 0.0, -0.12), Vector3(1.1, 1.7, 0.24)), lst, 1.0)
-	Crowd.place(_ova, archers, true, true)
+	Crowd.place(_ova, archers, true, true, null, "saf")
 
 
 static var _pavez_cache := {}
@@ -1789,7 +1789,7 @@ func _defenders() -> void:
 			_archer_spots.append((xf[i] as Transform3D).origin + Vector3(0, 1.45, 0.35))
 	var sway := preload("res://scripts/level/far_sway.gd").new()
 	add_child(sway)
-	for n in Crowd.place(self, items):
+	for n in Crowd.place(self, items, true, false, null, "saf"):      # surda nöbet
 		_defender_nodes.append(n)
 		if n is MultiMeshInstance3D:
 			sway.add(n)

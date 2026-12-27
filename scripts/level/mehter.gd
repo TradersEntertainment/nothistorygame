@@ -36,7 +36,7 @@ static func halka(parent: Node3D, orta: Vector3, zemin: Callable) -> Node3D:
 		p.y = zemin.call(p.x, p.z)
 		items.append([Transform3D(Basis(Vector3.UP, atan2(-cos(a), -sin(a))), p), {"side": "O", "coat": KAFTAN[(i * 5) % 6], "hat": ["bork", "turban", "bork"][i % 3],
 			"arm": "spear" if i % 3 != 1 else "", "pose": "" if i % 3 != 1 else "sohbet_dinle"}])
-	Crowd.place(k, items, true, true)
+	Crowd.place(k, items, true, true, null, "saf")      # herkes çalana bakar
 	return k
 
 

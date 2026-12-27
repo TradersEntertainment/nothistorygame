@@ -160,7 +160,7 @@ func _blocks() -> void:
 			add_child(l)
 			_lights.append(l)
 	engel.append_array(engel_bolukler)
-	Crowd.place(self, items, true, true)      # içlerinden yürünmez
+	Crowd.place(self, items, true, true, null, "saf")      # içlerinden yürünmez; hücum düzeni
 	Flame.from_glow_boxes(d.build(self))      # meşale ucu sarı kutu değil alev (Dünya 1453 dışında çevrilmiyordu)
 
 
