@@ -222,8 +222,7 @@ static func _s(p: Node3D, lo: Vector3, hi: Vector3, col: Color, pat := "ashlar",
 		body.add_child(cs)
 		if nc:
 			body.set_meta("no_climb", true)
-		if pat in ["dirt", "wood"]:
-			body.set_meta("adim", "soft" if pat == "dirt" else "wood")      # görünen ağı ayrı: adım sesi desenden bilinmiyordu
+		_adim(body, pat)
 		p.add_child(body)
 		return body
 	if lod <= 1:
@@ -231,10 +230,17 @@ static func _s(p: Node3D, lo: Vector3, hi: Vector3, col: Color, pat := "ashlar",
 		Props.set_pattern(b, col, pat)
 		if nc:
 			b.set_meta("no_climb", true)
+		_adim(b, pat)
 		return b
 	var m := Props.box(p, size, pos, col)
 	m.material_override = Props.mat(col, 0.0, false, "ashlar_far" if pat == "ashlar" else pat)
 	return m
+
+
+## Adım sesi: levhanın görünen ağı birleştirilip katısından ayrılıyor, desen oradan okunamıyordu (peribolos ve dış set taş çalıyordu)
+static func _adim(b: Node3D, pat: String) -> void:
+	if pat in ["dirt", "wood"]:
+		b.set_meta("adim", "soft" if pat == "dirt" else "wood")
 
 
 ## Yalnız görünen (çarpışmasız) ince ayrıntı
