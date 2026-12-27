@@ -1,6 +1,6 @@
 extends "res://tests/_cevre/k17_kapi.gd"
 ## 1815 uğrağının filmi, oyuncunun gözünden ve ayağıyla: Bölüm 17 önsözünün sonu, koridordaki izler, kapı, Waterloo sabahı, dönüş, asansör.
-##   bash tools/donem1815/k17_kos.sh film <ad> k17_film.tscn      (--kare=<klasör>: film yerine seçilmiş anların kareleri)
+##   bash tools/donem1815/k17_kos.sh film <ad> k17_film.tscn      (--kare=<klasör>: film yerine seçilmiş anların kareleri · --an=kapi: yalnız saha kapısı, dönüş ve asansör)
 var kare_yeri := ""
 
 
@@ -65,12 +65,17 @@ func _oyna() -> void:
 	await _sn(0.5)
 	var u := get_node_or_null("KapiUgrak")
 	_bak("ugrak", u != null and u.kapi != null)
-	await _yuru(Vector3(0.0, 0, 0.2))
-	await _yuru(Vector3(0.1, 0, -31.0))
-	await _don(bureau.to_global(Vector3(0.3, 0.0, -36.5)), 0.9)
-	await _cek("f00_izler_asansor")
-	await _sn(1.2)
-	await _yuru(Vector3(-0.3, 0, -46.0))
+	var kisa := _an_arg() != ""
+	if kisa:
+		await _bekle(func() -> bool: return not hud.chain_busy(), 60.0)
+		player.global_position = bureau.to_global(Vector3(0.0, 0.05, -58.0))
+	else:
+		await _yuru(Vector3(0.0, 0, 0.2))
+		await _yuru(Vector3(0.1, 0, -31.0))
+		await _don(bureau.to_global(Vector3(0.3, 0.0, -36.5)), 0.9)
+		await _cek("f00_izler_asansor")
+		await _sn(1.2)
+		await _yuru(Vector3(-0.3, 0, -46.0))
 	await _yuru(Vector3(-0.1, 0, -64.4))
 	var st: Node3D = load("res://scripts/uc_sekme_1815.gd").kapi_yeri(bureau)
 	await _don(st.global_position + Vector3(-0.5, -0.5, 0.3), 0.8)
@@ -85,6 +90,8 @@ func _oyna() -> void:
 	await _sn(6.0)
 	await _cek("f02_kapida_konusma")
 	_bak("saha", await _bekle(func() -> bool: return is_instance_valid(u.kapi.saha), 60.0))
+	if kisa:
+		u.kapi.saha.atla = _an_arg()
 	var o: Node = load("res://tests/_cevre/k15_film.gd").new()
 	o.gomulu = true
 	o.ch = self

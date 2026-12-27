@@ -10,7 +10,7 @@ const AYAR := {
 	"alt": 0.40, "z": 0.02,           # yükün sırığa oturduğu yer (yükün yereli)
 	"kisi": 0.80, "el": 0.62,         # kişinin ve elinin ortadan uzaklığı: üstte duranın dirseği içlerine girmesin
 	"kalkis": 0.26,                   # yük yerden bu kadar kalkar: kişiler o kadar aşağıda basar
-	"hiz": 1.9, "yer_sn": 1.8,        # yerlerine yürüyüşleri
+	"hiz": 1.9, "yer_sn": 4.0,        # yerlerine yürüyüşleri: varınca başlar, en çok bu kadar beklenir
 	"renk": Color("6a4d32"), "demir": Color("3a3b3e"),
 }
 
@@ -67,20 +67,40 @@ func yeri(i: int) -> Vector3:
 ## Yerlerine yürür, eğilip sırığı tutar, kaldırırlar. zemin: (dünya noktası) -> dünya noktası
 func kaldir(zemin := Callable()) -> void:
 	_yanlar()
+	var yuruyen: Array = []
 	for i in 2:
 		var p := yeri(i)
 		var w := Walker.go(kisiler[i], zemin.call(p) if zemin.is_valid() else p, float(a["hiz"]))
 		w.ground = true
-	await get_tree().create_timer(float(a["yer_sn"]), false).timeout
-	if not is_inside_tree():
-		return
+		yuruyen.append(w)
+	var t := 0.0
+	while t < float(a["yer_sn"]) and yuruyen.any(func(w: Variant) -> bool: return is_instance_valid(w)):
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		t += get_process_delta_time()
+	for w: Variant in yuruyen:      # yolda kalan yürüyüş taşırken de kişiyi eski yerine, yere çekiyordu
+		if is_instance_valid(w):
+			w.set_physics_process(false)
+			w.queue_free()
 	_ata.clear()
+	var en := 0.0
 	for i in 2:
 		var k: Node3D = kisiler[i]
 		_ata.append(k.get_parent())
 		k.reparent(yuk)
-		k.position = Vector3(float(a["kisi"]) * float(_yanda[i]), 0, float(a["z"]))
-		k.rotation = Vector3.ZERO
+		var h := Vector3(float(a["kisi"]) * float(_yanda[i]), 0, float(a["z"]))
+		var sn := clampf((k.position - h).length() / 1.6, 0.05, 1.2)      # son adımı da yürür, ışınlanmaz
+		var ty := create_tween().set_parallel()
+		ty.tween_property(k, "position", h, sn)
+		ty.tween_property(k, "rotation", Vector3(0, k.rotation.y - wrapf(k.rotation.y, -PI, PI), 0), maxf(sn, 0.25))
+		en = maxf(en, maxf(sn, 0.25))
+	await get_tree().create_timer(en + 0.05, false).timeout
+	if not is_inside_tree():
+		return
+	for i in 2:
+		kisiler[i].position = Vector3(float(a["kisi"]) * float(_yanda[i]), 0, float(a["z"]))
+		kisiler[i].rotation = Vector3.ZERO
 	_tut = true
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_s, "position:y", float(a["alt"]) - float(a["kalin"]), 0.35)

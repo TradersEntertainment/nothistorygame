@@ -104,6 +104,9 @@ func _kos() -> void:
 	if gomulu:
 		kb = ch.get_node("KapiBolumu")
 		s = kb.saha
+		if s.atla == "kapi":      # yarıda kalan filmin sonu: yalnız kapı ve dönüş
+			await _kapi_sonu([])
+			return
 		await _saha([pl.global_position, ch.hud._hedef_ham, ch.bureau.env_node.environment, ch.bureau.visible])
 		return
 	await get_tree().create_timer(1.0).timeout
@@ -325,6 +328,10 @@ func _bekleyis(once: Array) -> void:
 	await get_tree().create_timer(1.6).timeout
 	await _cek("27b_batarya")
 	_bak("kuru toprakta sekti", s.son > 0, str(s.son))
+	await _kapi_sonu(once)
+
+
+func _kapi_sonu(once: Array) -> void:
 	if not await _an("kapi", 40.0):
 		return _son()
 	pl.face(s.sandalye.global_position + Vector3(0, 0.8, 0))
@@ -477,6 +484,22 @@ class BosBuro extends Node3D:
 	var env_node: WorldEnvironment
 	func kapi_isi(_y: String, _i: Callable, _h := Callable()) -> void: pass
 	func kapi_istemi(_y: String, _a: String) -> void: pass
+
+
+## Karenin bütün _process yazımları bitince (çizilecek hâl). process_frame'de okunan el, fizik adımının ara yazımı olabilir: parmaklar 38 mm uzakta ölçülüyordu
+class Gec extends Node:
+	signal son
+	func _process(_d: float) -> void:
+		son.emit()
+
+var _gec: Node
+
+func _cizim() -> void:
+	if not is_instance_valid(_gec):
+		_gec = Gec.new()
+		_gec.process_priority = 100000
+		add_child(_gec)
+	await _gec.son
 
 
 func _bos_sahne() -> Node:

@@ -23,6 +23,7 @@ const GECIT_TOLGA := Vector3(-14.62, 0.0, -6.85)      # aynı geçitte Tolga'nı
 const TABAK_YERI := Vector3(-13.05, 0.9, -6.42)      # tezgâhın ön kenarı, kesme tahtasının önü
 const YEMEK := ["SOUP", "MAIN", "SWEET"]
 const MUTFAK := preload("res://scripts/level/mutfak.gd")
+const YerineKoy := preload("res://scripts/player/yerine_koy.gd")
 ## Ziyafeti izleme yeri: tentenin ön sağ direğinin önünde; Kadri, sofra ve gelen Sultan aynı bakışta
 const ZIYAFET_TOLGA := Vector3(-10.9, 0.0, -4.6)
 const ZIYAFET_KADRI := Vector3(-9.35, 0.0, -4.05)
@@ -428,15 +429,9 @@ func _savur(from: Vector3, i: int) -> void:
 
 
 func _odun_at(kt: Node3D, stove: Vector3) -> void:
-	var g0 := kt.global_transform
-	kt.get_parent().remove_child(kt)
-	add_child(kt)
-	kt.global_transform = g0
-	player.release_both()
-	var tw := kt.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(kt, "global_position", stove + Vector3(0.05, 0.12, 0.3), 0.4)
-	tw.parallel().tween_property(kt, "rotation", Vector3(0.1, 0.7, 0.0), 0.4)
-	await tw.finished
+	var k: Node = YerineKoy.gotur(player, kt, self, stove + Vector3(0.05, 0.42, 0.72),
+		{"don": Quaternion.from_euler(Vector3(0.1, 0.7, 0.0)), "it": stove + Vector3(0.05, 0.12, 0.3), "it_sn": 0.3})
+	await k.bitti
 	Audio.sfx_at("kalas", kt, -4.0, 0.93)
 	Audio.sfx("fire_crackle", -5.0, 1.1)
 	Vfx.sparks(self, stove + Vector3(0, 0.25, 0.35), 0.8)
@@ -1630,16 +1625,9 @@ func _tabak_koy() -> void:
 	phase = "don"
 	_nokta_sil("sofra")
 	hud.set_prompt("")
-	var x := _tabak.global_transform
-	_tabak.get_parent().remove_child(_tabak)
-	_sofra.add_child(_tabak)
-	_tabak.global_transform = x
-	player.release_both()
-	var tw := _tabak.create_tween().set_parallel(true)
-	tw.tween_property(_tabak, "position", Vector3(0.0, _sofra_y + (0.036 if int(_tabak.get_meta("yemek")) == 0 else 0.012), -0.38), _d(0.6)).set_trans(Tween.TRANS_SINE)      # Sultan'ın önüne
-	tw.tween_property(_tabak, "rotation", Vector3(0, 0.6, 0), _d(0.45))
-	tw.tween_property(_tabak, "scale", Vector3.ONE * 0.85, _d(0.45))
-	Audio.sfx("kap", -11.0, 0.90)
+	var yer := Vector3(0.0, _sofra_y + (0.036 if int(_tabak.get_meta("yemek")) == 0 else 0.012), -0.38)      # Sultan'ın önüne
+	var k: Node = YerineKoy.gotur(player, _tabak, _sofra, _sofra.to_global(yer), {"don": _sofra.global_basis.get_rotation_quaternion() * Quaternion(Vector3.UP, 0.6), "olcek": 0.85})
+	k.koydu.connect(Audio.sfx.bind("kap", -11.0, 0.90))
 	_sofra_baksin(3.0)
 	hud.set_objective(tr("UI_OBJ10Z_DON"), kadri, 2.0)
 

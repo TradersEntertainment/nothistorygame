@@ -44,11 +44,14 @@ func _kos() -> void:
 			await _k(2)
 			en = maxf(en, rad_to_deg(pl.rig.palm.basis.z.normalized().angle_to(Vector3.BACK)))
 		pl.avucta_cevir(n, Vector3.INF, Vector3.INF, 24.0)
-		await _k(3)
-		r = pl.camera.to_local(pl.rig.palm.to_global(K["kistir"]["o"]))
+		var uz := 0.0
+		for i in 8:      # her karede: titreyen el de yakalanır
+			await _cizim()
+			r = pl.camera.to_local(pl.rig.palm.to_global(K["kistir"]["o"]))
+			uz = maxf(uz, r.distance_to(rh))
 		_bak("bilek doğal bükülür", en < 55.0, "%.0f derece" % en)
 		_bak("sol avuç saatin sırtında", l.distance_to(lh) < 0.004, "%.1f mm w=%.2f" % [l.distance_to(lh) * 1000.0, p._w])
-		_bak("sağ parmaklar anahtarda", r.distance_to(rh) < 0.004, "%.1f mm" % (r.distance_to(rh) * 1000.0))
+		_bak("sağ parmaklar anahtarda", uz < 0.004, "%.1f mm" % (uz * 1000.0))
 		pl.release_both()
 		n.queue_free()
 		await get_tree().create_timer(0.7).timeout

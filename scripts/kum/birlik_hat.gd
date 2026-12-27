@@ -1,5 +1,5 @@
 extends Node3D
-## TÜFEK HATTI: N kişilik saf; hazır ol, nişan, soldan sağa dalga (ya da hepsi birden) ateş, su boşalt, doldur. Bölümden bir şey istemez.
+## TÜFEK HATTI: N kişilik saf; hazır ol, nişan, soldan sağa dalga (ya da hepsi birden) ateş, ateş almayana bakım (bosalt), doldur. Bölümden bir şey istemez.
 ##   const TufekHatti := preload("res://scripts/kum/birlik_hat.gd")
 ##   var hat := TufekHatti.kur(host, {"sayi": 8, "islak": 1.0, "sonuc": ["cit", …, "ciliz"]});  await hat.yaylim()
 ## Kökün yerel (0,0,0)'ı safın ortası, erler +Z'ye bakar. Yer ve yön düğümle verilir (kur'dan önce ya da sonra).
@@ -323,31 +323,52 @@ func goz(t: Node, kime: Node3D, sn: float) -> void:
 		t.bakis = Vector3.INF
 
 
-## Islak tüfek: namlu aşağı, su dökülür, sallanır
+const BAKIM := ["bak", "bosalt", "bak", "ufle", "bak", "bak", "bosalt", "ufle"]      # ateş almayan erlerin işi, sırayla: çakmağa bakar, silkeler, tavaya üfler
+
+## Ateş almayan tüfek: göğüs hizasında çapraz, göz çakmakta; biri silkeler, biri tavaya üfler. Sonra dipçik yerde
 func bosalt() -> void:
 	var no := _komut("bosalt")
 	var en := 0.0
+	var sira := 0
 	for i in talimler.size():
 		if i < _sonuc.size() and _sonuc[i] == "ates":
 			continue
 		var g := _rng.randf_range(0.0, 0.9)
 		en = maxf(en, g)
-		_su(talimler[i], g, no)
-	await _sn(en + 3.4)
+		_bakim(talimler[i], BAKIM[sira % BAKIM.size()], g, no)
+		sira += 1
+	await _sn(en + 5.2)
 
 
-func _su(t: Node, bekle: float, no: int) -> void:
+func _bakim(t: Node, ad: String, bekle: float, no: int) -> void:
 	await _sn(bekle)
 	if no != _sus or not is_instance_valid(t):
 		return
-	t.yap("bosalt", 0.65)
-	await _sn(0.55)
+	t.bakis = Vector3.INF
+	t.yap(ad, _rng.randf_range(0.5, 0.75))
+	await _sn(0.8)
 	if no != _sus or not is_instance_valid(t):
 		return
-	Efekt.su(self, t.agiz, t.yon, _rng.randf_range(1.6, 2.3))
-	await _sn(1.2)
+	match ad:
+		"bosalt":
+			for k in 2:
+				t.sallan(0.75)
+				Efekt.su(self, t.tava, func() -> Vector3: return Vector3.DOWN, 0.6)
+				await _sn(_rng.randf_range(1.2, 1.5))
+				if no != _sus or not is_instance_valid(t):
+					return
+		"ufle":
+			for k in 2:
+				Efekt.ufle(self, t.tava(), t.kisi.global_basis.z)
+				await _sn(_rng.randf_range(1.1, 1.4))
+				if no != _sus or not is_instance_valid(t):
+					return
+			t.yap("bak", 0.5)
+			await _sn(0.6)
+		_:
+			await _sn(_rng.randf_range(1.8, 3.2))
 	if no == _sus and is_instance_valid(t):
-		t.sallan(0.7)
+		t.yap("dayali", _rng.randf_range(0.6, 0.85))
 
 
 func doldur() -> void:

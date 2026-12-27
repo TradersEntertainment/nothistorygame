@@ -1302,17 +1302,10 @@ func _torba_eline() -> Node3D:
 func _torba_namluya(n: Node3D) -> void:
 	if not is_instance_valid(n):
 		return
-	var g0 := n.global_transform
-	n.get_parent().remove_child(n)
-	add_child(n)
-	n.global_transform = g0
-	player.release_both()
 	var ag: float = _namlu_olcu().x if GModel.var_mi("esya_bombard_namlu") else 1.25
-	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(n, "global_position", day.cannon.to_global(Vector3(0, ag, 3.5)), 0.45)
-	tw.tween_property(n, "global_position", day.cannon.to_global(Vector3(0, ag, 1.5)), 0.45)
-	await tw.finished
-	n.queue_free()
+	var k: Node = preload("res://scripts/player/yerine_koy.gd").gotur(player, n, self, day.cannon.to_global(Vector3(0, ag, 3.5)),
+		{"it": day.cannon.to_global(Vector3(0, ag, 1.5)), "it_sn": 0.45, "sil": true})
+	await k.bitti
 
 
 ## Tolga topun yanındaki bir noktaya (topun yerel koordinatında) yürür ve look'a bakar.

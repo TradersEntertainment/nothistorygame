@@ -128,6 +128,13 @@ static func cit(dunya: Node3D, yer: Vector3, db := -7.0) -> void:
 		[Color("ffe9a8"), Color(1, 0.5, 0.15, 0.0)], [Vector2(0, 1), Vector2(1, 0.4)])
 
 
+## Tavaya üfleme: ıslak barut ve damla uçuşur
+static func ufle(dunya: Node3D, yer: Vector3, yan: Vector3) -> void:
+	ses(dunya, "pif", yer, -21.0, 1.6, 8.0)
+	_parcacik(dunya, yer, Vfx.puf(0.012), 7, 0.55, (yan + Vector3(0, 0.25, 0)).normalized(), Vector2(0.5, 1.3), 22.0, Vector3(0, -0.8, 0), Vector2(0.7, 1.3),
+		[Color(0.36, 0.34, 0.32, 0.55), Color(0.5, 0.49, 0.47, 0.0)], [Vector2(0, 0.6), Vector2(1, 2.2)])
+
+
 ## Islak barut: "pıfff"; ağızdan tembel, gri bir duman sızar, kurşun birkaç adım öteye düşer (yere değince suya ya da toza)
 static func ciliz(dunya: Node3D, agiz: Vector3, yon: Vector3, tava_yeri: Vector3, zemin_y: float, islak := 1.0) -> void:
 	tava(dunya, tava_yeri, 0.7)

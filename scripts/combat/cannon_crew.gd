@@ -352,14 +352,14 @@ func _yamakta() -> bool:
 	return state in ITEMS + ["ram"] and (helped or yamak_adim.has(state))
 
 
-func _yamak_basla() -> void:
+func _yamak_basla(gecik := 0.0) -> void:
 	if not _yamakta():
 		return
-	_help_t = float(HELP_T.get(state, 0.0))
+	_help_t = float(HELP_T.get(state, 0.0)) + gecik
 	if state == "ram":
 		ram_good = ram_needed
 		for i in 3:
-			get_tree().create_timer(0.25 + 0.5 * i, false).timeout.connect(Audio.sfx.bind("land_thud", -8.0, 0.95 + i * 0.1))
+			get_tree().create_timer(gecik + 0.25 + 0.5 * i, false).timeout.connect(Audio.sfx.bind("land_thud", -8.0, 0.95 + i * 0.1))
 	if on_help.is_valid():
 		on_help.call(state)
 
@@ -600,13 +600,22 @@ func _release_two() -> void:
 
 
 func _load() -> void:
-	_release_two()
 	var item := carrying
+	var elle := _two_hands and item in ITEMS and player and is_instance_valid(player)
+	if elle:
+		_two_hands = false      # elleri YerineKoy bırakır
+	_release_two()
 	carrying = ""
 	_cooldown = 0.3
 	player.hiz_al("top")
 	var n := _held
 	_held = null
+	if elle:
+		_elle_sur(n, item)
+		_advance()
+		yuklendi.emit(item)
+		_yamak_basla(YerineKoy.AYAR["sn_ara"].y)
+		return
 	player.free_hold = Vector3.INF
 	# Eldeki nesne dünyaya geçer ve namluya kayar
 	var gt := n.global_transform
@@ -619,23 +628,42 @@ func _load() -> void:
 	_yamak_basla()
 
 
-## Malzeme namlunun ağzına gider, içeri kayar
+const YerineKoy := preload("res://scripts/player/yerine_koy.gd")
+
+## Eldeki malzemeyi iki avuç ağza kadar götürür, içeri iter, çekilir (gülle elden kopup namluya uçuyordu)
+func _elle_sur(n: Node3D, item: String) -> void:
+	var fwd := -muzzle.global_basis.z.normalized()
+	var yari := preload("res://scripts/player/sag_tut.gd").kutu(n).size.z * 0.5 * n.global_basis.get_scale().z
+	var k: Node = YerineKoy.gotur(player, n, get_parent(), muzzle.global_position + fwd * (yari + 0.03),
+		{"don": _boyuna(fwd).get_rotation_quaternion(), "it": muzzle.global_position - fwd * 0.9, "it_olcek": 0.6, "sil": true})
+	k.koydu.connect(_surul_ses.bind(item))
+
+
+## Elde nasıl tutulursa tutulsun namluya boyuna girer: ağzı (+Z) dışarıda, dibi önde
+static func _boyuna(fwd: Vector3) -> Basis:
+	return Basis.looking_at(-fwd.normalized(), Vector3.UP if absf(fwd.normalized().y) < 0.95 else Vector3.RIGHT)
+
+
+func _surul_ses(item: String) -> void:
+	Audio.sfx("harbi" if item != "ball" else "agir_otur", -2.0 if item != "ball" else -7.5, [0.93, 1.03, 0.9][ITEMS.find(item)])
+	if item == "powder":
+		Vfx.dust(get_parent(), muzzle.global_position - muzzle.global_basis.z * 0.3, 0.25)
+
+
+## Malzeme namlunun ağzına gider, içeri kayar (yamak doldururken)
 func _surul(n: Node3D, item: String) -> void:
 	var fwd := -muzzle.global_basis.z
 	var tw := create_tween()
 	tw.tween_property(n, "global_position", muzzle.global_position + fwd * 0.15, 0.35).set_trans(Tween.TRANS_SINE)
-	# Elde nasıl tutulursa tutulsun namluya boyuna girer: ağzı (+Z) dışarıda, dibi önde
 	var ata := n.get_parent() as Node3D
-	var don := Basis.looking_at(-fwd.normalized(), Vector3.UP if absf(fwd.normalized().y) < 0.95 else Vector3.RIGHT)
+	var don := _boyuna(fwd)
 	if ata:
 		don = ata.global_basis.orthonormalized().inverse() * don
 	tw.parallel().tween_property(n, "quaternion", don.get_rotation_quaternion(), 0.22).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(n, "global_position", muzzle.global_position - fwd * 0.9, 0.3)
 	tw.parallel().tween_property(n, "scale", Vector3.ONE * 0.6, 0.3)
 	tw.tween_callback(n.queue_free)
-	Audio.sfx("harbi" if item != "ball" else "agir_otur", -2.0 if item != "ball" else -7.5, [0.93, 1.03, 0.9][ITEMS.find(item)])
-	if item == "powder":
-		Vfx.dust(get_parent(), muzzle.global_position + fwd * 0.3, 0.25)
+	_surul_ses(item)
 
 
 ## Yamakların doldurduğu topta sıradaki adım biter: malzeme elden namluya gider, tokmak üç kez vurur

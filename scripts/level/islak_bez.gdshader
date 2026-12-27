@@ -43,6 +43,8 @@ void fragment() {
 		m = clamp(m - kuru * 0.28, 0.0, 1.0) / (1.0 - kuru * 0.28);      // kurudukça önce ince yerler açılır
 		m += clamp((d3 - d0) * 6.0, 0.0, 0.35) * smoothstep(0.0, 0.2, m);      // çizgiler ve tırnak kenarı koyu kalır
 		ALBEDO *= clamp(0.55 + d0 / 0.42, 0.6, 1.35);
+		ROUGHNESS = mix(0.66, 0.95, kuru);      // deride ince çamur: ıslak bez gibi parlayınca el cilalı eldivene dönüyordu
+		SPECULAR = mix(0.2, 0.12, kuru);
 		ALPHA = koyu * clamp(m, 0.0, 1.0) * mix(1.0, 0.65, kuru);
 	} else ALPHA = koyu * ort * (1.0 - smoothstep(sinir.x, sinir.y, yp.z + (b - 0.5) * 0.16)) * mix(1.0, 0.5, kuru);
 }

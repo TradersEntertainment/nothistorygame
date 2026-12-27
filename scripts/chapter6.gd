@@ -688,15 +688,11 @@ func _urban_isi() -> void:
 		hud.set_objective(tr("UI_OBJ6A_BARUT_KOY") % [i, _barut.size()], agiz, 0.0)
 		await _e_bekle(func() -> Vector3: return agiz, 2.4, "UI_PROMPT6_BARUT_KOY", 0.0)
 		player.face(agiz)
-		player.release_both()
 		player._prop_item = null
-		t.reparent(day.cannon)
 		t.remove_meta("transient")
-		var tk := t.create_tween()
-		tk.tween_property(t, "position", Vector3(0, 1.12, 3.55), 0.45).set_trans(Tween.TRANS_SINE)
-		tk.tween_property(t, "position", Vector3(0, 1.12, 2.3), 0.5).set_trans(Tween.TRANS_SINE)
-		tk.tween_callback(Audio.sfx.bind("land_thud", -12.0, 1.3))
-		tk.tween_callback(t.queue_free)
+		var tk: Node = preload("res://scripts/player/yerine_koy.gd").gotur(player, t, day, day.cannon.to_global(Vector3(0, 1.12, 3.55)),
+			{"it": day.cannon.to_global(Vector3(0, 1.12, 2.3)), "it_sn": 0.5, "sil": true})
+		tk.bitti.connect(Audio.sfx.bind("land_thud", -12.0, 1.3))
 		day.urban.emote("nod")
 	hud.set_objective(tr("UI_OBJ6A_PAMUK"), day.urban, 2.0)
 	day.urban.set_activity("")

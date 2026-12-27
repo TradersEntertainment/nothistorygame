@@ -12,13 +12,15 @@ const Veri := preload("res://scripts/kum/birlik_veri.gd")
 ## yat: başın tüfeğe yatması (yanak kundakta) · bak: başın öne eğikliği, bacak: [öndeki, arkadaki], omuz: 1 → dipçik modelin omzuna dayanır
 const POZ := {
 	"capraz":  {"dip": Vector3(0.27, 0.74, 0.17), "yon": Vector3(-0.50, 0.85, 0.13), "kabza": 0.25, "on": 0.50, "govde": 0.0, "bas": 0.0, "egil": 0.0, "bak": 0.0, "bacak": Vector2(0.04, -0.04), "omuz": 0.0},
-	"dayali":  {"dip": Vector3(0.17, 0.03, 0.25), "yon": Vector3(-0.05, 0.99, 0.02), "kabza": 0.66, "on": 0.77, "govde": 0.0, "bas": 0.0, "egil": 0.03, "bak": 0.0, "bacak": Vector2(0.09, -0.05), "omuz": 0.0},
+	"dayali":  {"dip": Vector3(0.17, 0.03, 0.29), "yon": Vector3(-0.05, 0.99, 0.04), "kabza": 0.66, "on": 0.77, "govde": 0.0, "bas": 0.0, "egil": 0.03, "bak": 0.0, "bacak": Vector2(0.09, -0.05), "omuz": 0.0},
 	# Otururken ya da çömelmişken: dipçik iki ayağın arasında yerde, alt el kucakta, üst el çenenin altında; dirsekler gövdeye yakın ("dayali" ayakta içindir)
 	"kucak":   {"dip": Vector3(0.03, 0.03, 0.44), "yon": Vector3(0.10, 0.975, -0.20), "kabza": 0.44, "on": 0.59, "govde": 0.0, "bas": 0.0, "egil": 0.06, "bak": 0.05, "bacak": Vector2(0.09, -0.05), "omuz": 0.0},
 	"hazir":   {"dip": Vector3(0.11, 0.80, 0.23), "yon": Vector3(-0.03, 0.99, 0.08), "kabza": 0.24, "on": 0.42, "govde": 0.15, "bas": -0.12, "egil": 0.0, "bak": 0.0, "bacak": Vector2(-0.06, 0.08), "omuz": 0.0},
 	"nisan":   {"dip": Vector3(0.18, 1.34, 0.10), "yon": Vector3(0.0, 0.0, 1.0), "kabza": 0.24, "on": 0.55, "govde": 0.62, "bas": -0.58, "egil": 0.05, "bak": 0.13, "bacak": Vector2(-0.16, 0.2), "omuz": 1.0, "yat": 0.2},
-	"bak":     {"dip": Vector3(0.20, 0.98, -0.06), "yon": Vector3(-0.30, 0.22, 0.93), "kabza": 0.25, "on": 0.52, "govde": 0.2, "bas": 0.1, "egil": 0.08, "bak": 0.42, "bacak": Vector2(-0.05, 0.07), "omuz": 0.0},
-	"bosalt":  {"dip": Vector3(0.17, 1.30, 0.20), "yon": Vector3(-0.22, -0.80, 0.56), "kabza": 0.24, "on": 0.50, "govde": 0.1, "bas": -0.1, "egil": 0.12, "bak": 0.38, "bacak": Vector2(-0.08, 0.1), "omuz": 0.0},
+	# Tutukluk: tüfek göğüs hizasında çapraz, göz çakmakta · bosalt: aynı hizada namlu hafif aşağı, silkelenir · ufle: çakmak ağza kalkar. Namlu yere çevrilmez; kabzadaki el gövdenin 0,30 m önünde (kaputa girmesin)
+	"bak":     {"dip": Vector3(0.28, 1.02, 0.07), "yon": Vector3(-0.60, 0.26, 0.76), "kabza": 0.25, "on": 0.52, "govde": 0.12, "bas": 0.1, "egil": 0.08, "bak": 0.42, "bacak": Vector2(-0.05, 0.07), "omuz": 0.0},
+	"bosalt":  {"dip": Vector3(0.28, 1.24, 0.10), "yon": Vector3(-0.74, -0.16, 0.65), "kabza": 0.24, "on": 0.50, "govde": 0.1, "bas": 0.05, "egil": 0.10, "bak": 0.34, "bacak": Vector2(-0.08, 0.1), "omuz": 0.0},
+	"ufle":    {"dip": Vector3(0.27, 1.33, 0.05), "yon": Vector3(-0.68, 0.14, 0.72), "kabza": 0.24, "on": 0.50, "govde": 0.05, "bas": 0.05, "egil": 0.10, "bak": 0.24, "bacak": Vector2(-0.05, 0.08), "omuz": 0.0},
 	"sungu":   {"dip": Vector3(0.20, 1.02, -0.10), "yon": Vector3(-0.10, 0.16, 0.98), "kabza": 0.25, "on": 0.54, "govde": 0.5, "bas": -0.45, "egil": 0.1, "bak": 0.0, "bacak": Vector2(-0.34, 0.3), "omuz": 0.0},
 	"sungu_geri": {"dip": Vector3(0.24, 1.05, -0.27), "yon": Vector3(-0.08, 0.10, 0.99), "kabza": 0.25, "on": 0.52, "govde": 0.72, "bas": -0.65, "egil": 0.04, "bak": 0.0, "bacak": Vector2(-0.26, 0.24), "omuz": 0.0},
 	"sungu_it": {"dip": Vector3(0.12, 1.20, 0.22), "yon": Vector3(-0.04, 0.05, 1.0), "kabza": 0.25, "on": 0.50, "govde": 0.12, "bas": -0.1, "egil": 0.24, "bak": -0.1, "bacak": Vector2(-0.52, 0.42), "omuz": 0.0},
@@ -29,6 +31,8 @@ const HUY := {"govde": 0.087, "bas": 0.08, "egil": 0.035, "bak": 0.05, "dip": Ve
 const YAN := -1.0                 # tüfeğin durduğu yan: kişinin anatomik sağı -X
 const OMUZ_Y := 1.36
 const TEPME := 0.075              # tepme (m)
+const UC_PAY := 0.14              # namlunun ya da süngünün ucu yerden en az bu kadar yukarıda (m)
+const SUNGU_BOY := 0.45           # süngünün namludan taşan boyu (m)
 
 signal atti(sonuc: String, agiz: Vector3, yon: Vector3)
 
@@ -172,7 +176,7 @@ func yuru(ac: bool) -> void:
 	_kilit(not ac)
 
 
-## Duruşa geç: "tut" | "hazir" | "nisan" | "bak" | "bosalt" | "doldur" (ya da POZ'daki ad). sn: geçiş süresi
+## Duruşa geç: "tut" | "hazir" | "nisan" | "bak" | "bosalt" | "ufle" | "doldur" (ya da POZ'daki ad). sn: geçiş süresi
 func yap(ad: String, sn := 0.45) -> void:
 	faz = ad
 	_ilk = _an.duplicate()
@@ -203,6 +207,15 @@ func agiz() -> Vector3:
 
 func yon() -> Vector3:
 	return silah.global_basis.z.normalized()
+
+
+## Tüfeğin en ileri ucu: namlu ya da süngü (dünya)
+func uc() -> Vector3:
+	return silah.global_position + yon() * _uzunluk()
+
+
+func _uzunluk() -> float:
+	return _boy + (SUNGU_BOY if sungulu and silah.has_node("Sungu") else 0.0)
 
 
 ## Falya / çakmak tavası (parlamanın yeri)
@@ -298,6 +311,16 @@ func _uygula() -> void:
 	var ox := kx.basis.x.normalized() * s
 	dip_w = dip_w.lerp(omz - ox * 0.07 * kol + by * 0.045 * kol + bz * 0.12 * kol, omuz)
 	dip_w -= bz * (tep * TEPME)
+	# Uç yere girmez: çok inerse namlu o kadar kalkar (duruştan duruşa geçerken de)
+	var boy := _uzunluk()
+	var en_az := kx.origin.y + UC_PAY
+	if dip_w.y + bz.y * boy < en_az and dip_w.y > en_az - boy * 0.9:
+		var y := clampf((en_az - dip_w.y) / boy, -0.95, 0.95)
+		var yat := Vector3(bz.x, 0, bz.z)
+		yat = yat.normalized() if yat.length() > 0.02 else kx.basis.z.normalized()
+		bz = yat * sqrt(1.0 - y * y) + Vector3(0, y, 0)
+		by = by - bz * by.dot(bz)
+		by = by.normalized() if by.length() > 0.03 else -kx.basis.z.normalized()
 	silah.global_transform = Transform3D(Basis(by.cross(bz) * _olc, by * _olc, bz * _olc), dip_w)
 	# GDeri bu karede dipçiği kendisi omza taşımasın: yerini talim verir
 	silah.set_meta("tufek_t", Engine.get_process_frames())
