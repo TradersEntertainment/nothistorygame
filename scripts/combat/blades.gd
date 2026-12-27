@@ -8,23 +8,52 @@ const STEEL := Color("c9ced6")
 ## Dövüş kılıçları: ad → kuşananın her şeyi. Yeni ordunun kılıcı buraya bir satırdır; dövüş kodu ada bakmaz.
 ##   taraf: Melee tarafı · kur: çizilen kılıç ("kilij" kıvrık, "spathion" düz) · tahta: talim eşi (EsyaModel.k38_el) · tutus: Kavrama
 ##   satırı (kişinin elinde) · tip: taşıyanın kadro tipi (gderi_tip) · kalkan: Kavrama kalkanı · kalkan_renk: çizilen kalkan
-##   kalkan_model: oyuncunun kalkanı [model, boy, ön yüz ekseni] · el: oyuncunun elindeki gerçek kılıç: model, e (eksenleri), ikiz_e
-##   (dışarıdan görünen gövdesindeki eksenler), kabza (sapın tutulan boyu, düğümün Y'si, m), tut (HandRig GRIPS_MODEL satırı:
+##   kalkan_model: oyuncunun kalkanı [model, boy, ön yüz ekseni] · el: oyuncunun elindeki gerçek kılıç: model, e (eksenleri),
+##   kabza (sapın tutulan boyu, düğümün Y'si, m), tut (HandRig GRIPS_MODEL satırı:
 ##   arac/tutus_uydur.py yazar), kay (elin sap boyunca yeri)
 const SILAH := {
 	"kilij": {"taraf": "osm", "kur": "kilij", "tahta": "tahta_kilic_egri", "tutus": "sword", "tip": "osm_asker", "kalkan": "shield_osm",
 		"kalkan_renk": Color("2f5a4a"), "kalkan_model": ["silah/silah_kalkan_osm2", 0.62, Vector3(-1, 0, 0)],
-		"el": {"model": "silah/silah_kilic", "e": [Vector3(0, 1, 0), Vector3(0, 0, -1)], "ikiz_e": [Vector3(-1, 0, 0), Vector3(0, 0, -1)],
+		"el": {"model": "silah/silah_kilic", "e": [Vector3(0, 1, 0), Vector3(0, 0, -1)],
 			"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04}},
 	"spathion": {"taraf": "byz", "kur": "spathion", "tahta": "tahta_kilic_duz", "tutus": "spathion", "tip": "biz_asker", "kalkan": "shield_biz",
 		"kalkan_renk": Color("7a2a24"), "kalkan_model": ["silah/silah_bizans_kalkan", 0.85, Vector3(0, -1, 0)],
-		"el": {"model": "silah/silah_spathion", "e": [Vector3(1, 0, 0), Vector3(0, 0, 1)], "ikiz_e": [Vector3(0, 1, 0), Vector3(0, 0, 1)],
+		"el": {"model": "silah/silah_spathion", "e": [Vector3(1, 0, 0), Vector3(0, 0, 1)],
 			"kabza": Vector2(-0.07, 0.0), "tut": "kilic", "kay": -0.04}},
 }
 
 
 static func bilgi(ad: String) -> Dictionary:
 	return SILAH.get(ad, SILAH["spathion"])
+
+
+## Dövüşen kişiyi kuşatır (rakip, bitiricideki ikiz): kılıç sağ ön kolda, kalkan sol ön kolda. "esya_tur"/"esya_kok" elin
+## tutuşudur (Kavrama): ikizde bu ikisi yoktu, kılıç bileğe yapışık duruyor, parmaklar açık kalıyordu.
+## Döner: {bag: kılıcın bağlama düğümü, kilic, kalkan}
+static func kusan(rg: RefCounted, ad: String, kalkan_mi: bool, renk: Color) -> Dictionary:
+	var d := {"bag": null, "kilic": null, "kalkan": null}
+	var er: Node3D = rg.get("elbow_r") if rg else null
+	if er:
+		var bag := Node3D.new()
+		bag.position = Vector3(0, -0.26, 0.02)
+		bag.rotation_degrees = Vector3(90, 0, 0)
+		er.add_child(bag)
+		var k := kilic(bag, ad)
+		k.scale = Vector3.ONE * 1.25
+		bag.set_meta("esya_tur", bilgi(ad)["tutus"])
+		bag.set_meta("esya_kok", k)
+		d["bag"] = bag
+		d["kilic"] = k
+	var el: Node3D = rg.get("elbow_l") if rg else null
+	if el and kalkan_mi:
+		# Bağlama düğümünü Rig her karede önkolun dış yüzüne oturtur (el kalkanın arkasında kalır)
+		var sm := Node3D.new()
+		el.add_child(sm)
+		var ks := shield(sm, renk)
+		sm.set_meta("esya_kok", ks)      # model kalkan düşen kalkanla gider
+		rg.set("arm_shield", sm)
+		d["kalkan"] = ks
+	return d
 
 
 ## Kılıcı adıyla çizer (parent'ın altında, kabza orijinde)

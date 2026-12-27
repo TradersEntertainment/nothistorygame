@@ -138,25 +138,12 @@ func _ready() -> void:
 	# Yerleştirildikten sonra zemine otur (StoryDuel konumu oyuncunun yüksekliğinden verir: moloz, set, basamak)
 	(func(): global_position.y = _ground_y()).call_deferred()
 	# Kılıç sağ ön kola, kalkan sol ön kola
-	var er: Node3D = body.rig.elbow_r if body.rig else null
-	if er:
-		var mount := Node3D.new()
-		mount.position = Vector3(0, -0.26, 0.02)
-		mount.rotation_degrees = Vector3(90, 0, 0)
-		er.add_child(mount)
-		sword = Blades.kilic(mount, String(get_meta("blade")))
-		sword.scale = Vector3.ONE * 1.25
-		mount.set_meta("esya_tur", Blades.bilgi(String(get_meta("blade")))["tutus"])   # G27 kavrama
-		mount.set_meta("esya_kok", sword)
-	var el: Node3D = body.rig.elbow_l if body.rig else null
-	if el and bool(get_meta("with_shield")):
-		# Bağlama düğümünü Rig her karede önkolun dış yüzüne oturtur (el kalkanın arkasında kalır)
-		var sm := Node3D.new()
-		el.add_child(sm)
-		shield = Blades.shield(sm, Color("7a2a24"))
-		sm.set_meta("esya_kok", shield)      # G27 kavrama: model kalkan düşen kalkanla gider
-		_shield_mount = shield
-		body.rig.arm_shield = sm
+	if body.rig:
+		var kus := Blades.kusan(body.rig, String(get_meta("blade")), bool(get_meta("with_shield")), Color("7a2a24"))
+		sword = kus["kilic"]
+		if kus["kalkan"] != null:
+			shield = kus["kalkan"]
+			_shield_mount = shield
 	if body.rig:
 		body.rig.lock = body.rig.lock + 1 if devralindi else 1      # devralınanın süren kilidi (irkilme, nişan) kendi sayısını düşer
 		# Hazır iskelet animasyonları kendi eklemlerimize (LimbAnim): duruş, saldırı, siper, darbe, ölüm

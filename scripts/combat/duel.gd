@@ -1990,19 +1990,12 @@ func _make_double() -> void:
 		me.queue_free()
 		return
 	me.rig.lock = 1
-	var mount := Node3D.new()
-	mount.position = Vector3(0, -0.26, 0.02)
-	mount.rotation_degrees = Vector3(90, 0, 0)
-	me.rig.elbow_r.add_child(mount)
 	var kb := Blades.bilgi(blade)
-	var sw := Blades.kilic(mount, blade)
-	sw.scale = Vector3.ONE * 1.25
-	if wooden and EsyaModel.k38_el(sw, kb["tahta"]) == null:
+	var kus := Blades.kusan(me.rig, blade, true, kb["kalkan_renk"])
+	var mount: Node3D = kus["bag"]
+	var sw: Node3D = kus["kilic"]
+	if wooden:
 		TrainingYard.woodify(sw)
-	var sm := Node3D.new()
-	me.rig.elbow_l.add_child(sm)
-	me.rig.arm_shield = sm       # Rig önkolun dış yüzüne oturtur
-	Blades.shield(sm, kb["kalkan_renk"])
 	_double_anim = LimbAnim.new()
 	me.add_child(_double_anim)
 	_double_anim.bind(me.rig)
@@ -2014,14 +2007,10 @@ func _make_double() -> void:
 	# _process'inde kurulur; ikiz hemen durdurulursa model hiç kurulmuyordu. Gizli ikiz birkaç kare işler (model ve
 	# eşya modelleri kurulsun), sonra bekler. Kılıç ve kalkan da gerçek model (birinci şahıstakilerle aynı).
 	if GModel.acik():
+		# Model rakiplerdekiyle aynı yoldan; el kabzaya uydurulduğu yerden tutar
 		if not wooden:
-			var ikiz_s := silah_el(blade)
-			var ikiz_k := EsyaModel.degistir(sw, ikiz_s.model, {"e": ikiz_s.ikiz_e})      # ağız öne (rakiplerdeki gibi)
-			if ikiz_k != null and not OS.has_environment("GDERI_YUMRUK0"):
-				_kabza_ortala(sw, ikiz_k, ikiz_s.kabza)
-		for c in sm.get_children():
-			if c is Node3D:
-				Kavrama.model_tak(c as Node3D, kb["kalkan"])
+			Kavrama.model_tak(sw, kb["tutus"])
+		Kavrama.model_tak(kus["kalkan"], kb["kalkan"])
 		get_tree().create_timer(0.25, false).timeout.connect(func():
 			if is_instance_valid(me) and not me.visible:
 				me.process_mode = Node.PROCESS_MODE_DISABLED)

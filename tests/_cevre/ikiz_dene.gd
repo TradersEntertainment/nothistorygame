@@ -4,6 +4,7 @@ extends Node3D
 var kim: Array = ["tolga_fessiz", "nihat"]
 var klip: Array = ["Sword_Attack:0.3", "Sword_Regular_A:0.28", "Sword_Regular_B:0.28"]
 var out := "C:/oyun/kare/ikiz.jpg"
+var silah := "kilij"
 
 
 func _ready() -> void:
@@ -11,6 +12,7 @@ func _ready() -> void:
 		if a.begins_with("--kim="): kim = Array(a.substr(6).split(","))
 		elif a.begins_with("--klip="): klip = Array(a.substr(7).split(","))
 		elif a.begins_with("--out="): out = a.substr(6)
+		elif a.begins_with("--silah="): silah = a.substr(8)
 	GameState.autotest = true
 	KumOva.kur(self)
 	var cam := Camera3D.new()
@@ -25,15 +27,11 @@ func _ready() -> void:
 			me.set_meta(k, true)
 		add_child(me)
 		me.rig.lock = 1
-		var mount := Node3D.new()
-		mount.position = Vector3(0, -0.26, 0.02)
-		mount.rotation_degrees = Vector3(90, 0, 0)
-		me.rig.elbow_r.add_child(mount)
-		Blades.kilic(mount, "kilij").scale = Vector3.ONE * 1.25
-		var sm := Node3D.new()
-		me.rig.elbow_l.add_child(sm)
-		me.rig.arm_shield = sm
-		Blades.shield(sm, Blades.bilgi("kilij")["kalkan_renk"])
+		var kb := Blades.bilgi(silah)
+		var kus := Blades.kusan(me.rig, silah, true, kb["kalkan_renk"])
+		var mount: Node3D = kus["bag"]
+		Kavrama.model_tak(kus["kilic"], kb["tutus"])
+		Kavrama.model_tak(kus["kalkan"], kb["kalkan"])
 		var an := LimbAnim.new()
 		me.add_child(an)
 		an.bind(me.rig)
