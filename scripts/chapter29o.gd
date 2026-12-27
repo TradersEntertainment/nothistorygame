@@ -886,11 +886,9 @@ func _climb() -> void:
 		var ry := lo if left_up else hi
 		var lp := a.lerp(b, clampf((a.y - ly) / maxf(a.y - b.y, 0.01), 0.0, 1.0))
 		var rp := a.lerp(b, clampf((a.y - ry) / maxf(a.y - b.y, 0.01), 0.0, 1.0))
-		player.hold_both(lp + Vector3(-0.03, 0, 0), rp + Vector3(0.03, 0, 0))
-		var fl: Vector3 = player.free_rig.socket.global_position if player.free_rig and player.free_rig.socket else c.to_global(lp)
-		var fr: Vector3 = player.rig.socket.global_position if player.rig and player.rig.socket else c.to_global(rp)
-		var upv := c.global_transform.basis.y * 0.035      # avucun ortası
-		_rope_set(line, [rail_pt, fr + upv, fl + upv, low_pt] if ry >= ly else [rail_pt, fl + upv, fr + upv, low_pt])
+		# İp küpeşteden halkaya dümdüz gergin, iki yumruk üstünde yürür (ip yumrukların arasında kırılmaz)
+		var ek := (a - b).normalized()
+		player.iki_tut(lp, ek, rp, ek, CLIMB_ROPE_R)
 	# Dört çekiş, her biri E ile (baştan sona seyrediliyordu). Basmayan oyuncuyu Tolga bekletmez, kendisi çeker
 	var cekis := 0                # başlanan çekiş
 	var f := 1.0                  # o çekişin 0..1'i

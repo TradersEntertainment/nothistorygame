@@ -695,14 +695,12 @@ func _rope_hands(top: Vector3) -> void:
 	var lp := Vector3(0.06, -0.14 - 0.12 * k, -0.56 + 0.04 * k)
 	var rp := Vector3(0.15, -0.31 + 0.1 * k, -0.47 - 0.04 * k)
 	_rope_held = true
-	player.hold_both(lp, rp)
+	var dik := player.camera.global_basis.inverse() * Vector3.UP
+	player.iki_tut(lp, dik, rp, dik, 0.012)
 	var cam := player.camera
 	var cb := cam.global_basis
-	var l: Vector3 = player.free_rig.socket.global_position if player.free_rig and player.free_rig.socket else cam.to_global(lp)
-	var r: Vector3 = player.rig.socket.global_position if player.rig and player.rig.socket else cam.to_global(rp)
-	var up := cb.y * 0.03
-	var hi := l + up
-	var lo := r + up
+	var hi := player.yumruk_yeri(true)
+	var lo := player.yumruk_yeri(false)
 	if hi.y < lo.y:
 		var sw := hi
 		hi = lo
@@ -1864,7 +1862,7 @@ func _merdiven_tut(on: bool) -> void:
 	if on:
 		var yon := Vector3(0, cos(deg_to_rad(_merdiven.tilt)), -sin(deg_to_rad(_merdiven.tilt)))      # dikme boyunca: parmaklar onu sarar, yanında boş durmaz
 		var x := Ladder.WIDTH * 0.5
-		player.hold_both(yon * 1.25 + Vector3(-x, 0, 0), yon * 1.25 + Vector3(x, 0, 0), _merdiven, yon, yon)
+		player.hold_both(yon * 1.25 + Vector3(-x, 0, 0), yon * 1.25 + Vector3(x, 0, 0), _merdiven, yon, yon, Ladder.DIKME_R)
 	else:
 		player.release_both()
 

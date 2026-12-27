@@ -1214,7 +1214,8 @@ func _ladder_grip(on: bool) -> void:
 	if not inside:
 		l = Vector3(-0.2, -0.42, -0.3)        # görüşün altında (FOV 72'de bu derinlikte kadraj ±0,22)
 		r = Vector3(0.2, -0.42, -0.3)
-	player.hold_both(l, r)
+	var dik := c.global_basis.inverse() * ladder.up_dir()
+	player.iki_tut(l, dik, r, dik, Ladder.DIKME_R)      # parmaklar dikmeleri sarar
 
 
 func _ladder_phase() -> void:

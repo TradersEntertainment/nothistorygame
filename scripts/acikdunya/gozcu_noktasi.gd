@@ -1167,7 +1167,7 @@ func _kayis(p: Player) -> void:
 		var ip := (ub - ua).normalized()
 		var t0 := clampf((q - ua).dot(ip) + 0.25, 0.3, L - 0.4)
 		var eks := c.basis * ip
-		p.iki_tut(c * (ua + ip * t0), eks, c * (ua + ip * (t0 + 0.22)), eks)
+		p.iki_tut(c * (ua + ip * t0), eks, c * (ua + ip * (t0 + 0.22)), eks, 0.017)
 	var tw := create_tween()
 	tw.tween_property(p, "global_position", bas, 0.45 * hiz).from(a).set_trans(Tween.TRANS_SINE)
 	await tw.finished

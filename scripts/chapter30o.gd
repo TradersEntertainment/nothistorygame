@@ -582,7 +582,7 @@ func _omuz_tut(tut: bool) -> void:
 	if tut:
 		# Eller iki basamağı kavrar: yan yatık merdivende basamaklar dik, kol öne uzanır; parmaklar sarar, başparmak yukarı. (Dikme kola
 		# paralel: el onu saramıyor, yumruk yanında boş duruyordu; sahibi, 27 Aralık)
-		player.hold_both(_basamakta(0.73), _basamakta(0.43), _carry_lad, Vector3.RIGHT, Vector3.RIGHT)
+		player.hold_both(_basamakta(0.73), _basamakta(0.43), _carry_lad, Vector3.RIGHT, Vector3.RIGHT, Ladder.BASAMAK_R)
 	else:
 		player.release_both()
 

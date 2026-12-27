@@ -325,6 +325,42 @@ func curl(c: float) -> void:
 	(thumb[2] as Node3D).rotation_degrees = Vector3(c * 0.4, 0, 0)
 
 
+## Yarıçapı bilinen çubuğu (ip, basamak, sırık) sarar: her boğum çubuğun yüzeyine teğet kapanır. curl(-85) ince sapa göredir; kalın
+## çubukta parmaklar içinden geçip öbür yandan dümdüz çıkıyordu (sahibi, 27 Aralık). Çubuğun ekseni avucun X'i, ortası kavra_yeri(r)
+func kavra(r: float) -> void:
+	var ic := r + F_R
+	var uz := maxf(PALM_ALT + r, ic + 0.001)
+	var kok := PI * 0.5 - asin(ic / uz)
+	var tegt := sqrt(uz * uz - ic * ic)
+	for i in 4:
+		var a: float = F_LEN[i][0]
+		var b: float = F_LEN[i][1]
+		if _rest_p.has(PARMAK_AD[i] + "3"):
+			a = (_rest_p[PARMAK_AD[i] + "2"] as Vector3).length()
+			b = (_rest_p[PARMAK_AD[i] + "3"] as Vector3).length()
+		var orta := atan(maxf(a - tegt, 0.0) / ic) + atan(b * 0.5 / ic)
+		(fingers[i][0] as Node3D).rotation = Vector3(-kok, 0, 0)
+		(fingers[i][1] as Node3D).rotation = Vector3(-orta, 0, 0)
+	# Başparmak karşı yandan gelir: çubuğun beri yüzüne teğet yatar, ucu çubuğa kapanır
+	var kb := (thumb[0] as Node3D).position
+	var m := kavra_yeri(r) - kb
+	var d := Vector2(m.y, m.z).length()
+	var egim := atan2(-m.y, -m.z) + asin(minf((r + F_R * 1.2) / d, 0.98))
+	(thumb[0] as Node3D).rotation = Vector3(-egim, deg_to_rad(-KAVRA_BAS.x), deg_to_rad(KAVRA_BAS.y))
+	(thumb[1] as Node3D).rotation = Vector3.ZERO
+	(thumb[2] as Node3D).rotation_degrees = Vector3(-KAVRA_BAS.z, 0, 0)
+
+
+## Kavrayan başparmak: içe dönüş, kendi ekseninde dönüş (yüzü çubuğa baksın), uç boğumun kapanması (derece)
+const KAVRA_BAS := Vector3(14.0, -30.0, 22.0)
+
+
+## Kavranan çubuğun ortası, bileğin yerelinde (avuç düzken)
+const PALM_ALT := 0.016
+static func kavra_yeri(r: float) -> Vector3:
+	return Vector3(0.0, -(PALM_ALT + r), -PALM_L)
+
+
 ## Eşya modelini avuca takar (eskisini kaldırmaz; çağıran yönetir).
 func attach(model: Node3D) -> void:
 	if model.get_parent():

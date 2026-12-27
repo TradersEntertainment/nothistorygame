@@ -1433,7 +1433,7 @@ func _ip_sal(ilerleme: float, hedef: Vector3) -> void:
 	var a := dip + yon * (0.05 + 0.13 * absf(1.0 - 2.0 * u))
 	var b := dip + yon * (0.27 + 0.13 * absf(1.0 - 2.0 * fposmod(u + 0.5, 1.0)))
 	var ek := cam.global_basis.inverse() * yon
-	player.iki_tut(cam.to_local(a), ek, cam.to_local(b), ek)
+	player.iki_tut(cam.to_local(a), ek, cam.to_local(b), ek, 0.017)
 	var yer := Vector3(player.global_position.x, Petrion.ROOM_Y + 0.05, player.global_position.z + 0.25)
 	Stage.rope_to(_rope_top as MeshInstance3D, [yer, dip - yon * 0.1, a, b, ust, hedef])
 
@@ -1500,7 +1500,7 @@ func _ipten_in() -> void:
 		var b := Vector3(ip_x, y + 0.14, dis.z)
 		if _u > 0.35:
 			var ek := player.camera.global_basis.inverse() * Vector3.UP
-			player.iki_tut(player.camera.to_local(a), ek, player.camera.to_local(b), ek)
+			player.iki_tut(player.camera.to_local(a), ek, player.camera.to_local(b), ek, 0.017)
 		Stage.rope_to(_rope_top as MeshInstance3D, [Vector3(ip_x, 0.03, dis.z), Vector3(ip_x, 1.5, dis.z), _ip_direk()])
 	var tw := player.create_tween()
 	tw.tween_property(player, "global_position", dis, 0.02 if Stage.fast() else 0.9).set_trans(Tween.TRANS_SINE)

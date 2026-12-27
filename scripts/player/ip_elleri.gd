@@ -10,6 +10,7 @@ const YANA := 0.055         # giden el ipten bu kadar açılır (m)
 
 var adim := 0.5
 var ekran_y := -0.13
+var kalin := 0.017           # ipin yarıçapı (m)
 
 var _p: Player
 var _alt := Vector3.ZERO
@@ -59,4 +60,4 @@ func _process(_d: float) -> void:
 			ote = lerpf(pay, -pay, smoothstep(0.0, 1.0, g))
 			ac = sin(g * PI) * YANA
 		el.append(_alt + _u * (yol + kay + ote) + sag * ac * (-1.0 if k == 0 else 1.0))
-	_p.hold_both(el[0], el[1], self, _u, _u)
+	_p.hold_both(el[0], el[1], self, _u, _u, kalin)

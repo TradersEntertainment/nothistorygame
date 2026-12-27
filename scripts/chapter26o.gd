@@ -952,7 +952,7 @@ func _raise_banner() -> void:
 			if near and Input.is_action_pressed("interact"):
 				if not direkte:
 					direkte = true
-					player.hold_both(Vector3(0, 1.05, 0), Vector3(0, 1.34, 0), banner_tut, Vector3.UP, Vector3.UP)      # parmaklar direği sarar
+					player.hold_both(Vector3(0, 1.05, 0), Vector3(0, 1.34, 0), banner_tut, Vector3.UP, Vector3.UP, 0.022)      # parmaklar direği sarar
 					player.face(BANNER_TOWER + Vector3(0, 1.6, 0))
 			elif direkte:
 				direkte = false
