@@ -484,15 +484,15 @@ const YER_PAY := {
 	"pelerin": [["yan", 0.55], ["kenar", 0.45]],
 	"esya": [["yan", 0.7], ["bel", 0.3]],
 	"toga": [["kenar", 0.7], ["kusak", 0.3]],
-	"sert": [["yan", 0.5], ["kusak", 0.5]],
+	"sert": [["yan", 1.0]],
 }
 ## Omuzdan sarkan örtü giyenler: boş el örtünün kıvrımını tutar (toga, himation), kol örtünün yanında düz sarkmaz
 const YER_SINIF := {"sezar": "toga", "sokrates": "toga", "diyojen": "toga", "minotto": "toga"}
 ## SERT DURUŞ (sahibi: "Fatih bileklerini kıvırtıyor, erkeksi durmuyor, sert olmalı"): buyuran kişi avucunu yukarı açmaz, parmak ucuyla
-## anlatmaz, giysisinin kenarıyla oynamaz. Jestleri düz bilekli kesme, avuç aşağı bastırma ve işarettir; boş eli kapalı yanda ya da
-## kemerdedir. Yeni bir buyuran kişi yalnız SERT'e eklenir. RIG_SERT0=1: eskisi
+## anlatmaz, giysisinin kenarıyla oynamaz. Jestleri düz bilekli kesme ve avuç aşağı bastırmadır (yön gösterme jesti de avucu yukarı
+## çeviriyordu); boş eli yanda, kapalıdır. Yeni bir buyuran kişi yalnız SERT'e eklenir. RIG_SERT0=1: eskisi
 static var SERT: Array = [] if OS.has_environment("RIG_SERT0") else ["fatih", "kanuni", "zaganos", "cengiz"]
-const SERT_POZ := {0: 5, 1: 21, 2: 7, 3: 5, 4: 22, 8: 21, 9: 21, 10: 22, 11: 21, 12: 22, 15: 21, 16: 22, 17: 5, 18: 7, 19: 5, 20: 7}
+const SERT_POZ := {0: 5, 1: 21, 2: 7, 3: 5, 4: 22, 8: 21, 9: 21, 10: 22, 11: 21, 12: 22, 13: 5, 14: 7, 15: 21, 16: 22, 17: 5, 18: 7, 19: 5, 20: 7}
 const SERT_ES := {5: 21, 21: 5, 7: 22, 22: 7}      # aynı jest art arda gelirse
 const SERT_PARMAK := 1.7                 # yandaki kapalı elin parmak kıvrımı (rahat elin katı)
 const YER_PARMAK := {"kusak": 1.2, "kenar": 2.5, "kivrim": 2.6}      # parmak kıvrımı (rahat elin katı); öbürlerinde 1

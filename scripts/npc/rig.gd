@@ -1242,7 +1242,7 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 			if i > 0 and int(_jplan[i - 1][2]) == g:
 				g = KonusGovde.SERT_ES.get(g, g)
 			_jplan[i][2] = g
-			_jplan[i][4] = 3 if g in [13, 14] else (0 if g == 6 else 1)      # el düz ve bitişik; gösterirken işaret
+			_jplan[i][4] = 0 if g == 6 else 1      # el düz ve bitişik
 	# Kısa arada (< 0,45 sn) el inip hemen yeniden kalkmasın (seğirme): önceki jest sonrakinin hazırlığına dek tutulur
 	for i in range(_jplan.size() - 1):
 		var ara := float(_jplan[i + 1][0]) - JP_HAZIR - float(_jplan[i][1])
@@ -1807,7 +1807,7 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 					_kb.esyaya_bak(minf(j1 - lt, 1.6))
 		if gi in [5, 7, 8, 10]:
 			# Öbür elinde eşya gösterenin boş eli hep alçakta ve açıkta: yüksekte kâğıdın arkasında kalıyor, dirseği yana açılıyordu
-			var yr := KonusGovde.YER_YUKSEK.lerp(KonusGovde.YER_ALCAK, maxf(_jyer, 0.65) if yalniz_sol else _jyer)
+			var yr := KonusGovde.YER_YUKSEK.lerp(KonusGovde.YER_ALCAK, maxf(_jyer, 0.65) if yalniz_sol else (minf(_jyer, 0.25) if sert else _jyer))
 			if el != "l":
 				hd[0] += yr.x
 				hd[1] += yr.y
