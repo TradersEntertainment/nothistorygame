@@ -593,6 +593,13 @@ def kur(ad, m, ay, ornek):
         return W_ * (1 - w) + ((W_ - o) @ Rz.T + o) * w
     ao_r = ao_pisir(posla(W0, 0), I, UV, ornek, ay)
     ao_a = ao_pisir(posla(WS["A"], aci), I, UV, ornek, ay)
+    # Dinlenen dudağın iç yüzü köşede deriye değerse derideki AO'da küçük, koyu bir leke pişer; ağız açılınca ben gibi görünür (Tolga).
+    # Köşenin dışındaki deride açık ağzın temiz gölgesi geçer
+    x0, y0, x1, y1 = boya.B_AGIZ
+    kd_ = smooth(0.90, 0.97, np.abs(np.cos(2 * np.pi * (np.arange(boya.AW) + 0.5 - x0) / (x1 - x0))))[None]
+    kd_ = kd_ * (1 - smooth(sv[KD + 2], sv[KD + 3], (np.arange(boya.AH) + 0.5 - y0) / (y1 - y0)))[:, None]
+    kd_[:, x1:] = 0.0
+    ao_r = ao_r * (1 - kd_) + np.maximum(ao_r, ao_a) * kd_
     ag_ = agirlik_haritasi()
     ao = ao_r * (1 - ag_) + ao_a * ag_
     taban_ = np.where(ag_ > 0.5, 0.42, 0.50)                  # ağız içi AO'su hiç siyaha inmez
