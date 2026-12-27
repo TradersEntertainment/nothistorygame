@@ -123,6 +123,6 @@ func _process(delta: float) -> void:
 				k.remove_meta("iki_kisi")
 			continue
 		k.set_meta("iki_kisi", true)
-		k._uzan_sol = Ik.taraf(k, "sag" if float(_yanda[i]) > 0.0 else "sol") == "l"      # +Z'ye bakan kişinin +X yanı soludur: yüke yakın eli
+		k._uzan_sol = Ik.taraf(k, "sag" if float(_yanda[i]) > 0.0 else "sol") == "l"      # yüke yakın eli: +Z'ye bakan kişi yükün +X yanındaysa yük sağındadır
 		k._uzan_hedef = _s.global_transform * Vector3(float(a["el"]) * float(_yanda[i]), 0, 0)
 		k._uzan_w = _w

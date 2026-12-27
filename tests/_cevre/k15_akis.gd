@@ -10,6 +10,8 @@ var s: Node
 var hata := 0
 var kare := ""
 var gomulu := false               # Bölüm 17'nin içinden (k17_film.gd): yalnız saha oynanır, dönüşte saha_bitti
+var tumu := false                 # kare alırken --an= yok sayılır: bir koşuda bütün anlar çekilir (kuyrukta bir kez beklenir)
+var hiz_kare := 1.0
 signal saha_bitti
 
 
@@ -105,7 +107,7 @@ func _kos() -> void:
 		await _saha([pl.global_position, ch.hud._hedef_ham, ch.bureau.env_node.environment, ch.bureau.visible])
 		return
 	await get_tree().create_timer(1.0).timeout
-	Engine.time_scale = 1.0 if kare != "" else 3.0
+	Engine.time_scale = hiz_kare if kare != "" else 3.0
 	kb = ch.get_node_or_null("KapiBolumu")
 	_bak("kapi bagli", kb != null)
 	if kb == null:
@@ -128,7 +130,7 @@ func _kos() -> void:
 		return _son()
 	s = kb.saha
 	for q in OS.get_cmdline_user_args():
-		if q.begins_with("--an="):
+		if q.begins_with("--an=") and not (tumu and kare != ""):
 			s.atla = q.substr(5)
 	if s.atla == "it":
 		await _bekle(func() -> bool: return s.an != "", 40.0)

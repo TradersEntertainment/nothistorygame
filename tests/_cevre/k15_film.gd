@@ -3,6 +3,27 @@ extends "res://tests/_cevre/k15_akis.gd"
 ## Bölüm 17'nin içinden k17_film.gd kurar. kare boş değilse seçilmiş anlar kaydedilir (film alınmaz).
 
 
+func _init() -> void:
+	tumu = true
+	hiz_kare = 1.5
+
+
+## Söz ya da iş sürerken arka arkaya kareler: ad_1 … ad_n (oyunu bekletmez)
+func _seri(ad: String, n: int, ara: float) -> void:
+	if kare == "" or gomulu:
+		return
+	for i in n:
+		await _sn2(ara)
+		if not is_instance_valid(s):
+			return
+		await _cek("%s_%d" % [ad, i + 1])
+
+
+func _saha(once: Array) -> void:
+	_seri("02s_hat", 14, 6.0)
+	await super(once)
+
+
 func _sn2(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
@@ -154,6 +175,7 @@ func _orta(once: Array) -> void:
 		return _son()
 	await _sn2(0.4)
 	await _git(s.top.to_global(Vector3(2.3, 0, 0.2)), s.nap.global_position + Vector3(0, 1.4, 0))
+	_seri("11_tasima", 6, 2.2)
 	await _izle(func() -> bool: return s.an == "islak", 60.0)
 	await _son_yari(once)
 
@@ -173,8 +195,11 @@ func _izle(bitti: Callable, sn: float) -> void:
 func _son_yari(once: Array) -> void:
 	if not await _an("islak", 60.0):
 		return _son()
+	_seri("12_islak_el", 8, 2.0)
 	await _doldur(true, true)
 	await _nisan(0.0, 6.0, "13_islak")
 	await _sn2(0.6)
 	await _don(s.nap.global_position + Vector3(0, 1.2, 0), 0.8)
+	await _cek("14_camur")
+	_seri("21s_saat", 10, 5.0)
 	await _bekleyis(once)
