@@ -1234,7 +1234,6 @@ func _greek_fire() -> void:
 		return
 	# Süren satır ve açık defter kartı bitsin, sonra uyarı gelir; kalan sözler ve yeni kart yangın sönünce (üçü üst üste biniyordu)
 	_fire_bekler = true
-	hud.kart_beklesin = true
 	var t := 0.0
 	while t < 12.0 and phase == "ditch" and _fire_bekler and (hud.line_open or _vwarn >= 0.0 or is_instance_valid(hud._lore_panel)):
 		await get_tree().process_frame
@@ -1244,9 +1243,9 @@ func _greek_fire() -> void:
 			t += get_process_delta_time()
 	if phase != "ditch" or not _fire_bekler:
 		_fire_bekler = false
-		hud.kart_beklesin = false
 		return
 	_fire_bekler = false
+	hud.kart_beklesin = true      # beklemeden sonra: açık kartı da kapatır, okunması yukarıda beklendi
 	_fire_t = 0.0
 	_fire_at = _hendek_p(clampf(player.global_position.x, -10.0, 10.0), 31.0, 0.5)
 	# Çömlek surdan yay çizerek gelir
@@ -1377,6 +1376,7 @@ func _ladders() -> void:
 	olcer.visible = false
 	hud.add_child(olcer)
 	olcer.place_bottom()
+	var egri_sirada := [false]
 	var sirada := 0.0              # marangoz sıradaki basamağı yerine koyarken ibre yok
 	while rungs < RUNGS:
 		await get_tree().process_frame
@@ -1428,7 +1428,13 @@ func _ladders() -> void:
 			else:
 				bad_rungs += 1
 				Audio.sfx("zirh", -6.5, 1.10)
-				hud.bark("SPK_USTA", "D32O_U_RUNG_BAD", 3.0)
+				# Aynı basamak hâlâ eğriyken söylenir: 15 sn sıra bekleyip iş bittikten sonra, manto itilirken geliyordu
+				if not egri_sirada[0]:
+					egri_sirada[0] = true
+					var n0 := rungs
+					sozler.ekle([["SPK_USTA", "D32O_U_RUNG_BAD"]], {"one": 3, "is": true, "gecerli": func() -> bool:
+						egri_sirada[0] = false
+						return phase == "rungs" and rungs == n0})
 			_update_objective()
 		_rung_press = false
 	olcer.queue_free()
@@ -1443,7 +1449,7 @@ func _ladders() -> void:
 	sozler.ekle([["SPK_NIHAT", "D32O_N_DITCH"]], {"one": 1, "is": true})
 	var manto_ok := false
 	var itiyor := false
-	Walker.go(usta, MANTLET_TO + Vector3(-2.9, 0, 3.4), 1.9)      # usta mantonun ardından kıyıya gelir, son sözünü orada söyler
+	Walker.go(usta, MANTLET_TO + Vector3(0.6, 0, 4.2), 1.9)      # usta mantonun ardından kıyıya gelir, son sözünü orada söyler (iten askerlerin arasında, açıkta)
 	_update_objective()
 	t = 0.0
 	while mantlet.global_position.z > MANTLET_TO.z + 0.2:
