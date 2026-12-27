@@ -431,6 +431,13 @@ const POZ_EK := [
 	[-0.06, 0.04, -0.25, 0.25, -0.35, -1.15, 0.0, 0.1, 0.1, 0.4],      # 14 sol
 	[-0.05, 0.08, -0.06, 0.04, -1.75, -0.35, -0.45, 0.0, -0.6, 0.1],    # 15 sağ avuç karşıya, yana süpürür (ret)
 	[-0.06, 0.04, 0.05, 0.1, -0.35, -2.1, 0.0, -0.45, 0.1, -0.6],       # 16 sol
+	[0.0, 0.17, -0.06, 0.04, -1.4, -0.35, -0.4, 0.0, 0.25, 0.1],        # 17 sağ el belin önünde ölçer ("şu kadar", ince iş)
+	[-0.06, 0.04, 0.05, 0.19, -0.35, -1.6, 0.0, -0.35, 0.1, 0.25],      # 18 sol
+	[-0.02, 0.24, -0.06, 0.04, -1.3, -0.35, 0.15, 0.0, 0.95, 0.1],      # 19 sağ avuç yanda yukarı açılır ("ne yapalım", "işte böyle")
+	[-0.06, 0.04, 0.02, 0.26, -0.35, -1.5, 0.0, 0.15, 0.1, 0.95],       # 20 sol
+	[-0.16, 0.12, -0.06, 0.04, -1.2, -0.35, -0.3, 0.0, -0.75, 0.1],     # 21 sağ avuç aşağı bastırır ("sakin", "tamam")
+	[-0.06, 0.04, -0.1, 0.14, -0.35, -1.45, 0.0, -0.35, 0.1, -0.75],    # 22 sol
+	[-0.06, 0.04, -0.3, 0.1, -0.35, -1.7, 0.0, -0.5, 0.1, 0.0],         # 23 boş el öbür eldeki yaprağın satırını gösterir (yeri GDeri'den)
 ]
 const POZ_EK_EL := ["r", "l", "r", "l", "r", "l"]
 const GOSTER := [0.10, 0.07, 0.2, -0.5]   # öbür elinde bir şey gösterirken anlatan kol: öne, yana, dirsek, dışa burulma (rad); el eşyanın arkasında kalmasın
@@ -443,24 +450,225 @@ const TUR_PUAN := 4.0                    # yön, sayı, ret, soru sözcüğü ol
 const EL_DEGIS := 0.7                    # aynı elle iki jestten sonra araya giren jestin öbür ele geçme olasılığı
 const ISARET_BAK := Vector2(0.3, 0.45)   # rad: yön gösterirken göz de o yana gider, sonra muhataba döner
 const ISARET_BAK_SN := Vector2(0.8, 5.0) # sn: süresi; iki bakış arası en az
-const DIN_EN := 1.5                      # sn, söz sürerken jestsiz ara (kolun iniş ve kalkışı içinde); aşan yere tek elli kısa jest konur
+static var DINLEN := not OS.has_environment("RIG_DINLEN0")      # 9. bölüm
+static var DIN_EN := 1.1 if DINLEN else 1.5      # sn, söz sürerken jestsiz ara (kolun iniş ve kalkışı içinde); aşan yere tek elli kısa jest konur
 const BOSLUK_SN := Vector2(1.1, 1.8)     # sn, o jestin süresi
 const KAGIT_INIS := 0.55                 # karşıdakine gösterilen yaprak (form, ferman) göğüs hizasından üst kolun bu payı kadar aşağıda
 const KAGIT_YATIK := 0.40                # geriye yatması (eğim); eskisi GDeri.GOSTER_YATIK
-const EL_TAVAN := 1.90                   # rad, üst kol ile ön kolun aşağıdan toplam kalkışı; üstünde parmaklar çeneye geliyor
+static var EL_TAVAN := 1.62 if DINLEN else 1.90   # rad, üst kol ile ön kolun aşağıdan toplam kalkışı; üstünde parmaklar çeneye geliyor
 const EL_TAVAN_SOL := 0.3                # Rig'in sol dirseği modelde az bükülür
 const RET_YOL := 0.4                    # rad, süpürmenin yarı yolu (üst kolun burulması)
 const IKI_PAY := 0.35                   # iki elle anlatma olasılığının çarpanı
 const ES_GEC := Vector2(0.15, 0.45)     # sn, iki elli jestte öbür el bu kadar geç kalkar ve erken iner
-const TUT_SORU := Vector2(0.9, 1.5)     # sn, sorudan sonra el havada cevabı bekler
+static var TUT_SORU := Vector2(0.5, 0.9) if DINLEN else Vector2(0.9, 1.5)     # sn, sorudan sonra el havada cevabı bekler
 const TUT_SON := Vector2(0.25, 0.6)     # sn, öbür sözlerden sonra
 const GEZ_SN := Vector2(0.45, 0.9)      # sn, tutulan elin yer değiştirme aralığı
-const GEZ := Vector3(0.05, 0.15, 0.14)  # rad, omuz, dirsek, burulma
+static var GEZ := Vector3(0.07, 0.2, 0.2) if DINLEN else Vector3(0.05, 0.15, 0.14)  # rad, omuz, dirsek, burulma
 const VURUS_ILK := 1.0                  # jestteki ilk vuruş; sonrakiler
 const VURUS_SONRA := 0.5
 ## Dinleyenin başı: bakış konuşandayken küçük yana yatış ve kıpırtılar
 const DINLE_SN := Vector2(1.4, 3.2)
 const DINLE := Vector3(0.045, 0.05, 0.075)      # rad: eğilme, dönme, yatma
+
+
+## ---- 9) TEKRAR YOK, DONMA YOK, GERÇEK DİNLENME YERİ ------------------------------------------------------------------
+## Kör izleyicinin beş notu: el bir pozda 1,5-3 sn donuyordu; boş el uyluğun önünde bilekten kırık asılıydı; bütün eklemler aynı anda
+## ve çok çabuk oynuyordu; aynı jest iki kez geliyordu; bir şey gösteren kol taş gibiydi. Kişiye göre kural yok, yalnız bu tablolar.
+## RIG_DINLEN0=1: eskisi (DINLEN)
+## Boş elin yeri: giysi türü -> [yer, pay]. yan: yanda, bilek düz; bel: kalçada; kusak: kemerde; kenar: kaftanın ya da ceketin kenarını
+## tutar. Bir eşya gösterenin eli eşyanın arkasına ve altına girmez
+const YER_PAY := {
+	"ceket": [["yan", 0.5], ["kenar", 0.3], ["bel", 0.2]],
+	"kaftan": [["yan", 0.35], ["kusak", 0.3], ["kenar", 0.35]],
+	"pelerin": [["yan", 0.55], ["kenar", 0.45]],
+	"esya": [["yan", 0.7], ["bel", 0.3]],
+	"toga": [["kenar", 0.7], ["kusak", 0.3]],
+}
+## Omuzdan sarkan örtü giyenler: boş el örtünün kıvrımını tutar (toga, himation), kol örtünün yanında düz sarkmaz
+const YER_SINIF := {"sezar": "toga", "sokrates": "toga", "diyojen": "toga", "minotto": "toga"}
+const YER_PARMAK := {"kusak": 1.2, "kenar": 2.5, "kivrim": 2.6}      # parmak kıvrımı (rahat elin katı); öbürlerinde 1
+static var KIVRIM := Vector3(0.265, 0.03, 0.55)      # m: örtünün göğüsteki kıvrımını tutan el (yükseklik, yan); avuç payının çarpanı. Örtülüde "kusak"ın yerine
+static var KENAR_ORTU := Vector3(0.07, 0.15, 0.6)      # örtülünün öbür eli kumaşı belinin yanında toplar (iki el birden göğüste durmasın)
+static var GOG_KOL := 0.25               # m: göğüste kavuşuk kollar (el omzun 9 cm altındaydı, kendine sarılır gibi)
+static var KENAR := Vector3(0.2, 0.135, 0.6)      # m: kalçadan yükseklik, orta çizgiden yan (kenarın üstü); avuç payının çarpanı
+const YAN_ACI := {"l": 0.6, "r": 0.85}      # rad: yandaki el giysinin tam yanından bu kadar önde (iki yan aynı değil)
+const YAN_ERIM := {"l": 0.975, "r": 0.945}   # kolun boyu bu kadar açık (dirsek az bükük)
+const YAN_ON := 0.07                     # m: yandaki el omuzdan en çok bu kadar önde (göbekli modelde el karnın ilerisine gelmesin)
+const YAN_EN := 0.05                     # m: yandaki el omuzdan en çok bu kadar dışarıda (çok açık kol olmasın)
+const KIPIR_SN := Vector2(0.8, 1.5)      # sn: dinlenen el bu aralıkla biraz yer değiştirir
+const KIPIR := Vector3(0.025, 0.022, 0.22)      # m yana, m yukarı, rad (bilekten)
+const KIPIR_VUR := 0.016                 # m: öbür elin vurgusuna küçük karşılık (yukarı ve öne)
+## Uzun süre anlatmayan el başka yere geçer (kuşaktan yana, kenardan kemere): sn, konuşurken ve susarken; geçiş sn
+const YER_DEGIS := [Vector2(2.0, 3.2), Vector2(4.5, 8.0)]
+const YER_GEC := 0.95
+const PARMAK_KIPIR := Vector2(0.72, 1.12)       # parmak kıvrımının gezindiği aralık
+const JEST_CIK := 0.75                    # sn, dinlenen elin jeste geçmesi ve dönmesi
+## Kolun bir pozdan öbürüne geçişi: süre x + y * açı (z ile w arası); eklemler sırayla başlar; büyük kalkışta kol önce azıcık geri
+## gider, sonunda azıcık aşıp yerine oturur
+const GECIS := Vector4(0.36, 0.3, 0.46, 0.95)
+const SIRA := [0.0, 0.0, 0.06, 0.11, 0.15, 0.0]      # sn: omuz (öne, yana), dirsek, burulma, avuç, el ağırlığı
+const GECIS_ON := 0.05
+const GECIS_SON := 0.05
+const GECIS_OM := 13.0
+const HAZIR := 0.55                      # sn, jest sözden bu kadar önce kalkmaya başlar
+## Tutulan jest gevşer: x sn'den sonra y sn'ye dek kol dinlenmeye z payı kadar yaklaşır, avuç kapanmaya başlar
+const GEVSE := Vector3(0.7, 2.2, 0.38)
+## İki elli jestte eller göğsün önünde üst üste biniyordu: [yana, dışa burulma, dirsek] eki
+const IKI_AC := Vector3(0.08, 0.32, 0.18)
+const UZUN := 1.35                       # sn, bir jest pozunun en uzun tutuluşu
+const BAS_ERKEN := 0.45                  # sn, göz, baş ve gövde öbekten bu kadar önce döner
+const ARA_VUR := 0.5                     # sn, jest içindeki küçük vuruşların arası (sesin tepelerinde; yoksa eşit aralıkla)
+const ARA_VUR_GUC := Vector2(0.45, 0.8)  # JP_VURUS'un payı
+const VUR_BILEK := 0.22                  # rad, vuruşta avucun dönüşü
+## Aynı kişi bu kadar sn susmadıkça aynı pozu ikinci kez yapmaz (sözlük biterse en eskisi gelir)
+const SOHBET_ARA := 20.0
+const GENEL_POZ := {"r": [5, 8, 17, 19, 21], "l": [7, 10, 18, 20, 22], "iki": [9]}
+const POZ_ES := {5: 7, 7: 5, 8: 10, 10: 8, 11: 12, 12: 11, 13: 14, 14: 13, 15: 16, 16: 15, 17: 18, 18: 17, 19: 20, 20: 19, 21: 22, 22: 21}
+const POZ_EK_BICIM := [2, 2, 0, 0, 0, 0, 3]      # 17-23: elin biçimi
+const KALP := 6
+const SATIR := 23
+const BUYUK := [8, 9, 10, 13, 14, 15, 16, 19, 20]      # ağırlığın o yandaki bacağa geçtiği açık jestler
+const AGIR_BUYUK := 1.2                  # GDeri.DOGAL_SAL'ın payı
+## El kalpte: avuç göğsün üstünde (m: kalçadan yükseklik, orta çizgiyi geçişi), geçiş sn
+static var KALP_YER := Vector2(0.315, -0.005)
+const OZEL_SN := 0.7
+## Satır gösterme: yaprağın üstünde [baş, son] yeri (yaprağın boyu ve eni payıyla: yukarı, elin geldiği yana), parmak ucunun yüzden uzaklığı (m)
+const SATIR_YOL := [Vector2(0.25, 0.34), Vector2(0.15, -0.12)]
+const SATIR_PAY := 0.015
+## Bir şey gösteren kol: sözün öbeklerinde biraz uzatır, indirir, geri çeker (m yukarı, m öne, rad geriye yatış); susunca iner
+const TUT_POZ := [Vector3(0.0, 0.045, 0.0), Vector3(-0.045, 0.0, 0.10), Vector3(0.015, 0.025, -0.06), Vector3(-0.02, 0.06, 0.05), Vector3(0.01, -0.02, 0.12)]
+const TUT_SUS := Vector3(-0.045, -0.01, 0.08)
+const TUT_KIPIR := Vector3(0.012, 0.012, 0.05)
+const TUT_SN := Vector2(1.0, 1.7)
+const TUT_W := 4.0
+const TUT_VUR := Vector2(-0.012, 0.018)  # m, vurguda yukarı ve öne
+
+
+## Boş elin yeri: sinif YER_PAY'dan, obur öbür elin yeri (ikisi aynı yerde durmaz), r 0-1
+static func yer_sec(sinif: String, obur: String, r: float) -> String:
+	var ag: Array = []
+	var top := 0.0
+	for e: Array in YER_PAY[sinif]:
+		var a := float(e[1])
+		if e[0] == "yan" and obur == "yan":
+			a *= 0.25      # iki kol iki yanda aynalı sarkmaz
+		if e[0] != "yan":
+			a *= 0.0 if e[0] == obur else (1.5 if obur in ["", "yan"] else 0.4)
+		ag.append(a)
+		top += a
+	var x := r * top
+	for i in ag.size():
+		x -= float(ag[i])
+		if x <= 0.0:
+			return YER_PAY[sinif][i][0]
+	return "yan"
+
+
+## Dinlenen elin küçük yer değiştirmesi (GDeri kol başına bir tane tutar)
+class Kipir extends RefCounted:
+	var x := Vector3.ZERO               # yana, yukarı (m), bilekten (rad)
+	var parmak := 1.0
+	var _v := Vector3.ZERO
+	var _h := Vector3.ZERO
+	var _t := 0.0
+
+	func adim(dt: float, r: RandomNumberGenerator) -> void:
+		if dt <= 0.0:
+			return
+		_t -= dt
+		if _t <= 0.0:
+			_t = r.randf_range(KIPIR_SN.x, KIPIR_SN.y)
+			_h = Vector3(r.randf_range(-1.0, 1.0), r.randf_range(-1.0, 1.0), r.randf_range(-1.0, 1.0)) * KIPIR
+			parmak = r.randf_range(PARMAK_KIPIR.x, PARMAK_KIPIR.y)
+		var d := x - _h
+		var c := _v + d * 4.5
+		var e := exp(-4.5 * dt)
+		x = _h + (d + c * dt) * e
+		_v = (_v - c * (4.5 * dt)) * e
+
+
+## Karşıdakine bir şey gösteren kolun yaşaması (GDeri._goster_tutus): x (yukarı m, öne m, geriye yatış rad)
+class Tutus extends RefCounted:
+	var x := TUT_SUS
+	var _v := Vector3.ZERO
+	var _h := TUT_SUS
+	var _t := 0.0
+	var _n := -1
+	var _kare := -1
+
+	func adim(dt: float, konus: bool, vurgu: float) -> Vector3:
+		var k := Engine.get_process_frames()
+		if k != _kare:
+			_kare = k
+			_t -= dt
+			if _t <= 0.0:
+				_t = randf_range(TUT_SN.x, TUT_SN.y)
+				if konus:
+					var n := randi() % (TUT_POZ.size() - 1)
+					_n = n if n < _n or _n < 0 else n + 1
+					_h = TUT_POZ[_n]
+				else:
+					_h = TUT_SUS + Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * TUT_KIPIR
+			var d := x - _h
+			var c := _v + d * TUT_W
+			var e := exp(-TUT_W * dt)
+			x = _h + (d + c * dt) * e
+			_v = (_v - c * (TUT_W * dt)) * e
+		return x + Vector3(TUT_VUR.x, TUT_VUR.y, 0.0) * vurgu
+
+
+## OTURANIN ELİNDEKİ HAFİF EŞYA AĞIRLIĞI VARMIŞ GİBİ: dürbünü, tüy kalemi, ruloyu bütün konuşma boyunca aynı açıda havada tutuyordu.
+## Eşya çoğu zaman dizde durur; sözün içinde kalkar, bir iki öbek sonra yine iner. x: 0 kalkık, 1 dizde. RIG_ESYADIZ0=1: eskisi
+static var ESYA_DIZ := not OS.has_environment("RIG_ESYADIZ0")
+static var ESYA_DIZ_ZORLA := -1.0        # deneme sahnesi
+const HAFIF_ESYA := ["durbun", "kalem", "rulo", "sise", "ampul", "lamba"]
+const DIZ_KALK_SN := Vector2(1.4, 2.6)   # sn: konuşurken kalkık kalış
+const DIZ_IN_SN := [Vector2(3.0, 6.0), Vector2(2.4, 4.5)]        # sn: dizde kalış (dinlerken, konuşurken)
+const DIZ_KALK := Vector2(0.0, 0.55)     # her kalkış başka yükseklikte (0 en yüksek); dinleyen eşyayı kaldırmaz, dizde azıcık oynatır
+const DIZ_DINLE := Vector2(0.8, 1.0)
+const DIZ_YAT := Vector2(0.0, 0.7)       # kalkıkken DIZ_EGIM'in payı (her kalkışta başka açı)
+const DIZ_KOL := [[-0.45, 0.13, -1.1], [-0.17, 0.17, -0.94]]     # [üst kol öne, yana, dirsek] (rad): kalkık, dizde
+## Bebeğin kolu modelinkinden kısa, eşya da dik durunca alt ucu uyluğa dayanıyor, el dizin 15 cm üstünde kalıyordu: dizdeyken eşya
+## kişinin önüne ve aşağı kayar (m), uzun olan öne yatar (rad)
+const DIZ_ESYA := Vector3(0.0, -0.085, 0.05)
+const DIZ_EGIM := {"durbun": 0.6, "rulo": 0.5}
+const DIZ_W := 4.2                       # 1/sn, inişin yumuşaklığı (0,6-0,8 sn)
+
+class EsyaDiz extends RefCounted:
+	var x := 1.0
+	var _v := 0.0
+	var _h := 1.0
+	var _t := -1.0
+	var _k := false
+	var yat := 0.0                      # kalkıkken eğilme payı
+
+	func adim(dt: float, konus: bool) -> float:
+		_t -= dt
+		if konus != _k:
+			_k = konus
+			_t = minf(_t, randf_range(0.2, 0.9))
+		if _t <= 0.0:
+			var s: Vector2 = DIZ_IN_SN[1 if konus else 0]
+			if not konus:
+				_h = randf_range(DIZ_DINLE.x, DIZ_DINLE.y)
+			elif _h > 0.6:
+				_h = randf_range(DIZ_KALK.x, DIZ_KALK.y)
+				yat = randf_range(DIZ_YAT.x, DIZ_YAT.y)
+				s = DIZ_KALK_SN
+			else:
+				_h = randf_range(0.9, 1.0)
+			_t = randf_range(s.x, s.y)
+		var d := x - _h
+		var c := _v + d * DIZ_W
+		var e := exp(-DIZ_W * dt)
+		x = _h + (d + c * dt) * e
+		_v = (_v - c * (DIZ_W * dt)) * e
+		return x
+
+	func kol(w: float) -> Vector3:
+		var a: Array = DIZ_KOL[0]
+		var b: Array = DIZ_KOL[1]
+		return Vector3(lerpf(a[0], b[0], w), lerpf(a[1], b[1], w), lerpf(a[2], b[2], w))
 
 
 ## Öbeğin türü ve o sözcüğün son hecesi: ks sözcük -> [hece sayısı, son hece], ad sözcük -> yazısı
@@ -547,6 +755,7 @@ class Bas extends RefCounted:
 	var _uzak := false
 	var _uzak_t := 0.0
 	var _dinler := not OS.has_environment("RIG_JESTTUR0")
+	var _oncu := not OS.has_environment("RIG_DINLEN0")
 	var govde := 0.0                    # gövdenin öbek dönüşü (rad; Rig jestin dönüşüne ekler)
 	var agir := 0.0                     # ağırlığın durduğu yan (-1..1) ve payı (GDeri._klip_yolu)
 	var agir_w := 0.0
@@ -558,9 +767,11 @@ class Bas extends RefCounted:
 	var _ah := 1.0
 	var _at := 0.0
 	var _esya_t := -1e9                 # eldeki eşyaya bakışın başı
+	var _esya_son := -1e9
 	var _esya_bakti := false
 	var _isr_t := -1e9                  # gösterdiği yöne bakışın başı ve yönü
 	var _isr_y := 0.0
+	var _agir_pay := AGIR_PAY
 	var _din := Vector3.ZERO            # dinleyenin baş kıpırtısı, hızı, hedefi
 	var _din_v := Vector3.ZERO
 	var _din_h := Vector3.ZERO
@@ -665,9 +876,22 @@ class Bas extends RefCounted:
 		_gh = _gyon * _r.randf_range(GOVDE_DON.x, GOVDE_DON.y)
 		if _t >= _at:
 			_ah = -_ah
+			_agir_pay = AGIR_PAY
 			_at = _t + _r.randf_range(AGIR_SN.x, AGIR_SN.y)
 		if not b[5] and float(b[1]) - float(b[0]) > 0.8 and _r.randf() < OBEK_ONAY:
 			_onay.append([_t0 + float(b[1]), _r.randf_range(OBEK_ONAY_GUC.x, OBEK_ONAY_GUC.y)])
+
+	## Açık, büyük jest başladı (yan: -1 anatomik sağ, 1 sol): ağırlık o yandaki bacağa geçer
+	func agirlik(yan: float) -> void:
+		_ah = yan
+		_agir_pay = AGIR_BUYUK
+		_at = _t + _r.randf_range(AGIR_SN.x, AGIR_SN.y) * 0.6
+
+	## Boş eliyle elindeki yaprağı gösteriyor: gözü de orada
+	func esyaya_bak(sure: float) -> void:
+		_esya_bakti = true
+		_esya_t = _t
+		_esya_son = _t + sure
 
 	## Eliyle bir yanı gösteriyor (yan: -1 anatomik sağ, 1 sol): göz ve gövde kısa süre o yana gider
 	func goster(yan: float) -> void:
@@ -767,7 +991,11 @@ class Bas extends RefCounted:
 			var esya := Vector3.INF
 			for i in _obek.size():
 				var b: Array = _obek[i]
-				if lt >= float(b[0]) - 0.12 and lt < float(b[1]) + 0.1:
+				# Göz ve baş sözden ve koldan önce döner (önceki öbek bitmek üzereyken)
+				var erken := maxf(float(b[0]) - BAS_ERKEN, float(_obek[i - 1][1]) - 0.15 if i > 0 else -1e9) if _oncu else float(b[0]) - 0.12
+				if _oncu and i + 1 < _obek.size() and lt >= maxf(float(_obek[i + 1][0]) - BAS_ERKEN, float(b[1]) - 0.15):
+					continue
+				if lt >= erken and lt < float(b[1]) + 0.1:
 					var u := clampf((lt - float(b[0])) / maxf(float(b[1]) - float(b[0]), 0.1), 0.0, 1.0)
 					hed = Vector3(lerpf(OBEK_BAS, OBEK_BAS if b[5] else OBEK_SON, u), 0.0, float(b[2]))
 					if lt < float(b[4]):
@@ -777,11 +1005,12 @@ class Bas extends RefCounted:
 						if not _esya_bakti and (i > 0 or _obek.size() == 1) and is_instance_valid(rg._held) and not rg._held_read \
 								and not rg._held.has_meta("devir_q"):
 							_esya_bakti = true
-							_esya_t = _t + ESYA_BAK.x
+							_esya_t = _t + ESYA_BAK.x + (BAS_ERKEN if _oncu else 0.0)
+							_esya_son = _esya_t + ESYA_BAK.y
 					break
 			if _t < _isr_t + ISARET_BAK_SN.x:
 				kac = Vector2(_isr_y, 0.0)
-			if _t >= _esya_t and _t < _esya_t + ESYA_BAK.y:
+			if _t >= _esya_t and _t < _esya_son:
 				esya = _esyaya()
 			for p: Array in _tepe:
 				var d := _darbe(lt - float(p[0]), VURGU_IN, VURGU_DON)
@@ -813,7 +1042,7 @@ class Bas extends RefCounted:
 		var gy := _yay(govde, _gv, _gh * ag + (_gyon * GOVDE_VUR * v * ag if konus else 0.0), GOVDE_DON_W, dt)
 		govde = gy.x
 		_gv = gy.y
-		var ay := _yay(agir, _av, _ah * AGIR_PAY, AGIR_W, dt)
+		var ay := _yay(agir, _av, _ah * _agir_pay, AGIR_W, dt)
 		agir = ay.x
 		_av = ay.y
 		agir_w = move_toward(agir_w, ag if konus else 0.0, dt / (1.0 if konus else 1.8))

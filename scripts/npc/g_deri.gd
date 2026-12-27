@@ -592,6 +592,9 @@ func geri_al() -> void:
 		var mi = _gizli[k]
 		if is_instance_valid(mi) and k < _gorunur0.size():
 			(mi as MeshInstance3D).visible = _gorunur0[k]
+			if mi.has_meta("kumas_mat"):
+				(mi as MeshInstance3D).material_override = mi.get_meta("kumas_mat")
+				mi.remove_meta("kumas_mat")
 	for t: Array in _tasinan:
 		var c: Node3D = t[0]
 		if is_instance_valid(c) and is_instance_valid(t[1]):
@@ -622,6 +625,19 @@ func geri_al() -> void:
 	_hepsi.erase(self)
 	kisi.set_meta("gderi_yok", true)
 	queue_free()
+
+
+## Gizlenen eski giysi ağı kumaş malzemesini bırakır. Motor, kumaş gölgelendiricisi (instance uniform) takılı her ağa, ağ gizli
+## olsa bile 256 yerden birini ayırır: 26, 26o, 30, 30o'da yerler dolup görünenlere kalmıyordu ("Too many instances …").
+static var _bos_mat: StandardMaterial3D
+
+static func _kumas_birak(mi: MeshInstance3D) -> void:
+	if not mi.has_meta("kumas_baked") or mi.has_meta("kumas_mat") or OS.has_environment("KUMAS_YER0"):
+		return
+	if _bos_mat == null:
+		_bos_mat = StandardMaterial3D.new()
+	mi.set_meta("kumas_mat", mi.material_override)
+	mi.material_override = _bos_mat
 
 
 ## G25b: kurulumu hemen yap (ilk _process'i beklemeden). Kalabalık pişirme ve portre ikizi için: kişi ağaçta olmalı,
@@ -2221,6 +2237,7 @@ func _kur() -> void:
 		_gorunur0.append(is_instance_valid(mi) and (mi as MeshInstance3D).visible)
 		if is_instance_valid(mi):
 			(mi as MeshInstance3D).visible = false
+			_kumas_birak(mi)
 			menzil = maxf(menzil, (mi as MeshInstance3D).visibility_range_end)
 	if menzil > 0.0:
 		for n in model.find_children("*", "GeometryInstance3D", true, false):
@@ -9806,6 +9823,9 @@ func _fxd_parmak() -> void:
 				z["yan"] if not rig.halk_ayna else ("l" if z["yan"] == "r" else "r")):
 			h = 0.2 + 0.18 * (0.5 + 0.5 * sin(_t_sohbet + float(get_instance_id() % 63) * 0.1))      # söze göre biraz açılıp gevşer
 			z["jbic"] = (z.get("jbic", Vector3.ZERO) as Vector3).move_toward(SOHBET_EL[rig.activity][1], dt / 0.2)
+		if _el_din and not irk and not _fx3a0 and _seyrek <= 1:
+			# Dinlenen elin parmakları yerine göre kıvrılır ve ara sıra gevşer
+			h += (float(z.get("din_k", 1.0)) - 1.0) * (1.0 - smoothstep(0.1, 0.5, minf(rig.jest_agirlik(z["yan"]), 1.0)))
 		var kos := 0.0 if irk or not KOSU_EL else float(z.get("sl_w", 0.0)) * smoothstep(0.0, 1.0, _sl_k)      # G43 KOŞU ELİ
 		h = lerpf(h, KOS_KAT, kos)
 		k = move_toward(k, h, dt * (1.0 - ACIK_KAT if irk or _fx3a0 else 1.0) / (ACIK_T if h < k else ACIK_DON_T) * (2.0 if h > 1.0 or k > 1.0 else 1.0))
@@ -9914,8 +9934,12 @@ const TEK_EL := {"l": [1, 3], "r": [2, 4]}      # eşyayı tutan kol -> öbür e
 var _tek := ""
 
 func _el_tur_sec() -> void:
+	_din_yer.clear()
 	if _tek != "":
 		_el_tur = TEK_EL[_tek][_fxd_onde_rng.randi() % 2]
+		if _el_din and is_instance_valid(rig._held):
+			_el_tur = TEK_EL[_tek][0]
+			_din_yer_sec("l" if _tek == "r" else "r")
 		return
 	if not _dogal44 or (ad in ONDE_MODEL and not kisi.has_meta("el_tur")):
 		return
@@ -9930,7 +9954,23 @@ func _el_tur_sec() -> void:
 		x -= float(EL_PAY[i])
 		if x <= 0.0:
 			_el_tur = i if i in [0, 6] or not (ad in EL_BOLYEN or _el_pelerinli()) else 0
-			return
+			break
+	if _ortulu():
+		_ortu_yer()
+
+
+## Omuzdan sarkan örtü giyen (toga, himation): boş kol örtünün yanında düz sarkmaz; beklerken de sözün başında da kıvrımı tutar
+func _ortulu() -> bool:
+	return _el_din and KonusGovde.YER_SINIF.has(ad)
+
+
+func _ortu_yer() -> void:
+	var ev: Array = EL_TUR[_soz_tur if _soz_tur >= 0 else _el_tur]
+	for k in 2:
+		if ev[k] == "":
+			_din_yer_sec("l" if k == 0 else "r")
+		elif not _din_yer.is_empty() or ev[1 - k] == "":
+			_din_yer["l" if k == 0 else "r"] = ev[k]
 
 
 ## Giysinin ön yüzü (model birimi, kalçadan öne): yükseklik h (m) çevresindeki bant, orta çizgiye yakın köşeler
@@ -9944,8 +9984,31 @@ func _el_on_d(h: float) -> float:
 		for k: Vector2i in izg:
 			if absf((float(k.x) + 0.5) * hb * ws - h) <= 0.05 and float(izg[k]) * ws <= 0.13:
 				en = maxf(en, float(k.y + 1) * zb)
-		_el_on[h] = en if en > -INF else 0.14 / ws
+		# Önü açık frakta o yükseklikte yalnız arka etek var: derinlik 0 çıkıp sıfıra bölünüyor, kol havaya fırlıyordu (Edison)
+		_el_on[h] = 0.14 / ws if en == -INF else (en if en > 0.04 / ws else 0.1 / ws)
 	return _el_on[h]
+
+
+## Giysinin ön yüzü orta çizgiden y (m) yanda ve oradaki yüzey yönü: [ileri, dışa eğim]. _el_on_d karnın en ileri noktasıdır; göbekli
+## modelde yandaki el (ceketin kenarı, kuşak) onunla kumaşın ilerisinde havada kalıyordu
+func _el_on_y(h: float, y: float) -> Vector2:
+	var k := Vector2(h, y)
+	if not _el_on.has(k):
+		var ws := float(_sark_o.get("ws", 1.0))
+		var izg: Dictionary = _sark_o.get("izg", {})
+		var hb := float(_sark_o.get("hb", 0.01 / ws))
+		var zb := float(_sark_o.get("zb", 0.02 / ws))
+		var d: Array = [-INF, -INF, -INF]
+		for i: Vector2i in izg:
+			if absf((float(i.x) + 0.5) * hb * ws - h) <= 0.04:
+				for n in 3:
+					if float(izg[i]) * ws >= y + (n - 1) * 0.04:
+						d[n] = maxf(d[n], float(i.y + 1) * zb)
+		var en := _el_on_d(h)
+		for n in 3:
+			d[n] = minf(d[n], en) if d[n] > 0.04 / ws else en
+		_el_on[k] = Vector2(lerpf(d[0], d[1], 0.5), clampf((d[0] - d[2]) * ws / 0.08, 0.0, 0.9))
+	return _el_on[k]
 
 
 ## JEST YAPMAYAN EL YERİNDE KALIR: konuşma başlayınca iki el birden kuşaktan iniyor, anlatmayan kol yanda kalas gibi sarkıyordu.
@@ -9967,6 +10030,99 @@ var _torende := false      # tam dik duran nöbetçi: boş eli yanında kalır
 var _yan_w := 0.0
 var _yan_acik := 0.0
 var _soz_tur := -1                         # söz sürerkenki tek elli duruş (EL_TUR sırası)
+
+## DİNLENEN ELİN GERÇEK YERİ (KonusGovde.YER_PAY): kol -> yer. Söz sürerken seçilir, her jestten sonra el başka yere dönebilir; söz bitince
+## orada kalır. Giysinin dışına sarkan kol artık uyluğun önüne değil, giysinin yanına düz bilekle iner
+static var _el_din := KonusGovde.DINLEN and not _elyan0
+var _din_yer := {}
+var _ozel_w := 0.0         # "l" kolunun özel jesti: el kalpte ya da öbür eldeki yaprağın satırında
+var _ozel_y := ""
+var _ozel_t := 0.0
+var _kp_iki = null         # kavuşuk iki elin ortak kıpırtısı
+var _tut_can = null          # karşıdakine bir şey gösteren kolun yaşaması (KonusGovde.Tutus)
+
+
+func _din_yer_sec(yan: String) -> void:
+	var sinif := "kaftan" if etekli(ad) else "ceket"
+	if _tek != "" and is_instance_valid(rig._held):
+		sinif = "esya"
+	elif ad in EL_BOLYEN or ad in ONDE_MODEL or _el_pelerinli():
+		sinif = "pelerin"
+	elif KonusGovde.YER_SINIF.has(ad):
+		sinif = KonusGovde.YER_SINIF[ad]
+	var ob := "r" if yan == "l" else "l"
+	var ov: String = EL_TUR[_soz_tur if _soz_tur >= 0 else _el_tur][0 if ob == "l" else 1]
+	_din_yer[yan] = KonusGovde.yer_sec(sinif, str(_din_yer.get(ob, ov if ov != "" else "yan")) if _tek == "" else "", _fxd_onde_rng.randf())
+
+
+## Uzun süre anlatmayan el başka bir yere geçer (öbür el konuşurken karnın üstünde 4 sn yapışık duruyordu)
+func _yer_degis(z: Dictionary, ev: Array, yer_: String) -> void:
+	if _fxd_onde_rng == null:
+		return
+	var yan: String = z["yan"]
+	var ar: Vector2 = KonusGovde.YER_DEGIS[0 if rig._konus0 else 1]
+	if _fxd_ow < 0.95 or _yan_w < 0.95 or yan == _tek or (ev[0] != "" and ev[1] != "") or float(z.get("ond_jw", 0.0)) > 0.02 \
+			or rig.jest_agirlik(yan) * _w2k > 0.02 or z.get("ik_bu", false) or z.has("dy_b"):
+		z["yer_t"] = _fxd_onde_rng.randf_range(ar.x, ar.y)
+		return
+	z["yer_t"] = minf(float(z.get("yer_t", ar.y)), ar.y) - _yan_dt
+	if float(z["yer_t"]) > 0.0:
+		return
+	z["yer_t"] = _fxd_onde_rng.randf_range(ar.x, ar.y)
+	var vardi := _din_yer.has(yan)
+	var es: String = _din_yer.get(yan, yer_ if yer_ != "" else "yan")
+	var ob := "r" if yan == "l" else "l"
+	var obur: String = _din_yer.get(ob, ev[0 if ob == "l" else 1])
+	for _d in 4:
+		_din_yer_sec(yan)
+		if _din_yer[yan] != es and not (_din_yer[yan] == "yan" and obur in ["", "yan"] and _tek == ""):
+			if _din_yer[yan] == "yan":
+				z["yan_ac"] = 1.0
+				z["yan_s"] = 1.0
+				z["yan_t"] = 0.0
+			return
+	if vardi:
+		_din_yer[yan] = es
+	else:
+		_din_yer.erase(yan)
+
+
+## Boş elin gösterdiği satır: [nokta, yüzün normali] (iskelet uzayı); yaprak yoksa boş
+func _satir_yer(skel_inv: Transform3D, up: Vector3, fwd: Vector3, dis: Vector3) -> Array:
+	if not is_instance_valid(rig._held) or rig._held_read or rig._held.get_child_count() == 0:
+		return []
+	var m := rig._held.get_child(0) as Node3D
+	if m == null:
+		return []
+	var k := _yaprak(m)
+	var ex := _goster_eksen(k)
+	if ex.is_empty():
+		return []
+	var gm := skel_inv * m.global_transform
+	var U := gm.basis[ex[0]] * k.size[ex[0]]
+	var M := gm.basis[ex[1]] * k.size[ex[1]]
+	var N := gm.basis[ex[2]].normalized()
+	U *= signf(U.dot(up) + 1e-9)
+	M *= signf(M.dot(dis) + 1e-9)
+	N *= signf(N.dot(fwd) + 1e-9)
+	var s: Vector2 = (KonusGovde.SATIR_YOL[0] as Vector2).lerp(KonusGovde.SATIR_YOL[1], smoothstep(0.5, 1.4, _ozel_t))
+	return [gm * k.get_center() + U * s.x + M * s.y + N * (KonusGovde.SATIR_PAY / maxf(skel.global_transform.basis.get_scale().x, 0.0001)), N]
+
+
+## İşaret parmağının ucu (elin kendi uzayında, iskelet ölçüsünde)
+func _uc_l(z: Dictionary, kb: Dictionary) -> Vector3:
+	var el := skel.get_bone_global_pose(z["kem"][2])
+	var uc := Vector3.INF
+	var kok := Vector3.ZERO
+	for e: Array in kb["eklem"]:
+		if e[4] == "Index":
+			var o := skel.get_bone_global_pose(e[0]).origin
+			kok = uc if uc != Vector3.INF else o
+			uc = o
+	if uc == Vector3.INF:
+		return kb["avuc_l"]
+	return el.basis.orthonormalized().inverse() * (uc + (uc - kok) * 0.8 - el.origin)
+
 
 func _soz_tur_sec() -> int:
 	# Dinlenen el, anlatanın öbürü
@@ -10037,12 +10193,14 @@ func _fxd_onde(katman1: bool) -> void:
 					if _fxd_onde_rng != null:
 						_el_tur_sec()
 			var konus: bool = kisi.get("talking") == true or kisi.get("chatting") == true or rig.soz_tut()
+			if _el_din and konus and _din_yer.is_empty() and (EL_TUR[_el_tur][0] == "" or EL_TUR[_el_tur][1] == ""):
+				_din_yer = {"l": "yan" if EL_TUR[_el_tur][0] == "" else EL_TUR[_el_tur][0], "r": "yan" if EL_TUR[_el_tur][1] == "" else EL_TUR[_el_tur][1]}
 			_fxd_onde_sus = 0.0 if konus else _fxd_onde_sus + dt
 			_fxd_onde_t += dt
 			if _fxd_onde_durum < 0:
 				_fxd_onde_rng = RandomNumberGenerator.new()
 				_fxd_onde_rng.seed = hash(str(kisi.name) + ad)
-				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < (0.88 if _dogal44 else 0.5) else 0
+				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < (0.88 if _dogal44 else 0.5) or _ortulu() else 0
 				_el_tur_sec()
 				if akt >= 0:
 					_fxd_onde_durum = 1
@@ -10070,7 +10228,7 @@ func _fxd_onde(katman1: bool) -> void:
 						_el_tur_sec()
 					var ar := ONDE_SURE if _fxd_onde_durum == 1 else ONDE_BOS
 					_fxd_onde_kalan = _fxd_onde_rng.randf_range(ar.x, ar.y)
-					if not _elyan0 and _fxd_onde_durum == 0 and _yan_acik > 0.3:
+					if not _elyan0 and _fxd_onde_durum == 0 and (_yan_acik > 0.3 or _ortulu()):
 						_fxd_onde_kalan = 0.1      # kolları geniş giysinin dışında duran kişide iki kol birden sarkmaz
 			if _konusel:
 				# Söz başında elini kuşağa koymuş olan orada bırakır; söz sürerken yeni duruşa geçilmez. İki kollu duruşta (kavuşuk, eller
@@ -10094,6 +10252,17 @@ func _fxd_onde(katman1: bool) -> void:
 					elif konus and iki and _soz_tur < 0 and _fxd_ow <= 0.0:
 						_soz_tur = _soz_tur_sec()
 						_fxd_onde_coz = false
+						if _el_din:
+							_din_yer = {"l" if EL_TUR[_soz_tur][0] == "" else "r": "kenar" if _ortulu() else "yan"}
+							_din_yer_sec("r" if EL_TUR[_soz_tur][0] == "" else "l")
+					if _el_din and _fxd_onde_sus >= ONDE_SUS and not _din_yer.is_empty() and _tek == "":
+						if akt >= 0:
+							if _fxd_ow <= 0.0:
+								_din_yer.clear()
+							else:
+								ok = false
+						elif _din_yer.get("l") == "yan" and _din_yer.get("r") == "yan":
+							_fxd_onde_kalan = minf(_fxd_onde_kalan, 1.0)      # iki kol da yanda: bir el az sonra yer bulur
 					ok = ok and not _fxd_onde_coz and (_fxd_onde_sus < ONDE_SUS and (not iki or _soz_tur >= 0 or _fxd_ow > 0.3) or _fxd_onde_sus >= ONDE_SUS and _fxd_onde_durum == 1)
 			else:
 				ok = ok and _fxd_onde_durum == 1 and _fxd_onde_sus >= ONDE_SUS
@@ -10102,7 +10271,16 @@ func _fxd_onde(katman1: bool) -> void:
 		_yan_dt = dt
 	else:
 		_yan_dt = 0.0
-	if _fxd_ow <= 0.0 and _yan_w <= 0.0:
+	if _el_din and not katman1:
+		var oz: bool = rig._jest_gi in [KonusGovde.KALP, KonusGovde.SATIR] and rig._konus0 and rig.lock - rig.emote_govde <= int(is_instance_valid(rig._held)) \
+			and rig.jest_agirlik("l") > 0.15 and rig.activity == "" and rig.speed <= YURU_ESIK
+		if oz and _ozel_w <= 0.0:
+			_ozel_y = "kalp" if rig._jest_gi == KonusGovde.KALP else "satir"
+			_ozel_t = 0.0
+		_ozel_t += _yan_dt
+		oz = oz and _ozel_y == ("kalp" if rig._jest_gi == KonusGovde.KALP else "satir")
+		_ozel_w = move_toward(_ozel_w, 1.0 if oz else 0.0, _yan_dt / KonusGovde.OZEL_SN)
+	if _fxd_ow <= 0.0 and _yan_w <= 0.0 and _ozel_w <= 0.0:
 		return
 	var yan_top := 0.0
 	if _sark_o.is_empty():
@@ -10129,14 +10307,61 @@ func _fxd_onde(katman1: bool) -> void:
 			continue
 		var ev: Array = EL_TUR[_soz_tur if _soz_tur >= 0 else _el_tur]
 		var yer_: String = ev[0] if z["yan"] == "l" else ev[1]
+		var ozel := smoothstep(0.0, 1.0, _ozel_w) if z["yan"] == "l" and not katman1 else 0.0
+		if _el_din and not katman1 and _yan_dt > 0.0:
+			_yer_degis(z, ev, yer_)
+		if _el_din and not _din_yer.is_empty():
+			if not katman1:
+				# Kol jestteyken dönüş yeri yeniden seçilir
+				var jt: float = minf(rig.jest_agirlik(z["yan"]), 1.0) * clampf(_w2k, 0.0, 1.0)
+				if jt > 0.97 and minf(jt, float(z.get("ond_jw", 0.0))) > 0.97 and not z.get("yer_j", false):
+					z["yer_j"] = true
+					_din_yer_sec(z["yan"])
+				elif jt < 0.3:
+					z["yer_j"] = false
+			yer_ = _din_yer.get(z["yan"], yer_)
+			if yer_ == "yan":
+				yer_ = ""
+		if yer_ == "kusak" and _ortulu():
+			yer_ = "kivrim"
+		var kp: Variant = null
+		if _el_din:
+			if not z.has("kp"):
+				z["kp"] = KonusGovde.Kipir.new()
+			kp = z["kp"]
+			if _yan_dt > 0.0:
+				if _fxd_onde_rng != null:
+					kp.adim(_yan_dt, _fxd_onde_rng)
+				z["din_k"] = move_toward(float(z.get("din_k", 1.0)), float(KonusGovde.YER_PARMAK.get(yer_, 1.0) if _fxd_ow > 0.3 else 1.0) * kp.parmak, _yan_dt * 0.6)
+			if yer_ in ["on", "gog"]:      # kavuşuk eller birlikte kıpırdar
+				if _kp_iki == null:
+					_kp_iki = kp
+				kp = null
+		if ozel > 0.0:
+			yer_ = _ozel_y
+		elif _el_din:
+			# Dinlenme yeri jest araya girmeden değişti: el eski yerinden (ya da giysinin içinde sarkan kolun açısından) yenisine gider.
+			# Katman değişince de sürer: yarım kalan geçiş sonraki sözün ilk karesinde eli sıçratıyordu
+			var yk: String = yer_ if yer_ != "" else "yan"
+			if _kare_no() - int(z.get("dy_k", -9)) > 3:
+				z.erase("dy_b")
+			elif z.get("dy", yk) != yk and float(z.get("ond_jw", 0.0)) < 0.5:
+				z["dy_b"] = [float(z.get("dy_w", 0.0)), z.get("dy_p", [])]
+				z["dy_u"] = 0.0
+			z["dy"] = yk
+			z["dy_k"] = _kare_no()
+			z["dy_w"] = 0.0
 		if (yer_ == "" and _yan_w <= 0.0) or (not katman1 and z.get("ik_bu", false)):
 			continue
 		var jw := 0.0 if katman1 else minf(rig.jest_agirlik(z["yan"]), 1.0) * clampf(_w2k, 0.0, 1.0)
 		if not _elyan0:
 			# Eşyası olan kişi hep bebek katmanında: söz başında jest ağırlığı bir karede 1 oluyor, kemerdeki el yana ışınlanıyordu
-			jw = jw if katman1 else move_toward(float(z.get("ond_jw", jw)), jw, _yan_dt / JEST_CIK)
+			jw = jw if katman1 else move_toward(float(z.get("ond_jw", jw)), jw, _yan_dt / (KonusGovde.JEST_CIK if _el_din else JEST_CIK))
 			z["ond_jw"] = jw
-		var w := ow * (1.0 - jw)
+			if _el_din:
+				z["yan_j"] = 0.6 if jw > 0.02 else maxf(0.0, float(z.get("yan_j", 0.0)) - _yan_dt)
+				jw = smoothstep(0.0, 1.0, jw)
+		var w := ozel if ozel > 0.0 else ow * (1.0 - jw)
 		if w <= 1e-4 and _yan_w <= 0.0:
 			continue
 		var kem: Array = z["kem"]
@@ -10149,10 +10374,12 @@ func _fxd_onde(katman1: bool) -> void:
 			continue
 		dis = dis.normalized()
 		var yan_ := 0.0
-		if _yan_w > 0.0:
+		if _yan_w > 0.0 and ozel <= 0.0:
 			var yh := smoothstep(YAN_ACIK.x, YAN_ACIK.y, (skel.get_bone_global_pose(kem[2]).origin - g0.origin).dot(dis) * ws)
 			# Bir kez öne gelen el, kol YAN_BIRAK sn hep içeride kalana dek orada durur (salınımla gidip gelmesin)
-			if yh > 0.4:
+			if _el_din and float(z.get("yan_j", 0.0)) > 0.0:
+				pass      # jestin açtığı kol "giysinin dışına sarkan kol" sayılmaz
+			elif yh > 0.4:
 				z["yan_ac"] = 1.0
 				z["yan_t"] = 0.0
 			else:
@@ -10186,6 +10413,8 @@ func _fxd_onde(katman1: bool) -> void:
 			var yk := Kavrama.avuc_yari(kb)
 			var on_ := KAVUS_PAY + yk + (2.0 * yk + KAVUS_ARA if z["yan"] == "r" else 0.0)
 			var c := hip + up * (KAVUS_YUK / ws) + fwd * (_fxd_onde_d + on_ / ws) + dis * ((KAVUS_YAN.y if z["yan"] == "r" else KAVUS_YAN.x) / ws)
+			if _kp_iki != null and _el_din:
+				c += (up * _kp_iki.x.y + dis * (_kp_iki.x.x if z["yan"] == "l" else -_kp_iki.x.x)) * (0.7 / ws)
 			c += p - (hip + up * (ONDE_YUK / ws) + fwd * (_fxd_onde_d + (ONDE_DERIN + ust) / ws) + dis * (ONDE_YAN / ws))      # nefes
 			var fy := c - _oku_dirsek(z, c + dis * (0.07 / ws) + up * (0.03 / ws), kutup)
 			fy = (fy - fwd * fy.dot(fwd)).normalized()
@@ -10214,21 +10443,55 @@ func _fxd_onde(katman1: bool) -> void:
 			elif yer_ == "gog":
 				# Kollar göğüste kavuşuk: ön kollar göğsün önünde çapraz, el öbür kolun dirsek üstünde; sağ kol üstte
 				var sag: bool = z["yan"] == "r"
-				var gy := GOG_YUK + (0.035 if sag else -0.015)
+				var gk_: float = KonusGovde.GOG_KOL if _el_din else GOG_YUK
+				var gy := gk_ + (0.035 if sag else -0.015)
 				# Alttaki el öbür kolun altına sokulu (parmak uçları kalın yenin içinden kırpık kırpık çıkıyordu: azap3a, 10a)
-				c2 = hip + up * ((gy - (0.0 if sag else 0.02)) / ws) + fwd * (_el_on_d(GOG_YUK) + (pay + (0.075 if sag else -0.02)) / ws) - dis * ((0.115 if sag else 0.085) / ws)
+				c2 = hip + up * ((gy - (0.0 if sag else 0.02)) / ws) + fwd * (_el_on_d(gk_) + (pay + (0.075 if sag else -0.02)) / ws) - dis * ((0.115 if sag else 0.085) / ws)
 				parmak = -dis + up * (0.18 if sag else 0.05) - fwd * 0.25
 				kutup = dis * 0.9 - up * 0.8 + fwd * 0.25
+			elif yer_ == "kenar":
+				# Kaftanın ya da ceketin kenarını tutar: parmaklar kıvrık, bilek düz, dirsek aşağıda gövdenin yanında
+				var ky: Vector3 = KonusGovde.KENAR if not _ortulu() else KonusGovde.KENAR_ORTU
+				var yz := _el_on_y(ky.x, ky.y)
+				ic = (-fwd - dis * yz.y).normalized()
+				c2 = hip + up * (ky.x / ws) + fwd * yz.x + dis * (ky.y / ws) - ic * (pay * ky.z / ws)
+				parmak = up * 0.4 - dis * 0.9
+				kutup = dis * 0.32 - up * 0.65 - fwd * 0.8
+			elif yer_ == "kivrim":
+				# Örtünün göğüsteki kıvrımını tutar: kol gövdenin önünde çapraz, parmaklar kıvrımın üstünden kapanır, dirsek aşağıda
+				var ky: Vector3 = KonusGovde.KIVRIM
+				var yz := _el_on_y(ky.x, ky.y)
+				ic = (-fwd - dis * yz.y - up * 0.1).normalized()
+				c2 = hip + up * (ky.x / ws) + fwd * yz.x + dis * (ky.y / ws) - ic * (pay * ky.z / ws)
+				parmak = -dis * 0.86 + up * 0.5
+				kutup = dis * 0.55 - up * 0.75 - fwd * 0.2
+			elif yer_ == "kalp":
+				var ky: Vector2 = KonusGovde.KALP_YER
+				c2 = hip + up * (ky.x / ws) + fwd * (_el_on_d(ky.x) + pay * 0.8 / ws) - dis * (ky.y / ws)
+				parmak = -dis * 0.93 + up * 0.34
+				ic = (-fwd - up * 0.08).normalized()
+				kutup = dis * 0.75 - up * 0.65
+			elif yer_ == "satir":
+				var sy := _satir_yer(skel_inv, up, fwd, dis)
+				if sy.is_empty():
+					continue
+				var Ns: Vector3 = sy[1]
+				ic = (-up * 0.85 - Ns * 0.5 + dis * 0.1).normalized()
+				parmak = -dis * 0.78 - Ns * 0.5 + up * 0.2
+				kutup = dis * 0.8 - up * 0.6
+				c2 = sy[0]
 			elif yer_ == "koyun":
 				c2 = hip + up * (GOG_YUK / ws) + fwd * (_el_on_d(GOG_YUK) + pay * 0.6 / ws) - dis * (0.01 / ws)
 				parmak = -dis
 				kutup = dis - up * 0.5
 			else:
 				# El kuşakta: avuç karnın önünde, başparmak kuşağa takılı gibi; öbür kol salık
-				c2 = hip + up * (KUSAK_YUK / ws) + fwd * (_el_on_d(KUSAK_YUK) + pay / ws) + dis * (0.075 / ws)
+				var yz := Vector2(_el_on_d(KUSAK_YUK), 0.0) if not _el_din else _el_on_y(KUSAK_YUK, 0.075)
+				ic = (-fwd - dis * yz.y).normalized()
+				c2 = hip + up * (KUSAK_YUK / ws) + fwd * yz.x + dis * (0.075 / ws) - ic * (pay / ws)
 				parmak = -dis * 0.86 - up * 0.42
 				kutup = dis * 0.6 - fwd * 0.8      # dirsek yana değil geriye, gövdenin yanına (yana açık dirsek raf gibi duruyordu)
-			if _konusel and not katman1 and yer_ in ["gog", "koyun"] and _gk_q != Quaternion.IDENTITY and not _gk_i.is_empty():
+			if _konusel and not katman1 and yer_ in ["gog", "koyun", "kalp", "kenar", "kivrim"] and _gk_q != Quaternion.IDENTITY and not _gk_i.is_empty():
 				# Göğse dayalı el, jestin ve klibin döndürdüğü göğüsle birlikte gider
 				var rb := Quaternion((skel_inv.basis * rig.body.global_basis).orthonormalized())
 				var dq := Quaternion.IDENTITY.slerp((_gk_q * (rb * _qbs).inverse()).normalized(), clampf(_w2k, 0.0, 1.0))
@@ -10237,11 +10500,58 @@ func _fxd_onde(katman1: bool) -> void:
 				parmak = dq * parmak
 				ic = (dq * ic).normalized()
 			c2 += up * (ONDE_NEFES.x * 0.6 * sin(TAU * _fxd_onde_t / ONDE_NEFES.z) / ws)
+			if kp != null and ozel <= 0.0:
+				var vg: float = rig.vurgu * KonusGovde.KIPIR_VUR if rig._konus0 else 0.0
+				c2 += (dis * kp.x.x + up * (kp.x.y + vg) + fwd * vg * 0.7) / ws
+				parmak = parmak.rotated(ic.normalized(), kp.x.z)
+			elif yer_ == "gog" and _kp_iki != null:
+				c2 += (up * _kp_iki.x.y + dis * (_kp_iki.x.x if z["yan"] == "l" else -_kp_iki.x.x)) * (0.7 / ws)
 			var fy2 := (parmak - ic * parmak.dot(ic)).normalized()
 			var ky2 := ic.cross(fy2) * float(kb["s"])
 			el_q = (Quaternion((Basis(ky2, fy2, ic) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
-			p = c2 - Basis(el_q as Quaternion) * (kb["avuc_l"] as Vector3)
-		if yan_ > 0.0:
+			p = c2 - Basis(el_q as Quaternion) * (_uc_l(z, kb) if yer_ == "satir" else (kb["avuc_l"] as Vector3))
+		if yan_ > 0.0 and _el_din:
+			if kb.is_empty():
+				continue
+			# Yanda: kol omuzdan aşağı, avuç giysinin yan-ön yüzünde içe dönük, bilek ön kolun doğrultusunda
+			var kut3 := dis * 0.3 - fwd * 0.95
+			var R := (float(z["a"]) + float(z["b"])) * float(KonusGovde.YAN_ERIM[z["yan"]])
+			var ya_: float = KonusGovde.YAN_ACI[z["yan"]]
+			var av := Kavrama.avuc_yari(kb)
+			var elb := (kb["avuc_l"] as Vector3).length()
+			var c3 := g0.origin - up * R
+			for _i in 2:
+				var hy := snappedf((c3 - hip).dot(up) * ws, 0.02)
+				var yn := _sark_dis(_sark_o, hy / ws, 0.0)
+				if yn < 0.0:
+					yn = 0.16 / ws
+				var ony := _el_on_d(hy)
+				# Önü açık, eteği genişleyen kaftanda yüzey elipsten dışarıda: o derinlikteki gerçek yan (avuç ve parmak ucu hizası)
+				var zf := minf(ony * sin(ya_), maxf((g0.origin - hip).dot(fwd) + KonusGovde.YAN_ON / ws, 0.02 / ws))
+				var yk_ := asin(clampf(zf / ony, 0.0, 0.95))
+				var nr := (dis * (cos(yk_) / yn) + fwd * (sin(yk_) / ony)).normalized()
+				var xf := yn * cos(yk_)
+				for asg: float in [0.0, 0.07, 0.14]:
+					xf = maxf(xf, _sark_dis(_sark_o, snappedf(hy - asg, 0.02) / ws, zf))
+				xf = minf(xf, maxf((g0.origin - hip).dot(dis) + KonusGovde.YAN_EN / ws, yn * cos(yk_)))
+				var yat := hip + dis * xf + fwd * zf + nr * ((KAVUS_PAY + av) / ws)
+				var ya := yat - g0.origin
+				ya -= up * ya.dot(up)
+				c3 = g0.origin + ya - up * (sqrt(maxf(R * R - ya.length_squared(), R * R * 0.5)) + elb)
+				z["yan_nr"] = nr
+			if kp != null:
+				c3 += (dis * kp.x.x * 0.6 + fwd * kp.x.y) / ws
+			var ic3: Vector3 = -(z["yan_nr"] as Vector3)
+			var pr3 := (c3 - _oku_dirsek(z, c3 + up * elb, kut3)).normalized()
+			if kp != null:
+				pr3 = pr3.rotated(dis, kp.x.z * 0.6)
+			ic3 = (ic3 - pr3 * ic3.dot(pr3)).normalized()
+			var q3 := (Quaternion((Basis(ic3.cross(pr3) * float(kb["s"]), pr3, ic3) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
+			var p3 := c3 - Basis(q3) * (kb["avuc_l"] as Vector3)
+			p = p3 if yan_ >= 1.0 else p.lerp(p3, yan_)
+			el_q = q3 if yan_ >= 1.0 or el_q == null else (el_q as Quaternion).slerp(q3, yan_)
+			kutup = kutup.lerp(kut3, yan_)
+		elif yan_ > 0.0:
 			if kb.is_empty():
 				continue
 			# Uyluğun önü: avuç giysiye ve içe bakar, parmaklar aşağı; dirsek geriye
@@ -10255,6 +10565,21 @@ func _fxd_onde(katman1: bool) -> void:
 			p = p3 if yan_ >= 1.0 else p.lerp(p3, yan_)
 			el_q = q3 if yan_ >= 1.0 or el_q == null else (el_q as Quaternion).slerp(q3, yan_)
 			kutup = kutup.lerp(dis * 0.5 - fwd * 0.9, yan_)
+		if _el_din and ozel <= 0.0 and el_q != null:
+			if z.has("dy_b"):
+				var ew: float = z["dy_b"][0]
+				var eb: Array = z["dy_b"][1]
+				z["dy_u"] = float(z["dy_u"]) + _yan_dt / KonusGovde.YER_GEC
+				var su := smoothstep(0.0, 1.0, float(z["dy_u"]))
+				if ew > 0.1 and not eb.is_empty():
+					p = (hip + (eb[0] as Vector3)).lerp(p, su) + (fwd * 0.05 + dis * 0.02) * (sin(PI * su) / ws)      # önden dolanır
+					el_q = (eb[1] as Quaternion).slerp(el_q as Quaternion, su)
+					kutup = (eb[2] as Vector3).lerp(kutup, su)
+				w *= lerpf(minf(ew, 1.0), 1.0, su)
+				if float(z["dy_u"]) >= 1.0:
+					z.erase("dy_b")
+			z["dy_p"] = [p - hip, el_q, kutup]
+			z["dy_w"] = w
 		if _el_pelerinli() and kutup.dot(fwd) < PELERIN_ON:
 			kutup += fwd * (PELERIN_ON - kutup.dot(fwd))
 		var r := _ik(z, q0, q1, p, 1.0, g0.origin, kutup)
@@ -15510,6 +15835,8 @@ const GOSTER_KOSE := 82.0
 ## kartta alttan tutuş kalır
 const GOSTER_YANDAN := true
 const GOSTER_KOSE_YAN := 5.0
+## Başparmak önde, parmaklar arkada tutuş 0.99.183'te üç ölçüyle denendi (kağıt ceketin içine giriyor ya da dirsek yana kalkıyordu):
+## avuç tutana dönükken parmaklar önde kalır
 const GOSTER_YAN_ALT := 0.40
 ## Yan tutuşta yaprak başparmağın izi yükseldiğince (GOSTER_YAN_ALT 0,25 → 0,40: GOSTER_YAN_KALDIR_ORAN × boy) ve parmak
 ## yönü 75'ten 70°'ye dönünce (el döner, yaprak ~4 cm iner: GOSTER_YAN_KALDIR) kaldırılır: el yaprakta yukarı kayar, yaprak
@@ -15622,6 +15949,11 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var ileri := skel_inv.basis * gb.z
 	ileri = (ileri - asagi * ileri.dot(asagi)).normalized()
 	var dis := _goster_dis(z, skel_inv, asagi, ileri)
+	var tut := Vector3.ZERO
+	if _el_din and not rig._held_read:
+		if _tut_can == null:
+			_tut_can = KonusGovde.Tutus.new()
+		tut = _tut_can.adim(get_process_delta_time(), kisi.get("talking") == true, rig.vurgu)
 	# Yaprağın çerçevesi: N ön yüzün normali (karşıdakine, GOSTER_DONUK kadar kolun yanına), U üst yönü, M düzlemde dış
 	# kenardan gövdenin ortasına doğru. Okunan küçük kartta N göze, kartın ortası _kart_oku_hedef'te
 	var oku := rig._held_read
@@ -15636,7 +15968,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 	else:
 		var don := _goster_donuk(skel_inv, s, asagi, ileri, dis)
 		var yon := (ileri * cos(don) + dis * sin(don)).normalized()
-		U = (-asagi - yon * (KonusGovde.KAGIT_YATIK if KonusGovde.JEST_TUR else GOSTER_YATIK)).normalized()
+		U = (-asagi - yon * (KonusGovde.KAGIT_YATIK + tut.z if KonusGovde.JEST_TUR else GOSTER_YATIK)).normalized()
 		N = (yon - U * yon.dot(U)).normalized()
 	var M := -dis
 	M = (M - N * M.dot(N) - U * M.dot(U)).normalized()
@@ -15710,7 +16042,7 @@ func _goster_tutus(z: Dictionary, skel_inv: Transform3D) -> Array:
 		var kaldir := U * ((float(ol[0]) * GOSTER_YAN_KALDIR_ORAN + GOSTER_YAN_KALDIR) * io)
 		if KonusGovde.JEST_TUR:
 			# Göğüs hizasında karşıdakine yüzün altını ve göğsü kapatıyordu: belle göğüs arasında durur
-			kaldir += asagi * a * KonusGovde.KAGIT_INIS
+			kaldir += asagi * a * KonusGovde.KAGIT_INIS + (ileri * tut.y - asagi * tut.x) * io
 		H += kaldir
 		C += kaldir
 	var kt := _koltuk_esya()
@@ -17111,7 +17443,7 @@ func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector
 					var j := mini(int(e[5]) - 1, 2)
 					skel.set_bone_pose_rotation(e[0], (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(lerpf(Kavrama.YASSI_BAS[j], Kavrama.RAHAT_BAS[j], wb))))
 		z["kv_poz"] = poz
-		z["kv_rs"] = r_s
+		z["kv_rs"] = kr_
 	if GameState.autotest:
 		z["kv_P"] = skel.global_transform * P
 		z["kv_A"] = (skel.global_basis * A).normalized()
@@ -19628,7 +19960,8 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 		# Tepki klibinin çömelmesi (korku, gülme): kalçanın dinlenmedekinden fazla inişi (ilk 2 cm sayılmaz)
 		_ga.durus_inis = maxf(0.0, ((_grest[_hip_i] as Transform3D).origin.y - skel.get_bone_global_pose(_hip_i).origin.y) * sc - 0.02)
 	if egik:
-		_ga.durus_inis = maxf(_ga.durus_inis, _egil_inis * rig.body.global_basis.get_scale().y)
+		# Konuşanın birkaç derecelik öne gelişi eğilme değildir: 1-2 cm'lik iniş iki dizi 25° kırıyordu
+		_ga.durus_inis = maxf(_ga.durus_inis, _egil_inis * (smoothstep(DUZ_INIS.x, DUZ_INIS.y, _egil_inis) if DIZ_DUZ and rig.activity in YALIN_IS else 1.0) * rig.body.global_basis.get_scale().y)
 	_egim_durus(ev, dur37)
 	return _ga.hazirla(dt, yuru, ev, evq, kalk, duz_w, kalca, erim, isin, kd)
 
@@ -19922,7 +20255,11 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 	var isa := _is_agirlik(dt, dur)
 	for s in 2:
 		var tasi := (1.0 + (_durus_u if s == 0 else -_durus_u)) * 0.5
-		if DIZ_DIN:
+		if DIZ_DUZ and not (rig.activity in ISA_IS or rig.activity in ISA_ADIM):
+			var bos := smoothstep(0.0, 1.0, clampf(1.0 - tasi * 2.0, 0.0, 1.0))
+			_diz_v[s] = _diz_ayakta(s, maxf(0.0, lerpf(DUZ_TASI, DUZ_GEVSEK + float(_durus_v[2]) * DUZ_HUY, bos) + isa.y))
+			_ga.diz_h[s] = (_diz_v[s] as Vector2).length()
+		elif DIZ_DIN:
 			_diz_v[s] = _diz_ayakta(s, maxf(0.0, lerpf(DIN_GEVSEK + float(_durus_v[2]), DIN_TASI, tasi) + isa.y))
 			_ga.diz_h[s] = (_diz_v[s] as Vector2).length()
 		else:
@@ -20005,6 +20342,14 @@ static var DIZ_DIN := not OS.has_environment("GDERI_DIZDIN0")
 const DIN_TASI := 0.045         # rad (2,6°)
 const DIN_GEVSEK := 0.14         # rad (8°)
 const DIN_AZ := 0.045
+## AĞIRLIK ORTADAYKEN İKİ DİZ DE DÜZ: büküm yükle doğru orantılıydı, ağırlık iki bacağın arasındayken iki diz birden 9-14° kırılıyor,
+## gevşek diz 25°'ye çıkıyordu (Büro'da Gagarin çömelir gibi duruyordu). Artık yalnız yükü boşalan bacak kırılır, en çok 12°
+## (tests/_cevre/diz_olc). GDERI_DIZDUZ0=1: eskisi
+static var DIZ_DUZ := DIZ_DIN and not OS.has_environment("GDERI_DIZDUZ0")
+const DUZ_TASI := 0.075          # rad (4,3°); DIN_TASI'de erim sınırındaki bacağın bileği 2-3 mm titriyordu
+const DUZ_GEVSEK := 0.11         # rad (6,3°)
+const DUZ_INIS := Vector2(0.018, 0.055)      # m, eğilirken kalça inişinin sayılmaya başladığı ve tam sayıldığı yer
+const DUZ_HUY := 0.3             # kişiye özgü payın (0,14-0,30) çarpanı
 static var _diz_din := {}        # model -> [sol, sağ] dinlenmedeki sapma
 var _diz_v := [Vector2.ZERO, Vector2.ZERO]
 

@@ -27,16 +27,20 @@ func _ready() -> void:
 		var din := 0.0
 		var ara := 0.0
 		var ornek := ""
+		var tekrar := 0
 		for i in n:
 			var r: Rig = p.rig
 			r._jplan.clear()
 			r._jvur.clear()
+			r._jgec.clear()
+			r._jilk = 0.1
 			r._jart = 0
 			r._jgenel = false
 			r._el_baskin = "l"      # oyunda _jplan_kur seçer (çoğunlukla anatomik sağ)
 			r._jplan_metin(tr(k), sure, k)
 			var t := 0.0
 			var top := 0.0
+			var gor := {}
 			for j: Array in r._jplan:
 				var b := minf(float(j[1]), sure)
 				say[int(j[2])] = int(say.get(int(j[2]), 0)) + 1
@@ -44,12 +48,15 @@ func _ready() -> void:
 				ara = maxf(ara, float(j[0]) - t)
 				top += b - float(j[0])
 				t = b
+				if gor.has(int(j[2])):
+					tekrar += 1
+				gor[int(j[2])] = true
 				if i == 0:
 					ornek += " [%.1f-%.1f p%d]" % [j[0], b, j[2]]
 			ara = maxf(ara, sure - 0.35 - t)
 			din += 1.0 - top / sure
-		print("PLAN %s sure=%.1f poz=%s el(l,r,iki)=%.1f,%.1f,%.1f dinlenme=%%%.0f en_uzun_ara=%.2f ornek=%s" % [k, sure, say, el["l"] / n, el["r"] / n, el["iki"] / n,
-				100.0 * din / n, ara, ornek])
+		print("PLAN %s sure=%.1f poz=%s el(l,r,iki)=%.1f,%.1f,%.1f dinlenme=%%%.0f en_uzun_ara=%.2f tekrar=%d ornek=%s" % [k, sure, say, el["l"] / n, el["r"] / n, el["iki"] / n,
+				100.0 * din / n, ara, tekrar, ornek])
 	print("PLAN BITTI")
 	OS.kill(OS.get_process_id())
 

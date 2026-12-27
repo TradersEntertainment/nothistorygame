@@ -214,6 +214,11 @@ static func _jest_tablo() -> Array:
 	if not OS.has_environment("GDERI_JESTYUK0"):
 		for f: Array in JEST_YUK:
 			t[f[0]][f[1]] += float(f[2])
+	if KonusGovde.DINLEN:
+		for i in 2:
+			t[9][1 + i * 2] += KonusGovde.IKI_AC.x
+			t[9][6 + i] += KonusGovde.IKI_AC.y
+			t[9][4 + i] += KonusGovde.IKI_AC.z
 	t.append_array(KonusGovde.POZ_EK)      # 11-16: sözün türünden (soru, işaret, ret)
 	return t
 
@@ -222,7 +227,8 @@ static func _jest_tablo() -> Array:
 ## dinlenir). Yeni jest %70 olasılıkla önceki jestin eliyle yapılır (el her 1–2 sn'de değişmesin). JEST_SECIM yalnız ilk
 ## beş pozu seçer (eski dal); 5-10 konuşma planının.
 const JEST_SECIM := [0.30, 0.12, 0.22, 0.24, 0.12]
-const JEST_EL := ["r", "iki", "l", "r", "iki", "r", "l", "l", "r", "iki", "l", "r", "l", "r", "l", "r", "l"]      # son altısı KonusGovde.POZ_EK_EL
+const JEST_EL := ["r", "iki", "l", "r", "iki", "r", "l", "l", "r", "iki", "l", "r", "l", "r", "l", "r", "l",
+		"r", "l", "r", "l", "r", "l", "l"]      # 11 ve sonrası KonusGovde.POZ_EK
 var _jest_gi := -1
 ## Model jestinin ağırlığı (GDeri okur): konuşurken JEST_SON'da 1'e çıkar, jest bitince (konuşma, yürüme, iş) JEST_SONUS'ta
 ## söner; _t ile ölçülür (kol dalı çalışmasa da söner). Ağırlık kadar bilek düzleşir, burulma/avuç uygulanır, _kol_sark gevşer.
@@ -306,7 +312,7 @@ const FXA_ILK_BIRLES := 0.6
 static var JP_SES := not OS.has_environment("GDERI_JSES0")
 ## Jest öbek başından bu kadar önce kalkmaya başlar: kol durakta kalkar, vurgu heceye denk gelir. Yay ~0,1 sn gecikir;
 ## W18C 0,3 ile jest değişimi tepesi 3. karede (0,1 sn), el öbek başında pozda.
-const JP_HAZIR := 0.3
+static var JP_HAZIR := KonusGovde.HAZIR if KonusGovde.DINLEN else 0.3
 ## Yay açısal frekansı (1/sn): poza ~0,35 sn (11), dinlenmeye ~0,5 sn (7,5) (W18C jo_sonra3d: jest değişimi en çok 2,15 m/s)
 const JP_OM := 11.0
 const JP_OM_IN := 7.5
@@ -353,7 +359,7 @@ const JS_BOLUT := 0.1
 const JP_BEN := ["ben", "beni", "benim", "bana", "bende", "benden", "biz", "bizi", "bizim", "bize", "bizde", "bizden",
 		"kendim", "kendimiz", "i", "me", "my", "myself", "mine", "we", "us", "our", "ours", "ourselves"]
 ## Tek jest en çok bu kadar tutulur, sonra el iner (W18CV sB konus2: 1,6-2,6 sn kıpırtısız tutuş "donuk")
-const JP_UZUN := 1.8
+static var JP_UZUN := KonusGovde.UZUN if KonusGovde.DINLEN else 1.8
 ## Vuruş genliği (rad, dirsekte; kola 0,3×): W18CV gerçek sese hiza ortanca 0,33 sn sapmayla 0,18-0,3 rad'lık vuruş
 ## dinlenen elde 9-14 cm öne seğirme yapıyordu; vuruş artık yalnız jest yapan elde ve ses tepesine oturur. 0,07 rad (bilekte
 ## ~2 cm) 12 fps şeritte seçilmiyordu (W19K2 sonra_10a): 0,1
@@ -428,6 +434,8 @@ func _el_dili() -> Dictionary:
 func _el_bicimi(gi: int, nk: String) -> int:
 	if not EL_DILI or gi in [0, 1, 2, 3, 4, 6]:
 		return 0
+	if gi >= 17:
+		return KonusGovde.POZ_EK_BICIM[gi - 17]
 	if gi >= 11:
 		return KonusGovde.TUR_BICIM[["soru", "isaret", "ret"][(gi - 11) / 2]]
 	var d := _el_dili()
@@ -1019,6 +1027,7 @@ func _jplan_metin(metin: String, sure: float, anahtar: String) -> void:
 			c[3] = float(c[2]) + p * k
 			acc += (p + JM_UZAMA) * k
 		ic = kul
+	_jtep = (ses[3] as Array).map(func(p): return float(p[0])) if ses.size() > 3 else []
 	var obekler: Array = []
 	var h0 := 0
 	var t0 := bas
@@ -1191,6 +1200,8 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 					_jvur.append([float(o[7]) - 0.05, tel, JP_VURUS])
 					tur = "soru"
 				gi = KonusGovde.TUR_POZ[tur][tel]
+			if gi >= 0 and KonusGovde.DINLEN and JP_POZ:
+				gi = _jpoz_sec(JEST_EL[gi], tur, bool(o[5]), _jbas + t0)
 		if gi >= 0:
 			var a0 := maxf(t0, _jilk + JP_HAZIR)        # ilk 0,3 sn dinlenme (katman geçişi)
 			var a1 := minf(minf(minf(t1 + 0.15, sure - 0.35), a0 + JP_UZUN), a0 + float(kis.get(k, JP_UZUN)))
@@ -1222,6 +1233,8 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 			_jart = 0
 	if KonusGovde.JEST_TUR and not _jgenel and not (r_dolu and l_dolu):
 		_jplan_bosluk(obekler, sure, r_dolu, l_dolu)
+	if KonusGovde.DINLEN:
+		_jplan_ara_vur()
 	# Kısa arada (< 0,45 sn) el inip hemen yeniden kalkmasın (seğirme): önceki jest sonrakinin hazırlığına dek tutulur
 	for i in range(_jplan.size() - 1):
 		var ara := float(_jplan[i + 1][0]) - JP_HAZIR - float(_jplan[i][1])
@@ -1229,10 +1242,69 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 			_jplan[i][1] = float(_jplan[i + 1][0]) - JP_HAZIR
 
 
+## AYNI JEST İKİ KEZ GELMEZ: kişinin son sözlerinde kullandığı pozlar (poz -> son kullanıldığı _t). KonusGovde.SOHBET_ARA susunca silinir
+var _jgec := {}
+var _jgec_son := -1e9
+
+
+func _jpoz_sec(el: String, tur: String, ben: bool, an: float) -> int:
+	if _t - _jgec_son > KonusGovde.SOHBET_ARA:
+		_jgec.clear()
+	_jgec_son = maxf(_jgec_son, an)
+	var son := _jgec.duplicate()
+	for j: Array in _jplan:
+		son[int(j[2])] = maxf(float(son.get(int(j[2]), -1e9)), _jbas + float(j[0]))
+	var gosteren := _held != null and not _held_read
+	var esya: Node = _held.get_child(0) if gosteren and _held.get_child_count() > 0 else null
+	if esya != null and el == "l" and not son.has(KonusGovde.SATIR) and esya.has_meta("_gd_yaprak") and not esya.has_meta("_gd_goster_yok") \
+			and (esya.get_meta("_gd_yaprak") as AABB).size != Vector3.ZERO and an - _jbas > 1.2:
+		return KonusGovde.SATIR
+	if ben and el == "l" and not gosteren and not son.has(KonusGovde.KALP):
+		return KonusGovde.KALP
+	if tur != "" and el != "iki" and not son.has(KonusGovde.TUR_POZ[tur][el]):
+		return KonusGovde.TUR_POZ[tur][el]
+	if el == "iki":
+		if not son.has(9):
+			return 9
+		el = _el_baskin
+	var en := -1e9
+	var gi := -1
+	for g: int in KonusGovde.GENEL_POZ[el]:
+		# En uzun süredir gelmeyen; öbür elin aynı biçimi de yakın zamanda gelmediyse
+		var p := minf(an - float(son.get(g, -1e9)), 60.0) + 0.6 * minf(an - float(son.get(KonusGovde.POZ_ES[g], -1e9)), 10.0) + randf_range(0.0, 4.0)
+		if p > en:
+			en = p
+			gi = g
+	return gi
+
+
+## Jest içinde el 1 sn'den uzun aynen durmaz: sesin öbür tepelerinde (yoksa eşit aralıkla) küçük vuruşlar
+var _jtep: Array = []
+
+func _jplan_ara_vur() -> void:
+	for j: Array in _jplan:
+		_jgec[int(j[2])] = maxf(float(_jgec.get(int(j[2]), -1e9)), _jbas + float(j[0]))
+		var el: String = JEST_EL[int(j[2])] if JEST_EL[int(j[2])] != "iki" else _el_baskin
+		var vur: Array = []
+		for v: Array in _jvur:
+			if v[1] == el and float(v[0]) > float(j[0]) - 0.15 and float(v[0]) < float(j[1]) + 0.1:
+				vur.append(float(v[0]))
+		var son := minf(float(j[1]), _json - 0.1 if _json > 0.0 else 1e9)
+		var aday: Array = _jtep.filter(func(x): return x > float(j[0]) - 0.05 and x < son)
+		var t := float(j[0]) + randf_range(0.05, 0.25)
+		while t < son:
+			aday.append(t)
+			t += randf_range(0.55, 0.8)
+		for a: float in aday:
+			if vur.all(func(x): return absf(x - (a - 0.05)) >= KonusGovde.ARA_VUR):
+				vur.append(a - 0.05)
+				_jvur.append([a - 0.05, el, JP_VURUS * randf_range(KonusGovde.ARA_VUR_GUC.x, KonusGovde.ARA_VUR_GUC.y)])
+
+
 ## Söz sürerken eller KonusGovde.DIN_EN'den uzun dinlenmez (Firuz 33o: 3 sn el kemerde konuşuyordu): araya, o sırada söylenen öbeğin
 ## vurgularıyla tek elli kısa jest konur. Sessiz araya ve satırın son 0,35 sn'sine konmaz
 func _jplan_bosluk(obekler: Array, sure: float, r_dolu: bool, l_dolu: bool) -> void:
-	for tur in 6:
+	for tur in (maxi(6, int(sure)) if KonusGovde.DINLEN else 6):
 		var t := 0.0
 		var yer := -1
 		var yeni: Array = []
@@ -1241,7 +1313,11 @@ func _jplan_bosluk(obekler: Array, sure: float, r_dolu: bool, l_dolu: bool) -> v
 			var son: float = float(_jplan[i][0]) if arada else sure - 0.35
 			if son - t > KonusGovde.DIN_EN:
 				for o: Array in obekler:
-					var a0 := maxf(maxf(float(o[0]), t + (randf_range(0.7, 1.2) if i > 0 else 0.0)), _jilk + JP_HAZIR)
+					var bek := randf_range(0.7, 1.2) if i > 0 else 0.0
+					if KonusGovde.DINLEN and i > 0:
+						# Ara kısaysa ya da öbür el boşsa inen elin ardından hemen başlar; uzunsa el önce dinlenir
+						bek = 0.3 if son - t < 2.2 or (not r_dolu and not l_dolu and randf() < 0.5) else randf_range(0.8, 1.1)
+					var a0 := maxf(maxf(float(o[0]) - (0.25 if KonusGovde.DINLEN else 0.0), t + bek), _jilk + JP_HAZIR)
 					var a1 := minf(minf(float(o[1]) + 0.15, son - (JP_HAZIR if arada else 0.0)), a0 + randf_range(KonusGovde.BOSLUK_SN.x, KonusGovde.BOSLUK_SN.y))
 					if a1 - a0 >= 0.6:
 						yer = i
@@ -1256,12 +1332,16 @@ func _jplan_bosluk(obekler: Array, sure: float, r_dolu: bool, l_dolu: bool) -> v
 		if yer >= 2 and JEST_EL[int(_jplan[yer - 1][2])] == JEST_EL[int(_jplan[yer - 2][2])] and JEST_EL[int(_jplan[yer - 1][2])] != "iki" \
 				and randf() < KonusGovde.EL_DEGIS:
 			el = "r" if JEST_EL[int(_jplan[yer - 1][2])] == "l" else "l"
+		if KonusGovde.DINLEN and yer > 0 and float(yeni[0]) - float(_jplan[yer - 1][1]) < 0.6 and JEST_EL[int(_jplan[yer - 1][2])] != "iki":
+			el = "r" if JEST_EL[int(_jplan[yer - 1][2])] == "l" else "l"
 		el = "l" if r_dolu else ("r" if l_dolu else el)
 		var gi := (7 if randf() < 0.5 else 10) if el == "l" else (5 if randf() < 0.5 else 8)
 		if (yer > 0 and int(_jplan[yer - 1][2]) == gi) or (yer < _jplan.size() and int(_jplan[yer][2]) == gi):
 			gi = {8: 5, 5: 8, 10: 7, 7: 10}[gi]
 		if yeni[2].size() > 6 and String(yeni[2][6]) != "":
 			gi = KonusGovde.TUR_POZ[yeni[2][6]][el]
+		if KonusGovde.DINLEN:
+			gi = _jpoz_sec(el, String(yeni[2][6]) if yeni[2].size() > 6 else "", bool(yeni[2][5]), _jbas + float(yeni[0]))
 		_jplan.insert(yer, [yeni[0], yeni[1], gi, randf_range(0.5, 1.0), _el_bicimi(gi, String(yeni[2][3]))])
 		var ilk := true
 		for tv: float in yeni[2][4]:
@@ -1314,6 +1394,52 @@ func _jplan_uzat() -> void:
 		t += d + 0.25
 	_jplan_obekler(obekler, son if _jgenel_son > 0.0 else t + 100.0)
 	_json = t
+
+
+## KOLUN GEÇİŞİ (KonusGovde.GECIS): yay bütün eklemleri aynı anda ve hemen en hızlı hâlinde başlatıyordu (0,25 sn). Kol başına, hedefi
+## değişince: önce omuz, sonra dirsek, en son bilek; süre açıyla uzar (0,35-0,6 sn); büyük kalkışta kol önce azıcık geri gider, sonda azıcık
+## aşıp oturur. Yay yalnız kalan köşeleri yumuşatır
+const JR_IX := [[0, 1, 4, 6, 8, 10], [2, 3, 5, 7, 9, 11]]
+var _jr_a := PackedFloat32Array()
+var _jr_h := PackedFloat32Array()
+var _jr_c := PackedFloat32Array()
+var _jr_t := [-1e9, -1e9]
+var _jr_s := [0.4, 0.4]
+var _jr_b := [false, false]
+
+
+func _jrampa(hd: PackedFloat32Array) -> PackedFloat32Array:
+	if _jr_c.size() != 12 or _jy_bas_t == _t:
+		_jr_a = _jy.duplicate()
+		_jr_h = _jy.duplicate()
+		_jr_c = _jy.duplicate()
+	var o := hd.duplicate()
+	for k in 2:
+		var ix: Array = JR_IX[k]
+		var f := absf(hd[ix[5]] - _jr_h[ix[5]]) * 0.4
+		for n in 3:
+			f = maxf(f, absf(hd[ix[n]] - _jr_h[ix[n]]))
+		if f > 0.12:
+			var yol := 0.0
+			for n in 6:
+				_jr_a[ix[n]] = _jr_c[ix[n]]
+				if n < 3:
+					yol = maxf(yol, absf(hd[ix[n]] - _jr_c[ix[n]]))
+			_jr_t[k] = _t
+			_jr_s[k] = clampf(KonusGovde.GECIS.x + KonusGovde.GECIS.y * yol, KonusGovde.GECIS.z, KonusGovde.GECIS.w)
+			_jr_b[k] = hd[ix[2]] < _jr_c[ix[2]] - 0.5
+		for n in 6:
+			var u: float = (_t - float(_jr_t[k]) - float(KonusGovde.SIRA[n])) / float(_jr_s[k])
+			var s := smoothstep(0.0, 1.0, u)
+			if _jr_b[k] and n < 5 and u > 0.0:
+				if u < 0.3:
+					s -= KonusGovde.GECIS_ON * sin(PI * u / 0.3)
+				elif u > 0.8 and u < 1.5:
+					s += KonusGovde.GECIS_SON * sin(PI * (u - 0.8) / 0.7)
+			o[ix[n]] = lerpf(_jr_a[ix[n]], hd[ix[n]], s)
+	_jr_h = hd
+	_jr_c = o
+	return o
 
 
 ## Kritik sönümlü yay (60 Hz alt adım): kanal 0-9 hız sınırlı (JP_HIZ), 10-11 (el ağırlığı) ω × JP_OM_W. JP_YAY_EN'den
@@ -1666,6 +1792,11 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 			_jyer = randf_range(0.65, 1.0) if _jyer < 0.5 else randf_range(0.0, 0.3)
 			if gi in [13, 14] and _kb != null:
 				_kb.goster(1.0 if gi == 13 else -1.0)
+			if KonusGovde.DINLEN and _kb != null:
+				if gi in KonusGovde.BUYUK:
+					_kb.agirlik(1.0 if (JEST_EL[gi] if gi != 9 else _el_baskin) == "r" else -1.0)
+				if gi == KonusGovde.SATIR:
+					_kb.esyaya_bak(minf(j1 - lt, 1.6))
 		if gi in [5, 7, 8, 10]:
 			# Öbür elinde eşya gösterenin boş eli hep alçakta ve açıkta: yüksekte kâğıdın arkasında kalıyor, dirseği yana açılıyordu
 			var yr := KonusGovde.YER_YUKSEK.lerp(KonusGovde.YER_ALCAK, maxf(_jyer, 0.65) if yalniz_sol else _jyer)
@@ -1690,6 +1821,17 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 			hd[2] += _jgez.x
 			hd[5] += _jgez.y
 			hd[7] += _jgez.z + sup
+		if KonusGovde.DINLEN and not gi in [KonusGovde.KALP, KonusGovde.SATIR]:
+			# Tutulan kol yavaşça gevşer: tepede asılı kalmaz (soruda cevabı beklerken de)
+			var gv := smoothstep(KonusGovde.GEVSE.x, KonusGovde.GEVSE.y, lt - j0) * KonusGovde.GEVSE.z
+			if el != "l":
+				hd[0] = lerpf(hd[0], JP_DIN[0], gv * 0.6)
+				hd[4] = lerpf(hd[4], JP_DIN[4], gv)
+				hd[8] *= 1.0 - gv
+			if el != "r":
+				hd[2] = lerpf(hd[2], JP_DIN[2], gv * 0.6)
+				hd[5] = lerpf(hd[5], JP_DIN[5], gv)
+				hd[9] *= 1.0 - gv
 	# Tek elli jestte öbür kol dinlenme pozunda kalır (sözlüğün o kol için değeri x -0,06, dirsek -0,35: öbür el anlatırken
 	# dinlenen kol 0,15 rad kayıyordu, nefesle ters düşünce std 13,6 mm; W19K2 tur 1 n7, nihat2 'r' 25,3-26,5 sn)
 	if el == "r":
@@ -1705,13 +1847,36 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 	elif gi < 0 and not _fxd0:
 		hd = _fxd_kismi(lt, hd)
 	if activity in SEATED:
+		var od_r := false
+		var od_l := false
+		if KonusGovde.DINLEN and activity in ["sit", "sit_ground"] and not _halk0:
+			# Anlatmayan el dizinde kalır (susarkenki yeri); jest yüksekliğinde havada bekliyordu
+			var od := _otur_din()
+			if el == "" or el == "l":
+				hd[0] = od[1].x
+				hd[1] = od[1].y
+				hd[4] = od[1].z
+			if el == "" or el == "r":
+				hd[2] = od[0].x
+				hd[3] = od[0].y
+				hd[5] = od[0].z
+			od_r = el == "" or el == "l"
+			od_l = el == "" or el == "r"
 		# Oturan konuşurken jest dizlerin üstünde, önde ve gövdeye yakın; burulma yok (eski daldaki gibi)
-		hd[0] = minf(hd[0], -0.6)
-		hd[1] = clampf(hd[1], -0.2, 0.22)
-		hd[2] = minf(hd[2], -0.6)
-		hd[3] = clampf(hd[3], -0.22, 0.2)
+		if not od_r:
+			hd[0] = minf(hd[0], -0.6)
+			hd[1] = clampf(hd[1], -0.2, 0.22)
+		if not od_l:
+			hd[2] = minf(hd[2], -0.6)
+			hd[3] = clampf(hd[3], -0.22, 0.2)
 		hd[6] = 0.0
 		hd[7] = 0.0
+		var hk := _hafif_kol()
+		if hk >= 0:
+			var ep := _esya_diz(delta, true)
+			hd[0 if hk == 1 else 2] = ep.x
+			hd[1 if hk == 1 else 3] = ep.y if hk == 1 else -ep.y
+			hd[4 if hk == 1 else 5] = ep.z
 	if yalniz_sol:
 		hd[10] = 0.0
 		if KonusGovde.JEST_TUR and gi >= 0:
@@ -1719,7 +1884,10 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 			hd[3] -= KonusGovde.GOSTER[1]
 			hd[5] = maxf(hd[5] + KonusGovde.GOSTER[2], KonusGovde.GOSTER_DIRSEK)
 			hd[7] = minf(hd[7], -0.1) + KonusGovde.GOSTER[3]
-	_jyay(delta, hd, JP_OM if gi >= 0 else JP_OM_IN)
+	if KonusGovde.DINLEN:
+		_jyay(delta, _jrampa(hd), KonusGovde.GECIS_OM)
+	else:
+		_jyay(delta, hd, JP_OM if gi >= 0 else JP_OM_IN)
 	if yalniz_sol:
 		# Eşya elde ('r' kolu hold_item'ın pozunda; bu dal o kola yazmaz): 'r' kanalları kolun görünen açılarını hızsız izler.
 		# İzlemeyince yay onları JP_DIN'e yakınsatıyordu; konuşurken eşya bırakılınca (release_item; Handover.take_from 0,9 sn
@@ -1732,6 +1900,9 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		_jv[1] = 0.0
 		_jv[4] = 0.0
 		_jyalniz_t = _t
+		if KonusGovde.DINLEN:
+			for i: int in [0, 1, 4]:
+				_jr_a[i] = _jy[i]
 	# Vuruş (asimetrik çan: hecenin önünde kalkar, hecede iner) yalnız jest yapan elde
 	var vr := 0.0
 	var vl := 0.0
@@ -1835,6 +2006,10 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 		_set_xz(arm_l, ko[2], ko[3])
 		_elbow(elbow_l, ko[5])
 	jest_ek = Vector4(_jy[6], _jy[7], _jy[8], _jy[9])
+	if KonusGovde.DINLEN:
+		# Bilek vuruşa katılır
+		jest_ek.z += KonusGovde.VUR_BILEK * vr / JP_VURUS
+		jest_ek.w += KonusGovde.VUR_BILEK * vl / JP_VURUS
 	# Kalkık koldan dönüşte burulma/avuç yayınkine dirsekle birlikte geçer: yay onları dönüşün ilk 0,4 sn'sinde jest hedefine
 	# (D3_H_17 'l' burulma -0,70) götürüyor, kol daha baş üstündeyken dönüp el baş hizasında avuç öne, parmaklar yukarı
 	# kalkıyordu (W19K2 tur 2 t8_3 3 hikmet konus on34 #13-#16; t2_hikK0)
@@ -2241,6 +2416,8 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	if Kumas.olc_acik:
 		Kumas.olc_tick()
 	yuruyor = false
+	if _edz_n != null and activity != "sit":
+		_esya_diz_birak()
 	if JP_ACIK and model_kol:
 		_jest_satir(talking)
 	_konus_bas(delta, talking)
@@ -2336,6 +2513,56 @@ static func _esyali(el: Node3D) -> bool:
 		if c.has_meta("esya_tur") or c.has_meta("tool_kind"):
 			return true
 	return false
+
+
+## Oturanın hafif eşyası (KonusGovde.EsyaDiz): tutan kol (0 "l", 1 "r"; -1: yok ya da eşya hafif değil), o karedeki poz
+var _edz = null
+var _edz_kare := -1
+var _edz_p := Vector3.ZERO
+
+var _edz_n: Node3D = null            # dizde duran eşya ve kendi yeri
+var _edz_y := Transform3D.IDENTITY
+
+func _hafif_kol() -> int:
+	if not KonusGovde.ESYA_DIZ or activity != "sit" or _held != null:
+		return -1
+	var o := -1
+	for s in 2:
+		var el := elbow_l if s == 0 else elbow_r
+		if el == null:
+			continue
+		for c in el.get_children():
+			if c is Node3D and (c as Node3D).visible and str(c.get_meta("esya_tur", "")) in KonusGovde.HAFIF_ESYA and c != _jest_esya:
+				if o >= 0:
+					return -1
+				o = s
+				if c != _edz_n:
+					_esya_diz_birak()
+					_edz_n = c
+					_edz_y = _edz_n.transform
+	return o
+
+
+func _esya_diz_birak() -> void:
+	if is_instance_valid(_edz_n):
+		_edz_n.transform = _edz_y
+	_edz_n = null
+
+
+func _esya_diz(delta: float, konus: bool) -> Vector3:
+	if _edz == null:
+		_edz = KonusGovde.EsyaDiz.new()
+	var n := Engine.get_process_frames()
+	if n != _edz_kare:
+		_edz_kare = n
+		var w: float = _edz.adim(delta, konus)
+		w = KonusGovde.ESYA_DIZ_ZORLA if KonusGovde.ESYA_DIZ_ZORLA >= 0.0 else w
+		_edz_p = _edz.kol(w)
+		if is_instance_valid(_edz_n) and body != null:
+			var b := (_edz_n.get_parent() as Node3D).global_basis.orthonormalized().inverse() * body.global_basis.orthonormalized()
+			var e: float = float(KonusGovde.DIZ_EGIM.get(str(_edz_n.get_meta("esya_tur", "")), 0.0)) * lerpf(_edz.yat, 1.0, w)
+			_edz_n.transform = Transform3D(Basis(b.x.normalized(), e) * _edz_y.basis, _edz_y.origin + b * KonusGovde.DIZ_ESYA * w)
+	return _edz_p
 
 
 ## W19Y (adım 14): gösterilen eşyayla yürüdü, durunca bacak/beden toplanacak (_tut_topla)
@@ -3675,10 +3902,24 @@ const SIT_CESIT := [
 ]
 var otur_cesit := -1      # -1: kişinin yerinden seçilir
 
-func _otur_kol(k: float, delta: float, tablo: Array = OTUR_CESIT) -> void:
+## Oturanın susarkenki kolları: [sol, sağ] (üst kol öne, yana, dirsek)
+func _otur_din() -> Array:
+	var yer := activity == "sit_ground"
+	if (yer and not OTUR44) or (not yer and (_holding[0] or _holding[1] or _esyali(elbow_l) or _esyali(elbow_r))):
+		return [Vector3(-0.5, -0.22, -0.25), Vector3(-0.5, 0.22, -0.25)] if yer else [Vector3(-0.35, -0.15, -0.9), Vector3(-0.35, 0.15, -0.9)]
+	_otur_cesit_sec()
+	var o: Array = (OTUR_CESIT if yer else SIT_CESIT)[otur_cesit]
+	return [Vector3(o[0].x, o[0].z, (o[2] as Vector2).x), Vector3(o[1].x, o[1].z, (o[2] as Vector2).y)]
+
+
+func _otur_cesit_sec() -> void:
 	if otur_cesit < 0:
 		var y: Vector3 = body.global_position if body.is_inside_tree() else Vector3.ZERO
 		otur_cesit = absi(int(floor(y.x * 3.7) * 31 + floor(y.z * 2.9) * 17)) % OTUR_CESIT.size()
+
+
+func _otur_kol(k: float, delta: float, tablo: Array = OTUR_CESIT) -> void:
+	_otur_cesit_sec()
 	var o: Array = tablo[otur_cesit]
 	var ev := float(otur_cesit) * 1.7
 	var nef := sin(_t * 1.5 + ev) * 0.012
@@ -3921,10 +4162,18 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			if not yer and not _halk0 and not _holding[0] and not _holding[1] and not _esyali(elbow_l) and not _esyali(elbow_r):
 				_otur_kol(k, delta, SIT_CESIT)
 				return true
-			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.5, 0, 0.22) if yer else Vector3(-0.35, 0, 0.15), k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.5, 0, -0.22) if yer else Vector3(-0.35, 0, -0.15), k)
-			_elbow(elbow_r, -0.25 if yer else -0.9, k)
-			_elbow(elbow_l, -0.25 if yer else -0.9, k)
+			var hk := -1 if yer else _hafif_kol()
+			if hk != 1:
+				arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.5, 0, 0.22) if yer else Vector3(-0.35, 0, 0.15), k)
+				_elbow(elbow_r, -0.25 if yer else -0.9, k)
+			if hk != 0:
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.5, 0, -0.22) if yer else Vector3(-0.35, 0, -0.15), k)
+				_elbow(elbow_l, -0.25 if yer else -0.9, k)
+			if hk >= 0:
+				var ep := _esya_diz(delta, false)
+				var ek := arm_l if hk == 0 else arm_r
+				ek.rotation = ek.rotation.lerp(Vector3(ep.x, 0.0, ep.y if hk == 1 else -ep.y), k)
+				_elbow(elbow_l if hk == 0 else elbow_r, ep.z, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(sin(t * 0.5) * 0.05, sin(t * 0.37) * 0.3, 0), clampf(delta * 2.0, 0.0, 1.0))
 		"doze":
