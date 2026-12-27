@@ -479,6 +479,36 @@ static func _basit_al(rg: Rig, m: Node3D) -> void:
 		_gizle(m, kat)
 
 
+## Person olmayan: el eşyaya uzanır, değdiği karede eşya eline geçer, kol tutuşa kalkar
+static func _basit_yerden(k: Node3D, m: Node3D, oku: bool, don: bool) -> void:
+	var rg := Handover.rig_of(k)
+	if rg == null:
+		return
+	if not _gorulur(k) or not m.is_inside_tree() or rg.arm_r == null or rg.elbow_r == null:
+		rg.hold_item(m, oku, don)
+		return
+	var h := Person._esya_orta(m)
+	Stage.reach(k, h, 0.3)
+	var el := func() -> bool: return is_instance_valid(k) and k.is_inside_tree() and is_instance_valid(m) and m.is_inside_tree()
+	var son := Time.get_ticks_msec() + DURUL_MS
+	while el.call() and rg.lock == 0 and Time.get_ticks_msec() < son:      # önce hedefe döner (Stage.work_turn)
+		await k.get_tree().process_frame
+	if el.call():
+		await k.get_tree().create_timer(UZAN, false).timeout
+	if not el.call():
+		return
+	var g0 := m.global_transform
+	rg.tut_ham(m, oku, don)
+	if not is_instance_valid(rg._held) or m.get_parent() != rg._held:
+		return
+	var son_x := m.transform
+	m.global_transform = g0
+	var ilk := m.transform
+	m.create_tween().set_trans(Tween.TRANS_SINE).tween_method(func(w: float) -> void:
+		m.transform = ilk.interpolate_with(son_x, w), 0.0, 1.0, OTUR * 1.5)
+	await k.get_tree().create_timer(CIKAR, false).timeout
+
+
 static func _basit_cebe(rg: Rig) -> bool:
 	var m := _tutulan(rg)
 	if m == null or not _gorulur(rg.owner) or not rg.activity in DURUS or not cebe_sigar(m):
@@ -523,7 +553,11 @@ static func _sok(m: Node3D) -> void:
 
 
 ## ALMA. esya ağaçtaysa durduğu yerden alınır (el oraya uzanır); değilse kuşaktan çıkar
-static func al(p: Person, m: Node3D, oku := false, don := false) -> void:
+static func al(kim: Node3D, m: Node3D, oku := false, don := false) -> void:
+	if not kim is Person:
+		await _basit_yerden(kim, m, oku, don)
+		return
+	var p := kim as Person
 	if not canli(p.rig):
 		p.rig.tut_ham(m, oku, don)
 		return

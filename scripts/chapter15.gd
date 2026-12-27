@@ -439,6 +439,7 @@ func _scene_garage() -> void:
 		Audio.music("", 0.8)
 		radyo = _radyo()
 	if key == "D15_G_N4" and hikmet and is_instance_valid(_rep_nihat):
+		hikmet.rig.activity = ""          # çayı ayakta sunar (bardak elinden çıkınca tek karede tabureye oturuyordu)
 		hikmet.rig.hold_item(_tea_glass(), false, false)   # "Nihat Bey, çayınız": bardak perde açılırken Hikmet'in elinde
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
@@ -1673,7 +1674,11 @@ func _stay_ending(missed: bool) -> void:
 	hud.set_cinematic(true)
 	Audio.ambience("")
 	Audio.music("", 1.0)                  # 1977'nin şarkısı burada susar; radyo açılınca yeniden çalar
-	# 2026: Hikmet tezgâhın çekmecesini açar
+	await _garaj_cekmece()
+
+
+## 2026: Hikmet tezgâhın çekmecesini açar, 49 yıllık poliçeyi okur
+func _garaj_cekmece() -> void:
 	await _title("UI_CH15_S1_2026")
 	await GameState.kurulum_perdesi_bekle(scene_file_path, "garaj_2026")
 	garage = Garage.new()
@@ -1701,11 +1706,15 @@ func _stay_ending(missed: bool) -> void:
 	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	# Kulpu tutup çeker, sonra konuşur
-	await Stage.reach(hikmet, dr + Vector3(-0.08, 0, 0), 0.25)
+	var kulp := dr + Vector3(-0.08, 0, 0)
+	Stage.reach(hikmet, kulp, 0.85)
+	await _wait(0.05 if Stage.fast() else 0.4)
 	Audio.sfx("kapi_demir", 0.5, 1.07)
-	var ctw := create_tween()
-	ctw.tween_property(cek, "position:x", 0.0, 0.05 if Stage.fast() else 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var ctw := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	ctw.tween_property(cek, "position:x", 0.0, 0.05 if Stage.fast() else 0.8)
+	ctw.tween_property(hikmet, "_uzan_hedef", kulp + Vector3(0.33, 0, 0), 0.05 if Stage.fast() else 0.8)      # el kulpla gelir
 	await ctw.finished
+	await _wait(0.05 if Stage.fast() else 0.35)
 	await _say("SPK_HIKMET", "D15_S7_H_1", hikmet)
 	# Tezgâha bir adım, çekmeceye uzanır; zarf çekmeceden eline geçer (poliçe elinde beliriyordu)
 	await Stage.approach(hikmet, dr, 0.55, 0.9)
@@ -1713,9 +1722,7 @@ func _stay_ending(missed: bool) -> void:
 	garage.add_child(pol)
 	pol.transform = Transform3D(Basis(Vector3.UP, 0.2) * Basis(Vector3.RIGHT, -PI * 0.5), dr + Vector3(0, 0.085, 0))
 	Audio.sfx("paper_tear", -14.0, 1.4)
-	await Stage.reach(hikmet, dr + Vector3(0, 0.1, 0), 0.3)
-	garage.remove_child(pol)
-	hikmet.rig.hold_item(pol, true, false)      # çekmecede duran poliçe, el değince eline geçer (elinde beliriyordu)
+	await ElEsya.al(hikmet, pol, true)      # çekmeceden uzanıp alır (elinde beliriyordu)
 	await _paper(policy_rows(), 5.0, 520.0)
 	hikmet.rig.release_item()
 	hikmet.face_toward(player.global_position)

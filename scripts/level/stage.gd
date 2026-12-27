@@ -483,13 +483,22 @@ static func reach(who: Node3D, target: Vector3, hold := 0.5, left := false) -> v
 	arm.rotation = r0
 	el.rotation = e0
 	var f := fast()
+	# Hikmet: çizilen model de noktaya varsın (bebeğin kol açısı modelde eli göğüs hizasında bırakıyordu; çekmeceye uzanmıyordu)
+	var ik := who is Hikmet
+	if ik:
+		(who as Hikmet)._uzan_hedef = target
+		(who as Hikmet)._uzan_sol = left
 	var tw := who.create_tween()
 	tw.tween_property(arm, "rotation", r1, 0.05 if f else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e1, 0.05 if f else 0.35)
+	if ik:
+		tw.parallel().tween_property(who, "_uzan_w", 1.0, 0.05 if f else 0.35).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.05 if f else hold)
 	tw.tween_callback(func() -> void: rg.uzandi = Time.get_ticks_msec())
 	tw.tween_property(arm, "rotation", r0, 0.05 if f else 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e0, 0.05 if f else 0.3)
+	if ik:
+		tw.parallel().tween_property(who, "_uzan_w", 0.0, 0.05 if f else 0.3).set_trans(Tween.TRANS_SINE)
 	await _bitene(tw, who)
 	if not is_instance_valid(who):
 		return
