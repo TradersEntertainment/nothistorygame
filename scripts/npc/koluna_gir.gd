@@ -70,6 +70,7 @@ func _kaldir() -> void:
 	if rg != null and rg.has_method("egil"):
 		rg.egil(0.55, 0.45, 2.2)
 	if String(a["istem"]) != "":
+		hud.tus.is_yazisi = String(a["istem"])
 		hud.set_prompt(String(a["istem"]))
 	var t := 0.0
 	await get_tree().process_frame      # sözü kapatan basış kaldırmasın

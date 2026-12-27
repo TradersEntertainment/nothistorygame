@@ -191,7 +191,7 @@ func _build_walls_scene() -> void:
 				s.set_meta("spk", "SPK_SOLDIER")      # bölüğün sözcüsü: dalgaları haber verir, suya teşekkür eder
 			g.append(s)
 		squads.append(g)
-		Props.interactable(self, "squad_%d" % i, Vector3(4.0, 2.0, 2.0), (SQUADS[i] as Vector3) + Vector3(0, 1.0, 0))
+		Props.is_kutusu(self, "squad_%d" % i, Vector3(4.0, 2.0, 2.0), (SQUADS[i] as Vector3) + Vector3(0, 1.0, 0))
 	# Kıyıya dayanmayı bekleyen merdivenler (2. dalgada görünür)
 	for i in 3:
 		var l := Node3D.new()
@@ -273,7 +273,7 @@ func _build_walls_scene() -> void:
 	hasan.visible = false
 	add_child(hasan)
 	hasan.look_target = player
-	Props.interactable(hasan, "hasan", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
+	Props.is_kutusu(hasan, "hasan", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
 	banner = Node3D.new()
 	banner.position = BANNER_TOWER + Vector3(0, -4.0, 0)
 	banner.visible = false

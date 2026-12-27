@@ -1043,7 +1043,7 @@ func _epilogue() -> void:
 		# Dosyayı oyuncu kendisi götürüp teslim eder; sonra söz sürerken odada serbesttir (36 saniye donuktu)
 		phase = "teslim"
 		_teslim_kisi = nihat
-		Props.interactable(nihat, "teslim", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
+		Props.is_kutusu(nihat, "teslim", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
 		hud.set_objective(tr("UI_OBJ27_TESLIM"), nihat, 1.1)
 		player.frozen = false
 		while phase == "teslim":

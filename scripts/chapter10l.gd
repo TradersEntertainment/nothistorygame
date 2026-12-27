@@ -513,7 +513,7 @@ func _run() -> void:
 			_acilis = false
 		hud.soz_akisi([["SPK_TOLGA", "D10L_T_02"], ["SPK_MINER", "D10L_D_03", func():
 				phase = "kazma"
-				kn[0] = Props.interactable(dragan, "kazma", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
+				kn[0] = Props.is_kutusu(dragan, "kazma", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
 				hud.set_objective(tr("UI_OBJ10L_KAZMA"), dragan, 1.2)
 				player.odak_yenile()],
 			["SPK_TOLGA", "D10L_T_04"]], {"is": true, "bekle": func() -> bool: return phase == "kazma"})

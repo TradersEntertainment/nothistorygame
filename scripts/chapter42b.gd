@@ -653,11 +653,11 @@ func _run() -> void:
 func _halkaya_yuru() -> void:
 	phase = "walk"
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), giust, 1.9)      # kılıç daha yok: önce halkaya
+	# Kılıç daha yok: önce halkaya
+	drill.halka_hedefi(func() -> bool: return is_inside_tree() and phase == "walk" and not _leon_basladi, _dinle_hedefi)
 	if GameState.autotest:
 		player.global_position = yard.at(Vector3(-0.6, 0.05, 7.0))
 	else:
-		_halkada_bitir()
 		_leon_sehpaya()
 	_giust_onden()
 	await hud.say_chain([["SPK_TOLGA", "D42B_T_01"], ["SPK_GIUST", "D42B_H_02", _leon_cagir]])
@@ -675,13 +675,8 @@ func _halkaya_yuru() -> void:
 
 
 ## Oyuncu halkaya girince "halkaya gir" yazısı kalkar (söz sürerken bitmiş işi gösteriyordu)
-func _halkada_bitir() -> void:
-	var yer := yard.at(TrainingYard.RING)
-	while phase == "walk" and not _leon_basladi:
-		if Vector2(player.global_position.x - yer.x, player.global_position.z - yer.z).length() < TrainingYard.RING_R - 0.4:
-			hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_GIUST"), giust, 1.9)
-			return
-		await get_tree().process_frame
+func _dinle_hedefi() -> void:
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_GIUST"), giust, 1.9)
 
 
 ## Leon çağrılmadan sehpanın başına geçer: adı söylenince kılıcı bekletmeden getirir

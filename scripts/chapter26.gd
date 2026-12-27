@@ -1247,7 +1247,7 @@ func _ic_merdiven_kur(ix: float) -> void:
 	_sur_okcu.global_position = Vector3(oy.x, ofy if not is_nan(ofy) else 0.0, oy.z)
 	_sur_okcu.equip("bow")
 	_sur_okcu.face_toward(WELL)
-	Props.interactable(_sur_okcu, "sur_okcu", Vector3(1.6, 2.0, 1.6), Vector3(0, 1.0, 0))
+	Props.is_kutusu(_sur_okcu, "sur_okcu", Vector3(1.6, 2.0, 1.6), Vector3(0, 1.0, 0))
 	for d: Person in defenders:
 		DostTepki.tak(d, player, {"kalkan": false})
 

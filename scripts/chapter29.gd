@@ -679,7 +679,7 @@ func _board(id: String) -> void:
 			_asili.append(az)
 			# Asılı kalan adama dokunulabilir: ellerini söktüren onu düşürür (sayılmış kalır, güvertede bir kişi eksik dövüşür)
 			az["id"] = "azap_%d" % boarders
-			az["kutu"] = Props.interactable(carrack, az["id"], Vector3(1.0, 1.5, 1.0), Vector3(-(SeaBattle.RAIL_X - 0.3), SeaBattle.RAIL_TOP + 0.05, float(az["z"])))
+			az["kutu"] = Props.is_kutusu(carrack, az["id"], Vector3(1.0, 1.5, 1.0), Vector3(-(SeaBattle.RAIL_X - 0.3), SeaBattle.RAIL_TOP + 0.05, float(az["z"])))
 		else:
 			_tasla_dusur(az)
 	hud.bark("SPK_CATTANEO", "D29_C_BOARD", 2.5)

@@ -1353,7 +1353,7 @@ func _kid_step() -> void:
 	Audio.sfx("crowd_gasp", -8.0, 1.4)
 	hud.bark("SPK_KID", "D24_K_HELP", 3.0)
 	player.face(kid.global_position + Vector3(0, 0.9, 0))
-	var body := Props.interactable(kid, "kid", Vector3(1.0, 1.6, 1.0), Vector3(0, 0.8, 0))
+	var body := Props.is_kutusu(kid, "kid", Vector3(1.0, 1.6, 1.0), Vector3(0, 0.8, 0))
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ24_KID"), kid, 1.3)
 	var el := 0.0

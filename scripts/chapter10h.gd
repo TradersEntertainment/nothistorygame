@@ -495,7 +495,7 @@ func _run() -> void:
 			# Lütfi uzatır, oyuncu alır (kaftan kendiliğinden giydiriliyordu)
 			hud.say_chain([["SPK_LUTFI", "D10H_L_KAFTAN"]])
 			phase = "kaftan"
-			var kn := Props.interactable(lutfi, "kaftan", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
+			var kn := Props.is_kutusu(lutfi, "kaftan", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
 			hud.set_objective(tr("UI_OBJ10H_KAFTAN"), lutfi, 1.2)
 			while phase == "kaftan":      # istem görünürken E çalışır (söz bitene dek hiçbir şey yapmıyordu)
 				await get_tree().process_frame

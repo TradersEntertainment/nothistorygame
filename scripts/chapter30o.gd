@@ -187,7 +187,7 @@ func _build() -> void:
 	add_child(wounded)
 	YereYatir.koy(wounded, YARALI_AYAK, YARALI_BAS, {"zemin": _zemin_y})
 	wounded.visible = false
-	Props.interactable(wounded, "wounded", Vector3(1.6, 1.0, 1.6), Vector3(0, 0.3, 0))
+	Props.is_kutusu(wounded, "wounded", Vector3(1.6, 1.0, 1.6), Vector3(0, 0.3, 0))
 	player.interacted.connect(_on_interact)
 	player.focus_changed.connect(func(id: String): hud.set_prompt(tr("UI_PROMPT30O_LIFT") if id == "wounded" and phase == "retreat" and not carried
 		else (tr("UI_PROMPT30O_GIR") if id == "merdiven" and phase == "gir" else "")))

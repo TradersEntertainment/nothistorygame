@@ -147,6 +147,8 @@ static func _koy(m: Node3D, o: Olay, tur: String, x: float, z: float, aci := 0.0
 
 static func _alan(o: Olay, ust: Node3D, ad: String, boy: Vector3, yer: Vector3) -> StaticBody3D:
 	var b := Props.interactable(ust, m_kimlik(ad), boy, yer)
+	if ad in ["keci", "araba", "topla", "testi"]:      # yardım: söz sürerken de E işin
+		Props.is_yap(b)
 	o.v["alan_" + ad] = b
 	return b
 

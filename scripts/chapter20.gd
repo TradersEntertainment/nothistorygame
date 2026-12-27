@@ -186,7 +186,7 @@ func _build() -> void:
 		add_child(a)
 		a.equip("bow")
 		okcular.append(a)
-	Props.interactable(self, "archers", Vector3(4.6, 2.4, 1.6), archers_p + Vector3(0, 1.2, 0.2))
+	Props.is_kutusu(self, "archers", Vector3(4.6, 2.4, 1.6), archers_p + Vector3(0, 1.2, 0.2))
 	# Garnizon: dış surda ve kule tepelerinde nöbetçiler, iç surda sıra; peribolosun iki ucunda ateş başında
 	# dinlenen yedekler (gediğin iş alanından uzak)
 	var bos: Array = [Vector2(-10.4, -6.8), Vector2(6.8, 10.4)]

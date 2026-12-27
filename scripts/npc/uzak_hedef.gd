@@ -123,6 +123,7 @@ static func e_bekle(hud: Node, player: Node3D, yer: Callable, r: float, istem: S
 				don = don - dt if aci > 14.0 else 0.0
 				player.call("face", kam.global_position + on.lerp(h, 1.0 - exp(-5.0 * dt)).normalized() * 10.0)
 		if yakin or yazili:
+			hud.tus.is_yazisi = istem      # kişiden alınan, kişiye verilen de iştir: söz sürerken E bunundur
 			hud.call("set_prompt", istem if yakin else "")
 		yazili = yakin
 		if yakin and Input.is_action_just_pressed("interact"):

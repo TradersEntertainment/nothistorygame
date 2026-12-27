@@ -8,6 +8,8 @@ extends RefCounted
 ##            Oyuncu serbestken Space de işindir: yürürken akan söz zıplayınca kesilmez.
 ##   IKISI    konuşma yok; ya da dövüş, kaçış, mini oyun: hiçbir tuş kilitlenmez
 ## Konuşma sürerken bir KİŞİYLE yeni konuşma başlatılmaz (istemi de o sırada saklanır): sırası gelince açılır.
+## Kişinin elindekini almak, ona bir şey vermek, onu kaldırmak konuşma değil iştir: kutu `Props.is_kutusu` ile kurulur, kutusuz
+## bekleyiş (Uzak.e_bekle) istemini `is_yazisi`na yazar; ikisinde de E işindir.
 ## Tespit vizörü açıkken (TespitCam) E yalnız deklanşördür: `interact` bölümden alınır, aynı tuş `tespit` eylemine bağlanır
 ## (37o'da tek basış hem fotoğraf çekiyor hem kanca atıyordu). Dövüşte sol tık yalnız kılıcın/tüfeğindir, sözü geçmez.
 ## Tuş, InputMap'teki olayın aygıt numarası eşleşmez yapılarak alınır: tuş adları (GameState.key_name) ve ayarlar bozulmaz,
@@ -43,6 +45,7 @@ var _b_re := RegEx.new()
 var is_ms := -100000             # E ya da eşya tuşunun basılı olduğu son an
 var istem_donukta := false       # ekrandaki istem oyuncu donukken yazıldı: bölüm ondan iş bekliyor (odak istemi donukta yazılmaz)
 var secim_ms := -100000          # seçim kartının açık olduğu son an
+var is_yazisi := ""            # bu istem ekrandayken bakılan kişi de olsa E işindir (kutusuz bekleyiş yazar)
 var _kisi_id := ""
 var _kisi_govde := 0
 var _kisi := false
@@ -174,14 +177,14 @@ func _gosterge_acik() -> bool:
 	return false
 
 
-## Odaktaki şey bir kişi mi: kutusu kişinin üstünde ya da kişi kutunun içinde duruyor
+## Odaktaki şey konuşulacak bir kişi mi: kutusu kişinin üstünde ya da kişi kutunun içinde duruyor (iş kutusu sayılmaz)
 func _kisiye_bakiyor() -> bool:
-	if _pl == null or _pl.focus_id == "":
+	if _pl == null or _pl.focus_id == "" or (is_yazisi != "" and hud._istem_ham == is_yazisi):
 		return false
 	if _pl.focus_id.begins_with("npc:"):
 		return true
 	var g: Node3D = _pl.odak_govde()
-	if g == null:
+	if g == null or Props.is_mi(g):
 		return false
 	if _pl.focus_id == _kisi_id and int(g.get_instance_id()) == _kisi_govde:
 		return _kisi

@@ -1444,6 +1444,30 @@ static func interactable(parent: Node3D, id: String, size: Vector3, pos: Vector3
 	return body
 
 
+## Kişinin üstündeki ya da dibindeki kutu KONUŞMA değil İŞ ise (al, ver, kaldır, taşı, sar, çöz, yardım et): söz sürerken de E işi
+## yapar, istemi görünür, söz tıkla geçer (soran: TusSahibi). Düz `interactable` kişide konuşma sayılır: söz sürerken istemi
+## saklanır, E sözü geçer (41o'da "Tahta kılıcını al" derken E dersi kesiyor, kılıç gelmiyordu).
+## Aynı kutu bazen iş bazen konuşmaysa `kosul` verilir: doğru döndüğü sürece iştir.
+##   Props.is_kutusu(kisi, "kova", Vector3(1, 2, 1), Vector3(0, 1, 0))
+##   Props.is_kutusu(cavus, "cavus", boy, yer, func() -> bool: return phase == "al")
+static func is_kutusu(parent: Node3D, id: String, size: Vector3, pos: Vector3, kosul := Callable()) -> StaticBody3D:
+	return is_yap(interactable(parent, id, size, pos), kosul)
+
+
+## Kurulmuş kutuyu iş kutusu yapar
+static func is_yap(kutu: StaticBody3D, kosul := Callable()) -> StaticBody3D:
+	kutu.set_meta("is_kutusu", kosul if kosul.is_valid() else true)
+	return kutu
+
+
+## Kutu şu an iş mi
+static func is_mi(kutu: Object) -> bool:
+	var v: Variant = kutu.get_meta("is_kutusu", false)
+	if v is Callable:
+		return (v as Callable).is_valid() and bool((v as Callable).call())
+	return bool(v)
+
+
 ## Kimi'nin .glb dekor modeli (assets/models/NAME.glb): malzemeleri oyunun toon + kontur üslubuna çevrilir.
 ## Dosya yoksa null döner; çağıran yine de çalışır.
 static func model(parent: Node3D, name: String, pos: Vector3, rot_y := 0.0, scale := 1.0) -> Node3D:

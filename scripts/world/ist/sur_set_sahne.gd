@@ -524,7 +524,7 @@ const SIPER_BOY_K := 1.16
 func _build_breach_set() -> void:
 	var b := sur.gedik()
 	var on := sur.gedik_onu()
-	Props.interactable(self, "breach", Vector3(sur.gedik_en(), 3.0, 3.0), Vector3(0, 1.5, on.z + 1.4))
+	Props.is_kutusu(self, "breach", Vector3(sur.gedik_en(), 3.0, 3.0), Vector3(0, 1.5, on.z + 1.4))
 	for m: Vector3 in sur.siperler():
 		var mn := Node3D.new()
 		mn.position = m

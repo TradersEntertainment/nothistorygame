@@ -1535,7 +1535,7 @@ func _an_ilktop() -> void:
 	t.position = _yere(top.to_global(Vector3(1.75, 0, 1.5))) - global_position
 	t.look_at(Vector3(pl.global_position.x, t.global_position.y, pl.global_position.z), Vector3.UP, true)
 	FitilCubugu.ver(t, {"aim": falya.global_position, "aim_world": true})
-	Props.interactable(t, "k15_fitil", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
+	Props.is_kutusu(t, "k15_fitil", Vector3(1.2, 2.0, 1.2), Vector3(0, 1.0, 0))
 	hud.set_objective(tr("UI_K15_H_FITIL"), t, 1.9)
 	_miril("kurudu")
 	nihat_e.yerinde(to_global(_yer(NIHAT_YER["top"])), top)

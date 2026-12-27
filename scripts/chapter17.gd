@@ -628,7 +628,7 @@ func _prologue_intro() -> void:
 			if not Stage.fast() and (-player.camera.global_basis.z).angle_to(yuz - player.camera.global_position) > 0.5:
 				Stage.oyuncu_don(player, yuz, 0.9)
 			if not GameState.autotest:      # hedef göründüğü an kâğıt alınabilir (yirmi saniye E çalışmıyordu)
-				_kagit_yeri = Props.interactable(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
+				_kagit_yeri = Props.is_kutusu(bureau, "sozlesme", Vector3(0.9, 1.7, 0.9), Bureau.NIHAT_OFFICE_POS + Vector3(0, 0.95, 0))
 				phase = "sozlesme"
 				_on_focus(player.focus_id)],
 		["SPK_TOLGA", "D17_T_WINDOW"], ["SPK_NIHAT", "D17_N_BACK"]])
@@ -1449,7 +1449,7 @@ func _cekis(delta: float) -> void:
 ## Yüzen denizci kayığın yanına vardı: uzanıp çekilebilir
 func _uzanilir(i: int) -> void:
 	var sp: Vector3 = swimmers[i]["spot"]
-	swimmers[i]["body"] = Props.interactable(boat, "swim_%d" % i, Vector3(1.9, 2.8, 1.8), sp + Vector3(-signf(sp.x) * 0.4, 1.3, 0))
+	swimmers[i]["body"] = Props.is_kutusu(boat, "swim_%d" % i, Vector3(1.9, 2.8, 1.8), sp + Vector3(-signf(sp.x) * 0.4, 1.3, 0))
 
 
 func _pull(i: int) -> void:
@@ -2169,7 +2169,7 @@ func _give_camera() -> void:
 		phase = "tanitim"
 		hud.soz_akisi([["SPK_NIHAT", "D17_N_CAM_1"], ["SPK_TOLGA", "D17_T_CAM_1"], ["SPK_NIHAT", "D17_N_CAM_2", func():
 			phase = "makine"      # "Buyurun": hedef göründüğü an E ile alınır (söz bitince kendiliğinden veriliyordu)
-			_kagit_yeri = Props.interactable(nihat, "makine", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
+			_kagit_yeri = Props.is_kutusu(nihat, "makine", Vector3(1.0, 2.0, 1.0), Vector3(0, 1.0, 0))
 			hud.set_objective(tr("UI_OBJ17_MAKINE"), nihat, 1.9)
 			_on_focus(player.focus_id)]], {"konusan": nihat, "menzil": 9.0})
 		while phase in ["tanitim", "makine"]:

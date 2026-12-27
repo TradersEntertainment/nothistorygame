@@ -1842,7 +1842,7 @@ func _leon_down(canli := false) -> void:
 		leon.rotation = Vector3(-PI * 0.5, 0.4, 0.0)
 		_oku = OkYarasi.kur(leon, "sag_bacak", leon.global_basis * OK_YON)
 	_leon_yerde = true
-	Props.interactable(self, "leon", Vector3(1.6, 1.4, 1.6), LEON_AT + Vector3(0, 0.6, 0))
+	Props.is_kutusu(self, "leon", Vector3(1.6, 1.4, 1.6), LEON_AT + Vector3(0, 0.6, 0))
 
 
 var _leon_yerde := false           # vuruldu (işareti ve etkileşimi ondan sonra)

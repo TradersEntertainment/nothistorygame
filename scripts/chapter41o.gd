@@ -283,11 +283,11 @@ var _kukla_hazir := false
 func _halkaya_yuru() -> void:
 	phase = "walk"
 	player.frozen = false
-	hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), turgut, 1.9)      # kukla daha yerde yatıyor, kılıç da yok: önce halkaya
+	# Kukla daha yerde yatıyor, kılıç da yok: önce halkaya
+	drill.halka_hedefi(func() -> bool: return is_inside_tree() and phase == "walk" and not _isi_basladi, _dinle_hedefi)
 	if GameState.autotest:
 		player.global_position = yard.at(Vector3(-0.6, 0.05, 7.0))
 	else:
-		drill.halkada_bitir(func() -> bool: return is_inside_tree() and phase == "walk" and not _isi_basladi, _dinle_hedefi)
 		Stage.approach(hizir, yard.at(Drill.SEHPA_ONU), 0.0, 1.5)      # çağrılınca sehpanın başındadır, kılıcı bekletmeden getirir
 	_turgut_onden()
 	await hud.say_chain([["SPK_TOLGA", "D41O_T_01"], ["SPK_AZAPBASI", "D41O_H_02", _hizir_cagir]])

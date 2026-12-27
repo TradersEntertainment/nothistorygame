@@ -1182,7 +1182,7 @@ func _meet_yakovos() -> void:
 	await get_tree().create_timer(2.5, false).timeout
 	await ElEsya.al(yakovos, _kova)      # kayığın içinden uzanıp alır (elinde beliriyordu)
 	phase = "kova"
-	var kb := Props.interactable(yboat, "kova", Vector3(1.5, 1.6, 1.5), yakovos.position + Vector3(0, 0.9, 0))
+	var kb := Props.is_kutusu(yboat, "kova", Vector3(1.5, 1.6, 1.5), yakovos.position + Vector3(0, 0.9, 0))
 	hud.set_objective(tr("UI_OBJ44_BUCKET"), kb, 0.5)
 	if GameState.autotest:
 		_on_interact("kova")

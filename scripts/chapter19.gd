@@ -996,7 +996,7 @@ func _peksimet_isi() -> void:
 	_pek = 0
 	var kim := [crew[1], crew[0], _tayfa_ek[5]]
 	for i in 3:
-		(Props.interactable(kim[i], PEK[i], Vector3(0.75, 1.7, 0.75), Vector3(0, 0.95, 0))).set_meta("kim", kim[i])
+		(Props.is_kutusu(kim[i], PEK[i], Vector3(0.75, 1.7, 0.75), Vector3(0, 0.95, 0))).set_meta("kim", kim[i])
 	hud.set_objective(tr("UI_OBJ19_PEKSIMET") % 0, hud.spot(PEK))
 
 

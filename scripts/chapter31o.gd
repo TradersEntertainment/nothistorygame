@@ -831,8 +831,8 @@ func _build_burnt_house() -> void:
 	for k in 46:
 		mz.append([Vector3(yr.randf_range(HX0 + 0.5, HX1 - 0.5), ROOM_Y + 0.02, yr.randf_range(HZ0 + 0.5, HZ1 - 0.5)), 0.05 + yr.randf() * 0.09, k % 3 == 0])
 	Moloz.serp(_stage, mz, yr)
-	Props.interactable(azap, "azap", Vector3(1.6, 1.4, 1.6), Vector3(0, 0, 0))
-	Props.interactable(child, "child", Vector3(1.2, 1.2, 1.2), Vector3(0, 0.6, 0))
+	Props.is_kutusu(azap, "azap", Vector3(1.6, 1.4, 1.6), Vector3(0, 0, 0))
+	Props.is_kutusu(child, "child", Vector3(1.2, 1.2, 1.2), Vector3(0, 0.6, 0))
 
 
 ## Damdan kalan: odanın arka yarısının üstünde kömürleşmiş kaplama tahtaları, kenarı kırılıp sarkmış, aralarında köz ("Tavan

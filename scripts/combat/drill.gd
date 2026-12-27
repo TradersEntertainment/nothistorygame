@@ -433,7 +433,7 @@ func kilic_getir() -> void:
 	raf_kilici(1, false)
 	_sunu_kur()
 	hud.set_objective(tr("UI_OBJ_TALIM_KILIC"), partner, 1.9)
-	_kilic_kutu = Props.interactable(partner, "talim_kilic", Vector3(1.1, 1.7, 1.1), Vector3(0, 1.0, 0))
+	_kilic_kutu = Props.is_kutusu(partner, "talim_kilic", Vector3(1.1, 1.7, 1.1), Vector3(0, 1.0, 0))
 	# Oyuncuya yürür, iki adım kala durur (oyuncu da ona doğru gelince burun buruna kalıyorlardı)
 	while not kilic_elde:
 		await scene.get_tree().process_frame
@@ -580,6 +580,14 @@ func varinca(local: Vector3, r: float) -> void:
 	while Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length() > r \
 			or player.global_position.y > to.y + 0.6:
 		await scene.get_tree().process_frame
+
+
+## "Halkaya gir" hedefi: işaret halkanın ortasında durur, iş de aynı yerde biter (işaret yürüyen hocadayken onun dibinde,
+## ipin üstünde duran oyuncuda hedef asılı kalıyordu)
+func halka_hedefi(surer: Callable, girince: Callable) -> void:
+	hud.set_objective(tr("UI_OBJ_TALIM_HALKA"), yard.at(TrainingYard.RING), 1.4)
+	if not GameState.autotest:
+		halkada_bitir(surer, girince)
 
 
 ## Oyuncu talim halkasına girince girince() çağrılır ("halkaya gir" hedefi biter, hocasını dinler). surer() false olunca

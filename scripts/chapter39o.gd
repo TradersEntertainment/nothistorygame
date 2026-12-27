@@ -115,7 +115,7 @@ func _build_people() -> void:
 	cavus.look_target = player
 	if not GameState.autotest:
 		_demet_tak()
-	Props.interactable(cavus, "cavus", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
+	Props.is_kutusu(cavus, "cavus", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0), func() -> bool: return phase != "door")      # kapıda çağırmak sözdür
 	elder = Person.new({"coat": Color("4a4a58"), "pants": Color("2a2a30"), "beard": true, "hair": Color("c8c8c0"), "robe": Color("3a3a40"), "skin": Color("d8b090")})
 	elder.set_meta("spk", "SPK_TOWNSMAN")
 	elder.position = Vector3(-0.5, 0, Petrion.GATE_Z - 18.4)      # çavuş Tolga'yı ona götürür
@@ -152,7 +152,7 @@ func _build_people() -> void:
 	for i in city.doors.size():
 		var d: Array = city.doors[i]
 		var idx: int = d[0]
-		Props.interactable(self, "door_%d" % idx, Vector3(1.6, 2.4, 1.8), (d[1] as Vector3) + Vector3(-signf(d[2]) * 0.4, 1.2, 0))
+		Props.is_kutusu(self, "door_%d" % idx, Vector3(1.6, 2.4, 1.8), (d[1] as Vector3) + Vector3(-signf(d[2]) * 0.4, 1.2, 0))
 
 
 # ================================================================ akış
@@ -575,7 +575,7 @@ func _send_looter() -> void:
 			o.remove_meta("spk")
 	lp.set_meta("spk", "SPK_SAILOR")
 	add_child(lp)
-	Props.interactable(lp, "looter_%d" % looters.size(), Vector3(1.7, 2.0, 1.7), Vector3(0, 1.0, 0))
+	Props.is_kutusu(lp, "looter_%d" % looters.size(), Vector3(1.7, 2.0, 1.7), Vector3(0, 1.0, 0))
 	lp.global_position = _looter_dogus(best)
 	_yere_bas(lp)
 	lp.equip("torch")
@@ -806,7 +806,7 @@ func _church_door() -> void:
 		add_child(s)
 		_yere_bas(s)
 		s.equip("axe")
-		Props.interactable(s, "sailor", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
+		Props.is_kutusu(s, "sailor", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
 		sailors.append(s)
 		_yuru(s, Vector3(-Petrion.HALF + 0.9, 0, Petrion.CHURCH_Z - 0.8 + k * 1.6), 3.6, Vector3(-Petrion.HALF - 2.0, 0, Petrion.CHURCH_Z - 0.8 + k * 1.6))
 	_nobet_kossun(kapi)
@@ -1813,7 +1813,7 @@ func _fire() -> void:
 	get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 		if is_instance_valid(old_man):
 			Kir.isle(old_man))
-	Props.interactable(old_man, "oldman", Vector3(1.4, 1.6, 1.4), Vector3(0, 0.8, 0))
+	Props.is_kutusu(old_man, "oldman", Vector3(1.4, 1.6, 1.4), Vector3(0, 0.8, 0))
 	# Papaz bağırırken alev görünür, oyuncu serbesttir; sokaktakiler de boş durmaz
 	hud.say_chain([["SPK_PRIEST", "D39O_PR_FIRE"], ["SPK_TOLGA", "D39O_T_FIRE"]])
 	_yuru(priest, Vector3(0.7, 0.0, fh.z - 4.6), 2.4, Vector3(fh.x, 0.0, fh.z))

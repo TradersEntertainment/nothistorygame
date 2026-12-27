@@ -533,7 +533,7 @@ func _build_breach() -> void:
 						Props.cyl(n, 0.08, 2.0, b + Vector3(x + sx * 0.12, 3.3, 0.1), C_WOOD, Vector3(38, 0, sx * 14.0), 6, 0.01)
 				Props.cyl(n, 0.09, BREACH_W, b + Vector3(0, 3.0, 0.05), C_WOOD.darkened(0.2), Vector3(0, 0, 90), 6)
 				_stage_block(n, Vector3(3.4, 1.6, 1.0), b + Vector3(-3.2 + (s - 8) * 3.36 + 1.44, 3.3, 0.1))
-	Props.interactable(self, "breach", Vector3(BREACH_W, 3.0, 2.0), b + Vector3(0, 1.5, -1.6))
+	Props.is_kutusu(self, "breach", Vector3(BREACH_W, 3.0, 2.0), b + Vector3(0, 1.5, -1.6))
 	# Siper: tekerlekli tahta kalkanlar (top atışında arkasına saklanılır)
 	for m: Vector3 in MANTLETS:
 		# Tekerlekli ahşap kalkan: dikey kalaslar (aralıklı), iki yatay kuşak, arkada payanda, tekerlekler

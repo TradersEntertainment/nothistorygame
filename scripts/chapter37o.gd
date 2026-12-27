@@ -647,7 +647,7 @@ func _build_people() -> void:
 	turgut.rotation.y = PI
 	add_child(turgut)
 	turgut.look_target = player
-	Props.interactable(turgut, "turgut", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
+	Props.is_kutusu(turgut, "turgut", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
 	giust = Person.new({"face": "giustiniani", "coat": Color("8a8e96"), "pants": Color("3a3a40"), "hat": "condottiero",
 		"beard": true, "skin": Color("e0b08a")})
 	giust.set_meta("spk", "SPK_GIUST")

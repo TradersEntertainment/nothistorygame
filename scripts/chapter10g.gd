@@ -718,7 +718,7 @@ func _to_fatih() -> void:
 	await hud.fade_to(0.0, 0.8)
 	if not once:
 		phase = "sultan"
-		Props.interactable(f, "sultan", Vector3(1.6, 2.0, 1.6), Vector3(0, 1.0, 0))
+		Props.is_kutusu(f, "sultan", Vector3(1.6, 2.0, 1.6), Vector3(0, 1.0, 0))
 		hud.set_objective(tr("UI_OBJ10G_SULTAN"), f, 2.1)
 		player.frozen = false
 		var cikti := false

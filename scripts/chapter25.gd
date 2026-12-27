@@ -217,7 +217,7 @@ func _build_camp() -> void:
 	door_guard.position = _gy(OTAG + Vector3(2.35, 0, 9.6))
 	add_child(door_guard)
 	# Tepsi kapıdaki nöbetçiye verilir (eskiden kapının boşluğuna veriliyor, tepsi havada kayboluyordu)
-	Props.interactable(self, "otag_door", Vector3(1.4, 2.0, 1.4), door_guard.position + Vector3(0, 1.0, 0))
+	Props.is_kutusu(self, "otag_door", Vector3(1.4, 2.0, 1.4), door_guard.position + Vector3(0, 1.0, 0))
 	# Dinleme yerleri: otağın arkası (kapının tersi); küçük kazık işaretleri
 	for a: float in [150.0, 180.0, 210.0]:
 		var r := deg_to_rad(a)
