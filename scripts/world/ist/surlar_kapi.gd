@@ -404,8 +404,19 @@ static var _kanat_mat: StandardMaterial3D
 
 
 static func damar_doku() -> ImageTexture:
-	if _damar != null:
-		return _damar
+	if _damar == null:
+		_damar = ImageTexture.create_from_image(OndenDoku.al("kanat", _damar_resmi))
+	return _damar
+
+
+const OndenDoku := preload("res://scripts/level/onden_doku.gd")
+
+static func onden() -> void:
+	if _damar == null:
+		OndenDoku.iste("kanat", _damar_resmi)
+
+
+static func _damar_resmi() -> Image:
 	var W := 128
 	var H := 512
 	var img := Image.create(W, H, false, Image.FORMAT_RGB8)
@@ -441,8 +452,7 @@ static func damar_doku() -> ImageTexture:
 			v = clampf(v, 0.62, 1.0)
 			img.set_pixel(x, y, Color(v, v * 0.985, v * 0.96))
 	img.generate_mipmaps()
-	_damar = ImageTexture.create_from_image(img)
-	return _damar
+	return img
 
 
 ## Kanat tahtası malzemesi: Props "wood" toon ayarı (aynı ressam: toon, kenar ışığı, dış çizgi) + köşe rengi + damar dokusu

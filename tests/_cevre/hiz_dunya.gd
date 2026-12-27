@@ -10,6 +10,26 @@ const ALAN := {
 }
 
 
+## Yüklemeden sonra oyuncu yaklaşınca kurulan tezgâhlar: ana iş parçacığının payı (her biri ayrı karede)
+func _tezgah_olc() -> void:
+	const AgIs := preload("res://scripts/level/ag_is.gd")
+	for s in get_tree().get_nodes_in_group("sonra_kur"):
+		var l: Array = []
+		for i: Array in s.isler.slice(0, 24):
+			var t := Time.get_ticks_usec()
+			AgIs.arkada(s._kur.bind(i))
+			var a := (Time.get_ticks_usec() - t) / 1000.0
+			OS.delay_msec(60)
+			var kn := 0.0
+			while not AgIs._sonra.is_empty():
+				t = Time.get_ticks_usec()
+				AgIs._kare()
+				kn = maxf(kn, (Time.get_ticks_usec() - t) / 1000.0)
+			l.append([snappedf(a, 0.1), snappedf(kn, 0.1)])
+		s.isler = s.isler.slice(24)
+		print("HIZDUNYA tezgah bekleyen=%d [kurma ms, en uzun yerine koyma ms]: %s" % [s.isler.size(), l])
+
+
 func _ready() -> void:
 	SiegeField.world_on = true
 	IstBaglama.acik = false
@@ -21,6 +41,7 @@ func _ready() -> void:
 		var t := Time.get_ticks_msec()
 		var f := World1453.build(self, b, ALAN[b], b != "galata")
 		print("HIZDUNYA %s kurulum_ms=%d dugum=%d" % [b, Time.get_ticks_msec() - t, get_tree().get_node_count()])
+		_tezgah_olc()
 		if OS.get_environment("DUNYA_OZET") != "":
 			for n in get_tree().get_nodes_in_group("sonra_kur"):
 				n.call("bitir")

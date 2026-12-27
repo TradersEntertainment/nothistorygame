@@ -48,6 +48,18 @@ static var KAYA0 := OS.has_environment("GDERI_KAYA0")
 
 
 static func _kaya_doku() -> Texture2D:
+	return ImageTexture.create_from_image(OndenDoku.al("kaya", _kaya_resmi))
+
+
+const OndenDoku := preload("res://scripts/level/onden_doku.gd")
+
+static func onden() -> void:
+	if _rock_mat == null:
+		OndenDoku.iste("kaya", _kaya_resmi)
+		OndenDoku.iste("kaya_puruz", _kaya_puruz_resmi)
+
+
+static func _kaya_resmi() -> Image:
 	var nz := FastNoiseLite.new()
 	nz.seed = 9
 	nz.frequency = 0.018
@@ -68,11 +80,15 @@ static func _kaya_doku() -> Texture2D:
 		da[i] = clampi(v, 0, 255)
 	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
 	im.generate_mipmaps()
-	return ImageTexture.create_from_image(im)
+	return im
 
 
 ## Kayanın pürüzü (normal haritası): iri girinti, ince tane, yarık
 static func _kaya_puruz() -> Texture2D:
+	return ImageTexture.create_from_image(OndenDoku.al("kaya_puruz", _kaya_puruz_resmi))
+
+
+static func _kaya_puruz_resmi() -> Image:
 	var nz := FastNoiseLite.new()
 	nz.seed = 9
 	nz.frequency = 0.018
@@ -94,7 +110,7 @@ static func _kaya_puruz() -> Texture2D:
 	im.convert(Image.FORMAT_RGBA8)
 	im.bump_map_to_normal_map(7.0)
 	im.generate_mipmaps(true)
-	return ImageTexture.create_from_image(im)
+	return im
 
 
 ## Tarla taşı: düzlemlerle kesilmiş köşeli gövde, dar aşınmış kenarlar, dibinde toprak, yer yer liken. Kutusu eski taşınkiyle

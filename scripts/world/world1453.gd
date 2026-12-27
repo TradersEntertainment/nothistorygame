@@ -248,6 +248,7 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	if kadraj.is_empty():
 		CityPlan.onden()
 		load("res://scripts/world/ist/gorsel_dil.gd").detay_onden()
+		load("res://scripts/level/onden_doku.gd").hepsi()
 	var xf := region(region_name)
 	var f := SiegeField.new()
 	f.transform = xf.affine_inverse()

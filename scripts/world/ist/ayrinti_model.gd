@@ -54,6 +54,8 @@ static func giydir(id: String, root: Node3D) -> bool:
 	return true
 
 
+const AgIs := preload("res://scripts/level/ag_is.gd")
+
 ## Türün kopyası (yoksa null)
 static func ornek(id: String, c := 0) -> Node3D:
 	var key := "%s|%d" % [id, c]
@@ -62,7 +64,9 @@ static func ornek(id: String, c := 0) -> Node3D:
 		h.name = "Model_" + id
 		h.set_meta("gmodel", "ayrinti_" + id)
 		h.set_meta("no_bake", true)
-		if not _kur(id, h, c) or h.get_child_count() == 0:
+		var oldu := _kur(id, h, c)
+		AgIs.bitir()      # kalıp çoğaltılıyor: ağları yerine konmuş olmalı (arkada örülen ağ kopyaya geçmez)
+		if not oldu or h.get_child_count() == 0:
 			h.free()
 			h = null
 		_sablon[key] = h
@@ -172,6 +176,7 @@ static func cit_ag(en: float, boy: float, tohum := 1) -> Mesh:
 		d.append([o, Vector3(en * 0.5 + rn.randf_range(0.02, 0.09), y, 0.0), r, 0.0, c])
 	var t := Node3D.new()
 	var mi := M.direkler(t, d, Color("6d543a"), tohum)
+	AgIs.bitir()
 	_cit[key] = mi.mesh
 	t.free()
 	return _cit[key]

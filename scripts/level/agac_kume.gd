@@ -16,8 +16,20 @@ static func acik() -> bool:
 
 ## Yaprak demeti: ortadan dışa yaslanan ~70 yaprak; alt sıradakiler koyu, üsttekiler açık (derinlik)
 static func doku(igne := false) -> ImageTexture:
-	if _doku.has(igne):
-		return _doku[igne]
+	if not _doku.has(igne):
+		_doku[igne] = ImageTexture.create_from_image(OndenDoku.al("yaprak%d" % int(igne), _doku_resmi.bind(igne)))
+	return _doku[igne]
+
+
+const OndenDoku := preload("res://scripts/level/onden_doku.gd")
+
+static func onden() -> void:
+	for igne: bool in [false, true]:
+		if not _doku.has(igne):
+			OndenDoku.iste("yaprak%d" % int(igne), _doku_resmi.bind(igne))
+
+
+static func _doku_resmi(igne: bool) -> Image:
 	var n := 256
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 5 if igne else 3
@@ -49,8 +61,7 @@ static func doku(igne := false) -> ImageTexture:
 				var c := ton * (1.0 - 0.16 * float(absf(v) < 0.13)) * (0.9 + 0.14 * v)
 				im.set_pixel(x, y, Color(c, c, c, 1.0))
 	im.generate_mipmaps()
-	_doku[igne] = ImageTexture.create_from_image(im)
-	return _doku[igne]
+	return im
 
 
 static func mat(igne := false) -> ShaderMaterial:

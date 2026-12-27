@@ -451,6 +451,7 @@ static func _parcala(kok: Node3D, yap: Callable) -> Array:
 	var or_ := Node3D.new()
 	kok.add_child(or_)
 	yap.call(or_)
+	preload("res://scripts/level/ag_is.gd").bitir()      # parçaların ağı okunuyor: arkada örülenler yerine konmuş olmalı
 	var ters := or_.global_transform.affine_inverse()
 	for n: Node in or_.find_children("*", "GeometryInstance3D", true, false):
 		var ag: Mesh = null

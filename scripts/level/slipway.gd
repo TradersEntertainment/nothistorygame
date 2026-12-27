@@ -4018,8 +4018,19 @@ static func _kutuk_malzeme() -> StandardMaterial3D:
 ## dönemli: boyda tekrar eder), koyu gri-kahve; alın: açık sarımsı kahve, eşmerkezli yıllık halkalar, ortada öz, kenarda
 ## kabuk halkası; tahta: açık kahve, boyuna ince damar. Renkler C_LOG ailesi (köşe rengi tonu çarpar).
 static func _kutuk_doku_uret() -> ImageTexture:
-	if _kutuk_doku != null:
-		return _kutuk_doku
+	if _kutuk_doku == null:
+		_kutuk_doku = ImageTexture.create_from_image(OndenDoku.al("kutuk", _kutuk_resmi))
+	return _kutuk_doku
+
+
+const OndenDoku := preload("res://scripts/level/onden_doku.gd")
+
+static func onden() -> void:
+	if _kutuk_doku == null:
+		OndenDoku.iste("kutuk", _kutuk_resmi)
+
+
+static func _kutuk_resmi() -> Image:
 	var W := 256
 	var im := Image.create(W * 3, W, false, Image.FORMAT_RGBA8)
 	var h1 := func(i: int) -> float: return fposmod(sin(float(i) * 12.9898 + 4.1) * 43758.5453, 1.0)
@@ -4071,8 +4082,7 @@ static func _kutuk_doku_uret() -> ImageTexture:
 			var c := tahta.darkened(pow(d, 8.0) * 0.3).lightened(float(h1.call(x * 31 + 7)) * 0.08)
 			im.set_pixel(2 * W + x, y, c)
 	im.generate_mipmaps()
-	_kutuk_doku = ImageTexture.create_from_image(im)
-	return _kutuk_doku
+	return im
 
 
 func _place_sled(sd: Dictionary) -> void:
