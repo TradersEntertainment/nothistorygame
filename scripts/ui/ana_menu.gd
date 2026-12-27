@@ -24,6 +24,7 @@ var _yazilan_t := 0.0
 
 
 func _init() -> void:
+	name = "AnaMenu"
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if ResourceLoader.exists(FONT_TITLE):

@@ -60,10 +60,15 @@ func _run() -> void:
 		counts.append(n)
 		print("MENURETURN round=%d mode=%s scene=%s nodes=%d orphans=%d" % [i, mode, sc.scene_file_path if sc else "?", n,
 			int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))])
-		var want := "res://scenes/chapter1.tscn" if mode == "main" else start
-		if sc == null or (sc.scene_file_path != want and mode == "main"):
-			ok = false
-		if sc == null or get_tree().get_first_node_in_group("hud") == null:
+		if mode == "main":
+			# Ana menü kendi hafif sahnesindedir (28 Aralık; eskiden Bölüm 1 kurulup menü onun üstünde açılıyordu)
+			if sc == null or sc.scene_file_path != GameState.ANA_MENU or sc.get_node_or_null("AnaMenu") == null:
+				print("MENURETURN FAIL: ana menü açılmadı")
+				ok = false
+			if get_tree().paused or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				print("MENURETURN FAIL: menüde oyun durmuş ya da fare tutulu")
+				ok = false
+		elif sc == null or get_tree().get_first_node_in_group("hud") == null:
 			print("MENURETURN FAIL: yeni sahnede Hud yok")
 			ok = false
 		if i == 0 and mode == "main":

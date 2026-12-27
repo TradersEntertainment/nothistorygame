@@ -13,6 +13,7 @@ const TIPS := 14
 const GOLD := Color("d9b45a")
 
 var _cover: TextureRect
+var _kapak_yol := ""             # iş parçacığında açılan kapak
 var _rs_bar: RID
 var _rs_spin: RID
 var _bar_bg: ColorRect
@@ -43,7 +44,11 @@ func _init(path: String) -> void:
 	var cp := "res://assets/art/covers/%s.jpg" % key
 	if key != "" and ResourceLoader.exists(cp):
 		_cover = TextureRect.new()
-		_cover.texture = load(cp)
+		# Kapak iş parçacığında açılır (düğmeye basılan kare takılmasın); gelince yumuşakça belirir (_kapak_bak)
+		if ResourceLoader.has_cached(cp) or ResourceLoader.load_threaded_request(cp) != OK:
+			_cover.texture = load(cp)
+		else:
+			_kapak_yol = cp
 		_cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -406,6 +411,19 @@ class _Olcer extends Node:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		process_priority = -1000
 
+	## Uzun karenin ne kadarı işlem (betik, kurulum), ne kadarı çizim (gölgelendirici, doku, ağ yükleme): YUKLEMEKARE
+	var _son_ciz := 0
+	var _cizbas := 0
+
+	func _ready() -> void:
+		if LoadingScreen._iz > 0 or OS.get_environment("YUKLEME_IZ").to_int() > 0:
+			RenderingServer.frame_pre_draw.connect(func() -> void: _cizbas = Time.get_ticks_msec())
+			RenderingServer.frame_post_draw.connect(func() -> void:
+				var s := Time.get_ticks_msec()
+				if _son_ciz > 0 and s - _son_ciz >= 300:
+					print("YUKLEMEKARE islem_ms=%d cizim_ms=%d hazir=%s kare=%d" % [_cizbas - _son_ciz, s - _cizbas, _hazir_t >= 0, _sayac])
+				_son_ciz = s)
+
 	func _process(_d: float) -> void:
 		var now := Time.get_ticks_msec()
 		var gap := now - LoadingScreen._last_pump
@@ -456,6 +474,13 @@ func set_progress(p: float) -> void:
 	_progress = clampf(maxf(_progress, p), 0.0, 1.0)
 
 
+## Kapağı beklemeden koyar: kurulumu aynı karede başlayan perdede (bölüm ortası) sonradan gelen resim çizilemez
+func kapak_hemen() -> void:
+	if _cover and _kapak_yol != "":
+		_cover.texture = ResourceLoader.load_threaded_get(_kapak_yol)
+	_kapak_yol = ""
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	if _gec > 0:
@@ -469,7 +494,9 @@ func _process(delta: float) -> void:
 		RenderingServer.canvas_item_add_rect(_rs_bar, Rect2(Vector2.ZERO, Vector2(_bar_bg.size.x * _shown, _bar_bg.size.y)), GOLD)
 	if _label:
 		_label.text = TranslationServer.translate("UI_LOADING") + ".".repeat(1 + int(_t * 3.0) % 3)
-	if _cover:
+	if _cover and _kapak_yol != "" and ResourceLoader.load_threaded_get_status(_kapak_yol) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		kapak_hemen()
+	if _cover and _kapak_yol == "":
 		_cover.modulate.a = minf(1.0, _cover.modulate.a + delta * 2.5)
 		var s := 1.0 + minf(_t, 20.0) * 0.006
 		_cover.pivot_offset = _cover.size * 0.5

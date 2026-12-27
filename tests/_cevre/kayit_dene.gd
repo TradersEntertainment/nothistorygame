@@ -466,6 +466,6 @@ func _kusatma() -> void:
 	var j := InputEventJoypadButton.new()
 	j.button_index = JOY_BUTTON_START
 	await _tus(j)
-	_bak("Start ana menüye döner", GameState.changing or (get_tree().current_scene != null and "chapter1" in get_tree().current_scene.scene_file_path), GameState.skip_title)
+	_bak("Start ana menüye döner", GameState.changing or (get_tree().current_scene != null and get_tree().current_scene.scene_file_path == GameState.menu_yolu(GameState.BOLUM_1)), GameState.skip_title)
 	_bak("ses duraklamış kalmadı", not Audio.held())
 	_bitir()

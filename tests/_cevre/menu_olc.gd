@@ -17,6 +17,7 @@ var _adim := "acilis"
 var _bolum := "5"
 var _kare := ""
 var _hemen := false
+var _cik := false
 var _takilma: Array[String] = []
 
 
@@ -42,6 +43,8 @@ func _ready() -> void:
 			_kare = a.get_slice("=", 1)
 		elif a == "--olc-hemen":
 			_hemen = true
+		elif a == "--olc-cik":
+			_cik = true
 	_son = Time.get_ticks_usec()
 	_kos()
 
@@ -203,6 +206,10 @@ func _kos() -> void:
 		return
 	print("MENUOLC menu_ms=%d" % Time.get_ticks_msec())
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if _cik:
+		print("MENUOLC TAMAM cikis istendi @%d derleme=%d" % [Time.get_ticks_msec(), int(_hz.get("durum"))])
+		m.picked.emit("quit", 0)
+		return
 	if _hemen:
 		await _bolume(m, "")
 		return
@@ -275,6 +282,9 @@ func _bolume(m: Node, b: String) -> void:
 		await _sayfalar(m, "dur")
 		_basla("devam")
 		m.picked.emit("resume", 0)
+		if _kare != "":      # ilk üç kare: ekranı okuyan efektler kararmasın
+			for i in 3:
+				await _foto("devam_ilk%d" % i)
 		await _bekle(1.0)
 		await _foto("devam")
 		_basla("duraklat2")

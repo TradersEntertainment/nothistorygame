@@ -6,6 +6,7 @@ const BolumSirasi := preload("res://scripts/bolum_sirasi.gd")
 ## AÇILIŞ HIZI: bu dosya oyunun ilk karesinde derlenir. Ağır bir betiğin (Hud, Props, Player, Look…) sınıf adı burada geçerse bütün
 ## oyun o karede derlenir ve pencere 10-30 sn donar: öyle betiklere yalnız load("res://…") ile, Hazirlik.hazir() iken dokunulur.
 const Hazirlik := preload("res://scripts/veri/hazirlik.gd")
+const Isitma := preload("res://scripts/level/isitma.gd")
 const META_PATH := "user://meta.cfg"
 const AUTO_PATH := "user://save_auto.dat"
 const SLOT_PATH := "user://save_%d.dat"
@@ -1347,6 +1348,10 @@ func _change_with_loader(path: String) -> void:
 	if ok and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED:
 		ps = ResourceLoader.load_threaded_get(path) as PackedScene
 	await get_tree().process_frame
+	# İlk 3B kare tek seferde 6-16 sn sürüyordu: sahne kurulana dek 3B çizilmez, sonra perdenin arkasında parça parça çizilir
+	var isit := Isitma.acik() and path != ANA_MENU
+	if isit:
+		get_tree().root.disable_3d = true
 	if ps != null:
 		get_tree().change_scene_to_packed(ps)
 	else:
@@ -1357,7 +1362,7 @@ func _change_with_loader(path: String) -> void:
 	while (get_tree().current_scene == null or not get_tree().current_scene.is_node_ready()) and wait < 600:
 		await get_tree().process_frame
 		wait += 1
-	_on_scene_changed()
+	_on_scene_changed(isit)
 
 
 func _show_loader(on: bool, path := "") -> void:
@@ -1386,6 +1391,7 @@ func kurulum_perdesi_ac(path: String, evre: String, perde := true, oyuncu: Node 
 	if not perde or not _perde_olur() or _loader != null:
 		return
 	_show_loader(true, path)
+	_loader.kapak_hemen()
 	# Perde bir kez hemen çizilir (bekleme yok): kurulum bu karede başlar
 	var root := get_tree().root
 	var was := root.gui_disable_input
@@ -1413,6 +1419,8 @@ func kurulum_perdesi_bekle(path: String, evre: String, oyuncu: Node = null) -> v
 	_loader.gecik(PERDE_GEC)
 	_kurulum_perdeli = true
 	await get_tree().process_frame
+	if _loader != null:
+		_loader.kapak_hemen()
 	await get_tree().process_frame
 
 
@@ -1495,7 +1503,7 @@ func _kurulum_coz(oyuncu: Node) -> void:
 		oyuncu.set("frozen", false)
 
 
-func _on_scene_changed() -> void:
+func _on_scene_changed(isit := false) -> void:
 	changing = false
 	if _loader != null:
 		load("res://scripts/npc/onden_liste.gd").yukle(get_tree().current_scene)      # bölüm ortasında ilk görünecek kişilerin modelleri perde altında
@@ -1510,8 +1518,14 @@ func _on_scene_changed() -> void:
 			k += 1
 		if k > 0:
 			LoadingScreen.yerlesiyor = false
+		if isit:
+			if not changing:
+				Isitma.kos(_loader)
+			get_tree().root.disable_3d = false
 		if not changing:      # bu arada yeni bir sahne değişimi başladıysa perde onundur
 			_show_loader(false)
+	elif isit:
+		get_tree().root.disable_3d = false
 
 
 ## Akış şemasındaki "Tekrar oyna": aynı bölüm yükleme perdesiyle baştan açılır (bölüm kendi başlangıç kaydına döner,
