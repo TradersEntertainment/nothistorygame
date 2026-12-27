@@ -101,16 +101,19 @@ func _run() -> void:
 	_foto = await VakaDosya.vesikalik(hud)
 	if not GameState.autotest and GameState.shots_dir == "":      # imleç ekranda duruyor, fareyle bakılamıyordu
 		preload("res://scripts/autoload/fare.gd").kilitle()
+	var tutuklu: bool = not model and GameState.flags.get("tolga_arrested", false)
+	if tutuklu:
+		_salon_kur()      # koridorun ucunda baştan yerinde: oyuncu yürürken gözünün önünde kurulmaz
 	await hud.fade_to(0.0, 1.0)
 	if model:
 		await _new_model()
 	else:
-		_sinir = ODA
-		if GameState.flags.get("tolga_arrested", false):
-			await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D14_N_01"]])
+		if tutuklu:
 			await _waiting_room()
 			_oda_isleri()
+			await _odaya_don()
 		else:
+			_sinir = ODA
 			_oda_isleri()
 			await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D14_N_01"]])
 		await _desk()
@@ -147,12 +150,8 @@ func _new_model() -> void:
 	_outcome = "14.5"
 
 
-## 11.1: Bekleme Salonu. Tolga sırada.
-func _waiting_room() -> void:
-	player.frozen = true
-	await hud.fade_to(1.0, 0.5)
-	player.global_position = Vector3(-0.3, 0.05, -42.6)
-	player.face(Vector3(1.4, 1.0, -46.0))
+## Bekleme Salonu'nun uzayan sırası: koridorun çağlar salonuna açılan kısmı
+func _salon_kur() -> void:
 	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	tolga_npc.position = Vector3(1.4, 0, -46.0)
 	tolga_npc.rotation.y = -PI / 2.0
@@ -166,17 +165,22 @@ func _waiting_room() -> void:
 	Props.label(self, "4.582.119", Vector3(1.878 if Esya.acik() else 1.9, 2.3, -46.0), 40, Color("ffd08a"), Vector3(0, -90, 0), 1.2)
 	tolga_npc.set_activity("sit")      # yalnız rig.activity yazılınca kişi ayakta sayılıyordu
 	_waiting_crowd()
-	Audio.ambience("crowd_camp")        # her çağdan sıra bekleyenlerin uğultusu (yalnız floresan vardı)
-	await hud.card([[tr("UI_CH14_WAITING"), 28, Color("f2e6c9")]], 1.2)
-	hud.clear_card()
-	await hud.fade_to(0.0, 0.5)
-	# Yanına oyuncu yürür, konuşma yanında dururken akar (30 sn uzaktan donuk dinleniyordu)
-	_sinir = SALON
+
+
+## 11.1: önce sıradaki Tolga. Nihat odasından çıkar, koridoru oyuncu yürür (44 m kararmayla atlanıyor, konuşma bitince yine
+## kararmayla masasına konuyordu); ilk sözü yolda duyulur, yanına varınca konuşurlar, dönüşü de yürür.
+func _waiting_room() -> void:
 	player.frozen = false
-	if not GameState.autotest:
+	if GameState.autotest:
+		await hud.say("SPK_NIHAT", "D14_N_01")
+		player.global_position = Vector3(-0.3, 0.05, -42.6)
+		player.face(tolga_npc.global_position + Vector3(0, 1.0, 0))
+	else:
 		hud.set_objective(tr("UI_OBJ14_WAIT"), tolga_npc, 0.9)
+		hud.soz_akisi([["SPK_NIHAT", "D14_N_01"]])
 		while player.global_position.distance_to(tolga_npc.global_position) > 2.8:
 			await get_tree().process_frame
+		await hud.soz_bitsin()
 		hud.set_objective("")
 	var satir: Array = [["SPK_TOLGA", "D14_T_W1"], ["SPK_NIHAT", "D14_N_W2"],
 		["SPK_TOLGA", "D14_T_W3" if GameState.flags.get("sinerji", false) else "D14_T_W3_NOSINERJI"],      # tavuk yalnız Sinerji yolunda
@@ -185,14 +189,17 @@ func _waiting_room() -> void:
 	if Siege.sicil_tier() != "" and _edirne_tolgaya():
 		satir.append(["SPK_NIHAT", "D14_N_SICIL_EDIRNE_" + _edirne()])
 	await YururSoz.oyna(hud, player, satir, tolga_npc, 6.0)
-	player.frozen = true
-	player.velocity = Vector3.ZERO
-	await hud.fade_to(1.0, 0.5)
+	if GameState.autotest:
+		player.global_position = Bureau.SPAWN_POS + Vector3(0, 0.05, 0)
+		player.face(Vector3(0, 1.2, 4.3))
+
+
+## Koridordan odasına kendi yürür; hedef (boru kolu) yolu gösterir. Eşiği geçince oda yeniden "odadan çıkılmaz" olur, Saniye o
+## zaman gelir (kapının önünde, koridordaki oyuncunun gözü önünde beliriyordu)
+func _odaya_don() -> void:
+	while not GameState.autotest and player.global_position.z < ODA.position.y + 0.5:
+		await get_tree().process_frame
 	_sinir = ODA
-	Audio.ambience("fluorescent")
-	player.global_position = Bureau.SPAWN_POS + Vector3(0, 0.05, 0)
-	player.face(Vector3(0, 1.2, 4.3))
-	await hud.fade_to(0.0, 0.5)
 
 
 ## Masanın arkası: odanın döner koltuğu (ortası 1.0, 5.35; eskiden 1 m yanındaki boş yere oturuluyordu), daktilo (0.45, 0.82,
@@ -515,7 +522,7 @@ func _desk() -> void:
 ## Son söz öncesi oda Nihat'ın: konuşma akarken gezer, işini yapar (açılış 99 sn donuk dinleniyordu). Sıra: borudan vaka dosyası
 ## (kolu çeker), varsa ardından düşen tanık sicili, sandalye. Odadan çıkılmaz: kapıda Saniye durur.
 const ODA := Rect2(-9.0, 1.15, 18.0, 12.0)
-const SALON := Rect2(-1.9, -51.5, 3.1, 10.5)
+const SIRA_Z := Vector2(-33.0, -36.0)      # sırada bekleyenlerin uğultusu: z ikinciden geriye inince başlar, birinciyi geçince biter
 const BORU := "bur_tube"
 const SICIL := "c14:sicil"
 var _vaka_acildi := false      # vaka dosyasına bakıldı (bakmadan da oturulur)
@@ -524,6 +531,7 @@ var _not: Node3D               # yeni model yolunda eskisinin notu
 var _z1_bekler := false         # duvardaki Form Z-1'in sözü gelecek
 var _donuyor := false          # bakış Form Z-1'e dönüyor: o sırada oturulmaz
 var _sinir := Rect2()
+var _ugultu := false           # Bekleme Salonu'nun uğultusu çalıyor
 var _vaka := false             # vaka dosyası masada
 var _dosya_bekler := false     # tanığın sicil dosyası masada, açılmadı
 var _t3_bekler := false        # Saniye'nin elindeki ikinci dosya (T3) alınmadı: oturulmaz
@@ -533,7 +541,14 @@ var _sandalye: Node3D
 
 
 func _process(_delta: float) -> void:
-	if _sinir.size == Vector2.ZERO or player == null or player.frozen:
+	if player == null:
+		return
+	if tolga_npc != null:      # her çağdan sıra bekleyenlerin uğultusu yanlarına yaklaşınca duyulur
+		var z := player.global_position.z
+		if (z < SIRA_Z.y) if not _ugultu else (z > SIRA_Z.x):
+			_ugultu = not _ugultu
+			Audio.ambience("crowd_camp" if _ugultu else "fluorescent")
+	if _sinir.size == Vector2.ZERO or player.frozen:
 		return
 	var p := player.global_position
 	var q := Vector2(clampf(p.x, _sinir.position.x, _sinir.end.x), clampf(p.z, _sinir.position.y, _sinir.end.y))
@@ -545,7 +560,8 @@ func _process(_delta: float) -> void:
 func _oda_isleri(dosyasiz := false) -> void:
 	if GameState.autotest:
 		return
-	_sinir = ODA
+	if player.global_position.z > ODA.position.y:
+		_sinir = ODA
 	player.frozen = false
 	_sandalye = Node3D.new()
 	_sandalye.position = Vector3(CHAIR.x, 0, CHAIR.z)
@@ -857,20 +873,24 @@ func _oturmayi_bekle() -> void:
 	_sandalye = null
 
 
-## Oyuncunun eli: istem görünür, E beklenir (mühür, rozet). Dokunulmazsa 8 sn sonra kendiliğinden (takılıp kalınmaz).
+## Oyuncunun eli: istem görünür, E beklenir (dosya, mühür, rozet). Süre yok: 8 sn sonra kendiliğinden basılıyordu. Bakış serbesttir;
+## oyalanana istem yeniden parlar, Saniye saatine bakar gibi ona döner
 func _press_e(prompt_key: String) -> void:
-	if GameState.autotest:
-		return
-	hud.set_prompt(tr(prompt_key))
-	var t := 0.0
-	while t < 8.0:
-		await get_tree().process_frame
-		if get_tree().paused:
-			continue
-		t += get_process_delta_time()
-		if Input.is_action_just_pressed("interact"):
-			break
-	hud.set_prompt("")
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.free_look = true
+	await hud.e_bekle(tr(prompt_key), {"hatirla": func() -> void:
+		if is_instance_valid(bureau.mufide) and bureau.mufide.is_visible_in_tree():
+			bureau.mufide.look_target = player
+			bureau.mufide.emote("nod")})
+	player.free_look = false
+	# Beklerken başka yere bakmışsa gözü yeniden işine döner (mühür arkasında vurulmasın)
+	var sapma := wrapf(y0 - player.rotation.y, -PI, PI)
+	if not GameState.autotest and (absf(sapma) > 0.05 or absf(x0 - player.camera.rotation.x) > 0.05):
+		var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(player, "rotation:y", player.rotation.y + sapma, 0.3)
+		tw.tween_property(player.camera, "rotation:x", x0, 0.3)
+		await tw.finished
 
 
 ## Saniye tanığın Hasar Tespit Dosyası'nı bırakır: kartta iyi ve kötü iş sayısı, Nihat kademesine göre yorumlar.

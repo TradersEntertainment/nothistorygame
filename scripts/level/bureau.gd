@@ -599,6 +599,8 @@ func _lod_pass() -> void:
 		if n is Person:
 			continue
 		st.append_array(n.get_children())
+		if n is StaticBody3D:
+			n.set_meta("no_climb", true)      # daire: masaya, tezgâha tırmanılmaz (Saniye'nin evrakının üstünde duruluyordu)
 		if n is MeshInstance3D:
 			var mi := n as MeshInstance3D
 			if mi.mesh == null:
@@ -2112,6 +2114,7 @@ func _build_desk() -> void:
 # ---------------------------------------------------------------- saha asansörü
 
 var _lift_engel: StaticBody3D      # kapalı asansör kapısının katısı
+var _lift_kutu: StaticBody3D       # kapalı kapının "Saha asansörü (E)" kutusu
 
 func _build_lift() -> void:
 	var z := LIFT_Z
@@ -2157,7 +2160,7 @@ func _build_lift() -> void:
 		lift_kabin = kab
 		lift_dial_in.visible = false      # içeride yılı pirinç kadranın ibresi gösterir
 		Props.box(self, Vector3(0.16, 0.016, 1.9), Vector3(x0 - 0.05, 0.008, z), C_BRASS)      # eşik
-	Props.interactable(self, "lift", Vector3(0.6, 2.4, 2.0), Vector3(x0 + 0.2, 1.2, z))
+	_lift_kutu = Props.interactable(self, "lift", Vector3(0.6, 2.4, 2.0), Vector3(x0 + 0.2, 1.2, z))
 	# Tarih paneli: asansörün sağında pirinç kutu; çark yılı kurar, kırmızı topuzlu kol gönderir
 	var pz := PANEL_POS.z
 	panel_wheel = Node3D.new()
@@ -2188,6 +2191,8 @@ func open_lift() -> void:
 	tw.tween_property(lift_door.get_child(1), "position:z", 1.3, 0.8)
 	await tw.finished
 	_govde_ac(_lift_engel, false)
+	_lift_kutu.collision_layer = 0      # kapı açık: E'lik bir şey kalmadı, içeri yürünür
+	_lift_kutu.visible = false
 
 
 # ---------------------------------------------------------------- asansörle gönderiş (v0.99.6)
@@ -2223,7 +2228,7 @@ func lift_board(pl: Player, h: Hud, nihat: Person = null, line_key := "", cut :=
 		pl.frozen = false
 		h.set_objective(tr("UI_OBJ_LIFT"), to_global(LIFT_IN) + Vector3(0, 1.0, 0))
 		var t := 0.0
-		while not in_cabin(pl) and t < 30.0:
+		while not in_cabin(pl):      # binmek oyuncunun işi: süre yok (30 sn'de binmeyen kabine ışınlanıyordu), oyalanana hatırlatılır
 			await get_tree().process_frame
 			if get_tree().paused:      # duraklatmada sayaç akmaz
 				continue
@@ -2234,10 +2239,41 @@ func lift_board(pl: Player, h: Hud, nihat: Person = null, line_key := "", cut :=
 				h.set_objective(tr("UI_OBJ_LIFT"), to_global(LIFT_IN) + Vector3(0, 1.0, 0))
 				t = 0.0
 			t += get_process_delta_time()
+			if t >= LIFT_CAGRI:
+				t = 0.0
+				_lift_cagir(pl, nihat)
 		h.set_objective("")
+	await _kabinde_dur(pl)
+
+
+const LIFT_CAGRI := 13.0      # sn: binmeyen yolcuya asansör bu arayla seslenir
+
+## Asansör bekliyor: zili çalar, kabin ışığı iki kez kırpar; Nihat oradaysa yolcuya döner, kabini gösterir
+func _lift_cagir(pl: Player, nihat: Person) -> void:
+	Audio.sfx_at("can_kucuk", lift_dial, -3.0, 1.12)
+	var tw := lift_light.create_tween()
+	for k in 2:
+		tw.tween_property(lift_light, "light_energy", 2.6, 0.16)
+		tw.tween_property(lift_light, "light_energy", 1.0, 0.24)
+	if is_instance_valid(nihat) and not nihat.talking:
+		nihat.look_target = pl
+		Stage.reach(nihat, to_global(LIFT_IN) + Vector3(0.55, 1.15, 0.1), 1.3)
+
+
+## Kabine giren yolcu ortasına çekilir ve kapıya döner (bir karede ortaya sıçrayıp dönüyordu)
+func _kabinde_dur(pl: Player) -> void:
 	pl.frozen = true
-	pl.global_position = to_global(LIFT_IN) + Vector3(0, 0.05, 0)
-	pl.face(to_global(Vector3(COR_W / 2, 1.45, LIFT_Z)))
+	pl.velocity = Vector3.ZERO
+	var yer := to_global(LIFT_IN) + Vector3(0, 0.05, 0)
+	var bak := to_global(Vector3(COR_W / 2, 1.45, LIFT_Z))
+	var uz := Vector2(yer.x - pl.global_position.x, yer.z - pl.global_position.z).length()
+	if Stage.fast() or GameState.shots_dir != "" or uz > 2.0:
+		pl.global_position = yer
+		pl.face(bak)
+		return
+	var sn := clampf(uz / 1.5, 0.25, 0.8)
+	create_tween().tween_property(pl, "global_position", yer, sn).set_trans(Tween.TRANS_SINE)
+	await Stage.oyuncu_don(pl, bak - Vector3(yer.x - pl.global_position.x, 0, yer.z - pl.global_position.z), maxf(sn, 0.55))
 
 
 ## Yolcu kabinde mi (kapının iç tarafında).
@@ -2274,6 +2310,8 @@ func lift_spin(to: String, secs := 1.4, nihat: Person = null) -> void:
 func lift_close(pl: Player) -> void:
 	lift_open = false
 	_govde_ac(_lift_engel, true)
+	_lift_kutu.collision_layer = 2
+	_lift_kutu.visible = true
 	var tw := create_tween().set_parallel()
 	tw.tween_property(lift_door.get_child(0), "position:z", -0.48, 0.7)
 	tw.tween_property(lift_door.get_child(1), "position:z", 0.48, 0.7)

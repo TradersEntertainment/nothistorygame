@@ -352,17 +352,20 @@ func _take_file() -> void:
 
 ## Dosyadan Başdenetçi'ye giderken duyulanlar. Alarm Nihat'ın ilk sözünden sonra başlar; süre duyuru bitince işler
 var _yolda := false
+var _duyuruldu := false      # Saniye alarmı duyurdu
 
 func _yol_sozu() -> void:
 	_yolda = true
-	await hud.say_chain([["SPK_NIHAT", "D3_N_03"], ["SPK_NIHAT", "D3_N_ALARM", _alarm_yak],
-		["SPK_MUFIDE", "D3_M_ALARM", _anons.bind(true)], ["SPK_NIHAT", "D3_N_04", _anons.bind(false)]])
-	_anons(false)
+	await hud.soz_akisi([["SPK_NIHAT", "D3_N_03"], ["SPK_NIHAT", "D3_N_ALARM", _alarm_yak],
+		["SPK_MUFIDE", "D3_M_ALARM", _anons.bind(true)], ["SPK_NIHAT", "D3_N_04", _anons.bind(false)]], {"is": true})
+	if _duyuruldu:
+		_anons(false)
 	_yolda = false
 
 
 ## Saniye duyuruyu masasındaki mikrofondan yapar (hoparlörden duyulur; karşısına varan oyuncu mikrofonun ışığını görür)
 func _anons(acik: bool) -> void:
+	_duyuruldu = _duyuruldu or acik
 	if is_instance_valid(_mikrofon):
 		(_mikrofon.get_node("Isik") as Node3D).visible = acik
 	if not acik and _clock < 0.0 and phase != "garage":
@@ -386,10 +389,24 @@ func _briefing() -> void:
 		await tw.finished
 		await _yavas_bak(bureau.mufide.global_position + Vector3(0, 1.4, 0), 0.35)
 		player.frozen = false
-	while _yolda:
-		await get_tree().process_frame
+	# Yoldaki sözün yalnız açık cümlesi beklenir (E'den sonra 28 sn cevap gelmiyordu); uzaklaşan oyuncu yeniden E'ye basar
+	await hud.kisiyle_konus(bureau.mufide, _brifing_sozu, {"ad": "SPK_MUFIDE", "hedef": func() -> void:
+		_objective("UI_OBJ3_DEPOT", hud.spot("riza"), 0.9)})      # eski hedef bir an geri görünmesin
+	_busy = false
+	_on_focus(player.focus_id)
+
+
+func _brifing_sozu() -> void:
 	player.frozen = true
+	player.velocity = Vector3.ZERO
 	player.face(bureau.mufide.global_position + Vector3(0, 1.4, 0))
+	if not _duyuruldu:
+		# Duyurudan önce gelen: Saniye alarmı onun karşısında, masasındaki mikrofondan duyurur (süreyi söyleyen tek söz bu)
+		if _alarm_lights.is_empty():
+			_alarm_yak()
+		_anons(true)
+		await _m("D3_M_ALARM")
+		_anons(false)
 	await _m("D3_M_05")
 	# Brifing donuk dinlenmez (30 sn'ydi): söz akarken odada gezilir, yalnız seçimde durulur; Saniye'den uzaklaşana söz bekler
 	await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D3_N_06"], ["SPK_MUFIDE", "D3_M_07"], ["SPK_MUFIDE", "D3_M_08"]], bureau.mufide)
@@ -404,19 +421,27 @@ func _briefing() -> void:
 		await get_tree().process_frame
 	_paket_kur()      # oyuncu daha depoya varmadan tezgâhta (şapka E'ye basılınca gözünün önünde beliriyordu)
 	_done["mufide"] = true
-	_busy = false
 
 
-## Saniye'nin son sözleri ve mührü Nihat depoya yürürken arkasından duyulur; depodaki konuşma bunun bitmesini bekler
+## Saniye'nin son sözleri ve mührü Nihat depoya yürürken arkasından duyulur; Asır'la konuşma başlarsa kalanı söylenmez
 var _saniye_soyler := false
+var _depoda := false      # Asır'la konuşma başladı
 
 func _brifing_sonu(cevap: String) -> void:
 	_saniye_soyler = true
-	await hud.say_chain([["SPK_MUFIDE", cevap]])
+	await hud.soz_akisi([["SPK_MUFIDE", cevap]], {"is": true})
 	await bureau.mufide.stamp()
-	await hud.say_chain([["SPK_MUFIDE", "D3_M_10"]])
+	if not _depoda:
+		await hud.soz_akisi([["SPK_MUFIDE", "D3_M_10"]], {"is": true})
 	_saniye_soyler = false
 	_on_focus(player.focus_id)
+
+
+func _asir_sozu() -> void:
+	await _yavas_bak(bureau.riza.global_position + Vector3(0, 1.4, 0), 0.3)
+	# Paket tezgâhta, Asır saymaya başlamadan önce (eskiden şapka replikten sonra beliriyordu)
+	bureau.fedora_node.visible = true
+	await YururSoz.oyna(hud, player, [["SPK_RIZA", "D3_R_11"], ["SPK_NIHAT", "D3_N_12"], ["SPK_RIZA", "D3_R_13"]], bureau.riza)
 
 
 ## Şapkayı tezgâhtan oyuncu kendi alır (E)
@@ -424,12 +449,13 @@ var _sapka_bekle := false
 
 func _depot() -> void:
 	_busy = true
-	while _saniye_soyler:
-		await get_tree().process_frame
-	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
-	# Paket tezgâhta, Asır saymaya başlamadan önce (eskiden şapka replikten sonra beliriyordu)
-	bureau.fedora_node.visible = true
-	await YururSoz.oyna(hud, player, [["SPK_RIZA", "D3_R_11"], ["SPK_NIHAT", "D3_N_12"], ["SPK_RIZA", "D3_R_13"]], bureau.riza)
+	_depoda = true
+	# Koridordan gelen sözün yalnız açık cümlesi beklenir (Saniye mührünü basıp bitirene dek Asır susuyordu)
+	if not await hud.kisiyle_konus(bureau.riza, _asir_sozu, {"ad": "SPK_RIZA", "hedef": func() -> void: hud.set_objective("")}):
+		_depoda = false
+		_busy = false
+		_on_focus(player.focus_id)
+		return
 	player.frozen = true
 	player.velocity = Vector3.ZERO
 	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
@@ -1676,7 +1702,8 @@ func _ikram_bardagi() -> void:
 
 
 ## Çay yolu: bardağı tepsiden oyuncu alır (E), Nihat "Çayınızı alırım" derken yudumlar. Seçimden bölüm sonuna 50 sn boyunca
-## oyuncunun yapacağı hiçbir şey yoktu; bardak elinde kendiliğinden beliriyordu. Basmayan 8 sn sonra yine alır.
+## oyuncunun yapacağı hiçbir şey yoktu; bardak elinde kendiliğinden beliriyordu. Süre yok (8 sn sonra kendiliğinden alıyordu):
+## oyalanana Hikmet çayı gösterir.
 func _bardak_al() -> void:
 	var bardak: Node3D
 	for g in _tea:
@@ -1685,16 +1712,10 @@ func _bardak_al() -> void:
 			bardak = g
 	if bardak and not GameState.autotest:
 		await _yavas_bak(bardak.global_position + Vector3(0, 0.12, 0), 0.45)
-		hud.set_prompt(tr("UI_BUR_TAKE"))
-		var t := 0.0
-		while t < 8.0:
-			await get_tree().process_frame
-			if get_tree().paused:
-				continue
-			t += get_process_delta_time()
-			if Input.is_action_just_pressed("interact"):
-				break
-		hud.set_prompt("")
+		player.free_look = true
+		await hud.e_bekle(tr("UI_BUR_TAKE"), {"hatirla": func() -> void: Stage.reach(hikmet, bardak.global_position + Vector3(0, 0.1, 0), 1.2)})
+		player.free_look = false
+		await _yavas_bak(bardak.global_position + Vector3(0, 0.12, 0), 0.25)
 		await player.reach_grab(bardak.global_position + Vector3(0, 0.05, 0))
 		bardak.visible = false
 		player.release_grab()
@@ -1785,10 +1806,8 @@ func _interrogation() -> void:
 			_set_persuade(_persuade + 20)
 			_add_loyalty(-15)
 			await _bardak_al()
-			await _n("D3_N_TEA")
-			await _h("D3_H_TEA_1")
-			await _h("D3_H_TEA_2")
-			await _h("D3_H_TEA_3")
+			await _otur_dinle([["SPK_NIHAT", "D3_N_TEA"], ["SPK_HIKMET", "D3_H_TEA_1"], ["SPK_HIKMET", "D3_H_TEA_2"],
+				["SPK_HIKMET", "D3_H_TEA_3"]])
 			_set_persuade(100)
 			await _rule_7c()
 			_outcome = "3.5"
@@ -1849,8 +1868,7 @@ func _interrogation() -> void:
 		return
 
 	_set_persuade(100)
-	await _h("D3_H_CONFESS_1")
-	await _h("D3_H_CONFESS_2")
+	await _otur_dinle([["SPK_HIKMET", "D3_H_CONFESS_1"], ["SPK_HIKMET", "D3_H_CONFESS_2"]])
 	await _rule_7c()
 	# ⏱ Makineye ne yapılacak?
 	var keys := ["UI_CH3_CONFISCATE", "UI_CH3_SEAL"] if _approach == "rule" else ["UI_CH3_CARD", "UI_CH3_SEAL"]
@@ -2353,19 +2371,22 @@ func _machine_resists(seize := false) -> void:
 	await _n("D3_N_RESIST_SEIZE" if seize else "D3_N_RESIST")
 	# Mührü basılı tut
 	if not GameState.autotest:
+		# Mührü oyuncu basar: on saniye sonra kendiliğinden basılıyordu. Basmadıkça makine sarsılır, sesi yükselir
 		var held := 0.0
-		var t := 0.0
-		while held < 1.6 and t < 10.0:
+		var hatirlat := hud.hatirlatici(func() -> void:
+			Audio.sfx("machine_spin", -7.0, 1.15)
+			player.shake(0.3), 6.0)
+		while held < 1.6:
 			await get_tree().process_frame
 			if get_tree().paused:
 				continue
 			var dt := get_process_delta_time()
-			t += dt
 			if Input.is_action_pressed("interact"):
 				held += dt
 				player.shake(0.05)
 			else:
 				held = maxf(0.0, held - dt * 0.5)
+			hatirlat.call()
 			hud.set_prompt(GameState.tr_pad("UI_CH3_HOLD_SEIZE" if seize else "UI_CH3_HOLD_STAMP"))
 			hud.set_red_progress(held / 1.6, " ")
 		hud.set_red_progress(0.0)
@@ -2444,42 +2465,70 @@ func _no_interact(node: Node) -> void:
 ## İtirafın ardından 7/c: oyuncu serbest, sözü edilen makineye yürür; Hikmet de ona döner (42 sn tek kadrajda dinleniyordu).
 ## Karar için ikisi yine masanın iki yanındadır. Güçler bu arada kapalı: sorgu sürüyor.
 func _rule_7c() -> void:
-	var guc := [false, false]
-	if player.powers:
-		guc = [player.powers.can_fly, player.powers.can_cloak]
-		player.powers.can_fly = false
-		player.powers.can_cloak = false
 	hikmet.look_target = null
 	hikmet.set_meta("no_turn", true)
 	_makineye_don()
 	hud.set_objective(tr("UI_OBJ3_7C"), Garage.PLATFORM_POS, 1.5)
 	_7c_bak = true
 	_makineye_vardi()
-	await YururSoz.oyna(hud, player, [["SPK_NIHAT", "D3_N_7C_1"], ["SPK_NIHAT", "D3_N_7C_2"], ["SPK_HIKMET", "D3_H_7C"],
-		["SPK_NIHAT", "D3_N_7C_3"]], hikmet, 5.5)
+	await _otur_dinle([["SPK_NIHAT", "D3_N_7C_1"], ["SPK_NIHAT", "D3_N_7C_2"], ["SPK_HIKMET", "D3_H_7C"], ["SPK_NIHAT", "D3_N_7C_3"]])
 	_7c_bak = false
 	hud.set_objective("")
-	player.frozen = true
-	player.velocity = Vector3.ZERO
 	hikmet.remove_meta("no_turn")
 	hikmet.look_target = player
 	await _sorgu_yerine()
+	await _yavas_bak(hikmet.global_position + Vector3(0, 1.35, 0), 0.35)
+
+
+## Sorgudaki uzun söz (itiraf, yönetmelik) serbestken dinlenir: garajda gezilir, Hikmet'ten uzaklaşanı söz bekler. Güçler kapalı
+## (sorgu sürüyor); biterken oyuncu yine donuktur. Çay yolunda bardaktan sonra 50 sn kıpırdamadan dinleniyordu.
+func _otur_dinle(satirlar: Array) -> void:
+	var guc := [false, false]
+	if player.powers:
+		guc = [player.powers.can_fly, player.powers.can_cloak]
+		player.powers.can_fly = false
+		player.powers.can_cloak = false
+	if hud._hedef_ham == "":
+		_dinle_hedefi()
+	await YururSoz.oyna(hud, player, satirlar, hikmet, 5.5)
+	hud.set_objective("")
+	player.frozen = true
+	player.velocity = Vector3.ZERO
 	if player.powers:
 		player.powers.can_fly = guc[0]
 		player.powers.can_cloak = guc[1]
-	await _yavas_bak(hikmet.global_position + Vector3(0, 1.35, 0), 0.35)
+
+
+func _dinle_hedefi() -> void:
+	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_HIKMET"), hikmet, 1.9)
 
 
 var _7c_bak := false
 
+## "Makineye bak": iş bakmaktır. Yakında durmak yetiyordu (sorgu yeri makineye 2 m: hedef 0,4 sn'de siliniyordu). Oyuncu makineye
+## bakınca halkaları hızlanır, çekirdeği parlar; bir saniye bakınca hedef düşer. Yakından makine geniş görünür: neresine baksa sayılır.
 func _makineye_vardi() -> void:
-	while _7c_bak:
-		var f := player.global_position - Garage.PLATFORM_POS
-		if Vector2(f.x, f.z).length() < 2.0:
-			_7c_bak = false
-			hud.set_objective("")
-			return
+	var bakti := 0.0
+	var sesli := false
+	var sakin := garage.spin
+	while _7c_bak and is_inside_tree() and is_instance_valid(garage):
 		await get_tree().process_frame
+		if get_tree().paused or player.camera == null:
+			continue
+		var dt := get_process_delta_time()
+		var fark := Garage.PLATFORM_POS + Vector3(0, 1.3, 0) - player.camera.global_position
+		var genis := clampf(atan(0.9 / maxf(fark.length(), 0.1)), deg_to_rad(18.0), deg_to_rad(50.0))
+		var goruyor := fark.length() < 4.5 and (-player.camera.global_basis.z).angle_to(fark.normalized()) < genis
+		garage.spin = move_toward(garage.spin, 5.0 if goruyor or bakti >= 1.0 else sakin, dt * 5.0)
+		if goruyor and not sesli:
+			sesli = true
+			Audio.sfx("machine_spin", -14.0, 0.8)
+		if bakti < 1.0 and goruyor:
+			bakti += dt
+			if bakti >= 1.0:
+				_dinle_hedefi()
+	if is_instance_valid(garage):
+		garage.create_tween().tween_property(garage, "spin", sakin, 0.8)
 
 
 func _makineye_don() -> void:
