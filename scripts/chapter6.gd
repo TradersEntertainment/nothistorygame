@@ -284,6 +284,7 @@ func _run_6a() -> void:
 func _yol_nobeti() -> void:
 	kapi = KapiNobeti.kur(day, player, {"yer": Vector3(0, 0, NOBET_Z), "yon": Vector3.BACK, "ara": 1.5})
 	kapi.soz = _nobet_soz
+	kapi.dolasti.connect(_nobet_dolasildi)
 	kapi2 = KapiNobeti.kur(day, player, {"yer": Vector3(0, CampDay.height(0.0, OTAG_KAPI), OTAG_KAPI), "yon": Vector3.BACK, "ara": 1.35})
 	_cavus = Person.new({"coat": Color("2f5a46"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": true, "skin": Color("d9a47a")})
 	_cavus.set_meta("spk", "SPK_CAVUS")
@@ -303,6 +304,16 @@ func _yol_nobeti() -> void:
 	kural = YerKurali.kur(self, player, hud, {"taraf": "", "donem": "kusatma", "bolgeler": [Yer.yap("otag", "otag",
 		func(p: Vector3) -> bool: return p.z < NOBET_Z - 0.6 and p.z > -88.0 and absf(p.x) < 40.0, 90,
 		{"cikis": Vector3(0, 0, NOBET_Z + 7.0), "kural": {"sahip": "O", "O": y2, "B": y2, "": y2, "kagit": [], "kilik": false}})]})
+
+
+## Çapraz mızrakların yanından dolanıp geçen fark edilir (iki nöbetçi hiç tepki vermiyordu): otağın yer kuralı onu hemen durdurur
+func _nobet_dolasildi(kim: Person) -> void:
+	if phase != "free":
+		return
+	kim.emote("point")
+	await get_tree().create_timer(0.4, false).timeout      # yer kuralı oyuncunun yeni bölgede olduğunu görsün
+	if phase == "free" and is_instance_valid(kural):
+		kural.olay("kirma", true)
 
 
 ## Yol kapalıyken durdurulan Tolga'ya nöbetçinin sözü: önce "Dur!", sonra nereye gitmesi gerektiği (fesliye Tercüman'ın çadırı)

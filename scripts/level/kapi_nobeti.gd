@@ -6,13 +6,16 @@ extends Node3D
 ##   var k := KapiNobeti.kur(self, player, {"yer": Vector3(0, 0, -31.5), "yon": Vector3.BACK, "ara": 1.55, "kisi": [Person, Person]})
 ##   k.soz = func(kez: int, kisi: Person): hud.bark(...)      # her durdurmada (kez: 1, 2, …)
 ##   k.durdurdu.connect(…) · k.gecti.connect(…) · k.ac() · k.kapat()
+##   k.dolasti.connect(func(kisi: Person): kural.olay("kirma", true))      # kapalıyken nöbetçinin yanından dolanıp geçti
 ## yon: gelenin geldiği taraf (nöbetçiler oraya bakar). ara: yol ortasından nöbetçiye (m). kisi verilmezse iki yeniçeri kurulur.
 ## Mızrak nöbetçinin değil bu düğümündür; eller sapa bağlıdır (Stage.grip_hold): eğilen mızrağın sapı elden çıkmaz.
 
 signal durdurdu(kez: int)
 signal gecti
+signal dolasti(kisi: Person)
 
 const EL := 1.05                 # sapın tutulduğu yer (yerden, m)
+const YAN := 6.0                 # nöbetçinin bu kadar açığından dolanan da görülür (m)
 const YATIK := 1.17              # çaprazken sapın dikeyden açısı (rad)
 
 var oyuncu: Player
@@ -32,6 +35,7 @@ var _bar: CollisionShape3D
 var _bekle := 0.0
 var _ayri := true                # son durdurmadan sonra uzaklaştı mı
 var _gecti := false
+var _onde := false               # oyuncu en son gelen tarafındaydı
 
 
 static func kur(ust: Node3D, p_oyuncu: Player, opts := {}) -> Node3D:
@@ -159,6 +163,13 @@ func _process(delta: float) -> void:
 		elif not yakin and _bekle <= 0.0 and (p.z > dur_m + 1.6 or not icinde):
 			_hedef = 0.0
 			_ayri = true
+		if p.z > 0.6:
+			_onde = true
+		elif _onde and p.z < -0.6:
+			_onde = false
+			if absf(p.x) < _ara + YAN and absf(p.y) < 2.5:
+				Audio.sfx_at("zirh", kisiler[0 if p.x < 0.0 else 1], 1.5, 1.09)
+				dolasti.emit(kisiler[0 if p.x < 0.0 else 1])
 	elif not _gecti and icinde and p.z < -1.2:
 		_gecti = true
 		gecti.emit()
