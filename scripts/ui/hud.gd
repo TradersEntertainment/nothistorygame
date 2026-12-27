@@ -1572,7 +1572,7 @@ func update_bag(bag: Array) -> void:
 	bosalt(_bag_list)
 	_bag_list.add_child(_label(tr("UI_BAG_TITLE") + "  %d/5" % bag.size(), 18, G.ALTIN))
 	for i in 5:
-		var txt := "%d. %s" % [i + 1, tr(Items.name_key(bag[i])) if i < bag.size() else tr("UI_BAG_EMPTY")]
+		var txt := "%d. %s" % [i + 1, Items.gorunen_ad(bag[i], self) if i < bag.size() else tr("UI_BAG_EMPTY")]
 		if i < bag.size() and GameState.CHARGES.has(bag[i]):
 			txt += "  ·  " + charge_text(bag[i], _charge_of(bag[i]))
 		var row := HBoxContainer.new()
@@ -1591,7 +1591,7 @@ func update_bag(bag: Array) -> void:
 	if not pk.is_empty():
 		var names: Array = []
 		for id in pk:
-			names.append(tr(Items.name_key(id)))
+			names.append(Items.gorunen_ad(id, self))
 		_bag_list.add_child(_label(tr("UI_BAG_POCKET") % " · ".join(names), 16, Color("ffd24a")))
 	_bag_list.add_child(_label(tr("UI_BAG_LOCKED") if bag_locked else GameState.tus_satiri("UI_BAG_HINT"), 13, Color(1, 1, 1, 0.6)))
 	_place_bag_box.call_deferred()
@@ -1615,7 +1615,7 @@ func _on_bag_changed(item: String, event: String, use: String) -> void:
 		var vis := _bag_strip.visible
 		update_bag(GameState.bag)
 		_bag_strip.visible = vis
-	var nm := tr(Items.name_key(item))
+	var nm := Items.gorunen_ad(item, self)
 	var where: String = GameState.use_text(use)
 	match event:
 		"spend":
@@ -1669,7 +1669,7 @@ func set_held(i: int, item: String) -> void:
 	else:
 		var pl = get_tree().current_scene.get("player") if get_tree().current_scene else null
 		var pocket: bool = item == "" and pl is Player and not (pl as Player).remote_out()
-		_held_label.text = GameState.tus_satiri("UI_HELD") % (tr(Items.name_key(item)) if item != "" else tr("UI_HELD_POCKET" if pocket else "UI_HELD_REMOTE"))
+		_held_label.text = GameState.tus_satiri("UI_HELD") % (Items.gorunen_ad(item, self) if item != "" else tr("UI_HELD_POCKET" if pocket else "UI_HELD_REMOTE"))
 		if not GameState.pad:       # kolda "eli boşalt" klavye tuşunu (X) göstermesin; kol düğmesi bağlanınca eklenecek
 			_held_label.text += "   " + tr("UI_HELD_FREE_HINT") % GameState.key_name("hands_free")
 	if _held_label.text != eski:

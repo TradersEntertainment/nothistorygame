@@ -95,6 +95,13 @@ static func name_key(id: String) -> String:
 	return "ITEM_" + id.to_upper()
 
 
+## Eşyanın ekranda görünen adı. Telefonun adında pili de yazar ("Telefon (%14)"); bölüm pili akıttıysa (44b'de sıfırlanıyor)
+## gerçek yüzdesi yazar: "Yüzde sıfır, artık tuğla" dedikten sonra çanta hâlâ "%14" diyordu.
+static func gorunen_ad(id: String, n: Node) -> String:
+	var ad := String(TranslationServer.translate(name_key(id)))
+	return ad.replace("14", str(ceili(PhoneScreen.pil_yuzde(n)))) if id == "phone" else ad
+
+
 static func comment_key(id: String) -> String:
 	return "HIKMET_ITEM_" + id.to_upper()
 
