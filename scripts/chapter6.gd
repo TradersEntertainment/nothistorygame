@@ -1263,7 +1263,7 @@ func _favor(id: String) -> void:
 			await _wait(1.6)
 			var sheet := _letter_model()
 			sheet.scale = Vector3.ONE * 0.8
-			await _pass_to(day.letter_soldier, sheet)
+			await _pass_to(day.letter_soldier, sheet, true)      # asker okur
 			await _say("SPK_SOLDIER", "D6A_S_LETTER_R%d" % (clampi(c, 0, 2) + 1))
 			_release(day.letter_soldier)
 			# Annenin cevabı (Bölüm 7, 9) Tolga'nın yazdığına göre gelir
@@ -2535,28 +2535,12 @@ func _hand_to(npc: String, item: String) -> Person:
 
 
 ## Model Tolga'nın önünden karşıdakinin eline geçer (Person: receive_item; Soldier: rig.hold_item).
-func _pass_to(node: Node3D, model: Node3D) -> void:
-	var from := player.camera.global_transform * Vector3(0.05, -0.2, -0.6)
-	if node is Person:      # elden ele (eşya havada uçuyordu)
-		await Handover.pass_to(self, player, node, model)
-	elif node is Soldier and (node as Soldier).rig:
-		add_child(model)
-		model.global_position = from
-		var tw := create_tween()
-		tw.tween_property(model, "global_position", node.global_position + Vector3(0, 1.25, 0) + node.global_transform.basis.z * 0.35,
-				0.05 if _instant() else 0.45).set_trans(Tween.TRANS_SINE)
-		while tw.is_valid() and tw.is_running():
-			await get_tree().process_frame
-		(node as Soldier).rig.hold_item(model, false, false)
-	else:
-		model.queue_free()
+func _pass_to(node: Node3D, model: Node3D, read := false) -> void:
+	await Handover.pass_to(self, player, node, model, read)      # elden ele; Tolga'nın elinde kopyası kalmaz (askere geçen mektubun eşi elinde duruyordu)
 
 
 func _release(node: Node3D) -> void:
-	if node is Person:
-		(node as Person).release_item()
-	elif node is Soldier and (node as Soldier).rig:
-		(node as Soldier).rig.release_item()
+	Handover.release(node)
 
 
 ## Karşıdaki bir eşyayı uzatır, Tolga alır: eşya önce onun elinde görünür, Tolga'ya doğru gelir, sonra Tolga'nın
