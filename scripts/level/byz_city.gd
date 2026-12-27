@@ -1793,6 +1793,7 @@ func _build_ayasofya_climb() -> void:
 	# Rampanın ağzından çatıya sahanlık (kuzeye, gövdenin üstüne)
 	var top := c + Vector3(0, ROOF_Y, -r)
 	Props.solid(_k, Vector3(2.4, 0.2, 2.2), top + Vector3(0, -0.1, -1.9), inner.darkened(0.1))   # rampanın dış kenarından başlar: altından geçilirken baş çarpmaz
+	load("res://scripts/level/kule_tepesi.gd").kur(_k)      # rampa çatıdan yukarı, seyir düzlüğüne döner
 	# Tabela: kapının yanında
 	_yon_tabelasi(c + Vector3(3.2, 0, 6.0), "ΑΝΑΒΑΘΡΑ ↑")
 	# Yolun başında yön tabelası (kançılaryanın arkası)
