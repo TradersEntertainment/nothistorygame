@@ -6,7 +6,7 @@ extends Node
 ##   d.dinle([a, b, c], baskasi, {"muhatap": a, "obekler": [1.2, 3.4]}); d.birak()      # söz el değiştirdi; söz bitti (BIRAK sn sonra dağılırlar)
 ## Ayar: "muhatap" konuşanın baktığı; "obekler" öbek sonları (sn; yoksa OBEK'te bir); "genel" bölümün herkese verdiği olağan bakış (oyuncu):
 ## o bakışı taşıyanın gövdesi yerinde kalır, başı konuşana döner; başka bakış verilmiş kişiye dokunulmaz. "taze" (kare): bundan sonra
-## verilen bakış bilerektir. d.tut: Callable, true döndükçe dağılmazlar (oyuncu cevap seçiyor). DINLE0=1: kapalı
+## verilen bakış bilerektir. "yalniz": true: gövdeyi ve look_target'ı bölüm yönetir (Büro), bu parça yalnız baş, göz, onay ve ağırlığı oynatır. d.tut: Callable, true döndükçe dağılmazlar (oyuncu cevap seçiyor). DINLE0=1: kapalı
 
 const Donus := preload("res://scripts/npc/donus.gd")
 const IZ := &"_hud_turned"           # değeri: bu parçanın kişiye verdiği hedef. look_target hâlâ o ise bırakırken silinir, değilse bölümündür
@@ -20,16 +20,24 @@ const TAZE := 0.12                   # sn, bakışın tazelenmesi
 const BAK := 0.35                    # rig.stare_t'ye yazılan (Donus.BAK_TAZE'den uzun: söz varken başı bu parça yönetir)
 const OBEK := Vector2(1.6, 2.6)      # öbek sonları verilmediyse
 const ONAY := 0.35                   # öbek sonunda baş sallama olasılığı
-const ONAY_GUC := Vector2(0.08, 0.15)
+static var CANLI := not OS.has_environment("DINLECAN0")      # büyük onay, baş eğme, ağırlık geçişi; DINLECAN0=1: eskisi (kör göz donuk buldu)
+static var ONAY_GUC := Vector2(0.12, 0.19) if CANLI else Vector2(0.08, 0.15)
+const ONAY_IKI := 0.4                # onayın ikilenme olasılığı ("hı hı")
 const ONAY_GEC := Vector2(0.1, 0.5)
 const ONAY_ARA := 1.4                # aynı kişi en az bu arayla sallar
 const KACIS := 0.15                  # öbek sonunda kısa süre başka yere bakma olasılığı
 const KACIS_SN := Vector2(0.8, 1.4)
 const GEZ := 0.2                     # konuşan öbek sonunda bir öteki dinleyene bakar
 const KIP := Vector2(1.1, 1.9)       # sn: dinleyenin iki küçük hareketi arası (baş biraz döner, eğilir ya da onaylar); 2 sn'den uzun donmaz
-const KIP_YAN := Vector2(0.04, 0.11) # rad: o harekette başın yana ve yukarı-aşağı payı; göz konuşanda kalır
-const KIP_DIK := 0.06
-const KIP_ONAY := 0.25
+static var KIP_YAN := Vector2(0.07, 0.16) if CANLI else Vector2(0.04, 0.11)      # rad: o harekette başın yana, yukarı-aşağı payı; göz konuşanda kalır
+static var KIP_DIK := 0.08 if CANLI else 0.06
+static var KIP_ONAY := 0.35 if CANLI else 0.25
+const AGIR_ARA := Vector2(2.4, 4.0)  # sn: ayakta dinleyen bu arayla ağırlığını öbür bacağa geçirir (KonusGovde.Bas.tepki); gövdesi de o yana biraz döner
+const AGIR_TUT := 5.0                # sn, sonraki geçişe dek sürer
+const AGIR_DON := Vector2(0.04, 0.09)      # rad
+const EGIL := Vector2(0.0, 0.06)     # rad: ilgiyle öne eğilme, her geçişte yeniden seçilir
+const EGIL_W := 3.0                  # 1/sn
+const AGIR_AKT := ["", "arms_folded", "hands_behind"]
 const KIP_ARA := 0.3                 # sn: iki dinleyen aynı anda kıpırdamaz
 const KAC_BAS := 0.6                 # kaçamak bakışta göz tam gider, baş bu kadar
 const IS_PAY := 0.5                  # işi olanın başı bu kadar döner
@@ -54,6 +62,7 @@ var _kendi_obek := 1.6
 var _birak := -1.0                   # ≥ 0: söz bitti, bu kadar sonra dağılırlar
 var _genel: Node3D
 var _taze := 0
+var _yalniz := false
 var _sa := 0.0
 var _kip_son := -9.0                 # en son hangi anda biri kıpırdadı
 var _rng := RandomNumberGenerator.new()
@@ -97,6 +106,7 @@ func dinle(kisiler: Array, konusan_: Node3D, ops := {}) -> void:
 	muhatap = ops.get("muhatap")
 	_genel = ops.get("genel")
 	_taze = int(ops.get("taze", 0))
+	_yalniz = ops.get("yalniz", false)
 	_obek = ops.get("obekler", [])
 	_oi = 0
 	_t = 0.0
@@ -128,11 +138,17 @@ func dinle(kisiler: Array, konusan_: Node3D, ops := {}) -> void:
 	set_process(true)
 
 
+func _init() -> void:
+	process_priority = 1      # Rig gövde payını her karede sıfırlar; _govde ondan sonra yazar
+
+
 func _ekle(k: Node3D, hedef: Node3D, bekle: float, eski: Dictionary) -> void:
 	var t := tur(k, k == konusan)
 	var lt = k.get("look_target")
 	var bizim := bizim_mi(k)
-	if lt != null and not bizim:
+	if _yalniz:
+		t = 1
+	elif lt != null and not bizim:
 		var bilerek: bool = _taze > 0 and "bakis_kare" in k and int(k.get("bakis_kare")) >= _taze
 		if lt != hedef and (lt != _genel or bilerek):
 			return      # bölümün verdiği bakış önde gelir
@@ -142,7 +158,8 @@ func _ekle(k: Node3D, hedef: Node3D, bekle: float, eski: Dictionary) -> void:
 	var ayni: bool = e.get("hedef") == hedef and not e.get("gider", false)
 	_k[k] = {"tur": t, "kat": IS_PAY if isli and k != konusan else 1.0, "bekle": 0.0 if ayni else bekle, "hedef": e.get("hedef"), "yeni": hedef,
 		"kac": Vector3.INF, "kac_t": 0.0, "onay_t": float(e.get("onay_t", 0.0)), "gider": false,
-		"kay": e.get("kay", Vector2.ZERO), "kip_t": float(e.get("kip_t", _rng.randf_range(0.4, KIP.y)))}
+		"kay": e.get("kay", Vector2.ZERO), "kip_t": float(e.get("kip_t", _rng.randf_range(0.4, KIP.y))),
+		"agir_t": float(e.get("agir_t", _rng.randf_range(0.8, AGIR_ARA.x))), "egil": float(e.get("egil", 0.0)), "egil_h": float(e.get("egil_h", 0.0))}
 
 
 ## Söz bitti: bakışlar sn sonra kişi kişi dağılır; o arada yeni söz gelirse hiç dağılmadan ona dönerler
@@ -208,6 +225,7 @@ func _process(dt: float) -> void:
 		elif e["hedef"] != e["yeni"]:
 			_dondu(k, e)
 		_kipir(k, e, dt)
+		_govde(k, e, dt)
 		if taze:
 			_bas(k, e)
 
@@ -222,13 +240,58 @@ func _kipir(k: Node3D, e: Dictionary, dt: float) -> void:
 	_kip_son = _sa
 	e["kip_t"] = _rng.randf_range(KIP.x, KIP.y)
 	var r = k.get("rig")
+	if float(e["agir_t"]) <= 0.0 and agirlik(k, _rng):
+		e["agir_t"] = _rng.randf_range(AGIR_ARA.x, AGIR_ARA.y)
+		e["egil_h"] = _rng.randf_range(EGIL.x, EGIL.y)
 	if float(e["onay_t"]) <= 0.0 and _rng.randf() < KIP_ONAY and r.has_method("onay"):
-		r.onay(_rng.randf_range(ONAY_GUC.x, ONAY_GUC.y) * 0.7, 0.0)
+		_onayla(r, _rng.randf_range(ONAY_GUC.x, ONAY_GUC.y) * 0.7, 0.0)
 		e["onay_t"] = ONAY_ARA
 		return
 	var eski: Vector2 = e["kay"]
 	var yan := -signf(eski.x) if eski.x != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
 	e["kay"] = Vector2(yan * _rng.randf_range(KIP_YAN.x, KIP_YAN.y), _rng.randf_range(-KIP_DIK, KIP_DIK))
+
+
+func _onayla(r: Rig, guc: float, gec: float) -> void:
+	r.onay(guc, gec)
+	if CANLI and _rng.randf() < ONAY_IKI:
+		r.onay(guc * 0.65, gec + 0.42)
+
+
+## Ayakta bekleyen ya da dinleyen, ağırlığını öbür bacağa geçirir (sohbet.gd de çağırır). Uygun değilse false
+static func agirlik(k: Node3D, rng: RandomNumberGenerator) -> bool:
+	if not CANLI or not _agir_olur(k):
+		return false
+	var yan := _agir_yan(k, rng)
+	(k.get("rig") as Rig)._kb.tepki(yan, yan * rng.randf_range(AGIR_DON.x, AGIR_DON.y), AGIR_TUT)
+	return true
+
+
+## Ağırlığını değiştirebilir mi: ayakta, işsiz, elleri serbest, sallanan kapta değil
+static func _agir_olur(k: Node3D) -> bool:
+	var r := k.get("rig") as Rig
+	return r._kb != null and r.activity in AGIR_AKT and r.lock == 0 and r.speed < 0.1 and k.get("talking") != true and not Donus.kapta(k)
+
+
+## Ağırlığın şimdi durmadığı yan (-1 anatomik sağ, 1 sol)
+static func _agir_yan(k: Node3D, rng: RandomNumberGenerator) -> float:
+	var gd := k.get_node_or_null("GDeri")
+	var x := float(gd.get("_ky_son")) if gd != null and gd.get("_ky_son") != null else INF
+	if is_inf(x) or x == 0.0:
+		return 1.0 if rng.randf() < 0.5 else -1.0
+	return -signf(x)
+
+
+## Dinleyenin gövdesi: konuşana hafif eğilir, ağırlığıyla döner (konuşanınkini Rig yazar)
+func _govde(k: Node3D, e: Dictionary, dt: float) -> void:
+	e["agir_t"] = float(e["agir_t"]) - dt
+	if not CANLI or k == konusan or not _agir_olur(k):
+		e["egil"] = 0.0
+		return
+	var r := k.get("rig") as Rig
+	e["egil"] = lerpf(float(e["egil"]), float(e["egil_h"]), 1.0 - exp(-EGIL_W * dt))
+	if r.gk == Vector3.ZERO:
+		r.gk = Vector3(float(e["egil"]), r._kb.govde, 0.02 * r._kb.agir * r._kb.agir_w)
 
 
 ## Gecikmesi doldu: artık yeni konuşana bakıyor
@@ -320,7 +383,7 @@ func _obek_bak() -> void:
 			continue
 		var r = k.get("rig")
 		if _rng.randf() < ONAY and float(e["onay_t"]) <= 0.0 and r.has_method("onay"):
-			r.onay(_rng.randf_range(ONAY_GUC.x, ONAY_GUC.y), _rng.randf_range(ONAY_GEC.x, ONAY_GEC.y) + KIP_ARA * n)
+			_onayla(r, _rng.randf_range(ONAY_GUC.x, ONAY_GUC.y), _rng.randf_range(ONAY_GEC.x, ONAY_GEC.y) + KIP_ARA * n)
 			e["onay_t"] = ONAY_ARA
 			e["kip_t"] = _rng.randf_range(KIP.x, KIP.y) + KIP_ARA * n
 			n += 1

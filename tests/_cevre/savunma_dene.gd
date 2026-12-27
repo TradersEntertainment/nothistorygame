@@ -656,6 +656,16 @@ func _devir() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var m2 := Melee.of(self, duel, player, "spathion")
+	# Kalkmayı beklerken silinen asker: dalga gelmeyecek rakibi beklemez (motor silinen nesneyi tipli parametreye vermez)
+	var gidici := Soldier.new(Color("8a2b22"), "stand", "bork")
+	gidici.position = Vector3(1.2, 0, -5)
+	add_child(gidici)
+	await _bekle(0.5)
+	m2.rally(player.global_position, 16.0, 0, 1)
+	var bekleyen := m2.pending_foes
+	gidici.free()
+	await _bekle(2.5)
+	_bak("alarm: beklerken silinen rakip sayımda kalmadı", bekleyen == 1 and m2.pending_foes == 0, "%d -> %d" % [bekleyen, m2.pending_foes])
 	var src := Vector3(1.0, 0, -10)
 	_bak("giriş: deneme noktası görülüyor", Devir.yer_goruluyor(player, src))
 	var t0 := Time.get_ticks_usec()

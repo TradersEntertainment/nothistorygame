@@ -672,9 +672,10 @@ func _make_risen(n: Node3D, team: int, foe_skill: float) -> Duelist:
 
 
 ## Yürüyen asker önce durur (en çok kalan sn beklenir), sonra gövdesi devralınır: yürüyüşünü süren betik dövüşen gövdeyi çekiştirmesin
-func _raise_durunca(n: Node3D, d: Duelist, son: Vector3, kalan: float) -> void:
+## n ve d tipsiz: beklerken silinen askeri motor tipli parametreye vermiyor, _raise hiç çağrılmıyor, dalga gelmeyecek rakibi bekliyordu
+func _raise_durunca(n, d, son: Vector3, kalan: float) -> void:
 	if is_instance_valid(n) and n.is_inside_tree() and is_instance_valid(d):
-		var p := n.global_position
+		var p: Vector3 = n.global_position
 		if son == Vector3.INF or (kalan > 0.0 and p.distance_to(son) > 0.02):
 			var tw := create_tween()
 			tw.tween_interval(0.08)
@@ -685,7 +686,7 @@ func _raise_durunca(n: Node3D, d: Duelist, son: Vector3, kalan: float) -> void:
 
 ## n'yi dövüştürür. d onun gövdesiyle kurulduysa (Duelist.new(..., govde)) gövde devralınır: kimse gizlenmez, yeni kişi kurulmaz.
 ## d'nin kendi gövdesi varsa (eski yol: 36b'nin seçtiği görünüş) n gizlenir, d onun yerine geçer.
-func _raise(n: Node3D, d: Duelist) -> void:
+func _raise(n, d) -> void:
 	if is_instance_valid(d) and d.team == 1:
 		pending_foes = maxi(0, pending_foes - 1)
 		if duel:
@@ -699,7 +700,7 @@ func _raise(n: Node3D, d: Duelist) -> void:
 		act = (n as Person).activity
 	elif n is Soldier:
 		act = (n as Soldier).pose
-	var xf := n.global_transform
+	var xf: Transform3D = n.global_transform
 	if d.body == n:
 		Devir.al(d, n, scene)
 		# Adı olan kişi (26o'da Hasan) dövüşürken de o konuşmacıdır; işaret dövüşle kalkar

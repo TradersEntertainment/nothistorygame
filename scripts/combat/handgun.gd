@@ -495,7 +495,8 @@ const P_SAG := [Vector3(0, 0, 1), Vector3(0.8, -0.6, 0), Vector3(0.6, 0.8, 0)]  
 const P_SOL := [Vector3(0, 0, 1), Vector3(0.26, -0.966, 0), Vector3(-0.966, -0.26, 0)]  # sol el (aynalı: det −1)
 const KOL_SAG := Vector3(0.35, -0.3, 0.9)
 const P_HARBI := P_SAG      # harbiyi kundak gibi sağdan sarar: başparmak yukarıda, bilek oyuncuya dönük
-const KOL_HARBI := Vector3(0.5, 0.62, 0.6)      # ön kol oyuncuya doğru iner (ileri uzanınca kolun kesik ucu ekranda asılı duruyordu)
+const KOL_HARBI := Vector3(0.5, 0.42, 0.754)      # ön kol sağ alta, oyuncuya doğru iner (yatay gelince ekranın sağını kaplıyordu)
+const KIVRIM_HARBI := -78.0      # parmaklar ince çubuğun çevresine kapanır (kundağı tutan açık el çubuğa değmiyordu)
 const HARBI_TUT := 0.16      # el harbinin ucundan bu kadar aşağıda (m): en yukarıda da kadrajda kalır, dipte namlunun ağzına değer
 const KOL_SOL := Vector3(-0.3, -0.5, 0.8)
 const TUT_SAG := Vector3(0.007, -0.055, 0.27)   # kundağın bileği (sağ elin tuttuğu nokta; model kundağın kesit ortası)
@@ -554,6 +555,11 @@ func _model_eller_yerles() -> void:
 			P = A * Basis(Basis(pc[0], pc[1], pc[2]).get_rotation_quaternion().slerp(Basis(P_HARBI[0], P_HARBI[1], P_HARBI[2]).get_rotation_quaternion(), e))
 			kol = kol.lerp(KOL_HARBI, e)
 			yerel = yerel.lerp(_rod.position + Vector3(0, 0, -ROD_LEN * 0.5 + HARBI_TUT), e)
+			r.curl(lerpf(-45.0, KIVRIM_HARBI, e))
+			r.set_meta("harbi", true)
+		elif i == 1 and r.has_meta("harbi"):
+			r.remove_meta("harbi")
+			r.pose("thermos")
 		var hedef := _arms.to_local(_vm.global_transform * yerel)
 		r.yerlestir(P, A * kol, hedef)
 

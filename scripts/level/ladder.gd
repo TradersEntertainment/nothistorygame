@@ -163,6 +163,9 @@ func has_body(b: Node3D) -> bool:
 
 # ---------------------------------------------------------------- merdiveni iten eller (oyuncu, surun üstünden)
 
+const UZAN_AZ := 0.42      # iten ellerin gözden uzaklığı, itmenin başında (m)
+const UZAN_COK := 0.57     # ...ve sonunda: daha uzakta kolun kesik dirsek ucu kadraja giriyor
+
 ## Göz ile dikmenin tutulacak yeri arasında taş var mı (bir kez örtülü çıkan taraf itme bitene dek öyle kalır, el gidip gelmez)
 static func _dikme_ortulu(p: Player, l: Ladder, yer: Vector3, sx: float) -> bool:
 	var once: Dictionary = p.get_meta("merdiven_ortulu", {})
@@ -220,12 +223,13 @@ static func it_elleri(p: Player, l: Ladder, oran: float, acik := true) -> void:
 	var yan := l.global_basis.x.normalized() * WIDTH * 0.5
 	if yan.dot(p.camera.global_basis.x) < 0.0:
 		yan = -yan
-	var uzak := lerpf(0.46, 0.68, clampf(oran, 0.0, 1.0))
+	var uzak := lerpf(UZAN_AZ, UZAN_COK, clampf(oran, 0.0, 1.0))
 	var el: Array = []
 	for sx: float in [-1.0, 1.0]:
 		var yer := orta + yan * sx
 		if _dikme_ortulu(p, l, yer, sx):      # dikmenin önünde mazgal dişi var: o el basamağı kavrar (kol taşın içinde kayboluyordu)
-			yer = l.point_at(minf(0.3 + roundf((t - 0.3) / l.aralik) * l.aralik, l.height)) + yan * sx * 0.4
+			var kac := int(l.height / l.aralik) - 1      # en üst basamağın sırası (dikmelerin ucu boş)
+			yer = l.point_at(0.3 + clampf(roundf((t - 0.3) / l.aralik), 0.0, kac) * l.aralik) + yan * sx * 0.4
 		var q := p.camera.to_local(yer)
 		el.append(q * (minf(uzak, absf(q.z)) / maxf(absf(q.z), 0.05)) if q.z < -0.05 else Vector3(0.24 * sx, -0.2, -uzak))
 	p.hold_both(el[0], el[1])

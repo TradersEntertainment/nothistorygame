@@ -776,7 +776,7 @@ func _ikinci_muhur(izin: Node3D) -> void:
 	muhur.rotation.x = PI * 0.5
 	var iz := Vector3(0.006, 0.027, 0.003)                 # izin yerelinde ikinci mührün yeri
 	var alt := izin.position + iz * izin.scale
-	var cepte := cer.to_local(theodoros.global_position + Vector3(0, 1.0, 0) + tb.z * 0.16 + tb.x * 0.1)
+	var cepte := cer.to_local(theodoros.global_position + Vector3(0, 1.0, 0) + tb.z * 0.16 - tb.x * 0.1)      # kâğıdı tutan elin öbür yanı: eller yolda yer değiştirmez
 	muhur.position = cepte      # "(Cebinden mührünü çıkarır)": kuşağından gelir (kâğıdın yanında beliriyordu)
 	var noktalar: Array = [Vector3(-0.05, 0.0, 0.0), muhur.position + Vector3(0, 0, 0.04)]
 	Stage.grip_hold(theodoros, cer, noktalar, -1.0, 0.06, {"r": 0.012})
@@ -794,12 +794,16 @@ func _ikinci_muhur(izin: Node3D) -> void:
 		_balmumu(izin, iz))
 	tw.tween_interval(0.5)
 	tw.tween_method(tasi, alt, alt + Vector3(0.07, -0.05, 0.10), 0.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_interval(0.8)
+	tw.tween_interval(0.3)
+	tw.tween_method(tasi, alt + Vector3(0.07, -0.05, 0.10), cepte, 0.55).set_trans(Tween.TRANS_SINE)      # mührünü kuşağına koyar
 	await tw.finished
 	while is_instance_valid(theodoros) and theodoros.talking:
 		await get_tree().process_frame
-	if is_instance_valid(theodoros):
+	if is_instance_valid(theodoros) and is_instance_valid(izin):
+		# İzin elinde kalır, onu geri verir (kâğıt ve iki kolu bir karede yok olup yeniden çıkıyordu)
 		Stage.grip_release(theodoros)
+		muhur.visible = false
+		await ElEsya.al(theodoros, izin)
 	if is_instance_valid(cer):
 		cer.queue_free()
 	_basiyor = false

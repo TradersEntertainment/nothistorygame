@@ -5052,7 +5052,18 @@ func _fg_satir(l: Array, sonraki: Array = []) -> float:
 				if not x in _fg_tut:
 					_fg_tut.append(x)
 			_fg_dinler(l[3], id)
+			_canli_dinle([_fg[l[3]]] if l[3] != "hit" else [], _fg.get(id))
 	return secs + ara
+
+
+var _dinle: Node      # dinleyen donmaz: başını sallar, ağırlığını değiştirir (npc/dinle.gd); kime dönüleceğini Büro yönetir
+
+func _canli_dinle(kim: Array, kime: Variant) -> void:
+	if not Hud.Dinle.ACIK or not is_instance_valid(kime):
+		return
+	if _dinle == null:
+		_dinle = Hud.Dinle.kur(self, [], null)
+	_dinle.dinle(kim, kime, {"yalniz": true})
 
 
 var _fg_tut: Array = []      # süren kısa sahnenin kişileri: bakışlarını sahne bitince bırakırlar
@@ -5069,6 +5080,8 @@ func _fg_dinler(kim: String, kime: String) -> void:
 
 ## Sahne bitti: kişi kişi yerlerine dönerler; bu arada yeniden söze giren ya da başka konuşmaya katılan bırakılmaz
 func _fg_birak() -> void:
+	if _dinle != null:
+		_dinle.birak(0.3)
 	var l := _fg_tut.duplicate()
 	_fg_tut.clear()
 	for id: String in l:
@@ -5354,6 +5367,7 @@ func _amb_play(g: String) -> void:
 			if Hud.Dinle.ACIK and is_instance_valid(d) and d != who and d != _fg.get("hit") and not d in dinler:
 				dinler.append(d)
 				_amb_dinler(d, who, 0.2 * dinler.size() + randf_range(-0.05, 0.05))
+		_canli_dinle(dinler, who)
 		var ara := 0.45
 		if j + 1 < ex.size():      # sıradaki söze göre: soru-cevap kısa, espri vuruşu uzun
 			ara = maxf(Hud.SozTempo.ara(String(l[1]), l[0], String(ex[j + 1][1]), ex[j + 1][0]), 0.08)
@@ -5413,6 +5427,8 @@ func _amb_yazi_uzak() -> void:
 			var sp := cam.unproject_position(_amb_bub.global_position)
 			acik = sp.x > ek.x * 0.22 and sp.x < ek.x * 0.78 and sp.y > ek.y * 0.06
 	_amb_bub.visible = acik
+	if acik and is_instance_valid(_amb_who):
+		preload("res://scripts/level/hava_yazisi.gd").okunur(_amb_bub, cam, _amb_who._head.global_position)      # masanın küresi sözün ortasını kapatıyordu
 
 
 func _amb_stop() -> void:
@@ -5431,6 +5447,8 @@ func _amb_quiet() -> void:
 		_amb_bub.visible = false
 	if is_instance_valid(_amb_who):
 		_amb_who.talking = false
+		if _dinle != null and _dinle.konusan == _amb_who:
+			_dinle.birak(0.0)
 	_amb_who = null
 	for p in _amb_looked:
 		if is_instance_valid(p):

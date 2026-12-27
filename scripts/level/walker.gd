@@ -27,6 +27,13 @@ var _goal_t := 0.0
 ## yürüyordu (CI'de, kare hızı sınırsızken).
 var ground := false
 const STEP_UP := 0.22
+## Yolları çaprazlanan iki yürüyen birbirini "tam karşımda" sayıp ikisi de bekliyordu (yarım dakika). Art arda TIKALI bekleyişten
+## sonra biri (kimliği büyük olan; öbürü kıpırdamıyorsa iki katında herhangi biri) GECIS sn boyunca yandan geçer, öbürü yol verir
+const TIKALI := 3
+const GECIS := 1.2
+static var yol_hakki := true      # deneme: false eski hâl
+var _tikali := 0
+var _gecis := 0.0
 ## ground kapalı uzun yolda (UZUN_YOL'dan uzak hedef) da arazi izlenir, ama seyrek: yüksekliği hedefe çekilen kişi yamacın
 ## ortasında havada ya da toprağın içinde kalıyordu. Yalnız yola zemine basarak çıkan için (sandalda, döşemede eski davranış)
 const UZUN_YOL := 6.0
@@ -195,6 +202,8 @@ func _physics_process(delta: float) -> void:
 	var dir := to.normalized()
 	# Yakındaki insanlardan kaçın (birbirinin içinden geçilmesin): 1 m içindekiler yana iter; önü tamamen kapalıysa bekler
 	var push := Vector3.ZERO
+	var engel: Node3D = null      # en yakındaki kişi
+	var engel_dl := INF
 	var here := person.global_position
 	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):
 		var o := n as Node3D
@@ -206,6 +215,9 @@ func _physics_process(delta: float) -> void:
 		var dl := d.length()
 		if dl < 1.0 and dl > 0.001 and absf(here.y - og.y) < 1.0 and o.is_visible_in_tree():
 			push += d / dl * (1.0 - dl) * 1.6
+			if dl < engel_dl:
+				engel = o
+				engel_dl = dl
 	# Oyuncu da bir engel: içinden geçilmez (biraz daha geniş pay: kamera onun gözünde)
 	var by_player := false
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
@@ -216,6 +228,11 @@ func _physics_process(delta: float) -> void:
 			push += d / dl * (1.3 - dl) * 2.2
 			by_player = true
 	if push != Vector3.ZERO:
+		if _gecis > 0.0 and engel != null and not by_player:
+			_gecis -= delta
+			var yan := (here - engel.global_position).cross(Vector3.UP)      # ona çarpmadan yanından
+			yan.y = 0.0
+			push = push * 0.3 + yan.normalized() * (0.8 if yan.dot(dir) >= 0.0 else -0.8)
 		dir = (dir + push).normalized()
 		if dir.dot(to.normalized()) < -0.2:
 			_wait = 0.4          # tam karşıda biri var: geri geri yürümez, bir an bekler
@@ -225,9 +242,17 @@ func _physics_process(delta: float) -> void:
 					_kapali += 1
 					if _kapali >= 3:
 						_yol_ver = 0.5
+			elif engel != null and yol_hakki:
+				_tikali += 1
+				if _tikali >= TIKALI and (person.get_instance_id() > engel.get_instance_id() or _tikali >= TIKALI * 2):
+					_tikali = 0
+					_gecis = GECIS
+					_wait = 0.0
 			return
-	elif _kapali > 0:
+	else:
 		_kapali = 0
+		_tikali = 0
+		_gecis = 0.0
 	if _goal != Vector3.INF and space_owner != null:
 		# Tek hedefe yürüyen (yolu önceden denetlenmemiş): sütun, sandık, kürsü önüne çıkarsa yanından dolanır
 		var od := _open_dir(here, dir, step)

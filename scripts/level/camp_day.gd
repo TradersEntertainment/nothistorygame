@@ -53,6 +53,8 @@ var outer: OuterWorld
 ## bölümler (7, 11) kendi panoramalarını (CityPanorama, OuterWorld) kullanır: false.
 var in_world := true
 var world: SiegeField
+## Kamerası sabit kısa sahne (level/kadraj.gd; add_child'dan önce): ordugâh aynen kurulur, dünyadan yalnız kareye giren
+var kadraj := {}
 static var world_mode := false
 var _t := 0.0
 var _env_node: WorldEnvironment
@@ -95,7 +97,7 @@ static func al(bolum: Node, ayar := {}) -> CampDay:
 ## Emanet sorar: kurulumu süren ordugâh taşınmaz (karelere yayılan işler ağaç dışında kalırdı)
 func emanet_olur() -> bool:
 	var ww := world.get_node_or_null("WorldWalk") as WorldWalk if world else null
-	return in_world and _t > 0.5 and (ww == null or ww.done)
+	return in_world and kadraj.is_empty() and _t > 0.5 and (ww == null or ww.done)
 
 
 ## Yeni bölümün boş istediği yere bu ordugâhın çadırı konmuşsa işe yaramaz
@@ -286,7 +288,7 @@ func _ready() -> void:
 	if in_world:
 		world_mode = true
 		world = World1453.build(self, "camp", [Rect2(GRID_X0, GRID_Z0, GRID_N * GRID_STEP, GRID_N * GRID_STEP)], false,
-			[Rect2(-38.0, -86.0, 76.0, 120.0)])
+			[Rect2(-38.0, -86.0, 76.0, 120.0)], kadraj)
 		preload("res://scripts/level/ist_yer.gd").hazirla(Rect2(-60.0, -100.0, 120.0, 150.0))
 	_build_ground()
 	_build_kitchen()
@@ -1391,21 +1393,8 @@ func _build_artillery() -> void:
 	add_child(urban)
 	urban.set_activity("hammer")
 	urban.give_tool("hammer", {"scale": 1.35})        # demirci çekici (~45 cm sap)
-	# Önünde örs (kütük üstünde): kalıbın demir kuşağını döver; örsün üstünde kızgın demir şerit (eskiden çekiçsiz,
-	# önü boştu: havayı dövüyordu)
-	# Çekicin indiği yer (sonda: başın en alt noktası Urban'ın 0,47 m sağında, 0,97 m önünde, 1,10 m'de; Urban iri):
-	# kalın kütüğün üstünde örs, yüzü 1,08 m'de
-	var anvil := urban.position + Vector3(0.43, 0, 1.1)      # tur 2: büyük çekiçle başın indiği yer 1,29 m
-	var da := Dressing.new(617)
-	da.at(Vector3.ZERO, 0.0)
-	da.cyl(0.3, 1.03, anvil + Vector3(0, 0.515, 0), Color("5a3e26"), Vector3.ZERO, 9)      # katı değil: yol değişmesin
-	da.cyl(0.28, 0.02, anvil + Vector3(0, 1.035, 0), Color("a88660"), Vector3.ZERO, 9)
-	da.box(Vector3(0.42, 0.16, 0.2), anvil + Vector3(0, 1.11, 0), Color("3a3a3e"))
-	da.box(Vector3(0.3, 0.07, 0.14), anvil + Vector3(0, 1.225, 0), Color("4a4a50"))
-	da.prism(Vector3(0.12, 0.1, 0.14), anvil + Vector3(0.27, 1.21, 0), Color("4a4a50"), Vector3(0, 0, -90))
-	da.build(self)
-	var bar := Props.box(self, Vector3(0.36, 0.025, 0.05), anvil + Vector3(-0.02, 1.273, 0.01), Color("ff7a2a"), Vector3(0, 12, 0))
-	bar.material_override = Props.mat(Color("ff6a1a"), 1.8, false, "", false)
+	# Önünde örs: kalıbın demir kuşağını döver. Büyük çekicin başı Urban'ın 0,43 m sağına, 1,1 m önüne, 1,29 m'ye iner
+	load("res://scripts/level/ors.gd").kur(self, urban.position + URBAN_ORS, {"yuz": URBAN_ORS_YUZ, "yon": -78.0, "olcek": 1.2})
 	urban.set_meta("spk", "SPK_URBAN")
 	# Macar elçisi ve Topçubaşı Saruca (yan sahne)
 	envoy = Person.new({"coat": Color("2f5a3a"), "pants": Color("3a2a1e"), "hat": "kalpak", "mustache": true, "hair": Color("8a5a2a")})
@@ -1425,6 +1414,9 @@ func _build_artillery() -> void:
 const KIZAK_OLCEK := 5.0       # G26b: top kızağı ölçeği (bkz. _artillery)
 
 
+const PAZAR := Rect2(-11.0, 14.2, 22.0, 4.4)      # tezgâhların önü (x, z): katı kaya düşmez (oyuncu kayayla direğin arasına sıkışıyordu)
+const URBAN_ORS := Vector3(0.43, 0, 1.1)      # örsün Urban'a göre yeri: çekicin indiği nokta
+const URBAN_ORS_YUZ := 1.27      # Urban 1,1 boy ölçeğinde, çekicinin başı bu yüksekliğe iner
 ## G26b: döküm yerinin merkezi (kalıbın ortası) ve ocağın merkezi (ağzı +x, kalıba bakar)
 const FOUNDRY_C := Vector3(-4.2, 0.0, -17.0)
 const FURNACE_C := Vector3(-10.0, 0.0, -22.0)
@@ -1510,7 +1502,6 @@ func fire_cannon(fast := false) -> void:
 	var dir := (cannon.global_transform.basis * Vector3(0, 0, 1)).normalized()
 	var muzzle := cannon.global_position + Vector3(0, 1.3, 0) + dir * 3.4
 	Audio.sfx_at("top", muzzle, 6.0)
-	Audio.sfx("explosion_big", -4.0, 0.7)
 	Vfx.explosion(self, muzzle, 0.6)
 	Vfx.dust(self, cannon.global_position + dir * 4.0, 1.4)
 	Vfx.dust(self, cannon.global_position - dir * 1.0, 0.9)
@@ -1932,7 +1923,7 @@ func _build_scenery() -> void:
 	Scenery.trees(self, Vector3(0, 0, -20), 60.0, 150.0, 160, avoid + [Rect2(-300, 55, 600, 300)], hf, 11)
 	if not in_world:
 		_build_panorama()
-	Scenery.ground_detail(self, Rect2(-85, -105, 170, 170), 1700, hf, Color("8a8450"))
+	Scenery.ground_detail(self, Rect2(-85, -105, 170, 170), 1700, hf, Color("8a8450"), 21, func(x: float, z: float) -> bool: return not PAZAR.has_point(Vector2(x, z)))
 	_build_mud()
 	_clutter()
 

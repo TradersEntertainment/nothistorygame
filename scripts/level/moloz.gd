@@ -533,6 +533,7 @@ static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector
 	var D := d * 0.5 + h * 0.75
 	var nx := maxi(12, int(L * 2.0 / 0.22))
 	var nk := 20
+	var boy := PackedFloat32Array()
 	for j in nk + 1:
 		for i in nx + 1:
 			var x := lerpf(-L, L, float(i) / nx)
@@ -542,7 +543,8 @@ static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector
 			var e := Vector2(maxf(absf(z) - d * 0.26, 0.0) / (D - d * 0.26), maxf(absf(x) - w * 0.38, 0.0) / (L - w * 0.38)).length()
 			var y := h * (1.0 - smoothstep(0.0, 1.0, clampf(e + (g * 0.34 + 0.16 * nz.get_noise_2d(x * 4.5, 70.0)) * minf(e, 1.0), 0.0, 1.0))) * (1.0 + 0.1 * nz.get_noise_2d(x * 1.1, 40.0))
 			y += (g * 0.13 + 0.1 * nz.get_noise_2d(x * 7.0, z * 7.0)) * (1.0 - smoothstep(0.75, 1.0, e))
-			st.add_vertex(Vector3(x, y - 0.06 * smoothstep(0.8, 1.0, e), z))
+			boy.append(y - 0.06 * smoothstep(0.8, 1.0, e))
+			st.add_vertex(Vector3(x, boy[-1], z))
 	for j in nk:
 		for i in nx:
 			var a := j * (nx + 1) + i
@@ -552,6 +554,7 @@ static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Toprak_Set"
+	mi.set_meta("yukselti", [L, D, nx, nk, boy])
 	mi.mesh = st.commit()
 	mi.material_override = toprak_mat(col)
 	mi.position = pos
@@ -568,6 +571,24 @@ static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector
 		yer.append([pos + Vector3(x, 0.0, (1.0 if on else -1.0) * (D - rng.randf_range(0.0, 0.25))), rng.randf_range(0.08, 0.24), false])
 	serp(parent, yer, rng, "Tas_Set")
 	return mi
+
+
+## Toprak setin görünen yüzü bu noktada kaç metre (dünya y). Setin dışında `yoksa` döner. Setin üstüne basan herkes bunu sorar:
+##   var zemin := func(x: float, z: float) -> float: return Moloz.set_y(sete, x, z, 0.0)
+static func set_y(sete: Node3D, x: float, z: float, yoksa := 0.0) -> float:
+	if not is_instance_valid(sete) or not sete.has_meta("yukselti") or not sete.is_inside_tree():
+		return yoksa
+	var m: Array = sete.get_meta("yukselti")
+	var p := sete.global_transform.affine_inverse() * Vector3(x, sete.global_position.y, z)
+	var u := (p.x / float(m[0]) * 0.5 + 0.5) * int(m[2])
+	var v := (p.z / float(m[1]) * 0.5 + 0.5) * int(m[3])
+	if u < 0.0 or v < 0.0 or u >= int(m[2]) or v >= int(m[3]):
+		return yoksa
+	var h: PackedFloat32Array = m[4]
+	var en := int(m[2]) + 1
+	var k := int(v) * en + int(u)
+	var y := lerpf(lerpf(h[k], h[k + 1], fposmod(u, 1.0)), lerpf(h[k + en], h[k + en + 1], fposmod(u, 1.0)), fposmod(v, 1.0))
+	return maxf(sete.global_position.y + y, yoksa)
 
 
 ## Kaba doldurulmuş toprak, kum: kabın ağzında hafif bombeli, pütürlü yüz; üstünde ufak kesekler. pos = ağız düzleminin ortası.

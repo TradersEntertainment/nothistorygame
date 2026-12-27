@@ -105,6 +105,8 @@ func _cekil(m: Node3D, yer: Vector3) -> void:
 	m.set_meta("cekiliyor", yer)
 	if _a.has("once"):
 		(_a["once"] as Callable).call(m)
+	# Bölümün verdiği bakış varınca geri verilir (konuşma sırasında konuşana dönmüş bakış sayılmaz)
+	var eski: Variant = m.get("look_target") if not m.has_meta("_hud_turned") else null
 	if "look_target" in m:
 		m.set("look_target", null)
 	if m.has_method("set_activity"):
@@ -115,6 +117,8 @@ func _cekil(m: Node3D, yer: Vector3) -> void:
 		if _a.get("bak") is Node3D:
 			if is_instance_valid(_a["bak"]) and "look_target" in m:
 				m.set("look_target", _a["bak"])
+		elif is_inside_tree() and is_instance_valid(eski) and m.get("look_target") == null:
+			m.set("look_target", eski)
 		elif is_inside_tree() and _hedef_var():
 			var by: Vector3 = _a["bak"] if _a.has("bak") else _hedef_yeri()
 			if by != Vector3.INF:

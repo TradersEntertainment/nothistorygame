@@ -21,6 +21,7 @@ const OYUNCU := -2                # hedef[i] bu ise asker oyuncuya nişan almı�
 const OYUNCU_NISAN_EN_COK := 2    # aynı anda oyuncuya nişan alan (Nisanci ile aynı)
 const OYUNCU_ARA := 0.9           # oyuncuya giden iki atış arası en az (sn)
 const OYUNCU_VURAN := 2           # aynı anda oyuncuyla dövüşen
+const ARALA_TUR := 5               # sıkışan yaya bir adımda en çok bu kadar kez daha aralanır
 const HUCRE := 1.5                # komşu ızgarası (m); alanın hücresiyle aynı
 const YON_HIZ := 5.0              # askerin dönüşü (rad/sn)
 const YORUL := 0.006              # koşarken saniyede yorgunluk
@@ -160,6 +161,7 @@ var _oy_vuran := 0
 
 var _bas := PackedInt32Array()
 var _sonra := PackedInt32Array()
+var _sikisan := PackedInt32Array()      # bu adımda biriyle iç içe kalan yayalar (_arala bir daha açar)
 var _emirler: Array = []
 var _varis := {}                    # adım -> [[hedef asker, yer, atan birim, zar, tür, çıkış]…]
 var _bitis_t := 0.0
@@ -574,6 +576,7 @@ func adim() -> void:
 		if b.durum != B_YOK:
 			_topcu(b)
 			_askerler(b)
+	_arala()
 	if not bitti and tik % 5 == 0:
 		_bitis()
 
@@ -1695,6 +1698,8 @@ func _yuru(b: Birim, i: int, p: Vector2, ist: Vector2, ist_yon: float, bin: bool
 		v *= 0.6
 	hiz[i] = v
 	poz[i] = y
+	if not bin and duz.length_squared() > 0.0004:
+		_sikisan.append(i)
 	var hzl := v.length()
 	if hzl > b.v_kosar * 0.9:
 		yorgun[i] = minf(1.0, yorgun[i] + YORUL * DT)
@@ -1702,6 +1707,48 @@ func _yuru(b: Birim, i: int, p: Vector2, ist: Vector2, ist_yon: float, bin: bool
 		yorgun[i] = maxf(0.0, yorgun[i] - DINLEN * DT)
 	var w := YON_HIZ * (0.5 if bin else 1.0) * DT
 	yon[i] = wrapf(yon[i] + clampf(angle_difference(yon[i], ist_yon) * 0.45, -w, w), -PI, PI)
+
+
+## İtilen er arkasındakinin içine girmesin: bu adımda sıkışan yayalar en çok ARALA_TUR kez daha aralanır (safa dalan at, sıkışan çarpışma); açılan er sonraki tura girmez, kalabalık açıksa iş yapmaz
+func _arala() -> void:
+	var ko: Vector2 = alan.koken
+	var en: int = alan.en
+	for _tur in ARALA_TUR:
+		var kalan := PackedInt32Array()
+		for i in _sikisan:
+			if durum[i] == OLU:
+				continue
+			var b := birimler[birim_no[i]]
+			var p := poz[i]
+			var hx := int((p.x - ko.x) / HUCRE)
+			var hz := int((p.y - ko.y) / HUCRE)
+			var onum := _yone(yon[i])
+			var yanim := Vector2(onum.y, -onum.x)
+			var it := Vector2.ZERO
+			for z in range(maxi(hz - 1, 0), mini(hz + 2, alan.boy)):
+				for x in range(maxi(hx - 1, 0), mini(hx + 2, en)):
+					var j := _bas[z * en + x]
+					while j >= 0:
+						var q := p - poz[j]
+						var u := q.length()
+						if j != i and u < 2.0 and u > 0.01 and durum[j] != OLU:
+							var kom := birimler[birim_no[j]]
+							var dar := (b.y_cap + kom.y_cap) * 0.72
+							if not kom.binek:
+								dar = b.en_az.y if kom.taraf != b.taraf else u / maxf(Vector2(q.dot(yanim) / b.en_az.x, q.dot(onum) / b.en_az.y).length(), 0.01)
+							if u < dar:
+								it += q / u * (dar - u) * 0.5
+						j = _sonra[j]
+			if it.length_squared() < 0.0001:
+				continue
+			kalan.append(i)
+			var y := p + it.limit_length(0.12)
+			if alan.gecilir(y):
+				poz[i] = y
+		_sikisan = kalan
+		if kalan.is_empty():
+			break
+	_sikisan = PackedInt32Array()
 
 
 # ------------------------------------------------------------------ sayım ve karma

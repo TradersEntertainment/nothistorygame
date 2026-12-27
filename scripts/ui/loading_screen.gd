@@ -338,6 +338,9 @@ static func olcum_ac(evre: String, sahne_bekle: bool) -> void:
 	_son_kaynak = "bas:" + evre
 	_last_pump = _olc_t0
 	var tree := Engine.get_main_loop() as SceneTree
+	if is_instance_valid(_olcer):      # önceki evrenin ölçeri 65 kareyi dolduramadıysa yeni evreye kendi eski başlangıcını yazıyordu
+		_olcer.set_process(false)
+		_olcer.queue_free()
 	_olcer = _Olcer.new()
 	_olcer.set("sahne_bekle", sahne_bekle)
 	_olcer.set("eski", tree.current_scene)

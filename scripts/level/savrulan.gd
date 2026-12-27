@@ -70,7 +70,7 @@ func _adim(p: Array, dt: float) -> bool:
 		n.queue_free()
 		return false
 	var f: Callable = a["zemin"]
-	var y := float(f.call(yer.x, yer.z)) if f.is_valid() else Unclip.floor_y(n, yer, 1.0, 60.0)
+	var y := float(f.call(yer.x, yer.z)) if f.is_valid() else Unclip.floor_y(n, yer, 1.0, 60.0, true)
 	if is_nan(y):
 		return yer.y > -200.0      # altı boş: düşmeyi sürdürür
 	y += float(a["yuk"])

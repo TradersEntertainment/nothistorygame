@@ -88,56 +88,40 @@ static func kos(ch, _pl):
 			isler[z.get("is", 0)] += 1
 	print("KBOLUM %s SONUC isler dur=%d konusan=%d ufuk=%d yaslanan=%d" % [a["bolum"], isler[0], isler[1] + isler[2], isler[3], isler[4]])
 	await tree.create_timer(1.0).timeout
-	# Ölçüm: oyun durdurulur (yalnız çizim ve bu katman kalır), donuk ↔ canlı kısa dilimlerle 10 kez değişir. Dolu makinede başka
-	# koşuların yükü iki hâle eşit düşsün; dilim ortancalarının FARKLARININ ortancası alınır
+	# Ölçüm: oyun durdurulur (yalnız çizim ve bu katman kalır), dört hâl dönüşümlü sırayla on iki tur değişir. Dolu makinede başka koşuların
+	# yükü hepsine eşit düşsün; her turda donuktan farkı alınır, farkların ortancası ve ortadaki yarısı yazılır.
+	# sade: gölge bir basamak sade ağdan · sade3: 7 m'den ötedekinin gölgesi en sade ağdan · sade23: ayrıca 7 m içindekilerin gölgesi iki basamak sade ağdan
 	var vp: RID = (kok.get_viewport() as Viewport).get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	tree.paused = true
-	var fark := {"kare": [], "cpu": [], "gpu": [], "cizim": [], "ucgen": []}      # çizim çağrısı ve üçgen (bin) makinenin yükünden etkilenmez
-	var ort := {"donuk": [], "canli": []}
-	for tur in 10:
+	var haller := ["donuk", "sade", "sade3", "sade23"]
+	var fark := {"sade": {}, "sade3": {}, "sade23": {}}
+	var donuk: Array = []
+	var kac := {}
+	for tur in 12:
 		var bu := {}
-		for hal in (["donuk", "canli"] if tur % 2 == 0 else ["canli", "donuk"]):
-			_hal(k, hal)
+		for i in 4:
+			var h: String = haller[(i + tur) % 4] if tur % 8 < 4 else haller[(tur - i + 8) % 4]
+			_hal(k, h)
 			await _otur(k, tree)
 			cam.make_current()
-			var l: Dictionary = await _olc(vp, float(a["sn"]) * 0.4e6, tree)
-			bu[hal] = l
-			(ort[hal] as Array).append(l["kare"])
-		for m in fark:
-			(fark[m] as Array).append(bu["canli"][m] - bu["donuk"][m])
-	for d: Dictionary in [fark, ort]:
-		for m in d:
-			(d[m] as Array).sort()
-			d[m] = d[m][5]
-	# Canlının süresi nereden geliyor? Kopyalar çizili dururken: olduğu gibi (simdi), evre hiç yazılmaz
-	# (durgun: canlandırmayı seyreltmenin en çok kazandırabileceği), 7 m'den ötede bir basamak sade ağ (sade2)
+			bu[h] = await _olc(vp, float(a["sn"]) * 0.5e6, tree)
+			kac[h] = k.sayi
+		donuk.append(bu["donuk"]["kare"])
+		for h in fark:
+			for m in bu["donuk"]:
+				((fark[h] as Dictionary).get_or_add(m, []) as Array).append(bu[h][m] - bu["donuk"][m])
+	donuk.sort()
+	for h in fark:
+		var yazi := ""
+		for m in fark[h]:
+			var l: Array = fark[h][m]
+			l.sort()
+			yazi += " %s=%+.2f (%+.2f..%+.2f)" % [m, (l[5] + l[6]) * 0.5, l[3], l[8]]
+		print("KBOLUM SONUC %s %s - donuk:%s · canli=%d" % [a["bolum"], h, yazi, kac[h]])
+	print("KBOLUM SONUC %s donuk kare=%.2f ms kume=%d" % [a["bolum"], (donuk[5] + donuk[6]) * 0.5, k.kume.size()])
 	_hal(k, "canli")
 	await _otur(k, tree)
-	var neden := {"durgun": {}, "sade2": {}}
-	for tur in 8:
-		var bu := {}
-		for hal in (["simdi", "durgun", "sade2"] if tur % 2 == 0 else ["sade2", "durgun", "simdi"]):
-			k.process_mode = Node.PROCESS_MODE_DISABLED if hal == "durgun" else Node.PROCESS_MODE_ALWAYS
-			for c: Dictionary in k._cizim.values():
-				if not c.is_empty():
-					(c["mm"][1] as MultiMesh).mesh = c["f"].aglar[2 if hal == "sade2" else 1]
-			for i in 20:
-				await tree.process_frame
-			cam.make_current()
-			bu[hal] = await _olc(vp, float(a["sn"]) * 0.3e6, tree)
-		for hal in neden:
-			for m in bu["simdi"]:
-				((neden[hal] as Dictionary).get_or_add(m, []) as Array).append(bu[hal][m] - bu["simdi"][m])
-	for c: Dictionary in k._cizim.values():
-		if not c.is_empty():
-			(c["mm"][1] as MultiMesh).mesh = c["f"].aglar[1]
-	for hal in neden:
-		var yazi := ""
-		for m in neden[hal]:
-			(neden[hal][m] as Array).sort()
-			yazi += " %s=%+.2f" % [m, (neden[hal][m][3] + neden[hal][m][4]) * 0.5]
-		print("KBOLUM SONUC %s %s - simdi:%s · malzeme=%d" % [a["bolum"], hal, yazi, k._suren.size()])
 	# Katmanın kendi işi (betik): elle çağrılır, süresi doğrudan ölçülür
 	k.process_mode = Node.PROCESS_MODE_DISABLED
 	var is_us: Array = []
@@ -147,8 +131,7 @@ static func kos(ch, _pl):
 		is_us.append(Time.get_ticks_usec() - b)
 		await tree.process_frame
 	is_us.sort()
-	print("KBOLUM SONUC %s donuk=%.2f canli=%.2f fark kare=%+.2f cpu=%+.2f gpu=%+.2f ms cizim=%+.0f ucgen=%+.0f bin · katman betigi orta=%d us p95=%d us · canli_kopya=%d kume=%d" % [a["bolum"], ort["donuk"], ort["canli"],
-		fark["kare"], fark["cpu"], fark["gpu"], fark["cizim"], fark["ucgen"], is_us[120], is_us[228], k.sayi, k.kume.size()])
+	print("KBOLUM SONUC %s katman betigi orta=%d us p95=%d us" % [a["bolum"], is_us[120], is_us[228]])
 	tree.paused = false
 	k.process_mode = Node.PROCESS_MODE_ALWAYS
 	# Kare ve film (12 kare/sn, 8 sn): donuk, canlı
@@ -186,9 +169,13 @@ static func _hal(k: Node, hal: String) -> void:
 				k._birak(q)
 		k._yaz()
 		k.process_mode = Node.PROCESS_MODE_DISABLED
-	else:
-		k.process_mode = Node.PROCESS_MODE_ALWAYS
-		k._yok_t = 0.0
+		return
+	for c: Dictionary in k._cizim.values():
+		if not c.is_empty():
+			(c["mm"][2] as MultiMesh).mesh = c["f"].aglar[2 if hal in ["sade23", "canli"] else 1]
+			(c["mm"][3] as MultiMesh).mesh = c["f"].aglar[2 if hal == "sade" else 3]
+	k.process_mode = Node.PROCESS_MODE_ALWAYS
+	k._yok_t = 0.0
 
 
 ## Canlı kopya sayısı değişmez olana dek bekler (yoklama başına en çok on kopya canlanır; yarım dolmuş hâl ölçülmesin)

@@ -6,6 +6,7 @@ extends RefCounted
 const Gemi := preload("res://scripts/level/gemi.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SuyaOtur := preload("res://scripts/level/suya_otur.gd")
+const YakinKur := preload("res://scripts/level/yakin_kur.gd")
 
 
 # ---------------------------------------------------------------- ağ parçaları
@@ -2439,7 +2440,9 @@ static func su_savur(parent: Node3D, nereden: Vector3, nereye: Vector3, sure := 
 
 
 ## Uzak gemi kümeleri, iki basamaklı: yakında gerçek gemi (gemiler), uzakta sade ağ. hucre: küme boyu (m)
-static func gemi_kume(parent: Node3D, yerler: Array, tur: String, duzelt: Transform3D, uzak_ag: Mesh, uzak_mat: Material, yakin := 430.0, uzak := 1400.0, hucre := 130.0, ad := "Gemiler") -> void:
+## alanlar: bölümün geçtiği dikdörtgenler (x, z; parent'ın ekseninde). Verilirse hiçbirinden görülemeyecek kadar uzaktaki kümenin
+## gerçek gemisi baştan kurulmaz (çizilmiyordu), oyuncu yaklaşırsa kurulur. Boşsa hepsi baştan
+static func gemi_kume(parent: Node3D, yerler: Array, tur: String, duzelt: Transform3D, uzak_ag: Mesh, uzak_mat: Material, yakin := 430.0, uzak := 1400.0, hucre := 130.0, ad := "Gemiler", alanlar: Array = []) -> void:
 	var gr := {}
 	for x: Transform3D in yerler:
 		var k := Vector2i(floori(x.origin.x / hucre), floori(x.origin.z / hucre))
@@ -2450,11 +2453,20 @@ static func gemi_kume(parent: Node3D, yerler: Array, tur: String, duzelt: Transf
 		var y: Array = []
 		for x: Transform3D in gr[k]:
 			y.append(x * duzelt)
-		var g := gemiler(parent, y, tur)
-		for c: Node in g.get_children():
-			(c as GeometryInstance3D).visibility_range_end = yakin
-		if tur.begins_with("koka"):
-			SuyaOtur.salla(g, {"salinim": 0.05, "sure": 2.6 + 0.3 * (absi(k.x * 3 + k.y) % 4)})
+		var kutu := AABB((y[0] as Transform3D).origin, Vector3.ZERO)
+		for x: Transform3D in y:
+			kutu = kutu.expand(x.origin)
+		var kur := func(_i: int, _s: Variant) -> void:
+			var g := gemiler(parent, y, tur)
+			for c: Node in g.get_children():
+				(c as GeometryInstance3D).visibility_range_end = yakin
+			if tur.begins_with("koka"):
+				SuyaOtur.salla(g, {"salinim": 0.05, "sure": 2.6 + 0.3 * (absi(k.x * 3 + k.y) % 4)})
+		kutu = kutu.grow(20.0)      # gemi boyu
+		if alanlar.is_empty() or YakinKur.yakin(kutu, yakin + YakinKur.PAY, alanlar):
+			kur.call(0, null)
+		else:
+			YakinKur.ekle(parent, kutu, yakin, 1, func(_i: int) -> Variant: return null, kur)
 		var u := Scenery.scatter(parent, uzak_ag, gr[k], [], uzak_mat)
 		u.name = ad
 		u.visibility_range_begin = yakin

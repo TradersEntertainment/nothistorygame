@@ -63,7 +63,7 @@ var before_fire: Callable         # ateşten hemen önce (ör. Urban'ın topunda
 var alev_pay := Vector2(2.2, 0.6)      # ağız alevinin namlu ucundan uzaklığı: ileri, yukarı (m). Topun Muzzle'ındaki "alev_pay" metası önce gelir
 var on_blast: Callable            # namlu patladığı anda (parlama, duman: fitil bitmeden ateş almasın)
 var after_fire: Callable
-var falya: Node3D                 # varsa fitil alevi bu düğümde yanar (yoksa muylunun biraz gerisinde)
+var falya: Node3D                 # varsa fitil alevi bu düğümde yanar (yoksa topun "Falya" düğümünde, o da yoksa muylunun biraz gerisinde)
 ## Karada atılan top (20o, 28o, 32o, arena): (x, z) -> y, yerin gerçek yüksekliği. Verilmezse güllenin düştüğü düzlem
 ## sudur (su sütunu, şapırtı). Verilirse gülle ova düzleminin altına, hendeğin dibine kadar iner; toprak savrulur, krater
 ## kalır. İsabet ölçüsü yine ova düzlemini kestiği yerden alınır (nişanın zorluğu aynı).
@@ -997,7 +997,8 @@ func _fire() -> void:
 		if state != "fly":      # beklerken bölüm topu bıraktı (süre doldu): atış yok
 			return
 	var fuse := preload("res://scripts/level/flame.gd").tongue(get_parent(), Vector3.ZERO, 0.14, 0.26, 2.2)      # falya alevi (sarı toptu)
-	fuse.global_position = falya.global_position if is_instance_valid(falya) else pivot.global_position + Vector3(0, 0.5, 0) - _dir() * 0.8
+	var delik := falya if is_instance_valid(falya) else pivot.get_node_or_null("Falya") as Node3D      # top yatağı parçaları bu düğümü deliğin ağzına koyar
+	fuse.global_position = delik.global_position if delik != null else pivot.global_position + Vector3(0, 0.5, 0) - _dir() * 0.8
 	Audio.sfx("fuse_burn", -6.0)
 	await get_tree().create_timer(0.55, false).timeout
 	if is_instance_valid(fuse):

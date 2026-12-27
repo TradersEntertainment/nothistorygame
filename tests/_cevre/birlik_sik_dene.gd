@@ -50,6 +50,9 @@ func _savas(s: Array) -> void:
 	var bitmeyen := 0
 	var sure := 0.0
 	var olu := [0, 0]
+	var us := 0
+	var us_en := 0
+	var adim := 0
 	for tohum in range(1, 7):
 		var c: RefCounted = _cek.new(tohum)
 		var a = c.birim_ekle(Veri.tur(s[0]), "a", s[1], Vector2(0, 26), PI)
@@ -59,7 +62,12 @@ func _savas(s: Array) -> void:
 			kusur.append("%s dizilirken sikisik %.2f" % [ad, ilk[0]])
 		var bitti := false
 		while c.tik < EN_UZUN and not bitti:
+			var t0 := Time.get_ticks_usec()
 			c.adim()
+			t0 = Time.get_ticks_usec() - t0
+			us += t0
+			us_en = maxi(us_en, t0)
+			adim += 1
 			for o: Array in c.olaylar:
 				if o[0] == "bitti":
 					bitti = true
@@ -84,7 +92,7 @@ func _savas(s: Array) -> void:
 		olu[0] += int(s[1]) - a.ayakta
 		olu[1] += int(s[3]) - b.ayakta
 	var ort := sik / maxf(1.0, say)
-	print("SIK %s sikisik=%.3f en_kucuk=%.2f olcum=%d kazanan=%s bitmeyen=%d sure=%.0f olu=%s" % [ad, ort, enk, say, kazanan, bitmeyen, sure / 6.0, olu])
+	print("SIK %s sikisik=%.3f en_kucuk=%.2f olcum=%d kazanan=%s bitmeyen=%d sure=%.0f olu=%s adim_ms=%.2f en_uzun_ms=%.1f" % [ad, ort, enk, say, kazanan, bitmeyen, sure / 6.0, olu, us / 1000.0 / maxi(adim, 1), us_en / 1000.0])
 	if say == 0 and s[4]:
 		kusur.append(ad + " carpismadi")
 	if ort > EN_COK:
