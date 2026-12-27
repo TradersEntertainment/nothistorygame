@@ -47,7 +47,7 @@ def bol(D,I,ad_,esik,goz=None,tex=None):
 def yaz(ad,b,j,bn,pr,D,I):
     f=KD+ad+'.glb'; os.makedirs(YD,exist_ok=True); os.path.exists(YD+ad+'.glb') or shutil.copy2(f,YD+ad+'.glb')
     def koy(ai,A):
-        a=j['accessors'][ai]; v=j['bufferViews'][a['bufferView']]; assert len(A)<65536 or a['componentType']!=5123
+        a=j['accessors'][ai]; v=j['bufferViews'][a['bufferView']]; assert a['componentType']!=5123 or np.max(A)<65536
         while len(bn)%4: bn.append(0)
         q=np.ascontiguousarray(A.astype(T[a['componentType']])).tobytes(); y={'buffer':0,'byteOffset':len(bn),'byteLength':len(q)}; 'target' in v and y.update(target=v['target']); j['bufferViews'].append(y); a['bufferView']=len(j['bufferViews'])-1; a['byteOffset']=0; a['count']=len(A); bn.extend(q); return a
     for x,i in pr['attributes'].items():
