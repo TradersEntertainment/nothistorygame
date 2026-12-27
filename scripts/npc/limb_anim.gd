@@ -217,6 +217,10 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 				tilt = Quaternion(Vector3.RIGHT, _on) * tilt
 		if _send > 0.01 and rig.arm_r:      # sersemlerken gövde kalkan yanına burulur ve yana yatar
 			tilt = Quaternion(Vector3.BACK, 0.13 * _send * signf(rig.arm_r.position.x)) * Quaternion(Vector3.UP, 0.22 * _send * signf(rig.arm_r.position.x)) * tilt
+		if OMUZ_DON and rig.arm_r:
+			_don = lerpf(_don, _omuz_don(_dir(r0, r1, 0, f)), 1.0 - exp(-14.0 * maxf(_dt, 0.0)))
+			if absf(_don) > 0.001:
+				tilt = tilt * Quaternion(Vector3.UP, _don)
 		body.basis = Basis(tilt)
 		# Gövde KALÇADAN döner (eskiden ayak tabanından dönüyordu: geriye düşen asker 0,8 m aşağı da indirilince
 		# belinden aşağısı yerin dibine giriyordu). Kalça yüksekliği: klibin kalça oranı × bacak boyu.
@@ -260,6 +264,9 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		var hd := binv * _blend("hd", _dir(r0, r1, 9, f))
 		var pitch := clampf(-atan2(hd.z, hd.y) * 0.6, -0.6, 0.6)
 		rig.head.rotation.x = lerpf(rig.head.rotation.x, pitch + 0.42 * _send, 0.5)
+		if OMUZ_DON and (_don_bas or absf(_don) > 0.001):      # gövde dönse de yüz rakipte kalır
+			_don_bas = absf(_don) > 0.001
+			rig.head.rotation.y = -_don * 0.85
 	if ground_mode > 0 and body:
 		_clamp_to_ground()
 	elif body and Rig.Ayak.etkin and rig.owner != null and rig.owner.is_inside_tree():
@@ -269,6 +276,22 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		rig.ayak.uygula(_dt, false, true)
 	_kilic_ac()
 	rig.extremities()
+
+
+## SAVURUŞTA GÖVDE KOLLA DÖNER (bitiricide Tolga: "omuz balon, boyun kayboluyor"). KÖK: klipte yalnız uzuv yönleri var, omurganın
+## burulması yok; kol göğsün önüne geçince omuz tek başına öne yumruluyordu. Kılıçlı omuz kolun gittiği yana gider (geride açılır,
+## önde kapanır), yüz rakipte kalır; uzuv yönleri klipteki gibi, vuruş anı ve erimi süreyle ölçülür: denge aynı. GDERI_OMUZDON0=1: eskisi
+static var OMUZ_DON := not OS.has_environment("GDERI_OMUZDON0")
+var _don := 0.0
+var _don_bas := false
+
+
+func _omuz_don(u: Vector3) -> float:
+	if not clip.begins_with("Sword_") or clip == "Sword_Idle":
+		return 0.0
+	var ys := signf(rig.arm_r.position.x)
+	var yatay := Vector2(u.x * ys, u.z)
+	return -ys * clampf((atan2(yatay.y, yatay.x) - 0.7) * 0.5, -0.45, 0.62) * smoothstep(0.15, 0.7, yatay.length())
 
 
 ## KILIÇ KENDİ GÖVDESİNDEN GEÇMESİN (41o Hızır; iki kör göz: "namlu kol altından geriye dönüyor"). KÖK: klipte bilek yok, yalnız

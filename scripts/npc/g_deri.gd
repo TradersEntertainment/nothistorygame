@@ -2222,6 +2222,7 @@ func _kur() -> void:
 		if not ad in Esleme.COCUK_MODEL:
 			olcek *= float(ces[2])
 	rig.model_kol = true
+	rig.sert = ad in KonusGovde.SERT
 	_ayna_kur()
 	model.rotation.y = -PI * 0.5
 	model.scale = Vector3.ONE * olcek
@@ -8295,7 +8296,7 @@ func _son_ic() -> void:
 			# G38: modele özel sabit avuç payı (fatih 0,43 rad) yayı izlemez; BURUL_W'de doyan ağırlıkla 2-3 karede açılıyordu (laugh
 			# dönüşü L 13,1°/kare). Kendi payı jestin bütün ağırlığı boyunca açılır
 			var jek := rig.jest_kol(z["yan"]) * Vector2(1.0, 1.0 if _fx3a0 else JEST_AVUC_KAT) * jek_w \
-				+ Vector2(0.0, float(JEST_AVUC.get(ad, 0.0))) * (smoothstep(0.0, 1.0, jw) if _kalkik else jek_w)
+				+ Vector2(0.0, (0.0 if rig.sert else float(JEST_AVUC.get(ad, 0.0)))) * (smoothstep(0.0, 1.0, jw) if _kalkik else jek_w)
 			if not _fx3a0:
 				jek.y = minf(jek.y, JEST_AVUC_EN)
 			if rig.activity == "ride" and kv_dizgin_ok(z) and not _o44_binis0:
@@ -9825,7 +9826,8 @@ func _fxd_parmak() -> void:
 			if Rig.EL_DILI:
 				# G38 EL DİLİ: el vurguda açılır, vurgular arasında gevşer; biçim (kesme, cımbız, işaret) 0,2 sn'de geçer
 				var yi := 0 if z["yan"] == "r" else 1
-				h = lerpf(h, 1.0, 0.3 * (1.0 - rig.jest_vur[yi]))
+				if not rig.sert:
+					h = lerpf(h, 1.0, 0.3 * (1.0 - rig.jest_vur[yi]))
 				var bh := Vector3.ZERO
 				var bc: int = rig.jest_bicim[yi]
 				if bc > 0:
@@ -9838,7 +9840,7 @@ func _fxd_parmak() -> void:
 			z["jbic"] = (z.get("jbic", Vector3.ZERO) as Vector3).move_toward(SOHBET_EL[rig.activity][1], dt / 0.2)
 		if _el_din and not irk and not _fx3a0 and _seyrek <= 1:
 			# Dinlenen elin parmakları yerine göre kıvrılır ve ara sıra gevşer
-			h += (float(z.get("din_k", 1.0)) - 1.0) * (1.0 - smoothstep(0.1, 0.5, minf(rig.jest_agirlik(z["yan"]), 1.0)))
+			h += (maxf(float(z.get("din_k", 1.0)), KonusGovde.SERT_PARMAK if rig.sert else 0.0) - 1.0) * (1.0 - smoothstep(0.1, 0.5, minf(rig.jest_agirlik(z["yan"]), 1.0)))
 		var kos := 0.0 if irk or not KOSU_EL else float(z.get("sl_w", 0.0)) * smoothstep(0.0, 1.0, _sl_k)      # G43 KOŞU ELİ
 		h = lerpf(h, KOS_KAT, kos)
 		k = move_toward(k, h, dt * (1.0 - ACIK_KAT if irk or _fx3a0 else 1.0) / (ACIK_T if h < k else ACIK_DON_T) * (2.0 if h > 1.0 or k > 1.0 else 1.0))
@@ -10060,6 +10062,8 @@ func _din_yer_sec(yan: String) -> void:
 	var sinif := "kaftan" if etekli(ad) else "ceket"
 	if _tek != "" and is_instance_valid(rig._held):
 		sinif = "esya"
+	elif rig.sert:
+		sinif = "sert"
 	elif ad in EL_BOLYEN or ad in ONDE_MODEL or _el_pelerinli():
 		sinif = "pelerin"
 	elif KonusGovde.YER_SINIF.has(ad):

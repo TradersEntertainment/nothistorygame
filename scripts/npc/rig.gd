@@ -415,6 +415,7 @@ var _el_baskin := ""
 static var EL_DILI := not OS.has_environment("GDERI_ELDILI0")
 var _dil := {}
 var jest_bicim := PackedInt32Array([0, 0])      # Rig 'r', 'l' elinin süren jestteki biçimi (GDeri okur)
+var sert := false                               # buyuran kişi (KonusGovde.SERT; GDeri kurar)
 var jest_vur := Vector2.ZERO                    # o elde vurgu (0-1; GDeri okur)
 
 func _el_dili() -> Dictionary:
@@ -1235,6 +1236,13 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 		_jplan_bosluk(obekler, sure, r_dolu, l_dolu)
 	if KonusGovde.DINLEN:
 		_jplan_ara_vur()
+	if sert:
+		for i in _jplan.size():
+			var g: int = KonusGovde.SERT_POZ.get(int(_jplan[i][2]), int(_jplan[i][2]))
+			if i > 0 and int(_jplan[i - 1][2]) == g:
+				g = KonusGovde.SERT_ES.get(g, g)
+			_jplan[i][2] = g
+			_jplan[i][4] = 3 if g in [13, 14] else (0 if g == 6 else 1)      # el düz ve bitişik; gösterirken işaret
 	# Kısa arada (< 0,45 sn) el inip hemen yeniden kalkmasın (seğirme): önceki jest sonrakinin hazırlığına dek tutulur
 	for i in range(_jplan.size() - 1):
 		var ara := float(_jplan[i + 1][0]) - JP_HAZIR - float(_jplan[i][1])

@@ -2007,6 +2007,7 @@ func _make_double() -> void:
 	me.add_child(_double_anim)
 	_double_anim.bind(me.rig)
 	_double_anim.ground_mode = 1
+	_double_anim.kilic = mount      # namlu kendi gövdesinden geçmez (rakiplerdeki gibi)
 	_double_anim.play("Sword_Idle")
 	_double = me
 	# 0.99.137 (sahibi: "eskiler de var arada"; bitirici karesinde Tolga eski bebekti): GDeri modeli kişinin ilk
