@@ -853,6 +853,7 @@ func _freeze(saklandi := false) -> void:
 			ks.get_child(0).set_meta("gderi_silah", ks.get_meta("gderi_silah"))
 		tolga.rig.lock += 1
 		_poz_yaz(POZ_SIPER)
+		tolga.set_meta("kalkan_kay", KALKAN_KAY)
 		tolga.rig.mood = "surprised"
 		# Gülleyi yiyen siper yerinden sökülmüş, arkasında dönerek uçuyor
 		var sn := _siper_dugumu()
@@ -1007,8 +1008,9 @@ const POZ_SAVRUL := [Vector3(-0.2, 0, -1.75), Vector3(-0.7, 0, 2.2), -0.6, -0.3,
 const EGIM_SAVRUL := Vector3(-0.05, -0.2, 0.16)
 const EGIM_SIPER := Vector3(0.05, 0.25, -0.12)
 const DON_MERCEK := 36.0
-## Siperdeki duruşta kalkan göğsün önünde, çenenin altında (ön kol 143° kalkıktı: kalkanın ucu ağzını kapatıyor, "Evet, o benim"
-## diyenin yüzü görünmüyordu)
+## Kalkanlı kolu kol_kalkan.gd yürütür (buradaki sol kol yalnız iskelet). Kamera alçaktan baktığı için duruşun kalkanı ağzını
+## kapatıyordu ("Evet, o benim" diyenin yüzü görünmüyordu): yumruk göğse iner
+const KALKAN_KAY := Vector3(0.04, -0.33, -0.12)
 const POZ_SIPER := [Vector3(-0.9, 0, 0.25), Vector3(-0.45, 0, 1.75), -0.95, -0.8, Vector3(-0.75, 0, -0.34), Vector3(-0.15, 0, 0.4), 1.4, 0.95]
 const DON_ACI := -0.16      # dolanış (radyan): kamera siperden uzağa, surların arasındaki boşluğa kayar
 var _tolga: Person

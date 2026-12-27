@@ -42,7 +42,7 @@ func _ready() -> void:
 		d[i + 1] = roundi(lerpf(g, tablo[1][g], k))
 		d[i + 2] = roundi(lerpf(b, tablo[2][b], k))
 	var y := Image.create_from_data(im.get_width(), im.get_height(), false, Image.FORMAT_RGB8, d)
-	if a.has("png"):
+	if a.get("png", "1") != "1":      # --png=D:/…/x.png
 		y.save_png(a["png"])
 	if mip:
 		y.generate_mipmaps()

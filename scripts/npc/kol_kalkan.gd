@@ -382,6 +382,8 @@ func uygula() -> void:
 	_t += dt
 	var L := (float(z["a"]) + float(z["b"]))
 	var P := _x[0]
+	if (g.kisi as Node3D).has_meta("kalkan_kay"):      # sahnelik duruş: yumruk şu kadar kayar (kol boyu; dışa, yukarı, ileri)
+		P += (g.kisi as Node3D).get_meta("kalkan_kay") as Vector3
 	# Nefes ve adım: kalkanın ağırlığı (yürürken adım başına bir iner)
 	P.y += 0.006 * sin(_t * 1.7)
 	if h == "yuru" or h == "kos":
