@@ -1,6 +1,6 @@
 # yayin.py : surum listesi (kurulum.json) uretir, yerelde prova eder, GitHub'a yukler. Kendi basina hicbir sey YAYINLAMAZ; "yukle" yalniz taslak surume koyar.
 #   hazirla <surum> "<ad>" [--koprusuz]   ozetleri hesaplar -> CIKTI/kurulum.json + CIKTI/yukleme.json (internet yok)
-#   fark <eski.pck>                       kurulu surumu bu olan oyuncu kac MB indirecek (internet yok)
+#   fark <eski.pck>                       kurulu surumu bu olan oyuncu kac MB indirecek; plani diske yazmadan yurutup ozetleri denetler (internet yok)
 #   sunucu [kapi] [MB/s]                  kurulum.json'u ve parcalari 127.0.0.1'den verir: kurucular gercek boyda denenir
 #   yukle                                 yukleme.json'daki parcalari TASLAK on surume koyar (gh; biten parcayi atlar)
 # Yerler: PAKET (exe+pck), MOTOR (motor_al.py'nin ciktisi: linux/, mac/), KURUCU (Setup exe), CIKTI. Ortam degiskeniyle degisir.
@@ -50,9 +50,22 @@ def hazirla(surum, ad, kopru):
         if x not in p: print(f'  {x} YOK: motor dosyasi yok (yayin/motor_al.py)')
 
 def fark(eski):
-    y = f'{PAKET}/{AD}.pck'
+    """plani cikarir ve diske yazmadan yurutur: kurulu paketten kopya + yeniden inen = yayinlanan parca ozetleri mi"""
+    y = f'{PAKET}/{AD}.pck'; t0 = time.time(); boy = os.path.getsize(y)
     with open(y, 'rb') as f: t = kur.bas_boyu(f.read(32)); f.seek(0); bas = f.read(t)
-    p = kur.Fark(eski, bas, os.path.getsize(y)); print('PLAN YOK: tamami iner' if not p.dilimler else f'inecek {(p.inecek + len(bas)) / 1e6:.1f} MB / {os.path.getsize(y) / 1e6:.0f} MB, {sum(d[0] == kur.INDIR for d in p.dilimler) + 2} istek')
+    p = kur.Fark(eski, bas, boy)
+    if not p.dilimler: print('PLAN YOK: tamami iner'); return 1
+    print(f'inecek {(p.inecek + len(bas)) / 1e6:.1f} MB / {boy / 1e6:.0f} MB, {sum(d[0] == kur.INDIR for d in p.dilimler) + 2} istek')
+    L = [x for x in json.load(open(CIKTI + '/kurulum.json', encoding='utf8'))['platformlar']['windows']['dosyalar'] if x['ad'] == AD + '.pck'][0]['parcalar']; oz, h, kalan = [], hashlib.sha256(), L[0]['boy']
+    with open(eski, 'rb') as e, open(y, 'rb') as f:
+        for tur, a, b, ey in p.dilimler:
+            k = a
+            if tur == kur.KOPYA: e.seek(ey)
+            elif tur == kur.INDIR: f.seek(a)
+            while k < b:
+                n = min(b - k, kalan, 1 << 24); d = bas[k:k + n] if tur == kur.BAS else bytes(n) if tur == kur.SIFIR else (e if tur == kur.KOPYA else f).read(n); assert len(d) == n; h.update(d); k += n; kalan -= n
+                if not kalan: oz.append(h.hexdigest()); h = hashlib.sha256(); kalan = L[len(oz)]['boy'] if len(oz) < len(L) else -1
+    iyi = oz == [x['sha256'] for x in L]; print(('DOGRULANDI: parca ozetlerinin hepsi tutuyor' if iyi else 'TUTMUYOR, YAYINLAMA'), f'({len(oz)} parca, {time.time() - t0:.0f} sn)'); return 0 if iyi else 1
 
 def sunucu(kapi, hiz):
     Y = json.load(open(CIKTI + '/yukleme.json', encoding='utf8'))['dosyalar']; say = [0, 0]
@@ -104,7 +117,7 @@ def yukle():
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['hazirla'] and len(a) >= 3: hazirla(a[1], a[2], '--koprusuz' not in a)
-    elif a[:1] == ['fark'] and len(a) == 2: fark(a[1])
+    elif a[:1] == ['fark'] and len(a) == 2: sys.exit(fark(a[1]))
     elif a[:1] == ['sunucu']: sunucu(int(a[1]) if len(a) > 1 else 8917, float(a[2]) * 1e6 if len(a) > 2 else 0)
     elif a == ['yukle']: yukle()
     else: print(open(__file__, encoding='utf8').read().split('\nimport')[0]); sys.exit(2)

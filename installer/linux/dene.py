@@ -79,4 +79,30 @@ d, r, c = kur(None, sessiz=False, komut=[BASH, K + '/cik/GercekTarihBuDegil-Kur.
 yayinla('8', degismis(G2, 3, 21)); Y.sifirla(); p = subprocess.run([BASH, d + '/baslat.sh', '--acma', '--platform', 'linux', '--kaynak', Y.kok + 'kurulum.json'], env=ORT, capture_output=True, stdin=subprocess.DEVNULL); bak('kisayolun actigi baslat.sh gunceller', p.returncode == 0 and tamam(d) and Y.inen < 4_500_000, f'{Y.inen} bayt {p.stderr[-200:]}')
 open(d + '/oyuncunun_dosyasi.txt', 'w').write('x'); p = subprocess.run([BASH, d + '/baslat.sh', '--kaldir', '--evet', '--platform', 'linux'], env=ORT, capture_output=True, stdin=subprocess.DEVNULL)
 bak('kaldirma: yalniz kendi dosyalari gider', p.returncode == 0 and os.listdir(d) == ['oyuncunun_dosyasi.txt'] and not os.listdir(EV + '/Desktop') and not os.listdir(EV + '/.local/share/applications'), f'{os.listdir(d)} {p.stdout.decode("utf8", "replace").strip()}')
+# ---- yalniz Linux'ta calisan yollar, taklitle: zenity penceresi, kurulum kilidi, oyunun sureci devralmasi, acik oyun
+open(K + '/zenity.py', 'w', encoding='utf8').write('''import sys, time
+a = sys.argv[1:]; g = open(%r, 'a', encoding='utf8'); g.write('AC ' + ' | '.join(a) + chr(10)); g.flush()
+if '--progress' in a:
+    for n, l in enumerate(open(0, encoding='utf8')):
+        g.write(l); g.flush()
+        if %r and n > 2: sys.exit(1)      # oyuncu dugmeye basti
+''' % (K + '/zenity.txt', '@DUR@'))
+open(K + '/surucu.py', 'w', encoding='utf8').write('''import sys, os, types, subprocess
+D, K, kip = sys.argv[1:4]; sys.path.insert(0, D); import kur
+P = subprocess.Popen; kur.subprocess.Popen = lambda a, **k: P([sys.executable, K + '/zenity_' + kip + '.py', *a[1:]] if a[0] == 'zenity' else a, **k)
+kur.shutil.which = lambda a: a if a == 'zenity' else None; os.environ['DISPLAY'] = ':0'; sys.stdout = types.SimpleNamespace(isatty=lambda: False, write=lambda s: None, flush=lambda: None)
+def kilitle(f, n):
+    if kip == 'kilitli': raise OSError('kilitli')
+sys.modules['fcntl'] = types.SimpleNamespace(LOCK_EX=2, LOCK_NB=4, flock=kilitle); os.execv = lambda c, a: (open(K + '/acildi.txt', 'w').write(os.path.basename(c) + '|' + os.path.basename(os.getcwd())), os._exit(0))
+if kip == 'acik': kur.Kurulum.acik_mi = lambda s: True
+sys.exit(kur.main(sys.argv[4:]))
+''')
+z = open(K + '/zenity.py', encoding='utf8').read()
+for kp, ad in (('duz', 'zenity: guncellenir, oyun acilir'), ('dur', 'zenity: "Simdi oyna" eski surumu acar'), ('kilitli', 'ikinci kurucu: ileti verir, oyunu acar'), ('acik', 'oyun acikken paket degismez')):
+    open(K + '/zenity_' + kp + '.py', 'w', encoding='utf8').write(z.replace('@DUR@', 'x' if kp == 'dur' else ''))
+    for x in ('/zenity.txt', '/acildi.txt'):
+        if os.path.exists(K + x): os.remove(K + x)
+    d = os.path.join(K, klon('f1', 'f_z' + kp)); once = open(d + '/' + PCK, 'rb').read(); sr = open(d + '/kurulu.txt').read().split('\n')[0]; yayinla('9' + kp, degismis(G2, 4, 30)); Y.sifirla('yavas'); p = subprocess.run([sys.executable, K + '/surucu.py', D, K, kp, '--baslat', '--klasor', d, '--platform', 'linux', '--kaynak', Y.kok + 'kurulum.json'], env=ORT, capture_output=True)
+    t = open(K + '/zenity.txt', encoding='utf8').read() if os.path.exists(K + '/zenity.txt') else ''; ac_ = open(K + '/acildi.txt').read() if os.path.exists(K + '/acildi.txt') else ''; eski = open(d + '/' + PCK, 'rb').read() == once and open(d + '/kurulu.txt').read().startswith(sr + '\n')
+    bak(ad, ac_ == EXE + '|f_z' + kp and {'duz': tamam(d) and 'yalnız değişen' in t and '--cancel-label | Şimdi oyna' in t, 'dur': eski, 'kilitli': eski and 'zaten açık' in t, 'acik': eski and not t}[kp], (t.split('\n')[2] if kp == 'duz' and t.count('\n') > 2 else '') + p.stderr.decode('utf8', 'replace')[-300:])
 print('SONUC', N, 'deneme, kalan', H); sys.exit(H)

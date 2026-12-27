@@ -7,7 +7,7 @@ S=${3:+$(cygpath -m "$(realpath "$3")")}; cd "$(dirname "$0")" || exit 1; export
 bash ../kurucu/derle.sh "$(cygpath -w "$C/Kurucu.exe")" && bash ../kurucu/derle.sh "$(cygpath -w "$C/Kurucu_sinama.exe")" SINAMA || { echo "KURUCU DERLENMEDI"; exit 1; }
 if [ -n "$S" ]; then "$P" motor_al.py "$1" "$S" "$MOTOR" || exit 1
 elif [ -d "$MOTOR" ] && [ -f "$MOTOR/mac/Contents/Info.plist" ]; then sed -i -E "s|(<key>CFBundle(ShortVersionString\|Version)</key><string>)[^<]*|\1$1|" "$MOTOR/mac/Contents/Info.plist"; fi      # motor ayni, yalniz surum yazisi
-"$P" yayin.py hazirla "$1" "$2" || exit 1; [ -n "$ONCEKI" ] && "$P" yayin.py fark "$ONCEKI"
+"$P" yayin.py hazirla "$1" "$2" || exit 1; if [ -n "$ONCEKI" ]; then "$P" yayin.py fark "$ONCEKI" || exit 1; fi
 T="$C/dene_$$"; mkdir -p "$T"; k=0      # denemeler ~100 MB yer tutar, sonunda silinir
 "$P" ../kurucu/dene.py "$(cygpath -w "$C/Kurucu.exe")" "$T/w" ${ESKI_KURUCU:+"$ESKI_KURUCU" "$C/Kurucu_sinama.exe"} > "$C/dene_windows.txt" 2>&1 || k=1; tail -1 "$C/dene_windows.txt"; grep KALDI "$C/dene_windows.txt"
 "$P" ../linux/dene.py "$T/l" "$(cygpath -w "$(command -v bash)")" > "$C/dene_linux.txt" 2>&1 || k=1; tail -1 "$C/dene_linux.txt"; grep KALDI "$C/dene_linux.txt"

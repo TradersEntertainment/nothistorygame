@@ -481,6 +481,8 @@ class Zenity:
     def bitti(s): return s.p is not None and s.p.poll() is not None
     def kapat(s):
         if s.p and s.p.poll() is None: s.p.terminate()
+        try: s.p and s.p.stdin.close()
+        except OSError: pass      # oyuncu pencereyi kapatmis
         s.p = None
     def hata(s, m): s.kapat(); subprocess.run(['zenity', '--error', '--title', AD, '--width=420', '--no-markup', '--text', m])
 class Yok:
