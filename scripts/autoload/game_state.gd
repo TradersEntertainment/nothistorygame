@@ -1595,7 +1595,7 @@ func _setup_buses() -> void:
 		ps.fft_size = AudioEffectPitchShift.FFT_SIZE_2048
 		ps.oversampling = 8
 		AudioServer.add_bus_effect(vbus, ps, 0)
-	# Konuşma müziği bastırmasın: Music yolunda Voice'a bağlı (sidechain) kompresör; biri konuşurken müzik birkaç dB
+	# Konuşma müziği bastırmasın: Music yolunda Voice'a bağlı (sidechain) kompresör; biri konuşurken müzik 9-13 dB
 	# iner, susunca yavaşça döner (ses denetimi: 6 bölümde müzik konuşmayla aynı yükseklikteydi)
 	var mbus := AudioServer.get_bus_index("Music")
 	var has_duck := false
@@ -1606,7 +1606,7 @@ func _setup_buses() -> void:
 		var comp := AudioEffectCompressor.new()
 		comp.sidechain = &"Voice"
 		comp.threshold = -32.0
-		comp.ratio = 3.0
+		comp.ratio = 1.5      # söz sürerken müzik 9-13 dB iner (3,0 yazılınca 18-26 dB iniyor, müzik her sözde kesiliyordu; Godot payı 2,08 ile çarpar: kompresor_dene)
 		comp.attack_us = 20000.0
 		comp.release_ms = 450.0
 		comp.gain = 0.0

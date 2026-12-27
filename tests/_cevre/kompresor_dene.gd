@@ -20,7 +20,7 @@ func _ready() -> void:
 		for g: float in [-18.0, -9.0, -6.0, -3.0]:
 			s += "  %.0f→%.1f" % [g, await _olc("Dene", g)]
 		print(s)
-	for d: Array in [["Music", 3.0]] if kisa else [["SFX", 1.5], ["SFX", 1.2], ["Music", 3.0], ["Music", 1.5]]:
+	for d: Array in [["Music", 0.0]] if kisa else [["SFX", 1.5], ["SFX", 1.2], ["Music", 3.0], ["Music", 1.5]]:
 		var yol: String = d[0]
 		if AudioServer.get_bus_index(yol) < 0:
 			print("KOMP yol yok ", yol)
@@ -28,7 +28,10 @@ func _ready() -> void:
 		for i in AudioServer.get_bus_effect_count(AudioServer.get_bus_index(yol)):
 			var e := AudioServer.get_bus_effect(AudioServer.get_bus_index(yol), i) as AudioEffectCompressor
 			if e != null and e.sidechain == &"Voice":
-				e.ratio = d[1]
+				if d[1] > 0.0:      # 0: oyunun yazdığı oran ölçülür
+					e.ratio = d[1]
+				else:
+					d[1] = e.ratio
 		var sus := await _olc(yol, -20.0)
 		var s := "KOMP %s oran %.1f konuşmasız %.1f" % [yol, d[1], sus]
 		for v: float in [-30.0, -24.0, -18.0, -12.0]:
