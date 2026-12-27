@@ -49,15 +49,19 @@ public class Fark {
       if (d.tur == Tur.Indir && son >= 0 && d.yer - y[son].Son <= Bitistir) { y[son].boy = d.Son - y[son].yer; y.RemoveRange(son + 1, y.Count - son - 1); continue; }
       y.Add(d); if (d.tur == Tur.Indir) son = y.Count - 1;
     }
-    Dilimler = y; Inecek = 0; foreach (var d in y) if (d.tur == Tur.Indir) Inecek += d.boy;
+    var z = new List<Dilim>();      // eski pakette de art arda duran icerikler (aralarindaki bosluk da ayni) -> tek Kopya: donen diskte buyuk blok okunur
+    for (int i = 0; i < y.Count; i++) { var d = y[i]; var o = z.Count > 0 ? z[z.Count - 1] : null;
+      if (o != null && o.tur == Tur.Kopya) { if (d.tur == Tur.Kopya && d.eski - d.yer == o.eski - o.yer) { o.boy = d.Son - o.yer; continue; } if (d.tur == Tur.Sifir && i + 1 < y.Count && y[i + 1].tur == Tur.Kopya && y[i + 1].eski - y[i + 1].yer == o.eski - o.yer) { o.boy = d.Son - o.yer; continue; } }
+      z.Add(d); }
+    Dilimler = z; Inecek = 0; foreach (var d in z) if (d.tur == Tur.Indir) Inecek += d.boy;
   }
   public int Bul(long yer) { int a = 0, b = Dilimler.Count - 1; while (a < b) { int o = (a + b) / 2; if (Dilimler[o].Son <= yer) a = o + 1; else b = o; } return a; }
   // Yazilmis [yer, son) araliginda md5'i tutmayan iceriklerin araliklari. Dizin ve bosluklar yerinde duzeltilir; araligin disina tasan icerik suphelidir.
   public List<Dilim> Bozuklar(FileStream f, long yer, long son) {
     var c = new List<Dilim>(); if (yer < Bas.Length) { f.Position = yer; f.Write(Bas, (int)yer, (int)(Math.Min(son, Bas.Length) - yer)); }
-    foreach (var d in Dilimler) if (d.tur == Tur.Sifir && d.yer < son && d.Son > yer) { long a = Math.Max(yer, d.yer); f.Position = a; f.Write(new byte[64], 0, (int)(Math.Min(son, d.Son) - a)); }
-    var t = new byte[1 << 20];
+    var t = new byte[1 << 20]; long on = Bas.Length;
     foreach (var g in Girdiler) {
+      if (g.yer > on && g.yer - on < 64 && on >= yer && g.yer <= son) { f.Position = on; f.Write(new byte[64], 0, (int)(g.yer - on)); } on = g.yer + g.boy;
       if (g.yer >= son || g.yer + g.boy <= yer) continue; long a = Math.Max(yer, g.yer), b = Math.Min(son, g.yer + g.boy);
       if (a == g.yer && b == g.yer + g.boy) using (var m = MD5.Create()) { f.Position = a; for (long k = g.boy; k > 0; ) { int n = f.Read(t, 0, (int)Math.Min(k, t.Length)); if (n <= 0) break; m.TransformBlock(t, 0, n, t, 0); k -= n; } m.TransformFinalBlock(t, 0, 0); if (new Guid(m.Hash) == g.oz) continue; }
       if (c.Count > 0 && a - c[c.Count - 1].Son <= Bitistir) c[c.Count - 1].boy = b - c[c.Count - 1].yer; else c.Add(new Dilim { yer = a, boy = b - a, tur = Tur.Indir });
