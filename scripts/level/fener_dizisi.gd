@@ -15,7 +15,7 @@ const AYAR := {
 	"merkez": Vector3.INF,
 	"direk_renk": Color("b08a5e"),
 	"direk_kalin": 0.06,
-	"zemin": Callable(),         # func(Vector3) -> Vector3: noktayı yere indirir (verilmezse ışın)
+	"zemin": Callable(),         # (x, z) -> y; verilmezse ışınla bulunur (level/yer_sor.gd)
 	"tohum": 25,
 }
 
@@ -61,8 +61,10 @@ static func kur(host: Node3D, noktalar: Array, ayar_ := {}) -> void:
 		load("res://scripts/level/mutfak.gd").direkler(host, direk, a["direk_renk"], int(a["tohum"]))
 
 
+const YerSor := preload("res://scripts/level/yer_sor.gd")
 static func _yere(host: Node3D, p: Vector3, zemin: Callable) -> Vector3:
-	if zemin.is_valid():
-		return zemin.call(p)
+	var f := YerSor.bic(zemin)
+	if f.is_valid():
+		return Vector3(p.x, f.call(p.x, p.z), p.z)
 	var hit := host.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 30, 0)))
 	return hit["position"] if not hit.is_empty() else p - Vector3(0, 4, 0)
