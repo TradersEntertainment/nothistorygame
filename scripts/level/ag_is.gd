@@ -1,0 +1,104 @@
+extends RefCounted
+## AĞ İŞİ: saf hesapla örülen ağlar (direk, tezgâh malı, kiremit çatı) iş parçacıklarında örülür; ana iş parçacığı yalnız düğümü ekler ve
+## hazır diziyi ağa koyar. Kapsam açıkken verilen işler yan yana koşar, kapsam kapanınca hepsi yerindedir: çağıran farkı görmez.
+##   const AgIs := preload("res://scripts/level/ag_is.gd")
+##   AgIs.ac();  AgIs.ver(hesap, koy) …;  AgIs.kapat()        # kapat(): iç içe açılabilir, en dıştaki kapanınca hepsi bitmiştir
+##   AgIs.arkada(func() -> void: tezgah_kur(…))               # oyun sürerken: beklemez, bitenler karede bir parça yerine konur
+## hesap() -> Variant: iş parçacığında (sahne ağacına, çizime, ortak rastgele üretece dokunmaz) · koy(sonuc): ana iş parçacığında, verilen
+## sırayla. Kapsam açık değilse ya da ana iş parçacığında değilse iş o anda, yerinde yapılır (eski davranış).
+
+static var _derin := 0
+static var _arka := 0
+static var _bek: Array = []          # [görev, kutu, koy]: kapsam kapanınca beklenir
+static var _sonra: Array = []        # aynısı: arkada bitecekler
+
+
+static func _ana() -> bool:
+	return OS.get_thread_caller_id() == OS.get_main_thread_id()
+
+
+static func acik() -> bool:
+	return _derin > 0 and _ana()
+
+
+static func ac() -> void:
+	if _ana():
+		_derin += 1
+
+
+static func kapat() -> void:
+	if not _ana():
+		return
+	_derin = maxi(_derin - 1, 0)
+	if _derin == 0:
+		if _arka > 0:
+			_arkaya()
+		else:
+			bitir()
+
+
+static func ver(hesap: Callable, koy: Callable) -> void:
+	if not acik():
+		koy.call(hesap.call())
+		return
+	var kutu := []
+	_bek.append([WorkerThreadPool.add_task(func() -> void: kutu.append(hesap.call()), true, "ag_is"), kutu, koy])
+
+
+## Kapsamda verilenleri bekler ve yerine koyar (ağı hemen okuyacak olan da çağırabilir)
+static func bitir() -> void:
+	while not _bek.is_empty():
+		var l := _bek
+		_bek = []
+		for e: Array in l:
+			while not WorkerThreadPool.is_task_completed(e[0]):
+				LoadingScreen.nabiz("ag_is")
+				OS.delay_usec(150)
+			WorkerThreadPool.wait_for_task_completion(e[0])
+			(e[2] as Callable).call(e[1][0])
+
+
+static func arkada(is_: Callable) -> void:
+	if not _ana():
+		is_.call()
+		return
+	bitir()
+	_arka += 1
+	ac()
+	is_.call()
+	kapat()
+	_arka -= 1
+
+
+static func _arkaya() -> void:
+	var agac := Engine.get_main_loop() as SceneTree
+	if agac == null:
+		bitir()
+		return
+	_sonra.append_array(_bek)
+	_bek = []
+	if not _sonra.is_empty() and not agac.process_frame.is_connected(_kare):
+		agac.process_frame.connect(_kare)
+
+
+static func _kare() -> void:
+	if not _sonra.is_empty() and WorkerThreadPool.is_task_completed(_sonra[0][0]):
+		var e: Array = _sonra.pop_front()
+		WorkerThreadPool.wait_for_task_completion(e[0])
+		(e[2] as Callable).call(e[1][0])
+	if _sonra.is_empty():
+		(Engine.get_main_loop() as SceneTree).process_frame.disconnect(_kare)
+
+
+## Ağı sonra dolacak düğüm: dizi gelince ağı takar (düğüm o arada silindiyse atlar). dizi boşsa boş ağ
+static func aga(mi: MeshInstance3D, hesap: Callable) -> void:
+	ver(hesap, func(d: Array) -> void:
+		if is_instance_valid(mi):
+			mi.mesh = ag(d))
+
+
+static func ag(d: Array) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	if not d.is_empty() and d[Mesh.ARRAY_VERTEX] != null and not (d[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d)
+	return m
