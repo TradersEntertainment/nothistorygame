@@ -7,7 +7,7 @@ extends Node
 ##   hiz (oyuncunun hız çarpanı), kalk_sn, ik (modelin eli tam yerine gider), bilek (oyuncu sağ eliyle onun bileğini tutar), bilek_pay (bilekten dirseğe bu kadar içeriden)
 
 const AYAR := {"zemin": Callable(), "arka": Callable(), "yer": [Vector2(0.48, 0.16), Vector2(0.5, -0.1), Vector2(0.36, -0.42)],
-	"el": Vector3(0.12, -0.2, -0.42), "dirsek": Vector3(-0.1, -0.7, 0.2), "parmak": Vector3(0.55, -0.8, -0.1), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true, "bilek_pay": 0.3}
+	"el": Vector3(0.16, -0.22, -0.41), "dirsek": Vector3(-0.1, -0.7, 0.2), "parmak": Vector3(0.55, -0.8, -0.1), "hiz": 0.62, "kalk_sn": 1.2, "ik": true, "bilek": true, "bilek_pay": 0.15}
 const Ik := preload("res://scripts/level/el_ik.gd")
 const Unclip_ := preload("res://scripts/npc/unclip.gd")
 const ARKA := 1.2              # yan doluyken bu kadar geriden
@@ -17,6 +17,10 @@ const YAN_HIZ := 4.6           # yanına yetişirken (m/sn)
 const IZ_HIZ := 3.0            # izden gelirken (m/sn)
 const SOL_EL := Vector3(-0.45, -0.42, -0.3)      # oyuncunun sol eli yaralının belinde: kadrajın dışında
 const GEVSEK := [[0.3, 0.4, 0.25], [0.4, 0.5, 0.3], [0.5, 0.55, 0.35], [0.6, 0.6, 0.35]]      # sarkan elin parmak bükümü (radyan)
+const DON_ACI := 0.5           # yerinden bu kadar (radyan) saparsa oyuncunun çevresinden yayla geçer
+const DON_HIZ := 14.0          # yayda (radyan/sn)
+const ON_ACI := 0.35           # önünde, yerinin tersine bu açıdan çok kaymışsa arkadan dolanır
+const YERINDE := 0.35          # yerine bu kadar yakınken kolu omza çıkar (m)
 const TAKILDI := 2.0           # izde bu kadar sn kıpırdamazsa öne alınır
 
 var player: Player
@@ -29,6 +33,7 @@ var _y := INF
 var _topal := 0.0
 var _kol: Tween
 var _bilekte := false
+var _yerinde := true
 var _kolu := {}                # çizilen karede kolunun gerçek yeri: "el", "dirsek" (dünya)
 
 
@@ -164,26 +169,37 @@ func _yanda(delta: float, lp: Vector3, yan: Vector3) -> void:
 		_iz.pop_front()
 	_bekle = 0.0
 	yan += Vector3(player.velocity.x, 0, player.velocity.z) * 0.07      # yürürken geride kalmaz (izleme gecikmesi kadar)
-	var hizi := YAN_HIZ
-	var g := player.global_basis.inverse() * (lp - player.global_position)
-	if g.z < 0.1 and g.x > -0.2:      # oyuncu hızla döndü, kişi önünde ya da sağında kaldı: arkasından dolanıp yanına geçer (gözün önünü kapatıyordu)
-		yan = player.global_position + player.global_basis * Vector3(0.45 if g.z < -0.1 and g.x > 0.0 else -0.1, 0, 0.55)
-		yan.y = _zemin(Vector3(yan.x, player.global_position.y + 0.3, yan.z))
-		hizi = YAN_HIZ * 2.5
-	var u := yatay(lp, yan)
-	var ad := minf(u * (1.0 - exp(-14.0 * delta)), hizi * delta)
-	var q := lp + (Vector3(yan.x - lp.x, 0, yan.z - lp.z) / maxf(u, 0.001)) * ad
-	_y = yan.y if _y == INF else lerpf(_y, _zemin(Vector3(q.x, yan.y + 0.3, q.z)), 1.0 - exp(-16.0 * delta))
+	var pp := player.global_position
+	var g := player.global_basis.inverse() * (lp - pp)
+	var h := player.global_basis.inverse() * (yan - pp)
+	var yon := -1.0 if h.x > 0.0 else 1.0      # yeri oyuncunun solundaysa 1
+	var ag := wrapf(atan2(-g.x * yon, -g.z), -ON_ACI, TAU - ON_ACI)      # 0: tam önü, artı: yerinin olduğu yan
+	var ah := atan2(-h.x * yon, -h.z)
+	var q: Vector3
+	if absf(ag - ah) > DON_ACI:      # oyuncu hızla döndü: düz çizgi gözün içinden geçiyor, yüzü ekranı kaplıyordu
+		ag = move_toward(ag, ah, DON_HIZ * delta)
+		var r := move_toward(Vector2(g.x, g.z).length(), Vector2(h.x, h.z).length() + 0.08, YAN_HIZ * delta)
+		q = pp + player.global_basis * Vector3(-sin(ag) * r * yon, 0, -cos(ag) * r)
+		q.y = lp.y
+	else:
+		var u := yatay(lp, yan)
+		q = lp + (Vector3(yan.x - lp.x, 0, yan.z - lp.z) / maxf(u, 0.001)) * minf(u * (1.0 - exp(-14.0 * delta)), YAN_HIZ * delta)
+	_yerinde = yatay(q, yan) < YERINDE
+	var yer_y := _zemin(Vector3(q.x, yan.y + 0.3, q.z))
+	if absf(yer_y - yan.y) > 0.42:      # yayda köprünün kenarından taşarsa hendeğe inmez
+		yer_y = yan.y
+	_y = yan.y if _y == INF else lerpf(_y, yer_y, 1.0 - exp(-16.0 * delta))
 	var hiz := Vector2(player.velocity.x, player.velocity.z).length()
 	var cok := _sek(delta, hiz) if hiz > 0.3 else 0.0
 	q.y = _y - COKUS * cok
 	kisi.global_position = q
 	# Oyuncuya yaslanır; yaralı bacağına basınca üstüne çöker, sağlam bacağıyla doğrulur
-	kisi.rotation = Vector3(0.07 + 0.05 * cok, lerp_angle(kisi.rotation.y, player.rotation.y + PI, 1.0 - exp(-10.0 * delta)), 0.06 + 0.07 * cok)
+	kisi.rotation = Vector3(0.07 + 0.05 * cok, lerp_angle(kisi.rotation.y, player.rotation.y + PI, 1.0 - exp((-10.0 if _yerinde else -24.0) * delta)), 0.06 + 0.07 * cok)
 
 
 func _izde(delta: float, lp: Vector3, pp: Vector3) -> void:
 	_y = INF
+	_yerinde = true
 	while _iz.size() > 1 and yatay(lp, _iz[0]) < 0.35:
 		_iz.remove_at(0)
 	_bekle += delta
@@ -220,7 +236,7 @@ func _izde(delta: float, lp: Vector3, pp: Vector3) -> void:
 func _kol_sar() -> void:
 	if not is_instance_valid(kisi) or kisi.rig == null or kisi.rig.arm_r == null:
 		return
-	var yakin := yatay(kisi.global_position, player.global_position) <= TUTAR and not kalkiyor
+	var yakin := yatay(kisi.global_position, player.global_position) <= TUTAR and _yerinde and not kalkiyor
 	var sol := Ik.taraf(kisi, "sag") == "l"      # gerçek sağ kolu: bebeğin "r"si kişinin soluydu, kol göğsünün önünden çapraz geliyordu
 	kisi._uzan_sol = sol
 	kisi._uzan_w = move_toward(kisi._uzan_w, 1.0 if yakin and a["ik"] else 0.0, 3.0 * get_process_delta_time())

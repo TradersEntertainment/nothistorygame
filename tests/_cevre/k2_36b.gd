@@ -39,8 +39,7 @@ func _tutus() -> void:
 	var bas: Dictionary = o.a.duplicate(true)
 	h.visible = false
 	var i := 0
-	for v: Dictionary in [{}, {"bilek": false}, {"el": Vector3(0.05, -0.2, -0.42)}, {"el": Vector3(0.18, -0.19, -0.38)}, {"el": Vector3(0.12, -0.15, -0.44)},
-			{"dirsek": Vector3(-0.1, 0.6, 0.35)}, {"el": Vector3(0.18, -0.24, -0.4), "bilek_pay": 0.15}, {"parmak": Vector3(0.75, -0.6, -0.3)}]:
+	for v: Dictionary in [{}, {"parmak": Vector3(0.3, -0.95, -0.1)}]:
 		o.a = bas.merged(v, true)
 		if not o.a["bilek"]:
 			o._bilek_birak()
@@ -49,6 +48,17 @@ func _tutus() -> void:
 		await buyuk("tut%d" % i)
 		i += 1
 	o.a = bas
+	# Hızlı dönüş: Leon'un yüzü gözün önünden geçmesin
+	for don: float in [PI, -PI * 0.5]:
+		var y0 := pl.rotation.y
+		var tw := create_tween()
+		tw.tween_property(pl, "rotation:y", y0 + don, 0.22)
+		for j in 5:
+			await bekle(0.09)
+			var g: Vector3 = pl.global_basis.inverse() * (ch.leon.global_position - pl.global_position)
+			print("DONUS %.1f %d g=(%.2f, %.2f) yerinde=%s" % [don, j, g.x, g.z, o._yerinde])
+			await buyuk("don%d_%d" % [0 if don > 0.0 else 1, j])
+		await bekle(0.6)
 	h.visible = true
 
 
@@ -186,6 +196,14 @@ func _oyna(yol: String) -> void:
 		await _tutus()
 		await git(ch._kopru_once(), 0.5, 25.0)
 		await git(ch.TOPLAN + Vector3(0.6, 0, 0.3), 0.4, 12.0)
+		if is_instance_valid(ch._yarali):
+			var ya: Person = ch._yarali
+			for i in 2:
+				await git(ya.global_position + ya.global_basis * Vector3(0.5 if i == 0 else 0.9, 0, 1.5 if i == 0 else 0.6), 0.35, 5.0)
+				await bak(ya.global_position + Vector3(0, 1.2, 0))
+				await buyuk("yarali_on%d" % i)
+		else:
+			print("YARALI yok")
 		await git(ch.RETURN + Vector3(1.2, 0, 0.0), 0.4, 8.0)
 		await git(ch.RETURN + Vector3(0.2, 0, 0.1), 0.4, 8.0)
 	await evre(["home"], 20.0)

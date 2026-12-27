@@ -10,9 +10,11 @@ signal bitti
 
 const SagTut := preload("res://scripts/player/sag_tut.gd")
 const AYAR := {"bekle": 0.7, "el": Vector3(0.08, 0.0, -0.4), "uzan": 0.95, "yuk": 0.13, "pay": 0.16, "egim": 0.14, "sn": 1.6, "kalin": 0.0045,
-	"renk": Color(0.95, 0.97, 0.78, 0.6), "ses": ["dok", -15.5, 1.28], "kapak": 0.82, "iz": null, "iz_boy": 0.4}
+	"renk": Color(0.95, 0.97, 0.78, 0.6), "ses": ["dok", -15.5, 1.28], "kapak": 0.82, "iz": null, "iz_boy": 0.26}
 const DON_SN := 0.45
 const BURGU_EN := 165          # ön kolun en çok burgusu (derece)
+const ISLAK := 0.62            # ıslak yerin koyuluğu
+const KURU_SN := 40.0
 const HALKA := 8
 const BOGUM := 18
 
@@ -152,13 +154,35 @@ func _dok() -> void:
 	tw.tween_property(m, "shader_parameter/bas", 1.0, t)
 	await tw.finished
 	if is_instance_valid(a["iz"]):
-		Vfx.wet_mark(a["iz"], son, 0.0, false, 40.0, float(a["iz_boy"]), true)
+		_islat(a["iz"], hedef.lerp(son, 0.5), float(a["iz_boy"]))
 	await get_tree().create_timer(float(a["sn"]), false).timeout
 	tw = create_tween()
 	tw.tween_property(m, "shader_parameter/son", 1.0, t)
 	if is_instance_valid(_sise):
 		await _git(1.0, 0.0, b)
 	ak.queue_free()
+
+
+## Islanan yer koyulaşır, hiçbir ışıkta açılmaz (ışıklı leke gece ay ışığında koyu barutun üstünde süt gibi açık mavi duruyordu)
+static func _islat(ust: Node, yer: Vector3, boy: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Vfx._puddle_mesh()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(0, 0, 0, 0.0)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ust.add_child(mi)
+	mi.global_transform = Transform3D(Basis.from_scale(Vector3(boy, 1.0, boy)), yer + Vector3.UP * 0.012)
+	var tw := mi.create_tween()
+	tw.tween_property(m, "albedo_color:a", ISLAK, 0.8)      # sıvı değdikçe yayılır
+	tw.tween_interval(KURU_SN * 0.6)
+	tw.tween_property(m, "albedo_color:a", 0.0, KURU_SN * 0.4)
+	tw.tween_callback(mi.queue_free)
 
 
 ## Ağızdan d kadar öteye düşen ince akış: düştükçe hızlanır, incelir. UV.y: 0 ağız, 1 dip

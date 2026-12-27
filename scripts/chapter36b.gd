@@ -2183,7 +2183,7 @@ func _yarala() -> void:
 	for a: Person in [men[3], men[1]]:
 		if a.visible and _ovada(a) and (m == null or _yatay(a.global_position, player.global_position) < _yatay(m.global_position, player.global_position)):
 			m = a
-	if m == null or m.rig == null or m.rig.arm_l == null:
+	if m == null or m.rig == null or m.rig.elbow_r == null:
 		return
 	var q := Vector3.INF
 	for k: Dictionary in _azap_ok:
@@ -2194,20 +2194,22 @@ func _yarala() -> void:
 	ok.mesh = Assault.arrow_mesh()
 	ok.material_override = Crowd.material()
 	add_child(ok)
-	var kol := m.rig.arm_l
 	var tw := ok.create_tween()
 	tw.tween_method(func(k: float) -> void:
-		var h := kol.global_position + Vector3(0, -0.12, 0)
+		if not is_instance_valid(m):
+			return
+		var h := OkYarasi.nokta(m, "sol_kol")      # saplanacağı yere uçar (öbür kola uçup bu kolda beliriyordu)
 		var yon := (h - q).normalized()
 		ok.global_transform = Transform3D(Basis.looking_at(-yon, Vector3.UP), q.lerp(h, k) + Vector3(0, 1.5 * k * (1.0 - k), 0) - yon * 0.39), 0.0, 1.0, 0.6)
 	await tw.finished
 	ok.queue_free()
 	if not is_instance_valid(m) or phase != "retreat":
 		return
-	OkYarasi.kur(m, "sol_kol", kol.global_position - q, {"tut": true})
+	var yara := OkYarasi.nokta(m, "sol_kol")
+	OkYarasi.kur(m, "sol_kol", yara - q, {"tut": true})
 	Audio.sfx_at("fall_scream", m, -11.0, 1.2)
 	Audio.sfx_at("darbe", m, -11.0, 1.18)
-	Duel.blood(self, kol.global_position, (q - kol.global_position).normalized(), 0.35)
+	Duel.blood(self, yara, (q - yara).normalized(), 0.35)
 	_yarali = m
 	var kl := m.rig.elbow_r.get_node_or_null("Kilic") as Node3D
 	if kl:
@@ -2298,7 +2300,7 @@ func _kapida(delta: float) -> void:
 		_arrived()
 	elif not _kapi_acik and _leon_yerde and not _taken and giust.global_position.z < (BRIDGE_Z0 if sur.eski_mi else sur.hendek_z0()):
 		_kapi_acik = true
-		Props.interactable(self, "kapi", Vector3(1.7, 2.1, 0.9), RETURN + Vector3(0, 1.1, -0.5))
+		Props.is_kutusu(self, "kapi", Vector3(1.7, 2.1, 0.9), RETURN + Vector3(0, 1.1, -0.5))
 		hud.set_objective(tr("UI_OBJ36_DOOR"), leon, 1.0)
 
 

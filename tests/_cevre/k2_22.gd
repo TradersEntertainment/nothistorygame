@@ -14,7 +14,7 @@ func _dok_dene() -> void:
 	pl.frozen = true
 	await Stage.oyuncu_don(pl, kapak, 0.4, 2.0)
 	var i := 0
-	for v: Dictionary in [{}, {"egim": 0.34}, {"uzan": 0.85}, {"egim": 0.0, "yuk": 0.1}]:
+	for v: Dictionary in [{}]:
 		pl.show_prop("cologne", 3.6)
 		preload("res://scripts/player/dok.gd").kur(pl, kapak, {"iz": b}.merged(v))
 		await bekle(1.9)
