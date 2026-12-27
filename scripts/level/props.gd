@@ -853,6 +853,8 @@ static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scal
 
 ## KİREMİT ÇATI (ASCI 44): beşik çatılar düz turuncu üçgendi. Kiremit renkli büyük prizma: eğim yüzlerinde aşağı inen oluklu
 ## kiremit dokusu, mahya sırası, saçakta tek tek kiremit uçları, tuğla dokulu kalkan. Biçim ve ölçü PrismMesh ile aynı. DESEN0=1: eskisi
+const CatiAg := preload("res://scripts/level/cati_ag.gd")
+const AgIs := preload("res://scripts/level/ag_is.gd")
 const KIREMIT_M := 1.11
 static var _cati_mat: StandardMaterial3D = null
 
@@ -885,151 +887,10 @@ static func cati_mat() -> StandardMaterial3D:
 
 ## [köşe, normal, uv, renk] dizileri; renk: köşe rengi (cati_renk'ten geçmiş)
 static func cati_dizi(size: Vector3, renk: Color) -> Array:
-	var V := PackedVector3Array()
-	var N := PackedVector3Array()
-	var U := PackedVector2Array()
-	var C := PackedColorArray()
-	var uc := func(a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2, ub: Vector2, uc2: Vector2, k: float) -> void:
-		var ters := (b - a).cross(c - a).dot(n) > 0.0      # Godot: saat yönü ön yüz
-		V.append(a); V.append(c if ters else b); V.append(b if ters else c)
-		U.append(ua); U.append(uc2 if ters else ub); U.append(ub if ters else uc2)
-		var kc := Color(renk.r * k, renk.g * k, renk.b * k)
-		for _i in 3:
-			N.append(n)
-			C.append(kc)
-	var hx := size.x * 0.5
-	var hy := size.y * 0.5
-	var hz := size.z * 0.5
-	var L := Vector2(hx, size.y).length()
-	for sx: float in [-1.0, 1.0]:
-		var n := Vector3(sx * size.y, hx, 0).normalized()
-		var asagi := Vector3(sx * hx, -size.y, 0).normalized()
-		var r0 := Vector3(0, hy, -hz)
-		var r1 := Vector3(0, hy, hz)
-		var e0 := Vector3(sx * hx, -hy, -hz)
-		var e1 := Vector3(sx * hx, -hy, hz)
-		var u1 := size.z / KIREMIT_M
-		var v1 := L / KIREMIT_M
-		if _duz_kiremit:
-			uc.call(r0, r1, e1, n, Vector2(0, 0), Vector2(u1, 0), Vector2(u1, v1), 1.0)
-			uc.call(r0, e1, e0, n, Vector2(0, 0), Vector2(u1, v1), Vector2(0, v1), 1.0)
-		else:
-			_kiremit_sira(V, N, U, C, r0, asagi, n, size.z, L, renk, sx)
-		# saçakta kiremit uçları: dokunun sütunlarıyla aynı aralık
-		var ar := KIREMIT_M / 8.0
-		for k in int(size.z / ar):
-			var o := Vector3(sx * hx, -hy, -hz + (k + 0.5) * ar) - asagi * 0.1
-			var son := o + asagi * 0.17
-			var ton := 0.82 + 0.3 * fposmod(k * 0.618 + (0.4 if sx > 0.0 else 0.0), 1.0)
-			for m in 4:
-				var a0 := PI * m / 4.0
-				var a1 := PI * (m + 1) / 4.0
-				var d0 := Vector3(0, 0, -cos(a0)) + n * sin(a0)
-				var d1 := Vector3(0, 0, -cos(a1)) + n * sin(a1)
-				var q := (d0 + d1).normalized()
-				var t := Vector2(0.06, 0.12)
-				uc.call(o + d0 * 0.064, o + d1 * 0.064, son + d1 * 0.064, q, t, t, t, ton)
-				uc.call(o + d0 * 0.064, son + d1 * 0.064, son + d0 * 0.064, q, t, t, t, ton)
-				uc.call(son, son + d0 * 0.064, son + d1 * 0.064, asagi, t, t, t, 0.42)
-	for sz: float in [-1.0, 1.0]:
-		var g := Vector2(2.1, 2.1)
-		var a := Vector3(-hx, -hy, sz * hz)
-		var b := Vector3(hx, -hy, sz * hz)
-		var c := Vector3(0, hy, sz * hz)
-		uc.call(a, b, c, Vector3(0, 0, sz), Vector2(a.x, -a.y) * g, Vector2(b.x, -b.y) * g, Vector2(c.x, -c.y) * g, 0.8)
-	# mahya: üst üste binen yarım kiremitler
-	var mn := maxi(2, int(size.z / 0.34))
-	for k in mn:
-		var z0 := -hz + size.z * k / mn - 0.03
-		var z1 := -hz + size.z * (k + 1) / mn
-		var ton := 0.85 + 0.25 * fposmod(k * 0.618, 1.0)
-		for m in 5:
-			var a0 := PI * m / 5.0
-			var a1 := PI * (m + 1) / 5.0
-			var d0 := Vector3(-cos(a0), sin(a0), 0)
-			var d1 := Vector3(-cos(a1), sin(a1), 0)
-			var q := (d0 + d1).normalized()
-			var o := Vector3(0, hy - 0.03, 0)
-			var t := Vector2(0.06, 0.12)
-			uc.call(o + d0 * 0.12 + Vector3(0, 0, z0), o + d1 * 0.12 + Vector3(0, 0, z0), o + d1 * 0.095 + Vector3(0, 0, z1), q, t, t, t, ton)
-			uc.call(o + d0 * 0.12 + Vector3(0, 0, z0), o + d1 * 0.095 + Vector3(0, 0, z1), o + d0 * 0.095 + Vector3(0, 0, z1), q, t, t, t, ton)
-	var kt := Vector2(0.06, 0.12)
-	uc.call(Vector3(-hx, -hy, -hz), Vector3(hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3.DOWN, kt, kt, kt, 0.35)
-	uc.call(Vector3(-hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3(-hx, -hy, hz), Vector3.DOWN, kt, kt, kt, 0.35)
-	return [V, N, U, C]
+	return CatiAg.dizi(size, renk, KIREMIT_M, _duz_kiremit)
 
 
 static var _duz_kiremit := OS.has_environment("KIREMIT0")
-
-## Kabartmalı kiremit yüzeyi: her sütun yarım yuvarlak (üç yüz, yumuşak normal), sütun kimi sırada kesilip üst üste biner,
-## sütunlar bir iki santim kaymış ve ton ton. (Yüz dümdüzdü: kiremit, düz levhaya basılmış resim gibi duruyordu.)
-static func _kiremit_sira(V: PackedVector3Array, N: PackedVector3Array, U: PackedVector2Array, C: PackedColorArray, r0: Vector3, asagi: Vector3,
-		n: Vector3, en: float, L: float, renk: Color, yon: float) -> void:
-	var ar := KIREMIT_M / 8.0
-	var sr := KIREMIT_M / 4.0      # dokunun bir kiremit sırası
-	var sut := maxi(1, ceili(en / ar))
-	var z := Vector3(0, 0, 1)
-	for k in sut:
-		var o := fposmod(sin(k * 12.9898 + yon * 4.1 + en * 3.7) * 43758.5, 1.0)
-		var o2 := fposmod(o * 57.31, 1.0)
-		var za := k * ar
-		var zb := minf(za + ar, en)
-		var by := 0.040 + 0.014 * o      # sırt yüksekliği
-		var t0 := 0.0
-		var ilk := true
-		while t0 < L - 0.01:
-			var say := 2 + int(o2 * 5.0) if not ilk else 1 + int(o * 5.0)
-			ilk = false
-			o2 = fposmod(o2 * 91.7 + 0.13, 1.0)
-			var t1 := minf(t0 + say * sr, L)
-			if L - t1 < sr * 0.8:
-				t1 = L
-			var ton := 0.86 + 0.26 * o2
-			var kc := Color(renk.r * ton, renk.g * ton * (0.97 + 0.05 * o), renk.b * ton)
-			var k1 := 0.022 if t1 < L else 0.008      # parçanın alt ucu kalkık: alttakinin üstüne biner
-			var p := r0 + asagi * t0
-			var q := r0 + asagi * t1
-			for m in 3:
-				var f0 := m / 3.0
-				var f1 := (m + 1) / 3.0
-				var h0 := sin(PI * f0) * by
-				var h1 := sin(PI * f1) * by
-				var y0 := z * lerpf(za, zb, f0)
-				var y1 := z * lerpf(za, zb, f1)
-				var n0 := (n + z * (f0 * 2.0 - 1.0) * 0.95).normalized()
-				var n1 := (n + z * (f1 * 2.0 - 1.0) * 0.95).normalized()
-				var a := p + y0 + n * h0
-				var b := p + y1 + n * h1
-				var c := q + y1 + n * (h1 + k1)
-				var d := q + y0 + n * (h0 + k1)
-				var ua := Vector2(lerpf(za, zb, f0), t0) / KIREMIT_M
-				var ub := Vector2(lerpf(za, zb, f1), t0) / KIREMIT_M
-				var uc := Vector2(ub.x, t1 / KIREMIT_M)
-				var ud := Vector2(ua.x, t1 / KIREMIT_M)
-				if yon < 0.0:      # Godot: saat yönü ön yüz
-					V.append(a); V.append(b); V.append(c); V.append(a); V.append(c); V.append(d)
-					N.append(n0); N.append(n1); N.append(n1); N.append(n0); N.append(n1); N.append(n0)
-					U.append(ua); U.append(ub); U.append(uc); U.append(ua); U.append(uc); U.append(ud)
-				else:
-					V.append(a); V.append(c); V.append(b); V.append(a); V.append(d); V.append(c)
-					N.append(n0); N.append(n1); N.append(n1); N.append(n0); N.append(n0); N.append(n1)
-					U.append(ua); U.append(uc); U.append(ub); U.append(ua); U.append(ud); U.append(uc)
-				for _i in 6:
-					C.append(kc)
-				if t1 < L:      # binen ucun koyu kesiti
-					var e := q + y1 + n * h1 - asagi * 0.004
-					var g := q + y0 + n * h0 - asagi * 0.004
-					var kk := Color(kc.r * 0.35, kc.g * 0.33, kc.b * 0.33)
-					var ut := Vector2(0.06, 0.12)
-					if yon < 0.0:
-						V.append(d); V.append(c); V.append(e); V.append(d); V.append(e); V.append(g)
-					else:
-						V.append(d); V.append(e); V.append(c); V.append(d); V.append(g); V.append(e)
-					for _i in 6:
-						N.append(asagi)
-						U.append(ut)
-						C.append(kk)
-			t0 = t1
 
 
 ## Çatının yürüme yüzü (WorldWalk): aynı ölçüde beşik çatı, üçgenleri 8 (kabartmalı kiremitle tek çatı 46-71 bin üçgen
@@ -1211,6 +1072,7 @@ static func cull_small(root: Node, q := 2) -> int:
 ## altında ve ağaçta olmalı. Döndürür: birleştirilen mesh sayısı.
 static func bake_static(root: Node3D, nodes: Array) -> int:
 	var groups := {}
+	var okunan := {}
 	var victims: Array = []
 	var inv := root.global_transform.affine_inverse()
 	var st: Array = nodes.duplicate()
@@ -1230,14 +1092,14 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 		if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or mat.emission_enabled:
 			continue
 		# Ahşap damarı parçanın ekseniyle gider: birleşik ağda o eksene en yakın kök ekseni
+		var olcek := mat.uv1_scale
 		if mat.has_meta("agac"):
 			var yon := (inv * mi.global_transform).basis[int(mat.get_meta("agac"))].abs()
 			var ek := yon.max_axis_index()
 			if ek != int(mat.get_meta("agac")):
-				mat = mat.duplicate() as StandardMaterial3D
-				mat.uv1_scale = AGAC_OLCEK[ek]
+				olcek = AGAC_OLCEK[ek]      # malzeme kopyası çıkarılmaz (parça başına ~1 ms): öbeğin kendi kopyası bu ölçeği alır
 		var kendi := mat.vertex_color_use_as_albedo and mat.albedo_texture != null and not mat.uv1_world_triplanar      # kiremit çatı, fıçı (ASCI 44)
-		var key := "%s|%s|%s|%d|%s|%s|%s" % [mat.albedo_texture, mat.next_pass, mat.uv1_scale, mi.cast_shadow, mat.diffuse_mode, mat.shading_mode, mat.albedo_color if kendi else ""]
+		var key := "%s|%s|%s|%d|%s|%s|%s" % [mat.albedo_texture, mat.next_pass, olcek, mi.cast_shadow, mat.diffuse_mode, mat.shading_mode, mat.albedo_color if kendi else ""]
 		if not groups.has(key):
 			var m2 := mat.duplicate() as StandardMaterial3D
 			if not kendi:
@@ -1245,52 +1107,152 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 				if mat.albedo_texture != null and not mat.uv1_triplanar:
 					m2.vertex_color_is_srgb = true
 			m2.vertex_color_use_as_albedo = true
-			var s := SurfaceTool.new()
-			s.begin(Mesh.PRIMITIVE_TRIANGLES)
-			groups[key] = [m2, s, mi.cast_shadow]
+			m2.uv1_scale = olcek
+			groups[key] = [m2, [], mi.cast_shadow, true]
 		var xf := inv * mi.global_transform
-		var arr := mi.mesh.surface_get_arrays(0)
-		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var norms = arr[Mesh.ARRAY_NORMAL]
-		var cols = arr[Mesh.ARRAY_COLOR]
-		var uvs = arr[Mesh.ARRAY_TEX_UV]
-		var idx = arr[Mesh.ARRAY_INDEX]
-		var s2: SurfaceTool = groups[key][1]
-		var nb := xf.basis.inverse().transposed()
-		var count: int = idx.size() if idx != null and idx.size() > 0 else verts.size()
-		for j in count:
-			if (j & 4095) == 0:
-				LoadingScreen.nabiz("props_bake")
-			var i: int = idx[j] if idx != null and idx.size() > 0 else j
-			if kendi:
-				s2.set_color(cols[i] if cols != null and cols.size() > i else Color.WHITE)
-				if uvs != null and uvs.size() > i:
-					s2.set_uv(uvs[i])
-			else:
-				s2.set_color(mat.albedo_color * (cols[i] if cols != null and cols.size() > i else Color.WHITE))
-				# Dokulu model (sandık, kova, testi): UV düşünce bütün yüzey tek pikselin rengini alıyordu (2'de mor sandıklar)
-				if mat.albedo_texture != null and not mat.uv1_triplanar:
-					s2.set_uv(uvs[i] if uvs != null and uvs.size() > i else Vector2.ZERO)
-			if norms != null and norms.size() > i:
-				s2.set_normal((nb * norms[i]).normalized())
-			s2.add_vertex(xf * verts[i])
+		if not okunan.has(mi.mesh):      # ekran kartından geri okunur: ortak ağ (aynı kutu, silindir) bir kez
+			okunan[mi.mesh] = mi.mesh.surface_get_arrays(0)
+		var arr: Array = okunan[mi.mesh]
+		var is_ := [xf, arr, mat.albedo_color, kendi, mat.albedo_texture != null and not mat.uv1_triplanar]
+		(groups[key][1] as Array).append(is_)
+		# Parçalara bölünebilir mi: bütün üyelerin yüzeyi aynı biçimde (normalli; UV hepsinde var ya da hiçbirinde yok)
+		var ilk: Array = groups[key][1][0]
+		if arr[Mesh.ARRAY_NORMAL] == null or kendi != ilk[3] or is_[4] != ilk[4] or (kendi and arr[Mesh.ARRAY_TEX_UV] == null):
+			groups[key][3] = false
 		victims.append(mi)
+	AgIs.ac()
 	for k in groups:
 		var g: Array = groups[k]
 		var out := MeshInstance3D.new()
 		out.name = "Baked"
 		LoadingScreen.nabiz("props_bake")
-		out.mesh = (g[1] as SurfaceTool).commit()
+		var koy := func(d: Array) -> void: out.mesh = AgIs.ag(d)
+		if g[3]:
+			AgIs.ver_parcali(_pisir_bol(g[1]).map(func(p: Array) -> Callable: return _pisir_hizli.bind(p)), koy)
+		else:
+			AgIs.ver(_pisir_dizi.bind(g[1]), koy)
 		out.material_override = g[0]
 		out.cast_shadow = g[2]
 		# WorldWalk birleşik ağdan çarpışma kurmasın: parçalar tek tek oyun alanının içinde kaldığı için atlanıyordu,
 		# birleşince 200 m'yi aşan tek ağ oyun alanında görünmez duvarlar oldu (Bölüm 2: yüzerek kıyıya çıkılamadı)
 		out.set_meta("no_walk", true)
 		root.add_child(out)
+	AgIs.kapat()
 	for v in victims:
 		(v as Node).get_parent().remove_child(v)
 		(v as Node).queue_free()
 	return victims.size()
+
+
+## İşleri köşe sayısı yakın öbeklere böler (sıra korunur)
+static func _pisir_bol(isler: Array) -> Array:
+	const OBEK := 24000
+	var o: Array = [[]]
+	var n := 0
+	for i: Array in isler:
+		var arr: Array = i[1]
+		if n > OBEK:
+			o.append([])
+			n = 0
+		(o[-1] as Array).append(i)
+		n += (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if arr[Mesh.ARRAY_INDEX] != null else (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	return o
+
+
+## _pisir_dizi'nin aynısı, yüzeyleri aynı biçimde olan öbek için: köşe başına bir hesap, dizinleri açmayı motor yapar
+static func _pisir_hizli(isler: Array) -> Array:
+	var o: Array = []
+	o.resize(Mesh.ARRAY_MAX)
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var C := PackedColorArray()
+	var U := PackedVector2Array()
+	var uvli: bool = isler[0][3] or isler[0][4]
+	for i: Array in isler:
+		var xf: Transform3D = i[0]
+		var arr: Array = i[1]
+		var boya: Color = i[2]
+		var kendi: bool = i[3]
+		var d: Array = []
+		d.resize(Mesh.ARRAY_MAX)
+		d[Mesh.ARRAY_VERTEX] = xf * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var nb := xf.basis.inverse().transposed()
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		for j in n.size():
+			n[j] = (nb * n[j]).normalized()
+		d[Mesh.ARRAY_NORMAL] = n
+		var c := PackedColorArray()
+		if arr[Mesh.ARRAY_COLOR] == null:
+			c.resize(n.size())
+			c.fill(Color.WHITE if kendi else boya * Color.WHITE)
+		else:
+			c = arr[Mesh.ARRAY_COLOR]
+			if not kendi:
+				for j in c.size():
+					c[j] = boya * c[j]
+		d[Mesh.ARRAY_COLOR] = c
+		if uvli:
+			var u := PackedVector2Array()
+			if arr[Mesh.ARRAY_TEX_UV] == null:
+				u.resize(n.size())
+			else:
+				u = arr[Mesh.ARRAY_TEX_UV]
+			d[Mesh.ARRAY_TEX_UV] = u
+		if arr[Mesh.ARRAY_INDEX] != null and not (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty():
+			d[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+			var st := SurfaceTool.new()
+			st.create_from_arrays(d)
+			st.deindex()
+			d = st.commit_to_arrays()
+		V.append_array(d[Mesh.ARRAY_VERTEX])
+		N.append_array(d[Mesh.ARRAY_NORMAL])
+		C.append_array(d[Mesh.ARRAY_COLOR])
+		if uvli:
+			U.append_array(d[Mesh.ARRAY_TEX_UV])
+	o[Mesh.ARRAY_VERTEX] = V
+	o[Mesh.ARRAY_NORMAL] = N
+	o[Mesh.ARRAY_COLOR] = C
+	if uvli:
+		o[Mesh.ARRAY_TEX_UV] = U
+	return o
+
+
+## bake_static'in bir grubu (saf hesap: iş parçacığında örülür). isler: [dönüşüm, yüzey dizileri, boya, kendi rengi mi, UV gerekir mi]
+static func _pisir_dizi(isler: Array) -> Array:
+	var s2 := SurfaceTool.new()
+	s2.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for o: Array in isler:
+		var xf: Transform3D = o[0]
+		var arr: Array = o[1]
+		var boya: Color = o[2]
+		var kendi: bool = o[3]
+		var uvli: bool = o[4]
+		var verts: PackedVector3Array = xf * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var nb := xf.basis.inverse().transposed()
+		var bos := PackedVector3Array()
+		var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else bos
+		var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var sirali := idx.size() > 0
+		var nn := norms.size()
+		var nc := cols.size()
+		var nu := uvs.size()
+		for j in (idx.size() if sirali else verts.size()):
+			var i := idx[j] if sirali else j
+			if kendi:
+				s2.set_color(cols[i] if nc > i else Color.WHITE)
+				if nu > i:
+					s2.set_uv(uvs[i])
+			else:
+				s2.set_color(boya * (cols[i] if nc > i else Color.WHITE))
+				# Dokulu model (sandık, kova, testi): UV düşünce bütün yüzey tek pikselin rengini alıyordu (2'de mor sandıklar)
+				if uvli:
+					s2.set_uv(uvs[i] if nu > i else Vector2.ZERO)
+			if nn > i:
+				s2.set_normal((nb * norms[i]).normalized())
+			s2.add_vertex(verts[i])
+	return s2.commit_to_arrays()
 
 
 static var _sign_font: Font
@@ -1352,15 +1314,20 @@ static func solid(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot
 	return body
 
 
+static var _kabuk_nokta := {}      # make_solid: [ağın kimliği, yüzey sayısı] → kabuk noktaları
+
+
 ## Görünen bir parçayı olduğu gibi katı yapar: ağın dışbükey kabuğu (dönüşü ve eşit olmayan ölçeği dahil) aynı
 ## ebeveyne çarpışma gövdesi olarak eklenir (silindir sütun, eğik kapı kanadı, basık basamak). shrink < 1 kabuğu
 ## yatayda daraltır (yuvarlak nesnenin kenarında görünmez duvar olmasın).
 static func make_solid(mi: MeshInstance3D, shrink := 1.0) -> StaticBody3D:
 	var parent := mi.get_parent() as Node3D
-	var hull := mi.mesh.create_convex_shape(true, false)
+	var kim := [mi.mesh.get_instance_id(), mi.mesh.get_surface_count()]      # ortak ağın (silindir, küre) kabuğu bir kez çıkarılır
+	if not _kabuk_nokta.has(kim):
+		_kabuk_nokta[kim] = (mi.mesh.create_convex_shape(true, false) as ConvexPolygonShape3D).points
 	var c := mi.mesh.get_aabb().get_center()
 	var pts := PackedVector3Array()
-	for p in hull.points:
+	for p: Vector3 in _kabuk_nokta[kim]:
 		var q := p if shrink == 1.0 else Vector3(c.x + (p.x - c.x) * shrink, p.y, c.z + (p.z - c.z) * shrink)
 		pts.append(mi.transform * q)
 	var shape := ConvexPolygonShape3D.new()
@@ -1442,6 +1409,8 @@ static func interactable(parent: Node3D, id: String, size: Vector3, pos: Vector3
 	shape.shape = bs
 	body.add_child(shape)
 	parent.add_child(body)
+	if id.begins_with("mg:") or id.begins_with("yi:"):      # yan oyun: eli doluya, kovalanana, süreli iştekine açılmaz
+		load("res://scripts/acikdunya/yan_is_kapi.gd").kur(body)
 	return body
 
 
