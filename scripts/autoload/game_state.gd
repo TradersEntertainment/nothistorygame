@@ -125,6 +125,7 @@ func _font_fallbacks() -> void:
 
 func _ready() -> void:
 	preload("res://scripts/autoload/fare.gd").odaksiz()
+	add_child(preload("res://scripts/level/donma_gunlugu.gd").new())      # ana iş 60 sn takılırsa nerede kaldığını user://donma.txt'ye yazar
 	_font_fallbacks()
 	var gunc := {"kaynak": "", "oto": false, "yalniz": false, "surum_yaz": false}
 	for arg in OS.get_cmdline_user_args():

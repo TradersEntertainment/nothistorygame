@@ -147,6 +147,7 @@ static func pump() -> void:
 ## Perde yokken force_draw YOK (yarım 3B sahne çizilir, frame_post_draw bekleyen eşyordamlar kurucunun ortasında uyanır).
 ## Otomatik testte process_events çağrılmaz (botların Input.parse_input_event olayları boşalmasın), yalnız saat tutulur;
 ## pencereli kanıt koşusu YUKLEME_OLAY=1 ile olayları işler. Yalnız ana iş parçacığı; iç içe çağrı yok.
+const Donma := preload("res://scripts/level/donma_gunlugu.gd")
 static var _kapsam := 0
 static var _kapsam_evre := ""
 static var _nabizda := false
@@ -158,6 +159,8 @@ static var _olay_n := 0          # ölçüm: olay işleme sayısı
 
 
 static func nabiz(kaynak := "") -> void:
+	if kaynak != "" and OS.get_thread_caller_id() == OS.get_main_thread_id():
+		Donma.son_is = kaynak      # donma günlüğü: oyun donarsa en son bu işteydi
 	if _kapsam <= 0 and current == null and not yerlesiyor and not _olc_acik:
 		return
 	if _once < 0:
