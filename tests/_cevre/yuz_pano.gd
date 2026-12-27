@@ -1,9 +1,9 @@
 extends Node3D
 ## YÜZ PANOSU: kadro modellerinin yüzü oyunun kendi malzemesi ve ışığıyla, istenen pozlarda (ağız A/O/E, göz kapalı…) yakından.
 ## bash C:/oyun/arac/yuz_pano.sh <etiket> --kim=a,b | hepsi | yamali  [--poz=-,A,O,E,K] [--ac=0;25] [--boy=230] [--sutun=2] [--sayfa=24]
-## Pozlar: "-" dinlenme, A O E ünlüler (LipSync.POZ), K gözler kapalı, Y göz yarı kapalı. Çıktı: kare/hareket/<etiket>_NN.jpg
+## Pozlar: "-" dinlenme, A O E ünlüler (LipSync.POZ), K gözler kapalı, k kaş vurgusu, Y göz yarı kapalı, < > v bebek ekranda sola, sağa, aşağı. Çıktı: kare/hareket/<etiket>_NN.jpg
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
-const SES := {"-": Vector3.ZERO, "K": Vector3.ZERO, "Y": Vector3.ZERO, "A": Vector3(1.0, 0.0, 0.25), "O": Vector3(0.70, 0.80, 0.0),
+const SES := {"-": Vector3.ZERO, "k": Vector3.ZERO, "K": Vector3.ZERO, "Y": Vector3.ZERO, "<": Vector3.ZERO, ">": Vector3.ZERO, "v": Vector3.ZERO, "A": Vector3(1.0, 0.0, 0.25), "O": Vector3(0.70, 0.80, 0.0),
 	"E": Vector3(0.68, 0.0, 0.80)}
 const GRUP := 6      # aynı anda kurulan kişi
 var _a := {}
@@ -181,6 +181,7 @@ func _poz(y, z: String) -> void:
 	var s: Vector3 = SES[z]
 	for k in Yuz.TUM_IFADE:
 		y.w[k] = 0.0
+	y.w["kas_kalk"] = Yuz.VUR_KAS if z == "k" else 0.0
 	y.w["agiz_ac"] = s.x * y.cene_a / maxf(y.konusma, 0.01)
 	y.w["agiz_o"] = s.y * y.kose_o
 	y.w["agiz_e"] = s.z * y.kose_e
@@ -195,6 +196,11 @@ func _poz(y, z: String) -> void:
 		if y.kirp:
 			y.kirp._koy(y.kirp.zorla)
 			if y.kirp.zorla > 0.0:
+				y.kirp._yaz_simdi()
+			if y.kirp.goz:
+				y.kirp.goz.zorla = {"<": Vector2(-0.42, 0.0), ">": Vector2(0.42, 0.0), "v": Vector2(0.2, -0.28)}.get(z, Vector2.ZERO)
+				y.kirp._goz_dt = 0.1
+				y.kirp._goz_uzak = 1.0
 				y.kirp._yaz_simdi()
 	y._uygula()
 	y._uzak_yaz()

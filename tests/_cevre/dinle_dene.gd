@@ -124,7 +124,27 @@ func _process(d: float) -> void:
 		var yy := LivePortrait.yuz_yonu(n)
 		var bas := atan2(yy.x, yy.z) if yy != Vector3.ZERO else _yaw(n.rig.head)      # görünen modelin yüzü
 		iz[a].append([kare, rad_to_deg(_yaw(n)), rad_to_deg(_yaw(n.rig.body)), rad_to_deg(bas),
-			absf(rad_to_deg(wrapf(bas - atan2(hedef.x, hedef.z), -PI, PI))), _ad(n.look_target), hud.line_open])
+			absf(rad_to_deg(wrapf(bas - atan2(hedef.x, hedef.z), -PI, PI))), _ad(n.look_target), hud.line_open,
+			rad_to_deg(bas + _goz(n)), _ayak(n), yy, saat, absf(rad_to_deg(wrapf(bas + _goz(n) - atan2(hedef.x, hedef.z), -PI, PI)))])
+
+
+## Göz bebeğinin başa göre açısı (goz_bak.gd: x bakanın sağına, yani kişinin soluna artı)
+func _goz(n: Node3D) -> float:
+	var g = n.get_node_or_null("GDeri")
+	if g == null or g._yuz == null or g._yuz.kirp == null or g._yuz.kirp.goz == null:
+		return 0.0
+	return g._yuz.kirp.goz.g.x
+
+
+func _ayak(n: Node3D) -> Array:
+	var g = n.get_node_or_null("GDeri")
+	if g == null or not (g.get("skel") is Skeleton3D):
+		return [Vector3.ZERO, Vector3.ZERO]
+	var o := []
+	for a in ["L_Foot", "R_Foot"]:
+		var i: int = g.skel.find_bone(a)
+		o.append(g.skel.global_transform * g.skel.get_bone_global_pose(i).origin if i >= 0 else Vector3.ZERO)
+	return o
 
 
 ## Her kişi için: başın, kökün, görünen gövdenin kımıldamaya başladığı kare; en hızlı an dönüşün neresinde; konuşana bakış payı
@@ -136,6 +156,24 @@ func ozet(l: Array) -> void:
 		var z: Array = iz[a].filter(func(x: Array) -> bool: return x[6])
 		if z.size() < 5:
 			continue
+		var goz := -1      # göz, baş ve gövdenin hedefe VARDIĞI kare (12° içine girdiği)
+		var bas_var := -1
+		var govde_var := -1
+		var ayak := -1
+		var don_en := 0.0      # başın en uzun kıpırtısız anı (yönü 0,8°'den az değişti)
+		var bi := 0
+		for i in range(1, z.size()):
+			if goz < 0 and z[i][11] < 12.0:
+				goz = z[i][0] - z[0][0]
+			if bas_var < 0 and z[i][4] < 12.0:
+				bas_var = z[i][0] - z[0][0]
+			if govde_var < 0 and absf(rad_to_deg(wrapf(deg_to_rad(z[i][2] - z[-1][2]), -PI, PI))) < 12.0:
+				govde_var = z[i][0] - z[0][0]
+			if ayak < 0 and maxf((z[i][8][0] as Vector3).distance_to(z[0][8][0]), (z[i][8][1] as Vector3).distance_to(z[0][8][1])) > 0.03:
+				ayak = z[i][0] - z[0][0]
+			if (z[i][9] as Vector3).angle_to(z[bi][9]) > deg_to_rad(0.8):
+				bi = i
+			don_en = maxf(don_en, z[i][10] - z[bi][10])
 		var bas := [-1, -1, -1]
 		for s in 3:
 			for i in range(1, z.size()):
@@ -150,5 +188,5 @@ func ozet(l: Array) -> void:
 				en = v
 				en_k = z[i][0] - z[0][0]
 		var bakan := z.filter(func(x: Array) -> bool: return x[4] < 30.0).size()
-		print("DENE   %-13s bakis=%-8s bas@%d kok@%d govde@%d don=%.0f enhizli=%.1f/kare@%d bakiyor=%%%d" % [a, z[-1][5], bas[2], bas[0], bas[1],
+		print("DENE   %-13s bakis=%-8s vardi goz@%d bas@%d govde@%d kalkti bas@%d kok@%d govde@%d ayak@%d donuk=%.1fsn don=%.0f enhizli=%.1f/kare@%d bakiyor=%%%d" % [a, z[-1][5], goz, bas_var, govde_var, bas[2], bas[0], bas[1], ayak, don_en,
 			rad_to_deg(wrapf(deg_to_rad(z[-1][2] - z[0][2]), -PI, PI)), en, en_k, 100 * bakan / z.size()])

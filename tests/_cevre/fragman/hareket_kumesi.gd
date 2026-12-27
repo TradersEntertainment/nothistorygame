@@ -19,4 +19,10 @@ const CLIPS := [
 			{"t": 0.0, "kam": [Vector3(0.9, 1.62, 13.0), Vector3(0.9, 0.95, 6.0), Vector3(0.9, 1.62, 13.0), Vector3(0.9, 0.95, 6.0), 40.0, 11.0]},
 			{"t": 0.0, "do": "yuruyenler(true)"},
 		]},
+	# 3 Dinleyen: Mehmed, Vlad ile Tolga'yı dinler; söz el değiştirdikçe önce gözü, sonra başı, sonra gövdesi döner (Edirne, 1444)
+	{"id": "mehmed_dinler", "ch": "17", "v": "edirne_policy", "pace": true, "pace_key": "D17E_R_03", "when": "said('D17E_V_POL')", "lead": 0.0,
+		"dur": 12.0, "wait": 4000.0, "tail": 0.0, "drive": "steps", "nohands": true, "cap": ["", ""], "steps": [
+			{"t": 0.0, "do": "_player().camera.set('fov', 24.0)"},
+			{"t": 0.0, "aim": ["sv('mehmed')", 1.2, 0.05]},
+		]},
 ]

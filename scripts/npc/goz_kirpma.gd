@@ -7,6 +7,7 @@ extends RefCounted
 ## "kapak_g > 0" sorusu kalır. Göz önündeki gözlük çerçevesi, saç ve miğfer derinlikle ayrılır (kapak_z), boyanmaz.
 
 const Veri := preload("res://scripts/npc/goz_kapak_veri.gd")
+const GozBak := preload("res://scripts/npc/goz_bak.gd")      # bakan göz bebeği: kapağın ölçülerini ve kare döngüsünü kullanır
 static var ACIK := not OS.has_environment("KIRPMA0")
 
 const UZAK := 15.0
@@ -53,9 +54,10 @@ vec4 kapak_boya(vec3 w) {
 		// göz yuvarlağının üstünde gerilen kapak: kirpik dibi ve kıvrım koyu, ortası açık
 		float v = clamp((p.y - us) / max(ust - us, 0.02), 0.0, 1.0);
 		float gl = p.y < us ? 0.85 : (0.72 + 0.37 * smoothstep(0.0, 0.45, v)) * (1.0 - 0.24 * smoothstep(0.62, 1.0, v));
-		float kal = max(0.016 + 0.020 * abs(tk - 0.5), 1.2 * y);
+		float kaz = 0.016 + 0.020 * abs(tk - 0.5);   // kirpik çizgisi: uzakta bir noktadan ince kalmaz (kesik kesik görünmez), genişledikçe solar
+		float kal = max(kaz, 2.6 * y);
 		float kir = (1.0 - smoothstep(kal * 0.45, kal, abs(p.y - us))) * smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.94, 1.0, t))
-			* min(1.0, kapak_g * 3.0) * 0.85;
+			* min(1.0, kapak_g * 3.0) * 0.85 * min(1.0, 1.35 * kaz / kal);
 		s = vec4(mix(c * gl, vec3(0.0103, 0.006, 0.0044), kir), ic * max(ort, kir));
 	}
 	return s;
@@ -70,6 +72,9 @@ var _zayif: WeakRef               # Yuz de bunu tutuyor (kirp): sıkı tutulsa k
 var yuz:                          # Yuz (g_deri_yuz.gd): skel, rig, g.model, g._bas_k, ad
 	get: return _zayif.get_ref() if _zayif else null
 var g := 0.0                      # şimdiki kapanma
+var goz: GozBak                   # null: bebeği seçilmeyen model, GOZBAK0
+var _goz_dt := 0.0
+var _goz_uzak := 99.0
 var _malz: Array = []
 var _ara := false
 var _yaz := false
@@ -103,7 +108,7 @@ static func ekle(kod: String) -> String:
 	}
 """)
 	kod = kod.replace("		EMISSION = (emission.rgb * emission_tex) * emission_energy;\n", "		EMISSION = (emission.rgb * mix(emission_tex, kapak_c.rgb, kapak_c.a)) * emission_energy;\n")
-	return kod.replace("void fragment() {", BILDIR + "void fragment() {")
+	return GozBak.ekle(kod.replace("void fragment() {", BILDIR + "void fragment() {"))
 
 
 ## Yüzü sade (ağız kontrastsız) modelin gölgelendiricisi: BaseMaterial3D'nin g_deri.gd'de kurulan ayarlarının eşi + kapak
@@ -154,6 +159,9 @@ func kur(y) -> void:
 	var bk := olc / float(v[0])
 	_yer = Transform3D(b.scaled(Vector3.ONE / olc), Vector3.ZERO) * Transform3D(Basis(), -(_bas + orta * bk))
 	_rng.seed = hash(y.kisi.get_instance_id())
+	if GozBak.var_mi(y.ad):
+		goz = GozBak.new()
+		goz.kur(y.ad, _rng.seed)
 	_huy = _rng.randf_range(0.85, 1.15)
 	_bek = _rng.randf_range(0.3, ARALIK.y)
 
@@ -164,6 +172,8 @@ static func _v3(a: Array) -> Vector3:
 
 ## Her kare (yüz kapısı açıkken). konusan: sözü sürüyor; satir: o anki satırın anahtarı (değişince ek kırpma)
 func adim(dt: float, uzak: float) -> void:
+	if goz:
+		_goz_adim(dt, uzak)
 	if zorla >= 0.0:
 		_koy(zorla)
 		return
@@ -222,6 +232,31 @@ func iste(gecikme := 0.0) -> void:
 func sifirla() -> void:
 	_t = -1.0
 	_koy(0.0)
+	if goz:
+		_goz_birak()
+
+
+## Bebek yakında her kare, çizimden hemen önce başın çizilen yerine göre döner (_yaz_simdi)
+func _goz_adim(dt: float, uzak: float) -> void:
+	if uzak > GozBak.UZAK or str(yuz.rig.activity) in UYKU:
+		_goz_birak()
+		return
+	if not _ara:
+		_bul()
+	if _malz.is_empty():
+		return
+	_goz_dt += dt
+	_goz_uzak = uzak
+	_siraya()
+
+
+func _goz_birak() -> void:
+	_goz_dt = 0.0
+	if goz.g == Vector2.ZERO:
+		return
+	goz.g = Vector2.ZERO
+	for m: ShaderMaterial in _malz:
+		m.set_shader_parameter("goz_ofs", Vector2.ZERO)
 
 
 func _koy(yeni: float) -> void:
@@ -236,6 +271,10 @@ func _koy(yeni: float) -> void:
 		for m: ShaderMaterial in _malz:
 			m.set_shader_parameter("kapak_g", 0.0)
 		return
+	_siraya()
+
+
+func _siraya() -> void:
 	if DisplayServer.get_name() == "headless":
 		_yaz_simdi()
 		return
@@ -258,8 +297,15 @@ static func _tum() -> void:
 
 func _yaz_simdi() -> void:
 	var sk: Skeleton3D = yuz.skel
-	var m := Projection(_yer * (sk.global_transform * sk.get_bone_global_pose(yuz._bas_i) * _hd).affine_inverse())
+	var d := _yer * (sk.global_transform * sk.get_bone_global_pose(yuz._bas_i) * _hd).affine_inverse()
+	var m := Projection(d)
+	var gz := goz != null and _goz_dt > 0.0
+	if gz:
+		goz.adim(_goz_dt, yuz, d, _goz_uzak)
+		_goz_dt = 0.0
 	for x: ShaderMaterial in _malz:
+		if gz:
+			x.set_shader_parameter("goz_ofs", goz.ofs())
 		x.set_shader_parameter("kapak_m", m)
 		x.set_shader_parameter("kapak_g", g)
 
@@ -285,6 +331,8 @@ func _bul() -> void:
 				m.set_shader_parameter("kapak_sol", pr[0])
 				m.set_shader_parameter("kapak_sag", pr[1])
 				m.set_shader_parameter("kapak_doku", _renk(yuz.ad))
+				if goz:
+					goz.bagla(m, yuz.ad)
 				_malz.append(m)
 
 

@@ -1,6 +1,7 @@
 extends Node
-## DİNLEYENLER: biri konuşurken çevresindekiler dinler. Herkes kendi gecikmesiyle önce başını sonra gövdesini konuşana çevirir, öbek
-## sonunda kimi başını sallar, kimi bir an başka yere bakar; konuşan da sözünü söylediği kişiye bakar. Tek satırla kurulur, kendi yaşar:
+## DİNLEYENLER: biri konuşurken çevresindekiler dinler. Herkes kendi gecikmesiyle önce gözünü, sonra başını, sonra gövdesini konuşana
+## çevirir; öbek sonunda kimi başını sallar, kimi bir an başka yere bakar. Kimse 2 sn'den uzun donmaz, iki kişi aynı anda kıpırdamaz.
+## Konuşan da sözünü söylediği kişiye bakar. Tek satırla kurulur, kendi yaşar:
 ##   var d := Dinle.kur(self, [a, b, c], konusan)          # Person ya da Soldier listesi; konuşan herhangi bir Node3D (oyuncu, kamera)
 ##   d.dinle([a, b, c], baskasi, {"muhatap": a, "obekler": [1.2, 3.4]}); d.birak()      # söz el değiştirdi; söz bitti (BIRAK sn sonra dağılırlar)
 ## Ayar: "muhatap" konuşanın baktığı; "obekler" öbek sonları (sn; yoksa OBEK'te bir); "genel" bölümün herkese verdiği olağan bakış (oyuncu):
@@ -25,6 +26,12 @@ const ONAY_ARA := 1.4                # aynı kişi en az bu arayla sallar
 const KACIS := 0.15                  # öbek sonunda kısa süre başka yere bakma olasılığı
 const KACIS_SN := Vector2(0.8, 1.4)
 const GEZ := 0.2                     # konuşan öbek sonunda bir öteki dinleyene bakar
+const KIP := Vector2(1.1, 1.9)       # sn: dinleyenin iki küçük hareketi arası (baş biraz döner, eğilir ya da onaylar); 2 sn'den uzun donmaz
+const KIP_YAN := Vector2(0.04, 0.11) # rad: o harekette başın yana ve yukarı-aşağı payı; göz konuşanda kalır
+const KIP_DIK := 0.06
+const KIP_ONAY := 0.25
+const KIP_ARA := 0.3                 # sn: iki dinleyen aynı anda kıpırdamaz
+const KAC_BAS := 0.6                 # kaçamak bakışta göz tam gider, baş bu kadar
 const IS_PAY := 0.5                  # işi olanın başı bu kadar döner
 const ARKA := 2.0                    # rad: yalnız başını çevirebilen, bundan arkadakine bakmaz
 const TAM_IS := ["arms_folded", "hands_behind", "sit", "sit_ground", "sit_astride", "bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik",
@@ -47,6 +54,8 @@ var _kendi_obek := 1.6
 var _birak := -1.0                   # ≥ 0: söz bitti, bu kadar sonra dağılırlar
 var _genel: Node3D
 var _taze := 0
+var _sa := 0.0
+var _kip_son := -9.0                 # en son hangi anda biri kıpırdadı
 var _rng := RandomNumberGenerator.new()
 
 
@@ -132,7 +141,8 @@ func _ekle(k: Node3D, hedef: Node3D, bekle: float, eski: Dictionary) -> void:
 	var e: Dictionary = eski.get(k, {})
 	var ayni: bool = e.get("hedef") == hedef and not e.get("gider", false)
 	_k[k] = {"tur": t, "kat": IS_PAY if isli and k != konusan else 1.0, "bekle": 0.0 if ayni else bekle, "hedef": e.get("hedef"), "yeni": hedef,
-		"kac": Vector3.INF, "kac_t": 0.0, "onay_t": float(e.get("onay_t", 0.0)), "gider": false}
+		"kac": Vector3.INF, "kac_t": 0.0, "onay_t": float(e.get("onay_t", 0.0)), "gider": false,
+		"kay": e.get("kay", Vector2.ZERO), "kip_t": float(e.get("kip_t", _rng.randf_range(0.4, KIP.y)))}
 
 
 ## Söz bitti: bakışlar sn sonra kişi kişi dağılır; o arada yeni söz gelirse hiç dağılmadan ona dönerler
@@ -156,6 +166,7 @@ func _process(dt: float) -> void:
 		set_process(false)
 		return
 	_t += dt
+	_sa += dt
 	if _birak >= 0.0 and not (tut.is_valid() and tut.call()):
 		_birak -= dt
 		if _birak < 0.0:
@@ -196,8 +207,28 @@ func _process(dt: float) -> void:
 			continue
 		elif e["hedef"] != e["yeni"]:
 			_dondu(k, e)
+		_kipir(k, e, dt)
 		if taze:
 			_bas(k, e)
+
+
+## Dinleyen donmaz: kendi zamanında başını biraz oynatır ya da hafifçe onaylar. Sırayladır, iki kişi aynı anda başlamaz
+func _kipir(k: Node3D, e: Dictionary, dt: float) -> void:
+	if k == konusan:      # konuşanın başı ve gövdesi KonusGovde'nin
+		return
+	e["kip_t"] = float(e["kip_t"]) - dt
+	if float(e["kip_t"]) > 0.0 or float(e["kac_t"]) > 0.0 or _sa - _kip_son < KIP_ARA:
+		return
+	_kip_son = _sa
+	e["kip_t"] = _rng.randf_range(KIP.x, KIP.y)
+	var r = k.get("rig")
+	if float(e["onay_t"]) <= 0.0 and _rng.randf() < KIP_ONAY and r.has_method("onay"):
+		r.onay(_rng.randf_range(ONAY_GUC.x, ONAY_GUC.y) * 0.7, 0.0)
+		e["onay_t"] = ONAY_ARA
+		return
+	var eski: Vector2 = e["kay"]
+	var yan := -signf(eski.x) if eski.x != 0.0 else (1.0 if _rng.randf() < 0.5 else -1.0)
+	e["kay"] = Vector2(yan * _rng.randf_range(KIP_YAN.x, KIP_YAN.y), _rng.randf_range(-KIP_DIK, KIP_DIK))
 
 
 ## Gecikmesi doldu: artık yeni konuşana bakıyor
@@ -240,7 +271,18 @@ func _bas(k: Node3D, e: Dictionary) -> void:
 	var r := k.get("rig") as Rig
 	if r == null or r.head == null or r.lock > 0 or not is_instance_valid(e["hedef"]):
 		return
-	var h: Vector3 = e["kac"] if float(e["kac_t"]) > 0.0 and e["kac"] != Vector3.INF else Donus.bas_yeri(e["hedef"], r.head.global_position.y)
+	var kafa := r.head.global_position
+	var h := Donus.bas_yeri(e["hedef"], kafa.y)
+	var goz := h
+	var kay: Vector2 = e["kay"]
+	if float(e["kac_t"]) > 0.0 and e["kac"] != Vector3.INF:
+		goz = e["kac"]
+		var v1 := (h - kafa).normalized()
+		var v2 := (goz - kafa).normalized()
+		h = kafa + v1.slerp(v2, KAC_BAS) * 2.0 if v1.dot(v2) > -0.95 and v1.is_normalized() and v2.is_normalized() else goz
+	elif kay != Vector2.ZERO and k != konusan:
+		var v := (h - kafa).rotated(Vector3.UP, kay.x)
+		h = kafa + v + Vector3(0, kay.y * v.length(), 0)
 	var kat: float = e["kat"]
 	if int(e["tur"]) == 1:
 		var b := k.global_transform.basis.orthonormalized()
@@ -251,7 +293,7 @@ func _bas(k: Node3D, e: Dictionary) -> void:
 		if kat < 1.0:
 			var u := Vector2(y.x, y.z).length()
 			h = r.head.global_position + b * Vector3(sin(a * kat) * u, y.y * kat, cos(a * kat) * u)
-	Donus.bak_yaz(k, h, BAK)
+	Donus.bak_yaz(k, h, BAK, goz)
 
 
 ## Öbek sonları: onay, kaçamak bakış, konuşanın öteki dinleyene bakması
@@ -264,6 +306,7 @@ func _obek_bak() -> void:
 		if _oi >= _obek.size() or _t < float(_obek[_oi]):
 			return
 		_oi += 1
+	var n := 0      # öbek sonunda kıpırdayanlar sırayla
 	for k: Variant in _k:
 		if not is_instance_valid(k):
 			continue
@@ -277,8 +320,10 @@ func _obek_bak() -> void:
 			continue
 		var r = k.get("rig")
 		if _rng.randf() < ONAY and float(e["onay_t"]) <= 0.0 and r.has_method("onay"):
-			r.onay(_rng.randf_range(ONAY_GUC.x, ONAY_GUC.y), _rng.randf_range(ONAY_GEC.x, ONAY_GEC.y))
+			r.onay(_rng.randf_range(ONAY_GUC.x, ONAY_GUC.y), _rng.randf_range(ONAY_GEC.x, ONAY_GEC.y) + KIP_ARA * n)
 			e["onay_t"] = ONAY_ARA
+			e["kip_t"] = _rng.randf_range(KIP.x, KIP.y) + KIP_ARA * n
+			n += 1
 		elif _rng.randf() < KACIS:
 			var o := _baska(k, konusan) if _rng.randf() < 0.5 else Vector3.INF
 			if o == Vector3.INF:      # önüne, biraz yana ve aşağı

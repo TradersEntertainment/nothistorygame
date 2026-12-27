@@ -17,6 +17,9 @@ const BAK_TAZE := 0.3                # rig.stare_t'ye yazılan süre
 const BAK_ARA := Vector2(5.0, 8.5)   # konuşma yokken bakış bu kadar sürer, sonra BAK_BOS kadar bırakılır (dik dik bakmasın)
 const BAK_BOS := 1.2
 const BAK_HIZA := 0.2                # rad: gövdesi hedefe bundan yan duran bakışını bırakmaz (ölü bölgede baş gövdenin yerine döner)
+const GOZ_ONCE := 0.1                # sn: göz yeni yere sıçrar, baş bu kadar sonra kalkar (gövde BEKLE, ayak gövdeden sonra)
+const GOZ_ESIK := 0.14               # rad: bundan yakın yeni yere baş beklemeden döner
+const GozBak := preload("res://scripts/npc/goz_bak.gd")
 const BAK_IS := ["", "sit", "sit_ground", "bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "otur_tabure", "arms_folded", "hands_behind"]
 
 const OTURAN := ["sit", "sit_ground", "sit_astride", "bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "otur_tabure", "write_desk"]
@@ -29,12 +32,14 @@ class Durum:
 	var donuyor := false
 	var kare := -99
 	var no := 0                      # Donus.cevir: araya başka dönüş girerse eskisi bırakır
+	var goz_t := -1.0                # göz bu saatte yeni yere sıçradı, baş bekliyor
 	var bak := Vector3.INF           # bak_yaz'ın son yazdığı nokta: başka biri yazdıysa ona dokunulmaz
 
 static var _d := {}                  # kişi kimliği → Durum
 static var _kam_kare := -1
 static var _kam_vp := 0
 static var _kam := Vector3.INF
+static var _saat_kare := -1
 static var _saat := 0.0              # oyun saati (sn): duvar saatiyle film çekiminde ve takılmada bakış aralığı bozulur
 
 
@@ -51,6 +56,14 @@ static func _al(kisi: Node3D) -> Durum:
 	return s
 
 
+static func saat(kisi: Node) -> float:
+	var f := Engine.get_process_frames()
+	if f != _saat_kare:
+		_saat_kare = f
+		_saat += kisi.get_process_delta_time()
+	return _saat
+
+
 ## Bir şeyin içinde duran ya da oturan: gövdesi dönerse bacağı, eteği kabın dışına çıkar
 static func kapta(kisi: Node) -> bool:
 	return ACIK and (kisi.get_meta(&"kapta", false) == true or kisi.has_node(^"KapIci") or kisi.has_node(^"SeatTwist"))
@@ -65,8 +78,7 @@ static func eski_mi(kisi: Node3D) -> bool:
 		return true
 	var f := Engine.get_process_frames()
 	var vp := kisi.get_viewport() if kisi.is_inside_tree() else null
-	if f != _kam_kare:
-		_saat += kisi.get_process_delta_time()
+	saat(kisi)
 	var vid := vp.get_instance_id() if vp else 0
 	if f != _kam_kare or vid != _kam_vp:      # portre odasındaki kişi önce sorarsa onun kamerası sahnedekilere ölçü olmasın
 		_kam_kare = f
@@ -161,12 +173,25 @@ static func bas_yeri(hedef: Node3D, bakan_y := INF) -> Vector3:
 
 
 ## Başın bakacağı noktayı yazan ortak kapı. Sokak gözü (stare_t > 0,6) ya da az önce başka bir parça (sohbet halkası, bölüm) yazdıysa
-## dokunmaz, false döner: iki yazan başı iki hedef arasında gidip getirirdi
-static func bak_yaz(kisi: Node3D, yer: Vector3, sure: float) -> bool:
+## dokunmaz, false döner: iki yazan başı iki hedef arasında gidip getirirdi. Göz hemen, baş GOZ_ONCE sonra döner; goz: göz başka yerdeyse
+static func bak_yaz(kisi: Node3D, yer: Vector3, sure: float, goz := Vector3.INF) -> bool:
 	var g := kisi.get("rig") as Rig
 	var s := _al(kisi)
 	if g == null or g.stare_t > 0.6 or (g.stare_t > 0.05 and g.bak_yer != s.bak):
 		return false
+	GozBak.bak(kisi, yer if goz == Vector3.INF else goz, sure)
+	var sa := saat(kisi)
+	var bas := g.head.global_position
+	var suren: bool = g.stare_t > 0.0 and g.bak_yer == s.bak and s.bak != Vector3.INF
+	var simdi: Vector3 = s.bak - bas if suren else kisi.global_transform.basis.z
+	if simdi.length_squared() > 0.01 and (yer - bas).length_squared() > 0.01 and simdi.angle_to(yer - bas) > GOZ_ESIK:
+		if s.goz_t < 0.0 or sa - s.goz_t > GOZ_ONCE * 6.0:
+			s.goz_t = sa
+		if sa - s.goz_t < GOZ_ONCE:
+			if suren:
+				g.stare_t = sure
+			return true
+	s.goz_t = -1.0
 	g.bak_yer = yer
 	g.stare_t = sure
 	s.bak = yer
