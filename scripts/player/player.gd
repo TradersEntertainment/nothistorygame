@@ -1870,7 +1870,7 @@ func hold_model(model: Node3D) -> void:
 
 
 ## Geniş ve yatık yük (tepsi): iki avuç altında, yan kenarlarında (sol el köşesinden tutuyor, sağ el boşta açık duruyordu)
-func _tepsi_tut(m: Node3D) -> void:
+func _tepsi_tut(m) -> void:      # tipsiz: aynı karede silinen tepsiyi motor tipli parametreye vermiyor
 	if not is_inside_tree():
 		return
 	await get_tree().process_frame

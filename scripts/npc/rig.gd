@@ -5411,7 +5411,7 @@ func _agiz_yeri() -> Array:
 	return [head.global_position + owner.global_basis * Vector3(0, -0.06, 0.13), ileri]
 
 
-func _yudum(t: float, solda: bool, kap: Node3D) -> void:
+func _yudum(t: float, solda: bool, kap) -> void:      # kap tipsiz: içerken silinen kabı motor tipli parametreye vermiyor, el havada kalıyordu
 	var kol := arm_l if solda else arm_r
 	var dirsek := elbow_l if solda else elbow_r
 	if kol == null or dirsek == null or head == null or not owner.is_inside_tree():
