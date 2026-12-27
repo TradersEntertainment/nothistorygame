@@ -17,7 +17,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Isik := preload("res://scripts/level/isik.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const Talim := preload("res://scripts/kum/birlik_talim.gd")
-const SURUM := 13
+const SURUM := 15
 const FPS := 12.0
 const BOY_EN_AZ := 0.95
 const BOY_PAY := 0.1
@@ -38,7 +38,7 @@ const YORGUN_A := [0.78, -1.2, -1.05, 0.12, 0.05, -0.8, -0.75, -0.4, -0.35, -0.0
 const YORGUN_B := [0.7, -1.1, -0.95, 0.12, 0.05, -0.74, -0.69, -0.42, -0.37, -0.02, 0.0, -0.36]
 
 ## Klip tarifleri. tur: "rig" (Rig'in kendi boşta/yürüyüş hareketi; hiz m/sn), "ual" (LimbAnim klibi), "poz" (anahtar duruşlar [[t 0..1, duruş]…]),
-## "is" (Rig işi), "hamle" (mızrak dürtüşü [[t, h]…]), "talim" (tüfek talimi). d: döngü
+## "is" (Rig işi; k: iş ya da çizelgesi [[0..1, iş]…]; "ek" verilirse baş ve gövde ona biner, "d" ise sonu başına dikilir, "isin": işin oturması için önden geçen sn), "hamle" (mızrak dürtüşü [[t, h]…]), "talim" (tüfek talimi). d: döngü
 ## ek: klibin üstüne binen küçük hareket (_ek_koy). bas: [[t, sağa sola, aşağı yukarı]…] başın bakışı; agir: ağırlığı bir bacaktan öbürüne verme (m);
 ##   evre: ağırlığın başladığı yer; govde: gövdenin yana dönüşü; ayak: [sol, sağ] bacağın öne açısı (rad), duran erin basışı;
 ##   kol: [sol öne, sol içe, sağ öne, sağ içe] (rad) kolların düzeltmesi
@@ -53,8 +53,8 @@ const EK_KONUS_L := {"bas": [[0.0, 0.9, 0.02], [0.15, 0.98, 0.0], [0.3, 0.95, 0.
 const TEMEL := {
 	"dur": {"tur": "rig", "n": 61, "d": true, "isin": 2.0, "ek": EK_A},
 	"dur2": {"tur": "rig", "n": 61, "d": true, "isin": 3.1, "ek": EK_B},
-	"konus_r": {"tur": "rig", "n": 61, "d": true, "isin": 2.6, "ek": EK_KONUS_R},
-	"konus_l": {"tur": "rig", "n": 61, "d": true, "isin": 3.7, "ek": EK_KONUS_L},
+	"konus_r": {"tur": "is", "k": [[0.0, "sohbet_el"], [0.5, "sohbet_dinle"]], "sn": 6.0, "n": 61, "d": true, "isin": 2.6, "ek": EK_KONUS_R},      # eliyle anlatır; silahlı eli yerinde
+	"konus_l": {"tur": "is", "k": [[0.0, "sohbet_dinle"], [0.5, "sohbet_el"]], "sn": 6.0, "n": 61, "d": true, "isin": 2.6, "ek": EK_KONUS_L},
 	"yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.45},
 	"kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6},
 	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6, "n": 15},
@@ -168,6 +168,8 @@ static func _model(tanim: Dictionary) -> String:
 
 static func _bitir(tanim: Dictionary, key: String, ham: Dictionary) -> F:
 	var f := _kur(ham, GDeriPisir.malzeme(_model(tanim))) if not ham.is_empty() else null
+	if f != null:
+		f.malz.set_shader_parameter("b_beyaz", GDeriPisir.beyaz_uv(_model(tanim)))
 	if f != null and ham.has("at"):
 		var a: Dictionary = (ham["at"] as Dictionary).merged({"klip": ham["klip"], "bayrak": [], "agiz": Vector3.ZERO})
 		f.at = _kur(a, _at_malz(tanim["at"]))
@@ -475,7 +477,7 @@ static func _deri_isle(o: Parca, arr: Array, b0: int, uvc: Callable, ton: Color)
 		o.v.append(v[k])
 		o.n.append(nr[k] if nr.size() > k else Vector3.UP)
 		var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
-		o.c.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))
+		o.c.append(ton if ka < 237 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))
 		o.u.append(uvc.call(uv[k] if uv.size() > k else Vector2.ZERO))
 		# En ağır 4 kemik
 		var ag := []
@@ -572,6 +574,25 @@ static func _govdeyle(r: Rig, dik: Vector3, x: Transform3D) -> Transform3D:
 	return ust * r.body.transform * Transform3D(Basis.IDENTITY, dik).affine_inverse() * ust.affine_inverse() * x
 
 
+## Duran erin gövdesi ve bacakları klip boyunca ilk duruşta kalır: Rig'in boşta salınımı ayağı yerde 15 cm kaydırıyordu (ağırlığı "ek" verir)
+static func _basis_sabit(s: Dictionary, r: Rig, ek: Dictionary) -> void:
+	var ay: Array = ek.get("ayak", [0.0, 0.0])
+	# Gövde 1,5 cm çökük: GDeri ayağı o zaman bebeğin (yerinde duran) bileğine basar; yoksa açıdan hesaplıyor, ayak 6-13 cm geziyordu
+	s["alt"] = [[r.body, Vector3(0, -0.015, 0), Vector3.ZERO], [r.leg_l, r.leg_l.position, Vector3(-float(ay[0]), 0, -0.05)], [r.leg_r, r.leg_r.position, Vector3(-float(ay[1]), 0, 0.05)],
+		[r.knee_l, r.knee_l.position, Vector3(0.05, 0, 0)], [r.knee_r, r.knee_r.position, Vector3(0.05, 0, 0)]]
+
+
+## İş klibinin adı: düz yazı ya da çizelge [[0..1, iş]…] (o andan sonra o iş; kol arada kendi hızıyla iner kalkar)
+static func _is_adi(k: Variant, f: float) -> String:
+	if not k is Array:
+		return str(k)
+	var ad := str(k[0][1])
+	for q: Array in k:
+		if f >= float(q[0]):
+			ad = str(q[1])
+	return ad
+
+
 ## Klibin "ek" hareketiyle birlikte satır: kişiye bindirilir, yazılır, kişi eski hâline döner (Rig ve talim kendi hareketini sürdürür)
 static func _satir_ek(s: Dictionary, parca: Parca, t: Dictionary, f: float) -> PackedFloat32Array:
 	var ek: Dictionary = t.get("ek", {})
@@ -585,7 +606,7 @@ static func _satir_ek(s: Dictionary, parca: Parca, t: Dictionary, f: float) -> P
 	for e: Array in s.get("alt", []):
 		(e[0] as Node3D).position = e[1]
 		(e[0] as Node3D).rotation = e[2]
-	_ek_koy(r, ek, s.get("kol", []), fposmod(f, 1.0))
+	_ek_koy(r, ek, s.get("kol", []) if str(t["tur"]) != "is" else [], fposmod(f, 1.0))      # iş duruşunun kolu kendinindir
 	var o := _satir(s, parca)
 	for e: Array in eski:
 		(e[0] as Node3D).position = e[1]
@@ -937,13 +958,8 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 			if talim != null and t.has("talim"):
 				talim.yuruyor = true
 				talim.yap(str(t["talim"]), 0.0)
-			var alt := []      # duran erin gövdesi ve bacakları ilk duruşta kalır: Rig'in boşta salınımı ayağı yerde 15 cm kaydırıyordu (ağırlığı "ek" verir)
 			if v <= 0.0:
-				var ay: Array = (t.get("ek", {}) as Dictionary).get("ayak", [0.0, 0.0])
-				# Gövde 1,5 cm çökük: GDeri ayağı o zaman bebeğin (yerinde duran) bileğine basar; yoksa açıdan hesaplıyor, ayak 6-13 cm geziyordu
-				alt = [[r.body, Vector3(0, -0.015, 0), Vector3.ZERO], [r.leg_l, r.leg_l.position, Vector3(-float(ay[0]), 0, -0.05)], [r.leg_r, r.leg_r.position, Vector3(-float(ay[1]), 0, 0.05)],
-					[r.knee_l, r.knee_l.position, Vector3(0.05, 0, 0)], [r.knee_r, r.knee_r.position, Vector3(0.05, 0, 0)]]
-			s["alt"] = alt
+				_basis_sabit(s, r, t.get("ek", {}))
 			var ek := 3 if v > 0.0 else 12      # boşta hareket kendiliğinden dönmez: sonu başına karıştırılır
 			for i in n + ek:
 				if i > 0:
@@ -1018,15 +1034,27 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 					r.update(0.1, false, false)
 				if yay:
 					yay.rotation.x = 1.45
-			for i in n:
-				r.activity = str(t["k"]) if tur == "is" or i < 2 else ""
+			var is_ek: Dictionary = t.get("ek", {})
+			if tur == "is" and t.has("isin"):      # kol kalkarken klibin ilk karesine girmesin
+				r.activity = _is_adi(t["k"], 1.0)      # döngünün başı sonuna otursun
+				for _a in ceili(float(t["isin"]) / 0.05):
+					r.update(0.05, false, false)
+			if is_ek.has("ayak"):
+				_basis_sabit(s, r, is_ek)
+			var dik_n := 12 if dongu and not is_ek.is_empty() else 0
+			for i in n + dik_n:
+				r.activity = _is_adi(t["k"], float(i % (n - 1)) / float(n - 1) if dongu else float(i) / float(n - 1)) if tur == "is" or i < 2 else ""
 				for _a in 2:
-					r.update(sn / float(n - 1) * 0.5 * 1.6, false, false)
+					r.update(sn / float(n - 1) * 0.5 * (1.6 if is_ek.is_empty() else 1.0), false, false)
 				if yay:
-					yay.rotation.x = lerpf(yay.rotation.x, 1.45 if r.activity != "" else 0.0, 0.42)
-				out.append(_satir(s, parca))
+					yay.rotation.x = lerpf(yay.rotation.x, 1.45 if r.activity != "" and is_ek.is_empty() else 0.0, 0.42)
+				out.append(_satir_ek(s, parca, t, float(i) / float(n - 1)))
 				if s["bol"]:
 					await _nefes(s)
+			if dik_n > 0:
+				_dikis(out, n, dik_n, s)
+			s.erase("alt")
+			s.erase("dip")
 			r.activity = ""
 		"hamle":
 			r.lock = 0
@@ -1499,6 +1527,7 @@ uniform sampler2D b_kemik : filter_linear, repeat_disable;
 uniform float b_ara = 1.0;
 uniform float b_boy = 1.0;
 uniform vec4 b_klip[32];
+uniform vec2 b_beyaz = vec2(-9.0);      // eldeki eşyanın ve uzak basamağın doku yeri (rengi köşesindedir)
 mat4 b_mat(float kemik, float satir) {
 	float w = 1.0 / float(textureSize(b_kemik, 0).x);
 	float y = (satir + 0.5) / b_boy;
@@ -1589,6 +1618,8 @@ static func _golgelendirici(kod: String) -> Shader:
 	var son := Isik._govde_sonu(kod, a)
 	var govde := kod.substr(a + 1, son - a - 1)
 	govde = govde.replace("MODELVIEW_MATRIX", "(VIEW_MATRIX * b_dun)").replace("MODEL_NORMAL_MATRIX", "mat3(b_dun)").replace("MODEL_MATRIX", "b_dun")
+	if "isg_ao" in govde:      # ortak ışık tahta rengini ten sanıyordu: tüfek kundağı ve mızrak sapı turuncu parlıyor, uzakta yüz kızarıyordu
+		govde += "	if (distance(UV, b_beyaz) < 0.001) isg_ao.y = 0.0;\n"
 	var s := Shader.new()
 	s.code = kod.substr(0, v) + KOSE_BAS + "void vertex() {" + KOSE_IC + govde + KOSE_SON + "}" + kod.substr(son + 1)
 	_golge[h] = s

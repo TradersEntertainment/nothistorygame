@@ -62,6 +62,8 @@ func _ready() -> void:
 			continue
 		printerr("FIGUR %s  %d ms  ucgen %s  doku %dx%d" % [t, Time.get_ticks_msec() - t0, f.ucgen, f.doku.get_width(), f.doku.get_height()])
 		_sagla(f, str(t["silah"]))
+		if not "isg_ao.y = 0.0" in f.malz.shader.code or (f.malz.get_shader_parameter("b_beyaz") as Vector2).x < 0.0:
+			kusur.append("%s: eldeki eşyanın rengi ten sayılıyor" % t["model"])
 		if yer != "":
 			await _cek(f, str(t["silah"]).replace(":", "_"))
 	printerr("FIGURTEST ", "PASS" if kusur.is_empty() else "FAIL %s" % [kusur])

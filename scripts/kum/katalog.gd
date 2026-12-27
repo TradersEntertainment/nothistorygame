@@ -118,7 +118,7 @@ static func _r(kimlik: String, tr_: String, en: String, kategori: String, kurucu
 		ek := {}) -> Dictionary:
 	var k := {"kimlik": kimlik, "ad": {"tr": tr_, "en": en}, "kategori": kategori, "sinif": "tekil", "kurucu": kurucu,
 		"ayak_izi": iz, "yerlesme": {"zemine_otur": true, "egim_sinir": 12.0, "gomme": 0.0}, "carpisma": carp,
-		"carpisma_not": "", "lod": [0, 1, 2], "ayarlar": {}, "olcek_kilit": false, "olcek_aralik": [0.5, 2.0], "not": ""}
+		"carpisma_not": "", "lod": [0, 1, 2], "ayarlar": {}, "olcek_kilit": false, "olcek_aralik": [0.5, 2.0], "not": "", "kod_notu": ""}
 	for a: String in ek.keys():
 		if a == "yerlesme":
 			(k["yerlesme"] as Dictionary).merge(ek[a], true)
@@ -160,22 +160,22 @@ static func _tanimla() -> Array:
 			{"ayarlar": {"tur": _sec(["buyuk", "pasa", "catma", "can", "koni"], "buyuk"),
 				"renk": _sec(["beyaz", "krem", "turuncu"], "beyaz")}, "olcek_aralik": [0.7, 1.4], "donem": ["1453"],
 			"carpisma_not": "Gergi ipleri ve kazıklar görsel kutuda, çarpışmada yok (oyundaki çadırlar da öyle).",
-			"not": "OrdugahCadir.ekle (otağ/oba ile aynı malzeme, kumaş nefes alır). Ölçü _tur sx/sz."}),
+			"kod_notu": "OrdugahCadir.ekle (otağ/oba ile aynı malzeme, kumaş nefes alır). Ölçü _tur sx/sz."}),
 		_r("ev_sira", "Sıra ev", "Row house", "yapi", "_kur_ev", Vector2(6.0, 9.0), "IstEvler.shapes",
-			{"carpisma_not": ev_carp, "ayarlar": {"kat": _sec([1, 2], 2)}, "olcek_kilit": true, "lod": [0, 1, 2], "not": ev_not}),
+			{"carpisma_not": ev_carp, "ayarlar": {"kat": _sec([1, 2], 2)}, "olcek_kilit": true, "lod": [0, 1, 2], "kod_notu": ev_not}),
 		_r("ev_dukkan", "Dükkânlı ev", "House with shop", "yapi", "_kur_ev", Vector2(7.0, 10.0), "IstEvler.shapes",
-			{"carpisma_not": ev_carp, "ayarlar": {"kat": _sec([1, 2], 1)}, "olcek_kilit": true, "not": ev_not}),
+			{"carpisma_not": ev_carp, "ayarlar": {"kat": _sec([1, 2], 1)}, "olcek_kilit": true, "kod_notu": ev_not}),
 		_r("ev_kule", "Kule ev", "Tower house", "yapi", "_kur_ev", Vector2(6.0, 11.0), "IstEvler.shapes",
 			{"carpisma_not": ev_carp, "olcek_kilit": true, "yerlesme": {"gomme": 1.6},
-			"not": ev_not + " Dış taş merdivenin ayağı sur dibine iner (ağ kökenin 1,6 m altına): düz ovada gövde tabanı zeminde, merdiven ayağı zemin altında (bilinçli gömme)."}),
+			"kod_notu": ev_not + " Dış taş merdivenin ayağı sur dibine iner (ağ kökenin 1,6 m altına): düz ovada gövde tabanı zeminde, merdiven ayağı zemin altında (bilinçli gömme)."}),
 		_r("ev_kulube", "Kulübe", "Hut", "yapi", "_kur_ev", Vector2(5.0, 6.0), "IstEvler.shapes",
-			{"carpisma_not": ev_carp, "olcek_kilit": true, "not": ev_not}),
+			{"carpisma_not": ev_carp, "olcek_kilit": true, "kod_notu": ev_not}),
 		_r("agac", "Ağaç", "Tree", "bitki", "_kur_agac", Vector2(1.0, 1.0), "gövde silindiri",
 			{"sinif": "serpme", "ayarlar": {"tur": _sec(["servi", "cinar", "zeytin", "dut", "nar", "incir", "defne", "erguvan",
 				"badem", "kiraz", "ihlamur", "fistik_cami"], "servi")}, "lod": [0, 1, 2], "olcek_aralik": [0.6, 1.4],
 			"yerlesme": {"gomme": 0.3, "egim_sinir": 30.0},
 			"carpisma_not": "Yalnız gövde silindiri (taç çarpışmasız; oyundaki ağaçlarla aynı).",
-			"not": "BitkiKit.dugum. Tohum etkisiz (ağ türe göre sabit): çeşitlilik yaw ve ölçekle. Kök tabanı bilerek 0,25 m gömük (bitki kiti kuralı)."}),
+			"kod_notu": "BitkiKit.dugum. Tohum etkisiz (ağ türe göre sabit): çeşitlilik yaw ve ölçekle. Kök tabanı bilerek 0,25 m gömük (bitki kiti kuralı)."}),
 		_r("fici", "Fıçı", "Barrel", "esya", "_kur_esya", Vector2(0.8, 0.8), "Props.solid_model",
 			{"ayarlar": {"model": _sec(["Barrel"], "Barrel")}, "lod": [0]}),
 		_r("sandik", "Sandık", "Crate", "esya", "_kur_esya", Vector2(1.0, 1.0), "Props.solid_model",
@@ -184,13 +184,13 @@ static func _tanimla() -> Array:
 			{"ayarlar": {"model": _sec(["Stall_Empty"], "Stall_Empty")}, "lod": [0]}),
 		_r("el_arabasi", "El arabası", "Handcart", "esya", "_kur_esya", Vector2(2.0, 1.5), "Props.solid_model",
 			{"ayarlar": {"model": _sec(["Stall_Cart_Empty"], "Stall_Cart_Empty")}, "lod": [0]}),
-		_r("sancak", "Sancak", "Banner", "esya", "_kur_esya", Vector2(1.0, 0.5), "Props.solid_model",
-			{"ayarlar": {"model": _sec(["Banner_1"], "Banner_1"), "renk": _sec(["kirmizi", "yesil", "mavi", "sari"], "kirmizi")},
+		_r("sancak", "Sancak", "Banner", "esya", "_kur_sancak", Vector2(1.0, 0.5), "direk silindiri ya da Props.solid_model",
+			{"ayarlar": {"model": _sec(["dikili", "Banner_1"], "dikili"), "renk": _sec(["kirmizi", "yesil", "mavi", "sari"], "kirmizi")},
 			"lod": [0]}),
 		_r("at", "At", "Horse", "canli", "_kur_at", Vector2(0.8, 2.4), "kutu 0,7 × 1,7 × 2,3",
 			{"ayarlar": {"don": _sec(["kir", "doru", "yagiz", "al"], "doru"), "ortu": _sec(["kirmizi", "mavi", "yesil"], "kirmizi")},
 			"lod": [0], "olcek_kilit": true,
-			"carpisma_not": "Kuyruk ve yele uçları çarpışmasız.", "not": "Oyunun binek atı Horse.new (canli_kit; kutu parça yok). Karma canlandırmayı içermez."}),
+			"carpisma_not": "Kuyruk ve yele uçları çarpışmasız.", "kod_notu": "Oyunun binek atı Horse.new (canli_kit; kutu parça yok). Karma canlandırmayı içermez."}),
 		_r("merdiven", "Kuşatma merdiveni", "Siege ladder", "savas", "_kur_merdiven", Vector2(0.9, 6.0), "Ladder ince gövdesi",
 			{"ayarlar": {"boy": _sayi(3.0, 16.0, 0.1, 6.0), "egim": _sayi(8.0, 90.0, 1.0, 90.0)}, "lod": [0], "olcek_kilit": true, "yasla": true, "donem": ["1453"],
 			"yerlesme": {"egim_sinir": 8.0},
@@ -200,10 +200,10 @@ static func _tanimla() -> Array:
 			{"ayarlar": {"taraf": _sec(["osmanli", "bizans"], "osmanli"), "silah": _sec(["spear", "sword", "bow"], "spear"), "model": _liste([""] + (load("res://scripts/kum/varlik_canli.gd").call("modeller") as Array), "", "kadro")},
 			"lod": [0, 1], "olcek_kilit": true, "donem": ["1453"],
 			"carpisma_not": "Crowd.place(solid) kutusu (oyundaki donmuş askerlerle aynı); mızrak ucu kutunun dışında.",
-			"not": "Crowd donmuş figür (pişmiş Soldier/Person). Kaftan rengi tohumdan."}),
+			"kod_notu": "Crowd donmuş figür (pişmiş Soldier/Person). Kaftan rengi tohumdan."}),
 		_r("top", "Top", "Cannon", "savas", "_kur_top", Vector2(1.2, 2.6), "kundak + namlu kutusu",
 			{"lod": [0], "olcek_kilit": true, "ayarlar": {"tur": _sec(["kucuk", "buyuk", "sahra12"], "kucuk")},
-			"not": "Boş top (kundak, Pivot, namlu, Muzzle). Mürettebatlısı: top_murettebat."}),
+			"kod_notu": "Boş top (kundak, Pivot, namlu, Muzzle). Mürettebatlısı: top_murettebat."}),
 	]
 
 
@@ -233,6 +233,7 @@ static func kur(host: Node, kimlik: String, ayar := {}, tohum := 0, olcek := 1.0
 		"_kur_ev": _kur_ev(g, kimlik, a, tohum, lod)
 		"_kur_agac": _kur_agac(g, kimlik, a, tohum, lod)
 		"_kur_esya": _kur_esya(g, kimlik, a, tohum, lod)
+		"_kur_sancak": _kur_sancak(g, kimlik, a, tohum, lod)
 		"_kur_at": _kur_at(g, kimlik, a, tohum, lod)
 		"_kur_merdiven": _kur_merdiven(g, kimlik, a, tohum, lod)
 		"_kur_asker": _kur_asker(g, kimlik, a, tohum, lod)
@@ -487,11 +488,30 @@ static func _kur_ev(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: i
 
 
 static func _kur_agac(g: Node3D, _kimlik: String, a: Dictionary, _tohum: int, lod: int) -> void:
-	var d := BitkiKit.dugum(String(a.get("tur", "servi")), mini(lod, 2), 1.0, true)
+	var tur := String(a.get("tur", "servi"))
+	var d := BitkiKit.dugum(tur, mini(lod, 2), 1.0, true)
+	if lod == 0:      # yanına gidilen ağaç: şehirdeki bahçe ağacının sık yapraklı, kıvrık dallı hâli (kural bitki.gd'de)
+		(d.get_node("govde_tac") as MeshInstance3D).mesh = load("res://scripts/world/ist/bitki.gd").tree_mesh(tur, 0)
 	g.add_child(d)
 
 
 const SANCAK_RENK := {"kirmizi": Color("a8302a"), "yesil": Color("2f6b3a"), "mavi": Color("2f4f8a"), "sari": Color("c9a23a")}
+
+## "dikili": yere saplı direkte dalgalanan sancak (ordugâhtakinin aynısı). "Banner_1": duvar askısı; düz yerde kolu havada kalır
+static func _kur_sancak(g: Node3D, kimlik: String, a: Dictionary, tohum: int, lod: int) -> void:
+	if String(a.get("model", "dikili")) != "dikili":
+		_kur_esya(g, kimlik, a, tohum, lod)
+		return
+	var Y := load("res://scripts/world/ist/ordugah_yapi.gd") as GDScript
+	var Bld: GDScript = (load("res://scripts/world/ist/ordugah_kit.gd") as GDScript).get("Bld")
+	var w: RefCounted = Bld.new("wood")
+	var f: RefCounted = Bld.new("")
+	const H := 4.6
+	Y.call("sancak", w, f, Vector3(0, -0.3, 0), H + 0.3, SANCAK_RENK.get(String(a.get("renk", "kirmizi")), Color("a8302a")))
+	w.call("solid_cyl", Vector3(0, H * 0.5, 0), 0.07, H)
+	w.call("done", g, "dir")
+	f.call("done", g, "bayrak")
+
 
 static func _kur_esya(g: Node3D, _kimlik: String, a: Dictionary, _tohum: int, _lod: int) -> void:
 	var ad := String(a.get("model", "Barrel"))
