@@ -43,10 +43,10 @@ static func _yaz(ne: String, p: Node3D, m: Node3D) -> void:
 		for v in l:
 			uz = maxf(uz, (v - ort).dot(y))
 		noktalar.append(ort + y * uz * 0.7)
-	var kisiler := []
+	var tasir: Node = null
 	for mi: Node in p.get_tree().root.find_children("*", "MeshInstance3D", true, false):
 		var g := mi as MeshInstance3D
-		if g.mesh == null or not g.is_visible_in_tree() or m.is_ancestor_of(g) or g == m or ElEsya._elde_mi(g):
+		if g.skin != null or g.mesh == null or not g.is_visible_in_tree() or m.is_ancestor_of(g) or g == m or ElEsya._elde_mi(g):
 			continue
 		var kt := g.global_transform * g.get_aabb()
 		if kt.end.y < alt - 0.12 or kt.position.y > alt + 0.05 or not kt.grow(0.3).has_point(Vector3(ort.x, clampf(alt, kt.position.y, kt.end.y), ort.z)):
@@ -56,10 +56,12 @@ static func _yaz(ne: String, p: Node3D, m: Node3D) -> void:
 			for t in range(0, f.size(), 3):
 				var c = Geometry3D.ray_intersects_triangle(Vector3(q.x, alt + 0.05, q.z), Vector3.DOWN, g.global_transform * f[t], g.global_transform * f[t + 1], g.global_transform * f[t + 2])
 				if c != null and (c as Vector3).y > alt - 0.12:
-					ust = maxf(ust, (c as Vector3).y)
+					if (c as Vector3).y > ust:
+						ust = (c as Vector3).y
+						tasir = g
 					say += 1
 	if say == 0:
 		print("KOYCAGRI koy ", ad, " altında yüzey yok (12 cm)")
 		return
 	var mm := (alt - ust) * 1000.0
-	print("KOYCAGRI koy ", ad, " alt=%.1f mm %s kavis=%s" % [mm, "iyi" if mm > -2.0 and mm < 8.0 else "KOTU", m.has_meta("fxe_kivrik")])
+	print("KOYCAGRI koy ", ad, " alt=%.1f mm %s y=%.3f taşıyan=%s/%s" % [mm, "iyi" if mm > -2.0 and mm < 8.0 else "KOTU", alt, tasir.get_parent().name, tasir.name])

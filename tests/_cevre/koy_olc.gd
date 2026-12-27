@@ -36,7 +36,7 @@ func _bekle(s: float) -> void:
 static func koseler(n: Node3D) -> PackedVector3Array:
 	var l := PackedVector3Array()
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or not mi.is_visible_in_tree():
+		if mi.mesh == null or mi.mesh is QuadMesh or not mi.is_visible_in_tree():      # mum halesi eşya değil
 			continue
 		for s in mi.mesh.get_surface_count():
 			for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:

@@ -415,6 +415,9 @@ const YOL := {
 	"11niko": ["11", {6: "6b.4", 7: "7.1"}, {"niko_friend": true}, "seyir:11niko:150:2.5"],
 	"11birak": ["11", {6: "6a.1", 7: "7.1"}, {"flying_legend": true}, "seyir:11birak:150:3"],
 	"11hik": ["11", {6: "6a.1", 7: "7.1", 8: "8.4", 10: "10B.3"}, {"big_bang": true}, "seyir:11hik:105:3"],
+	"damga6": ["6", {4: "4b.1"}, {}, "damga"],      # damga vuranlar: Theodoros (6b), Nuran (Büro: 11, 27)
+	"damga11": ["11", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "damga"],
+	"damga27": ["27", {6: "6a.1", 7: "7.1", 10: "10Z.1"}, {}, "damga"],
 	"11yok": ["11", {6: "6a.1", 7: "7.2", 10: "10Z.1"}, {}, "seyir:11yok:60:3"],
 	"7": ["7", {4: "4a.1", 6: "6a.1"}, {"leblebi_given": true}, "seyir:7:190:3"],
 	"7cay": ["7", {4: "4a.2", 6: "6a.3"}, {"guards_break": true, "cannon_taped": true}, "seyir:7cay:210:3"],
@@ -463,6 +466,27 @@ func kazan() -> void:
 			kam.look_at(bas)
 			await bek(2.5)
 			await cek("7kazan_%s_%s" % [loc, a[0]])
+
+
+## Damga: basan kişinin tezgâhının önünden, on altı kare (0,1 sn'de bir), bölümün kendi yerinde
+func damga() -> void:
+	await bek(4.0)
+	ch.hud.visible = false
+	var k: Person = null
+	if ch.get("city") != null:
+		k = ch.city.clerks[6]
+	else:
+		k = (ch.bureau as Bureau)._rc_nuran
+	pl.frozen = true
+	var on := k.global_basis.z.normalized()
+	var yan := k.global_basis.x.normalized()
+	git(k.global_position + on * 1.75 + yan * 0.45, k.global_position + Vector3(0, 1.15, 0) + on * 0.35)
+	k.look_target = pl
+	await bek(1.5)
+	k.stamp()
+	for i in 16:
+		await cek("damga_%s_%02d" % [str(ch.scene_file_path).get_file().get_basename(), i])
+		await bek(0.09)
 
 
 ## 10b: barut torbası (az, iki katı ve üstünde powerbank) kendi sahnesinde, topun önünde
@@ -601,6 +625,8 @@ func zincir(ad: String) -> void:
 		await balkon()
 	elif (y[3] as String) == "kazan":
 		await kazan()
+	elif (y[3] as String) == "damga":
+		await damga()
 	elif (y[3] as String) == "kese18":
 		await kese18()
 	elif (y[3] as String) == "torba10b":

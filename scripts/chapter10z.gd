@@ -1235,7 +1235,7 @@ func _kadri_su(stove: Vector3, y: Node3D) -> void:
 		if _su_kalan > 0:
 			_su_hedef(stove)
 	if kv != null and is_inside_tree():
-		ElEsya.koy(kadri, Transform3D(kadri.global_basis.orthonormalized(), kadri.global_transform * Vector3(0.3, 0.17, 0.4)), self)
+		ElEsya.koy(kadri, Transform3D(kadri.global_basis.orthonormalized(), kadri.global_transform * Vector3(0.3, 0.16, 0.4)), self)
 
 
 ## İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda. İlk kazanda tek çıkış Tolga'nın arkasındaki geçit:

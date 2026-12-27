@@ -84,7 +84,7 @@ const RADU_WATCH := Vector3(-17.3, 0.0, -3.4)      # Radu mangalın kuzeybatıs�
 const RADU_SINI := Vector3(-14.78, 0.0, -3.92)
 const VLAD_UP := [Vector3(-15.42, 0.0, -2.72), Vector3(-15.42, 0.0, -2.88)]      # Vlad taburesinden kalkınca durduğu yer: kütüğün batı ucu,
 		# önünde kütük, eli sopa demetine yetişir (doğu ucundaydı: poliçe ve sopa eline ışınlanıyordu)
-const POLICE_YERI := Transform3D(Basis(Vector3.UP, 0.35), EdirnePalace.LOG + Vector3(-0.27, 0.665, 0.03))      # kütüğün üstünde
+const POLICE_YERI := Transform3D(Basis(Vector3.UP, 0.35), EdirnePalace.LOG + Vector3(-0.27, 0.660, 0.03))      # kütüğün üstünde
 const SOPA_YERI := EdirnePalace.LOG + EdirnePalace.SOPA_OFS + Vector3(0.05, 0.96, 0.06)      # demetin içinden çekilen sopanın ortası
 const YONTMA_YERI := EdirnePalace.LOG + Vector3(-0.05, 0.0, 0.33)      # yontulan sopa kütüğe dayanır (Vlad'ın yanı)
 const CAKI_YERI := EdirnePalace.LOG + Vector3(-0.03, 0.665, 0.03)      # çakı kütüğün üstünde
