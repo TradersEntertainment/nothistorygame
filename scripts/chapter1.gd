@@ -9,6 +9,7 @@ extends Node3D
 ##   --shots=KLASÖR         Tanıtım ekran görüntülerini alır ve çıkar.
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
+const SapTutus := preload("res://scripts/npc/sap_tutus.gd")
 const RED_HOLD_SECONDS := 3.0
 const YAKIN := 1.5          # hedef işareti bu kadar yakında gizlenir (m)
 const HIKMET_ISARET := Vector3(0, 2.1, 0)      # Hikmet'in başının üstü: 1,6'da işaret yüzüne biniyordu
@@ -862,6 +863,8 @@ func _intro_camera() -> void:
 
 ## Yatak odasında alınan terlik garaja dek Tolga'nın elinde (kameranın sağ altında) görünür; demoda Hikmet'e uzatılır.
 var _held_slipper: Node3D
+## Terlik topuğundan tutulur: [nokta, burun yönü, ekose yüz] (Tolga'nın eli de, Hikmet'in eli de)
+const TERLIK_SAP := [Vector3(0, 0.02, -0.1), Vector3(0, 0, 1), Vector3(0, 1, 0)]
 
 
 func _slipper_model() -> Node3D:
@@ -880,7 +883,7 @@ func _hold_slipper() -> void:
 	_held_slipper = _slipper_model()
 	# Topuğundan kavrar: burnu yukarı ve ileri, ekose yüzü oyuncuya; solda ve aşağıda (tabanı ekranın ortasını kaplıyordu,
 	# parmaklar yanında boşluğu tutuyordu)
-	_held_slipper.set_meta("tutus_sap", [Vector3(0, 0.02, -0.1), Vector3(0, 0, 1)])
+	_held_slipper.set_meta("tutus_sap", TERLIK_SAP.slice(0, 2))
 	_held_slipper.position = Vector3(-0.31, -0.27, -0.55)
 	player.hold_model(_held_slipper)      # sol el tutar, kumanda cebe girer (bir el iki şey tutmaz)
 	var burun := Vector3(0.14, 0.42, -0.9).normalized()
@@ -922,26 +925,26 @@ func _slipper_demo() -> void:
 	slipper.visible = true
 	# Hikmet uzanır, terlik uzanan avuca geçer, sonra göğüs hizasında tutar (kolu sarkarken terlik havada süzülüyordu)
 	var elbow: Node3D = hikmet.rig.elbow_r
-	var hand_local: Vector3 = elbow.get_meta("hand", Vector3(0, -0.27, 0.01))
 	Stage.reach(hikmet, hikmet.global_position + Vector3(0, 1.12, 0) - toward.normalized() * 0.5, 0.35)      # göğüs hizasında, bir kol boyu önü
 	await _wait_seconds(0.42)
 	var bas := slipper.global_transform
+	var sapli := SapTutus.sar(slipper, TERLIK_SAP)      # topuğu yumrukta, burnu yukarı, ekosesi oyuncuya
+	garage.add_child(sapli)
+	bas = bas * slipper.transform.affine_inverse()
+	sapli.global_transform = bas
 	var al := func(k: float) -> void:
-		var son := elbow.global_transform * Transform3D(Basis(Vector3.RIGHT, 1.2), hand_local)
-		slipper.global_transform = bas.interpolate_with(son.orthonormalized(), k)
+		var son := elbow.global_transform * SapTutus.dirsekte()
+		sapli.global_transform = bas.interpolate_with(son.orthonormalized(), k)
 	var hand_tw := create_tween()
 	hand_tw.tween_method(al, 0.0, 1.0, 0.05 if GameState.autotest else 0.28).set_trans(Tween.TRANS_SINE)
 	await hand_tw.finished
-	slipper.reparent(elbow)
+	sapli.reparent(elbow)
 	await _wait_seconds(0.4)
-	slipper.scale = Vector3.ONE
-	hikmet.rig.hold_item(slipper, false, false)
-	if is_instance_valid(hikmet.rig._held):
-		hikmet.rig._held.set_meta("esya_tur", "sise")      # yumruk terliği sarar
+	SapTutus.tut(hikmet, sapli)
 	await _h("D1_H_DEMO_1")
 	var pad := Garage.PLATFORM_POS + Vector3(0, 0.15, 0.2)
 	await _hikmet_savur()
-	slipper.reparent(garage)
+	SapTutus.cikar(slipper, garage)
 	hikmet.rig.release_item()
 	var from := slipper.global_position
 	var arc := func(k: float) -> void:
