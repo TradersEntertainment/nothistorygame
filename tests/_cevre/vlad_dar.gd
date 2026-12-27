@@ -34,6 +34,7 @@ var _resim: Array[Image] = []
 
 
 func _ready() -> void:
+	preload("res://tests/_cevre/koy_denet.gd").bagla()
 	var we := WorldEnvironment.new()
 	we.environment = EdirnePalace.make_env()
 	add_child(we)

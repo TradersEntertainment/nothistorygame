@@ -18,6 +18,7 @@ var _resim: Array[Image] = []
 
 
 func _ready() -> void:
+	preload("res://tests/_cevre/koy_denet.gd").bagla()
 	GameState.shots_dir = OUT      # kurulum perdesi açılmasın
 	var a := On5.new()
 	add_child(a)

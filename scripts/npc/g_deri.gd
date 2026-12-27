@@ -12854,6 +12854,7 @@ func _yassi_yerlestir2(z: Dictionary, skel_inv: Transform3D) -> bool:
 ## hedefi arasındaki fark kadar tepsi kaydırılır (yatay kalır): tepsi her karede çizilen eli izler
 var _yassi_iz: Array = []
 func _yassi_el_izle() -> void:
+	_avuc_esyasi()
 	if _yassi_iz.is_empty():
 		return
 	var hv = _yassi_iz[0]
@@ -12867,6 +12868,126 @@ func _yassi_el_izle() -> void:
 	if d.length() > 0.002:
 		hn.global_position += d
 		_ciz(hn)
+
+
+## AVUÇTA DURAN KÜÇÜK EŞYA (küp, kese, leblebi, bardak, kutu; Kavrama "duz", eni AVUC_EN'den az): el eşyaya IK ile gidiyor ama
+## karışımlarda (kuşaktan çıkış, uzanma, katman geçişi) ve kolun yetişmediği duruşta avuç eşyanın altına varmıyor, eşya bileğin
+## üstünde duruyordu. Çizilen pozda eşya avucun ortasına oturur, yüzü modelin derisine değer (_avuc_olcu: her modelin kendi el
+## kemiklerinden ve ağından, bir kez). Eşyanın dik duruşu Rig'den kalır. GDERI_AVUCESYA0=1: eskisi
+static var AVUC_ESYA := not OS.has_environment("GDERI_AVUCESYA0")
+const AVUC_EN := 0.2           # avucun üstünde duran eşyanın en çok eni (m)
+const AVUC_KIVRIM := 0.75      # parmakların kıvrımı (rahat elin katı): eşyanın önünde hafif kapalı
+const AVUC_SAR := 1.7          # avuç yana ya da aşağı bakarken (alırken, bırakırken): parmaklar eşyayı sarar
+
+const AVUC_ORTA := 0.64        # avucun ortası: bilekten parmak köklerine yolun payı (L_|R_Avuc kemiği bileğe yakın)
+const AVUC_DERI := 0.5         # eşyanın oturduğu yükseklik: altındaki derinin bu payı alçakta (başparmak tepeciği yumuşak, eşya ona gömülür)
+static var _avuc_o := {}       # model|el -> [orta (dinlenme, iskelet), avuç yarı eni, [Vector2(ortadan uzaklık, yükseklik)…], normal]
+
+## Modelin avucu: ortası ve derisinin yükseklikleri (elin dinlenme çerçevesi)
+func _avuc_olcu(b: Dictionary) -> Array:
+	var id := str(b["id"])
+	if _avuc_o.has(id):
+		return _avuc_o[id]
+	var y := id.get_slice("|", 1)
+	var hg: Transform3D = b["hg"]
+	var kok := Vector3.ZERO
+	var uc: Array = []
+	for p: String in ["Index1", "Middle1", "Ring1", "Pinky1"]:
+		uc.append(skel.get_bone_global_rest(skel.find_bone(y + p)).origin)
+		kok += uc[-1] * 0.25
+	var c := hg.origin.lerp(kok, AVUC_ORTA)
+	var tarak := (kok - hg.origin).normalized()      # avucun düzlemi: tarak kemikleri (n0 parmakların düzleminden, 33°'ye dek eğik)
+	var n := ((b["n0"] as Vector3) - tarak * tarak.dot(b["n0"])).normalized()
+	var en := ((uc[0] as Vector3) - (uc[3] as Vector3)).length() * 0.5
+	# Deri parmaklar açıkken ölçülür (o anki yumruk avucun üstüne biniyor); başparmak ve parmak kökünün ötesi sayılmaz
+	var poz: Array = []
+	for e: Array in b["eklem"]:
+		poz.append(skel.get_bone_pose_rotation(e[0]))
+		skel.set_bone_pose_rotation(e[0], skel.get_bone_rest(e[0]).basis.get_rotation_quaternion())
+	var deri := _el_derisi(b)
+	for i in poz.size():
+		skel.set_bone_pose_rotation((b["eklem"] as Array)[i][0], poz[i])
+	var uz := (kok - hg.origin).length() * (1.0 - AVUC_ORTA)
+	var l: Array = []
+	for i in (deri["v"] as PackedVector3Array).size():
+		var r: Vector3 = deri["v"][i] - c
+		var h := r.dot(n)
+		var u := (r - n * h).length()
+		if deri["t"][i] != 1 and u < en * 1.6 and r.dot(tarak) < uz and h > -en * 0.3:      # el sırtı değil
+			l.append(Vector2(u, h))
+	_avuc_o[id] = [c, en, l, n]
+	return _avuc_o[id]
+
+
+## Çizilen elde [avucun derisinin ortası, avuç normali] (dünya); parmak kemiği yoksa []. yari: üstündeki eşyanın yarı eni (m)
+func avuc_yeri(z: Dictionary, yari := 0.03) -> Array:
+	var b: Dictionary = z.get("kv_b", {})
+	if b.is_empty():
+		return []
+	var o := _avuc_olcu(b)
+	var gx := skel.global_transform
+	var olc := gx.basis.get_scale().y
+	var R := clampf(yari / maxf(olc, 0.0001), float(o[1]) * 0.4, float(o[1]) * 1.15)
+	var hs: Array = z.get("avuc_h", [])
+	if hs.size() != 2 or not is_equal_approx(hs[0], R):
+		var l: Array = []
+		for v: Vector2 in o[2]:
+			if v.x < R:
+				l.append(v.y)
+		l.sort()
+		hs = [R, l[mini(int(l.size() * AVUC_DERI), l.size() - 1)] if not l.is_empty() else Kavrama.avuc_yari(b) / olc]
+		z["avuc_h"] = hs
+	var hp := skel.get_bone_global_pose(z["kem"][2])
+	var Ra := Basis(Quaternion(hp.basis.orthonormalized()) * (b["hq0"] as Quaternion).inverse())
+	var n: Vector3 = o[3]
+	return [gx * (hp.origin + Ra * ((o[0] as Vector3) + n * float(hs[1]) - (b["hg"] as Transform3D).origin)), (gx.basis * (Ra * n)).normalized()]
+
+
+## Eşyanın (hn) avuca değen yüzünün ortasından avucun ortasına fark (dünya); avuçta durmuyorsa INF
+func avuc_farki(z: Dictionary, hn: Node3D) -> Vector3:
+	var e: Array = z.get("kv_e", [])
+	if e.size() < 2 or not is_instance_valid(e[1]) or e[1] != hn or str(e[0]) != "duz" or _cimdik_mi(hn):
+		return Vector3.INF
+	var k := _esya_kutu(hn)
+	var sc := hn.global_basis.get_scale()
+	var boy := (k[1] as Vector3) * sc
+	if maxf(boy.x, boy.z) > AVUC_EN:
+		return Vector3.INF
+	var av := avuc_yeri(z, minf(boy.x, boy.z) * 0.5)
+	if av.is_empty():
+		return Vector3.INF
+	var n: Vector3 = av[1]
+	var r := INF      # merkezden avuca doğru kutunun yüzüne
+	for i in 3:
+		r = minf(r, boy[i] * 0.5 / maxf(absf(hn.global_basis[i].normalized().dot(n)), 0.001))
+	return (av[0] as Vector3) + n * r - hn.global_transform * (k[0] as Vector3)
+
+
+func _avuc_esyasi() -> void:
+	var hv = rig._held
+	if not AVUC_ESYA or hv == null or not is_instance_valid(hv) or rig._held_read:
+		return
+	var hn := hv as Node3D
+	for z: Dictionary in _zincir:
+		if z["tur"] != "kol" or z["yan"] != "r":
+			continue
+		var d := avuc_farki(z, hn)
+		if d == Vector3.INF:
+			return
+		z["avuc_kiv"] = snappedf(lerpf(AVUC_SAR, AVUC_KIVRIM, smoothstep(0.2, 0.9, (avuc_yeri(z)[1] as Vector3).y)), 0.05)
+		if d.length() < 0.001:
+			return
+		var x0 := hn.transform
+		if hn.has_meta(KAY_ESYA_META):
+			var kx: Array = hn.get_meta(KAY_ESYA_META)
+			if kx.size() < 4 or hn.position.is_equal_approx(kx[3] as Vector3):
+				x0 = kx[0]
+		hn.global_position += d
+		hn.set_meta(KAY_ESYA_META, [x0, hn.basis, hn.get_parent(), hn.position])
+		if not hn in _kalk_tasinan:
+			_kalk_tasinan.append(hn)
+		_ciz(hn)
+		return
 
 
 ## W19 k23 (KAVRAMAAUDIT, 23 İsmail'e verilen kartvizit; başsız birN 2/4, kalasL+f31 2/2): K1 geçiş karışımında (_kay_w,
@@ -12931,7 +13052,8 @@ func _esya_geri_koy(n: Node3D) -> void:
 		if kx.size() > 2 and kx[2] != n.get_parent():
 			n.remove_meta(KAY_ESYA_META)      # bu arada başka ele/yere geçti: eski yerel konum yeni ebeveynde anlamsız
 			return
-		n.position = (kx[0] as Transform3D).origin
+		if kx.size() < 4 or n.position.is_equal_approx(kx[3] as Vector3):      # bu arada tween yeni yer yazdıysa o kalır
+			n.position = (kx[0] as Transform3D).origin
 		if n.basis.is_equal_approx(kx[1] as Basis):
 			n.basis = (kx[0] as Transform3D).basis
 		n.remove_meta(KAY_ESYA_META)
@@ -14707,6 +14829,8 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		var genis := minf(kutu.size.x, kutu.size.z)
 		# Dolu gövdeli kutu eşya da (Büro'nun makinesi, "dolu_taban"): el altından tutar. Ortadan 4 cm aşağısı gövdenin içi:
 		# parmaklar objektiften dışarı çıkıyordu (17)
+		if AVUC_ESYA and maxf(kutu.size.x, kutu.size.z) <= AVUC_EN:
+			z["kv_avucta"] = true
 		if kutu.size.y < genis * 0.45 or (node.get_child_count() > 0 and node.get_child(0).has_meta("dolu_taban")):
 			r_s = maxf(r_s, genis * 0.8 / olc)
 			z["kv_yassi"] = true
@@ -14739,6 +14863,11 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 			A = (skel_inv.basis * Vector3.RIGHT).normalized()
 		A = A.normalized()
 		n_ist = yuk
+		if bool(z.get("kv_avucta", false)):
+			# Avuç düz: tarak düzlemi yatay (parmak düzlemi yataylanınca avuç parmaklara doğru aşağı eğik kalıyordu)
+			var tk := deg_to_rad(float(b.get("on_kiv", 0.0)))
+			P += (yuk * (cos(tk) - 1.0) - fd * sin(tk)) * r_s
+			fd = fd * cos(tk) + yuk * sin(tk)
 		if not ytb.is_empty():
 			# W19 FX-C: tepsiyi taşıyan kolun dirseği gövdenin yanında, aşağıda, biraz geride ve dışta (garson tutuşu). Kutupsuz
 			# IK dirseği klibin kolundan alıyordu: üst kol dikeyden 58°, dirsek öne-yukarı (stüdyo tepsi1)
@@ -15943,6 +16072,7 @@ func _yaprak_kivir(node: Node3D, tutan := 0, ek := 0) -> void:
 	if int(node.get_meta("fxe_kivrik", 0)) == kip:
 		return
 	node.set_meta("fxe_kivrik", kip)
+	ElEsya.kivrilacak.call_deferred(node.get_instance_id())      # elden çıkıp bir yere konunca düzleşir
 	if not KIVIR_DUZ:
 		ek = 0
 	var k := _yaprak(node)
@@ -16965,9 +17095,21 @@ func _kavra_son(z: Dictionary, b: Dictionary, P: Vector3, A: Vector3, fd: Vector
 	# Yassı eşya (Kavrama "duz" dalı, tepsi/tabak): düz el; bayrak her karede o dalda yeniden konur
 	var poz := "yassi" if bool(z.get("kv_yassi", false)) else "guc"
 	z["kv_yassi"] = false
+	var kr_ := r_s
+	if bool(z.get("kv_avucta", false)):
+		poz = "acik"
+		kr_ = z.get("avuc_kiv", AVUC_KIVRIM)      # avuç yukarı bakmıyorsa parmaklar eşyayı sarar (_avuc_esyasi)
+	z["kv_avucta"] = false
 	# Parmak pozu yalnız tutuş (yarıçap) değişince (KARAR 7)
-	if z.get("kv_poz", "") != poz or absf(float(z.get("kv_rs", -1.0)) - r_s) > 0.0005:
-		Kavrama.parmak_yaz(skel, b, poz, r_s, olc)
+	if z.get("kv_poz", "") != poz or absf(float(z.get("kv_rs", -1.0)) - kr_) > 0.0005:
+		Kavrama.parmak_yaz(skel, b, poz, kr_, olc)
+		if poz == "acik":
+			# Başparmak yanda açık durur (ucu yassı eşyanın içinden çıkıyordu); eşya sarılırken kapanır
+			var wb := clampf((kr_ - AVUC_KIVRIM) / (AVUC_SAR - AVUC_KIVRIM), 0.0, 1.0)
+			for e: Array in b["eklem"]:
+				if e[4] == "Thumb":
+					var j := mini(int(e[5]) - 1, 2)
+					skel.set_bone_pose_rotation(e[0], (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(lerpf(Kavrama.YASSI_BAS[j], Kavrama.RAHAT_BAS[j], wb))))
 		z["kv_poz"] = poz
 		z["kv_rs"] = r_s
 	if GameState.autotest:

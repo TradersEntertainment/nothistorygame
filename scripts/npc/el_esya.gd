@@ -30,6 +30,10 @@ const DUZELT := 0.35           # el vardıktan sonra kalan açıklığın bir ka
 const GOSTER_KOL := Vector3(-0.9, 0, -0.35)      # Rig.tut_ham'ın gösterme duruşu
 const GOSTER_DIRSEK := Vector3(-0.95, 0, 0)
 const DUZELT_EN := 0.12        # bu düzeltmenin en çoğu (m)
+const DUZLE := 0.2             # elden çıkan yaprağın kavisi bu sürede iner, alınanınki bu sürede oluşur (sn)
+const DUZLE_PAY := 0.94        # düz ağa geçmeden önce kavisin inen payı
+
+static var denet := Callable()      # ölçüm (tests/_cevre/koy_olc.gd): denet(ne, kisi, esya, yer), "koy" ve "al" bitince çağrılır
 
 
 ## Hareket görülecek mi: test hızlı yolda, kamera uzakta ya da arkası dönükse eşya eskisi gibi hemen gelir gider
@@ -81,10 +85,92 @@ static func kutu(m: Node3D) -> AABB:
 		while u != null and u != m and u is Node3D:
 			x = (u as Node3D).transform * x
 			u = u.get_parent()
-		var b := x * v.get_aabb()
+		var b := x * ((v.get_meta("fxe_ham") as Mesh).get_aabb() if v.has_meta("fxe_ham") else v.get_aabb())      # kavisli yaprak: düzü
 		ab = b if ilk else ab.merge(b)
 		ilk = false
 	return ab
+
+
+## YAPRAK KAVSİ. Kâğıt elde enine kavislidir (GDeri._yaprak_kivir), bir yere konunca düzdür. GDeri kavis verdiği yaprağı buraya
+## bildirir; yaprak elden çıkıp kişinin ve kameranın dışında bir yere geçince (koy, sahnenin kendi reparent'ı) kavis iner, özgün
+## düz ağ döner. Durduğu yerden alınanda ("masadan" imi) kavis yumuşak oluşur
+static func kivrilacak(no: int) -> void:
+	var y := instance_from_id(no) as Node3D
+	if y == null or not y.is_inside_tree():
+		return
+	if not y.tree_entered.is_connected(_yer_degisti):
+		y.tree_entered.connect(_yer_degisti.bind(no), CONNECT_DEFERRED)
+	var im := _im_bul(y, "masadan")
+	if im != null:
+		im.remove_meta("masadan")
+		_kavis(y, 1.0, 0.0, DUZLE)
+
+
+static func _im_bul(y: Node3D, ad: String) -> Node:
+	var u: Node = y
+	for i in 3:
+		if u != null and u.has_meta(ad):
+			return u
+		u = u.get_parent() if u != null else null
+	return null
+
+
+static func _elde_mi(y: Node) -> bool:
+	var u := y.get_parent()
+	while u != null:
+		if u is Camera3D or u is Player or u.get("rig") is Rig:
+			return true
+		u = u.get_parent()
+	return false
+
+
+static func _yer_degisti(no: int) -> void:
+	var y := instance_from_id(no) as Node3D
+	if y == null or not y.is_inside_tree() or y.is_queued_for_deletion() or not y.has_meta("fxe_kivrik") or _elde_mi(y):
+		return
+	y.remove_meta("fxe_kivrik")      # yeniden ele alınınca kavis baştan verilir
+	var im := _im_bul(y, "duz_sure")
+	_kavis(y, 0.0, 1.0, 0.0 if Handover.instant() else (float(im.get_meta("duz_sure")) if im != null else DUZLE))
+
+
+## Kavisin inen payı bas'tan son'a (0 elde, 1 düz). Ağlar yaprağın düzlemine (yerel z) basılır; 1'de özgün ağ takılır
+static func _kavis(y: Node3D, bas_: float, son: float, sure: float) -> void:
+	if y.has_meta("kavis_tw"):
+		var eski = y.get_meta("kavis_tw")
+		if eski is Tween and (eski as Tween).is_valid():
+			(eski as Tween).custom_step(100.0)
+	var ag: Array = []
+	var inv := y.global_transform.affine_inverse()
+	for mi: MeshInstance3D in y.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("fxe_ham") and mi.mesh != mi.get_meta("fxe_ham"):
+			ag.append([mi, mi.transform, inv * mi.get_parent_node_3d().global_transform])
+	if ag.is_empty():
+		return
+	var c := EsyaModel.yaprak(y)
+	if c.size == Vector3.ZERO:
+		c = kutu(y)
+	var cz := c.get_center().z
+	var uygula := func(k: float) -> void:
+		var s := 1.0 - k * DUZLE_PAY
+		var S := Transform3D(Basis.from_scale(Vector3(1, 1, s)), Vector3(0, 0, cz * (1.0 - s)))
+		for a: Array in ag:
+			if is_instance_valid(a[0]):
+				(a[0] as MeshInstance3D).transform = (a[2] as Transform3D).affine_inverse() * S * (a[2] as Transform3D) * (a[1] as Transform3D)
+	var bitir := func() -> void:
+		for a: Array in ag:
+			if is_instance_valid(a[0]):
+				var mi := a[0] as MeshInstance3D
+				mi.transform = a[1]
+				if son >= 1.0:
+					mi.mesh = mi.get_meta("fxe_ham")
+	if sure <= 0.0:
+		bitir.call()
+		return
+	uygula.call(bas_)
+	var tw := y.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	y.set_meta("kavis_tw", tw)
+	tw.tween_method(uygula, bas_, son, sure)
+	tw.tween_callback(bitir)
 
 
 ## Rig.hold_item kuşaktan mı çıkarsın: küçük, daha hiçbir yerde durmayan eşya; eli başka işte olmayan, ayakta ya da oturan kişi
@@ -284,13 +370,17 @@ static func koy(p: Person, yer: Transform3D, ev: Node3D = null) -> Node3D:
 		var hn := p.rig._held
 		_egil(p, _egim(p, orta + Vector3(0, 0.05, 0)), UZAN)
 		if p.rig._held_read:
+			m.set_meta("duz_sure", UZAN + OTUR)      # yaprak giderken düzleşir
 			var oldu := await _okunan_gotur(p, m, ev, func() -> Transform3D: return yer, UZAN + OTUR)
+			if is_instance_valid(m):
+				m.remove_meta("duz_sure")
 			if is_instance_valid(p) and p.is_inside_tree():
 				_egil(p, 0.0, CEK + 0.1)
 				if oldu:
 					_uzan_birak(p)
 				if isi:
 					Stage.work_end(p)
+			_denetle("koy", p, m, yer)
 			return m if is_instance_valid(m) else null
 		await _gotur(p, hn, m, func() -> Vector3: return orta + Vector3(0, 0.02, 0), UZAN)
 		if is_instance_valid(p) and p.is_inside_tree():
@@ -310,7 +400,13 @@ static func koy(p: Person, yer: Transform3D, ev: Node3D = null) -> Node3D:
 		m.reparent(ev)
 		m.global_transform = yer
 		p.rig.birak_ham()
+	_denetle("koy", p, m, yer)
 	return m
+
+
+static func _denetle(ne: String, p: Node3D, m: Node3D, yer: Transform3D) -> void:
+	if denet.is_valid() and is_instance_valid(p) and is_instance_valid(m):
+		denet.call(ne, p, m, yer)
 
 
 ## Eşyanın bir yüzeye yatık duruşu: en ince yanı yukarı, en uzun kenarı aci yönünde, altı nokta'da (koy'a verilir)
@@ -554,6 +650,13 @@ static func _sok(m: Node3D) -> void:
 
 ## ALMA. esya ağaçtaysa durduğu yerden alınır (el oraya uzanır); değilse kuşaktan çıkar
 static func al(kim: Node3D, m: Node3D, oku := false, don := false) -> void:
+	if m.is_inside_tree():
+		m.set_meta("masadan", true)
+	await _al(kim, m, oku, don)
+	_denetle("al", kim, m, Transform3D.IDENTITY)
+
+
+static func _al(kim: Node3D, m: Node3D, oku: bool, don: bool) -> void:
 	if not kim is Person:
 		await _basit_yerden(kim, m, oku, don)
 		return

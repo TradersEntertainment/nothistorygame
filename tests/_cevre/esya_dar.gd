@@ -17,7 +17,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("8fa3b5")
+	e.background_color = Color("4a5866")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color.WHITE
 	e.ambient_light_energy = 0.75
@@ -77,9 +77,74 @@ func _cek() -> void:
 	if _ad == "" or DisplayServer.get_name() == "headless":
 		return
 	if _k % ARA == 0:
+		_olc()
 		_resim.append(["%s_%02d" % [_ad, _n], get_viewport().get_texture().get_image()])
 		_n += 1
 	_k += 1
+
+
+## Avuçta duran eşyanın avuç ortasından farkı (mm): düzlem içinde ve normal boyunca
+var _olculen: Node3D
+
+func _olc() -> void:
+	var k: Node3D = _olculen if is_instance_valid(_olculen) else kisi
+	var gd := k.get_node_or_null("GDeri")
+	if gd == null or k.rig._held == null or not is_instance_valid(k.rig._held):
+		return
+	for z: Dictionary in gd._zincir:
+		if z["tur"] == "kol" and z["yan"] == "r":
+			var d: Vector3 = gd.avuc_farki(z, k.rig._held)
+			if d != Vector3.INF:
+				var n: Vector3 = gd.avuc_yeri(z)[1]
+				print("DAR AVUC %s_%02d yatay=%d dik=%d yukari=%.2f parmak=%s deri=%s" % [_ad, _n, (d - n * d.dot(n)).length() * 1000, d.dot(n) * 1000, n.y, z.get("kv_poz", ""), str(z.get("avuc_h"))])
+
+
+func _kol_yaz() -> void:
+	var hn: Node3D = kisi.rig._held
+	if hn == null:
+		return
+	print("DAR KOL arm=", kisi._arm_r.rotation, " dirsek=", kisi._elbow_r.rotation, " kap=", hn.position, " x0=", hn.get_meta("gd_kay_x", [0])[0], " el=", hn.global_position - kisi.global_position,
+		" don=", hn.global_rotation, " govde=", kisi.rig.body.rotation, " bilek=", kisi.get_node("GDeri").el_cizilen("r") - kisi.global_position)
+
+
+## Avuç üstü eşyalar tek tek (Person)
+func _d_avuc() -> void:
+	for id in ["cube", "chickpeas", "tape", "powerbank", "cay", "phone"]:
+		kisi.rig.birak_ham()
+		await _bekle(0.5)
+		var m: Node3D = Handover.tea_glass() if id == "cay" else Handover.item_model(id)
+		kisi.hold_item(m, false, false)
+		await _bekle(1.6)
+		_bas("avuc_" + id)
+		for a in 3:      # yakından: önden üstten, içten, dıştan
+			var el: Vector3 = kisi.get_node("GDeri").el_cizilen("r")
+			kam.look_at_from_position(el + [Vector3(0.1, 0.34, 0.42), Vector3(-0.5, 0.12, 0.2), Vector3(0.5, 0.1, 0.1)][a], el + Vector3(0, 0.03, 0))
+			await _bekle(0.14)
+		_dur()
+	kisi.rig.birak_ham()
+	kam.look_at_from_position(Vector3(-0.35, 1.45, 2.7), Vector3(0.12, 1.02, 0))
+
+
+## Tek model, tek küp (yakından): ayar "model=ad,ad"
+func _d_model() -> void:
+	kisi.visible = false
+	for ad: String in OS.get_cmdline_user_args()[1].split(","):
+		var k := Person.new({"coat": Color("6a5a4a")})
+		k.set_meta("gderi_model", ad)
+		k.set_meta("no_chat", true)
+		add_child(k)
+		_olculen = k
+		await _bekle(1.2)
+		k.rig.tut_ham(Handover.item_model("cube"), false, false)
+		await _bekle(1.0)
+		_bas("model_" + ad)
+		for a in 2:
+			var el: Vector3 = k.get_node("GDeri").el_cizilen("r")
+			kam.look_at_from_position(el + [Vector3(0.1, 0.34, 0.42), Vector3(-0.5, 0.12, 0.2)][a], el + Vector3(0, 0.03, 0))
+			await _bekle(0.14)
+		_dur()
+		k.queue_free()
+	kisi.visible = true
 
 
 ## Person olmayanlar: küp kuşaktan çıkar, kuşağa döner
@@ -94,6 +159,7 @@ func _d_hikmet() -> void:
 func _baskasi(k: Node3D, ad: String) -> void:
 	kisi.visible = false
 	add_child(k)
+	_olculen = k
 	k.global_transform = kisi.global_transform
 	await _bekle(1.0)
 	_bas(ad)
@@ -142,7 +208,9 @@ func _d_masadan() -> void:
 	await _bekle(0.3)
 	_bas("masadan")
 	ElEsya.al(kisi, m)
-	await _bekle(2.2)
+	for i in 6:
+		await _bekle(0.37)
+		_kol_yaz()
 
 
 func _d_oku() -> void:
