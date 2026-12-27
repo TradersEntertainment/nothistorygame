@@ -66,7 +66,10 @@ def kur(ad,kip='',oldur=0,sessiz=True,exe=None,*ek):
         p.kill(); p.wait(); return d,None
     return d,p.wait(100)
 def tamam(d,v=None): v=v or V; return all(os.path.exists(f'{d}/{a}') and open(f'{d}/{a}','rb').read()==v[a] for a in ('Oyun.exe','Oyun.pck')) and not any(x.endswith(('.indir','.eski')) and x[:6]!='Baslat' for x in os.listdir(d)) and open(d+'/kurulu.txt').read()==CIK['surum']+'\nOyun.exe'
-def klon(a,b): shutil.copytree(os.path.join(K,a),os.path.join(K,b)); return b
+def klon(a,b):      # isi biten deneme klasorleri silinir
+    for x in os.listdir(K):
+        if x[:2]=='f_' and x!=b: shutil.rmtree(os.path.join(K,x),ignore_errors=True)
+    shutil.copytree(os.path.join(K,a),os.path.join(K,b)); return b
 G=[(f'res://i/{i:03d}.ctex',sinama.govde(R.choice((3,700,40*KB,90*KB,300*KB)),R)) for i in range(90)]+[('res://bos',b''),('res://buyuk',sinama.govde(3500*KB,R))]
 def degismis(G,n,seed):
     r=random.Random(seed); g=list(G)
@@ -109,10 +112,14 @@ yk=os.path.join(K,'yenikurucu.exe'); open(yk,'wb').write(open(E,'rb').read()+b'\
 if len(sys.argv)>3:
     ES=os.path.abspath(sys.argv[3]); yayinla('8',degismis(G2,3,13),None,yeni_liste(E,False)); d,r=kur(klon('f1','e1'),exe=ES); bak('eski kurucu + yeni bildirim (koprusuz): tamami iner',r==0 and tamam(d),f'{Y.inen} bayt')
 if len(sys.argv)>4:      # gercek zincir: eski kurucu yalniz yeni kurucuyu indirip acar, o da degisen kismi indirir
-    SN=os.path.abspath(sys.argv[4]); klon('f1','e2'); d=os.path.join(K,'e2'); yayinla('9',degismis(G2,3,14),None,yeni_liste(SN,True)); open(d+'/sinama.txt','w').write('\n'.join(['--acma','--klasor',d,'--kaynak',Y.kok+'kurulum.json']))
-    Y.sifirla(); r=subprocess.Popen([ES,'--klasor',d,'--kaynak',Y.kok+'kurulum.json']).wait(60)
-    for _ in range(100):
-        time.sleep(.3)
-        if os.path.exists(d+'/kurulu.txt') and open(d+'/kurulu.txt').read()=='9\nOyun.exe' and os.path.exists(d+'/Baslat.exe'): time.sleep(1.5); break
+    SN=os.path.abspath(sys.argv[4]); klon('f1','e2'); os.makedirs(K+'/e3'); yayinla('9',degismis(G2,3,14),None,yeni_liste(SN,True))
+    def zincir(d):
+        open(d+'/sinama.txt','w').write('\n'.join(['--acma','--klasor',d,'--kaynak',Y.kok+'kurulum.json'])); Y.sifirla(); r=subprocess.Popen([ES,'--klasor',d,'--kaynak',Y.kok+'kurulum.json']).wait(60)
+        for _ in range(100):
+            time.sleep(.3)
+            if os.path.exists(d+'/kurulu.txt') and open(d+'/kurulu.txt').read()=='9\nOyun.exe' and os.path.exists(d+'/Baslat.exe'): time.sleep(1.5); break
+        return r
+    d=os.path.join(K,'e3'); r=zincir(d); bak('kopru: eski kurucuyla ilk kurulum',r==0 and tamam(d),f'{Y.inen} bayt')
+    d=os.path.join(K,'e2'); r=zincir(d)
     bak('kopru: eski kurucudan yalniz degisen kisim iner',r==0 and tamam(d) and open(d+'/Baslat.exe','rb').read()==V['Kurucu2.exe'] and Y.inen<4_500_000,f'{Y.inen} bayt {Y.istek[:3]} {sorted(os.listdir(d))}')
 print('SONUC','kalan',H); sys.exit(H)

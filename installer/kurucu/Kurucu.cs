@@ -102,7 +102,7 @@ class Is {
   static void Tasi(string a, string b) { for (int i = 0; ; i++) try { File.Move(a, b); return; } catch (IOException) { if (i > 9) throw; Thread.Sleep(300); } }      // virus tarayicisi yeni dosyayi bir sure tutabilir
   // Dosyanin sonundan parcanin sonuna dek plana gore yazar (dosyanin boyu = nereye gelindigi; yarida kalirsa oradan surer)
   void Doldur(FileStream f, FileStream eski, Fark pl, long yer, Parca p, long bas, long top, string ne) {
-    long k = f.Length, son = yer + p.boy; f.Position = k; var t = new byte[1 << 20];
+    long k = f.Length, son = yer + p.boy; f.Position = k; var t = new byte[1 << 24];
     for (int i = pl.Bul(k); k < son; i++) {
       var d = pl.Dilimler[i]; long bit_ = Math.Min(son, d.Son);
       if (d.tur == Tur.Bas) { f.Write(pl.Bas, (int)k, (int)(bit_ - k)); k = bit_; }
@@ -135,7 +135,12 @@ class Is {
   // Kurulu ya da yarim kalmis klasoru bulur; yoksa null
   static IEnumerable<string> Adaylar() { yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Ayar.Klasor);
     foreach (var s in DriveInfo.GetDrives()) if (s.DriveType == DriveType.Fixed && s.IsReady) yield return Path.Combine(s.Name, "Oyunlar", Ayar.Klasor); }
-  public static string Bul() { foreach (var k in Adaylar()) if (File.Exists(Path.Combine(k, "kurulu.txt"))) return k; foreach (var k in Adaylar()) if (Directory.Exists(k) && (Directory.GetFiles(k, "*.indir").Length > 0 || Directory.GetFiles(k, "*.eski").Length > 0)) return k; return null; }
+  public static string Bul() { foreach (var k in Adaylar()) if (new Is { Klasor = k }.Calisan != null) return k; foreach (var k in Adaylar()) if (Directory.Exists(k) && (Directory.GetFiles(k, "*.indir").Length > 0 || Directory.GetFiles(k, "*.eski").Length > 0)) return k; return null; }
+  // Eski kurucu kopru icin kucucuk bir liste gorup dar diski secmis olabilir: oyun orada yoksa ve sigmiyorsa yer yeniden secilir
+  public void YerDuzelt(long gerek) {
+    if (Klasor != null && (Yerel || Calisan != null || (Directory.Exists(Klasor) && Directory.GetFiles(Klasor, "*.indir").Length > 0) || new DriveInfo(Path.GetPathRoot(Path.GetFullPath(Klasor))).AvailableFreeSpace > gerek + 300000000L)) return;
+    var y = YerSec(gerek); if (Klasor != null && !string.Equals(y, Klasor, StringComparison.OrdinalIgnoreCase)) try { File.Delete(Kayit); } catch (Exception) { } Klasor = y;
+  }
   // Olagan yere sigmiyorsa en bos diski secer
   public static string YerSec(long gerek) { string ilk = null, iyi = null; long en = -1; foreach (var k in Adaylar()) { long b = new DriveInfo(Path.GetPathRoot(k)).AvailableFreeSpace; if (ilk == null) { ilk = k; if (b > gerek + 2000000000L) return k; } if (b > en) { en = b; iyi = k; } } return iyi ?? ilk; }
   // Kendini kurulum klasorune Baslat.exe diye koyar; bildirimde daha yeni kurucu varsa onu indirir (bir sonraki acilista o calisir). Kisayol yapar.
@@ -183,7 +188,7 @@ class Pencere : Form {
   }
   void OyunuAc() { try { if (!acma) i.Ac(); Sonuc = 0; Close(); } catch (Exception e) { yazi.Text = Ayar.S("Oyun açılamadı: ", "Could not start the game: ") + e.Message; } }
   void Basla() {
-    if (i.Klasor == null) i.Klasor = Is.YerSec(b.Toplam);
+    i.YerDuzelt(b.Toplam);
     calisiyor = true; i.Iptal = false; ana.Visible = ana.Enabled = true; oyna.Visible = kurulu; ana.Text = Ayar.S("Duraklat", "Pause"); hizBayt = -1; hiz = 0;
     i.Bildir = (n, t, ne) => { long ms = sw.ElapsedMilliseconds; if (ms - sonMs < 200) return; sonMs = ms; if (hizBayt < 0 || n < hizBayt) { hizBayt = n; hizMs = ms; } else if (ms - hizMs > 1500) { double h = (n - hizBayt) * 1000.0 / (ms - hizMs); hiz = hiz == 0 ? h : hiz * 0.7 + h * 0.3; hizBayt = n; hizMs = ms; }
       double hh = hiz; UI(() => { cubuk.Value = (int)(n * 1000 / t); yazi.Text = ne + "\n" + (n / 1e9).ToString("0.00") + " / " + (t / 1e9).ToString("0.00") + " GB" + (hh > 1e4 ? "   ·   " + (hh / 1e6).ToString("0.0") + " MB/s   ·   " + Ayar.S("yaklaşık ", "about ") + Math.Max(1, (int)((t - n) / hh / 60)) + Ayar.S(" dk", " min") : ""); }); };
