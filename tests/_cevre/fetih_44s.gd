@@ -196,6 +196,18 @@ func _yuru(ch, sure: float) -> bool:
 	return vardi
 
 
+## Oyuncudan Eudokia'ya giden ışının çarptığı şey ve işaretin o an gösterdiği yer
+func _isin(ch) -> void:
+	var pl = ch.player
+	var a: Vector3 = pl.global_position + Vector3(0, 1.35, 0)
+	var b: Vector3 = ch.eudokia.global_position + Vector3(0, 1.35, 0)
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1)
+	q.exclude = [pl.get_rid()]
+	var c: Dictionary = pl.get_world_3d().direct_space_state.intersect_ray(q)
+	var Uzak := load("res://scripts/npc/uzak_hedef.gd")
+	print("S44 ISIN %s -> %s carpan=%s yer=%s gorulur=%s hedef='%s' isaret=%s" % [a, b, c.get("collider"), c.get("position"), Uzak.gorulur(pl, ch.eudokia.global_position), ch.hud.get("_hedef_ham"), ch.hud.marker.target])
+
+
 func _avlu(ch) -> void:
 	var pl = ch.player
 	ch.battery = 0.0
@@ -205,7 +217,7 @@ func _avlu(ch) -> void:
 	await get_tree().create_timer(0.6).timeout
 	print("S44 avlu oncesi eldeki=%s goster=%s" % [pl.held_item(), pl._hand_shown])
 	ch._yard_end()
-	while pl.frozen or ch.phase != "end":
+	while pl.frozen or str(ch.hud.get("_hedef_ham")) != ch.tr("UI_OBJ44_RETURN"):      # açılışın hedefi de Eudokia'yı gösterir: avlununki beklenir
 		await get_tree().process_frame
 	await get_tree().create_timer(1.0).timeout
 	print("S44 avlu basi eldeki=%s goster=%s" % [pl.held_item(), pl._hand_shown])
@@ -215,7 +227,9 @@ func _avlu(ch) -> void:
 	print("S44 GENIS bas-kapi=%s kapi-ic=%s ic-eudokia=%s" % [_yol_olc(ch, bas, kapi), _yol_olc(ch, kapi, ic), _yol_olc(ch, ic, ch.eudokia.global_position + (ic - ch.eudokia.global_position).normalized() * 1.6)])
 	# Filmde duvara yürünen yer: sokakta gezen oyuncu işareti izleyince içeri girmeli
 	pl.global_position = Vector3(-13.1, 0, -43.4)
-	await get_tree().create_timer(0.4).timeout
+	for i in 4:
+		await get_tree().create_timer(0.1).timeout
+		_isin(ch)
 	await _yuru(ch, 25.0)
 	pl.face(pl.global_position + Vector3(0, 1.5, -5))      # konuşana bakmayan oyuncu
 	var t := 0.0
