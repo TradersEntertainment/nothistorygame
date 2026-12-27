@@ -1294,6 +1294,8 @@ func spar(lose := false) -> bool:
 	partner.practice = true
 	# Serbest talimde bitirici de olur: sersemleyen arkadaşa E talimi hemen kazandırır (yere serilir, kalkar)
 	partner.remove_meta("no_finish")
+	if GameState.autotest and GameState.autotest_variant == "sure":      # test: bitiriciyle erken kazanmasın, süre yolu sınansın
+		partner.set_meta("no_finish", true)
 	if Stage.fast():
 		await _anlat([[teacher_spk, "spar_1"], [partner_spk, "p_spar"]])
 	else:
@@ -1340,6 +1342,7 @@ func spar(lose := false) -> bool:
 	duel.finished_move.disconnect(cb)
 	spar_taken = duel.hits_taken - h0
 	spar_won = spar_hits >= 4 or spar_fin != "" or onde
+	spar_sureyle = onde
 	partner.drill = true
 	partner.set_meta("no_finish", true)
 	duel.bot_idle = false
@@ -1360,6 +1363,8 @@ func spar(lose := false) -> bool:
 		print("DRILL spar won=%s hits=%d fin=%s taken=%d t=%.1f" % [spar_won, spar_hits, spar_fin, spar_taken, _spar_t])
 	return spar_won
 
+
+var spar_sureyle := false      # talimi süre dolduğunda önde olduğu için kazandı
 
 ## Ders sonu özeti (akış şemasının alt satırı)
 func summary() -> Dictionary:

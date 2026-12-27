@@ -901,7 +901,7 @@ func _capture_mouse() -> void:
 func _autotest_report() -> void:
 	var v := GameState.autotest_variant
 	var expected: String = {"": "41O.1", "lose": "41O.2"}.get(v, "41O.1")
-	if v == "sure" and int(drill.summary()["spar_hits"]) >= 4:      # süre yolu sınanmadı
+	if v == "sure" and not drill.spar_sureyle:      # süre yolu sınanmadı
 		expected = "?"
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("41", {})
 	var s := drill.summary()

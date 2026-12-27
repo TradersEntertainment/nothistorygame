@@ -895,20 +895,29 @@ func _ladder_hands_tick() -> void:
 	var hi := lerpf(k0, k0 + 2.0, mv)             # uzanan el
 	var lift := sin(mv * PI) * 0.08                # kalkan el merdivenden açılır
 	var left_up := n % 2 == 0
-	var lk := hi if left_up else k0 + 1.0
-	var rk := k0 + 1.0 if left_up else hi
+	# Yukarı bakan oyuncunun elleri kadrajın altında kalıyordu: önce sol, sonra sağ el bir basamak yukarıyı tutar
+	var bakis := camera.rotation.x if camera else 0.0
+	_el_yukari = move_toward(_el_yukari, 1.0 if bakis > (EL_YUKARI.x if _el_yukari > 0.5 else EL_YUKARI.y) else 0.0, EL_UZAN * get_physics_process_delta_time())
+	var yl := smoothstep(0.0, 0.5, _el_yukari)
+	var yr := smoothstep(0.5, 1.0, _el_yukari)
+	var lk := (hi if left_up else k0 + 1.0) + yl
+	var rk := (k0 + 1.0 if left_up else hi) + yr
 	var lb := Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0))
 	var sark := ladder_side / SARKMA
 	var le := _basamak_eli(lk, -sark)
 	var re := _basamak_eli(rk, sark)
-	var lp := lb * Vector3(-le.x, le.y, lift if left_up else 0.0)
-	var rp := lb * Vector3(re.x, re.y, 0.0 if left_up else lift)
+	var lp := lb * Vector3(-le.x, le.y, maxf(lift if left_up else 0.0, sin(yl * PI) * 0.08))
+	var rp := lb * Vector3(re.x, re.y, maxf(0.0 if left_up else lift, sin(yr * PI) * 0.08))
 	if not _ladder_stowed:
 		_ladder_stowed = true
 		stow_hands(true)
 	# Basamakta başparmak içeri, sırıkta yukarı bakar
 	hold_both(lp, rp, ladder, lb * Vector3.RIGHT.slerp(Vector3.UP, _sirikta(le.x)), lb * Vector3.LEFT.slerp(Vector3.UP, _sirikta(re.x)))
 
+
+const EL_YUKARI := Vector2(0.17, 0.35)   # bakış açısı (rad): eller bir basamak yukarı çıkar (y), geri iner (x)
+const EL_UZAN := 2.5                   # o yukarı uzanışın hızı (1/sn, iki el sırayla)
+var _el_yukari := 0.0
 
 const EL_OTUR := 4.0                   # duran oyuncunun havadaki eli basamağına inerken (basamak/sn)
 var _el_c := 0.0                       # ellerin döngüsü (basamak): yürürken gövdeyle gider, durunca tam basamağa oturur
@@ -2246,6 +2255,7 @@ func _kol_model_kipi() -> void:
 
 ## Kaftan, fes ve kişi kendi bayraklarından değişir (bölüm kodu, HUD): kol modelini 4 Hz'de denetler. Autotest ve kare
 ## çekiminde de çalışır (outfit_view görünüşü atlanır, kol yine değişir).
+const KolDolgu := preload("res://scripts/player/kol_dolgu.gd")
 var _kol_t := 0.0
 func _kol_denetle(delta: float) -> void:
 	_kol_t -= delta
@@ -2254,6 +2264,7 @@ func _kol_denetle(delta: float) -> void:
 	_kol_t = 0.25
 	if rig == null and free_rig == null:
 		return
+	KolDolgu.guncelle(self)
 	var ad := _kol_adi()
 	if (rig != null and rig.kol != ad) or (free_rig != null and free_rig.kol != ad):
 		_kol_guncelle()
