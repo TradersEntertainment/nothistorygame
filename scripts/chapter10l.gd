@@ -1597,18 +1597,13 @@ func _kufe_as() -> void:
 	_kufe_is = 3
 	hud.set_prompt("")
 	hud.set_objective("")
-	player.release_both()
 	player.hiz_al("yuk")
 	var g := _yuk.global_transform
-	player.camera.remove_child(_yuk)
-	add_child(_yuk)
-	_yuk.global_transform = g
-	player.hand_gesture("reach")
 	while _halat.position.y > 0.05 and is_inside_tree():
 		await get_tree().process_frame
-	var tw := _yuk.create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_yuk, "global_transform", Transform3D(Basis(Vector3.UP, g.basis.get_euler().y), Vector3(KANCA.x, 0.05, KANCA.z)), 0.5)
-	await tw.finished
+	# Küfeyi iki eliyle kancanın altına indirir
+	var kk: Node = preload("res://scripts/player/yerine_koy.gd").gotur(player, _yuk, self, Vector3(KANCA.x, 0.05, KANCA.z), {"don": Quaternion(Vector3.UP, g.basis.get_euler().y), "adim_sn": 3.0})
+	await kk.bitti
 	Audio.sfx("ip_ger", 0.5, 1.04)
 	if not is_inside_tree():
 		return
