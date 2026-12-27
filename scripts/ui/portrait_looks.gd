@@ -29,7 +29,8 @@ const OTTOMAN_SCENES := ["chapter9", "chapter10", "chapter10b", "chapter10z", "c
 
 ## Konuşmacının görünüşü: {"kind": ..., "p": Person tanımı, "sig": önbellek imzası}. Bilinmeyen konuşmacı: anahtarın
 ## tohumundan rastgele bir yüz, sahnenin tarafına göre giysi (yine de canlı kafa; eski çizime dönülmez).
-static func look(speaker_key: String) -> Dictionary:
+## uzakta: konuşan bu sahnede değil, telsizde (Tolga 1453'te konuşuyorsa kılığı oyuncunun değil kendi kılığıdır)
+static func look(speaker_key: String, uzakta := false) -> Dictionary:
 	if DEVICES.has(speaker_key):
 		return {"kind": DEVICES[speaker_key], "p": {}, "sig": speaker_key}
 	if speaker_key == "SPK_SINERJI":
@@ -37,7 +38,7 @@ static func look(speaker_key: String) -> Dictionary:
 	if speaker_key == "SPK_HIKMET":
 		return {"kind": "hikmet", "p": {}, "sig": speaker_key}
 	if speaker_key == "SPK_TOLGA":
-		return _tolga()
+		return _tolga(uzakta)
 	var p: Dictionary
 	if LOOKS.has(speaker_key):
 		p = (LOOKS[speaker_key] as Dictionary).duplicate()
@@ -54,13 +55,14 @@ static func look(speaker_key: String) -> Dictionary:
 
 ## Tolga: oyuncunun o anki hâli (fes, kaftan, is; Player._me_person ile aynı). Fes ve kaftan HUD'dan: 2026 sahnelerinde
 ## "fez" bayrağı açık olsa da başta fes yoktur, kaftan dolaptadır. Oynanan karakter Tolga değilse (Nihat'la oynanan
-## bölümler) de aynı.
-static func _tolga() -> Dictionary:
+## bölümler) de aynı. Telsizdeki Tolga 1453'tedir: oyuncu Hikmet'ken (3, 5, 8) HUD'da fes yok, "fes hâlâ başımda" diyen Tolga
+## kartta fessizdi; fes ve kaftan o zaman bayraktan okunur.
+static func _tolga(uzakta := false) -> Dictionary:
 	var f := GameState.flags
 	var tree := Engine.get_main_loop() as SceneTree
 	var hud: Hud = tree.get_first_node_in_group("hud") as Hud if tree else null
-	var fez: bool = hud.tolga_wears_fez() if hud else bool(f.get("fez", true))
-	var kaftan: bool = hud.tolga_wears_kaftan() if hud else bool(f.get("has_kaftan", false))
+	var fez: bool = hud.tolga_wears_fez() if hud and not uzakta else bool(f.get("fez", true))
+	var kaftan: bool = hud.tolga_wears_kaftan() if hud and not uzakta else bool(f.get("has_kaftan", false))
 	var p := {"face": "tolga", "coat": Color("7a3a2a") if kaftan else Color("23262d"), "pants": Color("23262d"),
 		"skin": Color("e6ad88"), "hat": "fez" if fez else "none", "hair": Color("2a1e14")}
 	if kaftan:

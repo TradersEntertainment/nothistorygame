@@ -101,7 +101,7 @@ func _init() -> void:
 ## ana: oyunun görüntüsü (verilirse kafanın arkasında o dünyanın kendisi görünür). kisi: konuşan sahnede ama kart kamerasına uzaksa kendisi
 ## yer: konuşan bu sahnede değilse (telsiz) bulunduğu yerin resmi (scripts/veri/telsiz_yeri.gd)
 func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false, ana: Viewport = null, kisi: Node3D = null, yer := "") -> bool:
-	var lk := PortraitLooks.look(speaker_key)
+	var lk := PortraitLooks.look(speaker_key, yer != "")
 	var sig := str(lk["sig"]) + (":soot" if soot else "")
 	var n: Node3D = _cache.get(sig)
 	if n == null or not is_instance_valid(n):

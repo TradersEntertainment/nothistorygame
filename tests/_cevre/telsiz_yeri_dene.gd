@@ -18,7 +18,7 @@ func _ready() -> void:
 	_de("8.4 sonrası Hikmet dökümhanede", Yer.yer("SPK_HIKMET") == "dokumhane")
 	# Tolga'nın yeri bölüm sahnesinden okunur: sahne adı taşıyan boş düğümle
 	for z: Array in [["chapter3", 2, "2.1", "kiyi_gunduz"], ["chapter3", 2, "2.2", "pazar_gunduz"], ["chapter3", 2, "2.3", "halic_gunduz"],
-			["chapter5", 4, "4a.1", "ordugah_gece"], ["chapter5", 4, "4b.3", "sehir_gece"], ["chapter8", 6, "6a.1", "ordugah_gunduz"], ["chapter8", 6, "6b.2", "sehir_gunduz"]]:
+			["chapter5", 4, "4a.1", "ordugah_gece"], ["chapter5", 4, "4b.1", "sehir_gece"], ["chapter5", 4, "4b.3", "hucre_gece"], ["chapter8", 6, "6a.1", "ordugah_gunduz"], ["chapter8", 6, "6b.2", "sehir_gunduz"]]:
 		GameState.chapter_outcomes[z[1]] = z[2]
 		var s := Node.new()
 		s.scene_file_path = "res://scenes/%s.tscn" % z[0]

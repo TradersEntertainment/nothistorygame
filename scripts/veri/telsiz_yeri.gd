@@ -40,7 +40,9 @@ static func _tolga() -> String:
 		"chapter3":
 			return {"2.2": "pazar_gunduz", "2.3": "halic_gunduz"}.get(str(son.get(2, "")), "kiyi_gunduz")
 		"chapter5":
-			return "sehir_gece" if str(son.get(4, "")).begins_with("4b") else "ordugah_gece"
+			if not str(son.get(4, "")).begins_with("4b"):
+				return "ordugah_gece"
+			return "hucre_gece" if str(son.get(4, "")) == "4b.3" and not GameState.flags.get("sinerji", false) else "sehir_gece"
 		"chapter8":
 			return "sehir_gunduz" if str(son.get(6, "")).begins_with("6b") else "ordugah_gunduz"
 	return "ordugah_gunduz"
