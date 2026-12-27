@@ -22,6 +22,7 @@ const AYAR := {
 	"dur": 0.3,
 	"hiz": 1.7, "hizli": 4.4,   # yanındayken, geride kalınca (m/sn)
 	"r": 0.26,
+	"bos": 0.78,                # oyuncuya bundan yakın girmez: kendisi yana kayar, oyuncu yerinden oynamaz (kişiler 0,62 m'de oyuncuyu iter: Player._separate_from_persons)
 	"acik": 1.0,                # oyuncunun bu kadar yakınından geçmez, çevresinden dolanır (arkasından geçmeyi yeğler)
 	"aralik": 0.8,              # öbür eşlikçilerden bu kadar açık durur
 	"adim_sesi": true,
@@ -44,6 +45,7 @@ var _sec_t := 0.0
 var _yon := Vector3.FORWARD     # oyuncunun gidişi (dönen baş yeri savurmasın)
 var _son := Vector3.INF
 var _vardi := false
+var _bizim := false             # "no_block" işaretini biz mi koyduk
 var _taraf := 0.0               # dolanma yönü: yarı yolda değişmez
 
 
@@ -61,6 +63,9 @@ static func kur(host: Node, k: Node3D, o: Node3D, ayar := {}) -> Node:
 	e._p = Pesinden.new(k, float(e.a["r"]))
 	e._p.yakin_hiz = float(e.a["hiz"])
 	e._p.uzak_hiz = float(e.a["hizli"])
+	var bk := -o.global_basis.z * Vector3(1, 0, 1)
+	if bk.length() > 0.1:
+		e._yon = bk.normalized()      # yanı, oyuncunun o an baktığı yöne göre
 	host.add_child(e)
 	e.add_to_group("eslikciler")
 	if bool(e.a["adim_sesi"]) and k.get_node_or_null("KisiAdim") == null:
@@ -102,6 +107,7 @@ func dur() -> void:
 		return
 	bitti = true
 	set_physics_process(false)
+	_itmez(false)
 	queue_free()
 
 
@@ -143,6 +149,7 @@ func _physics_process(delta: float) -> void:
 	var o := oyuncu.global_position
 	var h := Vector3.ZERO if _son == Vector3.INF or _duz(o, _son) > 1.5 else (o - _son) * Vector3(1, 0, 1) / delta
 	_son = o
+	_itmez(h.length() < 0.5)
 	var on := h.normalized() if h.length() > 0.5 else (-oyuncu.global_basis.z * Vector3(1, 0, 1)).normalized()
 	if h.length() > 0.5:      # duran oyuncu başını çevirince kimse yer değiştirmez
 		_yon = _yon.slerp(on, 1.0 - exp(-4.0 * delta)).normalized() if _yon.dot(on) > -0.98 else on
@@ -224,6 +231,33 @@ func _it(p: Vector3) -> Vector3:
 	return t
 
 
+## Duran oyuncu yol arkadaşı yüzünden yerinden oynamaz
+func _itmez(ac: bool) -> void:
+	if not is_instance_valid(kisi) or ac == _bizim:
+		return
+	if ac and not kisi.has_meta("no_block"):
+		kisi.set_meta("no_block", true)
+		_bizim = true
+	elif not ac:
+		kisi.remove_meta("no_block")
+		_bizim = false
+
+
+## Oyuncunun dibine girdiyse yana kayar: gittiği yöne göre çevresinden, durağansa düz uzağa
+func _acil(once: Vector3) -> void:
+	var o := oyuncu.global_position
+	var bos := float(a["bos"])
+	var p := kisi.global_position
+	if absf(p.y - o.y) > 1.2 or _duz(p, o) >= bos:
+		return
+	var d := (p - o) * Vector3(1, 0, 1)
+	if d.length() < 0.02:
+		d = (once - o) * Vector3(1, 0, 1) if _duz(once, o) > 0.02 else oyuncu.global_basis.x
+	var q := o + d.normalized() * bos
+	var yol := (q - p) * Vector3(1, 0, 1)
+	kisi.global_position += yol.limit_length(0.12)
+
+
 ## Bir kare yürür; vardıysa true. tek: oyuncuya bakmadan kendi yoluna (uzaksa parça parça; Pesinden 9 m'den ötesine düz bakmaz)
 func _yuru(delta: float, g: Vector3, tek := false) -> bool:
 	var once := kisi.global_position
@@ -239,6 +273,7 @@ func _yuru(delta: float, g: Vector3, tek := false) -> bool:
 		_p.adim(delta, kisi, g if to.length() <= PARCA else Vector3(ara.x, once.y, ara.z), float(a["dur"]))
 	else:
 		_p.adim(delta, oyuncu, g, float(a["dur"]))
+	_acil(once)
 	var y := (kisi.global_position - once) * Vector3(1, 0, 1)
 	if y.length() > 0.25 * delta:
 		kisi.set("look_target", null)

@@ -6,6 +6,7 @@ extends Node3D
 ## ayar: tur "hat_piyade" · sayi 8 · aralik 0.95 · saf 1 (arka arkaya) · islak 0..1 (ateş almama oranı) · sonuc [her er için "ates" | "ciliz" |
 ##   "cit"; yoksa islak'tan çekilir] · dalga 0.45 (iki er arası sn; 0: birden) · sira "soldan" | "sagdan" (erlerin KENDİ solu) · tohum ·
 ##   doldur_sn 7 · ruzgar [x,y,z] · oyuncuya_bak true (boştaki er yakındaki oyuncuya göz atar) · sungu (süngü takılı mı; yoksa tür verisindeki)
+##   komutan (Person: süngü tutarken arada ona bakarlar)
 ## izle = oyuncu: namlular (nişanda ve süngüde) onun her hareketini izler, herkes kendi gecikmesiyle; null: sabit hedef
 ## ayir(i) → {"kisi", "talim"}: er saftan çıkar (refakat, haberci), katil(q): yerine döner · damla(sn): namlulardan su damlar
 ## Adımlar: tut() hazir() sungu() nisan() ates() bosalt() doldur(); hepsi beklenebilir (await). Sinyaller: komut(ad), atti(i, sonuc, agiz, yon), bitti(sayim)
@@ -136,7 +137,7 @@ func nisan() -> void:
 	var bx := global_basis.x.normalized()
 	for i in talimler.size():
 		talimler[i].hedef = h + bx * (erler[i].position.x * 0.9)      # hat paralel nişan alır, tek noktaya toplanmaz
-	await _hepsi("nisan", 0.5, 0.25)
+	await _hepsi("nisan", 0.5, 0.6)
 
 
 ## Tüfekler kalçada, süngüler karşıdakinde: "dur" ihtarı
@@ -308,6 +309,12 @@ func _tek(i: int, bekle: float, no: int) -> void:
 			goz(talimler[j], erler[i], _rng.randf_range(0.7, 1.4))
 
 
+func _goz_birak(t: Node, sn: float) -> void:
+	await _sn(sn)
+	if is_instance_valid(t):
+		t.bakis = Vector3.INF
+
+
 ## Saftaki er başını birine çevirir, gövdesi ve tüfeği yerinde kalır
 func goz(t: Node, kime: Node3D, sn: float) -> void:
 	t.bakis = kime.global_position + Vector3(0, 1.45, 0)
@@ -371,9 +378,20 @@ func yaylim() -> Dictionary:
 
 func _process(delta: float) -> void:
 	_izle_tik(delta)
-	# Boşta: yakındaki oyuncuya ya da yanındakine göz atar
+	# Boşta: yakındaki oyuncuya ya da yanındakine göz atar. Süngüsü karşıdakindeyken bir an tüfeğinin çakmağına ya da komutana bakar
 	_goz_t -= delta
-	if _goz_t > 0.0 or durum != "tut" or talimler.is_empty():
+	if _goz_t > 0.0 or not durum in ["tut", "sungu"] or talimler.is_empty():
+		return
+	if durum == "sungu":
+		_goz_t = _rng.randf_range(0.9, 2.0)
+		var s := _rng.randi() % talimler.size()
+		if talimler[s].bakis == Vector3.INF:
+			var kom: Variant = ayar.get("komutan")
+			if _rng.randf() < 0.5 and is_instance_valid(kom):
+				goz(talimler[s], kom, _rng.randf_range(0.6, 1.2))
+			else:
+				talimler[s].bakis = talimler[s].tava()
+				_goz_birak(talimler[s], _rng.randf_range(0.6, 1.1))
 		return
 	_goz_t = _rng.randf_range(0.6, 1.8)
 	var i := _rng.randi() % talimler.size()

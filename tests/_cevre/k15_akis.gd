@@ -343,7 +343,9 @@ func _bekleyis(once: Array) -> void:
 		var yp := pl.global_transform
 		await _izler("17_izler_yas", kb.kapi_yeri())
 		pl.global_transform = yp
-	_bak("yer", pl.global_position.distance_to(once[0]) < 0.6, str(pl.global_position))
+	var ky: Dictionary = kb.koridor_yeri()      # koridordaki kapıdan ortaya çıkılır, koridorda olmayandan girilen yere
+	var bek: Vector3 = ch.bureau.to_global(ky["donus_yer"]) if not ky.is_empty() else once[0]
+	_bak("yer", Vector2(pl.global_position.x - bek.x, pl.global_position.z - bek.z).length() < 0.6, str(pl.global_position))
 	_bak("hedef", ch.hud._hedef_ham == once[1])
 	_bak("ortam geri", ch.bureau.env_node.environment == once[2])
 	_bak("buro geri", ch.bureau.visible == once[3] and ch.bureau.process_mode != PROCESS_MODE_DISABLED and not ch._busy)

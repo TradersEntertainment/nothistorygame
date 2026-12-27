@@ -15,6 +15,7 @@ const FitilCubugu := preload("res://scripts/level/fitil_cubugu.gd")
 const Efekt := preload("res://scripts/kum/birlik_efekt.gd")
 const BuroKapisi := preload("res://scripts/acikdunya/buro_kapisi.gd")
 const TufekHatti := preload("res://scripts/kum/birlik_hat.gd")
+const IkiKisiTasi := preload("res://scripts/level/iki_kisi_tasi.gd")
 const Veri := preload("res://scripts/kum/birlik_veri.gd")
 const Canli := preload("res://scripts/kum/varlik_canli.gd")
 const BayrakDalga := preload("res://scripts/level/bayrak_dalga.gd")
@@ -67,7 +68,7 @@ const SOZ := {
 ## Söz başlarken oynayan jest: anahtar → [kişinin değişken adı, jest] ya da [kişi, "bak", kime]; saftaki er gövdesini çevirmez, yalnız
 ## başını çevirir: [talimi, "goz", kime]
 const JEST := {
-	"K16_08": ["nihat", "nod"], "K16_09": ["cavus", "point"], "K16_11": ["cavus", "shrug"], "K16_13": ["er_t", "goz", "cavus"],
+	"K16_08": ["nihat", "hat"], "K16_09": ["cavus", "point"], "K16_11": ["cavus", "shrug"], "K16_13": ["er_t", "goz", "cavus"],
 	"K16_15": ["nihat", "bak", "pl"], "K16_19": ["nihat", "nod"], "K16_21": ["nihat", "bak", "hat"], "K16_22C": ["cavus", "point"],
 	"K16_24": ["er_t", "goz", "cavus"], "K16_25": ["nihat", "write"], "K16_26": ["cavus", "wave"], "K16_28": ["nihat", "bak", "pl"], "K16_29": ["er", "bak", "pl"],
 	"K16_32": ["nap", "bak", "pl"], "K16_33": ["cavus", "bow"], "K16_34": ["nap", "point"], "K16_35": ["nihat", "offer"], "K16_39": ["nihat", "write"],
@@ -91,14 +92,16 @@ const NIHAT_UZAK := [3.1, 2.8, 3.5]            # ve uzaklığı (m); yer boş de
 const SAATTE_GOZ := 1.22            # er oturunca oyuncu da masaya dayanıp eğilir: göz hizası (m)
 const KISISEL := 2.1                # taşınan sandalye oyuncuya bundan yakın geçmez (m)
 const SAAT_IN := Vector3(-0.08, -0.17, 0.02)      # söz sırasında saat aşağı iner: konuşanın yüzü açılır
-const HAT_TOPTA := Vector3(-9.4, 0, 1.5)      # saat dolarken hattın yeni yeri: topun solu, tarlaya dönük
+const HAT_TOPTA := Vector3(-7.3, 0, 0.9)      # saat dolarken hattın yeni yeri: topun solu, tarlaya dönük; konuşan er topa en yakın uçta
+const CAVUS_TOPTA := Vector3(-5.9, 0, 3.3)     # çavuş hattın arkasında: eri örtmez
+const ANAHTAR := Vector3(0.0118, -0.0092, 0.002)      # kurma anahtarı kadranın sağ altındaki delikte (dönemin saatleri kadrandan kurulur): ibreler ve rakamlar açık
 const ER_OTURUR := Vector3(4.0, 0, 3.7)       # er saatin başındaki oyuncunun yanına oturur
 ## Konuşana bakış: konuşan → görüş açısı çarpanı (küçük: yaklaşır). Karşılaşmada hepsi, imparatorun önünde yalnız o
 const YAKIN := {CA: 0.80, ER: 0.74, NI: 0.84, NA: 0.72, TO: 0.86}
 ## Toplardan ve arabalardan kalan tekerlek izleri (saha yereli: x, z → x, z)
 const TEKERLEK := [[-34.0, 17.0, -17.0, 11.5], [-17.0, 11.5, -4.0, 11.0], [-4.0, 11.0, 0.2, 7.4], [-14.0, 15.0, -13.2, 1.0], [-13.2, 1.0, -15.5, -13.0],
 	[0.2, 7.4, 0.35, 5.2], [-3.0, 13.0, 14.0, 9.0], [14.0, 9.0, 34.0, 11.0], [9.4, 12.5, 8.6, -6.0]]
-const ELDE_CAMUR := {"renk": Vector3(0.175, 0.122, 0.078), "leke": 1.0, "sinir": Vector2(0.04, 0.11)}      # düştükten sonra oyuncunun elleri
+const ELDE_CAMUR := {"renk": Vector3(0.205, 0.150, 0.102), "leke": 1.0, "sinir": Vector2(0.04, 0.11)}      # düştükten sonra oyuncunun elleri
 const ARA := 0.75                  # 11.15: anahtar durur, konuşulur
 
 const IT_YER := Vector3(0.86, 0, 1.38)      # topun yerelinde: sağ tekerin arkası, oyuncu burada iter
@@ -144,6 +147,7 @@ var _sira: Array[String] = []     # sırada bekleyen akan sözler
 var _suya := false
 var _ara_oldu := false
 var sandalye: Node3D
+var tasiyici: Node3D
 var an := ""                      # süren an (deneme ve ipucu okur)
 var atis := 0
 var bos_atis := 0
@@ -188,11 +192,7 @@ static func kapi_ayari(ek := {}) -> Dictionary:
 ## Bölüm 17: asansöre yürürken isteğe bağlı uğrak. Dönüşte izler ıslanır, minyatürde küçük bir er eğilmiş durur
 static func ugrak_kur(host: Node3D, p_buro: Node3D, o: Player, h: Hud, nihat_: Person, ek := {}) -> Node:
 	var izler := izleri_kur(p_buro)
-	var st := kapi_yeri(p_buro)
-	if st:      # dönüşte koridorun ortasında, yüzü asansöre: önü açık, ıslak izler ayağının dibinden başlar
-		var z := p_buro.to_local(st.global_position).z
-		ek = {"donus_yer": Vector3(0.0, 0.0, z + 0.4), "donus_bak": Vector3(0.0, 0.5, z + 8.0)}.merged(ek, true)
-	var u: Node = KapiUgrak.kur(host, p_buro, o, h, nihat_, kapi_ayari({"sozler": {"kapida": SOZ["kapida"], "cekilirken": SOZ["cekilirken"],
+	var u: Node = KapiUgrak.kur(host, p_buro, o, h, nihat_, kapi_ayari({"donus_bak": null, "sozler": {"kapida": SOZ["kapida"], "cekilirken": SOZ["cekilirken"],
 		"koridorda": SOZ["koridorda"], "kabinde": SOZ["kabinde"]}}).merged(ek, true))
 	if u.kapi:
 		u.kapi.connect("cikildi", func(s: Dictionary) -> void:
@@ -350,15 +350,17 @@ func _kisiler() -> void:
 	nihat.name = "NihatSahada"
 	add_child(nihat)
 	nihat.set_meta("spk", NI)
+	nihat.set_meta("eller_onde", "iki")      # dinlerken elleri önünde bağlı; konuşurken, yürürken, elinde eşya varken kendiliğinden çözülür
 	nihat.position = _yer(_n("dusus").origin + NIHAT_YER["basta"])
 	for p: Person in [nap, soult, drouot, cavus, nihat] + topcular:
 		for m in ["no_talk", "no_chat", "no_yield"]:
 			p.set_meta(m, true)
-	hat = TufekHatti.kur(self, {"sayi": HAT_SAYI, "aralik": 0.72, "islak": 1.0, "sungu": true, "sonuc": ["cit", "cit", "cit", "cit", "cit", "cit", "cit", "ciliz"], "yer": _n("hat")})
+	hat = TufekHatti.kur(self, {"sayi": HAT_SAYI, "aralik": 0.72, "islak": 1.0, "sungu": true, "sonuc": ["cit", "cit", "cit", "cit", "cit", "cit", "cit", "ciliz"], "yer": _n("hat"), "komutan": cavus})
 	er = hat.erler[ER_SIRA]
 	er_t = hat.talimler[ER_SIRA]
 	er.set_meta("spk", ER)
 	er.scale = Vector3.ONE * 0.94      # saftakilerden biraz kısa: sonra da tanınsın
+	tasiyici = IkiKisiTasi.kur(sandalye, [topcular[0], topcular[1]])
 	karsi = Karsilasma.kur(self, pl, hud, hat, cavus, {"zemin": camur.yer_y, "yaricap": 1.0, "sinir": 1.5})
 	bakis = BakisYardimi.kur(self, pl)
 	Props.interactable(nap, "k15_nap", Vector3(1.0, 2.2, 1.0), Vector3(0, 0.7, 0))
@@ -413,12 +415,16 @@ func _saat_kur() -> void:
 	saat = _esya("esya_fr_saat")
 	add_child(saat)
 	saat.global_transform = Transform3D(masa.global_basis.orthonormalized() * Basis(Vector3.UP, deg_to_rad(-12.0)) * Basis(Vector3.RIGHT, -PI * 0.5), masa.to_global(MASA_SAAT))
+	var an_ := saat.find_child("Anahtar", true, false) as Node3D
+	if an_:
+		an_.position = ANAHTAR
+		Props.cyl(saat, 0.0032, 0.0006, Vector3(ANAHTAR.x, ANAHTAR.y, 0.0012), Color("2a2420"), Vector3(90, 0, 0), 14)      # anahtar deliği
 	_saat_yaz(SAAT.x)
 
 
 ## İbreler ve anahtar: dk gece yarısından dakika
 func _saat_yaz(dk: float) -> void:
-	for q: Array in [["Yelkovan", dk / 60.0], ["Akrep", dk / 720.0], ["Anahtar", dk / 60.0]]:      # anahtar yelkovanın milinde
+	for q: Array in [["Yelkovan", dk / 60.0], ["Akrep", dk / 720.0], ["Anahtar", dk / 60.0]]:
 		var n := saat.find_child(q[0], true, false) as Node3D
 		if n:
 			n.rotation.z = -TAU * float(q[1])
@@ -739,7 +745,7 @@ func _an_dogrul() -> void:
 func _eller_camurlu() -> void:
 	for h: Node3D in [pl.hand, pl.free_hand]:
 		if is_instance_valid(h):
-			_camurlu.append(Camur.islat(h, 0.85, 0.05, ELDE_CAMUR))
+			_camurlu.append(Camur.islat(h, 0.78, 0.05, ELDE_CAMUR))
 
 
 func _exit_tree() -> void:
@@ -1160,15 +1166,10 @@ func _genis_gec(p: Vector3, yon: Vector2) -> Vector3:
 func _tasi() -> void:
 	var a := sandalye.position
 	var h := _n("sandalye_su")
-	var yan := [Vector3(-0.62, 0, 0), Vector3(0.62, 0, 0)]
-	for i in 2:
-		Walker.go(topcular[i], _yere(sandalye.to_global(yan[i])), 1.9)
 	Walker.go(soult, _yere(to_global(h.origin + Vector3(-1.5, 0, 0.5))), 1.2)
-	await _sn(1.8)
-	for i in 2:
-		topcular[i].reparent(sandalye)
-		topcular[i].position = yan[i]
-		topcular[i].rotation.y = 0.0
+	await tasiyici.kaldir(_yere)
+	if _bitti:
+		return
 	var ara := Vector3(3.6, 0, -6.4)      # topun önünden değil, sağından dolanır
 	var yol: Array[Vector3] = [a, ara, h.origin]
 	var kay := Vector3.ZERO
@@ -1185,8 +1186,7 @@ func _tasi() -> void:
 			p += kay
 			sandalye.position = Vector3(p.x, camur._y(p.x, p.z) + 0.26 + 0.02 * sin(t * 7.0), p.z)
 			sandalye.rotation.y = lerp_angle(sandalye.rotation.y, atan2(p1.x - p0.x, p1.z - p0.z), d * 3.0)
-			for i in 2:
-				topcular[i].position.y = -0.26
+			tasiyici.bas(0.26)
 			if t > 1.0:
 				hud.set_objective(tr("UI_K15_H_TOP"), top, 1.2)
 			await _kare()
@@ -1194,8 +1194,8 @@ func _tasi() -> void:
 		return
 	sandalye.position = Vector3(h.origin.x, camur._y(h.origin.x, h.origin.z) - 0.03, h.origin.z)
 	sandalye.rotation.y = h.basis.get_euler().y
+	tasiyici.indir()
 	for i in 2:
-		topcular[i].reparent(self)
 		Walker.go(topcular[i], _yere(to_global(h.origin + Vector3(-0.6 - i * 0.9, 0, 1.6 + i * 0.4))), 1.2)
 	Audio.sfx("camur", -4.5, 0.90)
 
@@ -1318,6 +1318,7 @@ func _patladi() -> void:
 		er_t.yuru(true)
 		er_t.yap("kucak", 0.25)
 		er.set_activity("crouch")
+		_goz(er.global_position + Vector3(0, 0.7, 0), 0.45)      # "eğil" sözünün karşılığı: göz gülleyi değil, eğilen eri görür
 	if an == "islak" and barut_islak:
 		Vfx.smoke_ring(dunya, crew.muzzle.global_position)
 
@@ -1487,8 +1488,8 @@ func _er_yaninda() -> void:
 func _hat_topta() -> void:
 	hat.transform = Transform3D(Basis(Vector3.UP, PI), _yer(HAT_TOPTA))
 	hat.yere_otur()
-	cavus.position = _yer(HAT_TOPTA + Vector3(4.7, 0, 1.0))
-	cavus.rotation.y = PI + 0.5
+	cavus.position = _yer(CAVUS_TOPTA)
+	cavus.rotation.y = PI - 0.3
 	cavus.look_target = null
 
 
@@ -1584,7 +1585,7 @@ func _ilk_top() -> void:
 	crew.aim_mark = false
 	crew.nisan_fov = 0.0
 	crew.nisan_goz = 0.0
-	crew.ball_cam = true
+	crew.ball_cam = false
 	crew.sekme_hiz = 62.0
 	crew.objective_head = ""
 	crew.begin(1.0)
@@ -1643,8 +1644,9 @@ func _batarya_at(t: Node3D, i: int) -> void:
 func _sok() -> void:
 	var y0 := sandalye.rotation
 	for i in 2:
-		topcular[i].position = _yere(sandalye.to_global(Vector3(-0.62 + 1.24 * i, 0, 0))) - global_position
-		topcular[i].look_at(Vector3(sandalye.global_position.x, topcular[i].global_position.y, sandalye.global_position.z), Vector3.UP, true)
+		topcular[i].position = _yere(tasiyici.yeri(i)) - global_position
+		topcular[i].rotation.y = sandalye.rotation.y
+	tasiyici.tut(true)
 	while not _bitti and is_inside_tree():
 		for i in 2:
 			topcular[i].emote("lean")

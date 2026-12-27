@@ -12,6 +12,7 @@ const AYAR := {"sozler": {}, "kalk_z": -45.0, "don_z": -40.0, "asansor_z": -38.0
 	"yakin": 2.6,                    # arkadaş bu kadar yakındayken kapı içeri çeker (m)
 	"on_sn": 0.9,                    # kapı içeri çekmeden önce oyuncu sahnenin çizildiği göz noktasına süzülür (sahnenin "goz" damgası)
 	"tut_sn": 3.3,                   # "cekilirken" sözü başladıktan sonra arkadaşın koluna yapıştığı an
+	"donuste": Vector2(0.62, 1.9),    # dönüşte arkadaşın yeri: oyuncunun sağında ve önünde (m)
 	"tekrar": false}
 
 var a := {}
@@ -126,7 +127,11 @@ func _onune() -> void:
 func _donuldu(_s: Dictionary) -> void:
 	oyuncu.hiz_al("kapi")
 	nobet()
-	arkadas.global_position = oyuncu.global_position + oyuncu.global_basis.x * 1.0 + oyuncu.global_basis.z * 0.2
+	var y: Vector2 = a["donuste"]      # önünde sağda: konuşurken görünür, yolunu ve izleri kapatmaz
+	arkadas.global_position = oyuncu.global_position + oyuncu.global_basis.x * y.x - oyuncu.global_basis.z * y.y
+	arkadas.look_at(Vector3(oyuncu.global_position.x, arkadas.global_position.y, oyuncu.global_position.z), Vector3.UP, true)
+	if is_instance_valid(e):
+		e._i = 0
 	_sozde = true
 	await get_tree().create_timer(1.3, false).timeout
 	await _soz("koridorda")

@@ -110,6 +110,20 @@ func _oyna() -> void:
 	var dy := bureau.to_local(player.global_position)
 	_bak("koridorun ortasinda, onu acik", absf(dy.x) < 0.2 and yer.distance_to(player.global_position) < 2.0 and (-player.global_basis.z).z > 0.9, str(dy))
 	_bak("nihat yaninda", nihat.is_visible_in_tree() and nihat.global_position.distance_to(player.global_position) < 2.5)
+	var iz_yol := []      # tuşa basmadan yerinde kalmalı
+	for i in 15:
+		await get_tree().create_timer(0.2).timeout
+		iz_yol.append("%.1f:%s hiz=%.1f donuk=%s ileri=%s nihat=%s" % [i * 0.2, bureau.to_local(player.global_position).snappedf(0.01), player.velocity.length(), player.frozen,
+			Input.is_action_pressed("move_forward"), bureau.to_local(nihat.global_position).snappedf(0.01)])
+	var oynadi := bureau.to_local(player.global_position).distance_to(dy)
+	_bak("nihat onunde gorunur", (nihat.global_position - player.global_position).normalized().dot(-player.global_basis.z) > 0.7, iz_yol[-1])
+	# Nihat'ı duran oyuncunun içinden geçirmeye çalışır: oyuncu yerinden oynamamalı
+	nihat.global_position = player.global_position + player.global_basis.z * 0.5
+	await get_tree().create_timer(1.5).timeout
+	oynadi = maxf(oynadi, bureau.to_local(player.global_position).distance_to(dy))
+	_bak("donuste yerinde", oynadi < 0.3, "%.2f m" % oynadi)
+	if oynadi >= 0.3:
+		print("K17 YOL " + "\nK17 YOL ".join(iz_yol))
 	_bak("koridorda soz", await _bekle(func() -> bool: return hud.chain_busy(), 6.0))
 	_bak("kapi yeniden cekmez", not u.kapi.hazir())
 	await _bekle(func() -> bool: return not hud.chain_busy(), 40.0)

@@ -92,9 +92,14 @@ func _oyna() -> void:
 	add_child(o)
 	await o.saha_bitti
 	hata += int(o.hata)
+	o.queue_free()
+	for t: String in ["move_forward", "move_back", "move_left", "move_right", "interact"]:
+		_bas(t, false)
 	print("K17 DONUS yer=%s yon=%.2f" % [bureau.to_local(player.global_position), rad_to_deg(player.rotation.y)])
 	await _don(bureau.to_global(Vector3(0.0, 1.2, -56.0)), 0.5)      # saha botu son karelerde başka yana çevirmiş olabilir
 	await _sn(0.6)
+	print("K17 DONUS2 yer=%s nihat=%s ileri=%s" % [bureau.to_local(player.global_position), bureau.to_local(nihat.global_position), Input.is_action_pressed("move_forward")])
+	_bak("donuste yerinde", absf(bureau.to_local(player.global_position).x) < 0.15, "")
 	await _cek("f90_donus")
 	await _sn(5.0)
 	await _cek("f91_islak_izler")

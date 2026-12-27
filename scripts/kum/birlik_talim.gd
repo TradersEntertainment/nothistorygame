@@ -24,6 +24,8 @@ const POZ := {
 	"sungu_it": {"dip": Vector3(0.12, 1.20, 0.22), "yon": Vector3(-0.04, 0.05, 1.0), "kabza": 0.25, "on": 0.50, "govde": 0.12, "bas": -0.1, "egil": 0.24, "bak": -0.1, "bacak": Vector2(-0.52, 0.42), "omuz": 0.0},
 	"doldur":  {"dip": Vector3(-0.04, 0.03, 0.33), "yon": Vector3(0.05, 0.985, 0.10), "kabza": 1.04, "on": 0.70, "govde": 0.05, "bas": 0.0, "egil": 0.07, "bak": 0.2, "bacak": Vector2(0.07, -0.05), "omuz": 0.0},
 }
+## Kişiden kişiye fark (tohumdan; en çok): gövde, baş, eğilme (rad), dipçiğin yeri (m), namlunun yönü. Safta herkes aynı kalıptan çıkmasın
+const HUY := {"govde": 0.087, "bas": 0.08, "egil": 0.035, "bak": 0.05, "dip": Vector3(0.02, 0.035, 0.02), "yon": Vector3(0.05, 0.05, 0.0), "bacak": Vector2(0.05, 0.05)}
 const YAN := -1.0                 # tüfeğin durduğu yan: kişinin anatomik sağı -X
 const OMUZ_Y := 1.36
 const TEPME := 0.075              # tepme (m)
@@ -41,6 +43,7 @@ var bakis := Vector3.INF          # başın baktığı nokta (dünya); yoksa iş
 var doldurma := 0.0               # 0..1: doldurmanın neresinde
 var sure_doldur := 7.0
 var _rng := RandomNumberGenerator.new()
+var _huy := {}
 var _an := {}                     # şimdiki poz
 var _ilk := {}
 var _son := {}
@@ -69,6 +72,15 @@ static func tak(p_kisi: Node3D, silah_adi: String, ayar := {}) -> Node:
 	t.sure_doldur = float(ayar.get("doldur_sn", 7.0))
 	t._saat = t._rng.randf() * 40.0
 	t.sungulu = bool(ayar.get("sungu", false))
+	if bool(ayar.get("huy", true)):
+		for k: String in HUY:
+			var m: Variant = HUY[k]
+			if m is Vector3:
+				t._huy[k] = Vector3(t._rng.randf_range(-m.x, m.x), t._rng.randf_range(-m.y, m.y), t._rng.randf_range(-m.z, m.z))
+			elif m is Vector2:
+				t._huy[k] = Vector2(t._rng.randf_range(-m.x, m.x), t._rng.randf_range(-m.y, m.y))
+			else:
+				t._huy[k] = t._rng.randf_range(-float(m), float(m))
 	t._silah_kur(silah_adi)
 	p_kisi.add_child(t)
 	return t
@@ -166,6 +178,10 @@ func yap(ad: String, sn := 0.45) -> void:
 	_ilk = _an.duplicate()
 	_son = (POZ.get(bekleme if ad == "tut" else ad, POZ["capraz"]) as Dictionary).duplicate()
 	_son["yat"] = float(_son.get("yat", 0.0))
+	if ad != "doldur":      # doldururken el ağızda: ölçüsü şaşmaz
+		for k: String in _huy:
+			if not (k == "dip" and (_son["dip"] as Vector3).y < 0.3):      # yere dayalı dipçik yerde kalır
+				_son[k] += _huy[k]
 	_t = 0.0
 	_sure = maxf(sn, 0.001)
 	if ad == "doldur":

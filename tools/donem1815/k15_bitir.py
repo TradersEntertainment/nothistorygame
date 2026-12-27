@@ -4,7 +4,7 @@ from PIL import Image,ImageDraw,ImageFont
 ad,cik=sys.argv[1:3]; K="C:/oyun/fragman/kayit/"; FF=open("C:/oyun/ses/ffmpeg_yol.txt").read().strip(); L=open(K+ad+".log",encoding="utf-8",errors="ignore").read()
 kes=[tuple(map(float,q.split("-"))) for a in sys.argv if a.startswith("--kes=") for q in a[6:].split(",")]
 b=[a for a in sys.argv[3:] if a.isdigit()]; m=re.search(r"K15 FILM kare=(\d+) a_izler",L); bas=int(b[0]) if b else int(m[1]) if m else 0
-son=subprocess.run([FF,"-i",K+ad+".avi"],capture_output=True,text=True).stderr; h,mi,s=re.search(r"Duration: (\d+):(\d+):([\d.]+)",son).groups(); T=int(h)*3600+int(mi)*60+float(s)
+son=subprocess.run([FF,"-i",K+ad+".avi"],capture_output=True,text=True).stderr; h=re.search(r"Duration: (\d+):(\d+):([\d.]+)",son); T=int(h[1])*3600+int(h[2])*60+float(h[3]) if h else 9e9      # yarida kesilen kayitta sure yazmaz: --son gerekir
 so=[a[6:] for a in sys.argv if a.startswith("--son=")]; T=min(T,float(so[0])) if so else T
 P=[]; t=bas/30
 for a,c in sorted(kes): P.append((t,a)); t=c

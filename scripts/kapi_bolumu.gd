@@ -28,7 +28,8 @@ const AYAR := {
 	"cekim": {},                              # kapi_cekim.gd ayarları
 	"mekan": "outdoor", "ambiyans": "", "muzik": "", "adim": "grass",
 	"ortu": Color("f6ead0"), "donus_sn": 0.7,
-	"donus_yer": null, "donus_bak": null,     # Vector3 (Büro'nun yereli): çıktığı ve o an baktığı yer; yoksa girdiği yer
+	"donus_yer": null, "donus_bak": null,     # Vector3 (Büro'nun yereli): çıktığı ve o an baktığı yer; yoksa koridor_yeri(): koridorun ortası, yüzü asansöre
+	"donus_kapi_z": 0.4,                      # ortadaki yer, kapının hizasından asansöre doğru bu kadar ilerde (m)
 	"tekrar": true,                           # bölüm bittikten sonra kapı yeniden içeri çeker mi
 }
 ## Oyuncuda ve ekranda saklanıp aynen geri verilenler
@@ -116,6 +117,16 @@ func kapi_yeri() -> Node3D:
 		if String(st.get_meta("yil", "")) == String(a["yil"]) and ev.is_ancestor_of(st):
 			return st
 	return null
+
+
+## Dönüş yeri, bütün yıl kapılarında aynı: kapının hizasında koridorun ortası, yüzü asansöre. Kapı kanatları yanlarda açıktır; oyuncu girdiği
+## yerde çıkınca burnu kanada ya da duvara dayanıyordu. {} : kapı koridorda değil (girdiği yere döner)
+func koridor_yeri() -> Dictionary:
+	var st := kapi_yeri()
+	if st == null or not (buro is Node3D):
+		return {}
+	var z := (buro as Node3D).to_local(st.global_position).z + float(a["donus_kapi_z"])
+	return {"donus_yer": Vector3(0.0, 0.0, z), "donus_bak": Vector3(0.0, 0.5, z + 7.6)}
 
 
 func _egildi() -> bool:
@@ -252,6 +263,10 @@ func _uyandir(pl: Player) -> void:
 	pl.release_both()
 	pl.tarayici_gizle(false)
 	pl.global_transform = _s["yer"]
+	var ky := koridor_yeri()
+	for k: String in ky:
+		if not a.get(k) is Vector3:
+			a[k] = ky[k]
 	if a.get("donus_yer") is Vector3 and buro is Node3D:      # belirli yerde çıkar (Büro'nun yerelinde); yoksa girdiği yerde
 		var g := (buro as Node3D).to_global(a["donus_yer"])
 		pl.global_position = Vector3(g.x, (_s["yer"] as Transform3D).origin.y, g.z)

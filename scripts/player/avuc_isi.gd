@@ -56,7 +56,8 @@ const EN_ACIK := 0.24       # eller ortadan en çok bu kadar açılır (m)
 ## Eşya (model ya da düğüm adı) → tutma noktaları (eşyanın yereli, m).
 ##   tutma: avuca değen yer (sırtı) · yuz: bakana dönük yüzün yönü · ust: eşyanın üst yönü · kistirma: iki parmağın tuttuğu yer
 const ESYA := {
-	"fr_saat": {"tutma": Vector3(0, 0, -0.009), "yuz": Vector3(0, 0, 1), "ust": Vector3(0, 1, 0), "kistirma": Vector3(0, 0, 0.022)},
+	# kistir_yon: kıstıran elin eşyanın yüzünde geldiği yön (derece; 0 sağ, 90 üst; yoksa KISTIR)
+	"fr_saat": {"tutma": Vector3(0, 0, -0.009), "yuz": Vector3(0, 0, 1), "ust": Vector3(0, 1, 0), "kistirma": Vector3(0.0118, -0.0092, 0.022), "kistir_yon": -28.0},      # anahtar sağ altta; el alttan gelir: kadran açık, bilek düz
 }
 
 var oyuncu: Player
