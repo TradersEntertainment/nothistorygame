@@ -42,7 +42,20 @@ const TAHIL_FINAL := Vector3(-11.0, 0.0, 4.0)
 const GIRIS_T := 9.0
 ## İpe tırmanırken her çekiş E ile; bu kadar sn basılmazsa Tolga kendisi sürdürür
 const CEKIS_BEKLE := 1.0
-const CEKIS_T := 0.55
+const CEKIS_T := 0.7
+## Tırmanan gövde ipe sokulur: göz ipten IP_GOZ (m) geride; bakış (derece, yukarı) sona doğru TIRMAN_BAKIS'ın ilkinden ikincisine kalkar.
+## Her çekişte iki el birer kez uzanır; eller göz hizasından EL_ALT ile EL_ALT + bir uzanış arasında (ip boyunca, m) tutar, uzanan el
+## öbürünün EL_YAN (m) yanından geçer. TIRMAN_UST: ayağın çıktığı yükseklik (karakanın yereli). Göz ipten 0,7 m uzakta, bakış ipe
+## koşuttu: kollar yetişmiyor, yumruklar ipin 12-46 cm yanında kalıyordu. Kol ipe 12 dereceden çok koşutlaşırsa el ipe dönemez
+## (Player._sol_q, _sag_q): bakış ya da uzanış artacaksa IP_GOZ da artmalı
+const IP_GOZ := 0.48
+const TIRMAN_BAKIS := Vector2(40.0, 50.0)
+const TIRMAN_UST := 2.8
+const EL_ALT := 0.2
+const EL_YAN := 0.09
+const BILEK := 48.0            # ipi saran bileğin en çok kıvrımı (derece)
+## Kadırganın çarmıhı güvertenin bu z aralığından direğe çıkar: oradaki ipe tırmanan kol halatların içinden geçiyordu
+const CARMIH_Z := Vector2(-3.1, -1.2)
 
 const Olay := preload("res://scripts/level/deniz_olay.gd")
 const Nisanci := preload("res://scripts/combat/nisanci.gd")
@@ -624,7 +637,8 @@ func _hooks_phase() -> void:
 	_tuttu = hooks_caught >= 3
 	if _tuttu:
 		for h in _takili():
-			if absf(galley.to_local(h.global_position).z) < 5.0:
+			var kz := galley.to_local(h.global_position).z
+			if absf(kz) < 5.0 and (kz < CARMIH_Z.x or kz > CARMIH_Z.y):      # hepsi çarmıhın dibindeyse Baltaoğlu kendi kancasını atar
 				if is_instance_valid(_tirman):
 					_tirman.remove_meta("kalsin")
 				_tirman = h
@@ -828,12 +842,18 @@ func _climb() -> void:
 	var rail_pt := _tirman.global_position if ipte else _kup_yer(0.4)
 	var hz := carrack.to_local(rail_pt).z
 	var gz := clampf(galley.to_local(carrack.to_global(Vector3(0, 0, hz))).z, -5.0, 5.0)
-	var foot := galley.to_global(Vector3(1.2, DECK + 0.05, gz))
-	var up := carrack.to_global(Vector3(-SeaBattle.RAIL_X - 0.95, 3.0, hz))
 	var bakis := carrack.to_global(Vector3(-SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 0.55, hz))
 	# İpin alt ucu kadırganın küpeştesindeki halkada (oyuncunun 0,55 m önü): düşerken ip kameranın önünden geçer,
 	# içinden değil (yayma P3 düzeltme turu: alt uç ayağın dibindeydi, düşüşte ip kameranın yanında krem şeritti)
 	var low_pt := galley.to_global(Vector3(SeaBattle.GALLEY_RAIL_X, DECK + 0.5, gz))
+	# Gövdenin yolu ipe koşut: her yükseklikte göz ipin IP_GOZ gerisinde (iki kol da ipe yetişir)
+	var bordaya := carrack.global_basis.x.normalized()
+	var ipin_dibi := func(y: float) -> Vector3:
+		var q := low_pt.lerp(rail_pt, (y + Player.EYE - low_pt.y) / (rail_pt.y - low_pt.y)) - bordaya * IP_GOZ
+		return Vector3(q.x, y, q.z)
+	var foot: Vector3 = ipin_dibi.call(galley.global_position.y + DECK + 0.05)
+	var up: Vector3 = ipin_dibi.call(carrack.global_position.y + TIRMAN_UST)
+	var tir_bak := foot + Vector3(0, Player.EYE, 0) + (bordaya + Vector3(0, tan(deg_to_rad(TIRMAN_BAKIS.x)), 0)) * 20.0
 	if not ipte:
 		# "Bir ip kaldı": Baltaoğlu'nun kendi kancası oyuncunun gözü önünde tutar (söz, ortada hiç ip yokken söyleniyordu)
 		if Stage.fast():
@@ -858,43 +878,42 @@ func _climb() -> void:
 	await hud.soz_akisi([["SPK_BALTA", "D29O_B_CLIMB" if _tuttu else "D29O_B_CLIMB_FEW"], ["SPK_TOLGA", "D29O_T_CLIMB"]])
 	player.frozen = true
 	# İpin dibine yürür (kanca atarken pruvaya giden oyuncu tek karede 9 m kayıyordu)
-	await Stage.walk_player(player, foot, 0.0, bakis)
+	await Stage.walk_player(player, foot, 0.0, tir_bak)
 	player.pinned = true
 	if not Stage.fast():
 		var yanas := create_tween()
 		yanas.tween_property(player, "global_position", foot, maxf(0.15, player.global_position.distance_to(foot) / 3.0))
 		await yanas.finished
 	player.global_position = foot
-	player.face(bakis)
-	# Tırmanırken iki el ipte (yayma P3): kameranın önündeki parça yuvarlak kesitli, dış çizgisiz ip; küpeşteden üst
-	# yumruğa, alt yumruğa, oradan kadırganın güvertesine
+	player.face(tir_bak)
+	# Tırmanırken iki el ipte (yayma P3): kameranın önündeki ip yuvarlak kesitli, dış çizgisiz
 	hook.get_node("Line").visible = false
-	var line := _rope_pool(hook, 3, CLIMB_ROPE_R)      # küpeşte → üst yumruk → alt yumruk → halka: 3 parça
+	var line := _rope_pool(hook, 2, CLIMB_ROPE_R)      # küpeşte → halka; düşerken kameranın önünde bir kez kırılır: 2 parça
 	_rope_set(line, [rail_pt, low_pt])
-	# El üstüne el (ortak tırmanma döngüsünün ip sürümü): 2,2 sn'de dört çekiş; her çekişte alttaki el ipi bırakıp öbürünün
-	# üstüne uzanır ve tutar, tutan el gövde yükseldikçe görüşte aşağı kayar (ipte yerinde kalır). İki el hep ipte.
+	# El üstüne el: tutan el ipte yerinde durur (gövde yükseldikçe görüşte aşağı kayar), öbürü ipi bırakır, onun yanından geçip
+	# yukarısını tutar; her çekişte iki kez. İp küpeşteden halkaya dümdüz gergin, iki yumruk da üstünde.
+	var ust := (rail_pt - low_pt).normalized()
+	var cekim := (up.y - foot.y) / 8.0 / ust.y
 	var on_rope := func(k: float) -> void:
 		var c := player.camera
-		var a := c.to_local(rail_pt)
-		var b := c.to_local(low_pt)
-		var cyc := k * 4.0
+		var goz := low_pt.lerp(rail_pt, (c.global_position.y - low_pt.y) / (rail_pt.y - low_pt.y))      # ipin göz hizasındaki yeri
+		var cyc := k * 8.0
 		var f := cyc - floorf(cyc)
-		var hi := lerpf(-0.18, -0.02, smoothstep(0.1, 0.8, f))      # uzanan el: alttan üste
-		var lo := lerpf(-0.02, -0.18, f)                            # tutan el: gövde yükseldikçe aşağı
-		var left_up := int(cyc) % 2 == 0
-		var ly := hi if left_up else lo
-		var ry := lo if left_up else hi
-		var lp := a.lerp(b, clampf((a.y - ly) / maxf(a.y - b.y, 0.01), 0.0, 1.0))
-		var rp := a.lerp(b, clampf((a.y - ry) / maxf(a.y - b.y, 0.01), 0.0, 1.0))
-		# İp küpeşteden halkaya dümdüz gergin, iki yumruk üstünde yürür (ip yumrukların arasında kırılmaz)
-		var ek := (a - b).normalized()
-		player.iki_tut(lp, ek, rp, ek, CLIMB_ROPE_R)
+		var uz := smoothstep(0.05, 0.9, f)
+		var tutan := goz + ust * (EL_ALT + cekim * (1.0 - f))
+		var uzanan := goz + ust * (EL_ALT + cekim * uz)
+		var sol_uzanir := int(cyc) % 2 == 0
+		uzanan += (c.global_basis.x * (-EL_YAN if sol_uzanir else EL_YAN) + c.global_basis.z * EL_YAN) * sin(uz * PI)
+		var ek := c.global_basis.inverse() * ust
+		_ipe_sar(c.to_local(uzanan if sol_uzanir else tutan), c.to_local(tutan if sol_uzanir else uzanan), ek)
+	var el_onde := 1.0 / (Player.EL_IZLE * CEKIS_T)      # el hedefine geriden yetişir: o kadar önü verilir, tutan yumruk ipte kaymaz
 	# Dört çekiş, her biri E ile (baştan sona seyrediliyordu). Basmayan oyuncuyu Tolga bekletmez, kendisi çeker
 	var cekis := 0                # başlanan çekiş
 	var f := 1.0                  # o çekişin 0..1'i
 	var bos := 0.0
 	var bas := false
 	var bekle := CEKIS_BEKLE
+	var yazili := true
 	on_rope.call(0.0)
 	hud.set_prompt(tr("UI_PROMPT44_CLIMB"))
 	while cekis < 4 or f < 1.0:
@@ -903,6 +922,9 @@ func _climb() -> void:
 			continue
 		var dt := get_process_delta_time()
 		bas = bas or Input.is_action_just_pressed("interact")
+		if yazili != (f >= 1.0 and bos > 0.1):      # tuş yazısı yalnız beklerken: çekişte ellerin üstünü örtüyordu
+			yazili = not yazili
+			hud.set_prompt(tr("UI_PROMPT44_CLIMB") if yazili else "")
 		if f >= 1.0:
 			bos += dt
 			if bas or bos >= bekle or GameState.autotest:
@@ -918,7 +940,8 @@ func _climb() -> void:
 			f = minf(f + dt / CEKIS_T, 1.0)
 		var kk := (maxi(cekis - 1, 0) + (smoothstep(0.0, 1.0, f) if cekis > 0 else 0.0)) / 4.0
 		player.global_position = foot.lerp(up, kk)
-		on_rope.call(kk)
+		player.camera.rotation.x = deg_to_rad(lerpf(TIRMAN_BAKIS.x, TIRMAN_BAKIS.y, smoothstep(0.5, 1.0, kk)))
+		on_rope.call((maxi(cekis - 1, 0) + (smoothstep(0.0, 1.0, minf(f + el_onde, 1.0)) if cekis > 0 else 0.0)) / 4.0)
 	hud.set_prompt("")
 	# "Önce bir kova yedim, sonra bir taş": küpeşteden sarkan adam iki eliyle tuttuğu kovayı dışarı devirir, su Tolga'nın yüzüne iner;
 	# ardından taşçının elinden çıkan taş kameranın önüne düşer
@@ -947,6 +970,7 @@ func _climb() -> void:
 		n.call("dur")
 	Fx.trauma(0.5)
 	player.release_both()            # taş isabet eder: eller ipten kayar
+	player.free_rig.palm.rotation = Vector3.ZERO
 	Audio.sfx("darbe", -7.0)
 	# Düşüş: eller ipten kayar, ip gerilip kameranın önünde (en az 25 cm) kalır, ince kesit
 	var fall := create_tween()
@@ -988,6 +1012,27 @@ func _climb() -> void:
 		_el_kanca.call("birak")
 
 
+## Yukarı uzanan kol ipe koşuttur (açı 10-30 derece): düz bilekle yumruğun ekseni ipe dik kalıyor, orta, yüzük ve serçe parmak ipin
+## yanında açıkta duruyordu. Bilek serçe yanına kıvrılır, yumruk ipi enine sarar. Noktalar ve yön kameranın yerelinde
+func _ipe_sar(sol: Vector3, sag: Vector3, ek: Vector3) -> void:
+	var ic := HandRig.kavra_yeri(CLIMB_ROPE_R)
+	var kivrim := func(q: Quaternion) -> float:
+		return clampf(asin(clampf(ek.dot(q * Vector3.FORWARD), -1.0, 1.0)), 0.0, deg_to_rad(BILEK))
+	var bilek: Array = [sol + Vector3(-0.07, 0, 0.05), sag + Vector3(0.07, 0, 0.05)]      # her bilek ipin kendi yanında (öbür yandaki çözüme atlamasın)
+	for n in 2:
+		var yer: Vector3 = [sol, sag][n]
+		for i in 24:
+			var h: Vector3 = bilek[n]
+			var q: Quaternion = player._sol_q(h, 0.0, 0.0, ek) if n == 0 else player._sag_q(h, ek)
+			bilek[n] = h.lerp(yer - q * (Basis(Vector3.UP, float(kivrim.call(q)) * (1.0 if n == 0 else -1.0)) * ic), 0.3)
+	player.hold_both(bilek[0], bilek[1], null, Vector3.ZERO, Vector3.ZERO, CLIMB_ROPE_R)
+	player.free_eksen = ek
+	player._sag_eksen = ek
+	# Sol el aynalı: kıvrım iki elde aynı işaretli. Elin o anki duruşundan okunur (el hedefine geriden yetişir)
+	player.free_rig.palm.rotation = Vector3(0, -float(kivrim.call(player.free_hand.quaternion)), 0)
+	player.rig.palm.rotation = Vector3(0, -float(kivrim.call(player.hand.quaternion)), 0)
+
+
 ## Sıradaki kanca Tolga'nın sağ elinde: sapından tutar, ip parçası aşağı sarkar; atınca elinden çıkar, az sonra yenisini alır
 var _el_kanca: Node
 
@@ -1013,9 +1058,18 @@ func _kovaci_gelir(hz: float) -> void:
 	for e in _kovaci.find_children("*", "Node3D", true, false):
 		if str(e.get_meta("esya_tur", "")) == "axe":
 			(e as Node3D).visible = false
-	await Stage.approach(_kovaci, carrack.to_global(Vector3(-SeaBattle.RAIL_X + 0.2, SeaBattle.CARRACK_DECK + SeaBattle.STEP_H, hz)), 0.0, 2.4)
+	# Küpeşteye 20 cm kala eğilince dizi ve çizmesi bordanın dışına çıkıyordu (aşağıdan bakan Tolga görüyordu)
+	await Stage.approach(_kovaci, carrack.to_global(Vector3(-SeaBattle.RAIL_X + 0.36, SeaBattle.CARRACK_DECK + SeaBattle.STEP_H, hz)), 0.0, 2.4)
 	if not is_instance_valid(_kovaci) or not is_inside_tree():
 		return
+	# Güverteden gelen baltacı küpeşte basamağına çıkmadan kalıyordu: bacakları basamağın içinde, kolları küpeşteden aşağı sarkıyordu
+	var basamak := carrack.global_position.y + SeaBattle.CARRACK_DECK + SeaBattle.STEP_H
+	if absf(_kovaci.global_position.y - basamak) > 0.05:
+		var cikis := _kovaci.create_tween()
+		cikis.tween_property(_kovaci, "global_position:y", basamak, 0.02 if Stage.fast() else 0.3).set_trans(Tween.TRANS_SINE)
+		await cikis.finished
+		if not is_instance_valid(_kovaci) or not is_inside_tree():
+			return
 	_kovaci.rotation.y = -PI * 0.5
 	_kova = Node3D.new()
 	carrack.add_child(_kova)
