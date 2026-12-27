@@ -1862,7 +1862,9 @@ func _merdiven_tut(on: bool) -> void:
 		return
 	_tutuyor = on
 	if on:
-		player.hold_both(Vector3(-0.26, 1.25, 0.05), Vector3(0.26, 1.25, 0.05), _merdiven)
+		var yon := Vector3(0, cos(deg_to_rad(_merdiven.tilt)), -sin(deg_to_rad(_merdiven.tilt)))      # dikme boyunca: parmaklar onu sarar, yanında boş durmaz
+		var x := Ladder.WIDTH * 0.5
+		player.hold_both(yon * 1.25 + Vector3(-x, 0, 0), yon * 1.25 + Vector3(x, 0, 0), _merdiven, yon, yon)
 	else:
 		player.release_both()
 

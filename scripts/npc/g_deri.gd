@@ -1444,7 +1444,7 @@ func _animasyon(delta: float) -> void:
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
 		if _ayak34:
 			var h := v / maxf(_v_walk * sc, 0.01)
-			f_hedef = (clampf(_insan_adimi(v, h, sc), 0.3, YURU_BOY_EN) if _kadans43 else clampf(h, 0.3, 1.0)) * (float(YURU_BOY.get(ad, 1.0)) if _tip37 else 1.0)
+			f_hedef = (clampf(_insan_adimi(v, h, sc), 0.3, YURU_BOY_EN) if _kadans43 else clampf(h, 0.3, 1.0)) * (float(YURU_BOY.get(ad, 1.0)) if _tip37 else 1.0) * float(kisi.get_meta("yuk_adim", 1.0))      # ağır yük taşıyan kısa adım atar
 			hiz = clampf(h / f_hedef, 0.3, 2.2)
 			h_ham = h
 	else:

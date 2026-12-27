@@ -53,6 +53,7 @@ func _kos() -> void:
 		await get_tree().create_timer(0.25).timeout
 		await _foto("sapka_%d" % i, ni.global_position + Vector3(0.75, 1.5, 1.7), ni.global_position + Vector3(0, 1.35, 0))
 	tk = Tasi.kur(yuk, kis)
+	tk.binen = ust
 	_boy("once", yuk)
 	await tk.kaldir()
 	_boy("kalkti", yuk)

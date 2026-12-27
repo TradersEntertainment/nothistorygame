@@ -8,12 +8,14 @@ extends Node3D
 
 const Ik := preload("res://scripts/level/el_ik.gd")
 const AYAR := {
-	"boy": 1.86, "kalin": 0.024,      # sırık (m): ucu elden biraz taşar
+	"boy": 2.44, "kalin": 0.024,      # sırık (m): ucu elden biraz taşar
 	"alt": 0.40, "z": 0.0,            # çerçevenin yükü tuttuğu yükseklik ve ortası (yükün yereli)
-	"kisi": 0.74, "el": 0.28,         # kişinin ortadan uzaklığı (ön ve arka); sırıkların yarı arası: eller kalçanın iki yanında
+	"kisi": 1.02, "el": 0.28,         # kişinin ortadan uzaklığı (ön ve arka); sırıkların yarı arası: eller kalçanın iki yanında
 	"kusak": 0.245, "ayak": 0.19,     # iki sırığı bağlayan ara çubukların ortadan uzaklığı; yükün bacakları (ip oradan bağlı)
 	"yetis": 2.2, "kalkis": 0.45, "kalk_sn": 0.8,   # yük yerden bu kadar kalkar (ayakta duranın kolu dümdüz inince sırığa varsın): kişiler o kadar aşağıda basar
+	"binen": Vector3(0, 0.0, 0.02),    # oturan kişinin yeri (yükün yereli)
 	"egil": "crouch", "egil_sn": 0.6, # sırığı tutarken ve bırakırken kişinin duruşu (Person.set_activity; "": ayakta)
+	"adim": 0.62,                     # yük altında adım boyu çarpanı: ağır yükte kısa, sık basılır (uzun hamleyle koşar gibiydiler)
 	"hiz": 1.9, "yer_sn": 4.0,        # yerlerine yürüyüşleri: varınca başlar, en çok bu kadar beklenir
 	"renk": Color("6a4d32"), "demir": Color("3a3b3e"), "ip": Color("b39a6a"),
 }
@@ -28,6 +30,8 @@ var _w := 0.0
 var _tut := false
 var _yanda := [1.0, -1.0]             # 1: önde (+Z), -1: arkada
 var yuksek := 0.0                     # yükün o anki kalkışı (m)
+var binen: Node3D                     # yükün üstündeki kişi: kalkmadan önce oturur, yer değişince doğrulur (ayakta taşınan devrilir)
+var _binen_y := Vector3.ZERO
 const AVUC := Vector2(0.085, 0.03)    # bilekten sırığa: aşağı, avucun baktığı yana (m)
 const PARMAK := [1.15, 1.25, 0.8]     # sırığı saran parmağın bükümü (radyan)
 
@@ -114,6 +118,9 @@ func kaldir(zemin := Callable()) -> void:
 	if not is_inside_tree():
 		return
 	var kalkis := _kalkis_olc()
+	await _otur(true)
+	if not is_inside_tree():
+		return
 	_dur(String(a["egil"]))
 	_tut = true
 	_sohbetsiz(true)
@@ -121,6 +128,18 @@ func kaldir(zemin := Callable()) -> void:
 	tw.tween_property(_s, "position:y", float(a["alt"]) - float(a["kalin"]), float(a["egil_sn"]))
 	tw.tween_callback(_dur.bind(""))
 	tw.tween_method(_kalk.bind(yuk.position.y), 0.0, kalkis, float(a["kalk_sn"]))
+	await tw.finished
+
+
+## Yükün üstündeki kişi (binen) taşınırken oturur, inince yeniden ayağa kalkar
+func _otur(ac: bool) -> void:
+	if not is_instance_valid(binen):
+		return
+	if ac:
+		_binen_y = binen.position
+	binen.set_activity("sit" if ac else "")
+	var tw := create_tween().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(binen, "position", (a["binen"] as Vector3) if ac else _binen_y, float(a["egil_sn"]))
 	await tw.finished
 
 
@@ -169,6 +188,10 @@ func _sohbetsiz(ac: bool) -> void:      # boşta duran iki kişi birbirine dön�
 	for k: Variant in kisiler:
 		if not is_instance_valid(k):
 			continue
+		if ac:
+			k.set_meta("yuk_adim", float(a["adim"]))
+		else:
+			k.remove_meta("yuk_adim")
 		if ac and not k.has_meta("no_chat"):
 			k.set_meta("no_chat", "tasi")
 		elif not ac and str(k.get_meta("no_chat", "")) == "tasi":
@@ -199,6 +222,7 @@ func indir() -> void:
 	create_tween().tween_property(_s, "position:y", float(a["kalin"]) + 0.01, 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	_bagli = false
 	_sohbetsiz(false)
+	await _otur(false)
 
 
 ## Eller sırıkta (biri Person._uzan_* ile, ikisi de _kollar ile)

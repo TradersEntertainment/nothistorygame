@@ -580,15 +580,22 @@ func _omuz_tut(tut: bool) -> void:
 		return
 	_omuzda_el = tut
 	if tut:
-		player.hold_both(Vector3(-Ladder.WIDTH * 0.5, CARRY_BACK + 0.55, 0.0), Vector3(-Ladder.WIDTH * 0.5, CARRY_BACK + 0.22, 0.0), _carry_lad)
+		# Eller iki basamağı kavrar: yan yatık merdivende basamaklar dik, kol öne uzanır; parmaklar sarar, başparmak yukarı. (Dikme kola
+		# paralel: el onu saramıyor, yumruk yanında boş duruyordu; sahibi, 27 Aralık)
+		player.hold_both(_basamakta(0.73), _basamakta(0.43), _carry_lad, Vector3.RIGHT, Vector3.RIGHT)
 	else:
 		player.release_both()
+
+
+## Taşınan merdivende oyuncunun `ileri` metre önündeki basamağın, alt dikmenin az üstündeki tutma yeri (merdivenin yereli)
+func _basamakta(ileri: float) -> Vector3:
+	return Vector3(-Ladder.WIDTH * 0.5 + 0.13, 0.3 + roundf((CARRY_BACK + ileri - 0.3) / ladder.aralik) * ladder.aralik, 0.0)
 
 
 ## Merdiven oyuncunun sağ, bölüğün sol omzunda, yan yatık (alt dikme omuzda, üst dikme başın üstünde; basamaklar dik): göz
 ## hizasında düz yatınca kendi düzleminden görülüyordu, basamaklar kaynaşıp tek bir kahverengi levha gibi duruyordu
 ## (sahibi, 27 Kasım). Yan yatık merdivenin basamakları görüşün sağında dik çubuklar olarak seçilir.
-const CARRY_BACK := 7.4         # merdivenin ayağı oyuncunun bu kadar gerisinde
+const CARRY_BACK := 7.5         # merdivenin ayağı oyuncunun bu kadar gerisinde
 
 
 func _carry_pose(yer := Vector3.INF, yon := Vector3.INF) -> void:

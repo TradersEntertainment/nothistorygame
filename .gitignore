@@ -26,3 +26,4 @@ tests/out/
 
 # HIZ 44: yayında üretilen yerel kitaplık (tools/hiz/derle.py)
 /hiz/
+godot_yolu.txt

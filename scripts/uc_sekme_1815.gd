@@ -362,6 +362,7 @@ func _kisiler() -> void:
 	er.set_meta("spk", ER)
 	er.scale = Vector3.ONE * 0.94      # saftakilerden biraz kısa: sonra da tanınsın
 	tasiyici = IkiKisiTasi.kur(sandalye, [topcular[0], topcular[1]])
+	tasiyici.binen = nap      # taşınırken sandalyesine oturur, ayakta gitmez
 	karsi = Karsilasma.kur(self, pl, hud, hat, cavus, {"zemin": camur.yer_y, "yaricap": 1.0, "sinir": 1.5})
 	bakis = BakisYardimi.kur(self, pl)
 	Props.interactable(nap, "k15_nap", Vector3(1.0, 2.2, 1.0), Vector3(0, 0.7, 0))

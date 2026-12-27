@@ -29,6 +29,11 @@ func _tasima_seri() -> void:
 
 
 func _saha(once: Array) -> void:
+	if s.atla == "sapma":      # yalnız sandalyenin taşınması (fragman kesiti): çekilir, biter
+		await _bekle(func() -> bool: return s.an == "sapma", 40.0)
+		_tasima_seri()
+		await _yaninda(func() -> bool: return s.an == "islak", 60.0)
+		return _son()
 	_seri("02s_hat", 14, 6.0)
 	await super(once)
 
@@ -187,6 +192,23 @@ func _orta(once: Array) -> void:
 	_tasima_seri()
 	await _izle(func() -> bool: return s.an == "islak", 60.0)
 	await _son_yari(once)
+
+
+## Taşınan sandalyenin yanı sıra, bir iki adım önünden yürür; Napolyon'a ve taşıyanlara bakar
+func _yaninda(bitti: Callable, sn: float) -> void:
+	var a: Vector3 = s.sandalye.global_position
+	var yon: Vector3 = (s.to_global(Vector3(-3.2, 0, -8.4)) - a) * Vector3(1, 0, 1)
+	yon = yon.normalized()
+	var yer := yon * 1.9 - yon.cross(Vector3.UP) * -2.7
+	var t := 0.0
+	while not bitti.call() and t < sn:
+		t += get_process_delta_time()
+		var p: Vector3 = s._yere(s.sandalye.global_position + yer)
+		pl.global_position = p if t < 0.1 else pl.global_position.lerp(p, 0.12)
+		var d: Vector3 = s.sandalye.global_position + Vector3(0, 0.75, 0) - pl.global_position
+		pl.rotation.y = lerp_angle(pl.rotation.y, atan2(-d.x, -d.z), 1.0 if t < 0.1 else 0.12)
+		pl.camera.rotation.x = lerpf(pl.camera.rotation.x, atan2(d.y - pl.eye_height, Vector2(d.x, d.z).length()), 1.0 if t < 0.1 else 0.12)
+		await get_tree().process_frame
 
 
 ## Napolyon'u gözle izler (yürürken, suya otururken)
