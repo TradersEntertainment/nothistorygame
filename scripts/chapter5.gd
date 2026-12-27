@@ -1636,7 +1636,7 @@ func _takvim_ayir() -> void:
 	_takvim_n.position = Vector3(-3.983, 2.065, 2.2)
 	garage.add_child(_takvim_n)
 	_ag_kes(af, _takvim_n, func(v: Vector3) -> bool: return v.x < -3.9 and v.z > 1.95 and v.y < 2.1)
-	# Yaprağın arkası: aralanınca alttan bakılıyor, baskının arkası çizilmediği için kâğıt görünmez oluyordu
+	# Yaprağın arkası: aralıkken eğilip alttan bakana da kâğıt görünsün (baskının yalnız önü çizilir)
 	var ar := MeshInstance3D.new()
 	var aq := QuadMesh.new()
 	aq.size = Vector2(0.46, 0.66)
