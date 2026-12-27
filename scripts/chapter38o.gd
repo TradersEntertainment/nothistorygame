@@ -967,17 +967,22 @@ var _holding := true
 var _hold_left := HOLD_TIME
 
 
-## Merdivenin ayağını tutuş (yayma P3): Tolga ayağın dibine çömelir, iki eli iki dikmede (eskiden 1,6 m geride
+## Merdivenin ayağını tutuş (yayma P3): Tolga ayağın dibine çömelir, iki eli bir basamakta (eskiden 1,6 m geride
 ## duruyordu; sol el havada, sağ elde makine). Bakış girişte bir kez, yumuşakça merdivenin yukarısına çevrilir (tırmanan
-## tayfa ve çatalın geldiği mazgal kadrajda); sonra oyuncu serbestçe bakar (eller dikmede kalır, kadraj dışına inebilir).
-const BRACE_AT := Vector3(0.0, 0.0, -9.18)     # galley yereli: ayağın (z −9,4) 0,22 m önü
-const BRACE_EYE := 1.15                         # çömelmiş göz yüksekliği
-const BRACE_LOOK := 3.2                         # girişte bakılan nokta: merdiven boyunca (m)
+## tayfa ve çatalın geldiği mazgal kadrajda); sonra oyuncu serbestçe bakar (eller merdivende kalır).
+const BRACE_AT := Vector3(0.0, 0.0, -9.35)     # galley yereli: ayağın (z −9,4) dibi (22 cm gerideyken kol yetişmiyor, eller hiç görünmüyordu)
+const BRACE_EYE := 1.0                          # çömelmiş göz yüksekliği
+const BRACE_LOOK := 1.95                        # girişte bakılan nokta: merdiven boyunca (m); 39° yukarı
 const KALDIR := 0.55                            # merdiven kaldırılırken tekneye doğru yatıklığı (radyan)
-const BRACE_HANDS := 1.42                       # ellerin dikmelerde tuttuğu yer (m): kolun uzandığı yer
+## Eller dikmeyi değil basamağı tutar: yukarı bakınca yatık dikme ön kola koşut uzanıyor, yumruk onu saramıyordu (30o ile aynı).
+## Sıra: önce gözün hemen üstündeki; bakış inince alttakiler
+const BRACE_BASAMAK: Array[int] = [3, 2, 1]
+const BRACE_ARA := 0.24                         # ellerin merdivenin ortasından uzaklığı (m)
+const BRACE_EL_Y := Vector2(-0.42, 0.0)         # basamağın kameradaki yüksekliği: dışına çıkınca eller öbür basamağa geçer (m)
+const BRACE_SALIN := 0.25                       # merdiven yatınca, baş dönünce gövdenin merdivenin ortasına kayması (en çok, m)
 ## Tırmanan iki tayfanın merdivendeki yeri (m): 3,5 ve 7,0 m (merdiven 10 m). Ayağın dibinden (kamera 2 m'de, merdiven 25°
 ## yaslı) bakınca ikisi de 58-71° yükseklik açısında; bakış 42°'ye çevrilince baştan ayağa kadrajın üst üçte birinde, mazgalla
-## birlikte görünür (4,4 ve 7,4 m'de ikincisi öndekinin arkasında kapalı kalıyordu). Bakış bu yüzden BRACE_LOOK = 3,2 m.
+## birlikte görünür (4,4 ve 7,4 m'de ikincisi öndekinin arkasında kapalı kalıyordu). Basamaktaki iki el kadrajın alt yarısında.
 const CLIMB_AT := 3.5
 const CLIMB_GAP := 3.5
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
@@ -1170,7 +1175,7 @@ func _ayaga_yuru() -> void:
 func _brace() -> void:
 	var uzak := player.global_position.distance_to(galley.to_global(BRACE_AT + Vector3(0, DECK, 0)))
 	await _kay(BRACE_AT, BRACE_EYE, clampf(uzak / 6.0, 0.3, 1.0))
-	_braced = true                   # _process: eller dikmelere (bir sonraki karede)
+	_braced = true                   # _process: eller basamağa (bir sonraki karede)
 	_look_soft(ladder.point_at(BRACE_LOOK), 0.8)
 
 
@@ -1188,8 +1193,11 @@ func _look_soft(point: Vector3, dur := 0.8) -> void:
 	_look_tw.parallel().tween_property(player.camera, "rotation:x", pitch, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-## İki el iki dikmede (her kare: merdiven dalgayla yatar, oyuncu başını çevirebilir); false: bırakır. Tutuş yeri
-## görüşün dışına çıkınca eller dikmede kalır sayılır: kadrajın altına iner (havada, kameraya yapışık durmaz).
+var _el_basamak := BRACE_BASAMAK[0]
+
+
+## İki el bir basamakta (her kare: merdiven dalgayla yatar, oyuncu başını çevirebilir); false: bırakır. Kolun erişiminden
+## çıkan el kadrajın altına iner (havada, kameraya yapışık durmaz); öbürü basamakta kalır.
 func _ladder_grip(on: bool) -> void:
 	if not on or not is_instance_valid(ladder):
 		if _both_on:
@@ -1203,19 +1211,29 @@ func _ladder_grip(on: bool) -> void:
 		player.free_look = true          # donmuşken de başını çevirir (A/D ibreyi tutar)
 	_both_on = true
 	var right := ladder.global_transform.basis.x.normalized()
-	var mid := ladder.point_at(BRACE_HANDS) + ladder.front_dir() * 0.04
 	var c := player.camera
-	var l := c.to_local(mid - right * (Ladder.WIDTH * 0.5))
-	var r := c.to_local(mid + right * (Ladder.WIDTH * 0.5))
-	var inside := true
-	for q: Vector3 in [l, r]:
-		if q.y < -0.47 or q.y > 0.08 or q.z > -0.28 or q.z < -0.82 or absf(q.x) > 0.5:
-			inside = false
-	if not inside:
-		l = Vector3(-0.2, -0.42, -0.3)        # görüşün altında (FOV 72'de bu derinlikte kadraj ±0,22)
-		r = Vector3(0.2, -0.42, -0.3)
-	var dik := c.global_basis.inverse() * ladder.up_dir()
-	player.iki_tut(l, dik, r, dik, Ladder.DIKME_R)      # parmaklar dikmeleri sarar
+	var basamak := func(k: int) -> Vector3: return ladder.point_at(0.3 + k * ladder.aralik)
+	var y: float = c.to_local(basamak.call(_el_basamak)).y
+	if y < BRACE_EL_Y.x or y > BRACE_EL_Y.y:
+		var hedef := (BRACE_EL_Y.x + BRACE_EL_Y.y) * 0.5
+		for k in BRACE_BASAMAK:
+			var yk: float = c.to_local(basamak.call(k)).y
+			if absf(yk - hedef) < absf(y - hedef):
+				y = yk
+				_el_basamak = k
+	var mid: Vector3 = basamak.call(_el_basamak)
+	# Merdiven yana yatınca, baş dönünce gövde de merdivenin ortasına gelir: 7 cm kayan merdivene bir el yetişemiyor, yanında
+	# boşluğu tutuyordu
+	var taban := galley.to_global(BRACE_AT + Vector3(0, DECK + 0.05, 0))
+	var yana := player.global_basis.x
+	player.global_position = taban + yana * clampf((mid - taban).dot(yana), -BRACE_SALIN, BRACE_SALIN)
+	var eller := [c.to_local(mid - right * BRACE_ARA), c.to_local(mid + right * BRACE_ARA)]
+	for i in 2:
+		var q: Vector3 = eller[i]
+		if q.y < -0.47 or q.y > 0.03 or q.z > -0.28 or q.z < -0.84 or absf(q.x) > 0.47:
+			eller[i] = Vector3(-0.2 if i == 0 else 0.2, -0.42, -0.3)        # görüşün altında (FOV 72'de bu derinlikte kadraj ±0,22)
+	var ek := c.global_basis.inverse() * right
+	player.iki_tut(eller[0], ek, eller[1], -ek, Ladder.BASAMAK_R)      # parmaklar basamağı sarar, başparmaklar içe
 
 
 func _ladder_phase() -> void:
@@ -1504,10 +1522,11 @@ func _start_deck_fire() -> void:
 	_holding = false
 	_braced = false
 	_ladder_grip(false)                # merdiveni bırakır, kovaya koşar
-	player.eye_height = Player.EYE
-	player.frozen = false
 	balance.visible = false            # merdiveni bırakınca ibre de kalkar: gözler ateşte
 	hud.bark("SPK_SAILOR", "D38O_S_POT", 3.0, true)
+	await _kay(BRACE_AT + Vector3(0, 0, 0.35), Player.EYE, 0.3)      # doğrulur, ayaktan geri çekilir (gövdesi merdivene takılmasın)
+	if _fire_t >= 0.0:
+		player.frozen = false
 	_look_soft(_sand.global_position + Vector3(0, 0.3, 0), 0.4)
 	hud.set_objective(GameState.tr_pad("UI_OBJ38O_SAND"), _sand.global_position + Vector3(0, 0.9, 0))
 
@@ -2274,26 +2293,33 @@ var _line: MeshInstance3D
 var _coil: MeshInstance3D
 
 
+## Bağ halatını tutan iki yumruk (kameranın yereli): sağ el önde ve üstte, sol el altında; çekince ikisi birden geri gelir
+const HALAT_R := 0.016
+const HALAT_SAG := Vector3(0.0, -0.145, -0.58)
+const HALAT_SOL := Vector3(-0.04, -0.30, -0.53)
+const HALAT_CEK := Vector3(0.0, 0.0, 0.05)
+const HALAT_EKSEN := Vector3(0.0, 0.94, -0.33)      # başparmaklar yukarı, babaya doğru
+
+
+## İp babadan gelir, üstteki yumruğun başparmak yanından girip iki yumruğun içinden geçer, alttakinden kangala sarkar
+## (eskiden ip babaya koştu, yumruklar kola dik: ikisi de ipin yanında boş duruyordu)
 func _rope_hands(tension: float, pulling: bool) -> void:
-	# İp iki yumruktan bir çizgide geçer: öndeki el hedefe doğru, arkadaki el geride (eller ipe dik bir çubuk tutar
-	# gibi yan yana durmasın)
-	var back := 0.06 if pulling else 0.0
-	var c := player.camera
-	var d := c.to_local(BOLLARD + Vector3(0, 0.4, 0))
-	d = (d / maxf(d.length(), 0.01))
-	var base := Vector3(-0.02 + 0.0, -0.25 - back * 0.4, -0.52 + back)
-	player.hold_both(base - d * 0.11 + Vector3(-0.04, 0, 0), base + d * 0.11 + Vector3(0.04, 0, 0))
-	var l: Vector3 = player.free_rig.socket.global_position if player.free_rig and player.free_rig.socket else player.camera.to_global(Vector3(-0.13, -0.24, -0.56))
-	var r: Vector3 = player.rig.socket.global_position if player.rig and player.rig.socket else player.camera.to_global(Vector3(0.1, -0.27, -0.5))
-	var up := player.camera.global_transform.basis.y * 0.035
-	l += up
-	r += up
+	var cek := HALAT_CEK if pulling else Vector3.ZERO
+	player.iki_tut(HALAT_SOL + cek, HALAT_EKSEN, HALAT_SAG + cek, HALAT_EKSEN, HALAT_R)
+	var l := player.yumruk_yeri(true)
+	var r := player.yumruk_yeri(false)
+	var el := player.free_hand.global_basis.x.normalized()      # yumruğun içindeki oyuğun yönü (başparmak ucuna)
+	var er := -player.hand.global_basis.x.normalized()
+	const YARI := 0.04                                          # yumruğun yarı eni: bu boyda ip düz
 	var b := BOLLARD + Vector3(0, 0.4, 0)
-	var pts: Array = Stage.sag_points(b, r, (1.0 - clampf(tension, 0.0, 1.0)) * 0.22, 8)
-	pts.append(l)
-	var below := l + (l - r).normalized() * 0.08 + Vector3(0, -0.3, 0)
-	pts.append(below)
-	pts.append_array(Stage.sag_points(below, _coil.global_position + Vector3(0, 0.08, 0), 0.0, 1).slice(1))
+	var yol := Curve3D.new()
+	yol.add_point(b, Vector3.ZERO, (r - b) / 3.0 + Vector3.DOWN * (1.0 - clampf(tension, 0.0, 1.0)) * 0.3)
+	yol.add_point(r + er * YARI, er * 0.09, er * -0.02)
+	yol.add_point(r - er * YARI, er * 0.02, er * -0.04)
+	yol.add_point(l + el * YARI, el * 0.04, el * -0.02)
+	yol.add_point(l - el * YARI, el * 0.02, el * -0.1)
+	yol.add_point(_coil.global_position + Vector3(0, 0.05, 0), Vector3.UP * 0.4)
+	var pts: Array = Array(yol.tessellate(4, 5.0))
 	# Uçlar 5 mm'den az oynadıysa ağ yeniden kurulmaz
 	var last: Array = _rope.get_meta("tube_pts", [])
 	if last.size() == pts.size():
@@ -2823,7 +2849,7 @@ func _process(delta: float) -> void:
 	_kurek_tut(phs[0] if rowing and not _comelik else null)
 	# Merdivenin ayağını tutarken sol el sol sırıkta (26O ile aynı); ateşe koşarken bırakır, kova alınca kovada
 	if phase == "ladder" and not _has_sand:
-		# İki el dikmelerde (yayma P3; sol el havadaydı). Bakış oyuncunun: girişte merdivenin yukarısına çevrildi,
+		# İki el basamakta (yayma P3; sol el havadaydı). Bakış oyuncunun: girişte merdivenin yukarısına çevrildi,
 		# çatal merdivenin tepesine iner (kadrajda)
 		_ladder_grip(_holding and _braced)
 	elif phase == "climb" and _ladder_hand:
