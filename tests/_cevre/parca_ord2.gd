@@ -77,6 +77,53 @@ func _yuz(player: Player, hud: Hud) -> void:
 	p.queue_free()
 
 
+## İş görülünce, bakış aynı yerde kalsa da eski istem siliniyor mu (Player._istem_tazele); bölümün kendi yazdığı istem duruyor mu;
+## iki eli dolu oyuncunun sağ eli E'ye basınca yükten ayrılıyor mu
+func _istem(player: Player, hud: Hud) -> void:
+	player.global_position = Vector3(-60, 0.05, 40)
+	player.frozen = false
+	player.show_remote(true)
+	player.face(player.global_position + Vector3(0, 1.6, -10))
+	var kutu := Props.interactable(self, "fici", Vector3(1.0, 2.4, 0.4), player.global_position + Vector3(0, 1.2, -1.4))
+	var durum := {"dolu": false, "bas": 0, "kip": ""}
+	var odak := func(id: String) -> void: hud.set_prompt("E: doldur" if id == "fici" and not durum["dolu"] else "")
+	var bas := func(_id: String) -> void:
+		durum["bas"] += 1
+		durum["dolu"] = durum["kip"] != "acik"
+		if durum["kip"] == "yazar":
+			hud.set_prompt("E: iç")
+	player.focus_changed.connect(odak)
+	player.interacted.connect(bas)
+	for kip: String in ["acik", "biter", "yazar"]:
+		durum["dolu"] = false
+		durum["kip"] = kip
+		for i in 60:
+			await get_tree().physics_frame
+		player.odak_yenile()
+		for i in 10:
+			await get_tree().physics_frame
+		var once := hud.prompt_text()
+		player.hold_both(Vector3(-0.19, -0.36, -0.62), Vector3(0.16, -0.36, -0.62))
+		for i in 60:
+			await get_tree().process_frame
+		var el := player.hand.position
+		var ayri := 0.0
+		var e := InputEventAction.new()
+		e.action = "interact"
+		e.pressed = true
+		Input.parse_input_event(e)
+		var t := 0.0
+		while t < 1.2:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			ayri = maxf(ayri, el.distance_to(player.hand.position))
+		print("ORD ISTEM %s once='%s' sonra='%s' basildi=%d el_ayrildi=%.3f" % [kip, once, hud.prompt_text(), durum["bas"], ayri])
+		player.release_both()
+	player.focus_changed.disconnect(odak)
+	player.interacted.disconnect(bas)
+	kutu.queue_free()
+
+
 func _ready() -> void:
 	GameState.autotest = false
 	var hud := Hud.new()
@@ -143,6 +190,7 @@ func _ready() -> void:
 	var t2 := TopIsi.kur(self, Vector3(0, 0, 80), {"hedef": Vector3(0, 1, 40), "topcu": [], "ekip": {"aim_back": 6.0, "aim_side": 2.0},
 		"yerler": {"powder": Vector3(-2.2, 0, 1.8), "ball": Vector3(1.3, 0, 1.2), "wad": Vector3(2.4, 0, 1.8), "rammer": Vector3(-2.0, 0, 3.3)}})
 	print("ORD SEHPA yer=%s (istenen (-2.0, 0, 3.3), x en cok -3.5)" % t2.top.to_local(t2.crew.supplies["rammer"]).snapped(Vector3.ONE * 0.01))
+	await _istem(player, hud)
 	await _yuz(player, hud)
 	print("ORD BITTI")
 	get_tree().quit()

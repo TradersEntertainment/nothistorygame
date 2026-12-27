@@ -380,7 +380,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			SideEvents.interact(focus_id, get_tree().get_first_node_in_group("hud") as Hud)
 		else:
 			_etk_kare = Engine.get_process_frames()
-			interacted.emit(focus_id)
+			var h := get_tree().get_first_node_in_group("hud") as Hud
+			var once := h.prompt_text() if h else ""
+			var id := focus_id
+			interacted.emit(id)
+			if once != "":
+				_istem_tazele(id, once)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") and focus_id == "" and merdiven_inis():
 		get_viewport().set_input_as_handled()
@@ -1228,8 +1233,20 @@ func _dialogue_look() -> bool:
 func _yaw(a: float) -> void:
 	if traversal and traversal.state == "climb":
 		camera.rotation.y = clampf(camera.rotation.y + a, -1.3, 1.3)
+	elif _bakis_sinir > 0.0:
+		rotation.y = _bakis_orta + clampf(angle_difference(_bakis_orta, rotation.y + a), -_bakis_sinir, _bakis_sinir)
 	else:
 		rotate_y(a)
+
+
+## Sabit kameralı kısa sahne: söz sürerken bakış şimdiki yönden en çok bu kadar döner (derece; 0: serbest). Dünyanın yalnız kareye
+## giren yanı kuruluysa (level/kadraj.gd) boş kalan arka görünmez
+var _bakis_sinir := 0.0
+var _bakis_orta := 0.0
+
+func bakis_sinirla(derece: float) -> void:
+	_bakis_sinir = deg_to_rad(derece)
+	_bakis_orta = rotation.y
 
 
 ## Kamera ara değerlemesi: oyuncu fizik adımında (60 Hz) yürür, ekran 144 Hz'de çizilirse kamera adım adım ilerler
@@ -2377,6 +2394,18 @@ func _update_focus() -> void:
 			if hud and hud.prompt_text() == _istem:
 				hud.set_prompt("")
 			_istem = ""
+
+
+## Basıştan sonra bakılan şey aynı kalırsa focus_changed gelmez, iş bitse de eski istem asılı kalırdı (10z: dolu kovada "kovayı
+## doldur"). Yazı basıştan öncekiyle aynı duruyorsa odak bir kez daha duyurulur: bölüm yeni duruma göre yazar ya da siler.
+## Bölüm istemi kendisi değiştirdiyse ya da sildiyse karışmaz.
+func _istem_tazele(id: String, once: String) -> void:
+	for sn: float in [0.05, 0.45]:
+		await get_tree().create_timer(sn, false).timeout
+		var h := get_tree().get_first_node_in_group("hud") as Hud if is_inside_tree() else null
+		if h == null or frozen or focus_id != id or h.prompt_text() != once:
+			return
+		focus_changed.emit(id)
 
 
 ## Bakılan şey yeniden duyurulur (istemi başkası silmişse geri yazılsın)
@@ -3888,6 +3917,8 @@ func hand_gesture(kind: String, hold := 1.6) -> void:
 		return
 	if _hand_tween and _hand_tween.is_running():
 		return
+	if kind == "reach" and _both_r != Vector3.INF:
+		return      # iki el bir yükte (hold_both): E'ye basınca sağ el yükü bırakıp ileri uzanıyordu (10z kova)
 	if _sag_tutar() != "":
 		if not kind in ["write", "rub", "mouth", "toss", "throw"]:
 			return      # eşya zaten bu elde, uzatılmış duruyor

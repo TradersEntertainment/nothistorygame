@@ -273,6 +273,9 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 				if uz < en:
 					en = uz
 					h = c[0]
+		if op.has("yol") and not pl.frozen:      # düz gidilmeyen yer: senaryo ara durak verir (null: işarete doğru)
+			var ara_durak: Variant = (op["yol"] as Callable).call(pl.global_position)
+			h = ara_durak if ara_durak != null else h
 		if pl.frozen or h == null:
 			_birak()
 			tak = 0.0
