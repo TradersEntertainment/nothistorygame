@@ -5,12 +5,15 @@ extends Node3D
 ## çubuğu. Elde dururken sekmeler kendiliğinden döner. İçerik bölüme göre değişir: harita sekmesinde bölümün tarihi ve
 ## yeri (UI_CH<n>_SUB), notlarda o anki hedef, mesajlarda annesi, operatör, sigorta şubesi. Telefon kullanılınca (fener)
 ## fener sekmesi açılır. Items.build("phone") modelinin ekran yüzüne (+Y) oturur.
+## Ayarlar (sahnenin meta'sı, bölüm isterse verir): "telefon_pil" yüzde (0: ekran kapkara, fener yanmaz) · "telefon_fener"
+## true iken fener sekmesi açık kalır · "telefon_yer" yer yazısı.
 
 const TABS := ["map", "notes", "msg", "torch"]
 const TAB_KEYS := {"map": "UI_PHONE_MAP", "notes": "UI_PHONE_NOTES", "msg": "UI_PHONE_MSG", "torch": "UI_PHONE_TORCH"}
 const W := 180
 const H := 334
 const ROTATE_S := 6.0
+const PIL := 14.0          # bölüm söylemediyse (Tolga'nın "yüzde on dört" şakası)
 
 var tab := "map"
 var _vp: SubViewport
@@ -23,10 +26,21 @@ var _yil := 1453
 var _past := true
 var _note := ""
 var _msg_i := 0
+var _pil := PIL
 
 
 func _init() -> void:
 	name = "PhoneScreen"
+
+
+## Telefonun pili (yüzde): bölüm "telefon_pil" verdiyse o
+static func pil_yuzde(n: Node) -> float:
+	return float(_ayar(n, "telefon_pil", PIL))
+
+
+static func _ayar(n: Node, ad: String, yoksa: Variant) -> Variant:
+	var sc := n.get_tree().current_scene if n.is_inside_tree() else null
+	return sc.get_meta(ad, yoksa) if sc else yoksa
 
 
 func _ready() -> void:
@@ -51,6 +65,9 @@ func _ready() -> void:
 	_read_place()
 	_note = _objective()
 	tab = "notes" if _note != "" else "map"
+	_pil = pil_yuzde(self)
+	if _ayar(self, "telefon_fener", false):
+		tab = "torch"
 	_draw()
 
 
@@ -99,6 +116,17 @@ func show_torch(secs: float) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	var pil := pil_yuzde(self)
+	if ceili(pil) != ceili(_pil):
+		_pil = pil
+		_draw()
+	if _pil <= 0.0:
+		return
+	if _ayar(self, "telefon_fener", false):
+		_torch_t = maxf(_torch_t, 0.1)
+		if tab != "torch":
+			tab = "torch"
+			_draw()
 	if _torch_t > 0.0:
 		_torch_t -= delta
 		if _torch_t <= 0.0:
@@ -159,6 +187,10 @@ func _draw() -> void:
 	var root := Control.new()
 	root.size = Vector2(W, H)
 	_vp.add_child(root)
+	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _pil <= 0.0:      # pil bitti: cam kapkara
+		_rect(root, Vector2.ZERO, Vector2(W, H), Color("08090c"))
+		return
 	var dark := tab == "torch"
 	_rect(root, Vector2.ZERO, Vector2(W, H), Color("0d0f14") if dark else Color("f4f6fa"))
 	# Durum çubuğu
@@ -167,7 +199,7 @@ func _draw() -> void:
 	_label(root, tr("UI_PHONE_NOSIGNAL") if _past else "▂▄▆", 11, Color("e05050") if _past else bar_c, Vector2(62, 6))
 	_rect(root, Vector2(W - 34, 8), Vector2(20, 10), bar_c)
 	_rect(root, Vector2(W - 33, 9), Vector2(18, 8), Color("0d0f14") if dark else Color("f4f6fa"))
-	_rect(root, Vector2(W - 33, 9), Vector2(3, 8), Color("e05050"))          # %14
+	_rect(root, Vector2(W - 33, 9), Vector2(clampf(18.0 * _pil / 100.0, 1.0, 18.0), 8), Color("e05050"))
 	_rect(root, Vector2(W - 14, 11), Vector2(2, 4), bar_c)
 	var top := 28.0
 	var body_h := H - top - 34.0

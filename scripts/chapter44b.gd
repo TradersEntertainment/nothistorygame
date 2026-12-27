@@ -5,6 +5,7 @@ const Cephe := preload("res://scripts/level/cephe.gd")
 const KuyuAgzi := preload("res://scripts/level/kuyu_agzi.gd")
 const SuYigini := preload("res://scripts/level/su_yigini.gd")
 const Uzak := preload("res://scripts/npc/uzak_hedef.gd")
+const IpElleri := preload("res://scripts/player/ip_elleri.gd")
 ## Bölüm 44 (yalnız Bizans tarafı) — Sarnıç (Tolga · 26 Mayıs 1453, Ayasofya'nın batısı, toprağın altı).
 ## docs/BOLUM_YEREBATAN.md (araştırma ve tasarım).
 ##
@@ -612,12 +613,12 @@ func _descend() -> void:
 	cis.call("well_mouth_light", true)
 	var fw_well := Vector2i(CisternLevel.WELLS[0][0], CisternLevel.WELLS[0][1])
 	cis.call("beam_visible", fw_well, false)
-	# İp gözünün önünden iner, sol el onu tutar; kopunca alt parçası onunla düşer (el de ip de görünmüyor, kopuk uç
+	# İp gözünün önünden iner, iki el onu tutar; kopunca alt parçası onunla düşer (el de ip de görünmüyor, kopuk uç
 	# baştan duruyor, Tolga onun altında boşlukta iniyordu)
 	var kopma := Vector3(fw.x - 0.04, crown + 0.5, fw.z - 0.3)
 	var inis_ip := Stage.rope(cis, kopma, Vector3(kopma.x, CisternLevel.WATER_Y + 0.4, kopma.z), 0.0, 0.017, Color("8a7450"), 10)
 	_ip_elde = true
-	_ip_tut(kopma)
+	var ip_el := IpElleri.kur(player, kopma, Vector3(kopma.x, CisternLevel.WATER_Y + 0.4, kopma.z))
 	await hud.fade_to(0.0, 0.5)
 	Audio.sfx("ip_ger", -1.0, 0.93)
 	if elle:
@@ -647,7 +648,8 @@ func _descend() -> void:
 		await hud.say("SPK_TOLGA", "D44B_T_DOWN")
 	Audio.sfx("ip_kop", 2.5, 0.82)          # ipin lifleri kopar
 	_ip_elde = false
-	player.free_hold = Vector3.INF
+	if is_instance_valid(ip_el):
+		ip_el.call("birak")
 	var itw := inis_ip.create_tween()
 	itw.tween_property(inis_ip, "position:y", inis_ip.position.y - 7.0, 0.05 if GameState.autotest else 0.85).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	itw.tween_callback(inis_ip.queue_free)
@@ -713,15 +715,6 @@ func _ipten_in(y0: float, y1: float) -> void:
 			create_tween().tween_method(_set_ambient, 0.0, 0.38, 3.0)
 			hud.say_chain([["SPK_TOLGA", "D44B_T_DOWN"]])
 	hud.set_objective("")
-
-
-## İnerken sol el ipte: el ipin göğüs hizasındaki yerini tutar, bakış dönse de ipten ayrılmaz
-func _ip_tut(ip: Vector3) -> void:
-	while _ip_elde and is_inside_tree():
-		var c := player.camera
-		var yer := c.to_local(Vector3(ip.x, c.global_position.y + 0.12 + 0.5 * sin(c.rotation.x), ip.z))
-		player.free_hold = Vector3(clampf(yer.x, -0.3, 0.1), clampf(yer.y + 0.06 * sin(_inis_u * 30.0), -0.34, 0.1), minf(yer.z, -0.34))
-		await get_tree().process_frame
 
 
 ## Suya düşüşün ıslaklığı: ekranın kenarlarında küçük, yumuşak (çerçevesiz) damlalar ve hafif mavi buğu. Ortak
@@ -897,7 +890,7 @@ func _to_boat() -> void:
 	await btw.finished
 	player.pinned = true
 	if light_on and light_kind == "phone":
-		player.hold_default()
+		_fener_eli(false)
 		_tel_koy()
 	player.eye_height = 1.12
 	_seat_player()
@@ -1657,6 +1650,12 @@ func _onden_git() -> void:
 	if cis == null or phase != "quake":
 		return
 	_lamba_sozu = true
+	# Çöküş yakınsa kandil sözü araya girmez: uyarı onun bitmesini beklerken tonoz uyarısız çöküyordu
+	if not _collapsed and _flat(boat.global_position - (cis.get("exit_well") as Vector3)) <= _quake_d0 * COLLAPSE_PAY + LAMBA_YOL:
+		while (not _collapsed or _cokus_soz or hud.chain_busy()) and cis != null and phase == "quake" and not rescued:
+			await get_tree().process_frame
+		if cis == null or phase != "quake" or rescued or _flat(boat.global_position - (cis.get("exit_well") as Vector3)) < 12.0:
+			return
 	await hud.say_chain([["SPK_YAKOVOS", "D44B_Y_LAMP"]])
 
 
@@ -1742,6 +1741,7 @@ func _cannon_shot() -> void:
 ## Söz bitmediyse beklenir ama köşeye COLLAPSE_SON kalınca söz sürse de çöker (söze bağlıyken iyi kürek çeken köşeye
 ## varıyor, doruğu hiç görmüyordu). Uyarı satır arasında araya girer; çatırtı onunla başlar.
 const COLLAPSE_SON := 24.0      # köşeye bu kadar kala uyarı istenir
+const LAMBA_YOL := 10.0         # kandil sözü sürerken alınan yol (m)
 const COLLAPSE_DIP := 18.5      # uyarı sırasını bulamadıysa burada kendiliğinden (göz köşeden 8, kayıktan 7 m uzakta olmalı)
 var _cokus_uyari := -1.0        # uyarı istendi: o andan beri geçen süre
 var _cokus_soz := false         # uyarı ve "Gün ışığı" söylenirken zincir bekler
@@ -3236,7 +3236,7 @@ func _toggle_light() -> void:
 			if player.pinned:
 				_tel_koy()                    # iki eli kürekte: telefon öndeki oturakta durur, ışığı oradan gelir
 			else:
-				player.hold_now("phone")          # fener elde: telefon görünür
+				_fener_eli(true)                  # fener elde: telefon görünür
 			_spot.visible = true
 			_spot.light_energy = 6.0
 			_spot.spot_range = 45.0
@@ -3312,8 +3312,20 @@ func _tel_dus() -> void:
 	tw.tween_property(_tel, "rotation", Vector3(PI, 0.7, 0.1), 0.05 if hizli else 0.5)
 
 
+## Bu bölümde sağ el baştan inik (kumanda cepte): inik ele verilen telefon 2 sn görünüp kayboluyordu, ışık ise yanıyordu
+func _fener_eli(ac: bool) -> void:
+	set_meta("telefon_fener", ac)
+	if ac:
+		player.show_remote(true)
+		player.hold_now("phone")
+	else:
+		player.show_remote(false)
+
+
 func _light_off() -> void:
-	if light_on and player and player.held_item() in ["phone", "lighter"]:
+	if light_on and player and player.held_item() == "phone" and get_meta("telefon_fener", false):
+		_fener_eli(false)
+	elif light_on and player and player.held_item() in ["phone", "lighter"]:
 		player.hold_default()
 	light_on = false
 	if _spot:
@@ -3351,6 +3363,7 @@ func _light_tick(delta: float) -> void:
 			# Konuşmada ve hayranlık anında pil akmaz (söz artık kürek çekerken sürüyor: ölçü sözün kendisi)
 			if not player.frozen and not hud.chain_busy() and not hud.line_open and phase in ["swim", "row", "follow", "quake"]:
 				battery = maxf(0.0, battery - DRAIN * delta)
+				set_meta("telefon_pil", battery)      # ekrandaki pil de iner; bitince cam kapkara
 			# %3'ün altında titrer
 			if battery < 3.0 and _flicker <= 0.0:
 				_spot.light_energy = 6.0 * (0.6 + 0.4 * absf(sin(_t * 23.0)))

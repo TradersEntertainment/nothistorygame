@@ -298,9 +298,13 @@ func _serbest() -> bool:
 			and not (p._hand_tween and p._hand_tween.is_running())
 
 
-## Sağ elde ıslanmaması gereken eşya var mı
+## Sağ elde ıslanmaması gereken eşya var mı. Player bunu sorar: yüzerken eli dolu eşya cebe giriyor, bu tutuş hiç çalışmıyordu
+func kuru_elde() -> bool:
+	return kuru_el != "" and p._hand_shown and p.held_item() == kuru_el
+
+
 func _kuru() -> bool:
-	return kuru_el != "" and p._hand_shown and p._stow_n == 0 and p.held_item() == kuru_el
+	return kuru_elde() and p._stow_n == 0
 
 
 ## Kuru el oyuncunun her günkü tutuşunda kalır (eşya düzgün durur), yalnız suyun üstüne kaldırılır; dalışta göz hizasında
