@@ -9,6 +9,7 @@ const Ofis := preload("res://scripts/level/ofis.gd")
 const AYAR := {
 	"gelis": 0.55, "onde": 0.56, "alcak": 0.262,                    # ele gelme süresi (sn); kameradan öne ve aşağı (m)
 	"kenar": 0.228, "el_alt": 0.056,                                # avuçların tepsi ortasından yana ve aşağı uzaklığı (m)
+	"kenar_asagi": 0.05,                                            # aşağı bakınca avuçlar bu kadar dışarı kayar: bilek tepsinin içinden geçiyordu
 	"yay": 110.0, "sonum": 3.2, "en_cok": 0.17,                     # sıvının yayı, sönümü, en büyük eğimi (rad)
 	"damla": 0.145, "damla_ara": 0.5, "damla_ses": "damla",
 	"kase": "Kase", "sivi_alt": 0.0195, "sivi_ust": 0.026, "sivi_r": 0.069,      # kâse ağında sıvı yüzeyinin aralığı (corba_kasesi)
@@ -97,7 +98,8 @@ func _tut(delta: float) -> void:
 	var on := ((k - _once) / (delta * EL_HIZ)).limit_length(0.2) if _once != Vector3.INF and delta > 0.0 else Vector3.ZERO
 	_once = k
 	on = tepsi.global_basis.inverse() * (c.global_basis * on)
-	var e := Vector3(float(ayar["kenar"]) + 0.02 * _yere, -float(ayar["el_alt"]) * (1.0 - _yere), 0.03)
+	var asagi := smoothstep(0.3, 0.8, -c.rotation.x) * (1.0 - _yere)
+	var e := Vector3(float(ayar["kenar"]) + 0.02 * _yere + float(ayar["kenar_asagi"]) * asagi, -float(ayar["el_alt"]) * (1.0 - _yere) * (1.0 - 0.45 * asagi), 0.03)
 	player.avuclarla(Vector3(-e.x, e.y, e.z) + on, e + on, tepsi)
 
 

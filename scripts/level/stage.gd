@@ -830,7 +830,7 @@ static func _temas_yaz(rg: Rig, frame: Node3D, pts: Array, w: Array, pairs: Arra
 static func grip_hold(who: Node3D, frame: Node3D, pts: Array, seconds := -1.0, lean := 0.0, tut := {}) -> void:
 	if not is_instance_valid(who) or not who.is_inside_tree():
 		return
-	grip_release(who)
+	grip_release(who, false)
 	var rg := Handover.rig_of(who)
 	if rg:
 		rg.lock += 1      # rig'in kendi kol jesti (konuşma, işaret) araya girmesin
@@ -894,8 +894,10 @@ static func _tutan_bas(who: Node3D, rg: Rig, bak: Node3D) -> void:
 	rg.head.rotation = b
 
 
-## grip_hold'u bırakır (kol kişinin kendi pozuna döner).
-static func grip_release(who: Node3D) -> void:
+const KOL_IN := 0.4          # tutuşu bırakan kolların dinlenmeye inişi (sn)
+
+## grip_hold'u bırakır (kol kişinin kendi pozuna döner; yumusak: kayarak).
+static func grip_release(who: Node3D, yumusak := true) -> void:
 	if not is_instance_valid(who) or not who.has_meta("grip_tw"):
 		return
 	var tw = who.get_meta("grip_tw")
@@ -912,6 +914,15 @@ static func grip_release(who: Node3D) -> void:
 		who.work_focus = maxi(0, who.work_focus - 1)
 		if who.work_focus == 0:
 			who.work_at = Vector3.INF
+	# Kollar tuttukları yerden kayarak iner (iki kol tek karede yana düşüyordu)
+	if yumusak and who is Person and who.is_inside_tree() and not fast():
+		if rg != null and rg.lock == 0:      # hemen ardından başka iş gelse de boş kol havada kalmaz
+			rg.arm_r.rotation = Vector3(0, 0, rg.arm_rest_z)
+			rg.arm_l.rotation = Vector3(0, 0, -rg.arm_rest_z)
+			for e: Node3D in [rg.elbow_l, rg.elbow_r]:
+				if e != null:
+					e.rotation = Vector3(-0.14, 0, 0)
+		(who as Person)._el_karis_bas(KOL_IN)
 
 
 ## Ayağı zemine oturt: kişinin iki tabanından alçak olanı zemine değecek kadar kök dikine kayar (yalnız y). ground:

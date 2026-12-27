@@ -97,6 +97,16 @@ static var yeni_kalem_on := false
 ## Bölümün kendi oynanış alanları (World1453.build: FAR_REGIONS eklenmeden önceki keep); EskiSur ayrıntı düzeyini buna göre seçer
 var keep_own: Array = []
 const EskiSur := preload("res://scripts/world/ist/eski_sur.gd")
+## Sabit kameralı kısa sahne (level/kadraj.gd, dünya ekseninde; World1453.build verir): kareye girmeyen kuşak kurulmaz, alanda
+## yürünmez. Boşsa her şey kurulur. KUSAK: adımların yeri (x, z); atlanan adımın zarı çekilmez, sonrakilerin dizilimi değişebilir
+var kadraj := {}
+const Kadraj := preload("res://scripts/level/kadraj.gd")
+const KUSAK := {
+	"sehir": [Rect2(-EXT, -700.0, EXT * 2.0, 740.0)],      # surlar ve ardı
+	"ara": [Rect2(-EXT, 10.0, EXT * 2.0, 100.0)],      # surla mevziler arası
+	"mevzi": [Rect2(-EXT, 85.0, EXT * 2.0, 90.0)],      # set, bataryalar, bölükler, topçu çadırları, yollar
+	"kiyi": [Rect2(-5000.0, -5000.0, 4310.0, 10000.0), Rect2(690.0, -5000.0, 4310.0, 10000.0), Rect2(-690.0, -5000.0, 1380.0, 4970.0)],
+}
 
 var rng := RandomNumberGenerator.new()
 var _t := 0.0
@@ -133,6 +143,10 @@ func _step(label: String) -> void:
 		await get_tree().process_frame
 
 
+func _gerek(kusak: String) -> bool:
+	return kadraj.is_empty() or KUSAK[kusak].any(func(r: Rect2) -> bool: return Kadraj.girer(kadraj, r))
+
+
 func build() -> void:
 	_prof("start")
 	rng.seed = 1453407
@@ -146,7 +160,7 @@ func build() -> void:
 	yeni_kalem_on = yeni_kalem
 	_terrain()
 	await _step("_terrain()")
-	if not sur_yeni:
+	if not sur_yeni and _gerek("sehir"):
 		_wall_extension()
 	await _step("_wall_extension()")
 	if world:
@@ -154,30 +168,40 @@ func build() -> void:
 		horn.region_name = region_name
 		horn.keep = keep
 		horn.night = night_build
+		horn.yalniz_su = not _gerek("kiyi")
 		add_child(horn)
 		horn.build()
 	elif wall_x_min > -EXT and not sur_yeni:
 		_horn_end()
 	await _step("horn.build()")
-	if not sur_yeni:
+	if not sur_yeni and _gerek("sehir"):
 		_city()
 	await _step("_city()")
-	_no_mans_land()
+	if _gerek("ara"):
+		_no_mans_land()
 	await _step("_no_mans_land()")
-	_trench()
+	var mevzi := _gerek("mevzi")
+	if mevzi:
+		_trench()
 	LoadingScreen.nabiz("siegefield_hendek")
 	await _step("_trench()")
-	_batteries()
+	if mevzi:
+		_batteries()
 	await _step("_batteries()")
-	_great_gun_works()
+	if mevzi:
+		_great_gun_works()
 	await _step("_great_gun_works()")
-	_troops()
+	if mevzi:
+		_troops()
 	await _step("_troops()")
-	_walkers_build()
+	if mevzi:
+		_walkers_build()
 	await _step("_walkers_build()")
+	Scenery.katisiz = not kadraj.is_empty()
 	_camp()
+	Scenery.katisiz = false
 	await _step("_camp()")
-	if not lite and not assault:
+	if not lite and not assault and mevzi:
 		preload("res://scripts/level/ova_yolu.gd").ova(self, _ova_dolu)      # araba izi, su yolu, at yeri, odun, dinlenen küme
 		await _step("ova_yolu")
 	_otag()
@@ -1874,7 +1898,7 @@ func _camp() -> void:
 		Scenery.camp(_smoke_root, Vector3(-430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24532, true, false, uzak)
 		Scenery.camp(_smoke_root, Vector3(430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24533, true, false, uzak)
 		Crowd.uzak_kur(_smoke_root, uzak)
-	if not assault:
+	if not assault and _gerek("mevzi"):
 		_gunners_camp()
 	Scenery.trees(self, Vector3(0, 0, 520), 60.0, 370.0, 300, avoid, surf, 14534)
 	for sx: float in [-1.0, 1.0]:

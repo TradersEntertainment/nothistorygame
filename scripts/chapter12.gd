@@ -1133,7 +1133,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 		if is_instance_valid(player._prop_item):
 			player._prop_item.queue_free()
 		player._stow(true)          # eşya iç oğlanına geçti: el boşalır (eldeki telefon da yanında duruyordu)
-		player.hand_gesture("show")
+		player.hand_gesture("give")
 		await page.receive_item(model, player.camera.global_transform * Vector3(0.1, -0.2, -0.6), false, false)
 		if not keep_stowed:
 			player._stow(false)

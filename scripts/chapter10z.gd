@@ -1216,10 +1216,7 @@ func _kadri_su(stove: Vector3, y: Node3D) -> void:
 	while _su_kalan > 0 and is_inside_tree():
 		await Stage.approach(kadri, SU_FICISI + Vector3(0.9, 0, -0.3), 0.0, 3.4)
 		if kv == null:      # kovayı fıçının dibinden alır (elinde beliriyor, dökünce siliniyordu)
-			kv = Node3D.new()
-			preload("res://scripts/level/mutfak.gd").esya(kv, "esya_kova", Vector3(0, -0.16, 0), Vector3(0.32, 0.34, 0.32))
-			add_child(kv)
-			kv.global_position = kadri.global_transform * Vector3(0.15, 0.18, 0.5)
+			kv = _kadri_kovasi()
 			await ElEsya.al(kadri, kv)
 		await Stage.approach(kadri, Vector3(stove.x - 0.6, 0, -5.55), 0.0, 3.4)
 		kadri.face_toward(stove)
@@ -1230,7 +1227,21 @@ func _kadri_su(stove: Vector3, y: Node3D) -> void:
 		if _su_kalan > 0:
 			_su_hedef(stove)
 	if kv != null and is_inside_tree():
-		ElEsya.koy(kadri, Transform3D(kadri.global_basis.orthonormalized(), kadri.global_transform * Vector3(0.3, 0.16, 0.4)), self)
+		ElEsya.koy(kadri, _kova_yeri(kv, 0.3, 0.4), self)
+
+
+## Kadri'nin su kovası, ayağının dibinde. Kulpu köktedir: elinden sarkar (eskiden açık avucunun üstünde duruyordu)
+func _kadri_kovasi() -> Node3D:
+	var kv := Items.tool_model("bucket")
+	kv.set_meta("kavra", "bucket")
+	add_child(kv)
+	kv.global_transform = _kova_yeri(kv, 0.15, 0.5)
+	return kv
+
+
+## Kovanın Kadri'ye göre (x yanında, z önünde) yere basan yeri
+func _kova_yeri(kv: Node3D, x: float, z: float) -> Transform3D:
+	return Transform3D(kadri.global_basis.orthonormalized(), kadri.global_transform * Vector3(x, 0, z) - Vector3(0, ElEsya.kutu(kv).position.y, 0))
 
 
 ## İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda. İlk kazanda tek çıkış Tolga'nın arkasındaki geçit:

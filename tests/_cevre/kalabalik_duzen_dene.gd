@@ -90,6 +90,10 @@ func _ready() -> void:
 							else:
 								uzak += 1
 		print("DUZEN mizrak %s: karede ust uste dusen, yakin %.2f uzak %.2f" % ["ayrilmis" if ayri else "rastgele", yakin / 96.0, uzak / 96.0])
+	var iki_m := 0
+	for z in es:
+		iki_m += int(es[z].all(func(i: int) -> bool: return str(d[i][1]["arm"]).begins_with("spear")))
+	print("DUZEN iki kisisi de mizrakli cift=%d/%d" % [iki_m, es.size()])
 	k.free()
 	print("DUZEN BITTI")
 	get_tree().quit()

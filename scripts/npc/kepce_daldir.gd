@@ -2,6 +2,7 @@ extends RefCounted
 ## KEPÇE: kazanın ağzına dayalı uzun kepçe. Biri alır, daldırır, karıştırıp içindekini çıkarır, yine ağza dayar; havada kalmaz.
 ## Kurulum:  var k := KepceDaldir.kur(host, kazan_yeri, yon, ayar)  ·  kişi KepceDaldir.durak(…) noktasında durur
 ##           await KepceDaldir.cikar(k, kisi, yuk)  ·  await KepceDaldir.birak(k, kisi)      (yer ve yön host'un yerelinde)
+##           KepceDaldir.karistir(k, kisi)      arka plandaki aşçı: ara ara soluklanarak durmadan karıştırır (beklenmez)
 ## Ayarlar:  "cap" ve "ayak": Mutfak.kazan'a verilenlerin aynısı · "olcek" kepçenin boyu · "ara" kişinin kazandan uzaklığı · "sure"
 
 const VARSAYILAN := {"cap": 1.42, "ayak": 0.4, "olcek": 1.35, "ara": 0.58, "sure": 2.0}
@@ -9,6 +10,8 @@ const BAS_Z := 0.58          # Items'in kepçesinde başın sap ucuna uzaklığ�
 const SAP_Z := 0.44          # el sapta en çok bu kadar başa yaklaşır
 const KOL := 0.42            # omuzdan rahat yetişilen uzaklık (m)
 const EGIL := 0.20           # kazanın üstüne eğilir (rad)
+const KARISTIR_SN := 2.6     # karıştırırken bir tam dönüş (sn)
+const KARISTIR_TUR := 40     # bu kadar adımda bir (sekizi bir dönüş) soluklanır
 const KAYMA := 2.6           # el sapta en çok bu hızla kayar (sap boyu/sn)
 
 
@@ -114,9 +117,8 @@ static func cikar(k: Node3D, kisi: Node3D, yuk: Node3D = null) -> void:
 	var yz: float = a["yuzey"]
 	var ust := _n(a, r + 0.02, ag + 0.055, sol * 0.10)      # sap bu noktanın üstünden geçer, ağza sürtmez
 	_tut(k, kisi)
-	for i in 5:      # karıştırma: baş çorbanın içinde küçük bir halka çizer
-		var ac := TAU * i / 4.0
-		var b := _n(a, 0.24 + 0.13 * cos(ac), yz - 0.03, sol * 0.15 * sin(ac))
+	for i in 5:
+		var b := _halka(a, TAU * i / 4.0)
 		await _git(k, b, ust - b, t * 0.4)
 		if not is_instance_valid(k) or not is_instance_valid(kisi):
 			return
@@ -129,6 +131,28 @@ static func cikar(k: Node3D, kisi: Node3D, yuk: Node3D = null) -> void:
 	if not is_instance_valid(k) or not is_instance_valid(kisi):
 		return
 	await _git(k, _n(a, r + 0.12, ag + 0.12, -sol * 0.05), (a["d"] as Vector3) * 0.55 + sol * 0.83, t * 1.6)
+
+
+## Karıştırırken başın yeri: çorbanın içinde küçük bir halka
+static func _halka(a: Dictionary, ac: float) -> Vector3:
+	return _n(a, 0.24 + 0.13 * cos(ac), float(a["yuzey"]) - 0.03, (a["sol"] as Vector3) * 0.15 * sin(ac))
+
+
+## Kişi kepçeyi alıp durmadan karıştırır; kişi ya da kepçe gizliyken bekler, biri silinince biter
+static func karistir(k: Node3D, kisi: Node3D) -> void:
+	var a: Dictionary = k.get_meta("kepce")
+	var ust := _n(a, float(a["r"]) + 0.02, float(a["agiz"]) + 0.055, (a["sol"] as Vector3) * 0.10)
+	_tut(k, kisi)
+	var i := 0
+	while is_instance_valid(k) and k.is_inside_tree() and is_instance_valid(kisi):
+		if not kisi.is_visible_in_tree() or not k.is_visible_in_tree():
+			await k.get_tree().create_timer(0.5, false).timeout
+			continue
+		var b := _halka(a, TAU * i / 8.0)
+		await _git(k, b, ust - b, KARISTIR_SN / 8.0)
+		i += 1
+		if i % KARISTIR_TUR == 0 and is_instance_valid(k) and k.is_inside_tree():
+			await k.get_tree().create_timer(randf_range(0.8, 2.2), false).timeout
 
 
 ## Kepçeyi ağza dayayıp bırakır

@@ -97,6 +97,7 @@ static func _es(kisiler: Array, out: Array, goz: Dictionary, i: int, yer: Packed
 	var k := Vector2i(floori(p.x / 2.5), floori(p.z / 2.5))
 	var en := CIFT_EN
 	var es := -1
+	var mizrakli := str(kisiler[i][1].get("arm", "")).begins_with("spear")
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			for j: int in goz.get(k + Vector2i(x, y), []):
@@ -104,6 +105,8 @@ static func _es(kisiler: Array, out: Array, goz: Dictionary, i: int, yer: Packed
 				var d := Vector2(u.x, u.z).length()
 				if d >= en or d < 0.75 or absf(u.y) > 0.4 or out[j][2] != DUR:
 					continue
+				if mizrakli and str(kisiler[j][1].get("arm", "")).begins_with("spear"):
+					continue      # mızraklı yalnız dinler (kalabalik_canli.gd): karşısında eli boş biri olsun
 				var bak := atan2(u.x, u.z)
 				var ai := angle_difference(yon[i], bak)
 				var aj := angle_difference(yon[j], bak + PI)

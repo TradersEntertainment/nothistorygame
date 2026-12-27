@@ -100,7 +100,7 @@ static func _olc(who: Node3D, cp: Vector3, cam: Camera3D, sc: Node) -> void:
 		var gomuk := -INF
 		for tp: Vector3 in TABAN_NOKTA:
 			var pt := at * tp
-			var gy := Unclip.floor_y(who, pt, 0.5, 1.0)
+			var gy := Unclip.floor_y(who, pt, 0.5, 1.0, true)
 			if is_nan(gy):
 				continue
 			if tp == TABAN_P:
@@ -319,7 +319,7 @@ static func gderi(g: Node, dt: float) -> void:
 				var orta: Vector3 = ((tn[0] as Vector3) + (tn[tn.size() - 1] as Vector3)) * 0.5
 				tb0 = Vector3(orta.x, en_p.y, orta.z)
 		tabanlar[s] = tb0
-		zler[s] = Unclip.floor_y(kisi, tb0, 0.6, 1.2)
+		zler[s] = Unclip.floor_y(kisi, tb0, 0.6, 1.2, true)
 		if not is_nan(zler[s]) and tb0.y - float(zler[s]) <= KY_TEMAS * olc:
 			degen = true
 	if not degen and durum != "is" and str(g._anim) != "run" and hiz <= 1.55 * olc:
@@ -449,7 +449,7 @@ static func _tek(tur: String, n: int) -> String:
 ## yerleştirmesinindir (26: hendeğe inen yol üstünde 1 m havada bekleyen askerler; görünmez bir kutunun üstünde duran).
 ## Bu satırlar "ayak_kok_havada" / "ayak_kok_gomuk" olarak AYRI basılır (KESIN'de de _ADAY kalır; raporda sayılır).
 static func _kok_tur(kisi: Node3D, kp: Vector3, olc: float, tur: String) -> String:
-	var gz := Unclip.floor_y(kisi, kp, 0.9, 2.0)
+	var gz := Unclip.floor_y(kisi, kp, 0.9, 2.0, true)
 	var gm := Unclip.mesh_floor_y(kisi, kp, 0.9 if is_nan(gz) else 0.02, 2.0)
 	if not is_nan(gm) and (is_nan(gz) or gm > gz):
 		gz = gm

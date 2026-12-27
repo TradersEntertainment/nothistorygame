@@ -2285,10 +2285,15 @@ func _fisilti_kadraji() -> void:
 		return
 	player.visible = false
 	hikmet.look_target = null
-	hikmet.face_toward(_radio.global_position)
-	var bas := hikmet.global_position + Vector3(0, 1.45, 0)
 	var on := _radio.global_position - hikmet.global_position
 	on.y = 0.0
+	if on.length() > 0.7:      # karanlıkta telsizin başına gelir: masanın önünde durur
+		var g := hikmet.global_position + Vector3(0, 0.45, 0)
+		var m := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(g, g + on, 1))
+		var yol: float = on.length() - 0.5 if m.is_empty() else g.distance_to(m["position"]) - 0.3
+		hikmet.global_position += on.normalized() * maxf(yol, 0.0)
+	hikmet.face_toward(_radio.global_position)
+	var bas := hikmet.global_position + Vector3(0, 1.45, 0)
 	on = on.normalized() if on.length() > 0.05 else hikmet.global_basis.z
 	var yer := bas + on * 1.7
 	var acik := -1.0

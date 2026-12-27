@@ -1769,7 +1769,7 @@ func _horn_shore() -> void:
 	DON.bitkiler(self, yamac, 900.0, [Color(1.26, 1.24, 1.05), Color(1.12, 1.2, 0.98), Color(1.3, 1.18, 0.88), Color(1.0, 1.1, 1.0), Color(1.2, 1.26, 1.1)])
 	for kind: String in ["row", "fisher"]:
 		if not (boats[kind] as Array).is_empty():
-			DON.gemi_kume(self, boats[kind], "kayik", KAYIK_DUZ, Landmarks1453.ship_mesh(kind), Landmarks1453.ship_material(), 160.0, 900.0, 160.0, "MooredBoats")
+			DON.gemi_kume(self, boats[kind], "kayik", KAYIK_DUZ, Landmarks1453.ship_mesh(kind), Landmarks1453.ship_material(), 160.0, 900.0, 160.0, "MooredBoats", keep)
 
 
 const DUMAN_SH := """
@@ -2442,7 +2442,7 @@ func _iskele_gemileri() -> void:
 			for i in mm.instance_count:
 				yer.append((n as Node3D).transform * mm.get_instance_transform(i))
 			var vn: bool = mm.mesh != Landmarks1453.ship_mesh("carrack_genoa")
-			DON.gemi_kume(self, yer, "koka_venedik" if vn else "koka_demirli", NEF_DUZ, mm.mesh, Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "RihtimNef")
+			DON.gemi_kume(self, yer, "koka_venedik" if vn else "koka_demirli", NEF_DUZ, mm.mesh, Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "RihtimNef", keep)
 			n.queue_free()
 			LoadingScreen.nabiz("horn.city.rihtim_gemi")
 	var l: Array = []
@@ -2526,7 +2526,7 @@ func _chain() -> void:
 	for kind: String in by:
 		if not (by[kind] as Array).is_empty():
 			# Yakında gerçek nef (sarılı yelken, çarmıh, kasara, sancak), uzakta sade ağ
-			DON.gemi_kume(self, by[kind], "koka_venedik" if kind == "carrack_venice" else "koka_demirli", NEF_DUZ, Landmarks1453.ship_mesh(kind), Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "ChainShips")
+			DON.gemi_kume(self, by[kind], "koka_venedik" if kind == "carrack_venice" else "koka_demirli", NEF_DUZ, Landmarks1453.ship_mesh(kind), Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "ChainShips", keep)
 
 
 # ---------------------------------------------------------------- Blakherna (uzak siluet)

@@ -62,10 +62,37 @@ func k(p_o, p_ch, p_pl):
 	# 1) Tam kapının önünde bekleyen oyuncu: tayfa gelince yüzü kameranın içine girmesin
 	pl.global_position = Vector3(-2.9, 0.05, -46.4)
 	await o.bak(Vector3(-4.5, 1.5, -46.0))
+	hizli = false
 	await o.kadar(func(): return ch._met, 40.0)
 	await o.bekle(0.9)
 	print("DO2 TAYFA yuz arasi=%.2f" % Vector2(pl.global_position.x - ch.sailors[0].global_position.x, pl.global_position.z - ch.sailors[0].global_position.z).length())
 	await o.kare("tayfa_yuz")
+	# Tezkire hakkı: tayfanın kendi sözü E ile geçilir, hak yanmaz; sözü bitince aynı E tezkireyi gösterir
+	var basilan := 0
+	var u := 0.0
+	while u < 40.0 and (ch.hud.line_open or pl.frozen):
+		await o.bak(ch.sailors[0].global_position + Vector3(0, 1.4, 0))
+		if ch.hud.line_open:
+			basilan += 1
+			await o.bas("interact")
+			print("DO2 TEZKIRE soz surerken E ", basilan, " hak yanan=", ch.tez_used, " istem='", ch.hud.prompt_text(), "'")
+		await o.bekle(0.5)
+		u += 0.6
+	await o.bak(ch.sailors[0].global_position + Vector3(0, 1.4, 0))
+	await o.bekle(0.4)
+	print("DO2 TEZKIRE soz bitti hak yanan=", ch.tez_used, " istem='", ch.hud.prompt_text(), "' odak=", pl.focus_id)
+	await o.kare("tezkire_istem")
+	if ch.tez_used == 0:
+		await o.bas("interact")
+	await o.bekle(0.8)
+	print("DO2 TEZKIRE gosterildi hak yanan=", ch.tez_used)
+	await o.kare("tezkire")
+	for i in 5:
+		if ch.hud.line_open:
+			await o.bas("interact")
+		await o.bekle(0.5)
+	print("DO2 TEZKIRE yanit gecildi hak yanan=", ch.tez_used)
+	hizli = true
 	await o.kadar(func(): return not pl.frozen, 30.0)
 	# Çavuş çağrılmış sayılır; yanında yürünür
 	ch._cavus_indi = true

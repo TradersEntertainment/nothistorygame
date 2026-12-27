@@ -32,7 +32,7 @@ const DATA := [
 	["cistern", "cistern", 7.0, false, 0.0],
 	["hippodrome", "hippodrome", 60.0, true, 0.0],
 	["great_palace", "great_palace", 40.0, true, 0.0],
-	["forum_constantine", "column", 24.0, true, 29.2],   # gözcü: sütunun tepesi (ByzCity.COLUMN_TOP)
+	["forum_constantine", "column", 24.0, true, 31.3],   # gözcü: başlığın üstü (ByzCity.COLUMN_UST)
 	["forum_tauri", "forum_tauri", 28.0, false, 34.4],
 	["aqueduct", "aqueduct_a", 20.0, true, 0.0],
 	["apostles", "apostles", 28.0, true, 0.0],
@@ -1044,6 +1044,9 @@ static func skyline(parent: Node3D, free: Callable, region: String, keep: Array 
 		var y := HornWorld.east_surf(col.x, col.z)
 		k.box(Transform3D(Basis(), Vector3(col.x, y + 1.5, col.z)), Vector3(4.2, 3.0, 4.2), SK_STONE)
 		k.cyl(Transform3D(Basis(), Vector3(col.x, y + 3.0, col.z)), 1.55, ByzCity.COLUMN_TOP - 3.0, Color("8a4a4a"), 8)
+		k.box(Transform3D(Basis(), Vector3(col.x, y + (ByzCity.COLUMN_TOP + ByzCity.COLUMN_UST) * 0.5, col.z)), Vector3(3.3, ByzCity.COLUMN_UST - ByzCity.COLUMN_TOP, 3.3), SK_STONE)
+		k.box(Transform3D(Basis(), Vector3(col.x, y + ByzCity.COLUMN_UST + 1.7, col.z)), Vector3(0.4, 3.4, 0.4), SK_STONE)
+		k.box(Transform3D(Basis(), Vector3(col.x, y + ByzCity.COLUMN_UST + 2.35, col.z)), Vector3(0.4, 0.4, 2.0), SK_STONE)
 		_sk_mark(k, st, i0, Vector3(col.x, y - 0.5, col.z), _sk_lift(col.x, col.z))
 	# Bozdoğan Kemeri (HornWorld._monuments: ayaklar ve iki kuşak); tepeler arasındaki vadiyi aşar
 	var a: Vector3 = World1453.LANDMARKS["aqueduct_a"]

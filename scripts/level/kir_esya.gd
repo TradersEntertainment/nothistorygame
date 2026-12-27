@@ -84,8 +84,8 @@ static func _su_mat(akis: float, dusme := Vector2.ZERO) -> ShaderMaterial:
 	return m
 
 
-## Yuvarlak su yüzü (UV: metre, merkezden)
-static func su_yuzu(parent: Node3D, p: Vector3, r: Vector2, dusme := Vector2.ZERO) -> MeshInstance3D:
+## Yuvarlak su yüzü (UV: metre, merkezden). sig 1: avuç derinliğinde duru su, dibindeki çakıl görünür; 0: derin, koyu su
+static func su_yuzu(parent: Node3D, p: Vector3, r: Vector2, dusme := Vector2.ZERO, sig := 1.0) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var S := 30
@@ -101,7 +101,9 @@ static func su_yuzu(parent: Node3D, p: Vector3, r: Vector2, dusme := Vector2.ZER
 	for k in S:
 		for i: int in [0, k + 1, k + 2]:
 			st.add_index(i)
-	var mi := _ag(parent, st, _su_mat(0.0, dusme), "Su_Yuzu")
+	var su := _su_mat(0.0, dusme)
+	su.set_shader_parameter("sig", sig)
+	var mi := _ag(parent, st, su, "Su_Yuzu")
 	mi.position = p
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi

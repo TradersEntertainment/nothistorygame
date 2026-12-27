@@ -41,6 +41,11 @@ const KLIP := {
 	"yasla": {"tur": "rig", "n": 73, "sn": DUR_SN, "d": true, "isin": 2.3, "ek": {"bas": [[0.0, 0.2, 0.05], [0.1, 0.35, 0.14], [0.2, 0.1, 0.03], [0.3, -0.25, -0.04], [0.4, 0.25, 0.16], [0.5, 0.2, 0.05],
 		[1.0, 0.2, 0.05]], "agir": 0.075, "ayak": [0.14, -0.06]}},
 }
+## Safta duran (tören, nöbet, hücum düzeni): gözü önünde, ağırlığını belli belirsiz değiştirir
+const KLIP_SAF := {
+	"dur": {"tur": "rig", "n": 73, "sn": DUR_SN, "d": true, "isin": 2.0, "ek": {"bas": [[0.0, 0.0, 0.0], [0.2, 0.1, 0.02], [0.42, 0.08, 0.0], [0.6, -0.04, 0.05], [0.82, -0.1, 0.0], [1.0, 0.0, 0.0]],
+		"agir": 0.013, "ayak": [0.03, -0.02]}},
+}
 const EVRE := [0.0, 0.0, 0.25, 0.3, 0.0]      # kliplerin "evre"si (ağırlığın başladığı yer)
 const IS_KLIP := ["dur", "konus_r", "konus_l", "ufuk", "yasla"]      # kalabalik_duzen.gd sırası
 const SAKLI := 0.001          # canlı çizilen kopyanın donuk ağı bu ölçeğe iner (yeri ve yönü okunabilir kalır)
@@ -132,7 +137,26 @@ static func tanim(mmi: MultiMeshInstance3D) -> Dictionary:
 		k.erase("yasla")
 		if not Duzen.ACIK:
 			k = {"dur": KLIP["dur"]}
+	if k.has("yasla"):
+		k = _dinler(k)
+	if str(mmi.get_meta("crowd_duzen", "")) == "saf":
+		k = KLIP_SAF
 	return {"model": ad, "silah": SILAH[kol], "yalniz": k.keys(), "klip": k, "kisi": {"coat": _duz_renk()}}
+
+
+## Mızraklı çiftte yalnız dinler: eli jest yapmaz (boş eli mızrağının önünden geçiyordu), klibin dinleme yarısı iki kez oynar
+static func _dinler(k: Dictionary) -> Dictionary:
+	var o := k.duplicate(true)
+	for a: String in ["konus_r", "konus_l"]:
+		var bas: Array = []
+		for i in 2:
+			for b: Array in KLIP[a]["ek"]["bas"]:
+				if float(b[0]) >= 0.5 and (i == 1 or float(b[0]) < 0.99):
+					bas.append([float(b[0]) - 0.5 * (1 - i), b[1], b[2]])
+		o[a]["tur"] = "rig"
+		o[a].erase("k")
+		o[a]["ek"]["bas"] = bas
+	return o
 
 
 static var _duz := Color(0, 0, 0, 0)
@@ -297,7 +321,7 @@ func _yokla() -> void:
 
 
 func _key(t: Dictionary) -> String:
-	return "%s|%s" % [t["model"], t["silah"]]
+	return "%s|%s|%d" % [t["model"], t["silah"], (t["klip"] as Dictionary).size()]      # saf ve serbest düzenin figürü ayrıdır
 
 
 func _say() -> int:
@@ -478,20 +502,25 @@ func _kur(t: Dictionary) -> void:
 	if f.malz.next_pass is ShaderMaterial:
 		malz[0].next_pass = f.malz.next_pass.duplicate() as ShaderMaterial
 		malz.append(malz[0].next_pass as ShaderMaterial)
+	# [yakın, uzak, yakının gölgesi, uzağın gölgesi]: gölge bir basamak sade ağdan düşer. Dört gölge katmanı tam ağı yeniden çiziyordu
+	# (37o: 7 m içinde 30 er × 16 bin üçgen × 4)
 	var mm: Array[MultiMesh] = []
-	for l in 2:
+	var dugum: Array[MultiMeshInstance3D] = []
+	for l in 4:
 		var m := MultiMesh.new()
 		m.transform_format = MultiMesh.TRANSFORM_3D
 		m.use_colors = true
 		m.use_custom_data = true
-		m.mesh = f.aglar[l]
+		m.mesh = f.aglar[l if l < 2 else l - 1]
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = m
 		mi.material_override = malz[0]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if l < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		mi.set_meta("no_walk", true)
 		add_child(mi)
 		mm.append(m)
-	_cizim[_key(t)] = {"f": f, "malz": malz, "mm": mm, "no": IS_KLIP.map(func(ad: String) -> int: return int(f.klip_no.get(ad, f.klip_no["dur"])))}
+		dugum.append(mi)
+	_cizim[_key(t)] = {"f": f, "malz": malz, "mm": mm, "dugum": dugum, "no": IS_KLIP.map(func(ad: String) -> int: return int(f.klip_no.get(ad, f.klip_no["dur"])))}
 
 
 ## Canlı kopyaların satırları: yer sabit, evre şimdiden ADIM sn sonrasına
@@ -532,14 +561,14 @@ func _yaz() -> void:
 		if not (buf[k][0] as PackedFloat32Array).is_empty() or not (buf[k][1] as PackedFloat32Array).is_empty():
 			for m: ShaderMaterial in _cizim[k]["malz"]:
 				_suren.append(m.get_rid())
-		for l in 2:
+		for l in 4:
 			var m: MultiMesh = _cizim[k]["mm"][l]
-			var b: PackedFloat32Array = buf[k][l]
+			var b: PackedFloat32Array = buf[k][l % 2]
 			var n := b.size() / 20
 			if m.instance_count != n:
 				m.instance_count = n
 			if n > 0:
-				m.custom_aabb = buf[k][2 + l]
+				m.custom_aabb = buf[k][2 + l % 2]
 				m.buffer = b
 
 
