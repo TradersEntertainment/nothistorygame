@@ -3,7 +3,7 @@ extends RefCounted
 ## maddede çentik. Elleri de verir: kâğıt sağ elde; sol elde başka yük (demet, kova) varsa o bırakılmaz, yoksa iki el kâğıttadır.
 ## Kurulum:  ElKagidi.kur(player, {"resim": RESIMLER, "isaret": [1, 0, 2], "sure": 3.0})   # yeni kâğıt eskisinin yerine geçer
 ## Bir kişinin elindeki kâğıda yalnız yazı:  ElKagidi.yaz(dugum, {"boy": Vector2(0.24, 0.32), "satir": 9, "yuz": -1})   # dugum: kâğıt modelinin kökü
-## Ayarlar:  VARSAYILAN tablosu; sol yük değişince eller(player, yük) çağrılır (yük: [] ya da [nokta, eksen], kamera yereli)
+## Ayarlar:  VARSAYILAN tablosu; sol yük değişince eller(player, yük) çağrılır (yük: [] ya da [nokta, eksen, sapın yarıçapı], kamera yereli)
 
 const Props := preload("res://scripts/level/props.gd")
 const VARSAYILAN := {
@@ -23,7 +23,7 @@ const VARSAYILAN := {
 	"satir": 0,                              # resim yoksa: başlıkla mühür arasına bu kadar satır yazı
 	"yuz": 1.0,                              # yazılı yüz: 1 kâğıdın +Z'si, -1 arkası (okuyan o yandaysa)
 	"tohum": 1453,
-	"sol_yuk": Callable(),                   # () -> [] ya da [nokta, eksen]: sol elin öbür yükü
+	"sol_yuk": Callable(),                   # () -> [] ya da [nokta, eksen, sapın yarıçapı]: sol elin öbür yükü
 }
 const CENTIK := [[-0.022, 0.0, -0.006, -0.018, 0.026, 0.022]]
 const CARPI := [[-0.02, -0.018, 0.02, 0.018], [-0.02, 0.018, 0.02, -0.018]]
@@ -82,9 +82,10 @@ static func _yuk(a: Dictionary) -> Array:
 	return c.call() if c.is_valid() else []
 
 
-## Elleri o anki yüke göre koyar. yuk: sol elin tuttuğu şey [nokta, eksen] (kamera yereli), boşsa sol el serbest
+## Elleri o anki yüke göre koyar. yuk: sol elin tuttuğu şey [nokta, eksen, sapın yarıçapı (isteğe bağlı)] (kamera yereli), boşsa sol el serbest
 static func eller(player: Player, yuk: Array) -> void:
 	var n := eldeki(player)
+	var kalin: float = yuk[2] if yuk.size() > 2 else 0.0
 	if n:
 		var a: Dictionary = n.get_meta("ayar")
 		var yan := Vector3((a["boy"] as Vector2).x * 0.48, -(a["boy"] as Vector2).y * 0.31, 0.004)
@@ -93,13 +94,13 @@ static func eller(player: Player, yuk: Array) -> void:
 		if yuk.is_empty():
 			player.iki_tut(yer + yan * Vector3(-1, 1, 1), Vector3.UP, yer + yan, Vector3.UP)
 		else:
-			player.iki_tut(yuk[0], yuk[1], yer + yan, Vector3.UP)
+			player.iki_tut(yuk[0], yuk[1], yer + yan, Vector3.UP, 0.0, kalin)
 		return
 	player.release_both()
 	if yuk.is_empty():
 		player.free_hold = Vector3.INF
 	else:
-		player.sol_tut(yuk[0], yuk[1])
+		player.sol_tut(yuk[0], yuk[1], kalin)
 	player.show_remote(yuk.is_empty())      # tek elle taşırken sağ el boş, havayı kavrar durmasın
 
 

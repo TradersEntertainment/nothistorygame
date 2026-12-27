@@ -23,12 +23,17 @@ class Gozcu extends Node:
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
-		RenderingServer.frame_post_draw.connect(_bak)
+		if kl != "":
+			RenderingServer.frame_post_draw.connect(_bak)
+		else:      # ekransız ölçüm (tutus_olc.tscn): çizim yok, kare sonunda bakılır
+			process_priority = 4096
 
 	## Eller boşken replikler "ilerle" ile geçilir (ses hızlanmaz, film konuşma boyu uzuyordu)
 	var _basik := false
 	var _son_bas := 0
 	func _process(_d: float) -> void:
+		if kl == "":
+			_bak()
 		var h: Node = get_tree().current_scene.get("hud") if get_tree().current_scene else null
 		if not _basik and (tutuyor or h == null or not h.get("line_open") or Time.get_ticks_msec() - _son_bas < 250):
 			return
@@ -53,28 +58,31 @@ class Gozcu extends Node:
 			return
 		if Engine.time_scale > 1.0:
 			Engine.time_scale = 1.0
+		var h: Node = p._both_target.get_ref() if p._both_target != null else null
 		if not tutuyor:
 			tutuyor = true
 			tur += 1
-			t = 0.0
-			son = -0.2
+			t = -get_process_delta_time()      # ilk kare 0. saniyedir (hızlı geçen karenin uzun süresi sayılıyordu)
+			son = -ara
 			kare = 0
 			top = 0.0
 			en = 0.0
 			n = 0
-			var h: Node = p._both_target.get_ref() if p._both_target != null else null
 			ek = "hedef=%s" % (h.name if h else "kamera")
 		r = p._cubuk_r
 		t += get_process_delta_time()
 		var y: Array = p._hold_both_points()
 		if y[1] == Vector3.INF:
 			return
-		var g := maxf(p.free_hand.position.distance_to(y[0]), p.hand.position.distance_to(y[1]) if p.hand.visible else 0.0)
+		var ham := h == null      # kürek gibi elini kendi koyan parça kutuya kırpılmamış yeri kullanır: ikisinden yakın olana bakılır
+		var gl := minf(p.free_hand.position.distance_to(y[0]), p.free_hand.position.distance_to(p._both_l) if ham else INF)
+		var gr := minf(p.hand.position.distance_to(y[1]), p.hand.position.distance_to(p._both_r) if ham else INF)
+		var g := maxf(gl if p.free_hand.visible else 0.0, gr if p.hand.visible else 0.0)
 		if t > 0.7:      # ilk 0,7 sn: el oraya gidiyor
 			top += g
 			en = maxf(en, g)
 			n += 1
-		if kare < en_cok and t - son >= ara:
+		if kl != "" and kare < en_cok and t - son >= ara:
 			son = t
 			kare += 1
 			var im := get_viewport().get_texture().get_image()
@@ -82,6 +90,7 @@ class Gozcu extends Node:
 
 
 func kos(t: Node, _ch, _pl, _hud) -> void:
+	GameState.pace = "--yavas" in OS.get_cmdline_user_args()      # konuşma ve ara sahneler hızlı: film kuyrukta kısa kalsın
 	var k := Gozcu.new()
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--film="):

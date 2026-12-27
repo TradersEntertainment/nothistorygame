@@ -270,22 +270,30 @@ func _kapilari_anlat(lines: Array) -> void:
 
 
 const DEMET_YER := Vector3(-0.36, -0.55, -0.55)
-const DEMET_SAP := Vector3(0.0, 0.906, -0.423)      # sarılı direklerin yönü (25° öne yatık)
+const DEMET_R := 0.03                                # sarılı bezin yarıçapı
 
 
 func _demet_var() -> bool:
 	return is_instance_valid(_flag_bundle) and not _flag_bundle.is_queued_for_deletion()
 
 
-## Sol yumruk ön sıradaki direklerin ortasında, bezin üst ucunda: demet azaldıkça el kalanların üstüne kayar
-func _demet_eli() -> Vector3:
-	var n := clampi(6 - flags_done - flags_lost, 1, 6)
-	return DEMET_YER + Vector3(0.0275 * ((n - 1) % 3), 0.205, -0.058 + (0.05 if n > 3 else 0.0))
+## Demetin k'ıncı sancağı, demetin yerelinde: üçerden iki sıra (3-5 oyuncuya yakın sıra), hafifçe yelpaze
+func _demet_sancak(k: int) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(-25, 0, -8.0 + k * 3.0) * PI / 180.0), Vector3((k % 3) * 0.055, 0.08, 0.05 * (k / 3)))
 
 
-## Sol elin yükü (ElKagidi.eller): demet varken [nokta, sap yönü]
+## Sol elin yükü (ElKagidi.eller): demet varken [nokta, sap yönü, kalınlık]. El, yakın sıranın en solundaki sancağın sarılı bezini
+## sarar; demet azaldıkça arkadaki sıraya geçer. (Yumruk ince direğe göre kapanıyordu: başparmağın ucu bezin içinden çıkıyordu)
 func _demet_yuku() -> Array:
-	return [_demet_eli(), DEMET_SAP] if _demet_var() else []
+	if not _demet_var():
+		return []
+	var n := 0
+	for c in _flag_bundle.get_children():
+		n += 1 if (c as Node3D).visible and not c.is_queued_for_deletion() else 0
+	if n == 0:
+		return []
+	var s := _demet_sancak(3 if n > 3 else 0)
+	return [DEMET_YER + s * Vector3(0, 0.138, 0), s.basis.y, DEMET_R]
 
 
 ## Demet Tolga'nın sol kolunun altında (kameraya asılı)
@@ -543,7 +551,7 @@ func _refresh_bundle() -> void:
 		Props.cyl(s, 0.012, 0.6, Vector3(k * 0.025, 0.08, 0), Color("6a4a2c"), Vector3(-25, 0, -8.0 + k * 3.0), 4)
 		Props.cyl(s, 0.03, 0.2, Vector3(k * 0.025, 0.22, -0.07), Color("b3262d"), Vector3(-25, 0, -8.0 + k * 3.0), 6)
 		# G38: direğine sarılı sancak; demet iki sıra
-		EsyaModel.k38_el(s, "sancak_sarili", Transform3D(Basis.from_euler(Vector3(-25, 0, -8.0 + k * 3.0) * PI / 180.0) * Basis(Vector3.UP, k), Vector3((k % 3) * 0.055, 0.08, 0.05 * (k / 3))))
+		EsyaModel.k38_el(s, "sancak_sarili", _demet_sancak(k) * Transform3D(Basis(Vector3.UP, k), Vector3.ZERO))
 	Props.strip_outlines(_flag_bundle)
 
 
@@ -722,6 +730,7 @@ func _plant_mine(idx: int) -> void:
 	var nb := _flag_bundle.get_child_count()
 	if nb > 0:
 		(_flag_bundle.get_child(nb - 1) as Node3D).visible = false
+		ElKagidi.eller(player, _demet_yuku())      # el kalanların üstüne geçer (bir saniye boşluğu tutuyordu)
 	var pole := Node3D.new()
 	add_child(pole)
 	pole.global_transform = _flag_bundle.global_transform
