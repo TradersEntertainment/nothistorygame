@@ -275,7 +275,7 @@ func k(oo, c, p) -> void:
 		await _sulh()
 		await _cokus_kisa()
 		return
-	if OS.get_environment("ORD3P") == "8":      # kısa yol: kazı oyuncusuz iner, yalnız buluşma ve sofra kareleri
+	if OS.get_environment("ORD3P") in ["8", "10"]:      # kısa yol: kazı oyuncusuz iner, yalnız buluşma ve sofra kareleri
 		o.gec = true
 		await _kisa_yol()
 		o.n = int(OS.get_environment("ORD3N"))

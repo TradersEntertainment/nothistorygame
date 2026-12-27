@@ -1251,14 +1251,20 @@ func _ceremony() -> void:
 		_yuru(aga, [kenar], 1.6)
 	# "Kapıyı açın! (Hasan ile Hüseyin birbirine çarpar)": sözün sonunda ikisi birden kapıya koşup çarpışır, toparlanır; kapı
 	# ONDAN SONRA açılır. Sözün başındaydı: yana çekilen Ağa çarpışmayı örtüyordu
+	var acik := [false]
 	var kapi := func() -> void:
 		await Yonerge.bekle(hud, "D10O_G_ENVOY", "(")
 		await _twins_bump()
 		await _open_gate()
+		acik[0] = true
 	kapi.call()
 	await _say("SPK_HASAN", "D10O_G_ENVOY")
 	hasan.remove_meta("afar")
 	aga.look_target = player
+	while not acik[0]:      # "Kapı açıldı: içeri gir" yazısı kanatlar açılınca gelir (söz kısa, çarpışma uzun: kapalı kapıda çıkıyordu)
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 	await _kapidan_gir()
 	player.frozen = true
 	GameState.flags["ch10_envoy"] = true       # Bölüm 12: "üç soruya da cevap verdi" denmez (yalnız üçüncü soruldu)

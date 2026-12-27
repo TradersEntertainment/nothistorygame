@@ -30,6 +30,10 @@ func k(oo, ch, p) -> void:
 		await tepsi(ch)
 		await gecis()
 		return
+	if OS.get_environment("ORD3P") == "10":      # yalnız elçi yolu: çarpışma, kapı yazısı, içerideki işaret
+		o.n = maxi(300, int(OS.get_environment("ORD3N")))
+		await elci_yolu()
+		return
 	if OS.get_environment("ORD3P") in ["6", "8"]:      # tepsi ve elçi yolu
 		o.n = maxi(300, int(OS.get_environment("ORD3N")))
 		await tepsi(ch)
@@ -197,12 +201,14 @@ func elci_yolu() -> void:
 	await o.git(Vector3(0.3, 0, -43.9), 8.0, false)
 	await o.bak(Vector3(0, 1.4, -49))
 	await o.kadar(func(): return ch._ikiz_yolda, 8.0)
-	await o.seri("elci_carpis", 18, 0.16)
+	await o.seri("elci_carpis", 14, 0.33)
 	await o.kadar(func(): return not pl.frozen and str(hud._hedef_ham) != "", 20.0)
+	await o.kare("kapi_hedef")
 	await o.git(Vector3(0, 0, -47.0), 12.0, false, 0.2)
 	await o.kadar(func(): return pl.frozen, 3.0)
 	await o.kadar(func(): return not pl.frozen, 20.0)
-	await o.git(Vector3(0, 0, -51.2), 15.0, false, 0.4)
+	await o.kare("iceri_isaret")
+	await o.git(Vector3(0, 0, -52.25), 15.0, false, 0.4)
 	await o.seri("elci_kos", 5, 0.5)
 	o.gec = true
 	await o.kadar(func(): return hud._choice_box.visible, 40.0)
