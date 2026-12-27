@@ -82,11 +82,23 @@ static func duck_all(root: Node, except: Array, extras_only := false) -> void:
 		if p.get_parent() and p.get_parent().get("side") == "osm":
 			continue
 		# Gediğin moloz yamacındakiler çömelmez (eğimde çömelen, ayakları molozun içine gömülüyordu)
-		if LandWalls.rubble_y(p.global_position.x, p.global_position.z) > 0.1:
+		if _dik_moloz(p.global_position):
 			continue
-		if p.rig.activity in ["", "carry"]:
+		# Barikatın dibinde tokmak ve balta sallayan işçi de siner (gözcü "Yatın!" diye bağırırken kazık çakmayı sürdürüyordu)
+		if p.rig.activity in ["", "carry", "goge_siper"] or (p.rig.activity in ["hammer", "chop"] and p.has_meta("garrison") and not p.has_meta("isci_yer")):
 			p.set_meta("pre_cover", p.rig.activity)
 			p.set_activity("crouch")
+
+
+## Moloz yamacının dik yeri mi. Yeni sette eğim setin kendi molozundan ölçülür: eski gediğin dikdörtgeni bugünkü düzlüğü de sayıyor,
+## "Yere yatın!" bağırılırken gediğin önündeki savunucular dimdik duruyordu (Bölüm 0, 20, 26).
+const DIK_MOLOZ := 0.45      # yükselti ÷ yatay
+static func _dik_moloz(g: Vector3) -> bool:
+	var s := SurSet.etkin
+	if s == null or s.eski_mi:
+		return LandWalls.rubble_y(g.x, g.z) > 0.1
+	const A := 0.3
+	return maxf(absf(s.moloz_y(g.x + A, g.z) - s.moloz_y(g.x - A, g.z)), absf(s.moloz_y(g.x, g.z + A) - s.moloz_y(g.x, g.z - A))) / (2.0 * A) > DIK_MOLOZ
 
 
 ## Top ateşinde kısa siper (oyun içi): herkes çömelir, secs sonra kalkıp işine döner (koşanlar yeniden koşar).

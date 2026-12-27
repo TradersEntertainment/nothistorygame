@@ -512,6 +512,25 @@ func _kaldir_model() -> void:
 	set_process(false)
 
 
+## Kol, manşet ve yen kişilerin ışığıyla boyanır (scripts/npc/kisi_isik.gd): eşya ışığıyla gece mavi ortamı aynen alıyor, koyu kahve
+## palto kendi gözümüzden lacivert okunuyordu; aynı sahnedeki Tolga'nın paltosu öyle değil. Gece dolgusunun gücünü kol_dolgu.gd verir.
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
+static func kisi_malz(m: BaseMaterial3D) -> void:
+	if OS.get_environment("GDERI_KOLISIK0") == "1":
+		return
+	Isik.uygula(m)
+	m.metallic_specular = 0.2
+	m.emission_enabled = true
+	m.emission_energy_multiplier = 0.0
+	if m.albedo_texture != null:
+		m.emission = Color.WHITE
+		m.emission_texture = m.albedo_texture
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	else:
+		m.emission = m.albedo_color
+	m.set_meta("kol_gece", true)
+
+
 func _kur_model() -> void:
 	var el: String = EL_KOLU.get(kol, kol)
 	var ps := _sahne(el)
@@ -537,7 +556,7 @@ func _kur_model() -> void:
 	mi.extra_cull_margin = 0.6                                            # kemikler ağı rest kutusunun dışına taşır
 	mi.set_meta("birlik_yok", true)                                       # eşyalar gibi dokulu toon (tek görsel dil)
 	mi.set_meta("kol_model", kol)
-	var m: Material = _malz.get(el)
+	var m: Material = _malz.get(el + Isik.ek())
 	if m == null:
 		var src := mi.get_active_material(0) as BaseMaterial3D
 		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
@@ -550,8 +569,9 @@ func _kur_model() -> void:
 			mm.albedo_texture = load(KUMAS[el][0])
 			mm.normal_enabled = true
 			mm.normal_texture = load(KUMAS[el][1])
+		kisi_malz(mm)
 		m = mm
-		_malz[el] = m
+		_malz[el + Isik.ek()] = m
 	for i in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(i, m)
 	_model = Node3D.new()
@@ -616,7 +636,7 @@ func _manset_tak() -> void:
 	mi.transform = _iskelet.get_bone_global_rest(_kem["Kol"]).affine_inverse()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("birlik_yok", true)
-	var m: StandardMaterial3D = _malz.get("manset")
+	var m: StandardMaterial3D = _malz.get("manset" + Isik.ek())
 	if m == null:
 		m = StandardMaterial3D.new()
 		m.albedo_color = Color("f1efe9")
@@ -625,7 +645,8 @@ func _manset_tak() -> void:
 		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
 		m.roughness = 0.9
-		_malz["manset"] = m
+		kisi_malz(m)
+		_malz["manset" + Isik.ek()] = m
 	mi.material_override = m
 	bag.add_child(mi)
 
@@ -643,14 +664,15 @@ func _yen_tak() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("birlik_yok", true)
 	mi.set_meta("kol_model", kol)
-	var m: StandardMaterial3D = _malz.get("yen")
+	var m: StandardMaterial3D = _malz.get("yen" + Isik.ek())
 	if m == null:
 		m = StandardMaterial3D.new()
 		m.albedo_texture = _yen(y[2])
 		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
 		m.roughness = 0.9
-		_malz["yen"] = m
+		kisi_malz(m)
+		_malz["yen" + Isik.ek()] = m
 	mi.set_surface_override_material(0, m)
 	bag.add_child(mi)
 

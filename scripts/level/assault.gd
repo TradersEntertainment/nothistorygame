@@ -1892,21 +1892,35 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 			to.y = ground_y(to.x, to.z)
 		elif _yeni() and not inward and to.z > sur.dis_sur_z1():
 			to.y = ground_y(to.x, to.z)
+		var ses := from
 		if drop > 0.0:
-			from = to + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(11.0, 14.0), rng.randf_range(6.0, 9.0) * (1.0 if inward else -1.0))      # ovadaki hedefe surdan (arkasından geliyordu)
+			ses = to + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(11.0, 14.0), rng.randf_range(6.0, 9.0) * (1.0 if inward else -1.0))      # ovadaki hedefe surdan (arkasından geliyordu)
+			if not (inward and _yeni()):
+				from = ses
 		var t := flight * rng.randf_range(0.85, 1.15)
+		var g := 9.8
+		if drop > 0.0 and from != ses:
+			g = 8.0 * _asirma(from, to) / (t * t)
 		var v := (to - from) / t
-		v.y = (to.y - from.y + 0.5 * 9.8 * t * t) / t
+		v.y = (to.y - from.y + 0.5 * g * t * t) / t
 		var mi := MeshInstance3D.new()
 		mi.mesh = arrow_mesh()
 		mi.material_override = _mat()
 		add_child(mi)
 		mi.global_position = from
 		_maybe_flame(mi)
-		_flying.append([mi, v, t + 0.05, "arrow", to.y])
+		_flying.append([mi, v, t + 0.05, "arrow", to.y] if g == 9.8 else [mi, v, t + 0.05, "arrow", to.y, -1, g])
 		if i % 8 == 0:
-			Audio.sfx_at("ok_gec", from, -8.5, rng.randf_range(0.96, 1.14))
+			Audio.sfx_at("ok_gec", ses, -8.5, rng.randf_range(0.96, 1.14))
 	return flight
+
+
+## Ova tarafından sur içine inen okun kavisi (m, atanla hedefi birleştiren çizginin üstünde): ordunun ön sırasından kalkar, dış surun
+## korkuluğunu aşıp iner. Eskiden hedefin 11-14 m üstünde, atanı olmayan boş gökte beliriyordu. Uçuş süresi değişmez (ok hızlıdır).
+func _asirma(from: Vector3, to: Vector3) -> float:
+	var s := clampf((from.z - sur.dis_sur_z0()) / maxf(from.z - to.z, 0.1), 0.05, 0.95)
+	var gerek := sur.dis_yol_y() + 3.0 - lerpf(from.y, to.y, s)
+	return clampf(gerek / (4.0 * s * (1.0 - s)), 9.0, 30.0)
 
 
 func _update_flying(delta: float) -> void:
@@ -1917,9 +1931,14 @@ func _update_flying(delta: float) -> void:
 			_flying.remove_at(k)
 			continue
 		var v: Vector3 = f[1]
-		v.y -= 9.8 * delta
+		if f.size() > 6:      # aşırma ok (volley drop): kavisi dik, adımın ortasıyla ilerler ki az karede de yerine insin
+			v.y -= float(f[6]) * delta * 0.5
+			n.global_position += v * delta
+			v.y -= float(f[6]) * delta * 0.5
+		else:
+			v.y -= 9.8 * delta
+			n.global_position += v * delta
 		f[1] = v
-		n.global_position += v * delta
 		f[2] = float(f[2]) - delta
 		var is_arrow := f.size() > 3
 		if is_arrow and v.length() > 0.1:

@@ -722,7 +722,12 @@ func _hit() -> bool:
 		await get_tree().create_timer(clampf(GameState.voice_len(soz) if soz else 1.6, 1.6, 4.0) if not GameState.autotest else 1.6, false).timeout
 	hud.bark("SPK_LOOKOUT", "D20_L_WARN_2", 2.4, true)      # gözcü topu görür: bağırış toptan önce
 	_place_out()
-	BattleExtras.all_take_cover(world, [])
+	for n in _nisancilar:
+		if is_instance_valid(n):
+			n.call("dur")
+	_herkes_siper()
+	for sn: float in [0.5, 1.1]:      # o an kolu işte olan (ok çeken, baş sallayan) işini bitirince siner
+		get_tree().create_timer(sn, false).timeout.connect(_herkes_siper.bind(true))
 	var saklandi := await _sipere_kos()
 	player.frozen = true
 	walls.fire_flash()
@@ -751,12 +756,22 @@ func _okcu_atar(k: Person, gec: float) -> void:
 	n.call("at_simdi", Vector3(k.global_position.x + randf_range(-1.5, 1.5), sur.dis_yol_y() * 0.5, sur.hendek_z(0.5)))
 
 
+## Okçular da yayı indirip çömelir: nişan duruşunda kalan, "Yere yatın!" bağırılırken dimdik ovaya bakıyordu
+func _herkes_siper(yine := false) -> void:
+	if phase == "freeze":
+		return
+	for k in _okcular:
+		if is_instance_valid(k) and k.rig and k.rig.lock == 0 and k.rig.activity == "aim":
+			k.set_activity("")
+	if yine:
+		BattleExtras.duck_all(world, [])
+	else:
+		BattleExtras.all_take_cover(world, [])
+
+
 ## KARAR EVET: gözcü bağırınca oyuncu siper perdesine koşar (3-4 sn). Döner: siperde ya da kalkanı başının üstünde mi (donan
 ## karede Tolga siperin dibinde, kalkanın altında), yoksa açıkta mı (gülle onu havaya savurur).
 func _sipere_kos() -> bool:
-	for n in _nisancilar:
-		if is_instance_valid(n):
-			n.call("dur")
 	if GameState.autotest or GameState.shots_dir != "" or _kare_on:
 		return GameState.autotest_variant == "siper"
 	var yer: Vector3 = sur.siperler()[0]      # hep gediğin solundaki: son okçunun yanı ve donan karenin yeri
@@ -927,6 +942,7 @@ func _freeze(saklandi := false) -> void:
 	freeze_cam.global_position = cam_p
 	freeze_cam.look_at(bakis)
 	freeze_cam.make_current()
+	_siluet_temiz(_don_yer(0.0, cam_p))      # savrulan biri donmadan önceki bir iki karede Tolga'nın yüzünün önünden geçiyordu
 	# Fes başta kalır: set_cinematic fes kenarını zaten gizler. set_fez(false) kartta Tolga'yı "Fesli olan" derken fessiz gösteriyordu
 	hud.set_cinematic(true)      # film karesi: harita, telsiz göstergesi ve çanta kalkar (altyazı kalır)
 	if hud.minimap:
@@ -991,7 +1007,9 @@ const POZ_SAVRUL := [Vector3(-0.2, 0, -1.75), Vector3(-0.7, 0, 2.2), -0.6, -0.3,
 const EGIM_SAVRUL := Vector3(-0.05, -0.2, 0.16)
 const EGIM_SIPER := Vector3(0.05, 0.25, -0.12)
 const DON_MERCEK := 36.0
-const POZ_SIPER := [Vector3(-1.35, 0, 0.25), Vector3(-0.45, 0, 1.75), -1.15, -0.8, Vector3(-0.75, 0, -0.34), Vector3(-0.15, 0, 0.4), 1.4, 0.95]
+## Siperdeki duruşta kalkan göğsün önünde, çenenin altında (ön kol 143° kalkıktı: kalkanın ucu ağzını kapatıyor, "Evet, o benim"
+## diyenin yüzü görünmüyordu)
+const POZ_SIPER := [Vector3(-0.9, 0, 0.25), Vector3(-0.45, 0, 1.75), -0.95, -0.8, Vector3(-0.75, 0, -0.34), Vector3(-0.15, 0, 0.4), 1.4, 0.95]
 const DON_ACI := -0.16      # dolanış (radyan): kamera siperden uzağa, surların arasındaki boşluğa kayar
 var _tolga: Person
 var _don_tw: Tween

@@ -1156,7 +1156,8 @@ func _isciler_cek(on: bool) -> void:
 		if p == null or not p.is_inside_tree() or (not on and not p.has_meta("isci_yer")):
 			continue
 		if on and not p.has_meta("isci_yer"):
-			p.set_meta("isci_yer", [p.global_position, p.rotation.y, String(p.activity)])
+			p.set_meta("isci_yer", [p.global_position, p.rotation.y, String(p.get_meta("pre_cover", p.activity))])
+			p.remove_meta("pre_cover")      # top siperinde sinmişken çekildi: siper bitince sığınakta tokmak sallamasın
 		_isci_git(p, i, on, _cek_no)
 
 
@@ -1352,6 +1353,7 @@ func _update_crew(delta: float) -> void:
 			continue
 		if p.rig and p.rig.activity == "crouch":
 			continue          # top atışında çömelmiş: çömelik kaymaz
+		_bos_bekleyen(c, p, delta)
 		var t_old: float = c["t"]
 		if cekil and (t_old <= 0.03 or t_old >= 0.985):
 			c["cekik"] = true
@@ -1420,6 +1422,20 @@ func _update_crew(delta: float) -> void:
 			_yuk_hali(p, ph < 0.5)
 		var dir := (b - a) if ph < 0.5 else (a - b)
 		p.rotation.y = lerp_angle(p.rotation.y, atan2(dir.x, dir.z), clampf(delta * 6.0, 0.0, 1.0))
+
+
+## Eli boş dönen taşıyıcı yolu kapalıyken (konuşma sürüyor, biri geçiyor) elini kaşına siper edip gökten ok gözler; okların altında
+## kolları iki yanında dimdik duruyordu. Yol açılınca yürüyüşüne döner.
+const BOS_BEKLE := 0.5      # bu kadar (sn) ilerleyemeyen
+func _bos_bekleyen(c: Dictionary, p: Person, delta: float) -> void:
+	var durdu: bool = c["t"] == c.get("t_son", -1.0)
+	c["t_son"] = c["t"]
+	c["bos_dur"] = float(c.get("bos_dur", 0.0)) + delta if durdu else 0.0
+	if p.activity == "goge_siper":
+		if not durdu:
+			p.set_activity("")
+	elif p.activity == "" and float(c["bos_dur"]) > BOS_BEKLE and is_instance_valid(p._carried) and not p._carried.visible:
+		p.set_activity("goge_siper")
 
 
 ## Taşıyıcı yükünü gedikte bırakır, depoya boş döner, orada yenisini alır (bütün gece aynı dolu fıçıyı gezdiriyordu).
