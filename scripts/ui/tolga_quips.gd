@@ -216,7 +216,7 @@ func _say(k: String) -> void:
 		_mumble.speak(dur, Hud.VOICE.get(SPEAKER, 210.0))
 	_tw.tween_property(_text, "visible_ratio", 1.0, dur)
 	_hold = clampf(_text.text.length() * 0.045 + 0.8, 1.8, 6.0)
-	if not GameState.autotest and _studio.show_for(SPEAKER):
+	if not GameState.autotest and _studio.show_for(SPEAKER, Color("8ecbff"), false, get_viewport()):
 		_pic.texture = _studio.get_texture()
 
 

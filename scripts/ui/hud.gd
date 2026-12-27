@@ -4350,18 +4350,21 @@ func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
 			_studio.stop()
 	elif not street and (not GameState.autotest or _shot_portraits):
 		var who: Node3D = null
+		var uzak: Node3D = null
 		var mine := _is_player_voice(speaker_key)
 		if not mine:
 			who = _portrait_speaker(speaker_key)
 			var cam := get_viewport().get_camera_3d()
 			if who and cam and who.global_position.distance_to(cam.global_position) > 40.0:
+				uzak = who
 				who = null
 		if who and _live.show_for(who, get_viewport()):
 			_studio.stop()
 			tex = _live.get_texture()
 		else:
 			_live.stop()
-			if _studio.show_for(speaker_key, SPEAKER_COLORS.get(speaker_key, Color("8ecbff")), speaker_key == "SPK_TOLGA" and tolga_soot):
+			if _studio.show_for(speaker_key, SPEAKER_COLORS.get(speaker_key, Color("8ecbff")), speaker_key == "SPK_TOLGA" and tolga_soot,
+					get_viewport() if mine or not speaker_key in REMOTE_VOICES else null, uzak):
 				tex = _studio.get_texture()
 				radio = not mine and speaker_key in REMOTE_VOICES
 	_portrait.texture = tex

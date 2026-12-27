@@ -3,8 +3,11 @@ extends SubViewport
 ## Konuşma kartının stüdyosu: konuşan sahnede değilse (oyuncunun kendisi, telsiz, uzak ses) kart onun canlı bir
 ## kopyasını gösterir. Kendi küçük dünyasında, ışıklı bir fonun önünde PortraitLooks görünüşüyle kurulan bir kafa:
 ## ağzı sesle oynar (LipSync), göz kırpar, kameraya bakar. Kopyalar konuşmacı başına bir kez kurulur ve saklanır.
+## Arkasında düz fon değil, konuşanın gerçekten arkasında duran yer görünür (PortreArka): oyuncunun kendisi konuşurken herkesin
+## arkasında sahne varken onun arkası mavi bir perdeydi (sahibi, 27 Aralık). Telsizdekinin ve cihazın fonu ışık lekesi olarak kalır.
 ## Konuşan sahnedeyse Hud LivePortrait'i kullanır (oyundaki hâli); eski düz çizimler hiç kullanılmaz.
 
+const PortreArka := preload("res://scripts/ui/portre_arka.gd")
 const SIZE := 224
 ## Kafa yerine cihazın (telsiz, hoparlör) ve tavuğun bakılan noktası
 const DEVICE_AIM := Vector3(0, 0.32, 0)
@@ -15,6 +18,7 @@ var _cam: Camera3D
 var _stage: Node3D
 var _eye: Marker3D        # kopyanın baktığı nokta (kamera)
 var _backdrop: MeshInstance3D
+var _arka: MeshInstance3D
 var _grad: Gradient
 var _cache := {}          # imza -> kopya
 var _cur: Node3D
@@ -88,10 +92,14 @@ func _init() -> void:
 	add_child(_cam)
 	_eye = Marker3D.new()
 	add_child(_eye)
+	_arka = PortreArka.new()
+	_cam.add_child(_arka)
+	_arka.kur(_cam.fov)
 
 
 ## Konuşmacının kopyasını göster; true: portre hazır. soot: yüzü isli (patlamadan sonra Tolga).
-func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bool:
+## ana: oyunun görüntüsü (verilirse kafanın arkasında o dünyanın kendisi görünür). kisi: konuşan sahnede ama kart kamerasına uzaksa kendisi
+func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false, ana: Viewport = null, kisi: Node3D = null) -> bool:
 	var lk := PortraitLooks.look(speaker_key)
 	var sig := str(lk["sig"]) + (":soot" if soot else "")
 	var n: Node3D = _cache.get(sig)
@@ -116,6 +124,9 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bo
 	_son_id = n.get_instance_id()
 	_son_ms = Time.get_ticks_msec()
 	_place(0.0)
+	_backdrop.visible = _cur_kind in PortreArka.CIHAZ or not _arka.ac(ana, kisi)
+	if _backdrop.visible:
+		_arka.kapat()
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	return true
 
@@ -123,6 +134,7 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bo
 func stop() -> void:
 	if _cur and is_instance_valid(_cur):
 		_talk(_cur, false)
+	_arka.kapat()
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 
 
@@ -224,6 +236,7 @@ func _process(delta: float) -> void:
 		return
 	_son_ms = Time.get_ticks_msec()
 	_place(delta)
+	_arka.surdur()
 	# Konuşan cihazın ızgarası sesle parlar (ses ölçülemiyorsa ritmik)
 	var g = _cur.get_meta("grille") if _cur.has_meta("grille") else null
 	if g is MeshInstance3D:

@@ -154,7 +154,7 @@ func _build_host(w: float) -> void:
 	if not GameState.autotest:
 		_studio = PortraitStudio.new()
 		add_child(_studio)
-		if _studio.show_for(host_speaker, Hud.SPEAKER_COLORS.get(host_speaker, C_FRAME)):
+		if _studio.show_for(host_speaker, Hud.SPEAKER_COLORS.get(host_speaker, C_FRAME), false, get_viewport()):
 			_host_img.texture = _studio.get_texture()
 	card.add_child(_host_img)
 	_bubble_box = PanelContainer.new()
