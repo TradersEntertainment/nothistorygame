@@ -1062,7 +1062,7 @@ func _slip() -> void:
 	_storm(true, true)
 	Audio.sfx("crowd_gasp", -2.0)
 	if not GameState.autotest or GameState.pace:
-		await _don(icon.global_position, 0.35)      # yana bakan oyuncu kayışı kaçırıyordu
+		await Stage.oyuncu_don(player, icon.global_position, 0.35)      # yana bakan oyuncu kayışı kaçırıyordu
 	var tw := create_tween()
 	tw.tween_property(icon, "rotation:x", deg_to_rad(DUSUK_ACI), 0.35).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(icon, "position", Vector3(0, ICON_Y - 0.10, -0.62), 0.35)
@@ -1083,20 +1083,6 @@ func _slip() -> void:
 
 
 const DUSUK_ACI := -58.0      # öne devrilir, öndeki taşıyıcıların başına değmeden sedyenin kenarında kalır
-
-
-## Bakış t sn'de noktaya döner
-func _don(nokta: Vector3, t: float) -> void:
-	var y0 := player.rotation.y
-	var x0 := player.camera.rotation.x
-	var yon := nokta - player.camera.global_position
-	var y1 := atan2(-yon.x, -yon.z)
-	var x1 := atan2(yon.y, Vector2(yon.x, yon.z).length())
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
-		player.rotation.y = lerp_angle(y0, y1, k)
-		player.camera.rotation.x = lerpf(x0, x1, k), 0.0, 1.0, t).set_trans(Tween.TRANS_SINE)
-	await tw.finished
 
 
 ## Kayan ikona yerine omuz omuza kaldırılır (kaynaklarda: kurşun gibi ağırlaştı, güçlükle kaldırıldı). E basılı tutulur;
