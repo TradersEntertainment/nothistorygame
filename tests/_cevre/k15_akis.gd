@@ -148,7 +148,7 @@ func _kos() -> void:
 
 
 func _saha(once: Array) -> void:
-	if not await _an("dogrul"):
+	if not await _an("dogrul", 150.0):      # sahanın kurulması: dolu makinede 30 sn'yi aşıyor
 		return _son()
 	_bak("buro uyudu", not ch.bureau.visible and ch.bureau.process_mode == PROCESS_MODE_DISABLED)
 	_bak("ortam", gomulu or ch.bureau.env_node.environment != once[2])
