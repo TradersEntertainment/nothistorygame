@@ -67,6 +67,7 @@ bool sira_kur(N betik, const char *const *ad, int *y); // üyelerin dizideki yer
 bool sira_kur_st(N betik, const char *const *ad, const int *sira, int *y); // durağanlar: bildirim sırası, değerle doğrulanır
 Dictionary sabitler(N betik);
 N ust_betik(N betik);
+N ic_betik(N dis, const char *ad); // betiğin iç sınıfı (`class Ad:`)
 N yeni_nesne(const char *sinif);
 Variant sakla(const Variant &v); // giriş bitene dek canlı tut
 Callable nesne_islev(N o, const StringName &ad);

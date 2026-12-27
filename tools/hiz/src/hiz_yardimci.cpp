@@ -64,6 +64,11 @@ bool sira_kur_st(N betik, const char *const *ad, const int *sira, int *y) {
 }
 Dictionary sabitler(N betik) { return cg<Dictionary>(m_sabit, betik); }
 N ust_betik(N betik) { return cg<RO>(m_ust, betik).p; }
+N ic_betik(N dis, const char *ad) { // iç sınıf dış betiğin sabitlerinde durur; o yaşadıkça yaşar (betik_al dıştakini tutar)
+	Variant v;
+	if (dis) uye_oku(dis, StringName(ad), v);
+	return ham(v);
+}
 N yeni_nesne(const char *sinif) {
 	StringName s(sinif);
 	return gdi::gdextension_interface_classdb_construct_object2(s._native_ptr());

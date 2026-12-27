@@ -154,19 +154,24 @@ class Api:
         return t
 
 
+def dosyasi(yol):
+    """iç sınıfın yolu `res://a.gd|Ad`: kaynağı dış betiğin dosyasıdır"""
+    return yol.split("|")[0]
+
+
 def ozet(yol):
     """satır sonundan (autocrlf) bağımsız md5; hiz.gd aynısını hesaplar"""
     return hashlib.md5(open(os.path.join(KOK, yol[6:]), "rb").read().replace(b"\r", b"")).hexdigest()
 
 
 class Betik:
-    def __init__(self, ana, yol):
-        self.ana, self.yol = ana, yol
-        self.d = ayristir.dosya(os.path.join(KOK, yol[6:]))
-        self.ad = cad(os.path.basename(yol)[:-3])
+    """dis: iç sınıfsa (`class Ad:`) içinde durduğu betik. İç sınıf da bağımsız betik gibidir: kendi üye dizisi, işlevleri, aynası"""
+    def __init__(self, ana, yol, dis=None):
+        self.ana, self.yol, self.dis = ana, yol, dis
+        self.icad = yol.rsplit("|", 1)[1] if dis else None
+        self.d = dis.d["ic"][self.icad] if dis else ayristir.dosya(os.path.join(KOK, yol[6:]))
+        self.ad = dis.ad + "_" + cad(self.icad) if dis else cad(os.path.basename(yol)[:-3])
         self.no = 0
-        self.erisimli = set(re.findall(r"^(?:@\w+(?:\([^)]*\))?\s*)*(?:static\s+)?var\s+(\w+)[^\n#]*:\s*(?:#[^\n]*)?\n\t+(?:set|get)\b",
-                                       open(os.path.join(KOK, yol[6:]), encoding="utf-8").read(), re.M))
         self.kul_uye, self.kul_st, self.kul_sb = {}, {}, {}      # ad -> tür
         e = self.d["extends"]
         self.ust = None
@@ -174,6 +179,9 @@ class Betik:
             self.ust = ana.betik(e)
         elif e in ana.siniflar:
             self.ust = ana.betik(ana.siniflar[e])
+        elif dis:
+            t = ana.tur(e, dis)
+            self.ust, e = (ana.betik(t[2:]), e) if t.startswith("s:") else (None, t[2:])
         self.motor = self.ust.motor if self.ust else e
         self.enum = {}
         for ad, u in self.d["enum"].items():
@@ -191,7 +199,21 @@ class Betik:
             if ad in b.d[bolum]:
                 return b, b.d[bolum][ad]
             b = b.ust
+        if self.dis and bolum in ("const", "svar"):      # iç sınıf dıştakinin sabit ve durağanlarını görür
+            return self.dis.sinifi(bolum, ad)
         return None, None
+
+    def ic_sinif(self, ad):
+        """bu adla görünen iç sınıf (kendinde, üstlerinde, dışındakilerde)"""
+        k = self
+        while k:
+            b = k
+            while b:
+                if ad in b.d["ic"]:
+                    return self.ana.betik("%s|%s" % (b.yol, ad))
+                b = b.ust
+            k = k.dis
+        return None
 
 
 class Ana:
@@ -220,7 +242,7 @@ class Ana:
 
     def betik(self, yol):
         if yol not in self.betikler:
-            b = Betik(self, yol)
+            b = Betik(self, yol, self.betik(yol.rsplit("|", 1)[0]) if "|" in yol else None)
             for o in self.betikler.values():
                 if o.ad == b.ad:
                     b.ad += "_%d" % len(self.betikler)
@@ -272,10 +294,16 @@ class Ana:
                     return "s:" + t[2:]
             if a in b.d["enum"]:
                 return "int"
-            if a in b.d["ic"]:
-                raise Olmaz("iç sınıf türü " + a)
+            k = b.ic_sinif(a)
+            if k:
+                return k.t
         if "." in a:
             u, s = a.split(".", 1)
+            k = b and (b.sinifi("const", u)[0] or b.ic_sinif(u))
+            if k:      # KonusGovde.Bas: betik sabitinin (ya da iç sınıfın) iç sınıfı
+                t = self.sabit_tur(k, u) if u in k.d["const"] else "S:" + k.yol
+                if t.startswith("S:"):
+                    return self.tur(s, self.betik(t[2:]))
             if u in self.api.sinif or s in self.api.genum:
                 return "int"
             if u in self.siniflar:
@@ -307,6 +335,8 @@ class Ana:
         if not s:
             raise Olmaz("sabit dökümde yok: %s.%s" % (b.ad, ad))
         if s[0] == "betik":
+            if not s[1]:
+                raise Olmaz("iç sınıf sabiti " + ad)
             return "S:" + s[1]
         if s[0] == "nesne":
             return "o:" + s[1]
@@ -315,15 +345,15 @@ class Ana:
         return s[0]
 
     def uye_turu(self, b, ad):
-        if ad in b.erisimli:
-            raise Olmaz("get/set'li üye " + ad)
         """üye/durağan değişkenin türü"""
+        if ad in b.d["ozellik"] and ad in b.d["svar"]:
+            raise Olmaz("get/set'li durağan " + ad)
         if ad in b.uye_tur:
             return b.uye_tur[ad]
         v = b.d["var"].get(ad) or b.d["svar"].get(ad)
         ip = self.ipucu.get(b.ad + "." + ad)
         if ip:
-            t = "s:" + next(y for y in self.liste if y.endswith("/" + ip[4:] + ".gd")) if ip.startswith("res:") else self.tur(ip, b)
+            t = self.ipucu_tur(ip, b)
         elif ad == "_yerel":
             t = "Variant"
         elif v["tur"]:
@@ -341,10 +371,17 @@ class Ana:
     def par_turu(self, b, f, p):
         ip = self.ipucu.get("%s.%s:%s" % (b.ad, f["ad"], p["ad"]))
         if ip:
-            return "s:" + next(y for y in self.liste if y.endswith("/" + ip[4:] + ".gd"))
+            return self.ipucu_tur(ip, b)
         if p["tur"]:
             return self.tur(p["tur"], b)
         return Islev(self, b, None).ifade(p["e"]).t if p["cikar"] else "Variant"
+
+    def ipucu_tur(self, ip, b):
+        """res:betik ya da res:betik|İçSınıf (liste.txt'te işlevi olan) → iç tür; başka ad GDScript türüdür"""
+        if not ip.startswith("res:"):
+            return self.tur(ip, b)
+        ad, _, ic = ip[4:].partition("|")
+        return "s:" + next(y for y in self.liste if y.endswith("/" + ad + ".gd" + ("|" + ic if ic else "")))
 
     def islev_turu(self, b, f):
         return self.tur(f["ret"], b) if f["ret"] else "Variant"
@@ -460,6 +497,8 @@ class Islev:
     def yerel(self, ad):
         for k in reversed(self.kap):
             if ad in k:
+                if k[ad][1] == "YASAK":
+                    raise Olmaz("lambda sonradan değişen yereli kullanıyor: " + ad)
                 return k[ad]
         return None
 
@@ -508,7 +547,7 @@ class Islev:
             k, v = b.sinifi("var", ad)
             if v:
                 tt = a.uye_turu(k, ad)
-                if ad in k.d["ozellik"]:
+                if ad in k.d["getli"]:      # okuyuş alıcı işlevi çalıştırır. Yalnız set'li üye düz okunur (GDScript de böyle yapar)
                     return X(a.cev(X("dal(V(no(%s)), %s)" % (x.c, a.SN(ad)), "Variant"), tt), tt, False)
                 k.kul_uye[ad] = tt
                 p = x.c if x.c == "self" else "nn(%s)" % x.c
@@ -578,6 +617,11 @@ class Islev:
             if ad in k.d["enum"]:
                 return X("0", "SE:%s|%s" % (k.yol, ad), True, True)
             k = k.ust
+        k = b.ic_sinif(ad)
+        if k:
+            return X("bt_" + k.ad, "S:" + k.yol, True, True)
+        if b.dis:
+            return self.sinif_uyesi(b.dis, ad)
         return None
 
     def ozellik_al(self, p, sinif, ad, saf):
@@ -644,6 +688,8 @@ class Islev:
         ad, a = e["ad"], self.a
         y = self.yerel(ad)
         if y:
+            if y[1] == "LAMBDA":
+                raise Olmaz("lambda değer olarak")
             return X(y[0], y[1])
         b = self.b
         k, v = b.sinifi("var", ad)
@@ -1045,6 +1091,8 @@ class Islev:
         if f["k"] != "uye":
             raise Olmaz("çağrılan ifade")
         ad = f["ad"]
+        if ad == "call" and f["a"]["k"] == "ad" and (self.yerel(f["a"]["ad"]) or " ")[1] == "LAMBDA":
+            return self.lambda_cagri(f["a"]["ad"], e["arg"])
         if f["a"]["k"] == "ad" and not self.yerel(f["a"]["ad"]) and f["a"]["ad"] in a.api.yerlesik and not self.b.sinifi("var", f["a"]["ad"])[1]:
             t = f["a"]["ad"]
             m = a.api.yerlesik[t]["_m"].get(ad)
@@ -1115,6 +1163,40 @@ class Islev:
             if fn:
                 return X("nesne_islev(%s, %s)" % ("bt_" + k.ad if fn["static"] else "no(self)", self.a.SN(e["ad"])), "Callable")
         raise Olmaz("çağrılabilir")
+
+    def lambda_yerel(self, s, d):
+        """`var ad := func(...) -> Tür:` (çok satırlı, yalnız ad.call(...) ile kullanılan) → C++ lambda"""
+        l = s["e"]
+        if "g" not in l or self.yeniden(s["ad"]) or not self.f:
+            raise Olmaz("lambda değer olarak")
+        a, don, kap, n = self.a, self.don, self.kap, len(self.kap)
+        rt = a.tur(l["ret"], self.b) if l["ret"] else "Variant"
+        # GDScript yerelleri lambda kurulurken değeriyle yakalar: sonradan yeniden yazılan yerel kullanılırsa çevrilmez
+        self.kap = [{ad: (v if not self.yeniden(ad) else ("", "YASAK")) for ad, v in k.items()} for k in kap] + [{}]
+        try:
+            pt = [a.tur(p["tur"], self.b) if p["tur"] else "Variant" for p in l["par"]]
+            if any(p["e"] is not None for p in l["par"]):
+                raise Olmaz("lambda varsayılanı")
+            im = ", ".join("%s %s" % (a.ct(t), self.tanimla(p["ad"], t)) for p, t in zip(l["par"], pt))
+            self.don = rt
+            g = self.blok(l["g"], d + 1)
+        finally:
+            self.don, self.kap = don, kap
+        assert len(self.kap) == n
+        ad = self.tanimla(s["ad"], "LAMBDA")
+        self.lambdalar = dict(getattr(self, "lambdalar", {}), **{ad: (pt, rt)})
+        ct = a.ct(rt)
+        son = "" if rt == "void" else "%sreturn %s;\n" % (CIKIS * (d + 1), "nullptr" if "*" in ct or ct == "N" else ct + "()")
+        return "auto %s = [&](%s) -> %s {\n%s\n%s%s};" % (ad, im, ct, g, son, CIKIS * d)
+
+    def lambda_cagri(self, ad, arg):
+        a, c0 = self.a, self.yerel(ad)[0]
+        pt, rt = self.lambdalar[c0]
+        if len(arg) != len(pt):
+            raise Olmaz("lambda argümanı")
+        argx = [self.ifade(y) for y in arg]
+        tt = dict((id(z), t) for z, t in zip(argx, pt))
+        return self.sirala(argx, lambda c: "%s(%s)" % (c0, ", ".join(c)), rt, lambda z: self.donus(z, tt[id(z)]), saf=False)
 
     def lambda_govde(self, l, par):
         """tek ifadelik lambda: parametreleri verilen C++ adlarıyla derler"""
@@ -1492,7 +1574,7 @@ class Islev:
                 return self.yaz_uye(X("self", self.b.t), ad, v)
             kb, vv = self.b.sinifi("svar", ad)
             if vv:
-                t = a.uye_turu(kb, ad)
+                t = a.uye_turu(kb, ad)      # get/set'li durağan burada elenir
                 kb.kul_st[ad] = t
                 return "st_%s->s_%s(%s);" % (kb.ad, ad, self.donus(v, t))
             if a.api.ozellik(self.b.motor, ad)[1]:
@@ -1574,7 +1656,8 @@ class Islev:
             if vv:
                 tt = a.uye_turu(k, ad)
                 if ad in k.d["ozellik"]:
-                    return "{ Variant v_ = %s; N o_ = no(%s); uye_yaz(o_, %s, v_); }" % (a.cev(v, "Variant"), x.c, a.SN(ad))
+                    # Object::set: GDScript'in içerden yazışındaki gibi set işlevi koşar
+                    return "{ Variant v_ = %s; N o_ = no(%s); if (o_) uye_yaz(o_, %s, v_); else hata(\"boş nesneye yazım\"); }" % (a.cev(v, "Variant"), x.c, a.SN(ad))
                 k.kul_uye[ad] = tt
                 p = x.c if x.c == "self" else "nn(%s)" % x.c
                 return "%s->s_%s(%s);" % (p, ad, self.donus(v, tt))
@@ -1642,9 +1725,14 @@ class Islev:
 
     def d_var(self, s, d):
         a = self.a
+        if s["e"] and s["e"]["k"] == "lambda":
+            return self.lambda_yerel(s, d)
         if s["tur"]:
             t = a.tur(s["tur"], self.b)
             x = self.ifade(s["e"]) if s["e"] else None
+            ip = t == "Variant" and a.ipucu.get("%s.%s:%s" % (self.b.ad, self.f["ad"] if self.f else "", s["ad"]))
+            if ip:
+                t = a.ipucu_tur(ip, self.b)
         elif s["e"] is None:
             t, x = "Variant", None
         else:
@@ -1652,7 +1740,7 @@ class Islev:
             t = x.t if s["cikar"] or s.get("sabit") or not self.yeniden(s["ad"]) else "Variant"
             ip = a.ipucu.get("%s.%s:%s" % (self.b.ad, self.f["ad"] if self.f else "", s["ad"]))
             if ip:
-                t = "s:" + next(y for y in a.liste if y.endswith("/" + ip[4:] + ".gd"))
+                t = a.ipucu_tur(ip, self.b)
             if t == "null":
                 t = "Variant"
             if t == "void":
@@ -1937,11 +2025,11 @@ def uret(a, giris, cik, ayrinti):
             break
     os.makedirs(cik, exist_ok=True)
     # giriş kabukları
-    gk, gb = [], []
+    gk, gb, eksik = [], [], []
     for bad, fad in giris:
         b = next(x for x in a.betikler.values() if x.ad == bad)
         if (b.yol, fad) not in imza:
-            print("GİRİŞ ÇEVRİLMEDİ: %s.%s: %s" % (bad, fad, a.gerekce.get((b.yol, fad))))
+            eksik.append("%s.%s: %s" % (bad, fad, a.gerekce.get((b.yol, fad))))
             continue
         f = b.d["func"][fad]
         ic = Islev(a, b, f)
@@ -1971,6 +2059,8 @@ def uret(a, giris, cik, ayrinti):
         if b.yol in gor:
             return
         gor.add(b.yol)
+        if b.dis:
+            ekle(b.dis)
         if b.ust:
             ekle(b.ust)
         sirali.append(b)
@@ -2030,7 +2120,8 @@ def uret(a, giris, cik, ayrinti):
     ortak += ["\t\tif (s == bt_%s) { Ayna *a = new M_%s(); a->o = o; a->bno = M_%s::ID; a->tazele(); return a; }" % (b.ad, b.ad, b.ad) for b in sirali]
     ortak.append("\t}\n\treturn nullptr;\n}")
     ortak.append("bool uretilen_kur() {")
-    ortak += ['\tbt_%s = betik_al("%s"); if (!bt_%s) return false;' % (b.ad, b.yol, b.ad) for b in sirali]
+    ortak += ["\tbt_%s = %s; if (!bt_%s) return false;" % (
+        b.ad, 'ic_betik(bt_%s, "%s")' % (b.dis.ad, b.icad) if b.dis else 'betik_al("%s")' % b.yol, b.ad) for b in sirali]
     ortak.append("\tstatic const char *const s[] = { %s };\n\tsn = new StringName[%d];\n\tfor (int i = 0; i < %d; i++) sn[i] = StringName(s[i]);" % (
         ", ".join([cdize(x) for x in a.sn] + ["nullptr"]), len(a.sn) + 1, len(a.sn)))
     ortak.append("\tstatic const char *const d[] = { %s };\n\tsk = new String[%d];\n\tfor (int i = 0; i < %d; i++) sk[i] = String::utf8(d[i]);" % (
@@ -2055,19 +2146,20 @@ def uret(a, giris, cik, ayrinti):
         ad = list(a.sn)[int(c[3:-1])]
         for b in sirali:
             kb, vv = b.sinifi("var", ad)
-            if vv and ad not in kb.erisimli:
+            if vv and ad not in kb.d["getli"]:
                 ortak.append("\tgy[%d][M_%s::ID] = uye_sirasi(bt_%s, %s);" % (i, b.ad, b.ad, cdize(ad)))
     ortak.append("\treturn true;\n}\nvoid uretilen_sil() {")
     ortak += sil
     ortak += ["\tdelete[] sn; delete[] sk; delete[] vk; delete[] vke; delete[] vkm; delete[] vkh; delete[] da; delete[] gy; sn = nullptr; sk = nullptr; vk = nullptr;"]
     ortak.append("}")
-    oz = []
+    oz = {}
     for yol in a.liste:
-        oz.append((yol, ozet(yol)))
-    # tür/sabit bilgisi alınan öbür betikler de özete girer
+        oz[dosyasi(yol)] = ozet(dosyasi(yol))
+    # tür/sabit bilgisi alınan öbür betikler de özete girer (iç sınıf: dış betiğin dosyası)
     for b in sirali:
-        if b.yol not in a.liste and (b.kul_uye or b.kul_st or b.kul_sb or any(k[0] == b.ad for k in a.csabit)):
-            oz.append((b.yol, ozet(b.yol)))
+        if b.yol not in a.liste and (b.dis or b.kul_uye or b.kul_st or b.kul_sb or any(k[0] == b.ad for k in a.csabit)):
+            oz[dosyasi(b.yol)] = ozet(dosyasi(b.yol))
+    oz = list(oz.items())
     ortak.append("extern const char *const ozet[][2];\nconst char *const ozet[][2] = { %s, { nullptr, nullptr } };" % ", ".join('{ "%s", "%s" }' % x for x in oz))
     ortak.append("} // namespace hiz")
     yaz(cik, "uretilen.hpp", "\n".join(h))
@@ -2091,15 +2183,20 @@ def uret(a, giris, cik, ayrinti):
     n = sum(len(set(v)) for v in a.liste.values())
     print("ÇEVİRİ işlev %d/%d; geri çağrılan betik işlevi %d; motor işlevi %d" % (len(imza), n, len(a.geri), len(a.mb)))
     if ayrinti:
+        def kisa(y):
+            return y.split("/")[-1].replace(".gd", "")
         print("-- çevrilemeyen:")
         for (y, f), g in sorted(a.gerekce.items()):
-            print("  %s.%s: %s" % (y.split("/")[-1][:-3], f, g))
-        print("-- geri çağrı:", " ".join("%s.%s" % (y.split("/")[-1][:-3], f) for y, f in sorted(a.geri)))
+            print("  %s.%s: %s" % (kisa(y), f, g))
+        print("-- geri çağrı:", " ".join("%s.%s" % (kisa(y), f) for y, f in sorted(a.geri)))
+    # Betik girişte koşulsuz yerel yola geçer (`_yerel.call(...); return`): C++'ı olmayan giriş kişiyi dondurur
+    if eksik:
+        sys.exit("GİRİŞ ÇEVRİLMEDİ: " + "; ".join(eksik))
 
 
 def sinama_kodu(a):
     """çevrilen işlevlerin kullandığı değer türü yöntemleri: C++ sonucu motorunkiyle bit bit aynı mı (rastgele girdi)"""
-    ur = {"float": "r_f()", "int": "(int64_t)(rnd() % 3)", "bool": "((rnd() & 1) != 0)", "Vector3": "r_v3()", "Vector2": "r_v2()", "Quaternion": "r_q()", "Basis": "r_b()",
+    ur = {"float": "r_f()", "int": "(int64_t)(rnd() % 3)", "bool": "((rnd() & 1) != 0)", "Vector3": "r_v3()", "Vector2": "r_v2()", "Vector4": "r_v4()", "Quaternion": "r_q()", "Basis": "r_b()",
           "Transform3D": "Transform3D(r_b(), r_v3())", "AABB": "AABB(r_v3(), r_v3().abs())", "Color": "Color((real_t)r_f(), (real_t)r_f(), (real_t)r_f(), 1)"}
     c = []
     for t, ad in sorted(a.kul_metot):

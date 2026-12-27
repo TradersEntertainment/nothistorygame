@@ -337,7 +337,7 @@ class Ayristirici:
         raise Hata("satır %d: ifade bekleniyordu, %r" % (s, v or t.t))
 
     def lambda_(self, s):
-        """yalnız tek satırlık `func(a, b): return ifade`"""
+        """`func(a, b): return ifade` (ifadesi "e") ya da ayraç dışında çok satırlı gövde (deyimleri "g", dönüş türü "ret")"""
         par = []
         if self.c.t == "ad" or not self.al("("):
             raise Hata("satır %d: lambda" % s)
@@ -346,8 +346,9 @@ class Ayristirici:
             if not self.al(","):
                 self.iste(")")
                 break
-        if self.al("->"):
-            self.tur()
+        ret = self.tur() if self.al("->") else None
+        if self.im(":") and self.b[self.i + 1].t == "YENI":
+            return {"k": "lambda", "par": par, "g": self.blok(), "ret": ret, "s": s}
         self.iste(":")
         if not self.al("return"):
             raise Hata("satır %d: lambda" % s)
@@ -377,7 +378,7 @@ class Ayristirici:
         if self.c.t == "YENI":
             self.i += 1
             return
-        if self.c.t in ("SON", "CIK"):
+        if self.c.t in ("SON", "CIK") or self.b[self.i - 1].t == "CIK":      # sonuncusu: çok satırlı lambda gövdesi deyimi de bitirdi
             return
         raise Hata("satır %d: deyim sonu bekleniyordu, %r" % (self.c.s, self.c.v))
 
@@ -487,6 +488,8 @@ class Ayristirici:
         if self.al(":="):
             d["cikar"] = True
             d["e"] = self.ifade()
+        elif self.im(":") and self.b[self.i + 1].t == "YENI":
+            pass      # türsüz özellik (`var x:` + altında get/set): iki noktayı çağıran okur
         elif self.al(":"):
             if self.al("="):
                 d["cikar"] = True
@@ -500,12 +503,33 @@ class Ayristirici:
         return d
 
 
+def erisim(p):
+    """özellik gövdesinde tanımlı erişimciler: {"get", "set"} (`set(v):`, `get:`, `get = _f, set = _g`)"""
+    p.iste(":")
+    c, der, bas = set(), 0, True
+    while p.c.t != "SON":
+        t = p.ileri()
+        if t.t in ("GIR", "CIK"):
+            der += 1 if t.t == "GIR" else -1
+            bas = True
+            continue
+        if bas and der <= 1 and t.v in ("get", "set"):
+            c.add(t.v)
+        bas = t.t == "YENI" or t.v == ","
+    return c
+
+
 def dosya(yol):
-    """Dönüş: {"class_name", "extends", "const": {ad: var}, "var": {ad: var}, "svar": {...}, "func": {ad: işlev}, "enum": {...}}"""
-    metin = open(yol, encoding="utf-8").read()
+    """Dönüş: {"class_name", "extends", "const": {ad: var}, "var": {ad: var}, "svar": {...}, "func": {ad: işlev}, "enum": {...},
+    "ozellik": get/set'li üyeler, "getli": okuması işlev çalıştıranlar, "ic": {iç sınıf: aynı düzende sözlük}}"""
+    return coz(open(yol, encoding="utf-8").read(), yol)
+
+
+def coz(metin, yol, once=0):
+    """once: metnin dosyadaki yerinden önceki satır sayısı (iç sınıf gövdesi)"""
     satir = metin.split("\n")
     d = {"yol": yol, "class_name": None, "extends": "RefCounted", "const": {}, "var": {}, "svar": {}, "func": {}, "enum": {}, "signal": set(),
-         "hata": [], "ozellik": set(), "ic": set()}
+         "hata": [], "ozellik": set(), "getli": set(), "ic": {}}
     # üst düzey parçalar: sütun 0'da başlayan ve yorum/boş olmayan satırdan sonrakine dek (ayraç ve uzun dize içi hariç)
     bas = []
     der, uzun = 0, None
@@ -543,6 +567,7 @@ def dosya(yol):
     for a, b in zip(bas, bas[1:]):
         parca = "\n".join(satir[a:b])
         ilk = satir[a]
+        no0 = once + a + 1
         while ilk.startswith("@"):
             m = re.match(r"@(\w+)(\([^)]*\))?\s*", ilk)
             not_.append(m.group(1))
@@ -554,17 +579,17 @@ def dosya(yol):
         m = re.match(r"(static\s+)?func\s+(\w+)", ilk)
         try:
             if m:
-                f = {"ad": m.group(2), "static": bool(m.group(1)), "s": a + 1, "son": b, "par": [], "ret": None, "govde": None, "neden": None}
+                f = {"ad": m.group(2), "static": bool(m.group(1)), "s": no0, "son": once + b, "par": [], "ret": None, "govde": None, "neden": None}
                 d["func"][m.group(2)] = f
                 f["await"] = re.search(r"\bawait\b", re.sub(r"#.*", "", parca)) is not None
                 try:
-                    p = Ayristirici(belirtecle(parca, a + 1))
+                    p = Ayristirici(belirtecle(parca, no0))
                     p.al("static")
                     p.iste("func")
                     p.ad()
                     p.iste("(")
                     while not p.al(")"):
-                        f["par"].append(p.var_ic(a + 1))
+                        f["par"].append(p.var_ic(no0))
                         if not p.al(","):
                             p.iste(")")
                             break
@@ -574,13 +599,15 @@ def dosya(yol):
                 except Hata as h:
                     f["neden"] = str(h)
             elif re.match(r"(static\s+)?var\b|const\b", ilk):
-                p = Ayristirici(belirtecle(parca, a + 1))
+                p = Ayristirici(belirtecle(parca, no0))
                 st = p.al("static")
                 tur = p.ileri().v
-                v = p.var_ic(a + 1)
+                v = p.var_ic(no0)
                 v["not"] = notlar
                 if p.im(":"):
                     d["ozellik"].add(v["ad"])
+                    if "get" in erisim(p):
+                        d["getli"].add(v["ad"])
                 d["const" if tur == "const" else "svar" if st else "var"][v["ad"]] = v
             elif ilk.startswith("class_name"):
                 m = re.match(r"class_name\s+(\w+)(?:\s+extends\s+(\S+))?", ilk)
@@ -590,7 +617,7 @@ def dosya(yol):
             elif ilk.startswith("extends"):
                 d["extends"] = ilk.split()[1].strip('"')
             elif ilk.startswith("enum"):
-                p = Ayristirici(belirtecle(parca, a + 1))
+                p = Ayristirici(belirtecle(parca, no0))
                 p.iste("enum")
                 ad = p.ad() if p.c.t == "ad" else None
                 p.iste("{")
@@ -607,11 +634,17 @@ def dosya(yol):
             elif ilk.startswith("signal"):
                 d["signal"].add(re.match(r"signal\s+(\w+)", ilk).group(1))
             elif ilk.startswith("class"):
-                d["ic"].add(re.match(r"class\s+(\w+)", ilk).group(1))
+                m = re.match(r"class\s+(\w+)(?:\s+extends\s+([\w.]+))?\s*:\s*(#.*)?$", ilk)
+                if not m or '"""' in parca or "'''" in parca:      # girintisi alınınca uzun dizenin içeriği değişirdi
+                    raise Hata("satır %d: iç sınıf başlığı" % no0)
+                ic = coz("\n".join(x[1:] if x[:1] == "\t" else x for x in satir[a + 1:b]), yol, once + a + 1)
+                if m.group(2):
+                    ic["extends"] = m.group(2)
+                d["ic"][m.group(1)] = ic
             else:
-                d["hata"].append((a + 1, "bilinmeyen üst düzey: " + ilk[:60]))
+                d["hata"].append((no0, "bilinmeyen üst düzey: " + ilk[:60]))
         except Hata as h:
-            d["hata"].append((a + 1, str(h)))
+            d["hata"].append((no0, str(h)))
     return d
 
 

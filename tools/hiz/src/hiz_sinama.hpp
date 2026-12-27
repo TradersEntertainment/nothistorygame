@@ -16,6 +16,7 @@ static inline double r_u() { return (double)(rnd() % 1000003) / 1000003.0; }
 static inline double r_f() { return (r_u() - 0.5) * 4.0; }
 static inline Vector3 r_v3() { return Vector3((real_t)r_f(), (real_t)r_f(), (real_t)r_f()); }
 static inline Vector2 r_v2() { return Vector2((real_t)r_f(), (real_t)r_f()); }
+static inline Vector4 r_v4() { return Vector4((real_t)r_f(), (real_t)r_f(), (real_t)r_f(), (real_t)r_f()); }
 static inline Quaternion r_q() { return Quaternion((real_t)r_f(), (real_t)r_f(), (real_t)r_f(), (real_t)r_f()).normalized(); }
 static inline Basis r_b() { return Basis(r_q()); }
 static bool ayni(const Variant &a, const Variant &b) {

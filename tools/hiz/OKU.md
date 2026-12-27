@@ -13,5 +13,9 @@ işlevleri GDScript'te koşar; `bol.py` ayrışan işlevi ikili arar).
 Kurallar:
 - Çevrilen betiklerden biri değişirse kitaplık bayattır (md5), oyun GDScript yoluna düşer: 1-3 yeniden koşulur.
 - Çevrilemeyen işlev hata değildir (çıktıda sebebiyle listelenir), GDScript'te çağrılır.
+- İç sınıf (`class Ad:`) `res://a.gd|Ad` diye yazılır; betiği dış betiğin sabitlerinden alınır. Listede olmayan işlevleri GDScript'te çağrılır.
+- `set`'li üye GDScript'teki gibi: `get` yoksa düz okunur, yazınca set işlevi koşar (`Object::set`); `get` varsa okuyuş da devingendir.
+- Çok satırlı lambda yalnız yerelde durup `ad.call(...)` ile çağrılıyorsa çevrilir (yakaladığı yerel sonradan değişiyorsa çevrilmez).
+- Durağan değişken bir kez okunup saklanır; `scripts`, `tests` ya da `tools`'ta yazılanı her seferinde okunur. Bu yüzden çeviri koşarken `tests/*.gd` de yerinde olmalı.
 - Betik üyelerine örneğin üye dizisinden erişilir; dizinin yeri başta `scripts/npc/hiz_sonda.gd` ile bulunup doğrulanır.
 - Kapı: `tests/_hiz44/hiz.tscn ... mod=dok` ile iki yolun dökümü + `tests/_hiz44/kiyas.py`; matematik: `tests/_hiz44/sinama.gd`.

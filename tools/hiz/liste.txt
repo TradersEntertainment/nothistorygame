@@ -1,6 +1,7 @@
 # HIZ 44: C++'a çevrilen sıcak işlevler (her kare, kişi başına). Biçim: betik yolu + işlev adları.
 # Çevrilemeyen işlev hata değildir: yerel kod onu GDScript'te çağırır.
 # giris betik.işlev : GDScript'ten yerel koda geçiş noktası. ipucu betik.üye tür : türsüz bildirilmiş üyenin gerçek türü
+# İç sınıf (`class Ad:`) `res://a.gd|Ad` diye yazılır; ipucunda res:a|Ad, işlevin yereli betik.işlev:yerel
 giris g_deri._son
 giris g_deri._process
 giris person._process
@@ -13,6 +14,8 @@ ipucu g_deri._sirt res:g_deri_durus
 ipucu klip_duzelt.kare:kd res:klip_duzelt
 ipucu klip_duzelt.kare:gd res:g_deri
 ipucu klip_duzelt.olc:g res:g_deri
+ipucu g_deri._kp_iki res:konus_govde|Kipir
+ipucu g_deri._fxd_onde:kp res:konus_govde|Kipir
 
 res://scripts/npc/ayak.gd _az_sifirla _coz _iki_kemik _kapat _kok_denet _yuruyus _zemin _zemin_ayak bayatsa_birak geri_al gorunur kamera kapsam_disi
 res://scripts/npc/ayak.gd uygula
@@ -54,7 +57,7 @@ res://scripts/npc/g_deri_yuz_yama.gd agirlik_basit cene_payi gunduz
 # birleşik dalla gelenler (17:55)
 res://scripts/npc/g_deri_kumas.gd etek_guncelle _yer_yaz _pelerin_guncelle
 res://scripts/npc/g_ayak.gd _adim_kare _topuk_sinir parmak_bekle _adim_tazele _adim_baslat _zs_yer _savur_pay _dip_n _gecis _taban_acisi _ag_denetle_ic
-res://scripts/npc/g_deri.gd _kucak _egim_durus _is_agirlik _temas_el _cimdik _kok_klip _insan_adimi _kyuru_uygun _bk_parmak _kol_dinlende _yakin_evre
+res://scripts/npc/g_deri.gd _kucak _egim_durus _is_agirlik _temas_el _cimdik _kok_klip _insan_adimi _kyuru_uygun _bk_parmak _kol_dinlende
 res://scripts/npc/g_deri.gd _sark_en_hesap _yuru_klip_iyi _cimdik_mi _otur_gecis _basamak_tut _etek43_atla _duz_kalan _goster_yapistir _bbk_canli _yen_atla _bk_suruyor
 res://scripts/npc/rig.gd _tutarken_jest _konus_esya _carry_arms
 res://scripts/npc/g_deri_yuz.gd _uygula agiz_sinir
@@ -64,3 +67,9 @@ res://scripts/npc/g_deri_yuz_yama.gd ortam yaz
 res://scripts/npc/unclip.gd floor_y
 res://scripts/npc/kavrama.gd parmak_yari
 res://scripts/npc/g_deri_durus.gd _arka _yuk_mu
+
+# iç sınıflar
+res://scripts/npc/konus_govde.gd|Kipir adim
+
+# Bilerek GDScript'te: g_deri._yakin_evre yalnız boşta klibi değişince koşar (kare işi değil) ve sort_custom(lambda) kullanır: motorun
+# kararsız sıralamasının eşit uzaklıklardaki sırasını C++'ta taklit etmek yerine motora bırakılır
