@@ -2,7 +2,7 @@ extends RefCounted
 ## Mini harita ve büyük harita, bölümün kendi açılışında: C:/oyun/kare/ajan/acikdunya/harita_<bölüm>_mini|buyuk.jpg
 ##   bash C:/oyun/arac/kapak.sh 24 --bekle=1 --kodbekle=9999 '--kod=load("res://tests/_cevre/harita_kare.gd").new().bas(ch)'
 
-func bas(ch: Node) -> void:
+func bas(ch: Node, cik := true) -> void:
 	var ag := Engine.get_main_loop() as SceneTree
 	var ad := (ch.get_script() as Script).resource_path.get_file().get_basename().trim_prefix("chapter")
 	var t := Time.get_ticks_msec()
@@ -17,7 +17,8 @@ func bas(ch: Node) -> void:
 	ch.hud.open_world_map()
 	await ag.create_timer(1.0, true).timeout
 	await _yaz(ag, ad + "_buyuk")
-	ag.quit()
+	if cik:
+		ag.quit()
 
 
 func _yaz(ag: SceneTree, ad: String) -> void:

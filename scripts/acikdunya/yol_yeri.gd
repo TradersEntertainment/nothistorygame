@@ -97,7 +97,7 @@ func _isinla(x: float, z: float) -> float:
 		var h := get_world_3d().direct_space_state.intersect_ray(q)
 		if h.is_empty():
 			break
-		if not is_ancestor_of(h["collider"]):      # yerin kendi eşyası zemin sayılmasın
+		if not is_ancestor_of(h["collider"]) and Unclip.standable(h["collider"], h["shape"]):      # yerin kendi eşyası, oyuncu ve kişiler zemin değil
 			return (h["position"] as Vector3).y - global_position.y
 		q.exclude = q.exclude + [h["rid"]]
 	return 0.0

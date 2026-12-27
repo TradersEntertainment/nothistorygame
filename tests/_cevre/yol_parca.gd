@@ -5,6 +5,7 @@ const YolYeri := preload("res://scripts/acikdunya/yol_yeri.gd")
 const YolKenari := preload("res://scripts/acikdunya/yol_kenari.gd")
 const Tablo := preload("res://scripts/acikdunya/yol_tablo.gd")
 const ARA := 26.0
+signal bitti
 var hata := 0
 
 
@@ -54,10 +55,11 @@ func _ready() -> void:
 	Tablo.ekle({"id": "deneme>1", "m": "kum_a", "n": "kum_b"})
 	Tablo.ekle({"id": "deneme>1", "m": "kum_a", "n": "kum_c"})
 	_bak("tabloya belgeden satır eklenir, aynı kimlik yerine geçer", Tablo.satirlar().size() == n0 + 1 and String(Tablo.kimlik("deneme>1")["n"]) == "kum_c")
-	if OS.has_environment("KARE"):
-		await _kareler(yerler)
+	await _kareler(yerler)
 	print("PARCA SONUC hata=%d %s" % [hata, "PASS" if hata == 0 else "FAIL"])
-	get_tree().quit()
+	bitti.emit()
+	if get_tree().current_scene == self:
+		get_tree().quit()
 
 
 func _kareler(yerler: Array) -> void:
@@ -65,17 +67,19 @@ func _kareler(yerler: Array) -> void:
 	k.fov = 70.0
 	add_child(k)
 	k.current = true
-	for n: Node3D in yerler:
+	for n: Node3D in yerler if OS.has_environment("KARE") else []:
 		k.global_position = n.global_position + Vector3(-13.0, 2.45, -9.0)
 		k.look_at(n.global_position + Vector3(0, 0.9, 0))
 		for j in 40:
 			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		_cek(n.get("tur"))
+		await _cek(n.get("tur"))
 	await _isler(k)
 
 
 func _cek(ad: String) -> void:
+	if not OS.has_environment("KARE"):
+		return
+	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/parca_%s.jpg" % [OS.get_environment("KARE"), ad], 0.9)
 
 
@@ -85,6 +89,7 @@ func _isler(k: Camera3D) -> void:
 	add_child(pl)
 	var hud := Hud.new()
 	add_child(hud)
+	hud.set_fade(0.0)
 	pl.global_position = Vector3(0, 0.1, -10)
 	k.current = false
 	pl.camera.current = true
@@ -100,12 +105,12 @@ func _isler(k: Camera3D) -> void:
 		pl.frozen = false
 		for i in 30:
 			await get_tree().physics_frame
+		var en_y := 0.0
 		for tur in 1 if su else 3:
 			pl.face(hedef.call())
 			await get_tree().create_timer(0.5).timeout
 			if tur == 0:
-				await RenderingServer.frame_post_draw
-				_cek("is_%s_0" % n.get("tur"))
+				await _cek("is_%s_0" % n.get("tur"))
 			for b in [true, false]:
 				var e := InputEventAction.new()
 				e.action = "interact"
@@ -114,9 +119,10 @@ func _isler(k: Camera3D) -> void:
 				await get_tree().process_frame
 			for i in 8:
 				await get_tree().create_timer(0.34).timeout
-				await RenderingServer.frame_post_draw
-				_cek("is_%s_%d%d" % [n.get("tur"), tur + 1, i])
+				en_y = maxf(en_y, pl.global_position.y)
+				await _cek("is_%s_%d%d" % [n.get("tur"), tur + 1, i])
 			var t0 := Time.get_ticks_msec()
 			while n.get("_mesgul") and Time.get_ticks_msec() - t0 < 12000:
 				await get_tree().process_frame
+		_bak("iş boyunca ayak yerde: %s" % n.get("tur"), en_y < 0.3, snappedf(en_y, 0.01))
 		_bak("E ile iş bitti: %s" % n.get("tur"), su or n.call("bitti"), [n.get("_kac"), GameState.flags.get("kese", 0)])

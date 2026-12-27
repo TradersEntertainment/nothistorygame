@@ -381,6 +381,17 @@ func _asama_kos(T: GDScript) -> void:
 				await _dokuz("9.6", "chapter10")
 			"isik":
 				await _isik_bak()
+			"parca":      # ortak yol parçaları bölümsüz ovada (yol_parca.gd); kareler parca_*.jpg
+				OS.set_environment("KARE", KARE.trim_suffix("/"))
+				var p: Node = load("res://tests/_cevre/yol_parca.tscn").instantiate()
+				add_child(p)
+				await p.bitti
+				hata += p.hata
+				p.queue_free()
+			"37h":      # 37o'nun haritası (surun dışı)
+				GameState.change_scene("res://scenes/chapter37o.tscn")
+				_bak("37o açıldı", await _acildi("chapter37o", 300.0))
+				await load("res://tests/_cevre/harita_kare.gd").new().bas(_sc(), false)
 			"kase":
 				await _kase_olc()
 
