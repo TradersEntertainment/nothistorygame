@@ -3,7 +3,7 @@ extends RefCounted
 ## çizimle, her biri KENDİ hareketinde oynar. Donuk kopya değildir: kemik matrisleri dokuda, derileme köşe gölgelendiricisinde.
 ##   const Figur := preload("res://scripts/kum/birlik_figur.gd")
 ##   var f := Figur.al({"model": "asker_yeniceri_mavi", "silah": "kilic"})      # silah: "" kilic mizrak mizrak_kalkan kilic_kalkan yay tufek:<ad>
-## tanim'da ayrıca: "kisi": {Person seçenekleri: renk, başlık…} (ayrı figür), "dur_sn": bekleme klibinin süresi (varsayılan 5), "yalniz": [klip adları] (yoksa hepsi), "n", "at"
+## tanim'da ayrıca: "kisi": {Person seçenekleri: renk, başlık…} (ayrı figür), "dur_sn": bekleme klibinin süresi (varsayılan 5), "yalniz": [klip adları] (yoksa hepsi), "klip": {ad: tarif} (tabloya eklenir ya da ezer), "n", "at"
 ##   mm.mesh = f.aglar[0]; mmi.material_override = f.malz;  f.klip["yuru"] -> [ilk satır, kare, döngü, süre sn, yol m]
 ## Aynı figürün 4 ayrıntı basamağı (aglar[0..3]) aynı köşelerden çıkar: basamak değişince poz, yer ve renk değişmez (zıplama yok).
 ##
@@ -17,7 +17,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Isik := preload("res://scripts/level/isik.gd")
 const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const Talim := preload("res://scripts/kum/birlik_talim.gd")
-const SURUM := 12
+const SURUM := 13
 const FPS := 12.0
 const BOY_EN_AZ := 0.95
 const BOY_PAY := 0.1
@@ -26,7 +26,7 @@ const KLASOR := "user://birlik_onbellek"
 
 ## Duruş anahtarları Rig.STATIC_POSES sırasıyla: gövde, sol bacak, sağ bacak, sol diz, sağ diz, sol kol, sağ kol, sol dirsek, sağ dirsek, kol açıklığı, kalça y
 const DUZ := [0.0, 0.0, 0.0, 0.05, 0.05, -0.1, -0.1, -0.2, -0.2, 0.0, 0.0]
-const COMUK := [0.34, -1.45, -0.95, 2.15, 1.95, -0.8, -0.8, -1.2, -1.2, 0.1, -0.42]
+const COMUK := [0.1, -1.36, 0.4, 1.26, 1.5, -0.7, -0.7, -1.25, -1.25, 0.0, -0.45]      # sol ayak önde tam basar, sağ diz yerde, sağ ayak parmak ucunda
 const IRK := [-0.1, -0.35, 0.1, 0.55, 0.45, -1.5, -1.3, -1.7, -1.6, 0.12, -0.08]
 const COS_A := [-0.1, 0.05, -0.05, 0.1, 0.1, -2.75, -2.6, -0.25, -0.3, 0.2, 0.0]
 const COS_B := [0.02, -0.12, -0.1, 0.35, 0.35, -2.1, -2.0, -0.9, -0.9, 0.15, -0.05]
@@ -34,13 +34,27 @@ const IT_A := [0.38, -0.5, 0.35, 0.35, 0.15, -1.5, -1.5, -0.12, -0.12, -0.1, -0.
 const IT_B := [0.02, -0.16, 0.1, 0.1, 0.05, -1.0, -1.0, -1.5, -1.5, -0.1, 0.0]
 const SADAK_A := [0.04, -0.1, 0.06, 0.12, 0.05, -0.35, 0.45, -0.5, -1.7, 0.12, -0.15]      # sadaktan ok çeker
 const SADAK_B := [0.06, -0.12, 0.08, 0.12, 0.05, -0.8, -0.55, -0.45, -1.75, 0.3, 0.05]      # oku kirişe oturtur
-const YORGUN_A := [0.72, -0.62, -0.55, 0.3, 0.3, -1.05, -1.05, -0.35, -0.35, 0.0, -0.03]
-const YORGUN_B := [0.64, -0.55, -0.48, 0.26, 0.26, -0.98, -0.98, -0.32, -0.32, 0.0, -0.02]
+const YORGUN_A := [0.78, -1.2, -1.05, 0.12, 0.05, -0.8, -0.75, -0.4, -0.35, -0.02, 0.0, -0.4]      # belden eğilir, kalça geride, bacaklar dik; eller uyluklarda
+const YORGUN_B := [0.7, -1.1, -0.95, 0.12, 0.05, -0.74, -0.69, -0.42, -0.37, -0.02, 0.0, -0.36]
 
 ## Klip tarifleri. tur: "rig" (Rig'in kendi boşta/yürüyüş hareketi; hiz m/sn), "ual" (LimbAnim klibi), "poz" (anahtar duruşlar [[t 0..1, duruş]…]),
 ## "is" (Rig işi), "hamle" (mızrak dürtüşü [[t, h]…]), "talim" (tüfek talimi). d: döngü
+## ek: klibin üstüne binen küçük hareket (_ek_koy). bas: [[t, sağa sola, aşağı yukarı]…] başın bakışı; agir: ağırlığı bir bacaktan öbürüne verme (m);
+##   evre: ağırlığın başladığı yer; govde: gövdenin yana dönüşü; ayak: [sol, sağ] bacağın öne açısı (rad), duran erin basışı;
+##   kol: [sol öne, sol içe, sağ öne, sağ içe] (rad) kolların düzeltmesi
+const KOL_YAY := [-0.42, 0.2, -0.12, 0.13]      # yay tutan sol el uyluğun önünde
+const KOL_YAKIN := [-0.16, 0.13, -0.12, 0.13]      # bekleyenin kolu gövdeye yakın ve biraz önde (kalın kaftanda kollar açık duruyordu)
+const EK_A := {"bas": [[0.0, 0.0, 0.0], [0.22, 0.38, 0.04], [0.4, 0.34, 0.0], [0.55, -0.12, 0.08], [0.8, -0.3, 0.0], [1.0, 0.0, 0.0]], "agir": 0.035, "ayak": [0.06, -0.03]}
+const EK_B := {"bas": [[0.0, -0.2, 0.05], [0.3, -0.5, 0.0], [0.5, -0.45, 0.06], [0.7, 0.1, 0.22], [0.85, 0.05, 0.2], [1.0, -0.2, 0.05]], "agir": 0.045, "evre": 0.4, "ayak": [-0.05, 0.06]}
+const EK_C := {"bas": [[0.0, 0.1, 0.16], [0.3, 0.05, 0.3], [0.55, 0.3, 0.05], [0.8, 0.25, 0.0], [1.0, 0.1, 0.16]], "agir": 0.04, "evre": 0.7, "ayak": [0.06, -0.04]}
+## Yanındakiyle konuşan (sağ/sol: kişinin kendi yanı): başı ona dönük, sözüne başıyla katılır, arada öne bakar
+const EK_KONUS_R := {"bas": [[0.0, -0.95, 0.05], [0.1, -1.0, 0.16], [0.18, -0.95, 0.0], [0.3, -1.0, 0.13], [0.45, -0.9, 0.02], [0.6, -0.25, 0.06], [0.72, -0.2, 0.04], [0.85, -0.95, 0.12], [1.0, -0.95, 0.05]], "agir": 0.03, "govde": -0.2, "ayak": [0.03, -0.06]}
+const EK_KONUS_L := {"bas": [[0.0, 0.9, 0.02], [0.15, 0.98, 0.0], [0.3, 0.95, 0.14], [0.38, 0.95, 0.02], [0.52, 1.0, 0.12], [0.7, 0.9, 0.0], [0.82, 0.3, 0.05], [0.9, 0.35, 0.05], [1.0, 0.9, 0.02]], "agir": 0.03, "evre": 0.5, "govde": 0.2, "ayak": [-0.06, 0.03]}
 const TEMEL := {
-	"dur": {"tur": "rig", "n": 61, "d": true, "isin": 2.0},
+	"dur": {"tur": "rig", "n": 61, "d": true, "isin": 2.0, "ek": EK_A},
+	"dur2": {"tur": "rig", "n": 61, "d": true, "isin": 3.1, "ek": EK_B},
+	"konus_r": {"tur": "rig", "n": 61, "d": true, "isin": 2.6, "ek": EK_KONUS_R},
+	"konus_l": {"tur": "rig", "n": 61, "d": true, "isin": 3.7, "ek": EK_KONUS_L},
 	"yuru": {"tur": "rig", "n": 17, "d": true, "hiz": 1.45},
 	"kos": {"tur": "rig", "n": 15, "d": true, "hiz": 3.6},
 	"kac": {"tur": "ual", "k": "Sprint_Loop", "d": true, "hiz": 4.6, "n": 15},
@@ -61,7 +75,9 @@ const TAKIM := {
 	"yay": {"savun": {"tur": "poz", "sn": 1.4, "n": 10, "d": true, "p": [[0.0, IRK], [0.5, DUZ], [1.0, IRK]]}, "vur_a": {"tur": "ual", "k": "Melee_Hook"}, "vur_b": {"tur": "ual", "k": "Melee_Hook"},
 		"doldur": {"tur": "poz", "sn": 3.6, "n": 30, "p": [[0.0, DUZ], [0.12, DUZ], [0.32, SADAK_A], [0.46, SADAK_A], [0.64, SADAK_B], [0.93, SADAK_B], [1.0, DUZ]]},
 		"nisan": {"tur": "is", "k": "aim", "sn": 0.8, "n": 11}, "ates": {"tur": "is_birak", "k": "aim", "sn": 0.5, "n": 8}},
-	"tufek": {"dur": {"tur": "talim", "f": [["capraz", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5}, "dur2": {"tur": "talim", "f": [["dayali", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5},
+	"tufek": {"dur": {"tur": "talim", "f": [["capraz", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5, "ek": EK_A}, "dur2": {"tur": "talim", "f": [["dayali", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5, "ek": EK_B},
+		"dur3": {"tur": "talim", "f": [["hazir", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5, "ek": EK_C},
+		"konus_r": {"tur": "talim", "f": [["dayali", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5, "ek": EK_KONUS_R}, "konus_l": {"tur": "talim", "f": [["capraz", 0.0]], "sn": 6.0, "n": 61, "d": true, "isin": 1.5, "ek": EK_KONUS_L},
 		"nisan": {"tur": "talim", "f": [["hazir", 0.0], ["nisan", 0.45]], "sn": 0.7, "n": 10}, "ates": {"tur": "talim", "f": [["nisan", 0.0]], "sn": 0.5, "n": 9, "tetik": 0.02},
 		"doldur": {"tur": "talim", "f": [["doldur", 0.6]], "sn": 7.0, "n": 57}, "hazir": {"tur": "talim", "f": [["capraz", 0.0], ["hazir", 0.4]], "sn": 0.55, "n": 8},
 		"savun": {"tur": "talim", "f": [["sungu", 0.0]], "sn": 2.0, "n": 16, "d": true, "isin": 0.6},
@@ -87,7 +103,7 @@ class F:
 
 
 ## Klibi yoksa en yakını
-const YERINE := {"comel": "irkil", "hucum": "kos", "dur2": "dur", "vur_b": "vur_a", "savun": "dur", "vur_a": "irkil", "nisan": "dur", "ates": "dur", "doldur": "dur", "hazir": "dur", "kos": "yuru"}
+const YERINE := {"comel": "irkil", "hucum": "kos", "dur2": "dur", "dur3": "dur", "konus_r": "dur", "konus_l": "dur", "vur_b": "vur_a", "savun": "dur", "vur_a": "irkil", "nisan": "dur", "ates": "dur", "doldur": "dur", "hazir": "dur", "kos": "yuru"}
 
 
 static func al(tanim: Dictionary) -> F:
@@ -290,14 +306,16 @@ static func _pisir(tanim: Dictionary, bol := false) -> Dictionary:
 	var parca: Parca = await _parcalar(s)
 	var tarif: Dictionary = TEMEL.duplicate()
 	tarif.merge(TAKIM[takim(silah)], true)
+	tarif.merge(tanim.get("klip", {}), true)
 	if tanim.has("dur_sn"):
-		for ad: String in ["dur", "dur2"]:
+		for ad: String in ["dur", "dur2", "dur3", "konus_r", "konus_l"]:
 			if tarif.has(ad):
 				tarif[ad] = (tarif[ad] as Dictionary).merged({"sn": float(tanim["dur_sn"]), "n": roundi(float(tanim["dur_sn"]) * FPS) + 1}, true)
 	if tanim.has("yalniz"):
 		for ad: String in tarif.keys():
 			if ad != "dur" and not ad in tanim["yalniz"]:
 				tarif.erase(ad)
+	s["kol"] = KOL_YAY if silah == "yay" else KOL_YAKIN if silah in ["kilic", ""] else []      # iki eli boş ya da yanında silah tutan; mızrak, kalkan ve tüfek kendi tutuşunda
 	var klipler := {}
 	var satirlar: Array[PackedFloat32Array] = []
 	var agiz := Vector3(0, 1.4, 0.9)
@@ -548,6 +566,65 @@ static func _esya_isle(o: Parca, arr: Array, im: Image, taban: Color, kose_renk:
 		o.i.append(bas + k)
 
 
+## Dik duran gövdeye göre konmuş eşyanın, gövde eğilip alçalınca geldiği yer
+static func _govdeyle(r: Rig, dik: Vector3, x: Transform3D) -> Transform3D:
+	var ust := (r.body.get_parent() as Node3D).global_transform
+	return ust * r.body.transform * Transform3D(Basis.IDENTITY, dik).affine_inverse() * ust.affine_inverse() * x
+
+
+## Klibin "ek" hareketiyle birlikte satır: kişiye bindirilir, yazılır, kişi eski hâline döner (Rig ve talim kendi hareketini sürdürür)
+static func _satir_ek(s: Dictionary, parca: Parca, t: Dictionary, f: float) -> PackedFloat32Array:
+	var ek: Dictionary = t.get("ek", {})
+	if ek.is_empty():
+		return _satir(s, parca)
+	var r: Rig = (s["p"] as Person).rig
+	var eski := []
+	for d: Node3D in [r.body, r.head, r.arm_l, r.arm_r, r.leg_l, r.leg_r, r.knee_l, r.knee_r]:
+		if d != null:
+			eski.append([d, d.position, d.rotation])
+	for e: Array in s.get("alt", []):
+		(e[0] as Node3D).position = e[1]
+		(e[0] as Node3D).rotation = e[2]
+	_ek_koy(r, ek, s.get("kol", []), fposmod(f, 1.0))
+	var o := _satir(s, parca)
+	for e: Array in eski:
+		(e[0] as Node3D).position = e[1]
+		(e[0] as Node3D).rotation = e[2]
+	return o
+
+
+static func _ek_koy(r: Rig, ek: Dictionary, kol: Array, f: float) -> void:
+	if r.head and ek.has("bas"):
+		var h := _ara((ek["bas"] as Array).map(func(q: Array) -> Array: return [q[0], q.slice(1)]), f)
+		r.head.rotation.y = r.head.rotation.y * 0.3 + float(h[0])
+		r.head.rotation.x += float(h[1])
+	if not kol.is_empty() and r.arm_l and r.arm_r:
+		r.arm_l.rotation.x += float(kol[0])
+		r.arm_l.rotation.z += float(kol[1])
+		r.arm_r.rotation.x += float(kol[2])
+		r.arm_r.rotation.z -= float(kol[3])
+	if r.body == null or r.leg_l == null or r.leg_r == null:
+		return
+	r.body.rotation.y += float(ek.get("govde", 0.0))
+	# Ağırlık: kalça bir yana kayar ve o yanda yükselir, boşta kalan diz hafif bükülür; ayaklar yerinden oynamaz
+	var a := float(ek.get("agir", 0.0))
+	if a <= 0.0:
+		return
+	var x := a * tanh(2.4 * sin((f + float(ek.get("evre", 0.0))) * TAU)) / tanh(2.4)
+	var egik := -x * 0.9
+	var boy := maxf(r.leg_l.position.y, 0.5)      # kalçanın yerden yüksekliği (gövdenin yereli)
+	r.body.position.x += x + sin(egik) * boy
+	r.body.rotation.z += egik
+	for q: Array in [[r.leg_l, r.knee_l], [r.leg_r, r.knee_r]]:
+		(q[0] as Node3D).rotation.z += -x / boy - egik
+	var bos := r.leg_l if x * r.leg_l.position.x < 0.0 else r.leg_r
+	var diz := r.knee_l if bos == r.leg_l else r.knee_r
+	var k := absf(x) / a
+	bos.rotation.x -= 0.13 * k
+	if diz:
+		diz.rotation.x += 0.27 * k
+
+
 ## O anki pozun kemik satırı (kemik başına 3 × RGBA: matrisin üç satırı), en alçak köşe yere oturtulmuş
 static func _satir(s: Dictionary, parca: Parca) -> PackedFloat32Array:
 	var p: Person = s["p"]
@@ -559,13 +636,44 @@ static func _satir(s: Dictionary, parca: Parca) -> PackedFloat32Array:
 	s["g"].poz_aktar()
 	GDeri._bbk = kilit
 	var inv := Transform3D(s.get("don", Basis.IDENTITY), Vector3.ZERO) * p.global_transform.affine_inverse()      # don: düşenin yatışı
+	var sp := s.get("mizrak") as Node3D
+	var eski := Transform3D.IDENTITY
+	if sp != null and s.has("alt"):
+		eski = sp.global_transform
+		sp.global_transform = _dibi_yerinde(s, sp)
 	var mats := _mats(parca, s["g"].skel, inv, Transform3D.IDENTITY)
+	if sp != null and s.has("alt"):
+		sp.global_transform = eski
 	var lo := _taban(parca, mats)
 	if s["kumas"] != null:
 		var kt := inv * (s["kumas"] as Node3D).global_transform
 		kt.origin.y -= lo
 		(s["gonder"] as Array).append(kt)
 	return _yazi(mats, lo)
+
+
+## Bekleyenin yere dayalı mızrağı: dibi ilk bastığı yerde kalır, el oynadıkça mızrak dibinin çevresinde döner (dibi toprakta 12 cm geziyordu)
+static func _dibi_yerinde(s: Dictionary, sp: Node3D) -> Transform3D:
+	var x := sp.global_transform
+	if not s.has("dip"):
+		var inv := x.affine_inverse()
+		var kutu := AABB()
+		for mi: MeshInstance3D in sp.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh != null:
+				var k := inv * mi.global_transform * mi.get_aabb()
+				kutu = k if kutu.size == Vector3.ZERO else kutu.merge(k)
+		var ek := kutu.size.max_axis_index()
+		var yari := Vector3.ZERO
+		yari[ek] = kutu.size[ek] * 0.5
+		var a := kutu.get_center() + yari
+		var b := kutu.get_center() - yari
+		var yerel := a if (x * a).y < (x * b).y else b
+		s["dip"] = [yerel, x * yerel]
+	var d0 := x.basis * (s["dip"][0] as Vector3)
+	var d1 := (s["dip"][1] as Vector3) - x.origin
+	if d0.length() < 0.2 or d1.length() < 0.2:
+		return x
+	return Transform3D(Basis(Quaternion(d0.normalized(), d1.normalized())) * x.basis, x.origin)
 
 
 static func _mats(parca: Parca, skel: Skeleton3D, inv: Transform3D, ek: Transform3D) -> Array[Transform3D]:
@@ -818,6 +926,13 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 			if talim != null and t.has("talim"):
 				talim.yuruyor = true
 				talim.yap(str(t["talim"]), 0.0)
+			var alt := []      # duran erin gövdesi ve bacakları ilk duruşta kalır: Rig'in boşta salınımı ayağı yerde 15 cm kaydırıyordu (ağırlığı "ek" verir)
+			if v <= 0.0:
+				var ay: Array = (t.get("ek", {}) as Dictionary).get("ayak", [0.0, 0.0])
+				# Gövde 1,5 cm çökük: GDeri ayağı o zaman bebeğin (yerinde duran) bileğine basar; yoksa açıdan hesaplıyor, ayak 6-13 cm geziyordu
+				alt = [[r.body, Vector3(0, -0.015, 0), Vector3.ZERO], [r.leg_l, r.leg_l.position, Vector3(-float(ay[0]), 0, -0.05)], [r.leg_r, r.leg_r.position, Vector3(-float(ay[1]), 0, 0.05)],
+					[r.knee_l, r.knee_l.position, Vector3(0.05, 0, 0)], [r.knee_r, r.knee_r.position, Vector3(0.05, 0, 0)]]
+			s["alt"] = alt
 			var ek := 3 if v > 0.0 else 12      # boşta hareket kendiliğinden dönmez: sonu başına karıştırılır
 			for i in n + ek:
 				if i > 0:
@@ -826,10 +941,12 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 						r.update(dt * 0.5, false, false)
 				if talim != null and t.has("talim"):
 					talim._process(dt)
-				out.append(_satir(s, parca))
+				out.append(_satir_ek(s, parca, t, float(i) / float(n - 1)))
 				if s["bol"]:
 					await _nefes(s)
 			_dikis(out, n, ek, s)
+			s.erase("alt")
+			s.erase("dip")
 			if talim != null:
 				talim.yuruyor = false
 		"ual":
@@ -851,6 +968,12 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 		"poz", "dus":
 			r.lock = 0
 			r.activity = "run_m"
+			var dik := r.body.position      # ayakta gövdenin yeri
+			if talim != null and t.has("elde"):
+				r.poz_ek = []
+				for _a in 3:
+					r.update(5.0, false, false)
+				dik = r.body.position
 			for i in n:
 				var f := float(i) / float(n - 1)
 				if tur == "poz":
@@ -862,14 +985,19 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 				if talim != null and t.has("elde"):
 					# Tüfek çömelirken, irkilirken de iki elde (kollar boşa kalkınca tüfek başın arkasına gidiyordu)
 					if i == 0:
+						talim.yuruyor = true      # gövde ve bacaklar duruşta kalır (talim onları ayakta tutuyor, çömelen erin ayakları boşta sallanıyordu)
 						talim.yap(str(t["elde"]), 0.0)
 					talim._process(0.05)
+					# Tüfek ayakta duran erin yerine göre konuyor: eğilen, çömelen gövdeyle birlikte gider (eller yüzün önünde kalıyordu)
+					talim.silah.global_transform = _govdeyle(r, dik, talim.silah.global_transform)
 				out.append(_satir(s, parca))
 				if s["bol"]:
 					await _nefes(s)
 			r.poz_ek = []
 			r.activity = ""
 			s.erase("don")
+			if talim != null:
+				talim.yuruyor = false
 		"is", "is_birak":
 			r.lock = 0
 			var yay := p._elbow_l.get_node_or_null("Bow") as Node3D
@@ -933,7 +1061,7 @@ static func _klip(s: Dictionary, parca: Parca, t: Dictionary) -> Array:
 					talim._process(0.0)
 				if t.has("tetik") and i == 1:
 					talim.ates("ates")
-				out.append(_satir(s, parca))
+				out.append(_satir_ek(s, parca, t, float(i) / float(n - 1)))
 				if s["bol"]:
 					await _nefes(s)
 			if ek > 0:
@@ -1065,7 +1193,7 @@ static func _aglar(parca: Parca, ilk: PackedFloat32Array) -> Array:
 	for l in UCGEN.size():
 		var pay := mini(es.size() / 3, int(ESYA_UCGEN[l]))
 		var hd := maxi(200, int(UCGEN[l]) - pay)
-		var g := _yakin(dikisli, hd, dv)
+		var g := _yakin(dikisli, hd, dv, 0.8 if l <= 1 else 0.0)
 		var boya := false
 		if l >= 2 and not dikissiz.is_empty() and g.size() > hd * 3 * 1.4:
 			# Doku adaları dikişten birleşince karışır (mozaik): uzakta renk dokudan köşeye işlenir
@@ -1073,8 +1201,139 @@ static func _aglar(parca: Parca, ilk: PackedFloat32Array) -> Array:
 			if g2.size() < g.size() * 0.8:
 				g = g2
 				boya = true
-		out.append(_sikistir(parca, g, _yakin(esya, pay, dv), boya))
+		if l >= 2 and parca.doku != null and g.size() > hd * 3 * 1.6:
+			g = _kume(gd, dv, hd)
+			boya = true
+		out.append(_sikistir(parca, g, _yakin(esya, pay, dv), _ucgen_renk(parca, g, gd, dv, dn) if boya else PackedColorArray()))
 	return out
+
+
+## Uzak basamağın renkleri (dizin sırasıyla): her üçgen, kapladığı yerdeki ince ağın dokusundan ortalama rengini alır. Renk köşeye yazılıp
+## üçgende yumuşatılınca kuşağın kırmızısı yüze, zırhın beji eteğe bulaşıyordu
+const RENK_KARE := 0.06      # m: ince köşelerin arandığı kutu
+const RENK_YER := [Vector3(0.34, 0.33, 0.33), Vector3(0.7, 0.15, 0.15), Vector3(0.15, 0.7, 0.15), Vector3(0.15, 0.15, 0.7), Vector3(0.45, 0.45, 0.1), Vector3(0.1, 0.45, 0.45), Vector3(0.45, 0.1, 0.45)]
+
+static func _ucgen_renk(parca: Parca, g: PackedInt32Array, ince: PackedInt32Array, v: PackedVector3Array, n: PackedVector3Array) -> PackedColorArray:
+	var im: Image = parca.doku.duplicate()
+	im.resize(maxi(64, im.get_width() / 4), maxi(64, im.get_height() / 4), Image.INTERPOLATE_BILINEAR)      # tek leke bütün üçgeni boyamasın
+	var gen := im.get_width()
+	var boy := im.get_height()
+	var kova := {}
+	var gordu := {}
+	for k in ince:
+		if gordu.has(k):
+			continue
+		gordu[k] = true
+		var a := Vector3i((v[k] / RENK_KARE).floor())
+		if not kova.has(a):
+			kova[a] = []
+		(kova[a] as Array).append(k)
+	var uc := PackedVector3Array()      # üçgenin rengi
+	var komsu := {}                     # köşe -> değdiği üçgenler
+	for t in range(0, g.size() - 2, 3):
+		for j in 3:
+			if not komsu.has(g[t + j]):
+				komsu[g[t + j]] = []
+			(komsu[g[t + j]] as Array).append(t / 3)
+		var top := Vector3.ZERO
+		var say := 0.0
+		var yon := n[g[t]] + n[g[t + 1]] + n[g[t + 2]]
+		for q: Vector3 in RENK_YER:
+			var p := v[g[t]] * q.x + v[g[t + 1]] * q.y + v[g[t + 2]] * q.z
+			var o := Vector3i((p / RENK_KARE).floor())
+			var en := INF
+			var ek := -1
+			for x in range(-1, 2):
+				for y in range(-1, 2):
+					for z in range(-1, 2):
+						var kl: Variant = kova.get(o + Vector3i(x, y, z))
+						if kl == null:
+							continue
+						for k: int in kl:
+							var u := p.distance_squared_to(v[k]) + (0.01 if n[k].dot(yon) < 0.0 else 0.0)      # arka yüzün rengi öne geçmesin
+							if u < en:
+								en = u
+								ek = k
+			if ek < 0:
+				ek = g[t]
+			var r := im.get_pixel(clampi(int(fposmod(parca.u[ek].x, 1.0) * gen), 0, gen - 1), clampi(int(clampf(parca.u[ek].y, 0.0, 1.0) * boy), 0, boy - 1))
+			var c := parca.c[ek]
+			top += Vector3(r.r * c.r, r.g * c.g, r.b * c.b)
+			say += 1.0
+		uc.append(top / say)
+	# Köşede yalnız benzer renkli komşular ortalanır: kumaşın içi yumuşak, kuşakla etek ve yüzle börk arası keskin
+	var out := PackedColorArray()
+	for q in g.size():
+		var ben := uc[q / 3]
+		var top := Vector3.ZERO
+		var say := 0
+		for t: int in komsu[g[q]]:
+			if uc[t].distance_to(ben) < RENK_FARK:
+				top += uc[t]
+				say += 1
+		top /= say
+		out.append(Color(snappedf(top.x, RENK_ADIM), snappedf(top.y, RENK_ADIM), snappedf(top.z, RENK_ADIM), 1.0))
+	return out
+
+
+const RENK_FARK := 0.24
+const RENK_ADIM := 1.0 / 32.0      # yakın renkler birleşir: komşu üçgenler köşelerini paylaşır
+
+
+## Kutu kümesiyle sadeleştirme (çok parçalı donanımı olan modelde ortak sadeleştirici duruyor, 60 m ötedeki er 7000 üçgen kalıyordu):
+## kutudaki köşeler ortalarına en yakın olanda birleşir; hedef üçgene inene dek kutu büyür
+static func _kume(ix: PackedInt32Array, v: PackedVector3Array, hd: int) -> PackedInt32Array:
+	var kullan := {}
+	var dip := INF
+	for k in ix:
+		kullan[k] = true
+		dip = minf(dip, v[k].y)
+	var az := 0.015
+	var cok := 0.2
+	var iyi := ix
+	for _a in 7:
+		var kutu := sqrt(az * cok)
+		var top := {}
+		var yer := {}
+		for k: int in kullan:
+			var a := Vector3i((v[k] / kutu).floor())
+			yer[k] = a
+			var q: Vector4 = top.get(a, Vector4.ZERO)
+			top[a] = q + Vector4(v[k].x, v[k].y, v[k].z, 1.0)
+		var sec := {}
+		var en := {}
+		for k: int in kullan:
+			var a: Vector3i = yer[k]
+			var q: Vector4 = top[a]
+			var u := v[k].distance_squared_to(Vector3(q.x, q.y, q.z) / q.w)
+			if v[k].y < dip + 0.05:
+				u = v[k].y - dip - 1.0      # tabanda en alttaki köşe kalır: uzaktaki er de yere basar
+			if u < float(en.get(a, INF)):
+				en[a] = u
+				sec[a] = k
+		var out := PackedInt32Array()
+		var gordu := {}
+		for t in range(0, ix.size() - 2, 3):
+			var x: int = sec[yer[ix[t]]]
+			var y: int = sec[yer[ix[t + 1]]]
+			var z: int = sec[yer[ix[t + 2]]]
+			if x == y or y == z or x == z:
+				continue
+			var e := mini(x, mini(y, z))
+			var no := Vector3i(x, y, z) if e == x else (Vector3i(y, z, x) if e == y else Vector3i(z, x, y))
+			if gordu.has(no):
+				continue
+			gordu[no] = true
+			out.append_array(PackedInt32Array([x, y, z]))
+		if out.size() / 3 > hd:
+			az = kutu
+		else:
+			cok = kutu
+		if absf(log(maxf(out.size() / 3.0, 1.0) / hd)) < absf(log(iyi.size() / 3.0 / hd)):
+			iyi = out
+		if absf(out.size() / 3.0 / hd - 1.0) < 0.12:
+			break
+	return iyi
 
 
 const ESYA_UCGEN := [4000, 1300, 420, 110]      # eldekilerin payı
@@ -1099,8 +1358,21 @@ static func _kusak(v: PackedVector3Array, ix: PackedInt32Array, alt: float, boy:
 	return a
 
 
-## Hedef üçgene en yakın (oranca) basamak; hedefin yarısından seyreği ve bir kuşağında yüzeyin yarısı eksileni alınmaz
-static func _yakin(l: Array, hd: int, v: PackedVector3Array) -> PackedInt32Array:
+## Boyun en üst yedide birindeki yüzey (baş ve başlık)
+static func _tepe(v: PackedVector3Array, ix: PackedInt32Array, alt: float, boy: float) -> float:
+	var a := 0.0
+	for t in range(0, ix.size() - 2, 3):
+		var p := v[ix[t]]
+		var q := v[ix[t + 1]]
+		var r := v[ix[t + 2]]
+		if (p.y + q.y + r.y) / 3.0 > alt + boy * 0.86:
+			a += (q - p).cross(r - p).length()
+	return a
+
+
+## Hedef üçgene en yakın (oranca) basamak; hedefin yarısından seyreği ve bir kuşağında yüzeyin yarısı eksileni alınmaz.
+## tepe: başlığın en az bu kadarı kalmalı (şakonun düz tepesi sivri külaha dönüyor, ponponu havada kalıyordu)
+static func _yakin(l: Array, hd: int, v: PackedVector3Array, tepe := 0.0) -> PackedInt32Array:
 	if l.is_empty():
 		return PackedInt32Array()
 	var iyi: PackedInt32Array = l[0]
@@ -1111,12 +1383,13 @@ static func _yakin(l: Array, hd: int, v: PackedVector3Array) -> PackedInt32Array
 		alt = minf(alt, v[k].y)
 		ust = maxf(ust, v[k].y)
 	var tam := _kusak(v, iyi, alt, maxf(ust - alt, 0.01))
+	var bas := _tepe(v, iyi, alt, ust - alt) * tepe
 	for ix: PackedInt32Array in l:
 		var t := float(ix.size()) / 3.0
 		var ku := _kusak(v, ix, alt, maxf(ust - alt, 0.01))
 		if ku.x < tam.x * 0.5 or ku.y < tam.y * 0.5 or ku.z < tam.z * 0.5 or ku.w < tam.w * 0.5:
 			continue
-		if t < hd * 0.5:
+		if t < hd * 0.5 or (bas > 0.0 and _tepe(v, ix, alt, ust - alt) < bas):
 			continue
 		var u := absf(log(maxf(t, 1.0) / maxf(hd, 1.0)))
 		if u < en:
@@ -1125,11 +1398,9 @@ static func _yakin(l: Array, hd: int, v: PackedVector3Array) -> PackedInt32Array
 	return iyi
 
 
-## Yalnız kullanılan köşeler. boya: gövdenin rengi dokudan köşeye (uv beyaz noktaya)
-static func _sikistir(parca: Parca, g: PackedInt32Array, e: PackedInt32Array, boya: bool) -> Array:
-	var es := PackedInt32Array()
-	es.resize(parca.v.size())
-	es.fill(-1)
+## Yalnız kullanılan köşeler. boya: gövde üçgenlerinin köşe renkleri, dizinle aynı sırada (boşsa doku kullanılır); farklı renkteki komşu üçgenlerin köşesi ayrılır
+static func _sikistir(parca: Parca, g: PackedInt32Array, e: PackedInt32Array, boya: PackedColorArray) -> Array:
+	var es := {}
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
@@ -1138,24 +1409,19 @@ static func _sikistir(parca: Parca, g: PackedInt32Array, e: PackedInt32Array, bo
 	var w := PackedFloat32Array()
 	var i2 := PackedInt32Array()
 	var ix := g + e
-	for k in ix:
-		if es[k] < 0:
-			es[k] = v.size()
+	for q in ix.size():
+		var k := ix[q]
+		var boyali := not boya.is_empty() and q < g.size()
+		var no: Variant = [k, boya[q].to_rgba32()] if boyali else k
+		if not es.has(no):
+			es[no] = v.size()
 			v.append(parca.v[k])
 			n.append(parca.n[k])
-			if boya and k < parca.son:
-				var im := parca.doku
-				var q := im.get_pixel(clampi(int(fposmod(parca.u[k].x, 1.0) * im.get_width()), 0, im.get_width() - 1),
-					clampi(int(clampf(parca.u[k].y, 0.0, 1.0) * im.get_height()), 0, im.get_height() - 1))
-				var t := parca.c[k]
-				c.append(Color(q.r * t.r, q.g * t.g, q.b * t.b, 1.0))
-				u.append(parca.beyaz)
-			else:
-				c.append(parca.c[k])
-				u.append(parca.u[k])
+			c.append(boya[q] if boyali else parca.c[k])
+			u.append(parca.beyaz if boyali else parca.u[k])
 			b.append_array(parca.b.slice(k * 4, k * 4 + 4))
 			w.append_array(parca.w.slice(k * 4, k * 4 + 4))
-		i2.append(es[k])
+		i2.append(es[no])
 	return [v, n, c, u, b, w, i2]
 
 

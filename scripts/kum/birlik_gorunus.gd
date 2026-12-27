@@ -16,14 +16,23 @@ const KARIS := 0.5                       # her adımda (0,1 sn) yeni harekete ge
 const ESYA := {"bow": "yay", "sword": "kilic", "sword_shield": "kilic_kalkan", "spear": "mizrak", "spear_shield": "mizrak_kalkan", "": ""}
 const SANCAK_YEDEK := 6                  # sancağı yerden alacaklar için boş yer
 
-enum { K_DUR, K_DUR2, K_YURU, K_KOS, K_HUCUM, K_KAC, K_NISAN, K_ATES, K_DOLDUR, K_HAZIR, K_SAVUN, K_VUR_A, K_VUR_B, K_COMEL, K_IRKIL, K_SEVIN, K_SOLUK, K_OL_A, K_OL_B, K_OL_C, K_IS }
-const ADLAR := ["dur", "dur2", "yuru", "kos", "hucum", "kac", "nisan", "ates", "doldur", "hazir", "savun", "vur_a", "vur_b", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c", "is"]
+enum { K_DUR, K_DUR2, K_YURU, K_KOS, K_HUCUM, K_KAC, K_NISAN, K_ATES, K_DOLDUR, K_HAZIR, K_SAVUN, K_VUR_A, K_VUR_B, K_COMEL, K_IRKIL, K_SEVIN, K_SOLUK, K_OL_A, K_OL_B, K_OL_C, K_IS, K_DUR3, K_KONUS_R, K_KONUS_L }
+const ADLAR := ["dur", "dur2", "yuru", "kos", "hucum", "kac", "nisan", "ates", "doldur", "hazir", "savun", "vur_a", "vur_b", "comel", "irkil", "sevin", "soluk", "ol_a", "ol_b", "ol_c", "is", "dur3", "konus_r", "konus_l"]
+## Cetvel gibi saf olmasın: asker sıradaki yerinden bu kadar sapar (m, rad); nişan alırken ve dövüşürken yönü düzelir
+const SAP_YER := 0.17
+const SAP_YON := 0.105
+const SAP_NISAN := 0.25
+const KONUSAN := 0.22            # bekleyenlerin yanındakiyle konuşma payı (çift başlatma olasılığı)
+const KONUS_UZAK := 1.7          # m: çift bundan uzaksa konuşma biter
+const DURGUN_SN := 60.0          # duran birlikte satırlar bu kadar saniyelik hareketi taşır, sonra yenilenir
 const HEMEN := [K_ATES, K_VUR_A, K_VUR_B, K_IRKIL, K_OL_A, K_OL_B, K_OL_C]      # süren geçişi beklemez
 
 
 ## Bir figürün dört basamaklı çizimi
 class Grup:
 	var f: Figur.F
+	var malz: ShaderMaterial           # figürün malzemesinin kendi kopyası: iki görünüş birbirinin saatini bozmaz
+	var malz_at: ShaderMaterial
 	var mm: Array[MultiMesh] = []
 	var at: Array[MultiMesh] = []      # atlı figürde at: aynı satırlar
 	var buf: Array[PackedFloat32Array] = []
@@ -40,9 +49,9 @@ var ara := 1.0:
 	set(v):
 		ara = v
 		for g in gruplar:
-			_ara_yaz(g.f.malz, v)
+			_ara_yaz(g.malz, v)
 			if g.f.at != null:
-				_ara_yaz(g.f.at.malz, v)
+				_ara_yaz(g.malz_at, v)
 var gruplar: Array[Grup] = []
 var _grup_no := {}
 var _boyler := PackedFloat32Array()
@@ -58,6 +67,11 @@ var _b1 := PackedFloat32Array()
 var _bd := PackedFloat32Array()
 var _w0 := PackedFloat32Array()
 var _w1 := PackedFloat32Array()
+var _sap := PackedVector2Array()     # sıradaki yerinden ve yönünden sapma
+var _syon := PackedFloat32Array()
+var _sk := PackedFloat32Array()      # yön sapmasının payı (nişanda azalır)
+var _es := PackedInt32Array()        # konuştuğu asker (-1: konuşmuyor) ve konuşma klibi
+var _ek := PackedInt32Array()
 var _ilk := PackedFloat32Array()     # hâlin baştaki süresi
 var _eski := PackedInt32Array()
 var _dolu := PackedFloat32Array()
@@ -135,7 +149,7 @@ func birim_ekle(b: C.Birim) -> void:
 	var dizi := RandomNumberGenerator.new()
 	dizi.seed = b.no * 977 + 13
 	var n := c.n
-	for a: Variant in [_uzak, _yakin, _simdi, _ka, _kb, _eski, _cesit, _ol, _a0, _a1, _b0, _b1, _bd, _w0, _w1, _ilk, _dolu, _y, _ton, _boyler]:
+	for a: Variant in [_uzak, _yakin, _simdi, _ka, _kb, _eski, _cesit, _ol, _a0, _a1, _b0, _b1, _bd, _w0, _w1, _ilk, _dolu, _y, _ton, _boyler, _sap, _syon, _sk, _es, _ek]:
 		a.resize(n)
 	for i in b.askerler:
 		var m := mn if i == b.sancak else dizi.randi() % ern
@@ -150,10 +164,16 @@ func birim_ekle(b: C.Birim) -> void:
 		_cesit[i] = dizi.randi() % 1000
 		_ton[i] = dizi.randf_range(0.9, 1.06)
 		_boyler[i] = dizi.randf_range(0.06, 0.94)
-		var ka := K_DUR2 if _cesit[i] % 5 < 2 else K_DUR
+		_sap[i] = Vector2(dizi.randf_range(-SAP_YER, SAP_YER), dizi.randf_range(-SAP_YER, SAP_YER))
+		_syon[i] = dizi.randf_range(-SAP_YON, SAP_YON)
+		_sk[i] = 1.0
+		_es[i] = -1
+		_a0[i] = dizi.randf()
+	_esle(b, dizi)
+	for i in b.askerler:
+		var ka := _bekleyis(i, true)
 		_ka[i] = ka
 		_kb[i] = ka
-		_a0[i] = dizi.randf()
 		_a1[i] = _a0[i]
 		_b0[i] = 0.0
 		_b1[i] = 0.0
@@ -162,7 +182,7 @@ func birim_ekle(b: C.Birim) -> void:
 		_w1[i] = 1.0
 		_eski[i] = c.durum[i]
 		_dolu[i] = maxf(c.dolu[i], 0.1)
-		_y[i] = c.alan.yukseklik(c.poz[i])
+		_y[i] = c.alan.yukseklik(c.poz[i] + _sap[i])
 		_ol[i] = K_OL_B
 	for k: int in say:
 		_buyut(gruplar[k], int(say[k]))
@@ -229,17 +249,28 @@ func _grup(tanim: Dictionary) -> int:
 		g.sn.append(maxf(float(q[3]), 0.05))
 		g.yol.append(float(q[4]))
 		g.vurus.append(float(q[5]))
+	g.malz = _malz_kopya(g.f.malz)
+	if g.f.at != null:
+		g.malz_at = _malz_kopya(g.f.at.malz)
 	for l in 4:
-		g.mm.append(_cizim(g.f, l))
+		g.mm.append(_cizim(g.f, g.malz, l))
 		g.buf.append(PackedFloat32Array())
 		if g.f.at != null:
-			g.at.append(_cizim(g.f.at, l))
+			g.at.append(_cizim(g.f.at, g.malz_at, l))
 	gruplar.append(g)
 	_grup_no[key] = gruplar.size() - 1
 	return gruplar.size() - 1
 
 
-func _cizim(f: Figur.F, l: int) -> MultiMesh:
+static func _malz_kopya(m: ShaderMaterial) -> ShaderMaterial:
+	if m == null:
+		return null
+	var k := m.duplicate() as ShaderMaterial
+	k.next_pass = _malz_kopya(m.next_pass as ShaderMaterial)
+	return k
+
+
+func _cizim(f: Figur.F, malz: ShaderMaterial, l: int) -> MultiMesh:
 	var m := MultiMesh.new()
 	m.transform_format = MultiMesh.TRANSFORM_3D
 	m.use_colors = true
@@ -247,7 +278,7 @@ func _cizim(f: Figur.F, l: int) -> MultiMesh:
 	m.mesh = f.aglar[l]
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = m
-	mi.material_override = f.malz
+	mi.material_override = malz
 	mi.set_meta("no_walk", true)
 	add_child(mi)
 	return m
@@ -263,6 +294,34 @@ func _buyut(g: Grup, ek: int) -> void:
 		m.custom_aabb = kt
 	for l in 4:
 		g.buf[l].resize(g.yer * SATIR)
+
+
+## Beklerken duruş askerden askere değişir (üç duruş karışık, bir kısmı yanındakiyle konuşur); takımında o klip yoksa figür "dur"u oynatır
+func _bekleyis(i: int, sakin: bool) -> int:
+	var e := _es[i]
+	if sakin and e >= 0 and c.durum[e] == C.DUR and c.poz[i].distance_squared_to(c.poz[e]) < KONUS_UZAK * KONUS_UZAK:
+		return _ek[i]
+	return [K_DUR2, K_DUR2, K_DUR3, K_DUR, K_DUR][_cesit[i] % 5]
+
+
+## Yan yana duranlardan bazıları konuşma çifti olur: biri sağına, öbürü soluna döner
+func _esle(b: C.Birim, dizi: RandomNumberGenerator) -> void:
+	for i in b.askerler:
+		if _es[i] >= 0 or i == b.sancak or i == b.cavus or dizi.randf() > KONUSAN:
+			continue
+		var sag := Vector2(-cos(c.yon[i]), sin(c.yon[i]))
+		for j in b.askerler:
+			if j == i or _es[j] >= 0 or j == b.sancak or j == b.cavus:
+				continue
+			var u := c.poz[j] - c.poz[i]
+			if u.length_squared() > KONUS_UZAK * KONUS_UZAK * 0.7 or absf(u.dot(sag)) < u.length() * 0.85 or absf(angle_difference(c.yon[i], c.yon[j])) > 0.6:
+				continue
+			_es[i] = j
+			_es[j] = i
+			_ek[i] = K_KONUS_R if u.dot(sag) > 0.0 else K_KONUS_L
+			_ek[j] = K_KONUS_L if u.dot(sag) > 0.0 else K_KONUS_R
+			_a0[j] = _a0[i]
+			break
 
 
 ## Benzetimin bir adımından sonra: her askerin hareketi ve satırı. Sahneye dokunmaz (iş parçacığında çalışabilir)
@@ -312,7 +371,7 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 					elif c.dolu[i] > 0.0 and c.mermi[i] != 0 and b.uzak and not b.u_yururken:
 						k = K_DOLDUR
 					else:
-						k = K_DUR2 if _cesit[i] % 5 < 2 else K_DUR
+						k = _bekleyis(i, b.durum == C.B_BEKLE)
 				C.YURU:
 					if v < 0.3:
 						k = K_SAVUN if yakin_dov else K_DUR
@@ -342,7 +401,7 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 				_ka[i] = k
 				ka = k
 				# Döngüler: yürüyüşten koşuya geçerken adım evresi sürer; başkası rastgele yerden başlar
-				if k <= K_KAC and not (k >= K_YURU and _kb[i] >= K_YURU and _kb[i] <= K_KAC) or k in [K_SAVUN, K_SEVIN, K_SOLUK, K_IS]:
+				if k <= K_KAC and not (k >= K_YURU and _kb[i] >= K_YURU and _kb[i] <= K_KAC) or k in [K_DUR3, K_KONUS_R, K_KONUS_L, K_SAVUN, K_SEVIN, K_SOLUK, K_IS]:
 					_a1[i] = float((_cesit[i] * 7 + c.tik) % 100) * 0.01
 				elif k > K_KAC:
 					_a1[i] = 0.0
@@ -358,7 +417,7 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 					if a1 < 0.0:
 						a0 += 1.0
 						a1 += 1.0
-				K_DUR, K_DUR2, K_SAVUN, K_SEVIN, K_SOLUK, K_IS:
+				K_DUR, K_DUR2, K_DUR3, K_KONUS_R, K_KONUS_L, K_SAVUN, K_SEVIN, K_SOLUK, K_IS:
 					a0 = fposmod(a0, 1.0)
 					a1 = a0 + DT / g.sn[ka]
 				K_DOLDUR:
@@ -380,9 +439,12 @@ func adimla(kam := Vector3.INF, ileri := Vector3.ZERO) -> void:
 				_b1[i] -= 4.0
 			# --- satır
 			var y0 := _y[i]
-			var y1 := y0 if p == o else c.alan.yukseklik(p)
+			var sp := _sap[i]
+			var y1 := y0 if p == o else c.alan.yukseklik(p + sp)
 			_y[i] = y1
-			_satir(g, i, o, p, y0, y1, c.yon_once[i], c.yon[i], kam, ileri)
+			var sk := _sk[i]
+			_sk[i] = move_toward(sk, SAP_NISAN if d in [C.NISAN, C.ATES, C.VUR, C.SAVUN] else 1.0, DT * 2.5)
+			_satir(g, i, o + sp, p + sp, y0, y1, c.yon_once[i] + _syon[i] * sk, c.yon[i] + _syon[i] * _sk[i], kam, ileri)
 
 
 ## Askerin başındaki top dolduruluyor mu
@@ -443,7 +505,7 @@ func yaz() -> void:
 		_toplari_yaz()
 	for s: Array in _sancaklar:
 		var i: int = s[0]
-		s[4] = [c.onceki[i], c.poz[i], c.yon_once[i], c.yon[i], s[4][5] if s[4] != null else _y[i], _y[i], _ka[i], _a0[i], _a1[i], _kb[i], _b0[i], _b1[i], _w0[i], _w1[i], Figur.BOY_EN_AZ + _boyler[i] * Figur.BOY_PAY]
+		s[4] = [c.onceki[i] + _sap[i], c.poz[i] + _sap[i], c.yon_once[i], c.yon[i], s[4][5] if s[4] != null else _y[i], _y[i], _ka[i], _a0[i], _a1[i], _kb[i], _b0[i], _b1[i], _w0[i], _w1[i], Figur.BOY_EN_AZ + _boyler[i] * Figur.BOY_PAY]
 
 
 static func _ara_yaz(m: ShaderMaterial, v: float) -> void:
@@ -485,7 +547,9 @@ func _sancak_ver(b: C.Birim, i: int) -> void:
 
 
 ## Her karede: sancak kumaşları gönderin ucunda (yaz() anındaki kayıttan; benzetim o sırada ilerliyor olabilir)
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if _durgun and is_visible_in_tree():
+		_durgun_yurut(dt)
 	for s: Array in _sancaklar:
 		var g: Grup = s[3]
 		var gd: Array = g.f.bayrak
@@ -512,15 +576,28 @@ func _gonder(g: Grup, gd: Array, k: int, faz: float) -> Transform3D:
 ## Askerin elindeki namlunun ağzı (dünya)
 func agiz(i: int) -> Vector3:
 	var g := gruplar[_simdi[i]]
-	return Vector3(c.poz[i].x, _y[i], c.poz[i].y) + Basis(Vector3.UP, c.yon[i]) * g.f.agiz
+	return asker_yeri(i) + Basis(Vector3.UP, c.yon[i]) * g.f.agiz
 
 
 func asker_yeri(i: int) -> Vector3:
-	return Vector3(c.poz[i].x, _y[i], c.poz[i].y)
+	return Vector3(c.poz[i].x + _sap[i].x, _y[i], c.poz[i].y + _sap[i].y)
 
 
 ## Durağan diziliş (kum havuzu): birlik xf'e taşınır, herkes kendi evresinde dikilir. yer: Callable(Vector3) -> zemin y'si
 var _son_xf := Transform3D.IDENTITY
+var _son_kam := Vector3.INF
+var _dsaat := 0.0
+
+## Duran birlik donuk durmaz: satırlar yerinde kalır, evreler `ara` ile yürür (karede tek sayı yazılır)
+func _durgun_yurut(dt: float) -> void:
+	_dsaat += dt
+	if _dsaat >= DURGUN_SN:
+		_dsaat = fmod(_dsaat, DURGUN_SN)
+		for i in _a0.size():
+			_a0[i] = fposmod(_a1[i], 1.0)
+		dondur(_son_xf, Callable(), _son_kam)
+	ara = _dsaat / DURGUN_SN
+
 
 ## Durgun görünüşte bakan yaklaştı/uzaklaştı: ayrıntı basamakları yenilenir (yerler aynı)
 func kademe(kam: Vector3) -> void:
@@ -533,18 +610,20 @@ func dondur(xf: Transform3D, yer: Callable, kam := Vector3.INF) -> void:
 		g.say.fill(0)
 	_durgun = true
 	_son_xf = xf
+	_son_kam = kam
 	if yer.is_valid():
 		_toplari_yaz(xf, yer)
 	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	var kt := AABB(xf.origin, Vector3.ZERO)
 	for i in _ka.size():
-		var w := xf * Vector3(c.poz[i].x, 0, c.poz[i].y)
+		var w := xf * Vector3(c.poz[i].x + _sap[i].x, 0, c.poz[i].y + _sap[i].y)
 		var y: float = yer.call(w) if yer.is_valid() else _y[i]
 		_y[i] = y
-		_ka[i] = K_DUR2 if _cesit[i] % 5 < 2 else K_DUR
+		_ka[i] = _bekleyis(i, true)
+		_a1[i] = _a0[i] + DURGUN_SN / gruplar[_simdi[i]].sn[_ka[i]]      # `ara` bu payı DURGUN_SN saniyede yürütür
 		_w0[i] = 1.0
 		_w1[i] = 1.0
-		_satir(gruplar[_simdi[i]], i, Vector2(w.x, w.z), Vector2(w.x, w.z), y, y, c.yon[i] + yaw, c.yon[i] + yaw, kam, Vector3.ZERO)
+		_satir(gruplar[_simdi[i]], i, Vector2(w.x, w.z), Vector2(w.x, w.z), y, y, c.yon[i] + yaw + _syon[i], c.yon[i] + yaw + _syon[i], kam, Vector3.ZERO)
 		kt = kt.expand(Vector3(w.x, y, w.z))
 	for s: Array in _sancaklar:
 		s[4] = null
@@ -553,7 +632,7 @@ func dondur(xf: Transform3D, yer: Callable, kam := Vector3.INF) -> void:
 			m.custom_aabb = kt.grow(4.0)
 	yaz()
 	for s: Array in _sancaklar:
-		var w := xf * Vector3(c.poz[s[0]].x, 0, c.poz[s[0]].y)
+		var w := xf * Vector3(c.poz[s[0]].x + _sap[s[0]].x, 0, c.poz[s[0]].y + _sap[s[0]].y)
 		s[4][0] = Vector2(w.x, w.z)
 		s[4][1] = s[4][0]
 		s[4][2] = c.yon[s[0]] + yaw

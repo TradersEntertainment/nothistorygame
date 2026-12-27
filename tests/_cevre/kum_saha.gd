@@ -7,6 +7,7 @@ extends Node3D
 ##   … kutuphane=1 → yalnız model kütüphanesi (gm_*)      Çıktı: KUMSAHA ok/FAIL …, sonda KUMSAHA PASS/FAIL
 
 const KumArazi := preload("res://scripts/kum/arazi.gd")
+const Denetim := preload("res://scripts/kum/denetim.gd")
 
 var _ok := true
 
@@ -166,6 +167,8 @@ func _gomulu() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(yol))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var yok: Array = Denetim.eksikler(s)      # yazılan her şey geldi mi (gelmeyen parça yalancı PASS vermesin)
+	_bak(yok.is_empty(), "gomulu_hepsi_geldi %s" % " | ".join(yok))
 	_bak(s.find_children("*", "WorldEnvironment", true, false).is_empty(), "gomulu_ortam_yok")
 	_bak(s.find_children("*", "DirectionalLight3D", true, false).is_empty(), "gomulu_gunes_yok")
 	var sinirsiz := 0

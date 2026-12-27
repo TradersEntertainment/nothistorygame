@@ -3,12 +3,21 @@ extends Node3D
 ## Kareli: bash C:/oyun/arac/kum_kare.sh birlik res://tests/_cevre/birlik_dene.tscn   → C:/oyun/kare/kum/birlik/
 const KumBirlik := preload("res://scripts/kum/birlik.gd")
 const KumSavas := preload("res://scripts/kum/birlik_savas.gd")
+const Denetim := preload("res://scripts/kum/denetim.gd")
 
 var yer := ""
 var tur := ["yeniceri", "azap", "bizans_muhafiz", "bizans_okcu"]      # tur=a,b,c,d ile başka türler (ilk ikisi a tarafı)
 var kam: Camera3D
 var kusur: Array = []
 var sonuc := {}
+
+
+## Kamera baktığında birlik gerçekten asker çiziyor mu (en az yarısı görüşte)
+func _cizildi(b: Node3D, ad: String) -> void:
+	var n: int = Denetim.tabur_cizimi(b)
+	printerr("CIZILEN %s %d" % [ad, n])
+	if n < int(b.ayar["sayi"]) / 2:
+		kusur.append("%s gorunmuyor (%d)" % [ad, n])
 
 
 func kare(ad: String) -> void:
@@ -77,9 +86,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	bak(Vector3(-20, 1.65, 22), Vector3(-14, 1.0, 31), 55)
 	await get_tree().process_frame
+	_cizildi(a, "yeniceri")
 	await kare("a0_dizili")
 	bak(Vector3(-9, 1.65, -22), Vector3(-13, 1.0, -31), 55)
 	await get_tree().process_frame
+	_cizildi(b, "muhafiz")
 	await kare("a1_dizili_karsi")
 	b.durum_degisti.connect(func(e: String, y: String) -> void: printerr("  muhafiz ", e, " -> ", y))
 	a.durum_degisti.connect(func(e: String, y: String) -> void: printerr("  yeniceri ", e, " -> ", y))

@@ -78,11 +78,11 @@ func _sagla(f, ad: String) -> void:
 	var d := im.get_data().to_float32_array()
 	var gen := im.get_width() * 4
 	var liste := ""
-	var ar: Array = f.aglar[3].surface_get_arrays(0)
+	var ar: Array = f.aglar[0].surface_get_arrays(0)      # tam ağ (en seyrek ağın tabanı birkaç cm oynar, gerçek basışı göstermez)
 	var kose: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
 	var ke: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]
 	var ag: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]
-	var sec := range(0, kose.size(), maxi(1, kose.size() / 1200))      # seyrek köşe yeter (yoksa deneme dakikalar sürüyor)
+	var sec := _uclar(kose, ke)      # her kemiğin uç köşeleri yeter (hepsi dakikalar sürüyor)
 	# Yere basış: ilk satırda gövdenin en alçak köşeleri (tam ağ)
 	var a0: Array = f.aglar[0].surface_get_arrays(0)
 	var v0: PackedVector3Array = a0[Mesh.ARRAY_VERTEX]
@@ -100,8 +100,20 @@ func _sagla(f, ad: String) -> void:
 		alt.append([snappedf(y, 0.001), int(k0[v * 4]), snappedf(w0[v * 4], 0.01), v0[v].snapped(Vector3.ONE * 0.01)])
 	alt.sort_custom(func(a, b) -> bool: return a[0] < b[0])
 	liste += "govde kemik %d kose %d; en alcak: %s %s %s %s; " % [f.govde, alt.size(), alt[0], alt[5], alt[mini(40, alt.size() - 1)], alt[mini(300, alt.size() - 1)]]
+	# Uzak ağların tabanı da yerde mi (ilk duruş)
+	for l in [1, 2, 3]:
+		var al: Array = f.aglar[l].surface_get_arrays(0)
+		var ea := INF
+		for v in (al[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			if int(al[Mesh.ARRAY_CUSTOM0][v * 4]) < f.govde:
+				ea = minf(ea, _y(d, int(f.klip["dur"][0]) * gen, al[Mesh.ARRAY_VERTEX][v], al[Mesh.ARRAY_CUSTOM0], al[Mesh.ARRAY_CUSTOM1], v))
+		liste += "[ag %d taban %.2f] " % [l, ea]
+		if not atli and (ea > 0.06 or ea < -0.05):
+			kusur.append("%s uzak ag %d yere basmiyor %.2f" % [ad, l, ea])
 	for k: String in f.klip:
 		var q: Array = f.klip[k]
+		var ilk := PackedVector3Array()
+		var kay := 0.0                        # yerinde duran klipte tabanın yerdeki kayması (m)
 		var yer_en := Vector2(INF, -INF)      # her satırın en alçak gövde köşesi: en az, en çok
 		var bozuk := 0
 		var boylar := Vector2(INF, -INF)      # son satırda gövdenin yüksekliği
@@ -131,6 +143,11 @@ func _sagla(f, ad: String) -> void:
 					en = p.distance_to(once[no])
 					nerede = "satir %d kemik %d yer %s" % [i, int(ke[v * 4]), p.snapped(Vector3.ONE * 0.01)]
 			once = simdi
+			if i == 0:
+				ilk = simdi
+			for v in simdi.size():
+				if ilk[v].y < 0.03 and int(ke[int(sec[v]) * 4]) < f.govde:
+					kay = maxf(kay, Vector2(simdi[v].x - ilk[v].x, simdi[v].z - ilk[v].z).length())
 			var al := PackedVector3Array()
 			for v in simdi.size():
 				if int(ke[int(sec[v]) * 4]) < f.govde:
@@ -158,6 +175,10 @@ func _sagla(f, ad: String) -> void:
 			liste += "[yer %.2f..%.2f] " % [yer_en.x, yer_en.y]
 			if not atli:
 				kusur.append("%s %s yere basmiyor %.2f..%.2f" % [ad, k, yer_en.x, yer_en.y])
+		if k in ["dur", "dur2", "dur3", "konus_r", "konus_l"]:
+			liste += "[kayma %.3f] " % kay
+			if kay > 0.05:
+				kusur.append("%s %s ayak kayiyor %.3f" % [ad, k, kay])
 		if k in ["yuru", "kos", "kac"]:
 			liste += "[ayak izi %.2f] " % (ayak.y - ayak.x)
 			if ayak.y - ayak.x < (0.4 if k == "yuru" else 0.6) and not atli:
@@ -169,6 +190,35 @@ func _sagla(f, ad: String) -> void:
 		if bozuk > 0:
 			kusur.append("%s %s bozuk sayi %d" % [ad, k, bozuk])
 	printerr("  ", ad, " ", liste)
+
+
+func _y(d: PackedFloat32Array, o: int, x: Vector3, ke: PackedFloat32Array, ag: PackedFloat32Array, v: int) -> float:
+	var y := 0.0
+	for j in 4:
+		if ag[v * 4 + j] > 0.0:
+			var m := o + int(ke[v * 4 + j]) * 12 + 4
+			y += (d[m] * x.x + d[m + 1] * x.y + d[m + 2] * x.z + d[m + 3]) * ag[v * 4 + j]
+	return y
+
+
+## Her kemiğe bağlı köşelerin 26 yöndeki uçları: hangi duruşta olursa olsun en alçak nokta bunların içindedir
+func _uclar(kose: PackedVector3Array, ke: PackedFloat32Array) -> Array:
+	var en := {}
+	for x in [-1, 0, 1]:
+		for y in [-1, 0, 1]:
+			for z in [-1, 0, 1]:
+				var yon := Vector3(x, y, z)
+				if yon == Vector3.ZERO:
+					continue
+				for v in kose.size():
+					var a := Vector4i(x, y, z, int(ke[v * 4]))
+					var u := kose[v].dot(yon)
+					if not en.has(a) or u > (en[a] as Array)[0]:
+						en[a] = [u, v]
+	var out := {}
+	for a: Vector4i in en:
+		out[(en[a] as Array)[1]] = true
+	return out.keys()
 
 
 func _cek(f, ad: String) -> void:
