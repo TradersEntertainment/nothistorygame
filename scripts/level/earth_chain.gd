@@ -38,6 +38,7 @@ func setup(p_pile: Vector3, p_drops: Array[Vector3], n: int, seed := 0) -> void:
 	var sb := Props.solid(self, Vector3(2.6, 1.0, 2.0), pile + Vector3(0, 0.4, 0), Color.WHITE)
 	sb.get_child(0).visible = false
 	sb.set_meta("no_climb", true)
+	sb.set_meta("adim", "soft")      # toprak yığını
 	for i in n:
 		var p := Person.new({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("b3262d"), Color("7a6a58"), Color("5a6a48"), Color("a08050")][(i + seed) % 6],
 			"pants": Color("e8e0d0"), "hat": ["azap", "bork", "turban", "none", "azap", "turban"][(i * 5 + seed) % 6],

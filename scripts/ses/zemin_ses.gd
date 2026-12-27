@@ -14,7 +14,7 @@ const ADLAR := [
 	["rubble", ["moloz", "rubble", "gedik", "yikinti", "breach"]],
 	["sand", ["kumsal", "sahil", "kiyizemin", "beach", "shore"]],
 	["mud", ["camur", "mud", "balcik"]],
-	["soft", ["toprak", "hendekrampa"]],
+	["soft", ["toprak", "hendekrampa", "dibietek", "kapidolgu"]],
 	["stone", ["kaldirim", "tasyol", "avlu", "sur_", "suryolu", "wall", "tower", "kule", "burc", "saray", "kilise", "ayasofya", "rihtim", "quay", "basamak", "stair"]],
 ]
 ## Malzemenin deseni ya da doku adı → zemin ("" : karar verme)

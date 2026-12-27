@@ -222,6 +222,8 @@ static func _s(p: Node3D, lo: Vector3, hi: Vector3, col: Color, pat := "ashlar",
 		body.add_child(cs)
 		if nc:
 			body.set_meta("no_climb", true)
+		if pat in ["dirt", "wood"]:
+			body.set_meta("adim", "soft" if pat == "dirt" else "wood")      # görünen ağı ayrı: adım sesi desenden bilinmiyordu
 		p.add_child(body)
 		return body
 	if lod <= 1:
@@ -1644,6 +1646,7 @@ static func _gedik(root: Node3D, lay: Dictionary, gx: float, lod: int, stone: Co
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
 	bs.size = Vector3(GEDIK_W + 0.6, 0.12, zo1 - zo0)
+	body.set_meta("adim", "wood")
 	cs.shape = bs
 	body.add_child(cs)
 	body.position = Vector3(gx, yk - 0.06, (zo0 + zo1) * 0.5)

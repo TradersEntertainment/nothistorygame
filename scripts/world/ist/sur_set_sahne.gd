@@ -381,6 +381,7 @@ func _build_depot() -> void:
 	for c in pile.get_children():
 		if c is StaticBody3D:
 			c.set_meta("ground", true)
+			c.set_meta("adim", "soft")      # toprak yığını
 	_depo_yigin(d, pile)
 	var eski := get_node_or_null("DepoToprak") as MeshInstance3D
 	if eski != null:      # (kenarı yere bıçak gibi kesilen düz kubbeydi)
